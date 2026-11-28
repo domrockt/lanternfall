@@ -125,7 +125,6 @@ Belege: `~/games/.evidence/m11-props-recipes/` (außerhalb des Repos).
 - 15/24 Objekte als Schmiede-Ergebnis belegt (.glb + Kontaktbogen + Dreieckzahl): 6 Singles + 9 Set-Objekte. Nicht belegt: die 9 Objekte des moor-set-deko (Worker-Fehler) — Bedarf in `~/games/.dispatch/requests.md`.
 - art-director-Noten mit Pfaden: siehe Tabellen oben; Beleg-JSONs in `~/games/.evidence/m11-props-recipes/`.
 - Kein GLB/Sheet ins Repo kopiert (Ergebnisse bleiben Vorschau in `.assetforge/done/`).
-- GLBs/Sheets NICHT ins Repo kopiert (Muster m11-assets-figures K4 eingehalten).
 
 ## Offene Punkte
 
