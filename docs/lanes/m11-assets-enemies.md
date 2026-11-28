@@ -105,8 +105,9 @@ art-director-Abnahme gegen v1-Referenz (`~/games/.evidence/m9-art-enemies*`, dom
 
 ## K5 — Ergebnis / offene Punkte (Karte #15396)
 
-- K1 fertig: 4 Familien-Rezepte committed, Zuordnung 15/15 humanoid + 15 Rig-Grenze dokumentiert.
+- K1 fertig: 4 Familien-Rezepte committed, Zuordnung 16/16 humanoid (F1=5, F2=4, F3=4, F4=3) + 14 Rig-Grenze dokumentiert.
 - K2–K3 blockiert bis Dom-OK (keine Produktion, kein Sheet-Submit — bewusst nicht verbraucht).
 - K4 fertig: Befundliste + Rig-Weg-Bedarf gemeldet.
+- Kontrolleur commit-gate: **PASS** (2026-11-28, Belege: Commits b34f891e/e46c9f30, Scope nur Claim-Dateien, 4/4 JSONs valide, keine Secrets).
 - Offen: (1) Dom-Entscheid Vollumbau → dann #15397; (2) Rig-Weg-Entscheid für Nicht-Humanoide;
   (3) Schmiede-px-Skalierung modellabhängig (figures-Befund) — Texeldichte-Erzwingung bleibt Lead-Hebel.

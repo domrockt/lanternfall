@@ -1,0 +1,26 @@
+Lane m11-assets-enemies — Abschluss (Doku-only, 2026-11-28)
+
+Dom-OK aus m11-sight stand AUS (Lead/Fragen an Dom.md, Antwort ausstehend) → laut Briefing
+KEIN Vollumbau / KEINE Masse-Produktion (Leitfaden §13). K2–K3 (Gegner-Sheets) blockiert,
+Karte #15397 backlog — bewusst kein Schmiede-Submit verbraucht.
+
+Erledigt:
+- K1 (#15394): 30 Gegner-Typen geclustert — 16 humanoide Typen in 4 Familien (F1 Moorsche
+  Unruh 5, F2 Orden der Nacht 4, F3 Panzerwächter 4, F4 Wildnis-Bestien 3) + 14 Nicht-Humanoide.
+  4 Familien-Archetyp-Rezepte: assets/recipes/enemies/{undead,cult,wardens,bestiary}.json
+  (A1-Muster: chibi/großer Kopf, klare Silhouette, hell + 3 Schattierungsstufen, keine
+  abgetrennten Objekte, kein „witch"-Trigger; px:512 nach Dom 21:45Z „512px Look").
+- K4 (#15395): Rig-Grenze-Befundliste — 14 Nicht-Humanoide typisiert (Quadrupede, Flieger,
+  Blobs, Schweber, Sonderformen), 3 Rig-Weg-Optionen, Bedarf in ~/games/.dispatch/requests.md
+  (22:57Z).
+- K5 (#15396): Doku final in docs/lanes/m11-assets-enemies.md.
+
+Kontrolleur: commit-gate PASS (Commits b34f891e, e46c9f30; Scope nur Claim-Dateien, 4/4
+JSONs valide, GAME.md unberührt, keine Secrets).
+
+Offen für Folge-Lanes: (1) Dom-Entscheid Vollumbau → dann #15397 (4 Schmiede-Jobs, je Familie
+1 Vertreter, art-director ≥ 4 gegen v1-Referenz); (2) Rig-Weg-Entscheid Nicht-Humanoide;
+(3) Schmiede-px-Skalierung modellabhängig — Texeldichte-Erzwingung bleibt Lead-Hebel.
+
+Commits: b34f891e (#15394), e46c9f30 (#15395), 890c37aa (#15396). Kein Build/Tests nötig
+(kein src-Code angefasst).
