@@ -6,33 +6,56 @@
  * - Das echte Szenen-Schalten (?r=three) kommt in der Anbindungs-Karte NACH m11-split.
  *
  * Leitfaden §5.3/§10: WebGLRenderer (antialias:false, high-performance), Low-Res
- * 640×360, ganzzahlige Hochskalierung (nearest), nie darunter.
+ * 640×360, ganzzahlige Hochskalierung (nearest), nie darunter. Kamera FOV 25°,
+ * ~50° Neigung, am Texelraster eingerastet (§5.3). Toon-Lambert 3 Stufen,
+ * Mond (1024²-Schatten, nur Requisiten/Gelände), Laterne am Spieler, Nebel,
+ * DoF 1 Pass, Bloom nur Emissive (abschaltbar).
  */
-import { WebGLRenderer } from "three";
+import * as THREE from "three";
 import { createMockEnemies, advanceMockSim } from "./mockSim";
+import { TerrainRing, terrainHeight } from "./terrain";
+import { LightsRig } from "./lights";
+import { PostPipeline } from "./post";
 
 const LOW_RES_W = 640;
 const LOW_RES_H = 360;
+const FOV = 25; // Leitfaden §5.3: 22–28°
+const TILT_DEG = 50; // ~50° über dem Boden
+const CAM_DIST = 14;
 
 function boot(): void {
+  const q = new URLSearchParams(location.search);
+  const probe = q.get("probe") === "1";
   const canvas = document.createElement("canvas");
   document.body.appendChild(canvas);
 
-  const renderer = new WebGLRenderer({
+  const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: false,
     powerPreference: "high-performance",
+    preserveDrawingBuffer: probe, // ?probe=1: Pixel-Readback für Farb-Fehlersuche
   });
   renderer.setSize(LOW_RES_W, LOW_RES_H, false);
   renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.BasicShadowMap; // harte Pixel-Schatten passen zur Optik
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, LOW_RES_W / LOW_RES_H, 0.5, 120);
+
+  const terrain = new TerrainRing();
+  scene.add(terrain.group);
+  const lights = new LightsRig(scene);
+  const post = new PostPipeline(renderer, LOW_RES_W, LOW_RES_H);
 
   /** Ganzzahlige Hochskalierung: kurze Seite füllen, Rest als Rand (Leitfaden §5.3). */
+  const canvas2 = canvas;
   function resize(): void {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const scale = Math.max(1, Math.floor(Math.min(vw / LOW_RES_W, vh / LOW_RES_H)));
-    canvas.style.width = `${LOW_RES_W * scale}px`;
-    canvas.style.height = `${LOW_RES_H * scale}px`;
+    canvas2.style.width = `${LOW_RES_W * scale}px`;
+    canvas2.style.height = `${LOW_RES_H * scale}px`;
   }
   window.addEventListener("resize", resize);
   resize();
@@ -40,15 +63,70 @@ function boot(): void {
   // Mock-SimView: feste Testdaten, echte Simulation kommt nach m11-split.
   const sim = createMockEnemies();
 
+  // Kamera am Texelraster (§5.3): Welt-meter-pro-Low-Res-Texel am Zielpunkt.
+  const texelWorld = (2 * CAM_DIST * Math.tan((FOV * Math.PI) / 360)) / LOW_RES_H;
+  function snap(v: number): number {
+    return Math.round(v / texelWorld) * texelWorld;
+  }
+
+  const camOffset = new THREE.Vector3(
+    0,
+    Math.sin((TILT_DEG * Math.PI) / 180) * CAM_DIST,
+    -Math.cos((TILT_DEG * Math.PI) / 180) * CAM_DIST,
+  );
+
   const status = document.getElementById("lf3d-status");
+
+  // Debug/Probe-Schalter (Spike): ?post=0 überspringt die Post-Pipeline,
+  // ?basic=1 ersetzt das Toon-Terrain-Material durch MeshBasicMaterial.
+  const usePost = q.get("post") !== "0";
+  const basic = q.get("basic") === "1";
+  if (basic) terrain.setDebugBasic();
+
+  // Budget-Beleg (K4): info über beide Pässe (Szene + Post) akkumulieren.
+  renderer.info.autoReset = false;
 
   let last = performance.now();
   function frame(now: number): void {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    renderer.info.reset();
+
+    // Spike: der Mock-Spieler wandert langsam, damit Kamera-Follow/Ring sichtbar sind.
+    sim.time += 0; // advanceMockSim pflegt time selbst
     advanceMockSim(sim, dt);
-    // K1: noch keine Szene — Clear-Loop belegt Renderer-Grundlage + Budget-Hook.
-    renderer.clear();
+    sim.playerX = Math.sin(sim.time * 0.12) * 6;
+    sim.playerZ = Math.cos(sim.time * 0.12) * 6;
+
+    terrain.update(sim.playerX, sim.playerZ);
+    lights.update(sim.playerX, sim.playerZ, sim.time);
+
+    // Kamera: Zielpunkt auf Geländehöhe, Position am Texelraster eingerastet.
+    const groundY = terrainHeight(sim.playerX, sim.playerZ);
+    const tx = snap(sim.playerX);
+    const tz = snap(sim.playerZ);
+    camera.position.set(tx + camOffset.x, groundY + camOffset.y, tz + camOffset.z);
+    camera.lookAt(tx, groundY + 0.6, tz);
+
+    if (usePost) {
+      post.render(scene, camera);
+    } else {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+    }
+
+    // ?probe=1: Pixel-Samples INNERHALB des Frames lesen (Buffer bleibt sonst nicht erhalten).
+    const hook = (window as unknown as { __lf3d?: { pending?: [number, number][] | null; last?: number[][] } }).__lf3d;
+    if (probe && hook?.pending) {
+      const gl = renderer.getContext();
+      hook.last = hook.pending.map(([x, y]) => {
+        const px = new Uint8Array(4);
+        gl.readPixels(x, LOW_RES_H - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        return Array.from(px.slice(0, 3));
+      });
+      hook.pending = null;
+    }
+
     if (status) {
       const info = renderer.info;
       status.textContent =
@@ -71,6 +149,8 @@ function boot(): void {
     })(),
     info: renderer.info,
     lowRes: { w: LOW_RES_W, h: LOW_RES_H },
+    pending: null as [number, number][] | null,
+    last: null as number[][] | null,
   };
 }
 
