@@ -59,6 +59,13 @@ export interface TelemetryEnv {
   dpr: number;
   screenW: number;
   screenH: number;
+  /**
+   * M11-telemetry-3d (K2, additiv): Canvas-Drawing-Buffer in px, kontext-
+   * unabhängig (erster Canvas im DOM; 0/undefined ohne DOM/Canvas). 2D-Pfad
+   * bitleich — neue Felder, bestehende unverändert.
+   */
+  canvasW?: number;
+  canvasH?: number;
 }
 
 export interface TelemetryStatic {
@@ -170,17 +177,64 @@ export function buildSample(
     dpr: round2(env.dpr),
     screenW: Math.round(env.screenW),
     screenH: Math.round(env.screenH),
+    // M11-telemetry-3d (K2, additiv): Canvas-Drawing-Buffer (K1-Lücke 3).
+    canvasW: Math.round(env.canvasW ?? 0),
+    canvasH: Math.round(env.canvasH ?? 0),
   };
 }
 
 /** Umwelt-Lesung (nur im Browser aufrufen; im Node-Test wird sie uebergeben). */
 export function collectEnv(): TelemetryEnv {
+  let canvasW = 0;
+  let canvasH = 0;
+  try {
+    const c = typeof document !== "undefined"
+      ? (document.querySelector?.("canvas") as HTMLCanvasElement | null) ?? null
+      : null;
+    if (c) {
+      canvasW = c.width;
+      canvasH = c.height;
+    }
+  } catch { /* kein DOM */ }
   return {
     ua: typeof navigator !== "undefined" ? navigator.userAgent : "",
     dpr: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
     screenW: typeof screen !== "undefined" ? screen.width : 0,
     screenH: typeof screen !== "undefined" ? screen.height : 0,
+    canvasW,
+    canvasH,
   };
+}
+
+/**
+ * M11-telemetry-3d (K2, additiv, K1-Lücke 4): Renderer/Vendor direkt aus einem
+ * Offscreen-WebGL-Kontext lesen (WEBGL_debug_renderer_info, sonst gl.RENDERER)
+ * — für Three.js-/render3d-Läufe ohne Phaser-Registry `lf-render-info`.
+ * Nie werfen; ohne WebGL {} (Samples bleiben dann renderer-los wie Ist).
+ */
+export function collectStandaloneRendererInfo(): { renderer: string; vendor: string; context: string } {
+  try {
+    if (typeof document === "undefined") return { renderer: "", vendor: "", context: "none" };
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as
+      | WebGLRenderingContext
+      | null;
+    if (!gl) return { renderer: "", vendor: "", context: "none" };
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    return {
+      renderer: String(
+        (dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || "",
+      ),
+      vendor: String(
+        (dbg && gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL)) || gl.getParameter(gl.VENDOR) || "",
+      ),
+      context: typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext
+        ? "webgl2"
+        : "webgl1",
+    };
+  } catch {
+    return { renderer: "", vendor: "", context: "none" };
+  }
 }
 
 /** Nur die Laufzeit-Felder, die Telemetry aus dem Spiel liest (lesend, nie schreibend). */
@@ -259,6 +313,13 @@ export interface TelemetryOptions {
   /** SetInterval/ClearInterval test-injizierbar. */
   setInterval?: typeof globalThis.setInterval;
   clearInterval?: typeof globalThis.clearInterval;
+  /**
+   * M11-telemetry-3d (K2, additiv): false → start() hängt die Frame-Zeiten
+   * NICHT an den Phaser-Step (K1-Lücke: frameMs braucht game.events.on("step")).
+   * Für Three.js-/render3d-Läufe: `collector.recordFrame(delta)` aus dem eigenen
+   * rAF-Loop rufen. Default (undefined/true) = Ist-Verhalten (bitleich).
+   */
+  recordFramesFromStep?: boolean;
 }
 
 interface RendererInfoLike {
@@ -390,6 +451,10 @@ export class TelemetryCollector {
       },
       this.effectiveIntervalMs(),
     );
+    // M11-telemetry-3d (K2, additiv): recordFramesFromStep=false → Frame-Zeiten
+    // aus einem eigenen Loop (Three.js-rAF) via recordFrame() einspeisen.
+    // Default (2D-Pfad, bitleich): Phaser-Step wie Ist.
+    if (this.opts.recordFramesFromStep === false) return;
     this.game.events.on("step", (_time: unknown, delta: unknown) => {
       this.recordFrame(Number(delta));
     });
@@ -434,11 +499,16 @@ export function installTelemetry(
   }
 
   const info = readRendererInfo() ?? {};
-  const collector = new TelemetryCollector(game as unknown as GameLike, collectEnv(), {
-    renderer: String(info.renderer ?? ""),
-    vendor: String(info.vendor ?? ""),
+  // M11-telemetry-3d (K2, additiv): ohne Phaser-Registry (readRendererInfo leer,
+  // z. B. render3d-Pfad) Renderer-String direkt aus Offscreen-WebGL lesen —
+  // Registry gewinnt weiterhin (2D-Pfad bitleich).
+  const standalone = collectStandaloneRendererInfo();
+  const statics: TelemetryStatic = {
+    renderer: String(info.renderer || standalone.renderer),
+    vendor: String(info.vendor || standalone.vendor),
     build: buildInfo(),
-  }, { ...opts, endpoint });
+  };
+  const collector = new TelemetryCollector(game as unknown as GameLike, collectEnv(), statics, { ...opts, endpoint });
 
   collector.sample(); // erster Sample sofort (Start-Zustand, auch vor dem 5-s-Tick)
   void collector.flush();

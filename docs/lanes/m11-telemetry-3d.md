@@ -46,3 +46,25 @@ nicht angefasst).
    bleiben unangetastet (Budgets full/reduced/minimal wie Ist).
 5. **Frame-Zeiten im 3D-Pfad:** kein Code-Änderungsbedarf — `recordFrame` + `frameStats`
    sind bereits kontextfrei; Nutzung im Lane-Doku dokumentieren (K4).
+
+## K2 — Additive Erweiterung (Karte #14814)
+
+Diff rein additiv; bestehende Feld-Semantik, Sampling-Raten und Budgets (full 5 s /
+reduced 10 s / minimal 20 s) unverändert. Tests tests/telemetry*.test.ts nicht angefasst
+(38/38 grün, `npx tsc --noEmit` rc=0).
+
+| Änderung | Datei | 2D-Pfad |
+|---|---|---|
+| `readGlRendererInfo(gl)` — exported, liest VERSION/SHADING_LANGUAGE_VERSION/UNMASKED_RENDERER+VENDOR/MAX_TEXTURE_SIZE/Precision aus einem beliebigen `WebGLRenderingContext` (null → leer) | src/debug.ts | bitleich: `collectRendererInfo` nutzt exakt diese Lesung mit Phasers `gl` (identische Werte) |
+| `RendererInfo.dpr` — neues Feld, `window.devicePixelRatio \|\| 1` | src/debug.ts | nur zusätzlich |
+| `TelemetryEnv.canvasW/canvasH` — optionale Felder (erster Canvas im DOM, Drawing-Buffer px) | src/telemetry.ts | nur zusätzlich (0 ohne Canvas) |
+| `collectStandaloneRendererInfo()` — exported, Offscreen-WebGL-Kontext, Renderer/Vendor via `WEBGL_debug_renderer_info` (Fallback `gl.RENDERER` wie lf-renderer.mjs), nie werfen | src/telemetry.ts | 2D unverändert: Registry `lf-render-info` gewinnt weiterhin; Fallback greift nur bei leerem Registry-String (render3d-Pfad) |
+| `TelemetryOptions.recordFramesFromStep?: boolean` — `false` → `start()` hängt frameMs NICHT an den Phaser-Step; Frame-Zeiten via `recordFrame()` aus dem eigenen (Three-)rAF-Loop | src/telemetry.ts | Default undefined/true = Ist-Verhalten |
+
+Nutzung im 3D-Kontext (K4-Doku-Vorlage):
+1. Renderer-Info: `readGlRendererInfo(renderer.getContext())` (Three) → gleiches Format wie
+   `__lf.rendererInfo()`; `collectStandaloneRendererInfo()` als Probe ohne Spiel.
+2. Telemetry: `new TelemetryCollector(...)` wie Ist, `start({ recordFramesFromStep: false })`
+   bzw. Option setzen, im rAF-Loop `collector.recordFrame(deltaMs)` rufen — p50/p95/max/janky
+   entstehen wie gehabt in `frameStats`.
+
