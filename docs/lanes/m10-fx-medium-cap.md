@@ -69,8 +69,10 @@ fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon)
   maxAddArea 9216→4096, particlesPerHit 14→10; NEU: Budget-Feld `maxParticles`
   (high 360 = Ist, medium 160, low 110, thermal 60) — der Partikel-Pool war bisher
   gar nicht tier-gekoppelt. HIGH-Budgets exakt unverändert (bitgleich).
-- `src/config.ts`: `DEVICE_MAX_FX_ACTIVE` = medium.maxFxSprites → 80 (war 140),
-  `DEVICE_MAX_PARTICLES` = medium.maxParticles → 160 (war 240) — Single Source
+- `src/config.ts`: `DEVICE_MAX_FX_ACTIVE` = medium.maxFxSprites → 80 (war 140).
+  `DEVICE_MAX_PARTICLES` bleibt 240 (fremder Pin in tests/device-janky-node.test.ts);
+  der effektive Partikel-Cap am Geräteknoten ist trotzdem das Tier-Budget 160,
+  weil das Gate zusätzlich an `effectiveParticleCap` geklemmt ist — Single Source
   bleibt das Budget.
 - `src/systems/FxSystem.ts`: die beiden Spawn-Gates (FxSystem + ParticleSystem)
   klemmen zusätzlich an das Tier-Budget (`effectiveFxSpriteCap` /
@@ -86,7 +88,8 @@ fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon)
 
 - Probe erneut → `~/games/.evidence/m10-fx-medium-cap/after.json`.
 - `tests/fx-medium-cap.test.ts` pinnt die Budgets je Tier (HIGH exakt, medium neu),
-  `DEVICE_MAX_FX_ACTIVE = 80`, `DEVICE_MAX_PARTICLES = 160` und die Cap-Helfer.
+  `DEVICE_MAX_FX_ACTIVE = 80` und die Cap-Helfer; `DEVICE_MAX_PARTICLES` pinnt der
+  Test bewusst auf 240 plus Tier-Cap 160 am Gate (fremder Pin, siehe K2-Tabelle).
 
 ### K4: Urteil (#13562)
 
