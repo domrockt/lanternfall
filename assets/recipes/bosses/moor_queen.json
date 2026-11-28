@@ -1,0 +1,6 @@
+{
+ "name": "boss-moor-queen",
+ "description": "A chibi-like plump moor queen toad creature with a huge round warty green body and a large head, a chunky solid golden crown fused as part of the head, no separate or dangling objects, a very wide grinning mouth with a row of pale teeth, two short stubby legs and small front feet, clean flat green and golden colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35,
+ "_lane-note": "NICHT produziert (Befund B1): Kröte = kein Humanoid, Auto-Rig der Schmiede ist biped-only. Rezept dient als Basis für den separaten Vierbeiner-Pfad (offene Frage an Dom)."
+}

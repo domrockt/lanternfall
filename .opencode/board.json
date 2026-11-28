@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15463,
+  "next": 15508,
   "cards": [
     {
       "id": 1,
@@ -22824,6 +22824,57 @@
       "notes": [],
       "created": "2026-11-28T22:55:03Z",
       "updated": "2026-11-28T22:55:03Z"
+    },
+    {
+      "id": 15503,
+      "title": "m11-assets-bosses K1: v1-Referenz + Muss-Merkmale je Boss",
+      "description": "v1-Boss-Silhouetten (src/gfx/gen-bosses.ts, nur lesen) + src/data/bosses.ts sichten; je Boss 2-3 Muss-Merkmale notieren; Rig-Pass-Feststellung (Biped ja/nein). AK: Merkmal-Tabelle in docs/lanes/m11-assets-bosses.md, Kontaktbogen als Beleg in ~/games/.evidence/m11-assets-bosses/.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T23:08:54Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: v1-Kontaktbogen gerendert (Referenz only), Muss-Merkmale in Arbeit."
+        }
+      ],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:08:54Z"
+    },
+    {
+      "id": 15504,
+      "title": "m11-assets-bosses K2: Rezepte+Produktion Boss 1-2 (bone_lord, pale_shepherd)",
+      "description": "Je Boss 1 Rezept assets/recipes/bosses/<boss>.json im A1-Stil (chibi, großer Kopf, klare Silhouette, hell, keine hängenden Objekte) + 1 Submit über die Asset-Schmiede. AK: 2 done-Jobs in ~/games/.assetforge/done/, Belegkopien in .evidence.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:08:52Z"
+    },
+    {
+      "id": 15505,
+      "title": "m11-assets-bosses K3: Rezepte+Produktion Boss 3-4 (bell_golem, hollow_king)",
+      "description": "Wie K2 für bell_golem und hollow_king. AK: 2 done-Jobs, Belegkopien in .evidence.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:08:52Z"
+    },
+    {
+      "id": 15506,
+      "title": "m11-assets-bosses K4: Rezepte+Produktion Boss 5-6 (moor_queen, coven) oder Rig-Befund",
+      "description": "Wie K2 für moor_queen (Kröte) und coven (3 Figuren): Falls nicht aufs Humanoid-Biped-Rig passend → Rezept anlegen, Produktion unterlassen, als Befund dokumentieren (kein Fallback-Sprite). AK: je Boss Rezept + entweder done-Job oder begründeter Rig-Befund in der Lane-Doku.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:08:52Z"
+    },
+    {
+      "id": 15507,
+      "title": "m11-assets-bosses K5: Abnahme-Sheet + art-director + Lane-Doku",
+      "description": "Abnahme: produzierte Bosse (Ziel 6/6, sonst Befundliste) mit Belegen done/<id>/ (8 Richtungen), art-director je Boss Note >= 4 gegen v1-Referenz, Spritegröße im §10-Budget dokumentiert, Lane-Doku docs/lanes/m11-assets-bosses.md, .lane-done. AK: Noten im Lane-Bericht, Belege referenziert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:08:52Z"
     }
   ]
 }

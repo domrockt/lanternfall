@@ -1,0 +1,30 @@
+# Lane m11-assets-bosses — A3 Teil 1: die 6 Bosse als HD-2D-Schmiede-Rezepte
+
+Stand: 2026-11-29. Auftrag: A3 Teil 1 aus Plan v2 — 6 Bosse als Rezepte + Produktion über die
+Asset-Schmiede, gleiche Pipeline und Stil wie A1 (m11-assets-figures: gedrungen, großer Kopf,
+klare Silhouette, hell, "Erste Lehren"). after: m11-sight. Ergebnisse bleiben **Vorschau** —
+keine Integration (public/v2/) ohne Dom-Freigabe; Sheets werden NICHT ins Repo kopiert.
+
+Board: #15503 (K1), #15504 (K2), #15505 (K3), #15506 (K4), #15507 (K5).
+Belege: `~/games/.evidence/m11-assets-bosses/`. Temp: `~/tmp/m11-assets-bosses/`.
+
+## K1 — v1-Referenz + Muss-Merkmale
+
+Quellen (nur gelesen, nicht geändert): `src/gfx/gen-bosses.ts` (v1-Silhouetten 56–96 px, je 3 Frames
+Ruhe/Atmen/Wind-up), `src/data/bosses.ts` (Namen, Mechaniken). Beleg: v1-Boss-Kontaktbogen
+`~/games/.evidence/m11-assets-bosses/v1-bosses-contact.png` (4×, Palette-getreu gerendert; Renderer-Skript
+in `~/tmp/m11-assets-bosses/render-bosses.mjs`, arbeitet nur lesend).
+
+| Boss (id) | v1-Größe | Mechanik | Muss-Merkmale (2–3) | Biped-Rig? |
+|---|---|---|---|---|
+| moor_queen | 56×56 | Sprünge, Landungs-Schockwelle, Gift-Pfützen | ① plumper, breiter Moor-Kröten-Körper mit Warzen ② goldene Krone ③ weites Grinser-Maul mit Zähnen, Stummelbeine | **NEIN** — Vierbeiner/Kröte, kein Humanoid → Rezept angelegt, NICHT produziert (Befund B1) |
+| bone_lord | 64×64 | Skelett-Ringe, Knochen-Bumerang | ① goldene Krone auf dem Schädel ② dunkelrotes Gewand mit hellem Rippenknochen-Brustfeld + Knochen-Schulterplatten ③ skelettgraue Gliedmaßen, glühende Augpunkte | JA |
+| pale_shepherd | 72×72 | Wolfsrudel, Sichel-Schwung | ① fahle graue Woll-Kapuze um den Schädel, Gesicht frei ② fahle, magere Gestalt in dicker grauer Robe ③ Hirtenstab = Waffe/Prop → laut Schmiede-Regel NICHT in der Hand, weggelassen | JA |
+| bell_golem | 80×80 | Stampfer, Steinregen | ① riesige goldene Glocke als fester Torso ② kleiner dunkler Stein-Kopf mit glühenden Augen ③ massive Steinarme mit übergroßen Fäusten, dicke kurze Steinbeine, Moos-Akzente | JA |
+| coven | 96×96 | Teleport-Wechsel, Feuerstrahlen | ① DREI rote Robengestalten (große Priesterin + 2 kleine) ② spitze Hüte ③ schwebende Feuer-Orbs | **NEIN** — 3 Subjekte, Schmiede-Regel "one subject" → Rezept angelegt, NICHT produziert (Befund B2) |
+| hollow_king | 96×96 | 3 Phasen, Dornenring | ① hoher knochiger König mit goldener Krone ② dunkelroter Königsumhang über freiliegendem Rippenkorb ③ skelettgraue Gliedmaßen mit Knochen-Schulterplatten | JA |
+
+Stil-Lehren aus A1 (übernommen, `Wissen/Asset-Schmiede.md`): chibi-artig mit großem Kopf, kein
+hängendes/separates Objekt (crasht den Worker), explizite Farbwörter + "three distinct shading tones,
+no speckles", A-Pose mit 45°-Armen, offene Hände, Gesicht unbeschattet, einheitlich hellgrauer
+Hintergrund. Trigger-Wörter gemieden ("witch" → Hexenhut-Prior).

@@ -1,0 +1,5 @@
+{
+ "name": "boss-bell-golem",
+ "description": "A chibi-like stocky stone golem with a large head, a small round dark stone head set low between huge shoulders with glowing amber eyes and a simple carved face, a giant golden bell as a solid round chest piece forming the whole upper body, no separate or dangling objects, massive thick stone arms with oversized round stone fists, thick short sturdy stone legs with chunky block feet, small moss-green accents on the stone surface as part of the rock, clean flat stone and golden metal colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35
+}
