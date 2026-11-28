@@ -22,14 +22,37 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve, dirname, basename, join } from "node:path";
+import { homedir } from "node:os";
+
+// Resolve-Hook (per --import geladen): ergänzt ".ts" bei fehlgeschlagener
+// Auflösung relativer Spezifier, damit Node die Repo-TS-Importe ("./options")
+// im Smoke laden kann, ohne den Import-Stil in src/audio zu ändern.
+const HOOK_SETUP_SRC = `
+import { register } from "node:module";
+register("./m11-audit-resolve-impl.mjs", import.meta.url);
+`;
+// register() relativ zum Setup-File → beide Dateien liegen nebeneinander.
+const HOOK_IMPL_SRC = `
+export async function resolve(specifier, context, next) {
+  try {
+    return await next(specifier, context);
+  } catch (err) {
+    if (err?.code === "ERR_MODULE_NOT_FOUND" && !specifier.endsWith(".ts")
+        && (specifier.startsWith(".") || specifier.startsWith("/"))) {
+      return next(specifier + ".ts", context);
+    }
+    throw err;
+  }
+}
+`;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const AUDIO_DIR = join(ROOT, "src", "audio");
 const OUT = getArg("--out") ?? "shots/m11-audio-decouple-audit-after.json";
 
-// Node < 22.18 braucht --experimental-strip-types fuer den .ts-Import im Smoke.
-function needsStripFlag() {
-  return process.execArgv.every((a) => !a.includes("experimental-strip-types"));
+/** Node < 22.18 kann extensionless TS-Imports nicht auflösen → Smoke über vite-node. */
+function needsInnerRunner() {
+  return !process.env.M11_AUDIT_INNER;
 }
 
 function getArg(name) {
@@ -203,9 +226,18 @@ function main() {
   const doSmoke = process.argv.includes("--smoke");
   mkdirSync(dirname(resolve(ROOT, OUT)), { recursive: true });
 
-  if (doSmoke && needsStripFlag()) {
-    // Neustart mit Typ-Stripping, dann weiter im Smoke-Zweig.
-    const r = spawnSync(process.execPath, ["--experimental-strip-types", fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: "inherit" });
+  if (doSmoke && needsInnerRunner()) {
+    // Smoke in einem inneren Node-Lauf mit --experimental-strip-types ausführen.
+    // Ein Resolve-Hook ergänzt ".ts" für extensionless TS-Importe (settings.ts
+    // importiert "./options") — der Repo-Stil bleibt unangetastet.
+    const hookDir = join(homedir(), "tmp", "m11-audio-decouple");
+    mkdirSync(hookDir, { recursive: true });
+    writeFileSync(join(hookDir, "m11-audit-resolve-hook.mjs"), HOOK_SETUP_SRC);
+    writeFileSync(join(hookDir, "m11-audit-resolve-impl.mjs"), HOOK_IMPL_SRC);
+    const r = spawnSync(process.execPath, [
+      "--experimental-strip-types", "--import", pathToFileURL(join(hookDir, "m11-audit-resolve-hook.mjs")).href,
+      fileURLToPath(import.meta.url), ...process.argv.slice(2),
+    ], { stdio: "inherit", cwd: ROOT, env: { ...process.env, M11_AUDIT_INNER: "1" } });
     process.exit(r.status ?? 1);
   }
 

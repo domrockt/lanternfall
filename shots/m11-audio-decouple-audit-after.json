@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-11-28T21:39:55.527Z",
+  "scannedFiles": [
+    "src/audio/AudioSystem.ts",
+    "src/audio/mixing.ts",
+    "src/audio/options.ts",
+    "src/audio/settings.ts",
+    "src/audio/sink.ts"
+  ],
+  "adapterContract": "src/audio/AudioSystem.ts:1 — import type Phaser from \"phaser\" (nur Typen für Konstruktor/initAudio/static preload; Runtime erhält Phaser als injiziertes game-Objekt, Vertrag: src/audio/sink.ts)",
+  "adapterMatches": 1,
+  "findings": [
+    {
+      "file": "src/audio/AudioSystem.ts",
+      "line": 6,
+      "specifier": "phaser",
+      "typeOnly": true,
+      "kind": "type-only (erlaubt an Adapterstelle)",
+      "text": "import type Phaser from \"phaser\";",
+      "adapter": true
+    }
+  ],
+  "runtimeViolations": [],
+  "adapterViolations": [],
+  "ok": true,
+  "mode": "audit+smoke",
+  "smoke": {
+    "checks": [
+      {
+        "name": "mixing: planPlay/newMixerState ohne Phaser",
+        "ok": true,
+        "ms": 0.14,
+        "detail": "allow=true"
+      },
+      {
+        "name": "mixing: Limiter hält Peak unter 0 dBFS",
+        "ok": true,
+        "ms": 0.02,
+        "detail": null
+      },
+      {
+        "name": "mixing: SFX_CONFIG/SFX_KEYS vollständig",
+        "ok": true,
+        "ms": 0.01,
+        "detail": "23 SFX-Keys"
+      },
+      {
+        "name": "settings: getSettings ohne Browser",
+        "ok": true,
+        "ms": 0.04,
+        "detail": "sfx=0.8 music=0.55"
+      },
+      {
+        "name": "AudioSystem: getAudio ohne init → NOOP, kein Fehler",
+        "ok": true,
+        "ms": 0.02,
+        "detail": "NOOP aktiv"
+      },
+      {
+        "name": "AudioSystem: applyOptions ohne Phaser",
+        "ok": true,
+        "ms": 0.11,
+        "detail": "ok"
+      },
+      {
+        "name": "AudioSystem: Konstruktor + play() gegen Fake-Sink (kein Phaser)",
+        "ok": true,
+        "ms": 0.37,
+        "detail": "sfxPlayed=1, adds=2"
+      },
+      {
+        "name": "AudioSystem: Voice-Freigabe über complete-Listener",
+        "ok": true,
+        "ms": 0.05,
+        "detail": "voices=1"
+      }
+    ]
+  }
+}

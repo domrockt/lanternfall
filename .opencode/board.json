@@ -21523,25 +21523,36 @@
       "id": 14775,
       "title": "m11-audio-decouple K3: Minimal-Refactor AudioSystem",
       "description": "AudioSystem.ts: Phaser-Runtime-Abhängigkeit entfernen (import type statt value import); Phaser nur noch an markierter Adapterstelle (Konstruktor/initAudio/preload + game.sound-Zugriff über SoundSink-Getter). Kein Verhaltenswechsel (Options, Voice-Budgets, Cooldowns bitgleich). AK: npx tsc --noEmit grün, gezielte Audio-Tests grün, Diff klein.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T21:36:25Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Minimal-Refactor AudioSystem.ts auf SoundSink-Vertrag, Phaser nur type-only an Adapterstelle."
+        },
+        {
+          "at": "2026-11-28T21:37:46Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig, Commit a10402b4. import type Phaser (Runtime-Import weg), sink-Getter als markierte Adapterstelle, Voice/music auf SoundHandle. tsc rc=0; 8 Audio-Testdateien 68 Tests + 4 Nachbardateien 45 Tests grün; Diff src/audio 32+/9-."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:36:25Z"
+      "updated": "2026-11-28T21:37:46Z"
     },
     {
       "id": 14776,
       "title": "m11-audio-decouple K4: Nachweis audit-after + --smoke",
       "description": "audit-Skript --smoke: mixing/getAudio/AudioSystem-Logik startet ohne Phaser im Node-Kontext (--experimental-strip-types), AudioSystem läuft gegen Fake-Sound-Sink, keine Fehler. Ausgabe shots/m11-audio-decouple-audit-after.json (+ .evidence). AK: exit 0 — 0 verbotene Runtime-Importe außer dokumentierter Adapterstelle (type-only phaser in AudioSystem.ts).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:37:46Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: audit --smoke (Node ohne Phaser) + after-JSON."
+        }
+      ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:33:35Z"
+      "updated": "2026-11-28T21:37:46Z"
     },
     {
       "id": 14777,
