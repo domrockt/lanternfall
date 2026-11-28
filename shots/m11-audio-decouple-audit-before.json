@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-11-28T21:34:47.273Z",
+  "scannedFiles": [
+    "src/audio/AudioSystem.ts",
+    "src/audio/mixing.ts",
+    "src/audio/options.ts",
+    "src/audio/settings.ts"
+  ],
+  "adapterContract": "src/audio/AudioSystem.ts:1 — import type Phaser from \"phaser\" (nur Typen für Konstruktor/initAudio/static preload; Runtime erhält Phaser als injiziertes game-Objekt, Vertrag: src/audio/sink.ts)",
+  "adapterMatches": 0,
+  "findings": [
+    {
+      "file": "src/audio/AudioSystem.ts",
+      "line": 1,
+      "specifier": "phaser",
+      "typeOnly": false,
+      "kind": "RUNTIME (verboten)",
+      "text": "import Phaser from \"phaser\";"
+    }
+  ],
+  "runtimeViolations": [
+    {
+      "file": "src/audio/AudioSystem.ts",
+      "line": 1,
+      "specifier": "phaser",
+      "typeOnly": false,
+      "kind": "RUNTIME (verboten)",
+      "text": "import Phaser from \"phaser\";"
+    }
+  ],
+  "adapterViolations": [],
+  "ok": false,
+  "mode": "audit"
+}
