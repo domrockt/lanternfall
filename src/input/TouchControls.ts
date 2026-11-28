@@ -38,6 +38,17 @@ export const SECTOR_STEP = Math.PI / 4;
 export const SECTOR_HYSTERESIS_RAD = Math.PI / 32; // 5,625°
 /** Ausgabe-Schwelle: erst schreiben, wenn sich der Vektor merklich ändert (≈ 0,9 px). */
 export const OUTPUT_EPSILON = 0.02;
+/**
+ * m11-input-touch-feel K2: Kanten-Hysterese an der Deadzone (wie beim Gamepad-
+ * Stick-Filter). Engage bleibt exakt an der Deadzone; erst unter
+ * `TOUCH_RELEASE_DEADZONE_FRACTION * Deadzone` wird gelöst. Im Band läuft die
+ * Richtung mit Sektor-Hysterese weiter, die Magnitude folgt dem Finger —
+ * kein 0<->Richtungs-Flackern mehr an der Kante (before.json: 8 Toggles/96
+ * Samples bei ±1/±2 px Kantenrauschen). Wert 0.6: Release 4.2 px @480 — über
+ * der Testgrenze (len 3 muss lösen, 3/7 ≈ 0.43) und unter ±2 px Rauschen
+ * (7-2=5 px > 4.2 px bleibt im Band).
+ */
+export const TOUCH_RELEASE_DEADZONE_FRACTION = 0.6;
 
 /**
  * Totzone in Scene-Einheiten, skaliert mit der Viewport-Breite: Auf breiteren
@@ -269,10 +280,24 @@ export class TouchControls {
     // Klemmung) bleibt unangetastet; Totzone/Remap/Normierung passieren wie zuvor
     // in InputState, der Bewegungsbudget/Speed nicht veraendert.
     const deadzone = joystickDeadzonePx(this.scene.scale.width);
-    if (len < deadzone) {
-      // Unter der Totzone: Knauf ruht, Vektor exakt 0 (kein Mikro-Drift).
-      this.lastSector = null;
-      this.applyFeel(0, 0);
+    const engaged = this.lastSector !== null;
+    const release = deadzone * TOUCH_RELEASE_DEADZONE_FRACTION;
+    const belowEdge = engaged ? len < release : len < deadzone;
+    if (belowEdge) {
+      if (engaged && len >= release) {
+        // m11-input-touch-feel K2: Kanten-Band [release, deadzone) — Richtung
+        // mit Sektor-Hysterese weiterführen, Magnitude folgt dem Finger. Kein
+        // 0<->Richtungs-Flackern an der Kante, keine Zusatz-Latenz (Engage
+        // unverändert an der Deadzone).
+        const sector = sectorWithHysteresis(Math.atan2(dy, dx), this.lastSector);
+        this.lastSector = sector;
+        const angle = sector * SECTOR_STEP;
+        this.applyFeel(Math.cos(angle) * len, Math.sin(angle) * len);
+      } else {
+        // Unter der Totzone (bzw. unter Release): Knauf ruht, Vektor exakt 0.
+        this.lastSector = null;
+        this.applyFeel(0, 0);
+      }
     } else {
       const sector = sectorWithHysteresis(Math.atan2(dy, dx), this.lastSector);
       this.lastSector = sector;

@@ -60,19 +60,26 @@ Deterministischer LCG-Rauschgenerator. Kein Schätzwert.
 
 ## K2 — TouchControls justen
 
-Ansatz (datengesteuert, Sweep einmalig): Deadzone-**Kanten-Hysterese** im Touch-Pfad ergänzen
-(Release unter `TOUCH_RELEASE_FRACTION · Deadzone`, Engage unverändert an der Deadzone — im Band
-hält der letzte Vektor, wie beim Gamepad-Filter). Sektor-Hysterese-Sweep {5.625°, 7°, 9°} gegen
-±10°-Flapping bei Lag ≤1 Frame @12°/Frame.
+**Änderung 1 (einzige): Kanten-Hysterese an der Deadzone** (`TOUCH_RELEASE_DEADZONE_FRACTION = 0.6`).
+Engage bleibt exakt an der Deadzone (0 Frames Engage-Latenz); im Band [Release, Deadzone) läuft die
+Richtung mit Sektor-Hysterese weiter, die Magnitude folgt dem Finger; unter Release sauberes Lösen.
+Wertbegründung: > 3/7 ≈ 0.43 (fremder Test: len 3 muss lösen), ≤ ~0.64 (±2 px Kantenrauschen bleibt
+im Band) → 0.6. **Sektor-Hysterese bewusst unverändert (5,625°):** Vergrößern auf ~9° würde einen
+bewussten kleinen Richtungswechsel (30°-Kurve) um bis zu 9° verzögern — genau die Präzision, die
+die Karte verbessern soll; ±5°-Wobble ist mit 5,625° Marge bereits flackerfrei (Messung unten).
 
-| Parameter | Vorher | Nachher | Messgröße | Vorher→Nachher |
+| Parameter | Vorher | Nachher | Messgröße (echte Klasse, before/k2.json) | Vorher→Nachher |
 |---|---|---|---|---|
-| (Kanten-Hysterese neu) `TOUCH_RELEASE_FRACTION` | — | siehe Commit | Deadzone-Kante ±1 px Toggles | 8 → siehe after.json |
-| | | | Deadzone-Kante ±2 px Toggles | 8 → siehe after.json |
-| | | | Engage-Latenz (Sprung an Kante+2) | 0 Frames (bleibt) |
-| `SECTOR_HYSTERESIS_RAD` | 5,625° | siehe Sweep | Wobble ±5° Wechsel | 0 → 0 ( DARF nicht schlechter werden) |
-| | | | Wobble ±10° Wechsel | 49 → |
-| | | | Volldrehung-Lag @12°/Frame | 1 → |
+| Kanten-Hysterese neu (`TOUCH_RELEASE_DEADZONE_FRACTION` 0.6) | — | 0.6 | Deadzone-Kante ±1 px: Toggles 0↔Richtung / 96 Samples | 16 → 1 |
+| | | | Deadzone-Kante ±2 px: Toggles | 16 → 1 |
+| | | | Engage-Latenz (Kante+2 px) | 0 Frames → 0 Frames |
+| `SECTOR_HYSTERESIS_RAD` (unverändert, begründet) | 5,625° | 5,625° | Wobble ±3° / ±5° Wechsel | 0 → 0 |
+| | | | Wobble ±10° Wechsel (Spec-Rauschen) | 49 → 49 |
+| | | | Volldrehung-Lag @12/24/48/96 °/Frame | 1/1/1/0 → 1/1/1/0 |
+
+Der verbleibende 1 Toggle ist das erste Engage der Messserie (0 → Vektor beim Serienstart), kein
+Kanten-Flackern. Sanity: len 25 @0° → x = 25/44 = 0.568; len 3 → exakt 0. Tests
+(touch-joystick-feel/-overlay-crisp/hud-safearea) bleiben grün (33/33).
 
 ## K3 — Gamepad-Feel justen
 
