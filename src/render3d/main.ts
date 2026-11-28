@@ -92,7 +92,10 @@ function boot(): void {
   renderer.info.autoReset = false;
 
   let last = performance.now();
+  let jsMsAvg = 0;
+  let jsMsMax = 0;
   function frame(now: number): void {
+    const t0 = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     renderer.info.reset();
@@ -138,9 +141,24 @@ function boot(): void {
       status.textContent =
         `render3d spike | sim ${sim.count} enemies | calls ${info.render.calls} tris ${info.render.triangles}`;
     }
+    // JS-ms je Frame (Budget §10 ≤ 5 ms): CPU-Anteil des Frames (ohne GPU-Wait).
+    const js = performance.now() - t0;
+    jsMsAvg = jsMsAvg * 0.95 + js * 0.05;
+    if (js > jsMsMax) jsMsMax = js;
     window.requestAnimationFrame(frame);
   }
   window.requestAnimationFrame(frame);
+
+  /** Qualitätswechsel für verify-3d (K4): 640×360 „mittel“ / 960×540 „hoch“. */
+  function setResolution(w: number, h: number): void {
+    renderer.setSize(w, h, false);
+    post.resize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    lowRes.w = w;
+    lowRes.h = h;
+  }
+  const lowRes = { w: LOW_RES_W, h: LOW_RES_H };
 
   // Beleg-Hook für scripts/verify-3d.mjs (K4).
   (window as unknown as Record<string, unknown>).__lf3d = {
@@ -154,7 +172,9 @@ function boot(): void {
       }
     })(),
     info: renderer.info,
-    lowRes: { w: LOW_RES_W, h: LOW_RES_H },
+    lowRes,
+    setResolution,
+    jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
   };
