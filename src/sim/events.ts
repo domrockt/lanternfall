@@ -115,12 +115,18 @@ export class SimEventRing {
     return this.size;
   }
 
-  /** Ereignisse, die durch Überlauf überschrieben wurden (seit Konstruktion). */
+  /**
+   * Ereignisse, die durch Überlauf überschrieben wurden — seit Konstruktion;
+   * `reset()` setzt diesen Zähler NICHT zurück (Zähler-Semantik, siehe dort).
+   */
   get dropped(): number {
     return this.droppedCount;
   }
 
-  /** Ereignisse insgesamt (seit Konstruktion) — Telemetrie/Determinismus. */
+  /**
+   * Ereignisse insgesamt — Telemetrie/Determinismus; seit Konstruktion,
+   * `reset()` setzt diesen Zähler NICHT zurück (Zähler-Semantik, siehe dort).
+   */
   get pushed(): number {
     return this.totalPushed;
   }
@@ -205,7 +211,15 @@ export class SimEventRing {
     }
   }
 
-  /** Alle unbehandelten Ereignisse verwerfen (Szenen-Reset, Pause-Ende). */
+  /**
+   * Alle unbehandelten Ereignisse verwerfen (Szenen-Reset, Pause-Ende).
+   *
+   * Zähler-Semantik (K2): `count` wird geleert, `dropped`/`pushed` bleiben
+   * stehen — sie zählen die LEBENSDAUER des Ring-Objekts ("seit Konstruktion")
+   * und sind damit ein kumulatives Laufzeit-/Überlauf-Signal, kein Run-Zähler.
+   * Pro-Run-Buchhaltung gehört dem Consumer: `SimEventTelemetry.reset()`
+   * (src/scenes/sim-event-adapter.ts) setzt Zähler/letzten Tick je Run zurück.
+   */
   reset(): void {
     this.size = 0;
     this.oldest = 0;

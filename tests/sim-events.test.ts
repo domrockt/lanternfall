@@ -146,6 +146,31 @@ describe("SimEventRing: Vertrag", () => {
     // Ring ist konsistent geleert (der Verstoß wird laut gemeldet, nicht still).
     expect(ring.count).toBe(0);
   });
+
+  it("reset-Semantik (K2): dropped/pushed bleiben 'seit Konstruktion'; pro Run zählt Telemetry.reset()", () => {
+    const ring = new SimEventRing(2);
+    for (let tick = 0; tick < 4; tick++) ring.pushLevelUp(tick, tick + 1); // 2 dropped
+    ring.drain({ onSimEvent: () => undefined });
+    ring.reset();
+    expect(ring.count).toBe(0); // Unbehandeltes verworfen …
+    expect(ring.dropped).toBe(2); // … aber Lebensdauer-Zähler stehen
+    expect(ring.pushed).toBe(4);
+
+    // Pro-Run-Buchhaltung gehört dem Consumer (SimEventTelemetry.reset):
+    const ringRun = new SimEventRing(2);
+    for (let tick = 0; tick < 4; tick++) ringRun.pushLevelUp(tick, tick + 1);
+    const tel = new SimEventTelemetry();
+    new SimEventAdapter(tel).drain(ringRun); // konsumiert nur die 2 überlebenden
+    expect(tel.total).toBe(2);
+    expect(tel.lastTick).toBe(3);
+    tel.reset(); // Run-Reset: Zähler + letzter Tick weg
+    expect(tel.total).toBe(0);
+    expect(tel.lastTick).toBe(-1);
+    expect(tel.counts[SIM_EVENT.LEVEL_UP]).toBe(0);
+    // Der Ring-Zähler ist von der Run-Reset unabhängig (Objekt-Lebensdauer):
+    expect(ringRun.dropped).toBe(2);
+    expect(ringRun.pushed).toBe(4);
+  });
 });
 
 // ── 2. SimView (Anker + nur-lesende Sicht) ───────────────────────────────────
