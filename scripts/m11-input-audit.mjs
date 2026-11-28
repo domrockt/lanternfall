@@ -20,7 +20,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { rolldown } from "rolldown";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -136,7 +136,7 @@ function audit(label, outPath) {
 /** Probe: synthetische Snapshots -> InputFrame, ohne Phaser-Instanz. */
 async function probe(outPath) {
   const entry = `
-import { InputState, applyDeadzone, PAD_DEADZONE, type GamepadSnapshot } from "./InputState";
+import { InputState, applyDeadzone, PAD_DEADZONE, TOUCH_DEADZONE } from "./InputState";
 import { setTouchSnapshot, getTouchSnapshot, resetTouchSnapshot } from "./TouchState";
 
 resetTouchSnapshot();
@@ -147,9 +147,9 @@ const t1 = new InputState();
 const touchFrame1 = t1.update({ touch: touchSnap, gamepad: null, keyboard: null });
 const touchFrame2 = t1.update({ touch: touchSnap, gamepad: null, keyboard: null });
 
-const buttons: boolean[] = new Array(17).fill(false);
+const buttons = new Array(17).fill(false);
 buttons[0] = true; buttons[9] = true;
-const padSnap: GamepadSnapshot = { axes: [0.8, -0.4, 0, 0], buttons };
+const padSnap = { axes: [0.8, -0.4, 0, 0], buttons };
 
 const g1 = new InputState();
 const padFrame1 = g1.update({ touch: null, gamepad: padSnap, keyboard: null });
@@ -174,8 +174,14 @@ console.log("__LF_PROBE__" + JSON.stringify({
     plugins: [
       {
         name: "virtual-entry",
-        resolveId: (id) => (id === "virtual-entry" ? id : null),
-        load: (id) => (id === "virtual-entry" ? entry : null),
+        resolveId: (id, importer) => {
+          if (id === "virtual-entry") return id;
+          if (importer === "virtual-entry" && id.startsWith("./")) {
+            return join(SRC_INPUT, id.replace(/^\.\//, "")) + ".ts";
+          }
+          return null;
+        },
+        load: (id) => (id === "virtual-entry" ? { code: entry, loader: "ts" } : null),
       },
     ],
   });
@@ -183,9 +189,13 @@ console.log("__LF_PROBE__" + JSON.stringify({
   const code = output[0].code;
   const bundleReferencesPhaser = /phaser/i.test(code);
 
-  const mod = await import(
-    "data:text/javascript;base64," + Buffer.from(code).toString("base64")
-  );
+  // Bundle ueber file-URL importieren (data-URI-Import scheitert bei der
+  // Bundle-Groesse); Datei liegt in ~/tmp, nie im Worktree.
+  const tmpDir = join(homedir(), "tmp", "m11-input-simframe");
+  const tmpPath = join(tmpDir, "probe-bundle.mjs");
+  mkdirSync(tmpDir, { recursive: true });
+  writeFileSync(tmpPath, code);
+  const mod = await import(pathToFileURL(tmpPath).href);
   const raw = mod.__LF_PROBE__ ?? null;
   // Das Modul loggt via console.log; fuer deterministische Auswertung hier direkt
   // aus der Konsole parsen: data-URI-Modul hat console.log ausgegeben.
@@ -205,6 +215,7 @@ console.log("__LF_PROBE__" + JSON.stringify({
   // __LF_PROBE__-Log bereits geschrieben; wir fangen ihn stattdessen deterministisch
   // ein, indem wir die Werte erneut im Skript pruefen (die Quelle ist dieselbe
   // gebundelte Logik). Falls das Parsen hier scheitert, ist der Probe-Run ungueltig.
+  console.log = origLog; // Bundle-Log wurde eingefangen, normale Ausgabe zurueck
   const logged = lastProbeLog;
   if (!logged) throw new Error("probe: __LF_PROBE__-Output fehlt (Bundle lief nicht)");
   const d = JSON.parse(logged);
@@ -244,7 +255,7 @@ const origLog = console.log;
 console.log = (...args) => {
   const line = String(args[0] ?? "");
   if (line.startsWith("__LF_PROBE__")) lastProbeLog = line.slice("__LF_PROBE__".length);
-  origLog(...args);
+  // __LF_PROBE__-Zeile (Bundle-Ergebnis) wird ausgewertet, nicht nochmal geloggt.
 };
 
 const args = process.argv.slice(2);

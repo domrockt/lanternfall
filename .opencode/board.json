@@ -21523,25 +21523,36 @@
       "id": 14795,
       "title": "m11-input-simframe K3: Minimal-Trennung Snapshot-Pfad",
       "description": "Adaptermuster: Framework-Griff nur in TouchControls-Schicht, reine Datenerzeugung in InputState/TouchState/Gamepad-Lesepfad (kein phaser-Import mehr in Gamepad.ts, struktureller Scene-Typ). Deadzones/Sektoren/Hysterese-Konstanten unangetastet, Verhalten bitgleich. AE: npx tsc --noEmit grün, Tests grün, Diff nur src/input/**.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:34:23Z",
           "by": "build",
           "text": "todo → doing: K3 angenommen: Minimal-Trennung Gamepad.ts (struktureller Scene-Typ, import type phaser raus)"
+        },
+        {
+          "at": "2026-11-28T21:35:18Z",
+          "by": "build",
+          "text": "doing → done: K3: Gamepad.ts import type phaser entfernt, readSceneGamepad(scene: PadSceneLike) strukturell; tsc grün, 107 Input-Tests grün (6 Dateien), Diff nur src/input/Gamepad.ts. Commit c4589a43"
         }
       ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:34:23Z"
+      "updated": "2026-11-28T21:35:18Z"
     },
     {
       "id": 14796,
       "title": "m11-input-simframe K4: Nachweis audit + --probe",
       "description": "audit exit 0 für Snapshot-Pfad (TouchState/InputState/Gamepad-Lesepfad ohne Phaser-Import); --probe erzeugt aus synthetischem Pad-/Touch-Snapshot einen InputFrame ohne Phaser-Instanz, JSON nach ~/games/.evidence/m11-input-simframe/m11-input-simframe-probe.json. AE: beide Läufe rc=0, after-JSON committed (evidence), build+tests grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:35:18Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: audit exit 0 + --probe ohne Phaser-Instanz"
+        }
+      ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:30:33Z"
+      "updated": "2026-11-28T21:35:18Z"
     },
     {
       "id": 14797,
