@@ -1,0 +1,190 @@
+/**
+ * M11-S2 (Karte m11-split-events K1, Plan v2.md #3): Sim→Render-Ereignisse als
+ * Ringpuffer.
+ *
+ * Die Simulation meldet diskrete Ereignisse (Spawn, Tod, Treffer, Truhe,
+ * Bossauftritt, Level-Up) als TICK-STEMPELTE Einträge in einen fest
+ * vorallokierten Ring. Der Renderer konsumiert je Frame (Konsum statt
+ * Polling, S2-Adapter in src/scenes) — die Sim sammelt nur, sie kennt keinen
+ * Render-Typ (Import-Guard: src/sim importiert nie phaser/three).
+ *
+ * Fester Takt: Ereignisse tragen den Tick des festen Simulationsschritts, in
+ * dem sie entstehen — NICHT die Wanduhr. Der v2-Vertragstakt ist 60 Hz
+ * (S1, `src/sim/clock.ts` → `SIM_TICK_HZ = 60`). **Stand dieser Lane:** S1 ist
+ * noch nicht in den Branch gemergt, deshalb steht der Vertrag hier als
+ * Konstante (`SIM_EVENTS_TICK_HZ`) und ist in Werten identisch; der
+ * Live-Codepfad tickt weiter mit dem v1-Raster (SIM_MAX_STEP = 1/20, Run.ts) —
+ * das Umbauen des Ticks wäre eine Verhaltensänderung gegen das
+ * Determinismus-Tor dieser Lane und passiert erst mit der System-Migration
+ * (S3–S5). Der Ring selbst ist tickraten-agnostisch: er nummeriert nur.
+ *
+ * Keine Allokation im Hot Path (Android-Regel): alle Slots werden im
+ * Konstruktor angelegt; `push*` schreibt in vorhandene Slot-Objekte,
+ * `drain` iteriert ohne Hilfsarray. Überlauf überschreibt die ältesten
+ * Einträge (Ring) und zählt `dropped` — der Renderer verliert nie die
+ * aktuelleste Sicht, aber ein Überlauf ist ein Messsignal, kein Stillstand.
+ */
+
+/**
+ * Vertragstakt der Tick-Stempel (S1: `SIM_TICK_HZ` in src/sim/clock.ts).
+ * Hier als Konstante, bis S1 in diesem Branch liegt (siehe Header-Kommentar).
+ */
+export const SIM_EVENTS_TICK_HZ = 60;
+
+/** Ereignisarten (numerisch stabil — Vertragswerte, nicht umsortieren). */
+export const SIM_EVENT = {
+  /** Gegner gespawnt (`index` = Pool-Slot, `aux` = 1 bei Elite, sonst 0). */
+  SPAWN: 0,
+  /** Gegner gestorben (`index` = Pool-Slot). */
+  DEATH: 1,
+  /** Gegner getroffen, nicht gestorben (`aux` = Schaden). */
+  HIT: 2,
+  /** Truhe geöffnet (`index` = -1, Position = Truhen-Mitte). */
+  CHEST: 3,
+  /** Boss gespawnt (`index` = Boss-Index 0..5). */
+  BOSS: 4,
+  /** Level-Up erreicht (`aux` = neues Level). */
+  LEVEL_UP: 5,
+} as const;
+
+/** Diskreter Sim-Ereignistyp (Wertebereich von `SIM_EVENT`). */
+export type SimEventKind = (typeof SIM_EVENT)[keyof typeof SIM_EVENT];
+
+/** Ein Sim-Ereignis (Slot-Objekt — vom Ring wiederverwendet, nie neu angelegt). */
+export interface SimEvent {
+  /** Art des Ereignisses (SIM_EVENT). */
+  kind: SimEventKind;
+  /** Tick des festen Simulationsschritts (Vertragstakt: SIM_EVENTS_TICK_HZ). */
+  tick: number;
+  /** Pool-/Boss-Slot oder -1 ohne Slotbezug. */
+  index: number;
+  /** Weltposition (v1-Pixel; S1-Einheitenkontrakt, Umrechnung via units.ts). */
+  x: number;
+  y: number;
+  /** Artabhängiges Zusatzfeld (Schaden, Level, Elite-Markierung …). */
+  aux: number;
+}
+
+/** Allokationsfreier Ereignisempfänger (Objekt-Methode statt Closure). */
+export interface SimEventHandler {
+  onSimEvent(event: Readonly<SimEvent>): void;
+}
+
+/** Standardkapazität: Spitzen im Chaos-Endgame (Treffer-Events je Tick). */
+export const DEFAULT_SIM_EVENT_CAPACITY = 512;
+
+/**
+ * Fester Ringpuffer für Sim→Render-Ereignisse. Alle Slot-Objekte existieren
+ * ab Konstruktion — `push*`/`drain` allokieren nichts.
+ */
+export class SimEventRing {
+  readonly capacity: number;
+  private readonly slots: SimEvent[];
+  /** Index des ältesten unbehandelten Eintrags. */
+  private oldest = 0;
+  private size = 0;
+  private droppedCount = 0;
+  private totalPushed = 0;
+
+  constructor(capacity: number = DEFAULT_SIM_EVENT_CAPACITY) {
+    if (!Number.isInteger(capacity) || capacity <= 0) {
+      throw new RangeError(`SimEventRing: ungueltige Kapazitaet ${capacity}`);
+    }
+    this.capacity = capacity;
+    this.slots = new Array(capacity);
+    for (let i = 0; i < capacity; i++) {
+      this.slots[i] = { kind: SIM_EVENT.SPAWN, tick: 0, index: -1, x: 0, y: 0, aux: 0 };
+    }
+  }
+
+  /** Anzahl unbehandelter Ereignisse im Ring. */
+  get count(): number {
+    return this.size;
+  }
+
+  /** Ereignisse, die durch Überlauf überschrieben wurden (seit Konstruktion). */
+  get dropped(): number {
+    return this.droppedCount;
+  }
+
+  /** Ereignisse insgesamt (seit Konstruktion) — Telemetrie/Determinismus. */
+  get pushed(): number {
+    return this.totalPushed;
+  }
+
+  /** Ältestes unbehandeltes Ereignis (`i`-tes ab dem ältesten). */
+  peek(i: number): Readonly<SimEvent> {
+    if (i < 0 || i >= this.size) throw new RangeError(`SimEventRing.peek: ${i} außerhalb 0..${this.size - 1}`);
+    return this.slots[(this.oldest + i) % this.capacity];
+  }
+
+  /** Alle Felder des ältesten Eintrags überschreiben (Kern der push*-Familie). */
+  private write(kind: SimEventKind, tick: number, index: number, x: number, y: number, aux: number): void {
+    let w: number;
+    if (this.size === this.capacity) {
+      // Voll: der älteste Eintrag weicht (Ring), Zähler hoch.
+      w = this.oldest;
+      this.oldest = (this.oldest + 1) % this.capacity;
+      this.droppedCount++;
+    } else {
+      w = (this.oldest + this.size) % this.capacity;
+      this.size++;
+    }
+    const slot = this.slots[w];
+    slot.kind = kind;
+    slot.tick = tick;
+    slot.index = index;
+    slot.x = x;
+    slot.y = y;
+    slot.aux = aux;
+    this.totalPushed++;
+  }
+
+  /** Gegner gespawnt (`elite` → aux 1, sonst 0). */
+  pushSpawn(tick: number, index: number, x: number, y: number, elite = false): void {
+    this.write(SIM_EVENT.SPAWN, tick, index, x, y, elite ? 1 : 0);
+  }
+
+  /** Gegner gestorben. */
+  pushDeath(tick: number, index: number, x: number, y: number): void {
+    this.write(SIM_EVENT.DEATH, tick, index, x, y, 0);
+  }
+
+  /** Gegner getroffen (nicht gestorben), `damage` in v1-HP-Einheiten. */
+  pushHit(tick: number, index: number, x: number, y: number, damage: number): void {
+    this.write(SIM_EVENT.HIT, tick, index, x, y, damage);
+  }
+
+  /** Truhe geöffnet. */
+  pushChest(tick: number, x: number, y: number): void {
+    this.write(SIM_EVENT.CHEST, tick, -1, x, y, 0);
+  }
+
+  /** Boss gespawnt (`bossIndex` 0..5). */
+  pushBoss(tick: number, bossIndex: number, x: number, y: number): void {
+    this.write(SIM_EVENT.BOSS, tick, bossIndex, x, y, 0);
+  }
+
+  /** Level-Up erreicht (`level` = neues Level). */
+  pushLevelUp(tick: number, level: number): void {
+    this.write(SIM_EVENT.LEVEL_UP, tick, -1, 0, 0, level);
+  }
+
+  /**
+   * Dreht den Ring im oldest→newest-Vertrag an den Empfänger und leert ihn.
+   * Der Empfänger darf die Slot-Objekte NUR innerhalb des Aufrufs behalten —
+   * der nächste `push*` überschreibt sie.
+   */
+  drain(handler: SimEventHandler): void {
+    for (let i = 0; i < this.size; i++) {
+      handler.onSimEvent(this.slots[(this.oldest + i) % this.capacity]);
+    }
+    this.size = 0;
+  }
+
+  /** Alle unbehandelten Ereignisse verwerfen (Szenen-Reset, Pause-Ende). */
+  reset(): void {
+    this.size = 0;
+    this.oldest = 0;
+  }
+}
