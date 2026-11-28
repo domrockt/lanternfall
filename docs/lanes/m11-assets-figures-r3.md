@@ -32,11 +32,19 @@ Nicht angefasst: `assets/recipes/kael.json` (4/5 PASS; Kael-Polish = separater P
 
 | Figur | Job-ID | Status | Dauer | Output |
 |---|---|---|---|---|
-| Mira v4 (1 Submit) | 20261128-232249-mira-83ec | _(läuft/ausstehend)_ | — | `~/games/.assetforge/done/20261128-232249-mira-83ec/` |
+| Mira v4 (1 Submit) | 20261128-232249-mira-83ec | **done** | 272 s | `~/games/.assetforge/done/20261128-232249-mira-83ec/` |
 
-Submit 23:22Z. Schmiede-Queue beim Submit: 1 running (boss-bell-golem) + 5 queued (2 bosses,
-3 ruinen-props) — geteilt mit moor-recover/wolf-Pilot, deshalb kein Parallel-Submit.
-*(Ergebnis + Sheet-px werden nach Job-Abschluss ergänzt.)*
+Submit 23:22Z, Job done 23:47Z (272 s: picture 6 s, model 113 s, finished 44 s, rigged 71 s,
+animated 8 s). Queue war geteilt mit moor-recover/wolf-Pilot/ruinen-props — kein Parallel-Submit,
+Mira lief als 2. der Queue.
+
+**Sheet-px (Drift dokumentiert):** Request `px: 512` → tatsächliches Sheet **px: 278**
+(albedo/normal 2224×2224 = 8 dirs × 8 frames × 278 px, `mira.json` bestätigt `"px": 278`).
+Gleiche Drift-Klasse wie Kael v2 (280) und Mira v3 (273) — INFRA, unverändert Lead-Hebel
+(`sheet_post.py`/`blender_pixel_sheet.py`).
+
+Belege: `~/games/.evidence/m11-assets-figures-r3/` (result.json, mira_contact.png,
+mira_preview.gif, mira_albedo.png, mira_normal.png, mira.json).
 
 Belege: `~/games/.evidence/m11-assets-figures-r3/` (result.json, mira_contact.png,
 mira_preview.gif, mira_albedo.png, mira_normal.png, mira.json).
