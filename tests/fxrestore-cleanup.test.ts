@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fxAlphaFor } from "../src/logic/lod";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync } from "node:fs";
 
 /**
@@ -15,10 +16,6 @@ describe("m10-fxrestore-cleanup-r2: Wertidentität vor Entfernung des toten Code
     expect(fxAlphaFor("minimal")).toBe(0.65);
   });
 
-  it("FX_RESTORE_ALPHA in Run.ts ist 0.65 (Vorher-Beleg)", () => {
-    expect(runSrc).toContain("static readonly FX_RESTORE_ALPHA = 0.65;");
-  });
-
   it("fxAlphaFor-Kette bleibt monoton: minimal < reduced < full", () => {
     expect(fxAlphaFor("minimal")).toBeLessThan(fxAlphaFor("reduced"));
     expect(fxAlphaFor("reduced")).toBeLessThan(fxAlphaFor("full"));
@@ -30,9 +27,8 @@ describe("m10-fxrestore-cleanup-r2: Wertidentität vor Entfernung des toten Code
     expect(runSrc).not.toContain("fxRestore");
   });
 
-  it("K2-Nachher: FX-Pfade nutzen ausschliesslich fxAlphaFor", () => {
-    // 2 Treffer in Run.ts nach der Bereinigung (Licht + fxAlpha-Statistik).
+  it("K2-Nachher: FX-Pfade nutzen ausschliesslich fxAlphaFor (3 Stellen: setFxDamping, applyLod, fxAlpha-Stats)", () => {
     const hits = runSrc.match(/fxAlphaFor\(/g)?.length ?? 0;
-    expect(hits).toBe(2);
+    expect(hits).toBe(3);
   });
 });

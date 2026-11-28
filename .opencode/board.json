@@ -20930,11 +20930,17 @@
       "id": 14434,
       "title": "m10-fxrestore-cleanup-r2 K2: toter Code entfallen",
       "description": "setFxRestore/FX_RESTORE_ALPHA/fxRestore-Feld samt Verbraucherpfaeden aus Run.ts entfernen; verbleibende Pfade nutzen fxAlphaFor(this.lod.level). tests/vfx-restore.test.ts und scripts/m10-vfx-restore.mjs auf direkten fxAlphaFor-Pfad umstellen. lod.ts unangetastet. Abnahme: 0 Treffer setFxRestore/FX_RESTORE_ALPHA in src/, tsc rc=0.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:48:57Z",
+          "by": "build",
+          "text": "todo → doing: K2: setFxRestore/FX_RESTORE_ALPHA/fxRestore aus Run.ts entfernen; CombatSystem.applyFxDamping deckt fx/particles ab, Licht-Alpha wandert in Run.setFxDamping."
+        }
+      ],
       "created": "2026-11-28T20:47:11Z",
-      "updated": "2026-11-28T20:47:11Z"
+      "updated": "2026-11-28T20:48:57Z"
     },
     {
       "id": 14435,

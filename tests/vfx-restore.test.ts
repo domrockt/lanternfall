@@ -128,19 +128,15 @@ describe("m10-vfx-restore Stufe 1 (Run.ts-Hebel, 0,65) gegen die Messgrenzen", (
 describe("m10-vfx-restore Verdrahtung in src/scenes/Run.ts", () => {
   const src = readFileSync(new URL("../src/scenes/Run.ts", import.meta.url), "utf8");
 
-  it("setFxRestore + FX_RESTORE_ALPHA vorhanden und im LOD-Update verdrahtet", () => {
-    expect(src).toContain("FX_RESTORE_ALPHA = 0.65");
-    expect(src).toContain("setFxRestore(stage: number): void");
-    // applyLod ruft die Ruecknahme jeden Frame (idempotent).
-    expect(src).toMatch(/applyFxRestore\(\);/);
-    // Nur die Run.ts-eigenen Hebel werden beruehrt (kein Import aus lod.ts-Override).
-    expect(src).toContain("this.combat?.fx.setAlphaScale(a)");
-    expect(src).toContain("this.combat?.particles.setAlphaScale(a)");
+  it(" nutzt ausschliesslich die fxAlphaFor-Kette (Restore-Override entfallen, m10-fxrestore-cleanup-r2)", () => {
+    // Dämpfung läuft über CombatSystem.applyFxDamping (fxAlphaFor); Run.ts setzt
+    // nur noch das additive Laternenlicht auf denselben Wert.
+    expect(src).toContain("this.fxDampingEnabled ? fxAlphaFor(this.lod.level) : 1");
+    expect(src).toContain("this.fxDampingEnabled ? fxAlphaFor(lod.level) : 1");
+    expect(src).not.toContain("setAlphaScale");
   });
 
-  it("greift nur im minimal-LOD mit aktiver Daempfung", () => {
-    expect(src).toContain(
-      'const active = this.fxDampingEnabled && this.fxRestore > 0 && this.lod.level === "minimal";',
-    );
+  it("Dämpfung bleibt per Debug umschaltbar", () => {
+    expect(src).toContain("setFxDamping(enabled: boolean): void");
   });
 });

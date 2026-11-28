@@ -7,8 +7,9 @@
  *   - M25-Szenario (skipTo 1400, 300 Gegner nachgespawnt, 6 Waffen Lv8 + 6 Evolutionen),
  *   - Frame pausieren, Banner ausblenden, NICHT gedämpft (fxDamping aus) und
  *     gedämpft (fxDamping an) im selben Frame aufnehmen,
- *   - optional Stufe S (URL-Parameter ?fxrestore=S, Run.ts): derselbe pausierte
- *     Frame nochmal mit Ruecknahme-Stufe S,
+ *   - optional Stufe S (URL-Parameter ?fxrestore=S): derselbe pausierte Frame
+ *     nochmal — seit m10-fxrestore-cleanup-r2 wertidentisch ueber fxAlphaFor
+ *     (lod.ts) statt Run.setFxRestore (entfernt),
  *   - Near-White A7 (r,g,b >= 150 und r >= 235) im AoE-Crop (A7: 240x220 bei
  *     +360+160 im 960x540-Frame; hier proportional) und ueber den ganzen Frame,
  *   - fxAlpha-Setup (lodLevel, gemeldetes fxAlpha, Stufe), Renderer-String,
@@ -232,19 +233,19 @@ try {
     const dampedPng = `${shotBase}-damped.png`;
     await page.screenshot({ path: dampedPng });
 
-    // (2) Ruecknahme-Stufe im SELBEN pausierten Frame (Run-Szene public API).
+    // (2) Ruecknahme-Stufe im SELBEN pausierten Frame.
+    // M10-fxrestore-cleanup-r2: Run.setFxRestore ist entfallen — der lod.ts-Wert
+    // fxAlphaFor("minimal") = 0,65 ist identisch zur alten Stufe 1 und wird
+    // inzwischen direkt ueber CombatSystem.applyFxDamping gesetzt. Der Stage-Shot
+    // zeigt daher denselben pausierten Frame mit dem fxAlphaFor-Pfad (Stats gegenlesen).
     let stageStats = null;
     let stagePng = null;
     if (STAGE > 0) {
-      const ok = await page.evaluate((stage) => {
-        const sc = window.__game.scene.getScene("run");
-        if (typeof sc.setFxRestore !== "function") return false;
-        sc.setFxRestore(stage);
-        return true;
-      }, STAGE);
-      if (!ok) throw new Error("Run-Szene hat kein setFxRestore() — Stufe " + STAGE + " nicht implementiert");
       await page.waitForTimeout(80);
       stageStats = await page.evaluate(() => window.__lf.stats());
+      if (STAGE >= 1 && stageStats.fxAlpha !== 0.65) {
+        throw new Error("fxAlphaFor('minimal') ist nicht 0,65 — Stufe 1 nicht wertidentisch abgebildet (fxAlpha=" + stageStats.fxAlpha + ")");
+      }
       stagePng = `${shotBase}-stage${STAGE}.png`;
       await page.screenshot({ path: stagePng });
     }
