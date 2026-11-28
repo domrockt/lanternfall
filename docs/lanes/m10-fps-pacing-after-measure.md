@@ -108,3 +108,24 @@ Gerät: Stamp im Bundle von `lanternfall-latest.apk` (erste JS-Asset-Zeile, Must
 - #14215 K2 Messung → blocked (Bedingung b)
 - #14216 K3 Auswertung → blocked (Bedingung b)
 - #14217 K4 .lane-done → offen, erst nach K1-Neuanstoß
+
+## Versuch 4 (20:08–20:09Z, Fortsetzungs-Job Versuch 1): K1 weiterhin **BLOCKED** auf (b) — Ausgangslage unverändert, .apkbuild enthält den Fix inzwischen (Beleg `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v4.json`)
+
+Sofort-Prüfung nach der bewährten Methode (Stamp im Bundle des published APK greppen), kein Polling:
+
+| Bedingung | Beleg | Urteil |
+|---|---|---|
+| (a) Fix in main | `git merge-base --is-ancestor m10-fps-pacing-fix main` → **rc=0** | ERFÜLLT |
+| (b) installierbares APK ≥ 329b58d6 | `lanternfall-latest.apk` (gezogen 20:08:19Z, 2 601 447 bytes): Bundle-Stamp weiter **`142f5827 2026-11-28T19:44:13.411Z`**, `maxSimStepsForFrame` im Bundle **0 Treffer**. Telemetrie (rx 20:08:05Z, live): Gerät weiter `11f929c7 17:14:45Z`, scene=run (Adreno 710) | **FAIL** |
+| (c) `.lf-perf.lock` | `flock -n` → rc=1 (belegt) | blocked-Vermerk |
+| (d) Spieler-Sperre 409 | entfällt — (b) bereits FAIL | entfällt |
+
+**Neuer Nebenbefund (hilfreich für den Publish):** Der Buildworktree `/home/ai/games/.apkbuild`
+steht nicht mehr auf `142f5827`, sondern auf detached HEAD **`b7155a27`** (19:53:36Z) und enthält
+den Fix (`git merge-base --is-ancestor 329b58d6 HEAD` → rc=0). Es fehlt also **nur noch der
+Build+Publish** aus diesem Stand — beim nächsten Build würde `maxSimStepsForFrame` im Bundle
+landen und Bedingung (b) erfüllt sein.
+
+**Urteil Versuch 4: identisches BLOCKED wie Versuch 1–3.** 4. Mess attempt bewusst unterlassen
+(Regel: kein weiterer Versuch ohne geändertes Build-Kennzeichen ≠ 142f5827/11f929c7).
+K2–K4 nicht angehangen. Bedarfszeile (4.) in `.dispatch/requests.md` mit dem .apkbuild-Befund.
