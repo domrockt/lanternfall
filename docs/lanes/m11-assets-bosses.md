@@ -96,3 +96,20 @@ contact.png (8×8 Kontaktbogen), albedo/normal (Beleuchtung/Normal-Map), preview
   (Atlas ≤ 2048²: alle 64 Frames eines Bosses passen in einen 1024²-Atlas).
 - Anmerkung Dom-Update 21:45Z (128 Texel/m, native Auflösung): px 96 bleibt Basis; Render in
   nativer Auflösung erhöht nur die Billboard-Quadschärfe, nicht die Dreieckszahl.
+
+### art-director-Noten (Erstrunde, gegen v1-Referenz)
+
+| Boss | Note | Urteil | Begründung (Kurzform) |
+|---|---|---|---|
+| bone_lord | 4 | PASS | Merkmale ✔, Silhouette 96 px lesbar, konsistent; Abzug: grünliche Moos-Sprenkel auf Krone/Schädel (fremdfarben), Speckle-Rauschen Schädelkuppe, leichter Face-Flicker |
+| pale_shepherd | 4 | PASS | Merkmale ✔, klare Woll-Silhouette; Abzug: Einzelpixel-Rauschen auf Robe/Wolle, kleines Shard-Fragment an der Robe in Dir 4 |
+| bell_golem | 2 | **FAIL** | ① Glocke liest sich als zerrissene gelbe Weste, keine Glocken-Silhouette ② dunkle Splitter-Fremdobjekte in 7/8 Richtungen ("separate objects"-Worst Case) ③ Kopf zu groß statt klein zwischen massiven Schultern |
+| hollow_king | 4 | PASS | Merkmale ✔, beste Silhouette der vier; Abzug: gleiche Grün-Sprenkel + Schädel-Rauschen wie bone_lord, rotes Glüh-Fragment an der Brust in einer Seitenansicht |
+
+Tor je Boss Note ≥ 4: **3/4 erfüllt**. bell_golem wird neu geschmiedet (Rezept gehärtet:
+"clear bell silhouette, bell mouth rim visible from the front, no shards/blades/spikes, nothing
+floating, small head between huge shoulders"; Job `20261128-234640-boss-bell-golem-242a`).
+
+Nachbesserungs-Punkte der 3 PASS-Bosse sind als Debt notiert (Post-Prozess am Billboard reicht laut
+art-director, kein Re-Roll nötig; Grün-Sprenkel betrifft bone_lord + hollow_king identisch — likely
+material/prompt leak, gemeinsam fixen): gehören zur Integrations-Lane, nicht zur Rezept-Lane.
