@@ -32,13 +32,19 @@ Belege: Rezept-Diff im Commit `#15591`; Schmiede-Lehren-Quellen `Wissen/Asset-Sc
 
 | Figur | Job-ID | Status | Output |
 |---|---|---|---|
-| Kael (Korrektur-Rezept, 1 Submit) | 20261128-232718-kael-c87d | queued (Submit 23:27Z) | `~/games/.assetforge/done/<id>/` nach Lauf |
+| Kael (Korrektur-Rezept, 1 Submit) | 20261128-232718-kael-c87d | **done** (264 s) | `~/games/.assetforge/done/20261128-232718-kael-c87d/` |
 
-- Genau **ein** Submit (Lane-Regel). Queue beim Submit: 5 Voraufträge (boss-pale-shepherd, ruinen-obelisk,
-  ruinen-set-steine, ruinen-torbogen, mira-83ec der r3-Lane) + 1 running (boss-hollow-king) — Wartezeit
-  ~20–30 min ist Schmiede-Auslastung, kein Fehlerfall.
-- Bei Run-Error: **kein zweiter Submit**, Bedarfsmeldung in `~/games/.dispatch/requests.md` (folgt hier,
-  sobald der Job durch ist).
-- Probe-Skript für K3 bereits fertig und gegen den Alt-Job getestet: `scripts/m11-kael-figure-probe.mjs`
-  (Commit `93e8e02e`): 4 View-Shots (front/diag/side/back @3x nearest), 56-px-Spielfenster-Sim, Kontakt-Bogen 1:1.
+- Genau **ein** Submit, **kein** Run-Error, kein forge_worker-Fail (`animated` 7,2 s gelaufen — die
+  „no separate or dangling objects"-Klausel + feste Gürtelschnalle haben gegriffen). Schritte:
+  picture 6,0 s, model 109,7 s, finished 40,6 s, rigged 71,0 s, animated 7,2 s (Steps-Summe ~235 s
+  + Queue-Wartezeit hinter den 5 Voraufträgen; wait-Rückkehr 23:49Z).
+- Sheet-Layout: **px 280** (Request 512 — bekannter Schmiede-px-Drift, INFRA-Punkt; 280 = exakt
+  Kael-v2-Referenz → Set-intern konsistent). 8 Richtungen × 8 Walk-Frames, Normal-Sheet vorhanden.
+- Belege: `~/games/.evidence/m11-kael-figures/` (result.json, kael.json, concept.png, kael_contact.png,
+  kael_albedo.png, kael_normal.png, kael_preview.gif).
+- Eigene Vor-Sicht (Lane-Runner): Kapuze kurz/rund ohne Kegel in allen 8 Richtungen; Gesicht mit
+  grauem Bart lesbar; amber Laterne-Schnalle als fester Teil sichtbar. Beobachtung für den Kontrolleur:
+  rötliche Sprenkel-Patches um Augen/Wangen in mehreren Frames trotz „no speckles"; Kettenhemd-
+  Schimmer-Textur weiterhin vorhanden (vgl. Kael-v2-Befund).
+
 
