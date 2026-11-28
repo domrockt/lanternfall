@@ -10,16 +10,18 @@
  * worldView durch reine Geometrie: Zentrum = SIM-Kameramitte, Weite = der
  * logische Screen (GAME_WIDTH × GAME_HEIGHT).
  *
- * Diese Datei ist PHASER-FREI (und three-frei). Die SoA-Sichten sind
- * STRUKTURELL typisiert: der S1-Kern (src/sim/state.ts, `EnemySoA`) erfüllt
- * `EnemyCoreArrays` ohne Import — S1 liegt in diesem Branch noch nicht vor
- * (Lane-Notiz), daher typisiert diese Datei die Feldform nach und wird zur
- * Merge-Zeit direkt an den S1-Kern gebunden (gleiche Feldnamen/-typen).
+ * Diese Datei ist PHASER-FREI (und three-frei). Die SoA-Sicht ist an den
+ * S1-Kern GEBUNDEN (Lane m11-sim-view-bind K1, S1 liegt in main — Merge
+ * e60e871d): `EnemyCoreArrays` wird als `Pick<EnemySoA, …>` aus
+ * src/sim/state.ts abgeleitet — es gibt keine duplizierte Feldtypisierung
+ * mehr. Benennt oder ändert der S1-Kern ein Feld, bricht hier der Build
+ * (typstarke Bindung statt Merge-Zeit-Abgleich).
  *
  * Einheiten: Arrays führen v1-Pixel (S1-Kontrakt); Meter-Sichten ausschließlich
  * über `src/sim/units.ts` — hier wird nicht umgerechnet, nur gelesen.
  */
 
+import type { EnemySoA } from "./state";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 
 /** Sichtbares Weltrechteck in Sim-Koordinaten (v1-Pixel). */
@@ -54,28 +56,37 @@ export function simAnchorView(
 }
 
 /**
- * Strukturform des S1-Gegner-Kerns (src/sim/state.ts `EnemySoA`): flache
+ * SimView-Vertrag des S1-Gegner-Kerns (src/sim/state.ts `EnemySoA`): flache
  * typisierte Arrays + `count` (Slots 0..count-1 sind im aktuellen
  * Stage-Durchlauf belegt). Nur LESEN — der Kern gehört der Simulation.
+ *
+ * Typstarke Bindung (Lane m11-sim-view-bind K1): die Feldform wird als
+ * `Pick` aus `EnemySoA` ABGELEITET, nicht nachgetippt — `capacity`, `x`, `y`,
+ * `vx`, `vy`, `hp`, `type`, `frame`, `facing`, `flags`, `count` sind exakt die
+ * SoA-Felder. `EnemySoA` erfüllt diesen Vertrag strukturell (geprüft in
+ * tests/sim-view-bind.test.ts, K3); ein struktureller Test-Fake bleibt
+ * zulässig, da der Vertrag nur die gelesenen Felder kennt.
  */
-export interface EnemyCoreArrays {
-  readonly capacity: number;
-  readonly x: Float64Array;
-  readonly y: Float64Array;
-  readonly vx: Float64Array;
-  readonly vy: Float64Array;
-  readonly hp: Float64Array;
-  readonly type: Int32Array;
-  readonly frame: Int32Array;
-  readonly facing: Int8Array;
-  readonly flags: Uint8Array;
-  count: number;
-}
+export type EnemyCoreArrays = Pick<
+  EnemySoA,
+  | "capacity"
+  | "x"
+  | "y"
+  | "vx"
+  | "vy"
+  | "hp"
+  | "type"
+  | "frame"
+  | "facing"
+  | "flags"
+  | "count"
+>;
 
 /**
  * SimView: was der Renderer über die Simulation wissen darf.
  *
- * - `enemies`: nur-lesende SoA-Sicht (strukturell an den S1-Kern gebunden).
+ * - `enemies`: nur-lesende SoA-Sicht, typstark an den S1-Kern gebunden
+ *   (`EnemyCoreArrays = Pick<EnemySoA, …>`, src/sim/state.ts).
  * - `view`: Sim-Anker (logischer Screen), je Frame vom Adapter gesetzt —
  *   NIEMALS aus `camera.worldView` gelesen (Verbot, siehe Header).
  * - `tick`/`alpha`: Tick-Stempel und Interpolations-Alpha des festen Takts
