@@ -23115,27 +23115,38 @@
       "id": 15632,
       "title": "m11-sim-parity-guard K2: Suite-Fixture tests/sim-parity-guard.test.ts",
       "description": "npm-test-Fixture: kurzer Live-Parity-Lauf (1 Seed × 2 Reps, kurze sim-time) über das K1-Skript + harte Marken-Assertions (marks bitgleich, >0, Boss-Events bitgleich). Suite bleibt grün (gezielter vitest-Run + einmal npm test vor Commit). AKZEPTANZ: Test grün in Suite, tsc rc=0.",
-      "column": "doing",
+      "column": "review",
       "assignee": "m11-sim-parity-guard",
       "notes": [
         {
           "at": "2026-11-28T23:33:05Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Suite-Fixture tests/sim-parity-guard.test.ts (kurzer Live-Lauf 1 Seed x 2 Reps)"
+        },
+        {
+          "at": "2026-11-28T23:35:39Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig+committed (0719df2e): Guard-Test gruen (1 Seed x 2 Reps bitgleich, 13,6 s), Suite 2798/2798, tsc+build rc=0"
         }
       ],
       "created": "2026-11-28T23:27:37Z",
-      "updated": "2026-11-28T23:33:05Z"
+      "updated": "2026-11-28T23:35:39Z"
     },
     {
       "id": 15633,
       "title": "m11-sim-parity-guard K3: Divergenz-Befund + Fix-Empfehlungen (falls Divergenz)",
       "description": "Bei Divergenz im K1/K2-Lauf: Ursache auf Datei/Hebel eingrenzen (worldView-Leser im Sim-Pfad, RNG-Streams, frame-count-abhängige Budgets) und Fix-Empfehlungen mit Datei + erwartetem Gewinn in der Lane-Doku schreiben — NICHT selbst in belegte Dateien greifen (systems-movement.ts/Spawner.ts laufen in eigenen Lanes, systems-combat/waves in der Queue). Bei bitgleichem K1-Verdict: Karte schließt mit 'keine Divergenz, Guard grün'.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "m11-sim-parity-guard",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T23:35:39Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Auswertung K1-Verdict — kein Divergenz-Fall absehbar (K1 bitgleich); Befund in Lane-Doku"
+        }
+      ],
       "created": "2026-11-28T23:27:37Z",
-      "updated": "2026-11-28T23:27:37Z"
+      "updated": "2026-11-28T23:35:39Z"
     },
     {
       "id": 15634,
