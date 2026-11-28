@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14976,
+  "next": 15027,
   "cards": [
     {
       "id": 1,
@@ -21905,6 +21905,57 @@
       ],
       "created": "2026-11-28T21:35:28Z",
       "updated": "2026-11-28T21:40:46Z"
+    },
+    {
+      "id": 15022,
+      "title": "m11-render3d-build-entry K1: zweiter Vite-Input src/render3d/index.html (conditional, Phaser-Output bitgleich)",
+      "description": "Abnahme: npm run build rc=0; mit Overlay (proto-spike-Stand) bauen beide Entries; ohne (main-Stand) baut nur Phaser rc=0. dist-Dateiliste vorher/nachher, Phaser-Chunks bitgleich (Stamp normalisiert).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:02:08Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: zweiter Vite-Input; Verifikation über Worktree-Kopie + proto-spike-Overlay (src/render3d ist noch nicht auf main)."
+        }
+      ],
+      "created": "2026-11-28T22:00:38Z",
+      "updated": "2026-11-28T22:02:08Z"
+    },
+    {
+      "id": 15023,
+      "title": "m11-render3d-build-entry K1b: px-Faktor-Schalter Stufe A/B (LF_3D_PX Build-Param, kein src/render3d-Griff)",
+      "description": "Abnahme: LF_3D_PX=2 Build setzt 1280x720 @ 64 Texel/m (LOW_RES_W/H im Build-Output), Stufe A unverändert 640x360 @ 32; ohne src/render3d/**-Dateiänderung; Pattern-Fehlschlag = harter Build-Fehler.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:00:38Z",
+      "updated": "2026-11-28T22:00:38Z"
+    },
+    {
+      "id": 15024,
+      "title": "m11-render3d-build-entry K2: Probe scripts/m11-render3d-build-probe.mjs auf dist/render3d",
+      "description": "Abnahme: headless Chromium lädt dist/render3d/index.html (http), rendert ≥5 s, 0 JS-Fehler, WebGL-Renderer-String (nicht SwiftShader) im JSON; Phaser-Entry bootet ebenfalls 0 Fehler; Probe-JSON in ~/games/.evidence/m11-render3d-build-entry/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:00:38Z",
+      "updated": "2026-11-28T22:00:38Z"
+    },
+    {
+      "id": 15025,
+      "title": "m11-render3d-build-entry K3: Belege shots/abnahme/m11-buildentry-*.png + dist/render3d-Dateiliste",
+      "description": "Abnahme: Screenshots aus dem Probe-Lauf (vergrößerbar, nearest), Dateiliste in Lane-Doku.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:00:38Z",
+      "updated": "2026-11-28T22:00:38Z"
+    },
+    {
+      "id": 15026,
+      "title": "m11-render3d-build-entry K4: Lane-Doku + Bedarfsmerk m11-proto-device Neuanstoß + .lane-done",
+      "description": "Abnahme: docs/lanes/m11-render3d-build-entry.md mit Vorher/Nachher (Build-Output, Probe-JSON-Pfade), Bedarf in requests.md (m11-proto-device EINMAL neu anstoßen nach Merge), .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:00:38Z",
+      "updated": "2026-11-28T22:00:38Z"
     }
   ]
 }
