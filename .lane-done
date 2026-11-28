@@ -1,0 +1,21 @@
+# Lane m11-proto-device-r2 — done
+
+Gerätemessung HD-2D-Proto am Redmi Pad Pro (Adreno 710), Dom-Stufen-Update 21:45Z
+(native 2560×1600 / 0,75 / 0,5). Alle vier Karten (#15256–#15259) erfüllt, 0 offene Blocker.
+
+- **K1 PASS:** Build-Entry-Blocker des Vorgängers behoben — vite.config.ts aus lane-done-Branch
+  m11-render3d-build-entry übernommen (Merge auf main war pending; Begründung Commit 059bcd9e).
+  GENAU EIN `/install?lane=m11-proto-device-r2` verbraucht (Success); APK-Identität funktional +
+  per Chunk-Hash-Gleichheit bewiesen; Renderer am Gerät: Adreno (TM) 710.
+- **K2/K3 PASS (Tor je Stufe erfüllt):** je 10-min-Lauf, 300 Gegner + 150 Requisiten + Terrain,
+  alle drei Stufen am 120-Hz-Panel-Cap — A nativ: FPS 119,97, rAF p95/p99 8,4 ms, gfxinfo janky 0 %,
+  0 JS-Fehler, Text scharf; B (0,75): 119,98 / 8,4–8,5 ms / 0 %; C (0,5): 119,99 / 8,4 ms / 0 %.
+  Akku max. +3,0 K (Stufe A), Thermal Status 0 durchgehend, Ladezeit 5,3–5,4 s.
+- **K4:** Vergleichstabelle + Tor-Urteile + FIX-Empfehlungen in docs/lanes/m11-proto-device-r2.md.
+  **Empfehlung: Native Auflösung gerätetauglich JA (Proto-Szene)** — Gerät in keiner Stufe
+  GPU-bound. Offen: 512-px-Atlas-Frage (Spike hat 128²-Atlas, Nearest, keine Mipmaps — dokumentierte
+  Abweichung; Folge-Job für Dora geschnitten, FIX-Empfehlung 1).
+
+Belege: shots/abnahme/m11-proto-device-r2-stage-{a,b,c}.json + 3 Abnahme-PNGs (im Repo);
+Rohdaten + 9 Screenshots + k1-JSONs in ~/games/.evidence/m11-proto-device-r2/ und ~/tmp/m11-proto-device-r2/.
+Build rc=0, Tests 2709/2709 grün (252 Dateien).
