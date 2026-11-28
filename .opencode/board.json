@@ -22404,25 +22404,36 @@
       "id": 15177,
       "title": "m11-input-touch-feel K2: TouchControls justen (Hysterese/Deadzone-Feel)",
       "description": "src/input/TouchControls.ts: Sektor-Hysterese + Deadzone-Kanten-Hysterese so, dass Wobble ≤5° 0 Sektor-Wechsel auslöst und Volldrehung ≤1 Frame Latenz behält; Deadzone-Kante flackert nicht (0↔Richtung). Abnahme: after.json zeigt beide Kriterien; je Änderung Vorher/Nachher-Zahl; fremde Tests (tests/touch-joystick-feel.test.ts) bleiben grün.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T22:36:55Z",
           "by": "build",
           "text": "todo → doing: K2 umgesetzt: Kanten-Hysterese (TOUCH_RELEASE_DEADZONE_FRACTION 0.6) in TouchControls.ts; Beleg k2.json: Kanten-Toggles 16→1, Wobble ±5° 0, Lag 1 Frame; 33 Touch-Tests grün. Commit-Gate läuft."
+        },
+        {
+          "at": "2026-11-28T22:37:26Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 64c55ada: Kanten-Hysterese TOUCH_RELEASE_DEADZONE_FRACTION=0.6. Beleg k2.json (echte Klasse): Kanten-Toggles 16→1 (Rest = Serien-Start-Engage), Wobble ±5° 0→0, Volldrehung-Lag 1/1/1/0→1/1/1/0. Gate PASS (tsc rc=0, 33 Tests grün, Build 422ms, Scope ok)."
         }
       ],
       "created": "2026-11-28T22:22:51Z",
-      "updated": "2026-11-28T22:36:55Z"
+      "updated": "2026-11-28T22:37:26Z"
     },
     {
       "id": 15178,
       "title": "m11-input-touch-feel K3: Gamepad-Stick-Feel justen (Engage/Release)",
       "description": "src/input/Gamepad.ts: STICK_ENGAGE/RELEASE_DEADZONE gegen Nullpunkt-Zittern und ruckelige Richtungswechsel justen (STICK_SECTOR_MARGIN ist testfixiert π/32). Abnahme: Zahlenbeleg before/after (false-engages, Edge-Toggles, Sweep-Latenz) aus echten cleanStickSample-Aufrufen; tests/gamepad-stick-feel.test.ts bleibt grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:37:26Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Gamepad Engage/Release justen. Analyse: Engage 0.28 > max Rausch-Länge des 0.20-Drift-Streams (0.3245) erforderlich → Engage 0.34 (Test-Grenzen: >0.222, ≤0.4 Half-Push); Release 0.20 (Band 0.14). after.json als Beleg."
+        }
+      ],
       "created": "2026-11-28T22:22:51Z",
-      "updated": "2026-11-28T22:22:51Z"
+      "updated": "2026-11-28T22:37:26Z"
     },
     {
       "id": 15179,

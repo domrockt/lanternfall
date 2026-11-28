@@ -83,16 +83,23 @@ Kanten-Flackern. Sanity: len 25 @0° → x = 25/44 = 0.568; len 3 → exakt 0. T
 
 ## K3 — Gamepad-Feel justen
 
-Sweep (einmalig): Engage ∈ {0.28…0.34} × Release ∈ {0.16…0.22}, Kriterien: Stillstand
-base 0.15/0.20 = 0 false moves, Halten im Band = 0, Half-Push 0.4 engagiert, Sweep-Lag ≤1 Frame;
-kleinster Engage, der die Kriterien erfüllt.
+**Änderung: `STICK_ENGAGE_DEADZONE` 0.28 → 0.34, `STICK_RELEASE_DEADZONE` 0.18 → 0.20**
+(Band 0.10 → 0.14). `STICK_SECTOR_MARGIN` bleibt π/32 (fremder Test fixiert die Marge ohnehin;
+Dither ±5° an der Grenze ist mit 0 Wechsel bereits sauber).
 
-| Parameter | Vorher | Nachher | Messgröße | Vorher→Nachher |
+| Parameter | Vorher | Nachher | Messgröße (echte cleanStickSample-Ketten, before/after.json) | Vorher→Nachher |
 |---|---|---|---|---|
-| `STICK_ENGAGE_DEADZONE` | 0.28 | siehe Commit | false moves Drift 0.20 | 161 → |
-| | | | false moves Drift 0.25 | 297 → |
-| `STICK_RELEASE_DEADZONE` | 0.18 | siehe Commit | Halten im Band Toggles | 0 → 0 |
-| | | | Sweep-Lag @12°/Frame | 1 → |
+| `STICK_ENGAGE_DEADZONE` | 0.28 | 0.34 | false moves, Drift-Stream base 0.20 (300 Samples) | **161 → 0** |
+| | | | false moves, base 0.15 | 0 → 0 |
+| | | | false moves, base 0.25 | 297 → 280 (Grenze, s. u.) |
+| `STICK_RELEASE_DEADZONE` | 0.18 | 0.20 | Halten im Band (±0.04 Rauschen) Toggles | 0 → 0 |
+| | | | Push-Pull durchs Band (Referenz 2/Zyklus) | 10 → 10 |
+| | | | Sweep-Lag @12/24/48 °/Frame | 1/1/0 → 1/1/0 |
+| | | | Half-Push 0.4 engagiert (Test) | ja → ja |
+
+Begründung Engage 0.34: max. Rausch-Länge des 0.20-Drift-Streams = 0.3245 → kleinster sicherer
+Wert über dem (Testfenster > 0.222, ≤ 0.4); 0.25-Drift wäre erst bei Engage > 0.3815 behebbar —
+zu nah an der Half-Push-Testgrenze 0.4 und zu träger Bewegungsstart; bleibt als Grenze dokumentiert.
 
 ## K4 — Overlay-Sichtbarkeit (Shots @3 Auflösungen)
 
