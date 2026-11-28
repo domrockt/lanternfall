@@ -26,9 +26,25 @@ Board: #15285 (K1 Rezept-Diff), #15286 (K2 Submit), #15287 (K3 art-director), #1
 ## K2 — Submit + Belege
 | Figur | Job-ID | Status | Dauer | Output |
 |---|---|---|---|---|
-| Mira (Korrektur, 1 Submit) | 20261128-224213-mira-695a | … | … | `~/games/.assetforge/done/…` |
+| Mira (Korrektur, 1 Submit) | 20261128-224213-mira-695a | done | 250 s | `~/games/.assetforge/done/20261128-224213-mira-695a/` |
 
-Belege: `~/games/.evidence/m11-assets-figures-r2/` (result.json, contact.png, preview.gif, albedo/normal).
+Submit 22:42Z, done 23:07Z. Kein forge_worker-Fail (die „animated"-Krise der Vorher-Lane trat nicht auf,
+Laterne-als-Kleid-Detail bleibt der richtige Weg). Die Wartezeit (~25 min) ging auf zwei env-artist-Prop-Jobs
+in der Queue zurück (ruinen-torbogen, ruinen-set-steine 3×3-Set) — Schmiede durchlief belegt kontinuierlich
+(5 Prop-Dones 22:36–22:55Z).
+
+Sheet-Layout (`mira.json` im Job-Ordner): **px: 273** (Request px: 512 — Schmiede skaliert modellabhängig,
+bekannter Drift, INFRA-Punkt). Vergleich: Kael v2 = 280 px → Set intern konsistent (273/280, Δ ~2,5 %).
+8 Richtungen × 8 Walk-Frames, Normal-Sheet vorhanden.
+
+Belege: `~/games/.evidence/m11-assets-figures-r2/` (result.json, mira_contact.png, mira_preview.gif,
+mira_albedo.png, mira_normal.png, mira.json).
+
+Eigene Vor-Sicht (Nora, vor der Abnahme): Kapuze in Frontansicht kurz/rund mit kleinem Stummel — der
+Hexenhut-Kegel der Vorher-Lane ist weg; Gesicht warm, auburnes Haar sichtbar, Laterne als amberfarbene
+Gürtelschnalle im Kleid. Zwei Beobachtungen für den Kontrolleur: (1) der Kapuzen-Zipfel hängt in Seiten-/
+Rückansichten (Reihen 3/6/7) markant seitlich-abwärts, (2) Dither-/Sprenkel-Textur auf dem gelben Kleid
+in mehreren Frames.
 
 ## K3 — art-director-Abnahme
 (steht aus)
