@@ -212,6 +212,16 @@ Anmerkungen:
 auf dieser Basis starten — `src/logic` ist transitiv phaser-frei, Port-Verträge stehen, Guard sichert die
 Grenze.
 
+**Review (reviewer-Subagent, PASS):** Verhaltensneutralität bestätigt (Diff nur Doku/gfx/logic/Run-Typen;
+SPRITE_FRAMES-Key-Schema bytegleich rekonstruiert; makeImage-Semantik erhalten). Zwei Should-Lücken im
+Guard **behoben** (Review-Fix-Commit): dynamische Imports (`import("phaser")`) werden jetzt erkannt (DYNAMIC_RE),
+Taint-Check auf bare-Specifier-Subpfade erweitert (`three/src/…`); je eine Negativprobe ergänzt → Guard 10/10.
+Nits dokumentiert: BlendMode-Union `"add"|"normal"` ist Port-Semantik, Adapter-mapping-Pflicht im
+render-port.ts-Kommentar vermerkt (heutige Konsumenten nutzen Zahlen); Run.ts create()-Kommentar präzisiert
+(bestehende `this.add.image`-Aufrufe des Render-Setups bleiben Phaser-API an der Grenze); Guard-Glob scannt
+`.ts/.tsx` (reine `.js` unter src existieren nicht — bei Bedarf S1 erweitern). Suite nach Review-Fix
+2705/2705 (2 neue Negativproben), build rc=0.
+
 ## Lane-Abschluss
 
 | Karte | Commit | Ergebnis |

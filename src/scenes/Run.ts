@@ -345,8 +345,10 @@ export class Run extends Phaser.Scene {
   }
 
   create(): void {
-    // m11-split K4 (#14652): Adaptergrenze — der Port ist der einzige Weg,
-    // aus der Szene heraus Sprites zu erzeugen (Phaser bleibt dahinter).
+    // m11-split K4 (#14652): Adaptergrenze — der Port ist der deklarierte Weg
+    // für Sprite-Erzeugung aus Szene/Sim. Bestehende this.add.image-Aufrufe
+    // des Render-Setups (create) bleiben Phaser-API an der Grenze; die
+    // Sim-Entity-Felder tragen ab hier Port-Typen (siehe Felddeklarationen).
     this.renderPort = new PhaserRenderPort(this);
     this.rng = new SeededRng(this.seed);
     // m10-run-determinism-fix: abgeleiteter Seed fuer die Gegner-KI (deterministisch).

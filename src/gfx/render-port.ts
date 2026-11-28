@@ -19,7 +19,11 @@
  * werden NUR an der Adaptergrenze erzeugt und danach als SpritePort getypt.
  */
 
-/** Blend-Modi in Port-Semantik. Zahlen (Phaser BlendModes) werden durchgereicht. */
+/** Blend-Modi in Port-Semantik. Zahlen (Phaser BlendModes) werden durchgereicht.
+ * ACHTUNG (Reviewer m11-split): Phaser.Image.setBlendMode akzeptiert nur Zahlen —
+ * ein Adapter MUSS "add"/"normal" auf Phaser.BlendModes mappen, bevor ein
+ * Phaser-Sprite den Wert erhält. Der heutige Phaser-Adapter wrapt nicht
+ * (strukturelle Konformität), daher nutzen Konsumenten heute Zahlen. */
 export type BlendMode = number | "add" | "normal";
 
 /**

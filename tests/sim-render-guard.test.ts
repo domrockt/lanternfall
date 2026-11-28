@@ -23,6 +23,16 @@ import { describe, expect, it } from "vitest";
 
 const FROM_RE = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?[^;'"]*?from\s+["']([^"']+)["']/g;
 const SIDE_EFFECT_RE = /(?:^|\n)\s*import\s+["']([^"']+)["']/g;
+// Review-Fix (m11-split, reviewer-PASS-Should 1): dynamische Imports sind
+// runtime-relevant und wurden vorher nicht gesehen (`await import("phaser")`
+// hätte R1/R2 umgangen — genau das Muster von src/main.ts, dort legitim).
+const DYNAMIC_RE = /import\s*\(\s*["']([^"']+)["']\s*\)/g;
+
+/** Taint je bare-Specifier; Subpfade („three/src/Three.js“) zählen mit
+ * (Review-Fix, reviewer-PASS-Should 2). */
+function isTaint(spec: string): boolean {
+  return spec === "phaser" || spec === "three" || spec.startsWith("phaser/") || spec.startsWith("three/");
+}
 
 function normalize(fromFile: string, spec: string): string {
   const parts = fromFile.split("/");
@@ -48,6 +58,7 @@ function importsOf(files: Record<string, string>, mod: string): { spec: string; 
   const out: { spec: string; typeOnly: boolean }[] = [];
   for (const m of src.matchAll(FROM_RE)) out.push({ spec: m[2], typeOnly: Boolean(m[1]) });
   for (const m of src.matchAll(SIDE_EFFECT_RE)) out.push({ spec: m[1], typeOnly: false });
+  for (const m of src.matchAll(DYNAMIC_RE)) out.push({ spec: m[1], typeOnly: false });
   return out;
 }
 
@@ -56,21 +67,19 @@ function importsOf(files: Record<string, string>, mod: string): { spec: string; 
  * src/scenes-Importe. `files`: Modulpfad → Quelltext.
  */
 export function findSimRenderViolations(files: Record<string, string>): Violation[] {
-  const TAINT = new Set(["phaser", "three"]);
   const mods = Object.keys(files);
   const isSim = (m: string) =>
     m.startsWith("src/logic/") || m.startsWith("src/sim/") || m === "src/config.ts";
   const isScene = (m: string) => m.startsWith("src/scenes/");
 
-  // Taint-Menge: Module, die (direkt) phaser/three importieren, plus alles,
-  // was sie importiert (BFS von den Taint-Quellen rückwärts via Vorwärts-
-  // Kanten reicht: taint = Module, die phaser/three REACHEN).
+  // Taint-Menge (Subpfade via isTaint): Module, die (direkt) phaser/three
+  // importieren, plus alles, was sie importiert.
   const direct: string[] = [];
   const edges = new Map<string, { to: string; typeOnly: boolean; spec: string }[]>();
   for (const m of mods) {
     const list: { to: string; typeOnly: boolean; spec: string }[] = [];
     for (const { spec, typeOnly } of importsOf(files, m)) {
-      if (TAINT.has(spec) && !typeOnly) direct.push(m);
+      if (isTaint(spec) && !typeOnly) direct.push(m);
       if (spec.startsWith(".")) {
         const to = normalize(m, spec);
         if (files[to]) list.push({ to, typeOnly, spec });
@@ -91,7 +100,7 @@ export function findSimRenderViolations(files: Record<string, string>): Violatio
   };
   for (const m of mods.filter(isSim)) {
     for (const { spec, typeOnly } of importsOf(files, m)) {
-      if (TAINT.has(spec)) {
+      if (isTaint(spec)) {
         report({ module: m, rule: "R1-direct", via: spec });
       }
       if (spec.startsWith(".")) {
@@ -146,6 +155,26 @@ describe("sim-render-guard Analyzer (Negativprobe)", () => {
       "src/logic/bad-type.ts": 'import type { Scene } from "phaser";\n',
     };
     expect(findSimRenderViolations(files).some((v) => v.rule === "R1-direct")).toBe(true);
+  });
+
+  it("R1: dynamischer Import (await import) wird gemeldet (Review-Fix)", () => {
+    const files = {
+      ...base,
+      "src/logic/lazy.ts": 'export async function load() { return await import("phaser"); }\n',
+    };
+    expect(findSimRenderViolations(files)).toEqual([
+      { module: "src/logic/lazy.ts", rule: "R1-direct", via: "phaser" },
+    ]);
+  });
+
+  it("R1: three-Subpfad-Specifier zählen als Taint (Review-Fix)", () => {
+    const files = {
+      ...base,
+      "src/sim/render.ts": 'import * as THREE from "three/src/Three.js";\n',
+    };
+    expect(findSimRenderViolations(files)).toEqual([
+      { module: "src/sim/render.ts", rule: "R1-direct", via: "three/src/Three.js" },
+    ]);
   });
 
   it("R2: transitiver Reach über zwei Hürden wird gemeldet", () => {
