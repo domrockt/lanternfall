@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14393,
+  "next": 14417,
   "cards": [
     {
       "id": 1,
@@ -20909,6 +20909,42 @@
       ],
       "created": "2026-11-28T19:20:00Z",
       "updated": "2026-11-28T20:28:36Z"
+    },
+    {
+      "id": 14413,
+      "title": "m10-postwave-smoke-r3 K1: Basis — tsc/build/test auf aktuellem main",
+      "description": "Lane m10-postwave-smoke-r3, Karte K1. npx tsc --noEmit rc=0, npm run build rc=0, npm test 0 fail. Zahlen (Testanzahl, Dateien) notieren. Abnahme: alle drei rc=0, Zahlen in docs/lanes/m10-postwave-smoke-r3.md.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-28T20:47:01Z",
+      "updated": "2026-11-28T20:47:01Z"
+    },
+    {
+      "id": 14414,
+      "title": "m10-postwave-smoke-r3 K2: Verify-Sätze mit JSON-Belegen",
+      "description": "verify:final 7/7, verify-input 28/28, verify-terrain/-coverage (960/1280/1920, 0 schwarze Fläche, rendererValid), acceptance-count 30/6/6/6/6/2. JSON-Belege nach ~/games/.evidence/m10-postwave-smoke-r3/. Abnahme: alle Sätze PASS oder als Befund mit Severity notiert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T20:47:01Z",
+      "updated": "2026-11-28T20:47:01Z"
+    },
+    {
+      "id": 14415,
+      "title": "m10-postwave-smoke-r3 K3: Flake-Spotcheck m10-flake-sweep EINMAL",
+      "description": "node scripts/m10-flake-sweep.mjs EINMAL als Diagnose (kein 3x-Lauf; 18:58 war 3x sauber). Ergebnis als JSON nach ~/games/.evidence/m10-postwave-smoke-r3/. Abnahme: Ergebnis dokumentiert, Auffälligkeiten als Befund.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T20:47:01Z",
+      "updated": "2026-11-28T20:47:01Z"
+    },
+    {
+      "id": 14416,
+      "title": "m10-postwave-smoke-r3 K4: Befundliste + Bedarfsmeldungen + .lane-done",
+      "description": "Befunde mit Severity + Datei-/Hebel-Pointer in docs/lanes/m10-postwave-smoke-r3.md; FAILs als Bedarfsmeldung in ~/games/.dispatch/requests.md (Fix-Jobs schneidet Dora); .lane-done anlegen und committen. Abnahme: Doku vollständig, requests.md aktualisiert, .lane-done committed.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T20:47:01Z",
+      "updated": "2026-11-28T20:47:01Z"
     }
   ]
 }
