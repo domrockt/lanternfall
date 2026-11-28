@@ -169,3 +169,48 @@ im Slot auf Stufe 8 (maxLevel 8). Die „Dead-Stufen“-Regel betrifft nur Basis
 
 Belege: Audit-Ausgabe + `npx vitest run tests/{data,evolution,data-ssot}.test.ts` (31 grün),
 `tsc --noEmit` grün.
+
+## K4 Nachmessung (Harness Vorher/Nachher), 2026-11-28
+
+Belege: `~/games/.evidence/m11-weapons-identity/balance-{main,weapons}-NACHHER.json` (+ Logs),
+`node scripts/balance.mjs [--weapons]` — gleiche Harness-Version, gleiche Seeds (101/202/404 × mira/kael).
+
+### Hauptläufe Nachher (6 Runs, autoPlay, kein god, 30x)
+
+| Char/Seed | Ergebnis | Minuten | Level | Evos | Boss-Dauern (s) |
+|---|---|---|---|---|---|
+| mira/101 | **Sieg** (vorher Tod @ 20,5) | 30,5 | 37 | eternal_winter, soul_beacon, thunder_seal | 34/41/43/42/34/26 |
+| kael/101 | Sieg | 30,6 | 34 | wrath_pendulum, eternal_winter, soul_beacon | 30/50/40/36/29/30 |
+| mira/202 | Sieg | 30,6 | 37 | phoenix, thorn_storm | 31/52/55/56/38/34 |
+| kael/202 | Sieg | 30,7 | 35 | wrath_pendulum, phoenix | 30/41/38/38/42/38 |
+| mira/404 | Tod @ 27,5 | 27,5 | 33 | phoenix, thorn_storm | 33/54/38/36/36/– |
+| kael/404 | Sieg | 30,7 | 34 | wrath_pendulum, eternal_winter, phoenix | 29/49/38/40/34/37 |
+
+**Korridor-Check (verbindliches Kriterium):** Endlevel **33–37** — alle 6 Seeds in 25–40 ✓
+(Vorher: 32–35). Boss-Dauern **26–56 s** — alle in 20–60 ✓ (Vorher: 23–50 s). Kein Drift,
+kein Melt (kein Bosskampf unter 26 s). mira/101 überlebt jetzt (früher Tod Minute 20,5) —
+die gestärkten Frühstufen wirken wie beabsichtigt; mira/404 stirbt bei 27,5 min
+(Einzel-Schwankung, Survival-Korridor 20–28 min weiterhin erfüllt).
+
+### Waffen-Audit Nachher (je Waffe solo auf Stufe 8)
+
+| Waffe | kpm Vorher→Nachher | tot | Anmerkung |
+|---|---|---|---|
+| ember | 57,9 → 60,3 | nein | L8 unverändert |
+| flail | 60,5 → 57,0 | nein | |
+| frost | 67,1 → 67,5 | nein | Kontrolle (Slow/Freeze) wirkt, DPS-Kennzahl wie Vorher |
+| thorn | 60,0 → 55,8 | nein | |
+| storm | 59,2 → 59,7 | nein | |
+| lantern | 60,4 → 60,9 | nein | |
+| phoenix | 63,5 → 58,7 | nein | |
+| wrath_pendulum | 51,8 → 63,3 | nein | |
+| eternal_winter | 60,9 → 66,7 | nein | |
+| thorn_storm | 62,0 → 58,1 | nein | |
+| thunder_seal | 63,0 → 61,5 | nein | |
+| soul_beacon | 68,8 → 58,9 | nein | |
+
+Hinweis: die Solo-Audit-DPS-Werte sind Einzelläufe (hohe Varianz, ±30 % zwischen Läufen
+unabhängig von Datenänderungen — z. B. storm 49,5→17,7 bei **unverändertem** L8-Datensatz);
+verbindlich ist der 6-Seed-Hauptlauf oben. Alle 12 Waffen verursachen Schaden, keine „tot“.
+
+**Urteil K4: PASS** — Schärfung ohne Korridor-Verletzung.
