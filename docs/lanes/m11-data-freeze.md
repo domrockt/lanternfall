@@ -80,3 +80,5 @@ nur den Content-Bestand gegenprüfbar.
 - #14859 K2 Snapshot + Abgleich (Commit e21b4bf7)
 - #14860 K3 Guard `--check` + Doku (dieser Commit)
 - #14861 K4 Lane-Doku + `.lane-done`
+
+Reviewer-PASS (ses ddbe545c): Umfang/Disponent ok (0 Zeilen src/data), Determinismus live bestätigt (Regeneration byte-identisch), Guard-Logik + eigene Tamperprobe rc=1 bestätigt, 0 Secrets. Nits (kosmetisch, kein Blocker): (1) Fail-Zeile bei reiner Tampering-Erkennung nennt leere Drift-Liste "0 Tabelle(n)"; (2) fehlende Tabelle im Snapshot wird als Hash-Mismatch statt "fehlt" gemeldet — beide rc=1 korrekt.
