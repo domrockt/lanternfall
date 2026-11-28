@@ -60,12 +60,34 @@ Beleg: `~/games/.evidence/m11-world-ground-mood/worldgen-shore.png` (+ Zooms in 
 4. (begründet, da S3 klar verletzt) Wellenfeld: 2 überlagerte Sinusfelder erzeugten Zell-Ovale →
    ein dominanter Streifenzug + Ripple. Danach S1–S5 erfüllt; weitere Optik-Feile gestoppt.
 
-## K3 Stimmung (#15004)
+## K3 Stimmung (#15004) — DONE
 
-geplant: Nebelschwaden in Senken, Emissive (Pilze/Irrlichter), Wind, Glühwürmchen,
-DoF-Rand soweit machbar; Budgettreu (Draw Calls ≤ 120, Dreiecke ≤ 250k, GPU ≤ 11 ms).
+**Umsetzung (`preview.ts`, `textures.ts`):**
+- Nebelschwaden (§6.2): driftende Flecken (2 überlagerte Sinusfelder + Zeit), sammeln sich in Senken
+  (Höhen-Term) und über dem Wasser; eigener hellerer Schwaden-Ton (`mist`, PAL 8) getrennt vom
+  Distanznebel (`fogBlue`, PAL 6) — Schwaden leuchten statt abzudunkeln.
+- Emissive (§6.2): Giftpilze glühen mit Puls (instanz-Attribut, unabhängig vom Toon-Rampenlicht).
+- Irrlichter über Uferwasser + Glühwürmchen über begehbarem Boden: additive Sprites (weiches
+  Glow-Dot, 3-Stufen-Alpha statt Verlauf), deterministische Driftbahnen + Blinken im Vertex.
+- Wind: Büschel/Schilf schwanken leicht im Vertex (amplitude 0.05 m oben) — sparsam.
+- Requisiten-Texturierung („Ende der Klötze"): 6 prozedurale Kacheln (64 px / 2 m = 32 Texel/m,
+  Leitfaden §7.2) je Typ (Stein, Pilz, Busch, Mauerwerk, Zaun, Grabstein), Facetten-Toon via
+  Bildschirmableitungen, deterministischer Ecken-Jitter (Stein/Pilz/Busch) → unregelmäßige Lumpen.
+- **Offen (bewusst):** Tiefenschärfe-/DoF-Rand nicht umgesetzt — Post-Pass (Render-to-Texture +
+  Blur) greift in die Render-Pipeline ein, die im echten Renderer (src/render3d) lebt; hier wäre es
+  Wegwerf-Arbeit im Preview. Empfehlung: DoF als Aufgabe an m11-proto-spike/render3d (§10, Stufe hoch).
+- **Budget (Leitfaden §10):** 7 Draw Calls (Terrain, Wasser, Props, 2× Detail, Glow), ~25k Dreiecke
+  (Terrain 18 432 + Props 4 596 + Sprites) — weit unter 120 DC / 250k Dreiecken. GPU-Messung: K4.
+
+**Vorher/Nachher:** `.evidence/m11-world-prep/` vs. `.evidence/m11-world-ground-mood/` (je 4 Cams).
 
 ## K4 Abnahme (#15005)
 
-geplant: 3 native Screenshots + 10-s-Video, art-director-Note ≥ 4, iGPU-Messung vorher/nachher
-unter `flock /home/ai/games/.lf-perf.lock` mit WebGL-Renderer-String, Tests grün, `.lane-done`.
+- Native Screenshots (1280×720, `?res=native`): `shots/abnahme/worldgen-native-{overview,close,shore,ground}.png`.
+- 10-s-Video: `shots/abnahme/m11-world-preview-10s.webm` (Kamerafahrt overview→close→shore→ground,
+  0 JS-Fehler, Renderer-String im Beleg `.evidence/m11-world-ground-mood/video-evidence.json`).
+- iGPU-Messung vorher/nachher im SELBEN flock-Lauf: `.evidence/m11-world-ground-mood/perf-{before,after}.json`
+  (Skript `src/worldgen/preview/measure.mjs`, Renderer-String-Pflicht).
+- art-director-Note ≥ 4 gefordert; perf-check prüft Budget.
+- Werkzeug-Hinweis für Nachnutzer: Vite 8 bindet in diesem Container nur ::1 — Probe-URLs müssen
+  `http://[::1]:PORT/` nutzen, `localhost`/`127.0.0.1` scheitern (Stolperfalle, 3 Fehlstarts belegt).
