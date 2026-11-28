@@ -24,6 +24,7 @@ import { placeProps } from "../props";
 import { MOOR_SET } from "../../../assets/world/moor-set";
 import { RUINS_SET } from "../../../assets/world/ruins-set";
 import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../../assets/world/detail-set";
+import { buildPropGeometries } from "./propmesh";
 import {
   GROUND_LAYERS,
   GROUND_TILE_PX,
@@ -271,33 +272,21 @@ const TYPE_TEX: Record<string, number> = {
   ruin_fence: 4,
   ruin_grave: 5,
 };
-const TYPE_JITTER: Record<string, number> = {
-  moor_stone: 1,
-  moor_mushroom: 0.5,
-  moor_bush: 1,
-  ruin_wall: 0,
-  ruin_fence: 0,
-  ruin_grave: 0,
-};
 const TYPE_H: Record<string, number> = {};
 for (const set of ALL_SETS) for (const r of set.props) TYPE_H[r.id] = r.heightM;
 
-// Instanzdaten: x, Boden-h, z, Scale, Höhe, rotRad, TexLayer, Emissive, Jitter, 0.
-function buildInstanceData(): Float32Array {
-  const data = new Float32Array(instances.length * 10);
+// Instanzdaten je Typ: x, Boden-h, z, Scale, Höhe, rotRad (Stride 6).
+function buildInstDataForType(typeId: string): Float32Array {
+  const rows = instances.filter((i) => i.typeId === typeId);
+  const data = new Float32Array(rows.length * 6);
   let p = 0;
-  for (const inst of instances) {
-    const h = heightNearest(inst.x, inst.y);
+  for (const inst of rows) {
     data[p++] = inst.x;
-    data[p++] = h;
+    data[p++] = heightNearest(inst.x, inst.y);
     data[p++] = inst.y;
     data[p++] = inst.scale;
-    data[p++] = TYPE_H[inst.typeId] ?? 1;
+    data[p++] = TYPE_H[typeId] ?? 1;
     data[p++] = (inst.rotDeg * Math.PI) / 180;
-    data[p++] = TYPE_TEX[inst.typeId] ?? 0;
-    data[p++] = EMISSIVE_TYPES.has(inst.typeId) ? 1 : 0;
-    data[p++] = TYPE_JITTER[inst.typeId] ?? 0;
-    data[p++] = 0;
   }
   return data;
 }
@@ -453,7 +442,7 @@ void main() {
   frag = vec4(applyToon(albedo * vTint, n, vWorld), 1.0);
 }`;
 
-// Wasser (K2): animierte Pixel-Wellen, Schaumkante am Ufer, dunkle Tiefe, Glanz.
+// Wasser (K2): animierte Pixel-Wellen mit Domain-Warp, Schaumbänder, Tiefe, Glanz.
 const VS_WATER = `#version 300 es
 layout(location=0) in vec3 aPos;
 uniform mat4 uViewProj;
@@ -482,74 +471,63 @@ float cellHash(vec2 cell) {
 }
 
 void main() {
-  // Geländehöhe unter dem Wasser → Tiefe + Uferkante (Leitfaden §7.1).
-  float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * ${HEIGHT_ENC.toFixed(2)} - 2.0;
+  float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * 4.60 - 2.0;
   float depth = clamp(-h / 1.2, 0.0, 1.0);
 
-  // Ein dominanter Wellenzug (diagonale Streifen, läuft auf das Ufer zu)
-  // plus feiner Gekoppelte-Ripple-Anteil — harte 3-Ton-Stufen (Pixel-Look).
+  // Wellenzüge mit Domain-Warp (keine parallel-monotonen Streifen, Muss 3).
   float s1 = vWorld.x * 0.6 + vWorld.z * 0.8;
+  s1 += sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
   float w1 = sin(s1 * 1.4 + uTime * 1.6);
-  float w2 = sin(s1 * 3.1 - uTime * 2.3 + 1.3);
-  float wave = w1 * 0.75 + w2 * 0.25;
-  float band = wave > 0.45 ? 1.18 : (wave > -0.2 ? 1.0 : 0.84);
+  float w2 = sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 1.1 + 1.3);
+  float wave = w1 * 0.7 + w2 * 0.3;
+  float band = wave > 0.4 ? 1.16 : (wave > -0.25 ? 1.0 : 0.86);
   vec3 col = uWaterCol * band;
 
-  // Dunkle Tiefe (Senkgrund) + seicht durchscheinender Grund.
   col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.65);
   col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
 
-  // Schaumkante: schmaler, gekörnter Saum direkt an der Wasserlinie.
-  float shoreEdge = smoothstep(-0.09, -0.015, h);
-  float foamN = cellHash(floor(vWorld.xz * 8.0) + floor(uTime * 3.0) * 7.31);
-  float foam = shoreEdge * (foamN > 0.55 ? 1.0 : 0.3);
-  col = mix(col, uFoamCol, foam * 0.8);
+  // Schaumbänder entlang der Uferkontur (Muss 4): Ringe mit Lücken statt Rauschfeld.
+  float shoreEdge = smoothstep(-0.12, -0.015, h);
+  float arc = step(0.55, fract(h * 15.0 + uTime * 0.25));
+  float gaps = step(0.3, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 2.0) * 7.31));
+  float foam = shoreEdge * arc * gaps;
+  col = mix(col, uFoamCol, foam * 0.9);
 
-  // Glanz: einzelne helle Funkelpixel (leichte Spiegelung, Stufe mittel/hoch).
-  float sparkle = step(0.9965, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 2.0) * 13.7));
+  // Glanz: helle Funkelcluster (keine Einzelpixel).
+  float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
   col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
 
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 260.0, 0.0, 1.0);
-  // Nebelschwaden sammeln sich über dem Wasser (K3, §6.2).
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = mistPatch * 0.38;
   frag = vec4(mix(mix(col, uMist, mist), uFog, fog), 1.0);
 }`;
 
-// Requisiten: instanziert, Textur je Typ, Ecken-Jitter, Facetten-Toon, Emissive.
+// Requisiten: zusammengesetzte Silhouetten (propmesh.ts), Facetten-Toon, Emissive.
 const VS_PROPS = `#version 300 es
 layout(location=0) in vec3 aPos;
-layout(location=1) in vec3 aNrm;
-layout(location=7) in vec2 aUv;
-layout(location=2) in vec3 iBase;   // Weltposition (x, Bodenhöhe, z)
-layout(location=3) in vec3 iSHR;    // Scale, Höhe (m), Rotation (rad)
-layout(location=4) in float iLayer; // Textur-Schicht
-layout(location=5) in float iEmis;  // 0 = matt, 1 = glühend
-layout(location=6) in float iJit;   // 0 = gerade Kanten, > 0 = Fels-Jitter
+layout(location=1) in vec2 aUv;
+layout(location=2) in float aLayer;
+layout(location=3) in float aEmis;
+layout(location=4) in vec3 iBase;   // Weltposition (x, Bodenhöhe, z)
+layout(location=5) in vec3 iSHR;    // Scale, Höhe (m), Rotation (rad)
 uniform mat4 uViewProj;
 out vec3 vWorld;
 out vec2 vUv;
 out float vLayer;
 out float vEmis;
 void main() {
-  float s = iSHR.x * 0.8;      // Grundfläche ~ 0.8·Höhe
+  float s = iSHR.x;
   float h = iSHR.y * iSHR.x;
-  vec3 p = vec3(aPos.x * s, aPos.y * h + h * 0.5, aPos.z * s);
-  if (iJit > 0.0) {
-    // Deterministischer Ecken-Versatz pro Instanz → unregelmäßige Lumpen statt Würfel.
-    float j1 = fract(sin(dot(floor(aPos * 2.0 + 0.5) + vec3(iBase.xz * 13.7, iJit * 7.7), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float j2 = fract(sin(dot(floor(aPos * 2.0 + 0.5) + vec3(iBase.xz * 91.3, iJit * 3.1), vec3(39.3468, 11.135, 57.123))) * 24634.6345);
-    p.xz += (vec2(j1, j2) - 0.5) * 0.22 * s;
-    p.y += (j2 - 0.5) * 0.18 * h;
-  }
+  vec3 p = vec3(aPos.x * s, aPos.y * h, aPos.z * s);
   float c = cos(iSHR.z);
   float sn = sin(iSHR.z);
   p = vec3(p.x * c - p.z * sn, p.y, p.x * sn + p.z * c) + iBase;
   vWorld = p;
   vUv = aUv;
-  vLayer = iLayer;
-  vEmis = iEmis;
+  vLayer = aLayer;
+  vEmis = aEmis;
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
@@ -569,9 +547,9 @@ void main() {
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n; // Facettenlicht
   vec3 col = applyToon(albedo, n, vWorld);
   if (vEmis > 0.5) {
-    // Glüh-Puls (Giftpilze): unabhängig vom Toon-Rampenlicht.
-    float pulse = 0.45 + 0.55 * sin(uTime * 2.2 + vWorld.x * 0.7 + vWorld.z * 0.5);
-    col = mix(col, vec3(1.0, 0.72, 0.3) * (0.6 + 0.6 * pulse), pulse * 0.85);
+    // Glüh-Puls (Pilzhut, kleiner Kern): unabhängig vom Toon-Rampenlicht.
+    float pulse = 0.55 + 0.45 * sin(uTime * 2.2 + vWorld.x * 0.7 + vWorld.z * 0.5);
+    col = mix(col, vec3(1.0, 0.72, 0.3) * (0.7 + 0.5 * pulse), pulse * 0.7);
   }
   frag = vec4(col, 1.0);
 }`;
@@ -583,6 +561,7 @@ layout(location=1) in vec4 iPos;     // x, Bodenhöhe, z, Breite
 layout(location=2) in vec4 iMeta;    // Höhe, Sprite, rotRad, Wind-Phase
 uniform mat4 uViewProj;
 uniform vec3 uCamRight;
+uniform vec3 uCamPos;
 uniform float uTime;
 uniform float uFlat;
 out vec2 vUv;
@@ -590,6 +569,9 @@ out vec3 vWorld;
 void main() {
   float w = iPos.w;
   float h = iMeta.x;
+  // Distanz-Ausblendung: Detail verschwindet in der Ferne (Muss 5, kein Flimmern).
+  float dist = length(vec3(iPos.x, iPos.y, iPos.z) - uCamPos);
+  w *= 1.0 - clamp((dist - 30.0) / 60.0, 0.0, 0.6);
   vec3 base = vec3(iPos.x, iPos.y, iPos.z);
   vec3 p;
   if (uFlat > 0.5) {
@@ -603,8 +585,8 @@ void main() {
     p = base + uCamRight * (aCorner.x * w + sway) + vec3(0.0, aCorner.y * h, 0.0);
   }
   vWorld = p;
-  float su = (iMeta.y + aCorner.x + 0.5) / float(${SPRITE_COUNT});
-  vUv = vec2(su, 1.0 - aCorner.y); // Atlas-Flip: oben im Quad = oben im Sprite
+  float su = (iMeta.y + aCorner.x + 0.5) / float(5);
+  vUv = vec2(su, 1.0 - aCorner.y);
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
@@ -648,7 +630,7 @@ void main() {
   p.y += iMeta.w * 0.5 + sin(uTime * 0.8 + iMeta.z * 2.3) * 0.22;
   p += uCamRight * (aCorner.x * size) + vec3(0.0, aCorner.y * size, 0.0);
   vWorld = p;
-  vUv = vec2((float(${SPRITE_GLOW}) + aCorner.x + 0.5) / float(${SPRITE_COUNT}), 1.0 - aCorner.y);
+  vUv = vec2((float(4) + aCorner.x + 0.5) / float(5), 1.0 - aCorner.y);
   vAlpha = mix(0.35, 1.0, blink);
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
@@ -679,10 +661,8 @@ const progGlow = compile(VS_GLOW, FS_GLOW);
 
 const terrain = buildTerrainMesh();
 const water = buildWaterQuad();
-const instData = buildInstanceData();
 const detailU = buildDetailData(details, true);
 const detailF = buildDetailData(details, false);
-const cube = cubeGeometry();
 
 // Texturen hochladen.
 const groundTex = gl.createTexture();
@@ -739,10 +719,7 @@ function vbo(data: Float32Array): WebGLBuffer {
 }
 const terrainVbo = vbo(terrain.pos);
 const waterVbo = vbo(water.pos);
-const cubePosVbo = vbo(cube.pos);
-const cubeNrmVbo = vbo(cube.nrm);
-const instVbo = vbo(instData);
-const cubeUVbo = vbo(cube.uv);
+
 const detailUVbo = vbo(detailU);
 const detailFVbo = vbo(detailF);
 const terrainVao = gl.createVertexArray()!;
@@ -772,31 +749,36 @@ gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
 gl.bindVertexArray(null);
 
-// Requisiten.
-gl.bindVertexArray(propsVao);
-gl.bindBuffer(gl.ARRAY_BUFFER, cubePosVbo);
-gl.enableVertexAttribArray(0);
-gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-gl.bindBuffer(gl.ARRAY_BUFFER, cubeNrmVbo);
-gl.enableVertexAttribArray(1);
-gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-gl.bindBuffer(gl.ARRAY_BUFFER, instVbo);
-gl.enableVertexAttribArray(2);
-gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 40, 0);
-gl.vertexAttribDivisor(2, 1);
-gl.enableVertexAttribArray(3);
-gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 40, 12);
-gl.vertexAttribDivisor(3, 1);
-gl.enableVertexAttribArray(4);
-gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 40, 24);
-gl.vertexAttribDivisor(4, 1);
-gl.enableVertexAttribArray(5);
-gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 40, 36);
-gl.vertexAttribDivisor(5, 1);
-gl.bindBuffer(gl.ARRAY_BUFFER, cubeUVbo);
-gl.enableVertexAttribArray(7);
-gl.vertexAttribPointer(7, 2, gl.FLOAT, false, 0, 0);
-gl.bindVertexArray(null);
+// Requisiten: ein VAO je Typ (Silhouetten aus propmesh.ts, Instanz-Stride 6).
+const propGeos = buildPropGeometries();
+const propTypes = Object.keys(propGeos);
+const propDraws: { vao: WebGLVertexArrayObject; instCount: number; vertexCount: number }[] = [];
+for (const typeId of propTypes) {
+  const geo = propGeos[typeId];
+  const instData = buildInstDataForType(typeId);
+  const geoVbo = vbo(geo.data);
+  const instVbo = vbo(instData);
+  const vao = gl.createVertexArray()!;
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, geoVbo);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 28, 12);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 20);
+  gl.enableVertexAttribArray(3);
+  gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 28, 24);
+  gl.bindBuffer(gl.ARRAY_BUFFER, instVbo);
+  gl.enableVertexAttribArray(4);
+  gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribDivisor(4, 1);
+  gl.enableVertexAttribArray(5);
+  gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 24, 12);
+  gl.vertexAttribDivisor(5, 1);
+  gl.bindVertexArray(null);
+  propDraws.push({ vao, instCount: instData.length / 6, vertexCount: geo.vertexCount });
+}
 
 // Detail-VAOs (Ecken-Quad + Instanzen).
 function bindDetail(vao: WebGLVertexArrayObject, instBuf: WebGLBuffer): void {
@@ -834,6 +816,22 @@ function buildGlowData(): Float32Array {
         }
       }
     }
+  }
+  // Glühkerne auf Pilzhüten (Muss 2: kleiner Kern + Hof statt Vollflächen-Glow).
+  for (const inst of instances) {
+    if (inst.typeId !== "moor_mushroom") continue;
+    const ix = Math.round(inst.x);
+    const iy = Math.round(inst.y);
+    rows.push(
+      inst.x,
+      heightNearest(inst.x, inst.y),
+      inst.y,
+      0.3,
+      hashR(ix, iy, 41),
+      0.08,
+      hashR(ix, iy, 42) * 6.28,
+      (TYPE_H["moor_mushroom"] ?? 0.35) * inst.scale * 2,
+    );
   }
   return new Float32Array(rows);
 }
@@ -913,20 +911,21 @@ function render(): void {
   gl.drawArrays(gl.TRIANGLES, 0, water.count);
   drawCalls++;
 
-  // Requisiten (Platzhalter).
-  if (instances.length > 0) {
-    gl.useProgram(progProps);
-    gl.uniformMatrix4fv(gl.getUniformLocation(progProps, "uViewProj"), false, viewProj);
-    gl.uniform1f(gl.getUniformLocation(progProps, "uTime"), timeS);
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uLightDir"), lightDir);
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uCamPos"), camPos);
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uFog"), fogCol);
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uMist"), mistCol);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, propTex);
-    gl.uniform1i(gl.getUniformLocation(progProps, "uPropTex"), 0);
-    gl.bindVertexArray(propsVao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, instances.length);
+  // Requisiten: eine Draw-Call-Gruppe je Typ (Silhouetten statt Klötze).
+  gl.useProgram(progProps);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progProps, "uViewProj"), false, viewProj);
+  gl.uniform1f(gl.getUniformLocation(progProps, "uTime"), timeS);
+  gl.uniform3fv(gl.getUniformLocation(progProps, "uLightDir"), lightDir);
+  gl.uniform3fv(gl.getUniformLocation(progProps, "uCamPos"), camPos);
+  gl.uniform3fv(gl.getUniformLocation(progProps, "uFog"), fogCol);
+  gl.uniform3fv(gl.getUniformLocation(progProps, "uMist"), mistCol);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, propTex);
+  gl.uniform1i(gl.getUniformLocation(progProps, "uPropTex"), 0);
+  for (const d of propDraws) {
+    if (d.instCount === 0) continue;
+    gl.bindVertexArray(d.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, d.vertexCount ?? 0, d.instCount);
     drawCalls++;
   }
 
