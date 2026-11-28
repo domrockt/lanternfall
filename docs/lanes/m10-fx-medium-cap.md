@@ -33,7 +33,7 @@ Beleg: `~/games/.evidence/m10-fx-medium-cap/before.json` (außerhalb des Repos,
 Regel Belege 28.11) UND `shots/m10-fx-medium-cap-before.json` (K1-Abschluss-Commit,
 Supervisor 28.11). Zahlen: siehe K4.
 
-**Status: BLOCKED (2026-11-28, 18:45Z, Versuch 2).** Die Mess-Sperre
+**Status: ERLEDIGT (2026-11-28, 20:20Z, Versuch 3c).** Die Mess-Sperre
 `/home/ai/games/.lf-perf.lock` steht in einer Warteschlange paralleler Lanes:
 (1) `m10-v10-final-run` hält sie seit 18:41Z (`m10-v10-final.mjs --minutes 30`,
 Timeout 2700 s → bis ca. 19:26Z), (2) dahinter wartet `m10-heap-gate-retry`
@@ -81,6 +81,33 @@ Die Probe baut via `ensureBuild()` selbst (src-mtime vs. dist-mtime), jedes `git
 checkout` der Quellen triggert also den richtigen Rebuild. Wichtig: Vorher- und
 Nachher-Messung gehören eng nacheinander (gleiche Maschinenlast-Lage); läuft ein
 fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon).
+
+### K1-Fortschritt: Versuche 3b–3c (2026-11-28, 20:16–20:20Z) — Ergebnis
+
+- **Versuch 3b (20:16Z) verworfen:** die Probe lief zwar sauber (rc=0, beide
+  Belege), aber `tiers={"high":99}` — die Geräteknoten-Emulation griff nicht,
+  beide Proben liefen im HIGH-Tier (K2-Caps nie scharf). **Root Cause
+  (isoliert reproduziert):** das Init-Script fälschte die Konstante
+  `0x9245` (= UNMASKED_VENDOR_WEBGL) statt `0x9246` (= UNMASKED_RENDERER_WEBGL);
+  `plain` `RENDERER` (0x1f01) war gefälscht, der unmasked String nicht — und
+  genau ihn lesen `getRendererString`, `config.isDeviceNode` und
+  `classifyDeviceClass`. Zahlenkollektiv des Fehlstands im Log
+  `~/tmp/m10-fx-medium-cap/probe-run3b.log` (fxActive bis 178, janky 0 %,
+  Renderer Mesa). Fix: Probe-Fix 9663d188 (eine Zeile + Kommentar), Repro
+  `~/tmp/m10-fx-medium-cap/fake-repro.mjs` bestätigt Adreno-String.
+- **Versuch 3c (LOCK ok 20:18:13Z, DONE 20:20:08Z):** before+after in EINEM
+  Lock-Block, medium-Tier aktiv (`tiers={"medium":90–95}`), Renderer-String im
+  Beleg `Adreno (TM) 710` (emuliert, `emulated: true`). Vorher (Altstand
+  489e7682, alte Caps 140/9216): fxActiveMax 88–**139**, fxMean dichte Fenster
+  **114**, Partikel-Max bis **240**, janky>16,7 ms natural-Mean **37,0 %**,
+  rAF p95 16,8 ms. Nachher (K2-Caps 80/4096/160): fxActiveMax **78–79**
+  (hart am Cap), fxMean 54–63 (−45 %), Partikel-Max **140–156** (−35 %),
+  janky **37,3 %**, p95 16,8–16,9 ms. Belege:
+  `~/games/.evidence/m10-fx-medium-cap/{before,after}.json` + Spiegel
+  `shots/m10-fx-medium-cap-{before,after}.json` (gitignored, Beleg-Regel 28.11).
+  Warteschlangen-Notiz: heap-gate gab die Sperre früher frei als prognostiziert;
+  m10-v10-final run2 hielt sie 19:44–20:14Z, unser Wartegang (Position 1)
+  bekam sie 20:18Z.
 
 ### K1-Fortschritt: Versuch-2-Fortsetzung (2026-11-28, 19:30Z)
 
