@@ -66,3 +66,26 @@ summary: zonesTotal 39, zonesBelowMin **0**, overlaps **0**; `rowMapping` aller 
 Checks: `npx tsc --noEmit` grün; `npx vitest run tests/menu-touch-targets.test.ts
 tests/options-focus.test.ts tests/m6-menus.test.ts` → 50 bestanden.
 
+## K3 — Repeat-Raten & Pressed-Feedback (#15198)
+
+Beleg: `~/games/.evidence/m11-ui-menu-touch/m11-ui-menu-touch-repeat.json` — alle Zahlen
+aus ECHTEN `menuRepeatTick`/`menuButtonVisual`-Aufrufen (`src/ui/menu-core.ts`).
+
+| Prüfung | Ergebnis | Bewertung |
+|---|---|---|
+| Halten 1200 ms @ 60 FPS (16-ms-Frames) | 12 Feuer: Press sofort, Erstwiederholung nach 208 ms (~MENU_REPEAT_FIRST_MS 200), dann 96–112 ms Kadenz (~MENU_REPEAT_NEXT_MS 100; Schwankung = Frame-Quantisierung, driftfrei via `lastFireMs += interval`) | ✅ keine Doppel-Auslösung (max. 1 Feuer je Tick) |
+| Doppel-Tipp (2× Press 50 ms) | Feuer-Serie `[1, 1, 0]` — jeder Press genau 1×, kein Nachbrenner nach Release | ✅ |
+| Frame-Stall 500 ms beim Halten | `[1,1,1,1,1,1]` — kein Burst, Kadenz setzt driftfrei fort | ✅ |
+| Pressed-Feedback | idle: bgAlpha 1, Outline aus; pressed: bgAlpha **0.72** (= BUTTON_PRESSED_ALPHA, 28 % Abdunkelung) + Lantern-Text + 1-px-Outline | ✅ spürbar |
+
+Werte bewusst NICHT verändert (Begründung statt Tuning):
+- Touch hat bewusst KEINEN Repeat-Kanal: `pointerdown` feuert `onClick` genau 1× pro Tap
+  (menu.ts), `pointerup` setzt nur den Pressed-Zustand zurück — langes Drücken kann auf
+  Touch keine Doppel-Auslösung erzeugen. Repeat existiert nur fürs Gamepad
+  (`handlePadFrame`), Confirm ist Rising-Edge (`prevConfirmHeld`), Options-Repeat über
+  dieselbe `menuRepeatTick`-Debounce (200/100 ms) — Serie oben belegt das Verhalten.
+- BUTTON_PRESSED_ALPHA 0.72: 28 % Abdunkelung + Farb-/Outline-Wechsel sind auf dem
+  1080p-Gerät klar sichtbar; eine Absenkung würde den gedrückten Zustand schwächen,
+  eine Erhöhung den Affordance-Kontrast zum Idle verringern. Kein Befund → keine Änderung.
+
+
