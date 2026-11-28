@@ -21,6 +21,35 @@ zeile parsebar, Lane-Empfehlung „v1.0 NOCH NICHT" mit 3 FAIL-Toren; c APK 36 m
 d 79 Commits seit APK). Verantwortlichkeiten je FAIL-Punkt in der Unterlage, Abschnitt
 „FAIL/OFFEN-Punkte: Ursache + wer heilt".
 
-## K3 — Tag-Vorschlag + Freigabe-Notiz für Dom
+## K3 — Tag-Vorschlag + Freigabe-Notiz für Dom (21:0xZ)
 
-*(folgt mit Karte #14460)*
+**Status: NICHTS ausgeführt.** Kein Tag gesetzt, kein push, kein Branch — nur Empfehlung.
+
+### Tag-Vorschlag
+
+- **Name:** `v1.0` (annotierter Tag; Alternative `v1.0.0` falls semantische Versionierung gewünscht).
+- **Commit-Empfehlung:** der main-HEAD **nach** dem v10-final-Merge — Kandidat beim Lane-Start:
+  `37bb6dd0` (liegt bereits nach dem final-run-Merge; HEAD zum Zeitpunkt des Release-Check-Laufs
+  20:56Z). Vor dem Tag setzen: Nachmessung gegen den Fix-Build (`b7155a2`+) muss grün sein (Hebel 1/2
+  in der Freigabe-Unterlage), dann HEAD neu bestätigen und auf genau diesem Commit taggen.
+- **Voraussetzungen:** `npm run build` grün auf dem Tag-Commit; latest-build-APK entspricht exakt
+  dem Tag-Commit (Teil (c) des Release-Checks PASS → Tool erneut laufen lassen).
+
+### Freigabe-Notiz für Dom
+
+- Freigabe-Unterlage: `docs/qa/v10-release-prep-2026-11-28.md` — alle 4 Prüfteile mit Urteil,
+  Gesamturteil FAIL, Hebel-Liste mit Verantwortlichkeiten. Der Tag-Entscheid ist bewusst bei Dom.
+- Tore-Stand bei Lane-Start: Gerätetore K1/K2/K4/K5 PASS, K3 FAIL (2-Vsync-Pacing 50,1 FPS,
+  janky 0 %); Endabnahme 5/8 PASS (alle Content-Tore am Gerät grün), FAILs: JS-Fehler (reiner
+  Build-Stand, Fix im Build `b7155a2` enthalten), FPS knapp (Pacing), Heap retained +50,5 % (echter
+  plattformübergreifender Befund, Fix-Karten nötig).
+- Beleglücke Panel-Hz: A/B 17:45Z ohne Evidence-JSON; lfhz-Lesung fehlt im published-APK —
+  Nachholbeleg bei Vera (APK mit lfhz-Lesung) + Nachmess-Lane.
+- Kurz-Referenz der v1-Messwerte für den M11-Vergleich: `docs/v1-reference.md` (K2b).
+
+### Empfehlung: Referenz-Zweig `release/v1` (Doms 20:40Z/20:50Z-Folgeschritt)
+
+**Nur notiert, nichts ausgeführt** (Branch/Push bleibt Dom/Supervisor vorbehalten): nach dem
+v1.0-Tag Branch **`release/v1`** vom Tag-Commit anlegen und als **Referenz-Zweig** pflegen — nur
+Hotfixes, keine Features; die M11-Entwicklung läuft auf `main` hinter `?r=three`. Zusammen mit
+`docs/v1-reference.md` hat der Overhaul damit einen eingefrorenen Vergleichsstand (Code UND Messwerte).
