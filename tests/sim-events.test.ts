@@ -319,14 +319,25 @@ describe("SimEventAdapter: Doppeltest gegen beide Renderer-Interfaces", () => {
 
     expect(recA.calls).toHaveLength(7);
     expect(recB.calls).toHaveLength(7);
-    // Feldweise Äquivalenz: jede Textzeile von A entspricht dem Struct von B.
+    // Exakte Feldgleichheit (K3, Vorbereitung S3 — siehe docs/lanes/
+    // m11-split-events.md, Abschnitt Abhängigkeits-Notiz): jede Recorder-Zeile
+    // muss EXAKT dem Struct-Feldsatz desselben Ereignisses entsprechen. Die
+    // Soll-Zeile wird ausschließlich aus den Struct-Feldern gebaut (je Art
+    // feste Feldliste) — kein `toContain` mehr, jeder Feldunterschied
+    // (Zusatzfeld, fehlendes Feld, vertauschte Position) schlägt an.
+    const expectedLine = (c: Call2): string => {
+      switch (c.k) {
+        case "spawn": return `spawn ${c.tick} ${c.index} ${c.x},${c.y} ${c.aux}`;
+        case "hit": return `hit ${c.tick} ${c.index} ${c.x},${c.y} ${c.aux}`;
+        case "death": return `death ${c.tick} ${c.index} ${c.x},${c.y}`;
+        case "chest": return `chest ${c.tick} ${c.x},${c.y}`;
+        case "boss": return `boss ${c.tick} ${c.index} ${c.x},${c.y}`;
+        case "levelup": return `levelup ${c.tick} ${c.aux}`;
+        default: throw new Error(`unbekannte Ereignisart: ${String(c.k)}`);
+      }
+    };
     recA.calls.forEach((line, i) => {
-      const c = recB.calls[i];
-      const fields = line.split(" ");
-      expect(line).toContain(`${c.tick}`);
-      if (c.k !== "levelup") expect(line).toContain(`${c.x},${c.y}`); // levelup-Renderer-Zeile ohne Position
-      expect(line.startsWith(c.k)).toBe(true);
-      if (c.k === "spawn" || c.k === "hit") expect(fields[fields.length - 1]).toBe(`${c.aux}`);
+      expect(line).toBe(expectedLine(recB.calls[i]));
     });
     // Reihenfolge der Arten ist renderer-unabhängig fix:
     expect(recB.calls.map((c) => c.k)).toEqual([
