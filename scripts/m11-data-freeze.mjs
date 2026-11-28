@@ -193,9 +193,20 @@ async function main() {
     const current = await loadCurrent();
     const problems = [];
 
+    // Snapshot-Integritaet: committete Hashes muessen zu committeten tables passen
+    // (schuetzt den Snapshot selbst vor Tampering/Teil-Edits).
+    for (const [name, hash] of Object.entries(committed.hashes ?? {})) {
+      const recomputed = sha256(stableStringify(committed.tables?.[name] ?? {}));
+      if (recomputed !== hash) {
+        problems.push(`Snapshot inkonsistent: hashes.${name} passt nicht zu tables.${name}`);
+      }
+    }
     for (const [key, expected] of Object.entries(EXPECTED_COUNTS)) {
+      if (committed.counts?.[key] !== expected) {
+        problems.push(`Snapshot counts.${key}: soll ${expected}, ist ${committed.counts?.[key]}`);
+      }
       if (current.counts[key] !== expected) {
-        problems.push(`counts.${key}: soll ${expected}, ist ${current.counts[key]}`);
+        problems.push(`Ist counts.${key}: soll ${expected}, ist ${current.counts[key]}`);
       }
     }
     const drift = [];
