@@ -5,6 +5,26 @@ import type { Archetype, EnemyDef, EnemyId } from "../data/types";
 import { BOSSES } from "../data/bosses";
 import { GEN_BOSSES } from "./gen-bosses";
 import { GEN_ENEMIES, GEN_ENEMY_FAMILIES } from "./gen-enemies";
+// m11-split K3 (#14651): Frame-KEY-Daten sind phaser-frei nach
+// src/logic/sprite-frames.ts gezogen; dieses Modul re-exportiert sie für
+// Bestands-Importeure (atlas.ts, EnemyPool, Tests) und nutzt sie lokal.
+import {
+  ELITE_RIM_SUFFIX,
+  eliteFrameId,
+  eliteRimFrameKey,
+  enemyFrameKeys,
+  bossFrameKeys,
+} from "../logic/sprite-frames";
+export {
+  ELITE_RIM_FRAMES,
+  ALL_ENEMY_FRAMES,
+  ALL_BOSS_FRAMES,
+  enemyFrameKeys,
+  bossFrameKeys,
+  eliteFrameId,
+  eliteRimFrameKey,
+} from "../logic/sprite-frames";
+export type { EliteFrameId } from "../logic/sprite-frames";
 
 /** 18x18-Raster; Frame 0 ist die Ruhepose, Frame 1 die Lauf-/Bob-Pose. */
 export const ENEMY_SPRITE_SIZE = 24;
@@ -436,20 +456,6 @@ export function eliteRimFrame(index: number, pose: 0 | 1 = 0): Grid {
   return eliteRimGrid(body);
 }
 
-/** Textur-Keys der Elite-Rim-Frames ("<spriteKey>_rim", "<spriteKey>_rim2"). */
-export function eliteRimFrameKey(index: number, pose: 0 | 1 = 0): string {
-  return `${ENEMY_LIST[index].spriteKey}_rim${pose === 0 ? "" : "2"}`;
-}
-
-/** Lauf-ID des Elite-Rim-Framesets ("<id>_rim") fuer framesForDef/SPRITE_FRAMES. */
-export type EliteFrameId = `${EnemyId}_rim`;
-
-const ELITE_RIM_SUFFIX = "_rim";
-
-export function eliteFrameId(id: EnemyId): EliteFrameId {
-  return `${id}${ELITE_RIM_SUFFIX}`;
-}
-
 /**
  * Elite-Lauf-Def: gleiche Werte, aber die ID zeigt auf das Rim-Frameset.
  * Run.ts animiert ueber framesForDef(e.def) → SPRITE_FRAMES[def.id]; mit der
@@ -468,17 +474,7 @@ export function baseEnemyDef(def: EnemyDef): EnemyDef | undefined {
   return ENEMIES[baseId] ?? undefined;
 }
 
-/** Rim-Frame-Keys je Elite-Lauf-ID ("<id>_rim" → ["enemy_<id>_rim"]). */
-export const ELITE_RIM_FRAMES: Record<EliteFrameId, string[]> = Object.fromEntries(
-  ENEMY_LIST.map((def, index) => [eliteFrameId(def.id), [eliteRimFrameKey(index), eliteRimFrameKey(index, 1)]]),
-) as Record<EliteFrameId, string[]>;
-
-/** Textur-Keys aller generierten Frames (Basis + _2.._4). */
-export function enemyFrameKeys(index: number): string[] {
-  const def = ENEMY_LIST[index];
-  const count = GEN_ENEMIES[def.spriteKey].frames.length;
-  return Array.from({ length: count }, (_, i) => (i === 0 ? def.spriteKey : `${def.spriteKey}_${i + 1}`));
-}
+/** Rim-Frame-Keys je Elite-Lauf-ID: ELITE_RIM_FRAMES liegt in ../logic/sprite-frames. */
 
 function emptyGrid(size: number): Grid {
   return Array.from({ length: size }, () => Array.from({ length: size }, () => null));
@@ -984,11 +980,6 @@ export function bossSpriteFrames(index: number): Grid[] {
   return GEN_BOSSES[`boss_${boss.id}`].frames.map(gridFromRows);
 }
 
-export function bossFrameKeys(index: number): string[] {
-  const count = GEN_BOSSES[`boss_${BOSSES[index].id}`].frames.length;
-  return Array.from({ length: count }, (_, i) => (i === 0 ? `boss_${BOSSES[index].id}` : `boss_${BOSSES[index].id}_${i + 1}`));
-}
-
 export function createBossTextures(scene: Phaser.Scene): void {
   BOSSES.forEach((boss, index) => {
     const frames = bossSpriteFrames(index);
@@ -1000,16 +991,5 @@ export function createBossTextures(scene: Phaser.Scene): void {
   });
 }
 
-/** Alle Frame-Keys fuer den Pool (statisch, ohne Browser-Canvas), inkl. der
- *  Elite-Rim-Framesets ("<id>_rim") — der Spread in textures.ts macht sie
- *  damit automatisch atlas- und framesForDef-faehig. */
-type EnemyFrameKey = EnemyId | EliteFrameId;
-
-export const ALL_ENEMY_FRAMES: Record<EnemyFrameKey, string[]> = Object.fromEntries([
-  ...ENEMY_LIST.map((def, index) => [def.id, enemyFrameKeys(index)]),
-  ...ENEMY_LIST.map((def, index) => [eliteFrameId(def.id), [eliteRimFrameKey(index), eliteRimFrameKey(index, 1)]]),
-]) as Record<EnemyFrameKey, string[]>;
-
-export const ALL_BOSS_FRAMES: Record<string, string[]> = Object.fromEntries(
-  BOSSES.map((boss, index) => [boss.id, bossFrameKeys(index)]),
-);
+// ALL_ENEMY_FRAMES / ALL_BOSS_FRAMES / EnemyFrameKey: nach
+// ../logic/sprite-frames.ts gezogen (m11-split K3) und oben re-exportiert.

@@ -1,4 +1,4 @@
-import { SPRITE_FRAMES } from "../gfx/textures";
+import { SPRITE_FRAMES } from "./sprite-frames";
 import type { EnemyDef } from "../data/types";
 
 /**
