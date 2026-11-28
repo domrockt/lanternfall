@@ -21910,25 +21910,36 @@
       "id": 15042,
       "title": "m11-sight K1: Proto-Video 5–10 s (GIF/MP4) aus src/render3d",
       "description": "Abnahmekriterium: 5–10 s Aufnahme des HD-2D-Proto-Gameplay (Spike-Stand 745cf11f, Vite-Dev /src/render3d/index.html) als shots/m11-sight-proto-*.gif/mp4; 0 JS-Fehler im Aufnahme-Lauf; WebGL-Renderer-String notiert (Mesa RPL-S, kein SwiftShader); Rohdaten in ~/games/.evidence/m11-sight/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T21:59:18Z",
           "by": "build",
           "text": "todo → doing: Lane m11-sight angenommen: Proto-Video aus Spike-Dev-Entry aufnehmen."
+        },
+        {
+          "at": "2026-11-28T22:02:14Z",
+          "by": "build",
+          "text": "doing → review: K1 erledigt: 8 s Proto-Video, 0 JS-Fehler, Renderer RPL-S, FPS-Median 59,9. Beleg ~/games/.evidence/m11-sight/proto-gameplay-8s-abnahme.mp4, Commit 14a750bb."
         }
       ],
       "created": "2026-11-28T21:59:16Z",
-      "updated": "2026-11-28T21:59:18Z"
+      "updated": "2026-11-28T22:02:14Z"
     },
     {
       "id": 15043,
       "title": "m11-sight K2: Zahlen-Tabelle in docs/lanes/m11-sight.md (Host-Belege, Gerätelücke offen)",
       "description": "Abnahmekriterium: Tabelle mit Host-Istwerten aus m11-proto-spike verify-3d (FPS-Median, DC, Tris, JS-ms, Renderer) + proto-device-Befund (BLOCKED, kein Build-Pfad am Gerät); Belegpfade auf ~/games/.evidence/m11-proto-spike/verify-3d.json und m11-proto-device-Doku; Gerätelücke als offen markiert. NICHT neu messen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:02:14Z",
+          "by": "build",
+          "text": "todo → doing: K2 starten: Zahlen-Tabelle aus proto-spike verify-3d.json + proto-device-BLOCKED-Befund, nichts neu messen."
+        }
+      ],
       "created": "2026-11-28T21:59:16Z",
-      "updated": "2026-11-28T21:59:16Z"
+      "updated": "2026-11-28T22:02:14Z"
     },
     {
       "id": 15044,
