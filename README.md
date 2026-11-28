@@ -16,6 +16,38 @@ Truhe mit Upgrades. Bei 30:00 wartet der Endboss; sein Sieg bringt die Morgendä
 - **Steuerung:** WASD/Pfeile, Touch-Joystick, Gamepad; ESC = Pause; Level-up-Dialog per Tastatur oder Tap
 - **Technik:** Phaser 3 + Vite + TypeScript, datengetriebene Inhalte (`src/data`), Spiellogik als reine Funktionen (`src/logic`) mit Vitest-Tests, seeded RNG für reproduzierbare Läufe (`?seed=123`)
 
+## v1.0
+
+Lanternfall v1.0 ist der abgeschlossene Basis-Stand des Spiels: ein vollständiger 30-Minuten-Survivor-
+Run auf Desktop und Android-Tablet — 6 Bosse + Endboss mit Truhen und Evolutions-Freischaltung,
+Sieg „Morgendämmerung“, deutschsprachiges UI, offiziell abgenommen auf dem Redmi Pad Pro
+(Adreno 710). Der Stand ist als Referenz für den anstehenden v2-Overhaul eingefroren
+(`docs/v1-reference.md`); die Weiterentwicklung läuft hinter `?r=three` und ändert v1.0 nicht.
+
+### Abnahme-Tore (Stand 2026-11-28, Release-Check 20:56Z)
+
+| Tor | Inhalt | Urteil |
+|---|---|---|
+| K1 | 6 Evo-Fenster ≥ 60 FPS (Ziel 90, Gerät) | PASS (~120 FPS) |
+| K2 | Minute-25 ≥ 60 FPS (Gerät) | PASS (109,4 FPS) |
+| K3 | gfxinfo janky < 10 % / Frame-Pacing (Gerät) | FAIL (2-Vsync-Pacing, 50,1 FPS, p95 33,4 ms — janky 0 %) |
+| K4 | 10 min ohne Thermik-Einbruch (Gerät) | PASS (−1,5 %, Thermal 0) |
+| K5 | Panels lesbar, RENDER_SCALE == 1 | PASS |
+| Endabnahme | 30-min-Lauf: Bosse/Truhen/Sieg dawn | PASS (Content-Tore am Gerät) |
+| Endabnahme | JS-Fehler / FPS ≥ 60 / Heap retained | FAIL (Build-Stand bzw. Pacing/Heap-Befunde, Hebel-Liste siehe Freigabe-Unterlage) |
+
+Quelle: `docs/qa/v10-release-prep-2026-11-28.md` (Prüfwerkzeug `scripts/m10-v10-release-check.mjs`,
+Urteile je Tor mit Belegpfad und Verantwortlichkeiten).
+
+### APK / Release
+
+- **latest-build-APK:** laufende Builds werden als GitHub-Release „neuester Build“ veröffentlicht
+  (`lanternfall.apk`) und sind die Test-Referenz für das Android-Tablet; das release-check-Tool
+  prüft, ob der Build exakt dem Repo-HEAD entspricht.
+- **v1.0-Tag:** noch nicht gesetzt — die Markierung (Tag + Push + Release-Publish) bleibt beim
+  Lead und erfolgt, wenn die offenen Tore (K3-Pacing, Heap, JS-Fehler-Nachweis gegen den
+  Fix-Build) grün sind. Tag-Vorschlag und Freigabe-Notiz: `docs/lanes/m10-v10-release-prep.md`.
+
 ## Entwicklung
 
 ```bash
