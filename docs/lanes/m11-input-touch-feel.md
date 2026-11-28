@@ -1,0 +1,101 @@
+# Lane m11-input-touch-feel — Touch-/Gamepad-Feel (M11)
+
+Dom spielt primär auf dem Redmi-Pad; Touch- und Gamepad-Gefühl sind Produktqualität.
+Ziel: Joystick-Deadzone/Sektor-Hysterese/Knauf-Geometrie (`src/input/TouchControls.ts`) und
+Gamepad-Stick-Feel (`src/input/Gamepad.ts`) messbar besser justieren — Präzision bei kleinen
+Richtungswechseln, kein flatterndes Sektor-Wechseln, ohne Volldrehungs-Latenz zu opfern.
+
+Claims: nur `src/input/TouchControls.ts`, `src/input/Gamepad.ts`, diese Doku, `shots/m11-input-touch-feel-*`, `.lane-done`.
+`tests/**`, `src/sim/**`, `src/scenes/**`, `src/systems/**`, `src/input/InputState.ts`, `TouchState.ts` sind fremd.
+
+## Messmethodik (K1)
+
+Headless über **echte Funktionsaufrufe** der exportierten reinen Funktionen
+(`sectorWithHysteresis`, `joystickDeadzonePx`, `sectorIndex8`, `touchOverlaySpec`,
+`cleanStickSample`, `stickSectorIndex`, `stickSectorWithHysteresis`, Konstanten) mit
+`node --experimental-strip-types`; `phaser` wird über einen Modul-Hook auf einen Stub
+umgeleitet, `onTouchMove`-Ausgabesequenz 1:1 über die echten Funktionen nachgestellt.
+Deterministischer LCG-Rauschgenerator. Kein Schätzwert.
+
+- Skript: `~/tmp/m11-input-touch-feel/measure.mjs` (+ `register.mjs`, `phaser-hook.mjs`, `phaser-stub.mjs`)
+- Belege: `~/games/.evidence/m11-input-touch-feel/before.json` / `after.json`
+  (Belege leben außerhalb des Repos, Dom 27.11./Vera 28.11.)
+
+## K1 — Ist-Verhalten (before.json, Baseline)
+
+### Touch (480er-Basis-View, RING_RADIUS 44, KNOB_RADIUS 14)
+
+| Messgröße | Vorher | Anmerkung |
+|---|---|---|
+| Deadzone @480 | 7 px (16 % Ring) | Basis |
+| Deadzone @640 (360p) | 9 px (20 % Ring) | Deadzone skaliert mit View, Ring nicht |
+| Deadzone @780 (Tablet) | 11 px (**25 %** Ring) | Daumen verliert ein Viertel des Rings |
+| Deadzone @1920/3840 | 28 px (64 %) / **56 px (127 % — größer als der Ring!)** | theoretisch; View-Breiten im Spiel sind 480/640/780 |
+| Wobble ±3° um Grenze | 0 Sektor-Wechsel / 600 Samples | |
+| Wobble ±5° um Grenze | **0 Sektor-Wechsel** | Zielkriterium vorab erfüllt (Marge 5,625°) |
+| Wobble ±10° um Grenze | **49 Sektor-Wechsel** (Flapping) | Rauschen jenseits Spec; überstreicht beide Seiten |
+| Deadzone-Kante ±1 px / ±2 px | **8 / 8 Toggles** 0↔Richtung (96 Samples) | kein Engage/Release-Band im Touch-Pfad (Gamepad hat eins) |
+| Volldrehung 12/24/48/96 °/Frame | Lag 1/1/1/0 Frames | Zielkriterium ≤1 Frame vorab erfüllt |
+| Knauf-Geometrie | Ratio 0.318, Überhang 13 px bei Volleinschlag, Ring außen 45 px | |
+
+### Gamepad (Engage 0.28 / Release 0.18 / Sektor-Marge 5,625°)
+
+| Messgröße | Vorher | Anmerkung |
+|---|---|---|
+| Stillstand Drift 0.11 / 0.15 | 0 / 0 false moves (300 Samples) | |
+| Stillstand Drift 0.20 | **161/300 false moves** | Engage 0.28 zu tief für stärkeren Drift |
+| Stillstand Drift 0.25 | **297/300 false moves** | |
+| Halten im Hysterese-Band (±0.04 Rauschen) | 0 Toggles | Band funktioniert |
+| Push-Pull durchs Band | 10 Toggles / 600 = 2 pro Zyklus | korrekt (Referenzverhalten) |
+| Sweep-Lag 12/24/48 °/Frame | 1/1/0 Frames | gut |
+| Sektor-Dither ±5° an 45°-Grenze | 0 Wechsel | Marge ok |
+
+### Testfixierungen (fremde Tests, müssen grün bleiben)
+
+- `STICK_SECTOR_MARGIN` ist auf π/32 (5,625°) **fixiert** (tests/gamepad-stick-feel.test.ts).
+- Engage muss > max. Rausch-Länge 0.222 und ≤ 0.4 sein (Half-Push-Test engagiert bei 0.4).
+- `joystickDeadzonePx`-Formel (0.16 · Ring · max(1, w/480)) ist fixiert (2 Testdateien).
+- `sectorWithHysteresis`/`stickSectorWithHysteresis`: nur relative Grenz-Tests → Marge frei.
+- Touch-Tests: engage exakt an Deadzone, Release < 3 px-Bereich, `OUTPUT_EPSILON` < 0.03.
+
+## K2 — TouchControls justen
+
+Ansatz (datengesteuert, Sweep einmalig): Deadzone-**Kanten-Hysterese** im Touch-Pfad ergänzen
+(Release unter `TOUCH_RELEASE_FRACTION · Deadzone`, Engage unverändert an der Deadzone — im Band
+hält der letzte Vektor, wie beim Gamepad-Filter). Sektor-Hysterese-Sweep {5.625°, 7°, 9°} gegen
+±10°-Flapping bei Lag ≤1 Frame @12°/Frame.
+
+| Parameter | Vorher | Nachher | Messgröße | Vorher→Nachher |
+|---|---|---|---|---|
+| (Kanten-Hysterese neu) `TOUCH_RELEASE_FRACTION` | — | siehe Commit | Deadzone-Kante ±1 px Toggles | 8 → siehe after.json |
+| | | | Deadzone-Kante ±2 px Toggles | 8 → siehe after.json |
+| | | | Engage-Latenz (Sprung an Kante+2) | 0 Frames (bleibt) |
+| `SECTOR_HYSTERESIS_RAD` | 5,625° | siehe Sweep | Wobble ±5° Wechsel | 0 → 0 ( DARF nicht schlechter werden) |
+| | | | Wobble ±10° Wechsel | 49 → |
+| | | | Volldrehung-Lag @12°/Frame | 1 → |
+
+## K3 — Gamepad-Feel justen
+
+Sweep (einmalig): Engage ∈ {0.28…0.34} × Release ∈ {0.16…0.22}, Kriterien: Stillstand
+base 0.15/0.20 = 0 false moves, Halten im Band = 0, Half-Push 0.4 engagiert, Sweep-Lag ≤1 Frame;
+kleinster Engage, der die Kriterien erfüllt.
+
+| Parameter | Vorher | Nachher | Messgröße | Vorher→Nachher |
+|---|---|---|---|---|
+| `STICK_ENGAGE_DEADZONE` | 0.28 | siehe Commit | false moves Drift 0.20 | 161 → |
+| | | | false moves Drift 0.25 | 297 → |
+| `STICK_RELEASE_DEADZONE` | 0.18 | siehe Commit | Halten im Band Toggles | 0 → 0 |
+| | | | Sweep-Lag @12°/Frame | 1 → |
+
+## K4 — Overlay-Sichtbarkeit (Shots @3 Auflösungen)
+
+(offen)
+
+## K5 — Doku/Fazit + offene Punkte
+
+- **Offener Punkt (geometrische Inkonsistenz, test-fixiert):** `joystickDeadzonePx` skaliert mit
+  der View-Breite, `RING_RADIUS` (44) aber nicht. Bei View 780 frisst die Deadzone 25 % des Rings,
+  bei 1920/3840 wäre sie ≥ Ring (Joystick tot). Die Formel ist in zwei fremden Testdateien fixiert;
+  saubere Lösung wäre, Ring/Knauf mit der View zu skalieren — braucht eigene Karte mit Test-Anpassung.
+- Wobble ±10° um Sektorgrenzen überstreicht beide Seiten — kein Hysterese-Design kann das ohne
+  große Latenzstrafe verhindern; Spec-Rauschen (Controller-Klasse), bleibt Beobachtungspunkt.

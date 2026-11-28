@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15136,
+  "next": 15181,
   "cards": [
     {
       "id": 1,
@@ -22374,6 +22374,62 @@
       ],
       "created": "2026-11-28T21:59:16Z",
       "updated": "2026-11-28T22:04:40Z"
+    },
+    {
+      "id": 15176,
+      "title": "m11-input-touch-feel K1: Ist-Matrix Touch+Gamepad-Feel (before.json)",
+      "description": "Headless-Zahlenmatrix der reinen Funktionen (TouchControls/Gamepad): Sektor-Wechsel bei Wobble ±3/±5/±10°, Deadzone-px @640/1920/3840, Knauf-Geometrie, Gamepad-Nullpunkt-Zittern + Sweep-Latenz. Abnahme: before.json mit Zahlen aus echten Funktionsaufrufen (kein Schätzwert), abgelegt unter ~/games/.evidence/m11-input-touch-feel/before.json.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:22:56Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Messskript (reine Funktionen, headless) + before.json"
+        },
+        {
+          "at": "2026-11-28T22:29:50Z",
+          "by": "build",
+          "text": "K1 erledigt: before.json (echte Funktionsaufrufe, headless) unter ~/games/.evidence/m11-input-touch-feel/before.json; Baseline in docs/lanes/m11-input-touch-feel.md. Befunde: Touch-Kante 8 Toggles, ±10°-Flapping 49, Gamepad-Drift 0.20→161/300. Commit folgt in Lane."
+        }
+      ],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T22:29:50Z"
+    },
+    {
+      "id": 15177,
+      "title": "m11-input-touch-feel K2: TouchControls justen (Hysterese/Deadzone-Feel)",
+      "description": "src/input/TouchControls.ts: Sektor-Hysterese + Deadzone-Kanten-Hysterese so, dass Wobble ≤5° 0 Sektor-Wechsel auslöst und Volldrehung ≤1 Frame Latenz behält; Deadzone-Kante flackert nicht (0↔Richtung). Abnahme: after.json zeigt beide Kriterien; je Änderung Vorher/Nachher-Zahl; fremde Tests (tests/touch-joystick-feel.test.ts) bleiben grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T22:22:51Z"
+    },
+    {
+      "id": 15178,
+      "title": "m11-input-touch-feel K3: Gamepad-Stick-Feel justen (Engage/Release)",
+      "description": "src/input/Gamepad.ts: STICK_ENGAGE/RELEASE_DEADZONE gegen Nullpunkt-Zittern und ruckelige Richtungswechsel justen (STICK_SECTOR_MARGIN ist testfixiert π/32). Abnahme: Zahlenbeleg before/after (false-engages, Edge-Toggles, Sweep-Latenz) aus echten cleanStickSample-Aufrufen; tests/gamepad-stick-feel.test.ts bleibt grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T22:22:51Z"
+    },
+    {
+      "id": 15179,
+      "title": "m11-input-touch-feel K4: Overlay-Sichtbarkeits-Shots @3 Auflösungen",
+      "description": "Joystick/Pause-Overlay-Geometrie bei 3 Auflösungen als Screenshots (min alpha 0.85, Ränder, keine HUD-Überlappung) + art-director-Note. Abnahme: 3 Shots + Note in der Lane-Doku referenziert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T22:22:51Z"
+    },
+    {
+      "id": 15180,
+      "title": "m11-input-touch-feel K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-input-touch-feel.md: Tabelle Parameter → Vorher/Nachher → Messgröße; Belegpfade; offene Punkte. Abnahme: Doku committed, .lane-done im Worktree-Root committed (5–10 Zeilen Summary + Messwerte).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T22:22:51Z"
     }
   ]
 }
