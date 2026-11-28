@@ -129,7 +129,32 @@ Vergleichsmaßstab für K5: identische Instrumente mit `--tag=after` müssen bit
 
 ## K3 (#14651): Phaser-Import-Guard
 
-(folgt)
+**Umsetzung:**
+
+1. **Datenzug-Behebung (Voraussetzung für den Transitiv-Guard):** `src/logic/enemy-frames.ts` zog transitiv
+   phaser (`→ gfx/textures → phaser` und `→ gfx/enemySprites → phaser`). Schnitt:
+   - **Neu `src/logic/sprite-frames.ts`** (phaser-frei): Frame-KEY-Daten `SPRITE_FRAMES`, `ALL_ENEMY_FRAMES`,
+     `ALL_BOSS_FRAMES`, `ELITE_RIM_FRAMES`, `enemyFrameKeys`/`bossFrameKeys`, `eliteFrameId`/`eliteRimFrameKey`.
+     Reine Keys (wer hat welche Lauf-Frames) = Data, keine Pixel.
+   - `src/gfx/enemySprites.ts`: Definitionen entfernt, Re-Export aus `../logic/sprite-frames` (Bestands-Importeure
+     `atlas.ts`, `EnemyPool.ts`, Tests unverändert grün); Textur-Erzeugung bleibt hier.
+   - `src/gfx/textures.ts`: **jetzt phaser-frei** — nur Sprite-GRIDS + Canvas-Bytes; Szenen-Parameter strukturell
+     getypt (`TextureScene { textures: { exists, addCanvas } }`, Phaser.Scene erfüllt das); `SPRITE_FRAMES`
+     als Re-Export.
+   - **Neu `src/gfx/textures-build.ts`**: sammelnder Creator `createAllTextures` (Render-Seite, phaser-seitige
+     Creator-Importe); einziger bestehender Importeur `tests/warmup-chunks.test.ts` (Import-Pfad angepasst,
+     Semantik unverändert).
+   - `src/logic/enemy-frames.ts`: importiert `./sprite-frames` (logic-lokal).
+2. **Guard-Test `tests/sim-render-guard.test.ts`** — reiner Import-Graph-Analyzer (Regex-Imports,
+   `import.meta.glob(?raw)`, keine Node-FS-Types). Sim-Scope: `src/logic/**`, `src/sim/**` (S1-Vorbereitung),
+   `src/config.ts`. Regeln: R1 kein direkter phaser/three-Import (auch `import type`), R2 kein transitiver
+   Reach (Bundle zieht phaser nie über Sim), R3 kein Import aus `src/scenes/**`.
+   **Negativproben (6, synthetische Graphen):** direkter Import, `import type`, Transitivkette über 2 Hürden,
+   `three`-Taint, Szenen-Import, sauberer Graph — je Fall belegt, dass der Analyzer anschlägt/nicht anschlägt.
+
+**AK erfüllt:** Guard-Test 8/8 grün (echter src-Baum: 0 Verstöße); tsc rc=0; Suite 2702/2702 (252 Dateien);
+build rc=0. `src/main.ts` bleibt bewusst außerhalb des Sim-Scope (Boot-Adapter, lazy `import()` + type-only
+Import — dokumentiert in K1-Tabelle).
 
 ## K4 (#14652): Verdrahtung
 

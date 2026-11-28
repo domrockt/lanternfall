@@ -1,14 +1,22 @@
-import Phaser from "phaser";
 import { PAL } from "../palette";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
-import { createIconTextures } from "./icons";
-import { createCharTextures } from "./chars";
-import { GEN_UI } from "./gen-ui";
-import { GEN_TITLE } from "./gen-title";
-import { GEN_PROPS } from "./gen-props";
-import { ALL_BOSS_FRAMES, ALL_ENEMY_FRAMES, createBossTextures, createEnemyTextures } from "./enemySprites";
-import { createFxTextures } from "./gen-fx";
-import { bakeStaticAtlas } from "./bakeAtlas";
+
+// m11-split K3 (#14651): diese Datei ist PHASER-FREI — sie enthält nur
+// Sprite-GRIDS/-Frame-Keys (reine Daten) und Canvas-basierte Textur-Bytes.
+// Szenen werden strukturell getypt (TextureScene): Phaser.Scene erfüllt das.
+// Die sammelnden Creator-Funktionen (createAllTextures u. a.) liegen in
+// ./textures-build (Render-Seite, importiert phaser-seitige Creator).
+// SPRITE_FRAMES ist nach src/logic/sprite-frames.ts gezogen (Re-Export unten),
+// damit src/logic nicht mehr transitiv phaser zieht.
+export { SPRITE_FRAMES } from "../logic/sprite-frames";
+
+/** Strukturelle Szene: nur der TextureManager wird benötigt. */
+export interface TextureScene {
+  textures: {
+    exists(key: string): boolean;
+    addCanvas(key: string, canvas: HTMLCanvasElement): unknown;
+  };
+}
 
 /** Zeichen → Palettenindex: 0-9 = 0-9, a-z = 10-31, '.' = transparent. */
 export function charIndex(ch: string): number {
@@ -45,7 +53,7 @@ export function gridRowsToCanvas(rows: readonly string[], width: number, height:
 }
 
 export function addGridTexture(
-  scene: Phaser.Scene, key: string, rows: readonly string[], width: number, height: number,
+  scene: TextureScene, key: string, rows: readonly string[], width: number, height: number,
 ): void {
   if (scene.textures.exists(key)) return;
   const canvas = gridRowsToCanvas(rows, width, height);
@@ -469,51 +477,10 @@ export const SPRITE_GRIDS: Record<string, { rows: string[]; w: number; h: number
   },
 };
 
-export const SPRITE_FRAMES: Record<string, string[]> = {
-  enemy_bog_rat: ["enemy_bog_rat", "enemy_bog_rat2"],
-  enemy_wisp: ["enemy_wisp", "enemy_wisp2"],
-  enemy_bogzombie: ["enemy_bogzombie", "enemy_bogzombie2"],
-  ...ALL_ENEMY_FRAMES,
-  ...ALL_BOSS_FRAMES,
-};
+// SPRITE_FRAMES ist nach src/logic/sprite-frames.ts gezogen (Re-Export im
+// Dateikopf) — m11-split K3: src/logic darf nicht mehr transitiv phaser ziehen.
 
 export type SpriteKey = keyof typeof SPRITE_GRIDS;
-
-/** Erzeugt alle Sprite-Texturen + Licht/Vignette. */
-export function createAllTextures(scene: Phaser.Scene): void {
-  createCharTextures(scene);
-  for (const [key, def] of Object.entries(SPRITE_GRIDS)) {
-    addGridTexture(scene, key, def.rows, def.w, def.h);
-  }
-  createEnemyTextures(scene);
-  createBossTextures(scene);
-  for (const [key, def] of Object.entries(GEN_TITLE)) {
-    addGridTexture(scene, key, def.frames[0], def.w, def.h);
-  }
-  for (const [key, def] of Object.entries(GEN_UI)) {
-    def.frames.forEach((rows, i) => {
-      addGridTexture(scene, i === 0 ? key : `${key}_${i + 1}`, rows, def.w, def.h);
-    });
-  }
-  for (const [key, def] of Object.entries(GEN_PROPS)) {
-    addGridTexture(scene, key, def.frames[0], def.w, def.h);
-  }
-  createLightTexture(scene);
-  createVignetteTexture(scene);
-  createShadowTexture(scene);
-  createFxTextures(scene);
-  createRingTexture(scene, "ring_burst", [17, 19, 21, 13]);
-  createRingTexture(scene, "ring_seal", [20, 21, 13]);
-  createRingTexture(scene, "ring_soul", [8, 12, 13]);
-  createEnemyProjectileTextures(scene);
-  createTelegraphTextures(scene);
-  createIconTextures(scene);
-  // K2 m10-atlas-pack: statische Klein-Texturen (Props, Icons, Player-/Portrait-
-  // Frames) nach dem Erzeugen in Atlas-Seiten <= 2048 px kopieren. Die Keys
-  // bleiben unveraendert (Re-Registrierung ueber geteilte GL-Textur), daher
-  // brauchen die Aufrufer (GroundRenderer, UI) keine Aenderung.
-  bakeStaticAtlas(scene);
-}
 
 /**
  * Gegner-Projektile: eigene, deutlich andere Optik als Spieler-Feuer —
@@ -546,7 +513,7 @@ export const ENEMY_PROJECTILES: Record<string, { rows: string[]; w: number; h: n
  * Gegner-Projektile-Creator: exportiert für den feiner gechunkten Warmup
  * (Lane m10-warmup-chunk-fine, K2) statt module-privat im derived-atlas-Chunk.
  */
-export function createEnemyProjectileTextures(scene: Phaser.Scene): void {
+export function createEnemyProjectileTextures(scene: TextureScene): void {
   for (const [key, def] of Object.entries(ENEMY_PROJECTILES)) {
     addGridTexture(scene, key, def.rows, def.w, def.h);
   }
@@ -556,7 +523,7 @@ export function createEnemyProjectileTextures(scene: Phaser.Scene): void {
 
 /** Bodenmarkierungen: gestrichelter Warnkreis + Pfütze, voll deckend.
  * Exportiert für den feiner gechunkten Warmup (Lane m10-warmup-chunk-fine, K2). */
-export function createTelegraphTextures(scene: Phaser.Scene): void {
+export function createTelegraphTextures(scene: TextureScene): void {
   const ring = "telegraph_disc";
   if (!scene.textures.exists(ring)) {
     const size = 64;
@@ -618,7 +585,7 @@ export function createTelegraphTextures(scene: Phaser.Scene): void {
 
 /** Diskretes Ring-Sprite für Pulse/Auren (additive Nutzung, weiche Kante).
  * Exportiert für den feiner gechunkten Warmup (Lane m10-warmup-chunk-fine, K2). */
-export function createRingTexture(scene: Phaser.Scene, key: string, colors: number[]): void {
+export function createRingTexture(scene: TextureScene, key: string, colors: number[]): void {
   if (scene.textures.exists(key)) return;
   const size = 96;
   const canvas = document.createElement("canvas");
@@ -715,7 +682,7 @@ export function vignetteSteps(): Array<[number, number, number]> {
 }
 
 /** Warmes Licht als diskrete Palettenringe (additiv). */
-export function createLightTexture(scene: Phaser.Scene): void {
+export function createLightTexture(scene: TextureScene): void {
   const key = "light_radius";
   if (scene.textures.exists(key)) return;
   const size = 192;
@@ -768,7 +735,7 @@ export function createLightTexture(scene: Phaser.Scene): void {
   scene.textures.addCanvas(key, canvas);
 }
 
-export function createVignetteTexture(scene: Phaser.Scene): void {
+export function createVignetteTexture(scene: TextureScene): void {
   const key = "vignette";
   if (scene.textures.exists(key)) return;
   const canvas = document.createElement("canvas");
@@ -792,7 +759,7 @@ export function createVignetteTexture(scene: Phaser.Scene): void {
 
 /** Bodenschatten unter Sprites (14x6, halbtransparent). Exportiert für den
  * feiner gechunkten Warmup (Lane m10-warmup-chunk-fine, K2). */
-export function createShadowTexture(scene: Phaser.Scene): void {
+export function createShadowTexture(scene: TextureScene): void {
   const key = "shadow";
   if (scene.textures.exists(key)) return;
   const canvas = document.createElement("canvas");
