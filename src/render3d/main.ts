@@ -336,7 +336,6 @@ export function createRenderer(options: RendererOptions = {}): void {
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
-<<<<<<< HEAD
     anchor,
     fieldProbe: (x: number, z: number) => ({ cell: cellAt(x, z), h: heightNearest(x, z) }),
     propsReady: props.ready as Promise<PropsStatus>,

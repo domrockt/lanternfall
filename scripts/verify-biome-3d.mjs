@@ -126,6 +126,22 @@ try {
     await canvasEl.screenshot({ path: `${EVIDENCE}/biome-${z.name}.png` });
   }
 
+  // --- 3) Horizont-Shot (art-director Nachbesserung): flacherer Blick →
+  //     Distanznebel + Hintergrund zeigen den Biom-Tint über der Zone. ---
+  await page.goto(
+    `http://127.0.0.1:${PORT}/src/render3d/index.html?hold=1&tp=${ZONES[0].x},${ZONES[0].z}&tilt=22`,
+    { waitUntil: "load" },
+  );
+  await page.waitForTimeout(1800);
+  result.horizonShot = {
+    zone: "moor",
+    tiltDeg: 22,
+    player: await page.evaluate(() => window.__lf3d.probePos()),
+  };
+  const canvasEl = page.locator("canvas");
+  await canvasEl.screenshot({ path: `${REPO}/shots/abnahme/biome-fog-horizon.png` });
+  await canvasEl.screenshot({ path: `${EVIDENCE}/biome-fog-horizon.png` });
+
   await browser.close();
 } catch (e) {
   fails.push(`Skriptfehler: ${e}`);
