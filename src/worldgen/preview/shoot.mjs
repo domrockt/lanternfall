@@ -15,9 +15,9 @@ import process from "node:process";
 
 const PORT = 5299;
 const WORKDIR = resolve(new URL("..", import.meta.url).pathname, "..", ".."); // Repo-Root
-const EVIDENCE = join(process.env.HOME, "games/.evidence/m11-world-prep");
+const EVIDENCE = join(process.env.HOME, "games/.evidence/m11-world-ground-mood");
 const ABNAHME = join(WORKDIR, "shots/abnahme");
-const CAMS = ["overview", "close", "shore"];
+const CAMS = ["overview", "close", "shore", "ground"];
 
 function log(m) {
   console.log(`[worldgen-preview] ${m}`);

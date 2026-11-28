@@ -1,12 +1,16 @@
 /**
- * v2-Worldgen-Preview (K3): rendert den Generator-Prototyp headless per rohem WebGL2.
- * 3×3 Chunks (96×96 m) als Höhen-Mesh + Wasserlinie + Requisiten beider Sets
- * als instanzierte Platzhalter-Quader (Verteilung sichtbar, keine Schmiede-Modelle).
- * Toon-Licht 3 Stufen (Leitfaden §6.2), Distanznebel, 640×360 ganzzahlig ×2 (nearest).
+ * v2-Worldgen-Preview (K1 Boden): rendert den Generator-Prototyp headless per rohem WebGL2.
+ * 3×3 Chunks (96×96 m) als Höhen-Mesh mit Splat-Texturierung (6 Untergrund-Kacheln,
+ * 128 Texel/m, Übergangs-Gewichte im Vertex, Leitfaden §7.1) + Wasser + Requisiten
+ * beider Sets als instanzierte Platzhalter + Detail-Streuung (Grasbüschel, Kiesel, Laub).
+ * Toon-Licht 3 Stufen (Leitfaden §6.2), Distanznebel, 640×360 ganzzahlig ×2 (nearest);
+ * ?res=native rendert in der Fenster-Auflösung (Dom 21:45Z: native, Fallback-Skalen).
+ * Kontinuierlicher Renderloop mit uTime (Grundlage für K2/K3-Animation).
  * Kein three, kein phaser — nur Browser-WebGL2.
  */
 
 import { PAL } from "../../palette";
+import { fbm } from "../noise";
 import {
   CELL_CLIFF,
   CELL_ROCK,
@@ -19,6 +23,14 @@ import {
 import { placeProps } from "../props";
 import { MOOR_SET } from "../../../assets/world/moor-set";
 import { RUINS_SET } from "../../../assets/world/ruins-set";
+import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../../assets/world/detail-set";
+import {
+  GROUND_LAYERS,
+  GROUND_TILE_PX,
+  makeGroundTiles,
+  makeSpriteAtlas,
+  SPRITE_COUNT,
+} from "./textures";
 
 // --- Mini-Mathe (Spalten-major, wie WebGL es will) ---------------------------
 
@@ -70,6 +82,12 @@ function palF(i: number): [number, number, number] {
   return [((PAL[i] >> 16) & 255) / 255, ((PAL[i] >> 8) & 255) / 255, (PAL[i] & 255) / 255];
 }
 
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
 // --- Welt aufbauen ------------------------------------------------------------
 
 const SEED = 1234;
@@ -77,27 +95,46 @@ const CHUNKS = 3;
 const field = generateChunks(0, 0, CHUNKS, CHUNKS, SEED);
 const worldM = CHUNKS * CHUNK_SIZE;
 
-// Farbrollen aus der Palette (Leitfaden §6.1: Farbe aus der Palette).
-const COL_WALK_LO = palF(30); // marsh
-const COL_WALK_HI = palF(31); // marshLight
-const COL_UNDER = palF(3); // nightMid (Seegrund)
-const COL_CLIFF = palF(7); // fog (Steingrau)
-const COL_ROCK = palF(5); // blueGrey (Fels)
-const COL_WATER = palF(6); // fogBlue
-
-// Höhen-Mesh: 2 Dreiecke je Zelle, Eckhöhen aus dem Buffer, Farbe je Zellklasse.
+// Höhen-Mesh: 2 Dreiecke je Zelle; je Vertex Splat-Gewichte + Groß-Tönung.
 interface MeshData {
   pos: Float32Array;
   count: number;
   tris: number;
+  stride: number; // floats je Vertex
 }
+
+// Splat-Gewichte je Vertex: [Silt, Schlamm, Moos, Gras, Stein, Wurzeln].
+function splatWeights(h: number, cls: number, wx: number, wy: number): number[] {
+  if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
+  if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
+  // Großräumige Flecken (Feld-Verhältnisse, deterministisch über Weltkoords).
+  const patch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
+  const fine = fbm(wx * 0.13, wy * 0.13, SEED ^ 0x77aa, 2);
+  // Schlamm: Uferstreifen + eingestreute Pfützen-Senken landeinwärts.
+  let mud = 1 - smoothstep(0.06, 0.26, h);
+  const puddle = smoothstep(0.66, 0.78, patch) * (1 - smoothstep(0.22, 0.4, h)) * 0.9;
+  mud = Math.max(mud, puddle);
+  // Gras: trockenere, höher gelegene, feingerasterte Flecken.
+  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud);
+  // Wurzeln/Torf: feuchte Senken, nicht direkt am Ufer.
+  const roots = smoothstep(0.62, 0.8, patch) * clamp01((0.28 - h) / 0.22) * (1 - mud);
+  let moss = Math.max(0, 1 - mud - grass - roots);
+  const w = [0, mud, moss, grass, 0, roots];
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  return w.map((x) => x / sum);
+}
+
 function buildTerrainMesh(): MeshData {
   const cells = CHUNKS * CHUNKS * CHUNK_SIZE * CHUNK_SIZE;
-  const pos = new Float32Array(cells * 6 * 6);
+  const stride = 10; // pos(3) + w0(4) + w1(2) + tint(1)
+  const pos = new Float32Array(cells * 6 * stride);
   let p = 0;
-  const put = (x: number, y: number, z: number, col: number[]) => {
+  const put = (x: number, y: number, z: number, cls: number) => {
+    const w = splatWeights(y, cls, x, z);
     pos[p++] = x; pos[p++] = y; pos[p++] = z;
-    pos[p++] = col[0]; pos[p++] = col[1]; pos[p++] = col[2];
+    pos[p++] = w[0]; pos[p++] = w[1]; pos[p++] = w[2]; pos[p++] = w[3];
+    pos[p++] = w[4]; pos[p++] = w[5];
+    pos[p++] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
   };
   const heightAt = (cx: number, cy: number, gx: number, gy: number) =>
     field[cy * CHUNKS + cx].heights[gy * GRID + gx];
@@ -113,49 +150,43 @@ function buildTerrainMesh(): MeshData {
           const h10 = heightAt(cx, cy, x + 1, y);
           const h01 = heightAt(cx, cy, x, y + 1);
           const h11 = heightAt(cx, cy, x + 1, y + 1);
-          let col: number[];
-          if (cls === CELL_WATER) col = COL_UNDER;
-          else if (cls === CELL_CLIFF) col = COL_CLIFF;
-          else if (cls === CELL_ROCK) col = COL_ROCK;
-          else col = lerpCol(COL_WALK_LO, COL_WALK_HI, Math.min(1, h00 / 0.5));
           const wx = cx * CHUNK_SIZE + x;
           const wy = cy * CHUNK_SIZE + y;
           // Dreieck 1: (x,y) (x+1,y) (x,y+1) — Dreieck 2: (x+1,y) (x+1,y+1) (x,y+1)
-          put(wx, h00, wy, col);
-          put(wx + 1, h10, wy, col);
-          put(wx, h01, wy + 1, col);
-          put(wx + 1, h10, wy, col);
-          put(wx + 1, h11, wy + 1, col);
-          put(wx, h01, wy + 1, col);
+          put(wx, h00, wy, cls);
+          put(wx + 1, h10, wy, cls);
+          put(wx, h01, wy + 1, cls);
+          put(wx + 1, h10, wy, cls);
+          put(wx + 1, h11, wy + 1, cls);
+          put(wx, h01, wy + 1, cls);
         }
       }
     }
   }
-  return { pos, count: cells * 6, tris: cells * 2 };
-}
-
-function lerpCol(a: number[], b: number[], t: number): number[] {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  return { pos, count: cells * 6, tris: cells * 2, stride };
 }
 
 // Wasser: eine flache Ebene auf Höhe 0 über der ganzen Feldfläche.
 function buildWaterQuad(): MeshData {
-  const pos = new Float32Array(6 * 6);
+  const stride = 3;
+  const pos = new Float32Array(6 * stride);
   let p = 0;
   const put = (x: number, z: number) => {
     pos[p++] = x; pos[p++] = 0.02; pos[p++] = z;
-    pos[p++] = COL_WATER[0]; pos[p++] = COL_WATER[1]; pos[p++] = COL_WATER[2];
   };
   put(0, 0); put(worldM, 0); put(0, worldM);
   put(worldM, 0); put(worldM, worldM); put(0, worldM);
-  return { pos, count: 6, tris: 2 };
+  return { pos, count: 6, tris: 2, stride };
 }
 
 // Requisiten beider Sets auf dem Feld (deterministisch, nur begehbare Maske).
 const ALL_SETS = [MOOR_SET, RUINS_SET];
 const instances = ALL_SETS.flatMap((set) => placeProps(field, SEED, set));
 
-// Rezeptfarben je Typ (Palette).
+// Detail-Streuung (K1): Büschel aufrecht, Kiesel/Laub flach.
+const details: DetailInstance[] = placeDetails(field, SEED, MOOR_DETAILS);
+
+// Rezeptfarben je Typ (Palette) — Platzhalter bis K3/K4 (texturierte Requisiten).
 const TYPE_COL: Record<string, number[]> = {
   moor_stone: palF(8), // mist
   moor_mushroom: palF(25), // crimson (Emissive-Punkte später)
@@ -195,6 +226,35 @@ function buildInstanceData(): Float32Array {
   return data;
 }
 
+// Detail-Instanzdaten: x, Bodenhöhe, z, Breite, Höhe, Sprite, rotRad, Jitter-Phase.
+function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array {
+  const rows: DetailInstance[] = list.filter((d) => d.upright === upright);
+  const data = new Float32Array(rows.length * 8);
+  const heightNearest = (wx: number, wy: number): number => {
+    const cx = Math.min(CHUNKS - 1, Math.max(0, Math.floor(wx / CHUNK_SIZE)));
+    const cy = Math.min(CHUNKS - 1, Math.max(0, Math.floor(wy / CHUNK_SIZE)));
+    const c = field[cy * CHUNKS + cx];
+    const gx = Math.min(GRID - 1, Math.max(0, Math.round(wx) - c.cx * CHUNK_SIZE));
+    const gy = Math.min(GRID - 1, Math.max(0, Math.round(wy) - c.cy * CHUNK_SIZE));
+    return c.heights[gy * GRID + gx];
+  };
+  const recipeBySprite = new Map(MOOR_DETAILS.details.map((r) => [r.sprite, r]));
+  let p = 0;
+  for (const d of rows) {
+    const r = recipeBySprite.get(d.sprite)!;
+    const h = heightNearest(d.x, d.y);
+    data[p++] = d.x;
+    data[p++] = h;
+    data[p++] = d.y;
+    data[p++] = r.sizeM[0] * d.scale;
+    data[p++] = r.sizeM[1] * d.scale;
+    data[p++] = d.sprite;
+    data[p++] = (d.rotDeg * Math.PI) / 180;
+    data[p++] = (d.x * 12.9898 + d.y * 78.233) % 6.283; // Phase für Wind (K3)
+  }
+  return data;
+}
+
 // Einheitswürfel (36 Verts mit Normalen) — Platzhalter-Mesh für alle Typen.
 function cubeGeometry(): { pos: Float32Array; nrm: Float32Array } {
   const faces: [number[], number[], number[]][] = [
@@ -202,7 +262,7 @@ function cubeGeometry(): { pos: Float32Array; nrm: Float32Array } {
     [[0, 0, -1], [0, 1, 0], [1, 0, 0]], // -z
     [[1, 0, 0], [0, 0, -1], [0, 1, 0]], // +x
     [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], // -x
-    [[0, 1, 0], [0, 0, 1], [1, 0, 0]], // +y
+    [[0, 1, 0], [1, 0, 0], [0, 0, 1]], // +y
     [[0, -1, 0], [1, 0, 0], [0, 0, 1]], // -y
   ];
   const pos: number[] = [];
@@ -221,7 +281,12 @@ function cubeGeometry(): { pos: Float32Array; nrm: Float32Array } {
 
 // --- GL Setup ------------------------------------------------------------------
 
+const NATIVE = new URLSearchParams(location.search).get("res") === "native";
 const canvas = document.getElementById("gl") as HTMLCanvasElement;
+if (NATIVE) {
+  canvas.width = 1280;
+  canvas.height = 720;
+}
 const gl = canvas.getContext("webgl2", { antialias: false })!;
 let rendererString = "unbekannt";
 {
@@ -248,39 +313,90 @@ function compile(vs: string, fs: string): WebGLProgram {
   return p;
 }
 
-// Toon-Fragment (3 Stufen + Distanznebel). flat=true: Facetten-Normale per Derivate
-// (Terrain/Wasser); sonst Normale aus der Varying (instanzierte Requisiten).
-const fsToon = (flat: boolean) => `#version 300 es
-precision highp float;
-in vec3 vCol;
-in vec3 vWorld;
-${flat ? "" : "in vec3 vNormal;"}
+// Gemeinsamer Toon-Kopf (3 Stufen + Distanznebel).
+const TOON_FS_BODY = `
 uniform vec3 uLightDir;
 uniform vec3 uCamPos;
 uniform vec3 uFog;
-out vec4 frag;
-void main() {
-  vec3 n = ${flat ? "normalize(cross(dFdx(vWorld), dFdy(vWorld)))" : "normalize(vNormal)"};
-  ${flat ? "if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;" : ""}
+vec3 applyToon(vec3 albedo, vec3 n, vec3 world) {
   float d = dot(n, normalize(uLightDir));
   float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? 0.72 : 0.45); // 3 Stufen
-  vec3 col = vCol * ramp;
-  float dist = length(vWorld - uCamPos);
+  vec3 col = albedo * ramp;
+  float dist = length(world - uCamPos);
   float fog = clamp(dist / 260.0, 0.0, 1.0);
-  frag = vec4(mix(col, uFog, fog), 1.0);
+  return mix(col, uFog, fog);
 }`;
 
-// Terrain/Wasser: Farbe + Weltposition als Vertexdaten.
+// Terrain: Splat aus 6 Kacheln des Texture-Arrays (Gewichte im Vertex, §7.1).
 const VS_TERRAIN = `#version 300 es
 layout(location=0) in vec3 aPos;
-layout(location=1) in vec3 aCol;
+layout(location=1) in vec4 aW0;   // Silt, Schlamm, Moos, Gras
+layout(location=2) in vec2 aW1;   // Stein, Wurzeln
+layout(location=3) in float aTint;
 uniform mat4 uViewProj;
-out vec3 vCol;
+out vec3 vWorld;
+out vec4 vW0;
+out vec2 vW1;
+out float vTint;
+void main() {
+  vWorld = aPos;
+  vW0 = aW0;
+  vW1 = aW1;
+  vTint = aTint;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+
+const FS_TERRAIN = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+in vec3 vWorld;
+in vec4 vW0;
+in vec2 vW1;
+in float vTint;
+uniform sampler2DArray uGround;
+${TOON_FS_BODY}
+out vec4 frag;
+void main() {
+  vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m
+  vec3 albedo =
+    texture(uGround, vec3(uv, 0.0)).rgb * vW0.x +
+    texture(uGround, vec3(uv, 1.0)).rgb * vW0.y +
+    texture(uGround, vec3(uv, 2.0)).rgb * vW0.z +
+    texture(uGround, vec3(uv, 3.0)).rgb * vW0.w +
+    texture(uGround, vec3(uv, 4.0)).rgb * vW1.x +
+    texture(uGround, vec3(uv, 5.0)).rgb * vW1.y;
+  // Ufer-Nässe: direkt über der Wasserlinie dunkler.
+  float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.3;
+  albedo *= 1.0 - wet;
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
+  frag = vec4(applyToon(albedo * vTint, n, vWorld), 1.0);
+}`;
+
+// Wasser (K1-Bestand: flache Ebene; K2 baut hier Wellen/Ufer aus).
+const VS_WATER = `#version 300 es
+layout(location=0) in vec3 aPos;
+uniform mat4 uViewProj;
+uniform float uTime;
 out vec3 vWorld;
 void main() {
   vWorld = aPos;
-  vCol = aCol;
   gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+
+const FS_WATER = `#version 300 es
+precision highp float;
+in vec3 vWorld;
+uniform vec3 uLightDir;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+uniform vec3 uWaterCol;
+uniform float uTime;
+out vec4 frag;
+void main() {
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  frag = vec4(mix(uWaterCol, uFog, fog), 1.0);
 }`;
 
 // Requisiten: instanzierter Würfel, Basis auf der Geländehöhe.
@@ -308,13 +424,102 @@ void main() {
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
-const progTerrain = compile(VS_TERRAIN, fsToon(true));
-const progProps = compile(VS_PROPS, fsToon(false));
+const FS_PROPS = `#version 300 es
+precision highp float;
+in vec3 vCol;
+in vec3 vWorld;
+in vec3 vNormal;
+${TOON_FS_BODY}
+out vec4 frag;
+void main() {
+  frag = vec4(applyToon(vCol, normalize(vNormal), vWorld), 1.0);
+}`;
+
+// Detail-Sprites: aufrecht (Kamera-Billboard) oder flach auf dem Boden.
+const VS_DETAIL = `#version 300 es
+layout(location=0) in vec2 aCorner;  // x: -0.5..0.5, y: 0..1
+layout(location=1) in vec4 iPos;     // x, Bodenhöhe, z, Breite
+layout(location=2) in vec4 iMeta;    // Höhe, Sprite, rotRad, Wind-Phase
+uniform mat4 uViewProj;
+uniform vec3 uCamRight;
+uniform float uTime;
+uniform float uFlat;
+out vec2 vUv;
+out vec3 vWorld;
+void main() {
+  float w = iPos.w;
+  float h = iMeta.x;
+  vec3 base = vec3(iPos.x, iPos.y, iPos.z);
+  vec3 p;
+  if (uFlat > 0.5) {
+    float c = cos(iMeta.z), sn = sin(iMeta.z);
+    vec3 t = vec3(c, 0.0, sn);
+    vec3 b = vec3(-sn, 0.0, c);
+    p = base + (t * aCorner.x + b * (aCorner.y - 0.5)) * w;
+  } else {
+    // leichtes Wind-Schwanken oben (sparsam, K3-Vorbereitung)
+    float sway = sin(uTime * 1.7 + iMeta.w) * 0.05 * aCorner.y;
+    p = base + uCamRight * (aCorner.x * w + sway) + vec3(0.0, aCorner.y * h, 0.0);
+  }
+  vWorld = p;
+  float su = (iMeta.y + aCorner.x + 0.5) / float(${SPRITE_COUNT});
+  vUv = vec2(su, aCorner.y);
+  gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+
+const FS_DETAIL = `#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec3 vWorld;
+uniform sampler2D uAtlas;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+out vec4 frag;
+void main() {
+  vec4 c = texture(uAtlas, vUv);
+  if (c.a < 0.5) discard;
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  frag = vec4(mix(c.rgb, uFog, fog), 1.0);
+}`;
+
+const progTerrain = compile(VS_TERRAIN, FS_TERRAIN);
+const progWater = compile(VS_WATER, FS_WATER);
+const progProps = compile(VS_PROPS, FS_PROPS);
+const progDetailU = compile(VS_DETAIL, FS_DETAIL);
+const progDetailF = compile(VS_DETAIL, FS_DETAIL);
 
 const terrain = buildTerrainMesh();
 const water = buildWaterQuad();
 const instData = buildInstanceData();
+const detailU = buildDetailData(details, true);
+const detailF = buildDetailData(details, false);
 const cube = cubeGeometry();
+
+// Texturen hochladen.
+const groundTex = gl.createTexture();
+{
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, groundTex);
+  gl.texImage3D(
+    gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, GROUND_TILE_PX, GROUND_TILE_PX, GROUND_LAYERS,
+    0, gl.RGBA, gl.UNSIGNED_BYTE, makeGroundTiles(),
+  );
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+}
+const atlas = makeSpriteAtlas();
+const atlasTex = gl.createTexture();
+{
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, atlas.width, atlas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
 
 function vbo(data: Float32Array): WebGLBuffer {
   const b = gl.createBuffer()!;
@@ -327,22 +532,36 @@ const waterVbo = vbo(water.pos);
 const cubePosVbo = vbo(cube.pos);
 const cubeNrmVbo = vbo(cube.nrm);
 const instVbo = vbo(instData);
+const detailUVbo = vbo(detailU);
+const detailFVbo = vbo(detailF);
 const terrainVao = gl.createVertexArray()!;
 const waterVao = gl.createVertexArray()!;
 const propsVao = gl.createVertexArray()!;
+const detailUVao = gl.createVertexArray()!;
+const detailFVao = gl.createVertexArray()!;
 
-function bindTerrain(vao: WebGLVertexArrayObject, vboBuf: WebGLBuffer) {
-  gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, vboBuf);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-  gl.bindVertexArray(null);
-}
-bindTerrain(terrainVao, terrainVbo);
-bindTerrain(waterVao, waterVbo);
+// Terrain: pos(3) + w0(4) + w1(2) + tint(1), Stride 10 floats.
+gl.bindVertexArray(terrainVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, terrainVbo);
+const TSTRIDE = terrain.stride * 4;
+const bindF = (loc: number, size: number, offsetFloats: number) => {
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, size, gl.FLOAT, false, TSTRIDE, offsetFloats * 4);
+};
+bindF(0, 3, 0);
+bindF(1, 4, 3);
+bindF(2, 2, 7);
+bindF(3, 1, 9);
+gl.bindVertexArray(null);
 
+// Wasser: nur Position.
+gl.bindVertexArray(waterVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, waterVbo);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+gl.bindVertexArray(null);
+
+// Requisiten.
 gl.bindVertexArray(propsVao);
 gl.bindBuffer(gl.ARRAY_BUFFER, cubePosVbo);
 gl.enableVertexAttribArray(0);
@@ -362,6 +581,26 @@ gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 36, 24);
 gl.vertexAttribDivisor(4, 1);
 gl.bindVertexArray(null);
 
+// Detail-VAOs (Ecken-Quad + Instanzen).
+function bindDetail(vao: WebGLVertexArrayObject, instBuf: WebGLBuffer): void {
+  const corners = new Float32Array([-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 0, 0.5, 1, -0.5, 1]);
+  const cornerVbo = vbo(corners);
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cornerVbo);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0);
+  gl.vertexAttribDivisor(1, 1);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16);
+  gl.vertexAttribDivisor(2, 1);
+  gl.bindVertexArray(null);
+}
+bindDetail(detailUVao, detailUVbo);
+bindDetail(detailFVao, detailFVbo);
+
 gl.enable(gl.DEPTH_TEST);
 gl.clearColor(0.024, 0.031, 0.047, 1); // PAL nightDeep
 
@@ -379,55 +618,123 @@ const CAMERAS: Record<string, { eye: number[]; target: number[] }> = {
     eye: [worldM * 0.28, 26, worldM * 0.85],
     target: [worldM * 0.34, 0, worldM * 0.6],
   },
+  ground: {
+    eye: [worldM * 0.42, 3.2, worldM * 0.52],
+    target: [worldM * 0.55, 0.6, worldM * 0.6],
+  },
 };
 
+let camName = "overview";
+let timeS = 0;
 let drawCalls = 0;
-function render(camName: string) {
+function render(): void {
   const cam = CAMERAS[camName] ?? CAMERAS.overview;
   const viewProj = mul4(perspective((26 * Math.PI) / 180, canvas.width / canvas.height, 1, 600), lookAt(cam.eye, cam.target, [0, 1, 0]));
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   drawCalls = 0;
+  const camRight = norm3(cross3([0, 1, 0], norm3(sub3(cam.eye, cam.target))));
+  const camPos = new Float32Array(cam.eye);
+  const fogCol = new Float32Array(palF(6));
+  const lightDir = new Float32Array(norm3([-0.45, 0.8, 0.35]));
 
+  // Terrain (Splat-Texturen).
   gl.useProgram(progTerrain);
   gl.uniformMatrix4fv(gl.getUniformLocation(progTerrain, "uViewProj"), false, viewProj);
-  gl.uniform3fv(gl.getUniformLocation(progTerrain, "uLightDir"), norm3([-0.45, 0.8, 0.35]));
-  gl.uniform3fv(gl.getUniformLocation(progTerrain, "uCamPos"), new Float32Array(cam.eye));
-  gl.uniform3fv(gl.getUniformLocation(progTerrain, "uFog"), new Float32Array(palF(6)));
+  gl.uniform3fv(gl.getUniformLocation(progTerrain, "uLightDir"), lightDir);
+  gl.uniform3fv(gl.getUniformLocation(progTerrain, "uCamPos"), camPos);
+  gl.uniform3fv(gl.getUniformLocation(progTerrain, "uFog"), fogCol);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, groundTex);
+  gl.uniform1i(gl.getUniformLocation(progTerrain, "uGround"), 0);
   gl.bindVertexArray(terrainVao);
   gl.drawArrays(gl.TRIANGLES, 0, terrain.count);
   drawCalls++;
+
+  // Wasser.
+  gl.useProgram(progWater);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progWater, "uViewProj"), false, viewProj);
+  gl.uniform1f(gl.getUniformLocation(progWater, "uTime"), timeS);
+  gl.uniform3fv(gl.getUniformLocation(progWater, "uLightDir"), lightDir);
+  gl.uniform3fv(gl.getUniformLocation(progWater, "uCamPos"), camPos);
+  gl.uniform3fv(gl.getUniformLocation(progWater, "uFog"), fogCol);
+  gl.uniform3fv(gl.getUniformLocation(progWater, "uWaterCol"), new Float32Array(palF(6)));
   gl.bindVertexArray(waterVao);
   gl.drawArrays(gl.TRIANGLES, 0, water.count);
   drawCalls++;
 
+  // Requisiten (Platzhalter).
   if (instances.length > 0) {
     gl.useProgram(progProps);
     gl.uniformMatrix4fv(gl.getUniformLocation(progProps, "uViewProj"), false, viewProj);
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uLightDir"), norm3([-0.45, 0.8, 0.35]));
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uCamPos"), new Float32Array(cam.eye));
-    gl.uniform3fv(gl.getUniformLocation(progProps, "uFog"), new Float32Array(palF(6)));
+    gl.uniform3fv(gl.getUniformLocation(progProps, "uLightDir"), lightDir);
+    gl.uniform3fv(gl.getUniformLocation(progProps, "uCamPos"), camPos);
+    gl.uniform3fv(gl.getUniformLocation(progProps, "uFog"), fogCol);
     gl.bindVertexArray(propsVao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, instances.length);
+    drawCalls++;
+  }
+
+  // Detail-Streuung (flach + aufrecht, Alpha-Test).
+  for (const [prog, vao, flat] of [
+    [progDetailF, detailFVao, 1],
+    [progDetailU, detailUVao, 0],
+  ] as const) {
+    if ((flat === 1 ? detailF : detailU).length === 0) continue;
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(gl.getUniformLocation(prog, "uViewProj"), false, viewProj);
+    gl.uniform1f(gl.getUniformLocation(prog, "uTime"), timeS);
+    gl.uniform1f(gl.getUniformLocation(prog, "uFlat"), flat);
+    gl.uniform3fv(gl.getUniformLocation(prog, "uCamRight"), new Float32Array(camRight));
+    gl.uniform3fv(gl.getUniformLocation(prog, "uCamPos"), camPos);
+    gl.uniform3fv(gl.getUniformLocation(prog, "uFog"), fogCol);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.uniform1i(gl.getUniformLocation(prog, "uAtlas"), 0);
+    gl.bindVertexArray(vao);
+    const n = (flat === 1 ? detailF : detailU).length / 8;
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
     drawCalls++;
   }
   gl.bindVertexArray(null);
 }
 
-render("overview");
+// Kontinuierlicher Loop (Grundlage K2/K3-Animation + FPS-Messung).
+let frames = 0;
+let fpsWindowStart = 0;
+let fps = 0;
+let lastFrameMs = 0;
+function loop(t: number): void {
+  timeS = t / 1000;
+  const t0 = performance.now();
+  render();
+  lastFrameMs = performance.now() - t0;
+  frames++;
+  if (t - fpsWindowStart >= 1000) {
+    fps = frames * 1000 / (t - fpsWindowStart);
+    frames = 0;
+    fpsWindowStart = t;
+  }
+  requestAnimationFrame(loop);
+}
+fpsWindowStart = performance.now();
+requestAnimationFrame(loop);
 
-// Bedienung für das Schuss-Skript (Playwright).
+// Bedienung für das Schuss-/Mess-Skript (Playwright).
 (window as unknown as Record<string, unknown>).__preview = {
   ready: true,
   rendererString,
   seed: SEED,
   chunks: CHUNKS,
   instanceCount: instances.length,
+  detailCount: details.length,
   terrainTris: terrain.tris,
   propTris: instances.length * 12,
   drawCalls: () => drawCalls,
+  fps: () => fps,
+  frameMs: () => lastFrameMs,
   setCamera: (name: string) => {
-    render(name);
+    camName = name;
     return name;
   },
   cameras: Object.keys(CAMERAS),
