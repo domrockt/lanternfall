@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Lanternfall — HD-2D Renderer Spike (r=three)</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; background: #06070c; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+    #lf3d-status {
+      position: fixed; left: 8px; top: 8px; z-index: 10;
+      color: #f2edd8; font: 11px ui-monospace, monospace;
+      text-shadow: 1px 1px 0 #06070c; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="lf3d-status">render3d boot…</div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
