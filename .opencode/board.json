@@ -20534,10 +20534,15 @@
           "at": "2026-11-28T20:03:57Z",
           "by": "build",
           "text": "todo → done: K4 erledigt: Lane-Doku + .lane-done — Commit a8abec58"
+        },
+        {
+          "at": "2026-11-28T20:04:01Z",
+          "by": "build",
+          "text": "Korrektur: finaler Commit nach Amend = dc4bca25 (Inhalt identisch: .lane-done + Board-Update)"
         }
       ],
       "created": "2026-11-28T20:03:07Z",
-      "updated": "2026-11-28T20:03:57Z"
+      "updated": "2026-11-28T20:04:01Z"
     }
   ]
 }
