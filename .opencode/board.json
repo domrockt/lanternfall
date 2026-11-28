@@ -21930,25 +21930,36 @@
       "id": 15043,
       "title": "m11-sight K2: Zahlen-Tabelle in docs/lanes/m11-sight.md (Host-Belege, Gerätelücke offen)",
       "description": "Abnahmekriterium: Tabelle mit Host-Istwerten aus m11-proto-spike verify-3d (FPS-Median, DC, Tris, JS-ms, Renderer) + proto-device-Befund (BLOCKED, kein Build-Pfad am Gerät); Belegpfade auf ~/games/.evidence/m11-proto-spike/verify-3d.json und m11-proto-device-Doku; Gerätelücke als offen markiert. NICHT neu messen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T22:02:14Z",
           "by": "build",
           "text": "todo → doing: K2 starten: Zahlen-Tabelle aus proto-spike verify-3d.json + proto-device-BLOCKED-Befund, nichts neu messen."
+        },
+        {
+          "at": "2026-11-28T22:03:04Z",
+          "by": "build",
+          "text": "doing → review: K2 erledigt: Zahlen-Tabelle in docs/lanes/m11-sight.md, Belegpfade auf verify-3d.json + proto-device-Doku, Gerätelücke offen markiert. Commit f43bcf47."
         }
       ],
       "created": "2026-11-28T21:59:16Z",
-      "updated": "2026-11-28T22:02:14Z"
+      "updated": "2026-11-28T22:03:04Z"
     },
     {
       "id": 15044,
       "title": "m11-sight K3: EINE klare Frage in Lead/Fragen an Dom.md",
       "description": "Abnahmekriterium: Lead/Fragen an Dom.md enthält EINE klare Entscheidungfrage (Fortfahren Vollumbau ja/nein, ggf. Stufen-Wahl px-Faktor) mit Verweis auf Video + Zahlen; Produktentscheidung liegt bei Dom.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:03:04Z",
+          "by": "build",
+          "text": "todo → doing: K3 starten: Lead/Fragen an Dom.md — EINE Entscheidungsfrage mit Verweisen."
+        }
+      ],
       "created": "2026-11-28T21:59:16Z",
-      "updated": "2026-11-28T21:59:16Z"
+      "updated": "2026-11-28T22:03:04Z"
     },
     {
       "id": 15045,
