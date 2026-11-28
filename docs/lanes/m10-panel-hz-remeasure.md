@@ -8,7 +8,9 @@ nicht ändern). Karten dieser Lane: **#14150–#14154** (Disponent-Reserveblock,
 
 ## Ergebnis: K1 Preflight — BLOCKED (Bedingung b fehlt), K2a/K2b/K2c nicht gemessen
 
-Beleg: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json` (Belegregel 28.11Z, nicht im Repo).
+Belege: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json` (Versuch 1) und
+`~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v2.json` (Versuch 2, Erneutlauf 19:47Z)
+(Belegregel 28.11Z, nicht im Repo).
 Abnahme-Variante „erlaubtes Ergebnis": blocked-Doku + Bedarfszeile in `games/.dispatch/requests.md`,
 **kein `.lane-done`**, Job endet ohne Lane-Platz zu blockieren.
 
@@ -32,6 +34,22 @@ Abnahme-Variante „erlaubtes Ergebnis": blocked-Doku + Bedarfszeile in `games/.
 - Kein `/install` selbst ausgeführt: APK-Seite ist Vera-Territorium (`~/lf-apk/**`), und Bridge-`/install`
   kann laufende Lanes überbieten (Infrastruktur.md:108). Spieler-Sperre nicht herausgefordert
   (dom_playing=false, aber kein Messwert auf einem prädatierten Build).
+
+### Versuch 2 — Erneutlauf K1 (19:47Z): unverändert blocked auf b)
+
+- Auslöser: Job m10-panel-hz-remeasure Versuch 2 (Scheduler-Erneustart nach der blocked-Doku 19:5xZ).
+- Bedingung a) Vera-Merker: weiterhin erfüllt (Infrastruktur.md:111 frisch gelesen, unverändert).
+- Bedingung b) **weiterhin FAIL**: Telemetrie-Build-String `11f929c7 2026-11-28T17:14:45Z` unverändert
+  bei **live** Telemetrie (letztes rx 19:46:00Z, 60 s vor Prüfung; fps 60), Bridge-pid `13491`
+  unverändert seit dem Vorgänger-Restart 19:2xZ → kein Install/Neustart zwischen den Versuchen.
+  (`~/lf-apk` existiert auf der Sandbox-Maschine nicht — Beurteilung wie Versuch 1 über Build + pid.)
+- Bedingung c) dom_playing=false, user_idle_s 1466, Thermal 0 → technisch frei. **Nebenbefund:**
+  Telemetrie zeigt parallel scene=run mit fortlaufendem t (53.4→98.4 zwischen 19:45:15Z und 19:46:00Z)
+  — vermutlich AutoPlay-Lauf einer anderen Lane-Messung. Nicht herausgefordert, kein Messversuch
+  (b FAIL); künftige Messung soll vor Start frisch dom_playing prüfen.
+- Konsequenz: kein zweiter Messversuch (kein Retry/Polling, kein `/install` — Vera-Territorium,
+  Infrastruktur.md:108). Bedarfszeile in requests.md erneuert (Verweis auf diese Job-ID), Karten
+  #14150–#14154 bleiben blocked, kein `.lane-done`.
 
 ## K2a/K2b/K2c — nicht gemessen (Hinweistabelle für die Nachmessung)
 
