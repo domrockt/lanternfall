@@ -19,11 +19,11 @@ export class LightsRig {
 
   constructor(scene: THREE.Scene) {
     // Umgebungslicht: kühle Nachthimmel-/Boden-Basis
-    this.hemi = new THREE.HemisphereLight(PAL[4], PAL[2], 0.55); // nightSlate / night
+    this.hemi = new THREE.HemisphereLight(PAL[4], PAL[2], 0.8); // nightSlate / night
     scene.add(this.hemi);
 
     // Mond: kühl (paleMist), Schatten 1024², nur Requisiten/Gelände casten
-    this.moon = new THREE.DirectionalLight(PAL[9], 0.85);
+    this.moon = new THREE.DirectionalLight(PAL[9], 1.2);
     this.moon.castShadow = true;
     this.moon.shadow.mapSize.set(1024, 1024);
     this.moon.shadow.camera.left = -MOON_BOUNDS;
@@ -34,6 +34,9 @@ export class LightsRig {
     this.moon.shadow.camera.far = 90;
     this.moon.shadow.bias = -0.002;
     this.moon.shadow.normalBias = 0.02;
+    // WICHTIG: Ortho-Grenzen wirken erst nach updateProjectionMatrix()
+    // (LightShadow.updateMatrices tut das NICHT — sonst Default ±5 m).
+    this.moon.shadow.camera.updateProjectionMatrix();
     scene.add(this.moon);
     scene.add(this.moonTarget);
     this.moon.target = this.moonTarget;
