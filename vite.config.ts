@@ -54,43 +54,6 @@ try {
 const RENDER3D_HTML = "src/render3d/index.html";
 const render3dActive = existsSync(RENDER3D_HTML);
 
-// Lane m11-render3d-build-entry (K1b, Bedarf m11-proto-device 22:1xZ): px-Faktor-
-// Schalter für die Proto-Stufen A/B der Geräte-Messung. Stufe A (Standard, wie
-// dev): intern 640×360 → 32 Texel/m. LF_3D_PX=2 beim Build: intern 1280×720 →
-// 64 Texel/m (gleiche Welt-Ausdehnung, doppelte Texeldichte, da main.ts die
-// Texelgröße aus LOW_RES_H und der festen Kamera ableitet). Bewusst OHNE Änderung
-// an src/render3d/** (Merge-Area m11-proto-spike): der Schalter greift nur im
-// Build-Output; langfristig gehört er als Query-Param in main.ts (proto-spike).
-// Bricht hart, wenn das Muster im Quelltext nicht mehr passt — kein stilles
-// Verhalten.
-function lf3dPxPlugin(): Plugin | null {
-  const px = process.env.LF_3D_PX;
-  if (px === undefined || px === "1") return null;
-  if (px !== "2") {
-    throw new Error(`LF_3D_PX=${px} nicht unterstützt — erlaubt: unset|1|2`);
-  }
-  const patterns: [RegExp, string][] = [
-    [/const LOW_RES_W = 640;/, "const LOW_RES_W = 1280;"],
-    [/const LOW_RES_H = 360;/, "const LOW_RES_H = 720;"],
-  ];
-  return {
-    name: "lf-3d-px-factor",
-    transform(code, id) {
-      if (!id.replace(/\\/g, "/").endsWith("src/render3d/main.ts")) return null;
-      let out = code;
-      for (const [pattern, replacement] of patterns) {
-        if (!pattern.test(out)) {
-          throw new Error(
-            `lf-3d-px-factor: Muster ${pattern} in ${id} nicht gefunden — vite.config.ts anpassen`,
-          );
-        }
-        out = out.replace(pattern, replacement);
-      }
-      return { code: out, map: null };
-    },
-  };
-}
-
 // K1 (zweiter Pass): baut src/render3d/index.html isoliert nach dist/render3d/.
 // Vite spiegelt den HTML-Input 1:1 in den outDir (dist/render3d/src/render3d/
 // index.html) — der Abnahme-Pfad ist dist/render3d/index.html, daher wird das
@@ -107,7 +70,7 @@ async function buildRender3dEntry(): Promise<void> {
     define: {
       __LF_BUILD__: JSON.stringify(lfBuild),
     },
-    plugins: [lf3dPxPlugin()],
+    plugins: [],
     build: {
       outDir: "dist/render3d",
       emptyOutDir: true,
