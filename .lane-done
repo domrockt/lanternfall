@@ -1,0 +1,14 @@
+# Lane m11-props-recipes — Abschluss (2026-11-29, 00:1xZ)
+
+**Ergebnis:** 8 schema-valide Prop-Rezepte (24 Objekte: 12 Moor + 12 Ruinen, je Biom 1× kind:set) in assets/recipes/props/;
+7/8 Jobs durch die Schmiede gelaufen, 15/24 Objekte belegt (.glb + 4-Ansichten-Kontaktbogen + Dreieckzahl).
+**art-director (3 Runden):** 4/7 bewertete Rezepte PASS ≥ 4 (Laterne, Baum v2, Grab, Torbogen v2) + Set v2 optisch 4/5
+(9/9 identifizierbar) mit Budget-Caveat. FAIL dokumentiert mit Korrektur-Formulierungen: moor-findling (2/5, Kugelform/blasser Stein),
+ruinen-obelisk (2/5, asset-seitige Kippung + Ground-Plane). moor-set-deko: Worker-Error, kein zweiter submit per Regel.
+**Dreieckzahlen:** Singles exakt im §7.2-Korridor (1498–1500/1500, 2799/2800). Set-GLB 967k gesamt — `finish` wird bei
+kind:set nicht erzwungen (worker-seitiger Hebel, Bedarf in ~/games/.dispatch/requests.md, zusammen mit Set-Crash + verstreuter Anordnung).
+**Belege:** ~/games/.evidence/m11-props-recipes/ (k3-tris-*.json); GLBs/Sheets bleiben in ~/games/.assetforge/done/<id>/ (Vorschau, nicht ins Repo).
+**Offen für Dom:** Set-Pfad im Worker (finish/Layout/Robustheit), Ersatzbeschaffung für die 9 Moor-Deko-Objekte, optionaler
+asset-seitiger Fix für Obelisk/Findling (Formulierungen im art-director-Bericht, docs/lanes/m11-props-recipes.md).
+Commits: ce01e3e6 (#15236), 13473ec4/d9bb62a7 (#15237), 25b39459/af28b8f5 (#15238), df4bdc1f/d5cf9189/263b6b95 (#15239).
+Keine src/**- oder assets/world/**-Änderungen; AREA eingehalten.
