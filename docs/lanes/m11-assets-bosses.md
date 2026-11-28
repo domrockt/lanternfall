@@ -45,3 +45,20 @@ goldene Krone, dunkelrotes Gewand mit hellem Rippenfeld + Knochen-Schulterplatte
 Gliedmaßen mit glühenden Augpunkten; pale_shepherd: fahle Woll-Kapuze mit freiem Gesicht, magere
 Gestalt in dicker grauer Robe, kein Stab. Silhouette klar, chibi-Proportionen, 8/8 Richtungen
 konsistent. Kein JS-/Worker-Fehler (Jobs endeten status=done).
+
+## K3 — bell_golem + hollow_king (Rezepte + Produktion)
+
+Rezepte: `assets/recipes/bosses/bell_golem.json`, `assets/recipes/bosses/hollow_king.json`
+(px 96, 8 Richtungen × 8 Frames; Commit a4787aae). Schmiede-Jobs (status done):
+
+| Boss | Job-ID | Belege |
+|---|---|---|
+| bell_golem | `20261128-231033-boss-bell-golem-405f` | `~/games/.evidence/m11-assets-bosses/20261128-231033-boss-bell-golem-405f/` (contact.png, albedo/normal, preview.gif, model.glb) |
+| hollow_king | `20261128-231033-boss-hollow-king-554b` | `~/games/.evidence/m11-assets-bosses/20261128-231033-boss-hollow-king-554b/` (dito) |
+
+Sichtprüfung: hollow_king — goldene Krone, dunkelroter Umhang über freiliegendem Rippenkorb,
+skelettgraue Gliedmaßen mit Knochen-Schulterplatten: alle Merkmale erfüllt. bell_golem — kleiner
+dunkler Stein-Kopf mit glühenden Augen, massive Steinarme/Fäuste, kurze dicke Steinbeine,
+Moos-Akzente erfüllt; die goldene Glocke ist als fester Torso-Brustteil umgesetzt. Auffälligkeit:
+am bell_golem hängen schräge dunkle Splitter-Objekte (Schmiede-Artefakt, "separate objects"),
+die v1-Referenz nicht hat — zur Bewertung an art-director (K5) übergeben.
