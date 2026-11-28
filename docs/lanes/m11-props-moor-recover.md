@@ -29,3 +29,35 @@ Erfolgreich (Lane-Doku `docs/lanes/m11-props-recipes.md`, Bilanz 15/24):
 Abgleich: **0 Überschneidungen** — alle 9 Moor-Objekte oben sind Neuproduktion, die 9 Set-Steine sind Ruinen-Kategorie (§7.2), getrennte Namensräume (moor-* vs ruinen-*). Keine Doppel-Produktion. ✅
 
 Ergebnis K1: 9 Rezept-Namen fixiert (Tabelle oben). Die verdächtige „leuchtend"-Beschreibung aus dem Set wird je Objekt mitgeführt (Leuchtpilz als eigenes Prop — der Einzel-Prop-Pfad hat in der Vorgänger-Lane funktioniert).
+
+## K2 — 9 Einzel-Rezepte erzeugt + submitted (23:54Z)
+
+Rezepte in `assets/recipes/props/`: moor-mooskiesel, moor-schilf, moor-torfhuegel, moor-wurzel, moor-totholzast, moor-knochen, moor-mooskissen, moor-leuchtpilz, moor-steinhaufen (je `kind:"prop"`, `px:512`, `finish:1500`; Check: grep aller 9 auf `kind: "prop"` = 9/9, kein `kind:"set"`-Submit).
+
+Prompt-Regeln der Vorgänger-Lane angewandt: helle/gesättigte Farben mit expliziten Farbwörtern, `three distinct shading tones, no speckles`, `chunky readable shapes, clear bold silhouette`, keine separaten/hängenden Teile, für Schilf/Baum-Lehren `blunt rounded tips, width along the whole length`.
+
+Job-IDs (submitted 20261128-235430Z):
+
+| Rezept | Job-ID |
+|--------|--------|
+| moor-mooskiesel | 20261128-235430-moor-mooskiesel-61c7 |
+| moor-schilf | 20261128-235430-moor-schilf-82ca |
+| moor-torfhuegel | 20261128-235430-moor-torfhuegel-e481 |
+| moor-wurzel | 20261128-235430-moor-wurzel-982d |
+| moor-totholzast | 20261128-235430-moor-totholzast-e633 |
+| moor-knochen | 20261128-235430-moor-knochen-885e |
+| moor-mooskissen | 20261128-235430-moor-mooskissen-da44 |
+| moor-leuchtpilz | 20261128-235430-moor-leuchtpilz-360f |
+| moor-steinhaufen | 20261128-235431-moor-steinhaufen-6014 |
+
+## K3 — Jobs done + Belege
+
+(wird ergänzt)
+
+## K4 — art-director-Abnahme
+
+(wird ergänzt)
+
+## K5 — Gegenprobe 24/24
+
+(wird ergänzt)
