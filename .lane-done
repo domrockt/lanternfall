@@ -1,0 +1,25 @@
+# Lane m11-world-ground-mood — DONE (2026-11-28)
+
+Boden, Wasser, Stimmung für M11-world (Dom 21:50Z Punkte 3–5): die Welt ist nicht mehr
+„nur Blöcke, nichts erkennbar".
+
+- K1 Boden: 6 prozedurale, kachelbare Pixel-Kacheln (128 Texel/m, Palette-Compliance), Splat
+  im Vertex (Silt/Schlamm/Moos/Gras/Stein/Torf), Ufer-Nässe, Detail-Streuung (Büschel 420,
+  Kiesel 260, Laub 150 je Chunk) — assets/world/detail-set.ts + src/worldgen/detail.test.ts.
+- K2 Wasser: Wellen mit Domain-Warp (3 Tonstufen, animiert), Schaumbänder entlang der
+  Uferkontur mit Lücken, dunkle Tiefe, Glanz-Funkelcluster, Schilf an Ufer-Wasserzellen.
+- K3 Stimmung: driftende Nebelschwaden in Senken + über Wasser (eigener Schwaden-Ton PAL 8),
+  Giftpilze mit Emissive-Puls + additive Glühkerne, Irrlichter/Glühwürmchen, Wind-Schwanken;
+  Requisiten als zusammengesetzte Silhouetten (src/worldgen/preview/propmesh.ts) statt Klötze.
+- K4 Abnahme: art-director Ersturteil FAIL Note 3.0 → Nachbesserung im selben Job →
+  **PASS Note 4.0** (Belege: shots/abnahme/worldgen-native-*.png + 4×-Zooms).
+  iGPU-Messung im SELBEN flock-Lauf (Renderer ANGLE Intel RPL-S, 0 JS-Fehler):
+  vorher 60.2 fps / nachher 60.1 fps avg, p95 je 16.7 ms (Vsync-Kappe) — kein Regress.
+  Suite 253 Dateien / 2714 Tests, 0 fail. 10-s-Video: shots/abnahme/m11-world-preview-10s.webm.
+
+Offene Punkte (dokumentiert in docs/lanes/m11-world-ground-mood.md):
+- DoF-/Tiefenschärfe-Rand nicht umgesetzt (Post-Pass gehört in src/render3d, Stufe „hoch").
+- Für Note ≥ 4.5: Tuft-Kontaktschatten jitten, Findlings-Streifen brechen, Terrain-Distanz-Fade.
+- Werkzeug-Falle: Vite 8 bindet hier nur ::1 — Probe-URLs http://[::1]:PORT/ verwenden.
+
+Belege: ~/games/.evidence/m11-world-ground-mood/ · Abnahme: shots/abnahme/ · Board: #15002–#15005.

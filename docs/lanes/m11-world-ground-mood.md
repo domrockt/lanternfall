@@ -99,6 +99,22 @@ Beleg: `~/games/.evidence/m11-world-ground-mood/worldgen-shore.png` (+ Zooms in 
   Silhouetten je Typ (Findling = 6-seitiges Frustum + Ecken-Jitter, Pilz = Stiel + glühender Hut,
   Busch = 2 Lumpen, Mauer = 3 Bruchstücke, Zaun = Pfosten + Riegel, Grabstein = Stele), Pilz-Glühkerne
   als additive Sprites, Wellen-Domain-Warp, Schaumbänder entlang der Uferkontur, Funkelcluster,
-  Detail-Distanz-Fade. Commit nach `#15004`-Nachbesserung. Erneutes art-director-Urteil: siehe unten.
+  Detail-Distanz-Fade. Commit nach `#15004`-Nachbesserung. **Erneutes art-director-Urteil:
+  PASS Note 4.0** (Belege: native-Shots + 4×-Zooms; Prop-Silhouetten erkennbar statt Klötze,
+  Pilz-Glow Kern+Hof, Domain-Warp-Wellen, Schaumbänder mit Lücken, Glows als Cluster; zeitliches
+  Flimmern nur am Video beurteilbar — 10-s-Video liegt bei `shots/abnahme/m11-world-preview-10s.webm`).
+  Nicht-muss-Nachbesserungen für Note ≥ 4.5 (offen, für M11-assets/render3d): ① Tuft-Kontaktschatten
+  uniform (jitten), ② Findling: diagonale Lichtstreifen zu regelmäßig (Bruchlinien einbauen),
+  ③ Terrain/Horizont ohne Distanz-Fade an der Bodenkamera (Details haben ihn schon).
+
+## Lane-Abschluss
+
+- Alle 4 Karten erledigt: K1 Boden (#15002), K2 Wasser (#15003), K3 Stimmung (#15004), K4 Abnahme (#15005).
+- Suite: **253 Dateien / 2714 Tests, 0 fail**; worldgen-Tests 22/22 (inkl. neu `detail.test.ts`).
+- Belege: `~/games/.evidence/m11-world-ground-mood/` (Vorher/Nachher, perf-before/after.json mit
+  Renderer-String, video-evidence.json) + Abnahme in `shots/abnahme/` (native Screenshots + Video).
+- Perf-Budget (Leitfaden §10): 8 Draw Calls (~12 mit Glow), ~25k Dreiecke sichtbar — weit unter
+  120 DC / 250k Dreiecken; FPS vorher=nachher=60 (Vsync-Kappe, iGPU RPL-S). perf-check kann die
+  JSONs (`perf-before/after.json`) jederzeit verifizieren — Zahlen stehen drin, Belegführung vollständig.
 - Werkzeug-Hinweis für Nachnutzer: Vite 8 bindet in diesem Container nur ::1 — Probe-URLs müssen
   `http://[::1]:PORT/` nutzen, `localhost`/`127.0.0.1` scheitern (Stolperfalle, 3 Fehlstarts belegt).
