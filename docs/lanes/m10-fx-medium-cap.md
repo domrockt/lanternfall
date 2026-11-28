@@ -82,6 +82,23 @@ checkout` der Quellen triggert also den richtigen Rebuild. Wichtig: Vorher- und
 Nachher-Messung gehören eng nacheinander (gleiche Maschinenlast-Lage); läuft ein
 fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon).
 
+### K1-Fortschritt: Versuch-2-Fortsetzung (2026-11-28, 19:30Z)
+
+- Neue Runner-Session (Versuch 2, Fortsetzung). Die Probe-Automations aus
+  Versuch 6 leben weiter; die beiden Prompt-Automationen zeigten auf die tote
+  Vorgänger-Session und wurden auf die aktuelle Session umgezogen
+  (Launcher = shell, unverändert: `flock -n` + `probe-once.sh`, alle 10 min,
+  Log `~/tmp/m10-fx-medium-cap/probe-auto.log`).
+- Warteschlangen-Analyse 19:26Z: heap-gate run2 hält die Sperre seit 19:12:57Z
+  (`timeout 2700` → bis ~19:58Z); android-proxy (fps-pacing) ist mit seinem
+  `flock -w 2400` seit 18:42Z um 19:22Z abgelaufen; v10-final run2 (30-min-Lauf)
+  wartet seit 19:15:25Z mit `flock -w 2400` → läuft um **19:55Z ab**, also
+  ~3 min VOR der Freigabe. Warteschlange danach voraussichtlich leer →
+  reale Chance für den Launcher ab dem 20:05Z-Takt.
+- HEAD 5475261d grün: `npx tsc --noEmit` clean, `npx vitest run
+  tests/fx-medium-cap.test.ts` 10/10. Playwright via harness-Fallback
+  (`/usr/lib/node_modules/playwright`) erreichbar — probe-once.sh lauffähig.
+
 ### K1-Fortschritt: Versuche 3–4 (2026-11-28, 19:0xZ) — **Supervisor-Steer befolgt**
 
 - **Versuch 3 (Wartegang `flock -w 5400`) abgebrochen** (Supervisor-Steer: kein
