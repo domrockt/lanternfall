@@ -95,6 +95,12 @@ export function stepEnemyMovement<T extends SeparationNeighbor>(
   self: T,
   p: EnemyMoveParams,
 ): void {
+  // OOB-Schutz (Review-Hinweis): Slots jenseits der Kapazität werden nicht
+  // bewegt — sonst läse soa.x[i] = undefined und der Adapter-Rückschrieb
+  // schriebe undefined in die Entity. Practisch unerreichbar (Spawner-Cap
+  // << ENEMY_SOA_CAPACITY, Summons/Splits gehen an der Cap vorbei), aber
+  // abgeschlossen statt angenommen.
+  if (i < 0 || i >= soa.capacity) return;
   const x0 = soa.x[i];
   const y0 = soa.y[i];
 

@@ -4,8 +4,14 @@ Gebunden an Plan v2.md Karte 2 (m11-split-units, KP, S1); Kette: S0 m11-split (a
 **S1 diese Lane** → S2 m11-split-events. Tor: Determinismus bitgleich je Schnitt (Baseline aus m11-split K1),
 KEIN Verhaltens-/Balance-Change, kein Three.js. Worktree `/home/ai/games/lf-lanes/m11-split-units`, Branch
 `m11-split-units` (Basis 7167b999 = m11-0-Ende; die S0-Commits aus m11-split liegen auf dem Nachbar-Branch und
-werden vom Merge-Job zusammengeführt — diese Lane hat absichtlich keine Dateien berührt, die S0 geändert hat:
-Run.ts-Änderungen betreffen nur `updateEnemies`/`simulate`-Zeilen, die S0 nicht anfasst).
+werden vom Merge-Job zusammengeführt).
+**Merge-Hinweis (Konfliktfläche Run.ts, reviewer-geprüft):** S0 hat `src/scenes/Run.ts` um RenderPort-/SpritePort-
+Typen erweitert und berührt dieselben Regionen wie diese Lane (Imports ~Z. 7–51, Fields ~Z. 256–280,
+Constructor ~Z. 353). Inhaltlich unabhängig, aber der Merge braucht eine manuelle Konfliktlösung in Run.ts.
+**Guard-Vermerk:** `tests/sim-render-guard.test.ts` (Phaser-Freiheit von src/sim, transitiv) existiert nur auf
+dem S0-Branch und kommt mit dessen Merge; bis dahin ist die Phaser-Freiheit von `src/sim` manuell verifiziert
+(grep: keine phaser/three-Imports in src/sim und seinen transitiven Abhängigkeiten config/logic/feedback/
+logic/separation/SpatialHash; `import type SpatialHash` ist typ-only).
 
 Karten: #14923 K1 units.ts · #14924 K2 SoA-Kern · #14925 K3 Tore · #14926 K4 Doku.
 
@@ -43,11 +49,12 @@ Integration und Welt-Clamp **auf den SoA-Arrays** aus — Op-für-Op die v1-Arit
 nachgebaut). KI, Swarm-Wobble, Timer und Terrain-Cache bleiben bis S3 in Run.ts.
 
 **Adapter (`Run.updateEnemies`):** SoA-Spiegel auffrischen → indexed Loop (Slot = Listenposition) → je Gegner
-Terrain-Faktor + Move-Params (wiederverwendetes Objekt, keine Allokation) → `stepEnemyMovement` → die vier
-Kernwerte (x, y, vx, vy) werden **sofort** in die Entity zurückgeschrieben. Das ist wesentlich: der
-SpatialHash hält Entity-Referenzen und liest Positionen live — die v1-Separation ist reihenfolgeabhängig
-(Nachbarn mit kleinerem Index haben ihren Schritt schon hinter sich); der Rückschrieb erhält genau das.
-Spieler-Kernfelder werden je Sim-Schritt in `playerSoa` gespiegelt (nur lesend, keine Rückwirkung).
+Slot-Auffrischung `refreshFrom` (siehe Review-Fix unten) + Terrain-Faktor + Move-Params (wiederverwendetes
+Objekt, keine Allokation) → `stepEnemyMovement` → die vier Kernwerte (x, y, vx, vy) werden **sofort** in die
+Entity zurückgeschrieben. Das ist wesentlich: der SpatialHash hält Entity-Referenzen und liest Positionen
+live — die v1-Separation ist reihenfolgeabhängig (Nachbarn mit kleinerem Index haben ihren Schritt schon
+hinter sich); der Rückschrieb erhält genau das. Spieler-Kernfelder werden je Sim-Schritt in `playerSoa`
+gespiegelt (nur lesend, keine Rückwirkung).
 
 **Bit-Identitäts-Test** (`tests/sim-enemy-movement.test.ts`): unveränderte Kopie der v1-Loop-Arithmetik als
 Referenz, beide Pfade bekommen dieselben LCG-gewürfelten Eingaben (vereinzelt / dichter Klumpen / Freeze /
@@ -68,6 +75,38 @@ durch das 1/60-Add-Raster, Spiral-Schutz). tsc rc=0. Commit a63e71cc.
 Hinweis Methodik: erster Harness-Anlauf brach mit `__lf`-Boot-Timeout ab, weil parallel die Vitest-Suite lief
 (Last); Probe allein (kein Code-Fehler) → serieller Lauf bestand beide Instrumente. Instrumente unverändert
 genutzt (`--tag=m11-split-units`), Tor nicht abgeschwächt.
+
+## Review (reviewer-Subagent, FAIL → Fix → offen für Re-Review)
+
+**FAIL-Runde 1 (Commit de888152, Review-Fix):** zwei kritische Verhaltens-Bugs derselben Wurzel (SoA-Spiegel als
+Bewegungs-Ursprung gelesen, während die Entity die Live-Wahrheit ist und mid-step mutiert wird):
+
+| Befund | Wirkung | Fix |
+|---|---|---|
+| **C1 blink** — `applyAiAction("blink")` mutiert `e.x/e.y` zwischen Spiegel und Bewegung | geblinkte Banshees (t2, Min 10)/Wraiths (t3, Min 15) teleportierten zurück (Integration startete am vor-Blink-Spiegelstand) | `EnemySoA.refreshFrom(slot, e)` wird **je Bewegungsschritt unmittelbar vor dem Kern** aufgerufen |
+| **C2 summon** — Mid-Loop-Push (`spawnAt` → `active.push`) wird im selben Durchlauf besucht (wie v1 for-of), aber aus dem nie gespiegelten Slot (0,0) | Minion startete am Weltrand-Clamp (10/10) statt Spawnposition (Cultist t2, Voidcaller t4) | dito; + OOB-Abschluss (Re-Review-Hinweis): Early-Return in `stepEnemyMovement` bei Slot ≥ Kapazität — sonst läse `soa.x[slot]` = `undefined` in die Entity zurück. Praktisch unerreichbar (Spawner-Cap << 1024, Summons/Splits gehen an der Cap vorbei), aber abgeschlossen statt angenommen; die anfängliche Aussage, der refreshFrom-Guard allein verhindere den NaN-Pfad, war zu weitgehend und ist hiermit berichtigt |
+
+Beide Befunde liegen erst ab Minute 10 — **beide Standard-Tore (Determinismus 120 s, Golden Frames 600 Ticks =
+30 s) enden davor** und konnten sie strukturell nicht sehen. Deshalb als zusätzliches Tor der Ganzketten-Lauf
+700 s (m10-worldview-spawner, Seeds 101/202/404) gegen die m11-split-K1-Baseline. Tests erweitert: Mid-Loop-
+Blink-Mutation und Mid-Loop-Push je eigener Paritätsfall (`tests/sim-enemy-movement.test.ts`, 9 Fälle).
+
+**Positiv verifiziert (Reviewer):** Op-Parität Op-für-Op gegen den 7167b999-Stand; Adapter-Rückschrieb erhält
+die Reihenfolge-Abhängigkeit; `src/sim` phaser-frei; v1-Referenzkopie im Test unverändert/nicht tautologisch;
+K1-grep hält.
+
+**Re-Review: PASS** (nach Fix de888152). Verbleibender SOLLTE-Hinweis (OOB-Pfad bei active > Kapazität) im
+selben Commit abgeschlossen (Early-Return im Kern, siehe C2-Zeile). Restrisiko dokumentiert: Voidcaller
+(t4, Minute 20+) liegt jenseits des 700-s-Fensters, nutzt aber denselben Summon-Codepfad wie der Cultist.
+
+## K3b: Tore nach dem Review-Fix
+
+| Tor | Ergebnis | Beleg |
+|---|---|---|
+| `npm test` | **256 Dateien / 2729 Tests, 0 fail** (rc=0) | `~/tmp/m11-split-units-k3b-test.log` |
+| Determinismus 120 s (101/202/404 × 2) | DETERMINISTISCH, Finals exakt wie Baseline (57/6 · 67/7 · 73/8) | `/home/ai/games/.evidence/m11-split-units/m10-run-det-verdict-after-fix.json` |
+| **Ganzketten 700 s** (m10-worldview-spawner, 101/202/404 × 2 — deckt Minute 10+ ab, wo C1/C2 lagen) | **DETERMINISTISCH (0 Abweichung), 0 JS-Fehler**; gegen die m11-split-K1-Baseline sind ALLE Vertragsfelder bitgleich (700-Sekunden-Marken, Boss-Ereignisse/Dauern, cap-gebundene Spawn-Calls) — nur `spawnCallsPerRep` differiert (frame-timing-abhängige Spawn-Versuch-Zählung, laut m11-split-K5 kein Vertrag; variiert schon baseline-intern je Rep: 1348≠1338 · 991≠983 · 1112≠1106) | `/home/ai/games/.evidence/m11-split-units/m10-worldview-spawner-after.json` vs. `/home/ai/games/.evidence/m11-split/m10-worldview-spawner-baseline.json` |
+| Golden-Frame-Guard (erneut nach Fix) | **PASS, matchesBaseline=true**, 0 JS-Fehler, Hashes je Seed unverändert (9d3f3b2aff8461fc / b4555df0be113816 / a9f247a96b2e34d6), Renderer `Mesa Intel(R) Graphics (RPL-S)` (iGPU, kein SwiftShader) | `/home/ai/games/.evidence/m11-split-units/m10-golden-frame-verdict.json` |
 
 ## K4 (#14926): Was liegt in `src/sim/`, was folgt
 
