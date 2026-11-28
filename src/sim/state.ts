@@ -111,6 +111,22 @@ export class EnemySoA {
     }
   }
 
+  /**
+   * Aktualisiert Slot `i` aus der Entity (Adapter ruft das JE Bewegungsschritt
+   * auf, unmittelbar vor dem Kern). Die Entity ist die Live-Wahrheit: Die KI
+   * kann zwischen Spiegel und Bewegung Positionen ändern (blink-Archetype),
+   * und Summons pushen mid-Loop neue Slots, die `syncFrom` noch nicht sah
+   * (v1 verarbeitet sie im selben Durchlauf — Reihenfolge wie v1).
+   * OOB-Schutz: Summons/Splitter zählen nicht gegen den Pool-Deckel; Slots
+   * jenseits der Kapazität werden verworfen statt NaN in die Arrays zu
+   * schreiben (clampWorld(NaN) = NaN).
+   */
+  refreshFrom(i: number, e: EnemyMirrorSource, typeIndex: number): void {
+    if (i < 0 || i >= this.capacity) return;
+    this.setFrom(i, e, typeIndex);
+    if (i >= this.count) this.count = i + 1;
+  }
+
   /** Schreibt einen Slot aus einer Entity (Adapter-Aufruf). */
   setFrom(i: number, e: EnemyMirrorSource, typeIndex: number): void {
     this.x[i] = e.x;

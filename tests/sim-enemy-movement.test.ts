@@ -105,7 +105,22 @@ function makeEnemies(rng: () => number, n: number, cluster: boolean): EnemyLike[
 
 const DT = 1 / 20; // SIM_MAX_STEP (v1)
 
-function runParity(n: number, seed: number, cluster: boolean, overrides?: Partial<EnemyMoveParams>): void {
+/**
+ * Paritätslauf mit dem ECHTEN Adapter-Muster (Run.updateEnemies):
+ * - Slot wird JE Schritt unmittelbar vor dem Kern aus der Entity aufgefrischt
+ *   (refreshFrom — Entity ist die Live-Wahrheit),
+ * - BLINK: Entity-Position wird nach der KI, vor der Bewegung mutiert
+ *   (applyAiAction "blink" macht genau das — Archetyp phaser, ab Minute 10),
+ * - SUMMON: mid-Loop wird ein neuer Gegner gepusht (applyAiAction "summon" →
+ *   spawner.spawnAt → active.push; v1 verarbeitet ihn im selben Durchlauf,
+ *   syncFrom hat ihn noch nicht gespiegelt, der SpatialHash auch nicht).
+ */
+function runParity(
+  n: number,
+  seed: number,
+  cluster: boolean,
+  overrides?: Partial<EnemyMoveParams> & { blinkEvery?: number; summonAt?: number },
+): void {
   const rng = lcg(seed);
   const entities = makeEnemies(rng, n, cluster);
 
@@ -127,17 +142,43 @@ function runParity(n: number, seed: number, cluster: boolean, overrides?: Partia
   for (const e of entities) if (e.alive) simHash.insert(e);
   const simScratch: EnemyLike[] = [];
 
-  for (let i = 0; i < refEntities.length; i++) {
-    const e = refEntities[i];
-    if (!e.alive) continue;
+  const blinkEvery = overrides?.blinkEvery ?? 0;
+  const summonAt = overrides?.summonAt ?? -1;
+
+  for (let i = 0; i < entities.length; i++) {
+    // Mid-Loop-Summon (wie applyAiAction "summon"): neuer Gegner wird gepusht,
+    // wenn der Loop ihn erreicht — NICHT in den Hash eingehängt (v1: Hash
+    // wurde vor dem Loop gebaut), syncFrom hat ihn nicht gesehen.
+    if (i === summonAt) {
+      const minion: EnemyLike = {
+        x: 600, y: 600, vx: 0, vy: 0, radius: 6, alive: true, uid: 9999, speed: 40,
+      };
+      entities.push(minion);
+      refEntities.push({ ...minion });
+    }
+    const soaSelf = entities[i];
+    if (!soaSelf.alive) continue;
     const mx = rng() * 2 - 1;
     const my = rng() * 2 - 1;
+    // Mid-Loop-Blink (wie applyAiAction "blink"): Position wird VOR der
+    // Bewegung direkt auf der Entity geändert.
+    if (blinkEvery > 0 && i % blinkEvery === 0) {
+      soaSelf.x += 130.5;
+      soaSelf.y -= 84.25;
+      refEntities[i].x += 130.5;
+      refEntities[i].y -= 84.25;
+    }
     const statusMul = overrides?.statusMul ?? Math.max(0.15, 1 - rng() * 0.8);
     const speedMul = overrides?.speedMul ?? rng();
     const terrain = overrides?.terrainFactor ?? 0.5 + rng() * 0.5;
-    v1Reference(e, refHash, refScratch, px, py, mx, my, statusMul, speedMul, terrain, DT);
+    v1Reference(refEntities[i], refHash, refScratch, px, py, mx, my, statusMul, speedMul, terrain, DT);
 
-    const soaSelf = entities[i];
+    // Adapter: Slot auffrischen (auch für Mid-Loop-Pushes jenseits von syncFrom)
+    soa.refreshFrom(
+      i,
+      { ...soaSelf, hp: 1, boss: false, elite: false, freezeTimer: 0, slowTimer: 0, slowFactor: 0, telegraph: 0 },
+      0,
+    );
     const mp: EnemyMoveParams = {
       playerX: px, playerY: py,
       radius: soaSelf.radius, uid: soaSelf.uid,
@@ -174,5 +215,19 @@ describe("sim/systems/enemyMovement — Bit-Identität zur v1-Arithmetik", () =>
   it("Freeze (statusMul = 0) und Weltrand-Clamp", () => {
     runParity(40, 7, true, { statusMul: 0 });
     runParity(40, 8, true, { terrainFactor: 1 });
+  });
+
+  it("Blink: Mid-Loop-Positionsmutation wird als Bewegungs-Ursprung genommen (Review C1)", () => {
+    // v1-Verhalten: Integration startet ab der geblinkten Position — der
+    // vor dem Loop gespiegelte (vor-Blink-)Stand darf die Bewegung nicht
+    // zurücknehmen (Bug: blinkende Banshees/Wraiths teleportierten zurück).
+    runParity(60, 11, true, { blinkEvery: 3 });
+  });
+
+  it("Summon: Mid-Loop-Push wird im selben Durchlauf korrekt bewegt (Review C2)", () => {
+    // v1-Verhalten: der frische Minion bewegt sich ab seiner Spawnposition —
+    // nicht ab Weltrand-Clamp (10/10) eines nie gespiegelten Slots.
+    runParity(30, 12, true, { summonAt: 10 });
+    runParity(30, 13, true, { summonAt: 0 });
   });
 });

@@ -1187,9 +1187,14 @@ export class Run extends Phaser.Scene {
 
       // M11-S1: Separation + Knockback-Decay + Integration + Welt-Clamp
       // laufen auf dem SoA-Kern (src/sim/systems/enemyMovement.ts) — Op-für-Op
-      // die v1-Arithmetik (Determinismus-Tor). Terrain-Faktor an der PRE-Move-
-      // Position, dann schreibt der Adapter die vier Kernwerte sofort in die
-      // Entity zurück (der SpatialHash liest Positionen live — v1-Reihenfolge).
+      // die v1-Arithmetik (Determinismus-Tor). Slot VOR dem Kern aus der
+      // Entity auffrischen: die Entity ist die Live-Wahrheit — applyAiAction
+      // kann Positionen ändern (blink) und Summons pushen mid-Loop neue
+      // Slots (v1 verarbeitet sie im selben Durchlauf). Terrain-Faktor an
+      // der PRE-Move-Position, dann schreibt der Adapter die vier Kernwerte
+      // sofort in die Entity zurück (der SpatialHash liest Positionen live
+      // — v1-Reihenfolge).
+      this.enemySoa.refreshFrom(slot, e, this.enemyTypeIndexOf(e));
       const terrain = this.terrainFactorAt(e.x, e.y);
       const mp = this.moveParams;
       mp.playerX = px;
