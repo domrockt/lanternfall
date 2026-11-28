@@ -7,10 +7,14 @@ import {
   GAME_HEIGHT, GAME_WIDTH, PLAYER_BASE_PICKUP_RADIUS, PLAYER_INVULN,
   RUN_LENGTH, SIM_MAX_STEP, WORLD_SIZE, WORLD_TILES,
 } from "../config";
-import { ENEMIES } from "../data/enemies";
+import { ENEMIES, ENEMY_LIST } from "../data/enemies";
+// M11-S1 (m11-split-units K2): SoA-Kern + migrateter Bewegungs-/Separations-
+// Adapter. src/sim ist phaser-frei (Guard: sim-render-guard).
+import { EnemySoA, PlayerSoA, ENEMY_TYPE_NONE, type EnemyMirrorSource } from "../sim/state";
+import { stepEnemyMovement, type EnemyMoveParams } from "../sim/systems/enemyMovement";
 import { BOSSES } from "../data/bosses";
 import { SeededRng, hasFlag, mulberry32 } from "../logic/rng";
-import { directionToPlayer, resolvePlayerGap, separationPush } from "../logic/separation";
+import { directionToPlayer, resolvePlayerGap } from "../logic/separation";
 import {
   aggregateMods, effectiveMoveSpeed, effectivePickupRadius,
   type AggregateStats,
@@ -53,7 +57,7 @@ import { EVOLUTIONS } from "../data/evolutions";
 import type { RunResult } from "./Results";
 import { lodFor, fxAlphaFor, type LodState } from "../logic/lod";
 import { shouldAggregateDamage } from "../logic/damage-numbers";
-import { shakeFor, hitStopFor, mergeHitStop, clampKnockbackSpeed, MAX_HITSTOP_SECONDS } from "../logic/feedback";
+import { shakeFor, hitStopFor, mergeHitStop, MAX_HITSTOP_SECONDS } from "../logic/feedback";
 import { deathClassFor } from "../logic/death";
 import { getSettings } from "../audio/settings";
 import { getAudio } from "../audio/AudioSystem";
@@ -273,6 +277,25 @@ export class Run extends Phaser.Scene {
   private moveInput: Vec2 = { x: 0, y: 0 };
   private scratch: EnemyRuntime[] = [];
   /**
+   * M11-S1 (m11-split-units K2): SoA-Kern — flache Arrays für Gegner- und
+   * Spieler-Kernfelder. Slot = Position in `enemies.active` während des
+   * Bewegungs-Stages; der Adapter schreibt Kernwerte je Gegner sofort zurück
+   * (SpatialHash liest Entity-Positionen live, v1-Reihenfolge bleibt).
+   * Meter-Sichten nur über units.ts (siehe src/sim/state.ts).
+   */
+  readonly enemySoa = new EnemySoA();
+  readonly playerSoa = new PlayerSoA();
+  /** Wiederverwendete Move-Params (keine Allokation je Gegner/Schritt). */
+  private readonly moveParams: EnemyMoveParams = {
+    playerX: 0, playerY: 0, radius: 0, uid: 0, speed: 0,
+    statusMul: 1, speedMul: 1, terrainFactor: 1, moveX: 0, moveY: 0, dt: 0,
+  };
+  /**
+   * Gegner-Typ → Tabellenindex für den SoA-Spiegel (`type`). Elite-Rim-Defs
+   * tragen die ID `<base>_rim` und erhalten denselben Index wie die Basis-Def.
+   */
+  private readonly enemyTypeIds = new Map<string, number>();
+  /**
    * m10-run-cpu-budget K3 (Allocation-Hoisting): Der update-Loop erzeugte vorher
    * pro Sim-Schritt ein KI-Param-Objekt JE GEGNER (~30 000 Objekte/s bei 500
    * Gegnern, young-gen GC-Druck -> CPU-ms-p95-Spitzen) plus Combat-Kontext,
@@ -348,7 +371,22 @@ export class Run extends Phaser.Scene {
   private splashTimer = 0;
   private hurtMarker: { x: number; y: number; life: number } | null = null;
 
-  constructor() { super("run"); }
+  constructor() {
+    super("run");
+    // M11-S1: Typ-Index-Tabelle fuer den SoA-Spiegel (Elite-Rim-ID → Basis-Index).
+    ENEMY_LIST.forEach((def, idx) => {
+      this.enemyTypeIds.set(def.id, idx);
+      this.enemyTypeIds.set(def.id + "_rim", idx);
+    });
+  }
+
+  /** SoA-Spiegel: Def → Tabellenindex (ohne Mapping = ENEMY_TYPE_NONE). */
+  private enemyTypeIndexOf(e: EnemyMirrorSource): number {
+    const host = e as { def?: { id?: string } };
+    const id = host.def?.id;
+    if (id === undefined) return ENEMY_TYPE_NONE;
+    return this.enemyTypeIds.get(id) ?? ENEMY_TYPE_NONE;
+  }
 
   init(data: RunData): void {
     this.seed = data.seed ?? 1;
@@ -728,6 +766,10 @@ export class Run extends Phaser.Scene {
     }
 
     this.movePlayer(dt);
+    // M11-S1 (m11-split-units K2): Spieler-Kernfelder in den SoA-Spiegel
+    // (Adapter, nur lesend für künftige Renderer — das Spieler-Movement
+    // selbst migriert in S3; keine Rueckwirkung auf die v1-Logik).
+    this.playerSoa.set(this.posX, this.posY, this.hp, this.facingX >= 0 ? 1 : -1, 0);
     let spawned: EnemyRuntime[] = [];
     if (this.dawn) {
       // m10-frame-tail-followup (#12288): während der Morgendämmerung läuft
@@ -1098,9 +1140,15 @@ export class Run extends Phaser.Scene {
   private updateEnemies(dt: number): void {
     this.hash.clear();
     for (const e of this.enemies.active) if (e.alive) this.hash.insert(e);
+    // M11-S1 (m11-split-units K2): SoA-Spiegel auffrischen (Slot = Listen-
+    // position), dann läuft der Bewegungs-/Separations-Kern auf den Arrays
+    // (src/sim/systems/enemyMovement.ts) — Op-für-Op die v1-Arithmetik.
+    this.enemySoa.syncFrom(this.enemies.active, (e) => this.enemyTypeIndexOf(e));
     const px = this.posX;
     const py = this.posY;
-    for (const e of this.enemies.active) {
+    const active = this.enemies.active;
+    for (let slot = 0; slot < active.length; slot++) {
+      const e = active[slot];
       if (!e.alive) continue;
       if (e.freezeTimer > 0) e.freezeTimer -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
@@ -1137,39 +1185,29 @@ export class Run extends Phaser.Scene {
         my = ny;
       }
 
-      // Separation: Gegner stapeln sich nicht auf einem Pixel. Weit ausserhalb
-      // des Views (LOD) entfaellt die Nachbarsuche: sie ist teuer und fuer die
-      // Darstellung/Kollision am Spieler irrelevant.
-      let sx = 0;
-      let sy = 0;
-      const ddx = e.x - px;
-      const ddy = e.y - py;
-      if (ddx * ddx + ddy * ddy < 460 * 460) {
-        this.hash.queryCircle(e.x, e.y, e.radius + 10, this.scratch);
-        for (const n of this.scratch) {
-          if (n === e || !n.alive) continue;
-          const push = separationPush(e.x, e.y, e.radius, n.x, n.y, n.radius, e.uid);
-          if (push) {
-            sx += push.x;
-            sy += push.y;
-          }
-        }
-      }
-
-      const decay = Math.max(0, 1 - 7 * dt);
-      e.vx *= decay;
-      e.vy *= decay;
-      // Mehrere Treffer im selben Substep duerfen sich nicht zu einem Sprung
-      // addieren: Rueckstoss bleibt sichtbar, aber unter der Hoechstgeschwindigkeit.
-      const kb = clampKnockbackSpeed(e.vx, e.vy);
-      e.vx = kb.vx;
-      e.vy = kb.vy;
+      // M11-S1: Separation + Knockback-Decay + Integration + Welt-Clamp
+      // laufen auf dem SoA-Kern (src/sim/systems/enemyMovement.ts) — Op-für-Op
+      // die v1-Arithmetik (Determinismus-Tor). Terrain-Faktor an der PRE-Move-
+      // Position, dann schreibt der Adapter die vier Kernwerte sofort in die
+      // Entity zurück (der SpatialHash liest Positionen live — v1-Reihenfolge).
       const terrain = this.terrainFactorAt(e.x, e.y);
-      const speed = e.speed * statusMul * ai.speedMul * terrain;
-      e.x += (mx * speed + e.vx + sx * speed * 1.2) * dt;
-      e.y += (my * speed + e.vy + sy * speed * 1.2) * dt;
-      e.x = Phaser.Math.Clamp(e.x, 10, WORLD_SIZE - 10);
-      e.y = Phaser.Math.Clamp(e.y, 10, WORLD_SIZE - 10);
+      const mp = this.moveParams;
+      mp.playerX = px;
+      mp.playerY = py;
+      mp.radius = e.radius;
+      mp.uid = e.uid;
+      mp.speed = e.speed;
+      mp.statusMul = statusMul;
+      mp.speedMul = ai.speedMul;
+      mp.terrainFactor = terrain;
+      mp.moveX = mx;
+      mp.moveY = my;
+      mp.dt = dt;
+      stepEnemyMovement(this.enemySoa, slot, this.hash, this.scratch, e, mp);
+      e.x = this.enemySoa.x[slot];
+      e.y = this.enemySoa.y[slot];
+      e.vx = this.enemySoa.vx[slot];
+      e.vy = this.enemySoa.vy[slot];
     }
 
     // Spieler-Abstoß-Ring (m10-player-swarm-gap): Mindest-Kantenabstand der
