@@ -22395,10 +22395,15 @@
           "at": "2026-11-28T22:36:54Z",
           "by": "build",
           "text": "[Supervisor 22:40Z bestätigt] Mess-Skript-Loop beendet: letzter Lauf lieferte die Matrix (echte TouchControls-Klasse + echte Gamepad-Funktionen). before.json/k2.json unter ~/games/.evidence/m11-input-touch-feel/ valide; K1-Doku ist committed (269c3f85). Keine weiteren Edits am Skript."
+        },
+        {
+          "at": "2026-11-28T23:12:32Z",
+          "by": "build",
+          "text": "[Supervisor 22:47Z K1-Punkt] before.json vollständig (touch: constants/deadzonePx/knobGeometry/wobble/edge/rotationLag/sanity; gamepad: constants/still/edge/sweep/dither) und liegt als Beleg unter ~/games/.evidence/m11-input-touch-feel/before.json. Commit als eigener K1-Commit existiert: 269c3f85 (Doku mit Baseline-Tabelle). shots/*.json ist .gitignore-blockiert (shots/*), git add scheitert; -f laut Lane-Regel verboten → Beleg verbleibt im Evidence-Dir, Pfad in der Lane-Doku referenziert."
         }
       ],
       "created": "2026-11-28T22:22:51Z",
-      "updated": "2026-11-28T22:36:54Z"
+      "updated": "2026-11-28T23:12:32Z"
     },
     {
       "id": 15177,
@@ -22450,10 +22455,15 @@
           "at": "2026-11-28T22:38:57Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Overlay-Shots @3 Auflösungen (Joystick+Pause: min alpha 0.85, Ränder, HUD-Überlappung) + art-director-Note."
+        },
+        {
+          "at": "2026-11-28T23:12:32Z",
+          "by": "build",
+          "text": "[Supervisor 22:47Z] Capture-Lauf war fertig kurz vor dem Kill: 3 Shots + overlay-visibility.json, JS-Fehler 0. Nach Skript-Fix (Scene-Walk) nochmal EIN Lauf: 360p/720p/1080p je Stick im Canvas, Pause sichtbar+im Canvas, keine Überlappung, 0 JS-Fehler. art-director-Abnahme läuft."
         }
       ],
       "created": "2026-11-28T22:22:51Z",
-      "updated": "2026-11-28T22:38:57Z"
+      "updated": "2026-11-28T23:12:32Z"
     },
     {
       "id": 15180,

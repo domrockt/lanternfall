@@ -103,7 +103,29 @@ zu nah an der Half-Push-Testgrenze 0.4 und zu träger Bewegungsstart; bleibt als
 
 ## K4 — Overlay-Sichtbarkeit (Shots @3 Auflösungen)
 
-(offen)
+Capture (echter Build + echte TouchControls, Touch-Geste per TouchEvent auf den Canvas
+dispatcht — Joystick-Engage links + Knauf-Diagonale, Pause-Knopf im Run sichtbar):
+`~/tmp/m11-input-touch-feel/overlay-shots.mjs` nach dem harness.mjs-Muster, 30 s Timeouts.
+
+| Auflösung | Shot (`shots/abnahme/`) | Stick im Canvas | Pause sichtbar/im Canvas | Überlappung Stick/Pause | JS-Fehler |
+|---|---|---|---|---|---|
+| 640×360 (360p) | m11-input-touch-overlay-360p.png | ja | ja / ja | nein | 0 |
+| 1280×720 (720p) | m11-input-touch-overlay-720p.png | ja | ja / ja | nein | 0 |
+| 1920×1080 (1080p) | m11-input-touch-overlay-1080p.png | ja | ja / ja | nein | 0 |
+
+Alpha-Spec (aus `touchOverlaySpec()`, maschinell gelesen): Ring-/Knauf-Fills 1.0, Pause bg/stroke/
+Balken 0.9 — alles ≥ OVERLAY_MIN_ALPHA 0.85. Beleg-JSON: `~/games/.evidence/m11-input-touch-feel/
+overlay-visibility.json` (Canvas-Rects, View-Größen, Boxen, Checks).
+
+art-director-Note (Abnahme 2026-11-28): **PASS.** Geprüft 360p/720p/1080p (Voll-Shots + nearest-Zooms):
+Ring/Knauf opak und lesbar (auch über hellem Pfad), Knauf diagonal unten-rechts, Pause-Knopf vollständig
+im Canvas ohne HUD-Überlappung, Overlay skaliert sauber 1x/2x/3x, 0 JS-Fehler (Evidence-JSON).
+- Hinweis A (nicht blockierend): bei 360p kreuzt der Knauf bei max. Auslenkung die Ringkontur —
+  Klemmen auf RING_RADIUS − Knafradius wäre die Alternative. **Offener Punkt:** die Klemmung an
+  RING_RADIUS (44) ist von fremden Tests fixiert (Magnitude = len/44, tests/touch-joystick-feel) →
+  eigene Karte mit Test-Anpassung nötig.
+- Hinweis B (nicht blockierend): Spalt Pause↔KILL-Leiste nur ~1 internes Pixel — PAUSE_MARGIN 10 ist
+  test-fixiert (hud-safearea); größeres oberes Inset = eigene Karte.
 
 ## K5 — Doku/Fazit + offene Punkte
 
