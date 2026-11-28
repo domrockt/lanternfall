@@ -22829,25 +22829,36 @@
       "id": 15483,
       "title": "m11-port-handbook K1: Ist-Stand-Map (Phaser vs. Render-Ports)",
       "description": "grep-Beleg: welche Szenen/Systeme direkt Phaser nutzen (Run.ts, sim-event-adapter.ts, ui/Szenen, systems/**, gfx/**) und was über die Render-Port-Verträge läuft (render-port.ts, phaser-render-adapter.ts, sim-event-adapter.ts, src/sim/** Stand S1–S3). Ergebnis: Tabelle Datei → Port-Kontrakt → Port-Aufwand S/M/L in docs/lanes/m11-port-handbook.md. AK: Tabelle vollständig + grep-Befehl/-Ergebnis zitiert; kein src-Griff; Commit nennt #<Karte>.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T23:06:58Z",
           "by": "build",
           "text": "todo → doing: Übernommen: grep-Ist-Aufnahme läuft, Ergebnis in docs/lanes/m11-port-handbook.md K1."
+        },
+        {
+          "at": "2026-11-28T23:09:25Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: grep-Beleg (38 Phaser-Imports, nur 3 Port-Konsumenten, src/sim clean) + Tabelle Datei→Kontrakt→S/M/L in docs/lanes/m11-port-handbook.md, Commit 5a90196d (#15483)."
         }
       ],
       "created": "2026-11-28T23:06:55Z",
-      "updated": "2026-11-28T23:06:58Z"
+      "updated": "2026-11-28T23:09:25Z"
     },
     {
       "id": 15484,
       "title": "m11-port-handbook K2: T1/T2-Entwurf (port-fx, port-bosses)",
       "description": "area-Entwürfe für m11-port-fx (Waffen/Evolutionen, Effekt-Lichter) und m11-port-bosses (Bosse/Truhe/Pickups): konkrete Dateien aus CODEMAP (keine Wurzel-Globs), Reihenfolge, Tor-Kriterien (5-s-Tablet-Video je Waffe/Evo; Budget §10 ≤120 DC/≤250k Tris/JS ≤5 ms) und Risiko-Liste (fx-caps/Alpha-Böden aus M10). AK: disjunkte area-Liste je Karte (grep gegen claims geprüft), Tor + Risiken vorhanden; Commit nennt #<Karte>.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T23:09:25Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: T1/T2-Entwurf (port-fx, port-bosses) mit area/Reihenfolge/Tor/Risiken."
+        }
+      ],
       "created": "2026-11-28T23:06:55Z",
-      "updated": "2026-11-28T23:06:55Z"
+      "updated": "2026-11-28T23:09:25Z"
     },
     {
       "id": 15485,

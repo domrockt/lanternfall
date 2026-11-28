@@ -95,4 +95,109 @@ zu bedienen: S = Anbindung/Nachziehen, M = überschaubare Neuschreibung, L = Ker
 
 ---
 
-*(K2 — T1/T2-Entwurf folgt als nächster Commit, #15484)*
+## K2 — T1/T2-Entwurf: m11-port-fx und m11-port-bosses (#15484)
+
+Beide Karten starten **nach P3** (Dom-OK zum Prototyp, Leitfaden §13) und **nach A1–A3** soweit
+Billboard-Assets gebraucht werden (Plan v2.md: T1–T3 after P3, A2–A3). Jede Karte = Owner-Persona
++ Kontrolleure (Leitfaden §12): T1 vfx-artist (Ilse) / vfx-check + perf-check; T2 gameplay-dev
+(Jonas) / vfx-check + playtester (+ art-director für Boss-Lesbarkeit). Gremien: **Budget §10**
+(≤ 120 Draw Calls, ≤ 250k sichtbare Tris inkl. Schattenpass, JS ≤ 5 ms/Frame, 0 Allokationen im
+Frame) und **Beleg „Renderer-String ≠ SwiftShader“** in jedem JSON.
+
+### T1 — m11-port-fx: Waffen/Evolutionen, Effekt-Lichter
+
+**Ziel:** Alle 6 Waffen (8 Stufen) und 6 Evolutionen samt Treffer-/Todes-/Projekt-Effekten als
+3D-Partikel/Emissive/Effekt-Lichter (Leitfaden §8) — „Wow“-Hebel ist das Effekt-Licht, nicht die
+Partikelzahl. Player-Body/Shadow/Light hängen heute schon am `RenderPort` (Run.ts) — T1 ist die
+erste Karte, die den Port produktiv weitet.
+
+**area-Liste (disjunkt, konkrete Dateien):**
+
+| Datei | Arbeit |
+|---|---|
+| `src/scenes/Run.ts` | Port-Verdrahtung (Claim! T2/T3 ergänzen über ihre Adapter, nicht direkt), FX-Feedback-Consumer |
+| `src/systems/FxSystem.ts` | FX-Runtimes auf instanzierte Quads/Emissive umstellen, ADD-Glow → Alpha-Test+Bloom |
+| `src/systems/CombatSystem.ts` | Treffer-/Waffen-FX-Auslösung über GameRenderer-Events (HIT/DEATH) |
+| `src/systems/ProjectilePool.ts` | Spieler-Projektile als Billboard-Quads (simAnchorView-Muster bleibt) |
+| `src/systems/EnemyProjectiles.ts` | Gegner-Schüsse als Billboards, `shotTextureFor` → Atlas-UV |
+| `src/systems/DamageNumbers.ts` + `src/logic/damage-numbers.ts` | Schadenszahlen als HUD-Overlay-Schicht (Aggregat-Logik bleibt rein) |
+| `src/logic/death.ts`, `fx-caps.ts`, `lod.ts`, `feedback.ts` | Kappungen/LOD auf 3D-Politik übersetzen (Alpha-Floors → Licht-/Bloom-Budget) |
+| `src/gfx/gen-fx.ts` | FX-Grid-Daten in 3D-Partikel-Atlanten (kein Neumalen, Grids bleiben) |
+| `src/gfx/atlas.ts`, `bakeAtlas.ts`, `textures.ts`, `textures-build.ts`, `chars.ts`, `enemySprites.ts` | Render-Textur-Infrastruktur: `GameRenderer.init`-Ladepfad (T2/T3 konsumieren) |
+| `src/render3d/lights.ts` | Effekt-Licht-Pool (≤ 8, Priorität, Laterne unantastbar, §6.2) |
+
+**Reihenfolge:** (1) Textur-Infrastruktur/`init`-Ladepfad → (2) Waffen-Projektile (ember als
+Muster, dann 5 weitere) → (3) Treffer/Tod/Hit-Stop → (4) Evolution-Signaturen + Effekt-Lichter →
+(5) Damage-Numbers-Overlay → (6) Tor.
+
+**Tor (Kontrolleur prüft mit Beleg):**
+- **5-s-Tablet-Video je Waffe (6) und je Evolution (6)** auf dem Redmi Pad (device-bridge,
+  Spieler-Sperre), gespeichert unter `~/games/.evidence/m11-port-fx/`; vfx-check PASS je Video.
+- Budget §10 messbar während der Videos (Telemetrie): ≤ 120 DC, ≤ 250k Tris, JS ≤ 5 ms.
+- Treffer/Lesbarkeit: 300-Gegner-Szene, FX ohne Overdraw-Einbruch (perf-check, 10-min-Lauf).
+- Determinismus-Test unverändert grün (T1 toucht `src/sim` nicht; `npm test` grün).
+- Suite grün + `npx tsc --noEmit` + `npm run build` + Sichtprüfung (`shots/abnahme/`).
+
+**Risiken:**
+1. **fx-caps/Alpha-Böden aus M10:** `RUN_ADD_ALPHA_CAP/FLOOR`, `ADD_GLOW_ALPHA_FLOOR`,
+   `SHOT_*`-Floors sind an Phaser-Blend-Zahlen und Overdraw-Kosten gebunden. In 3D sind additive
+   Flächen DAS Mobile-Budget (Leitfaden §8) — die Caps müssen auf **Pixelfläche × Instanzzahl**
+   umgerechnet werden, nicht 1:1 übernommen; sonst Chaos-Lesbarkeit-Rückfall (m10-chaos-legibility).
+2. **BlendMode-Zahlen:** `render-port.ts` warnt — Phaser-Adapter nimmt nur Zahlen. ADD/normal-
+   Mapping muss am Adaptergrenz-Test hängen, sonst stille Optik-Bugs.
+3. **LOD-Budgets (`lod.ts`) kappen Alpha/Glow-Dichte** — 3D-Seite braucht Entsprechung
+   (Effekt-Lichter streichen nach Priorität, nie die Laterne).
+4. **Damage-Number-Aggregat** ist frame-genau deterministisch getestet — Overlay-Umzug darf
+   Aggregate-Zeitpunkte nicht verschieben (Golden Frames).
+5. **Feedback-Pfad noch S3–S5-gebunden:** T1 baut Event-Konsum zusätzlich; Doppel-Auslösung
+   (scene.events + Ring) muss explizit verhindert/getestet werden.
+
+### T2 — m11-port-bosses: Bosse, Truhe, Pickups
+
+**Ziel:** 6 Bosse (Spawn alle 5 min, Mechaniken mit Telegraphen), Truhe inkl. Reveal-Sequenz,
+Pickups (XP-Gems, Momente, Ringe) als HD-2D-Billboards/Meshes mit Alpha-Test (§6.3), Treffer-Blitz
+/Tönung als Instanz-Attribute.
+
+**area-Liste (disjunkt zu T1):**
+
+| Datei | Arbeit |
+|---|---|
+| `src/systems/BossSystem.ts` | Boss-Billboards (Großformate), HUD-Rects/Intro-Zoom an 3D-Kamera anpassen, `GameRenderer.onBossSpawned` |
+| `src/systems/Hazards.ts` | Telegraph-Discs/Ringe als Boden-Decals (Warnphasen-Zeiten bleiben Sim) |
+| `src/systems/ChestSystem.ts` | Truhe als Billboard/Mesh + Reveal-Sequenz-Licht, `GameRenderer.onChestOpened` |
+| `src/systems/PickupSystem.ts` | Gems/Momente instanziert, Magnet-/Dim-Alphas auf 3D |
+| `src/logic/bosses.ts`, `src/logic/chest-reveal.ts` | rein — nur konsumieren (kein Edit ohne Sim-Lane) |
+| `src/gfx/gen-bosses.ts`, `src/logic/sprite-frames.ts` | Boss-Frame-Daten → Billboard-Atlas (8 Richtungen × Rahmen) |
+| `src/gfx/hazardDisc.ts` | Disc-/Ring-Bake → Decal-Texturen (Bake-Logik bleibt, Ziel ändert sich) |
+| `src/render3d/billboards.ts` | Elite-/Boss-Varianten (Dyes/Elite-Rims aus `ELITE_TIER_DYES`) als Instanz-Attribute |
+
+**Reihenfolge:** (1) Boss-Billboards (1 Boss als Muster, dann 5) → (2) Boss-Angriffs-Telegraphen
+→ (3) Truhe + Reveal → (4) Pickups/Gems → (5) Elite-Dyes/Rims → (6) Tor.
+
+**Tor (Kontrolleur prüft mit Beleg):**
+- **5-s-Tablet-Video je Boss (6)** + je ein Video Truhe-Reveal und Pickup-Magnet
+  (`~/games/.evidence/m11-port-bosses/`); playtester/vfx-check PASS.
+- Boss-Lesbarkeit „in 1 s erkennbar auf jedem Biom“ (§6.3.4) — art-director-Note ≥ 4.
+- Budget §10 (Boss-Pulse!): ≤ 120 DC, ≤ 250k Tris, JS ≤ 5 ms — gemessen im Boss-Moment
+  (Telemetrie-Marker „bossSpawned“), nicht im Leerlauf.
+- Truhe-Reveal-Zeiten (`chestOpenTimeline`) unverändert — Golden-Frame-/Determinismus-Beleg.
+- Suite grün + tsc + build + Sichtprüfung.
+
+**Risiken:**
+1. **Boss-Größe vs. Texeldichte:** Nach dem 128-Texel/m-Update (Dom 21:45Z, native Auflösung)
+   dürfen Bosse größer, **nicht dichter** werden — Atlasschnitt pro Boss prüfen (Texturspeicher
+   ≤ 192 MB, Atlanten ≤ 2048²).
+2. **Alpha-Test schreibt Tiefe:** Boss-Pulse/Tönungen, die heute per ADD über dem Sprite liegen,
+   brauchen Instanz-Attribute (Tönung/Auflösung §6.3) statt Overdraw-Stapel.
+3. **Elite-Rims sind Frame-Keys** (`ELITE_RIM_FRAMES`, `eliteRimFrameKey`) — müssen in den
+   Billboard-Atlas mit rein; Elite-Dye-Farben via Instanz-Farbe, nicht Zusatztextur.
+4. **Telegraph-Alphas sind gestuft** (`DISC_FILL_ALPHA_BY_STAGE`, `rimPulseAlpha`) — Decal-Shader
+   muss die Stufen 1:1 abbilden, sonst Telegraph-Warnung weniger lesbar (M10-B3-Fix).
+5. **Chest-Reveal ist Zeitsequenz-Ästhetik** (LID→BEAM→BURST→REVEAL mit Stagger) — Licht-/Partikel-
+   Umsetzung darf die Reveal-Reihenfolge nicht weichspülen (Video-Beleg je Schritt).
+6. **Abhängigkeit A2/A3:** Boss-Assets kommen aus der Schmiede; wenn A3 (Bosse+Pickups) noch nicht
+   lane-done ist, arbeitet T2 mit Spike-Sprites (mockSim-Pfad) und wechselt am Ende der Karte.
+
+---
+
+*(K3 — T3-Entwurf + offene Fragen folgt als nächster Commit, #15485)*
