@@ -201,8 +201,9 @@ export const SPRITE_TUFT = 0;
 export const SPRITE_PEBBLE = 1;
 export const SPRITE_LEAF = 2;
 export const SPRITE_REED = 3;
+export const SPRITE_GLOW = 4; // weiches Emissive-Dot (Irrlicht/Glühwürmchen, Additive-Blend)
 export const SPRITE_CELL = 32;
-export const SPRITE_COUNT = 4;
+export const SPRITE_COUNT = 5;
 
 /** Detail-Sprites (Grasbüschel, Kiesel, Laub, Schilf) in einem Atlas-Streifen. */
 export function makeSpriteAtlas(): SpriteAtlas {
@@ -213,6 +214,7 @@ export function makeSpriteAtlas(): SpriteAtlas {
   paintPebble(atlas, SPRITE_PEBBLE * SPRITE_CELL);
   paintLeaf(atlas, SPRITE_LEAF * SPRITE_CELL);
   paintReed(atlas, SPRITE_REED * SPRITE_CELL);
+  paintGlow(atlas, SPRITE_GLOW * SPRITE_CELL);
   return { data: atlas.data, width: w, height: h, cell: SPRITE_CELL, count: SPRITE_COUNT };
 }
 
@@ -282,8 +284,7 @@ function paintLeaf(c: SpriteCanvas, ox: number): void {
   c.set(cx + 7, cy, rgb(PAL[14]));
 }
 
-/** Schilf: 3 hohe Halme mit Samenkolben (K2-Ufer). */
-function paintReed(c: SpriteCanvas, ox: number): void {
+/** Schilf: 3 hohe Halme mit Samenkolben (K2-Ufer). */function paintReed(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0x5eed);
   const baseY = 31;
   for (let i = 0; i < 3; i++) {
@@ -297,4 +298,97 @@ function paintReed(c: SpriteCanvas, ox: number): void {
     for (let s = 0; s < 4; s++) c.set(x, baseY - h - s + 1, rgb(PAL[16])); // emberBrown
     c.set(x, baseY - h - 4, rgb(PAL[17])); // emberOrange — Spitze
   }
+}
+
+/** Weiches Glüh-Dot (radial, Kerzenweiß → transparent) für additive Emissive-Sprites. */
+function paintGlow(c: SpriteCanvas, ox: number): void {
+  const cx = ox + 16;
+  const cy = 16;
+  for (let y = -15; y <= 15; y++) {
+    for (let x = -15; x <= 15; x++) {
+      const d = Math.sqrt(x * x + y * y) / 15;
+      if (d > 1) continue;
+      // Drei Stufen statt Verlauf — bleibt pixelig (Licht-Ausnahme der Palette-Regel).
+      const a = d < 0.25 ? 255 : d < 0.6 ? 140 : 60;
+      const col = d < 0.25 ? rgb(PAL[13]) : d < 0.6 ? rgb(PAL[22]) : rgb(PAL[21]); // lanternWhite, glow, lantern
+      c.set(cx + x, cy + y, col, a);
+    }
+  }
+}
+
+// --- Requisiten-Kacheln (K3: Ende der Klötze) --------------------------------
+
+export const PROP_TILE_PX = 64;
+export const PROP_LAYERS = 6;
+export const TEX_STONE = 0;
+export const TEX_MUSHROOM = 1;
+export const TEX_BUSH = 2;
+export const TEX_WALL = 3;
+export const TEX_FENCE = 4;
+export const TEX_GRAVE = 5;
+
+/** 64×64-Kachel je Requisiten-Typ (64 px / 2 m = 32 Texel/m, Leitfaden §7.2). */
+function paintPropTile(layer: number): Tile {
+  const t = new Tile(PROP_TILE_PX);
+  const rand = mulberry32(0x9e9e + layer * 0x1000);
+  switch (layer) {
+    case TEX_STONE: // Moorstein: Blaugrau, Risse, Moosflecken
+      t.fill(rgb(PAL[5]));
+      speckle(t, rand, 500, [rgb(PAL[4]), rgb(PAL[6])], 3);
+      cracks(t, rand, 10, 18, [rgb(PAL[1]), rgb(PAL[3])]);
+      speckle(t, rand, 160, [rgb(PAL[30]), rgb(PAL[29])], 3); // Moos
+      speckle(t, rand, 120, [rgb(PAL[8])], 2);
+      break;
+    case TEX_MUSHROOM: // Giftpilz: Hut crimson mit hellen Punkten
+      t.fill(rgb(PAL[25]));
+      speckle(t, rand, 90, [rgb(PAL[11]), rgb(PAL[10])], 3); // helle Punkte
+      speckle(t, rand, 200, [rgb(PAL[24]), rgb(PAL[23])], 2);
+      break;
+    case TEX_BUSH: // Busch: dunkles Laubgefilz
+      t.fill(rgb(PAL[29]));
+      speckle(t, rand, 700, [rgb(PAL[28]), rgb(PAL[30])], 3);
+      speckle(t, rand, 200, [rgb(PAL[31])], 2);
+      break;
+    case TEX_WALL: { // Mauerwerk: Reihen versetzt
+      t.fill(rgb(PAL[7]));
+      const row = 16;
+      for (let y = 0; y < 64; y++) {
+        if (y % row === row - 1) for (let x = 0; x < 64; x++) t.set(x, y, rgb(PAL[3]));
+      }
+      for (let ry = 0; ry < 4; ry++) {
+        const off = ry % 2 === 0 ? 0 : 16;
+        for (let x = 0; x < 64; x += 32) {
+          const bx = (x + off) % 64;
+          for (let dy = 0; dy < row - 1; dy++) t.set(bx, ry * row + dy, rgb(PAL[3]));
+        }
+      }
+      speckle(t, rand, 260, [rgb(PAL[5]), rgb(PAL[6])], 3);
+      speckle(t, rand, 90, [rgb(PAL[29])], 2);
+      break;
+    }
+    case TEX_FENCE: // Holzzaun: vertikale Planken
+      t.fill(rgb(PAL[16]));
+      for (let x = 0; x < 64; x += 8) {
+        for (let y = 0; y < 64; y++) t.set(x, y, rgb(PAL[14]));
+      }
+      speckle(t, rand, 260, [rgb(PAL[15]), rgb(PAL[14])], 2);
+      speckle(t, rand, 90, [rgb(PAL[17])], 1);
+      break;
+    default: // Grabstein: heller Stein, Risse, Moosfuß
+      t.fill(rgb(PAL[9]));
+      speckle(t, rand, 300, [rgb(PAL[8]), rgb(PAL[10])], 2);
+      cracks(t, rand, 7, 20, [rgb(PAL[4]), rgb(PAL[3])]);
+      speckle(t, rand, 80, [rgb(PAL[29])], 2);
+      break;
+  }
+  return t;
+}
+
+/** Alle Requisiten-Kacheln als RGBA-Buffer. */
+export function makePropTiles(): Uint8Array {
+  const out = new Uint8Array(PROP_LAYERS * PROP_TILE_PX * PROP_TILE_PX * 4);
+  for (let l = 0; l < PROP_LAYERS; l++) {
+    out.set(paintPropTile(l).data, l * PROP_TILE_PX * PROP_TILE_PX * 4);
+  }
+  return out;
 }
