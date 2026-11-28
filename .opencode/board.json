@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15285,
+  "next": 15370,
   "cards": [
     {
       "id": 1,
@@ -22574,6 +22574,16 @@
       ],
       "created": "2026-11-28T22:26:02Z",
       "updated": "2026-11-28T22:35:24Z"
+    },
+    {
+      "id": 15370,
+      "title": "m11-v1-guard-test: v1-Baseline-Guard-Test nach main (K1-K4)",
+      "description": "Lane m11-v1-guard-test. tests/v1-baseline.test.ts aus der Sicherung /home/ai/games/.evidence/m11-v1-baseline/tests-v1-baseline.test.ts nach tests/ kopieren (Vorbedingung: merge-m11-v1-baseline in main, claims frei). Abnahme: npm test 0 fail und die 4 v1-Baseline-Cases laufen darin; Doku docs/lanes/m11-v1-guard-test.md + .lane-done.",
+      "column": "doing",
+      "assignee": "m11-v1-guard-test",
+      "notes": [],
+      "created": "2026-11-28T22:49:58Z",
+      "updated": "2026-11-28T22:49:58Z"
     }
   ]
 }
