@@ -18,7 +18,8 @@ Truhe mit Upgrades. Bei 30:00 wartet der Endboss; sein Sieg bringt die Morgendä
 
 ## v1.0
 
-Lanternfall v1.0 ist der abgeschlossene Basis-Stand des Spiels: ein vollständiger 30-Minuten-Survivor-
+Lanternfall v1.0 (Tag `v1.0` = `37bb6dd0`, 2026-11-28) ist der abgeschlossene Basis-Stand des Spiels:
+ein vollständiger 30-Minuten-Survivor-
 Run auf Desktop und Android-Tablet — 6 Bosse + Endboss mit Truhen und Evolutions-Freischaltung,
 Sieg „Morgendämmerung“, deutschsprachiges UI, offiziell abgenommen auf dem Redmi Pad Pro
 (Adreno 710). Der Stand ist als Referenz für den anstehenden v2-Overhaul eingefroren
@@ -44,9 +45,10 @@ Urteile je Tor mit Belegpfad und Verantwortlichkeiten).
 - **latest-build-APK:** laufende Builds werden als GitHub-Release „neuester Build“ veröffentlicht
   (`lanternfall.apk`) und sind die Test-Referenz für das Android-Tablet; das release-check-Tool
   prüft, ob der Build exakt dem Repo-HEAD entspricht.
-- **v1.0-Tag:** noch nicht gesetzt — die Markierung (Tag + Push + Release-Publish) bleibt beim
-  Lead und erfolgt, wenn die offenen Tore (K3-Pacing, Heap, JS-Fehler-Nachweis gegen den
-  Fix-Build) grün sind. Tag-Vorschlag und Freigabe-Notiz: `docs/lanes/m10-v10-release-prep.md`.
+- **v1.0-Tag:** gesetzt — Tag `v1.0` (= `37bb6dd0`, 2026-11-28) und Branch `release/v1` zeigen auf
+  den abgenommenen Stand und sind auf GitHub gepusht; kein separates GitHub-Release, da laufende
+  Builds als „neuester Build“ veröffentlicht werden. Freigabe-Notiz: `docs/lanes/m10-v10-release-prep.md`,
+  eingefrorene Referenz-Messwerte: `docs/v1-reference.md`.
 
 ## Entwicklung
 
