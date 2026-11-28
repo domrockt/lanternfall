@@ -6,7 +6,13 @@ import {
   effectiveCooldown, effectiveDamage, effectiveDuration, effectiveRadius,
   weaponLevel, type AggregateStats,
 } from "../logic/stats";
-import { knockbackVector } from "../logic/combat";
+import {
+  damageFor,
+  bossNearbyInRadius,
+  projectileKnockback,
+  projectileOverlapsEnemy,
+  stepProjectileKinematics,
+} from "../sim/systems-combat";
 import type { Rng } from "../logic/rng";
 import type { EnemyRuntime } from "./EnemyPool";
 import { FxSystem, ParticleSystem, FX_GLOW_DEPTH } from "./FxSystem";
@@ -16,8 +22,6 @@ import { DEPTH } from "../gfx/depth";
 import { applyTexture, currentFrame, makeImage } from "../gfx/atlas";
 import { DamageNumberSystem } from "./DamageNumbers";
 import { deathClassFor, deathFxFor } from "../logic/death";
-import { knockbackFor } from "../logic/feedback";
-import { rollCrit, critDamage } from "../logic/damage-numbers";
 import { lodFor, fxAlphaFor, type LodState } from "../logic/lod";
 import { particlesPerHitFor, type ThermalTier } from "../logic/quality";
 import { QUALITY } from "../config";
@@ -60,17 +64,16 @@ export function lanternOrbDepth(evolved: boolean): number {
 }
 
 /**
- * M6-Balance: Ein aktiver Boss im Umkreis von 320 px ist das Ziel des ersten
- * Projektils je Salve. Die übrigen Projektile bleiben auf dem nächsten Trash,
- * damit die Adds nicht außer Kontrolle geraten. Ohne diesen Boss-Fokus schwankt
- * die Bossdauer zwischen 13 und 99 s (Boss im Getümmel unverwundet).
+ * M11-S3-2 (K2-Adapter): die deterministische Boss-Fokus-Suche läuft in
+ * `src/sim/systems-combat.ts` (bossNearbyInRadius, Op-für-Op-Kopie dieser
+ * Funktion, M6-Balance) — hier nur noch der dünne Adapter-Aufruf.
+ * V1 (M6-Balance): Ein aktiver Boss im Umkreis von 320 px ist das Ziel des
+ * ersten Projektils je Salve. Die übrigen Projektile bleiben auf dem nächsten
+ * Trash, damit die Adds nicht außer Kontrolle geraten. Ohne diesen Boss-Fokus
+ * schwankt die Bossdauer zwischen 13 und 99 s (Boss im Getümmel unverwundet).
  */
 function bossNearby(enemies: readonly EnemyRuntime[], px: number, py: number): EnemyRuntime | null {
-  for (const e of enemies) {
-    if (!e.alive || e.hp <= 0 || !e.boss) continue;
-    if ((e.x - px) ** 2 + (e.y - py) ** 2 <= 320 * 320) return e;
-  }
-  return null;
+  return bossNearbyInRadius(enemies, px, py) as EnemyRuntime | null;
 }
 
 export interface CombatContext {
@@ -551,8 +554,9 @@ export class CombatSystem {
           if (Math.hypot(dx, dy) > s.radius + e.radius) continue;
           if (angleDiff(Math.atan2(dy, dx), s.baseAngle) > s.halfArc) continue;
           s.hit.add(e.uid);
-          const mass = Math.max(0.6, Math.min(2.5, e.maxHp / 60));
-          const kb = knockbackVector(ctx.playerX, ctx.playerY, e.x, e.y, knockbackFor(s.knockback, mass));
+          // M11-S3-2 (K2-Adapter): Masse + Impuls aus dem Sim-Kern
+          // (hitMassFor/projectileKnockback, Op-für-Op v1).
+          const kb = projectileKnockback(ctx.playerX, ctx.playerY, e.x, e.y, s.knockback, e.maxHp);
           e.vx += kb.vx;
           e.vy += kb.vy;
           const killed = this.hitEnemy(e, s.damage, ctx, s.weaponId);
@@ -1095,23 +1099,22 @@ export class CombatSystem {
   private updateProjectiles(ctx: CombatContext): void {
     for (const p of this.projectiles.active) {
       if (!p.active) continue;
-      p.life -= ctx.dt;
-      if (p.target && p.target.alive && p.target.uid === p.targetUid) {
-        const desired = Math.atan2(p.target.y - p.y, p.target.x - p.x);
-        const current = Math.atan2(p.vy, p.vx);
-        let diff = desired - current;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        // Feuervögel kurven sanfter, damit der Fächer als Schwarm sichtbar bleibt.
-        const turnRate = p.weaponId === "phoenix" ? 3 : 6;
-        const turn = Math.max(-turnRate * ctx.dt, Math.min(turnRate * ctx.dt, diff));
-        const speed = Math.hypot(p.vx, p.vy);
-        const angle = current + turn;
-        p.vx = Math.cos(angle) * speed;
-        p.vy = Math.sin(angle) * speed;
-      }
-      p.x += p.vx * ctx.dt;
-      p.y += p.vy * ctx.dt;
+      // M11-S3-2 (K2-Adapter): Kinematik (life decay, Homing, Integration)
+      // aus dem Sim-Kern (stepProjectileKinematics, Op-für-Op v1) — die
+      // Ergebnisse werden zurückgeschrieben, Sprite-/Trail-Pflege bleibt hier.
+      const hasTarget = p.target !== null && p.target.alive && p.target.uid === p.targetUid;
+      const step = stepProjectileKinematics(p.x, p.y, p.vx, p.vy, p.life, {
+        dt: ctx.dt,
+        hasTarget,
+        targetX: p.target?.x ?? 0,
+        targetY: p.target?.y ?? 0,
+        weaponId: p.weaponId,
+      });
+      p.x = step.x;
+      p.y = step.y;
+      p.vx = step.vx;
+      p.vy = step.vy;
+      p.life = step.life;
       p.sprite.setPosition(Math.round(p.x), Math.round(p.y));
       p.sprite.setRotation(Math.atan2(p.vy, p.vx));
       // M10-evo-fx-phoenix: Schwarm-Bewegung über 3 Flatter-Frames (15x11,
@@ -1156,10 +1159,11 @@ export class CombatSystem {
       ctx.hash.queryCircle(p.x, p.y, p.radius + 16, this.scratch);
       for (const e of this.scratch) {
         if (!e.alive || e.hp <= 0 || p.hit.has(e.uid)) continue;
-        if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 > (e.radius + p.radius) ** 2) continue;
+        // M11-S3-2 (K2-Adapter): Overlap-Test aus dem Sim-Kern (Op-für-Op v1).
+        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, e.x, e.y, e.radius)) continue;
         p.hit.add(e.uid);
-        const mass = Math.max(0.6, Math.min(2.5, e.maxHp / 60));
-        const kb = knockbackVector(p.x, p.y, e.x, e.y, knockbackFor(p.knockback, mass));
+        // M11-S3-2 (K2-Adapter): Impuls aus dem Sim-Kern (Op-für-Op v1).
+        const kb = projectileKnockback(p.x, p.y, e.x, e.y, p.knockback, e.maxHp);
         e.vx += kb.vx;
         e.vy += kb.vy;
         const killed = this.hitEnemy(e, p.damage, ctx, p.weaponId);
@@ -1202,7 +1206,8 @@ export class CombatSystem {
     if (weaponId === "phoenix") this.addBurn(x, y, radius, 3.2, 18, weaponId);
     for (const e of ctx.enemies) {
       if (!e.alive || e.hp <= 0) continue;
-      if ((e.x - x) ** 2 + (e.y - y) ** 2 > (radius + e.radius) ** 2) continue;
+      // M11-S3-2 (K2-Adapter): Overlap-Test aus dem Sim-Kern (Op-für-Op v1).
+      if (!projectileOverlapsEnemy(x, y, radius, e.x, e.y, e.radius)) continue;
       const killed = this.hitEnemy(e, damage, ctx, weaponId);
       if (killed) this.killsFx(e);
     }
@@ -1210,12 +1215,10 @@ export class CombatSystem {
 
   private hitEnemy(e: EnemyRuntime, damage: number, ctx: CombatContext, weaponId: string): boolean {
     const wasAlive = e.hp > 0;
-    // M6-Balance: Boss-Enrage. Ab 20 s Kampfdauer steigt der erlittene Schaden
-    // um 10 %/s, damit ein Boss nicht durch Positionierungs-/Trash-Pech 60 s
-    // überschreitet (beobachtete Ausreißer 88–99 s).
-    const scaled = e.boss && e.age > 20 ? damage * (1 + (e.age - 20) * 0.1) : damage;
-    const crit = rollCrit(ctx.rng.next());
-    const finalDamage = crit ? critDamage(scaled) : scaled;
+    // M11-S3-2 (K2-Adapter): Boss-Enrage-Skalierung + Crit-Roll + Crit-Schaden
+    // aus dem Sim-Kern (damageFor, Op-für-Op v1 — genau ein RNG-Konsum, der
+    // Crit-Stream-Reihenfolge bleibt unverändert).
+    const { crit, finalDamage } = damageFor(damage, e.boss, e.age, ctx.rng.next());
     e.hp -= finalDamage;
     e.flash = 0.12;
     // Crit ab 15 Schaden als eigene Feedback-Klasse sichtbar (weißer Blitz über Weiß-Kern).
