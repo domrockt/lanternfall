@@ -214,3 +214,38 @@ unabhängig von Datenänderungen — z. B. storm 49,5→17,7 bei **unveränderte
 verbindlich ist der 6-Seed-Hauptlauf oben. Alle 12 Waffen verursachen Schaden, keine „tot“.
 
 **Urteil K4: PASS** — Schärfung ohne Korridor-Verletzung.
+
+## K5 Zusammenfassung (2026-11-28)
+
+### Gesamttabelle: Waffe → Änderung → Vorher/Nachher
+
+| Waffe | Änderung (K2/K3) | Vorher → Nachher (DPS-Proxy L8 / schwächste Stufe) | Korridor |
+|---|---|---|---|
+| ember | Kurve = Tempo/Durchschlag; L2/L5/L7 von +23–27 % auf +25–39 % (Feuerrate 0,90→0,50 s gekoppelt) | L8 560 → 560 (unverändert); schwächste Stufe +23 % → +25 % | ✓ |
+| flail | Kurve = Fläche; Radius 56→94 (+8/Stufe), L7 von +19 % (schwach) auf +22 %, L8 60/0,70/Rad 94 | L8 180 → 206 (+14 %, Anteil 0,2–0,3 %); schwächste Stufe +19 % → +22 % | ✓ (Endlevel 33–37) |
+| frost | Kurve = Kontrolle; Slow +0,05/Stufe (0,25→0,60), Freeze +0,1/Stufe (0,3→1,1), Radius 38→78 | L8 16,4 → 16,9 (+3 %); alle Stufen +26–42 % | ✓ |
+| thorn | Kurve = Dichte/Durchschlag; „+Schaden“-Stufen L2/L4/L6 mit Tempo gekoppelt (+28/+29/+30 %) | L8 758,7 (unverändert); schwächste Stufe +23 % → +28 % | ✓ |
+| storm | Kurve = Kette; L2 +24 % → +27 %, L5 chain 2→3 (+65 %), L6 3 Siege (+83 %), L7 4 Siege (+119 %) | L8 1206,9 (unverändert); schwächste Stufe +24 % → +27 % | ✓ |
+| lantern | Kurve = Orbit; Radius 34→62 (+4/Stufe), Dauer +0,4 s/Stufe, Lichter 1→5 | L8 118,9 → 125,7 (+6 %, Anteil ≤ 0,3 %); schwächste Stufe +21 % → +22 % | ✓ |
+| eternal_winter (Evo) | L8 slow 0,55→0,65, freeze 0,7→1,2 — überbietet jetzt frost L8 (0,60/1,1) klar | K1-Befund „Evolution friert kürzer als Basis“ behoben | ✓ |
+
+Abnahme-Kriterium (Briefing): je Waffe ≥ 1 spürbarer Stufen-Sprung ✓ (jede Stufe ≥ +22 %
+DPS-Proxy plus Signatur-Parameter-Sprung — Vorher lagen 9 Stufen darunter bzw. rein
+kosmetisch), je Evolution klarer Basis-Ersatz ✓ (Ersatztabelle in K3), Harness
+Vorher/Nachher ohne Korridor-Verletzung ✓ (K4), keine Änderungen außerhalb der drei
+Daten-Dateien ✓ (Reviewer-Check `git diff --stat`; nur meine Lane-Doku + Board dazu).
+
+### Offene Fragen (für Lead/Balance-Lane)
+
+1. **phoenix Einzelziel < ember L8** (≈145 vs. 224 DPS): bewusster Korridor-Kompromiss
+   (m10-mira-dps-corridor-Pin, Explosion+Brand als AoE-Signatur). Wenn „Evolution muss
+   überall ≥ Basis“ gewünscht ist, muss der Pin gelockert werden — außerhalb dieser Lane.
+2. **Solo-Audit-Varianz** (±30 % zwischen Einzelläufen) macht `balance.mjs --weapons` nur
+   begrenzt aussagekräftig; eine feste Seed-Strategie (z. B. 3 Seeds je Waffe) würde die
+   Kennzahl stabilisieren. Harness-Skript ist fremd-claimed → nur Bedarf gemeldet.
+3. **Endlevel-Korridor** liegt Nachher bei 33–37 (Vorher 32–35) — leicht nach oben
+   geschoben, aber mit Abstand zu 40. Falls die m11-balance-corridor-Lane den Korridor
+   enger zieht, sind flail/lantern L8 (+14 %/+6 %) die ersten Stellschrauben.
+4. **Evolutions-Stufen 1–7 sind Tot-Daten** (Start immer Stufe 8). Wenn das Datenmodell
+   die Stufen 1–7 je Evolution loswerden soll (Klarheit vs. 6×8-Raster), ist das eine
+   Datenstruktur-Frage für den Lead.

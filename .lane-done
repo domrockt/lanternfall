@@ -1,0 +1,19 @@
+Lane m11-weapons-identity — 2026-11-28, alle 5 Karten (K1-K5) erledigt.
+
+Ziel: 6 Waffen entwickeln sich über Stufen 1-8 spürbar unterschiedlich; jede Evolution
+ersetzt die Basis klar. Geändert wurden ausschließlich src/data/weapons.ts,
+src/data/evolution-weapons.ts (EW-L8), docs/lanes/m11-weapons-identity.md.
+
+Ergebnis:
+- Keine Dead-Stufen mehr: je Waffe jede Stufe >= +22% DPS-Proxy UND Signatur-Parameter-
+  Sprung (vorher 9 Stufen bei +19-24% bzw. rein kosmetisch). Kurvenformen pro Identität:
+  ember Tempo/Durchschlag, flail Flaeche (Rad 94), frost Kontrolle (slow 0.60/freeze 1.1),
+  thorn Dichte/Pierce, storm Kette, lantern Orbit (Rad 62/Dauer 5,2).
+- Evolutionen ersetzen Basis klar (Zahlen in docs/lanes/m11-weapons-identity.md K3);
+  EW-L8-Freeze 0.7->1.2/slow 0.65 ueberbietet jetzt frost L8 (K1-Befund behoben).
+- Harness Vorher/Nachher (scripts/balance.mjs, Seeds 101/202/404 x mira/kael):
+  Endlevel 32-35 -> 33-37, ALLE in Korridor 25-40; Boss-Dauern 23-50s -> 26-56s,
+  ALLE in 20-60; 12/12 Waffen aktiv, kein Melt. mira/101 ueberlebt jetzt (vorher Tod 20.5).
+- Reviewer-PASS (ses_ddbb0b4c0ffe9hmjt76YS17qUu); 2 dokumentarische Fixes eingearbeitet.
+- Belege: ~/games/.evidence/m11-weapons-identity/ (balance-{main,weapons}-{VORHER,NACHHER}.json + Logs).
+- Offene Fragen (4) in der Lane-Doku K5, u.a. phoenix-Einzelziel < ember (Korridor-Pin).
