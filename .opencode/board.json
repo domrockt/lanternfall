@@ -21483,7 +21483,7 @@
       "id": 14773,
       "title": "m11-audio-decouple K1: Audit-Skript + Vorher-Beleg",
       "description": "Skript scripts/m11-audio-audit.mjs: statischer Import-Scan über src/audio/** (AudioSystem.ts, mixing.ts, options.ts, settings.ts) — listet alle Importe von 'phaser', src/scenes/**, src/gfx/**, src/systems/**, src/render3d/** mit Zeilennummer. Ausgabe JSON (Beleg ~/games/.evidence/m11-audio-decouple/audit-before.json + shots-Kopie). AK: Skript läuft rc=0, Vorher-JSON committed/belegbar, Befund in docs/lanes/m11-audio-decouple.md.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:33:37Z",
@@ -21494,16 +21494,21 @@
           "at": "2026-11-28T21:36:02Z",
           "by": "build",
           "text": "doing → review: K1 fertig, Commit 367e10c9. Skript rc=1 (Vorher, erwarteter Fund), before-JSON committed. Befund: einzige Runtime-Kopplung = import Phaser in AudioSystem.ts:1; mixing/options/settings bereits framework-frei."
+        },
+        {
+          "at": "2026-11-28T21:41:57Z",
+          "by": "build",
+          "text": "review → done: done: K1 Audit + Vorher-Beleg, Commit 367e10c9 (Vorher rc=1: 1 Runtime-Import AudioSystem.ts:1)."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:36:02Z"
+      "updated": "2026-11-28T21:41:57Z"
     },
     {
       "id": 14774,
       "title": "m11-audio-decouple K2: Vertrag src/audio/sink.ts",
       "description": "Neue reine Datei src/audio/sink.ts: Typen SoundHandle/SoundSink-Vertrag ohne Framework-Importe; SoundRequest/NoteOptions als Re-Export aus mixing.ts (reine Logik-SSOT bleibt). AK: sink.ts importiert nur aus src/audio (mixing/options), tsc grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:36:02Z",
@@ -21514,16 +21519,21 @@
           "at": "2026-11-28T21:36:25Z",
           "by": "build",
           "text": "doing → review: K2 fertig, Commit 7e7ed762. sink.ts: nur Typen, Importe ausschließlich aus src/audio/mixing + src/audio/options; tsc --noEmit rc=0."
+        },
+        {
+          "at": "2026-11-28T21:41:57Z",
+          "by": "build",
+          "text": "review → done: done: K2 sink.ts-Vertrag, Commit 7e7ed762 (nur Typen, tsc rc=0)."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:36:25Z"
+      "updated": "2026-11-28T21:41:57Z"
     },
     {
       "id": 14775,
       "title": "m11-audio-decouple K3: Minimal-Refactor AudioSystem",
       "description": "AudioSystem.ts: Phaser-Runtime-Abhängigkeit entfernen (import type statt value import); Phaser nur noch an markierter Adapterstelle (Konstruktor/initAudio/preload + game.sound-Zugriff über SoundSink-Getter). Kein Verhaltenswechsel (Options, Voice-Budgets, Cooldowns bitgleich). AK: npx tsc --noEmit grün, gezielte Audio-Tests grün, Diff klein.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:36:25Z",
@@ -21534,16 +21544,21 @@
           "at": "2026-11-28T21:37:46Z",
           "by": "build",
           "text": "doing → review: K3 fertig, Commit a10402b4. import type Phaser (Runtime-Import weg), sink-Getter als markierte Adapterstelle, Voice/music auf SoundHandle. tsc rc=0; 8 Audio-Testdateien 68 Tests + 4 Nachbardateien 45 Tests grün; Diff src/audio 32+/9-."
+        },
+        {
+          "at": "2026-11-28T21:41:57Z",
+          "by": "build",
+          "text": "review → done: done: K3 Minimal-Refactor, Commit a10402b4 (type-only Phaser, SoundSink-Kern, 113 Audio-Nachbartests grün)."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:37:46Z"
+      "updated": "2026-11-28T21:41:57Z"
     },
     {
       "id": 14776,
       "title": "m11-audio-decouple K4: Nachweis audit-after + --smoke",
       "description": "audit-Skript --smoke: mixing/getAudio/AudioSystem-Logik startet ohne Phaser im Node-Kontext (--experimental-strip-types), AudioSystem läuft gegen Fake-Sound-Sink, keine Fehler. Ausgabe shots/m11-audio-decouple-audit-after.json (+ .evidence). AK: exit 0 — 0 verbotene Runtime-Importe außer dokumentierter Adapterstelle (type-only phaser in AudioSystem.ts).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:37:46Z",
@@ -21554,25 +21569,35 @@
           "at": "2026-11-28T21:40:23Z",
           "by": "build",
           "text": "doing → review: K4 fertig, Commit 4fd6cc8e. node scripts/m11-audio-audit.mjs --smoke --out shots/m11-audio-decouple-audit-after.json → rc=0: 0 Runtime-Importe, 1 dokumentierte Adapterstelle (type-only phaser AudioSystem.ts), 8/8 Smoke-Checks OK (mixing/settings/AudioSystem-Kern gegen Fake-Sink im Node-Kontext). Belege auch in ~/games/.evidence/m11-audio-decouple/."
+        },
+        {
+          "at": "2026-11-28T21:41:57Z",
+          "by": "build",
+          "text": "review → done: done: K4 Nachweis, Commit 4fd6cc8e (audit+smoke rc=0, 8/8 Checks)."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:40:23Z"
+      "updated": "2026-11-28T21:41:57Z"
     },
     {
       "id": 14777,
       "title": "m11-audio-decouple K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-audio-decouple.md: Befund, Adapter-Vertrag, Restpunkte. .lane-done im Worktree-Root (5-10 Zeilen Zusammenfassung + Messwerte). AK: Doku committed, .lane-done committed.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:40:23Z",
           "by": "build",
           "text": "todo → doing: K5 gestartet: Lane-Doku finalisieren + .lane-done."
+        },
+        {
+          "at": "2026-11-28T21:41:57Z",
+          "by": "build",
+          "text": "doing → done: done: K5 Doku + .lane-done, Commit beb7cc95 (build rc=0, 2692/2692 Tests grün)."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:40:23Z"
+      "updated": "2026-11-28T21:41:57Z"
     },
     {
       "id": 14833,
