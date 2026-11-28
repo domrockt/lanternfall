@@ -21960,10 +21960,16 @@
       "id": 15025,
       "title": "m11-render3d-build-entry K3: Belege shots/abnahme/m11-buildentry-*.png + dist/render3d-Dateiliste",
       "description": "Abnahme: Screenshots aus dem Probe-Lauf (vergrößerbar, nearest), Dateiliste in Lane-Doku.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:19:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Screenshot aus dem Probe-Lauf committen (shots/abnahme, Whitelist), Sichtprüfung erfolgt, Dateiliste in Lane-Doku."
+        }
+      ],
       "created": "2026-11-28T22:00:38Z",
-      "updated": "2026-11-28T22:00:38Z"
+      "updated": "2026-11-28T22:19:21Z"
     },
     {
       "id": 15026,
