@@ -1,0 +1,25 @@
+# Lane m11-split-systems-2 — FERTIG (M11 S3-2: Kampf/Projektile nach src/sim/)
+
+Karten: #15611 K1 src/sim/systems-combat.ts (phaser-frei, Op-für-Op-Kopien: stepProjectileKinematics,
+projectileOverlapsEnemy, hitMassFor, projectileKnockback, damageFor Boss-Enrage+Crit, bossNearbyInRadius)
+· #15612 K2 CombatSystem.ts → Adapter (Kampfarmetrik ruft Sim auf; Sprites/FX/DamageNumbers/Audio bleiben
+draußen; ProjectilePool bleibt Pool-/Cull-Eigentümer, unverändert; Run.ts unberührt — Adapter sitzt in
+CombatSystem, Produktionspfad konsumiert die Sim seit K2)
+· #15613 K3 tests/sim-combat.test.ts (11 Tests: Bitgleichheit vs. v1-Referenzkopie, E2E-Parität 30
+Substeps/60 Gegner/12 Projektile, Konstanten-Guards, Import-/Umrechnungsstellen-Guards)
+· #15614 K4 Doku + .lane-done.
+
+Tore:
+- Suite 262 Dateien / 2808 Tests, 0 fail; npx tsc --noEmit rc=0; npm run build rc=0 (Logs ~/tmp/m11-split-systems-2-k3-*.log).
+- Determinismus 3 Seeds x 2 Reps (101/202/404, 120 s @30x, kein flock): DETERMINISTISCH, Finals 57/6 · 67/7 · 73/8.
+- Verdict-JSON (normalisiert, ohne generatedAt) BITGLEICH zur v1-Baseline ~/games/.evidence/m11-split/
+  und zu systems-1 ~/games/.evidence/m11-split-systems-1/ — Abbruchkriterium nicht angetastet.
+- Golden Frames unverändert (tests/golden-frame.test.ts in Suite grün). Import-Guard grün.
+- Belege: ~/games/.evidence/m11-split-systems-2/ (Verdict + Marken je Seed/Rep).
+
+Kein Verhaltens-/Balance-Change: alles Op-für-Op, RNG-Stream-Reihenfolge unverändert. Die EINZIGE
+Umrechnungsstelle bleibt src/sim/units.ts (Guard-Test). Commts: 370960bb (#15611), 94876151 (#15612),
+98b79cf5 (#15613), K4 (#15614) — siehe docs/lanes/m11-split-systems-2.md.
+
+Ausblick: m11-split-systems-3 (Wellen/Boss/Truhe/XP), danach Run-Adapter-Bindung + Duplikat-Kerne
+(S1 systems/enemyMovement.ts ↔ systems-movement.ts) zusammenziehen.
