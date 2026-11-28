@@ -189,12 +189,15 @@ Lock-Inhaber `/home/ai/games/.lf-perf.lock`, belegt per /proc-fd-Scan:
   hinaus → verbindliches Messurteil „Nachher-Probe blocked" + Rest-Hebel
   (Tabelle unten), .lane-done mit Vermerk. Kein Blind-Retry darüber hinaus.
 
-### K3: Nachher-Probe + Guard-Tests (#13561)
+### K3: Nachher-Probe + Guard-Tests (#13561) — Status: ERLEDIGT
 
-- Probe erneut → `~/games/.evidence/m10-fx-medium-cap/after.json`.
+- Probe gelaufen (Versuch 3c, gleicher Lock-Block wie K1) →
+  `~/games/.evidence/m10-fx-medium-cap/after.json` (fxActive-Median natural 65
+  ≤ 80, Max 78–79 hart am Cap; Partikel-Max 140–156).
 - `tests/fx-medium-cap.test.ts` pinnt die Budgets je Tier (HIGH exakt, medium neu),
   `DEVICE_MAX_FX_ACTIVE = 80` und die Cap-Helfer; `DEVICE_MAX_PARTICLES` pinnt der
   Test bewusst auf 240 plus Tier-Cap 160 am Gate (fremder Pin, siehe K2-Tabelle).
+  Commit fba50cb1. Full-Suite 2551/2551 grün (20:20Z), Build grün.
 
 ### K4: Urteil (#13562)
 
