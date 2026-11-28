@@ -1,0 +1,21 @@
+Lane m11-telemetry-tests abgeschlossen (#15305–#15307, 3 Commits).
+
+Bedarf: Nachzieh-Unit-Tests für die K2-Additions der Telemetry-Lane
+m11-telemetry-3d (Probe dort nur integrationistisch mit echtem WebGL).
+
+- K0: m11-telemetry-3d ist in main (Merge 3cc661d5, merge-base rc=0) —
+  Tests gegen gemergte Interfaces, kein Doku-only-Ausweg nötig.
+- K1/K2: 4 neue Unit-Tests in tests/telemetry.test.ts (kein src-Code):
+  readGlRendererInfo(null) → leer; collectStandaloneRendererInfo ohne
+  WebGL → {renderer:"",vendor:"",context:"none"}; recordFramesFromStep=false
+  hängt keinen step-Listener an (Default schon); TelemetryEnv.canvasW/H
+  gerundet im Sample (sonst 0/0). Import-Muster vi.mock("phaser") +
+  dynamischer Import wie m25-density-mode.test.ts.
+- Messwerte: telemetry.test.ts 19/19 → 23/23 grün; Suite 254 Dateien /
+  2726 Tests, 0 fail; tsc rc=0; npm run build rc=0.
+- Abweichung zur Bedarfsmeldung: dort „38/38 grün“ — Datei umfasst (auch im
+  Zweig m11-telemetry-3d) 19 Tests; 38 nicht reproduzierbar, ehrlich als
+  19→23 dokumentiert (docs/lanes/m11-telemetry-tests.md).
+- Keine src-Änderung: git diff nur tests/telemetry.test.ts + Doku + Board.
+- Beleg der Ursprungs-Lane: ~/games/.evidence/m11-telemetry-3d/
+  m11-telemetry-3d-probe.json (8/8 PASS, RPL-S-iGPU).
