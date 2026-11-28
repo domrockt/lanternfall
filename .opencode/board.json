@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15696,
+  "next": 15700,
   "cards": [
     {
       "id": 1,
@@ -23089,6 +23089,66 @@
       ],
       "created": "2026-11-28T22:22:51Z",
       "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15696,
+      "title": "m11-world-ground-mood K1: Boden — handgemalte Texturen je Untergrund + Splat-Übergänge + Detail-Streuung",
+      "description": "Abnahmekriterium: Kein einfarbiger Boden mehr — prozedurale Pixel-Texturen (Moos, Gras, Schlamm, Stein, Wurzeln) im Preview-Renderer, Splat-Gewichte im Vertex (Leitfaden §7.1), Detail-Streuung (Gras-Büschel, Kiesel, Laub). Texeldichte ≥ 64 T/m (Ziel 128). Vorher/Nachher-Shots je Schritt. Kontrolle: art-director.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:37:43Z",
+          "by": "build",
+          "text": "lane #15002, Merge 5fee728b"
+        }
+      ],
+      "created": "2026-11-28T23:37:37Z",
+      "updated": "2026-11-28T23:37:43Z"
+    },
+    {
+      "id": 15697,
+      "title": "m11-world-ground-mood K2: Wasser — Uferkante mit Schaum/Schilf, animierte Pixel-Wellen, Glanz/Tiefe",
+      "description": "Abnahmekriterium: Uferkante mit Schaum/Schilf, animierte Pixel-Wellen (Zeit + Weltposition, §7.1), Glanz/leichte Spiegelung auf mittel/hoch, dunkle Tiefe. Shore-Shot als eigenes Abnahme-Bild. Kontrolle: art-director.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:37:43Z",
+          "by": "build",
+          "text": "lane #15003, Merge 5fee728b"
+        }
+      ],
+      "created": "2026-11-28T23:37:37Z",
+      "updated": "2026-11-28T23:37:43Z"
+    },
+    {
+      "id": 15698,
+      "title": "m11-world-ground-mood K3: Stimmung — Nebelschwaden, Emissive-Lichter, Wind, Glühwürmchen",
+      "description": "Abnahmekriterium: Nebelschwaden in Senken (Höhen-/Distanznebel, Biomfarbe §6.2), leuchtende Pilze/Irrlichter als Emissive, leichte Wind-Bewegung (Gras/Schilf), Glühwürmchen, DoF-Rand soweit machbar. Bewegung sparsam, Budgettreu: Draw Calls ≤ 120, Dreiecke ≤ 250k, GPU ≤ 11 ms. Kontrolle: art-director + perf-check.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:37:43Z",
+          "by": "build",
+          "text": "lane #15004, Merge 5fee728b"
+        }
+      ],
+      "created": "2026-11-28T23:37:37Z",
+      "updated": "2026-11-28T23:37:43Z"
+    },
+    {
+      "id": 15699,
+      "title": "m11-world-ground-mood K4: Abnahme — native Screenshots + 10-s-Video + iGPU-Messung + art-director-Note + .lane-done",
+      "description": "Abnahmekriterium: 3 Screenshots nativer Auflösung (Übersicht, Nahaufnahme, Ufer) + 10-s-Video → shots/abnahme; art-director bewertet gegen Dom 21:50Z Punkte 1/3/4/5, Note ≥ 4 (sonst Nachbesserung im selben Job); iGPU-Messung vorher/nachher im selben Lauf unter flock mit WebGL-Renderer-String; terrain/props-Tests grün; docs/lanes/m11-world-ground-mood.md; .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:37:43Z",
+          "by": "build",
+          "text": "lane #15005, Merge 5fee728b"
+        }
+      ],
+      "created": "2026-11-28T23:37:37Z",
+      "updated": "2026-11-28T23:37:43Z"
     }
   ]
 }
