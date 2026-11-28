@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- v2-Worldgen-Preview (M11-world Vorbereitung K3): Headless-iGPU-Render des
+     Gelände-Generators (3×3 Chunks, Höhen-Mesh + Wasser + Requisiten-Verteilung).
+     Rohes WebGL2, KEINE neue Abhängigkeit. Wird von scripts-unabhängigem
+     src/worldgen/preview/shoot.mjs per Playwright bedient (Beleg: Renderer-String). -->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>LF v2 Worldgen Preview</title>
+    <style>
+      html, body { margin: 0; background: #06070c; }
+      canvas {
+        width: 1280px; height: 720px;          /* 640×360 ganzzahlig ×2, nearest */
+        image-rendering: pixelated;
+        display: block;
+      }
+      #renderer {
+        position: fixed; left: 8px; top: 8px;
+        font: 12px monospace; color: #d9ddcd;
+        background: rgba(6,7,12,0.7); padding: 4px 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl" width="640" height="360"></canvas>
+    <div id="renderer">…</div>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>
