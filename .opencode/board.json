@@ -22690,46 +22690,76 @@
       "id": 15454,
       "title": "m11-split-events K1: src/sim/events.ts Ringpuffer (Sim→Render-Ereignisse, 60-Hz-Tick-Kontrakt, allokationsfrei)",
       "description": "Neu: Sim→Render-Ereignis-Ringpuffer (Spawn/Tod/Treffer/Truhe/Boss/LevelUp) mit fester Tick-Stempelung (60-Hz-Kontrakt aus S1; S1 noch nicht gemergt → Konstante + Verdrahtungsnotiz, Lane-Doku). Keine Allokation im Hot Path (push/drain in-place, vorab allokierte Felder). Abnahme: npx vitest run tests/sim-events.test.ts grün (Ring-Vertragsteil), npx tsc --noEmit rc=0.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:01:18Z",
+          "by": "build",
+          "text": "review → done: lane #15325, Merge 40ffbbc2"
+        }
+      ],
       "created": "2026-11-28T23:01:11Z",
-      "updated": "2026-11-28T23:01:11Z"
+      "updated": "2026-11-28T23:01:18Z"
     },
     {
       "id": 15455,
       "title": "m11-split-events K2: src/sim/view.ts SimView final (logischer Screen + Sim-Anker, SoA-Lesesichten)",
       "description": "SimView final nach simAnchorView-Muster (ProjectilePool.ts): logischer Screen (GAME_WIDTH×GAME_HEIGHT) + Sim-Anker als reine Funktion, nur-lesende strukturelle Sichten auf die SoA-Arrays (S1-Kern, strukturell typisiert — S1-Dateien sind noch nicht in diesem Branch). render-seitige worldView-Lesungen im Sim-Pfad verboten (Quelltext-Guard in K4). Abnahme: tsc rc=0, Guard-Testteil grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:01:18Z",
+          "by": "build",
+          "text": "review → done: lane #15326, Merge 40ffbbc2"
+        }
+      ],
       "created": "2026-11-28T23:01:11Z",
-      "updated": "2026-11-28T23:01:11Z"
+      "updated": "2026-11-28T23:01:18Z"
     },
     {
       "id": 15456,
       "title": "m11-split-events K3: Phaser-Adapter konsumiert Events (Konsum statt Polling), Run.ts/UI.ts minimal",
       "description": "Adapter in src/scenes/**: Event-Ring wird je Frame gedreht und an ein Renderer-Interface dispatcht; Producer-Minimalpfade in Run.ts (Treffer/Tod, Boss, LevelUp, Truhe). Kein Verhaltens-/Balance-Change. Abnahme: Suite-Ausschnitt grün, tsc rc=0.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:01:18Z",
+          "by": "build",
+          "text": "review → done: lane #15327, Merge 40ffbbc2"
+        }
+      ],
       "created": "2026-11-28T23:01:11Z",
-      "updated": "2026-11-28T23:01:11Z"
+      "updated": "2026-11-28T23:01:18Z"
     },
     {
       "id": 15457,
       "title": "m11-split-events K4: tests/sim-events.test.ts — Ring-Vertrag + Sim-Import-Guard + Adapter-Doppeltest",
       "description": "Ringpuffer-Vertrag (Überlauf überschreibt älteste, drain leert, Tick-Stempel), Guard: src/sim/** importiert nie phaser/three und liest nie worldView (Quelltext-Guard), Adapter-Doppeltest: gleicher Event-Strom → identische Renderer-Aufrufe gegen Mock-Interface 2. Abnahme: npx vitest run tests/sim-events.test.ts 0 fail.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:01:18Z",
+          "by": "build",
+          "text": "review → done: lane #15328, Merge 40ffbbc2"
+        }
+      ],
       "created": "2026-11-28T23:01:11Z",
-      "updated": "2026-11-28T23:01:11Z"
+      "updated": "2026-11-28T23:01:18Z"
     },
     {
       "id": 15458,
       "title": "m11-split-events K5: Determinismus-Nachweis (3 Seeds bitgleich zur Baseline) + Doku + .lane-done",
       "description": "Determinismus-Harness Seeds 101/202/404 gegen m11-split-K1-Baseline (~/games/.evidence/m11-split/) bitgleich; docs/lanes/m11-split-events.md mit Belegpfaden (~/games/.evidence/m11-split-events/), Abnahme-Screenshot shots/abnahme/, .lane-done. Abnahme: npm test 0 fail, tsc+build rc=0, Verdict bitgleich.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:01:18Z",
+          "by": "build",
+          "text": "doing → done: lane #15329, Merge 40ffbbc2"
+        }
+      ],
       "created": "2026-11-28T23:01:11Z",
-      "updated": "2026-11-28T23:01:11Z"
+      "updated": "2026-11-28T23:01:18Z"
     }
   ]
 }
