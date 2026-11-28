@@ -75,9 +75,32 @@ durch den GroundChunk-Fix (Key-Wiederverwendung an `GroundRenderer` Z.807/859) b
 Querverweis in `docs/qa/v10-final-2026-11-28.md` ist laut Abnahme im PASS-Fall **nicht nötig**
 (final-run läuft parallel und setzt dort K2).
 
-## K1b — heap-rv Probelauf (#14518)
+## K1b — heap-rv Probelauf (#14518): Beleg erbracht (rendererValid=true)
 
-(folgt in Karte K1b)
+Einmaliger 1-min-Probelauf des Renderer-Gate-Teils von `scripts/m10-heap-budget.mjs`
+(geliefert 82cbf3d0, **Skript unverändert**):
+
+```bash
+flock -n /home/ai/games/.lf-perf.lock node scripts/m10-heap-budget.mjs --minutes 1 \
+  --out ~/games/.evidence/m10-v10-gate-confirm/heap-rv-probe.json
+```
+
+- **Beleg:** `~/games/.evidence/m10-v10-gate-confirm/heap-rv-probe.json` (21:15Z) —
+  `rendererValid=true`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+  `gitSha = 8a1f8419`, `minutes = 1`, `errors = []`
+- **Exit-Code:** 124 (`timeout 200` nach Ausgabe des Urteils — das Skript hängt nach dem
+  flush-then-exit-Urteil am Browser-Cleanup)
+- Zwei frühere Versuche (21:08Z, 21:10Z) scheiterten an **Lock busy** (`flock -n` Exit 1, Sperre
+  hielt der Fremdprozess 29358) — kein Polling, gemäß Briefing kein Warten; nach Freigabe ein
+  dritter Versuch, der den Beleg lieferte.
+
+**Ehrliche Einordnung:** Der **Renderer-Gate-Teil** (Gegenstand des Probelaufs) funktioniert:
+`rendererValid=true` wird korrekt maschinell ins JSON geschrieben und der echte Renderer-String
+mitgeführt. Die **Heap-Messung selbst** war in diesem Probelauf `UNMESSBAR` (Fehlerklasse
+`target-closed`: `page.waitForTimeout: Target page, context or browser has been closed`, 2
+Versuche, `victory=false`, `hardPass=false` wegen fehlender Minute-1-Referenz). Das ist ein
+Befund für die Besitzer-Lane m10-heap-budget-renderer-valid (Browser-Cleanup/Robustheit bei
+1-min-Läufen), keine Gate-Aussage über Lanternfall — die Gate-Aussage kommt aus K1.
 
 ## K3 — Wrapper `scripts/m10-v10-gate-confirm.mjs` (#14520)
 
