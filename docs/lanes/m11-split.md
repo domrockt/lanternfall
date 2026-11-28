@@ -186,4 +186,38 @@ Run.ts muss `new PhaserRenderPort(this)`, `playerBody/shadow/light!: SpritePort`
 
 ## K5 (#14653): Tor-Nachweis
 
-(folgt)
+**Determinismus je Schnitt = Baseline (Instrumente unverändert, `--tag=after`, HEAD c4cde442):**
+
+| Instrument | Urteil | Vergleich zur K1-Baseline | Beleg |
+|---|---|---|---|
+| m10-run-determinism (3 Seeds × 2 Runs, 120 s @30x) | DETERMINISTISCH je Seed (je 120 Marken, 0 JS-Fehler) | **Verdict-JSON bitgleich** (normalisiert ohne volatile Felder, 481 B): gleiche final-Werte je Seed (101: kills 57/level 6 · 202 · 404: kills 73/level 8) | `~/games/.evidence/m11-split/m10-run-det-verdict-{baseline,after}.json` |
+| m10-worldview-spawner (3 Seeds × 2 Runs, 700 s @30x) | DETERMINISTISCH (0 Abweichung) je Seed | **Vertragsfelder bitgleich**: Marken 700/Rep je Seed, cap-gebundene Spawn-Calls identisch je Seed (1324/1324 · 980/980 · 1092/1092), Boss-Dauern identisch | `~/games/.evidence/m11-split/m10-worldview-spawner-{baseline,after}.json` |
+| Golden-Frame-Guard (3 Seeds × 2 Runs, 600 Ticks) | **PASS, matchesBaseline=true**, 0 JS-Fehler | Hashes je Seed bitgleich zur Baseline (Rebaseline 761f274a) | `~/games/.evidence/m11-split/m10-golden-frame-verdict.json`, Renderer `Mesa Intel(R) Graphics (RPL-S)` (iGPU, kein SwiftShader) |
+
+Anmerkungen:
+- `spawnCallsPerRep` im WVS-JSON (1348/1338 baseline vs. 1362/1367 after) ist **frame-timing-abhängige
+  Spawn-Versuch-Zählung** und auch baseline-intern je Rep verschieden (1348≠1338) — KEIN
+  Determinismus-Vertrag; das Instrument selbst assertet nur Marken + cap-gebundene Calls + Boss-Dauern
+  (Urteil „0 Abweichung“). Diese Felder sind bitgleich.
+- Die per-Rep-Marken-Dateien (`m10-run-det-<seed>-r<rep>.json`) liegen als after-Kopie in
+  `~/games/.evidence/m11-split/`; die Baseline-Kopien derselben Namen wurden vom after-Lauf überschrieben —
+  der gepinnte Baseline-Vergleich läuft auf Verdict-Ebene (K1-Doku), die vollständige Baseline-JSON des
+  Ganzketten-Instruments ist vollständig erhalten.
+
+**Suite/Tore (Abnahme):** `npm test` → **252 Dateien / 2703 Tests, 0 fail**; `npx tsc --noEmit` rc=0;
+`npm run build` rc=0 (Beleg-Logs `~/tmp/m11-split/k{2,3,4}-{build,test}.log`). Phaser-Import-Guard grün
+(8/8, echter Baum 0 Verstöße). Keine Verhaltens-/Balance-Änderung (K2–K4: Typen, Adaptergrenze, Data-Zug).
+
+**Kettenstatus:** S0 abgeschlossen; Folge-Job m11-split-units (S1, `src/sim/` units.ts/SoA/60-Hz-Takt) kann
+auf dieser Basis starten — `src/logic` ist transitiv phaser-frei, Port-Verträge stehen, Guard sichert die
+Grenze.
+
+## Lane-Abschluss
+
+| Karte | Commit | Ergebnis |
+|---|---|---|
+| K1 #14649 Inventar+Baseline | f1fcaabf | 54 Dateien klassifiziert; Baseline DETERMINISTISCH |
+| K2 #14650 Render-Ports | 0c869ad0 | SpritePort/RenderPort + Phaser-Adapter + Tests |
+| K3 #14651 Import-Guard | 2e92ec8b | Guard 8/8 + Datenzug-Schnitt (logic transitiv phaser-frei) |
+| K4 #14652 Verdrahtung | c4cde442 | Run.ts an Port-Grenze; config im Guard-Scope |
+| K5 #14653 Tor-Nachweis | (dieser Commit) | Determinismus/Golden bitgleich, Suite 2703/2703, .lane-done |
