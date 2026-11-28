@@ -238,6 +238,8 @@ try {
     // fxAlphaFor("minimal") = 0,65 ist identisch zur alten Stufe 1 und wird
     // inzwischen direkt ueber CombatSystem.applyFxDamping gesetzt. Der Stage-Shot
     // zeigt daher denselben pausierten Frame mit dem fxAlphaFor-Pfad (Stats gegenlesen).
+    // HINWEIS: STAGE > 1 kollabiert auf denselben Wert (alle Stufen == 0,65 seit
+    // dem Cleanup); nur STAGE >= 1 ist sinnvoll, hoehere Stufen pruefen dasselbe.
     let stageStats = null;
     let stagePng = null;
     if (STAGE > 0) {

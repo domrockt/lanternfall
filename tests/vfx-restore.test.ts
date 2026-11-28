@@ -4,10 +4,12 @@
  * Die Messungen stammen aus scripts/m10-vfx-restore.mjs (M25-Frame, ~300 Gegner +
  * Boss -> minimal-LOD; A7-Burst-Spawn-Methode). Die JSON/PNG-Belege sind committet
  * und werden hier als Regressions-Gate gelesen:
- *   - Baseline (Stufe 0): minimal-LOD mit fxAlpha 0,5 (A7-Daempfung).
- *   - Stufe 1 (Run.ts-Hebel, FX_RESTORE_ALPHA = 0,65): Near-White A7 muss <= 4,16 %
- *     bleiben (ACCEPTANCE-A7-Grenze), FPS >= 50, Draw-Calls <= Baseline + 10 %.
- * Die Verdrahtung in Run.ts wird per Quelltext-Check geprueft (Muster
+ *   - Baseline (Stufe 0): minimal-LOD mit fxAlpha 0,5 (A7-Daempfung, historisch).
+ *   - Stufe 1: Near-White A7 muss <= 4,16 % bleiben (ACCEPTANCE-A7-Grenze),
+ *     FPS >= 50, Draw-Calls <= Baseline + 10 %.
+ * M10-fxrestore-cleanup-r2: FX_RESTORE_ALPHA ist aus Run.ts entfallen —
+ * fxAlphaFor("minimal") = 0,65 (lod.ts) ist der einzige Alpha-Pfad; die
+ * Verdrahtung wird per Quelltext-Check geprueft (Muster
  * tests/evo-signature-calls.test.ts) — Run.ts ist eine Phaser-Szene und nicht
  * headless importierbar.
  */
