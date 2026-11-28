@@ -1,0 +1,17 @@
+# Lane m11-assets-figures-r2 — Mira Re-Render nach Rezept-Korrektur: ABGESCHLOSSEN (Ergebnis: FAIL, Lane beendet)
+
+- K1: assets/recipes/mira.json nach K3-Korrektur umgestellt („witch" entfernt, Kapuze geometrisch +
+  Verbots-Klauseln, Gesicht über Farbwörter + three-distinct-tones, Laterne fest im Kleid, px 512) —
+  Commit 42b27a62. kael.json nicht angefasst.
+- K2: EIN Submit 20261128-224213-mira-695a, done in 250 s, kein forge_worker-Fail. Belege:
+  ~/games/.evidence/m11-assets-figures-r2/ (contact/preview/albedo/normal/result.json). Sheet-px 273
+  (Kael 280 — konsistent), Request px 512 (Schmiede-Drift = offener INFRA-Punkt).
+- K3: art-director FAIL Note 2/5 — Kapuzen-Kegel weiterhin ~55 % Körperhöhe / seitlich ~1 Körperbreite,
+  Fehlform im Mesh/Normal-Map → nur Re-Render hilft; Dither/Speckle auf Kapuze/Kleid; Gesicht (Front,
+  56 px) und Palette behoben. Kein weiterer Render in dieser Lane (Lane-Regel).
+- Neue Schmiede-Lehre: Hexenhut-Prior greift auch OHNE „witch"-Trigger — Rezept-Korrekturen reichten
+  nicht; nächster Versuch braucht anderen Ansatz (anderes Kopf-Gewand, Concept-Bild-Input oder
+  Lead-Hebel im Renderer). Eingetragen in Wissen/Asset-Schmiede.md.
+- Bedarf: Mira-Re-Render mit neuem Ansatz (folgende Lane); Kael-Polish (Albedo-Retouch) separat;
+  INFRA: Texeldichte-Zuschnitt sheet_post/blender_pixel_sheet (Lead). Doku: docs/lanes/m11-assets-figures-r2.md.
+- Board: #15285–#15288 (done). Commits: 42b27a62, fb3d49e4, 153109ba, 9786434b, Abschluss-Commit.
