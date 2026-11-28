@@ -242,10 +242,37 @@ HIGH = Identität auf dem LOD-Cap (bitgleich), medium/low/thermal klemmen.
    löst den Pin `toBe(240)` in tests/device-janky-node.test.ts (fremd, minimaler
    Griff + Pin-Anpassung nötig; Bewusst nicht in K2 gemacht).
 
-## Ergebnis (Messurteil)
+## Ergebnis (Messurteil, 2026-11-28 20:20Z)
 
-TBD — wartet auf Vorher-/Nachher-Probe (siehe K1, blocked: Mess-Sperre durch
-m10-heap-budget; Rerun-Rezept bei K1).
+Vorher/Nachher im M25-Fenster (Host-Harness, medium-Tier via Geräteknoten-
+Emulation, je 5 × 10 s Fenster, Belege siehe K1/K3):
+
+| Metrik | Vorher (Caps 140/9216) | Nachher (Caps 80/4096/160) | Effekt |
+|---|---|---|---|
+| fxActive Max | 88–139 | **78–79** | hart am Cap 80 |
+| fxActive Mean (dichte Fenster) | 114 | 54–63 | **−45 %** |
+| fxActive Median natural (totals) | 34 | **65** | Ziel ≤ 80 erfüllt |
+| Partikel Max / Median (dicht) | 240 / 207 | **156 / 139** | −35 % / −33 % |
+| janky > 16,7 ms (natural Mean) | 37,0 % | **37,3 %** | unverändert |
+| rAF p95 | 16,8 ms | 16,8–16,9 ms | unverändert |
+
+**Urteil:**
+1. **K2-Ziel (fxActive-Median ≤ 80 bei medium) erreicht und belegt:** der
+   FX-Cap greift hart (Max 79), die ADD-Flächen-Worst-Case-Schätzung aus K4
+   (−74 %) bleibt gültig, Partikel liegen deutlich unter dem alten Deckel.
+2. **Der erwartete Janky-Gewinn ist auf dem Host-Proxy NICHT nachweisbar:**
+   der >16,7-ms-Anteil bleibt ~37 % — p95 sitzt bei 16,8–16,9 ms unabhängig
+   von der FX-Last, d. h. die Frame-Arbeit liegt am Host knapp über der
+   16,7-ms-Deadline, egal wie viel FX aktiv ist. Die >16,7-ms-Anteile des
+   Hosts sind damit kein belastbarer Proxy für das Gerätetor (Methodik-Grenze
+   unten). Das Janky-Urteil bleibt bei den Geräte-Lanes
+   (m10-janky-remeasure / Endabnahme) und beim Pacing-Hebel 1
+   (m10-fps-pacing-timestep, disjunkt).
+3. **Rest-Hebel (unten) bleiben relevant:** insbesondere `particlesPerHit`
+   verdrahten und den Damage-Number-Emissions-Cap — beide senken Frame-Arbeit
+   außerhalb des FX-Cap-Pfads. Empfehlung für das Gerätetor: Hebel 2 als
+   "Lastsenkung belegt, Janky-Wirksamkeit am Gerät nachmessen" weiterreichen,
+   nicht als gelöst abhaken.
 
 ## Gerät / Methodik-Grenzen
 
