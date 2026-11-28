@@ -12,7 +12,7 @@
 // Exit-Codes: 0 = beide Laeufe PASS, 1 = mindestens ein Tor FAIL/kein Urteil,
 //             2 = Renderer ungültig (Pflichttor, Regel 6).
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -48,8 +48,9 @@ async function main() {
   for (let i = 0; i < runs.length; i++) {
     console.log(`[gate-confirm] === Lauf ${i + 1}/${runs.length} -> ${runs[i]} ===`);
     const r = spawnSync("node", ["scripts/m10-v10-gate.mjs", "--out", runs[i]], { encoding: "utf8", timeout: 1500000 });
+    // Die Suite schreibt ihr Urteil in die --out-Datei (stdout ist nur Log, kein JSON — belegt 21:05Z/21:10Z):
     let parsed = null;
-    try { parsed = JSON.parse((r.stdout ?? "").split("\n").filter((l) => l.startsWith("{")).join("")); } catch { /* kein stdout-JSON */ }
+    try { parsed = JSON.parse(readFileSync(runs[i], "utf8")); } catch { /* Out-JSON fehlt bei Abbruch */ }
     results.push(parsed ?? { verdict: null, gates: [], renderer: null, failures: [] });
     console.log(`[gate-confirm] Lauf ${i + 1}: exit=${r.status} verdict=${parsed?.verdict ?? "kein-JSON"} failures=${JSON.stringify(parsed?.failures ?? [])}`);
     if (r.status === 2) { rendererInvalid = true; break; } // Renderer-Pflichttor: kein gueltiges Urteil
