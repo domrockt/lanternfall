@@ -42,7 +42,7 @@ Stand 21:40Z: 4/4 Tests grün, tsc OK — Commit durch claimcheck-Hook geblockt,
 `tests/**` an m11-split vergeben ist (Bedarf in `.dispatch/requests.md` 21:40Z gemeldet; Datei
 liegt fertig im Worktree).
 
-## K4 — Ist-Werte der v1-Referenz (21:35Z, main 459544f7, Renderer `Mesa Intel(R) Graphics (RPL-S)`)
+## K4 — Ist-Werte der v1-Referenz (21:35Z, main 4ee5085d, Renderer `Mesa Intel(R) Graphics (RPL-S)`)
 
 | Baseline | Kernwerte |
 |---|---|
