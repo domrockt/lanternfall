@@ -21910,34 +21910,51 @@
       "id": 15022,
       "title": "m11-render3d-build-entry K1: zweiter Vite-Input src/render3d/index.html (conditional, Phaser-Output bitgleich)",
       "description": "Abnahme: npm run build rc=0; mit Overlay (proto-spike-Stand) bauen beide Entries; ohne (main-Stand) baut nur Phaser rc=0. dist-Dateiliste vorher/nachher, Phaser-Chunks bitgleich (Stamp normalisiert).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T22:02:08Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: zweiter Vite-Input; Verifikation über Worktree-Kopie + proto-spike-Overlay (src/render3d ist noch nicht auf main)."
+        },
+        {
+          "at": "2026-11-28T22:17:56Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig+committet (a03e3e25): zweiter Entry via isoliertem zweiten Build-Pass (dist/render3d/). Belege: ~/games/.evidence/m11-render3d-build-entry/phaser-bitgleich.json (48/48 Phaser-Dateien bitgleich nach Stamp-Normierung; __LF_BUILD__-Stamp variiert je Build-Zeit auch ohne Änderung — Kontrolle per Byte-Diff), dist/render3d/index.html + assets vorhanden. src/render3d liegt nur im Overlay der Base-Kopie (Merge-Area proto-spike); conditional aktiviert sich nach deren Merge selbst."
         }
       ],
       "created": "2026-11-28T22:00:38Z",
-      "updated": "2026-11-28T22:02:08Z"
+      "updated": "2026-11-28T22:17:56Z"
     },
     {
       "id": 15023,
       "title": "m11-render3d-build-entry K1b: px-Faktor-Schalter Stufe A/B (LF_3D_PX Build-Param, kein src/render3d-Griff)",
       "description": "Abnahme: LF_3D_PX=2 Build setzt 1280x720 @ 64 Texel/m (LOW_RES_W/H im Build-Output), Stufe A unverändert 640x360 @ 32; ohne src/render3d/**-Dateiänderung; Pattern-Fehlschlag = harter Build-Fehler.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-28T22:17:56Z",
+          "by": "build",
+          "text": "todo → review: K1b fertig+committet (7dfcde6d): LF_3D_PX=2 setzt LOW_RES 1280x720 (=64 Texel/m, gleiche Welt-Ausdehnung) in den render3d-Chunk, Default/1 = 640x360 unverändert, LF_3D_PX=3 bricht hart ('nicht unterstützt', rc=1). Keine Änderung an src/render3d/** — nur Build-Output-Transform; Beleg-Logs ~/tmp/m11-render3d-build-entry/build-px{2,3}.log. Langfristig gehört der Schalter als Query-Param in main.ts (proto-spike) — Bedarfsmerk folgt in Lane-Doku/requests.md."
+        }
+      ],
       "created": "2026-11-28T22:00:38Z",
-      "updated": "2026-11-28T22:00:38Z"
+      "updated": "2026-11-28T22:17:56Z"
     },
     {
       "id": 15024,
       "title": "m11-render3d-build-entry K2: Probe scripts/m11-render3d-build-probe.mjs auf dist/render3d",
       "description": "Abnahme: headless Chromium lädt dist/render3d/index.html (http), rendert ≥5 s, 0 JS-Fehler, WebGL-Renderer-String (nicht SwiftShader) im JSON; Phaser-Entry bootet ebenfalls 0 Fehler; Probe-JSON in ~/games/.evidence/m11-render3d-build-entry/.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:18:43Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Probe-Skript gegen dist/render3d der Base-Kopie (Overlay-Stand)."
+        }
+      ],
       "created": "2026-11-28T22:00:38Z",
-      "updated": "2026-11-28T22:00:38Z"
+      "updated": "2026-11-28T22:18:43Z"
     },
     {
       "id": 15025,
