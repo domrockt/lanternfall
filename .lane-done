@@ -1,0 +1,22 @@
+Lane m10-fxrestore-cleanup-r2 — abgeschlossen 2026-11-28 (git ad7bdbaa + Doku-Commit)
+
+Befund m10-lod-min-restore umgesetzt: Run.setFxRestore/FX_RESTORE_ALPHA waren seit
+lod.ts-Wert 0,65 wertidentische No-ops (fxAlphaFor("minimal") === FX_RESTORE_ALPHA
+=== 0.65) — toter Code entfernt.
+
+Karten:
+- #14433 K1: Vorher-Grep (9 Treffer Run.ts, tests/vfx-restore.test.ts, scripts/m10-vfx-restore.mjs)
+  + Wertidentitäts-Test tests/fxrestore-cleanup.test.ts (fxAlphaFor("minimal")===0.65, Kette 0.65<0.72<1).
+- #14434 K2: setFxRestore/FX_RESTORE_ALPHA/fxRestore aus Run.ts entfernt; FX-Pfade
+  ausschließlich fxAlphaFor (3 Stellen: setFxDamping, applyLod, stats.fxAlpha);
+  tests/vfx-restore.test.ts + scripts/m10-vfx-restore.mjs umgestellt; lod.ts unangetastet.
+- #14435 K3: tsc rc=0, npm test 249 Files/2682 Tests 0 fail, npm run build rc=0,
+  golden-frame grün — Verhalten wertidentisch, keine Divergenz.
+- #14436 K4: docs/lanes/m10-fxrestore-cleanup-r2.md (Vorher/Nachher-Grep, Checks).
+
+Belege: ~/games/.evidence/m10-fxrestore-cleanup-r2/{k1-grep-before.txt,k2-k3-grep-after.txt},
+~/tmp/m10-fxrestore-cleanup-r2-k3-build.log.
+
+Abnahme: 0 Treffer setFxRestore/FX_RESTORE_ALPHA/fxRestore in src/; alle Checks grün;
+keine Änderung an lod.ts, FxSystem.ts oder Balancing. Keine offenen Punkte
+(Stufe 2 Glows +0,1 bleibt separater Bedarf in .dispatch/requests.md).
