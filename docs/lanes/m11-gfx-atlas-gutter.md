@@ -86,3 +86,10 @@ Die 9 ehemals identischen Frames sind keine verlorenen Keys: Alle Keys existiere
   (er prüft nur innere Konsistenz des JSON), aber der Beleg ist gegen den Ist-Stand (494 Frames)
   veraltet. Erneuerung gehört dem Owner von `tests/**`/`shots/m10-atlas-audit.json`
   (fremd-claimed) — frischer Report liegt in `~/games/.evidence/m11-gfx-atlas-gutter/after.json`.
+
+## K5 — Fazit (#15140)
+
+Alle drei Lane-Ziele erfüllt und per Audit belegt: vollständige Hot-Sprite-Abdeckung
+(100 %), 2-px-Gutter ohne Pixel-Bleed (0 Fremd-Pixel), keine Duplikate (0/0/0). Atlas
+trotz +4 Frames 3,3 % kleiner. Offene Punkte: keine für diese Lane; obiger
+Fixture-Hinweis (m10-atlas-audit.json) als Bedarf für den Tests-Owner notiert.

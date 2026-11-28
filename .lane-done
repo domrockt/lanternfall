@@ -1,0 +1,16 @@
+Lane m11-gfx-atlas-gutter fertig (K1–K5, Karten #15136–#15140).
+
+Ziel: Atlas-Güte hart gemacht — Audit-Skript scripts/m11-atlas-gutter-audit.mjs
+(Playwright, echter Runtime-Atlas, deterministisches JSON, 2 Läufe byte-identisch).
+
+Metriken (vorher → nachher, Belege ~/games/.evidence/m11-gfx-atlas-gutter/):
+- Bleed-Pixel/Fälle: 0/0 → 0/0 (m10-atlas-gaps-Fix war bereits auf main)
+- Gutter: min 4 px, 0 Verstöße (vor und nach)
+- Coverage heißer Keys: 490/494 → 494/494 (enemy_shot_hd_* jetzt via
+  addtexture-Append im Atlas)
+- Duplikate: 9 identische Frames → 0 (Zell-Aliase, Dedupe in buildRuntimeAtlas)
+- Atlasgröße: 11576 → 11196 KiB (−3,3 % trotz +4 Frames)
+
+Regression: npm run build rc=0, 35/35 Atlas-/Warmup-Tests grün, 0 JS-Fehler.
+Offen (fremd-claimed, Bedarf notiert in docs/lanes/m11-gfx-atlas-gutter.md):
+shots/m10-atlas-audit.json (Test-Fixture) ist gegen den 494-Frames-Stand veraltet.
