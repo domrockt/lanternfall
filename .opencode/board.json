@@ -21361,11 +21361,17 @@
       "id": 14729,
       "title": "m10-panel-hz-remeasure-r2 K1: Preflight (Telemetrie-Stamp, Spieler-Sperre, APK-Stamp)",
       "description": "lane #14537 (rekonstruiert aus Lane-Doku, Lane-board uncommitted). Telemetrie-Stamp b7155a27 20:16:48Z (rx 20:54:47Z), APK-Positivkontrolle ueber Geraete-Stamp (kein Funktionsname-grep), Spieler-Sperre dom_playing=true (user_idle 498s) → BLOCKED-Pfad, kein Retry. Beleg ~/games/.evidence/m10-panel-hz-remeasure-r2/k1-preflight.json. Abnahme: K1-Entscheid a/d/b in docs/lanes/m10-panel-hz-remeasure-r2.md dokumentiert.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:23:50Z",
+          "by": "build",
+          "text": "review → done: lane #14537, Merge 0f04c250 — K1 Preflight PASS/PASS/BLOCKED, Belege in Lane-Doku docs/lanes/m10-panel-hz-remeasure-r2.md"
+        }
+      ],
       "created": "2026-11-28T21:23:38Z",
-      "updated": "2026-11-28T21:23:38Z"
+      "updated": "2026-11-28T21:23:50Z"
     },
     {
       "id": 14730,
@@ -21391,11 +21397,17 @@
       "id": 14732,
       "title": "m10-panel-hz-remeasure-r2 K4: .lane-done (Blocked-Abschluss)",
       "description": "lane #14540 (rekonstruiert aus Lane-Doku, Lane-board uncommitted). Lane-Abschluss gemäß Briefing K1b: .lane-done im Lane-Worktree, nicht nach main gemergt.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:23:50Z",
+          "by": "build",
+          "text": "review → done: lane #14540, Merge 0f04c250 — .lane-done nur im Lane-Worktree, nicht nach main"
+        }
+      ],
       "created": "2026-11-28T21:23:38Z",
-      "updated": "2026-11-28T21:23:38Z"
+      "updated": "2026-11-28T21:23:50Z"
     }
   ]
 }
