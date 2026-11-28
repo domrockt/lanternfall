@@ -91,4 +91,53 @@ Beleg (Dom-Wunsch 27.11., Belege außerhalb git):
 korrekt mit „paths are ignored" verweigert → Pfad hier referenziert statt `-f`).
 Skript-Edits: 2 Iterationen (Check `budgetUnchanged` → `budgetFullIst` korrigiert; Limit eingehalten).
 
+## K4 — Nutzung im M11-proto-Gerätebeleg (Karte #14816)
+
+Pflichtfeld für jeden M11-proto-Beleg am Redmi Pad (Dom-Regel: Belege ohne echten
+Renderer-String sind ungültig):
+
+1. **Renderer-String mitschreiben:** im 2D-Pfad wie bisher `__lf.rendererInfo()` bzw.
+   `sample.renderer` aus der Registry `lf-render-info`; im `?r=three`-Pfad liest
+   `readGlRendererInfo(renderer.getContext())` denselben Feldsatz direkt aus dem
+   Three.js-Kontext — Telemetrie-Samples bekommen den String automatisch (Standalone-
+   Fallback, kein Aufruf nötig), sobald kein Phaser-Renderer existiert.
+2. **Gültigkeitsgrenze:** Renderer-String muss `Mesa Intel(R) Graphics (RPL-S)` (Rig-iGPU)
+   oder ein Android-GPU-String (z. B. Adreno/Mali des Redmi Pad) enthalten; alles mit
+   `SwiftShader` = ungültig (Prüfung wie in scripts/lf-renderer.mjs `isSwiftShader`).
+3. **Frame-Stats/janky:** im 3D-Pfad Collector mit `recordFramesFromStep: false` starten
+   und im rAF-Loop `collector.recordFrame(deltaMs)` rufen; p50/p95/max entstehen unverändert
+   in `frameStats` (nearest-rank), janky-Auswertung liest `frameMsP95`/`frameMsMax` wie in M10.
+4. **Neue Sample-Felder** (ab K2, additive): `canvasW`/`canvasH` = Canvas-Drawing-Buffer px
+   (Device-Auflösung des Renderziels), `dpr` = `window.devicePixelRatio`. Zusammen mit
+   `renderScale`/`gameScale` damit auch im 3D-Pfad die effektive Pixelrate belegbar.
+5. **Unverändert (Bitgleichkeit 2D):** Sammel-/Sendetakte (5/10/20 s je LOD), Puffer-Deckel,
+   Sendepfad, `build`, `ua`, `screenW/H`, alle bestehenden Feld-Semantiken.
+
+## Abnahme (Lane-Abschluss)
+
+- [x] Probe-JSON mit echtem Renderer-String: `~/games/.evidence/m11-telemetry-3d/
+      m11-telemetry-3d-probe.json` — 8/8 Checks PASS, kein SwiftShader (`shots/*` ist
+      git-ignoriert; Commit des JSONs wurde korrekt verweigert, Beleg liegt im
+      Evidence-Ordner, der den Worktree-Abbau überlebt).
+- [x] 2D-Semantik bitgleich: Diff rein additiv (3 Lane-Commits), alle bestehenden Tests
+      unverändert grün (`npm test`: 250 Dateien / 2692 Tests, `npm run build` rc=0).
+- [x] Keine Datei aus `src/render3d/**` angefasst (existiert in diesem Stand nicht; kein
+      Touch). Claims eingehalten: nur src/telemetry.ts, src/debug.ts, scripts/m11-telemetry-3d.mjs,
+      docs/lanes/m11-telemetry-3d.md.
+
+## Kontrolleure (Karten #14814/#14815)
+
+- **test-auditor: PASS** — tsc rc=0, telemetry-Tests 38/38; K2-Additions über Bitleich-Delegation
+  + Probe mit echtem WebGL abgesichert; keine tests/**-Claim-Verletzung. Hinweis: direkte
+  Unit-Tests für `readGlRendererInfo(null)`/`dpr≠1` fehlen (Lane ohne Test-Claim) → Bedarfszeile
+  in `~/games/.dispatch/requests.md` (21:47Z), Nachzug beim Merge empfohlen.
+- **reviewer: PASS** — 2D bitleich bestätigt (identische Lesung, Registry gewinnt, Default =
+  Ist-Verhalten); Claims leer über alle gesperrten Pfade; Wurf-Sicherheit ok. Umgesetzt:
+  **sollte 1** — `collectStandaloneRendererInfo()` ist jetzt lazy (nur ohne Registry-String,
+  kein Wegwerf-WebGL-Kontext mehr im 2D-Pfad, Commit #14814-Fix). Offen (dokumentiert, kein
+  Blocker): **sollte 2** Unit-Test-Bedarf (→ requests.md), nit: „erster Canvas im DOM" für
+  M11-proto ausreichend, nit: Magic Number 5000 im Probe-Check (Probe hat ihr 2-Edit-Limit
+  erreicht, Baseline committed).
+
+
 

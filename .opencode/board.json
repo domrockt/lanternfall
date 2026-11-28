@@ -21520,11 +21520,17 @@
       "id": 14815,
       "title": "m11-telemetry-3d K3: Probe-Skript scripts/m11-telemetry-3d.mjs (Headless-WebGL)",
       "description": "Abnahmekriterium: Probe erzeugt Headless-WebGL-Kontext (iGPU, kein SwiftShader) und belegt, dass collectRendererInfo-Pendants + ein Telemetrie-Sample die neuen Felder korrekt tragen; JSON mit echtem Renderer-String unter shots/m11-telemetry-3d-probe.json (Kopie ~/games/.evidence/m11-telemetry-3d/), nicht-SwiftShader-Check im Skript.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-telemetry-3d",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:43:33Z",
+          "by": "build",
+          "text": "todo → review: K3 committed (9947ae29): Probe 8/8 Checks PASS, echter iGPU-Renderer-String (RPL-S, kein SwiftShader), Beleg ~/games/.evidence/m11-telemetry-3d/. Kontrolleur: test-auditor/reviewer."
+        }
+      ],
       "created": "2026-11-28T21:35:55Z",
-      "updated": "2026-11-28T21:35:55Z"
+      "updated": "2026-11-28T21:43:33Z"
     },
     {
       "id": 14816,

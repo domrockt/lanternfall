@@ -1,0 +1,28 @@
+Lane m11-telemetry-3d (Versuch 2) abgeschlossen — Telemetrie & Renderer-Info kontextunabhängig für M11-proto.
+
+Karten (#14813–#14816, alle done):
+- K1 (#14813): Ist-Aufnahme — 8 Phaser-Abhängigkeiten tabelliert (game.renderer.gl, textures,
+  scale, registry lf-render-info, step-Event, drawCount, config.fps, canvas), 4 kontextfreie
+  Stellen, 5 additive Lücken. docs/lanes/m11-telemetry-3d.md.
+- K2 (#14814): rein additiv — readGlRendererInfo(gl) (kontextfreie WebGL-Lesung, collectRendererInfo
+  delegiert bitleich), RendererInfo.dpr, TelemetryEnv.canvasW/H im Sample, collectStandaloneRendererInfo()
+  als lazy Fallback in installTelemetry (Registry gewinnt; nach Review-Fix e2402fd0 kein Wegwerf-
+  WebGL-Kontext im 2D-Pfad), TelemetryOptions.recordFramesFromStep=false für 3D-rAF-Frames.
+  Sampling-Raten/Budgets unverändert (full 5 s / reduced 10 s / minimal 20 s).
+- K3 (#14815): Probe scripts/m11-telemetry-3d.mjs — Headless-WebGL2 auf iGPU
+  (ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), Vendor Google Inc. (Intel),
+  KEIN SwiftShader): installTelemetry-Fallback trägt echten Renderer-String ins Sample,
+  45 echte rAF-Frames ohne Phaser-Step → frameMsP50/P95/Max 16.7/16.7/16.8 ms, dpr 1,
+  canvasW/H 1280/720, Budget full unverändert. 8/8 Checks PASS, rc=0.
+- K4 (#14816): Lane-Doku (neue Felder + Nutzung im M11-proto-Gerätebeleg) + .lane-done.
+
+Abnahme:
+- Probe-Beleg mit echtem Renderer-String: ~/games/.evidence/m11-telemetry-3d/m11-telemetry-3d-probe.json
+  (shots/* ist git-ignoriert, git add korrekt verweigert → Beleg im Evidence-Ordner referenziert).
+- 2D-Semantik bitgleich: Diff rein additiv (nur src/debug.ts, src/telemetry.ts, scripts/m11-telemetry-3d.mjs,
+  docs/lanes/…), bestehende Tests unverändert grün: npm test 250 Dateien / 2692 Tests, npm run build rc=0.
+- Keine Datei aus src/render3d/** oder anderen Claims angefasst.
+
+Kontrolleure: test-auditor PASS (38/38, tsc rc=0), reviewer PASS (2D bitleich, Claims leer;
+„sollte 1" lazy-Fallback umgesetzt, Unit-Test-Bedarf nach tests/** als Zeile in
+~/games/.dispatch/requests.md 21:47Z gemeldet — Probe deckt integrationistisch ab).
