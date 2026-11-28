@@ -21483,25 +21483,36 @@
       "id": 14773,
       "title": "m11-audio-decouple K1: Audit-Skript + Vorher-Beleg",
       "description": "Skript scripts/m11-audio-audit.mjs: statischer Import-Scan über src/audio/** (AudioSystem.ts, mixing.ts, options.ts, settings.ts) — listet alle Importe von 'phaser', src/scenes/**, src/gfx/**, src/systems/**, src/render3d/** mit Zeilennummer. Ausgabe JSON (Beleg ~/games/.evidence/m11-audio-decouple/audit-before.json + shots-Kopie). AK: Skript läuft rc=0, Vorher-JSON committed/belegbar, Befund in docs/lanes/m11-audio-decouple.md.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T21:33:37Z",
           "by": "build",
           "text": "todo → doing: m11-audio-decouple: Audit-Skript + Vorher-Import-Scan gestartet."
+        },
+        {
+          "at": "2026-11-28T21:36:02Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit 367e10c9. Skript rc=1 (Vorher, erwarteter Fund), before-JSON committed. Befund: einzige Runtime-Kopplung = import Phaser in AudioSystem.ts:1; mixing/options/settings bereits framework-frei."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:33:37Z"
+      "updated": "2026-11-28T21:36:02Z"
     },
     {
       "id": 14774,
       "title": "m11-audio-decouple K2: Vertrag src/audio/sink.ts",
       "description": "Neue reine Datei src/audio/sink.ts: Typen SoundHandle/SoundSink-Vertrag ohne Framework-Importe; SoundRequest/NoteOptions als Re-Export aus mixing.ts (reine Logik-SSOT bleibt). AK: sink.ts importiert nur aus src/audio (mixing/options), tsc grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:36:02Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Vertragsdatei src/audio/sink.ts."
+        }
+      ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:33:35Z"
+      "updated": "2026-11-28T21:36:02Z"
     },
     {
       "id": 14775,
