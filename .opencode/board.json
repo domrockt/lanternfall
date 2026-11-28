@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15459,
+  "next": 15463,
   "cards": [
     {
       "id": 1,
@@ -22760,6 +22760,70 @@
       ],
       "created": "2026-11-28T23:01:11Z",
       "updated": "2026-11-28T23:01:18Z"
+    },
+    {
+      "id": 15459,
+      "title": "m11-assets-enemies K1: Familien-Cluster (30 Gegner → 5 Familien) + Rezepte",
+      "description": "30 Gegner-Typen (GAME.md) in 4-6 menschenähnliche Familien gruppieren; Doku mit Zuordnung in docs/lanes/m11-assets-enemies.md; Rezepte assets/recipes/enemies/<familie>.json nach A1-Muster (Erste Lehren: chibi, großer Kopf, gedrungen, klare Silhouette, hell, keine abgetrennten Objekte; px:512 nach Dom 21:45Z). Abnahme: Zuordnung vollständig (30/30), Rezepte prüfbar gegen Schmiede-Lehren.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:58:07Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: 30/30 Zuordnung (16 humanoide in 4 Familien + 14 Rig-Grenze), 4 Rezepte assets/recipes/enemies/*.json (A1-Muster, px:512, Erste-Lehren angewandt), JSON 4/4 valide. Commit b34f891e."
+        },
+        {
+          "at": "2026-11-28T22:59:28Z",
+          "by": "build",
+          "text": "review → done: commit-gate PASS (Scope/JSONs/Doku geprüft). lane #15394, Commit b34f891e"
+        }
+      ],
+      "created": "2026-11-28T22:55:03Z",
+      "updated": "2026-11-28T22:59:28Z"
+    },
+    {
+      "id": 15460,
+      "title": "m11-assets-enemies K4: Rig-Grenze Befundliste (Nicht-Humanoide)",
+      "description": "Tiere/Flieger/Schleime, die die Schmiede-Pipeline nicht sauber trifft, als belegte Befundliste in der Lane-Doku; Rig-Weg als Bedarf in ~/games/.dispatch/requests.md melden. Abnahme: jeder Nicht-Humanoide der 30 typisiert (humanoid-fähig / Rig-Grenze), Bedarf eingetragen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:58:07Z",
+          "by": "build",
+          "text": "todo → review: K4 fertig: 14 Nicht-Humanoide als Befundliste typisiert (Quadrupede/Flieger/Blob/Schweber/Sonderformen), 3 Rig-Weg-Optionen, Bedarf in ~/games/.dispatch/requests.md 22:57Z. Commit e46c9f30."
+        },
+        {
+          "at": "2026-11-28T22:59:28Z",
+          "by": "build",
+          "text": "review → done: commit-gate PASS. lane #15395, Commit e46c9f30, Bedarf in requests.md 22:57Z"
+        }
+      ],
+      "created": "2026-11-28T22:55:03Z",
+      "updated": "2026-11-28T22:59:28Z"
+    },
+    {
+      "id": 15461,
+      "title": "m11-assets-enemies K5: Doku + .lane-done",
+      "description": "Lane-Doku finalisieren (Ergebnisse, offene Punkte, Dom-OK-Status), .lane-done mit Zusammenfassung. Abnahme: Doku vollständig, git clean, .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:59:28Z",
+          "by": "build",
+          "text": "todo → done: Doku-only-Abschluss (Dom-OK ausstehend, K2-K3 blockiert #15397). lane #15396, Commit 8ebe0e91"
+        }
+      ],
+      "created": "2026-11-28T22:55:03Z",
+      "updated": "2026-11-28T22:59:28Z"
+    },
+    {
+      "id": 15462,
+      "title": "m11-assets-enemies K2-K3 (BLOCKIERT bis Dom-OK): Gegner-Sheets produzieren",
+      "description": "8 Richtungen × Lauf je Familien-Vertreter über Asset-Schmiede + done/<id>/-Belege + art-director-Note ≥ 4 je Familie gegen v1-Referenz. SPERRT auf Dom-OK aus m11-sight (Leitfaden §13, kein Vollumbau vor P3): Lead/Fragen an Dom.md Antwort ausstehend (22:00Z). Erst nach Doms Freigabe produzieren — dann Rezepte aus K1 (px:512) submitten.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-28T22:55:03Z",
+      "updated": "2026-11-28T22:55:03Z"
     }
   ]
 }
