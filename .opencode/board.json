@@ -21503,25 +21503,36 @@
       "id": 14794,
       "title": "m11-input-simframe K2: Befunde bewerten",
       "description": "Bewertung der Audit-Befunde: welche Stellen mischen Phaser-/Szenen-Referenzen in die Snapshot-Pipeline (TouchControls.update, Gamepad-Leser). Liste mit Hebeln in docs/lanes/m11-input-simframe.md. AE: Doku-Abschnitt mit Befund je Datei + Hebel.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:33:31Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Befundbewertung + Hebel in Lane-Doku"
+        },
+        {
+          "at": "2026-11-28T21:34:23Z",
+          "by": "build",
+          "text": "doing → done: K2: Befunde F1-F3 + Hebel in docs/lanes/m11-input-simframe.md. Urteil: nur Gamepad.ts-Typepparam berührt den Snapshot-Pfad; TouchControls=Adapter (erlaubt). Commit 9f995f2c"
         }
       ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:33:31Z"
+      "updated": "2026-11-28T21:34:23Z"
     },
     {
       "id": 14795,
       "title": "m11-input-simframe K3: Minimal-Trennung Snapshot-Pfad",
       "description": "Adaptermuster: Framework-Griff nur in TouchControls-Schicht, reine Datenerzeugung in InputState/TouchState/Gamepad-Lesepfad (kein phaser-Import mehr in Gamepad.ts, struktureller Scene-Typ). Deadzones/Sektoren/Hysterese-Konstanten unangetastet, Verhalten bitgleich. AE: npx tsc --noEmit grün, Tests grün, Diff nur src/input/**.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:34:23Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Minimal-Trennung Gamepad.ts (struktureller Scene-Typ, import type phaser raus)"
+        }
+      ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:30:33Z"
+      "updated": "2026-11-28T21:34:23Z"
     },
     {
       "id": 14796,
