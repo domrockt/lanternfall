@@ -102,8 +102,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     iconColor: 21,
     // m11-weapons-identity K3: Kurvenform = Kette (0→6) + Trefferzahl (1→5). Die
     // "+Schaden"-Stufe L2 (+24 %) wird über Tempo (2,10→1,95) auf +27 % gehoben;
-    // L5/L6 bekommen die Ketten-Sprünge (+3/+45 %, +3/+39 %), L7 springt auf 4 Siege
-    // (+228 %). L8 unverändert (Korridor-Pin).
+    // L5 bekommt den ersten Ketten-Sprung (2→3, +65 %), L6 den Blitz-Sprung
+    // (2→3 Siege, +83 %), L7 vier Siege (Kette 4, +119 %). L8 unverändert
+    // (Korridor-Pin).
     levels: [
       { level: 1, damage: 16, cooldown: 2.20, count: 1, chain: 0 },
       { level: 2, damage: 18, cooldown: 1.95, count: 1, chain: 0, note: "+Tempo" },

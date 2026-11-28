@@ -133,8 +133,8 @@ Kurvenform je Waffe:
 - **thorn = Fächer-Dichte + Durchschlag:** count 3→7, Pierce 0→4. „+Schaden“-Stufen
   L2/L4/L6 von +31/+23/+27 % auf +28/+29/+30 % gehoben und mit Tempo gekoppelt
   (cooldown 1,05→0,92/0,78/0,64).
-- **storm = Kette + Blitzzahl:** L2 (+24 %) über Tempo auf +27 %; L5/L6 als Ketten-Sprünge
-  (+65/+83 %), L7 springt auf 4 Siege (+119 %).
+- **storm = Kette + Blitzzahl:** L2 (+24 %) über Tempo auf +27 %; L5 als Ketten-Sprung
+  (chain 2→3, +65 %), L6 als Blitz-Sprung (2→3 Siege, +83 %), L7 vier Siege (+119 %).
 - **lantern = Orbit:** Radius 34→62 (+4/Stufe statt +3), Dauer +0,4 s/Stufe (2,4→5,2),
   Lichter 1→5. Vorher war Radius+Dauer fast flach (L2 +29 % nur Schaden). L8 Proxy
   119→126 (+6 %; DPS-Anteil ≤ 0,3 % im Vorher-Lauf) — Abstand zu Seelenleuchtfeuer bleibt.
@@ -149,7 +149,9 @@ Kurvenform je Waffe:
 
 Keine Dead-Stufe mehr: jede Stufe ≥ +22 % DPS-Proxy **und** ≥ 1 Signatur-Parameter-Sprung
 (vorher: 9 Stufen unter +24 % bzw. ohne mechanische Änderung). L8 von thorn/storm
-unverändert (Korridor-Pin), lantern +6 % (Nebelwaffe).
+unverändert (Korridor-Pin), lantern +6 % (Nebelwaffe). Bekannt (Reviewer-Fund): thorn L7→L8
+Cooldown 0,58→0,62 rückwärts — Absicht, da thorn L8 byte-identisch am Korridor-Pin hängt;
+der DPS-Proxy steigt trotzdem (+63 %, Schaden 22→28, count 6→7, Pierce 3→4).
 
 ### Evolutionen ersetzen Basis klar (Nachher, L8 vs. L8)
 
