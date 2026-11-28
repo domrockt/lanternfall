@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14753,
+  "next": 14798,
   "cards": [
     {
       "id": 1,
@@ -21478,6 +21478,57 @@
       ],
       "created": "2026-11-28T21:07:03Z",
       "updated": "2026-11-28T21:13:46Z"
+    },
+    {
+      "id": 14793,
+      "title": "m11-input-simframe K1: Audit-Skript + Vorher-Beleg",
+      "description": "Skript scripts/m11-input-audit.mjs: statischer Scan über src/input/** nach Importen von phaser, src/scenes/**, src/systems/**, src/render3d/**; Pfad-Report TouchState(set/get/reset)→InputState→InputFrame. JSON nach ~/games/.evidence/m11-input-simframe/m11-input-simframe-audit-before.json. AE: Skript läuft rc=0, before-JSON existiert mit Befunden je Datei.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:30:35Z",
+          "by": "build",
+          "text": "todo → doing: m11-input-simframe K1 angenommen: Audit-Skript + Vorher-Beleg, Worktree lf-lanes/m11-input-simframe"
+        }
+      ],
+      "created": "2026-11-28T21:30:33Z",
+      "updated": "2026-11-28T21:30:35Z"
+    },
+    {
+      "id": 14794,
+      "title": "m11-input-simframe K2: Befunde bewerten",
+      "description": "Bewertung der Audit-Befunde: welche Stellen mischen Phaser-/Szenen-Referenzen in die Snapshot-Pipeline (TouchControls.update, Gamepad-Leser). Liste mit Hebeln in docs/lanes/m11-input-simframe.md. AE: Doku-Abschnitt mit Befund je Datei + Hebel.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T21:30:33Z",
+      "updated": "2026-11-28T21:30:33Z"
+    },
+    {
+      "id": 14795,
+      "title": "m11-input-simframe K3: Minimal-Trennung Snapshot-Pfad",
+      "description": "Adaptermuster: Framework-Griff nur in TouchControls-Schicht, reine Datenerzeugung in InputState/TouchState/Gamepad-Lesepfad (kein phaser-Import mehr in Gamepad.ts, struktureller Scene-Typ). Deadzones/Sektoren/Hysterese-Konstanten unangetastet, Verhalten bitgleich. AE: npx tsc --noEmit grün, Tests grün, Diff nur src/input/**.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T21:30:33Z",
+      "updated": "2026-11-28T21:30:33Z"
+    },
+    {
+      "id": 14796,
+      "title": "m11-input-simframe K4: Nachweis audit + --probe",
+      "description": "audit exit 0 für Snapshot-Pfad (TouchState/InputState/Gamepad-Lesepfad ohne Phaser-Import); --probe erzeugt aus synthetischem Pad-/Touch-Snapshot einen InputFrame ohne Phaser-Instanz, JSON nach ~/games/.evidence/m11-input-simframe/m11-input-simframe-probe.json. AE: beide Läufe rc=0, after-JSON committed (evidence), build+tests grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T21:30:33Z",
+      "updated": "2026-11-28T21:30:33Z"
+    },
+    {
+      "id": 14797,
+      "title": "m11-input-simframe K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-input-simframe.md fertig (Befunde, Hebel, Nachweise, Belegpfade), .lane-done im Worktree anlegen + committen. AE: git status sauber, .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerte.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T21:30:33Z",
+      "updated": "2026-11-28T21:30:33Z"
     }
   ]
 }
