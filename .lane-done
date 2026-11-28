@@ -1,0 +1,33 @@
+# Lane m10-v10-final-run — Endabnahme-Lauf + Doku (Abschluss per Supervisor-Steer „Abschlussbudget")
+
+## Zusammenfassung
+
+- **K1 fertig:** `scripts/m10-v10-final.mjs` (a378499d + Iteration 1: 5ae1d26e) — 30-min-Echtzeitlauf
+  am Gerät mit allen Toren: 6/6 Bosse 300–1800 s ±2 s, 6 Truhen, Sieg dawn, 0 JS-Fehler, FPS ≥ 60,
+  gfxinfo janky < 10 %, Heap-Tor = retained Heap über Szenen-Teardown (endMB nach Results + GC vs.
+  startMB nach Boot + GC, ≤ +15 %, 2 Läufe); In-run-Heap Minute 1→29 nur als gekennzeichnete
+  Beobachtung (Verfahrensanmerkung K4 aus docs/lanes/m10-inrun-tor-sweep.md). Renderer-Guard,
+  `--host`/`--m25` für die Host-Gegenprobe.
+- **K2 teilausgeführt:** Lauf 1 am Redmi Pad Pro (Build `11f929c7 17:14Z`, vor chunk-/blend-band-Fix):
+  **FPS avg 59,1** (min 53,3, rAF p95 16,8 ms), **gfxinfo janky 0 %** (0/172 383), **JS-Fehler FAIL:
+  849× `Texture key already in use: chunk_5_9`** (Hebel #13283 m10-ground-chunk-tex-dup). Content-/Heap-Tore
+  im Lauf 1 nicht bewertbar (Sim-Endpunkt knapp verfehlt → Skript-Iteration 1 fixt das). Lauf 2 abgebrochen
+  (Budget-Ende; Skript hing im Lock-Wartezustand — Mess-Sperre durch Parallel-Lanes dauerbelegt).
+- **K3 nicht ausgeführt** (Lock-Kontention); Rest als offene Karten #13710/#13711 (backlog).
+- **K4 teilausgewertet:** PASS janky, FAIL JS-Fehler + FPS (knapp), OFFEN Bosse/Truhen/dawn/Heap.
+  **Empfehlung an Lead: v1.0-Markierung NOCH NICHT** — erst verbindlicher Lauf 2 + chunk_5_9-Fix
+  (#13283) im Geräte-Build. Details: `docs/qa/v10-final-2026-11-28.md`.
+- Kein src/Code geändert (reine Mess-/Doku-Lane). Doc-Lint: 0 Funde in der neuen Doku
+  (`~/games/.evidence/m10-v10-final-run/doc-lint-v10-final-2026-11-28.json`).
+
+## Messwerte (Lauf 1, Beleg ~/games/.evidence/m10-v10-final-run/v10-final-device-run1.json)
+
+- FPS avg/min 59,1/53,3 · rAF p95/p99/worst 16,8/33,4/33,5 ms · janky 0 % (172 383 Frames)
+- Heap: Boot+GC 10,7 MB; Results nie erreicht → retained-Teardown-Tor offen · In-run-Beobachtung Minute 1: 16,9 MB
+- Thermik: Thermal Status 0, Akku 31,0 → 34,0 °C · 1 Recovery (WebView-Neustart w16)
+- Abnahme-Screenshots in git: `shots/abnahme/m10-v10-final-run1-{min05,min15,min25,chest}.png`
+
+## Offene Punkte
+
+- Verbindlicher Gerätelauf 2 + K3-Host-Gegenprobe + K4-Abschluss: Board-Karten **#13710**, **#13711**.
+- chunk_5_9-Fix (#13283) in den Geräte-Build — Blocker-Empfehlung an Lead/Disponent.
