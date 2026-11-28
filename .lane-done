@@ -1,0 +1,17 @@
+Lane m11-sim-view-bind — abgeschlossen 2026-11-28 (Karten #15792–#15795, je ein Commit).
+
+Anschluss an m11-split-events (Ausblick 1): S2-Sicht an den S1-Kern gebunden.
+- K1: src/sim/view.ts — EnemyCoreArrays = Pick<EnemySoA,…> aus src/sim/state.ts (typstark,
+  keine duplizierte Feldtypisierung); veraltete „S1 noch nicht vor“-Header korrigiert.
+- K2: src/sim/events.ts — SIM_EVENTS_TICK_HZ = SIM_TICK_HZ (eine Quelle, kleine
+  events.ts-Anpassung in der Doku begründet). Live-Takt UNVERÄNDERT (v1-Raster; 60-Hz-Umstellung
+  bleibt S3–S5-Tor) — Verhalten bitgleich.
+- K3: tests/sim-view-bind.test.ts — expectTypeOf-Bindung, Feld-Assertions am echten SoA,
+  Tick-Eine-Quelle inkl. Quelltext-Guard gegen Werte-Duplikate.
+- K4 Tore: tsc rc=0; npm test 265 Dateien / 2825 Tests, 0 fail; build rc=0 (382 ms);
+  sim-parity-guard rc=0 (Determinismus bitgleich, kein flock — sim-exakte Marken);
+  sim-render-guard grün (src/sim phaser/three-frei, hart).
+
+Kein Verhaltens-/Balance-Change, keine Messwerte (reine Typ-/Konstanten-Bindung).
+Offene Punkte: docs/lanes/m11-sim-view-bind.md (Live-Takt-Verschränkung = S3–S5, Export
+SIM_EVENTS_TICK_HZ bleibt bis S3-Migration bestehen).
