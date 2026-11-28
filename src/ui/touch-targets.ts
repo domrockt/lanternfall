@@ -34,3 +34,45 @@ export function fitTouchRect(
   const y = Math.round(clampAxis(cy, height, viewH));
   return { x, y, w: Math.round(width), h: Math.round(height) };
 }
+
+/**
+ * M11-ui-menu-touch K2: verbundene Treffer-Zone fuer eine Zeilenliste
+ * (z. B. Optionsmenue, Pitch < Mindest-Touchgroesse). Eine Zeilenliste mit
+ * Pitch < min kann niemals disjointe min-hohe Einzelzonen tragen — deshalb
+ * EINE Zone ueber die ganze Liste (w x rowCount*pitch, auf min vergroeßert,
+ * in der View gehalten). Der Tap wird per touchRowIndex der naechstgelegenen
+ * Zeile zugeordnet. Rein, testbar.
+ */
+export function fitTouchListZone(
+  cx: number,
+  listTop: number,
+  w: number,
+  rowCount: number,
+  pitch: number,
+  viewW: number,
+  viewH: number,
+  min = MIN_TOUCH_SIZE,
+  /** Abstand Zeilen-Anker → Band-Mitte (options-menu.ts: Zonen-Mitte y + 3). */
+  bandOffset = 3,
+): TouchRect {
+  const height = rowCount * pitch;
+  return fitTouchRect(cx, listTop + bandOffset + (height - pitch) / 2, w, height, viewW, viewH, min);
+}
+
+/**
+ * M11-ui-menu-touch K2: Zeilen-Index fuer einen Tap/Hover in der verbundenen
+ * Listen-Zone: naechstgelegene Zeile zum Band-Zentrum (listTop + i*pitch +
+ * bandOffset), geklemmt auf [0, rowCount-1]. Rein, testbar.
+ */
+export function touchRowIndex(
+  pointerY: number,
+  listTop: number,
+  rowCount: number,
+  pitch: number,
+  /** Abstand Zeilen-Anker → Band-Mitte (muss zu fitTouchListZone passen). */
+  bandOffset = 3,
+): number {
+  const firstCenter = listTop + bandOffset;
+  const index = Math.round((pointerY - firstCenter) / pitch);
+  return Math.min(rowCount - 1, Math.max(0, index));
+}

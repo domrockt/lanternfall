@@ -15,6 +15,7 @@ import {
   isOptionsBackRow,
   wrapRowIndex,
 } from "./options-core";
+import { fitTouchListZone, touchRowIndex } from "./touch-targets";
 import { menuRepeatTick, type MenuRepeatState } from "./menu-core";
 
 // Bestehende Importpfade (Szenen, Tests) bleiben gültig.
@@ -80,41 +81,55 @@ export class OptionsMenu {
     this.container.add(new PixelText(scene, cx, 42 + oy, "OPTIONEN", C.lantern, "center").setScale(2));
     this.container.add(new PixelText(scene, cx, 62 + oy, "PFEILE ODER MAUS - ENTER/ESC", C.bone, "center"));
 
-    // M10: Jede Zeile hat EINE zusammenhaengende Trefferflaeche ueber die volle
-    // Zeilenbreite und die ganze Zeilenhoehe (20 px Pitch). Die Flaechen beruehren
-    // sich, ueberlappen aber nicht - so trifft ein Tap nie die Nachbarzeile.
+    // M10: Jede Zeile hatte eine eigene Trefferflaeche (20 px Pitch). 
+    // M11-ui-menu-touch K2: 20 px sind unter der Mindest-Touchgroesse (44), und
+    // sechs disjointe 44-px-Zonen sind bei Pitch 20 geometrisch unmoeglich.
+    // Deshalb jetzt EINE verbundene Listen-Zone ueber alle Zeilen via
+    // fitTouchListZone (520 x 120 >= 44x44, in der View gehalten, disjoint) —
+    // identische Tap-Flaeche wie vorher, Tap/Hover wird per touchRowIndex der
+    // naechstgelegenen Zeile zugeordnet. Bewusst KEIN Pitch-Relayout (wuerde
+    // Panel-Layout + fremd-claimed Tests/Screenshots brechen, siehe Lane-Doku).
     const ROW_PITCH = 20;
+    const listTop = 84 + oy;
     for (let i = 0; i < OPTION_ROWS.length; i++) {
-      const y = 84 + oy + i * 20;
-      const rowZone = scene.add.rectangle(cx, y + 3, rowW, ROW_PITCH, PAL[C.nightMid], 0)
-        .setOrigin(0.5);
+      const y = listTop + i * ROW_PITCH;
       // Hintergrundfläche als sichtbarer Fokus-Streifen.
       const outline = scene.add.rectangle(cx, y + 3, rowW, 16, PAL[C.ink], 0)
         .setStrokeStyle(1, PAL[C.lantern]).setVisible(false);
       const label = new PixelText(scene, labelX, y, "", C.bone);
       const value = new PixelText(scene, valueX, y, "", C.candleWhite, "right");
-      this.container.add([rowZone, outline, label, value]);
-      rowZone.setInteractive({ useHandCursor: true });
-      rowZone.on("pointerover", (pointer: Phaser.Input.Pointer) => {
-        if (!hoverRowAllowed(pointer, this.openPointer)) return;
-        this.selected = i;
-        this.refresh();
-      });
-      rowZone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-        this.selected = i;
-        this.refresh();
-        if (isOptionsBackRow(i, OPTION_ROWS.length)) { this.close(); return; }
-        // Tap auf dem "<"-Glyph senkt, alles andere erhoeht/umschaltet.
-        const delta = arrowHitDelta(pointer.x, arrowL);
-        this.apply(i, delta);
-      });
-      this.interactives.push(rowZone);
+      this.container.add([outline, label, value]);
       if (i < OPTION_ROWS.length - 1) {
         this.container.add(new PixelText(scene, arrowL, y, "<", C.lantern, "center"));
         this.container.add(new PixelText(scene, arrowR, y, ">", C.lantern, "center"));
       }
       this.rows.push({ label, value, outline });
     }
+    const listZone = fitTouchListZone(cx, listTop, rowW, OPTION_ROWS.length, ROW_PITCH, W, H);
+    const rowZone = scene.add.rectangle(
+      listZone.x, listZone.y, listZone.w, listZone.h, PAL[C.nightMid], 0,
+    ).setOrigin(0.5);
+    this.container.add(rowZone);
+    const rowFromPointer = (pointer: Phaser.Input.Pointer): number =>
+      touchRowIndex(pointer.y, listTop, OPTION_ROWS.length, ROW_PITCH);
+    const hoverToRow = (pointer: Phaser.Input.Pointer): void => {
+      if (!hoverRowAllowed(pointer, this.openPointer)) return;
+      this.selected = rowFromPointer(pointer);
+      this.refresh();
+    };
+    rowZone.setInteractive({ useHandCursor: true });
+    rowZone.on("pointerover", hoverToRow);
+    rowZone.on("pointermove", hoverToRow);
+    rowZone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      const i = rowFromPointer(pointer);
+      this.selected = i;
+      this.refresh();
+      if (isOptionsBackRow(i, OPTION_ROWS.length)) { this.close(); return; }
+      // Tap auf dem "<"-Glyph senkt, alles andere erhoeht/umschaltet.
+      const delta = arrowHitDelta(pointer.x, arrowL);
+      this.apply(i, delta);
+    });
+    this.interactives.push(rowZone);
     // m10-menu-contrast-fixes K3: Footer stand auf H-14 und schnitt mit 465 px^2
     // in die Title-Hint-Zeile "ESC = PAUSE - O = OPTIONEN" (H-18) — der Knopf-
     // freie Slot direkt UEBER dem Hint-Block (H-50) ist overlap-frei zu allen

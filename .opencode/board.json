@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15281,
+  "next": 15285,
   "cards": [
     {
       "id": 1,
@@ -22484,6 +22484,96 @@
       ],
       "created": "2026-11-28T22:00:38Z",
       "updated": "2026-11-28T22:19:56Z"
+    },
+    {
+      "id": 15281,
+      "title": "m11-ui-menu-touch K1: Ist-Audit Hit-Zonen (360p/1080p/4K) → before.json",
+      "description": "Alle interaktiven Menü-Zonen (Title/Pause/Results/Credits/CharSelect-Buttons, Options-Zeilen) mit fitTouchRect bei 640x360@1/1920x1080@3/3840x2160@6 rechnen; Liste der Zonen < 44x44 logisch nach ~/games/.evidence/m11-ui-menu-touch/before.json. Abnahme: JSON mit echten fitTouchRect-Aufrufen, Befunde in docs/lanes/m11-ui-menu-touch.md.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:26:09Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Audit-Skript + before.json (echte fitTouchRect-Aufrufe)"
+        },
+        {
+          "at": "2026-11-28T22:30:45Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: before.json (54 Zonen, 18 <44, 0 Überlappungen) via echte fitTouchRect-Aufrufe; Commit 7623a861"
+        },
+        {
+          "at": "2026-11-28T22:39:10+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15196, Merge branch m11-ui-menu-touch"
+        }
+      ],
+      "created": "2026-11-28T22:26:02Z",
+      "updated": "2026-11-28T22:30:45Z"
+    },
+    {
+      "id": 15282,
+      "title": "m11-ui-menu-touch K2: Hit-Zonen ≥ 44x44 fixen (touch-targets.ts/options-menu.ts)",
+      "description": "Options-Zeilen (20 px Pitch) auf ≥ Mindest-Touchgröße heben ohne Nachbarelemente zu überlappen; Geometrie-Hebel in src/ui (pure Helfer + Adapter). Abnahme: after.json zeigt alle Zonen ≥44x44 logisch bei allen 3 Auflösungen, keine überlappenden Aktions-Zonen; npx tsc --noEmit + gezielte vitest-Läufe grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:33:27Z",
+          "by": "build",
+          "text": "todo → review: K2 fertig: fitTouchListZone+touchRowIndex (touch-targets.ts), options-menu.ts eine 520x120-Zone; after.json 0<44, 0 Overlaps; tsc+50 Tests grün; Commit 48bd89b5"
+        },
+        {
+          "at": "2026-11-28T22:39:10+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15197, Merge branch m11-ui-menu-touch"
+        }
+      ],
+      "created": "2026-11-28T22:26:02Z",
+      "updated": "2026-11-28T22:33:27Z"
+    },
+    {
+      "id": 15283,
+      "title": "m11-ui-menu-touch K3: Repeat/Pressed-Feedback belegen (menuRepeatTick-Serie)",
+      "description": "Repeat-First/Next-Raten + BUTTON_PRESSED_ALPHA prüfen: Serie echter menuRepeatTick-Aufrufe (Halten 1,2 s, Doppeltipp) zeigt keine Doppel-Auslösung, Abstände ≥ MENU_REPEAT_*; Feedback-Zahlen belegt. Abnahme: Zahlenbeleg in Lane-Doku, kein Wert-Tuning ohne Befund.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:33:27Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Repeat-Serie + Pressed-Feedback über echte menuRepeatTick/menuButtonVisual-Aufrufe belegen"
+        },
+        {
+          "at": "2026-11-28T22:35:24Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: repeat.json — Halten 1200ms 12 Feuer (200/100ms, 1/Tick), Doppel-Tipp [1,1,0], Stall kein Burst, Pressed 0.72; Commit 6de1e4bc"
+        },
+        {
+          "at": "2026-11-28T22:39:10+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15198, Merge branch m11-ui-menu-touch"
+        }
+      ],
+      "created": "2026-11-28T22:26:02Z",
+      "updated": "2026-11-28T22:35:24Z"
+    },
+    {
+      "id": 15284,
+      "title": "m11-ui-menu-touch K4: Doku-Tabelle + .lane-done",
+      "description": "Tabelle Element → Vorher/Nachher (px) → Grund in docs/lanes/m11-ui-menu-touch.md; offene Punkte (szene-fixbare Layout-Befunde) dokumentiert; npm run build + npm test einmal grün; .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:35:24Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Doku-Tabelle, einmal Build+Tests, Abnahme-Shot Optionsmenü, .lane-done"
+        },
+        {
+          "at": "2026-11-28T22:39:10+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15284, Merge branch m11-ui-menu-touch (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-28T22:26:02Z",
+      "updated": "2026-11-28T22:35:24Z"
     }
   ]
 }
