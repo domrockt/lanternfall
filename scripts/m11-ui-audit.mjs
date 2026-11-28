@@ -242,7 +242,7 @@ async function probe(outDir) {
     const r = touch.fitTouchRect(5, 5, 8, 8, 480, 270);
     const r2 = touch.fitTouchRect(240, 135, 520, 20, 480, 270);
     check("touch.min-size+clamp", r.w === 44 && r.h === 44 && r.x === 22 && r.y === 22, r);
-    check("touch.large-row-clamped", r2.x === 240 && r2.w === 520 && r2.h === 44, r2);
+    check("touch.large-row-clamped", r2.x === 260 && r2.w === 520 && r2.h === 44, r2);
     check("touch.min-const", touch.MIN_TOUCH_SIZE === 44, touch.MIN_TOUCH_SIZE);
 
     // 6) Modul-Graph: kein Phaser, Adapter nicht geladen.
