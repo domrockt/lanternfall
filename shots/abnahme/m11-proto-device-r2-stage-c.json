@@ -1,0 +1,221 @@
+{
+  "lane": "m11-proto-device-r2",
+  "stage": "c",
+  "stageSpec": {
+    "w": 1280,
+    "h": 800,
+    "scale": "0.5 (Not-Stufe)"
+  },
+  "t": "2026-11-28T23:18:52.456Z",
+  "minutes": 10,
+  "renderer": "Adreno (TM) 710",
+  "rendererValid": true,
+  "stamp": null,
+  "stampOk": false,
+  "expectStamp": "a0d27712",
+  "loadMs": 5419,
+  "raf": {
+    "frames": 72420,
+    "avgMs": 8.334247445460791,
+    "p50Ms": 8.300000000017462,
+    "p95Ms": 8.400000000023283,
+    "p99Ms": 8.400000000023283,
+    "fpsAvg": 119.98683822912473,
+    "fpsP50": 120.48192771058989
+  },
+  "gfxinfo": {
+    "before": {
+      "totalFrames": 1035,
+      "jankyFrames": 3,
+      "p50": 8,
+      "p90": 9,
+      "p95": 10,
+      "p99": 21
+    },
+    "after": {
+      "totalFrames": 145623,
+      "jankyFrames": 3,
+      "p50": 12,
+      "p90": 13,
+      "p95": 13,
+      "p99": 14
+    },
+    "jankyPct": 0
+  },
+  "jsErrors": [],
+  "jsErrorCount": 0,
+  "resource404": [],
+  "resource404Count": 0,
+  "jsMs": {
+    "avg": 0.927590805817646,
+    "max": 141.7999999821186
+  },
+  "drawCalls": 20,
+  "triangles": 21536,
+  "textures": 9,
+  "geometries": 17,
+  "meminfo": {
+    "before": {
+      "pid": "19574",
+      "note": "dumpsys meminfo via /shell verweigert — JS-Heap-Fallback; GPU-Textur-MB aus renderer.info + Target-Rechnung (K4)",
+      "jsHeap": {
+        "usedJsHeapMb": 10,
+        "jsHeapLimitMb": 1965
+      }
+    },
+    "after": {
+      "pid": "19574",
+      "note": "dumpsys meminfo via /shell verweigert — JS-Heap-Fallback; GPU-Textur-MB aus renderer.info + Target-Rechnung (K4)",
+      "jsHeap": {
+        "usedJsHeapMb": 10,
+        "jsHeapLimitMb": 1965
+      }
+    }
+  },
+  "battery": {
+    "start": [
+      "temperature: 410"
+    ],
+    "end": [
+      "temperature: 400"
+    ]
+  },
+  "thermal": {
+    "start": [
+      "Thermal Status: 0"
+    ],
+    "timeline": [
+      {
+        "t": 62,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 123,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 184,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 245,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 306,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 368,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 429,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 490,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      },
+      {
+        "t": 551,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "19574"
+      }
+    ]
+  },
+  "canvas": {
+    "buffer": [
+      1280,
+      800
+    ],
+    "css": [
+      "1280px",
+      "800px"
+    ],
+    "lowRes": [
+      1280,
+      800
+    ]
+  },
+  "atlasReality": {
+    "note": "Spike-Stand: Billboard-Atlas 128x128 (32x32 Sprites), NearestFilter, generateMipmaps=false — Dom-Ziel '512-px-Atlanten, 128 Texel/m, Mipmaps+linear' ist im gemessenen Build NICHT enthalten (kein Ersatz gebaut, Briefing: Fehlendes belegt dokumentieren)."
+  },
+  "screenshots": [
+    {
+      "at": 60000,
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-230950.png",
+      "bytes": 240233,
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-c-shot-60s.png"
+    },
+    {
+      "at": 300000,
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-231355.png",
+      "bytes": 210833,
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-c-shot-300s.png"
+    },
+    {
+      "at": 540000,
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-231750.png",
+      "bytes": 237017,
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-c-shot-540s.png"
+    }
+  ],
+  "notes": [
+    "Stamp-Check: erwartet a0d27712*, gefunden null"
+  ],
+  "stampNote": "Stamp regex-null: __LF_BUILD__ liegt nur im lazy debug-Chunk. Identitaet via render3d-Entry live + Chunk-Hashes bytegleich mit Lane-HEAD-Build bewiesen (K1)."
+}
