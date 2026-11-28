@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15704,
+  "next": 15788,
   "cards": [
     {
       "id": 1,
@@ -23248,6 +23248,42 @@
       ],
       "created": "2026-11-28T23:27:37Z",
       "updated": "2026-11-28T23:37:15Z"
+    },
+    {
+      "id": 15784,
+      "title": "m11-split-systems-2 K1: src/sim/systems-combat.ts (phaser-frei)",
+      "description": "lane #15611 (m11-split-systems-2) — M11 S3-2 (Plan v2 S4, Karte 7): Kampf-/Projektil-Kern als reine Funktionen nach src/sim/systems-combat.ts — Projektil-Kinematik (Life-Decay, Homing-Turn 3/6 rad/s phoenix/sonst, Integration), Treffer-Test, Schadensanwendung (Boss-Enrage >20s +10%/s, Crit-Roll, Kill-Erkennung), Knockback-Mass-Clamp 0.6..2.5 — Op-für-Op-Kopien der v1-Logik aus CombatSystem.ts (m10-Stand), phaser/three-frei. AE: npx tsc rc=0, Suite 0 fail, Import-Guard grün.",
+      "column": "review",
+      "notes": [],
+      "created": "2026-11-28T23:48:34Z",
+      "updated": "2026-11-28T23:48:34Z"
+    },
+    {
+      "id": 15785,
+      "title": "m11-split-systems-2 K2: CombatSystem/ProjectilePool → Adapter",
+      "description": "lane #15612 (m11-split-systems-2) — Verbleibende v1-Seite wird Adapter: updateProjectiles/hitEnemy rufen die Sim-Funktionen aus K1 auf (Events: FX/Sprites/DamageNumbers/Audio bleiben draußen). Run.ts bleibt unberührt. AE: Verhalten bitgleich (Test K3), grep-Beleg Umrechnungsstelle nur src/sim/units.ts, tsc rc=0.",
+      "column": "review",
+      "notes": [],
+      "created": "2026-11-28T23:48:34Z",
+      "updated": "2026-11-28T23:48:34Z"
+    },
+    {
+      "id": 15786,
+      "title": "m11-split-systems-2 K3: Tore — Tests + Determinismus",
+      "description": "lane #15613 (m11-split-systems-2) — tests/sim-combat.test.ts: Bitgleichheit Sim-Pfad vs. unveränderte v1-Referenzkopie, Konstanten-Drift-Schutz, Import-Guard. Tore: npm test 0 fail, npm run build rc=0, Determinismus 3 Seeds x 2 Reps bitgleich zur v1-Baseline (ohne generatedAt), Golden Frames unverändert. Abbruch bei Differenz, Tor nicht abschwächen.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-28T23:48:34Z",
+      "updated": "2026-11-28T23:48:34Z"
+    },
+    {
+      "id": 15787,
+      "title": "m11-split-systems-2 K4: Doku + .lane-done",
+      "description": "lane #15614 (m11-split-systems-2) — docs/lanes/m11-split-systems-2.md (Migrationstand, Belegpfade, was folgt: systems-3 Wellen/Boss/Truhe/XP) + .lane-done im Worktree-Wurzelverzeichnis, committed.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-28T23:48:34Z",
+      "updated": "2026-11-28T23:48:34Z"
     }
   ]
 }
