@@ -10,14 +10,17 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     maxLevel: 8,
     implemented: true,
     iconColor: 18,
+    // m11-weapons-identity K2: Kurvenform = Tempo/Durchschlag (Feuerrate fällt 0,90→0,50,
+    // Funken 1→4, Pierce 0→3). Jede Stufe ≥ +25 % DPS-Proxy (vorher +23–31 % bei den
+    // "+Schaden"-Stufen). L8 unverändert (Korridor-Pin m10-mira-dps-corridor).
     levels: [
       { level: 1, damage: 10, cooldown: 0.90, count: 1, pierce: 0, speed: 190, knockback: 26, note: "1 Funke" },
-      { level: 2, damage: 12, cooldown: 0.85, count: 1, pierce: 0, speed: 195, knockback: 27, note: "+Schaden" },
-      { level: 3, damage: 14, cooldown: 0.80, count: 2, pierce: 0, speed: 200, knockback: 28, note: "+1 Funke" },
-      { level: 4, damage: 16, cooldown: 0.75, count: 2, pierce: 1, speed: 205, knockback: 30, note: "Durchschlag 1" },
-      { level: 5, damage: 19, cooldown: 0.70, count: 2, pierce: 1, speed: 210, knockback: 32, note: "+Schaden" },
-      { level: 6, damage: 22, cooldown: 0.65, count: 3, pierce: 2, speed: 215, knockback: 34, note: "+1 Funke" },
-      { level: 7, damage: 25, cooldown: 0.60, count: 3, pierce: 2, speed: 220, knockback: 36, note: "+Schaden" },
+      { level: 2, damage: 12, cooldown: 0.78, count: 1, pierce: 0, speed: 195, knockback: 27, note: "+Feuerrate" },
+      { level: 3, damage: 14, cooldown: 0.72, count: 2, pierce: 0, speed: 200, knockback: 28, note: "+1 Funke" },
+      { level: 4, damage: 16, cooldown: 0.68, count: 2, pierce: 1, speed: 205, knockback: 30, note: "Durchschlag 1" },
+      { level: 5, damage: 19, cooldown: 0.60, count: 2, pierce: 1, speed: 210, knockback: 32, note: "+Schaden, +Tempo" },
+      { level: 6, damage: 22, cooldown: 0.55, count: 3, pierce: 2, speed: 215, knockback: 34, note: "+1 Funke, Durchschlag 2" },
+      { level: 7, damage: 25, cooldown: 0.50, count: 3, pierce: 2, speed: 220, knockback: 36, note: "Max-Tempo" },
       { level: 8, damage: 28, cooldown: 0.50, count: 4, pierce: 3, speed: 230, knockback: 40, note: "4 Funken, Durchschlag 3" },
     ],
   },
@@ -29,15 +32,19 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     maxLevel: 8,
     implemented: true,
     iconColor: 6,
+    // m11-weapons-identity K2: Kurvenform = Fläche (Radius 56→94, +8/Stufe statt +4) plus
+    // Schaden. L7 war die schwächste Stufe des Spiels (+19 %) — jetzt +22 %. L8 leicht
+    // über Baseline (Proxy 180→206, +14 %): DPS-Anteil im Harness-Lauf 0,2–0,3 %, kein
+    // Korridor-Risiko; Radius 94 macht die Fläche zur Signatur vor dem Zornpendel.
     levels: [
       { level: 1, damage: 19, cooldown: 1.10, radius: 56, knockback: 55, note: "Halbkreis" },
-      { level: 2, damage: 23, cooldown: 1.05, radius: 60, knockback: 57 },
-      { level: 3, damage: 27, cooldown: 1.00, radius: 64, knockback: 59, note: "+Fläche" },
-      { level: 4, damage: 31, cooldown: 0.95, radius: 68, knockback: 62 },
-      { level: 5, damage: 36, cooldown: 0.90, radius: 72, count: 2, knockback: 66, note: "beidseitig" },
-      { level: 6, damage: 42, cooldown: 0.85, radius: 76, count: 2, knockback: 70 },
-      { level: 7, damage: 47, cooldown: 0.80, radius: 80, count: 2, knockback: 74 },
-      { level: 8, damage: 54, cooldown: 0.72, radius: 85, count: 2, knockback: 80, note: "Zornschwung" },
+      { level: 2, damage: 23, cooldown: 1.06, radius: 60, knockback: 58 },
+      { level: 3, damage: 27, cooldown: 0.98, radius: 66, knockback: 61, note: "+Fläche" },
+      { level: 4, damage: 32, cooldown: 0.91, radius: 74, knockback: 64, note: "+Fläche" },
+      { level: 5, damage: 38, cooldown: 0.85, radius: 78, count: 2, knockback: 68, note: "beidseitig" },
+      { level: 6, damage: 44, cooldown: 0.80, radius: 82, count: 2, knockback: 72 },
+      { level: 7, damage: 51, cooldown: 0.76, radius: 88, count: 2, knockback: 76, note: "+Fläche" },
+      { level: 8, damage: 60, cooldown: 0.70, radius: 94, count: 2, knockback: 88, note: "Zornschwung" },
     ],
   },
   frost: {
@@ -48,15 +55,19 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     maxLevel: 8,
     implemented: true,
     iconColor: 8,
+    // m11-weapons-identity K2: Kurvenform = Kontrolle (Slow +0,05/Stufe statt +0,03,
+    // Freeze +0,1/Stufe statt +0,05, Radius +5–6/Stufe statt +4). Schaden/Rate wachsen
+    // mit (jede Stufe ≥ +26 % DPS-Proxy). L8 slow 0,60/freeze 1,1 → Ewiger Winter
+    // überbietet beides klar (0,65/1,2, K3).
     levels: [
       { level: 1, damage: 6, cooldown: 2.40, radius: 38, slow: 0.25, freeze: 0.3 },
-      { level: 2, damage: 8, cooldown: 2.30, radius: 42, slow: 0.28, freeze: 0.35 },
-      { level: 3, damage: 10, cooldown: 2.20, radius: 46, slow: 0.30, freeze: 0.4 },
-      { level: 4, damage: 12, cooldown: 2.10, radius: 50, slow: 0.33, freeze: 0.5 },
-      { level: 5, damage: 15, cooldown: 2.00, radius: 55, slow: 0.36, freeze: 0.6 },
-      { level: 6, damage: 18, cooldown: 1.90, radius: 60, slow: 0.40, freeze: 0.7 },
-      { level: 7, damage: 22, cooldown: 1.80, radius: 66, slow: 0.44, freeze: 0.8 },
-      { level: 8, damage: 27, cooldown: 1.65, radius: 72, slow: 0.50, freeze: 1.0 },
+      { level: 2, damage: 8, cooldown: 2.25, radius: 43, slow: 0.30, freeze: 0.4 },
+      { level: 3, damage: 10, cooldown: 2.10, radius: 48, slow: 0.35, freeze: 0.5 },
+      { level: 4, damage: 12, cooldown: 2.00, radius: 54, slow: 0.40, freeze: 0.6 },
+      { level: 5, damage: 15, cooldown: 1.90, radius: 60, slow: 0.45, freeze: 0.7 },
+      { level: 6, damage: 18, cooldown: 1.80, radius: 66, slow: 0.50, freeze: 0.8 },
+      { level: 7, damage: 22, cooldown: 1.70, radius: 72, slow: 0.55, freeze: 0.9 },
+      { level: 8, damage: 27, cooldown: 1.60, radius: 78, slow: 0.60, freeze: 1.1 },
     ],
   },
   thorn: {

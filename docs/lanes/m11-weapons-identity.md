@@ -100,3 +100,29 @@ Hauptlauf-Vorher (6 Runs, autoPlay, kein god, 30x — `~/games/.evidence/m11-wea
 **Korridor Vorher: Endlevel 32–35 (Ziel 25–40 ✓), Boss-Dauern 23–50 s (Ziel 20–60 ✓).**
 Das ist der verbindliche Vorher-Maßstab für K4: kein Seed darf nach der Schärfung
 aus Endlevel 25–40 driften, kein Boss-Kampf unter 20 s.
+
+## K2 Schärfung Waffen 1–3 (ember/flail/frost), 2026-11-28 — Commit nach Messung
+
+Kurvenform je Waffe (Identität statt gleichförmiger Anstieg):
+- **ember = Tempo/Durchschlag:** Feuerrate 0,90→0,50 s, Funken 1→4, Pierce 0→3.
+  L2/L5/L7 von +27/+27/+23 % auf +39/+35/+25 % DPS-Proxy gehoben (Feuerrate koppeln).
+- **flail = Fläche:** Radius 56→94 (+8/Stufe statt +4), L8 60 Schaden/0,70 s/Rad 94
+  (Proxy 180→206, +14 %; DPS-Anteil im Vorher-Lauf 0,2–0,3 %, kein Korridor-Risiko).
+  L7 (vorher schwächste Stufe, +19 %) jetzt +22 %.
+- **frost = Kontrolle:** Slow +0,05/Stufe (0,25→0,60), Freeze +0,1/Stufe (0,3→1,1),
+  Radius +5–6/Stufe (38→78). Vorher Slow +0,03/Stufe, Freeze +0,05 — L1 spielte sich
+  wie L4.
+
+### Vorher/Nachher je Stufe (DPS-Proxy, Sprung in %)
+
+| Waffe | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 |
+|---|---|---|---|---|---|---|---|---|
+| ember | 11,1 → 11,1 | 14,1 (+27) → **15,4 (+39)** | 35,0 (+148) → **38,9 (+153)** | 64,0 (+83) → **70,6 (+82)** | 81,4 (+27) → **95,0 (+35)** | 203,1 (+149) → **240,0 (+153)** | 250,0 (+23) → **300,0 (+25)** | 560,0 (unverändert) |
+| flail | 20,7 → 20,7 | 26,3 (+27) → **26,0 (+26)** | 32,4 (+23) → **33,1 (+27)** | 39,2 (+21) → **42,2 (+28)** | 96,0 (+145) → **107,3 (+154)** | 118,6 (+24) → **132,0 (+23)** | 141,0 (**+19**) → **161,1 (+22)** | 180,0 (+28) → **205,7 (+28)** |
+| frost | 2,5 → 2,5 | 3,5 (+39) → **3,6 (+42)** | 4,5 (+31) → **4,8 (+34)** | 5,7 (+26) → **6,0 (+26)** | 7,5 (+31) → **7,9 (+32)** | 9,5 (+26) → **10,0 (+27)** | 12,2 (+29) → **12,9 (+29)** | 16,4 (+34) → **16,9 (+30)** |
+
+Signatur-Parameter je Stufe sichtbar geändert: ember L2/L5/L7 Tempo, flail L2–L8
+Radius/Knockback, frost L2–L8 Slow/Freeze/Radius. Keine Stufe mehr unter +22 % DPS-Proxy
+*und* ohne Parameteränderung (Vorher: 5 solcher Stufen). L8-Werte: ember unverändert
+(Korridor-Pin), flail +14 % (Nebelwaffe, Anteil 0,2–0,3 %), frost Proxy +3 %.
+Belege: Audit-Skript-Ausgabe + `npx vitest run tests/{data,evolution,data-ssot,charstats-ssot}.test.ts` (36 grün).
