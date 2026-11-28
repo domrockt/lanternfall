@@ -1,5 +1,11 @@
-import Phaser from "phaser";
+// FRAMEWORK-ADAPTER (m11-audio-decouple K3): Phaser wird NUR als Typquelle
+// importiert (import type — zur Laufzeit wird dieses Modul nicht geladen).
+// Runtime-Phaser kommt ausschließlich als injiziertes `game`-Objekt herein
+// (initAudio/static preload, unten markiert); der Kern spricht über den
+// frameworkfreien SoundSink-Vertrag (src/audio/sink.ts).
+import type Phaser from "phaser";
 import { getSettings, setSettings } from "./settings";
+import type { SoundHandle, SoundSink } from "./sink";
 import {
   effectiveVolume, newMixerState, notePlayed, releaseVoice, planPlay,
   activeVolumeSum, limiterGain, pickupDampGain, audioBudgetFor, PRIORITY,
@@ -16,7 +22,7 @@ export { SFX_CONFIG, SFX_KEYS, WEAPON_SFX_IDS, EVOLUTION_SFX_IDS };
 
 /** Eine wiederverwendete SFX-Stimme. `token` schuetzt vor Doppel-Freigabe. */
 interface Voice {
-  sound: Phaser.Sound.BaseSound;
+  sound: SoundHandle;
   busy: boolean;
   token: number;
   /** Aktuelle effektive Lautstärke (für Limiter-Rücknahme). */
@@ -38,7 +44,7 @@ export class AudioSystem {
   readonly game: Phaser.Game;
   private mixer: MixerState = newMixerState();
   private sfxPlayed = 0;
-  private music: Phaser.Sound.BaseSound | null = null;
+  private music: SoundHandle | null = null;
   private musicTrack: "run" | "boss" | "none" = "none";
   private muted = false;
   private failed = false;
@@ -66,6 +72,17 @@ export class AudioSystem {
   constructor(game: Phaser.Game) {
     this.game = game;
     this.sfxVolume = getSettings().sfx;
+  }
+
+  /**
+   * FRAMEWORK-ADAPTER (m11-audio-decouple K3): einziger Phaser-kennender
+   * Runtime-Pfad. `game.sound` erfüllt den SoundSink-Vertrag (src/audio/sink.ts)
+   * strukturell — gleiche add()-Methode, gleiche Argumente, kein Verhaltens-
+   * wechsel. Ein künftiger Three.js-/Node-Sink implementiert SoundSink und
+   * tauscht nur initAudio/Adapter aus, nicht die Mixer-Logik.
+   */
+  private get sink(): SoundSink {
+    return this.game.sound as unknown as SoundSink;
   }
 
   tick(nowMs?: number): void {
@@ -122,14 +139,14 @@ export class AudioSystem {
           for (const v of list) {
             if (!v.busy || v === voice) continue;
             v.vol *= scale;
-            (v.sound as unknown as { setVolume(v: number): void }).setVolume(v.vol);
+            v.sound.setVolume(v.vol);
           }
         }
         vol *= scale;
       }
       voice.vol = vol;
       voice.startedAt = this.mixer.now;
-      (voice.sound as unknown as { setVolume(v: number): void }).setVolume(vol);
+      voice.sound.setVolume(vol);
       // Wiederverwendete NoteOptions statt Objekt-Literal je Play.
       const noteOpts = this.noteOpts;
       noteOpts.volume = vol;
@@ -182,7 +199,9 @@ export class AudioSystem {
     if (!factory) {
       factory = () => {
         try {
-          const sound = this.game.sound.add(SFX_KEYS[id], { volume: 0 });
+          // Über den SoundSink-Vertrag statt direkt über game.sound (Adapter).
+          const sound = this.sink.add(SFX_KEYS[id], { volume: 0 });
+          if (!sound) return null;
           const voice: Voice = { sound, busy: false, token: 0, vol: 0, startedAt: 0 };
           // Listener-Batching (K2): complete/stop EINMALIG je Stimme statt
           // 2x once je Play (EventEmitter3 alloziert je once einen Wrapper).
@@ -228,7 +247,9 @@ export class AudioSystem {
     const settings = getSettings();
     try {
       const key = track === "boss" ? MUSIC_KEYS.boss : MUSIC_KEYS.run;
-      const sound = this.game.sound.add(key, { loop: true, volume: settings.music * 0.55 });
+      // SoundSink-Vertrag (Adapter); null → behandelt wie fehlgeschlagener Start.
+      const sound = this.sink.add(key, { loop: true, volume: settings.music * 0.55 });
+      if (!sound) throw new Error("Sound-Sink lieferte kein Handle");
       sound.play();
       this.music = sound;
     } catch {
@@ -249,7 +270,7 @@ export class AudioSystem {
   applyVolumes(): void {
     const settings = getSettings();
     try {
-      if (this.music) (this.music as unknown as { volume: number }).volume = settings.music * 0.55;
+      if (this.music) this.music.setVolume(settings.music * 0.55);
     } catch { /* ignore */ }
   }
 
@@ -283,7 +304,7 @@ export class AudioSystem {
     };
   }
 
-  /** Einmal beim Boot: alle WAVs laden. */
+  /** Einmal beim Boot: alle WAVs laden. [FRAMEWORK-ADAPTER m11-audio-decouple] */
   static preload(scene: Phaser.Scene): void {
     for (const key of Object.values(SFX_KEYS)) {
       if (!scene.cache.audio.exists(key)) scene.load.audio(key, `sfx/${key}.wav`);
@@ -296,6 +317,8 @@ export class AudioSystem {
 
 let instance: AudioSystem | null = null;
 
+/** Boot-Adapter: konstruiert das AudioSystem am injizierten Phaser.Game.
+ * [FRAMEWORK-ADAPTER m11-audio-decouple — einzige Runtime-Ankoppelung an Phaser] */
 export function initAudio(game: Phaser.Game): AudioSystem {
   instance = new AudioSystem(game);
   // Persistierter Master-Mute gilt sofort nach dem Laden.

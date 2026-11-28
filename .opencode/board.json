@@ -21503,25 +21503,36 @@
       "id": 14774,
       "title": "m11-audio-decouple K2: Vertrag src/audio/sink.ts",
       "description": "Neue reine Datei src/audio/sink.ts: Typen SoundHandle/SoundSink-Vertrag ohne Framework-Importe; SoundRequest/NoteOptions als Re-Export aus mixing.ts (reine Logik-SSOT bleibt). AK: sink.ts importiert nur aus src/audio (mixing/options), tsc grün.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T21:36:02Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Vertragsdatei src/audio/sink.ts."
+        },
+        {
+          "at": "2026-11-28T21:36:25Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig, Commit 7e7ed762. sink.ts: nur Typen, Importe ausschließlich aus src/audio/mixing + src/audio/options; tsc --noEmit rc=0."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:36:02Z"
+      "updated": "2026-11-28T21:36:25Z"
     },
     {
       "id": 14775,
       "title": "m11-audio-decouple K3: Minimal-Refactor AudioSystem",
       "description": "AudioSystem.ts: Phaser-Runtime-Abhängigkeit entfernen (import type statt value import); Phaser nur noch an markierter Adapterstelle (Konstruktor/initAudio/preload + game.sound-Zugriff über SoundSink-Getter). Kein Verhaltenswechsel (Options, Voice-Budgets, Cooldowns bitgleich). AK: npx tsc --noEmit grün, gezielte Audio-Tests grün, Diff klein.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:36:25Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Minimal-Refactor AudioSystem.ts auf SoundSink-Vertrag, Phaser nur type-only an Adapterstelle."
+        }
+      ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:33:35Z"
+      "updated": "2026-11-28T21:36:25Z"
     },
     {
       "id": 14776,
