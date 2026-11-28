@@ -247,10 +247,10 @@ const evaluateRunGates = (run) => {
     { gate: "bosses-defeated", ok: defeated >= 6, actual: defeated, target: ">= 6" },
     { gate: "chests-6", ok: chests >= CHEST_TARGET, actual: chests, target: `>= ${CHEST_TARGET}` },
     { gate: "victory-dawn", ok: reason === "dawn", actual: reason, target: "dawn" },
-    { gate: "js-errors-0", ok: run.jsErrors.length === 0, actual: run.jsErrors.length, target: 0 },
+    { gate: "js-errors-0", ok: run.jsErrors.total === 0, actual: run.jsErrors.total, target: 0, detail: run.jsErrors.unique.length ? `Hauptmeldungen: ${run.jsErrors.unique.slice(0, 2).map((u) => `${u.count}x "${u.message}"`).join(", ")}` : undefined },
     { gate: "fps-avg", ok: run.fpsAvg !== null && run.fpsAvg >= FPS_TARGET, actual: run.fpsAvg, target: `>= ${FPS_TARGET}` },
     { gate: "gfxinfo-janky", ok: run.jankyPct !== null && run.jankyPct < JANKY_TARGET_PCT, actual: run.jankyPct, target: `< ${JANKY_TARGET_PCT} %`, note: host ? "Host: gfxinfo nicht verfügbar (Android dumpsys) — Tor nur im Gerätelauf bewertet" : undefined },
-    { gate: "heap-retained-teardown", ok: delta !== null && delta <= HEAP_TARGET_PCT, actual: delta, target: `strikt <= +${HEAP_TARGET_PCT} % (endMB nach Results+GC vs. startMB nach Boot+GC)`, observation: run.heapInrun },
+    { gate: "heap-retained-teardown", ok: run.resultsReached && delta !== null && delta <= HEAP_TARGET_PCT, actual: delta, target: `strikt <= +${HEAP_TARGET_PCT} % (endMB nach Results+GC vs. startMB nach Boot+GC)`, observation: run.heapInrun, note: run.resultsReached ? undefined : "Results-Szene nicht erreicht — Szenen-Teardown nicht passiert, Tor nicht bewertbar" },
   ];
   return { gates, failures: gates.filter((g) => !g.ok).map((g) => g.gate), passed: gates.every((g) => g.ok) };
 };
@@ -304,7 +304,9 @@ for (let r = 1; r <= (m25 ? 1 : runs); r++) {
   }
   const heapStart = await heapAt();
   await setupRun();
-  const N = m25 ? windows : minutes * 6;
+  // Sim-Zeit hinkt der Wandzeit hinterher (dt-Klemmung bei ~59-60 FPS, Recoveries):
+  // bis zu 8 Extra-Minuten laufen lassen, bis das Run-Ende (Results) erreicht ist.
+  const N = m25 ? windows : minutes * 6 + 48;
   const samples = [];
   const statusPolls = [];
   let chestShot = null;
@@ -334,7 +336,7 @@ for (let r = 1; r <= (m25 ? 1 : runs); r++) {
       }
     }
     if (!win) { console.log(`  w${w} endgültig fehlgeschlagen`); break; }
-    samples.push({ window: w, elapsedMin: Math.round((w * WINDOW_SECS) / 60 * 10) / 10, ...win });
+    samples.push({ window: w, elapsedMin: Math.round((w * WINDOW_SECS) / 60 * 10) / 10, ...win, stats: { time: win.statsAfter?.time ?? null, bossesSpawned: win.statsAfter?.bossesSpawned ?? [], bossesDefeated: win.statsAfter?.bossesDefeated ?? 0, chestsDropped: win.statsAfter?.chestsDropped ?? 0, dawn: win.statsAfter?.dawn ?? false, kills: win.statsAfter?.kills ?? null, level: win.statsAfter?.level ?? null } });
     const s = win.statsAfter;
     console.log(`w${w} (${samples[samples.length - 1].elapsedMin} min): fps=${win.window.fps} janky=${win.gfxinfo?.jankyPct ?? "n/a"}% p95=${win.window.p95}ms enemies=${win.window.avgEnemies} bosses=${(s?.bossesSpawned ?? []).length} chests=${s?.chestsDropped}${win.window.aborted ? " ABORTED(run-end)" : ""}`);
 
@@ -376,16 +378,55 @@ for (let r = 1; r <= (m25 ? 1 : runs); r++) {
       console.log(`  status: ${(st.thermal || []).join(" ")} | ${(st.battery || []).join(" ")}`);
     }
   }
+  // Results-Szene abwarten (bis zu 8 min), wenn der Sim-Endpunkt beim Fensterende noch nicht da war.
+  let resultsReached = false;
+  const sceneOf = () => page.evaluate(() => window.__lf?.state?.()?.scene ?? "unknown");
+  for (let i = 0; i < 48 && !resultsReached; i++) {
+    if ((await sceneOf()) === "results") { resultsReached = true; break; }
+    await sleep(10000);
+  }
+  if (resultsReached) {
+    resultReason = await page.evaluate(() => {
+      try { return window.__game.scene.getScene("results").result?.reason ?? null; } catch { return null; }
+    });
+    final = await page.evaluate(() => window.__lf.finalState());
+    const p = await shot(`${host ? "host" : "m10-v10-final"}-${label}-result`);
+    if (p) console.log(`  screenshot (Ergebnis) -> ${p}`);
+  }
+  const endScene = await sceneOf().catch(() => "unknown");
+  // retained Heap NACH Szenen-Teardown (Results + GC) — Tor-Definition.
   const heapEnd = await heapAt();
+  // Letzter bekannter Run-Zustand als Fallback (finalState existiert erst nach endRun).
+  const lastStats = samples.length ? samples[samples.length - 1].stats : null;
+  if (!final && lastStats) {
+    final = {
+      bossesSpawned: lastStats.bossesSpawned ?? [],
+      bossesDefeated: lastStats.bossesDefeated ?? 0,
+      chestsDropped: lastStats.chestsDropped ?? 0,
+      dawn: lastStats.dawn ?? false,
+      time: lastStats.time ?? null,
+      kills: lastStats.kills ?? null,
+      level: lastStats.level ?? null,
+    };
+  }
   const fpsVals = samples.map((x) => x.window.fps).filter((v) => Number.isFinite(v));
   const jankyFramesAgg = samples.reduce((a, x) => a + (x.gfxinfo?.diffJanky ?? 0), 0);
   const jankyTotalAgg = samples.reduce((a, x) => a + (x.gfxinfo?.diffFrames ?? 0), 0);
   if (!final) final = await page.evaluate(() => { try { return window.__lf.finalState(); } catch { return null; } }).catch(() => null);
+  // JS-Fehler dedupliziert (849x derselbe Text would bloat the JSON) — Summe + eindeutige Meldungen.
+  const errCounts = {};
+  for (const e of errors) errCounts[e] = (errCounts[e] ?? 0) + 1;
+  const jsErrorSummary = {
+    total: errors.length,
+    unique: Object.entries(errCounts).map(([message, count]) => ({ message, count })).sort((a, b) => b.count - a.count),
+  };
   const run = {
     label,
     startMB: heapStart,
     endMB: heapEnd,
     heap: { startMB: heapStart, endMB: heapEnd },
+    resultsReached,
+    endScene,
     heapInrun: { minute1MB: heapMinute1, minute29MB: heapMinute29, note: "Beobachtung (instabil, GC-Sägezahn) — NICHT als Tor (Befund B2 Nachabnahme G / m10-inrun-tor-sweep)" },
     final: final ? { bossesSpawned: final.bossesSpawned, bossesDefeated: final.bossesDefeated, chestsDropped: final.chestsDropped, dawn: final.dawn, time: final.time, kills: final.kills, level: final.level } : null,
     resultReason,
@@ -395,7 +436,7 @@ for (let r = 1; r <= (m25 ? 1 : runs); r++) {
     jankyPct: jankyTotalAgg > 0 ? Math.round((jankyFramesAgg / jankyTotalAgg) * 10000) / 100 : null,
     jankyFrames: jankyFramesAgg,
     jankyTotalFrames: jankyTotalAgg,
-    jsErrors: errors.slice(),
+    jsErrors: jsErrorSummary,
     recoveries,
     chestShot,
     statusPolls,
@@ -423,7 +464,7 @@ const aggregate = {
   runs: runResults.map(({ samples, statusPolls, ...rest }) => rest),
   samples: runResults.flatMap((r) => r.samples.map(({ statsBefore, statsAfter, ...s }) => ({ run: r.label, ...s }))),
   statusPolls: runResults.flatMap((r) => (r.statusPolls ?? []).map((p) => ({ run: r.label, ...p }))),
-  jsErrors: errors,
+  jsErrors: (() => { const c = {}; for (const e of errors) c[e] = (c[e] ?? 0) + 1; return { total: errors.length, unique: Object.entries(c).map(([message, count]) => ({ message, count })).sort((a, b) => b.count - a.count) }; })(),
   aborted,
   passed: !aborted && rendererOk && runResults.length > 0 && runResults.every((r) => r.passed),
   failures: [...new Set(runResults.flatMap((r) => r.gates.failures))],
