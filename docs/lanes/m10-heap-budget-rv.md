@@ -15,10 +15,16 @@ HEAD enthält den Merge (b7155a27, `Merge branch 'm10-heap-gate-retry'`).
 | #14254 K1 Integration lf-renderer.mjs | done | ec7816bf |
 | #14255 K2 Retry-Logik unangetastet | siehe unten | — |
 
+**Review (reviewer-Subagent, PASS):** 5/5 Prüfpunkte mit Belegen bestanden —
+Diff nur Renderer-Zeilen (28+/4−), Exit-Semantik schlüssig, Tests gegen echte
+`rendererValid()`-Implementierung, `node --check` rc=0, 27/27 Heap-Tests grün,
+Feldvertrag-Tabelle deckt sich mit dem Code. Nits (Diff-Umfang, Tippfehler)
+im Nachgang gefixt.
+
 ## K2 — Verifikation: Retry-Logik unangetastet, vor_merge-Felder bitgleich
 
 Beleg: `git show ec7816bf -- scripts/m10-heap-budget.mjs`. Der Diff enthält
-**ausschließlich** Renderer-Zeilen (+32/−2):
+**ausschließlich** Renderer-Zeilen (28+/4−, reviewer-geprüft):
 
 1. `import { rendererValid } from "./lf-renderer.mjs";` (neu)
 2. Mapping `rendererString`/`rendererValidFlag` nach dem Renderer-`page.evaluate` (neu)
@@ -39,7 +45,7 @@ Unangetastet (bytegleich, im Diff nicht enthalten):
   NEU-Felder kommen hinzu, kein Feld geändert oder entfernt.
 
 Exit-Semantik-Note: UNMESSBAR/fatale Läufe **ohne** Messung behalten Exit 0
-( Teil-JSON wird geschrieben; Retry-Semantik bleibt wie in heap-gate-retry
+(Teil-JSON wird geschrieben; Retry-Semantik bleibt wie in heap-gate-retry
 verifiziert). Exit 1 nur, wenn ein Messlauf vorliegt und dessen Renderer
 ungültig ist (SwiftShader/leer). Begründung: Doms Regel entwertet den
 *Beleg*, nicht den Messversuch; ein UNMESSBAR-Lauf ist bereits kein

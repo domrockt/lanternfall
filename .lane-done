@@ -1,0 +1,26 @@
+Lane m10-heap-budget-renderer-valid — abgeschlossen (2026-11-28)
+
+Ziel: Doms Renderer-Regel maschinell im Heap-Tor-Skript (Backlog Argus 17:14Z,
+Teil 2; Schwester-Lane m10-fullrun-renderer-valid = Teil 1).
+
+- #14254 K1: lf-renderer.mjs in scripts/m10-heap-budget.mjs integriert —
+  rendererString/rendererValid/invalid im Output-JSON, Exit 1 bei
+  rendererValid=false (SwiftShader/leer/fehlender GL). Commit ec7816bf.
+- #14255 K2: Retry-Logik (withRetry/classifyError/buildCause) und HARD/SOFT-Tore
+  bytegleich unangetastet, vor_merge-JSON-Felder unverändert; nur Renderer-Felder
+  neu (28+/4−). Commit 5ebfdfde.
+- #14256 K3: tests/heap-budget-renderer.test.ts 9/9 grün (iGPU valid,
+  SwiftShader invalid + Exit 1, Quell-Guards). Commit ba42f782.
+- #14257 K4: Doku + JSON-Feldvertrag in docs/lanes/m10-heap-budget-rv.md.
+  Beleg parsing-only: .lf-perf.lock war busy (20:01Z), Probelauf entfallen lt.
+  Briefing; Test-Log in ~/games/.evidence/m10-heap-budget-renderer-valid/.
+  Commit 2bc05736.
+
+Abnahme: node --check rc=0; npm run build grün; npm test 248 Dateien/2678
+Tests 0 fail; reviewer-Subagent PASS (5/5 Prüfpunkte mit Belegen).
+
+Exit-Semantik: Exit 1 nur bei vorhandenem Messlauf mit rendererValid=false;
+UNMESSBAR ohne Messung bleibt Exit 0 (Retry-Verträge heap-gate-retry unangetastet).
+
+Offen/optional: Nachhol-Probelauf m10-heap-rv-*.json, sobald .lf-perf.lock frei
+ist (in Doku beschrieben; Feldvertrag bereits durch Quell-Guards fixiert).
