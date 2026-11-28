@@ -8,8 +8,8 @@ nicht ändern). Karten dieser Lane: **#14150–#14154** (Disponent-Reserveblock,
 
 ## Ergebnis: K1 Preflight — BLOCKED (Bedingung b fehlt), K2a/K2b/K2c nicht gemessen
 
-Belege: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json` (Versuch 1) und
-`~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v2.json` (Versuch 2, Erneutlauf 19:47Z)
+Belege: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json` (Versuch 1),
+`k1-blocked-v2.json` (Versuch 2, Erneutlauf 19:47Z) und `k1-blocked-v3.json` (Versuch 3, 19:48Z)
 (Belegregel 28.11Z, nicht im Repo).
 Abnahme-Variante „erlaubtes Ergebnis": blocked-Doku + Bedarfszeile in `games/.dispatch/requests.md`,
 **kein `.lane-done`**, Job endet ohne Lane-Platz zu blockieren.
@@ -50,6 +50,22 @@ Abnahme-Variante „erlaubtes Ergebnis": blocked-Doku + Bedarfszeile in `games/.
 - Konsequenz: kein zweiter Messversuch (kein Retry/Polling, kein `/install` — Vera-Territorium,
   Infrastruktur.md:108). Bedarfszeile in requests.md erneuert (Verweis auf diese Job-ID), Karten
   #14150–#14154 bleiben blocked, kein `.lane-done`.
+
+### Versuch 3 — Erneutlauf K1 (19:48Z): dritter identischer Befund → STOPP
+
+- Bedingung a) weiterhin erfüllt; Bedingung c) frei (dom_playing=false, user_idle_s 1535, Thermal 0).
+- Bedingung b) **weiterhin FAIL**: Telemetrie-Build `11f929c7 2026-11-28T17:14:45.028Z` unverändert bei
+  LIVE-Telemetrie (rx 19:47:40Z, 3 s vor Prüfung), Bridge-pid `13491` unverändert seit 19:2xZ — kein
+  Install/Neustart. Nebenbefund: Telemetrie zeigt erneut parallel scene=run (t 198.5) — AutoPlay einer
+  anderen Lane-Messung, nicht herausgefordert.
+- **Regel „gleicher Fehlversuch 3× = Stopp" greift:** drei Versuche (19:4xZ, 19:47Z, 19:48Z) fanden
+  denselben Stand. Ursache liegt ausschließlich außerhalb der Lane — das APK mit der lfhz-Lesung ist
+  gebaut (`~/lf-apk/out/lanternfall.apk`, Vera-Merker 18:56Z), aber nie am Gerät installiert worden.
+  Die Lane kann das nicht selbst lösen (`~/lf-apk/**` und Bridge-`/install` sind Vera-Territorium,
+  Infrastruktur.md:108). Ein vierter identischer Versuch ohne geänderte Ausgangslage (neuer
+  Telemetrie-Build ≠ 11f929c7 ODER neuer Bridge-pid) ist sinnlos und bleibt aus.
+- Konsequenz: Bedarfszeile in requests.md erneut gesetzt (Verweis auf diese Job-ID), Karten
+  #14150–#14154 bleiben blocked, kein `.lane-done`, Job endet ohne Lane-Platz zu blockieren.
 
 ## K2a/K2b/K2c — nicht gemessen (Hinweistabelle für die Nachmessung)
 

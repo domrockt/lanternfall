@@ -20380,10 +20380,20 @@
           "at": "2026-11-28T19:44:07Z",
           "by": "build",
           "text": "todo → blocked: K1 blocked auf Bedingung b, belegt: (a) Vera-Merker erledigt (Infrastruktur.md:111, 18:59Z), (c) Bridge frei — aber (b) Matching-APK ~/lf-apk/out/lanternfall.apk (lfhz-Lesung, 72f5cb0+d0a50e9) NICHT am Geraet: Telemetrie-Build 11f929c7 17:14:45Z, pid 13491 durchgehend seit 19:2xZ. Beleg ~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json, Commit 8ee14544 (#14150-#14154), Bedarfszeile requests.md 19:5xZ. Kein .lane-done (erlaubtes Ergebnis). Nach APK-Install Lane neu anstossen."
+        },
+        {
+          "at": "2026-11-28T19:47:12Z",
+          "by": "build",
+          "text": "Versuch 2 (19:47Z): K1 erneut geprueft, weiterhin blocked auf Bedingung b — Telemetrie-Build 11f929c7 (17:14:45Z) unverändert bei LIVE-Telemetrie (rx 19:46:00Z), Bridge-pid 13491 unverändert seit 19:2xZ => kein APK-Install mit lfhz-Lesung. a) Vera-Merker PASS, c) dom_playing=false. Kein Messversuch (K2b auf dem Build strukturell unbelegbar), Bedarfszeile requests.md 19:47Z erneuert, kein .lane-done. Beleg ~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v2.json, Doku-Commit 4bba1bad."
+        },
+        {
+          "at": "2026-11-28T19:48:15Z",
+          "by": "build",
+          "text": "Versuch 3 (19:48Z): Bedingung b weiterhin FAIL — Telemetrie-Build 11f929c7 17:14:45Z live (rx 19:47:40Z), pid 13491 unverändert. 3. identischer Befund → STOPP (Regel 3x=Stopp), kein vierter Versuch ohne geänderte Ausgangslage. Beleg ~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v3.json, Bedarfszeile requests.md erneuert, Doku docs/lanes/m10-panel-hz-remeasure.md. Bleibt blocked bis Vera das APK mit lfhz-Lesung installiert."
         }
       ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:44:07Z"
+      "updated": "2026-11-28T19:48:15Z"
     },
     {
       "id": 14151,
