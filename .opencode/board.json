@@ -20914,28 +20914,46 @@
       "id": 14413,
       "title": "m10-postwave-smoke-r3 K1: Basis — tsc/build/test auf aktuellem main",
       "description": "Lane m10-postwave-smoke-r3, Karte K1. npx tsc --noEmit rc=0, npm run build rc=0, npm test 0 fail. Zahlen (Testanzahl, Dateien) notieren. Abnahme: alle drei rc=0, Zahlen in docs/lanes/m10-postwave-smoke-r3.md.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T20:47:50Z",
+          "by": "build",
+          "text": "doing → done: PASS: tsc rc=0, build rc=0 (439ms), npm test 248 Dateien/2678 Tests 0 fail. Commit b019eab6. main 821ddfd7."
+        }
+      ],
       "created": "2026-11-28T20:47:01Z",
-      "updated": "2026-11-28T20:47:01Z"
+      "updated": "2026-11-28T20:47:50Z"
     },
     {
       "id": 14414,
       "title": "m10-postwave-smoke-r3 K2: Verify-Sätze mit JSON-Belegen",
       "description": "verify:final 7/7, verify-input 28/28, verify-terrain/-coverage (960/1280/1920, 0 schwarze Fläche, rendererValid), acceptance-count 30/6/6/6/6/2. JSON-Belege nach ~/games/.evidence/m10-postwave-smoke-r3/. Abnahme: alle Sätze PASS oder als Befund mit Severity notiert.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T20:47:50Z",
+          "by": "build",
+          "text": "todo → doing: Start: verify-Sätze auf main 821ddfd7."
+        }
+      ],
       "created": "2026-11-28T20:47:01Z",
-      "updated": "2026-11-28T20:47:01Z"
+      "updated": "2026-11-28T20:47:50Z"
     },
     {
       "id": 14415,
       "title": "m10-postwave-smoke-r3 K3: Flake-Spotcheck m10-flake-sweep EINMAL",
       "description": "node scripts/m10-flake-sweep.mjs EINMAL als Diagnose (kein 3x-Lauf; 18:58 war 3x sauber). Ergebnis als JSON nach ~/games/.evidence/m10-postwave-smoke-r3/. Abnahme: Ergebnis dokumentiert, Auffälligkeiten als Befund.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T20:51:19Z",
+          "by": "build",
+          "text": "todo → doing: Flake-Spotcheck EINMAL als Diagnose."
+        }
+      ],
       "created": "2026-11-28T20:47:01Z",
-      "updated": "2026-11-28T20:47:01Z"
+      "updated": "2026-11-28T20:51:19Z"
     },
     {
       "id": 14416,

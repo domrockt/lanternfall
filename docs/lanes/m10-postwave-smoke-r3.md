@@ -21,9 +21,17 @@ Abgrenzung: kein v10-Host-Gate (m10-v10-gate-confirm), kein Gerät/janky/fps (m1
 
 Belege: dieser Commit (Ausgabe oben), kein Spielcode geändert.
 
-## K2 — Verify-Sätze (#14414)
+## K2 — Verify-Sätze (#14414): PASS
 
-läuft … (Ergebnisse folgen)
+| Satz | Ergebnis | Beleg (~/games/.evidence/m10-postwave-smoke-r3/) |
+|---|---|---|
+| `verify:final` | **7/7 PASS** (u. a. Master-Mute persistiert, Aggregation ab 120, Ergebnis-Screen Sieg 12 Waffen) | `2026-11-28T20-48-06-440Z-final-verify.json`, `k2-final.log` |
+| `verify:input` | **29/29 PASS** (Briefing nannte 28/28 — Satz ist inzwischen um 1 Check gewachsen, kein FAIL) | `m8-input.json`, `k2-input.log` |
+| `verify:terrain` | Gras/Wasser-Ratio 0.6 (Ziel 0.6, 0.55–0.68), Spritzer 3, **0 schwarze Fläche** in 960x540 / 1280x720 / 1920x1080 (start+end), `rendererValid=true`, 0 JS-Fehler | `2026-11-28T20-48-44-881Z-m10-terrain-guard.json` (+ m3-terrain/water), `k2-terrain.log` |
+| `acceptance-count` | **30/6/6/6/6/2 = expected** (enemies/weapons/powerups/evolutions/bosses/characters), `ok:true` | `k2-acceptance.log` |
+
+Hinweis (kein Befund): `scripts/terrain-coverage.mjs` ist nur Bibliothek; Runner ist `verify-terrain.mjs`
+(Output-Hygiene: schreibt nach `~/games/.evidence/verify-hygiene/`, nicht shots/).
 
 ## K3 — Flake-Spotcheck (#14415)
 
