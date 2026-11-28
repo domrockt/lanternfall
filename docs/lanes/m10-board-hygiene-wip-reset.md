@@ -47,4 +47,16 @@ Vorher-Snapshot des Boards (nur doing + #14011/#14013):
 
 ## Ergebnisse
 
-(folgen)
+- **K2 (Commit 35142421):** `board_move #14011 → done` und `board_move #14013 → done`
+  jeweils rc=0 mit Note „zurückgesetzt von m10-board-hygiene-wip-reset — Lane
+  m10-passive-math-artifact-fix mit e234ea25 erledigt“. Board-Diff des Commits: nur diese
+  2 Karten (column doing→done) + je 1 Note, sonstiger Board-Inhalt unangetastet.
+- **K3 Gegenprobe:** `board_move #14276 → doing` (Probe 1/2) und erneutes `board_move #14276`
+  (Probe 2/2) beide rc=0, **kein WIP-REFUSED**. Nachher-Snapshot
+  `~/games/.evidence/m10-board-hygiene-wip-reset/m10-board-wip-after.json`:
+  `doing_count = 1` (nur die eigene Probe-Karte #14276), #14011/#14013 in `done` mit Noten.
+- Vorher→Nachher: doing 2 (verwaist #14011, #14013) → 1 (eigene Karte). Das WIP-Limit 2 ist
+  wieder funktionsfähig; die Merge-Pipeline kann Karten wieder bewegen.
+- Abnahme erfüllt: #14011/#14013 in `done`; Board-Diff enthält nur diese 2 Karten + Notizen;
+  Probe zeigt board_move rc=0 ohne REFUSED. Belege außerhalb des Repos
+  (`~/games/.evidence/m10-board-hygiene-wip-reset/`, überlebt den Worktree-Abbau).
