@@ -1,0 +1,31 @@
+# Lane m10-v10-gate-confirm — done (2026-11-28 ~21:25Z)
+
+Ziel: release-relevantes Tor-Evidence — Bestätigung, dass das v10-Gate auf dem neuen main
+(37bb6dd0, nach den 3 Merges inkl. m10-ground-chunk-tex-dup) PASS ist. Instrument unverändert
+(scripts/m10-v10-gate-rerun.mjs → scripts/m10-v10-gate.mjs), EIN Mess-Apparat, 2 feste Läufe.
+
+Ergebnis: **PASS in beiden Läufen** (Exit 0), alle 7 Tore PASS ×2. Renderer-Pflicht erfüllt:
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader.
+Delta zum FAIL 17:37Z (main 11f929c7): js-errors-0 FAIL (13× "Texture key already in use:
+chunk_*") → **PASS mit 0 jsErrors** (beide Läufe); fullrun-inhalt FAIL → PASS; alle übrigen
+Tore unverändert PASS. Kein FAIL → keine Hebelliste, keine Bedarfsmeldung. Querverweis
+docs/qa/v10-final-2026-11-28.md im PASS-Fall nicht nötig (final-run setzt dort K2).
+
+K1b (heap-rv Probelauf, Skript 82cbf3d0 unverändert): Beleg erbracht —
+`~/games/.evidence/m10-v10-gate-confirm/heap-rv-probe.json` mit `rendererValid=true`,
+Renderer Mesa Intel RPL-S, gitSha 8a1f8419. Exit 124 nach Urteilsausgabe: die Heap-Messung
+war UNMESSBAR (target-closed, Browser-Cleanup hängt) — Befund an Besitzer-Lane
+m10-heap-budget-renderer-valid, kein stiller Entfall. 2 Versuche vorher an Lock busy
+gescheitert (flock -n Exit 1), dokumentiert statt gepollt.
+
+K3: Wrapper `scripts/m10-v10-gate-confirm.mjs` (Commit 8a1f8419) — release-prep-Einzeiler:
+`flock /home/ai/games/.lf-perf.lock node scripts/m10-v10-gate-confirm.mjs`
+(2 feste Läufe + Urteil-Tabelle je Tor nach ~/games/.evidence/m10-v10-gate-confirm/verdict-table.md).
+
+Belege: ~/games/.evidence/m10-v10-gate-confirm/{gate-run1,gate-run2,heap-rv-probe}.json;
+Log ~/tmp/m10-v10-gate-confirm/k1-gate.log, k1b-probe2.log.
+Commits: 8a1f8419 (K3), 6d05317a (K1), f431e857 (K2), d04b8e53 (K1b). Board: #14517–#14521.
+Vorkommnisse (eigener stray Suite-Lauf 21:05Z ohne Lock, sofort beendet; zweiter Agent derselben
+Lane 21:08–21:10Z, der den K3-Wrapper-Bug fand und Fix 5f2b9690 committete) ehrlich in
+docs/lanes/m10-v10-gate-confirm.md dokumentiert. verdict-table.md aus den kanonischen
+21:04/21:06Z-Run-JSONs regeneriert (PASS/PASS, Renderer korrekt).
