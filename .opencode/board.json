@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14709,
+  "next": 14713,
   "cards": [
     {
       "id": 1,
@@ -21252,6 +21252,90 @@
       ],
       "created": "2026-11-28T21:09:00Z",
       "updated": "2026-11-28T21:10:03Z"
+    },
+    {
+      "id": 14709,
+      "title": "m10-golden-frame-rebaseline-r4 K1: Guard-Verdict auf aktuellem main",
+      "description": "lane #14497. Guard-Lauf OHNE --write-baseline gegen r3-Baseline (baselineAt 761f274a) auf aktuellem main (nach Merge-Welle fx-medium-cap/fps-pacing-fix/ground-chunk-tex-dup). Abnahme: Verdict-JSON (shots/m10-golden-frame-verdict.json) mit je-Seed Hash/matchesBaseline + Urteil: legitime Divergenz (Merge-Wellen-Effekte, src-belegt) vs. echter visueller Regress; Pixel-Diff bei Divergenz.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:16:34Z",
+          "by": "build",
+          "text": "lane #14497, Merge 8470e4e7 (rebased auf main 92c33128; im Lane-Board done: Guard bitgleich PASS, K2/K3 entfallen)"
+        },
+        {
+          "at": "2026-11-28T21:16:48Z",
+          "by": "build",
+          "text": "Merge 68846ad6 (vor Amend 8470e4e7, veraltet)"
+        }
+      ],
+      "created": "2026-11-28T21:16:29Z",
+      "updated": "2026-11-28T21:16:48Z"
+    },
+    {
+      "id": 14710,
+      "title": "m10-golden-frame-rebaseline-r4 K2: Rebaseline bei legitimer Divergenz",
+      "description": "lane #14498. NUR falls K1 legitime Divergenz ergibt: node scripts/m10-golden-frame.mjs --write-baseline --baseline-at=<SHA>, Baseline+Verdict-JSONs committen, npx vitest run tests/golden-frame.test.ts grün. Bei echtem Regress entfällt (kein stillschweigendes Rebasen).",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:16:34Z",
+          "by": "build",
+          "text": "lane #14498, Merge 8470e4e7 (rebased auf main 92c33128; im Lane-Board done: Guard bitgleich PASS, K2/K3 entfallen)"
+        },
+        {
+          "at": "2026-11-28T21:16:48Z",
+          "by": "build",
+          "text": "Merge 68846ad6 (vor Amend 8470e4e7, veraltet)"
+        }
+      ],
+      "created": "2026-11-28T21:16:29Z",
+      "updated": "2026-11-28T21:16:48Z"
+    },
+    {
+      "id": 14711,
+      "title": "m10-golden-frame-rebaseline-r4 K3: Befundliste bei echtem Regress",
+      "description": "lane #14499. NUR falls K1 echten Regress ergibt: KEINE Rebaseline. Befundliste (Datei, Hebel, erwarteter Gewinn) in docs/lanes/m10-golden-frame-rebaseline-r4.md + Bedarfsmeldung in ~/games/.dispatch/requests.md. Bei legitimer Divergenz entfällt.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:16:34Z",
+          "by": "build",
+          "text": "lane #14499, Merge 8470e4e7 (rebased auf main 92c33128; im Lane-Board done: Guard bitgleich PASS, K2/K3 entfallen)"
+        },
+        {
+          "at": "2026-11-28T21:16:48Z",
+          "by": "build",
+          "text": "Merge 68846ad6 (vor Amend 8470e4e7, veraltet)"
+        }
+      ],
+      "created": "2026-11-28T21:16:29Z",
+      "updated": "2026-11-28T21:16:48Z"
+    },
+    {
+      "id": 14712,
+      "title": "m10-golden-frame-rebaseline-r4 K4: Lane-Doku Delta ggü. r3",
+      "description": "lane #14500. docs/lanes/m10-golden-frame-rebaseline-r4.md: Delta ggü. r3-Baseline je betroffenem Bereich (FX/Pacing/Ground) kurz belegt, Urteil mit JSON-Beleg, dann .lane-done. Abnahme: Doku vorhanden, npm test 0 fail.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:16:34Z",
+          "by": "build",
+          "text": "lane #14500, Merge 8470e4e7 (rebased auf main 92c33128; im Lane-Board done: Guard bitgleich PASS, K2/K3 entfallen)"
+        },
+        {
+          "at": "2026-11-28T21:16:48Z",
+          "by": "build",
+          "text": "Merge 68846ad6 (vor Amend 8470e4e7, veraltet)"
+        }
+      ],
+      "created": "2026-11-28T21:16:29Z",
+      "updated": "2026-11-28T21:16:48Z"
     }
   ]
 }
