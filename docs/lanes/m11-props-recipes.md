@@ -70,21 +70,27 @@ Job-IDs (alle submitted 22:33Z): moor-set-deko 3194 · ruinen-set-steine 979b ·
 
 | Objekt | Job-ID (Suffix) | .glb | Kontaktbogen | Dreiecke (Soll ≤ 1500/2800) | art-director Note |
 |--------|--------|------|--------------|------------------------------|-------------------|
-| moor-baum-totholz | c242 (done, 129 s) | `/home/ai/games/.assetforge/done/20261128-223354-moor-baum-totholz-c242/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2794/2800 OK | (offen) |
-| moor-laternenpfahl | 55c9 (done, 143 s) | `.../done/20261128-223354-moor-laternenpfahl-55c9/moor-laternenpfahl.glb` | `.../moor-laternenpfahl_contact.png` | 1499/1500 OK | (offen) |
-| moor-findling | 5876 (done, 237 s) | `.../done/20261128-223354-moor-findling-5876/moor-findling.glb` | `.../moor-findling_contact.png` | 1500/1500 OK | (offen) |
-| ruinen-grab | 2982 (done, 205 s) | `.../done/20261128-223354-ruinen-grab-2982/ruinen-grab.glb` | `.../ruinen-grab_contact.png` | 1500/1500 OK | (offen) |
-| ruinen-obelisk | 23e9 | (running bei 22:50Z) | | | |
-| ruinen-torbogen | 5ce0 | (queued) | | | |
-| ruinen-set-steine | 979b | (queued) | | | |
+| moor-baum-totholz | c242 (done, 129 s) | `/home/ai/games/.assetforge/done/20261128-223354-moor-baum-totholz-c242/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2794/2800 OK | 3/5 FAIL → v2 |
+| moor-laternenpfahl | 55c9 (done, 143 s) | `.../done/20261128-223354-moor-laternenpfahl-55c9/moor-laternenpfahl.glb` | `.../moor-laternenpfahl_contact.png` | 1499/1500 OK | 4/5 PASS |
+| moor-findling | 5876 (done, 237 s) | `.../done/20261128-223354-moor-findling-5876/moor-findling.glb` | `.../moor-findling_contact.png` | 1500/1500 OK | 3/5 FAIL → v2 |
+| ruinen-grab | 2982 (done, 205 s) | `.../done/20261128-223354-ruinen-grab-2982/ruinen-grab.glb` | `.../ruinen-grab_contact.png` | 1500/1500 OK | 4/5 PASS |
+| ruinen-obelisk | 23e9 (done, 386 s) | `.../done/20261128-223354-ruinen-obelisk-23e9/ruinen-obelisk.glb` | `.../ruinen-obelisk_contact.png` | 1500/1500 OK | (Runde 2) |
+| ruinen-torbogen | 5ce0 (done) | `.../done/20261128-223354-ruinen-torbogen-5ce0/ruinen-torbogen.glb` | `.../ruinen-torbogen_contact.png` | 1499/1500 OK | (Runde 2) |
+| ruinen-set-steine | 979b (done, 340 s) | `.../done/20261128-223354-ruinen-set-steine-979b/ruinen-set-steine.glb` | `.../ruinen-set-steine_contact.png` | **906684 gesamt (9 Objekte, ~100k je) — §7.2 FAIL** | (Runde 2) |
+| moor-baum-totholz v2 | 1779 (done) | `.../done/20261128-225442-moor-baum-totholz-1779/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2799/2800 OK | (Runde 2) |
+| moor-findling v2 | d2b6 (done) | `.../done/20261128-225442-moor-findling-d2b6/moor-findling.glb` | `.../moor-findling_contact.png` | 1498/1500 OK | (Runde 2) |
 | moor-set-deko | 3194 | **FAILED** 22:45Z | — | — | — |
 
-- Dreieck-Beleg: `~/games/.evidence/m11-props-recipes/k3-tris-singles-r1.json` (alle 4 OK).
+- Dreieck-Belege: `~/games/.evidence/m11-props-recipes/k3-tris-singles-r1.json`, `k3-tris-singles-r2.json`, `k3-tris-set-ruinen.json`.
 - Sichtprobe (Theo, 22:50Z): Laternenpfahl und Grab sind auf einen Blick erkennbar und fest modelliert (keine hängenden Teile); Findling klar; Baum-Totholz erkennbar, Äste aber dünner als gewünscht („chunky" nicht durchgehalten) — art-director-Urteil in K4.
 
 ### Fehlerfall moor-set-deko (3194, FAILED 22:45Z)
 
-AssetFurnace-Run-Error bereits im Concept/Modell-Schritt bei `kind: "set"` mit 9-Objekt-Beschreibung (Worker-Trace `forge_worker.py` run_af → status error). Gemäß Lane-Regel: **kein zweiter submit-Versuch**; Bedarf in `~/games/.dispatch/requests.md` eingetragen. Folge für die Abnahme: moor-set-deko (9 Objekte) ist aktuell nicht belegt — Ersatz über Einzel-Props nur nach Dom-/Disponenten-Entscheid (Karten-ID #15236-Block bleibt betroffen: 15/24 Objekte belegt, sobald die 3 restlichen Singles done sind; siehe Offene Punkte).
+AssetFurnace-Run-Error bereits im Concept/Modell-Schritt bei `kind: "set"` mit 9-Objekt-Beschreibung (Worker-Trace `forge_worker.py` run_af → status error). Gemäß Lane-Regel: **kein zweiter submit-Versuch**; Bedarf in `~/games/.dispatch/requests.md` eingetragen. Wichtig: `kind: "set"` an sich funktioniert — `ruinen-set-steine` (979b) lief done (mit „split"-Schritt, 245 s). Der Fehler ist rezept-spezifisch (verdächtig: leuchtendes Objekt im Set?); ein korrigiertes Moor-Set-Rezept ist vorbereitet, aber NICHT submitted (Vorgabe kein zweiter submit).
+
+### Set-Budget-Abweichung (ruinen-set-steine, 979b)
+
+Das Set-GLB enthält alle 9 Objekte als EIN gemergtes Mesh mit 906.684 Dreiecken (~100k je Objekt) — `finish: 1500` wird bei `kind: "set"` **nicht erzwungen** (Singles halten exakt finish: 1498–1500/1500, 2794–2799/2800). Kontaktbogen zeigt 9 erkennbare Ruinen-Objekte (Säule, Bogen, Quader, Postament, Schutthaufen …), aber gegen §7.2 (≤ 1500/Objekt) ist das Ergebnis als Welt-Prop nicht brauchbar. Bedarf an Lead (Worker-Hebel `forge_worker.py`/split-Pfad: finish je Split-Stück erzwingen) — in `~/games/.dispatch/requests.md` nachgetragen.
 
 Belege: `~/games/.evidence/m11-props-recipes/` (außerhalb des Repos).
 
