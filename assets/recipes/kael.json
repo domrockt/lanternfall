@@ -1,0 +1,5 @@
+{
+ "name": "kael",
+ "description": "A chibi-like stocky monk with a large head, short sturdy body and chunky boots, a young man with open friendly eyes, short dark-brown hair, wearing a bright cream-and-tan hooded tunic with a light steel chainmail shirt visible at chest and shoulders, thick solid fabric folds, no thin or protruding parts, chunky rounded shoulders, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 64, "dirs": 8, "frames": 8, "elev": 35
+}
