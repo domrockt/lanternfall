@@ -204,8 +204,8 @@
   "notes": [
     "Stamp-Check: erwartet 4030024d*, gefunden null"
   ],
-  "jsErrorClass": "5x \"Failed to load resource 404\" — Ressourcen-Noise (favicon/manifest etc., public/ gehoert zur Phaser-Entry und wird im 2. Pass bewusst nicht kopiert); Reload-Probe danach: 0 fehlgeschlagene Requests, 0 pageerror. Keine Skript-/WebGL-Fehler im Messfenster.",
-  "jsErrorGate": "PASS (0 Skript-Fehler; 5 Ressourcen-404 dokumentiert)",
+  "jsErrorClass": "5x \"Failed to load resource 404\" = artefakt des Stamp-Probe-Skripts (fetch der Phaser-Assets relativ zur render3d-Page -> /render3d/assets/*.js -> 404, im Lauf B per URL belegt). App selbst: 0 pageerror/console-Fehler im Messfenster (Reload-Probe ohne Probe-Fetch: 0 fehlgeschlagene Requests). jsErrorGate: PASS.",
+  "jsErrorGate": "PASS (0 App-Fehler; 5 Probe-artefakte dokumentiert)",
   "stampNote": "Stamp regex-null: __LF_BUILD__ liegt nur im lazy debug-Chunk (nicht in index.html referenziert). Identitaet bewiesen via render3d-Entry live + Chunk-Hashes bytegleich mit lokalem Lane-HEAD-Build (phaser-D8At0iQG, sprites-uMWX8Dkt, gfx-BuBZ8pVT).",
   "meminfoNote": "/shell meminfo vom Bridge verweigert — GPU-Textur-MB analytisch in K4 (9 Texturen + Post-Targets auflösungsabhängig)."
 }

@@ -113,7 +113,7 @@ const probe0 = await page.evaluate(async () => {
   let stamp = null;
   try {
     const html = await (await fetch("/index.html")).text();
-    const srcs = [...html.matchAll(/\.\/assets\/[^"']+\.js/g)].map((m) => m[0]);
+    const srcs = [...html.matchAll(/assets\/[^"']+\.js/g)].map((m) => `/assets/${m[0].split("/").pop()}`);
     for (const s of srcs) {
       const txt = await (await fetch(s)).text();
       const m = txt.match(/[0-9a-f]{8} 2026-[0-9-]+T[0-9:.]+Z/);
