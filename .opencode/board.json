@@ -20406,10 +20406,15 @@
           "at": "2026-11-28T19:59:47Z",
           "by": "build",
           "text": "Versuch 7 (19:59Z): 7. identischer Befund — Telemetrie live (rx 19:59:05Z), Build 11f929c7 17:14:45Z UNveraendert, Bridge-pid 13491 unveraendert, dom_playing=false. APK mit lfhz-Lesung weiterhin nicht installiert. ENDGUeLTIGE STOPP-Erklarung: keine weitere Pruefung ohne geaendertes Build-Kennzeichen (≠ 11f929c7) oder neue pid. Bedarf 1 (Vera: APK ~/lf-apk/out/lanternfall.apk installieren, dann Job erneut anstossen) unverstanden in requests.md. Kein .lane-done, kein neues Beleg-JSON (identisch v6). Lane-Doku Versuch-7-Abschnitt committed."
+        },
+        {
+          "at": "2026-11-28T20:02:02Z",
+          "by": "build",
+          "text": "Versuch 8 (= Versuch 3 des 2. Fortsetzungs-Jobs, 20:02Z): Build 11f929c7 weiterhin unveraendert (Telemetrie rx 20:01:00Z), Bridge-pid 13491 unveraendert, dom_playing=false. Beide STOPP-Bedingungen nicht erfuellt → kein Messversuch, kein neues Beleg-JSON. Bedarf 1 (Vera: APK ~/lf-apk/out/lanternfall.apk installieren) in requests.md 20:02Z erneuert. Karte bleibt blocked; Neustart erst nach geaenderter Ausgangslage."
         }
       ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:59:47Z"
+      "updated": "2026-11-28T20:02:02Z"
     },
     {
       "id": 14151,
