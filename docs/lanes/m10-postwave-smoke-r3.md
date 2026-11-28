@@ -49,4 +49,23 @@ Belege: `~/games/.evidence/m10-postwave-smoke-r3/m10-v10-flake-sweep-run{1,2,3}.
 
 ## K4 — Befundliste (#14416)
 
-folgt in separatem Commit (#14416).
+Gesamturteil: **Grün.** Basis + alle Verify-Sätze + Flake-Sweep PASS; kein FAIL, keine Bedarfsmeldung
+erforderlich (~/games/.dispatch/requests.md unverändert — nur FAILs gehören dort hinein).
+
+| # | Severity | Befund | Beleg/Hebel |
+|---|---|---|---|
+| B1 | INFO | **fx-medium-cap nicht im getesteten Stand**: `git merge-base --is-ancestor 2d56e4a9 HEAD` → nicht Vorgänger von `821ddfd7`. Welle damit 11/12 Merges; der Merge-Branch existiert (`merge-m10-fx-medium-cap` 37bb6dd0). release-prep sollte die Freigabe-Unterlage erst nach dessen Merge schreiben oder den Stand in der Unterlage explizit als "ohne fx-medium-cap" kennzeichnen; danach K2-Sätze einmal gegen neuen main wiederholen. | `git merge-base --is-ancestor 2d56e4a9 HEAD` (rc=1); Merge-Commit 2d56e4a9 |
+| B2 | LOW | **verify-input ist inzwischen 29/29 statt 28/28** — ein Check wurde nach dem Briefing-Stand ergänzt. Zahl in Briefing/ACCEPTANCE-Doku aktualisieren, sonst Verwirrung bei Abnahme-Vergleichen. | `k2-input.log` („PASS (29/29 Checks) -> shots/m8-input.json") |
+| B3 | LOW | **m10-flake-sweep.mjs schreibt nach `shots/`** statt nach `~/games/.evidence/` — verletzt das E-4-Output-Hygiene-Muster (vgl. verify-terrain.mjs schreibt nach `~/games/.evidence/verify-hygiene/`). Durch `.gitignore` kein Repo-Schaden, aber Belege überleben den Worktree-Abbau dort nicht automatisch. Hebel: `scripts/m10-flake-sweep.mjs:24` (`OUT_DIR = resolve(ROOT, "shots")`) auf `~/games/.evidence/m10-flake-sweep/` umstellen. | Datei zeile 24; JSONs mussten manuell nach `.evidence` kopiert werden |
+| B4 | LOW | **verify-input.mjs überschreibt die getrackte Datei `shots/m8-input.json`** statt timestamped nach `.evidence` zu schreiben (gleiches Muster wie B3). Inhalt war diesmal unverändert (git-Diff leer), aber ein FAIL-Lauf würde eine getrackte Abnahme-Datei überschreiben. Hebel: OUT_DIR-Muster aus verify-terrain.mjs übernehmen. | `grep OUT_DIR scripts/verify-input.mjs` (kein Treffer) |
+
+Kein Spielcode geändert, keine Fremd-Dateien angefasst (nur `.opencode/board.json` + Lane-Doku).
+
+## Zusammenfassung
+
+- Stand: main `821ddfd7` (merge-merge-m10-v10-final-run), Branch `m10-postwave-smoke-r3`
+- K1 PASS: tsc rc=0, build rc=0 (439 ms), 248 Dateien / 2678 Tests / 0 Fail
+- K2 PASS: verify:final 7/7, verify:input 29/29, terrain Ratio 0.6 + 0 schwarze Fläche (960/1280/1920, rendererValid), acceptance 30/6/6/6/6/2
+- K3 PASS: Flake-Sweep einmal, 8034 Ausführungen, 0 FAILs
+- K4: 1 INFO + 3 LOW, kein FAIL, keine Bedarfsmeldung
+- Belege: `~/games/.evidence/m10-postwave-smoke-r3/`

@@ -1,0 +1,14 @@
+Lane m10-postwave-smoke-r3 — Integrations-Smoke der Merge-Welle 16:00–20:44Z auf main 821ddfd7.
+
+Ergebnis: GRÜN, kein FAIL, keine Bedarfsmeldung.
+- K1 (#14413) PASS: tsc rc=0, build rc=0 (439ms), npm test 248 Dateien / 2678 Tests / 0 Fail.
+- K2 (#14414) PASS: verify:final 7/7; verify:input 29/29 (Briefing 28 — +1 Check, B2); verify:terrain
+  Ratio 0.6, 0 schwarze Fläche 960/1280/1920 start+end, rendererValid; acceptance-count 30/6/6/6/6/2.
+- K3 (#14415) PASS: m10-flake-sweep einmal, 3 Läufe / 8034 Ausführungen / 0 FAILs.
+- K4 (#14416): Befundliste 1 INFO + 3 LOW in docs/lanes/m10-postwave-smoke-r3.md.
+  B1 INFO: fx-medium-cap NICHT im getesteten main (2d56e4a9 kein Vorgänger) — Welle 11/12;
+  release-prep danach K2 einmal wiederholen. B2–B4 LOW: Doku-Zahl 29/29, OUT_DIR-Hygiene
+  in m10-flake-sweep.mjs:24 und verify-input.mjs (shots/ statt .evidence).
+
+Belege: ~/games/.evidence/m10-postwave-smoke-r3/ (final-verify.json, m8-input.json, terrain-guard.json,
+flake-sweep-run{1,2,3}.json, Logs). Kein Spielcode geändert.
