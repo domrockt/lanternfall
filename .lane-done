@@ -1,0 +1,31 @@
+# Lane m11-split — ABGESCHLOSSEN (S0, Plan v2.md Karte 1, KP)
+
+Ziel (Dom 2026-11-28T20:40Z): „Simulation von der Darstellung trennen (Spielzustand/Logik ohne
+Phaser-Abhängigkeit, Render-Schnittstelle).“ Phaser bleibt als Adapter/Renderer; keine Verhaltens-/
+Balance-Änderung; Kette zu S1 (m11-split-units) intakt.
+
+Karten #14649–#14653, alle done. Commits (Branch m11-split, Baseline v1 = 318ea44d):
+1. f1fcaabf K1 Inventar Sim-vs-Render (54 Dateien: logic 31/32 phaser-frei, systems 12/14 gemischt,
+   Run.ts Kernfall) + Determinismus-Baseline gepinnt (Belege ~/games/.evidence/m11-split/).
+2. 0c869ad0 K2 Render-Ports: SpritePort (15 Ops + Lesezugriffe) / RenderPort.image, phaser-frei;
+   PhaserRenderPort-Adapter (makeImage-Semantik, compile-time Image-extends-SpritePort-Check).
+3. 2e92ec8b K3 Phaser-Import-Guard (R1 direkt/R2 transitiv/R3 scenes; Sim-Scope logic+sim+config;
+   Negativproben) + Datenzug-Schnitt: src/logic/sprite-frames.ts (Frame-Keys phaser-frei),
+   textures.ts phaser-frei via TextureScene, Creator → textures-build.ts. src/logic jetzt transitiv
+   phaser-frei.
+4. c4cde442 K4 Verdrahtung: Run.create() bindet PhaserRenderPort (Adaptergrenze), playerBody/shadow/
+   light → SpritePort, spawnSplash über renderPort.image; config.ts im Guard-Scope; ?raw-Regressionstest.
+5. 2060b1ba K5 Tor-Nachweis + 5c6feaff Review-Fix (reviewer PASS; Guard: dynamische Imports +
+   Subpfad-Taint, +2 Negativproben).
+
+Tore (Abnahme):
+- npm test: 252 Dateien / 2705 Tests, 0 fail; tsc --noEmit rc=0; npm run build rc=0.
+- Determinismus bitgleich zur Baseline je Instrument: m10-run-determinism (3 Seeds × 2 Runs, Verdict-
+  JSON bitgleich), m10-worldview-spawner (3 Seeds × 2 Runs, Vertragsfelder bitgleich: Marken 700/Rep,
+  cap-gebundene Spawns, Boss-Dauern; spawnCallsPerRep = Frame-Timing-Rauschen, dokumentiert),
+  Golden-Frame-Guard PASS (matchesBaseline=true, Renderer Mesa Intel iGPU, kein SwiftShader).
+- Belege: ~/games/.evidence/m11-split/ (Pfade je Zeile in docs/lanes/m11-split.md).
+- Reviewer-Subagent: PASS (Verhaltensneutralität bestätigt; 2 Guard-Lücken gefixt, Nits dokumentiert).
+
+Offen/für S1: systems sind weiter „gemischt“ (S3–S5 migrieren); BlendMode-Adapter-Mapping-Pflicht im
+Port-Kommentar; Guard-Glob nur .ts/.tsx (keine .js unter src).
