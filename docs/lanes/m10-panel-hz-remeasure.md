@@ -149,3 +149,15 @@ Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-devic
   `.lane-done`, Job endet ohne Lane-Platz zu blockieren. Nach dem Install von Vera: Job
   `m10-panel-hz-remeasure` erneut anstoßen, `scripts/m10-panel-hz-device-check.mjs` misst
   K2a/K2b/K2c in einem Lauf; Bedarf 2 (CDP-Leere nach /stop+/launch) weiterhin offen.
+
+## Fortsetzungs-Run (Versuch 8 = Versuch 3 des zweiten Fortsetzungs-Jobs, 2026-11-28T20:02Z) — weiterhin BLOCKED, keine neue Prüftiefe
+
+- Frische EINMAL-Prüfung (kein Polling, kein neues Beleg-JSON — Befund unverändert zu Versuch 7):
+  Telemetrie live (rx 20:01:00Z), Build-Kennzeichen **unverändert** `11f929c7 2026-11-28T17:14:45.028Z`;
+  Bridge `/status`: pid 13491 unverändert, dom_playing=false, Thermal 0 → kein Install/Neustart
+  seit Versuch 7. Beide Neustart-Bedingungen der STOPP-Erklärung (neuer Build ≠ 11f929c7 ODER
+  neue pid) nicht erfüllt → **kein Messversuch, STOPP bleibt endgültig.**
+- Bedarf 1 (Vera: APK `~/lf-apk/out/lanternfall.apk` am Gerät installieren) in requests.md
+  20:02Z knapp erneuert. Karten #14150–#14154 bleiben `blocked`, kein `.lane-done`, Job endet
+  ohne Lane-Platz zu blockieren. **An den Scheduler: Starts ohne geänderte Ausgangslage
+  (neuer Build oder neue pid) liefern denselben Befund — erst nach Vera-Install neu anstoßen.**
