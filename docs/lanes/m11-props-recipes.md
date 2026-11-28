@@ -74,11 +74,11 @@ Job-IDs (alle submitted 22:33Z): moor-set-deko 3194 · ruinen-set-steine 979b ·
 | moor-laternenpfahl | 55c9 (done, 143 s) | `.../done/20261128-223354-moor-laternenpfahl-55c9/moor-laternenpfahl.glb` | `.../moor-laternenpfahl_contact.png` | 1499/1500 OK | 4/5 PASS |
 | moor-findling | 5876 (done, 237 s) | `.../done/20261128-223354-moor-findling-5876/moor-findling.glb` | `.../moor-findling_contact.png` | 1500/1500 OK | 3/5 FAIL → v2 |
 | ruinen-grab | 2982 (done, 205 s) | `.../done/20261128-223354-ruinen-grab-2982/ruinen-grab.glb` | `.../ruinen-grab_contact.png` | 1500/1500 OK | 4/5 PASS |
-| ruinen-obelisk | 23e9 (done, 386 s) | `.../done/20261128-223354-ruinen-obelisk-23e9/ruinen-obelisk.glb` | `.../ruinen-obelisk_contact.png` | 1500/1500 OK | (Runde 2) |
-| ruinen-torbogen | 5ce0 (done) | `.../done/20261128-223354-ruinen-torbogen-5ce0/ruinen-torbogen.glb` | `.../ruinen-torbogen_contact.png` | 1499/1500 OK | (Runde 2) |
-| ruinen-set-steine | 979b (done, 340 s) | `.../done/20261128-223354-ruinen-set-steine-979b/ruinen-set-steine.glb` | `.../ruinen-set-steine_contact.png` | **906684 gesamt (9 Objekte, ~100k je) — §7.2 FAIL** | (Runde 2) |
-| moor-baum-totholz v2 | 1779 (done) | `.../done/20261128-225442-moor-baum-totholz-1779/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2799/2800 OK | (Runde 2) |
-| moor-findling v2 | d2b6 (done) | `.../done/20261128-225442-moor-findling-d2b6/moor-findling.glb` | `.../moor-findling_contact.png` | 1498/1500 OK | (Runde 2) |
+| ruinen-obelisk | 23e9 (done, 386 s) | `.../done/20261128-223354-ruinen-obelisk-23e9/ruinen-obelisk.glb` | `.../ruinen-obelisk_contact.png` | 1500/1500 OK | 2/5 FAIL → v2 (c3b4) |
+| ruinen-torbogen | 5ce0 (done) | `.../done/20261128-223354-ruinen-torbogen-5ce0/ruinen-torbogen.glb` | `.../ruinen-torbogen_contact.png` | 1499/1500 OK | 2/5 FAIL → v2 (dd1a) |
+| ruinen-set-steine | 979b (done, 340 s) | `.../done/20261128-223354-ruinen-set-steine-979b/ruinen-set-steine.glb` | `.../ruinen-set-steine_contact.png` | **906684 gesamt (9 Objekte, ~100k je) — §7.2 FAIL** | 3/5 FAIL → v2 (1261) |
+| moor-baum-totholz v2 | 1779 (done) | `.../done/20261128-225442-moor-baum-totholz-1779/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2799/2800 OK | **4/5 PASS** |
+| moor-findling v2 | d2b6 (done) | `.../done/20261128-225442-moor-findling-d2b6/moor-findling.glb` | `.../moor-findling_contact.png` | 1498/1500 OK | 2/5 FAIL (Versuch verbraucht, s. u.) |
 | moor-set-deko | 3194 | **FAILED** 22:45Z | — | — | — |
 
 - Dreieck-Belege: `~/games/.evidence/m11-props-recipes/k3-tris-singles-r1.json`, `k3-tris-singles-r2.json`, `k3-tris-set-ruinen.json`.
@@ -91,6 +91,14 @@ AssetFurnace-Run-Error bereits im Concept/Modell-Schritt bei `kind: "set"` mit 9
 ### Set-Budget-Abweichung (ruinen-set-steine, 979b)
 
 Das Set-GLB enthält alle 9 Objekte als EIN gemergtes Mesh mit 906.684 Dreiecken (~100k je Objekt) — `finish: 1500` wird bei `kind: "set"` **nicht erzwungen** (Singles halten exakt finish: 1498–1500/1500, 2794–2799/2800). Kontaktbogen zeigt 9 erkennbare Ruinen-Objekte (Säule, Bogen, Quader, Postament, Schutthaufen …), aber gegen §7.2 (≤ 1500/Objekt) ist das Ergebnis als Welt-Prop nicht brauchbar. Bedarf an Lead (Worker-Hebel `forge_worker.py`/split-Pfad: finish je Split-Stück erzwingen) — in `~/games/.dispatch/requests.md` nachgetragen.
+
+### art-director-Befunde Runde 2 (23:1xZ)
+
+- moor-baum-totholz v2 **4/5 PASS** (Runde-1-Mängel behoben; Rest: wenige dünne Zweigspitzen in der Krone, helle Moosflecken — auslieferbar).
+- moor-findling v2 **2/5 FAIL**: Moos jetzt flach gemalt, aber Form = nahezu perfekte Kugel (liest sich als Ball), Steinfarbe unverändert blass grau-lila. Der eine Korrektur-Versuch ist verbraucht → dokumentiert, kein dritter Versuch; konkrete Korrekturformulierungen stehen im art-director-Bericht für einen künftigen Folgeauftrag.
+- ruinen-obelisk 2/5 FAIL (im Asset gekippt in 3/4 Ansichten, Dither-Ground-Plane unterm Sockel, Spitze nicht abgebrochen) → Korrektur ins Rezept, **v2 = c3b4** submitted.
+- ruinen-torbogen 2/5 FAIL (Bogen intakt statt zerstört, Limetten-Moos, Symbol-Punktraster) → Korrektur ins Rezept, **v2 = dd1a** submitted.
+- ruinen-set-steine 3/5 FAIL (blauer Disk unterm Postament, Ziegelhaufen/Bodenplatte nicht erkennbar, GLB-Anordnung verstreut) → Korrektur ins Rezept, **v2 = 1261** submitted.
 
 Belege: `~/games/.evidence/m11-props-recipes/` (außerhalb des Repos).
 
