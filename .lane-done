@@ -1,23 +1,20 @@
-Lane m11-ui-pure-contract — abgeschlossen (2026-11-28, M11-Vorbereitung Vorrat-Job)
+Lane m11-proto-device — Gerätemessung Proto-Stufe A/B, geordnet BLOCKED abgeschlossen.
 
-Ergebnis: UI-Logik in src/ui/** ist jetzt vertraglich und technisch phaser-frei
-wiederverwendbar für den v2 (HD-2D) Umbau.
+Ergebnis (K1 #14943, Commit ae64a73b): Kein Build-Pfad für den render3d-Entry auf dem Gerät —
+.apkbuild-lane hat kein m11-APK, vite.config.ts hat in main (7167b999) UND Spike-HEAD (745cf11f)
+keinen zweiten Build-Input, Spike-dist enthält nur die Phaser-Entry. Das Gerät selbst war frei
+(dom_playing=false, user_idle 42 min, CDP /json/list ok, Thermal 0, Akku 32,0 °C); der eine erlaubte
+/install-Versuch wurde bewusst NICHT verbraucht — jeder installierbare Build kann die Messfrage
+strukturell nicht beantworten (= verbotener stiller Main-APK-Fallback, Muster Vera-Eskalation 18:5xZ).
 
-- K1 Audit (#14882): scripts/m11-ui-audit.mjs; Vorher exit 1 mit 10 Befunden —
-  alle "reinen" Exports lagen in Dateien mit `import Phaser`; Options-Zeilen-
-  Logik nur in der Phaser-Klasse. Beleg: ~/games/.evidence/m11-ui-pure-contract/audit-before.json
-- K2 Vertrag (#14883): Rein-Vertrag (12 pure Exports: Menü-Visuals, Repeat-Tick,
-  Fokus-Kreis, Options-Zeilen, Touch-Rects) + Adapter-Allowlist in docs/lanes/m11-ui-pure-contract.md.
-- K3 Trennung (#14884): neu src/ui/menu-core.ts + src/ui/options-core.ts
-  (null Framework-Imports; menu-core importiert nur die reine palette.ts);
-  Adapter menu.ts/options-menu.ts re-exportieren — Szenen-/Test-Importpfade
-  unverändert, Verhalten bitgleich.
-- K4 Nachweis (#14885): audit --tag=after exit 0 (5 Dateien, 0 Befunde);
-  --probe rc=0: synthetischer Menü-Tick (Fokus-Wrap+confirm, Repeat 200/100 ms,
-  Options-Wrap/ZURÜCK/Glyph, Touch-Rect-Clamp) via Vite-SSR OHNE Phaser,
-  15/15 Checks, Modul-Graph ohne phaser/Adapter. build grün, 2709/2709 Tests.
-- K5 Doku (#14886): diese Datei + docs/lanes/m11-ui-pure-contract.md.
+K2 (#14944, Stufe A 640×360@32 Texel/m) und K3 (#14945, Stufe B 1280×720@64 Texel/m, px-Faktor 2)
+nicht angefangen — nicht gegen falschen Build gemessen. Die 1280×720-Frage bleibt offen (existiert
+nur in dieser Lane). K4 (#14946): Gerätere-Vergleich entfällt; Messprotokoll (A→B fixiert, 10 min,
+rAF-p95 + gfxinfo-Diff, Tor 60 FPS/janky<5%/0 JS-Fehler/Text lesbar) und Vorab-Hebelliste stehen in
+docs/lanes/m11-proto-device.md.
 
-Commits: f91d9f54 → 72e3dbde → b7676c5d → 2333ae89 (+ dieser). Diff klein:
-4 geänderte + 2 neue Dateien, alle in src/ui/** bzw. scripts/docs (eigene Claims).
-Belege (nicht in git): ~/games/.evidence/m11-ui-pure-contract/{audit-before,audit-after,probe-after}.json
+Bedarf (requests.md 22:1xZ, übernimmt Spike-K5 21:5xZ): (1) zweiter Vite-Input src/render3d/index.html
+in vite.config.ts (Spike-Stand 745cf11f + px-Faktor-Schalter A/B) ODER bridge-/launch einer
+geräte-erreichbaren Dev-Server-URL; (2) Lane-APK bauen+installieren, Kennzeichen via Telemetrie
+__LF_BUILD__ verifizieren; danach Lane EINMAL erneut anstoßen. Beleg:
+~/games/.evidence/m11-proto-device/k1-preflight.json.
