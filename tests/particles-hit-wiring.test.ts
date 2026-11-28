@@ -36,7 +36,8 @@ describe("m10-particles-hit-wiring: Partikel pro Hit folgt particlesPerHitFor", 
   });
 
   it("Tier-Tabelle: medium/low/thermal folgen dem gesenkten Budget (min. 1)", () => {
-    expect(hitParticlesFor(true, "medium")).toBe(3);
+    // m10-fx-medium-cap K2: medium particlesPerHit 14->10 -> crit round(5*10/24)=2
+    expect(hitParticlesFor(true, "medium")).toBe(2);
     expect(hitParticlesFor(false, "medium")).toBe(1);
     expect(hitParticlesFor(true, "low")).toBe(2);
     expect(hitParticlesFor(false, "low")).toBe(1);
