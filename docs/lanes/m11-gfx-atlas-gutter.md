@@ -74,3 +74,15 @@ Nachher: Atlas 1024×2799 (11196 KiB RGBA, **−3,3 % trotz +4 Frames**), **494 
 
 Die 9 ehemals identischen Frames sind keine verlorenen Keys: Alle Keys existieren weiter
 (Zell-Aliase), Rendering pixelidentisch (Audit „Inhalts-Differenzen: 0“).
+
+## K4 — Regression + Größe (#15139)
+
+- `npm run build` rc=0 (Vite 767 ms).
+- `npx vitest run tests/atlas.test.ts tests/atlas-pack.test.ts tests/loading-warmup.test.ts`
+  → **35/35 grün** (Atlas-Tests nur gelesen/ausgeführt, keine Test-Edits).
+- Größen-Budget: **−3,3 %** (Budget war ≤ +10 %) — Dedupe überkompensiert die 4 neuen Frames.
+- Hinweis für Merge/Board-Hygiene: `tests/atlas.test.ts` liest den alten Beleg
+  `shots/m10-atlas-audit.json` (490-Ära, „coverage complete“) als Fixture. Der Test bleibt grün
+  (er prüft nur innere Konsistenz des JSON), aber der Beleg ist gegen den Ist-Stand (494 Frames)
+  veraltet. Erneuerung gehört dem Owner von `tests/**`/`shots/m10-atlas-audit.json`
+  (fremd-claimed) — frischer Report liegt in `~/games/.evidence/m11-gfx-atlas-gutter/after.json`.
