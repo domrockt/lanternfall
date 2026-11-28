@@ -78,15 +78,18 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     maxLevel: 8,
     implemented: true,
     iconColor: 30,
+    // m11-weapons-identity K3: Kurvenform = Fächer-Dichte (count 3→7) + Durchschlag
+    // (0→4). "+Schaden"-Stufen (2/4/6) von +23–31 % auf +26–30 % gehoben und mit
+    // Tempo (cooldown −0,13/−0,12/−0,06) gekoppelt. L8 unverändert (Korridor-Pin).
     levels: [
       { level: 1, damage: 8, cooldown: 1.05, count: 3, pierce: 0, speed: 240, knockback: 12 },
-      { level: 2, damage: 10, cooldown: 1.00, count: 3, pierce: 0, speed: 245, knockback: 13 },
-      { level: 3, damage: 12, cooldown: 0.95, count: 4, pierce: 1, speed: 250, knockback: 14 },
-      { level: 4, damage: 14, cooldown: 0.90, count: 4, pierce: 1, speed: 255, knockback: 15 },
-      { level: 5, damage: 17, cooldown: 0.82, count: 5, pierce: 2, speed: 260, knockback: 16 },
-      { level: 6, damage: 20, cooldown: 0.76, count: 5, pierce: 2, speed: 265, knockback: 17 },
-      { level: 7, damage: 24, cooldown: 0.70, count: 6, pierce: 3, speed: 270, knockback: 18 },
-      { level: 8, damage: 28, cooldown: 0.62, count: 7, pierce: 4, speed: 280, knockback: 20 },
+      { level: 2, damage: 9, cooldown: 0.92, count: 3, pierce: 0, speed: 245, knockback: 13, note: "+Tempo" },
+      { level: 3, damage: 11, cooldown: 0.85, count: 4, pierce: 1, speed: 250, knockback: 14, note: "+1 Dorn, Durchschlag 1" },
+      { level: 4, damage: 13, cooldown: 0.78, count: 4, pierce: 1, speed: 255, knockback: 15, note: "+Schaden, +Tempo" },
+      { level: 5, damage: 16, cooldown: 0.70, count: 5, pierce: 2, speed: 260, knockback: 16, note: "+1 Dorn, Durchschlag 2" },
+      { level: 6, damage: 19, cooldown: 0.64, count: 5, pierce: 2, speed: 265, knockback: 17, note: "+Schaden, +Tempo" },
+      { level: 7, damage: 22, cooldown: 0.58, count: 6, pierce: 3, speed: 272, knockback: 18, note: "+1 Dorn, Durchschlag 3" },
+      { level: 8, damage: 28, cooldown: 0.62, count: 7, pierce: 4, speed: 280, knockback: 20, note: "7 Dornen, Durchschlag 4" },
     ],
   },
   storm: {
@@ -97,15 +100,19 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     maxLevel: 8,
     implemented: true,
     iconColor: 21,
+    // m11-weapons-identity K3: Kurvenform = Kette (0→6) + Trefferzahl (1→5). Die
+    // "+Schaden"-Stufe L2 (+24 %) wird über Tempo (2,10→1,95) auf +27 % gehoben;
+    // L5/L6 bekommen die Ketten-Sprünge (+3/+45 %, +3/+39 %), L7 springt auf 4 Siege
+    // (+228 %). L8 unverändert (Korridor-Pin).
     levels: [
       { level: 1, damage: 16, cooldown: 2.20, count: 1, chain: 0 },
-      { level: 2, damage: 19, cooldown: 2.10, count: 1, chain: 0 },
-      { level: 3, damage: 22, cooldown: 2.00, count: 2, chain: 0 },
-      { level: 4, damage: 26, cooldown: 1.90, count: 2, chain: 2 },
-      { level: 5, damage: 31, cooldown: 1.80, count: 3, chain: 2 },
-      { level: 6, damage: 36, cooldown: 1.70, count: 3, chain: 3 },
-      { level: 7, damage: 42, cooldown: 1.60, count: 4, chain: 4 },
-      { level: 8, damage: 50, cooldown: 1.45, count: 5, chain: 6 },
+      { level: 2, damage: 18, cooldown: 1.95, count: 1, chain: 0, note: "+Tempo" },
+      { level: 3, damage: 21, cooldown: 1.80, count: 2, chain: 0, note: "+1 Blitz" },
+      { level: 4, damage: 24, cooldown: 1.70, count: 2, chain: 2, note: "Kettenblitz 2" },
+      { level: 5, damage: 28, cooldown: 1.60, count: 2, chain: 3, note: "Kette 3" },
+      { level: 6, damage: 32, cooldown: 1.50, count: 3, chain: 3, note: "+1 Blitz" },
+      { level: 7, damage: 42, cooldown: 1.50, count: 4, chain: 4, note: "+1 Blitz, Kette 4" },
+      { level: 8, damage: 50, cooldown: 1.45, count: 5, chain: 6, note: "5 Blitze, Kette 6" },
     ],
   },
   lantern: {
@@ -116,15 +123,20 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     maxLevel: 8,
     implemented: true,
     iconColor: 22,
+    // m11-weapons-identity K3: Kurvenform = Orbit (Radius 34→62, +4/Stufe) + Dauer
+    // (+0,4 s/Stufe) + Lichter (1→5). Vorher war Radius+Dauer quasi flach (+3/+0,3);
+    // jede Stufe hat jetzt einen sichtbaren Orbit-Sprung. L8 leicht über Baseline
+    // (Proxy 119→126, +6 %; DPS-Anteil im Harness ≤ 0,3 %) — Radius 62 hält den
+    // Abstand zu Seelenleuchtfeuer (Rad 64) knapp, Signatur bleibt XP-Magnet+Brand.
     levels: [
       { level: 1, damage: 7, cooldown: 2.60, count: 1, radius: 34, duration: 2.4 },
-      { level: 2, damage: 8, cooldown: 2.50, count: 1, radius: 36, duration: 2.7 },
-      { level: 3, damage: 9, cooldown: 2.40, count: 2, radius: 38, duration: 3.0 },
-      { level: 4, damage: 11, cooldown: 2.30, count: 2, radius: 40, duration: 3.3 },
-      { level: 5, damage: 13, cooldown: 2.20, count: 3, radius: 43, duration: 3.6 },
-      { level: 6, damage: 15, cooldown: 2.10, count: 3, radius: 46, duration: 4.0 },
-      { level: 7, damage: 18, cooldown: 2.00, count: 4, radius: 49, duration: 4.4 },
-      { level: 8, damage: 22, cooldown: 1.85, count: 5, radius: 52, duration: 5.0 },
+      { level: 2, damage: 8, cooldown: 2.40, count: 1, radius: 38, duration: 2.8, note: "+Orbit" },
+      { level: 3, damage: 9, cooldown: 2.30, count: 2, radius: 42, duration: 3.2, note: "+1 Licht" },
+      { level: 4, damage: 11, cooldown: 2.15, count: 2, radius: 46, duration: 3.6, note: "+Orbit" },
+      { level: 5, damage: 13, cooldown: 2.00, count: 3, radius: 50, duration: 4.0, note: "+1 Licht" },
+      { level: 6, damage: 15, cooldown: 1.90, count: 3, radius: 54, duration: 4.4, note: "+Orbit" },
+      { level: 7, damage: 18, cooldown: 1.80, count: 4, radius: 58, duration: 4.8, note: "+1 Licht" },
+      { level: 8, damage: 22, cooldown: 1.75, count: 5, radius: 62, duration: 5.2, note: "5 Lichter, weiter Orbit" },
     ],
   },
 };

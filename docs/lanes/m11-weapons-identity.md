@@ -126,3 +126,44 @@ Radius/Knockback, frost L2–L8 Slow/Freeze/Radius. Keine Stufe mehr unter +22 %
 *und* ohne Parameteränderung (Vorher: 5 solcher Stufen). L8-Werte: ember unverändert
 (Korridor-Pin), flail +14 % (Nebelwaffe, Anteil 0,2–0,3 %), frost Proxy +3 %.
 Belege: Audit-Skript-Ausgabe + `npx vitest run tests/{data,evolution,data-ssot,charstats-ssot}.test.ts` (36 grün).
+
+## K3 Schärfung Waffen 4–6 + Evolutionsdaten, 2026-11-28
+
+Kurvenform je Waffe:
+- **thorn = Fächer-Dichte + Durchschlag:** count 3→7, Pierce 0→4. „+Schaden“-Stufen
+  L2/L4/L6 von +31/+23/+27 % auf +28/+29/+30 % gehoben und mit Tempo gekoppelt
+  (cooldown 1,05→0,92/0,78/0,64).
+- **storm = Kette + Blitzzahl:** L2 (+24 %) über Tempo auf +27 %; L5/L6 als Ketten-Sprünge
+  (+65/+83 %), L7 springt auf 4 Siege (+119 %).
+- **lantern = Orbit:** Radius 34→62 (+4/Stufe statt +3), Dauer +0,4 s/Stufe (2,4→5,2),
+  Lichter 1→5. Vorher war Radius+Dauer fast flach (L2 +29 % nur Schaden). L8 Proxy
+  119→126 (+6 %; DPS-Anteil ≤ 0,3 % im Vorher-Lauf) — Abstand zu Seelenleuchtfeuer bleibt.
+
+### Vorher/Nachher je Stufe (DPS-Proxy, Sprung in %)
+
+| Waffe | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 |
+|---|---|---|---|---|---|---|---|---|
+| thorn | 22,9 → 22,9 | 30,0 (+31) → **29,3 (+28)** | 68,2 (+127) → **69,9 (+138)** | 84,0 (**+23**) → **90,0 (+29)** | 176,2 (+110) → **194,3 (+116)** | 223,7 (**+27**) → **252,3 (+30)** | 421,7 (+89) → **466,6 (+85)** | 758,7 (unverändert) |
+| storm | 7,3 → 7,3 | 9,0 (**+24**) → **9,2 (+27)** | 22,0 (+143) → **23,3 (+153)** | 82,1 (+273) → **84,7 (+263)** | 155,0 (+89) → **140,0 (+65)** | 254,1 (+64) → **256,0 (+83)** | 525,0 (+107) → **560,0 (+119)** | 1206,9 (unverändert) |
+| lantern | 5,0 → 5,0 | 6,4 (+29) → **6,7 (+34)** | 15,0 (+134) → **15,7 (+135)** | 19,1 (+28) → **20,5 (+31)** | 35,5 (+85) → **39,0 (+91)** | 42,9 (**+21**) → **47,4 (+22)** | 72,0 (+68) → **80,0 (+69)** | 118,9 (+65) → **125,7 (+57)** |
+
+Keine Dead-Stufe mehr: jede Stufe ≥ +22 % DPS-Proxy **und** ≥ 1 Signatur-Parameter-Sprung
+(vorher: 9 Stufen unter +24 % bzw. ohne mechanische Änderung). L8 von thorn/storm
+unverändert (Korridor-Pin), lantern +6 % (Nebelwaffe).
+
+### Evolutionen ersetzen Basis klar (Nachher, L8 vs. L8)
+
+| Basis L8 (nachher) | Evolution L8 | Ersatz-Beleg (Zahlen) |
+|---|---|---|
+| frost 27/1,6s/Rad 78/slow 0,60/freeze 1,1 | eternal_winter 54/1,5s/Rad 86/**slow 0,65/freeze 1,2**/14 Spikes | Schaden ×2, Radius +8, Slow +0,05, Freeze +0,1 (vorher freeze 0,7 < Basis 1,0 — K1-Befund 4 behoben), plus Dauer-Aura + 14 Eisspitzen |
+| flail 60/0,7s/Rad 94/kb 88 | wrath_pendulum 66/0,7s/Rad 96/kb 92, 360°, Heilung 2/Treffer | 360° statt Halbkreis (2× Abdeckung), +10 % Schaden/Einzelziel (94,3 vs. 85,7 DPS), Heilung |
+| ember 28/0,5s/4/Pierce 3 | phoenix 30/1,1s/2 Vögel + Explosion (Rad 34) + Brand 18 DPS/3,2s | AoE-Signatur (Explosion+Brand), Einzelziel bewusst schwächer — Korridor-Pin m10-mira-dps-corridor, dokumentiert als offene Frage (K5) |
+| thorn 28/0,62s/7/Pierce 4 | thorn_storm 52/0,6s/18/Pierce ∞ | Schaden +86 %, Dichte +157 %, Durchschlag ∞ (Test-Pin) |
+| storm 50/1,45s/5/chain 6 | thunder_seal 100/1,42s/3/chain 8 + Boden-Siegel | Schaden ×2, Kette 8 > 6 (Test-Pin), Boden-Siegel-Signatur |
+| lantern 22/1,75s/5/Rad 62/5,2s | soul_beacon 58/1,75s/5/Rad 64/6,6s + XP-Magnet + Brand | Schaden ×2,6, Dauer +1,4 s, XP-Magnet-Signatur |
+
+Hinweis (Design, K1-Befund 5): Evolutions-Stufen 1–7 sind Tot-Daten — Evolutionen starten
+im Slot auf Stufe 8 (maxLevel 8). Die „Dead-Stufen“-Regel betrifft nur Basiswaffen.
+
+Belege: Audit-Ausgabe + `npx vitest run tests/{data,evolution,data-ssot}.test.ts` (31 grün),
+`tsc --noEmit` grün.

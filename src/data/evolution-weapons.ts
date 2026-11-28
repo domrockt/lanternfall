@@ -71,7 +71,11 @@ export const EVOLUTION_WEAPONS: Partial<Record<WeaponAnyId, WeaponDef>> = {
       { level: 5, damage: 38, cooldown: 1.8, radius: 76, count: 11, slow: 0.48, freeze: 0.5 },
       { level: 6, damage: 42, cooldown: 1.7, radius: 79, count: 12, slow: 0.5, freeze: 0.55 },
       { level: 7, damage: 47, cooldown: 1.6, radius: 82, count: 13, slow: 0.52, freeze: 0.6 },
-      { level: 8, damage: 54, cooldown: 1.5, radius: 86, count: 14, slow: 0.55, freeze: 0.7 },
+      // m11-weapons-identity K3: L8-Kontrolle überbietet jetzt die geschärfte Basis
+      // frost L8 (27/1,6s/Rad 78/slow 0,60/freeze 1,1) klar: slow 0,65, freeze 1,2,
+      // Radius 86, 14 Eisspitzen, Schaden ×2. Vorher war freeze 0,7 < frost 1,0 —
+      // die Evolution fror kürzer ein als die Basiswaffe (K1-Befund 4).
+      { level: 8, damage: 54, cooldown: 1.5, radius: 86, count: 14, slow: 0.65, freeze: 1.2 },
     ],
   },
   thorn_storm: {
