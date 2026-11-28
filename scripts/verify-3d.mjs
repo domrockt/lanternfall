@@ -81,7 +81,9 @@ try {
 
   // Renderer-String (Pflicht)
   result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
-  if (/swiftshader|llvmpipe|software/i.test(result.rendererString)) {
+  if (!result.rendererString || result.rendererString === "unknown") {
+    fails.push("Renderer-String nicht lesbar (Pflicht, Dom 19:20Z)");
+  } else if (/swiftshader|llvmpipe|software/i.test(result.rendererString)) {
     fails.push(`ungültiger Renderer: ${result.rendererString} (SwiftShader = ungültig, Dom 19:20Z)`);
   }
 
@@ -138,4 +140,5 @@ try {
 result.passed = fails.length === 0;
 result.fails = fails;
 writeFileSync(`${EVIDENCE}/verify-3d.json`, JSON.stringify(result, null, 2));
-process.stdout.write(JSON.stringify({ passed: result.passed, fails, renderer: result.rendererString, fps: result.fps, budgetIst: result.budgetIst }, null, 1), () => process.exit(result.passed ? 0 : 1));
+process.stdout.write(JSON.stringify({ passed: result.passed, fails, renderer: result.rendererString, fps: result.fps, budgetIst: result.budgetIst }, null, 1));
+process.exitCode = result.passed ? 0 : 1;

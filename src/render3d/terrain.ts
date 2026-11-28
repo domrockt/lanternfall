@@ -140,6 +140,7 @@ export class TerrainRing {
     for (const [key, mesh] of this.chunks) {
       if (!wanted.has(key)) {
         this.group.remove(mesh);
+        mesh.geometry.dispose(); // Geo-Cache-Klone freigeben (kein GPU-Leak bei Chunk-Churn)
         this.chunks.delete(key);
       }
     }

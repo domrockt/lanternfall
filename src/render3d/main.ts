@@ -101,7 +101,6 @@ function boot(): void {
     renderer.info.reset();
 
     // Spike: der Mock-Spieler wandert langsam, damit Kamera-Follow/Ring sichtbar sind.
-    sim.time += 0; // advanceMockSim pflegt time selbst
     advanceMockSim(sim, dt);
     sim.playerX = Math.sin(sim.time * 0.12) * 6;
     sim.playerZ = Math.cos(sim.time * 0.12) * 6;
