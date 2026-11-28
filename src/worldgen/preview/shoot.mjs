@@ -15,9 +15,9 @@ import process from "node:process";
 
 const PORT = 5299;
 const WORKDIR = resolve(new URL("..", import.meta.url).pathname, "..", ".."); // Repo-Root
-const EVIDENCE = join(process.env.HOME, "games/.evidence/m11-world-prep");
+const EVIDENCE = join(process.env.HOME, "games/.evidence/m11-world-ground-mood");
 const ABNAHME = join(WORKDIR, "shots/abnahme");
-const CAMS = ["overview", "close", "shore"];
+const CAMS = ["overview", "close", "shore", "ground"];
 
 function log(m) {
   console.log(`[worldgen-preview] ${m}`);
@@ -68,6 +68,7 @@ try {
       "--disable-renderer-backgrounding",
     ],
   });
+  const NATIVE = process.env.NATIVE === "1";
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const jsErrors = [];
   page.on("pageerror", (e) => jsErrors.push(String(e)));
@@ -75,7 +76,10 @@ try {
     if (m.type() === "error") jsErrors.push(m.text());
   });
 
-  await page.goto(`http://localhost:${PORT}/src/worldgen/preview/preview.html`, { waitUntil: "networkidle" });
+  await page.goto(
+    `http://localhost:${PORT}/src/worldgen/preview/preview.html${NATIVE ? "?res=native" : ""}`,
+    { waitUntil: "networkidle" },
+  );
   await page.waitForFunction("window.__preview && window.__preview.ready === true", null, { timeout: 20000 });
 
   const info = await page.evaluate(() => {
@@ -103,14 +107,15 @@ try {
   log(`Renderer: ${info.vendor} — ${info.renderer}`);
 
   const shots = [];
+  const prefix = NATIVE ? "worldgen-native-" : "worldgen-";
   for (const cam of CAMS) {
     await page.evaluate((c) => window.__preview.setCamera(c), cam);
     await page.waitForTimeout(120);
-    const evidencePath = join(EVIDENCE, `worldgen-${cam}.png`);
+    const evidencePath = join(EVIDENCE, `${prefix}${cam}.png`);
     await page.screenshot({ path: evidencePath });
-    const abnahmePath = join(ABNAHME, `worldgen-${cam}.png`);
+    const abnahmePath = join(ABNAHME, `${prefix}${cam}.png`);
     await page.screenshot({ path: abnahmePath });
-    shots.push({ cam, evidencePath, abnahmePath });
+    shots.push({ cam, evidencePath, abnahmePath, native: NATIVE });
     log(`Shot ${cam} → ${evidencePath}`);
   }
 

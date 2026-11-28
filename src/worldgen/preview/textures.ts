@@ -1,0 +1,394 @@
+/**
+ * Prozedurale Pixel-Texturen für den v2-Worldgen-Preview (K1 Boden, Leitfaden §7.1).
+ *
+ * Alles wird zur Laufzeit deterministisch erzeugt (kein Asset-Download, keine
+ * neue Abhängigkeit): kachelbare Untergrund-Kacheln (128 px = 1 m → 128 Texel/m,
+ * Dom 21:45Z) in einem TEXTURE_2D_ARRAY plus kleine Detail-Sprites im Atlas.
+ * Jede Farb-Pixel-Wahl ist exakt eine Palette-Farbe (Regel aus src/palette.ts).
+ */
+
+import { PAL } from "../../palette";
+
+/** Kachelkante in Pixeln. Eine Kachel deckt genau 1 × 1 m ab → 128 Texel/m. */
+export const GROUND_TILE_PX = 128;
+/** Anzahl Untergrund-Schichten im Texture-Array. */
+export const GROUND_LAYERS = 6;
+
+// Schicht-Indizes (Reihenfolge = Splat-Attribut-Reihenfolge im Preview).
+export const LAYER_SILT = 0; // Seegrund unter Wasser
+export const LAYER_MUD = 1; // Schlamm am Ufer / in Pfützen
+export const LAYER_MOSS = 2; // Moor-Moos (Grundfläche)
+export const LAYER_GRASS = 3; // Gras auf trockeneren Hügeln
+export const LAYER_STONE = 4; // Fels / Klippen
+export const LAYER_ROOTS = 5; // Torf mit Wurzeln in Senken
+
+// --- kleine deterministische Helfer -----------------------------------------
+
+function mulberry32(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rgb = (hex: number): [number, number, number] => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+
+/** P-Writer mit Wrap-Around → nahtlos kachelbare Kachel. */
+class Tile {
+  data: Uint8Array;
+  constructor(public size: number) {
+    this.data = new Uint8Array(size * size * 4);
+  }
+  set(x: number, y: number, c: [number, number, number], a = 255): void {
+    const s = this.size;
+    const xi = ((x % s) + s) % s;
+    const yi = ((y % s) + s) % s;
+    const o = (yi * s + xi) * 4;
+    this.data[o] = c[0];
+    this.data[o + 1] = c[1];
+    this.data[o + 2] = c[2];
+    this.data[o + 3] = a;
+  }
+  fill(c: [number, number, number]): void {
+    for (let y = 0; y < this.size; y++) for (let x = 0; x < this.size; x++) this.set(x, y, c);
+  }
+}
+
+// --- Kachel-Maler ------------------------------------------------------------
+
+/** Feine dunkle/helle Sprenkel (Punkte 1–2 px), kachelbar. */
+function speckle(t: Tile, rand: () => number, count: number, colors: [number, number, number][], maxPx = 2): void {
+  for (let i = 0; i < count; i++) {
+    const c = colors[(rand() * colors.length) | 0];
+    const x = (rand() * t.size) | 0;
+    const y = (rand() * t.size) | 0;
+    const w = 1 + ((rand() * maxPx) | 0);
+    const h = 1 + ((rand() * maxPx) | 0);
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (rand() < 0.85) t.set(x + dx, y + dy, c);
+  }
+}
+
+/** Zufällige Riss-Linien (random walk), kachelbar. */
+function cracks(t: Tile, rand: () => number, count: number, steps: number, colors: [number, number, number][]): void {
+  for (let i = 0; i < count; i++) {
+    let x = (rand() * t.size) | 0;
+    let y = (rand() * t.size) | 0;
+    const c = colors[(rand() * colors.length) | 0];
+    for (let s = 0; s < steps; s++) {
+      t.set(x, y, c);
+      if (rand() < 0.4) t.set(x + 1, y, c);
+      x += rand() < 0.5 ? 1 : -1;
+      y += rand() < 0.6 ? 1 : 0;
+    }
+  }
+}
+
+/** Vertikale Gras-/Halm-Striche (1 px breit), kachelbar. */
+function blades(t: Tile, rand: () => number, count: number, colors: [number, number, number][], minH: number, maxH: number): void {
+  for (let i = 0; i < count; i++) {
+    const x = (rand() * t.size) | 0;
+    const y = (rand() * t.size) | 0;
+    const h = minH + ((rand() * (maxH - minH)) | 0);
+    const c = colors[(rand() * colors.length) | 0];
+    for (let s = 0; s < h; s++) {
+      t.set(x + (s > h * 0.6 && rand() < 0.3 ? 1 : 0), y - s, c);
+    }
+  }
+}
+
+/** Geschwungene Wurzel-Linien (dickere random walks mit Verzweigung). */
+function roots(t: Tile, rand: () => number, count: number, colors: [number, number, number][]): void {
+  for (let i = 0; i < count; i++) {
+    let x = (rand() * t.size) | 0;
+    let y = (rand() * t.size) | 0;
+    let dx = rand() < 0.5 ? 1 : -1;
+    for (let s = 0; s < 30 + ((rand() * 25) | 0); s++) {
+      t.set(x, y, colors[0]);
+      if (rand() < 0.5) t.set(x, y + 1, colors[1]);
+      if (rand() < 0.25) t.set(x + 1, y, colors[1]);
+      x += dx;
+      if (rand() < 0.3) y += rand() < 0.5 ? 1 : -1;
+      if (rand() < 0.12) dx = -dx;
+    }
+  }
+}
+
+/** Eine 128×128-Kachel je Untergrund — alle Pixel exakte Palette-Farben. */
+function paintGroundTile(layer: number): Tile {
+  const t = new Tile(GROUND_TILE_PX);
+  const rand = mulberry32(0xa11ce + layer * 0x1000);
+  switch (layer) {
+    case LAYER_SILT: {
+      // Seegrund: dunkle Nachtmitte mit feinen Sediment-Sprenkeln.
+      t.fill(rgb(PAL[3])); // nightMid
+      speckle(t, rand, 2600, [rgb(PAL[2]), rgb(PAL[4])], 2); // night, nightSlate
+      speckle(t, rand, 220, [rgb(PAL[5]), rgb(PAL[10])], 1); // blueGrey, bone — Knochenfunde
+      cracks(t, rand, 6, 24, [rgb(PAL[2])]);
+      break;
+    }
+    case LAYER_MUD: {
+      // Schlamm: warmes Dunkelbraun mit Rissen und Pfützen-Rändern.
+      t.fill(rgb(PAL[14])); // emberShadow
+      speckle(t, rand, 2200, [rgb(PAL[2]), rgb(PAL[15])], 2); // night, emberDark
+      cracks(t, rand, 14, 26, [rgb(PAL[2]), rgb(PAL[23])]); // night, bloodNight
+      speckle(t, rand, 140, [rgb(PAL[5])], 2); // blueGrey — Pfützen-Funken
+      speckle(t, rand, 90, [rgb(PAL[29])], 1); // mossDark — Moosanlauf
+      break;
+    }
+    case LAYER_MOSS: {
+      // Moor-Moos: Marsh-Grund mit dunklen Flecken und hellen Kissen.
+      t.fill(rgb(PAL[30])); // marsh
+      speckle(t, rand, 1500, [rgb(PAL[29]), rgb(PAL[28])], 3); // mossDark, mossNight
+      speckle(t, rand, 700, [rgb(PAL[31])], 2); // marshLight
+      speckle(t, rand, 250, [rgb(PAL[16])], 1); // emberBrown — trockene Halme
+      break;
+    }
+    case LAYER_GRASS: {
+      // Gras: hellere Grund + dichte vertikale Halme.
+      t.fill(rgb(PAL[30])); // marsh
+      speckle(t, rand, 900, [rgb(PAL[29])], 2);
+      blades(t, rand, 1400, [rgb(PAL[31]), rgb(PAL[30]), rgb(PAL[29])], 2, 6);
+      blades(t, rand, 180, [rgb(PAL[16])], 2, 4); // dürre Halme
+      break;
+    }
+    case LAYER_STONE: {
+      // Fels: Blaugrau mit blockigen Rissen und hellen Absplitterungen.
+      t.fill(rgb(PAL[5])); // blueGrey
+      speckle(t, rand, 1200, [rgb(PAL[4]), rgb(PAL[6])], 3); // nightSlate, fogBlue
+      cracks(t, rand, 18, 30, [rgb(PAL[1]), rgb(PAL[3])]); // nightDeep, nightMid
+      speckle(t, rand, 320, [rgb(PAL[8]), rgb(PAL[9])], 2); // mist, paleMist — Kantenlicht
+      speckle(t, rand, 160, [rgb(PAL[29])], 2); // Moos in Rissen
+      break;
+    }
+    default: {
+      // Torf/Wurzeln: sehr dunkel mit geschwungenen Wurzeln und Laubresten.
+      t.fill(rgb(PAL[28])); // mossNight
+      speckle(t, rand, 1400, [rgb(PAL[2]), rgb(PAL[29])], 2);
+      roots(t, rand, 26, [rgb(PAL[16]), rgb(PAL[14])]); // emberBrown, emberShadow
+      speckle(t, rand, 120, [rgb(PAL[31]), rgb(PAL[10])], 1); // Lauffragmente
+      break;
+    }
+  }
+  return t;
+}
+
+/** Alle Untergrund-Kacheln als ein RGBA-Buffer (Layer 0 unten, row-major). */
+export function makeGroundTiles(): Uint8Array {
+  const out = new Uint8Array(GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4);
+  const tilePx = GROUND_TILE_PX * 4;
+  for (let l = 0; l < GROUND_LAYERS; l++) {
+    const tile = paintGroundTile(l);
+    out.set(tile.data, l * GROUND_TILE_PX * tilePx);
+  }
+  return out;
+}
+
+// --- Detail-Sprites ----------------------------------------------------------
+
+export interface SpriteAtlas {
+  data: Uint8Array;
+  width: number;
+  height: number;
+  /** Kachelkante; Sprite i liegt bei (i * cell, 0). */
+  cell: number;
+  count: number;
+}
+
+export const SPRITE_TUFT = 0;
+export const SPRITE_PEBBLE = 1;
+export const SPRITE_LEAF = 2;
+export const SPRITE_REED = 3;
+export const SPRITE_GLOW = 4; // weiches Emissive-Dot (Irrlicht/Glühwürmchen, Additive-Blend)
+export const SPRITE_CELL = 32;
+export const SPRITE_COUNT = 5;
+
+/** Detail-Sprites (Grasbüschel, Kiesel, Laub, Schilf) in einem Atlas-Streifen. */
+export function makeSpriteAtlas(): SpriteAtlas {
+  const w = SPRITE_CELL * SPRITE_COUNT;
+  const h = SPRITE_CELL;
+  const atlas = new SpriteCanvas(w, h);
+  paintTuft(atlas, SPRITE_TUFT * SPRITE_CELL);
+  paintPebble(atlas, SPRITE_PEBBLE * SPRITE_CELL);
+  paintLeaf(atlas, SPRITE_LEAF * SPRITE_CELL);
+  paintReed(atlas, SPRITE_REED * SPRITE_CELL);
+  paintGlow(atlas, SPRITE_GLOW * SPRITE_CELL);
+  return { data: atlas.data, width: w, height: h, cell: SPRITE_CELL, count: SPRITE_COUNT };
+}
+
+/** Alpha-fähige Zeichenfläche mit Clipping auf eine Atlas-Zelle. */
+class SpriteCanvas {
+  data: Uint8Array;
+  constructor(public width: number, public height: number) {
+    this.data = new Uint8Array(width * height * 4);
+  }
+  set(x: number, y: number, c: [number, number, number], a = 255): void {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    const o = (y * this.width + x) * 4;
+    this.data[o] = c[0];
+    this.data[o + 1] = c[1];
+    this.data[o + 2] = c[2];
+    this.data[o + 3] = a;
+  }
+}
+
+/** Grasbüschel: 6–8 Halme aus einer dunklen Basis, Ankerpunkt = unten Mitte. */
+function paintTuft(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0x7e57);
+  const baseX = ox + 16;
+  const baseY = 30;
+  for (let i = 0; i < 8; i++) {
+    const x = baseX + ((rand() * 13) | 0) - 6;
+    const h = 8 + ((rand() * 9) | 0);
+    const col = [rgb(PAL[31]), rgb(PAL[30]), rgb(PAL[29]), rgb(PAL[16])][(rand() * 4) | 0];
+    let bend = rand() < 0.5 ? -1 : 1;
+    for (let s = 0; s < h; s++) {
+      c.set(x + (s > h * 0.55 ? bend : 0), baseY - s, col);
+      if (s > h * 0.55 && rand() < 0.15) bend = -bend;
+    }
+  }
+  for (let x = -5; x <= 5; x++) c.set(baseX + x, baseY, rgb(PAL[28]));
+}
+
+/** Kiesel: flacher Stein mit Kantenlicht oben-links. */
+function paintPebble(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0xb3bb1e);
+  const cx = ox + 16;
+  const cy = 26;
+  for (let y = -4; y <= 4; y++) {
+    for (let x = -7; x <= 7; x++) {
+      const d = (x / 7) ** 2 + (y / 4.2) ** 2;
+      if (d > 1) continue;
+      c.set(cx + x, cy + y, rgb(PAL[5])); // blueGrey
+      if (d < 0.55 && x + y < -3) c.set(cx + x, cy + y, rgb(PAL[8])); // mist — Kantenlicht
+      if (y > 2) c.set(cx + x, cy + y, rgb(PAL[3])); // nightMid — Schattenkante
+      if (rand() < 0.08) c.set(cx + x, cy + y, rgb(PAL[4]));
+    }
+  }
+}
+
+/** Laub: kleines Blatt mit Stiel, mehrere zufällige Drehungen per Instanz. */
+function paintLeaf(c: SpriteCanvas, ox: number): void {
+  const cx = ox + 16;
+  const cy = 16;
+  for (let y = -3; y <= 3; y++) {
+    for (let x = -6; x <= 6; x++) {
+      const d = (x / 6.5) ** 2 + (y / 3.2) ** 2;
+      if (d <= 1) c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown
+      if (d <= 0.4 && x < 0) c.set(cx + x, cy + y, rgb(PAL[31])); // marshLight — Licht
+    }
+  }
+  c.set(cx - 7, cy, rgb(PAL[14])); // Stiel
+  c.set(cx + 7, cy, rgb(PAL[14]));
+}
+
+/** Schilf: 3 hohe Halme mit Samenkolben (K2-Ufer). */function paintReed(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0x5eed);
+  const baseY = 31;
+  for (let i = 0; i < 3; i++) {
+    const x = ox + 10 + i * 5 + ((rand() * 3) | 0);
+    const h = 20 + ((rand() * 9) | 0);
+    const col = rgb(PAL[29]); // mossDark
+    for (let s = 0; s < h; s++) {
+      c.set(x + (s > h * 0.7 && rand() < 0.25 ? 1 : 0), baseY - s, col);
+    }
+    // Samenkolben oben
+    for (let s = 0; s < 4; s++) c.set(x, baseY - h - s + 1, rgb(PAL[16])); // emberBrown
+    c.set(x, baseY - h - 4, rgb(PAL[17])); // emberOrange — Spitze
+  }
+}
+
+/** Weiches Glüh-Dot (radial, Kerzenweiß → transparent) für additive Emissive-Sprites. */
+function paintGlow(c: SpriteCanvas, ox: number): void {
+  const cx = ox + 16;
+  const cy = 16;
+  for (let y = -15; y <= 15; y++) {
+    for (let x = -15; x <= 15; x++) {
+      const d = Math.sqrt(x * x + y * y) / 15;
+      if (d > 1) continue;
+      // Drei Stufen statt Verlauf — bleibt pixelig (Licht-Ausnahme der Palette-Regel).
+      const a = d < 0.25 ? 255 : d < 0.6 ? 140 : 60;
+      const col = d < 0.25 ? rgb(PAL[13]) : d < 0.6 ? rgb(PAL[22]) : rgb(PAL[21]); // lanternWhite, glow, lantern
+      c.set(cx + x, cy + y, col, a);
+    }
+  }
+}
+
+// --- Requisiten-Kacheln (K3: Ende der Klötze) --------------------------------
+
+export const PROP_TILE_PX = 64;
+export const PROP_LAYERS = 6;
+export const TEX_STONE = 0;
+export const TEX_MUSHROOM = 1;
+export const TEX_BUSH = 2;
+export const TEX_WALL = 3;
+export const TEX_FENCE = 4;
+export const TEX_GRAVE = 5;
+
+/** 64×64-Kachel je Requisiten-Typ (64 px / 2 m = 32 Texel/m, Leitfaden §7.2). */
+function paintPropTile(layer: number): Tile {
+  const t = new Tile(PROP_TILE_PX);
+  const rand = mulberry32(0x9e9e + layer * 0x1000);
+  switch (layer) {
+    case TEX_STONE: // Moorstein: Blaugrau, Risse, Moosflecken
+      t.fill(rgb(PAL[5]));
+      speckle(t, rand, 500, [rgb(PAL[4]), rgb(PAL[6])], 3);
+      cracks(t, rand, 10, 18, [rgb(PAL[1]), rgb(PAL[3])]);
+      speckle(t, rand, 160, [rgb(PAL[30]), rgb(PAL[29])], 3); // Moos
+      speckle(t, rand, 120, [rgb(PAL[8])], 2);
+      break;
+    case TEX_MUSHROOM: // Giftpilz: Hut crimson mit hellen Punkten
+      t.fill(rgb(PAL[25]));
+      speckle(t, rand, 90, [rgb(PAL[11]), rgb(PAL[10])], 3); // helle Punkte
+      speckle(t, rand, 200, [rgb(PAL[24]), rgb(PAL[23])], 2);
+      break;
+    case TEX_BUSH: // Busch: dunkles Laubgefilz
+      t.fill(rgb(PAL[29]));
+      speckle(t, rand, 700, [rgb(PAL[28]), rgb(PAL[30])], 3);
+      speckle(t, rand, 200, [rgb(PAL[31])], 2);
+      break;
+    case TEX_WALL: { // Mauerwerk: Reihen versetzt
+      t.fill(rgb(PAL[7]));
+      const row = 16;
+      for (let y = 0; y < 64; y++) {
+        if (y % row === row - 1) for (let x = 0; x < 64; x++) t.set(x, y, rgb(PAL[3]));
+      }
+      for (let ry = 0; ry < 4; ry++) {
+        const off = ry % 2 === 0 ? 0 : 16;
+        for (let x = 0; x < 64; x += 32) {
+          const bx = (x + off) % 64;
+          for (let dy = 0; dy < row - 1; dy++) t.set(bx, ry * row + dy, rgb(PAL[3]));
+        }
+      }
+      speckle(t, rand, 260, [rgb(PAL[5]), rgb(PAL[6])], 3);
+      speckle(t, rand, 90, [rgb(PAL[29])], 2);
+      break;
+    }
+    case TEX_FENCE: // Holzzaun: vertikale Planken
+      t.fill(rgb(PAL[16]));
+      for (let x = 0; x < 64; x += 8) {
+        for (let y = 0; y < 64; y++) t.set(x, y, rgb(PAL[14]));
+      }
+      speckle(t, rand, 260, [rgb(PAL[15]), rgb(PAL[14])], 2);
+      speckle(t, rand, 90, [rgb(PAL[17])], 1);
+      break;
+    default: // Grabstein: heller Stein, Risse, Moosfuß
+      t.fill(rgb(PAL[9]));
+      speckle(t, rand, 300, [rgb(PAL[8]), rgb(PAL[10])], 2);
+      cracks(t, rand, 7, 20, [rgb(PAL[4]), rgb(PAL[3])]);
+      speckle(t, rand, 80, [rgb(PAL[29])], 2);
+      break;
+  }
+  return t;
+}
+
+/** Alle Requisiten-Kacheln als RGBA-Buffer. */
+export function makePropTiles(): Uint8Array {
+  const out = new Uint8Array(PROP_LAYERS * PROP_TILE_PX * PROP_TILE_PX * 4);
+  for (let l = 0; l < PROP_LAYERS; l++) {
+    out.set(paintPropTile(l).data, l * PROP_TILE_PX * PROP_TILE_PX * 4);
+  }
+  return out;
+}
