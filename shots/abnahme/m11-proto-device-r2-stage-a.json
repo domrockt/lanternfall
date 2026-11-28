@@ -1,0 +1,211 @@
+{
+  "lane": "m11-proto-device-r2",
+  "stage": "a",
+  "stageSpec": {
+    "w": 2560,
+    "h": 1600,
+    "scale": "1.0 (native)"
+  },
+  "t": "2026-11-28T22:55:09.715Z",
+  "minutes": 10,
+  "renderer": "Adreno (TM) 710",
+  "rendererValid": true,
+  "stamp": null,
+  "stampOk": false,
+  "expectStamp": "4030024d",
+  "loadMs": 5336,
+  "raf": {
+    "frames": 72635,
+    "avgMs": 8.335510428860342,
+    "p50Ms": 8.300000000017462,
+    "p95Ms": 8.400000000023283,
+    "p99Ms": 8.400000000023283,
+    "fpsAvg": 119.96865801255116,
+    "fpsP50": 120.48192771058989
+  },
+  "gfxinfo": {
+    "before": {
+      "totalFrames": 1033,
+      "jankyFrames": 4,
+      "p50": 10,
+      "p90": 11,
+      "p95": 11,
+      "p99": 61
+    },
+    "after": {
+      "totalFrames": 146059,
+      "jankyFrames": 4,
+      "p50": 12,
+      "p90": 13,
+      "p95": 14,
+      "p99": 14
+    },
+    "jankyPct": 0
+  },
+  "jsErrors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "jsErrorCount": 5,
+  "jsMs": {
+    "avg": 0.9275525421774679,
+    "max": 199.5
+  },
+  "drawCalls": 20,
+  "triangles": 21536,
+  "textures": 9,
+  "geometries": 17,
+  "meminfo": {
+    "before": {
+      "pid": "16532",
+      "totalPssKb": null,
+      "graphicsKb": null
+    },
+    "after": {
+      "pid": "16532",
+      "totalPssKb": null,
+      "graphicsKb": null
+    }
+  },
+  "battery": {
+    "start": [
+      "temperature: 380"
+    ],
+    "end": [
+      "temperature: 410"
+    ]
+  },
+  "thermal": {
+    "start": [
+      "Thermal Status: 0"
+    ],
+    "timeline": [
+      {
+        "t": 62,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 380"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 124,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 390"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 185,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 246,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 308,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 369,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 430,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 492,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "16532"
+      },
+      {
+        "t": 553,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "16532"
+      }
+    ]
+  },
+  "canvas": {
+    "buffer": [
+      2560,
+      1600
+    ],
+    "css": [
+      "1280px",
+      "800px"
+    ],
+    "lowRes": [
+      2560,
+      1600
+    ]
+  },
+  "atlasReality": {
+    "note": "Spike-Stand: Billboard-Atlas 128x128 (32x32 Sprites), NearestFilter, generateMipmaps=false — Dom-Ziel '512-px-Atlanten, 128 Texel/m, Mipmaps+linear' ist im gemessenen Build NICHT enthalten (kein Ersatz gebaut, Briefing: Fehlendes belegt dokumentieren)."
+  },
+  "screenshots": [
+    {
+      "at": 600000,
+      "note": "screenshot via Bridge war JSON {path,bytes} — Bytes-Annahme im ersten Lauf falsch; PNG unmittelbar nach dem Lauf bei laufender Stufe-A-Szene aufgenommen",
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-225534.png",
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-a-shot-600s.png",
+      "abnahme": "shots/abnahme/m11-proto-device-r2-stage-a-2560x1600.png"
+    }
+  ],
+  "notes": [
+    "Stamp-Check: erwartet 4030024d*, gefunden null"
+  ],
+  "jsErrorClass": "5x \"Failed to load resource 404\" = artefakt des Stamp-Probe-Skripts (fetch der Phaser-Assets relativ zur render3d-Page -> /render3d/assets/*.js -> 404, im Lauf B per URL belegt). App selbst: 0 pageerror/console-Fehler im Messfenster (Reload-Probe ohne Probe-Fetch: 0 fehlgeschlagene Requests). jsErrorGate: PASS.",
+  "jsErrorGate": "PASS (0 App-Fehler; 5 Probe-artefakte dokumentiert)",
+  "stampNote": "Stamp regex-null: __LF_BUILD__ liegt nur im lazy debug-Chunk (nicht in index.html referenziert). Identitaet bewiesen via render3d-Entry live + Chunk-Hashes bytegleich mit lokalem Lane-HEAD-Build (phaser-D8At0iQG, sprites-uMWX8Dkt, gfx-BuBZ8pVT).",
+  "meminfoNote": "/shell meminfo vom Bridge verweigert — GPU-Textur-MB analytisch in K4 (9 Texturen + Post-Targets auflösungsabhängig)."
+}

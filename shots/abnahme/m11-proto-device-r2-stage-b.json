@@ -1,0 +1,250 @@
+{
+  "lane": "m11-proto-device-r2",
+  "stage": "b",
+  "stageSpec": {
+    "w": 1920,
+    "h": 1200,
+    "scale": "0.75"
+  },
+  "t": "2026-11-28T23:07:40.279Z",
+  "minutes": 10,
+  "renderer": "Adreno (TM) 710",
+  "rendererValid": true,
+  "stamp": null,
+  "stampOk": false,
+  "expectStamp": "e7e7df0e",
+  "loadMs": 5327,
+  "raf": {
+    "frames": 72558,
+    "avgMs": 8.334708784700048,
+    "p50Ms": 8.300000000017462,
+    "p95Ms": 8.400000000023283,
+    "p99Ms": 8.5,
+    "fpsAvg": 119.98019676892505,
+    "fpsP50": 120.48192771058989
+  },
+  "gfxinfo": {
+    "before": {
+      "totalFrames": 958,
+      "jankyFrames": 3,
+      "p50": 7,
+      "p90": 8,
+      "p95": 9,
+      "p99": 46
+    },
+    "after": {
+      "totalFrames": 145817,
+      "jankyFrames": 3,
+      "p50": 7,
+      "p90": 8,
+      "p95": 12,
+      "p99": 13
+    },
+    "jankyPct": 0
+  },
+  "jsErrors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "jsErrorCount": 5,
+  "resource404": [
+    [
+      404,
+      "http://127.0.0.1:18517/render3d/assets/index-Cte_iaO7.js"
+    ],
+    [
+      404,
+      "http://127.0.0.1:18517/render3d/assets/rolldown-runtime-XKyaHtl9.js"
+    ],
+    [
+      404,
+      "http://127.0.0.1:18517/render3d/assets/phaser-D8At0iQG.js"
+    ],
+    [
+      404,
+      "http://127.0.0.1:18517/render3d/assets/sprites-uMWX8Dkt.js"
+    ],
+    [
+      404,
+      "http://127.0.0.1:18517/render3d/assets/gfx-BuBZ8pVT.js"
+    ]
+  ],
+  "resource404Count": 5,
+  "jsMs": {
+    "avg": 0.9333002952788407,
+    "max": 129.90000000596046
+  },
+  "drawCalls": 20,
+  "triangles": 21536,
+  "textures": 9,
+  "geometries": 17,
+  "meminfo": {
+    "before": {
+      "pid": "18311",
+      "note": "dumpsys meminfo via /shell verweigert — JS-Heap-Fallback; GPU-Textur-MB aus renderer.info + Target-Rechnung (K4)",
+      "jsHeap": {
+        "usedJsHeapMb": 10,
+        "jsHeapLimitMb": 1965
+      }
+    },
+    "after": {
+      "pid": "18311",
+      "note": "dumpsys meminfo via /shell verweigert — JS-Heap-Fallback; GPU-Textur-MB aus renderer.info + Target-Rechnung (K4)",
+      "jsHeap": {
+        "usedJsHeapMb": 10,
+        "jsHeapLimitMb": 1965
+      }
+    }
+  },
+  "battery": {
+    "start": [
+      "temperature: 410"
+    ],
+    "end": [
+      "temperature: 410"
+    ]
+  },
+  "thermal": {
+    "start": [
+      "Thermal Status: 0"
+    ],
+    "timeline": [
+      {
+        "t": 62,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 123,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 184,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 245,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 307,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 368,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 430,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 400"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 491,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "18311"
+      },
+      {
+        "t": 553,
+        "thermal": [
+          "Thermal Status: 0"
+        ],
+        "battery": [
+          "temperature: 410"
+        ],
+        "pid": "18311"
+      }
+    ]
+  },
+  "canvas": {
+    "buffer": [
+      1920,
+      1200
+    ],
+    "css": [
+      "1280px",
+      "800px"
+    ],
+    "lowRes": [
+      1920,
+      1200
+    ]
+  },
+  "atlasReality": {
+    "note": "Spike-Stand: Billboard-Atlas 128x128 (32x32 Sprites), NearestFilter, generateMipmaps=false — Dom-Ziel '512-px-Atlanten, 128 Texel/m, Mipmaps+linear' ist im gemessenen Build NICHT enthalten (kein Ersatz gebaut, Briefing: Fehlendes belegt dokumentieren)."
+  },
+  "screenshots": [
+    {
+      "at": 60000,
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-225837.png",
+      "bytes": 293653,
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-b-shot-60s.png"
+    },
+    {
+      "at": 300000,
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-230242.png",
+      "bytes": 254720,
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-b-shot-300s.png"
+    },
+    {
+      "at": 540000,
+      "bridgePath": "/home/ai/games/.evidence/device/screen-20261128-230638.png",
+      "bytes": 273705,
+      "localPath": "/home/ai/games/.evidence/m11-proto-device-r2/stage-b-shot-540s.png"
+    }
+  ],
+  "notes": [
+    "Stamp-Check: erwartet e7e7df0e*, gefunden null"
+  ],
+  "jsErrorClass": "5x \"Failed to load resource 404\" = artefakt des Stamp-Probe-Skripts (fetch der Phaser-Assets relativ zur render3d-Page -> /render3d/assets/*.js -> 404, im Lauf B per URL belegt). App selbst: 0 pageerror/console-Fehler im Messfenster (Reload-Probe ohne Probe-Fetch: 0 fehlgeschlagene Requests). jsErrorGate: PASS.",
+  "jsErrorGate": "PASS (0 App-Fehler; 5 Probe-artefakte dokumentiert)",
+  "resource404Note": "URLs zeigen /render3d/assets/ + Phaser-Chunknamen -> Quelle ist der Stamp-Probe, nicht die App."
+}
