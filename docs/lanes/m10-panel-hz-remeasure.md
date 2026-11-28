@@ -133,3 +133,19 @@ Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-devic
   blockieren — Nachmessung erst nach geändertem Build-Kennzeichen (≠ 11f929c7) erneut anstoßen.
   **An den Scheduler:** weitere Starts ohne neuen APK-Install erzeugen nur wieder diesen Befund;
   Bedarf 1 in requests.md ist die ausstehende Aktion (Vera, `~/lf-apk/**`).
+
+## Fortsetzungs-Run (Versuch 7, 2026-11-28T19:59Z) — weiterhin BLOCKED auf K1-Bedingung b, abschließender Befund
+
+- Frische EINMAL-Prüfung (kein Polling, kein neues Beleg-JSON — Befund identisch zu Versuch 6):
+  Telemetrie live (rx 19:59:05Z), Build-Kennzeichen **unverändert** `11f929c7 2026-11-28T17:14:45.028Z`;
+  Bridge `/status`: pid 13491 unverändert seit 19:2xZ, dom_playing=false, Thermal 0 → kein
+  Install/Neustart seit Versuch 6. Das gebaute APK mit der lfhz-Lesung (`~/lf-apk/out/lanternfall.apk`,
+  Vera-Merker 18:56Z) ist weiterhin NICHT am Gerät.
+- Bedingung a) erfüllt, b) FAIL (wie Versuche 1–6), c) erfüllt (dom_playing=false, user_idle_s 2235).
+- **7. identischer Befund → endgültige STOPP-Erklärung:** diese Lane wird ohne geändertes
+  Build-Kennzeichen (≠ `11f929c7`) oder neue pid nicht mehr geprüft; jeder weitere Scheduler-Start
+  wird denselben Befund liefern. Bedarf 1 in requests.md (19:5xZ + Zeilen 19:47–19:57Z, APK-Install
+  durch Vera) bleibt die ausstehende Aktion. Karten #14150–#14154 bleiben `blocked`, kein
+  `.lane-done`, Job endet ohne Lane-Platz zu blockieren. Nach dem Install von Vera: Job
+  `m10-panel-hz-remeasure` erneut anstoßen, `scripts/m10-panel-hz-device-check.mjs` misst
+  K2a/K2b/K2c in einem Lauf; Bedarf 2 (CDP-Leere nach /stop+/launch) weiterhin offen.
