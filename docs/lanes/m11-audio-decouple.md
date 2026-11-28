@@ -50,22 +50,47 @@ Befund Vorher:
 - Öffentliche API unverändert (belegte Tests importieren `AudioSystem`, `MUSIC_KEYS`,
   `SFX_CONFIG`, `SFX_KEYS`, `getAudio`, `initAudio`, `applyOptions` aus AudioSystem.ts).
 
-## K4 — Nachweis
+## K4 — Nachweis (2026-11-28, 21:39Z)
 
-- `node scripts/m11-audio-audit.mjs --smoke --out shots/m11-audio-decouple-audit-after.json` → rc=0
-- Smoke (reiner Node, `--experimental-strip-types`, kein Phaser): mixing/planPlay/Limiter,
-  settings ohne Browser, `getAudio()`-NOOP, `applyOptions`, AudioSystem-Kern gegen
-  Fake-Sound-Sink (play/setMusic/debugState/Voice-Freigabe).
+`node scripts/m11-audio-audit.mjs --smoke --out shots/m11-audio-decouple-audit-after.json` → **rc=0**:
+
+- Audit: 5 Dateien gescannt (inkl. neuem sink.ts), **0 Runtime-Verstöße**, 1 dokumentierte
+  Adapterstelle (`AudioSystem.ts` type-only `phaser`).
+- Smoke (reiner Node, `--experimental-strip-types` + Resolve-Hook, kein Phaser/kein Browser),
+  8/8 Checks OK:
+  - mixing: planPlay/newMixerState, Limiter (Peak < 0 dBFS), 23 SFX-Keys
+  - settings: getSettings ohne Browser (sfx=0.8, music=0.55)
+  - AudioSystem: getAudio-NOOP, applyOptions, Konstruktor + play() gegen Fake-Sound-Sink
+    (sfxPlayed=1), Voice-Freigabe über complete-Listener (Budget eingehalten)
 - After-Report: `shots/m11-audio-decouple-audit-after.json` (+ `.evidence`-Kopie).
+- Die Audio-Logik lädt das Phaser-Modul zur Laufzeit nicht mehr — die Schicht ist damit
+  renderer-unabhängig und für einen Three.js-/Node-Sink über `SoundSink` andockbar.
 
-## Abnahme / Restpunkte
+## Lane-Abschluss (K5)
+
+- Build: `npm run build` rc=0 (392 ms).
+- Tests: `npm test` rc=0 — **250 Dateien / 2692 Tests**, alle grün (bestehende Audio-Tests
+  unverändert; `tests/**` wurde nicht angefasst).
+- Diff in src/audio: sink.ts neu (38 Zeilen, nur Typen), AudioSystem.ts 32+/9−
+  (import type, sink-Getter, SoundHandle-Typen, Adapter-Kommentare), mixing/options/settings
+  UNBERÜHRT (reine Logik-SSOT bleibt unverändert).
+- Restpunkte:
+  - `AudioSystem.game`-Feld ist typisiert `Phaser.Game` (type-only) — Teil der markierten
+    Adapterstelle. Ein künftiger Three.js-Sink implementiert `SoundSink` und ersetzt nur
+    `initAudio`/Adapter, nicht die Mixer-Logik.
+  - Die Tests mocken `vi.mock("phaser", …)` (audio-mix.test.ts) — nach der Entkopplung
+    redundant, aber harmlos; Aufräumen ist Sache der tests-Lane (tests/** belegt).
+
+## Abnahme-Ergebnis
 
 - audit-before/after JSONs committed (shots-Whitelist `!shots/m11-audio-decouple-*.json`
   in `.gitignore` ergänzt — minimaler, begründeter Griff in fremde Datei: shots/* ist
   global ignoriert, die Abnahme verlangt commit­ted JSONs, der Disponent hat mir
-  `shots/m11-audio-decouple-*` zugewiesen).
+  `shots/m11-audio-decouple-*` zugewiesen; Belegkopien zusätzlich in
+  `~/games/.evidence/m11-audio-decouple/`).
+- `--smoke` rc=0 (siehe K4).
 - `tests/**` ist belegt (m11-split + Split-Kette): Abnahme läuft über Audit + Smoke statt
-  neuer Unit-Tests; bestehende Audio-Tests müssen unverändert grün bleiben.
-- Restpunkt: `AudioSystem.game`-Feld ist typisiert `Phaser.Game` (type-only) — die
-  Adapterstelle. Ein künftiger Three.js-Sink implementiert `SoundSink` und ersetzt nur
-  `initAudio`/Adapter, nicht die Mixer-Logik.
+  neuer Unit-Tests; bestehende Audio-Tests bleiben unverändert grün (2692/2692).
+- Keine Datei außerhalb der Area angefasst außer der begründeten `.gitignore`-Whitelist
+  (2 Zeilen) — keine Claims anderer Lanes berührt.
+

@@ -21543,25 +21543,36 @@
       "id": 14776,
       "title": "m11-audio-decouple K4: Nachweis audit-after + --smoke",
       "description": "audit-Skript --smoke: mixing/getAudio/AudioSystem-Logik startet ohne Phaser im Node-Kontext (--experimental-strip-types), AudioSystem läuft gegen Fake-Sound-Sink, keine Fehler. Ausgabe shots/m11-audio-decouple-audit-after.json (+ .evidence). AK: exit 0 — 0 verbotene Runtime-Importe außer dokumentierter Adapterstelle (type-only phaser in AudioSystem.ts).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T21:37:46Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: audit --smoke (Node ohne Phaser) + after-JSON."
+        },
+        {
+          "at": "2026-11-28T21:40:23Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig, Commit 4fd6cc8e. node scripts/m11-audio-audit.mjs --smoke --out shots/m11-audio-decouple-audit-after.json → rc=0: 0 Runtime-Importe, 1 dokumentierte Adapterstelle (type-only phaser AudioSystem.ts), 8/8 Smoke-Checks OK (mixing/settings/AudioSystem-Kern gegen Fake-Sink im Node-Kontext). Belege auch in ~/games/.evidence/m11-audio-decouple/."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:37:46Z"
+      "updated": "2026-11-28T21:40:23Z"
     },
     {
       "id": 14777,
       "title": "m11-audio-decouple K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-audio-decouple.md: Befund, Adapter-Vertrag, Restpunkte. .lane-done im Worktree-Root (5-10 Zeilen Zusammenfassung + Messwerte). AK: Doku committed, .lane-done committed.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:40:23Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: Lane-Doku finalisieren + .lane-done."
+        }
+      ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:33:35Z"
+      "updated": "2026-11-28T21:40:23Z"
     },
     {
       "id": 14833,
