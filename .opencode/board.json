@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14838,
+  "next": 14967,
   "cards": [
     {
       "id": 1,
@@ -21553,6 +21553,164 @@
       ],
       "created": "2026-11-28T21:31:40Z",
       "updated": "2026-11-28T21:32:28Z"
+    },
+    {
+      "id": 14878,
+      "title": "m11-0 K1: Tag v1.0 + Branch release/v1 setzen und pushen",
+      "description": "Abnahmekriterium: git tag v1.0 auf 37bb6dd0 (verifizierter v10-Stand: Release-Check 20:56Z + gate-confirm PASS x2; Quell-Stand aus docs/v1-reference.md), git push origin v1.0 rc=0, Branch release/v1 vom selben Commit gepusht (rc=0). Belege: rev-parse v1.0, rev-parse release/v1, push-rc. Kein GitHub-Release.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:38:19Z",
+          "by": "build",
+          "text": "todo → doing: m11-0 K1 gestartet: Tag auf 37bb6dd0 (verifizierter Stand), nicht auf HEAD — HEAD enthält bereits m11-worldgen/fxrestore-Änderungen nach der Gate-Bestätigung"
+        },
+        {
+          "at": "2026-11-28T21:39:34Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit 4993862b (#14878): v1.0 = 37bb6dd0c0f44770da54edcdc13cf99b4465de8c, release/v1 = 37bb6dd0…, push rc=0/0, ls-remote origin zeigt refs/tags/v1.0 + refs/heads/release/v1 auf 37bb6dd0. Abweichung dokumentiert: Tag auf verifizierten v10-Stand statt HEAD 3bc0cf70 (enthält m11-worldgen/fxrestore). Kein GitHub-Release wie befohlen."
+        },
+        {
+          "at": "2026-11-28T21:43:39Z",
+          "by": "build",
+          "text": "review → done: lane #14878, reviewer PASS (Commit-Scopes, Tag-Zeile, ls-remote-Belege) — Commit 4993862b"
+        }
+      ],
+      "created": "2026-11-28T21:38:14Z",
+      "updated": "2026-11-28T21:43:39Z"
+    },
+    {
+      "id": 14879,
+      "title": "m11-0 K2: docs/v1-reference.md vervollständigen (Tag-SHA, Balance, K1b/K2b)",
+      "description": "Abnahmekriterium: v1-reference.md enthält Tag-SHA, Balance-Kurven mit Belegpfaden (30-min-Lauf Kills/Level/dawn, Korridore M6/A5, offene Dom-Frage Mira-HP-90 16:28Z), K1b/K2b-Ergebnisse aus gate-confirm (gate-run1/2, heap-rv-probe) — je Zeile Belegpfad. Keine Neumessung.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:41:11Z",
+          "by": "build",
+          "text": "todo → review: K2 fertig, Commit e568fc86 (#14879): docs/v1-reference.md + Balance-Kurven (Abschlusslauf 3435 Kills/Lv34/dawn 30:12, Mira-HP-90 2/3 dawn inkl. offenem Dom-Hinweis 16:28Z, Level-Band 36-40, Boss-Korridor 20-60s), Build-/Renderer-Stand (b7155a2, RPL-S + Adreno 710), K1b/K2b aus release-prep/gate-confirm (PASS x2 auf 37bb6dd0, heap-rv rendererValid=true). Je Zeile Belegpfad, nichts neu gemessen. tsc --noEmit rc=0."
+        },
+        {
+          "at": "2026-11-28T21:43:39Z",
+          "by": "build",
+          "text": "review → done: lane #14879, reviewer PASS (Abschnitte + Belegpfade Z.75/83/96, Zahlen konsistent) — Commit e568fc86"
+        }
+      ],
+      "created": "2026-11-28T21:38:14Z",
+      "updated": "2026-11-28T21:43:39Z"
+    },
+    {
+      "id": 14880,
+      "title": "m11-0 K3: README v1.0-Release-Notiz (Tag/Datum)",
+      "description": "Abnahmekriterium: README v1.0-Abschnitt nennt Version, Datum, Tag + SHA; veralteter Hinweis 'v1.0-Tag noch nicht gesetzt' entfernt. Diff-Prüfung: nur README geändert.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:41:35Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig, Commit 6248dd49 (#14880): README — v1.0-Abschnitt nennt jetzt Version/Datum/Tag (v1.0 = 37bb6dd0, 2026-11-28); 'v1.0-Tag noch nicht gesetzt' ersetzt durch gesetzten Tag + release/v1 + Verweis auf v1-reference.md. Diff geprüft: nur README.md (board.json ist Plugin-Stand, nicht committet)."
+        },
+        {
+          "at": "2026-11-28T21:43:39Z",
+          "by": "build",
+          "text": "review → done: lane #14880, reviewer PASS (Tag/Datum in Z.19/48, kein Rest 'noch nicht gesetzt') — Commit 6248dd49; Nit README-Lizenzzeile → Backlog #14902"
+        }
+      ],
+      "created": "2026-11-28T21:38:14Z",
+      "updated": "2026-11-28T21:43:39Z"
+    },
+    {
+      "id": 14881,
+      "title": "m11-0 K4: Abschluss melden + .lane-done + Commit",
+      "description": "Abnahmekriterium: Belege (Tag/Branch rev-parse + push-rc, Datei-Diffs 0 Code), .lane-done Marker, Commit-Messages nennen #Karte. 0 Code-Diffs (nur docs + README).",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-28T21:43:13Z",
+          "by": "build",
+          "text": "todo → review: K4 fertig, Commit ac9fb8c7 (#14881): Belege im Commit-Message; .lane-done committed (Briefing-Vorgabe). reviewer-Subagent prueft die 4 Lane-Commits; done nach Reviewer-OK. main-Commits bleiben lokal (Persona pusht kein main)."
+        },
+        {
+          "at": "2026-11-28T21:43:39Z",
+          "by": "build",
+          "text": "review → done: lane #14881, reviewer PASS (0 Code-Diffs, Tag = 37bb6dd0, Abweichung akzeptiert) — Commit ac9fb8c7; main-Commits lokal, Lead pusht"
+        }
+      ],
+      "created": "2026-11-28T21:38:14Z",
+      "updated": "2026-11-28T21:43:39Z"
+    },
+    {
+      "id": 14902,
+      "title": "docs: README-Lizenzzeile nach v1.0-Freigabe aktualisieren",
+      "description": "Abnahmekriterium: README.md Z.70-71 ('die endgültige Lizenz wird bei der v1.0-Freigabe ergänzt') ist seit der v1.0-Freigabe (Tag gesetzt, 2026-11-28) veraltet — Formulierung anpassen oder tatsächliche Lizenz eintragen (Entscheidung bei Dom). Fund aus reviewer-Check der Lane m11-0 (Nit, kein Blocker).",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-28T21:43:34Z",
+      "updated": "2026-11-28T21:43:34Z"
+    },
+    {
+      "id": 14963,
+      "title": "m11-v1-baseline K1: Instrumente konsumieren (Determinismus, Korridor, Fullrun-Guard, Golden-Frame)",
+      "description": "lane #14629, Merge c826918a. AC: Die vier M10-Instrumente sind nur gelesen/gestartet, nicht geändert; Ausgabeformate (marks/events/final, Korridor-Felder, Guard-Gates, Golden-Frame-Hashes je Seed) im Lane-Dok festgehalten.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:53:02Z",
+          "by": "build",
+          "text": "review → done: lane #14629, Merge c826918a — K1 in Lane erledigt (Commit c25a0f78), nach Merge geschlossen"
+        }
+      ],
+      "created": "2026-11-28T21:52:51Z",
+      "updated": "2026-11-28T21:53:02Z"
+    },
+    {
+      "id": 14964,
+      "title": "m11-v1-baseline K2: scripts/m11-v1-baseline.mjs + vier Baseline-JSONs in docs/baselines/",
+      "description": "lane #14630, Merge c826918a. AC: Skript erzeugt docs/baselines/m11-v1-{determinism,balance-corridor,fullrun-guard,golden-frame}.json, je Datei Metadaten main-Commit + generatedAt + WebGL-Renderer-String; Lange Läufe unter flock /home/ai/games/.lf-perf.lock; alle JSONs committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:53:27Z",
+          "by": "build",
+          "text": "doing → done: lane #14630, Merge c826918a — K2 erledigt; Beleg-Commits aadd0593 (Metadaten 459544f7->4ee5085d), 49055338 (Kontroll-Shots), 591ccbc7 (#14964); Test 4/4 grün auf main"
+        }
+      ],
+      "created": "2026-11-28T21:52:51Z",
+      "updated": "2026-11-28T21:53:27Z"
+    },
+    {
+      "id": 14965,
+      "title": "m11-v1-baseline K3: tests/v1-baseline.test.ts Guard",
+      "description": "lane #14631, Merge c826918a. AC: Vitest prüft Existenz, Schema-Vollständigkeit (Bosse/Truhen/Marken/Korridor-Werte, Renderer-String) und Aktualität (baselineCommit === git HEAD short-sha); Test grün. Blocker: tests/** an m11-split geclaimt — Datei bleibt uncommitted im Lane-Worktree + Backup ~/games/.evidence/m11-v1-baseline/.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T21:53:02Z",
+          "by": "build",
+          "text": "Merge c826918a: Test 4/4 grün auf main verifiziert (temporaer aus Backup ~/games/.evidence/m11-v1-baseline/ kopiert, NICHT committed wg. Claim tests/** -> m11-split). Bleibt blocked bis Claim-Klärung."
+        }
+      ],
+      "created": "2026-11-28T21:52:51Z",
+      "updated": "2026-11-28T21:53:02Z"
+    },
+    {
+      "id": 14966,
+      "title": "m11-v1-baseline K4: Lane-Doku + Verweis auf M11-Gate-Nutzung + .lane-done",
+      "description": "lane #14632, Merge c826918a. AC: docs/lanes/m11-v1-baseline.md beschreibt Erzeugung, Werte und wie m11-proto/m11-gate dagegen vergleichen; git status --ignored sauber; .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:53:27Z",
+          "by": "build",
+          "text": "doing → done: lane #14632, Merge c826918a — K4 erledigt; .lane-done aus main entfernt, Lane-Doku b8b7eb60 + 5dcb6002 (#14966)"
+        }
+      ],
+      "created": "2026-11-28T21:52:51Z",
+      "updated": "2026-11-28T21:53:27Z"
     }
   ]
 }
