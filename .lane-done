@@ -1,0 +1,24 @@
+Lane m11-ui-menu-touch — Menü-Usability Touch (Titel/Optionen/Pause), 2026-11-28.
+
+K1 Audit (echte fitTouchRect-Aufrufe, 360p/1080p/4K): 60 Zonen, davon 24 < 44x44 logisch —
+ausschließlich die 8 Options-Zeilen (je 520x20, kein fitTouchRect); 0 überlappende Zonen.
+Belege: ~/games/.evidence/m11-ui-menu-touch/m11-ui-menu-touch-before.json.
+
+K2 Fix: src/ui/touch-targets.ts NEU fitTouchListZone + touchRowIndex (rein); options-menu.ts:
+8 Zeilen-Zonen → EINE verbundene Listen-Zone 520x160 (Box 60–580 × 122–282), Tap/Hover via
+Nearest-Row, Tap-Fläche bitgleich, Optik unverändert. after.json: 39 Zonen, 0 < 44x44,
+0 Überlappungen, rowMapping ok. Kein Pitch-Relayout (würde fremd-claimed Tests/Screenshots
+brechen; 8x44=352 > 160 Listenhöhe macht Einzelzonen unmöglich) — Befund in Lane-Doku.
+
+K3 Repeat/Pressed: echte menuRepeatTick-Serie — Halten 1200 ms @60FPS = 12 Feuer
+(Erstwiederholung 208 ms ≈ 200, Kadenz 96–112 ms ≈ 100, max. 1 Feuer je Tick), Doppel-Tipp
+[1,1,0] (kein Nachbrenner), 500-ms-Stall ohne Burst, Pressed-Alpha 0.72 (=28 % Abdunkelung).
+Werte begründet belassen (Touch hat keinen Repeat-Kanal; 1 Feuer pro pointerdown).
+
+Abnahme: npm run build grün; npm test 252 Dateien / 2709 Tests grün; verify:menus PASS 15/15
+bei 1920x1080 (keine JS-Fehler, Options-Persistenz OK, Optik unverändert).
+Belege: ~/games/.evidence/m11-ui-menu-touch/{before,after,repeat}.json + verify-menus/.
+
+Commits: 7623a861 (#15196 K1), 48bd89b5 (#15197 K2), 6de1e4bc (#15198 K3), K4 = dieser Commit.
+Offene Punkte: Pfeil-Senk-Region 44x20 je Zeile (nur per Pitch-Relayout vergrößerbar),
+Chest/Level-Up-Zonen in UI.ts laufen nicht über fitTouchRect (fremd-claimed, nur notiert).
