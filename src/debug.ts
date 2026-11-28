@@ -39,6 +39,12 @@ export interface RendererInfo {
     logicalHeight: number;
     rendersDevicePixels: boolean;
   };
+  /**
+   * M11-telemetry-3d (K2, additiv): Device-Pixel-Ratio, kontextunabhängig
+   * (window.devicePixelRatio, 1 ohne DOM). 2D-Pfad bitleich — neues Feld,
+   * bestehende Felder unverändert.
+   */
+  dpr: number;
   textures: {
     count: number;
     pixels: number;
@@ -75,6 +81,80 @@ export function setWeaponsEnabled(value: boolean): void {
   weaponsEnabled = Boolean(value);
 }
 
+/**
+ * M11-telemetry-3d (K2, additiv): WebGL-Lesung für einen BELIEBIGEN Kontext —
+ * nicht nur Phasers `game.renderer.gl`. Im Three.js-/render3d-Pfad einfach den
+ * eigenen gl-Kontext übergeben (oder null → alles leer). `collectRendererInfo`
+ * nutzt exakt diese Lesung mit Phasers gl → 2D-Pfad bitleich (identische Werte).
+ */
+export interface GlRendererInfo {
+  context: "webgl2" | "webgl1" | "none";
+  version: string;
+  shadingLanguage: string;
+  renderer: string;
+  vendor: string;
+  maxTextureSize: number;
+  maxTextureImageUnits: number;
+  extensions: string[];
+  contextAttributes: Record<string, unknown>;
+  precision: {
+    fragmentHighp: PrecisionFormat | null;
+    fragmentMediump: PrecisionFormat | null;
+    vertexHighp: PrecisionFormat | null;
+  };
+}
+
+/** Nur lesen, nie werfen: verlorener Kontext → teilausgelesen/leere Werte. */
+export function readGlRendererInfo(gl: WebGLRenderingContext | null): GlRendererInfo {
+  const info: GlRendererInfo = {
+    context: "none",
+    version: "",
+    shadingLanguage: "",
+    renderer: "",
+    vendor: "",
+    maxTextureSize: 0,
+    maxTextureImageUnits: 0,
+    extensions: [],
+    contextAttributes: {},
+    precision: {
+      fragmentHighp: null,
+      fragmentMediump: null,
+      vertexHighp: null,
+    },
+  };
+  if (!gl) return info;
+  info.context = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext
+    ? "webgl2"
+    : "webgl1";
+  try {
+    info.version = String(gl.getParameter(gl.VERSION) ?? "");
+    info.shadingLanguage = String(gl.getParameter(gl.SHADING_LANGUAGE_VERSION) ?? "");
+    info.maxTextureSize = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE) ?? 0);
+    info.maxTextureImageUnits = Number(gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) ?? 0);
+    info.contextAttributes = { ...(gl.getContextAttributes() ?? {}) };
+    try {
+      for (const ext of gl.getSupportedExtensions() ?? []) info.extensions.push(ext);
+    } catch { /* Kontext evtl. verloren */ }
+    const debugExt = gl.getExtension("WEBGL_debug_renderer_info");
+    if (debugExt) {
+      info.renderer = String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) ?? "");
+      info.vendor = String(gl.getParameter(debugExt.UNMASKED_VENDOR_WEBGL) ?? "");
+    }
+    const readPrecision = (type: number, shader: number): PrecisionFormat | null => {
+      try {
+        const f = gl.getShaderPrecisionFormat(type, shader);
+        return f ? { rangeMin: f.rangeMin, rangeMax: f.rangeMax, precision: f.precision } : null;
+      } catch {
+        return null;
+      }
+    };
+    info.precision.fragmentHighp = readPrecision(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    info.precision.fragmentMediump = readPrecision(gl.FRAGMENT_SHADER, gl.MEDIUM_FLOAT);
+    info.precision.vertexHighp = readPrecision(gl.VERTEX_SHADER, gl.HIGH_FLOAT);
+  } catch { /* Kontext evtl. verloren */ }
+  return info;
+}
+
 export function collectRendererInfo(game: Phaser.Game): RendererInfo {
   const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl ?? null;
   let context: RendererInfo["context"] = "none";
@@ -85,45 +165,17 @@ export function collectRendererInfo(game: Phaser.Game): RendererInfo {
       : "webgl1";
   }
 
-  const extensions: string[] = [];
-  let version = "";
-  let shadingLanguage = "";
-  let renderer = "";
-  let vendor = "";
-  let maxTextureSize = 0;
-  let maxTextureImageUnits = 0;
-  let contextAttributes: Record<string, unknown> = {};
-  const precision: RendererInfo["precision"] = {
-    fragmentHighp: null,
-    fragmentMediump: null,
-    vertexHighp: null,
-  };
-  if (gl) {
-    version = String(gl.getParameter(gl.VERSION) ?? "");
-    shadingLanguage = String(gl.getParameter(gl.SHADING_LANGUAGE_VERSION) ?? "");
-    maxTextureSize = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE) ?? 0);
-    maxTextureImageUnits = Number(gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) ?? 0);
-    contextAttributes = { ...(gl.getContextAttributes() ?? {}) };
-    try {
-      for (const ext of gl.getSupportedExtensions() ?? []) extensions.push(ext);
-    } catch { /* Kontext evtl. verloren */ }
-    const debugExt = gl.getExtension("WEBGL_debug_renderer_info");
-    if (debugExt) {
-      renderer = String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) ?? "");
-      vendor = String(gl.getParameter(debugExt.UNMASKED_VENDOR_WEBGL) ?? "");
-    }
-    const readPrecision = (type: number, shader: number): PrecisionFormat | null => {
-      try {
-        const f = gl.getShaderPrecisionFormat(type, shader);
-        return f ? { rangeMin: f.rangeMin, rangeMax: f.rangeMax, precision: f.precision } : null;
-      } catch {
-        return null;
-      }
-    };
-    precision.fragmentHighp = readPrecision(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-    precision.fragmentMediump = readPrecision(gl.FRAGMENT_SHADER, gl.MEDIUM_FLOAT);
-    precision.vertexHighp = readPrecision(gl.VERTEX_SHADER, gl.HIGH_FLOAT);
-  }
+  const {
+    version,
+    shadingLanguage,
+    renderer,
+    vendor,
+    maxTextureSize,
+    maxTextureImageUnits,
+    extensions,
+    contextAttributes,
+    precision,
+  } = readGlRendererInfo(gl);
 
   let pixels = 0;
   let maxEdge = 0;
@@ -164,6 +216,8 @@ export function collectRendererInfo(game: Phaser.Game): RendererInfo {
     precision,
     fps: { target: fpsTarget, limit: fpsLimit, cappedAt60: fpsTarget === 60 && fpsLimit === 60 },
     powerPreference: configuredPower,
+    // M11-telemetry-3d (K2, additiv): DPR kontextunabhängig (K1-Lücke 2).
+    dpr: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
     canvas: {
       attrWidth: game.canvas?.width ?? 0,
       attrHeight: game.canvas?.height ?? 0,
