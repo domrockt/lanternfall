@@ -167,6 +167,29 @@ export class Spawner {
     return waveForMinute(elapsedSeconds / 60);
   }
 
+  /**
+   * Sim-Takt-Vertrag (M11-S3-1, m11-split-systems-1 K2 — nur Aufruf-Zyklus
+   * festgenagelt, Spawn-Logik unverändert):
+   *
+   * - Wird GENAU EINMAL je Sim-Substep von `Run.simulate` aufgerufen
+   *   (`dt = SIM_MAX_STEP = 1/20`, `elapsedSeconds` = Simzeit) — während der
+   *   Morgendämmerung stattdessen nur `drainDebugQueue` (Run.startDawn/
+   *   simulate-Dawn-Pfad). Der Aufruf hängt damit NICHT am rAF-Frame: bei
+   *   timeScale > 1 laufen mehrere Substeps je Frame, jeder ruft update() mit
+   *   derselben festen dt-Ration.
+   * - Alle zeitlichen Anteile sind simzeitbestimmt (M10-Stand): Wave-Trigger
+   *   über `elapsedSeconds`, Spawn-Budget/Allowance über dt-Akkumulatoren
+   *   (`advanceSpawnBudget`, `accrueSpawnAllowance`) — gleiche Sim-Zeitfolge
+   *   ⇒ bitgleiche Spawn-Marken, egal wie Echtzeit-Frames fallen.
+   * - Einzige Echtzeit-Leser: der Frame-Budget-Regler (`scene.game.loop.frame`
+   *   / `.delta`) — bewusst PRO ECHTEM Frame gefüttert (frameId-Gate unten),
+   *   damit timeScale-Substeps die Frame-Zeit nicht mehrfach zählen; er ist
+   *   damit aufrufzyklus-unabhängig (idempotent je Echtzeit-Frame).
+   * - Der künftige Sim-System-Kern (src/sim/systems-movement.ts, S3-Kette)
+   *   bindet HIER an: Spawn-Zyklus bleibt dieser Methode, Bewegung läuft über
+   *   den SoA-Kern; Anschluss des Adapters in Run.ts folgt mit dem Merge der
+   *   S-Kette (Bedarf in .dispatch/requests.md notiert).
+   */
   update(elapsedSeconds: number, dt: number, playerX: number, playerY: number): EnemyRuntime[] {
     const spawned: EnemyRuntime[] = [];
     // M10-frame-tail-batching: wartende Debug-Spawns zuerst abtragen (vor der
