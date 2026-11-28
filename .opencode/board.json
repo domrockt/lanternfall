@@ -20374,46 +20374,76 @@
       "id": 14150,
       "title": "m10-panel-hz-remeasure K1: Preflight (Vera-Merker, APK-Stand, Bridge)",
       "description": "Drei Bedingungen ohne Warten pruefen: (a) Vera-Merker 'MainActivity liest lfhz_panel beim Start' erledigt (Infrastruktur.md), (b) installiertes/latest-build-APK >= Lesungsstand (Telemetrie-Build-ID, INVALID_BUILD-Haerte), (c) Bridge frei (dom_playing=false). Fehlt eine: blocked-Doku + EINE Bedarfszeile requests.md, kein .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:44:07Z",
+          "by": "build",
+          "text": "todo → blocked: K1 blocked auf Bedingung b, belegt: (a) Vera-Merker erledigt (Infrastruktur.md:111, 18:59Z), (c) Bridge frei — aber (b) Matching-APK ~/lf-apk/out/lanternfall.apk (lfhz-Lesung, 72f5cb0+d0a50e9) NICHT am Geraet: Telemetrie-Build 11f929c7 17:14:45Z, pid 13491 durchgehend seit 19:2xZ. Beleg ~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json, Commit 8ee14544 (#14150-#14154), Bedarfszeile requests.md 19:5xZ. Kein .lane-done (erlaubtes Ergebnis). Nach APK-Install Lane neu anstossen."
+        }
+      ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:43:02Z"
+      "updated": "2026-11-28T19:44:07Z"
     },
     {
       "id": 14151,
       "title": "m10-panel-hz-remeasure K2a: Standardstart 60 Hz erwartet",
       "description": "/stop+/launch (debug=1), Restart-Marker, rAF-Probe ~120 s, Beleg-JSON mit aktive Panel-Hz, Renderer-String, Build-ID. Erwartung Panel 60 Hz. Nur falls K1 durch.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:44:07Z",
+          "by": "build",
+          "text": "todo → blocked: wartet auf K1: APK mit lfhz-Lesung am Geraet (Bedarf requests.md 19:5xZ, Job m10-panel-hz-remeasure)"
+        }
+      ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:43:02Z"
+      "updated": "2026-11-28T19:44:07Z"
     },
     {
       "id": 14152,
       "title": "m10-panel-hz-remeasure K2b: Menue-Pfad BILDRATE:max",
       "description": "lfhz_panel=max exakt wie Menue-Vertrag, Neustart, rAF-Probe ~120 s. Erwartung: Lock aufgehoben (120 Hz bzw. rAF p95 < 60-Hz-Deadline). Nur falls K1 durch.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:44:07Z",
+          "by": "build",
+          "text": "todo → blocked: wartet auf K1: auf Build 11f929c7 strukturell nicht belegbar (Kernfrage der Lane)"
+        }
+      ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:43:02Z"
+      "updated": "2026-11-28T19:44:07Z"
     },
     {
       "id": 14153,
       "title": "m10-panel-hz-remeasure K2c: Bruecken-Override /launch?hz=max",
       "description": "Dritter Datenpunkt (A/B-Tabelle 17:45Z), NICHT der Menue-Pfad. Nur falls K2a durch.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:44:07Z",
+          "by": "build",
+          "text": "todo → blocked: wartet auf K1/K2a"
+        }
+      ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:43:02Z"
+      "updated": "2026-11-28T19:44:07Z"
     },
     {
       "id": 14154,
       "title": "m10-panel-hz-remeasure K3+K4: Doku + Abschluss",
       "description": "docs/lanes/m10-panel-hz-remeasure.md: Ergebnistabelle je Pfad, Vergleich A/B 17:45Z, klare Aussage Lock ja/nein, CDP-Befund. Bei blocked-K1: blocked-Doku + requests.md-Zeile, kein .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:44:07Z",
+          "by": "build",
+          "text": "todo → blocked: blocked-Doku liegt vor (docs/lanes/m10-panel-hz-remeasure.md, Commit 8ee14544); Ergebnistabelle folgt erst nach Messung. Kein .lane-done."
+        }
+      ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T19:43:02Z"
+      "updated": "2026-11-28T19:44:07Z"
     }
   ]
 }
