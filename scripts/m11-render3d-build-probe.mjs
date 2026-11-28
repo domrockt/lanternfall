@@ -85,10 +85,12 @@ async function waitReady() {
   throw new Error("statischer Server nicht bereit");
 }
 
+let browser = null;
 try {
   await waitReady();
+  mkdirSync(resolve(OUT, ".."), { recursive: true }); // Beleg-Ordner vor aller Nutzung (Reviewer-Fund 1)
   const pw = await loadPlaywright();
-  const browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
+  browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
   const context = await browser.newContext({ viewport: { width: VW, height: VH } });
 
   // --- 1) render3d-Entry auf der dist-Ausgabe ---
@@ -138,15 +140,17 @@ try {
   mkdirSync(resolve(SHOT, ".."), { recursive: true });
   await page.screenshot({ path: resolve(SHOT) });
   copyFileSync(resolve(SHOT), resolve(OUT, "..", SHOT.split("/").pop()));
-  await browser.close();
 } catch (err) {
   result.errors.push(String(err));
+} finally {
+  if (browser) await browser.close().catch(() => {});
 }
 
+let browser2 = null;
 try {
   // --- 2) Kontrolle: Phaser-Entry bootet auf derselben dist ohne JS-Fehler ---
   const pw2 = await loadPlaywright();
-  const browser2 = await pw2.chromium.launch({ args: ["--use-angle=gles-egl"] });
+  browser2 = await pw2.chromium.launch({ args: ["--use-angle=gles-egl"] });
   const context2 = await browser2.newContext({ viewport: { width: VW, height: VH } });
   const page2 = await context2.newPage();
   page2.on("pageerror", (e) => result.phaser.errors.push(`pageerror: ${e}`));
@@ -156,9 +160,10 @@ try {
   await page2.goto(`${base}/index.html`, { waitUntil: "load" });
   await page2.waitForFunction(() => Boolean(window.__lf), { timeout: 15000 });
   result.phaser.booted = true;
-  await browser2.close();
 } catch (err) {
   result.phaser.errors.push(String(err));
+} finally {
+  if (browser2) await browser2.close().catch(() => {});
 }
 
 server.kill();

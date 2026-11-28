@@ -1,0 +1,28 @@
+# Lane m11-render3d-build-entry — DONE (2026-11-28T22:2xZ)
+
+Zweiter Build-Entry für den HD-2D-Renderer + px-Faktor-Schalter + Probe auf der dist-Ausgabe.
+Bedarf gedeckt: m11-proto-spike 21:5xZ (K5) + m11-proto-device 22:1xZ (K1).
+
+- K1 (a03e3e25): render3d als isolierter zweiter Vite-Build-Pass nach dist/render3d/index.html
+  (zwei Input-Varianten verworfen: jede veränderte den Phaser-Output). Phaser-Output bitgleich:
+  48/48 Dateien nach Stamp-Normierung (__LF_BUILD__ variiert je Build-Zeit auch ohne Änderung,
+  Byte-Diff-Kontrolle). Aktiviert sich per existsSync automatisch nach Merge von m11-proto-spike;
+  Worktree ohne Overlay: npm run build rc=0, nur Phaser-Entry.
+- K1b (7dfcde6d): LF_3D_PX=2 → 1280x720 @ 64 Texel/m (Stufe B), unset/1 → 640x360 @ 32 (Stufe A),
+  ungültige Werte/nicht passendes Muster = harter Build-Fehler. Ohne Änderung an src/render3d/**.
+- K2 (7c279d90 + Reviewer-Fix): scripts/m11-render3d-build-probe.mjs auf dist-Ausgabe — PASS:
+  0 JS-Fehler, 301 rAF-Frames/5 s, Renderer-String "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+  OpenGL ES 3.2)" (iGPU, kein SwiftShader), Phaser-Entry bootet ebenfalls.
+- K3 (09bbcaae): shots/abnahme/m11-buildentry-1280x720.png (Sichtprüfung: Terrain, 600
+  Enemy-Billboards, Laterne, Props). Dateiliste dist/render3d in .evidence.
+- K4: docs/lanes/m11-render3d-build-entry.md (Vorher/Nachher, Befunde, Bedarfsmerke),
+  requests.md-Eintrag, Suite grün (2709/2709).
+
+Belege: ~/games/.evidence/m11-render3d-build-entry/ (probe.json, phaser-bitgleich.json,
+dist-liste-nachher.txt), Logs ~/tmp/m11-render3d-build-entry/. Reviewer: PASS (2 should-Finds
+behoben, Probe-Verifizierung rerun rc=0).
+
+Bedarf: (1) m11-proto-device EINMAL neu anstoßen, sobald dieser Branch + m11-proto-spike auf main
+sind (Stufe B bauen mit `LF_3D_PX=2 npm run build`); (2) Lane-APK bauen+installieren → Vera
+(escalations.md 21:5xZ). Vorschlag: px-Faktor langfristig als Query-Param in src/render3d/main.ts
+(proto-spike), dann Build-Transform entfallen.
