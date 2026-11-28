@@ -21,10 +21,10 @@ export const BIOME_COUNT = 3;
 
 /** Feuchte-Feld: fbm-Skala in Metern (Zonenlänge ~40 m). */
 export const MOISTURE_SCALE_M = 40;
-/** Grenze nass/trocken im Feute-Wert [0, 1). */
-export const MOISTURE_SPLIT = 0.5;
-/** Übergangsbreite Moor↔Heide in Feute-Einheiten (weicher Splat, kein Farbschnitt). */
-export const MOISTURE_BLEND = 0.15;
+/** Grenze nass/trocken im Feute-Wert [0, 1) — Median der Verteilung (Sweep 22801 Proben: p50=0,491). */
+export const MOISTURE_SPLIT = 0.49;
+/** Übergangsbreite Moor↔Heide in Feute-Einheiten (weicher Splat, kein Farbschnitt; IQR-Spread 0,196). */
+export const MOISTURE_BLEND = 0.2;
 
 /** Lift über der Grundwelle, ab dem Steinboden beginnt (Meter). */
 export const STONE_LIFT_M = 0.9;

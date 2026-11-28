@@ -336,6 +336,7 @@ export function createRenderer(options: RendererOptions = {}): void {
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
+<<<<<<< HEAD
     anchor,
     fieldProbe: (x: number, z: number) => ({ cell: cellAt(x, z), h: heightNearest(x, z) }),
     propsReady: props.ready as Promise<PropsStatus>,
@@ -362,6 +363,12 @@ export function createRenderer(options: RendererOptions = {}): void {
       ops: () => hudOverlay.ops(),
       rasters: () => hudOverlay.cache().rasterCount(),
     },
+    // Biom-Tint (K2, m11-world-biome): Position + Zonen-Gewichte für Probe/Verify.
+    probePos: () => ({
+      x: sim.playerX,
+      z: sim.playerZ,
+      biome: Array.from(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED)),
+    }),
   };
 }
 
