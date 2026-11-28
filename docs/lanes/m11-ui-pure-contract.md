@@ -62,12 +62,14 @@ Szenen-/Test-Importpfade unverändert bleiben.
 - Belege liegen nach `~/games/.evidence/m11-ui-pure-contract/` (nicht in git,
   Dom/Vera 28.11: Mess-JSONs sind Belege, keine Deliverables).
 
-## Test-/Build-Status
+## Test-/Build-Status (Endstand, 2333ae89)
 
 - `npx tsc --noEmit`: grün.
-- `npx vitest run` (6 UI-Testdateien: gamepad-nav, options-focus, menu-touch-targets,
-  menu-contrast-fixes, gamepad-nav-scenes, menu-quality-55): 89/89 grün.
-- Full-Build + Test-Run einmal vor dem Commit (K4).
+- `npm run build`: grün (366 ms).
+- `npm test`: 2709/2709 Tests in 252 Dateien grün.
+- Audit nachher: 5 Dateien in `src/ui/**`, 0 Befunde, exit 0.
+- Probe: 15/15 Checks PASS, exit 0 (davon Modul-Graph: kein phaser, Adapter nicht geladen).
+- Commits: f91d9f54 (#14882) → 72e3dbde (#14883) → b7676c5d (#14884) → 2333ae89 (#14885).
 
 ## Offene Punkte
 

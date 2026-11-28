@@ -1,23 +1,23 @@
-# Lane m11-audio-decouple — DONE (2026-11-28, ~21:42Z)
+Lane m11-ui-pure-contract — abgeschlossen (2026-11-28, M11-Vorbereitung Vorrat-Job)
 
-Audio-Schicht (src/audio) ist von Phaser/Renderer entkoppelt; kein Three.js-Code gebaut.
+Ergebnis: UI-Logik in src/ui/** ist jetzt vertraglich und technisch phaser-frei
+wiederverwendbar für den v2 (HD-2D) Umbau.
 
-- K1 Audit (Commit 367e10c9): scripts/m11-audio-audit.mjs; Vorher-Beleg
-  shots/m11-audio-decouple-audit-before.json — einzige Runtime-Kopplung:
-  `import Phaser from "phaser"` (AudioSystem.ts:1); mixing/options/settings bereits frei.
-- K2 Vertrag (7e7ed762): src/audio/sink.ts — SoundHandle/SoundSink, frameworkfrei,
-  Re-Export der Logik-Typen aus mixing.ts (SSOT unangetastet).
-- K3 Refactor (a10402b4): Phaser nur noch `import type` an markierter Adapterstelle
-  (game-Feld, initAudio, static preload); Kern läuft über SoundSink-Getter, bitgleich
-  (Options/Voice-Budgets/Cooldowns unverändert).
-- K4 Nachweis (4fd6cc8e): `node scripts/m11-audio-audit.mjs --smoke --out
-  shots/m11-audio-decouple-audit-after.json` → rc=0: 0 Runtime-Importe, 8/8 Smoke-Checks
-  OK (Audio-Logik läuft im Node-Kontext ohne Phaser gegen Fake-Sink).
-- K5: docs/lanes/m11-audio-decouple.md (Befund, Adapter-Vertrag, Restpunkte).
+- K1 Audit (#14882): scripts/m11-ui-audit.mjs; Vorher exit 1 mit 10 Befunden —
+  alle "reinen" Exports lagen in Dateien mit `import Phaser`; Options-Zeilen-
+  Logik nur in der Phaser-Klasse. Beleg: ~/games/.evidence/m11-ui-pure-contract/audit-before.json
+- K2 Vertrag (#14883): Rein-Vertrag (12 pure Exports: Menü-Visuals, Repeat-Tick,
+  Fokus-Kreis, Options-Zeilen, Touch-Rects) + Adapter-Allowlist in docs/lanes/m11-ui-pure-contract.md.
+- K3 Trennung (#14884): neu src/ui/menu-core.ts + src/ui/options-core.ts
+  (null Framework-Imports; menu-core importiert nur die reine palette.ts);
+  Adapter menu.ts/options-menu.ts re-exportieren — Szenen-/Test-Importpfade
+  unverändert, Verhalten bitgleich.
+- K4 Nachweis (#14885): audit --tag=after exit 0 (5 Dateien, 0 Befunde);
+  --probe rc=0: synthetischer Menü-Tick (Fokus-Wrap+confirm, Repeat 200/100 ms,
+  Options-Wrap/ZURÜCK/Glyph, Touch-Rect-Clamp) via Vite-SSR OHNE Phaser,
+  15/15 Checks, Modul-Graph ohne phaser/Adapter. build grün, 2709/2709 Tests.
+- K5 Doku (#14886): diese Datei + docs/lanes/m11-ui-pure-contract.md.
 
-Messwerte: npm run build rc=0 (392 ms); npm test rc=0 (250 Dateien / 2692 Tests);
-Diff src/audio: +sink.ts (38 Zeilen Typen) und AudioSystem.ts 32+/9−; mixing/options/
-settings unberührt. Belege: shots/m11-audio-decouple-audit-{before,after}.json
-(+ ~/games/.evidence/m11-audio-decouple/). Eine begründete Fremdänderung:
-.gitignore-Whitelist `!shots/m11-audio-decouple-*.json` (2 Zeilen) für die commit-
-pflichtigen Audit-JSONs.
+Commits: f91d9f54 → 72e3dbde → b7676c5d → 2333ae89 (+ dieser). Diff klein:
+4 geänderte + 2 neue Dateien, alle in src/ui/** bzw. scripts/docs (eigene Claims).
+Belege (nicht in git): ~/games/.evidence/m11-ui-pure-contract/{audit-before,audit-after,probe-after}.json
