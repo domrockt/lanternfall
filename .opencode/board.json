@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15551,
+  "next": 15595,
   "cards": [
     {
       "id": 1,
@@ -23089,6 +23089,59 @@
       ],
       "created": "2026-11-28T22:22:51Z",
       "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15591,
+      "title": "m11-kael-figures K1: Kael-Rezept gegen Mira-r3-Muster prüfen + korrigieren",
+      "description": "assets/recipes/kael.json nach Lehren aus m11-assets-figures(-r2) prüfen: Mönch-Hut/-Kapuze geometrisch klären (kein Kegel, keine Spitze), Gesicht explizit (flat skin, no speckles/dots), Laternen-Gürtelschnalle als fester Teil + no separate/dangling objects, px 512 (128 Texel/m, Dom 21:45Z). Abnahme: Rezept rezept-konform zu Mira-r3-Muster, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:26:42Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Kael-Rezept-Diff gegen Mira-r3-Muster (Kapuze geometrisch, Gesicht explizit, px 512)."
+        },
+        {
+          "at": "2026-11-28T23:27:11Z",
+          "by": "build",
+          "text": "doing → done: Commit e49bc840: Rezept-Diff wie beschrieben (5 Punkte), Lane-Doku K1. Kein Build nötig (nur JSON/Doc)."
+        }
+      ],
+      "created": "2026-11-28T23:26:36Z",
+      "updated": "2026-11-28T23:27:11Z"
+    },
+    {
+      "id": 15592,
+      "title": "m11-kael-figures K2: Submit + Render in der Asset-Schmiede",
+      "description": "EIN Submit via assetforge.py submit assets/recipes/kael.json; auf done warten. Bei Run-Error KEIN zweiter Submit (Lane-Regel) — Befund als Bedarfsmeldung in ~/games/.dispatch/requests.md. Abnahme: Job-ID + Status in Lane-Doku, Belege nach ~/games/.evidence/m11-kael-figures/.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T23:27:11Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Submit assets/recipes/kael.json, genau EIN Submit."
+        }
+      ],
+      "created": "2026-11-28T23:26:36Z",
+      "updated": "2026-11-28T23:27:11Z"
+    },
+    {
+      "id": 15593,
+      "title": "m11-kael-figures K3: Kontakt-/View-Shots + art-director-Urteil",
+      "description": "Eigenes Probe-Skript scripts/m11-kael-figure-probe.mjs (Muster scripts/qa-640-sheets.py / Mira-Lane-Belege) erzeugt >=4 Views als PNG nach shots/m11-kael-figures-*; art-director-Urteil (Note 1-5, PASS ab 4) schriftlich einholen und in Lane-Doku belegen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:26:36Z",
+      "updated": "2026-11-28T23:26:36Z"
+    },
+    {
+      "id": 15594,
+      "title": "m11-kael-figures K4: Mängel fixen oder Freigabe dokumentieren + .lane-done",
+      "description": "Belegte Mängel: Rezept-Nachzug (falls Lane-Budget) oder Freigabe/Bedarf dokumentieren in docs/lanes/m11-kael-figures.md; git status --ignored prüfen, .lane-done mit Zusammenfassung + Messwerten committen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:26:36Z",
+      "updated": "2026-11-28T23:26:36Z"
     }
   ]
 }
