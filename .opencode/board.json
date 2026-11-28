@@ -22424,25 +22424,36 @@
       "id": 15178,
       "title": "m11-input-touch-feel K3: Gamepad-Stick-Feel justen (Engage/Release)",
       "description": "src/input/Gamepad.ts: STICK_ENGAGE/RELEASE_DEADZONE gegen Nullpunkt-Zittern und ruckelige Richtungswechsel justen (STICK_SECTOR_MARGIN ist testfixiert π/32). Abnahme: Zahlenbeleg before/after (false-engages, Edge-Toggles, Sweep-Latenz) aus echten cleanStickSample-Aufrufen; tests/gamepad-stick-feel.test.ts bleibt grün.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T22:37:26Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Gamepad Engage/Release justen. Analyse: Engage 0.28 > max Rausch-Länge des 0.20-Drift-Streams (0.3245) erforderlich → Engage 0.34 (Test-Grenzen: >0.222, ≤0.4 Half-Push); Release 0.20 (Band 0.14). after.json als Beleg."
+        },
+        {
+          "at": "2026-11-28T22:38:57Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 6f5abbce: Engage 0.28→0.34, Release 0.18→0.20 (Band 0.14). Beleg after.json: false moves base 0.20 161→0, base 0.25 297→280 (Grenze dokumentiert), Band-Halten 0, Sweep-Lag 1/1/0 unverändert, Half-Push 0.4 engagiert (13 Tests grün). Gate PASS."
         }
       ],
       "created": "2026-11-28T22:22:51Z",
-      "updated": "2026-11-28T22:37:26Z"
+      "updated": "2026-11-28T22:38:57Z"
     },
     {
       "id": 15179,
       "title": "m11-input-touch-feel K4: Overlay-Sichtbarkeits-Shots @3 Auflösungen",
       "description": "Joystick/Pause-Overlay-Geometrie bei 3 Auflösungen als Screenshots (min alpha 0.85, Ränder, keine HUD-Überlappung) + art-director-Note. Abnahme: 3 Shots + Note in der Lane-Doku referenziert.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T22:38:57Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Overlay-Shots @3 Auflösungen (Joystick+Pause: min alpha 0.85, Ränder, HUD-Überlappung) + art-director-Note."
+        }
+      ],
       "created": "2026-11-28T22:22:51Z",
-      "updated": "2026-11-28T22:22:51Z"
+      "updated": "2026-11-28T22:38:57Z"
     },
     {
       "id": 15180,
