@@ -127,11 +127,57 @@ im Canvas ohne HUD-Überlappung, Overlay skaliert sauber 1x/2x/3x, 0 JS-Fehler (
 - Hinweis B (nicht blockierend): Spalt Pause↔KILL-Leiste nur ~1 internes Pixel — PAUSE_MARGIN 10 ist
   test-fixiert (hud-safearea); größeres oberes Inset = eigene Karte.
 
-## K5 — Doku/Fazit + offene Punkte
+## K5 — Fazit, Parameter-Tabelle, offene Punkte
 
-- **Offener Punkt (geometrische Inkonsistenz, test-fixiert):** `joystickDeadzonePx` skaliert mit
-  der View-Breite, `RING_RADIUS` (44) aber nicht. Bei View 780 frisst die Deadzone 25 % des Rings,
-  bei 1920/3840 wäre sie ≥ Ring (Joystick tot). Die Formel ist in zwei fremden Testdateien fixiert;
-  saubere Lösung wäre, Ring/Knauf mit der View zu skalieren — braucht eigene Karte mit Test-Anpassung.
-- Wobble ±10° um Sektorgrenzen überstreicht beide Seiten — kein Hysterese-Design kann das ohne
-  große Latenzstrafe verhindern; Spec-Rauschen (Controller-Klasse), bleibt Beobachtungspunkt.
+### Parameter Vorher → Nachher (Gesamttabelle)
+
+| Datei | Parameter | Vorher | Nachher | Messgröße (echte Funktionsaufrufe) | Vorher → Nachher |
+|---|---|---|---|---|---|
+| TouchControls.ts | Kanten-Hysterese `TOUCH_RELEASE_DEADZONE_FRACTION` | — (kein Band) | **0.6** (neu) | Deadzone-Kante ±1 px: 0↔Richtung-Toggles / 96 Samples | 16 → 1 (Rest = Serien-Start-Engage) |
+| TouchControls.ts | | | | Deadzone-Kante ±2 px: Toggles | 16 → 1 |
+| TouchControls.ts | | | | Engage-Latenz (Sprung an Kante+2 px) | 0 → 0 Frames |
+| TouchControls.ts | `SECTOR_HYSTERESIS_RAD` | 5,625° | 5,625° (bewusst unverändert) | Wobble ±3°/±5° Sektor-Wechsel (600 Samples) | 0 → 0 |
+| TouchControls.ts | | | | Wobble ±10° (Spec-Rauschen) | 49 → 49 |
+| TouchControls.ts | | | | Volldrehung-Lag @12/24/48/96 °/Frame | 1/1/1/0 → 1/1/1/0 |
+| Gamepad.ts | `STICK_ENGAGE_DEADZONE` | 0.28 | **0.34** | false moves, Drift-Stream base 0.20 (300 Samples) | **161 → 0** |
+| Gamepad.ts | | | | false moves, base 0.25 | 297 → 280 (Grenze) |
+| Gamepad.ts | `STICK_RELEASE_DEADZONE` | 0.18 | **0.20** | Halten im Band (±0.04 Rauschen) Toggles | 0 → 0 |
+| Gamepad.ts | | | | Sweep-Lag @12/24/48 °/Frame | 1/1/0 → 1/1/0 |
+| Gamepad.ts | `STICK_SECTOR_MARGIN` | π/32 | π/32 (test-fixiert) | Sektor-Dither ±5° an 45°-Grenze | 0 → 0 |
+| (Geometrie) | Overlay-Fills | ≥0.85 | unverändert | min alpha (Spec) | 0.85/0.9/1.0 → dito |
+| (Geometrie) | Knauf-Radius/Ring | 14/44 | unverändert | Ratio, Überhang bei Volleinschlag | 0.318 / 13 px → dito |
+
+### Abnahme (Briefing-Kriterien)
+
+- **after.json: Wobble ≤5° ohne Sektor-Wechsel** ✓ (0/0/0/0 bei ±3°/±5°, zwei Grenz-Offsets) und
+  **Volldrehung ≤1 Frame** ✓ (Lag 1/1/1/0 bei 12–96 °/Frame). Beleg: `~/games/.evidence/m11-input-touch-feel/after.json`.
+- **3 Overlay-Shots + Note** ✓ (shots/abnahme/m11-input-touch-overlay-{360p,720p,1080p}.png,
+  art-director PASS, Geometrie-Checks grün, 0 JS-Fehler).
+- **Alle Zahlen aus echten Funktionsaufrufen** ✓ (echte TouchControls-Klasse im Fake-Scene-Harness +
+  getTouchSnapshot; echte cleanStickSample-Ketten; kein Schätzwert).
+- Fremde Tests bleiben grün: touch-joystick-feel/-overlay-crisp/hud-safearea 33/33, gamepad-stick-feel 13/13;
+  tsc rc=0; `npm run build` grün (je Karte durch Commit-Gate geprüft).
+
+### Beleg-Index
+
+- `~/games/.evidence/m11-input-touch-feel/before.json` — Ist-Matrix (K1, vor beiden Fixes)
+- `~/games/.evidence/m11-input-touch-feel/k2.json` — nach K2 (Touch-Fix)
+- `~/games/.evidence/m11-input-touch-feel/after.json` — final (K2+K3)
+- `~/games/.evidence/m11-input-touch-feel/overlay-visibility.json` — K4-Geometrie-Checks
+- `~/games/.evidence/m11-input-touch-feel/k4zoom/` — art-director-Zooms
+- `shots/abnahme/m11-input-touch-overlay-{360p,720p,1080p}.png` — Abnahme-Shots (in git)
+- Messskripte: `~/tmp/m11-input-touch-feel/measure.mjs`, `~/tmp/m11-input-touch-feel/overlay-shots.mjs` (+ Hook)
+
+### Offene Punkte (Bedarf für künftige Karten, hier nur dokumentiert)
+
+1. **Deadzone/Ring-Skalierungs-Inkonsistenz (test-fixiert):** `joystickDeadzonePx` skaliert mit der
+   View-Breite, `RING_RADIUS` (44) nicht — bei View 780 frisst die Totzone 25 % des Rings, bei 1920
+   64 %, bei 3840 wäre sie größer als der Ring (Joystick tot). Saubere Lösung: Ring/Knauf mit der
+   View skalieren — braucht Test-Anpassung (touch-joystick-feel + touch-overlay-crisp).
+2. **Gamepad-Drift ≥ 0.25:** Engage > 0.3815 würde auch das eradieren, kollidiert aber mit der
+   Half-Push-Testgrenze (0.4) und macht den Bewegungsstart träge; 0.34 ist der kleinste sichere Wert.
+3. **Knauf-Klemmung (art-director Hinweis A):** Knauf-Zentrum klemmt an RING_RADIUS statt
+   RING_RADIUS − KNOB_RADIUS — test-fixiert; nur mit Test-Anpassung änderbar.
+4. **Pause-Spalt (Hinweis B):** ~1 internes Pixel zur KILL-Leiste; PAUSE_MARGIN 10 test-fixiert.
+5. **±10°-Wobble um Sektorgrenzen** überstreicht beide Seiten — kein Hysterese-Design verhindert das
+   ohne relevante Latenzstrafe; Spec-Rauschen, Beobachtungspunkt.

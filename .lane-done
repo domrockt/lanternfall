@@ -1,0 +1,24 @@
+# Lane m11-input-touch-feel — fertig (2026-11-28)
+
+Alle 5 Karten committed; K1 #15176 (269c3f85), K2 #15177 (64c55ada), K3 #15178 (6f5abbce),
+K4 #15179 (99a6de96), K5 #15180 (dieser Commit). Gate PASS je Karte; art-director PASS (K4).
+
+Fixes (nur src/input/TouchControls.ts + src/input/Gamepad.ts, Claims eingehalten):
+- Touch: Deadzone-Kanten-Hysterese neu (TOUCH_RELEASE_DEADZONE_FRACTION 0.6, Engage unverändert
+  an der Totzone) → Kanten-Flackern 16→1 Toggles (Rest = Serien-Start-Engage), Engage-Latenz 0 Frames.
+- Sektor-Hysterese bewusst 5,625° belassen: Wobble ±5° = 0 Sektor-Wechsel (vor/nach), Volldrehung
+  ≤1 Frame Lag (1/1/1/0 bei 12–96 °/Frame); mehr Marge hätte kleine Richtungswechsel verzögert.
+- Gamepad: STICK_ENGAGE_DEADZONE 0.28→0.34, STICK_RELEASE_DEADZONE 0.18→0.20 (Band 0.14) →
+  false moves im Drift-Stream base 0.20: 161→0; base 0.25: 297→280 (Grenze, s. Doku);
+  Band-Halten 0 Toggles, Sweep-Lag unverändert 1/1/0, Half-Push 0.4 engagiert weiter.
+
+Abnahme: after.json zeigt Wobble ≤5° ohne Sektor-Wechsel und Volldrehung ≤1 Frame; 3 Overlay-Shots
+(shots/abnahme/m11-input-touch-overlay-{360p,720p,1080p}.png) + art-director-Note in der Lane-Doku;
+alle Zahlen aus echten Funktionsaufrufen (echte TouchControls-Klasse + cleanStickSample, headless).
+Belege: ~/games/.evidence/m11-input-touch-feel/{before,k2,after,overlay-visibility}.json (+k4zoom/).
+Tests fremd-grün: touch 33/33, gamepad 13/13; tsc rc=0; npm run build grün.
+
+Offene Punkte (test-fixiert, eigene Karten nötig): Deadzone/Ring-Skalierungs-Inkonsistenz
+(bei View 780 frisst die Totzone 25 % des Rings, bei 1920 64 %), Knauf-Klemmung an RING_RADIUS
+statt Ring−Knauf, Pause-Spalt ~1 px zur KILL-Leiste, Gamepad-Drift ≥0.25 nur mit Engage >0.38
+heilbar (Testgrenze 0.4). Details: docs/lanes/m11-input-touch-feel.md.
