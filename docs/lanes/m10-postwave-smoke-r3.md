@@ -33,10 +33,20 @@ Belege: dieser Commit (Ausgabe oben), kein Spielcode geändert.
 Hinweis (kein Befund): `scripts/terrain-coverage.mjs` ist nur Bibliothek; Runner ist `verify-terrain.mjs`
 (Output-Hygiene: schreibt nach `~/games/.evidence/verify-hygiene/`, nicht shots/).
 
-## K3 — Flake-Spotcheck (#14415)
+## K3 — Flake-Spotcheck (#14415): PASS
 
-offen
+`node scripts/m10-flake-sweep.mjs` **einmal** als Diagnose gestartet (rc=0):
+
+| Lauf | exit | Tests | FAIL |
+|---|---|---|---|
+| 1/3 | 0 | 2678/2678 | 0 |
+| 2/3 | 0 | 2678/2678 | 0 |
+| 3/3 | 0 | 2678/2678 | 0 |
+
+Gesamt: 3 Läufe, 8034 Testausführungen, 0 FAILs, 0 betroffene Dateien — konsistent mit 18:58Z (3x sauber).
+
+Belege: `~/games/.evidence/m10-postwave-smoke-r3/m10-v10-flake-sweep-run{1,2,3}.json`
 
 ## K4 — Befundliste (#14416)
 
-offen
+folgt in separatem Commit (#14416).
