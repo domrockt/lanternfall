@@ -21910,37 +21910,61 @@
       "id": 15062,
       "title": "m11-proto-spike K1: Grundlage three@fix + Dev-Entry src/render3d/",
       "description": "[lane #14609, Merge 91a6b462 — merge-merge-m11-proto-spike] three mit FESTER Version (kein ^) + @types/three gleiche Version. Dev-Entry src/render3d/index.html + main.ts (kein Umbau der Phaser-Szenen). Abnahme: npx tsc --noEmit rc=0, npm run build rc=0, npm test unverändert grün. Commit M11-proto-spike: K1.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:00:13Z",
+          "by": "build",
+          "text": "review → done: lane #14609, Merge 91a6b4627ea0c69f24c16e590b483ba30a6ab88a (merge-merge-m11-proto-spike, ancestor rc=0)"
+        }
+      ],
       "created": "2026-11-28T21:59:16Z",
-      "updated": "2026-11-28T21:59:16Z"
+      "updated": "2026-11-28T22:00:13Z"
     },
     {
       "id": 15063,
       "title": "m11-proto-spike K2: Szene (Low-Res RT, Kamera, Toon-Licht, Nebel, DoF)",
       "description": "[lane #14610, Merge 91a6b462 — merge-merge-m11-proto-spike] WebGLRenderer (antialias:false, high-performance), Low-Res-RT 640×360 + ganzzahlige nearest-Hochskalierung, Kamera FOV 22–28°, ~50° Neigung, Texelraster-Snap (Leitfaden §5.3), Toon-Lambert 3 Stufen, Mond-Schatten (1024², nur Requisiten/Gelände), Laterne am Spieler (warm), Nebel, DoF 1 Pass, Bloom nur Emissive (aus wenn teuer). Abnahme: tsc rc=0, Screenshot-Beleg in .evidence.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:00:13Z",
+          "by": "build",
+          "text": "review → done: lane #14610, Merge 91a6b4627ea0c69f24c16e590b483ba30a6ab88a (merge-merge-m11-proto-spike, ancestor rc=0)"
+        }
+      ],
       "created": "2026-11-28T21:59:17Z",
-      "updated": "2026-11-28T21:59:17Z"
+      "updated": "2026-11-28T22:00:13Z"
     },
     {
       "id": 15064,
       "title": "m11-proto-spike K3: Billboards 300 Gegner + 150 Requisiten (Mock-SimView)",
       "description": "[lane #14611, Merge 91a6b462 — merge-merge-m11-proto-spike] 300 instanzierte Billboard-Gegner (Mock-Daten, Alpha-Test, depth-write, 8 Richtungen vorbereitet, Kontakt-Ellipsen-Schatten) + ~150 instanzierte Low-Poly-Requisiten (≤1500 Tris, prozedural) mit Mond-Schatten. Abnahme: tsc rc=0, Screenshot zeigt Gegner+Requisiten+Schatten.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:00:14Z",
+          "by": "build",
+          "text": "review → done: lane #14611, Merge 91a6b4627ea0c69f24c16e590b483ba30a6ab88a (merge-merge-m11-proto-spike, ancestor rc=0)"
+        }
+      ],
       "created": "2026-11-28T21:59:17Z",
-      "updated": "2026-11-28T21:59:17Z"
+      "updated": "2026-11-28T22:00:14Z"
     },
     {
       "id": 15065,
       "title": "m11-proto-spike K4: verify-3d.mjs Belege + Budget Ist/Soll",
       "description": "[lane #14612, Merge 91a6b462 — merge-merge-m11-proto-spike] scripts/verify-3d.mjs: Szene lädt, 0 WebGL-Fehler, Draw Calls/Dreiecke/JS-ms aus renderer.info gegen Budget §10 (≤120 DC, ≤250k Tris, JS ≤5 ms), Screenshots 640×360 + 960×540. Renderer-String im Beleg Pflicht (SwiftShader ungültig; --use-angle=gles-egl). Abnahme: Skript grün, Belege in ~/games/.evidence/m11-proto-spike/ + Abnahme-Shots shots/abnahme/.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:00:14Z",
+          "by": "build",
+          "text": "review → done: lane #14612, Merge 91a6b4627ea0c69f24c16e590b483ba30a6ab88a (merge-merge-m11-proto-spike, ancestor rc=0)"
+        }
+      ],
       "created": "2026-11-28T21:59:17Z",
-      "updated": "2026-11-28T21:59:17Z"
+      "updated": "2026-11-28T22:00:14Z"
     },
     {
       "id": 15066,
@@ -21955,10 +21979,16 @@
       "id": 15067,
       "title": "m11-proto-spike K6: Doku Budget Ist/Soll + .lane-done",
       "description": "[lane #14614, Merge 91a6b462 — merge-merge-m11-proto-spike] docs/lanes/m11-proto-spike.md mit Lessons + Budgettabelle Ist vs Soll je Größe, git status --ignored räumen, .lane-done mit Zusammenfassung+Messwerten, Commit.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:00:14Z",
+          "by": "build",
+          "text": "review → done: lane #14614, Merge 91a6b4627ea0c69f24c16e590b483ba30a6ab88a (merge-merge-m11-proto-spike, ancestor rc=0)"
+        }
+      ],
       "created": "2026-11-28T21:59:17Z",
-      "updated": "2026-11-28T21:59:17Z"
+      "updated": "2026-11-28T22:00:14Z"
     }
   ]
 }
