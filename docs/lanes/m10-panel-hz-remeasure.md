@@ -106,3 +106,15 @@ Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-devic
   Bedarf 1 in requests.md (19:48Z, APK-Install durch Vera) unverändert; K2a/K2b/K2c bewusst nicht
   angehangen. Kein `.lane-done`, Job endet ohne Lane-Platz zu blockieren — Nachmessung erst nach
   geändertem Build-Kennzeichen (≠ 11f929c7) oder neuer Bridge-pid erneut anstoßen.
+
+## Fortsetzungs-Run (Versuch 5, 2026-11-28T19:5xZ) — weiterhin BLOCKED auf K1-Bedingung b
+
+- Frische EINMAL-Prüfung (kein Polling): Telemetrie live (rx 19:50:30Z), Build-Kennzeichen
+  **unverändert** `11f929c7 2026-11-28T17:14:45.028Z` — das gebaute APK mit der lfhz-Lesung
+  (`~/lf-apk/out/lanternfall.apk`, Vera-Merker 18:56Z) wurde weiterhin NICHT am Gerät installiert.
+  Beleg: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v5.json`.
+- Bedingung a) erfüllt, b) FAIL (wie Versuche 1–4), c) nicht geprüft (b entscheidend).
+- 5. identischer Befund → Stopp-Regel, kein Messversuch (K2a/K2b/K2c nicht angehangen).
+  Bedarf 1 in requests.md (19:5xZ, APK-Install durch Vera) erneuert; kein `.lane-done`, Job endet
+  ohne Lane-Platz zu blockieren — Nachmessung erst nach geändertem Build-Kennzeichen (≠ 11f929c7)
+  erneut anstoßen.
