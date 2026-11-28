@@ -35,6 +35,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { ensureBuild, startServer, loadPlaywright, startRun } from "./harness.mjs";
 import { evaluateHeapGate } from "./m10-heap-budget-gate.mjs";
+// Renderer-Guard (Karte m10-heap-budget-renderer-valid K1, Backlog Argus 17:14Z
+// Teil 2): Doms Regel "in jedem Perf-Beleg den WebGL-Renderer mitschreiben
+// (Abnahme ungueltig bei SwiftShader)" maschinell durchsetzen — Muster:
+// fullrun.mjs (#13787, Schwester-Lane m10-fullrun-renderer-valid) / perf.mjs.
+import { rendererValid } from "./lf-renderer.mjs";
 
 const strArg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -173,6 +178,11 @@ async function measureOnce({ chromium, port, attempt }) {
       };
     });
 
+    // Karte K1: Renderer-Gueltigkeit wie in fullrun.mjs — fehlender GL
+    // ("none") zaehlt wie leerer String und ist NIE valide.
+    const rendererString = renderer.renderer === "none" ? "" : String(renderer.renderer ?? "");
+    const rendererValidFlag = rendererValid(rendererString);
+
     await startRun(page);
     await page.evaluate(() => {
       window.__lf.god(true);
@@ -269,7 +279,8 @@ async function measureOnce({ chromium, port, attempt }) {
 
     return {
       startedAt: new Date(started).toISOString(),
-      renderer, victory, resultReason, truncated, simSeconds: round1(simSeconds),
+      renderer, rendererString, rendererValid: rendererValidFlag,
+      victory, resultReason, truncated, simSeconds: round1(simSeconds),
       minute1, endMB, timeline, minutePeaks, fps, errors, crashes, fatal,
     };
   } finally {
@@ -355,7 +366,12 @@ async function main() {
     endedAt: new Date().toISOString(),
     minutes: MINUTES,
     attempts: attemptsLog,
-    renderer: measure?.renderer ?? { renderer: "none", vendor: "none" }, // PFLICHT
+    renderer: measure?.renderer ?? { renderer: "none", vendor: "none" }, // PFLICHT (unveraendert)
+    // Karte K1: Renderer-Guard-Felder (NEU) — flacher String wie fullrun.mjs,
+    // Gueltigkeit maschinell im JSON; das Tor (Exit-Code) zieht rendererValid.
+    rendererString: measure?.rendererString ?? "",
+    rendererValid: measure?.rendererValid ?? false,
+    invalid: measure != null && !measure.rendererValid,
     victory: measure?.victory ?? false,
     resultReason: measure?.resultReason ?? null,
     truncated: measure?.truncated ?? false,
@@ -379,14 +395,22 @@ async function main() {
   // Die Rohpeaks bleiben als Beobachtung im JSON (gate.windowPeaks) und hier
   // als Zusatzfeld sichtbar — die Gate-Logik in m10-heap-budget-gate.mjs ist
   // unveraendert.
-  console.log(`${OUT}: gate=${gate.verdict} (endMB ${gate.endMB} MB vs Minute1 ${gate.minute1MB} MB = ${gate.endDeltaPct} %, Tor <= +${gate.gatePct} %), soft=${gate.softFloorVerdict} (maxWindowFloor ${gate.maxWindowFloorMB} MB = ${gate.maxWindowFloorPct} % vs Floor Fenster 0 ${gate.softReferenceMB} MB, Tor <= +${gate.softPct} %; Rohpeak-Beobachtung: maxWindowPeak ${gate.maxWindowPeakMB} MB = ${gate.maxWindowPeakPct} %), renderer=${out.renderer.renderer}, errors=${out.errors.length}, victory=${out.victory}`);
+  console.log(`${OUT}: gate=${gate.verdict} (endMB ${gate.endMB} MB vs Minute1 ${gate.minute1MB} MB = ${gate.endDeltaPct} %, Tor <= +${gate.gatePct} %), soft=${gate.softFloorVerdict} (maxWindowFloor ${gate.maxWindowFloorMB} MB = ${gate.maxWindowFloorPct} % vs Floor Fenster 0 ${gate.softReferenceMB} MB, Tor <= +${gate.softPct} %; Rohpeak-Beobachtung: maxWindowPeak ${gate.maxWindowPeakMB} MB = ${gate.maxWindowPeakPct} %), renderer=${out.renderer.renderer}, rendererValid=${out.rendererValid}, errors=${out.errors.length}, victory=${out.victory}`);
+  if (measure != null && !out.rendererValid) {
+    console.log(`RENDERER UNGUELTIG (${out.rendererString || "leer"}) — Abnahme ungueltig, Exit 1 (Karte m10-heap-budget-renderer-valid K1)`);
+  }
   // Review K2 (kritisch): ohne explizites Ende haengt Node am lebenden
   // http.server-Child (startServer liefert stop(), das vorher nie gerufen
   // wurde) und haette flock /home/ai/games/.lf-perf.lock dauerhaft.
   // flush-then-exit: process.exit direkt nach console.log verliert gepufferte
   // Pipe-Ausgabe (belegt: stummer Smoke-Lauf) — erst flushen, dann beenden.
   try { server.stop(); } catch { /* schon tot */ }
-  process.stdout.write("", () => process.exit(0));
+  // Karte K1: Doms Regel maschinell — SwiftShader/fehlender Renderer im
+  // Messlauf => Abnahme ungueltig => Exit 1. UNMESSBAR/fatale Laeufe ohne
+  // Messung behalten Exit 0 (Teil-JSON ist geschrieben; Retry-Semantik aus
+  // heap-gate-retry unangetastet, K2).
+  const exitCode = measure != null && !measure.rendererValid ? 1 : 0;
+  process.stdout.write("", () => process.exit(exitCode));
 }
 
 // Guard-Test-faehig (K2/K3): Import durch vitest fuehrt main() nicht aus.
