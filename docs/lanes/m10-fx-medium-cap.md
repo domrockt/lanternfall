@@ -30,7 +30,38 @@ m10-janky-remeasure.mjs):
   > 16,7 ms, rAF p50/p95/p99/worst, Tier-Verteilung.
 
 Beleg: `~/games/.evidence/m10-fx-medium-cap/before.json` (außerhalb des Repos,
-Regel Belege 28.11). Zahlen: siehe K4.
+Regel Belege 28.11) UND `shots/m10-fx-medium-cap-before.json` (K1-Abschluss-Commit,
+Supervisor 28.11). Zahlen: siehe K4.
+
+**Status: BLOCKED (2026-11-28, ~18:1xZ).** Die Mess-Sperre `/home/ai/games/.lf-perf.lock`
+wird von `m10-heap-budget` gehalten (30-min-Heap-Lauf, PID 3627714 — KEIN FPS-Lauf;
+laut Mess-Sperr-Regel laufen Heap-Messungen OHNE flock, blockieren hier aber alle
+FPS-Lanes). 5-min-begrenzter Wartegang (`flock -w 300`) blieb erfolglos; laut
+Supervisor-Steuerung kein weiteres Warten. Zwei Anläufe vorher scheiterten so:
+(1) Syntaxfehler im Skript (behoben), (2) Sperre belegt → `timeout 600` ohne Ausgabe.
+
+**Rerun-Rezept (sobald die Sperre frei ist), im LANE-Worktree:**
+```bash
+cd /home/ai/games/lf-lanes/m10-fx-medium-cap
+# Vorher-Zustand herstellen (K2-Commits c2c0ef9c NICHT anfassen — nur Working Tree):
+git checkout 489e7682 -- src/ tests/
+# Messfenster kurz (M25-Standardmaß, 3 Fenster = 30 s Messung):
+flock -w 300 /home/ai/games/.lf-perf.lock node scripts/m10-fx-medium-cap.mjs \
+  --tag before --natural 2 --topup 1 \
+  --out /home/ai/games/.evidence/m10-fx-medium-cap/before.json
+cp /home/ai/games/.evidence/m10-fx-medium-cap/before.json shots/m10-fx-medium-cap-before.json
+# K2-Zustand zurück:
+git checkout HEAD -- src/ tests/
+# Nachher:
+flock -w 300 /home/ai/games/.lf-perf.lock node scripts/m10-fx-medium-cap.mjs \
+  --tag after --natural 2 --topup 1 \
+  --out /home/ai/games/.evidence/m10-fx-medium-cap/after.json
+cp /home/ai/games/.evidence/m10-fx-medium-cap/after.json shots/m10-fx-medium-cap-after.json
+```
+Die Probe baut via `ensureBuild()` selbst (src-mtime vs. dist-mtime), jedes `git
+checkout` der Quellen triggert also den richtigen Rebuild. Wichtig: Vorher- und
+Nachher-Messung gehören eng nacheinander (gleiche Maschinenlast-Lage); läuft ein
+fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon).
 
 ### K2: Fix (#13560) — medium-Budgets senken über bestehende Hebel
 
