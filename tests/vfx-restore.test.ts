@@ -4,10 +4,12 @@
  * Die Messungen stammen aus scripts/m10-vfx-restore.mjs (M25-Frame, ~300 Gegner +
  * Boss -> minimal-LOD; A7-Burst-Spawn-Methode). Die JSON/PNG-Belege sind committet
  * und werden hier als Regressions-Gate gelesen:
- *   - Baseline (Stufe 0): minimal-LOD mit fxAlpha 0,5 (A7-Daempfung).
- *   - Stufe 1 (Run.ts-Hebel, FX_RESTORE_ALPHA = 0,65): Near-White A7 muss <= 4,16 %
- *     bleiben (ACCEPTANCE-A7-Grenze), FPS >= 50, Draw-Calls <= Baseline + 10 %.
- * Die Verdrahtung in Run.ts wird per Quelltext-Check geprueft (Muster
+ *   - Baseline (Stufe 0): minimal-LOD mit fxAlpha 0,5 (A7-Daempfung, historisch).
+ *   - Stufe 1: Near-White A7 muss <= 4,16 % bleiben (ACCEPTANCE-A7-Grenze),
+ *     FPS >= 50, Draw-Calls <= Baseline + 10 %.
+ * M10-fxrestore-cleanup-r2: FX_RESTORE_ALPHA ist aus Run.ts entfallen —
+ * fxAlphaFor("minimal") = 0,65 (lod.ts) ist der einzige Alpha-Pfad; die
+ * Verdrahtung wird per Quelltext-Check geprueft (Muster
  * tests/evo-signature-calls.test.ts) — Run.ts ist eine Phaser-Szene und nicht
  * headless importierbar.
  */
@@ -128,19 +130,15 @@ describe("m10-vfx-restore Stufe 1 (Run.ts-Hebel, 0,65) gegen die Messgrenzen", (
 describe("m10-vfx-restore Verdrahtung in src/scenes/Run.ts", () => {
   const src = readFileSync(new URL("../src/scenes/Run.ts", import.meta.url), "utf8");
 
-  it("setFxRestore + FX_RESTORE_ALPHA vorhanden und im LOD-Update verdrahtet", () => {
-    expect(src).toContain("FX_RESTORE_ALPHA = 0.65");
-    expect(src).toContain("setFxRestore(stage: number): void");
-    // applyLod ruft die Ruecknahme jeden Frame (idempotent).
-    expect(src).toMatch(/applyFxRestore\(\);/);
-    // Nur die Run.ts-eigenen Hebel werden beruehrt (kein Import aus lod.ts-Override).
-    expect(src).toContain("this.combat?.fx.setAlphaScale(a)");
-    expect(src).toContain("this.combat?.particles.setAlphaScale(a)");
+  it(" nutzt ausschliesslich die fxAlphaFor-Kette (Restore-Override entfallen, m10-fxrestore-cleanup-r2)", () => {
+    // Dämpfung läuft über CombatSystem.applyFxDamping (fxAlphaFor); Run.ts setzt
+    // nur noch das additive Laternenlicht auf denselben Wert.
+    expect(src).toContain("this.fxDampingEnabled ? fxAlphaFor(this.lod.level) : 1");
+    expect(src).toContain("this.fxDampingEnabled ? fxAlphaFor(lod.level) : 1");
+    expect(src).not.toContain("setAlphaScale");
   });
 
-  it("greift nur im minimal-LOD mit aktiver Daempfung", () => {
-    expect(src).toContain(
-      'const active = this.fxDampingEnabled && this.fxRestore > 0 && this.lod.level === "minimal";',
-    );
+  it("Dämpfung bleibt per Debug umschaltbar", () => {
+    expect(src).toContain("setFxDamping(enabled: boolean): void");
   });
 });
