@@ -1,0 +1,853 @@
+{
+  "lane": "m11-v1-baseline",
+  "kind": "v1-balance-corridor-baseline",
+  "generatedAt": "2026-11-28T21:35:06.070Z",
+  "mainCommit": "459544f7",
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "instrument": "scripts/m10-balance-corridor.mjs",
+  "data": {
+    "lane": "m10-balance-corridor-guard",
+    "mode": "full",
+    "generatedAt": "2026-11-28T21:33:44.784Z",
+    "parameters": {
+      "scale": 30,
+      "seeds": [
+        101,
+        202,
+        404
+      ],
+      "characters": [
+        "mira",
+        "kael"
+      ],
+      "viewport": [
+        960,
+        540
+      ],
+      "dpr": 1,
+      "autoPlay": true,
+      "god": false,
+      "shortLastBossIndex": null
+    },
+    "corridor": {
+      "endLevel": [
+        25,
+        40
+      ],
+      "bossDurationSec": [
+        20,
+        60
+      ],
+      "noDeathBeforeMinute": 15
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "rendererOk": true,
+    "runCount": 6,
+    "completedCount": 6,
+    "runs": [
+      {
+        "seed": 101,
+        "character": "mira",
+        "outcome": "death",
+        "endSecond": 1231.1,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+        "endLevel": 33,
+        "result": {
+          "reason": "death",
+          "level": 33,
+          "kills": 3780,
+          "god": false,
+          "character": "mira"
+        },
+        "bossesSpawned": [
+          {
+            "index": 0,
+            "at": 300
+          },
+          {
+            "index": 1,
+            "at": 600
+          },
+          {
+            "index": 2,
+            "at": 900
+          },
+          {
+            "index": 3,
+            "at": 1200
+          }
+        ],
+        "bossDeaths": [
+          {
+            "index": 0,
+            "at": 331.100000000041
+          },
+          {
+            "index": 1,
+            "at": 640.0999999999656
+          },
+          {
+            "index": 2,
+            "at": 927.4999999997042
+          }
+        ],
+        "lastSeenByBoss": {
+          "0": 325.55000000003974,
+          "1": 639.649999999966,
+          "2": 915.6999999997149,
+          "3": 1223.6999999994348
+        },
+        "pageErrors": [],
+        "wallSeconds": 64,
+        "endMinute": 20.52
+      },
+      {
+        "seed": 202,
+        "character": "mira",
+        "outcome": "dawn",
+        "endSecond": 1833.1,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+        "endLevel": 34,
+        "result": {
+          "reason": "dawn",
+          "level": 34,
+          "kills": 3893,
+          "god": false,
+          "character": "mira"
+        },
+        "bossesSpawned": [
+          {
+            "index": 0,
+            "at": 300
+          },
+          {
+            "index": 1,
+            "at": 600
+          },
+          {
+            "index": 2,
+            "at": 900
+          },
+          {
+            "index": 3,
+            "at": 1200
+          },
+          {
+            "index": 4,
+            "at": 1500
+          },
+          {
+            "index": 5,
+            "at": 1800
+          }
+        ],
+        "bossDeaths": [
+          {
+            "index": 0,
+            "at": 325.20000000003967
+          },
+          {
+            "index": 1,
+            "at": 629.4999999999752
+          },
+          {
+            "index": 2,
+            "at": 931.049999999701
+          },
+          {
+            "index": 3,
+            "at": 1229.7499999994293
+          },
+          {
+            "index": 4,
+            "at": 1529.8499999991564
+          },
+          {
+            "index": 5,
+            "at": 1829.8499999988835
+          }
+        ],
+        "lastSeenByBoss": {
+          "0": 310.4000000000363,
+          "1": 617.1999999999864,
+          "2": 927.699999999704,
+          "3": 1226.699999999432,
+          "4": 1527.1499999991588,
+          "5": 1816.6499999988955
+        },
+        "pageErrors": [],
+        "wallSeconds": 89.7,
+        "endMinute": 30.55
+      },
+      {
+        "seed": 404,
+        "character": "mira",
+        "outcome": "dawn",
+        "endSecond": 1837.2,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+        "endLevel": 34,
+        "result": {
+          "reason": "dawn",
+          "level": 34,
+          "kills": 4552,
+          "god": false,
+          "character": "mira"
+        },
+        "bossesSpawned": [
+          {
+            "index": 0,
+            "at": 300
+          },
+          {
+            "index": 1,
+            "at": 600
+          },
+          {
+            "index": 2,
+            "at": 900
+          },
+          {
+            "index": 3,
+            "at": 1200
+          },
+          {
+            "index": 4,
+            "at": 1500
+          },
+          {
+            "index": 5,
+            "at": 1800
+          }
+        ],
+        "bossDeaths": [
+          {
+            "index": 0,
+            "at": 329.7500000000407
+          },
+          {
+            "index": 1,
+            "at": 645.4499999999607
+          },
+          {
+            "index": 2,
+            "at": 936.3999999996961
+          },
+          {
+            "index": 3,
+            "at": 1238.749999999421
+          },
+          {
+            "index": 4,
+            "at": 1542.249999999145
+          },
+          {
+            "index": 5,
+            "at": 1833.9999999988797
+          }
+        ],
+        "lastSeenByBoss": {
+          "0": 328.4500000000404,
+          "1": 643.8999999999621,
+          "2": 935.8999999996965,
+          "3": 1235.8499999994237,
+          "4": 1535.649999999151,
+          "5": 1827.6499999988855
+        },
+        "pageErrors": [],
+        "wallSeconds": 89.9,
+        "endMinute": 30.62
+      },
+      {
+        "seed": 101,
+        "character": "kael",
+        "outcome": "dawn",
+        "endSecond": 1826.5,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+        "endLevel": 32,
+        "result": {
+          "reason": "dawn",
+          "level": 32,
+          "kills": 3824,
+          "god": false,
+          "character": "kael"
+        },
+        "bossesSpawned": [
+          {
+            "index": 0,
+            "at": 300
+          },
+          {
+            "index": 1,
+            "at": 600
+          },
+          {
+            "index": 2,
+            "at": 900
+          },
+          {
+            "index": 3,
+            "at": 1200
+          },
+          {
+            "index": 4,
+            "at": 1500
+          },
+          {
+            "index": 5,
+            "at": 1800
+          }
+        ],
+        "bossDeaths": [
+          {
+            "index": 0,
+            "at": 332.20000000004126
+          },
+          {
+            "index": 1,
+            "at": 632.0499999999729
+          },
+          {
+            "index": 2,
+            "at": 932.7999999996994
+          },
+          {
+            "index": 3,
+            "at": 1232.4999999994268
+          },
+          {
+            "index": 4,
+            "at": 1524.5499999991612
+          },
+          {
+            "index": 5,
+            "at": 1823.2499999988895
+          }
+        ],
+        "lastSeenByBoss": {
+          "0": 317.900000000038,
+          "1": 624.0999999999801,
+          "2": 931.5999999997005,
+          "3": 1229.5999999994294,
+          "4": 1514.9999999991699,
+          "5": 1809.9999999989016
+        },
+        "pageErrors": [],
+        "wallSeconds": 89.9,
+        "endMinute": 30.44
+      },
+      {
+        "seed": 202,
+        "character": "kael",
+        "outcome": "dawn",
+        "endSecond": 1835.6,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+        "endLevel": 35,
+        "result": {
+          "reason": "dawn",
+          "level": 35,
+          "kills": 7577,
+          "god": false,
+          "character": "kael"
+        },
+        "bossesSpawned": [
+          {
+            "index": 0,
+            "at": 300
+          },
+          {
+            "index": 1,
+            "at": 600
+          },
+          {
+            "index": 2,
+            "at": 900
+          },
+          {
+            "index": 3,
+            "at": 1200
+          },
+          {
+            "index": 4,
+            "at": 1500
+          },
+          {
+            "index": 5,
+            "at": 1800
+          }
+        ],
+        "bossDeaths": [
+          {
+            "index": 0,
+            "at": 326.90000000004005
+          },
+          {
+            "index": 1,
+            "at": 642.5999999999633
+          },
+          {
+            "index": 2,
+            "at": 939.799999999693
+          },
+          {
+            "index": 3,
+            "at": 1249.849999999411
+          },
+          {
+            "index": 4,
+            "at": 1535.2499999991514
+          },
+          {
+            "index": 5,
+            "at": 1832.3999999988812
+          }
+        ],
+        "lastSeenByBoss": {
+          "0": 322.45000000003904,
+          "1": 634.9499999999703,
+          "2": 930.3999999997015,
+          "3": 1235.8999999994237,
+          "4": 1535.0499999991516,
+          "5": 1819.5499999988929
+        },
+        "pageErrors": [],
+        "wallSeconds": 91.4,
+        "endMinute": 30.59
+      },
+      {
+        "seed": 404,
+        "character": "kael",
+        "outcome": "dawn",
+        "endSecond": 1835.4,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+        "endLevel": 35,
+        "result": {
+          "reason": "dawn",
+          "level": 35,
+          "kills": 7908,
+          "god": false,
+          "character": "kael"
+        },
+        "bossesSpawned": [
+          {
+            "index": 0,
+            "at": 300
+          },
+          {
+            "index": 1,
+            "at": 600
+          },
+          {
+            "index": 2,
+            "at": 900
+          },
+          {
+            "index": 3,
+            "at": 1200
+          },
+          {
+            "index": 4,
+            "at": 1500
+          },
+          {
+            "index": 5,
+            "at": 1800
+          }
+        ],
+        "bossDeaths": [
+          {
+            "index": 0,
+            "at": 328.30000000004037
+          },
+          {
+            "index": 1,
+            "at": 641.799999999964
+          },
+          {
+            "index": 2,
+            "at": 938.9999999996937
+          },
+          {
+            "index": 3,
+            "at": 1245.399999999415
+          },
+          {
+            "index": 4,
+            "at": 1532.5999999991539
+          },
+          {
+            "index": 5,
+            "at": 1832.1999999988814
+          }
+        ],
+        "lastSeenByBoss": {
+          "0": 323.00000000003917,
+          "1": 637.9999999999675,
+          "2": 938.4999999996942,
+          "3": 1242.9999999994172,
+          "4": 1518.9999999991662,
+          "5": 1823.899999998889
+        },
+        "pageErrors": [],
+        "wallSeconds": 93.6,
+        "endMinute": 30.59
+      }
+    ],
+    "endLevels": [
+      33,
+      34,
+      34,
+      32,
+      35,
+      35
+    ],
+    "bossRuns": [
+      {
+        "character": "mira",
+        "seed": 101,
+        "bosses": [
+          {
+            "index": 0,
+            "name": "Moorkönigin",
+            "spawnSecond": 300,
+            "durationSec": 31.1,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 1,
+            "name": "Knochenfürst",
+            "spawnSecond": 600,
+            "durationSec": 40.1,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 2,
+            "name": "Der Fahle Hirte",
+            "spawnSecond": 900,
+            "durationSec": 27.5,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 3,
+            "name": "Glockenturm-Golem",
+            "spawnSecond": 1200,
+            "durationSec": 23.7,
+            "defeated": false,
+            "aliveAtEnd": true,
+            "inCorridor": true
+          }
+        ]
+      },
+      {
+        "character": "mira",
+        "seed": 202,
+        "bosses": [
+          {
+            "index": 0,
+            "name": "Moorkönigin",
+            "spawnSecond": 300,
+            "durationSec": 25.2,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 1,
+            "name": "Knochenfürst",
+            "spawnSecond": 600,
+            "durationSec": 29.5,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 2,
+            "name": "Der Fahle Hirte",
+            "spawnSecond": 900,
+            "durationSec": 31,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 3,
+            "name": "Glockenturm-Golem",
+            "spawnSecond": 1200,
+            "durationSec": 29.7,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 4,
+            "name": "Hexenzirkel",
+            "spawnSecond": 1500,
+            "durationSec": 29.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 5,
+            "name": "Der Hohle König",
+            "spawnSecond": 1800,
+            "durationSec": 29.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          }
+        ]
+      },
+      {
+        "character": "mira",
+        "seed": 404,
+        "bosses": [
+          {
+            "index": 0,
+            "name": "Moorkönigin",
+            "spawnSecond": 300,
+            "durationSec": 29.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 1,
+            "name": "Knochenfürst",
+            "spawnSecond": 600,
+            "durationSec": 45.4,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 2,
+            "name": "Der Fahle Hirte",
+            "spawnSecond": 900,
+            "durationSec": 36.4,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 3,
+            "name": "Glockenturm-Golem",
+            "spawnSecond": 1200,
+            "durationSec": 38.7,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 4,
+            "name": "Hexenzirkel",
+            "spawnSecond": 1500,
+            "durationSec": 42.2,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 5,
+            "name": "Der Hohle König",
+            "spawnSecond": 1800,
+            "durationSec": 34,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          }
+        ]
+      },
+      {
+        "character": "kael",
+        "seed": 101,
+        "bosses": [
+          {
+            "index": 0,
+            "name": "Moorkönigin",
+            "spawnSecond": 300,
+            "durationSec": 32.2,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 1,
+            "name": "Knochenfürst",
+            "spawnSecond": 600,
+            "durationSec": 32,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 2,
+            "name": "Der Fahle Hirte",
+            "spawnSecond": 900,
+            "durationSec": 32.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 3,
+            "name": "Glockenturm-Golem",
+            "spawnSecond": 1200,
+            "durationSec": 32.5,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 4,
+            "name": "Hexenzirkel",
+            "spawnSecond": 1500,
+            "durationSec": 24.5,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 5,
+            "name": "Der Hohle König",
+            "spawnSecond": 1800,
+            "durationSec": 23.2,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          }
+        ]
+      },
+      {
+        "character": "kael",
+        "seed": 202,
+        "bosses": [
+          {
+            "index": 0,
+            "name": "Moorkönigin",
+            "spawnSecond": 300,
+            "durationSec": 26.9,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 1,
+            "name": "Knochenfürst",
+            "spawnSecond": 600,
+            "durationSec": 42.6,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 2,
+            "name": "Der Fahle Hirte",
+            "spawnSecond": 900,
+            "durationSec": 39.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 3,
+            "name": "Glockenturm-Golem",
+            "spawnSecond": 1200,
+            "durationSec": 49.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 4,
+            "name": "Hexenzirkel",
+            "spawnSecond": 1500,
+            "durationSec": 35.2,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 5,
+            "name": "Der Hohle König",
+            "spawnSecond": 1800,
+            "durationSec": 32.4,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          }
+        ]
+      },
+      {
+        "character": "kael",
+        "seed": 404,
+        "bosses": [
+          {
+            "index": 0,
+            "name": "Moorkönigin",
+            "spawnSecond": 300,
+            "durationSec": 28.3,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 1,
+            "name": "Knochenfürst",
+            "spawnSecond": 600,
+            "durationSec": 41.8,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 2,
+            "name": "Der Fahle Hirte",
+            "spawnSecond": 900,
+            "durationSec": 39,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 3,
+            "name": "Glockenturm-Golem",
+            "spawnSecond": 1200,
+            "durationSec": 45.4,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 4,
+            "name": "Hexenzirkel",
+            "spawnSecond": 1500,
+            "durationSec": 32.6,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          },
+          {
+            "index": 5,
+            "name": "Der Hohle König",
+            "spawnSecond": 1800,
+            "durationSec": 32.2,
+            "defeated": true,
+            "aliveAtEnd": false,
+            "inCorridor": true
+          }
+        ]
+      }
+    ],
+    "violations": [],
+    "knownViolations": [],
+    "unknownViolations": [],
+    "accepted": true,
+    "jsErrors": []
+  }
+}
