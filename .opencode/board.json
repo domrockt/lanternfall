@@ -21483,25 +21483,36 @@
       "id": 14793,
       "title": "m11-input-simframe K1: Audit-Skript + Vorher-Beleg",
       "description": "Skript scripts/m11-input-audit.mjs: statischer Scan über src/input/** nach Importen von phaser, src/scenes/**, src/systems/**, src/render3d/**; Pfad-Report TouchState(set/get/reset)→InputState→InputFrame. JSON nach ~/games/.evidence/m11-input-simframe/m11-input-simframe-audit-before.json. AE: Skript läuft rc=0, before-JSON existiert mit Befunden je Datei.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:30:35Z",
           "by": "build",
           "text": "todo → doing: m11-input-simframe K1 angenommen: Audit-Skript + Vorher-Beleg, Worktree lf-lanes/m11-input-simframe"
+        },
+        {
+          "at": "2026-11-28T21:33:31Z",
+          "by": "build",
+          "text": "doing → done: K1: scripts/m11-input-audit.mjs (Scan phaser/scenes/systems/render3d in src/input/**, Pfad-Report TouchState->InputState->InputFrame). Vorher-Beleg ~/games/.evidence/m11-input-simframe/m11-input-simframe-audit-before.json, rc=1 (erwartet: Gamepad.ts:1 import type phaser im Snapshot-Pfad; TouchControls.ts Adapter erlaubt). Commit 666a90ff"
         }
       ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:30:35Z"
+      "updated": "2026-11-28T21:33:31Z"
     },
     {
       "id": 14794,
       "title": "m11-input-simframe K2: Befunde bewerten",
       "description": "Bewertung der Audit-Befunde: welche Stellen mischen Phaser-/Szenen-Referenzen in die Snapshot-Pipeline (TouchControls.update, Gamepad-Leser). Liste mit Hebeln in docs/lanes/m11-input-simframe.md. AE: Doku-Abschnitt mit Befund je Datei + Hebel.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:33:31Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Befundbewertung + Hebel in Lane-Doku"
+        }
+      ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:30:33Z"
+      "updated": "2026-11-28T21:33:31Z"
     },
     {
       "id": 14795,
