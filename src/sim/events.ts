@@ -23,6 +23,19 @@
  * `drain` iteriert ohne Hilfsarray. Überlauf überschreibt die ältesten
  * Einträge (Ring) und zählt `dropped` — der Renderer verliert nie die
  * aktuelleste Sicht, aber ein Überlauf ist ein Messsignal, kein Stillstand.
+ *
+ * DRAIN-VERTRAG (Lane m11-sim-events-harden K1): `drain(handler)` fixiert die
+ * Schleifengrenze als Snapshot (`const n = this.size`) — ein Handler, der
+ * während des Drains in denselben Ring pusht, verlängert die Iteration NICHT.
+ * Weil ein solcher Push zugleich die noch nicht gedrehten Slots überschreiben
+ * würde (die Schreibposition liegt vor dem Drain-Cursor), ist Pushen während
+ * des Drains VERBOTEN; `drain` erkennt den Verstoß (über `pushed`) und wirft
+ * einen `RangeError`, statt stillschenkig korrupte Daten zu liefern. Der
+ * produktive Adapter (src/scenes/sim-event-adapter.ts) und die SimView
+ * (src/sim/view.ts) pushen nie — das ist durch
+ * tests/sim-events.test.ts abgesichert (Ring-`pushed` bleibt über den
+ * Adapter-Drain konstant; der Vertragswächter selbst schlägt bei jedem Push
+ * während des Drains an).
  */
 
 /**
@@ -102,12 +115,18 @@ export class SimEventRing {
     return this.size;
   }
 
-  /** Ereignisse, die durch Überlauf überschrieben wurden (seit Konstruktion). */
+  /**
+   * Ereignisse, die durch Überlauf überschrieben wurden — seit Konstruktion;
+   * `reset()` setzt diesen Zähler NICHT zurück (Zähler-Semantik, siehe dort).
+   */
   get dropped(): number {
     return this.droppedCount;
   }
 
-  /** Ereignisse insgesamt (seit Konstruktion) — Telemetrie/Determinismus. */
+  /**
+   * Ereignisse insgesamt — Telemetrie/Determinismus; seit Konstruktion,
+   * `reset()` setzt diesen Zähler NICHT zurück (Zähler-Semantik, siehe dort).
+   */
   get pushed(): number {
     return this.totalPushed;
   }
@@ -174,15 +193,33 @@ export class SimEventRing {
    * Dreht den Ring im oldest→newest-Vertrag an den Empfänger und leert ihn.
    * Der Empfänger darf die Slot-Objekte NUR innerhalb des Aufrufs behalten —
    * der nächste `push*` überschreibt sie.
+   *
+   * Drain-Vertrag (K1): die Schleifengrenze ist ein Snapshot (`n = size`), und
+   * `handler` darf während dieses Aufrufs NICHT in denselben Ring pushen —
+   * ein Verstoß (erkennbar an `pushed`) lässt `drain` einen `RangeError`
+   * werfen, nachdem der Ring geleert wurde. Der Adapter pusht nie (Test).
    */
   drain(handler: SimEventHandler): void {
-    for (let i = 0; i < this.size; i++) {
+    const n = this.size;
+    const pushedBefore = this.totalPushed;
+    for (let i = 0; i < n; i++) {
       handler.onSimEvent(this.slots[(this.oldest + i) % this.capacity]);
     }
     this.size = 0;
+    if (this.totalPushed !== pushedBefore) {
+      throw new RangeError("SimEventRing.drain: push während des Drains ist verboten (Vertrag)");
+    }
   }
 
-  /** Alle unbehandelten Ereignisse verwerfen (Szenen-Reset, Pause-Ende). */
+  /**
+   * Alle unbehandelten Ereignisse verwerfen (Szenen-Reset, Pause-Ende).
+   *
+   * Zähler-Semantik (K2): `count` wird geleert, `dropped`/`pushed` bleiben
+   * stehen — sie zählen die LEBENSDAUER des Ring-Objekts ("seit Konstruktion")
+   * und sind damit ein kumulatives Laufzeit-/Überlauf-Signal, kein Run-Zähler.
+   * Pro-Run-Buchhaltung gehört dem Consumer: `SimEventTelemetry.reset()`
+   * (src/scenes/sim-event-adapter.ts) setzt Zähler/letzten Tick je Run zurück.
+   */
   reset(): void {
     this.size = 0;
     this.oldest = 0;

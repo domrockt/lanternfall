@@ -127,6 +127,50 @@ describe("SimEventRing: Vertrag", () => {
     expect(() => new SimEventRing(0)).toThrow(RangeError);
     expect(DEFAULT_SIM_EVENT_CAPACITY).toBeGreaterThan(0);
   });
+
+  it("Drain-Vertrag (K1): push während des Drains wirft RangeError — Snapshot-Bound", () => {
+    const ring = new SimEventRing(4);
+    ring.pushLevelUp(1, 1);
+    ring.pushLevelUp(2, 2);
+    const seen: number[] = [];
+    expect(() =>
+      ring.drain({
+        onSimEvent: (e) => {
+          seen.push(e.tick);
+          ring.pushLevelUp(99, 9); // Verstoß gegen den Drain-Vertrag
+        },
+      }),
+    ).toThrow(RangeError);
+    // Snapshot-Bound: das while-drain gepushte Event verlängert das Drehen NICHT.
+    expect(seen).toEqual([1, 2]);
+    // Ring ist konsistent geleert (der Verstoß wird laut gemeldet, nicht still).
+    expect(ring.count).toBe(0);
+  });
+
+  it("reset-Semantik (K2): dropped/pushed bleiben 'seit Konstruktion'; pro Run zählt Telemetry.reset()", () => {
+    const ring = new SimEventRing(2);
+    for (let tick = 0; tick < 4; tick++) ring.pushLevelUp(tick, tick + 1); // 2 dropped
+    ring.drain({ onSimEvent: () => undefined });
+    ring.reset();
+    expect(ring.count).toBe(0); // Unbehandeltes verworfen …
+    expect(ring.dropped).toBe(2); // … aber Lebensdauer-Zähler stehen
+    expect(ring.pushed).toBe(4);
+
+    // Pro-Run-Buchhaltung gehört dem Consumer (SimEventTelemetry.reset):
+    const ringRun = new SimEventRing(2);
+    for (let tick = 0; tick < 4; tick++) ringRun.pushLevelUp(tick, tick + 1);
+    const tel = new SimEventTelemetry();
+    new SimEventAdapter(tel).drain(ringRun); // konsumiert nur die 2 überlebenden
+    expect(tel.total).toBe(2);
+    expect(tel.lastTick).toBe(3);
+    tel.reset(); // Run-Reset: Zähler + letzter Tick weg
+    expect(tel.total).toBe(0);
+    expect(tel.lastTick).toBe(-1);
+    expect(tel.counts[SIM_EVENT.LEVEL_UP]).toBe(0);
+    // Der Ring-Zähler ist von der Run-Reset unabhängig (Objekt-Lebensdauer):
+    expect(ringRun.dropped).toBe(2);
+    expect(ringRun.pushed).toBe(4);
+  });
 });
 
 // ── 2. SimView (Anker + nur-lesende Sicht) ───────────────────────────────────
@@ -214,6 +258,15 @@ describe("Sim-Import-Guard: src/sim/** (m11-split-events K4)", () => {
       .filter((m) => /\bworldView\b/.test(stripComments(modMap[m])));
     expect(offenders).toEqual([]);
   });
+
+  it("src/sim/view.ts hat keinen Ring-/Push-Pfad (Adapter-Zusicherung, K1)", () => {
+    const viewSrc = modMap["src/sim/view.ts"];
+    expect(viewSrc).toBeDefined();
+    // Die SimView konsumiert nichts und schreibt nie in einen SimEventRing —
+    // sie importiert den Ring nicht einmal (nur der Adapter dreht den Ring).
+    expect(viewSrc).not.toContain("SimEventRing");
+    expect(viewSrc).not.toMatch(/\bpush[A-Z]/);
+  });
 });
 
 // ── 4. Adapter-Doppeltest: Event-Strom stabil gegen beide Renderer-Interfaces ─
@@ -266,14 +319,25 @@ describe("SimEventAdapter: Doppeltest gegen beide Renderer-Interfaces", () => {
 
     expect(recA.calls).toHaveLength(7);
     expect(recB.calls).toHaveLength(7);
-    // Feldweise Äquivalenz: jede Textzeile von A entspricht dem Struct von B.
+    // Exakte Feldgleichheit (K3, Vorbereitung S3 — siehe docs/lanes/
+    // m11-split-events.md, Abschnitt Abhängigkeits-Notiz): jede Recorder-Zeile
+    // muss EXAKT dem Struct-Feldsatz desselben Ereignisses entsprechen. Die
+    // Soll-Zeile wird ausschließlich aus den Struct-Feldern gebaut (je Art
+    // feste Feldliste) — kein `toContain` mehr, jeder Feldunterschied
+    // (Zusatzfeld, fehlendes Feld, vertauschte Position) schlägt an.
+    const expectedLine = (c: Call2): string => {
+      switch (c.k) {
+        case "spawn": return `spawn ${c.tick} ${c.index} ${c.x},${c.y} ${c.aux}`;
+        case "hit": return `hit ${c.tick} ${c.index} ${c.x},${c.y} ${c.aux}`;
+        case "death": return `death ${c.tick} ${c.index} ${c.x},${c.y}`;
+        case "chest": return `chest ${c.tick} ${c.x},${c.y}`;
+        case "boss": return `boss ${c.tick} ${c.index} ${c.x},${c.y}`;
+        case "levelup": return `levelup ${c.tick} ${c.aux}`;
+        default: throw new Error(`unbekannte Ereignisart: ${String(c.k)}`);
+      }
+    };
     recA.calls.forEach((line, i) => {
-      const c = recB.calls[i];
-      const fields = line.split(" ");
-      expect(line).toContain(`${c.tick}`);
-      if (c.k !== "levelup") expect(line).toContain(`${c.x},${c.y}`); // levelup-Renderer-Zeile ohne Position
-      expect(line.startsWith(c.k)).toBe(true);
-      if (c.k === "spawn" || c.k === "hit") expect(fields[fields.length - 1]).toBe(`${c.aux}`);
+      expect(line).toBe(expectedLine(recB.calls[i]));
     });
     // Reihenfolge der Arten ist renderer-unabhängig fix:
     expect(recB.calls.map((c) => c.k)).toEqual([
@@ -307,6 +371,18 @@ describe("SimEventAdapter: Doppeltest gegen beide Renderer-Interfaces", () => {
     tel.reset();
     expect(tel.total).toBe(0);
     expect(tel.lastTick).toBe(-1);
+  });
+
+  it("Adapter pusht nie in den Ring (Zusicherung zum Drain-Vertrag, K1)", () => {
+    const ring = new SimEventRing();
+    feed(ring);
+    const pushedBefore = ring.pushed;
+    new SimEventAdapter(new RecorderRenderer()).drain(ring);
+    expect(ring.count).toBe(0);
+    // Wäre während des Adapter-Drains auch nur ein Event in den Ring
+    // geschrieben worden, hätte der Vertragswächter oben einen RangeError
+    // geworfen — `pushed` unverändert belegt zusätzlich: kein Push.
+    expect(ring.pushed).toBe(pushedBefore);
   });
 
   it("1 Ereignis = genau 1 Renderer-Aufruf (Ring-Vertrag am Adapter)", () => {
