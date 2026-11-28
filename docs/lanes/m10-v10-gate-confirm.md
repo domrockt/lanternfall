@@ -50,13 +50,15 @@ Bestandteil der Run-JSONs (`warnings`).
   Rerun-Lauf (`~/games/.evidence/m10-v10-gate-rerun/run{1,2}.json`, 21:04/21:06Z) und sind von
   dem Vorfall nicht berührt; der unbeabsichtigte parallele Lauf konnte die gemessenen Werte nur
   **belasten** (Mehr-LAST), nie entlasten — PASS bleibt konservativ gültig.
-- **21:08–21:10Z, Fremdprozess:** ein nicht von mir gestarteter Prozess
+- **21:08–21:10Z, zweiter Agent derselben Lane:** ein nicht von mir gestarteter Prozess
   (`node scripts/m10-v10-gate-confirm.mjs`, PID 29358, hielt `/home/ai/games/.lf-perf.lock`)
   überschrieb zwischenzeitlich die Dateien `gate-run{1,2}.json` + `verdict-table.md` in meinem
-  Evidence-Ordner (auch PASS, echter Renderer). Ich habe die kanonischen Belege (21:04/21:06Z)
-  wiederhergestellt; die 21:08/21:10Z-JSONs waren ebenfalls PASS. Verdacht: ein weiterer Agent
-  derselben Lane („Versuch 2“-Muster); zum Zeitpunkt dieses Berichts läuft kein solcher Prozess,
-  und `git log` zeigt keinen fremden Commit.
+  Evidence-Ordner (auch PASS, echter Renderer). Auflösung: es war ein paralleler Agent desselben
+  Lane-Jobs („Versuch 2“-Muster). Er hat damit den echten Bug in meinem K3-Wrapper gefunden
+  (Suite loggt kein JSON auf stdout → Urteil war `null`, Exit 1 trotz PASS) und den Fix
+  committet: **5f2b9690** — Wrapper liest das Urteil jetzt aus der `--out`-Datei. Ich habe die
+  kanonischen K1-Belege (21:04/21:06Z) wiederhergestellt und `verdict-table.md` ohne neuen
+  Messlauf aus ihnen regeneriert (beide Läufe PASS, Renderer korrekt in der Tabelle).
 
 ## K2 — Delta gegen das 17:37Z-Urteil (#14519)
 
@@ -109,7 +111,8 @@ Dünner Wrapper um die unveränderte Suite, committet als `8a1f8419`:
 - 2 feste Läufe von `scripts/m10-v10-gate.mjs`, Ergebnis-JSONs nach
   `~/games/.evidence/m10-v10-gate-confirm/gate-run{1,2}.json`
 - schreibt/druckt Urteil-Tabelle je Tor nach `verdict-table.md` (buildTable exportiert,
-  Logik gegen echte Run-JSONs geprüft)
+  Logik gegen echte Run-JSONs geprüft); liest das Urteil aus der `--out`-Datei statt stdout
+  (Fix 5f2b9690 durch den zweiten Agenten der Lane — Suite loggt kein JSON auf stdout)
 - import-sicher (main-Guard; siehe Vorkommnis 21:05Z)
 - Exit-Codes: 0 = beide PASS, 1 = FAIL/kein Urteil, 2 = Renderer ungültig
 - `npx tsc --noEmit` grün

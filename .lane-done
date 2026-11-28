@@ -25,5 +25,7 @@ K3: Wrapper `scripts/m10-v10-gate-confirm.mjs` (Commit 8a1f8419) — release-pre
 Belege: ~/games/.evidence/m10-v10-gate-confirm/{gate-run1,gate-run2,heap-rv-probe}.json;
 Log ~/tmp/m10-v10-gate-confirm/k1-gate.log, k1b-probe2.log.
 Commits: 8a1f8419 (K3), 6d05317a (K1), f431e857 (K2), d04b8e53 (K1b). Board: #14517–#14521.
-Vorkommnisse (eigener stray Suite-Lauf 21:05Z ohne Lock, sofort beendet; Fremdprozess 29358
-21:08–21:10Z) ehrlich in docs/lanes/m10-v10-gate-confirm.md dokumentiert.
+Vorkommnisse (eigener stray Suite-Lauf 21:05Z ohne Lock, sofort beendet; zweiter Agent derselben
+Lane 21:08–21:10Z, der den K3-Wrapper-Bug fand und Fix 5f2b9690 committete) ehrlich in
+docs/lanes/m10-v10-gate-confirm.md dokumentiert. verdict-table.md aus den kanonischen
+21:04/21:06Z-Run-JSONs regeneriert (PASS/PASS, Renderer korrekt).
