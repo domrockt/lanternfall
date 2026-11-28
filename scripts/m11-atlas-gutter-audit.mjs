@@ -153,17 +153,21 @@ try {
     const duplicateKeys = [...keyCounts.entries()].filter(([, n]) => n > 1).map(([k, n]) => ({ key: k, count: n }));
 
     // ---- Duplikate II: überlappende Zellen (doppelte Platznutzung).
+    // Zell-Aliase (Duplikat-Dedupe in buildRuntimeAtlas) teilen sich exakt
+    // dasselbe Rect — das ist kein Overlap.
     const overlapping = [];
     for (let i = 0; i < rects.length; i++) {
       for (let j = i + 1; j < rects.length; j++) {
         const a = rects[i], b = rects[j];
+        if (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) continue;
         if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) {
           overlapping.push({ a: a.key, b: b.key });
         }
       }
     }
 
-    // ---- Duplikate III: pixel-identische Frame-Inhalte (Hash-Vorsieb + Verifizierung).
+    // ---- Duplikate III: pixel-identische Frame-Inhalte an VERSCHIEDENEN
+    // Rects (Platzverschwender; Zell-Aliase am selben Rect sind kein Duplikat).
     const hashFrame = (r) => {
       let h1 = 5381, h2 = 52711;
       const parts = [];
@@ -188,6 +192,7 @@ try {
       const g = group.map((k) => rects.find((r) => r.key === k));
       for (let i = 1; i < g.length; i++) {
         const a = g[0], b = g[i];
+        if (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) continue; // Zell-Alias
         if (a.w !== b.w || a.h !== b.h) continue;
         let identical = true;
         for (let y = 0; y < a.h && identical; y++) {
@@ -206,6 +211,8 @@ try {
     for (let i = 0; i < rects.length; i++) {
       for (let j = i + 1; j < rects.length; j++) {
         const a = rects[i], b = rects[j];
+        // Zell-Aliase (Duplikat-Dedupe) teilen sich exakt dasselbe Rect.
+        if (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) continue;
         const dx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
         const dy = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
         const gap = Math.max(dx, dy);
