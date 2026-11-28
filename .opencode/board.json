@@ -21574,31 +21574,59 @@
       "id": 14859,
       "title": "m11-data-freeze K2: Snapshot erzeugen und committen + Abgleich",
       "description": "Lane m11-data-freeze, Karte K2 (Owner: Lead). Snapshot erzeugen und committen; Abgleich: node scripts/acceptance-count.mjs ok:true und Snapshot-Zählung identisch. Akzeptanz: docs/reference/v1-content-snapshot.json committed, acceptance-count ok:true, Snapshot-Zählung = 30/6/6/6/6/2, git diff src/data leer.",
-      "column": "todo",
+      "column": "review",
       "assignee": "@lead",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:38:19Z",
+          "by": "build",
+          "text": "todo → doing: Snapshot erzeugt (docs/reference/v1-content-snapshot.json, 60119 bytes); Abgleich folgt, dann Commit."
+        },
+        {
+          "at": "2026-11-28T21:38:28Z",
+          "by": "build",
+          "text": "doing → review: Snapshot committed (e21b4bf7). Abgleich: acceptance-count ok:true; Snapshot-Zählung 30/6/6/6/6/2 identisch (python-Assert). git diff src/data leer. Kontrolleur: reviewer."
+        }
+      ],
       "created": "2026-11-28T21:35:28Z",
-      "updated": "2026-11-28T21:35:28Z"
+      "updated": "2026-11-28T21:38:28Z"
     },
     {
       "id": 14860,
       "title": "m11-data-freeze K3: Guard-Modus --check (Drift-Erkennung)",
       "description": "Lane m11-data-freeze, Karte K3 (Owner: Lead). Guard-Modus --check: vergleicht Ist gegen committeten Snapshot, exit 1 bei Drift (mit Diff-Ausgabe je Tabelle). Kurz in der Lane-Doku dokumentieren, wie der Guard in künftigen M11-Gate-Jobs genutzt wird. Akzeptanz: --check rc=0 auf unverändertem Stand; Negativprobe (temporäre Drift in Kopie) exit 1 mit Diff-Ausgabe; src/data/** unberührt.",
-      "column": "todo",
+      "column": "review",
       "assignee": "@lead",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:38:28Z",
+          "by": "build",
+          "text": "todo → doing: Guard-Modus --check ist im Skript bereits implementiert (K1); jetzt Negativprobe + Doku-Vermerk."
+        },
+        {
+          "at": "2026-11-28T21:40:27Z",
+          "by": "build",
+          "text": "doing → review: Guard committed (4c19effb). Belege: --check POS rc=0; NEG-A Snapshot-Tampering rc=1; NEG-B echte Quell-Drift (bog_rat hp 8→9, restauriert) rc=1 mit Diff '~ .bog_rat.hp: 8 -> 9'. src/data byte-identisch (git status). Kontrolleur: reviewer."
+        }
+      ],
       "created": "2026-11-28T21:35:28Z",
-      "updated": "2026-11-28T21:35:28Z"
+      "updated": "2026-11-28T21:40:27Z"
     },
     {
       "id": 14861,
       "title": "m11-data-freeze K4: Lane-Doku + .lane-done",
       "description": "Lane m11-data-freeze, Karte K4 (Owner: Lead). docs/lanes/m11-data-freeze.md: Was ist eingefroren, Grenzen (Hash erkennt Werte-Drift, nicht Balancing-Interpretations-Drift), Guard-Nutzung. .lane-done anlegen (5-10 Zeilen Zusammenfassung). Akzeptanz: Doku committed, .lane-done committed, git status sauber.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "@lead",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:40:27Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Doku weitgehend geschrieben (docs/lanes/m11-data-freeze.md, mit K3 committed); jetzt .lane-done + Abschluss."
+        }
+      ],
       "created": "2026-11-28T21:35:28Z",
-      "updated": "2026-11-28T21:35:28Z"
+      "updated": "2026-11-28T21:40:27Z"
     }
   ]
 }

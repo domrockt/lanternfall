@@ -1,0 +1,19 @@
+Lane m11-data-freeze — v1-Datenbasis eingefroren (Karten #14858-#14861, alle done).
+
+Zusammenfassung:
+- scripts/m11-data-freeze.mjs: lädt src/data + XP-/Skalierungs-Konstanten per
+  Vite-SSR (Muster acceptance-count.mjs), schreibt kanonischen Snapshot
+  docs/reference/v1-content-snapshot.json (deterministisch, sortierte Keys,
+  kein Zeitstempel; 2 Läufe byte-identisch).
+- Snapshot committed: Zählung 30/6/6/6/6/2, sha256-Hash je Tabelle
+  (enemies, weapons, evolutionWeapons, evolutions, passives, bosses,
+  characters, waves, xpScaling), 60119 bytes; Abgleich mit
+  acceptance-count ok:true.
+- Guard: `node scripts/m11-data-freeze.mjs --check` — exit 1 bei Drift mit
+  Diff je Tabelle; prüft zusätzlich Snapshot-Integrität (Hashes vs. tables).
+  Proben: POS rc=0, Negativproben rc=1 (Snapshot-Tampering; echte Drift
+  bog_rat hp 8→9 mit Diff-Ausgabe, danach byte-identisch restauriert).
+- src/data/** NUR lesend, git diff leer; build rc=0, npm test rc=0.
+- Grenze: Hash erkennt Werte-Drift, nicht Balancing-Interpretations-Drift
+  (siehe docs/lanes/m11-data-freeze.md).
+- Commits: a7afdffe (#14858), e21b4bf7 (#14859), 4c19effb (#14860), dieser (#14861).
