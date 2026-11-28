@@ -1,0 +1,50 @@
+{
+  "lane": "m11-v1-baseline",
+  "kind": "v1-baseline-determinism",
+  "generatedAt": "2026-11-28T21:35:06.067Z",
+  "mainCommit": "459544f7",
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "instrument": "scripts/m10-run-determinism.mjs",
+  "data": {
+    "generatedAt": "2026-11-28T21:25:05.831Z",
+    "seeds": [
+      101,
+      202,
+      404
+    ],
+    "reps": 2,
+    "maxSeconds": 120,
+    "scale": 30,
+    "character": "mira",
+    "deterministic": true,
+    "perSeed": [
+      {
+        "seed": 101,
+        "identical": true,
+        "pageErrorCount": 0,
+        "divergingMarks": 0,
+        "totalMarks": 120,
+        "divergingFields": {},
+        "firstDiff": null
+      },
+      {
+        "seed": 202,
+        "identical": true,
+        "pageErrorCount": 0,
+        "divergingMarks": 0,
+        "totalMarks": 120,
+        "divergingFields": {},
+        "firstDiff": null
+      },
+      {
+        "seed": 404,
+        "identical": true,
+        "pageErrorCount": 0,
+        "divergingMarks": 0,
+        "totalMarks": 120,
+        "divergingFields": {},
+        "firstDiff": null
+      }
+    ]
+  }
+}

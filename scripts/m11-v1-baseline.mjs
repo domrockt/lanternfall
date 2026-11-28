@@ -20,7 +20,7 @@
  * der Lauf beendet — keine teilweise gueltige Baseline (Ausnahme: das
  * Golden-Frame-Kopieren braucht keinen Lauf).
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { ensureBuild, startServer, loadPlaywright, waitForScene } from "./harness.mjs";
@@ -34,25 +34,32 @@ function gitShortSha() {
 
 /** Renderer-String via kurzer Playwright-Probe (kein flock-nötiges FPS-Ziel). */
 async function probeRenderer() {
-  const { chromium } = await loadPlaywright();
-  const server = await startServer();
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
-    await page.goto(`http://127.0.0.1:${server.port}/?debug=1`);
-    await page.waitForFunction(() => Boolean(window.__lf), { timeout: 15000 });
-    await waitForScene(page, "title");
-    return page.evaluate(() => {
-      const canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-      if (!gl) return null;
-      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-      return dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
-    });
-  } finally {
-    await browser.close();
-    server.stop();
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { chromium } = await loadPlaywright();
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
+      await page.goto(`http://127.0.0.1:${server.port}/?debug=1`, { timeout: 20000 });
+      await page.waitForFunction(() => Boolean(window.__lf), { timeout: 20000 });
+      await waitForScene(page, "title");
+      const r = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+        if (!gl) return null;
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        return dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+      });
+      if (r) return r;
+      console.warn(`[v1-baseline] Probe ${attempt}: kein WebGL-Renderer.`);
+    } catch (e) {
+      console.warn(`[v1-baseline] Renderer-Probe Versuch ${attempt} fehlgeschlagen: ${e}`);
+    } finally {
+      await browser.close().catch(() => {});
+      server.stop();
+    }
   }
+  return null;
 }
 
 function writeBaseline(file, kind, instrument, data) {
@@ -86,23 +93,35 @@ if (!RENDERER || /swiftshader/i.test(RENDERER)) {
   throw new Error(`Ungueltiger Renderer (${RENDERER}) — Baseline wuerde Doms Regel verletzen. Abbruch.`);
 }
 
+// Reihenfolge: erst alle Rohdaten sammeln, dann Metadaten einmalig schreiben.
+
 // 1) Determinismus: 3 Seeds x 2 Reps, 120 Sim-Sekunden, sim-exakt.
 runInstrument("scripts/m10-run-determinism.mjs",
   [`--json=${TMP}/m11-v1-determinism-raw.json`], "determinism");
-writeBaseline("m11-v1-determinism.json", "v1-baseline-determinism", "scripts/m10-run-determinism.mjs",
-  JSON.parse(readFileSync(`${TMP}/m11-v1-determinism-raw.json`, "utf8")));
 
 // 2) Balance-Korridor (Dom-Korridor), full = 30-min-Referenz.
+// Frische-Pruefung: shots/m10-balance-corridor-full.json kann STALE sein
+// (aelterer Lauf) — nie stillschweigend eine alte Datei als Baseline pinnen.
+const corridorOut = "shots/m10-balance-corridor-full.json";
+const corridorStartedAt = Date.now();
 runInstrument("scripts/m10-balance-corridor.mjs", ["full"], "balance-corridor");
-writeBaseline("m11-v1-balance-corridor.json", "v1-balance-corridor-baseline", "scripts/m10-balance-corridor.mjs",
-  JSON.parse(readFileSync("shots/m10-balance-corridor-full.json", "utf8")));
+const corridorStat = statSync(corridorOut);
+if (corridorStat.mtimeMs < corridorStartedAt) {
+  throw new Error("balance-corridor hat keine frische Ausgabe geschrieben (vermutlich Crash) — keine stale Baseline.");
+}
 
-// 3) Fullrun-Guard: 6/6 Bosse, Truhen, Sieg dawn, Heap.
-const guardStatus = runInstrument("scripts/m10-fullrun-guard.mjs",
-  [`--out=${TMP}/m11-v1-fullrun-guard-raw.json`], "fullrun-guard");
+// 3) Fullrun-Guard: 6/6 Bosse, Truhen, Sieg dawn, Heap (argOf-Parser: --out <pfad>).
+const guardOut = `${TMP}/m11-v1-fullrun-guard-raw.json`;
+const guardStatus = runInstrument("scripts/m10-fullrun-guard.mjs", ["--out", guardOut], "fullrun-guard");
 if (guardStatus !== 0) console.warn("[v1-baseline] WARNUNG: Fullrun-Guard-FAIL — Baseline bleibt als Ist-Stand gepinnt, Befund in Lane-Doku.");
+
+// Schreiben (eine Meta-Berechnung fuer alle vier Dateien).
+writeBaseline("m11-v1-determinism.json", "v1-baseline-determinism", "scripts/m10-run-determinism.mjs",
+  JSON.parse(readFileSync(`${TMP}/m11-v1-determinism-raw.json`, "utf8")));
+writeBaseline("m11-v1-balance-corridor.json", "v1-balance-corridor-baseline", "scripts/m10-balance-corridor.mjs",
+  JSON.parse(readFileSync(corridorOut, "utf8")));
 writeBaseline("m11-v1-fullrun-guard.json", "v1-fullrun-guard-baseline", "scripts/m10-fullrun-guard.mjs",
-  JSON.parse(readFileSync(`${TMP}/m11-v1-fullrun-guard-raw.json`, "utf8")));
+  JSON.parse(readFileSync(guardOut, "utf8")));
 
 // 4) Golden-Frame: nur Kopie + Metadaten.
 const gfPath = "shots/m10-golden-frame-baseline.json";
