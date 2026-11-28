@@ -76,3 +76,23 @@ Produktion bewusst **unterlassen**, kein Fallback-Sprite gebaut (Briefing-Regel)
 
 Beide Rezepte sind bewusst im Repo (Dokumentation der gewünschten Optik), aber unproduziert;
 die JSON-Beschreibungen folgen dem A1-Stil, damit sie nach Rig-Klärung direkt schmiedbar sind.
+
+## K5 — Abnahme
+
+### Produktion
+
+Ergebnis: **4/6 produziert** (bone_lord, pale_shepherd, bell_golem, hollow_king — je 8 Richtungen ×
+8 Frames, px 96, status done in der Schmiede), **2/6 als Rig-Befund** (B1 moor_queen, B2 coven,
+s. K4) — Ziel "6/6" damit formal nicht erreicht, aber regelkonform (kein Fallback-Sprite, Befund
+dokumentiert). Belegstruktur `~/games/.evidence/m11-assets-bosses/<job-id>/` je Boss:
+contact.png (8×8 Kontaktbogen), albedo/normal (Beleuchtung/Normal-Map), preview.gif, model.glb.
+
+### Spritegröße im §10-Budget (V2-HD2D-Leitfaden)
+
+- Billboard: 96 px Basishöhe ≈ 3 m bei 32 Texel/m → 1 Quad (2 Dreiecke) pro Boss; selbst bei
+  6 Bossen + Schattenpass vernachlässigbar gegen das 250k-Dreiecke-Budget (Engine-Seite).
+- Textur: 96×96 px × 8 Richtungen × 8 Frames = 64 Frames ≈ 0,6 Mio. Texel ≈ 2,4 MB RGBA
+  unkomprimiert je Boss; 4 produzierte Bosse ≈ 9,4 MB — klar im 192-MB-Texturbudget
+  (Atlas ≤ 2048²: alle 64 Frames eines Bosses passen in einen 1024²-Atlas).
+- Anmerkung Dom-Update 21:45Z (128 Texel/m, native Auflösung): px 96 bleibt Basis; Render in
+  nativer Auflösung erhöht nur die Billboard-Quadschärfe, nicht die Dreieckszahl.
