@@ -51,6 +51,7 @@ const SCALE = Number(argOf("scale", "30"));
 const TAG = String(argOf("tag", ""));
 const NO_BUILD = process.argv.includes("--nobuild");
 const SHOT = String(argOf("shot", "")); // Pfad > 0: letzter Rep sichert einen Abnahme-Screenshot
+const DUMP = String(argOf("dump", "")); // Verzeichnis > 0: je Rep {seed,rep,marks,events} als JSON (fuer harte Assertions im Guard-Test)
 const OUT = String(argOf("out",
   `${homedir()}/games/.evidence/m11-sim-parity-guard/m11-sim-parity${TAG ? `-${TAG}` : ""}.json`));
 const CHARACTER = "mira";
@@ -208,6 +209,11 @@ for (const seed of SEEDS) {
   const reps = [];
   for (let rep = 0; rep < REPS; rep++) {
     const r = await runRep(seed, rep);
+    if (DUMP) {
+      mkdirSync(DUMP, { recursive: true });
+      writeFileSync(`${DUMP}/m11-sim-parity-${seed}-r${rep}.json`,
+        JSON.stringify({ seed, rep, marks: r.marks, events: r.events }, null, 1));
+    }
     console.log(`[parity] seed=${seed} rep=${rep}: ${r.marks.length} Sekunden-Marken, ${r.spawnCalls} Spawns, Boss-Ereignisse=${r.events.length}, JS-Fehler=${r.pageErrors.length}`);
     reps.push(r);
   }

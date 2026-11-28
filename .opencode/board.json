@@ -23094,17 +23094,22 @@
       "id": 15631,
       "title": "m11-sim-parity-guard K1: Parity-Skript scripts/m11-sim-parity.mjs",
       "description": "Determinismus-Guard für die Sim-Kette (S0 m11-split → S1 m11-split-units → S2 m11-split-events → wartende systems-2/3). 3 Seeds × 2 Läufe über die Kette (Muster m10-worldview-anchor-spawner), E2E ~700 s sim-time @ timeScale 30, sim-exakte Marken (Spawn-Marken via Spawner.spawnAt-Patch, Boss-Warn/Defeat-Dauern), bitweiser Vergleich der Marken je Seed. Beleg-JSON in ~/games/.evidence/m11-sim-parity-guard/. AKZEPTANZ: JSON existiert, 3 Seeds je bitgleich ODER dokumentierte Divergenz; kein flock (kein FPS-Ziel).",
-      "column": "doing",
+      "column": "review",
       "assignee": "m11-sim-parity-guard",
       "notes": [
         {
           "at": "2026-11-28T23:27:40Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: Parity-Skript scripts/m11-sim-parity.mjs (Muster m10-worldview-spawner) bauen"
+        },
+        {
+          "at": "2026-11-28T23:33:10Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig+committed (5495dace): Verdict DETERMINISTISCH, 3 Seeds x 2 Reps bitgleich (700 Marken je Lauf), Beleg ~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json"
         }
       ],
       "created": "2026-11-28T23:27:37Z",
-      "updated": "2026-11-28T23:27:40Z"
+      "updated": "2026-11-28T23:33:10Z"
     },
     {
       "id": 15632,
