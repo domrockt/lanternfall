@@ -1,0 +1,60 @@
+# Lane m10-panel-hz-remeasure — Nachmessung Geräte-Kette "BILDRATE: max" (BLOCKED auf K1)
+
+Ziel: Nachmessung der Geräte-Kette, die m10-panel-hz-device-check (in main, Merge 18039f33) ehrlich
+offen gelassen hat — Dom-Folgepunkt 17:45Z: „BILDRATE: max" muss am Gerät den 60-Hz-Panel-Lock der APK
+tatsächlich aufheben. Messskript liegt in main: `scripts/m10-panel-hz-device-check.mjs` (NUR aufrufen,
+nicht ändern). Karten dieser Lane: **#14150–#14154** (Disponent-Reserveblock, Board-Neubuchung lane
+#<keine Alt-IDs>).
+
+## Ergebnis: K1 Preflight — BLOCKED (Bedingung b fehlt), K2a/K2b/K2c nicht gemessen
+
+Beleg: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked.json` (Belegregel 28.11Z, nicht im Repo).
+Abnahme-Variante „erlaubtes Ergebnis": blocked-Doku + Bedarfszeile in `games/.dispatch/requests.md`,
+**kein `.lane-done`**, Job endet ohne Lane-Platz zu blockieren.
+
+| Bedingung | Ergebnis | Beleg |
+|---|---|---|
+| a) Vera-Merker „MainActivity liest lfhz_panel beim Start" | **erfüllt** | `coding-brain/Team/Infrastruktur.md:111` (Vault-Update d6b1640, 18:59Z): lf-apk `72f5cb0`+`d0a50e9`, Lesung nach Seitenladen, fester Port 18517, Matching-Build `~/lf-apk/out/lanternfall.apk`; Geräte-E2E laut Merker ausdrücklich offen |
+| b) installiertes/latest-build-APK ≥ Lesungsstand | **FEHLT → blocked** | Telemetrie-Build `11f929c7 2026-11-28T17:14:45Z` (Adreno 710, rx 19:43:11Z) + Bridge-pid `13491` unverändert seit Vorgänger-Restart 19:2xZ — kein Install/Neustart seitdem. Build prädatiert pref-Merge `79e01c5d` (17:55Z) und die Lesungs-Commits (≥18:56Z). |
+| c) Bridge frei (`dom_playing=false`) | **erfüllt** | `/status` 19:5xZ: dom_playing=false, user_idle_s 1271, Thermal 0 |
+
+### Warum b) und damit die Messung blockiert
+
+- Der Matching-Build mit der lfhz-Lesung (`~/lf-apk/out/lanternfall.apk`, Vera-Merker 18:56Z) ist
+  **gebaut, aber nicht am Gerät installiert**: der App-Prozess (pid 13491) läuft ununterbrochen seit dem
+  Vorgänger-Restart 19:2xZ, und der Telemetrie-Build-String ist unverändert der Main-Hourly `11f929c7`
+  (17:14:45Z) — der dist-Stand im laufenden APK ist sogar älter als der JS-pref-Merge.
+- Positivkontrolle der Schwester-Lane m10-panel-hz-k2-remeasure (requests.md 19:4xZ): `lfhz`/`lfhz_panel`/
+  `setPanelHzPref` 0 Treffer im APK-Bundle von 11f929c7 (BILDRATE gefunden) — deckungsgleich.
+- Auf diesem Build wäre K2b (Menü-Pfad) **strukturell nicht belegbar** — eine Messung würde nur den
+  bekannten 60-Hz-Lock zeigen, nicht den Folgepunkt. K2a wäre zwar messbar, aber ohne K2b wertlos
+  (Erwartung 60 Hz ist bereits die Behauptung aus dem APK-Lock); K2c setzt laut Briefing K2a voraus.
+- Kein `/install` selbst ausgeführt: APK-Seite ist Vera-Territorium (`~/lf-apk/**`), und Bridge-`/install`
+  kann laufende Lanes überbieten (Infrastruktur.md:108). Spieler-Sperre nicht herausgefordert
+  (dom_playing=false, aber kein Messwert auf einem prädatierten Build).
+
+## K2a/K2b/K2c — nicht gemessen (Hinweistabelle für die Nachmessung)
+
+| Pfad | Erwartung | Status |
+|---|---|---|
+| K2a Standardstart (`/launch?q=debug=1`) | Panel 60 Hz (APK-Lock) | nicht gemessen — blocked K1 |
+| K2b Menü-Pfad `lfhz_panel="max"` (exakt Menü-Vertrag, tests/panel-hz-device-check.test.ts) | Panel-Lock aufgehoben (120 Hz bzw. rAF p95 < 60-Hz-Deadline) | nicht messbar auf Build 11f929c7 |
+| K2c Brücken-Override `/launch?...&hz=max` (NICHT Menü-Pfad, A/B 17:45Z) | Fähigkeits-Beleg 120 Hz | nicht gemessen — nach K2a |
+
+Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-device-check.mjs --out <json> --secs 120`
+(misst a+b+c in einem Lauf, Pflichtfelder aktive Panel-Hz/Renderer/Build im JSON).
+
+## Bedarf (EINE Zeile in games/.dispatch/requests.md, 19:5xZ, Verweis auf diese Job-ID)
+
+1. **APK mit lfhz-Lesung am Gerät installieren** (Vera): `~/lf-apk/out/lanternfall.apk` (Matching-Build
+   zum Merker 18:56Z) oder neuerer Hourly mit `72f5cb0`+`d0a50e9` — danach diese Lane erneut anstoßen
+   (Job-ID m10-panel-hz-remeasure, Karten #14150–#14154, Skript bereit).
+2. **(unverändert aus Vorgänger-Lane)** CDP-Leere nach `/stop`+`/launch` klären — ohne CDP-Page keine
+   rAF-Probe; device-bridge/Infrastruktur, kein Lane-Job.
+
+## Offene Punkte
+
+- Beobachtung (kein Blocker dieser Lane): Beide K1-Prüfläufe (Schwester-Lane 19:4xZ, diese Lane 19:5xZ)
+  fanden denselben Stand — der Engpass ist ausschließlich das fehlende Install, nicht die Messwerkzeuge.
+- Spieler-Sperre-Verhalten: korrekt, wurde nicht herausgefordert (Referenz K2a-Abbruch 19:2xZ,
+  docs/lanes/m10-panel-hz-device-check.md).
