@@ -16,6 +16,8 @@ import { createMockEnemies, advanceMockSim } from "./mockSim";
 import { TerrainRing, terrainHeight } from "./terrain";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
+import { BillboardLayer } from "./billboards";
+import { PropField } from "./props";
 
 const LOW_RES_W = 640;
 const LOW_RES_H = 360;
@@ -62,6 +64,9 @@ function boot(): void {
 
   // Mock-SimView: feste Testdaten, echte Simulation kommt nach m11-split.
   const sim = createMockEnemies();
+  const props = new PropField();
+  scene.add(props.group);
+  const billboards = new BillboardLayer(sim, scene);
 
   // Kamera am Texelraster (§5.3): Welt-meter-pro-Low-Res-Texel am Zielpunkt.
   const texelWorld = (2 * CAM_DIST * Math.tan((FOV * Math.PI) / 360)) / LOW_RES_H;
@@ -100,6 +105,7 @@ function boot(): void {
 
     terrain.update(sim.playerX, sim.playerZ);
     lights.update(sim.playerX, sim.playerZ, sim.time);
+    billboards.update(sim, lights.lantern.position, sim.time);
 
     // Kamera: Zielpunkt auf Geländehöhe, Position am Texelraster eingerastet.
     const groundY = terrainHeight(sim.playerX, sim.playerZ);

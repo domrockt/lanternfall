@@ -1,0 +1,139 @@
+/**
+ * ~150 instanzierte Low-Poly-Requisiten für den HD-2D-Spike (K3, Leitfaden §7.2).
+ *
+ * 5 Typen (toter Baum, Findling, Stumpf, Grabstein, Laternenpfahl), je EIN
+ * InstancedMesh, prozedurale Geometrie ≤ 1500 Tris (hier ≤ 200), Pixel-Optik
+ * durch Toon-Material + Palettenfarben. Requisiten > 0,7 m werfen Mond-Schatten.
+ * Laternenpfahl-Kopf emissive → Bloom-Beleg aus Emissive.
+ */
+import * as THREE from "three";
+import { PAL } from "../palette";
+import { terrainHeight } from "./terrain";
+import { mulberry32 } from "./mockSim";
+import { toonGradientMap } from "./materials";
+
+const PROP_SEED = 777;
+const COUNT_PER_TYPE = 30; // 5 Typen × 30 = 150 Requisiten
+const RING_MIN = 5;
+const RING_MAX = 40;
+
+function deadTree(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.09, 0.16, 2.6, 5, 1);
+  g.translate(0, 1.3, 0);
+  const branch = new THREE.CylinderGeometry(0.04, 0.07, 1.1, 4, 1);
+  branch.translate(0, 0.55, 0);
+  branch.rotateZ(0.9);
+  branch.translate(0.25, 1.9, 0);
+  const branch2 = branch.clone().rotateZ(-1.7).translate(0.15, -0.25, 0.1);
+  return mergeGeoms([g, branch, branch2]);
+}
+
+function boulder(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(0.55, 0);
+  g.scale(1.2, 0.75, 1.0);
+  g.translate(0, 0.35, 0);
+  return g;
+}
+
+function stump(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.22, 0.3, 0.5, 6, 1);
+  g.translate(0, 0.25, 0);
+  return g;
+}
+
+function gravestone(): THREE.BufferGeometry {
+  const slab = new THREE.BoxGeometry(0.42, 0.7, 0.1);
+  slab.translate(0, 0.35, 0);
+  const top = new THREE.CylinderGeometry(0.21, 0.21, 0.1, 6, 1);
+  top.rotateX(Math.PI / 2);
+  top.translate(0, 0.7, 0);
+  return mergeGeoms([slab, top]);
+}
+
+function lanternPost(): THREE.BufferGeometry {
+  const pole = new THREE.CylinderGeometry(0.05, 0.07, 2.2, 5, 1);
+  pole.translate(0, 1.1, 0);
+  const head = new THREE.BoxGeometry(0.22, 0.26, 0.22);
+  head.translate(0, 2.25, 0);
+  return mergeGeoms([pole, head]);
+}
+
+function mergeGeoms(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  // Merge ohne BufferGeometryUtils (Bundle-Gewicht): nicht-indizierte Positionen + Normalen + UVs
+  const pos: number[] = [];
+  const norm: number[] = [];
+  const uv: number[] = [];
+  for (const g of list) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    const p = ng.attributes.position as THREE.BufferAttribute;
+    const n = ng.attributes.normal as THREE.BufferAttribute;
+    const u = ng.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      norm.push(n.getX(i), n.getY(i), n.getZ(i));
+      uv.push(u.getX(i), u.getY(i));
+    }
+    if (ng !== g) ng.dispose();
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+  out.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return out;
+}
+
+interface PropType {
+  geo: THREE.BufferGeometry;
+  color: number;
+  emissive?: number;
+  height: number; // Schatten ab dieser Höhe (§7.2: > 0,7 m)
+}
+
+export class PropField {
+  readonly group = new THREE.Group();
+
+  constructor() {
+    const rng = mulberry32(PROP_SEED);
+    const gradient = toonGradientMap();
+    const types: PropType[] = [
+      { geo: deadTree(), color: PAL[14], height: 2.6 },
+      { geo: boulder(), color: PAL[5], height: 0.75 },
+      { geo: stump(), color: PAL[15], height: 0 },
+      { geo: gravestone(), color: PAL[6], height: 0.7 },
+      { geo: lanternPost(), color: PAL[4], height: 2.2, emissive: PAL[13] },
+    ];
+
+    for (const t of types) {
+      const mat = new THREE.MeshToonMaterial({
+        color: t.color,
+        gradientMap: gradient,
+        emissive: t.emissive ?? 0x000000,
+      });
+      const mesh = new THREE.InstancedMesh(t.geo, mat, COUNT_PER_TYPE);
+      mesh.castShadow = t.height > 0.7; // nur hohe Requisiten werfen Schatten
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
+
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const pos = new THREE.Vector3();
+      const scl = new THREE.Vector3();
+      const up = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i < COUNT_PER_TYPE; i++) {
+        const a = rng() * Math.PI * 2;
+        const r = RING_MIN + rng() * (RING_MAX - RING_MIN);
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        pos.set(x, terrainHeight(x, z), z);
+        q.setFromAxisAngle(up, rng() * Math.PI * 2);
+        const s = 0.8 + rng() * 0.5;
+        scl.set(s, s, s);
+        m.compose(pos, q, scl);
+        mesh.setMatrixAt(i, m);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      this.group.add(mesh);
+    }
+  }
+}

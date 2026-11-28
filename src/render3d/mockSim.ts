@@ -63,9 +63,9 @@ export function createMockEnemies(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): S
   const facing = new Uint8Array(count);
 
   for (let i = 0; i < count; i++) {
-    // 3 Ringe: 8 / 16 / 24 m Radius, je ~100 Gegner
+    // 3 Ringe: 5 / 10.5 / 16 m Radius, je ~100 Gegner (Typ je Ring)
     const ring = i % 3;
-    const radius = 8 + ring * 8;
+    const radius = 5 + ring * 5.5;
     const angle = rng() * Math.PI * 2;
     const r = radius * (0.85 + rng() * 0.3);
     x[i] = Math.cos(angle) * r;
