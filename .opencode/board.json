@@ -21499,7 +21499,7 @@
       "id": 14814,
       "title": "m11-telemetry-3d K2: Additive Felder für kontextunabhängige Telemetrie",
       "description": "Abnahmekriterium: src/debug.ts + src/telemetry.ts rein additiv erweitert — Renderer-String auch ohne Phaser-Registry lesbar (WEBGL_debug_renderer_info aus beliebigem WebGL-Kontext), DPR/Canvas-Größe in RendererInfo, Sample trägt Renderer/DPR kontextunabhängig. 2D-Pfad bitgleich: bestehende Feld-Semantik unverändert, Sampling-Raten unverändert, npx tsc --noEmit + npx vitest run tests/telemetry*.test.ts grün.",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-telemetry-3d",
       "notes": [
         {
@@ -21511,36 +21511,52 @@
           "at": "2026-11-28T21:40:40Z",
           "by": "build",
           "text": "K2 committed (bbbd600d): tsc rc=0, vitest telemetry*+mobile-config 38/38, Diff rein additiv. review: Kontrolleur test-auditor/reviewer bitte."
+        },
+        {
+          "at": "2026-11-28T21:46:56Z",
+          "by": "build",
+          "text": "doing → done: Reviewer PASS (2D bitleich, Claims leer) + Review-Fix e2402fd0 (lazy Fallback). Commit bbbd600d + e2402fd0 nennen #14814."
         }
       ],
       "created": "2026-11-28T21:35:55Z",
-      "updated": "2026-11-28T21:40:40Z"
+      "updated": "2026-11-28T21:46:56Z"
     },
     {
       "id": 14815,
       "title": "m11-telemetry-3d K3: Probe-Skript scripts/m11-telemetry-3d.mjs (Headless-WebGL)",
       "description": "Abnahmekriterium: Probe erzeugt Headless-WebGL-Kontext (iGPU, kein SwiftShader) und belegt, dass collectRendererInfo-Pendants + ein Telemetrie-Sample die neuen Felder korrekt tragen; JSON mit echtem Renderer-String unter shots/m11-telemetry-3d-probe.json (Kopie ~/games/.evidence/m11-telemetry-3d/), nicht-SwiftShader-Check im Skript.",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-telemetry-3d",
       "notes": [
         {
           "at": "2026-11-28T21:43:33Z",
           "by": "build",
           "text": "todo → review: K3 committed (9947ae29): Probe 8/8 Checks PASS, echter iGPU-Renderer-String (RPL-S, kein SwiftShader), Beleg ~/games/.evidence/m11-telemetry-3d/. Kontrolleur: test-auditor/reviewer."
+        },
+        {
+          "at": "2026-11-28T21:46:56Z",
+          "by": "build",
+          "text": "review → done: Probe committed (9947ae29), 8/8 Checks PASS, echter RPL-S-Renderer-String, Beleg ~/games/.evidence/m11-telemetry-3d/. test-auditor PASS."
         }
       ],
       "created": "2026-11-28T21:35:55Z",
-      "updated": "2026-11-28T21:43:33Z"
+      "updated": "2026-11-28T21:46:56Z"
     },
     {
       "id": 14816,
       "title": "m11-telemetry-3d K4: Lane-Doku + .lane-done",
       "description": "Abnahmekriterium: docs/lanes/m11-telemetry-3d.md dokumentiert neue Felder + Nutzung im M11-proto-Gerätebeleg (Renderer-String-Pflicht), .lane-done mit Zusammenfassung committet; npm run build + Tests einmal grün vor dem Commit.",
-      "column": "todo",
+      "column": "done",
       "assignee": "m11-telemetry-3d",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T21:46:56Z",
+          "by": "build",
+          "text": "todo → done: K4 committed (c2860533): Lane-Doku + .lane-done. Build rc=0, 2692 Tests gruen. Lane m11-telemetry-3d abgeschlossen."
+        }
+      ],
       "created": "2026-11-28T21:35:55Z",
-      "updated": "2026-11-28T21:35:55Z"
+      "updated": "2026-11-28T21:46:56Z"
     }
   ]
 }
