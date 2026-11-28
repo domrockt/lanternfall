@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5758/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m10-v10-release-prep-check-960.png",
+  "gif": null,
+  "jsErrors": []
+}
