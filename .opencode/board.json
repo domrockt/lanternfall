@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15527,
+  "next": 15546,
   "cards": [
     {
       "id": 1,
@@ -22884,6 +22884,76 @@
       ],
       "created": "2026-11-28T23:17:02Z",
       "updated": "2026-11-28T23:17:05Z"
+    },
+    {
+      "id": 15543,
+      "title": "m11-port-handbook K1: Ist-Stand-Map (Phaser vs. Render-Ports)",
+      "description": "grep-Beleg: welche Szenen/Systeme direkt Phaser nutzen (Run.ts, sim-event-adapter.ts, ui/Szenen, systems/**, gfx/**) und was über die Render-Port-Verträge läuft (render-port.ts, phaser-render-adapter.ts, sim-event-adapter.ts, src/sim/** Stand S1–S3). Ergebnis: Tabelle Datei → Port-Kontrakt → Port-Aufwand S/M/L in docs/lanes/m11-port-handbook.md. AK: Tabelle vollständig + grep-Befehl/-Ergebnis zitiert; kein src-Griff; Commit nennt #<Karte>.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:06:58Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: grep-Ist-Aufnahme läuft, Ergebnis in docs/lanes/m11-port-handbook.md K1."
+        },
+        {
+          "at": "2026-11-28T23:09:25Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: grep-Beleg (38 Phaser-Imports, nur 3 Port-Konsumenten, src/sim clean) + Tabelle Datei→Kontrakt→S/M/L in docs/lanes/m11-port-handbook.md, Commit 5a90196d (#15483)."
+        },
+        {
+          "at": "2026-11-28T23:19:39+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15483, Merge branch m11-port-handbook"
+        }
+      ],
+      "created": "2026-11-28T23:06:55Z",
+      "updated": "2026-11-28T23:09:25Z"
+    },
+    {
+      "id": 15544,
+      "title": "m11-port-handbook K2: T1/T2-Entwurf (port-fx, port-bosses)",
+      "description": "area-Entwürfe für m11-port-fx (Waffen/Evolutionen, Effekt-Lichter) und m11-port-bosses (Bosse/Truhe/Pickups): konkrete Dateien aus CODEMAP (keine Wurzel-Globs), Reihenfolge, Tor-Kriterien (5-s-Tablet-Video je Waffe/Evo; Budget §10 ≤120 DC/≤250k Tris/JS ≤5 ms) und Risiko-Liste (fx-caps/Alpha-Böden aus M10). AK: disjunkte area-Liste je Karte (grep gegen claims geprüft), Tor + Risiken vorhanden; Commit nennt #<Karte>.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:09:25Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: T1/T2-Entwurf (port-fx, port-bosses) mit area/Reihenfolge/Tor/Risiken."
+        },
+        {
+          "at": "2026-11-28T23:10:29Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: T1 (11 area-Dateien, 6 Videos-Tor, 5 Risiken) + T2 (8 area-Dateien, 6 Boss-Videos-Tor, 6 Risiken), disjunkt gegen claims.json geprüft (grep: keine Überschneidung). Commit 58b11edb (#15484)."
+        },
+        {
+          "at": "2026-11-28T23:19:39+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15484, Merge branch m11-port-handbook"
+        }
+      ],
+      "created": "2026-11-28T23:06:55Z",
+      "updated": "2026-11-28T23:10:29Z"
+    },
+    {
+      "id": 15545,
+      "title": "m11-port-handbook K3: T3-Entwurf (port-ui) + offene Fragen",
+      "description": "area-Entwurf m11-port-ui (HUD/Menüs/Ladescreen inkl. echtem init-Fortschritt) gegen src/ui/** + src/scenes/**, Reihenfolge, Tor, Risiko-Liste; Liste offener Fragen — nur produktentscheidende davon gehören nach Lead/Fragen an Dom.md (nur verweisen, nicht eintragen). AK: area gegen src/ui+src/scenes belegt, Fragenliste mit Kennzeichnung produktentscheidend/technisch; Commit nennt #<Karte>.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:10:29Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: T3-Entwurf (port-ui) + offene Fragen."
+        },
+        {
+          "at": "2026-11-28T23:19:39+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15545, Merge branch m11-port-handbook (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-28T23:06:55Z",
+      "updated": "2026-11-28T23:10:29Z"
     }
   ]
 }
