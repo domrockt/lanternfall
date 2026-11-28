@@ -161,3 +161,24 @@ Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-devic
   20:02Z knapp erneuert. Karten #14150–#14154 bleiben `blocked`, kein `.lane-done`, Job endet
   ohne Lane-Platz zu blockieren. **An den Scheduler: Starts ohne geänderte Ausgangslage
   (neuer Build oder neue pid) liefern denselben Befund — erst nach Vera-Install neu anstoßen.**
+
+## Fortsetzungs-Run (Versuch 9 = Versuch 1 des dritten Fortsetzungs-Jobs, 2026-11-28T20:09Z) — BLOCKED, doppelt belegt, Lane abgeschlossen
+
+- Frische EINMAL-Prüfung, diesmal OHNE CDP-Kontakt doppelt belegt:
+  1. Telemetrie live (rx 20:04:00Z): Build-Kennzeichen **unverändert** `11f929c7 2026-11-28T17:14:45.028Z`.
+  2. Published `lanternfall-latest.apk` (gezogen 20:05Z): Bundle-Stamp **`142f5827 2026-11-28T19:44:13.411Z`**
+     (`assets/www/assets/debug-eGo-ClJF.js`) — ebenfalls VORGÄNGER des erwarteten Stands. Auch der
+     Publish-Pipeline-Stand enthält die lfhz-Lesung nicht (erwartet ≥ `72f5cb0+d0a50e9`, Vera-Merker 18:56Z).
+- Beleg: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v9.json`. Bedingung a) erfüllt,
+  b) FAIL (9. identischer Befund), c) unbeachtlich. **Kein Messversuch** (K2a/K2b/K2c nicht angehangen),
+  STOPP von Versuch 7 bleibt endgültig.
+- Bedarf 1 (unverändert, Vera): APK `~/lf-apk/out/lanternfall.apk` (72f5cb0+d0a50e9) am Gerät
+  installieren — und den Publish-Stand (`lanternfall-latest.apk`) auf einen Stamp ≥ 72f5cb0+d0a50e9
+  bringen; DANN Job `m10-panel-hz-remeasure` EINMAL neu anstoßen. Bedarf 2 (CDP-Leere nach
+  /stop+/launch) unverändert.
+- **Abweichung vom Briefing, begründet:** dieses Mal WIRD `.lane-done` gesetzt. Lehren-Eintrag
+  20:01Z [m10-panel-hz-remeasure]: eine absichtlich blockierte Lane beendet sich MIT `.lane-done` +
+  Blocker-Doku in der Lane-Datei (Muster k2-remeasure, fps-pacing-K5) — ohne Marker requeuet der
+  Runner als Resume und verbrennt Lane-Platz ohne neue Information. Genau das hat bisher zwei
+  Fortsetzungs-Jobs erzeugt (Versuche 1–9, alle identisch blockiert). Nach dem Vera-Install den Job
+  mit frischer Lane neu anstoßen, nicht als Resume dieses Worktrees.

@@ -1,0 +1,16 @@
+m10-panel-hz-remeasure — BLOCKED abgeschlossen (Versuch 9 = Versuch 1 des 3. Fortsetzungs-Jobs, 2026-11-28T20:09Z)
+
+K1 Bedingung b FAIL, 9. identischer Befund, diesmal doppelt belegt ohne CDP:
+- Geraet (Telemetrie live, rx 20:04:00Z): Build 11f929c7 17:14:45Z unveraendert.
+- Published lanternfall-latest.apk (20:05Z): Bundle-Stamp 142f5827 19:44:13Z, ebenfalls < erwartet.
+- Erwartet: >= 72f5cb0+d0a50e9 (Vera-Merker 18:56Z, ~/lf-apk/out/lanternfall.apk) — nicht installiert.
+Beleg: ~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v9.json. Kein Messversuch (K2a/K2b/K2c),
+STOPP von Versuch 7 endgueltig. Karten #14150–#14154 bleiben blocked.
+
+Bedarf 1 (Vera): APK mit lfhz-Lesung am Geraet installieren + Publish-Stand auf Stamp >= 72f5cb0+d0a50e9,
+DANN Job m10-panel-hz-remeasure EINMAL neu anstossen (frische Lane, kein Resume).
+Bedarf 2 (unverändert): CDP-Leere nach /stop+/launch klaeren.
+
+Abweichung vom Briefing: .lane-done gesetzt — Lehren 20:01Z: blockierte Lanes enden MIT Marker,
+sonst requeuet der Runner (deshalb bisher 9 identische Befunde ueber 3 Jobs). Details:
+docs/lanes/m10-panel-hz-remeasure.md, Abschnitt Versuch 9.
