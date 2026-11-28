@@ -66,6 +66,30 @@ tests/heap-budget.test.ts` → 27/27 grün; volle Suite 248 Dateien / 2678 Tests
 - K2-Guards: Retry-/Tor-Marker weiterhin vorhanden, PFLICHT-Feld `renderer`
   (Objekt mit `vendor`) unverändert im JSON.
 
+## K4 — Beleg + JSON-Feldverträge
+
+**Probelauf entfallen:** `.lf-perf.lock` war belegt (geprüft 20:01Z mit
+`flock -n … true` → LOCK-BUSY, eine Parallel-Lane misst). Laut Briefing gilt
+dann: **parsing-only Test als Beleg**.
+
+**Beleg (parsing-only):** `tests/heap-budget-renderer.test.ts` 9/9 grün —
+Testlauf protokolliert in `~/games/.evidence/m10-heap-budget-renderer-valid/heap-budget-renderer-tests.log`
+(20:01Z, 97 ms; Belege liegen außerhalb des Repos und überleben den
+Worktree-Abbau; `shots/*` ist gitignored, daher kein git-Beleg).
+
+Die Tests parsen/prüfen direkt den Quellcode (`readFileSync` auf
+`scripts/m10-heap-budget.mjs`): Import des Helpers, `"none"`-Mapping,
+JSON-Felder `rendererString`/`rendererValid`/`invalid`, Exit-Code-Ausdruck
+sowie die K2-Marker (Retry-/Tor-Code unangetastet). Das Verhalten
+(iGPU valid / SwiftShader invalid / leer nie valide) ist gegen die echte
+`rendererValid()`-Implementierung aus `lf-renderer.mjs` getestet — dieselbe
+Funktion, die das Skript im Lauf nimmt.
+
+Ein Nachhol-Probelauf (`flock /home/ai/games/.lf-perf.lock node
+scripts/m10-heap-budget.mjs --minutes 1 --out ~/games/.evidence/m10-heap-budget-renderer-valid/m10-heap-rv-probe.json`)
+kann jederzeit nachgeholt werden, sobald das Lock frei ist; der JSON-Feldvertrag
+ist bereits durch die Quell-Guards fixiert.
+
 ## JSON-Feldvertrag (Output `--out <file>`)
 
 | Feld | Typ | Bedeutung |
