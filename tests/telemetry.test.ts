@@ -1,10 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
+// readGlRendererInfo liegt in src/debug.ts, das Phaser importiert (liest bei
+// Modul-Init window). Muster wie tests/m25-density-mode.test.ts: Phaser
+// mocken, dann dynamisch importieren.
+vi.mock("phaser", () => ({
+  default: {
+    BlendModes: { ADD: 1, NORMAL: 0 },
+    CANVAS: 2,
+    Core: { Events: { READY: "ready" } },
+  },
+}));
+
+const { readGlRendererInfo } = await import("../src/debug");
+
 import {
   TELEMETRY_ENDPOINT,
   TELEMETRY_INTERVAL_MS,
   TelemetryCollector,
   buildSample,
   collectReadings,
+  collectStandaloneRendererInfo,
   frameStats,
   telemetryEnabled,
   installTelemetry,
@@ -335,5 +349,86 @@ describe("TelemetryCollector: Ringpuffer + Dauertakt", () => {
     const { c } = makeCollector({ send: async () => { throw new Error("offline"); } });
     for (let i = 0; i < 80; i++) c.sample();
     expect(c.pendingCount).toBe(60);
+  });
+});
+
+/**
+ * M11-telemetry-tests (Nachzug): Unit-Tests fuer die K2-Additions der
+ * Telemetry-Lane m11-telemetry-3d — die dortige Probe (scripts/m11-telemetry-3d.mjs)
+ * deckt sie nur integrationistisch mit echtem WebGL.
+ */
+describe("K2-Additions m11-telemetry-3d (Nachzug-Unit-Tests)", () => {
+  it("readGlRendererInfo(null) → leere/neutral befuellte GlRendererInfo (nie werfend)", () => {
+    expect(readGlRendererInfo(null)).toEqual({
+      context: "none",
+      version: "",
+      shadingLanguage: "",
+      renderer: "",
+      vendor: "",
+      maxTextureSize: 0,
+      maxTextureImageUnits: 0,
+      extensions: [],
+      contextAttributes: {},
+      precision: { fragmentHighp: null, fragmentMediump: null, vertexHighp: null },
+    });
+  });
+
+  it("collectStandaloneRendererInfo ohne WebGL/WebGL-Kontext → renderer/vendor leer, context 'none', wirft nicht", () => {
+    // Node-Testlauf: kein document → kein Kontext; darf trotzdem nie werfen.
+    expect(collectStandaloneRendererInfo()).toEqual({ renderer: "", vendor: "", context: "none" });
+  });
+
+  it("recordFramesFromStep=false: start() haengt KEINEN Phaser-step an (3D-rAF speist recordFrame selbst)", () => {
+    const make = (recordFramesFromStep: boolean | undefined) => {
+      const on = vi.fn();
+      const c = new TelemetryCollector(
+        { events: { on }, scene: null, loop: { actualFps: 60 }, renderer: null, canvas: null } as never,
+        env,
+        statics,
+        {
+          intervalMs: TELEMETRY_INTERVAL_MS,
+          setInterval: (() => 0) as unknown as typeof setInterval,
+          clearInterval: (() => undefined) as unknown as typeof clearInterval,
+          recordFramesFromStep,
+        },
+      );
+      return { c, on };
+    };
+    const { c: off, on: onOff } = make(false);
+    off.start();
+    expect(onOff).not.toHaveBeenCalled(); // kein step-Listener im 3D-Pfad
+    off.stop();
+    // externe Frame-Einspeisung funktioniert weiterhin:
+    off.recordFrame(16.7);
+    expect(off.collect().frameMsMax).toBe(16.7);
+
+    const { c: def, on: onDef } = make(undefined);
+    def.start();
+    expect(onDef).toHaveBeenCalledWith("step", expect.any(Function)); // Default (2D) bitleich
+    def.stop();
+  });
+
+  it("TelemetryEnv.canvasW/H landen gerundet im Sample (0 ohne Feld, K1-Luecke 3)", () => {
+    const readings = {
+      t: 0, fps: 0, frameMs: [], quality: null, renderScale: 1, gameScale: 3,
+      enemies: 0, fxActive: 0, drawCalls: null, heapMB: null, scene: "boot",
+      character: null,
+    };
+    const withCanvas = buildSample(
+      1,
+      { ua: "t", dpr: 1, screenW: 0, screenH: 0, canvasW: 1270.6, canvasH: 719.4 },
+      { renderer: "", vendor: "", build: "dev" },
+      readings,
+    );
+    expect(withCanvas.canvasW).toBe(1271);
+    expect(withCanvas.canvasH).toBe(719);
+    const withoutCanvas = buildSample(
+      1,
+      { ua: "t", dpr: 1, screenW: 0, screenH: 0 },
+      { renderer: "", vendor: "", build: "dev" },
+      readings,
+    );
+    expect(withoutCanvas.canvasW).toBe(0);
+    expect(withoutCanvas.canvasH).toBe(0);
   });
 });
