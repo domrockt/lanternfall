@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14234,
+  "next": 14334,
   "cards": [
     {
       "id": 1,
@@ -20411,10 +20411,15 @@
           "at": "2026-11-28T20:02:02Z",
           "by": "build",
           "text": "Versuch 8 (= Versuch 3 des 2. Fortsetzungs-Jobs, 20:02Z): Build 11f929c7 weiterhin unveraendert (Telemetrie rx 20:01:00Z), Bridge-pid 13491 unveraendert, dom_playing=false. Beide STOPP-Bedingungen nicht erfuellt → kein Messversuch, kein neues Beleg-JSON. Bedarf 1 (Vera: APK ~/lf-apk/out/lanternfall.apk installieren) in requests.md 20:02Z erneuert. Karte bleibt blocked; Neustart erst nach geaenderter Ausgangslage."
+        },
+        {
+          "at": "2026-11-28T20:09:57Z",
+          "by": "build",
+          "text": "Versuch 9 (Versuch 1 des 3. Fortsetzungs-Jobs, 20:09Z): K1-b weiterhin FAIL, 9. identischer Befund, doppelt belegt ohne CDP — Geraet 11f929c7 (Telemetrie rx 20:04:00Z) UND published latest-build 142f5827 19:44:13Z, beide < 72f5cb0+d0a50e9 (Vera-Merker 18:56Z). Kein Messversuch, STOPP von Versuch 7 endgueltig. Beleg .evidence/k1-blocked-v9.json. Lane endet dieses Mal MIT .lane-done (Lehren 20:01Z: ohne Marker requeuet der Runner) — Neuanstoss erst nach Vera-Install, frische Lane. Bedarfszeile requests.md 20:09Z."
         }
       ],
       "created": "2026-11-28T19:43:02Z",
-      "updated": "2026-11-28T20:02:02Z"
+      "updated": "2026-11-28T20:09:57Z"
     },
     {
       "id": 14151,
