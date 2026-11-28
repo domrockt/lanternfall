@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15463,
+  "next": 15486,
   "cards": [
     {
       "id": 1,
@@ -22824,6 +22824,39 @@
       "notes": [],
       "created": "2026-11-28T22:55:03Z",
       "updated": "2026-11-28T22:55:03Z"
+    },
+    {
+      "id": 15483,
+      "title": "m11-port-handbook K1: Ist-Stand-Map (Phaser vs. Render-Ports)",
+      "description": "grep-Beleg: welche Szenen/Systeme direkt Phaser nutzen (Run.ts, sim-event-adapter.ts, ui/Szenen, systems/**, gfx/**) und was über die Render-Port-Verträge läuft (render-port.ts, phaser-render-adapter.ts, sim-event-adapter.ts, src/sim/** Stand S1–S3). Ergebnis: Tabelle Datei → Port-Kontrakt → Port-Aufwand S/M/L in docs/lanes/m11-port-handbook.md. AK: Tabelle vollständig + grep-Befehl/-Ergebnis zitiert; kein src-Griff; Commit nennt #<Karte>.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T23:06:58Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: grep-Ist-Aufnahme läuft, Ergebnis in docs/lanes/m11-port-handbook.md K1."
+        }
+      ],
+      "created": "2026-11-28T23:06:55Z",
+      "updated": "2026-11-28T23:06:58Z"
+    },
+    {
+      "id": 15484,
+      "title": "m11-port-handbook K2: T1/T2-Entwurf (port-fx, port-bosses)",
+      "description": "area-Entwürfe für m11-port-fx (Waffen/Evolutionen, Effekt-Lichter) und m11-port-bosses (Bosse/Truhe/Pickups): konkrete Dateien aus CODEMAP (keine Wurzel-Globs), Reihenfolge, Tor-Kriterien (5-s-Tablet-Video je Waffe/Evo; Budget §10 ≤120 DC/≤250k Tris/JS ≤5 ms) und Risiko-Liste (fx-caps/Alpha-Böden aus M10). AK: disjunkte area-Liste je Karte (grep gegen claims geprüft), Tor + Risiken vorhanden; Commit nennt #<Karte>.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:06:55Z",
+      "updated": "2026-11-28T23:06:55Z"
+    },
+    {
+      "id": 15485,
+      "title": "m11-port-handbook K3: T3-Entwurf (port-ui) + offene Fragen",
+      "description": "area-Entwurf m11-port-ui (HUD/Menüs/Ladescreen inkl. echtem init-Fortschritt) gegen src/ui/** + src/scenes/**, Reihenfolge, Tor, Risiko-Liste; Liste offener Fragen — nur produktentscheidende davon gehören nach Lead/Fragen an Dom.md (nur verweisen, nicht eintragen). AK: area gegen src/ui+src/scenes belegt, Fragenliste mit Kennzeichnung produktentscheidend/technisch; Commit nennt #<Karte>.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:06:55Z",
+      "updated": "2026-11-28T23:06:55Z"
     }
   ]
 }
