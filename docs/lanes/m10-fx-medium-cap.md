@@ -33,19 +33,38 @@ Beleg: `~/games/.evidence/m10-fx-medium-cap/before.json` (außerhalb des Repos,
 Regel Belege 28.11) UND `shots/m10-fx-medium-cap-before.json` (K1-Abschluss-Commit,
 Supervisor 28.11). Zahlen: siehe K4.
 
-**Status: BLOCKED (2026-11-28, ~18:1xZ).** Die Mess-Sperre `/home/ai/games/.lf-perf.lock`
-wird von `m10-heap-budget` gehalten (30-min-Heap-Lauf, PID 3627714 — KEIN FPS-Lauf;
-laut Mess-Sperr-Regel laufen Heap-Messungen OHNE flock, blockieren hier aber alle
-FPS-Lanes). 5-min-begrenzter Wartegang (`flock -w 300`) blieb erfolglos; laut
-Supervisor-Steuerung kein weiteres Warten. Zwei Anläufe vorher scheiterten so:
-(1) Syntaxfehler im Skript (behoben), (2) Sperre belegt → `timeout 600` ohne Ausgabe.
+**Status: BLOCKED (2026-11-28, 18:45Z, Versuch 2).** Die Mess-Sperre
+`/home/ai/games/.lf-perf.lock` steht in einer Warteschlange paralleler Lanes:
+(1) `m10-v10-final-run` hält sie seit 18:41Z (`m10-v10-final.mjs --minutes 30`,
+Timeout 2700 s → bis ca. 19:26Z), (2) dahinter wartet `m10-heap-gate-retry`
+run2 (30-min-Heap, ohne `-w`, seit 18:39Z → bis ca. 20:00Z+). Ein Wartegang ohne
+Output-Garantie ist lt. Supervisor-Steuerung (18:35Z) nicht zulässig → kein
+weiteres Warten; K1/K3 blocked. Versuch 2 selbst lief bis an die Sperre heran:
+`flock` wurde 18:41:28Z kurz erhalten, Dry-Run brach mit reproducible Fehler ab
+— `git checkout 489e7682 -- tests/` löscht die neue `tests/fx-medium-cap.test.ts`
+nicht (im Altstand nicht existent), `tsc --noEmit` in `ensureBuild` scheitert am
+alten `src/` (9 TS2305/TS2339). **Fix ist committet** (Probe-Skript in
+`~/tmp/m10-fx-medium-cap/probe-run.sh`, Spiegel der Logik siehe Rerun-Rezept
+unten): im Altstand `rm -f tests/fx-medium-cap.test.ts` vor dem Build; HEAD
+wird direkt nach der before-Probe zurückgespielt. Arbeitsstand nach Versuch 2:
+`git checkout HEAD -- src/ tests/` gegriffen, Repo sauber außer `.opencode/board.json`.
 
-**Rerun-Rezept (sobald die Sperre frei ist), im LANE-Worktree:**
+**Rerun-Rezept (Versuch 3, sofort startklar), im LANE-Worktree:**
+```bash
+cd /home/ai/games/lf-lanes/m10-fx-medium-cap
+bash /home/ai/tmp/m10-fx-medium-cap/probe-run.sh \
+  > /home/ai/tmp/m10-fx-medium-cap/probe-run.log 2>&1
+```
+Das Skript macht in einem flock (Wartegang `-w 5400`, sobald Ausführung
+bewilligt ist): Altstand 489e7682 (ohne neue Testdatei) → `before.json`
+(.evidence + Spiegel `shots/m10-fx-medium-cap-before.json`) → HEAD zurück →
+`after.json` (+ Spiegel). Wer es von Hand fahren will:
 ```bash
 cd /home/ai/games/lf-lanes/m10-fx-medium-cap
 # Vorher-Zustand herstellen (K2-Commits c2c0ef9c NICHT anfassen — nur Working Tree):
 git checkout 489e7682 -- src/ tests/
-# Messfenster kurz (M25-Standardmaß, 3 Fenster = 30 s Messung):
+rm -f tests/fx-medium-cap.test.ts   # im Altstand nicht existent, sonst tsc-Fehler
+# Messfenster kurz (M25-Standardmaß):
 flock -w 300 /home/ai/games/.lf-perf.lock node scripts/m10-fx-medium-cap.mjs \
   --tag before --natural 2 --topup 1 \
   --out /home/ai/games/.evidence/m10-fx-medium-cap/before.json
