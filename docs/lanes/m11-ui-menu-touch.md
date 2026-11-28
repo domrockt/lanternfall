@@ -43,3 +43,26 @@ tests/ui-pause-quality.test.ts pinnt das Pause-Layout) — tests/** sind blockie
 Gewählter Hebel (K2): die 6 Zeilen-Zonen werden zu EINER verbundenen Listen-Zone
 (520×120 ≥ 44x44, disjoint zu allem) mit Nearest-Row-Zuordnung — Optik unverändert,
 jeder Tap trifft deterministisch die nächstgelegene Zeile.
+
+## K2 — Fix: verbundene Options-Listen-Zone (#15197)
+
+Änderungen (nur eigene Dateien):
+- `src/ui/touch-targets.ts`: NEU `fitTouchListZone()` (verbundene Listen-Zone via
+  fitTouchRect, ≥ Mindest-Touchgröße, view-geklemmt) und `touchRowIndex()` (Tap/Hover →
+  nächstgelegene Zeile, geklemmt). Beide rein, framework-frei.
+- `src/ui/options-menu.ts`: die 6 rowZone-Einzelzonen (520×20, < 44) ersetzt durch EINE
+  Zone `fitTouchListZone(cx, listTop, 520, 6, 20)` → **520×120 logisch** (Box
+  x 60–580, y 122–242). `pointerover`/`pointermove`/`pointerdown` ordnen per
+  `touchRowIndex` die nächstgelegene Zeile zu; Hover-Guard (`hoverRowAllowed`) weiter
+  nur auf Hover-Pfaden, Tap zählt immer (Verhalten wie vorher). Die Zone deckt exakt
+  die Union der bisherigen 6 Zeilenbänder ab (122..242) — keine Fläche verloren,
+  keine dazugewonnen.
+- Vorher/Nachher je Zeile: 520×**20** → gemeinsame 520×**120** (≥ 44×44 bei allen 3
+  Auflösungen; physisch am Redmi-Pad-Pendant 1080p: 1560×360 device px).
+
+Beleg: `~/games/.evidence/m11-ui-menu-touch/m11-ui-menu-touch-after.json` —
+summary: zonesTotal 39, zonesBelowMin **0**, overlaps **0**; `rowMapping` aller 6 Zeilen
+(Band-Mitte + beide Bandgrenzen → korrekte Zeile) via echte `touchRowIndex`-Aufrufe ✅.
+Checks: `npx tsc --noEmit` grün; `npx vitest run tests/menu-touch-targets.test.ts
+tests/options-focus.test.ts tests/m6-menus.test.ts` → 50 bestanden.
+
