@@ -1,0 +1,19 @@
+# Lane m11-sight — DONE (2026-11-28, 22:0xZ)
+
+Dom-Sicht des HD-2D-Prototyps vorbereitet (Plan v2 P3): Video + Zahlen + EINE klare Frage — kein Vollumbau
+(Leitfaden §13), Vollumbau wartet auf Dom-OK.
+
+- K1 #15042: 8 s Proto-Gameplay-Video des HD-2D-Spike (m11-proto-spike 745cf11f, Vite-Dev /src/render3d/index.html).
+  0 JS-Fehler, Renderer ANGLE (Intel, Mesa Intel RPL-S, OpenGL ES 3.2), FPS-Median 59,9 im Aufnahmefenster.
+  Beleg: ~/games/.evidence/m11-sight/proto-gameplay-8s-abnahme.mp4 (+ Rohlauf/GIF in .evidence; shots/* git-ignoriert).
+- K2 #15043: Zahlen-Tabelle in docs/lanes/m11-sight.md — Host-Ist: 59,9 FPS / 19 DC / 19 488 Tris / 0,44 ms JS,
+  Belegpfade auf ~/games/.evidence/m11-proto-spike/verify-3d.json. Gerätewerte LÜCKE offen (m11-proto-device
+  blocked: kein Build-Pfad für den 3D-Entry am Gerät) — ehrlich markiert, nichts neu gemessen.
+- K3 #15044: Lead/Fragen an Dom.md (neu) — EINE Entscheidungsfrage „Vollumbau v2 starten? ja/nein" mit Verweisen
+  auf Video + Zahlen + Leitfaden. Produktentscheidung bei Dom.
+- K4 #15045: Diese Doku + .lane-done. Reviewer-PASS (Stichproben gegen beide JSONs, GAME.md unverändert,
+  eine Karte = ein Commit: 14a750bb / f43bcf47 / 1b6f794a).
+
+Offene Punkte: (1) Build-Pfad für 3D-Entry am Gerät (Bedarf in .dispatch/requests.md, Messprotokoll steht in
+docs/lanes/m11-proto-device.md), (2) Dom-Urteil abwarten — bis dahin kein Umbau, (3) Doppel-Gamma Billboard-Shader
+(notiert aus proto-spike K6).

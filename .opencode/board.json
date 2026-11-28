@@ -21950,16 +21950,21 @@
       "id": 15044,
       "title": "m11-sight K3: EINE klare Frage in Lead/Fragen an Dom.md",
       "description": "Abnahmekriterium: Lead/Fragen an Dom.md enthält EINE klare Entscheidungfrage (Fortfahren Vollumbau ja/nein, ggf. Stufen-Wahl px-Faktor) mit Verweis auf Video + Zahlen; Produktentscheidung liegt bei Dom.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T22:03:04Z",
           "by": "build",
           "text": "todo → doing: K3 starten: Lead/Fragen an Dom.md — EINE Entscheidungsfrage mit Verweisen."
+        },
+        {
+          "at": "2026-11-28T22:03:26Z",
+          "by": "build",
+          "text": "doing → review: K3 erledigt: Lead/Fragen an Dom.md mit EINE Frage (Vollumbau ja/nein) + Verweisen. Commit 1b6f794a."
         }
       ],
       "created": "2026-11-28T21:59:16Z",
-      "updated": "2026-11-28T22:03:04Z"
+      "updated": "2026-11-28T22:03:26Z"
     },
     {
       "id": 15045,

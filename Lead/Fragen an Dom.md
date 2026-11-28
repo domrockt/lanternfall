@@ -4,7 +4,7 @@ Stand 2026-11-28 (Lane m11-sight). Antworten bitte direkt unter der Frage eintra
 
 ---
 
-## Frage 1 (2026-11-28, 22:0xZ): Vollumbau v2 starten?
+## Frage 1 (2026-11-28, 22:00Z): Vollumbau v2 starten?
 
 Soll das Team nach dem HD-2D-Prototyp den **vollständigen v2-Overhaul** (echte 3D-Welt, Pixel-Billboards,
 Three.js, „quasi 3D") **starten** — ja oder nein? Wir bauen nichts um, bis du das hier entschieden hast.

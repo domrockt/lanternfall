@@ -1,6 +1,6 @@
 # Lane m11-sight — Dom-Sicht des HD-2D-Prototyps (Plan v2 P3, kritischer Pfad)
 
-Stand 2026-11-28, 22:0xZ. Lane-Branch `m11-sight`, Worktree `/home/ai/games/lf-lanes/m11-sight`.
+Stand 2026-11-28, 22:00Z. Lane-Branch `m11-sight`, Worktree `/home/ai/games/lf-lanes/m11-sight`.
 Auftrag: Den Prototyp für Doms Entscheidung aufbereiten — **Video + Zahlen + EINE klare Frage** in
 `Lead/Fragen an Dom.md`. **Kein Vollumbau** (Leitfaden §13); der Vollumbau startet erst nach Dom-OK.
 
