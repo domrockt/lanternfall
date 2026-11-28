@@ -9,14 +9,14 @@
  * Render-Typ (Import-Guard: src/sim importiert nie phaser/three).
  *
  * Fester Takt: Ereignisse tragen den Tick des festen Simulationsschritts, in
- * dem sie entstehen — NICHT die Wanduhr. Der v2-Vertragstakt ist 60 Hz
- * (S1, `src/sim/clock.ts` → `SIM_TICK_HZ = 60`). **Stand dieser Lane:** S1 ist
- * noch nicht in den Branch gemergt, deshalb steht der Vertrag hier als
- * Konstante (`SIM_EVENTS_TICK_HZ`) und ist in Werten identisch; der
- * Live-Codepfad tickt weiter mit dem v1-Raster (SIM_MAX_STEP = 1/20, Run.ts) —
- * das Umbauen des Ticks wäre eine Verhaltensänderung gegen das
- * Determinismus-Tor dieser Lane und passiert erst mit der System-Migration
- * (S3–S5). Der Ring selbst ist tickraten-agnostisch: er nummeriert nur.
+ * dem sie entstehen — NICHT die Wanduhr. Der v2-Vertragstakt ist 60 Hz und
+ * kommt aus EINER Quelle: `SIM_TICK_HZ` aus `src/sim/clock.ts` (Lane
+ * m11-sim-view-bind K2 — `SIM_EVENTS_TICK_HZ` ist jetzt eine Weiterleitung,
+ * keine Werte-Kopie mehr). Der Live-Codepfad tickt weiter mit dem v1-Raster
+ * (SIM_MAX_STEP = 1/20, Run.ts) — das Umbauen des Ticks wäre eine
+ * Verhaltensänderung gegen das Determinismus-Tor und passiert erst mit der
+ * System-Migration (S3–S5). Der Ring selbst ist tickraten-agnostisch: er
+ * nummeriert nur.
  *
  * Keine Allokation im Hot Path (Android-Regel): alle Slots werden im
  * Konstruktor angelegt; `push*` schreibt in vorhandene Slot-Objekte,
@@ -38,11 +38,16 @@
  * während des Drains an).
  */
 
+import { SIM_TICK_HZ } from "./clock";
+
 /**
- * Vertragstakt der Tick-Stempel (S1: `SIM_TICK_HZ` in src/sim/clock.ts).
- * Hier als Konstante, bis S1 in diesem Branch liegt (siehe Header-Kommentar).
+ * Vertragstakt der Tick-Stempel — EINE Quelle (Lane m11-sim-view-bind K2):
+ * Weiterleitung von `SIM_TICK_HZ` aus src/sim/clock.ts statt Werte-Duplikat.
+ * Der Export bleibt hier bestehen, weil tests/sim-events.test.ts und Adapter
+ * den Ereignis-Vertrag an dieser Stelle lesen; der Live-Takt ändert sich
+ * dadurch NICHT (60-Hz-Umstellung = Migrations-Tor S3–S5).
  */
-export const SIM_EVENTS_TICK_HZ = 60;
+export const SIM_EVENTS_TICK_HZ = SIM_TICK_HZ;
 
 /** Ereignisarten (numerisch stabil — Vertragswerte, nicht umsortieren). */
 export const SIM_EVENT = {
