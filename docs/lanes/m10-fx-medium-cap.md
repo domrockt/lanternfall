@@ -146,6 +146,22 @@ fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon)
   `particlesPerHitFor` (unverdrahtet — Wiring läge in CombatSystem.ts, fremd
   beansprucht; Wert nur im Budget gesenkt, siehe K4 Rest-Hebel).
 
+### K1-Fortschritt: Lock-Lage (2026-11-28, 20:10Z, Supervisor-Steer befolgt)
+
+Lock-Inhaber `/home/ai/games/.lf-perf.lock`, belegt per /proc-fd-Scan:
+- **20:07–20:10Z: m10-v10-final run2** (fremde Lane, PID 3862616/3862617,
+  `flock ... timeout 3000 node scripts/m10-v10-final.mjs --minutes 30`,
+  gestartet 19:44:11Z → Sperr-Ende hart ≤ 20:34Z, real ~20:15Z).
+- Unsere Probe steht als regulärer Wartegang in der Queue: PID 3842484
+  (Inline-Spiegel von probe-once.sh, `flock -w 5400` seit 19:28:29Z →
+  Deadline ~20:58Z). Sie ist NICHT hängend — sie loggt erst nach Lock-Erwerb
+  (`[probe] LOCK ok`), Arbeit im Worktree hat noch nicht begonnen (git clean).
+  Kill+Neustart würde die Queue-Position verspielen → behalten.
+- Wiederholungspunkt: GENAU EIN Check nach 20:27Z (Probe-Check-Automation);
+  schlägt die Nachher-Probe zweimal fehl oder blockiert der Lock darüber
+  hinaus → verbindliches Messurteil „Nachher-Probe blocked" + Rest-Hebel
+  (Tabelle unten), .lane-done mit Vermerk. Kein Blind-Retry darüber hinaus.
+
 ### K3: Nachher-Probe + Guard-Tests (#13561)
 
 - Probe erneut → `~/games/.evidence/m10-fx-medium-cap/after.json`.
