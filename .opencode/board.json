@@ -20469,41 +20469,75 @@
       "id": 14274,
       "title": "m10-board-hygiene-wip-reset K1: Befund belegen — e234ea25 + Lane-Doku in main + Board-Snapshot before",
       "description": "Abnahme: e234ea25 in main-log, docs/lanes/m10-passive-math-artifact-fix.md in main, Snapshot ~/games/.evidence/m10-board-hygiene-wip-reset/m10-board-wip-before.json.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:03:45Z",
+          "by": "build",
+          "text": "todo → done: K1 erledigt: Befund belegt (e234ea25 in main, Lane-Doku in main, Snapshot before) — Commit a8a49b93"
+        }
+      ],
       "created": "2026-11-28T20:03:07Z",
-      "updated": "2026-11-28T20:03:07Z"
+      "updated": "2026-11-28T20:03:45Z"
     },
     {
       "id": 14275,
       "title": "m10-board-hygiene-wip-reset K2: #14011 + #14013 → done (WIP-Limit räumen)",
       "description": "Abnahme: beide Karten in done mit Note 'zurückgesetzt von m10-board-hygiene-wip-reset — Lane m10-passive-math-artifact-fix mit e234ea25 erledigt'; Board-Diff nur diese 2 Karten + Notizen.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:03:45Z",
+          "by": "build",
+          "text": "todo → done: K2 erledigt: #14011+#14013 → done, Board-Diff nur 2 Karten — Commit 35142421"
+        }
+      ],
       "created": "2026-11-28T20:03:07Z",
-      "updated": "2026-11-28T20:03:07Z"
+      "updated": "2026-11-28T20:03:45Z"
     },
     {
       "id": 14276,
       "title": "m10-board-hygiene-wip-reset K3: Gegenprobe — board_move rc=0 ohne WIP-REFUSED",
       "description": "Abnahme: Probe-Verschiebung einer eigenen Karte hin/zurück erfolgreich; Snapshot m10-board-wip-after.json.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:03:22Z",
+          "by": "build",
+          "text": "todo → doing: K3 Gegenprobe: WIP-Limit nach #14011/#14013-Reset wieder frei (Probe 1/2: hin)"
+        },
+        {
+          "at": "2026-11-28T20:03:22Z",
+          "by": "build",
+          "text": "doing → doing: K3 Gegenprobe Probe 2/2: nochmalige board_move rc=0, kein WIP-REFUSED"
+        },
+        {
+          "at": "2026-11-28T20:03:45Z",
+          "by": "build",
+          "text": "doing → done: K3 erledigt: Gegenprobe PASS, board_move rc=0 ohne WIP-REFUSED — Commit 9a4f0b51"
+        }
+      ],
       "created": "2026-11-28T20:03:07Z",
-      "updated": "2026-11-28T20:03:07Z"
+      "updated": "2026-11-28T20:03:45Z"
     },
     {
       "id": 14277,
       "title": "m10-board-hygiene-wip-reset K4: Lane-Doku + .lane-done",
       "description": "Abnahme: docs/lanes/m10-board-hygiene-wip-reset.md vollständig (Befund, Notizen, Probe), .lane-done gesetzt und committed.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:03:57Z",
+          "by": "build",
+          "text": "todo → done: K4 erledigt: Lane-Doku + .lane-done — Commit a8abec58"
+        }
+      ],
       "created": "2026-11-28T20:03:07Z",
-      "updated": "2026-11-28T20:03:07Z"
+      "updated": "2026-11-28T20:03:57Z"
     }
   ]
 }
