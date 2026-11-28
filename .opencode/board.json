@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15116,
+  "next": 15136,
   "cards": [
     {
       "id": 1,
@@ -22279,6 +22279,101 @@
       "notes": [],
       "created": "2026-11-28T22:14:17Z",
       "updated": "2026-11-28T22:14:17Z"
+    },
+    {
+      "id": 15132,
+      "title": "m11-sight K1: Proto-Video 5–10 s (GIF/MP4) aus src/render3d",
+      "description": "Abnahmekriterium: 5–10 s Aufnahme des HD-2D-Proto-Gameplay (Spike-Stand 745cf11f, Vite-Dev /src/render3d/index.html) als shots/m11-sight-proto-*.gif/mp4; 0 JS-Fehler im Aufnahme-Lauf; WebGL-Renderer-String notiert (Mesa RPL-S, kein SwiftShader); Rohdaten in ~/games/.evidence/m11-sight/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:59:18Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-sight angenommen: Proto-Video aus Spike-Dev-Entry aufnehmen."
+        },
+        {
+          "at": "2026-11-28T22:02:14Z",
+          "by": "build",
+          "text": "doing → review: K1 erledigt: 8 s Proto-Video, 0 JS-Fehler, Renderer RPL-S, FPS-Median 59,9. Beleg ~/games/.evidence/m11-sight/proto-gameplay-8s-abnahme.mp4, Commit 14a750bb."
+        },
+        {
+          "at": "2026-11-28T22:04:40Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (Zahlen-Stichprobe, Commits, GAME.md unverändert). Commit 14a750bb, Beleg ~/games/.evidence/m11-sight/proto-gameplay-8s-abnahme.mp4."
+        }
+      ],
+      "created": "2026-11-28T21:59:16Z",
+      "updated": "2026-11-28T22:04:40Z"
+    },
+    {
+      "id": 15133,
+      "title": "m11-sight K2: Zahlen-Tabelle in docs/lanes/m11-sight.md (Host-Belege, Gerätelücke offen)",
+      "description": "Abnahmekriterium: Tabelle mit Host-Istwerten aus m11-proto-spike verify-3d (FPS-Median, DC, Tris, JS-ms, Renderer) + proto-device-Befund (BLOCKED, kein Build-Pfad am Gerät); Belegpfade auf ~/games/.evidence/m11-proto-spike/verify-3d.json und m11-proto-device-Doku; Gerätelücke als offen markiert. NICHT neu messen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:02:14Z",
+          "by": "build",
+          "text": "todo → doing: K2 starten: Zahlen-Tabelle aus proto-spike verify-3d.json + proto-device-BLOCKED-Befund, nichts neu messen."
+        },
+        {
+          "at": "2026-11-28T22:03:04Z",
+          "by": "build",
+          "text": "doing → review: K2 erledigt: Zahlen-Tabelle in docs/lanes/m11-sight.md, Belegpfade auf verify-3d.json + proto-device-Doku, Gerätelücke offen markiert. Commit f43bcf47."
+        },
+        {
+          "at": "2026-11-28T22:04:40Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS. Commit f43bcf47, Belegpfade geprüft."
+        }
+      ],
+      "created": "2026-11-28T21:59:16Z",
+      "updated": "2026-11-28T22:04:40Z"
+    },
+    {
+      "id": 15134,
+      "title": "m11-sight K3: EINE klare Frage in Lead/Fragen an Dom.md",
+      "description": "Abnahmekriterium: Lead/Fragen an Dom.md enthält EINE klare Entscheidungfrage (Fortfahren Vollumbau ja/nein, ggf. Stufen-Wahl px-Faktor) mit Verweis auf Video + Zahlen; Produktentscheidung liegt bei Dom.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:03:04Z",
+          "by": "build",
+          "text": "todo → doing: K3 starten: Lead/Fragen an Dom.md — EINE Entscheidungsfrage mit Verweisen."
+        },
+        {
+          "at": "2026-11-28T22:03:26Z",
+          "by": "build",
+          "text": "doing → review: K3 erledigt: Lead/Fragen an Dom.md mit EINE Frage (Vollumbau ja/nein) + Verweisen. Commit 1b6f794a."
+        },
+        {
+          "at": "2026-11-28T22:04:40Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS. Commit 1b6f794a."
+        }
+      ],
+      "created": "2026-11-28T21:59:16Z",
+      "updated": "2026-11-28T22:04:40Z"
+    },
+    {
+      "id": 15135,
+      "title": "m11-sight K4: Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: docs/lanes/m11-sight.md vollständig (Kartenstatus, Belege, offene Punkte), .lane-done mit 5–10 Zeilen Zusammenfassung committet; git status --ignored geprüft, keine Reste im Worktree.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:04:40Z",
+          "by": "build",
+          "text": "todo → review: K4 erledigt: .lane-done + Doku finalisiert, Reviewer-PASS. Commit 34f06f2a."
+        },
+        {
+          "at": "2026-11-28T22:04:40Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS + .lane-done committet (34f06f2a). Lane m11-sight abgeschlossen."
+        }
+      ],
+      "created": "2026-11-28T21:59:16Z",
+      "updated": "2026-11-28T22:04:40Z"
     }
   ]
 }
