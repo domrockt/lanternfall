@@ -1,0 +1,21 @@
+Lane m11-split-events (M11 S2) abgeschlossen — 5 Karten (#15325–#15329), je ein Commit.
+
+K1 src/sim/events.ts: Sim→Render-Ereignis-Ringpuffer (Spawn/Tod/Treffer/Truhe/Boss/LevelUp), Tick-Stempel,
+Vertragstakt 60 Hz (SIM_EVENTS_TICK_HZ, werteidentisch S1 SIM_TICK_HZ; S1 bei Lane-Start noch nicht gemergt —
+strukturelle Bindung dokumentiert), keine Allokation im Hot Path (vorallokierte Slots, drain in-place, Überlauf
+überschreibt älteste + dropped-Zähler).
+K2 src/sim/view.ts: SimView final — simAnchorView (pure, werteidentisch ProjectilePool-Muster), nur-lesende
+struktuelle SoA-Sicht (S1 EnemySoA-Feldform), beginFrame/enemyVisible; worldView im Sim-Pfad verboten (Guard).
+K3 Phaser-Adapter: src/scenes/sim-event-adapter.ts (GameRenderer + SimEventAdapter + SimEventTelemetry),
+Run.ts minimal verdrahtet (Producer an 5 Sim-Aufrufstellen, drain je Frame). Kein Verhaltens-/Balance-Change;
+bestehender Feedback-Pfad unangetastet (Migration = S3–S5, begründet in der Lane-Doku).
+K4 tests/sim-events.test.ts: 27 Tests — Ring-Vertrag, Anker-Parität, src/sim-Import-Guard (R1/R2/R3) +
+worldView-Quelltext-Guard, Adapter-Doppeltest (gleicher Event-Strom → identische Aufruffolgen gegen 2
+Mock-Renderer-Interfaces).
+K5 Tor: npm test 255 Dateien/2749 Tests 0 fail; tsc + build rc=0; Determinismus 3 Seeds × 2 Reps (120 s @30x)
+DETERMINISTISCH und Verdict-JSON bitgleich zur m11-split-K1-Baseline (ohne volatiles generatedAt); Sichtprüfung
+im laufenden Spiel: Ereignispfad konsumierte 9 Events (3 Spawn/2 Tod/4 Treffer), dropped=0, 0 JS-Fehler,
+Renderer Mesa Intel RPL-S.
+
+Belege: docs/lanes/m11-split-events.md · ~/games/.evidence/m11-split-events/ · shots/abnahme/m11-split-events-abnahme.png.
+Offen (S3+): Merge-Reihenfolge S0→S1→S2; view.ts an EnemySoA binden; Feedback-Migration auf GameRenderer-Konsum.
