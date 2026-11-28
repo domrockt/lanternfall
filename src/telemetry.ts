@@ -501,8 +501,12 @@ export function installTelemetry(
   const info = readRendererInfo() ?? {};
   // M11-telemetry-3d (K2, additiv): ohne Phaser-Registry (readRendererInfo leer,
   // z. B. render3d-Pfad) Renderer-String direkt aus Offscreen-WebGL lesen —
-  // Registry gewinnt weiterhin (2D-Pfad bitleich).
-  const standalone = collectStandaloneRendererInfo();
+  // Registry gewinnt weiterhin (2D-Pfad bitleich). Lazy (Reviewer-Anmerkung
+  // 2026-11-28): collectStandaloneRendererInfo() nur ohne Registry-String
+  // rufen — im 2D-Pfad entsteht kein Wegwerf-WebGL-Kontext.
+  const standalone = info.renderer || info.vendor
+    ? { renderer: "", vendor: "", context: "none" }
+    : collectStandaloneRendererInfo();
   const statics: TelemetryStatic = {
     renderer: String(info.renderer || standalone.renderer),
     vendor: String(info.vendor || standalone.vendor),
