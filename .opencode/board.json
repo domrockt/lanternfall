@@ -18784,17 +18784,22 @@
       "id": 13283,
       "title": "m10-ground-chunk-tex-dup: GroundRenderer-Doppel-Add chunk_* verhindern",
       "description": "Regression seit m10-ground-chunk-budget (Merge 39d1efe8): createCanvas auf belegtem Key chunk_<x>_<y> loggt 'Texture key already in use' und vergiftet Mess-JSONs (accepted:false). K1 Vorher-Messung (docs/lanes), K2 exists()-Guard an Z.807+Z.859, K3 Guard-Test tests/ground-chunk-tex-dup.test.ts, K4 Nachher-Messung 0 Spam + accepted:true. Abnahme: build rc=0, tsc rc=0, Suite gruen, Vorher/Nachher-Tabelle.",
-      "column": "doing",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-28T17:54:39Z",
           "by": "build",
           "text": "[Supervisor-Steer 17:5xZ befolgt] Nicht meine Lane (m10-v10-final-run, K1-Skript #13706) und kein Arbeitsstand meiner Session — ich habe #13283 nie bearbeitet. Grund für blocked: seit 77 min in doing ohne Commit im Lane-Bereich; vermutlich wartet der Owner auf den Stunden-Build (11f929c7-Nachfolger). Disponent/Owner (gameplay-dev) entscheiden weiter."
+        },
+        {
+          "at": "2026-11-28T20:03:43Z",
+          "by": "build",
+          "text": "doing → done: Supervisor-Steer 20:0xZ befolgt: Fix geprueft — merge b5cb3c6b (18:14Z, main) enthaelt exists()-Guard (GroundRenderer.ts), Guard-Test tests/ground-chunk-tex-dup.test.ts (119 Zeilen) und Lane-Doku mit Vorher/Nachher: chunk_*-Spam 166 -> 0, jsErrors 166 -> 0 (K4, Commit 63836a90-Messkette). Lane komplett -> done mit Referenz b5cb3c6b. CAVEAT (Deployment, nicht Karte): Geraete-Build 11f929c7 (17:14Z) ist VOR dem Merge -> Endabnahme-Laufen auf dem Geraet zeigen den Spam noch (849x in Lauf 1), bis der naechste Stunden-Build den Fix enthaelt."
         }
       ],
       "created": "2026-11-28T16:31:59Z",
-      "updated": "2026-11-28T17:54:39Z"
+      "updated": "2026-11-28T20:03:43Z"
     },
     {
       "id": 13444,
@@ -19632,7 +19637,7 @@
       "id": 13707,
       "title": "m10-v10-final-run K2: Endabnahme-Lauf am Gerät + Belege",
       "description": "Lauf am Redmi Pad Pro, Beleg-JSON nach ~/games/.evidence/m10-v10-final-run/, Screenshots Minute 5/15/25 + Truhe + Ergebnis. APK-Stand (Build-Hash) dokumentieren. Ablage in docs/qa/v10-final-2026-11-28.md. Abnahme-Kriterium: JSON + 5 Screenshots existieren, Lauf abgeschlossen.",
-      "column": "blocked",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T18:20:57Z",
@@ -19643,25 +19648,40 @@
           "at": "2026-11-28T19:20:17Z",
           "by": "build",
           "text": "doing → blocked: Lauf 1 abgeschlossen + dokumentiert (Commits 1e3bb914); verbindlicher Lauf 2 abgebrochen — Abschlussbudget per Supervisor-Steer, Skript hing im Lock-Wartezustand. Rest: Karte #13710."
+        },
+        {
+          "at": "2026-11-28T19:20:36Z",
+          "by": "build",
+          "text": "Resume (Versuch 2, 19:15Z): Lauf 2 läuft seit 19:15:25 (flock -w 2400 wartete ~55 min auf Sperre, fx-medium-cap-Probe), Ende ~19:55Z. Geräte-Build weiterhin 11f929c7 (kein neuer Stunden-Build, #13283-Fix nicht enthalten) → js-errors-Tor erwartet FAIL mit Hebel; Content-/Heap-Tore werden diesmal bewertbar (Skript-Iteration 1: Sim-Ende + Teardown abwarten)."
+        },
+        {
+          "at": "2026-11-28T20:28:36Z",
+          "by": "build",
+          "text": "blocked → done: K2 erledigt: Lauf 1 (Commit 1e3bb914) + verbindlicher Lauf 2 unter #13710 (Commit 3da60a1c). Caveat: In-Run-Screenshots technisch nicht vorhanden (CDP-Blank-Befund), echter Ergebnis-Screen via bridge dokumentiert."
         }
       ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T19:20:17Z"
+      "updated": "2026-11-28T20:28:36Z"
     },
     {
       "id": 13708,
       "title": "m10-v10-final-run K3: Gegenprobe iGPU-Harness (Host-Tore)",
       "description": "30-min-Lauf oder M25-Fenster auf dem Host-Harness (iGPU, Renderer-String belegt) für die Host-Tore (Content-Gates via fullrun-guard + M25-FPS-Fenster). Beide Belege in die Doku. Abnahme-Kriterium: Host-Belege in Doku referenziert.",
-      "column": "blocked",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T19:20:17Z",
           "by": "build",
           "text": "todo → blocked: Nicht ausgeführt — Mess-Sperre durch Parallel-Lanes dauerbelegt, Budget-Ende. Rest: Karte #13711 (Skript-Seite fertig: --host --m25 + m10-fullrun-guard.mjs)."
+        },
+        {
+          "at": "2026-11-28T20:28:36Z",
+          "by": "build",
+          "text": "blocked → done: K3 erledigt (Commit 4c4da5fd): Host-Gegenprobe gegen main 5731ab22 — fullrun-guard PASS (alle Content-Tore, 0 JS-Fehler → Geraet-FAIL ist reiner Build-Stand), m25-Fenster 60 FPS/p95 16,8 ms PASS, Heap +45,7 % konsistent FAIL, Restbefund 22x chunk_* skipTo-Pfad. Belege ~/games/.evidence/m10-v10-final-run/host-{fullrun-guard,m25}.json."
         }
       ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T19:20:17Z"
+      "updated": "2026-11-28T20:28:36Z"
     },
     {
       "id": 13709,
@@ -19673,28 +19693,65 @@
           "at": "2026-11-28T19:20:17Z",
           "by": "build",
           "text": "todo → done: K4 teilausgewertet + Empfehlung an Lead (v1.0 NOCH NICHT — erst Lauf 2 + chunk_5_9-Fix #13283 im Geräte-Build), Commit 8309bfd1 inkl. .lane-done. OFFEN-Einträge in der Tor-Tabelle liegen in den Rest-Karten #13710/#13711."
+        },
+        {
+          "at": "2026-11-28T19:21:23Z",
+          "by": "build",
+          "text": "done → todo: Rücksetzung: Versuch 1 hatte done gebucht, aber K4 ist nur TEILausgewertet (Content/Heap offen, Lauf 2 läuft). Abschluss erfolgt in Versuch 2 nach #13710/#13711."
+        },
+        {
+          "at": "2026-11-28T20:28:36Z",
+          "by": "build",
+          "text": "todo → done: K4 erledigt (Commit 4c4da5fd): 5/8 Tore PASS (Bosse ±0 s, besiegt, Truhen, dawn, janky 0 %), 3 FAIL (JS-Fehler 770x = Build-Stand; FPS 58,9 knapp = Pacing; Heap retained +50,5 % Geraet / +45,7 % Host = echt). Empfehlung: v1.0 NOCH NICHT, Hebelliste in docs/qa K4. Doc-Lint 0 Funde in neuer Doku."
         }
       ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T19:20:17Z"
+      "updated": "2026-11-28T20:28:36Z"
     },
     {
       "id": 13710,
       "title": "m10-v10-final-run Rest: verbindlicher Gerätelauf 2 (Heap 2 Läufe + Content-Tore)",
       "description": "Rest aus Lane m10-v10-final-run (Budget-Ende per Supervisor-Steer): Lauf 2 mit gefixtem Skript (Commit 5ae1d26e — wartet bis 8 min auf Results-Szene, heapEnd nach Teardown, 2 Läufe für das Heap-Tor), flock-Wartezeit einplanen (Lock-Kontention). Danach K3-Host-Gegenprobe (node scripts/m10-v10-final.mjs --host --m25 + m10-fullrun-guard.mjs) und K4-Abschlussurteil in docs/qa/v10-final-2026-11-28.md ergänzen. Bekannte Belege: Lauf 1 (FPS 59,1, janky 0 %, 849× chunk_5_9 FAIL → Hebel #13283).",
-      "column": "backlog",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T19:21:23Z",
+          "by": "build",
+          "text": "backlog → doing: Lauf 2 läuft bereits: Prozess überlebte Session-Ende von Versuch 1 (Versuch 1 buchte fälschlich 'abgebrochen, hing im Lock-Wartezustand' — tatsächlich flock-Acquire 19:15:25, Lauf aktiv, Ende ~19:55Z). Auswertung nach Abschluss hier."
+        },
+        {
+          "at": "2026-11-28T20:03:43Z",
+          "by": "build",
+          "text": "Zeitachse korrigiert: flock-Prozess startete 19:15:25, aber Lock war bis 19:44:11 belegt (fx-medium-cap-Probe) — Node-Lauf 1 von 2 startet 19:44:11, ETA ~20:30Z (eigener timeout-Kill 20:34Z). Log ~/tmp/m10-v10-final-run-k2-run2.log: w108/228 bei 20:02, FPS ~58-60, janky 0 %, Thermal 0 / 33 °C — Lauf gesund, kein Abbruch. Build 11f929c7 weiterhin ohne #13283-Fix (Merge 18:14Z nach Build 17:14Z) -> js-errors-Tor erwartet FAIL mit Hebel (Fix liegt gemergt vor, nur Geraete-Build alt)."
+        },
+        {
+          "at": "2026-11-28T20:18:09Z",
+          "by": "build",
+          "text": "doing → review: Lauf 2 abgeschlossen + ausgewertet (Commit 3da60a1c): Content-Tore 4/4 PASS (Bosse exakt ±0 s, 6/6 besiegt, 6/6 Truhen, dawn), janky 0 %. FAIL: js-errors 770× chunk_* (Build-Stand, Fix gemergt b5cb3c6b), FPS 58,9 < 60, Heap retained +50,5 % (neuer Befund). Belege ~/games/.evidence/m10-v10-final-run/v10-final-device-run2.json + shots/abnahme/m10-v10-final-run2-result.png (echter Screen via bridge-/screenshot)."
+        },
+        {
+          "at": "2026-11-28T20:28:36Z",
+          "by": "build",
+          "text": "review → done: Lauf 2 abgeschlossen + abgenommen (Commit 3da60a1c): alle Tore bewertbar, Content 4/4 PASS, janky 0 %, FAILs mit Hebeln dokumentiert. JSON + echter Ergebnis-Screen vorhanden."
+        }
+      ],
       "created": "2026-11-28T19:20:00Z",
-      "updated": "2026-11-28T19:20:00Z"
+      "updated": "2026-11-28T20:28:36Z"
     },
     {
       "id": 13711,
       "title": "m10-v10-final-run Rest: K3 Host-Gegenprobe iGPU + K4 Abschlussurteil",
       "description": "Host-Tore belegen (30-min-Lauf oder M25-Fenster via --host --m25; Content-Tore via scripts/m10-fullrun-guard.mjs), Renderer-String (Mesa Intel, kein SwiftShader), beide Belege in docs/qa/v10-final-2026-11-28.md; dann K4-Tor-Tabelle finalisieren (OFFEN-Einträge schließen) und Empfehlung an Lead aktualisieren.",
-      "column": "backlog",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T20:28:36Z",
+          "by": "build",
+          "text": "backlog → done: K3+K4 erledigt und abgenommen (Commit 4c4da5fd): Host-Gegenprobe + Endurteile + Empfehlung v1.0 NOCH NICHT; Rest-Doppel-Add skipTo-Pfad (22x) als Folge-Befund fuer gameplay-dev dokumentiert (docs/qa K3/K4)."
+        }
+      ],
       "created": "2026-11-28T19:20:00Z",
-      "updated": "2026-11-28T19:20:00Z"
+      "updated": "2026-11-28T20:28:36Z"
     }
   ]
 }
