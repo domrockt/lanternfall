@@ -97,3 +97,11 @@ der bitgleiche Verdict belegt damit den gesamten Schnitt.
   und die Duplikat-Kerne (S1 `systems/enemyMovement.ts` ↔ `systems-movement.ts`) zusammenziehen.
 - Kette: S0 (m11-split) → S1 (m11-split-units) → S2 (m11-split-events) → S3-1 (systems-1) →
   **S3-2 (diese Lane)** → S3-3.
+
+## Merge in main (2026-11-28)
+- Lane auf main rebasiert (nur board.json-Konflikte, main behalten), `--no-ff` gemergt
+  (Merge-Commit `79e9ace0`), danach `.lane-done` aus main entfernt.
+- Build + Tests nach Rebase grün: 264 Dateien / 2818 Tests, 0 fail; tsc+build rc=0.
+- Kontroll-Screenshots sauber: `shots/merge-m11-split-systems-2-check-960.png` +
+  `shots/merge-m11-split-systems-2-check-1280.png` (0 JS-Fehler, kein Schwarz im Spielfeld).
+- Board-Sync: Lane-Karten #15611–#15614 auf main als #15784–#15787 neu angelegt und geschlossen (#15786).
