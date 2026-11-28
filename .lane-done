@@ -1,0 +1,23 @@
+# Lane m11-split-systems-1 — abgeschlossen (M11 S3-1, Plan v2.md Karten 4–6, erster Schnitt)
+
+Bewegung/Separation nach src/sim/ migriert, 4 Karten (#15434–#15437), je ein Commit:
+
+- K1 39da6303: src/sim/systems-movement.ts (NEU, phaser-frei) — Bewegungs-Update Spieler+Gegner auf SoA-Feldform
+  inkl. Separations-Aufruf (logic/separation.ts nur importiert). S2-Präzedenz: strukturell exakt S1-kompatible
+  Shapes (S1/S2 beim Lane-Start ungemergt — Bindenotiz im File-Header + docs/lanes/m11-split-systems-1.md).
+- K2 4547d2c1: Spawner.ts — Befund: keine Bewegungsanteile dort; Sim-Takt-Vertrag dokumentiert (Aufruf je
+  Sim-Substep, simzeitbestimmt). Run.ts-Anschluss (nicht im Claim) als Bedarf in .dispatch/requests.md.
+- K3 12cc1a9f: tests/sim-movement.test.ts (20 Tests) — Separations-/Bewegungswerte BITGLEICH zur v1-Referenzkopie
+  (mulberry32, toBe), Cases solo/Klumpen/Freeze/Knockback/Weltrand/LOD + Spieler-Parität; Konstanten-Drift-Schutz;
+  Spawn-Zyklus simzeitbestimmt; Phaser-Import-Guard für src/sim/**.
+- K4 (dieser Commit): Determinismus 3 Seeds × 2 Reps (101/202/404) DETERMINISTISCH und Verdict-JSON (ohne
+  generatedAt) BITGLEICH zur v1-Baseline (.evidence/m11-split/m10-run-det-verdict-baseline.json); FPS-Short-Probe
+  mit flock games/.lf-perf.lock: burst 59.5 FPS (Baseline 59.3, +0.3 %), Minute 25: 60.7 FPS (60.6, +0.2 %),
+  worstFrame 16.8 ms, iGPU Mesa Intel RPL-S (rendererValid, kein SwiftShader), 0 JS-Fehler — keine Regression > 2 %.
+  Abnahme-Shot shots/abnahme/m11-split-systems-1-abnahme.png (laufender Run, 0 JS-Fehler).
+
+Tore: npm test 256 Dateien / 2750 Tests 0 fail; npx tsc --noEmit rc=0; npm run build rc=0.
+Belege: ~/games/.evidence/m11-split-systems-1/ (Determinismus-Marken + Verdict, perf-JSON, Logs, Capture).
+Details/Annahmen: docs/lanes/m11-split-systems-1.md.
+Offen für den Integrator: Run-Adapter an systems-movement.ts binden (Run.ts, requests.md-Bedarf); Duplikat-Kern
+ggü. S1 systems/enemyMovement.ts beim Merge zusammenziehen (op-für-op identisch).
