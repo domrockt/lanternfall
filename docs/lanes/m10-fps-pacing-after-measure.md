@@ -53,6 +53,26 @@ Ausgangslage: published-APK-Stamp oder Telemetrie-Build ≥ 329b58d6 (≠ 142f58
 sofort prüfbar ohne Gerät: Stamp im Bundle von `lanternfall-latest.apk` greppen (Methode dieser
 Versuche, eine Zeile).
 
+## Versuch 3 (20:00–20:02Z): K1 weiterhin **BLOCKED** auf (b) — Ausgangslage unverändert (Beleg `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v3.json`)
+
+Fortsetzungs-Run (Versuch 3, vom Disponenten angestoßen). Sofort-Prüfung nach der in Versuch 2
+dokumentierten Methode — Stamp im Bundle des published APK greppen, keine Gerät-Abhängigkeit:
+
+| Bedingung | Beleg | Urteil |
+|---|---|---|
+| (a) Fix in main | `git merge-base --is-ancestor m10-fps-pacing-fix main` → **rc=0** | ERFÜLLT |
+| (b) installierbares APK ≥ 329b58d6 | `lanternfall-latest.apk` (gezogen 20:00Z, 2 601 447 bytes) → Bundle-Stamp **`142f5827 2026-11-28T19:44:13.411Z`** (einziger Treffer: `assets/www/assets/debug-eGo-ClJF.js`); Positivkontrolle `maxSimStepsForFrame` im Bundle → **0 Treffer**; Commit 142f5827 (18:54:39Z) = Vorgänger von Merge 329b58d6 (ancestry rc=0). Telemetrie live (rx 20:01:35Z): am Gerät weiter `11f929c7 17:14:45Z` | **FAIL** |
+| (c) `.lf-perf.lock` frei? | `flock -n /home/ai/games/.lf-perf.lock true` → **rc=1** (belegt) | belegt → blocked-Vermerk |
+| (d) Spieler-Sperre 409 | entfällt — (b) bereits FAIL; Telemetrie zeigt run-Szene (enemies>0) | entfällt |
+
+**Urteil Versuch 3: identisches BLOCKED wie Versuch 1/2, Bedingung (b).** Der vom Disponenten
+gewünschte Neuanstoß hat keine geänderte Ausgangslage: published-APK-Stamp **142f5827** und
+Geräte-Build **11f929c7** sind exakt die ausgeschlossenen Kennzeichen aus der Versuch-2-Bedarfszeile
+(„kein weiterer Versuch ohne geändertes Build-Kennzeichen ≠ 142f5827/11f929c7“). Eine Messung
+jetzt würde erneut strukturell den Stand **OHNE Fix** messen. K2/K3 nicht angehangen, kein
+Polling/Warten, kein eigener Publish (Lead-/Vera-Territorium). Bedarf erneut in
+`.dispatch/requests.md` vermerkt; **kein vierter Versuch ohne geändertes Kennzeichen.**
+
 ## K2/K3: Messung + Auswertung — nicht ausgeführt (K1-Fehlschlag)
 
 K2 (10-min-Lauf BILDRATE=60, `scripts/m10-janky-remeasure.mjs` unverändert,
