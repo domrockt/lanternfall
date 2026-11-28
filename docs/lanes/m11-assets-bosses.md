@@ -28,3 +28,20 @@ Stil-Lehren aus A1 (übernommen, `Wissen/Asset-Schmiede.md`): chibi-artig mit gr
 hängendes/separates Objekt (crasht den Worker), explizite Farbwörter + "three distinct shading tones,
 no speckles", A-Pose mit 45°-Armen, offene Hände, Gesicht unbeschattet, einheitlich hellgrauer
 Hintergrund. Trigger-Wörter gemieden ("witch" → Hexenhut-Prior).
+
+## K2 — bone_lord + pale_shepherd (Rezepte + Produktion)
+
+Rezepte: `assets/recipes/bosses/bone_lord.json`, `assets/recipes/bosses/pale_shepherd.json`
+(im A1-Stil, Humanoid-Biped-Rig, px 96, 8 Richtungen × 8 Frames; Commit a4787aae).
+Schmiede-Jobs (status done, `~/games/.assetforge/done/`):
+
+| Boss | Job-ID | Belege |
+|---|---|---|
+| bone_lord | `20261128-231032-boss-bone-lord-06f9` | `~/games/.evidence/m11-assets-bosses/20261128-231032-boss-bone-lord-06f9/` (contact.png, albedo/normal, preview.gif, model.glb) |
+| pale_shepherd | `20261128-231033-boss-pale-shepherd-6711` | `~/games/.evidence/m11-assets-bosses/20261128-231033-boss-pale-shepherd-6711/` (dito) |
+
+Sichtprüfung (Kontaktbögen, 4× vergrößert betrachtet): Muss-Merkmale je Boss erfüllt — bone_lord:
+goldene Krone, dunkelrotes Gewand mit hellem Rippenfeld + Knochen-Schulterplatten, skelettgraue
+Gliedmaßen mit glühenden Augpunkten; pale_shepherd: fahle Woll-Kapuze mit freiem Gesicht, magere
+Gestalt in dicker grauer Robe, kein Stab. Silhouette klar, chibi-Proportionen, 8/8 Richtungen
+konsistent. Kein JS-/Worker-Fehler (Jobs endeten status=done).
