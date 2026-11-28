@@ -1,0 +1,38 @@
+# Lane m10-v10-final-run — Endabnahme-Lauf + Doku (Abschluss, Versuch 2)
+
+## Zusammenfassung
+
+- **K1–K4 abgeschlossen** (Karten #13706–#13711): Endabnahme-Lauf am Redmi Pad Pro (Build
+  `11f929c7` 17:14Z, vor chunk-/blend-/pacing-Fix), Host-Gegenprobe gegen main 5731ab22
+  (Mesa Intel RPL-S), Tor-Urteile + Empfehlung in `docs/qa/v10-final-2026-11-28.md`.
+- **Gerätelauf 2** (19:44–20:14Z, verbindliche Wiederholung): **alle 8 Tore bewertbar** —
+  Content-Tore 4/4 PASS (Bosse exakt 300/600/900/1200/1500/1800 s ±0 s, 6/6 besiegt, 6/6 Truhen,
+  Sieg dawn), gfxinfo janky 0 % (0/168 186). FAIL: JS-Fehler 770× chunk_* (reiner Build-Stand —
+  Fix gemergt b5cb3c6b, auf main guard-geprüft 0 Fehler), FPS 58,9 < 60 (konsistent knapp,
+  Pacing-Ursachenklasse), Heap retained über Teardown +50,5 %.
+- **Host-Gegenprobe:** guard PASS (Content + 0 JS-Fehler), M25-Fenster 60,0 FPS / p95 16,8 ms
+  PASS, Heap-Teardown +45,7 % → Retention plattformübergreifend echt. Restbefund: 22× chunk_* auf
+  dem skipTo-Pfad (Rest-Doppel-Add nach #13283, Folge-Karte gameplay-dev empfohlen).
+- **Empfehlung an Lead: v1.0-Markierung NOCH NICHT** — Hebel: (1) Gerätelauf gegen Fix-Build
+  (JS-Fehler-Tor), (2) Pacing-Fix mergen + Nachmessung (FPS-Tor), (3) Heap-Fix-Karte(n) aus
+  #2438/#2439/TextureManager-chunk_*-Retention. Positiv: kompletter Content-Ablauf inkl. Bosstiming
+  und Sieg auf dem Gerät PASS, janky 0 % in beiden Läufen.
+- **Befund Messkette:** Playwright-CDP-Shots am Gerät = Blank-Frames (eine Farbe) — echter
+  Ergebnis-Screen via device-bridge `/screenshot`: `shots/abnahme/m10-v10-final-run2-result.png`
+  (MORGENDÄMMERUNG/SIEG, 30:12, 3435 Kills). Hebel für Mess-Skripte: Bridge statt CDP.
+- Kein src/-Code geändert. Doc-Lint: 0 verbotene Funde in der neuen Doku
+  (`~/games/.evidence/m10-v10-final-run/doc-lint-v10-final-2026-11-28-run2.json`).
+
+## Messwerte (Gerätelauf 2, Beleg ~/games/.evidence/m10-v10-final-run/v10-final-device-run2.json)
+
+- FPS avg/min 58,9/52,1 · rAF p95 33,4 ms · janky 0 % (0/168 186) · 0 Recoveries · Thermal 0 / 33 °C
+- Heap: Boot+GC 10,7 MB → Results+GC 16,1 MB = +50,5 % (Tor ≤ +15 % → FAIL); In-run nur Beobachtung
+  (Minute 1: 17,0 → Minute 29: 18,6 MB, GC-Sägezahn)
+- Bosse exakt ±0 s, 6/6 besiegt, 6/6 Truhen, dawn · JS-Fehler 770× chunk_* (dedupliziert)
+
+## Versuch-2-Verlauf (ehrlich)
+
+Session-Ausfall von Versuch 1 überstanden: Lauf-2-Prozess überlebte (flock bis 19:44:11 belegt),
+Board-Verwechslung „abgebrochen" korrigiert, verfrühtes `.lane-done` von Versuch 1 entfernt
+(f5c41bd1), Karte #13283 nach Supervisor-Steer geprüft und auf done gebucht (Fix gemergt, nicht im
+Geräte-Build). Belege: `~/games/.evidence/m10-v10-final-run/`, Logs `~/tmp/m10-v10-final-run*/`.
