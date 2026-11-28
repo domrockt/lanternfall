@@ -9,9 +9,12 @@ Momentaufnahme: sie wird mit dem v1.0-Tag eingefroren und danach nicht mehr fort
 
 - **Quell-Stand:** main-HEAD `37bb6dd0` (2026-11-28T20:51:46Z) zum Zeitpunkt der Referenz-Messungen
   (Release-Check-Lauf 20:56Z, `docs/qa/v10-release-prep-2026-11-28.md`).
-- **Tag:** noch nicht gesetzt; Tag-Vorschlag `v1.0` auf dem main-HEAD nach dem v10-final-Merge —
-  siehe `docs/lanes/m10-v10-release-prep.md` (K3). Beim Setzen des Tags diese Zeile mit der
-  endgültigen Tag-SHA ergänzen.
+- **Tag:** `v1.0` = `37bb6dd0c0f44770da54edcdc13cf99b4465de8c` (gesetzt + gepusht 2026-11-28T21:40Z,
+  Karten #14878, Lane m11-0). Branch `release/v1` zeigt auf denselben Commit (beides per
+  `git ls-remote origin v1.0 release/v1` rc=0 belegt). Bewusst **nicht** der damalige main-HEAD
+  `3bc0cf70`: der enthielt bereits M11-Änderungen (src/worldgen-Prototyp, fxrestore-Cleanup in
+  Run.ts) nach der Gate-Freigabe — eingefroren wird der verifizierte Stand (Release-Check 20:56Z,
+  gate-confirm PASS ×2 auf `37bb6dd0`). Kein GitHub-Release (latest-build existiert stündlich).
 - Hinweis: APK-Build `b7155a2` (20:16Z) enthält bereits den Chunk-Doppel-Add-Fix (b5cb3c6b); die
   Endabnahme-Tore JS-Fehler/Heap sind gegen diesen Build nachzumessen.
 
