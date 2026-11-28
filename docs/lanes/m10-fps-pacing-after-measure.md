@@ -129,3 +129,14 @@ landen und Bedingung (b) erfüllt sein.
 **Urteil Versuch 4: identisches BLOCKED wie Versuch 1–3.** 4. Mess attempt bewusst unterlassen
 (Regel: kein weiterer Versuch ohne geändertes Build-Kennzeichen ≠ 142f5827/11f929c7).
 K2–K4 nicht angehangen. Bedarfszeile (4.) in `.dispatch/requests.md` mit dem .apkbuild-Befund.
+
+## Versuch 5 (2026-11-28T20:11Z, Fortsetzungs-Job Versuch 2)
+
+- **K1 Bedingung b FAIL, 5. identischer Befund** (Beleg `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v5.json`):
+  published `lanternfall-latest.apk` (gezogen 20:10Z, 2 601 447 B) trägt weiter Bundle-Stamp `142f5827 2026-11-28T19:44:13.411Z`
+  (Vorgänger von Merge `329b58d6`, `maxSimStepsForFrame` 0 Treffer im Bundle). Gerät weiter `11f929c7` (Telemetrie rx 20:10Z).
+- Nebenbefunde: `flock -n games/.lf-perf.lock` rc=1 (belegt, kein Warten); Ancestor-Prüfung (a) unverändert rc=0.
+- Positiv unverändert: `.apkbuild` steht auf `b7155a27` (19:53:36Z) und enthält den Fix (ancestry rc=0) — es fehlt nur Build+Publish.
+- Bedarf (5. Zeile in `requests.md`, seit 18:56Z): **APK-Publish nachholen** — next published Stand muss Stamp >= `329b58d6`
+  tragen; Positivkontrolle ohne /install: `maxSimStepsForFrame` > 0 im Bundle. Danach Job EINMAL erneut anstoßen.
+- Kein weiterer Versuch ohne geändertes Build-Kennzeichen (≠ `142f5827`/`11f929c7`). K2/K3/K4 bleiben blocked.
