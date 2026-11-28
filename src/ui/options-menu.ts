@@ -8,28 +8,22 @@ import {
   OPTION_ROWS, optionValueLabel, stepOption,
 } from "../audio/options";
 import type { ActionState } from "../input/InputState";
-import { menuRepeatTick, type MenuRepeatState } from "./menu";
+// M11-ui-pure-contract: reine Zeilen-Logik lebt framework-frei in options-core.ts.
+import {
+  arrowHitDelta,
+  hoverRowAllowed,
+  isOptionsBackRow,
+  wrapRowIndex,
+} from "./options-core";
+import { menuRepeatTick, type MenuRepeatState } from "./menu-core";
+
+// Bestehende Importpfade (Szenen, Tests) bleiben gültig.
+export { hoverRowAllowed };
 
 interface RowView {
   label: PixelText;
   value: PixelText;
   outline: Phaser.GameObjects.Rectangle;
-}
-
-/**
- * M10-options-focus: Zeilen-Hover gilt nur, wenn der Zeiger sich seit dem
- * Öffnen bewegt hat. Ohne diesen Guard öffnet das Overlay unter einem
- * stillstehenden Mauszeiger (OPTIONEN-Knopf sitzt über Zeile 6 ZURÜCK) mit
- * fokussierter ZURÜCK-Zeile statt Zeile 0 — Uneinigkeit zwischen Tastatur-
- * und Maus-Fokus-Start (Befund K1, shots/m10-options-focus-before.json).
- * Rein, testbar.
- */
-export function hoverRowAllowed(
-  pointer: { x: number; y: number },
-  openPointer: { x: number; y: number } | null,
-): boolean {
-  if (!openPointer) return true;
-  return pointer.x !== openPointer.x || pointer.y !== openPointer.y;
 }
 
 /**
@@ -109,9 +103,9 @@ export class OptionsMenu {
       rowZone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         this.selected = i;
         this.refresh();
-        if (i >= OPTION_ROWS.length - 1) { this.close(); return; }
+        if (isOptionsBackRow(i, OPTION_ROWS.length)) { this.close(); return; }
         // Tap auf dem "<"-Glyph senkt, alles andere erhoeht/umschaltet.
-        const delta = Math.abs(pointer.x - arrowL) <= 22 ? -1 : 1;
+        const delta = arrowHitDelta(pointer.x, arrowL);
         this.apply(i, delta);
       });
       this.interactives.push(rowZone);
@@ -230,13 +224,12 @@ export class OptionsMenu {
   }
 
   private moveRow(delta: number): void {
-    const n = OPTION_ROWS.length;
-    this.selected = (this.selected + delta + n) % n;
+    this.selected = wrapRowIndex(this.selected, delta, OPTION_ROWS.length);
     this.refresh();
   }
 
   private apply(row: number, delta: number): void {
-    if (row >= OPTION_ROWS.length - 1) {
+    if (isOptionsBackRow(row, OPTION_ROWS.length)) {
       this.close();
       return;
     }
