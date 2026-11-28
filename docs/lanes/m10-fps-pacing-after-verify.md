@@ -1,53 +1,54 @@
-# Lane m10-fps-pacing-after-verify — Einmal-Neuanstoß K5-Geräte-Nachmessung des Pacing-Fix
+# Lane m10-fps-pacing-after-verify — K5-Geräte-Nachmessung des Pacing-Fix (Einmal-Neuanstoß)
 
-Einmal-Job (Nachfolger von `m10-fps-pacing-after-measure`, deren Bedarf „Danach Job EINMAL erneut
-anstoßen"): Nachmessung des Pacing-Fix (Hebel 1: Late-Frame-Toleranz `maxSimStepsForFrame` in
-`src/logic/fps-cap.ts` + Substep-Cap in `src/scenes/Run.ts`, Merge **329b58d6** in main) am Gerät
-(Redmi Pad Pro, Adreno 710). Nichts neu gebaut, keine fremden Areas angefasst
+Nachfolger von m10-fps-pacing-after-measure (Bedarf: „Danach Job EINMAL erneut anstoßen“):
+NUR den 10-min-Gerätemesslauf des Pacing-Fix ausführen (Hebel 1: Late-Frame-Toleranz
+`maxSimStepsForFrame` in `src/logic/fps-cap.ts` + Substep-Cap in `src/scenes/Run.ts`,
+Merge **329b58d6** in main). Nichts neu gebaut, keine fremden Areas angefasst
 (`scripts/m10-janky-remeasure.mjs` unverändert).
 
-## K1: Preflight — **BLOCKED** auf (c)+(d) (Beleg `~/games/.evidence/m10-fps-pacing-after-verify/k1-blocked.json`)
+## K1: Preflight — **BLOCKED** auf (c) Spieler-Sperre + (d) Geräte-Build (Beleg: `~/games/.evidence/m10-fps-pacing-after-verify/k1-blocked.json`)
 
-Entscheidung je Bedingung (20:33–20:47Z):
-
-| Bedingung | Beleg | Urteil |
+| Bedingung | Beleg (Befehl/Quelle → Ausgabe) | Urteil |
 |---|---|---|
 | (a) Fix in HEAD | `git merge-base --is-ancestor 329b58d6 HEAD` → **rc=0** | ERFÜLLT |
-| (b) published APK enthält Fix | `lanternfall-latest.apk` (gezogen 20:36Z, 2 601 447 bytes): Bundle-Stamp **`b7155a27 2026-11-28T20:16:48.699Z`** (erwartet b7155a2 ✓); Commit b7155a27 (19:53:36Z) enthält 329b58d6 als Ancestor (**rc=0**); Positivkontrolle: der Name `maxSimStepsForFrame` ist im Bundle minifiziert (0 Treffer überall) — stattdessen **minifizierte Signatur** `function Ue(e,t=1){return t===1&&e>17?1:1/0}` in `assets/www/assets/gfx-9V83gdsN.js` (= exakt der Fix-Code) UND Chunk-Hash: APK `Run-DTpZcreB.js` md5 `71e715d2…` = `.apkbuild/dist/assets/Run-DTpZcreB.js` (Fix-Build) | ERFÜLLT |
-| (c) Spieler-Sperre | 20:36Z: `dom_playing=false` → Install freigegeben. Nach Install 20:45:32Z: `dom_playing=true`, `pid=""`; `/launch` → **HTTP 409 DOM_SPIELT** („letzte Tablet-Eingabe vor 247 s < 10 min. Nicht stoppen/installieren/neu starten") | **FAIL** (seit 20:45Z) |
-| (d) Geräte-Build ≥ 329b58d6 | Telemetrie 20:33Z: `11f929c7` (17:14, alt) → **GENAU EIN `/install`** (ohne lane-Parameter) ausgeführt: HTTP 200 `Success` (in 1414 ms). Duplikat: durch Agent-Server-Neustart lief der Install **2×** (beide HTTP 200 Success, identisches published APK, kein 3. Versuch). Danach 3 Telemetrie-Prüfungen (20:39–20:41Z): weiter **`11f929c7`**, `_rx` eingefroren 20:38:05 → der Incremental-Install **beendet den WebView-Prozess** (pid leer); der neue Build wird erst beim nächsten App-Start geladen — und der `/launch` wird von der Spieler-Sperre 409 verweigert | **FAIL** |
-| (e) `.lf-perf.lock` | `flock -n /home/ai/games/.lf-perf.lock true` → **rc=0** (20:36Z) | frei → K2 wäre planmäßig gelaufen |
+| (b) published APK enthält Fix | `lanternfall-latest.apk` (20:36Z gezogen, 2 601 447 bytes): Bundle-Stamp **`b7155a27 2026-11-28T20:16:48.699Z`** (einziger Treffer in `assets/www/assets/debug-Bmbf8Xx1.js`, Muster `[0-9a-f]{8} 2026-…Z`) = erwartet b7155a2 (Build 20:16). `git merge-base --is-ancestor 329b58d6 b7155a27` → rc=0. Positivkontrolle: Literal `maxSimStepsForFrame` im Bundle 0 Treffer — **Name ist minifiziert**; äquivalente Signaturprüfung: minifiziertes `function Ue(e,t=1){return t===1&&e>17?1:1/0}` in `gfx-9V83gdsN.js` = exakt die Fix-Logik (timeScale===1 ∧ realDtMs>17 → max 1 Substep, sonst ∞); zusätzlich Chunk-Hash-Beleg: `Run-DTpZcreB.js` md5 `71e715d29250980b8243caa97d4f41cb` im APK == `/home/ai/games/.apkbuild/dist/assets/Run-DTpZcreB.js` (Fix-Build). **Erstmals seit 5 blockierten Versuchen ERFÜLLT** | ERFÜLLT |
+| (c) Spieler-Sperre | `/status` 20:36Z: `dom_playing=false` (Install erlaubt); 20:45:32Z: **`dom_playing=true`**, `pid=""`; `/launch` → **HTTP 409 DOM_SPIELT** „letzte Tablet-Eingabe vor 247 s (< 10 min). Nicht stoppen/installieren/neu starten“ | **FAIL** |
+| (d) Geräte-Build ≥ 329b58d6 | Ist 20:33Z: `11f929c7 2026-11-28T17:14:45Z` (alt) → GENAU EIN `/install` (POST `http://172.17.0.1:5181/install`, ohne lane-Parameter) → **HTTP 200 Success** („Install command complete in 1414 ms“). Vermerk: Aufruf lief dupliziert (2× Success, identisches APK — Agent-Server-Neustart während der Lane; kein dritter Versuch). Danach max. 3 Telemetrie-Prüfungen über ~3 min (20:39–20:41Z): weiter **`11f929c7`**, `_rx` 20:38:05Z in allen Checks — der Incremental-Install beendet den WebView-Prozess (`pid=""`), der neue Build lädt erst nach App-Neustart; `/launch` als Reststart-Versuch → 409 (c). Final rx 20:42:10Z, build weiter 11f929c7 | **FAIL** |
+| (e) Messsperre | `flock -n /home/ai/games/.lf-perf.lock true` → **rc=0** (frei) — K2 hätte planmäßig mit `flock -w 1800` gelaufen | ERFÜLLT (Vermerk) |
 
-**Urteil K1: BLOCKED** — die Gabelung: (b) und der Install selbst sind ERFOLGREICH (das Fix-APK
-**ist installiert**), aber (d) ist ohne App-Neustart nicht erfüllbar und der Neustart ist durch
-die aktive Spieler-Sperre (c, 409) verboten. Gemäß Briefing: blocked + Bedarfszeile +
-`.lane-done`, **kein Warten/Polling, kein weiterer Install-Versuch**.
+**Urteil K1: BLOCKED auf (c) + (d), sofort beendet — kein Polling/Warten, kein weiterer
+Install-/Launch-Versuch.** Das Fix-APK ist am Gerät **installiert** (2× Success), aber
+(1) der WebView-Prozess wurde vom Install beendet und lädt das neue APK erst nach App-Neustart,
+(2) das Gerät ist seit ~20:41Z durch echte Eingaben belegt (Spieler-Sperre). Der strukturelle
+Blocker der Vorgänger-Lane (published APK ohne Fix) ist behoben: Bedingung (b) erstmals ERFÜLLT.
 
-**Ehrlichkeitsvermerk:** Der `/install` lief 2× (Duplikat nach Agent-Server-Neustart); beide
-Versuche installierten dasselbe published APK (b7155a27) ohne lane-Parameter. Konsequenz am
-Gerät: App-Prozess beendet, neuer APK-Stand aktiv beim nächsten Launch.
+## K2/K3: Messung + Auswertung — nicht ausgeführt (K1-Fehlschlag, Briefing: bei Fehlschlag sofort blocked)
 
-## Bedarf (an Vera/Disponent, `.dispatch/requests.md`, Zeile 20:46Z)
+- K2 wäre: `flock -w 1800 /home/ai/games/.lf-perf.lock node scripts/m10-janky-remeasure.mjs --out ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json --fps 60 --minutes 10`
+- K3-Tor: gfxinfo janky < 10 % ∧ fpsAvg(natural) ≥ 60 ∧ rAF p95 ≤ 16 ms; Delta gegen Vorher
+  `~/games/.evidence/m10-janky-remeasure/k2-cap60-device.json` (fpsAvg 50,1 / p95 33,4 ms / janky 0 %).
+- Bei FAIL des Tors nach späterer Messung: NICHT selbst fixen — Hebel 2 (FX-/ADD-Flächen-Cap
+  medium-Tier) über die Lane `m10-fx-medium-cap` melden (dort ist der Hebel zu Hause).
 
-1. **Tablet-Eingabe-Ruhe abwarten** (Spieler-Sperre: letzte Eingabe 247 s vor 20:46Z).
-2. **App-Neustart am Gerät** — das Fix-APK b7155a27 ist bereits installiert; `/launch` über
-   device-bridge (ohne lane-Parameter) genügt, **kein erneutes `/install`** nötig.
-3. Telemetrie auf `b7155a27 …` prüfen, dann Job `m10-fps-pacing-after-verify` **EINMAL** neu anstoßen.
+## Bedarf (an Vera/Disponent, `.dispatch/requests.md` 20:46Z)
 
-K2/K3 sind voll vorbereitet: Skript unverändert in main, Ziel-JSON
-`~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json`, Vorher-Werte
-`~/games/.evidence/m10-janky-remeasure/k2-cap60-device.json` (fpsAvg 50,1 / p95 33,4 ms / janky 0 %).
+1. Spieler-Sperre abwarten (letzte Tablet-Eingabe 20:41Z).
+2. **App-Neustart am Gerät** — das Fix-APK b7155a27 ist bereits installiert, **kein erneutes
+   `/install` nötig**: nach Ablauf der Sperre genügt `/launch` (device-bridge 172.17.0.1:5181);
+   danach Telemetrie-Prüfung auf Stamp `b7155a27`.
+3. Danach Job `m10-fps-pacing-after-verify` **EINMAL** erneut anstoßen — K2/K3 sind vorbereitet
+   (Skript unverändert in main, Ziel-/Vergleichspfade in dieser Doku).
 
-## K2/K3: Messung + Auswertung — nicht ausgeführt (K1-Fehlschlag)
+## Belege
 
-K2 (10-min-Lauf BILDRATE=60, `flock -w 1800 /home/ai/games/.lf-perf.lock`, Renderer-String
-Adreno 710, kein SwiftShader) und K3 (Tor: gfxinfo janky < 10 % ∧ fpsAvg(natural) ≥ 60 ∧
-rAF p95 ≤ 16 ms; Delta gegen Vorher) bleiben offen. Bei künftigem FAIL des Tors: Hebel 2
-(FX-/ADD-Flächen-Cap medium-Tier) über `m10-fx-medium-cap` melden, nicht selbst fixen.
+- K1: `~/games/.evidence/m10-fps-pacing-after-verify/k1-blocked.json`
+- Vorher-Werte: `~/games/.evidence/m10-janky-remeasure/k2-cap60-device.json` (fpsAvg 50,1 / p95 33,4 ms / janky 0 %)
+- Nachher (offen): `~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json`
+- APK-Entpack/Analyse: `~/tmp/m10-fps-pacing-after-verify/apk-extract/` (Worktree-fremd)
 
 ## Karten
 
 - #14367 K1 Preflight → blocked (dieses Commit)
-- #14368 K2 Messung → blocked (K1-Fehlschlag (c)+(d))
-- #14369 K3 Auswertung → blocked (K1-Fehlschlag (c)+(d))
-- #14370 K4 .lane-done → erledigt (Lane endet blockiert mit Marker, Lehre 20:01Z)
+- #14368 K2 Messung → blocked (K1)
+- #14369 K3 Auswertung → blocked (K1)
+- #14370 K4 .lane-done → erledigt (geordneter Lane-Abschluss mit Marker, Lehre 20:01Z)
