@@ -92,3 +92,17 @@ Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-devic
   fanden denselben Stand — der Engpass ist ausschließlich das fehlende Install, nicht die Messwerkzeuge.
 - Spieler-Sperre-Verhalten: korrekt, wurde nicht herausgefordert (Referenz K2a-Abbruch 19:2xZ,
   docs/lanes/m10-panel-hz-device-check.md).
+
+## Fortsetzungs-Run (Versuch 4, 2026-11-28T19:51Z) — weiterhin BLOCKED auf K1-Bedingung b
+
+- Frische EINMAL-Prüfung (kein Polling): Telemetrie live (rx 19:51:30Z), Build-Kennzeichen
+  **unverändert** `11f929c7 2026-11-28T17:14:45.028Z` — das gebaute APK mit der lfhz-Lesung
+  (`~/lf-apk/out/lanternfall.apk`, Vera-Merker 18:56Z) wurde weiterhin NICHT am Gerät installiert.
+  Beleg: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v4.json`.
+- Bedingung a) erfüllt, b) FAIL (wie Versuche 1–3), c) nicht geprüft (b entscheidend).
+  Nebeneffekt: Telemetrie zeigt erneut fremdes AutoPlay (scene=run, t≈427 s) — Bedingung c wäre
+  ohnehin aktuell unklar.
+- Regel „gleicher Fehlversuch = Stopp“ bleibt greifen: 4. identischer Befund, kein Messversuch.
+  Bedarf 1 in requests.md (19:48Z, APK-Install durch Vera) unverändert; K2a/K2b/K2c bewusst nicht
+  angehangen. Kein `.lane-done`, Job endet ohne Lane-Platz zu blockieren — Nachmessung erst nach
+  geändertem Build-Kennzeichen (≠ 11f929c7) oder neuer Bridge-pid erneut anstoßen.
