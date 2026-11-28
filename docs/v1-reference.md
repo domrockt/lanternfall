@@ -71,3 +71,33 @@ Roh-JSON `~/games/.evidence/m10-v10-release-prep/release-check-2026-11-28.json`;
 | b — Endabnahme | PASS (Urteilszeile) | final-run-Lane-Empfehlung: „v1.0-Markierung NOCH NICHT" (5/8 Tore grün) |
 | c — APK vs. HEAD | **FAIL** | latest-build `b7155a2` (20:16Z), 36 min hinter HEAD |
 | d — Commits seit APK | **FAIL** | 79 Commits seit `b7155a2` |
+
+## Build-/Renderer-Stand (Referenz)
+
+| Gegenstand | Wert | Beleg |
+|---|---|---|
+| Referenz-APK-Build | `b7155a2` (20:16Z, enthält Chunk-Doppel-Add-Fix `b5cb3c6b`) | `docs/qa/v10-release-prep-2026-11-28.md` (Prüfteile c/d) |
+| Referenz-Renderer (Host-Messungen) | `Mesa Intel(R) Graphics (RPL-S)` — gültig, kein SwiftShader | `~/games/.evidence/m10-v10-gate-confirm/gate-run2.json` (Feld `renderer`) |
+| Referenz-Renderer (Gerät) | `Adreno (TM) 710` | `docs/qa/v10-release-prep-2026-11-28.md` |
+
+## Balance-Kurven (Kills / XP / Todeszeitpunkte)
+
+| Messwert | Wert | Beleg |
+|---|---|---|
+| 30-min-Abnahmelauf (Gerät, Lauf 2) | Mira Ashwick, **3435 Kills, Lv 34, Sieg `dawn` @ 30:12**; Bosse 6/6 bei 300/600/900/1200/1500/1800 s ±0 s | `docs/qa/v10-final-2026-11-28.md` (K4-Tabelle); Screen `shots/abnahme/m10-v10-final-run2-result.png` |
+| Mira-HP-90-Korridor (Fix: MID_GAME_MIX-Gewicht 0,5 in `src/data/waves.ts`) | **2/3 dawn** @ ~30,5 min (mira/101 dawn 30,45 L35, mira/202 dawn 30,63 L38), Kael-Lauf death @ ~20,5 min L33; 17/17 Boss-Dauern im 20–60-s-Korridor; Minute 0–19/25+ bitgleich; Guard-Test 5/5 | `docs/lanes/m10-mira-hp-balance-check.md` (K3-Tabelle, K4); Suchskript `scripts/m10-mira-hp-search.mjs` |
+| Level-Band 25–40 (M6/A5) | 6/6 erfüllt nach Endgame-Fix, Endlevel **36–40**, Endzeiten 30,32–30,60 min (Streuung 0,28 min), alle `dawn` | `docs/lanes/m10-balance-endgame.md` (Nachher-Abschnitt) |
+| Boss-Dauer-Korridor 20–60 s (A5) | stochastisch, nicht deterministisch abnehmbar (bekannter Korridor-Bug) | `docs/lanes/m10-boss-dur-determinism.md` |
+| Offene Dom-Frage (16:28Z) | Mira-HP-90-Korridor „2/3 dawn“ — Dom-Entscheidung offen, **nicht blockierend** für v1.0 (Stand im Fix belegt) | Lagebericht `coding-brain/Lead/Lageberichte.md` (2026-11-28T16:28Z, m10-mira-hp-balance-check) |
+
+Hinweis: kein Neumessen — alle Werte aus den abgeschlossenen Lanes m10-mira-hp-balance-check,
+m10-balance-endgame und m10-v10-final-run übernommen (K2-Vorgabe Briefing m11-0).
+
+## Gate-Bestätigung (K1b/K2b, m10-v10-gate-confirm 21:18Z)
+
+| Gegenstand | Ergebnis | Beleg |
+|---|---|---|
+| K1 — 2 Gate-Läufe auf main `37bb6dd0` | **alle 7 Tore PASS ×2** (renderer-pflicht, fps-avg, frame-p95, content-counts, js-errors-0, fullrun-inhalt u. a.); Renderer `Mesa Intel(R) Graphics (RPL-S)`, kein SwiftShader | `~/games/.evidence/m10-v10-gate-confirm/gate-run1.json` + `gate-run2.json`; Urteilstabelle `~/games/.evidence/m10-v10-gate-confirm/verdict-table.md`; `docs/lanes/m10-v10-gate-confirm.md` (K1/K2) |
+| K1b — heap-rv Probelauf | `rendererValid=true` (echter GPU-Renderer-String) | `~/games/.evidence/m10-v10-gate-confirm/heap-rv-probe.json`; `docs/lanes/m10-v10-gate-confirm.md` (K1b) |
+| K2b — Referenz-Doku | diese Datei (`docs/v1-reference.md`) | `docs/lanes/m10-v10-release-prep.md` (K2b) |
+| Release-Check-Rohdaten | Urteile je Prüfteil a–d | `~/games/.evidence/m10-v10-release-prep/release-check-2026-11-28.json` |
