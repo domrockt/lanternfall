@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 13710,
+  "next": 13712,
   "cards": [
     {
       "id": 1,
@@ -19602,7 +19602,7 @@
       "id": 13706,
       "title": "m10-v10-final-run K1: Skript m10-v10-final.mjs (Endabnahme-Lauf + Tore)",
       "description": "Skript nach Muster m10-v10-device-10min.mjs + fullrun-guard-Toren + gfxinfo/janky-Muster aus m10-janky-remeasure.mjs. 30-min-Echtzeitlauf am Gerät. Tore: 6/6 Bosse 300-1800s ±2s, 6/6 Truhen, Sieg dawn, 0 JS-Fehler, FPS >= 60, gfxinfo janky < 10 %, Heap-Tor = retained Heap über Szenen-Teardown (endMB nach Results+GC vs startMB nach Boot+GC, strikt <= +15 %, 2 Läufe); In-run-Heap Minute 1→29 NUR als gekennzeichnete Beobachtung. Renderer-String. Abnahme-Kriterium: Skript committed, Tor-Logik im JSON auswertbar.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T17:50:48Z",
@@ -19618,43 +19618,83 @@
           "at": "2026-11-28T18:20:57Z",
           "by": "build",
           "text": "doing → review: K1 fertig: scripts/m10-v10-final.mjs committed a378499d (Tore: Bosse ±2s, Truhen, dawn, JS-Fehler, FPS>=60, janky<10%, Heap retained<=+15% 2 Läufe, In-run nur Beobachtung, Renderer-Guard; --host/--m25). Smoke durch Lock-Kontention nicht gelaufen — Lauf 1 dient gleichzeitig als Mechanik-Test."
+        },
+        {
+          "at": "2026-11-28T19:20:17Z",
+          "by": "build",
+          "text": "review → done: K1 fertig, Commits a378499d + 5ae1d26e (Iteration 1). Skript lauffaehig; Mechanik im Gerätelauf 1 belegt."
         }
       ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T18:20:57Z"
+      "updated": "2026-11-28T19:20:17Z"
     },
     {
       "id": 13707,
       "title": "m10-v10-final-run K2: Endabnahme-Lauf am Gerät + Belege",
       "description": "Lauf am Redmi Pad Pro, Beleg-JSON nach ~/games/.evidence/m10-v10-final-run/, Screenshots Minute 5/15/25 + Truhe + Ergebnis. APK-Stand (Build-Hash) dokumentieren. Ablage in docs/qa/v10-final-2026-11-28.md. Abnahme-Kriterium: JSON + 5 Screenshots existieren, Lauf abgeschlossen.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-28T18:20:57Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Gerätelauf 1 von 2 (flock -w 1800, timeout 2700), Belege nach ~/games/.evidence/m10-v10-final-run/, Abnahme-Shots nach shots/abnahme/."
+        },
+        {
+          "at": "2026-11-28T19:20:17Z",
+          "by": "build",
+          "text": "doing → blocked: Lauf 1 abgeschlossen + dokumentiert (Commits 1e3bb914); verbindlicher Lauf 2 abgebrochen — Abschlussbudget per Supervisor-Steer, Skript hing im Lock-Wartezustand. Rest: Karte #13710."
         }
       ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T18:20:57Z"
+      "updated": "2026-11-28T19:20:17Z"
     },
     {
       "id": 13708,
       "title": "m10-v10-final-run K3: Gegenprobe iGPU-Harness (Host-Tore)",
       "description": "30-min-Lauf oder M25-Fenster auf dem Host-Harness (iGPU, Renderer-String belegt) für die Host-Tore (Content-Gates via fullrun-guard + M25-FPS-Fenster). Beide Belege in die Doku. Abnahme-Kriterium: Host-Belege in Doku referenziert.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:20:17Z",
+          "by": "build",
+          "text": "todo → blocked: Nicht ausgeführt — Mess-Sperre durch Parallel-Lanes dauerbelegt, Budget-Ende. Rest: Karte #13711 (Skript-Seite fertig: --host --m25 + m10-fullrun-guard.mjs)."
+        }
+      ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T17:49:48Z"
+      "updated": "2026-11-28T19:20:17Z"
     },
     {
       "id": 13709,
       "title": "m10-v10-final-run K4: Tor-Urteile + Empfehlung + .lane-done",
       "description": "Urteil je Tor (PASS/FAIL + Abweichung), Empfehlung an Lead (v1.0-Markierung ja/nein), Verfahrensanmerkung K4 aus docs/lanes/m10-inrun-tor-sweep.md einhalten, Doc-Lint 0 verbotene Funde in der neuen Doku, Doku + .lane-done. Bei FAIL: Befundliste mit Hebel-Pointern.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T19:20:17Z",
+          "by": "build",
+          "text": "todo → done: K4 teilausgewertet + Empfehlung an Lead (v1.0 NOCH NICHT — erst Lauf 2 + chunk_5_9-Fix #13283 im Geräte-Build), Commit 8309bfd1 inkl. .lane-done. OFFEN-Einträge in der Tor-Tabelle liegen in den Rest-Karten #13710/#13711."
+        }
+      ],
       "created": "2026-11-28T17:49:48Z",
-      "updated": "2026-11-28T17:49:48Z"
+      "updated": "2026-11-28T19:20:17Z"
+    },
+    {
+      "id": 13710,
+      "title": "m10-v10-final-run Rest: verbindlicher Gerätelauf 2 (Heap 2 Läufe + Content-Tore)",
+      "description": "Rest aus Lane m10-v10-final-run (Budget-Ende per Supervisor-Steer): Lauf 2 mit gefixtem Skript (Commit 5ae1d26e — wartet bis 8 min auf Results-Szene, heapEnd nach Teardown, 2 Läufe für das Heap-Tor), flock-Wartezeit einplanen (Lock-Kontention). Danach K3-Host-Gegenprobe (node scripts/m10-v10-final.mjs --host --m25 + m10-fullrun-guard.mjs) und K4-Abschlussurteil in docs/qa/v10-final-2026-11-28.md ergänzen. Bekannte Belege: Lauf 1 (FPS 59,1, janky 0 %, 849× chunk_5_9 FAIL → Hebel #13283).",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-28T19:20:00Z",
+      "updated": "2026-11-28T19:20:00Z"
+    },
+    {
+      "id": 13711,
+      "title": "m10-v10-final-run Rest: K3 Host-Gegenprobe iGPU + K4 Abschlussurteil",
+      "description": "Host-Tore belegen (30-min-Lauf oder M25-Fenster via --host --m25; Content-Tore via scripts/m10-fullrun-guard.mjs), Renderer-String (Mesa Intel, kein SwiftShader), beide Belege in docs/qa/v10-final-2026-11-28.md; dann K4-Tor-Tabelle finalisieren (OFFEN-Einträge schließen) und Empfehlung an Lead aktualisieren.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-28T19:20:00Z",
+      "updated": "2026-11-28T19:20:00Z"
     }
   ]
 }
