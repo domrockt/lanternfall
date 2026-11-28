@@ -1,0 +1,12 @@
+# Lane m11-sim-events-harden — fertig
+
+S3-Reststoff der gemergten Lane m11-split-events (requests.md 23:2xZ, reviewer-PASS-Reste): alle 3 Befundpunkte geschlossen.
+
+- #15571 K1 (131b3589): drain-Vertrag — Snapshot-Bound (n = size) + Vertragswächter (Push während des Drains → RangeError statt stiller korrupter Slots), Vertrag im events.ts-Header; Zusicherung „Adapter/SimView pushen nie" per Test + view.ts-Quelltext-Guard.
+- #15572 K2 (40f8ca33): reset()-Semantik dokumentiert — dropped/pushed = Lebensdauer „seit Konstruktion", pro Run zählt SimEventTelemetry.reset(); Testführung ergänzt.
+- #15573 K3 (78b77680): Adapter-Doppeltest Recorder↔Struct auf exakte Feldgleichheit geschärft (Soll-Zeile aus Struct-Feldern, toBe statt toContain) — Vorbereitung S3.
+- #15574 K4: Full-Check + Lane-Doku + .lane-done.
+
+Messwerte: tsc rc=0 je Karte; npm test 261 Dateien / 2801 Tests 0 fail (2796 bestehende unverändert grün, +5 neue); npm run build rc=0.
+Kein Verhaltens-Change an Sim-Marken (Wächter trifft nur den verbotenen Fall, kein Produktionspfad begeht ihn). Kein flock nötig (keine FPS-Arbeit).
+Doku: docs/lanes/m11-sim-events-harden.md.
