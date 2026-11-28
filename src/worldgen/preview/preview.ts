@@ -166,7 +166,22 @@ function buildTerrainMesh(): MeshData {
   return { pos, count: cells * 6, tris: cells * 2, stride };
 }
 
-// Wasser: eine flache Ebene auf Höhe 0 über der ganzen Feldfläche.
+// Wasser: Höhen-Textur (für Tiefe/Schaum) + flache Ebene auf Höhe 0.
+const FIELD_PX = CHUNKS * CHUNK_SIZE; // 96 × 96 Höhenpixel (1 m Raster)
+function buildHeightTexData(): Uint8Array {
+  const out = new Uint8Array(FIELD_PX * FIELD_PX);
+  for (let gy = 0; gy < FIELD_PX; gy++) {
+    for (let gx = 0; gx < FIELD_PX; gx++) {
+      const cx = (gx / CHUNK_SIZE) | 0;
+      const cy = (gy / CHUNK_SIZE) | 0;
+      const c = field[cy * CHUNKS + cx];
+      out[gy * FIELD_PX + gx] = Math.round(((c.heights[(gy % CHUNK_SIZE) * GRID + (gx % CHUNK_SIZE)] + 2) / 4.6) * 255);
+    }
+  }
+  return out;
+}
+const HEIGHT_ENC = 4.6; // Höhe = r*4.6 - 2
+
 function buildWaterQuad(): MeshData {
   const stride = 3;
   const pos = new Float32Array(6 * stride);
@@ -183,8 +198,56 @@ function buildWaterQuad(): MeshData {
 const ALL_SETS = [MOOR_SET, RUINS_SET];
 const instances = ALL_SETS.flatMap((set) => placeProps(field, SEED, set));
 
-// Detail-Streuung (K1): Büschel aufrecht, Kiesel/Laub flach.
-const details: DetailInstance[] = placeDetails(field, SEED, MOOR_DETAILS);
+// Detail-Streuung (K1): Büschel aufrecht, Kiesel/Laub flach. Plus Schilf (K2).
+const SPRITE_REED = 3; // Atlas-Index (textures.ts)
+const details: DetailInstance[] = [...placeDetails(field, SEED, MOOR_DETAILS), ...makeReeds()];
+
+/** Lokaler 32-Bit-Hash → [0, 1). */
+function hashR(x: number, y: number, s: number): number {
+  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Schilf an Ufer-Wasserzellen: WATER-Zelle mit begehbarem 8er-Nachbarn. */
+function makeReeds(): DetailInstance[] {
+  const out: DetailInstance[] = [];
+  for (const c of field) {
+    for (let y = 0; y < CHUNK_SIZE; y++) {
+      for (let x = 0; x < CHUNK_SIZE; x++) {
+        if (c.mask[y * CHUNK_SIZE + x] !== CELL_WATER) continue;
+        let shore = false;
+        for (let dy = -1; dy <= 1 && !shore; dy++) {
+          for (let dx = -1; dx <= 1 && !shore; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= CHUNK_SIZE || ny >= CHUNK_SIZE) continue;
+            if (c.mask[ny * CHUNK_SIZE + nx] === CELL_WALKABLE) shore = true;
+          }
+        }
+        if (!shore) continue;
+        if (hashR(x, y, 777) < 0.5) continue; // ~50 % der Uferzellen
+        const wx = c.cx * CHUNK_SIZE + x + 0.15 + 0.7 * hashR(x, y, 888);
+        const wy = c.cy * CHUNK_SIZE + y + 0.15 + 0.7 * hashR(x, y, 999);
+        const scale = 0.6 + 0.7 * hashR(x, y, 111);
+        out.push({
+          recipeId: "detail_reed",
+          sprite: SPRITE_REED,
+          upright: true,
+          x: wx,
+          y: wy,
+          scale,
+          rotDeg: 360 * hashR(x, y, 222),
+        });
+      }
+    }
+  }
+  return out;
+}
 
 // Rezeptfarben je Typ (Palette) — Platzhalter bis K3/K4 (texturierte Requisiten).
 const TYPE_COL: Record<string, number[]> = {
@@ -239,15 +302,18 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     return c.heights[gy * GRID + gx];
   };
   const recipeBySprite = new Map(MOOR_DETAILS.details.map((r) => [r.sprite, r]));
+  const sizeFallback: Record<number, [number, number]> = { [SPRITE_REED]: [0.5, 0.8] };
   let p = 0;
   for (const d of rows) {
-    const r = recipeBySprite.get(d.sprite)!;
-    const h = heightNearest(d.x, d.y);
+    const r = recipeBySprite.get(d.sprite);
+    const size = r ? r.sizeM : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
+    // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
+    const h = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
     data[p++] = d.x;
     data[p++] = h;
     data[p++] = d.y;
-    data[p++] = r.sizeM[0] * d.scale;
-    data[p++] = r.sizeM[1] * d.scale;
+    data[p++] = size[0] * d.scale;
+    data[p++] = size[1] * d.scale;
     data[p++] = d.sprite;
     data[p++] = (d.rotDeg * Math.PI) / 180;
     data[p++] = (d.x * 12.9898 + d.y * 78.233) % 6.283; // Phase für Wind (K3)
@@ -373,11 +439,10 @@ void main() {
   frag = vec4(applyToon(albedo * vTint, n, vWorld), 1.0);
 }`;
 
-// Wasser (K1-Bestand: flache Ebene; K2 baut hier Wellen/Ufer aus).
+// Wasser (K2): animierte Pixel-Wellen, Schaumkante am Ufer, dunkle Tiefe, Glanz.
 const VS_WATER = `#version 300 es
 layout(location=0) in vec3 aPos;
 uniform mat4 uViewProj;
-uniform float uTime;
 out vec3 vWorld;
 void main() {
   vWorld = aPos;
@@ -387,16 +452,50 @@ void main() {
 const FS_WATER = `#version 300 es
 precision highp float;
 in vec3 vWorld;
-uniform vec3 uLightDir;
 uniform vec3 uCamPos;
 uniform vec3 uFog;
 uniform vec3 uWaterCol;
+uniform vec3 uDeepCol;
+uniform vec3 uFoamCol;
+uniform sampler2D uHeightTex;
+uniform float uFieldSize;
 uniform float uTime;
 out vec4 frag;
+
+float cellHash(vec2 cell) {
+  return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
 void main() {
+  // Geländehöhe unter dem Wasser → Tiefe + Uferkante (Leitfaden §7.1).
+  float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * ${HEIGHT_ENC.toFixed(2)} - 2.0;
+  float depth = clamp(-h / 1.2, 0.0, 1.0);
+
+  // Zwei laufende Wellenzüge, hart in 3 Tonstufen gequantelt (Pixel-Look).
+  float w1 = sin(vWorld.x * 1.3 + vWorld.z * 0.9 + uTime * 1.6);
+  float w2 = sin(vWorld.x * -0.7 + vWorld.z * 1.7 + uTime * 1.1 + 1.7);
+  float wave = w1 * 0.6 + w2 * 0.4;
+  float band = wave > 0.45 ? 1.14 : (wave > -0.2 ? 1.0 : 0.87);
+  vec3 col = uWaterCol * band;
+
+  // Dunkle Tiefe (Senkgrund).
+  col = mix(col, uDeepCol, smoothstep(0.25, 0.9, depth) * 0.6);
+  // Seicht: Grund schimmert durch.
+  col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.3, depth)) * 0.35);
+
+  // Schaumkante: Streifen dort, wo das Ufer flach wird, mit flackernden Pixeln.
+  float shoreEdge = smoothstep(-0.2, -0.02, h);
+  float foamN = cellHash(floor(vWorld.xz * 6.0) + floor(uTime * 3.0) * 7.31);
+  float foam = shoreEdge * (foamN > 0.45 ? 1.0 : 0.25);
+  col = mix(col, uFoamCol, foam * 0.85);
+
+  // Glanz: einzelne helle Funkelpixel (leichte Spiegelung, Stufe mittel/hoch).
+  float sparkle = step(0.9965, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 2.0) * 13.7));
+  col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
+
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 260.0, 0.0, 1.0);
-  frag = vec4(mix(uWaterCol, uFog, fog), 1.0);
+  frag = vec4(mix(col, uFog, fog), 1.0);
 }`;
 
 // Requisiten: instanzierter Würfel, Basis auf der Geländehöhe.
@@ -515,6 +614,15 @@ const atlasTex = gl.createTexture();
 {
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, atlas.width, atlas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+const heightTex = gl.createTexture();
+{
+  gl.bindTexture(gl.TEXTURE_2D, heightTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, FIELD_PX, FIELD_PX, 0, gl.RED, gl.UNSIGNED_BYTE, buildHeightTexData());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -651,14 +759,19 @@ function render(): void {
   gl.drawArrays(gl.TRIANGLES, 0, terrain.count);
   drawCalls++;
 
-  // Wasser.
+  // Wasser (K2: Wellen, Schaum, Tiefe, Glanz).
   gl.useProgram(progWater);
   gl.uniformMatrix4fv(gl.getUniformLocation(progWater, "uViewProj"), false, viewProj);
   gl.uniform1f(gl.getUniformLocation(progWater, "uTime"), timeS);
-  gl.uniform3fv(gl.getUniformLocation(progWater, "uLightDir"), lightDir);
   gl.uniform3fv(gl.getUniformLocation(progWater, "uCamPos"), camPos);
   gl.uniform3fv(gl.getUniformLocation(progWater, "uFog"), fogCol);
   gl.uniform3fv(gl.getUniformLocation(progWater, "uWaterCol"), new Float32Array(palF(6)));
+  gl.uniform3fv(gl.getUniformLocation(progWater, "uDeepCol"), new Float32Array(palF(2)));
+  gl.uniform3fv(gl.getUniformLocation(progWater, "uFoamCol"), new Float32Array(palF(9)));
+  gl.uniform1f(gl.getUniformLocation(progWater, "uFieldSize"), worldM);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, heightTex);
+  gl.uniform1i(gl.getUniformLocation(progWater, "uHeightTex"), 0);
   gl.bindVertexArray(waterVao);
   gl.drawArrays(gl.TRIANGLES, 0, water.count);
   drawCalls++;
