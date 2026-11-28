@@ -21594,10 +21594,15 @@
           "at": "2026-11-28T21:41:57Z",
           "by": "build",
           "text": "doing → done: done: K5 Doku + .lane-done, Commit beb7cc95 (build rc=0, 2692/2692 Tests grün)."
+        },
+        {
+          "at": "2026-11-28T22:05:51Z",
+          "by": "build",
+          "text": "merge-m11-audio-decouple: Lane auf main gemergt (Rebase auf 0ec6fb62, Konflikt .opencode/board.json per 3-Wege-Merge, beide Absichten erhalten). Merge 6c7c5430, --no-ff. Build rc=0 (415 ms), Tests 252 Dateien/2709 bestanden/0 fail. Audit nach Merge rc=0, audit-after-JSON identisch (nur generatedAt), Smoke 8/8, Master-Mute/Settings-Tests 19/19. Kontroll-Shot shots/latest.png gesichtet, 0 JS-Fehler. Kein push."
         }
       ],
       "created": "2026-11-28T21:33:35Z",
-      "updated": "2026-11-28T21:41:57Z"
+      "updated": "2026-11-28T22:05:51Z"
     },
     {
       "id": 14833,
