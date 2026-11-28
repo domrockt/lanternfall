@@ -111,7 +111,7 @@ function splatWeights(h: number, cls: number, wx: number, wy: number): number[] 
   const patch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
   const fine = fbm(wx * 0.13, wy * 0.13, SEED ^ 0x77aa, 2);
   // Schlamm: Uferstreifen + eingestreute Pfützen-Senken landeinwärts.
-  let mud = 1 - smoothstep(0.06, 0.26, h);
+  let mud = 1 - smoothstep(0.04, 0.16, h);
   const puddle = smoothstep(0.66, 0.78, patch) * (1 - smoothstep(0.22, 0.4, h)) * 0.9;
   mud = Math.max(mud, puddle);
   // Gras: trockenere, höher gelegene, feingerasterte Flecken.
@@ -233,7 +233,7 @@ function makeReeds(): DetailInstance[] {
         if (hashR(x, y, 777) < 0.5) continue; // ~50 % der Uferzellen
         const wx = c.cx * CHUNK_SIZE + x + 0.15 + 0.7 * hashR(x, y, 888);
         const wy = c.cy * CHUNK_SIZE + y + 0.15 + 0.7 * hashR(x, y, 999);
-        const scale = 0.6 + 0.7 * hashR(x, y, 111);
+        const scale = 0.9 + 0.9 * hashR(x, y, 111);
         out.push({
           recipeId: "detail_reed",
           sprite: SPRITE_REED,
@@ -302,7 +302,7 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     return c.heights[gy * GRID + gx];
   };
   const recipeBySprite = new Map(MOOR_DETAILS.details.map((r) => [r.sprite, r]));
-  const sizeFallback: Record<number, [number, number]> = { [SPRITE_REED]: [0.5, 0.8] };
+  const sizeFallback: Record<number, [number, number]> = { [SPRITE_REED]: [0.7, 1.7] };
   let p = 0;
   for (const d of rows) {
     const r = recipeBySprite.get(d.sprite);
@@ -432,7 +432,7 @@ void main() {
     texture(uGround, vec3(uv, 4.0)).rgb * vW1.x +
     texture(uGround, vec3(uv, 5.0)).rgb * vW1.y;
   // Ufer-Nässe: direkt über der Wasserlinie dunkler.
-  float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.3;
+  float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2;
   albedo *= 1.0 - wet;
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
@@ -471,23 +471,24 @@ void main() {
   float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * ${HEIGHT_ENC.toFixed(2)} - 2.0;
   float depth = clamp(-h / 1.2, 0.0, 1.0);
 
-  // Zwei laufende Wellenzüge, hart in 3 Tonstufen gequantelt (Pixel-Look).
-  float w1 = sin(vWorld.x * 1.3 + vWorld.z * 0.9 + uTime * 1.6);
-  float w2 = sin(vWorld.x * -0.7 + vWorld.z * 1.7 + uTime * 1.1 + 1.7);
-  float wave = w1 * 0.6 + w2 * 0.4;
-  float band = wave > 0.45 ? 1.14 : (wave > -0.2 ? 1.0 : 0.87);
+  // Ein dominanter Wellenzug (diagonale Streifen, läuft auf das Ufer zu)
+  // plus feiner Gekoppelte-Ripple-Anteil — harte 3-Ton-Stufen (Pixel-Look).
+  float s1 = vWorld.x * 0.6 + vWorld.z * 0.8;
+  float w1 = sin(s1 * 1.4 + uTime * 1.6);
+  float w2 = sin(s1 * 3.1 - uTime * 2.3 + 1.3);
+  float wave = w1 * 0.75 + w2 * 0.25;
+  float band = wave > 0.45 ? 1.18 : (wave > -0.2 ? 1.0 : 0.84);
   vec3 col = uWaterCol * band;
 
-  // Dunkle Tiefe (Senkgrund).
-  col = mix(col, uDeepCol, smoothstep(0.25, 0.9, depth) * 0.6);
-  // Seicht: Grund schimmert durch.
-  col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.3, depth)) * 0.35);
+  // Dunkle Tiefe (Senkgrund) + seicht durchscheinender Grund.
+  col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.65);
+  col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
 
-  // Schaumkante: Streifen dort, wo das Ufer flach wird, mit flackernden Pixeln.
-  float shoreEdge = smoothstep(-0.2, -0.02, h);
-  float foamN = cellHash(floor(vWorld.xz * 6.0) + floor(uTime * 3.0) * 7.31);
-  float foam = shoreEdge * (foamN > 0.45 ? 1.0 : 0.25);
-  col = mix(col, uFoamCol, foam * 0.85);
+  // Schaumkante: schmaler, gekörnter Saum direkt an der Wasserlinie.
+  float shoreEdge = smoothstep(-0.09, -0.015, h);
+  float foamN = cellHash(floor(vWorld.xz * 8.0) + floor(uTime * 3.0) * 7.31);
+  float foam = shoreEdge * (foamN > 0.55 ? 1.0 : 0.3);
+  col = mix(col, uFoamCol, foam * 0.8);
 
   // Glanz: einzelne helle Funkelpixel (leichte Spiegelung, Stufe mittel/hoch).
   float sparkle = step(0.9965, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 2.0) * 13.7));
@@ -562,7 +563,7 @@ void main() {
   }
   vWorld = p;
   float su = (iMeta.y + aCorner.x + 0.5) / float(${SPRITE_COUNT});
-  vUv = vec2(su, aCorner.y);
+  vUv = vec2(su, 1.0 - aCorner.y); // Atlas-Flip: oben im Quad = oben im Sprite
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
@@ -623,8 +624,8 @@ const heightTex = gl.createTexture();
 {
   gl.bindTexture(gl.TEXTURE_2D, heightTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, FIELD_PX, FIELD_PX, 0, gl.RED, gl.UNSIGNED_BYTE, buildHeightTexData());
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); // Datentextur: gegen Höhen-Quantisierungs-Konturen
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }

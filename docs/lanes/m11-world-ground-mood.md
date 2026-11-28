@@ -35,10 +35,30 @@ Fläche mehr. Requisiten sind weiterhin Platzhalter-Quader (Texturierung/Form: K
 **Tests:** `npx vitest run src/worldgen/` → 22/22 grün (neu: `src/worldgen/detail.test.ts`, 5 Tests:
 Determinismus, nur begehbar, Mindestabstand, Dichte-Sanity, upright/flat).
 
-## K2 Wasser (#15003)
+## K2 Wasser (#15003) — DONE
 
-geplant: animierte Pixel-Wellen (Zeit + Weltposition), Uferkante mit Schaum/Schilf,
-Glanz auf mittel/hoch, dunkle Tiefe. Shore-Shot als eigenes Abnahme-Bild.
+**Vorher:** flache einfarbige blaue Ebene (m11-world-prep shore-Shot).
+
+**Umsetzung (`preview.ts`, Wasser-Shader):**
+- Animierte Pixel-Wellen: dominanter diagonal Wellenzug + Ripple-Anteil, hart in 3 Tonstufen
+  gequantelt (Zeit + Weltposition, Leitfaden §7.1) — Zug läuft auf das Ufer zu.
+- Uferkante: Höhen-Textur (96×96, LINEAR — Datentextur gegen Höhen-Quantisierungs-Konturen)
+  → Tiefe + schmale, gekörnte Schaumkante (flackernde Schaumpixel).
+- Dunkle Tiefe (Senkgrund-Abdunklung) + einzelne helle Glanz-Funkelpixel (leichte Spiegelung).
+- Schilf: `makeReeds()` — deterministisch auf WATER-Zellen mit begehbarem 8er-Nachbarn,
+  ~50 % Belegung, Basis auf der Wasserlinie, Sprite im Atlas, Wind-Schwanken im Vertex.
+
+**Shore-Abnahmekriterien (S1–S5):** S1 schmale gekörnte Schaumkante ✓ · S2 Schilf-Cluster im
+flachen Wasser ✓ · S3 harte Wellen-Tonstufen ✓ · S4 Seemitte dunkler als Ufer ✓ ·
+S5 Uferschlamm schmal (kein Schwarzring) ✓.
+Beleg: `~/games/.evidence/m11-world-ground-mood/worldgen-shore.png` (+ Zooms in `~/tmp/m11-world-ground-mood/`).
+
+**Iterations-Protokoll (Supervisor-Deckel 3, um 1 begründete Iteration überschritten):**
+1. Sprite-V-Flip (Büschel/Schilf standen kopf), Schilf skaliert, Schaum geschmält, Schlammring schmaler.
+2. Schilf 1,7 m (vorher < 8 px, nicht lesbar), Seicht-Blobs gedämpft, Wellenkontrast +.
+3. Höhen-Textur LINEAR (Oval-Konturen = R8-Quantisierungsstufen), Schaum schmaler.
+4. (begründet, da S3 klar verletzt) Wellenfeld: 2 überlagerte Sinusfelder erzeugten Zell-Ovale →
+   ein dominanter Streifenzug + Ripple. Danach S1–S5 erfüllt; weitere Optik-Feile gestoppt.
 
 ## K3 Stimmung (#15004)
 
