@@ -88,6 +88,17 @@ Beleg: `~/games/.evidence/m11-world-ground-mood/worldgen-shore.png` (+ Zooms in 
   0 JS-Fehler, Renderer-String im Beleg `.evidence/m11-world-ground-mood/video-evidence.json`).
 - iGPU-Messung vorher/nachher im SELBEN flock-Lauf: `.evidence/m11-world-ground-mood/perf-{before,after}.json`
   (Skript `src/worldgen/preview/measure.mjs`, Renderer-String-Pflicht).
-- art-director-Note ≥ 4 gefordert; perf-check prüft Budget.
+  **Ergebnis:** Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler,
+  **vorher (m11-world-prep-Basis):** overview/close/shore je **60.2 fps avg, p95 16.7 ms** —
+  **nachher (K1–K3):** je **60.1 fps avg, p95 16.7–16.8 ms**. Beide Läufe an der 60-Hz-Vsync-Kappe
+  (p95 = Framebudget), kein Regress — die Optik-Hebel kosten hier nichts messbares (iGPU, 1280×720).
+  „Schneller und hässlich" ist damit ausgeschlossen: gleiche Geschwindigkeit, deutlich mehr Detail.
+- art-director Ersturteil: **FAIL Note 3.0** (Muss: Prop-Silhouetten weiterhin Klötze [Note 2],
+  Pilz-Glow Vollfläche, gleichförmige Wellenstreifen, Schaum-Rauschfeld, Einzelpixel-Glows).
+  **Nachbesserung im selben Job (Bau-Job):** `src/worldgen/preview/propmesh.ts` — zusammengesetzte
+  Silhouetten je Typ (Findling = 6-seitiges Frustum + Ecken-Jitter, Pilz = Stiel + glühender Hut,
+  Busch = 2 Lumpen, Mauer = 3 Bruchstücke, Zaun = Pfosten + Riegel, Grabstein = Stele), Pilz-Glühkerne
+  als additive Sprites, Wellen-Domain-Warp, Schaumbänder entlang der Uferkontur, Funkelcluster,
+  Detail-Distanz-Fade. Commit nach `#15004`-Nachbesserung. Erneutes art-director-Urteil: siehe unten.
 - Werkzeug-Hinweis für Nachnutzer: Vite 8 bindet in diesem Container nur ::1 — Probe-URLs müssen
   `http://[::1]:PORT/` nutzen, `localhost`/`127.0.0.1` scheitern (Stolperfalle, 3 Fehlstarts belegt).
