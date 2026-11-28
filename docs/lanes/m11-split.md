@@ -1,0 +1,140 @@
+# Lane m11-split (M11 Karte 1, KP S0) — Sim ↔ Darstellung trennen
+
+Ziel (Dom 2026-11-28T20:40Z, wörtlich): „Simulation von der Darstellung trennen (Spielzustand/Logik ohne
+Phaser-Abhängigkeit, Render-Schnittstelle).“ Tor: alle Tests grün, 30-min-Lauf identisch zu v1 (gleicher Seed →
+gleiche Ergebnisse); Phaser bleibt als Adapter/Renderer. Gebunden an Plan v2.md Karte 1 (m11-split, KP, S0);
+Kette: S0 (diese Lane) → S1 m11-split-units. Keine Verhaltens-/Balance-Änderung.
+
+Arbeitsbranch: `m11-split` (Worktree `/home/ai/games/lf-lanes/m11-split`), Baseline-HEAD v1: `318ea44d`.
+Karten: #14649 K1 Inventar+Baseline · #14650 K2 Render-Ports · #14651 K3 Import-Guard · #14652 K4 Verdrahtung ·
+#14653 K5 Tor-Nachweis.
+
+---
+
+## K1 (#14649): Inventar Sim-vs-Render
+
+Methodik: statische Import-Analyse aller Dateien in `src/logic`, `src/systems`, `src/scenes`
+(Werkzeug: `~/tmp/m11-split/inventory.mjs`, Kategorisierung phaser-frei / gemischt / Render) plus manuelle
+Sichtung. Kategorien:
+
+- **phaser-frei** — importiert weder `phaser` noch Render-Module (`src/gfx`); rein Sim/Data.
+- **gemischt** — hält Sim-Logik/-Zustand UND Render-Bezug (Phaser-Types, Sprites, `src/gfx`).
+- **Render** — Phaser/gfx, keine Sim-Logik-Importe.
+
+### src/logic (32 Dateien)
+
+| Datei | Klasse | Anmerkung |
+|---|---|---|
+| ai-state.ts | phaser-frei | |
+| autoplay.ts | phaser-frei | Bot-Entscheidungen, reine Funktionen |
+| autotile.ts | phaser-frei | |
+| bosses.ts | phaser-frei | |
+| chest-reveal.ts | phaser-frei | |
+| combat.ts | phaser-frei | |
+| damage-numbers.ts | phaser-frei | Aggregations-Logik |
+| death.ts | phaser-frei | `phaser` nur als Gegner-Archetyp-Name (Motiv-Tabelle), kein Import |
+| enemy-ai.ts | phaser-frei | `phaser` nur als Archetyp-Name (`case "phaser"`), kein Import |
+| enemy-frames.ts | **gemischt** | importiert `SPRITE_FRAMES` aus `../gfx/textures` (einzige Render-Abhängigkeit in logic) |
+| evolution.ts | phaser-frei | |
+| feedback.ts | phaser-frei | |
+| fps-cap.ts | phaser-frei | |
+| fx-caps.ts | phaser-frei | |
+| levelup.ts | phaser-frei | |
+| lod.ts | phaser-frei | |
+| meta.ts | phaser-frei | |
+| panel-hz.ts | phaser-frei | |
+| quality.ts | phaser-frei | |
+| results.ts | phaser-frei | |
+| rng.ts | phaser-frei | Determinismus-Kern (SeededRng) |
+| safearea.ts | phaser-frei | |
+| scale.ts | phaser-frei | |
+| scaling.ts | phaser-frei | |
+| separation.ts | phaser-frei | nutzt `SpatialHash` aus systems (phaser-frei) |
+| stats.ts | phaser-frei | |
+| terrain.ts | phaser-frei | |
+| text.ts | phaser-frei | |
+| view.ts | phaser-frei | Sim-Anker (simAnchorView) — bereits Render-unabhängig |
+| voice-pool.ts | phaser-frei | |
+| waves.ts | phaser-frei | |
+| xp.ts | phaser-frei | |
+
+### src/systems (14 Dateien)
+
+| Datei | Klasse | Anmerkung |
+|---|---|---|
+| Pool.ts | phaser-frei | generischer Objekt-Pool |
+| SpatialHash.ts | phaser-frei | |
+| LevelUpSystem.ts | phaser-frei | |
+| BossSystem.ts | gemischt | Phaser-Types (Text/Banner), Sim: scaling/rng/bosses/separation |
+| ChestSystem.ts | gemischt | Sprites (atlas), Sim: chest-reveal |
+| CombatSystem.ts | gemischt | Sprites/FX (gen-fx, atlas), Sim: combat/rng/death/feedback |
+| DamageNumbers.ts | gemischt | Text-Rendering (font), Sim: damage-numbers/lod/quality |
+| EnemyPool.ts | gemischt | Sprites (textures/enemySprites), Sim: enemy-ai/rng/ai-state |
+| EnemyProjectiles.ts | gemischt | Sprites, Sim: Treffer-/Feuerlogik |
+| FxSystem.ts | gemischt | Partikel-Sprites, Sim: lod/quality-Caps |
+| Hazards.ts | gemischt | Hazard-Disc-Sprites, Sim: Warn-/Trefferzeiten |
+| PickupSystem.ts | gemischt | Gem-Sprites (atlas/icons), Sim: xp/Magnet |
+| Spawner.ts | gemischt | Phaser-Types + Sim: waves/scaling/rng |
+| ProjectilePool.ts | gemischt | (manuell korrigiert: Skript sagte „Render“) hält Projektil-Zustand, Ziel-/Cull-Entscheidungen; Phaser nur für Sprite-Pflege |
+
+### src/scenes (8 Dateien)
+
+| Datei | Klasse | Anmerkung |
+|---|---|---|
+| Boot.ts | gemischt | Laden + rng-Verwendung |
+| CharSelect.ts | gemischt | Menü + meta-Sim |
+| Credits.ts | Render | |
+| Loading.ts | Render | |
+| Results.ts | gemischt | Ergebnis-Render + results/meta-Sim |
+| Title.ts | gemischt | Menü + meta |
+| Run.ts | **gemischt** (Kernfall) | 2098 Zeilen: Sim-Loop (`Run.simulate`, Substeps) + Render/Kamera/Sprites — Hauptziel der Trennung |
+| UI.ts | gemischt | HUD/Levelup-Render + levelup/evolution-Logik-Konsum |
+
+**Befund (K1):** `src/logic` ist bis auf `enemy-frames.ts` bereits phaser-frei. Die Trennarbeit (S1–S5) liegt in
+`src/systems` (12/14 gemischt) und `src/scenes/Run.ts` (Sim-Loop inline). Für S0 (diese Lane) wird KEIN Code
+verschoben — es entstehen nur die Render-Ports (K2) und der Guard (K3), damit S1+ auf einer gesicherten Grenze
+arbeiten. `enemy-frames.ts` ist bekannt und wird in S1/S3 mit `SPRITE_FRAMES` als Data-Export geklärt
+(Plan v2: Simulation importiert nie three/phaser — Frame-Zähl-Tabellen zählen als Data, nicht als Render-API).
+
+---
+
+## K1b: Determinismus-Baseline (v1-Stand gepinnt)
+
+Instrumente (bestehend, nicht neu erfunden):
+
+| Instrument | Skript | Seeds | Ausgang |
+|---|---|---|---|
+| Sim-Marken (kills/level/xp/hp/Boss/Truhe je Sim-Sekunde, 120 s @30x) | `scripts/m10-run-determinism.mjs` | 101, 202, 404 (je 2 Runs, bitgleich-Pflicht) | `~/games/.evidence/m11-split/m10-run-determinism-baseline.json` |
+| Ganzkette Spawn+Boss (700 s @30x, Spawn-Buckets je Sekunde, Boss-Dauern) | `scripts/m10-worldview-spawner.mjs` | 101, 202, 404 (je 2 Runs) | `~/games/.evidence/m11-split/m10-worldview-spawner-baseline.json` |
+
+Tag: `baseline`, Ausgangskopien in `~/games/.evidence/m11-split/` (Belege außerhalb git; Pfade hier dokumentiert).
+Verwertung in K5: nach K2–K4 werden dieselben Skripte mit `--tag=after` erneut gelaufen und müssen **bitgleiche
+JSONs** zur Baseline liefern (Determinismus je Schnitt = v1-Referenz).
+
+**Ergebnis (Lauf 2026-11-28 ~21:12Z, HEAD `318ea44d`, kein Code-Change):**
+
+| Instrument | Urteil | Beleg (Kopie) | Original |
+|---|---|---|---|
+| m10-run-determinism | **DETERMINISTISCH** — 3 Seeds × 2 Runs bitgleich (je 120 Marken, 0 JS-Fehler; final Seed 404: kills 73, level 8) | `~/games/.evidence/m11-split/m10-run-det-verdict-baseline.json` (+ `m10-run-det-<seed>-r<rep>.json`) | `shots/m10-run-det-verdict-baseline.json` (git-ignoriert) |
+| m10-worldview-spawner | **DETERMINISTISCH** — 3 Seeds × 2 Runs bitgleich (700 s-Marken, 1348/1338 · 991/983 · 1112/1106 Spawns, je 4 Boss-Events, 0 JS-Fehler) | `~/games/.evidence/m11-split/m10-worldview-spawner-baseline.json` | `~/games/.evidence/m10-worldview-anchor-spawner/m10-worldview-spawner-baseline.json` |
+
+Beide Instrumente ohne flock (sim-exakte Marken, lastunabhängig — Skript-Kopfzeilen). Die Baseline-JSONs sind der
+Vergleichsmaßstab für K5: identische Instrumente mit `--tag=after` müssen bitgleich liefern.
+
+---
+
+## K2 (#14650): Render-Ports (phaser-freie Verträge)
+
+(folgt)
+
+## K3 (#14651): Phaser-Import-Guard
+
+(folgt)
+
+## K4 (#14652): Verdrahtung
+
+(folgt)
+
+## K5 (#14653): Tor-Nachweis
+
+(folgt)
