@@ -21182,25 +21182,36 @@
       "id": 14589,
       "title": "m10-fps-pacing-after-verify-r2 K1: Preflight (Telemetrie, Spieler-Sperre, Build-Kennzeichen, Lock)",
       "description": "Preflight mit Beleg: (a) Telemetrie /latest Build-Kennzeichen = b7155a27 (sonst GENAU EIN /launch + max. 3 Prüfungen/3 min); (b) 409 DOM_SPIELT => blocked; (c) altes Kennzeichen 11f929c7 => blocked 'APK-Install nachholen'; (d) flock -n Vermerk. Bei Fehlschlag sofort blocked + Bedarfszeile in ~/games/.dispatch/requests.md. Abnahme: Entscheidung mit rc/Telemetrie-Zeilen belegt.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:07:05Z",
           "by": "build",
           "text": "todo → doing: Lane angenommen: Preflight starten (Telemetrie + Spieler-Sperre + Kennzeichen + Lock)."
+        },
+        {
+          "at": "2026-11-28T21:08:48Z",
+          "by": "build",
+          "text": "doing → done: Preflight PASS mit Belegen (Telemetrie-Zeilen, git ancestry 329b58d6 ⊂ 37bb6dd0, launch pid 32582, flock-Vermerk). Commit dbf28212. Abweichung: Geraet hat 37bb6dd0 statt b7155a27 (neuerer main-Stand, Fix enthalten)."
         }
       ],
       "created": "2026-11-28T21:07:03Z",
-      "updated": "2026-11-28T21:07:05Z"
+      "updated": "2026-11-28T21:08:48Z"
     },
     {
       "id": 14590,
       "title": "m10-fps-pacing-after-verify-r2 K2: 10-min-Gerätemessung BILDRATE=60 (m10-janky-remeasure.mjs)",
       "description": "flock -w 1800 /home/ai/games/.lf-perf.lock, BILDRATE=60, Skript unverändert; Renderer-String (Adreno 710, kein SwiftShader) im Beleg; Output nach ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json. Ablauf der Sperre => blocked.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:08:51Z",
+          "by": "build",
+          "text": "todo → doing: Messlauf gestartet: flock -w 1800 + m10-janky-remeasure.mjs --fps 60 --minutes 10, Log ~/tmp/m10-fps-pacing-after-verify-r2-k2.log, Ziel ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json. Skript unverändert."
+        }
+      ],
       "created": "2026-11-28T21:07:03Z",
-      "updated": "2026-11-28T21:07:03Z"
+      "updated": "2026-11-28T21:08:51Z"
     },
     {
       "id": 14591,
