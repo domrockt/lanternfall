@@ -1,0 +1,23 @@
+## Lane m10-golden-frame-rebaseline-r4 — FERTIG (2026-11-28)
+
+Ziel: Golden-Frame-Schranke nach der Merge-Welle (fx-medium-cap 2d56e4a9, fps-pacing-fix
+329b58d6, ground-chunk-tex-dup b5cb3c6b) wieder scharf stellen (Muster r2/r3).
+
+Ergebnis:
+- K1 (#14497): Guard-Lauf OHNE --write-baseline gegen Baseline baselineAt 761f274a —
+  **PASS, bitgleich**: Seed 101 `9d3f3b2aff8461fc`, 202 `b4555df0be113816`,
+  404 `a9f247a96b2e34d6` (je 2 Läufe identisch, 3/3 matchesBaseline, firstDiff null,
+  0 JS-Fehler, Renderer Mesa Intel RPL-S = iGPU, kein SwiftShader). Verdict:
+  shots/m10-golden-frame-verdict.json (Commit 56d2f5da).
+- K2 (#14498) Rebaseline: entfällt — keine Divergenz, Baseline unangetastet.
+- K3 (#14499) Befundliste/Bedarfsmeldung: entfällt — kein Regress.
+- K4 (#14500): docs/lanes/m10-golden-frame-rebaseline-r4.md — Delta je Bereich
+  (FX/Pacing/Ground) belegt, alle src-Änderungen seit r3-Stand 489e7682 render-/pacing-seitig,
+  Sim-Kern unberührt.
+
+Tests: tests/golden-frame.test.ts 4/4, npm test 249 Dateien / 2688 Tests grün.
+Keine src-Änderung in dieser Lane; 1 Mess-Skript-Lauf, 0 Edit-Iterationen am Skript.
+Belege: ~/tmp/m10-golden-frame-rebaseline-r4-{k1,suite}.log, ~/games/.evidence/m10-golden-frame-guard/.
+
+Hinweis: verwaistes .lane-done der fx-medium-cap-Lane im Worktree-Recycling gefunden
+(Inhalt war deren Abschluss) — überschrieben mit diesem Stand.
