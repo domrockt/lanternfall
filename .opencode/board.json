@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14393,
+  "next": 14437,
   "cards": [
     {
       "id": 1,
@@ -20909,6 +20909,52 @@
       ],
       "created": "2026-11-28T19:20:00Z",
       "updated": "2026-11-28T20:28:36Z"
+    },
+    {
+      "id": 14433,
+      "title": "m10-fxrestore-cleanup-r2 K1: Vorher-Beleg + Wertidentitäts-Test",
+      "description": "Grep-Belege (Run.ts:753 FX_RESTORE_ALPHA=0.65, Z.757 setFxRestore, Z.771/1784 Verbraucher, tests/vfx-restore.test.ts, scripts/m10-vfx-restore.mjs) in Lane-Doku; Test tests/fxrestore-cleanup.test.ts fixiert fxAlphaFor('minimal') === 0.65 === FX_RESTORE_ALPHA. Abnahme: Test grün, Belege committet.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-28T20:47:13Z",
+          "by": "build",
+          "text": "todo → doing: Lane m10-fxrestore-cleanup-r2 übernommen: Vorher-Grep + Wertidentitäts-Test fxAlphaFor('minimal')===0.65."
+        }
+      ],
+      "created": "2026-11-28T20:47:11Z",
+      "updated": "2026-11-28T20:47:13Z"
+    },
+    {
+      "id": 14434,
+      "title": "m10-fxrestore-cleanup-r2 K2: toter Code entfallen",
+      "description": "setFxRestore/FX_RESTORE_ALPHA/fxRestore-Feld samt Verbraucherpfaeden aus Run.ts entfernen; verbleibende Pfade nutzen fxAlphaFor(this.lod.level). tests/vfx-restore.test.ts und scripts/m10-vfx-restore.mjs auf direkten fxAlphaFor-Pfad umstellen. lod.ts unangetastet. Abnahme: 0 Treffer setFxRestore/FX_RESTORE_ALPHA in src/, tsc rc=0.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-28T20:47:11Z",
+      "updated": "2026-11-28T20:47:11Z"
+    },
+    {
+      "id": 14435,
+      "title": "m10-fxrestore-cleanup-r2 K3: Nachher-Beleg (Build+Tests)",
+      "description": "tsc rc=0, npm test 0 fail, npm run build rc=0; golden-frame-Test gruen (Verhalten wertidentisch). Bei Divergenz: STOP, Befundliste statt Merge. Abnahme: alle Checks gruen, Belege in Lane-Doku.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-28T20:47:11Z",
+      "updated": "2026-11-28T20:47:11Z"
+    },
+    {
+      "id": 14436,
+      "title": "m10-fxrestore-cleanup-r2 K4: Doku + lane-done",
+      "description": "docs/lanes/m10-fxrestore-cleanup-r2.md mit Vorher/Nachher-Grep und Befund; .lane-done am Ende. Abnahme: Doku vollstaendig, .lane-done committet.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-28T20:47:11Z",
+      "updated": "2026-11-28T20:47:11Z"
     }
   ]
 }
