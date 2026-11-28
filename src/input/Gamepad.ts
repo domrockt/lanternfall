@@ -1,10 +1,28 @@
-import type Phaser from "phaser";
 import type { GamepadSnapshot } from "./InputState";
 
 /** Minimaler Ausschnitt eines Gamepad-Objekts (Phaser-Plugin oder Browser-API). */
 interface PadLike {
-  axes?: ArrayLike<number>;
+  /** Zahlen oder Phaser-Axis-Objekte (strukturell gelockert); nicht-Zahlen → 0. */
+  axes?: ArrayLike<unknown>;
   buttons?: ArrayLike<{ pressed?: boolean; value?: number } | null>;
+}
+
+/**
+ * m11-input-simframe K3: Struktureller Ausschnitt einer Szene fuer den
+ * Gamepad-Plugin-Fallback — ersetzt den Parameter-Typ `Phaser.Scene`. Der
+ * Snapshot-Pfad (InputState/TouchState/Gamepad) sieht damit keinen phaser-Import
+ * mehr; Szenen bleiben Aufrufer, ohne dass die Datenerzeugung den Framework-Griff
+ * kennt. Nur fuer den Fallback-Pfad, wenn die Browser-API fehlt.
+ */
+interface PadPluginLike {
+  pad1?: PadLike | null;
+  pad2?: PadLike | null;
+  pad3?: PadLike | null;
+  pad4?: PadLike | null;
+}
+
+export interface PadSceneLike {
+  input?: { gamepad?: PadPluginLike | null } | null;
 }
 
 /**
@@ -164,26 +182,22 @@ function applyStickFeel(snap: GamepadSnapshot): GamepadSnapshot {
 }
 
 /**
- * Liest das erste Pad aus dem Phaser-Gamepad-Plugin (in `main.ts` aktiviert).
- * Das Plugin kennt Hotplug; wenn es (noch) kein Pad gemeldet hat (z. B. in
- * Tests mit gemocktem `navigator.getGamepads()`), fällt der Adapter auf die
- * Browser-API zurück. Beide Pfade liefern denselben Snapshot-Typ —
+ * Liest das erste Pad: zuerst aus der Browser-API (in `main.ts` via
+ * `navigator.getGamepads()`, Hotplug-faehig), als Fallback aus dem
+ * Phaser-Gamepad-Plugin der uebergebenen Szene (struktureller `PadSceneLike`,
+ * in `main.ts` aktiviert). Der Fallback greift nur, wenn die API (z. B. in
+ * eingebetteten WebViews) fehlt. Beide Pfade liefern denselben Snapshot-Typ —
  * Stick-Achsen 0/1 sind dabei über den Stick-Feel-Filter bereinigt
  * (Deadzone-Hysterese + 8-Richtungs-Snapping, siehe oben).
  */
-export function readSceneGamepad(scene: Phaser.Scene): GamepadSnapshot | null {
+export function readSceneGamepad(scene: PadSceneLike): GamepadSnapshot | null {
   // Die Browser-API liefert den frischesten Stand (auch bei Hotplug und in
   // Tests mit gemocktem navigator.getGamepads()). Das Phaser-Plugin bleibt als
   // Fallback aktiv, falls die API (z. B. in eingebetteten WebViews) fehlt.
   const native = readNavigatorGamepad();
   if (native) return native;
   try {
-    const plugin = scene.input.gamepad as unknown as {
-      pad1?: PadLike | null;
-      pad2?: PadLike | null;
-      pad3?: PadLike | null;
-      pad4?: PadLike | null;
-    } | null;
+    const plugin = scene?.input?.gamepad ?? null;
     if (plugin) {
       const pad = plugin.pad1 ?? plugin.pad2 ?? plugin.pad3 ?? plugin.pad4;
       const snap = snapshotFromPad(pad);
