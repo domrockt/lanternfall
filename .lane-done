@@ -1,0 +1,19 @@
+# Lane m10-fps-pacing-after-measure — Versuch 2 des Fortsetzungs-Jobs (2026-11-28T20:12Z)
+
+## Status: NICHT abgeschlossen — K1 Preflight BLOCKED auf Bedingung (b), 5. identischer Befund
+
+- Ziel: K5-Geräte-Nachmessung des FPS-Pacing-Fix (Merge 329b58d6, maxSimStepsForFrame) — K2-Messung wurde NICHT
+  ausgeführt, weil der installierbare APK-Stand den Fix immer noch nicht enthält (Messung wäre strukturvalid).
+- Beleg K1: ~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v5.json
+  - published lanternfall-latest.apk (gezogen 20:10Z, 2 601 447 B): Bundle-Stamp 142f5827 19:44:13.411Z —
+    Vorgänger von Merge 329b58d6, Positivkontrolle maxSimStepsForFrame im Bundle: 0 Treffer → FAIL
+  - Gerät (Telemetrie rx 20:10Z): Build 11f929c7 17:14:45Z → FAIL (vor dem Merge)
+  - Nebenbefunde: flock -n games/.lf-perf.lock rc=1 (belegt); Ancestor-Prüfung (a) rc=0 (Merge in main).
+- Positiv: /home/ai/games/.apkbuild steht auf b7155a27 (19:53:36Z) und ENTHÄLT den Fix (ancestry rc=0) —
+  es fehlt nur Build+Publish aus diesem Stand.
+- Bedarf (seit 18:56Z, 5. Zeile in /home/ai/games/.dispatch/requests.md): APK-Publish nachholen —
+  next published Stand muss Bundle-Stamp >= 329b58d6 tragen (Positivkontrolle: maxSimStepsForFrame > 0 im Bundle,
+  ohne /install prüfbar). Danach Job EINMAL erneut anstoßen (K2: scripts/m10-janky-remeasure.mjs unter
+  flock /home/ai/games/.lf-perf.lock, Ziel ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json).
+- Kein weiterer Versuch ohne geändertes Build-Kennzeichen (≠ 142f5827/11f929c7).
+- Messwerte: keine (K2/K3 nicht erreicht). Board: #14214-#14217 blocked. Lane-Doku: docs/lanes/m10-fps-pacing-after-measure.md.
