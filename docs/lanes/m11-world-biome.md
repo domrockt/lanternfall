@@ -13,7 +13,7 @@ Board-Karten: #15704 (K1 Biome-Splat), #15705 (K2 Licht/Nebel), #15706 (K3 Budge
 - Abgrenzung nach Briefing: Boden-TEXTUREN/Wasser/Mood-Qualität (Dom 21:50Z Punkte 3–5) liegen bei
   **m11-world-ground-mood** (`src/worldgen/preview/`) — hier nur Farb-Zonen + Biom-Tint auf Licht/Nebel.
 
-## K1 — Biome-Splat (#15704, Commit `f9b7f8a3`)
+## K1 — Biome-Splat (#15704, Commit `749e102d`)
 
 - `src/worldgen/biome.ts` — reine Funktionen von (x, y, seed), kein three/phaser:
   - Kennzahlen: `moistureAt` = fBm über 40 m (Feuchte), `liftAt` = Höhen-Lift über der Grundwelle.
@@ -40,7 +40,7 @@ Board-Karten: #15704 (K1 Biome-Splat), #15705 (K2 Licht/Nebel), #15706 (K3 Budge
   Auflösungs-/Filterpfade → Pixelgrößen-/Mixel-Regel unverletzt.
 - `src/render3d/main.ts`: framt die worldgen-Gewichte an der Spielerposition in `lights.setBiome()`.
 
-## K3 — Budget + Belege (#15706, Commit `78c01d90`)
+## K3 — Budget + Belege (#15706, Commits `70947efd` + `d0934f00`)
 
 - Eigene Probe `scripts/verify-biome-3d.mjs` (`verify-3d.mjs` unangetastet — Merge-Area proto-spike):
   Renderer-String-Pflicht, DC/Tris/JS vs. Budget, Zonen-Shots an 3 reinen Kernen, 0-JS-Fehler-Check.
@@ -63,7 +63,12 @@ Board-Karten: #15704 (K1 Biome-Splat), #15705 (K2 Licht/Nebel), #15706 (K3 Budge
 
 ## Kontrolleure
 
-- **art-director:** NOTE — siehe Board-Karte #15706 (Urteil in der Karten-Notiz).
+- **art-director:** NOTE 4 = PASS (Karte #15706), Nachbesserung bestätigt: „PASS — Nachbesserung
+  erbracht, NOTE bleibt 4, Lane m11-world-biome abnahmebereit": 3 Zonen klar unterscheidbar,
+  Übergänge weich (Ausnahme Felskante = echte steile Kante, dort korrekt), Pixelgröße konstant,
+  Nebel-Tint konsistent mit der Moor-Zone, Verwaschung nur im Horizontband. Nicht blockierender
+  Hinweis: Highlight-Streifen an der Heide-Kante (für die Textur-Lane notiert), Hintergrundstreifen
+  im Probe-Shot schmal (Spiel-Tilt 50° macht ihn höher).
 - Budget/Renderer-String: Probe rc=0 (Zahlen oben).
 
 ## Grenzen / offene Punkte
