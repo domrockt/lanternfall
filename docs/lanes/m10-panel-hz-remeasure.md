@@ -118,3 +118,18 @@ Nachmessung sobald Bedarf 1 unten erfüllt ist: `node scripts/m10-panel-hz-devic
   Bedarf 1 in requests.md (19:5xZ, APK-Install durch Vera) erneuert; kein `.lane-done`, Job endet
   ohne Lane-Platz zu blockieren — Nachmessung erst nach geändertem Build-Kennzeichen (≠ 11f929c7)
   erneut anstoßen.
+
+## Fortsetzungs-Run (Versuch 6, 2026-11-28T19:57Z) — weiterhin BLOCKED auf K1-Bedingung b
+
+- Frische EINMAL-Prüfung (kein Polling): Telemetrie live (rx 19:56:30Z), Build-Kennzeichen
+  **unverändert** `11f929c7 2026-11-28T17:14:45.028Z` — das gebaute APK mit der lfhz-Lesung
+  (`~/lf-apk/out/lanternfall.apk`, Vera-Merker 18:56Z) wurde weiterhin NICHT am Gerät installiert.
+  Beleg: `~/games/.evidence/m10-panel-hz-remeasure/k1-blocked-v6.json`.
+- Bedingung a) erfüllt, b) FAIL (wie Versuche 1–5), c) nicht geprüft (b entscheidend).
+  Telemetrie zeigt erneut fremdes AutoPlay (scene=run, t≈476–724 s) — Bedingung c wäre ohnehin
+  aktuell unklar.
+- 6. identischer Befund → Stopp-Regel, kein Messversuch. Bedarf 1 in requests.md (19:5xZ,
+  APK-Install durch Vera) unverändert aktuell; kein `.lane-done`, Job endet ohne Lane-Platz zu
+  blockieren — Nachmessung erst nach geändertem Build-Kennzeichen (≠ 11f929c7) erneut anstoßen.
+  **An den Scheduler:** weitere Starts ohne neuen APK-Install erzeugen nur wieder diesen Befund;
+  Bedarf 1 in requests.md ist die ausstehende Aktion (Vera, `~/lf-apk/**`).

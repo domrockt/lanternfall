@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14194,
+  "next": 14234,
   "cards": [
     {
       "id": 1,
@@ -20400,7 +20400,8 @@
           "at": "2026-11-28T19:54:55Z",
           "by": "build",
           "text": "Fortsetzungs-Run Versuch 5 (19:5xZ): 5. identischer K1-b-Befund — Telemetrie live rx 19:50:30Z, Build 11f929c7 17:14:45Z UNVERÄNDERT, gebautes APK mit lfhz-Lesung (72f5cb0+d0a50e9) weiterhin nicht am Gerät. Beleg .evidence/k1-blocked-v5.json. Stopp-Regel: kein Messversuch, kein Start ohne geändertes Build-Kennzeichen. Bedarf 1 (APK-Install, Vera) in requests.md erneuert. Karte bleibt blocked, kein .lane-done."
-        }
+        },
+        "Versuch 6 (19:57Z): K1-b weiterhin FAIL — Telemetrie-Build 11f929c7 17:14:45Z unverändert (rx 19:56:30Z), gebautes APK mit lfhz-Lesung nicht installiert. 6. identischer Befund, kein Messversuch. Beleg .evidence/k1-blocked-v6.json, Bedarfszeile requests.md erneuert. Kein weiterer Start ohne neues Build-Kennzeichen."
       ],
       "created": "2026-11-28T19:43:02Z",
       "updated": "2026-11-28T19:54:55Z"
