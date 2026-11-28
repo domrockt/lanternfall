@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14753,
+  "next": 14817,
   "cards": [
     {
       "id": 1,
@@ -21478,6 +21478,58 @@
       ],
       "created": "2026-11-28T21:07:03Z",
       "updated": "2026-11-28T21:13:46Z"
+    },
+    {
+      "id": 14813,
+      "title": "m11-telemetry-3d K1: Ist-Aufnahme collectRendererInfo/buildSample (3D-Lücke)",
+      "description": "Abnahmekriterium: Befund in docs/lanes/m11-telemetry-3d.md nennt Feld für Feld, was einen Phaser-2D-Kontext voraussetzt (game.renderer.gl, game.textures, game.scale, registry lf-render-info, Phaser-step für frameMs) und was für Three.js/render3d fehlt (Renderer-String via WEBGL_debug_renderer_info ohne Phaser, DPR, Canvas-Größe, Frame-Zeiten ohne Phaser-step).",
+      "column": "doing",
+      "assignee": "m11-telemetry-3d",
+      "notes": [
+        {
+          "at": "2026-11-28T21:35:58Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-telemetry-3d (Versuch 2): K1 Ist-Aufnahme gestartet."
+        }
+      ],
+      "created": "2026-11-28T21:35:55Z",
+      "updated": "2026-11-28T21:35:58Z"
+    },
+    {
+      "id": 14814,
+      "title": "m11-telemetry-3d K2: Additive Felder für kontextunabhängige Telemetrie",
+      "description": "Abnahmekriterium: src/debug.ts + src/telemetry.ts rein additiv erweitert — Renderer-String auch ohne Phaser-Registry lesbar (WEBGL_debug_renderer_info aus beliebigem WebGL-Kontext), DPR/Canvas-Größe in RendererInfo, Sample trägt Renderer/DPR kontextunabhängig. 2D-Pfad bitgleich: bestehende Feld-Semantik unverändert, Sampling-Raten unverändert, npx tsc --noEmit + npx vitest run tests/telemetry*.test.ts grün.",
+      "column": "doing",
+      "assignee": "m11-telemetry-3d",
+      "notes": [
+        {
+          "at": "2026-11-28T21:36:36Z",
+          "by": "build",
+          "text": "todo → doing: K2 additive Erweiterung gestartet."
+        }
+      ],
+      "created": "2026-11-28T21:35:55Z",
+      "updated": "2026-11-28T21:36:36Z"
+    },
+    {
+      "id": 14815,
+      "title": "m11-telemetry-3d K3: Probe-Skript scripts/m11-telemetry-3d.mjs (Headless-WebGL)",
+      "description": "Abnahmekriterium: Probe erzeugt Headless-WebGL-Kontext (iGPU, kein SwiftShader) und belegt, dass collectRendererInfo-Pendants + ein Telemetrie-Sample die neuen Felder korrekt tragen; JSON mit echtem Renderer-String unter shots/m11-telemetry-3d-probe.json (Kopie ~/games/.evidence/m11-telemetry-3d/), nicht-SwiftShader-Check im Skript.",
+      "column": "todo",
+      "assignee": "m11-telemetry-3d",
+      "notes": [],
+      "created": "2026-11-28T21:35:55Z",
+      "updated": "2026-11-28T21:35:55Z"
+    },
+    {
+      "id": 14816,
+      "title": "m11-telemetry-3d K4: Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: docs/lanes/m11-telemetry-3d.md dokumentiert neue Felder + Nutzung im M11-proto-Gerätebeleg (Renderer-String-Pflicht), .lane-done mit Zusammenfassung committet; npm run build + Tests einmal grün vor dem Commit.",
+      "column": "todo",
+      "assignee": "m11-telemetry-3d",
+      "notes": [],
+      "created": "2026-11-28T21:35:55Z",
+      "updated": "2026-11-28T21:35:55Z"
     }
   ]
 }
