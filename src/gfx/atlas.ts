@@ -14,6 +14,20 @@ export const ATLAS_KEY = "runtime_atlas";
 
 const atlased = new Set<string>();
 
+/** Zustand des Runtime-Atlas (für spät ankommende heiße Keys, siehe unten). */
+interface RuntimeAtlasState {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  /** Quelle je gepacktem Frame (für Neuzeichnen nach Höhenwachstum). */
+  sources: Map<string, CanvasImageSource>;
+  /** Bisher gepackte Zellen (kanonisch; Aliase teilen sich ein Rect). */
+  rects: AtlasFrameRect[];
+  /** Shelf-Schreibkopf hinter dem letzten gepackten Cell. */
+  cursor: { x: number; y: number; rowH: number };
+}
+
+let runtimeState: RuntimeAtlasState | null = null;
+
 /**
  * Diese Präfixe landen im Atlas (kleine, massenhaft gezeichnete Sprites).
  * `flail_`/`chain_`/`bone_`/`puddle_` sind ebenfalls heisse Waffen-/Boss-VFX,
@@ -46,6 +60,8 @@ export interface AtlasPackResult {
   width: number;
   height: number;
   frames: AtlasFrameRect[];
+  /** Shelf-Schreibkopf hinter der letzten Zelle (für append-only Nachpacken). */
+  cursor: { x: number; y: number; rowH: number };
 }
 
 const KNOWN_FRAMES = new Set<string>([
@@ -89,15 +105,47 @@ export function packAtlas(
     x += cellW + gutter;
     rowH = Math.max(rowH, cellH);
   }
-  return { width, height: Math.max(1, y + rowH), frames };
+  return { width, height: Math.max(1, y + rowH), frames, cursor: { x, y, rowH } };
+}
+
+/**
+ * Inhalts-Hash einer Frame-Region (Duplikat-Erkennung). `null`, wenn die
+ * Quelle keine Pixel liefert (z. B. HTMLImageElement) — solche Keys werden
+ * nie als Duplikat behandelt.
+ */
+function sourceHash(
+  source: CanvasImageSource,
+  fx: number,
+  fy: number,
+  fw: number,
+  fh: number,
+): string | null {
+  const ctx = source instanceof HTMLCanvasElement ? source.getContext("2d") : null;
+  if (!ctx) return null;
+  let data: Uint8ClampedArray;
+  try {
+    data = ctx.getImageData(fx, fy, fw, fh).data;
+  } catch {
+    return null;
+  }
+  let h1 = 5381;
+  let h2 = 52711;
+  for (const v of data) {
+    h1 = ((h1 << 5) + h1 + v) | 0;
+    h2 = ((h2 << 5) + h2 + v * 31) | 0;
+  }
+  return `${fw}x${fh}:${h1 >>> 0}:${h2 >>> 0}`;
 }
 
 /** Packt alle passenden Canvas-Texturen in einen 1024er-Shelf-Atlas. */
 export function buildRuntimeAtlas(scene: Phaser.Scene): void {
   if (scene.textures.exists(ATLAS_KEY)) return;
-  const keys = scene.textures.getTextureKeys().filter(shouldAtlasKey);
+  atlased.clear();
+  runtimeState = null;
+  const keys = scene.textures.getTextureKeys().filter(shouldAtlasKey).sort();
   const sources = new Map<string, CanvasImageSource>();
   const sizes: { key: string; w: number; h: number }[] = [];
+  const hashes = new Map<string, string | null>();
   for (const key of keys) {
     const texture = scene.textures.get(key);
     const source = texture.getSourceImage() as CanvasImageSource;
@@ -105,8 +153,22 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     if (!source || !frame || frame.width <= 0 || frame.height <= 0) continue;
     sources.set(key, source);
     sizes.push({ key, w: frame.width, h: frame.height });
+    hashes.set(key, sourceHash(source, frame.cutX, frame.cutY, frame.width, frame.height));
   }
-  const packed = packAtlas(sizes);
+  // Duplikate: pixel-identische Quellen teilen sich eine Zelle (Aliase werden
+  // nach dem Packen auf das Rect ihres kanonischen Frames registriert).
+  const aliasOf = new Map<string, string>();
+  const byHash = new Map<string, string>();
+  const packSizes = sizes.filter((s) => {
+    const h = hashes.get(s.key) ?? null;
+    if (h && byHash.has(h)) {
+      aliasOf.set(s.key, byHash.get(h)!);
+      return false;
+    }
+    if (h) byHash.set(h, s.key);
+    return true;
+  });
+  const packed = packAtlas(packSizes);
   const canvas = document.createElement("canvas");
   canvas.width = packed.width;
   canvas.height = packed.height;
@@ -121,6 +183,65 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     atlas.add(p.key, 0, p.x, p.y, p.w, p.h);
     atlased.add(p.key);
   }
+  for (const [key, canonical] of aliasOf) {
+    const r = packed.frames.find((f) => f.key === canonical);
+    if (!r) continue;
+    atlas.add(key, 0, r.x, r.y, r.w, r.h);
+    atlased.add(key);
+  }
+  runtimeState = {
+    canvas,
+    ctx,
+    sources,
+    rects: [...packed.frames],
+    cursor: packed.cursor,
+  };
+  // Spät erzeugte heiße Texturen (z. B. enemy_shot_hd_*, die im Warmup NACH
+  // dieser Aufgabe entstehen) werden synchron in den Atlas angehängt —
+  // append-only am Shelf-Ende, bestehende Rechtecke bleiben unverändert.
+  scene.textures.on("addtexture", (key: string) => {
+    appendLateTexture(scene, key);
+  });
+}
+
+/**
+ * Hängt einen spät erzeugten heißen Key append-only an das Atlas-Ende.
+ * Bestehende Frame-Rechtecke bleiben unverändert (kein Repack); passt der
+ * Cell nicht mehr in die Canvas-Höhe, wird die Seite einmalig nach unten
+ * vergrößert und aus den gehaltenen Quellen neu gezeichnet.
+ */
+function appendLateTexture(scene: Phaser.Scene, key: string): void {
+  const st = runtimeState;
+  if (!st || key === ATLAS_KEY || atlased.has(key) || !shouldAtlasKey(key)) return;
+  if (!scene.textures.exists(key)) return;
+  const texture = scene.textures.get(key);
+  const source = texture.getSourceImage() as CanvasImageSource;
+  const frame = texture.get();
+  if (!source || !frame || frame.width <= 0 || frame.height <= 0) return;
+  const cellW = frame.width + ATLAS_PAD * 2;
+  const cellH = frame.height + ATLAS_PAD * 2;
+  if (cellW > ATLAS_WIDTH) return;
+  let { x, y, rowH } = st.cursor;
+  if (x + cellW > ATLAS_WIDTH) {
+    x = 0;
+    y += rowH + ATLAS_GUTTER;
+    rowH = 0;
+  }
+  if (y + cellH > st.canvas.height) {
+    // Höhenwachstum leert den Canvas -> alle Zellen neu zeichnen.
+    st.canvas.height = y + cellH;
+    st.ctx.imageSmoothingEnabled = false;
+    for (const r of st.rects) st.ctx.drawImage(st.sources.get(r.key)!, r.x, r.y, r.w, r.h);
+  }
+  st.ctx.drawImage(source, x + ATLAS_PAD, y + ATLAS_PAD, frame.width, frame.height);
+  const rect: AtlasFrameRect = { key, x: x + ATLAS_PAD, y: y + ATLAS_PAD, w: frame.width, h: frame.height };
+  st.rects.push(rect);
+  st.sources.set(key, source);
+  scene.textures.get(ATLAS_KEY).add(key, 0, rect.x, rect.y, rect.w, rect.h);
+  atlased.add(key);
+  st.cursor = { x: x + cellW + ATLAS_GUTTER, y, rowH: Math.max(rowH, cellH) };
+  const pageTex = scene.textures.get(ATLAS_KEY) as Phaser.Textures.CanvasTexture | null;
+  if (pageTex && typeof pageTex.refresh === "function") pageTex.refresh();
 }
 
 /** Texture-Key, der zum Zeichnen benutzt werden soll (Atlas oder Original). */

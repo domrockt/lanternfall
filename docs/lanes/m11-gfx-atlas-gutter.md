@@ -46,3 +46,31 @@ main; pixelgenauer Audit-Lauf bestätigt 0 Fremd-Pixel in 490 × ~4 Ring-Pixeln.
 Konstanten-Änderung nötig**, keine Ratespiele. [Supervisor-Steer 28.11. bestätigt: kein
 Konstanten-Tuning, ein Audit-Lauf zur Verifikation genügt.]
 
+## K3 — Abdeckung + Duplikate (#15138)
+
+Fix in `src/gfx/atlas.ts` (eigene Datei; `warmup.ts`/`textures*.ts` blieben unangetastet):
+
+1. **Späte heiße Keys:** `buildRuntimeAtlas` abonniert jetzt TextureManager-Event
+   `addtexture` und hängt jeden spät erzeugten heißen Key **append-only** an das
+   Shelf-Ende an (bestehende Rects bleiben unverändert; Höhenwachstum der Canvas
+   zeichnet einmalig aus den gehaltenen Quellen neu). `packAtlas` liefert dafür den
+   Shelf-Schreibkopf als `cursor` im Ergebnis zurück (pure, deterministisch;
+   `packPages`/Baked-Seiten unverändert).
+2. **Duplikat-Dedupe:** pixel-identische Quellen (Inhalts-Hash über die Frame-Region)
+   teilen sich eine Atlas-Zelle; Aliase werden auf das Rect ihres kanonischen Frames
+   registriert. API (`atlasTextureKey`, `applyTexture`, `currentFrame`, `makeImage`,
+   `ATLAS_KEY`) unverändert.
+
+Nachher: Atlas 1024×2799 (11196 KiB RGBA, **−3,3 % trotz +4 Frames**), **494 Frames**.
+
+| Metrik | vorher | nachher |
+|---|---|---|
+| Bleed-Pixel / Fälle | 0 / 0 | **0 / 0** |
+| Coverage | 490/494 | **494/494 (100 %)** |
+| Duplikate (Keys/Überlappungen/identische Frames) | 0/0/9 | **0/0/0** |
+| Gutter min / Verstöße | 4 px / 0 | 4 px / 0 |
+| Atlasgröße | 11576 KiB | 11196 KiB (−3,3 %) |
+| Determinismus | – | 2 Läufe byte-identisch (ohne --shot) |
+
+Die 9 ehemals identischen Frames sind keine verlorenen Keys: Alle Keys existieren weiter
+(Zell-Aliase), Rendering pixelidentisch (Audit „Inhalts-Differenzen: 0“).
