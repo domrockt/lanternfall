@@ -1,0 +1,10 @@
+Lane m10-fps-pacing-after-verify-r2 (Versuch 2) — geordnet BLOCKED beendet, keine Messdaten.
+
+Ziel: K5-Geräte-Nachmessung des Pacing-Fix (Hebel 1, Merge 329b58d6) am Gerät. Nichts gebaut, Skript unverändert.
+
+- K1 (#14589) PASS, Commit dbf28212: Gerät Build 37bb6dd0 (21:00:03Z, Nachfahre von 329b58d6 UND b7155a27 → Fix enthalten, Messung zulässig), App via /launch gestartet (pid 32582), Renderer Adreno (TM) 710, Lock-Vermerk.
+- K2 (#14590) BLOCKED, Commit 279275f0: der eine erlaubte Messlauf (Vorgänger-Run 21:08Z, PID 38126, scripts/m10-janky-remeasure.mjs --fps 60 --minutes 10) brach 21:10:12Z VOR Messbeginn sauber ab: DOM_SPIELT (status.dom_playing=true, pid 32582). Beleg ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json (aborted-Feld + statusStart) + ~/tmp/m10-fps-pacing-after-verify-r2-k2.log. Kein Retry, Gerät hat Vorrang.
+- K3 (#14591) entfällt/blocked: Tor (janky<10% ∧ fpsAvg≥60 ∧ p95≤16ms) ohne Messdaten nicht bewertbar; kein Vorher-Delta (Vorher: fpsAvg 50,1 / p95 33,4 ms / janky 0 %), keine Hebel-2-Empfehlung (keine FAIL-Daten).
+- Bedarfszeile 21:12Z in ~/games/.dispatch/requests.md: freies Geräte-Fenster (dom_playing=false), DANN Job EINMAL erneut anstoßen. Nebenbedarf: klären, ob /launch nach Paket-Update Auto-Resume in einen Run auslöst (selbst verursachter Blocker) — nächster Versuch: /status VOR /launch prüfen.
+
+Kein Code geändert; Docs/Board only (kein build/test nötig, nichts berührt). git status sauber.

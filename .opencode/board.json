@@ -21202,34 +21202,51 @@
       "id": 14590,
       "title": "m10-fps-pacing-after-verify-r2 K2: 10-min-Gerätemessung BILDRATE=60 (m10-janky-remeasure.mjs)",
       "description": "flock -w 1800 /home/ai/games/.lf-perf.lock, BILDRATE=60, Skript unverändert; Renderer-String (Adreno 710, kein SwiftShader) im Beleg; Output nach ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json. Ablauf der Sperre => blocked.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-28T21:08:51Z",
           "by": "build",
           "text": "todo → doing: Messlauf gestartet: flock -w 1800 + m10-janky-remeasure.mjs --fps 60 --minutes 10, Log ~/tmp/m10-fps-pacing-after-verify-r2-k2.log, Ziel ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json. Skript unverändert."
+        },
+        {
+          "at": "2026-11-28T21:13:29Z",
+          "by": "build",
+          "text": "doing → blocked: doing → blocked: Messlauf (PID 38126, vom Vorgänger-Run gestartet) brach 21:10:12Z VOR Messbeginn mit DOM_SPIELT ab (dom_playing=true, pid 32582). Beleg ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json (aborted-Feld), Log ~/tmp/…-k2.log. Kein Retry (Skript-Regel), Gerät hat Vorrang. Doku docs/lanes/…, Bedarfszeile in requests.md 21:12Z. Commit 279275f0."
         }
       ],
       "created": "2026-11-28T21:07:03Z",
-      "updated": "2026-11-28T21:08:51Z"
+      "updated": "2026-11-28T21:13:29Z"
     },
     {
       "id": 14591,
       "title": "m10-fps-pacing-after-verify-r2 K3: Auswertung + Tor + Lane-Doku",
       "description": "Tor: gfxinfo janky < 10 % UND fpsAvg(natural) >= 60 UND rAF p95 <= 16 ms. Urteil je Kriterium + Delta gegen Vorher (k2-cap60-device.json: fpsAvg 50,1 / p95 33,4 ms / janky 0 %) in docs/lanes/m10-fps-pacing-after-verify-r2.md. Bei FAIL: NICHT fixen, Hebel-2-Empfehlung (FX-/ADD-Cap medium-Tier) dokumentieren und an m10-fx-medium-cap melden.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T21:13:29Z",
+          "by": "build",
+          "text": "todo → blocked: todo → blocked: entfällt — keine Messdaten (K2 blockiert), Tor nicht bewertbar, kein Vorher-Delta, keine Hebel-2-Empfehlung (keine FAIL-Daten). Doku docs/lanes/m10-fps-pacing-after-verify-r2.md K3-Abschnitt."
+        }
+      ],
       "created": "2026-11-28T21:07:03Z",
-      "updated": "2026-11-28T21:07:03Z"
+      "updated": "2026-11-28T21:13:29Z"
     },
     {
       "id": 14592,
       "title": "m10-fps-pacing-after-verify-r2 K4: .lane-done",
       "description": "Ein Commit mit .lane-done (5-10 Zeilen Zusammenfassung + Messwerte) nach sauberem git status --ignored Check.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:13:46Z",
+          "by": "build",
+          "text": "todo → done: todo → done: .lane-done committed (ce7beca0) — Lane geordnet blockiert beendet: K1 PASS (37bb6dd0, Fix enthalten), K2 blocked (DOM_SPIELT vor Messbeginn, 21:10:12Z), K3 entfällt (keine Messdaten), Bedarfszeile requests.md 21:12Z. git status sauber."
+        }
+      ],
       "created": "2026-11-28T21:07:03Z",
-      "updated": "2026-11-28T21:07:03Z"
+      "updated": "2026-11-28T21:13:46Z"
     }
   ]
 }
