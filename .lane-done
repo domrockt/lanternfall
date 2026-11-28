@@ -1,0 +1,12 @@
+Lane m11-assets-figures — M11-assets Startkarte (Kael + Mira HD-2D-Billboards über die Asset-Schmiede), 2026-11-28.
+
+Ergebnis (Vorschau, keine Integration ohne Dom-Freigabe; Sheets nicht im Repo — Belege in ~/games/.evidence/m11-assets-figures/):
+- Kael: Job 20261128-221152-kael-262c, Sheet px 280 — art-director 4/5 PASS (kael-v2-contact.png, 56-px-Spielfenster-Simulation lesbar).
+- Mira: Job 20261128-221152-mira-7abe, Sheet px 276 — art-director 3/5 FAIL (Kapuzen-Kegel ~1 Körperbreite, Sprenkel-Gesicht);
+  konkrete Rezept-Korrektur dokumentiert (Root cause: „witch" triggert Hexenhut-Prior) → Follow-up-Karte #14673 + requests.md.
+- Rezepte: assets/recipes/{kael,mira}.json (v2-Stand committed); Lehren abgeprüft: chibi/hell/chunky wirkt (Kael-Beweis),
+  NEU: hängende/separate Objekte am Körper crashen den Worker (2× KeyError 'animated' bei Mira v1-Rezept mit hängender Laterne;
+  festes Kleid-Detail läuft), „witch" überschreibt Kegel-Verbot.
+- Jobs gesamt: 6 Submits, ~225–280 s je Job; 2 Worker-Fails (failed-Ordner leer, kein result.json) dokumentiert.
+- Pixeldichte-Drift der Schmiede (38 vs 278 bei identischem px:64-Request) als Lead-Hebel vermerkt (sheet_post/blender_pixel_sheet).
+Karten: #14669–#14672 + Folge #14673 (backlog). Doku: docs/lanes/m11-assets-figures.md.

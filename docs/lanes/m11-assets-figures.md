@@ -52,13 +52,41 @@ Kontrolleur: art-director, Note 1–5, PASS ab 4, gegen v1-Referenz (`~/games/.e
   auburn Haar kaum sichtbar. Korrektur: kurze runde Kapuze mit Stummelspitze, warme Haut, wenige Sommersprossen, Haar sichtbar.
 - Nacharbeitung als Commits: `383f888f` (v1), Rezept-Korrektur v2 im K3a-Commit; EIN zweiter Versuch (Lane-Regel) beidseitig.
 
-**2. Abnahme (Jobs 20261128-221152-kael-262c / 20261128-221152-mira-7abe): Urteil folgt.**
-Vorab-Befund Lane: Kael v2 klar verbessert (eisern-dunkel, Bart, Kettenglieder, Amber-Akzent, klare Silhouette);
-Pixeldichte jetzt einheitlich (beide Sheets px 280/276, vorher 38 vs 278). Mira v2: Gesicht wärmer, Haar sichtbar,
-aber der spitze Kapuzen-Kegel bleibt in Seitenansichten; Sprenkel auf Rock noch vorhanden.
+**2. Abnahme (Jobs 20261128-221152-kael-262c / 20261128-221152-mira-7abe): kael 4/5 PASS, mira 3/5 FAIL.**
+- **Kael 4/5 PASS** (Beleg `~/games/.evidence/m11-assets-figures/kael-v2-contact.png`, 56-px-Spielfenster-Simulation lesbar):
+  einheitliche Dichte, 3+ Schattierungsstufen, Weiß-Wäsche behoben, Identität (Kutte/Bart/Kettenhemd/Laternen-Schnalle)
+  trifft v1. Nicht blockierend: Gesichtssprenkel + Kettenhemd-Schachbrett-Dither (Albedo-Retouch/Post möglich, kein Re-Render).
+- **Mira 3/5 FAIL** (Beleg `~/games/.evidence/m11-assets-figures/mira-v2-contact.png`): Kapuzen-Kegel nimmt in der
+  Frontansicht ~55–60 % der Körperhöhe ein und ragt in der Seitenansicht ~1 Körperbreite heraus — trotz expliziter
+  Verbots-Klausel im Rezept; Sprenkel-Gesicht unverändert (kollabiert im 56-px-Test zu Rauschfläche). Positiv: Dichte
+  mit Kael einheitlich (280/276), Palette trifft v1, Licht/Walk-Frames konsistent.
+- **Root-Cause-Befund des art-directors:** das Wort „witch" im Prompt triggert den Hexenhut-Prior des Generators und
+  überschreibt die Verbots-Klausel. Korrektur (für eine spätere Lane, kein 3. Render in dieser Lane — der erlaubte
+  zweite Versuch ist verbraucht):
+  1. „witch" streichen → „A chibi-like village girl with a large head, short sturdy body …".
+  2. Kapuze geometrisch statt adjektivisch, an den Anfang: „a close-fitting rounded red cowl hugging the skull, fabric
+     ends at the neck; the tip is a short stub ≤ 10 % of body height lying flat against the back of the head; nothing
+     of the hood extends more than 20 % of head width away from the skull; absolutely no cone, no pointed tip, no hat".
+  3. Gesicht negativ: „clean flat warm skin, even tone, no freckles, no dots, no red patches, no blush on cheeks or forehead".
+- Follow-up-Karte im Backlog angelegt (#14673, m11-assets-figures Folge: Mira Re-Render nach Korrektur + Bedarf in
+  `~/games/.dispatch/requests.md` notiert).
+
+## Ergebnis je Figur (Vorschau, NICHT integriert)
+| Figur | finaler Job | Sheet-px | art-director | Beleg |
+|---|---|---|---|---|
+| Kael | 20261128-221152-kael-262c | 280 | **4/5 PASS** | `~/games/.evidence/m11-assets-figures/kael-v2-contact.png` |
+| Mira | 20261128-221152-mira-7abe | 276 | **3/5 FAIL** (Korrektur dokumentiert) | `~/games/.evidence/m11-assets-figures/mira-v2-contact.png` |
+
+Jobs gesamt: 6 Submits (kael 2× done, mira 2× failed + 2× done), Schmiede-Kosten je Job ~225–280 s
+(picture ~6 s, model 74–122 s, finished ~43 s, rigged 66–86 s, animated ~6–7 s).
 
 ## K4 — Offene Punkte
-- Schmiede-Farben: Kael kommt (Stand vor art-director-Urteil) sehr weiß/washed-out aus der Pipeline — „hell
-  beschreiben" allein steuert die Palette nicht präzise; Licht-/Paletten-Rampe in `blender_pixel_sheet.py`/`sheet_post.py` (Lead) bleibt der bessere Hebel.
-- Sheet-px variieren pro Job (38 vs 278 bei identischem Request) — normalisieren vor Integration.
-- Kein Commit der Sheets ins Repo (Vorschau, Dom-Freigabe ausstehend).
+- **Mira-Re-Render** (Folge-Karte #14673 im Backlog): Rezept-Korrektur oben, dann 1 Submit + art-director-Abnahme.
+- **Kael-Polish** ohne Re-Render möglich: Gesichtssprenkel im Albedo glätten, Kettenhemd-Schachbrett auf 2 Stufen +
+  Kantenbereiche (Albedo-Retouch oder `sheet_post.py`).
+- Schmiede-px variieren pro Job (38 vs 278 bei identischem Request px:64; 2. Runde: 280/276) — die Schmiede skaliert
+  modellabhängig; für Integration muss die Texeldichte (32 Texel/m) beim Zuschnitt erzwungen werden — Hebel vermutlich
+  `sheet_post.py`/`blender_pixel_sheet.py` (Lead). Downscale ~0,23x überlebt beide v2-Sets laut art-director.
+- Schmiede-Farben: explizite Farbwörter + "three distinct shading tones, no speckles" im Rezept wirken (Kael-Beweis);
+  „hell beschreiben" allein steuert die Palette nicht — Licht-/Paletten-Rampe in `blender_pixel_sheet.py`/`sheet_post.py` bleibt Lead-Hebel.
+- Kein Commit der Sheets ins Repo (Vorschau, Dom-Freigabe ausstehend). Beleg-Kopien: `~/games/.evidence/m11-assets-figures/`.
