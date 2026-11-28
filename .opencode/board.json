@@ -22849,25 +22849,36 @@
       "id": 15484,
       "title": "m11-port-handbook K2: T1/T2-Entwurf (port-fx, port-bosses)",
       "description": "area-Entwürfe für m11-port-fx (Waffen/Evolutionen, Effekt-Lichter) und m11-port-bosses (Bosse/Truhe/Pickups): konkrete Dateien aus CODEMAP (keine Wurzel-Globs), Reihenfolge, Tor-Kriterien (5-s-Tablet-Video je Waffe/Evo; Budget §10 ≤120 DC/≤250k Tris/JS ≤5 ms) und Risiko-Liste (fx-caps/Alpha-Böden aus M10). AK: disjunkte area-Liste je Karte (grep gegen claims geprüft), Tor + Risiken vorhanden; Commit nennt #<Karte>.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-28T23:09:25Z",
           "by": "build",
           "text": "todo → doing: Übernommen: T1/T2-Entwurf (port-fx, port-bosses) mit area/Reihenfolge/Tor/Risiken."
+        },
+        {
+          "at": "2026-11-28T23:10:29Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: T1 (11 area-Dateien, 6 Videos-Tor, 5 Risiken) + T2 (8 area-Dateien, 6 Boss-Videos-Tor, 6 Risiken), disjunkt gegen claims.json geprüft (grep: keine Überschneidung). Commit 58b11edb (#15484)."
         }
       ],
       "created": "2026-11-28T23:06:55Z",
-      "updated": "2026-11-28T23:09:25Z"
+      "updated": "2026-11-28T23:10:29Z"
     },
     {
       "id": 15485,
       "title": "m11-port-handbook K3: T3-Entwurf (port-ui) + offene Fragen",
       "description": "area-Entwurf m11-port-ui (HUD/Menüs/Ladescreen inkl. echtem init-Fortschritt) gegen src/ui/** + src/scenes/**, Reihenfolge, Tor, Risiko-Liste; Liste offener Fragen — nur produktentscheidende davon gehören nach Lead/Fragen an Dom.md (nur verweisen, nicht eintragen). AK: area gegen src/ui+src/scenes belegt, Fragenliste mit Kennzeichnung produktentscheidend/technisch; Commit nennt #<Karte>.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T23:10:29Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: T3-Entwurf (port-ui) + offene Fragen."
+        }
+      ],
       "created": "2026-11-28T23:06:55Z",
-      "updated": "2026-11-28T23:06:55Z"
+      "updated": "2026-11-28T23:10:29Z"
     }
   ]
 }

@@ -200,4 +200,98 @@ Pickups (XP-Gems, Momente, Ringe) als HD-2D-Billboards/Meshes mit Alpha-Test (§
 
 ---
 
-*(K3 — T3-Entwurf + offene Fragen folgt als nächster Commit, #15485)*
+## K3 — T3-Entwurf: m11-port-ui + offene Fragen (#15485)
+
+### T3 — m11-port-ui: HUD, Menüs, Ladescreen
+
+**Ziel:** HUD/Menüs/Ladescreen als Pixel-Overlay (Leitfaden §9) in derselben Auflösung wie die
+Szene (Update 21:45Z: natives Render-Format, Fallback-Skala 0,75/0,5 — Auflösungsentscheidung
+siehe offene Frage F1), gleiche Schrift (`font.ts`/`glyphs.ts`), Safe-Area wie v1,
+**Ladescreen zeigt echten init-Fortschritt** von `GameRenderer.init` (Atlanten, GLBs,
+Shader-`compile` vorwärmen). Menüs dürfen bis M11-port in Phaser bleiben (§9); T3 portiert sie
+als Overlay und lässt den Szenenwechsel den Three-Renderer starten.
+
+**area-Liste (disjunkt zu T1/T2, gegen src/ui/** + src/scenes/**):**
+
+| Datei | Arbeit |
+|---|---|
+| `src/scenes/UI.ts` | HUD (Banner, HP, XP, Icons, Boss-Bar, EVO-Hint) als Overlay-Schicht; Layout-Konstanten bleiben |
+| `src/scenes/Loading.ts` + `src/scenes/Boot.ts` | Ladescreen mit **echtem Fortschritt**: Progress-Callback an `GameRenderer.init` (Lade-Schritte = Atlanten/GLBs/Shader-Compile), Boot-Texturnutzung anpassen |
+| `src/scenes/Title.ts`, `CharSelect.ts`, `Results.ts`, `Credits.ts` | Menü-Szenen auf Overlay-Adapter umstellen (§9; Look 1:1, Hintergrund-Szene = 3D) |
+| `src/ui/menu.ts`, `src/ui/options-menu.ts` | Phaser-Widget-Adapter → Overlay-Adapter (purer Kern `menu-core.ts`/`options-core.ts` bleibt unverändert konsumiert) |
+| `src/ui/menu-core.ts`, `options-core.ts`, `touch-targets.ts` | rein — nur konsumieren; PURE_CONTRACT-Liste darf nicht schrumpfen (Audit-Test) |
+| `src/gfx/font.ts`, `glyphs.ts`, `text.ts`, `icons.ts`, `gen-icons.ts`, `gen-ui.ts`, `gen-title.ts` | Schrift-/Icon-/Titel-Daten als Overlay-Quelle (2D-Canvas/Ortho-Szene) |
+| `src/gfx/vignette-bg.ts`, `warmup.ts` | Menü-BG-Overlay pixelgenau; Warmup-Tasks → echte init-Liste |
+| `src/render3d/hud-overlay.ts` (**NEU**) | Ortho-/2D-Canvas-Overlay-Szene + `GameRenderer`-Fortschrittssignatur (mit engine-dev abstimmen) |
+
+**Nicht im Bereich (fremd):** `src/input/TouchControls.ts`/`Gamepad.ts` — claimed durch
+`m11-input-touch-feel`; Touch-Feel bleibt v1 bis nach dem Gate, nur Hit-Zonen-Geometrie
+(`touch-targets.ts`) wird konsumiert. `src/audio/*` ist entkoppelt (SoundSink) — T3 ruft nur auf.
+
+**Reihenfolge:** (1) init-Progress-Vertrag mit engine-dev + Ladescreen → (2) HUD-Overlay (HP/XP/
+Boss-Bar als Muster) → (3) Menü-Adapter (Title/CharSelect) → (4) Results/Credits/Pause →
+(5) Warmup/Safe-Area/Touch-Zonen-Nachweis → (6) Tor.
+
+**Tor (Kontrolleur prüft mit Beleg):**
+- **Ladescreen zeigt echten init-Fortschritt** — Beleg: Log/Screen-Shot während eines Kalten
+  Starts, Progress springt mit tatsächlichen Ladeschritten (nicht interpoliert).
+- **ux-check PASS** (Fokus, Wrap, Touch-Zonen ≥ 44×44 logisch in 360p/1080p/4K — Audit von
+  m11-ui-menu-touch als Korridor) + **playtester** (0 JS-Fehler, Szenenfluss komplett).
+- HUD-Lesbarkeit auf dem Tablet: Safe-Area (Notch) belegt, Boss-Bar nicht verdeckt (BOSS_SAFE_TOP).
+- Budget §10 für die Overlay-Schicht: HUD kostet keinen DC-Überschuss (≤ 120 gesamt), JS ≤ 5 ms
+  inkl. HUD-Zeichnung.
+- Suite grün + tsc + build + Sichtprüfung (`shots/abnahme/`).
+
+**Risiken:**
+1. **Menü-Übergang Phaser→Overlay:** Szenenwechsel startet den Three-Renderer — doppelte Canvas/
+   Kontexte verhindern (ein WebGL-Kontext, Overlay im selben Renderer); sonst Heap-/Kontext-Fehl-
+   schläge auf Android.
+2. **init-Fortschritt ist ein Vertrag mit engine-dev:** `GameRenderer.init` ist Promise-basiert
+   (§5.2) — Progress-Signatur muss früh geklärt werden, sonst baut Loading.ts wieder einen
+   fiktiven Fortschritt (v1-Problem).
+3. **Auflösungs-Kopplung:** Overlay-Auflösung hängt an der offenen Frage F1 (512px-Look/nativ);
+   Glyph-Rendering skaliert ganzzahlig — keine fraktionalen Skalen (§13).
+4. **PURE_CONTRACT-Rückfall:** Wer „ganz schnell“ in `menu-core.ts`/`options-core.ts` Phaser-
+   Imports ergänzt, zerstört die v2-Verträglichkeit — Audit-Test (`m11-ui-audit`-Muster) muss grün
+   bleiben.
+5. **Safe-Area + dynamische View-Breite** (`logic/view.ts`, Höhe 360): HUD-Anker müssen bei
+   Seitengrößen-Wechsel (Drehung) neu sitzen — Golden-Frame-Risiko.
+
+### Offene Fragen (K3)
+
+Nur **produktentscheidende** Fragen gehören nach `~/games/coding-brain/Lead/Fragen an Dom.md`
+(Stand: Frage 1 „Vollumbau v2 starten?“ ausstehend). Diese Lane trägt dort **NICHT selbst ein** —
+Verweis an Rhea/Lead:
+
+| # | Frage | Produktentscheidung? | Wohin |
+|---|---|---|---|
+| F1 | HUD-/Overlay-Auflösung im nativen „512px-Look“ (21:45Z): Overlay in derselben Auflösung wie die Szene, oder eigene Overlay-Stufe? Betrifft Glyph-Schärfe + JS-Budget auf dem Tablet. | **Ja** (Look + Lesbarkeit) | `Fragen an Dom.md` (über Rhea, mit T3-Tor verknüpft) |
+| F2 | Menü-Look in v2: 1:1-Übernahme des v1-Menülooks auf 3D-Hintergrund, oder HD-2D-Mood (Nebel/Licht) für Titel/CharSelect? | **Ja** (Look) | `Fragen an Dom.md` (über Rhea) |
+| F3 | Damage-Numbers in v2: HUD-Overlay wie v1 (Aggregat-Lesbarkeit) oder Welt-Billboards (Ortsbezug)? T1-Entwurf geht von Overlay aus. | **Ja** (Spielgefühl) | `Fragen an Dom.md` (über Rhea) |
+| F4 | Effekt-Licht-Priorität bei > 8 Lichtern (Waffen vs. Evolutionen vs. Bosse): Reihenfolge technisch festlegbar — Kappungspolitik genügt Lane-Entscheid? | Nein (technisch, vfx-check entscheidet mit Video-Beleg) | T1-Entscheidung in Lane-Doku |
+| F5 | init-Progress-Signatur (Schrittgranularität, Promise-API) | Nein (technisch) | engine-dev-Abstimmung, Ergebnis in K3-Nachtrag |
+| F6 | Menüs bleiben bis M11-port in Phaser (§9) — genau welcher Schnitt?: Menü-Szenen erst am Ende von T3 portieren oder Parallelpfad ab T3-Start? | Nein (Reihenfolge, Lead) | Rhea/Plan bei T3-Start |
+
+---
+
+## Kennzahl: geschätzte Größe je T-Karte (für Doras Einreihung)
+
+| T-Karte | area-Dateien (bestehend) | neue Dateien | geschätzte Karten (à ~45 min) | Begründung |
+|---|---|---|---|---|
+| T1 m11-port-fx | 14 (Run, 5 Systeme, 4 logic, gen-fx, lights) + 6 Atlas-/Textur-Dateien | 1 (fx-Adapter) | **6–7 Karten** | Textur-Infra 2, Waffen-Port 1–2, Evos+Lichter 1, Damage-Overlay 1, Tor 1–2 |
+| T2 m11-port-bosses | 10 (4 Systeme, 2 logic, 3 gfx, billboards) | 0–1 (decal-Adapter) | **5–6 Karten** | Boss-Muster 1, 5 Bosse 1, Telegraphen 1, Truhe 1, Pickups 1, Tor 1 |
+| T3 m11-port-ui | 13 (2 UI-Adapter, 4 Szenen + UI, 7 gfx) | 1 (hud-overlay.ts) | **5–6 Karten** | init-Progress 1, HUD 1–2, Menüs 1–2, Tor/Ux 1 |
+
+Summe: **~16–19 Karten**. Reihung nach P3 + A2/A3 (Boss-Assets); T3 kann nach dem init-Vertrag
+(früh) teilweise parallel zu T1 laufen, solange die area-Disjunktion (K2/K3) und der Run.ts-Claim
+(T1) gehalten wird.
+
+## Offene Punkte dieser Lane
+
+- **Run.ts-Claim:** T1 hält den einzigen Claim auf `src/scenes/Run.ts`; T2/T3 liefern ihre
+  Anbindungen als Adapter-Dateien. Falls der Disponent lieber je-Lane-Wiring will: Bedarf in
+  `/home/ai/games/.dispatch/requests.md`, Merge-Reihenfolge dann T1 → T2 → T3.
+- **Feedback-Migration (S3–S5)** liegt vor den T-Karten funktional offen (Ring-Konsum ist
+  zusätzlich, nicht ersatzweise) — siehe K1-Notiz.
+- **Touch-Input** (`src/input/TouchControls.ts`, `Gamepad.ts`) ist fremd-claimed
+  (`m11-input-touch-feel`) und aus allen T-areas bewusst herausgelassen.
