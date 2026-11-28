@@ -22579,11 +22579,17 @@
       "id": 15370,
       "title": "m11-v1-guard-test: v1-Baseline-Guard-Test nach main (K1-K4)",
       "description": "Lane m11-v1-guard-test. tests/v1-baseline.test.ts aus der Sicherung /home/ai/games/.evidence/m11-v1-baseline/tests-v1-baseline.test.ts nach tests/ kopieren (Vorbedingung: merge-m11-v1-baseline in main, claims frei). Abnahme: npm test 0 fail und die 4 v1-Baseline-Cases laufen darin; Doku docs/lanes/m11-v1-guard-test.md + .lane-done.",
-      "column": "doing",
+      "column": "review",
       "assignee": "m11-v1-guard-test",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T22:50:46Z",
+          "by": "m11-v1-guard-test",
+          "text": "K1-K4 erledigt: Test aus Sicherung übernommen (byteidentisch), 4/4 Cases grün, npm test 2726/2726 0 fail, tsc rc=0; Lane-Commit 38d25cc3. Belege in docs/lanes/m11-v1-guard-test.md."
+        }
+      ],
       "created": "2026-11-28T22:49:58Z",
-      "updated": "2026-11-28T22:49:58Z"
+      "updated": "2026-11-28T22:50:46Z"
     }
   ]
 }

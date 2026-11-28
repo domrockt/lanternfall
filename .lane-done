@@ -1,0 +1,6 @@
+Lane m11-v1-guard-test — v1-Baseline-Guard-Test nach main (Karte #15370)
+- K1 Vorbedingungen PASS: merge-m11-v1-baseline in main (4 Baseline-JSONs in docs/baselines/, Merge-Fix aadd0593/b87fa3c9); claims.json: keine fremde tests/**-Glob mehr, tests/v1-baseline.test.ts ist mein Claim.
+- K2: tests/v1-baseline.test.ts (139 Zeilen) byteidentisch aus Sicherung /home/ai/games/.evidence/m11-v1-baseline/tests-v1-baseline.test.ts übernommen, kein Fix nötig.
+- K3: gezielt 4/4 grün; npm test 2726/2726 in 255 Dateien, 0 fail; npx tsc --noEmit rc=0.
+- K4: Doku docs/lanes/m11-v1-guard-test.md; Lane-Commit 38d25cc3 (M6-m11-v1-guard-test: #15370).
+- Hinweis: Worktree-HEAD b81e733c lag minimal hinter main (3185a663); Baseline-Commits sind Ancestors, Ancestor-Check des Guards grün. Merge übernimmt der Merge-Job.
