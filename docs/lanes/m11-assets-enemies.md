@@ -94,7 +94,7 @@ Die 14 Typen, die die Schmiede-Pipeline (Humanoid-Biped-Rig, 8-Richtungs-Walk) *
 2. Quadrupeden-/Vogel-Rigs in der Schmiede testen (1 Pilot je Klasse, wie figures-Lane) — Kosten: 2–3 Jobs.
 3. Diese 15 Typen bleiben in v2 auf v1-Sprites (Billboard mit v1-Textur) — Mischpixeldichte-Risiko, nur Übergangslösung.
 
-Bedarf ist in `~/games/.dispatch/requests.md` eingetragen (Rig-Weg für Nicht-Humanoide).
+Bedarf ist in `~/games/.dispatch/requests.md` eingetragen (2026-11-28T22:57Z, m11-assets-enemies).
 
 ## K2–K3 — blockiert (Karte #15397 backlog)
 
