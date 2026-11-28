@@ -76,3 +76,7 @@ dann sichtbar).
 - Renderer-Probe crashte 2× transient (`Target page ... closed`); Fix: 3 Versuche mit Browser-Neustart. Standalone-Probe zeigte Mesa Intel RPL-S (kein SwiftShader).
 - `m10-balance-corridor.mjs full` crashte 21:17Z mit Boot-Timeout (waitForScene 8 s, vermutlich Last durch Parallel-Lanes); Retry um 21:26Z lief sauber durch (exit=0). Frische-Prüfung ins Skript eingebaut: eine stale `shots/m10-balance-corridor-full.json` (13:52Z) wurde NICHT als Baseline übernommen.
 - `m10-fullrun-guard.mjs` akzeptiert nur `--out <pfad>` (space-separated), nicht `--out=<pfad>` — Instrument unverändert, Aufruf angepasst.
+
+## Merge auf main (2026-11-28, Merge c826918a)
+
+- #14964 K2: Baseline-Metadaten nach Rebase aktualisiert (mainCommit 459544f7 -> 4ee5085d, Rebase-Äquivalent, Fix-Commit aadd0593); Guard-Test 4/4 grün auf main; Kontroll-Screenshots shots/merge-m11-v1-baseline-check-960.png + -1280.png sauber (Commit 49055338).
