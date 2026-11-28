@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15551,
+  "next": 15555,
   "cards": [
     {
       "id": 1,
@@ -23089,6 +23089,46 @@
       ],
       "created": "2026-11-28T22:22:51Z",
       "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15551,
+      "title": "m11-assets-figures-r3 K1 Rezept v4: Kapuze entfernt (Ansatz a)",
+      "description": "assets/recipes/mira.json v4: rote Kapuze komplett vermeiden (Ansatz a) — Kopf unbedeckt/auburnes Haar mit Band, rotes Cape ohne Kapuze, alle Kapuzen-/Kegel-Vokabeln raus (auch Verbote, da sie den Prior aktivieren können). Gesicht/Details, die v3 behoben haben, bleiben. Abnahmekriterium: Rezept-Diff committed, keine Kapuzen-/Hut-Vokabel im Rezept, px:512, px-Drift im Lane-Doku dokumentiert.",
+      "column": "doing",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-28T23:22:15Z",
+      "updated": "2026-11-28T23:22:15Z"
+    },
+    {
+      "id": 15552,
+      "title": "m11-assets-figures-r3 K2 EIN Submit Schmiede + Belege",
+      "description": "EIN Submit (assetforge.py submit assets/recipes/mira.json), kein Parallel-Submit. Belege nach ~/games/.evidence/m11-assets-figures-r3/ (result.json, contact, preview, albedo, normal, mira.json). Abnahmekriterium: Job done, alle 6 Belegdateien vorhanden, Sheet-px im Lane-Doku dokumentiert.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-28T23:22:15Z",
+      "updated": "2026-11-28T23:22:15Z"
+    },
+    {
+      "id": 15553,
+      "title": "m11-assets-figures-r3 K3 art-director-Abnahme §6.4",
+      "description": "Abnahme gegen Leitfaden §6.4: Kopf-Gewand-Proportion (kein Kegel, nichts über Kopfhöhe), Gesicht im 56-px-Downscale-Test auch seitlich lesbar, Dichte/Palette vs kael-v2-contact.png. PASS >= 4 noetig. Abnahmekriterium: PASS/FAIL-Urteil mit Belegen in der Lane-Doku.",
+      "column": "todo",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-11-28T23:22:15Z",
+      "updated": "2026-11-28T23:22:15Z"
+    },
+    {
+      "id": 15554,
+      "title": "m11-assets-figures-r3 K4 Lane-Doku + Abschluss",
+      "description": "docs/lanes/m11-assets-figures-r3.md K1-K3 + .lane-done. Bei FAIL: kein weiterer Render in der Lane — Bedarf + Lehre dokumentieren und Lane beenden. Abnahmekriterium: Doku committed, .lane-done vorhanden.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-28T23:22:15Z",
+      "updated": "2026-11-28T23:22:15Z"
     }
   ]
 }
