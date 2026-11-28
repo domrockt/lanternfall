@@ -20914,53 +20914,75 @@
       "id": 14433,
       "title": "m10-fxrestore-cleanup-r2 K1: Vorher-Beleg + Wertidentitäts-Test",
       "description": "Grep-Belege (Run.ts:753 FX_RESTORE_ALPHA=0.65, Z.757 setFxRestore, Z.771/1784 Verbraucher, tests/vfx-restore.test.ts, scripts/m10-vfx-restore.mjs) in Lane-Doku; Test tests/fxrestore-cleanup.test.ts fixiert fxAlphaFor('minimal') === 0.65 === FX_RESTORE_ALPHA. Abnahme: Test grün, Belege committet.",
-      "column": "doing",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-28T20:47:13Z",
           "by": "build",
           "text": "todo → doing: Lane m10-fxrestore-cleanup-r2 übernommen: Vorher-Grep + Wertidentitäts-Test fxAlphaFor('minimal')===0.65."
+        },
+        {
+          "at": "2026-11-28T20:53:20Z",
+          "by": "build",
+          "text": "doing → done: K1 done: Vorher-Grep (9 Treffer Run.ts, Test+Skript-Refs) + Wertidentitäts-Test fxAlphaFor('minimal')===0.65. Commit 4fc40ab9."
         }
       ],
       "created": "2026-11-28T20:47:11Z",
-      "updated": "2026-11-28T20:47:13Z"
+      "updated": "2026-11-28T20:53:20Z"
     },
     {
       "id": 14434,
       "title": "m10-fxrestore-cleanup-r2 K2: toter Code entfallen",
       "description": "setFxRestore/FX_RESTORE_ALPHA/fxRestore-Feld samt Verbraucherpfaeden aus Run.ts entfernen; verbleibende Pfade nutzen fxAlphaFor(this.lod.level). tests/vfx-restore.test.ts und scripts/m10-vfx-restore.mjs auf direkten fxAlphaFor-Pfad umstellen. lod.ts unangetastet. Abnahme: 0 Treffer setFxRestore/FX_RESTORE_ALPHA in src/, tsc rc=0.",
-      "column": "doing",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-28T20:48:57Z",
           "by": "build",
           "text": "todo → doing: K2: setFxRestore/FX_RESTORE_ALPHA/fxRestore aus Run.ts entfernen; CombatSystem.applyFxDamping deckt fx/particles ab, Licht-Alpha wandert in Run.setFxDamping."
+        },
+        {
+          "at": "2026-11-28T20:53:20Z",
+          "by": "build",
+          "text": "doing → done: K2 done: setFxRestore/FX_RESTORE_ALPHA/fxRestore entfernt, FX-Pfade ausschließlich fxAlphaFor. Reviewer PASS (0 Code-Refs, wertidentisch, lod.ts/FxSystem.ts leer im Diff). Commits ad7bdbaa + bc8057ae."
         }
       ],
       "created": "2026-11-28T20:47:11Z",
-      "updated": "2026-11-28T20:48:57Z"
+      "updated": "2026-11-28T20:53:20Z"
     },
     {
       "id": 14435,
       "title": "m10-fxrestore-cleanup-r2 K3: Nachher-Beleg (Build+Tests)",
       "description": "tsc rc=0, npm test 0 fail, npm run build rc=0; golden-frame-Test gruen (Verhalten wertidentisch). Bei Divergenz: STOP, Befundliste statt Merge. Abnahme: alle Checks gruen, Belege in Lane-Doku.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:53:20Z",
+          "by": "build",
+          "text": "todo → done: K3 done: tsc rc=0, npm test 249/2682 0 fail, Build rc=0, golden-frame grün (wertidentisch). Reviewer PASS. Belege ~/games/.evidence/m10-fxrestore-cleanup-r2/."
+        }
+      ],
       "created": "2026-11-28T20:47:11Z",
-      "updated": "2026-11-28T20:47:11Z"
+      "updated": "2026-11-28T20:53:20Z"
     },
     {
       "id": 14436,
       "title": "m10-fxrestore-cleanup-r2 K4: Doku + lane-done",
       "description": "docs/lanes/m10-fxrestore-cleanup-r2.md mit Vorher/Nachher-Grep und Befund; .lane-done am Ende. Abnahme: Doku vollstaendig, .lane-done committet.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T20:53:20Z",
+          "by": "build",
+          "text": "todo → done: K4 done: docs/lanes/m10-fxrestore-cleanup-r2.md + .lane-done. Reviewer PASS (Nits bc8057ae behoben). Lane abgeschlossen."
+        }
+      ],
       "created": "2026-11-28T20:47:11Z",
-      "updated": "2026-11-28T20:47:11Z"
+      "updated": "2026-11-28T20:53:20Z"
     }
   ]
 }
