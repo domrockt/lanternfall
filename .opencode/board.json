@@ -21506,10 +21506,15 @@
           "at": "2026-11-28T21:36:36Z",
           "by": "build",
           "text": "todo → doing: K2 additive Erweiterung gestartet."
+        },
+        {
+          "at": "2026-11-28T21:40:40Z",
+          "by": "build",
+          "text": "K2 committed (bbbd600d): tsc rc=0, vitest telemetry*+mobile-config 38/38, Diff rein additiv. review: Kontrolleur test-auditor/reviewer bitte."
         }
       ],
       "created": "2026-11-28T21:35:55Z",
-      "updated": "2026-11-28T21:36:36Z"
+      "updated": "2026-11-28T21:40:40Z"
     },
     {
       "id": 14815,

@@ -68,3 +68,27 @@ Nutzung im 3D-Kontext (K4-Doku-Vorlage):
    bzw. Option setzen, im rAF-Loop `collector.recordFrame(deltaMs)` rufen — p50/p95/max/janky
    entstehen wie gehabt in `frameStats`.
 
+## K3 — Probe (Karte #14815)
+
+`scripts/m11-telemetry-3d.mjs` (Muster: m10-telemetry-budget.mjs + lf-renderer.mjs):
+rolldown bündelt `src/telemetry.ts`, Headless-Chromium (route-fulfill auf
+`http://probe.local/?telemetry=1`) führt die gebündelten Exporte im echten WebGL2-Kontext aus.
+Geprüft wird der 3D-Pfad OHNE Phaser: Spiel-Stub (events/scene/loop/renderer/canvas),
+`installTelemetry(game, () => undefined, { recordFramesFromStep: false })` → Fallback auf
+`collectStandaloneRendererInfo()`, 45 echte rAF-Frame-Dauern via `recordFrame()`.
+
+**Ergebnis (alle 8 Checks PASS, rc=0):**
+- Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (Vendor `Google Inc. (Intel)`, webgl2) — **kein SwiftShader** (Skript bricht sonst mit rc=1 ab).
+- `sample.renderer ===` Standalone-Renderer === Page-Renderer-String (K1-Lücke 4 geschlossen).
+- `frameMsP50/P95/Max = 16.7/16.7/16.8` aus rAF-Frames ohne Phaser-Step (K1-Lücke 5).
+- `dpr = 1`, `canvasW/H = 1280/720` (Drawing-Buffer des Probe-Canvas, K1-Lücken 2/3).
+- Qualitäts-Budget unverändert `full` (5000 ms) — K2-Anforderung „Sampling unverändert".
+
+Beleg (Dom-Wunsch 27.11., Belege außerhalb git):
+`~/games/.evidence/m11-telemetry-3d/m11-telemetry-3d-probe.json` (Kopie von
+`shots/m11-telemetry-3d-probe.json`; `shots/*` ist git-ignoriert, `git add` wurde
+korrekt mit „paths are ignored" verweigert → Pfad hier referenziert statt `-f`).
+Skript-Edits: 2 Iterationen (Check `budgetUnchanged` → `budgetFullIst` korrigiert; Limit eingehalten).
+
+
