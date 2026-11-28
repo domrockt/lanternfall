@@ -41,6 +41,9 @@ import {
   BossSystem, BOSS_HUD_CLEARANCE, bossHudRects, bossSpriteScreenRect, rectsOverlap, type BossInfo,
 } from "../systems/BossSystem";
 import { attachEnemyAiStream, resetAiState } from "../logic/ai-state";
+// m11-split-events K3 (#15327): Sim→Render-Ereignisse — Ringpuffer (phaser-frei) + Konsum-Adapter.
+import { SimEventRing } from "../sim/events";
+import { SimEventAdapter, SimEventTelemetry } from "./sim-event-adapter";
 import { shouldSplit, stepEnemyAi, type AiAction, type AiParams, type AiRng } from "../logic/enemy-ai";
 import { FINAL_BOSS_AT, bossSpawnSecond, dawnFinished, weaponRangeFactor } from "../logic/scaling";
 import { botDirection, chooseBestOffer, type BotPoint, type BotThreat } from "../logic/autoplay";
@@ -247,6 +250,12 @@ export class Run extends Phaser.Scene {
   /** m11-split K4 (#14652): DIE Render-Grenze dieser Szene — Sprites entstehen
    * nur über den Port (Phaser-Adapter), niemals über Sim-Pfade. */
   private renderPort!: RenderPort;
+  /** m11-split-events K3 (#15327): Sim→Render-Ereignis-Ring + Konsum-Adapter
+   * (Konsum statt Polling). Producer: die Sim-Aufrufstellen unten; Consumer:
+   * je Frame ein drain in update() → GameRenderer (S2: Telemetrie). */
+  private simEvents = new SimEventRing();
+  private simTelemetry = new SimEventTelemetry();
+  private simEventAdapter = new SimEventAdapter(this.simTelemetry);
   private ground!: GroundRenderer;
   private enemies!: EnemyPool;
   private hash!: SpatialHash<EnemyRuntime>;
@@ -296,6 +305,9 @@ export class Run extends Phaser.Scene {
     onHit: (enemy: EnemyRuntime, damage: number, weaponId: string, killed: boolean): void => {
       this.damageByWeapon[weaponId] = (this.damageByWeapon[weaponId] ?? 0) + damage;
       getAudio().play(killed ? "kill" : "hit");
+      // m11-split-events K3: Treffer/Tod als Tick-stempeltes Sim-Ereignis.
+      if (killed) this.simEvents.pushDeath(this.simTick, enemy.uid, enemy.x, enemy.y);
+      else this.simEvents.pushHit(this.simTick, enemy.uid, enemy.x, enemy.y, damage);
       if (enemy.boss && !killed) this.bossHitFeedback();
       // M10: Evolutions-Signatur am getroffenen Gegner (rein visuell, Throttle im FxSystem).
       this.combat.fx.spawnEvolution(weaponId, killed ? "death" : "hit", enemy.x, enemy.y);
@@ -397,6 +409,9 @@ export class Run extends Phaser.Scene {
     this.dawnTimer = 0;
     this.dawnQueued = false;
     this.registry.set("lf-final-state", null);
+    // m11-split-events K3: Ereignis-Konsum-State je Run zurücksetzen.
+    this.simEvents.reset();
+    this.simTelemetry.reset();
     this.bossFlags = [false, false, false, false, false, false];
     this.lod = lodFor(0);
     this.hitStop = 0;
@@ -661,9 +676,21 @@ export class Run extends Phaser.Scene {
     }
     if (this.finished) return;
 
+    // m11-split-events K3: Konsum statt Polling — der Ereignis-Ring wird JE
+    // Frame nach den Sim-Schritten gedreht (bei Pause/Hit-Stop sammelt er
+    // einfach an; der Ring puffert, Überlauf überschreibt älteste).
+    this.simEventAdapter.drain(this.simEvents);
+
     this.updateVisuals(realDt);
     this.updateHpBar();
     this.maybeOpenLevelUp();
+  }
+
+  /** m11-split-events K3: Tick-Stempel des aktuellen festen Schritts (v1-Raster,
+   * SIM_MAX_STEP; der 60-Hz-Vertragstakt ist in src/sim/events.ts dokumentiert —
+   * die Umstellung ist eine Verhaltensänderung und passiert mit dem S3-Tor). */
+  private get simTick(): number {
+    return Math.floor(this.elapsed / SIM_MAX_STEP + 1e-9);
   }
 
   /** Ein fester Simulationsschritt (Bewegung, Spawns, Kampf, Pickups). */
@@ -714,6 +741,8 @@ export class Run extends Phaser.Scene {
     for (const e of spawned) {
       if (e.elite) this.elitesSpawned += 1;
       this.attachAiRng(e);
+      // m11-split-events K3: Spawn als Tick-stempeltes Sim-Ereignis (Konsum statt Polling).
+      this.simEvents.pushSpawn(this.simTick, e.uid, e.x, e.y, e.elite);
     }
     this.updateEnemies(dt);
     this.bosses.update(dt, this.posX, this.posY);
@@ -799,6 +828,8 @@ export class Run extends Phaser.Scene {
     const b = this.bosses.spawn(index, this.posX, this.posY);
     this.bossFlags[index] = true;
     this.bossesSpawned.push({ index, at: Math.round(this.elapsed * 10) / 10 });
+    // m11-split-events K3: Bossauftritt als Tick-stempeltes Sim-Ereignis.
+    this.simEvents.pushBoss(this.simTick, index, b.x, b.y);
     this.playBossIntroFx(b.x, b.y, index);
     getAudio().play("bossWarn");
     getAudio().setMusic("boss");
@@ -1532,6 +1563,8 @@ export class Run extends Phaser.Scene {
     this.currentOffers = offers;
     this.levelUpOpen = true;
     this.paused = true;
+    // m11-split-events K3: Level-Up als Tick-stempeltes Sim-Ereignis.
+    this.simEvents.pushLevelUp(this.simTick, this.xpState.level);
     getAudio().play("levelup");
     this.events.emit("levelup", { offers, level: this.xpState.level });
   }
@@ -1694,6 +1727,8 @@ export class Run extends Phaser.Scene {
     this.chestPausedBefore = this.paused;
     this.paused = true;
     this.chests.open(target);
+    // m11-split-events K3: Truhe als Tick-stempeltes Sim-Ereignis.
+    this.simEvents.pushChest(this.simTick, target.x, target.y);
     this.playChestFx(target.x, target.y);
     getAudio().play("chest");
     this.events.emit("chestOpen", result);
