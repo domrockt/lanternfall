@@ -62,3 +62,17 @@ dunkler Stein-Kopf mit glühenden Augen, massive Steinarme/Fäuste, kurze dicke 
 Moos-Akzente erfüllt; die goldene Glocke ist als fester Torso-Brustteil umgesetzt. Auffälligkeit:
 am bell_golem hängen schräge dunkle Splitter-Objekte (Schmiede-Artefakt, "separate objects"),
 die v1-Referenz nicht hat — zur Bewertung an art-director (K5) übergeben.
+
+## K4 — moor_queen + coven: Rig-Befunde (keine Produktion)
+
+Beide Bosse passen nicht auf das Humanoid-Biped-Rig der Schmiede. Rezepte sind angelegt
+(`assets/recipes/bosses/moor_queen.json`, `assets/recipes/bosses/coven.json`, Commit a4787aae),
+Produktion bewusst **unterlassen**, kein Fallback-Sprite gebaut (Briefing-Regel).
+
+| Boss | Befund | Begründung | Optionen (an Dom) |
+|---|---|---|---|
+| moor_queen | **B1** | Kröte = breiter Vierbeiner ohne Arme; das Biped-Rig (Humanoid, A-Pose, 2 Arme/2 Beine) kann weder Körperform noch Stummelbeine-Bewegung abbilden; ein Walk-Cycle auf Biped würde die Silhouette zerstören | a) Tier-Rig in der Schmiede klären (offene Rig-Frage aus dem Briefing), b) eigenes Kröten-Rezept mit anderem Rig, c) v1-Sprite als Billboard weiterverwenden |
+| coven | **B2** | v1 zeigt DREI Subjekte (große Priesterin + 2 kleine Akolythen); Schmiede-Regel "one subject per recipe" — Gruppen-Rezept liefert beim letzten A1-Versuch Absturz/Artefakte, und Orbs als separate schwebende Objekte sind genau das "separate object"-Muster | a) 3 Einzel-Rezepte + Zusammensetzung im Renderer (3 Billboards, Priorität großes), b) Gruppen-Rig, c) v1-Sprite weiterverwenden |
+
+Beide Rezepte sind bewusst im Repo (Dokumentation der gewünschten Optik), aber unproduziert;
+die JSON-Beschreibungen folgen dem A1-Stil, damit sie nach Rig-Klärung direkt schmiedbar sind.
