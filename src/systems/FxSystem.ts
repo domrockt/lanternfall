@@ -4,12 +4,7 @@ import { EVOLUTION_SIGNATURES, FX_FRAME_COUNTS, SIGNATURE_FRAME_COUNT, fxFrames,
 import { applyTexture, currentFrame, makeImage } from "../gfx/atlas";
 import { ambientBudgetFor, lodFor } from "../logic/lod";
 import { QUALITY, DEVICE_NODE, DEVICE_MAX_FX_ACTIVE, DEVICE_MAX_PARTICLES } from "../config";
-import {
-  effectiveFxSpriteCap,
-  effectiveParticleCap,
-  glowAreaCapForQuality,
-  glowEnabledFor,
-} from "../logic/quality";
+import { glowAreaCapForQuality, glowEnabledFor } from "../logic/quality";
 
 /**
  * M10-A4 (Bedarfsmeldung m10-android-perf, 2026-11-27): ADD-Glows klein halten.
@@ -319,8 +314,7 @@ export class FxSystem {
   private readonly scene: Phaser.Scene;
   /** Obergrenze für große Effekt-Sprites (LOD senkt sie bei Extremlast).
    *  M10-device-janky-node: am Geräteknoten auf das medium-Budget geklemmt
-   *  (DEVICE_MAX_FX_ACTIVE). m10-fx-medium-cap K2: das Tier-Budget klemmt
-   *  zusätzlich am Spawn-Gate (effectiveFxSpriteCap) — medium = 80. */
+   *  (DEVICE_MAX_FX_ACTIVE = 140) — wirkt unmittelbar auf den Frame-Tail. */
   private maxActive = DEVICE_NODE ? Math.min(220, DEVICE_MAX_FX_ACTIVE) : 220;
   /** Trails abschaltbar (LOD): spart Draw-Aufrufe bei > 400 Gegnern. */
   trailsEnabled = true;
@@ -380,9 +374,7 @@ export class FxSystem {
 
   spawn(opts: FxOptions): FxRuntime | null {
     if (!this.enabled) return null;
-    // m10-fx-medium-cap (K2): Tier-Budget zusätzlich am Gate — high bleibt
-    // bitgleich (min(lodCap, 220) = lodCap), medium klemmt auf 80.
-    if (this.active.length >= effectiveFxSpriteCap(QUALITY, this.maxActive)) return null;
+    if (this.active.length >= this.maxActive) return null;
     const fx = this.free.pop() ?? this.createRuntime();
     fx.x = opts.x;
     fx.y = opts.y;
@@ -818,9 +810,7 @@ export class ParticleSystem {
   private readonly free: FxRuntime[] = [];
   private readonly scene: Phaser.Scene;
   /** M10-device-janky-node: am Geräteknoten auf DEVICE_MAX_PARTICLES (240)
-   *  geklemmt — Proportion medium/high angewandt auf 360 ≈ 229.
-   *  m10-fx-medium-cap K2: das Tier-Budget (maxParticles) klemmt zusätzlich
-   *  am Spawn-Gate (effectiveParticleCap) — medium = 160. */
+   *  geklemmt — Proportion medium/high (140/220) angewandt auf 360 ≈ 229. */
   private maxActive = DEVICE_NODE ? Math.min(360, DEVICE_MAX_PARTICLES) : 360;
   /** M6-Endgame-Dämpfung: Alpha-Faktor für neue Partikel (1 = unverändert). */
   alphaScale = 1;
@@ -875,9 +865,7 @@ export class ParticleSystem {
 
   spawn(opts: FxOptions): FxRuntime | null {
     if (!this.enabled) return null;
-    // m10-fx-medium-cap (K2): Tier-Budget zusätzlich am Gate — high bleibt
-    // bitgleich (min(lodCap, 360) = lodCap), medium klemmt auf 160.
-    if (this.active.length >= effectiveParticleCap(QUALITY, this.maxActive)) return null;
+    if (this.active.length >= this.maxActive) return null;
     const p = this.free.pop() ?? this.createRuntime();
     p.x = opts.x;
     p.y = opts.y;

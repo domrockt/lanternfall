@@ -39,8 +39,8 @@ describe("M10-android-scale-floor-r2 (K3): Budgets je Stufe", () => {
     expect(b.glow).toBe(true);
   });
 
-  it("medium nutzt den ADD-Flaechen-Deckel (m10-fx-medium-cap K2: 4096, vorher 9216 = ADD_GLOW_MAX_SCREEN_AREA)", () => {
-    expect(qualityBudgetFor("medium").maxAddArea).toBe(4096);
+  it("medium nutzt den bestehenden FxSystem-ADD-Flaechen-Deckel (m10-A4)", () => {
+    expect(qualityBudgetFor("medium").maxAddArea).toBe(ADD_GLOW_MAX_SCREEN_AREA);
   });
 
   it("Stufen werden streng monoton reduziert (high >= medium >= low) und low hat Glow aus", () => {
@@ -73,9 +73,7 @@ describe("M10-android-scale-floor-r2 (K3): Budgets je Stufe", () => {
 
   it("Helfer liefern die Budget-Werte", () => {
     expect(glowAreaCapForQuality("high")).toBe(Number.POSITIVE_INFINITY);
-    // m10-fx-medium-cap K2: medium-Flaechen-Deckel gesenkt (4096 statt des
-    // FxSystem-Default-Werts ADD_GLOW_MAX_SCREEN_AREA 9216).
-    expect(glowAreaCapForQuality("medium")).toBe(4096);
+    expect(glowAreaCapForQuality("medium")).toBe(ADD_GLOW_MAX_SCREEN_AREA);
     expect(glowSlotCapForQuality("low", 72)).toBe(0);
     expect(glowSlotCapForQuality("high", 72)).toBe(72);
     expect(damageLabelCapForQuality("medium")).toBe(8);

@@ -34,11 +34,6 @@ export interface QualityBudget {
   maxFxSprites: number;
   /** Max ADD-Glow-Device-Pixel-Flaeche pro Sprite (Infinity = offen). */
   maxAddArea: number;
-  /**
-   * m10-fx-medium-cap (K2): Max Partikel gleichzeitig (ParticleSystem-Spawn-Gate).
-   * Neu verdrahtet — vorher war der Partikel-Pool nur LOD-/Geräteknoten-gekoppelt.
-   */
-  maxParticles: number;
   /** Max Partikel pro Treffer (ParticleSystem-Spawns pro Trefferereignis). */
   particlesPerHit: number;
   /** Schadenszahlen-Emission pro Sekunde (Obergrenze). */
@@ -55,20 +50,12 @@ export interface QualityBudget {
  * MAX_VISIBLE_LABELS 12 (m10-damage-calm). High entspricht dem heutigen
  * Volllaufen bei voller Aufloesung, medium/low reduzieren FUELLRATE
  * (ADD-Flaeche zuerst — der Engpass auf Tile-GPUs), nicht die Aufloesung.
- *
- * m10-fx-medium-cap (K2, janky-remeasure K4 Hebel 2): medium-Budgets gesenkt —
- * maxFxSprites 140->80 (fxActive-Ziel <= 80 im M25-Fenster, Gerateeometrie
- * 1280x800), maxAddArea 9216->4096 (weniger ADD-Overdraw je Glow bei gleicher
- * Slot-Zahl), particlesPerHit 14->10. maxParticles neu verdrahtet (high = Ist
- * 360, medium 160, low 110, thermal 60). HIGH bleibt BITLEICH (kein Wert
- * geaendert) — siehe tests/fx-medium-cap.test.ts.
  */
 export const QUALITY_BUDGETS: Readonly<Record<QualityTier, QualityBudget>> = {
   high: {
     tier: "high",
     maxFxSprites: 220,
     maxAddArea: Number.POSITIVE_INFINITY,
-    maxParticles: 360,
     particlesPerHit: 24,
     damageNumbersPerSec: 24,
     maxDamageLabels: 12,
@@ -76,19 +63,17 @@ export const QUALITY_BUDGETS: Readonly<Record<QualityTier, QualityBudget>> = {
   },
   medium: {
     tier: "medium",
-    maxFxSprites: 80,
-    maxAddArea: 4096,
-    maxParticles: 160,
-    particlesPerHit: 10,
+    maxFxSprites: 140,
+    maxAddArea: 9216,
+    particlesPerHit: 14,
     damageNumbersPerSec: 14,
     maxDamageLabels: 8,
     glow: true,
   },
   low: {
     tier: "low",
-    maxFxSprites: 72,
+    maxFxSprites: 90,
     maxAddArea: 2025,
-    maxParticles: 110,
     particlesPerHit: 8,
     damageNumbersPerSec: 8,
     maxDamageLabels: 5,
@@ -152,22 +137,6 @@ export function damageNumbersPerSecFor(tier: QualityTier): number {
 /** Fuer Mess-/Debug-Ausgaben: Partikel pro Treffer einer Stufe (m10-thermal-tier-types: ThermalTier). */
 export function particlesPerHitFor(tier: ThermalTier): number {
   return qualityBudgetFor(tier).particlesPerHit;
-}
-
-/**
- * m10-fx-medium-cap (K2): Verdrahtung der FX-Budgets am Spawn-Gate — die
- * Budgets waren vorher nur Daten (FxSystem.maxActive blieb LOD-/Geräteknoten-
- * getrieben). Der effektive Cap = min(LOD-Cap, Tier-Budget): high bleibt
- * BITLEICH (Tier-Budget 220 >= jeder LOD-Cap), medium/low/thermal klemmen
- * zusätzlich. Reine Funktionen (unit-getestet in tests/fx-medium-cap.test.ts).
- */
-export function effectiveFxSpriteCap(tier: ThermalTier, lodCap: number): number {
-  return Math.min(Math.max(0, Math.floor(lodCap)), qualityBudgetFor(tier).maxFxSprites);
-}
-
-/** Wie effectiveFxSpriteCap, aber fuer den Partikel-Pool (Budget maxParticles). */
-export function effectiveParticleCap(tier: ThermalTier, lodCap: number): number {
-  return Math.min(Math.max(0, Math.floor(lodCap)), qualityBudgetFor(tier).maxParticles);
 }
 
 // --- Hysterese-Regler -------------------------------------------------------
@@ -417,15 +386,12 @@ export const THERMAL_RECOVERY_MS = 20000;
 /**
  * Budget der thermischen Stufe — streng hartler als "low" (Last senken statt
  * Aufloesung): FX-Sprites, ADD-Flaeche, Partikel, Schadenszahlen alles unter
- * dem low-Budget, Glow bleibt aus. Referenz: low = 72/2025/110/8/8/5
- * (m10-fx-medium-cap K2: maxFxSprites 90->72, damit medium 80 >= low bleibt;
- * maxParticles neu).
+ * dem low-Budget, Glow bleibt aus. Referenz: low = 90/2025/8/8/5.
  */
 export const THERMAL_BUDGET: Readonly<QualityBudget> = {
   tier: "thermal",
   maxFxSprites: 48,
   maxAddArea: 640,
-  maxParticles: 60,
   particlesPerHit: 4,
   damageNumbersPerSec: 4,
   maxDamageLabels: 3,

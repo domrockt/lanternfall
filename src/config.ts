@@ -148,12 +148,9 @@ export const DEVICE_TIER_CAP: QualityTier = "medium";
 
 /**
  * FX-Pool-Deckel am Geraeteknoten: grosser Effekt-Pool auf das medium-Budget
- * (m10-fx-medium-cap K2: maxFxSprites 80 statt LOD-220; vorher 140),
- * Partikel-Pool bleibt beim Geraeteknoten-Absolutdeckel 240 — der effektive
- * Partikel-Cap am medium-Tier greift ueber das Tier-Budget (maxParticles 160)
- * am Spawn-Gate (FxSystem.ts), nicht ueber diesen Deckel. Wirkt unmittelbar
- * auf den Frame-Tail (Spawn-/Update-Last je Frame), unabhaengig vom
- * Tier-Regler.
+ * (maxFxSprites 140 statt LOD-220), Partikel-Pool proportional gedrosselt
+ * (360 * 140/220 ≈ 229 -> 240). Wirkt unmittelbar auf den Frame-Tail
+ * (Spawn-/Update-Last je Frame), unabhaengig vom Tier-Regler.
  */
 export const DEVICE_MAX_FX_ACTIVE = qualityBudgetFor("medium").maxFxSprites;
 export const DEVICE_MAX_PARTICLES = 240;
