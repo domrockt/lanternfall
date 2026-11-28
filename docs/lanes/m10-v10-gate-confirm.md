@@ -60,7 +60,20 @@ Bestandteil der Run-JSONs (`warnings`).
 
 ## K2 — Delta gegen das 17:37Z-Urteil (#14519)
 
-(folgt in Karte K2)
+| Tor | 17:37Z (main 11f929c7) | jetzt (main 37bb6dd0) | Erwartung erfüllt |
+|---|---|---|---|
+| js-errors-0 | **FAIL** — 13× `Texture key already in use: chunk_*` | **PASS** — 0 jsErrors (beide Läufe) | ja |
+| fullrun-inhalt | FAIL (Folge des js-errors-FAILs) | **PASS** | ja |
+| renderer-pflicht | PASS (Intel RPL-S) | PASS (identischer String) | ja |
+| fps-avg, frame-p95, content-counts, heap-retained | PASS | PASS — unverändert | ja |
+| **Gesamt** | **FAIL** | **PASS** (beide Läufe, Exit 0) | ja |
+
+**Kein FAIL → keine Hebelliste, keine Bedarfsmeldung nötig.** Die 13 Texture-Key-Duplikate sind
+durch den GroundChunk-Fix (Key-Wiederverwendung an `GroundRenderer` Z.807/859) behoben; alle
+übrigen Tore blieben unverändert PASS.
+
+Querverweis in `docs/qa/v10-final-2026-11-28.md` ist laut Abnahme im PASS-Fall **nicht nötig**
+(final-run läuft parallel und setzt dort K2).
 
 ## K1b — heap-rv Probelauf (#14518)
 
