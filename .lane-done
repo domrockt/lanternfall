@@ -1,26 +1,17 @@
-Lane m10-fps-pacing-after-verify — BLOCKED (K1 Preflight (c)+(d)), belegt in
-~/games/.evidence/m10-fps-pacing-after-verify/k1-blocked.json.
+Lane m10-fps-pacing-after-verify — BLOCKED (geordneter Abschluss, kein Warten)
 
-POSITIV (erstmals nach 5x blockiertem Vorgänger):
-- (a) Fix 329b58d6 ist Ancestor von HEAD (rc=0).
-- (b) published lanternfall-latest.apk enthält den Fix: Bundle-Stamp b7155a27
-  20:16:48Z (erwartet), Ancestry 329b58d6 rc=0, minifizierte Fix-Signatur
-  `function Ue(e,t=1){return t===1&&e>17?1:1/0}` in gfx-9V83gdsN.js,
-  Run-Chunk md5 = .apkbuild/dist (71e715d2…).
-- /install ohne lane-Parameter: HTTP 200 Success (lief 2x — Duplikat nach
-  Agent-Server-Neustart, ehrlich vermerkt, identisches APK, kein 3. Versuch).
+Ziel: Einmal-Neuanstoß der K5-Geräte-Nachmessung des Pacing-Fix (Merge 329b58d6).
+K1 Preflight: (a) rc=0; (b) ERFÜLLT — published APK b7155a27 (20:16:48Z) enthält den Fix
+(erstmals nach 5 blockierten Versuchen; Positivkontrolle via minifizierter Signatur
+`t===1&&e>17?1:1/0` + Chunk-Hash md5 identisch mit .apkbuild-Dist, Name selbst minifiziert);
+(d) /install 2× HTTP 200 Success (Duplikat nach Agent-Neustart, ehrlich vermerkt) —
+Fix-APK ist am Gerät installiert, ABER Telemetrie weiter 11f929c7 (3 Checks): Install beendet
+den WebView-Prozess, neuer Build lädt erst nach App-Neustart; (c) /launch → HTTP 409
+DOM_SPIELT (letzte Tablet-Eingabe vor 247 s) → Neustart verweigert. (e) Lock frei.
 
-BLOCKER:
-- (d) Geräte-Build weiter 11f929c7: Incremental-Install beendet den
-  WebView-Prozess; der neue Build lädt erst beim nächsten App-Start.
-- (c) Spieler-Sperre aktiv: /launch → 409 DOM_SPIELT (letzte Tablet-Eingabe
-  247 s < 10 min, dom_playing=true 20:45:32Z) — Neustart verboten.
-
-BEDARF (requests.md 20:46Z): Eingabe-Ruhe abwarten, dann /launch (kein erneutes
-/install — APK ist installiert), Telemetrie auf b7155a27 prüfen, Job EINMAL
-neu anstoßen. K2 (10-min-Lauf, flock -w 1800, Ziel
-~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json) und K3 (Tor:
-janky<10% ∧ fpsAvg>=60 ∧ p95<=16ms vs Vorher 50,1/33,4/0%) sind vorbereitet.
-
-Karten: #14367 K1 blocked, #14368 K2 blocked, #14369 K3 blocked, #14370 K4 done.
-Kein Polling/Warten gemäß Lehre 20:01/20:08Z.
+K2/K3 nicht ausgeführt (Briefing: bei Fehlschlag sofort blocked). Bedarf (requests.md 20:46Z):
+Spieler-Sperre abwarten → /launch (kein erneutes /install nötig, APK ist installiert) →
+Telemetrie b7155a27 → Job EINMAL neu anstoßen. Vorher-Werte für K3-Delta:
+~/games/.evidence/m10-janky-remeasure/k2-cap60-device.json (fpsAvg 50,1 / p95 33,4 ms / janky 0 %).
+Beleg: ~/games/.evidence/m10-fps-pacing-after-verify/k1-blocked.json; Doku:
+docs/lanes/m10-fps-pacing-after-verify.md. Karten: #14367/#14368/#14369 blocked, #14370 done.
