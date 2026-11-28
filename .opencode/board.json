@@ -20254,16 +20254,21 @@
       "id": 14011,
       "title": "m10-passive-math-artifact-fix K2: Abhängige Tests/Leser prüfen + Suite grün",
       "description": "Abnahmekriterium: belegt, dass nichts anderes shots/m10-passive-math-*.json oder generatedAt liest; npm test grün.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T19:08:04Z",
           "by": "build",
           "text": "todo → doing: Leser-Prüfung: grep über tests/src/scripts — keine Datei liest shots/m10-passive-math-*.json oder deren generatedAt (nur Lane-Dokus erwähnen sie). Suite grün."
+        },
+        {
+          "at": "2026-11-28T20:03:14Z",
+          "by": "build",
+          "text": "doing → done: zurückgesetzt von m10-board-hygiene-wip-reset — Lane m10-passive-math-artifact-fix mit e234ea25 erledigt"
         }
       ],
       "created": "2026-11-28T19:07:32Z",
-      "updated": "2026-11-28T19:08:04Z"
+      "updated": "2026-11-28T20:03:14Z"
     },
     {
       "id": 14012,
@@ -20289,16 +20294,21 @@
       "id": 14013,
       "title": "m10-passive-math-artifact-fix K4: Lane-Doku + .lane-done",
       "description": "Abnahmekriterium: docs/lanes/m10-passive-math-artifact-fix.md begründet Variante a mit Belegen; .lane-done committed.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T19:08:41Z",
           "by": "build",
           "text": "todo → doing: K4: .lane-done erstellen."
+        },
+        {
+          "at": "2026-11-28T20:03:14Z",
+          "by": "build",
+          "text": "doing → done: zurückgesetzt von m10-board-hygiene-wip-reset — Lane m10-passive-math-artifact-fix mit e234ea25 erledigt"
         }
       ],
       "created": "2026-11-28T19:07:32Z",
-      "updated": "2026-11-28T19:08:41Z"
+      "updated": "2026-11-28T20:03:14Z"
     },
     {
       "id": 14090,
