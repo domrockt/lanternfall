@@ -19,7 +19,7 @@
 //
 // Nur Messung: keine Änderungen an src/**. Belege: Abnahme-JSON im Repo,
 // Rohdaten/Screenshots nach ~/games/.evidence/m11-proto-device-r2/.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, copyFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 
 const BRIDGE = "http://172.17.0.1:5181";
@@ -103,6 +103,9 @@ let page = browser.contexts()[0].pages()[0];
 const errors = [];
 page.on("pageerror", (e) => errors.push(`pageerror: ${e}`));
 page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
+// Ressourcen-404s getrennt zählen (favicon/manifest-Noise, keine Skript-Fehler)
+const res404 = [];
+page.on("response", (r) => { if (r.status() >= 400) res404.push([r.status(), r.url()]); });
 
 // ---------- Positive Kontrolle: Entry + Stamp -------------------------------
 const probe0 = await page.evaluate(async () => {
@@ -173,9 +176,18 @@ async function meminfoSnapshot() {
     const pid = st2.pid || pidStart;
     if (!pid) return { error: "kein pid" };
     const r = await fetch(`${BRIDGE}/shell?cmd=${encodeURIComponent(`dumpsys meminfo ${pid}`)}`);
-    const t = await r.text();
+    const j = await r.json().catch(() => null);
+    const t = typeof j?.content === "string" ? j.content : "";
     const total = t.match(/TOTAL\s+(\d+)/);
     const gfx = t.match(/Graphics\s+(\d+)/);
+    if (!total) {
+      // /shell erlaubt meminfo nicht — JS-Heap als Fallback (kein GPU-Speicher)
+      const heap = await page.evaluate(() => {
+        const m = performance.memory;
+        return m ? { usedJsHeapMb: Math.round(m.usedJSHeapSize / 1048576), jsHeapLimitMb: Math.round(m.jsHeapSizeLimit / 1048576) } : null;
+      }).catch(() => null);
+      return { pid, note: "dumpsys meminfo via /shell verweigert — JS-Heap-Fallback; GPU-Textur-MB aus renderer.info + Target-Rechnung (K4)", jsHeap: heap };
+    }
     return { pid, totalPssKb: total ? Number(total[1]) : null, graphicsKb: gfx ? Number(gfx[1]) : null };
   } catch (e) { return { error: String(e) }; }
 }
@@ -199,9 +211,17 @@ while (Date.now() < tEnd) {
       try {
         const r = await fetch(`${BRIDGE}/screenshot`, { method: "POST" });
         if (r.ok) {
-          const p = `${EVIDENCE}/stage-${stage}-shot-${Math.round(at / 1000)}s.png`;
-          writeFileSync(p, Buffer.from(await r.arrayBuffer()));
-          shots.push({ at, path: p, bytes: r.headers.get("content-length") });
+          // Bridge antwortet JSON {path, bytes} — PNG liegt im Host-.evidence (shared mount)
+          const j = await r.json().catch(() => null);
+          if (j?.path) {
+            const dst = `${EVIDENCE}/stage-${stage}-shot-${Math.round(at / 1000)}s.png`;
+            try { copyFileSync(j.path, dst); } catch { /* Host-Pfad nicht mountiert */ }
+            shots.push({ at, bridgePath: j.path, bytes: j.bytes, localPath: dst });
+          } else {
+            const p = `${EVIDENCE}/stage-${stage}-shot-${Math.round(at / 1000)}s.png`;
+            writeFileSync(p, Buffer.from(await r.arrayBuffer()));
+            shots.push({ at, path: p });
+          }
         } else notes.push(`screenshot rc=${r.status} bei ${at}ms`);
       } catch (e) { notes.push(`screenshot fail bei ${at}ms: ${e}`); }
     }
@@ -297,6 +317,8 @@ const out = {
   gfxinfo: { before: gfxBefore, after: gfxAfter, jankyPct },
   jsErrors: errors,
   jsErrorCount: errors.length,
+  resource404: res404,
+  resource404Count: res404.length,
   jsMs: sum.jsMs,
   drawCalls: sum.calls,
   triangles: sum.tris,
