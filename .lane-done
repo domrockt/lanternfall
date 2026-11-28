@@ -1,0 +1,22 @@
+Lane m11-port-handbook — DONE (DOKU-ONLY, Plan v2.md T-Karten-Vorbereitung)
+
+Ergebnis: docs/lanes/m11-port-handbook.md — Start-Handbuch für T1 m11-port-fx, T2 m11-port-bosses,
+T3 m11-port-ui (alle nach P3/Dom-OK startbar), Karten #15483–#15485, Commits 5a90196d, 58b11edb, 51c0cd4f.
+
+- K1 Ist-Stand-Map: grep-Beleg (38 direkte Phaser-Imports: scenes 8 / systems 11 / gfx 13 / ui 2 /
+  input 1 / audio 1; nur 3 Dateien berühren die Render-Port-Verträge; src/sim phaser/three-frei) +
+  Tabelle Datei → Port-Kontrakt → Aufwand S/M/L (~30 Einträge).
+- K2 T1/T2-Entwürfe: disjunkte area-Listen (T1 14+6 Dateien, T2 10 Dateien; gegen
+  /home/ai/games/.dispatch/claims.json grep-geprüft — keine Überschneidung, Spawner/Touch/worldgen
+  bewusst ausgespart), Reihenfolge, Tore (5-s-Tablet-Video je Waffe/Evo/Boss; Budget §10:
+  ≤120 DC / ≤250k Tris / JS ≤5 ms), Risiko-Listen (fx-caps/Alpha-Böden M10, BlendMode-Zahlen,
+  Boss-Texeldichte 128 Texel/m, Telegraph-Stufen, Truhe-Reveal-Zeiten).
+- K3 T3-Entwurf + offene Fragen: area gegen src/ui/** + src/scenes/** (13 Dateien + NEU
+  render3d/hud-overlay.ts), Ladescreen mit echtem init-Fortschritt (GameRenderer.init);
+  6 offene Fragen, davon F1–F3 produktentscheidend → nur Verweis an Rhea/Lead (Fragen an Dom.md,
+  dort NICHT selbst eingetragen).
+- Kennzahl für die Einreihung: T1 ≈ 6–7 Karten, T2 ≈ 5–6, T3 ≈ 5–6 (Summe ~16–19 à 45 min);
+  Run.ts-Claim bei T1, Merge-Reihenfolge T1 → T2 → T3 empfohlen.
+
+Kein src-/tests-/assets-Griff (git status sauber, nur Doku + Board). Belege im Repo
+(docs/lanes/m11-port-handbook.md, grep-Befehle zitiert); kein Messlauf nötig (Planung).
