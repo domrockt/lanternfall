@@ -20929,40 +20929,56 @@
       "id": 14414,
       "title": "m10-postwave-smoke-r3 K2: Verify-Sätze mit JSON-Belegen",
       "description": "verify:final 7/7, verify-input 28/28, verify-terrain/-coverage (960/1280/1920, 0 schwarze Fläche, rendererValid), acceptance-count 30/6/6/6/6/2. JSON-Belege nach ~/games/.evidence/m10-postwave-smoke-r3/. Abnahme: alle Sätze PASS oder als Befund mit Severity notiert.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T20:47:50Z",
           "by": "build",
           "text": "todo → doing: Start: verify-Sätze auf main 821ddfd7."
+        },
+        {
+          "at": "2026-11-28T20:54:22Z",
+          "by": "build",
+          "text": "doing → done: PASS: verify:final 7/7, verify:input 29/29, terrain 0 schwarze Flaeche 960/1280/1920 rendererValid, acceptance 30/6/6/6/6/2. Commit c66a5d3e."
         }
       ],
       "created": "2026-11-28T20:47:01Z",
-      "updated": "2026-11-28T20:47:50Z"
+      "updated": "2026-11-28T20:54:22Z"
     },
     {
       "id": 14415,
       "title": "m10-postwave-smoke-r3 K3: Flake-Spotcheck m10-flake-sweep EINMAL",
       "description": "node scripts/m10-flake-sweep.mjs EINMAL als Diagnose (kein 3x-Lauf; 18:58 war 3x sauber). Ergebnis als JSON nach ~/games/.evidence/m10-postwave-smoke-r3/. Abnahme: Ergebnis dokumentiert, Auffälligkeiten als Befund.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T20:51:19Z",
           "by": "build",
           "text": "todo → doing: Flake-Spotcheck EINMAL als Diagnose."
+        },
+        {
+          "at": "2026-11-28T20:54:22Z",
+          "by": "build",
+          "text": "doing → done: PASS: Flake-Sweep 1x, 3 Laeufe, 8034 Ausfuehrungen, 0 FAILs. Commit 45b7ffd8."
         }
       ],
       "created": "2026-11-28T20:47:01Z",
-      "updated": "2026-11-28T20:51:19Z"
+      "updated": "2026-11-28T20:54:22Z"
     },
     {
       "id": 14416,
       "title": "m10-postwave-smoke-r3 K4: Befundliste + Bedarfsmeldungen + .lane-done",
       "description": "Befunde mit Severity + Datei-/Hebel-Pointer in docs/lanes/m10-postwave-smoke-r3.md; FAILs als Bedarfsmeldung in ~/games/.dispatch/requests.md (Fix-Jobs schneidet Dora); .lane-done anlegen und committen. Abnahme: Doku vollständig, requests.md aktualisiert, .lane-done committed.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T20:54:22Z",
+          "by": "build",
+          "text": "todo → done: PASS: Befundliste 1 INFO + 3 LOW, kein FAIL. Commit 0b904e24. Lane abgeschlossen (.lane-done). Board-Race-Reset durch parallele Lanes hiermit korrigiert."
+        }
+      ],
       "created": "2026-11-28T20:47:01Z",
-      "updated": "2026-11-28T20:47:01Z"
+      "updated": "2026-11-28T20:54:22Z"
     }
   ]
 }
