@@ -1,27 +1,26 @@
-## Lane m10-fx-medium-cap — FERTIG (2026-11-28, Versuch 3)
+Lane m10-fps-pacing-after-verify — BLOCKED (K1 Preflight (c)+(d)), belegt in
+~/games/.evidence/m10-fps-pacing-after-verify/k1-blocked.json.
 
-Ziel: janky-remeasure K4 Hebel 2 — ADD-/Partikel-Caps des medium-Tiers senken.
+POSITIV (erstmals nach 5x blockiertem Vorgänger):
+- (a) Fix 329b58d6 ist Ancestor von HEAD (rc=0).
+- (b) published lanternfall-latest.apk enthält den Fix: Bundle-Stamp b7155a27
+  20:16:48Z (erwartet), Ancestry 329b58d6 rc=0, minifizierte Fix-Signatur
+  `function Ue(e,t=1){return t===1&&e>17?1:1/0}` in gfx-9V83gdsN.js,
+  Run-Chunk md5 = .apkbuild/dist (71e715d2…).
+- /install ohne lane-Parameter: HTTP 200 Success (lief 2x — Duplikat nach
+  Agent-Server-Neustart, ehrlich vermerkt, identisches APK, kein 3. Versuch).
 
-Ergebnis:
-- K2-Caps wirksam und belegt (Vorher/Nachher im M25-Fenster, Host-Harness mit
-  Geräteknoten-Emulation, medium-Tier aktiv, Renderer-String emuliert
-  "Adreno (TM) 710", Belege ~/games/.evidence/m10-fx-medium-cap/ + Spiegel shots/):
-  fxActive Max 139 → 79 (hart am Cap 80), fxMean dichte Fenster 114 → 54–63 (−45 %),
-  fxActive-Median natural 34 → 65 (Ziel ≤ 80 erfüllt), Partikel-Max 240 → 156 (−35 %).
-- Janky > 16,7 ms auf dem Host-Proxy UNVERÄNDERT (37,0 % → 37,3 %, p95 16,8 ms):
-  die Frame-Arbeit liegt am Host knapp über der Deadline, unabhängig von FX-Last —
-  Host-janky ist kein belastbarer Proxy für das Gerätetor. Janky-Urteil bleibt bei
-  den Geräte-Lanes + Pacing-Hebel 1 (m10-fps-pacing-timestep, disjunkt).
-- Rest-Hebel dokumentiert (particlesPerHit-Wiring in CombatSystem — fremd geclaimt,
-  glowSlotCapForQuality, Damage-Numbers-Cap, DEVICE_MAX_PARTICLES 240→160).
+BLOCKER:
+- (d) Geräte-Build weiter 11f929c7: Incremental-Install beendet den
+  WebView-Prozess; der neue Build lädt erst beim nächsten App-Start.
+- (c) Spieler-Sperre aktiv: /launch → 409 DOM_SPIELT (letzte Tablet-Eingabe
+  247 s < 10 min, dom_playing=true 20:45:32Z) — Neustart verboten.
 
-Fix-Umfang (K2, c2c0ef9c): quality.ts medium maxFxSprites 140→80, maxAddArea
-9216→4096, particlesPerHit 14→10, maxParticles neu (160 medium), Spawn-Gates am
-Tier geklemmt; config.ts DEVICE_MAX_FX_ACTIVE 140→80; HIGH bitgleich (Tests
-fx-medium-cap.test.ts, Suite 2551/2551 grün, Build grün).
+BEDARF (requests.md 20:46Z): Eingabe-Ruhe abwarten, dann /launch (kein erneutes
+/install — APK ist installiert), Telemetrie auf b7155a27 prüfen, Job EINMAL
+neu anstoßen. K2 (10-min-Lauf, flock -w 1800, Ziel
+~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json) und K3 (Tor:
+janky<10% ∧ fpsAvg>=60 ∧ p95<=16ms vs Vorher 50,1/33,4/0%) sind vorbereitet.
 
-Messweg: Versuch 3b verworfen (Init-Script fälschte UNMASKED_VENDOR 0x9245 statt
-UNMASKED_RENDERER_WEBGL 0x9246 → beide Proben im HIGH-Tier), Fix 9663d188,
-Versuch 3c gültig (LOCK ok 20:18Z, before+after in einem Lock-Block).
-
-Karten: #13559 K1, #13560 K2, #13561 K3, #13562 K4 — alle committet.
+Karten: #14367 K1 blocked, #14368 K2 blocked, #14369 K3 blocked, #14370 K4 done.
+Kein Polling/Warten gemäß Lehre 20:01/20:08Z.
