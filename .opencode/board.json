@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15551,
+  "next": 15635,
   "cards": [
     {
       "id": 1,
@@ -23089,6 +23089,58 @@
       ],
       "created": "2026-11-28T22:22:51Z",
       "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15631,
+      "title": "m11-sim-parity-guard K1: Parity-Skript scripts/m11-sim-parity.mjs",
+      "description": "Determinismus-Guard für die Sim-Kette (S0 m11-split → S1 m11-split-units → S2 m11-split-events → wartende systems-2/3). 3 Seeds × 2 Läufe über die Kette (Muster m10-worldview-anchor-spawner), E2E ~700 s sim-time @ timeScale 30, sim-exakte Marken (Spawn-Marken via Spawner.spawnAt-Patch, Boss-Warn/Defeat-Dauern), bitweiser Vergleich der Marken je Seed. Beleg-JSON in ~/games/.evidence/m11-sim-parity-guard/. AKZEPTANZ: JSON existiert, 3 Seeds je bitgleich ODER dokumentierte Divergenz; kein flock (kein FPS-Ziel).",
+      "column": "doing",
+      "assignee": "m11-sim-parity-guard",
+      "notes": [
+        {
+          "at": "2026-11-28T23:27:40Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Parity-Skript scripts/m11-sim-parity.mjs (Muster m10-worldview-spawner) bauen"
+        }
+      ],
+      "created": "2026-11-28T23:27:37Z",
+      "updated": "2026-11-28T23:27:40Z"
+    },
+    {
+      "id": 15632,
+      "title": "m11-sim-parity-guard K2: Suite-Fixture tests/sim-parity-guard.test.ts",
+      "description": "npm-test-Fixture: kurzer Live-Parity-Lauf (1 Seed × 2 Reps, kurze sim-time) über das K1-Skript + harte Marken-Assertions (marks bitgleich, >0, Boss-Events bitgleich). Suite bleibt grün (gezielter vitest-Run + einmal npm test vor Commit). AKZEPTANZ: Test grün in Suite, tsc rc=0.",
+      "column": "doing",
+      "assignee": "m11-sim-parity-guard",
+      "notes": [
+        {
+          "at": "2026-11-28T23:33:05Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Suite-Fixture tests/sim-parity-guard.test.ts (kurzer Live-Lauf 1 Seed x 2 Reps)"
+        }
+      ],
+      "created": "2026-11-28T23:27:37Z",
+      "updated": "2026-11-28T23:33:05Z"
+    },
+    {
+      "id": 15633,
+      "title": "m11-sim-parity-guard K3: Divergenz-Befund + Fix-Empfehlungen (falls Divergenz)",
+      "description": "Bei Divergenz im K1/K2-Lauf: Ursache auf Datei/Hebel eingrenzen (worldView-Leser im Sim-Pfad, RNG-Streams, frame-count-abhängige Budgets) und Fix-Empfehlungen mit Datei + erwartetem Gewinn in der Lane-Doku schreiben — NICHT selbst in belegte Dateien greifen (systems-movement.ts/Spawner.ts laufen in eigenen Lanes, systems-combat/waves in der Queue). Bei bitgleichem K1-Verdict: Karte schließt mit 'keine Divergenz, Guard grün'.",
+      "column": "todo",
+      "assignee": "m11-sim-parity-guard",
+      "notes": [],
+      "created": "2026-11-28T23:27:37Z",
+      "updated": "2026-11-28T23:27:37Z"
+    },
+    {
+      "id": 15634,
+      "title": "m11-sim-parity-guard K4: Doku + Belege + .lane-done",
+      "description": "docs/lanes/m11-sim-parity-guard.md mit Methodik, Verdict, Befunden + Abnahme-Shot (shots/m11-sim-parity-*, Beleg-JSON in ~/games/.evidence/m11-sim-parity-guard/) + .lane-done (5-10 Zeilen Summary). AKZEPTANZ: Doku committet, .lane-done am Worktree-Root, git status enthält keine Lane-Reste.",
+      "column": "todo",
+      "assignee": "m11-sim-parity-guard",
+      "notes": [],
+      "created": "2026-11-28T23:27:37Z",
+      "updated": "2026-11-28T23:27:37Z"
     }
   ]
 }
