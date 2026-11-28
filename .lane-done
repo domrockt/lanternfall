@@ -1,3 +1,31 @@
+Lane m11-v1-baseline — v1-Referenz-Messwerte gepinnt (Dom 20:40Z Punkt 1), Stand 21:38Z.
+
+ERLEDIGT + COMMITTED (Branch m11-v1-baseline):
+- ccb07449 #14629 K1: Instrumente-Inventar (Determinismus, Korridor, Fullrun-Guard, Golden-Frame) — nur konsumiert, 0 Zeilen in fremden Skripten geändert.
+- 459544f7 + 7b0cece6 #14630 K2: scripts/m11-v1-baseline.mjs (NEU) + vier Baseline-JSONs in docs/baselines/:
+  * m11-v1-determinism.json   — deterministic=true, 3 Seeds (101/202/404) x 2 Reps bitgleich, je 120 Marken, 0 JS-Fehler
+  * m11-v1-balance-corridor.json — full, accepted=true, Endlevel 32-35 (Korridor 25-40), 0 unbekannte Violations
+  * m11-v1-fullrun-guard.json — passed=true: 6/6 Bosse ±2s, 6 Truhen, Sieg dawn, Level 34, 3349 Kills, Heap 64.0→48.3 MB (-24,5%), 0 JS-Fehler
+  * m11-v1-golden-frame.json  — nur Kopie von shots/m10-golden-frame-baseline.json (Hashes 9d3f3b2a/b4555df0/a9f247a9 je Seed)
+  Jede Datei mit Meta: mainCommit (459544f7), generatedAt 21:35Z, Renderer-String "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)" (kein SwiftShader).
+- 2f312f0a #14632 K4: docs/lanes/m11-v1-baseline.md — Ist-Werte, M11-Gate-Nutzung (m11-proto/split/gate vergleichen dagegen), Befunde.
+
+OFFEN (blockiert, nicht lane-lösbar):
+- #14631 K3 tests/v1-baseline.test.ts ist FERTIG und grün (4/4 Vitest, tsc OK, Datei im Worktree untracked
+  + Backup ~/games/.evidence/m11-v1-baseline/v1-baseline.test.ts), aber commit-blocked:
+  claimcheck ordnet tests/** an m11-split zu (Bedarf in .dispatch/requests.md 21:37Z gemeldet).
+  Nach Claim-Klärung: Datei committen (M6-m11-v1-baseline: #14631 ...).
+
+Befunde (Details in der Lane-Doku): Renderer-Probe 2x transienter Browser-Crash → Retry-Loop;
+Korridor-Lauf 1x Boot-Timeout unter Parallel-Lane-Last, Retry sauber; stale-Kopie-Schutz eingebaut;
+Guard will --out <pfad> (space), nicht --out=<pfad>.
+
+Verlauf: 4 Instrumente liefen einmal unter flock /home/ai/games/.lf-perf.lock (gesamter Baseline-Lauf),
+kein Polling, Logs in ~/tmp/m11-v1-baseline/ + ~/games/.evidence/m11-v1-baseline/baseline-run.log.
+
+
+---
+
 # m11-0 — Lane abgeschlossen (2026-11-28T21:5xZ)
 # Marker-Datei: bewusst NICHT nach main committet (Praezedenz 44fc3747: ".lane-done gehoert nicht nach main"),
 # sie wird von 7 M11-Lanes als Glob geclaimed (claimcheck wuerde blockieren).
