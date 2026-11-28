@@ -127,6 +127,25 @@ describe("SimEventRing: Vertrag", () => {
     expect(() => new SimEventRing(0)).toThrow(RangeError);
     expect(DEFAULT_SIM_EVENT_CAPACITY).toBeGreaterThan(0);
   });
+
+  it("Drain-Vertrag (K1): push während des Drains wirft RangeError — Snapshot-Bound", () => {
+    const ring = new SimEventRing(4);
+    ring.pushLevelUp(1, 1);
+    ring.pushLevelUp(2, 2);
+    const seen: number[] = [];
+    expect(() =>
+      ring.drain({
+        onSimEvent: (e) => {
+          seen.push(e.tick);
+          ring.pushLevelUp(99, 9); // Verstoß gegen den Drain-Vertrag
+        },
+      }),
+    ).toThrow(RangeError);
+    // Snapshot-Bound: das while-drain gepushte Event verlängert das Drehen NICHT.
+    expect(seen).toEqual([1, 2]);
+    // Ring ist konsistent geleert (der Verstoß wird laut gemeldet, nicht still).
+    expect(ring.count).toBe(0);
+  });
 });
 
 // ── 2. SimView (Anker + nur-lesende Sicht) ───────────────────────────────────
@@ -213,6 +232,15 @@ describe("Sim-Import-Guard: src/sim/** (m11-split-events K4)", () => {
       .filter((m) => m.startsWith("src/sim/"))
       .filter((m) => /\bworldView\b/.test(stripComments(modMap[m])));
     expect(offenders).toEqual([]);
+  });
+
+  it("src/sim/view.ts hat keinen Ring-/Push-Pfad (Adapter-Zusicherung, K1)", () => {
+    const viewSrc = modMap["src/sim/view.ts"];
+    expect(viewSrc).toBeDefined();
+    // Die SimView konsumiert nichts und schreibt nie in einen SimEventRing —
+    // sie importiert den Ring nicht einmal (nur der Adapter dreht den Ring).
+    expect(viewSrc).not.toContain("SimEventRing");
+    expect(viewSrc).not.toMatch(/\bpush[A-Z]/);
   });
 });
 
@@ -307,6 +335,18 @@ describe("SimEventAdapter: Doppeltest gegen beide Renderer-Interfaces", () => {
     tel.reset();
     expect(tel.total).toBe(0);
     expect(tel.lastTick).toBe(-1);
+  });
+
+  it("Adapter pusht nie in den Ring (Zusicherung zum Drain-Vertrag, K1)", () => {
+    const ring = new SimEventRing();
+    feed(ring);
+    const pushedBefore = ring.pushed;
+    new SimEventAdapter(new RecorderRenderer()).drain(ring);
+    expect(ring.count).toBe(0);
+    // Wäre während des Adapter-Drains auch nur ein Event in den Ring
+    // geschrieben worden, hätte der Vertragswächter oben einen RangeError
+    // geworfen — `pushed` unverändert belegt zusätzlich: kein Push.
+    expect(ring.pushed).toBe(pushedBefore);
   });
 
   it("1 Ereignis = genau 1 Renderer-Aufruf (Ring-Vertrag am Adapter)", () => {
