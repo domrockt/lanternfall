@@ -73,17 +73,25 @@ export function readNavigatorGamepad(): GamepadSnapshot | null {
  * (read*-Pfad), damit alle Szenen bereinigte Achsen sehen und die Deadzone-
  * Remap in `InputState` unverändert auf stabilen Werten arbeitet:
  *
- * - Engage erst oberhalb STICK_ENGAGE_DEADZONE (radial, 28 %),
- * - Freigabe erst unterhalb STICK_RELEASE_DEADZONE (18 %) — im Band bleibt
+ * - Engage erst oberhalb STICK_ENGAGE_DEADZONE (radial, 34 %),
+ * - Freigabe erst unterhalb STICK_RELEASE_DEADZONE (20 %) — im Band bleibt
  *   der Stick engaged (kein Ein/Aus-Zittern an der Kante),
  * - engaged: Ausgabe ist der auf den Sektor-Mittelpunkt gerasterte
  *   EINHEITSVEKTOR (Sektorbreite 45°, Hysterese-Marge 5,625°) — derselbe
  *   Wert, den das D-Pad via normalizeVector liefert (Diagonale √2/2),
  *   damit Stick und D-Pad konsistente Einheitsvektoren geben,
  * - nicht engaged: exakt (0, 0) — kein Drift/Rauschen im Stillstand.
+ *
+ * m11-input-touch-feel K3: Engage 0.28 → 0.34. Grund (before.json, echte
+ * cleanStickSample-Ketten): Drift-Stream base 0.20 erzeugte 161/300 false
+ * moves, base 0.25 sogar 297/300 — die max. Rausch-Länge des 0.20-Streams
+ * liegt bei 0.3245, erst Engage 0.34 eliminiert sie sicher (Testgrenzen: >
+ * 0.222 Rausch-Stream, ≤ 0.4 Half-Push-Test). Release 0.18 → 0.20 verbreitert
+ * das Hysterese-Band auf 0.14 (weniger Ein/Aus-Zittern bei Teil-Push, before:
+ * holdInBand 0 bleibt 0). Half-Push 0.4 engagiert weiterhin (0.4 ≥ 0.34).
  */
-export const STICK_ENGAGE_DEADZONE = 0.28;
-export const STICK_RELEASE_DEADZONE = 0.18;
+export const STICK_ENGAGE_DEADZONE = 0.34;
+export const STICK_RELEASE_DEADZONE = 0.2;
 /** Sektor-Hysterese-Marge: 5,625° (ein Achtel der 45°-Sektorbreite). */
 export const STICK_SECTOR_MARGIN = Math.PI / 32;
 /** 8 Richtungen (Sektorbreite 45°), Sektormittelpunkte bei k*45°. */

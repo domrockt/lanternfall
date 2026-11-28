@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15546,
+  "next": 15551,
   "cards": [
     {
       "id": 1,
@@ -22954,6 +22954,141 @@
       ],
       "created": "2026-11-28T23:06:55Z",
       "updated": "2026-11-28T23:10:29Z"
+    },
+    {
+      "id": 15546,
+      "title": "m11-input-touch-feel K1: Ist-Matrix Touch+Gamepad-Feel (before.json)",
+      "description": "Headless-Zahlenmatrix der reinen Funktionen (TouchControls/Gamepad): Sektor-Wechsel bei Wobble ±3/±5/±10°, Deadzone-px @640/1920/3840, Knauf-Geometrie, Gamepad-Nullpunkt-Zittern + Sweep-Latenz. Abnahme: before.json mit Zahlen aus echten Funktionsaufrufen (kein Schätzwert), abgelegt unter ~/games/.evidence/m11-input-touch-feel/before.json.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:22:56Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Messskript (reine Funktionen, headless) + before.json"
+        },
+        {
+          "at": "2026-11-28T22:29:50Z",
+          "by": "build",
+          "text": "K1 erledigt: before.json (echte Funktionsaufrufe, headless) unter ~/games/.evidence/m11-input-touch-feel/before.json; Baseline in docs/lanes/m11-input-touch-feel.md. Befunde: Touch-Kante 8 Toggles, ±10°-Flapping 49, Gamepad-Drift 0.20→161/300. Commit folgt in Lane."
+        },
+        {
+          "at": "2026-11-28T22:36:54Z",
+          "by": "build",
+          "text": "[Supervisor 22:40Z bestätigt] Mess-Skript-Loop beendet: letzter Lauf lieferte die Matrix (echte TouchControls-Klasse + echte Gamepad-Funktionen). before.json/k2.json unter ~/games/.evidence/m11-input-touch-feel/ valide; K1-Doku ist committed (269c3f85). Keine weiteren Edits am Skript."
+        },
+        {
+          "at": "2026-11-28T23:12:32Z",
+          "by": "build",
+          "text": "[Supervisor 22:47Z K1-Punkt] before.json vollständig (touch: constants/deadzonePx/knobGeometry/wobble/edge/rotationLag/sanity; gamepad: constants/still/edge/sweep/dither) und liegt als Beleg unter ~/games/.evidence/m11-input-touch-feel/before.json. Commit als eigener K1-Commit existiert: 269c3f85 (Doku mit Baseline-Tabelle). shots/*.json ist .gitignore-blockiert (shots/*), git add scheitert; -f laut Lane-Regel verboten → Beleg verbleibt im Evidence-Dir, Pfad in der Lane-Doku referenziert."
+        },
+        {
+          "at": "2026-11-28T23:19:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15546, Merge branch m11-input-touch-feel (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T23:12:32Z"
+    },
+    {
+      "id": 15547,
+      "title": "m11-input-touch-feel K2: TouchControls justen (Hysterese/Deadzone-Feel)",
+      "description": "src/input/TouchControls.ts: Sektor-Hysterese + Deadzone-Kanten-Hysterese so, dass Wobble ≤5° 0 Sektor-Wechsel auslöst und Volldrehung ≤1 Frame Latenz behält; Deadzone-Kante flackert nicht (0↔Richtung). Abnahme: after.json zeigt beide Kriterien; je Änderung Vorher/Nachher-Zahl; fremde Tests (tests/touch-joystick-feel.test.ts) bleiben grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:36:55Z",
+          "by": "build",
+          "text": "todo → doing: K2 umgesetzt: Kanten-Hysterese (TOUCH_RELEASE_DEADZONE_FRACTION 0.6) in TouchControls.ts; Beleg k2.json: Kanten-Toggles 16→1, Wobble ±5° 0, Lag 1 Frame; 33 Touch-Tests grün. Commit-Gate läuft."
+        },
+        {
+          "at": "2026-11-28T22:37:26Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 64c55ada: Kanten-Hysterese TOUCH_RELEASE_DEADZONE_FRACTION=0.6. Beleg k2.json (echte Klasse): Kanten-Toggles 16→1 (Rest = Serien-Start-Engage), Wobble ±5° 0→0, Volldrehung-Lag 1/1/1/0→1/1/1/0. Gate PASS (tsc rc=0, 33 Tests grün, Build 422ms, Scope ok)."
+        },
+        {
+          "at": "2026-11-28T23:17:17Z",
+          "by": "build",
+          "text": "review → done: lane #15177, Commit 64c55ada, Gate PASS, Zahlenbeleg in Lane-Doku (Kanten-Toggles 16→1, Wobble ±5° 0, Lag 1 Frame)"
+        }
+      ],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15548,
+      "title": "m11-input-touch-feel K3: Gamepad-Stick-Feel justen (Engage/Release)",
+      "description": "src/input/Gamepad.ts: STICK_ENGAGE/RELEASE_DEADZONE gegen Nullpunkt-Zittern und ruckelige Richtungswechsel justen (STICK_SECTOR_MARGIN ist testfixiert π/32). Abnahme: Zahlenbeleg before/after (false-engages, Edge-Toggles, Sweep-Latenz) aus echten cleanStickSample-Aufrufen; tests/gamepad-stick-feel.test.ts bleibt grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:37:26Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Gamepad Engage/Release justen. Analyse: Engage 0.28 > max Rausch-Länge des 0.20-Drift-Streams (0.3245) erforderlich → Engage 0.34 (Test-Grenzen: >0.222, ≤0.4 Half-Push); Release 0.20 (Band 0.14). after.json als Beleg."
+        },
+        {
+          "at": "2026-11-28T22:38:57Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 6f5abbce: Engage 0.28→0.34, Release 0.18→0.20 (Band 0.14). Beleg after.json: false moves base 0.20 161→0, base 0.25 297→280 (Grenze dokumentiert), Band-Halten 0, Sweep-Lag 1/1/0 unverändert, Half-Push 0.4 engagiert (13 Tests grün). Gate PASS."
+        },
+        {
+          "at": "2026-11-28T23:17:17Z",
+          "by": "build",
+          "text": "review → done: lane #15178, Commit 6f5abbce, Gate PASS, Zahlenbeleg in Lane-Doku (false moves 161→0, Band 0.14, Half-Push ok)"
+        }
+      ],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15549,
+      "title": "m11-input-touch-feel K4: Overlay-Sichtbarkeits-Shots @3 Auflösungen",
+      "description": "Joystick/Pause-Overlay-Geometrie bei 3 Auflösungen als Screenshots (min alpha 0.85, Ränder, keine HUD-Überlappung) + art-director-Note. Abnahme: 3 Shots + Note in der Lane-Doku referenziert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:38:57Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Overlay-Shots @3 Auflösungen (Joystick+Pause: min alpha 0.85, Ränder, HUD-Überlappung) + art-director-Note."
+        },
+        {
+          "at": "2026-11-28T23:12:32Z",
+          "by": "build",
+          "text": "[Supervisor 22:47Z] Capture-Lauf war fertig kurz vor dem Kill: 3 Shots + overlay-visibility.json, JS-Fehler 0. Nach Skript-Fix (Scene-Walk) nochmal EIN Lauf: 360p/720p/1080p je Stick im Canvas, Pause sichtbar+im Canvas, keine Überlappung, 0 JS-Fehler. art-director-Abnahme läuft."
+        },
+        {
+          "at": "2026-11-28T23:17:17Z",
+          "by": "build",
+          "text": "doing → review: K4 committed 99a6de96: 3 Overlay-Shots (shots/abnahme/m11-input-touch-overlay-{360p,720p,1080p}.png) + Geometrie-Checks (Stick/Pause im Canvas, keine Überlappung, 0 JS-Fehler) + art-director PASS (2 nicht-blockierende Hinweise: Knauf-Klemmung, Pause-Spalt — beide test-fixiert, als offene Punkte dokumentiert)."
+        },
+        {
+          "at": "2026-11-28T23:17:17Z",
+          "by": "build",
+          "text": "review → done: lane #15179, Commit 99a6de96, art-director PASS, 3 Shots in git"
+        }
+      ],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T23:17:17Z"
+    },
+    {
+      "id": 15550,
+      "title": "m11-input-touch-feel K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-input-touch-feel.md: Tabelle Parameter → Vorher/Nachher → Messgröße; Belegpfade; offene Punkte. Abnahme: Doku committed, .lane-done im Worktree-Root committed (5–10 Zeilen Summary + Messwerte).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:17:17Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: Doku-Finalisierung (Tabelle Parameter→Vorher/Nachher, Fazit, offene Punkte) + .lane-done."
+        },
+        {
+          "at": "2026-11-28T23:19:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15550, Merge branch m11-input-touch-feel (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-28T22:22:51Z",
+      "updated": "2026-11-28T23:17:17Z"
     }
   ]
 }
