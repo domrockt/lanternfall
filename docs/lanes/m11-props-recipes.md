@@ -76,7 +76,9 @@ Job-IDs (alle submitted 22:33Z): moor-set-deko 3194 · ruinen-set-steine 979b ·
 | ruinen-grab | 2982 (done, 205 s) | `.../done/20261128-223354-ruinen-grab-2982/ruinen-grab.glb` | `.../ruinen-grab_contact.png` | 1500/1500 OK | 4/5 PASS |
 | ruinen-obelisk | 23e9 (done, 386 s) | `.../done/20261128-223354-ruinen-obelisk-23e9/ruinen-obelisk.glb` | `.../ruinen-obelisk_contact.png` | 1500/1500 OK | 2/5 FAIL → v2 (c3b4) |
 | ruinen-torbogen | 5ce0 (done) | `.../done/20261128-223354-ruinen-torbogen-5ce0/ruinen-torbogen.glb` | `.../ruinen-torbogen_contact.png` | 1499/1500 OK | 2/5 FAIL → v2 (dd1a) |
-| ruinen-set-steine | 979b (done, 340 s) | `.../done/20261128-223354-ruinen-set-steine-979b/ruinen-set-steine.glb` | `.../ruinen-set-steine_contact.png` | **906684 gesamt (9 Objekte, ~100k je) — §7.2 FAIL** | 3/5 FAIL → v2 (1261) |
+| ruinen-obelisk v2 | c3b4 (done, 404 s) | `.../done/20261128-231731-ruinen-obelisk-c3b4/ruinen-obelisk.glb` | `.../ruinen-obelisk_contact.png` | 1500/1500 OK | **2/5 FAIL** (Kippung + Bodenebene asset-seitig, unverändert) |
+| ruinen-torbogen v2 | dd1a (done, 108 s) | `.../done/20261128-231731-ruinen-torbogen-dd1a/ruinen-torbogen.glb` | `.../ruinen-torbogen_contact.png` | 1500/1500 OK | **4/5 PASS** |
+| ruinen-set-steine v2 | 1261 (done, 333 s) | `.../done/20261128-231731-ruinen-set-steine-1261/ruinen-set-steine.glb` | `.../ruinen-set-steine_contact.png` | **967294 gesamt — §7.2 FAIL (worker-seitig)** | **4/5 PASS** optisch (9/9 identifizierbar; Budget separat) |
 | moor-baum-totholz v2 | 1779 (done) | `.../done/20261128-225442-moor-baum-totholz-1779/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2799/2800 OK | **4/5 PASS** |
 | moor-findling v2 | d2b6 (done) | `.../done/20261128-225442-moor-findling-d2b6/moor-findling.glb` | `.../moor-findling_contact.png` | 1498/1500 OK | 2/5 FAIL (Versuch verbraucht, s. u.) |
 | moor-set-deko | 3194 | **FAILED** 22:45Z | — | — | — |
@@ -102,8 +104,32 @@ Das Set-GLB enthält alle 9 Objekte als EIN gemergtes Mesh mit 906.684 Dreiecken
 
 Belege: `~/games/.evidence/m11-props-recipes/` (außerhalb des Repos).
 
+### Finale Abnahme (art-director, Runde 3, 00:0xZ)
+
+| Rezept | finale Note | Urteil |
+|--------|-------------|--------|
+| moor-laternenpfahl | 4/5 | PASS (55c9) |
+| moor-baum-totholz | 4/5 | PASS nach 1 Korrektur (v2 1779) |
+| moor-findling | 2/5 | FAIL nach 1 Korrektur (Kugelform + blasse Steinfarbe) — Versuche erschöpft |
+| ruinen-grab | 4/5 | PASS (2982) |
+| ruinen-torbogen | 4/5 | PASS nach 1 Korrektur (v2 dd1a: Zerstörung klar, Symbole weg, Moos gedeckt) |
+| ruinen-obelisk | 2/5 | FAIL nach 1 Korrektur (Kippung ~30-40° + dunkle Bodenebene, beides asset-seitig im GLB) — Versuche erschöpft |
+| ruinen-set-steine | 4/5 optisch | PASS (9/9 Objekte identifizierbar, blaue Disk weg) — ABER §7.2-Dreieckbudget FAIL (worker-seitig, s. o.) |
+| moor-set-deko | — | FAILED im Worker (kein zweiter submit per Regel) |
+
+**Gesamturteil: NICHT BESTANDEN als Vollabnahme (4/7 bewerteter Rezepte PASS).** Abnahmefähig: Laterne, Baum v2, Grab, Torbogen v2 + Set v2 (optisch, mit Budget-Caveat). Defekte mit ausformulierten Korrektur-Formulierungen im art-director-Bericht: moor-findling, ruinen-obelisk (Fix = Mesh-Ausrichtung geradeziehen + Ground-Plane aus dem GLB-Export entfernen, asset-seitig, geringer Aufwand).
+
+## Bilanz
+
+- 8 schema-valide Rezepte (24 Objekte) in `assets/recipes/props/` — Pfade siehe oben. Schema-Valide belegt (alle 8 durch die Schmiede angenommen; 7 done, 1 worker-Fehler).
+- 15/24 Objekte als Schmiede-Ergebnis belegt (.glb + Kontaktbogen + Dreieckzahl): 6 Singles + 9 Set-Objekte. Nicht belegt: die 9 Objekte des moor-set-deko (Worker-Fehler) — Bedarf in `~/games/.dispatch/requests.md`.
+- art-director-Noten mit Pfaden: siehe Tabellen oben; Beleg-JSONs in `~/games/.evidence/m11-props-recipes/`.
+- Kein GLB/Sheet ins Repo kopiert (Ergebnisse bleiben Vorschau in `.assetforge/done/`).
+- GLBs/Sheets NICHT ins Repo kopiert (Muster m11-assets-figures K4 eingehalten).
+
 ## Offene Punkte
 
-- `kind: "set"`-Job moor-set-deko (3194) schlug mit AssetFurnace-Run-Error fehl (siehe Fehlerfall). Klarung nötig: Ist `kind: "set"` auf dem Worker überhaupt produktionsreif? (Bedarf in `~/games/.dispatch/requests.md`.)
-- 15/24 Objekte belegt, sobald ruinen-obelisk/ruinen-torbogen done sind → dann 16/24; das fehlende Moor-Set (9 Objekte) hält die 24er-Grenze verletzt, bis Ersatz geregelt ist.
-- Bäume: „chunky branches" kam nicht an (dünnere Äste als gewünscht) — für künftige Baum-Rezepte schärfen.
+- `kind: "set"`-Job moor-set-deko (3194) schlug mit AssetFurnace-Run-Error fehl (siehe Fehlerfall). Klarung nötig: Ist `kind: "set"` auf dem Worker für glowing/heikle Beschreibungen robust? (Bedarf in `~/games/.dispatch/requests.md`.)
+- Set-Dreieckbudget: `finish` wird bei kind:set nicht erzwungen (906k/967k statt ~13,5k gesamt) + verstreute GLB-Anordnung — Lead-Hebel forge_worker.py/split-Pfad (Bedarf eingetragen).
+- moor-findling und ruinen-obelisk: finale Note < 4, Versuche erschöpft; konkrete Korrektur-Formulierungen liegen im art-director-Bericht vor (Finale Abnahme) und im Rezept-Verlauf in git.
+- Bäume: „chunky branches" kam in Runde 1 nicht an; die v2-Formulierung („keep their width along the whole length, blunt rounded cut-off tips") wirkt — für künftige Baum-Rezepte übernehmen.
