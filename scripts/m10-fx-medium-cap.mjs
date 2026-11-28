@@ -51,7 +51,10 @@ const FAKE_SCRIPT = `(() => {
     if (!proto) return;
     const orig = proto.getParameter;
     proto.getParameter = function (p) {
-      if (p === 0x9245 || p === 0x1f01) return ${JSON.stringify(FAKE_RENDERER)};
+      // 0x9245 = UNMASKED_VENDOR_WEBGL, 0x9246 = UNMASKED_RENDERER_WEBGL
+      // (gelesen von config.isDeviceNode/classifyDeviceClass und
+      // lf-renderer.getRendererString), 0x1f01 = RENDERER.
+      if (p === 0x9245 || p === 0x9246 || p === 0x1f01) return ${JSON.stringify(FAKE_RENDERER)};
       return orig.call(this, p);
     };
   };
