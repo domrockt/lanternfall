@@ -80,3 +80,4 @@ dann sichtbar).
 ## Merge auf main (2026-11-28, Merge c826918a)
 
 - #14964 K2: Baseline-Metadaten nach Rebase aktualisiert (mainCommit 459544f7 -> 4ee5085d, Rebase-Äquivalent, Fix-Commit aadd0593); Guard-Test 4/4 grün auf main; Kontroll-Screenshots shots/merge-m11-v1-baseline-check-960.png + -1280.png sauber (Commit 49055338).
+- #14966 K4: .lane-done nach Merge aus main entfernt (Merge-Commit c826918a enthält die Entfernung); Lane-Karten #14963-#14966 auf main-Board neu angelegt (lane #14629-#14632).
