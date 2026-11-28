@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14174,
+  "next": 14218,
   "cards": [
     {
       "id": 1,
@@ -20454,6 +20454,75 @@
       ],
       "created": "2026-11-28T19:37:36Z",
       "updated": "2026-11-28T19:38:52Z"
+    },
+    {
+      "id": 14214,
+      "title": "m10-fps-pacing-after-measure K1: Preflight (Ancestor, APK-Stand, Lock, Spieler-Sperre)",
+      "description": "Abnahmekriterium: Preflight-Entscheidung mit rc/ls-Zeilen belegt (merge-base rc, Telemetrie-Build, flock -n rc, 409-Test); bei Fehlschlag blocked + Bedarfszeile in .dispatch/requests.md.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:53:54Z",
+          "by": "build",
+          "text": "todo → blocked: Preflight belegt, Entscheidung dokumentiert (Commit d78dbe76, #14214): (a) ancestor rc=0 OK; (b) FAIL — Telemetrie 19:52:55Z build 11f929c7 (17:14:45Z) < Merge 329b58d6 (19:42:05Z); (c) flock -n rc=1 belegt. Bedarf 'APK-Publish nachholen' erneuert in .dispatch/requests.md. Beleg ~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked.json, Doku docs/lanes/m10-fps-pacing-after-measure.md."
+        },
+        {
+          "at": "2026-11-28T19:59:36Z",
+          "by": "build",
+          "text": "Versuch 2 (19:58Z): Bedingung b erneut FAIL, jetzt DIREKT am APK belegt — lanternfall-latest.apk Bundle-Stamp 142f5827 19:44:13Z (Vorgänger von Merge 329b58d6, ancestry rc=0; maxSimStepsForFrame 0 Treffer im Bundle). Ursache: Stunden-Build 19:44 lief vor Erreichen des Merges auf main. Telemetrie weiter 11f929c7. Beleg ~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v2.json, Doku Versuch-2-Abschnitt. Kein /install selbst ausgeführt (Vera-Territorium). Weiterer Versuch nur bei geändertem Stamp."
+        }
+      ],
+      "created": "2026-11-28T19:52:39Z",
+      "updated": "2026-11-28T19:59:36Z"
+    },
+    {
+      "id": 14215,
+      "title": "m10-fps-pacing-after-measure K2: 10-min-Gerätemessung BILDRATE=60",
+      "description": "Abnahmekriterium: scripts/m10-janky-remeasure.mjs (unverändert) unter flock /home/ai/games/.lf-perf.lock, rendererValid-Pflicht, Beleg ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:53:54Z",
+          "by": "build",
+          "text": "todo → blocked: blocked auf K1-Bedingung b: Messung jetzt wuerde Stand OHNE Fix messen (11f929c7 < 329b58d6). Neuanstoß nach APK-Publish; Skript unverändert in main, Ziel ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json."
+        },
+        {
+          "at": "2026-11-28T19:59:36Z",
+          "by": "build",
+          "text": "weiterhin blocked auf K1-Bedingung b (Versuch 2, 19:58Z): published-APK 142f5827 enthält Fix nicht — Messung wäre strukturvalid. Nach APK-Publish: scripts/m10-janky-remeasure.mjs unverändert, flock games/.lf-perf.lock, Ziel ~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json."
+        }
+      ],
+      "created": "2026-11-28T19:52:39Z",
+      "updated": "2026-11-28T19:59:36Z"
+    },
+    {
+      "id": 14216,
+      "title": "m10-fps-pacing-after-measure K3: Auswertung Tor + Delta gegen Vorher",
+      "description": "Abnahmekriterium: Tor janky<10% ∧ fpsAvg(natural)>=60 ∧ rAF p95<=16ms, Urteil je Kriterium + Delta gegen k2-cap60-device.json (fpsAvg 50,1 / p95 33,4ms) in docs/lanes/m10-fps-pacing-after-measure.md.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-28T19:53:54Z",
+          "by": "build",
+          "text": "todo → blocked: blocked auf K1-Bedingung b — Auswertung erst nach K2; Tor + Delta-Vergleich vorbereitet in docs/lanes/m10-fps-pacing-after-measure.md."
+        },
+        {
+          "at": "2026-11-28T19:59:36Z",
+          "by": "build",
+          "text": "weiterhin blocked auf K1-Bedingung b (Versuch 2). Tor unverändert: janky<10% ∧ fpsAvg≥60 ∧ p95≤16ms, Delta gegen k2-cap60-device.json (50,1 / 33,4 ms)."
+        }
+      ],
+      "created": "2026-11-28T19:52:39Z",
+      "updated": "2026-11-28T19:59:36Z"
+    },
+    {
+      "id": 14217,
+      "title": "m10-fps-pacing-after-measure K4: Lane-Abschluss (.lane-done)",
+      "description": "Abnahmekriterium: .lane-done im Worktree mit 5-10 Zeilen Zusammenfassung + Messwerten, committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T19:52:39Z",
+      "updated": "2026-11-28T19:52:39Z"
     }
   ]
 }

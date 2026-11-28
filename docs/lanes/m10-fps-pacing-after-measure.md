@@ -27,6 +27,32 @@ K2 nicht angehangen.
 Nebenbefund: `flock -n` rc=1 — die Messsperre ist momentan durch eine andere Lane belegt
 (zweiter, unabhängiger Blocker; nach APK-Publish erneut zu prüfen).
 
+## Versuch 2 (19:54–19:58Z): K1 erneut **BLOCKED** auf (b) — jetzt mit direktem APK-Beleg (Beleg `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v2.json`)
+
+Fortsetzungs-Run. Statt nur Telemetrie-Inferenz (Versuch 1) diesmal das APK geprüft, das
+`/install` ohne lane-Parameter tatsächlich aufspielt — `lanternfall-latest.apk`
+(`http://10.10.50.185:5170/lanternfall-apk/`, gezogen 19:57Z, 2 601 447 bytes) heruntergeladen
+und das Bundle ausgewertet:
+
+| Bedingung | Beleg | Urteil |
+|---|---|---|
+| (a) Fix in main | `git merge-base --is-ancestor m10-fps-pacing-fix main` → **rc=0** | ERFÜLLT |
+| (b) installierbares APK ≥ 329b58d6 | Bundle-Stamp **`142f5827 2026-11-28T19:44:13.411Z`**; Commit 142f5827 = 18:54:39Z, `git merge-base --is-ancestor 142f5827 329b58d6` → rc=0 (Vorgänger des Merge); Positivkontrolle `grep -l maxSimStepsForFrame` im Bundle → **0 Treffer**. Telemetrie (rx 19:54:35Z, live): am Gerät läuft weiter `11f929c7 17:14:45Z` | **FAIL** |
+| (c) `.lf-perf.lock` frei? | `flock -n /home/ai/games/.lf-perf.lock true` → **rc=1** (19:54:36Z) | belegt → blocked-Vermerk |
+| (d) Spieler-Sperre 409 | entfällt — (b) bereits FAIL; Bridge /status: dom_playing=false, aber ohne Fix-APK wäre jede Messung strukturinvalid | entfällt |
+
+**Ursache gefunden:** Der Main-APK-Buildworktree `.apkbuild` steht auf detached HEAD `142f5827`
+(18:54:39Z, ops-Commit); der Build von 19:44:13Z lief damit ~2 min **vor** dem Erreichen des
+Merges 329b58d6 auf main — der Stunden-Build hat den Fix verpasst. published bleibt 142f5827,
+am Gerät 11f929c7. Ein `/install` wurde bewusst NICHT selbst ausgeführt (Lead-/Vera-Territorium,
+Vermerk in `scripts/m10-loading-screen-device.mjs` Z. 7).
+
+**Urteil Versuch 2: identisches BLOCKED wie Versuch 1, Bedingung (b).** K2/K3 weiterhin nicht
+angehangen, kein Warten/Polling, kein eigener Publish. Ein weiterer Versuch nur nach geänderter
+Ausgangslage: published-APK-Stamp oder Telemetrie-Build ≥ 329b58d6 (≠ 142f5827/11f929c7) —
+sofort prüfbar ohne Gerät: Stamp im Bundle von `lanternfall-latest.apk` greppen (Methode dieser
+Versuche, eine Zeile).
+
 ## K2/K3: Messung + Auswertung — nicht ausgeführt (K1-Fehlschlag)
 
 K2 (10-min-Lauf BILDRATE=60, `scripts/m10-janky-remeasure.mjs` unverändert,
@@ -41,13 +67,18 @@ trotz Hebel 1 FAILt: Hebel 2 (FX-/ADD-Flächen-Cap medium-Tier) über Area
 ## Bedarf (an Vera/Disponent, `.dispatch/requests.md`)
 
 **APK-Publish nachholen:** `/install` ohne lane-Parameter muss einen Main-Stand ≥ **329b58d6**
-(19:42:05Z, enthält FPS-Pacing-Fix) verfügbar machen; aktueller published Stand 11f929c7
-(17:14:45Z). Danach Job `m10-fps-pacing-after-measure` EINMAL erneut anstoßen — K2/K3 sind
-voll vorbereitet (Skript liegt unverändert in main, Ziel-/Vergleichspfade stehen in dieser Doku).
+(19:42:05Z, enthält FPS-Pacing-Fix) verfügbar machen; aktueller published Stand **142f5827**
+(Build 19:44:13Z, Versuch 2 — der Stunden-Build 19:44 lief 2 min vor Erreichen des Merges auf
+main und hat den Fix verpasst), am Gerät 11f929c7 (17:14:45Z). Danach Job
+`m10-fps-pacing-after-measure` EINMAL erneut anstoßen — K2/K3 sind voll vorbereitet (Skript
+liegt unverändert in main, Ziel-/Vergleichspfade stehen in dieser Doku). Sofort-Prüfung ohne
+Gerät: Stamp im Bundle von `lanternfall-latest.apk` (erste JS-Asset-Zeile, Muster
+`[0-9a-f]{8} 2026-…Z`) — muss ≥ 329b58d6 sein.
 
 ## Belege
 
-- K1: `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked.json`
+- K1 Versuch 1: `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked.json`
+- K1 Versuch 2: `~/games/.evidence/m10-fps-pacing-after-measure/k1-blocked-v2.json` (direkter APK-Bundle-Befund)
 - Vorher-Werte: `~/games/.evidence/m10-janky-remeasure/k2-cap60-device.json` (fpsAvg 50,1 / p95 33,4 ms)
 - Nachher (offen): `~/games/.evidence/m10-fps-pacing-fix/after-cap60-device.json`
 
