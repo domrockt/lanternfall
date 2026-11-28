@@ -66,12 +66,30 @@ Erweiterbar (backlog): Zäune (moor-zaun als set), Büsche/Gras je Biom, Friedho
 
 ## Ergebnisse (K3/K4)
 
-| Objekt | Job-ID | .glb | Kontaktbogen | Dreiecke (Soll ≤ 1500/2800) | art-director Note |
+Job-IDs (alle submitted 22:33Z): moor-set-deko 3194 · ruinen-set-steine 979b · moor-baum-totholz c242 · moor-laternenpfahl 55c9 · moor-findling 5876 · ruinen-torbogen 5ce0 · ruinen-grab 2982 · ruinen-obelisk 23e9 (Präfix `20261128-223354-`).
+
+| Objekt | Job-ID (Suffix) | .glb | Kontaktbogen | Dreiecke (Soll ≤ 1500/2800) | art-director Note |
 |--------|--------|------|--------------|------------------------------|-------------------|
-| (offen) | | | | | |
+| moor-baum-totholz | c242 (done, 129 s) | `/home/ai/games/.assetforge/done/20261128-223354-moor-baum-totholz-c242/moor-baum-totholz.glb` | `.../moor-baum-totholz_contact.png` | 2794/2800 OK | (offen) |
+| moor-laternenpfahl | 55c9 (done, 143 s) | `.../done/20261128-223354-moor-laternenpfahl-55c9/moor-laternenpfahl.glb` | `.../moor-laternenpfahl_contact.png` | 1499/1500 OK | (offen) |
+| moor-findling | 5876 (done, 237 s) | `.../done/20261128-223354-moor-findling-5876/moor-findling.glb` | `.../moor-findling_contact.png` | 1500/1500 OK | (offen) |
+| ruinen-grab | 2982 (done, 205 s) | `.../done/20261128-223354-ruinen-grab-2982/ruinen-grab.glb` | `.../ruinen-grab_contact.png` | 1500/1500 OK | (offen) |
+| ruinen-obelisk | 23e9 | (running bei 22:50Z) | | | |
+| ruinen-torbogen | 5ce0 | (queued) | | | |
+| ruinen-set-steine | 979b | (queued) | | | |
+| moor-set-deko | 3194 | **FAILED** 22:45Z | — | — | — |
+
+- Dreieck-Beleg: `~/games/.evidence/m11-props-recipes/k3-tris-singles-r1.json` (alle 4 OK).
+- Sichtprobe (Theo, 22:50Z): Laternenpfahl und Grab sind auf einen Blick erkennbar und fest modelliert (keine hängenden Teile); Findling klar; Baum-Totholz erkennbar, Äste aber dünner als gewünscht („chunky" nicht durchgehalten) — art-director-Urteil in K4.
+
+### Fehlerfall moor-set-deko (3194, FAILED 22:45Z)
+
+AssetFurnace-Run-Error bereits im Concept/Modell-Schritt bei `kind: "set"` mit 9-Objekt-Beschreibung (Worker-Trace `forge_worker.py` run_af → status error). Gemäß Lane-Regel: **kein zweiter submit-Versuch**; Bedarf in `~/games/.dispatch/requests.md` eingetragen. Folge für die Abnahme: moor-set-deko (9 Objekte) ist aktuell nicht belegt — Ersatz über Einzel-Props nur nach Dom-/Disponenten-Entscheid (Karten-ID #15236-Block bleibt betroffen: 15/24 Objekte belegt, sobald die 3 restlichen Singles done sind; siehe Offene Punkte).
 
 Belege: `~/games/.evidence/m11-props-recipes/` (außerhalb des Repos).
 
 ## Offene Punkte
 
-- (leer)
+- `kind: "set"`-Job moor-set-deko (3194) schlug mit AssetFurnace-Run-Error fehl (siehe Fehlerfall). Klarung nötig: Ist `kind: "set"` auf dem Worker überhaupt produktionsreif? (Bedarf in `~/games/.dispatch/requests.md`.)
+- 15/24 Objekte belegt, sobald ruinen-obelisk/ruinen-torbogen done sind → dann 16/24; das fehlende Moor-Set (9 Objekte) hält die 24er-Grenze verletzt, bis Ersatz geregelt ist.
+- Bäume: „chunky branches" kam nicht an (dünnere Äste als gewünscht) — für künftige Baum-Rezepte schärfen.
