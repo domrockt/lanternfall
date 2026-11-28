@@ -22,6 +22,9 @@ import type { Offer } from "../logic/levelup";
 import { GroundRenderer } from "../gfx/GroundRenderer";
 import { framesForDef, runFrameIndex } from "../logic/enemy-frames";
 import { applyTexture, currentFrame, makeImage } from "../gfx/atlas";
+// m11-split K4 (#14652): Render-Grenze — Port-Typen (phaser-frei) + Phaser-Adapter.
+import { PhaserRenderPort } from "../gfx/phaser-render-adapter";
+import type { RenderPort, SpritePort } from "../gfx/render-port";
 import { DEPTH } from "../gfx/depth";
 import { PLAYER_FRAMES, type WalkDir } from "../gfx/chars";
 import { EnemyPool, type EnemyRuntime } from "../systems/EnemyPool";
@@ -227,7 +230,9 @@ export class Run extends Phaser.Scene {
   private hpFill!: Phaser.GameObjects.Rectangle;
   private hpBg!: Phaser.GameObjects.Rectangle;
   private player!: Phaser.GameObjects.Container;
-  private playerBody!: Phaser.GameObjects.Image;
+  /** m11-split K4 (#14652): Sim-Entity-Sprite als Port-Typ — Phaser-Objekt nur
+   * an der Adaptergrenze (create), danach nie Phaser-API. */
+  private playerBody!: SpritePort;
   /** M8: Vignette folgt der aktuellen View-Groesse (Resize/Rotation). */
   private vignette?: Phaser.GameObjects.Image;
   private lantern?: Phaser.GameObjects.Image;
@@ -236,8 +241,12 @@ export class Run extends Phaser.Scene {
   private walkPhase = 0;
   private idlePhase = 0;
   private walkDir: WalkDir = "down";
-  private shadow!: Phaser.GameObjects.Image;
-  private light!: Phaser.GameObjects.Image;
+  /** m11-split K4 (#14652): Shadow/Light als Port-Typ (Adaptergrenze in create). */
+  private shadow!: SpritePort;
+  private light!: SpritePort;
+  /** m11-split K4 (#14652): DIE Render-Grenze dieser Szene — Sprites entstehen
+   * nur über den Port (Phaser-Adapter), niemals über Sim-Pfade. */
+  private renderPort!: RenderPort;
   private ground!: GroundRenderer;
   private enemies!: EnemyPool;
   private hash!: SpatialHash<EnemyRuntime>;
@@ -336,6 +345,9 @@ export class Run extends Phaser.Scene {
   }
 
   create(): void {
+    // m11-split K4 (#14652): Adaptergrenze — der Port ist der einzige Weg,
+    // aus der Szene heraus Sprites zu erzeugen (Phaser bleibt dahinter).
+    this.renderPort = new PhaserRenderPort(this);
     this.rng = new SeededRng(this.seed);
     // m10-run-determinism-fix: abgeleiteter Seed fuer die Gegner-KI (deterministisch).
     this.aiRng = { next: mulberry32(((this.seed ^ 0x9e3779b9) >>> 0) + 0x6d2b79f5) };
@@ -426,7 +438,8 @@ export class Run extends Phaser.Scene {
     this.visualY = startY;
     this.player = this.add.container(startX, startY).setDepth(12);
     this.playerBody = this.add.image(0, 0, this.character.spriteKey === "player_kael" ? "player_kael_down_idle_0" : "player_mira_down_idle_0").setOrigin(0.5, 0.5);
-    this.player.add(this.playerBody);
+    // Adaptergrenze: Container-Registrierung ist Phaser-API (Render-Seite).
+    this.player.add(this.playerBody as unknown as Phaser.GameObjects.GameObject);
     this.shadow = this.add.image(startX, startY + 14, "shadow").setScale(2, 1).setDepth(11);
 
     this.light = this.add.image(startX, startY, "light_radius")
@@ -859,7 +872,8 @@ export class Run extends Phaser.Scene {
 
   private spawnSplash(x: number, y: number): void {
     for (let i = 0; i < 3; i++) {
-      const drop = makeImage(this, Math.round(x + (i - 1) * 3), Math.round(y), "fx_spark")
+      // m11-split K4: Sprite-Erzeugung über den RenderPort (Adaptergrenze).
+      const drop = this.renderPort.image("fx_spark", Math.round(x + (i - 1) * 3), Math.round(y))
         .setDepth(6).setTint(PAL[C.fogBlue]).setScale(0.6).setAlpha(runAddAlpha(0.8));
       this.tweens.add({
         targets: drop, y: y - 8 - i * 2, alpha: 0, scale: 0.2,

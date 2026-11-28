@@ -158,7 +158,31 @@ Import — dokumentiert in K1-Tabelle).
 
 ## K4 (#14652): Verdrahtung
 
-(folgt)
+**Run.ts (Kern-Konsument):**
+- `create()` erstellt `this.renderPort = new PhaserRenderPort(this)` — DIE Adaptergrenze der Szene.
+  Sprite-Erzeugung aus der Szene läuft über `renderPort.image(...)` (spawnSplash als erster Konsument);
+  `addPillarImage` bleibt bewusst bei `makeImage` (braucht `setOrigin`, das Port-Bewusst außerhalb von
+  S0 bleibt — siehe SpritePort-Kommentar).
+- Sim-Entity-Sprite-Felder tragen jetzt **Port-Typen statt Phaser-Typen**: `playerBody`, `shadow`, `light`
+  → `SpritePort`. Die Phaser-Objekte entstehen einmalig an der Adaptergrenze (`create()`); danach nutzt der
+  Sim-Pfad nur Port-Operationen (inkl. Lesezugriffe `visible/alpha/tintTopLeft/texture.key/frame.name`).
+  `vignette`/`lantern`/`hpBg`/`hpFill` bleiben Phaser (reine UI-Overlay-/ScrollFactor-/Rectangle-API, S5).
+- Einziger Boundary-Cast: `this.player.add(this.playerBody as unknown as Phaser.GameObjects.GameObject)`
+  (Container-Registrierung ist Phaser-API) — dokumentiert am Ort.
+- **Kein Verhalten diff:** nur Typen + eine Erzeugung über denselben `makeImage`-Pfad (Adapter delegiert an
+  `makeImage`), keine Reihenfolge/Wertänderung — Determinismus wird in K5 bitgleich nachgewiesen.
+
+**main.ts / config.ts:**
+- `src/config.ts` ist bereits phaser-frei und liegt jetzt im Guard-Scope (K3: R1/R2/R3 gelten für
+  `src/config.ts` mit) — Verdrahtung = dauerhafte Absicherung, kein Code-Change nötig.
+- `src/main.ts` ist der Phaser-**Host** (lazy `import("phaser")`, type-only statisch) — bewusst außerhalb des
+  Sim-Scope; hier entstehen Game/Scene, der Adapter wird in `Run.create()` gebunden. Kein Code-Change.
+
+**Regressionstest:** `tests/render-port.test.ts` erweitert — Quelltext-Assertion (Konvention der ?raw-Tests):
+Run.ts muss `new PhaserRenderPort(this)`, `playerBody/shadow/light!: SpritePort` und
+`this.renderPort.image(` enthalten (bricht, wenn die Verdrahtung zurückgebaut wird).
+
+**AK erfüllt:** Suite 2703/2703 (252 Dateien, 0 fail), tsc rc=0, build rc=0.
 
 ## K5 (#14653): Tor-Nachweis
 

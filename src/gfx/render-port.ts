@@ -40,6 +40,12 @@ export interface SpritePort {
   readonly frame: { readonly name: string };
   /** Aktueller Textur-Key (für sameTexture-Vergleiche). */
   readonly texture: { readonly key: string };
+  /** Sichtbarkeit („nur bei Änderung setzen“-Pfade, Run.ts). */
+  readonly visible: boolean;
+  /** Alpha 0..1 (Run.ts: nur bei Änderung setzen). */
+  readonly alpha: number;
+  /** Erster Tint-Slot (Run.ts: Flash/Rot-Nur-bei-Änderung). */
+  readonly tintTopLeft: number;
 
   setPosition(x: number, y: number): this;
   setY(y: number): this;

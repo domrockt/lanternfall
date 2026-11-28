@@ -15,6 +15,8 @@ vi.mock("../src/gfx/atlas", () => ({
 
 import type { RenderPort, SpritePort } from "../src/gfx/render-port";
 import { PhaserRenderPort } from "../src/gfx/phaser-render-adapter";
+// @ts-expect-error – Vite-Raw-Import (nur String, Run.ts wird nicht ausgefuehrt)
+import runSrc from "../src/scenes/Run.ts?raw";
 
 /** In-Memory-Sprite: zeichnet alle Port-Operationen auf (Referenz-Adapter). */
 class MemorySprite implements SpritePort {
@@ -23,6 +25,9 @@ class MemorySprite implements SpritePort {
   y = 0;
   frame = { name: "idle_0" };
   texture = { key: "unset" };
+  visible = true;
+  alpha = 1;
+  tintTopLeft = 0xffffff;
   private self(): this {
     this.ops.push("chain");
     return this;
@@ -77,5 +82,16 @@ describe("render-port K2 (#14650)", () => {
     const port = new PhaserRenderPort(fakeScene as never);
     const s = port.image("gem_small", 3, 4) as unknown as { __stub: boolean; x: number; y: number; key: string };
     expect(s).toEqual({ __stub: true, x: 3, y: 4, key: "gem_small" });
+  });
+
+  it("K4 (#14652): Run.ts ist an die Port-Grenze verdrahtet", () => {
+    // Adaptergrenze in create(): Sprites entstehen nur über den Port.
+    expect(runSrc).toContain("new PhaserRenderPort(this)");
+    // Sim-Entity-Sprites tragen Port-Typen, nicht Phaser-Typen.
+    expect(runSrc).toContain("private playerBody!: SpritePort");
+    expect(runSrc).toContain("private shadow!: SpritePort");
+    expect(runSrc).toContain("private light!: SpritePort");
+    // Konsument nutzt den Port für Sprite-Erzeugung.
+    expect(runSrc).toContain("this.renderPort.image(");
   });
 });
