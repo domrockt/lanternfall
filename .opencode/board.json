@@ -23136,27 +23136,38 @@
       "id": 15633,
       "title": "m11-sim-parity-guard K3: Divergenz-Befund + Fix-Empfehlungen (falls Divergenz)",
       "description": "Bei Divergenz im K1/K2-Lauf: Ursache auf Datei/Hebel eingrenzen (worldView-Leser im Sim-Pfad, RNG-Streams, frame-count-abhängige Budgets) und Fix-Empfehlungen mit Datei + erwartetem Gewinn in der Lane-Doku schreiben — NICHT selbst in belegte Dateien greifen (systems-movement.ts/Spawner.ts laufen in eigenen Lanes, systems-combat/waves in der Queue). Bei bitgleichem K1-Verdict: Karte schließt mit 'keine Divergenz, Guard grün'.",
-      "column": "doing",
+      "column": "review",
       "assignee": "m11-sim-parity-guard",
       "notes": [
         {
           "at": "2026-11-28T23:35:39Z",
           "by": "build",
           "text": "todo → doing: K3 angenommen: Auswertung K1-Verdict — kein Divergenz-Fall absehbar (K1 bitgleich); Befund in Lane-Doku"
+        },
+        {
+          "at": "2026-11-28T23:37:15Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig+committed (9e62ab26): keine Divergenz (3 Seeds bitgleich), statischer Querscheck der worldView-Klasse sauber (simAnchorView; ChestSystem nur Render-Senke). Kein Fix-Job-Bedarf"
         }
       ],
       "created": "2026-11-28T23:27:37Z",
-      "updated": "2026-11-28T23:35:39Z"
+      "updated": "2026-11-28T23:37:15Z"
     },
     {
       "id": 15634,
       "title": "m11-sim-parity-guard K4: Doku + Belege + .lane-done",
       "description": "docs/lanes/m11-sim-parity-guard.md mit Methodik, Verdict, Befunden + Abnahme-Shot (shots/m11-sim-parity-*, Beleg-JSON in ~/games/.evidence/m11-sim-parity-guard/) + .lane-done (5-10 Zeilen Summary). AKZEPTANZ: Doku committet, .lane-done am Worktree-Root, git status enthält keine Lane-Reste.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "m11-sim-parity-guard",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-28T23:37:15Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Lane-Doku finale + Beleg-Shot + .lane-done"
+        }
+      ],
       "created": "2026-11-28T23:27:37Z",
-      "updated": "2026-11-28T23:27:37Z"
+      "updated": "2026-11-28T23:37:15Z"
     }
   ]
 }

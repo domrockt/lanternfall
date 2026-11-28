@@ -1,0 +1,9 @@
+Lane m11-sim-parity-guard — Determinismus-Guard für die Sim-Kette (Karten #15631-#15634, Commit 5495dace..dieser).
+
+Ergebnis: Die Sim-Kette (S0 m11-split → S1 m11-split-units → S2 m11-split-events) liefert bei gleichem Seed BITGLEICHE Lauf-Marken. K1-Skript scripts/m11-sim-parity.mjs: 3 Seeds × 2 Reps × 700 s sim-time @ timeScale 30 — alle 3 Seeds (101/202/404) bitgleich (700 Sekunden-Marken + Spawn-Buckets via Spawner.spawnAt + Boss-Warn/Defeat-Dauern), Renderer Mesa Intel RPL-S iGPU, 0 JS-Fehler. Verdict: deterministic:true.
+
+K2: tests/sim-parity-guard.test.ts als npm-test-Fixture — kurzer echter Live-Lauf (1 Seed × 2 Reps, 30 s sim-time, --nobuild, ~13 s) mit harten Marken-Assertions (Rep-Dumps via --dump, toEqual bitgleich). Suite 2798/2798 in 262 Dateien, 0 fail; tsc + build rc=0.
+
+K3: KEINE Divergenz → kein Fix-Job für Dora. Statischer Querscheck der worldView-Divergenzklasse (m10-Befund): Spawner.outsideView, ProjectilePool, EnemyProjectiles, BossSystem lesen simAnchorView; ChestSystem.worldView nur Render-Senke (Randpfeil) ohne Sim-Rückwirkung.
+
+Belege: ~/games/.evidence/m11-sim-parity-guard/ (m11-sim-parity.json, m11-sim-parity-shot.json), Abnahme-Shot shots/m11-sim-parity-abnahme.png, Lane-Doku docs/lanes/m11-sim-parity-guard.md. Kein flock (sim-exakte Marken, kein FPS-Ziel).

@@ -67,3 +67,29 @@ fortlaufend, Spawn-Zähler monoton. Laufzeit ~13 s. Gezielt 1/1 grün; Suite
   Doku ergänzt (Ursache auf Datei/Hebel, Fix-Empfehlung; keine eigenen Eingriffe in
   belegte Dateien: systems-movement.ts/Spawner.ts laufen in eigenen Lanes,
   systems-combat/waves sind in der Queue).
+
+## K4 (#15634): Belege + Abschluss
+
+- Abnahme-Shot aus dem Guard-Lauf: `shots/m11-sim-parity-abnahme.png` (Run-Szene
+  aktiv, mira, 01:01 Spielzeit) — Beleg, dass die Marken aus einem echten,
+  sichtbaren Spiel-Lauf stammen. tagged Kurzlauf: `m11-sim-parity-shot.json`
+  (ebenfalls DETERMINISTISCH, 60 s sim-time, 2 Reps).
+- Beleg-JSONs (außerhalb des Repos, überleben den Worktree-Abbau):
+  - `~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json` — Hauptverdict
+    3 Seeds × 2 Reps × 700 s sim-time, `deterministic: true`.
+  - `~/games/.evidence/m11-sim-parity-guard/m11-sim-parity-shot.json` — Kurzlauf
+    mit Screenshot.
+- Abnahme-Kriterien der Lane: Beleg-JSON 3 Seeds bitgleich ✅; Suite-Test grün ✅
+  (2798/2798); Commit je Karte ✅ (#15631 5495dace, #15632 0719df2e,
+  #15633 9e62ab26, #15634 dieses).
+
+### Zusammenfassung
+
+Die Sim-Kette (S0 m11-split → S1 m11-split-units → S2 m11-split-events) liefert bei
+gleichem Seed **bitgleiche Lauf-Marken** (700 Sekunden-Marken + Spawn-Buckets +
+Boss-Dauern je Lauf, 3 Seeds × 2 Reps, 0 Abweichung, Renderer Mesa RPL-S iGPU,
+0 JS-Fehler). Der Determinismus-Guard ist dauerhaft verankert: E2E-Skript
+`scripts/m11-sim-parity.mjs` (3 Seeds × 700 s) + Suite-Fixture
+`tests/sim-parity-guard.test.ts` (kurzer Live-Lauf in npm test) fangen Regressionen
+aus den wartenden S-Merges (systems-2/3). Kein Fix-Bedarf an belegte Dateien.
+
