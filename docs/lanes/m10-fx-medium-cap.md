@@ -82,6 +82,32 @@ checkout` der Quellen triggert also den richtigen Rebuild. Wichtig: Vorher- und
 Nachher-Messung gehören eng nacheinander (gleiche Maschinenlast-Lage); läuft ein
 fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon).
 
+### K1-Fortschritt: Versuche 3–4 (2026-11-28, 19:0xZ) — **Supervisor-Steer befolgt**
+
+- **Versuch 3 (Wartegang `flock -w 5400`) abgebrochen** (Supervisor-Steer: kein
+  Warten ohne Output-Garantie): Log belegt Blockade am flock, kein `LOCK ok`;
+  bg-Job rc=143. Ein **Zombie** (innere `flock` des gekillten bg-Jobs, PID
+  3776115) wartete weiter und wurde 19:05Z beendet.
+- **Checkpoint-Falle:** Der Runner-Checkpoint c58ec532 (19:03:56Z, alle ~20 min)
+  committete den Worktree, während Versuch 3 `src/tests` auf den Altstand
+  489e7682 umgeschaltet hatte — das löschte den Guard-Test und revertierte K2 im
+  Commit. Das anschließende `git checkout HEAD --` holte genau diesen Checkpoint
+  zurück (Zirkularität). **Glättung: 7e56109f** — K2-Zustand aus 71a0fbfd
+  wiederhergestellt, 39/39 Tests grün (fx-medium-cap + quality-tier +
+  device-janky-node).
+- **Versuch 4 = GENAU EIN `flock -n`-Versuch** (18:56Z/19:0xZ): rc=1, Sperre
+  weiter belegt (v10-final bis ~19:14Z, heap-gate run2 dahinter ~30 min).
+  → **K1 bleibt blocked** (Mess-Sperre durch parallele Lanes). Nach
+  3x gleichem Fehlbild (v2/v3/v4: Sperre belegt) gilt die 3x-Stopp-Regel:
+  KEINE weiteren Wartegänge; GENAU EIN letzter nicht-blockierender Versuch
+  später (Alarm 20:05Z), danach verbindlich dokumentieren.
+- **Rerun-Rezept für den nächsten Job (unverändert, aber NUR ein `flock -n`):**
+  `flock -n /home/ai/games/.lf-perf.lock bash /home/ai/tmp/m10-fx-medium-cap/probe-once.sh`
+  (macht Altstand → before → HEAD → after → Spiegel in EINEM gehaltenen flock;
+  kein eigener Wartegang). Vorher prüfen: `git log --oneline -1` darf NICHT ein
+  Runner-Checkpoint sein, der src/tests auf Altstand revertiert (ggf. Glättung
+  wie 7e56109f).
+
 ### K2: Fix (#13560) — medium-Budgets senken über bestehende Hebel
 
 - `src/logic/quality.ts`: `QUALITY_BUDGETS.medium` senken — maxFxSprites 140→80,
