@@ -21483,46 +21483,76 @@
       "id": 14833,
       "title": "m10-v10-gate-confirm K1: 2 Gate-Läufe auf main (Renderer-String-Pflicht)",
       "description": "AC: scripts/m10-v10-gate-rerun.mjs unverändert 2x auf main nach den 3 Merges; Ergebnis-JSONs nach ~/games/.evidence/m10-v10-gate-confirm/gate-run{1,2}.json; je Lauf WebGL-Renderer-String dokumentiert, SwiftShader=ungültig.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:32:28Z",
+          "by": "build",
+          "text": "review → done: lane #14517, Merge 9b326aee"
+        }
+      ],
       "created": "2026-11-28T21:31:40Z",
-      "updated": "2026-11-28T21:31:40Z"
+      "updated": "2026-11-28T21:32:28Z"
     },
     {
       "id": 14834,
       "title": "m10-v10-gate-confirm K1b: heap-rv Probelauf (1 min, rendererValid)",
       "description": "AC: scripts/m10-heap-budget.mjs --minutes 1 unter flock -n .lf-perf.lock, Out ~/games/.evidence/m10-v10-gate-confirm/heap-rv-probe.json; rendererValid=true + Exit-Code + gitSha in Lane-Doku; Lock busy -> blocked + Bedarfszeile, kein Polling.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:32:28Z",
+          "by": "build",
+          "text": "review → done: lane #14518, Merge 9b326aee"
+        }
+      ],
       "created": "2026-11-28T21:31:40Z",
-      "updated": "2026-11-28T21:31:40Z"
+      "updated": "2026-11-28T21:32:28Z"
     },
     {
       "id": 14835,
       "title": "m10-v10-gate-confirm K2: Urteil je Tor + Delta 17:37Z",
       "description": "AC: docs/lanes/m10-v10-gate-confirm.md mit Urteil je Tor, Delta gegen FAIL 17:37Z (main 11f929c7); Erwartung js-errors-0 PASS (0 'Texture key already in use'), fullrun-inhalt PASS, Rest unverändert; je FAIL Hebelliste -> Bedarfsmeldung, kein Fix.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:32:28Z",
+          "by": "build",
+          "text": "review → done: lane #14519, Merge 9b326aee"
+        }
+      ],
       "created": "2026-11-28T21:31:40Z",
-      "updated": "2026-11-28T21:31:40Z"
+      "updated": "2026-11-28T21:32:28Z"
     },
     {
       "id": 14836,
       "title": "m10-v10-gate-confirm K3: Wrapper scripts/m10-v10-gate-confirm.mjs",
       "description": "AC: dünnes Wrapper-Skript ruft gate-rerun mit festen 2 Läufen und schreibt Urteil-Tabelle; release-prep kann Beleg per Einzeiler nachfahren. Skript unverändert eincheckgen, tsc grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:32:28Z",
+          "by": "build",
+          "text": "review → done: lane #14520, Merge 9b326aee"
+        }
+      ],
       "created": "2026-11-28T21:31:40Z",
-      "updated": "2026-11-28T21:31:40Z"
+      "updated": "2026-11-28T21:32:28Z"
     },
     {
       "id": 14837,
       "title": "m10-v10-gate-confirm K4: .lane-done",
       "description": "AC: alle Karten erledigt+committet, git status --ignored auf eigene Reste geprüft, .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerte committet.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T21:32:28Z",
+          "by": "build",
+          "text": "review → done: lane #14521, Merge 9b326aee"
+        }
+      ],
       "created": "2026-11-28T21:31:40Z",
-      "updated": "2026-11-28T21:31:40Z"
+      "updated": "2026-11-28T21:32:28Z"
     }
   ]
 }
