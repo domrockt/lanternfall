@@ -1,0 +1,18 @@
+Lane m11-world-prep abgeschlossen (2026-11-28, Karten #14689–#14692, je ein Commit):
+
+- K1 (#14689): Gelände-Generator-Prototyp src/worldgen/{noise,terrain}.ts — Chunk 32×32 m, 33×33 Höhen (1-m-Raster),
+  sanfte Wellen ≤ 0,5 m, Klippen/Senken/Wasser als Rand/Hindernis; EIN Generator, ZWEI Ausgaben (Höhen-Buffer + 2D-Maske
+  begehbar/Fels/Wasser/Klippe, Maske aus Höhen abgeleitet = Sim-Quelle). Determinismus: gleicher Seed → bitidentische
+  Höhen/Maske (Vitest-Roundtrip), nahtlose Chunkgrenzen. 9 Tests grün.
+- K2 (#14690): Requisiten-Sets Moor + Ruinen als Rezept/Skizze in assets/world/ (Budget ≤ 1500 Δ, Schatten > 0,7 m,
+  32 Texel/m, Dichte pro Chunk, Schmiede-Entwürfe) + deterministische Platzierung src/worldgen/props.ts (nur begehbare
+  Maske, jittertes Gitter, Mindestabstand). 8 Tests grün.
+- K3 (#14691): Headless-iGPU-Preview (rohes WebGL2, keine neue Abhängigkeit) — 3×3 Chunks als Höhen-Mesh + Wasser +
+  Requisiten-Verteilung, Toon 3 Stufen + Nebel, 640×360 ×2 nearest. Renderer-String: Mesa Intel(R) Graphics (RPL-S),
+  kein SwiftShader (hart verweigert), 0 JS-Fehler. Belege ~/games/.evidence/m11-world-prep/ + shots/abnahme/.
+  art-director-Ersteinschätzung NOTE 3 (Nachbesserungspunkte für M11-world dokumentiert in der Lane-Doku).
+- K4 (#14692): docs/lanes/m11-world-prep.md — Schnittstellen-Zettel für m11-proto-spike + 5 offene Fragen (Biome-Mischung,
+  Maske-Auflösung für die Sim, Rock-Anteil, src/sim-Umzug beim M11-split, Preview-Tool-Ort).
+
+Messwerte: Build grün, tsc clean, 2701 Tests (251 Dateien) grün; Verteilung 71,4 % begehbar / 17,9 % Fels / 7,8 % Wasser /
+2,8 % Klippe (4 Seeds × 8×8 Chunks). Kein main-Renderer-Umbau, keine Szene-Integration — Module nur hinter Tests/Preview.
