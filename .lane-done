@@ -1,0 +1,26 @@
+Lane m11-input-simframe (M11-split-Vorbereitung) — 2026-11-28
+
+Ziel: Eingabe-Snapshot-Pfad (TouchState → InputState → InputFrame) frameworkfrei,
+ohne Sim-Code anzufassen. Karten #14793–#14797, alle done.
+
+Ergebnis:
+- K1 Audit-Skript scripts/m11-input-audit.mjs (Scan phaser/scenes/systems/render3d
+  in src/input/**, Pfad-Report, --probe-Modus). Vorher rc=1.
+- K2 Befunde: Gamepad.ts hatte import type Phaser (Snapshot-Pfad, F1);
+  TouchControls.ts = Adapter mit Framework-Griff (erlaubt, F2); TouchState/
+  InputState bereits sauber (F3). Hebel in docs/lanes/m11-input-simframe.md.
+- K3 Minimal-Trennung: nur src/input/Gamepad.ts — kein phaser-Import mehr,
+  readSceneGamepad nimmt strukturellen PadSceneLike; Verhalten bitgleich
+  (Deadzones/Sektoren/Hysterese unangetastet). Diff: 1 Datei.
+- K4 Nachweis: audit --label after rc=0; --probe rc=0 (rolldown-Bundle in
+  Memory, synthetischer Touch-/Pad-Snapshot → InputFrame ohne Phaser-Instanz,
+  9/9 Checks PASS, bundleReferencesPhaser=false). Build + 2692 Tests grün.
+
+Belege (~/games/.evidence/m11-input-simframe/):
+- m11-input-simframe-audit-before.json (rc=1, Vorher)
+- m11-input-simframe-audit-after.json (rc=0, Nachher)
+- m11-input-simframe-probe.json (rc=0, 9/9 PASS)
+
+Commits: 666a90ff (#14793) 9f995f2c (#14794) c4589a43 (#14795) 6d3be10a (#14796)
++ dieser (#14797). Offener Punkt: TouchControls bleibt einziger Phaser-Import
+in src/input (Adapter); v2-Lane kann die reine Datenkette ungeändert übernehmen.

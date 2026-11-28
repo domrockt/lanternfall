@@ -21543,25 +21543,36 @@
       "id": 14796,
       "title": "m11-input-simframe K4: Nachweis audit + --probe",
       "description": "audit exit 0 für Snapshot-Pfad (TouchState/InputState/Gamepad-Lesepfad ohne Phaser-Import); --probe erzeugt aus synthetischem Pad-/Touch-Snapshot einen InputFrame ohne Phaser-Instanz, JSON nach ~/games/.evidence/m11-input-simframe/m11-input-simframe-probe.json. AE: beide Läufe rc=0, after-JSON committed (evidence), build+tests grün.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T21:35:18Z",
           "by": "build",
           "text": "todo → doing: K4 angenommen: audit exit 0 + --probe ohne Phaser-Instanz"
+        },
+        {
+          "at": "2026-11-28T21:37:57Z",
+          "by": "build",
+          "text": "doing → done: K4: audit --label after rc=0 (snapshotPathFrameworkFree=true; TouchControls nur als Adapter gemeldet); --probe rc=0 mit 9/9 PASS (rolldown-Bundle InputState+TouchState, Bundle referenziert kein phaser). Probe-JSON ~/games/.evidence/m11-input-simframe/m11-input-simframe-probe.json, after-JSON ...-audit-after.json. Build+2692 Tests grün. Commit 6d3be10a"
         }
       ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:35:18Z"
+      "updated": "2026-11-28T21:37:57Z"
     },
     {
       "id": 14797,
       "title": "m11-input-simframe K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-input-simframe.md fertig (Befunde, Hebel, Nachweise, Belegpfade), .lane-done im Worktree anlegen + committen. AE: git status sauber, .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerte.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-28T21:37:57Z",
+          "by": "build",
+          "text": "todo → doing: K5 angenommen: Lane-Doku finalisieren + .lane-done"
+        }
+      ],
       "created": "2026-11-28T21:30:33Z",
-      "updated": "2026-11-28T21:30:33Z"
+      "updated": "2026-11-28T21:37:57Z"
     }
   ]
 }

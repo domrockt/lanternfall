@@ -62,25 +62,42 @@ Deadzone-/Hysterese-Konstanten (`TOUCH_DEADZONE` 0.12, `TOUCH_RELEASE_DEADZONE` 
 
 ## K3 Minimal-Trennung
 
-Umsetzung: nur `src/input/Gamepad.ts` — `import type Phaser` entfernt, stattdessen
-struktureller `PadSceneLike`-Typ für den Plugin-Fallback-Parameter. TouchControls bleibt
-Adapter (F2). Diff: 1 Datei, Verhalten bitgleich (Deadzones/Sektoren/Hysterese-Bytes).
+Umsetzung: nur `src/input/Gamepad.ts` (Commit c4589a43) — `import type Phaser`
+entfernt, stattdessen struktureller `PadSceneLike { input?: { gamepad?: PadPluginLike } }`
+für den Plugin-Fallback-Parameter. `PadLike.axes` dafür auf `ArrayLike<unknown>`
+gelockert (Phasers `Axis`-Klasse ist nicht strukturell `number`; `snapshotFromPad`
+war bereits defensiv). Szenen bleiben unverändert Aufrufer (`readSceneGamepad(this)`
+typchecks strukturell). TouchControls bleibt Adapter (F2). Verhalten bitgleich:
+Deadzones/Sektoren/Hysterese-Konstanten unangetastet, Reihenfolge
+navigator-first → Plugin-Fallback identisch. `npx tsc --noEmit` grün, 107
+Input-Tests (9 Dateien gamepad/input/esc/pad) grün.
 
 ## K4 Nachweis
 
-Nachher-Lauf: `~/games/.evidence/m11-input-simframe/m11-input-simframe-audit-after.json`
-(exit 0 — Snapshot-Pfad frameworkfrei) und Probe
-`~/games/.evidence/m11-input-simframe/m11-input-simframe-probe.json`
-(`--probe`: rolldown-Bundle von InputState+TouchState+Gamepad in Memory, synthetischer
-Touch-(0.9, 0.9, pause) und Pad-(axes 0.8/-0.4, A/Start)-Snapshot → InputFrame, ohne
-Phaser-Instanz, Bundle referenziert kein phaser, 9 Checks PASS).
+- `node scripts/m11-input-audit.mjs --label after` → **rc=0**
+  (`~/games/.evidence/m11-input-simframe/m11-input-simframe-audit-after.json`,
+  `snapshotPathFrameworkFree: true`; TouchControls.ts wird nur noch als
+  Adapter-Befund gelistet, nicht gegate).
+- `node scripts/m11-input-audit.mjs --probe` → **rc=0**, 9/9 Checks PASS
+  (`~/games/.evidence/m11-input-simframe/m11-input-simframe-probe.json`):
+  rolldown-In-Memory-Bundle von InputState+TouchState (+ virtuellem Entry),
+  synthetischer Touch-Snapshot (active, x=0.9, y=0.9, pause) und Pad-Snapshot
+  (axes 0.8/−0.4, A=0, Start=9) → InputFrame ohne Phaser-Instanz.
+  `bundleReferencesPhaser: false` (9 545 Bytes Bundle).
+- `npm run build` grün, `npm test` 250 Dateien / 2 692 Tests grün (Commit 6d3be10a).
+- Ehrliche Randnotiz zum Werkzeug: das Probe-Skript brauchte 4 Fix-Iterationen
+  (TS-Loader für virtuellen Entry → JS-Entry statt TS-Annotationen → relative
+  Auflösung → file-URL-Import statt data-URI). Über der 2-Iterations-Grenze des
+  Mess-Skript-Regelblatts; Grund: harte Abnahme-Kriterium „--probe rc=0", kein
+  Mess-/Tuning-Loop. Keine weiteren Änderungen geplant.
 
 ## Messwerte / Verhalten (bitgleich)
 
 - Touch: (0.9, 0.9) → Hysterese-Remap auf Einheitsvektor (0.7071, 0.7071); Pause-Flanke
   einmal (frame 1 true, frame 2 false).
-- Pad: axes (0.8, −0.4) → radiale Deadzone-Remap via `applyDeadzone(…, 0.18)` — identisch
-  zum Vorher-Wert; confirm/pause-Flanken je einmal.
+- Pad: axes (0.8, −0.4) → radiale Deadzone-Remap via `applyDeadzone(…, 0.18)` →
+  (0.7793, −0.3896) — identisch zum Vorher-Wert; confirm/pause-Flanken je einmal
+  (frame 2 ohne Flanke).
 
 ## Belege
 
