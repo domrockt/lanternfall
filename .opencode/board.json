@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 14972,
+  "next": 14976,
   "cards": [
     {
       "id": 1,
@@ -21811,6 +21811,100 @@
       ],
       "created": "2026-11-28T21:30:33Z",
       "updated": "2026-11-28T21:37:57Z"
+    },
+    {
+      "id": 14972,
+      "title": "m11-data-freeze K1: Skript scripts/m11-data-freeze.mjs (kanonischer v1-Snapshot)",
+      "description": "Lane m11-data-freeze, Karte K1 (Owner: Lead). Skript lädt TS-Daten über den Vite-SSR-Loader (Muster scripts/acceptance-count.mjs) und schreibt kanonischen Snapshot nach docs/reference/v1-content-snapshot.json: Zählung (Soll 30/6/6/6/6/2), stabiler Hash je Tabelle (enemies, weapons, evolutions, evolutions-weapons, passives, bosses, characters, waves, xp/skalierungs-Konstanten), je Gegner/Waffe/Boss ID + Kernwerte. Deterministisch (sortierte Keys), kein Zeitstempel. src/data NUR lesend. Akzeptanz: Skript läuft, erzeugt deterministische JSON (2 Läufe byte-identisch), Zählung 30/6/6/6/6/2.",
+      "column": "done",
+      "assignee": "@lead",
+      "notes": [
+        {
+          "at": "2026-11-28T21:35:31Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-data-freeze übernommen; Arbeit an K1 Skript beginnt."
+        },
+        {
+          "at": "2026-11-28T21:56:24+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #14972, Merge branch m11-data-freeze (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-28T21:35:28Z",
+      "updated": "2026-11-28T21:35:31Z"
+    },
+    {
+      "id": 14973,
+      "title": "m11-data-freeze K2: Snapshot erzeugen und committen + Abgleich",
+      "description": "Lane m11-data-freeze, Karte K2 (Owner: Lead). Snapshot erzeugen und committen; Abgleich: node scripts/acceptance-count.mjs ok:true und Snapshot-Zählung identisch. Akzeptanz: docs/reference/v1-content-snapshot.json committed, acceptance-count ok:true, Snapshot-Zählung = 30/6/6/6/6/2, git diff src/data leer.",
+      "column": "done",
+      "assignee": "@lead",
+      "notes": [
+        {
+          "at": "2026-11-28T21:38:19Z",
+          "by": "build",
+          "text": "todo → doing: Snapshot erzeugt (docs/reference/v1-content-snapshot.json, 60119 bytes); Abgleich folgt, dann Commit."
+        },
+        {
+          "at": "2026-11-28T21:38:28Z",
+          "by": "build",
+          "text": "doing → review: Snapshot committed (e21b4bf7). Abgleich: acceptance-count ok:true; Snapshot-Zählung 30/6/6/6/6/2 identisch (python-Assert). git diff src/data leer. Kontrolleur: reviewer."
+        },
+        {
+          "at": "2026-11-28T21:56:24+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #14859, Merge branch m11-data-freeze"
+        }
+      ],
+      "created": "2026-11-28T21:35:28Z",
+      "updated": "2026-11-28T21:38:28Z"
+    },
+    {
+      "id": 14974,
+      "title": "m11-data-freeze K3: Guard-Modus --check (Drift-Erkennung)",
+      "description": "Lane m11-data-freeze, Karte K3 (Owner: Lead). Guard-Modus --check: vergleicht Ist gegen committeten Snapshot, exit 1 bei Drift (mit Diff-Ausgabe je Tabelle). Kurz in der Lane-Doku dokumentieren, wie der Guard in künftigen M11-Gate-Jobs genutzt wird. Akzeptanz: --check rc=0 auf unverändertem Stand; Negativprobe (temporäre Drift in Kopie) exit 1 mit Diff-Ausgabe; src/data/** unberührt.",
+      "column": "done",
+      "assignee": "@lead",
+      "notes": [
+        {
+          "at": "2026-11-28T21:38:28Z",
+          "by": "build",
+          "text": "todo → doing: Guard-Modus --check ist im Skript bereits implementiert (K1); jetzt Negativprobe + Doku-Vermerk."
+        },
+        {
+          "at": "2026-11-28T21:40:27Z",
+          "by": "build",
+          "text": "doing → review: Guard committed (4c19effb). Belege: --check POS rc=0; NEG-A Snapshot-Tampering rc=1; NEG-B echte Quell-Drift (bog_rat hp 8→9, restauriert) rc=1 mit Diff '~ .bog_rat.hp: 8 -> 9'. src/data byte-identisch (git status). Kontrolleur: reviewer."
+        },
+        {
+          "at": "2026-11-28T21:56:24+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #14860, Merge branch m11-data-freeze"
+        }
+      ],
+      "created": "2026-11-28T21:35:28Z",
+      "updated": "2026-11-28T21:40:27Z"
+    },
+    {
+      "id": 14975,
+      "title": "m11-data-freeze K4: Lane-Doku + .lane-done",
+      "description": "Lane m11-data-freeze, Karte K4 (Owner: Lead). docs/lanes/m11-data-freeze.md: Was ist eingefroren, Grenzen (Hash erkennt Werte-Drift, nicht Balancing-Interpretations-Drift), Guard-Nutzung. .lane-done anlegen (5-10 Zeilen Zusammenfassung). Akzeptanz: Doku committed, .lane-done committed, git status sauber.",
+      "column": "done",
+      "assignee": "@lead",
+      "notes": [
+        {
+          "at": "2026-11-28T21:40:27Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Doku weitgehend geschrieben (docs/lanes/m11-data-freeze.md, mit K3 committed); jetzt .lane-done + Abschluss."
+        },
+        {
+          "at": "2026-11-28T21:40:46Z",
+          "by": "build",
+          "text": "doing → done: Lane-Doku docs/lanes/m11-data-freeze.md + .lane-done committed (c4ed39d8). Alle Abnahmekriterien erfüllt: snapshot ok:true 30/6/6/6/6/2, --check rc=0, src/data byte-identisch (git diff leer), build rc=0, tests rc=0."
+        }
+      ],
+      "created": "2026-11-28T21:35:28Z",
+      "updated": "2026-11-28T21:40:46Z"
     }
   ]
 }

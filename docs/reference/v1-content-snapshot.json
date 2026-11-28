@@ -1,0 +1,2560 @@
+{
+  "counts": {
+    "bosses": 6,
+    "characters": 2,
+    "enemies": 30,
+    "evolutions": 6,
+    "powerups": 6,
+    "weapons": 6
+  },
+  "hashes": {
+    "bosses": "834ea198c9c93b4b48f5694f113b324cf7eed430ecf12c9e560696aeb94a6456",
+    "characters": "fa4464315aa9af5b38b1aa48927a0cc40a50889dc6b9765529b67e3a1edefbb4",
+    "enemies": "c2bc0345e7a65160d90eafb79c3780fe39761cc6bcad6ff43a1a70fba68ae1f5",
+    "evolutionWeapons": "fa4f4b4816af2d2ae56f92d507e1686744ce9ab810a7d90d36f1635974c9ffa1",
+    "evolutions": "54828bdad7bf7ca52f7c261c2b2b68b7ef7220a6224e022c475e4d958ab97040",
+    "passives": "993c62657e08f1061c03d9d7391ec4b18bd913b49bf9babca8f833e1e2a683d0",
+    "waves": "a359ae4024b705f84de77d4d81f94bb48f34babb8c4c48e4304a670b6b2ce210",
+    "weapons": "39a384dd801f82383daa173bda3050577e629e73b91b5bfb0a86c0f334d977e7",
+    "xpScaling": "fed8ee35d654f5e1b2ea683e0e8e9403c9fa272d44b22368212744d9d2e5c4d0"
+  },
+  "schema": "m11-data-freeze/v1",
+  "tables": {
+    "bosses": [
+      {
+        "atSecond": 300,
+        "hp": 3200,
+        "id": "moor_queen",
+        "implemented": true,
+        "index": 0,
+        "mechanic": "Sprünge mit Landungs-Schockwelle, spuckt Gift-Pfützen",
+        "name": "Moorkönigin",
+        "speed": 50,
+        "touchDamage": 10
+      },
+      {
+        "atSecond": 600,
+        "hp": 10500,
+        "id": "bone_lord",
+        "implemented": true,
+        "index": 1,
+        "mechanic": "beschwört Skelett-Ringe, Knochen-Bumerang",
+        "name": "Knochenfürst",
+        "speed": 48,
+        "touchDamage": 14
+      },
+      {
+        "atSecond": 900,
+        "hp": 12500,
+        "id": "pale_shepherd",
+        "implemented": true,
+        "index": 2,
+        "mechanic": "ruft Wolfsrudel, Sichel-Schwung",
+        "name": "Der Fahle Hirte",
+        "speed": 50,
+        "touchDamage": 16
+      },
+      {
+        "atSecond": 1200,
+        "hp": 14000,
+        "id": "bell_golem",
+        "implemented": true,
+        "index": 3,
+        "mechanic": "langsame Stampfer, Steinregen mit Bodenmarkierung",
+        "name": "Glockenturm-Golem",
+        "speed": 44,
+        "touchDamage": 18
+      },
+      {
+        "atSecond": 1500,
+        "hp": 13500,
+        "id": "coven",
+        "implemented": true,
+        "index": 4,
+        "mechanic": "Teleport-Wechsel, kreuzende Feuerstrahlen",
+        "name": "Hexenzirkel",
+        "speed": 50,
+        "touchDamage": 16
+      },
+      {
+        "atSecond": 1800,
+        "hp": 15000,
+        "id": "hollow_king",
+        "implemented": true,
+        "index": 5,
+        "mechanic": "3 Phasen, Arena-Ring aus Dornen, Sieg = Morgendämmerung",
+        "name": "Der Hohle König",
+        "speed": 42,
+        "touchDamage": 22
+      }
+    ],
+    "characters": {
+      "kael": {
+        "armor": 1,
+        "artNote": "M1-Platzhalter 16x16; Kettenflegel-Verhalten folgt in M2.",
+        "description": "Kettengewand und eiserne Ruhe. Robust, aber etwas langsamer.",
+        "hp": 130,
+        "id": "kael",
+        "mods": {
+          "maxHpFlat": 90,
+          "maxHpPct": 20,
+          "regen": 1.5,
+          "xpPct": -25
+        },
+        "name": "Bruder Kael",
+        "speed": 59,
+        "spriteKey": "player_kael",
+        "startWeapon": "flail",
+        "title": "Eisen-Mönch"
+      },
+      "mira": {
+        "armor": 1,
+        "artNote": "M1-Platzhalter 16x16; 32x32-Laufanimation folgt in M2.",
+        "description": "Junge Hexe mit rotem Tuch und Laterne. Schnell und flächenstark.",
+        "hp": 90,
+        "id": "mira",
+        "mods": {
+          "areaPct": 10,
+          "regen": 1
+        },
+        "name": "Mira Ashwick",
+        "speed": 62,
+        "spriteKey": "player_mira",
+        "startWeapon": "ember",
+        "title": "Laternen-Hexe"
+      }
+    },
+    "enemies": {
+      "abom": {
+        "archetype": "splitter",
+        "color": 22,
+        "damage": 30,
+        "hp": 620,
+        "id": "abom",
+        "implemented": true,
+        "name": "Fleischkoloss",
+        "radius": 13,
+        "speed": 14,
+        "spriteKey": "enemy_abom",
+        "tier": 4,
+        "xp": 18
+      },
+      "banshee": {
+        "archetype": "phaser",
+        "color": 9,
+        "damage": 13,
+        "hp": 45,
+        "id": "banshee",
+        "implemented": true,
+        "name": "Klageweib",
+        "radius": 7,
+        "speed": 44,
+        "spriteKey": "enemy_banshee",
+        "tier": 2,
+        "xp": 5
+      },
+      "bat": {
+        "archetype": "swarm",
+        "color": 24,
+        "damage": 5,
+        "flying": true,
+        "hp": 16,
+        "id": "bat",
+        "implemented": true,
+        "name": "Blutfledermaus",
+        "radius": 5,
+        "speed": 52,
+        "spriteKey": "enemy_bat",
+        "tier": 1,
+        "xp": 1
+      },
+      "bog_rat": {
+        "archetype": "swarm",
+        "color": 16,
+        "damage": 4,
+        "hp": 8,
+        "id": "bog_rat",
+        "implemented": true,
+        "name": "Moorratte",
+        "radius": 6,
+        "speed": 48,
+        "spriteKey": "enemy_bog_rat",
+        "tier": 0,
+        "xp": 1
+      },
+      "bogzombie": {
+        "archetype": "chaser",
+        "color": 31,
+        "damage": 11,
+        "hp": 34,
+        "id": "bogzombie",
+        "implemented": true,
+        "name": "Moorleiche",
+        "radius": 8,
+        "speed": 28,
+        "spriteKey": "enemy_bogzombie",
+        "tier": 0,
+        "xp": 3
+      },
+      "bomber": {
+        "archetype": "exploder",
+        "color": 18,
+        "damage": 18,
+        "hp": 35,
+        "id": "bomber",
+        "implemented": true,
+        "name": "Pilzbomber",
+        "radius": 7,
+        "speed": 46,
+        "spriteKey": "enemy_bomber",
+        "tier": 2,
+        "xp": 4
+      },
+      "centipede": {
+        "archetype": "charger",
+        "color": 12,
+        "damage": 26,
+        "flying": false,
+        "hp": 260,
+        "id": "centipede",
+        "implemented": true,
+        "name": "Knochenläufer",
+        "radius": 9,
+        "speed": 64,
+        "spriteKey": "enemy_centipede",
+        "tier": 4,
+        "xp": 13
+      },
+      "crow": {
+        "archetype": "swarm",
+        "color": 7,
+        "damage": 4,
+        "flying": true,
+        "hp": 9,
+        "id": "crow",
+        "implemented": true,
+        "name": "Aaskrähe",
+        "radius": 5,
+        "speed": 52,
+        "spriteKey": "enemy_crow",
+        "tier": 0,
+        "xp": 1
+      },
+      "cultist": {
+        "archetype": "summoner",
+        "color": 23,
+        "damage": 10,
+        "hp": 60,
+        "id": "cultist",
+        "implemented": true,
+        "name": "Kultist",
+        "radius": 7,
+        "speed": 24,
+        "spriteKey": "enemy_cultist",
+        "tier": 2,
+        "xp": 6
+      },
+      "gargoyle": {
+        "archetype": "orbiter",
+        "color": 19,
+        "damage": 20,
+        "flying": true,
+        "hp": 180,
+        "id": "gargoyle",
+        "implemented": true,
+        "name": "Wasserspeier",
+        "radius": 9,
+        "speed": 52,
+        "spriteKey": "enemy_gargoyle",
+        "tier": 4,
+        "xp": 12
+      },
+      "ghoul": {
+        "archetype": "charger",
+        "color": 28,
+        "damage": 14,
+        "hp": 55,
+        "id": "ghoul",
+        "implemented": true,
+        "name": "Ghul",
+        "radius": 8,
+        "speed": 40,
+        "spriteKey": "enemy_ghoul",
+        "tier": 1,
+        "xp": 4
+      },
+      "golem": {
+        "archetype": "tank",
+        "color": 15,
+        "damage": 20,
+        "hp": 220,
+        "id": "golem",
+        "implemented": true,
+        "name": "Torfgolem",
+        "radius": 11,
+        "speed": 15,
+        "spriteKey": "enemy_golem",
+        "tier": 2,
+        "xp": 9
+      },
+      "harpy": {
+        "archetype": "orbiter",
+        "color": 11,
+        "damage": 15,
+        "flying": true,
+        "hp": 90,
+        "id": "harpy",
+        "implemented": true,
+        "name": "Moorharpyie",
+        "radius": 7,
+        "speed": 62,
+        "spriteKey": "enemy_harpy",
+        "tier": 3,
+        "xp": 7
+      },
+      "horror": {
+        "archetype": "ranged",
+        "color": 26,
+        "damage": 22,
+        "hp": 220,
+        "id": "horror",
+        "implemented": true,
+        "name": "Augenhorror",
+        "radius": 10,
+        "speed": 20,
+        "spriteKey": "enemy_horror",
+        "tier": 4,
+        "xp": 14
+      },
+      "imp": {
+        "archetype": "exploder",
+        "color": 17,
+        "damage": 22,
+        "hp": 55,
+        "id": "imp",
+        "implemented": true,
+        "name": "Glutimp",
+        "radius": 7,
+        "speed": 58,
+        "spriteKey": "enemy_imp",
+        "tier": 3,
+        "xp": 6
+      },
+      "knight": {
+        "archetype": "tank",
+        "color": 8,
+        "damage": 24,
+        "hp": 340,
+        "id": "knight",
+        "implemented": true,
+        "name": "Verfluchter Ritter",
+        "radius": 10,
+        "speed": 17,
+        "spriteKey": "enemy_knight",
+        "tier": 3,
+        "xp": 12
+      },
+      "lich": {
+        "archetype": "ranged",
+        "color": 27,
+        "damage": 17,
+        "hp": 120,
+        "id": "lich",
+        "implemented": true,
+        "name": "Kleiner Lich",
+        "radius": 8,
+        "speed": 22,
+        "spriteKey": "enemy_lich",
+        "tier": 3,
+        "xp": 9
+      },
+      "mudling": {
+        "archetype": "splitter",
+        "color": 30,
+        "damage": 8,
+        "hp": 26,
+        "id": "mudling",
+        "implemented": true,
+        "name": "Schlammling",
+        "radius": 8,
+        "speed": 30,
+        "spriteKey": "enemy_mudling",
+        "tier": 0,
+        "xp": 2
+      },
+      "reaper_bat": {
+        "archetype": "swarm",
+        "color": 2,
+        "damage": 12,
+        "flying": true,
+        "hp": 70,
+        "id": "reaper_bat",
+        "implemented": true,
+        "name": "Nachtsense",
+        "radius": 6,
+        "speed": 56,
+        "spriteKey": "enemy_reaper_bat",
+        "tier": 4,
+        "xp": 6
+      },
+      "scarecrow": {
+        "archetype": "tank",
+        "color": 20,
+        "damage": 15,
+        "hp": 110,
+        "id": "scarecrow",
+        "implemented": true,
+        "name": "Strohmann",
+        "radius": 9,
+        "speed": 18,
+        "spriteKey": "enemy_scarecrow",
+        "tier": 1,
+        "xp": 6
+      },
+      "skeleton": {
+        "archetype": "chaser",
+        "color": 10,
+        "damage": 12,
+        "hp": 48,
+        "id": "skeleton",
+        "implemented": true,
+        "name": "Knochenwächter",
+        "radius": 7,
+        "speed": 38,
+        "spriteKey": "enemy_skeleton",
+        "tier": 1,
+        "xp": 4
+      },
+      "slime": {
+        "archetype": "splitter",
+        "color": 6,
+        "damage": 10,
+        "hp": 60,
+        "id": "slime",
+        "implemented": true,
+        "name": "Moorschleim",
+        "radius": 9,
+        "speed": 24,
+        "spriteKey": "enemy_slime",
+        "tier": 1,
+        "xp": 4
+      },
+      "spider": {
+        "archetype": "swarm",
+        "color": 4,
+        "damage": 8,
+        "hp": 25,
+        "id": "spider",
+        "implemented": true,
+        "name": "Grabspinne",
+        "radius": 6,
+        "speed": 52,
+        "spriteKey": "enemy_spider",
+        "tier": 2,
+        "xp": 2
+      },
+      "toad": {
+        "archetype": "ranged",
+        "color": 29,
+        "damage": 7,
+        "hp": 22,
+        "id": "toad",
+        "implemented": true,
+        "name": "Giftkröte",
+        "radius": 8,
+        "speed": 22,
+        "spriteKey": "enemy_toad",
+        "tier": 0,
+        "xp": 2
+      },
+      "treant": {
+        "archetype": "tank",
+        "color": 14,
+        "damage": 26,
+        "hp": 420,
+        "id": "treant",
+        "implemented": true,
+        "name": "Faulbaum",
+        "radius": 12,
+        "speed": 12,
+        "spriteKey": "enemy_treant",
+        "tier": 3,
+        "xp": 14
+      },
+      "voidcaller": {
+        "archetype": "summoner",
+        "color": 3,
+        "damage": 24,
+        "hp": 300,
+        "id": "voidcaller",
+        "implemented": true,
+        "name": "Leerenrufer",
+        "radius": 10,
+        "speed": 18,
+        "spriteKey": "enemy_voidcaller",
+        "tier": 4,
+        "xp": 16
+      },
+      "wisp": {
+        "archetype": "chaser",
+        "color": 21,
+        "damage": 6,
+        "hp": 14,
+        "id": "wisp",
+        "implemented": true,
+        "name": "Irrlicht",
+        "radius": 6,
+        "speed": 42,
+        "spriteKey": "enemy_wisp",
+        "tier": 0,
+        "xp": 1
+      },
+      "witchling": {
+        "archetype": "ranged",
+        "color": 25,
+        "damage": 8,
+        "hp": 30,
+        "id": "witchling",
+        "implemented": true,
+        "name": "Hexenlehrling",
+        "radius": 7,
+        "speed": 26,
+        "spriteKey": "enemy_witchling",
+        "tier": 1,
+        "xp": 3
+      },
+      "wolf": {
+        "archetype": "charger",
+        "color": 5,
+        "damage": 16,
+        "hp": 70,
+        "id": "wolf",
+        "implemented": true,
+        "name": "Schattenwolf",
+        "radius": 8,
+        "speed": 58,
+        "spriteKey": "enemy_wolf",
+        "tier": 2,
+        "xp": 5
+      },
+      "wraith": {
+        "archetype": "phaser",
+        "color": 13,
+        "damage": 19,
+        "hp": 140,
+        "id": "wraith",
+        "implemented": true,
+        "name": "Wiedergänger",
+        "radius": 8,
+        "speed": 40,
+        "spriteKey": "enemy_wraith",
+        "tier": 3,
+        "xp": 9
+      }
+    },
+    "evolutionWeapons": {
+      "eternal_winter": {
+        "behavior": "eternal_winter",
+        "description": "Dauerhafte Frost-Aura, periodisch Eisspitzen.",
+        "iconColor": 12,
+        "id": "eternal_winter",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 2.2,
+            "count": 8,
+            "damage": 24,
+            "freeze": 0.3,
+            "level": 1,
+            "radius": 64,
+            "slow": 0.4
+          },
+          {
+            "cooldown": 2.1,
+            "count": 8,
+            "damage": 27,
+            "freeze": 0.35,
+            "level": 2,
+            "radius": 67,
+            "slow": 0.42
+          },
+          {
+            "cooldown": 2,
+            "count": 9,
+            "damage": 30,
+            "freeze": 0.4,
+            "level": 3,
+            "radius": 70,
+            "slow": 0.44
+          },
+          {
+            "cooldown": 1.9,
+            "count": 10,
+            "damage": 34,
+            "freeze": 0.45,
+            "level": 4,
+            "radius": 73,
+            "slow": 0.46
+          },
+          {
+            "cooldown": 1.8,
+            "count": 11,
+            "damage": 38,
+            "freeze": 0.5,
+            "level": 5,
+            "radius": 76,
+            "slow": 0.48
+          },
+          {
+            "cooldown": 1.7,
+            "count": 12,
+            "damage": 42,
+            "freeze": 0.55,
+            "level": 6,
+            "radius": 79,
+            "slow": 0.5
+          },
+          {
+            "cooldown": 1.6,
+            "count": 13,
+            "damage": 47,
+            "freeze": 0.6,
+            "level": 7,
+            "radius": 82,
+            "slow": 0.52
+          },
+          {
+            "cooldown": 1.5,
+            "count": 14,
+            "damage": 54,
+            "freeze": 0.7,
+            "level": 8,
+            "radius": 86,
+            "slow": 0.55
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Ewiger Winter"
+      },
+      "phoenix": {
+        "behavior": "phoenix",
+        "description": "Feuervögel explodieren und hinterlassen Brandflächen.",
+        "iconColor": 18,
+        "id": "phoenix",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 0.78,
+            "count": 2,
+            "damage": 14,
+            "knockback": 30,
+            "level": 1,
+            "pierce": 0,
+            "speed": 190
+          },
+          {
+            "cooldown": 0.74,
+            "count": 2,
+            "damage": 15,
+            "knockback": 31,
+            "level": 2,
+            "pierce": 0,
+            "speed": 195
+          },
+          {
+            "cooldown": 0.7,
+            "count": 2,
+            "damage": 17,
+            "knockback": 32,
+            "level": 3,
+            "pierce": 0,
+            "speed": 200
+          },
+          {
+            "cooldown": 0.66,
+            "count": 3,
+            "damage": 19,
+            "knockback": 33,
+            "level": 4,
+            "pierce": 0,
+            "speed": 205
+          },
+          {
+            "cooldown": 0.62,
+            "count": 3,
+            "damage": 21,
+            "knockback": 34,
+            "level": 5,
+            "pierce": 0,
+            "speed": 210
+          },
+          {
+            "cooldown": 0.58,
+            "count": 3,
+            "damage": 23,
+            "knockback": 35,
+            "level": 6,
+            "pierce": 0,
+            "speed": 215
+          },
+          {
+            "cooldown": 0.54,
+            "count": 4,
+            "damage": 27,
+            "knockback": 36,
+            "level": 7,
+            "pierce": 0,
+            "speed": 220
+          },
+          {
+            "cooldown": 1.1,
+            "count": 2,
+            "damage": 30,
+            "knockback": 38,
+            "level": 8,
+            "pierce": 0,
+            "speed": 230
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Phönixschwarm"
+      },
+      "soul_beacon": {
+        "behavior": "soul_beacon",
+        "description": "Kreisende Seelen ziehen XP an und brennen.",
+        "iconColor": 22,
+        "id": "soul_beacon",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 2.2,
+            "count": 3,
+            "damage": 26,
+            "duration": 4.5,
+            "level": 1,
+            "radius": 50
+          },
+          {
+            "cooldown": 2.1,
+            "count": 3,
+            "damage": 29,
+            "duration": 4.8,
+            "level": 2,
+            "radius": 52
+          },
+          {
+            "cooldown": 2,
+            "count": 3,
+            "damage": 32,
+            "duration": 5.1,
+            "level": 3,
+            "radius": 54
+          },
+          {
+            "cooldown": 1.95,
+            "count": 4,
+            "damage": 36,
+            "duration": 5.4,
+            "level": 4,
+            "radius": 56
+          },
+          {
+            "cooldown": 1.9,
+            "count": 4,
+            "damage": 40,
+            "duration": 5.7,
+            "level": 5,
+            "radius": 58
+          },
+          {
+            "cooldown": 1.85,
+            "count": 4,
+            "damage": 45,
+            "duration": 6,
+            "level": 6,
+            "radius": 60
+          },
+          {
+            "cooldown": 1.8,
+            "count": 5,
+            "damage": 50,
+            "duration": 6.3,
+            "level": 7,
+            "radius": 62
+          },
+          {
+            "cooldown": 1.75,
+            "count": 5,
+            "damage": 58,
+            "duration": 6.6,
+            "level": 8,
+            "radius": 64
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Seelenleuchtfeuer"
+      },
+      "thorn_storm": {
+        "behavior": "thorn_storm",
+        "description": "Dornen-Wirbel in alle Richtungen, Durchschlag unendlich.",
+        "iconColor": 31,
+        "id": "thorn_storm",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 0.9,
+            "count": 10,
+            "damage": 26,
+            "knockback": 18,
+            "level": 1,
+            "pierce": 999,
+            "speed": 250
+          },
+          {
+            "cooldown": 0.86,
+            "count": 11,
+            "damage": 29,
+            "knockback": 19,
+            "level": 2,
+            "pierce": 999,
+            "speed": 255
+          },
+          {
+            "cooldown": 0.82,
+            "count": 12,
+            "damage": 32,
+            "knockback": 20,
+            "level": 3,
+            "pierce": 999,
+            "speed": 260
+          },
+          {
+            "cooldown": 0.78,
+            "count": 13,
+            "damage": 35,
+            "knockback": 21,
+            "level": 4,
+            "pierce": 999,
+            "speed": 265
+          },
+          {
+            "cooldown": 0.74,
+            "count": 14,
+            "damage": 38,
+            "knockback": 22,
+            "level": 5,
+            "pierce": 999,
+            "speed": 270
+          },
+          {
+            "cooldown": 0.7,
+            "count": 15,
+            "damage": 42,
+            "knockback": 23,
+            "level": 6,
+            "pierce": 999,
+            "speed": 275
+          },
+          {
+            "cooldown": 0.66,
+            "count": 16,
+            "damage": 46,
+            "knockback": 24,
+            "level": 7,
+            "pierce": 999,
+            "speed": 280
+          },
+          {
+            "cooldown": 0.6,
+            "count": 18,
+            "damage": 52,
+            "knockback": 26,
+            "level": 8,
+            "pierce": 999,
+            "speed": 290
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Dornensturm"
+      },
+      "thunder_seal": {
+        "behavior": "thunder_seal",
+        "description": "Blitz-Siegel am Boden, Kettenblitz über 8 Ziele.",
+        "iconColor": 21,
+        "id": "thunder_seal",
+        "implemented": true,
+        "levels": [
+          {
+            "chain": 8,
+            "cooldown": 1.8,
+            "count": 1,
+            "damage": 56,
+            "level": 1
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.75,
+            "count": 1,
+            "damage": 61,
+            "level": 2
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.7,
+            "count": 1,
+            "damage": 66,
+            "level": 3
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.65,
+            "count": 1,
+            "damage": 72,
+            "level": 4
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.6,
+            "count": 2,
+            "damage": 78,
+            "level": 5
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.55,
+            "count": 2,
+            "damage": 85,
+            "level": 6
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.5,
+            "count": 2,
+            "damage": 92,
+            "level": 7
+          },
+          {
+            "chain": 8,
+            "cooldown": 1.42,
+            "count": 3,
+            "damage": 100,
+            "level": 8
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Gewittersiegel"
+      },
+      "wrath_pendulum": {
+        "behavior": "wrath_pendulum",
+        "description": "360°-Schwung, heilt pro Treffer minimal.",
+        "iconColor": 25,
+        "id": "wrath_pendulum",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 1,
+            "count": 1,
+            "damage": 30,
+            "knockback": 64,
+            "level": 1,
+            "radius": 68
+          },
+          {
+            "cooldown": 0.96,
+            "count": 1,
+            "damage": 34,
+            "knockback": 67,
+            "level": 2,
+            "radius": 72
+          },
+          {
+            "cooldown": 0.92,
+            "count": 1,
+            "damage": 38,
+            "knockback": 70,
+            "level": 3,
+            "radius": 76
+          },
+          {
+            "cooldown": 0.88,
+            "count": 1,
+            "damage": 43,
+            "knockback": 74,
+            "level": 4,
+            "radius": 80
+          },
+          {
+            "cooldown": 0.84,
+            "count": 1,
+            "damage": 48,
+            "knockback": 78,
+            "level": 5,
+            "radius": 84
+          },
+          {
+            "cooldown": 0.8,
+            "count": 1,
+            "damage": 53,
+            "knockback": 82,
+            "level": 6,
+            "radius": 88
+          },
+          {
+            "cooldown": 0.76,
+            "count": 1,
+            "damage": 59,
+            "knockback": 86,
+            "level": 7,
+            "radius": 92
+          },
+          {
+            "cooldown": 0.7,
+            "count": 1,
+            "damage": 66,
+            "knockback": 92,
+            "level": 8,
+            "radius": 96
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Zornpendel"
+      }
+    },
+    "evolutions": [
+      {
+        "baseWeapon": "ember",
+        "description": "Glutfunke + Arkanes Buch",
+        "effect": "Feuervögel, die explodieren und Brandflächen hinterlassen",
+        "iconColor": 18,
+        "id": "phoenix",
+        "implemented": true,
+        "name": "Phönixschwarm",
+        "passive": "tome"
+      },
+      {
+        "baseWeapon": "flail",
+        "description": "Kettenflegel + Eisenherz",
+        "effect": "360°-Schwung, heilt pro Treffer minimal",
+        "iconColor": 25,
+        "id": "wrath_pendulum",
+        "implemented": true,
+        "name": "Zornpendel",
+        "passive": "heart"
+      },
+      {
+        "baseWeapon": "frost",
+        "description": "Frostnova + Sanduhr",
+        "effect": "dauerhafte Frost-Aura + periodische Eisspitzen",
+        "iconColor": 12,
+        "id": "eternal_winter",
+        "implemented": true,
+        "name": "Ewiger Winter",
+        "passive": "hourglass"
+      },
+      {
+        "baseWeapon": "thorn",
+        "description": "Dornensalve + Windstiefel",
+        "effect": "Dornen-Wirbel in alle Richtungen, Durchschlag ∞",
+        "iconColor": 31,
+        "id": "thorn_storm",
+        "implemented": true,
+        "name": "Dornensturm",
+        "passive": "boots"
+      },
+      {
+        "baseWeapon": "storm",
+        "description": "Sturmrune + Wetzstein",
+        "effect": "Blitz-Siegel am Boden, Kettenblitz über 8 Ziele",
+        "iconColor": 21,
+        "id": "thunder_seal",
+        "implemented": true,
+        "name": "Gewittersiegel",
+        "passive": "whetstone"
+      },
+      {
+        "baseWeapon": "lantern",
+        "description": "Geisterlaterne + Magnetamulett",
+        "effect": "kreisende Seelen ziehen XP an und brennen",
+        "iconColor": 22,
+        "id": "soul_beacon",
+        "implemented": true,
+        "name": "Seelenleuchtfeuer",
+        "passive": "charm"
+      }
+    ],
+    "passives": {
+      "boots": {
+        "description": "+8 % Bewegungstempo pro Stufe",
+        "iconColor": 6,
+        "id": "boots",
+        "levels": [
+          {
+            "level": 1,
+            "mods": {
+              "moveSpeedPct": 8
+            }
+          },
+          {
+            "level": 2,
+            "mods": {
+              "moveSpeedPct": 16
+            }
+          },
+          {
+            "level": 3,
+            "mods": {
+              "moveSpeedPct": 24
+            }
+          },
+          {
+            "level": 4,
+            "mods": {
+              "moveSpeedPct": 32
+            }
+          },
+          {
+            "level": 5,
+            "mods": {
+              "moveSpeedPct": 40
+            }
+          }
+        ],
+        "maxLevel": 5,
+        "name": "Windstiefel"
+      },
+      "charm": {
+        "description": "+25 % Aufsammelradius pro Stufe",
+        "iconColor": 20,
+        "id": "charm",
+        "levels": [
+          {
+            "level": 1,
+            "mods": {
+              "pickupRadiusPct": 25
+            }
+          },
+          {
+            "level": 2,
+            "mods": {
+              "pickupRadiusPct": 50
+            }
+          },
+          {
+            "level": 3,
+            "mods": {
+              "pickupRadiusPct": 75
+            }
+          },
+          {
+            "level": 4,
+            "mods": {
+              "pickupRadiusPct": 100
+            }
+          },
+          {
+            "level": 5,
+            "mods": {
+              "pickupRadiusPct": 125
+            }
+          }
+        ],
+        "maxLevel": 5,
+        "name": "Magnetamulett"
+      },
+      "heart": {
+        "description": "+20 Max-HP und +0.3 HP/s pro Stufe",
+        "iconColor": 25,
+        "id": "heart",
+        "levels": [
+          {
+            "level": 1,
+            "mods": {
+              "maxHpFlat": 20,
+              "regen": 0.3
+            }
+          },
+          {
+            "level": 2,
+            "mods": {
+              "maxHpFlat": 40,
+              "regen": 0.6
+            }
+          },
+          {
+            "level": 3,
+            "mods": {
+              "maxHpFlat": 60,
+              "regen": 0.8999999999999999
+            }
+          },
+          {
+            "level": 4,
+            "mods": {
+              "maxHpFlat": 80,
+              "regen": 1.2
+            }
+          },
+          {
+            "level": 5,
+            "mods": {
+              "maxHpFlat": 100,
+              "regen": 1.5
+            }
+          }
+        ],
+        "maxLevel": 5,
+        "name": "Eisenherz"
+      },
+      "hourglass": {
+        "description": "+10 % Effektdauer & Fläche pro Stufe",
+        "iconColor": 21,
+        "id": "hourglass",
+        "levels": [
+          {
+            "level": 1,
+            "mods": {
+              "areaPct": 10,
+              "durationPct": 10
+            }
+          },
+          {
+            "level": 2,
+            "mods": {
+              "areaPct": 20,
+              "durationPct": 20
+            }
+          },
+          {
+            "level": 3,
+            "mods": {
+              "areaPct": 30,
+              "durationPct": 30
+            }
+          },
+          {
+            "level": 4,
+            "mods": {
+              "areaPct": 40,
+              "durationPct": 40
+            }
+          },
+          {
+            "level": 5,
+            "mods": {
+              "areaPct": 50,
+              "durationPct": 50
+            }
+          }
+        ],
+        "maxLevel": 5,
+        "name": "Sanduhr"
+      },
+      "tome": {
+        "description": "-8 % Abklingzeit pro Stufe",
+        "iconColor": 5,
+        "id": "tome",
+        "levels": [
+          {
+            "level": 1,
+            "mods": {
+              "cooldownPct": 8
+            }
+          },
+          {
+            "level": 2,
+            "mods": {
+              "cooldownPct": 16
+            }
+          },
+          {
+            "level": 3,
+            "mods": {
+              "cooldownPct": 24
+            }
+          },
+          {
+            "level": 4,
+            "mods": {
+              "cooldownPct": 32
+            }
+          },
+          {
+            "level": 5,
+            "mods": {
+              "cooldownPct": 40
+            }
+          }
+        ],
+        "maxLevel": 5,
+        "name": "Arkanes Buch"
+      },
+      "whetstone": {
+        "description": "+10 % Waffenschaden pro Stufe",
+        "iconColor": 8,
+        "id": "whetstone",
+        "levels": [
+          {
+            "level": 1,
+            "mods": {
+              "damagePct": 10
+            }
+          },
+          {
+            "level": 2,
+            "mods": {
+              "damagePct": 20
+            }
+          },
+          {
+            "level": 3,
+            "mods": {
+              "damagePct": 30
+            }
+          },
+          {
+            "level": 4,
+            "mods": {
+              "damagePct": 40
+            }
+          },
+          {
+            "level": 5,
+            "mods": {
+              "damagePct": 50
+            }
+          }
+        ],
+        "maxLevel": 5,
+        "name": "Wetzstein"
+      }
+    },
+    "waves": {
+      "constants": {
+        "finalBossIndex": 5
+      },
+      "tierMixes": {
+        "0": {
+          "bog_rat": 4,
+          "bogzombie": 2,
+          "crow": 2,
+          "mudling": 1,
+          "toad": 1,
+          "wisp": 3
+        },
+        "1": {
+          "bat": 3,
+          "ghoul": 2,
+          "scarecrow": 1,
+          "skeleton": 3,
+          "slime": 2,
+          "witchling": 1
+        },
+        "2": {
+          "banshee": 2,
+          "bomber": 2,
+          "cultist": 1,
+          "golem": 1,
+          "spider": 3,
+          "wolf": 2
+        },
+        "3": {
+          "harpy": 2,
+          "imp": 2,
+          "knight": 2,
+          "lich": 2,
+          "treant": 1,
+          "wraith": 2
+        },
+        "4": {
+          "abom": 1,
+          "centipede": 2,
+          "gargoyle": 2,
+          "horror": 2,
+          "reaper_bat": 3,
+          "voidcaller": 1
+        }
+      },
+      "waves": [
+        {
+          "elitePack": false,
+          "minute": 0,
+          "mix": {
+            "bog_rat": 4,
+            "bogzombie": 2,
+            "crow": 2,
+            "mudling": 1,
+            "toad": 1,
+            "wisp": 3
+          },
+          "spawnRate": 0.38,
+          "special": null
+        },
+        {
+          "elitePack": false,
+          "minute": 1,
+          "mix": {
+            "bog_rat": 4,
+            "bogzombie": 2,
+            "crow": 2,
+            "mudling": 1,
+            "toad": 1,
+            "wisp": 3
+          },
+          "spawnRate": 0.448,
+          "special": null
+        },
+        {
+          "elitePack": false,
+          "minute": 2,
+          "mix": {
+            "bog_rat": 4,
+            "bogzombie": 2,
+            "crow": 2,
+            "mudling": 1,
+            "toad": 1,
+            "wisp": 3
+          },
+          "spawnRate": 0.516,
+          "special": null
+        },
+        {
+          "elitePack": false,
+          "minute": 3,
+          "mix": {
+            "bog_rat": 4,
+            "bogzombie": 2,
+            "crow": 2,
+            "mudling": 1,
+            "toad": 1,
+            "wisp": 3
+          },
+          "spawnRate": 0.5840000000000001,
+          "special": "ring"
+        },
+        {
+          "elitePack": true,
+          "minute": 4,
+          "mix": {
+            "bog_rat": 4,
+            "bogzombie": 2,
+            "crow": 2,
+            "mudling": 1,
+            "toad": 1,
+            "wisp": 3
+          },
+          "spawnRate": 0.652,
+          "special": "stream"
+        },
+        {
+          "bossIndex": 0,
+          "elitePack": false,
+          "minute": 5,
+          "mix": {
+            "bat": 3,
+            "ghoul": 2,
+            "scarecrow": 1,
+            "skeleton": 3,
+            "slime": 2,
+            "witchling": 1
+          },
+          "spawnRate": 0.6799999999999999,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 6,
+          "mix": {
+            "bat": 3,
+            "ghoul": 2,
+            "scarecrow": 1,
+            "skeleton": 3,
+            "slime": 2,
+            "witchling": 1
+          },
+          "spawnRate": 0.748,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 7,
+          "mix": {
+            "bat": 3,
+            "ghoul": 2,
+            "scarecrow": 1,
+            "skeleton": 3,
+            "slime": 2,
+            "witchling": 1
+          },
+          "spawnRate": 0.8160000000000001,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 8,
+          "mix": {
+            "bat": 3,
+            "ghoul": 2,
+            "scarecrow": 1,
+            "skeleton": 3,
+            "slime": 2,
+            "witchling": 1
+          },
+          "spawnRate": 0.884,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 9,
+          "mix": {
+            "bat": 3,
+            "ghoul": 2,
+            "scarecrow": 1,
+            "skeleton": 3,
+            "slime": 2,
+            "witchling": 1
+          },
+          "spawnRate": 0.9520000000000001,
+          "special": "ring"
+        },
+        {
+          "bossIndex": 1,
+          "elitePack": true,
+          "minute": 10,
+          "mix": {
+            "banshee": 2,
+            "bomber": 2,
+            "cultist": 1,
+            "golem": 1,
+            "spider": 3,
+            "wolf": 2
+          },
+          "spawnRate": 0.98,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 11,
+          "mix": {
+            "banshee": 2,
+            "bomber": 2,
+            "cultist": 1,
+            "golem": 1,
+            "spider": 3,
+            "wolf": 2
+          },
+          "spawnRate": 1.048,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 12,
+          "mix": {
+            "banshee": 2,
+            "bomber": 2,
+            "cultist": 1,
+            "golem": 1,
+            "spider": 3,
+            "wolf": 2
+          },
+          "spawnRate": 1.116,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 13,
+          "mix": {
+            "banshee": 2,
+            "bomber": 2,
+            "cultist": 1,
+            "golem": 1,
+            "spider": 3,
+            "wolf": 2
+          },
+          "spawnRate": 1.1840000000000002,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 14,
+          "mix": {
+            "banshee": 2,
+            "bomber": 2,
+            "cultist": 1,
+            "golem": 1,
+            "spider": 3,
+            "wolf": 2
+          },
+          "spawnRate": 1.252,
+          "special": "stream"
+        },
+        {
+          "bossIndex": 2,
+          "elitePack": false,
+          "minute": 15,
+          "mix": {
+            "harpy": 2,
+            "imp": 2,
+            "knight": 2,
+            "lich": 2,
+            "treant": 1,
+            "wraith": 2
+          },
+          "spawnRate": 1.2799999999999998,
+          "special": "ring"
+        },
+        {
+          "elitePack": true,
+          "minute": 16,
+          "mix": {
+            "harpy": 2,
+            "imp": 2,
+            "knight": 2,
+            "lich": 2,
+            "treant": 1,
+            "wraith": 2
+          },
+          "spawnRate": 1.3479999999999999,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 17,
+          "mix": {
+            "harpy": 2,
+            "imp": 2,
+            "knight": 2,
+            "lich": 2,
+            "treant": 1,
+            "wraith": 2
+          },
+          "spawnRate": 1.416,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 18,
+          "mix": {
+            "harpy": 2,
+            "imp": 2,
+            "knight": 2,
+            "lich": 2,
+            "treant": 1,
+            "wraith": 2
+          },
+          "spawnRate": 1.484,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 19,
+          "mix": {
+            "harpy": 2,
+            "imp": 2,
+            "knight": 2,
+            "lich": 2,
+            "treant": 1,
+            "wraith": 2
+          },
+          "spawnRate": 1.5418,
+          "special": "ring"
+        },
+        {
+          "bossIndex": 3,
+          "elitePack": false,
+          "minute": 20,
+          "mix": {
+            "abom": 0.5,
+            "centipede": 2,
+            "gargoyle": 2,
+            "horror": 2,
+            "reaper_bat": 3,
+            "voidcaller": 0.5
+          },
+          "spawnRate": 1.5512000000000001,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 21,
+          "mix": {
+            "abom": 0.5,
+            "centipede": 2,
+            "gargoyle": 2,
+            "horror": 2,
+            "reaper_bat": 3,
+            "voidcaller": 0.5
+          },
+          "spawnRate": 1.5742,
+          "special": "ring"
+        },
+        {
+          "elitePack": true,
+          "minute": 22,
+          "mix": {
+            "abom": 0.5,
+            "centipede": 2,
+            "gargoyle": 2,
+            "horror": 2,
+            "reaper_bat": 3,
+            "voidcaller": 0.5
+          },
+          "spawnRate": 1.5768,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 23,
+          "mix": {
+            "abom": 0.5,
+            "centipede": 2,
+            "gargoyle": 2,
+            "horror": 2,
+            "reaper_bat": 3,
+            "voidcaller": 0.5
+          },
+          "spawnRate": 1.6039999999999999,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 24,
+          "mix": {
+            "abom": 0.5,
+            "centipede": 2,
+            "gargoyle": 2,
+            "horror": 2,
+            "reaper_bat": 3,
+            "voidcaller": 0.5
+          },
+          "spawnRate": 1.6312,
+          "special": "stream"
+        },
+        {
+          "bossIndex": 4,
+          "elitePack": false,
+          "minute": 25,
+          "mix": {
+            "centipede": 1,
+            "gargoyle": 2,
+            "horror": 2,
+            "knight": 1,
+            "lich": 1,
+            "reaper_bat": 2
+          },
+          "spawnRate": 1.86,
+          "special": "ring"
+        },
+        {
+          "elitePack": false,
+          "minute": 26,
+          "mix": {
+            "centipede": 1,
+            "gargoyle": 2,
+            "horror": 2,
+            "knight": 1,
+            "lich": 1,
+            "reaper_bat": 2
+          },
+          "spawnRate": 1.875,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 27,
+          "mix": {
+            "centipede": 1,
+            "gargoyle": 2,
+            "horror": 2,
+            "knight": 1,
+            "lich": 1,
+            "reaper_bat": 2
+          },
+          "spawnRate": 1.8900000000000001,
+          "special": "ring"
+        },
+        {
+          "elitePack": true,
+          "minute": 28,
+          "mix": {
+            "centipede": 1,
+            "gargoyle": 2,
+            "horror": 2,
+            "knight": 1,
+            "lich": 1,
+            "reaper_bat": 2
+          },
+          "spawnRate": 1.905,
+          "special": "stream"
+        },
+        {
+          "elitePack": false,
+          "minute": 29,
+          "mix": {
+            "centipede": 1,
+            "gargoyle": 2,
+            "horror": 2,
+            "knight": 1,
+            "lich": 1,
+            "reaper_bat": 2
+          },
+          "spawnRate": 1.9200000000000002,
+          "special": "ring"
+        }
+      ]
+    },
+    "weapons": {
+      "ember": {
+        "behavior": "ember",
+        "description": "Zielsuchendes Feuerprojektil auf den nächsten Gegner.",
+        "iconColor": 18,
+        "id": "ember",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 0.9,
+            "count": 1,
+            "damage": 10,
+            "knockback": 26,
+            "level": 1,
+            "note": "1 Funke",
+            "pierce": 0,
+            "speed": 190
+          },
+          {
+            "cooldown": 0.85,
+            "count": 1,
+            "damage": 12,
+            "knockback": 27,
+            "level": 2,
+            "note": "+Schaden",
+            "pierce": 0,
+            "speed": 195
+          },
+          {
+            "cooldown": 0.8,
+            "count": 2,
+            "damage": 14,
+            "knockback": 28,
+            "level": 3,
+            "note": "+1 Funke",
+            "pierce": 0,
+            "speed": 200
+          },
+          {
+            "cooldown": 0.75,
+            "count": 2,
+            "damage": 16,
+            "knockback": 30,
+            "level": 4,
+            "note": "Durchschlag 1",
+            "pierce": 1,
+            "speed": 205
+          },
+          {
+            "cooldown": 0.7,
+            "count": 2,
+            "damage": 19,
+            "knockback": 32,
+            "level": 5,
+            "note": "+Schaden",
+            "pierce": 1,
+            "speed": 210
+          },
+          {
+            "cooldown": 0.65,
+            "count": 3,
+            "damage": 22,
+            "knockback": 34,
+            "level": 6,
+            "note": "+1 Funke",
+            "pierce": 2,
+            "speed": 215
+          },
+          {
+            "cooldown": 0.6,
+            "count": 3,
+            "damage": 25,
+            "knockback": 36,
+            "level": 7,
+            "note": "+Schaden",
+            "pierce": 2,
+            "speed": 220
+          },
+          {
+            "cooldown": 0.5,
+            "count": 4,
+            "damage": 28,
+            "knockback": 40,
+            "level": 8,
+            "note": "4 Funken, Durchschlag 3",
+            "pierce": 3,
+            "speed": 230
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Glutfunke"
+      },
+      "flail": {
+        "behavior": "flail",
+        "description": "Halbkreis-Schwung in Laufrichtung, starker Rückstoß.",
+        "iconColor": 6,
+        "id": "flail",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 1.1,
+            "damage": 19,
+            "knockback": 55,
+            "level": 1,
+            "note": "Halbkreis",
+            "radius": 56
+          },
+          {
+            "cooldown": 1.05,
+            "damage": 23,
+            "knockback": 57,
+            "level": 2,
+            "radius": 60
+          },
+          {
+            "cooldown": 1,
+            "damage": 27,
+            "knockback": 59,
+            "level": 3,
+            "note": "+Fläche",
+            "radius": 64
+          },
+          {
+            "cooldown": 0.95,
+            "damage": 31,
+            "knockback": 62,
+            "level": 4,
+            "radius": 68
+          },
+          {
+            "cooldown": 0.9,
+            "count": 2,
+            "damage": 36,
+            "knockback": 66,
+            "level": 5,
+            "note": "beidseitig",
+            "radius": 72
+          },
+          {
+            "cooldown": 0.85,
+            "count": 2,
+            "damage": 42,
+            "knockback": 70,
+            "level": 6,
+            "radius": 76
+          },
+          {
+            "cooldown": 0.8,
+            "count": 2,
+            "damage": 47,
+            "knockback": 74,
+            "level": 7,
+            "radius": 80
+          },
+          {
+            "cooldown": 0.72,
+            "count": 2,
+            "damage": 54,
+            "knockback": 80,
+            "level": 8,
+            "note": "Zornschwung",
+            "radius": 85
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Kettenflegel"
+      },
+      "frost": {
+        "behavior": "frost",
+        "description": "Puls um den Spieler, verlangsamt und friert kurz ein.",
+        "iconColor": 8,
+        "id": "frost",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 2.4,
+            "damage": 6,
+            "freeze": 0.3,
+            "level": 1,
+            "radius": 38,
+            "slow": 0.25
+          },
+          {
+            "cooldown": 2.3,
+            "damage": 8,
+            "freeze": 0.35,
+            "level": 2,
+            "radius": 42,
+            "slow": 0.28
+          },
+          {
+            "cooldown": 2.2,
+            "damage": 10,
+            "freeze": 0.4,
+            "level": 3,
+            "radius": 46,
+            "slow": 0.3
+          },
+          {
+            "cooldown": 2.1,
+            "damage": 12,
+            "freeze": 0.5,
+            "level": 4,
+            "radius": 50,
+            "slow": 0.33
+          },
+          {
+            "cooldown": 2,
+            "damage": 15,
+            "freeze": 0.6,
+            "level": 5,
+            "radius": 55,
+            "slow": 0.36
+          },
+          {
+            "cooldown": 1.9,
+            "damage": 18,
+            "freeze": 0.7,
+            "level": 6,
+            "radius": 60,
+            "slow": 0.4
+          },
+          {
+            "cooldown": 1.8,
+            "damage": 22,
+            "freeze": 0.8,
+            "level": 7,
+            "radius": 66,
+            "slow": 0.44
+          },
+          {
+            "cooldown": 1.65,
+            "damage": 27,
+            "freeze": 1,
+            "level": 8,
+            "radius": 72,
+            "slow": 0.5
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Frostnova"
+      },
+      "lantern": {
+        "behavior": "lantern",
+        "description": "Kreisende Lichter um den Spieler.",
+        "iconColor": 22,
+        "id": "lantern",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 2.6,
+            "count": 1,
+            "damage": 7,
+            "duration": 2.4,
+            "level": 1,
+            "radius": 34
+          },
+          {
+            "cooldown": 2.5,
+            "count": 1,
+            "damage": 8,
+            "duration": 2.7,
+            "level": 2,
+            "radius": 36
+          },
+          {
+            "cooldown": 2.4,
+            "count": 2,
+            "damage": 9,
+            "duration": 3,
+            "level": 3,
+            "radius": 38
+          },
+          {
+            "cooldown": 2.3,
+            "count": 2,
+            "damage": 11,
+            "duration": 3.3,
+            "level": 4,
+            "radius": 40
+          },
+          {
+            "cooldown": 2.2,
+            "count": 3,
+            "damage": 13,
+            "duration": 3.6,
+            "level": 5,
+            "radius": 43
+          },
+          {
+            "cooldown": 2.1,
+            "count": 3,
+            "damage": 15,
+            "duration": 4,
+            "level": 6,
+            "radius": 46
+          },
+          {
+            "cooldown": 2,
+            "count": 4,
+            "damage": 18,
+            "duration": 4.4,
+            "level": 7,
+            "radius": 49
+          },
+          {
+            "cooldown": 1.85,
+            "count": 5,
+            "damage": 22,
+            "duration": 5,
+            "level": 8,
+            "radius": 52
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Geisterlaterne"
+      },
+      "storm": {
+        "behavior": "storm",
+        "description": "Blitzschläge auf Gegner im Bild, ab Stufe 4 Kettenblitz.",
+        "iconColor": 21,
+        "id": "storm",
+        "implemented": true,
+        "levels": [
+          {
+            "chain": 0,
+            "cooldown": 2.2,
+            "count": 1,
+            "damage": 16,
+            "level": 1
+          },
+          {
+            "chain": 0,
+            "cooldown": 2.1,
+            "count": 1,
+            "damage": 19,
+            "level": 2
+          },
+          {
+            "chain": 0,
+            "cooldown": 2,
+            "count": 2,
+            "damage": 22,
+            "level": 3
+          },
+          {
+            "chain": 2,
+            "cooldown": 1.9,
+            "count": 2,
+            "damage": 26,
+            "level": 4
+          },
+          {
+            "chain": 2,
+            "cooldown": 1.8,
+            "count": 3,
+            "damage": 31,
+            "level": 5
+          },
+          {
+            "chain": 3,
+            "cooldown": 1.7,
+            "count": 3,
+            "damage": 36,
+            "level": 6
+          },
+          {
+            "chain": 4,
+            "cooldown": 1.6,
+            "count": 4,
+            "damage": 42,
+            "level": 7
+          },
+          {
+            "chain": 6,
+            "cooldown": 1.45,
+            "count": 5,
+            "damage": 50,
+            "level": 8
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Sturmrune"
+      },
+      "thorn": {
+        "behavior": "thorn",
+        "description": "Fächer aus Dornen in Blickrichtung.",
+        "iconColor": 30,
+        "id": "thorn",
+        "implemented": true,
+        "levels": [
+          {
+            "cooldown": 1.05,
+            "count": 3,
+            "damage": 8,
+            "knockback": 12,
+            "level": 1,
+            "pierce": 0,
+            "speed": 240
+          },
+          {
+            "cooldown": 1,
+            "count": 3,
+            "damage": 10,
+            "knockback": 13,
+            "level": 2,
+            "pierce": 0,
+            "speed": 245
+          },
+          {
+            "cooldown": 0.95,
+            "count": 4,
+            "damage": 12,
+            "knockback": 14,
+            "level": 3,
+            "pierce": 1,
+            "speed": 250
+          },
+          {
+            "cooldown": 0.9,
+            "count": 4,
+            "damage": 14,
+            "knockback": 15,
+            "level": 4,
+            "pierce": 1,
+            "speed": 255
+          },
+          {
+            "cooldown": 0.82,
+            "count": 5,
+            "damage": 17,
+            "knockback": 16,
+            "level": 5,
+            "pierce": 2,
+            "speed": 260
+          },
+          {
+            "cooldown": 0.76,
+            "count": 5,
+            "damage": 20,
+            "knockback": 17,
+            "level": 6,
+            "pierce": 2,
+            "speed": 265
+          },
+          {
+            "cooldown": 0.7,
+            "count": 6,
+            "damage": 24,
+            "knockback": 18,
+            "level": 7,
+            "pierce": 3,
+            "speed": 270
+          },
+          {
+            "cooldown": 0.62,
+            "count": 7,
+            "damage": 28,
+            "knockback": 20,
+            "level": 8,
+            "pierce": 4,
+            "speed": 280
+          }
+        ],
+        "maxLevel": 8,
+        "name": "Dornensalve"
+      }
+    },
+    "xpScaling": {
+      "constants": {
+        "baseViewArea": 230400,
+        "dawnDuration": 3.2,
+        "finalBossAtSecond": 1800,
+        "hpReliefMax": 0.25,
+        "hpReliefRampS": 240,
+        "hpReliefStartS": 1080,
+        "lateGameActiveCap": 200,
+        "lateGameStartMinute": 18,
+        "xpEndgameMult": 40,
+        "xpEndgameStartN": 26
+      },
+      "gemValueRamp": {
+        "large": {
+          "core": 25,
+          "highlight": 26
+        },
+        "medium": {
+          "core": 20,
+          "highlight": 21,
+          "sparkle": 13
+        },
+        "small": {
+          "core": 10,
+          "highlight": 12,
+          "sparkle": 13
+        }
+      },
+      "gems": {
+        "large": {
+          "color": 25,
+          "size": "large",
+          "value": 18,
+          "weight": 6
+        },
+        "medium": {
+          "color": 20,
+          "size": "medium",
+          "value": 6,
+          "weight": 24
+        },
+        "small": {
+          "color": 10,
+          "size": "small",
+          "value": 2,
+          "weight": 70
+        }
+      },
+      "scaleCurves": {
+        "damage": {
+          "0": 1,
+          "1": 1.0120504,
+          "2": 1.0242016,
+          "3": 1.0364536,
+          "4": 1.0488064000000001,
+          "5": 1.06126,
+          "6": 1.0738144,
+          "7": 1.0864696,
+          "8": 1.0992256,
+          "9": 1.1120824,
+          "10": 1.12504,
+          "11": 1.1380984,
+          "12": 1.1512575999999999,
+          "13": 1.1645176,
+          "14": 1.1778784,
+          "15": 1.1913399999999998,
+          "16": 1.2049024,
+          "17": 1.2185656,
+          "18": 1.2323296,
+          "19": 1.2461944,
+          "20": 1.26016,
+          "21": 1.2742264,
+          "22": 1.2883936,
+          "23": 1.3026616,
+          "24": 1.3170304,
+          "25": 1.3315000000000001,
+          "26": 1.3460704000000001,
+          "27": 1.3607416,
+          "28": 1.3755136000000001,
+          "29": 1.3903864,
+          "30": 1.40536
+        },
+        "hp": {
+          "0": {
+            "tier0": 1,
+            "tier4": 1.4
+          },
+          "1": {
+            "tier0": 1.1379195326737024,
+            "tier4": 1.5379195326737023
+          },
+          "2": {
+            "tier0": 1.2829334553385316,
+            "tier4": 1.6829334553385316
+          },
+          "3": {
+            "tier0": 1.4319325319425154,
+            "tier4": 1.8319325319425153
+          },
+          "4": {
+            "tier0": 1.5839513709921396,
+            "tier4": 1.9839513709921395
+          },
+          "5": {
+            "tier0": 1.738463535108075,
+            "tier4": 2.138463535108075
+          },
+          "6": {
+            "tier0": 1.8951279272550525,
+            "tier4": 2.295127927255052
+          },
+          "7": {
+            "tier0": 2.053701895301089,
+            "tier4": 2.453701895301089
+          },
+          "8": {
+            "tier0": 2.214002224152107,
+            "tier4": 2.614002224152107
+          },
+          "9": {
+            "tier0": 2.3758847088550805,
+            "tier4": 2.775884708855081
+          },
+          "10": {
+            "tier0": 2.5392323089704183,
+            "tier4": 2.9392323089704187
+          },
+          "11": {
+            "tier0": 2.703947757121283,
+            "tier4": 3.103947757121283
+          },
+          "12": {
+            "tier0": 2.869948684007488,
+            "tier4": 3.269948684007488
+          },
+          "13": {
+            "tier0": 3.037164260120697,
+            "tier4": 3.437164260120697
+          },
+          "14": {
+            "tier0": 3.2055327995561944,
+            "tier4": 3.605532799556194
+          },
+          "15": {
+            "tier0": 3.375,
+            "tier4": 3.775
+          },
+          "16": {
+            "tier0": 3.5455176181260537,
+            "tier4": 3.945517618126053
+          },
+          "17": {
+            "tier0": 3.7170424517854643,
+            "tier4": 4.117042451785465
+          },
+          "18": {
+            "tier0": 3.8895355438062844,
+            "tier4": 4.289535543806284
+          },
+          "19": {
+            "tier0": 3.809026452522076,
+            "tier4": 4.184026452522076
+          },
+          "20": {
+            "tier0": 3.7076271980340865,
+            "tier4": 4.057627198034087
+          },
+          "21": {
+            "tier0": 3.5851448910577743,
+            "tier4": 3.9101448910577745
+          },
+          "22": {
+            "tier0": 3.44139578950765,
+            "tier4": 3.74139578950765
+          },
+          "23": {
+            "tier0": 3.5740411306579905,
+            "tier4": 3.8740411306579903
+          },
+          "24": {
+            "tier0": 3.7072830401467787,
+            "tier4": 4.007283040146779
+          },
+          "25": {
+            "tier0": 3.8411052328304955,
+            "tier4": 4.141105232830496
+          },
+          "26": {
+            "tier0": 3.975492506907023,
+            "tier4": 4.275492506907023
+          },
+          "27": {
+            "tier0": 4.110430632623879,
+            "tier4": 4.4104306326238785
+          },
+          "28": {
+            "tier0": 4.245906256150263,
+            "tier4": 4.545906256150264
+          },
+          "29": {
+            "tier0": 4.381906816074832,
+            "tier4": 4.681906816074832
+          },
+          "30": {
+            "tier0": 4.518420470489447,
+            "tier4": 4.818420470489447
+          }
+        },
+        "speed": {
+          "0": 1,
+          "1": 1.004,
+          "2": 1.008,
+          "3": 1.012,
+          "4": 1.016,
+          "5": 1.02,
+          "6": 1.024,
+          "7": 1.028,
+          "8": 1.032,
+          "9": 1.036,
+          "10": 1.04,
+          "11": 1.044,
+          "12": 1.048,
+          "13": 1.052,
+          "14": 1.056,
+          "15": 1.06,
+          "16": 1.064,
+          "17": 1.068,
+          "18": 1.072,
+          "19": 1.076,
+          "20": 1.08,
+          "21": 1.084,
+          "22": 1.088,
+          "23": 1.092,
+          "24": 1.096,
+          "25": 1.1,
+          "26": 1.104,
+          "27": 1.108,
+          "28": 1.112,
+          "29": 1.116,
+          "30": 1.12
+        }
+      },
+      "xpToNextByLevel": {
+        "1": 8,
+        "2": 9,
+        "3": 12,
+        "4": 18,
+        "5": 26,
+        "6": 36,
+        "7": 48,
+        "8": 62,
+        "9": 78,
+        "10": 97,
+        "11": 118,
+        "12": 141,
+        "13": 166,
+        "14": 194,
+        "15": 224,
+        "16": 256,
+        "17": 290,
+        "18": 326,
+        "19": 364,
+        "20": 405,
+        "21": 448,
+        "22": 493,
+        "23": 540,
+        "24": 590,
+        "25": 642,
+        "26": 706,
+        "27": 792,
+        "28": 940,
+        "29": 1190,
+        "30": 1543,
+        "31": 1998,
+        "32": 2555,
+        "33": 3214,
+        "34": 3976,
+        "35": 4840,
+        "36": 5806,
+        "37": 6874,
+        "38": 8044,
+        "39": 9316,
+        "40": 10691
+      }
+    }
+  }
+}
