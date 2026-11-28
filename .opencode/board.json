@@ -22624,28 +22624,46 @@
       "id": 15390,
       "title": "m11-telemetry-tests K0: Vorab-Prüfung Telemetry-Merge in main",
       "description": "Prüft merge-m11-telemetry-3d in main (merge-base --is-ancestor). Falls NICHT gemergt: Doku-only-Abschluss + Bedarfsmerk, keine Tests gegen nicht-gemergte Interfaces. AK: Merge-Status mit Beleg (SHA) in docs/lanes/m11-telemetry-tests.md notiert. [lane #15305]",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:50:26Z",
+          "by": "build",
+          "text": "doing → done: lane #15305, Merge d6acbefc"
+        }
+      ],
       "created": "2026-11-28T22:50:21Z",
-      "updated": "2026-11-28T22:50:21Z"
+      "updated": "2026-11-28T22:50:26Z"
     },
     {
       "id": 15391,
       "title": "m11-telemetry-tests K1-K2: 4 Nachzieh-Unit-Tests in tests/telemetry.test.ts",
       "description": "Tests für K2-Additions der Telemetry-Lane ergänzen (kein src-Code!): (1) readGlRendererInfo(null) → leer, (2) collectStandaloneRendererInfo ohne WebGL → {}, (3) TelemetryOptions.recordFramesFromStep=false, (4) TelemetryEnv.canvasW/H im Sample. AK: telemetry.test.ts grün. [lane #15306]",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:50:26Z",
+          "by": "build",
+          "text": "doing → done: lane #15306, Merge d6acbefc"
+        }
+      ],
       "created": "2026-11-28T22:50:21Z",
-      "updated": "2026-11-28T22:50:21Z"
+      "updated": "2026-11-28T22:50:26Z"
     },
     {
       "id": 15392,
       "title": "m11-telemetry-tests K3: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-telemetry-tests.md mit Suite-Zahlen vorher/nachher + Verweis auf Probe-JSON ~/games/.evidence/m11-telemetry-3d/m11-telemetry-3d-probe.json. AK: npm test 0 fail, keine src-Änderung, .lane-done committed. [lane #15307]",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T22:50:26Z",
+          "by": "build",
+          "text": "todo → done: lane #15307, Merge d6acbefc"
+        }
+      ],
       "created": "2026-11-28T22:50:21Z",
-      "updated": "2026-11-28T22:50:21Z"
+      "updated": "2026-11-28T22:50:26Z"
     }
   ]
 }
