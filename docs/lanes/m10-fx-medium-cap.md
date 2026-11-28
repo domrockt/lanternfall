@@ -90,11 +90,51 @@ fremder Last-Lauf, sind die >16,7-ms-Anteile nicht vergleichbar (fxActive schon)
 
 ### K4: Urteil (#13562)
 
-siehe unten.
+## Fix-Umfang (K2, Commit c2c0ef9c)
 
-## Ergebnis (K4)
+| Hebel | Datei | Vorher (medium) | Nachher (medium) | HIGH |
+|---|---|---|---|---|
+| FX-Sprites gleichzeitig (`maxFxSprites`) | src/logic/quality.ts | 140 | **80** | 220 unverändert |
+| ADD-Glow-Fläche je Sprite (`maxAddArea`) | src/logic/quality.ts | 9216 Device-px² | **4096** | ∞ unverändert |
+| Partikel gleichzeitig (`maxParticles`, NEU verdrahtet) | src/logic/quality.ts + FxSystem.ts Gate | — (nur LOD 280/140/100 + Geräteknoten 240) | **160** | 360 unverändert |
+| Partikel pro Treffer (`particlesPerHit`) | src/logic/quality.ts | 14 | **10** | 24 unverändert |
+| FX-Sprites low | src/logic/quality.ts | 90 | 72 (Monotonie zu medium 80) | — |
+| `DEVICE_MAX_FX_ACTIVE` | src/config.ts | 140 | 80 (aus dem Budget) | — |
+| `DEVICE_MAX_PARTICLES` | src/config.ts | 240 | 240 (bewusst — fremder Pin; effektiver medium-Cap = 160 am Gate) | — |
 
-TBD
+Verdrahtung: die Budgets waren vorher reine Daten (`FxSystem.maxActive` blieb
+LOD-/Geräteknoten-getrieben). Die beiden Spawn-Gates klemmen jetzt zusätzlich an
+`effectiveFxSpriteCap`/`effectiveParticleCap` (reine Funktionen, unit-getestet):
+HIGH = Identität auf dem LOD-Cap (bitgleich), medium/low/thermal klemmen.
+
+## Erwarteter Gewinn für das Gerätetor (janky-remeasure K4)
+
+- ADD-Flächen-Overdraw am Gerät (Tier medium, 1280x800): worst case vorher
+  140 Sprites × 9216 px² ≈ 1,29 M px² ADD-Fläche → nachher 80 × 4096 ≈ 0,33 M px²
+  (**−74 %**); Partikel 360→160 (−56 % Pool, −44 % Spawn-Rate über
+  particlesPerHit 14→10, wo verdrahtet). Ziel des Geräteeffekts: weniger Frames
+  mit > 16,7 ms Arbeit → kleinerer 2-Vsync-Anteil (bimodal p50 16,7 / p95 33,4
+  aus janky-remeasure K2/K3). Das Pacing selbst bleibt Hebel 1
+  (m10-fps-pacing-timestep, disjunkt) — dieser Fix senkt die Last, nicht das Raster.
+
+## Rest-Hebel, falls das Messurteil das Ziel verfehlt
+
+1. `particlesPerHitFor` WIRKLICH verdrahten (Spawn-Stellen der Partikel-Bursts in
+   src/systems/CombatSystem.ts — fremd beansprucht, Anfrage nötig): Budget 10
+   wirkt bisher nur als Datenwert.
+2. `glowSlotCapForQuality` (src/logic/quality.ts) für medium auf einen Slot-Deckel
+   < LOD-Cap setzen und im FxSystem-Glow-Pfad verdrahten (reserviert, ungenutzt):
+   weniger ADD-Slots = weniger ADD-Band-Wechsel.
+3. `damageNumbersPerSec`/`maxDamageLabels` (src/logic/quality.ts) senken und den
+   Emissions-Cap verdrahten (DamageNumbers-Pfad).
+4. Geräte-Deckel `DEVICE_MAX_PARTICLES` (src/config.ts) von 240 auf 160 senken —
+   löst den Pin `toBe(240)` in tests/device-janky-node.test.ts (fremd, minimaler
+   Griff + Pin-Anpassung nötig; Bewusst nicht in K2 gemacht).
+
+## Ergebnis (Messurteil)
+
+TBD — wartet auf Vorher-/Nachher-Probe (siehe K1, blocked: Mess-Sperre durch
+m10-heap-budget; Rerun-Rezept bei K1).
 
 ## Gerät / Methodik-Grenzen
 
