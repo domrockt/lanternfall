@@ -58,6 +58,7 @@ erforderlich (~/games/.dispatch/requests.md unverändert — nur FAILs gehören 
 | B2 | LOW | **verify-input ist inzwischen 29/29 statt 28/28** — ein Check wurde nach dem Briefing-Stand ergänzt. Zahl in Briefing/ACCEPTANCE-Doku aktualisieren, sonst Verwirrung bei Abnahme-Vergleichen. | `k2-input.log` („PASS (29/29 Checks) -> shots/m8-input.json") |
 | B3 | LOW | **m10-flake-sweep.mjs schreibt nach `shots/`** statt nach `~/games/.evidence/` — verletzt das E-4-Output-Hygiene-Muster (vgl. verify-terrain.mjs schreibt nach `~/games/.evidence/verify-hygiene/`). Durch `.gitignore` kein Repo-Schaden, aber Belege überleben den Worktree-Abbau dort nicht automatisch. Hebel: `scripts/m10-flake-sweep.mjs:24` (`OUT_DIR = resolve(ROOT, "shots")`) auf `~/games/.evidence/m10-flake-sweep/` umstellen. | Datei zeile 24; JSONs mussten manuell nach `.evidence` kopiert werden |
 | B4 | LOW | **verify-input.mjs überschreibt die getrackte Datei `shots/m8-input.json`** statt timestamped nach `.evidence` zu schreiben (gleiches Muster wie B3). Inhalt war diesmal unverändert (git-Diff leer), aber ein FAIL-Lauf würde eine getrackte Abnahme-Datei überschreiben. Hebel: OUT_DIR-Muster aus verify-terrain.mjs übernehmen. | `grep OUT_DIR scripts/verify-input.mjs` (kein Treffer) |
+| B5 | LOW | **Board-Race bei parallelen Merges:** `.opencode/board.json` wurde während der Lane zweimal von außen auf einen älteren Stand zurückgesetzt (done-Karten #14414/#14415/#14416 standen wieder auf doing/todo), obwohl die Karten-Commits (+Commit-Shas in den Notizen) existieren. Ursache ist vermutlich ein Read-Modify-Write der Board-Datei durch parallele Lane-/Merge-Jobs. Hebel: Board-Plugin Schreib-Lock (z. B. flock auf `.opencode/board.json`) oder last-write-wins mit Merge der Spalten. | dieser Branch: Rücksetzungen zwischen c66a5d3e und 45b7ffd8 beobachtet, Restaurierung in 9717ee32 |
 
 Kein Spielcode geändert, keine Fremd-Dateien angefasst (nur `.opencode/board.json` + Lane-Doku).
 
@@ -67,5 +68,5 @@ Kein Spielcode geändert, keine Fremd-Dateien angefasst (nur `.opencode/board.js
 - K1 PASS: tsc rc=0, build rc=0 (439 ms), 248 Dateien / 2678 Tests / 0 Fail
 - K2 PASS: verify:final 7/7, verify:input 29/29, terrain Ratio 0.6 + 0 schwarze Fläche (960/1280/1920, rendererValid), acceptance 30/6/6/6/6/2
 - K3 PASS: Flake-Sweep einmal, 8034 Ausführungen, 0 FAILs
-- K4: 1 INFO + 3 LOW, kein FAIL, keine Bedarfsmeldung
+- K4: 1 INFO + 4 LOW, kein FAIL, keine Bedarfsmeldung
 - Belege: `~/games/.evidence/m10-postwave-smoke-r3/`
