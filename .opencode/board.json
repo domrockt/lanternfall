@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19228,
+  "next": 19233,
   "cards": [
     {
       "id": 1,
@@ -30763,6 +30763,41 @@
       ],
       "created": "2026-11-29T09:43:50Z",
       "updated": "2026-11-29T09:54:52Z"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K1: Duplikat-/Stand-Check Bindungen",
+      "description": "Prueft auf main + r2-Lane-Branch, welche der 6 neuen Ruinen-Rezepte (saeule-geborsten, kapellenwand, statue, brunnen, treppe, bogen-gestuerzt) bereits an Worldgen-TypeIds gebunden sind. Befund in docs/lanes/m11-render3d-ruinen-bind.md. AK: Befund dokumentiert, keine Doppel-Bindung.",
+      "id": 19228,
+      "column": "done",
+      "note": "K1 commit 595b66fe; [Supervisor 08:5xZ] geprueft: #18298 ist fremd (hud-safe-banner) und steht auf dem Haupt-Board bereits auf done — nichts zu ziehen; K4=#18669 war bereits angelegt/doing."
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K2: 6 Ruinen-TypeIds an GLBs binden",
+      "description": "RUINS_SET (assets/world/ruins-set.ts) um ruin_column/ruin_chapel_wall/ruin_statue/ruin_well/ruin_stairs/ruin_fallen_arch erweitern (Spec r2-Lane-Doku K5: heights 3.4/3.6/2.6/1.4/1.6/1.2); PROP_GLB_BINDINGS (propsGltf.ts) je TypeId -> Rezept + Tris (1476/1450/1195/1434/1470/1453); PROP_GLB_RECIPES (vite.config.ts, claim-frei, Muster Merge-Fix #18586) um 6 Rezepte ergaenzen. AK: tsc rc=0, keine Rezept-JSON-Edits.",
+      "id": 19229,
+      "column": "done",
+      "note": "K2 commit: Bindungen+faire Auswahl+Fallback+Kopierliste; Suite 328/3516 gruen, tsc rc=0"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K3: gepinnte Bindungs-Tests + Budget-Guard",
+      "description": "tests/render3d-props-bind.test.ts: Pins um die 6 neuen Bindungen + failed-Anzahl erweitern. Neu tests/render3d-ruinen-bind.test.ts: je Typ gepinnte Bindung, tris<=1500 je Rezept, Chunk-Budget 5000 eingefroren, alle 6 Rezepte in PROP_GLB_RECIPES. AK: npx vitest run beide Dateien gruen.",
+      "id": 19230,
+      "column": "done",
+      "note": "K3 commit: Guard render3d-ruinen-bind.test.ts 7/7 (gepinnte Bindungen, Budget 5000, Kopierliste-Deckung, Fairness-Beleg), Suite gruen"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K4: Probe dist-Shot alle 6 Typen >=1 Instanz",
+      "description": "scripts/m11-ruinen-bind-probe.mjs (Muster m11-render3d-ruinen-probe.mjs): dist-Lauf bauen, propsStatus/instances je neuem Typ pruefen — jeder der 6 Typen >=1 GLB-Instanz im Worldgen. Belege ~/games/.evidence/m11-render3d-ruinen-bind/. AK: JSON-Beleg mit counts >=1 je Typ.",
+      "id": 19231,
+      "column": "done",
+      "note": "K4 commit: dist-Probe PASS — alle 6 Typen >=1 GLB-Instanz (3/2/1/1/1/1), Renderer RPL-S gueltig, 8 Shots in .evidence"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K5: art-director Bindungs-Shot >=4/5",
+      "description": "Abnahme-Shot (game/fern) mit den neuen Ruinen-Requisiten im Bild; art-director-Kontaktbogen/Shot: Note >=4/5, Requisiten erkennbar, kein Low-Poly-Platzhalter im Abnahme-Shot. Beleg shots/abnahme + ~/games/.evidence/.",
+      "id": 19232,
+      "column": "done",
+      "note": "K5 commit: art-director R1 FAIL 3.5 (treppe im Cluster unlesbar) -> Jitter-Fix -> R2 PASS 4/5; Abnahme-Shots shots/abnahme/"
     }
   ]
 }

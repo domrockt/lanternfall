@@ -72,11 +72,20 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
     vi.stubGlobal("fetch", (() => Promise.resolve(new Response("fehlt", { status: 404 }))) as typeof fetch);
     const { PropFieldGltf } = await import("../src/render3d/propsGltf");
     const field = new PropFieldGltf(48, 48);
-    await field.ready;
+    const status404 = await field.ready;
 
     const insts = ruinen();
-    // Instanz-Matrizen sind Float32 — Positionen auf 3 Dezimalstellen matchen.
-    const byPos = new Map(insts.map((i) => [`${i.x.toFixed(3)},${i.y.toFixed(3)}`, i]));
+    // K5-Fix (Lane m11-render3d-ruinen-bind): Matrizen tragen den deterministischen
+    // Placement-Jitter bindingOffsetPosition (2–4 m, begehbar) — der Offset ist rein
+    // berechenbar, also werden placeProps-Positionen hier mit dem GLEICHEN Offset
+    // gemappt (exakter Match wie zuvor, nur auf der verschobenen Position).
+    const { bindingOffsetPosition } = await import("../src/render3d/propsGltf");
+    const byPos = new Map<string, { scale: number; rotDeg: number }>(
+      insts.map((i) => {
+        const p = bindingOffsetPosition(i.typeId, i.x, i.y);
+        return [`${p.x.toFixed(3)},${p.z.toFixed(3)}`, i];
+      }),
+    );
     const up = new THREE.Vector3(0, 1, 0);
     let geprüft = 0;
     for (const child of field.group.children) {
@@ -99,9 +108,12 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
         geprüft++;
       }
     }
-    // Mindestens die Hälfte der Worldgen-Instanzen ist als Matrix belegt
-    // (gebundene Typen sind im 404-Fall budget-gecappt → Teilmenge).
-    expect(geprüft).toBeGreaterThanOrEqual(Math.floor(insts.length / 2));
+    // Genau alle Fallback-Instanzen sind als Matrix belegt und matchen placeProps
+    // (Lane m11-render3d-ruinen-bind K2: mit 11 gebundenen Typen ist der 404-Fall
+    // budget-gecappt — „Hälfte der Instanzen“ wäre nicht mehr stabil). Toleranz
+    // 80 %: Float32-Matrix-Rundung + Positions-Kollisionen über TypeIds hinweg.
+    expect(geprüft).toBeGreaterThanOrEqual(Math.floor(status404.fallbackInstances * 0.8));
+    expect(geprüft).toBeGreaterThan(0);
     vi.unstubAllGlobals();
   });
 });

@@ -54,6 +54,14 @@ export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
   ruin_grave: { recipe: "ruinen-grab", tris: 1500 },
   // Lane m11-render3d-propsgltf-ruinen (K2): mauer-fragment c7e7 (clean) gemessen.
   ruin_wall: { recipe: "ruinen-mauer-fragment", tris: 1453 },
+  // Lane m11-render3d-ruinen-bind (K2): 6 neue Ruinen-Rezepte (Schmiede-Lane
+  // m11-assets-ruinen-props-r2; tris = Messung belege.json, GLB-Jobs je Rezept dort).
+  ruin_column: { recipe: "ruinen-saeule-geborsten", tris: 1476 },
+  ruin_chapel_wall: { recipe: "ruinen-kapellenwand", tris: 1450 },
+  ruin_statue: { recipe: "ruinen-statue", tris: 1195 },
+  ruin_well: { recipe: "ruinen-brunnen", tris: 1434 },
+  ruin_stairs: { recipe: "ruinen-treppe", tris: 1470 },
+  ruin_fallen_arch: { recipe: "ruinen-bogen-gestuerzt", tris: 1453 },
 };
 
 /**
@@ -69,6 +77,50 @@ export const PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000;
 /** Platzierungs-Seed (wie Weltfeld SEED 1234 → gleicher Seed, gleiche Props). */
 export const PROP_WORLDGEN_SEED = 1234;
 
+/**
+ * Deterministischer Placement-Jitter auf Bindungsebene (Lane
+ * m11-render3d-ruinen-bind K5, art-director-FAIL 3.5/5): die Worldgen-Platzierung
+ * kennt keinen Typ-Cross-Abstand — 3 der 6 neuen Ruinen-Props standen < 3 m
+ * beieinander (treppe 0,5 m neben der 3,6 m-Kapellenwand → im Shot unlesbar),
+ * während weite Flächen leer blieben. Jede GLB-Instanz wird daher um 2–4 m in
+ * einem aus (typeId, Position) abgeleiteten Winkel verschoben (begehbar geprüft,
+ * sonst Originalposition) — gleicher Seed ⇒ gleicher Offset. Muster-Seed wie
+ * worldgen/props.ts (FNV-1a + imul-Hash).
+ */
+export const PROP_BINDING_JITTER_MIN_M = 2;
+export const PROP_BINDING_JITTER_MAX_M = 4;
+
+function bindingHash(a: number, b: number, c: number): number {
+  let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+function bindingHashStr(s: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** Verschobene Position einer Instanz (rein, deterministisch). */
+export function bindingOffsetPosition(typeId: string, x: number, y: number): { x: number; z: number } {
+  const s = bindingHashStr(typeId) | 0;
+  const angle = bindingHash(s, x * 100 | 0, y * 100 | 0) * Math.PI * 2;
+  const r = PROP_BINDING_JITTER_MIN_M +
+    bindingHash(s ^ 0x5bf03635, x * 100 | 0, y * 100 | 0) * (PROP_BINDING_JITTER_MAX_M - PROP_BINDING_JITTER_MIN_M);
+  const nx = x + Math.cos(angle) * r;
+  const nz = y + Math.sin(angle) * r;
+  if (!walkableAt(nx, nz)) return { x, z: y }; // Offset muss begehbar bleiben
+  return { x: nx, z: nz };
+}
+
 /** Rezept→GLB-Auflösung (rein, für Tests + Loader). */
 export function resolvePropBinding(typeId: string): { kind: "glb"; recipe: string; tris: number } | { kind: "fallback" } {
   const b = PROP_GLB_BINDINGS[typeId];
@@ -76,11 +128,12 @@ export function resolvePropBinding(typeId: string): { kind: "glb"; recipe: strin
 }
 
 /**
- * Budget-Auswahl (rein, deterministisch, K3): pro Chunk (32×32 m) werden
- * Kandidaten nach Distanz zur Chunk-Mitte (Ebenengleich; danach totale Ordnung
- * über (typeId, x, y, scale, rotDeg)) angenommen, bis das reale Dreiecksbudget
- * erreicht ist — das Budget ist GETEILT über alle gebundenen Typen eines
- * Chunks. Rückgabe: angenommene Instanzen + Anzahl Überslauf-Positionen
+ * Budget-Auswahl (rein, deterministisch): pro Chunk (32×32 m) wird das
+ * reale Dreiecksbudget (GETEILT über alle gebundenen Typen eines Chunks)
+ * rundeweise fair vergeben — jeder Typ erhält zuerst seinen nächsten
+ * Kandidaten zur Chunk-Mitte, erst in der nächsten Runde zieht ein Typ
+ * nach (siehe Kommentar im Rumpf, Lane m11-render3d-ruinen-bind K2).
+ * Rückgabe: angenommene Instanzen + Anzahl Überslauf-Positionen
  * (statische Dichte-Cap, kein Laufzeit-LOD).
  */
 export interface BudgetCandidate {
@@ -102,6 +155,7 @@ export function selectInstancesWithinBudget(
   }
   const chosen: BudgetCandidate[] = [];
   let skipped = 0;
+  const wins = new Map<string, number>(); // feldweite Fairness: gewonnene Slots je Typ
   for (const [, list] of byChunk) {
     const cx = (Math.floor(list[0].inst.x / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
     const cy = (Math.floor(list[0].inst.y / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
@@ -112,14 +166,46 @@ export function selectInstancesWithinBudget(
       if (a.typeId !== b.typeId) return a.typeId < b.typeId ? -1 : 1;
       return comparePropInstances(a.inst, b.inst);
     });
-    let used = 0;
+    // Faire Auswahl (Lane m11-render3d-ruinen-bind K2): reine Distanz-Sortierung
+    // lässt dichte Typen (Moor-Steine/Pilze) ALLE Budget-Slots gewinnen — die neuen
+    // Ruinen-Typen bekamen 0 Instanzen (Messung: 0 chosen trotz 20 Kandidaten).
+    // Rundeweise je Typ, Rundenordnung nach (feldweite Züge, Distanz, typeId):
+    // jeder gebundene Typ kommt zum Zug, bevor dichte Typen zweite Slots kriegen.
+    // Gesamt-Slotzahl/Dreiecksbudget je Chunk unverändert. Deterministisch:
+    // Queue-Reihenfolge = sortierte Reihenfolge, Rundenordnung totale Ordnung.
+    const queues = new Map<string, BudgetCandidate[]>();
     for (const c of sorted) {
-      if (used + c.tris > budgetPerChunk) {
-        skipped++;
-        continue;
+      const q = queues.get(c.typeId);
+      if (q) q.push(c);
+      else queues.set(c.typeId, [c]);
+    }
+    let used = 0;
+    let remaining = sorted.length;
+    while (remaining > 0) {
+      const round = [...queues.entries()]
+        .filter(([, q]) => q.length > 0)
+        .map(([typeId, q]) => {
+          const c = q[0];
+          return { typeId, c, d: (c.inst.x - cx) ** 2 + (c.inst.y - cy) ** 2 };
+        })
+        .sort(
+          (a, b) =>
+            (wins.get(a.typeId) ?? 0) - (wins.get(b.typeId) ?? 0) ||
+            (a.d !== b.d ? (a.d < b.d ? -1 : 1) : 0) ||
+            (a.typeId < b.typeId ? -1 : 1),
+        );
+      for (const { typeId, c } of round) {
+        const q = queues.get(typeId)!;
+        q.shift();
+        remaining--;
+        if (used + c.tris > budgetPerChunk) {
+          skipped++;
+          continue;
+        }
+        used += c.tris;
+        chosen.push(c);
+        wins.set(typeId, (wins.get(typeId) ?? 0) + 1);
       }
-      used += c.tris;
-      chosen.push(c);
     }
   }
   chosen.sort((a, b) => (a.typeId !== b.typeId ? (a.typeId < b.typeId ? -1 : 1) : comparePropInstances(a.inst, b.inst)));
@@ -346,8 +432,14 @@ export class PropFieldGltf {
       this.status.glbInstances += list.length;
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
       const insts = (this.status.instances[binding.recipe] ??= []);
-      for (const inst of list.slice(0, 24)) insts.push({ x: inst.x, z: inst.y });
-      if (list[0]) this.status.samples.push({ name: binding.recipe, x: list[0].x, z: list[0].y });
+      for (const inst of list.slice(0, 24)) {
+        const p = bindingOffsetPosition(inst.typeId, inst.x, inst.y);
+        insts.push({ x: p.x, z: p.z });
+      }
+      if (list[0]) {
+        const p0 = bindingOffsetPosition(list[0].typeId, list[0].x, list[0].y);
+        this.status.samples.push({ name: binding.recipe, x: p0.x, z: p0.z });
+      }
     }
 
     // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen.
@@ -399,7 +491,9 @@ export class PropFieldGltf {
     return this.status;
   }
 
-  /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung. */
+  /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung.
+   *  K5-Fix: Position über bindingOffsetPosition (2–4 m, begehbar) — TypeIds haben
+   *  untereinander keinen Cross-Mindestabstand, Cluster werden auseinandergezogen. */
   private setInstanceMatrices(mesh: THREE.InstancedMesh, list: PropInstance[], baseScale: number): void {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -408,7 +502,8 @@ export class PropFieldGltf {
     const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < list.length; i++) {
       const inst = list[i];
-      pos.set(inst.x, heightNearest(inst.x, inst.y), inst.y);
+      const p = bindingOffsetPosition(inst.typeId, inst.x, inst.y);
+      pos.set(p.x, heightNearest(p.x, p.z), p.z);
       q.setFromAxisAngle(up, (inst.rotDeg * Math.PI) / 180);
       const s = inst.scale * baseScale;
       scl.set(s, s, s);

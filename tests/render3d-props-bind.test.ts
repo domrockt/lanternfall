@@ -36,11 +36,22 @@ describe("Rezept→GLB-Auflösung (K2)", () => {
       ruin_grave: "ruinen-grab",
       // Lane m11-render3d-propsgltf-ruinen (K2): mauer-fragment an ruin_wall gebunden.
       ruin_wall: "ruinen-mauer-fragment",
+      // Lane m11-render3d-ruinen-bind (K2): die 6 neuen Ruinen-Rezepte (Schmiede-Lane
+      // m11-assets-ruinen-props-r2, TypeIds/Spec aus deren Lane-Doku K5).
+      ruin_column: "ruinen-saeule-geborsten",
+      ruin_chapel_wall: "ruinen-kapellenwand",
+      ruin_statue: "ruinen-statue",
+      ruin_well: "ruinen-brunnen",
+      ruin_stairs: "ruinen-treppe",
+      ruin_fallen_arch: "ruinen-bogen-gestuerzt",
     });
     // Tris = K1-Inventar-Messung (Budget-Fahrer, .evidence/k1-inventory.json +
-    // Lane-Doku m11-render3d-propsgltf-ruinen: mauer-fragment c7e7 = 1453).
+    // Lane-Doku m11-render3d-propsgltf-ruinen: mauer-fragment c7e7 = 1453;
+    // belege.json der r2-Lane: 1476/1450/1195/1434/1470/1453).
     const expectedTris: Record<string, number> = {
       moor_stone: 1500, moor_mushroom: 1500, moor_bush: 1500, ruin_grave: 1500, ruin_wall: 1453,
+      ruin_column: 1476, ruin_chapel_wall: 1450, ruin_statue: 1195,
+      ruin_well: 1434, ruin_stairs: 1470, ruin_fallen_arch: 1453,
     };
     for (const [k, b] of Object.entries(PROP_GLB_BINDINGS)) expect(b.tris).toBe(expectedTris[k]);
     // ruin_wall ist jetzt gebunden; ruin_fence hat weiter kein Einzel-GLB → Fallback.
@@ -108,9 +119,15 @@ describe("deterministische Worldgen-Platzierung (K2)", () => {
 });
 
 describe("Low-Poly-Fallback (K2/K3)", () => {
-  it("alle 6 Worldgen-TypeIds haben Fallback-Geometrie (Palettenfarbe + Höhe)", async () => {
+  it("alle 12 Worldgen-TypeIds haben Fallback-Geometrie (Palettenfarbe + Höhe)", async () => {
     const { fallbackPropFor } = await import("../src/render3d/props");
-    for (const typeId of ["moor_stone", "moor_mushroom", "moor_bush", "ruin_grave", "ruin_wall", "ruin_fence"]) {
+    for (const typeId of [
+      "moor_stone", "moor_mushroom", "moor_bush",
+      "ruin_grave", "ruin_wall", "ruin_fence",
+      // Lane m11-render3d-ruinen-bind (K2): Fallback-Silhouetten für die neuen Typen
+      // (Ladefehler-Pfad — Requisiten verschwinden nie, v1-Lektion).
+      "ruin_column", "ruin_chapel_wall", "ruin_statue", "ruin_well", "ruin_stairs", "ruin_fallen_arch",
+    ]) {
       const fb = fallbackPropFor(typeId);
       expect(fb, typeId).not.toBeNull();
       expect(fb!.geo.getAttribute("position")).toBeInstanceOf(THREE.BufferAttribute);
@@ -124,12 +141,17 @@ describe("Low-Poly-Fallback (K2/K3)", () => {
     const { PropFieldGltf } = await import("../src/render3d/propsGltf");
     const field = new PropFieldGltf(48, 48);
     const status = await field.ready;
-    // Alle 5 gebundenen Rezepte + 4 Extras schlagen fehl (Route fehlt).
-    expect(status.failed.length).toBe(9);
+    // Alle 11 gebundenen Rezepte + 4 Extras schlagen fehl (Route fehlt).
+    expect(status.failed.length).toBe(15);
     expect(status.glbInstances).toBe(0);
     // Dauerhaft-Fallback-Typen (nur noch fence), dann die gebundenen
     // Positionen auf Fallback (deterministische Reihenfolge: ungebunden → gebunden).
-    expect(status.fallback).toEqual(["ruin_fence", "moor_bush", "moor_mushroom", "moor_stone", "ruin_grave", "ruin_wall"]);
+    expect(status.fallback).toEqual([
+      "ruin_fence",
+      "moor_bush", "moor_mushroom", "moor_stone",
+      "ruin_chapel_wall", "ruin_column", "ruin_fallen_arch",
+      "ruin_grave", "ruin_stairs", "ruin_statue", "ruin_wall", "ruin_well",
+    ]);
     // ruin_wall läuft jetzt über die Budget-Auswahl (gebunden) — bei 404 nur die
     // auserwählten Positionen auf Fallback; daher weniger Instanzen als zuvor
     // (vorher ungedeckelte Low-Poly-Platzierung, siehe Lane-Doku m11-render3d-propsgltf-ruinen).

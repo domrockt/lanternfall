@@ -85,6 +85,13 @@ export const PROP_GLB_RECIPES = [  // PROP_GLB_BINDINGS (src/render3d/propsGltf.
   "ruinen-grab",
   // Lane m11-render3d-propsgltf-ruinen (K2): ruin_wall-Bindung + Ruinen-Extras:
   "ruinen-mauer-fragment",
+  // Lane m11-render3d-ruinen-bind (K2): 6 neue Ruinen-Bindungen:
+  "ruinen-saeule-geborsten",
+  "ruinen-kapellenwand",
+  "ruinen-statue",
+  "ruinen-brunnen",
+  "ruinen-treppe",
+  "ruinen-bogen-gestuerzt",
   // Proto-Extras außerhalb der Worldgen-Sets (EXTRAS in propsGltf.ts):
   "moor-baum-totholz",
   "moor-laternenpfahl",

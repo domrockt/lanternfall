@@ -65,8 +65,10 @@ function forgeWith(jobs: Record<string, string[]>): string {
 describe("planPropsGlbCopy (K2-Kopierplan, rein)", () => {
   it("plant alle Rezepte: neuester Schmiede-Job gewinnt, Ziel dist/v2/props", async () => {
     const { planPropsGlbCopy, PROP_GLB_RECIPES } = await viteConfig();
+    // Vollständige Fake-Schmiede aus der Kopierliste abgeleitet (Lane
+    // m11-render3d-ruinen-bind K2: Liste wächst mit neuen Bindungen mit).
     const forge = forgeWith({
-      "20261128-120000-alt": ["moor-mooskiesel", "ruinen-grab", "moor-leuchtpilz", "moor-mooskissen", "moor-baum-totholz", "moor-laternenpfahl", "ruinen-mauer-fragment", "ruinen-obelisk", "ruinen-torbogen"],
+      "20261128-120000-alt": PROP_GLB_RECIPES.filter((r) => r !== "moor-mooskiesel"),
       "20261129-120000-neu": ["moor-mooskiesel"],
     });
     const dist = join(TMP, "dist-a");
@@ -108,9 +110,10 @@ describe("Rezept-Vertrag gegen den Loader (propsGltf)", () => {
     for (const recipe of bound) {
       expect(PROP_GLB_RECIPES).toContain(recipe);
     }
-    // Genau die 4 Worldgen-Bindungen + die 2 Proto-Extras (EXTRAS in propsGltf.ts,
-    // nicht exportiert — hier gepinnt): ein neuer Binding-/Extra-Eintrag ohne
-    // Kopierlisten-Eintrag würde im Dist-Lauf auf Fallback laufen (Befund dieser Lane).
+    // Genau die Worldgen-Bindungen (11 nach Lane m11-render3d-ruinen-bind K2)
+    // + die 4 Proto-Extras (EXTRAS in propsGltf.ts, nicht exportiert — hier
+    // gepinnt): ein neuer Binding-/Extra-Eintrag ohne Kopierlisten-Eintrag
+    // würde im Dist-Lauf auf Fallback laufen (Befund dieser Lane).
     expect([...PROP_GLB_RECIPES].sort()).toEqual(
       [
         "moor-mooskiesel",
@@ -118,6 +121,12 @@ describe("Rezept-Vertrag gegen den Loader (propsGltf)", () => {
         "moor-mooskissen",
         "ruinen-grab",
         "ruinen-mauer-fragment",
+        "ruinen-saeule-geborsten",
+        "ruinen-kapellenwand",
+        "ruinen-statue",
+        "ruinen-brunnen",
+        "ruinen-treppe",
+        "ruinen-bogen-gestuerzt",
         "moor-baum-totholz",
         "moor-laternenpfahl",
         "ruinen-obelisk",

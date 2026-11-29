@@ -130,6 +130,56 @@ function wallSlab(): THREE.BufferGeometry {
   return g;
 }
 
+// Fallback-Silhouetten für die 6 neuen Ruinen-TypeIds (Lane
+// m11-render3d-ruinen-bind K2) — einfache Primitive in Palettenfarben,
+// Höhe = heightM des Rezepts; die echten Schmiede-GLBs werden gebunden
+// geladen, das hier ist nur der Ladefehler-Pfad (v1-Lektion).
+function fallbackColumn(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.35, 0.45, 3.4, 6, 1);
+  g.translate(0, 1.7, 0);
+  return g;
+}
+
+function fallbackChapelWall(): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(3.2, 3.6, 0.4);
+  g.translate(0, 1.8, 0);
+  return g;
+}
+
+function fallbackStatue(): THREE.BufferGeometry {
+  const robe = new THREE.BoxGeometry(0.6, 2.0, 0.5);
+  robe.translate(0, 1.0, 0);
+  const head = new THREE.SphereGeometry(0.22, 6, 4);
+  head.translate(0, 2.3, 0);
+  return mergeGeoms([robe, head]);
+}
+
+function fallbackWell(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.9, 1.0, 1.4, 8, 1);
+  g.translate(0, 0.7, 0);
+  return g;
+}
+
+function fallbackStairs(): THREE.BufferGeometry {
+  const steps: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 3; i++) {
+    const s = new THREE.BoxGeometry(1.6, 0.32, 0.5);
+    s.translate(0, 0.16 + i * 0.32, -i * 0.5);
+    steps.push(s);
+  }
+  return mergeGeoms(steps);
+}
+
+function fallbackFallenArch(): THREE.BufferGeometry {
+  const beam = new THREE.BoxGeometry(2.2, 0.5, 0.6);
+  beam.translate(0, 0.35, 0);
+  const stubL = new THREE.BoxGeometry(0.5, 0.7, 0.5);
+  stubL.translate(-0.9, 0.35, 0);
+  const stubR = new THREE.BoxGeometry(0.5, 0.7, 0.5);
+  stubR.translate(0.9, 0.35, 0);
+  return mergeGeoms([beam, stubL, stubR]);
+}
+
 function fence(): THREE.BufferGeometry {
   // Lesbar als Zaun (Lane m11-render3d-zaun-fallback, K1-Befund „Torrahmen“):
   // 3 Pfosten (±0.85/0, wie Worldgen-Rezept 1,8 m Breite) + 2 Querlatten in
@@ -158,6 +208,16 @@ const FALLBACK_PROPS: Record<string, FallbackProp> = {
   ruin_grave: { geo: gravestone(), color: PAL[6], height: 0.8 },
   ruin_wall: { geo: wallSlab(), color: PAL[7], height: 1.8 },
   ruin_fence: { geo: fence(), color: PAL[17], height: 1.0 },
+  // Lane m11-render3d-ruinen-bind (K2): die 6 neuen Ruinen-TypeIds brauchen
+  // Fallback-Geometrie — ohne Eintrag verschwinden ihre Positionen bei
+  // fehlgeschlagener GLB-Ladung (v1-Lektion „Requisiten verschwinden nie“).
+  // Einfache Paletten-Silhouetten (Höhe = heightM des Rezepts, SSOT ruins-set.ts).
+  ruin_column: { geo: fallbackColumn(), color: PAL[7], height: 3.4 },
+  ruin_chapel_wall: { geo: fallbackChapelWall(), color: PAL[7], height: 3.6 },
+  ruin_statue: { geo: fallbackStatue(), color: PAL[6], height: 2.6 },
+  ruin_well: { geo: fallbackWell(), color: PAL[7], height: 1.4 },
+  ruin_stairs: { geo: fallbackStairs(), color: PAL[7], height: 1.6 },
+  ruin_fallen_arch: { geo: fallbackFallenArch(), color: PAL[7], height: 1.2 },
 };
 
 export function fallbackPropFor(typeId: string): FallbackProp | null {
