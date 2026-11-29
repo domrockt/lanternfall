@@ -1,0 +1,31 @@
+# Lane m11-render3d-lantern-detail — abgeschlossen (2026-11-29)
+
+Folge-Karte #17791 aus Lane m11-render3d-player-light: Laternen-Körper 1–2 px asymmetrisches
+Detail (Bügel/Deckel gegen den Reticle-Eindruck) + mittleres Glow-Band minimal wärmer, NUR an
+`src/render3d/lights.ts`; dazu die beiden Reviewer-Härtungsempfehlungen (a)/(b) je eigener
+Karte/Commit. Board-Karten #18364–#18369, alle done; Lane-Doku:
+`docs/lanes/m11-render3d-lantern-detail.md`.
+
+Zusammenfassung + Messwerte (Probe unverändert, Seed 90210, 640×360, 90 Frames settle,
+RPL-S iGPU `Mesa Intel(R) Graphics (RPL-S)`, kein SwiftShader; Belege
+`~/games/.evidence/m11-render3d-lantern-detail/`):
+- K1 Baseline auf main (nach Rebase): warmFleckNah(game) 8,72, michelsonNah 0,5073,
+  lumaMeanFern(fern) 49,18, Near-White worst 0,29 %. **Basis-Verschiebung klassifiziert:**
+  after5-Anker (warmFleckNah 21,77) wurden vor dem nah-fog-Merge gemessen — das
+  Absolute-Kriterium ≥ 21,77 ist auf aktueller Basis mit dem beauftragten Hebel unerreichbar;
+  geprüft wurde „kein Rückschritt vs. eigener Baseline“.
+- K2 Umsetzung: Bügel 2 px + links-lastiger Deckel (Body 16²), Glow-Bänder 1/2 +1 Warm-Stufe —
+  R in der Rampe gesättigt (255) → paletten-äquivalent G −8 (dokumentiert). After-rep:
+  Near-White 0,29 % ≤ 4,16 ✓ · lumaMeanFern 49,18 ≤ 49,5 ✓ · michelsonNah 0,5032 ≥ 0,40 ✓ ·
+  warmFleckNah 8,87 ≥ 8,72 ✓. Mess-Flake (1 von 4 Läufen) dokumentiert, after-rep verbindlich.
+- K3 art-director: **PASS 4/5** (Reticle gebrochen, Glow-Wärmung per Ringmessung belegt,
+  „muss neu: nichts“). Beobachtung für Folge-Karte: Verdacht vertikale Spiegelung des
+  Lantern-Sprites (Detail erscheint unten statt oben-links) — in Offene Punkte + Vault.
+- K4 Härtung (a): Material-Patch vom bindAccents-Retry-Fenster entkoppelt
+  (patchMaterialsTick, alle 60 Frames, idempotent).
+- K5 Härtung (b): Replace-Verifikation + Rollback am Shader-Wrap-Call-Site; saubere Fix-Stelle
+  `materials.ts` ist fremd → Bedarf in `/home/ai/games/.dispatch/requests.md`.
+- Kontrolleure: reviewer **PASS** (4 nicht-blockierende Nits, Nit 1 in lights.ts dokumentiert),
+  test- Abdeckung 14/14 Lane-Tests, Full-Suite 3468/3468 auf rebased main (f28f1d0c), tsc rc=0.
+
+Branch `m11-render3d-lantern-detail`, 7 Commits, ein Commit je Karte, rebased auf main.

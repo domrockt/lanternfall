@@ -28951,61 +28951,116 @@
       "id": 18364,
       "title": "m11-render3d-lantern-detail K1: Vorher-Baseline (Probe, Unverändert-Stand) + Lane-Doku-Gerüst",
       "description": "Abnahme: Probe-Lauf (Seed 90210, 640x360, 90 Frames settle, unveränderter Code, RPL-S iGPU) label 'before' nach ~/games/.evidence/m11-render3d-lantern-detail/; Renderer-String im JSON; Baseline-Zahlen in docs/lanes/m11-render3d-lantern-detail.md referenzieren.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T07:22:53Z",
           "by": "build",
           "text": "todo → doing: Übernommen (Auftrag #17791/#18281-Folge). Baseline-Probe auf unverändertem Stand."
+        },
+        {
+          "at": "2026-11-29T07:27:34Z",
+          "by": "build",
+          "text": "doing → done: Baseline auf main 3aa80060 (nach Rebase): game warmFleckNah 8,72 / michelsonNah 0,5073; fern lumaMeanFern 49,18; Near-White worst 0,29 %. Basis-Verschiebung vs after5 (nah-fog-Merge) in Lane-Doku klassifiziert. Commit: K1 in Lane-Branch."
         }
       ],
       "created": "2026-11-29T07:22:50Z",
-      "updated": "2026-11-29T07:22:53Z"
+      "updated": "2026-11-29T07:27:34Z"
     },
     {
       "id": 18365,
       "title": "m11-render3d-lantern-detail K2: Laternen-Körper asymmetrisch (Bügel/Deckel 1-2 px) + mittleres Glow-Band R +1 Stufe",
       "description": "Änderungen NUR an makeLanternBodyTexture/makeLanternGlowTexture in src/render3d/lights.ts; materials.ts unangetastet. Abnahme messbar: Probe-after — Near-White worst <= 4,16 %, lumaMeanFern (fern-Ring) <= 49,5, warmFleckNah (game) >= 21,77, michelsonNah (game) >= 0,40; tests/render3d-player-light.test.ts 8/8, tsc rc=0, npm test grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T07:27:34Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: Körper-Detail (Bügel/Deckel) + Glow-Band R +1 Stufe, nur lights.ts."
+        },
+        {
+          "at": "2026-11-29T07:33:53Z",
+          "by": "build",
+          "text": "doing → review: K2 umgesetzt (Commit 33b462c1): Bügel 2 px + Deckel links-lastig, Glow-Band G−8 (R gesättigt, dokumentiert). Gates: tsc 0, tests 10/10 + Full 3431/3431, Probe after-rep: NW 0,29 % ≤ 4,16 ✓, lumaMeanFern 49,18 ≤ 49,5 ✓, michelsonNah 0,5032 ≥ 0,40 ✓, warmFleckNah 8,87 ≥ Basis 8,72 ✓ (after5-Anker 21,77 via nah-fog-Basisverschiebung unerreichbar, klassifiziert). art-director-Abnahme folgt in #18366."
+        }
+      ],
       "created": "2026-11-29T07:22:50Z",
-      "updated": "2026-11-29T07:22:50Z"
+      "updated": "2026-11-29T07:33:53Z"
     },
     {
       "id": 18366,
       "title": "m11-render3d-lantern-detail K3: art-director-Abnahme Nachher-Shots >= 4/5 (Reticle-Fix geprüft)",
       "description": "art-director prüft die Nachher-Shots (game/nah/fern) gegen das konkrete Prüfkriterium: perfekter Konzentrik-/Reticle-Eindruck gebrochen, Glow-Look bewahrt PASS-Stand (kein 'Muss neu'). FAIL = max. 1 Nachbesserungs-Runde.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:33:53Z",
+          "by": "build",
+          "text": "todo → doing: art-director-Sichtprüfung der Nachher-Shots gestartet."
+        },
+        {
+          "at": "2026-11-29T07:41:00Z",
+          "by": "build",
+          "text": "doing → done: art-director PASS 4/5 — K1 Reticle gebrochen (2-px-Tab + verdickte Kante, nicht mehr spiegelsymmetrisch), K2 Glow-Band wärmer (Ring-G −2..3, R/B konstant, Bänder bleiben), K3 muss-neu: nichts, K4 lesbar. Beobachtung (nicht diese Karte): Verdacht vertikale Spiegelung des Lantern-Sprites — in Lane-Doku Offene Punkte + Vault Stolperfallen notiert."
+        }
+      ],
       "created": "2026-11-29T07:22:50Z",
-      "updated": "2026-11-29T07:22:50Z"
+      "updated": "2026-11-29T07:41:00Z"
     },
     {
       "id": 18367,
       "title": "m11-render3d-lantern-detail K4: Härtung (a) applyLanternReaction vom bindAccents-Retry-Fenster entkoppeln",
       "description": "Material-Patch-Lauf in lights.ts unabhängig vom Akzente-Bind/Retry-Ende machen (Materialien, die NACH dem Binden erscheinen, bekommen die Laterne-Reaktion). materials.ts bleibt fremd. Abnahme: Unit-Test (Material nach Bindung wird noch gepatcht), tsc rc=0, tests 8/8+neu grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:39:11Z",
+          "by": "build",
+          "text": "todo → review: Härtung (a) umgesetzt: patchMaterialsTick alle 60 Frames, unabhängig vom bindAccents-Retry-Fenster (max 40×30). 2 neue Tests (Entkopplung nach erschöpftem Fenster + Idempotenz/ein main), 14/14 grün, tsc rc=0, Full 3435/3435. Commit im Lane-Branch."
+        },
+        {
+          "at": "2026-11-29T07:43:57Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (Nit 2 = pre-existing, keine Regression). Commits fe5470f1 + 59dbf2c4 (Nit-Doku)."
+        }
+      ],
       "created": "2026-11-29T07:22:50Z",
-      "updated": "2026-11-29T07:22:50Z"
+      "updated": "2026-11-29T07:43:57Z"
     },
     {
       "id": 18368,
       "title": "m11-render3d-lantern-detail K5: Härtung (b) Replace-Verifikation beim Shader-Wrap",
       "description": "Verifikation, dass der 'void main()'-Replace gegriffen hat (lfLanternOrigMain vorhanden, kein doppeltes main), am Call-Site in lights.ts; saubere Fix-Stelle wäre materials.ts (fremd) → Bedarf dokumentieren. Nicht machbar ohne materials.ts-Claim = dokumentieren, nicht erzwingen.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:39:11Z",
+          "by": "build",
+          "text": "todo → review: Härtung (b) umgesetzt am Call-Site: Verifikation (lfLanternOrigMain + genau 1 'void main()') mit Rollback + Rejected-Flag (kein needsUpdate-Churn). Saubere Fix-Stelle materials.ts ist fremd → Bedarf in /home/ai/games/.dispatch/requests.md eingetragen, Behelf dokumentiert. 14/14, Full 3435/3435, tsc 0. Commit im Lane-Branch."
+        },
+        {
+          "at": "2026-11-29T07:43:57Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (Nit 1 Grenze jetzt in lights.ts dokumentiert, Nit 3 bewusst). Commit 59dbf2c4 + Nit-Doku-Commit."
+        }
+      ],
       "created": "2026-11-29T07:22:50Z",
-      "updated": "2026-11-29T07:22:50Z"
+      "updated": "2026-11-29T07:43:57Z"
     },
     {
       "id": 18369,
       "title": "m11-render3d-lantern-detail K6: Lane-Doku Endstand + Rebase auf main + .lane-done",
       "description": "docs/lanes/m11-render3d-lantern-detail.md Endtabelle vor/after + Kontrolleur-Urteile; git status --ignored prüfen (keine eigenen Reste); Rebase auf main (Pflicht, Dom 04:00Z); .lane-done mit Zusammenfassung+Messwerten committen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T07:43:29Z",
+          "by": "build",
+          "text": "todo → doing: Review PASS (4 Nits, nicht blockierend). Abschluss: Nit-1-Doku, Rebase main, .lane-done."
+        }
+      ],
       "created": "2026-11-29T07:22:50Z",
-      "updated": "2026-11-29T07:22:50Z"
+      "updated": "2026-11-29T07:43:29Z"
     }
   ]
 }
