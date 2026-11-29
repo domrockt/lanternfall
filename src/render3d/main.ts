@@ -28,7 +28,7 @@ import { BillboardLayer } from "./billboards";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
-import { createHudOverlay, demoHudCoreState, type HudStateSource } from "./hud";
+import { createHudOverlay, demoHudCoreState, hudDisplayScale, hudDisplaySize, type HudStateSource } from "./hud";
 import { hudViewModel } from "../ui/hud";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
@@ -135,7 +135,7 @@ export function createRenderer(options: RendererOptions = {}): void {
   function resize(): void {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const scale = Math.max(1, Math.floor(Math.min(vw / LOW_RES_W, vh / LOW_RES_H)));
+    const scale = hudDisplayScale(vw, vh, LOW_RES_W, LOW_RES_H);
     canvas2.style.width = `${LOW_RES_W * scale}px`;
     canvas2.style.height = `${LOW_RES_H * scale}px`;
     stage.style.width = canvas2.style.width;
@@ -292,8 +292,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     camera.updateProjectionMatrix();
     lowRes.w = w;
     lowRes.h = h;
-    // K2/K3: HUD-Overlay folgt der Render-Auflösung, ganzzahlige CSS-Skala.
-    const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / w, window.innerHeight / h)));
+    // K2/K3: HUD-Overlay folgt der Render-Auflösung; EINE Skala für beide
+    // Canvases, Formel aus hud.ts (getestet, kein Hand-Drehen).
+    const { scale } = hudDisplaySize(window.innerWidth, window.innerHeight, w, h);
     hudOverlay.resize(w, h, scale);
     stage.style.width = `${w * scale}px`;
     stage.style.height = `${h * scale}px`;

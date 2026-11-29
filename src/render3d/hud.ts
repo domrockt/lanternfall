@@ -237,6 +237,50 @@ export function applyHudOps(
 }
 
 // ---------------------------------------------------------------------------
+// Crisp-Audit (K3): 0 fraktionale Kanten, alles ganzzahlig im Overlay-Rechteck
+// ---------------------------------------------------------------------------
+
+/**
+ * K3-Skalierungsformel (reine Funktion — vom Test getrieben, nicht in main.ts
+ * iteriert): Overlay- und WebGL-Canvas teilen EINE ganzzahlige Skala. Anzeige-
+ * Größe = Render-Auflösung × Skala (ganzzahliges Vielfaches, crisp-Regel);
+ * kürzerer Seitenverhältnis-Fit, Rest als Rand, minimum 1 (Leitfaden §5.3).
+ */
+export function hudDisplayScale(viewW: number, viewH: number, resW: number, resH: number): number {
+  return Math.max(1, Math.floor(Math.min(viewW / resW, viewH / resH)));
+}
+
+/** Anzeige-Größe (ganzzahliges Vielfaches der Render-Auflösung). */
+export function hudDisplaySize(viewW: number, viewH: number, resW: number, resH: number): {
+  w: number; h: number; scale: number;
+} {
+  const scale = hudDisplayScale(viewW, viewH, resW, resH);
+  return { w: resW * scale, h: resH * scale, scale };
+}
+
+/**
+ * Prüft Ops auf die crisp-Regel (K3): alle Koordinaten/Breiten ganzzahlig,
+ * nichts außerhalb des Overlay-Puffers, Alpha in [0,1]. Rückgabe: Liste von
+ * Verstoß-Strings (leer = sauber). Rein — Probe und Tests konsumieren sie.
+ */
+export function auditHudOps(ops: HudOp[], width: number, height: number): string[] {
+  const bad: string[] = [];
+  const int = (v: number): boolean => Number.isInteger(v);
+  ops.forEach((op, i) => {
+    const where = `op[${i}] ${op.kind}`;
+    if (op.kind === "rect") {
+      if (!int(op.x) || !int(op.y) || !int(op.w) || !int(op.h)) bad.push(`${where}: fraktional`);
+      if (op.x < 0 || op.y < 0 || op.x + op.w > width || op.y + op.h > height) bad.push(`${where}: außerhalb`);
+      if (!int(op.alpha * 100)) bad.push(`${where}: fraktales Alpha`);
+    } else {
+      if (!int(op.x) || !int(op.y)) bad.push(`${where}: fraktional`);
+      if (op.x < 0 || op.y < 0 || op.x > width || op.y + GLYPH_H > height) bad.push(`${where}: außerhalb`);
+    }
+  });
+  return bad;
+}
+
+// ---------------------------------------------------------------------------
 // Overlay-Controller (Browser): Canvas über dem WebGL-Canvas
 // ---------------------------------------------------------------------------
 
