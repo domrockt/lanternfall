@@ -39,8 +39,10 @@ Begründung:
 2. **Verbots-Klauseln durch positive Alternativen ersetzt** (Lehre aus Karte #15916 / r3-K3): statt
    „no dots, no red patches, no blush" jetzt „one uniform warm tone, clean untextured".
 3. Unverändert: Kopf unbedeckt + auburnes Haar (v4-PASS für Kapuze/Kegel nicht riskieren), rotes kurzes
-   Cape, gelb-oranges Kleid, Laterne als feste Gürtelschnalle + „no separate or dangling objects"
-   (Worker-Guard gegen `KeyError: 'animated'`), „no speckles, no noise pixels" im Stoff-Satz (Kael-v2-Beweis),
+   Cape, gelb-oranges Kleid, Laterne als feste Gürtelschnalle „as part of her dress fabric" (wie v4 ohne
+   die explizite „no separate or dangling objects"-Klausel — die Root-Cause des Worker-Crashs war das
+   „hanging"-Objekt; v4 lief ohne die Klausel durch, der Test pinnt stattdessen „as part of her dress
+   fabric" + kein „hanging"), „no speckles, no noise pixels" im Stoff-Satz (Kael-v2-Beweis),
    px: 512, 8 dirs × 8 frames, move walk, elev 35.
 
 Beleg: Rezept-Diff im Commit `#17543`.
