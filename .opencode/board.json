@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22495,
+  "next": 22496,
   "cards": [
     {
       "id": 1,
@@ -37672,6 +37672,26 @@
       "notes": [],
       "created": "2026-11-29T19:32:34Z",
       "updated": "2026-11-29T19:32:34Z"
+    },
+    {
+      "id": 22495,
+      "title": "m11-render3d-main-levelup-wiring K1: Verifikation der Level-up-Verkabelung (bereits geliefert via Merge 719cff95) + Lane-Doku + Abschluss",
+      "description": "Abnahmekriterium: Nachweis, dass die Level-up-Panel-Verkabelung (setLevelupPanelSource + bindSource.events.drain(levelupFeed) im Frame-Update von src/render3d/main.ts, Demo-Fallback hinter ?mock=1-Gate) im Worktree vorhanden und verifiziert ist — tsc rc=0, render3d-hud-levelup-panel.test grün (5 Verkabelungs-Pins), Probe rc=0 (echtes LEVEL_UP zeigt Panel, 0 JS-Fehler), build rc=0; Befund 'bereits von Lane m11-render3d-hud-levelup-verkabelung geliefert (Merge 719cff95, 16:30Z)' in docs/lanes/m11-render3d-main-levelup-wiring.md dokumentiert; kein Doppelbooking (kein Duplikat-Test, kein main.ts-Churn).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T19:47:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Befund vorgeprüft — Verkabelung steht im Worktree (Merge 719cff95). Verifikation läuft."
+        },
+        {
+          "at": "2026-11-29T20:33:32+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #22495, Merge branch m11-render3d-main-levelup-wiring (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T19:47:37Z",
+      "updated": "2026-11-29T19:47:37Z"
     }
   ]
 }
