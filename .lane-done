@@ -1,0 +1,21 @@
+# Lane m11-enemies-humanoid-16 — .lane-done (2026-11-29 ~04:05Z)
+
+Re-Render der 16 humanoiden Gegner-Typen über die Asset-Schmiede (K2–K3 aus m11-assets-enemies,
+Dom-Freigabe 2026-11-29T00:05Z „Ja, sollen die Render machen.", 512 px, gestaffelt).
+
+## Ergebnis
+- **K1 (#15937):** 16/16 Typ-Rezepte (`assets/recipes/enemies/<typ>.json`) abgeleitet aus den K1-Tabellen + Familien-Archetypen (nur gelesen), schema-valide (px:512/walk/8×8/elev:35), 4 Familien-Commits (a77a8e30, 7ccedb52, f59f1580, 2f6fd50f), commit-gate PASS.
+- **K2 (#15938):** 1. Pass **16/16 done-Belege**, gestaffelt (je 1 Job aktiv, Queue-Check gegen Duplikate). Ist-px 274–334 bei Request 512 (bekannter INFRA-Drift, dokumentiert, nicht gefixt). Worker-Fails belegt: banshee-5696 (transient, Retry ok), harpy-5d2f (NOT_ANIMATED, Retry ok), abom 2× (NOT_ANIMATED — erst Rezept-Fix „humanoid ogre" statt „abomination" machte das Rig animierbar).
+- **K3 (#15939):** 1. Pass 16/16 von art-director-Instanzen geurteilt (Noten-Tabelle 16/16 in der Lane-Doku; Noten 2–3, kein FAIL verschwiegen). Je FAIL: EIN Re-Render mit begründeter Rezept-Korrektur (alle Korrektur-Rezepte committed). 2. Pass 3/8 Re-Renders done (bogzombie-553f, cultist-8a78, knight-9711), Rest als offener Punkt an Folgelane.
+- **K4 (#15940):** Lane-Doku `docs/lanes/m11-enemies-humanoid-16.md` mit Belegpfaden, Noten-Tabelle, Bilanz + offenen Punkten.
+
+## Kennzahlen
+- 16 Typen in 4 Familien (F1 undead 5, F2 cult 4, F3 wardens 4, F4 bestiary 3).
+- Schmiede-Jobs 1. Pass: 18 (16 done + 2 failed/Retry), 2. Pass: 3 done + 5 offen. Ø ~260 s/Job.
+- Belege: `~/games/.evidence/m11-enemies-humanoid-16/<typ>/` (contact/preview/albedo/normal/result.json; v2: `<typ>-v2/`).
+- GLBs nur in `~/.assetforge/done/<id>/model.glb` — nichts im Repo (Briefing).
+
+## Offene Punkte (Folgelane/Lead)
+1. 2. Pass abschließen: knight-9711-Abnahme + Re-Renders imp/skeleton/ghoul/wraith/banshee (Korrektur-Rezepte committed: 9a0f5c99, 21fb4bd8, dc76ee10, b42e7bf2, 6a67eed7) + art-director ≥ 4.
+2. INFRA: px-Drift (sheet_post/blender_pixel_sheet, Lead-Hebel), NOT_ANIMATED-Rig-Grenze bei monsterhaftem Wording, transienter KeyError-Crash.
+3. Koordinations-Lehre: 3 Sessions auf einer Lane — Duplikat-Protokoll funktionierte, kostete aber Doppel-Reviews; Heartbeat-Check statt Runner-Weg-Annahme empfohlen.
