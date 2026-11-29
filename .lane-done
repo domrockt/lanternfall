@@ -1,0 +1,28 @@
+# Lane m11-render3d-elite-rim-chaos — A10-Chaos-Rim-Light unter Massenbedingungen
+
+Abstimmung der gebundenen Elite-Rim-Mechanik (src/render3d/eliteRim.ts) unter 300–500-Gegner-
+Dichte: Probe (echte Sim-Kette, 458 Gegner, 13 gemessene + 5 Sim-Elites, Mesa RPL-S) mit
+Zuordnungsmetrik (Diff-Maske + Voronoi), Dichte-Skalierung in eliteRim.ts, Nachher-Messung,
+Tests + art-director-Abnahme.
+
+- K1 (#19139): Ist — Zuordnung 9/10/11 Fehlzuordnungen (3 Merges + 6–8 Waisen), Kontrast 55.7,
+  Near-White 0 %. Sweep (8 Varianten): Legacy-Basis 0.7/1.15/0.15 bereits beste — Intensität
+  ist kein Dichte-Hebel.
+- K2 (#19140): eliteRimDensityScale (rein, Out-Param, allokationsfrei): Band-Gain ×0.85
+  (wirksame Skalierung 0.9775 → Sichtbarkeit über alphaMin-Konturfringe) + Puls-Amp ×0.4 ab
+  320 Gegnern (linear ab 120); Intensität bewusst unskaliert. densityEnabled = Legacy bitgleich.
+- K3 (#19141): Nachher — Rim-px −16 % (18 199→15 312), Kontrast 55.71→58.46 (min 26.24→29.69),
+  Near-White/Clip 0; Zuordnungs-Tor 0 NICHT erreicht (9): Merges proximity-getrieben
+  (Sprite-Konturen berühren sich), mit Kontur-Rims bei dieser Dichte nicht auf 0 bringbar —
+  Screen-Space-Outline (Entity-ID) als Folge-Entscheidung dokumentiert.
+- K4 (#19142): tests/render3d-elite-rim-chaos.test.ts 7/7 (tsc grün; Dichte-Kurve rein/wirksam,
+  Masse-/TTL-Verträge, Byte-Determinismus). Beleg-Export über Metrik-Readback gefixt
+  (art-director R1: FAIL 1/5 „pixelidentisch" — berechtigt; R2: **PASS 4/5**, eigene
+  Verifikation: Vollbild-Diff 46 025 px, Orange-Signatur RGB (144,79,15), Near-White 0 %,
+  4x-nearest AE 0). Abnahme-Shots in shots/abnahme/m11-elite-rim-chaos-*.
+
+Kontrolleure: art-director PASS 4/5 (R2), reviewer FAIL nur Doku → 3 Korrekturen umgesetzt
+(Band-Semantik, 13/13 statt 13/18, JSON-Streuung) — merge-fähig. Bekannte Grenzen:
+page.screenshot farbverschoben (Metrik liest Framebuffer), Waisen nicht einzeln diagnosierbar,
+Probe rc=1 (einziges rotes Tor Zuordnung 9 ≠ 0, ehrlich dokumentiert). Folge-Karten:
+steilerer Rim-Falloff im dichtesten Zentrum, Screen-Space-Outline-Entscheidung.
