@@ -61,6 +61,16 @@ const WORLD_MIN = WORLD_MARGIN_PX;
 const WORLD_MAX = WORLD_SIZE - WORLD_MARGIN_PX;
 
 /**
+ * SSOT-Konstanten der Kartenrand-Geometrie (m11-sim-kartenrand-kollision):
+ * die Sim-Grenze in v1-Pixeln — dieselbe Geometrie, die die 3D-Barriere zeigt
+ * (Folge-Karte m11-render3d-kartenrand-kulisse, Leitfaden §7.1). Konsumenten
+ * (Spawner, BossSystem, Barriere-Kulisse) nehmen DIESE Konstanten, keine
+ * hardcodierten 20/30/4096-Literale und keinen zweiten Margin.
+ */
+export const WORLD_CLAMP_MIN_PX = WORLD_MIN;
+export const WORLD_CLAMP_MAX_PX = WORLD_MAX;
+
+/**
  * Strukturell = S1 `EnemySoA` (src/sim/state.ts, Feldform): Position (v1-Pixel)
  * und Knockback-Geschwindigkeit in flachen Arrays; `count` = belegte Slots des
  * aktuellen Stage-Durchlaufs, `capacity` = Pool-Deckel.
