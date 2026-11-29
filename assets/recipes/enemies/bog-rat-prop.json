@@ -1,0 +1,50 @@
+{
+  "id": "bog_rat",
+  "label": "Moorratte — Prop-Rezept OHNE Rig (Quadrupeden-Klasse, 3. Nicht-Humanoid nach Wolf/Slime/Mudling)",
+  "source": "src/data/enemies.ts#bog_rat (swarm, tier 0, emberBrown)",
+  "class": "quadruped",
+  "rig": "none — Koerper als Prop-Parts, Gangart prozedural (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
+  "triangleBudget": 168,
+  "heightM": 0.72,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.26, 0.24, 0.6], "offsetM": [0, 0.42, -0.02], "colorRole": "emberBrown (Fell, Ruecken)" },
+    { "shape": "box", "sizeM": [0.28, 0.22, 0.2], "offsetM": [0, 0.41, 0.22], "colorRole": "nightSlate (nasses Fell an der Brust, 1 Stufe dunkler)" },
+    { "shape": "box", "sizeM": [0.18, 0.16, 0.22], "offsetM": [0, 0.53, 0.4], "colorRole": "emberBrown (Kopf)" },
+    { "shape": "box", "sizeM": [0.09, 0.08, 0.16], "offsetM": [0, 0.49, 0.55], "colorRole": "nightSlate (Schnauze)" },
+    { "shape": "cone", "sizeM": [0.06, 0.09, 0.06], "offsetM": [-0.06, 0.62, 0.36], "colorRole": "emberBrown (Ohr links)" },
+    { "shape": "cone", "sizeM": [0.06, 0.09, 0.06], "offsetM": [0.06, 0.62, 0.36], "colorRole": "emberBrown (Ohr rechts)" },
+    { "shape": "cylinder", "sizeM": [0.03, 0.32, 0.03], "offsetM": [0, 0.42, -0.38], "colorRole": "nightSlate (Schwanz, duenn und lang)" },
+    { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [-0.08, 0.15, 0.22], "colorRole": "emberBrown (Bein vor links)" },
+    { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [0.08, 0.15, 0.22], "colorRole": "emberBrown (Bein vor rechts)" },
+    { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [-0.08, 0.15, -0.24], "colorRole": "emberBrown (Bein hinten links)" },
+    { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [0.08, 0.15, -0.24], "colorRole": "emberBrown (Bein hinten rechts)" },
+    { "shape": "box", "sizeM": [0.025, 0.025, 0.02], "offsetM": [-0.05, 0.56, 0.5], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.025, 0.025, 0.02], "offsetM": [0.05, 0.56, 0.5], "colorRole": "glow (Auge rechts, emissive)" }
+  ],
+  "animation": {
+    "kind": "procWalkQuadruped",
+    "note": "Diagonal-Gang wie der Wolf-Pilot, aber schneller und flacher (Swarm-Typ, tier 0): frontLeft+hindRight gegenphasig zu frontRight+hindLeft. Beine rotieren um Schulter-/Hueft-Pivot (x-Achse), Koerper bobbt auf den Stance-Frames, duenner Schwanz wedelt gegenphasig zur FL-Phase. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "fps": 10,
+    "pivotsM": {
+      "frontLeft": [-0.08, 0.42, 0.22],
+      "frontRight": [0.08, 0.42, 0.22],
+      "hindLeft": [-0.08, 0.42, -0.24],
+      "hindRight": [0.08, 0.42, -0.24]
+    },
+    "swingDeg": 24,
+    "bodyBobM": [0.02, 0.0, 0.02, 0.0],
+    "legAnglesDeg": [
+      { "frontLeft": 24, "frontRight": -24, "hindLeft": -24, "hindRight": 24 },
+      { "frontLeft": 7, "frontRight": -7, "hindLeft": -7, "hindRight": 7 },
+      { "frontLeft": -24, "frontRight": 24, "hindLeft": 24, "hindRight": -24 },
+      { "frontLeft": -7, "frontRight": 7, "hindLeft": 7, "hindRight": -7 }
+    ],
+    "tailPivotM": [0, 0.42, -0.38],
+    "tailRestTiltDeg": 55,
+    "tailYawDeg": [0, 8, 0, -8]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 10 Boxen x 12 Tri = 120, 2 Kegel (6 Seg) x 12 = 24, 1 Zylinder (6 Seg) = 24 → 168 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (emberBrown/nightSlate/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.72 > SHADOW_HEIGHT_M 0.7). Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (emberBrown vs night), Kontaktschatten-Ellipse ~15 % kleiner/mittiger mit weichem Außenring, Frames 1/3 differenzieren (±7° Passing-Pose + Schwanz-Yaw ±8°), Bob auf Stance-Frames 0/2, Ohren in die Kopf-Region versenkt (Basis y 0.62 < Kopf-Top 0.61 + Kegelansatz). Klein/long/laky gegenueber dem Wolf: Flachbau (Torso 0.24 hoch), lange duenne Beine (0.3), langer Schwanz, schnellere fps (10 vs 8)."
+}
