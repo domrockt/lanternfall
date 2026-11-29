@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18717,
+  "next": 18865,
   "cards": [
     {
       "id": 1,
@@ -29967,6 +29967,70 @@
       ],
       "created": "2026-11-29T08:22:43Z",
       "updated": "2026-11-29T08:43:53Z"
+    },
+    {
+      "id": 18861,
+      "title": "m11-atlas-rezeptbakes-reabnahme K1: Rezept-Fixes (centipede-Kette, slime/mudling/toad-Kanten, witchling/voidcaller-Farbtrennung) + Forge-Jobs",
+      "description": "Akzeptanzkriterium: centipede-prop.json Segmentkette verbunden/lesbar (Segmentkontakte + Tonwechsel), slime/mudling/toad Kanten organisiert (klare Stufen-/Farbkanten), witchling.json/voidcaller.json farblich getrennt (Rezept-Diff), Forge-Jobs für beide Sheets submitted; npx tsc --noEmit rc=0; WIP-Commit. TYPE_CLASS_IDS unangetastet.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T08:56:56Z",
+          "by": "build",
+          "text": "lane #18506, Merge bebc5051 (.lane-done 436bb508); art-director Re-Abnahme R1 PASS 14/14 Note >= 4/5, voidcaller-Block 29 neu gebacken"
+        }
+      ],
+      "created": "2026-11-29T08:56:40Z",
+      "updated": "2026-11-29T08:56:56Z"
+    },
+    {
+      "id": 18862,
+      "title": "m11-atlas-rezeptbakes-reabnahme K2: Re-Bake + Kontakt-Shots je Typ (Probe --force-block) nach shots/abnahme",
+      "description": "Akzeptanzkriterium: npm run build rc=0; scripts/m11-atlas-reabnahme-probe.mjs liefert je Rezept-Block 0-13 + Sheets witchling(20)/voidcaller(29) einen Kontakt-Shot shots/abnahme/m11-atlas-reabnahme-* mit rendererValid (iGPU RPL-S, kein SwiftShader), 0 JS-Fehler; Vorher-Shots (k5r2-Evidence) zugeordnet.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T08:56:56Z",
+          "by": "build",
+          "text": "lane #18507, Merge bebc5051 (.lane-done 436bb508); art-director Re-Abnahme R1 PASS 14/14 Note >= 4/5, voidcaller-Block 29 neu gebacken"
+        }
+      ],
+      "created": "2026-11-29T08:56:40Z",
+      "updated": "2026-11-29T08:56:56Z"
+    },
+    {
+      "id": 18863,
+      "title": "m11-atlas-rezeptbakes-reabnahme K3: Formale art-director Re-Abnahme 14 Rezept-Bakes (Note >= 4/5 je Typ, max 2 Runden)",
+      "description": "Akzeptanzkriterium: art-director-Urteil je Typ (14/14 Note >= 4/5) mit Belegen aus den K2-Shots; FAIL-Punkte aus R1 werden gefixt (Rezept-Ebene) und in R2 neu beurteilt; nach R2-FAIL: konkrete Fix-Empfehlung (Datei, Hebel, erwarteter Gewinn) dokumentiert, keine 3. Runde. Urteilstabelle in docs/lanes/m11-atlas-rezeptbakes-reabnahme.md.",
+      "column": "done",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-29T08:56:56Z",
+          "by": "build",
+          "text": "lane #18508, Merge bebc5051 (.lane-done 436bb508); art-director Re-Abnahme R1 PASS 14/14 Note >= 4/5, voidcaller-Block 29 neu gebacken"
+        }
+      ],
+      "created": "2026-11-29T08:56:40Z",
+      "updated": "2026-11-29T08:56:56Z"
+    },
+    {
+      "id": 18864,
+      "title": "m11-atlas-rezeptbakes-reabnahme K4: Lane-Doku (Urteilstabelle, Vorher/Nachher je geändertem Typ) + Tests + .lane-done",
+      "description": "Akzeptanzkriterium: docs/lanes/m11-atlas-rezeptbakes-reabnahme.md mit K1-K3-Belegen + Vorher/Nachher je geändertem Typ; npx tsc --noEmit rc=0, npm run build rc=0, npx vitest run tests/render3d-atlas-humanoid.test.ts grün, Atlas-Layout 31 Blöcke/3072²/cellPx 128 unverändert; .lane-done committet.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-29T08:56:56Z",
+          "by": "build",
+          "text": "lane #18509, Merge bebc5051 (.lane-done 436bb508); art-director Re-Abnahme R1 PASS 14/14 Note >= 4/5, voidcaller-Block 29 neu gebacken"
+        }
+      ],
+      "created": "2026-11-29T08:56:40Z",
+      "updated": "2026-11-29T08:56:56Z"
     }
   ]
 }
