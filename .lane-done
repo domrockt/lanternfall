@@ -1,0 +1,49 @@
+# Lane m11-render3d-pickups-gems-bind — FERTIG (alle 5 Karten done)
+
+Pickups (Gem-XP + Lanternen-Herz) als instanzierte Billboard-Ebene an die
+echte Sim gebunden — ohne eine einzige fremde Datei anzufassen
+(billboards.ts, sprites.ts, hud.ts, bosses.ts, simSource.ts, main.ts,
+props.ts: git-geprüft unberührt).
+
+## Ergebnis
+- K1 (#17603): Befund — SimView exponiert keine Pickups; Bindung läuft über
+  bestehende Exporte: GemDirectorSoA + gemSizesForDeath (src/sim/systems-chest.ts)
+  + SimEventRing (src/sim/events.ts), Mirror-Muster wie simSource.ts.
+- K2 (#17604): src/render3d/pickups.ts — PickupsLayer: eigener GemDirectorSoA
+  (echter Sim-Kern), DEATH→Drop, Magnet/Collect über director.step mit echter
+  Spielerposition; prozeduraler Rezept-Atlas (gem-xp/lantern-heart, nur
+  Palette, 32 Texel/m), Toon-Billboard-Shader, PARK-Slots + mesh.count.
+- K3 (#17605): Sammel-/Magnet-Verhalten aus dem Sim-Kern, Test bitgleich
+  gegen Sim-Referenz über 60 Ticks; mesh.count = aktive Pickups, keine Leichen.
+- K4 (#17606): PICKUP_BIND_SEED — zwei Läufe bitgleich (Test-Tor 3).
+- K5 (#17607): scripts/m11-render3d-pickups-probe.mjs (rolldown-Entry,
+  Rezept-?raw-Inline-Plugin) — Szenario 120 DEATHs + Herz, Spieler-Laterne +
+  Collect-Puls; Tore PASS.
+
+## Messwerte / Kontrolleure
+- Vitest: Lane-Test 7/7; Suite 3213/3213 (1 flaky sim-parity-guard, solo grün).
+- npm run build rc=0 (2x).
+- Probe PASS: Renderer "Mesa Intel(R) Graphics (RPL-S)" (gültig, kein
+  SwiftShader), 0 JS-Fehler; Gem-Feld 119 Gems (mesh=119=active); Ende:
+  collected 86 / 348 XP, 34 Gems (mesh=34=active); Cap/Merge ok.
+- reviewer: PASS (2 Sollte-Befunde gefixt: Herzen zuerst bei vollem Feld,
+  Re-Park der Slots ≥ count).
+- art-director: R1 3/5 → Korrekturen → R2 4/5 (Ziel ≥4/5) → Herz-R3-Bullets
+  umgesetzt (Mittelstufe, Achse, lückenloser glow-Ring).
+
+## Belege
+- Evidence: ~/games/.evidence/m11-render3d-pickups-gems-bind/ (probe.json,
+  gemfield-, collect-1/2/3-Shots, iGPU-Renderer-String)
+- Abnahme in git: shots/abnahme/m11-render3d-pickups-gemfield.png,
+  shots/abnahme/m11-render3d-pickups-collect-1.png
+- Doku: docs/lanes/m11-render3d-pickups-gems-bind.md
+
+## Offene Punkte (Bedarf, nicht blockierend)
+- Elite-Bonus (2 große Gems) braucht ein aux-Bit am DEATH-Event
+  (src/sim/events.ts / simEventsBridge.ts — fremder Claim).
+- Herz-Producer (Truhe/Boss) existiert in der Sim nicht — dropHeart-API steht,
+  Anbindung folgt, wenn CHEST/BOSS-Events an den Bind-Pfad gehen.
+- Herz heightM im Rezept (0.6) vs. Render (0.9, art-director Muss) —
+  Rezept-Anpassung bei m11-pickups-recipes melden.
+- Interim: 8-Richtungs-Spin der Pickup-Rezepte noch nicht gebacken
+  (Silhouette richtungsstabil; Spin-UVs folgen mit dem gebackenen Sheet).

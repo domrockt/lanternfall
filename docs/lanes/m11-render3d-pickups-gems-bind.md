@@ -158,5 +158,19 @@ größere flameBright-Flamme; kleine Gems dreistufig; Sparkle 1 px mit
 phase-versetztem ~30 %-Blink (uTime im Shader); Probe liefert Collect-Beleg
 mit Spieler-Laterne + Puls-Ring und Magnet-Zug neu.
 
-**Runde 2 — URTEIL:** (siehe unten, wird nach dem zweiten art-director-Check
-eingetragen)
+**Runde 2 — URTEIL 4/5 (Ziel erreicht):** Gems auslieferungsreif (kleine
+Silber-Gems ok, Gold/Orange ok, Sparkles ok, Collect-Beleg mit Puls +
+Magnet-Zug ok). Herz „nachbessern“: Achse, 3. Schattierungsstufe,
+gleichmäßiges Halo — **umgesetzt** (Commit „Herz-R3“: Mittelstufe
+emberOrange zwischen crimson und blood, Achse/Schattenkeil zentriert,
+glow-Ring lückenlos um die Silhouette; Sichtprüfung 6x-Zoom
+`~/tmp/m11-pickups-heart3-6x.png`, Beleg im Evidence-Ordner). Offen und
+AUSSERHALB des Lane-Scops: Spieler-Laterne im Probe ist reiner
+Marker-Mesh (Platzhalter-Optik) und der Puls-Ring hat ungleichmäßige
+Dicke — beides Probe-Deko, kein Spielcode; Hinweis an die Player-Lantern-
+Karte bzw. fx-layer.
+
+Belege: `~/games/.evidence/m11-render3d-pickups-gems-bind/` (probe.json,
+Gem-Feld-, Collect-1/2/3-Shots nach R2/R3); Abnahme in git:
+`shots/abnahme/m11-render3d-pickups-gemfield.png`,
+`shots/abnahme/m11-render3d-pickups-collect-1.png`.
