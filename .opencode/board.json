@@ -27249,25 +27249,36 @@
       "id": 17809,
       "title": "m11-render3d-ground-detail K3: details.ts Verdrahtung",
       "description": "details.ts: neue Typen über placeDetails automatisch verdrahtet; UV-Atlas-Denominator an SPRITE_COUNT koppeln (hardcodiert 5.0); Wind/Distanz-Ausblendung unverändert. Nur diese eine Datei in src/render3d. Abnahme: tsc grün, Details-Filter-Test grün.",
-      "column": "todo",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:37:35Z",
           "by": "build",
           "text": "lane #17182, Merge c6b215c8 — details.ts-Verdrahtung + UV/SPRITE_COUNT gemergt"
+        },
+        {
+          "at": "2026-11-29T05:37:38Z",
+          "by": "build",
+          "text": "todo → done: lane #17182, Merge c6b215c8 — details.ts-Verdrahtung + UV/SPRITE_COUNT gemergt"
         }
       ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:35Z"
+      "updated": "2026-11-29T05:37:38Z"
     },
     {
       "id": 17810,
       "title": "m11-render3d-ground-detail K4: Test Determinismus + Registrierung",
       "description": "tests/render3d-ground-detail.test.ts: gleicher Seed → identische Instanzlisten (auch mit Clustering), alle neuen Rezept-IDs im Detail-Set, Mindestanzahl je Typ, Cluster-Varianz vorhanden (nicht gleichverteilt). Abnahme: npx vitest run grün.",
       "column": "todo",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T05:37:40Z",
+          "by": "build",
+          "text": "lane #17183, Merge c6b215c8 — Determinismus-Tests (8) gemergt, Suite 3229 grün"
+        }
+      ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:02Z"
+      "updated": "2026-11-29T05:37:40Z"
     },
     {
       "id": 17811,
