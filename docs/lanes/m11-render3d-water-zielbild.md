@@ -116,7 +116,33 @@ u. a. Uferhelligkeits-Korridor [0.5, 0.72] und Tiefe-Kontrast > 0.3).
 
 ## K4 — Spiegelung / Mondpfad-Kopplung
 
-…folgt
+`src/render3d/water.ts` (nur diese Datei), baut auf dem gemergten Mondpfad
+(docs/lanes/m11-render3d-water-mondpfad.md — Streak-Term, Glanzmitte,
+daynight-Kopplung sind Bestandteil):
+- **Along-Basis `MOON_PATH_ALONG_BASE` 0.35** (IST 0.7): fern der Glanzmitte
+  bleibt nur die Reststärke — die Spiegelung konvergiert zur deterministischen
+  Glanzmitte (`moonPathCenterXZ`), statt als flacher grauer Keil zu wirken.
+  JS-Spiegel `moonPathWeightAt` bitgleich, Glanzmitte-Boost 0.65.
+- **Saal-Schutz:** der Pfad wird über dem Ufer-Saal mit `rimFree = 1 − rim·0.8`
+  gedämpft (der helle K3-Saal bleibt lesbar, ZIELBILD: Rim bleibt pale,
+  Spiegelung liegt auf dem dunklen Wasser).
+- **Tageszeit-Kopplung respektiert (Konsum):** `uPathIntensity` über
+  `setDayNight`/`moonPathIntensityAt` — Probe phase=night: Intensität 1
+  (dominant), phase=dawn: **0.35 = MOON_PATH_DAWN_KEEP** (abgeschwächt).
+
+Probe rc=0 (iGPU RPL-S, 2× bitgleich), `after-probe.json` (night):
+deep 0.108 (K2: 0.113 — der gedämpfte Fernkeil hellt die Tiefe nicht mehr auf),
+shoreBand 0.522, brightFrac 0.0436.
+
+Test-Pins (tests/render3d-water-zielbild.test.ts, ≥ 3 gefordert):
+1. deterministische Glanzmitte — gepinnte Zahlen (6.6̄, 45.3̄) für den
+   Nacht-Mond (−0.8, 0.3, −0.52), bitgleich bei 2 Aufrufen;
+2. Pfad-Profil konvergiert zur Glanzmitte — Along-Basis gepinnt
+   (fern/glänzend-Verhältnis = MOON_PATH_ALONG_BASE, distFade rückgerechnet),
+   laterale Toon-Stufen monoton;
+3. Tageszeit-Kopplung — Nacht bitgleich 1, Dawn 0.35, Mitte 0.675;
+4. Uferhelligkeit unter Spiegelung — Saal bleibt im Korridor [0.5, 0.72]
+   (Pfad-Mix ≤ MOON_PATH_MIX_MAX × rimFree).
 
 ## K5 — Abnahme
 

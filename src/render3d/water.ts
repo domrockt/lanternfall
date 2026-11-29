@@ -196,6 +196,13 @@ export const MOON_PATH_MIX = 0.5;
 export const MOON_PATH_MIX_MAX = 0.55;
 /** Pfad-Intensität, die bei Dawn (dawnK = 1) übrig bleibt (K3). */
 export const MOON_PATH_DAWN_KEEP = 0.35;
+/**
+ * Along-Basis des Pfads (K4 water-zielbild, IST 0.7): fern der Glanzmitte
+ * bleibt nur diese Reststärke — der Pfad liest sich als SPIEGELUNG, die zur
+ * Glanzmitte konvergiert, nicht als graues Dreieck (IST-Shot: flache Keil-
+ * Fläche). Glanzmitte-Boost: 1 − MOON_PATH_ALONG_BASE = 0.65.
+ */
+export const MOON_PATH_ALONG_BASE = 0.35;
 
 /**
  * Deterministische Glanzmitte: Spiegelung der Licht-Richtung an der Wasser-
@@ -249,7 +256,8 @@ export function moonPathWeightAt(
   const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
   const sig = Math.max(tC * 0.45, 2.0);
   const dc = (pAlong - tC) / sig;
-  const alongMask = rise * (0.7 + 0.3 * Math.exp(-dc * dc));
+  const alongMask =
+    rise * (MOON_PATH_ALONG_BASE + (1 - MOON_PATH_ALONG_BASE) * Math.exp(-dc * dc));
   const distFade = Math.exp(-pDist / MOON_PATH_FADE_M);
   return clamp01(latQ * alongMask * distFade);
 }
@@ -649,7 +657,10 @@ void main() {
   float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);
   float sig = max(tC * 0.45, 2.0);
   float dc = (pAlong - tC) / sig;
-  float alongMask = rise * (0.7 + 0.3 * exp(-dc * dc)); // Glanzmitte-Boost
+  // Along-Profil (K4 water-zielbild): fern der Glanzmitte nur Reststärke
+  // MOON_PATH_ALONG_BASE — Spiegelung konvergiert zur Glanzmitte statt
+  // flacher grauer Keil-Fläche. JS-Spiegel: moonPathWeightAt (bitgleich).
+  float alongMask = rise * (${MOON_PATH_ALONG_BASE.toFixed(2)} + ${(1 - MOON_PATH_ALONG_BASE).toFixed(2)} * exp(-dc * dc)); // Glanzmitte-Boost
   float distFade = exp(-pDist / ${MOON_PATH_FADE_M.toFixed(1)});
   float path = latQ * alongMask * distFade;
   // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
@@ -691,7 +702,11 @@ void main() {
   // (Obergrenze MOON_PATH_MIX_MAX) — kein additiver Wash und keine weiche
   // Gradient-Hülle (art-director FAIL Runde 1).
   float toonBand = band > 1.05 ? 1.0 : (band > 0.95 ? 0.6 : 0.35);
-  float pathI = path * uPathIntensity * foamFree;
+  // Saal bleibt hell (ZIELBILD): die Spiegelung überlagert den Ufer-Saal nur
+  // schwach (rimFree — interaktionsfrei im Sinne von „liest nur“, der Rim-Term
+  // selbst bleibt unangetastet).
+  float rimFree = 1.0 - rim * 0.8;
+  float pathI = path * uPathIntensity * foamFree * rimFree;
   col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)}, 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
   col += uGlintCol * spark * pathI * 0.5;
   gl_FragColor = vec4(col, 1.0);

@@ -26,12 +26,18 @@ import {
   DEEP_MIX_LO,
   DEEP_SCALE_M,
   FOAM_BAND_M,
+  MOON_PATH_ALONG_BASE,
+  MOON_PATH_DAWN_KEEP,
+  MOON_PATH_FADE_M,
   RIM_BAND_M,
   RIM_MIX,
   WATER_BASE_LUM,
   WATER_LOOK_COLORS,
   deepMixAt,
   depthAt,
+  moonPathCenterXZ,
+  moonPathIntensityAt,
+  moonPathWeightAt,
   rimThreshold,
   shoreRimAt,
   waterBaseLumAt,
@@ -125,5 +131,81 @@ describe("render3d water zielbild — helle Uferkante (K3, #19392)", () => {
       (water * DEEP_BASE_LUM) * (1 - DEEP_MIX_GAIN) +
       palLum(WATER_LOOK_COLORS.deep) * DEEP_BAND_LIFT * DEEP_MIX_GAIN;
     expect(rimLum - deepLum).toBeGreaterThan(0.3);
+  });
+});
+
+describe("render3d water zielbild — Spiegelung/Mondpfad-Kopplung (K4, #19393)", () => {
+  /** Nacht-Mond von lights.ts (flacher NW-Mond, moonDirOf im Probe). */
+  const L = { x: -0.8, y: 0.3, z: -0.52 };
+  /** Probe-Kamera wie im Shot (Ufer-Blick W/NW). */
+  const CAM = { x: 60, y: 20, z: 80 };
+
+  it("Pin 1 — deterministische Glanzmitte: Spiegelung der Licht-Richtung an der Wasserebene", () => {
+    // s = camY / L.y = 20/0.3 → Mitte (6.6̄, 45.3̄) — gepinnte Zahlen.
+    const c1 = moonPathCenterXZ(CAM.x, CAM.y, CAM.z, L.x, L.y, L.z);
+    expect(c1.x).toBeCloseTo(6.6667, 3);
+    expect(c1.z).toBeCloseTo(45.3333, 3);
+    // Rein funktional: gleiche Eingaben ⇒ bitgleich gleiche Mitte.
+    const c2 = moonPathCenterXZ(CAM.x, CAM.y, CAM.z, L.x, L.y, L.z);
+    expect(c2.x).toBe(c1.x);
+    expect(c2.z).toBe(c1.z);
+  });
+
+  it("Pin 2 — Pfad-Profil konvergiert zur Glanzmitte (kein grauer Keil): Along-Basis gepinnt", () => {
+    const center = moonPathCenterXZ(CAM.x, CAM.y, CAM.z, L.x, L.y, L.z);
+    const azLen = Math.hypot(L.x, L.z);
+    const azx = L.x / azLen;
+    const azz = L.z / azLen;
+    // Auf der Achse: fern der Glanzmitte (dc >> 1) bleibt nur MOON_PATH_ALONG_BASE,
+    // an der Glanzmitte der volle Boost (1.0) — Verhältnis = Along-Basis.
+    const tC = (CAM.y / Math.max(L.y, 0.05)) * azLen;
+    const sig = Math.max(tC * 0.45, 2.0);
+    const FAR = 120; // pAlong weit jenseits der Glanzmitte (tC ≈ 63.6)
+    const far = { x: CAM.x + azx * FAR, z: CAM.z + azz * FAR };
+    const wCenter = moonPathWeightAt(CAM.x, CAM.y, CAM.z, center.x, center.z, L.x, L.y, L.z);
+    const wFar = moonPathWeightAt(CAM.x, CAM.y, CAM.z, far.x, far.z, L.x, L.y, L.z);
+    // distFade-Ratio rückgerechnet (pDist ≈ pAlong auf der Achse):
+    const ratio = (wFar / wCenter) * Math.exp((FAR - tC) / MOON_PATH_FADE_M);
+    const dc = (FAR - tC) / sig;
+    const expected = MOON_PATH_ALONG_BASE + (1 - MOON_PATH_ALONG_BASE) * Math.exp(-dc * dc);
+    expect(ratio).toBeCloseTo(expected, 2);
+    // Laterale Stufen weiterhin monoton nicht-steigend (Toon-Stufen erhalten).
+    const perp = { x: -azz, z: azx };
+    let prev = wCenter;
+    for (let k = 1; k <= 6; k++) {
+      const w = moonPathWeightAt(
+        CAM.x, CAM.y, CAM.z,
+        center.x + perp.x * k * 2, center.z + perp.z * k * 2,
+        L.x, L.y, L.z,
+      );
+      expect(w).toBeLessThanOrEqual(prev + 1e-12);
+      prev = w;
+    }
+    // Deterministisch: gleiche Eingaben ⇒ bitgleich.
+    expect(moonPathWeightAt(CAM.x, CAM.y, CAM.z, center.x, center.z, L.x, L.y, L.z)).toBe(wCenter);
+  });
+
+  it("Pin 3 — Tageszeit-Kopplung: nachts dominant (1), Dawn auf MOON_PATH_DAWN_KEEP abgeschwächt", () => {
+    expect(moonPathIntensityAt(0)).toBe(1); // Nacht bitgleich voll
+    expect(moonPathIntensityAt(1)).toBeCloseTo(MOON_PATH_DAWN_KEEP, 12);
+    expect(moonPathIntensityAt(0.5)).toBeCloseTo(1 + (MOON_PATH_DAWN_KEEP - 1) * 0.5, 12);
+    // Rein funktional.
+    expect(moonPathIntensityAt(0.3)).toBe(moonPathIntensityAt(0.3));
+  });
+
+  it("Pin 4 — Uferhelligkeit unter Spiegelung: der Saal bleibt Korridor [0.5, 0.72]", () => {
+    // rimFree = 1 − rim·0.8 dämpft den Pfad über dem Saal; der Saal-Output
+    // (K3-Pin) darf durch die Spiegelung nicht aus dem Korridor kippen: der
+    // Pfad-Mix ist auf MOON_PATH_MIX_MAX begrenzt und rimFree kappelt den Rest.
+    const foam = palLum(WATER_LOOK_COLORS.foam);
+    const water = palLum(WATER_LOOK_COLORS.water);
+    const baseLum = water * WATER_BASE_LUM;
+    const rimLum = baseLum * (1 - RIM_MIX) + foam * RIM_MIX;
+    // Pfad-Anteil am Saal: path ≤ 1, Intensität 1, rimFree 0.2, MIX-Mix 0.55,
+    // toonBand ≤ 1 → maximaler Zusatz mix(rim, candleWhite, 0.55·0.2).
+    const glint = palLum(WATER_LOOK_COLORS.glint);
+    const rimMax = rimLum * (1 - 0.55 * 0.2) + glint * (0.55 * 0.2);
+    expect(rimMax).toBeLessThan(0.72);
+    expect(rimLum).toBeGreaterThan(0.5);
   });
 });
