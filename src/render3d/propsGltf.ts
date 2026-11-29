@@ -32,12 +32,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { toonGradientMap } from "./materials";
 import { FIELD, hashR, heightNearest, walkableAt } from "./worldfield";
 import { comparePropInstances, placeProps, type PropInstance } from "../worldgen/props";
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
 import { CHUNK_SIZE } from "../worldgen/terrain";
+import { applyPropsNightAmbient, nightTintedColor, propsNightGradientMap, PROP_NIGHT_TINT } from "./props";
 import { fallbackPropFor } from "./props";
 
 /** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
@@ -331,10 +331,13 @@ export class PropFieldGltf {
       this.status.ready = true;
       return this.status;
     });
+    // Beleg-Hook (Muster __lf3dDetails/__lf3dHero): Diag-/Probe-Skripte greifen
+    // über window.__lf3dProps auf Gruppe + Materialien zu (Lane m11-render3d-props-nacht-tint).
+    (window as unknown as Record<string, unknown>).__lf3dProps = this;
   }
 
   private async build(cx: number, cz: number): Promise<PropsStatus> {
-    const gradient = toonGradientMap();
+    const gradient = propsNightGradientMap(); // Nacht-Rampe (Lane m11-render3d-props-nacht-tint)
 
     // 1) Deterministische Worldgen-Positionen (Moor + Ruinen, Seed 1234).
     const instances = [
@@ -355,7 +358,8 @@ export class PropFieldGltf {
       if (resolvePropBinding(typeId).kind === "glb") continue;
       const fb = fallbackPropFor(typeId);
       if (!fb) continue; // unbekannter Typ: Position entfällt (dokumentiert)
-      const mat = new THREE.MeshToonMaterial({ color: fb.color, gradientMap: gradient });
+      const mat = new THREE.MeshToonMaterial({ color: nightTintedColor(fb.color), gradientMap: gradient });
+      applyPropsNightAmbient(mat);
       const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
       mesh.castShadow = false; // Draw-Call-Budget (K3) — siehe Lane-Doku
       mesh.receiveShadow = true;
@@ -396,7 +400,8 @@ export class PropFieldGltf {
         // Fehlgeschlagene Ladung → Low-Poly-Ersatz an denselben Positionen.
         const fb = fallbackPropFor(typeId);
         if (fb && list.length > 0) {
-          const mat = new THREE.MeshToonMaterial({ color: fb.color, gradientMap: gradient });
+          const mat = new THREE.MeshToonMaterial({ color: nightTintedColor(fb.color), gradientMap: gradient });
+          applyPropsNightAmbient(mat);
           const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
           mesh.castShadow = false;
           mesh.receiveShadow = true;
@@ -420,8 +425,12 @@ export class PropFieldGltf {
       const mat = new THREE.MeshToonMaterial({
         map: asset.map ?? null,
         gradientMap: gradient,
-        color: asset.map ? 0xffffff : 0xb0b0b0,
+        // Nacht-Tönung (Lane m11-render3d-props-nacht-tint): dunkler kühler
+        // Multiplikator statt 0xffffff — die Albedo wird nicht mehr zu
+        // blassgrau ausgewaschen (Muss 3 Folgeabnahme).
+        color: asset.map ? PROP_NIGHT_TINT : nightTintedColor(0xb0b0b0).getHex(),
       });
+      applyPropsNightAmbient(mat);
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
       mesh.castShadow = false; // GLB-Props ≤ 1.1 m — Draw-Call-Budget (K3), offener Punkt Port-Lane
       mesh.receiveShadow = true;
@@ -456,8 +465,11 @@ export class PropFieldGltf {
         const mat = new THREE.MeshToonMaterial({
           map: asset.map ?? null,
           gradientMap: gradient,
-          color: asset.map ? 0xffffff : 0xb0b0b0,
+          // Nacht-Tönung wie Abschnitt 4 (Muss 3): auch die Proto-Extras
+          // (Baum/Laternenpfahl = dominante GLB-Fläche in Übersicht/Ufer).
+          color: asset.map ? PROP_NIGHT_TINT : nightTintedColor(0xb0b0b0).getHex(),
         });
+        applyPropsNightAmbient(mat);
         const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
         mesh.castShadow = extra.shadow;
         mesh.receiveShadow = true;

@@ -108,6 +108,104 @@ export interface FallbackProp {
   height: number;
 }
 
+// --- Nacht-Tönung der Prop-Materialien (Lane m11-render3d-props-nacht-tint) --
+
+/**
+ * Muss 3 der Folgeabnahme (art-director R2, docs/lanes/
+ * m11-scene-folgeabnahme.md K2): GLB-Props wirkten in Übersicht/Ufer entfärbt
+ * blassgrau statt als Nacht-Objekte — Albedo × Mond (0,9) + Hemisphere (0,55)
+ * kam auf der Lichtseite an Near-White heran, während Terrain/Boden eigene
+ * dunkle Nacht-Tints haben. Hebel (Lane-Empfehlung K2): Material-Ambient-/
+ * Nebel-Anteil der Props tonen — dunkle Grundtönung bleibt erhalten, direkte
+ * Lichter (warme Laterne, kühler Mond) wirken weiter auf der Lichtseite.
+ *
+ * Drei Zahlen drehen zusammen (im Test gepinnt, tests/render3d-props-nacht-
+ * tint.test.ts):
+ *  - PROP_NIGHT_GRADIENT_STEPS: eigene Toon-Rampe der Props, dunkler als die
+ *    geteilte Rampe aus materials.ts (70/145/255) — die Licht-Stufe bleibt
+ *    unter 255, damit die Mondseite kein Near-White erreicht.
+ *  - PROP_NIGHT_TINT: kühler Multiplikator (r < g < b) auf Albedo bzw.
+ *    Fallback-Farbe — dunkle, entsättigte Grundtönung statt Tagschau-Grau.
+ *  - PROP_NIGHT_AMBIENT_SCALE: Skalar auf Ambient-/Hemi-Irradiance im
+ *    Fragment (onBeforeCompile-Patch, idempotent).
+ *  - PROP_NIGHT_FOG_SCALE: Skalar auf den Fog-Faktor derselben Materialien.
+ *
+ * Root cause (Versuch 2, Szenen-Diagnose scripts/m11-props-nacht-tint-
+ * scene.mjs): Die Szene hat Fog(#607183, 12, 44) — die Übersicht-Kamera
+ * (eye 126/92/134, ~148 m) fegt ALLE Props zu 100 % in die helle Nebelfarbe
+ * (#607183 = der blassgraue FAIL), während Terrain/Wasser als ShaderMaterials
+ * mit fog=false nachtdunkel bleiben. Der blassgrau-Anteil ist also überwiegend
+ * Fog, nicht Ambient. Daher skaliert der Patch zusätzlich den Fog-Faktor der
+ * Prop-Materialien: Props behalten Tiefenstaffelung (kein harter Abschalter),
+ * lesen sich aber auch aus der Übersicht als Nacht-Objekte. Diag-Belege:
+ * ~/games/.evidence/m11-render3d-props-nacht-tint/ (scene-dump + Exp hide).
+ * Werte-Rationale: ein Sweep war gegen das Zielbild nicht automatisierbar
+ * (visuelles Kriterium, art-director) — Entscheidung analog Analyse-Regel 3
+ * festgehalten: Ambient ×0,45 ≈ Hemipanel 0,55 → 0,25 effektiv (Moor-Nacht-
+ * Richtung der lighting-mood-Lane), Rampe ×~0,8 der geteilten Stufen,
+ * Fog ×0,4 (Rest-Dunst hält Tiefe, Nacht-Tönung dominiert).
+ */
+export const PROP_NIGHT_GRADIENT_STEPS = [46, 92, 205] as const;
+export const PROP_NIGHT_TINT = 0x7e8899;
+export const PROP_NIGHT_AMBIENT_SCALE = 0.45;
+export const PROP_NIGHT_FOG_SCALE = 0.4;
+
+let propNightGradient: THREE.DataTexture | null = null;
+
+/** Eigene 3-Stufen-Toon-Rampe der Props (NearestFilter, keine Mipmaps). */
+export function propsNightGradientMap(): THREE.DataTexture {
+  if (propNightGradient) return propNightGradient;
+  const steps = PROP_NIGHT_GRADIENT_STEPS;
+  const data = new Uint8Array(steps.length * 4);
+  steps.forEach((v, i) => {
+    data[i * 4] = v;
+    data[i * 4 + 1] = v;
+    data[i * 4 + 2] = v;
+    data[i * 4 + 3] = 255;
+  });
+  const tex = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  propNightGradient = tex;
+  return tex;
+}
+
+/** Fallback-/Basisfarbe × Nacht-Tint (rein — neue Instanz, kein Mutieren). */
+export function nightTintedColor(hex: number): THREE.Color {
+  return new THREE.Color(hex).multiply(new THREE.Color(PROP_NIGHT_TINT));
+}
+
+/** Idempotenter Fragment-Patch: (a) Ambient-/Hemi-Irradiance ×
+ *  PROP_NIGHT_AMBIENT_SCALE (direkte Lichter bleiben unangetastet → warme
+ *  Laterne-/Mond-Akzente auf der Lichtseite), (b) Fog-Faktor ×
+ *  PROP_NIGHT_FOG_SCALE — ohne (b) sind Props in der Übersicht (~148 m
+ *  Kamera-Abstand vs Fog far 44) zu 100 % Nebelfarbe und wirken blassgrau
+ *  (Root cause Versuch 2, siehe Blockkommentar oben). Setzt
+ *  customProgramCacheKey, damit Three den gepatchten Shader nicht mit
+ *  ungepatchten teilt. */
+export function applyPropsNightAmbient(mat: THREE.Material): void {
+  const ud = mat.userData as Record<string, unknown>;
+  if (ud.lfPropsNightAmbient) return;
+  ud.lfPropsNightAmbient = true;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLfPropNightAmbient = { value: PROP_NIGHT_AMBIENT_SCALE };
+    shader.uniforms.uLfPropFogScale = { value: PROP_NIGHT_FOG_SCALE };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uLfPropNightAmbient;\nuniform float uLfPropFogScale;")
+      .replace(
+        "#include <lights_fragment_begin>",
+        "#include <lights_fragment_begin>\n#ifdef RE_IndirectDiffuse\n\tirradiance *= uLfPropNightAmbient;\n#endif",
+      )
+      .replace(
+        "#include <fog_fragment>",
+        "#ifdef USE_FOG\n\tfloat lfFogFactor = smoothstep( fogNear, fogFar, vFogDepth ) * uLfPropFogScale;\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, lfFogFactor );\n#endif",
+      );
+  };
+  mat.customProgramCacheKey = () => "lf-prop-night-ambient";
+}
+
 function mushroom(): THREE.BufferGeometry {
   const stem = new THREE.CylinderGeometry(0.05, 0.07, 0.22, 5, 1);
   stem.translate(0, 0.11, 0);
