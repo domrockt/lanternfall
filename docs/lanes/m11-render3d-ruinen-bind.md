@@ -74,3 +74,11 @@ Ausfälle nicht. `src/worldgen/props.test.ts` (Band-Test): untere Bandgrenze jet
 Rezepte mit triangleBudget < 1000 — Full-Budget-Props (1500) teilen sich das Chunk-TriLoad-
 Cap (10000) mit den vorherigen Rezepten der Set-Order und können hungrig sein (Seed-5-Messung:
 0 Instanzen trotz Dichte 3); Sichtbarkeit im Render-Feld pinnt der neue Guard-Test (Seed 1234).
+
+## [Supervisor] Board-Abgleich (2026-11-29T08:5xZ)
+
+Geprüft: Karte #18298 (doing-Verdacht) ist die fremde Lane `m11-render3d-hud-safe-banner`
+(K3 Optik KAEL) und steht auf dem Haupt-Board bereits auf `done` — kein Handlungsbedarf,
+nicht meine Karte (Briefing-Regel: fremde/verwaiste Karten nicht anfassen). K3-Umfang dieser
+Lane (Bindungs-Tests + Budget-Guard) ist durch Commit 49bd0d4d (#18668) abgedeckt; K4-Probe
+ist als #18669 angelegt und in `doing`.

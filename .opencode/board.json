@@ -29640,8 +29640,8 @@
       "title": "m11-render3d-ruinen-bind K1: Duplikat-/Stand-Check Bindungen",
       "description": "Prueft auf main + r2-Lane-Branch, welche der 6 neuen Ruinen-Rezepte (saeule-geborsten, kapellenwand, statue, brunnen, treppe, bogen-gestuerzt) bereits an Worldgen-TypeIds gebunden sind. Befund in docs/lanes/m11-render3d-ruinen-bind.md. AK: Befund dokumentiert, keine Doppel-Bindung.",
       "id": 18666,
-      "column": "doing",
-      "note": "K1 ausgefuehrt: r2-Lane nicht gemerged, keine Eigen-Bindung; Spec auf Branch m11-assets-ruinen-props-r2 (K5-Abschnitt)."
+      "column": "done",
+      "note": "K1 commit 595b66fe; [Supervisor 08:5xZ] geprueft: #18298 ist fremd (hud-safe-banner) und steht auf dem Haupt-Board bereits auf done — nichts zu ziehen; K4=#18669 war bereits angelegt/doing."
     },
     {
       "title": "m11-render3d-ruinen-bind K2: 6 Ruinen-TypeIds an GLBs binden",
