@@ -61,7 +61,8 @@ entfallen (Limit erreicht, s. K1). EIN Job aktiv — nächster Submit erst nach 
 | 6 | banshee | 4bf1 FAILED NOT_ANIMATED → 3912 unverändert FAILED NOT_ANIMATED → Rig-Fix humanoid-Wording → 20261129-053532-banshee-dad2 done 05:43Z, 236 s | **FAIL 1/5** (`banshee/art-director-urteil.md`): Robe entsättigt Stahlblau statt Grün-Rampe, Seitenansichten ohne Auge, **sichtbare Füße/Beine + springende Roben-Silhouette** — der Rig-Fix („humanoid legs under robe"), der NOT_ANIMATED löste, kollidiert direkt mit der K1-Identität (keine Füße). **Schmiede-Befund: Auto-Rig erfordert sichtbare Beine, K1 fordert Robe-ohne-Füße — beides zusammen nicht lieferbar** (vorherige Banshee-Rezepte: 0a80 rig-fähig, aber mit Fuß-Ausläufern). Nachbesserung wäre Identitätsbruch → dokumentiert statt nachgebessert |
 | 7 | witchling | 20261129-054319-witchling-4ca8 | done 05:48Z | 282 s | — | **FAIL 2/5** (`witchling/art-director-urteil.md`): Kutte Slate-Blau (#3A4A5C/#2A3547) statt 3 Violett-Stufen (Familienfarbe fehlt), 90°-Profilreihen R3/R7 in allen 8 Frames ohne Auge/Glanzlicht, Stipple statt Flat-Fills. Ok: Silhouette, Walk, amber Brosche. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
 | 8 | lich | 20261129-055353-lich-3ca8 | done 05:58Z | 246 s | — | **FAIL 2/5** (`lich/art-director-urteil.md`): 0 violette Pixel (Robe slate-blau-grau), Grün-Oliv sogar auf 50.942 px GESTIEGEN (1. Pass: 15.862), dir2 alle 8 Frames ohne Auge/Gesicht, dir0 zwei statt einem Auge. Ok: Stipple entfernt, Chunky-Krone korrekt. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
-| 9 | voidcaller | 20261129-060144-voidcaller-69fc | running (06:02Z) | — | — | — |
+| 9 | voidcaller | 20261129-060144-voidcaller-69fc | done 06:06Z | 286 s | — | Abnahme läuft |
+| 10 | scarecrow | 20261129-061235-scarecrow-29e7 | running (06:13Z) | — | — | — |
 
 (offen: Zeilen je Submit ergänzt)
 
