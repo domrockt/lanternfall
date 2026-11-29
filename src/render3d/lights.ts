@@ -70,9 +70,46 @@ const MOON_DIR = new THREE.Vector3(-0.8, 0.3, -0.52).normalize();
 /** Fog/Mist-Farben des dunklen Moors (kühle Palette-Basis, §6.2 "Farbe pro Biom").
  *  K5-Abstimmung (1 Iteration, Lesbarkeit): uFog blueGrey statt nightSlate —
  *  Ferne bleibt lesbar; uMist fog (hell) statt dunkel — Nebelschwaden sind
- *  blasse Wisps, keine dunklen Flecken. */
+ *  blasse Wisps, keine dunklen Flecken.
+ *  K2 (Lane m11-render3d-nebel-senken, Grafik-Todo 1.12): uMist von PAL[7] fog
+ *  (Luma 74) auf PAL[6] fogBlue (Luma 52) gedämpft — der Mist-Term der Welt-
+ *  Shader (Gewicht bis 0,36, Höhe < 0,5 m fast überall auf dem flachen Moor)
+ *  legte eine blasse blaugraue Wasche über nahe Requisiten und Bodendetails.
+ *  Die gedämpfte Stufe hält die Wisp-Lektüre, verschiebt nahe Requisiten aber
+ *  spürbar weniger Richtung Blassblau (Probe-Kühlheit, siehe Lane-Doku). */
 const MOOR_FOG = PAL[5]; // blueGrey — kühle Grundfarbe
-const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
+const MOOR_MIST = PAL[6]; // fogBlue — gedämpfter Dunst für die Schwaden
+
+// --- Nebelband höhenabhängig (K2, Lane m11-render3d-nebel-senken) -----------
+/** Grafik-Todo 1.12 „Nebelschwaden in Senken (nicht über nahen Requisiten)“:
+ *  scene.fog (Konsumenten: Requisiten-Fog-Patch props.ts ×0,25, Sprites,
+ *  Pickups) bekommt ein HÖHENABHÄNGIGES Band — gelesen an der Terrainhöhe
+ *  unter dem Spieler (heightNearest): Senke (h ≤ FOG_SENKEN_H) dicht, Kuppe
+ *  (h ≥ FOG_KUPPE_H) frei, dazwischen linear. „Nahe Requisiten frei“: fog.near
+ *  ≥ FOG_NEAR_SENKE = 14 > 12 (alter Flat-Wert) — Requisiten mit < 14 m
+ *  Kameradistanz kriegen NIE einen Fog-Faktor. Rein/testbar (Spiegel für den
+ *  Guard-Test); update() lerpt je Frame glatt hin (FOG_BAND_LERP, 0
+ *  Allokationen, konvergiert < 60 Frames — Probe settle 120). Nur Dichte
+ *  (near/far), KEIN Exposure-Hebel; Farben bleiben an der Palette. */
+export const FOG_SENKEN_H = -0.5;
+export const FOG_KUPPE_H = 0.25;
+export const FOG_NEAR_SENKE = 14;
+export const FOG_FAR_SENKE = 38;
+export const FOG_NEAR_KUPPE = 24;
+export const FOG_FAR_KUPPE = 60;
+/** Glättung des Band-Übergangs je Frame (exponentiell, deterministisch). */
+export const FOG_BAND_LERP = 0.08;
+
+/** Rein/testbar: Nebelband (scene.fog near/far) für eine Terrainhöhe —
+ *  Senken dichter (kleines near/far), Kuppen freier (großes near/far),
+ *  außerhalb [FOG_SENKEN_H, FOG_KUPPE_H] geklemmt. */
+export function fogBandForHeight(h: number): { near: number; far: number } {
+  const t = Math.min(1, Math.max(0, (h - FOG_SENKEN_H) / (FOG_KUPPE_H - FOG_SENKEN_H)));
+  return {
+    near: FOG_NEAR_SENKE + (FOG_NEAR_KUPPE - FOG_NEAR_SENKE) * t,
+    far: FOG_FAR_SENKE + (FOG_FAR_KUPPE - FOG_FAR_SENKE) * t,
+  };
+}
 
 /** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
 const MAX_ACCENTS = 6;
@@ -810,6 +847,13 @@ export class LightsRig {
     this.moon.position
       .set(px, 0, pz)
       .addScaledVector(MOON_DIR, MOON_DIST);
+
+    // K2 (nebel-senken): Nebelband an die Terrainhöhe unter dem Spieler
+    // koppeln — Senke dicht, Kuppe frei, nahe Requisiten immer frei (near ≥ 14).
+    // Glatter exponentieller Übergang (deterministisch, 0 Allokationen).
+    const band = fogBandForHeight(heightNearest(px, pz));
+    this.fog.near += (band.near - this.fog.near) * FOG_BAND_LERP;
+    this.fog.far += (band.far - this.fog.far) * FOG_BAND_LERP;
 
     this.bindAccents();
     // K4-Härtung (#18367): Material-Patch entkoppelt vom Retry-Fenster.
