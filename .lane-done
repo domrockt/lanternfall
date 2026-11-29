@@ -1,0 +1,29 @@
+# Lane m11-render3d-water-anim — done (29.11.2026)
+
+Wasser im 3D-Proto (WaterSurface, src/render3d/water.ts) ist jetzt voll
+zeitanimiert und lebendig (2D-Referenz A8):
+
+- K1: Befund — Fragment-Shader war bereits uTime-animiert (Wellen/Lücken/Arcs/
+  Glint/Mist); NICHT animiert waren Geometrie (kein Ripple), langsame Wellen
+  (kein Swell) und die fixe Schaum-Kante. 7 offene Punkte aus water-look übernommen.
+- K2: Vertex-Ripple (wellenpositionsbasiert, rissfrei, 2 sin/Vertex dichtefreundlich,
+  +0.02 m Hub) + 4. langsame Swell-Lage w4 → Bänder wandern sichtbar.
+- K3: Schaum-Kante atmet mit der Wellenphase (foamDyn = foamBase*(0.78+0.3*wave)).
+- K4: 22 deterministische Tests (feste Sample-Punkte t=0/0.5/1.0, GLSL/JS-Parität,
+  schließt water-look offen #6) + Anim-Probe (12 Festzeit-Frames, Pixel-Diff,
+  Near-White, Burst-FPS, Determinismus).
+- K5: GIF-Abnahme — art-director PASS 4.5/5.
+
+Messwerte (Belege ~/games/.evidence/m11-render3d-water-anim/, Renderer Mesa
+Intel RPL-S, kein SwiftShader):
+- Burst-FPS 60.31 (Vorher) → 60.13 (nachher): −0.3 %, Vertrag −5 % ✅
+- Near-White-Korridor mean 0.00104 → 0.00105 (+1.1 %) ✅
+- Anim-Beweis: 11/11 Framepaare Pixel-Diff > 0 bei fixer Kamera (diffPx
+  5 300–17 522), Determinismus 2× frameAt(7.25) bitgleich ✅
+- build rc=0, 316 Files / 3379 Tests grün; tsc rc=0.
+
+Commits: #18318 7bd82a3d, #18319 70988d95, #18320 0a77d32d, #18321 6834062e,
+#18322 1e9ed388. Sicht-Beleg in git: shots/abnahme/m11-render3d-water-anim-strip.png.
+
+Offen für Folgelanes: Laterne-Halo toon-gebändigt + kohärentere Schaumlinie
+(water.ts-Claim); WorldField-Übernahme (worldfield.ts-Claim); Mondpfad-Streak.

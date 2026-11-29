@@ -107,3 +107,49 @@ zeitanimiert (K1-Befund) — die Baseline-Diffs belegen das. Der Zuwachs dieser
 Lane ist Vertex-Ripple (Geometrie bewegt sich) + wandernde Swell-Bänder +
 atmende Schaum-Kante; die GIF-Abnahme (K5) zeigt den Unterschied.
 
+## K5 — GIF-Abnahme + art-director (Karte #18322)
+
+- **GIF:** `~/games/.evidence/m11-render3d-water-anim/m11-render3d-water-anim-waves.gif`
+  — 12 Frames, Δt 0.25 s (= Echtzeit 1×), 2× nearest vergrößert, fixe Kamera.
+  **≥ 8 Frames mit messbarer Bewegung: erfüllt** — 12 Frames, Pixel-Diff > 0 in
+  11/11 Framepaaren (diffMean 1.4–5.6, diffPx 5 300–17 500 von 147 456 px;
+  Kamera fix ⇒ jede Differenz = Wasser-Anim). Beleg: `probe.json` im Ordner.
+- **Sicht-Beleg in git:** `shots/m11-render3d-water-anim-strip.png` (3×4-Strip).
+- **art-director:** Urteil folgt unten.
+- **Burst-FPS:** Vorher 60.31 → nachher 60.13 FPS (−0.3 %, Toleranz −5 %) ✅
+- **Near-White-Korridor:** 0.00104 → 0.00105 mean (+1.1 %, Rauschen) ✅
+- Beide Messungen mit Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+  OpenGL ES 3.2)` — kein SwiftShader.
+
+### art-director-Urteil (29.11., Kontrolleur-Abnahme)
+
+**PASS — Score 4,5/5** (>= 4/5 erfüllt). Belege des Kontrolleurs:
+- Wellen wandern sichtbar, nicht Strobo: kumulierende Diffs gegen frame-00
+  monoton wachsend (0vs4: 5 751 px, 0vs6: 8 474, 0vs11: 11 104 px).
+- Schaum-Kante atmet/wandert mit der Wellenphase (Uferband-Zoom t=0…2.5 s).
+- Schilf schwankt; Land/Himmel stehen fest (0 changing px außerhalb des
+  Wasserbands) — keine Uferkanten-Zitterer.
+- Toon-Stufen hart (3 Stufen lesbar), Palette treu, nearWhite ~0.1 %.
+- Kleiner Abzug: Vertex-Ripple bei 1× subtil (vorhanden, y-Band 72–108 belegt).
+
+**Nachbessern (nicht blockierend, Look-Lane-Thema, hier dokumentiert):**
+1. Laterne-Halo toon-gebändigt statt weichem radialem Falloff.
+2. Schaumfahnen kohärenter verbinden (einzelne Grauflecken → geschlossener
+   Schaumlinie) — Thema einer Folgekarte mit Claim auf water.ts.
+
+## Ergebnisse / offene Punkte
+
+- K1–K5 done, je ein Commit: #18318 `7bd82a3d`, #18319 `70988d95`,
+  #18320 `0a77d32d`, #18321 `6834062e`, #18322 (dieser Commit).
+- Abnahmevertrag erfüllt: GIF 12 Frames mit 11/11 Frame-Diffs > 0 (fixe
+  Kamera), art-director 4,5/5 PASS, Burst-FPS −0.3 % (nicht schlechter),
+  Near-White-Korridor +1.1 % (Rauschen), Renderer Intel RPL-S (kein SwiftShader).
+- **Offen (Folgekarten, fremde/future Claims):**
+  1. Laterne-Halo toon-gebändigt + Schaumlinie kohärenter (siehe oben) —
+     water.ts-Claim, nächste water-Lane.
+  2. `TerrainRing.water` wird im sichtbaren Spiel weiterhin nicht konsumiert
+     (WorldField rendert) — Übernahme der Anim-Terme in worldfield.ts braucht
+     einen Claim auf worldfield.ts (unverändert offen seit water-look).
+  3. Mondpfad streak-artig strecken (water-look Punkt 1) — unverändert offen.
+
+
