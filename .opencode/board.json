@@ -31920,7 +31920,7 @@
       "id": 19999,
       "title": "m11-render3d-atlas-compress K2: KTX2/ASTC-Bake + Loader-Anbindung (qualitätsneutral)",
       "description": "Bake in die Atlas-Pipeline (public/v2/enemies/**) + Loader in src/render3d/sprites.ts, Capability-Gate, Fallback unkomprimiert. art-director-Sichtprüfung Block 0–29 gegen zelltruth-Belege der cell96-Lane (~/games/.evidence/m11-atlas-cell96/), Note ≥ 4. AK: Implementation committed + art-director-Urteil.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T12:15:42Z",
@@ -31931,28 +31931,55 @@
           "at": "2026-11-29T12:25:57Z",
           "by": "build",
           "text": "Supervisor-Steer umgesetzt: kein weiterer Bake-Skript-Edit. Isolierter Klein-Kachel-Roundtrip (astcenc -cl/-dl direkt, ~/tmp, ohne Skript) als Beweis; danach EIN Commit #19999. Stand: Bake bereits 2× grün gelaufen (rc=0, 12 Level, KTX2+Manifest geschrieben), Qualitätszahlen liegen vor."
+        },
+        {
+          "at": "2026-11-29T12:29:45Z",
+          "by": "build",
+          "text": "doing → review: K2 implementiert + committed (36d2569f): Bake astcenc 4×4 (6×6 verfehlte Gate: PSNR 39,8 dB) → KTX2 7.078.048 B; Loader in sprites.ts: Capability-Gate + Stale-Checksumme (FNV-1a) + Uniform-Swap über Publish-Hooks (billboards.ts fremd-claim, nicht angefasst); ?noastc=1 Fallback-Pfad. Isolierter Roundtrip (Supervisor-Steer): 0 Alpha-Schwellwert-Flips. Review: art-director-Sichtprüfung Block 0–29."
+        },
+        {
+          "at": "2026-11-29T12:35:28Z",
+          "by": "build",
+          "text": "review → done: K2 done: art-director PASS 5/5 (Block 0–29, qualitätsneutral, IoU 0,997–1.0, In-Szene 2/921600 Pixel abweichend). Commit 36d2569f."
         }
       ],
       "created": "2026-11-29T12:04:40Z",
-      "updated": "2026-11-29T12:25:57Z"
+      "updated": "2026-11-29T12:35:28Z"
     },
     {
       "id": 20000,
       "title": "m11-render3d-atlas-compress K3: Vorher/Nachher-Messung (eigene Belege)",
       "description": "Atlas-VRAM MB vorher/nachher, Texturanzahl, JS-Frame-Zeit, 0 JS-Fehler; iGPU-Beleg (Renderer-String). AK: Probe-JSON + Screenshot in ~/games/.evidence/ + Tabelle in der Lane-Doku.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:29:45Z",
+          "by": "build",
+          "text": "todo → doing: K3 Messungen laufen: probe-vorher.json (RGBA8 28,31 MB) + probe-nachher.json (ASTC 7,08 MB, pass:true) bereits grün; Doku + art-director folgen."
+        },
+        {
+          "at": "2026-11-29T12:35:28Z",
+          "by": "build",
+          "text": "doing → done: K3 done: Vorher 28,31 MB (RGBA8, ?noastc=1) → Nachher 7,08 MB (ASTC 4×4, --expect-compressed pass:true), −75,0 %; 30 Texturen, 0 JS-Fehler, JS/Frame 1,07→1,19 ms, FPS-Kontext 59,88; Renderer RPL-S. Commit 11cc1dc9. Belege ~/games/.evidence/m11-render3d-atlas-compress/."
+        }
+      ],
       "created": "2026-11-29T12:04:40Z",
-      "updated": "2026-11-29T12:04:40Z"
+      "updated": "2026-11-29T12:35:28Z"
     },
     {
       "id": 20001,
       "title": "m11-render3d-atlas-compress K4: Pins/Tests nachziehen + Suite grün + .lane-done",
       "description": "Muster: cell96-Tests in tests/proc-silhouette.test.ts, tests/render3d-billboard-atlas.test.ts. Suite grün, Lane-Doku Endtabelle, .lane-done committet. AK: vitest grün, tsc rc=0, build rc=0, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:35:28Z",
+          "by": "build",
+          "text": "todo → done: K4 done: 10 Pins (tests/render3d-atlas-compress.test.ts), Suite 3736/3736 in EINEM Lauf grün, tsc/build rc=0, .lane-done committed (23310e2e). Lane abgeschlossen."
+        }
+      ],
       "created": "2026-11-29T12:04:40Z",
-      "updated": "2026-11-29T12:04:40Z"
+      "updated": "2026-11-29T12:35:28Z"
     }
   ]
 }
