@@ -187,3 +187,7 @@ nächsten Forge-Durchlauf mitprüfen.
 5. bell_golem: Folge-Karte nach Merge m11-assets-bell-golem-advanced — dessen 512er-Sheet
    dann ebenfalls auf 128 px heben (außerhalb dieser Lane); Dom-Wunsch 16:35Z (starres Prop
    + proc-anim) ändert den Weg, nicht das Ziel.
+6. Reviewer-Nits (PASS 16:5xZ, nicht blockierend): alte `atlas_emissive.png` 768² (96-px-Ära)
+   in public/v2/bosses/*/ werden nicht geladen (Glow farbbasiert im Shader) — Folge-Karte
+   kann sie löschen/mitre-rendern; akolyth2 oranger Stirn-Schleier + bone_lord Frame 4
+   (art-director-Empfehlungen) beim nächsten Forge-Durchlauf mitprüfen.

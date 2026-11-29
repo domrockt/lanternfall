@@ -180,8 +180,6 @@ describe("VRAM vorher/nachher (K3-Dokumentation, Budget 512 MB)", () => {
   });
 
   it("alle 6 Boss-Root-Manifeste bleiben valide (K1 der Vorher-Lane unverändert)", () => {
-    // Bekannt rot, solange pale_shepherd auf dem Fallback-Job 6711 steht (Retry 8e6a in der
-    // Forge-Queue, Lane-Doku K4 „Offen"): validateManifest verlangt FORGE_JOBS-Mitgliedschaft.
     for (const id of BOSS_IDS) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       expect(validateManifest(m), `${id}: ${validateManifest(m).join("; ")}`).toEqual([]);
@@ -204,7 +202,7 @@ describe("Identitätsfarben-Pull (K2c, Fallback Re-Post — deterministisch)", (
 
   it("schon gesättigte Farben, Haut, Wolle, Gold und transparente Texel bleiben unverändert (Re-Post → No-Op)", () => {
     const img = makeImg(5, 1);
-    imgSet(img, 0, 0, ...hex(0x8a2436)); // sattes Rot (Exzess 102 > 90)
+    imgSet(img, 0, 0, ...hex(0x8a2436)); // sattes Rot (g/r ≈ 0,26 < 0,55 → kein Pull)
     imgSet(img, 1, 0, ...hex(0xd8a8a0)); // helle Haut (r 216 > 200)
     imgSet(img, 2, 0, ...hex(0x9aa0a6)); // Wolle/Grau
     imgSet(img, 3, 0, ...hex(0xf8c667)); // Gold (|g-b| > 30)
@@ -227,7 +225,9 @@ describe("Identitätsfarben-Pull (K2c, Fallback Re-Post — deterministisch)", (
     imgSet(img, 0, 0, ...hex(0x72464c));
     pullIdentityColors("coven_priesterin", img);
     const after1 = img.data.slice();
-    expect(pullIdentityColors("coven_akolyth1", img)).toBe(0); // gezogenes Karmesin liegt außerhalb der Familie
+    // Kontrolle mit zweitem Pull-Boss aus demselben Set — das gezogene Karmesin
+    // liegt außerhalb der Familie, also zweiter Lauf = No-Op, Bild unverändert.
+    expect(pullIdentityColors("coven_akolyth1", img)).toBe(0);
     expect([...img.data]).toEqual([...after1]);
   });
 });
