@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20715,
+  "next": 20719,
   "cards": [
     {
       "id": 1,
@@ -33464,6 +33464,106 @@
       "notes": [],
       "created": "2026-11-29T13:17:01Z",
       "updated": "2026-11-29T13:17:01Z"
+    },
+    {
+      "id": 20715,
+      "title": "m11-render3d-sprites-shadow-fix K1: Befund + Vorher-Messung Schatten-Kontrast (Moor)",
+      "description": "makeShadowTexture-Alpha-Kurve (sprites.ts:953) lesen; Probe scripts/m11-sprites-shadow-probe.mjs bauen (dunkle Gegner-Kandidaten auf Moor, Mondlicht) und Vorher-Kontrast Schatten-vs-Boden messen; Zahl + JSON/PNG nach ~/games/.evidence/m11-render3d-sprites-shadow-fix/ und in docs/lanes/m11-render3d-sprites-shadow-fix.md. Abnahme: Vorher-Zahl im Lane-Dokument, Probe committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:18:01Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe-Skript + Vorher-Messung Schatten-Kontrast auf Moorgrund"
+        },
+        {
+          "at": "2026-11-29T13:26:25Z",
+          "by": "build",
+          "text": "K1-Messung fertig: Schattenband rel. 42-54%, abs Delta nur 7,5-9,5/255 auf Boden-Luma 16-25 (near-schwarz) -> unlesbar, Bedarf bestaetigt. Wolf (dunkelster Typ, Luma 0,2) + Spinne: GAR KEIN Schatten (billboards.ts, Request in requests.md). Nebenfund: BILLBOARD_FRAG doppeltes uBlocks (Shader-Fehler auf main). Commit folgt (nur Lane-Doku, Probe-Skript kommt in K4)."
+        },
+        {
+          "at": "2026-11-29T13:28:49Z",
+          "by": "build",
+          "text": "doing → review: K1: Befund + Vorher-Zahlen im Lane-Doku (4a8d137f). Kontrolleur: commit-gate PASS auf K2 deckt Sprite-Teil; Lane-Reviewer folgt in K4."
+        },
+        {
+          "at": "2026-11-29T13:38:43Z",
+          "by": "build",
+          "text": "review → done: K1 Befund + Vorher-Messung (abs 7,5-9,5/255, rel 42-54%, Wolf/Spinne ohne Schattenband) — reviewer PASS, Commit 4a8d137f (#20487)"
+        }
+      ],
+      "created": "2026-11-29T13:17:59Z",
+      "updated": "2026-11-29T13:38:43Z"
+    },
+    {
+      "id": 20716,
+      "title": "m11-render3d-sprites-shadow-fix K2: Zentral-Alpha heben (weiche Falloff-Kurve erhalten)",
+      "description": "Nur src/render3d/sprites.ts: Alpha-Kurve als reine Funktion shadowAlphaCurve(t) extrahieren und Zentral-Alpha so heben, dass Mindest-Kontrast auf near-schwarzem Moorgrund erreicht wird (Ziel >= 30% rel. Kontrast im sichtbaren Schattenband, dunkelster Typ); monotoner Falloff, Rand == 0, kein Neon-Ring. Abnahme: tsc grün, Probe after-Kontrast >= Ziel, nur sprites.ts geändert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:26:30Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Alpha-Kurve in sprites.ts anheben (Ziel abs >= 12/255, rel >= 30%)"
+        },
+        {
+          "at": "2026-11-29T13:28:49Z",
+          "by": "build",
+          "text": "doing → review: K2: Alpha 0.9/0.5 (716d6cb8), commit-gate PASS, build rc=0, 23/23 Billboard/Atlas-Tests gruen."
+        },
+        {
+          "at": "2026-11-29T13:38:45Z",
+          "by": "build",
+          "text": "review → done: K2 Zentral-Alpha 0,55→0,9 / Mid 0,3→0,5, shadowAlphaCurve extrahiert; rel 56,5-71,7% (Ziel ≥30% erreicht), abs 10-12,6 — reviewer PASS, Commit 716d6cb8 (#20488)"
+        }
+      ],
+      "created": "2026-11-29T13:17:59Z",
+      "updated": "2026-11-29T13:38:45Z"
+    },
+    {
+      "id": 20717,
+      "title": "m11-render3d-sprites-shadow-fix K3: Test render3d-sprites-shadow (Alpha-Kurve pinnen)",
+      "description": "tests/render3d-sprites-shadow.test.ts: Zentrum >= neuer Mindest-Alpha, monotoner Falloff, Rand == 0; pinnt shadowAlphaCurve gegen Regression. Abnahme: npx vitest run tests/render3d-sprites-shadow.test.ts grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:28:51Z",
+          "by": "build",
+          "text": "todo → review: K3: 6/6 Pins gruen (Commit mit #20489), tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T13:38:45Z",
+          "by": "build",
+          "text": "review → done: K3 Test pinnt Alpha-Kurve (Zentrum 0,9, Mid 0,5@0,6, monoton, Rand 0); 6/6 grün, Revert wäre sichtbar — test-auditor PASS, Commit e6150bfa (#20489)"
+        }
+      ],
+      "created": "2026-11-29T13:17:59Z",
+      "updated": "2026-11-29T13:38:45Z"
+    },
+    {
+      "id": 20718,
+      "title": "m11-render3d-sprites-shadow-fix K4: Vorher/Nachher-Shots + Abnahme + Doku + .lane-done",
+      "description": "Probe after: 2 Shots (nah + game-Distanz, dunkelster Gegner auf Moor) nach shots/abnahme/m11-sprites-shadow-*, Kontrast-Zahl nachher ins Lane-Dokument, art-director-Urteil >= 4/5, Gesamtsuite (build + tests) grün, .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:28:51Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Probe committed (WIP), Vorher/Nachher-Shots + art-director + Doku + .lane-done folgen."
+        },
+        {
+          "at": "2026-11-29T13:38:45Z",
+          "by": "build",
+          "text": "doing → review: K4 Probe + Abnahme: Ghoul-Crop-Beleg korrigiert (Diff max 15/255, 192 px > 12), art-director PASS 4/5, Full-Suite 3820 grün, build rc=0 — Commit 45b71fcd (#20490)"
+        },
+        {
+          "at": "2026-11-29T13:38:53Z",
+          "by": "build",
+          "text": "review → done: K4 abgenommen: art-director Re-Abnahme PASS 4/5 (Korridor rel ≥30% erreicht, abs-Korridor fremd-scoped dokumentiert), commit-gate PASS — Commit 45b71fcd (#20490)"
+        }
+      ],
+      "created": "2026-11-29T13:17:59Z",
+      "updated": "2026-11-29T13:38:53Z"
     }
   ]
 }
