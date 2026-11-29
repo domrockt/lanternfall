@@ -3,7 +3,7 @@ import { MAX_PROP_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY, type PropSet } from
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
 import { CELL_WALKABLE, CELL_WATER, CHUNK_SIZE, generateChunk, generateChunks, type ChunkTerrain } from "./terrain";
-import { comparePropInstances, MAX_PROPS_PER_CHUNK, PLACE_PROPS_LEGACY_DEFAULTS, placeProps, placePropsForChunk, PROP_DENSITY_CAP_FAKTOR, type PropInstance } from "./props";
+import { comparePropInstances, MAX_PROPS_PER_CHUNK, placeProps, placePropsForChunk, PROP_DENSITY_CAP_FAKTOR, type PropInstance } from "./props";
 
 const SETS: PropSet[] = [MOOR_SET, RUINS_SET];
 
@@ -84,13 +84,32 @@ describe("worldgen Requisiten-Platzierung (deterministisch, nur begehbar)", () =
     }
   });
 
-  it("Platzierung pro Chunk und Feld sind konsistent (Summe = Feld)", () => {
-    // Merge-Fix m11-render3d-vignetten-platzierung: Vergleich Legacy-vs-Legacy —
+  it("Platzierung pro Chunk und Feld sind konsistent (Summe = Feld, identische Optionen beidseitig)", () => {
+    // Befund K1 (Lane m11-worldgen-vignetten-legacytest): Der alte Vergleich rief
+    // placePropsForChunk (Legacy, keine Vignetten) gegen den placeProps-Default —
+    // nach merge-m11-render3d-vignetten-platzierung liefert der Default Vignetten +
+    // freie Mitte + Gradient → Legacy-vs-Vignetten-Vergleich, kann falsch rot schlagen.
+    // Fix: beide Seiten bekommen dieselben, expliziten Optionen.
+    // Merge-Fix m11-render3d-vignetten-platzierung (main): Vergleich Legacy-vs-Legacy —
     // placePropsForChunk ohne Feld-Kontext lässt Vignetten + Präsenz-Garantie weg
     // (die sind feldweit in placeProps); Konsistenz des Vignetten-Pfads pinnt
     // tests/worldgen-props-vignetten.test.ts (Site-Zelle in genau einem Chunk).
-    const perChunk = field.map((c) => placePropsForChunk(c, 11, RUINS_SET).length).reduce((a, b) => a + b, 0);
-    expect(perChunk).toBe(placeProps(field, 11, RUINS_SET, PLACE_PROPS_LEGACY_DEFAULTS).length);
+    // Vor dem Vignetten-Merge ignorieren beide Funktionen ein 4. Argument (arity 3);
+    // die Zuweisung auf die optioniene Signatur hält den Test vor UND nach dem Merge
+    // kompilierbar, ohne in die Merge-Claim-Datei (props.ts) zu greifen.
+    const placeChunk: (c: ChunkTerrain, seed: number, set: PropSet, opts?: { vignettes?: boolean }) => PropInstance[] =
+      placePropsForChunk;
+    const placeField: (f: ChunkTerrain[], seed: number, set: PropSet, opts?: { vignettes?: boolean }) => PropInstance[] =
+      placeProps;
+    // Legacy-Bein immer (beidseitig {vignettes:false}); Vignetten-Bein aktiv, sobald
+    // beide Funktionen opts tatsächlich unterstützen — sonst wäre es ein Legacy-vs-
+    // Vignetten-Vergleich, genau der Fehler, den dieser Test verhindern soll.
+    const variants: Array<{ vignettes: boolean }> = [{ vignettes: false }];
+    if (placeChunk.length >= 4 && placeField.length >= 4) variants.push({ vignettes: true });
+    for (const opts of variants) {
+      const perChunk = field.map((c) => placeChunk(c, 11, RUINS_SET, opts).length).reduce((a, b) => a + b, 0);
+      expect(perChunk, `opts=${JSON.stringify(opts)}`).toBe(placeField(field, 11, RUINS_SET, opts).length);
+    }
   });
 
   it("andere Seeds → andere Platzierung", () => {
