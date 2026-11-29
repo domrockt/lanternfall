@@ -131,15 +131,7 @@ export const FIELD = field;
 
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
-const TOON_HEAD = /* glsl */ `
-uniform vec3 uLightDir;
-uniform vec3 uCamPos;
-uniform vec3 uLanternPos;
-uniform vec3 uFog;
-uniform vec3 uMist;
-uniform vec3 uNightFog; // Lane m11-render3d-nah-fog: Nacht-Nebel-Ton (PAL 4 nightSlate)
-uniform float uTime;
-vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+const NEAR_FOG_GLSL = /* glsl */ `
 // Nah-Nacht-Fog-Band (Lane m11-render3d-nah-fog, Argus 06:34Z „Nahbereich wirkt
 // tags"): Band-Kurve — 0 am Objektiv, Peak im game-Sichtfeld (~10–15 m), 0 ab
 // NEAR_FOG_FAR_M. Konstanten 1:1 mit nearFogWeight() in TS gespiegelt.
@@ -149,6 +141,18 @@ const float NEAR_FOG_MAX = 0.38; // Nebel-Dichte am Peak (kein Exposure-Hebel)
 float nearFogBand(float d) {
   return smoothstep(0.0, NEAR_FOG_PEAK_M, d) * (1.0 - smoothstep(NEAR_FOG_PEAK_M, NEAR_FOG_FAR_M, d));
 }
+`;
+
+const TOON_HEAD = /* glsl */ `
+uniform vec3 uLightDir;
+uniform vec3 uCamPos;
+uniform vec3 uLanternPos;
+uniform vec3 uFog;
+uniform vec3 uMist;
+uniform vec3 uNightFog; // Lane m11-render3d-nah-fog: Nacht-Nebel-Ton (PAL 4 nightSlate)
+uniform float uTime;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+${NEAR_FOG_GLSL}
 vec3 applyMist(vec3 col, vec3 world) {
   float dist = length(world - uCamPos);
   float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
@@ -282,6 +286,7 @@ vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 float cellHash(vec2 cell) {
   return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
 }
+${NEAR_FOG_GLSL}
 void main() {
   float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * 4.60 - 2.0;
   float depth = clamp(-h / 1.2, 0.0, 1.0);
@@ -307,9 +312,7 @@ void main() {
   col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
-  // Nah-Nacht-Fog-Band (Lane m11-render3d-nah-fog) — 1:1 wie TOON_HEAD applyMist.
-  float nearFog = smoothstep(0.0, 10.0, dist) * (1.0 - smoothstep(10.0, 40.0, dist)) * 0.38;
-  col = mix(col, uNightFog, nearFog);
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX); // Nah-Nacht-Fog (Lane m11-render3d-nah-fog)
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = mistPatch * 0.2; // gedämpft ggü. Preview (three/Post-Kette heller)
   gl_FragColor = vec4(toLinear(mix(mix(col, uMist, mist), uFog, fog)), 1.0);

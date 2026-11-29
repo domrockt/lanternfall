@@ -66,8 +66,27 @@ overview-Distanz (> 100 m); Dichte 0,38 = deutliche Nacht-Lektüre ohne Voll-Ver
 
 ## K3 — Probe + Tests (`#18234`)
 
-Nachher-Messung (`nahfog-after.json`, gleicher Renderer, 0 JS-Fehler) + Guard-Test
-`tests/render3d-nah-fog.test.ts` (Pins siehe Test-Header). Ergebnisse: siehe unten.
+Guard-Test `tests/render3d-nah-fog.test.ts` (7 Pins, kein Pixel-Snapshot): PAL 4 als
+einzige neue Quelle, dunkler als Fern-Fog PAL 6, Band-Form (0 am Objektiv, voll im
+game-Sichtfeld, exakt 0 ab 40 m inkl. overview > 100 m), monotone fallende Flanke,
+Uniform-Verdrahtung Terrain+Wasser, GLSL/TS-Drift-Schutz (geteiltes `NEAR_FOG_GLSL`),
+Fern-Kurve `dist/200` byte-identisch gepinnt. **7/7 grün**, `tsc --noEmit` grün.
+
+**Nachher-Messung** (`~/games/.evidence/m11-render3d-nah-fog/nahfog-after.json`,
+gleicher Renderer, 0 JS-Fehler, nach dem GLSL-Snippet-Refactor neu gemessen —
+shader-identisch, Werte reproduziert):
+
+| Kamera | lumaMean (vorher → nachher) | Near-White % |
+|---|---|---|
+| game (dist 14) | 68,44 → **57,78** (−15,6 %) | 0,05 |
+| fern (overview) | 43,76 → **43,76** (±0,00) | 0,06 |
+| nah (closeup 7,5) | 74,62 → **61,60** (−17,4 %) | 0,05 |
+
+- game nicht heller als Vorher ✓ (deutlich dunkler + Nacht-Ton — genau der Auftrag),
+- fern **exakt** unverändert ✓ (Fern-Pfad beweist: nur das Nah-Band wurde geändert),
+- Near-White 0,06 % ≪ 4,16 % ✓, Probe-`pass: true`.
+- Sichtbefund (Vorher/Nachher-PNGs in .evidence): vorher satte grüne Tageswiese,
+  nachher dunkler, entsättigt, Schiefer-Ton — „nachtlich"-Urteil durch art-director (K4).
 
 ## K4 — art-director-Shots (`#18235`)
 
