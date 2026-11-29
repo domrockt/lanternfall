@@ -70,7 +70,7 @@ describe("render3d water look (m11-render3d-water-look)", () => {
     expect(REED_COLORS.stalk).toBe(29); // mossDark
     expect(REED_COLORS.mid).toBe(30); // marsh
     expect(REED_COLORS.tip).toBe(31); // marshLight
-    expect(REED_COLORS.head).toBe(16); // emberBrown
+    expect(REED_COLORS.head).toBe(15); // emberDark
   });
 
   it("Uferband: Schaum genau auf Flachwasserzellen |shoreDistance| <= FOAM_BAND_M (1–2 px)", () => {

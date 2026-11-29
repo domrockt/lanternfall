@@ -51,7 +51,7 @@ export const REED_COLORS = {
   stalk: 29, // mossDark — Halme (Nacht-Silhouette)
   mid: 30, // marsh — Blatt-Mitte
   tip: 31, // marshLight — helle Spitzen (Mond-Kante)
-  head: 16, // emberBrown — Rohrkolben-Kopf
+  head: 15, // emberDark — Rohrkolben-Kopf (dunkel, kein Feuer-Look)
 } as const;
 
 /** Deterministischer 2D-Zell-Hash → [0,1) (gleiche Konstruktion wie worldfield.hashR). */
@@ -88,9 +88,11 @@ export function depthAt(shoreDistance: number): number {
  * Eingaben ⇒ bitgleiches Ergebnis (kein Zufall, uTime ist Eingabe).
  */
 export function waveBand(wx: number, wz: number, t: number): number {
-  const w1 = Math.sin(wx * 0.55 + wz * 0.8 + t * 1.3);
-  const w2 = Math.sin(wx * 0.9 - wz * 0.7 + t * 0.9 + 1.7);
-  const wave = w1 * 0.65 + w2 * 0.35;
+  const s1 = wx * 1.1 + wz * 1.6 + Math.sin(wx * 0.13 + wz * 0.09) * 2.2;
+  const w1 = Math.sin(s1 + t * 1.4);
+  const w2 = Math.sin(wx * 1.9 - wz * 1.5 + t * 1.0 + 1.7);
+  const w3 = Math.sin(wx * 0.7 + wz * 0.5 - t * 0.6 + 4.2);
+  const wave = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
   return wave > 0.45 ? 1.14 : wave > -0.3 ? 1.0 : 0.87;
 }
 
@@ -184,8 +186,8 @@ export function placeShoreReeds(mask: WaterMask): ReedInstance[] {
         z: mask.originY + cy + 0.2 + 0.6 * jz,
         // Schilf steht auf der Wasserlinie (Seegrund läge zu tief — wie details.ts)
         baseY: WATER_LEVEL_M - 0.06,
-        width: 0.3 * s,
-        height: (0.9 + 0.5 * reedHash(cx + mask.originX, cy + mask.originY, 222)) * s,
+        width: 0.22 * s,
+        height: (0.7 + 0.35 * reedHash(cx + mask.originX, cy + mask.originY, 222)) * s,
         phase: reedHash(cx + mask.originX, cy + mask.originY, 333) * Math.PI * 2,
       });
     }
@@ -226,10 +228,9 @@ export function makeReedTexture(): THREE.DataTexture {
     const topY = H - len;
     const topX = bx + dx;
     if (bx === 8) {
-      // Rohrkolben-Kopf am mittleren Halm (2×4 px).
-      for (let hy = topY + 2; hy < topY + 6; hy++) {
+      // Rohrkolben-Kopf am mittleren Halm (1×3 px, dunkel).
+      for (let hy = topY + 2; hy < topY + 5; hy++) {
         put(topX, hy, REED_COLORS.head);
-        put(topX + 1, hy, REED_COLORS.head);
       }
     }
     // Helle Spitze (Mond-Kante).
@@ -274,9 +275,9 @@ uniform float uTime;
 void main() {
   vec4 c = texture2D(uReedTex, vUv);
   if (c.a < 0.5) discard;
-  // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Uniform-Werte.
+  // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
   float dist = length(vWorld - uCamPos);
-  float fog = clamp(dist / 120.0, 0.0, 1.0);
+  float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.22;
   vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
@@ -373,45 +374,67 @@ void main() {
   float depth = m.g;     // dunkle Tiefe mit Ufer-Distanz
   float foamBase = m.b;  // Schaum-Schale: Flachwasser am Ufer
 
-  // Wellen: deterministische Textur-Puls-Bänder (3 Toon-Stufen).
-  float w1 = sin(vWorld.x * 0.55 + vWorld.z * 0.8 + uTime * 1.3);
-  float w2 = sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 0.9 + 1.7);
-  float wave = w1 * 0.65 + w2 * 0.35;
+  // Wellen: 3 überlagerte Lagen mit Domain-Warp (wie worldfield.ts) — Interferenz
+  // statt Ellipsen-Stempel (art-director FAIL 2.7, Korrektur 2).
+  float s1 = vWorld.x * 1.1 + vWorld.z * 1.6 + sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
+  float w1 = sin(s1 + uTime * 1.4);
+  float w2 = sin(vWorld.x * 1.9 - vWorld.z * 1.5 + uTime * 1.0 + 1.7);
+  float w3 = sin(vWorld.x * 0.7 + vWorld.z * 0.5 - uTime * 0.6 + 4.2);
+  float wave = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
   float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
   vec3 col = uWaterCol * band * 0.78;
 
-  // Dunkle Tiefe: mit Ufer-Distanz abdunkeln (flach bleibt hell).
-  col = mix(col, uDeepCol, smoothstep(0.12, 0.75, depth) * 0.85);
+  // Dunkle Tiefe: mit Ufer-Distanz abdunkeln — aber das Wellen-Band bleibt
+  // auch in der Tiefe erhalten (sonst liest sich fern das Wasser als Fläche).
+  col = mix(col, uDeepCol * band * 1.15, smoothstep(0.12, 0.75, depth) * 0.8);
 
-  // Schaum-Schale am Ufer: Basis-Band + laufende Böen-Arcs mit Lücken.
-  float arc = step(0.5, fract(depth * 10.0 - uTime * 0.22 + cellHash(floor(vWorld.xz)) * 0.15));
-  float foam = foamBase * (0.55 + 0.45 * arc);
-  foam += smoothstep(0.55, 0.9, blend) * (0.5 + 0.5 * arc); // hellster Saum am Ufer
-  col = mix(col, uFoamCol, clamp(foam, 0.0, 1.0) * 0.85);
+  // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
+  // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
+  // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1).
+  float macro = cellHash(floor(vWorld.xz * 0.5));
+  float edge = step(mix(0.45, 0.9, macro), foamBase);
+  float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
+  float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
+  float foam = edge * gaps * (0.5 + 0.5 * arc);
+  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamBase;
+  float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
+  col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
-  // Mond-Glanzstreifen (K3): Toon-Stufen aus dem Half-Vektor, Wellen-Normale
-  // perturbiert die Fläche → der Streifen wandert leicht mit den Wellenbändern
-  // (deterministisch in uTime). Nur auf offenem Wasser, damit Ufer lesbar bleibt.
+  // Mond-Glanzstreifen (K3): ECHTER Mondpfad — Glanz nur entlang der Kamera→Mond-
+  // Achse (horizontaler Azimut-Align) plus schmale Spec-Sparkles der Wellen-Normale.
+  // (Lehrbuch Probe-Runde 4: purer Half-Vektor-Spec washet bei hochstehendem Mond
+  // den ganzen See hell — der Pfad muss an der Azimut-Achse liegen.)
   vec3 nrm = normalize(vec3(
-    sin(vWorld.x * 0.9 + uTime * 0.7) * 0.06,
+    sin(vWorld.x * 0.9 + uTime * 0.7) * 0.08,
     1.0,
-    cos(vWorld.z * 0.8 - uTime * 0.6) * 0.06));
+    cos(vWorld.z * 0.8 - uTime * 0.6) * 0.08));
   vec3 vdir = normalize(uCamPos - vWorld);
   vec3 h = normalize(normalize(uLightDir) + vdir);
   float spec = dot(nrm, h);
-  float glint = spec > 0.985 ? 0.55 : (spec > 0.955 ? 0.28 : 0.0);
-  col += uGlintCol * glint * smoothstep(0.25, 0.6, depth) * (1.0 - clamp(foam, 0.0, 1.0));
+  float spark = spec > 0.97 ? 0.45 : (spec > 0.945 ? 0.22 : 0.0);
+  vec2 toFrag = vWorld.xz - uCamPos.xz;
+  vec2 moonAz = normalize(vec2(uLightDir.x, uLightDir.z) + vec2(1e-5));
+  float along = dot(normalize(toFrag + vec2(1e-5)), moonAz);
+  float path = smoothstep(0.99, 0.999, along); // SCHMAL: ~3–8° um die Mond-Achse
+  col += uGlintCol * spark * path * smoothstep(0.15, 0.5, depth) * (1.0 - clamp(foamQ, 0.0, 1.0));
+  col += uGlintCol * 0.05 * path * smoothstep(0.5, 0.9, depth); // Grund-Schimmer im Pfad
 
-  // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher.
-  float lant = max(0.0, 1.0 - length(vWorld - uLanternPos) / 12.0) * 0.85;
-  col *= 1.0 + lant * 0.3;
-  col = mix(col, uGlintCol, lant * 0.1);
+  // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher;
+  // warmer Lichtfleck auf der Wasserfläche, bewusst zurückhaltend (kein
+  // Spotlight-Wash — Lehrbuch aus Probe-Runde 3).
+  float lantD = length(vWorld - uLanternPos);
+  float lant = max(0.0, 1.0 - lantD / 12.0) * 0.85;
+  col *= 1.0 + lant * 0.35;
+  col = mix(col, uGlintCol, lant * 0.12);
+  float fleck = max(0.0, 1.0 - lantD / 2.5);
+  col += uGlintCol * fleck * fleck * 0.2;
 
-  // Distanznebel + Bodennebel-Schwaden wie worldfield.ts (§6.2).
+  // Distanznebel + Bodennebel: NEBEL-CAP — der Nebel hebt das Wasser nicht auf
+  // Hellgrau, die dunkle Tiefe bleibt in der Distanz lesbar (Korrektur 4).
   float dist = length(vWorld - uCamPos);
-  float fog = clamp(dist / 120.0, 0.0, 1.0);
+  float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0) * 0.5;
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
-  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.22;
+  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.06;
   col = mix(mix(col, uMist, mist), uFog, fog);
   gl_FragColor = vec4(col, 1.0);
 }

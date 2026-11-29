@@ -246,6 +246,7 @@ export class TerrainRing {
     this.waterBuiltAt = key;
     if (this.waterSurface) {
       this.group.remove(this.waterSurface.mesh);
+      if (this.waterSurface.reedMesh) this.group.remove(this.waterSurface.reedMesh);
       this.waterSurface.dispose();
       this.waterSurface = null;
       this.waterMesh = null;
@@ -253,6 +254,7 @@ export class TerrainRing {
     const mask: WaterMask = computeWaterMaskForChunks(ccx - RADIUS, ccz - RADIUS, 3, 3, WORLD_SEED);
     const surface = new WaterSurface(mask);
     this.group.add(surface.mesh);
+    if (surface.reedMesh) this.group.add(surface.reedMesh); // Schilf-Layer (K2)
     this.waterSurface = surface;
     this.waterMesh = surface.mesh;
   }
