@@ -83,9 +83,26 @@ Kontaktbögen `kontakt-<name>-vorher96-nachher128.png`.
 
 **pale_shepherd-Sonderfall:** Job 91fb **failed** (`NOT_ANIMATED` — Auto-Rig erkannt die dicke
 Woll-Robe nicht als Humanoid; der identische Rezept-Text war 20261128 als 6711 PASS). Retry 1
-(`20261129-160932-boss-pale-shepherd-8e6a`, identisches Rezept, neuer Concept-Roll) ange warfen;
-bis zum Ergebnis baut der Skript-Fallback den Atlas aus dem alten PASS-Sheet (6711, 276-px-Zellen
-→ 128), das Manifest zeigt solange den Fallback-Job. FORGE_JOBS.pale_shepherd zeigt auf den Retry.
+(`20261129-160932-boss-pale-shepherd-8e6a`, identisches Rezept, neuer Concept-Roll) ebenfalls
+**failed** (gleiches NOT_ANIMATED, Beleg `~/games/.assetforge/failed/…8e6a.json`). Versuch 3 mit
+neuem Hebel laut Forge-Fehlermeldung **(submitted 16:25Z, Job
+`20261129-162557-boss-pale-shepherd-417e`)**: Robe → Tunika oberhalb Knie + sichtbare Beine
+(Leg-Wraps + Stiefel), Umhang/Stab ausgeschlossen, A-Pose beibehalten
+(`assets/recipes/bosses/pale_shepherd.json`, `_lane-note`). Bekanntes Risiko: der
+art-director-PASS 20261128 galt der Roben-Silhouette — Silhouetten-Abweichung wird in der
+Abnahme geprüft. Bis zum Ergebnis baut der Skript-Fallback den Atlas aus dem alten PASS-Sheet
+(6711, 276-px-Zellen → 128), das Manifest zeigt solange den Fallback-Job. FORGE_JOBS.pale_shepherd
+zeigt auf den letzten submitted Job.
+
+**Identitätsfarben — Entscheidung (16:26–16:32Z):** claude hat die Re-Post-Bitte (f5417e)
+übernommen: Re-Post der 5 Boss-Jobs 0992/dfc2/26b0/bf9a/3b04 mit pin_colors Karmesin
+#7a1f2e + Gold #f8c667, zusätzlich matt neu gerendert (Glanz-Fix 16:45Z), ETA ~16:50Z
+(Kanal 4dd96b-Faden, LATER zu f02d81). Zusätzlich ist der dokumentierte Fallback
+implementiert und getestet: `pullIdentityColors` (src/render3d/bosses.ts, K2c) zieht die
+gemessene gedeckte Marron-Familie (#72464c/#965e62, g/r ≈ 0,61–0,63) vor dem 32-Farben-Snap
+auf die Karmesin-Rampe (idx23/24/25, Luminanzstufe erhalten); schon gesättigte Farben und
+Haut/Wolle/Gold bleiben unverändert (Re-Post → No-Op). Der Build-Summary-Zähler `pulled`
+zeigt ehrlich, ob der Pull greifen musste (0 = Re-Post hat geliefert).
 
 ## K3 — CELL_PX 96 → 128 + VRAM-Delta (#21397)
 
