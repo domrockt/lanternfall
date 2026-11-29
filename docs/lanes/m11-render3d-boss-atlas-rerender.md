@@ -159,8 +159,14 @@ Einzel-Boss-Sicht 4–6 (≤ 6-Vertrag).
 Kontaktbögen vorher/nachher: `kontakt-<name>-vorher96-nachher128.png` (Zeile 1 = 96-px-Atlas
 4×, Zeile 2 = 128-px-Atlas 3×, gleiche Anzeigegröße).
 
-**art-director-Stichprobe:** läuft gegen die finalen Atlanten (Kontaktbögen + Probe-Shots,
-Urteil im Board-Vermerk zu #21398).
+**art-director-Stichprobe (final, 16:5xZ):** **PASS** — je Bild 4–4,5 (Kontaktbögen 6/6 +
+Probe-Shots 720p/1600p). Belege: Farbmessung Coven-Zellen dominiert exakt #7a1f2e (+Stufen
+#3d1220/#b8303f, Gold #ffd77a); gleichmäßiges nearest-Pixelraster ohne Mixel in allen
+Kontaktbögen und Shots. pale_shepherd-Identitätsprüfung nach Silhouettenwechsel „besteht"
+(Wollkopf, fahles Creme, Stiefel). Nachbesser-Empfehlungen (nicht blockierend, Folge-Karten):
+1. pale_shepherd Augenkontrast anheben; 2. akolyth2 oranger Stirn-Schleier prüfen; 3. coven
+Masken-Weiß gegen Warmlicht abschwächen; 4. bone_lord Frame 4 Arm/Brust-Verklumpung beim
+nächsten Forge-Durchlauf mitprüfen.
 
 ### Abschluss-Stand (16:5xZ, Versuch 2)
 - Full-Suite **384 Dateien / 4044 Tests grün**, `npx tsc --noEmit` grün, `npm run build` grün.
