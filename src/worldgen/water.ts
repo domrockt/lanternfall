@@ -24,6 +24,12 @@ import { terrainHeight, WATER_LEVEL_M } from "./terrain";
 export const WATER_MASK_CELL_M = 1;
 /** Halbe Breite des geglätteten Ufer-Bands in Metern (Schwellen + Glättung). */
 export const SHORE_BAND_M = 0.5;
+/**
+ * Fester Sättigungswert der Ufer-Distanz in Metern, wenn keine Zelle der Gegenklasse
+ * im Fenster liegt. Konstant (nicht fensterabhängig), damit die Maske für dasselbe
+ * Weltfenster unabhängig von der anfragenden Fenstergröße bitidentisch ist.
+ */
+export const SHORE_DISTANCE_MAX_M = 128;
 
 export interface WaterMaskOptions {
   /** Ursprung (Weltecke) in Metern. */
@@ -109,7 +115,7 @@ export function computeWaterMask(opts: WaterMaskOptions): WaterMask {
  * Zwei deterministische Durchläufe (vorwärts + rückwärts), Gewichte 1 / √2.
  */
 function shoreDistanceField(water: Uint8Array, width: number, height: number): Float32Array {
-  const INF = width + height;
+  const INF = SHORE_DISTANCE_MAX_M;
   const d = new Float32Array(width * height);
   const diag = Math.SQRT2;
 
@@ -150,7 +156,8 @@ function shoreDistanceField(water: Uint8Array, width: number, height: number): F
   }
 
   // Vorzeichen: Wasser negativ, Land positiv (Betrag bleibt die Distanz).
-  for (let i = 0; i < d.length; i++) if (water[i]) d[i] = -d[i];
+  // 0 bleibt +0 (kein -0), damit Byte-Vergleiche und Object.is stabil sind.
+  for (let i = 0; i < d.length; i++) if (water[i] && d[i] !== 0) d[i] = -d[i];
   return d;
 }
 

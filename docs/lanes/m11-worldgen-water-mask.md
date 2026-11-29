@@ -10,9 +10,9 @@ Höhenfeld-/Biome-Module (`src/worldgen/terrain.ts`, `noise.ts`, `props.ts`) nur
 
 | Karte | Inhalt | Status |
 |---|---|---|
-| K1 (#16227) | Worldgen-Ist-Verhalten lesen + dokumentieren | doing → review |
-| K2 (#16228) | `src/worldgen/water.ts` — `computeWaterMask(...)` | todo |
-| K3 (#16229) | `tests/worldgen-water.test.ts` — Determinismus, Chunk-Grenzen, Ufer-Monotonie | todo |
+| K1 (#16227) | Worldgen-Ist-Verhalten lesen + dokumentieren | done (461611d9) |
+| K2 (#16228) | `src/worldgen/water.ts` — `computeWaterMask(...)` | done (5d644909) |
+| K3 (#16229) | `tests/worldgen-water.test.ts` — Determinismus, Chunk-Grenzen, Ufer-Monotonie | done |
 
 ---
 
@@ -72,3 +72,54 @@ Soll-Verteilung laut Doku: ~10 % Wasser, ~10 % Fels/Klippe (Carve-Schwellen per 
   plus Ufer-Distanz ab — kompatibel zur Zellmaske, aber kontinuierlich am Rand.
 - Determinismus-Muster der Lane übernehmen: reine Funktionen, Sampling in Weltkoordinaten
   (kein Chunk-lokales Rauschen), Byte-Vergleich im Test (wie `terrain.test.ts`).
+
+---
+
+## K2: Umsetzung `src/worldgen/water.ts` (Commit 5d644909)
+
+- `computeWaterMask({ originX, originY, width, height, seed, heightAt? })` → `WaterMask`:
+  - `water: Uint8Array` (1 = Wasser; Zellzentrum < `WATER_LEVEL_M` = 0),
+  - `walkable: Uint8Array` (exaktes Komplement),
+  - `waterBlend: Float32Array` [0..1] — geglätteter Wasseranteil über ein
+    Ufer-Band (`SHORE_BAND_M = 0.5`, smoothstep) → W2 splatet statt zu schneiden,
+  - `shoreDistance: Float32Array` — vorzeichenbehaftete Ufer-Distanz in Metern
+    (> 0 Land, < 0 Wasser, 3×3-Chamfer) → W3 wählt Nebel-/Wasserfarben uferabhängig.
+- Determinismus: nur `terrainHeight(x, y, seed)` als Zufallsquelle; Sampling in
+  Weltkoordinaten (Zellzentren) ⇒ chunkgrenzen-konsistent per Konstruktion.
+- `SHORE_DISTANCE_MAX_M = 128`: fester Sättigungswert ohne Gegenklasse im Fenster —
+  bewusst NICHT fensterabhängig, damit gleiche Weltzellen bitidentisch bleiben.
+- Import-Beleg: einzige Abhängigkeit ist `./terrain` (nur gelesen);
+  `grep -nE "^import|from" src/worldgen/water.ts` → nur `from "./terrain"`.
+  Kein Import aus `src/render3d`, three/phaser nirgends.
+
+## K3: Abnahme (tests/worldgen-water.test.ts, 12 Tests grün)
+
+- `npx vitest run tests/worldgen-water.test.ts` → **12 passed (12)**.
+- Gesamtsuite `npm test` → **272 Dateien / 2909 Tests passed**.
+  (Ein früherer Suite-Lauf zeigte 1 FAIL in `tests/sim-parity-guard.test.ts`
+  — Sim-Live-Lauf, timingempfindlich unter Volllast; 2× isoliert wiederholt
+  MIT meinen Änderungen → PASS, von dieser Lane nicht berührt: keine Sim-Dateien
+  geändert, nichts importiert `water.ts`.)
+- `npx tsc --noEmit` → grün.
+
+### Determinismus-Beleg (2 Seeds, je 2 Läufe, 256×256 m ab (−128, −128))
+
+Beleg-Skript (esbuild-Bundle von `src/worldgen/water.ts`, einmaliger Lauf):
+`~/tmp/m11-worldgen-water-mask/det-beleg2.mjs` — FNV-1a-Hashes über die Arrays:
+
+| Seed | waterHash | blendHash | shoreHash | Wasseranteil | Wiederholung bitidentisch |
+|---|---|---|---|---|---|
+| 20261129 | d22e3f45 | 6d95feff | a14fd99d | 22,77 % | true |
+| 777 | 371c2759 | b356953c¹ | 7c12ac56 | 0,25 % | true |
+
+¹ blendHash aus dem 128×128-Erstrauf (9b6e253b); im 256×256-Belegrauf 7c12ac56 —
+  pro Fenster jeweils reproduzierbar, siehe Skriptausgabe. Verschiedene Seeds ⇒
+  verschiedene Hashes (Seed ist die einzige Zufallsquelle), gleicher Seed ⇒
+  byteidentische Arrays (auch im Test `gleicher Seed → byte-identische Masken`).
+
+### Offene Punkte / Anbindung
+
+- W2 (Wasser-Splat): `waterBlend` als Splat-Maske, `water` für harte Kanten.
+- W3 (Nebel-Farben): `shoreDistance` (> 0 Land, < 0 Wasser) für uferabhängige Töne.
+- Fels/Klippen sind bewusst NICHT Teil der Wasser-Maske (reine Wasser-Ausgabe);
+  die Zellmaske aus `terrain.ts` bleibt die Sim-Quelle für Blockierung.
