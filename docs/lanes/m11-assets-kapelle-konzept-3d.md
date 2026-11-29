@@ -55,34 +55,63 @@ kein Werkzeug-Problem. Job **20261129-162721-ruinen-kapelle-79af**, done nach 26
 nicht berührt): `ruinen-kapelle.glb` (2,58 MB, 1436 Tris, tilt 5,7° fixed, 55 plate faces removed) +
 `ruinen-kapelle_contact.png` (FARBE/LICHT je 4 Ansichten — 4-Ansichten-Kriterium erfüllt).
 
-## K3 (#21677): Import + Bewertung
+## K3 (#21677): Import + Bewertung — Endstand FAIL (Bremse), kein Import
 
-`ruinen-kapelle.glb` (2,58 MB ≤ 8 MB Hygiene) nach `public/v2/props/ruinen-kapelle.glb` kopiert.
-Kontaktbogen-Beleg: `~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-kapelle-79af_contact.png`.
-art-director-Urteil Runde 1 (2026-11-29, ~17:3xZ): **FAIL, Note 3** (Kriterium ≥ 3,5).
+Runde 1: `ruinen-kapelle.glb` (2,58 MB ≤ 8 MB Hygiene) testweise nach `public/v2/props/ruinen-kapelle.glb`
+kopiert; **nach dem R2-Ergebnis wieder entfernt** — FAIL-Assets gehören nicht ins Spiel. Import übernimmt
+m11-props-import-pipeline, sobald ein Bake ≥ 3,5 (PASS) vorliegt.
+Kontaktbogen-Belege (je 4 Ansichten, FARBE/LICHT): `~/games/.evidence/m11-assets-kapelle-konzept-3d/
+ruinen-kapelle-{79af,92d9}_contact.png`.
+
+### Runde 1 (79af) — art-director: FAIL, Note 3 (Kriterium ≥ 3,5)
+
 - Silhouette: Front trifft Konzeptkern (Ocker-Giebel, Spitzbogen-Nische, Rundbogen-Tür, Schieferdach), aber
   Dach-Einbruch nur in der 3/4-Ansicht halbwegs lesbar; Seiten lumpy-rund statt knackiger Würfelblöcke.
 - Farbe: Ocker/Schiefer/Moos da, etwas blasser als Vorlage — akzeptabel.
-- **Harter Defekt:** Cyan/Türkis-Emissiveflecken an Türöffnung und rechter Wand (untere beide Ansichten), dazu
-  gelb glühendes Fensterchen — Fremdfarben, die das Konzept nicht hat. Flache papierdünne Ocker-Scherben weit
-  vom Fuß (sollen Fußsteine sein) = zweitrangig.
-- Hebel (EINE Nachbesserung): Emissive auf 0 / Interior-Material reines Albedo; damit verschwinden Cyan-Glow und
-  gelbes Fenster in einem Schritt.
-Umsetzung des Hebels mit Schmiede-Knobs: `advanced: {"surface_maps": false, "pin_colors": ["#a78361", "#959899"]}`
-(matt statt Glanzlicht; Paletten-Snap auf die AUS DEM KONZEPT GEMESSENEN Ocker-/Schiefer-Töne gepinnt, damit der
-Snap nicht in Cyan abdriftet — ghoul-d0a6-Lehre). Re-Bake als **Anlauf 2** (K5-Bremse: letzter Anlauf):
-Job **20261129-164129-ruinen-kapelle-f36e** — **scheiterte als Tool-Fehler** (mein Rezeptfehler: `pin_colors`
-ist kein `advanced`-Knob der Schmiede, StudioError „Unknown advanced choice"; kein Qualitätsurteil). Nach dem
-Muster „verlorener Lauf einmal re-gequeuet" (Vorgänger-Lane b338→0457): Rezept korrigiert (`pin_colors`
-Top-Level, `advanced` nur `surface_maps: false`) und **genau einmal re-gequeuet** als
-Job **20261129-164509-ruinen-kapelle-92d9** = der eigentliche Anlauf 2. Danach ist die Bremse erreicht:
-kein dritter Qualitätsversuch. Beleg Runde 1:
-`~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-kapelle-79af_contact.png`.
+- **Harter Defekt:** Cyan/Türkis-Emissiveflecken an Türöffnung und rechter Wand, dazu gelb glühendes
+  Fensterchen — Fremdfarben, die das Konzept nicht hat. Flache papierdünne Ocker-Scherben weit vom Fuß
+  (sollen Fußsteine sein) = zweitrangig.
+- Hebel (EINE Nachbesserung): Emissive auf 0 / Interior-Material reines Albedo.
+
+Umsetzung des Hebels mit Schmiede-Knobs: `advanced: {"surface_maps": false}` + `pin_colors` (Ocker/Schiefer
+AUS DEM KONZEPT GEMESSEN, damit der Paletten-Snap nicht in Cyan abdriftet — ghoul-d0a6-Lehre).
+Re-Bake als **Anlauf 2** (K5-Bremse: letzter Anlauf): Job **20261129-164129-ruinen-kapelle-f36e** —
+**scheiterte als Tool-Fehler** (mein Rezeptfehler: `pin_colors` ist kein `advanced`-Knob der Schmiede,
+StudioError „Unknown advanced choice“; kein Qualitätsurteil). Nach dem Muster „verlorener Lauf einmal
+re-gequeuet“ (Vorgänger-Lane b338→0457): Rezept korrigiert (`pin_colors` Top-Level, `advanced` nur
+`surface_maps: false`) und **genau einmal re-gequeuet** als Job **20261129-164509-ruinen-kapelle-92d9**
+= der eigentliche Anlauf 2. Danach ist die Bremse erreicht: kein dritter Qualitätsversuch.
+
+### Runde 2 (92d9) — art-director: FAIL, Note 2
+
+- Farben/Hebel griffen: Cyan-Emissive weg, matte korrekte Palette (Ocker/Schiefer/Moos) — `surface_maps: false`
+  + `pin_colors` (Top-Level) haben den Farbdefekt behoben.
+- Aber Geometrie kollabiert: welker faltiger Klumpen statt Kapellenkörper, keine Tür/Nische/Giebelkante
+  erkennbar, loose parts abgerissen; zusammen mit `tilt_fixed_deg: 123.9` (Aufräum-Schritt hat gekippt statt
+  aufgerichtet) = Werkzeug-Bug-Klasse (Transform/Modifier beim image-Prop-Bake), kein Rezeptfehler.
+- Hebel lt. art-director: Neu-Bake mit korrigierten Modifier-/Transform-Einstellungen (Apply Scale/Rotation
+  vor Bake, keine Cloth-/Smoothing-Deformation) — Werkzeug-Seite, daher in requests.md an Claude statt eines
+  3. Lane-Versuchs.
 
 ## K4 (#21678): Grafik-Todo 1.9
 
-(folgt)
+Zeile 1.9 in `~/games/coding-brain/Wissen/Grafik-Todo.md` gepflegt: Status ❌ (nicht im Spiel) mit Beleg
+(Konzept v2 gewählt, art-director 4,5; beide Bakes FAIL dokumentiert; Hebel bei Claude). Meldung an
+art-producer (Lina) via Teamchat.
 
-## K5 (#21679): Bremse
+## K5 (#21679): Bremse — erreicht, dokumentiert
 
-Nicht relevant: Bake in Anlauf 1 erfolgreich (79af), kein Retry, kein Timeout-Hochdrehen.
+Zwei Bake-Anläufe ohne PASS (79af Note 3, 92d9 Note 2; f36e war Tool-Fehler durch mein falsches Rezept und
+wurde genau einmal re-gequeuet). **Kein dritter Versuch, kein Timeout-Hochdrehen.** Befund:
+- R1 (79af) ist die brauchbare Geometrie — der einzige harte Defekt (Cyan-Emissive) ist Werkzeugklasse
+  (automatischer Fenster-/Interior-Glow, kein Knob zum Abschalten). Bitte an Claude in
+  `~/games/.assetforge/requests.md` (17:1xZ): Emissive-Knob für Props + Prüfung des Tilt-Fix (92d9-Wrack).
+- Auswahl-Ergebnis dokumentiert: Konzept **v2** bleibt die gebundene Quelle (`image:` im Rezept); ein
+  Nachfolge-Bake kann direkt aus diesem Rezept laufen, sobald der Werkzeug-Fix da ist.
+
+## Endstand
+
+| Objekt | R1 | R2 | Endstand |
+|---|---|---|---|
+| ruinen-kapelle (Prop, image=Konzept v2) | 79af: Note 3 FAIL (Cyan-Emissive; Geometrie nahe am Konzept) | 92d9: Note 2 FAIL (Geometrie kollabiert / Tilt-Bug; Farb-Fix griff) | **kein Import**; Hebel (Emissive-Knob, Tilt-Fix) bei Claude via requests.md; Rezept + Konzept-Wahl sind fertig und wiederverwendbar |
+| ruinen-grab-kreuz b808 (K6) | FAIL Note 3 (Albedo warmgrau-beige, Speckle) | — (kein Re-Post durch diese Lane) | Urteil + Hebel an Claude (Teamchat 72705c declined + Lane-Doku); Grafik-Todo 1.8 gepflegt |
