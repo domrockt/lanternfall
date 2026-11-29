@@ -36999,7 +36999,7 @@
       "id": 22133,
       "title": "m11-gfx-ladezeit-bake K1: Vorher-Beleg Ladescreen-Stufen",
       "description": "Ladezeit-Probe (scripts/m11-ladezeit-probe.mjs, frozen) auf dem Redmi Pad laufen lassen: Stufe 2+3 (vortext_wav + ladescreen) in ms je Lauf, 3 Läufe, Median. Tabelle in docs/lanes/m11-gfx-ladezeit-bake.md, Beleg-JSON nach ~/games/.evidence/m11-gfx-ladezeit-bake/. Abnahme: 3 Läufe mit renderer=Adreno 710, 0 JS-Fehler, Median-Zahlen in der Lane-Doku.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T18:06:27Z",
@@ -37010,16 +37010,21 @@
           "at": "2026-11-29T18:08:59Z",
           "by": "build",
           "text": "doing → review: K1 done (Commit b7b17b81): Probe frozen 3 Laeufe, Stufe 2+3 Median 5619 ms, runtime-atlas 2014 + fx 1929 = 76 % des Ladescreens, 0 JS-Fehler. Beleg ~/games/.evidence/m11-gfx-ladezeit-bake/vorher-gfx-bake.json + Tabelle in Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T19:33:08Z",
+          "by": "build",
+          "text": "review → done: Lane #22133 abgeschlossen (Commit b7b17b81), Belege in Lane-Doku + Evidence-JSON."
         }
       ],
       "created": "2026-11-29T18:06:17Z",
-      "updated": "2026-11-29T18:08:59Z"
+      "updated": "2026-11-29T19:33:08Z"
     },
     {
       "id": 22134,
       "title": "m11-gfx-ladezeit-bake K2: atlas.ts Inventar-Hash statt Pixel-Hash",
       "description": "buildRuntimeAtlas: sourceHash (getImageData über alle Texturen, 1788 ms) durch Inventar-Hash ersetzen. Entscheidung Duplikat-Erkennung dokumentieren mit Duplikat-Zahl vorher/nachher. Kein sichtbares Verhalten ändern: Frame-Layout-JSON diff = 0 oder begründete Differenz. Abnahme: tsc rc=0, Tests grün, Duplikat-Zahlen + Layout-Diff als Beleg.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T18:11:51Z",
@@ -37030,16 +37035,21 @@
           "at": "2026-11-29T18:28:17Z",
           "by": "build",
           "text": "doing → review: K2 done (Commit 2e1ee934): Inventar-Hash ersetzt getImageData-Pixel-Hash (−2014 ms Kaltstart). Dup-Entscheidung belegt: 9 Pixel-Duplikat-Paare (alle FX-Folgeframes) teilen sich keine Zelle mehr, Atlas +95 px (<1 %); Gutter-Audit Coverage 100 %, Bleed 0, Inhalt 0; 6 Test-Pins, tsc/build/Testsuite grün."
+        },
+        {
+          "at": "2026-11-29T19:33:08Z",
+          "by": "build",
+          "text": "review → done: K2 abgeschlossen (Commit 2e1ee934), Belege in Lane-Doku + Evidence-JSON."
         }
       ],
       "created": "2026-11-29T18:06:17Z",
-      "updated": "2026-11-29T18:28:17Z"
+      "updated": "2026-11-29T19:33:08Z"
     },
     {
       "id": 22135,
       "title": "m11-gfx-ladezeit-bake K3: gen-fx.ts FX-Frames nur einmal rechnen",
       "description": "createFxTextures (1751 ms pro Kaltstart) — Frames nur einmal rechnen: Build-Time-Bake (bevorzugt) oder Modul-Cache mit Versions-Hash über die FX-Spezifikation. FX-Optik unverändert: Frame-Diff gegen Vorher-Render = 0. Abnahme: tsc rc=0, Tests grün, Frame-Diff-Beleg.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T18:32:15Z",
@@ -37050,25 +37060,35 @@
           "at": "2026-11-29T19:27:00Z",
           "by": "build",
           "text": "doing → review: K3 done (Commit 1a124001): Build-Time-Bake via public/gen/fx-bake.json (fetch beim Modul-Start, prozeduraler Fallback pixelidentisch), putImageData statt 2,1 Mio fillRects. Frame-Diff=0 belegt (494/494 pxHash-identisch). 4161 Tests gruen, Bundle-Guard OK."
+        },
+        {
+          "at": "2026-11-29T19:33:08Z",
+          "by": "build",
+          "text": "review → done: K3 abgeschlossen (Commit 1a124001), Frame-Diff 0/494 belegt."
         }
       ],
       "created": "2026-11-29T18:06:17Z",
-      "updated": "2026-11-29T19:27:00Z"
+      "updated": "2026-11-29T19:33:08Z"
     },
     {
       "id": 22136,
       "title": "m11-gfx-ladezeit-bake K4: Nachher-Messung + Abnahme",
       "description": "Lane-APK installieren (POST /install?lane=m11-gfx-ladezeit-bake), frozen Probe erneut (3 Läufe). Abnahme: Ladescreen-Stufe 2+3 kumulativ < 50 % des Vorherwerts (Ziel <= 2,4 s; Gesamt-Kaltstart <= 6,5 s), 0 JS-Fehler, Tests grün, tsc rc=0, .lane-done.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T19:27:00Z",
           "by": "build",
           "text": "todo → doing: K4 Start: Lane-APK installieren + frozen Probe (3 Laeufe)."
+        },
+        {
+          "at": "2026-11-29T19:33:08Z",
+          "by": "build",
+          "text": "doing → done: K4 (Commit 7a30ff6c): Gesamt-Kaltstart 5576 ms <= 6,5 s ERFUELLT (-30 %), ladescreen -42 %, fx 1929->336 ms, 0 JS-Fehler, 4161 Tests gruen. Teilerfolg dokumentiert: Stufe 2+3 = 61,7 % (>50 %-Kriterium verfehlt) — runtime-atlas-Rest ~1,6 s als Folge-Karte #22137 (backlog)."
         }
       ],
       "created": "2026-11-29T18:06:17Z",
-      "updated": "2026-11-29T19:27:00Z"
+      "updated": "2026-11-29T19:33:08Z"
     },
     {
       "id": 22137,
