@@ -23486,11 +23486,17 @@
       "id": 15939,
       "title": "m11-enemies-humanoid-16 K3: art-director-Abnahme 16 Typen",
       "description": "Je Typ-Sheet gegen Leitfaden §6.4 + v1-Referenz (~/games/.evidence/m9-art-enemies*, dom-sight-Screens). Note >= 4 je Typ. Bei FAIL: EIN begruendetes Re-Render mit Rezept-Korrektur, danach FAIL dokumentieren + weiter. Abnahme: Noten-Tabelle 16/16 in Lane-Doku.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:36:39Z",
+          "by": "build",
+          "text": "todo → doing: m11-enemies-humanoid-16: K3-Abnahme gestartet — imp-Review läuft, knight-FAIL 2/5 dokumentiert (Rezept-Korrektur 2. Pass in Arbeit)"
+        }
+      ],
       "created": "2026-11-29T00:13:40Z",
-      "updated": "2026-11-29T00:13:40Z"
+      "updated": "2026-11-29T01:36:39Z"
     },
     {
       "id": 15940,
