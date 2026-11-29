@@ -16,17 +16,37 @@
  * Test an. Der Kaltstart rechnet dadurch keine Frames mehr.
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen stellt Vitest bereit (Muster: acceptance-doc-lint.test.ts).
+import { readFileSync } from "node:fs";
 import { dedupeBySourceHash, packAtlas, type AtlasFrameRect } from "../src/gfx/atlas";
 import {
   EVOLUTION_SIGNATURE_IDS,
   fxFrameSpecs,
+  fxSpecsVersionJson,
   signatureTextureKey,
   SIGNATURE_FRAME_COUNT,
   WEAPON_SHOT_SIGNATURES,
 } from "../src/gfx/gen-fx";
-import { FX_BAKE, FX_BAKE_VERSION, fxSpecsVersionJson, type FxBakedDef } from "../src/gfx/fx-bake-data";
 
 const size = (key: string, w = 8, h = 8) => ({ key, w, h });
+
+interface FxBakedDef {
+  w: number;
+  h: number;
+  /** Ein String je Frame; "|" trennt Zeilen, "." = transparent. */
+  rows: string[];
+}
+
+interface FxBakeData {
+  version: string;
+  specs: Record<string, FxBakedDef>;
+  sigFalse: Record<string, FxBakedDef>;
+}
+
+/** Das gebackene Asset (gleiche Datei, die gen-fx.ts per fetch laedt). */
+function loadFxBake(): FxBakeData {
+  return JSON.parse(readFileSync("public/gen/fx-bake.json", "utf8")) as FxBakeData;
+}
 
 interface FxDef {
   w: number;
@@ -123,6 +143,16 @@ describe("dedupeBySourceHash (K2: Inventar-Hash statt Pixel-Hash)", () => {
 describe("FX-Bake (K3: FX-Frames nur einmal rechnen)", () => {
   const specTrue = fxFrameSpecs(true);
   const specFalse = fxFrameSpecs(false);
+  const FX_BAKE = loadFxBake();
+
+  function diffOfSpecs(): Record<string, FxDef> {
+    const diff: Record<string, FxDef> = {};
+    for (const [key, def] of Object.entries(specFalse)) {
+      const t = specTrue[key];
+      if (JSON.stringify(t) !== JSON.stringify(def)) diff[key] = def;
+    }
+    return diff;
+  }
 
   it("gebackene specs sind inhaltlich identisch mit fxFrameSpecs(true)", () => {
     expect(unpackAll(FX_BAKE.specs)).toEqual(specTrue);
@@ -144,18 +174,8 @@ describe("FX-Bake (K3: FX-Frames nur einmal rechnen)", () => {
   });
 
   it("FX_BAKE_VERSION pinnt den Spec-Inhalt (Neubake-Pflicht bei jeder FX-Aenderung)", () => {
-    expect(FX_BAKE.version).toBe(FX_BAKE_VERSION);
     expect(FX_BAKE.version).toBe(fxSpecsVersionJson(specTrue, diffOfSpecs()));
   });
-
-  function diffOfSpecs(): Record<string, FxDef> {
-    const diff: Record<string, FxDef> = {};
-    for (const [key, def] of Object.entries(specFalse)) {
-      const t = specTrue[key];
-      if (JSON.stringify(t) !== JSON.stringify(def)) diff[key] = def;
-    }
-    return diff;
-  }
 
   it("alle gebackenen Zeichen sind Paletten-Indices (0-9 a-v) oder Transparenz-Punkt", () => {
     const ok = /^[.0-9a-v]*$/;

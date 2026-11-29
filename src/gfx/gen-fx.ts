@@ -7,10 +7,60 @@
  */
 import type Phaser from "phaser";
 import { PAL } from "../palette";
-// K3 m11-gfx-ladezeit-bake: Build-Time-Bake der FX-Frames (generiert von
-// scripts/m11-gfx-ladezeit-bake-bake.mjs aus fxFrameSpecs — Guard-Test
-// tests/gfx-ladezeit-bake.test.ts pinnt Gleichheit mit der Spec).
-import { FX_BAKE, type FxBakedDef } from "./fx-bake-data";
+
+/**
+ * K3 m11-gfx-ladezeit-bake: Build-Time-Bake der FX-Frames.
+ *
+ * scripts/m11-gfx-ladezeit-bake-bake.mjs rechnet fxFrameSpecs() EINMAL zur
+ * Build-Zeit und schreibt `public/gen/fx-bake.json` (Guard-Test
+ * tests/gfx-ladezeit-bake.test.ts pinnt Inhaltsgleichheit + Versions-Hash).
+ * Der Kaltstart rechnet dadurch KEINE Frames mehr prozedural.
+ *
+ * Die Daten sind ein statisches Asset (kein JS-Chunk — Bundle-Guard E-3:
+ * Spielcode-Chunks < 500 kB) und werden beim Modul-Start asynchron geladen:
+ * Der Fetch startet beim JS-Boot (gen-fx ist im Boot-Chunk), der fx-Warmup-
+ * Task laeuft fruehestens ~50 Frames spaeter — lokal ist das Asset dort lange
+ * geladen. Falls nicht (oder Asset fehlt): synchroner prozeduraler Fallback,
+ * pixelidentisch (gleiche Spec) — nur langsamer.
+ */
+export interface FxBakedDef {
+  w: number;
+  h: number;
+  /** Ein String je Frame; "|" trennt Zeilen, "." = transparent. */
+  rows: string[];
+}
+
+export interface FxBakeData {
+  version: string;
+  specs: Record<string, FxBakedDef>;
+  /** Keys, deren Frames sich ohne Shot-Signaturen unterscheiden (fx_bolt). */
+  sigFalse: Record<string, FxBakedDef>;
+}
+
+let fxBakeSnapshot: FxBakeData | null = null;
+if (typeof window !== "undefined" && typeof fetch === "function") {
+  try {
+    void fetch("gen/fx-bake.json")
+      .then((r) => (r.ok ? (r.json() as Promise<FxBakeData>) : null))
+      .then((data) => {
+        if (data && typeof data.version === "string" && data.specs) fxBakeSnapshot = data;
+      })
+      .catch(() => { /* Fallback: prozedurale Generierung */ });
+  } catch { /* kein fetch (z. B. Node-Tests) */ }
+}
+
+/** djb2-artiger Hash ueber die stabile Spec-JSON-Seriierung (Bake-Version). */
+export function fxSpecsVersionJson(specs: unknown, sigFalse: unknown): string {
+  let h1 = 5381;
+  let h2 = 52711;
+  const json = JSON.stringify({ specs, sigFalse });
+  for (let i = 0; i < json.length; i++) {
+    const c = json.charCodeAt(i);
+    h1 = ((h1 << 5) + h1 + c) | 0;
+    h2 = ((h2 << 5) + h2 + c * 31) | 0;
+  }
+  return `${(h1 >>> 0).toString(16)}${(h2 >>> 0).toString(16)}`;
+}
 
 interface FxDef {
   w: number;
@@ -2437,7 +2487,7 @@ export const WEAPON_SHOT_SIGNATURES: Readonly<Record<string, WeaponShotSignature
 const SHOT_TEXTURE_OVERRIDES = new Set(["projectile_ember", "projectile_ice", "flail_ball", "orb_lantern"]);
 
 export function createFxTextures(scene: Phaser.Scene): void {
-  const baked = FX_BAKE;
+  const baked = fxBakeSnapshot;
   if (baked) {
     // Bake-Pfad (K3 m11-gfx-ladezeit-bake): Frame-Daten sind zur Build-Zeit
     // gerechnet worden (fx-bake-data.ts, generiert von

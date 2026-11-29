@@ -178,6 +178,7 @@ const report = {
     inventory_alias_count: aliasCount(invGroups),
   },
   frames: result.frames,
+  keys: result.keys,
   jsErrors,
 };
 
