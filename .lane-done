@@ -1,0 +1,28 @@
+Lane m11-zielszene-minute25-ref — Abschluss (2026-11-29)
+
+Ziel: Minute-25-Dichte-Variante der festen Ziel-Szene als reproduzierbare
+Messgrundlage für Lesbarkeits-Karten unter Last (300 Gegner, 6 Evo-Signaturen,
+Referenz Wissen/zielbild/REF-minute25.png).
+
+Ergebnis:
+- K1 #20974: Szenen-Modus "m25" in src/render3d/zielszene.ts — 300 Gegner
+  (Radius 4,0±1,5 m, Seed 90211^0x4d25), 6 Evo-Signaturen aus dem
+  weaponsVfx-Vertrag an festen Positionen, nur konsumiert (fx.ts/weaponsVfx.ts
+  unberührt). Alte Szene/Exporte bitgleich (12/12 alte Tests grün).
+- K2 #20975: scripts/m11-zielszene-m25-probe.mjs — rc=0 in 1280x720 und
+  2560x1600 (run1+run2), Renderer Mesa Intel RPL-S iGPU, 0 JS-Fehler,
+  enemyRendered=300, evoVisible=6/6, Kontaktbogen gegen REF-minute25.png.
+- K3 #20976: tests/zielszene-m25.test.ts 10/10 grün (Bitgleichheit, Inventar,
+  Rückwärts-Pflicht); Full-Suite 372/372, tsc rc=0, build rc=0.
+- K4 #20977: docs/lanes/m11-zielszene-minute25-ref.md + Baseline-JSON
+  (docs/lanes/m11-zielszene-minute25-ref-baseline.json) + Abnahme-Shots
+  shots/abnahme/m11-zielszene-m25-*.png + .lane-done.
+
+Messwerte (Baseline, run2): Luma 99,8 (1280x720) / 101,8 (2560x1600);
+Gegner gerendert 300/300; Evo-Sichtbarkeit 6/6 (Frustum); Inventar über
+Läufe bitgleich. Belege: ~/games/.evidence/m11-zielszene-minute25-ref/.
+
+Ist-Befund für Folge-Karten: die 6 additiven Evo-Glow-Quads (3-4 m) überlagern
+bei Radius 2,6-3,4 m zu einem White-out (~25 % Bildfläche) — Signaturen sind
+geometrisch sichtbar, aber visuell nicht trennbar. Hebel: FX-Größen/Staffelung/
+Trennbarkeit (Lesbarkeits-Karten messen gegen diese Baseline).

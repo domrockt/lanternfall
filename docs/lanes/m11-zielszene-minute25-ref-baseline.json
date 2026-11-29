@@ -1,0 +1,86 @@
+{
+  "_comment": "Baseline der m25-Dichte-Variante der Ziel-Szene (Lane m11-zielszene-minute25-ref, Seed 90211 ⊕ 0x4d25) — reproduzierbare Messgrundlage für alle Lesbarkeits-Karten unter Last (Grafik-Todo P-Zeilen). Gemessen mit node scripts/m11-zielszene-m25-probe.mjs gegen Wissen/zielbild/REF-minute25.png. Alle Werte = Ist-Stand (Evo-Glow-Überlagerung inklusive).",
+  "datum": "2026-11-29",
+  "seed": 90211,
+  "seedAbleitung": "90211 ^ 0x4d25 (Gegner-RNG); Held/Vignette/Teich/Pilze 1:1 aus buildZielszeneLayout",
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "mode": "m25",
+  "inventory": {
+    "enemyCount": 300,
+    "enemyClassCounts": {
+      "skeleton": 100,
+      "bat": 100,
+      "ghoul": 100
+    },
+    "vignetteMembers": 4,
+    "vignetteCenter": {
+      "x": 39.840050167660245,
+      "z": 43.78911567531902
+    },
+    "pond": {
+      "x": 28.58171991846254,
+      "z": 50.28911567531902,
+      "isWater": true
+    },
+    "mushroomCount": 7,
+    "hero": {
+      "x": 48,
+      "z": 48
+    }
+  },
+  "enemyRenderedCount": 300,
+  "evoVisibleCount": 6,
+  "evoVisibility": [
+    {
+      "id": "phoenix",
+      "x": 49.3,
+      "z": 45.74833395016046,
+      "visible": true
+    },
+    {
+      "id": "wrath_pendulum",
+      "x": 50.750657780874825,
+      "z": 46.00153014220559,
+      "visible": true
+    },
+    {
+      "id": "eternal_winter",
+      "x": 50.5431837619079,
+      "z": 47.45942960387383,
+      "visible": true
+    },
+    {
+      "id": "thorn_storm",
+      "x": 51.32570184249494,
+      "z": 48.70689974878038,
+      "visible": true
+    },
+    {
+      "id": "thunder_seal",
+      "x": 50.10344418537486,
+      "z": 49.52824165596043,
+      "visible": true
+    },
+    {
+      "id": "soul_beacon",
+      "x": 49.7,
+      "z": 50.94448637286709,
+      "visible": true
+    }
+  ],
+  "luma": {
+    "1280x720": 99.81621731255619,
+    "2560x1600": 102.19280038887695
+  },
+  "ist_befunde": [
+    "6 Evo-Signaturen (phoenix, wrath_pendulum, eternal_winter, thorn_storm, thunder_seal, soul_beacon) ueberlagern: additive Glow-Quads 3-4 m Kantenlaenge bei Radius 2,6-3,4 m ergeben links des Helden ein gemeinsames White-out (~25 % Bildflaeche) — IST-Stand, Hebel bei Lesbarkeits-Karten.",
+    "Held-Figur nicht verdrahtet (nur Laterne/Licht, wie Referenz-Szene — hero.ts fremd geclaimed).",
+    "Luma-Mittel 99,8 (1280x720) / 101,8 (2560x1600) — deutlich ueber dem Zielbild-Korridor 50-75 der 15er-Szene (Evo-Glow-Anteil)."
+  ],
+  "belege": {
+    "evidence": "/home/ai/games/.evidence/m11-zielszene-minute25-ref/ (run1/run2 PNG+JSON, Kontaktboegen)",
+    "abnahmeShots": "shots/abnahme/m11-zielszene-m25-*.png",
+    "referenzbild": "/home/ai/games/coding-brain/Wissen/zielbild/REF-minute25.png"
+  }
+}
