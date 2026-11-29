@@ -38,3 +38,19 @@ Außerhalb der Area (nur dokumentiert, NICHT angefasst — Disponent-Claims):
 
 Probe-Skript: `scripts/m11-mocksim-label-probe.mjs` (Node `--experimental-strip-types`,
 erzeugt Quelle über `createMockSource()` und `debugCreateMockSource()`, gibt Label-JSON aus).
+
+## K2 — Fix (Commit Karte #20167)
+
+`git diff src/render3d/mockSim.ts` = genau 3 Zeilen (Beleg: `~/games/.evidence/m11-render3d-mocksim-label/diff-K2-label-only.txt`):
+Z. 106 Kommentar, Z. 114 Kommentar, Z. 151 Label. Sonst byte-identisch — kein Seeding,
+`MOCK_SEED`/`createMockEnemies`/`advanceMockSim` unangetastet, main.ts/entry-fallback-Dateien nicht berührt.
+
+Probe nach dem Fix: `~/games/.evidence/m11-render3d-mocksim-label/probe-after-K2.json` —
+`label = "MOCK (debug) seed=1337"`, `labelStartsWithDebug: true`, `paritySameLabel: true` (beide Pfade),
+Seed unverändert 1337, Deprecation-Warnung unverändert.
+
+Tests (lokal, Karte #20168-Kontext): `npx tsc --noEmit` grün;
+`npx vitest run tests/render3d-mocksim-exit.test.ts tests/render3d-sim-bind.test.ts`
+→ 22/23 grün, **1 rot: tests/render3d-sim-bind.test.ts Z. 41** (pinnt `fallback` —
+Fremd-Area, Disponent-Claim m11-render3d-mocksim-entry-fallback; Bedarf gemeldet in
+`/home/ai/games/.dispatch/requests.md` 12:37Z, Owner die entry-fallback-Lane).

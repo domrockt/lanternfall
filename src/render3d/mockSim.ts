@@ -103,7 +103,7 @@ export function createMockEnemies(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): S
 export interface SimSource {
   /** Quelle-Kennung für lf3d-status / __lf3d („deutlich“, K2). */
   readonly kind: "mock" | "sim";
-  /** Menschlich lesbarer Label für den Status (z. B. „MOCK (fallback)“). */
+  /** Menschlich lesbarer Label für den Status (z. B. „MOCK (debug)“). */
   readonly label: string;
   /** Nur-lesende SoA-Sicht (Renderer konsumiert exakt diese Feldform). */
   readonly view: SimView;
@@ -111,7 +111,7 @@ export interface SimSource {
   advance(dtSeconds: number): void;
   /** Deterministische Animationszeit in Sekunden (Mock: Wanduhr-Sim-Zeit; sim: tick-gebunden). */
   animTime(): number;
-  /** Aktueller Sim-Tick (sim-Quellen; Mock-Fallback ohne Tick-Konzept). */
+  /** Aktueller Sim-Tick (sim-Quellen; Mock-Debug-Quelle ohne Tick-Konzept). */
   readonly tickNow?: () => number;
   /** Echte (lebende) Gegnerzahl — nötig, wenn view.count die Kapazität führt. */
   readonly enemyCount?: () => number;
@@ -148,7 +148,7 @@ export function createMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): Si
   const view = createMockEnemies(count, seed);
   return {
     kind: "mock",
-    label: `MOCK (fallback) seed=${seed}`,
+    label: `MOCK (debug) seed=${seed}`,
     view,
     advance: (dt) => advanceMockSim(view, dt),
     animTime: () => view.time,
