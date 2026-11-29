@@ -6,9 +6,10 @@
  * Leitfaden §6.1: 128 Texel/m am Boden (Minimum 64). → 512 px je 4 m Kachel
  * = 128 Texel/m, kachelbar, mit:
  *   - Makro-Variation (Nass-/Trocken-Patches, 2 Skalen) gegen Kachel-Wiederholung
- *   - Torfrissen (verzweigte Dunkellinien, K1)
+ *   - Torfrissen (verzweigte 2-3-px-Netzwerke mit Kantensaum, K1 + AD-Hebel 1)
+ *   - Pfützen als abgegrenzte glatte Nass-Formen (AD-Hebel 4)
  *   - feinem Korn (2-px-Gruppen, wie v1 — keine Einzelpixel-Flecken)
- *   - spärlichen Glanz-Punkten in Nass-Patches (monden Pfützen-Schimmer, K1)
+ *   - Mond-Schimmer als 2-4-px-Cluster in Nass-Formen (K1 + AD-Hebel 2)
  *
  * Die Textur bleibt NEUTRAL (r = g = b): die Biom-Farbzone kommt aus den
  * Vertex-Tints des Terrain-Materials (gleiche Architektur wie zuvor) — diese
@@ -20,6 +21,8 @@
 export const GROUND_TEX_PX = 512;
 /** Weltkante der Kachel in Metern (UV-Skala in terrain.ts bleibt /4). */
 export const GROUND_TILE_M = 4;
+/** Pfützen-Schwelle im dritten Wert-Rausch (abgegrenzte Nass-Formen, AD-Hebel 4). */
+export const GROUND_PUDDLE_T = 0.72;
 
 export interface GroundTextureData {
   size: number;
@@ -33,6 +36,8 @@ export interface GroundTextureDebug {
   crack?: Uint8Array;
   /** 1 = Pfütze (abgegrenzte Nass-Form), sonst 0. */
   puddle?: Uint8Array;
+  /** > 0 = Mond-Schimmer-Cluster (2-4 px, in Nass-Formen), sonst 0. */
+  shimmer?: Uint8Array;
 }
 
 /** 32-Bit-Hash → [0, 1). Kachelbar: Gitterkoordinaten werden modulo genommen. */
@@ -153,6 +158,53 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     for (let i = 0; i < s * s; i++) debug.crack[i] = crack[i] > 0 ? 1 : 0;
   }
 
+  // Mond-Schimmer: 2-4-px-Cluster INNERHALB der Nass-Patches bzw. Pfützen
+  // (AD-Hebel 2 — vorher Einzelpixel verstreut über die ganze Kachel, die
+  // laschten nicht als Wasserglanz). 8-px-Zellen, deterministisch, gekachelt.
+  const shimmerF = new Float32Array(s * s);
+  const puddleF = new Uint8Array(s * s);
+  {
+    const cell = 8; // 64x64 Zellen
+    for (let cy = 0; cy < s / cell; cy++) {
+      for (let cx = 0; cx < s / cell; cx++) {
+        if (hash2(cx, cy, seed ^ 0x3001) > 0.045) continue;
+        // Nass-Feld an der Zellmitte (gleiche Mischung wie im Pixel-Loop)
+        const mx = ((cx * cell + cell / 2) * 4) / s;
+        const my = ((cy * cell + cell / 2) * 4) / s;
+        const wetC =
+          wrapNoise(mx, my, 4, seed ^ 0x1001) * 0.65 + wrapNoise(mx * 3, my * 3, 12, seed ^ 0x1002) * 0.35;
+        const pC =
+          wrapNoise(((cx * cell + 4) * 8) / s, ((cy * cell + 4) * 8) / s, 8, seed ^ 0x4001);
+        if (wetC <= 0.62 && pC <= GROUND_PUDDLE_T) continue; // nur in Nass-Formen
+        const t = hash2(cx, cy, seed ^ 0x3002);
+        const w = t < 0.35 ? 2 : t < 0.65 ? 3 : 4; // 2-4 px breit
+        const h = w === 2 && hash2(cx, cy, seed ^ 0x3003) < 0.5 ? 2 : 1; // Fläche 2-4 px
+        const ox = cx * cell + Math.floor(hash2(cx, cy, seed ^ 0x3004) * (cell - w));
+        const oy = cy * cell + Math.floor(hash2(cx, cy, seed ^ 0x3005) * (cell - h));
+        const bright = 0.96 + hash2(cx, cy, seed ^ 0x3006) * 0.04;
+        // Riss-Kerne nicht überstäuben (sonst zerschneiden sie Cluster zu
+        // Einzelpixeln); Cluster mit < 2 px übrig fallen lassen.
+        let n = 0;
+        for (let dy = 0; dy < h; dy++)
+          for (let dx = 0; dx < w; dx++) {
+            const ix = (ox + dx) % s;
+            const iy = (oy + dy) % s;
+            if (crack[iy * s + ix] > 0) continue;
+            shimmerF[iy * s + ix] = bright;
+            n++;
+          }
+        if (n < 2) {
+          for (let dy = 0; dy < h; dy++)
+            for (let dx = 0; dx < w; dx++) {
+              const ix = (ox + dx) % s;
+              const iy = (oy + dy) % s;
+              if (crack[iy * s + ix] === 0) shimmerF[iy * s + ix] = 0;
+            }
+        }
+      }
+    }
+  }
+
   for (let y = 0; y < s; y++) {
     for (let x = 0; x < s; x++) {
       // Makro: Nass-/Trocken-Patches in 2 Skalen (Wellenlängen ~128 px = 1 m
@@ -161,23 +213,38 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
       const wet =
         wrapNoise((x * 4) / s, (y * 4) / s, 4, seed ^ 0x1001) * 0.65 +
         wrapNoise((x * 12) / s, (y * 12) / s, 12, seed ^ 0x1002) * 0.35;
-      // Feinkorn: 2-px-Gruppen + mittlere Skala (Torf-Brösel).
+      // Pfützen: drittes, großskaliges Wert-Rausch → abgegrenzte Nass-Formen
+      // (AD-Hebel 4 — vorher fehlten sie komplett).
+      const p = wrapNoise((x * 8) / s, (y * 8) / s, 8, seed ^ 0x4001);
+      const isPuddle = p > GROUND_PUDDLE_T;
+      if (isPuddle) puddleF[y * s + x] = 1;
+      // Feinkorn: 2-px-Gruppen + mittlere Skala (Torf-Brösel). In Pfützen und
+      // Nass-Patches gedämpft (Wasser glättet).
       const grain =
         hash2(group(x, 2), group(y, 2), seed ^ 0x2001) * 0.55 +
         hash2(group(x, 5), group(y, 5), seed ^ 0x2002) * 0.45;
 
-      // Basis-Luminanz: VOLLE Spanne nutzen (Makro ±0.30 um 0.62, Korn ±0.20)
-      // — die additive Laternenfläche (worldfield, fremder Hebel) wäscht
-      // Kontrast im Zentrum weg; nur hohe Amplitude überlebt den Spiel-Look.
-      let v = 0.62 + (wet - 0.5) * 0.6 + (grain - 0.5) * 0.4;
+      // Nass-Kern (für Glättung + Verdunkelung)
+      const wetK = wet > 0.62 ? Math.min(1, (wet - 0.62) / 0.25) : 0;
+      const gAmp = isPuddle ? 0.08 : 0.4 - 0.25 * wetK;
 
-      // Nass-Patches: dunkler UND glatter (weniger Korn — Wasser glättet).
-      if (wet > 0.62) {
-        const k = Math.min(1, (wet - 0.62) / 0.25);
-        v = v * (1 - 0.3 * k) - (grain - 0.5) * 0.1 * k;
-        // Mond-Schimmer: sehr spärliche helle Punkte in Nass-Patches (K1).
-        if (hash2(x, y, seed ^ 0x3001) > 0.9985) v = 1.0;
+      // Basis-Luminanz: Makro-Amplitude 0.6 → 0.8 (AD-Hebel 3 — bei Toon-3-Stufen
+      // kommt die Wertdifferenz Nass/Trocken fast nur aus der Textur).
+      let v = 0.62 + (wet - 0.5) * 0.8 + (grain - 0.5) * gAmp;
+
+      // Pfütze: dunkel + glatt; Ufer-Saum leicht heller (Abgrenzung der Form).
+      if (isPuddle) {
+        v = v * 0.6 - 0.02;
+      } else if (p > GROUND_PUDDLE_T - 0.05) {
+        v = Math.min(1, v * 1.06 + 0.02);
       }
+
+      // Nass-Patches: dunkler (Verdunkelung 0.3 → 0.45, AD-Hebel 3).
+      if (wetK > 0) v *= 1 - 0.45 * wetK;
+
+      // Mond-Schimmer: 2-4-px-Cluster (helliger als die Basis).
+      const sh = shimmerF[y * s + x];
+      if (sh > 0) v = Math.max(v, sh);
 
       // Torfriss: Kern dunkel + hart (0.5), hellerer Kantensaum 1 px um den
       // Kern (AD-Hebel 1 — Saum hebt die Risse vom Korn ab, weniger Flimmern).
@@ -200,6 +267,14 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
       data[o + 2] = px;
       data[o + 3] = 255;
     }
+  }
+
+  // Debug-Maske Pfützen/Schimmer (für Test-/Probe-Pins, Anteil/Größe).
+  if (debug?.puddle) {
+    for (let i = 0; i < s * s; i++) debug.puddle[i] = puddleF[i];
+  }
+  if (debug?.shimmer) {
+    for (let i = 0; i < s * s; i++) debug.shimmer[i] = shimmerF[i] > 0 ? 1 : 0;
   }
   return { size: s, data };
 }

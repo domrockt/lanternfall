@@ -38265,27 +38265,38 @@
       "id": 22663,
       "title": "m11-worldgen-groundtex-struktur K2: Fix Riss-Netz — Kerne 2-3 px, hellerer Kantensaum, verbundene Netzwerke",
       "description": "Torfrisse in groundtex.ts: Risskerne 2-3 px (statt 1 px), hellerer Kantensaum, Risse zu verbundenen Netzwerken verbinden. UV-Zeile in terrain.ts UNVERÄNDERT (bytegleich), Neutralität bleibt. AC: npx tsc --noEmit rc=0, Grund-Pins der wiring-Tests laufen, Riss-Breite im Probe-JSON >= 2 px Median.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-29T21:33:45Z",
           "by": "build",
           "text": "todo → doing: Fix Riss-Netz: Kerne 2-3 px + Kantensaum + verbundene Netzwerke (verlängerte Walks + Verzweigungen)"
+        },
+        {
+          "at": "2026-11-29T21:45:32Z",
+          "by": "build",
+          "text": "doing → review: Riss-Netz gefixt (Commit a22a8708): Kerne 2-3 px (debugKern kernAnteilNachbarn3plus=1,0), Netzwerk 2 Komponenten/largestShare 0,903 (vorher 4289/0,007), Kantensaum 1 px heller. Neutralität 0, Kachelbarkeit grün, wiring-Tests 6/6. Beleg: ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-k2-tex4x.png"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:33:45Z"
+      "updated": "2026-11-29T21:45:32Z"
     },
     {
       "id": 22664,
       "title": "m11-worldgen-groundtex-struktur K3: Fix Nass-Seite — Schimmer-Cluster 2-4 px in Nass-Patches, Makro-Kontrast, Pfützen",
       "description": "groundtex.ts: Mond-Schimmer als 2-4-px-Cluster INNERHALB der Nass-Patches; Makro-Kontrast Nass/Trocken erhöhen; Pfützen als abgegrenzte Nass-Formen ergänzen. AC: Probe-JSON zeigt Cluster-Größe 2-4 px, Pfützen-Anteil > 0, Kontrast angehoben; 2-Skalen-Patches + Feinkorn + Neutralität erhalten.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T21:45:32Z",
+          "by": "build",
+          "text": "todo → doing: Nass-Seite: Schimmer-Cluster 2-4 px in Nass-Patches, Makro-Kontrast hoch, Pfützen als abgegrenzte Formen"
+        }
+      ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:20:44Z"
+      "updated": "2026-11-29T21:45:32Z"
     },
     {
       "id": 22665,
