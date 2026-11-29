@@ -73,7 +73,7 @@ describe("m11-render3d-pilz-punktlicht K1 — Konstanten (Abnahme-Pins)", () => 
 
   it("kleiner Radius: deutlich unter Glühwürmchen (7) und Laterne (15) — kein Überstrahlen", () => {
     expect(PILZ_LIGHT_RADIUS).toBeLessThan(FIREFLY_LIGHT_RADIUS);
-    expect(PILZ_LIGHT_RADIUS).toBe(5.0); // K2-Sweep A
+    expect(PILZ_LIGHT_RADIUS).toBe(4.0); // art-director-Korrektur nach Washout-FAIL
   });
 
   it("türkis Lichtfarbe = PROP_PILZ_EMISSIVE-Familie (0x3fd0c9)", () => {
@@ -84,9 +84,10 @@ describe("m11-render3d-pilz-punktlicht K1 — Konstanten (Abnahme-Pins)", () => 
     expect(PILZ_GLSL).toContain("uniform vec4 uPilzLights[3]");
     expect(PILZ_GLSL).toContain("void lfPilzOrigMain();");
     expect(PILZ_GLSL).toContain("lfPilzOrigMain();");
-    // K2-Sweep-Werte im Source gepinnt
-    expect(PILZ_GLSL).toContain("(1.0 + 1.1 * lfPzF)");
-    expect(PILZ_GLSL).toContain("vec3(0.6, 1.3, 1.2)");
+    // Luma-Guard + quadratischer Falloff (art-director-Korrektur) gepinnt
+    expect(PILZ_GLSL).toContain("q * q");
+    expect(PILZ_GLSL).toContain("(1.0 - clamp(lfPzL * 1.6, 0.0, 1.0))");
+    expect(PILZ_GLSL).toContain("(1.0 + 0.4 * lfPzK)");
   });
 });
 

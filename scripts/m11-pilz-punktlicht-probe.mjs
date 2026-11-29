@@ -51,8 +51,14 @@ const VW = 640; // Stufe A: 640×360 @ 32 Texel/m (Bufferpixel, Viewport 1:1)
 const VH = 360;
 const FRAME_WARMUP = 30;
 const FRAME_MEASURE = 240; // 240 Frames @ 60-Hz-Sim-Takt → p95
-/** GEPINNT vor der Messung (wie tuerkis-dichte): türkis-Familie. */
+/** GEPINNT vor der Messung (wie tuerkis-dichte): türkis-Familie.
+ *  art-director-Abnahme FAIL (2026-11-29): türkis allein sieht den Washout
+ *  nicht → erweiterte Pins: warme Laterne (Hue 15–50) muss dominant bleiben
+ *  (warm ≥ 3 % im Nah-Still) und Luma-Mittel ≤ 80 (Nacht-Moor, kein Flutlicht). */
 const TURKIS = { hueDeg: [165, 200], satMin: 0.25, valMin: 50 };
+const WARM = { hueDeg: [15, 50], satMin: 0.3, valMin: 60 };
+const WARM_MIN_PCT = 3.0;
+const LUMA_MAX_MEAN = 80;
 /** Abnahme-Korridor: Boden-Anteil (untere Bildhälfte) nachher ≥ before + 1.0 pp. */
 const GROUND_MIN_DELTA_PP = 1.0;
 
@@ -187,7 +193,7 @@ function turkisStats() {
     const ctx = meas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(img, 0, 0);
     const d = ctx.getImageData(0, 0, ${VW}, ${VH}).data;
-    let total = 0, ground = 0, groundTotal = 0, nearWhite = 0, hit = 0;
+    let total = 0, ground = 0, groundTotal = 0, nearWhite = 0, hit = 0, warm = 0, lumaSum = 0;
     for (let y = 0; y < ${VH}; y++) {
       const isGround = y >= ${VH} / 2;
       for (let x = 0; x < ${VW}; x++) {
@@ -197,6 +203,8 @@ function turkisStats() {
         if (isGround) groundTotal++;
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
         if (mn >= 200) nearWhite++;
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        lumaSum += luma;
         if (mx === 0) continue;
         const v = mx;
         const s = (mx - mn) / mx;
@@ -209,12 +217,17 @@ function turkisStats() {
           hit++;
           ground += isGround ? 1 : 0;
         }
+        if (h >= ${WARM.hueDeg[0]} && h <= ${WARM.hueDeg[1]} && s >= ${WARM.satMin} && v >= ${WARM.valMin}) {
+          warm++;
+        }
       }
     }
     return {
       sharePct: +((hit / total) * 100).toFixed(3),
       groundSharePct: +((ground / groundTotal) * 100).toFixed(3),
       nearWhitePct: +((nearWhite / total) * 100).toFixed(3),
+      warmPct: +((warm / total) * 100).toFixed(3),
+      lumaMean: +(lumaSum / total).toFixed(1),
     };
   });
 }

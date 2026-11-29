@@ -297,13 +297,12 @@ export const PILZ_LIGHT_COUNT = 3;
 /** Auswahl-Radius um den Spieler (m) — weiter entfernte Cluster kein Licht. */
 export const PILZ_LIGHT_SELECT_RADIUS = 14;
 /** Licht-Reichweite je Punktlicht (m) — KLEIN (kein Überstrahlen der nahen
- *  Requisiten). K2 (Sweep pilz-sweep.json): 5.0 — C (4.0) verfehlt das
- *  Boden-Anteil-Ziel (0.811 %), B (5.5 @ Intensität 6.0) strahlt zu weit
- *  (near-white 6.4 % > Grenze). */
-export const PILZ_LIGHT_RADIUS = 5.0;
-/** Basis-Intensität — K2 datenbasiert (Sweep, 3 Konfigurationen): A 4.5/r 5.0
- *  erfüllt +1-pp-Ziel (türkis Boden nah 1.392 %) ohne Überstrahlung. */
-export const PILZ_LIGHT_INTENSITY = 4.5;
+ *  Requisiten). K2 nach art-director-FAIL: 4.0 (Korrektur 1: Radius ↓,
+ *  quadratischer Falloff im Patch). */
+export const PILZ_LIGHT_RADIUS = 4.0;
+/** Basis-Intensität — nach art-director-FAIL (Flutlicht-Washout) auf ~1/3
+ *  gekappt (Korrektur 1: ×0.25–0.35 von 4.5). */
+export const PILZ_LIGHT_INTENSITY = 1.5;
 /** Licht-Höhe über dem Cluster-Boden (m): knapp über dem größten Hut. */
 export const PILZ_LIGHT_HEIGHT = 0.45;
 /** Cluster-Zellgröße (m): Weltgen-Pilzgruppen sitzen dicht — eine Zelle ≈ ein
@@ -357,10 +356,14 @@ export function clusterPilzPositions(
 
 /** Fragment-Wrap der Pilz-Streuung (Muster FIREFLY_GLSL): summiert die ≤ 3
  *  Lichter mit linearem Falloff bis uPilzRadius und tönt kühl-türkis — NEUTRAL
- *  bei lfPzF = 0 (Material UNVERÄNDERT), K2-Sweep-Werte (pilz-sweep.json):
- *  Gain 1.1, Tint (0.6, 1.3, 1.2), Additiv 0.32 — einzig getestete Stufe, die
- *  das +1-pp-Boden-Ziel erreicht, ohne near-white > 2 % (Laterne bleibt
- *  dominanter warmer Akzent). */
+ *  bei lfPzF = 0 (Material UNVERÄNDERT), K2-Sweep-Werte (pilz-sweep.json).
+ *  art-director-Abnahme FAIL (Note 2, Flutlicht-Washout): drei Korrekturen —
+ *  (1) Falloff QUADRATISCH (q², kein weicher linearer Halo), (2) Luma-Guard:
+ *  der Pilz-Tint wirkt nur auf DUNKLE Pixel (k = q²·(1−clamp(luma·1.6))) —
+ *  der helle warme Laternenpool bleibt NICHT additiv überstrichen (kein
+ *  Gelbgrün-Shift, kein near-white am Pool), (3) Intensität/Radius down
+ *  (Sweep 2, pilz-sweep2.json: linear+stark war der einzige +1-pp-Hebel und
+ *  genau der Washout). */
 export const PILZ_GLSL = `
 uniform vec4 uPilzLights[${PILZ_LIGHT_COUNT}]; // xyz Position, w Faktor (0..1)
 uniform float uPilzRadius;
@@ -369,10 +372,13 @@ void main() {
   lfPilzOrigMain();
   float lfPzF = 0.0;
   ${Array.from({ length: PILZ_LIGHT_COUNT }, (_, i) => `
-  lfPzF += uPilzLights[${i}].w * max(0.0, 1.0 - length(vWorld - uPilzLights[${i}].xyz) / uPilzRadius);`).join("\n")}
+  { float q = max(0.0, 1.0 - length(vWorld - uPilzLights[${i}].xyz) / uPilzRadius);
+  lfPzF += uPilzLights[${i}].w * q * q; }`).join("\n")}
   lfPzF = min(lfPzF, 1.0);
-  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 + 1.1 * lfPzF) * mix(vec3(1.0), vec3(0.6, 1.3, 1.2), lfPzF)
-    + vec3(0.25, 0.85, 0.78) * lfPzF * 0.32;
+  float lfPzL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float lfPzK = lfPzF * (1.0 - clamp(lfPzL * 1.6, 0.0, 1.0));
+  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 + 0.4 * lfPzK) * mix(vec3(1.0), vec3(0.8, 1.15, 1.1), lfPzK)
+    + vec3(0.25, 0.85, 0.78) * lfPzK * 0.55;
 }`;
 
 /** Uniforms der Pilz-Lichter (Referenz-geteilt in gepatchte Welt-Materialien). */
