@@ -213,7 +213,8 @@ function measureWater() {
   const px = sctx.getImageData(0, 0, ${VW}, ${VH}).data;
   const v = new THREE.Vector3();
   const bands = {
-    deep:  { n: 0, r: 0, g: 0, b: 0, lum: 0 },
+    deep:       { n: 0, r: 0, g: 0, b: 0, lum: 0 },
+    deepNear:   { n: 0, r: 0, g: 0, b: 0, lum: 0 },
     mid:   { n: 0, r: 0, g: 0, b: 0, lum: 0 },
     shore: { n: 0, r: 0, g: 0, b: 0, lum: 0 },
   };
@@ -225,7 +226,10 @@ function measureWater() {
       const i = cy * mask.width + cx;
       if (mask.water[i] !== 1) continue;
       const d = mask.shoreDistance[i];
-      v.set(mask.originX + cx + 0.5, 0.05, mask.originY + cy + 0.5).project(camera);
+      const wx = mask.originX + cx + 0.5;
+      const wz = mask.originY + cy + 0.5;
+      const camDist = Math.hypot(wx - camera.position.x, wz - camera.position.z);
+      v.set(wx, 0.05, wz).project(camera);
       if (v.z < -1 || v.z > 1) continue;
       const sx = Math.floor((v.x * 0.5 + 0.5) * ${VW});
       const sy = Math.floor((1 - (v.y * 0.5 + 0.5)) * ${VH});
@@ -236,6 +240,10 @@ function measureWater() {
       const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       const band = d <= -2.5 ? bands.deep : d <= -0.75 ? bands.mid : bands.shore;
       band.n++; band.r += r; band.g += g; band.b += b; band.lum += lum;
+      if (d <= -2.5 && camDist <= 40) { // Nahfeld-Tiefe (Vergleich zum ZIELBILD-Teich-Innenraum)
+        const bn = bands.deepNear;
+        bn.n++; bn.r += r; bn.g += g; bn.b += b; bn.lum += lum;
+      }
       waterN++;
       if (lum > BRIGHT_THR) brightN++;
     }
@@ -245,6 +253,7 @@ function measureWater() {
     waterCells: mask.width * mask.height,
     projectedSamples: visibleN,
     deep: avg(bands.deep),
+    deepNear: avg(bands.deepNear),
     mid: avg(bands.mid),
     shoreBand: avg(bands.shore),
     brightThr: BRIGHT_THR,
