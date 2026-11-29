@@ -87,19 +87,25 @@ try {
     result.rendererString = await page.evaluate("window.__lf3d.rendererString");
     result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
     if (!result.rendererValid) throw new Error(`Renderer ungueltig: ${result.rendererString}`);
-    // Sheet-Rebuild abwarten (Humanoid-Blöcke), sonst zeigen Block-Shots 14-29 Mock.
-    await page
-      .waitForFunction("window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true", null, { timeout: 20000 })
-      .catch(() => result.jsErrors.push("console: sheetsReady timeout"));
 
     for (const block of BLOCKS) {
-      const shot = `${PREFIX}-block${block}-force-block${block}.png`;
+      // Frische Seite je Block: die sight-Szene fliegt eine Kamerapath — der
+      // Vorgänger-Probe schoss bei ~2,1 s (Breitansicht, k5/k5r2-Framing).
+      await page.goto(`${base}/render3d/index.html`, { waitUntil: "load", timeout: 30000 });
+      if (block >= 14) {
+        // Sheet-Blöcke: Rebuild nach Sheet-Load abwarten (lokal, <1 s).
+        await page
+          .waitForFunction("window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true", null, { timeout: 8000 })
+          .catch(() => result.jsErrors.push(`console: sheetsReady timeout (block ${block})`));
+      }
+      await page.waitForTimeout(1500);
       await page.evaluate((b) => {
         const D = (window).__lf3dBillboardAtlasDebug;
         if (D?.setBlockOverride) D.setBlockOverride(b);
         if (D?.setFacingOverride) D.setFacingOverride(0);
       }, block);
-      await new Promise((r) => setTimeout(r, SECONDS * 1000));
+      await page.waitForTimeout(600);
+      const shot = `${PREFIX}-block${block}-force-block${block}.png`;
       await page.screenshot({ path: shot });
       const entry = { block, shot };
       const status = await page.evaluate(() => {
@@ -111,6 +117,49 @@ try {
       console.log(`[reabnahme-probe] block=${block} shot=${shot}`);
     }
     result.pass = result.shots.length === BLOCKS.length && result.rendererValid;
+
+    // --- Zell-Truth je Block: CPU-Atlas-Canvas (DataTexture-Image) croppen.
+    // Die 512²-Blöcke (4×4 Zellen à 128 px) in voller Auflösung, nearest 2× —
+    // Urteils-Beleg für Framing/Silhouette unabhängig von der Spielkamera.
+    await page.goto(`${base}/render3d/index.html`, { waitUntil: "load", timeout: 30000 });
+    await page
+      .waitForFunction("window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true", null, { timeout: 8000 })
+      .catch(() => result.jsErrors.push("console: sheetsReady timeout (zell-truth)"));
+    await page.waitForTimeout(800);
+    const crops = await page.evaluate((blocks) => {
+      const img = (window).__lf3dBillboardAtlas?.texture?.image;
+      if (!img?.data) return [];
+      const full = document.createElement("canvas");
+      full.width = img.width;
+      full.height = img.height;
+      full.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+      const status = (window).__lf3dBillboardAtlas;
+      const n = status.blocks;
+      const out = [];
+      for (const b of blocks) {
+        const bx = (b % n) * 512;
+        const by = Math.floor(b / n) * 512;
+        const cell = document.createElement("canvas");
+        cell.width = 512;
+        cell.height = 512;
+        cell.getContext("2d").drawImage(full, bx, by, 512, 512, 0, 0, 512, 512);
+        const zoom = document.createElement("canvas");
+        zoom.width = 1024;
+        zoom.height = 1024;
+        const zctx = zoom.getContext("2d");
+        zctx.imageSmoothingEnabled = false; // nearest, nie verzerren
+        zctx.drawImage(cell, 0, 0, 1024, 1024);
+        out.push({ block: b, png: zoom.toDataURL("image/png") });
+      }
+      return out;
+    }, BLOCKS);
+    const fs = await import("node:fs");
+    for (const c of crops) {
+      const p = resolve(OUT, `zelltruth-block${c.block}.png`);
+      fs.writeFileSync(p, Buffer.from(c.png.split(",")[1], "base64"));
+      result.zelltruth = result.zelltruth || [];
+      result.zelltruth.push(p);
+    }
   } finally {
     await browser.close();
   }
