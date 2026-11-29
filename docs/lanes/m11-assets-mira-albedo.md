@@ -37,11 +37,38 @@ und Lane `m11-assets-mira-rerender` (Merge 5861731a, K3-Urteil FAIL 3/5).
 
 ## K1 — Retouch (asset-smith)
 
-(Platzhalter — wird nach Abschluss gefüllt.)
+Retouch-Skript deterministisch (`~/tmp/m11-assets-mira-albedo/retouch.py`, nicht im Worktree),
+Inpainting aus der lokalen Original-Umgebung, Konturfarben (6,7,12)/(43,20,16) nie angetastet.
+Defektanalyse: Salmon-Defektfarbe durchgehend exakt (255,138,107); Hand-Kontamination Brauntöne
+(168,74,33)/(207,107,38) + Grau (107,124,134)/(143,160,166)/(78,95,110) im Weiß-Kontext.
+
+| Punkt | Fix | Geänderte px |
+|---|---|---|
+| 3a Wangenfleck (diag-Reihe + front) | Salmon im Hautkontext → Hautbasiston | 2.790 |
+| 3b Stiefel-Salmon-Streifen (front + letzte Reihe, y 185–226) | Salmon im Beinband → umgebender Ton | 3.136 |
+| 3c Handrücken-Kontamination (rows 2+6, y≥112) | Braun/Grau im Weiß-Kontext → Hautton, 2 Pässe | 338 |
+| 2b Side-Auge | row2: Iris über Mund-Anker (fast-schwarz + Glanzpunkt); row6: 4×5-Auge an Hautkante/Haaransatz | 499 |
+
+Gesamt ~3.631 px von 2224×2224×64 Zellen; Alpha-Differenzen = 0; Sheet-Vertrag intakt
+(2224×2224 RGBA, 8 dirs × 8 frames à 278 px). Befund der Analyse: row 6 ist **kein** Spiegel
+von row 2 (verifiziert) — beide Side-Reihen separat behandelt. Sheet-px-Drift (278 statt 512)
+unangetastet (Lead-/Infra-Hebel).
+
+Belege Vorher/Nachher: `~/games/.evidence/m11-assets-mira-albedo/before-*.png` / `after-*.png`,
+`contact-before-after-rows-0-1-2-6-7@2x.png` (alle 64 Zellen der betroffenen Reihen),
+`after-eyes-zoom.png`, `retouch-overlay.png`.
 
 ## K2 — Probe/Belege
 
-(Platzhalter.)
+- Probe `node scripts/m11-mira-figures-probe.mjs ~/games/.evidence/m11-assets-mira-albedo/job-patched`
+  → **rc=0**, „OK: 5 View-Shots + Kontakt-Bogen in shots/" (Outputs `shots/m11-assets-mira-*`,
+  Kopien im Evidence-Dir).
+- Rezept-Pin `tests/mira-figures.test.ts` **5/5 grün** (Rezept v5 unverändert — nur Sheet gepatcht).
+- Suite: 3281/3282 PASS; einziger FAIL `tests/sim-parity-guard.test.ts` = Temp-Kollision im geteilten
+  `~/tmp/m11-sim-parity-guard/` (ENOENT auf Dump-File, Parallel-Lane), Einzellauf danach **1/1 PASS** —
+  Flaky, nicht änderungsbedingt (Änderung ist rein Asset-/Doku-seitig).
+- `npm run build` rc=0.
+- Deliverable: `public/v2/figures/mira/mira_albedo.png` + `mira.json` (siehe Bind-Pfad oben).
 
 ## K3 — art-director-Abnahme
 
