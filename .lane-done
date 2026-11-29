@@ -1,0 +1,27 @@
+Lane m11-assets-boss-bridge — abgeschlossen 2026-11-29.
+
+Ziel war der Austausch von moor_queen + bell_golem (v1-Silhouetten-Übergang → Schmiede-Atlas
+8×8 px 96 + bridge.json, dokumentierter Weg aus src/render3d/bosses.ts, kein Code-Edit).
+
+Ergebnis: 0/2 Bosse ausgeliefert — beide an empirisch belegten Pipeline-Grenzen gescheitert:
+- moor_queen (B1 geschärft): Job 887c (done, art-director FAIL 2/5 — Heck-Richtungen als
+  Kegel-Silhouette, Biped-Rig stellte die Kröte hoch) und Job 4765 (Run-Error NOT_ANIMATED:
+  "four-legged can be rigged, not animated"). Animierbar ⇒ falsche Heck-Silhouette; echte
+  Kröte ⇒ kein Walk-Sheet. R1-Atlas nicht ausgeliefert, public/v2/bosses/moor_queen/ bitidentisch
+  zur Basis zurückgesetzt.
+- bell_golem (B3 final): Jobs 5597 (cleanup:rebuild/arms_away/surface_maps) und 1ad7
+  (image:-Input mit korrektem Concept) — art-director je FAIL 2/5, exakt das B3-Muster
+  (Cloth-Kollaps + separate goldene Geometrie). 5 Datenpunkte gesamt, hebelunabhängig.
+  art-director-Empfehlung: Pixelroute statt 6. Forge-Runde.
+
+Geliefert trotzdem (Mechanismus komplett, verifiziert, wiederverwendbar):
+- scripts/m11-boss-bridge-probe.mjs build (Albedo→768²-Atlas, Palette-Snap, despeckle,
+  bridge.json/boss.json nach Schema-Vertrag) und probe (bootBossesProbe, 6/6 geladen,
+  Mesa Intel RPL-S, keine JS-Fehler). Probe hat den getauschten moor_queen-Atlas gefressen
+  und gerendert (Beleg-Commit 1ff012d9, Screenshots in ~/games/.evidence/m11-assets-boss-bridge/).
+- tests/boss-bridge.test.ts 6/6 grün (Brücken-Status, Austausch-Vertrag 8×8×96, Loader-Zell-
+  mathematik, Budget 9 747 456 ≤ 10 MB, Austausch-Kosten +2 208 768 Byte je Boss).
+- Rezepte gehärtet im Repo (advanced-Knobs + Befund-_lane-note), K1-Tabelle + Befunde in
+  docs/lanes/m11-assets-boss-bridge.md, Abnahme-Beleg shots/abnahme/m11-boss-bridge-bridge-status.png.
+- src/**, GAME.md, tests/bosses-v2-integrate.test.ts unberührt (Reviewer PASS, 78c9e333..HEAD geprüft).
+- Bekannter Fremd-Flakey unter Last: tests/sim-parity-guard.test.ts (isoliert grün), worldgen-terrain-Timeout (isoliert grün).
