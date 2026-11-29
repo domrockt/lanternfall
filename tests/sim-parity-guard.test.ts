@@ -4,7 +4,9 @@ import { execFileSync } from "node:child_process";
 // @ts-ignore
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 // @ts-ignore
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
+// @ts-ignore
+import { join } from "node:path";
 
 /**
  * m11-sim-parity-guard (K2): Suite-Fixture zum K1-Guard
@@ -33,11 +35,33 @@ import { homedir } from "node:os";
 // unterschiedlicher Worktrees => fälschliche "Divergenz". Beleg: Lane-Doc K1
 // (Vorher 9/10, 1x ENOENT; Kontrollrepro 2 Läufe mit 8 s Versatz -> FAIL).
 // Die Assertions selbst (bitgleiche Marken + Events) sind unverändert.
-// Lane m11-tests-flake-board (#20208): Parent-Verzeichnis ~/tmp garantiert
+// Lane m11-tests-flake-board (#20208): Parent-Verzeichnis garantiert
 // anlegen (frischer Container/CI: ~ existiert, ~/tmp nicht -> ENOENT beim
 // mkdtemp, bevor der Test ueberhaupt laeuft).
-mkdirSync(`${homedir()}/tmp`, { recursive: true });
-const OUT_DIR = mkdtempSync(`${homedir()}/tmp/m11-sim-parity-guard-`);
+//
+// Lane m11-tests-apk-gate-fix (#21479, 2026-11-29): Basis auf os.tmpdir()
+// umgestellt. Vorher `${homedir()}/tmp` — belegter Failure-Mode im stündlichen
+// APK-Build (build.log 12:01:18Z): `Error: ENOENT: ... mkdtemp
+// '/tmp/tmp/m11-sim-parity-guard-XXXXXX'` — im Build-Kontext ist HOME=/tmp,
+// homedir()/tmp = /tmp/tmp existiert nicht und mkdirSync unter /tmp/tmp
+// scheiterte an den Rechten. os.tmpdir() (TMPDIR, sonst /tmp) ist in JEDEM
+// Node-Kontext beschreibbar. Falls tmpdir() wider Erwarten nicht beschreibbar
+// ist: SKIP mit Grund statt ENOENT-Absturz (unten, FIXTURE_DIR).
+// Die Parity-Assertions selbst sind inhaltlich UNVERÄNDERT.
+const FIXTURE_PARENT = tmpdir();
+const FIXTURE_WRITABLE = (() => {
+  try {
+    mkdirSync(FIXTURE_PARENT, { recursive: true });
+    return true;
+  } catch (err) {
+    console.warn(
+      `[m11-sim-parity-guard] SKIP: Fixture-Basis ${FIXTURE_PARENT} nicht anlegbar ` +
+        `(os.tmpdir()) — Grund: ${(err as Error).message}`,
+    );
+    return false;
+  }
+})();
+const OUT_DIR = FIXTURE_WRITABLE ? mkdtempSync(join(FIXTURE_PARENT, "m11-sim-parity-guard-")) : null;
 const OUT_JSON = `${OUT_DIR}/guard-test.json`;
 const DUMP_DIR = `${OUT_DIR}/guard-dump`;
 const SECONDS = 30;
@@ -69,7 +93,16 @@ describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Se
   it(
     "gleicher Seed -> bitgleiche Marken + Events (Skript scripts/m11-sim-parity.mjs, --seconds=30)",
     { timeout: 360_000 },
-    () => {
+    (ctx) => {
+      // Lane m11-tests-apk-gate-fix (#21479): Fixture-Basis nicht beschreibbar
+      // => klarer SKIP-Marker mit Grund statt ENOENT-Absturz (siehe oben).
+      if (!FIXTURE_WRITABLE || !OUT_DIR) {
+        console.warn(
+          "[m11-sim-parity-guard] SKIP: kein beschreibbares Fixture-Verzeichnis — Parity-Pin nicht ausgefuehrt.",
+        );
+        ctx.skip();
+        return;
+      }
       if (!existsSync("dist/index.html")) {
         // Kaltstart (frischer Worktree): EINMAL bauen — das Skript selbst laeuft mit --nobuild.
         execFileSync("npm", ["run", "build"], { stdio: "inherit" });
