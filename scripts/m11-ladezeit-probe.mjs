@@ -174,7 +174,7 @@ const stageKeys = Object.keys(runs[0].stages);
 const stageSummary = {};
 for (const k of stageKeys) {
   const v = runs.map((r) => r.stages[k]).sort((a, b) => a - b);
-  stageSummary[k] = { median: v[(v.length - 1) / 2], max: v[v.length - 1] };
+  stageSummary[k] = { median: v[Math.floor((v.length - 1) / 2)], max: v[v.length - 1] };
 }
 
 const report = {

@@ -10,7 +10,7 @@
 - Skript: `scripts/m11-ladezeit-probe.mjs` (EINMAL geschrieben, 1 Fix-Iteration nach Lauf-1:
   Attach nur an frische CDP-Targets, da das alte Target beim Force-Stop stirbt — danach frozen).
 - Ablauf je Lauf: `POST /launch?q=debug=1` (Bridge force-stoppt + startet die App) → CDP-Attach
-  (nur Targets mit `performance.timeOrigin >= t0`) → `window.__bootTimings.titleRendered` gesetzt.
+  (nur Targets mit `performance.timeOrigin >= t0 − 1 s` Slack) → `window.__bootTimings.titleRendered` gesetzt.
 - 3 Läufe, Median + p95. Stufen:
   - `js_bis_vortext_ms`: JS-Start → Boot-preload (schwarz → Vor-Text sichtbar)
   - `vortext_wav_ms`: Boot-Vor-Phase (LADE MOOR… + echter WAV-Loader-Balken)
@@ -29,7 +29,10 @@
 - Gerät: Redmi Pad Pro (Android 16, SM7435), Thermal Status 0, Gerät frei (`dom_playing=false` vor Messung).
 - Build am Gerät: **44020b0d 2026-11-29T15:03:51Z** (Telemetrie `/latest`, scene=title) = Release latest-build
   `20261129-1504-44020b0` (37,5 MB, Schmiede-Props enthalten). APK sha256 `a5d1bc89…20fe172`.
-- Renderer: **Adreno (TM) 710** (Qualcomm) — je Lauf im JSON. 0 JS-Fehler. Texturen: 2729, Warmup-Tasks: 53.
+- Renderer: **Adreno (TM) 710** (Qualcomm) — je Lauf im JSON. JS-Fehler: 0 nach CDP-Attach in allen Läufen
+  (Handler laufen erst ab Attach ≈ 7 s an; der frühe Boot ist nicht überwacht — ein fataler Boot-Fehler
+  wäre aber am fehlenden `titleRendered`/Timeout sichtbar gewesen, alle 6 Läufe erreichten den Titel).
+  Texturen: 2729, Warmup-Tasks: 53.
 - **Kaltstart (App-Start → Titel interaktiv): 3 Läufe 7259 / 8415 / 8545 ms → Median 8415 ms, p95 8545 ms — ZIEL < 15 s ERFÜLLT.**
 
 | Stufe (frozen Protocol) | Median | max | Anteil |
@@ -44,7 +47,8 @@ Hinweis zur Messung: `app_overhead_ms` im JSON (= attachMs − preloadStart) ist
 verzerrt; der wahre launch→JS-Start ergibt sich als total − intern_bis_titel ≈ 2,5 s. Die internen Stufen
 kommen aus `window.__bootTimings` (performance.now) und sind exakt.
 
-**Stufen-Dominanz: Ladescreen 56 % > 1/3 → K2 greift formal.** Innerhalb der Stufe (Task-Summe 4583 ms):
+**Stufen-Dominanz: Ladescreen 56 % > 1/3 → K2 greift formal.** Innerhalb der Stufe (Task-Summe 4583 ms,
+zitiert aus Lauf 1; Median-Lauf: 4665 ms):
 `runtime-atlas` 1788 ms + `fx` 1751 ms = 77 % der Stufe (aus `__bootTimings.tasks`).
 
 ## K3 Nachmessung + Zusammenfassung
@@ -63,7 +67,8 @@ Protokoll (16:31Z, `stabilitaet.json`) bestätigt die Baseline:
 
 Abnahme-Kette:
 - Belege vollständig: `~/.evidence/m11-ladezeit-geraet/{baseline,stabilitaet,meta-baseline}.json`
-  (Build-Hash 44020b0d + Renderer Adreno (TM) 710 + Stufen + Tasks je Lauf, 0 JS-Fehler in allen 6 Läufen).
+  (Build-Hash 44020b0d + Renderer Adreno (TM) 710 + Stufen + Tasks je Lauf; JS-Fehler-Überwachung ab
+  CDP-Attach — 0 Fehler in allen Läufen, alle erreichten den Titel).
 - Ladescreen zeigt weiterhin echten Fortschritt: loading-Tests grün
   (36 Tests: loading-progress, loading-warmup, loadscreen-continuity, boot-preload), `npx tsc --noEmit` sauber.
 - Kein Code-Change → keine optische Änderung (kein Screenshot-Regressionsthema).

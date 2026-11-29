@@ -2,7 +2,9 @@
 
 Kaltstart-Ziel auf Doms Redmi Pad (APK latest-build 44020b0d, 37,5 MB mit Schmiede-Props):
 **Median 8415 ms, p95 8545 ms → Ziel < 15 s ERFÜLLT und reproduziert** (Stabilitätslauf: Median 7341 ms).
-0 JS-Fehler in allen 6 Läufen, Renderer Adreno (TM) 710, loading-Tests 36/36 grün, Build grün.
+0 JS-Fehler nach CDP-Attach in allen 6 Läufen (früher Boot unüberwacht — fataler Fehler wäre am
+fehlenden titleRendered sichtbar; alle Läufe erreichten den Titel), Renderer Adreno (TM) 710,
+loading-Tests 36/36 grün, Build grün.
 
 Stufen (frozen Protocol, scripts/m11-ladezeit-probe.mjs): schwarz→Vor-Text 718 ms · Vor-Text (WAV) 477 ms ·
 **Ladescreen 4697 ms (56 %, dominant)** · Titel-Start 53 ms · App-Overhead (launch→JS) ~2,5 s.
