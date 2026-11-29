@@ -178,7 +178,14 @@ try {
     await page.evaluate(() => window.__lf3d.spawn(1));
     await shotSeries(1, "bone-lord");
 
-    // Reihe 2: moor_queen (Bridge, 1,75 m) — zweiter Boss-Typ
+    // Reihe 2: moor_queen (Bridge, 1,75 m) — zweiter Boss-Typ. Vorher bone_lord
+    // despawnen: beide Bosse teilen denselben Spieler-Anker, der später ge-
+    // zeichnete (entries-Reihenfolge) würde die moor_queen-Shots überdecken.
+    await page.evaluate(() => {
+      const s = window.__lf3d.src();
+      s.hurtBoss(1, 1e9); // bone_lord töten → Despawn, Slot geparkt
+    });
+    await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
     await page.evaluate(() => window.__lf3d.spawn(0));
     await shotSeries(0, "moor-queen");
 
