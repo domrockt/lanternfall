@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22865,
+  "next": 22914,
   "cards": [
     {
       "id": 1,
@@ -38589,6 +38589,48 @@
       "notes": [],
       "created": "2026-11-29T21:40:02Z",
       "updated": "2026-11-29T21:40:02Z"
+    },
+    {
+      "id": 22910,
+      "title": "m11-render3d-main-levelup-anschluss K1: Ownership-Anschluss — Panel-Quelle aus powerupsLayer.build",
+      "description": "LEVELUP_BIND_WEAPONS/PASSIVES (leere Konstanten, main.ts Z.456-457) durch die echten Besitz-Arrays des PowerupsLayer ersetzen: Panel-Offerten kommen aus powerupsLayer.build.weapons/.passives (SSOT ProgressionBuild, src/render3d/powerups.ts). Abnahme: npx tsc --noEmit rc=0, Panel-Quelle greift auf build zu (Code-Beleg), hud-Panel-Pins unverändert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T23:16:12Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Ownership-Anschluss K1"
+        }
+      ],
+      "created": "2026-11-29T23:16:07Z",
+      "updated": "2026-11-29T23:16:12Z"
+    },
+    {
+      "id": 22911,
+      "title": "m11-render3d-main-levelup-anschluss K2: hint-Zeilen + feed.pick an echten Ereignisring",
+      "description": "hint-0/hint-1 (Evolutionspfad-Zeilen) und Eingangsverkabelung feed.pick an die echte Sim-Quelle binden (Verkabelungs-Lane-Doku, Abschnitt Folge-Karten). Abnahme: tsc rc=0, Pins in Lane-Doku mit Zeilenbeleg.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T23:16:07Z",
+      "updated": "2026-11-29T23:16:07Z"
+    },
+    {
+      "id": 22912,
+      "title": "m11-render3d-main-levelup-anschluss K3: Probe + Tests — echtes LEVEL_UP vs build-SSOT",
+      "description": "Probe (scripts/m11-levelup-anschluss-probe.mjs) löst ein echtes LEVEL_UP-Ereignis (grantXp), belegt: Panel-Offerten == powerupsLayer.build-Waffen/Passives, hint-Zeilen aus echtem Pfad. Bestehende hud-Panel-Pins bleiben UNVERÄNDERT. Abnahme: Probe-JSON in ~/games/.evidence/, vitest grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T23:16:07Z",
+      "updated": "2026-11-29T23:16:07Z"
+    },
+    {
+      "id": 22913,
+      "title": "m11-render3d-main-levelup-anschluss K4: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-main-levelup-anschluss.md mit Ergebnissen/Belegen füllen, .lane-done anlegen. Abnahme: Doku komplett, git status sauber (keine Temp-Reste).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T23:16:07Z",
+      "updated": "2026-11-29T23:16:07Z"
     }
   ]
 }

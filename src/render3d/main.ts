@@ -24,7 +24,9 @@ import { debugCreateMockSource, type SimSource } from "./mockSim";
 import { createSimBindSource, SimBindSource } from "./simSource";
 import { FxLayer } from "./fx";
 import { SimEventsBridge } from "./simEventsBridge";
-import { SimEventRing } from "../sim/events";
+import { SimEventRing, type SimEvent, type SimEventHandler } from "../sim/events";
+import { pxToM } from "../sim/units";
+import { POWERUP_OFFER_SEED, PowerupsLayer } from "./powerups";
 import { biomeWeights } from "../worldgen/biome";
 import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
@@ -40,6 +42,7 @@ import {
   hudDisplaySize,
   hudViewModelWithBoss,
   LevelupPanelFeed,
+  type LevelupPanelFields,
   setLevelupPanelSource,
   type BossBannerFields,
   type BossBannerViewModel,
@@ -439,7 +442,7 @@ export function createRenderer(options: RendererOptions = {}): void {
         ...liveBossBannerFields(bindSource.bossView, sim.time),
       })
     : () => demoHudCoreState(sim.time);
-  // K1 (m11-render3d-hud-levelup-verkabelung): Level-up-Panel an die ECHTE
+  // K1 (m11-render3d-main-levelup-anschluss): Level-up-Panel an die ECHTE
   // Quelle binden — der eigene Ereignisring der Bind-Quelle (bindSource.events,
   // Kapazität SIM_LEVELUP_EVENT_CAPACITY) wird je Frame in den LevelupPanelFeed
   // drainiert (unten im Frame-Loop, VOR dem HUD-Update); die Panel-Quelle liest
@@ -447,17 +450,32 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Level, gepinnt in tests/render3d-hud-levelup-panel.test.ts). Die Demo-
   // Quelle bleibt NUR ohne Bindung (?mock=1) aktiv: levelupPanelSource bleibt
   // dort null → Default demoLevelupPanelSource (Praxis mocksim-Gate).
-  // Ownership: die Bind-Welt vergibt noch keine Grants (offener Punkt
-  // m11-render3d-powerups-bind — der PowerupsLayer mit seinem ProgressionBuild
-  // liegt bisher nur im Probe-Entry); leere Besitz-Arrays = ehrlicher Ist-
-  // Stand, Angebote sind die Neuwaffen-Kandidaten der Run-Logik. Modul-level
-  // Konstanten: keine Allokation im Frame-Pfad (Muster hud.ts).
+  // Ownership-Anschluss (diese Lane K1): der PowerupsLayer liegt jetzt im
+  // Spiel-Entry und ist die SSOT des ProgressionBuild — die Panel-Quelle liest
+  // die Besitz-Arrays direkt aus `powerupsLayer.build` (ersetzt die leeren
+  // LEVELUP_BIND_WEAPONS/PASSIVES-Konstanten der Verkabelungs-Lane). Modul-
+  // level Referenzen, keine Allokation im Frame-Pfad (Muster hud.ts).
   const levelupFeed = new LevelupPanelFeed();
-  const LEVELUP_BIND_WEAPONS: readonly { id: string; level: number }[] = [];
-  const LEVELUP_BIND_PASSIVES: readonly { id: string; level: number }[] = [];
+  const powerupsLayer = new PowerupsLayer(scene, { offerSeed: POWERUP_OFFER_SEED });
+  /** K3-Beleg: letzter Panel-Zustand (von der Quelle je Frame geschrieben). */
+  let lastLevelupFields: LevelupPanelFields | null = null;
+  // EIN drain je Frame (Ring-Vertrag: drain leert den Ring), ZWEI Consumer —
+  // Fan-out in Grant-Panel-Reihenfolge: der Layer zieht den Grant (consumeLevelUp
+  // → Build-Änderung), der Feed registriert dasselbe Ereignis für das Panel.
+  const levelupFanout: SimEventHandler = {
+    onSimEvent(event: Readonly<SimEvent>): void {
+      powerupsLayer.onSimEvent(event);
+      levelupFeed.onSimEvent(event);
+    },
+  };
   if (bindSource) {
-    setLevelupPanelSource(() =>
-      levelupFeed.fields(sim.time, LEVELUP_BIND_WEAPONS, LEVELUP_BIND_PASSIVES));
+    // Felder je Frame EINMAL erzeugen und für den Beleg-Hook (K3-Probe)
+    // mitschreiben — ein Call je Frame, keine Dopplung.
+    setLevelupPanelSource(() => {
+      const f = levelupFeed.fields(sim.time, powerupsLayer.build.weapons, powerupsLayer.build.passives);
+      lastLevelupFields = f;
+      return f;
+    });
   }
   if (isMockSource) {
     // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)) —
@@ -647,6 +665,13 @@ export function createRenderer(options: RendererOptions = {}): void {
     // die Zonen wirken in der Hauptszene über Fog/Himmel/Hemisphere.
     lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
     billboards.update(sim, lights.lantern.position, tSec);
+    // K1 (m11-render3d-main-levelup-anschluss): Powerup-Ebene im Frame-Pfad —
+    // Pop-Alter (stepSim, deterministisch) + Mirror in die Instanzen (render,
+    // Spielerposition in Metern via pxToM, dieselbe Laterne wie Gegner/Boss).
+    // Ohne Grants bleibt mesh.count 0 (PARK-Slots) → kein Draw, kein Verhalten-
+    // Change für den Mock-Pfad.
+    powerupsLayer.stepSim(dt);
+    powerupsLayer.render(pxToM(sim.playerX), pxToM(sim.playerZ), lights.lantern.position, tSec);
     // K6: Boss-Slots je Frame aus dem BossMirror (tick-genau, PARK_M-Slots
     // bleiben unsichtbar — syncMirror-Vertrag bosses.ts). Laterne = dieselbe
     // Warm-Quelle wie für Gegner/Requisiten.
@@ -724,11 +749,12 @@ export function createRenderer(options: RendererOptions = {}): void {
     postRenderMsAvg = postRenderMsAvg * 0.95 + postJs * 0.05;
     if (postJs > postRenderMsMax) postRenderMsMax = postJs;
 
-    // K1 (m11-render3d-hud-levelup-verkabelung): EIN drain des echten Level-Up-
+    // K1 (m11-render3d-main-levelup-anschluss): EIN drain des echten Level-Up-
     // Rings je Frame, VOR dem HUD-Update (Vertrag events.ts: kein Push während
     // des Drains — die Bind-Quelle pusht in stepTick/grantXp, der Drain liegt
     // hier im Frame-Pfad; der Fx-Ring bleibt davon getrennt, siehe oben).
-    bindSource?.events.drain(levelupFeed);
+    // Fan-out (siehe oben): Grant zieht der Layer, das Panel-Ereignis der Feed.
+    bindSource?.events.drain(levelupFanout);
 
     // K2: HUD-Update pro Frame aus der Zustandsquelle (ViewModel -> Ops ->
     // Canvas). Glyphen kommen aus dem Cache — bei stehendem HUD kein Re-Render
@@ -813,6 +839,20 @@ export function createRenderer(options: RendererOptions = {}): void {
       return bindSource?.level ?? null;
     },
     level: () => bindSource?.level ?? null,
+    // K1/K3 (m11-render3d-main-levelup-anschluss): Panel-/Build-Beleg-Hook —
+    // die Probe vergleicht Panel-Offerten mit der Build-SSOT (powerupsLayer.
+    // build) und tippt über pick() (K2-Eingangsverkabelung). dropped = Watch
+    // auf den Ring-Überlauf (Kapazität 16, Vertrag simSource.ts).
+    levelup: {
+      build: () => ({
+        weapons: powerupsLayer.build.weapons.map((w) => ({ ...w })),
+        passives: powerupsLayer.build.passives.map((p) => ({ ...p })),
+      }),
+      fields: () => (lastLevelupFields ? { ...lastLevelupFields } : null),
+      open: () => levelupFeed.open,
+      dropped: () => bindSource?.events.dropped ?? 0,
+      pick: (index: number) => levelupFeed.pick(index),
+    },
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
