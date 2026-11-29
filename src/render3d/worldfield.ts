@@ -214,7 +214,7 @@ export function lanternGroundLightTerm(ramp: number, lant: number): number {
 }
 
 /** Linearer Spitzenwert des Bodenlichts im Kern (Kanal-Produkt hoch 2.2 —
- *  Terrain-Shader schreibt linear). No-Clip-Invariante: ≤ 0.7 (RT-Grenze 1.0
+ *  Terrain-Shader schreibt linear). No-Clip-Invariante: ≈ 0,7527 (RT-Grenze 1.0
  *  plus Grade-Klemme bei sRGB 0.9, siehe oben). */
 export function lanternGroundLinearPeak(): number {
   return Math.pow(TORF_TINT.tone.night[0] * LANTERN_GROUND_MULT * LANTERN_WARM_TINT[0], 2.2);
