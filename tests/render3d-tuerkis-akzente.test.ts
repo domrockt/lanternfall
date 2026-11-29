@@ -159,7 +159,7 @@ describe("tuerkis K3: Toon-Abstufung + Größenordnung", () => {
 
   it("WISP_FRAG quantisiert k im Source gepinnt; Intensität im sRGB-Raum (K3-Korrektur)", async () => {
     const { WISP_FRAG } = await import("../src/render3d/details");
-    expect(WISP_FRAG).toContain("round(k * 2.0) / 2.0");
+    expect(WISP_FRAG).toContain("floor(k * 2.0 + 0.5) / 2.0"); // round() = erst ES 3.00 (reviewer)
     // Muster GLOW_FRAG K2-Korrektur: toLinear NUR auf das Produkt — sonst wird
     // der Puls-Boden 0.3 perceptuell zu 0.07 (Streusel-Dimmen).
     expect(WISP_FRAG).toContain("toLinear(teal * vGlow * vNight)");

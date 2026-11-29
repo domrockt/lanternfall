@@ -104,7 +104,9 @@ export function makeFireflies(): DetailInstance[] {
  *    der Punkte sitzen AUF Wasserzellen (Teich-/Ufer-Nähe — stärker geclustert
  *    als die Glühwürmchen an den Schilf-Hälmchen), der Rest in bodennahen
  *    Senken (heightNearest < WISP_SINK_H). Auswahl hash-sortiert (kein Scan-
- *    Ordnungs-Bias), Korridor 30–60 auch bei 0 Senken-Kandidaten gewährleistet.
+ *    Ordnungs-Bias). Korridor 30–60 strukturell: allein der Wasser-Pool liefert
+ *    nWater = round(60·0.7) = 42 Punkte (≥ 30) auch bei leerem Senken-Pool;
+ *    die vollen 60 nur mit beiden Pools (reviewer-nit #19750).
  *  - langsame Drift (wispDrift ≤ ~0.7 m) + sanftes Pulsieren (wispGlow).
  *  - nur im Dunkeln sichtbar: Luma-Schwelle über die Tageszeit-Kurve —
  *    vNight = 1 − smoothstep(DAWN_START_SECONDS, ROUND_SECONDS, t) blendet die
@@ -246,6 +248,9 @@ export function makeWisps(): DetailInstance[] {
     }
     return out;
   };
+  // Hash-sortierte „fern“-Auswahl (deterministisch, kein Scan-Ordnungs-Bias);
+  // nutzt Weltkoordinaten — die Platzierungs-Hashes oben nutzen lokale
+  // Zellkoordinaten (Muster je Chunk identisch, unauffällig, reviewer-nit).
   const pickHash = (list: DetailInstance[]) =>
     list
       .map((d, i) => ({ d, i, k: hashR(d.x | 0, d.y | 0, 4747) }))
@@ -649,7 +654,9 @@ void main() {
   // (Alpha/Halo), die Farbe ist flach türkis — wispTint liegt bei Hue 171–173,
   // mitten in der gepinnten Familie 165–200°.
   float k = clamp((vGlow - ${WISP_FLOOR.toFixed(3)}) / ${(1 - WISP_FLOOR).toFixed(3)}, 0.0, 1.0);
-  k = round(k * ${(WISP_TOON_STEPS - 1).toFixed(1)}) / ${(WISP_TOON_STEPS - 1).toFixed(1)};
+  // K3: Toon-Quantisierung via floor(+0.5) — round() ist erst GLSL ES 3.00
+  // (ShaderMaterial kompiliert ES 1.00; reviewer-Fund #19750, Android-Ziel).
+  k = floor(k * ${(WISP_TOON_STEPS - 1).toFixed(1)} + 0.5) / ${(WISP_TOON_STEPS - 1).toFixed(1)};
   vec3 teal = mix(vec3(${WISP_TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${WISP_TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k) * sqrt(c.a);
   gl_FragColor = vec4(toLinear(teal * vGlow * vNight), 1.0); // additiv: Alpha steckt in teal
 }
