@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17383,
+  "next": 17483,
   "cards": [
     {
       "id": 1,
@@ -27068,6 +27068,42 @@
       ],
       "created": "2026-11-29T04:13:51Z",
       "updated": "2026-11-29T04:25:21Z"
+    },
+    {
+      "id": 17383,
+      "title": "m11-render3d-fx-layer K1+K2: FxLayer src/render3d/fx.ts \u2014 Event-Mapping + drain-Vertrag",
+      "description": "Lane m11-render3d-fx-layer (Plan v2 T1-Schnitt m11-port-fx). Verbraucher-Seite des S2-Ereignisvertrags: konsumiert SimEventRing (src/sim/events.ts), erzeugt additive Licht-/Sprite-Effekte f\u00fcr den HD-2D-Renderer. Hauptdateien: src/render3d/fx.ts, scripts/m11-render3d-fx-probe.mjs, tests/render3d-fx-layer.test.ts, docs/lanes/m11-render3d-fx-layer.md. Abnahmekriterium: FxLayer(scene, ring).update(dt) mappt HIT\u2192Treffer-Blitz (aux=Schaden skaliert Intensit\u00e4t), DEATH\u2192Verl\u00f6sch-Funken am Slot, CHEST\u2192Glow-Puls (chestGlowPhase aus src/sim/systems-chest.ts nur importiert), BOSS/LEVEL_UP\u2192Bodenring. Instanzierte additive Quads, KEINE Allokation im Hot Path (Slots im Konstruktor), Effekt-Slots fixed capacity, \u00dcberlauf verwirft \u00e4ltestes Licht und z\u00e4hlt. Konsumiert NUR per drain (nie in denselben Ring pushen). src/render3d/main.ts wird NICHT angefasst. [lane #17220, Merge d0888f1c \u2014 aus Lane m11-render3d-fx-layer \u00fcbernommen, alter Lane-Stand done]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T04:40:04Z",
+      "updated": "2026-11-29T04:40:04Z"
+    },
+    {
+      "id": 17384,
+      "title": "m11-render3d-fx-layer K3: Probe m11-render3d-fx-probe.mjs \u2014 DC/Tris/JS gegen Budget \u00a710",
+      "description": "Lane m11-render3d-fx-layer (Plan v2 T1-Schnitt m11-port-fx). Verbraucher-Seite des S2-Ereignisvertrags: konsumiert SimEventRing (src/sim/events.ts), erzeugt additive Licht-/Sprite-Effekte f\u00fcr den HD-2D-Renderer. Hauptdateien: src/render3d/fx.ts, scripts/m11-render3d-fx-probe.mjs, tests/render3d-fx-layer.test.ts, docs/lanes/m11-render3d-fx-layer.md. Abnahmekriterium: Probe f\u00fcttert einen Ring mit Szenario (10 HIT/5 DEATH/1 CHEST_OPEN/1 BOSS), rendert headless, misst Draw-Calls/Tris/JS-Zeit gegen Budget \u00a710 (EIN Drawing-Aufruf je Attribut-Gruppe je Layer); Vorher-Referenz \u201e0 Effekte\u201c + Szenario-JSON + Screenshots nach ~/games/.evidence/m11-render3d-fx-layer/. [lane #17221, Merge d0888f1c \u2014 aus Lane m11-render3d-fx-layer \u00fcbernommen, alter Lane-Stand done]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T04:40:04Z",
+      "updated": "2026-11-29T04:40:04Z"
+    },
+    {
+      "id": 17385,
+      "title": "m11-render3d-fx-layer K4: tests/render3d-fx-layer.test.ts \u2014 deterministisch + drain + 0 Allokation",
+      "description": "Lane m11-render3d-fx-layer (Plan v2 T1-Schnitt m11-port-fx). Verbraucher-Seite des S2-Ereignisvertrags: konsumiert SimEventRing (src/sim/events.ts), erzeugt additive Licht-/Sprite-Effekte f\u00fcr den HD-2D-Renderer. Hauptdateien: src/render3d/fx.ts, scripts/m11-render3d-fx-probe.mjs, tests/render3d-fx-layer.test.ts, docs/lanes/m11-render3d-fx-layer.md. Abnahmekriterium: Test belegt deterministisch Ereignis\u2192Licht-Parameter (Position/Intensit\u00e4t/Dauer), drain-Vertrag eingehalten (Ring leer, kein Push w\u00e4hrend Drain), 0 Allokation im update (oder belegt konstant). npx vitest run tests/render3d-fx-layer.test.ts gr\u00fcn. [lane #17222, Merge d0888f1c \u2014 aus Lane m11-render3d-fx-layer \u00fcbernommen, alter Lane-Stand done]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T04:40:04Z",
+      "updated": "2026-11-29T04:40:04Z"
+    },
+    {
+      "id": 17386,
+      "title": "m11-render3d-fx-layer K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "Lane m11-render3d-fx-layer (Plan v2 T1-Schnitt m11-port-fx). Verbraucher-Seite des S2-Ereignisvertrags: konsumiert SimEventRing (src/sim/events.ts), erzeugt additive Licht-/Sprite-Effekte f\u00fcr den HD-2D-Renderer. Hauptdateien: src/render3d/fx.ts, scripts/m11-render3d-fx-probe.mjs, tests/render3d-fx-layer.test.ts, docs/lanes/m11-render3d-fx-layer.md. Abnahmekriterium: art-director-/Sicht-Abnahme auf Probe-Shots (Note >= 4/5: Effekte lesbar, nicht \u00fcberstrahlend \u2014 Near-White-Hebel beachten), Lane-Doku docs/lanes/m11-render3d-fx-layer.md (inkl. Anschluss-Punkt main.ts als Folge-Karte), tsc+Tests+Build gr\u00fcn, .lane-done. [lane #17223, Merge d0888f1c \u2014 aus Lane m11-render3d-fx-layer \u00fcbernommen, alter Lane-Stand done]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T04:40:04Z",
+      "updated": "2026-11-29T04:40:04Z"
     }
   ]
 }
