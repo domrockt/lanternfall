@@ -64,7 +64,10 @@ describe("ground-detail (m11-render3d-ground-detail #17183)", () => {
     const counts = countByType(placeDetails(FIELD, 1234, MOOR_DETAILS));
     for (const r of MOOR_DETAILS.details) {
       expect(counts[r.id] ?? 0).toBeGreaterThan(0);
-      expect(counts[r.id] ?? 0).toBeGreaterThanOrEqual(MIN_PER_TYPE[r.id]);
+      // m11-world-boden-detail K2: neue Boden-Decal-Typen pinnen ihre eigenen
+      // Floors in tests/worldgen-boden-detail.test.ts (MIN_PER_TYPE dort) —
+      // hier nur die klassischen Typen (Default 0).
+      expect(counts[r.id] ?? 0).toBeGreaterThanOrEqual(MIN_PER_TYPE[r.id] ?? 0);
     }
   });
 

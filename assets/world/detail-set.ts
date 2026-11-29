@@ -7,7 +7,7 @@
  * gleicher Seed + gleiche Maske → identische Liste.
  */
 
-import { CHUNK_SIZE, type ChunkTerrain, CELL_WALKABLE } from "../../src/worldgen/terrain";
+import { CHUNK_SIZE, GRID, type ChunkTerrain, CELL_WALKABLE } from "../../src/worldgen/terrain";
 
 // Sprite-Indizes (Atlas: src/worldgen/preview/textures.ts).
 export const DETAIL_TUFT = 0;
@@ -18,6 +18,14 @@ export const DETAIL_REED = 3;
 export const DETAIL_CLOD = 5; // Lehmklumpen
 export const DETAIL_MUSHLIGHT = 6; // Pilzlicht
 export const DETAIL_BONE = 7; // Knochen-Rest
+// Boden-Decals (m11-world-boden-detail K2, alle flach):
+export const DETAIL_CRACK = 8; // Torfriss
+export const DETAIL_PUDDLE = 9; // nasse Pfütze mit Mondglanz
+export const DETAIL_TRITTE = 10; // Fußspuren
+export const DETAIL_RINNE = 11; // Wasser-Rinne
+export const DETAIL_MOSS_ISLE = 12; // Moos-Insel mit Rand
+export const DETAIL_MOSS_FLECK = 13; // kleiner Moos-Fleck
+export const DETAIL_ROOT = 14; // freiliegende Wurzel
 
 export interface DetailRecipe {
   id: string;
@@ -30,6 +38,14 @@ export interface DetailRecipe {
   scaleJitter: [number, number];
   /** Aufrecht (Kamera-Billboard) oder flach auf dem Boden. */
   upright: boolean;
+  /**
+   * Flatness-Gate (m11-world-boden-detail K2, nur flache Groß-Decals): max.
+   * zulässige Höhendifferenz (m) über dem Decal-Fußabdruck (nearest 1-m-
+   * Höhenraster). Große flache Quads stehen nur EINEN Höhenwert — auf Wellen/
+   * Hängern clippen die Ränder in den Boden. Ohne Feld: kein Gate (altes
+   * Verhalten, kleine Decals unangetastet).
+   */
+  maxSlopeM?: number;
 }
 
 export interface DetailSet {
@@ -97,6 +113,77 @@ export const MOOR_DETAILS: DetailSet = {
       densityPerChunk: 110,
       scaleJitter: [0.7, 1.3],
       upright: false,
+    },
+    // --- K2 (m11-world-boden-detail): Boden-Decals gegen die einfarbige Fläche
+    {
+      // Torfriss: verzweigte Dunkellinie, austrocknender Torf (ZIELBILD).
+      id: "detail_crack",
+      sprite: DETAIL_CRACK,
+      sizeM: [1.7, 0.6],
+      densityPerChunk: 90,
+      scaleJitter: [0.7, 1.4],
+      upright: false,
+      maxSlopeM: 0.035,
+    },
+    {
+      // Nasse Pfütze: schlammiger Nass-Fleck mit kühlem Mondglanz-Streich.
+      id: "detail_puddle",
+      sprite: DETAIL_PUDDLE,
+      sizeM: [1.1, 0.8],
+      densityPerChunk: 34,
+      scaleJitter: [0.7, 1.5],
+      upright: false,
+      maxSlopeM: 0.04,
+    },
+    {
+      // Fußspuren: 4 Tritt-Ovale in Folge (Pfad im Schlamm).
+      id: "detail_tritte",
+      sprite: DETAIL_TRITTE,
+      sizeM: [1.0, 0.4],
+      densityPerChunk: 70,
+      scaleJitter: [0.7, 1.3],
+      upright: false,
+    },
+    {
+      // Wasser-Rinne: geschwungene Lehmfahne (abfließendes Wasser).
+      id: "detail_rinne",
+      sprite: DETAIL_RINNE,
+      sizeM: [1.8, 0.5],
+      densityPerChunk: 45,
+      scaleJitter: [0.7, 1.4],
+      upright: false,
+      maxSlopeM: 0.045,
+    },
+    {
+      // Moos-Insel: Polster mit dunklem Rand — Makro-Layer (K3), gedecktes
+      // Moosgrün aus der SCHILF_RAMP-Familie, kein Leuchtkern. Größe 1.6 m
+      // (R1-Sichtprüfung: 2,2 m las als „grüner Teppich“).
+      id: "detail_moss_isle",
+      sprite: DETAIL_MOSS_ISLE,
+      sizeM: [1.6, 1.4],
+      densityPerChunk: 34,
+      scaleJitter: [0.75, 1.5],
+      upright: false,
+      maxSlopeM: 0.06,
+    },
+    {
+      // Moos-Fleck: kleiner Kern-Layer, füllt die Ränder der Inseln aus.
+      id: "detail_moss_fleck",
+      sprite: DETAIL_MOSS_FLECK,
+      sizeM: [0.8, 0.7],
+      densityPerChunk: 110,
+      scaleJitter: [0.7, 1.4],
+      upright: false,
+    },
+    {
+      // Freiliegende Wurzel: dunkle Schwunglinie mit Seitenwurzeln.
+      id: "detail_root",
+      sprite: DETAIL_ROOT,
+      sizeM: [1.3, 0.4],
+      densityPerChunk: 55,
+      scaleJitter: [0.7, 1.4],
+      upright: false,
+      maxSlopeM: 0.04,
     },
   ],
 };
@@ -208,6 +295,32 @@ function walkableAt(chunk: ChunkTerrain, wx: number, wy: number): boolean {
 }
 
 /**
+ * Größte Höhendifferenz (m) im Quadrat [wx±half, wy±half] über dem nearest
+ * 1-m-Höhenraster des Chunks (außen geclamped — konservativ an Chunk-Kanten).
+ * K2-Gate: flache Groß-Decals (Pfütze, Moos-Insel …) stehen nur EINEN Höhenwert;
+ * überschreitet die lokale Slope das Rezept-maxSlopeM, clippen die Ränder.
+ * Rein berechenbar aus dem Chunk → deterministisch.
+ */
+export function footprintSlopeM(chunk: ChunkTerrain, wx: number, wy: number, halfM: number): number {
+  const gx = (x: number): number => Math.min(CHUNK_SIZE, Math.max(0, Math.round(x) - chunk.cx * CHUNK_SIZE));
+  const gy = (y: number): number => Math.min(CHUNK_SIZE, Math.max(0, Math.round(y) - chunk.cy * CHUNK_SIZE));
+  const x0 = gx(wx - halfM);
+  const x1 = gx(wx + halfM);
+  const y0 = gy(wy - halfM);
+  const y1 = gy(wy + halfM);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const h = chunk.heights[y * GRID + x];
+      if (h < lo) lo = h;
+      if (h > hi) hi = h;
+    }
+  }
+  return hi - lo;
+}
+
+/**
  * Deterministische Detail-Platzierung für einen Chunk (jittertes Gitter je Typ).
  *
  * K2 (m11-render3d-ground-detail): Cluster-/Dichte-Variation statt
@@ -257,6 +370,10 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
         if (!walkableAt(chunk, wx, wy)) continue;
         const scale =
           recipe.scaleJitter[0] + (recipe.scaleJitter[1] - recipe.scaleJitter[0]) * hash3(i + 7, j + 11, seedT);
+        // K2-Flatness-Gate: Groß-Decals nur auf lokalem Planarbereich.
+        if (recipe.maxSlopeM !== undefined && footprintSlopeM(chunk, wx, wy, (recipe.sizeM[0] * scale) / 2) > recipe.maxSlopeM) {
+          continue;
+        }
         const rotDeg = 360 * hash3(i + 13, j + 17, seedT);
         out.push({ recipeId: recipe.id, sprite: recipe.sprite, upright: recipe.upright, x: wx, y: wy, scale, rotDeg });
       }
