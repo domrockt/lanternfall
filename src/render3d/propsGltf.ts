@@ -332,8 +332,10 @@ export class PropFieldGltf {
       return this.status;
     });
     // Beleg-Hook (Muster __lf3dDetails/__lf3dHero): Diag-/Probe-Skripte greifen
-    // über window.__lf3dProps auf Gruppe + Materialien zu (Lane m11-render3d-props-nacht-tint).
-    (window as unknown as Record<string, unknown>).__lf3dProps = this;
+    // über globalThis.__lf3dProps auf Gruppe + Materialien zu (Lane
+    // m11-render3d-props-nacht-tint). globalThis statt window: Tests laufen im
+    // Node-Environment (globalThis existiert dort, window nicht).
+    (globalThis as unknown as Record<string, unknown>).__lf3dProps = this;
   }
 
   private async build(cx: number, cz: number): Promise<PropsStatus> {
