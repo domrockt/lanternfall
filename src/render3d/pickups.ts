@@ -93,12 +93,16 @@ export const PICKUP_CELL_ELITE = 4;
 /** Welthöhe (Meter) je Atlas-Zelle — Rezept heightM · scaleM. */
 const GEM_HEIGHT_M = GEM_RECIPE.stages.map((s) => 0.55 * s.scaleM); // 0.429 / 0.55 / 0.7975
 /**
- * Elite-Kristall: 2× die Skala des großen Standard-Gems (0.7975 m → 1.595 m,
- * Auftrag „2x groessere Skala als Standard-Gem“). Texel-Dichte 32 px Zelle /
- * 1.595 m = 20 px/m — unter dem 32-Texel/m-Budget, der Elite-Kristall liest
- * sich dadurch bewusst grobkörnig/episch (Abweichung dokumentiert, Lane-Doku).
+ * Elite-Kristall: sichtbarer KÖRPER = 2× der Körper des großen Standard-Gems
+ * (art-director-Abnahme K4: bei Zellhöhe 1.595 m las sich der Kristall
+ * ~4–5× statt 2× — die Elite-Zelle enthält 21 Körper-Texelreihen gegenüber
+ * 11 beim Standard-Gem, 2× Zellhöhe hätte den Körper 3,8× gemacht).
+ * Zellhöhe so, dass gilt: h · 21/32 = 2 · (0.7975 · 11/32)
+ * → h = 2 · 0.7975 · 11/21 ≈ 0.8355 m. Texel-Korn ≈ Standard-Gems
+ * (0.0261 m vs. 0.0249 m Texelhöhe) — einheitliches Bildraster; der Glow-Halo
+ * liegt in derselben Zelle.
  */
-export const ELITE_GEM_HEIGHT_M = 2 * 0.7975; // 1.595
+export const ELITE_GEM_HEIGHT_M = (2 * 0.7975 * 11) / 21; // ≈ 0.8355
 /**
  * Herz: Rezept heightM 0.6, renderseitig auf 0.9 angehoben (art-director
  * Muss, Runde 2: Herz muss im Chaos-Feld 1,5× das große Gem erreichen bzw.
@@ -199,17 +203,17 @@ function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
   }
   // Sparkle: genau 1 px nahe der Achse (Blinken im Shader, ~30 % duty).
   P(16, 9, sparkle);
-  // Glow-Halo: ENGER Ring um die Silhouette (Sichtbefund 1. Runde: die breite
-  // Halo-Bar oben/unten las sich wie Hut/Füße) — Kappe, seitliche Glints,
-  // kleine Glut unter der Spitze.
-  P(15, top - 2, C.glow, 2);
-  P(13, top - 1, C.glow, 6);
-  P(3, top + 10, C.glow, 2); // linke Kante (breiteste Stelle y=10)
-  P(27, top + 10, C.glow, 2); // rechte Kante
-  P(8, top + 15, C.glow, 1);
-  P(23, top + 15, C.glow, 1);
-  P(14, top + 21, C.glow, 4); // Glut unter der Spitze
-  P(15, top + 22, C.glow, 2);
+  // Glow-Halo: ENGER Ring, 1-px-Elemente DIREKT anliegend am Kern
+  // (art-director K4: losgelöste Blöcke wirkten klebrig/blockig) — Kappe über
+  // der Spitze, seitliche Glints an der breitesten Stelle, Glut unter der
+  // Spitze. Körperachse x=15, breiteste Reihe y=10 spannt 5..25.
+  P(15, top - 2, C.glow, 1);
+  P(14, top - 1, C.glow, 3);
+  P(4, top + 10, C.glow, 1); // linke Kante, anliegend
+  P(26, top + 10, C.glow, 1); // rechte Kante, anliegend
+  P(9, top + 15, C.glow, 1); // anliegend (Körper 10..20)
+  P(21, top + 15, C.glow, 1);
+  P(14, top + 21, C.glow, 2); // Glut direkt unter der Spitze
 }
 
 /** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */

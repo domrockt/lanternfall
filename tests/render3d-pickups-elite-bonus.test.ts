@@ -7,7 +7,9 @@
  * ohne aux (aux === 0) bleibt BITGLEICH zur gems-bind-Lane (elite = false).
  *
  * K2 (Elite-Visual): die 2 Elite-Kristalle rendern in der EIGENEN Atlas-Zelle
- * PICKUP_CELL_ELITE (4) mit ELITE_GEM_HEIGHT_M = 2× großes Standard-Gem.
+ * PICKUP_CELL_ELITE (4); der sichtbare KÖRPER = 2× der Körper des großen
+ * Standard-Gems (Zellhöhe (2·0.7975·11)/21 ≈ 0.8355 m, da die Elite-Zelle
+ * 21 Körperreihen gegenüber 11 beim Standard-Gem hat).
  *
  * K3 (Sog-/Pickup-Kompatibilität gepinnt): Magnet/Sammel läuft unverändert
  * über `GemDirectorSoA.step` + `magnetRadiusFor` (gem-sog-Serie) — die Tests
@@ -116,9 +118,16 @@ describe("K2: Elite-Kristalle rendern in der eigenen Zelle (2× Skala)", () => {
     expect(PICKUP_CELL_ELITE).toBe(4);
     expect(PICKUP_CELL_GEM.large).toBe(2);
     expect(PICKUP_CELL_HEART).toBe(3);
-    expect(ELITE_GEM_HEIGHT_M).toBeCloseTo(2 * pickupHeightM(PICKUP_CELL_GEM.large), 12);
+    expect(ELITE_GEM_HEIGHT_M).toBeCloseTo((2 * pickupHeightM(PICKUP_CELL_GEM.large) * 11) / 21, 12);
+    // Sichtbarer KÖRPER (21 von 32 Texelreihen der Zelle) = 2× Standard-Gem-
+    // Körper (11 von 32 Reihen) — art-director-Abnahme K4, nicht 2× Zellhöhe
+    // (das hätte den Körper 3,8× gemacht).
+    expect((ELITE_GEM_HEIGHT_M * 21) / 32).toBeCloseTo((2 * pickupHeightM(PICKUP_CELL_GEM.large) * 11) / 32, 12);
     expect(pickupHeightM(PICKUP_CELL_ELITE)).toBe(ELITE_GEM_HEIGHT_M);
-    expect(pickupHeightM(PICKUP_CELL_ELITE)).toBeGreaterThan(pickupHeightM(PICKUP_CELL_HEART));
+    // Altes Pin „Elite-Zelle > Herz-Zelle" (1.595-m-Ära) entfallen: mit der
+    // korrigierten Körper-basierten Höhe (art-director K4) liegt die Elite-
+    // Zelle knapp unter der Herz-Zelle (0.9 m, Muss aus gems-bind). Geprüft
+    // wird die Körperquote (2× Standard-Körper), siehe assertion oben.
   });
 
   it("1 Elite-Tod → genau 2 Instanzen in der Elite-Zelle mit Elite-Höhe", () => {

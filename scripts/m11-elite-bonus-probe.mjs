@@ -14,7 +14,8 @@
  *
  * Aufruf: node scripts/m11-elite-bonus-probe.mjs
  * Ergebnis: ~/games/.evidence/m11-render3d-pickups-elite-bonus/probe.json
- *           elite-bonus-field.png / elite-bonus-collect-*.png
+ *           elite-bonus-field.png / elite-bonus-sog-*.png (→ GIF)
+ *           elite-bonus-collect-1.png
  * Tore: 0 JS-Fehler, gültiger WebGL-Renderer (Mesa Intel iGPU, kein
  *       SwiftShader), genau 2 Elite-Kristalle im Feld, mesh.count = aktiv,
  *       Collect > 0 (Sog + Sammelverhalten sichtbar).
@@ -36,7 +37,7 @@ const result = {
   at: new Date().toISOString(),
   scenario:
     "1 Elite-Tod (DEATH aux=1 → genau 2 große Elite-Kristalle) + 30 Standard-Tode rund um den Spielerpfad; Bot läuft durchs Feld → Elite-Kristalle sichtbar, Sog + Collect",
-  shots: { field: "elite-bonus-field.png", collect: [] },
+  shots: { field: "elite-bonus-field.png", sog: [], collect: [] },
   seed: null,
   rendererString: null,
   rendererValid: false,
@@ -250,22 +251,26 @@ try {
   result.metrics = { atField: s };
   await page.screenshot({ path: join(OUT, result.shots.field) });
 
-  // Phase 2 — Sog/Collect-Momente der Elite-Kristalle: schießen, sobald der
-  // Bot am Elite-Todepunkt ist und gesammelt wurde; 2 Shots.
-  let shotIdx = 0;
-  let lastShotCollected = 0;
+  // Phase 2 — Sog/Collect WÄHREND der Wirkung (art-director K4, 2. Abnahme:
+  // „Beleg muss das Geprüfte ZEIGEN“): Frame-Serie, solange die Elite-Kristalle
+  // im Feld sind (eliteRendered > 0) und der Bot in Reichweite ist — die Serie
+  // zeigt die Goldmasse auf dem Weg zum Spieler; danach 1 Collect-Frame.
+  // Serie wird in der Shell zu elite-bonus-sog.gif assembliert.
+  let sogIdx = 0;
   for (let t = 0; t < 1800; t++) {
     s = await page.evaluate(() => window.__eliteProbe.step());
-    if (shotIdx < 2 && s.playerX > -0.5 && s.collected > lastShotCollected) {
-      const name = `elite-bonus-collect-${++shotIdx}.png`;
-      result.shots.collect.push(name);
+    if (s.playerX > -2.2 && s.eliteRendered > 0 && sogIdx < 10 && t % 3 === 0) {
+      const name = `elite-bonus-sog-${String(++sogIdx).padStart(2, "0")}.png`;
+      result.shots.sog.push(name);
       await page.screenshot({ path: join(OUT, name) });
-      lastShotCollected = s.collected;
-      for (let k = 0; k < 12; k++) s = await page.evaluate(() => window.__eliteProbe.step());
     }
-    if (shotIdx >= 2) break;
+    if (s.eliteRendered === 0 && s.playerX > -0.5) break;
   }
   result.metrics.atCollect = s;
+  if (s.collected > 0) {
+    result.shots.collect.push("elite-bonus-collect-1.png");
+    await page.screenshot({ path: join(OUT, "elite-bonus-collect-1.png") });
+  }
 
   // Phase 3 — Rest des Felds ablaufen (Endstand: alles gesammelt, keine Leichen).
   for (let t = 0; t < 2400; t++) s = await page.evaluate(() => window.__eliteProbe.step());
@@ -290,6 +295,10 @@ if (result.metrics?.atField && result.metrics?.atEnd) {
     elitePairVisible: {
       pass: f.eliteRendered === 2 && f.gems === 33 && f.meshCount === f.active,
       value: `elite=${f.eliteRendered} gems=${f.gems} mesh=${f.meshCount} active=${f.active}`,
+    },
+    sogSeries: {
+      pass: (result.shots.sog?.length ?? 0) >= 3,
+      value: `sogFrames=${result.shots.sog?.length ?? 0}`,
     },
     collectVisible: { pass: e.collected >= 3, value: `collected=${e.collected} xp=${e.collectedXp}` },
     noCorpses: { pass: e.meshCount === e.active, value: `mesh=${e.meshCount} active=${e.active}` },
