@@ -32,7 +32,7 @@ import { PostPipeline } from "./post";
 import { BillboardLayer, TYPE_CLASS_IDS } from "./billboards";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
-import { PropFieldGltf, type PropsStatus } from "./propsGltf";
+import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
 import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, loadBossTextures } from "./bosses";
 import {
   createHudOverlay,
@@ -165,6 +165,91 @@ export interface RendererOptions {
   simSource?: SimSource;
 }
 
+// ---------------------------------------------------------------------------
+// K1 (Lane m11-render3d-ladezeit-v2): Lade-Pfad — GLB-Parallel-Vorwärmen.
+// Befund Vorher-Messung (Host-iGPU, ~/games/.evidence/m11-render3d-ladezeit-v2/
+// vorher-host.json): props-glb ist der dominante Lade-Posten (15 GLBs, ~30 MB,
+// ~1,2 s von ~2,8 s bis „Assets settled“) — und PropFieldGltf.loadGlb
+// (propsGltf.ts, fremd-Claim m11-render3d-mond-rim-bind) konsumiert SEQUENZIELL
+// (await je Typ/Extra). Der Hebel hier: die GLB-Fetches laufen VOR dem
+// sequenziellen Verbrauch parallel an (Batches fixer Größe) und füllen den
+// HTTP-Cache — die späteren loadGlb-Fetches werden zu Cache-Treffern, die
+// Wandzeit des Lade-Pfads fällt von der Summe Richtung Maximum. Reihenfolge,
+// Platzierung und Verhalten der Szene bleiben unverändert (nur der Lade-Pfad).
+// ---------------------------------------------------------------------------
+
+/** Parallelität des Vorwärmens (fix, deterministisch — kein Auto-Tuning). */
+export const PROP_GLB_PRELOAD_CONCURRENCY = 8;
+
+/** Rein + deterministisch: dedupizierte, sortierte GLB-URL-Liste für alle
+ * Rezepte der Worldgen-Bindungen + Extras (genau die Menge, die PropFieldGltf
+ * lädt — Vorher-Messung: 15/15). Keine Doppel-Loads, stabile Reihenfolge. */
+export function propGlbPreloadUrls(
+  bindings: Record<string, { recipe: string }>,
+  extras: readonly { name: string }[],
+  baseUrl: string = PROP_BASE_URL,
+): string[] {
+  const recipes = new Set<string>();
+  for (const key of Object.keys(bindings).sort()) recipes.add(bindings[key].recipe);
+  for (const extra of extras) recipes.add(extra.name);
+  return [...recipes].sort().map((recipe) => `${baseUrl}/${recipe}.glb`);
+}
+
+/** Rein: Batches fixer Größe, reihenfolgeerhaltend (Batch i vor i+1), keine
+ * Doppel-URLs innerhalb eines Batches (Eingabe muss dedupliziert sein —
+ * propGlbPreloadUrls garantiert das). */
+export function planPreloadBatches(urls: readonly string[], concurrency: number): string[][] {
+  const size = Math.max(1, Math.floor(concurrency));
+  const batches: string[][] = [];
+  for (let i = 0; i < urls.length; i += size) batches.push(urls.slice(i, i + size));
+  return batches;
+}
+
+/** Rein: Fortschritt 0..1 — durch Clamping konstruiert monoton. */
+export function preloadProgress(done: number, total: number): number {
+  if (total <= 0) return 1;
+  const p = done / total;
+  return p <= 0 ? 0 : p >= 1 ? 1 : p;
+}
+
+/** Laufzeit: lädt die URLs parallel in Batches und liest die Response-Body
+ * (füllt damit den HTTP-Cache für die sequenziellen loadGlb-Fetches). Fehler
+ * werden geschluckt — Vorwärmen darf den Entry nie crashen oder blockieren.
+ * onProgress feuert nach JEDEM Settle (Start inklusive) mit monotonen
+ * Werten 0..1. Rückgabe: Diagnostik (geladen/gescheitert). */
+export async function runPreload(
+  urls: readonly string[],
+  fetchImpl: (url: string) => Promise<Response>,
+  onProgress?: (p: number) => void,
+  concurrency: number = PROP_GLB_PRELOAD_CONCURRENCY,
+): Promise<{ loaded: number; failed: number }> {
+  let done = 0;
+  let loaded = 0;
+  let failed = 0;
+  const report = (): void => onProgress?.(preloadProgress(done, urls.length));
+  report();
+  for (const batch of planPreloadBatches(urls, concurrency)) {
+    await Promise.all(
+      batch.map(async (url) => {
+        try {
+          const res = await fetchImpl(url);
+          if (res.ok) {
+            await res.arrayBuffer();
+            loaded++;
+          } else {
+            failed++;
+          }
+        } catch {
+          failed++;
+        }
+        done++;
+        report();
+      }),
+    );
+  }
+  return { loaded, failed };
+}
+
 export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
@@ -275,6 +360,23 @@ export function createRenderer(options: RendererOptions = {}): void {
       sim.z[i] += anchor.z;
     }
   }
+  // K1 (m11-render3d-ladezeit-v2): GLB-Fetches parallel ANWERFEN, bevor der
+  // sequenzielle Verbrauch von PropFieldGltf startet (Feuer-und-vergessen —
+  // Vorwärmen blockiert den Entry nie; Fehler geschluckt). Fortschritt/Zustand
+  // lesbar über __lf3d.propsPreload (Probe/Abnahme, K3-Test pinnt den Vertrag).
+  const propsPreloadState = {
+    urls: propGlbPreloadUrls(PROP_GLB_BINDINGS, PROP_GLB_EXTRAS),
+    progress: 0,
+    loaded: 0,
+    failed: 0,
+  };
+  const propsPreloadJob = runPreload(propsPreloadState.urls, (url) => fetch(url), (p) => {
+    propsPreloadState.progress = p;
+  });
+  void propsPreloadJob.then((r) => {
+    propsPreloadState.loaded = r.loaded;
+    propsPreloadState.failed = r.failed;
+  });
   const props = new PropFieldGltf(
     injected !== null && !isMockSource ? sim.playerX : anchor.x,
     injected !== null && !isMockSource ? sim.playerZ : anchor.z,
@@ -558,6 +660,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     last: null as number[][] | null,
     anchor,
     fieldProbe: (x: number, z: number) => ({ cell: cellAt(x, z), h: heightNearest(x, z) }),
+    // K1 (m11-render3d-ladezeit-v2): Zustand des GLB-Parallel-Vorwärmens
+    // (Lade-Pfad-Hebel) — progress 0..1 monoton, loaded/failed aus dem Job.
+    propsPreload: propsPreloadState,
     propsReady: props.ready as Promise<PropsStatus>,
     // K6 (m11-render3d-scene-abnahme): Boss-Schicht-Zustand für Probe/Abnahme —
     // laden/failed aus dem Async-Ladepfad, Debug-Spawn (v1-Hook) für Shot-
