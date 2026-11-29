@@ -1,0 +1,7 @@
+{
+ "px": 278,
+ "directions": 8,
+ "frames": 8,
+ "rows": "direction (0 = facing camera, then 45 deg steps)",
+ "cols": "walk frame"
+}
