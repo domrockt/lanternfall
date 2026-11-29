@@ -1,0 +1,29 @@
+# Lane m11-loading-progress-real — Echter Initialisierungs-Fortschritt (v2 T3-Vorbereitung)
+
+Ziel: Ladescreen zeigt ECHTEN, gewichteten Initialisierungs-Fortschritt statt
+uniformem idx/53; Warmup-Tasks melden sich selbst per progress-Callback —
+Grundlage für den v2-Renderer-Boot (T3).
+
+Ergebnis (K1–K5, Commits 4fd9fc7b, c66b65d1, ea8cf81c, cd9113a5, 4a2e16d3):
+- src/gfx/warmup.ts (rein additiv): WarmupTask.weight + progress-Callback,
+  readWarmupInventory()/computeTaskWeight(s) (Inventar als Gewichtsquelle,
+  Summe exakt 1), createProgressTracker (Monotonie, 1.0 erst wenn alle done).
+- src/scenes/Loading.ts + Boot.ts: Balken folgt dem gewichteten Tracker;
+  Boot-Vor-Phase folgt echtem WAV-Loader-Progress; gemeinsamer Chrome-Anker.
+- tests/loading-progress.test.ts NEU: 11 Tests (Gewichtssumme=1, Monotonie,
+  1.0-erst-alle-done, runChunk-Berichtsmuster inkl. Gegenprobe, gpu-Verdrahtung).
+- Reviewer-FAIL R1 (Off-by-one: done-Bericht nach idx++ → Task 0 nie gemeldet,
+  Endstand 99 % statt 100 %, gpu-Zwischenfracs verschluckt) gefixt in cd9113a5,
+  Regressionstest + Gegenprobe nachgezogen.
+
+Messwerte/Belege:
+- Suite 2882/2882 grün (270 Dateien), tsc rc=0, npm run build rc=0, 0 JS-Fehler im Boot-Pfad.
+- Belege shots/abnahme/m11-loading-progress-real-{early,mid,done}.png:
+  Ladescreen früh 65 % / mittel 85 % / fertig 100 % (ein Lauf, Seed 123, 960×540),
+  Boot-Vorphase „LADE MOOR“ 0 %/100 %; RAW + JSON in ~/games/.evidence/m11-loading-progress-real/.
+- Früh 65 % = frühester sichtbar anderer Zustand (zweiter Task trägt ~65 % Gewicht);
+  erst durch den Fix erreicht der Balken exakt 100 %.
+
+Offen (für T3): Gewichts-Basistabelle ist Heuristik — T3 kann computeTaskWeight auf
+gemessene Kosten (__bootTimings.tasks) umstellen; Closure-Index-Freeze für asynchrone
+Tasks (Reviewer-N2) bei T3-Async-Umbau nachziehen.
