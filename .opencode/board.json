@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21395,
+  "next": 21507,
   "cards": [
     {
       "id": 1,
@@ -35340,6 +35340,185 @@
       ],
       "created": "2026-11-29T15:13:08Z",
       "updated": "2026-11-29T15:25:13Z"
+    },
+    {
+      "id": 21475,
+      "title": "m11-enemies-humanoid16-nachlauf K1: FAIL-Liste + Rezept-Hebel je Typ",
+      "description": "7 FAIL-Typen (cultist, ghoul, wraith, banshee, witchling, lich, voidcaller) aus Urteil-Tabelle (docs/lanes/m11-enemies-humanoid-16-repost-urteil.md): FARBUNG zuerst ins Rezept (konkret, wiederholt, am Rezeptanfang), (a)-Wording aus Urteil K3 je Typ; pin_colors nur ZUSÄTZLICH. Abnahme: 7 Rezepte in assets/recipes/enemies/ committed, je Typ Begründung in Lane-Doku.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:43:11Z",
+          "by": "build",
+          "text": "lane #20755, Merge 84fdd3a6 — Reviewer-PASS (4017de78): 7 FAIL-Rezepte, 9 PASS-Typen unangetastet, Färbung zuerst/pin_colors zusätzlich belegt."
+        }
+      ],
+      "created": "2026-11-29T15:43:04Z",
+      "updated": "2026-11-29T15:43:11Z"
+    },
+    {
+      "id": 21476,
+      "title": "m11-enemies-humanoid16-nachlauf K2: 7 Re-Forge-Submits + QA-Messwerte",
+      "description": "Submit per assetforge.py submit (Freigabe Claude 11:30Z, Vorder+Rück-Modus automatisch an). Je done-Job result.json → qa prüfen: pin_share_pct, profile_eye_ok. Bei FAIL: Rezept anpassen + GENAU EINE zweite Einreichung; danach ehrlicher FAIL dokumentiert (kein Endlos-Loop). Abnahme: je Typ Job-ID + qa-Werte in Lane-Doku, PASS oder dokumentierter FAIL.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:43:11Z",
+          "by": "build",
+          "text": "lane #20756, Merge 84fdd3a6 — K2-Endstand (f10e42e1): 7/7 Typen Runde-2 evaluiert, alle ehrliche FAILs mit benanntem Hebel (ghoul/lich Kurzurteil 3/5 art-director; wraith QA; witchling/cultist/banshee Vision; voidcaller Pin 0,44 %). Keine dritten Einreichungen."
+        },
+        {
+          "at": "2026-11-29T15:43:44Z",
+          "by": "build",
+          "text": "review → done: lane #20757, Merge 84fdd3a6 (rebased + Kontroll-Shots sauber) — Karten nach Merge-Regel geschlossen"
+        }
+      ],
+      "created": "2026-11-29T15:43:04Z",
+      "updated": "2026-11-29T15:43:44Z"
+    },
+    {
+      "id": 21477,
+      "title": "m11-enemies-humanoid16-nachlauf K3: Re-Derivation neu-PASS-Atlanten + QA-Hartgate",
+      "description": "Atlas-Ableitung NUR für neu PASS-Typen nach rebind-Konvention (96px-Zellen → 384², Inset 16px im Albedoraum, dirs in Zeilen [0,2,4]+mirror, frames [0,2,4,6]). Ableitungs-/Probe-Skript erweitern um QA-Hartgate: Verweigerung bei profile_eye_ok=false oder pin_share_pct < 3 bei gepinnten Familienfarben. Die 9 PASS-Typen NICHT anfassen. Abnahme: build rc=0, Suite grün, Probe rc=0 mit aktivem Hartgate, 0 JS-Fehler.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:43:11Z",
+          "by": "build",
+          "text": "lane #20757, Merge 84fdd3a6 — K3-Endstand (95e04cdd, fda144ad, 6b5b7e6a): Bake-Skript + QA-Hartgate (rc=2 am Alt-Job belegt); ghoul/lich gebaket, nach Kurzurteil 3/5 zurückgenommen. Probe rc=0 PASS (7/7 bound, 16/16 Zellen, 0 JS-Fehler, Mesa Intel), build rc=0, Tests grün. Reviewer-PASS."
+        },
+        {
+          "at": "2026-11-29T15:43:44Z",
+          "by": "build",
+          "text": "review → done: lane #20758, Merge 84fdd3a6 (rebased + Kontroll-Shots sauber) — Karten nach Merge-Regel geschlossen"
+        }
+      ],
+      "created": "2026-11-29T15:43:04Z",
+      "updated": "2026-11-29T15:43:44Z"
+    },
+    {
+      "id": 21478,
+      "title": "m11-enemies-humanoid16-nachlauf K4: art-director-Kurzurteil + Lane-Doku + .lane-done",
+      "description": "art-director-Kurzurteil der neu gebundenen Typen gegen ZIELBILD.png (strenge Kalibrierung 2026-11-29 03:40Z), Note je Typ belegt (Ziel ≥ 4, sonst benannter Werkzeug-Hebel als Bittzeile ~/games/.assetforge/requests.md). Lane-Doku docs/lanes/m11-enemies-humanoid16-nachlauf.md mit Vorher/Nachher je Typ + QA-Messwerte; .lane-done. Abnahme: je Typ Note in Doku, 9 PASS-Typen unangetastet.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:43:11Z",
+          "by": "build",
+          "text": "lane #20758, Merge 84fdd3a6 — K4-Endstand (a9cd00e3): Kurzurteile + Vorher/Nachher-Tabelle + Bittzeilen (~/games/.assetforge/requests.md). Reviewer-PASS. Lane-Doku docs/lanes/m11-enemies-humanoid16-nachlauf.md."
+        },
+        {
+          "at": "2026-11-29T15:43:44Z",
+          "by": "build",
+          "text": "review → done: lane #20759, Merge 84fdd3a6 (rebased + Kontroll-Shots sauber) — Karten nach Merge-Regel geschlossen"
+        }
+      ],
+      "created": "2026-11-29T15:43:04Z",
+      "updated": "2026-11-29T15:43:44Z"
+    },
+    {
+      "id": 21479,
+      "title": "m11-tests-apk-gate-fix K1: sim-parity-guard Fixture-Basis kontext-unabhängig (os.tmpdir + SKIP-Marker)",
+      "description": "build.log 12:01:18Z: ENOENT mkdtemp '/tmp/tmp/m11-sim-parity-guard-XXXXXX' — Fixture via homedir()/tmp schlägt fehl, wenn HOME nicht /home/ai ist. Fix: os.tmpdir(), Parent sicher anlegen, bei Nicht-beschreibbar klarer SKIP-Marker mit Grund statt Absturz. Parity-Pin (bitgleiche Quelle bei gleichem Seed) inhaltlich UNVERÄNDERT. Abnahme: npx vitest run tests/sim-parity-guard.test.ts rc=0 unter HOME=/tmp TMPDIR=/tmp.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T15:43:20Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-tests-apk-gate-fix (Versuch 2, Worktree lf-lanes/m11-tests-apk-gate-fix): Karte übernommen."
+        }
+      ],
+      "created": "2026-11-29T15:43:18Z",
+      "updated": "2026-11-29T15:43:20Z"
+    },
+    {
+      "id": 21480,
+      "title": "m11-tests-apk-gate-fix K2: tuerkis-dichte gepinnter Band-Check an Repo-Beleg binden",
+      "description": "build.log 15:00:44Z: 'Probe-Beleg fehlt: /tmp/games/.evidence/.../tuerkis-dichte-after.json' — Test hängt an Beleg außerhalb des Repos → auf frischem Checkout rot. Fix: tuerkis-dichte-after.json als Fixture ins Repo, Test liest Repo-Pfad (Fallback Skip mit eindeutiger Meldung). Kriterien (türkis 3–12 %, Near-White < 4 %, Renderer-Pin) inhaltlich NICHT gelockert; Änderungsgrund je Zeile in Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T15:44:33Z",
+          "by": "build",
+          "text": "todo → doing"
+        }
+      ],
+      "created": "2026-11-29T15:43:18Z",
+      "updated": "2026-11-29T15:44:33Z"
+    },
+    {
+      "id": 21481,
+      "title": "m11-tests-apk-gate-fix K3: Abnahme verschärfter Kontext + Suite + Build",
+      "description": "Abnahme messbar: vitest run tests/sim-parity-guard.test.ts tests/render3d-tuerkis-dichte.test.ts rc=0 unter HOME=/tmp TMPDIR=/tmp; npm test vollständig grün (Suite-Zahl notieren); npm run build rc=0; tsc rc=0. Grüner Stunden-Build kommt nicht aus der Lane (lf-apk meldet für Merge-Commit build/tests PASSED — prüft Argus).",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T15:48:40Z",
+          "by": "build",
+          "text": "todo → review: Abnahme abgeschlossen (vor Commit): vitest beide Tests rc=0 unter HOME=/tmp TMPDIR=/tmp; npm test 383 Dateien/4030 Tests rc=0; npm run build rc=0; tsc rc=0. reviewer PASS + test-auditor PASS (Kontroll-Repro 13/13 echt, kein SKIP). Belege: ~/tmp/m11-tests-apk-gate-fix-k*.log, dokumentiert in docs/lanes/m11-tests-apk-gate-fix.md. Commits 155a5230, eeb8f615, 6001c0cd, f4c52883."
+        }
+      ],
+      "created": "2026-11-29T15:43:18Z",
+      "updated": "2026-11-29T15:48:40Z"
+    },
+    {
+      "id": 21482,
+      "title": "m11-tests-apk-gate-fix K4: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-tests-apk-gate-fix.md mit Vorher/Nachher (rote build.log-Zeilen wörtlich aus Briefing — Log im Container nicht lesbar — vs. neuer Lauf) und Entscheidung je Test; build.log 10:01:27Z (1/3592 rot, e7221aa): Log nicht verfügbar, Modus-Analyse nach bester Kenntnis dokumentieren. Danach .lane-done.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T15:48:40Z",
+          "by": "build",
+          "text": "todo → review: Lane-Doku + .lane-done committet (f4c52883). Vorher/Nachher wörtlich, Entscheidung je Test, 10:01-Faktenlage (Log im Container nicht lesbar)."
+        }
+      ],
+      "created": "2026-11-29T15:43:18Z",
+      "updated": "2026-11-29T15:48:40Z"
+    },
+    {
+      "id": 21503,
+      "title": "m11-assets-mooskissen-ersetzen K1: Konzept schriftlich festziehen (Lane-Doku)",
+      "description": "Konzept fürs neue Mooskissen in docs/lanes/m11-assets-mooskissen-ersetzen.md schriftlich festziehen VOR dem Bau: flaches, unregelmäßiges Moospolster auf Stein/Wurzel; Farb-Rampe aus assets/world/detail-set.ts (SCHILF_RAMP: marsh 0x3d5a38, mossDark 0x22382a, emberBrown 0x7a331a, mossNight 0x16261e) als Referenz, keine Neon-/Leuchtfarbe; niedrig und flach (Bodendeko, auf einen Blick lesbar), Silhouette nicht als Kugel lesbar. AK: Konzept mit Farb-/Form-/Kriterienliste committed.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T15:46:44Z",
+      "updated": "2026-11-29T15:46:44Z"
+    },
+    {
+      "id": 21504,
+      "title": "m11-assets-mooskissen-ersetzen K2: Rezept umschreiben + Konzeptbild + Schmiede-Bake",
+      "description": "Konzept zuerst (Dom-Standard): 1) picture-Job (4 Varianten, kurzer Prompt), art-director wählt EINE Variante; 2) assets/recipes/props/moor-mooskissen.json umschreiben (kind: prop, px: 512, finish 1500) und 3D-Bake aus dem gewählten Konzeptbild submitten. Schmiede-Werkzeug-Bitten NICHT an Vera — nur ~/games/.assetforge/requests.md. AK: Job done mit Beleg (result.json), Rezept committed.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T15:46:44Z",
+      "updated": "2026-11-29T15:46:44Z"
+    },
+    {
+      "id": 21505,
+      "title": "m11-assets-mooskissen-ersetzen K3: GLB nach public/v2/props + Kontaktbogen + art-director-Abnahme",
+      "description": "Fertiges .glb nach public/v2/props/moor-mooskissen.glb (Hygiene ≤ 8 MB/Datei), Kontaktbogen 4 Ansichten (done/<id>/_contact.png, Kopie nach ~/games/.evidence/m11-assets-mooskissen-ersetzen/ + shots/abnahme/). art-director bewertet gegen K1: 'auf einen Blick als Moospolster auf Stein erkennbar', Note ≥ 3,5; Kugel/Leuchtkugel = FAIL. AK: art-director-Urteil in Lane-Doku.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T15:46:44Z",
+      "updated": "2026-11-29T15:46:44Z"
+    },
+    {
+      "id": 21506,
+      "title": "m11-assets-mooskissen-ersetzen K4: Kein leuchtendes mooskissen mehr in der Welt + Beleg",
+      "description": "Binde-Ort ist src/render3d/propsGltf.ts (PROP_GLB_BINDINGS.moor_bush → moor-mooskissen, detail-set.ts existiert so nicht). Bei erfolgreichem Bake ersetzt das neue GLB (gleicher Rezeptname) das alte — Beleg: Probe/Screenshot zeigt kein leuchtendes Kugel-Mooskissen mehr, sondern das neue Polster. Falls Bake scheitert (K5-Bremse): Bindung minimal entfernen (propsGltf.ts ist fremd-claimed → Eintrag in .dispatch/requests.md) und Beleg zeigen. AK: Screenshot-Beleg + kurzer Patch-Vermerk in Lane-Doku.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T15:46:44Z",
+      "updated": "2026-11-29T15:46:44Z"
     }
   ]
 }
