@@ -55,8 +55,28 @@ Mit je-Frame-Update ist der Rim kamera-konsistent und deterministisch (Abweichun
 
 ## K2 (#21966) — main.ts-Anschluss
 
-(offen)
+Commit 15cfe719: GENAU eine Zeile `props.updateMoonRim(camera);` im Frame-Update von
+`src/render3d/main.ts`, direkt nach dem Kamera-Block (letztes `camera.lookAt`), vor
+`fx.update` und vor dem Render — Vertrag propsGltf.ts („NACH dem Kamera-Update rufen“,
+Lane-Doku m11-render3d-mond-rim-bind). Keine weiteren main.ts-Änderungen (commit-gate PASS:
+Hunk = 1 Zeile + Kommentar). tsc rc=0, gezielte Tests 40/40, npm run build rc=0.
 
 ## K3 (#21967) — Test + Abnahme + Abschluss
 
-(offen)
+- `tests/render3d-mond-rim-anbindung.test.ts` (4/4 PASS): pinnt den Aufruf (exakt 1×),
+  die Reihenfolge (nach letztem lookAt, vor fx.update, vor post.render/renderer.render)
+  und den dokumentierten Vorher-Befund (Raw-Source-Muster fx-layer K5).
+- Volle Suite: 394 Dateien / 4150 Tests PASS; `npm run build` rc=0 (K2-Log
+  /home/ai/tmp/m11-anbindung-build-k2.log); 0 JS-Fehler im Probe-Lauf (JSON `errors: []`).
+- Abnahme-Shots (git, aus dem Probe): `shots/abnahme/m11-mond-rim-anbindung-nachher.png`
+  (Rim an Requisiten, kamera-konsistent, Kamera B frisch) und
+  `shots/abnahme/m11-mond-rim-anbindung-stale-fresh.png` (Linear-Side-by-Side: ohne vs.
+  mit je-Frame-Update — Metrik-Beweis). Probe-JSON + Vollbilder in
+  `~/games/.evidence/m11-render3d-mond-rim-anbindung/`.
+
+**Abnahme erfüllt:** Rim-Richtung/-Gewichtung auf Requisiten folgt der Kamera
+(abweichungStale 0.191 ohne Bindung → 0.0 Drift mit Bindung, Vorher belegt);
+main.ts-Diff = genau der eine Aufruf; tsc + vitest + build grün; 0 JS-Fehler.
+
+Offene Punkte: keine. props.ts/propsGltf.ts blieben unangetastet (Fremd-Claims respektiert).
+
