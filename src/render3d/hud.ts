@@ -28,8 +28,20 @@
  *
  * Lane m11-render3d-hud-safe-banner (K2): bossBannerViewModel ist
  * safe-aware (bossBannerTopOffset, vertraglicher Legacy-Fallback bitgleich).
+ *
+ * Lane m11-render3d-hud-icons-bind (K1/K2): Die 18 echten 16×16-UI-Icons
+ * (SSOT: src/gfx/icons.ts ICON_GRIDS, generiert von src/gfx/gen-icons.ts —
+ * AUTO-GENERIERT) werden in einen deterministischen HUD-Icon-Atlas gebacken
+ * (Zellbelegung sortiert, ganzzahlig) und je HUD-Slot als Icon-Quad über die
+ * Atlas-Zelle gezeichnet (kein Sub-Pixel). Icon-Ids kommen aus den hud-core-
+ * Slot-Texture-Keys (Spiegel von src/gfx/icons.ts iconTextureKey/iconKeyForOffer).
+ * src/gfx/icons.ts selbst importiert Phaser und bleibt daher unimportiert —
+ * die Pixel-Quelle ist gen-icons.ts (rein), die Derivation (frames[0] je Key)
+ * ist die gleiche Zeile wie in icons.ts. KEIN Duplikat-Raster, KEINE Änderung
+ * an src/gfx/**.
  */
 import { C, css } from "../palette";
+import { GEN_ICONS } from "../gfx/gen-icons";
 import { GLYPHS } from "../gfx/glyphs";
 import type { AnchorBox, HudCoreState } from "../ui/hud-core";
 import {
@@ -359,6 +371,168 @@ export function createHudTextCache(
     },
     rasterCount() {
       return rasters;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Icon-Atlas (Lane m11-render3d-hud-icons-bind K1)
+// ---------------------------------------------------------------------------
+
+/** Kantenlänge einer Atlas-Zelle: die UI-Icons sind 16×16 (SSOT src/gfx/icons.ts). */
+export const HUD_ICON_CELL = 16;
+/** Atlas-Spalten: 18 Icons (6 Waffen + 6 Powerups + 6 Evolutionen) → 5×4 Zellen. */
+export const HUD_ICON_ATLAS_COLS = 5;
+
+/**
+ * SSOT-Spiegel: 16×16-Raster je Icon-Key. Die Pixel kommen 1:1 aus
+ * src/gfx/gen-icons.ts (AUTO-GENERIERT); die Derivation (frames[0] je Key)
+ * ist op-identisch zu src/gfx/icons.ts ICON_GRIDS — jene Datei importiert
+ * Phaser und kann hier (three-/phaser-frei, Header) nicht importiert werden.
+ * Kein Duplikat-Raster: nur der erste Frame je Key, keine eigenen Pixel.
+ */
+export const HUD_ICON_GRIDS: Record<string, readonly string[]> = Object.fromEntries(
+  Object.entries(GEN_ICONS).map(([key, def]) => [key, def.frames[0]]),
+);
+
+/** Palettenindex eines Grid-Zeichens ('0'-'9','a'-'f', wie src/gfx/icons.ts). */
+export function hudIconCharColorIndex(ch: string): number {
+  return ch >= "0" && ch <= "9" ? ch.charCodeAt(0) - 48 : ch.charCodeAt(0) - 87;
+}
+
+/**
+ * Slot-Textur-Key → Atlas-Grid-Key ("icon_weapon_ember" → "weapon_ember").
+ * Die Slot-Keys stammen aus hud-core hudIconSlots (Spiegel von
+ * src/gfx/icons.ts iconTextureKey/iconKeyForOffer — Evolutionen laufen dort
+ * bereits als "evo_"). SSOT für die Icon-Ids bleibt damit die gfx-Pipeline.
+ */
+export function hudIconGridKey(textureKey: string): string {
+  return textureKey.startsWith("icon_") ? textureKey.slice(5) : textureKey;
+}
+
+/** Eine Atlas-Zelle: Icon-Key, laufender Index, ganzzahlige Atlas-Position. */
+export interface HudIconAtlasCell {
+  key: string;
+  index: number;
+  sx: number;
+  sy: number;
+}
+
+/**
+ * Deterministische Zellbelegung: Keys alphabetisch sortiert, Zeilen-Haupt-
+ * ordnung über HUD_ICON_ATLAS_COLS Spalten (stabil → gleiche Zeit, gleicher
+ * Atlas — Determinismus-Pin im Test).
+ */
+export function hudIconAtlasCells(): HudIconAtlasCell[] {
+  return Object.keys(HUD_ICON_GRIDS).sort().map((key, index) => ({
+    key,
+    index,
+    sx: (index % HUD_ICON_ATLAS_COLS) * HUD_ICON_CELL,
+    sy: Math.floor(index / HUD_ICON_ATLAS_COLS) * HUD_ICON_CELL,
+  }));
+}
+
+/** Atlas-Maße (ganzzahlig): 18 Icons → 80×64. */
+export function hudIconAtlasSize(): { w: number; h: number } {
+  const cells = hudIconAtlasCells().length;
+  return {
+    w: HUD_ICON_ATLAS_COLS * HUD_ICON_CELL,
+    h: Math.ceil(cells / HUD_ICON_ATLAS_COLS) * HUD_ICON_CELL,
+  };
+}
+
+/**
+ * Ziel-Form des Atlas-Backings (Muster RasterTarget/HudTextCache: Tests
+ * injecten einen Fake, der Browser nutzt Canvas). `paint` setzt EINEN
+ * Paletten-Pixel; `canvas` trägt das blittbare Bild (drawImage-Quelle).
+ */
+export interface HudIconAtlasTarget {
+  width: number;
+  height: number;
+  paint(x: number, y: number, colorIndex: number): void;
+  canvas?: HTMLCanvasElement | null;
+}
+
+/** Browser-Backing: Atlas-Canvas + Pixel-Painter (kein document → null). */
+function defaultIconAtlasRaster(): HudIconAtlasTarget | null {
+  if (typeof document === "undefined") return null;
+  const size = hudIconAtlasSize();
+  const canvas = document.createElement("canvas");
+  canvas.width = size.w;
+  canvas.height = size.h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.imageSmoothingEnabled = false;
+  return {
+    width: size.w,
+    height: size.h,
+    canvas,
+    paint(x, y, colorIndex) {
+      ctx.fillStyle = css(colorIndex);
+      ctx.fillRect(x, y, 1, 1);
+    },
+  };
+}
+
+/** Backt die SSOT-Grids in ein Atlas-Target (nur '.' ist transparent). */
+function bakeIconAtlas(target: HudIconAtlasTarget, cells: HudIconAtlasCell[]): void {
+  for (const cell of cells) {
+    const rows = HUD_ICON_GRIDS[cell.key];
+    for (let y = 0; y < HUD_ICON_CELL; y++) {
+      for (let x = 0; x < HUD_ICON_CELL; x++) {
+        const ch = rows[y][x];
+        if (ch === ".") continue;
+        target.paint(cell.sx + x, cell.sy + y, hudIconCharColorIndex(ch));
+      }
+    }
+  }
+}
+
+/** Eine belegte Atlas-Zelle als drawImage-Quelle (ganzzahlig). */
+export interface HudIconAtlasSource {
+  target: HudIconAtlasTarget;
+  sx: number;
+  sy: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * HUD-Icon-Atlas: backt ALLE 18 Icons einmal (lazy beim ersten Zugriff —
+ * stehendes HUD ohne Icons backt nie) und liefert Zellen als
+ * drawImage-Quellen. Unbekannte Keys → null (Draw-Pfad überspringt wie bei
+ * Text ohne Raster).
+ */
+export interface HudIconAtlas {
+  cell(gridKey: string): HudIconAtlasSource | null;
+  rasterCount(): number;
+  baked(): boolean;
+}
+
+export function createHudIconAtlas(
+  raster: () => HudIconAtlasTarget | null = defaultIconAtlasRaster,
+): HudIconAtlas {
+  const cells = hudIconAtlasCells();
+  const byKey = new Map(cells.map((c) => [c.key, c]));
+  let target: HudIconAtlasTarget | null = null;
+  let rasters = 0;
+  return {
+    cell(gridKey) {
+      const cell = byKey.get(gridKey);
+      if (!cell) return null;
+      if (!target) {
+        target = raster();
+        rasters++;
+        if (target) bakeIconAtlas(target, cells);
+      }
+      if (!target) return null;
+      return { target, sx: cell.sx, sy: cell.sy, w: HUD_ICON_CELL, h: HUD_ICON_CELL };
+    },
+    rasterCount() {
+      return rasters;
+    },
+    baked() {
+      return target !== null;
     },
   };
 }
