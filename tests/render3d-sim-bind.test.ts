@@ -1,0 +1,195 @@
+/**
+ * K4 m11-render3d-sim-bind: Renderer↔Sim-Bindung.
+ *
+ * Belegt:
+ * 1. Quellen-Injektion (K2/K3): Mock-Quelle (Fallback) und echte Sim-Kette
+ *    (SimBindSource) erfüllen denselben SimSource-Vertrag; die Render-Sicht
+ *    der echten Quelle ist an den ECHTEN SimView (src/sim/view.ts) gebunden
+ *    (beginFrame-Tick/Alpha/Anker, enemyCount = min(count, capacity)).
+ * 2. Fallback-Flag (K2): main.ts bleibt ohne Injektion auf der Mock-Quelle
+ *    (Fallback-Label „MOCK (fallback)“) — Quell-Guard wie in den Sim-Tests.
+ * 3. Determinismus (K3): fester Seed → bitgleicher Vergleich. Quelle A läuft
+ *    über `advance()` mit unregelmäßigen rAF-dt-Scheiben (Renderer-Pfad,
+ *    SimClock-Akkumulator), Quelle B per direktem `stepTick()` — pro Tick
+ *    identische Gegnerzahlen und bitgleiche SoA-Positionen.
+ */
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { createMockSource, type SimSource } from "../src/render3d/mockSim";
+import {
+  createSimBindSource,
+  SIM_BIND_SEED,
+  SimBindSource,
+} from "../src/render3d/simSource";
+import { SIM_TICK_STEP, SIM_TICK_HZ } from "../src/sim/clock";
+import { ENEMY_SOA_CAPACITY } from "../src/sim/state";
+import { GAME_HEIGHT, GAME_WIDTH } from "../src/config";
+import { pxToM } from "../src/sim/units";
+
+// @ts-expect-error – import.meta.glob existiert ohne vite/client-Typen nicht
+const srcFiles = import.meta.glob("../src/render3d/{main,simSource}.ts", {
+  query: "?raw",
+  eager: true,
+  import: "default",
+}) as Record<string, string>;
+
+describe("K2 Quellen-Injektion: Mock-Fallback und echte Quelle erfüllen denselben Vertrag", () => {
+  it("Mock-Quelle: kind=mock, Label markiert den Fallback deutlich", () => {
+    const src = createMockSource();
+    expect(src.kind).toBe("mock");
+    expect(src.label).toContain("MOCK");
+    expect(src.label).toContain("fallback");
+    expectTypeOf(src).toExtend<SimSource>();
+    // Vertrag: SoA-Sicht + advance/animTime wirken
+    expect(src.view.count).toBe(300);
+    src.advance(1 / 60);
+    expect(src.animTime()).toBeGreaterThan(0);
+  });
+
+  it("Echte Quelle: kind=sim, Label nennt Bindung + Seed", () => {
+    const src = createSimBindSource();
+    expect(src.kind).toBe("sim");
+    expect(src.label).toContain("REAL");
+    expect(src.label).toContain(String(SIM_BIND_SEED));
+    expectTypeOf(src).toExtend<SimSource>();
+  });
+
+  it("main.ts: createRenderer nimmt simSource, Fallback bleibt createMockSource", () => {
+    const main = srcFiles["../src/render3d/main.ts"];
+    expect(main).toContain("simSource?: SimSource");
+    expect(main).toContain("createMockSource()");
+    // Status-Flag: Label der Quelle landet im lf3d-status und in __lf3d
+    expect(main).toContain("sim ${source.label}");
+    expect(main).toContain("simSource: { kind: source.kind, label: source.label");
+  });
+
+  it("simSource.ts importiert nie three/phaser/Szenen (Render-Sicht bleibt frei)", () => {
+    const src = srcFiles["../src/render3d/simSource.ts"];
+    const TAINT = /(?:^|[\s(])(?:import|export)\s+(?:type\s+)?[^;'"]*?from\s+["'](phaser|three)[^"']*["']|\bimport\s*\(\s*["'](phaser|three)[^"']*["']|\.\.\/scenes\//;
+    expect(TAINT.test(src)).toBe(false);
+  });
+});
+
+describe("K3 Echte SimView-Bindung: Render-Sicht liest NUR aus dem Sim-Vertrag", () => {
+  it("beginFrame: Tick/Alpha/Anker des echten SimView folgen dem Sim-Takt", () => {
+    const src = createSimBindSource();
+    src.stepTick();
+    src.stepTick();
+    expect(src.simView.tick).toBe(2);
+    expect(src.tick.value).toBe(2);
+    // Alpha ∈ [0,1) (SimClock-Carry)
+    expect(src.simView.alpha).toBeGreaterThanOrEqual(0);
+    expect(src.simView.alpha).toBeLessThan(1);
+    // Anker = logischer Screen um den Spieler (mToPx-Spiegel, Lücke 10)
+    const anchor = src.simView.view;
+    expect(anchor.width).toBe(GAME_WIDTH);
+    expect(anchor.height).toBe(GAME_HEIGHT);
+    expect(anchor.x).toBeCloseTo(pxToM(1) === 0 ? 0 : src.view.playerX * 32 - GAME_WIDTH / 2, 6);
+    expect(anchor.y).toBeCloseTo(src.view.playerZ * 32 - GAME_HEIGHT / 2, 6);
+  });
+
+  it("enemyCount der SimView == Render-Sicht count; Kapazität respektiert", () => {
+    const src = createSimBindSource();
+    for (let i = 0; i < 120; i++) src.stepTick(); // 2 Sim-Sekunden
+    expect(src.simView.enemyCount).toBe(src.view.count);
+    expect(src.view.count).toBeLessThanOrEqual(ENEMY_SOA_CAPACITY);
+    expect(src.view.x.length).toBe(ENEMY_SOA_CAPACITY);
+  });
+
+  it("Gegner bewegen sich Richtung Spieler (Meter-Konversion über pxToM)", () => {
+    const src = createSimBindSource();
+    for (let i = 0; i < 600; i++) src.stepTick(); // 10 Sim-Sekunden (Rate 0,38/s → erste Spawns ab ~2,6 s)
+    expect(src.view.count).toBeGreaterThan(0);
+    const before = src.view.x[0];
+    for (let i = 0; i < 60; i++) src.stepTick(); // weitere Sekunde Bewegung
+    const v = src.view;
+    const dx = v.x[0] - v.playerX;
+    const dz = v.z[0] - v.playerZ;
+    const dist = Math.hypot(dx, dz);
+    // Ring-Spawn liegt bei ~380 px = 11,9 m; Annäherung sichtbar und endlich.
+    expect(dist).toBeLessThan(12);
+    expect(v.x[0]).not.toBe(before);
+    expect(Number.isFinite(v.x[0])).toBe(true);
+    expect(Number.isFinite(v.z[0])).toBe(true);
+  });
+});
+
+describe("K3 Determinismus: gleicher Seed → bitgleicher Verlauf (Renderer-Pfad vs. Sim allein)", () => {
+  it("advance() über SimClock == stepTick()-Kette (Gegnerzahlen pro Tick + SoA bitgleich)", () => {
+    const viaRenderer = createSimBindSource();
+    const simAlone = createSimBindSource();
+
+    // Renderer-Pfad: je rAF-Frame ein dt; hier exakt ein Tick pro Aufruf,
+    // damit pro Tick verglichen werden kann (unregelmäßige Scheiben: Test unten).
+    const counts: number[] = [];
+    for (let i = 0; i < 600; i++) {
+      viaRenderer.advance(SIM_TICK_STEP);
+      counts.push(viaRenderer.view.count);
+    }
+
+    // Sim allein: exakt 600 feste Ticks, je Tick Zähler
+    const countsAlone: number[] = [];
+    while (simAlone.tick.value < 600) {
+      simAlone.stepTick();
+      countsAlone.push(simAlone.view.count);
+    }
+
+    expect(counts.length).toBe(600);
+    expect(countsAlone.length).toBe(600);
+    expect(counts).toEqual(countsAlone); // Gegnerzahl PRO TICK bitgleich
+
+    // Positionen/HP bitgleich (SoA-Kern, Float64 — keine Render-Konversion)
+    const a = viaRenderer.simView.enemies;
+    const b = simAlone.simView.enemies;
+    expect(a.count).toBe(b.count);
+    for (let i = 0; i < a.count; i++) {
+      expect(a.x[i]).toBe(b.x[i]);
+      expect(a.y[i]).toBe(b.y[i]);
+      expect(a.vx[i]).toBe(b.vx[i]);
+      expect(a.vy[i]).toBe(b.vy[i]);
+      expect(a.hp[i]).toBe(b.hp[i]);
+      expect(a.type[i]).toBe(b.type[i]);
+    }
+  });
+
+  it("unregelmäßige rAF-Scheiben (30/60/144 Hz + Spikes) ergeben denselben Sim-Verlauf", () => {
+    const viaRenderer = createSimBindSource();
+    const simAlone = createSimBindSource();
+    const frameDt = [1 / 30, 1 / 60, 1 / 144, 1 / 60, 0.05, 1 / 60, 1 / 20, 1 / 60];
+    let frames = 0;
+    while (viaRenderer.tick.value < 600) {
+      viaRenderer.advance(frameDt[frames++ % frameDt.length]);
+    }
+    // Sim allein auf denselben Tick-Stand angleichen, dann bitgleicher Vergleich
+    while (simAlone.tick.value < viaRenderer.tick.value) simAlone.stepTick();
+    expect(viaRenderer.tick.value).toBeGreaterThanOrEqual(600);
+    const a = viaRenderer.simView.enemies;
+    const b = simAlone.simView.enemies;
+    expect(a.count).toBe(b.count);
+    for (let i = 0; i < a.count; i++) {
+      expect(a.x[i]).toBe(b.x[i]);
+      expect(a.y[i]).toBe(b.y[i]);
+    }
+  });
+
+  it("zwei Renderer-Pfad-Läufe mit gleichem Seed sind bitgleich (Probe-Vorbereitung)", () => {
+    const r1 = createSimBindSource();
+    const r2 = createSimBindSource(SIM_BIND_SEED);
+    for (let i = 0; i < 240; i++) {
+      r1.advance(SIM_TICK_STEP);
+      r2.advance(SIM_TICK_STEP);
+    }
+    expect(r1.view.count).toBe(r2.view.count);
+    for (let i = 0; i < r1.view.count; i++) {
+      expect(r1.view.x[i]).toBe(r2.view.x[i]);
+      expect(r1.view.z[i]).toBe(r2.view.z[i]);
+    }
+  });
+
+  it("Wellen-Semantik wie die Sim allein: Minute 0 spawn ~0,38/s (Budget-Akkumulator)", () => {
+    const src = createSimBindSource();
+    for (let i = 0; i < SIM_TICK_HZ * 60; i++) src.stepTick(); // 60 Sim-Sekunden
+    // 0,38/s · 60 s ≈ 22,8 → Korridor (Bitgleich-zum-Verlauf ist im Test oben)
+    expect(src.view.count).toBeGreaterThanOrEqual(18);
+    expect(src.view.count).toBeLessThanOrEqual(28);
+  });
+});
