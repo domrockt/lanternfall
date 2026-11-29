@@ -40,6 +40,7 @@ import {
   MAX_VISIBLE_GEMS,
   gemSizesForDeath,
   GEM_COLLECT_DIST_PX,
+  magnetRadiusFor,
   type GemSize,
 } from "../sim/systems-chest";
 import { SIM_EVENT, type SimEventRing } from "../sim/events";
@@ -318,6 +319,12 @@ export class PickupsLayer {
   private readonly scale = new THREE.Vector3();
   /** Herz-Sammelkontingent (Telemetrie/Probe). */
   heartsCollected = 0;
+  /**
+   * Sog-Telemetrie (Probe/tests): Magnetradius in v1-Pixel, wie ihn der
+   * Sim-Kern im LETZTEN stepSim angewandt hat (2,2 × Pickup-Radius, +50 %
+   * bei vollem Feld). Reine Lesegröße — kein Verhaltens-Hebel.
+   */
+  lastMagnetRadiusPx = 0;
 
   constructor(scene: THREE.Scene, opts: PickupsLayerOptions = {}) {
     this.rng = new SeededRng(opts.seed ?? PICKUP_BIND_SEED);
@@ -396,6 +403,8 @@ export class PickupsLayer {
   stepSim(dt: number, playerXM: number, playerZM: number): void {
     const px = mToPx(playerXM);
     const py = mToPx(playerZM);
+    // Sog-Telemetrie: derselbe Radius, den der Sim-Kern in diesem Tick nutzt.
+    this.lastMagnetRadiusPx = magnetRadiusFor(PLAYER_BASE_PICKUP_RADIUS, this.director.gems.length);
     // Herzen: Altern + Aufsammeln auf Distanz (strikt `<`, wie Gems).
     for (let i = this.hearts.length - 1; i >= 0; i--) {
       const h = this.hearts[i];
