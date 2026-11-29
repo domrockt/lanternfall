@@ -152,6 +152,18 @@ for (const e of EDGE_NAMES) {
   const c = shoreCells[Math.floor(rng() * shoreCells.length)];
   points.push({ name: "rng", x: c.x, z: c.z, dir: c.dir, source: "zufall (mulberry32 20261129)" });
 }
+// Cross-Check: exakter Uferpunkt + Kamera der Lane m11-render3d-water-ufer-mondpfad
+// (deren findShore: erste Wasserzelle r=18..48 vom Zentrum, begehbar bei x+1.5)
+let mpShore = null;
+for (let r = 18; r < 48 && !mpShore; r++) {
+  for (let a = 0; a < 24; a++) {
+    const x = ${CENTER.x} + Math.cos((a / 24) * Math.PI * 2) * r;
+    const z = ${CENTER.z} + Math.sin((a / 24) * Math.PI * 2) * r;
+    if (ring.cellAt(x, z) === 2 && ring.walkableAt(x + 1.5, z)) { mpShore = { x, z }; break; }
+  }
+}
+if (mpShore) points.push({ name: "mp", x: mpShore.x, z: mpShore.z, dir: { x: 1, z: 0 },
+  source: "mondpfad-findShore (Kamera identisch zu deren Probe)" });
 
 const camRight = new THREE.Vector3();
 function setCam(p) {
@@ -192,35 +204,57 @@ function lumAtScreen(s) {
 }
 
 /**
- * Laufweite des hellen Saums ab der Wasserlinie in Richtung side (+1 = Land,
- * -1 = Wasser): 0.25-m-Schritte entlang der Ufer-Normalen, solange lum >= thr
- * (konsekutiv; 1 Dunkel-Sample bricht ab). Rückgabe: Breite in px (Screen-
- * Distanz Wasserlinie → letztes helles Sample) + Luma-Profil.
+ * Misst die helle Saum-Laufweite beidseitig der Wasserlinie: komplette Linie
+ * entlang der Ufer-Normalen von −8 m (Wasser) bis +8 m (Land) in 0,25-m-
+ * Schritten, Klassifikation je Sample (Wasser/Land über die Maske), Auffinden
+ * des Wasserlinien-Übergangs (letztes Wasser- → erstes Land-Sample), dann
+ * konsekutive helle Laufweite ab dem Übergang je Seite (1 Dunkel-Sample bricht
+ * ab). Breite = Screen-Distanz Übergangspunkt → letztes helles Sample in px.
  */
-function measureSide(p, side, thr, hideWater) {
+function measureSide(p, side, thr) {
   const w0 = maskAt(p.x, p.z);
   if (!w0 || !w0.water) return { error: "Punkt nicht im Wasser" };
   const samples = [];
-  for (let s = 0; s <= ${MAX_M} + 1e-9; s += ${STEP_M}) {
-    const wx = p.x + p.dir.x * side * s;
-    const wz = p.z + p.dir.z * side * s;
+  for (let s = -${MAX_M}; s <= ${MAX_M} + 1e-9; s += ${STEP_M}) {
+    const wx = p.x + p.dir.x * s;
+    const wz = p.z + p.dir.z * s;
     const m = maskAt(wx, wz);
-    if (side > 0 && m && m.water) break;         // Land-Marsch endet an Wasserzelle
-    if (side < 0 && (!m || !m.water)) break;     // Wasser-Marsch endet an Landzelle
     const sc = project(wx, terrainHeight(wx, wz) + 0.05, wz);
-    if (!sc) { samples.push({ s, lum: null }); continue; }
-    samples.push({ s, lum: lumAtScreen(sc), sx: sc.sx, sy: sc.sy });
+    samples.push({
+      s, water: m ? m.water : null,
+      lum: sc ? lumAtScreen(sc) : null,
+      sx: sc ? sc.sx : null, sy: sc ? sc.sy : null,
+    });
   }
-  // helle konsekutive Laufweite ab s=0
-  let lastS = 0, lastScreen = null, gapOk = true;
-  for (const sm of samples) {
-    if (sm.lum === null) continue;
-    if (sm.lum >= thr) { lastS = sm.s; lastScreen = sm; } else break;
+  // Übergang Wasser→Land: letzter Index mit water===true, gefolgt von water===false.
+  let cross = -1;
+  for (let i = 1; i < samples.length; i++) {
+    if (samples[i - 1].water === true && samples[i].water === false) { cross = i; break; }
   }
-  const s0 = project(p.x, terrainHeight(p.x, p.z) + 0.05, p.z);
-  let widthPx = null;
-  if (lastScreen && s0) widthPx = Math.hypot(lastScreen.sx - s0.sx, lastScreen.sy - s0.sy);
-  return { thr, widthPx, lastBrightM: lastS, profile: samples.map((sm) => [sm.s, sm.lum === null ? null : Math.round(sm.lum * 1000) / 1000]) };
+  if (cross < 0) return { error: "kein Wasser→Land-Übergang auf der Linie" };
+  const a = samples[cross - 1], b = samples[cross];
+  const tCross = a.sx !== null && b.sx !== null
+    ? Math.abs(-a.s) / Math.max(Math.abs(b.s - a.s), 1e-9) : 0;
+  const sCross = a.s + (b.s - a.s) * tCross;
+  const crossScreen = a.sx !== null && b.sx !== null
+    ? { sx: a.sx + (b.sx - a.sx) * tCross, sy: a.sy + (b.sy - a.sy) * tCross }
+    : (a.sx !== null ? a : b);
+  // konsekutive helle Laufweite ab dem Übergang in Richtung side
+  const start = side > 0 ? cross : cross - 1;
+  let lastIdx = null;
+  for (let i = start; i >= 0 && i < samples.length; i += side) {
+    const sm = samples[i];
+    if (sm.lum === null || sm.sx === null) continue;
+    if (sm.lum >= thr) lastIdx = i; else break;
+  }
+  let widthPx = null, lastBrightM = null;
+  if (lastIdx !== null) {
+    const lm = samples[lastIdx];
+    widthPx = Math.hypot(lm.sx - crossScreen.sx, lm.sy - crossScreen.sy);
+    lastBrightM = Math.abs(lm.s - sCross);
+  }
+  const profile = samples.map((sm) => [sm.s, sm.water, sm.lum === null ? null : Math.round(sm.lum * 1000) / 1000]);
+  return { thr, widthPx, lastBrightM, sCross, profile };
 }
 
 function measurePoint(p, hideWater) {
