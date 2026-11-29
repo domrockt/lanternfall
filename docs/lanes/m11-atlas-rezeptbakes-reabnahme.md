@@ -69,8 +69,62 @@ Rezept-Änderung wirkungslos (K4 verlangt Vorher/Nachher je geändertem Typ).
 
 ## K3 — Formale art-director Re-Abnahme (#18508)
 
-**Urteilstabelle Runde 1 (2026-11-29):** TODO art-director
+**Runde 1, 2026-11-29 — URTEIL: PASS, 14/14 Typen Note ≥ 4/5 (kein FAIL, keine R2 nötig).**
+Vollständiger Bericht (Tabelle + Belege je Typ) im Subagent-Bericht; Beleg-Basis: Montage
+`~/games/.evidence/m11-atlas-rezeptbakes-reabnahme/reabnahme-r1-montage-14-rezeptbakes.png`
++ Zell-Truths `zelltruth-block{0..13}.png` + In-Game-Shots `shots/abnahme/…`.
+
+| # | Typ | Note | Befund (art-director, gekürzt) |
+|---|---|---|---|
+| 0 | wolf | 4 | Side-Silhouette (Schnauze, Ohren, Schwanz, Läufe) klar Vierbeiner |
+| 1 | slime | 4 | Drei Stufen verlesen als geschichteter Schlick-Blob — kein Kasten mehr |
+| 2 | crow | 4 | V-Flügel + Glutauge + Schnabel = Nachtfugenvogel; dünne Flügel im Kontext tolerierbar |
+| 3 | bog_rat | 4 | Braun + dunkle Brustplatte klar vom navy Wolf getrennt |
+| 4 | toad | 4 | Marschgrün-Kopf + helle Maul-Lippe + Glutaugen liest sich als Kröte |
+| 5 | spider | 4 | Glut-Augenbogen + viele dünne Beine tragen die Identität |
+| 6 | centipede | 4 | Segmentkette mit Ton-Rhythmus, Segmente ≥ Kopf; Front-only-Kopf korrekt (Kette dahinter), im Spiel kontraststärkster Gegner |
+| 7 | mudling | 4 | mossNight/marsh/mossDark-Stufen + dunkles Brustfeld = Moos-Blob, vom toad unterscheidbar |
+| 8 | wisp | 4 | Goldene Laterne mit Kern + Glut-Schweif — stärkstes Asset |
+| 9 | horror | 4 | Dunkle Masse mit roten Glut-Streifen; Rückansicht flächig, Front trägt |
+| 10 | bomber | 5 | Kegel-Hut, leuchtendes Gesichts-Fenster — auslieferungsreif |
+| 11 | treant | 4 | Krone + Stamm mit Astarmen + Wurzelfüsse — sofort erkennbar |
+| 12 | bat | 4 | Ohren-Zacken + Glutaugen + Flügelstriche; klar zur crow abgegrenzt |
+| 13 | reaper_bat | 4 | Kapuzen-Silhouette + Sense-Kreuz — deutliche Verbesserung ggü. Note 2 |
+
+Framing-Befund (alle 14): kein Zellrand-Anschnitt, sauberes Grounding — der Framing-Fix der
+Vorgänger-Lane hält. **Farbtrennung witchling/voidcaller: JA** — witchling hell blaugrau mit
+weißem Kragenstreifen, voidcaller Nacht-Robe mit Ember-Sigil; auf einen Blick unterscheidbar
+(belegt `zelltruth-block20/29.png` + In-Game-Shots B20/B29).
+
+**Nicht-blockierende Hebel-Vorschläge des art-directors (für Folgelanes, bewusst NICHT in
+dieser Lane umgesetzt — R1-PASS):**
+- horror: Rückansicht fast gleichförmige navy-Fläche → 1–2 dunklere Rückenfelder oder rote
+  Streifen auf der Rückseite (Rezept: Rücken-Parts).
+- wolf/toad: Rück-/Körpermasse tendiert zu einer dunklen Fläche → je 1 helleres Rückenfeld.
+- centipede: Front zeigt nur den Kopf (abgenommen) → ggf. Fühler länger, damit Front allein
+  „Kerbtier" signalisiert.
 
 ## K4 — Doku + Abschluss (#18509)
 
-TODO (Vorher/Nachher-Bilder je geändertem Typ, Abschlussurteil, offene Punkte).
+**Abnahmekriterien:**
+- **K1 Urteilstabelle:** 14/14 Typen Note ≥ 4/5 (art-director-Beleg je Typ, s. K3). ✔
+- **K2 Checks:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · Tests render3d-atlas-humanoid
+  + humanoid-r2 60/60 grün (Rezept-Pins mussten NICHT nachgezogen werden: Zuordnungs-SSOT und
+  Pin-Verträge unberührt; voidcaller-Rezept erfüllt weiter px/dirs/frames/elev, "three distinct
+  shading tones", "dither only as", keine Hut-Trigger) · 0 JS-Fehler im Probe (nur vorbestehende
+  Asset-404s, identisch zum Vorgänger-Probe). ✔
+- **K3 Atlas-Layout unverändert:** 31 Blöcke → 6/Kante = 3072², cellPx 128 (Probe-JSON
+  `probe-blocks-0-29.json`: blocks=6; keine Kapazitätsänderung). ✔
+- **K4 Vorher/Nachher je geändertem Typ:**
+  `~/games/.evidence/m11-atlas-rezeptbakes-reabnahme/vorher-nachher-geaenderte-typen.png`
+  (centipede, slime, mudling, toad — VORHER k5r2-Erstabnahme-Shots, NACHHER K1-Fix; voidcaller
+  VORHER Erstabnahme-Sheet k5, NACHHER night-Retouch-Sheet). ✔
+
+**Offene Punkte an Folgelanes:**
+- Hebel-Vorschläge des art-directors (horror-Rücken, wolf/toad-Rückenfeld, centipede-Fühler) —
+  polish, nicht blockierend (s. K3).
+- `public/v2/enemies/voidcaller/atlas.png` + `sheet.json` wurden außerhalb der Lane-Claims
+  geschrieben (kein Job claimte den Pfad; Bedarf in `~/.dispatch/requests.md` eingetragen).
+  Beim Merge beachten.
+- Humanoid-16-Pipeline-Blocker (r2-Sheets für undead/cult/wardens/bestiary) liegt separat bei
+  Vera (Eskalation 2026-11-29T07:19Z) — nicht Teil dieser Lane.
