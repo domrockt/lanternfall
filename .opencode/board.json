@@ -26761,61 +26761,97 @@
       "id": 17326,
       "title": "m11-render3d-water-look K1: Wasser-Surface (Ufer/Wellen/Schaum/Tiefe)",
       "description": "[lane #16999, Merge b6cc90aa] src/render3d/water.ts neu: Wasser-Surface passend zu TerrainRing — Ufer-Band aus computeWaterMask (waterBlend/shoreDistance), deterministische Wellen-Animation (Textur-Puls), Schaum-Schale 1-2 px am Ufer, dunkle Tiefe mit Ufer-Distanz. Nur Palettenfarben. terrain.ts bindet die Surface ein (flache Basic-Fläche ersetzt), Wasserzellen-Geometrie unverändert (bb-Test bleibt grün). Abnahme: npx tsc --noEmit grün, water-Tests bestanden, ein Commit '…#<karte>'.",
-      "column": "review",
+      "column": "done",
       "assignee": "merge-bot",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:27:33Z",
+          "by": "build",
+          "text": "review → done: lane #16999, Merge b6cc90aa"
+        }
+      ],
       "created": "2026-11-29T04:25:59Z",
-      "updated": "2026-11-29T04:25:59Z"
+      "updated": "2026-11-29T04:27:33Z"
     },
     {
       "id": 17327,
       "title": "m11-render3d-water-look K2: Schilf/Ried am Ufer (prozedural)",
       "description": "[lane #17000, Merge b6cc90aa] Prozedurale Schilf-/Ried-Details am Ufer in src/render3d/water.ts: Platzierung aus shoreDistance (flaches Wasser nahe Ufer, deterministischer Hash, eine Pixeldichte), prozedurale Reed-Textur aus Palettenfarben (kein neues Asset), Alpha-Test-Billboards mit deterministischem Schwanken. Keine Änderung an details.ts. Abnahme: Schilf sichtbar am Ufer im Probe-Render, deterministisch (2× gleiche Platzierung), Tests grün, ein Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "merge-bot",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:27:33Z",
+          "by": "build",
+          "text": "review → done: lane #17000, Merge b6cc90aa"
+        }
+      ],
       "created": "2026-11-29T04:25:59Z",
-      "updated": "2026-11-29T04:25:59Z"
+      "updated": "2026-11-29T04:27:33Z"
     },
     {
       "id": 17328,
       "title": "m11-render3d-water-look K3: Mond-Glanz + Nebel-Interaktion",
       "description": "[lane #17001, Merge b6cc90aa] Licht/Glanz im Wasser-Shader: Mond-Glanzstreifen (toon-Stufe, leichte Anim) aus Licht-Richtung, Nebel/Mist interagiert (uFog/uMist-Konsum wie worldfield-Shader). lights.ts NUR lesen/consumieren (keine Änderung). Abnahme: Glanzstreifen im Probe-Render sichtbar, Nebel-Wert aus lights-Palette (PAL[6]/PAL[8]), Tests grün, ein Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "merge-bot",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:27:33Z",
+          "by": "build",
+          "text": "review → done: lane #17001, Merge b6cc90aa"
+        }
+      ],
       "created": "2026-11-29T04:25:59Z",
-      "updated": "2026-11-29T04:25:59Z"
+      "updated": "2026-11-29T04:27:33Z"
     },
     {
       "id": 17329,
       "title": "m11-render3d-water-look K4: Test render3d-water-look.test.ts",
       "description": "[lane #17002, Merge b6cc90aa] tests/render3d-water-look.test.ts: Uferband-Breite (synthetische Gerade-Ufer-Maske → Schaumband exakt |shoreDistance| <= BAND), Wellen-Determinismus (gleiche Eingaben bitgleich, anderes t anders), Palette-Treue der Wasserfarben (alle exportierten Farben ∈ PAL), Reed-Platzierung deterministisch und nur auf Ufer-Wasserzellen. Abnahme: npx vitest run tests/render3d-water-look.test.ts grün, ein Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "merge-bot",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:27:33Z",
+          "by": "build",
+          "text": "review → done: lane #17002, Merge b6cc90aa"
+        }
+      ],
       "created": "2026-11-29T04:25:59Z",
-      "updated": "2026-11-29T04:25:59Z"
+      "updated": "2026-11-29T04:27:33Z"
     },
     {
       "id": 17330,
       "title": "m11-render3d-water-look K5: Probe + Belege + art-director >= 4/5",
       "description": "[lane #17003, Merge b6cc90aa] scripts/m11-render3d-water-probe.mjs: Headless-iGPU-Render (Renderer-String-Pflicht, kein SwiftShader) Ufer-Nahaufnahme + Übersicht des TerrainRing mit neuem Wasser; JSON-Statistik (Uferband, Schilfzahl, Renderer). Belege nach ~/games/.evidence/m11-render3d-water-look/, Abnahme-Bild nach shots/abnahme/m11-render3d-water-look-*.png. art-director-Urteil >= 4/5 gegen 21:50Z-Latte (Schaum, Schilf, Wellen, Tiefe erkennbar). Danach docs/lanes/m11-render3d-water-look.md, npm test + build grün, .lane-done.",
-      "column": "review",
+      "column": "done",
       "assignee": "merge-bot",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:27:33Z",
+          "by": "build",
+          "text": "review → done: lane #17003, Merge b6cc90aa"
+        }
+      ],
       "created": "2026-11-29T04:25:59Z",
-      "updated": "2026-11-29T04:25:59Z"
+      "updated": "2026-11-29T04:27:33Z"
     },
     {
       "id": 17331,
       "title": "Merge-Fix m11-render3d-water-look: Test an flachen NW-Mond (lights-mood)",
       "description": "[lane #17326, Merge b6cc90aa] Nach Rebase auf main schlug tests/render3d-water-look.test.ts 'moonDirOf liest LightsRig' fehl: main (Lane m11-render3d-lighting-mood) ersetzte den steilen Mock-Mond (-14,34,-10) durch den flachen NW-Moon MOON_DIR=(-0.8,0.3,-0.52). Beide Absichten erhalten: Water-Lane testet weiter Konsum+Normalisierung, Pin auf die aktuelle lights.ts-Richtung umgestellt. Abnahmekriterium: npx vitest run tests/render3d-water-look.test.ts grün, tsc --noEmit grün.",
-      "column": "doing",
+      "column": "done",
       "assignee": "merge-bot",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:27:33Z",
+          "by": "build",
+          "text": "doing → done: lane #17326, Merge b6cc90aa"
+        }
+      ],
       "created": "2026-11-29T04:25:59Z",
-      "updated": "2026-11-29T04:25:59Z"
+      "updated": "2026-11-29T04:27:33Z"
     }
   ]
 }
