@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19266,
+  "next": 19486,
   "cards": [
     {
       "id": 1,
@@ -31145,6 +31145,106 @@
       ],
       "created": "2026-11-29T09:46:44Z",
       "updated": "2026-11-29T10:11:44Z"
+    },
+    {
+      "id": 19482,
+      "title": "m11-render3d-elite-death-aux K1: SSOT lesen (events.ts, Elite-Kennzeichnung)",
+      "description": "src/sim/events.ts + Elite-Kennzeichnung der Sim lesen (docs/lanes/m11-render3d-pickups-gems-bind.md, src/render3d/simSource.ts defIndex/elite, simEventsBridge.ts). Kein Verhalten an Gameplay-Zahlen ändern. Abnahmekriterium: Befund in docs/lanes/m11-render3d-elite-death-aux.md festgehalten (wo trägt die Sim Elite, was passiert am DEATH-Delta).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:48:14Z",
+          "by": "build",
+          "text": "todo → doing: SSOT-Lektüre begonnen: src/sim/events.ts, simEventsBridge.ts, simSource.ts (elitePack-Spawns setzen ENEMY_FLAGS.elite), state.ts setFrom (Elite-Bit bleibt nach Tod erhalten)."
+        },
+        {
+          "at": "2026-11-29T10:48:50Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Befund in docs/lanes/m11-render3d-elite-death-aux.md (commit dc1497c8). Kern: SimEvent.aux existiert, SPAWN trägt Elite schon, DEATH schreibt aux=0 (Ansatzpunkt); Elite-Bit überlebt den Tod, Bridge snapshottet je Slot."
+        },
+        {
+          "at": "2026-11-29T10:58:09Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (ses_dd90ebc1bffeIGEFCSLSwlpvBE): keine Kritik, keine Should-Findungen. Commit dc1497c8."
+        }
+      ],
+      "created": "2026-11-29T10:47:56Z",
+      "updated": "2026-11-29T10:58:09Z"
+    },
+    {
+      "id": 19483,
+      "title": "m11-render3d-elite-death-aux K2: events.ts optionales aux am DEATH-Event",
+      "description": "SimEventRing.pushDeath bekommt optionalen elite-Parameter (default false) → DEATH-Event trägt aux=1 bei Elite, sonst 0. Rückwärtskompatibel: ohne Elite bitgleich zu bisher (aux=0). Abnahmekriterium: tsc --noEmit grün, Bestandsverhalten unverändert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:48:52Z",
+          "by": "build",
+          "text": "todo → doing: events.ts: pushDeath bekommt optionalen elite-Parameter."
+        },
+        {
+          "at": "2026-11-29T10:49:13Z",
+          "by": "build",
+          "text": "doing → review: K2 done (commit 36c017c0): pushDeath(tick,index,x,y,elite=false) → aux=elite?1:0; tsc grün; ohne Elite bitgleich (Bestandsaufrufer unverändert)."
+        },
+        {
+          "at": "2026-11-29T10:58:09Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS: Rückwärtskompatibilität belegt (Bestands-Tests unverändert grün, 24+ Aufrufer auf Default). Commit 36c017c0."
+        }
+      ],
+      "created": "2026-11-29T10:47:56Z",
+      "updated": "2026-11-29T10:58:09Z"
+    },
+    {
+      "id": 19484,
+      "title": "m11-render3d-elite-death-aux K3: simEventsBridge Passthrough + gepinnter Test",
+      "description": "simEventsBridge.ts leitet Elite-Markierung 1:1 als aux am DEATH-Event durch (keine Interpretation, Elite-Snapshot je Slot wie prevX/prevY). Gepinnter Test tests/sim-death-aux.test.ts: Elite-DEATH trägt aux=1, Normal-DEATH aux=0, Bestands-Events bitgleich. Abnahmekriterium: Test rot auf Vorher-Stand, grün nach Fix; vitest run grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:10Z",
+          "by": "build",
+          "text": "todo → doing: Test zuerst (rot auf Vorher-Stand), dann Bridge-Passthrough."
+        },
+        {
+          "at": "2026-11-29T10:51:53Z",
+          "by": "build",
+          "text": "doing → review: K3 done (commit 5c0194db): gepinnter Test war rot auf Vorher-Stand (Elite-DEATH aux=0, 2 FAILs); Bridge trägt prevElite-Snapshot und reicht aux 1:1 durch; D6-Erwartung auf neuen Vertrag aktualisiert (Elite-Tod aux=1). 46 Tests grün, tsc grün."
+        },
+        {
+          "at": "2026-11-29T10:58:09Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS: Snapshot aller Pfade abgedeckt, Worst-Case-Test (Flag-Byte genullt), Hot Path allokationsfrei. Commit 5c0194db."
+        }
+      ],
+      "created": "2026-11-29T10:47:56Z",
+      "updated": "2026-11-29T10:58:09Z"
+    },
+    {
+      "id": 19485,
+      "title": "m11-render3d-elite-death-aux K4: Probe scripts/m11-death-aux-probe.mjs",
+      "description": "Probe: Sim-Lauf (gebündelte echte Klassen via rolldown) mit Elite-Tod und Normal-Tod, Ausgabe der rohen DEATH-Events. Abnahmekriterium: node scripts/m11-death-aux-probe.mjs endet rc=0 und zeigt Elite-DEATH aux=1, Normal-DEATH aux=0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:52:19Z",
+          "by": "build",
+          "text": "todo → doing: Probe bündelt echte Sim-Klassen via rolldown (kein esbuild im Repo), synthetischer SoA-Lauf Elite+Normal-Tod."
+        },
+        {
+          "at": "2026-11-29T10:54:17Z",
+          "by": "build",
+          "text": "doing → review: K4 done (commit 29c9d323): Probe rc=0 – Elite-DEATH aux=1 (index 0), Normal-DEATH aux=0 (index 1); Belegausgabe roher DEATH-Events. npm test 3670/3670 grün, npm run build grün."
+        },
+        {
+          "at": "2026-11-29T10:58:09Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS: Probe rc=0, kein Worktree-Leftover. Nit (akzeptiert): rolldown-Pfad versionsbrittle. Commit 29c9d323."
+        }
+      ],
+      "created": "2026-11-29T10:47:56Z",
+      "updated": "2026-11-29T10:58:09Z"
     }
   ]
 }

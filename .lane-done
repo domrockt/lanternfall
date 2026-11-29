@@ -1,0 +1,13 @@
+Lane m11-render3d-elite-death-aux — abgeschlossen (2026-11-29)
+
+Ziel: Elite-Bonus (2 große Kristalle) braucht ein aux-Kennzeichen am DEATH-Event; die Sim ist die SSOT.
+
+Ergebnis:
+- src/sim/events.ts: pushDeath(tick, index, x, y, elite = false) → DEATH-Event trägt aux = elite ? 1 : 0. Ohne Elite bitgleich zum Vorher-Stand (alle Bestandsaufrufer auf Default, Bestands-Tests unverändert grün).
+- src/render3d/simEventsBridge.ts: prevElite-Uint8Array-Snapshot je Slot (Vorallokation, kein Hot-Path-Alloc); DEATH-Delta reicht das Elite-Bit 1:1 als aux durch (keine Interpretation); Import-Guard erhalten.
+- tests/sim-death-aux.test.ts (gepinnt): Elite-DEATH aux=1, Normal-DEATH aux=0, Bestands-Events bitgleich, Determinismus, Import-Guard. Rot auf Vorher-Stand belegt (2 FAILs vor Bridge-Fix). D6 im Bestandstest auf neuen Vertrag aktualisiert.
+- scripts/m11-death-aux-probe.mjs: rolldown-Bundle der echten Klassen, synthetischer SoA-Lauf — Elite-DEATH (index 0) aux=1, Normal-DEATH (index 1) aux=0, rc=0.
+
+Belege: npm test 3670/3670 grün; npx tsc --noEmit grün; npm run build grün; Probe rc=0. Reviewer-PASS (Subagent, keine kritischen/Should-Findungen). Commits: dc1497c8 (#19482), 36c017c0 (#19483), 5c0194db (#19484), 29c9d323 (#19485), 6b49914d (Abnahme-Doku).
+
+Offener Punkt (Folge-Karte, fremder Claim): v1-Pfad src/scenes/Run.ts:350 könnte e.elite ebenfalls durchreichen (Default hält bitgleich); Konsum des aux-Bits (Elite-Bonus-Pickups) in eigener Karte src/render3d/pickups.ts — bewusst NICHT in dieser Lane angefasst.
