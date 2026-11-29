@@ -39,11 +39,50 @@ Dateien (Disponent): `src/render3d/propsGltf.ts`, `scripts/m11-glb-parallel-load
 
 ## K2 — Implementierung (Overlap-Verbrauch) (#21805)
 
-(folgt)
+- `src/render3d/propsGltf.ts` (einziger Diff, nur Lade-Pfad):
+  - `startGlbLoads(recipes)`: startet ALLE `loadGlb`-Aufrufe (11 Bindings + 4 Extras) SOFORT —
+    der bestehende `glbCache` wirkt als Inflight-Dedup (je Rezept genau ein Fetch+Parse, auch
+    über parallele Verbraucher hinweg).
+  - `build()`: der deterministische Build-Loop (sortierte TypeIds, dann Extras-Reihenfolge)
+    awaited nur noch die geteilten Promises — Fetch+Parse der 15 GLBs überlappen statt zu
+    serialisieren. Meshes/Status-Reihenfolge unverändert (kein Render-/Verhaltens-Change).
+  - `PropsStatus.failedLoads`: geschluckte Ladefehler werden GEZÄHLT (nicht still), deterministisch
+    (== `failed.length`, da je Typ/Extra genau ein Eintrag).
+- KEIN Diff an `main.ts` (Preload der ladezeit-v2-Lane bleibt unberührt) und KEIN Diff an
+  `props.ts`. Commit 13fc1f18.
 
 ## K3 — Gepinnte Tests (#21806)
 
-(folgt)
+- `tests/render3d-glb-parallel-load.test.ts` (4 Tests, Commit aafa49b1):
+  1. **Dedup + Inflight-Wiederverwendung:** zwei PARALLELLE `PropFieldGltf`-Verbraucher — je
+     Rezept-URL genau 1 fetch (15 URLs), beide `ready` mit identischem `loaded`-Umfang.
+  2. **Overlap:** Fetch-Stub mit Gate — alle 15 Fetches sind ANGESTARTET, bevor irgendein
+     Parse-Abschluss (sequenzieller Verbrauch hätte vor dem ersten Parse-Abschluss genau 1).
+  3. **Fehlerverhalten:** 15×404 → kein Wurf, `failedLoads == failed.length == 15`,
+     `glbInstances 0`, Fallback-Meshes belegen das Feld (v1-Lektion).
+  4. **Determinismus:** gleicher Fetch-Stub ⇒ bitgleicher Status-JSON (kein NaN/undefined).
+- Erfolgspfad über minimalen echten GLB-Buffer (Dreieck-Mesh), den `GLTFLoader.parseAsync`
+  wirklich parst — kein Mock des Loaders.
+- Bestehende gepinnte Props-Bindungs-Tests (u. a. mond-rim-Bindung) bleiben grün; Full-Suite
+  391 Dateien / 4120 Tests grün (K3), tsc rc=0, `npm run build` rc=0.
+
+## K5 — Lane-Abschluss (#21808)
+
+- **Ergebnis:** Vorher → Nachher (Median assets settled, Host-iGPU, gleiche Methode):
+  **2518 → 1602 ms (−36,4 %)**; gegenüber dem ladezeit-v2-Stand (2632 ms, nur Preload-Hebel)
+  **−39,2 %** — Ziel „≥ 5 %“ klar übertroffen. Gerät (Redmi Pad Pro, Adreno 710):
+  Median **7665 ms** vs. ladezeit-v2-Geräte-Nachher 8427 ms → **−9,0 %** zusätzlich.
+- **Hebel:** Overlap des Verbrauchs — der sequenzielle `await loadGlb`-Loop serialisierte
+  Fetch+Parse der 15 GLBs (~1,2 s Vorher-Befund ladezeit-v2); Preload (main.ts, unverändert)
+  macht die Fetches zu Cache-Treffern, der Overlap parallelisiert den Rest (Parse/Extraktion).
+- Belege: `~/games/.evidence/m11-render3d-glb-parallel-load/{vorher,nachher}-host.json`,
+  `nachher-device.json` (Renderer-String je Start; Host = Mesa Intel RPL-S, kein SwiftShader).
+- **Offene Punkte / Hinweise:**
+  - Pre-existing Konsolen-Shaderfehler (`THREE.WebGLProgram … 'vWorld'`, Fragment-Shader) auf
+    Host: außerhalb des Claims (Water/Post-Shader-Kette), Basis-Vorher-Beleg im K1-JSON.
+  - Geraete-APK fehlen 5 Prop-GLBs (404, identisch ladezeit-v2-Befund) — APK-Rebuild-Thema,
+    nicht Lade-Pfad.
+  - `startGlbLoads` bleibt modul-intern (kein Export nötig; Tests via fetch-Stub).
 
 ## K4 — Nachher-Messung (#21807)
 
@@ -71,4 +110,4 @@ Dateien (Disponent): `src/render3d/propsGltf.ts`, `scripts/m11-glb-parallel-load
 
 ## K5 — Lane-Abschluss (#21808)
 
-(folgt)
+abgeschlossen — siehe oben.

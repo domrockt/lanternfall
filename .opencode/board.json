@@ -36467,27 +36467,38 @@
       "id": 21807,
       "title": "m11-render3d-glb-parallel-load K4: Nachher-Messung Host + Vergleich (Ziel ≥ 5 % unter ladezeit-v2 2632 ms oder Begründung); Gerät nur wenn frei",
       "description": "Gleiche Methode wie K1: nachher-host.json mit Renderer-String nach ~/games/.evidence/m11-render3d-glb-parallel-load/. Ziel: Median assets settled messbar unter ladezeit-v2-Stand (≥ 5 % oder dokumentierte Begründung). Geraet via device-bridge NUR wenn frei (dom_playing respektieren, max. 3 Versuche, sonst ehrlich 'blocked'). Abnahme: Vergleichszahlen + 0 JS-Fehler, Karte-Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "jonas",
       "notes": [
         {
           "at": "2026-11-29T16:57:07Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Nachher-Messung"
+        },
+        {
+          "at": "2026-11-29T16:59:08Z",
+          "by": "build",
+          "text": "doing → review: K4: Host Median assets settled 2518→1602 ms (−36,4 %, Ziel ≥5 % klar übertroffen), Renderer Mesa Intel RPL-S im JSON. Gerät (1. Versuch, frei): 3/3 Kaltstarts, Median 7665 ms (Adreno 710) vs ladezeit-v2-Gerät 8427 ms → −9,0 %. 0 JS-Exceptions; 404-Konsolen = pre-existing APK-Inhaltslücke. Belege: ~/games/.evidence/m11-render3d-glb-parallel-load/{vorher,nachher}-{host,device}.json. Commit 602a8329."
         }
       ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:57:07Z"
+      "updated": "2026-11-29T16:59:08Z"
     },
     {
       "id": 21808,
       "title": "m11-render3d-glb-parallel-load K5: Lane-Doku (Vorher/Nachher + Hebel) + .lane-done",
       "description": "docs/lanes/m11-render3d-glb-parallel-load.md mit Vorher/Nachher, Hebel, Belegpfaden; Full-Suite + build grün; .lane-done im Worktree-Wurzelverzeichnis committen. Abnahme: tsc rc=0, npm test grün, npm run build rc=0, 0 JS-Fehler im Probe, Doku vollständig.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "jonas",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:59:08Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: Lane-Doku + .lane-done"
+        }
+      ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:53:55Z"
+      "updated": "2026-11-29T16:59:08Z"
     }
   ]
 }

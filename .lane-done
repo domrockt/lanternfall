@@ -1,0 +1,25 @@
+# Lane m11-render3d-glb-parallel-load — GLB-Verbrauch überlappen (Inflight-Dedup in propsGltf.ts)
+
+Sauberer Hebel aus m11-render3d-ladezeit-v2 (dort „Nicht gewählt“): die 15 Prop-GLB-Fetches
+wurden in PropFieldGltf SEQUENZIELL konsumiert (`await loadGlb` je Typ/Extra).
+
+Fix (K2, Commit 13fc1f18): `startGlbLoads` startet ALLE loadGlb-Aufrufe (11 Bindings + 4 Extras)
+sofort — der bestehende `glbCache` wirkt als Inflight-Dedup (je Rezept genau 1 Fetch+Parse, geteilt
+über parallele Verbraucher); der deterministische Build-Loop awaited nur die geteilten Promises.
+Geschluckte Ladefehler werden GEZÄHLT (`PropsStatus.failedLoads`). KEIN Diff an main.ts
+(Preload der ladezeit-v2-Lane bleibt aktiv) und props.ts; kein Render-/Verhaltens-Change.
+
+Messung (Median assets settled, Belege ~/games/.evidence/m11-render3d-glb-parallel-load/):
+- Host-iGPU (Mesa Intel RPL-S, je Start im JSON): Vorher 2518 ms → Nachher 1602 ms = −36,4 %
+  (ladezeit-v2-Stand 2632 ms → −39,2 %; Ziel ≥ 5 % klar übertroffen).
+- Geraet Redmi Pad Pro (Adreno 710, 1. Versuch, 3/3 Kaltstarts): Median 7665 ms vs.
+  ladezeit-v2-Geräte-Nachher 8427 ms = −9,0 % zusätzlich; Ziel < 15 s Kaltstart weiter unterschritten.
+
+Tests (K3, Commit aafa49b1): tests/render3d-glb-parallel-load.test.ts — 4 gepinnte Tests
+(Dedup je URL 1 fetch bei parallelen Verbrauchern, Overlap-Start aller 15 Fetches vor erstem
+Parse-Abschluss, 404 geschluckt+gezählt, bitgleicher Status). Full-Suite 391/391 Dateien,
+4120/4120 grün; tsc rc=0; npm run build rc=0; bestehende Props-Bindungs-Pins (u. a. mond-rim) grün.
+
+Hinweise: pre-existing Konsolen-Shaderfehler ('vWorld', außerhalb des Claims) und 5 fehlende
+Prop-GLBs im Geraete-APK (404) — beide im Vorher-Beleg dokumentiert, nicht Lade-Pfad.
+Karten: #21804–#21808, Doku: docs/lanes/m11-render3d-glb-parallel-load.md.
