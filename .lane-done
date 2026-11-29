@@ -1,0 +1,41 @@
+Lane m11-worldgen-props-v2 — W1-Fortsetzung, fertig (Karten #16207/#16208/#16209).
+
+Ziel: v2-Rezept-Sets (assets/world/moor-set.ts + ruins-set.ts, Typen aus prop-set.ts, nur
+gelesen) an die Prop-Platzierung angebunden. Fremde Claims unberührt:
+assets/recipes/props/** (m11-props-moor-recover) und src/worldgen/preview/** (m11-proto-sight)
+— git-diff-Leerlauf belegt.
+
+K1 (#16207, 86c84c46): Ist-Analyse in docs/lanes/m11-worldgen-props-v2.md — Rezept-Anbindung
+aus Vorgänger-Lane dokumentiert, Lücken identifiziert (SHADOW_HEIGHT_M/triangleBudget/
+TEXEL_DENSITY als Werte ungenutzt), Basis-Messung: moor ~47 Instanzen/7 520 Tri max je Chunk,
+ruins ~19/4 010 (Seed 4242); Seed 9001 dünner (weniger begehbare Maske).
+
+K2 (#16208, 74e3567d + Review-Fix e3925550) src/worldgen/props.ts:
+- castsShadow je Instanz: heightM · scale > SHADOW_HEIGHT_M (0,7 m, Leitfaden §7.2);
+  optionales Feld → PropInstance-Importeure breaking-frei.
+- Triangle-Load-Cap je Chunk: PROP_TRIANGLE_BUDGET_PER_CHUNK = 10 000 (hergeleitet:
+  250k sichtbar ÷ ~12 Chunks ÷ 2 Schattenpass); deterministisch wie die Instanz-Caps;
+  echte Sets max. 7 520 → Cap bindet nur bei pathologischen Rezepten (Test belegt).
+- SSOT-Reexport MAX_PROP_TRIANGLES/MAX_TREE_TRIANGLES/SHADOW_HEIGHT_M/TEXEL_DENSITY.
+- Review-Fix (reviewer-FAIL, berechtigt): triLoad lag in der Rezept-Schleife → Budget
+  wirkte je Rezept; jetzt Chunk-weit über alle Rezepte (Regression im K3-Test).
+- Kein Hand-Tuning-Loop: Budget als feste Herleitung dokumentiert.
+
+K3 (#16209, ef49f75c + Review-Fix 72ddd191) tests/worldgen-props-v2.test.ts neu, 7 Fälle:
+Same-Seed-Byteidentität 2 Seeds (4242, 9001) × je 2 Läufe × beide Sets; Rezept-Cap
+ceil(d·1.5) + Gesamt-Cap 128; Triangle-Budget hart+bindend inkl. Multi-Rezept-Regression
+(zwei Baum-Rezepte à 3000 → Chunk-Σ ≤ 10 000, zweites Rezept ohne Budget); Wasser-
+Ausschluss; castsShadow-Grenze beidseitig; Randkonsistenz (Σ Chunk == Feld, Prop in
+genau einem Chunk, negative Grenzen, Totalordnung).
+
+Messwerte/Belege: vitest worldgen-props-v2 7/7 (nach Review-Fix 20/20 mit props.test.ts);
+src/worldgen 22/22; tsc --noEmit rc=0; npm run build rc=0 (391 ms); Gesamtsuite 2903/2904 —
+einziger Fail sim-parity-guard ist der dokumentierte Playwright-Flake (isoliert 1/1 grün,
+kein props/worldgen-Bezug).
+scripts/terrain-coverage.mjs = Library-Modul (rc=0); PASS über tests/terrain-coverage.test.ts
+in der Suite. Determinismus-Beleg in der Lane-Doku. Kontrolleure: test-auditor **PASS**;
+reviewer zunächst FAIL (Triangle-Budget je Rezept — berechtigt), nach Fix e3925550 +
+Regression 72ddd191 Re-Review angefordert (Urteil in Board-Karte #16208/#16209).
+
+Hinweis: .opencode/board.json trägt Unicode-Escaping-Churn eines Fremd-Tools (vor Lane-Start
+schon lokal modifiziert) — bewusst NICHT mit den Karten-Commits gemischt.
