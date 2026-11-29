@@ -84,7 +84,57 @@ Sichtbeleg über die 4x/6x-Crops (art-director-Urteil in K4).
 
 ## K4 — Nachher-Probe + Abnahme (#20374)
 
-(folgt)
+Nachher-Lauf desselben Probe-Skripts gegen den K3-Build (dist enthält den Fix):
+`~/games/.evidence/m11-render3d-hud-dpr-stufen/hud-dpr-nach.json` +
+`hud-dpr-nach-dpr*.png` + `vergleich-nach-*-backing6x.png`. Abnahme-Kopien in
+git: `shots/abnahme/m11-hud-dpr-{vor,nach}-dpr*.png` (Full-Shots) und
+`shots/abnahme/m11-hud-dpr-vergleich-{vor,nach}-dpr*.png` (6x-nearest, gleiche
+Backing-Region je Paar).
+
+Skalierungskette nachher (gleiche Geometrie wie K1):
+
+| DPR | CSS-Stufe | device px je Backing-px | ganzzahlig? |
+|----:|----------:|------------------------:|:-----------:|
+| 1   | 1         | 1,0                     | ✅ (bitgleich zu vor) |
+| 1,5 | 0,667     | 1,0                     | ✅ |
+| 2   | 1         | 2,0                     | ✅ (bitgleich zu vor) |
+| 2,25| 0,889     | 2,0                     | ✅ |
+| 3   | 1         | 3,0                     | ✅ (bitgleich zu vor) |
+| 0,75| 1 (Legacy)| 0,75                    | (Legacy, siehe Offene Punkte) |
+
+Schärfe-Zahlen (Einmal-Auswertung `hud-dpr-auswertung.json` — Canvas-Offset
+mitgerechnet; das Probe-Skript selbst hatte zwei Messartefakte, siehe unten):
+„1“-Stem-Breiten je device-Zeile (Backing-Zeilen 3..6, Fenster x 23..28):
+
+- DPR 1,5: **vor** [3,2,2,2,2,2] (uneven 1 — fraktionales Sampling-Muster)
+  → **nach** [1,1,1] (uneven 0, identisch zur DPR-1-Baseline).
+- DPR 2/3: vor = nach (2/2/2 bzw. 3/3/3 — war bereits ganzzahlig, unverändert).
+- DPR 1: vor = nach (bitgleich).
+- uniqueColors im Glyph-Crop: 5 überall (pixelated erzeugt keine
+  Zwischenfarben — Bestätigung K1-Befund; Akzeptanz ≤ 8 erfüllt).
+
+Akzeptanzgrenzen (oben festgelegt): alle erfüllt — device-Stufe ganzzahlig für
+1/1,5/2/2,25/3, DPR 1 bitgleich, Stems an ganzzahligen DPRs unverändert,
+uniqueColors ≤ 8. DPR 0,75 bleibt Legacy (bewusst, siehe Offene Punkte).
+
+Trade-off dokumentiert: Bei DPR 1,5 ist das HUD jetzt device-exakt 1:1
+(≈ 67 % der Viewport-Kante statt 100 % bei fraktionaler 1,5×-Skalierung), bei
+DPR 2,25 ≈ 89 % (Stufe 2). Dafür sind alle Kanten crisp — gleiche Regel wie im
+DPR-1-Vertrag („kürzerer Fit, Rest als Rand“).
+
+Probe-Skript-Befund (Messartefakte, nicht Verhalten): (1) Der Stage ist
+flex-zentriert — bei CSS-Breite < Viewport liegt das HUD nicht mehr bei (0,0);
+die festen Crop-Koordinaten des Probe-Skripts treffen bei DPR 1,5/2,25 (nach)
+den Seitenhintergrund (uniqueColors 1). Die Werte stammen daher aus der
+Einmal-Auswertung mit Canvas-Offset. (2) `clientWidth` ist auf ganze CSS-px
+gerundet → devicePxPerBacking erscheint als 2,0004 statt exakt 2; die
+gerenderte device-Größe (round(css×dpr) = 2560 bei Backing 1280, Stufe 2) ist
+exakt. Beides für den Follow-up notiert; das Skript ist gemäß Mess-Skript-
+Regel (max. 2 Edit-Iterationen) nicht weiter poliert worden.
+
+art-director-Urteil: (folgt)
+reviewer-Urteil: (folgt)
+
 
 ## Offene Punkte
 
