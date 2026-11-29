@@ -23114,34 +23114,61 @@
       "id": 15592,
       "title": "m11-kael-figures K2: Submit + Render in der Asset-Schmiede",
       "description": "EIN Submit via assetforge.py submit assets/recipes/kael.json; auf done warten. Bei Run-Error KEIN zweiter Submit (Lane-Regel) — Befund als Bedarfsmeldung in ~/games/.dispatch/requests.md. Abnahme: Job-ID + Status in Lane-Doku, Belege nach ~/games/.evidence/m11-kael-figures/.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-28T23:27:11Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Submit assets/recipes/kael.json, genau EIN Submit."
+        },
+        {
+          "at": "2026-11-29T00:04:35Z",
+          "by": "build",
+          "text": "doing → done: Commit 2475509b: Job 20261128-232718-kael-c87d done 264s, 1 Submit, kein Worker-Fail, px 280, Belege ~/games/.evidence/m11-kael-figures/."
         }
       ],
       "created": "2026-11-28T23:26:36Z",
-      "updated": "2026-11-28T23:27:11Z"
+      "updated": "2026-11-29T00:04:35Z"
     },
     {
       "id": 15593,
       "title": "m11-kael-figures K3: Kontakt-/View-Shots + art-director-Urteil",
       "description": "Eigenes Probe-Skript scripts/m11-kael-figure-probe.mjs (Muster scripts/qa-640-sheets.py / Mira-Lane-Belege) erzeugt >=4 Views als PNG nach shots/m11-kael-figures-*; art-director-Urteil (Note 1-5, PASS ab 4) schriftlich einholen und in Lane-Doku belegen.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:57:15Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Probe-Shots erzeugt (contact + 4 Views @3x + 56px-Sim), art-director-Urteil wird eingeholt."
+        },
+        {
+          "at": "2026-11-29T00:04:38Z",
+          "by": "build",
+          "text": "doing → done: Commit 714c51f9: Probe-Shots in shots/abnahme/ + art-director FAIL Note 3,5 schriftlich (nur Kriterium 4 FAIL)."
+        }
+      ],
       "created": "2026-11-28T23:26:36Z",
-      "updated": "2026-11-28T23:26:36Z"
+      "updated": "2026-11-29T00:04:38Z"
     },
     {
       "id": 15594,
       "title": "m11-kael-figures K4: Mängel fixen oder Freigabe dokumentieren + .lane-done",
       "description": "Belegte Mängel: Rezept-Nachzug (falls Lane-Budget) oder Freigabe/Bedarf dokumentieren in docs/lanes/m11-kael-figures.md; git status --ignored prüfen, .lane-done mit Zusammenfassung + Messwerten committen.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:04:38Z",
+          "by": "build",
+          "text": "todo → doing: K4: deterministische Albedo-Retouch (rote Haut-Patches → Haut-Rampe, Speckle-Cluster tilgen) im Probe-Skript, 56px-Sim, art-director Re-Check."
+        },
+        {
+          "at": "2026-11-29T00:29:28Z",
+          "by": "build",
+          "text": "doing → done: Commit 7d5a4291: M1-M3-Retouch (kein Neu-Render), art-director final PASS Note 4,2 schriftlich; Abnahme-Shots in shots/abnahme/, Belege in ~/games/.evidence/m11-kael-figures/."
+        }
+      ],
       "created": "2026-11-28T23:26:36Z",
-      "updated": "2026-11-28T23:26:36Z"
+      "updated": "2026-11-29T00:29:28Z"
     }
   ]
 }

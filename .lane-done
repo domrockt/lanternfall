@@ -1,0 +1,20 @@
+Lane m11-kael-figures — Kael als 3D-Figur in der Asset-Schmiede (Präzedenz Mira r2/r3). Abschluss 2026-11-29.
+
+Ergebnis: Kael-Sheet abgenommen — art-director final **PASS Note 4,2** (K1 Kapuze PASS, K2 Identität PASS,
+K3 56-px-Lesbarkeit PASS, K4 Dichte nach Retouch PASS, K5 Sheet-Konsistenz PASS 5).
+
+Karten (alle done): #15591 Rezept-Diff nach Mira-r3-Muster (geometrische Kapuzen-Klauseln, Gesicht flat/no
+speckles, Laterne fest + no dangling objects, px 512) · #15592 Submit 20261128-232718-kael-c87d
+(1 Submit, done 264 s, kein Worker-Fail, Sheet px 280 = identisch Kael-v2-Referenz) · #15593 Probe-Shots
+(scripts/m11-kael-figure-probe.mjs: contact + 4 Views @3x nearest + 56-px-Sim) + 1. Abnahme FAIL 3,5 ·
+#15594 M1-M3-Retouch ohne Neu-Render (rote Gesichtspatches → Haut-Median/Erosion; Side-Mottling #4D2214
+per Exact-Key-Paintover auf Gesichts-/Leder-Rampe, 0 Rest-Px) + 2. Re-Check FAIL 3,7 + final PASS 4,2.
+
+Belege: shots/abnahme/m11-kael-figures-*.png (im Repo), ~/games/.evidence/m11-kael-figures/ (Sheets,
+result.json, Vorher/Nachher-Albedo). Lane-Doku: docs/lanes/m11-kael-figures.md.
+
+Offene Punkte (nicht diese Lane): Schmiede-px-Drift 512→280 (Lead-Hebel sheet_post/blender_pixel_sheet);
+Haut-Noise entsteht im Render-Schritt (Deaktivator auf Doms PC würde Retouch überflüssig machen);
+optionaler Polish: Oliv-Schattencluster Row-2-Profile (nicht spielskalierungssichtbar).
+
+Commits: e49bc840 (#15591) → c187b31e/2475509b (#15592) → 93e8e02e/714c51f9 (#15593) → efed6dd4/9e313d12/7d5a4291 (#15594). Board #15591-#15594 alle done.
