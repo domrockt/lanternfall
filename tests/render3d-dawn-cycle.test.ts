@@ -15,7 +15,7 @@
  * Verbindliche Werte (EINMAL festgelegt, kein Suchlauf): DAWN_EXPOSURE 1,20,
  * Tint amber. Dawn-lumaMean-Korridor [105, 125] wird K5 per Probe belegt.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   clampSimSeconds,
   DAWN_EXPOSURE,
@@ -30,6 +30,13 @@ import {
   simSecondsFromTick,
 } from "../src/render3d/daynight";
 import { SIM_TICK_HZ, SIM_TICK_STEP } from "../src/sim/clock";
+
+vi.stubGlobal("document", {
+  createElement: (tag: string) =>
+    tag === "canvas"
+      ? { width: 0, height: 0, getContext: () => null }
+      : {},
+});
 
 /** Ampel der Kurve an diskreten Punkten (Hilfsfunktion, test-only). */
 function exposureAt(t: number): number {
@@ -116,5 +123,109 @@ describe("daynight Kurve — Stetigkeit/Monotonie (K4: kein Flackern)", () => {
     expect(Math.abs(slopeStart)).toBeLessThan(Math.abs(slopeMid) * 0.01);
     expect(Math.abs(slopeEnd)).toBeLessThan(Math.abs(slopeMid) * 0.01);
     expect(slopeMid).toBeGreaterThan(0);
+  });
+});
+
+/** Renderer-Stub (nur Aufzeichnung, Muster tests/render3d-night-exposure.test.ts). */
+function makeFakeRenderer() {
+  const targets: unknown[] = [];
+  return {
+    fake: {
+      setRenderTarget(rt: unknown) { targets.push(rt); },
+      clear() {},
+      render() {},
+    },
+    targets,
+  };
+}
+
+/** Uniform-Zugriff wie im Muster (compositeQuad ist privat). */
+async function compositeUniforms() {
+  const { PostPipeline } = await import("../src/render3d/post");
+  const { fake } = makeFakeRenderer();
+  const post = new PostPipeline(fake as unknown as import("three").WebGLRenderer, 64, 48);
+  const u = (post as unknown as { compositeQuad: { mesh: { material: { uniforms: Record<string, { value: unknown }> } } } })
+    .compositeQuad.mesh.material.uniforms;
+  return { post, u };
+}
+
+describe("daynight Kurve — Sim-Uhr-Bindung bitgleich (K4, fixer Seed)", () => {
+  it("simSecondsFromTick ist EXAKT die SimBindSource.animTime()-Formel (tick/60 + alpha·1/60)", () => {
+    expect(SIM_TICK_HZ).toBe(60);
+    expect(SIM_TICK_STEP).toBe(1 / 60);
+    // Minute 28 (Probe-Bedingung Nacht): 100800 Ticks.
+    expect(simSecondsFromTick(100800, 0)).toBe(1680);
+    // Rundenende: 108000 Ticks.
+    expect(simSecondsFromTick(108000, 0)).toBe(1800);
+    // Alpha-Rest des letzten Frame-Ticks (wie advance() in simSource.ts).
+    expect(simSecondsFromTick(107999, 0.5)).toBeCloseTo(107999 / 60 + 0.5 / 60, 15);
+  });
+
+  it("Gleiche Tickfolge (fixer Seed) → bitgleiche Samples (Object.is je Feld)", () => {
+    const runA: import("../src/render3d/daynight").DayNightSample[] = [];
+    const runB: import("../src/render3d/daynight").DayNightSample[] = [];
+    const outA: import("../src/render3d/daynight").DayNightSample = { exposure: 0, tintR: 1, tintG: 1, tintB: 1, dawnK: 0 };
+    const outB: import("../src/render3d/daynight").DayNightSample = { exposure: 0, tintR: 1, tintG: 1, tintB: 1, dawnK: 0 };
+    for (let tick = 100000; tick <= 108000; tick += 137) {
+      for (const alpha of [0, 0.25, 0.5]) {
+        const s = simSecondsFromTick(tick, alpha);
+        runA.push({ ...dayNightInto(s, outA) });
+        runB.push({ ...dayNightInto(s, outB) });
+      }
+    }
+    expect(runA.length).toBe(runB.length);
+    for (let i = 0; i < runA.length; i++) {
+      expect(Object.is(runA[i].exposure, runB[i].exposure)).toBe(true);
+      expect(Object.is(runA[i].tintR, runB[i].tintR)).toBe(true);
+      expect(Object.is(runA[i].tintG, runB[i].tintG)).toBe(true);
+      expect(Object.is(runA[i].tintB, runB[i].tintB)).toBe(true);
+      expect(Object.is(runA[i].dawnK, runB[i].dawnK)).toBe(true);
+    }
+  });
+});
+
+describe("PostPipeline-Wiring (K3/K4): Uniform aus der Sim-Uhr", () => {
+  it("Ohne Host-Hook (Tests/Node): nach render() Nacht bitgleich — uExposure 0,85, uTint (1,1,1)", async () => {
+    const { post, u } = await compositeUniforms();
+    post.render(new (await import("three")).Scene(), new (await import("three")).Camera());
+    expect(u.uExposure.value).toBe(NIGHT_EXPOSURE);
+    expect(u.uExposure.value).toBe(0.85);
+    const tint = u.uTint.value as { x: number; y: number; z: number };
+    expect(tint.x).toBe(1);
+    expect(tint.y).toBe(1);
+    expect(tint.z).toBe(1);
+    post.dispose();
+  });
+
+  it("Mit Sim-Uhr-Hook animTime()=1800: nach render() Dawn-Endwerte (uExposure 1,2, uTint amber)", async () => {
+    vi.stubGlobal("window", { __lf3d: { simSource: { animTime: () => 1800 } } });
+    try {
+      const { post, u } = await compositeUniforms();
+      post.render(new (await import("three")).Scene(), new (await import("three")).Camera());
+      expect(u.uExposure.value).toBe(DAWN_EXPOSURE);
+      const tint = u.uTint.value as { x: number; y: number; z: number };
+      expect(tint.x).toBe(DAWN_TINT_R);
+      expect(tint.y).toBe(DAWN_TINT_G);
+      expect(tint.z).toBe(DAWN_TINT_B);
+      post.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("Mit Sim-Uhr-Hook animTime()=1680 (Minute 28, Probe-Bedingung): exakt Nacht", async () => {
+    vi.stubGlobal("window", { __lf3d: { simSource: { animTime: () => 1680 } } });
+    try {
+      const { post, u } = await compositeUniforms();
+      post.render(new (await import("three")).Scene(), new (await import("three")).Camera());
+      expect(u.uExposure.value).toBe(0.85);
+      const tint = u.uTint.value as { x: number; y: number; z: number };
+      expect(tint.x).toBe(1);
+      expect(tint.y).toBe(1);
+      expect(tint.z).toBe(1);
+      post.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
