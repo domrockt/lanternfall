@@ -86,10 +86,13 @@ const EXPOSURE_GATE_HI = 0.33;
 
 /**
  * uTime-Quelle für die animierte Körnung (m11-render3d-post-tsec K1):
- * explizit übergebene Sim-Sekunden (tSec) gewinnen — 0 bleibt 0 (`??`, nicht
- * `||`); ohne Argument (oder NaN/∞) gilt die bisherige Wanduhr, damit der
- * Aufruf `post.render(scene, camera)` bitgleich zum Stand WITHOUT tSec bleibt
- * (kein Verhalten-Change ohne Argument). Rein testbar (K3).
+ * Quell-Rangfolge je Stufe: explizites tSec-Argument > main-Lane-Messwert
+ * (hostTSec, K2) > Wanduhr. Ein Stufenwert zählt nur, wenn er eine endliche
+ * Zahl ist — 0 bleibt 0 (`??`-Semantik), NaN/∞ überspringen die Stufe (ein
+ * NaN-Argument bei gültigem Messwert liefert also den Messwert, nicht die
+ * Wanduhr). Ohne irgendeinen Sim-Zeit-Wert gilt die bisherige Wanduhr, damit
+ * der Aufruf `post.render(scene, camera)` bitgleich zum Stand ohne tSec
+ * bleibt (kein Verhalten-Change ohne Argument). Rein testbar (K3).
  */
 export function resolvePostTimeSeconds(
   tSec: number | undefined,

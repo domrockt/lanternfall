@@ -35,6 +35,11 @@ describe("resolvePostTimeSeconds — tSec-Signatur (K1)", () => {
     expect(resolvePostTimeSeconds(0, 999, WALL)).toBe(0);
   });
 
+  it("NaN als Argument schlägt nur die eigene Stufe aus — gültiger Host-Messwert gewinnt", () => {
+    expect(resolvePostTimeSeconds(Number.NaN, 600, WALL)).toBe(600);
+    expect(resolvePostTimeSeconds(10, Number.NaN, WALL)).toBe(10);
+  });
+
   it("fehlendes Argument ohne Messwert → Wanduhr-Fallback", () => {
     expect(resolvePostTimeSeconds(undefined, undefined, WALL)).toBe(1234.5678);
   });
