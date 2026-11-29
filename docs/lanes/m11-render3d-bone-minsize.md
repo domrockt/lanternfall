@@ -62,11 +62,34 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
 - `tests/render3d-bone-minsize.test.ts`: Kern-Größe ≥ 4 px an game-Distanz (Berechnung aus
   Konstanten, Canvas-Stub-Muster); Nachbar-Details (clod, mushlight) unverändert.
 
-## K4 — art-director-Sichtung (#TBD)
+## K4 — art-director-Sichtung (#17894)
 
-- After-Shots (game-Distanz Nah-Ausschnitt) + Pixel-Messung; daneben Klumpen-Farbton-Frage
-  (Offener Punkt 2 ground-detail) NUR beurteilen und belegen (Mud-Tint liegt in
-  worldfield.ts und ist NICHT Teil dieser Lane — Bedarfsmeldung falls nötig).
+- **After-Messung** (gleicher Probe, `--label after`, unter Mess-Sperre): Kern an
+  game-Distanz (dist 14) **3 px → 5 px** (brightCount 7 → 17), bestes Sample s2
+  (gleiche Pose wie before — direkt vergleichbar). Renderer Mesa Intel RPL-S
+  (gültig). Instanzen bitgleich: tuft 1950 / pebble 1207 / leaf 541 / clod 895 /
+  mushlight 102 / bone 528 = identisch zum Vorher-Lauf (Seed 1234 deterministisch).
+- Belege `~/games/.evidence/m11-render3d-bone-minsize/`: `boneminsize-after.json`,
+  `boneminsize-{before,after}-game-s2.png`, 4× nearest Vergleich
+  `boneminsize-before-after-4x.png` (links before, rechts after — Kern deutlich
+  größer/körperhafter). Abnahme-Bild in git: `shots/abnahme/m11-render3d-bone-minsize-abnahme-4x.png`.
+- **art-director-Sichtung: PASS** (2026-11-29):
+  - **Kern ≥ 4 px an game-Distanz: PASS** — before 3 px / after 5 px (brightCount 7 → 17);
+    in der 4×-Vergößerung elongierte Knochenform mit hellem Kern + Grau-Schattierung,
+    klar als „Knochen-artiges Objekt“ identifizierbar. Note 4 = genau die Zielqualität
+    („borderline-klein, aber identifizierbar“), auslieferbar. Eigene 8×-Schnitte des
+    Kontrolleurs als Zusatzbeleg (`zz-bone-{before,after}-8x.png` im Evidence-Ordner).
+  - **Nebeneffekt-Check: PASS** — 528 Bone-Instanzen im Feld als unauffällige weiße
+    Striche, kein „Riesen-Knochen“, keine Konkurrenz zu Gegnern/Pilzlicht; Posen im
+    before/after-Vergleich bitgleich (48.13/48.29, 49.39/45.87, 45.00/44.95).
+  - **Klumpen-Farbton (Offener Punkt 2 ground-detail, nur beurteilt): kein FAIL, keine
+    Änderung an worldfield.ts nötig** — emberOrange-Lichtkante liest sich weiterhin
+    warm („Herbstlaub-/Glut-Orange“), aber moderat gesättigt und als konsistente warme
+    Akzent-Familie mit dem Pilz-Schein stimmig im Bild. Hinweis des Kontrolleurs: beim
+    ersten Moor-Nacht-Shot erneut ansehen (neue Beobachtung, kein Befund).
+  - Nicht-blockierende Anmerkung: `core.nah` (dist 7.5) misst 0 px, weil die
+    Fallback-Props die Nah-Posen verdecken (Sample-Mismatch, s. K1) — das geforderte
+    Kriterium „game-Distanz“ ist belegt.
 
 ## K5 — Doku + Abschluss (#TBD)
 
