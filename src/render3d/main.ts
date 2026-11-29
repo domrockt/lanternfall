@@ -159,7 +159,21 @@ export const CAM_SETUP: Record<CamName, CamSpec> = {
   // docs/lanes/m11-render3d-kamera-zielbild.md).
   game: { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 },
   closeup: { dist: 7.5, tiltDeg: 36, fov: 25, lift: 0.8 },
-  overview: { eye: [126, 92, 134], target: [48, 0, 48], fov: 26 },
+  // K1 (Lane m11-render3d-main-overview-framing, Karte #22541): das Feld ist
+  // mit dem Kulisse-Merge (956ba54b) 96 → 128 m gewachsen; die alte Framing
+  // (dist 148,6, fov 26) fasst nur ~69 m Feldtiefe (Vorher-Probe hardMin
+  // −4,13 NDC, Void 1,48 %). Der Kulisse-Lane-Patch (eye [117.8,138.6,123.2],
+  // fov 42) schneidet die Nah-Feldecke weiterhin ab (Auge fast senkrecht über
+  // (128,128) — Pitch ~89,5° passt nie in 42°, Probe hardMin −0,79). Sweep
+  // (scripts/m11-render3d-overview-framing-probe.mjs, Tabelle in
+  // ~/games/.evidence/m11-render3d-main-overview-framing/sweep.json):
+  // Achsen-Blick (Blickrichtung −x, breite 16:9-Achse trägt die Feldbreite)
+  // fov 55 / eye [136,100,64] / target [78,0,64] — alle 4 Feldkanten im
+  // Frustum (min Margin 0,087 NDC), Kronen-/Klippenring drin, D 123 m →
+  // Distanznebel 0,62 (alte Übersicht: 0,74). Nur die 2 Nah-Band-Ecken des
+  // Totwalds liegen unter dem Frame — die Barriere an der Nahkante ist im
+  // Bild, dahinter Außenboden/Nebel (keine Leere).
+  overview: { eye: [136, 100, 64], target: [78, 0, 64], fov: 55 },
   shore: { eye: [26.9, 26, 81.6], target: [32.6, 0, 57.6], fov: 26 },
   ground: { eye: [40.3, 3.2, 49.9], target: [52.8, 0.6, 57.6], fov: 26 },
 };

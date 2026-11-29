@@ -67,3 +67,36 @@ Feldecke (fog 1,0). Gegner-Billboards bleiben ≥ 3 px ohne Floor-Eingriff:
 projPx(0,72 m, ~123 m, 720, fov 55) ≈ 4,5 px (billboardMinScreenFactor = 1,
 Grenze greift erst < 3 px — Pin tests/render3d-billboard-fern.test.ts bleibt
 unberührt, er pinnt Literale).
+
+## K2 — Kern-Fix (#22541)
+
+`CAM_SETUP.overview` in src/render3d/main.ts: `eye [136,100,64]`,
+`target [78,0,64]`, `fov 55` (Begründungskommentar direkt am Eintrag). Das ist
+eine belegte Abweichung vom Kulisse-Lane-Patch (fov 42/eye [117.8,138.6,123.2]):
+dessen Frame schneidet die Nah-Feldecke weiterhin ab (K1 Befund 1). Die
+fov-42-Spalte des Sweeps zeigt: vollständige Feldabdeckung wäre erst bei
+D ≈ 147 m (Achse) bzw. 200 m (Diagonale, fog 1,0) möglich — fov 55/123 m ist
+in der Nebel-Lage BETTER als die alte akzeptierte Übersicht (148,6 m).
+
+**Diff-Check (Bitgleichkeit):** der Diff an main.ts berührt ausschließlich den
+`overview`-Eintrag (+ Kommentar). Der Spiel-Pfad (`game`/`closeup`, Spieler-
+Kamera) liest andere Einträge; `overview` wird nur über
+`__lf3d.sight.setCamera("overview")` gesetzt (Beleg-/Probe-Pfad).
+`npx tsc --noEmit` grün; `tests/render3d-billboard-fern` + `render3d-kamera-
+zielbild` 22/22 grün.
+
+**Nachher-Messung (`after-overview-1280.{png,json}`, `after-overview-960.*`):**
+hardMin **+0,07** NDC (alle 8 Feldpunkte im Frustum, min px-Randabstand ≈ 25 px
+bei 720p), bandIn 5/8, dist 123,2 m. `borderLeere: ok` — alle 8 Bildrand-
+Strahlen treffen Boden (y=0/-6,5 Außenboden) bei ≤ 241,5 m < Far-Plane 300 und
+innerhalb ±600 m Außenboden-Ausdehnung (worldfield VOID_FLOOR_EXTENT_M):
+**geometrisch kann kein Hintergrundpixel sichtbar sein.**
+
+**Void-Metric nur supporting:** `voidPct` 4,44 % @1280 vs. 0,70 % @960 — an
+denselben NDC-Positionen misst 1280 srgb(11,16,26), 960 srgb(17,30,53). Echter
+Hintergrund (ClearColor nightDeep durch Post) wäre auflösungsunabhängig
+identisch; die dunklen Flächen sind die dunkel getönten Totwald-Silhouetten
+(Backdrop-Quads, worldfield „Jenseits"), die bei der 960-Downskalierung mit den
+helleren Nebellücken verschmelzen. Gleiches Lehrexperiment wie kulisse-Lane
+K4 („das Metric kann Void nicht isolieren") — die 0-px-Abnahme bleibt
+Geometrie-Test (borderLeere) + Sichtprüfung (K4).

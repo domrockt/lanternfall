@@ -74,6 +74,45 @@ function project(p, eye, basis, fovDeg, aspect) {
   };
 }
 
+/** 0-px-Leere, geometrisch geprüft (kulisse-Lane K4: Farb-Metriken können
+ *  Void nicht isolieren — die dunkle Totwald-Silhouette liegt farblich neben
+ *  nightDeep). Alle 8 Bildrand-Strahlen (4 Ecken + 4 Kantenmitten) müssen
+ *  innerhalb der Far-Plane (300 m) auf Boden (y=0 Feld / y=−6,5 Außenboden)
+ *  treffen und innerhalb der Außenboden-Ausdehnung (±600 m) liegen — sonst
+ *  zeigt der Pixel Hintergrund. Alle Frame-Strahlen sind abwärtsgerichtet
+ *  (oberster RandstrahlPitch > 0, da Blickpitch > vertikales halbes fov). */
+function borderCoverage(eye, target, fov, aspect) {
+  const basis = camBasis(eye, target);
+  const tv = Math.tan((fov * Math.PI) / 360);
+  const th = tv * aspect;
+  const dirs = [];
+  for (const [nx, ny] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const d = vec.norm(vec.add(vec.add(basis.f, vec.scale(basis.r, nx * th)), vec.scale(basis.u, ny * tv)));
+    dirs.push({ nx, ny, d });
+  }
+  const out = [];
+  let ok = true;
+  for (const { nx, ny, d } of dirs) {
+    if (d[1] >= -1e-6) { out.push({ nx, ny, hit: "aufwärts", ok: false }); ok = false; continue; }
+    // erster Bodenkontakt: y=0 (Feld/Band) und y=−6,5 (Außenboden) — der
+    // frühste Treffer zählt (Wand/Krone stehen dazwischen, verkleinern die
+    // Distanz nur).
+    let best = null;
+    for (const y of [0, CLIFF_BOTTOM]) {
+      const t = (y - eye[1]) / d[1];
+      const p = vec.add(eye, vec.scale(d, t));
+      const inExtent = Math.abs(p[0] - 64) <= VOID_FLOOR_EXTENT_M && Math.abs(p[2] - 64) <= VOID_FLOOR_EXTENT_M;
+      if (inExtent && (best === null || t < best.t)) best = { t, p: [p[0], y, p[2]] };
+    }
+    const hitOk = best !== null && best.t < FAR_PLANE;
+    if (!hitOk) ok = false;
+    out.push({ nx, ny, tM: best ? +best.t.toFixed(1) : null, hit: best ? best.p.map((v) => +v.toFixed(1)) : null, ok: hitOk });
+  }
+  return { ok, rays: out };
+}
+
+const VOID_FLOOR_EXTENT_M = 600; // worldfield.ts Z. 818
+
 /** Prüfpunkte: Feld-Ring (harte Abnahme), Kronen-/Klippenring (harte Abnahme —
  *  Rand-Kulisse muss lesbar bleiben), Kulisse-Band +12 m (weich: so viel wie
  *  geometrisch möglich, ohne die Kamera in die Distanznebel-Waschlage zu
@@ -246,11 +285,14 @@ async function render(label, widths) {
       }, b64);
 
       const geo = evaluate(cam.eye, cam.target, cam.fov, width / height);
+      const border = borderCoverage(cam.eye, cam.target, cam.fov, width / height);
       const json = {
         label, width, height, renderer: rendererString,
         cam, aspect: width / height,
         hardMinNDC: +geo.hardMin.toFixed(3), bandIn: `${geo.bandIn}/8`,
         bandMinNDC: +geo.bandMin.toFixed(3),
+        borderLeere: border.ok ? "ok (alle 8 Randstrahlen treffen Boden < 300 m)" : "FAIL",
+        borderRays: border.rays,
         distCenterM: +geo.D.toFixed(1), fogAtCenter: +(geo.D / 200).toFixed(3),
         voidPx, voidPct: +((100 * voidPx) / (width * height)).toFixed(3),
         perPoint: geo.perPoint, jsErrors: errors.splice(0),
