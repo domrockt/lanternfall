@@ -195,7 +195,6 @@ try {
     );
   }
 
-  // Kontaktbogen: REF-minute25 | 1280×720 | 2560×1600 (ImageMagick, wenn da).
   // Kontaktbogen: REF-minute25 | 1280×720 | 2560×1600 — vertikal gestapelt
   // (je 800 px Breite), ImageMagick wenn vorhanden.
   if (existsSync(REF)) {
@@ -222,6 +221,12 @@ try {
 } finally {
   if (browser) await browser.close().catch(() => {});
   vite.kill("SIGTERM");
+  // Nit (Reviewer): kurz auf Exit warten, kein Vite-Orphan.
+  await new Promise((res) => {
+    if (vite.exitCode !== null) return res(undefined);
+    const t = setTimeout(() => res(undefined), 2000);
+    vite.once("close", () => { clearTimeout(t); res(undefined); });
+  });
 }
 
 result.pass =

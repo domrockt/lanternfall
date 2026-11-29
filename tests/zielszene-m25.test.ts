@@ -56,8 +56,11 @@ describe("zielszene m25 layout — seed-fest (K3)", () => {
     expect(l.enemies.length).toBe(300);
     for (const e of l.enemies) {
       const d = Math.hypot(e.x - l.hero.x, e.z - l.hero.z);
-      // Radius 4,0 ± Jitter 1,5; Walkable-Nudge kann nur VERKLEINERN.
-      expect(d).toBeGreaterThanOrEqual(ZIELSZENE_M25_RADIUS_M - ZIELSZENE_M25_RADIUS_JITTER_M - 0.01);
+      // Radius 4,0 ± Jitter 1,5. NUR Obergrenze gepinnt: der Walkable-Nudge
+      // (Halbierung Richtung Held, bis 8 Schritte) kann die Distanz
+      // verkleinern — eine Untergrenze ist von der Implementierung nicht
+      // garantiert (Reviewer-Nit). Ober-/Untergrenze der VERTEILung pinnt
+      // stattdessen die Seed-Bitgleichheit (2-Lauf-Test).
       expect(d).toBeLessThanOrEqual(ZIELSZENE_M25_RADIUS_M + ZIELSZENE_M25_RADIUS_JITTER_M + 0.01);
     }
   });

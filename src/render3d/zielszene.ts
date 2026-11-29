@@ -611,6 +611,11 @@ export function createZielszeneRenderer(mode: "ref" | "m25" = "ref"): void {
   // die 15er-Referenz-Szene bleibt ohne FX — Rückwärts-Pflicht).
   const m25Layout = mode === "m25" ? (layout as ZielszeneM25Layout) : null;
   const fx = m25Layout ? new FxLayer(scene, new SimEventRing(64)) : null;
+  // TTL-Gate je Evo-Signatur (Reviewer-Fix): letzte Spawn-Zeit (fx-Sekunden)
+  // + TTL des Plans — neu wird nur gespawnt, wenn die EIGENE TTL abgelaufen ist.
+  const evoLastSpawn: number[] = m25Layout ? m25Layout.evoSignatures.map(() => Number.NEGATIVE_INFINITY) : [];
+  const evoTtl: number[] = m25Layout ? m25Layout.evoSignatures.map(() => 0) : [];
+  let fxTime = 0;
 
   const biomeScratch = new Float32Array(3);
 
@@ -625,16 +630,26 @@ export function createZielszeneRenderer(mode: "ref" | "m25" = "ref"): void {
     lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
     billboards.update(sim, lights.lantern.position, 0);
 
-    // m25: 6 Evo-Signaturen persistent — JEDE Frame neu gespawnt über den
+    // m25: 6 Evo-Signaturen persistent — TTL-gegate Spawns über den
     // BESTEHENDEN Vertrag (weaponVfxPlan + spawnWeaponFx, kein Edit an
-    // fx.ts/weaponsVfx.ts): age wird vor jedem update() auf 0 zurückgesetzt,
-    // die Signatur glüht damit konstant (frozen Szene, Verlöschen startet
-    // nie). Feste Spawn-Reihenfolge + fester Salt ⇒ deterministisch.
+    // fx.ts/weaponsVfx.ts). Reviewer-Fix 2026-11-29: ein Spawn JEDE Frame
+    // belegt jeweils den NÄCHSTEN Quad-Slot (Cursor-Rotation) und stapelte
+    // jede Signatur ~21× additiv im 128er-Puffer = künstliches White-out.
+    // Jetzt: neu nur, wenn die EIGENE TTL (plan.ttl = deathLifetime)
+    // abgelaufen ist — live bleiben ~6-12 Quads, der Cursor läuft erst nach
+    // 128 Spawns (≫ 10 s) um und trifft dann längst abgelaufene Slots.
+    // Die Signatur verlischt linear über die TTL (2D-Semantik) und glüht
+    // beim Respawn wieder auf. Feste Reihenfolge + fester Salt ⇒ deterministisch.
     if (fx && m25Layout) {
+      fxTime += dt;
       for (let i = 0; i < m25Layout.evoSignatures.length; i++) {
+        if (fxTime - evoLastSpawn[i] < evoTtl[i]) continue;
         const e = m25Layout.evoSignatures[i];
         const plan = weaponVfxPlan(e.id);
-        if (plan) fx.spawnWeaponFx(plan, e.x, e.z, i + 1);
+        if (!plan) continue;
+        fx.spawnWeaponFx(plan, e.x, e.z, i + 1);
+        evoLastSpawn[i] = fxTime;
+        evoTtl[i] = plan.ttl;
       }
       fx.update(dt, camera);
     }

@@ -22,8 +22,10 @@ Effekten/Evolutionen unter Last): jede spätere Karte misst gegen DIESELBE Szene
   (`WEAPON_VFX_IDS` gefiltert auf `evolution=true` → phoenix, wrath_pendulum,
   eternal_winter, thorn_storm, thunder_seal, soul_beacon). Konsumiert wird nur
   `weaponVfxPlan()` + `FxLayer.spawnWeaponFx()` — **fx.ts/weaponsVfx.ts NICHT editiert**
-  (belegt durch m11-render3d-weapon-fx-zielbild). Persistenz: die 6 Signaturen werden
-  JEDE Frame neu gespawnt (age-Reset vor `fx.update()` ⇒ konstanter Glow, frozen Szene).
+  (belegt durch m11-render3d-weapon-fx-zielbild). Persistenz: TTL-gegate Spawns —
+  jede Signatur wird erst wieder gespawnt, wenn ihre EIGENE TTL (deathLifetime)
+  abgelaufen ist; sie verlischt linear über die TTL und glüht beim Respawn wieder
+  auf (Reviewer-Fix, siehe Ist-Befunde).
 - **Rückwärts-Pflicht erfüllt:** bestehende Szene/Exporte bitgleich unangetastet —
   `buildZielszeneLayout()`/`createZielszeneSource()` unverändert, FX-Ebene nur im
   m25-Modus, `?zielszene=1` verhält sich exakt wie vorher
@@ -39,9 +41,10 @@ Effekten/Evolutionen unter Last): jede spätere Karte misst gegen DIESELBE Szene
 - **Kontaktbogen** gegen `Wissen/zielbild/REF-minute25.png` (REF | 1280×720 | 2560×1600).
 - Renderer-Pflicht: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` —
   kein SwiftShader (Beleg im JSON).
-- Läufe run1 + run2: **rc=0, 0 JS-Fehler, 300 gerendert, 6/6 Evo sichtbar**,
-  Inventar + Evo-Sichtbarkeit über die Läufe bitgleich (Luma schwankt erwartbar
-  99,70 ↔ 99,82 durch uTime-Flackern in Echtzeit — Layout/Counter sind seed-fest).
+- Läufe run1 + run2 (vor Reviewer-Fix) und fix1 + fix2 (nach Fix): **rc=0, 0 JS-Fehler,
+  300 gerendert, 6/6 Evo sichtbar**, Inventar + Evo-Sichtbarkeit über die Läufe bitgleich
+  (Luma schwankt erwartbar ±0,5 durch uTime-Flackern in Echtzeit — Layout/Counter sind
+  seed-fest). Baseline-Bezug: **fix2** (nach dem Reviewer-Fix).
 
 ## K3 — Gepinnter Test (tests/zielszene-m25.test.ts, 10/10 grün)
 
@@ -63,17 +66,20 @@ Effekten/Evolutionen unter Last): jede spätere Karte misst gegen DIESELBE Szene
   `-1280x720.png`, `-2560x1600.png`, `-kontaktbogen.png`.
 - Abnahme-Shots (im Repo): `shots/abnahme/m11-zielszene-m25-{1280x720,2560x1600,kontaktbogen}.png`.
 
-## Ist-Befunde (Baseline, NICHT im Korridor — bewusst IST-Stand)
+## Ist-Befunde (Baseline, fix2 — NICHT im Korridor, bewusst IST-Stand)
 
-1. **Evo-Glow-Überlagerung:** die 6 additiven Glow-Quads (3–4 m Kantenlänge aus
-   `WEAPON_VFX_EVO_SIZE_PX`) bei Radius 2,6–3,4 m überlagern zu einem gemeinsamen
-   White-out links des Helden (~25 % Bildfläche) — die einzelnen Signaturen sind
-   geometrisch sichtbar (6/6 Frustum-Treffer), aber visuell nicht trennbar. Genau
-   hier setzen die Lesbarkeits-Karten an (Hebel: FX-Größen/Staffelung/Trennbarkeit).
-2. **Held-Figur** weiterhin nicht verdrahtet (nur Laterne/Licht — wie die Referenz-Szene;
+1. **Reviewer-Fix (TTL-gegate Spawn):** der erste Stand spawnte jede Evo-Signatur
+   JEDE Frame — `spawnWeaponFx` belegt jeweils den NÄCHSTEN Quad-Slot (Cursor-Rotation),
+   jede Signatur lag dadurch ~21× additiv im 128er-Slot-Puffer ⇒ künstliches White-out
+   (~25 % Bildfläche), Luma 99,8. Nach Fix (Respawn erst nach eigener TTL): lineare
+   Einzel-Glows, **Luma 74,4 (1280×720) / 73,2 (2560×1600) — jetzt im Zielbild-Korridor
+   50–75**. Lehre für Folge-Karten: Overdraw-Stapelung auf Mobile-GPUs ist der dominante
+   Hebel, nicht die Glow-Größe.
+2. **Trennbarkeit der Evo-Signaturen:** die 6 Signaturen sind geometrisch sichtbar
+   (6/6 Frustum-Treffer) und überlagern nach dem Fix nur noch gering — die pulsierende
+   Einzel-Trennbarkeit (2D-`shape` bleibt planar) ist der Hebel der Lesbarkeits-Karten.
+3. **Held-Figur** weiterhin nicht verdrahtet (nur Laterne/Licht — wie die Referenz-Szene;
    hero.ts fremd geclaimed).
-3. **Luma-Mittel** 99,8 (1280×720) / 101,8 (2560×1600) — deutlich über dem
-   Zielbild-Korridor 50–75 der 15er-Szene, Hauptanteil Evo-Glow-White-out.
 
 ## Grenzen / Offene Punkte
 
