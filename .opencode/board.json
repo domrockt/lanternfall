@@ -32639,17 +32639,22 @@
       "id": 20374,
       "title": "m11-render3d-hud-dpr-stufen K4: Nachher-Probe + Lane-Doku + Abnahme",
       "description": "Probe nachher laufen lassen (shots/abnahme/m11-hud-dpr-nach-*, Vorher/Nachher-Vergleich), Schärfe-Zahl im Lane-Dokument, art-director-Urteil >= 4/5 im Lane-Doku vermerkt, offene Punkte, .lane-done + Commit. AC: 5 DPR-Shots mit Vorher/Nachher, build+tests grün, git status --ignored ohne eigene Reste.",
-      "column": "doing",
+      "column": "done",
       "assignee": "ui-dev",
       "notes": [
         {
           "at": "2026-11-29T13:19:19Z",
           "by": "build",
           "text": "todo → doing: K4 angenommen: Nachher-Probe (dist aus K3-Build enthält den Fix), Vorher/Nachher-Shots nach shots/abnahme/m11-hud-dpr-*, art-director-Urteil, Lane-Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-29T13:27:12Z",
+          "by": "build",
+          "text": "doing → done: K4 fertig: Abschluss-Commit 9a74333c (#20374), WIP 76f6f72d. Nachher: device-Stufen 1/1/2/2/3 für DPR 1/1,5/2/2,25/3 (0,75 Legacy), Stem-Muster DPR 1,5 [3,2,2,2,2,2]→[1,1,1], DPR 1/2/3 bitgleich. art-director PASS 4,5/5 (Nachbesserung Welt-Letterbox erledigt: shots/abnahme/m11-hud-dpr-welt-dpr1,5.png — Welt+HUD exakt gleiche device-Rect [320,200,1280,800]). reviewer PASS (main.ts-Diff leer, GAME.md 0 Zeilen, Suite 356/3787 grün). .lane-done committet. Lane abgeschlossen."
         }
       ],
       "created": "2026-11-29T13:10:31Z",
-      "updated": "2026-11-29T13:19:19Z"
+      "updated": "2026-11-29T13:27:12Z"
     }
   ]
 }
