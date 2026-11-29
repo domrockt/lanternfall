@@ -89,5 +89,53 @@ Grenze (b) nach dem Fix: 2304² = 1,125 × 2048² = **+12,5 % über der Leitfade
 dokumentierte Lead-Abweichung (siehe oben, Entscheidung 2026-11-29T08:47Z); Grenze (a)
 weiterhin weit erfüllt (28,31 MB = 14,7 % von 192 MB).
 
-*(K3 art-director-Sichtprüfung, K4 Abschluss folgen unten.)*
+## K3 — art-director-Sichtprüfung (Karte #18868)
+
+Kontakt-Shots je Block (Probe `--force-block`, `node scripts/m11-atlas-reabnahme-probe.mjs
+--blocks 0-29 --prefix shots/abnahme/m11-atlas-cell96 --out ~/games/.evidence/m11-atlas-cell96/`,
+pass:true): 30 Shots `shots/abnahme/m11-atlas-cell96-block{N}-force-block{N}.png` (git,
+Abnahme-Belege) + 30 Zell-Truth-PNGs `~/games/.evidence/m11-atlas-cell96/zelltruth-block{N}.png`
+(2× nearest, Blockgröße aus der gemessenen Textur abgeleitet).
+
+**art-director-Urteil: PASS** (Subagent, 2026-11-29; vollständiges Protokoll in dessen
+Abschlussbericht, Zusammenfassung hier):
+- 9 Kontaktschuße geprüft (0, 5, 10, 13 Rezept; 14, 18, 20, 22, 26, 29 Sheets), 3× nearest
+  vergrößert, gegen die 128px-Reabnahme-Referenzen (`shots/abnahme/m11-atlas-reabnahme-*`).
+- **Weltgröße = heightM, nicht CELL — belegt:** `billboards.ts` skaliert über `heightM`
+  (`scale.set(h,h,h)`); on-screen-Größen in allen Vorher/Nachher-Paaren unverändert. Kein
+  Skalenfaktor nötig (K3-Prüfkriterium erfüllt).
+- Zell-Truth alle 30 Blöcke (programmatisch Alpha-Extents + 5 visuell): kein neues Clipping,
+  keine Nachbarblutung; on-screen lesbar (Silhouetten, Augen, Besatz erhalten).
+- Block 20 (Kapuze bündig an Zelloberkante) und Reihe-3-Befunde sind im abgenommenen
+  128px-Stand identisch — keine 96px-Regression.
+
+**Nebenbefund (fremde Lane, kein Kartenwechsel):** `public/v2/enemies/voidcaller/atlas.png`
+Reihe 3 (gespiegeltes W) ist LEER (0 px alpha>32) — Erbfehler des voidcaller-r2-Assets aus
+`m11-atlas-rezeptbakes-reabnahme` (auch im alten 512²-PNG und in deren abgenommener
+Zelltruth block29 vorhanden, kein 96px-Defekt). Folge: Voidcaller bei facing 3/7 unsichtbar
+(alpha<0.5 discard). Als Bedarf in `/home/ai/games/.dispatch/requests.md` gemeldet.
+
+## K4 — Abweichungs-Notiz Grenze (b) + Abschluss (Karte #18869)
+
+**Grenze (b) „einzelner Atlas ≤ 2048²“ (V2-HD2D-Leitfaden §10):** Nach dem Fix 2304² =
+1,125 × 2048² = **+12,5 % über der Schwelle** — bewusste, dokumentierte Lead-Abweichung
+(Entscheidung 2026-11-29T08:47Z, siehe oben). Grenze (a) Gesamt-Texturspeicher ≤ 192 MB:
+28,31 MB = **14,7 % Auslastung** (Vorher 26 %). GL_MAX_TEXTURE_SIZE 8192 (Adreno 710) weit
+entfernt. **Re-Trigger:** Die Geräte-Gegenprobe (TCL TV, Android) kann diese Entscheidung
+neu triggern — dann wäre der nächste Hebel der Shader-Flip-Layoutumbau (3 Richtungs-Reihen
+statt 4, Reihe 3 = gespiegelte Reihe 1) mit allen 30 Blöcken als Ziel.
+
+| K | Kriterium | Beleg | Urteil |
+|---|---|---|---|
+| K1 | Vorher/Nachher mit Probe-Skript (RPL-S, kein SwiftShader): 2304², ≤ 28,4 MB, Δ ≥ −20 MB, 0 JS-Fehler | `probe-vorher.json` (50,33 MB), `probe-nachher.json` (28,31 MB, pass:true), Screenshots in `~/games/.evidence/m11-atlas-cell96/` | ✅ ERFÜLLT |
+| K2 | tsc rc=0, build rc=0, Test render3d-atlas-humanoid grün, Gesamt-Suite grün in EINEM Lauf | tsc rc=0; build rc=0 (2×: Vorher-Baseline, nach Fix); Suite 3543/3544 in EINEM Lauf — einziger FAIL = toad-Dreiecksbudget, VORHER-FAIL der fremden Lane `m11-toad-triangle-budget` (Stash-Gegenprobe auf HEAD belegt, nicht weggerechnet: derselbe FAIL vor und nach der Änderung) | ✅ (Rest-FAIL nicht lane-verursacht) |
+| K3 | art-director: lesbar in-Szene UND in Weltgröße unverändert; Kontakt-Shots je geändertem Typ | PASS (oben), 30 Shots `shots/abnahme/m11-atlas-cell96-*`, Weltgröße an heightM belegt | ✅ |
+| K4 | Lane-Doku mit Vorher/Nachher + Abweichungs-Notiz; Abschluss mit .lane-done | diese Datei, Commit mit `.lane-done` | ✅ |
+
+Belege-Zusammenfassung (außerhalb git, überlebt Worktree-Abbau): `~/games/.evidence/m11-atlas-cell96/`
+— probe-vorher.json, probe-nachher.json, probe-blocks-0-29.json, atlas-3072-simbind-vorher.png,
+atlas-2304-simbind-nachher.png, zelltruth-block0..29.png. Probe-Skripte (Werkzeuge, je 1
+Edit-Iteration): `scripts/m11-atlas-vram-probe.mjs` (`--edge`), `scripts/m11-atlas-reabnahme-probe.mjs`
+(Blockgröße aus Textur). Ableitung (Werkzeug): `~/tmp/m11-render3d-atlas-cell96/derive-cell96.py`.
+
 
