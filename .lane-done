@@ -1,0 +1,28 @@
+# Lane m11-render3d-billboard-scale-fix — Status (Versuch 3, 2026-11-29)
+
+Ziel: F3-Skalierungsfehlverdacht im Billboard-Pfad belegen und fixen.
+
+Ergebnis:
+- K1 #19529 done+PASS: Probe scripts/m11-billboard-scale-probe.mjs (Headless-iGPU,
+  Mesa Intel RPL-S) entkräftet die F3-Verdachte gegen billboards.ts. Root Cause:
+  src/render3d/simSource.ts mirrorRenderView mappt view.type über atlasRowForDef
+  (Legacy-Mock 0/1/2) statt defIndex-Passthrough — alle 1024 Instanzen rendern
+  bog_rat (Block-Histogramm {"3":1024}); Skeleton-Zelle füllt 0,914 ihrer Atlas-
+  Zelle, Mikro-Render 70 px vs. 82,9 px erwartet (kein Faktor 10 im Billboard-Pfad).
+  Belege: ~/games/.evidence/m11-render3d-billboard-scale-fix/ (probe-vorher.json,
+  probe-vorher-with/without.png).
+- K3 #19531 done+PASS: tests/render3d-billboard-scale.test.ts (3/3 grün) pinnt
+  Atlas-SSOT (skeleton=Typ 6, Block 18, 1,1 m) + Sim-Sicht-Vertrag; Vorher-Rot
+  belegt (test-vorher-rot.log). Kontrolleure: test-auditor PASS (Full-Suite 3702
+  Tests grün, tsc rc=0), reviewer PASS (Scope sauber).
+- K2 #19530 / K4 #19532 blocked (fremd geclaimt): Fix ist die Eine-Zeile-Änderung
+  in simSource.ts (v.type[i] = defIndex, ENEMY_TYPE_NONE → 0). Owner-Lane
+  m11-render3d-simsource-humanoid-spawn hat den Fix bereits committed
+  (K2 356346ff, jetzt simSource.ts Z. 689; K3 f5274038) — Merge in main steht
+  aus. simSource.ts ist nicht mein Claim, merge/rebase/checkout fremder Branches
+  verboten.
+- Nach dem Merge (Nachfolge in docs/lanes/… Versuch-3-Abschnitt): gepinnten Test
+  auf positive Pins umstellen, Nachher-Probe + shots/abnahme/m11-billboard-scale-*,
+  Merge-Karte misst Kamera-Zielbild-Bänder (Held 8-10 %, Gegner 6-8 %) erst danach.
+- Versuch 3: tsc rc=0, eigene Suite 3/3 grün, Board-Notizen aktualisiert, keine
+  Edits außerhalb des Claims. Lane endet hier — Blocker hat Owner und committeden Fix.
