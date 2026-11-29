@@ -74,6 +74,34 @@ Probe-Iterationszähler (Regel Mess-Skripte): 2 Korrekturen an der Probe-Verdrah
 (Tick-Explosion 14550 → Pulse-Shot war post-despawn; frame() wird jetzt nur von run() getrieben).
 Beide sind Harness-Fixes, keine Werte-Tuning-Loops.
 
+## K5 (#17587) — Abnahme
+
+- **Tore:** `npm run build` rc=0 (Log `~/tmp/m11-render3d-chest-stage-build.log`), Suite
+  3216/3216 in 300 Dateien grün (`~/tmp/m11-render3d-chest-stage-vitest.log`),
+  Probe 6/6 Tore PASS (siehe K3/K4).
+- **Abnahme-Shots (git):** `shots/abnahme/m11-render3d-chest-stage-closed.png`,
+  `shots/abnahme/m11-render3d-chest-stage-open-pulse.png` (Lauf-Belege außerhalb des Repos in
+  `~/games/.evidence/m11-render3d-chest-stage/`).
+- **art-director-Sichtnotiz:** **PASS 4/5** (siehe unten; Ziel ≥ 4/5 erreicht).
+
+## art-director-Sichtnotiz
+
+**PASS — 4/5** (Sichtprüfung 2026-11-29, 3 PNG in `~/games/.evidence/m11-render3d-chest-stage/`,
+Ziel ≥ 4/5 erreicht). Befund des Kontrolleurs:
+
+- Silhouette/Lesbarkeit: geschlossen wie offen eindeutig als Truhe lesbar (Deckel/Bänder/
+  Schloss/Leuchtkante); Moment (Deckel-Kippung + Strahl + Glow-Puls) ohne Erklärung verständlich.
+- Keine Rotations-/Clipping-Artefakte, Despawn sauber (keine Leichen-Instanz, keine Rest-Pixel).
+- Kann-Anmerkungen (keine Blocker, backlog-polish):
+  1. Weißer Glanz-Block auf der geschlossenen Deckelfront: das ist der Rezept-Part
+     „lanternWhite (Glanz auf Deckel, emissive)“ aus chest.json (Quelle m11-pickups-recipes,
+     Rezept hier nur konsumiert) — wirkt im Solo-Shot wie ein Artefakt; ggf. Rezept-Anpassung
+     oder Abstand-Kamera in einer Folge-Lane.
+  2. Metallbänder im closed-State auf blaugraue Toon-Stufen heben (dunkelste Stufe kippt auf
+     Schwarz; open-State korrekt grau) — Toon-Clamp-Politur.
+  3. open-State: Holzfarbe kippt mit lanternWhite-Stufe 3 ins Rosabeige — Palette-Check im
+     Toon-Shader; dezentes Band-Detail auf der Deckel-Innenseite.
+
 ## Follow-up (backlog, nicht diese Lane)
 
 - main.ts-Verkabelung (ChestStage + FxLayer hinter `?sim=bind`) folgt nach den render3d-Bind-
