@@ -181,8 +181,11 @@ export function bossBannerTopOffset(safe?: Partial<SafeAreaInsets>): number {
 
 /** Banner-Maße (Reviewer-Befund: keine Inline-Offsets). */
 export const BOSS_PLATE_H = 12;
-/** Titel-Oberkante relativ zur Platte (Platte 12 hoch, Glyph 7 → 5 + 7 = 12). */
-export const BOSS_TITLE_DY = 5;
+/** Titel-Oberkante relativ zur Platte. 12-px-Platte, Glyph 7: DY 5 war
+ * bodenbündig (art-director R2); DY 4 = Margins 4:1 (art-director R3 FAIL:
+ * klebt an der Oberkante) → 3 = optische Zentrierung (oben 3/unten 2, typografisch
+ * ½ px über der geometrischen Mitte — korrekt für Cap-Text ohne Descender). */
+export const BOSS_TITLE_DY = 3;
 export const BOSS_BAR_H = 12;
 /** Block-Oberkante relativ zur Bar (Bar-Innenraum 1..11, Block 4 hoch). */
 export const BOSS_BLOCK_DY = 6;

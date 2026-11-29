@@ -70,10 +70,41 @@ Umsetzung in `src/render3d/hud.ts`:
 - `npx tsc --noEmit` rc=0.
 
 ## K3 — Optik: „KAEL"-Zentrierung + Kerning (#17913)
-(folgt)
-
-## K4 — Guard-Test (#17914)
-(folgt)
+- **1-px-/Vertikalzentrierung (2 Runden art-director):** `BOSS_TITLE_DY` 5 → 4 in
+  `src/render3d/hud.ts` (Platte 12 px, Glyph 7: vorher bodenbündig oben 5/unten 0).
+  art-director **R3: FAIL 3,7/5** — DY 4 = Margins 4:1, „KAEL" klebte an der Oberkante;
+  Vorgabe: DY 3 (oben 3/unten 2 = optische Zentrierung, typografisch ½ px über der
+  geometrischen Mitte, korrekt für Cap-Text ohne Descender). Umgesetzt: `BOSS_TITLE_DY = 3`.
+  Nur Text-Layout, keine Farben/Phasen.
+- **Kerning „KA|EL" geprüft** (echtes GLYPHS-Raster, Advance 6, Glyph 5):
+  Beleg `~/games/.evidence/m11-render3d-hud-safe-banner/k3-kerning.json` — leere Spalten
+  zwischen Nachbar-Glyphen je Zeile: K|A min 1, A|E min 1, E|L min 1 → **keine Kollision,
+  gleichmäßiges Kerning** (uniformer 1-px-Spalten-Abstand im Zeilenkörper), kein Fix nötig.
+  art-director R3: Kerning/Lesbarkeit 5,0/5.
+- **Abnahme-Shots (960×540, über echter 3D-Welt via m11-render3d-hudboss-probe):**
+  `shots/m11-render3d-hud-safe-banner-announce-960x540.png` (Platte + „KAEL" + Countdown),
+  `shots/m11-render3d-hud-safe-banner-active-960x540.png` (Platte + HP-Blöcke); Kopien in
+  `~/games/.evidence/m11-render3d-hud-safe-banner/`. Probe pass=true (12/12 Kombis,
+  auditHudOps leer, 0 Überlappungen). Die vom Probe überschriebenen fremden
+  `shots/abnahme/m11-render3d-hud-boss-banner-*.png` wurden per `git checkout --` restauriert
+  (nicht meine Claims).
+- **Fremd-Touch begründet (Disponent):** eine Zeile in `.gitignore`
+  (`!shots/m11-render3d-hud-safe-banner-*`) — ohne Whitelist sind meine claim-listigen
+  Abnahme-Shots nicht commitbar (`shots/*` global ignoriert); sonst keine Fremd-Datei
+  angefasst.
+- `npx tsc --noEmit` rc=0.
+- **art-director-Sichtung (Verlauf):** R3 FAIL 3,7/5 (DY 4 = Margins 4:1, Oberkanten-Kleber)
+  → DY 3 umgesetzt → R4 **FAIL 3,1/5 mit berechtigtem Belegketten-Einwand**: die Shots
+  belegten noch den alten DY=5-Stand — Ursache war KEIN Cache, sondern ein Pipeline-Fehler
+  dieser Lane (nach dem Probe-Lauf wurde `git checkout -- shots/abnahme/` ausgeführt und
+  damit die frischen Shots durch die committeten alten Stände ersetzt, BEVOR sie kopiert
+  wurden). Belegkette repariert (Probe rc=0/pass, erst Kopie, dann Restaurierung der fremden
+  shots/abnahme-Dateien), eigene Pixel-Messung als Evidenz
+  (`~/games/.evidence/m11-render3d-hud-safe-banner/k3-dy3-pixelmessung.json`: beide Phasen
+  Tinte y 66–79 Device, Gap oben 6/unten 4 Device-px = 3/2 logisch, Tinten-BBox x 936–981
+  identisch zu allen Runden) → **R4: PASS 4,7/5** (Zentrierung 4,7, Kerning 5,0, Rest 4,6).
+  Feldnotiz des art-director (NICHT diese Lane): Welt hinter dem HUD helles Tagesgrün statt
+  Moor/Nacht — bei der nächsten Welt-/Licht-Karte gegen v2-Kriterien prüfen.
 
 ## Offene Punkte (geführt, NICHT von dieser Lane gelöst)
 1. **main.ts-Verkabelung:** gehört der wartenden Lane `m11-render3d-scene-abnahme` — dort
