@@ -45,7 +45,8 @@ import {
  * - Humanoid-Sheets (Schmiede-8×8-Kontaktbögen → 512²-Blöcke): alle 16.
  * Fehlschlagender Einzel-Sheet → Mock-Fallback (Vertrag: kein Crash).
  */
-const SHEET_CLASSES: { classId: string; heightM: number }[] = [
+/** Sim-Typ → Klasse (Export für K4-Test: deterministische Zuordnung SSOT). */
+export const SHEET_CLASSES: { classId: string; heightM: number }[] = [
   // K2: Familien-Vertreter
   { classId: "ghoul", heightM: 1.1 },
   { classId: "cultist", heightM: 1.1 },
@@ -73,7 +74,8 @@ const RECIPE_CLASS_IDS = [
   "bat", "reaper_bat", // flieger-w2
 ];
 
-const TYPE_CLASS_IDS: (string | null)[] = ENEMY_LIST.map((e) =>
+/** Typ → Klasse (Index = defIndex): Export für K4-Test (Zuordnungs-SSOT). */
+export const TYPE_CLASS_IDS: (string | null)[] = ENEMY_LIST.map((e) =>
   SHEET_CLASSES.some((s) => s.classId === e.id) || RECIPE_CLASS_IDS.includes(e.id)
     ? e.id
     : null,
