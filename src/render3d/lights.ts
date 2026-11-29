@@ -84,10 +84,13 @@ const LANTERN_FLICKER_AMP = 0.16;
  *  Near-White-Tor ≤ 4,16 % bleibt). Lane m11-render3d-boden-licht-zielbild
  *  (Dom 09:45Z „Held darin klar sichtbar, nicht überstrahlt“): 0,95 → 0,62 und
  *  0,9 → 0,8 — ZIELBILD: Laternen-Kern ≈ 4 % Bildbreite; der BODEN-Kreis kommt
- *  jetzt aus dem Terrain-Shader (worldfield.ts LANTERN_GROUND_RADIUS_M = 1,6 m,
- *  vorher: 12-m-Term = Flutlicht) — der Sprite ist nur noch die Quelle. */
-const GLOW_SIZE = 0.62;
-const GLOW_OPACITY = 0.8;
+ *  jetzt aus dem Terrain-Shader (worldfield.ts LANTERN_GROUND_RADIUS_M, vorher:
+ *  12-m-Term = Flutlicht) — der Sprite ist nur noch die Quelle.
+ *  Art-director R1 (K3, FAIL „Held = Glow-Blob“): 0,62 → 0,42 und 0,8 → 0,6 —
+ *  der Kern darf die Held-Silhouette nicht auffressen (Rest-Lesbarkeit hängt
+ *  an der Kamera-Lane m11-render3d-kamera-zielbild, Held ~1,4 % → 8-10 %). */
+const GLOW_SIZE = 0.42;
+const GLOW_OPACITY = 0.6;
 /** Laternen-Körper (Silhouette): Kantenlänge (m) — klein gegen den Glow. */
 const BODY_SIZE = 0.32;
 /** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —

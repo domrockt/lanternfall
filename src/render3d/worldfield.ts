@@ -193,7 +193,12 @@ export const TORF_TINT = {
   mossMinWeight: 0.32, // Splat-Moos-Gewicht ab dem eine Insel liest
   mossMaxWeight: 0.62,
   mossMix: 0.7, // Insel-Tint-Anteil (0,3 Rest = torfiger Grund schimmert durch)
+  mossGrassWeight: 0.3, // Gras-Anteil (vW0.w) im Insel-Erkennungsterm
 } as const;
+
+/** Warm-Mix der Laterne im Toon-Ramp (ZIELBILD lit #a96e3b–#c48041, R/B ≈ 2,7):
+ *  R-Stange hoch, B-Kanal abgesetzt — Unbelichtet-Seite ist MOON_GROUND_TINT. */
+export const LANTERN_WARM_TINT = [1.35, 1.0, 0.58] as const;
 
 /** Mond-Anteil im Toon-Ramp-Warm-Mix (unbelichteter Grund): NEUTRAL-leicht-warm
  *  statt blau (0.85/0.95/1.1) — das Torf-Tonziel trägt die Farbe, der Mond darf
@@ -206,6 +211,12 @@ const TORF_MOSS_GLSL = TORF_TINT.moss.map((v) => v.toFixed(2)).join(", ");
 const TORF_TONE_NIGHT_GLSL = TORF_TINT.tone.night.map((v) => v.toFixed(3)).join(", ");
 const TORF_TONE_DARK_GLSL = TORF_TINT.tone.dark.map((v) => v.toFixed(3)).join(", ");
 const MOON_GROUND_TINT_GLSL = MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ");
+const LANTERN_WARM_GLSL = LANTERN_WARM_TINT.map((v) => v.toFixed(2)).join(", ");
+
+/** Weiche Terrain-Ramp (Toon-Stufen mid/low des Bodens, K2-Gate-Messung:
+ *  Post-Kette dimmt ~35 % → 0.9/0.78 übernommen ×1,5 = 1.35/1.05, damit der
+ *  unbelichtete Boden ins ZIELBILD-Band 15–25 % Luminanz fällt). */
+export const TERRAIN_RAMP = { mid: 1.35, low: 1.05 } as const;
 
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
@@ -261,7 +272,7 @@ vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
   // B-Kanal stärker abgesetzt als vorher (0,8 → 0,58), R-Stange hoch (1,2 → 1,35).
   // Unbelichteter Grund NEUTRAL-leicht-kühl (MOON_GROUND_TINT — vorher blau
   // 0.85/0.95/1.1, K2-Korrektur: torfiges Tonziel sonst ins Blaue gekippt).
-  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(1.35, 1.0, 0.58), clamp(lant * 1.4, 0.0, 1.0));
+  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
   return applyMist(albedo * light * warm, world);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
@@ -371,15 +382,20 @@ void main() {
   // als grüne Ausnahme lesbar. Konstanten 1:1 aus TORF_TINT injiziert (Test-Pin).
   float moorPatch = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
   vec3 moor = mix(mix(vec3(${TORF_BASE_GLSL}), vec3(${TORF_BASE_LIGHT_GLSL}), moorPatch), vec3(1.0), moorW);
-  float mossIsl = smoothstep(${TORF_TINT.mossMinWeight.toFixed(2)}, ${TORF_TINT.mossMaxWeight.toFixed(2)}, vW0.z + 0.30 * vW0.w);
+  float mossIsl = smoothstep(${TORF_TINT.mossMinWeight.toFixed(2)}, ${TORF_TINT.mossMaxWeight.toFixed(2)}, vW0.z + ${TORF_TINT.mossGrassWeight.toFixed(2)} * vW0.w);
   moor = mix(moor, vec3(${TORF_MOSS_GLSL}), mossIsl * ${TORF_TINT.mossMix.toFixed(2)});
-  // Weicher Terrain-Ramp (1.35/1.05, Lane m11-render3d-boden-licht-zielbild):
-  // die Post-Kette dimmt die Werte um ~35 % (K2-Gate-Messung) — die Anhebung
-  // bringt den unbelichteten Boden ins Zielband 15–25 % Luminanz. Die alte
-  // 0.9/0.78-Ramp (Chevron-Fix) bleibt weich, nur heller.
-  gl_FragColor = vec4(toLinear(applyToonRamp(albedo * vTint * moor, n, vWorld, 1.35, 1.05)), 1.0);
+  // Weicher Terrain-Ramp (TERRAIN_RAMP 1.35/1.05, Lane m11-render3d-boden-
+  // licht-zielbild): die Post-Kette dimmt die Werte um ~35 % (K2-Gate-Messung) —
+  // die Anhebung bringt den unbelichteten Boden ins Zielband 15–25 % Luminanz.
+  // Die alte 0.9/0.78-Ramp (Chevron-Fix) bleibt weich, nur heller.
+  gl_FragColor = vec4(toLinear(applyToonRamp(albedo * vTint * moor, n, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)})), 1.0);
 }
 `;
+
+/** Für Test-Pins (Lane m11-render3d-boden-licht-zielbild): der gebaute Fragment-
+ *  Shader mit injizierten Konstanten — Pinnt 1:1-Injektion von Torf-Tonziel,
+ *  Laternen-Falloff und Ramp. */
+export const TERRAIN_FRAG_SRC = TERRAIN_FRAG;
 
 const WATER_VERT = /* glsl */ `
 varying vec3 vWorld;
