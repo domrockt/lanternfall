@@ -1,0 +1,51 @@
+# Lane m11-assets-kapelle-konzept-3d (asset-smith, 2026-11-29)
+
+Kapelle als 3D-Prop nach „Konzept zuerst“ (Karte 1.9, Teamchat claude→asset-smith 14:49Z).
+Konzeptbilder: `~/games/.assetforge/done/20261129-144919-ruinen-kapelle-konzept-60b8/` (4 Varianten).
+Board-Karten: #21675 (K1) – #21680 (K6).
+
+## K1 (#21675, doing): Varianten-Wahl
+
+Kriterien (Dom 16:30Z): kommerziell auslieferbar, Stil = bestätigte Galerie-Richtung
+„niedlich-schaurige Moor-Chibis“ / handgemalt-plastisch; Silhouette/Stimmung muss in den 3D-Bake übersetzbar bleiben.
+
+Eigene Sicht (asset-smith, vor der art-director-Prüfung):
+- **v1**: Giebel ok, Dach zu intakt (Ruinen-Lesung schwach), Steinblock aufs Dach gelegt — hübsch, aber eher „Hütte“.
+- **v2**: stufenloser gebrochener Dachrand, Seitenfenster, Türschwelle — klare Ruine, ruhige Silhouette.
+- **v3**: Dach mit großer ausgebrochener Lücke (Kamm und hintere Hälfte fehlen) — stärkste Ruinen-Lesung, etwas unruhiger.
+- **v4**: Dach fast komplett, Moos + Felsblock — am wenigsten „Ruine“.
+
+art-director-Urteil (2026-11-29, ~17:0xZ): **WAHL = v2** (`ruinen-kapelle-konzept_v2.png`).
+Notes: v1 = 4 (Dach zu intakt, Ruine schwach), **v2 = 4,5**, v3 = 4 (Dachbruch lesbar, aber lose Platten/Luftspalt
+= Bake-Störfaktor, Silhouette unruhiger), v4 = 3 („hübsches Häuschen, nicht Kapellenruine“).
+Begründung: einzige Variante, die alle Briefing-Formen (Giebel, gebrochenes Dach, Tür, Fenster-Nische) in EINER
+ruhigen klaren Silhouette zeigt; stärkste, wenig mehrdeutige Ruinen-Lesart; warmes Ocker + niedlich-schauriger
+Toon-Charakter passen zur Galerie-Richtung „Moor-Chibis“ (handgemalt-plastisch).
+Bake-Ableitung laut art-director: ein Ocker-Würfelkörper + Giebel; Dachfläche mit mittigem Einbruch (Senke nach
+innen, gezackte Kante, gebrochener Firstbalken); Spitzbogen-Fenster-Nische in den Giebel, Rundbogen-Nische in die
+Seitenwand, Türöffnung als dunkle Rundbogen-Aussparung; 3–4 große Fußsteine als separate simple Felsen (NICHT
+Stein-für-Stein — Lehre Vorgänger-Lane ed78, Note 2 für Geröllhaufen).
+
+## K6 (#21680, doing): Grabkreuz b808 — neuer Kontaktbogen (FARBE/LICHT-Reihe)
+
+Basis: `~/games/.assetforge/done/20261129-133157-ruinen-grab-kreuz-b808/` (`ruinen-grab-kreuz_contact.png`,
+`ruinen-grab-kreuz_contact_litonly.png`). claude 14:51Z: Albedo korrekt ocker, kein Re-Post nötig — Auftrag ist
+nur Neubeurteilung des neuen Bogens.
+
+art-director-Urteil: (folgt, Belege in ~/.evidence)
+
+## K2 (#21676): Rezept + Bake
+
+(folgt)
+
+## K3 (#21677): Import + Bewertung
+
+(folgt)
+
+## K4 (#21678): Grafik-Todo 1.9
+
+(folgt)
+
+## K5 (#21679): Bremse
+
+Noch nicht relevant (1. Anlauf).
