@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21107,
+  "next": 21335,
   "cards": [
     {
       "id": 1,
@@ -35195,6 +35195,54 @@
       ],
       "created": "2026-11-29T14:33:40Z",
       "updated": "2026-11-29T14:45:11Z"
+    },
+    {
+      "id": 21331,
+      "title": "m11-render3d-ladezeit-v2 K1: Vorher-Messung 3 Kaltstarts (device-bridge)",
+      "description": "3 Kaltstarts der aktuellen APK über device-bridge (172.17.0.1:5181, Spieler-Sperre respektieren, Warm-up-Muster aus m10-apk-splash-window-beleg). Ladezeit Boot -> Spiel bereit in s, je Start die 3 größten Lade-Posten (Atlas-GLBs, Texturen, KTX2). Beleg ~/games/.evidence/m11-render3d-ladezeit-v2/vorher.json. Eigenes Skript scripts/m11-ladezeit-v2-probe.mjs; Kaltstart-Baseline von m11-ladezeit-geraet K1 bevorzugt wiederverwenden statt doppelt remessen.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T15:21:46Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start (Versuch 2, Versuch 1 ohne Spuren): K1 Vorher-Messung 3 Kaltstarts über device-bridge."
+        }
+      ],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T15:21:46Z"
+    },
+    {
+      "id": 21332,
+      "title": "m11-render3d-ladezeit-v2 K2: Hebel-Analyse aus Vorher-Daten + konservativer Fix in src/render3d/main.ts",
+      "description": "Welcher Posten dominiert (aus K1-Daten, nicht spekulativ); ein konservativer Fix im Lade-Pfad von src/render3d/main.ts (Preload-Reihenfolge/Parallelität, Echte-Fortschritt-Kopplung, erst sichtbare Assets, Rest lazy) — minimal-invasiv, Szenen-Reihenfolge unverändert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T15:21:43Z"
+    },
+    {
+      "id": 21333,
+      "title": "m11-render3d-ladezeit-v2 K3: tests/ladezeit-v2.test.ts (gepinnt)",
+      "description": "Test für die geänderte Lade-Logik: Reihenfolge/Parallelität deterministisch, Fortschritts-Werte monoton 0..1, keine doppelten Loads.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T15:21:43Z"
+    },
+    {
+      "id": 21334,
+      "title": "m11-render3d-ladezeit-v2 K4: Nachher-Messung (3 Kaltstarts) + Host-iGPU-Smoke",
+      "description": "Gleiche Methode wie K1, 3 Kaltstarts + Host-Smoke (0 JS-Fehler, Mesa Intel iGPU). Ziel: Ladezeit < 15 s ODER messbarer Gewinn; Rest-Hebel als Folge-Karten-Vorschlag im Lane-Doc. Wenn Gerät dauerhaft blockiert: dokumentierter Warm-up-Pfad, sonst ehrlich offen in docs/lanes/m11-render3d-ladezeit-v2.md.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:02:22Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet (Versuch 3): Geraete-Nachher-Messung (Probe Wake+423-Handling erweitert) + Host-Smoke (nachher-host.json liegt vor)."
+        }
+      ],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T16:02:22Z"
     }
   ]
 }

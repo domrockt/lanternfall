@@ -168,16 +168,28 @@ for (let n = 1; n <= STARTS; n++) {
   }
   blockedAll = false;
 
+  // Gerät wecken (Skill device-probe-messung: /launch weckt selbst, /wake explizit)
+  try { await fetch(`${BRIDGE}/wake`, { method: "POST" }).catch(() => {}); } catch { /* egal */ }
+
   // Warm-up: erste /screenshot-Abfrage nach Launch dauert ~4,5 s kalte Pipeline
   // (m10-apk-splash-Befund) — Wegwerf-Shot vorher.
   try { await (await fetch(`${BRIDGE}/screenshot`, { method: "POST" })).json(); } catch { /* egal */ }
 
   const t0 = Date.now();
-  const lr = await fetch(`${BRIDGE}/launch?path=render3d/index.html&sim=bind`, { method: "POST" });
+  // q= wird von der Bridge als lfquery an die Seite weitergereicht (empirisch
+  // belegt 29.11.: /launch?path=render3d/index.html&q=sim=bind -> Page-URL
+  // .../render3d/index.html?sim=bind). Direkte sim= ohne q= kommt NICHT an.
+  const lr = await fetch(`${BRIDGE}/launch?path=render3d/index.html&q=sim=bind`, { method: "POST" });
   run.launch = { status: lr.status, body: (await lr.text()).slice(0, 200) };
+  if (lr.status === 423) {
+    // PIN-/Spieler-Sperre (Skill device-probe-messung): NICHT umgehen, kein Retry
+    run.blocked = "423 PIN-/Spieler-Sperre — Start abgebrochen (Sperre respektiert)";
+    manifest.starts.push(run);
+    continue;
+  }
   if (lr.status === 409) {
     // EIN Retry je Start (Regel 14:05Z), sonst abbrechen
-    const lr2 = await fetch(`${BRIDGE}/launch?path=render3d/index.html&sim=bind`, { method: "POST" });
+    const lr2 = await fetch(`${BRIDGE}/launch?path=render3d/index.html&q=sim=bind`, { method: "POST" });
     run.launch.retry = { status: lr2.status, body: (await lr2.text()).slice(0, 200) };
     if (lr2.status === 409) {
       run.blocked = "409 DOM_SPIELT auch beim 2. Versuch — Start abgebrochen";
