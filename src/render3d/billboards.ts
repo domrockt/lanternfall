@@ -110,6 +110,57 @@ export function billboardInstanceCount(
   return Math.min(sim.enemyCount?.() ?? sim.count, capacity);
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// Muss 4 der Folgeabnahme (docs/lanes/m11-scene-folgeabnahme.md K2, art-
+// director R2: „In Übersicht/Ufer sind trotz 1024 Billboard-Instanzen < 10
+// Gegner erkennbar“): minimale Screen-Größe an die Kameradistanz koppeln.
+// Basis ist die minsize-Logik der Lane m11-render3d-bone-minsize
+// (BONE_MINSCREEN_FACTOR, src/render3d/details.ts) — hier als DISTANZ-
+// gekoppelter Faktor erweitert, nicht neu gebaut: ein Billboard, das an der
+// aktuellen Kamera kleiner als BILLBOARD_MIN_SCREEN_PX projizieren würde,
+// wird um den Faktor minPx/projPx aufgeskaliert (nur Vergrößern — das
+// Nahband bleibt exakt unverändert, Faktor 1).
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * Minimale projizierte Billboard-Höhe in Low-Res-Buffer-Pixeln (Muss 4:
+ * „Gegner auch in Weit-Shots ≥ ~2–3 px“). Absolut in Buffer-Pixeln — bei
+ * kleinerem Buffer ist der Floor relativ großzügiger, nie kleiner als 3 px.
+ */
+export const BILLBOARD_MIN_SCREEN_PX = 3;
+
+/**
+ * Obergrenze des Aufskalierungs-Faktors: verhindert, dass sehr weit entfernte
+ * Zwerg-Klassen (z. B. bog_rat 0.72 m) zu Riesen-Billboards entarten. 4×
+ * means 0.72 m → max 2.88 m Weltgröße — im Weit-Shot lesbar, im Nahband nie
+ * aktiv (dort ist der Faktor 1).
+ */
+export const BILLBOARD_MINSCREEN_MAX_FACTOR = 4;
+
+/**
+ * Rein (Test-Pin je Distanzband): Aufskalierungs-Faktor ≥ 1 für ein Billboard
+ * der Welthöhe `worldHeightM` in `distM` Meter vor einer Perspektivkamera
+ * (fov `fovDeg`, Buffer-Höhe `bufferH` px).
+ *
+ * projPx = h · (bufferH/2) / (tan(fov/2) · dist)  — Näherung: europäische
+ * Distanz zur Kamera, vertikale Foreshortening (Kamera-Niedrigwinkel) macht
+ * die Realität minimal KLEINER, der Floor greift also leicht großzügiger.
+ * Nahband (projPx ≥ minPx): Faktor exakt 1 — Verhalten bitgleich.
+ */
+export function billboardMinScreenFactor(
+  distM: number,
+  worldHeightM: number,
+  bufferH: number,
+  fovDeg: number,
+  minPx: number = BILLBOARD_MIN_SCREEN_PX,
+  maxFactor: number = BILLBOARD_MINSCREEN_MAX_FACTOR,
+): number {
+  if (!(distM > 0) || !(worldHeightM > 0) || !(bufferH > 0) || !(fovDeg > 0)) return 1;
+  const projPx = (worldHeightM * (bufferH * 0.5)) / (Math.tan((fovDeg * Math.PI) / 360) * distM);
+  if (!(projPx > 0) || projPx >= minPx) return 1;
+  return Math.min(maxFactor, minPx / projPx);
+}
+
 /**
  * Echte Klassen je Sim-Typ (Index = defIndex, ENEMY_LIST-Order). Rezept-
  * Klassen sind ab Construction real; Humanoid-Sheets kommen asynchron
@@ -278,6 +329,12 @@ export class BillboardLayer {
   private readonly yRot = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(0, 1, 0), Math.PI,
   );
+  /** Muss 4: Kamera + Buffer-Höhe der letzten echten Renderung (onBeforeRender
+   * des Billboard-Meshes) — ein Frame veraltet, in Sicht-/Weit-Shots aber
+   * statisch; keine Allokation im Frame (Android-Regel). */
+  private lastCamera: THREE.Camera | null = null;
+  private lastBufferH = 0;
+  private readonly sizeScratch = new THREE.Vector2();
 
   constructor(sim: SimView, scene: THREE.Scene) {
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
@@ -351,6 +408,11 @@ export class BillboardLayer {
       capturedRenderer = r as THREE.WebGLRenderer;
       capturedScene = s as THREE.Scene;
       capturedCamera = c as THREE.Camera;
+      // Muss 4 (m11-render3d-billboard-fern-lesbar): Kamera + Buffer-Höhe für
+      // die Distanz-Kopplung der min-Screen-Größe im nächsten update().
+      this.lastCamera = c as THREE.Camera;
+      (r as THREE.WebGLRenderer).getSize(this.sizeScratch);
+      this.lastBufferH = this.sizeScratch.y;
     };
     (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasDebug = {
       renderer: () => capturedRenderer,
@@ -415,13 +477,39 @@ export class BillboardLayer {
     this.shadows.count = n;
 
     const d = this.data.array as Float32Array;
+    // Muss 4 (m11-render3d-billboard-fern-lesbar): min-Screen-Größe an die
+    // Kameradistanz koppeln. Kamera/Buffer-Höhe stammen aus onBeforeRender
+    // (ein Frame veraltet — Sicht-/Weit-Kameras sind statisch, die Spiel-
+    // Kamera folgt weich). Ohne Kamera (erster Frame) Faktor 1 = alter Stand.
+    // Allokationsfrei: tanHalf einmal je Frame, Distanz über dx²+dz² (XZ-
+    // Ebene; Höhenanteil ≈ konstant pro Band, Näherung wie Probe).
+    const cam = this.lastCamera as { position?: THREE.Vector3; fov?: number } | null;
+    const camX = cam?.position?.x ?? 0;
+    const camZ = cam?.position?.z ?? 0;
+    const camY = cam?.position?.y ?? 0;
+    const tanHalf = cam && typeof cam.fov === "number" && cam.fov > 0
+      ? Math.tan((cam.fov * Math.PI) / 360)
+      : 0;
+    const bufferH = this.lastBufferH;
     for (let i = 0; i < n; i++) {
       const type = sim.type[i];
-      const h = this.atlas.worldHeightForType(type);
+      let h = this.atlas.worldHeightForType(type);
       const gy = heightNearest(sim.x[i], sim.z[i]);
       // Schweben nur für Mock-Fallback-Typ 1 (Irrlicht); echte Klassen haben
       // ihre Schwebe-Höhe in den gebackenen Frames.
       const lift = !this.atlas.isRealType(type) && type === 1 ? 0.25 + Math.sin(time * 3 + i) * 0.1 : 0;
+      // Muss 4: nur VERGRÖSSERN (Faktor 1 im Nahband → bitgleich); Floor in
+      // Low-Res-Buffer-Pixeln, gedeckelt durch BILLBOARD_MINSCREEN_MAX_FACTOR.
+      if (tanHalf > 0 && bufferH > 0) {
+        const dx = sim.x[i] - camX;
+        const dz = sim.z[i] - camZ;
+        const dy = gy + lift - camY;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const projPx = (h * (bufferH * 0.5)) / (tanHalf * dist);
+        if (projPx > 0 && projPx < BILLBOARD_MIN_SCREEN_PX) {
+          h *= Math.min(BILLBOARD_MINSCREEN_MAX_FACTOR, BILLBOARD_MIN_SCREEN_PX / projPx);
+        }
+      }
       this.pos.set(sim.x[i], gy + lift, sim.z[i]);
       this.scale.set(h, h, h);
       this.mat4.compose(this.pos, this.yRot, this.scale);

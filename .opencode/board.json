@@ -30235,10 +30235,16 @@
       "id": 19188,
       "title": "m11-render3d-billboard-fern-lesbar K2: min-Screen-Größe an Kameradistanz koppeln (billboards.ts)",
       "description": "AK: In src/render3d/billboards.ts ist die Billboard-Größe so gekoppelt, dass Gegner auch in Weit-Shots >= ~2-3 px projizierte Höhe haben; Nahband unverändert (kontakt: >= 3 Gegnertypen lesbar bleibt Pin). Basis: minsize-Logik m11-render3d-bone-minsize (erweitern, nicht neu bauen). tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T10:18:55Z",
+          "by": "build",
+          "text": "todo → doing: K2 in Arbeit: billboardMinScreenFactor (rein) + Kopplung in BillboardLayer.update (Kamera aus onBeforeRender, Nahband Faktor 1)."
+        }
+      ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:00:31Z"
+      "updated": "2026-11-29T10:18:55Z"
     },
     {
       "id": 19189,
