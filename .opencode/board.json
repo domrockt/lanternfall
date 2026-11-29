@@ -27926,27 +27926,43 @@
       "id": 18154,
       "title": "m11-assets-proc-silhouettes K3: Crow-Rezept Seitenansicht-Reihenfolge (Links/Rechts-Fluegel)",
       "description": "Abnahme: assets/recipes/enemies/crow-prop.json — Seitenansicht-Reihenfolge korrigiert: Fluegel-Phasen/Pivots so, dass Seitenreihen (links/rechts) konsistent lesen und die gespiegelte Reihe der Gegenseite entspricht; Flügel-Spiegel-Konvention im Rezept dokumentiert (Renderer wendet gleiche Signatur an).",
-      "column": "doing",
+      "column": "review",
       "assignee": "asset-smith",
       "notes": [
         {
           "at": "2026-11-29T07:04:50Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Crow-Seitenreihen/Fluegel-Konvention (Befund art-director Runde 1)"
+        },
+        {
+          "at": "2026-11-29T07:06:01Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 366f0775: crow-prop.json Fluegel-Konvention korrigiert (sprites.ts + Probe negieren beide Seiten GLEICH; 'Renderer negiert links' im Rezept war falsch und lud zur Links/Rechts-Phasen-Vertauschung ein = plausibler Befund-Ursprung). Seitenreihen-Ordnung dokumentiert: Reihe 1 = rechte Seite/Blick links/naher Fluegel wingRight, Reihe 3 = gespiegelte linke Seite. Forge-Prompt ergaenzt. Geprüft: crow-bat-proc 17/17, billboard-atlas 14/14, tsc, build."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T07:04:50Z"
+      "updated": "2026-11-29T07:06:01Z"
     },
     {
       "id": 18155,
       "title": "m11-assets-proc-silhouettes K4: Gestaffelte Schmiede-Submits wolf/slime/crow + Re-Render 8-dir px 512",
       "description": "Abnahme: je Typ ein Schmiede-Job (gestaffelt, EIN Job aktiv, kein Blockier-Wait > 600 s — wait --timeout 600 + Status-Poll), Queue-Check vor jedem Submit, KEIN zweiter Submit bei Run-Error (Befund wird gemeldet), Re-Render 8 Richtungen px 512 wie bisher. done-Belege je Typ kopiert nach ~/games/.evidence/m11-assets-proc-silhouettes/<typ>/.",
-      "column": "todo",
+      "column": "review",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T07:06:16Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Schmiede-Submits gestaffelt (Queue-Check vor jedem Submit, wait <=600s, kein Re-Submit bei Run-Error)"
+        },
+        {
+          "at": "2026-11-29T07:20:20Z",
+          "by": "build",
+          "text": "doing → review: K4 committed a651f43c: 3 Submits gestaffelt (Queue-Check vorher, wait --timeout 600). slime 20261129-071006-slime-4459 done (280 s, Blob ohne Panel-Rahmen, Belege ~/games/.evidence/m11-assets-proc-silhouettes/slime/), crow 20261129-071541-crow-b030 done (226 s, 8x8 Walk, Belege .../crow/), wolf 20261129-070641-wolf-9323 FAILED NOT_ANIMATED (Schmiede: 'Preset moves are for humanoids only — four-legged and other creatures can be rigged, not animated'; Beleg .../wolf/wolf-failed.json). Kein zweiter Submit bei Run-Error (Disziplin eingehalten); Wolf-Re-Render laeuft stattdessen ueber den Lane-Probe (Runtime-Bake aus dem Rezept, K5)."
+        }
+      ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T06:57:44Z"
+      "updated": "2026-11-29T07:20:20Z"
     },
     {
       "id": 18156,
