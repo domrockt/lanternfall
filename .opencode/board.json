@@ -36404,7 +36404,7 @@
       "id": 21904,
       "title": "m11-render3d-water-ufer-mondpfad K1: Vorher-Beleg (Mondpfad-Platten, Uferband, Pilz-Spiegelung)",
       "description": "Probe scripts/m11-water-ufer-mondpfad-probe.mjs: misst Luma-Profil entlang der Mondpfad-Richtung (max. Stufe/Sprung > Schwelle = 'Platten'-Nachweis), Uferband-Breitenverteilung (Mittel + sigma) und Pilz-Spiegel-Check (Emissive-Farbtupfer im Wasser unter Leuchtpilz-Cluster). JSON+PNG nach ~/games/.evidence/m11-render3d-water-ufer-mondpfad/, BEFORE-Werte in der Lane-Doku committen BEVOR Fix beginnt. Abnahme: Probe rc=0, before-JSON committed, Schwellen im JSON dokumentiert. Kontrolleur: reviewer.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T16:58:20Z",
@@ -36420,16 +36420,21 @@
           "at": "2026-11-29T17:13:09Z",
           "by": "build",
           "text": "doing → review: K1 fertig (Commit 46d062cb): Probe rc=0, iGPU RPL-S, Determinismus bitgleich. before: Pfad maxStep 0.521 / p95 0.112 / Kontrast 0.154; Uferband 0.994 m (σ 0.079); Pilz-Spiegel lift −0.091 (2 Proben, Caveat in Lane-Doku). Kontrolleur reviewer."
+        },
+        {
+          "at": "2026-11-29T19:17:04Z",
+          "by": "build",
+          "text": "review → done: review → done: reviewer PASS (Commit 46d062cb). Probe rc=0, iGPU RPL-S, before-Werte/Schwellen in Lane-Doku. Sollte (a) before-JSON liegt in ~/games/.evidence/ (Hygiene-Regel), (b) Provenance des 18:47-regenerierten before-Laufs in K4 nachtragen."
         }
       ],
       "created": "2026-11-29T16:58:18Z",
-      "updated": "2026-11-29T17:13:09Z"
+      "updated": "2026-11-29T19:17:04Z"
     },
     {
       "id": 21905,
       "title": "m11-render3d-water-ufer-mondpfad K2: Mondpfad-Streak glätten (weicher Luma-Falloff)",
       "description": "Fix (a) in src/render3d/water.ts: Mondpfad liest sich als Platten/Keile statt weicher Streak. Weicher Luma-Falloff entlang Pfad, keine harten Kachelkanten (Runde-4-Lektion: nicht unsichtbar machen — 'Schimmer, nie Fläche' halten). Abnahme: max. Luma-Stufe entlang Pfad < Schwelle (Zahl aus K1-Probe vor/nach im JSON), gepinnter Test in tests/render3d-water-ufer-mondpfad.test.ts, deep meanLum ≈ 0,09-Zielband bleibt. Kontrolleure: reviewer + art-director-Stichprobe.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T17:13:09Z",
@@ -36440,10 +36445,15 @@
           "at": "2026-11-29T17:41:55Z",
           "by": "build",
           "text": "doing → review: K2 fertig (Commit 8e34268d): 4 weiche Profile (latQ/rowEnd/bandGain/rowBlend 0.35), 10 Pins grün + 24 Bestands-Pins, build rc=0. p95-Metrik als platten-blind dokumentiert; bindende Gates: Kontinuitäts-Pins, Kontrast 0.154, p95 ≤ before. Sichtprüfung: Trapez-/Keil-Silhouette weg (before/after-k2 PNGs). Kontrolleur reviewer."
+        },
+        {
+          "at": "2026-11-29T19:17:04Z",
+          "by": "build",
+          "text": "review → done: review → done: reviewer PASS (Commit 8e34268d). 10/10 Lane-Pins + Suite 4126/4126 am K2-Stand, 4129/4129 am HEAD. Kontrast 0.154 bleibt, deep 0.0994 im Band. Doku-Korrektur für K4: p95 exakt +0.0003 (nicht 'identisch'), Pin-Zuordnung präzisieren."
         }
       ],
       "created": "2026-11-29T16:58:18Z",
-      "updated": "2026-11-29T17:41:55Z"
+      "updated": "2026-11-29T19:17:04Z"
     },
     {
       "id": 21906,
