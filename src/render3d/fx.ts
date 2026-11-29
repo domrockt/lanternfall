@@ -196,6 +196,23 @@ export const FX_SEED = {
   flickerScale: 37.0,
 } as const;
 
+/**
+ * Glow-Chroma-Boost (Lane m11-render3d-fx-shapes K3): die Post-Pipeline
+ * desaturiert gedimmte additive Werte (Schatten-Band des Split-Tonings +
+ * Körnung) — kühle Signaturen (frost/eternal_winter/soul_beacon, Kern-Chroma
+ * 0.05–0.11) kommen am Kern als Neutralton an (Vorher-Probe: 0.005–0.023).
+ * Der Quad-Shader verstärkt deshalb die SÄTTIGUNG schwach-chromatischer
+ * Glow-Farben Richtung Luma-Pol: boost = 1 + boostMax·(1 − clamp(chroma /
+ * fullChroma)). Chromatische Farben (chroma ≥ fullChroma 0.15 — ALLE Sim-
+ * Event-Farben flameBright/emberOrange/lantern/crimson/glow) bekommen boost
+ * exakt 1.0 → bitgleich zum Vorher-Pfad. TS-Spiegel: glowChroma() unten
+ * (gleiche Formel, Test/Probe).
+ */
+export const FX_GLOW_CHROMA = {
+  boostMax: 2.0,
+  fullChroma: 0.15,
+} as const;
+
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
 function palTriple(index: number): [number, number, number] {
   return [((PAL[index] >> 16) & 255) / 255, ((PAL[index] >> 8) & 255) / 255, (PAL[index] & 255) / 255];
@@ -371,6 +388,20 @@ varying float vSeed;
 varying float vForm;
 varying float vVariant;
 ${MASK_SSTEP}
+/**
+ * Glow-Chroma-Boost (FX_GLOW_CHROMA, Lane m11-render3d-fx-shapes K3): Sättigung
+ * schwach-chromatischer Glow-Farben Richtung Luma-Pol — kompensiert die
+ * Post-Desaturierung gedimmter additiver Werte. chroma >= fullChroma → boost
+ * exakt 1.0 (Sim-Events bitgleich).
+ */
+vec3 glowChroma(vec3 c) {
+  float mx = max(c.r, max(c.g, c.b));
+  float mn = min(c.r, min(c.g, c.b));
+  float chroma = mx - mn;
+  float boost = 1.0 + ${FX_GLOW_CHROMA.boostMax.toFixed(1)} * (1.0 - clamp(chroma / ${FX_GLOW_CHROMA.fullChroma.toFixed(2)}, 0.0, 1.0));
+  float luma = dot(c, vec3(0.299, 0.587, 0.114));
+  return mix(vec3(luma), c, boost);
+}
 float glowMask(vec2 p, float form, float variant) {
   float d = length(p);
   if (form < 0.5) {
@@ -446,7 +477,7 @@ void main() {
   // Phase via seed aus dem Ereignis-Slot — kein RNG, uTime + seed·Scale):
   // bei DEATH liest es als Verlösch-Glut, bei HIT/CHEST als Glut-Zittern.
   float flick = 0.85 + 0.15 * sin(uTime * 24.0 + vSeed * 37.0);
-  vec3 c = vCol.rgb * vCol.a * m * flick;
+  vec3 c = glowChroma(vCol.rgb) * vCol.a * m * flick;
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
 }
 `;
@@ -572,6 +603,25 @@ export function quadGlowMask(u: number, v: number, form: number, variant: number
   const tail = (1 - maskSstep(0.02, 0.24, Math.abs(u - wob))) * Math.max(0, -v) * 0.55;
   const glow = Math.max(0, 1 - d) ** 2;
   return core + tail + glow * 0.2;
+}
+
+/**
+ * TS-Spiegel des Glow-Chroma-Boosts (gleiche Formel wie glowChroma im
+ * Quad-Shader, Lane m11-render3d-fx-shapes K3): normalisiertes RGB →
+ * gesättigtes Triple. chroma ≥ FX_GLOW_CHROMA.fullChroma → identisches Triple
+ * (Sim-Events bitgleich); Test rechnet Kern-Chroma nach dem Boost nach.
+ */
+export function glowChroma(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const chroma = mx - mn;
+  const boost = 1 + FX_GLOW_CHROMA.boostMax * (1 - Math.min(1, chroma / FX_GLOW_CHROMA.fullChroma));
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  return [
+    luma + (r - luma) * boost,
+    luma + (g - luma) * boost,
+    luma + (b - luma) * boost,
+  ];
 }
 
 /** Billboard-Gruppe bauen (Konstruktor — alles vorallokiert). */

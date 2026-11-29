@@ -35739,25 +35739,36 @@
       "id": 21592,
       "title": "m11-render3d-fx-shapes #2 fx.ts Mehr-Quad-Pfad hinter Feature-Flag",
       "description": "fx.ts: spawnWeaponFx schreibt je Signatur MEHRERE Quads (Splitter/Ring/Pendel/Beam/Wisch-Bausteine) hinter Feature-Flag; Radial-Pfad bitgleich. Abnahme: 12/12 Signaturen haben einen Form-Baustein (>=2 Quads oder Struktur-Form), tsc gruen, No-Alloc-Vertrag erhalten.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T16:15:52Z",
           "by": "build",
           "text": "todo → doing: Mehr-Quad-Pfad fx.ts (Feature-Flag) + Form-Bausteine 12/12 in weaponsVfx.ts."
+        },
+        {
+          "at": "2026-11-29T16:17:12Z",
+          "by": "build",
+          "text": "doing → review: review: Commit c6ffdd0d — FX_MULTI_QUAD-Flag, 12/12 Form-Bausteine (phoenix/wrath/eternal_winter/thorn_storm/thunder_seal/soul_beacon Evo + 6 Shot-Silhouetten), tsc+build gruen, 65 Nachbartests gruen."
         }
       ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:15:52Z"
+      "updated": "2026-11-29T16:17:12Z"
     },
     {
       "id": 21593,
       "title": "m11-render3d-fx-shapes #3 weaponsVfx: Form-Mapping + Kern-RGB-Pins gegen Neutralton",
       "description": "weaponsVfx.ts: Signatur->Form-Mapping (6 Evo + 6 Shots), Kern-RGB-Pins frost/eternal_winter/soul_beacon mit Chroma > 0.05 (keine Neutralton-Konvergenz). Abnahme: Pins im Test, Chroma-Zahlen im Probe-JSON, post.ts unberuehrt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:17:13Z",
+          "by": "build",
+          "text": "todo → doing: Kern-RGB-Pins: frost t 0.4→0.36, eternal_winter Mix →fogBlue 6 t 0.35, soul_beacon Mix →fogBlue 6 t 0.7 + Glow-Chroma-Boost im Quad-Shader (fx.ts) gegen Post-Desaturierung."
+        }
+      ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:05:39Z"
+      "updated": "2026-11-29T16:17:13Z"
     },
     {
       "id": 21594,

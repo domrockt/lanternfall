@@ -198,6 +198,12 @@ export function evoForm(shape: string, palette0: number): { form: number; varian
  * bleibt der 2D-SSOT-Kern, die Mischung ist der art-director-Hebel):
  * - frost 5→11 t 0.4: EISBLAU (K1 t 0.5 ergab neutralgrau; 0.4 hält Blau-
  *   dominanz und die Pins r−storm.r > 0.1 / g−storm.g > 0.05).
+ *   Kern-Chroma-Gegenmittel der Nachfolge-Lane m11-render3d-fx-shapes: NICHT
+ *   die Mischung (der Mix-Vertrag ist exakt gepinnt, render3d-weapon-fx-
+ *   zielbild K4), sondern der Glow-Chroma-Boost im Quad-Shader (fx.ts
+ *   FX_GLOW_CHROMA) — er kompensiert die Post-Desaturierung gedimmter
+ *   additiver Werte direkt an der Quelle; geboostetes Kern-Chroma frost
+ *   0.049 → 0.108 (siehe tests/render3d-fx-shapes.test.ts).
  * - flail 11→20 t 0.35: warmes Ketten-Metall (Gold-Anklang zur Evo
  *   wrath_pendulum) — vorher boneLight-grau, nicht von frost trennbar.
  * - ember 17→26 t 0.3: tieferes Feuer (hotRed-Anteil) — K4-FAIL-Runde: ember
@@ -208,9 +214,8 @@ export function evoForm(shape: string, palette0: number): { form: number; varian
  *   r — nahe den türkisen Irrlichter-Akzenten des ZIELBILDs) — vorher
  *   boneLight-grau. PAL hat kein echtes Teal und der Test pinnt die PAL-Mix-
  *   Formel, deshalb trägt soul_beacon seine Identität zusätzlich über FORM:
- *   kleinerer, höher schwebender Geist-Wisch (WEAPON_VFX_EVO_SIZE_PX 96→64,
- *   Höhen-Override 1.2 m) — klar unterscheidbar von der großen bodennahen
- *   eternal_winter-Wolke (paleMist, dunkler).
+ *   kleinerer, höher schwebender Geist-Wisch — klar unterscheidbar von der
+ *   großen bodennahen eternal_winter-Wolke (paleMist, dunkler).
  * storm bleibt absichtlich OHNE Mischung: der 2D-SSOT macht das Gewitter
  * kalt (gen-fx.ts-Kommentar) — die Blitz-Identität „gelb-weiß“ trägt
  * thunder_seal (Entscheidung in der Lane-Doku, K1).
