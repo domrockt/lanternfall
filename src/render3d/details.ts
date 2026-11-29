@@ -182,8 +182,9 @@ export class DetailLayer {
     const atlasTex = new THREE.DataTexture(
       atlas.data, atlas.width, atlas.height, THREE.RGBAFormat, THREE.UnsignedByteType,
     );
-    atlasTex.magFilter = THREE.NearestFilter;
-    atlasTex.minFilter = THREE.NearestFilter;
+    atlasTex.magFilter = THREE.NearestFilter; // Vergrößerung pixelig (Dom-Regel 21:45Z)
+    atlasTex.minFilter = THREE.LinearMipmapLinearFilter; // trilineare Verkleinerung: kein Minification-Rauschen in fern
+    atlasTex.generateMipmaps = true;
     atlasTex.wrapS = THREE.ClampToEdgeWrapping;
     atlasTex.wrapT = THREE.ClampToEdgeWrapping;
     atlasTex.needsUpdate = true;

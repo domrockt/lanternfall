@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16744,
+  "next": 16829,
   "cards": [
     {
       "id": 1,
@@ -25520,6 +25520,73 @@
       "notes": [],
       "created": "2026-11-29T02:02:20Z",
       "updated": "2026-11-29T02:02:20Z"
+    },
+    {
+      "id": 16824,
+      "title": "m11-render3d-details-filter K1: Probe-Skript + Vorher-Messung",
+      "description": "Probe-Skript scripts/m11-render3d-details-probe.mjs (Muster terrain-probe) rendert Stufe-A-Szene, overview-Fern-Crop wie terrain-filter K1; Metrik mean|Lap| + Shots; Baseline-JSON/PNG nach ~/games/.evidence/m11-render3d-details-filter/, Renderer-String mitschreiben. Abnahme: before-JSON mit Renderer-String (iGPU) existiert.",
+      "column": "doing",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T02:31:12Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Probe-Skript + Vorher-Messung (Baseline zuerst)."
+        },
+        {
+          "at": "2026-11-29T02:33:45Z",
+          "by": "build",
+          "text": "K1 erledigt: Probe-Skript nach terrain-probe-Muster (Stufe A 640x360, Metrik mean|Lap| fern = 4.5501; Renderer Mesa Intel RPL-S iGPU, kein SwiftShader; pass=true, 0 JS-Fehler). Evidence: ~/games/.evidence/m11-render3d-details-filter/details-before*.{json,png} + fern-960x540/1280x720. dist musste neu gebaut werden (stale ohne sight-Hook)."
+        }
+      ],
+      "created": "2026-11-29T02:31:10Z",
+      "updated": "2026-11-29T02:33:45Z"
+    },
+    {
+      "id": 16825,
+      "title": "m11-render3d-details-filter K2: details.ts Filter-Fix",
+      "description": "NUR src/render3d/details.ts Z.185-186: minFilter -> LinearMipmapLinearFilter + generateMipmaps; magFilter bleibt NearestFilter. tsc rc=0. Abnahme: 1-Zeilen-Diff auf details.ts, tsc grün.",
+      "column": "doing",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T02:33:55Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix: minFilter -> LinearMipmapLinearFilter + generateMipmaps, magFilter bleibt NearestFilter."
+        }
+      ],
+      "created": "2026-11-29T02:31:10Z",
+      "updated": "2026-11-29T02:33:55Z"
+    },
+    {
+      "id": 16826,
+      "title": "m11-render3d-details-filter K3: Nachher-Messung + Vergleich",
+      "description": "Gleicher Probe-Lauf, gleicher Crop; before/after-Vergleich mean|Lap| fern + Shot-Vergleich. Bei Unverändert: 'details-Atlas entlastet' in Lane-Doku + terrain-filter-Doku-Verdächtigen abhaken, STOPP. Abnahme: after-JSON + Vergleichszahlen in Lane-Doku.",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T02:31:10Z",
+      "updated": "2026-11-29T02:31:10Z"
+    },
+    {
+      "id": 16827,
+      "title": "m11-render3d-details-filter K4: Test + Suite + Build",
+      "description": "tests/render3d-details-filter.test.ts (Canvas-Stub): semantischer Pin minFilter/magFilter/generateMipmaps; gezielter Test grün, Full-Suite grün, build rc=0. Abnahme: vitest run tests/render3d-details-filter.test.ts rc=0, npm test rc=0, npm run build rc=0.",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T02:31:10Z",
+      "updated": "2026-11-29T02:31:10Z"
+    },
+    {
+      "id": 16828,
+      "title": "m11-render3d-details-filter K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "art-director sichtet before/after (fern + Nah), Note >= 4, kein Rausch-Flirren in fern, Nah crisp. Lane-Doku (Hebel, Messzahlen, Note) + .lane-done erst nach K5. Abnahme: PASS-Note >= 4 im Board vermerkt, Lane-Doku fertig.",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T02:31:10Z",
+      "updated": "2026-11-29T02:31:10Z"
     }
   ]
 }
