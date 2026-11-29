@@ -105,7 +105,9 @@ GEBUNDENE (gepatchte) Textur:
 3. Restpunkt 1: Fenster-Pin (row 6, f4–6, x87–106/y229–263) = 187 Salmon-px
    (54/68/65 je Frame); `patchMiraBootSalmon` → 187 ersetzt, 0 Salmon restlich,
    alle ersetzten Farben aus der gemessenen Stiefel-Familie (Kontur 6,7,12 /
-   Leder 77,34,20 + 122,51,26 / Cream 242,237,216 + 217,221,205 / Grautöne),
+   Leder 77,34,20 + 122,51,26 / Cream 242,237,216 + 217,221,205 / Grautöne;
+   davon 1 px f5/x93/y240 → 255,238,176 — warmer Schacht-Hellton, 4× direkt
+   daneben im Original, als legitime Nachbarn-Majorität dokumentiert),
    Alpha im Fenster byte-identisch, idempotent (2. Lauf 0), außerhalb des
    Fensters byte-identisch (Stichproben-Raster rows 0–7).
 4. Restpunkt 3: row 7 y200–208 = 17 Salmon-px vor UND nach dem Patch (Ausnahme
@@ -135,4 +137,53 @@ md5, Salmon-Zensus, sheetInfo cellPx 278/2224², rowsSeen 0–6, 0 JS-Fehler).
 
 ## K4 — art-director-Abnahme
 
-(folgt)
+**Runde 1 (2026-11-29): FAIL — aber rein verifikatorisch, visuell 4/5.**
+art-director prüfte (eigenständig, inkl. Test-Lauf): Bindung/Patch/56-px-Fenster
+grafisch auslieferungsreif („Grafik/Bindung selbst braucht keine Änderung");
+Note-Tabelle: Pixelgröße 4/5, Lesbarkeit im Spiel 3,5/5, Stiefel-Patch 3/5
+(nur wegen des dann roten Test-Zwischenstands), keine neuen Defekte 4,5/5,
+Restpunkt 3 5/5. Das FAIL begründete sich allein daraus, dass die Test-Datei
+beim Prüfzeitpunkt uncommitted und rot war (Zwischenstand der Fix-Runde).
+
+**Fix (exakt die art-director-Empfehlung, keine Pixel-Arbeit):**
+- Assertion auf nur die tatsächlich ERSETZTEN Pixel (Diff gegen Rohstand,
+  `changedChecked = 187`) statt aller Fenster-px; der eine Ersatz-px
+  (f5, x93, y240 → 255,238,176, Schacht-Kontext-Hellton, 4× direkt daneben im
+  Original) ist im Test und hier dokumentiert — bewusst NICHT gepatcht
+  (Empfehlung „dokumentieren, nicht patchen" gefolgt).
+- Test committed (`8d003e5f`), `npx vitest run tests/mira-figures-bind.test.ts`
+  → 11/11 grün; Gesamtsuite 3520/3520 grün.
+
+**Runde 2 (2026-11-29): PASS — Note 4/5.** Belege des art-directors:
+1. `npx vitest run tests/mira-figures-bind.test.ts` → 11/11 grün, Datei
+   revisionsfest in Commit `8d003e5f`.
+2. Assertion auf nur ersetzte Pixel (`changedChecked` = 187) + Ausnahme-px
+   dokumentiert (Test + Commit-Message) — entspricht der Empfehlung
+   (dokumentiert, nicht gepatcht).
+3. Keine Pixel-Änderungen seit Runde 1 (`git diff 8d003e5f -- public/v2/figures/mira/`
+   leer, md5-Pin grün) — Grafik-Urteil unverändert 4/5, „gebundene Darstellung
+   auslieferungsreif".
+
+**Statistik:** 4 Karten (#18622–#18625), 4 Commits (4522fa0a, a27358f6, 8d003e5f,
+K4-Abschluss), Probe 3× rc=0 (Baseline --no-patch, 2× gepatcht), art-director
+Runde 1 FAIL (nur Test-Zwischenstand) → Runde 2 PASS 4/5, Suite 3520/3520,
+build rc=0.
+
+**Offene Punkte (ehrlich):**
+- Produktionsverdrahtung: `hero.ts` liest weiterhin den Route-Hardcode
+  `/hero-sheets/<id>.png`; die Bindung dieser Lane ist über die Probe-Route
+  wirksam (`FIGURE_SHEET_SOURCES` als SSOT). ~3-Zeilen-Änderung in hero.ts
+  beantragt (`/home/ai/games/.dispatch/requests.md`); hero.ts ist fremd geclaimed.
+- `main.ts` (three-Spiel) rendert den Spieler nur als Anker — eine echte
+  In-Game-Figuren-Darstellung im Spiel-Pfad ist eine eigene Hero-Bind-Lane.
+- Laterne-Glow überstrahlt Gesicht im Sim-Shot (side fast vollständig) —
+  VFX/Probe-Hinweis (siehe oben), kein Bindungsdefekt.
+- Sheet-px-Drift (278 statt 512) bleibt Lead-/Infra-Hebel (unangetastet).
+- `mira_normal.png` ungleich Retouch — Pfad nutzt Fake-Normale; Angleichung
+  PFLICHT vor Normal-Map-Bindung (Restpunkt 2, dokumentiert).
+
+**Nicht-blockierender Hinweis des art-directors (VFX/Probe-Thema, Folge-Karte):**
+Im Sim-Shot überstrahlt der Laterne-Glow Kopf/Gesicht (side fast vollständig) —
+Glow-Offset/-Radius der Hero-Probe/ main.ts-Laterne prüfen, sonst ist das Gesicht
+der Hero-Figur im Spiel nie lesbar. Betrifft NICHT die Bindung (Textur/Shader
+unangetastet); der Hinweis ist an die Hero-/VFX-Lane weiterzugeben.
