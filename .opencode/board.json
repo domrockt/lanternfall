@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21784,
+  "next": 21809,
   "cards": [
     {
       "id": 1,
@@ -36399,6 +36399,62 @@
       ],
       "created": "2026-11-29T15:41:12Z",
       "updated": "2026-11-29T15:41:12Z"
+    },
+    {
+      "id": 21804,
+      "title": "m11-render3d-glb-parallel-load K1: Vorher-Baseline — Probe-Skript + Host-Messung (Median assets settled, Renderer-String)",
+      "description": "Probe-Skript scripts/m11-glb-parallel-load-probe.mjs (Muster m11-ladezeit-v2-probe.mjs, Host-Modus). Vorher-Messung 3 Kaltstarts dist/render3d?sim=bind&res=host; JSON nach ~/games/.evidence/m11-render3d-glb-parallel-load/vorher-host.json (Renderer-String je Start). Referenz: ladezeit-v2 Vorher 2847 ms / Nachher mit Preload 2632 ms. Abnahme: JSON existiert, Median + Renderer-String drin, Karte-Commit.",
+      "column": "doing",
+      "assignee": "jonas",
+      "notes": [
+        {
+          "at": "2026-11-29T16:53:56Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe-Skript + Vorher-Messung"
+        }
+      ],
+      "created": "2026-11-29T16:53:55Z",
+      "updated": "2026-11-29T16:53:56Z"
+    },
+    {
+      "id": 21805,
+      "title": "m11-render3d-glb-parallel-load K2: Overlap-Verbrauch in propsGltf.ts — alle loadGlb-Inflight-Promises vor dem Build-Loop starten, Fehler gezählt",
+      "description": "build(): alle loadGlb(recipe)-Aufrufe (Bindings + Extras) sofort starten (bestehender glbCache = Inflight-Dedup teilt Fetch+Parse), der deterministische Build-Loop awaited nur die geteilten Promises. Fehler geschluckt aber GEZÄHLT (status.failedLoads, deterministisch). KEIN main.ts/props.ts-Diff; kein Render-/Verhaltens-Change (gleiche Meshes/Reihenfolge). Abnahme: npx tsc --noEmit rc=0, bestehende Props-Tests grün, Karte-Commit.",
+      "column": "todo",
+      "assignee": "jonas",
+      "notes": [],
+      "created": "2026-11-29T16:53:55Z",
+      "updated": "2026-11-29T16:53:55Z"
+    },
+    {
+      "id": 21806,
+      "title": "m11-render3d-glb-parallel-load K3: gepinnte Tests tests/render3d-glb-parallel-load.test.ts",
+      "description": "Dedup (je URL genau 1 fetch), Inflight-Wiederverwendung (parallele Verbraucher teilen), Fehlerverhalten (404 → Fallback, failedLoads-Zähler, kein Wurf), Determinismus (gleicher Stub ⇒ bitgleicher Status). Abnahme: npx vitest run tests/render3d-glb-parallel-load.test.ts grün + bestehende gepinnte Props-Bindungs-Tests (u. a. mond-rim) grün, Karte-Commit.",
+      "column": "todo",
+      "assignee": "jonas",
+      "notes": [],
+      "created": "2026-11-29T16:53:55Z",
+      "updated": "2026-11-29T16:53:55Z"
+    },
+    {
+      "id": 21807,
+      "title": "m11-render3d-glb-parallel-load K4: Nachher-Messung Host + Vergleich (Ziel ≥ 5 % unter ladezeit-v2 2632 ms oder Begründung); Gerät nur wenn frei",
+      "description": "Gleiche Methode wie K1: nachher-host.json mit Renderer-String nach ~/games/.evidence/m11-render3d-glb-parallel-load/. Ziel: Median assets settled messbar unter ladezeit-v2-Stand (≥ 5 % oder dokumentierte Begründung). Geraet via device-bridge NUR wenn frei (dom_playing respektieren, max. 3 Versuche, sonst ehrlich 'blocked'). Abnahme: Vergleichszahlen + 0 JS-Fehler, Karte-Commit.",
+      "column": "todo",
+      "assignee": "jonas",
+      "notes": [],
+      "created": "2026-11-29T16:53:55Z",
+      "updated": "2026-11-29T16:53:55Z"
+    },
+    {
+      "id": 21808,
+      "title": "m11-render3d-glb-parallel-load K5: Lane-Doku (Vorher/Nachher + Hebel) + .lane-done",
+      "description": "docs/lanes/m11-render3d-glb-parallel-load.md mit Vorher/Nachher, Hebel, Belegpfaden; Full-Suite + build grün; .lane-done im Worktree-Wurzelverzeichnis committen. Abnahme: tsc rc=0, npm test grün, npm run build rc=0, 0 JS-Fehler im Probe, Doku vollständig.",
+      "column": "todo",
+      "assignee": "jonas",
+      "notes": [],
+      "created": "2026-11-29T16:53:55Z",
+      "updated": "2026-11-29T16:53:55Z"
     }
   ]
 }
