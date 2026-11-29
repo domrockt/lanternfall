@@ -33864,7 +33864,7 @@
       "id": 20837,
       "title": "m11-assets-kael-tunika K3: Kontaktbogen + art-director-Urteil",
       "description": "AC: Kontaktbogen (4 Ansichten + Laufrahmen-Streifen, 2x nearest) als shots/abnahme/m11-kael-tunika-kontaktbogen.png; art-director-Urteil >= 4/5, Maßstab kommerziell auslieferbar, kein Skinning-Zack-Artefakt, Farben satt; Urteil schriftlich in Karten-Notiz.",
-      "column": "doing",
+      "column": "backlog",
       "notes": [
         {
           "at": "2026-11-29T15:42:33Z",
@@ -33885,10 +33885,20 @@
           "at": "2026-11-29T16:31:10Z",
           "by": "build",
           "text": "Konzept-Job 8600: alle 4 Varianten zeigen kurze Tunika + sichtbare Beine. Variante v1 gewaehlt (umber-Hose klar sichtbar, Bein-Luecke, Amber-Schnalle; v2 Hautbeine statt Hose, v3/v4 schwaecher). 3D-Bau aus exakt v1: Job 20261129-163105-kael-3b84 mit cleanup:rebuild + arms_away:15."
+        },
+        {
+          "at": "2026-11-29T16:46:59Z",
+          "by": "build",
+          "text": "art-director Runde 3: FAIL 3.4/5 (Runden 1-3: 2.7/2.8/3.4). Behoben je Runde: Zack-Keil (cleanup:rebuild), Tunikalaenge/Beine (Konzept-zuerst v1), Arm-Trennung (arms_away:15). Rest: gruener Dreiecks-Keil ueber Bein Side 4/7/8 (Geometrie-Glitch), dunkelgrauer Fremd-Keil am Guertel (alle Front-Frames), Gruen zu hell statt deep forest. 3 FAIL-Runden erreicht → Karte begruendet ins backlog (AGENTS-Regel), keine 4. Schleife. Empfohlene naechste Hebel: pin_colors deep forest green, Rezept 'no strap/sash/band' explizit, Mesh-Bind des Saum-Dreiecks bzw. Re-Post (Farben) via Claude."
+        },
+        {
+          "at": "2026-11-29T16:47:38Z",
+          "by": "build",
+          "text": "doing → backlog: 3 art-director-FAIL-Runden (2.7/2.8/3.4, Ziel ≥4) — begründet ins backlog per AGENTS-Regel. Nächste Hebel: pin_colors deep forest green, no-strap-Rezept, Mesh-Bind Saum-Dreieck / Re-Post via Claude. requests.md-Eintrag 2026-11-29."
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T16:31:10Z"
+      "updated": "2026-11-29T16:47:38Z"
     },
     {
       "id": 20838,
