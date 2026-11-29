@@ -53,6 +53,17 @@ import { pxToM } from "../sim/units";
 import { SIM_EVENT, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
+import type { WeaponVfxPlan } from "./weaponsVfx";
+import { WEAPON_FX_KIND } from "./weaponsVfx";
+
+/**
+ * Waffen-/Evo-FX (Lane m11-render3d-weapon-vfx-bind K3): die Ebene nimmt
+ * zusätzlich plan-getriebene Waffen-Effekte an — `spawnWeaponFx(plan, x, z)`
+ * schreibt über denselben writeQuad-Pfad in die BESTEHENDE Billboard-Gruppe
+ * (kein Umbau der Pipeline, keine neue Attribut-Gruppe, Budget §10 bleibt).
+ * Grund für den plan-getriebenen Weg (kein Ring-Event): der SimEventRing
+ * trägt keine Waffen-Id (K1-Befund, weaponsVfx.ts-Kopf).
+ */
 
 /** Kapazität der Billboard-Gruppe (Treffer/Verlösch-Glows). */
 export const FX_QUAD_CAPACITY = 128;
@@ -486,6 +497,30 @@ export class FxLayer implements SimEventHandler {
     // SPAWN (und künftige Arten) erzeugt bewusst kein Licht — Budget §10.
   }
 
+  /** Hot-Path-Scratch-Triple für Waffen-Pläne (kein Alloc je Spawn — writeQuad kopiert sofort). */
+  private readonly weaponColor: [number, number, number] = [0, 0, 0];
+
+  /**
+   * Waffen-/Evo-FX spawnen (K3, Lane m11-render3d-weapon-vfx-bind): Plan aus
+   * src/render3d/weaponsVfx.ts → Quad über die BESTEHENDE Billboard-Gruppe
+   * (writeQuad-Pfad, keine neue Attribut-Gruppe). Deterministisch: die
+   * Flacker-Phase kommt aus `seedSalt` über dieselbe goldene-Schnitt-Formel
+   * wie in onSimEvent — kein RNG, fixer Salt → bitgleiches Arrangement.
+   * Allokationsfrei (Scratch-Triple, Slot-Objekte aus dem Konstruktor).
+   */
+  spawnWeaponFx(plan: WeaponVfxPlan, xMeters: number, zMeters: number, seedSalt = 0): void {
+    const slot = this.quads[this.quadCursor];
+    if (slot.active) this.metrics.droppedQuads++;
+    this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
+    this.weaponColor[0] = plan.r;
+    this.weaponColor[1] = plan.g;
+    this.weaponColor[2] = plan.b;
+    this.writeQuad(
+      slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
+      this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,
+    );
+  }
+
   /** Quad-Slot befüllen (Hilfsmethode, auch nur aus onSimEvent). */
   private writeQuad(
     slot: FxQuadSlot, kind: number, x: number, z: number, height: number,
@@ -513,6 +548,9 @@ export class FxLayer implements SimEventHandler {
   }
   get quadColArray(): Float32Array {
     return this.quadMesh.col.array as Float32Array;
+  }
+  get quadMetaArray(): Float32Array {
+    return this.quadMesh.meta.array as Float32Array;
   }
   get ringPosArray(): Float32Array {
     return this.ringMesh.pos.array as Float32Array;
@@ -571,6 +609,8 @@ export class FxLayer implements SimEventHandler {
           (1.0 - FX_CHEST_RAMP.pulseDepth + FX_CHEST_RAMP.pulseDepth * Math.sin(this.time * FX_CHEST_RAMP.pulseFreq + s.seed));
       } else if (s.kind === SIM_EVENT.DEATH) {
         intensity *= 1.0 - age01; // Verlöschen
+      } else if (s.kind === WEAPON_FX_KIND.signature) {
+        intensity *= 1.0 - age01; // Evo-Signatur: lineares Nachglühen (deathLifetime)
       } else {
         intensity *= 1.0 - age01 * age01; // Treffer: blitzhaft, kurzer Nachglow
       }

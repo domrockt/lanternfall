@@ -22,8 +22,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { PAL } from "../src/palette";
-import { FxLayer } from "../src/render3d/fx";
-import { SimEventRing } from "../src/sim/events";
+import { FxLayer, FX_QUAD_CAPACITY } from "../src/render3d/fx";
 import {
   WEAPON_FX_KIND,
   WEAPON_VFX_HEIGHT,
@@ -33,6 +32,7 @@ import {
   weaponVfxPlan,
 } from "../src/render3d/weaponsVfx";
 import { EVOLUTION_SIGNATURES, WEAPON_SHOT_SIGNATURES } from "../src/gfx/gen-fx";
+import { SimEventRing } from "../src/sim/events";
 
 const WEAPONS_VFX_SOURCE = readFileSync(
   fileURLToPath(new URL("../src/render3d/weaponsVfx.ts", import.meta.url)),
@@ -117,3 +117,37 @@ describe("weaponsVfx: Plan-Vertrag (K2)", () => {
   });
 });
 
+describe("FxLayer.spawnWeaponFx: Quad je Waffen-/Evo-Id (K3)", () => {
+  it("alle 12 Ids erzeugen ein aktives Quad mit Plan-Farbe/-Größe/-TTL/-Höhe", () => {
+    for (const id of WEAPON_VFX_IDS) {
+      const plan = weaponVfxPlan(id)!;
+      const { fx, ring } = makeFx();
+      const pushedBefore = ring.pushed;
+      fx.spawnWeaponFx(plan, 1.5, -2.25, 7);
+      const slot = activeQuadOfKind(fx, plan.kind);
+      expect(slot, `Quad ${id}`).not.toBeNull();
+      expect(slot!.r).toBeCloseTo(plan.r, 12);
+      expect(slot!.g).toBeCloseTo(plan.g, 12);
+      expect(slot!.b).toBeCloseTo(plan.b, 12);
+      expect(slot!.size).toBeCloseTo(plan.size, 12);
+      expect(slot!.ttl).toBeCloseTo(plan.ttl, 12);
+      expect(slot!.height).toBeCloseTo(plan.height, 12);
+      expect(slot!.intensity).toBeCloseTo(plan.intensity, 12);
+      // Kapazität der bestehenden Billboard-Gruppe unverändert (kein Umbau).
+      expect(fx.quads).toHaveLength(FX_QUAD_CAPACITY);
+      // Ring bleibt unberührt (plan-getrieben, kein Push, kein Drain-Verstoß).
+      expect(ring.count).toBe(0);
+      expect(ring.pushed).toBe(pushedBefore);
+    }
+  });
+
+  it("intensität wird in update gedämpft angewandt (effIntensity < Basis, Near-White)", () => {
+    const plan = weaponVfxPlan("ember")!;
+    const { fx } = makeFx();
+    fx.spawnWeaponFx(plan, 0, 0, 3);
+    fx.update(1 / 120);
+    const slot = activeQuadOfKind(fx, plan.kind)!;
+    expect(slot.effIntensity).toBeGreaterThan(0);
+    expect(slot.effIntensity).toBeLessThanOrEqual(plan.intensity);
+  });
+});
