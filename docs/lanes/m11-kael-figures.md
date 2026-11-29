@@ -69,5 +69,41 @@ Beleg-Kopien: `~/games/.evidence/m11-kael-figures/`.
 Albedo-Retouch (rote Haut-Patches → warme Haut-3-Stufen-Rampe, Speckle-Cluster tilgen,
 Aufhellung nur 1–2 px an Übergangskanten), danach erneute 56-px-Sim + Re-Check.
 
+## K4 — Mängel-Fix (Albedo-Retouch, kein Neu-Render) + Freigabe (#15594)
 
+Nach dem FAIL 3,5 (nur Kriterium 4) lief die vom Kontrolleur empfohlene Korrektur **ohne Neu-Render**,
+implementiert als deterministische Retouch-Stufe im Probe-Skript (`node scripts/m11-kael-figure-probe.mjs
+<jobdir> retouch`, startet immer vom Original-Albedo, idempotent):
 
+- **M1/M2 (1. Lauf):** rote Patches (#FF8A6B/#7A331A) → Median der warmen Haut-Pixel im 15×15-Fenster
+  (4 Erosions-Pässe für dichte Fleck-Innenräume), isolierte helle Speckle → Nachbar-Median.
+  46 523 + 1 419 px ersetzt. Front/Diag/Back danach fleckfrei.
+- **Re-Check 1: FAIL 3,7** — Side-Row-Gesichter (rows 2+6) weiterhin: mehrtoniges dunkelrotbraunes
+  Mottling `#4D2214` (~2 972 px) + mottelnde Finger. **Befund (3 gleiche Versuche = Stopp):** ein
+  Hue-Key-Threshold konvergiert hier nicht (Familie bis r−g≈40 entsättigt; der Nachbar-Median
+  erzeugt selbst Brauntöne) — dokumentiert im Commit `efed6dd4`.
+- **M3 Paintover nach Kontrolleur-Anforderung (Commit `9e313d12`):** exakter Farbschlüssel
+  `#4D2214`/`#512A19`/`#59301C` in Side-Rows 2+6 (alle 8 Walk-Frames), Kopf-ROI y<150 → 2-Ton-
+  Gesichtsschattenrampe (gesampelt aus den sauberen Diag-Faces, row 1), Körper-ROI → 2-Ton-Leder­rampe
+  (Stiefel row 2). 2 990 + 430 px, ein Verifikationslauf: Rest-Keys im Side-ROI = **0**.
+- **Finale Abnahme: PASS — Note 4,2** (Kontrolleur, schriftlich): Side-Gesichter sauber mit identischer
+  Rampen-Palette wie das abgenommene Diag-Gesicht; keine neuen Defekte (Change-Mask ohne Kontur-Verletzungen,
+  keine Flat-Flächen); Kriterien 1/2/3/5 unverändert PASS. Restanmerkung (nicht blockernd, kein
+  Nachbesserungsauftrag dieser Lane): Oliv-Schattencluster auf Row-2-Profilen bei 4x sichtbar, auf
+  Spielskalierung (56 px) nicht wahrnehmbar — als optionaler Polish-Punkt notiert.
+
+**Ergebnis:** Kael-Sheet (Job 20261128-232718-kael-c87d + M1–M3-Retouch) ist abgenommen (>= 4/5) und als
+HD-2D-Billboard-Vorschau neben dem Kael-v2-Referenzset (px 280, identisch) einsetzbar — Integration wie
+geplant nur mit Dom-Freigabe. Finale Belege: `shots/abnahme/m11-kael-figures-retouch-*.png` +
+`~/games/.evidence/m11-kael-figures/` (retouch-albedo, before-albedo, alle Views/Sims, result.json).
+
+## Lane-Fazit / offene Punkte
+
+- 1 Submit, kein Worker-Fail, 264 s — Rezept-Präzedenz (Mira-r3-Muster) ist auf Kael übertragen:
+  geometrische Kapuzen-Klauseln griffen (Kriterium 1 PASS), „no separate or dangling objects" verhinderte
+  den KeyError-`animated`-Fail, px 512-Request → 280 px Sheet (identisch zum Kael-v2-Set, konsistent).
+- **INFRA (unverändert, Lead-Hebel):** Schmiede-px-Drift (512 → 280) — Texeldichte-Zwang beim Zuschnitt.
+- **Render-Hebel (Bedarf, nicht dringend):** Haut-Noise entsteht im Render-Schritt (`blender_pixel_sheet.py`
+  / `sheet_post.py`, Doms PC); ein Deaktivator würde Retouch-Pässe überflüssig machen. Nicht in dieser Lane.
+- Für künftige Figuren-Rezepte: rote/gesättigte Gesichtsdetails vermeiden — der Generator erzeugt
+  mehrtoniges Rotbraun-Mottling, das nur mit exaktem Farbschlüssel+ROI (nicht Hue-Threshold) entfernbar ist.
