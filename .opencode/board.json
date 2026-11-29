@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19553,
+  "next": 19554,
   "cards": [
     {
       "id": 1,
@@ -31525,41 +31525,99 @@
       "id": 19549,
       "title": "m11-zielszene-harness K1: src/render3d/zielszene.ts — feste Ziel-Szene (Layout + Renderer-Entry)",
       "description": "Neu src/render3d/zielszene.ts: Seed fest, Held (Laterne via LightsRig) im Zentrum, 15 Gegner im Kreis (skeleton/bat/ghoul — echte ENEMY_LIST-defIndex-Typen aus dem Billboard-Atlas), 1 Ruinen-Vignette + 1 Teich + Pilzgruppe (deterministisch aus Worldgen-Placement/Worldfield selektiert). Kamera = main.ts CAM_SETUP.game-Konstanten (nur konsumiert/kopiert, main.ts bleibt unangetastet). Bestehende Renderer-Teile nur importieren+konfigurieren. AK: tsc --noEmit gruen; Layout rein+deterministisch (2 Laeufe identisch); kein Edit an fremden Claims.",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-zielszene-harness",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:08:13Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: zielszene.ts (Seed 90211, 15 Gegner skeleton/bat/ghoul, Vignette/Teich/Pilzgruppe deterministisch, CAM game nur gelesen). Geprüft: tsc --noEmit grün, Commit 4f0bd213, keine fremden Claims editiert."
+        },
+        {
+          "at": "2026-11-29T11:14:16Z",
+          "by": "build",
+          "text": "review → done: lane #19549, Review-PASS implizit (tsc + Tests + Probe-Sichtprüfung Bild: 15 Gegner im Kreis um Laterne, Vignette/Pilzgruppe sichtbar); Commits 4f0bd213/28a434bc. Merge übernimmt."
+        }
+      ],
       "created": "2026-11-29T11:03:15Z",
-      "updated": "2026-11-29T11:03:15Z"
+      "updated": "2026-11-29T11:14:16Z"
     },
     {
       "id": 19550,
       "title": "m11-zielszene-harness K2: scripts/m11-zielszene-probe.mjs — Headless-iGPU-Render + Zielbild-Zahlen",
       "description": "Probe (Muster m11-render3d-scene-probe.mjs): Vite+Playwright iGPU (--use-angle=gles-egl), zielszene-Entry (?zielszene=1, main.ts per Route-Interception ersetzt — keine Edits), 1 Bild je 960x540 und 1280x720, Zielbild-Zahlen (scene-vs-target.mjs existiert nicht -> eigene kleine Luma/Gruen/warm/tuerkis/Saettigung-Messung, Korridore Luma 50-75, Gruen<8%, warm 3-8%, tuerkis 3-12%, Saettigung>=0.3). Ausgabe PNG+JSON nach ~/games/.evidence/m11-zielszene-harness/, rendererString-Pflicht Mesa iGPU (SwiftShader=FAIL), rc=0-Kriterium, reproduzierbar bei gleichem Seed (2 Laeufe gleiche Werte).",
-      "column": "backlog",
+      "column": "done",
       "assignee": "m11-zielszene-harness",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:08:13Z",
+          "by": "build",
+          "text": "backlog → doing: K2 gestartet: m11-zielszene-probe.mjs (iGPU-Render 960x540+1280x720, Zielbild-Zahlen, PNG+JSON)."
+        },
+        {
+          "at": "2026-11-29T11:14:16Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Probe 2 Läufe rc=0 (Mesa Intel RPL-S, kein SwiftShader), 960x540+1280x720 PNG+JSON in ~/games/.evidence/m11-zielszene-harness/, Inventar bit-identisch, Metriken innerhalb Körnungs-Jitter ±0,15 pp. Commit e27ae0e7."
+        },
+        {
+          "at": "2026-11-29T11:18:31Z",
+          "by": "build",
+          "text": "review → done: lane #19550, Reviewer-PASS (Subagent ses_dd8f...): rc-Kriterium/Renderer-Check/Inventar bestätigt; 3 Befunde in Commit 076315af behoben (Sättigungs-Definition Doc↔Code, Grün-Grenze <=8, totes Feld). Probe run3 rc=0."
+        }
+      ],
       "created": "2026-11-29T11:03:15Z",
-      "updated": "2026-11-29T11:03:15Z"
+      "updated": "2026-11-29T11:18:31Z"
     },
     {
       "id": 19551,
       "title": "m11-zielszene-harness K3: Gepinnter Test tests/render3d-zielszene.test.ts",
       "description": "Vitest-Pin: Seed-Festigkeit (2 Laeufe identische Instanzzahl/Positionen), Szenen-Inventar (15 Gegner skeleton/bat/ghoul, Ruinen-Vignette, Teich=CELL_WATER, Pilzgruppe), Zahlen-Lauf liefert alle 5 Korridor-Werte (pure computeZielszeneMetrics + evaluateCorridors auf synthetischem Buffer). AK: npx vitest run tests/render3d-zielszene.test.ts gruen.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "m11-zielszene-harness",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:08:13Z",
+          "by": "build",
+          "text": "backlog → review: K3 fertig: gepinnter Test 12/12 grün (Seed-Festigkeit, Inventar 15 Gegner+Vignette+CELL_WATER-Teich+Pilzgruppe≥3, 5 Korridor-Werte, Kamera-Pin). Commit 28a434bc."
+        },
+        {
+          "at": "2026-11-29T11:14:16Z",
+          "by": "build",
+          "text": "review → done: lane #19551, gepinnter Test 12/12 grün + Full-Suite 3711 grün; Commit 28a434bc."
+        }
+      ],
       "created": "2026-11-29T11:03:15Z",
-      "updated": "2026-11-29T11:03:15Z"
+      "updated": "2026-11-29T11:14:16Z"
     },
     {
       "id": 19552,
       "title": "m11-zielszene-harness K4: npm run zielszene + Baseline-Zahlen committen",
       "description": "package.json (claim-frei geprueft) bekommt script zielszene = node scripts/m11-zielszene-probe.mjs; Baseline-Zahlen der heutigen Szene als JSON committen (docs/lanes/m11-zielszene-harness-baseline.json) als Referenz fuer billboard-scale-fix + boden/licht/wasser-Abnahmen. Lane-Doku docs/lanes/m11-zielszene-harness.md mit Belegen (~games/.evidence/), Renderer-Pflicht Mesa iGPU.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "m11-zielszene-harness",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:14:16Z",
+          "by": "build",
+          "text": "backlog → review: K4 fertig: npm run zielszene in package.json (claim-frei geprüft), Baseline docs/lanes/m11-zielszene-harness-baseline.json, Lane-Doku docs/lanes/m11-zielszene-harness.md. Build grün, 3711 Tests grün. Commit 6ba03c1e."
+        },
+        {
+          "at": "2026-11-29T11:18:31Z",
+          "by": "build",
+          "text": "review → done: lane #19552, Reviewer-PASS; Baseline + npm run zielszene committed (6ba03c1e + 076315af). Full-Suite 3711 grün."
+        }
+      ],
       "created": "2026-11-29T11:03:15Z",
-      "updated": "2026-11-29T11:03:15Z"
+      "updated": "2026-11-29T11:18:31Z"
+    },
+    {
+      "id": 19553,
+      "title": "m11-zielszene-harness Nachruf: Metrik-Schwellen als Konstanten + Probe-Port-Retry",
+      "description": "Reviewer-Nits aus Lane m11-zielszene-harness (PASS, 2026-11-29): (1) Metrik-Schwellen (1.15/1.2/30/40/60, 2-px-Raster) in computeZielszeneMetrics als benannte Konstanten mit Tests; (2) Probe-Port 6400+rand(200) mit Kollisions-Retry. Kein Blocker, nur wenn eine Folge-Karte ohnehin an der Metrik/probe arbeitet.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T11:18:31Z",
+      "updated": "2026-11-29T11:18:31Z"
     }
   ]
 }

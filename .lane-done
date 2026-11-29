@@ -1,0 +1,34 @@
+# Lane m11-zielszene-harness — done (2026-11-29)
+
+Feste, reproduzierbare Ziel-Szene als Messwerkzeug für alle Zielbild-Abnahmen
+(Karte 1 des Zielbild-Umsetzungs-Plans). Alle 4 Karten done (#19549–#19552),
+Reviewer-PASS, Board-Nachruf-Karte #19553 (backlog).
+
+## Ergebnis
+- `src/render3d/zielszene.ts` (neu): Seed 90211, Held (Laterne) im Zentrum (48,48),
+  15 Gegner im Kreis r=4,5 m (skeleton/bat/ghoul, Atlas-defIndex 6/7/8),
+  Ruinen-Vignette (4 Instanzen), Teich (echte CELL_WATER-Zelle), Pilzgruppe
+  (5 moor_mushroom) — deterministisch aus dem Worldgen-Placement selektiert.
+  Kamera = main.ts CAM_SETUP.game nur gelesen (Kopie + Test-Pin). Boot nur
+  `?zielszene=1`, in node side-effect-frei.
+- `scripts/m11-zielszene-probe.mjs` (neu): iGPU-Render (Mesa Intel RPL-S,
+  SwiftShader=FAIL), 960×540 + 1280×720, Zielbild-Zahlen + Korridore, PNG+JSON
+  nach ~/games/.evidence/m11-zielszene-harness/. `npm run zielszene` (package.json
+  war claim-frei).
+- `tests/render3d-zielszene.test.ts` (neu): 12 gepinnte Tests (Seed-Bitgleichheit,
+  Inventar, 5 Korridor-Werte, Kamera-Pin).
+
+## Messwerte (Baseline, 960×540 — vollständiger: docs/lanes/m11-zielszene-harness-baseline.json)
+Luma 44,12 (Korridor 50–75) · Grün 53,96 % (<8) · warm 0,85 % (3–8) ·
+türkis 79,65 % (3–12) · Sättigung 0,419 (≥0,3) — Ist-Stand dokumentiert,
+Referenz für billboard-scale-fix / boden/licht/wasser-Abnahmen.
+
+## Reproduzierbarkeit (2 Läufe)
+Inventar/Positionen bit-identisch; Metriken innerhalb Körnungs-Jitter ±0,15 pp
+(Ursache post.ts:422 animierte Körnung — Freeze-Option in ~/.dispatch/requests.md
+gemeldet). tsc grün, Build grün, Full-Suite 3711 Tests grün, keine fremden Claims
+editiert (main.ts nur per Route-Interception im Probe ersetzt).
+
+## Belege
+~/games/.evidence/m11-zielszene-harness/ (run1/run2/run3 PNG+JSON),
+Baseline: docs/lanes/m11-zielszene-harness-baseline.json, Doku: docs/lanes/m11-zielszene-harness.md.
