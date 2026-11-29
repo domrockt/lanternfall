@@ -1,0 +1,21 @@
+# Lane m11-render3d-zaun-fallback — fertig (2026-11-29)
+
+Bedarf: Zaun-Fallback (src/render3d/props.ts, fallbackPropFor → ruin_fence) unlesbar
+(„dunkle Schrägbalken“). Fix im Fallback-Zweig: fence() neu geformt (3 Pfosten
+±0.85/0 m, außen leicht schief + 2 Querlatten 0.48/0.82 m = Zaun-Silhouette statt
+Torrahmen), Farbe PAL[16] emberBrown → PAL[17] emberOrange (Rust-Ton, Kontrast zum
+Moorgrün). propsGltf.ts / PropField / gebundene GLBs unberührt.
+
+Karten: K1 #18526 Vorher-Beleg (Probe scripts/m11-zaun-fallback-probe.mjs, pass,
+63 Zaun-Instanzen) — K2 #18527 Fix (84 Tris ≤ 1500) — K3 #18528 Guard-Test
+(tests/render3d-zaun-fallback.test.ts, 5/5 grün: Key/Einbindung, Silhouette,
+Tris-Budget, Palette-Compliance; props-bind 8/8 ohne Regression) — K4 #18529
+art-director **PASS 4/5** (Zaun auf einen Blick erkennbar).
+
+Commits: 8e25603a (K1), 8bbda10d (K2), bce8528c (K3), 1b49a79d (K4 + Lane-Doku).
+Belege: shots/abnahme/m11-zaun-fallback-after-960x540.png (git) +
+~/games/.evidence/m11-render3d-zaun-fallback/ (Vorher/Nachher PNG + JSON,
+Renderer Mesa Intel iGPU). Messwerte: Szene-Closeup 195 823 → 197 839 Tris
+(+84 je sichtbarer Zaun-Instanz), build + 13/13 Tests grün.
+Offen (AD-Hinweis, nicht Teil der S-Lane): dunklere Rost-Schattierungsstufe an
+den Latten + 1-px-Kantenberuhigung für 5/5.
