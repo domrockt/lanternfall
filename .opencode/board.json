@@ -25009,37 +25009,61 @@
       "id": 16640,
       "title": "m11-render3d-terrain-filter K1: Probe-Skript + Vorher-Messung (Baseline-JSON)",
       "description": "[lane #16475] scripts/m11-render3d-terrain-probe.mjs (NEU, nach Muster m11-render3d-build-probe.mjs) rendert Terrain-Chunk in Stufe A (640x360 @ 32 Texel/m) + fern-Zoom, misst mean|Laplacian| im fern-Crop. AK: Baseline-JSON vor Fix committet, Belege nach ~/games/.evidence/m11-render3d-terrain-filter/.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:12:25Z",
+          "by": "build",
+          "text": "review → done: lane #16475, Merge 9f90a969"
+        }
+      ],
       "created": "2026-11-29T02:11:54Z",
-      "updated": "2026-11-29T02:11:54Z"
+      "updated": "2026-11-29T02:12:25Z"
     },
     {
       "id": 16641,
       "title": "m11-render3d-terrain-filter K2: minFilter-Fix in src/render3d/terrain.ts",
       "description": "[lane #16476] terrain.ts Z.99: NearestMipmapLinearFilter → LinearMipmapLinearFilter (trilinear). Sonst NICHTS an der Datei ändern. AK: 1-Zeilen-Diff, tsc grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:12:25Z",
+          "by": "build",
+          "text": "review → done: lane #16476, Merge 9f90a969"
+        }
+      ],
       "created": "2026-11-29T02:11:54Z",
-      "updated": "2026-11-29T02:11:54Z"
+      "updated": "2026-11-29T02:12:25Z"
     },
     {
       "id": 16642,
       "title": "m11-render3d-terrain-filter K3: Nachher-Messung + Beleg-Bildpaar",
       "description": "[lane #16477] Derselbe Probe-Lauf nach Fix: mean|Laplacian| fern messbar gesenkt, Nahbereich nicht verschmiert; Vorher/Nachher-JSON + Bildpaar nach ~/games/.evidence/m11-render3d-terrain-filter/. AK: Nachher < Vorher im fern-Crop.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:12:25Z",
+          "by": "build",
+          "text": "review → done: lane #16477, Merge 9f90a969"
+        }
+      ],
       "created": "2026-11-29T02:11:54Z",
-      "updated": "2026-11-29T02:11:54Z"
+      "updated": "2026-11-29T02:12:25Z"
     },
     {
       "id": 16643,
       "title": "m11-render3d-terrain-filter K4: Test tests/terrain-filter.test.ts",
       "description": "[lane #16478] Semantischer Pin: makeTerrainTexture setzt LinearMipmapLinearFilter minFilter + NearestFilter magFilter. AK: Test grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:12:25Z",
+          "by": "build",
+          "text": "review → done: lane #16478, Merge 9f90a969"
+        }
+      ],
       "created": "2026-11-29T02:11:54Z",
-      "updated": "2026-11-29T02:11:54Z"
+      "updated": "2026-11-29T02:12:25Z"
     },
     {
       "id": 16644,
