@@ -138,3 +138,61 @@ Vergrößern) ist bei 25 m für alle Klassen inaktiv (kleinste Klasse
 centipede 0,34 m → ~15 px Quad >> 3 px Floor).
 
 Keine Höhen-Änderung nötig: keine Klasse außerhalb des proportionalen Bandes.
+
+## K4 — Test, Abnahme-Shots, Abschluss (#20778)
+
+**Test (`tests/render3d-zielgroesse-klassen.test.ts`, 10 Tests grün):** gepinnte
+Band-Assertionen — alle 30 Klassen gebunden (`TYPE_CLASS_IDS` ohne null),
+`HEIGHT_BY_CLASS` = Klassen-Quelle (SHEET_CLASSES + Rezept-heightM), K1-Fix
+(pre-bind Klassen-heightM statt Mock-Tabelle, 16 Humanoid-Typen gepinnt),
+Nearest-Referenz Kamera (dist 25 / tilt 50° / fov 25°, Sichtfeld 19,71 m in
+18–22), proportionales Band [6,8]·h/1,1 ± 0,3 pp für alle 30 Klassen (Modell
+CAL 1,048 der Lane m11-render3d-kamera-zielbild) + gemessene Stichwerte als
+Clamp (bog_rat 4,38/skeleton 6,69/golem 9,73/treant 12,77), min-Screen-Floor
+bei 25 m inaktiv, Boss-Band (6 Bosse 2,4–3,0 m, ≥ 15 %, moor_queen-Pin 2,5).
+
+**Abnahme-Shots (`shots/abnahme/`, nur Belege in git):**
+- `m11-zielgroesse-klassen-uebersicht.png` — Übersicht, game-Kamera: alle 30
+  Klassen als Größen-Rampe (heightM-sortiert), Reihe bildmittig um den
+  Laternekreis verankert (echte BillboardLayer-Klasse + echte Kamera),
+  kulminiert rechts in golem/treant.
+- `m11-zielgroesse-klassen-nah.png` — Nahband, closeup-Kamera: 4 Stichklassen
+  centipede → skeleton → golem → treant in einer Reihe @ 9 m Tiefe
+  (kumulative Breiten-Offsets, kein Überlappen; wisp/wolf als Stichklassen
+  gestrichen — im wandernden Sim-Verband nicht verlässlich frambar).
+
+**art-director-Abnahme (3 Runden, Urteile in der Board-Karte #20778):**
+- Runde 1: Übersicht **4/5 PASS** (Rampe klein→groß lesbar; Pixel-
+  Korroborierung: skeleton 6,67 % Bildhöhe im Shot vs. 6,71 % gemessen),
+  Nahband 3/5 FAIL als Inszenierung (treant abgeschnitten, centipede nicht
+  identifizierbar) — „die Zielgrößen-Bindung als Technik ist damit nicht in
+  Frage gestellt“.
+- Runde 2: treant-completeness ✗→erledigt, aber centipede weiter unlesbar;
+  die zwischenzeitlich neu gerenderte Übersicht flattete die Rampe (FAIL,
+  berechtigt — Live-Szene: Sim-Bot driftet, Wanderer stehen in den Slots).
+- Runde 3 (finale Fassung, oben): Anker-Reihe auf dem Kamera-Blickstrahl
+  (bildmittig, driftstabil), Rampe kulminiert wieder, Nah-Reihe ohne
+  Überlappung mit freiem centipede-Slot. **PASS — Übersicht 4/5, Nahband
+  4,5/5** („Zielgrößen-Bindung in beiden Shots sichtbar belegt: Direktmessung
+  und Sichtbefund decken sich; P0 0.3 abnahmefähig“). Optionale Hinweise
+  (Rampenende entzerren, Centipede-Kontrast) als Folgedokumentation notiert,
+  kein FAIL.
+- Hinweise eingearbeitet/dokumentiert: Kleinklassen-Kontaktschatten ist
+  Verhalten aus `contactShadowScale` (gepinnt in
+  tests/render3d-billboard-licht.test.ts, fremde Lane) — nicht Teil dieser
+  Lane. Centipede-Lesbarkeit im Nahband ist Silhouetten-Lesbarkeit der
+  kleinsten Klasse (0,34 m, dunkle Sprite-Farbe) — die Größenbindung selbst
+  ist quad-basiert durch die Direktmessung (Probe) belegt.
+
+**Lane-Abschluss:** alle 4 Karten committet (711b7284 / c94ce2dd / c0dc20d8 /
+#20778). Belege: `~/games/.evidence/m11-render3d-zielgroesse-klassen/`
+(before.json · after.json · after-k2.json + Shots; Renderer Mesa Intel RPL-S,
+0 JS-Fehler, Probe PASS 0 fails). Offene Punkte: keine aus dieser Lane —
+Kamera-Hebel blieb unangetastet (dist 25), HERO_WORLD_HEIGHT_M (Held-Band
+8–10 %) bleibt offen bis zur Hero-Bindung (Lane m11-assets-mira-bind).
+
+Fremd-Dateien (minimal, begründet, claims.json: claim-frei, Requests vorab in
+`~/games/.dispatch/requests.md`): `src/render3d/bosses.ts` (EINE Zeile,
+moor_queen-Höhe, Band-Entscheidung Dom/Wünsche 12:15Z) und
+`tests/render3d-kamera-zielbild.test.ts` (Regressions-Wächter auf die neue
+Entscheidung umgepinnt, 9/9 grün).
