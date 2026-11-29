@@ -31872,17 +31872,27 @@
       "id": 19710,
       "title": "m11-render3d-voidcaller-atlas-fix K4: art-director-Sichtcheck + leer-Block-Sammelscan",
       "description": "Abnahmekriterium: art-director-Subagent prueft Kontaktbogen voidcaller facing 0/3/7 (PASS/FAIL im Lane-Doc); Probe-Skript --scan-all prueft alle 30 Atlas-Bloecke auf komplett leere Reihen — Sammelbefund in ~/games/.dispatch/requests.md falls weitere leer; Lane-Doku mit Vorher/Nachher-Zahlen, .lane-done. Ein Commit.",
-      "column": "doing",
+      "column": "done",
       "assignee": "art-director",
       "notes": [
         {
           "at": "2026-11-29T11:53:48Z",
           "by": "build",
           "text": "todo → doing: K4 Start: Sammelscan lief bereits (Pause-Snapshot, 0 Funde), art-director-Sichtcheck Kontaktbogen ausstehend. lane #19710"
+        },
+        {
+          "at": "2026-11-29T11:59:10Z",
+          "by": "build",
+          "text": "doing → review: K4 Commit 62304c44: art-director-PASS (Note 4,5) in Lane-Doku + Sammelscan 0 Funde. lane #19710"
+        },
+        {
+          "at": "2026-11-29T11:59:10Z",
+          "by": "build",
+          "text": "review → done: review bestanden (art-director-PASS, Note 4,5; Sammelscan 0 Funde, kein Sammelbefund). Commit 62304c44. lane #19710"
         }
       ],
       "created": "2026-11-29T11:35:22Z",
-      "updated": "2026-11-29T11:53:48Z"
+      "updated": "2026-11-29T11:59:10Z"
     }
   ]
 }

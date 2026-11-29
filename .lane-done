@@ -1,0 +1,19 @@
+Lane m11-render3d-voidcaller-atlas-fix — FERTIG (2026-11-29)
+
+Bedarf: Voidcaller-Atlas Reihe 3 (facing 3/7) komplett leer → Gegner unsichtbar.
+Erbfehler im Bake-Spiegel-Schritt der Atlas-Ableitung (Quelle repost done-Dir 8c6b ist gesund, alle 8 Zeilen bevölkert).
+
+Karten (alle done):
+- #19707 K1: Befund verifiziert — Reihe 3: 0 px alpha>32 in allen 4 Zellen; Reihen 0–2 gesund (3113–3949 px je Zelle).
+  Beleg: ~/games/.evidence/m11-render3d-voidcaller-atlas-fix/probe-vorher.json (Commit c7094735)
+- #19708 K2: Fix — Reihe 3 := flip(Reihe 1) pixelgenau (96-px-Zellen, kein Resampling), sheet.json-Herleitung nachgezogen.
+  tsc rc=0, build rc=0, 3712/3712 Tests grün (Commit e250cca4)
+- #19709 K3: Probe nachher — allPass=true (Reihe 3 sichtbar 4/4 Zellen, bitgleich zu flip(Reihe 1),
+  Reihen 0–2 sha1-unverändert); in-Szene-Beleg block29 (300 Instanzen, 0 JS-Fehler, Renderer Mesa Intel RPL-S,
+  kein SwiftShader). Reviewer-PASS (Commit b1c88109)
+- #19710 K4: art-director-Sichtcheck Kontaktbogen f0/f3/f7 PASS (Note 4,5; flip exakt, max diff 1/255, Palette ok);
+  --scan-all über 16 enemy-Atlanten: 0 Funde → kein Sammelbefund in requests.md nötig (Commit 62304c44)
+
+Zielgrößen (Vorher → Nachher, Reihe 3, frac alpha>127 je Zelle): 0 → 0.3905/0.374/0.3762/0.3752.
+
+Keine Fremd-Dateien angefasst; Belege außerhalb des Repos in ~/games/.evidence/m11-render3d-voidcaller-atlas-fix/.
