@@ -1,0 +1,168 @@
+/**
+ * tests/render3d-player-light.test.ts — Lane m11-render3d-player-light (K4).
+ *
+ * Pinnt die Laterne am Spieler (src/render3d/lights.ts K2 + src/render3d/materials.ts K3):
+ *   (a) Licht folgt der Spieler-Position: LightsRig.update(px, pz, t) setzt
+ *       lantern UND lanternGlow exakt auf (px, LANTERN_HEIGHT, pz) — Anschluss-
+ *       Punkt für die Helden-World-Pos (main.ts füttert sim.playerX/Z; hero.ts
+ *       wird von der Lane m11-render3d-hero-billboard belegt und nicht angefasst).
+ *   (b) Falloff-Grenzen: lanternFalloff ist 1 am Zentrum, 0 am/über dem Radius
+ *       (kein Leuchten außerhalb des Licht-Radius).
+ *   (c) Keine Konstante wenn Quelle fehlt: lanternReaction mit dist ≥ radius
+ *       oder gain 0 → lant 0 / brighten 1 / warm 0 (Material UNVERÄNDERT);
+ *       brighten ≤ 1 + gain (kein Fullbright).
+ *   (d) applyLanternReaction: idempotent, referenz-geteilte Uniforms, überspringt
+ *       Materialien mit eigenem Laterne-Term (uLantern im Source) und ohne
+ *       vWorld-Varying.
+ *   (e) Flackern: Intensität/Scale sind zeitabhängig (keine Konstante).
+ *
+ * Verbindliche Messwerte (Probe scripts/m11-render3d-playerlight-probe.mjs,
+ * RPL-S iGPU, ?sim=bind): K1 before game warmFleckNah 19,43 / nah 12,01;
+ * K4 after2 game 22,44 / nah 18,51, lumaKontrastNahFern(game) 30 → 38,9,
+ * michelsonNah(game) 0,20 → 0,43; Near-White worst 0,07 % → 0,16 % (Tor 4,16 %);
+ * lumaMeanFern(fern-Ring) 48,92 → 48,76 (nicht schlechter).
+ * Belege: ~/games/.evidence/m11-render3d-player-light/playerlight-{before,after,after2}.*
+ */
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import { LightsRig, LANTERN_RADIUS, LANTERN_HEIGHT, lanternFalloff } from "../src/render3d/lights";
+import {
+  applyLanternReaction,
+  lanternReaction,
+  type LanternUniforms,
+} from "../src/render3d/materials";
+
+/** Detail-ähnlicher Fragment-Shader (Boden-Detail: vWorld, kein eigener Laterne-Term). */
+const DETAIL_LIKE_FRAG = `
+precision highp float;
+varying vec2 vUv;
+varying vec3 vWorld;
+uniform vec3 uFog;
+void main() {
+  gl_FragColor = vec4(vWorld, 1.0);
+}`;
+
+function makeLanternUniforms(): LanternUniforms {
+  return {
+    uLanternPos: { value: new THREE.Vector3(1, 2, 3) },
+    uLanternParams: { value: new THREE.Vector2(0.5, LANTERN_RADIUS) },
+  };
+}
+
+describe("render3d-player-light: Falloff-Grenzen (K2)", () => {
+  it("lanternFalloff: 1 am Zentrum, linear, 0 am/über dem Radius", () => {
+    expect(lanternFalloff(0)).toBeCloseTo(1, 12);
+    expect(lanternFalloff(LANTERN_RADIUS / 2)).toBeCloseTo(0.5, 12);
+    expect(lanternFalloff(LANTERN_RADIUS)).toBe(0);
+    expect(lanternFalloff(LANTERN_RADIUS + 5)).toBe(0);
+    expect(lanternFalloff(-1)).toBeCloseTo(1, 12); // negativ = am Zentrum
+  });
+
+  it("monoton fallend innerhalb des Radius", () => {
+    let prev = Infinity;
+    for (let d = 0; d <= LANTERN_RADIUS; d += 0.5) {
+      const f = lanternFalloff(d);
+      expect(f).toBeLessThanOrEqual(prev);
+      expect(f).toBeGreaterThanOrEqual(0);
+      prev = f;
+    }
+  });
+});
+
+describe("render3d-player-light: Material-Reaktion (K3)", () => {
+  it("keine Konstante wenn Quelle fehlt: dist ≥ Radius oder gain 0 → unverändert", () => {
+    for (const dist of [LANTERN_RADIUS, LANTERN_RADIUS + 0.01, 50]) {
+      const r = lanternReaction(dist, 0.5, LANTERN_RADIUS);
+      expect(r.lant).toBe(0);
+      expect(r.brighten).toBe(1); // keine konstante Aufhellung
+      expect(r.warm).toBe(0); // keine konstante Wärme
+    }
+    const off = lanternReaction(2, 0, LANTERN_RADIUS);
+    expect(off.lant).toBe(0);
+    expect(off.brighten).toBe(1);
+    expect(off.warm).toBe(0);
+  });
+
+  it("Falloff im Radius: hellt ab, Deckel 1 + gain (kein Fullbright)", () => {
+    const at = lanternReaction(0, 0.5, LANTERN_RADIUS);
+    expect(at.brighten).toBeCloseTo(1.5, 12);
+    expect(at.warm).toBeLessThanOrEqual(1);
+    expect(at.brighten).toBeLessThanOrEqual(1 + 0.5 + 1e-12);
+    const mid = lanternReaction(LANTERN_RADIUS * 0.75, 0.5, LANTERN_RADIUS);
+    expect(mid.brighten).toBeLessThan(at.brighten);
+    expect(mid.brighten).toBeGreaterThan(1);
+  });
+
+  it("applyLanternReaction: patcht Boden-Detail-artige Shader einmalig, Uniforms referenz-geteilt", () => {
+    const lu = makeLanternUniforms();
+    const mat = new THREE.ShaderMaterial({
+      fragmentShader: DETAIL_LIKE_FRAG,
+      uniforms: { uFog: { value: new THREE.Vector3() } },
+    });
+    expect(applyLanternReaction(mat, lu)).toBe(true);
+    expect(mat.userData.lfLanternApplied).toBe(true);
+    expect((mat as THREE.ShaderMaterial).fragmentShader).toContain("lfLanternOrigMain");
+    expect((mat as THREE.ShaderMaterial).fragmentShader).toContain(
+      "max(0.0, 1.0 - lfD / uLanternParams.y)",
+    );
+    // Referenz-geteilt: LightsRig-Update erreicht das Material (gleiches Objekt).
+    expect((mat as THREE.ShaderMaterial).uniforms.uLanternPos).toBe(lu.uLanternPos);
+    expect((mat as THREE.ShaderMaterial).uniforms.uLanternParams).toBe(lu.uLanternParams);
+    lu.uLanternPos.value.set(9, 9, 9);
+    expect(((mat as THREE.ShaderMaterial).uniforms.uLanternPos.value as THREE.Vector3).x).toBe(9);
+    // idempotent
+    expect(applyLanternReaction(mat, lu)).toBe(false);
+  });
+
+  it("überspringt Materialien mit eigenem Laterne-Term (Terrain/Billboards) und ohne vWorld", () => {
+    const lu = makeLanternUniforms();
+    const withLantern = new THREE.ShaderMaterial({
+      fragmentShader: "uniform vec3 uLanternPos;\nvoid main() { gl_FragColor = vec4(uLanternPos, 1.0); }",
+    });
+    expect(applyLanternReaction(withLantern, lu)).toBe(false);
+    const noWorld = new THREE.ShaderMaterial({
+      fragmentShader: "void main() { gl_FragColor = vec4(1.0); }",
+    });
+    expect(applyLanternReaction(noWorld, lu)).toBe(false);
+    const basic = new THREE.MeshBasicMaterial();
+    expect(applyLanternReaction(basic, lu)).toBe(false);
+  });
+});
+
+describe("render3d-player-light: Licht folgt Spieler-Pos (K2)", () => {
+  it("update(px,pz,t) setzt Laterne + Glow an (px, LANTERN_HEIGHT, pz); Flackern nicht konstant", () => {
+    const rig = new LightsRig(new THREE.Scene());
+    rig.update(3, 4, 0);
+    expect(rig.lantern.position.x).toBe(3);
+    expect(rig.lantern.position.z).toBe(4);
+    expect(rig.lantern.position.y).toBe(LANTERN_HEIGHT);
+    expect(rig.lanternGlow.position.equals(rig.lantern.position)).toBe(true);
+    expect(rig.lanternBody.position.equals(rig.lantern.position)).toBe(true);
+    expect(rig.lantern.color.getHex()).toBe(0xffd77a); // C.lantern (PAL 21)
+
+    // Flackern: Intensität/Scale zeitabhängig („keine Konstante").
+    rig.update(3, 4, Math.PI / (2 * 7));
+    const iA = rig.lantern.intensity;
+    const sA = rig.lanternGlow.scale.x;
+    rig.update(3, 4, Math.PI / 7);
+    expect(rig.lantern.intensity).not.toBeCloseTo(iA, 6);
+    expect(rig.lanternGlow.scale.x).not.toBeCloseTo(sA, 6);
+
+    // Andere Position → Laterne folgt exakt (Spieler-Pos-Anschluss).
+    rig.update(-11.5, 42.25, 0);
+    expect(rig.lantern.position.x).toBe(-11.5);
+    expect(rig.lantern.position.z).toBe(42.25);
+    expect(rig.lanternGlow.position.equals(rig.lantern.position)).toBe(true);
+  });
+
+  it("Reaktions-Uniforms folgen der Laterne (geteilter Pfad für gepatchte Materialien)", () => {
+    const rig = new LightsRig(new THREE.Scene());
+    rig.update(5, 6, 0);
+    // Interne Uniforms sind privat — über das Verhalten abprüfen: Laterne-Pos
+    // wird in dieselbe Vector3-Instanz kopiert, die gepatchte Materialien
+    // referenz-geteilt erhalten (Contract in applyLanternReaction getestet).
+    expect(rig.lantern.position.x).toBe(5);
+    expect(rig.lantern.position.z).toBe(6);
+    expect(rig.lanternReactionCount).toBe(0); // keine Materialien im leeren Szenen-Graph
+  });
+});

@@ -68,45 +68,99 @@ const LANTERN_DECAY = 1.6;
 const LANTERN_FLICKER_HZ = 7;
 const LANTERN_FLICKER_AMP = 0.16;
 /** Glow-Sprite: Kerngröße (m) und Deckel der Additiv-Deckkraft (kein Fullbright,
- *  Near-White-Tor ≤ 4,16 % bleibt). */
-const GLOW_SIZE = 1.35;
-const GLOW_OPACITY = 0.85;
+ *  Near-White-Tor ≤ 4,16 % bleibt). Korrigierende Iteration K4: 1,35 → 0,95 —
+ *  kompakter Kern, der Boden-Pool bleibt sichtbar (wirkt als Laterne, nicht
+ *  als Burst). */
+const GLOW_SIZE = 0.95;
+const GLOW_OPACITY = 0.9;
+/** Laternen-Körper (Silhouette): Kantenlänge (m) — klein gegen den Glow. */
+const BODY_SIZE = 0.32;
 /** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —
- *  Deckel: hellste Reaktion = +50 % auf dem Fleck, Falloff → 0 am Radius
- *  (kein Fullbright, lumaMean außerhalb des Radius unberührt). */
-const LANTERN_REACTION_GAIN = 0.5;
+ *  Deckel: hellste Reaktion = +85 % auf dem Fleck (art-director Runde 2:
+ *  „Bodentextur im game-Shot innerhalb ~4–6 m sichtbar aufhellen"), Falloff → 0
+ *  am Radius (kein Fullbright, lumaMean außerhalb des Radius unberührt). */
+const LANTERN_REACTION_GAIN = 0.85;
 
-/** Rein/testbar: Falloff der Laterne — 1 am Zentrum, linear bis 0 am Radius,
- *  0 außerhalb („keine Konstante wenn Quelle fehlt", Test K4). */
+/** Rein/testbar: Falloff der Laterne — 1 am/innerhalb des Zentrums, linear bis 0
+ *  am Radius, 0 außerhalb („keine Konstante wenn Quelle fehlt", Test K4). */
 export function lanternFalloff(dist: number, radius: number = LANTERN_RADIUS): number {
   if (dist >= radius) return 0;
-  return Math.max(0, 1 - dist / radius);
+  return Math.min(1, Math.max(0, 1 - dist / radius));
 }
 
-/** Radialer Glow als DataTexture (kein Canvas — node-/test-sicher): Kern
- *  lanternWhite (PAL[13]), Rand lantern (PAL[21]), Alpha fällt linear auf 0.
- *  64² genügt — der Sprite wird additiv geblendet und linear gefiltert. */
+/** Radialer Glow als DataTexture — PIXEL-STUFEN (art-director K4-Runde 2):
+ *  4 Helligkeitsbänder mit Bayer-Dither an den Kanten, NearestFilter — Stil
+ *  konsistent zum Billboard-Look, kein glatter Gradient. Kern lantern
+ *  (C.lantern, PAL 21), äußerste Zone Richtung lanternWhite (C.lanternWhite,
+ *  PAL 13). Kein Canvas → node-/test-sicher. */
 function makeLanternGlowTexture(): THREE.DataTexture {
-  const S = 64;
-  const core = PAL[C.lanternWhite];
-  const edge = PAL[C.lantern];
+  const S = 32;
+  const core = PAL[C.lantern];
+  const halo = PAL[C.lanternWhite];
+  const data = new Uint8Array(S * S * 4);
+  const c = (S - 1) / 2;
+  const BANDS = 4;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - c, y - c) / c; // 0 Zentrum … 1 Ecke
+      const i = (y * S + x) * 4;
+      const a = 1 - d;
+      if (a <= 0) {
+        data[i + 3] = 0;
+        continue;
+      }
+      // 4 harte Helligkeitsbänder; Dither NUR in einem schmalen Saum an den
+      // Band-Kanten (art-director: „geditherte Kante") — keine Fleckenteppiche.
+      const q = a * BANDS;
+      let band = Math.min(BANDS - 1, Math.floor(q));
+      if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
+      const alpha = (band + 1) / BANDS; // 0,25 / 0,5 / 0,75 / 1
+      const t = band / (BANDS - 1); // 0 = warmer Kern … 1 = helle Außenzone
+      data[i] = ((core >> 16) & 255) + (((halo >> 16) & 255) - ((core >> 16) & 255)) * t;
+      data[i + 1] = ((core >> 8) & 255) + (((halo >> 8) & 255) - ((core >> 8) & 255)) * t;
+      data[i + 2] = (core & 255) + ((halo & 255) - (core & 255)) * t;
+      data[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Laternen-KÖRPER (art-director K4-Runde 2: „Laternen-Silhouette unter dem
+ *  Glow"): 16² DataTexture — heißer Kern lanternWhite, Cage-Ring lantern,
+ *  DÜNNER warmer Rand emberBrown (Runde-2-Korrektur: kein Ink-Schwarz-Rahmen —
+ *  las sich als dunkles Loch; warm-dunkel liest sich als Körbchen). Nearest. */
+function makeLanternBodyTexture(): THREE.DataTexture {
+  const S = 16;
+  const hot = PAL[C.lanternWhite];
+  const cage = PAL[C.lantern];
+  const rim = PAL[C.emberBrown];
   const data = new Uint8Array(S * S * 4);
   const c = (S - 1) / 2;
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
-      const d = Math.hypot(x - c, y - c) / c; // 0 Zentrum … 1 Ecke
-      const t = Math.max(0, Math.min(1, (d - 0.15) / 0.85)); // Kern bis r=0,15
-      const a = Math.max(0, 1 - t);
+      const d = Math.hypot(x - c, y - c) / c;
       const i = (y * S + x) * 4;
-      data[i] = ((core >> 16) & 255) + (((edge >> 16) & 255) - ((core >> 16) & 255)) * t;
-      data[i + 1] = ((core >> 8) & 255) + (((edge >> 8) & 255) - ((core >> 8) & 255)) * t;
-      data[i + 2] = (core & 255) + ((edge & 255) - (core & 255)) * t;
-      data[i + 3] = Math.round(a * 255);
+      if (d >= 0.85) {
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+        data[i + 3] = 0;
+        continue;
+      }
+      const col = d < 0.4 ? hot : d < 0.72 ? cage : rim; // Kern / Leuchtkörper / warmer Rand
+      data[i] = (col >> 16) & 255;
+      data[i + 1] = (col >> 8) & 255;
+      data[i + 2] = col & 255;
+      data[i + 3] = 255;
     }
   }
   const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
   return tex;
 }
@@ -153,6 +207,8 @@ export class LightsRig {
   readonly lantern: THREE.PointLight;
   /** K2 (m11-render3d-player-light): sichtbarer Lantern-Kern am Spieler. */
   readonly lanternGlow: THREE.Sprite;
+  /** K4 Runde 2: Laternen-Silhouette (Körper unter dem Glow). */
+  readonly lanternBody: THREE.Sprite;
   /** Warme Akzent-Lichter an Laternenpfählen (nach dem Lazy-Bind gefüllt). */
   readonly accents: THREE.PointLight[] = [];
   private readonly moonTarget = new THREE.Object3D();
@@ -204,8 +260,9 @@ export class LightsRig {
     this.lantern.castShadow = false;
     scene.add(this.lantern);
 
-    // K2: sichtbarer Lantern-Kern (additiver Glow-Sprite an der Lichtposition) —
-    // die Quelle selbst muss im Nah-Shot ablesbar sein (art-director R1).
+    // K2/K4: sichtbare Quelle = Laternen-KÖRPER (Silhouette, Pixel-Bänder) +
+    // additiver Glow (Pixel-Stufen) an der Lichtposition — die Quelle muss im
+    // Nah-Shot mit Körper ablesbar sein (art-director Runde 2: „Blob schwebt").
     this.lanternGlow = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeLanternGlowTexture(),
       blending: THREE.AdditiveBlending,
@@ -216,6 +273,14 @@ export class LightsRig {
     this.lanternGlow.scale.set(GLOW_SIZE, GLOW_SIZE, 1);
     this.lanternGlow.renderOrder = 3; // über Billboards (2) — Quelle nie verdeckt
     scene.add(this.lanternGlow);
+    this.lanternBody = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeLanternBodyTexture(),
+      transparent: true,
+      depthWrite: false,
+    }));
+    this.lanternBody.scale.set(BODY_SIZE, BODY_SIZE, 1);
+    this.lanternBody.renderOrder = 4; // Körper über dem Glow-Kern
+    scene.add(this.lanternBody);
 
     // Distanznebel: dunkles Moor (dichter gezogen, Range lighting-mood K2),
     // Hintergrund bleibt Nacht — FARBE wird per setBiome() auf die Zone gemischt.
@@ -269,9 +334,10 @@ export class LightsRig {
     this.lantern.position.set(px, LANTERN_HEIGHT, pz);
     const flicker = Math.sin(t * LANTERN_FLICKER_HZ) * LANTERN_FLICKER_AMP;
     this.lantern.intensity = LANTERN_INTENSITY * (1 + flicker); // Flacker-Frequency der Laterne
-    // K2: Glow-Sprite klebt an der Lichtquelle (gleiche Position, Flacker-
-    // syncrone Größe — Kern atmet mit, kein Pulsieren der Fläche).
+    // K2: Glow-Sprite + Laternen-Körper kleben an der Lichtquelle (gleiche
+    // Position, Flacker-syncrone Größe — Kern atmet mit, kein Pulsieren).
     this.lanternGlow.position.copy(this.lantern.position);
+    this.lanternBody.position.copy(this.lantern.position);
     const breathe = 1 + flicker * 0.5;
     this.lanternGlow.scale.set(GLOW_SIZE * breathe, GLOW_SIZE * breathe, 1);
 
