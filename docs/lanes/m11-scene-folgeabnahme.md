@@ -86,9 +86,13 @@ Nach Umsetzung der Fix-Jobs: erneute Folgeabnahme mit frischen Shots (Kriterium
 ## K3 — Regressionstests (Karte #18644) — GRÜN
 
 - `npx tsc --noEmit`: rc=0 ✓ (Log `~/tmp/m11-scene-folgeabnahme-tsc.log`)
-- Test-Suite: **327 Dateien / 3509 Tests grün, 64 s, keine Flakes** ✓
+- Test-Suite: **327 Dateien / 3509 Tests grün, 64 s** ✓ — in EINEM Lauf, keine
+  Last-Flakes aufgetreten, kein Isolations-Nachfahren nötig
   (Log `~/tmp/m11-scene-folgeabnahme-vitest-full.log`)
-- `tests/render3d-scene-abnahme.test.ts`: 6/6 grün ✓ (isoliert 447 ms)
+- `tests/render3d-scene-abnahme.test.ts`: 6/6 grün ✓ (isoliert 447 ms:
+  Nacht-Lichter an, Gegner-Instanzen > 0, Requisiten-Instanzen > 0,
+  GLB-Bindungen, Boss-Atlanten im Repo)
+- Probe-Läufe rc=0 in beiden Runden (run1/run2), 0 JS-Fehler im Spiel-Entry.
 
 ## Belege
 
