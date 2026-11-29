@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22200,
+  "next": 22204,
   "cards": [
     {
       "id": 1,
@@ -37225,6 +37225,66 @@
       ],
       "created": "2026-11-29T17:12:25Z",
       "updated": "2026-11-29T17:55:10Z"
+    },
+    {
+      "id": 22200,
+      "title": "m11-render3d-nebel-senken K1: Vorher-Beleg — Probe misst Nebel auf nahen Requisiten + Höhen-Verteilung",
+      "description": "AK: scripts/m11-nebel-senken-probe.mjs (Playwright, 640x360, GLB-Route-Interception) misst in der deterministischen Zielszene (a) Farbverschiebung (Kühlheit B−R, Luma) projektierter Prop-Regionen (propSamples, camDist 12–34 m, game-Kamera repliziert) und (b) Nebel-Dichte-Proxy an Senken- vs. Kuppen-Pose. Vorher-JSON als Baseline.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T18:26:12Z",
+          "by": "build",
+          "text": "lane #21924, Merge c45f4634"
+        }
+      ],
+      "created": "2026-11-29T18:26:04Z",
+      "updated": "2026-11-29T18:26:12Z"
+    },
+    {
+      "id": 22201,
+      "title": "m11-render3d-nebel-senken K2: Fix lights.ts — Nebelband höhenabhängig + nahe Props frei",
+      "description": "AK: src/render3d/lights.ts — reine Funktion fogBandForHeight(h) (Senke dichtes Band 14/38, Kuppe weites Band 24/60, nahe Props immer frei: fog.near ≥ 14), LightsRig.update koppelt scene.fog-Near/Far glatt an heightNearest(px,pz) (0 Allokationen, deterministisch). uMist PAL[7]→PAL[6] gedämpft. Guard-Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T18:26:12Z",
+          "by": "build",
+          "text": "lane #21925, Merge c45f4634"
+        }
+      ],
+      "created": "2026-11-29T18:26:04Z",
+      "updated": "2026-11-29T18:26:12Z"
+    },
+    {
+      "id": 22202,
+      "title": "m11-render3d-nebel-senken K3: Nachher-Beleg + Kontaktbogen + art-director-Stichprobe",
+      "description": "AK: gleiche Messpunkte wie K1 (--tag=after), Probe-JSON zeigt Kühlheit naher Props unter Schwelle und Senken-Kuppen-Kontrast ≥ Faktor 3. Kontaktbogen in shots/abnahme/m11-nebel-senken-*.png. art-director-Urteil. BLOCKED (Lane-Ende): art-director R2 FAIL Note 3 — Rest-Wasche höhenunabhängig (fremder Hebel worldfield.ts/Post); Handover an Lead/art-director.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T18:26:12Z",
+          "by": "build",
+          "text": "lane #21926, Merge c45f4634"
+        }
+      ],
+      "created": "2026-11-29T18:26:04Z",
+      "updated": "2026-11-29T18:26:12Z"
+    },
+    {
+      "id": 22203,
+      "title": "m11-render3d-nebel-senken K4: Regression + Lane-Doku + .lane-done",
+      "description": "AK: lumaMean(game) ≤ 110 im Nachher-JSON; Mondlicht kühl + Laternenkreis warm; Moor-Nahband-Tor unverändert; docs/lanes/m11-render3d-nebel-senken.md mit allen Messwerten; .lane-done committed. reviewer PASS.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T18:26:12Z",
+          "by": "build",
+          "text": "lane #21927, Merge c45f4634"
+        }
+      ],
+      "created": "2026-11-29T18:26:04Z",
+      "updated": "2026-11-29T18:26:12Z"
     }
   ]
 }
