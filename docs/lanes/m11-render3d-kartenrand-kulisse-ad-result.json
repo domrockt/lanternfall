@@ -1,0 +1,36 @@
+{
+  "lane": "m11-render3d-kartenrand-kulisse-ad",
+  "datum": "2026-11-29",
+  "typ": "art-director-Abnahme K4c (reine Prüflane, keine Code-Edits)",
+  "gegenstand": "Kartenrand-Kulisse-Merge (Kulisse-Lane #22065-#22068)",
+  "zielbild": "/home/ai/games/coding-brain/Wissen/zielbild/ZIELBILD.png",
+  "dom_latte_21_50Z": {
+    "L1_rand_da_wand_klippe_unueberwindbar": "PASS",
+    "L2_kein_grau_dahinter": "FAIL (Kante Sued; PASS fuer N/O/W + Uebersicht)",
+    "L3_testheld_oob_blickwinkel": "PASS (Sim: kartenrand-sim 4/4 gruen, Merge-Fix #22464; S-Klippe verdeckt Held nicht)"
+  },
+  "shots": {
+    "m11-kartenrand-overview.png": { "note": 4.0, "befund": "128-m-Feld voll gerahmt, geschlossenes Randband N/O/W, kein Void; Totwald im Nebel kaum lesbar" },
+    "m11-kartenrand-kante-nord.png": { "note": 4.0, "befund": "Felswand + gezackte Krone unueberwindbar, Laternenlicht; Wandflaeche sehr dunkel" },
+    "m11-kartenrand-kante-ost.png": { "note": 3.0, "befund": "Wand als abstrakte Stufen-Slabs, kein Fels-Charakter; dahinter keine Totwald-Silhouette" },
+    "m11-kartenrand-kante-sued.png": { "note": 2.0, "befund": "Klippe = flache graubraune Nebelplane unter dem Lip, kein Wasser/Totwald/Tiefe (FAIL-Treiber)" },
+    "m11-kartenrand-kante-west.png": { "note": 3.0, "befund": "Wand beleuchtet lesbar, aber starke horizontale Slab-Baenderung (Streifen-Look)" }
+  },
+  "gesamtnote": 3.2,
+  "schwelle": 4.0,
+  "gesamturteil": "FAIL",
+  "messung": {
+    "methode": "scene-vs-target.mjs Side-by-Side je Shot + Sichtpruefung, kritische Shots 2x aufgeholt/vergroessert",
+    "zahlen": { "lumaMean": { "overview": 36, "nord": 47, "ost": 45, "sued": 26, "west": 21 }, "flatGreenPct": { "nord": 12.0, "ost": 26.8 } },
+    "belege": "~/games/.evidence/m11-render3d-kartenrand-kulisse-ad/ (vs-*.png)",
+    "hinweis": "Keine FPS/Echtzeit-Messung in dieser Lane (kein flock, kein Renderer-String noetig)"
+  },
+  "rueckgabepunkte": [
+    { "id": "R1", "prioritaet": "P0", "befund": "S-Klippe ohne Kulisse/Tiefe (Latte L2 FAIL)", "datei": "src/render3d/worldfield.ts", "hebel": "S-Face-Tint-Kontrast 0,42-0,58 auseinanderziehen + Lip-Kante absetzen; Totwald hinter S-Klippe gegen Distanznebel lesbar machen; optional Moorwasser-Glanz am Klippenfuss", "beleg": "shots/abnahme/m11-kartenrandkulisse-ad-inspektion-kante-sued-aufgehellt.png" },
+    { "id": "R2", "prioritaet": "P1", "befund": "O/W-Waende als Slabs/Stufen statt Fels", "datei": "src/render3d/worldfield.ts", "hebel": "2-m-Segmente hashen (Breite/Hoehe/Versatz) + Wand-UV-Baenderung brechen, N-Look (4/5) auf O/W", "beleg": "shots/abnahme/m11-kartenrandkulisse-ad-kante-ost.png, -kante-west.png" },
+    { "id": "R3", "prioritaet": "P2", "befund": "Totwald-Silhouette hinter der Krone kaum lesbar", "datei": "src/render3d/worldfield.ts", "hebel": "Silhouetten-Tint dunkler/gesaettigter oder Band naeher an die Krone", "beleg": "shots/abnahme/m11-kartenrandkulisse-ad-overview.png, -kante-nord.png" }
+  ],
+  "nebenfund": "Spielfeld-Gruen flaecheig-hell (flatGreenPct 12-27 %) heller als ZIELBILD-Boden — Zuständigkeit Boden-/Moor-Palette, kein FAIL-Treiber dieser Lane",
+  "belegbilder_git": ["shots/abnahme/m11-kartenrandkulisse-ad-*.png"],
+  "commits": { "K1": "ce81fcb3", "K2": "428ada00", "K3": "siehe git log" }
+}

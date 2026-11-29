@@ -40,3 +40,32 @@ Gesamturteil + Rückgabepunkte folgen in K3 (#22467).
 
 - Kein Shot fehlt, alle 5 lesbar → kein Abbruch.
 
+## K3 — Gesamturteil (#22467)
+
+**GESAMTURTEIL: FAIL (3,2/5, Latte ≥ 4 nicht erreicht)** — Kern-Errungenschaft der Kulisse-Lane
+(Feld 128 m, geschlossene Barriere, kein Void in Übersicht/N/O/W, Sim-Verdrahtung) ist real und
+belegt, aber **Kante Süd erfüllt Dom-Latte L2 nicht** und die Wand-Lesbarkeit O/W liegt unter dem
+„unüberwindbarer Fels"-Standard.
+
+### Rückgabepunkte (für Fix-Jobs des Lead)
+
+| # | Befund | Datei | Hebel (konkret) |
+|---|---|---|---|
+| R1 (P0) | **S-Klippe ohne Kulisse/Tiefe** (Latte L2 FAIL): Fläche unter dem Lip = flache graubraune Plane | `src/render3d/worldfield.ts` (S-Face/Klippe) | (a) Face-Shading-Kontrast: Tint-Band 0,42–0,58 auseinanderziehen (Kronennähe ~0,7, Fuß ~0,3) und Lip-Kante dunkel absetzen; (b) Totwald-Silhouette auch hinter der S-Klippe sichtbar machen (heute vom Distanznebel `dist/200` geschluckt — Nebeldichte am S-Außenband senken oder Silhouetten näher/tint-stärker); (c) optional Moorwasser-Glanz am Klippenfuß (Dom-Option „tiefes Moorwasser"). Beleg: `shots/abnahme/m11-kartenrandkulisse-ad-inspektion-kante-sued-aufgehellt.png`. |
+| R2 (P1) | **O/W-Wände lesen sich als Slabs/Stufen, nicht Fels** | `src/render3d/worldfield.ts` (Kronen-/Face-Segmente, Wand-UVs) | 2-m-Segmentierung variieren (Breite/Höhe/Versatz je Segment hashen), horizontale Bänderung an Wand-UVs brechen, damit der N-Look (4/5) auf O/W erreicht wird. Beleg: `…-kante-ost.png`, `…-kante-west.png`. |
+| R3 (P2) | **Totwald-Silhouette hinter der Krone kaum lesbar** (Overview/Nord/Ost) | `src/render3d/worldfield.ts` (Jenseits-Band) | Silhouetten-Kontrast gegen Distanznebel anheben (Tint 0,38–0,52 dunkler/gesättigter) oder Silhouetten-Band näher an die Krone ziehen; Ziel: geschlossener dunkler Waldrand wie im ZIELBILD-Horizont. Beleg: `…-overview.png`, `…-kante-nord.png`. |
+
+Nebenfund (nicht dieser Lane zuzuordnen, kein FAIL-Treiber): Spielfeld-Grün liest sich in
+N/O-Nähe flächig-hell (flatGreenPct 12–27 % im scene-vs-target-Messlauf) und ist heller als der
+torfige Dunkelboden des ZIELBILD — Zuständigkeit Boden-/Moor-Palette
+(m11-render3d-moor-palette / world-ground-mood).
+
+Ergebnis-JSON: `docs/lanes/m11-render3d-kartenrand-kulisse-ad-result.json`.
+Mess-/Zahlenbelege der Side-by-Sides: `~/games/.evidence/m11-render3d-kartenrand-kulisse-ad/`.
+
+## Offene Punkte / Abbruchkriterium
+
+- Kein Shot fehlt, alle 5 lesbar → kein Abbruch.
+- AD-Abnahme abgeschlossen: **FAIL mit Rückgabeliste R1–R3 (Datei+Hebel)**. Kulisse-Lane-Karten
+  #22459/#22461 bleiben in review; die Rückgabepunkte sind bewusst NICHT in deren Karten
+  eingetragen (fremde Karten nicht angefasst) — der Lead zieht Fix-Jobs daraus.
