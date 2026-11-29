@@ -53,7 +53,7 @@ export const SIM_EVENTS_TICK_HZ = SIM_TICK_HZ;
 export const SIM_EVENT = {
   /** Gegner gespawnt (`index` = Pool-Slot, `aux` = 1 bei Elite, sonst 0). */
   SPAWN: 0,
-  /** Gegner gestorben (`index` = Pool-Slot). */
+  /** Gegner gestorben (`index` = Pool-Slot, `aux` = 1 bei Elite, sonst 0). */
   DEATH: 1,
   /** Gegner getroffen, nicht gestorben (`aux` = Schaden). */
   HIT: 2,
@@ -169,9 +169,16 @@ export class SimEventRing {
     this.write(SIM_EVENT.SPAWN, tick, index, x, y, elite ? 1 : 0);
   }
 
-  /** Gegner gestorben. */
-  pushDeath(tick: number, index: number, x: number, y: number): void {
-    this.write(SIM_EVENT.DEATH, tick, index, x, y, 0);
+  /**
+   * Gegner gestorben. Optionales Elite-Kennzeichen (Lane m11-render3d-elite-
+   * death-aux K2): `elite` → aux = 1, sonst aux = 0. Rückwärtskompatibel —
+   * alle bestehenden Aufrufer (ohne Argument) erzeugen bitgleich dieselben
+   * Events wie vorher (aux = 0); serialisierte Events ändern sich nur für
+   * Elite-Tode. Keine Interpretation auf Renderer-Seite: das Bit wird 1:1
+   * durchgereicht (Konsum folgt in eigener Karte, z. B. Elite-Bonus-Pickups).
+   */
+  pushDeath(tick: number, index: number, x: number, y: number, elite = false): void {
+    this.write(SIM_EVENT.DEATH, tick, index, x, y, elite ? 1 : 0);
   }
 
   /** Gegner getroffen (nicht gestorben), `damage` in v1-HP-Einheiten. */

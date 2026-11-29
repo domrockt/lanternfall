@@ -16,7 +16,9 @@
  *   sonst 0; Position = aktuelle SoA-Position des Slots),
  * - aktiv → inaktiv  = DEATH (Position = letzte aktive Position des Slots —
  *   die SoA-Position eines toten Slots ist Stale-Daten, wir verwenden den
- *   letzten Snapshot, nicht den aktuellen Stand).
+ *   letzten Snapshot, nicht den aktuellen Stand; aux = 1 bei Elite, sonst 0 —
+ *   Passthrough des Elite-Snapshots, Lane m11-render3d-elite-death-aux K3,
+ *   keine Interpretation, Konsum folgt in eigener Karte).
  * Der ERSTE `observeTick`-Aufruf nach Konstruktion (oder `markBaseline`)
  * etabliert nur die Baseline und emittiert NICHT — der Bestand zum Bind-Zeit-
  * punkt ist keine Spawn-Unterhaltung (Anschluss an laufende Sim).
@@ -68,6 +70,11 @@ export class SimEventsBridge {
   /** Letzte aktive Position je Slot (Todes-Position, Vorallokation). */
   private readonly prevX: Float64Array;
   private readonly prevY: Float64Array;
+  /** Elite-Markierung je Slot (Snapshot, Vorallokation — Lane
+   *  m11-render3d-elite-death-aux K3): wird bei SPAWN/solange aktiv aus dem
+   *  SoA-Flag gelesen und beim DEATH-Delta 1:1 als aux durchgereicht — der
+   *  Passthrough hängt NICHT vom Stale-Flag-Stand des toten Slots ab. */
+  private readonly prevElite: Uint8Array;
   /** Baseline etabliert? Erster Tick emittiert nicht (siehe Header). */
   private baselineDone = false;
   /** Messgrößen (K2): letzter gesehener SIM-Tick (keine Wanduhr). */
@@ -83,6 +90,7 @@ export class SimEventsBridge {
     this.prevActive = new Uint8Array(cap);
     this.prevX = new Float64Array(cap);
     this.prevY = new Float64Array(cap);
+    this.prevElite = new Uint8Array(cap);
   }
 
   /** Überlaufzähler des Rings (Messsignal, seit Ring-Konstruktion). */
@@ -129,26 +137,35 @@ export class SimEventsBridge {
     const prev = this.prevActive;
     const prevX = this.prevX;
     const prevY = this.prevY;
+    const prevElite = this.prevElite;
     const ring = this.ring;
     let pushed = 0;
     for (let i = 0; i < cap; i++) {
       const active = i < count && (flags[i] & ENEMY_FLAGS.alive) !== 0;
       const was = prev[i] === 1;
+      const elite = (flags[i] & ENEMY_FLAGS.elite) !== 0;
       if (active && !was) {
         // SPAWN: neuer aktiver Slot, aux = Elite-Markierung (Vertrag events.ts).
-        ring.pushSpawn(tick, i, x[i], y[i], (flags[i] & ENEMY_FLAGS.elite) !== 0);
+        ring.pushSpawn(tick, i, x[i], y[i], elite);
+        prevElite[i] = elite ? 1 : 0;
         this.spawnsEmitted++;
         pushed++;
       } else if (!active && was) {
         // DEATH: Position = letzte AKTIVE Position (Snapshot), nicht der
         // möglicherweise bereits geparkte/stale SoA-Stand des toten Slots.
-        ring.pushDeath(tick, i, prevX[i], prevY[i]);
+        // aux = Elite-Snapshot (K3-Passthrough, Vertrag events.ts: DEATH aux
+        // = 1 bei Elite, sonst 0) — ohne Interpretation.
+        ring.pushDeath(tick, i, prevX[i], prevY[i], prevElite[i] === 1);
         this.deathsEmitted++;
         pushed++;
       }
       if (active) {
         prevX[i] = x[i];
         prevY[i] = y[i];
+        // Elite ist lebenslang stabil; trotzdem je Tick nachziehen, falls
+        // eine Sim-Quelle das Flag erst nach dem Spawn setzt (gleiche
+        // Snapshot-Technik wie prevX/prevY).
+        prevElite[i] = elite ? 1 : 0;
       }
       prev[i] = active ? 1 : 0;
     }
@@ -176,6 +193,7 @@ export class SimEventsBridge {
       if (active) {
         this.prevX[i] = e.x[i];
         this.prevY[i] = e.y[i];
+        this.prevElite[i] = (flags[i] & ENEMY_FLAGS.elite) !== 0 ? 1 : 0;
       }
     }
   }
