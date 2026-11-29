@@ -1,0 +1,27 @@
+Lane m11-assets-mooskissen-ersetzen — fertig (2026-11-29, ~17:00Z)
+
+Ziel: Doms Ausreißer ersetzt — das leuchtend grüne Kugel-Mooskissen („sieht irgendwie sinnlos aus“,
+Wünsche von Dom.md 16:30Z) ist durch ein lesbares, gedecktes Moospolster auf Stein ersetzt.
+
+- K1 #21503: Konzept schriftlich festgezogen (Flachpolster, Höhe ~1/3 Breite, Farb-Referenz SCHILF_RAMP
+  aus assets/world/detail-set.ts: 0x3d5a38/0x22382a/0x7a331a/0x16261e; Neon verboten). Befund:
+  src/render3d/detail-set.ts existiert nicht — Rampe in assets/world/detail-set.ts, Bindung in
+  src/render3d/propsGltf.ts Z.62 (moor_bush), Platzierung src/worldgen/props.ts Z.289.
+- K2 #21504: Konzept-zuerst (Dom-Standard) — Konzept-Job b47d (4 Varianten, 33 s), art-director wählte
+  v1 (Note 4); Rezept assets/recipes/props/moor-mooskissen.json umgeschrieben (kind prop, px 512,
+  image-Verweis, pin_colors), Bake 20261129-161510-moor-mooskissen-4b4f: done 300 s, 1308 tris (≤1500),
+  GLB 3,5 MB (≤8 MB).
+- K3 #21505: GLB → public/v2/props/moor-mooskissen.glb; Kontaktbogen shots/abnahme/m11-assets-mooskissen-contact.png;
+  art-director-Abnahme PASS 3,5/5 (Schwelle ≥3,5): „Moospolster auf Stein“ erfüllt, Kugel-FAIL nicht
+  ausgelöst, Neon-Check numerisch 0 Pixel mit G>170 && G−R>60. Nicht-blockierende Rezept-Empfehlungen
+  in der Lane-Doku (kein Re-Render nötig).
+- K4 #21506: Rezeptname/Dateiname unverändert → kein Code-Patch (propsGltf.ts fremd-claimed, unberührt);
+  Weltprobe pass (Renderer Mesa Intel RPL-S iGPU, kein SwiftShader; 0 JS-Fehler; calls 34/tris 174437),
+  Nahaufnahme zeigt flaches dunkles Polster — kein leuchtendes Kugel-Mooskissen mehr.
+  Belege: ~/games/.evidence/m11-assets-mooskissen-ersetzen/ (Probe-JSON + Shots + Kontaktbogen + result.json).
+- K5 Bremse: nicht ausgelöst — Konzept und Bake je erster Versuch erfolgreich, kein Retry.
+- Verifikation: tsc rc=0, build rc=0, gezielte Tests 13/13 grün; Full-Suite 4029/4030 (einziger Fail
+  render3d-elite-rim ist ein Flaky, isoliert 11/11 grün, nicht durch diese Änderung berührt).
+- Commits (Branch m11-assets-mooskissen-ersetzen): 66ca1e60 (#21503), 3b932a0c (WIP), 2e1babbf (#21504),
+  c38975d9 (#21505), 24f9c1c0 (#21506). Board-Bewegungen in review/done wurden vom Plugin verweigert
+  (es wertet nur main-Commits; wie in #10098) — Karten schließt die Merge-Pipeline/Board-Hygiene.
