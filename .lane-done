@@ -1,0 +1,24 @@
+Lane m11-wolf-proc-pilot — Pilot: Nicht-Humanoid als Prop-Rezept + prozedurale Animation. FERTIG.
+
+Ergebnis: Schattenwolf (charger, tier 2) als Prop-Rezept OHNE Biped-Rig gefertigt und
+prozedural animiert (4-Bein-Diagonal-Gang). Lead-Entscheid 2026-11-28T23:04Z Option 1.
+
+- K1 #15675: assets/recipes/enemies/wolf-prop.json — 13 Prop-Parts, Tri-Budget 168 ≤ 1500,
+  Anim-Spec (pivotsM, legAnglesDeg ±22°/±6°, tailRestTiltDeg, tailYawDeg, bodyBobM) im Rezept.
+  Commit 1bebf9bb.
+- K2 #15676: scripts/m11-wolf-proc-probe.mjs — headless-iGPU-Render (Mesa Intel RPL-S,
+  kein SwiftShader, 0 JS-Fehler), Parts als rohes WebGL2, Kontaktschatten, exakter
+  Palette-Snap (convert +dither -remap auf 32 Farben). 4 Frames + GIF in shots/abnahme/.
+  Commits 6160d3a0, 9328006d (Korrekturrunde). Kein Griff in src/render3d/**.
+- K3 #15677: tests/wolf-proc.test.ts — 6 Tests (Rezept-Schema, Tri-Budget, prop-set-Regeln,
+  gegenphasige Diagonalpaare FL+HR vs FR+HL, Bob-Alteration). 6/6 grün; Full-Suite 262/262
+  (2803 Tests), tsc, build grün. Commit b457eb23.
+- K4 #15678: art-director FAIL 3/5 → 6-Punkte-Korrekturrunde (Commit 9328006d) →
+  **PASS 4/5**; Freigabe des Wegs für die übrigen 13 Nicht-Humanoide. Empfehlung je Klasse
+  (Quadrupede/Multi-Bein/Blob/Schweber/Flieger/Pflanze) in docs/lanes/m11-wolf-proc-pilot.md.
+
+Messwerte: keine FPS-Messung (kein flock nötig); Renderer "ANGLE (Intel, Mesa Intel(R)
+Graphics (RPL-S), OpenGL ES 3.2)"; Palette-Snap pixel-exakt (12 Farben, 0 Off-Palette);
+Probe-Skript eingefroren nach Supervisor-Steer. Belege: ~/games/.evidence/m11-wolf-proc-pilot/
+(evidence-JSON mit Renderer-String, PNGs, GIF, Kontaktbögen); Abnahme im Repo:
+shots/abnahme/m11-wolf-proc-frame-{0..3}.png + m11-wolf-proc-walk.gif.
