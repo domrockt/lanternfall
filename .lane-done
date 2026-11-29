@@ -1,0 +1,24 @@
+# Lane m11-assets-mira-albedo — abgeschlossen 2026-11-29
+
+Karte #15916 (m11-mira-albedo-skin-patch): Albedo-Retouch am Mira-v5-Sheet (cd18) statt Re-Render —
+Haut-FAILs waren über 4 Rezept-Varianten prompt-resistent (Defekt im Render-/Finish-Pass).
+
+Ergebnis:
+- K1 Retouch, 2 Runden (Budget max. 2): Runde 1 ~5.000 px (Wangenfleck, Stiefelband, Handrücken,
+  Side-Auge), Runde 2 ~2.500 px (Regression Front-Mund/Braue in Lippen-/Haar-Familie statt Salmon
+  restauriert, Stiefel-/Schienbein-Reste rows 0/1/6/7, Side-Auge 56px-fest mit Sampling-Verifikation).
+- K2 Probe scripts/m11-mira-figures-probe.mjs rc=0 (Runde 1+2); Rezept-Pin mira-figures.test.ts 5/5;
+  Suite 3281/3282 (1 Flaky sim-parity-guard = Parallel-Lane-Temp-Kollision, Einzellauf PASS);
+  npm run build rc=0.
+- K3 art-director: Runde 1 FAIL 3/5 → Runde 2 PASS 4/5 (3a/3b/3c PASS, 2b lesbar im 56-px-Sim).
+- K4 Deliverable: public/v2/figures/mira/mira_albedo.png + mira.json. Bind-Pfad verifiziert:
+  Figuren werden noch nirgends geladen (Bosse: /v2/bosses/, Gegner: prozeduraler Atlas, Spieler:
+  Anker ohne Sheet) — Bindung durch die spätere Bind-Lane.
+
+Dokumentierte Restpunkte (Bind-/Post-Lane): row 6 f4–6 Stiefelspitze 187 Salmon-px;
+mira_normal.png nicht mitretouchiert (Licht-Mismatch); 17 Salmon-px row 7 Umhang/Kleid-Grenze
+bewusst belassen. Sheet-px-Drift 278 statt 512 = Lead-/Infra-Hebel (Vera).
+
+Belege: ~/games/.evidence/m11-assets-mira-albedo/ (before/after Runde 1+2, job-patched/, k3check/,
+iter2-*); Abnahme-Shots in git: shots/abnahme/m11-assets-mira-albedo-*.
+Lane-Doku: docs/lanes/m11-assets-mira-albedo.md.
