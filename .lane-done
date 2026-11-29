@@ -1,0 +1,21 @@
+# Lane m11-sim-movement-bind — abgeschlossen (2026-11-29)
+
+Anschluss aus m11-split-systems-1: Run.updateEnemies-Adapter an den S3-Bewegungskern gebunden.
+
+- K1 (#15872, a28622b1): Run.ts bindet stepEnemyMovement/EnemyMoveParams jetzt aus
+  src/sim/systems-movement.ts (GENAU EINE Implementierung). S1-Duplikat
+  src/sim/systems/enemyMovement.ts gelöscht (Duplikat-Konstanten + Logik), Pin
+  tests/sim-enemy-movement.test.ts repointet. 20-Hz-Live-Takt unangetastet, kein Balance-Change.
+- K2 (#15873, 462b8ce1): v1-Referenz-Parität 20/20 grün (bitgleich), Parity-Guard-Suite-Fixture
+  1/1 exit 0 (echter Kurzlauf).
+- K3 (#15874, 3dc338a8): Tore tsc rc=0, npm test 264 Dateien/2818 Tests 0 fail, build rc=0.
+  Determinismus-Harness 3 Seeds × 2 Reps × 700 s: DETERMINISTISCH, Marken/Buckets/Boss-Dauern
+  bitgleich zur Baseline (nur wanduhrabhängiger Nachfenster-Zähler spawnCallsPerRep weicht —
+  bekanntes Timing-Artefakt, m11-sim-parity-guard.md K1-Anmerkung). Golden-Frame PASS,
+  matchesBaseline=true, Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+- K4 (#15875, dieser Commit): Lane-Doku + Merge-Hinweis (Run.ts 3 Zeilen, S1-Datei gelöscht,
+  Test-Repoint) + .lane-done.
+
+Belege: ~/tmp/m11-sim-movement-bind-k*.log,
+~/games/.evidence/m11-sim-parity-guard/m11-sim-parity-movement-bind.json,
+~/games/.evidence/m10-golden-frame-guard/. Doku: docs/lanes/m11-sim-movement-bind.md.

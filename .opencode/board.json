@@ -23461,11 +23461,17 @@
       "id": 15875,
       "title": "m11-sim-movement-bind K4: Lane-Doku + .lane-done + Merge-Hinweis",
       "description": "docs/lanes/m11-sim-movement-bind.md (Befund, Belegpfade, Merge-Hinweis: Run.ts-Konfliktfläche wie bei S1/S2-Adapter-Merges) + .lane-done im Worktree-Root, committet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:59Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Doku-Abschluss + Merge-Hinweis + .lane-done."
+        }
+      ],
       "created": "2026-11-29T00:03:24Z",
-      "updated": "2026-11-29T00:03:24Z"
+      "updated": "2026-11-29T00:13:59Z"
     }
   ]
 }

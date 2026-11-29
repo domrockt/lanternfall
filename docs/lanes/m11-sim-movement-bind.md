@@ -44,7 +44,37 @@ Bitgleichheit ist das Tor. Karten: #15872 K1 Bindung · #15873 K2 Bitgleichheit 
 | Tor | Ergebnis | Beleg |
 |---|---|---|
 | Determinismus-Harness `node scripts/m11-sim-parity.mjs --tag=movement-bind` (3 Seeds × 2 Reps × 700 s sim-time, kein flock — sim-exakt, 0 JS-Fehler) | **DETERMINISTISCH (0 Abweichung)**; **Marken bitgleich zur Baseline** (`~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json`): `marksPerRep`, Spawn-Buckets, `spawnCallsAtLimitPerRep`, `bossDurationsPerRep` je Seed identisch. Einzige Differenz: der volatile NACH-Fenster-Zähler `spawnCallsPerRep` (1373→1366/1345 u. a.) — bekanntes Timing-Artefakt des Seitenauslesens (Aufrufe nach dem 700-s-Fenster, wanduhrabhängig; siehe Anmerkung K1 in docs/lanes/m11-sim-parity-guard.md; Vergleichsbasis sind die Fenster-Marken + Buckets, die bitgleich sind) | `~/games/.evidence/m11-sim-parity-guard/m11-sim-parity-movement-bind.json`, Log `~/tmp/m11-sim-movement-bind-k3-parity.log` |
-| Golden-Frame `node scripts/m10-golden-frame.mjs` | **PASS — deterministic=true, matchesBaseline=true, jsErrors=0**, Renderer `Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader) | `shots/m10-golden-frame-verdict.json` (gitignored Transient), Rohe Marken `~/games/.evidence/m10-golden-frame-guard/`, Log `~/tmp/m11-sim-movement-bind-k3-golden.log` |
+| Golden-Frame `node scripts/m10-golden-frame.mjs` | **PASS — deterministic=true, matchesBaseline=true, jsErrors=0**, Renderer `Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader) | `shots/m10-golden-frame-verdict.json` (getracktes Guard-Deliverable, mit diesem Lauf aktualisiert), Rohe Marken `~/games/.evidence/m10-golden-frame-guard/`, Log `~/tmp/m11-sim-movement-bind-k3-golden.log` |
 | tsc / Suite / Build | **tsc rc=0 · npm test 264 Dateien/2818 Tests 0 fail · build rc=0** | Logs `~/tmp/m11-sim-movement-bind-k3-{build,test}.log` |
 
 Jegliche Abweichung wäre STOPP gewesen (Befund + Bedarfsmeldung) — eingetreten: keine.
+
+## K4 (#15875) — Zusammenfassung + Merge-Hinweis
+
+**Befund:** Der Anschluss-Bedarf aus m11-split-systems-1 ist erledigt. `Run.updateEnemies` bindet
+GENAU EINE Implementierung (`src/sim/systems-movement.ts`, der S3-Kern); das S1-Duplikat
+(`src/sim/systems/enemyMovement.ts`) ist entfernt. Kein Verhaltens-/Balance-Change — belegt durch
+v1-Referenz-Parität (20/20, bitgleich `toBe`), Parity-Guard-Suite-Fixture (exit 0),
+Determinismus-Harness (3 Seeds × 2 Reps bitgleich zur Baseline) und Golden-Frame
+(matchesBaseline=true). Der 20-Hz-Live-Takt (`SIM_MAX_STEP`) ist unangetastet; die Tick-Umstellung
+bleibt beim System-Migrations-Tor S3–S5.
+
+**Merge-Hinweis für den Disponent (Run.ts-Konfliktfläche wie bei S1/S2-Adapter-Merges):**
+- `src/scenes/Run.ts`: 3 Zeilen — Import (Zeile 14) + 2 Pfad-Kommentare im updateEnemies-Block
+  (S1-Merge-Zeilen 1145/1189). Bei Konflikt: Import und Kommentare auf
+  `src/sim/systems-movement.ts` behalten.
+- `src/sim/systems/enemyMovement.ts`: GELÖSCHT. Falls eine parallel laufende Lane die Datei
+  anfasst/neu anlegt: Konflikt zugunsten der Löschung auflösen (Implementierung lebt in
+  `src/sim/systems-movement.ts` weiter); Importe auf `../sim/systems-movement` repointen.
+- `tests/sim-enemy-movement.test.ts`: 1 Import-Zeile + Header-Absatz — Repoint auf den
+  gemeinsamen Kern.
+- Board-Karten dieser Lane: #15872–#15875.
+
+**Belegpfade:** `~/tmp/m11-sim-movement-bind-k{1,2,3}-*.log`, Evidenz
+`~/games/.evidence/m11-sim-parity-guard/m11-sim-parity-movement-bind.json` +
+`~/games/.evidence/m10-golden-frame-guard/`. Kein Abnahme-Screenshot nötig (kein sichtbares
+Verhalten geändert; Render-Pfad unberührt, Golden-Frame + 0 JS-Fehler decken die Sichtprüfung ab).
+
+**Offene Punkte:** keine aus dieser Lane. Bereits notiert (außerhalb des Scopes): Tick-Umstellung
+S3–S5, `Run.movePlayer` bindet weiterhin den v1-Inline-Pfad (S3-Spieler-Schritt-Anschluss folgt
+in der Migrations-Kette).
