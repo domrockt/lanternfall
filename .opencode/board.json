@@ -35385,10 +35385,16 @@
       "id": 21397,
       "title": "m11-render3d-boss-atlas-rerender: K3 CELL_PX 128 + VRAM-Delta",
       "description": "Abnahmekriterium: src/render3d/bosses.ts CELL_PX 96 -> 128 (nach merge-m11-render3d-boss-hoehen), Textur-MB je Boss-Atlas vorher/nachher dokumentiert (Budget <= 512 MB referenziert), Band-Regel Bosse 2,4-3,0 m / >= 15 % Bildhöhe unverändert (WORLD_HEIGHT_M unangetastet).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:21:48Z",
+          "by": "build",
+          "text": "todo → doing: K3-Code (CELL_PX 128, FORGE_JOBS, Validierungstext) committed fafaa8a3; VRAM-Doku 16,88→30 MB. Finaler Rebuild nach pale_shepherd-Retry, dann review."
+        }
+      ],
       "created": "2026-11-29T15:32:01Z",
-      "updated": "2026-11-29T15:32:01Z"
+      "updated": "2026-11-29T16:21:48Z"
     },
     {
       "id": 21398,
