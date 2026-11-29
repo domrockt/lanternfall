@@ -23488,10 +23488,15 @@
           "at": "2026-11-29T07:10:00Z",
           "by": "build",
           "text": "K3 Runde 1: FAIL 3/5 (3a/3c PASS; 3b-Reste, 2b Side-Auge @56px, Regression Front-Mund/Braue). Nach-Iteration (letzte erlaubte) an asset-smith übergeben mit exakten Koordinaten + 56px-Sampling-Verifikation."
+        },
+        {
+          "at": "2026-11-29T07:36:54Z",
+          "by": "build",
+          "text": "[Supervisor bestätigt] Kein weiteres Analyse-Skript: Nach-Iteration läuft auf Basis des art-director-Urteils (exakte Koordinaten, Lippen-Familie statt Salmon, 56px-Sampling-Verifikation). Direkt danach Probe + Belege; Abbruchkriterium aktiv: wenn die 4 Stellen danach nicht adressiert sind → Commit + Board-Doku statt dritter Iteration."
         }
       ],
       "created": "2026-11-29T00:08:56Z",
-      "updated": "2026-11-29T07:10:00Z"
+      "updated": "2026-11-29T07:36:54Z"
     },
     {
       "id": 15977,
