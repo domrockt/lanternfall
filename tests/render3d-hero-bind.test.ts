@@ -30,6 +30,7 @@ import {
   HERO_WORLD_HEIGHT_M,
   HERO_RECIPES,
   heroCellUv,
+  heroFeetPadPx,
   heroSheetFromRecipe,
   type HeroBindState,
 } from "../src/render3d/hero";
@@ -74,8 +75,12 @@ describe("K3 Facing: Octant-Spiegel der simSource-Formel", () => {
     expect(hero).toContain("Math.round(a / (Math.PI / 4)) % 8");
   });
 
-  it("heroFacingRow: Identität auf 0..7 (Reihe 0 = Front = Octant 0), mod 8-stabil", () => {
-    for (let o = -16; o < 32; o++) expect(heroFacingRow(o)).toBe(((o % 8) + 8) % 8);
+  it("heroFacingRow: Octant + 4 mod 8 (Kamera von -z: Octant 0 = Rücken = Reihe 4)", () => {
+    expect(heroFacingRow(0)).toBe(4);
+    expect(heroFacingRow(4)).toBe(0);
+    expect(heroFacingRow(1)).toBe(5);
+    expect(heroFacingRow(-4)).toBe(0);
+    expect(heroFacingRow(12)).toBe(0);
     expect(HERO_SHEET_DIRS).toBe(8);
   });
 });
@@ -109,7 +114,7 @@ describe("K3 bindHeroFromView: Position tick-genau aus der Render-Sicht", () => 
     expect(s.x).toBe(1.25);
     expect(s.z).toBe(-3.5);
     expect(s.moving).toBe(true);
-    expect(s.row).toBe(0); // +z = Front
+    expect(s.row).toBe(4); // +z = von der Kamera weg → Rücken (Reihe 4)
     expect(s.frame).toBe(4); // floor(0.5*8) % 8
   });
 
@@ -165,10 +170,33 @@ describe("K3 Sheet/Rezept-Vertrag (beide Helden geprüft)", () => {
     ).toThrow();
   });
 
-  it("heroCellUv ist der Shader-Spiegel (Frame-Spalte, Richtung-Reihe, v gekippt)", () => {
+  it("heroFeetPadPx: Kontakt-Polster je Richtung (min über Frames) am synthetischen Sheet", () => {
+    // 8×8 Zellen à 4 px (32²): Reihe 0 Frame 0 sitzt auf dem Boden (pad 0),
+    // Frame 1 hebt 2 px; Reihe 1 hebt überall 3 px → Kontakt-Polster 3.
+    const w = 32;
+    const data = new Uint8ClampedArray(w * w * 4);
+    const put = (x: number, y: number) => {
+      const i = (y * w + x) * 4;
+      data[i] = 255; data[i + 1] = 255; data[i + 2] = 255; data[i + 3] = 255;
+    };
+    put(2, 3); // Reihe 0, Spalte 0: Fuß auf Zellenunterkante (pad 0)
+    put(6, 1); // Reihe 0, Spalte 1: Fuß 2 px über der Unterkante
+    put(10, 4); // Reihe 1, Spalte 0: pad 3
+    put(14, 4); // Reihe 1, Spalte 1: pad 3
+    const pads = heroFeetPadPx({ w, h: w, data }, 8, 8);
+    expect(pads[0]).toBe(0);
+    expect(pads[1]).toBe(3);
+    for (let r = 2; r < 8; r++) expect(pads[r]).toBe(3); // leere Reihe → Zellhöhe-1 (Klemme)
+    // Kriterium K5: max Kontakt-Polster der Kael-/Mira-Sheets wird in setPose
+    // kompensiert — hier nur der Vertrag: pads sind ganzzahlig ≥ 0.
+    for (const p of pads) expect(p).toBeGreaterThanOrEqual(0);
+  });
+
+  it("heroCellUv ist der Shader-Spiegel (Frame-Spalte gespiegelt, Richtung-Reihe, v gekippt)", () => {
+    // u = (frame + 1 - uv.x)/cols (Geometry um π gedreht, Kamera von -z),
     // v = (row + 1 - uv.y)/rows: uv.y=0 (Plane-Unten) → Reihe unten (row+1)/rows
-    expect(heroCellUv(0, 0, 8, 8, { x: 0, y: 0 })).toEqual({ u: 0, v: 0.125 });
-    expect(heroCellUv(3, 2, 8, 8, { x: 1, y: 1 })).toEqual({ u: 0.5, v: 0.25 });
+    expect(heroCellUv(0, 0, 8, 8, { x: 0, y: 0 })).toEqual({ u: 0.125, v: 0.125 });
+    expect(heroCellUv(3, 2, 8, 8, { x: 1, y: 1 })).toEqual({ u: 0.375, v: 0.25 });
   });
 });
 

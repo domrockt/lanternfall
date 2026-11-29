@@ -28,6 +28,7 @@ import * as THREE from "three";
 import { WorldField, heightNearest } from "./worldfield";
 import { makeShadowTexture } from "./sprites";
 import { LightsRig } from "./lights";
+import { PostPipeline } from "./post";
 import { createSimBindSource } from "./simSource";
 import { BillboardLayer } from "./billboards";
 
@@ -64,14 +65,14 @@ export function heroFacingOctantOf(dx: number, dz: number): number {
 }
 
 /**
- * Sim-Octant → Sheet-Reihe. Reihe 0 = Front (Blick zur Kamera = +z) — der
- * Octant 0 ist per Definition ebenfalls +z. Die Drehrichtung der Sheet-Reihen
- * (45°-Schritte) ist die der Schmiede-Render-Pipeline (azimut-positiv); Abnahme
- * über Probe-Sicht (K5). Konstanter, dokumentierter Mapping-Punkt: weicht die
- * Drehrichtung, ist NUR diese Zeile zu flippen (`(8 - octant) % 8`).
+ * Sim-Octant → Sheet-Reihe. Die Spiel-Kamera schaut von -z auf den Spieler
+ * (main.ts "game"): Octant 0 (+z) = vom Betrachter WEG → Rücken sehen = Sheet-
+ * Reihe 4 (Figur schaut in der Schmiede-Renderkamera von Reihe 4 weg); Octant
+ * 4 (-z, auf die Kamera zu) → Gesicht = Reihe 0. Daher +4 (180°) auf dem
+ * Octanten, mod 8. Verifiziert per Probe-Sicht (K5): Bot läuft +z ⇒ Rücken.
  */
 export function heroFacingRow(octant: number): number {
-  return ((octant % HERO_SHEET_DIRS) + HERO_SHEET_DIRS) % HERO_SHEET_DIRS;
+  return (((octant + 4) % HERO_SHEET_DIRS) + HERO_SHEET_DIRS) % HERO_SHEET_DIRS;
 }
 
 /** Bewegt sich der Spieler? (Betrag des Richtungsvektors gegen EPS) */
@@ -112,6 +113,8 @@ export interface HeroSheet {
   cols: number;
   rows: number;
   cellPx: number;
+  /** Boden-Polster je Reihe in Sheet-Pixeln (Kontakt-Frame, heroFeetPadPx). */
+  feetPadPx: number[];
 }
 
 /**
@@ -131,7 +134,7 @@ export function heroSheetFromRecipe(id: HeroId, recipe: HeroRecipe, img: HeroShe
   if (cellPx * cols !== img.w || cellPx * rows !== img.h) {
     throw new Error(`hero ${id}: Sheet ${img.w}×${img.h} passt nicht zu ${cols}×${rows} Zellen`);
   }
-  return { id, img, cols, rows, cellPx };
+  return { id, img, cols, rows, cellPx, feetPadPx: heroFeetPadPx(img, cols, rows) };
 }
 
 /** Bind-Zustand des Helden (rein, aus der Render-Sicht der Sim abgeleitet). */
@@ -173,9 +176,41 @@ export function bindHeroFromView(
 }
 
 /**
+ * Rein: Boden-Polster je Sheet-Reihe (Richtung) — leere Pixel unter dem
+ * tiefsten Fuß-Pixel des KONTAKT-Frames (Minimum über die 8 Frames der Reihe,
+ * Alpha > 127). Messbasis für die Boden-Verankerung (Kriterium K5: effektives
+ * Fuß-Offset nach Korrektur ≤ 2 px): der Plane-Unterrand wird je Richtung um
+ * pad[row]/cellPx · heightM gesenkt (setPose), damit der Kontakt-Frame auf dem
+ * Boden steht und die Walk-Luft-Frames darüber bleiben.
+ */
+export function heroFeetPadPx(img: HeroSheetImg, cols: number, rows: number): number[] {
+  const cellW = img.w / cols;
+  const cellH = img.h / rows;
+  const out: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    let minPad = Infinity;
+    for (let c = 0; c < cols; c++) {
+      let bottom = -1;
+      for (let y = Math.floor(r * cellH); y < Math.floor((r + 1) * cellH); y++) {
+        for (let x = Math.floor(c * cellW); x < Math.floor((c + 1) * cellW); x++) {
+          if (img.data[(y * img.w + x) * 4 + 3] > 127 && y > bottom) bottom = y;
+        }
+      }
+      const pad = Math.floor((r + 1) * cellH) - 1 - bottom;
+      if (pad < minPad) minPad = pad;
+    }
+    // Leere Reihe (gar kein Fuß): auf Zellhöhe klemmen (kein Voll-Sinken).
+    const clamped = Math.min(Number.isFinite(minPad) ? minPad : cellH - 1, cellH - 1);
+    out.push(Math.max(0, clamped));
+  }
+  return out;
+}
+
+/**
  * Rein: UV einer Sheet-Zelle — SPIEGEL des Fragment-Shaders unten (Muster
  * sprites.ts billboardCellUv; beide müssen synchron gehalten werden).
- * Spalten (u) = Frame, Reihen (v) = Richtung; flipY=false ⇒ v kippen.
+ * Spalten (u) = Frame (u gespiegelt: Geometry um π gedreht, Kamera von -z),
+ * Reihen (v) = Richtung; flipY=false ⇒ v kippen.
  */
 export function heroCellUv(
   frame: number,
@@ -185,7 +220,7 @@ export function heroCellUv(
   uv: { x: number; y: number },
 ): { u: number; v: number } {
   return {
-    u: (frame + uv.x) / cols,
+    u: (frame + 1 - uv.x) / cols,
     v: (row + 1 - uv.y) / rows,
   };
 }
@@ -229,9 +264,10 @@ varying vec2 vUv;
 varying vec3 vWorld;
 
 void main() {
-  // flipY=false → Sheet-Zeile 0 = v=0; Plane-v=0 ist UNTEN → v kippen
-  // (SPIEGEL von heroCellUv — beide synchron halten).
-  vec2 uv = vec2((uFrame + vUv.x) / uCols, (uRow + 1.0 - vUv.y) / uRows);
+  // flipY=false → Sheet-Zeile 0 = v=0; Plane-v=0 ist UNTEN → v kippen. Die
+  // Geometry ist um π gedreht (Kamera von -z) → u spiegeln, sonst erscheint
+  // das Sheet seitenverkehrt (SPIEGEL von heroCellUv — synchron halten).
+  vec2 uv = vec2((uFrame + 1.0 - vUv.x) / uCols, (uRow + 1.0 - vUv.y) / uRows);
   vec4 c = texture2D(uSheet, uv);
   if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3)
 
@@ -279,6 +315,11 @@ export class HeroBillboard {
 
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.translate(0, 0.5, 0); // Ursprung an den Füßen
+    // Spiel-Kamera schaut von -z auf den Spieler (main.ts "game") — die Plane-
+    // Front (+z) zeigt ihr den Rücken (Back-Face-Culling, Muster billboards.ts
+    // yRot=π). Rotation ins Geometry backen + u im Shader spiegeln (sonst
+    // seitenverkehrtes Sheet).
+    geo.rotateY(Math.PI);
     this.mat = new THREE.ShaderMaterial({
       vertexShader: HERO_VERT,
       fragmentShader: HERO_FRAG,
@@ -299,7 +340,14 @@ export class HeroBillboard {
     shadowGeo.rotateX(-Math.PI / 2);
     this.shadow = new THREE.Mesh(
       shadowGeo,
-      new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({
+        map: makeShadowTexture(),
+        transparent: true,
+        depthWrite: false,
+        // art-director K5: Blob ~1 Stufe heller (dunkles Grau statt Schwarz),
+        // damit die Verankerung über dem Schwarz der Gegner-Horde lesbar bleibt.
+        color: 0x9aa0a8,
+      }),
     );
     this.shadow.renderOrder = 1;
     scene.add(this.shadow);
@@ -310,10 +358,15 @@ export class HeroBillboard {
     this.setPose(state.x, state.z, state.row, state.frame, lantern);
   }
 
-  /** Platziert den Helden an (x, z) mit Sheet-Reihe `row` und Frame `frame`. */
+  /** Platziert den Helden an (x, z) mit Sheet-Reihe `row` und Frame `frame`.
+   *  Boden-Verankerung: Plane-Unterrand um das gemessene Kontakt-Polster der
+   *  Richtung senken (feetPadPx[row]/cellPx · heightM), damit die Füße des
+   *  Kontakt-Frames auf heightNearest stehen (Kriterium ≤ 2 px Rest-Offset). */
   setPose(x: number, z: number, row: number, frame: number, lantern: THREE.Vector3): void {
     const gy = heightNearest(x, z);
-    this.mesh.position.set(x, gy, z);
+    const pad = this.sheet.feetPadPx[row % this.sheet.rows] ?? 0;
+    const sink = (pad / this.sheet.cellPx) * this.heightM;
+    this.mesh.position.set(x, gy - sink, z);
     this.mesh.scale.set(this.heightM, this.heightM, this.heightM);
     this.mesh.rotation.y = 0; // Billboard-Front zur Kamera (Kamera rotiert nie)
     const u = this.mat.uniforms;
@@ -360,6 +413,8 @@ export interface HeroProbeHook {
   info: THREE.WebGLRenderer["info"];
   heroReady: Promise<{ loaded: HeroId[]; failed: string[] }>;
   setHero: (id: HeroId) => void;
+  /** Aktiver Held + alle Instanzen (Debug/Probe: mesh/shadow reachable). */
+  activeHero: () => HeroBillboard | null;
   /** Aktueller Bind-Zustand des aktiven Helden (Probe-Abgleich). */
   heroState: () => HeroBindState & { tick: number };
   simTick: () => number;
@@ -374,6 +429,10 @@ export function bootHeroProbe(): void {
   document.body.appendChild(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(1);
+  // Post-Pipeline wie main.ts (Bloom/DoF + die EINE 1/2.2-Gammastufe) — ohne
+  // sie bleibt die Szene dunkel (Shader arbeiten in linear, siehe billboards.ts).
+  const post = new PostPipeline(renderer, window.innerWidth, window.innerHeight);
+  window.addEventListener("resize", () => post.resize(window.innerWidth, window.innerHeight));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(25, 1, 0.5, 300);
@@ -424,6 +483,8 @@ export function bootHeroProbe(): void {
 
     const view = sim.view;
     billboards.update(view, lights.lantern.position, view.time);
+    // Welt-Mood je Frame (wie main.ts): Lantern/Mond-Uniforms + Chunk-Streaming
+    world.update(camera.position, lights.lantern.position, t);
 
     if (active) {
       bindHeroFromView(view, bind);
@@ -438,19 +499,26 @@ export function bootHeroProbe(): void {
       );
       camera.lookAt(view.playerX, gy + 0.6, view.playerZ);
     }
-    renderer.render(scene, camera);
+    post.render(scene, camera); // Post inkl. Gamma-Ausgabe (main.ts-Pfad)
     window.requestAnimationFrame(tick);
   }
   window.requestAnimationFrame(tick);
   resize();
 
   const hook: HeroProbeHook = {
-    rendererString: renderer.getContext().getParameter(renderer.getContext().RENDERER) as string,
+    rendererString: (() => {
+      // Pflicht (Argus 28.11.): entmaskierter Renderer-String — SwiftShader/
+      // llvmpipe = ungültiger Beleg. "WebKit WebGL" (maskiert) reicht nicht.
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    })(),
     info: renderer.info,
     heroReady,
     setHero: (id) => {
       if (heroes.has(id)) active = id;
     },
+    activeHero: () => (active ? heroes.get(active) ?? null : null),
     heroState: () => ({
       ...(active ? bind : { x: NaN, z: NaN, row: -1, frame: -1, moving: false }),
       tick: sim.tickNow(),
