@@ -27169,10 +27169,16 @@
       "id": 17764,
       "title": "m11-coven-single-recipes K2: Produktion ueber die Schmiede (gestaffelt, EIN Job aktiv)",
       "description": "Lane m11-coven-single-recipes, Karte K2 (Owner: asset-smith). Gestaffelte Submits: Priesterin zuerst, dann Akolythen; je Job contact.png + preview.gif + model.glb pruefen (Sichtpruefung 4x nearest). Ergebnis-Ordner public/v2/bosses/coven/<name>/ (8 Richtungen x 8 Frames). EIN-Job-Regel: Submits nur wenn Worker aktiv, sonst geordnet blocked. Bei Pipeline-Versagen gleicher Art 3x: Stopp-Regel + Befund in Lane-Doku + blocked, kein 4. Versuch. Akzeptanz: 3 done-Jobs mit Belegen in ~/games/.evidence/m11-coven-single-recipes/, Sheets in public/v2/bosses/coven/.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:31:31Z",
+          "by": "build",
+          "text": "todo → done: lane #17119, Merge 7c2e1368 (K2 war in der Lane done, Commits c15ca32f + 09abf424)"
+        }
+      ],
       "created": "2026-11-29T05:30:34Z",
-      "updated": "2026-11-29T05:30:34Z"
+      "updated": "2026-11-29T05:31:31Z"
     },
     {
       "id": 17765,
