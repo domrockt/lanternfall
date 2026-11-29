@@ -1,0 +1,5 @@
+{
+ "name": "golem",
+ "description": "A chibi-like peat bog golem with a large head, short sturdy body and chunky feet, heavy flat slabs of dark peat earth layered like armor plates over torso shoulders and arms with thick gaps between the slabs, bright green moss growing in the seams between the peat slabs and small moss tufts on the shoulders, a heavy brow over deep-set glowing amber eyes, broad flat hands, clean flat earth colors with three distinct shading tones, no speckles, no noise pixels, thick solid slab shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+}

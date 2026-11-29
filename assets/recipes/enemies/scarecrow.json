@@ -1,0 +1,5 @@
+{
+ "name": "scarecrow",
+ "description": "A chibi-like scarecrow warden with a large head, short sturdy body and chunky boots, a body of rough straw-stuffed burlap sacking instead of metal armor, warm straw-yellow straw tufts poking from the sleeve cuffs and chest seam as part of the body, a plain round burlap head with two simple round dark button eyes sewn flat on the face and a stitched wide mouth, a patched dull brown burlap coat with thick stitch seams as part of the body, a worn rope belt tied flat around the waist as part of the coat, clean flat fabric colors with three distinct shading tones, no speckles, no noise pixels, thick solid fabric folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+}
