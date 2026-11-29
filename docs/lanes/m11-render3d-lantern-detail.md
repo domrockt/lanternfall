@@ -144,6 +144,20 @@ wiederhergestellt, nie gezählt, kein erneuter Versuch) + Normalfall-Regression.
 `/home/ai/games/.dispatch/requests.md` eingetragen. Der Call-Site-Schutz deckt beide
 Aufrufstellen (bindAccents + patchMaterialsTick) ab.
 
+## Kontrolleure
+
+- **reviewer (K2+K4+K5, Diff gegen main 3aa80060): PASS** — Diff exakt im Claim-Scope
+  (`materials.ts` leerer Diff), Logik geprüft (G−8 kein Uint8-Underflow: gBase ∈ {215…248};
+  Handle-Guard gegen den d≥0,85-Cull nötig und korrekt; Replace-Verifikation tragfähig, da
+  `LANTERN_GLSL` selbst ein main enthält; kein Double-Count), kein Tautologie-Verdacht in
+  den Tests, tsc rc=0, 3435/3435 bestätigt. Nits (nicht blockierend): (1) konservative
+  False-Negative-Grenze der Verifikation („void main()" im Kommentar NACH dem realen main
+  → verlorene Reaktion, nie kaputter Shader) — als bekannte Grenze in lights.ts dokumentiert;
+  (2) Multi-Material-Meshes im Tick-Lauf nicht behandelt — pre-existing, keine Regression;
+  (3) RETRY_MAX_ATTEMPTS im Test als Literal gepinnt — bewusst; (4) board.json-Änderung
+  außerhalb des Review-Diffs.
+- **art-director (K3): PASS 4/5** — siehe K3-Abschnitt.
+
 ## Offene Punkte
 
 - **Spiegelungsverdacht Lantern-Billboard (art-director-Beobachtung, Folge-Karte):** das

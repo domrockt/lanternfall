@@ -478,6 +478,10 @@ export class LightsRig {
    * ein Shader mit ZWEI mains. Hier am Call-Site verifiziert; bei Misserfolg
    * wird der Patch vollständig zurückgerollt (Shader/Flag/Uniforms) und das
    * Material dauerhaft übersprungen (kein needsUpdate-Churn alle 60 Frames).
+   * Bekannte Grenze (reviewer-Nit 1, bewusst konservativ): steht ein
+   * „void main()" in einem Kommentar NACH dem realen main, wird ein korrekter
+   * Patch als FAIL gewertet (Zählung 2) — Folge ist nur die verlorene
+   * Laternen-Reaktion, nie ein kaputter Shader.
    * Saubere Fix-Stelle wäre materials.ts (fremder Claim) — Bedarf ist in
    * /home/ai/games/.dispatch/requests.md eingetragen.
    */
