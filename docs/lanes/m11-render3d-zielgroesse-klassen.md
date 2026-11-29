@@ -1,0 +1,86 @@
+# Lane m11-render3d-zielgroesse-klassen
+
+Zielgrößen-Bindung der Gegner-Billboards (Grafik-Todo P0 0.3, Beleg
+`~/games/.evidence/m11-render3d-kamera-zielbild/`): Klassen-Mapping-Bug fixen,
+alle 30 Gegner-Klassen + 6 Bosse gegen die Zielgrößen-Bänder messen und binden.
+
+**Band-Regel (Dom/Wünsche 12:15Z, verbindlich):** 6–8 % Bildhöhe für die
+1,1-m-Normalklasse, proportional ×heightM/1,1 (±0,3 pp); Bosse 2,4–3,0 m,
+≥ 15 %; Sichtfeld 18–22 m breit. Nearest-Referenz: main-Kamera dist 25
+(fov 25°, tilt 50°), Kamera-Hebel wird von dieser Lane NICHT angefasst
+(Urteil Lane m11-render3d-kamera-zielbild: dist ≤ 17,7 für moor_queen 15 %
+kollidiert mit dem Sichtfeld-Band).
+
+Karten: #20775 (K1 Mapping-Bug) · #20776 (K2 > 1,3 m + moor_queen) ·
+#20777 (K3 Tier-/Sonder-Klassen + Probe alle 30) · #20778 (K4 Test + Doku +
+Abnahme-Shots).
+
+## Belege
+
+Alle Mess-JSONs/PNGs außerhalb des Repos: `~/games/.evidence/m11-render3d-zielgroesse-klassen/`.
+- `before.json` / `after.json` — Probe-Belege (Renderer Mesa Intel RPL-S, kein SwiftShader)
+- `before-klassenbogen-1280x720.png`, `before-bosse-1280x720.png` (+ after-…)
+
+## Probe (`scripts/m11-zielgroesse-klassen-probe.mjs`)
+
+Direktmessung am echten Game-Entry (`?sim=bind&res=host&probe=1`, kein
+Probe-Doppelbau): die 30 Gegner-Klassen werden über die ECHTE
+`BillboardLayer`-Klasse (In-Page-Import desselben Moduls → gleicher Atlas-Bake,
+gleiche heightM-SSOT) in die lebende Szene gehängt — je Klasse auf EXAKT 25 m
+3D-Distanz zur Spiel-Kamera gelöst (Bogen ±5,5°, Boden über `heightNearest`).
+Gemessen wird die GERENDERTE Instanz-Matrix (Füße/Kopf per Kamera projiziert,
+Formel wie `__lf3d.kamera.figures()`), normiert auf 25 m. Bosse über den echten
+Debug-Spawn (`__lf3d.bosses.spawn`) + `figures()`; Band-Urteil an der Spieler-
+Referenzebene mit der echten Kameraprojektion (Winkelmodell — Bosse wanden auf
+den Spieler, camDist variiert; für große Höhen exakter als linear ∝ 1/dist).
+
+Kreuzvalidierung gegen die Messungen der Lane m11-render3d-kamera-zielbild:
+bog_rat 4,29 % @ 25,3 m (dort 4,29 %) und moor_queen 10,72 % @ 25 m (dort
+10,72 %) — Werte deckungsgleich.
+
+## K1 — Klassen-Mapping-Bug (#20775)
+
+**Bug:** Vor dem Sheet-Bind (und im Notfall-Mock-Fallback) lief die Billboard-
+Höhe über die hartkodierte Typ-Tabelle `MOCK_HEIGHT[type]` (0.75/1.1/1.7,
+bzw. 1 für Typ ≥ 3) statt über die heightM der Klasse — ALLE 16 Humanoid-
+Klassen renderten pre-bind mit 1,0 m, unabhängig von ihrer Klasse. Das
+verdeckt die Direktmessung: jede Messung/Pin vor dem Bind misst die falsche
+Größe (`before.json` → `preBindMappingFails`: 16 Klassen „Höhe 1 statt
+Klassen-heightM“).
+
+**Fix (nur `src/render3d/billboards.ts`):**
+- Neue SSOT `HEIGHT_BY_CLASS` (SHEET_CLASSES + Rezept-heightM) und reine
+  Funktion `billboardClassHeightM(type, fallbackH)`.
+- `BillboardLayer.update()`: bei nicht-realem Typ (Fallback) wird die Höhe aus
+  der Klassen-heightM genommen, nicht aus dem Atlas-Mock-Wert.
+- `buildAtlasOrMock()`-Notfall-Fallback diente dasselbe Prinzip.
+
+**Nachher (`after.json`):** pre-bind effektive Höhe = Klassen-heightM für alle
+16 Humanoid-Klassen (bogzombie 1,05 / skeleton 1,1 / witchling 0,9 / …),
+0 Mapping-Fails. Post-bind: alle 30 Klassen `mappingOk` (gerenderte Höhe =
+Klassen-Quelle ≤ 0,005 m) und alle 30 im proportionalen Band (±0,3 pp).
+
+**Messwerte (pct @ 25 m, direkt gemessen):** bog_rat 4,34 · wisp 5,77 ·
+mudling 5,70 · crow 5,14 · bogzombie 6,39 · toad 4,46 · skeleton 6,71 ·
+bat 6,08 · ghoul 6,71 · witchling 5,46 · slime 4,47 · scarecrow 7,98 ·
+wolf 4,33 · banshee 7,33 · golem 9,91 · spider 3,55 · cultist 6,71 ·
+bomber 4,34 · knight 7,66 · harpy 6,71 · lich 8,61 · wraith 7,34 ·
+treant 13,21 · imp 5,14 · horror 8,30 · centipede 2,03 · gargoyle 7,97 ·
+reaper_bat 7,02 · abom 9,27 · voidcaller 8,29. Sichtfeld 19,71 m (18–22 ✓).
+
+**Bosse (pct @ Referenz, Winkelmodell):** bone_lord/pale_shepherd/coven
+(3 m) 19,14 ✓ · bell_golem (2,5 m) 15,69 ✓ · **moor_queen (1,75 m) 10,72 ✗**
+(Boss-Band 2,4–3,0 m / ≥ 15 % verletzt — Fix = K2, Band-Fenster, nicht
+Kamera-Distanz).
+
+## K2 — Klassen > 1,3 m + moor_queen (#20776)
+
+Mit der proportionalen Band-Regel liegen ALLE > 1,3-m-Klassen (scarecrow 1,3 /
+gargoyle 1,3 / voidcaller 1,35 / horror 1,35 / lich 1,4 / abom 1,5 / golem 1,6 /
+treant 2,1) im Band (Nachher-Messung oben, ±0,3 pp) — die alte 0,2–1,7-pp-
+Abweichung aus dem 6–8-%-Festband ist mit der Regel Wünsche 12:15Z aufgelöst.
+Verbleibender Befund: **moor_queen 1,75 m → 10,72 %** (Band ≥ 15 % braucht
+h ≥ 2,47 m; 2,5 m → 15,69 % gemessen an der Referenzebene). Fix = eine Zeile
+`WORLD_HEIGHT_M.moor_queen` in `src/render3d/bosses.ts` (fremd geclaimed —
+Bedarf in `~/games/.dispatch/requests.md` eingetragen, Karte wartet auf
+Freigabe; Kamera-Distanz wird NICHT geändert).
