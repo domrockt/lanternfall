@@ -179,7 +179,7 @@ describe("render3d-lantern-replace: Bitgleichheit für bestehende Laternen-Mater
     expect(replaceRealMain("// void main()\nvoid other() {}")).toBeNull();
     expect(replaceRealMain("/* void main() */")).toBeNull();
     expect(replaceRealMain('const char* s = "void main()";')).toBeNull();
-    expect(replaceRealMain('/* String mit // und " darin */ void main() {}'))?.toBe(
+    expect(replaceRealMain('/* String mit // und " darin */ void main() {}')).toBe(
       '/* String mit // und " darin */ void lfLanternOrigMain() {}',
     );
     expect(replaceRealMain("// https://example.org void main()\nvoid main() {}")).toBe(
