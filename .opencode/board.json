@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21015,
+  "next": 21019,
   "cards": [
     {
       "id": 1,
@@ -34776,6 +34776,101 @@
       ],
       "created": "2026-11-29T12:54:23Z",
       "updated": "2026-11-29T13:07:14Z"
+    },
+    {
+      "id": 21015,
+      "title": "m11-render3d-tuerkis-dichte K1: Vorher-Messung committen",
+      "description": "Probe scripts/m11-tuerkis-dichte-probe.mjs (Muster m11-tuerkis-akzente-probe.mjs): türkis-Anteil (Hue 165–200°, sat ≥ 0.25, val ≥ 50) + Near-White (min RGB ≥ 200) auf dem welt-festen ground-Frame + game/overview, Renderer-String-Pflicht. Vorher-Messung laufen lassen, JSON nach ~/games/.evidence/m11-render3d-tuerkis-dichte/, Pfad in Lane-Doku referenziert. Abnahme: Probe rc=0 (ohne Gate-Erwartung — Baseline dokumentiert den belegten corridor-3-12 FAIL 0,71 %), tsc rc=0, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:04:55Z",
+          "by": "build",
+          "text": "todo → doing: Vorher-Messung türkis-Anteil (Baseline, belegter Gate-FAIL corridor-3-12 = 0,71 %) — Probe anlegen, einmal messen, committen."
+        },
+        {
+          "at": "2026-11-29T14:06:12Z",
+          "by": "build",
+          "text": "doing → review: Probe + Baseline committet f5af28cb: ground 1,56 % (Gate-Frame), Near-White-worst 2,32 %, RPL-S, 0 JS-Fehler. Beleg ~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-before.json."
+        },
+        {
+          "at": "2026-11-29T14:39:46+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20815, Merge branch m11-render3d-tuerkis-dichte"
+        }
+      ],
+      "created": "2026-11-29T14:04:51Z",
+      "updated": "2026-11-29T14:06:12Z"
+    },
+    {
+      "id": 21016,
+      "title": "m11-render3d-tuerkis-dichte K2: Irrlichter-Dichte und -Größe erhöhen",
+      "description": "Firefly-Muster in src/render3d/details.ts: WISP_COUNT/Dichte erhöhen (mehr Instanzen in Senken + Nähe Leuchtpilze/Wasser), Near-Spacing enger, Größe (buildWispData Kantenfaktor) Richtung einer Pixelgröße-Regel (keine Mixel, nearest). Abnahme: Probe-Messung türkis-Anteil steigt messbar (Ziel ≥ 3 % auf ground-Frame), deterministische Platzierung bleibt, alte 30–60-Pins des Vorgänger-Tests minimal angepasst (begründet in Lane-Doku + requests.md). tsc rc=0, gezielte Tests grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:06:12Z",
+          "by": "build",
+          "text": "todo → doing: Dichte (WISP_COUNT/Near-Spacing) + Größe (Kantenfaktor) erhöhen, Ziel ground-Korridor 3–12 %."
+        },
+        {
+          "at": "2026-11-29T14:07:55Z",
+          "by": "build",
+          "text": "doing → review: Committet 100ebd40: WISP_COUNT 150, Spacing 1.0, Kante 1.0·scale, Senken+Pilz-Anker. Gate ground 4,47 % (3–12 % PASS), Near-White-worst 2,4 %, RPL-S. Beleg ~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-k2.json"
+        },
+        {
+          "at": "2026-11-29T14:39:46+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20816, Merge branch m11-render3d-tuerkis-dichte"
+        }
+      ],
+      "created": "2026-11-29T14:04:51Z",
+      "updated": "2026-11-29T14:07:55Z"
+    },
+    {
+      "id": 21017,
+      "title": "m11-render3d-tuerkis-dichte K3: Farb-/Helligkeits-Stufen — Kern hell, Dither nur an Kanten",
+      "description": "WISP_FRAG: Kerne flächig hell türkis (keine Gradient-Auswaschung im Kern), Dither nur an Übergangskanten (Halo-Rand), Near-White-Grenze respektieren (Chaos-worst minRGB ≥ 200 < 4 % der Bildfläche). Abnahme: Probe misst Near-White-worst < 4 % UND türkis-Anteil im Korridor 3–12 %, Renderer-String Mesa Intel RPL-S. Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:07:55Z",
+          "by": "build",
+          "text": "todo → doing: Kern flächig hell türkis, Dither nur an Übergangskanten, Near-White-Grenze halten (Chaos-worst < 4 %)."
+        },
+        {
+          "at": "2026-11-29T14:11:28Z",
+          "by": "build",
+          "text": "doing → review: Committet fda66f94: Kern flaechig hell, Dither nur im Band [0.50;0.75). 1. Verifikation FAIL (2,35 %) dokumentiert, Korrektur begruendet. Gate: ground 3,71 % PASS, Near-White-worst 2,40 %, RPL-S. Beleg ~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-k3.json"
+        },
+        {
+          "at": "2026-11-29T14:39:46+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20817, Merge branch m11-render3d-tuerkis-dichte"
+        }
+      ],
+      "created": "2026-11-29T14:04:51Z",
+      "updated": "2026-11-29T14:11:28Z"
+    },
+    {
+      "id": 21018,
+      "title": "m11-render3d-tuerkis-dichte K4: Test + Lane-Doku + Abnahme-Shots",
+      "description": "tests/render3d-dichte.test.ts (neu): gepinnter Korridor türkis-Anteil 3–12 % (Render-Beleg via Probe-JSON referenziert) + Unit-Pins (Dichte-Korridor, Dither/Core im Source, Hue-Familie 165–200°, Near-White-Sicherheit der Tint-Farbe, Determinismus). Lane-Doku docs/lanes/m11-render3d-tuerkis-dichte.md fertig, 2+ Abnahme-Shots nach shots/abnahme/m11-tuerkis-dichte-*.png (Übersicht + Nahaufnahme), art-director-Note ≥ 4 ('Element im Standbild als Irrlicht erkennbar'). npm run build rc=0, npm test grün, Commit, .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:11:28Z",
+          "by": "build",
+          "text": "todo → doing: Test tests/render3d-tuerkis-dichte.test.ts + Lane-Doku + Abnahme-Shots + .lane-done."
+        },
+        {
+          "at": "2026-11-29T14:39:46+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #21018, Merge branch m11-render3d-tuerkis-dichte (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T14:04:51Z",
+      "updated": "2026-11-29T14:11:28Z"
     }
   ]
 }

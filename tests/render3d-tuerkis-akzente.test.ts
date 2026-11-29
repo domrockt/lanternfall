@@ -63,12 +63,16 @@ function hueDeg(rgb: [number, number, number]): number {
 }
 
 describe("tuerkis K2: Irrlichter (additive türkise Leuchtpunkte)", () => {
-  it("30–60 Instanzen im DetailLayer (countsByKind['wisp'], Korridor Briefing K2)", async () => {
+  it("150 Instanzen im DetailLayer (countsByKind['wisp'], Dichte-Korridor tuerkis-dichte K2)", async () => {
     const { DetailLayer } = await import("../src/render3d/details");
     const layer = new DetailLayer();
     const n = layer.countsByKind["wisp"] ?? 0;
-    expect(n).toBeGreaterThanOrEqual(30);
-    expect(n).toBeLessThanOrEqual(60);
+    // Angepasst in Lane m11-render3d-tuerkis-dichte (#20816, Abnahme gate-FAIL
+    // corridor-3-12 des Vorgänger-Merges 6047347f): 60 Instanzen erreichten nur
+    // 0,71 % bzw. 1,56 % türkis-Bildfläche (Zielband 3–12 %) — Dichte auf 150
+    // angehoben (Band 100–200, strukturell: Wasser-Pool allein liefert 105).
+    expect(n).toBeGreaterThanOrEqual(100);
+    expect(n).toBeLessThanOrEqual(200);
   });
 
   it("Determinismus: makeWisps() liefert bei gleichem Welt-Seed bitgleiche Positionen", async () => {
@@ -157,16 +161,20 @@ describe("tuerkis K3: Toon-Abstufung + Größenordnung", () => {
     expect(wispToonK(2)).toBe(1);
   });
 
-  it("WISP_FRAG quantisiert k im Source gepinnt; Intensität im sRGB-Raum (K3-Korrektur)", async () => {
+  it("WISP_FRAG quantisiert k im Source gepinnt; Kern hell + Dither nur an Kante (tuerkis-dichte K3)", async () => {
     const { WISP_FRAG } = await import("../src/render3d/details");
     expect(WISP_FRAG).toContain("floor(k * 2.0 + 0.5) / 2.0"); // round() = erst ES 3.00 (reviewer)
-    // Muster GLOW_FRAG K2-Korrektur: toLinear NUR auf das Produkt — sonst wird
-    // der Puls-Boden 0.3 perceptuell zu 0.07 (Streusel-Dimmen).
-    expect(WISP_FRAG).toContain("toLinear(teal * vGlow * vNight)");
-    // K3: Sprite-Alpha moduliert additiv (Halo), kein 0.5-Cutoff; flache
-    // türkis-Farbe (c.rgb des Sprites tritt nicht ein — Hue-Drift ins Grün).
+    // tuerkis-dichte K3 (#20817): Kern (step(WISP_CORE_ALPHA, c.a)) ist flächig
+    // hell — AN-Stufe + keine Puls-Dimnung; Dither (Hash-Stipple) NUR an der
+    // Übergangskante, Intensitäts-Produkt wirkt im sRGB-Raum (toLinear).
+    expect(WISP_FRAG).toContain("float core = step(0.75, c.a);");
+    expect(WISP_FRAG).toContain("float band = step(0.50, c.a) - core;");
+    expect(WISP_FRAG).toContain("float edge = max(core, max(1.0 - band, step(dith, c.a)));");
+    expect(WISP_FRAG).toContain("k = max(k, core);");
+    expect(WISP_FRAG).toContain("* sqrt(c.a) * edge * mix(vGlow, 1.0, core);");
+    expect(WISP_FRAG).toContain("toLinear(teal * vNight)");
+    // K3 (Vorgänger): Sprite-Alpha moduliert additiv (Halo), kein 0.5-Cutoff.
     expect(WISP_FRAG).toContain("c.a < 0.02");
-    expect(WISP_FRAG).toContain("* sqrt(c.a);");
   });
 });
 
