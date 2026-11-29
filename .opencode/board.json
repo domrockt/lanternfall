@@ -34877,36 +34877,60 @@
       "title": "m11-worldgen-matschpfad K1: Pfadband-Generierung (deterministisch je Seed) + Vorher-Shot",
       "description": "lane #20795 – Abnahmekriterium: Reines Pfadband-Modul src/worldgen/worldfield.ts (Korridor-Spline, pathWeight deterministisch je Seed); Vorher-Shot belegt Ausgangszustand.",
       "column": "done",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T14:50:13Z",
+          "by": "build",
+          "text": "done → done: lane #20795, Merge 632f3694"
+        }
+      ],
       "created": "2026-11-29T14:50:00Z",
-      "updated": "2026-11-29T14:50:00Z"
+      "updated": "2026-11-29T14:50:13Z"
     },
     {
       "id": 21060,
       "title": "m11-worldgen-matschpfad K2: Pfad-Material (dunkler Torf-Schlamm, nass glänzend, Dither-Kanten)",
       "description": "lane #20796 – Abnahmekriterium: Pfad liest dunkler/nass (Material-Hebel Terrain-Shader), art-director-Abnahme.",
       "column": "done",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T14:50:22Z",
+          "by": "build",
+          "text": "done → done: lane #20796, Merge 632f3694"
+        }
+      ],
       "created": "2026-11-29T14:50:00Z",
-      "updated": "2026-11-29T14:50:00Z"
+      "updated": "2026-11-29T14:50:22Z"
     },
     {
       "id": 21061,
       "title": "m11-worldgen-matschpfad K3: Probe m11-matschpfad-probe.mjs + Beleg-JSON",
       "description": "lane #20797 – Abnahmekriterium: Probe misst Pfad-Pixel-Anteil overview/game, Zielbänder eingehalten, Renderer-String iGPU.",
       "column": "done",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T14:50:22Z",
+          "by": "build",
+          "text": "done → done: lane #20797, Merge 632f3694"
+        }
+      ],
       "created": "2026-11-29T14:50:00Z",
-      "updated": "2026-11-29T14:50:00Z"
+      "updated": "2026-11-29T14:50:22Z"
     },
     {
       "id": 21062,
       "title": "m11-worldgen-matschpfad K4: Test + Abnahme-Shots + Lane-Doku",
       "description": "lane #20798 – Abnahmekriterium: tests/worldgen-matschpfad.test.ts grün (Determinismus 2 Seeds), Lane-Doku, art-director PASS.",
       "column": "done",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T14:50:13Z",
+          "by": "build",
+          "text": "done → done: lane #20798, Merge 632f3694"
+        }
+      ],
       "created": "2026-11-29T14:50:00Z",
-      "updated": "2026-11-29T14:50:00Z"
+      "updated": "2026-11-29T14:50:13Z"
     }
   ]
 }
