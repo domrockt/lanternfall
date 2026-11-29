@@ -495,12 +495,20 @@ float glowMask(vec2 p, float form, float variant) {
     return min(1.15, m * 0.55 + glow * 0.08);
   }
   // Aufsteigender Geist-Wisp: schmaler Kern (Sway), Schweif nach unten.
+  // Kanten-Falloff (Lane m11-render3d-billboard-kanten K2): der tail-Term war
+  // am unteren Quad-Rand MAXIMAL (0.55) → harte Schnittkante (art-director
+  // Nebenfund post-dim-glow R1 Fund 6; Probe edgeAlphaBottomMax 0.433,
+  // radiale Kontrolle 0.144). core trug ~0.06 über die Oberkante (e1 0.95 +
+  // Offset 0.15 = 1.10 > Kante 1.0). Beide verlöschen jetzt WEICH im 20-%-
+  // Randband (edgeFade, exakt 0 bei 0.98) — Kern-Form/-Farbe im Inneren
+  // unverändert, alle anderen Maskenformen unberührt.
   float wob = 0.08 * sin(p.y * 5.0 + variant * 1.1);
   float core = (1.0 - maskSmoothstep(0.06, 0.28, abs(p.x + wob * p.y)))
     * (1.0 - maskSmoothstep(0.30, 0.95, abs(p.y - 0.15)));
   float tail = (1.0 - maskSmoothstep(0.02, 0.24, abs(p.x - wob))) * max(0.0, -p.y) * 0.55;
   float glow = max(0.0, 1.0 - d); glow *= glow;
-  return core + tail + glow * 0.20;
+  float edgeFade = 1.0 - maskSmoothstep(0.78, 0.98, abs(p.y));
+  return (core + tail + glow * 0.20) * edgeFade;
 }
 void main() {
   float m = glowMask(vP, vForm, vVariant);
@@ -639,7 +647,11 @@ export function quadGlowMask(u: number, v: number, form: number, variant: number
     * (1 - maskSstep(0.3, 0.95, Math.abs(v - 0.15)));
   const tail = (1 - maskSstep(0.02, 0.24, Math.abs(u - wob))) * Math.max(0, -v) * 0.55;
   const glow = Math.max(0, 1 - d) ** 2;
-  return core + tail + glow * 0.2;
+  // Kanten-Falloff (Lane m11-render3d-billboard-kanten K2): tail war am
+  // unteren Quad-Rand MAXIMAL → harte Schnittkante; core trug ~0.06 über die
+  // Oberkante. Weiches Verlöschen im 20-%-Randband (Spiegel des GLSL-Edge-Fade).
+  const edgeFade = 1 - maskSstep(0.78, 0.98, Math.abs(v));
+  return (core + tail + glow * 0.2) * edgeFade;
 }
 
 /**
