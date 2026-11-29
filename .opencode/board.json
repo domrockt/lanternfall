@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20883,
+  "next": 20888,
   "cards": [
     {
       "id": 1,
@@ -32028,10 +32028,15 @@
           "at": "2026-11-29T12:13:07Z",
           "by": "build",
           "text": "lane #19530 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — blocked: Fix in simSource.ts bei Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn (356346ff)"
+        },
+        {
+          "at": "2026-11-29T14:22:39Z",
+          "by": "build",
+          "text": "Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn gemergt (Merge 74c60f42, merge-base rc=0): defIndex-Passthrough auf main belegt (simSource.ts Z.689); Probe rc=0, Block-Hist vielfältig (Block 18 = 15×, nicht mehr {\"3\":1024}), Test-Pins positiv (4b70e097). Belege: docs/lanes/m11-render3d-simsource-humanoid-spawn.md Abschnitt 'Merge-Nachlauf' + .evidence/m11-render3d-simsource-humanoid-spawn/spawn-probe-after.json. K4 (Vorher/Nachher-Bildpaar) bleibt bei dieser Lane offen."
         }
       ],
       "created": "2026-11-29T12:13:02Z",
-      "updated": "2026-11-29T12:13:07Z"
+      "updated": "2026-11-29T14:22:39Z"
     },
     {
       "id": 20084,
@@ -33979,6 +33984,75 @@
       ],
       "created": "2026-11-29T13:43:30Z",
       "updated": "2026-11-29T13:45:16Z"
+    },
+    {
+      "id": 20883,
+      "title": "m11-render3d-simsource-humanoid-spawn K1: Prüfung Fix-in-main + Baseline-Befund",
+      "description": "AK: git log -p simSource.ts + merge-base --is-ancestor geprüft, Befund in docs/lanes/m11-render3d-simsource-humanoid-spawn.md dokumentiert (Fix in main ja/nein, Beleg). Falls nein: Baseline-Probe (Vorher) als Beleg.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:22:34Z",
+          "by": "build",
+          "text": "lane #19609, Merge 74c60f42, merge-base rc=0. Fix war inhaltlich schon via m11-sim-humanoid-spawn in main; Merge bringt Test/Probe/Doku."
+        }
+      ],
+      "created": "2026-11-29T14:22:28Z",
+      "updated": "2026-11-29T14:22:34Z"
+    },
+    {
+      "id": 20884,
+      "title": "m11-render3d-simsource-humanoid-spawn K2: Fix in src/render3d/simSource.ts",
+      "description": "AK: defIndex-Passthrough in view.type (Atlas-Blocks 14-29 erreichbar), Cap-Recycling (maxActiveEnemies + pickRecycleIndex, minDistance 0), Roam-Bot. Kein Edit außerhalb der area (billboards.ts, sprites.ts, main.ts, src/sim/** nur lesen). tsc rc=0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:22:34Z",
+          "by": "build",
+          "text": "lane #19610, Merge 74c60f42, merge-base rc=0. simSource.ts Z.689: v.type[i] = defIndex === ENEMY_TYPE_NONE ? 0 : defIndex (Passthrough) auf main belegt."
+        }
+      ],
+      "created": "2026-11-29T14:22:28Z",
+      "updated": "2026-11-29T14:22:34Z"
+    },
+    {
+      "id": 20885,
+      "title": "m11-render3d-simsource-humanoid-spawn K3: Gepinnter Test tests/render3d-simsource-humanoid-spawn.test.ts",
+      "description": "AK: (a) view.type == defIndex für Tier-4-Humanoide, (b) Recycling bei maxActiveEnemies (Spawns laufen weiter), (c) bestehende Sim-Zahlen bitgleich (Seed-Vergleich). Test rot auf Vorher-Stand belegt. npx vitest run grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:22:34Z",
+          "by": "build",
+          "text": "lane #19611, Merge 74c60f42, merge-base rc=0. Gepinnter Test 3/3 grün; Elite-Drift-Pin (f5274038) hält: elite 3/3 grün."
+        }
+      ],
+      "created": "2026-11-29T14:22:28Z",
+      "updated": "2026-11-29T14:22:34Z"
+    },
+    {
+      "id": 20886,
+      "title": "m11-render3d-simsource-humanoid-spawn K4: Probe + Belege + Lane-Doku + .lane-done",
+      "description": "AK: scripts/m11-simsource-humanoid-spawn-probe.mjs rc=0, Humanoide mit Atlas-Blocks 14-29 sichtbar, Overlay ≈ sichtbare Instanzen, JSON in ~/games/.evidence/m11-render3d-simsource-humanoid-spawn/, WebGL-Renderer-String Mesa Intel iGPU (kein SwiftShader). Lane-Doku + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:22:34Z",
+          "by": "build",
+          "text": "lane #19612, Merge 74c60f42, merge-base rc=0. Probe rc=0 auf gemergtem main (Phase A+B, Mesa RPL-S iGPU), Abnahme-Shot in git."
+        }
+      ],
+      "created": "2026-11-29T14:22:28Z",
+      "updated": "2026-11-29T14:22:34Z"
+    },
+    {
+      "id": 20887,
+      "title": "merge-m11-render3d-simsource-humanoid-spawn Fix-Karte (Dora): billboard-scale-Bedarf auf main belegt",
+      "description": "AK (Bedarf m11-render3d-billboard-scale-fix K2/#20083): mirrorRenderView-Fix v.type[i]=defIndex auf main belegt; Probe scripts/m11-simsource-humanoid-spawn-probe.mjs rc=0; Block-Histogramm nicht mehr {\"3\":…}, Skeleton-Block 18 instanziiert; Beleg in docs/lanes/m11-render3d-simsource-humanoid-spawn.md. Test-Pins tests/render3d-billboard-scale.test.ts positiv (bereits mit 4b70e097 umgestellt).",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T14:22:39Z",
+      "updated": "2026-11-29T14:22:39Z"
     }
   ]
 }
