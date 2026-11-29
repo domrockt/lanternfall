@@ -27184,10 +27184,16 @@
       "id": 17765,
       "title": "m11-coven-single-recipes K3: Kompositions-Config + Test",
       "description": "Lane m11-coven-single-recipes, Karte K3 (Owner: lead/gameplay). public/v2/bosses/coven/composition.json: 3 Billboards mit rect (Atlas-Pixel), offset (m, Welt-Einheiten), heightM (Prioritaet grosses) + Emissive-Orb-Felder je Subjekt. Schema nach parseCovenComposition (src/render3d/bosses.ts, Schema der Integrate-Lane). tests/coven-recipes.test.ts pinnt das Schema (parse-CHECK gegen die echte Config) + Atlas-/Manifest-Invarianten. Akzeptanz: npx vitest run tests/coven-recipes.test.ts gruen; kein src/render3d-Edit (Renderer gehört m11-bosses-v2-integrate).",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:31:37Z",
+          "by": "build",
+          "text": "todo → done: lane #17120, Merge 7c2e1368 (K3 war in der Lane done, 8/8 Tests gruen)"
+        }
+      ],
       "created": "2026-11-29T05:30:34Z",
-      "updated": "2026-11-29T05:30:34Z"
+      "updated": "2026-11-29T05:31:37Z"
     },
     {
       "id": 17766,
