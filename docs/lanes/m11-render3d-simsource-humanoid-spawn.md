@@ -207,3 +207,32 @@ dann Fix → grün.
 - Referenz-Lane `m11-sim-humanoid-spawn` ist abgeschlossen (`0e966deb`) und
   ungemergt; nach beiden Merges ist der Fix in main und die Doppel-Lane
   Historie (diese Lane belegt den Fix unabhängig im eigenen Worktree).
+
+## Merge-Nachlauf: Fix-Karte (Dora, 2026-11-29, billboard-scale-Fix-Beleg)
+
+Bedarf `m11-render3d-billboard-scale-fix` K2 (#20083): „alle Gegner rendern
+bog_rat/wisp-Zelle, Block-Histogramm {"3": 1024}". Der Einzeiler-Fix
+(`mirrorRenderView`: `v.type[i] = defIndex`, ENEMY_TYPE_NONE → 0) und die
+Umstellung des Test-Pins (`tests/render3d-billboard-scale.test.ts`) auf
+positive Assertions sind mit dem Merge der Referenz-Lane `m11-sim-humanoid-spawn`
+in main gelandet (main Z.689 = exakt der geforderte Ausdruck; Test-Pin-Commit
+`4b70e097`). Diese Karte belegt den NACHHER-Stand auf gemergtem main:
+
+- **Probe** `scripts/m11-simsource-humanoid-spawn-probe.mjs` **rc=0**
+  (`spawn-probe-after.json`, tag `after`, 2026-11-29T14:12Z): pass=true,
+  renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (rendererValid=true, kein SwiftShader), Phase A `passthroughOk=true`
+  (0 Mismatches), `capLed=true`, typeHist mit Tier-4 `{24:31, 25:16, 26:41,
+  27:57, 28:1}` statt Vorher `{0:637, 1:302, 2:85}`.
+- **Block-Histogramm-Kontrolle (Phase B, echter Renderpfad):** NICHT mehr
+  `{"3": 1024}` — `renderProof.blockHist` = `{1:16, 2:10, 3:21, 4:7, 7:4,
+  8:20, 12:32, 14:19, 18:15, 19:17, 20:11, 21:14}`; **Skeleton-Block 18
+  instanziiert (15×, 11 sichtbar)**, Humanoid-Blocks 14/19/20/21 lebend und
+  sichtbar (`sheetBlocksVisible = [14, 18, 19, 20, 21]`), 115 Instanzen im
+  Frustum, Overlay 1024 = Kapazitätsvertrag.
+- Tests: `tests/render3d-billboard-scale.test.ts` + `tests/render3d-simsource-humanoid-spawn.test.ts`
+  6/6 grün auf main nach Merge; Elite-Test `tests/render3d-simsource-elite.test.ts`
+  3/3 grün (Re-Baseline hält).
+
+Damit ist der Fix-Owner-Bedarf von `m11-render3d-billboard-scale-fix` K2
+erfüllt; deren K4 (Vorher/Nachher-Bildpaar) bleibt bei der billboard-scale-Lane.
