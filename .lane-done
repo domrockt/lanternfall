@@ -1,0 +1,30 @@
+# Lane m11-worldgen-schilf-farbe — done (2026-11-29)
+
+Ziel: Gras-/Schilf-Büschel von hellgrün auf oliv/braun (Moor-Palette, Grafik-Todo 1.3).
+
+- **K1 #21311** Vorher-Messung: Büschel-Sprite **55.2 % hellgrün** (hue 90.9°/val 0.49),
+  Schilf 0 % (dunkelgrün val 0.27). Probe `scripts/m11-schilf-farbe-probe.mjs`
+  (deterministisch, kein flock). Belege: `~/games/.evidence/m11-worldgen-schilf-farbe/`.
+  Commit c914dd36.
+- **Befund:** Farbquelle ist **nicht** das Rezept `moor-schilf` (nicht gebacken, kein GLB),
+  sondern der prozedurale Atlas: `src/worldgen/preview/textures.ts` paintTuft **Z. 251**
+  (PAL[31] marshLight 0x6f9b58) / paintReed **Z. 299**. Datei fremd → nicht angefasst;
+  Anfrage in `~/games/.dispatch/requests.md` + Team-Kanal (45b745).
+- **K2 #21312** Farb-Rampe in `assets/world/detail-set.ts`: SCHILF_RAMP (marsh 0.38 /
+  mossDark 0.22 / emberBrown 0.22 / mossNight 0.18) + `schilfTintFor` je Instanz
+  (deterministisch, nur tuft/reed). Mittelton RGB(61,65,42) ≈ hue 68° = Oliv.
+  Commits 02f601c0, 2d54ec71 (Reviewer-nit).
+- **K3 #21313** Tint-Sim: hellgrün **55.2 % → 0 %**, Mittelton im Band; Tests
+  `tests/worldgen-schilf-farbe.test.ts` 8/8 (gepinntes Band, Palette-Regel,
+  Determinismus/Streuung je Seed). tsc rc=0, build rc=0, npm test 381/381.
+  Commit f0977729.
+- **K4 #21314** Abnahme: Ist-Shots (Boden-Referenz-Frame + Nah, Renderer
+  Mesa Intel RPL-S gültig, 0 JS-Fehler) in `shots/abnahme/m11-schilf-farbe-*.png`.
+  art-director: **Rampe PASS Note 4** (Kriterium ≥ 4 auf Rampen-Ebene erfüllt),
+  **Ist Note 2 — Mangel bestätigt**, Fix = Verbraucher-Umbau (billig). Reviewer PASS.
+  Commit 1cb15d0a.
+
+**Offen (Folge-Karte/Bedarf):** Verbraucher-Umbau `paintTuft`/`paintReed` auf die
+gepinnte Rampe (`src/worldgen/preview/textures.ts` Z. 251/299, fremd) — danach
+Re-Abnahme im Bild (Pixel-Sampling: kein Büschel-Pixel über (90,100,60) mit Gelbstich).
+Details: docs/lanes/m11-worldgen-schilf-farbe.md.
