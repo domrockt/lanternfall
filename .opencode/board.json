@@ -35200,7 +35200,7 @@
       "id": 21211,
       "title": "m11-render3d-mond-rim-bind K1: Befüllung Requisiten-Bindung",
       "description": "Je geladenem Requisit (props.ts UND propsGltf.ts) Achsen-Bounding-Box berechnen und rim.writeInstance(i, cx, cy, cz, sx, sy, sz) + instanceCount setzen; im Frame rim.update(camera) NACH dem Kamera-Update (allokationsfrei, Muster Lane-Doku m11-render3d-mond-rim-modul K2). Verhalten bei > capacity 256 festlegen und in der Lane-Doku dokumentieren (z. B. dem Spieler nächste zuerst). Abnahme: tsc rc=0, Requisiten tragen sichtbar das Mond-Rim (Probe/Shot), bestehendes Requisiten-Verhalten unverändert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -35217,74 +35217,99 @@
           "at": "2026-11-29T15:39:18Z",
           "by": "build",
           "text": "K1 fertig: fillMoonRimFromGroup (AABB je Requisit, anker-nah zuerst bei >256 dokumentiert, feste Welt-Bande 0.04 m), PropFieldGltf.moonRim + updateMoonRim (Frame-Anschluss main.ts = fremder Claim, requests.md + teamchat an ui-dev gemeldet). Probe-Läufe 1–3: AABB-Flächen-Befund dokumentiert, Bewertung art-director."
+        },
+        {
+          "at": "2026-11-29T15:44:01Z",
+          "by": "build",
+          "text": "doing → review: → review: Commits 55e14fa7/8343c897/a0d30be7/1081322f. K1 Befüllung fertig, 95/95 gebunden. Kontrolleure: reviewer PASS (Elite bitgleich, Hot-Path, Determinismus, Props unverändert); art-director-Fachbefund (AABB-Flächen an dünnen/ruunden Requisiten) → Folge-Karte #21217 (backlog)."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:39:18Z"
+      "updated": "2026-11-29T15:44:01Z"
     },
     {
       "id": 21212,
       "title": "m11-render3d-mond-rim-bind K2: distanceFade-Kalibrierung per Suchskript",
       "description": "distanceFade (Erstwahl near 4 / far 46 m) gegen tatsächliche Spiel-Distanzen (14–80 m) per Suchskript mit festem Iterationsbudget kalibrieren (Lehre 12:50 Suchskript statt Hand-Tuning); Sockel-Wash (Lane-Doku Modul 'Offene Punkte') per gain beurteilen und Entscheidung in Lane-Doku dokumentieren. Abnahme: Suchskript-Ergebnis + Tabelle in Lane-Doku, gewählte Werte begründet.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T15:39:18Z",
           "by": "build",
           "text": "K2 fertig: Suchskript (Budget 49 Kandidaten, Kriterium vorab fixiert lit50Frac×0.5+meanW×0.5, far≤80) → near 14/far 80 (Score 0.9898 vs. Erstwahl 4/46: 0.8717). Volltabelle .evidence/m11-render3d-mond-rim-bind/mond-rim-bind-sweep.json, Entscheidung + Caveat (2 sichtbare Instanzen als Basis) in Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T15:44:01Z",
+          "by": "build",
+          "text": "todo → review: → review: Commits 55e14fa7/8343c897/a0d30be7/1081322f. K2 Sweep near 14/far 80, gepinnt. Kontrolleure: reviewer PASS (Elite bitgleich, Hot-Path, Determinismus, Props unverändert); art-director-Fachbefund (AABB-Flächen an dünnen/ruunden Requisiten) → Folge-Karte #21217 (backlog)."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:39:18Z"
+      "updated": "2026-11-29T15:44:01Z"
     },
     {
       "id": 21213,
       "title": "m11-render3d-mond-rim-bind K3: Farb-Entscheidung Palette vs. Zielbild belegen",
       "description": "Zielbild-Tönung 0xa8bfff hat keinen PICO-8-Treffer (kühlste: mist 0x6b7c86, paleMist 0x8fa0a6). Palette vs. Zielbild-Farbe im Abnahme-Shot als Farbfeld-Kontaktbogen belegen; art-director entscheidet mit (Urteil in Lane-Doku). Abnahme: Kontaktbogen-Shot shots/abnahme/, art-director-Urteil dokumentiert.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T15:41:52Z",
           "by": "build",
           "text": "K3 entschieden (art-director, Farbfeld-Kontaktbogen shots/abnahme/m11-mond-rim-bind-farbfeld.png): 0xa8bfff BEIBEHALTEN — gemessener Rim (Median b−r 64) liegt bildlich neben dem Zielbild-Swatch; mist/paleMist lesen sich graulich (kein Palette-Treffer). Sanktionierte Abweichung 'scene-light color, not sprite palette' dokumentiert (Lane-Doku K3/K6)."
+        },
+        {
+          "at": "2026-11-29T15:44:01Z",
+          "by": "build",
+          "text": "todo → review: → review: Commits 55e14fa7/8343c897/a0d30be7/1081322f. K3 Farbfeld-Beleg + art-director-Entscheidung 0xa8bfff beibehalten. Kontrolleure: reviewer PASS (Elite bitgleich, Hot-Path, Determinismus, Props unverändert); art-director-Fachbefund (AABB-Flächen an dünnen/ruunden Requisiten) → Folge-Karte #21217 (backlog)."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:41:52Z"
+      "updated": "2026-11-29T15:44:01Z"
     },
     {
       "id": 21214,
       "title": "m11-render3d-mond-rim-bind K4: Kontrolleur-Nits Modul-Lane (Key-Name + dirty-Flag)",
       "description": "Gate-Schlüssel directionalityCos → mondseitigerAnteil umbenennen (im Bindungs-Probe); dirty-Flag für boxAttr/sizeAttr.needsUpdate mitdenken (sonst ~6 KB/Frame Upload ohne Änderung) — Implementierung + Test/Beleg. Abnahme: Probe nutzt neuen Schlüssel, dirty-Flag belegt (kein Upload ohne Änderung), Tests grün.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T15:39:18Z",
           "by": "build",
           "text": "K4 fertig: mondseitigerAnteil umbenannt (Probe + gepinnter Test verbietet Alt-Schlüssel), Dirty-Flag im MoonRimLayer (eliteRim.ts unclaimed, Briefing K4) mit markInstancesDirty()-Vertrag, gepinnt über attr.version; elite-rim 18/18 bleibt grün."
+        },
+        {
+          "at": "2026-11-29T15:44:01Z",
+          "by": "build",
+          "text": "todo → review: → review: Commits 55e14fa7/8343c897/a0d30be7/1081322f. K4 mondseitigerAnteil + Dirty-Flag, elite-rim 18/18. Kontrolleure: reviewer PASS (Elite bitgleich, Hot-Path, Determinismus, Props unverändert); art-director-Fachbefund (AABB-Flächen an dünnen/ruunden Requisiten) → Folge-Karte #21217 (backlog)."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:39:18Z"
+      "updated": "2026-11-29T15:44:01Z"
     },
     {
       "id": 21215,
       "title": "m11-render3d-mond-rim-bind K5: Probe scripts/m11-mond-rim-bind-probe.mjs",
       "description": "Eigenständige Szene mit ECHTEN Requisiten (public/v2/props bzw. Props-Pfad), Muster scripts/m11-mond-rim-probe.mjs. Tore VOR der Messung fixiert: rimPx ≥ 150, Kühlheit b−r ≥ 8, Richtungsbelegung ≥ 0.30, nearWhiteDelta ≤ 0.005, Renderer = iGPU (kein SwiftShader). Falls Props-404: Probe mit vorhandenen Meshes, 404-Befund separat dokumentieren, Tore unverändert. Abnahme: Probe-JSON mit allen Toren PASS, Belege nach ~/games/.evidence/m11-render3d-mond-rim-bind/.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T15:39:18Z",
           "by": "build",
           "text": "K5 fertig: Probe-Lauf 3 mit echten Requisiten (10 GLB-Rezepte/44 Instanzen + 51 Fallback, 5 Rezepte 404 separat dokumentiert). Tore 5/5 PASS: rimPx 128787, coolnessMean 61.5, mondseitigerAnteil 0.46, nearWhiteDelta 0, Renderer RPL-S iGPU. AABB-Flächen-Befund (dünne/ruunde Requisiten) für art-director dokumentiert — Regel-4-Stopp nach 3 Läufen."
+        },
+        {
+          "at": "2026-11-29T15:44:01Z",
+          "by": "build",
+          "text": "todo → review: → review: Commits 55e14fa7/8343c897/a0d30be7/1081322f. K5 Probe-Lauf 3, Tore 5/5 PASS, 404-Befund dokumentiert. Kontrolleure: reviewer PASS (Elite bitgleich, Hot-Path, Determinismus, Props unverändert); art-director-Fachbefund (AABB-Flächen an dünnen/ruunden Requisiten) → Folge-Karte #21217 (backlog)."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:39:18Z"
+      "updated": "2026-11-29T15:44:01Z"
     },
     {
       "id": 21216,
