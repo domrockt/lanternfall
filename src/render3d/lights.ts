@@ -15,6 +15,10 @@
  *   (Leuchtpilz existiert im aktuellen Prop-Set noch nicht — documented gap,
  *   siehe docs/lanes/m11-render3d-lighting-mood.md.)
  * - Laterne am Spieler: warm, Radius = Gameplay-Lesbarkeit.
+ * - Biom-Tint (K2, Lane m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben
+ *   werden PRO Zone überlagert (Basis-Mood: Senken-Nebel/Effekt-Lichter/Wind
+ *   bleibt bei m11-world-ground-mood) — weiche Lerp nach Spielerposition,
+ *   toon-kompatibel, 0 Allokationen im Frame.
  * Alle Farben aus src/palette.ts. API stabil: constructor(scene), update(px,pz,t).
  */
 import * as THREE from "three";
@@ -66,6 +70,13 @@ function palFHex(hex: number): [number, number, number] {
   return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 }
 
+/** Distanznebel-Farbe je Biom [moor, heide, stein]. */
+export const BIOME_FOG = [PAL[3], PAL[4], PAL[2]] as const; // nightMid / nightSlate / night
+/** Hemisphere-Sky-Tint je Biom [moor, heide, stein]. */
+export const BIOME_SKY = [PAL[4], PAL[5], PAL[3]] as const; // nightSlate / blueGrey / nightMid
+/** Hemisphere-Boden-Tint je Biom [moor, heide, stein]. */
+export const BIOME_GROUND = [PAL[2], PAL[2], PAL[1]] as const; // night / night / nightDeep
+
 export class LightsRig {
   readonly moon: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
@@ -79,10 +90,12 @@ export class LightsRig {
   private readonly matrix = new THREE.Matrix4();
   private readonly quat = new THREE.Quaternion();
   private readonly scale = new THREE.Vector3();
+  private readonly fog: THREE.Fog;
 
   constructor(scene: THREE.Scene) {
     this.sceneRef = scene;
-    // Umgebungslicht: dunkle Nacht-Basis (vorher nightSlate/night @ 0.8 — zu hell)
+    // Umgebungslicht: dunkle Nacht-Basis (vorher nightSlate/night @ 0.8 — zu hell);
+    // Farben werden zur Laufzeit per setBiome() auf die Zonen-Tints gemischt.
     this.hemi = new THREE.HemisphereLight(PAL[2], PAL[1], 0.55); // night / nightDeep
     scene.add(this.hemi);
 
@@ -110,9 +123,51 @@ export class LightsRig {
     this.lantern.castShadow = false;
     scene.add(this.lantern);
 
-    // Distanznebel: dunkles Moor (dichter gezogen), Hintergrund bleibt Nacht
-    scene.fog = new THREE.Fog(MOOR_FOG, 12, 44);
+    // Distanznebel: dunkles Moor (dichter gezogen, Range lighting-mood K2),
+    // Hintergrund bleibt Nacht — FARBE wird per setBiome() auf die Zone gemischt.
+    this.fog = new THREE.Fog(MOOR_FOG, 12, 44);
+    scene.fog = this.fog;
     scene.background = new THREE.Color(PAL[1]); // nightDeep (über dem Nebel-Horizont)
+  }
+
+  // Scratch-Farben (0 Allokationen im Frame — §10)
+  private readonly fogScratch = new THREE.Color();
+  private readonly bgScratch = new THREE.Color();
+  private readonly skyScratch = new THREE.Color();
+  private readonly groundScratch = new THREE.Color();
+
+  /**
+   * Biom-Tint (K2): Nebel-/Hintergrund-/Hemisphere-Farben aus den Zonen-Gewichten
+   * an der Spielerposition mischen. Gewichte kommen deterministisch aus dem worldgen-Seed.
+   */
+  setBiome(weights: ArrayLike<number>): void {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    const mix = (colors: readonly number[], out: THREE.Color): void => {
+      r = 0; g = 0; b = 0;
+      for (let i = 0; i < colors.length; i++) {
+        const c = colors[i];
+        const w = weights[i] ?? 0;
+        r += w * ((c >> 16) & 0xff);
+        g += w * ((c >> 8) & 0xff);
+        b += w * (c & 0xff);
+      }
+      out.setRGB(r / 255, g / 255, b / 255);
+    };
+
+    const fog = this.fog;
+    if (fog) {
+      mix(BIOME_FOG, this.fogScratch);
+      fog.color.copy(this.fogScratch);
+      // Hintergrund = Nebel-Horizont, spürbar dunkler (Himmel über dem Dunst).
+      this.bgScratch.copy(this.fogScratch).multiplyScalar(0.55);
+      (this.sceneRef.background as THREE.Color).copy(this.bgScratch);
+    }
+    mix(BIOME_SKY, this.skyScratch);
+    this.hemi.color.copy(this.skyScratch);
+    mix(BIOME_GROUND, this.groundScratch);
+    this.hemi.groundColor.copy(this.groundScratch);
   }
 
   /** Folgt dem Spieler (Laterne exakt, Mond-Frame mitverschieben gegen Shadow-Swimming). */

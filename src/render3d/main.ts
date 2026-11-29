@@ -22,6 +22,8 @@
 import * as THREE from "three";
 import { createMockSource, type SimSource } from "./mockSim";
 import { createSimBindSource } from "./simSource";
+import { biomeWeights } from "../worldgen/biome";
+import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { BillboardLayer } from "./billboards";
@@ -184,6 +186,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   renderer.info.autoReset = false;
 
   let last = performance.now();
+  // Biom-Tint (K2): Scratch-Gewichte — 0 Allokationen im Frame (Leitfaden §10).
+  const biomeScratch = new Float32Array(3);
   let jsMsAvg = 0;
   let jsMsMax = 0;
   /** K2-Beleg: Op-Anzahl des letzten HUD-Frames (Hook für Probe/Verify). */
@@ -224,6 +228,11 @@ export function createRenderer(options: RendererOptions = {}): void {
     }
 
     lights.update(sim.playerX, sim.playerZ, tSec);
+    // Biom-Tint (K2, m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben aus
+    // den Zonen-Gewichten an der Spielerposition (0 Allokationen — Scratch-Puffer).
+    // Grundfarben des Bodens bleiben beim WorldField-Splat (m11-world-ground-mood);
+    // die Zonen wirken in der Hauptszene über Fog/Himmel/Hemisphere.
+    lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
     billboards.update(sim, lights.lantern.position, tSec);
 
     // Kamera: Spieler-relativ (game/closeup, am Texelraster eingerastet) oder
@@ -353,6 +362,12 @@ export function createRenderer(options: RendererOptions = {}): void {
       ops: () => hudOverlay.ops(),
       rasters: () => hudOverlay.cache().rasterCount(),
     },
+    // Biom-Tint (K2, m11-world-biome): Position + Zonen-Gewichte für Probe/Verify.
+    probePos: () => ({
+      x: sim.playerX,
+      z: sim.playerZ,
+      biome: Array.from(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED)),
+    }),
   };
 }
 

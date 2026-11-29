@@ -1,0 +1,17 @@
+# Lane m11-world-biome — done 2026-11-28
+
+Biome + Licht-Stimmung im 3D-Proto über dem Generator aus m11-world-prep (kein Vollumbau).
+- K1: `src/worldgen/biome.ts` — Feuchte (fBm 40 m) + Höhen-Lift → 3 Zonen [moor/heide/stein],
+  weiche Gewichte (Summe 1), gleicher Seed → bitidentisch (7 Tests grün); render3d/terrain.ts
+  konsumiert jetzt den worldgen-Generator (WORLD_SEED 4242) und splatet Biomfarben als Vertex-Colors
+  (Tints nur Palette: marsh/marshLight/fogBlue), Textur = neutrale Helligkeitsrampe.
+- K2: `lights.setBiome(weights)` — Distanznebel-/Hintergrund-/Hemisphere-Farben je Zone (nur Palette),
+  Lerp nach Spielerposition, 0 Allokationen im Frame, toon-kompatibel; Basis-Mood bleibt bei
+  m11-world-ground-mood (Abgrenzung eingehalten).
+- K3: `scripts/verify-biome-3d.mjs` rc=0 — Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`,
+  19 DC ≤ 120, 19 488 Tris ≤ 250 000, JS 0,57 ms ≤ 5, 59,9 FPS median, 0 JS-Fehler.
+  Werte aus Sweeps (Feuchte-Verteilung 22 801 Proben → SPLIT 0,49/BLEND 0,2; Lift-Sprünge → STONE_BLEND 2,0).
+- art-director: NOTE 4 = PASS inkl. bestätigter Nachbesserung (Horizont-Shot belegt Nebel-Tint).
+- Belege: `~/games/.evidence/m11-world-biome/` (JSON + 4 PNGs), Abnahme-Shots `shots/abnahme/biome-*.png`.
+- Doku: `docs/lanes/m11-world-biome.md` (Karten #15704–#15707). Commits: 749e102d, 244f0b85, 70947efd, d0934f00.
+- Offen (nicht diese Lane): Boden-Texturen/Wasser/Mood-Qualität → ground-mood; Props-Rezepte je Zone → M11-world.

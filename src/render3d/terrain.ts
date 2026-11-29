@@ -1,23 +1,17 @@
 /**
- * Gelände-Chunk-Ring für den HD-2D-Proto (M11-proto, Lane m11-render3d-worldgen-bind).
- *
- * Höhen-/Wasser-Quelle ist der ECHTE v2-Worldgen-Generator (src/worldgen/terrain.ts
- * + src/worldgen/water.ts) — nicht mehr ein interner Test-Seed. Damit gilt:
- * Proto-Welt == Spiel-Welt (WorldField in worldfield.ts nutzt denselben Generator
- * mit demselben Seed 1234; auch props.ts erbt die Korrektur über terrainHeight).
- * Die Wasser-Maske (computeWaterMaskForChunks) steuert die Wasserfläche; die
- * Zell-Maske (WALKABLE/ROCK/WATER/CLIFF) wird über cellAt/walkableAt durchgereicht.
- *
- * Leitfaden §7.1: Chunks 32 × 32 m, Höhenraster 1 m (33×33 Höhen pro Chunk),
- * Ring 3×3 um den Spieler, Höhe als Kulisse (begehbar nahezu eben ≤ 0,5 m).
- * Chunk-Ursprung = worldgen-Konvention: Chunk (cx, cz) deckt Welt [cx*32, cx*32+32) ab.
  * Boden: Pixel-Textur 32 Texel/m (Nearest, Mipmaps nur hier — §6.1), Toon-Lambert 3 Stufen.
+ *
+ * Biome-Splat (Lane m11-world-biome): Höhen-/Feuchte-Kennzahlen aus dem worldgen-Seed
+ * → 3 Biomfarben-Zonen als Vertex-Farben (weiche Gewichte, kein Farbschnitt). Boden-TEXTUREN,
+ * Wasser und Mood-Qualität liegen bei m11-world-ground-mood — hier nur Farb-Zonen.
+ * Tönung liefert das Biom (Palette-Snap: Tint-Farben sind exakt Palette-Farben).
  *
  * Export-API stabil (K2): CHUNK_SIZE, HEIGHT_GRID, terrainHeight(x, z) [2-Arg,
  * so ruft props.ts auf], TerrainRing. Seed: WORLD_SEED = 1234 = worldfield.ts SEED.
  */
 import * as THREE from "three";
 import { PAL } from "../palette";
+import { BIOME_COUNT, biomeWeights } from "../worldgen/biome";
 import { mulberry32 } from "./mockSim";
 import { toonGradientMap } from "./materials";
 import {
@@ -51,10 +45,24 @@ export function terrainHeight(x: number, z: number): number {
   return worldgenTerrainHeight(x, z, WORLD_SEED);
 }
 
-// ---------- Boden-Textur (32 Texel/m, aus src/palette.ts) ----------
+// ---------- Biom-Tints (nur Palette-Farben) ----------
+
+/** Tint-Farbe je Zone [moor, heide, stein] — exakte Palette-Farben. */
+export const BIOME_TINTS = [PAL[30], PAL[31], PAL[6]] as const; // marsh / marshLight / fogBlue
+
+// ---------- Boden-Textur (neutrale Helligkeitsrampe, 32 Texel/m) ----------
 
 const GROUND_TEX_PX = 128; // 128 px = 4 m bei 32 Texel/m
 
+/** Luminanz einer Palette-Farbe (0–255). */
+function lum(c: number): number {
+  return ((c >> 16) & 0xff) * 0.3 + ((c >> 8) & 0xff) * 0.6 + (c & 0xff) * 0.1;
+}
+
+/**
+ * Helligkeitsrampe aus der Moor-Palette (28→31), normalisiert auf 0,35–1,0.
+ * Neutral (r=g=b), damit die Biom-Tints im Vertex die Farbe bestimmen.
+ */
 function makeGroundTexture(rng: () => number): THREE.Texture {
   const s = GROUND_TEX_PX;
   const cv = document.createElement("canvas");
@@ -64,27 +72,31 @@ function makeGroundTexture(rng: () => number): THREE.Texture {
   const img = ctx.createImageData(s, s);
   const data = img.data;
 
-  const base = PAL[30]; // marsh — Moorgras
-  const dark = PAL[29]; // mossDark
-  const darker = PAL[28]; // mossNight
-  const light = PAL[31]; // marshLight
-  const patchNoise = (px: number, pz: number) => valueNoise(px / 9, pz / 9, 99);
+  const lo = lum(PAL[28]); // mossNight — dunkelste Rampe
+  const hi = lum(PAL[31]); // marshLight — hellste Rampe
+  const patchNoise = (px: number, pz: number) => {
+    // deterministischer Detail-Rausch (2×2-Gruppierung wie v1, keine Einzelpixel-Flecken)
+    const ix = px - (px % 2);
+    const iz = pz - (pz % 2);
+    let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ 0x9e3779b1;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
 
   for (let y = 0; y < s; y++) {
     for (let x = 0; x < s; x++) {
-      // 2×2-Gruppierung wie v1 (keine Einzelpixel-Rauschflecken)
       const gx = x - (x % 2);
       const gy = y - (y % 2);
-      const n = patchNoise(gx, gy) + (rng() - 0.5) * 0.12;
-      let c: number;
-      if (n < 0.30) c = darker;
-      else if (n < 0.52) c = dark;
-      else if (n < 0.88) c = base;
-      else c = light;
-      data[(y * s + x) * 4] = (c >> 16) & 0xff;
-      data[(y * s + x) * 4 + 1] = (c >> 8) & 0xff;
-      data[(y * s + x) * 4 + 2] = c & 0xff;
-      data[(y * s + x) * 4 + 3] = 255;
+      // Fleckendraus über 2×2-Gruppen + dezentes Korn aus dem Chunk-RNG
+      const n = patchNoise(gx, gy) * 0.7 + patchNoise(gx / 9, gy / 9) * 0.3 + (rng() - 0.5) * 0.1;
+      const t = Math.min(1, Math.max(0, n));
+      const v = Math.round(255 * (0.35 + 0.65 * t));
+      const i = (y * s + x) * 4;
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -114,18 +126,23 @@ export class TerrainRing {
   private waterSurface: WaterSurface | null = null;
   /** Cache der zuletzt gebauten Wasser-Chunk-Koordinate (kein Rebuild bei gleichem Ring). */
   private waterBuiltAt: string | null = null;
+  /** Scratch-Gewichte (0 Allokationen im Chunk-Fill nach dem ersten Chunk). */
+  private readonly scratchWeights = new Float32Array(BIOME_COUNT);
 
   constructor() {
     const rng = mulberry32(WORLD_SEED + 1);
     const tex = makeGroundTexture(rng);
-    // 32 Texel/m: Textur deckt 4 m ab → UV-Skala 1/4 pro Meter
+    // 32 Texel/m: Textur deckt 4 m ab → UV-Skala 1/4 pro Meter.
+    // vertexColors: Biom-Splat aus der Weltgenerierung (K1).
     // MeshToonMaterial = Toon-Lambert (3 Stufen) in three 0.187 (gradientMap nur dort).
     this.material = new THREE.MeshToonMaterial({
       map: tex,
       gradientMap: toonGradientMap(),
+      vertexColors: true,
     });
     // Einmalige Geometrie: 32×32 m, 32 Segmente (1-m-Raster → 33×33 Verts).
-    // Höhen werden pro Chunk per Vertex-Setzung aus dem worldgen-Chunk befüllt.
+    // Höhen werden pro Chunk per Vertex-Setzung aus dem worldgen-Chunk befüllt;
+    // Biomfarben werden pro Chunk per Vertex-Setzung befüllt.
     this.geoCache = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, HEIGHT_GRID - 1, HEIGHT_GRID - 1);
     this.geoCache.rotateX(-Math.PI / 2); // XZ-Ebene, +y = oben
   }
@@ -177,7 +194,7 @@ export class TerrainRing {
   /** Probe: Toon durch Basic ersetzen (Isolation von Licht/Toon-Fehlern). */
   setDebugBasic(): void {
     this.material.dispose();
-    this.material = new THREE.MeshBasicMaterial({ map: this.material.map });
+    this.material = new THREE.MeshBasicMaterial({ map: this.material.map, vertexColors: true });
     for (const mesh of this.chunks.values()) mesh.material = this.material;
   }
 
@@ -219,6 +236,26 @@ export class TerrainRing {
       uv.setXY(i, (pos.getX(i) + ox + half) / 4, -(pos.getZ(i) + oz + half) / 4);
     }
     uv.needsUpdate = true;
+    // Biom-Splat (K1): Vertexfarbe = Mischung der Zonen-Tints aus den Gewichten.
+    // Gleicher Seed → identische Zonen (Determinismus liegt in src/worldgen/biome.ts).
+    const col = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3);
+    for (let i = 0; i < pos.count; i++) {
+      const wx = pos.getX(i) + ox;
+      const wz = pos.getZ(i) + oz;
+      const w = biomeWeights(wx, wz, WORLD_SEED, this.scratchWeights);
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let bi = 0; bi < BIOME_COUNT; bi++) {
+        const tint = BIOME_TINTS[bi];
+        r += w[bi] * ((tint >> 16) & 0xff);
+        g += w[bi] * ((tint >> 8) & 0xff);
+        b += w[bi] * (tint & 0xff);
+      }
+      col.setXYZ(i, r / 255, g / 255, b / 255);
+    }
+    col.needsUpdate = true;
+    geo.setAttribute("color", col);
 
     const mesh = new THREE.Mesh(geo, this.material);
     // Chunk-Ursprung ist die Weltecke [ox, oz); die zentrierte Geometrie sitzt
