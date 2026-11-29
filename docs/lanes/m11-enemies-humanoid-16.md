@@ -46,7 +46,8 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 10 | lich | 20261129-023843-lich-ee23 (Live-Session) | done | 242 s | 283 |
 | 11 | voidcaller | 20261129-024603-voidcaller-0e5c (Live-Session) | done | 218 s | 280 |
 | 12 | scarecrow | 20261129-025353-scarecrow-1162 (Live-Session) | done | 301 s | 277 |
-| 13 | golem | 20261129-025909-golem-8bc3 (Live-Session) | submitted | — | — |
+| 13 | golem | 20261129-025909-golem-8bc3 (Live-Session) | done | 332 s | 316 |
+| 14 | gargoyle | 20261129-0305XX-gargoyle-XXXX (Live-Session) | submitted | — | — |
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
 golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
