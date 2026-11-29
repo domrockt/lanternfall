@@ -108,3 +108,19 @@ Laternen-Glow-Sprite verdeckt Nah-Shot-Zentrum (Dither-Muster im Glow = separate
   Stein/Holz/Pilz, 160 % point). Nachher-Shots einzeln wie in K1/K2 benannt.
 - Belege außerhalb git: `~/games/.evidence/m11-render3d-requisiten-farben-zielbild/` (props-farben-vorher/nachher.json,
   typ-regionen-vorher/nachher.json, zielbild-farbband.json).
+
+## K4 Doku + Abschluss (Karte #19644) — 2026-11-29
+
+- Reviewer-Abnahme K2+K3: **PASS** (2026-11-29) — Commit-Scope sauber (keine GLB-/Rezept-Dateien), Pins echt und
+  grün (10/10), Fog-Pin 0,25 in beiden Stellen konsistent, PROP_ZIEL_TYP vollständig (8 ruin_*-TypeIds + 11
+  Binding-Rezepte + 4 EXTRAS). Nits (nicht blockierend): Commit-Message K3 nannte „8 Tests" (real 10);
+  exakter Konstant-Pin zusätzlich zu Band-Checks = bewusster Drift-Pin.
+- Abnahme-Kriterien erfüllt: tsc rc=0, `npm test` 3722/3722 grün, `npm run build` rc=0, Probe rc=0 mit
+  **0 JS-Fehlern**; Renderer-String je Beleg `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (gültig, nicht SwiftShader). GLB-/Rezept-Dateien unverändert, keine neue Schmiede-Runde (nur Material-/Tint-/Emissive-Werte).
+- Abnahme-Bilder in git: `shots/abnahme/m11-props-farben-{vorher,nachher}-*.png` + Kontaktbogen.
+- **Offene Punkte / separater Bedarf (nicht diese Lane):**
+  1. Stein-GLB-Textur entsättigen (Kiesel liest sich wärmer als ZIELBILD #323a3b; Multiplikator-Grenze) → Rezept-/Textur-Arbeit.
+  2. Laternen-Glow-Sprite: Schachbrett-Dither sichtbar in Nah-Shots; verdeckt das Nah-Prop-Zentrum der Typ-Shots.
+  3. Globaler Nebel (FogFar/FogFar-Farbe) bleibt unverändert — nur props-seitiger Anteil (0,25) war in dieser Lane.
+- `.lane-done` gesetzt (Signal für den Scheduler).

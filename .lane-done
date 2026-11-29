@@ -1,0 +1,25 @@
+# Lane m11-render3d-requisiten-farben-zielbild — DONE (2026-11-29)
+
+Auftrag (Dom 2026-11-29T09:45Z Punkt 4): Requisiten farbig und plastisch — Stein grau-beige,
+Holz braun, Leuchtpilze leuchtend türkis (Emissive) — nicht entfärbt durch Nebel.
+
+Karten (#19641–#19644, je ein Commit):
+- K1 05d68f2b: Baseline — Vorher-Shots, Typ-Region-Messung, ZIELBILD-Farbbänder (Bildmessung).
+- K2 a9394420: Ziel-Werte in src/render3d/props.ts/propsGltf.ts — Stein 0x8a948e (grau-beige),
+  Holz 0xb08868, Pilz-Hut 0x62d6cc, Emissive 0x3fd0c9 @ 0,5 (nur Leuchtpilze), PROP_NIGHT_FOG_SCALE
+  0,4→0,25 (props-seitig; globaler Nebel unverändert). Korrektur 2 nach art-director FAIL R1
+  (Emissive 1,2 flattete die Toon-Plastizität des Pilzes).
+- K3 eecb4a7d: tests/render3d-props-farben.test.ts (8 Band-/Pin-Tests, Props-Bindungs-Regression
+  über PROP_GLB_BINDINGS + PROP_GLB_EXTRAS), Kontaktbogen shots/abnahme/m11-props-farben-kontaktbogen.png.
+- K4 (dieser Commit): Doku + Abschluss.
+
+Messwerte (Typ-Region-Mittel, vorher → nachher): holz #1b1812→#251c14, pilz #192924→#1e584e
+(türkis + Plastizität), stein #17140a→#1b1609, stein2 #2d2c21→#323022.
+Abnahme: tsc rc=0, npm test 3722/3722 grün, build rc=0, Probe rc=0 / 0 JS-Fehler, Renderer
+Mesa Intel RPL-S (gültig). Art-director R2 PASS; Reviewer PASS. GLB-/Rezept-Dateien unverändert.
+
+Belege: shots/abnahme/m11-props-farben-* (in git), Mess-JSONs in
+~/games/.evidence/m11-render3d-requisiten-farben-zielbild/, Doku docs/lanes/m11-render3d-requisiten-farben-zielbild.md.
+
+Offene Punkte (separater Bedarf): Stein-GLB-Textur entsättigen; Laternen-Glow-Sprite-Dither;
+globaler Nebel (nicht props-seitig) unangetastet.
