@@ -1,0 +1,27 @@
+# Lane m11-enemies-humanoid-16-repost-urteil — ABGESCHLOSSEN
+
+Urteils-Lane über die 45/45 humanoid-16-Reposts (adaptive-Paletten-Fix). Kein Schmieden,
+keine Re-Render, keine Edits an assets/recipes/** oder public/v2/** (Review bestätigt).
+
+Ergebnisse:
+- K1: 16/16 Typen auf neuestes repost-done-Dir gemappt (45/45 repost belegt).
+  Mapping in docs/lanes/m11-enemies-humanoid-16-repost-urteil.md; Scan-Beleg
+  ~/games/.evidence/m11-enemies-humanoid-16-repost/k1-scan.json.
+- K2: urteile.json 16/16 judged — **9 PASS / 7 FAIL** (r2: 0/16). FAILs:
+  (a) ×6 (cultist, wraith, banshee, witchling, lich, voidcaller), (c) ×2
+  (ghoul: 0 % Grün, voidcaller: 0 % Ember-Orange; voidcaller (a)+(c), Note 1).
+  Belege: ~/games/.evidence/m11-enemies-humanoid-16-repost/{urteile.json,urteil-batch1..4.md}.
+- K3: (c) per Pixelmessung belegt — Violett-Fix greift (cultist 84.9 %, witchling 87.0 %,
+  lich 39.1 % Violett), aber adaptive Palette erzwingt KEINE Identitätsfarben →
+  Familienfarben-Pin in sheet_post.py empfohlen. (a): Wording-Vorschläge je Typ +
+  smithy-QA-Gate „Auge sichtbar in dirs 2/6“ (Befehl nach ~/games/.assetforge/requests.md).
+  (d): 0 FAIL. Messwerte: ~/games/.evidence/m11-enemies-humanoid-16-repost/k3-family-colors.json.
+- K4: **16/16 ALT** — alle public/v2/enemies/<t>/ gebaked 07:32Z (voidcaller 08:55Z),
+  Reposts 09:37–09:44Z → Folge-Bind-Job muss alle 16 neu binden.
+  Beleg: ~/games/.evidence/m11-enemies-humanoid-16-repost/k4-sync.json.
+
+Abnahme: scripts/m11-humanoid-repost-probe.mjs validiert urteile.json, rc=0
+(„16/16 judged, 9 PASS, 7 FAIL, 0 missing“). Reviewer-Check: PASS (Scope, Doku-Konsistenz,
+Tests rc=0; Branch liegt 41 Commits hinter main — Merge-Job bitte 3-way mergen).
+Follow-ups: Bind-Job alle 16, sheet_post Familienfarben-Pin + Re-Post ghoul/voidcaller,
+Kapuzen-Wording + Re-Post der 6 (a)-Fälle.
