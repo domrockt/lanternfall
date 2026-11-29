@@ -150,10 +150,22 @@ async function main() {
   await page2.evaluate(() => window.__lf3d.sight.startWalk(10));
   await sleep(11000);
   await ctx2.close();
-  // Video aus dem Context-Ordner an die Abnahme-Stelle verschieben
+  // Video aus dem Context-Ordner an die Abnahme-Stelle verschieben.
+  // Playwright finalisiert die Aufzeichnung erst nach dem Context-Close — kurz
+  // darauf warten (max 15 s), statt blind umzubenennen.
   const videoSrc = join(EVIDENCE, "m11-proto-sight-10s.webm");
   const videoFile = join(ABNAHME, "m11-proto-sight-10s.webm");
+  for (let i = 0; i < 30 && !existsSync(videoSrc); i++) await sleep(500);
+  if (!existsSync(videoSrc)) {
+    // Fallback: finalisierte Zufalls-Webm im EVIDENCE-Ordner nehmen (neueste).
+    const { readdirSync, statSync } = await import("node:fs");
+    const cands = readdirSync(EVIDENCE).filter((f) => f.endsWith(".webm") && /^\w{32}\.webm$/.test(f))
+      .map((f) => join(EVIDENCE, f))
+      .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+    if (cands[0]) { renameSync(cands[0], videoSrc); log(`Fallback-Video: ${cands[0]}`); }
+  }
   if (existsSync(videoSrc)) renameSync(videoSrc, videoFile);
+  else throw new Error("Video wurde nicht finalisiert");
   log(`Video: ${videoFile}`);
 
   await browser.close();
