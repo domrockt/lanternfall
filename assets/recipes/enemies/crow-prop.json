@@ -11,11 +11,11 @@
   "parts": [
     { "shape": "box", "sizeM": [0.18, 0.15, 0.36], "offsetM": [0, 0.55, 0], "colorRole": "nightMid (Gefieder, Ruecken)" },
     { "shape": "box", "sizeM": [0.14, 0.13, 0.16], "offsetM": [0, 0.53, 0.19], "colorRole": "night (Brust, 1 Stufe dunkler)" },
-    { "shape": "box", "sizeM": [0.12, 0.12, 0.12], "offsetM": [0, 0.66, 0.2], "colorRole": "nightMid (Kopf)" },
+    { "shape": "box", "sizeM": [0.14, 0.12, 0.12], "offsetM": [0, 0.66, 0.2], "colorRole": "nightMid (Kopf)" },
     { "shape": "box", "sizeM": [0.05, 0.05, 0.14], "offsetM": [0, 0.65, 0.32], "colorRole": "ink (Schnabel)" },
     { "shape": "box", "sizeM": [0.11, 0.03, 0.18], "offsetM": [0, 0.56, -0.25], "colorRole": "night (Schwanzfedern)" },
-    { "shape": "box", "sizeM": [0.5, 0.03, 0.16], "offsetM": [-0.34, 0.62, 0.02], "colorRole": "nightMid (Fluegel links)" },
-    { "shape": "box", "sizeM": [0.5, 0.03, 0.16], "offsetM": [0.34, 0.62, 0.02], "colorRole": "nightMid (Fluegel rechts)" },
+    { "name": "wingLeft", "shape": "box", "sizeM": [0.5, 0.03, 0.16], "offsetM": [-0.34, 0.62, 0.02], "colorRole": "nightMid (Fluegel links)" },
+    { "name": "wingRight", "shape": "box", "sizeM": [0.5, 0.03, 0.16], "offsetM": [0.34, 0.62, 0.02], "colorRole": "nightMid (Fluegel rechts)" },
     { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [-0.05, 0.68, 0.26], "colorRole": "glow (Auge links, emissive)" },
     { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [0.05, 0.68, 0.26], "colorRole": "glow (Auge rechts, emissive)" }
   ],
@@ -37,5 +37,5 @@
     ],
     "bodyBobM": [-0.03, 0.0, 0.03, 0.0]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 9 Boxen x 12 Tri = 108 <= Budget 132 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightMid/night/ink/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM ist hier HOEHE UEBER GRUND (Hover-Flughoehe), da castsShadow an heightM > SHADOW_HEIGHT_M gekoppelt ist; Schatten-Ellipse am Boden entsprechend kleiner/mittiger als beim Pilot (uebernommener Offenpunkt). Kraehe: schlanke Silhouette, kurze breite Fluegel (Spanne 0.77 m), Schnabel + Schwanzfedern — unterscheidet sich von bat-prop.json (Spanne 0.83 m, Ohren, rundlicher Rumpf)."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 9 Boxen x 12 Tri = 108 <= Budget 132 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightMid/night/ink/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM ist hier HOEHE UEBER GRUND (Hover-Flughoehe), da castsShadow an heightM > SHADOW_HEIGHT_M gekoppelt ist; Schatten-Ellipse am Boden entsprechend kleiner/mittiger als beim Pilot (uebernommener Offenpunkt). Kraehe: schlanke Silhouette, kurze breite Fluegel (Spanne spitze-zu-spitze 1.18 m), Schnabel + Schwanzfedern — unterscheidet sich von bat-prop.json (Spanne 1.64 m, Ohren, rundlicher Rumpf)."
 }

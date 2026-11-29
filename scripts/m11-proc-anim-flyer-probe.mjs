@@ -44,11 +44,19 @@ const recipes = Object.fromEntries(
   TYPES.map((t) => [t, JSON.parse(readFileSync(join(WORKDIR, `assets/recipes/enemies/${t}-prop.json`), "utf8"))]),
 );
 
-// Fluegel = Parts, deren Versatz mit einem Pivot aus der Animationsspec uebereinstimmt.
+// Fluegel = Parts mit name == Pivot-Schluessel (art-director-Korrektur: die alte
+// offset==pivot-Heuristik des Wolf-Probe greift hier nicht — Fluegel sind bewusst
+// vom Pivot nach aussen versetzt). Fehlt ein benannter Part, hart failen statt
+// stumm statische Fluegel zu rendern.
 function wingOf(recipe, part) {
-  const pivots = Object.entries(recipe.animation.pivotsM);
-  const hit = pivots.find(([, p]) => Math.abs(p[0] - part.offsetM[0]) < 1e-6 && Math.abs(p[2] - part.offsetM[2]) < 1e-6);
-  return hit ? hit[0] : null;
+  return part.name && recipe.animation.pivotsM[part.name] ? part.name : null;
+}
+for (const t of TYPES) {
+  for (const w of Object.keys(recipes[t].animation.pivotsM)) {
+    if (!recipes[t].parts.some((p) => p.name === w)) {
+      throw new Error(`${t}-prop.json: Pivot "${w}" hat keinen Part mit name "${w}"`);
+    }
+  }
 }
 // Kontaktschatten ~15 % kleiner + mittiger als die natuerliche Grundflaeche
 // (uebernommener Pilot-Offenpunkt aus m11-wolf-proc-pilot.md).
@@ -144,11 +152,12 @@ try {
         execSync(`convert "${p}" +dither -remap "${palettePpm}" "${p}.tmp.png" && mv "${p}.tmp.png" "${p}"`);
       }
     }
-    // GIF als VOLLLFRAMES (uebernommener Pilot-Offenpunkt: keine Crops), 2x nearest, 8 fps.
+    // -delay ist Zentisekunden: 12 cs ≈ 8,3 fps (125 waeren 12,5 s/Frame — art-director-Fund).
+    // -delay/-loop VOR den Input-Frames setzen, sonst gilt die Einstellung fuer kein Frame (delay 0).
     const gifEvidence = join(EVIDENCE, `${LANE}-${type}.gif`);
     const gifAbnahme = join(ABNAHME, `${LANE}-${type}.gif`);
     const inFiles = framePaths.map((fp) => `"${fp.evidencePath}"`).join(" ");
-    execSync(`convert ${inFiles} -delay 125 -loop 0 -scale 200% -filter point "${gifEvidence}"`);
+    execSync(`convert -delay 12 -loop 0 ${inFiles} -scale 200% -filter point "${gifEvidence}"`);
     execSync(`cp "${gifEvidence}" "${gifAbnahme}"`);
     log(`${type} GIF (Vollframes, 2x nearest) → ${gifEvidence}`);
   }

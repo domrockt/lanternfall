@@ -20,7 +20,7 @@ type PropRecipe = {
   heightM: number;
   castsShadow: boolean;
   texelDensity: number;
-  parts: { shape: string; sizeM: [number, number, number]; offsetM: [number, number, number]; colorRole: string }[];
+  parts: { name?: string; shape: string; sizeM: [number, number, number]; offsetM: [number, number, number]; colorRole: string }[];
   animation: {
     kind: string;
     frames: number;
@@ -95,6 +95,16 @@ describe.each(RECIPES.map(([name, r]) => [name, r]))("%s Animationsspec (prozedu
       }
     }
     for (const wing of WINGS) expect(anim.pivotsM[wing]).toBeDefined();
+  });
+
+  it("benennt Flügel-Parts nach ihren Pivots (Solver-Kontrakt, art-director-Korrektur)", () => {
+    for (const [wing, pivot] of Object.entries(anim.pivotsM)) {
+      const part = recipe.parts.find((p) => p.name === wing);
+      expect(part, `Part "${wing}" fehlt`).toBeDefined();
+      // Konvention: Flügel-Part ist bewusst vom Pivot nach außen versetzt (Klappe
+      // am Schultergelenk) — Offset != Pivot, Rotation um das Pivot.
+      expect(part!.offsetM[0]).not.toBeCloseTo(pivot[0]);
+    }
   });
 
   it("schlägt gegenphasig/spiegelverkehrt: beide Flügel hoch und runter zusammen", () => {
