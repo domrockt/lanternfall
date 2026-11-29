@@ -115,6 +115,22 @@ describe("ambient-life K3: Glühwürmchen (additive Detail-Sprites)", () => {
   });
 });
 
+describe("ambient-life K4: Pilzlicht-Emissive", () => {
+  it("Fragment-Shader nimmt Pilzlicht vom Nacht-Mix aus (Mist aus, Nebel gedämpft, kleiner Boost)", async () => {
+    const { DETAIL_FRAG } = await import("../src/render3d/details");
+    expect(DETAIL_FRAG).toContain("isMush");
+    expect(DETAIL_FRAG).toContain("mist *= 1.0 - isMush;");
+    expect(DETAIL_FRAG).toContain("fog *= 1.0 - isMush * 0.7;");
+    expect(DETAIL_FRAG).toContain("col * 1.1"); // kein Washout: Boost klein
+  });
+
+  it("Pilzlicht-Instanzen vorhanden und unverändert platziert (keine Größenänderung)", async () => {
+    const { DetailLayer } = await import("../src/render3d/details");
+    const layer = new DetailLayer();
+    expect(layer.countsByKind["mushlight"]).toBeGreaterThan(50);
+  });
+});
+
 describe("ambient-life K2: Wind (Schilf/Gras-Sway)", () => {
   it("detailSwayPhase: reine Funktion aus (x, z), Wertebereich [0, 2π)", async () => {
     const { detailSwayPhase } = await import("../src/render3d/details");

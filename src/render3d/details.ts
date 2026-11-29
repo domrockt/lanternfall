@@ -181,6 +181,7 @@ uniform float uFlat;
 uniform float uTime;
 varying vec2 vUv;
 varying vec3 vWorld;
+varying float vSprite;
 void main() {
   float w = iPos.w;
   float h = iMeta.x;
@@ -211,15 +212,17 @@ void main() {
     p = base + uCamRight * (cx * w) + vec3(0.94, 0.0, 0.34) * sway + vec3(0.0, uv.y * h, 0.0);
   }
   vWorld = p;
+  vSprite = iMeta.y;
   vUv = vec2((iMeta.y + cx + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
-const DETAIL_FRAG = /* glsl */ `
+export const DETAIL_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 varying vec3 vWorld;
+varying float vSprite;
 uniform sampler2D uAtlas;
 uniform vec3 uCamPos;
 uniform vec3 uFog;
@@ -233,7 +236,17 @@ void main() {
   float fog = clamp(dist / 260.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
-  gl_FragColor = vec4(toLinear(mix(mix(c.rgb, uMist, mist), uFog, fog)), 1.0);
+  // Pilzlicht als Emissive (ambient-life K4): der Glühkern leuchtet eigen-
+  // ständig — Nachtaufhellung/Mist-Glaze wirken NICHT auf ihn (sonst pulst
+  // das Licht mit dem Nebel). Kein Washout: Boost klein (1.1), Distanz-Nebel
+  // bleibt zu 30 % (ferne Pilze verblassten sonst als falsche Punkte am
+  // Horizont). Mixel-Regel unberührt: eine Pixelgröße, magFilter Nearest.
+  float isMush = step(5.5, vSprite) * step(vSprite, 6.5); // Sprite 6 = Pilzlicht
+  mist *= 1.0 - isMush;
+  fog *= 1.0 - isMush * 0.7;
+  vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
+  col = mix(col, col * 1.1, isMush);
+  gl_FragColor = vec4(toLinear(col), 1.0);
 }
 `;
 
