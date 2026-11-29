@@ -92,15 +92,28 @@ Job-IDs (submitted 20261128-235430Z):
 
 | Rezept | Job-ID | Sek. | Dreiecke | Urteil R2 | Befund |
 |--------|--------|------|----------|-----------|--------|
-| moor-mooskiesel | 20261129-010115-moor-mooskiesel-2269 | 241 | 1500/1500 OK | | |
-| moor-schilf | 20261129-010115-moor-schilf-43ed | 177 | 1499/1500 OK | | |
-| moor-totholzast | 20261129-010115-moor-totholzast-4fb5 | 181 | 1498/1500 OK | | |
-| moor-knochen | 20261129-010115-moor-knochen-17af | 104 | 1500/1500 OK | | |
-| moor-leuchtpilz | 20261129-010116-moor-leuchtpilz-075b | 171 | 1500/1500 OK | | |
-| moor-steinhaufen | 20261129-010116-moor-steinhaufen-43aa | 229 | 1497/1500 OK | | |
+| moor-mooskiesel | 20261129-010115-moor-mooskiesel-2269 | 241 | 1500/1500 OK | 2 FAIL | Stein weiter blass grau-lila, Speckle am Moos-Lippenrand |
+| moor-schilf | 20261129-010115-moor-schilf-43ed | 177 | 1499/1500 OK | 3 FAIL | Büschel solid (teilweise behoben), aber Speckle-Noise auf Halmen, Klumpen maroon |
+| moor-totholzast | 20261129-010115-moor-totholzast-4fb5 | 181 | 1498/1500 OK | 4 **PASS** | Moos-Deckel massiv, saubere Lippe, 3 Stufen |
+| moor-knochen | 20261129-010115-moor-knochen-17af | 104 | 1500/1500 OK | 2 FAIL | 2/4 Ansichten senkrecht, Schattierung ~null — obwohl v2-Wording im Job war (Rezept seit 00:36 korrigiert, Submit 01:01) |
+| moor-leuchtpilz | 20261129-010116-moor-leuchtpilz-075b | 171 | 1500/1500 OK | 3 FAIL | Hut gut, Stiel-Speckle, Ansichten 3/4 von oben gerendert |
+| moor-steinhaufen | 20261129-010116-moor-steinhaufen-43aa | 229 | 1497/1500 OK | 3 FAIL | Steine jetzt warm+matte (2/3 behoben), Speckle in Fugen bleibt |
 
-(1 vorgesehener Korrekturversuch je Objekt, art-director R2 = finale Abnahme.)
-Dreieck-Beleg: `~/games/.evidence/m11-props-moor-recover/k4-r2-tris-moor-recover.json`.
+**R2: 1/6 PASS (totholzast) → gesamt 4/9 bei Note >= 4.** Art-director-Gesamturteil FAIL; Kernbefund: **Speckle-Noise = hartnäckigstes Problem (4 Assets)**, vermutlich Render-/Finish-Pass; Empfehlung, beim Rezept/Renderer anzusetzen statt zu re-prompten. Verdacht „Korrektur nicht in den Job geflossen" geprüft und **widerlegt** (Rezept-Commit a849ea9f 00:36 < Submit 01:01, Beschreibung enthält „fully horizontal in every view") — der Forge setzt das Wording schlicht nicht zuverlässig um.
+
+### Runde 3 (v3, submitted 20261129-012946Z) — dritter und letzter Versuch
+
+Wissen/Asset-Schmiede belegt, dass Rezept-Wording wirken kann („three distinct shading tones, no speckles" → Kael v2 4/5 PASS). 5 FAIL-Objekte v3 mit grundlegend anders formulierten Rezepten: durchgängig „large flat uniform color zones, absolutely no noise/grain/speckles/dithering" als Block, je Objekt gezielt (mooskiesel: warm grey-BROWN + no lilac/cream; schilf: je Blade eine solide Farbe + Klumpen dark brown not maroon; knochen: „like a fallen cigar on a table, axis horizontal in every view"; leuchtpilz: Stiel eine flache Farbe + „side view, not from above"; steinhaufen: Fugen = clean thin shadow lines only, no dotted noise).
+
+| Rezept | Job-ID | Status |
+|--------|--------|--------|
+| moor-mooskiesel | 20261129-012946-moor-mooskiesel-ff44 | |
+| moor-schilf | 20261129-012946-moor-schilf-8030 | |
+| moor-knochen | 20261129-012946-moor-knochen-62b0 | |
+| moor-leuchtpilz | 20261129-012946-moor-leuchtpilz-c80f | |
+| moor-steinhaufen | 20261129-012946-moor-steinhaufen-282c | |
+
+Bei erneutem FAIL: K4 `blocked` mit begründetem Bedarf an den Asset-Schmied (Renderer/Finish-Pass: Speckle-Unterdrückung, Ansichtswinkel) — Argus-Regel „gleicher Fehlversuch 3x = Stopp".
 
 ## K5 — Gegenprobe 24/24
 
