@@ -322,7 +322,8 @@ function paintGlow(c: SpriteCanvas, ox: number): void {
   }
 }
 
-/** Lehmklumpen: unregelmäßiger dunkler Erd-Klumpen mit Glutbraun-Bruchkante (K2). */
+/** Lehmklumpen: unregelmäßiger Erd-Klumpen mit Bruchkante (K2, Lesbarkeit: warmes Erdbraun statt
+ * emberShadow-Basis — gegen helles Moor-Grün liest emberShadow als „schwarzes Loch“). */
 function paintClod(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0xc10d);
   const cx = ox + 16;
@@ -332,9 +333,9 @@ function paintClod(c: SpriteCanvas, ox: number): void {
       // Unregelmäßige Kontur: Ellipse + Rausch-Abbruch statt glatter Kante.
       const d = (x / 6) ** 2 + (y / 4) ** 2 - (rand() - 0.5) * 0.5;
       if (d > 1) continue;
-      c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow — nasse Erde
-      if (d < 0.5 && x + y < -2) c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown — Bruchkante
-      if (y > 2) c.set(cx + x, cy + y, rgb(PAL[2])); // night — Schattenfuß
+      c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown — nasse Erde
+      if (d < 0.5 && x + y < -2) c.set(cx + x, cy + y, rgb(PAL[17])); // emberOrange — Bruchkante
+      if (y > 2) c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow — Schattenfuß
       if (rand() < 0.12) c.set(cx + x, cy + y, rgb(PAL[3])); // nightMid — Sandkorn
     }
   }

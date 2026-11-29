@@ -30,7 +30,7 @@ const MIN_PER_TYPE: Record<string, number> = {
   detail_leaf: 400,
   detail_clod: 300,
   detail_mushlight: 80,
-  detail_bone: 120,
+  detail_bone: 150,
 };
 
 const FIELD = generateChunks(0, 0, 3, 3, 1234);

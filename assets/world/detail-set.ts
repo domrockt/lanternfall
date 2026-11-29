@@ -72,8 +72,8 @@ export const MOOR_DETAILS: DetailSet = {
       // Lehmklumpen: dunkle Erd-Brocken, Hebel gegen die flächige Moorfläche.
       id: "detail_clod",
       sprite: DETAIL_CLOD,
-      sizeM: [0.3, 0.2],
-      densityPerChunk: 90,
+      sizeM: [0.45, 0.28],
+      densityPerChunk: 130,
       scaleJitter: [0.6, 1.5],
       upright: false,
     },
@@ -90,8 +90,8 @@ export const MOOR_DETAILS: DetailSet = {
       // Knochen-Reste: Moor-Gerüst-Funde, flach, selten.
       id: "detail_bone",
       sprite: DETAIL_BONE,
-      sizeM: [0.3, 0.1],
-      densityPerChunk: 34,
+      sizeM: [0.4, 0.13],
+      densityPerChunk: 48,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
