@@ -22,6 +22,7 @@ import {
   imgGet,
   imgSet,
   makeImg,
+  pullIdentityColors,
   validateManifest,
   WORLD_HEIGHT_M,
 } from "../src/render3d/bosses";
@@ -185,5 +186,48 @@ describe("VRAM vorher/nachher (K3-Dokumentation, Budget 512 MB)", () => {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       expect(validateManifest(m), `${id}: ${validateManifest(m).join("; ")}`).toEqual([]);
     }
+  });
+});
+
+describe("Identitätsfarben-Pull (K2c, Fallback Re-Post — deterministisch)", () => {
+  const hex = (h: number): [number, number, number, number] => [(h >> 16) & 255, (h >> 8) & 255, h & 255, 255];
+
+  it("gedeckte Marron-Töne (#72464c/#965e62) → Karmesin-Rampe (Luminanzstufe erhalten)", () => {
+    const img = makeImg(2, 1);
+    imgSet(img, 0, 0, ...hex(0x72464c)); // L 87 → idx24 Karmesin #7a1f2e
+    imgSet(img, 1, 0, ...hex(0x965e62)); // L 114 → idx25 hell #b8303f
+    const n = pullIdentityColors("bone_lord", img);
+    expect(n).toBe(2);
+    expect([img.data[0], img.data[1], img.data[2]]).toEqual([0x7a, 0x1f, 0x2e]);
+    expect([img.data[4], img.data[5], img.data[6]]).toEqual([0xb8, 0x30, 0x3f]);
+  });
+
+  it("schon gesättigte Farben, Haut, Wolle, Gold und transparente Texel bleiben unverändert (Re-Post → No-Op)", () => {
+    const img = makeImg(5, 1);
+    imgSet(img, 0, 0, ...hex(0x8a2436)); // sattes Rot (Exzess 102 > 90)
+    imgSet(img, 1, 0, ...hex(0xd8a8a0)); // helle Haut (r 216 > 200)
+    imgSet(img, 2, 0, ...hex(0x9aa0a6)); // Wolle/Grau
+    imgSet(img, 3, 0, ...hex(0xf8c667)); // Gold (|g-b| > 30)
+    imgSet(img, 4, 0, 0x72, 0x46, 0x4c, 100); // transparent
+    const before = img.data.slice();
+    expect(pullIdentityColors("hollow_king", img)).toBe(0);
+    expect([...img.data]).toEqual([...before]);
+  });
+
+  it("pale_shepherd und Brücken sind ausgeschlossen (Pull = 0)", () => {
+    const img = makeImg(1, 1);
+    imgSet(img, 0, 0, ...hex(0x72464c));
+    expect(pullIdentityColors("pale_shepherd", img)).toBe(0);
+    expect(pullIdentityColors("moor_queen", img)).toBe(0);
+    expect(pullIdentityColors("bell_golem", img)).toBe(0);
+  });
+
+  it("Pull ist idempotent (zweimal anwenden ändert nichts mehr)", () => {
+    const img = makeImg(1, 1);
+    imgSet(img, 0, 0, ...hex(0x72464c));
+    pullIdentityColors("coven_priesterin", img);
+    const after1 = img.data.slice();
+    expect(pullIdentityColors("coven_akolyth1", img)).toBe(0); // gezogenes Karmesin liegt außerhalb der Familie
+    expect([...img.data]).toEqual([...after1]);
   });
 });

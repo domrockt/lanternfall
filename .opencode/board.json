@@ -35345,7 +35345,7 @@
       "id": 21395,
       "title": "m11-render3d-boss-atlas-rerender: K1 Bedarfsbeleg Zell-Faktor",
       "description": "Abnahmekriterium: Faktor quadHpx/CELL_PX je Boss gerechnet aus ~/games/.evidence/m11-render3d-boss-hoehen/soll.json (pixelScan/heightM%) für 720p / 1080p / 2560x1600; Tor erfüllt, wenn bei 2560x1600 Faktor > 1,5x für >= 1 Boss (Re-Render Pflicht). Beleg nach ~/games/.evidence/m11-render3d-boss-atlas-rerender/k1-faktoren.json + Eintrag Lane-Doku.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T15:32:02Z",
@@ -35356,10 +35356,15 @@
           "at": "2026-11-29T15:33:20Z",
           "by": "build",
           "text": "doing → review: K1 fertig: Faktoren aus soll.json gerechnet (~/games/.evidence/m11-render3d-boss-atlas-rerender/k1-faktoren.json), Tor 2560x1600 max 3,19x > 1,5x -> Re-Render Pflicht. Commit 1ec4c665 (#21395)."
+        },
+        {
+          "at": "2026-11-29T16:27:19Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (ses_dd7dea47): Commit 1ec4c665 nur Lane-Doku, Rechnung unabhaengig nachgerechnet (bone_lord 720p 1,436 / 1600p 3,19), Tor >1,5x fuer alle 6 Bosse korrekt, Mesa iGPU-Beleg, keine Secrets. lane #21395, Commit 1ec4c665"
         }
       ],
       "created": "2026-11-29T15:32:01Z",
-      "updated": "2026-11-29T15:33:20Z"
+      "updated": "2026-11-29T16:27:19Z"
     },
     {
       "id": 21396,

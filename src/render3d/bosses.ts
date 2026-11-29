@@ -484,6 +484,73 @@ export interface PostprocessStats {
   redFragmentsRemoved: number;
 }
 
+// ---------------------------------------------------------------------------
+// K2c — Identitätsfarben-Pull (gedeckte Marron-Familie → Karmesin).
+// Fallback für die offenen Re-Post-Bitten (requests.md 16:2xZ): die 512-Jobs
+// liefern gedeckte Töne (#72464c/#965e62-Familie), die der 32-Farben-Snap auf
+// Slate-Grau zieht statt auf die Karmesin-Identität (v1-Referenz 06f9) —
+// ghoul-d0a6-Lehre: ein Pin kann keine Farbe erzeugen, die die Textur nicht
+// hat. Der Pull projiziert die gedeckte Familie VOR dem Snap auf die
+// Karmesin-Rampe (Luminanzstufe erhalten). Schon gesättigte Farben (z. B.
+// nach einem Re-Post mit pin_colors) liegen außerhalb der Familien-Schwellen
+// und bleiben unverändert — der Pull ist dann ein No-Op.
+// ---------------------------------------------------------------------------
+
+/** Ziel-Rampe = Paletten-Identität: idx23 dunkel, idx24 Karmesin, idx25 hell. */
+export const IDENTITY_CRIMSON_RAMP = [
+  [0x3d, 0x12, 0x20],
+  [0x7a, 0x1f, 0x2e],
+  [0xb8, 0x30, 0x3f],
+] as const;
+
+/** Bosse mit gedeckter Marron-Familie (Beleg farbanteile-neue-jobs.json:
+ *  bone_lord 13,4 %, hollow_king 18,6 %, priesterin 70,6 %, akolythen 57–64 %
+ *  Rot-Familie in gedeckten Tönen). pale_shepherd (grau/wollweiß) und die
+ *  Brücken (moor_queen, bell_golem) sind ausgeschlossen. */
+export const IDENTITY_PULL_BOSSES = new Set([
+  "bone_lord",
+  "hollow_king",
+  "coven_priesterin",
+  "coven_akolyth1",
+  "coven_akolyth2",
+]);
+
+/** Gedeckte Marron-Familie: rot-dominant, Blau-Stich (|g-b| klein), Schwellen
+ *  über g/r-Verhältnis (muted ≈ 0,61–0,63 bei #72464c/#965e62; sattes Karmesin
+ *  ≈ 0,25 → ausgeschlossen), nicht zu hell (Haut-Töne r > 200 / L > 140
+ *  bleiben unverändert), keine Schatten-Schwarzen. */
+function isMutedMaroon(r: number, g: number, b: number, a: number): boolean {
+  if (a < 128) return false;
+  if (r < 60 || r > 200) return false;
+  const excess = r - Math.max(g, b);
+  if (excess < 24) return false;
+  if (g < r * 0.55) return false; // schon sattes Karmesin → Pull soll No-Op bleiben
+  if (Math.abs(g - b) > 30) return false;
+  const l = (r + g + b) / 3;
+  return l <= 140;
+}
+
+/** Zieht gedeckte Marron-Töne vor dem 32-Farben-Snap auf die Karmesin-Rampe.
+ *  Rampenstufe über relative Luminanz: < 60 dunkel (idx23), < 105 Karmesin
+ *  (idx24), sonst hell (idx25). Rückgabe: Anzahl gezogener Pixel. */
+export function pullIdentityColors(bossId: string, img: Img): number {
+  if (!IDENTITY_PULL_BOSSES.has(bossId)) return 0;
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) {
+    const r = img.data[i];
+    const g = img.data[i + 1];
+    const b = img.data[i + 2];
+    if (!isMutedMaroon(r, g, b, img.data[i + 3])) continue;
+    const l = (r + g + b) / 3;
+    const [tr, tg, tb] = IDENTITY_CRIMSON_RAMP[l < 60 ? 0 : l < 105 ? 1 : 2];
+    img.data[i] = tr;
+    img.data[i + 1] = tg;
+    img.data[i + 2] = tb;
+    n++;
+  }
+  return n;
+}
+
 /** Deterministische K2-Stufe je Boss (idempotent; Reihenfolge fix). */
 export function postprocessBoss(bossId: string, img: Img): PostprocessStats {
   const stats: PostprocessStats = {

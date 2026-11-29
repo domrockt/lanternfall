@@ -250,12 +250,14 @@ async function build() {
     const NC = CELL / 2;
     const atlas = { w: 8 * CELL, h: 8 * CELL, data: new Uint8ClampedArray(8 * CELL * 8 * CELL * 4) };
     const atlasN = { w: 8 * NC, h: 8 * NC, data: new Uint8ClampedArray(8 * NC * 8 * NC * 4) };
-    const stats = { greenRemoved: 0, speckleFixed: 0, thinSpikesRemoved: 0, redFragmentsRemoved: 0 };
+    const stats = { greenRemoved: 0, speckleFixed: 0, thinSpikesRemoved: 0, redFragmentsRemoved: 0, pulled: 0 };
     for (let d = 0; d < 8; d++) {
       for (let f = 0; f < 8; f++) {
         // Quelle dir-major (Zeile = Richtung, Spalte = Frame)
         const cellA = bosses.boxDownscale(crop(albedo, f * CELL_SRC, d * CELL_SRC, CELL_SRC, CELL_SRC), CELL, CELL);
         const cellN = bosses.boxDownscale(crop(normal, f * CELL_SRC, d * CELL_SRC, CELL_SRC, CELL_SRC), NC, NC);
+        // K2c Identitätsfarben-Pull VOR dem ersten Snap (Fallback Re-Post, siehe bosses.ts)
+        stats.pulled = (stats.pulled ?? 0) + bosses.pullIdentityColors(id, cellA);
         bosses.snapPalette(cellA);
         const s = bosses.postprocessBoss(id, cellA);
         bosses.snapPalette(cellA);
