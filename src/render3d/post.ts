@@ -100,6 +100,37 @@ const SPLIT_WARM_STRENGTH = 0.5; // 0..1 — Tiefe der Wärmeverchiebung in Lich
 export const GLOW_CHROMA_RESTORE = 0.45;
 export const GLOW_CHROMA_BAND = { lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 } as const;
 
+// Chroma-Floor dim-additiver Glows (Lane m11-render3d-post-dim-glow K2).
+//
+// Befund (K1-Vorher, Probe scripts/m11-render3d-post-dim-glow-probe.mjs, JSON
+// m11-post-dim-glow-probe-vorher.json in ~/games/.evidence/m11-render3d-post-dim-glow/,
+// Renderer Mesa Intel iGPU): der Band-Knee oben trägt frost (Kern-Chroma 0.0505,
+// Plan 0.0357) und eternal_winter (0.0588, Plan 0.0489), aber soul_beacon fällt
+// weiter auf die Grauachse (0.0179, Plan 0.0279) — sein Kern sitzt mit der
+// höchsten Luma der drei im Ausklang des Band-Knees UND im Warm-Hebel des
+// Split-Tonings; der warme multiplikative Tint (r↑, b↓) komprimiert genau die
+// Cyan-Chroma, die der Knee vorher angehoben hat (Isolations-Matrix der
+// Vorgänger-Lane: Split-Differential second-größter Kompressor nach dem Encode).
+//
+// Form: LIFT-TO-FLOOR statt multiplikativer Boost — Pixel im Glow-Band
+// (dasselbe GLOW_CHROMA_BAND) mit Chroma unter der Floor-Schwelle werden um die
+// Luma-Achse AN der eigenen Hue-Richtung auf die Schwelle angehoben (luma-
+// erhaltend). Selbstbegrenzend: alles, was bereits farbiger als die Schwelle
+// ist, bleibt BITGLEICH — starke Glows (Kern-Chroma ember 0.59, lantern 0.37,
+// phoenix 0.32), der warme Laternen-Pool (≈ 0.8) und frost/eternal_winter
+// (Endbild-Kern-Chroma ≈ 0.09–0.10 ≥ Schwelle) werden nie berührt; neutrales
+// Grau (Chroma 0) bleibt exakt grau (keine Richtung, kein künstlicher Stich).
+// Der Floor sitzt NACH dem Split-Toning (kompenziert ALLE Desaturierungs-
+// terme inkl. Split/Grade/Exposure-Differential) und VOR der Körnung (Dither
+// bleibt unberührt). Schwelle 0.10: Band-Szenenpixel sind zu 95 % ≥ 0.098
+// Chroma (Baseline-Messung, K1) → nur dim-additive Kern-/Falloff-Pixel und
+// echte Graupixel (< 0.2 % des Bandes) werden angehoben. Cap 2.5 begrenzt den
+// Lift für rauschnahe Graupixel (Körnung ±1.5/255 → bleibt unsichtbar).
+// PROGNOSE K2: soul_beacon 0.0179 → ≈ 0.031 (Gate ≥ 0.03, Plan 0.0279),
+// frost ≈ 0.055, ew ≈ 0.062 — GEMESSEN in K3 (Doku dieser Lane).
+export const GLOW_CHROMA_FLOOR_TARGET = 0.10;
+export const GLOW_CHROMA_FLOOR_KMAX = 2.5;
+
 function smoothstep01(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -118,6 +149,19 @@ export function glowChromaKnee(luma: number): number {
 export function glowChromaRestore(color: [number, number, number]): [number, number, number] {
   const l = 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2];
   const k = 1 + GLOW_CHROMA_RESTORE * glowChromaKnee(l);
+  return [l + (color[0] - l) * k, l + (color[1] - l) * k, l + (color[2] - l) * k];
+}
+
+/** TS-Spiegel des Chroma-Floor (m11-render3d-post-dim-glow K2): Pixel im
+ * Glow-Band unter der Floor-Schwelle werden luma-erhaltend an der eigenen
+ * Hue-Richtung auf die Schwelle angehoben — selbstbegrenzend (Lift-to-Floor):
+ * alles Farbigere bleibt bitgleich, neutrales Grau bleibt exakt grau. Gepinnt
+ * in tests/render3d-post-dim-glow.test.ts. */
+export function glowChromaFloor(color: [number, number, number]): [number, number, number] {
+  const l = lumaOf(color);
+  const chroma = Math.max(color[0], color[1], color[2]) - Math.min(color[0], color[1], color[2]);
+  const target = GLOW_CHROMA_FLOOR_TARGET * glowChromaKnee(l);
+  const k = Math.max(Math.min(target / Math.max(chroma, 1e-4), GLOW_CHROMA_FLOOR_KMAX), 1);
   return [l + (color[0] - l) * k, l + (color[1] - l) * k, l + (color[2] - l) * k];
 }
 
@@ -384,6 +428,20 @@ void main() {
   float stWarmK = smoothstep(0.50, 0.78, stLuma) * uSplit.y;
   color *= mix(vec3(1.0), uSplitShadow, stShadowK);
   color *= mix(vec3(1.0), uSplitWarm, stWarmK);
+
+  // Chroma-Floor dim-additiver Glows (Lane m11-render3d-post-dim-glow K2,
+  // Konstanten-/Befund-Kommentar oben): nach ALLEN Desaturierungstermen
+  // (Encode/Grade/Exposure/Split) heben wir dim-additive Kern-/Falloff-Pixel
+  // im Glow-Band luma-erhaltend an der eigenen Hue-Richtung auf die Floor-
+  // Schwelle an — Lift-to-Floor, selbstbegrenzend: Farbiges (stärke Glows,
+  // Laternen-Pool) bleibt bitgleich, Grau bleibt exakt grau. Vor der Körnung,
+  // damit das Dither unberührt bleibt.
+  float flLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  float flChroma = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
+  float flKnee = smoothstep(${GLOW_CHROMA_BAND.lo.toFixed(2)}, ${GLOW_CHROMA_BAND.peakLo.toFixed(2)}, flLuma)
+    * (1.0 - smoothstep(${GLOW_CHROMA_BAND.peakHi.toFixed(2)}, ${GLOW_CHROMA_BAND.hi.toFixed(2)}, flLuma));
+  float flK = min(${GLOW_CHROMA_FLOOR_TARGET.toFixed(2)} * flKnee / max(flChroma, 0.0001), ${GLOW_CHROMA_FLOOR_KMAX.toFixed(1)});
+  color = vec3(flLuma) + (color - vec3(flLuma)) * max(flK, 1.0);
 
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
