@@ -55,6 +55,16 @@ Karten: #15792 K1, #15793 K2, #15794 K3, #15795 K4 (je ein Commit).
 
 Keine FPS-/Echtzeit-Messung in dieser Lane → kein flock nötig (nur sim-exakte Parity, lastunabhängig).
 
+## Review (reviewer, 2026-11-28/29)
+
+**PASS** (git diff 1ae603b5..HEAD, Commits 935646c8/32bf3290/22bb5a5a/cd94b5c7): keine
+Verhaltensänderung (events.ts nur Konstanten-Herkunft, Run.ts unberührt, Parity bitgleich),
+Pick-Ableitung exakt die 11 SoA-Felder ohne Typlockerung, Guards nicht tautologisch,
+keine Temp-Dateien im Diff; Tore eigenläufig nachgemessen. 2 nicht-blockierende Nits:
+(1) `@ts-expect-error` über `import.meta.glob` in tests/sim-view-bind.test.ts ist fragil, falls
+die tsconfig später `vite/client`-Typen für tests zieht (heute grün, gleiche Konvention wie
+sim-events.test.ts); (2) fester 60er-Wert im Test ist bewusste Vertrag-Verankerung.
+
 ## Grenzen / Offene Punkte
 
 1. **Live-Takt weiter v1-Raster:** `view.ts` `tick`/`alpha` und `SIM_EVENTS_TICK_HZ` sind
