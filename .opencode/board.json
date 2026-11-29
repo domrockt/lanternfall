@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20712,
+  "next": 20715,
   "cards": [
     {
       "id": 1,
@@ -33418,6 +33418,52 @@
       ],
       "created": "2026-11-29T13:30:19Z",
       "updated": "2026-11-29T13:38:13Z"
+    },
+    {
+      "id": 20712,
+      "title": "m11-props-ruinen-gltf-404 K0: Repro auf aktuellem main — 404-Liste + Fallback-Zähler (JSON)",
+      "description": "Abnahmekriterium: scripts/m11-ruinen-gltf404-probe.mjs gegen aktuellen main (--label ruinen-gltf404) läuft, JSON in ~/games/.evidence/m11-props-ruinen-gltf-404/ mit 404-Liste je Rezept + Fallback-Instanzzähler. Verschwinden die 404s auf aktuellem main: Karte schließen mit JSON-Pfad, Lane FERTIG.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T13:17:03Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-props-ruinen-gltf-404 gestartet; K0-Repro läuft."
+        },
+        {
+          "at": "2026-11-29T13:35:37Z",
+          "by": "build",
+          "text": "doing → review: K0 Repro PASS: 0×404 + 0 Fallback für alle 7 Ruinen-GLBs (Beleg ~/games/.evidence/m11-props-ruinen-gltf-404/ruinen404-ruinen-gltf404-k0-main.json, Zweitlauf -k0-shots identisch). Commit 7bbe85d5. K1/K2 entfallen gemäß Briefing (K0: 404s weg → FERTIG)."
+        },
+        {
+          "at": "2026-11-29T13:51:00+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20467, Merge branch m11-props-ruinen-gltf-404"
+        }
+      ],
+      "created": "2026-11-29T13:17:01Z",
+      "updated": "2026-11-29T13:35:37Z"
+    },
+    {
+      "id": 20713,
+      "title": "m11-props-ruinen-gltf-404 K1: Ursache fixen (Repo/Build) — GLBs laden statt Fallback",
+      "description": "Abnahmekriterium: (a) GLBs fehlen im Repo → Bittzeile in ~/games/.assetforge/requests.md an Claude (Schmiede-Auslieferung), K1 endet an dieser Grenze, Befund in Doku; (b) Dateien vorhanden, aber nicht im Build → vite.config-Kopierliste ergänzen. Kein Src-Code außerhalb der Area (vite.config.ts, public/v2/props/**, Probe-Skript).",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T13:17:01Z",
+      "updated": "2026-11-29T13:17:01Z"
+    },
+    {
+      "id": 20714,
+      "title": "m11-props-ruinen-gltf-404 K2: Probe grün — 0×404, Fallback 0, Schmiede-GLBs sichtbar + Doku + .lane-done",
+      "description": "Abnahmekriterium: Probe zeigt 0× 404 für alle 7 Ruinen-Rezepte, Fallback-Instanzen = 0 je Rezept, Nahband-Shots je Prop zeigen Schmiede-GLBs. JSONs + Shots in ~/games/.evidence/m11-props-ruinen-gltf-404/, tsc rc=0, build rc=0, Doku docs/lanes/m11-props-ruinen-gltf-404.md, .lane-done committet.",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T13:17:01Z",
+      "updated": "2026-11-29T13:17:01Z"
     }
   ]
 }
