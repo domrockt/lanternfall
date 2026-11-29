@@ -25525,25 +25525,36 @@
       "id": 16744,
       "title": "m11-render3d-billboard-atlas K1: Ist-Analyse Mock-Atlas + realer Atlas-Vertrag dokumentiert",
       "description": "Abnahme: docs/lanes/m11-render3d-billboard-atlas.md enthält, wo billboards.ts/sprites.ts den Mock-Atlas erzeugen/einspeisen, plus Bildpfad/Vertrag der realen Gegner-Atlanten (assets/recipes/enemies/*-prop.json + Gemälde) mit Beleg-Pfaden.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T02:26:07Z",
           "by": "build",
           "text": "todo → doing: Lane übernommen: Ist-Analyse Mock-Atlas + realer Atlas-Vertrag"
+        },
+        {
+          "at": "2026-11-29T02:37:36Z",
+          "by": "build",
+          "text": "doing → done: Ist-Analyse in docs/lanes/m11-render3d-billboard-atlas.md (Mock-Pfad sprites.ts makeEnemyAtlas → billboards.ts uAtlas → Shader-Sampling; realer Vertrag: Rezepte 9/13 im Worktree, Gemälde-Pfade, Bake-Entscheid, 512²-Blöcke/Kombinierter-Atlas-Layout). Commit 37e43588."
         }
       ],
       "created": "2026-11-29T02:26:07Z",
-      "updated": "2026-11-29T02:26:07Z"
+      "updated": "2026-11-29T02:37:36Z"
     },
     {
       "id": 16745,
       "title": "m11-render3d-billboard-atlas K2: BillboardLayer akzeptiert echte Atlas-Texturen + Mock-Fallback",
       "description": "Abnahme: BillboardLayer nimmt echte 512px-4-Richtungen-Atlanten (Mipmaps+linear min, Nearest mag); fehlender Typ → Mock-Fallback mit Status-Flag, kein Crash. npx tsc --noEmit grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T02:37:36Z",
+          "by": "build",
+          "text": "todo → doing: K2: Loader/Verdrahtung — kombinierter Atlas (DataTexture) + Mock-Fallback + Status-Flag"
+        }
+      ],
       "created": "2026-11-29T02:26:07Z",
-      "updated": "2026-11-29T02:26:07Z"
+      "updated": "2026-11-29T02:37:36Z"
     },
     {
       "id": 16746,
