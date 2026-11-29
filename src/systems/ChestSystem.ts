@@ -148,161 +148,53 @@ interface BurstParticleRuntime {
   t: number;
 }
 
-// ── M10-chest-spawn-fair: Fair-Spawn-Regel (reine Funktion) ─────────────────
+// ── M10-chest-spawn-fair / -cell: Fair-Spawn-Regel (SSOT in src/sim) ────────
 //
 // Truhe = Kernmoment (Dom: "alle 5 min eine Art Boss, der eine Truhe spawnt
-// wie in Vampire Survivors"). Vorher spawnte die Truhe exakt an der Boss-Tode-
-// position — messbar 5/18 in unfairen Zellen (Moorwasser = 40 % Slow, Kante
-// 20 px, v. a. Boss #5). Das Spielfeld hat keine Waende: "Hindernis" ist
-// Moorwasser, "Wand/Ecke" ist die Spielfeldkante. Timing und Belohnungen
-// bleiben unveraendert — nur die Position wird auf eine freie, erreichbare
-// Zelle verschoben (naechste freie Zelle per Spiralsuche als Fallback).
+// wie in Vampire Survivors"). M11-S5 (Lane m11-split-systems-3): die reine
+// Fair-Spawn-Regel `fairChestSpawn` samt Konstanten liegt jetzt in
+// `src/sim/systems-waves.ts` (phaser-frei, unit-getestet dort und in
+// chest-spawn-fair/-cell — die Tests laufen unverändert gegen die
+// Re-Exports); dieses System ist der Renderer-/Adapter-Teil (Sprites, Pfeil,
+// Öffnungs-Sequenz). Timing und Belohnungen bleiben unveraendert.
 //
-// M10-chest-spawn-cell (Folgekarte): "hinter der Gegnermasse" ist jetzt Teil
-// der Regel — innerhalb CHEST_CELL_SEARCH_RADIUS_PX (64 px) um die faire
-// Zelle gewinnt die Kandidaten-Zelle mit der geringsten Gegnerdichte
-// (lebende Gegner im 48-px-Radius). Suchen statt teleportieren: die Truhe
-// bleibt nahe am VS-Referenzmoment (Boss-Tod). Ist die aktuelle Zelle schon
-// mindestens so gut wie jeder Kandidat, bleibt sie (Fallback alte Position).
-// Rein positionell, kein RNG, kein Zeitbezug — Timing bleibt bitgleich.
+// Regel (m10-Stand, unverändert): Vorher spawnte die Truhe exakt an der Boss-
+// Todeposition — messbar 5/18 in unfairen Zellen (Moorwasser = 40 % Slow,
+// Kante 20 px, v. a. Boss #5). Position wird auf eine freie, erreichbare
+// Zelle verschoben (Kanten-Margin, Moorwasser-Ausschluss, Spiral-Fallback,
+// Zelle geringster Gegnerdichte in r=64 px). Rein positionell, kein RNG,
+// kein Zeitbezug — Timing bleibt bitgleich.
+export {
+  CHEST_CELL_DENSITY_RADIUS_PX,
+  CHEST_CELL_SEARCH_RADIUS_PX,
+  CHEST_EDGE_MARGIN_PX,
+  CHEST_SPAWN_SEARCH_TILES,
+  CHEST_SPAWN_TILE_PX,
+  fairChestSpawn,
+  ChestDirectorSoA,
+  CHEST_SOA_CAPACITY,
+  type FairChestSpawnOptions,
+  type FairChestSpawnResult,
+} from "../sim/systems-waves";
 
-/** Mindestabstand der Truhe zur Spielfeldkante (3 Tiles). */
-export const CHEST_EDGE_MARGIN_PX = 48;
-/** Raster der Spiral-Fallback-Suche (16-px-Tiles, wie Terrain). */
-export const CHEST_SPAWN_TILE_PX = 16;
-/** Max. Suchradius der Spiralsuche in Tiles (24 Tiles = 384 px). */
-export const CHEST_SPAWN_SEARCH_TILES = 24;
-
-/** M10-chest-spawn-cell: Suchradius um die faire Zelle (px, 4 Tiles). */
-export const CHEST_CELL_SEARCH_RADIUS_PX = 64;
-/** M10-chest-spawn-cell: Dichte-Radius einer Kandidaten-Zelle (px). */
-export const CHEST_CELL_DENSITY_RADIUS_PX = 48;
-
-export interface FairChestSpawnOptions {
-  /** Spielfeldkante (WORLD_SIZE). */
-  worldSize: number;
-  /** Zelle unpassierbar/unfair (Moorwasser)? Kante wird intern geprueft. */
-  isBlocked: (x: number, y: number) => boolean;
-  /**
-   * M10-chest-spawn-cell: Anzahl lebender Gegner im 48-px-Radius um (x, y).
-   * Optional — ohne Dichte-Funktion bleibt das Verhalten bitgleich zu
-   * m10-chest-spawn-fair.
-   */
-  enemyCount?: (x: number, y: number) => number;
-}
-
-export interface FairChestSpawnResult {
-  x: number;
-  y: number;
-  /** Urspruengliche Position. */
-  fromX: number;
-  fromY: number;
-  /** free = unveraendert, edge = in den Kanten-Margin geklemmt,
-   *  fallback = auf naechste freie Zelle verschoben (oder Notfall-Klemme),
-   *  cell = auf die Zelle mit geringster Gegnerdichte in r=64 px verschoben. */
-  reason: "free" | "edge" | "fallback" | "cell";
-  /** M10-chest-spawn-cell: Dichte (Gegner im 48-px-Radius) der Ergebnis-Zelle. */
-  density: number;
-}
-
-/**
- * Verschiebt eine Truhen-Spawn-Position auf eine faire Zelle:
- * 1. Klemme in den Kanten-Margin (niemals naeher als CHEST_EDGE_MARGIN_PX an
- *    der Feldkante).
- * 2. Primärzelle blockiert (Wasser)? → Spiralsuche über 16-px-Tiles, erste
- *    freie Zelle innerhalb des Margins gewinnt (Ring r=1 naeher als r=2, …).
- * 3. Kein Treffer bis CHEST_SPAWN_SEARCH_TILES: Notfall-Klemme (nie schlechter
- *    als der Ist-Zustand).
- * Rein positionell — kein RNG, kein Zeitbezug, Timing bleibt bitgleich.
- */
-export function fairChestSpawn(
-  x: number,
-  y: number,
-  opts: FairChestSpawnOptions,
-): FairChestSpawnResult {
-  const m = CHEST_EDGE_MARGIN_PX;
-  const max = Math.max(m, opts.worldSize - m);
-  const cx = Math.min(Math.max(x, m), max);
-  const cy = Math.min(Math.max(y, m), max);
-  const free = (px: number, py: number): boolean =>
-    px >= m && px <= max && py >= m && py <= max && !opts.isBlocked(px, py);
-  // 1.+2. Faire Zelle: unveraendert / Kanten-Klemme / Spiral-Fallback.
-  let fx = cx;
-  let fy = cy;
-  let reason: FairChestSpawnResult["reason"] = cx === x && cy === y ? "free" : "edge";
-  if (opts.isBlocked(cx, cy)) {
-    const rMax = CHEST_SPAWN_SEARCH_TILES;
-    let bx = Number.NaN;
-    let by = 0;
-    let bd = Number.POSITIVE_INFINITY;
-    for (let r = 1; r <= rMax; r++) {
-      // Ganzen Ring scannen, besten (Euclid-nächsten) Treffer merken — nicht den
-      // zuerst gefundenen (Diagonale zuerst waere bis zu r*sqrt(2) weiter weg).
-      for (let dx = -r; dx <= r; dx++) {
-        for (let dy = -r; dy <= r; dy++) {
-          // Nur der aeussere Ring (innere Ringe sind frueher geprueft).
-          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-          const px = cx + dx * CHEST_SPAWN_TILE_PX;
-          const py = cy + dy * CHEST_SPAWN_TILE_PX;
-          if (!free(px, py)) continue;
-          const d = (px - cx) ** 2 + (py - cy) ** 2;
-          if (d < bd) { bd = d; bx = px; by = py; }
-        }
-      }
-      // Frueher Abbruch: Ring r+1 hat mindestens (r+1)*tile Euclid-Abstand —
-      // ein gefundener naeherer Treffer kann nicht mehr geschlagen werden.
-      if (Math.sqrt(bd) < (r + 1) * CHEST_SPAWN_TILE_PX) break;
-    }
-    if (!Number.isNaN(bx)) { fx = bx; fy = by; }
-    // Notfall: geklemmte Primaerzelle (nie schlechter als der Ist-Zustand).
-    reason = "fallback";
-  }
-  // 3. M10-chest-spawn-cell: Zelle mit geringster Gegnerdichte in r=64 px.
-  //    Kandidaten auf dem 16-px-Raster, nur freie Zellen; Gleichstand →
-  //    naeherste Zelle (Zentrum gewinnt Gleichstand → Fallback alte Position,
-  //    wenn kein Kandidat strikt besser ist).
-  let density = opts.enemyCount ? opts.enemyCount(fx, fy) : 0;
-  if (opts.enemyCount) {
-    const rTiles = Math.floor(CHEST_CELL_SEARCH_RADIUS_PX / CHEST_SPAWN_TILE_PX);
-    const rMax2 = CHEST_CELL_SEARCH_RADIUS_PX ** 2;
-    let bx = fx;
-    let by = fy;
-    let bd = density;
-    let bDist = 0;
-    for (let dx = -rTiles; dx <= rTiles; dx++) {
-      for (let dy = -rTiles; dy <= rTiles; dy++) {
-        if (dx === 0 && dy === 0) continue;
-        const px = fx + dx * CHEST_SPAWN_TILE_PX;
-        const py = fy + dy * CHEST_SPAWN_TILE_PX;
-        if (!free(px, py)) continue;
-        // Kreis r=64 px (Review-Befund: das ±4-Tile-Quadrat allein ließe
-        // Eckkandidaten bis ~90 px zu — die Doku verspricht einen Kreis).
-        const cd = (px - fx) ** 2 + (py - fy) ** 2;
-        if (cd > rMax2) continue;
-        const d = opts.enemyCount(px, py);
-        const dist = (px - fx) ** 2 + (py - fy) ** 2;
-        if (d < bd || (d === bd && bDist > 0 && dist < bDist)) {
-          bd = d;
-          bx = px;
-          by = py;
-          bDist = dist;
-        }
-      }
-    }
-    if (bd < density) {
-      fx = bx;
-      fy = by;
-      density = bd;
-      reason = "cell";
-    }
-  }
-  return { x: fx, y: fy, fromX: x, fromY: y, reason, density };
-}
+import {
+  CHEST_CELL_DENSITY_RADIUS_PX,
+  CHEST_EDGE_MARGIN_PX,
+  CHEST_SPAWN_TILE_PX,
+  fairChestSpawn,
+  ChestDirectorSoA,
+} from "../sim/systems-waves";
 
 export class ChestSystem {
   readonly chests: ChestRuntime[] = [];
   /** M10-Timing-Beleg: jede Spawn-Zeit wird mitgeschrieben (nur Diagnose). */
   readonly spawns: ChestSpawnRecord[] = [];
+  /**
+   * M11-S5 (K2): SoA-Spiegel der Spawn-Records in der Sim (SSOT
+   * `src/sim/systems-waves.ts`) — Zählung/Timing bitgleich zu `spawns`
+   * (exakt dieselben Rundungen, siehe `ChestDirectorSoA.recordSpawn`).
+   */
+  readonly director = new ChestDirectorSoA();
   private readonly scene: Phaser.Scene;
   private readonly arrow: Phaser.GameObjects.Image;
   /** M10-chest-reveal: laufende Öffnungs-Sequenzen (Sprite/Glow leben weiter). */
@@ -396,6 +288,9 @@ export class ChestSystem {
     x = fair.x;
     y = fair.y;
     const at = Number(this.scene.registry.get("lf-elapsed") ?? 0);
+    // M11-S5 (K2): Spawn simultan in den Sim-Spiegel recorden (Zählung/Timing
+    // bitgleich — gleiche Rundungen wie der v1-Record unten).
+    this.director.recordSpawn(x, y, at, fair.fromX, fair.fromY);
     this.spawns.push({ x: Math.round(x), y: Math.round(y), at: Math.round(at * 1000) / 1000, fromX: fair.fromX, fromY: fair.fromY });
     const sprite = makeImage(this.scene, Math.round(x), Math.round(y), "chest_closed")
       .setDepth(7)
@@ -604,6 +499,7 @@ export class ChestSystem {
     }
     this.chests.length = 0;
     this.spawns.length = 0;
+    this.director.reset();
     for (const o of this.openings) {
       o.sprite.destroy();
       o.glow.destroy();

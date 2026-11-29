@@ -28,6 +28,8 @@
 import type { EnemyId } from "../data/types";
 import { waveForMinute } from "../data/waves";
 import { SeededRng, type Rng } from "../logic/rng";
+import { bossSpawnSecond, FINAL_BOSS_AT } from "../logic/scaling";
+import { BOSS_CATCHUP_DIST } from "../logic/bosses";
 
 // ── Wellen-/Spawn-Director (vorher logic/waves.ts, op-für-op) ───────────────
 
@@ -362,4 +364,263 @@ export function applyXp(state: XpState, amount: number): XpResult {
 export function xpProgress(state: XpState): number {
   const need = xpToNext(state.level);
   return Math.max(0, Math.min(1, state.xp / need));
+}
+
+// ── Boss-Director (K2, Plan v2 S5): Scheduling + Agent-Timing ───────────────
+//
+// Die v1-Seite (`src/scenes/Run.ts`, `src/systems/BossSystem.ts`) wird zum
+// Adapter: Scheduling-Regel und zeitliche Agent-Anteile stehen hier als reine
+// Funktionen, op-für-op zum m10-Stand (KEIN Verhaltens-/Balance-Change). Die
+// Bindung des Runtime-Pfads (Run.trySpawnScheduledBosses → stepBossDirector)
+// folgt mit der P1-Anbindung — Run.ts ist nicht im Claim dieser Lane
+// (S3-1-Präzedenz, siehe docs/lanes/m11-split-systems-3.md).
+//
+// Ereignisse: SIM_EVENT.BOSS/CHEST/LEVEL_UP (S2-Ring) werden weiterhin vom
+// Run-Adapter getickt gepusht (m11-split-events K3); BossSystem/ChestSystem
+// bleiben die Phaser-seitigen Quellen („bossWarn“/Tap) — keine Doppel-Events.
+
+/**
+ * Boss-Spawn-Scheduling, op-für-op zu `Run.trySpawnScheduledBosses` (m10-Stand):
+ * Bosse 0–4 fällig ab `bossSpawnSecond(i)` (jede 5-min-Marke), Endboss (5) ab
+ * `FINAL_BOSS_AT` (30:00) und nur solange die Morgendämmerung nicht läuft.
+ * Schreibt fällige Indizes in `out` (Kapazität ≥ 6, kein Hot-Path-Allokat) und
+ * liefert deren Anzahl — die Flags setzt der Aufrufer via `spawnBossAt`
+ * (debugSpawnBoss/bossIntro spawns flaggen ebenfalls, Reihenfolge wie v1).
+ */
+export function stepBossDirector(
+  flags: readonly boolean[],
+  elapsed: number,
+  dawn: boolean,
+  out: number[],
+): number {
+  let n = 0;
+  for (let i = 0; i < 5; i++) {
+    if (flags[i]) continue;
+    if (elapsed >= bossSpawnSecond(i)) out[n++] = i;
+  }
+  if (!flags[5] && !dawn && elapsed >= FINAL_BOSS_AT) out[n++] = 5;
+  return n;
+}
+
+/**
+ * Zeitliche Agent-Anteile eines Bosses (Teilmenge des v1-`BossAgent`):
+ * Angriffs-Timer und Catch-up-Akkumulation. Strukturell kompatibel —
+ * BossSystem reicht den Agent direkt herein, ohne Zustand zu kopieren.
+ */
+export interface BossAgentTiming {
+  /** Pause bis zum nächsten Angriff (s). */
+  timer: number;
+  /** Sekunden in Folge jenseits der Catch-up-Distanz (M10-boss-lure-fair). */
+  farSeconds: number;
+}
+
+/**
+ * Catch-up-Akkumulation, op-für-op zu `BossSystem.update` (m10-Stand): jenseits
+ * von `BOSS_CATCHUP_DIST` läuft `farSeconds` mit dt weiter, sonst Reset auf 0.
+ * Liefert den neuen Wert (v1 nutzt ihn unmittelbar für `bossCatchupSpeed`).
+ */
+export function accrueBossCatchup(agent: BossAgentTiming, dt: number, dist: number): number {
+  agent.farSeconds = dist > BOSS_CATCHUP_DIST ? agent.farSeconds + dt : 0;
+  return agent.farSeconds;
+}
+
+/**
+ * Angriffs-Takt, op-für-op zu `BossSystem.update` (m10-Stand): Timer-Decay;
+ * true = Angriff fällig, der Aufrufer setzt danach den neuen Timer auf das
+ * Angriffs-Intervall (`launch()`). Der View-Gate bleibt beim Aufrufer
+ * (BossSystem ruft nur im View auf — m10-boss-lure-fair).
+ */
+export function stepBossAttackTimer(agent: BossAgentTiming, dt: number): boolean {
+  agent.timer -= dt;
+  return agent.timer <= 0;
+}
+
+// ── Truhen-Director (K2, Plan v2 S5): Fair-Spawn + Spawn-Records, SoA ───────
+
+/** Mindestabstand der Truhe zur Spielfeldkante (3 Tiles). */
+export const CHEST_EDGE_MARGIN_PX = 48;
+/** Raster der Spiral-Fallback-Suche (16-px-Tiles, wie Terrain). */
+export const CHEST_SPAWN_TILE_PX = 16;
+/** Max. Suchradius der Spiralsuche in Tiles (24 Tiles = 384 px). */
+export const CHEST_SPAWN_SEARCH_TILES = 24;
+
+/** M10-chest-spawn-cell: Suchradius um die faire Zelle (px, 4 Tiles). */
+export const CHEST_CELL_SEARCH_RADIUS_PX = 64;
+/** M10-chest-spawn-cell: Dichte-Radius einer Kandidaten-Zelle (px). */
+export const CHEST_CELL_DENSITY_RADIUS_PX = 48;
+
+export interface FairChestSpawnOptions {
+  /** Spielfeldkante (WORLD_SIZE). */
+  worldSize: number;
+  /** Zelle unpassierbar/unfair (Moorwasser)? Kante wird intern geprueft. */
+  isBlocked: (x: number, y: number) => boolean;
+  /**
+   * M10-chest-spawn-cell: Anzahl lebender Gegner im 48-px-Radius um (x, y).
+   * Optional — ohne Dichte-Funktion bleibt das Verhalten bitgleich zu
+   * m10-chest-spawn-fair.
+   */
+  enemyCount?: (x: number, y: number) => number;
+}
+
+export interface FairChestSpawnResult {
+  x: number;
+  y: number;
+  /** Urspruengliche Position. */
+  fromX: number;
+  fromY: number;
+  /** free = unveraendert, edge = in den Kanten-Margin geklemmt,
+   *  fallback = auf naechste freie Zelle verschoben (oder Notfall-Klemme),
+   *  cell = auf die Zelle mit geringster Gegnerdichte in r=64 px verschoben. */
+  reason: "free" | "edge" | "fallback" | "cell";
+  /** M10-chest-spawn-cell: Dichte (Gegner im 48-px-Radius) der Ergebnis-Zelle. */
+  density: number;
+}
+
+/**
+ * Verschiebt eine Truhen-Spawn-Position auf eine faire Zelle (M10-chest-spawn-
+ * fair/-cell, op-für-op aus ChestSystem.ts übernommen):
+ * 1. Klemme in den Kanten-Margin (niemals naeher als CHEST_EDGE_MARGIN_PX an
+ *    der Feldkante).
+ * 2. Primärzelle blockiert (Wasser)? → Spiralsuche über 16-px-Tiles, erste
+ *    freie Zelle innerhalb des Margins gewinnt (Ring r=1 naeher als r=2, …).
+ * 3. Kein Treffer bis CHEST_SPAWN_SEARCH_TILES: Notfall-Klemme (nie schlechter
+ *    als der Ist-Zustand).
+ * Rein positionell — kein RNG, kein Zeitbezug, Timing bleibt bitgleich.
+ */
+export function fairChestSpawn(
+  x: number,
+  y: number,
+  opts: FairChestSpawnOptions,
+): FairChestSpawnResult {
+  const m = CHEST_EDGE_MARGIN_PX;
+  const max = Math.max(m, opts.worldSize - m);
+  const cx = Math.min(Math.max(x, m), max);
+  const cy = Math.min(Math.max(y, m), max);
+  const free = (px: number, py: number): boolean =>
+    px >= m && px <= max && py >= m && py <= max && !opts.isBlocked(px, py);
+  // 1.+2. Faire Zelle: unveraendert / Kanten-Klemme / Spiral-Fallback.
+  let fx = cx;
+  let fy = cy;
+  let reason: FairChestSpawnResult["reason"] = cx === x && cy === y ? "free" : "edge";
+  if (opts.isBlocked(cx, cy)) {
+    const rMax = CHEST_SPAWN_SEARCH_TILES;
+    let bx = Number.NaN;
+    let by = 0;
+    let bd = Number.POSITIVE_INFINITY;
+    for (let r = 1; r <= rMax; r++) {
+      // Ganzen Ring scannen, besten (Euclid-nächsten) Treffer merken — nicht den
+      // zuerst gefundenen (Diagonale zuerst waere bis zu r*sqrt(2) weiter weg).
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dy = -r; dy <= r; dy++) {
+          // Nur der aeussere Ring (innere Ringe sind frueher geprueft).
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const px = cx + dx * CHEST_SPAWN_TILE_PX;
+          const py = cy + dy * CHEST_SPAWN_TILE_PX;
+          if (!free(px, py)) continue;
+          const d = (px - cx) ** 2 + (py - cy) ** 2;
+          if (d < bd) { bd = d; bx = px; by = py; }
+        }
+      }
+      // Frueher Abbruch: Ring r+1 hat mindestens (r+1)*tile Euclid-Abstand —
+      // ein gefundener naeherer Treffer kann nicht mehr geschlagen werden.
+      if (Math.sqrt(bd) < (r + 1) * CHEST_SPAWN_TILE_PX) break;
+    }
+    if (!Number.isNaN(bx)) { fx = bx; fy = by; }
+    // Notfall: geklemmte Primaerzelle (nie schlechter als der Ist-Zustand).
+    reason = "fallback";
+  }
+  // 3. M10-chest-spawn-cell: Zelle mit geringster Gegnerdichte in r=64 px.
+  //    Kandidaten auf dem 16-px-Raster, nur freie Zellen; Gleichstand →
+  //    naeherste Zelle (Zentrum gewinnt Gleichstand → Fallback alte Position,
+  //    wenn kein Kandidat strikt besser ist).
+  let density = opts.enemyCount ? opts.enemyCount(fx, fy) : 0;
+  if (opts.enemyCount) {
+    const rTiles = Math.floor(CHEST_CELL_SEARCH_RADIUS_PX / CHEST_SPAWN_TILE_PX);
+    const rMax2 = CHEST_CELL_SEARCH_RADIUS_PX ** 2;
+    let bx = fx;
+    let by = fy;
+    let bd = density;
+    let bDist = 0;
+    for (let dx = -rTiles; dx <= rTiles; dx++) {
+      for (let dy = -rTiles; dy <= rTiles; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        const px = fx + dx * CHEST_SPAWN_TILE_PX;
+        const py = fy + dy * CHEST_SPAWN_TILE_PX;
+        if (!free(px, py)) continue;
+        // Kreis r=64 px (Review-Befund: das ±4-Tile-Quadrat allein ließe
+        // Eckkandidaten bis ~90 px zu — die Doku verspricht einen Kreis).
+        const cd = (px - fx) ** 2 + (py - fy) ** 2;
+        if (cd > rMax2) continue;
+        const d = opts.enemyCount(px, py);
+        const dist = (px - fx) ** 2 + (py - fy) ** 2;
+        if (d < bd || (d === bd && bDist > 0 && dist < bDist)) {
+          bd = d;
+          bx = px;
+          by = py;
+          bDist = dist;
+        }
+      }
+    }
+    if (bd < density) {
+      fx = bx;
+      fy = by;
+      density = bd;
+      reason = "cell";
+    }
+  }
+  return { x: fx, y: fy, fromX: x, fromY: y, reason, density };
+}
+
+/** Kapazität des Truhen-Records-Spiegels (v1: 6 Bosse ⇒ max. 6 Truhen + Debug). */
+export const CHEST_SOA_CAPACITY = 16;
+
+/**
+ * Truhen-Zählung/-Timing als SoA-Spiegel, op-für-op zu `ChestSystem.spawn`
+ * (m10-Stand): Positionen auf ganze Pixel gerundet, Spawn-Zeit in Sekunden mit
+ * 3 Nachkommastellen (`Math.round(at * 1000) / 1000`). Die v1-Seite
+ * (ChestSystem) ruft `recordSpawn` je Spawn — die Zählung bleibt bitgleich zu
+ * `ChestSystem.spawns`/`Run.chestsDropped`.
+ */
+export class ChestDirectorSoA {
+  readonly capacity: number;
+  /** Spawn-Position (ganzzahlige v1-Pixel). */
+  readonly x: Float64Array;
+  readonly y: Float64Array;
+  /** Run-Zeit (s, 3 Nachkommastellen) zum Spawn-Zeitpunkt. */
+  readonly at: Float64Array;
+  /** Unfaire Boss-Todeposition (M10-chest-spawn-cell Diagnose). */
+  readonly fromX: Float64Array;
+  readonly fromY: Float64Array;
+  /** Belegte Slots. */
+  count = 0;
+  /** Truhen gesamt gespawnt (Zählung bitgleich, nie decremented). */
+  drops = 0;
+
+  constructor(capacity = CHEST_SOA_CAPACITY) {
+    this.capacity = capacity;
+    this.x = new Float64Array(capacity);
+    this.y = new Float64Array(capacity);
+    this.at = new Float64Array(capacity);
+    this.fromX = new Float64Array(capacity);
+    this.fromY = new Float64Array(capacity);
+  }
+
+  /** Recordet einen Spawn mit exakt den Rundungen des v1-Stands; Slot oder -1. */
+  recordSpawn(x: number, y: number, at: number, fromX: number, fromY: number): number {
+    const i = this.count;
+    if (i >= this.capacity) return -1;
+    this.x[i] = Math.round(x);
+    this.y[i] = Math.round(y);
+    this.at[i] = Math.round(at * 1000) / 1000;
+    this.fromX[i] = fromX;
+    this.fromY[i] = fromY;
+    this.count = i + 1;
+    this.drops += 1;
+    return i;
+  }
+
+  reset(): void {
+    this.count = 0;
+    this.drops = 0;
+  }
 }

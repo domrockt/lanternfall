@@ -389,6 +389,143 @@ describe("K1 SSOT: logic/waves + logic/xp re-exportieren die Sim-Funktionen (gle
   });
 });
 
+// ── K2: Boss-Director + Agent-Timing + Truhen-Records (op-für-op) ───────────
+
+/** Referenz: Run.trySpawnScheduledBosses (m10-Stand), op-für-op. */
+function refStepBossDirector(
+  flags: readonly boolean[], elapsed: number, dawn: boolean, out: number[],
+): number {
+  let n = 0;
+  for (let i = 0; i < 5; i++) {
+    if (flags[i]) continue;
+    if (elapsed >= (i + 1) * 5 * 60) out[n++] = i;
+  }
+  if (!flags[5] && !dawn && elapsed >= 30 * 60) out[n++] = 5;
+  return n;
+}
+
+describe("K2 Boss-Director: stepBossDirector bitgleich zur Run-Regel", () => {
+  const FLAG_PATTERNS: boolean[][] = [
+    [false, false, false, false, false, false],
+    [true, false, true, false, false, false],
+    [true, true, true, true, true, false],
+    [true, true, true, true, true, true],
+    [false, false, false, false, false, true],
+  ];
+  const SECONDS = [0, 299.999, 300, 300.5, 599, 600, 1499.999, 1500, 1799.999, 1800, 1801, 1e9];
+
+  it("gleiche fällige Indizes in gleicher Reihenfolge (Flags × Sekunden × dawn)", () => {
+    for (const flags of FLAG_PATTERNS) {
+      for (const elapsed of SECONDS) {
+        for (const dawn of [false, true]) {
+          const a: number[] = [];
+          const b: number[] = [];
+          const na = simWaves.stepBossDirector(flags, elapsed, dawn, a);
+          const nb = refStepBossDirector(flags, elapsed, dawn, b);
+          expect(na).toBe(nb);
+          expect(a.slice(0, na)).toEqual(b.slice(0, nb));
+        }
+      }
+    }
+  });
+
+  it("Grenzen: Boss 0 exakt bei 300 s fällig, Endboss bei 1800 s, dawn blockt Endboss", () => {
+    const noFlags = [false, false, false, false, false, false];
+    const out: number[] = [];
+    expect(simWaves.stepBossDirector(noFlags, 299.9, false, out)).toBe(0);
+    expect(simWaves.stepBossDirector(noFlags, 300, false, out)).toBe(1);
+    expect(out[0]).toBe(0);
+    expect(simWaves.stepBossDirector(noFlags, 1800, false, out)).toBe(6); // 1..5 + Endboss
+    expect(out).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(simWaves.stepBossDirector(noFlags, 1800, true, out)).toBe(5); // dawn → kein Endboss
+  });
+
+  it("Flags bleiben unangetastet (Aufrufer flaggt via spawnBossAt, wie v1)", () => {
+    const flags = [false, false, false, false, false, false];
+    const snapshot = flags.slice();
+    simWaves.stepBossDirector(flags, 4000, false, []);
+    expect(flags).toEqual(snapshot);
+  });
+});
+
+/** Referenz: BossSystem.update Timing (m10-Stand), op-für-op. */
+function refAccrueCatchup(agent: { farSeconds: number }, dt: number, dist: number): number {
+  agent.farSeconds = dist > 360 ? agent.farSeconds + dt : 0;
+  return agent.farSeconds;
+}
+
+function refStepAttackTimer(agent: { timer: number }, dt: number): boolean {
+  agent.timer -= dt;
+  return agent.timer <= 0;
+}
+
+describe("K2 Boss-Agent-Timing: Catch-up + Angriffs-Timer bitgleich", () => {
+  it("accrueBossCatchup: Schwelle 360 px, Reset unterhalb (3 Seeds × 200 Ticks)", () => {
+    for (const seed of [5, 15, 25]) {
+      const rng = new SeededRng(seed);
+      const a = { timer: 1.2, farSeconds: 0 };
+      const b = { timer: 1.2, farSeconds: 0 };
+      for (let i = 0; i < 200; i++) {
+        const dt = rng.next() * 0.2;
+        const dist = rng.next() * 800;
+        expect(simWaves.accrueBossCatchup(a, dt, dist)).toBe(refAccrueCatchup(b, dt, dist));
+        expect(a.farSeconds).toBe(b.farSeconds);
+        // Angriffs-Timer mit denselben dt-Werten
+        expect(simWaves.stepBossAttackTimer(a, dt)).toBe(refStepAttackTimer(b, dt));
+        expect(a.timer).toBe(b.timer);
+        if (a.timer <= 0) {
+          a.timer = 2.5;
+          b.timer = 2.5;
+        }
+      }
+    }
+  });
+
+  it("Grenzen: genau 360 px → Reset, 360.001 px → Akkumulation; Timer ≤ 0 → fällig", () => {
+    expect(simWaves.accrueBossCatchup({ timer: 0, farSeconds: 3 }, 0.5, 360)).toBe(0);
+    expect(simWaves.accrueBossCatchup({ timer: 0, farSeconds: 3 }, 0.5, 360.001)).toBe(3.5);
+    expect(simWaves.stepBossAttackTimer({ timer: 0, farSeconds: 0 }, 0.1)).toBe(true);
+    expect(simWaves.stepBossAttackTimer({ timer: 0.1, farSeconds: 0 }, 0.1)).toBe(true);
+    expect(simWaves.stepBossAttackTimer({ timer: 0.11, farSeconds: 0 }, 0.1)).toBe(false);
+  });
+});
+
+describe("K2 Truhen-Director: ChestDirectorSoA-Rundungen bitgleich zum v1-Record", () => {
+  it("recordSpawn: identische Rundungen wie ChestSystem.spawns-Record (m10-Stand)", () => {
+    const director = new simWaves.ChestDirectorSoA();
+    const rng = new SeededRng(77);
+    for (let i = 0; i < 16; i++) {
+      const x = rng.next() * 4096;
+      const y = rng.next() * 4096;
+      const at = rng.next() * 1800;
+      const fromX = rng.next() * 4096;
+      const fromY = rng.next() * 4096;
+      const slot = director.recordSpawn(x, y, at, fromX, fromY);
+      expect(slot).toBe(i);
+      // v1-Record: { x: Math.round(x), y: Math.round(y), at: Math.round(at*1000)/1000, fromX, fromY }
+      expect(director.x[i]).toBe(Math.round(x));
+      expect(director.y[i]).toBe(Math.round(y));
+      expect(director.at[i]).toBe(Math.round(at * 1000) / 1000);
+      expect(director.fromX[i]).toBe(fromX);
+      expect(director.fromY[i]).toBe(fromY);
+      expect(director.drops).toBe(i + 1);
+      expect(director.count).toBe(i + 1);
+    }
+    expect(director.drops).toBe(16);
+  });
+
+  it("Kapazität: jenseits CHEST_SOA_CAPACITY → -1, kein Overflow", () => {
+    const director = new simWaves.ChestDirectorSoA(4);
+    for (let i = 0; i < 4; i++) expect(director.recordSpawn(i, 0, 0, 0, 0)).toBe(i);
+    expect(director.recordSpawn(99, 0, 0, 0, 0)).toBe(-1);
+    expect(director.count).toBe(4);
+    expect(director.drops).toBe(4);
+    director.reset();
+    expect(director.count).toBe(0);
+    expect(director.drops).toBe(0);
+  });
+});
+
 // ── Phaser-Import-Guard (src/sim/systems-waves.ts bleibt rein) ──────────────
 
 describe("Phaser-Import-Guard: src/sim/systems-waves.ts", () => {

@@ -7,8 +7,12 @@ import type { EnemyDef } from "../data/types";
 import type { Rng } from "../logic/rng";
 import { attacksFor, bossHpColorIndex, bossPhase, nextBossAttack,
   bossCatchupSpeed, bossLeashSteer, clampPointToView, isPointInView, simViewRect,
-  BOSS_CATCHUP_DIST, BOSS_ONSCREEN_MARGIN, type ViewRect } from "../logic/bosses";
+  BOSS_ONSCREEN_MARGIN, type ViewRect } from "../logic/bosses";
 import { resolveBossStackSeparation, type StackNode } from "../logic/separation";
+// M11-S5 (K2): zeitliche Agent-Anteile (Catch-up-Akkumulation, Angriffs-Timer)
+// als Sim-Funktionen (SSOT src/sim/systems-waves.ts) — op-für-op, kein
+// Verhaltens-Change; BossSystem ist der entity-gebundene Adapter.
+import { accrueBossCatchup, stepBossAttackTimer } from "../sim/systems-waves";
 import type { EnemyPool, EnemyRuntime } from "./EnemyPool";
 import type { EnemyProjectilePool } from "./EnemyProjectiles";
 import type { HazardSystem } from "./Hazards";
@@ -324,12 +328,13 @@ export class BossSystem {
       // Gegner) holt deterministisch auf, bis er wieder im Kampf steht. Das
       // Grundtempo aus src/data/bosses.ts bleibt unverändert (kein Balance-
       // Eingriff; der Faktor greift nur jenseits der Drift-Schwelle).
-      agent.farSeconds = dist > BOSS_CATCHUP_DIST ? agent.farSeconds + dt : 0;
+      // M11-S5 (K2): Akkumulation als Sim-Funktion (op-für-op).
+      const farSeconds = accrueBossCatchup(agent, dt, dist);
       const speed = bossCatchupSpeed(
         boss.speed,
         boss.bossIndex === 5 && phase === 3 ? 1.25 : 1,
         dist,
-        agent.farSeconds,
+        farSeconds,
       );
       boss.x += mx * speed * dt;
       boss.y += my * speed * dt;
@@ -341,8 +346,9 @@ export class BossSystem {
       // (Telegraph und Schadensfläche wären sonst unsichtbar). Die Bewegung
       // läuft weiter; der Catch-up holt den Boss zurück ins Bild.
       if (isPointInView(boss.x, boss.y, this.viewRect(), BOSS_ONSCREEN_MARGIN)) {
-        agent.timer -= dt;
-        if (agent.timer <= 0) {
+        // M11-S5 (K2): Angriffs-Timer-Decay als Sim-Funktion (op-für-op);
+        // View-Gate bleibt hier (m10-boss-lure-fair).
+        if (stepBossAttackTimer(agent, dt)) {
           agent.timer = this.launch(agent, playerX, playerY);
         }
       }
