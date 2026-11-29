@@ -1128,8 +1128,9 @@ export const MOON_RIM_SIL_BAND_M = 0.035;
  * along-view-Excursion des Hulls sein (Bande/cos θ an streifenden Flächen,
  * 0.035/cos ≈ bis 0.18 m — Runde 3: 0.06 m war zu klein, Laterne unverändert)
  * und KLEINER als typische Hintergrund-Abstände an der Silhouetten-Kante
- * (Boden hinter dem Fuß ≈ meterweit) → 0.25 m. */
-export const MOON_RIM_SIL_BIAS_M = 0.25;
+ * (Boden hinter dem Fuß ≈ meterweit) → 0.5 m (Runde 3: 0.25 m ließ Rest-
+ * Flecken am Sockel — Hull-Excursion an gekippten Sockelflächen ist größer). */
+export const MOON_RIM_SIL_BIAS_M = 0.5;
 
 /** NDC-Bias je w aus dem Welt-Raum-Bias (m) und Kamera-Bereich —
  * clip.z/w ∈ [-1,1] über [near,far] → Δz_clip = biasM·2/(far−near)·w. */
@@ -1138,11 +1139,21 @@ export function moonRimSilBiasNdc(biasM: number, near = 0.5, far = 300): number 
   return (2 * biasM) / span;
 }
 
+/** Sockel-Ausblendung (m, K7-Abnahme Runde 2/3 — art-director „Blobs am Fuß“):
+ * Hull-Beitrag blendet von der eigenen Sockel-Grundlinie (Instanz-Translation-y,
+ * terrainunabhängig) über diese Strecke auf 0 — abgelöste Hull-Flecken am
+ * Bodenkontakt verschwinden, die Kante bleibt an den Seiten vollständig.
+ * 0.12 m (Runde 3): die Rest-Flecken sind Hull-Bänder KNAPP ÜBER der Sockel-
+ * linie (untere Kanten des Sockels), nicht darunter → Fade muss höher reichen.
+ * Mond-Rim ist ein Top-Light-Effekt — Rim am Bodenkontakt darf ausklingen. */
+export const MOON_RIM_SIL_GROUND_FADE_M = 0.12;
+
 const MOON_SIL_VERT = /* glsl */ `
 uniform float uBand;
 uniform float uDepthBias; // NDC-Tiefen-Bias je w (welt-räumlich: uBiasM·2/(far−near))
 varying vec3 vNormalW;
 varying vec3 vWorldW;
+varying float vBaseY; // Sockel-Grundlinie der Instanz (Translation-y der Instanz-Matrix)
 void main() {
   // Welt-Position der Requisit-Instanz (modelMatrix ist Identität — die
   // Instanz-Matrix trägt die komplette Transformation), dann Verschiebung
@@ -1152,6 +1163,7 @@ void main() {
   vec3 n = normalize(mat3(im) * normal);
   vNormalW = n;
   vWorldW = wp + n * uBand;
+  vBaseY = im[3].y;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorldW, 1.0);
   // K7-Abnahme Runde 2 (art-director Note 3): Hull-Nachbar-Parts schwingen an
   // vertieften Part-Grenzen (Laterne: Glas-Paneel, Lamellen, Fuß) VOR die
@@ -1174,8 +1186,10 @@ uniform float uTopBias;
 uniform vec3 uCamPos;
 uniform float uFadeNear;
 uniform float uFadeFar;
+uniform float uGroundFade; // Ausblend-Strecke über der Sockel-Grundlinie (m)
 varying vec3 vNormalW;
 varying vec3 vWorldW;
+varying float vBaseY;
 void main() {
   // Spaltbild zu moonRimEdgeWeight(): Schattseite (dot ≤ 0) exakt 0.
   vec3 n = normalize(vNormalW);
@@ -1187,6 +1201,11 @@ void main() {
   float fade = uFadeFar - uFadeNear < 1e-5
     ? (dist <= uFadeNear ? 1.0 : 0.0)
     : clamp((uFadeFar - dist) / (uFadeFar - uFadeNear), 0.0, 1.0);
+  // K7-Abnahme Runde 2 (art-director: „Blobs am Fuß“): Hull-Fragmente UNTER
+  // der eigenen Sockel-Grundlinie (Bodenkontakt, Terrain unabhängig via
+  // Instanz-Matrix) blenden aus — dort ist die Kante physikalisch bedeutungs-
+  // los und der Hull ragt als abgelöste Flecken unter den Sockel.
+  fade *= clamp((vWorldW.y - vBaseY) / max(uGroundFade, 1e-5), 0.0, 1.0);
   vec3 o = min(uColor * (w * fade * uIntensity), vec3(1.0));
   if (o.r + o.g + o.b < 0.003) discard; // unsichtbar → kein Blending-Beitrag
   gl_FragColor = vec4(o, 1.0);          // AdditiveBlending: Beitrag = o
@@ -1262,6 +1281,8 @@ export class MoonRimSilLayer {
       // Welt-räumlicher Tiefen-Bias (K7-Abnahme Runde 2): NDC-Bias je w —
       // update(camera) setzt ihn aus dem echten near/far der Kamera.
       uDepthBias: { value: moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M) },
+      // Sockel-Ausblendung (K7-Abnahme Runde 2: „Blobs am Fuß“).
+      uGroundFade: { value: MOON_RIM_SIL_GROUND_FADE_M },
     };
     this.material = new THREE.ShaderMaterial({
       vertexShader: MOON_SIL_VERT,

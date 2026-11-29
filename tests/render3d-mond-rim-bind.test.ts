@@ -23,7 +23,7 @@ import * as THREE from "three";
 import { readFileSync } from "node:fs";
 // @ts-ignore — dito
 import { fileURLToPath } from "node:url";
-import { createMoonRim, createMoonRimSil, moonRimBandWeight, moonRimSilBiasNdc, MOON_RIM_EDGE_BAND_M, MOON_RIM_GAIN, MOON_RIM_SIL_BAND_M, MOON_RIM_SIL_BIAS_M } from "../src/render3d/eliteRim";
+import { createMoonRim, createMoonRimSil, moonRimBandWeight, moonRimSilBiasNdc, MOON_RIM_EDGE_BAND_M, MOON_RIM_GAIN, MOON_RIM_SIL_BAND_M, MOON_RIM_SIL_BIAS_M, MOON_RIM_SIL_GROUND_FADE_M } from "../src/render3d/eliteRim";
 import {
   MOON_RIM_BIND_DISTANCE_FADE,
   MOON_RIM_BIND_CAPACITY,
@@ -291,9 +291,10 @@ describe("mond-rim-bind: Silhouetten-Layer (K7/#21217 — Inverted-Hull an der e
   });
 
   it("Tiefen-Bias (K7-Abnahme Runde 2/3 — Hull-Übergriff an vertieften Parts, art-director Note 3): Bias > worst-case Excursion, NDC-Konvertierung, update(camera) liest echtes near/far", () => {
-    expect(MOON_RIM_SIL_BIAS_M).toBe(0.25);
+    expect(MOON_RIM_SIL_BIAS_M).toBe(0.5);
     expect(MOON_RIM_SIL_BIAS_M).toBeGreaterThan(5 * MOON_RIM_SIL_BAND_M); // streifende Flächen: Excursion ≈ Bande/cos θ
-    expect(moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M)).toBeCloseTo((2 * 0.25) / 299.5, 12);
+    expect(MOON_RIM_SIL_GROUND_FADE_M).toBe(0.12);
+    expect(moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M)).toBeCloseTo((2 * 0.5) / 299.5, 12);
     const scene = new THREE.Scene();
     const sil = createMoonRimSil(scene);
     const cam = new THREE.PerspectiveCamera(25, 1, 0.5, 300);

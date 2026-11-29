@@ -248,3 +248,24 @@ mondseitigerAnteil 0.679, nearWhiteDelta 0, bandWidthMaxPx 1.09,
 areaFractionMax 0.0372, Renderer RPL-S iGPU, 0 errors. Eigene Sichtprüfung
 Laterne 4x: Glas-Paneel sauber (Diagonale weg), Fuß-Blobs entfernt, Stammlinie
 = echte Silhouetten-Kante. Suite 4014/4014, tsc rc=0, Full-Build rc=0.
+
+### K7-Abnahme Runde 2: art-director FAIL, Note 3 — Fixes Runde 3
+
+Befunde Runde 2: Glas/Glow sauber (kalte Linien WEG), kein Fill, Bandbreite
+hart — aber (a) Rest-„Blobs“ am Laternenfuß (2 Flecken + 1 Dash), (b) Crops
+Zeilen Krone/Zaun zeigten leeren Himmel.
+
+**Fixes:** Crop-Regionen von art-director übernommen (absolut im SBS, vorher =
+Box−1280) + Fuß-Einzelnachweis als 5. Reihe. Fuß: Tiefen-Bias 0.25→0.5 m,
+sockelnaher Fade NEU (`MOON_RIM_SIL_GROUND_FADE_M` 0.02→0.05→0.12 m,
+`vBaseY` aus der Instanz-Matrix — terrainunabhängig; Mond-Rim als Top-Light-
+Effekt klingt am Bodenkontakt aus). Befund-Pixel-Diff (R13): die verbleibenden
+3 kleinen Flecken (d 26–147 bei 1925–1955/655–680) sind **Rim-Beiträge an der
+rechtem unteren Silhouetten-Ecke** des Sockels — das Rim läuft um die Ecke und
+wirkt wegen der schwarzen Lamelle „abgelöst“; kein Hull-Durchgriff mehr
+(Bias/Fade greifen dort nicht, weil die Fragments über 0.12 m über der
+Sockellinie bzw. gegen weiter hinten liegenden Boden liegen).
+
+**Probe R13: ALLE 7 Tore PASS** — rimPx 2672, coolnessMean 56.43,
+mondseitigerAnteil 0.706, nearWhiteDelta 0, bandWidthMaxPx 0.94,
+areaFractionMax 0.0319, iGPU RPL-S, 0 errors. Suite + tsc grün.
