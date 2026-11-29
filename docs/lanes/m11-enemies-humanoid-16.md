@@ -40,7 +40,8 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 4 | imp | 20261129-012900-imp-fdec | done | 255 s | 281 |
 | 5 | skeleton | 20261129-013422-skeleton-4930 | done | 233 s | 285 |
 | 6 | ghoul | 20261129-015604-ghoul-e0b1 | done | 237 s | 276 |
-| 7 | wraith | 20261129-020040-wraith-3304 (Versuch 2) | running | — | — |
+| 7 | wraith | 20261129-020040-wraith-3304 (Versuch 2) | done | 294 s | 278 |
+| 8 | banshee | 20261129-020628-banshee-5696 | submitted | — | — |
 
 Duplikat-Abstimmung 02:02Z: Versuch 2 lebt und hat wraith-3304 19 s vor Versuch 1 submitted. Versuch 1 hat das eigene
 Duplikat wraith-9044 aus der Queue entfernt; wraith-3304 läuft. **Abstimmung ab hier:** Vor jedem Submit frisch Queue-Check
@@ -73,6 +74,7 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 |---|---|---|---|
 | bogzombie | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Silhouette/Licht ok, ABER: 1-px-Speckles im Stoff, Familienfarbe olivbraun fehlt (Grau-Blau-Histogramm), Gesichter in Seitenansicht verschmiert. Rezept-Korrektur: olivbraune Haut, Augen in Profil lesbar, Speckles-Klausel positiv ersetzt („large smooth flat shaded areas, dither only as transition bands"). Belege: `~/games/.evidence/m11-enemies-humanoid-16/bogzombie/` |
 | imp | 2/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur committet) | Silhouette/Walk/v1-Sprung ok, ABER: 1-px-Stipple-Speckles auf Arm/Bein/Wange (R1C1, R3C3), Gesicht in Seitenansicht unlesbar (Sporn-Blobs, Auge verschmiert), Flügel-Farbe springt schiefergrau↔rotbraun (R1–3 vs R4–7), schwebende Kralle R1C1. Urteil art-director 01:4xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/imp/`. **2. Urteil (Versuch 3, art-director 01:47Z):** bestätigt FAIL 2/5 — Speckles (R1F1/R3/R7), Flügel NICHT gefaltet (R4–6 ausgebreitet), Auge in Seitenansicht zu hell, Stirn-Punkt + Rücken-Kugel. Rezept-Korrektur in `imp.json` committet: Speckles-Null-Klausel, dunkles Auge pro Seite + Highlight, Flügel gefaltet in ALLEN Frames + konsistente Membranfarbe, Stirn glatt, Stummel-Schwanz nahtlos. |
+| ghoul | 3/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur dann) | Licht/Silhouette/Walk/v1 ok, Hauptdefekt: Einzelpixel-Stipple auf Flächen (R1S2, R2S3), Kopf-Flecken-Kanten aufgelöst, R5/R6 dünne Ausläufer. Urteil art-director 02:0xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/ghoul/` |
 | knight | 2/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur dann) | Silhouette/Licht/Walk/Schild-ok, ABER: offener Helm mit Gesicht statt geschlossenem Visor + blauer Augspalt (R1/2/8), Speckles im Gesicht/Schild, seitliche Visor-Spitze + freischwebendes Händchen (R3 F1–F2). Urteil art-director 01:3xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/knight/` |
 | cultist | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Render 00:42Z nutzte noch das ALTE Rezept (Korrektur 8f6d86ff kam danach). Gut: Silhouette, Kapuze ohne Kegel, Sigil-Stickerei, Walk 8×8, Normal-Map. Muss: (1) Gesicht in W-Reihe unlesbar (Hood verschluckt Profil, kein Auge) — bogzombie-Fehlerklasse; (2) grüne Fremdfarben-Pixel (Reihe 2/7, Palettenbruch); (3) Speckle auf Robenflächen + gestippte Borte; (4) Gesichts-Stipple. Nachbessern: Violettanteil zu schwach (liest sich grau-navy). Rezept-Korrektur (r3-konform, positiv): Profil-Klausel („cowl opening turns with the head, eye + nose profile clearly visible"), Palette strikt violett-navy/amber/blaugrau, Violett in Mid-/Schattenton angehoben. Belege: `~/games/.evidence/m11-enemies-humanoid-16/cultist/`, Urteil art-director 01:1xZ. |
 
