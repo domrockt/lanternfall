@@ -82,7 +82,28 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 
 ## K4 — Bilanz (Karte #15940)
 
-(offen)
+Noten-Tabelle 16/16 (Stand: laufend ergänzt):
+
+| Typ | 1. Pass | 2. Pass (Re-Render) | Endnote |
+|---|---|---|---|
+| bogzombie | FAIL 3/5 (Speckles, olivbraun fehlt, Profil-Gesicht) | offen | — |
+| cultist | FAIL 3/5 (Profil-Gesicht, Fremdfarben, Speckles, Violett zu schwach) | offen | — |
+| knight | FAIL 2/5 (offener Helm statt Visor, Speckles, freischwebendes Händchen) | offen | — |
+| imp | FAIL 2/5 (Speckles, Flügel nicht gefaltet, Profil-Auge) | offen | — |
+| skeleton | FAIL 3/5 (Speckles Knochen, Profil, Rippen mottelig) | offen | — |
+| ghoul | FAIL 3/5 (Stipple, Patch-Kanten, Ausläufer) | offen | — |
+| wraith | läuft | — | — |
+| banshee | submitted 02:06Z | — | — |
+| witchling | geplant | — | — |
+| lich | geplant | — | — |
+| voidcaller | geplant | — | — |
+| scarecrow | geplant | — | — |
+| golem | geplant | — | — |
+| gargoyle | geplant | — | — |
+| harpy | geplant | — | — |
+| abom | geplant | — | — |
+
+(offen: Bilanz + offene Punkte nach Lane-Abschluss)
 
 **Übernahme Versuch 3 (01:48Z) → Rückzug Versuch 3 (02:10Z):** Versuch-1-Session ist LEBEND (andere Sandbox, daher nicht in
 dieser Prozessliste): Commit-Kadenz 697d8618 (01:44) → 1475c364 (01:59) → bf73700e (02:04) → banshee-5696 submit (02:06)
