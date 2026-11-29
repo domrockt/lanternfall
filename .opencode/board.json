@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16676,
+  "next": 16721,
   "cards": [
     {
       "id": 1,
@@ -25402,6 +25402,85 @@
       "notes": [],
       "created": "2026-11-29T01:27:58Z",
       "updated": "2026-11-29T01:27:58Z"
+    },
+    {
+      "id": 16716,
+      "title": "m11-proc-anim-toad-polish K1: Rezept-Fix Passing-Winkel + Schattenseite",
+      "description": "toad-prop.json: legPhase-Passing-Winkel ±4° → ±6–7°; Schattenseiten-Farben klar vom Bodenton trennen. Ziel-Delta + Farbtafel Vorher/Nachher im Lane-Doc. AK: nur toad-prop.json geändert, bog-rat-prop.json bitgleich, Winkel ≥ ±6°.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T02:19:44Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-proc-anim-toad-polish übernommen (Lead 02:10Z, Restpunkte quadrupede K5)."
+        },
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "doing → review: Commit 3bfe6d5c: legAnglesDeg f1/f3 ±4→±7, Sprungfuesserei mossNight→mossDark. 21/21 Lane-Tests, tsc gruen. Abnahme-Beleg folgt in K4."
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16717,
+      "title": "m11-proc-anim-toad-polish K2: Probe neu rendern (toad-Frames)",
+      "description": "scripts/m11-proc-anim-quadruped-probe.mjs: Kontroll-Frames + GIF unter shots/m11-proc-anim-toad-*, iGPU-Renderer-String (kein SwiftShader), 0 JS-Fehler; bog-rat-Frames unverändert.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T02:25:27Z",
+          "by": "build",
+          "text": "todo → doing: Probe-Umbau: toad-Belege unter eigenem Prefix m11-proc-anim-toad-* / Evidence-Lane-Ordner; bog_rat-Pfade unveraendert, PROBE_ONLY-Filter."
+        },
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "doing → review: Commits 62ec509f+60d3f25d: Probe toad-only, Nachher-Frames+GIF unter shots/abnahme/m11-proc-anim-toad-*. Renderer Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler. f1/f3-Differenz 1192→1962 px; alte quadruped-Shots bit-identisch."
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16718,
+      "title": "m11-proc-anim-toad-polish K3: Tests + tsc + build grün",
+      "description": "tests/bog-rat-toad-proc.test.ts an neue Winkel anpassen, 19+ Tests grün; tsc + build + Full-Suite rc=0, 0 neue Fehler.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "todo → review: Commit 181c4cd3: Suite 3016/3016 gruen (280 Files), tsc rc=0, build rc=0."
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16719,
+      "title": "m11-proc-anim-toad-polish K4: art-director Vorher/Nachher",
+      "description": "Ausgangsstand PASS 4,3/5. Ziel Note ≥ 4,5 bzw. PASS ohne 'Muss neu'. Urteil + Belegpfade im Lane-Doc.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "todo → doing: art-director Vorher/Nachher gestartet (Ausgangsstand 4,3/5)."
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16720,
+      "title": "m11-proc-anim-toad-polish K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-proc-anim-toad-polish.md: Befund, Änderung, Belege (Renderer-String, RGB-Delta Bodenton). .lane-done committen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:19:41Z"
     }
   ]
 }

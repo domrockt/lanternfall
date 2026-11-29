@@ -1,0 +1,21 @@
+# Lane m11-proc-anim-toad-polish — fertig 2026-11-29
+
+Mini-Fix-Job: beide nicht-blockierenden toad-Restpunkte aus Lane m11-proc-anim-quadrupede
+(K5, art-director 4,3/5) behoben. NUR toad — bog-rat-prop.json bit-identisch (git-Diff: keine Änderung).
+
+1. Passing-Posen toad ±4° → ±7° (Klassenkonvention wie bog_rat): AE f1↔f3 1 192 → 1 962 px (+65 %).
+2. Schattenseite: Sprungfüsse mossNight #16261E → mossDark #22382A; ΔRGB zu Bodenton
+   nightDeep #0A0E16: Lichtseite 28.0 → 52.3, Toon-Schattenstufe 9.1 → 19.0 (Zahlen + Farbtafel im Lane-Doc).
+
+Belege: shots/abnahme/m11-proc-anim-toad-toad-frame-{0..3}.png + .gif (Nachher),
+m11-proc-anim-quadruped-toad-* (Vorher, bit-identisch), Evidence-JSON unter
+~/games/.evidence/m11-proc-anim-toad-polish/ — Renderer ANGLE Mesa Intel RPL-S iGPU
+(kein SwiftShader), 0 JS-Fehler, Palette-Snap 32 Farben.
+
+Verifikation: tests/bog-rat-toad-proc.test.ts 21/21 (2 neue Guards ±7° / mossDark),
+Full-Suite 3016/3016, tsc rc=0, build rc=0.
+Abnahme: art-director PASS 4,5/5 (kein Muss-neu); verbleibender Hinweis Körper-Schattenflanke
+nach Snap ≈ Bodenton = Klassen-Effekt, Hebel Rim/Nebel im Spiel-Layout (Bedarf im Lane-Doc).
+
+Karten: #16716–#16720, Commits 3bfe6d5c, 62ec509f, 60d3f25d, 181c4cd3, 0863b086 (+ dieser).
+Doku: docs/lanes/m11-proc-anim-toad-polish.md
