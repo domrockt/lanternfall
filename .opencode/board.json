@@ -27774,25 +27774,36 @@
       "id": 18010,
       "title": "m11-render3d-props-dist-404 K4: Nachher-Probe — 0 Asset-404s, Fallback 0, bitgleicher Phaser-Output",
       "description": "Nachher-Lauf der K1-Probe: 0 HTTP-404s, propsStatus.glbInstances > 0, fallbackInstances = 0, echte Schmiede-Requisiten im Dist-Shot 960x540 (shots/abnahme/m11-render3d-props-dist-404-after-960x540.png, Sichtprüfung). Phaser-Entry bitgleich: Manifest-Vergleich before/after aus den Probe-JSONs (Stempel-Normierung, Dateiliste+Hashes). AK: 0 fehlende Assets, Fallback 0, Manifest identisch, Renderer-String iGPU.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T06:32:03Z",
           "by": "build",
           "text": "todo → doing: K4 Nachher-Probe: gleiche K1-Probe nach Fix — erwartet 0 Asset-404s, fallbackInstances 0, glbInstances > 0; Phaser-Manifest bitgleich gegen before.json; Abnahme-Shot 960x540 nach shots/abnahme/."
+        },
+        {
+          "at": "2026-11-29T06:39:09Z",
+          "by": "build",
+          "text": "doing → review: K4 committed (e4ea361b): Nachher-Probe 0 Asset-404s, failed=0, loaded=6/6 gebundene Rezepte (glbInstances 51), fallbackInstances 78 = ruin_fence/ruin_wall (ohne GLB-Bindung, Design — props-bind-Test gepinnt), Phaser-Output bitgleich 48/48 nach Stamp-/Asset-Ref-Normierung, Renderer Mesa Intel RPL-S. Abnahme-Shot shots/abnahme/m11-render3d-props-dist-404-after-960x540.png gesichtet: GLB-Baum + Leuchtpilze statt Kloetze (tris 34.8k -> 182.7k). Suite 309/3294 grün."
         }
       ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:32:03Z"
+      "updated": "2026-11-29T06:39:09Z"
     },
     {
       "id": 18011,
       "title": "m11-render3d-props-dist-404 K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-props-dist-404.md (Befund, Fix, Vorher/Nachher, Belegpfade, Grenzen) + .lane-done im Worktree-Root. AK: Suite+tsc+build grün, alle Karten-Commits mit Präfix M6-m11-render3d-props-dist-404, .lane-done committed.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T06:39:09Z",
+          "by": "build",
+          "text": "todo → doing: K5: Lane-Doku + .lane-done."
+        }
+      ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:25:29Z"
+      "updated": "2026-11-29T06:39:09Z"
     }
   ]
 }

@@ -1,0 +1,27 @@
+# Lane m11-render3d-props-dist-404 — abgeschlossen (2026-11-29)
+
+Befund: Prop-GLBs 404ten im Dist-Build (dist/render3d), alle gebundenen
+Schmiede-Requisiten liefen auf Fallback-Instanzen (Fallback 105).
+Ursache: GLBs liegen nicht im Repo (nur ~/.assetforge/done), der zweite
+Build-Pass bediente /v2/props nicht.
+
+Fix (nur vite.config.ts): zweiter Pass kopiert die 6 geladenen Rezepte
+(4x PROP_GLB_BINDINGS + 2 Proto-Extras, neuester Schmiede-Job gewinnt) nach
+dist/v2/props (Server-Root, PROP_BASE_URL absolut). Forge fehlt → stiller Skip.
+src/** unberührt.
+
+Messwerte (Probe scripts/m11-render3d-dist-probe.mjs, Belege
+~/games/.evidence/m11-render3d-props-dist-404/):
+- Vorher: 6x HTTP-404 /v2/props/*.glb, failed 6, glbInstances 0, fallbackInstances 105
+- Nachher: 0 HTTP-404s, failed 0, loaded 6/6, glbInstances 51,
+  fallbackInstances 78 (nur ruin_fence/ruin_wall — kein GLB vorgesehen, Design)
+- Phaser-Output bitgleich 48/48 (Stamp-/Asset-Ref-Normierung, Muster build-entry)
+- Renderer Mesa Intel RPL-S (iGPU, kein SwiftShader)
+- Abnahme-Shot shots/abnahme/m11-render3d-props-dist-404-after-960x540.png:
+  echte Schmiede-Requisiten (tris 34.8k -> 182.7k)
+
+Gates: npm run build rc=0, tsc rc=0, Suite 309 Dateien / 3294 Tests grün,
+Guard-Test tests/render3d-dist-assets.test.ts 5/5.
+
+Karten: #18007-#18011 (K1 Vorher-Probe, K2 Fix, K3 Guard, K4 Nachher,
+K5 Doku). Commits: 0a26dc01, 302d21b7, f32f75d2, e4ea361b + dieser.
