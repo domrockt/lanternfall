@@ -18,6 +18,17 @@
     4,
     "mirror(2)"
   ],
-  "herleitung": "8x8-Kontaktbogen der Humanoid-16-Schmiede (840px-Zellen, ~/games/.evidence/m11-enemies-humanoid-16-r2/bogzombie/bogzombie_contact.png bzw. m11-enemies-humanoid-16/), Zelle mit 48px-Inset gecroppt (gegen Zellüberlauf), Mitchell auf 128px verkleinert; cell96-FIX (m11-atlas-cell96): Mitchell-Downscale (B=C=1/3) 512²->384² (Zellen 128px->96px) aus der abgenommenen 512²-Ableitung; 840px-Kontaktbögen sind 3×-Upsamples der ~277px-Rohrenders (keine Mehrinformation gegenüber dem validierten Sheet), Framing/Inset/Spiegelung unverändert",
-  "worldHeightHinweis": "Heuristik (keine Höhen-Tabelle in assets/recipes) — art-director-Abnahme K5 validiert Lesbarkeit/relative Größe"
+  "herleitung": "8x8-Kontaktbogen der Humanoid-16-Schmiede (840px-Zellen, ~/games/.evidence/m11-enemies-humanoid-16-r2/bogzombie/bogzombie_contact.png bzw. m11-enemies-humanoid-16/), Zelle mit 48px-Inset gecroppt (gegen Zellüberlauf), Mitchell auf 128px verkleinert; cell96-FIX (m11-atlas-cell96): Mitchell-Downscale (B=C=1/3) 512²->384² (Zellen 128px->96px) aus der abgenommenen 512²-Ableitung; 840px-Kontaktbögen sind 3×-Upsamples der ~277px-Rohrenders (keine Mehrinformation gegenüber dem validierten Sheet), Framing/Inset/Spiegelung unverändert REBIND (m11-render3d-humanoid16-rebind): Zellen neu aus der repost-Albedo des done-Dirs abgeleitet (adaptive Palette, 284px-Zellen, 16px-Inset = 48px Kontakt-Aequivalent, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, 512²->384² LANCZOS; Pillow 13 hat keinen Mitchell-Resampler, Gegenprobe gegen das alte Bake im RMSE-Rauschen).",
+  "worldHeightHinweis": "Heuristik (keine Höhen-Tabelle in assets/recipes) — art-director-Abnahme K5 validiert Lesbarkeit/relative Größe",
+  "quelle": {
+    "doneDir": "20261129-033716-bogzombie-553f",
+    "albedo": "bogzombie_albedo.png",
+    "albedoSha256_16": "440cadf0e9005735",
+    "albedoMtime": 1795945027.1043334,
+    "repost": {
+      "at": "2026-11-29",
+      "snap": "adaptive (40 colours per figure, ink outline)",
+      "old": "<name>_v1pal_*"
+    }
+  }
 }
