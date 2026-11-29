@@ -643,13 +643,15 @@ export function mushroomMirrorAt(
  * Silhouette der Halme, von der Wasserlinie zur Kamera gezogen — die Spiegelung
  * des Halm-Tops liegt bei t = camY/(camY+h) auf der Linie Kamera→Horst) mit
  * einzelnen hellen Glint-Flecken (Mond-Kante der Spitzen, deterministischer
- * Zell-Hash). Bewusst SPARSAM: nur ein Teilsatz der Horste spiegelt
- * (REED_MIRROR_MAX), die Akzente bleiben schmal (REED_MIRROR_WIDTH_FACTOR).
+ * Zell-Hash). Die Silhouette mischt Richtung uDeepCol·0.85 (night) — die Halme
+ * sind dunkler als das Wasser (Messung: mossDark wäre heller). Bewusst
+ * SPARSAM: nur ein Teilsatz der Horste spiegelt (REED_MIRROR_MAX), die
+ * Akzente bleiben schmal (REED_MIRROR_WIDTH_FACTOR).
  */
 export const REED_MIRROR_MAX = 16;
 /** Strich-Breite als Anteil der Horst-Breite (schmal, art-director-Punkt). */
 export const REED_MIRROR_WIDTH_FACTOR = 0.35;
-/** Mix-Gain der Silhouette Richtung uReedCol (dunkel). */
+/** Mix-Gain der Silhouette Richtung uDeepCol·0.85 (night — dunkler als Wasser). */
 export const REED_MIRROR_MIX = 0.5;
 /** Mix-Gain der Glint-Flecken Richtung uGlintCol. */
 export const REED_MIRROR_GLEAM = 0.28;
@@ -1266,7 +1268,7 @@ void main() {
     }
   }
   float reedOn = step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
-  col = mix(col, uReedCol, reedSil * reedOn * ${REED_MIRROR_MIX.toFixed(2)});
+  col = mix(col, uDeepCol * 0.85, reedSil * reedOn * ${REED_MIRROR_MIX.toFixed(2)});
   col += uGlintCol * reedFleck * reedOn * ${REED_MIRROR_GLEAM.toFixed(2)};
   gl_FragColor = vec4(col, 1.0);
 }
