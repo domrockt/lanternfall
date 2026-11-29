@@ -30036,7 +30036,7 @@
       "id": 18950,
       "title": "m11-render3d-post-tsec K1: post.ts-Signatur render(scene, camera, tSec?) + Wanduhr-Fallback",
       "description": "Optionaler Parameter tSec im Composite-Uniform uTime. AK: tsc rc=0; ohne Argument exakt bisherige Wanduhr (kein Verhalten-Change); tSec=0 bleibt 0 (kein Fallback).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:18:42Z",
@@ -30047,10 +30047,15 @@
           "at": "2026-11-29T09:19:58Z",
           "by": "build",
           "text": "doing → review: K1 commit 6c03c70e: Signatur render(scene, camera, tSec?) + resolvePostTimeSeconds (tSec ?? Wanduhr, 0 bleibt 0). tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T09:34:55Z",
+          "by": "build",
+          "text": "review → done: done: reviewer PASS (alle 4 Karten, ein Review über 288bf062..HEAD). K1 commit 6c03c70e + Fix 1ed65123. Belege: tsc rc=0, 14/14 Tests, Probe rc=0."
         }
       ],
       "created": "2026-11-29T09:18:39Z",
-      "updated": "2026-11-29T09:19:58Z"
+      "updated": "2026-11-29T09:34:55Z"
     },
     {
       "id": 18951,
