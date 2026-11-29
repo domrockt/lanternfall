@@ -1,0 +1,28 @@
+# Lane m11-render3d-mocksim-entry-fallback — done (2026-11-29, Versuch 1 Fortsetzung)
+
+Umsetzung des K4-Vorschlags 1+3 der Lane m11-render3d-mocksim-exit: der stille
+Mock-Fallback im 3D-Entry ist entfernt.
+
+- K1 #20062 (Commit ebdd8eab): main.ts hat keinen `injected ?? createMockSource()`
+  mehr — Quellen-Gate: `injected ?? debugCreateMockSource()` NUR hinter `?mock=1`,
+  sonst harter throw („Entry verweigert den Start“); Boot-Gate verweigert Start
+  ohne `?sim=bind`/`?mock=1`; Mock-Sonderpfade (Anker-Shift, Demo-HUD, Props)
+  kind-basiert (`kind === "mock"`) statt `!injected` — Verhalten bitgleich zum
+  alten Fallback-Pfad.
+- K2 #20063 (Commit 409f60de): Pins mitgezogen — sim-bind Debug-Gate-Pin,
+  mocksim-exit Pin 3: deprecated createMockSource-Whitelist in src/render3d
+  GELEERT, debugCreateMockSource nur main.ts/exakt 1 Stelle.
+- K3 #20064 (Commit 419a4695): Label „MOCK (fallback)“ → „MOCK (debug)“
+  (mockSim.ts, Request-Zeile in .dispatch/requests.md, Datei war unbeansprucht).
+- K4 #20065 (Commit ac8ac82b): Probe rc=0 (statisch + Browser + 4 Suiten),
+  Build rc=0, tsc rc=0, 42/42 Tests grün, Reviewer PASS.
+
+Belege: ~/games/.evidence/m11-render3d-mocksim-entry-fallback/probe-k4-abnahme.json
+- iGPU: ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — kein SwiftShader.
+- ?sim=bind: kind=sim, REAL (bound, seed=90210), injected=true, count=1024, 0 JS-Fehler
+  (simSource.ts/src/sim/* unberührt → echter Sim-Pfad bitgleich).
+- ?mock=1: kind=mock, „MOCK (debug) seed=1337“. Ohne Parameter: Boot-throw „Keine
+  Quelle beim Boot“ — der Entry startet nicht mehr still auf dem Mock.
+
+Doku: docs/lanes/m11-render3d-mocksim-entry-fallback.md (geht beim Merge in GAME.md).
+Probe-Skript: scripts/m11-mocksim-entry-probe.mjs (kein flock, keine FPS-Messung).
