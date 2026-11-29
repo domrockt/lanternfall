@@ -30,7 +30,10 @@ import { makeShadowTexture } from "./sprites";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { createSimBindSource } from "./simSource";
-import { BillboardLayer, FIGURE_SHEET_SOURCES, patchMiraBootSalmon } from "./billboards";
+import { BillboardLayer, FIGURE_SHEET_SOURCES } from "./billboards";
+// Restpunkt-1-Patch (Lane m11-render3d-hero-salmon-bind, K2): nur KONSUMIERT —
+// an billboards.ts wird nichts geändert (fremd geclaimed).
+import { patchMiraBootSalmon } from "./billboards";
 
 // ---------------------------------------------------------------------------
 // Rein logischer Kern (three-frei, Test K3/K4)
