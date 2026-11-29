@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21749,
+  "next": 21769,
   "cards": [
     {
       "id": 1,
@@ -35994,11 +35994,17 @@
       "id": 21748,
       "title": "Merge m11-render3d-tuerkis-korridor Fix: WISP-K2-Blöcke in lights.ts rekonstruieren",
       "description": "AK: Der Merge (053b161e) + Rebase (-X ours) hatten die WISP-Definitionen (Konstanten, GLSL-Wrap finaler K3-Stand, Rig-Felder, Konstruktor-Lichter, patchWispReaction + Call-Site) aus lights.ts verworfen — Referenzen ohne Definitionen. AK: tsc rc=0, gepinnte Tests tests/render3d-tuerkis-korridor.test.ts + tests/render3d-props-farben.test.ts grün (0x59ffe6 / Intensität 0,9), Full-Suite + Build rc=0.",
-      "column": "doing",
+      "column": "done",
       "assignee": "merge",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:42:13Z",
+          "by": "build",
+          "text": "doing → done: Merge-Fix erledigt: WISP-Blöcke (finaler K3-Stand) in lights.ts rekonstruiert, Commit 89d6db39; tsc rc=0, gepinnte Tests 21/21, Full-Suite 388 Files/4083 grün, Build rc=0; Probe --gate rc=0 (ground 6,43 %, RPL-S), 0 JS-Fehler."
+        }
+      ],
       "created": "2026-11-29T16:40:09Z",
-      "updated": "2026-11-29T16:40:09Z"
+      "updated": "2026-11-29T16:42:13Z"
     }
   ]
 }
