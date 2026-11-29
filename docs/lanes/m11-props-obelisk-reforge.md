@@ -37,7 +37,22 @@ ohne neue Information.
 
 | Versuch | Job-ID | Status | clean (tilt / Platte entfernt / tris) | art-director | Urteil |
 |---------|--------|--------|----------------------------------------|--------------|--------|
-| 1 | 20261129-033630-ruinen-obelisk-2bc4 | submitted 03:36Z | — | — | — |
+| 1 | 20261129-033630-ruinen-obelisk-2bc4 | done 03:41Z (269 s) | 33,3° korrigiert / 262 Flächen / 1238 (≤1500 OK) | läuft (#17040) | — |
+
+## Versuch 1 — Messwerte (03:41Z)
+
+- **Clean-Export griff**: `result.json` → `clean: [{prop: "ruinen-obelisk", tilt_fixed_deg: 33.3, plate_faces_removed: 262, tris: 1238}]`.
+  Der alte Defekt (Kippung) wurde im Export korrigiert — der 33,3°-Wert ist die korrigierte Ausgangskippung, nicht die Rest-Kippung.
+- **GLB-Geometrie geparst** (Beleg `versuch1_result.json` + Analyse in der Evidence): 1 Mesh (`RETOPO`), 1448 Verts /
+  1238 Dreiecke, POSITION bbox X[−0,475; 0,475] Y[0; 0,844] Z[−0,48; 0,48] → Footprint exakt Sockel, Y ab 0,
+  **keine Geometrie außerhalb des Sockels** → keine Bodenebene/Platte im GLB (Abnahmekriterium 2 asset-seitig erfüllt).
+- **Kontaktbogen**: 4 Ansichten, Obelisk in allen senkrecht, Sockel massiv und plan aufgesetzt
+  (`versuch1_contact_3x.png`, `versuch1_base_zoom_4x.png`).
+- **Restbefund im Kontakt-PNG (nicht im GLB)**: ~143 isolierte 2–4-px-Boden-Specks in Raute um den Sockel
+  (Komponenten-Analyse: 4 Haupt-Objekte ~3800 px, 143 Specks 2–4 px, Ausdehnung ±0,83 Modelleinheiten >
+  GLB-bbox ±0,475). Gegenproben: mauer-fragment c7e7 (pre-restart, prop) 0 Specks; harpy b2c3 / gargoyle 2561
+  (post-restart, Charaktere) 0 Specks → job-spezifisches Kontaktbogen-Render-Artefakt, nicht Asset-Inhalt.
+  GLB ist der Deliverable (Bindung über src/render3d/*); art-director entscheidet über Urteil/Caveat (#17040).
 
 ## Belege
 

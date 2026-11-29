@@ -25939,25 +25939,36 @@
       "id": 17039,
       "title": "m11-props-obelisk-reforge K1: Schmiede-Versuch mit Clean-Export (Kontakt­bogen + Tilt-Beleg)",
       "description": "Rezept c3b4 unverändert als Basis (px 512, finish 1500). EIN submit ruinen-obelisk. Abnahme: Job done, Kontaktbogen 4 Ansichten unter shots/m11-props-obelisk-reforge-*, result.json clean.tilt_fixed_deg < 2°, tris ≤ 1500, keine Bodenebene (Zoom-Beleg). Belege nach ~/games/.evidence/m11-props-obelisk-reforge/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T03:36:30Z",
           "by": "build",
           "text": "todo → doing: Rezept c3b4 unverändert übernommen; submit folgt sofort."
+        },
+        {
+          "at": "2026-11-29T03:47:59Z",
+          "by": "build",
+          "text": "doing → review: Schmiede-Job 20261129-033630-ruinen-obelisk-2bc4 done 269s. clean: tilt_fixed_deg 33,3 korrigiert, plate_faces_removed 262, tris 1238/1500. GLB-Geometrie verifiziert (bbox ±0,475 = Sockel, Y ab 0, keine Platte). Kontaktbogen 4 Ansichten senkrecht. Belege ~/games/.evidence/m11-props-obelisk-reforge/. Offen: ~143 2-4px Boden-Specks im Kontakt-PNG, GLB-frei -> art-director-Urteil in #17040."
         }
       ],
       "created": "2026-11-29T03:36:20Z",
-      "updated": "2026-11-29T03:36:30Z"
+      "updated": "2026-11-29T03:47:59Z"
     },
     {
       "id": 17040,
       "title": "m11-props-obelisk-reforge K2: art-director-Abnahme Note ≥ 4",
       "description": "art-director prüft den Kontaktbogen nach Leitfaden §6.4 (Note 1–5, PASS ab 4). FAIL → max. 3 Schmiede-Versuche gesamt, dann Eskalation an Lead.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T03:47:59Z",
+          "by": "build",
+          "text": "todo → doing: art-director-Abnahme gestartet (Belege + GLB-Messwerte uebergeben)."
+        }
+      ],
       "created": "2026-11-29T03:36:20Z",
-      "updated": "2026-11-29T03:36:20Z"
+      "updated": "2026-11-29T03:47:59Z"
     },
     {
       "id": 17041,
