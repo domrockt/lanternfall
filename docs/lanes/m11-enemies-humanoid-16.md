@@ -49,10 +49,10 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 13 | golem | 20261129-025909-golem-8bc3 (Live-Session) | done | 332 s | 316 |
 | 14 | gargoyle | 20261129-030525-gargoyle-2561 (Live-Session) | done | 357 s | 282 |
 | 15 | harpy | 20261129-031142-harpy-5d2f → Retry 20261129-031550-harpy-b2c3 | done | 229 s | 274 |
-| 16 | abom | 2× NOT_ANIMATED (2f67, d481) → Retry 20261129-033645-abom-8405 mit ogre-Rezept (c0e073d0) | submitted | — | — |
 
 harpy-5d2f FAILED (NOT_ANIMATED: Auto-Rig hat die gefiederte Figur nicht animiert, Schritte bis 'rigged' fertig) —
 ein Retry mit unverändertem Rezept (Submit-Disziplin) lief erfolgreich: b2c3.
+abom-8405 (dieser Versuch, 03:36:45Z) war ein Duplikat zu 6c58 (03:31:30Z) und wurde aus der Queue entfernt — 6c58 gewinnt.
 | 16 | abom | 20261129-032129-abom-2f67 (Versuch 2) + 20261129-032637-abom-d481 (Live-Session) | FAILED 2× NOT_ANIMATED → Rezept-Fix (#15939: „humanoid ogre" statt „abomination", 2x-Skalierung gestrichen) → Retry 20261129-033130-abom-6c58 done | 263 s | 334 |
 
 **1. Pass abgeschlossen (03:37Z): 16/16 done-Belege** (`~/games/.assetforge/done/<id>/`, Kopien in `~/games/.evidence/m11-enemies-humanoid-16/<typ>/`).
