@@ -931,6 +931,8 @@ export interface LevelupPanelFields {
   offers: Offer[];
   /** Sekunden seit Level-Up (Timeout-Vertrag). */
   elapsed_s: number;
+  /** Fokussierte Karte (v1: selected, Start 0) — goldene Kartenfassung. */
+  focusIndex?: number;
 }
 
 /**
@@ -1097,6 +1099,8 @@ export interface LevelupPanelCard {
   slot: AnchorBox;
   icon: AnchorBox;
   divider: AnchorBox;
+  /** Karte fokussiert (v1 highlight: goldene Fassung, Start Karte 0). */
+  focused: boolean;
   number: { text: string; x: number; y: number };
   name: { text: string; x: number; y: number };
   level: { text: string; x: number; y: number };
@@ -1152,6 +1156,7 @@ export function levelupPanelViewModel(
     y: height - 14,
   };
   const wrapChars = Math.max(16, Math.floor((cardW - 10) / 6));
+  const focusIndex = Math.max(0, Math.min(fields.offers.length - 1, fields.focusIndex ?? 0));
   const cards: LevelupPanelCard[] = [];
   const boxes: Record<string, AnchorBox> = {
     frame,
@@ -1186,7 +1191,7 @@ export function levelupPanelViewModel(
     const desc = levelupWrapText(offer.description, wrapChars).map((line, li) => ({
       text: line, x: textX, y: LEVELUP_PANEL_DESC_Y + li * LEVELUP_PANEL_DESC_PITCH + oy,
     }));
-    cards.push({ index: i, card, slot, icon, divider, number: num, name, level, desc, gridKey: levelupOfferGridKey(offer.kind, offer.id) });
+    cards.push({ index: i, card, slot, icon, divider, focused: i === focusIndex, number: num, name, level, desc, gridKey: levelupOfferGridKey(offer.kind, offer.id) });
     boxes[`card-${i}`] = card;
     boxes[`slot-${i}`] = slot;
     boxes[`icon-${i}`] = icon;
@@ -1235,7 +1240,10 @@ export function planLevelupPanelOps(vm: LevelupPanelViewModel, cache: HudTextCac
   // Karten: nightMid + 2-px-nightSlate-Stroke, Slot nightDeep + ink-Stroke,
   // Icon über die SSOT-Atlas-Zelle, Trennlinie, Nummer/Name/Stufe/Beschreibung.
   for (const card of vm.cards) {
-    rect(card.card.x, card.card.y, card.card.w, card.card.h, C.nightSlate);
+    // Fokus (v1 highlight): fokussierte Karte goldene Fassung (amber),
+    // sonst nightSlate — art-director Nachbesserung 1 (Selektionszustand).
+    rect(card.card.x, card.card.y, card.card.w, card.card.h,
+      card.focused ? C.amber : C.nightSlate);
     rect(card.card.x + 2, card.card.y + 2, card.card.w - 4, card.card.h - 4, C.nightMid);
     rect(card.slot.x, card.slot.y, card.slot.w, card.slot.h, C.ink);
     rect(card.slot.x + 2, card.slot.y + 2, card.slot.w - 4, card.slot.h - 4, C.nightDeep);

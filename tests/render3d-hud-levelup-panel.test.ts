@@ -4,6 +4,7 @@ import {
   GLYPH_ADVANCE,
   GLYPH_H,
   LEVELUP_PANEL_CARD_GAP,
+  LEVELUP_PANEL_CARD_H,
   LEVELUP_PANEL_DEMO_VISIBLE_S,
   LEVELUP_PANEL_TIMEOUT_S,
   LEVELUP_PANEL_TITLE_SCALE,
@@ -20,6 +21,7 @@ import {
 } from "../src/render3d/hud";
 import { hudViewModel, type HudViewModel } from "../src/ui/hud";
 import { hudAnchorBoxes } from "../src/ui/hud-core";
+import { C } from "../src/palette";
 import { SIM_LEVELUP_EVENT_CAPACITY } from "../src/render3d/simSource";
 import { SIM_EVENT, SimEventRing } from "../src/sim/events";
 import { generateOffers } from "../src/logic/levelup";
@@ -219,6 +221,25 @@ describe("render3d-hud-levelup-panel: Glyphen ganzzahlig + crisp (K3)", () => {
     expect(vm.cards.length).toBe(3);
     expect(vm.cards[1].card.x - (vm.cards[0].card.x + vm.cards[0].card.w)).toBe(LEVELUP_PANEL_CARD_GAP);
     expect(vm.cards[2].card.x - (vm.cards[1].card.x + vm.cards[1].card.w)).toBe(LEVELUP_PANEL_CARD_GAP);
+  });
+
+  it("Selektionszustand (v1 highlight): Fokus startet auf Karte 0, goldene Fassung (amber)", () => {
+    const vm = levelupPanelViewModel(640, 360, demoLevelupPanelFields(5, 25)!);
+    expect(vm.cards[0].focused).toBe(true);
+    expect(vm.cards[1].focused).toBe(false);
+    expect(vm.cards[2].focused).toBe(false);
+    // focusIndex honorieren
+    const vm1 = levelupPanelViewModel(640, 360, { ...demoLevelupPanelFields(5, 25)!, focusIndex: 1 });
+    expect(vm1.cards[1].focused).toBe(true);
+    expect(vm1.cards[0].focused).toBe(false);
+    // Op: fokussierte Karte amber, unfokussierte nightSlate
+    const cache = createCache();
+    const ops = planLevelupPanelOps(vm1, cache);
+    const cardOps = ops.filter((o): o is Extract<typeof o, { kind: "rect" }> =>
+      o.kind === "rect" && o.h === LEVELUP_PANEL_CARD_H);
+    expect(cardOps[0].colorIndex).toBe(C.nightSlate);
+    expect(cardOps[1].colorIndex).toBe(C.amber);
+    expect(cardOps[2].colorIndex).toBe(C.nightSlate);
   });
 });
 
