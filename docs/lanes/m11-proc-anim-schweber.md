@@ -173,7 +173,27 @@ Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes ü
 - **Korrekturrunde 5 (Commit 3883f970 — AD-Vorschrift, nur Probe-Kamera): Pitch
   Richtung Runde 3 reduziert** (target h·0.75, eye 0.75+h·0.35, ≈ 3,5°) bei Zoom-out
   ×1,18 — Ranken unter der Masse sichtbar, Stirn + Schatten im Frame.
-- **art-director-Urteil (6. Runde / horror Framing+Ranken, 2026-11-29):**
+- **art-director-Urteil (6. Runde / horror Framing+Ranken, 2026-11-29): horror
+  FAIL — Ranken-Frage explizit als REZEPT-Frage beantwortet; wisp PASS 4,17
+  bestätigt.**
+  - Kamera am Ende ihrer Möglichkeiten: jede Pitch/Zoom-Lage, die Schatten + Stirn
+    komplett ins Frame holt, verdeckt die Ranken zu 60–80 %.
+  - **Wichtiger Nebenbefund:** mein Probe-Zylinder war basisverankert statt
+    prop-set-Mittelwert-Konvention (`offsetM` = Mitte) — deshalb rendereten die
+    Ranken mit nur 6–25 px, obwohl das Rezept (Unterende 0.73–0.85) 0.20–0.32 m
+    unter der Masse vorsah. Der AD entdeckte die Abweichung an den Ranken-Maßen.
+  - Rechnerisch (4+4+4)/3 = 4,0, aber (a) Schatten Frame 0 unten beschnitten
+    (y479, 40 px breit) und (c) Ranken-Kriterium nicht belegt → keine Abnahme.
+- **Korrekturrunde 6 (Commits a72f5d65, 2ebe0a11, 67e24c6e — AD-Vorschrift):**
+  1. Rezept horror: Ranken verlängert/gesenkt — Unterende y 0.62/0.65/0.60/0.55
+     (0.40–0.50 m unter der Masse-Unterkante), vordere Ranken z 0.32 VOR die
+     Masse-Front; Tri unverändert.
+  2. Probe: Zylinder auf prop-set-Mittelwert-Ankerung umgestellt (Konsistenz-Fix);
+     wisp kern-Offset 0.6 → 0.73 (identische Weltgeometrie wie PASS 4,17),
+     hoverM 0.73.
+  3. Kamera: Zoom ×1,25.
+  - Tests 11/11 grün, tsc grün.
+- **art-director-Urteil (7. Runde / Re-Abnahme nach Ranken-Rezept-Fix, 2026-11-29):**
   wird nach Eingang ergänzt.
 
 ## Offene Punkte
