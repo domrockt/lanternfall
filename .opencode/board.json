@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22727,
+  "next": 22731,
   "cards": [
     {
       "id": 1,
@@ -38314,6 +38314,57 @@
       ],
       "created": "2026-11-29T21:49:18Z",
       "updated": "2026-11-29T21:49:42Z"
+    },
+    {
+      "id": 22727,
+      "title": "m11-render3d-fx-kern-sat K1: Vorher-Beleg Probe (Kern-RGB/-Sat/Hue im Luma-Band)",
+      "description": "Probe scripts/m11-fx-kern-sat-probe.mjs (Muster m11-glow-tonung-probe, gefrorene Szene, fixes fx-dt/tSec): rendert frost/eternal_winter/soul_beacon + ember (Guard-Kontrolle), misst Kern-RGB/-Sat/-Hue im Luma-Band (0.42-0.72) + Near-White + fx-JS-p95. JSON nach ~/games/.evidence/m11-render3d-fx-kern-sat/, Vorher-Stills je Signatur. AK: before-JSON committed (Belegpfad in Lane-Doku), ember-Baseline sha256 notiert.",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T20:44:06Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe nach Muster m11-glow-tonung-probe, Vorher-Messung frost/eternal_winter/soul_beacon + ember-Guard."
+        },
+        {
+          "at": "2026-11-29T22:07:04+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #22727, Merge branch m11-render3d-fx-kern-sat (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T20:44:01Z",
+      "updated": "2026-11-29T20:44:06Z"
+    },
+    {
+      "id": 22728,
+      "title": "m11-render3d-fx-kern-sat K2: Kern-Sat frost/ew +8-10 % (Plan-/Tint-Hebel)",
+      "description": "Kern-Saturation frost + eternal_winter +8-10 % im Luma-Band ueber einen neuen per-Id-Tint-Hebel neben WEAPON_VFX_CORE_MIX (Mix-Tabelle/FX_GLOW_CHROMA bleiben an ihren Fremd-Pins, post.ts unberuehrt — K2/K3-Begruendung Vorgaenger-Lane). Anwendung am Quad-Farb-Slot (Slot-Farbe bleibt gepinnt), TS-Spiegel als Pure-Funktion. AK: npx tsc + gezielte Tests gruen, Commit.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-11-29T20:44:01Z",
+      "updated": "2026-11-29T20:44:01Z"
+    },
+    {
+      "id": 22729,
+      "title": "m11-render3d-fx-kern-sat K3: eternal_winter Kristallform + soul_beacon Hue ~180°",
+      "description": "eternal_winter: cloudIce-Maske (nur Form 4) von Kugel- zu Kristall-Facetten (Diamant-Metrik, GLSL + TS-Spiegel quadGlowMask, kein Struktur-Umbau, Splitter-Satelliten bleiben). soul_beacon: Hue-Tint ~+24° Richtung 180° (gleicher Tint-Hebel, plan-Farbe bleibt gepinnt). AK: evo-shape/fx-shapes/weapon-vfx-Pins gruen, tsc gruen, Commit.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-11-29T20:44:01Z",
+      "updated": "2026-11-29T20:44:01Z"
+    },
+    {
+      "id": 22730,
+      "title": "m11-render3d-fx-kern-sat K4: Test + Nachher-Probe + Kontaktbogen + Abnahme + lane-done",
+      "description": "tests/render3d-fx-kern-sat.test.ts pinnt die drei neuen Kern-Tint-Werte (TS-Spiegel) + ember-Guard (ember-Tint identitaet). Nachher-Probe belegt Kern-Sat-Anhebung frost/ew, Hue-Wechsel soul_beacon, ember bytegleich (sha256 vor/nach), Near-White <= 4.16 %, fx-JS-p95 ±5 %. Kontaktbogen 3 Signaturen vor/nach in shots/abnahme/m11-fx-kern-sat-*.png + art-director-Urteil (Ziel je >= 4/5, keine Uebersaettigung, Rangfolge stimmig). Lane-Doku + .lane-done. AK: npm run build + npm test gruen, art-director >= 4/5, .lane-done committed.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-11-29T20:44:01Z",
+      "updated": "2026-11-29T20:44:01Z"
     }
   ]
 }
