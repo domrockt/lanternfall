@@ -7,7 +7,7 @@
  */
 
 import type { PropSet } from "../../assets/world/prop-set";
-import { CELL_WALKABLE, CHUNK_SIZE, type ChunkTerrain } from "./terrain";
+import { CELL_WALKABLE, CELL_WATER, CHUNK_SIZE, type ChunkTerrain } from "./terrain";
 import { MAX_PROP_TRIANGLES, MAX_TREE_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY } from "../../assets/world/prop-set";
 
 /**
@@ -27,6 +27,8 @@ export interface PropInstance {
   rotDeg: number;
   /** Schatten nur, wenn Skalierte Höhe > SHADOW_HEIGHT_M (Leitfaden §7.2). */
   castsShadow?: boolean;
+  /** ID der Vignette, aus der die Instanz stammt (Karte 7; Streu: undefined). */
+  vignette?: string;
 }
 
 /** 32-Bit-Hash aus drei Werten → [0, 1). */
@@ -83,34 +85,101 @@ export function comparePropInstances(a: PropInstance, b: PropInstance): number {
   if (a.typeId !== b.typeId) return a.typeId < b.typeId ? -1 : 1;
   if (a.scale !== b.scale) return a.scale < b.scale ? -1 : 1;
   if (a.rotDeg !== b.rotDeg) return a.rotDeg < b.rotDeg ? -1 : 1;
+  const av = a.vignette ?? "";
+  const bv = b.vignette ?? "";
+  if (av !== bv) return av < bv ? -1 : 1;
   return 0;
 }
 
-export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropSet): PropInstance[] {
+export function placePropsForChunk(
+  chunk: ChunkTerrain,
+  seed: number,
+  set: PropSet,
+  opts?: InternalOptions,
+): PropInstance[] {
   const out: PropInstance[] = [];
   const ox = chunk.cx * CHUNK_SIZE;
   const oy = chunk.cy * CHUNK_SIZE;
 
-  let triLoad = 0; // Dreiecksload des gesamten Chunks über alle Rezepte (K2: PROP_TRIANGLE_BUDGET_PER_CHUNK).
+  // Vignetten-Optionen (Karte 7): ohne opts = Legacy-Pfad (keine freie Mitte,
+  // kein Gradient, keine Vignetten) → bestehende Aufrufe verhalten sich exakt wie zuvor.
+  const freeR = opts?.freeRadiusM ?? 0;
+  const spawnX = opts?.spawnX ?? 0;
+  const spawnY = opts?.spawnY ?? 0;
+  const gradient = opts?.scatterGradient === true;
+
+  // Abstands-Buchhaltung je Typ (Streuung + Vignetten-Member, nur dieser Chunk):
+  // hartes Mindestabstands-Kriterium 0.55·minSpacing wie im gepinnten Test.
+  const byType = new Map<string, Array<{ x: number; y: number }>>();
+
+  let triLoad = 0; // Dreiecksload des gesamten Chunks (K2: PROP_TRIANGLE_BUDGET_PER_CHUNK).
+  let vigCounts: Record<string, number> = {};
+
+  // Vignetten-Member ZUERST (Karte 7): sie sind die visuellen Anker und bekommen
+  // Priorität beim Dreiecks-Budget — die Streuung erhält das Rest-Budget und
+  // Rezept-Caps netto der Vignetten-Member. Caps bleiben hart (unten verrechnet).
+  if (opts?.vignettes) {
+    const vig = placeVignettesForChunk(chunk, seed, set, opts, out, byType, 0);
+    triLoad = vig.triLoad;
+    vigCounts = vig.countByType;
+  }
 
   for (const recipe of set.props) {
     const cellSize = Math.max(recipe.placement.minSpacingM, Math.sqrt((CHUNK_SIZE * CHUNK_SIZE) / Math.max(1, recipe.densityPerChunk)));
     const gridN = Math.ceil(CHUNK_SIZE / cellSize);
     // Erwartete Instanzen = densityPerChunk → Trefferwahrscheinlichkeit je Gitterzelle:
     const p = Math.min(1, recipe.densityPerChunk / (gridN * gridN));
-    // Dichte-Cap je Rezept/Chunk (K2): hartes, deterministisches Limit.
-    const cap = Math.max(1, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
+    // Dichte-Cap je Rezept/Chunk (K2): hartes, deterministisches Limit —
+    // Vignetten-Member desselben Typs in diesem Chunk zählen mit.
+    const cap = Math.max(0, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR) - (vigCounts[recipe.id] ?? 0));
     let accepted = 0;
     const seedT = (seed ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
 
     for (let j = 0; j < gridN && accepted < cap && out.length < MAX_PROPS_PER_CHUNK; j++) {
       for (let i = 0; i < gridN && accepted < cap && out.length < MAX_PROPS_PER_CHUNK; i++) {
-        if (hash3(i, j, seedT) >= p) continue;
+        // Effektive Trefferwahrscheinlichkeit: Dichte-Gradient nach außen (Karte 7).
+        let pEff = p;
+        const wx0 = ox + i * cellSize;
+        const wy0 = oy + j * cellSize;
+        if (gradient) {
+          const dx = wx0 - spawnX;
+          const dy = wy0 - spawnY;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          const t = Math.min(1, Math.max(0, (d - VIGNETTE_BAND_INNER_M) / (VIGNETTE_BAND_OUTER_M - VIGNETTE_BAND_INNER_M)));
+          pEff = p * (VIGNETTE_SCATTER_INNER + (VIGNETTE_SCATTER_EDGE - VIGNETTE_SCATTER_INNER) * t);
+        }
+        if (hash3(i, j, seedT) >= pEff) continue;
         const jx = (0.3 + 0.4 * hash3(i * 2 + 1, j, seedT)) * cellSize;
         const jy = (0.3 + 0.4 * hash3(i, j * 2 + 1, seedT)) * cellSize;
-        const wx = ox + i * cellSize + jx;
-        const wy = oy + j * cellSize + jy;
+        const wx = wx0 + jx;
+        const wy = wy0 + jy;
+        // Freie Kampffläche um den Spawn: finale Position zählt (Jitter kann
+        // bis zu 0.7·Zelle in den Radius ragen → Zellprüfung allein reicht nicht).
+        if (freeR > 0) {
+          const dx = wx - spawnX;
+          const dy = wy - spawnY;
+          if (dx * dx + dy * dy < freeR * freeR) continue;
+        }
         if (!walkableAt(chunk, wx, wy)) continue;
+        // Mindestabstand auch gegen Vignetten-Member desselben Typs (byType).
+        // Legacy: Gitter garantiert ≥ 0.6·cell ≥ 0.55·minSpacing → Check feuert nie,
+        // Ausgabe bleibt byte-identisch.
+        {
+          const list = byType.get(recipe.id);
+          const md = 0.55 * recipe.placement.minSpacingM;
+          let close = false;
+          if (list) {
+            for (const q of list) {
+              const ddx = q.x - wx;
+              const ddy = q.y - wy;
+              if (ddx * ddx + ddy * ddy < md * md) {
+                close = true;
+                break;
+              }
+            }
+          }
+          if (close) continue;
+        }
         if (triLoad + recipe.triangleBudget > PROP_TRIANGLE_BUDGET_PER_CHUNK) continue;
         const scale = recipe.placement.scaleJitter[0] +
           (recipe.placement.scaleJitter[1] - recipe.placement.scaleJitter[0]) * hash3(i + 7, j + 11, seedT);
@@ -126,9 +195,11 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
         });
         accepted++;
         triLoad += recipe.triangleBudget;
+        pushPos(byType, recipe.id, wx, wy);
       }
     }
   }
+
   out.sort(comparePropInstances);
   return out;
 }
@@ -142,10 +213,325 @@ function hashStr(s: string): number {
   return h >>> 0;
 }
 
-/** Platzierung über ein Chunk-Feld (Row-major, wie generateChunks). */
-export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet): PropInstance[] {
+// ======================= Vignetten (Karte 7, Zielbild F7) =======================
+
+/**
+ * Freie Kampffläche um den Spawn: kein Prop (Streuung ODER Vignette) innerhalb
+ * dieses Radius. Lichtung der Zielbild-Komposition.
+ */
+export const VIGNETTE_FREE_M = 10;
+/** Vignetten-Band: Rezept-Sites ab diesem Abstand vom Spawn. */
+export const VIGNETTE_BAND_INNER_M = 12;
+/** Vignetten-Außenkante (Feld 96 m → Rand ~48 m vom Zentrum). */
+export const VIGNETTE_BAND_OUTER_M = 40;
+/** Streu-Dichte-Faktor innen (vor dem Band) / am Außenrand (Gradient). */
+export const VIGNETTE_SCATTER_INNER = 0.6;
+export const VIGNETTE_SCATTER_EDGE = 1.6;
+/** Site-Raster (m): Zellen teilen nie Chunk-Grenzen (32 % 8 = 0). */
+export const VIGNETTE_SITE_GRID_M = 8;
+
+/** Eine Rezept-Position einer Vignette (nutzt bestehende Set-TypeIds, SSOT). */
+export interface VignetteMember {
+  typeId: string;
+  /** Instanz-Anzahl [min, max] je Site (deterministisch gewürfelt). */
+  count: [number, number];
+  /** Streu-Radius um die Site (m); effektiv auf 4 − 0.28·minSpacing begrenzt. */
+  spreadM: number;
+}
+
+/** Rezept für EINE Vignette (Gruppe aus bestehenden Rezept-Typen). */
+export interface VignetteRecipe {
+  id: "ruinen_ecke" | "kapelle" | "totholz" | "teich_pilze";
+  label: string;
+  members: VignetteMember[];
+  /** Wahrscheinlichkeit je Kandidat-Site (Kapelle zusätzlich max 1 pro Feld). */
+  chance: number;
+  /** Nur an Teichufern (begehbare Site mit Wasserzelle in 2 m Nachbarschaft). */
+  shoreOnly?: boolean;
+}
+
+/**
+ * Vignetten-Bibliothek je Set-ID (Zielbild F7): Ruinen-Ecke, Totholz-Gruppe,
+ * Teich mit Pilzen, Kapelle als seltener Orientierungspunkt. Alle typeIds
+ * existieren in assets/world/{moor,ruins}-set.ts → keine neue GLB-Bindung,
+ * keine Änderung an der Render-Seite nötig.
+ */
+export const VIGNETTES_BY_SET: Record<string, VignetteRecipe[]> = {
+  ruins: [
+    // Kapelle ZUERST: sie besitzt feldweit genau eine Site — die darf die
+    // Ruinen-Ecke nicht „fressen“ (eine Vignette pro Site, Scan-Reihenfolge).
+    {
+      id: "kapelle",
+      label: "Kapelle (seltener Orientierungspunkt: Wand, Statue, Brunnen)",
+      members: [
+        { typeId: "ruin_chapel_wall", count: [1, 1], spreadM: 0.8 },
+        { typeId: "ruin_statue", count: [1, 1], spreadM: 1.8 },
+        { typeId: "ruin_well", count: [1, 1], spreadM: 2.6 },
+      ],
+      chance: 0.8, // trifft nur die eine globale Site (k0) → selten
+    },
+    {
+      id: "ruinen_ecke",
+      label: "Ruinen-Ecke (Mauerreste, Obelisk, Gräber)",
+      members: [
+        { typeId: "ruin_wall", count: [2, 3], spreadM: 2.4 },
+        { typeId: "ruin_column", count: [1, 2], spreadM: 2.6 },
+        { typeId: "ruin_grave", count: [2, 4], spreadM: 3.2 },
+      ],
+      chance: 0.3,
+    },
+  ],
+  moor: [
+    {
+      id: "totholz",
+      label: "Totholz-Gruppe (Mooskissen, Kiesel)",
+      members: [
+        { typeId: "moor_bush", count: [3, 5], spreadM: 2.2 },
+        { typeId: "moor_stone", count: [1, 2], spreadM: 2.6 },
+      ],
+      chance: 0.35,
+    },
+    {
+      id: "teich_pilze",
+      label: "Teich mit Pilzen (Leuchtpilz-Gruppe am Ufer)",
+      members: [{ typeId: "moor_mushroom", count: [6, 10], spreadM: 2.0 }],
+      chance: 0.5,
+      shoreOnly: true,
+    },
+  ],
+};
+
+/** Optionen der Platzierung (Karte 7). Ohne opts = Vignetten AN (Default). */
+export interface PlacementOptions {
+  /** Vignetten platzieren (Default: true; explizit false = Legacy-Pfad). */
+  vignettes?: boolean;
+  /** Freier Radius um den Spawn in Metern (Default VIGNETTE_FREE_M). */
+  freeRadiusM?: number;
+  /** Dichte-Gradient nach außen (Default: true). */
+  scatterGradient?: boolean;
+  /** Spawn-/Anker-Position (Default: Feldmitte). */
+  spawnX?: number;
+  spawnY?: number;
+}
+
+/**
+ * Legacy-Optionen: exakt das Verhalten vor den Vignetten (Karte 7) —
+ * Streu-Pfad ohne Vignetten, freie Mitte oder Dichte-Gradient (A/B + Tests).
+ */
+export const PLACE_PROPS_LEGACY_DEFAULTS: PlacementOptions = {
+  vignettes: false,
+  freeRadiusM: 0,
+  scatterGradient: false,
+};
+
+// Interne Optionen (placeProps → placePropsForChunk): Feld-Kontext für
+// Ufer-Filter + globale Kapellen-Site. Direkte placePropsForChunk-Aufrufe
+// ohne Feld lassen Vignetten weg (placeProps setzt alles).
+interface InternalOptions extends PlacementOptions {
+  field?: ChunkTerrain[];
+  /** Globale Kapellen-Site (Raster-Indizes, feldweit genau eine). */
+  chapelI?: number;
+  chapelJ?: number;
+}
+
+function pushPos(byType: Map<string, Array<{ x: number; y: number }>>, typeId: string, x: number, y: number): void {
+  let list = byType.get(typeId);
+  if (!list) {
+    list = [];
+    byType.set(typeId, list);
+  }
+  list.push({ x, y });
+}
+
+/** Zellklasse an Weltposition über das Feld (außerhalb: -1). */
+function cellAtField(field: ChunkTerrain[], wx: number, wy: number): number {
+  const cx = Math.floor(wx / CHUNK_SIZE);
+  const cy = Math.floor(wy / CHUNK_SIZE);
+  const chunk = field.find((c) => c.cx === cx && c.cy === cy);
+  if (!chunk) return -1;
+  const lx = Math.floor(wx) - cx * CHUNK_SIZE;
+  const ly = Math.floor(wy) - cy * CHUNK_SIZE;
+  if (lx < 0 || ly < 0 || lx >= CHUNK_SIZE || ly >= CHUNK_SIZE) return -1;
+  return chunk.mask[ly * CHUNK_SIZE + lx];
+}
+
+/** Wasserzelle in 2 m-Nachbarschaft (Teichufer)? */
+function waterNearField(field: ChunkTerrain[], wx: number, wy: number): boolean {
+  const offs: Array<[number, number]> = [
+    [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [1, -1], [-1, 1], [-1, -1],
+  ];
+  for (const [dx, dy] of offs) {
+    if (cellAtField(field, wx + dx, wy + dy) === CELL_WATER) return true;
+  }
+  return false;
+}
+
+/**
+ * Platziert die Vignetten-Member, deren Site-Zelle in diesem Chunk liegt
+ * (Site-Raster 8 m → Site-Zelle liegt immer in GENAU einem Chunk; alle Member
+ * bleiben innerhalb der Site-Zelle → ein Vignette-Member wird genau einmal
+ * platziert, die Feld-Summe bleibt konsistent). Härte der Caps unangetastet:
+ * MAX_PROPS_PER_CHUNK je Chunk, Rezept-Cap ceil(density·FAKTOR) je Typ/Chunk,
+ * PROP_TRIANGLE_BUDGET_PER_CHUNK, Mindestabstand 0.55·minSpacing.
+ */
+function placeVignettesForChunk(
+  chunk: ChunkTerrain,
+  seed: number,
+  set: PropSet,
+  opts: InternalOptions,
+  out: PropInstance[],
+  byType: Map<string, Array<{ x: number; y: number }>>,
+  triStart: number,
+): { triLoad: number; countByType: Record<string, number> } {
+  const recipes = VIGNETTES_BY_SET[set.id];
+  if (!recipes || recipes.length === 0) return { triLoad: triStart, countByType: {} };
+  if (!opts.field) return { triLoad: triStart, countByType: {} }; // Vignetten brauchen den Feld-Kontext (placeProps setzt ihn)
+  const recipeById = new Map(set.props.map((r) => [r.id, r]));
+  const seedVig = (seed ^ Math.imul(hashStr("vig:" + set.id), 0x9e3779b1)) | 0;
+  const freeR = opts.freeRadiusM ?? 0;
+  const GRID = VIGNETTE_SITE_GRID_M;
+  const PER_CHUNK = CHUNK_SIZE / GRID; // 4 Site-Zellen je Chunk-Achse
+
+  let triLoad = triStart; // Dreiecksload inkl. Streuung dieses Chunks (Cap bleibt hart).
+  const countByType: Record<string, number> = {};
+  for (let sj = 0; sj < PER_CHUNK; sj++) {
+    for (let si = 0; si < PER_CHUNK; si++) {
+      const gi = chunk.cx * PER_CHUNK + si;
+      const gj = chunk.cy * PER_CHUNK + sj;
+      const sx = gi * GRID + GRID / 2;
+      const sy = gj * GRID + GRID / 2;
+      const dx = sx - (opts.spawnX ?? 0);
+      const dy = sy - (opts.spawnY ?? 0);
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < VIGNETTE_BAND_INNER_M || d > VIGNETTE_BAND_OUTER_M) continue;
+      if (cellAtField(opts.field, sx, sy) !== CELL_WALKABLE) continue;
+      // Vignette-Chance folgt dem Dichte-Gradienten → außen dichter gerahmt.
+      const tGrad = Math.min(1, Math.max(0, (d - VIGNETTE_BAND_INNER_M) / (VIGNETTE_BAND_OUTER_M - VIGNETTE_BAND_INNER_M)));
+      const gradF = VIGNETTE_SCATTER_INNER + (VIGNETTE_SCATTER_EDGE - VIGNETTE_SCATTER_INNER) * tGrad;
+
+      for (let rIdx = 0; rIdx < recipes.length; rIdx++) {
+        const vig = recipes[rIdx];
+        const seedR = (seedVig ^ Math.imul(hashStr(vig.id), 0x85ebca6b)) | 0;
+        if (vig.shoreOnly && !waterNearField(opts.field, sx, sy)) continue;
+        // Kapelle: feldweit genau eine Site (gi/gj aus dem Seed) → selten.
+        if (vig.id === "kapelle" && (opts.chapelI === undefined || gi !== opts.chapelI || gj !== opts.chapelJ)) continue;
+        if (hash3(gi, gj, seedR) >= vig.chance * gradF) continue;
+
+        for (let mIdx = 0; mIdx < vig.members.length; mIdx++) {
+          const member = vig.members[mIdx];
+          const recipe = recipeById.get(member.typeId);
+          if (!recipe) continue; // Typ existiert im Set nicht → Member entfällt (SSOT-Sicherheit)
+          const seedM = (seedR ^ Math.imul(hashStr(member.typeId), 0x165667b1)) | 0;
+          const count = member.count[0] +
+            Math.floor(hash3(gi * 3 + mIdx, gj, seedM) * (member.count[1] - member.count[0] + 1));
+          // Member bleiben in der Site-Zelle (± GRID/2 − Margin) und halten den
+          // Cross-Site-Abstand ein: rad ≤ min(spread, GRID/2 − 0.28·minSpacing).
+          const radMax = Math.max(0, Math.min(member.spreadM, GRID / 2 - 0.28 * recipe.placement.minSpacingM));
+          const minDist = 0.55 * recipe.placement.minSpacingM;
+          const capR = Math.max(0, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
+          let placedR = byType.get(member.typeId)?.length ?? 0;
+          for (let k = 0; k < count; k++) {
+            if (out.length >= MAX_PROPS_PER_CHUNK) break;
+            if (placedR >= capR) break; // Rezept-Cap je Chunk bleibt hart (inkl. Vignetten)
+            const angle = hash3(gi + k * 2 + 1, gj, seedM) * Math.PI * 2;
+            const rad = radMax * Math.sqrt(hash3(gi, gj + k * 2 + 1, seedM));
+            const wx = sx + Math.cos(angle) * rad;
+            const wy = sy + Math.sin(angle) * rad;
+            if (!walkableAt(chunk, wx, wy)) continue;
+            // Freie Mitte gilt auch für Vignetten-Member (Site ≤ BAND_INNER,
+            // Member-Radius kann bis ~3.6 m in den Sperrkreis ragen).
+            if (freeR > 0) {
+              const fdx = wx - (opts.spawnX ?? 0);
+              const fdy = wy - (opts.spawnY ?? 0);
+              if (fdx * fdx + fdy * fdy < freeR * freeR) continue;
+            }
+            if (triLoad + recipe.triangleBudget > PROP_TRIANGLE_BUDGET_PER_CHUNK) continue;
+            const list = byType.get(member.typeId);
+            let tooClose = false;
+            if (list) {
+              for (const q of list) {
+                const ddx = q.x - wx;
+                const ddy = q.y - wy;
+                if (ddx * ddx + ddy * ddy < minDist * minDist) {
+                  tooClose = true;
+                  break;
+                }
+              }
+            }
+            if (tooClose) continue;
+            const scale = recipe.placement.scaleJitter[0] +
+              (recipe.placement.scaleJitter[1] - recipe.placement.scaleJitter[0]) * hash3(gi + 7, gj + 11, seedM + k);
+            const rotDeg = recipe.placement.rotJitterDeg * hash3(gi + 13, gj + 17, seedM + k);
+            out.push({
+              typeId: member.typeId,
+              x: wx,
+              y: wy,
+              scale,
+              rotDeg,
+              castsShadow: recipe.heightM * scale > SHADOW_HEIGHT_M,
+              vignette: vig.id,
+            });
+            pushPos(byType, member.typeId, wx, wy);
+            placedR++;
+            countByType[member.typeId] = (countByType[member.typeId] ?? 0) + 1;
+            triLoad += recipe.triangleBudget;
+          }
+        }
+        break; // eine Vignette pro Site
+      }
+    }
+  }
+  return { triLoad, countByType };
+}
+
+/**
+ * Platziert die Instanzen eines Sets über ein Chunk-Feld (Row-major, wie
+ * generateChunks). Karte 7 (Zielbild F7): Vignetten + freie Mitte + Dichte-
+ * Gradient sind DEFAULT — gleicher 3-Argument-Aufruf wie bisher liefert die
+ * gerahmte Komposition (Konsum in propsGltf.ts ohne Änderung). Für A/B und
+ * Bestands-Verhalten: opts { vignettes:false, scatterGradient:false,
+ * freeRadiusM:0 } = exakter Legacy-Pfad.
+ */
+export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, opts?: PlacementOptions): PropInstance[] {
   const out: PropInstance[] = [];
-  for (const chunk of field) out.push(...placePropsForChunk(chunk, seed, set));
+
+  if (opts?.vignettes === false) {
+    // Legacy: keine Vignetten, keine freie Mitte, kein Gradient.
+    for (const chunk of field) out.push(...placePropsForChunk(chunk, seed, set));
+    out.sort(comparePropInstances);
+    return out;
+  }
+
+  // Feldgrenzen → Spawn-Default „Feldmitte“ + globale Kapellen-Site.
+  let minCX = Infinity, minCY = Infinity, maxCX = -Infinity, maxCY = -Infinity;
+  for (const c of field) {
+    if (c.cx < minCX) minCX = c.cx;
+    if (c.cy < minCY) minCY = c.cy;
+    if (c.cx > maxCX) maxCX = c.cx;
+    if (c.cy > maxCY) maxCY = c.cy;
+  }
+  const nCX = maxCX - minCX + 1;
+  const nCY = maxCY - minCY + 1;
+  const o = opts ?? {};
+  const spawnX = o.spawnX ?? (minCX + nCX / 2) * CHUNK_SIZE;
+  const spawnY = o.spawnY ?? (minCY + nCY / 2) * CHUNK_SIZE;
+  const GRID = VIGNETTE_SITE_GRID_M;
+  const PER_CHUNK = CHUNK_SIZE / GRID;
+  const seedVig = (seed ^ Math.imul(hashStr("vig:" + set.id), 0x9e3779b1)) | 0;
+  const chapelI = minCX * PER_CHUNK + Math.floor(hash3(31, 17, seedVig) * (nCX * PER_CHUNK));
+  const chapelJ = minCY * PER_CHUNK + Math.floor(hash3(73, 29, seedVig) * (nCY * PER_CHUNK));
+
+  const internal: InternalOptions = {
+    vignettes: true,
+    freeRadiusM: o.freeRadiusM ?? VIGNETTE_FREE_M,
+    scatterGradient: o.scatterGradient !== false,
+    spawnX,
+    spawnY,
+    field,
+    chapelI,
+    chapelJ,
+  };
+  for (const chunk of field) out.push(...placePropsForChunk(chunk, seed, set, internal));
   // Auch feldweit sortieren → Reihenfolge unabhängig von der Chunk-Feld-Reihenfolge.
   out.sort(comparePropInstances);
   return out;

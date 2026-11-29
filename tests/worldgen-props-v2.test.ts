@@ -15,6 +15,7 @@ import {
   placeProps,
   placePropsForChunk,
   PROP_DENSITY_CAP_FAKTOR,
+  PLACE_PROPS_LEGACY_DEFAULTS,
   PROP_TRIANGLE_BUDGET_PER_CHUNK,
 } from "../src/worldgen/props";
 
@@ -169,7 +170,9 @@ describe("v2-Rezept-Anbindung (K3, m11-worldgen-props-v2)", () => {
     for (const seed of SEEDS) {
       const field = generateChunks(-2, -2, 3, 3, seed);
       for (const set of SETS) {
-        const all = placeProps(field, seed, set);
+        // Merge-Fix m11-render3d-vignetten-platzierung: Legacy-vs-Legacy (placePropsForChunk
+        // ohne Feld-Kontext = Streu-Pfad); Vignetten-Konsistenz: worldgen-props-vignetten.test.ts.
+        const all = placeProps(field, seed, set, PLACE_PROPS_LEGACY_DEFAULTS);
         const perChunkSum = field.map((c) => placePropsForChunk(c, seed, set).length).reduce((a, b) => a + b, 0);
         expect(perChunkSum).toBe(all.length);
         for (const inst of all) {
