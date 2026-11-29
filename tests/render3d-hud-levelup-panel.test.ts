@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 // UI.ts (v1-Panel, nur gelesen) importiert Phaser und wird hier NICHT importiert.
+// @ts-ignore — Node-Typen (Muster tests/main-bossmirror-live.test.ts)
+import { readFileSync } from "node:fs";
+// @ts-ignore
+import { fileURLToPath } from "node:url";
 import {
   GLYPH_ADVANCE,
   GLYPH_H,
@@ -22,7 +26,7 @@ import {
 import { hudViewModel, type HudViewModel } from "../src/ui/hud";
 import { hudAnchorBoxes } from "../src/ui/hud-core";
 import { C } from "../src/palette";
-import { SIM_LEVELUP_EVENT_CAPACITY } from "../src/render3d/simSource";
+import { SIM_LEVELUP_EVENT_CAPACITY, createSimBindSource } from "../src/render3d/simSource";
 import { SIM_EVENT, SimEventRing } from "../src/sim/events";
 import { generateOffers } from "../src/logic/levelup";
 import { SeededRng } from "../src/logic/rng";
@@ -357,3 +361,70 @@ function demoHudState() {
     bossPhase: "none" as const,
   };
 }
+
+// K1 (m11-render3d-hud-levelup-verkabelung): Verkabelung des Panels an den
+// ECHTEN Sim-Event-Ring — main.ts ersetzt die Demo-Quelle durch
+// setLevelupPanelSource(feed.fields) + bindSource.events.drain(levelupFeed)
+// im Frame-Update; Demo-Pfad bleibt nur ohne Bindung (?mock=1).
+const MAIN_SOURCE = readFileSync(
+  fileURLToPath(new URL("../src/render3d/main.ts", import.meta.url)),
+  "utf8",
+);
+
+describe("render3d-hud-levelup-panel: Verkabelung an den echten Sim-Event-Ring (K1 verkabelung)", () => {
+  it("Echte Kette grantXp → Ring → drain → Feed: Panel-Offers der Run-Logik, 2 Läufe bitgleich", () => {
+    const run = () => {
+      const src = createSimBindSource();
+      const feed = new LevelupPanelFeed();
+      src.grantXp(9); // xpToNext(1) = 8 + round(1.1) = 9 → genau Level 2
+      src.events.drain(feed);
+      const fields = feed.fields(src.animTime(), [], []);
+      return {
+        level: fields!.level,
+        offers: JSON.stringify(fields!.offers),
+        emitted: src.levelUpsEmitted,
+      };
+    };
+    const a = run();
+    const b = run();
+    expect(a.level).toBe(2);
+    expect(a.emitted).toBe(1); // GENAU EIN LEVEL_UP-Ereignis je Stufe
+    expect(a.offers).toBe(b.offers); // deterministisch, bitgleich
+  });
+
+  it("Offers == generateOffers der Run-Logik (leere Besitz-Arrays, Seed levelupOfferSeed) — kein Demo-Muster", () => {
+    const src = createSimBindSource();
+    const feed = new LevelupPanelFeed();
+    src.grantXp(9);
+    src.events.drain(feed);
+    const fields = feed.fields(src.animTime(), [], []);
+    const runLogic = generateOffers([], [], new SeededRng(levelupOfferSeed(2)));
+    expect(JSON.stringify(fields!.offers)).toBe(JSON.stringify(runLogic));
+    const demo = demoLevelupPanelFields(2, 0);
+    expect(JSON.stringify(fields!.offers)).not.toBe(JSON.stringify(demo!.offers));
+  });
+
+  it("main.ts-Rohtext: Quelle aus dem Feed, drain je Frame im Frame-Pfad", () => {
+    expect(MAIN_SOURCE).toContain("const levelupFeed = new LevelupPanelFeed();");
+    expect(MAIN_SOURCE).toContain(
+      "levelupFeed.fields(sim.time, LEVELUP_BIND_WEAPONS, LEVELUP_BIND_PASSIVES)",
+    );
+    expect(MAIN_SOURCE).toContain("bindSource?.events.drain(levelupFeed)");
+  });
+
+  it("main.ts-Rohtext: echtes Panel nur MIT Bindung — Demo-Fallback bleibt ?mock=1 vorbehalten", () => {
+    // Gatter: setLevelupPanelSource nur im if (bindSource)-Zweig
+    const gate = MAIN_SOURCE.indexOf("if (bindSource) {");
+    const wire = MAIN_SOURCE.indexOf("setLevelupPanelSource(() =>");
+    expect(gate).toBeGreaterThan(0);
+    expect(wire).toBeGreaterThan(gate);
+    // Drain im Frame-Loop vor dem HUD-Update (Vertrag: kein Push während des Drains)
+    expect(MAIN_SOURCE.indexOf("bindSource?.events.drain(levelupFeed)"))
+      .toBeLessThan(MAIN_SOURCE.indexOf("lastHudState = hudSource();"));
+  });
+
+  it("main.ts-Rohtext: Probe-Hook für den echten Level-Up-Moment (__lf3d.grantXp/level)", () => {
+    expect(MAIN_SOURCE).toContain("grantXp: (amount: number) => {");
+    expect(MAIN_SOURCE).toContain("level: () => bindSource?.level ?? null");
+  });
+});

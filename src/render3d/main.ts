@@ -39,6 +39,8 @@ import {
   demoHudCoreState,
   hudDisplaySize,
   hudViewModelWithBoss,
+  LevelupPanelFeed,
+  setLevelupPanelSource,
   type BossBannerFields,
   type BossBannerViewModel,
   type HudStateSource,
@@ -265,6 +267,26 @@ export function createRenderer(options: RendererOptions = {}): void {
         ...liveBossBannerFields(bindSource.bossView, sim.time),
       })
     : () => demoHudCoreState(sim.time);
+  // K1 (m11-render3d-hud-levelup-verkabelung): Level-up-Panel an die ECHTE
+  // Quelle binden — der eigene Ereignisring der Bind-Quelle (bindSource.events,
+  // Kapazität SIM_LEVELUP_EVENT_CAPACITY) wird je Frame in den LevelupPanelFeed
+  // drainiert (unten im Frame-Loop, VOR dem HUD-Update); die Panel-Quelle liest
+  // den Feed (Angebote = Run-Logik generateOffers, deterministisch aus dem
+  // Level, gepinnt in tests/render3d-hud-levelup-panel.test.ts). Die Demo-
+  // Quelle bleibt NUR ohne Bindung (?mock=1) aktiv: levelupPanelSource bleibt
+  // dort null → Default demoLevelupPanelSource (Praxis mocksim-Gate).
+  // Ownership: die Bind-Welt vergibt noch keine Grants (offener Punkt
+  // m11-render3d-powerups-bind — der PowerupsLayer mit seinem ProgressionBuild
+  // liegt bisher nur im Probe-Entry); leere Besitz-Arrays = ehrlicher Ist-
+  // Stand, Angebote sind die Neuwaffen-Kandidaten der Run-Logik. Modul-level
+  // Konstanten: keine Allokation im Frame-Pfad (Muster hud.ts).
+  const levelupFeed = new LevelupPanelFeed();
+  const LEVELUP_BIND_WEAPONS: readonly { id: string; level: number }[] = [];
+  const LEVELUP_BIND_PASSIVES: readonly { id: string; level: number }[] = [];
+  if (bindSource) {
+    setLevelupPanelSource(() =>
+      levelupFeed.fields(sim.time, LEVELUP_BIND_WEAPONS, LEVELUP_BIND_PASSIVES));
+  }
   if (isMockSource) {
     // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)) —
     // bitgleich zum alten stille-Fallback-Verhalten, nur noch im ?mock=1-Debug.
@@ -479,6 +501,12 @@ export function createRenderer(options: RendererOptions = {}): void {
     postRenderMsAvg = postRenderMsAvg * 0.95 + postJs * 0.05;
     if (postJs > postRenderMsMax) postRenderMsMax = postJs;
 
+    // K1 (m11-render3d-hud-levelup-verkabelung): EIN drain des echten Level-Up-
+    // Rings je Frame, VOR dem HUD-Update (Vertrag events.ts: kein Push während
+    // des Drains — die Bind-Quelle pusht in stepTick/grantXp, der Drain liegt
+    // hier im Frame-Pfad; der Fx-Ring bleibt davon getrennt, siehe oben).
+    bindSource?.events.drain(levelupFeed);
+
     // K2: HUD-Update pro Frame aus der Zustandsquelle (ViewModel -> Ops ->
     // Canvas). Glyphen kommen aus dem Cache — bei stehendem HUD kein Re-Render
     // (Muster m10-ui-text-cost); nur fillRect/drawImage je Frame. Der Einstieg
@@ -553,6 +581,15 @@ export function createRenderer(options: RendererOptions = {}): void {
       tick: source.tickNow ?? null,
     },
     setResolution,
+    // K1 (m11-render3d-hud-levelup-verkabelung): deterministischer XP-Hook für
+    // Probe/Abnahme — echter Level-Up-Moment (grantXp → applyXp-SSOT → Ring →
+    // drain → Feed → Panel), Muster bosses.spawn (Debug-Inszenierung, kein
+    // Spielverhalten). Rückgabe: Level nach dem Grant (null ohne Bindung).
+    grantXp: (amount: number) => {
+      bindSource?.grantXp(amount);
+      return bindSource?.level ?? null;
+    },
+    level: () => bindSource?.level ?? null,
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
