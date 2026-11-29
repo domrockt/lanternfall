@@ -32040,11 +32040,22 @@
       "id": 20226,
       "title": "m11-render3d-props-matband K1: Befund + Baseline Luma-Profil",
       "description": "Reaktionsradius/-term in src/render3d/materials.ts belegen (Datei/Zeile in docs/lanes/m11-render3d-props-matband.md); scripts/m11-props-matband-probe.mjs: ground/game-Frame, Luma-Profil ueber Distanz von der Laterne (Bander 0-2/2-4/4-6/6-12 m) an Requisiten-Ankern. Vorher-JSON + Renderer-String (Mesa Intel RPL-S, kein SwiftShader) + 0 JS-Fehler.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-render3d-props-matband",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T12:40:19.792Z",
+          "by": "m11-render3d-props-matband",
+          "text": "todo -> doing: K1 Befund + Baseline-Probe (Vorher-Messung vor dem Fix)"
+        },
+        {
+          "at": "2026-11-29T12:49:44.762Z",
+          "by": "m11-render3d-props-matband",
+          "text": "K1 fertig: Befund materials.ts L78 (linear, Uniform-Radius) + Ursprung lights.ts L71 LANTERN_RADIUS=12 (fremd, unangetastet); Baseline-Profil 4 Bander (6-12m: n=10), warm 3,81 %, p95 16,7 ms, Mesa RPL-S, 0 JS-Fehler; Akzeptanzgrenzen eingefroren; Commit mit K1"
+        }
+      ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T12:37:55.890Z"
+      "updated": "2026-11-29T12:49:44.762Z"
     },
     {
       "id": 20227,
