@@ -315,6 +315,17 @@ function measurePathDashes(px) {
   const widthsM = [];
   const widthsPx = [];
   let dashCount = 0, insideN = 0, brightN = 0;
+  // Dash-Peak-Kontrast: je Entfernungs-Stufe max-Korridor-Luma − Außen-Mittel —
+  // der formgerechte Sichtbarkeits-Metrik für die Dash-Kette (die Flächen-
+  // Metrik pathContrast misst Blob-Energie und ist auf 2–6-px-Dashes blind).
+  const peakLifts = [];
+  // Zell-Distanz (Ufer-Zeilen mit Rim ausgeschlossen: nur mid/deep Wasser).
+  const distAt = (wx, wz) => {
+    const cx = Math.floor(wx - mask.originX), cy = Math.floor(wz - mask.originY);
+    if (cx < 0 || cy < 0 || cx >= mask.width || cy >= mask.height) return null;
+    const i = cy * mask.width + cx;
+    return mask.water[i] === 1 && mask.shoreDistance[i] <= -0.75 ? mask.shoreDistance[i] : null;
+  };
   for (let a = 4; a <= 46; a += 0.5) {
     const width = Math.max(0.4, 1.6 - 0.028 * a);
     // Außen-Mittel (Korridor-Umgebung) je Entfernungs-Stufe.
@@ -323,7 +334,8 @@ function measurePathDashes(px) {
     for (let l = -3; l <= 3.0001; l += 0.02) {
       const wx = camera.position.x + azx * a + px2 * l;
       const wz = camera.position.z + azz * a + pz2 * l;
-      if (maskBlendAt(wx, wz) < 0.5) { row.push(null); continue; }
+      const dcell = distAt(wx, wz);
+      if (dcell === null) { row.push(null); continue; }
       const s = proj(wx, wz);
       if (!s) { row.push(null); continue; }
       const lum = lumOf(...readPx(px, s[0], s[1]));
@@ -333,7 +345,14 @@ function measurePathDashes(px) {
     }
     if (outN < 20) continue;
     const outMean = outLum / outN;
-    const thr = Math.max(outMean + 0.15, 0.22);
+    // Dash-Schwelle: deutlich über Korridor-Glow/Wellen-Band (vorher-Messung:
+    // Blob-Runs bis 157 px — der weiche Glint-Kern; Dash-Pixel sind heller).
+    const thr = Math.max(outMean + 0.2, 0.26);
+    let peakInside = 0;
+    for (const r of row) {
+      if (r !== null && Math.abs(r.l) <= width * 1.2 && r.lum > peakInside) peakInside = r.lum;
+    }
+    if (peakInside > 0) peakLifts.push(peakInside - outMean);
     // Helle Runs innerhalb des Korridors (Lateral-Richtung = Bildschirm-horizontal).
     let run = null;
     for (const r of row) {
@@ -359,6 +378,9 @@ function measurePathDashes(px) {
     gapFrac: insideN ? 1 - brightN / insideN : null,
     medianRunPx: med(widthsPx), p90RunPx: p90(widthsPx), maxRunPx: mx(widthsPx),
     medianRunM: med(widthsM),
+    dashPeakContrast: peakLifts.length
+      ? peakLifts.reduce((u, w) => u + w, 0) / peakLifts.length
+      : null,
   };
 }
 
@@ -671,6 +693,7 @@ result.pass =
   result.determinism?.identical === true &&
   (result.path?.samples ?? 0) > 50 &&
   (result.pathDashes?.insideN ?? 0) > 200 &&
+  (result.pathDashes?.dashPeakContrast ?? 0) >= 0.154 &&
   Boolean(result.mushroom) && !result.mushroom?.error;
 
 writeFileSync(resolve(OUT, `${TAG}-probe.json`), JSON.stringify(result, null, 2));

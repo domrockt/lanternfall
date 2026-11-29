@@ -728,6 +728,79 @@ export function reedMirrorFleckAt(
   return hash >= REED_MIRROR_FLECK_THR ? 1 : 0;
 }
 
+// ---------- Mondpfad-Dash-Kette (Lane m11-render3d-water-ufer-w2, K3) ----------
+
+/**
+ * Mondpfad als vertikale Kette kurzer horizontaler Licht-Dashes
+ * (art-director-FAIL 3.3/5 Punkt 1: „ein weicher Blob ≠ gebrochen — keine
+ * Glint-Kette/Dashes“). Statt des weichen Zeilen-Blobs (rowQ · rowEnd) trägt
+ * der Pfad-Term jetzt eine Dash-Maske: entlang der Pfad-Achse liegen kurze,
+ * LATERALE (bildschirm-horizontale) Striche in Kette, lateral versetzt
+ * (Zell-Hash), mit Auslassern (fill sinkt fern der Glanzmitte). Die Dash-Maske
+ * koppelt AUCH an den weichen Glint-Kern der glint-Lane — sonst liest der Kern
+ * weiter als Blob (Probe-Befund k3check).
+ *
+ * Die Dash-Größe skaliert mit der Entfernung (lenK · pDist) — damit bleibt die
+ * Strichlänge auf dem Schirm konstant: bei 960×540 / fov 26° sind das
+ * lenK · Jitter · ~1170 px/m ≈ 2–6 px (ZIELBILD-Punkt-5-Kette). JS-Spiegel:
+ * moonPathDashWeightAt. Die weichen Kontinuitäts-Profile der Vorgänger-Lane
+ * (latQ/alongMask/Band-Gain) bleiben unverändert — nur die Zeilen-Blob-Modulation
+ * (rowQ · rowEnd) wird durch die Dash-Maske ersetzt.
+ */
+export const MOON_DASH_PARAMS = {
+  /** Laterale Dash-Länge pro Meter Entfernung (m/m) — 2–6 px auf dem Schirm. */
+  lenK: 0.0034,
+  /** Ketten-Abstand entlang der Achse pro Meter Entfernung (m/m). */
+  stepK: 0.006,
+  /** Lateraler Versatz je Dash (Anteil der Korridor-Breite, ±0.5·jitter·2). */
+  jitter: 0.35,
+  /** Weiche Kante (Anteil pro Meter Entfernung ≈ 1 px Anti-Alias). */
+  soft: 0.0012,
+  /** Dash-Dichte an der Glanzmitte (Anteil der Kettenglieder beleuchtet). */
+  fillCenter: 0.9,
+  /** Dash-Dichte fern der Glanzmitte. */
+  fillFar: 0.55,
+  /** Drift der Kette entlang der Achse (m/s, uTime). */
+  drift: 0.3,
+} as const;
+
+/** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
+export function waterCellHash(x: number, y: number): number {
+  const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/**
+ * Dash-Maske [0..1] an der Weltposition (JS-Spiegel zum Shader-Term): 1
+ * innerhalb des aktuellen Kettenglieds (|pLat − Versatz| ≤ Länge/2, weiche
+ * Kante), 0 außerhalb bzw. bei Auslassern. Rein funktional, deterministisch
+ * (gleiche Eingaben ⇒ bitgleich).
+ */
+export function moonPathDashWeightAt(
+  pDist: number,
+  pLat: number,
+  pAlong: number,
+  dc: number,
+  time: number,
+  width: number,
+): number {
+  const P = MOON_DASH_PARAMS;
+  const step = Math.max(pDist * P.stepK, 0.05);
+  const dCoord = (pAlong + time * P.drift) / step;
+  const di = Math.floor(dCoord);
+  const h1 = waterCellHash(di, 3.71);
+  const h2 = waterCellHash(di, 9.13);
+  const h3 = waterCellHash(di, 5.17);
+  const dashFill = P.fillCenter - (P.fillCenter - P.fillFar) * Math.min(Math.abs(dc) / 1.6, 1);
+  const present = h1 < dashFill ? 1 : 0;
+  const dLen = Math.max(pDist * P.lenK * (0.6 + 0.8 * h2), 0.02);
+  const dOff = (h3 - 0.5) * width * P.jitter * 2;
+  const dSoft = Math.max(pDist * P.soft, 1e-4);
+  const dLat = Math.abs(pLat - dOff);
+  const t = clamp01((dLen * 0.5 + dSoft - dLat) / (2 * dSoft));
+  return present * (t * t * (3 - 2 * t));
+}
+
 /**
  * Backt die Wasser-Maske in eine RGBA-Byte-Textur (1 Zelle = 1 px):
  *  R = waterBlend (Ufer-Band, geglättet), G = Tiefenfaktor (nur Wasser),
@@ -1018,6 +1091,10 @@ uniform vec3 uMushroomCol;
 uniform vec4 uReeds[${REED_MIRROR_MAX}];
 uniform float uReedCount;
 uniform vec3 uReedCol;
+// Mondpfad-Dash-Kette (K3 dieser Lane) — gepackt aus MOON_DASH_PARAMS:
+// uDashA = (lenK, stepK, jitter, soft), uDashB = (fillCenter, fillFar, drift, 0).
+uniform vec4 uDashA;
+uniform vec4 uDashB;
 // Glint-Parameter (Lane m11-render3d-water-glint) — gepackt aus GLINT_PARAMS:
 // uGlintA = (gain, mixMax, haloGain, haloMax)
 // uGlintB = (shimmerAmp, coreSuppress, patchContrast, coreExp)
@@ -1121,32 +1198,24 @@ void main() {
   // flacher grauer Keil-Fläche. JS-Spiegel: moonPathWeightAt (bitgleich).
   float alongMask = rise * (${MOON_PATH_ALONG_BASE.toFixed(2)} + ${(1 - MOON_PATH_ALONG_BASE).toFixed(2)} * exp(-dc * dc)); // Glanzmitte-Boost
   float distFade = exp(-pDist / ${MOON_PATH_FADE_M.toFixed(1)});
-  // Gebrochene Schimmerstreifen (K5): Zeilen entlang der Achse, Drift mit
-  // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
-  // horizontale, wechselnde Schimmerbänder. JS-Spiegel: moonPathRowFillAt.
-  float rowF = floor((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
-  // Gebrochene Schimmerstreifen (K5): Zeilen entlang der Achse, Drift mit
-  // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
-  // horizontale, wechselnde Schimmerbänder. K2 dieser Lane: die Füll-Stufen
-  // werden über die Zeilengrenzen WEICH vermischt (rowPhase-Ränder mischen die
-  // Nachbar-Zeilen ein) — die Schaltkanten waren der p95-Luma-Sprung.
-  // JS-Spiegel: moonPathRowFillSoftAt.
-  float fillBase = ${MOON_PATH_ROW_FILL_FAR.toFixed(2)} - ${(MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER).toFixed(2)} * exp(-dc * dc);
-  float rowPhase = fract((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
-  float rowQ = 0.0;
-  for (int k = -1; k <= 1; k++) {
-    float rowH = cellHash(vec2(rowF + float(k), 7.31));
-    float fq = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
-    float wK = (k == 0)
-      ? (1.0 - smoothstep(${(1 - MOON_PATH_ROW_BLEND).toFixed(2)}, 1.0, rowPhase) - (1.0 - smoothstep(0.0, ${MOON_PATH_ROW_BLEND.toFixed(2)}, rowPhase)))
-      : (k == 1 ? smoothstep(${(1 - MOON_PATH_ROW_BLEND).toFixed(2)}, 1.0, rowPhase)
-                : 1.0 - smoothstep(0.0, ${MOON_PATH_ROW_BLEND.toFixed(2)}, rowPhase));
-    rowQ += wK * fq;
-  }
-  // Horizontales Ende-Fade je Zeile (K2 dieser Lane: WEICH statt Toon-Stufen —
-  // keine Platten-Nähte; JS-Spiegel moonPathRowEndAt).
-  float rowEnd = smoothstep(0.0, ${MOON_PATH_ROW_RISE_PHASE.toFixed(2)}, rowPhase)
-    * (1.0 - smoothstep(${MOON_PATH_ROW_END_START.toFixed(2)}, ${MOON_PATH_ROW_END_STOP.toFixed(2)}, rowPhase));
+  // Mondpfad-Dash-Kette (K3 dieser Lane): vertikale Kette kurzer horizontaler
+  // Dashes statt weichem Blob (art-director-FAIL 3.3/5: „keine Glint-Kette“).
+  // Ketten-Abstand und Dash-Länge skalieren mit pDist — konstante Bildschirm-
+  // größe (~2–6 px), lateral per Zell-Hash versetzt, Auslasser fern der
+  // Glanzmitte. JS-Spiegel: moonPathDashWeightAt (formelgleich).
+  float dashStep = max(pDist * uDashA.y, 0.05);
+  float dCoord = (pAlong + uTime * uDashB.z) / dashStep;
+  float di = floor(dCoord);
+  float dashH1 = cellHash(vec2(di, 3.71));
+  float dashH2 = cellHash(vec2(di, 9.13));
+  float dashH3 = cellHash(vec2(di, 5.17));
+  float dashFill = uDashB.x - (uDashB.x - uDashB.y) * min(abs(dc) / 1.6, 1.0);
+  float dashPresent = step(dashH1, dashFill);
+  float dashLen = max(pDist * uDashA.x * (0.6 + 0.8 * dashH2), 0.02);
+  float dashOff = (dashH3 - 0.5) * width * uDashA.z * 2.0;
+  float dashSoft = max(pDist * uDashA.w, 0.001);
+  float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(pLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
+  float dash = dashPresent * (dashT * dashT * (3.0 - 2.0 * dashT));
   // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
   // (latK) und längs (exp(−dc²)) um die Glanzmitte — OHNE Toon-Quantisierung
   // und OHNE distFade (die Glanzmitte selbst bleibt hell), gleitender Schimmer
@@ -1163,7 +1232,7 @@ void main() {
   // Über der lateralen Korridorbreite (latK, weich — keine neue Kante) werden
   // die harten Platten gedämpft, damit der Glintkern liest; am Rand bleibt der
   // Platten-Schimmer erhalten. JS-Spiegel: moonGlintSuppressAt.
-  float path = latQ * alongMask * distFade * rowQ * rowEnd
+  float path = latQ * alongMask * distFade * dash
     * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend) * ${MOON_PATH_SHIMMER_GAIN.toFixed(2)}
     * (1.0 - clamp(latK * rise * uGlintB.y, 0.0, 1.0));
   // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
@@ -1220,8 +1289,8 @@ void main() {
   // ZIELBILD-Glint-Luma-Band (~197/255), der Halo gibt den dezenten gleitenden
   // Schimmer drumherum, uPathIntensity koppelt die Tageszeit (Dawn schwächt ab
   // wie beim Pfad).
-  col = mix(col, uGlintCol, clamp(glintHalo * uPathIntensity * foamFree * rimFree * uGlintA.z, 0.0, uGlintA.w));
-  col = mix(col, uGlintCol, clamp(glintCore * uPathIntensity * foamFree * rimFree * uGlintA.x, 0.0, uGlintA.y));
+  col = mix(col, uGlintCol, clamp(glintHalo * uPathIntensity * foamFree * rimFree * uGlintA.z, 0.0, uGlintA.w) * (0.3 + 0.7 * dash));
+  col = mix(col, uGlintCol, clamp(glintCore * uPathIntensity * foamFree * rimFree * uGlintA.x, 0.0, uGlintA.y) * dash);
 
   // Pilz-Spiegel-Tupfer (K3 dieser Lane): Spiegelpunkt der Quelle an der
   // Wasserebene, Gauß-Falloff, nur auf offenem Wasser (blend ≥ 0.5, wie der
@@ -1329,6 +1398,9 @@ export class WaterSurface {
   };
   readonly uReedCount = { value: 0 };
   readonly uReedCol = { value: new THREE.Vector3() };
+  /** Mondpfad-Dash-Kette (K3 dieser Lane): gepackt aus MOON_DASH_PARAMS. */
+  readonly uDashA = { value: new THREE.Vector4(MOON_DASH_PARAMS.lenK, MOON_DASH_PARAMS.stepK, MOON_DASH_PARAMS.jitter, MOON_DASH_PARAMS.soft) };
+  readonly uDashB = { value: new THREE.Vector4(MOON_DASH_PARAMS.fillCenter, MOON_DASH_PARAMS.fillFar, MOON_DASH_PARAMS.drift, 0) };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
@@ -1364,6 +1436,8 @@ export class WaterSurface {
         uReeds: this.uReeds,
         uReedCount: this.uReedCount,
         uReedCol: this.uReedCol,
+        uDashA: this.uDashA,
+        uDashB: this.uDashB,
         uLightDir: this.uLightDir,
         uPathIntensity: this.uPathIntensity,
         uLanternPos: this.uLanternPos,
