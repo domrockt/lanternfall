@@ -114,7 +114,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | wraith | FAIL 2/5 (Profil-Auge fehlt, Speckle, Farbe entstättigt, Schweif-Finne, Fuß) | offen | — |
 | banshee | FAIL 2/5 (Profil-Auge fehlt R3/R4, Speckle, creme statt grün, Fuß-Ausläufer, Silhouetten-Sprünge) | Rezept korrigiert (Grün bleibt K1-Identität, Sättigung Hue~150, Augen frontal/solid, Robe-Tail konstant) | — |
 | witchling | FAIL 2/5 (Profil-Auge R2/R6, Stipple, Palettenbruch: grün statt Violett/Amber) | Rezept korrigiert (3 Violettstufen, amber-Brosche, Kapuzenöffnung in 90°, Flat-Fills) | — |
-| lich | geplant | — | — |
+| lich | done 02:48Z (242 s, Ist-px 265, Belege `~/games/.evidence/m11-enemies-humanoid-16/lich/`) | Abnahme läuft | — |
 | voidcaller | geplant | — | — |
 | scarecrow | geplant | — | — |
 | golem | geplant | — | — |
