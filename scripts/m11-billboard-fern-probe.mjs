@@ -271,25 +271,21 @@ try {
   }
 
   /** Shot + Zählung + Frame-Zeiten für einen Kamera-Namen.
-   *  K1-Befund: nach 90 Frames leben erst ~3 Gegner; und das Gegner-Cluster
-   *  (Konvergenz am Spieler) schwenkt erst zu späterer Sim-Zeit in das
-   *  Shore-Frustum. Daher: Sim-Echtzeit laufen lassen, BIS >= waitOnScreen
-   *  Gegner im Frustum sind (Polling alle 60 rAF, Obergrenze maxWaits*60
-   *  Frames), DANN Shot. Gleiche Kondition vor/nach → vergleichbar. */
-  async function shot(name, file, setup, waitOnScreen = 10, maxWaits = 180) {
+   *  K1-Befunde (3 Probe-Läufe, siehe Lane-Doku): (a) nach 90 Frames leben
+   *  erst ~3 Gegner — die Muss-4-Bewertung braucht eine eingefahrene
+   *  Population, daher FESTE Settle-Zeit 3900 Frames ≈ 65 s vor dem ersten
+   *  Weit-Shot. (b) Eine Warte-Schleife „bis ≥ 10 im Frustum“ bricht in der
+   *  Übersicht sofort ab (10 alive) und am Ufer NIE — das Gegner-Cluster
+   *  bleibt im Shore-Frustum geometrisch außerhalb (Framing-Befund, Lane-
+   *  Doku). Deshalb fixe Settle, kein Frustum-Polling. */
+  async function shot(name, file, setup, settleFrames = 3900) {
     const t0 = await page.evaluate(() => window.__fernRafTimes.length);
     await page.evaluate((s) => {
       window.__lf3d.setResolution(1280, 720);
       window.__lf3d.sight.setCamera(s.cam);
       if (s.pose) window.__lf3d.sight.setPose(window.__lf3d.anchor.x, window.__lf3d.anchor.z);
     }, setup);
-    let waits = 0, onScr = 0;
-    for (; waits < maxWaits; waits++) {
-      await settle(60);
-      onScr = (await page.evaluate(`(${COUNT_FN})(null)`)).onScreen ?? 0;
-      if (onScr >= waitOnScreen) break;
-    }
-    result.counts[`${name}Wait`] = { waits, settleSeconds: waits, onScreen: onScr };
+    await settle(settleFrames);
     const p = SHOTS ? resolve(SHOTS, file) : null;
     if (p) {
       await page.screenshot({ path: p });
@@ -316,8 +312,9 @@ try {
   });
   await shot("uebersicht", `m11-billboard-fern-${LABEL}-uebersicht.png`, { cam: "overview" });
 
-  // (ii) ufer — Welt-Kamera shore am Anker.
-  await shot("ufer", `m11-billboard-fern-${LABEL}-ufer.png`, { cam: "shore", pose: true });
+  // (ii) ufer — Welt-Kamera shore am Anker (Kamera nach dem 65-s-Settle;
+  //      Framing-Befund Ufer: Cluster i. d. R. außerhalb des Frustums).
+  await shot("ufer", `m11-billboard-fern-${LABEL}-ufer.png`, { cam: "shore", pose: true }, 600);
 
   result.jsMs = await page.evaluate(() => window.__lf3d?.jsMs?.() ?? null);
   const info = await page.evaluate(() => ({ rendererString: window.__lf3d.rendererString }));
