@@ -76,7 +76,42 @@ fremder Bereich proc-anim/Assets, nicht diese Lane). `npm run build` gruen.
 
 ## K3 — Nachher-Messung
 
-*(folgt)*
+Gleiche Probe gegen den Fix-Build, identische Chaos-Last (Renderer erneut
+`Mesa Intel(R) Graphics (RPL-S)`, kein SwiftShader, 0 JS-Fehler):
+
+| Metrik | Vorher | Nachher | Delta |
+|---|---|---|---|
+| gerenderte Quads (Mittel/Max) | 128 / 128 | **64 / 64 = im Cap** | −50 % |
+| FX-Triangles-Delta | 258 | **130** | **−49,6 %** |
+| Draw-Calls-Delta (FX) | 2 | 2 (Vertrag §10 hält) | ±0 |
+| lodSkipped / capSkipped je Frame | — | 54,1 / 9,9 | Staffelung aktiv |
+| consumed | 2407,8/s | 2401/s | gleiche Last |
+| fx.update JS avg | 0,019 ms | 0,033 ms | +0,014 ms (3 Pässe + sqrt) |
+| fx.update JS max | 1,3 ms | 7,3 ms (Einzelspitze, Host-Last) | ehrlich gemeldet |
+
+Abnahmeziel erreicht: Nutzung IM CAP (64 von 64) UND −49,6 % ≥ −30 %.
+
+**Lesbarkeits-Freeze-Burst** (K3-Erweiterung der Probe, dokumentiert): ein
+statischer Satz von 128 CHEST-Glows an fixen Positionen im sichtbaren
+Grundband (8 Reihen × 16 Spalten, 5,5–13,5 m ab Kamera) wird in beiden Läufen
+identisch gepusht:
+- `shots/abnahme/m11-fx-cap-freeze-before.png` — Cap/LOD aus: geschlossener
+  Glow-Teppich, Szene/HUD/Gegner kaum lesbar (live 128, alle gerendert,
+  Tris 258).
+- `shots/abnahme/m11-fx-cap-freeze-after.png` — Cap 64 greift fernste-Band-
+  zuerst: obere (ferne) Hälfte entfaellt (rendered 64, capSkipped 64),
+  Szene und Gegner in der fernen Bildhälfte wieder lesbar.
+- Chaos-Shots waehrend der Lauflast: `shots/abnahme/m11-fx-cap-chaos-before.png`
+  / `-after.png` (gleiche deterministische Chaos-Last, fx.update aktiv).
+- Rohdaten: `~/games/.evidence/m11-render3d-fx-cap-500/fx-cap-{before,after}.json`
+
+Methoden-Notiz (ehrlich): die Bind-Sim hat keinen Kampf — die Minute-25-
+Last wird am Vertragsrand des echten Rings erzeugt (K1). Der erste
+Before-Re-Lauf fuer den Freeze-Burst lief versehentlich gegen den Fix-Build
+(Stash griff nicht, Build-Typecheck scheiterte am neuen Test) und wurde
+verworfen; die committeten Vorher-Belege stammen aus dem kontrollierten
+Re-Lauf gegen `git show 55db80e6:src/render3d/fx.ts` (Test temporaer
+ausgelagert, danach Fix + Test restauriert, neu gebaut, 11/11 Pins gruen).
 
 ## K4 — Belege / art-director
 

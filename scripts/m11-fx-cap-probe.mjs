@@ -180,6 +180,10 @@ try {
   const sampler = setInterval(() => {
     page.evaluate(() => ({
       fx: window.__lf3d.fx.state(),
+      rendered: window.__lf3d.fx.metrics.renderedQuads,
+      renderedRings: window.__lf3d.fx.metrics.renderedRings,
+      capSkipped: window.__lf3d.fx.metrics.capSkippedQuads,
+      lodSkipped: window.__lf3d.fx.metrics.lodSkippedQuads,
       calls: window.__lf3d.info.render.calls,
       tris: window.__lf3d.info.render.triangles,
       fxJsMs: window.__lf3d.fx.jsMs(),
@@ -211,6 +215,13 @@ try {
   result.chaos.stats = {
     liveQuads: { mean: +(liveQ.reduce((a, b) => a + b, 0) / liveQ.length).toFixed(1), max: Math.max(...liveQ) },
     liveRings: { mean: +(liveR.reduce((a, b) => a + b, 0) / liveR.length).toFixed(2), max: Math.max(...liveR) },
+    renderedQuads: {
+      mean: +(samples.reduce((a, s) => a + s.rendered, 0) / samples.length).toFixed(1),
+      max: Math.max(...samples.map((s) => s.rendered)),
+    },
+    renderedRingsMax: Math.max(...samples.map((s) => s.renderedRings)),
+    capSkippedMean: +(samples.reduce((a, s) => a + s.capSkipped, 0) / samples.length).toFixed(1),
+    lodSkippedMean: +(samples.reduce((a, s) => a + s.lodSkipped, 0) / samples.length).toFixed(1),
     callsMax,
     trisMax,
     callsDeltaFx: callsMax - result.idle.calls,
@@ -226,6 +237,36 @@ try {
     tris: window.__lf3d.info.render.triangles,
     fx: window.__lf3d.fx.state(),
   }));
+
+  // FREEZE-BURST (K3-Lesbarkeitsbeleg): EIN statischer Satz von 128
+  // CHEST-Glows an FIXEN Positionen im sichtbaren Grundband (5,5..13,5 m ab
+  // Kamera, 8 Reihen × 16 Spalten). Beide Laeufe pushen EXAKT denselben Satz:
+  // Vorher (Cap/LOD aus) werden alle 128 gerendert, Nachher haelt das Cap 64
+  // → die fernere Haelfte entfaellt (Cap greift fernste-Band-zuerst). Der
+  // Bildunterschied zeigt genau die Cap-Wirkung, nicht Szenen-Zufall.
+  await page.evaluate(() => {
+    const PX = 32;
+    const p = window.__lf3d.probePos();
+    const ring = window.__lf3d.fx.ring;
+    for (let i = 0; i < 128; i++) {
+      const col = i % 16;
+      const row = Math.floor(i / 16);
+      const x = Math.round((p.x - 7.5 + col * 1.0) * PX);
+      const z = Math.round((p.z - 4.5 + row * 1.15) * PX);
+      ring.pushChest(7000 + i, x, z);
+    }
+  });
+  await page.waitForTimeout(500);
+  result.freeze = await page.evaluate(() => ({
+    metrics: {
+      consumed: window.__lf3d.fx.metrics.consumed,
+      liveQuads: window.__lf3d.fx.metrics.liveQuads,
+      renderedQuads: window.__lf3d.fx.metrics.renderedQuads,
+      lodSkippedQuads: window.__lf3d.fx.metrics.lodSkippedQuads,
+      capSkippedQuads: window.__lf3d.fx.metrics.capSkippedQuads,
+    },
+  }));
+  await page.screenshot({ path: resolve(OUT, `chaos-${TAG}-freeze.png`) });
 
   const st = result.chaos.stats;
   result.gates = {

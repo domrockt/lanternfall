@@ -30177,25 +30177,36 @@
       "id": 19080,
       "title": "m11-render3d-fx-cap-500 K2: Cap/LOD in fx.ts (fern duennen, harte konfigurierbare Grenzen, deterministisch)",
       "description": "Entfernungs-LOD (ferne Quads/Ringe zuerst duennen, Schwellen konfigurierbar via FxLayerOptions) + Nutzungs-Cap (harte Obergrenze lebender Instanzen, ueber Cap: fernste zuerst, deterministisch ohne RNG/Alloc, Reihenfolge stabil). tests/render3d-fx-cap.test.ts mit >= 3 Pins (Cap deterministisch bitgleich bei 2 Laeufen, Reihenfolge stabil, LOD-Abstand greift, Options-Override). Keine Balance-Aenderung, nur src/render3d/fx.ts.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T09:51:14Z",
           "by": "build",
           "text": "backlog → doing: Implementierung Entfernungs-LOD + Nutzungs-Cap in src/render3d/fx.ts (Datei-Claim dieser Lane)."
+        },
+        {
+          "at": "2026-11-29T10:00:54Z",
+          "by": "build",
+          "text": "doing → review: K2: LOD 9..18 m + Cap 64/128 Quads, 12/16 Ringe, deterministisch (Distanzbaender + Slot-Index), Options-Override. 10 Pins gruen, fx-layer/weapon-vfx-Vertraege 42/42, Build gruen. Einziges npm-test-Fail (bog-rat-toad-proc) vorexistent/fremd (stash-Verifikation). Commit 023c2b03."
         }
       ],
       "created": "2026-11-29T09:46:44Z",
-      "updated": "2026-11-29T09:51:14Z"
+      "updated": "2026-11-29T10:00:54Z"
     },
     {
       "id": 19081,
       "title": "m11-render3d-fx-cap-500 K3: Nachher-Messung + Lesbarkeit-Shots (-30% oder Nutzung im Cap)",
       "description": "Gleiche Probe gegen den Fix-Build: Nutzung im Cap bzw. >= 30% Senkung der Proxy-Kosten (liveQuads/Triangles/Overdraw-Proxy). 2 Chaos-Shots (vor/nach, gleiche Szenario-Last) nach shots/abnahme/ und ~/games/.evidence/. 0 JS-Fehler.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T10:00:54Z",
+          "by": "build",
+          "text": "backlog → doing: Nachher-Messung mit gleicher Probe gegen den Fix-Build + Chaos-Shots."
+        }
+      ],
       "created": "2026-11-29T09:46:44Z",
-      "updated": "2026-11-29T09:46:44Z"
+      "updated": "2026-11-29T10:00:54Z"
     },
     {
       "id": 19082,
