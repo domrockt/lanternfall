@@ -1,0 +1,30 @@
+Lane m11-tests-apk-gate-fix (Versuch 2) — APK-Test-Gate robust gemacht, 2026-11-29.
+
+Zwei belegte Failure-Modi des stündlichen APK-Builds behoben, kein Spielverhalten geändert:
+- #21479 tests/sim-parity-guard.test.ts: Fixture-Basis homedir()/tmp -> os.tmpdir()
+  (Beleg build.log 12:01:18Z: ENOENT mkdtemp '/tmp/tmp/m11-sim-parity-guard-XXXXXX' im
+  Build-Kontext HOME=/tmp); bei nicht beschreibbarer Basis klarer SKIP-Marker (console.warn
+  + ctx.skip) statt Absturz. Parity-Pin (bitgleiche Rep-Dumps, gleicher Seed) inhaltlich
+  UNVERÄNDERT.
+- #21480 tests/render3d-tuerkis-dichte.test.ts: gepinnter Band-Check an Repo-Fixture
+  tests/fixtures/tuerkis-dichte-after.json gebunden (byteidentische Kopie des after-Probe-JSON
+  aus ~/games/.evidence/m11-render3d-tuerkis-dichte/, Label "after", alle Gates PASS; Beleg
+  build.log 15:00:44Z: "Probe-Beleg fehlt: /tmp/games/.evidence/..." auf frischem Checkout).
+  Kriterien unverändert: türkis 3-12 % (ground 3.84), Near-White < 4 % (worst 2.4),
+  Renderer-Pin Mesa Intel RPL-S, gateResults alle pass. Fehlende Fixture -> eindeutige
+  SKIP-Meldung statt rotem ENOENT.
+
+Abnahme (alle rc=0):
+- HOME=/tmp TMPDIR=/tmp npx vitest run tests/sim-parity-guard.test.ts -> 1/1 passed (~18,5 s)
+- HOME=/tmp TMPDIR=/tmp npx vitest run tests/render3d-tuerkis-dichte.test.ts -> 12/12 passed
+- HOME=/tmp TMPDIR=/tmp npm test -> 383 Dateien / 4030 Tests passed (28,97 s)
+- npm run build rc=0, npx tsc --noEmit rc=0.
+
+Karten #21479-#21482 (reservierter Block #21435-#21454 war auf dem Board nicht angelegt,
+Karten von der Lane selbst angelegt — siehe docs/lanes/m11-tests-apk-gate-fix.md).
+10:01-Fail (e7221aa, 1/3592): build.log im Lane-Container nicht lesbar, Faktenlage in der
+Lane-Doku dokumentiert; beide bekannten roten Modi sind unter HOME=/tmp grün.
+Grüner Stunden-Build: nicht aus der Lane (Skript außerhalb der Area) — Argus prüft im
+Folgelauf build/tests PASSED für den Merge-Commit.
+Datei-Bedarf gemeldet: tests/fixtures/tuerkis-dichte-after.json (claim-frei, in
+/home/ai/games/.dispatch/requests.md).
