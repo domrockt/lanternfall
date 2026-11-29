@@ -30,6 +30,9 @@ import {
   GROUND_TILE_PX,
   makeGroundTiles,
 } from "../worldgen/preview/textures";
+// Lane m11-worldgen-matschpfad (Grafik-Todo 1.2): reines Pfadband-Modul —
+// deterministisch je Seed, 1:1 hier konsumiert (Splat + aPath-Attribut).
+import { pathWeight } from "../worldgen/worldfield";
 // Lane m11-render3d-worldfield-water-anim (K2): atmende Schaum-Kante — Konstanten
 // aus water.ts IMPORTIERT (kein Drift-gefährdetes Duplikat), 1:1 in WATER_FRAG
 // injiziert (foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave)).
@@ -42,8 +45,10 @@ const HEIGHT_ENC = 4.6; // Höhe = r*4.6 − 2 (wie Preview)
 
 const field: ChunkTerrain[] = generateChunks(0, 0, FIELD_CHUNKS, FIELD_CHUNKS, SEED);
 
-/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. */
-function splatWeights(h: number, cls: number, wx: number, wy: number): number[] {
+/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln].
+ *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
+ *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
+function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0): number[] {
   if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
   if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
   const mistPatch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
@@ -51,8 +56,14 @@ function splatWeights(h: number, cls: number, wx: number, wy: number): number[] 
   let mud = 1 - smoothstep(0.04, 0.16, h);
   const puddle = smoothstep(0.66, 0.78, mistPatch) * (1 - smoothstep(0.22, 0.4, h)) * 0.9;
   mud = Math.max(mud, puddle);
-  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud);
-  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud);
+  // Lane m11-worldgen-matschpfad: Matschpfad (Grafik-Todo 1.2) — deterministisch
+  // je Seed (reines Modul src/worldgen/worldfield.ts). Im Korridor dominiert
+  // Schlamm (Splat-Kachel 1); Gras/Wurzeln weichen aus. Nur LOKAL: außerhalb
+  // des Pfad-Gewichts bleibt der abgenommene Boden-Grundstand bitgleich
+  // (Torf-Gate boden-licht-zielbild unangetastet).
+  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - pathW);
+  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - pathW);
+  mud = Math.max(mud, pathW);
   let moss = Math.max(0, 1 - mud - grass - roots);
   const w = [0, mud, moss, grass, 0, roots];
   const sum = w.reduce((a, b) => a + b, 0) || 1;
@@ -634,13 +645,16 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   const pos = new Float32Array(cells * 6 * 3);
   const w0 = new Float32Array(cells * 6 * 4);
   const w1 = new Float32Array(cells * 6 * 2);
+  const wpath = new Float32Array(cells * 6); // Lane m11-worldgen-matschpfad: aPath
   const tint = new Float32Array(cells * 6);
   let p = 0;
   const put = (x: number, y: number, z: number, cls: number) => {
-    const w = splatWeights(y, cls, x, z);
+    const pw = pathWeight(x, z, SEED, FIELD_M);
+    const w = splatWeights(y, cls, x, z, pw);
     pos[p * 3] = x; pos[p * 3 + 1] = y; pos[p * 3 + 2] = z;
     w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
     w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
+    wpath[p] = pw;
     tint[p] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
     p++;
   };
@@ -674,6 +688,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
   g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
+  g.setAttribute("aPath", new THREE.BufferAttribute(wpath, 1)); // Lane m11-worldgen-matschpfad
   g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
   return g;
 }
