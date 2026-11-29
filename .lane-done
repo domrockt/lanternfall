@@ -1,0 +1,19 @@
+# Lane m11-props-obelisk-reforge — ERLEDIGT (2026-11-29)
+
+Auftrag: `ruinen-obelisk` neu schmieden mit repariertem Export-Weg (blender_prop_clean.py, aktiv seit
+Worker-Restart ~03:20Z); Rezept c3b4 als Basis, Defekt saß im Export (~30–40° Kippung + Dither-Platte).
+
+Ergebnis: **PASS — art-director Note 4,5, auslieferungsreif.** 1 von max. 3 Versuchen verbraucht.
+
+- Job: 20261129-033630-ruinen-obelisk-2bc4 (done, 269 s), Rezept c3b4 unverändert (px 512, finish 1500).
+- clean-Schritt: tilt_fixed_deg 33,3° korrigiert, 262 Plattenflächen entfernt, 1238 Dreiecke (≤1500 §7.2).
+- GLB verifiziert: 1 Mesh, Footprint exakt Sockel (X/Z ±0,475), Y ab 0 → keine Bodenebene im Asset.
+- Kontaktbogen: 4/4 Ansichten senkrecht; 141 render-seitige Boden-Specks (2–4 px, nicht im GLB) nach
+  art-director-Pflicht render-seitig entfernt (0 Rest, Objekt pixelidentisch), Original im Beleg.
+- Abnahme-Bild: shots/abnahme/ruinen-obelisk-abnahme.png. GLB bleibt in .assetforge/done/<id>/ (Copy ins
+  Repo kommt mit m11-render3d-props-gltf-bind — keine Area-Kollision).
+- Belege: ~/games/.evidence/m11-props-obelisk-reforge/ · Doku: docs/lanes/m11-props-obelisk-reforge.md
+- Karten: #17039 K1 (Schmiede-Versuch) · #17040 K2 (Abnahme PASS 4,5) · #17041 K3 (Abschluss).
+- Offene Punkte: keine. Hinweis für Lead: Specks sind ein Kontaktbogen-Render-Artefakt des neuen
+  Clean-Exports (erster Prop nach Restart) — Worker-seitig prüfenswert (blender_pixel_sheet/sheet_post),
+  Asset selbst nicht betroffen.
