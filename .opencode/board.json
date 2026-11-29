@@ -36479,16 +36479,21 @@
       "id": 21907,
       "title": "m11-render3d-water-ufer-mondpfad K4: Nachher-Beleg + Kontaktbogen + Abnahme + .lane-done",
       "description": "Gleiche Messpunkte wie K1 (after), Kontaktbogen gegen ZIELBILD.png (Punkt 5: dunkle Teiche, helle Uferkante, Spiegelung) nach shots/abnahme/m11-water-ufer-mondpfad-*.png, Lane-Doku docs/lanes/m11-render3d-water-ufer-mondpfad.md mit vor/nach-Tabelle, art-director-Stichprobe ≥ 4/5, gepinnter Test grün, deep meanLum ≈ 0,09-Band bleibt, npm run build + Tests einmal, .lane-done.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-29T19:26:50Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Nachher-Beleg (after-k3-JSON vorhanden), Kontaktbogen gegen ZIELBILD, art-director-Stichprobe, reviewer-Sollte-Punkte (p95-Formulierung, before-Provenance) mitführen, .lane-done."
+        },
+        {
+          "at": "2026-11-29T19:45:01Z",
+          "by": "build",
+          "text": "doing → blocked: K4 committed (5401e55a): after-JSON, Kontaktbogen (ZIELBILD/before/after), Doku. art-director Runde 1: FAIL 3.3/5 (<4) — Ufer-Saum weiter breit/flächig (~90 px, überwiegend landseitig TERRAIN = fremder Claim), Mondpfad Blob statt Dash-Kette, Pilz-Smear ohne Kap-Silhouette, keine Schilf-Spiegelungen. Ok: Keil weg, Pilz-Glow lesbar, Grundhelligkeit. Korrekturliste in Lane-Doku K4 + requests.md gemeldet (Folge-Karte). Lane endet nach FAIL gemäß Muster m11-assets-figures-r3."
         }
       ],
       "created": "2026-11-29T16:58:18Z",
-      "updated": "2026-11-29T19:26:50Z"
+      "updated": "2026-11-29T19:45:01Z"
     }
   ]
 }
