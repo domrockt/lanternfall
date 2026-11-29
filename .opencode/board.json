@@ -30182,19 +30182,31 @@
       "id": 19040,
       "title": "m11-render3d-mocksim-exit K2: Mock nur via Debug-API",
       "description": "mockSim.ts: Mock-Erzeugung nur über expliziten Debug-Export (debugCreateMockSource); createMockSource als @deprecated Debug-Restpfad markiert (main.ts ist belegt und darf nicht angefasst werden); toter Code (MOCK_PROP_COUNT/MOCK_ENEMY_TYPES) entfernt. Abnahme: npx tsc --noEmit grün, SimBindSource-Pfad unberührt.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T09:45:50Z",
+          "by": "build",
+          "text": "todo → review: K2 commit cdd22c9d: debugCreateMockSource als expliziter Debug-Export; createMockSource @deprecated mit Einmal-Warnung (Restpfad für belegten main.ts-Fallback); tote Exports MOCK_PROP_COUNT/MOCK_ENEMY_TYPES entfernt. tsc grün, sim-bind+hero-bind 29 Tests PASS."
+        }
+      ],
       "created": "2026-11-29T09:44:29Z",
-      "updated": "2026-11-29T09:44:29Z"
+      "updated": "2026-11-29T09:45:50Z"
     },
     {
       "id": 19041,
       "title": "m11-render3d-mocksim-exit K3: Test-Pins gegen stille Mock-Nutzung",
       "description": "tests/render3d-mocksim-exit.test.ts: >= 3 Pins (kein Default-Export, Deprecated-Marker + Debug-Parität, Import-Scan: main.ts einzige Restnutzung, simSource.ts nur import type). scripts/m11-mocksim-exit-probe.mjs statisch, rc=0. Abnahme: Probe rc=0, npx vitest run tests/render3d-mocksim-exit.test.ts PASS.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:46:55Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-mocksim-exit K3: Test-Pins + Probe gestartet."
+        }
+      ],
       "created": "2026-11-29T09:44:29Z",
-      "updated": "2026-11-29T09:44:29Z"
+      "updated": "2026-11-29T09:46:55Z"
     },
     {
       "id": 19042,
