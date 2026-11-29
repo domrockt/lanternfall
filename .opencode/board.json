@@ -26656,31 +26656,49 @@
       "id": 17200,
       "title": "m11-render3d-moor-palette K1: Vorher-Probe (Splat-Farben)",
       "description": "Probe-Skript scripts/m11-render3d-palette-probe.mjs (NEU, Muster post-probe): rendert game/fern/nah @640x360, misst lumaMean je Kamera + Near-White-%. Vorher-JSON + Shots nach ~/games/.evidence/m11-render3d-moor-palette/. AKZEPTANZ: JSON+PNGs existieren, Baseline-Werte in Lane-Doku notiert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:19:36Z",
+          "by": "build",
+          "text": "doing → review: Probe-Skript + Vorher-Messung committed (193d7527): game 65,49 / fern 24,55 / nah 72,60, Near-White 0,05 %; Belege in ~/games/.evidence/m11-render3d-moor-palette/. Hinweis: fern>=55 auf main nach lighting-mood-Merge nicht erfuellbar -> relative Auswertung implementiert."
+        }
+      ],
       "created": "2026-11-29T04:13:51Z",
-      "updated": "2026-11-29T04:13:51Z"
+      "updated": "2026-11-29T04:19:36Z"
     },
     {
       "id": 17201,
       "title": "m11-render3d-moor-palette K2: Moor-Ton der Splat-Mischung (worldfield.ts)",
       "description": "Farb-TON der Splat-Mischung in src/render3d/worldfield.ts Richtung Moor-Palette (PAL 28/29/30, luminanzehaltend, keine neuen Fremdfarben). KEINE Helligkeitsänderung (post.ts Exposure). Nur worldfield.ts in src/render3d. AKZEPTANZ: tsc grün, gezielte Tests grün.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:19:36Z",
+          "by": "build",
+          "text": "todo → doing: Start: Moor-Ton der Splat-Mischung in worldfield.ts (luminanzehaltend, PAL 28/29/30)."
+        }
+      ],
       "created": "2026-11-29T04:13:51Z",
-      "updated": "2026-11-29T04:13:51Z"
+      "updated": "2026-11-29T04:19:36Z"
     },
     {
       "id": 17202,
       "title": "m11-render3d-moor-palette K3: Nachher-Messung im Korridor",
       "description": "Probe nachher: lumaMean(game) <= 110 und nicht heller als Vorher, lumaMean(fern) >= 55, Near-White <= 4,16 %. Vorher/Nachher-JSON in ~/games/.evidence/m11-render3d-moor-palette/. HINWEIS: post.ts-Exposure (m11-render3d-night-exposure) ist noch nicht gemergt — absolute Korridore werden relativ zum Vorher + Merge-Zustand bewertet (Lane-Doku). AKZEPTANZ: after-JSON mit pass=true.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:23:32Z",
+          "by": "build",
+          "text": "todo → doing: Start: Nachher-Messung (K3) gegen Vorher-Baseline."
+        }
+      ],
       "created": "2026-11-29T04:13:51Z",
-      "updated": "2026-11-29T04:13:51Z"
+      "updated": "2026-11-29T04:23:32Z"
     },
     {
       "id": 17203,
