@@ -34,7 +34,7 @@ Priesterin zuerst, dann Akolythen; je Job nach done geprüft (contact/preview/gl
 |---|---|---|---|
 | coven_priesterin | `20261129-040442-boss-coven-priestess-5a25` | done | 218 |
 | coven_akolyth1 | `20261129-041519-boss-coven-akolyth1-32e2` | done | — |
-| coven_akolyth2 | `20261129-042137-boss-coven-akolyth2-f667` | done/laufend | — |
+| coven_akolyth2 | `20261129-042137-boss-coven-akolyth2-f667` | done (result.json: done) | — |
 
 Sichtprüfung (albedo-Sheet, 4× nearest): Priesterin — crimson Robe mit Ember-Saum,
 spitzer Hut mit gebogener Spitze, Amber-Kragen, chibi, 8/8 Richtungen konsistent,
@@ -87,4 +87,10 @@ Billboard-Kosten: 3 statt 1 Quad für coven — vernachlässigbar.
 
 ## K4 — Abnahme
 
-(ausstehend — art-director-Noten, Probe-Shots, Suite/tsc/build, .lane-done)
+- Suite/tsc/build (2026-11-29, Stand 09abf424): `npx tsc --noEmit` rc=0, `npm run build` rc=0
+  (454 ms), `npm test` 291 Dateien / 3128 Tests grün (inkl. `tests/coven-recipes.test.ts`, 8 Tests).
+- Probe-Shots (iGPU-Pflicht erfüllt, Renderer-String im Beleg): `~/games/.evidence/m11-coven-single-recipes/
+  probe-coven-{dir0,dir2f3}-640x360.png` + `probe-coven.json` — `"rendererString": "ANGLE (Intel, Mesa
+  Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"` (kein SwiftShader).
+- Abnahme-Sheets in git: `shots/abnahme/m11-coven-coven_{priesterin,akolyth1,akolyth2}-sheet4x.png` (4× nearest).
+- art-director-Urteil je Subjekt: (folgt)
