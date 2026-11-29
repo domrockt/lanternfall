@@ -25,15 +25,86 @@ gehört der Lane m11-render3d-sim-bind (Claim, nicht angefasst) — Entfall-Befu
 
 ## K2 — Fix (A): Instanz-Kapazität ENEMY_SOA_CAPACITY + mesh.count-Verdrahtung (#17307)
 
-Siehe unten (wird während der Karte ausgefüllt).
+Commit `2e2c1d2b` (2026-11-29 04:33Z):
+
+- `src/render3d/billboards.ts`: `BILLBOARD_INSTANCE_CAPACITY = ENEMY_SOA_CAPACITY`
+  (1024, aus `src/sim/state.ts`) — Instanz-Puffer und beide `InstancedMesh`
+  werden in voller Kapazität gebaut statt auf `sim.count` zum
+  Konstruktionszeitpunkt eingefroren; `mesh.count = shadows.count = 0` bis zum
+  ersten `update()` (kein Geister-Render).
+- `billboardInstanceCount(sim)`: `enemyCount()` (kompakte lebende Slots) gewinnt
+  über `sim.count`, Fallback `sim.count`, Clamp auf 1024.
+- Regressionstest `tests/render3d-atlas-capacity.test.ts` 10/10 grün
+  (Wachstum 7→40, Clamp 1024, Fallback-Vertrag, Quell-Guards); tsc rc=0,
+  Suite 3169 grün, build rc=0.
+
+**Runtime-Befund (offen, ehrlich):** Im `?sim=bind`-Lauf bleibt `mesh.count`
+1024 konstant (K4-nachher-Probe) — `SimBindSource.view` (simSource.ts, fremder
+Claim m11-render3d-boss-sim-bind) führt `count = ENEMY_SOA_CAPACITY` konstant
+(Workaround) und enthält **kein** `enemyCount()`; `billboardInstanceCount`
+fällt daher auf `sim.count = 1024` zurück. Die Ein-Zeilen-Verdrahtung
+(`enemyCount: () => this.aliveCount` in `SimBindSource.view`) + Workaround-
+Rückbau sind als Bedarfsmeldung (`requests.md`, 2026-11-29T04:5xZ)
+dokumentiert, nicht angegriffen. Der numerische Nachweis für (A) bleibt der
+Unit-Test (Wachstum 7→40 mit kompakter Quelle).
 
 ## K3 — (B) Verifikation: Render-Output-Vertrag + Laplacian vor/nach (#17308)
 
-Siehe unten (wird während der Karte ausgefüllt).
+**(B) ist bereits auf main** (m11-proto-atlas-512 #15832, Commit `1047cd37`;
+dort kontrollierte Vorher/Nachher-PNG-Paare + art-director-Abnahme). Hier nur
+Verifikation + Vertrag-Doku, **kein zweiter Fix**.
+
+Render-Output-Vertrag Billboard-Atlas (`src/render3d/sprites.ts`, ausgeliefert):
+
+| Eigenschaft | Wert |
+|---|---|
+| Atlas-Blöcke | 512² px je Typ-Block (kombinierter Atlas, 2 Blöcke = 1024² Textur) |
+| Sprite-Zellen | 128² px (128 Texel/m Sprite-Auflösung — device-r2 FIX-Empfehlung 1) |
+| `minFilter` | `LinearMipmapLinearFilter` (trilineares Minification) |
+| `generateMipmaps` | `true` |
+| `magFilter` | `NearestFilter` (Pixel-Look bei Vergrößerung bleibt) |
+| `colorSpace` | `NoColorSpace` (Raw-Bytes + eine `pow(2.2)` im Shader — keine SRGB-Doppelkonvertierung) |
+| Upload | `DataTexture` (getImageData → RGBA), `flipY = false` (Bake flippt) |
+
+Minification-Belege:
+
+- Maßgeblich: kontrollierte Paare `~/games/.evidence/m11-proto-atlas-512/`
+  (`before-128-nearest-*.png` vs. `after-512-mipmaps-*.png`), art-director:
+  „Treppenstufen deutlich reduziert, kein Zell-Bleeding“ (Lane-Doku
+  m11-proto-atlas-512 K3).
+- Host-A/B dieser Lane (`probe-nachher.json`, overview-Kamera, fern = obere
+  Bildhälfte): trilinear mean\|Laplacian\| 5.384 vs. erzwungen Nearest 5.310 —
+  die Metrik ist am Gesamtbild **nicht sensitiv** für den Billboard-Sampler-
+  Anteil (Terrain/Props dominieren die Fläche; A/B zeitversetzt ~400 ms,
+  Gegner bewegt). Das Richtungskriterium „trilinear < nearest“ wird dadurch
+  nicht belegt — ehrlich dokumentiert, NICHT neu gewürfelt (Regel: Akzeptanz-
+  grenze vor der Messung, höchstens eine Wiederholung). PNG-Paare:
+  `~/games/.evidence/m11-render3d-atlas-capacity-512/fern-{trilinear,nearest}-nachher.png`.
+- 0 echte JS-Fehler in beiden Probeläufen (nur 6 bekannte 404-Resource-
+  Console-Meldungen, vorbestehende propsGltf-/v2-Fetches).
 
 ## K4 — Probe vor/nach (#17309)
 
-Siehe unten (wird während der Karte ausgefüllt).
+Skript `scripts/m11-render3d-atlascap-probe.mjs` (59.9-FPS-Format nach
+verify-3d.mjs); Läufe unter `flock /home/ai/games/.lf-perf.lock`, Test-Chrome
+auf Intel-iGPU. Evidence: `~/games/.evidence/m11-render3d-atlas-capacity-512/`.
+
+| | vor (`probe-vor.json`, 04:32Z, Pre-K2-Build) | nachher (`probe-nachher.json`, 04:39Z, K2-Fix) |
+|---|---|---|
+| Renderer | Mesa Intel(R) Graphics (RPL-S), `rendererValid: true` | dito |
+| median FPS (5-s-Fenster) | 59.88 (min 59.52) | 59.88 (min 59.52) |
+| Draw Calls / Tris (Endstand) | 18 / 36 870 | 18 / 36 870 |
+| `simCount` (`simSource.count()`) | 1024 konstant (Workaround-Padding) | 1024 konstant |
+| `mesh.count` | — (Hook fehlt im Vorher-Build) | 1024 konstant (Fallback `sim.count`, siehe K2-Befund) |
+| Atlas-Status | — | real wolf/slime/crow, 2 Blöcke, baked, `magFilter`-Vertrag K3 |
+| echte JS-Fehler | 0 | 0 |
+| PASS | true | true |
+
+Interpretation: Performance-identisch (der Workaround-Regime-Zustand: 1024
+geparkte, geclippte Instanzen in 2 Draw Calls kosten hier nichts Messbares —
+iGPU-Budget weit unterschritten). Das Wachstum `mesh.count ~ enemyCount` wird
+im Bind-Lauf erst sichtbar, wenn `SimBindSource.view` `enemyCount()` führt
+(Bedarfsmeldung, siehe K2). Unit-Beleg: `tests/render3d-atlas-capacity.test.ts`.
 
 ## K5 — Bilanz + .lane-done (#17310)
 
