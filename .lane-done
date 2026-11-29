@@ -1,0 +1,18 @@
+# Lane m11-assets-mira-rerender — done (Abnahme FAIL 3/5, Korrekturweg an #15916 übergeben)
+
+Mira Re-Render nach Rezept-Korrektur: v5-Rezept (Commit b78aa16d) — Basis r3-v4 (Kapuzen-PASS bleibt),
+Haut-Satz ohne 'freckles'-Trigger + positive uniform-tone Vokabeln statt Verbotsliste. EIN Schmiede-Submit
+20261129-050212-mira-cd18 (done in 256 s, 0 Worker-Fehler, Sheet px 278/8×8). Probe-Skript
+scripts/m11-mira-figures-probe.mjs + Rezept-Pin-Test tests/mira-figures.test.ts 5/5 grün; Suite 3211/3211,
+build rc=0.
+
+Abnahme art-director: FAIL 3/5 (Commit f34f28a1). Hexenhut/Kegel (zentraler FAIL der Runden 1–3) WIDERLEGT
+(Kriterium 1 PASS, alle 8 Reihen unbedeckter auburner Bob); Gesicht front 56-px PASS; Dichte/Palette/Laterne/
+Zellen PASS. Nicht widerlegt: Salmon-Haut-Patches (Wange, Schienbein) + Hand-Sprenkel — über 4 Rezept-Varianten
+(v1/v3/v4/v5) identisch, damit als prompt-resistent belegt (Lehre im Vault Asset-Schmiede.md).
+Kontrolleur: kein Re-Render nötig, gezielte Albedo-Retouch = existierende Backlog-Karte #15916 —
+Hinweis Disponent: Basis soll das v5-Sheet (cd18) sein, Belege ~/games/.evidence/m11-assets-mira-rerender/.
+
+Karten: #17543 (K1 Rezept, b78aa16d), #17544 (K2 Submit, 111caae1 + Doku-Commit), #17545 (K3 Abnahme,
+f34f28a1), #17546 (K4 Test/Doku/.lane-done, dieser Commit). Lane endet wie r3-Präzedenz (FAIL → kein
+weiterer Render in der Lane); offener Rest ausschließlich #15916 (fremde Karte, nicht angerührt).
