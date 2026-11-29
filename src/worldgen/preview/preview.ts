@@ -585,7 +585,7 @@ void main() {
     p = base + uCamRight * (aCorner.x * w + sway) + vec3(0.0, aCorner.y * h, 0.0);
   }
   vWorld = p;
-  float su = (iMeta.y + aCorner.x + 0.5) / float(5);
+  float su = (iMeta.y + aCorner.x + 0.5) / float(${SPRITE_COUNT}); // K2 ground-detail: Atlas wächst mit SPRITE_COUNT
   vUv = vec2(su, 1.0 - aCorner.y);
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
@@ -630,7 +630,7 @@ void main() {
   p.y += iMeta.w * 0.5 + sin(uTime * 0.8 + iMeta.z * 2.3) * 0.22;
   p += uCamRight * (aCorner.x * size) + vec3(0.0, aCorner.y * size, 0.0);
   vWorld = p;
-  vUv = vec2((float(4) + aCorner.x + 0.5) / float(5), 1.0 - aCorner.y);
+  vUv = vec2((float(4) + aCorner.x + 0.5) / float(${SPRITE_COUNT}), 1.0 - aCorner.y);
   vAlpha = mix(0.35, 1.0, blink);
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
