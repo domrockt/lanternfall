@@ -789,6 +789,32 @@ export interface BossEntry {
   shadowIndex: number; // Instanz im Schatten-InstancedMesh (folgt dem Boss, Reviewer-Fix)
 }
 
+/**
+ * BossMirror-Vertrag (K3 m11-render3d-boss-sim-bind): nur-lesende SoA-Sicht der
+ * 6 Boss-Slots — strukturell erfüllt von `SimBindSource.bossView`
+ * (src/render3d/simSource.ts, PARK_M-Parken für inaktive Slots). Bewusst hier
+ * (und nicht importiert) definiert: der Layer kennt KEINE Sim-Quelle, die
+ * Bindung bleibt austauschbar (Mock/echte Quelle).
+ */
+export interface BossMirrorView {
+  /** Slot-Anzahl (6). */
+  readonly count: number;
+  /** Boss-Id je Slot (Index i ≙ BOSS_IDS[i] ≙ BOSSES[i]). */
+  readonly bossIds: readonly string[];
+  /** Position in Metern; PARK_M, wenn der Slot inaktiv ist. */
+  readonly x: Float32Array;
+  readonly z: Float32Array;
+  /** HP-Anteil 0..1 (HUD-Anzeige bleibt separater Job, NICHT hier). */
+  readonly hpRatio: Float32Array;
+  /** 8-Richtungen-Oktant (0 = +z), wie bei den Gegnern abgeleitet. */
+  readonly facing: Uint8Array;
+  /** 0 = ungespawnt/gestorben (Slot geparkt, kein Render). */
+  readonly alive: Uint8Array;
+}
+
+/** Frame-Zyklus der Forge-Bosse: 8 Frames über je 8 Ticks (~0,13 s/Frame bei 60 Hz). */
+export const BOSS_FRAME_TICKS = 8;
+
 export class BossBillboardLayer {
   readonly group = new THREE.Group();
   readonly shadows: THREE.InstancedMesh;
@@ -893,6 +919,45 @@ export class BossBillboardLayer {
       e.mesh.visible = v;
       this.shadowAt(e.shadowIndex, e.mesh.position.x, e.mesh.position.z, v ? e.heightM * 0.55 : 0);
     }
+  }
+
+  /**
+   * Bindet einen BossMirror (K3 m11-render3d-boss-sim-bind): Spawn/Update/
+   * Despawn je Slot, 8-Richtungs-Auswahl aus `facing` (Forge-Bosse,
+   * framesPerDir > 1; Brücken-Bosse bleiben dir 0/frame 0 — V1-Silhouette ohne
+   * Richtungen). Frame-Zyklus ist tick-gebunden (deterministisch). Rückgabe:
+   * Anzahl gerenderter (lebender) Bosse. Inaktive Slots werden NICHT platziert
+   * (PARK_M liegt unter dem Terrain-Horizont) und per setVisible(false)
+   * ausgeblendet — keine Leichen im Mesh-Satz (K4).
+   * HP-Anzeige ist bewusst NICHT Teil dieser Bindung (HUD-Thema, separater Job).
+   */
+  syncMirror(mirror: BossMirrorView, lantern: THREE.Vector3, tick: number): number {
+    let shown = 0;
+    for (let i = 0; i < mirror.count; i++) {
+      const id = mirror.bossIds[i];
+      const entry = this.entries.find((e) => e.boss === id);
+      if (!entry) continue; // Atlas fehlt (loadBossTextures failed) — Slot killt die anderen 5 nicht
+      if (!mirror.alive[i]) {
+        if (entry.mesh.visible) this.setVisible(id, false);
+        continue;
+      }
+      const forge = entry.set.manifest.framesPerDir > 1;
+      const dir = forge ? mirror.facing[i] : 0;
+      const frame = forge
+        ? Math.floor(tick / BOSS_FRAME_TICKS) % entry.set.manifest.framesPerDir
+        : 0;
+      this.place(id, mirror.x[i], mirror.z[i], dir, frame, lantern);
+      if (!entry.mesh.visible) this.setVisible(id, true);
+      shown++;
+    }
+    return shown;
+  }
+
+  /** Anzahl aktuell sichtbarer Boss-Einträge (K4: Despawn ohne Leichen). */
+  get visibleCount(): number {
+    let n = 0;
+    for (const e of this.entries) if (e.mesh.visible) n++;
+    return n;
   }
 
   setLantern(pos: THREE.Vector3): void {
