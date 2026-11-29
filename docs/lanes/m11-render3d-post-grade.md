@@ -72,10 +72,20 @@ kein Hand-Loop — Argus 27.11.).
 ## K4 Test
 
 `tests/render3d-post-grade.test.ts` (Canvas-Stub wie `render3d-details-filter.test.ts`,
-PostPipeline konstruierbar ohne GL — Renderer-Stub): Pins auf
-- Pass-Reihenfolge `render()` (setRenderTarget-Folge sceneRT → bloomA → bloomB → bloomA → dofA → dofB → null)
-- Parameter-Quellen: uBloom 0.9/an·0.0/aus, uDof = DOF_STRENGTH bzw. 0 via setDofEnabled,
-  Vignette/Körnung/Grade-Konstanten im Uniform (Fix-Vertrag).
+PostPipeline ohne echtes GL — Renderer-Stub zeichnet setRenderTarget auf): 6/6 grün
+- Composite-Uniform-Vertrag: Grade 1.25 / Vignette 0.22 / Körnung 0.012 (Code-Konstanten),
+  Bloom 0.9 / DoF 0.8 / Focus 0.5 unverändert zum Vorher-Stand,
+- Pass-Reihenfolge `render()`: full → quarter → quarter → quarter → fullhalf → fullhalf → null,
+- Parameter-Quellen: uBloom/uDof werden im render() aus den Flags geschrieben,
+  tBloom/tDof-Fallback auf sceneRT bei ausgeschalteter Stufe, Re-An aus Konstanten,
+- Bloom/DoF aus: nur 2 setRenderTarget-Aufrufe (Szene + Composite),
+- resize(): Bloom-RT 1/4, DoF-RT halbe Höhe, uTexel aktualisiert,
+- uTime > 0 nach render() (animierte Körnung), Composite-Ziele tScene/tBloom/tDof korrekt.
+
+`tsc --noEmit` rc=0, `npm run build` rc=0. Full-Suite: 3082/3083 grün — der eine FAIL
+(`tests/sim-parity-guard.test.ts`, 30-s-Live-Lauf) ist **load-flaky und lane-fremd**:
+isoliert grün an der Basis UND mit Lane-Änderungen (je 1 Lauf belegt, 13–15 s),
+post.ts ist nicht im Sim-Pfad; failure tritt nur unter Full-Suite-Parallelität auf.
 
 ## K5 art-director-Abnahme
 
