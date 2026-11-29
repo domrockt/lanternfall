@@ -73,5 +73,29 @@ Vertrags-Assertions wurden nicht angetastet.
 
 ## K4 (#18070): Nachweis
 
-3/3 Läufe nach der Stabilisierung grün (mit Last-Kontext), Assertions unverändert,
-`src/**` unberührt — siehe Abschnitt unten.
+**3/3 Läufe des stabilisierten Guards grün** (ohne flock, Last-Kontext je Lauf,
+Belege `~/games/.evidence/m11-render3d-sim-parity-stabilize/k4-run{1,2,3}.log`):
+
+| Lauf | Start (UTC) | loadavg (1/5/15) | Dauer | rc |
+|---|---|---|---|---|
+| 1 | 06:31:55Z | 12.1 / 13.0 / 13.8 | 19 s | 0 |
+| 2 | 06:32:14Z | 15.0 / 13.6 / 14.0 | 14 s | 0 |
+| 3 | 06:32:28Z | 13.7 / 13.4 / 13.9 | 13 s | 0 |
+
+Zum Vergleich K1 (vor dem Fix): 2/3 rot unter loadavg 10–18. Nach dem Fix: 3/3 grün
+bei gleicher Last-Lage. Ein einzelner Validierungslauf direkt nach K2: grün, 18 s
+(`k2-run1.log`, loadavg 13,0).
+
+**Intention-Diff = 0:** Die Vertrags-Assertions in `tests/sim-parity-guard.test.ts`
+sind inhaltlich unverändert (Exitcode 0, `deterministic:true`, `seeds=[101]`,
+`reps=2`, `marksPerRep=[30,30]`, `diffs=[]`, beide Rep-Dumps `toEqual` bitgleich —
+Marken + Boss-Events —, fortlaufende Sekunden, monotoner Spawn-Zähler,
+`calls > 0`, Spawn-Bucket-Format). Geändert wurde nur der Zeit-/Wiederholungsrahmen:
+Boot-Timeout 8 s → 30 s (im Skript, harness.mjs unberührt), Boot-Retry
+`--retries=2` nur für die Boot-Phase, Test-Timeout 240 s → 360 s,
+execFileSync-Timeout 200 s → 300 s.
+
+**Suite + Build (Abnahme):** `npm run build` rc=0, `npm test` 308 Dateien /
+3289 Tests, 0 fail (Belege `k4-build.log`, `k4-suite.log`). `npx tsc --noEmit` rc=0.
+`src/**` unberührt (Änderungen nur in `scripts/m11-sim-parity.mjs` +
+`tests/sim-parity-guard.test.ts`, geprüft per `git diff --stat main..HEAD`).
