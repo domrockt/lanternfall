@@ -66,7 +66,11 @@ try {
       }
     }
     perMinute.push({
-      minute: m,
+      // Label = Minute, in der die Sim NACH dem Block steht: die Grenz-Spawns
+      // der Minute M passieren am Tick 3600·M (elapsed = M·60 s), der letzte
+      // Tick des Blocks m=3 (Tick 14400) gehört also schon zu Minute 4 —
+      // die Elite-Kante erscheint damit unter ihrem echten Minuten-Label.
+      minute: Math.min(29, Math.floor(src.tick.value / TICKS_PER_MINUTE)),
       tick: src.tick.value,
       aliveSoA,
       elite,

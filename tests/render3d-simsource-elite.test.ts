@@ -105,16 +105,19 @@ describe("m11-render3d-simsource-elite: SoA-Elite-Flag der Bind-Quelle", () => {
     // Lebenden-Folge je Minute identisch (kein Spawn verschoben/gefallen).
     expect(perMinuteAlive).toEqual(GOLDEN.perMinuteAlive);
     // uid/defIndex der ersten Slots (unveränderliche Spawn-Reihenfolge).
-    const uids = src.entities.slice(0, 8).map((e) => e.uid);
-    const defIdx = src.entities.slice(0, 8).map((e) => e.defIndex);
+    // entities ist TS-privat (Probe-/Test-Lesung, cast wie im Boss-Probe-Muster).
+    const entities = (src as unknown as {
+      entities: Array<{ uid: number; defIndex: number; x: number; y: number }>;
+    }).entities;
+    const uids = entities.slice(0, 8).map((e) => e.uid);
+    const defIdx = entities.slice(0, 8).map((e) => e.defIndex);
     expect(uids).toEqual(GOLDEN.firstUids);
     expect(defIdx).toEqual(GOLDEN.firstDefIdx);
     // Endpositionen (Tick 108000) bitgleich — gleiche Bewegung, op-für-op.
-    const endPos = src.entities.slice(0, 8).map((e) => ({ x: e.x, y: e.y }));
+    const endPos = entities.slice(0, 8).map((e) => ({ x: e.x, y: e.y }));
     for (let i = 0; i < GOLDEN.firstEndPos.length; i++) {
       expect(endPos[i].x).toBe(GOLDEN.firstEndPos[i].x);
       expect(endPos[i].y).toBe(GOLDEN.firstEndPos[i].y);
     }
-    expect(src.entities.length).toBeLessThanOrEqual(ENEMY_SOA_CAPACITY);
-  });
-});
+    expect(entities.length).toBeLessThanOrEqual(ENEMY_SOA_CAPACITY);
+  });});
