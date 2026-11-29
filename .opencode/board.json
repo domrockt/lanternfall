@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16676,
+  "next": 16740,
   "cards": [
     {
       "id": 1,
@@ -25402,6 +25402,66 @@
       "notes": [],
       "created": "2026-11-29T01:27:58Z",
       "updated": "2026-11-29T01:27:58Z"
+    },
+    {
+      "id": 16736,
+      "title": "m11-sim-boss-chest-bind K1: Lesebestand Run-Boss-/Truhen-/Pickup-Pfade + Adapter-Schnittmengen (Lane-Doku)",
+      "description": "AE: docs/lanes/m11-sim-boss-chest-bind.md haelt je Adapter (Run.trySpawnScheduledBosses, BossSystem.update, ChestSystem.spawn/updateOpenings, PickupSystem drop/setCap/update) die op-fuer-op-Schnittmenge zu systems-boss/systems-chest fest; SSOT-Dateien (src/sim/systems-boss.ts, src/sim/systems-chest.ts, src/logic/chest-reveal.ts, systems-waves-Primitive) unveraendert (git diff leer).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:21:24Z",
+          "by": "build",
+          "text": "lane #16351, Merge d9c0cf78"
+        }
+      ],
+      "created": "2026-11-29T02:21:21Z",
+      "updated": "2026-11-29T02:21:24Z"
+    },
+    {
+      "id": 16737,
+      "title": "m11-sim-boss-chest-bind K2: Bindung Boss-Timing + Spawn-Schedule",
+      "description": "AE: Run.trySpawnScheduledBosses -> stepBossDirector (systems-boss Re-Export); BossSystem.update -> stepBossAgentTiming (age/Phase/Catch-up), bossSpeedFor (Catch-up-Tempo), stepPendingTimers (PendingAction-Decay); View-Gate des Angriffs-Timers bleibt post-Bewegung (v1, m10-boss-lure-fair) und wird in der Lane-Doku begruendet. npx tsc --noEmit rc=0, gezielte Tests gruen, Commit M6-m11-sim-boss-chest-bind: #<id>.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:21:24Z",
+          "by": "build",
+          "text": "lane #16352, Merge d9c0cf78"
+        }
+      ],
+      "created": "2026-11-29T02:21:21Z",
+      "updated": "2026-11-29T02:21:24Z"
+    },
+    {
+      "id": 16738,
+      "title": "m11-sim-boss-chest-bind K3: Bindung Truhe + XP-Gems",
+      "description": "AE: ChestSystem.spawn -> spawnBossChest (fairChestSpawn + director.recordSpawn ueber Sim), ChestSystem.updateOpenings -> stepChestOpenings + chestGlowPhase (Ereignis-Indizes via Vor-Schritt-Snapshot); PickupSystem -> GemDirectorSoA als Sim-SSOT (drop/applyCap/step), Sprite-Spiegel synchronisiert, oeffentliche API (stats/gems/totalXp/cap/count/rollSize/mergeGemValues/magnetRadiusFor) unveraendert. tsc rc=0, Suite-Sanity gruen, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:21:24Z",
+          "by": "build",
+          "text": "lane #16353, Merge d9c0cf78"
+        }
+      ],
+      "created": "2026-11-29T02:21:21Z",
+      "updated": "2026-11-29T02:21:24Z"
+    },
+    {
+      "id": 16739,
+      "title": "m11-sim-boss-chest-bind K4: Tore + Belege + Lane-Abschluss",
+      "description": "AE: tsc rc=0, npm run build rc=0, npm test 0 fail; tests/sim-boss-chest-port.test.ts unangetastet und gruen; Determinismus 3 Seeds x 2 Reps bitgleich zur Baseline docs/baselines/m11-v1-fullrun-guard.json (Boss-Sekunden [300,600,900,1200,1500,1800], chestsDropped 6 == bossesDefeated 6); scripts/m11-sim-parity.mjs 0 Abweichung; Belege nach ~/games/.evidence/m11-sim-boss-chest-bind/; Lane-Doku final + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:21:24Z",
+          "by": "build",
+          "text": "lane #16354, Merge d9c0cf78"
+        }
+      ],
+      "created": "2026-11-29T02:21:21Z",
+      "updated": "2026-11-29T02:21:24Z"
     }
   ]
 }
