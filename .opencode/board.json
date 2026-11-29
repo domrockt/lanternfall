@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20731,
+  "next": 20839,
   "cards": [
     {
       "id": 1,
@@ -33804,6 +33804,59 @@
       ],
       "created": "2026-11-29T11:18:54.112Z",
       "updated": "2026-11-29T12:12:38Z"
+    },
+    {
+      "id": 20835,
+      "title": "m11-assets-kael-tunika K1: Rezept auf Tunika + kräftige Farben (px 512)",
+      "description": "AC: assets/recipes/kael.json geändert — Hose + kurze Tunika statt Kettenhemd-Robe (keine Rock-/ loose-Fabric-Teile, laufähige Beine), kräftigere Stofffarben konkret benennt (sattere Töne, dunkle Akzente), px 512 beibehalten; Vorher-Bild (bestehendes Kael-Sheet) nach ~/games/.evidence/m11-assets-kael-tunika/ gesichert.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T14:05:22Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Rezept-Diff + Vorher-Bild-Sicherung"
+        },
+        {
+          "at": "2026-11-29T14:05:37Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 3e54adfb): Rezept auf Hose+Tunika umgestellt, Farben konkret benennt, px 512; Vorher-Contact+GIF nach .evidence/m11-assets-kael-tunika/ gesichert. Geprüft: JSON valid, px=512/dirs=8/frames=8 erhalten."
+        }
+      ],
+      "created": "2026-11-29T14:05:21Z",
+      "updated": "2026-11-29T14:05:37Z"
+    },
+    {
+      "id": 20836,
+      "title": "m11-assets-kael-tunika K2: Schmiede-Lauf + Reinigung",
+      "description": "AC: EIN Submit via assetforge.py (px 512, Worker erzwingt 512), wait done, result.json + Sheets geprüft; Vorher/Nachher auf Rock-Zack-Artefakt in Laufrahmen geprüft (Nahsicht 2x nearest); Reinigung nur wenn nötig; Belege nach ~/games/.evidence/m11-assets-kael-tunika/.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T14:05:38Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Submit"
+        }
+      ],
+      "created": "2026-11-29T14:05:21Z",
+      "updated": "2026-11-29T14:05:38Z"
+    },
+    {
+      "id": 20837,
+      "title": "m11-assets-kael-tunika K3: Kontaktbogen + art-director-Urteil",
+      "description": "AC: Kontaktbogen (4 Ansichten + Laufrahmen-Streifen, 2x nearest) als shots/abnahme/m11-kael-tunika-kontaktbogen.png; art-director-Urteil >= 4/5, Maßstab kommerziell auslieferbar, kein Skinning-Zack-Artefakt, Farben satt; Urteil schriftlich in Karten-Notiz.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T14:05:21Z",
+      "updated": "2026-11-29T14:05:21Z"
+    },
+    {
+      "id": 20838,
+      "title": "m11-assets-kael-tunika K4: Lane-Doku Vorher/Nachher + .lane-done",
+      "description": "AC: docs/lanes/m11-assets-kael-tunika.md mit Vorher/Nachher + Urteil + offene Punkten; git status --ignored geprüft, eigene Reste entfernt; .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T14:05:21Z",
+      "updated": "2026-11-29T14:05:21Z"
     }
   ]
 }
