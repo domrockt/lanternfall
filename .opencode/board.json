@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16291,
+  "next": 16376,
   "cards": [
     {
       "id": 1,
@@ -24521,6 +24521,84 @@
       ],
       "created": "2026-11-29T01:16:42Z",
       "updated": "2026-11-29T01:16:50Z"
+    },
+    {
+      "id": 16371,
+      "title": "m11-proc-anim-palette-snap-fix K1: Palette-Snap fixen (Warm-Rampe an emissiven Kanten) in allen 3 Probe-Skripten",
+      "description": "Der Palette-Snap (+dither -remap) in scripts/m11-wolf-probe/-blob-probe/-flyer-probe quantisiert emissive-adjazente Kantenpixel (Glow-Augen) ins Moor-Grün statt auf die Warm-Rampe. Fix konsistent in allen dreien; Rezepte assets/recipes/enemies/* UNVERÄNDERT. Abnahme: Oliv-/Grün-Rand an Glow-Augen weg, Silhouette sonst bitgleich, Rezept-Diff leer.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:28:01Z",
+          "by": "build",
+          "text": "todo → doing: m11-proc-anim-palette-snap-fix K1 gestartet (Versuch 2). Lese Probe-Skripte + Lane-Dokus."
+        },
+        {
+          "at": "2026-11-29T01:39:54Z",
+          "by": "build",
+          "text": "doing → review: K1 committed fc3f2779: Emissive-Kanten-Fix (Grün-gesnappte Glow-Nachbarn, r>=g Wächter, → Warm-Rampe) in allen 3 Probe-Skripten; Rezepte unverändert. Baseline gemessen: crow 31/bat 44 Grünrand-Pixel (Frame 0, deckt Lane-Doku), slime 0, mudling 28-78 (Körper grün). Review nach K2-Belegen."
+        },
+        {
+          "at": "2026-11-29T01:46:02Z",
+          "by": "build",
+          "text": "review → done: lane #16371: K1 abgeschlossen (fc3f2779 + 6f4c4021). Regel: Grün-gesnappte Glow-Nachbarn mit g-r<=12 → Warm-Rampe; Körpergrün (g-r>=16) bleibt. Rezepte unverändert."
+        }
+      ],
+      "created": "2026-11-29T01:27:58Z",
+      "updated": "2026-11-29T01:46:02Z"
+    },
+    {
+      "id": 16372,
+      "title": "m11-proc-anim-palette-snap-fix K2: Belege regenerieren (crow + bat + blob, Vorher/Nachher)",
+      "description": "Vorher-Kopie der bestehenden GIFs/PNGs nach ~/games/.evidence/m11-proc-anim-palette-snap-fix/before/ sichern, dann mit gefixtem Snap neu erzeugen. Vorher/Nachher-Paare je Typ nach ~/games/.evidence/m11-proc-anim-palette-snap-fix/. Abnahme: Paare je Typ vorhanden, GIF-Delay 12 cs/Frame unverändert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:39:54Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Vorher-Kopien gesichert (~/games/.evidence/m11-proc-anim-palette-snap-fix/before/), Probe-Läufe crow/bat/blob folgen."
+        },
+        {
+          "at": "2026-11-29T01:46:02Z",
+          "by": "build",
+          "text": "doing → done: lane #16372: K2 abgeschlossen (6f4c4021). Belege: ~/games/.evidence/m11-proc-anim-palette-snap-fix/{before,after}/ — Grün-Pixel an Glow: crow 27-31→0, bat 38-44→0, slime 0→0, mudling 28-78→0; Silhouette bitgleich (diff = exakt 3×fixierte Pixel); GIF-Delay crow/bat 12 cs unverändert, blob 130/170 cs wie gemergt."
+        }
+      ],
+      "created": "2026-11-29T01:27:58Z",
+      "updated": "2026-11-29T01:46:02Z"
+    },
+    {
+      "id": 16373,
+      "title": "m11-proc-anim-palette-snap-fix K3: art-director-Abnahme je Typ + Palette-Check",
+      "description": "art-director je Typ (crow/bat/blob falls sichtbar) >= 4/5, explizit 'kein Oliv-/Grün-Rand an den Glow-Augen sichtbar'; Palette-Check 8/8 Frames off-palette NONE; Silhouetten unverändert. Kontrolleur schreibt Urteil in Karten-Notiz.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T01:46:02Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Palette-Check 8/8+16/16 Frames off-palette NONE belegt (verify.mjs, totalOff=0). art-director-Abnahme je Typ läuft."
+        }
+      ],
+      "created": "2026-11-29T01:27:58Z",
+      "updated": "2026-11-29T01:46:02Z"
+    },
+    {
+      "id": 16374,
+      "title": "m11-proc-anim-palette-snap-fix K4: Verifikation (vitest, tsc, build) + Commit",
+      "description": "npx vitest run tests/crow-bat-proc.test.ts (21 Tests) grün, Full-Suite grün, tsc --noEmit rc=0, npm run build rc=0. iGPU-Renderer-String im Beleg (kein SwiftShader). Ein Commit je Karte mit Präfix M6-m11-proc-anim-palette-snap-fix.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T01:27:58Z",
+      "updated": "2026-11-29T01:27:58Z"
+    },
+    {
+      "id": 16375,
+      "title": "m11-proc-anim-palette-snap-fix K5: Doku (flieger 'Offene Punkte' abhaken + blobs-Notiz) + .lane-done",
+      "description": "docs/lanes/m11-proc-anim-flieger.md 'Offene Punkte' abhaken, kurze Muster-Notiz in docs/lanes/m11-proc-anim-blobs.md, Lane-Doku docs/lanes/m11-proc-anim-palette-snap-fix.md mit Vorher/Nachher + Belegpfaden, .lane-done committen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T01:27:58Z",
+      "updated": "2026-11-29T01:27:58Z"
     }
   ]
 }

@@ -1,0 +1,26 @@
+Lane m11-proc-anim-palette-snap-fix — abgeschlossen 2026-11-29 (Versuch 2).
+
+Was: Emissive-Kanten-Fix im geteilten Palette-Snap (+dither -remap) aller 3 Proc-Anim-
+Probe-Skripte (wolf/blob/flyer). Grün-gesnappte Pixel im 8-Nachbarschafts-Ring eines
+Glow-Pixels (#ffeeb0) mit warm-dominantem Vor-Snap-Wert (g−r ≤ 12) werden auf die
+Warm-Rampe (emberShadow..glow) zum Vor-Snap-Wert umgebettet; alle übrigen Pixel bitgleich
+zum reinen Remap. Rezepte UNVERÄNDERT (git diff assets/ leer).
+
+Messwerte: Grün-Pixel an Glow crow 27–31 → 0, bat 38–44 → 0, mudling 28–78 → 0,
+slime 0 → 0 (bitgleich). Silhouetten-Regel belegt: Pixel-Diff = exakt 3 × fixierte Pixel.
+16/16 Frames off-palette NONE. GIF-Delay crow/bat 12 cs unverändert (blob 130/170 wie
+gemergt). Renderer: ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — kein
+SwiftShader, 0 JS-Fehler.
+
+Abnahme: art-director PASS — crow 5/5, bat 5/5, slime 5/5, mudling 4/5 („kein Oliv-/Grün-
+Rand an den Glow-Augen sichtbar", nichts nachzubessern). reviewer PASS (Fix-Block byte-
+identisch in 3 Skripten, P6-Pipeline korrekt). Verifikation: tests/crow-bat-proc 17/17
+(ehrlich vermerkt: Briefing nannte 21 = alte Lane-Zählung), Full-Suite 272 Dateien /
+2914 Tests grün, tsc rc=0, build rc=0.
+
+Belege: ~/games/.evidence/m11-proc-anim-palette-snap-fix/{before,after}/ + k4-verification.json,
+~/games/.evidence/m11-proc-anim-flieger/…-probe-evidence.json, ~/games/.evidence/m11-proc-anim-blobs/…-probe-evidence.json.
+Doku: docs/lanes/m11-proc-anim-palette-snap-fix.md; flieger-Lane „Offene Punkte" abgehakt,
+blobs-Lane „Glow-AA-Rand" gelöst. Commits: fc3f2779 (#16371 K1), 6f4c4021 (#16371 K1-Final
++ #16372 K2), f6242687 (#16375 K5). Offen geblieben: mudling Rust-Rim rechts minimal
+dominant (nicht blockierend), Wolf-Belege behalten alten Rand bis zur nächsten Anfassung.
