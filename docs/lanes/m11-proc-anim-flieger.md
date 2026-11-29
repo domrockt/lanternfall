@@ -72,14 +72,39 @@ folgt später auf demselben Muster (Zeile „Schweber" — Hover-Bob ohne Flüge
   `npm run build` grün.
 
 ### K5 — Abnahme
-- art-director-Urteil siehe unten.
-
-## art-director-Abnahme
-
-( wird nach dem Urteil ergänzt )
+- art-director-Urteil (1. Runde, 2026-11-29): **FAIL je Typ (Note 2)** — Rezepte PASS (Note 4
+  mit Auflagen), Palette/Schatten/Skalierung verifiziert sauber, **aber der Flügelschlag wurde
+  nicht gerendert**: die `wingOf`-Heuristik des eingefrorenen Wolf-Probe (matcht Parts über
+  `offsetM == pivotsM`) greift bei Fliegern nie — Flügel sind bewusst vom Schulter-Pivot nach
+  außen versetzt. Flügel standen starr, Frames 1/3 pixelidentisch (nur Body-Bob). Weitere
+  Befunde: grünes Fringing an den Glow-Augen (Snap-Randpixel landeten im Moor-Grün),
+  `forgeNotes`-Spannweiten falsch (0.77/0.83 m statt 1.18/1.64 m), GIF-Delay 125 = 12,5 s/Frame.
+- **Korrekturrunde** (Commit b8640292, alle „muss neu"/„nachbessern"-Punkte):
+  1. Flügel-Parts tragen jetzt `name: "wingLeft"/"wingRight"`; Probe matcht nach name und
+     failt hart bei unbenanntem Pivot (kein stummer Verlust mehr).
+  2. Glow-Augen: crow Kopf x 0.12→0.14; bat Kopf z 0.14→0.16 + Augen z 0.195→0.20 —
+     Augen ragen nur noch aus der dunklen Kopffläche, kein Rand in den Himmel.
+  3. Spannweiten in beiden `forgeNotes` korrigiert (spitze-zu-spitze 1.18 / 1.64 m).
+  4. GIF: `-delay 12` (≈ 8,3 fps) **vor** den Input-Frames (`identify`: 12 cs je Frame).
+  5. Testergänzung: Solver-Kontrakt (Pivot-Schlüssel brauchen benannte Parts, Offset ≠ Pivot).
+- art-director-Urteil (2. Runde, Re-Review, 2026-11-29): **PASS — crow 4/5, bat 4/5,
+  Rezepte 4,5/5** (Schwellwert ≥ 4 je Typ erreicht). Belege: Flügelschlag als echte Rotation
+  um die Schulter-Pivots rechnerisch bestätigt (crow Spitzen-Ausschlag 148/111 px vs. berechnet
+  ~153 px; bat 192/184 px vs. ~222 px; Rumpf-Spalten nur Bob-Delta 21/29 px), Frames 0–3 alle
+  md5-distinct mit echten Zwischenposes, spiegel-symmetrisch (V → horizontal → ∧), Palette
+  8/8 Frames verifiziert off-palette NONE, GIF 12 cs/Frame + 2× nearest pixelidentisch
+  (cmp 0 diff), Schatten-Ellipse, Silhouetten-Trennung, Solver-Kontrakt (name-Match + Hard-Fail).
+- **Freigabe:** Der Prop-Rezept-Weg gilt damit auch für die Nicht-Boden-Klasse (Flieger) als
+  erprobt; Mustererkenntnisse oben sind die Übergabe an die Schweber-Lane.
 
 ## Mustererkenntnisse für die Nachfolge-Lanes (Schweber, restliche Flieger)
 
+0. **Solver-Kontrakt (art-director-FAIL-Lehre):** Animations-Parts tragen im Rezept einen
+   `name` (Flügel: `wingLeft`/`wingRight`), der den Pivot-Schlüsseln entspricht. Ein Match
+   über `offsetM == pivotM` (Wolf-Heuristik) funktioniert nur, wenn der Part AUF dem Pivot
+   sitzt — Flügel sitzen bewusst daneben und wurden dann stumm starr gerendert. Probe-/Renderer
+   matchen nach name und failen hart bei unbenanntem Pivot; der Test `Solver-Kontrakt`
+   sichert das Rezept-seitig.
 1. `procFlyFlap` überträgt das Quadruped-Muster 1:1: `wingAnglesDeg` ist das
    `legAnglesDeg`-Analog, nur spiegelverkehrt (`wingLeft = -wingRight`). **Renderer-Regel:
    Spec-Winkel beider Flügel gleichnegieren** (positiv = Aufschlag) — ein Einseitiges
@@ -92,8 +117,18 @@ folgt später auf demselben Muster (Zeile „Schweber" — Hover-Bob ohne Flüge
 5. Probe-Skript: Flieger rendern ohne Bodenkontakt — alle Parts (inkl. Flügel) nehmen
    den Bob mit; Schatten-Ellipse radii = max-Part-Ausdehnung × 0.425 (~15 % kleiner
    als die Grundfläche, mittig).
+6. GIF-Export: `convert -delay 12 -loop 0 <frames> …` — Delay ist Zentisekunden UND muss
+   **vor** den Input-Frames stehen, sonst 0 cs (beides art-director-Funde der 1. Runde).
+7. Glow-Emissive: Auges-Box nur nach VORN aus der Kopf-Frontfläche ragen lassen; seitlicher
+   Überstand blendet gegen den hellen Himmel und schnappt beim Palette-Remap ins Moor-Grün.
 
 ## Offene Punkte
+- **Grüner Augen-Rand (nicht-blockierend, art-director „nachbessern", bat priorisieren):**
+  1-px-Olivrand an den vorstehenden Glow-Augen snapt nach marsh (bat 44 px, crow 31 px vs.
+  Wolf-Referenz 33 px). Am Rezept-Geometry-Offset nicht sauber lösbar — Fix gehört in den
+  Palette-Snap (emissive-adjaziente Kantenpixel auf die Warm-Rampe quantisieren) oder
+  Texel-Ausrichtung der Augenboxen; als eigene kleine Karte, nicht dringend. Bedarf ist
+  damit dokumentiert, kein Scope-Ausbau dieser Lane.
 - Platzhalter-Primitive: Texturierung/Detail (32 Texel/m) ist eine spätere Asset-Karte,
   kein Rezept-Problem (wie beim Pilot).
 - `reaper_bat`, `harpy`, `imp` (restliche Flieger aus der Empfehlungstabelle) folgen auf

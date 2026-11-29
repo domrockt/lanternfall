@@ -1,0 +1,27 @@
+# Lane m11-proc-anim-flieger — DONE (2026-11-29)
+
+Zwei Flieger-Gegner (crow, bat) als Prop-Rezepte mit prozeduralem Flügelschlag geliefert —
+erste Nicht-Boden-Klasse nach dem wolf-Pilot, art-director-Freigabe PASS (crow 4/5, bat 4/5,
+Rezepte 4,5/5, Re-Review nach 1 Korrekturrunde).
+
+- Rezepte: assets/recipes/enemies/crow-prop.json + bat-prop.json (class flyer, rig none,
+  procFlyFlap: 4 Frames, wingLeft = -wingRight, volle Schwinge 28°/34°, Hover-Bob; je 108 Tri
+  ≤ Budget 132 ≤ 1500; heightM = Hover-Höhe 0.85/1.0 m, castsShadow, texelDensity 32).
+- Probe: scripts/m11-proc-anim-flyer-probe.mjs — rohes WebGL2 aus Rezept-Parts, iGPU belegt
+  (ANGLE Intel Mesa RPL-S, kein SwiftShader), 0 JS-Fehler, keine FPS-Messung (kein flock),
+  kein Griff in src/render3d/**.
+- Tests: tests/crow-bat-proc.test.ts 23/23 grün (inkl. Wolf-Regression), Full-Suite 267
+  Dateien / 2862 Tests grün, build grün, tsc grün.
+- Belege: shots/abnahme/m11-proc-anim-flieger-{crow,bat}-frame-{0..3}.png + GIFs
+  (Vollframes, 12 cs/Frame, 2× nearest, Palette-Snap); Evidence + Renderer-String:
+  ~/games/.evidence/m11-proc-anim-flieger/m11-proc-anim-flieger-probe-evidence.json
+- Pilot-Offenpunkte übernommen: Schatten-Ellipse ~15 % kleiner/mittig, GIFs als Vollframes.
+- Kernlektion (art-director-FAIL 1. Runde): Animations-Parts brauchen im Rezept einen
+  `name` = Pivot-Schlüssel; offset==pivot-Match (Wolf-Heuristik) rendert Flügel stumm starr.
+  Solver matcht nach name + Hard-Fail; Solver-Kontrakt-Test sichert das. Details:
+  docs/lanes/m11-proc-anim-flieger.md, Mustererkenntnisse 0–7.
+- Offen (Bedarf dokumentiert, eigene kleine Karte): grüner 1-px-Snap-Rand an den
+  Glow-Augen (bat 44 px > Wolf-Referenz 33 px) — Fix im Palette-Snap/Texel-Raster.
+
+Commits: f7fbb427 (#16052) · 5d732361 (#16053) · 4571edc9 (#16054) · f8ab161d (#16055) ·
+cdcff654 + b8640292 + final (#16056).
