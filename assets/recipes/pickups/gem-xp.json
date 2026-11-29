@@ -1,68 +1,229 @@
 {
-  "id": "gem-xp",
-  "label": "XP-Kristall — Pickup-Parts-Rezept, 3 Stufen klein/mittel/gross (v2-Billboard)",
-  "source": "src/gfx/textures.ts#gem_small/gem_medium/gem_large — v1-Stufenfarben verbindlich: klein = bone/boneLight + candleWhite-Glanz + lanternWhite-Sparkle (Silber-Ende, XP 2), mittel = amber + lantern + lanternWhite-Sparkle (Bernstein/Gold, XP 6), gross = crimson + hotRed-heisse Kante (Karmesin, XP 18)",
-  "class": "pickup",
-  "rig": "none — schwebender Kristall, prozeduraler Spin (8 Frames = 8 Richtungen à 45°) + Bob; Grundlage fuer die Pickup-Port-Karte (m11-port-handbook)",
-  "triangleBudget": 64,
-  "heightM": 0.55,
-  "castsShadow": true,
-  "texelDensity": 32,
-  "partsShapeExtensions": {
-    "octahedron": "Kristall-Grundform: 8 Dreiecke, sizeM = [Breite, Hoehe, Tiefe], zentriert auf offsetM (Spitze oben/unten). Noetig, weil Box/Kegel keinen facettierten Kristall lesen lassen; Probe + Port implementieren es als Doppel-Pyramide."
-  },
-  "stages": [
+ "id": "gem-xp",
+ "label": "XP-Kristall — Pickup-Parts-Rezept, 3 Stufen klein/mittel/gross (v2-Billboard)",
+ "source": "src/gfx/textures.ts#gem_small/gem_medium/gem_large — v1-Stufenfarben verbindlich: klein = bone/boneLight + candleWhite-Glanz + lanternWhite-Sparkle (Silber-Ende, XP 2), mittel = amber + lantern + lanternWhite-Sparkle (Bernstein/Gold, XP 6), gross = crimson + hotRed-heisse Kante (Karmesin, XP 18)",
+ "class": "pickup",
+ "rig": "none — schwebender Kristall, prozeduraler Spin (8 Frames = 8 Richtungen à 45°) + Bob; Grundlage fuer die Pickup-Port-Karte (m11-port-handbook)",
+ "triangleBudget": 64,
+ "heightM": 0.55,
+ "castsShadow": true,
+ "texelDensity": 32,
+ "partsShapeExtensions": {
+  "octahedron": "Kristall-Grundform: 8 Dreiecke, sizeM = [Breite, Hoehe, Tiefe], zentriert auf offsetM (Spitze oben/unten). Noetig, weil Box/Kegel keinen facettierten Kristall lesen lassen; Probe + Port implementieren es als Doppel-Pyramide."
+ },
+ "stages": [
+  {
+   "id": "small",
+   "xp": 2,
+   "v1Key": "gem_small",
+   "scaleM": 0.62,
+   "parts": [
     {
-      "id": "small",
-      "xp": 2,
-      "v1Key": "gem_small",
-      "scaleM": 0.62,
-      "parts": [
-        { "shape": "octahedron", "sizeM": [0.26, 0.34, 0.26], "offsetM": [0, 0.38, 0], "colorRole": "bone (Kristall-Koerper, Silber-Ende der Rampe)" },
-        { "shape": "box", "sizeM": [0.06, 0.16, 0.02], "offsetM": [-0.07, 0.38, 0.12], "colorRole": "boneLight (Lichtfaette links)" },
-        { "shape": "box", "sizeM": [0.05, 0.10, 0.02], "offsetM": [0.06, 0.40, 0.12], "colorRole": "candleWhite (Glanz-Faette rechts)" },
-        { "shape": "box", "sizeM": [0.04, 0.04, 0.02], "offsetM": [0.01, 0.46, 0.13], "colorRole": "lanternWhite (Sparkle, emissive)" }
-      ]
+     "shape": "octahedron",
+     "sizeM": [
+      0.26,
+      0.34,
+      0.26
+     ],
+     "offsetM": [
+      0,
+      0.38,
+      0
+     ],
+     "colorRole": "bone (Kristall-Koerper, Silber-Ende der Rampe)"
     },
     {
-      "id": "medium",
-      "xp": 6,
-      "v1Key": "gem_medium",
-      "scaleM": 1.0,
-      "parts": [
-        { "shape": "octahedron", "sizeM": [0.26, 0.34, 0.26], "offsetM": [0, 0.38, 0], "colorRole": "amber (Kristall-Koerper, Bernstein)" },
-        { "shape": "box", "sizeM": [0.06, 0.16, 0.02], "offsetM": [-0.07, 0.38, 0.12], "colorRole": "lantern (Lichtfaette links, 1 Stufe heller)" },
-        { "shape": "box", "sizeM": [0.05, 0.10, 0.02], "offsetM": [0.06, 0.40, 0.12], "colorRole": "lantern (Faette rechts)" },
-        { "shape": "box", "sizeM": [0.04, 0.04, 0.02], "offsetM": [0.01, 0.46, 0.13], "colorRole": "lanternWhite (Sparkle, emissive — heller Kern bleibt ueber Glow-/Brand-Decals lesbar, art-director r2 v1)" }
-      ]
+     "shape": "box",
+     "sizeM": [
+      0.02,
+      0.09,
+      0.012
+     ],
+     "offsetM": [
+      -0.045,
+      0.41,
+      0.065
+     ],
+     "colorRole": "candleWhite (Glanz-Streifen, emissive)"
     },
     {
-      "id": "large",
-      "xp": 18,
-      "v1Key": "gem_large",
-      "scaleM": 1.45,
-      "parts": [
-        { "shape": "octahedron", "sizeM": [0.26, 0.34, 0.26], "offsetM": [0, 0.38, 0], "colorRole": "crimson (Kristall-Koerper, Karmesin)" },
-        { "shape": "box", "sizeM": [0.06, 0.16, 0.02], "offsetM": [-0.07, 0.38, 0.12], "colorRole": "hotRed (heisse Kante links)" },
-        { "shape": "box", "sizeM": [0.05, 0.10, 0.02], "offsetM": [0.06, 0.40, 0.12], "colorRole": "hotRed (heisse Kante rechts)" },
-        { "shape": "box", "sizeM": [0.04, 0.04, 0.02], "offsetM": [0.01, 0.46, 0.13], "colorRole": "candleWhite (Sparkle, emissive)" }
-      ]
+     "shape": "box",
+     "sizeM": [
+      0.03,
+      0.03,
+      0.02
+     ],
+     "offsetM": [
+      0.005,
+      0.45,
+      0.068
+     ],
+     "colorRole": "lanternWhite (Sparkle, emissive)"
     }
-  ],
-  "parts": [
-    { "shape": "octahedron", "sizeM": [0.26, 0.34, 0.26], "offsetM": [0, 0.38, 0], "colorRole": "amber (Referenz-Build = Stufe medium)" },
-    { "shape": "box", "sizeM": [0.06, 0.16, 0.02], "offsetM": [-0.07, 0.38, 0.12], "colorRole": "lantern (Lichtfaette links)" },
-    { "shape": "box", "sizeM": [0.05, 0.10, 0.02], "offsetM": [0.06, 0.40, 0.12], "colorRole": "lantern (Faette rechts)" },
-    { "shape": "box", "sizeM": [0.04, 0.04, 0.02], "offsetM": [0.01, 0.46, 0.13], "colorRole": "lanternWhite (Sparkle, emissive)" }
-  ],
-  "animation": {
-    "kind": "procFloatSpin",
-    "note": "Schwebender Spin: yaw in 45°-Schritten je Frame (Frame n = Richtung n, 8 Richtungen), Bob hebt/senkt den ganzen Kristall um die Hover-Basis. Alle Stufen teilen die Animation.",
-    "frames": 8,
-    "fps": 8,
-    "yawStepDeg": 45,
-    "hoverBaseM": 0.18,
-    "bodyBobM": [0.0, 0.012, 0.02, 0.012, 0.0, -0.01, -0.016, -0.01]
+   ]
   },
-  "forgeNotes": "Tri-Schaetzung je Stufe: Octahedron 8 + 3 Boxen x 12 = 44 <= Budget 64 (Budget gilt je Stufe). Stufen unterscheiden sich NUR in scaleM + Farbrollen (Form identisch, v1: Silhouetten-Verwandtschaft ueber alle 3 Groessen). Kein separates/hängendes Teil (Sparkle sitzt ON der Faette, nicht daneben). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, emissive Parts ungeschwaecht. Kontaktschatten klein + weich (Pickup schwebt, Hover-Basis 0.18 m)."
+  {
+   "id": "medium",
+   "xp": 6,
+   "v1Key": "gem_medium",
+   "scaleM": 1.0,
+   "parts": [
+    {
+     "shape": "octahedron",
+     "sizeM": [
+      0.26,
+      0.34,
+      0.26
+     ],
+     "offsetM": [
+      0,
+      0.38,
+      0
+     ],
+     "colorRole": "amber (Kristall-Koerper, Bernstein)"
+    },
+    {
+     "shape": "box",
+     "sizeM": [
+      0.02,
+      0.09,
+      0.012
+     ],
+     "offsetM": [
+      -0.045,
+      0.41,
+      0.065
+     ],
+     "colorRole": "lanternWhite (Glanz-Streifen, emissive)"
+    },
+    {
+     "shape": "box",
+     "sizeM": [
+      0.03,
+      0.03,
+      0.02
+     ],
+     "offsetM": [
+      0.005,
+      0.45,
+      0.068
+     ],
+     "colorRole": "lanternWhite (Sparkle, emissive — heller Kern bleibt ueber Glow-/Brand-Decals lesbar, art-director r2 v1)"
+    }
+   ]
+  },
+  {
+   "id": "large",
+   "xp": 18,
+   "v1Key": "gem_large",
+   "scaleM": 1.45,
+   "parts": [
+    {
+     "shape": "octahedron",
+     "sizeM": [
+      0.26,
+      0.34,
+      0.26
+     ],
+     "offsetM": [
+      0,
+      0.38,
+      0
+     ],
+     "colorRole": "crimson (Kristall-Koerper, Karmesin)"
+    },
+    {
+     "shape": "box",
+     "sizeM": [
+      0.02,
+      0.09,
+      0.012
+     ],
+     "offsetM": [
+      -0.045,
+      0.41,
+      0.065
+     ],
+     "colorRole": "hotRed (heisse Kante als Glint-Streifen)"
+    },
+    {
+     "shape": "box",
+     "sizeM": [
+      0.03,
+      0.03,
+      0.02
+     ],
+     "offsetM": [
+      0.005,
+      0.45,
+      0.068
+     ],
+     "colorRole": "candleWhite (Sparkle, emissive)"
+    }
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "shape": "octahedron",
+   "sizeM": [
+    0.26,
+    0.34,
+    0.26
+   ],
+   "offsetM": [
+    0,
+    0.38,
+    0
+   ],
+   "colorRole": "amber (Referenz-Build = Stufe medium)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [
+    0.02,
+    0.09,
+    0.012
+   ],
+   "offsetM": [
+    -0.045,
+    0.41,
+    0.065
+   ],
+   "colorRole": "lanternWhite (Glanz-Streifen, emissive)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [
+    0.03,
+    0.03,
+    0.02
+   ],
+   "offsetM": [
+    0.005,
+    0.45,
+    0.068
+   ],
+   "colorRole": "lanternWhite (Sparkle, emissive — heller Kern bleibt ueber Glow-/Brand-Decals lesbar, art-director r2 v1)"
+  }
+ ],
+ "animation": {
+  "kind": "procFloatSpin",
+  "note": "Schwebender Spin: yaw in 45°-Schritten je Frame (Frame n = Richtung n, 8 Richtungen), Bob hebt/senkt den ganzen Kristall um die Hover-Basis. Alle Stufen teilen die Animation.",
+  "frames": 8,
+  "fps": 8,
+  "yawStepDeg": 45,
+  "hoverBaseM": 0.18,
+  "bodyBobM": [
+   0.0,
+   0.012,
+   0.02,
+   0.012,
+   0.0,
+   -0.01,
+   -0.016,
+   -0.01
+  ]
+ },
+ "forgeNotes": "Tri-Schaetzung je Stufe: Octahedron 8 + 2 Boxen x 12 = 32 <= Budget 64 (Budget gilt je Stufe). Glint-Streifen + Sparkle sind schmale emissive Sliver ON der Vorderflaeche (nicht herausstehende Staeben) — die Facetten-Lesbarkeit liefern die Toon-Stufen des Octahedrons. Stufen unterscheiden sich NUR in scaleM + Farbrollen (Form identisch, v1: Silhouetten-Verwandtschaft ueber alle 3 Groessen). Kein separates/hängendes Teil (Sparkle sitzt ON der Faette, nicht daneben). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, emissive Parts ungeschwaecht. Kontaktschatten klein + weich (Pickup schwebt, Hover-Basis 0.18 m)."
 }

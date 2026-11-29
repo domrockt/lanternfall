@@ -1,37 +1,176 @@
 {
-  "id": "lantern-heart",
-  "label": "Lanternen-Herz — Pickup-Parts-Rezept, warm leuchtendes Herz-Laternchen (v2-Billboard)",
-  "source": "Herz-Pickup (v1 passives 'heart'/'Eisenherz', src/data/passives.ts) trifft Laternen-Farbwelt (moor-laternenpfahl, m10-title-lanterns): crimson/hotRed Herz-Koerper, glow-Kern, amber/lantern Laternen-Fassung, lanternWhite Glanz",
-  "class": "pickup",
-  "rig": "none — schwebendes Herz-Laternchen, prozeduraler Spin (8 Frames = 8 Richtungen à 45°) + Bob wie gem-xp; Fassung fest am Herz (keine Kette, keine haengenden Teile)",
-  "triangleBudget": 224,
-  "heightM": 0.56,
-  "castsShadow": true,
-  "texelDensity": 32,
-  "partsShapeExtensions": {
-    "sphere": "Vollkugel/ellipsoid (32 Dreiecke) — fuer die beiden Herz-Lappen; im Wolf-Muster gelistet, hier erstmals im Pickup-Set benoetigt.",
-    "coneDown": "Kegel mit Spitze nach UNTEN (12 Dreiecke, Basis oben) — Herz-Spitze. Probe + Port implementieren es als gespiegelten Kegel."
+ "id": "lantern-heart",
+ "label": "Lanternen-Herz — Pickup-Parts-Rezept, warm leuchtendes Herz-Laternchen (v2-Billboard)",
+ "source": "Herz-Pickup (v1 passives 'heart'/'Eisenherz', src/data/passives.ts) trifft Laternen-Farbwelt (moor-laternenpfahl, m10-title-lanterns): crimson/hotRed Herz-Koerper, glow-Kern, amber/lantern Laternen-Fassung, lanternWhite Glanz",
+ "class": "pickup",
+ "rig": "none — schwebendes Herz-Laternchen, prozeduraler Spin (8 Frames = 8 Richtungen à 45°) + Bob wie gem-xp; Fassung fest am Herz (keine Kette, keine haengenden Teile)",
+ "triangleBudget": 224,
+ "heightM": 0.56,
+ "castsShadow": true,
+ "texelDensity": 32,
+ "partsShapeExtensions": {
+  "sphere": "Vollkugel/ellipsoid (32 Dreiecke) — fuer die beiden Herz-Lappen; im Wolf-Muster gelistet, hier erstmals im Pickup-Set benoetigt.",
+  "coneDown": "Kegel mit Spitze nach UNTEN (12 Dreiecke, Basis oben) — Herz-Spitze. Probe + Port implementieren es als gespiegelten Kegel."
+ },
+ "parts": [
+  {
+   "shape": "sphere",
+   "sizeM": [
+    0.22,
+    0.2,
+    0.18
+   ],
+   "offsetM": [
+    -0.105,
+    0.36,
+    0
+   ],
+   "colorRole": "crimson (Herz-Lappe links)"
   },
-  "parts": [
-    { "shape": "sphere", "sizeM": [0.22, 0.20, 0.18], "offsetM": [-0.105, 0.36, 0], "colorRole": "crimson (Herz-Lappe links)" },
-    { "shape": "sphere", "sizeM": [0.22, 0.20, 0.18], "offsetM": [0.105, 0.36, 0], "colorRole": "crimson (Herz-Lappe rechts)" },
-    { "shape": "coneDown", "sizeM": [0.30, 0.24, 0.22], "offsetM": [0, 0.325, 0], "colorRole": "crimson (Herz-Spitze, Basis oben fest zwischen den Lappen)" },
-    { "shape": "sphere", "sizeM": [0.11, 0.10, 0.08], "offsetM": [0, 0.355, 0.07], "colorRole": "glow (Laternen-Kern, emissive)" },
-    { "shape": "box", "sizeM": [0.03, 0.09, 0.02], "offsetM": [-0.15, 0.42, 0.10], "colorRole": "hotRed (Kantenlicht links)" },
-    { "shape": "box", "sizeM": [0.03, 0.07, 0.02], "offsetM": [0.13, 0.435, 0.10], "colorRole": "hotRed (Kantenlicht rechts)" },
-    { "shape": "cylinder", "sizeM": [0.17, 0.05, 0.17], "offsetM": [0, 0.475, 0], "colorRole": "amber (Laternen-Deckel, fest auf den Lappen)" },
-    { "shape": "cylinder", "sizeM": [0.06, 0.05, 0.06], "offsetM": [0, 0.535, 0], "colorRole": "lantern (Deckel-Aufsatz/Buenffel)" },
-    { "shape": "cylinder", "sizeM": [0.09, 0.045, 0.09], "offsetM": [0, 0.135, 0], "colorRole": "amber (Laternen-Boden-Ring, fest an der Herz-Spitze)" },
-    { "shape": "box", "sizeM": [0.035, 0.035, 0.02], "offsetM": [-0.06, 0.455, 0.085], "colorRole": "lanternWhite (Glanz auf Deckelrand, emissive)" }
-  ],
-  "animation": {
-    "kind": "procFloatSpin",
-    "note": "Identische Semantik wie gem-xp: yaw 45°/Frame (8 Richtungen), Bob um die Hover-Basis; Kern (glow) bleibt emissive und ungeschwaecht.",
-    "frames": 8,
-    "fps": 8,
-    "yawStepDeg": 45,
-    "hoverBaseM": 0.18,
-    "bodyBobM": [0.0, 0.012, 0.02, 0.012, 0.0, -0.01, -0.016, -0.01]
+  {
+   "shape": "sphere",
+   "sizeM": [
+    0.22,
+    0.2,
+    0.18
+   ],
+   "offsetM": [
+    0.105,
+    0.36,
+    0
+   ],
+   "colorRole": "crimson (Herz-Lappe rechts)"
   },
-  "forgeNotes": "Tri-Schaetzung: 3 Kugeln x 32 = 96 (2 Lappen + Kern), coneDown 12, 2 Kegellichter x 12 = 24, 3 Zylinder x 24 = 72, Glanz-Box 12 => 216 <= Budget 224. Silhouette: Zwei runde Lappen + Spitze = Herz auf einen Blick; Laternen-Deckel/Boden-Ring verankern die Lesbarkeit als LATERNEN-Herz (nicht Blob). Kein separates/hängendes Teil (alles fest am Herz, Boden-Ring sitzt an der Spitze). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m; emissive Parts (glow/lanternWhite) ungeschwaecht. Kontaktschatten klein + weich (Hover-Basis 0.18 m)."
+  {
+   "shape": "coneDown",
+   "sizeM": [
+    0.3,
+    0.24,
+    0.22
+   ],
+   "offsetM": [
+    0,
+    0.325,
+    0
+   ],
+   "colorRole": "crimson (Herz-Spitze, Basis oben fest zwischen den Lappen)"
+  },
+  {
+   "shape": "sphere",
+   "sizeM": [
+    0.11,
+    0.1,
+    0.08
+   ],
+   "offsetM": [
+    0,
+    0.355,
+    0.07
+   ],
+   "colorRole": "glow (Laternen-Kern, emissive)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [
+    0.03,
+    0.08,
+    0.015
+   ],
+   "offsetM": [
+    -0.135,
+    0.42,
+    0.07
+   ],
+   "colorRole": "hotRed (Kantenlicht links)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [
+    0.025,
+    0.06,
+    0.015
+   ],
+   "offsetM": [
+    0.115,
+    0.435,
+    0.07
+   ],
+   "colorRole": "hotRed (Kantenlicht rechts)"
+  },
+  {
+   "shape": "cylinder",
+   "sizeM": [
+    0.17,
+    0.05,
+    0.17
+   ],
+   "offsetM": [
+    0,
+    0.475,
+    0
+   ],
+   "colorRole": "flameBright (Laternen-Deckel, fest auf den Lappen)"
+  },
+  {
+   "shape": "cylinder",
+   "sizeM": [
+    0.06,
+    0.05,
+    0.06
+   ],
+   "offsetM": [
+    0,
+    0.535,
+    0
+   ],
+   "colorRole": "flameBright (Deckel-Aufsatz/Buenffel)"
+  },
+  {
+   "shape": "cylinder",
+   "sizeM": [
+    0.09,
+    0.045,
+    0.09
+   ],
+   "offsetM": [
+    0,
+    0.135,
+    0
+   ],
+   "colorRole": "flameBright (Laternen-Boden-Ring, fest an der Herz-Spitze)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [
+    0.035,
+    0.035,
+    0.02
+   ],
+   "offsetM": [
+    -0.06,
+    0.455,
+    0.085
+   ],
+   "colorRole": "lanternWhite (Glanz auf Deckelrand, emissive)"
+  }
+ ],
+ "animation": {
+  "kind": "procFloatSpin",
+  "note": "Identische Semantik wie gem-xp: yaw 45°/Frame (8 Richtungen), Bob um die Hover-Basis; Kern (glow) bleibt emissive und ungeschwaecht.",
+  "frames": 8,
+  "fps": 8,
+  "yawStepDeg": 45,
+  "hoverBaseM": 0.18,
+  "bodyBobM": [
+   0.0,
+   0.012,
+   0.02,
+   0.012,
+   0.0,
+   -0.01,
+   -0.016,
+   -0.01
+  ]
+ },
+ "forgeNotes": "Tri-Schaetzung: 3 Kugeln x 32 = 96 (2 Lappen + Kern), coneDown 12, 2 Kegellichter x 12 = 24, 3 Zylinder x 24 = 72, Glanz-Box 12 => 216 <= Budget 224. Silhouette: Zwei runde Lappen + Spitze = Herz auf einen Blick; Laternen-Deckel/Boden-Ring verankern die Lesbarkeit als LATERNEN-Herz (nicht Blob). Kein separates/hängendes Teil (alles fest am Herz, Boden-Ring sitzt an der Spitze). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m; emissive Parts (glow/lanternWhite) ungeschwaecht. Kontaktschatten klein + weich (Hover-Basis 0.18 m)."
 }

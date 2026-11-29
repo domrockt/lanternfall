@@ -24136,25 +24136,36 @@
    "id": 16088,
    "title": "m11-pickups-recipes K3: lantern-heart.json (Herz-/Lanternen-Pickup)",
    "description": "Owner: coder, Kontrolleur: art-director. assets/recipes/pickups/lantern-heart.json: warm leuchtendes Herz-Laternen-Pickup (crimson/hotRed Kern, glow/lanternWhite Leucht, fester Laternen-Koerper, keine haengenden Teile). Abnahme: JSON valide, Tri <= Budget.",
-   "column": "doing",
+   "column": "review",
    "notes": [
     {
      "at": "2026-11-29T00:41:17Z",
      "by": "build",
      "text": "todo → doing: K3 gestartet: lantern-heart.json (Herz-Laternen-Pickup, crimson/hotRed + glow/lanternWhite)"
+    },
+    {
+     "at": "2026-11-29T00:43:11Z",
+     "by": "build",
+     "text": "doing → review: K3 Commit a222e02f — Schema-Check ok (Tri 216 <= 224, Farbrollen ok, Sphere/coneDown als Shape-Erweiterung dokumentiert). art-director-Urteil gesammelt in K4."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:41:17Z"
+   "updated": "2026-11-29T00:43:11Z"
   },
   {
    "id": 16089,
    "title": "m11-pickups-recipes K4: Kontaktboegen + Frame-Sheets + art-director-Urteil + Lane-Doku",
    "description": "Owner: coder, Kontrolleur: art-director. Headless-Render (Muster scripts/m11-proc-anim-blob-probe.mjs, Skript in ~/tmp/m11-pickups-recipes/): Frame-Sheets 8 Richtungen (gem, heart: Spin 8x45) bzw. 4 Ansichten (chest closed+open) als shots/abnahme/m11-pickups-recipes-*.png, Belege nach ~/games/.evidence/m11-pickups-recipes/. art-director Note >= 4 gegen v1-Referenz im Lane-Doc docs/lanes/m11-pickups-recipes.md. Danach .lane-done.",
-   "column": "todo",
-   "notes": [],
+   "column": "doing",
+   "notes": [
+    {
+     "at": "2026-11-29T00:43:11Z",
+     "by": "build",
+     "text": "todo → doing: K4 gestartet: Probe-Render (Skript in ~/tmp/m11-pickups-recipes/), Kontaktboegen + Frame-Sheets, art-director-Urteil, Lane-Doku"
+    }
+   ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:37:24Z"
+   "updated": "2026-11-29T00:43:11Z"
   }
  ]
 }
