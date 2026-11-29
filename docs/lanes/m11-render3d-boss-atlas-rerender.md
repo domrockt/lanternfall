@@ -73,26 +73,33 @@ die Kröte nicht animieren: Befund B1 (2 Versuche, `docs/lanes/m11-assets-bosses
 Hebel-Angebot an claude (Team-Kanal 15:4xZ, Karte #21396) gestellt. Nicht-ganzzahlige
 Anzeige bei 1600p bleibt für moor_queen quellenbedingt (56-px-v1-Sprite) — dokumentiert.
 
-### Build-Ergebnis (128 px)
+### Build-Ergebnis (128 px, final nach Re-Post)
 
-`node scripts/m11-boss-atlas-rerender-probe.mjs build` (5,2 s, deterministisch):
+`node scripts/m11-boss-atlas-rerender-probe.mjs build` (5–9 s, deterministisch):
 6 Atlanten 1024² (8×8 × 128), Normal 512², Zellquelle 276–281 px je Job (`albedo.w / 8`),
 Orb-Bake für die coven-Teile, `composition.json` forgeParts → cellPx 128 / rect [0,0,1024,1024].
 Beleg: `~/games/.evidence/m11-render3d-boss-atlas-rerender/build-summary.json`,
-Kontaktbögen `kontakt-<name>-vorher96-nachher128.png`.
+Kontaktbögen `kontakt-<name>-vorher96-nachher128.png` (Zeile 1 = 96-px-Atlas 4×, Zeile 2 =
+128-px-Atlas 3×, gleiche Anzeigegröße; neu generiert nach Re-Post).
 
-**pale_shepherd-Sonderfall:** Job 91fb **failed** (`NOT_ANIMATED` — Auto-Rig erkannt die dicke
+**Re-Post wirksam (Beleg):** die Re-Post-Albedos (mtime 16:30–16:32Z, gleiche Job-Dirs,
+matt + pin_colors) enthalten sattes Karmesin — Stichprobe bone_lord-Rohalbedo: 306 412 Pixel
+in der gesättigten Rot-Familie (g < 0,45 r), nur noch 672 in der gedeckten Marron-Familie.
+Der K2c-Pull bleibt als deterministische Kanten-Glättung aktiv (0,3–0,5 % der Zellpixel =
+Downscale-Kantenblends, Statistik `pulled` im build-summary); pale_shepherd naturgemäß 0.
+
+**pale_shepherd-Sonderfall (final):** Job 91fb **failed** (`NOT_ANIMATED` — Auto-Rig erkannt die dicke
 Woll-Robe nicht als Humanoid; der identische Rezept-Text war 20261128 als 6711 PASS). Retry 1
 (`20261129-160932-boss-pale-shepherd-8e6a`, identisches Rezept, neuer Concept-Roll) ebenfalls
 **failed** (gleiches NOT_ANIMATED, Beleg `~/games/.assetforge/failed/…8e6a.json`). Versuch 3 mit
 neuem Hebel laut Forge-Fehlermeldung **(submitted 16:25Z, Job
 `20261129-162557-boss-pale-shepherd-417e`)**: Robe → Tunika oberhalb Knie + sichtbare Beine
 (Leg-Wraps + Stiefel), Umhang/Stab ausgeschlossen, A-Pose beibehalten
-(`assets/recipes/bosses/pale_shepherd.json`, `_lane-note`). Bekanntes Risiko: der
+(`assets/recipes/bosses/pale_shepherd.json`, `_lane-note`). **417e done (293 s, Albedo 2240² →
+Zellquelle 280 px), gebunden in FORGE_JOBS + Probe-Skript.** Bekanntes Risiko: der
 art-director-PASS 20261128 galt der Roben-Silhouette — Silhouetten-Abweichung wird in der
-Abnahme geprüft. Bis zum Ergebnis baut der Skript-Fallback den Atlas aus dem alten PASS-Sheet
-(6711, 276-px-Zellen → 128), das Manifest zeigt solange den Fallback-Job. FORGE_JOBS.pale_shepherd
-zeigt auf den letzten submitted Job.
+Abnahme geprüft. Der Fallback (6711) wurde nicht mehr gebraucht; FORGE_JOBS.pale_shepherd
+zeigt auf den finalen Job 417e.
 
 **Identitätsfarben — Entscheidung (16:26–16:32Z):** claude hat die Re-Post-Bitte (f5417e)
 übernommen: Re-Post der 5 Boss-Jobs 0992/dfc2/26b0/bf9a/3b04 mit pin_colors Karmesin
@@ -152,19 +159,25 @@ Einzel-Boss-Sicht 4–6 (≤ 6-Vertrag).
 Kontaktbögen vorher/nachher: `kontakt-<name>-vorher96-nachher128.png` (Zeile 1 = 96-px-Atlas
 4×, Zeile 2 = 128-px-Atlas 3×, gleiche Anzeigegröße).
 
-**art-director-Stichprobe:** folgt mit finalen Atlanten (siehe offen: pale_shepherd-Retry +
-Re-Post-Bitte Identitätsfarben).
+**art-director-Stichprobe:** läuft gegen die finalen Atlanten (Kontaktbögen + Probe-Shots,
+Urteil im Board-Vermerk zu #21398).
+
+### Abschluss-Stand (16:5xZ, Versuch 2)
+- Full-Suite **384 Dateien / 4044 Tests grün**, `npx tsc --noEmit` grün, `npm run build` grün.
+- K1-Tor belegt (max 3,19× bei 2560×1600), Zellen 128 px auf Disk + Manifeste valide,
+  nearest-Display-Mathe gepinnt, VRAM 16,88 → 30 MB dokumentiert, Mesa-Renderer belegt.
+- pale_shepherd final über Job 417e (Versuch 3), Identitätsfarben über Re-Post + K2c-Pull.
 
 ### Offen zum Lane-Ende
-1. pale_shepherd: Retry 8e6a in Queue (hinter fremden Jobs); bei erneutem NOT_ANIMATED =
-   Versuch 3 mit neuem Hebel (Rezept: Beine sichtbar laut Forge-Fehlermeldung) — sonst bleibt
-   der Fallback-Build aus dem alten PASS-Sheet (6711).
-2. Identitätsfarben: Re-Post-Bitte an claude (requests.md 16:2xZ) — gedeckte Marron-Töne
-   rasten im 32-Farben-Snap auf Slate; pin_colors Karmesin würde das vor dem Snap ziehen.
-   Fallback, falls kein Re-Post: lokaler Farb-Pull im Build-Skript (deterministisch, getestet).
-3. moor_queen: v1-Bridge bleibt; claude-Antwort zum Rig-Hebel ausstehend.
+1. ~~pale_shepherd~~ **gelöst:** Versuch 3 (417e) done und gebunden; Roben-Silhouette gegen
+   Tunika+Beine getauscht (Forge-Restriktion, 3 Versuche belegt).
+2. ~~Identitätsfarben~~ **gelöst:** Re-Posts (pin_colors + matt) done; K2c-Pull bleibt als
+   getesteter Kanten-Glätter/No-Op-Fallback im Build.
+3. moor_queen: v1-Bridge bleibt (B1, 2 Versuche belegt); nicht-ganzzahlige Anzeige bei 1600p
+   bleibt quellenbedingt (56-px-v1-Sprite) — Folge-Karte nur mit neuem Schmiede-Hebel.
 4. Reviewer-Nit: Budget-Gate 512 MB pinnt praktisch nichts mehr (Ist 30 MB) — Folge-Karte
    könnte ein realistisches Gate (z. B. ≤ 64 MB) setzen; das exakte Pin 16 628 736 B in
    boss-bridge.test.ts bleibt der Regressionsschutz.
-5. bell_golem: Folge-Karte nach Merge m11-assets-bell-golem-advanced (Job 53f7 läuft) —
-   dessen 512er-Sheet dann ebenfalls auf 128 px heben (außerhalb dieser Lane).
+5. bell_golem: Folge-Karte nach Merge m11-assets-bell-golem-advanced — dessen 512er-Sheet
+   dann ebenfalls auf 128 px heben (außerhalb dieser Lane); Dom-Wunsch 16:35Z (starres Prop
+   + proc-anim) ändert den Weg, nicht das Ziel.
