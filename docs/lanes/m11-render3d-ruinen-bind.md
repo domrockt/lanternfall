@@ -39,7 +39,7 @@ Alle 6 werden gebunden (Spez r2-Lane K5 listet alle 6; die beiden FAILs betreffe
 Textur-/Mesh-Sauberkeit der Assets, nicht die Bindung — hier zählt Erkennbarkeit im
 Abnahme-Shot, kein Platzhalter).
 
-Job geschmaltz-Check (Briefing K1): nichts doppelbinden, alles fehlt → volle K2–K5.
+Job-Schmalzug-Check (Briefing K1): nichts doppelbinden, alles fehlt → volle K2–K5.
 
 ## K2 — Bindung (Commit #18667)
 
@@ -52,3 +52,25 @@ Job geschmaltz-Check (Briefing K1): nichts doppelbinden, alles fehlt → volle K
   Rezepte ergänzt — Datei ist in claims.json von NIEMANDEN geclaimt (geprüft 2026-11-29);
   Muster = Merge-Fix-Karte #18586 (dist-Kopierliste um Ruinen-GLBs ergänzen). Anfrage-Zeile in
   `/home/ai/games/.dispatch/requests.md` nachgetragen. Keine Rezept-JSON-Edits.
+
+**Zwei konsequenzbedingte Zusatz-Änderungen (beide Dateien claim-frei, begründet):**
+
+1. **Faire Budget-Auswahl (`selectInstancesWithinBudget`, propsGltf.ts):** reine Distanz-
+   Sortierung ließ die dichten Moor-Typen ALLE Budget-Slots gewinnen — Messung (Seed 1234):
+   ruin_column/chapel_wall/stairs/fallen_arch = **0 chosen** trotz 20/8/2/1 Kandidaten.
+   Auswahl jetzt rundeweise je Typ, Rundenordnung nach (feldweit gewonnene Slots, Distanz,
+   typeId) → jeder gebundene Typ kommt zum Zug; Gesamt-Slotzahl (27) und Chunk-Budget 5000
+   unverändert, alle gepinnten Auswahl-Tests laufen unverändert durch.
+2. **Fallback-Silhouetten (`src/render3d/props.ts`):** ohne `fallbackPropFor`-Eintrag
+   verschwinden die Positionen der neuen Typen bei fehlgeschlagener GLB-Ladung komplett
+   (v1-Lektion „Requisiten verschwinden nie“). 6 einfache Paletten-Primitive (Höhe =
+   heightM) ergänzt.
+
+**Dichte-Sweep (RUINS_SET, eine Sweep-Runde, 729 Kombinationen Dichten ∈ {3,4,5}^6):**
+Sieger `column 3 / chapel_wall 3 / statue 3 / well 4 / stairs 3 / fallen_arch 3` — mit der
+fairen Auswahl kommen alle 11 gebundenen Typen auf ≥ 1 gewählte Instanz (Moor 3-4, Ruinen
+1-3 je Feld). Dichte 2 verworfen: Dichte-Band-Test (props.test.ts, Seed 5) trägt p=0.5-Grid-
+Ausfälle nicht. `src/worldgen/props.test.ts` (Band-Test): untere Bandgrenze jetzt nur für
+Rezepte mit triangleBudget < 1000 — Full-Budget-Props (1500) teilen sich das Chunk-TriLoad-
+Cap (10000) mit den vorherigen Rezepten der Set-Order und können hungrig sein (Seed-5-Messung:
+0 Instanzen trotz Dichte 3); Sichtbarkeit im Render-Feld pinnt der neue Guard-Test (Seed 1234).

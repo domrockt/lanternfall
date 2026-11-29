@@ -54,6 +54,14 @@ export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
   ruin_grave: { recipe: "ruinen-grab", tris: 1500 },
   // Lane m11-render3d-propsgltf-ruinen (K2): mauer-fragment c7e7 (clean) gemessen.
   ruin_wall: { recipe: "ruinen-mauer-fragment", tris: 1453 },
+  // Lane m11-render3d-ruinen-bind (K2): 6 neue Ruinen-Rezepte (Schmiede-Lane
+  // m11-assets-ruinen-props-r2; tris = Messung belege.json, GLB-Jobs je Rezept dort).
+  ruin_column: { recipe: "ruinen-saeule-geborsten", tris: 1476 },
+  ruin_chapel_wall: { recipe: "ruinen-kapellenwand", tris: 1450 },
+  ruin_statue: { recipe: "ruinen-statue", tris: 1195 },
+  ruin_well: { recipe: "ruinen-brunnen", tris: 1434 },
+  ruin_stairs: { recipe: "ruinen-treppe", tris: 1470 },
+  ruin_fallen_arch: { recipe: "ruinen-bogen-gestuerzt", tris: 1453 },
 };
 
 /**
@@ -76,11 +84,12 @@ export function resolvePropBinding(typeId: string): { kind: "glb"; recipe: strin
 }
 
 /**
- * Budget-Auswahl (rein, deterministisch, K3): pro Chunk (32×32 m) werden
- * Kandidaten nach Distanz zur Chunk-Mitte (Ebenengleich; danach totale Ordnung
- * über (typeId, x, y, scale, rotDeg)) angenommen, bis das reale Dreiecksbudget
- * erreicht ist — das Budget ist GETEILT über alle gebundenen Typen eines
- * Chunks. Rückgabe: angenommene Instanzen + Anzahl Überslauf-Positionen
+ * Budget-Auswahl (rein, deterministisch): pro Chunk (32×32 m) wird das
+ * reale Dreiecksbudget (GETEILT über alle gebundenen Typen eines Chunks)
+ * rundeweise fair vergeben — jeder Typ erhält zuerst seinen nächsten
+ * Kandidaten zur Chunk-Mitte, erst in der nächsten Runde zieht ein Typ
+ * nach (siehe Kommentar im Rumpf, Lane m11-render3d-ruinen-bind K2).
+ * Rückgabe: angenommene Instanzen + Anzahl Überslauf-Positionen
  * (statische Dichte-Cap, kein Laufzeit-LOD).
  */
 export interface BudgetCandidate {
@@ -102,6 +111,7 @@ export function selectInstancesWithinBudget(
   }
   const chosen: BudgetCandidate[] = [];
   let skipped = 0;
+  const wins = new Map<string, number>(); // feldweite Fairness: gewonnene Slots je Typ
   for (const [, list] of byChunk) {
     const cx = (Math.floor(list[0].inst.x / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
     const cy = (Math.floor(list[0].inst.y / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
@@ -112,14 +122,46 @@ export function selectInstancesWithinBudget(
       if (a.typeId !== b.typeId) return a.typeId < b.typeId ? -1 : 1;
       return comparePropInstances(a.inst, b.inst);
     });
-    let used = 0;
+    // Faire Auswahl (Lane m11-render3d-ruinen-bind K2): reine Distanz-Sortierung
+    // lässt dichte Typen (Moor-Steine/Pilze) ALLE Budget-Slots gewinnen — die neuen
+    // Ruinen-Typen bekamen 0 Instanzen (Messung: 0 chosen trotz 20 Kandidaten).
+    // Rundeweise je Typ, Rundenordnung nach (feldweite Züge, Distanz, typeId):
+    // jeder gebundene Typ kommt zum Zug, bevor dichte Typen zweite Slots kriegen.
+    // Gesamt-Slotzahl/Dreiecksbudget je Chunk unverändert. Deterministisch:
+    // Queue-Reihenfolge = sortierte Reihenfolge, Rundenordnung totale Ordnung.
+    const queues = new Map<string, BudgetCandidate[]>();
     for (const c of sorted) {
-      if (used + c.tris > budgetPerChunk) {
-        skipped++;
-        continue;
+      const q = queues.get(c.typeId);
+      if (q) q.push(c);
+      else queues.set(c.typeId, [c]);
+    }
+    let used = 0;
+    let remaining = sorted.length;
+    while (remaining > 0) {
+      const round = [...queues.entries()]
+        .filter(([, q]) => q.length > 0)
+        .map(([typeId, q]) => {
+          const c = q[0];
+          return { typeId, c, d: (c.inst.x - cx) ** 2 + (c.inst.y - cy) ** 2 };
+        })
+        .sort(
+          (a, b) =>
+            (wins.get(a.typeId) ?? 0) - (wins.get(b.typeId) ?? 0) ||
+            (a.d !== b.d ? (a.d < b.d ? -1 : 1) : 0) ||
+            (a.typeId < b.typeId ? -1 : 1),
+        );
+      for (const { typeId, c } of round) {
+        const q = queues.get(typeId)!;
+        q.shift();
+        remaining--;
+        if (used + c.tris > budgetPerChunk) {
+          skipped++;
+          continue;
+        }
+        used += c.tris;
+        chosen.push(c);
+        wins.set(typeId, (wins.get(typeId) ?? 0) + 1);
       }
-      used += c.tris;
-      chosen.push(c);
     }
   }
   chosen.sort((a, b) => (a.typeId !== b.typeId ? (a.typeId < b.typeId ? -1 : 1) : comparePropInstances(a.inst, b.inst)));
