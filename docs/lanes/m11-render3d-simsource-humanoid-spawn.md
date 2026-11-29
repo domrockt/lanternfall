@@ -121,7 +121,36 @@ dann Fix → grün.
 
 ## Ergebnisse (nachgehende Einträge je Karte)
 
-<!-- K2/K3/K4 tragen hier Zahlen + Belegpfade nach. -->
+### K3 (Karte #19611, Commit s. git log)
+
+- **Gepinnter Test `tests/render3d-simsource-humanoid-spawn.test.ts` 3/3:**
+  - (a) view.type == defIndex an ALLEN lebenden Slots; Werte > 2 vorhanden;
+    Tier-4-Typen (24-29) materialisiert UND am Laufende lebend; gebundene
+    Klassen (`TYPE_CLASS_IDS[t] == ENEMY_LIST[t].id`, kein Mock-Fallback).
+  - (b) `enemyCount() ≤ maxActiveEnemies(22 min, 640×360) + 24` (Late-Deckel
+    geführt) und materialisierte Spawns gesamt > Cap (Recycling-Umschlag);
+    ALLE Humanoid-defIndex 4-29 mit ≥ 1 materialisiertem Spawn.
+  - (c) Bitgleichheit: Spawn-Sequenz der ersten 48 Materialisierungen gepinnt
+    (defs `[0,0,0,3,3,0,1,5,0,4,4,…]`, uids 1-48) — Golden aus dem VORHER-Stand
+    (Baseline-Probe, Seed 90210); der Fix verbraucht kein RNG.
+- **Rot auf Vorher-Stand (belegt):** 3/3 FAIL vor dem Fix —
+  `expected +0 to be 3` (type-Passthrough), `expected 1024 to be less than or
+  equal to 224` (Cap-Stillstand), Sequenz-Diff (Golden war noch nicht
+  eingesetzt). Log: `~/games/.evidence/m11-render3d-simsource-humanoid-spawn/test-vorher-red.txt`.
+  Nach dem Fix: 3/3 grün (8,9 s — schneller, weil entities am Cap bleiben
+  statt bei 1024 zu saturieren).
+- **Fremd-Datei, minimal + begründet (Anfrage in `~/games/.dispatch/requests.md`
+  11:3xZ):** `tests/render3d-simsource-elite.test.ts` — Drift-Pin Re-Baseline,
+  inhaltlich EXAKT die bereits reviewte Fassung der Referenz-Lane
+  (`bd76d1db`): perMinuteAlive folgt maxActiveEnemies (316 @ Minute 17 →
+  Late-Deckel 200), Endpositionen Roam-Kreis, erste 8 Slots recycelte
+  Nachrücker (uids 128,129,456,…). Elite-Semantik-Tests unverändert grün.
+  Datei war unclaimt (11:3xZ geprüft).
+- **Nachbar-Suiten halten (Determinismus-Pins):** `render3d-sim-bind` +
+  `render3d-atlas-humanoid` 26/26 grün; mit Elite-Rebaseline 6/6.
+- `npx tsc --noEmit` rc=0.
+
+<!-- K4 trägt hier Zahlen + Belegpfade nach. -->
 
 ## Offene Punkte / Bekannte Kreuz-Lane-Effekte
 
