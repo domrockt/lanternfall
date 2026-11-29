@@ -199,66 +199,6 @@ try {
       process.exit(result.pass ? 0 : 1);
     }
 
-    if (hasFlag("iso")) {
-      // --- K1-Isolation: 4 Instanzen (Block 0..3) mit dem echten Billboard-
-      // Material in Kamerasicht rendern → welcher Block ist sichtbar?
-      await page.waitForTimeout(1500); // erster rAF: Render + capturedRenderer
-      const isoShot0 = `${PREFIX}-iso-before.png`;
-      await page.screenshot({ path: isoShot0 });
-      result.shots.push(isoShot0);
-      const isoInfo = await page.evaluate(() => {
-        const D = (window).__lf3dBillboardAtlasDebug;
-        const THREE = D.THREE;
-        const scene = D.scene();
-        const cam = D.camera();
-        const mesh = (window).__lf3dBillboards.mesh;
-        const mat = mesh.material;
-        const geo = mesh.geometry.clone();
-        const iso = new THREE.InstancedMesh(geo, mat, 4);
-        iso.frustumCulled = false;
-        iso.renderOrder = 999;
-        const m2 = mat.clone();
-        m2.depthTest = false;
-        m2.depthWrite = false;
-        iso.material = m2;
-        const fwd = new THREE.Vector3();
-        cam.getWorldDirection(fwd);
-        const base = cam.position.clone().add(fwd.multiplyScalar(4));
-        const m = new THREE.Matrix4();
-        const q = new THREE.Quaternion();
-        const s = new THREE.Vector3(2, 2, 2);
-        for (let i = 0; i < 4; i++) {
-          m.compose(
-            new THREE.Vector3(base.x + (i - 1.5) * 2.6, base.y + 0.5, base.z),
-            q, s,
-          );
-          iso.setMatrixAt(i, m);
-        }
-        const attr = geo.getAttribute("aData");
-        for (let i = 0; i < 4; i++) attr.setXYZ(i, i, 0, 0); // Blöcke 0..3
-        attr.needsUpdate = true;
-        scene.add(iso);
-        (window).__lf3dIso = iso;
-        return {
-          uBlocks: mat.uniforms.uBlocks.value,
-          atlasImage: mat.uniforms.uAtlas.value.image
-            ? { w: mat.uniforms.uAtlas.value.image.width, h: mat.uniforms.uAtlas.value.image.height }
-            : null,
-          camPos: cam.position.toArray().map((v) => Math.round(v * 10) / 10),
-          basePos: base.toArray().map((v) => Math.round(v * 10) / 10),
-        };
-      });
-      await page.waitForTimeout(800); // ein paar Frames mit Iso-Mesh
-      const isoShot = `${PREFIX}-iso.png`;
-      await page.screenshot({ path: isoShot });
-      result.shots.push(isoShot);
-      result.iso = isoInfo;
-      result.pass = result.rendererValid;
-      writeFileSync(OUT, JSON.stringify(result, null, 2));
-      console.log(`[atlas-humanoid-probe] iso=${JSON.stringify(isoInfo)} shot=${isoShot}`);
-      process.exit(result.pass ? 0 : 1);
-    }
-
     if (hasFlag("force-block")) {
       // --- K1-Entscheidungstest: ALLE Instanzen auf Block N zwingen.
       // Zeigt die Szene Block-N-Inhalte (Slime=1: grüne Paneele, Crow=2,
