@@ -30036,7 +30036,7 @@
       "id": 18970,
       "title": "m11-render3d-worldfield-water-anim K1: Wellen-Terme in WorldField-Wasser-Shader",
       "description": "Interferenz-Wellen (w1–w3 + Domain-Warp) und w4-Swell aus water.ts (water-anim K2) 1:1 in WATER_FRAG von src/render3d/worldfield.ts übernehmen; JS-Spiegel bleibt waveRawAt/waveBand in water.ts (KEIN Duplikat — Konstanten importieren/quellenlesen). waveBand-Vertrag: JS und GLSL müssen beide Seiten treffen. Abnahme: npx tsc --noEmit rc=0, water-anim-Suite weiter grün, water-look 4-Kriterien: Bänder wandern sichtbar.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -30048,16 +30048,21 @@
           "at": "2026-11-29T09:26:41Z",
           "by": "build",
           "text": "doing → review: Wellen-Terme 1:1 aus water.ts (w1-w3 Interferenz + w4 Swell), Tonung unangetastet; tsc rc=0, water-Suiten 31/31, Probe rc=0 (Commit 4f3a4681)"
+        },
+        {
+          "at": "2026-11-29T09:38:51Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Parität zeichengleich, kein Zirkelbezug); Commit 4f3a4681"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:26:41Z"
+      "updated": "2026-11-29T09:38:51Z"
     },
     {
       "id": 18971,
       "title": "m11-render3d-worldfield-water-anim K2: atmende Schaum-Kante im WorldField-Wasser",
       "description": "foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave) wie water-anim K3 — Konstanten aus water.ts importieren (nicht kopieren). Ufer-Saum (rim) bleibt lesbar (Schaum 4-Kriterien water-look Re-Abnahme als Referenz). Abnahme: tsc rc=0, Sichtprüfung Uferkante am Shore-Shot.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -30069,16 +30074,21 @@
           "at": "2026-11-29T09:27:19Z",
           "by": "build",
           "text": "doing → review: foamDyn = shoreEdge*(0.78+0.3*wave), Konstanten importiert, rim+sparkle koppeln; tsc rc=0, Probe rc=0, Luma 45.61 (Commit 000e18da)"
+        },
+        {
+          "at": "2026-11-29T09:38:51Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (foamDyn nur über importierte Konstanten); Commit 000e18da"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:27:19Z"
+      "updated": "2026-11-29T09:38:51Z"
     },
     {
       "id": 18972,
       "title": "m11-render3d-worldfield-water-anim K3: tests/render3d-worldfield-water.test.ts",
       "description": "Frequenz-Pins JS/GLSL (worldfield WATER_FRAG ↔ water.ts waveRawAt/waveBand + water WATER_FRAG), Schaum-Konstanten-Parität (Import statt Literal, Drift-Guard: kein 0.78/0.3-Literal in worldfield.ts), Determinismus (2× frame bitgleich), keine Frame-Allokationen (update() reallociert nichts). npx vitest run tests/render3d-worldfield-water.test.ts grün.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
@@ -30090,26 +30100,36 @@
           "at": "2026-11-29T09:32:59Z",
           "by": "build",
           "text": "doing → review: 17 Tests grün (Parität/Pins/Guard/Determinismus/Allokation); npm test 3575 passed, 1 fremder Toad-Failure (Vorher identisch rot, Beleg im Commit 5c55cd42)"
+        },
+        {
+          "at": "2026-11-29T09:38:51Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Tests echt, 48/48 Wasser-Suiten); Commit 5c55cd42"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:32:59Z"
+      "updated": "2026-11-29T09:38:51Z"
     },
     {
       "id": 18973,
       "title": "m11-render3d-worldfield-water-anim K4: Probe + Abnahme + Lane-Doku",
       "description": "scripts/m11-worldfield-water-probe.mjs: 12 Festzeit-Frames (Δt 0.25 s) fixe Kamera, Pixel-Diff je Framepaar > 0, Near-White-Korridor, Renderer-String-Check (kein SwiftShader), Burst-FPS nicht schlechter als Baseline (Baseline VOR dem Fix messen, ~/games/.evidence/), Vorher/Nachher-Luma im Probe-Log (moor-nahband unangetastet). Shots nach shots/abnahme/, art-director-Fähigkeit, Lane-Doku, .lane-done.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T09:32:59Z",
           "by": "build",
           "text": "todo → doing: Probe-Finallauf + Abnahme-Shots + Lane-Doku + .lane-done"
+        },
+        {
+          "at": "2026-11-29T09:38:51Z",
+          "by": "build",
+          "text": "doing → done: art-director PASS Note 4 + reviewer PASS; Probe rc=0, Abnahme-Shots in git; Commit 95daf9a2; .lane-done 71a5035d"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:32:59Z"
+      "updated": "2026-11-29T09:38:51Z"
     }
   ]
 }
