@@ -75,6 +75,22 @@ Anker-Frame-Update, Dispose-Pfad, `__lf3d.fx.ring`-Vertragsrand).
 Full-Suite `npm test`: 3226/3226 grün. `npm run build` rc=0, `npx tsc
 --noEmit` rc=0.
 
+## Code-Review (reviewer)
+
+**PASS** (2026-11-29, Diff 7c2e1368..HEAD): fx.ts diff-leer; Drain-Vertrag
+eingehalten (einziger Konsument `fx.update`, Push nur in `observeTick` vor
+dem Drain, Probe pusht zwischen Frames); Import-Guard ok; dispose-Sicherheit
+(fx.group = exakt 2 Meshes) belegt; tsc rc=0. Befunde:
+1. [sollte, VORHANDEN, nicht von dieser Lane] Heap-Test in
+   tests/render3d-fx-layer.test.ts (bereits in 7c2e1368) flaked in EINEM
+   Full-File-Lauf (GC-Rauschen, delta 5.5 MB > 4 MB-Toleranz), 3/3 isoliert
+   grün — an Lead gemeldet, in Stolperfallen notiert.
+2. [nit, dokumentiert] Batched-Tick-Interim: Spawn+Tod desselben Slots in
+   einem Frame liefern kein Ereignis (Kommentar main.ts).
+3. [nit] Mock-Quelle ohne `tickNow` stapelt Events auf Tick 0 — kosmetisch.
+4. [nit, akzeptiert] Wächter per Raw-Source-Matching, im Testkommentar
+   begründet (Muster render3d-sim-bind.test.ts).
+
 ## Grenzen / Interim (ehrlich berichtet)
 
 - **Die SimEventsBridge emittiert heute nur SPAWN/DEATH** (Delta-Detektor
