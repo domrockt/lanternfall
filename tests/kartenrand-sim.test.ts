@@ -18,13 +18,15 @@
  * (ungeclampt, src/render3d/simSource.ts — außerhalb der Lane-Area, gemeldet)
  * und belegt, dass die Behauptung „Rand-Clamp hält die Horde im 96-m-Feld“
  * (docs/lanes/m11-render3d-sim-bind.md Z.206-208) falsch ist: der Sim-Clamp
- * hält bei 102,19 m, das Weltfeld endet bei 96 m.
+ * hält bei 127,69 m (= WORLD_SIZE − MARGIN), das Weltfeld endet bei 96 m.
  */
 import { describe, expect, it } from "vitest";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { WORLD_SIZE } from "../src/config";
 import {
+  WORLD_CLAMP_MAX_PX,
+  WORLD_CLAMP_MIN_PX,
   WORLD_MARGIN_PX,
   clampSpawnPoint,
   clampWorld,
@@ -133,7 +135,11 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
       expectWithin(soa.x[i], MIN, MAX);
       expectWithin(soa.y[i], MIN, MAX);
     }
-    // Ecke exakt: weiter nach außen gedrückt bleibt auf [MIN, MAX] geklemmt.
+    // Ecke exakt: nach der Anlaufphase (Anlauf von innen) bleibt der Gegner,
+    // weiter nach außen gedrückt, dauerhaft auf [MIN, MAX] geklemmt.
+    for (let t = 0; t < 600; t++) stepEnemyMovement(soa, 0, hash, scratch, self, p);
+    expect(soa.x[0]).toBe(MIN);
+    expect(soa.y[0]).toBe(MIN);
     for (let t = 0; t < 600; t++) {
       stepEnemyMovement(soa, 0, hash, scratch, self, p);
       expect(soa.x[0]).toBe(MIN);
@@ -161,6 +167,10 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
       x: clampWorld(-1),
       y: clampWorld(WORLD_SIZE + 1),
     });
+    // Die exportierten SSOT-Bounds sind genau das Clamp-Intervall (Vertrag für
+    // die Barriere-Kulisse der Folge-Karte).
+    expect(WORLD_CLAMP_MIN_PX).toBe(MIN);
+    expect(WORLD_CLAMP_MAX_PX).toBe(MAX);
   });
 
   it("T4 Bind-Quelle (?r=three-Pfad): 10-min-Kantenlauf — Held im Intervall, Ist-Messung als Beleg-JSON", () => {
@@ -272,7 +282,7 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
       },
       verdict:
         heroFieldOobEvents > 0
-          ? "RED: Behauptung widerlegt — Sim-Clamp haelt bei 102.19 m, nicht im 96-m-Feld"
+          ? "RED: Behauptung widerlegt — Sim-Clamp haelt bei 127.69 m (WORLD_SIZE-MARGIN), nicht im 96-m-Feld; Spawns/Boss ungeclampt bis 137.8 m"
           : "Behauptung haelt",
     };
     const dir = "/home/ai/games/.evidence/m11-sim-kartenrand-kollision";
