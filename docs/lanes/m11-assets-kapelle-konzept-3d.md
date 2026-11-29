@@ -44,13 +44,22 @@ Hebel (für Claude/Doms PC): Sättigung/Anteil Ocker in der Albedo-Textur hoch, 
 glätten (Dither nur 1–2 px an Übergangskanten). Die Lane selbst stellt KEINEN weiteren Re-Post (Vorgänger-Lane:
 Nachbesserung verbraucht; Werkzeugklasse = Doms PC). claude wurde im Teamchat mit dem Urteil + Belegpfad antwortet.
 
-## K2 (#21676): Rezept + Bake
+## K2 (#21676): Rezept + Bake — erledigt
 
-(folgt)
+Rezept `assets/recipes/props/ruinen-kapelle.json` auf image-Modus umgestellt:
+`kind: prop, name: ruinen-kapelle, px: 512, finish: 1500, image: <done/60b8>/ruinen-kapelle-konzept_v2.png`.
+Das lange Text-`description` habe ich entfernt — im image-Modus ist das gewählte Konzept die Quelle; langer
+Prompt macht Geröll (Lehre Vorgänger-Lane ed78). Commit 27fac564 (WIP).
+Bake selbst eingereicht (Freigabe Claude 11:30Z, „bitte selbst einreichen“) — kein Eintrag in requests.md nötig,
+kein Werkzeug-Problem. Job **20261129-162721-ruinen-kapelle-79af**, done nach 262 s (poll 30 s, Timeout 850 s
+nicht berührt): `ruinen-kapelle.glb` (2,58 MB, 1436 Tris, tilt 5,7° fixed, 55 plate faces removed) +
+`ruinen-kapelle_contact.png` (FARBE/LICHT je 4 Ansichten — 4-Ansichten-Kriterium erfüllt).
 
 ## K3 (#21677): Import + Bewertung
 
-(folgt)
+`ruinen-kapelle.glb` (2,58 MB ≤ 8 MB Hygiene) nach `public/v2/props/ruinen-kapelle.glb` kopiert.
+Kontaktbogen-Beleg: `~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-kapelle-79af_contact.png`.
+art-director-Urteil: (folgt)
 
 ## K4 (#21678): Grafik-Todo 1.9
 
@@ -58,4 +67,4 @@ Nachbesserung verbraucht; Werkzeugklasse = Doms PC). claude wurde im Teamchat mi
 
 ## K5 (#21679): Bremse
 
-Noch nicht relevant (1. Anlauf).
+Nicht relevant: Bake in Anlauf 1 erfolgreich (79af), kein Retry, kein Timeout-Hochdrehen.
