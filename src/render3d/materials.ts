@@ -82,10 +82,59 @@ void main() {
   gl_FragColor.rgb *= (1.0 + lfL) * lfWarm;
 }`;
 
+/** Rename-Target des Wraps (echter Entry wird daraus, LANTERN_GLSL ruft ihn). */
+const LF_ORIG_MAIN = "void lfLanternOrigMain()";
+
+/**
+ * Rein/testbar (Lane m11-render3d-lantern-replace-verify, K2): ersetzt das erste
+ * ECHTE `void main()` im GLSL-Quelltext durch `void lfLanternOrigMain()`.
+ * Kommentar-Blocken (Zeilen- und Blockkommentar) und String-ähnlichen Blöcken (`"`, `'`, `` ` ``, mit
+ * `\`-Escape) werden übersprungen — steht „void main()" nur dort, wird `null`
+ * geliefert (statt das Vorkommen im Kommentar zu treffen und einen 2-main-Shader
+ * zu erzeugen, Befund K1, ~/games/.evidence/m11-render3d-lantern-replace-verify/).
+ * Ohne Kommentar/String im Source bitgleich zum alten
+ * `src.replace("void main()", …)` (K3 pinnt das).
+ */
+export function replaceRealMain(src: string): string | null {
+  const needle = "void main()";
+  const n = src.length;
+  let i = 0;
+  while (i < n) {
+    const c = src[i];
+    if (c === "/" && src[i + 1] === "/") {
+      i += 2;
+      while (i < n && src[i] !== "\n") i++;
+      continue;
+    }
+    if (c === "/" && src[i + 1] === "*") {
+      i += 2;
+      while (i < n && !(src[i] === "*" && src[i + 1] === "/")) i++;
+      i = i < n ? i + 2 : n;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const q = c;
+      i++;
+      while (i < n && src[i] !== q) {
+        if (src[i] === "\\") i++;
+        i++;
+      }
+      i = i < n ? i + 1 : n;
+      continue;
+    }
+    if (src.startsWith(needle, i)) {
+      return src.slice(0, i) + LF_ORIG_MAIN + src.slice(i + needle.length);
+    }
+    i++;
+  }
+  return null;
+}
+
 /**
  * Patcht ein ShaderMaterial EINMALIG mit dem Laterne-Falloff-Term (K3).
- * Voraussetzungen: eigener `void main()`, `varying vec3 vWorld`, und KEIN
- * eigener Laterne-Term (Quelle enthält kein uLantern — Terrain/Wasser/Billboards
+ * Voraussetzungen: eigener ECHTER `void main()` (Kommentar-/String-Vorkommen
+ * zählen nicht — replaceRealMain), `varying vec3 vWorld`, und KEIN eigener
+ * Laterne-Term (Quelle enthält kein uLantern — Terrain/Wasser/Billboards
  * überspringen sich selbst). Uniform-Objekte werden REFERENZ-GETEILT übernommen.
  * Rückgabe true = gepatcht (false = ungeeignet oder schon gepatcht).
  */
@@ -98,12 +147,14 @@ export function applyLanternReaction(
   const src = sm.fragmentShader;
   if (mat.userData.lfLanternApplied) return false; // idempotent
   if (src.includes("uLantern")) return false; // eigener Laterne-Term (Terrain/Billboards)
+  if (src.includes(LF_ORIG_MAIN)) return false; // schon gewrappt (ohne Flag, z. B. geteilte Source)
   if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
-  if (!src.includes("void main()")) return false;
+  const patched = replaceRealMain(src);
+  if (patched === null) return false; // kein echter Entry (nur Kommentar/String)
   mat.userData.lfLanternApplied = true;
   sm.uniforms.uLanternPos = lu.uLanternPos;
   sm.uniforms.uLanternParams = lu.uLanternParams;
-  sm.fragmentShader = src.replace("void main()", "void lfLanternOrigMain()") + LANTERN_GLSL;
+  sm.fragmentShader = patched + LANTERN_GLSL;
   sm.needsUpdate = true;
   return true;
 }
