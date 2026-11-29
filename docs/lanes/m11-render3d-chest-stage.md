@@ -28,3 +28,55 @@ Sim-Referenz, weil sie die Sim-SSOT direkt konsumiert**: je Tick läuft `stepChe
 Glow-Puls und Despawn. Spawn-Zelle/-Takt liefert der Host (Probe/Test: feste Ticks; später:
 Run-Adapter). Kein Claim-Zugriff auf `src/sim/**` oder `simSource.ts`, keine Bedarfsmeldung
 nötig — alles über bestehende Exporte lösbar.
+
+## K2 (#17584) — src/render3d/chest.ts (Commit 12fe7894)
+
+- **Bake** aus `chest.json` (Vite-?raw, Konvention billboards.ts): States closed/open in 2 Zellen
+  à 128 px (Ortho-Front, Toon 3 Stufen, `emissive`-Vertrag für glow/lanternWhite-Parts,
+  Deckel-Rotation rotDeg/pivotM als Pivot-Knoten). Ohne WebGL (node-Tests): Mock-Zellen +
+  Status-Flag `baked:false`, kein Crash.
+- **`ChestStageLogic`** (three-frei): Spawn (Slot-Pool, Kapazität 4) → `open()` → je Tick
+  `stepChestOpenings` (Sim-SSOT); Übergänge mit Slot-Bezug; `finish` parkt den Slot (Skala 0).
+- **`ChestStage`** (three): InstancedMesh + aData(cell, glow), Alpha-Test, Toon-Licht
+  (Mond-Basis + Laterne, Konvention billboards.ts), Kontakt-Ellipse via `makeShadowTexture`,
+  Boden via `heightNearest`. Glow-Hebel `chestGlowBoost` liest `FX_CHEST_RAMP` (fx.ts-Export).
+- **Test** `tests/render3d-chest-stage.test.ts` (9/9): Deckel/Burst/TTL-Ticks bitgleich gegen
+  Hand-Referenz der v1-Semantik (Alter ist exakt dieselbe Float-Summe; Referenz stoppt bei TTL
+  wie die SSOT-Entfernung), Despawn-Invariante, Slot-Wiederverwendung, Kapazitäts-Abweisung,
+  Determinismus (zwei Läufe → identische Ereignislisten).
+
+## K3/K4 (#17585/#17586) — Öffnungs-Inszenierung + Despawn (Probe)
+
+`scripts/m11-render3d-cheststage-probe.mjs` (eigener rolldown-Entry, main.ts unberührt; Mini-
+Plugin für Vite-?raw, da rolldown das Suffix nicht kennt). Szenario: Spawn (closed) → open bei
+Tick 30 → Deckel-Moment → Despawn nach TTL.
+
+**Kopplung des Licht-Puls:** bei `lid` pusht die Bühne `SimEventRing.pushChest(tick, mToPx(x),
+mToPx(z))` → die FxLayer (gleicher Probe-Entry) rendert den CHEST-Glow mit der bestehenden
+`FX_CHEST_RAMP`-Rampe (Deckel 280 ms ≈ Tick 17, LID/BURST/TTL aus der 2D-Öffnungs-Sequenz
+`src/logic/chest-reveal.ts`, nur Konsum). fx.ts wurde NICHT geändert.
+
+Belege: `~/games/.evidence/m11-render3d-chest-stage/` (cheststage-probe.json + 3 PNG:
+closed / open-pulse / despawned). Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)` — kein SwiftShader (gültig).
+
+| Tor | Ergebnis | Urteil |
+|---|---|---|
+| WebGL-Bake aus chest.json (kein Mock) | baked = true | PASS |
+| Truhe geschlossen gerendert | live = 1 | PASS |
+| Deckel-Moment: Textur open nach LID | slot.closed = false bei Tick 50 (ageMs 333 ms) | PASS |
+| K4 Despawn nach TTL (1600 ms = 96 Ticks) | live = 0, despawned = 1, Slot geparkt (Skala 0) | PASS |
+| Spawn/Öffnung genau einmal | metrics {1,1,1} | PASS |
+| Keine JS-Fehler im Probe | errors = [] | PASS |
+
+Probe-Iterationszähler (Regel Mess-Skripte): 2 Korrekturen an der Probe-Verdrahtung —
+(1) rolldown-?raw-Plugin (Bake-Quelle außerhalb src/), (2) Self-Scheduling-Bug im Probe-Frame
+(Tick-Explosion 14550 → Pulse-Shot war post-despawn; frame() wird jetzt nur von run() getrieben).
+Beide sind Harness-Fixes, keine Werte-Tuning-Loops.
+
+## Follow-up (backlog, nicht diese Lane)
+
+- main.ts-Verkabelung (ChestStage + FxLayer hinter `?sim=bind`) folgt nach den render3d-Bind-
+  Lanes (Claim main.ts liegt fremd) — bosses.ts-Präzedenz.
+- Host-Anbindung Spawn-Takt: an Boss-Tod koppeln (`CHESTS_PER_BOSS_DEATH`), sobald der
+  Run-Adapter die Truhe im 3D-Entry versorgt.
