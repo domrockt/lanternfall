@@ -1,0 +1,47 @@
+{
+  "id": "toad",
+  "label": "Giftkröte — Prop-Rezept OHNE Rig (Quadrupeden-Klasse, 4. Nicht-Humanoid; Hopp-Bob statt Lauf-Rhythmus)",
+  "source": "src/data/enemies.ts#toad (ranged, tier 0, mossDark)",
+  "class": "quadruped",
+  "rig": "none — Koerper als Prop-Parts, Bewegung prozedural (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
+  "triangleBudget": 156,
+  "heightM": 0.74,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.6, 0.3, 0.46], "offsetM": [0, 0.3, 0], "colorRole": "mossDark (Koerper, gedrungen)" },
+    { "shape": "box", "sizeM": [0.52, 0.2, 0.32], "offsetM": [0, 0.55, 0.08], "colorRole": "mossDark (breiter Kopf, Maulpartie)" },
+    { "shape": "box", "sizeM": [0.46, 0.12, 0.12], "offsetM": [0, 0.52, 0.24], "colorRole": "marshLight (helles Maul-/Bauch-Band, unter den Augen an der Kopffront)" },
+    { "shape": "box", "sizeM": [0.08, 0.05, 0.06], "offsetM": [-0.16, 0.67, -0.02], "colorRole": "mossNight (Druesenwarze links)" },
+    { "shape": "box", "sizeM": [0.08, 0.05, 0.06], "offsetM": [0.16, 0.67, -0.02], "colorRole": "mossNight (Druesenwarze rechts)" },
+    { "shape": "box", "sizeM": [0.07, 0.07, 0.05], "offsetM": [-0.15, 0.68, 0.16], "colorRole": "glow (Auge links, emissive, kickoff ueber dem Maul)" },
+    { "shape": "box", "sizeM": [0.07, 0.07, 0.05], "offsetM": [0.15, 0.68, 0.16], "colorRole": "glow (Auge rechts, emissive, kickoff ueber dem Maul)" },
+    { "shape": "box", "sizeM": [0.09, 0.2, 0.09], "offsetM": [-0.24, 0.1, 0.18], "colorRole": "marsh (Bein vor links, stummelhaft)" },
+    { "shape": "box", "sizeM": [0.09, 0.2, 0.09], "offsetM": [0.24, 0.1, 0.18], "colorRole": "marsh (Bein vor rechts, stummelhaft)" },
+    { "shape": "box", "sizeM": [0.13, 0.26, 0.18], "offsetM": [-0.2, 0.13, -0.1], "colorRole": "marsh (Schenkel hinten links, dick)" },
+    { "shape": "box", "sizeM": [0.13, 0.26, 0.18], "offsetM": [0.2, 0.13, -0.1], "colorRole": "marsh (Schenkel hinten rechts, dick)" },
+    { "shape": "box", "sizeM": [0.14, 0.06, 0.2], "offsetM": [-0.2, 0.03, -0.14], "colorRole": "mossNight (Sprungfuss hinten links)" },
+    { "shape": "box", "sizeM": [0.14, 0.06, 0.2], "offsetM": [0.2, 0.03, -0.14], "colorRole": "mossNight (Sprungfuss hinten rechts)" }
+  ],
+  "animation": {
+    "kind": "procWalkQuadruped",
+    "note": "Hopp-Bob statt Lauf-Rhythmus (im Rezept dokumentiert, erlaubte Variante der Quadrupeden-Klasse): 4-Bein-Diagonal-Zyklus wie procWalkQuadruped, aber mit kleiner Bein-Schwinge (12° stummelhaft) und deutlich groesserem, traegem Koerper-Bob (0.05 m auf den Stance-Frames = Auf und Ab des Hoppens), fps 5 (traege, ranged-Tier 0). Kein Schwanz — Kröte hat keinen Schwanz-Part. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "fps": 5,
+    "pivotsM": {
+      "frontLeft": [-0.24, 0.2, 0.18],
+      "frontRight": [0.24, 0.2, 0.18],
+      "hindLeft": [-0.2, 0.24, -0.1],
+      "hindRight": [0.2, 0.24, -0.1]
+    },
+    "swingDeg": 12,
+    "bodyBobM": [0.05, 0.0, 0.05, 0.0],
+    "legAnglesDeg": [
+      { "frontLeft": 12, "frontRight": -12, "hindLeft": -12, "hindRight": 12 },
+      { "frontLeft": 4, "frontRight": -4, "hindLeft": -4, "hindRight": 4 },
+      { "frontLeft": -12, "frontRight": 12, "hindLeft": 12, "hindRight": -12 },
+      { "frontLeft": -4, "frontRight": 4, "hindLeft": 4, "hindRight": -4 }
+    ]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 13 Boxen x 12 Tri = 156 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (mossDark/mossNight/marsh/marshLight/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.74 > SHADOW_HEIGHT_M 0.7). Erkennbar unterschiedlich zum bog_rat: gedrungen/breit statt lang/flach, moos-gruen statt glutbraun, kein Schwanz, Warzen + helles Bauch-Band, dicke Schenkel + Sprungfuesse, Hopp-Bob (kleine Schwinge, grosser Bob, fps 5) statt schneller Lauf (24°, fps 10). Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (marsh/mossNight vs night), Kontaktschatten-Ellipse ~15 % kleiner/mittiger mit weichem Außenring, Frames 1/3 differenzieren (±4° Passing-Pose), Bob auf Stance-Frames 0/2."
+}
