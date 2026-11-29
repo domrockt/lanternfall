@@ -1,0 +1,48 @@
+# Lane m11-assets-boss-bridge — Austausch moor_queen + bell_golem (Schmiede-Atlas + bridge.json)
+
+Stand: 2026-11-29. Auftrag: Von den 6 Bossen sind 3 als v1-Silhouetten-Übergang eingebaut
+(moor_queen B1, bell_golem B3, coven B2). Diese Lane liefert den dokumentierten Austauschweg für
+moor_queen + bell_golem: Schmiede-Atlas (8 Richtungen × 8 Frames, px 96, Muster bone_lord/
+pale_shepherd/hollow_king) + bridge.json — **KEIN Code-Edit an bosses.ts/src/**\*\***, exakt der
+in `src/render3d/bosses.ts` dokumentierte Austauschweg; die Lane prüft nur, dass der Loader die
+Brücke frisst.
+
+Board: #17663 (K1), #17664 (K2), #17665 (K3), #17666 (K4), #17667 (K5).
+Belege: `~/games/.evidence/m11-assets-boss-bridge/`. Temp: `~/tmp/m11-assets-boss-bridge/`.
+
+## K1 — Rezepte aus den v1-Silhouetten + Muss-Merkmale
+
+Quellen (nur gelesen): `src/gfx/gen-bosses.ts` (v1-Silhouetten, je 3 Frames), `src/data/bosses.ts`
+(Mechaniken), Rezept-Basis aus gemergter Lane m11-assets-bosses (Commit a4787aae) + deren
+Rig-Befunde B1/B3 (docs/lanes/m11-assets-bosses.md K4/K5).
+
+| Boss (id) | v1-Größe | Mechanik | Muss-Merkmale (Silhouetten-Identität) | Befund-Hebel diesmal |
+|---|---|---|---|---|
+| moor_queen | 56×56 | Sprünge, Landungs-Schockwelle, Gift-Pfützen | ① plumper, breiter Moor-Kröten-Körper mit Warzen ② goldene Krone, am Kopf verschnmolzen ③ weites Grinser-Maul mit Zähnen, Stummelbeine | Vierbeiner bleibt Rig-Risiko (B1) — Rezept bewusst chibi/plump mit fused crown; `surface_maps: false` (Moor-Grün bleibt nach Palette-Snap grün statt braun), `cleanup: rebuild` |
+| bell_golem | 80×80 | Stampfer, Steinregen | ① riesige goldene Glocke als fester Torso ② kleiner dunkler Stein-Kopf mit glühenden Augen, tief zwischen massiven Schultern ③ massive Steinarme mit übergroßen Fäusten, dicke kurze Steinbeine, Moos-Akzente | Cloth-Sim-Befund B3 (3 FAILs) — neuer Forge-Knob `cleanup: "rebuild"` („sealed surface, thin parts (bell shells) do not tear") + `arms_away: 15` (bulkige Körper) + `surface_maps: false` (Gold bleibt gold) |
+
+Rezept-Änderungen ggü. a4787aae (Claim-Anfrage für assets/recipes/bosses/{moor_queen,bell_golem}.json
+laut requests.md 06:1xZ):
+
+- beide: `"advanced": {"cleanup": "rebuild", "surface_maps": false}` (+ bell_golem `arms_away: 15`) —
+  die Knobs existierten am 28.11. noch nicht (Wissen/Asset-Schmiede.md), sie zielen exakt auf die
+  dokumentierten Befunde B1 (Vierbeiner-Fläche/Verfärbung) und B3 (Glocke kollabiert zu Cloth).
+- moor_queen: `_lane-note` aktualisiert (Produktion jetzt beauftragt).
+- Silhouetten-Beschreibungen unverändert aus a4787aae übernommen (bereits v1-identisch: crown fused,
+  no separate or dangling objects, three distinct shading tones, no speckles).
+
+## K2 — Schmiede-Submit moor_queen
+
+(offen)
+
+## K3 — Schmiede-Submit bell_golem
+
+(offen)
+
+## K4 — bridge.json + Atlas nach bosses.ts-Vertrag
+
+(offen)
+
+## K5 — Probe-Render + Test + Abnahme
+
+(offen)
