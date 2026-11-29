@@ -442,3 +442,156 @@ export class BillboardLayer {
     this.shadows.instanceMatrix.needsUpdate = true;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Figuren-Bindung (Lane m11-assets-mira-bind, K2): gebundene Hero-Sheets.
+//
+// Stand K1 (docs/lanes/m11-assets-mira-bind.md): die Spieler-Figur läuft im
+// v2-Pfad bisher nur über den Hero-Probe-Entry (hero.ts bootHeroProbe), dessen
+// Sheet-URL `/hero-sheets/<id>.png` im Probe-Skript auf Belege außerhalb des
+// Repos geroutet wird — für Mira war das das v5-Sheet VOR der Retouch. Diese
+// SSOT mappt die Helden auf ihre GEBUNDENEN Pfad-Quellen; die
+// Produktionsverdrahtung (hero.ts liest FIGURE_SHEET_SOURCES statt des
+// Route-Hardcodes) ist ein offener Punkt (hero.ts ist fremd geclaimed —
+// Request in der Lane-Doku). Bis dahin serviert scripts/m11-mira-bind-probe.mjs
+// die gebundene Textur an genau diese Route.
+// ---------------------------------------------------------------------------
+
+/** Gebundene Sheet-Quelle je Held (Pfad-SSOT, Pins in tests/mira-figures-bind.test.ts). */
+export const FIGURE_SHEET_SOURCES: Readonly<Record<string, { albedoUrl: string; layoutUrl: string | null }>> = {
+  mira: {
+    albedoUrl: "/v2/figures/mira/mira_albedo.png",
+    layoutUrl: "/v2/figures/mira/mira.json",
+  },
+  // Kael: noch kein /v2-Deliverable — weiter über die Probe-Route (Stand K2).
+  kael: { albedoUrl: "/hero-sheets/kael.png", layoutUrl: null },
+};
+
+/**
+ * Restpunkt 1 der Retouch-Lane (docs/lanes/m11-assets-mira-albedo.md): Stiefel-
+ * spitze row 6 f4–6 — 187 Salmon-px (255,138,107) im Fenster x87–106, y229–263.
+ * Sie werden im Bind-Kontext zu Cream/Hellton ersetzt (wie es row 7 f0 im
+ * R2-PASS hat): pro Pixel die häufigste nicht-Salmon-Nachbarfarbe (8-Nachbarn,
+ * deterministisch, ≤ 16 Pässe). Das REZEPT (assets/recipes/mira.json, v5) bleibt
+ * unangetastet; das md5-verifizierte Deliverable wird nicht umgeschrieben — der
+ * Patch ist Teil des Bindens (Referenz-Implementierung hier, gespiegelt im
+ * Probe-Skript; byte-gleicher Output wird im Test erzwungen).
+ */
+export const MIRA_BOOT_PATCH = {
+  row: 6,
+  frames: [4, 5, 6],
+  x0: 87,
+  x1: 106,
+  y0: 229,
+  y1: 263,
+  salmon: [255, 138, 107],
+  /** Ersetzungs-Familie wie row 7 f0 (Stiefel-Leder/Hellton), nur Fallback. */
+  fallback: [122, 51, 26],
+} as const;
+
+/** RGBA-Sheet-Sicht (strukturell kompatibel zu HeroSheetImg in hero.ts). */
+export interface FigureSheetImg {
+  w: number;
+  h: number;
+  data: Uint8ClampedArray;
+}
+
+/** Salmon-px (255,138,107) im Fenster zählen (Test-Pin für Restpunkte 1 und 3). */
+export function countFigureSalmon(
+  img: FigureSheetImg,
+  row: number,
+  frames: readonly number[],
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  cell = 278,
+): number {
+  const isSalmon = (x: number, y: number): boolean => {
+    const i = (y * img.w + x) * 4;
+    return img.data[i + 3] > 127 && img.data[i] === MIRA_BOOT_PATCH.salmon[0] &&
+      img.data[i + 1] === MIRA_BOOT_PATCH.salmon[1] && img.data[i + 2] === MIRA_BOOT_PATCH.salmon[2];
+  };
+  let n = 0;
+  for (const f of frames) {
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        if (isSalmon(f * cell + x, row * cell + y)) n++;
+      }
+    }
+  }
+  return n;
+}
+
+/** Restpunkt 1 patchen. Rückgabe: Anzahl ersetzter Pixel (Erwartung 187). */
+export function patchMiraBootSalmon(img: FigureSheetImg, cell = 278): number {
+  const R = MIRA_BOOT_PATCH;
+  const isSalmon = (x: number, y: number): boolean => {
+    const i = (y * img.w + x) * 4;
+    return img.data[i + 3] > 127 && img.data[i] === R.salmon[0] &&
+      img.data[i + 1] === R.salmon[1] && img.data[i + 2] === R.salmon[2];
+  };
+  const open: [number, number][] = [];
+  for (const f of R.frames) {
+    for (let y = R.y0; y <= R.y1; y++) {
+      for (let x = R.x0; x <= R.x1; x++) {
+        const cx = f * cell + x, cy = R.row * cell + y;
+        if (isSalmon(cx, cy)) open.push([cx, cy]);
+      }
+    }
+  }
+  let changed = 0;
+  for (let pass = 0; pass < 16 && open.length > 0; pass++) {
+    const still: [number, number][] = [];
+    for (const [x, y] of open) {
+      const from = new Map<string, number>();
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= img.w || ny >= img.h) continue;
+          const i = (ny * img.w + nx) * 4;
+          if (img.data[i + 3] <= 127 ||
+            (img.data[i] === R.salmon[0] && img.data[i + 1] === R.salmon[1] && img.data[i + 2] === R.salmon[2])) continue;
+          const key = `${img.data[i]},${img.data[i + 1]},${img.data[i + 2]}`;
+          from.set(key, (from.get(key) ?? 0) + 1);
+        }
+      }
+      let bestKey: string | null = null, bestN = 0;
+      for (const [k, n] of from) if (n > bestN) { bestKey = k; bestN = n; }
+      if (!bestKey) { still.push([x, y]); continue; }
+      const [r, g, b] = bestKey.split(",").map(Number);
+      const i = (y * img.w + x) * 4;
+      img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b;
+      changed++;
+    }
+    open.length = 0;
+    open.push(...still);
+  }
+  if (open.length > 0) throw new Error(`patch unvollständig: ${open.length} Salmon-px ohne Nachbarn`);
+  return changed;
+}
+
+/**
+ * Restpunkt 3: 17 Salmon-px row 7 y200–208 (Umhang/Kleid-Grenze, f0 1 / f1 4 /
+ * f7 12) sind eine LEGITIME Ausnahme (Haar-/Umhang-Highlight-Farbe) und werden
+ * bewusst NICHT gepatcht — künftige automatische Salmon-Entfernung muss sie
+ * aussparen (Pin im Test).
+ */
+export const MIRA_ROW7_SALMON_EXCEPTION = {
+  row: 7,
+  y0: 200,
+  y1: 208,
+  expectedCount: 17,
+} as const;
+
+/**
+ * Restpunkt 2: `mira_normal.png` spiegelt die Retouch NICHT (Licht-Mismatch der
+ * gepatchten Regionen). Im aktuellen Bind-Pfad WIRKUNGSLOS — der Hero-Shader
+ * nutzt eine Fake-Normale (Front) ohne Normal-Map-Textur. Risiko als bekannt
+ * markiert: BEVOR eine spätere Lane Normal-Maps für Figuren bindet, muss die
+ * Normal-Map an die Retouch/patched-Albedo angeglichen werden (Quelle:
+ * ~/games/.evidence/m11-assets-mira-albedo/job-patched/mira_normal.png).
+ * Bewusst KEIN Code hier — der Pfad bindet keine Normal-Maps.
+ */
+export const MIRA_NORMAL_MAP_RISK = "normal-map nicht angebunden (Fake-Normale); vor Normal-Bindung angleichen" as const;

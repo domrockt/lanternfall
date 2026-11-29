@@ -54,7 +54,43 @@ Rezept px 512 → geliefert 278; sheet-intern konsistent).
 
 ## K2 — Bindung
 
-(folgt)
+**Gebundener Pfad (SSOT in `src/render3d/billboards.ts`, K2):**
+
+- `FIGURE_SHEET_SOURCES.mira = { albedoUrl: "/v2/figures/mira/mira_albedo.png",
+  layoutUrl: "/v2/figures/mira/mira.json" }` — die R2-PASS-Albedo ist damit die
+  benannte Quelle der Figuren-Kette. Der Hero-Renderpfad (`hero.ts
+  bootHeroProbe`) fragt `/hero-sheets/mira.png`; das Probe-Skript
+  `scripts/m11-mira-bind-probe.mjs` serviert an genau diese Route die gebundene
+  Textur aus `public/v2/figures/mira/` — der im Spiel sichtbare Stand ist damit
+  das art-director-geprüfte Deliverable (Beleg: Probe rc=0, `hero.sheetInfo`
+  cellPx 278 / 2224², Renderer `Mesa Intel(R) Graphics (RPL-S)`, kein SwiftShader).
+- **Offener Punkt (fremde Datei):** die Produktionsverdrahtung — `hero.ts` liest
+  `FIGURE_SHEET_SOURCES` statt des Route-Hardcodes `/hero-sheets/<id>.png` — ist
+  eine ~3-Zeilen-Änderung in `hero.ts` (nicht in den Claims dieser Lane; Antrag
+  in `/home/ai/games/.dispatch/requests.md`). Bis dahin ist die Bindung über die
+  Probe-Route wirksam; `main.ts` rendert den Spieler ohnehin nur als Anker (K1).
+- **Restpunkt 1 (Pflicht):** Referenz-Implementierung
+  `patchMiraBootSalmon()` in `billboards.ts` (+ `MIRA_BOOT_PATCH`): 187 Salmon-px
+  (255,138,107) row 6 f4–6, x87–106/y229–263 → häufigste nicht-Salmon-Nachbarfarbe
+  (Cream/Hellton wie row 7 f0), deterministisch, Alpha unverändert. Rezept v5
+  (`assets/recipes/mira.json`) unangetastet; das md5-verifizierte Deliverable wird
+  nicht umgeschrieben (md5 `c0b298253777b8a0d4ded6591dc87604` bleibt Pin) — der
+  Patch ist Teil des Bindens. Probe-Lauf (gepatcht): before 187 → after 0,
+  patched 187; Vorher/Nachher-Crop `~/games/.evidence/m11-assets-mira-bind/
+  patch-row6-f4@4x.png`. Das Probe-Skript spiegelt die Referenz für die Route
+  (Node kann kein TS-Import); byte-gleicher Output beider Implementierungen wird
+  in `tests/mira-figures-bind.test.ts` erzwungen.
+- **Restpunkt 2:** `mira_normal.png` spiegelt die Retouch nicht. Im gebundenen
+  Pfad **wirkungslos** — der Hero-Shader nutzt eine Fake-Normale (Front) ohne
+  Normal-Map (`hero.ts` HERO_FRAG; auch `billboards.ts` BILLBOARD_FRAG). Risiko
+  als bekannt markiert (`MIRA_NORMAL_MAP_RISK` in billboards.ts): BEVOR eine
+  spätere Lane Normal-Maps für Figuren bindet, muss die Normal-Map an die
+  Retouch/Patch-Albedo angeglichen werden (Quelle
+  `~/games/.evidence/m11-assets-mira-albedo/job-patched/mira_normal.png`).
+- **Restpunkt 3:** 17 Salmon-px row 7 y200–208 (Umhang/Kleid-Grenze; f0 1 / f1 4 /
+  f7 12) werden bewusst NICHT gepatcht — legitime Ausnahme
+  (`MIRA_ROW7_SALMON_EXCEPTION` in billboards.ts, Pin im Test: Zensus nach Patch
+  unverändert 17).
 
 ## K3 — Verifikation
 
