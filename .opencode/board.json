@@ -23423,25 +23423,36 @@
       "id": 15893,
       "title": "m11-render3d-res-query #15893 K2: LF_3D_PX-Transform entfernen + dist-Verifikation",
       "description": "vite.config.ts: lf3dPxPlugin() entfernen (ersetzt durch Query-Param, Begründung in docs/lanes/m11-render3d-res-query.md). AK: npm run build rc=0; Phaser-Chunk-Hashes bytegleich vs. Vorher-Build; dist-Smoke: alle 3 Query-Werte schalten die Puffer (lowRes geprüft), 0 JS-Fehler.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T00:05:48Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Baseline-Build + Phaser-Chunk-Hashes, dann lf3dPxPlugin entfernen."
+        },
+        {
+          "at": "2026-11-29T00:10:39Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Commit 30b7b74d (#15893). lf3dPxPlugin entfernt; build rc=0, 2818 Tests grün; Phaser-Chunks bytegleich (14 bitgleich, Run/debug/index nur Stamp-normiert — k2-phaser-bitgleich.json); dist-Smoke 6/6 PASS, 0 JS-Fehler (k2-dist-smoke.json)."
         }
       ],
       "created": "2026-11-29T00:04:42Z",
-      "updated": "2026-11-29T00:05:48Z"
+      "updated": "2026-11-29T00:10:39Z"
     },
     {
       "id": 15894,
       "title": "m11-render3d-res-query #15894 K3: Beleg Lane-Doku (Tabelle + 3 Host-Shots)",
       "description": "docs/lanes/m11-render3d-res-query.md: Tabelle Query-Wert → Buffergröße, 3 Host-Shots (Renderer-String mitschreiben), Belege nach ~/games/.evidence/m11-render3d-res-query/. Keine Geräte-Remessung (dieselben Puffer wie setResolution). AK: Doku committed, Shots existieren, Renderer-String ≠ SwiftShader.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T00:10:39Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: 3 Host-Shots je Stufe (Renderer-String im Bild) + Lane-Doku."
+        }
+      ],
       "created": "2026-11-29T00:04:42Z",
-      "updated": "2026-11-29T00:04:42Z"
+      "updated": "2026-11-29T00:10:39Z"
     },
     {
       "id": 15895,
