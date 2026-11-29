@@ -41,10 +41,19 @@ Prozedurale Boss-Animation ist eine separate Bindungs-Karte in einer Render-Lane
     + breitere Füße für das 2,8-m-Boss-Band. Nicht nachgebacken — 1 Bake, PASS reicht.
 - Kein Rezept-Nachbesserungszyklus nötig.
 
-## Karte 4 — GLB + Abnahme (#21787)
-- _offen_ — Ziel: `public/v2/bosses/bell_golem/` (Claim dieser Lane), ZIP/Größe <= 8 MB,
-  Abnahme-Shots `shots/abnahme/m11-bell-golem-prop-*.png` (Vorder+Rück, nativer Maßstab).
-- Spielverhalten unberührt: v1-Sprite bleibt bis zur Bindungs-Karte.
+## Karte 4 — GLB + Abnahme (#21787) ✅
+- GLB: `public/v2/bosses/bell_golem/model.glb` (3,6 MB <= 8 MB, glTF-Header v2 valid).
+  Import-/Kopierpfad wie im Lane-Briefing vorgegeben; `bosses.ts` bewusst NICHT angefasst
+  (after-Kette/FREMD) — Bindung + prozedurale Animation kommen als separate Karte in einer Render-Lane.
+  Bis dahin bleibt das v1-Sprite im Spiel (kein Zwangswechsel, Spielverhalten unberührt).
+- Import-Pfad-Probe grün: `npm run build` kopiert `public/` nach `dist/` —
+  `dist/v2/bosses/bell_golem/model.glb` vorhanden (0 404 auf dem Pfad).
+- Abnahme-Shots (git-getrackt, nativer Auflösungsmaßstab = unveränderte Pixel-Crops aus dem
+  Kontaktbogen, kein Resampling): `shots/abnahme/m11-bell-golem-prop-front.png` (Vorderansicht),
+  `shots/abnahme/m11-bell-golem-prop-back.png` (Rückansicht).
+- `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` rc=0 (52 s).
+- Rest-Check vor `.lane-done`: `git status --ignored` geprüft, keine eigenen Temp-Reste im Worktree
+  (Zwischendateien lagen in `~/tmp/` bzw. `~/games/.evidence/`).
 
 ## Belege
 - `~/games/.evidence/m11-assets-bell-golem-prop/` (Kontakt­bögen, Mess-JSONs)

@@ -36404,47 +36404,80 @@
       "id": 21784,
       "title": "m11-assets-bell-golem-prop: Rezept auf Prop umstellen",
       "description": "bell_golem.json auf kind: prop (kein Rig), Konzept-Quelle done/20261129-160348-boss-bell-golem-53f7/concept.png, finish ~20000, matte Gold-Palette (#ffd77a/#ef9130, 3 warme Goldtoene, keine Weiss-Streaks), Glockenprofil breitet sich gleichmaessig nach unten aus, KEIN Textil/Saum. Abnahme: Rezept-JSON committed, kind prop, px 512.",
-      "column": "doing",
+      "column": "review",
       "assignee": "asset-smith",
       "notes": [
         {
           "at": "2026-11-29T16:52:41Z",
           "by": "build",
           "text": "todo → doing: Lane m11-assets-bell-golem-prop Karte 1 angenommen: Rezept auf kind:prop + Konzept 53f7 umstellen."
+        },
+        {
+          "at": "2026-11-29T16:52:57Z",
+          "by": "build",
+          "text": "doing → review: Rezept auf kind:prop umgestellt (image=Konzept 53f7, finish 20000, px 512, surface_maps false, height_m 2.8, Anti-Kleid-Profil-Regel). Commit 59162513. Abnahme: JSON valid, kein Rig-Feld (move/dirs/frames entfernt)."
         }
       ],
       "created": "2026-11-29T16:52:39Z",
-      "updated": "2026-11-29T16:52:41Z"
+      "updated": "2026-11-29T16:52:57Z"
     },
     {
       "id": 21785,
       "title": "m11-assets-bell-golem-prop: Schmiede-Bake px 512",
       "description": "Prop-Job aus Karte 1 backen. Ergebnis GLB + 4-Ansichten-Kontaktbogen. BRAMSE nach 2 fehlgeschlagenen Bakes (Fehlerbild in Lane-Doku, kein dritter Anlauf ohne Nora). Abnahme: GLB + Kontaktbogen existieren unter .assetforge/done/<id>/.",
-      "column": "todo",
+      "column": "review",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:52:57Z",
+          "by": "build",
+          "text": "todo → doing: Bake aus Rezept #21784 starten."
+        },
+        {
+          "at": "2026-11-29T16:57:54Z",
+          "by": "build",
+          "text": "doing → review: Bake 20261129-165302-boss-bell-golem-9406: done in 210 s, 1 Versuch. GLB 3,6 MB (<=8 MB), 19566 Tris (finish 20000), Kontaktbogen 4 Ansichten. Belege ~/games/.evidence/m11-assets-bell-golem-prop/. Commit cd3ab967."
+        }
+      ],
       "created": "2026-11-29T16:52:39Z",
-      "updated": "2026-11-29T16:52:39Z"
+      "updated": "2026-11-29T16:57:54Z"
     },
     {
       "id": 21786,
       "title": "m11-assets-bell-golem-prop: art-director-Pruefung gegen K1",
       "description": "Kontakt­bogen gegen K1 pruefen: Glocke massiv/starr lesbar, Note >= 4/5. Textil-/Kleid-Lesung oder wabbelige Form = FAIL; bei FAIL max. 1 gezielte Rezept-Nachbesserung (Palette/Form), dann Doku. Abnahme: art-director-Urteil PASS/FAIL mit Note in Karten-Notiz.",
-      "column": "todo",
+      "column": "review",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:57:54Z",
+          "by": "build",
+          "text": "todo → doing: art-director-Pruefung gegen K1 starten (Kontaktbogen + Konzept)."
+        },
+        {
+          "at": "2026-11-29T17:00:48Z",
+          "by": "build",
+          "text": "doing → review: art-director PASS 4/5: Glocke massiv/starr, gleichmaessiges Profil + flared Gusshaut-Saum, keine Kleid/Textil-Lesung, Gold ohne Weiss-Streaks, Augen sichtbar. Optionale Nachbesserung (Beine 1,3x) nicht blockend, nicht nachgebacken. Commit cbe4406c."
+        }
+      ],
       "created": "2026-11-29T16:52:39Z",
-      "updated": "2026-11-29T16:52:39Z"
+      "updated": "2026-11-29T17:00:48Z"
     },
     {
       "id": 21787,
       "title": "m11-assets-bell-golem-prop: GLB nach public/v2 + Abnahme-Shots + Lane-Doku",
       "description": "GLB nach public/v2/bosses/bell_golem/ (ZIP/Groesse <= 8 MB), Abnahme-Shots shots/abnahme/m11-bell-golem-prop-*.png (Vorder+Rueck, nativer Massstab), Lane-Doku docs/lanes/m11-assets-bell-golem-prop.md. Abnahme: GLB-Import-Pfad gruen, tsc+build, dann .lane-done.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T17:00:48Z",
+          "by": "build",
+          "text": "todo → doing: GLB nach public/v2/bosses/bell_golem/ + Abnahme-Shots + Lane-Doku."
+        }
+      ],
       "created": "2026-11-29T16:52:39Z",
-      "updated": "2026-11-29T16:52:39Z"
+      "updated": "2026-11-29T17:00:48Z"
     }
   ]
 }
