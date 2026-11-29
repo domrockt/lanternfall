@@ -35,6 +35,9 @@ import { C, PAL } from "../palette";
 import { heightNearest } from "./worldfield";
 import { makeShadowTexture } from "./sprites";
 import {
+  CHEST_OPENING_TTL_MS,
+  CHEST_OPEN_BURST_MS,
+  CHEST_OPEN_LID_MS,
   chestGlowPhase,
   stepChestOpenings,
   type ChestOpeningSim,
@@ -265,6 +268,60 @@ export function chestGlowBoost(glowPhase: number, timeSec: number, seed: number)
   return ramp * pulse;
 }
 
+// ── Öffnungs-Moment (Lane m11-render3d-chest-open-moment, K2/K3) ────────────
+
+/**
+ * Hebel des Öffnungs-Moments (Near-White-Band: alle Werte ≤ 1, keine
+ * Vollweiß-Clips). Rein aus der Sim-SSOT (`ageMs`) bestimmt — kein
+ * Wallclock, damit derselbe Tick dasselbe Bild liefert.
+ */
+export const CHEST_OPEN_ACCENT = {
+  /** Scale-Pop-Amplitude (Anteil der Bake-Welthöhe, kurz um den Deckel). */
+  popScale: 0.09,
+  /** Glanz-Blitz am Deckel-Moment (0..1, Near-White-Deckel). */
+  shinePeak: 0.55,
+  /** Dauer des Glanz-Blitzes (ms) ab Deckel-Moment. */
+  shineMs: 180,
+} as const;
+
+/**
+ * Glow/Emissive-Kurve über die Öffnungsdauer (K2): Anstieg mit der
+ * SSOT-Glow-Phase bis zum Burst-Peak (1 beim Loot-Moment), dann quadratisches
+ * Ausklingen bis zum Despawn bei CHEST_OPENING_TTL_MS — kein harter Schnitt
+ * am Ende mehr (K1-Befund), keine flache Rampe nach dem Deckel.
+ */
+export function chestOpenRamp(ageMs: number): number {
+  if (ageMs < 0 || ageMs >= CHEST_OPENING_TTL_MS) return 0;
+  const rise = chestGlowPhase(ageMs); // SSOT-Hebel: 0..1 bis LID
+  if (ageMs <= CHEST_OPEN_BURST_MS) return rise;
+  const decay = (ageMs - CHEST_OPEN_BURST_MS) / (CHEST_OPENING_TTL_MS - CHEST_OPEN_BURST_MS);
+  return rise * (1 - decay) * (1 - decay);
+}
+
+/** Scale-Pop (K3): Sinus-Bump, Peak GENAU beim Deckel-Moment (LID), zurück
+ *  auf 0 bei 2·LID — kurz, deterministisch, außerhalb der Öffnung 0. */
+export function chestOpenPop(ageMs: number): number {
+  if (ageMs < 0 || ageMs >= CHEST_OPEN_LID_MS * 2) return 0;
+  return Math.sin((Math.PI * ageMs) / (CHEST_OPEN_LID_MS * 2));
+}
+
+/** Glanz-Blitz (K3): kurzer Weiß-Glanz ab dem Deckel-Moment, Dauer
+ *  CHEST_OPEN_ACCENT.shineMs, Amplitude ≤ shinePeak (Near-White-Deckel). */
+export function chestOpenShine(ageMs: number): number {
+  const t = ageMs - CHEST_OPEN_LID_MS;
+  if (t < 0 || t >= CHEST_OPEN_ACCENT.shineMs) return 0;
+  return (Math.sin((Math.PI * t) / CHEST_OPEN_ACCENT.shineMs) * CHEST_OPEN_ACCENT.shinePeak);
+}
+
+/** Glow-Treiber einer Öffnung (K2+K3 kombiniert): Ramp-Kurve über die Dauer
+ *  × FX_CHEST_RAMP-Puls, plus Glanz-Blitz am Deckel-Moment — geklemmt auf
+ *  ≤ 1.0 (Near-White-Band). Deterministisch: nur ageMs + fester Sim-Tick. */
+export function chestOpenGlow(ageMs: number, glowPhase: number, timeSec: number, seed: number): number {
+  const curve = chestOpenRamp(ageMs);
+  if (curve <= 0) return 0;
+  return Math.min(1, chestGlowBoost(glowPhase, timeSec, seed) * curve + chestOpenShine(ageMs));
+}
+
 // ---------------------------------------------------------------------------
 // THREE-Teil: Bake + Bühne (InstancedMesh, Muster BillboardLayer)
 // ---------------------------------------------------------------------------
@@ -422,7 +479,9 @@ void main() {
   float light = 0.55 + lantern;
   light = floor(light * 3.0 + 0.5) / 3.0;
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
-  // Öffnungs-Glow: Ramp+Puls (FX_CHEST_RAMP-Hebel) hebt Richtung Warmweiß ab.
+  // Öffnungs-Glow: Ramp-Kurve über die Öffnungsdauer (chestOpenRamp) ×
+  // Puls (FX_CHEST_RAMP-Hebel) + Glanz-Blitz am Deckel-Moment, gehoben
+  // Richtung Warmweiß — Near-White-Band: Treiber ≤ 1.0.
   vec3 lit = pow(c.rgb, vec3(2.2)) * light * tint;
   gl_FragColor = vec4(mix(lit, vec3(1.0), glow * 0.5), 1.0);
 }
@@ -573,7 +632,10 @@ export class ChestStage {
     } else {
       const gy = heightNearest(s.x, s.z);
       const size = chestBakeWorldHeight(this.recipe); // Quadrat-Frame wie die Bake
-      const glow = s.opening && s.ageMs >= 0 ? chestGlowBoost(s.glowPhase, timeSec, slot * 0.618) : 0;
+      // K3 Akzent: kurzer Scale-Pop am Öffnungs-Punkt (Peak beim Deckel),
+      // deterministisch aus der SSOT (ageMs) — außerhalb der Öffnung 0.
+      const opening = s.opening && s.ageMs >= 0;
+      const glow = opening ? chestOpenGlow(s.ageMs, s.glowPhase, timeSec, slot * 0.618) : 0;
       this.pos.set(s.x, gy, s.z);
       this.scale.set(size, size, size);
       this.mat4.compose(this.pos, this.yRot, this.scale);
