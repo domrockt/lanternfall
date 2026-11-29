@@ -15,6 +15,16 @@
  *   (Leuchtpilz existiert im aktuellen Prop-Set noch nicht — documented gap,
  *   siehe docs/lanes/m11-render3d-lighting-mood.md.)
  * - Laterne am Spieler: warm, Radius = Gameplay-Lesbarkeit.
+ * - Lane m11-render3d-player-light (K2): die Laterne ist jetzt SICHTBAR —
+ *   Glow-Sprite (Lantern-Kern, additiv, Palette lanternWhite/lantern) an der
+ *   Laterne-Position + kräftigeres PointLight (Requisiten reagieren). Grund:
+ *   art-director-Bedarf 2026-11-29T04:00Z R1 — Vorher-Shots (K1 dieser Lane)
+ *   zeigen flaches Moor OHNE ablesbare Quelle, der bestehende PointLight-Pool
+ *   ging im Nacht-Exposure-Stand unter.
+ *   Helden-World-Pos: konsumiert NUR die bestehende API — `update(px, pz, t)`
+ *   wird in src/render3d/main.ts mit `sim.playerX/Z` gefüttert; sobald die
+ *   Lane m11-render3d-hero-billboard ihre Hero-Position exportiert, ist der
+ *   Anschluss genau diese eine Aufrufstelle (hero.ts wird NICHT angefasst).
  * - Biom-Tint (K2, Lane m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben
  *   werden PRO Zone überlagert (Basis-Mood: Senken-Nebel/Effekt-Lichter/Wind
  *   bleibt bei m11-world-ground-mood) — weiche Lerp nach Spielerposition,
@@ -22,7 +32,8 @@
  * Alle Farben aus src/palette.ts. API stabil: constructor(scene), update(px,pz,t).
  */
 import * as THREE from "three";
-import { PAL } from "../palette";
+import { PAL, C } from "../palette";
+import { applyLanternReaction, type LanternUniforms } from "./materials";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
@@ -40,6 +51,119 @@ const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
 
 /** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
 const MAX_ACCENTS = 6;
+
+// --- Laterne am Spieler (Lane m11-render3d-player-light, K2) ----------------
+/** Licht-Radius der Spieler-Laterne (m) — konsistent zum lanternTerm des
+ *  Terrain-Shaders (worldfield.ts: max(0, 1 - d/12)). */
+export const LANTERN_RADIUS = 12;
+/** Laterne-Höhe über dem Boden (m): Handhöhe des Helden. */
+export const LANTERN_HEIGHT = 1.7;
+/** Basis-Intensität des PointLights (vorher 2,8 — ging im Nacht-Exposure-Stand
+ *  unter, K1-Vorher dieser Lane). Decay 1,8 → 1,6: der Pool erreicht den Boden
+ *  unter dem Held noch klar (Requisiten-Reaktion). */
+const LANTERN_INTENSITY = 4.5;
+const LANTERN_DIST = 15;
+const LANTERN_DECAY = 1.6;
+/** Flacker-Frequency der Laterne (vorher 7 Hz @ ±0,14). */
+const LANTERN_FLICKER_HZ = 7;
+const LANTERN_FLICKER_AMP = 0.16;
+/** Glow-Sprite: Kerngröße (m) und Deckel der Additiv-Deckkraft (kein Fullbright,
+ *  Near-White-Tor ≤ 4,16 % bleibt). Korrigierende Iteration K4: 1,35 → 0,95 —
+ *  kompakter Kern, der Boden-Pool bleibt sichtbar (wirkt als Laterne, nicht
+ *  als Burst). */
+const GLOW_SIZE = 0.95;
+const GLOW_OPACITY = 0.9;
+/** Laternen-Körper (Silhouette): Kantenlänge (m) — klein gegen den Glow. */
+const BODY_SIZE = 0.32;
+/** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —
+ *  Deckel: hellste Reaktion = +85 % auf dem Fleck (art-director Runde 2:
+ *  „Bodentextur im game-Shot innerhalb ~4–6 m sichtbar aufhellen"), Falloff → 0
+ *  am Radius (kein Fullbright, lumaMean außerhalb des Radius unberührt). */
+const LANTERN_REACTION_GAIN = 0.85;
+
+/** Rein/testbar: Falloff der Laterne — 1 am/innerhalb des Zentrums, linear bis 0
+ *  am Radius, 0 außerhalb („keine Konstante wenn Quelle fehlt", Test K4). */
+export function lanternFalloff(dist: number, radius: number = LANTERN_RADIUS): number {
+  if (dist >= radius) return 0;
+  return Math.min(1, Math.max(0, 1 - dist / radius));
+}
+
+/** Radialer Glow als DataTexture — PIXEL-STUFEN (art-director K4-Runde 2):
+ *  4 Helligkeitsbänder mit Bayer-Dither an den Kanten, NearestFilter — Stil
+ *  konsistent zum Billboard-Look, kein glatter Gradient. Kern lantern
+ *  (C.lantern, PAL 21), äußerste Zone Richtung lanternWhite (C.lanternWhite,
+ *  PAL 13). Kein Canvas → node-/test-sicher. */
+function makeLanternGlowTexture(): THREE.DataTexture {
+  const S = 32;
+  const core = PAL[C.lantern];
+  const halo = PAL[C.lanternWhite];
+  const data = new Uint8Array(S * S * 4);
+  const c = (S - 1) / 2;
+  const BANDS = 4;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - c, y - c) / c; // 0 Zentrum … 1 Ecke
+      const i = (y * S + x) * 4;
+      const a = 1 - d;
+      if (a <= 0) {
+        data[i + 3] = 0;
+        continue;
+      }
+      // 4 harte Helligkeitsbänder; Dither NUR in einem schmalen Saum an den
+      // Band-Kanten (art-director: „geditherte Kante") — keine Fleckenteppiche.
+      const q = a * BANDS;
+      let band = Math.min(BANDS - 1, Math.floor(q));
+      if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
+      const alpha = (band + 1) / BANDS; // 0,25 / 0,5 / 0,75 / 1
+      const t = band / (BANDS - 1); // 0 = warmer Kern … 1 = helle Außenzone
+      data[i] = ((core >> 16) & 255) + (((halo >> 16) & 255) - ((core >> 16) & 255)) * t;
+      data[i + 1] = ((core >> 8) & 255) + (((halo >> 8) & 255) - ((core >> 8) & 255)) * t;
+      data[i + 2] = (core & 255) + ((halo & 255) - (core & 255)) * t;
+      data[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Laternen-KÖRPER (art-director K4-Runde 2: „Laternen-Silhouette unter dem
+ *  Glow"): 16² DataTexture — heißer Kern lanternWhite, Cage-Ring lantern,
+ *  DÜNNER warmer Rand emberBrown (Runde-2-Korrektur: kein Ink-Schwarz-Rahmen —
+ *  las sich als dunkles Loch; warm-dunkel liest sich als Körbchen). Nearest. */
+function makeLanternBodyTexture(): THREE.DataTexture {
+  const S = 16;
+  const hot = PAL[C.lanternWhite];
+  const cage = PAL[C.lantern];
+  const rim = PAL[C.emberBrown];
+  const data = new Uint8Array(S * S * 4);
+  const c = (S - 1) / 2;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - c, y - c) / c;
+      const i = (y * S + x) * 4;
+      if (d >= 0.85) {
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+        data[i + 3] = 0;
+        continue;
+      }
+      const col = d < 0.4 ? hot : d < 0.72 ? cage : rim; // Kern / Leuchtkörper / warmer Rand
+      data[i] = (col >> 16) & 255;
+      data[i + 1] = (col >> 8) & 255;
+      data[i + 2] = col & 255;
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
 /** K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/Radius
  *  angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist. */
 const ACCENT_INTENSITY = 3.4;
@@ -81,6 +205,10 @@ export class LightsRig {
   readonly moon: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
   readonly lantern: THREE.PointLight;
+  /** K2 (m11-render3d-player-light): sichtbarer Lantern-Kern am Spieler. */
+  readonly lanternGlow: THREE.Sprite;
+  /** K4 Runde 2: Laternen-Silhouette (Körper unter dem Glow). */
+  readonly lanternBody: THREE.Sprite;
   /** Warme Akzent-Lichter an Laternenpfählen (nach dem Lazy-Bind gefüllt). */
   readonly accents: THREE.PointLight[] = [];
   private readonly moonTarget = new THREE.Object3D();
@@ -91,6 +219,13 @@ export class LightsRig {
   private readonly quat = new THREE.Quaternion();
   private readonly scale = new THREE.Vector3();
   private readonly fog: THREE.Fog;
+  /** K3: geteilte Laterne-Uniforms für gepatchte Welt-Materialien (Boden-Detail). */
+  private readonly lanternUniforms: LanternUniforms = {
+    uLanternPos: { value: new THREE.Vector3(0, LANTERN_HEIGHT, 0) },
+    uLanternParams: { value: new THREE.Vector2(LANTERN_REACTION_GAIN, LANTERN_RADIUS) },
+  };
+  /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
+  lanternReactionCount = 0;
 
   constructor(scene: THREE.Scene) {
     this.sceneRef = scene;
@@ -118,10 +253,34 @@ export class LightsRig {
     scene.add(this.moonTarget);
     this.moon.target = this.moonTarget;
 
-    // Laterne am Spieler: warm (lantern), kein Schatten (Budget §10)
-    this.lantern = new THREE.PointLight(PAL[21], 2.8, 14, 1.8);
+    // Laterne am Spieler: warm (lantern), kein Schatten (Budget §10).
+    // K2 m11-render3d-player-light: kräftiger (4,5/15/1,6 statt 2,8/14/1,8) —
+    // Vorher-K1 dieser Lane: der Pool war im Nacht-Exposure-Stand unlesbar.
+    this.lantern = new THREE.PointLight(PAL[21], LANTERN_INTENSITY, LANTERN_DIST, LANTERN_DECAY);
     this.lantern.castShadow = false;
     scene.add(this.lantern);
+
+    // K2/K4: sichtbare Quelle = Laternen-KÖRPER (Silhouette, Pixel-Bänder) +
+    // additiver Glow (Pixel-Stufen) an der Lichtposition — die Quelle muss im
+    // Nah-Shot mit Körper ablesbar sein (art-director Runde 2: „Blob schwebt").
+    this.lanternGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeLanternGlowTexture(),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      opacity: GLOW_OPACITY,
+    }));
+    this.lanternGlow.scale.set(GLOW_SIZE, GLOW_SIZE, 1);
+    this.lanternGlow.renderOrder = 3; // über Billboards (2) — Quelle nie verdeckt
+    scene.add(this.lanternGlow);
+    this.lanternBody = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeLanternBodyTexture(),
+      transparent: true,
+      depthWrite: false,
+    }));
+    this.lanternBody.scale.set(BODY_SIZE, BODY_SIZE, 1);
+    this.lanternBody.renderOrder = 4; // Körper über dem Glow-Kern
+    scene.add(this.lanternBody);
 
     // Distanznebel: dunkles Moor (dichter gezogen, Range lighting-mood K2),
     // Hintergrund bleibt Nacht — FARBE wird per setBiome() auf die Zone gemischt.
@@ -172,8 +331,15 @@ export class LightsRig {
 
   /** Folgt dem Spieler (Laterne exakt, Mond-Frame mitverschieben gegen Shadow-Swimming). */
   update(px: number, pz: number, t: number): void {
-    this.lantern.position.set(px, 1.7, pz);
-    this.lantern.intensity = 2.8 + Math.sin(t * 7) * 0.14; // Flacker-Frequency der Laterne
+    this.lantern.position.set(px, LANTERN_HEIGHT, pz);
+    const flicker = Math.sin(t * LANTERN_FLICKER_HZ) * LANTERN_FLICKER_AMP;
+    this.lantern.intensity = LANTERN_INTENSITY * (1 + flicker); // Flacker-Frequency der Laterne
+    // K2: Glow-Sprite + Laternen-Körper kleben an der Lichtquelle (gleiche
+    // Position, Flacker-syncrone Größe — Kern atmet mit, kein Pulsieren).
+    this.lanternGlow.position.copy(this.lantern.position);
+    this.lanternBody.position.copy(this.lantern.position);
+    const breathe = 1 + flicker * 0.5;
+    this.lanternGlow.scale.set(GLOW_SIZE * breathe, GLOW_SIZE * breathe, 1);
 
     this.moonTarget.position.set(px, 0, pz);
     // Mond entlang MOON_DIR (flacher NW-Mond); Frame wandert mit (±28 m Umfeld)
@@ -182,6 +348,11 @@ export class LightsRig {
       .addScaledVector(MOON_DIR, MOON_DIST);
 
     this.bindAccents();
+
+    // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
+    // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
+    this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
+    this.lanternUniforms.uLanternParams.value.x = LANTERN_REACTION_GAIN * (1 + flicker);
 
     // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
     for (let i = 0; i < this.accents.length; i++) {
@@ -208,6 +379,10 @@ export class LightsRig {
       // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (mat && mat.uniforms) {
+        // K3: Materialien OHNE eigene Laterne (Boden-Detail) auf die geteilten
+        // Laterne-Uniforms patchen — Terrain/Wasser/Billboards überspringen
+        // sich selbst (Eigener-Term-Erkennung in applyLanternReaction).
+        if (applyLanternReaction(mat, this.lanternUniforms)) this.lanternReactionCount++;
         const set = (name: string, c: number) => {
           const u = mat.uniforms[name]?.value as THREE.Vector3 | undefined;
           if (u && (u as unknown as { isVector3?: boolean }).isVector3) {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18277,
+  "next": 18282,
   "cards": [
     {
       "id": 1,
@@ -27959,6 +27959,110 @@
       ],
       "created": "2026-11-29T06:51:08Z",
       "updated": "2026-11-29T06:51:24Z"
+    },
+    {
+      "id": 18277,
+      "title": "m11-render3d-player-light K1: Vorher-Probe + Vorher-Shots + Metrik",
+      "description": "Lane m11-render3d-player-light, Karte K1 (Owner: lead, Kontrolleur: reviewer). Probe-Fahrt (?sim=bind, Nacht-Exposure-Stand), Vorher-Shots nah/fern (game-Kamera) + Metrik (lumaMean im Radius um den Spieler, Kontrast Spieler-Umgebung vs. weiter Umfeld) nach ~/games/.evidence/m11-render3d-player-light/playerlight-before-*.json. Abnahmekriterium: JSON + 2-3 Shots existieren, Renderer-String = echte iGPU (kein SwiftShader), Metrik belegt 'keine sichtbare Quelle am Spieler' (Warm-Fleck um Spieler nicht messbar > Schwelle).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:36:51Z",
+          "by": "build",
+          "text": "todo → doing: m11-render3d-player-light K1 angenommen: Vorher-Probe + Shots + Metrik (Baseline vor dem Fix)."
+        },
+        {
+          "at": "2026-11-29T05:39:50Z",
+          "by": "build",
+          "text": "doing → review: K1 committed fea1baf5: Probe-Skript scripts/m11-render3d-playerlight-probe.mjs + Baseline (playerlight-before.json in ~/games/.evidence/m11-render3d-player-light/). Beleg: game-nah warmFleckNah 19,4 aber Sichtprüfung = flaches Moor, keine ablesbare Quelle; fern warmRBNah -28 (kalt). Renderer RPL-S iGPU, Near-White 0,07%."
+        },
+        {
+          "at": "2026-11-29T06:10:20Z",
+          "by": "build",
+          "text": "review → done: K1 done: fea1baf5 — Vorher-Probe + Baseline belegt 'keine sichtbare Quelle'. Kontrolle: Reviewer PASS (Lane-Diff-Scope, Belege ~/games/.evidence/m11-render3d-player-light/)."
+        }
+      ],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T06:10:20Z"
+    },
+    {
+      "id": 18278,
+      "title": "m11-render3d-player-light K2: Lantern-Licht am Helden-World-Pos (lights.ts)",
+      "description": "Lane m11-render3d-player-light, Karte K2 (Owner: lead, Kontrolleur: reviewer). Point-/Lantern-Licht in src/render3d/lights.ts an der Helden-World-Pos anbinden (Konsum nur über bestehende Export-APIs; src/render3d/hero.ts NICHT editieren — Anschluss-Punkt in docs/lanes/m11-render3d-player-light.md dokumentieren). Abnahmekriterium: npx tsc --noEmit rc=0, gezielte vitest-Datei grün, Licht folgt sim.playerX/Z (Unit-Test K4).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:39:50Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Lantern-Licht am Helden-World-Pos in lights.ts (Konsum über bestehende lights.update(px,pz)-API, hero.ts unberührt)."
+        },
+        {
+          "at": "2026-11-29T05:47:53Z",
+          "by": "build",
+          "text": "doing → review: K2 committed e07afd4a: Glow-Sprite (Palette lanternWhite/lantern, additiv, renderOrder 3) + PointLight 2.8/14/1.8 -> 4.5/15/1.6, Flacker-Sync, lanternFalloff-Export (Radius 12 = Terrain-lanternTerm). tsc rc=0, Build rc=0. Helden-Pos konsumiert nur bestehende update(px,pz)-API; hero.ts unberuehrt (Anschluss-Punkt in Doku)."
+        },
+        {
+          "at": "2026-11-29T06:10:20Z",
+          "by": "build",
+          "text": "review → done: K2 done: e07afd4a — sichtbare Laterne (Glow + PointLight 4.5/15/1.6) + Zielkorridor vorab festgelegt. Kontrolle: Reviewer PASS (Palette-nur, 0 Allokationen im Frame, API stabil)."
+        }
+      ],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T06:10:20Z"
+    },
+    {
+      "id": 18279,
+      "title": "m11-render3d-player-light K3: Material-Reaktion im Licht-Radius (materials.ts)",
+      "description": "Lane m11-render3d-player-light, Karte K3 (Owner: lead, Kontrolleur: reviewer). src/render3d/materials.ts so, dass Boden/Requisiten im Licht-Radius wärmer/heller reagieren (Falloff, kein Fullbright). Palette/Wetter-Pflicht (lumaMean-Korridore, Near-White <= 4,16 %) unangetastet. Abnahmekriterium: Probe-Metrik zeigt Warm-Fleck nur im Radius, lumaMean(fern) nicht schlechter als K1-Vorher.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:47:53Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Material-Reaktion Boden/Requisiten im Licht-Radius via materials.ts-Helper + lights.ts-Anbindung (Details-Shader ohne Quell-Edit, idempotenter Wrap)."
+        },
+        {
+          "at": "2026-11-29T05:50:30Z",
+          "by": "build",
+          "text": "doing → review: K3 committed e68074b8: applyLanternReaction (idempotenter Shader-Wrap, Warm-Tint = Terrain/Billboard-Konstanten) + lanternReaction-Falloff (rein); LightsRig patcht Boden-Detail-Materialien ueber geteilte Uniforms (Gain 0.5 flackerfolgend). Terrain/Wasser/Billboards (eigene Laterne-Terme) ueberspringen sich. tsc rc=0, Build rc=0, lighting-mood-Tests 5/5 gruen."
+        },
+        {
+          "at": "2026-11-29T06:10:20Z",
+          "by": "build",
+          "text": "review → done: K3 done: e68074b8 — applyLanternReaction/lanternReaction, Boden-Detail-Reaktion Gain 0.85, Falloff-Grenzen getestet. Kontrolle: Reviewer PASS + test-auditor PASS (8/8)."
+        }
+      ],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T06:10:20Z"
+    },
+    {
+      "id": 18280,
+      "title": "m11-render3d-player-light K4: Nachher-Probe + art-director-Urteil + Tests + Lane-Doku",
+      "description": "Lane m11-render3d-player-light, Karte K4 (Owner: lead, Kontrolleure: art-director + test-auditor). Nachher-Shots (nah/fern, game-Kamera) + Metrik; art-director-Urteil >= 4/5 via vision_analyze auf den Shots; tests/render3d-player-light.test.ts (Licht folgt Spieler-Pos, Falloff-Grenzen, keine Konstante wenn Quelle fehlt); npm run build + npm test grün; Doku docs/lanes/m11-render3d-player-light.md final + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:50:30Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Nachher-Probe + art-director-Urteil + Unit-Test + Lane-Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-29T06:10:20Z",
+          "by": "build",
+          "text": "doing → done: K4 done: 57caf40f (WIP) + 8cf38090 (final). art-director Runde 2 PASS 4/5 (Runde 1 FAIL 3/5 -> Korrektur: Pixel-Glow, Laternen-Körper, Gain 0.85). Near-White 0.20% ✓, fern-Ring 48.76 <= 49.5 ✓, warmFleckNah 21.77 vs registriert 25.3 ehrlich verfehlt (Auswertung in Doku). tsc rc=0, eigene Tests 8/8, Full-Gate: 2 Fremd-Fails auf Basis 27c8ad44 verifiziert (nicht lane-verursacht). .lane-done committed. Folge-Karte #17791 backlog."
+        }
+      ],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T06:10:20Z"
+    },
+    {
+      "id": 18281,
+      "title": "m11-render3d-player-light Nachfolge: Laternen-Körper asymmetrisch + Glow-Band wärmer",
+      "description": "art-director Runde 2 (PASS 4/5, Lane m11-render3d-player-light): 1-2 px asymmetrisches Detail am Laternen-Körper (Bügel/Deckel) gegen den Reticle-Eindruck; mittleres Glow-Band minimal wärmer (R-Anteil +1 Stufe), ohne Near-White-Tor (<= 4,16 %) oder lumaMean(fern)-Korridor (fern-Ring <= 49,5). Dateien: src/render3d/lights.ts, scripts/m11-render3d-playerlight-probe.mjs, tests/render3d-player-light.test.ts. Belegbasis: ~/games/.evidence/m11-render3d-player-light/playerlight-after5.json.\n\nReviewer-Härtung (PASS, nicht blockierend): (a) applyLanternReaction ist an das bindAccents-Retry-Fenster gekoppelt — Materialien, die NACH dem Binden/Cap in die Szene kommen, werden nie gepatcht; einmal-pro-Frame idempotenter Patch-Pfad wäre robuster. (b) src.replace('void main()',...) ersetzt nur das erste Vorkommen — nach dem Replace prüfen, dass genau ein lfLanternOrigMain übrig bleibt (Count-Verifikation).",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T06:05:34Z",
+      "updated": "2026-11-29T06:09:39Z"
     }
   ]
 }
