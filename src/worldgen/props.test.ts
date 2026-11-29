@@ -101,11 +101,17 @@ describe("worldgen Requisiten-Platzierung (deterministisch, nur begehbar)", () =
       placePropsForChunk;
     const placeField: (f: ChunkTerrain[], seed: number, set: PropSet, opts?: { vignettes?: boolean }) => PropInstance[] =
       placeProps;
-    // Legacy-Bein immer (beidseitig {vignettes:false}); Vignetten-Bein aktiv, sobald
-    // beide Funktionen opts tatsächlich unterstützen — sonst wäre es ein Legacy-vs-
-    // Vignetten-Vergleich, genau der Fehler, den dieser Test verhindern soll.
+    // Legacy-Bein immer (beidseitig {vignettes:false}); Vignetten-Bein per Verhaltens-Probe
+    // aktiv, sobald eine Funktion opts tatsächlich honoriert. KEIN Arity-Guard:
+    // Function.length zählt optionale Parameter nicht — ein Merge-Design mit
+    // `opts?: …` würde ihn nie scharf schalten und der Test würde still nur Legacy prüfen.
+    const honorsVignettes =
+      JSON.stringify(placeField(field, 11, RUINS_SET, { vignettes: true })) !==
+        JSON.stringify(placeField(field, 11, RUINS_SET, { vignettes: false })) ||
+      JSON.stringify(placeChunk(field[4], 11, RUINS_SET, { vignettes: true })) !==
+        JSON.stringify(placeChunk(field[4], 11, RUINS_SET, { vignettes: false }));
     const variants: Array<{ vignettes: boolean }> = [{ vignettes: false }];
-    if (placeChunk.length >= 4 && placeField.length >= 4) variants.push({ vignettes: true });
+    if (honorsVignettes) variants.push({ vignettes: true });
     for (const opts of variants) {
       const perChunk = field.map((c) => placeChunk(c, 11, RUINS_SET, opts).length).reduce((a, b) => a + b, 0);
       expect(perChunk, `opts=${JSON.stringify(opts)}`).toBe(placeField(field, 11, RUINS_SET, opts).length);
