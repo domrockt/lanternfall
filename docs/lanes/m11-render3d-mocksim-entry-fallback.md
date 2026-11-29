@@ -69,7 +69,19 @@ Kommentarzeilen).
 
 ## K4 — Abnahme (#20065)
 
-(Belegfolgende Abschnitt wird mit dem Probe-Lauf ergänzt.)
+Belege (alle nach `~/games/.evidence/m11-render3d-mocksim-entry-fallback/`):
+
+- **Probe rc=0:** `node scripts/m11-mocksim-entry-probe.mjs --tag k4-abnahme`
+  → `PROBE PASS (0 Fehler)`. 10 statische Pins + Browser-Lauf + 4 Vitest-Suiten.
+- **Browser-Lauf** (Playwright, `--use-angle=gles-egl`):
+  - `?sim=bind`: `{kind:"sim", label:"REAL (bound, seed=90210)", injected:true, count:1024}` — echter Sim-Pfad funktioniert unverändert, 0 JS-Fehler.
+  - `?mock=1`: `{kind:"mock", label:"MOCK (debug) seed=1337", injected:false, count:300}` — Debug-Mock nur hinter Flag.
+  - ohne Parameter: Boot wirft `[lf3d] Keine Quelle beim Boot: …` — Entry verweigert den Start, kein `__lf3d`.
+  - **iGPU-Beleg (WebGL-Renderer-String):** `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader/llvmpipe.
+- **Echter Sim-Pfad bitgleich:** `git diff 4aa9e11e..HEAD -- src/render3d/simSource.ts src/sim/` = leer (simSource.ts/Sim-Kette nicht angefasst); Injektion `{ simSource: createSimBindSource() }` unverändert (Pin + Probe); REAL-Label + Seed 90210 + 1024 Gegner live belegt.
+- **Build:** `npm run build` rc=0 (lf-3d-entry-build, 15 Prop-GLBs).
+- **Suiten:** sim-bind, mocksim-exit, hero-bind, simsource-elite = **42/42 PASS**; `npx tsc --noEmit` rc=0.
+- JSON-Beleg: `probe-k4-abnahme.json` (Probe-Skript: 3 Fix-Iterationen beim ersten Bau — existsSync-Import, Port-Handshake (python loggt auf stderr → fester Port 8791 + Fetch-Polling), Renderer-Erfassung im sim=bind-Lauf statt nach dem Boot-throw; danach verbindlich ausgewertet).
 
 ## Offene Punkte
 
