@@ -80,6 +80,8 @@ describe("K1 deterministisches Ereignis→Licht-Mapping", () => {
       12,
     );
     expect(s!.intensity).toBeLessThanOrEqual(FX_INTENSITY.hitMax);
+    // heightNearest-Verdrahtung: Bodenhöhe wird gesetzt (Testfeld: konstant)
+    expect(s!.groundY).toBeGreaterThanOrEqual(0);
     // Determinismus: identisches Ereignis → identische Slot-Parameter
     const { fx: fx2, ring: ring2 } = makeFx();
     ring2.pushHit(0, 7, 64, 96, 20);
@@ -184,19 +186,6 @@ describe("K1 deterministisches Ereignis→Licht-Mapping", () => {
   });
 });
 
-/** Effektive Chest-Intensität aus den Instanzattributen lesen (Ramp-Wirkung). */
-function liveChestIntensity(fx: FxLayer): number {
-  for (let i = 0; i < fx.metrics.liveQuads; i++) {
-    // Slots sind in Schreibreihenfolge kompakt — hier reicht der aktive Slot
-    for (const s of fx.quads) if (s.active && s.kind === SIM_EVENT.CHEST) {
-      return (s as { effIntensity: number }).effIntensity;
-    }
-  }
-  return 0;
-}
-
-void liveChestIntensity;
-
 describe("K2 Drain-Vertrag", () => {
   it("update konsumiert den Ring: danach leer, pushed-Counter unverändert, kein RangeError", () => {
     const { fx, ring } = makeFx();
@@ -260,7 +249,7 @@ describe("K4 0 Allokation im update", () => {
   it("Struktur-Guard: Hot-Path-Methoden enthalten kein `new` (Slots im Konstruktor)", () => {
     // Methoden-Anfänger (nicht die Erwähnungen im Datei-Kopf); Entnimm den
     // Methodenkörper und fordere: kein `new` dort.
-    const anchors = ["\n  onSimEvent(", "\n  private updateQuads(", "\n  private updateRings(", "\n  update(dt"];
+    const anchors = ["\n  onSimEvent(", "\n  private writeQuad(", "\n  private updateQuads(", "\n  private updateRings(", "\n  update(dt"];
     for (const anchor of anchors) {
       const at = FX_SOURCE.indexOf(anchor);
       expect(at, `Anker ${anchor.trim()} gefunden`).toBeGreaterThan(0);
@@ -301,8 +290,10 @@ describe("K4 0 Allokation im update", () => {
     fx.update(2);
     runGc();
     const after = mem();
-    // Toleranz: JIT/GC-Rauschen ohne forciertes gc; ein echter Alloc-Leak im
-    // Hot-Path (Slot-/Array-Neuanlage je Frame) wäre um Größenordnungen größer.
+    // Toleranz deckt nur GROSSE Leaks (kein forciertes gc, JIT/GC-Rauschen);
+    // kleine Allokationen (z. B. ein Vector3 je Frame ≈ 360 KB über 5000
+    // Frames) leckt hier durch — der Struktur-Guard (kein `new`) ist die
+    // eigentliche 0-Alloc-Prüfung, dieser Lauf belegt "kein Wachstum".
     const delta = Math.abs(after - before);
     expect(delta).toBeLessThan(4 * 1024 * 1024);
   });

@@ -26,9 +26,10 @@ import { createRequire } from "node:module";
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const REPO = new URL("..", import.meta.url).pathname;
+const REPO = fileURLToPath(new URL("..", import.meta.url));
 const TMP = join(homedir(), "tmp/m11-render3d-fx-layer");
 const OUT = join(homedir(), "games/.evidence/m11-render3d-fx-layer");
 
@@ -39,6 +40,8 @@ const result = {
   budget: { drawCalls: "≤ 120 gesamt, fx-Delta ≤ 2", triangles: "≤ 250000 gesamt", jsPerFrame: "fx ≤ 0.5 ms, Frame ≤ 5 ms" },
   shots: { before: "fx-probe-before.png", peak: "fx-probe-peak.png", late: "fx-probe-late.png" },
   before: null,
+  peak: null,
+  peakFrame: null,
   after: null,
   rendererString: null,
   rendererValid: false,

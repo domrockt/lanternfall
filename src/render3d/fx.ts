@@ -86,6 +86,50 @@ export const FX_INTENSITY = {
   levelUpRing: 0.7,
 } as const;
 
+/** Effektmittelpunkt über dem Boden (m) je Billboard-Art (reviewer Sollte 2). */
+export const FX_HEIGHT = {
+  hit: 0.9,
+  death: 0.55,
+  chest: 0.7,
+} as const;
+
+/** Bodenringe: Start-/Max-Radius (m) je Art + Z-Fighting-Offset (reviewer Sollte 2). */
+export const FX_RING = {
+  bossStart: 0.5,
+  bossMax: 4.0,
+  levelUpStart: 0.4,
+  levelUpMax: 2.6,
+  groundOffset: 0.03,
+} as const;
+
+/**
+ * Hit-Größenwachstum: Größe += min(hitSizeMaxGain, Schaden · hitSizePerDamage)
+ * (getrennte Hebel statt gemischter Einheiten — reviewer Nit 6).
+ */
+export const FX_HIT_SIZE_GAIN = {
+  maxGain: 0.6,
+  perDamage: 1 / 80,
+} as const;
+
+/** Chest-Glow-Ramp (mit chestGlowPhase moduliert) + Puls-Frequenz (rad/s). */
+export const FX_CHEST_RAMP = {
+  floor: 0.35,
+  span: 0.65,
+  pulseFreq: 6.0,
+  pulseDepth: 0.15,
+} as const;
+
+/**
+ * Deterministischer Phasen-Seed je Slot: seed = index-Beimischung (goldener
+ * Schnitt) + Schaden-Skalierung — verteilt Flacker-Phasen ohne RNG.
+ */
+export const FX_SEED = {
+  indexWeight: 0.618,
+  auxWeight: 0.011,
+  flickerFreq: 24.0,
+  flickerScale: 37.0,
+} as const;
+
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
 function palTriple(index: number): [number, number, number] {
   return [((PAL[index] >> 16) & 255) / 255, ((PAL[index] >> 8) & 255) / 255, (PAL[index] & 255) / 255];
@@ -196,7 +240,9 @@ void main() {
   float d = length(vP);            // 0 Mitte .. 1 Kante
   float a = max(0.0, 1.0 - d);
   a *= a;                          // sanfter radialer Falloff, kein harter Rand
-  // Deterministisches Flackern (Verlösch-Funken; uTime + seed, kein RNG)
+  // Deterministisches Flackern über ALLE Billboard-Arten (HIT/DEATH/CHEST;
+  // Phase via seed aus dem Ereignis-Slot — kein RNG, uTime + seed·Scale):
+  // bei DEATH liest es als Verlösch-Glut, bei HIT/CHEST als Glut-Zittern.
   float flick = 0.85 + 0.15 * sin(uTime * 24.0 + vSeed * 37.0);
   vec3 c = vCol.rgb * vCol.a * a * flick;
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
@@ -258,6 +304,10 @@ function buildQuadMesh(capacity: number): {
   geo.setAttribute("iCol", col);
   geo.setAttribute("iMeta", meta);
   geo.instanceCount = 0;
+  // Achtung (reviewer Sollte 1): index/position/uv sind DIESELBEN Attribute wie
+  // in `base` — `base.dispose()` löscht deren GL-Buffer, aber three legt sie
+  // lazy beim ersten Render neu an (Muster steht so in details.ts; Probe-Beleg:
+  // 2 DC / 34 Tris). Vor dem ersten Render disposen = kein Risiko.
   base.dispose();
   const uniforms: Record<string, THREE.IUniform> = {
     uCamRight: { value: new THREE.Vector3(1, 0, 0) },
@@ -377,7 +427,8 @@ export class FxLayer implements SimEventHandler {
    */
   onSimEvent(event: Readonly<SimEvent>): void {
     this.metrics.consumed++;
-    const seed = (event.index >= 0 ? event.index : event.tick) * 0.618 + event.aux * 0.011;
+    const seed = event.index >= 0 ? event.index : event.tick;
+    const seedPhase = seed * FX_SEED.indexWeight + Math.max(0, event.aux) * FX_SEED.auxWeight;
     if (event.kind === SIM_EVENT.HIT) {
       const wx = pxToM(event.x);
       const wz = pxToM(event.y);
@@ -389,7 +440,8 @@ export class FxLayer implements SimEventHandler {
         FX_INTENSITY.hitMax,
         FX_INTENSITY.hitBase + Math.max(0, event.aux) * FX_INTENSITY.hitPerDamage,
       );
-      this.writeQuad(slot, event.kind, wx, wz, 0.9, FX_SIZE.hit + Math.min(0.6, Math.max(0, event.aux) / 80), FX_TTL.hit, HIT_COLOR, intensity, seed);
+      const sizeGain = Math.min(FX_HIT_SIZE_GAIN.maxGain, Math.max(0, event.aux) * FX_HIT_SIZE_GAIN.perDamage);
+      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.hit, FX_SIZE.hit + sizeGain, FX_TTL.hit, HIT_COLOR, intensity, seedPhase);
       return;
     }
     if (event.kind === SIM_EVENT.DEATH) {
@@ -398,7 +450,7 @@ export class FxLayer implements SimEventHandler {
       const slot = this.quads[this.quadCursor];
       if (slot.active) this.metrics.droppedQuads++;
       this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
-      this.writeQuad(slot, event.kind, wx, wz, 0.55, FX_SIZE.death, FX_TTL.death, DEATH_COLOR, FX_INTENSITY.death, seed);
+      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.death, FX_SIZE.death, FX_TTL.death, DEATH_COLOR, FX_INTENSITY.death, seedPhase);
       return;
     }
     if (event.kind === SIM_EVENT.CHEST) {
@@ -407,7 +459,7 @@ export class FxLayer implements SimEventHandler {
       const slot = this.quads[this.quadCursor];
       if (slot.active) this.metrics.droppedQuads++;
       this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
-      this.writeQuad(slot, event.kind, wx, wz, 0.7, FX_SIZE.chest, FX_TTL.chest, CHEST_COLOR, FX_INTENSITY.chest, seed);
+      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.chest, FX_SIZE.chest, FX_TTL.chest, CHEST_COLOR, FX_INTENSITY.chest, seedPhase);
       return;
     }
     if (event.kind === SIM_EVENT.BOSS || event.kind === SIM_EVENT.LEVEL_UP) {
@@ -422,7 +474,7 @@ export class FxLayer implements SimEventHandler {
       slot.x = wx;
       slot.z = wz;
       slot.groundY = heightNearest(wx, wz);
-      slot.radius = boss ? 0.5 : 0.4; // Start-Radius; wächst mit age01 im update
+      slot.radius = boss ? FX_RING.bossStart : FX_RING.levelUpStart; // wächst mit age01 im update
       slot.age = 0;
       slot.ttl = boss ? FX_TTL.bossRing : FX_TTL.levelUpRing;
       slot.r = boss ? BOSS_RING_COLOR[0] : LEVEL_UP_RING_COLOR[0];
@@ -514,7 +566,9 @@ export class FxLayer implements SimEventHandler {
       let intensity = s.intensity;
       if (s.kind === SIM_EVENT.CHEST) {
         const phase = chestGlowPhase(s.age * 1000);
-        intensity *= (0.35 + 0.65 * phase) * (0.85 + 0.15 * Math.sin(this.time * 6.0 + s.seed));
+        intensity *=
+          (FX_CHEST_RAMP.floor + FX_CHEST_RAMP.span * phase) *
+          (1.0 - FX_CHEST_RAMP.pulseDepth + FX_CHEST_RAMP.pulseDepth * Math.sin(this.time * FX_CHEST_RAMP.pulseFreq + s.seed));
       } else if (s.kind === SIM_EVENT.DEATH) {
         intensity *= 1.0 - age01; // Verlöschen
       } else {
@@ -560,14 +614,14 @@ export class FxLayer implements SimEventHandler {
         continue;
       }
       const age01 = s.age / s.ttl;
-      const maxR = s.kind === SIM_EVENT.BOSS ? 4.0 : 2.6;
+      const maxR = s.kind === SIM_EVENT.BOSS ? FX_RING.bossMax : FX_RING.levelUpMax;
       const radius = s.radius + (maxR - s.radius) * age01;
       s.radius = radius; // am Slot lesbar (Probe/Test)
       const o = live * 4;
       posArr[o] = s.x;
       // Boden leicht angehoben (Z-Fighting gegen Terrain vermeiden); die
       // Ring-Verteks liegen flach in XZ (RING_VERT mappt die Quad-Ebene).
-      posArr[o + 1] = s.groundY + 0.03;
+      posArr[o + 1] = s.groundY + FX_RING.groundOffset;
       posArr[o + 2] = s.z;
       posArr[o + 3] = radius;
       colArr[o] = s.r;
