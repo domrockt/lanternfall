@@ -130,7 +130,19 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 
 ## K4 — Bilanz (Karte #15940)
 
-Noten-Tabelle 16/16 (Stand: laufend ergänzt):
+**Abschlussstand (04:00Z, Abschlussbudget Supervisor — Lane wird hier beendet):**
+
+- **K1 (#15937, done):** 16/16 Typ-Rezepte committed + schema-valide (Familien-Commits a77a8e30/7ccedb52/f59f1580/2f6fd50f), commit-gate PASS. Familien-Archetypen unangetastet.
+- **K2 (#15938, done):** 1. Pass **16/16 done-Belege** (gestaffelt, je 1 Job aktiv, Belege `~/games/.assetforge/done/<id>/` + Kopien `~/games/.evidence/m11-enemies-humanoid-16/<typ>/`). Ist-px-Drift 274–334 bei Request 512 (INFRA bestätigt, Lead-Hebel). Transiente Worker-Fails: banshee-5696 (KeyError, Retry ok), harpy-5d2f + abom-2f67/d481 (NOT_ANIMATED). Abom erst nach begründetem Rezept-Fix („humanoid ogre" statt „abomination") animierbar — Lehre notiert.
+- **K3 (#15939, done):** 1. Pass 16/16 von art-director-Instanzen geurteilt (Tabelle oben; bogzombie 3, cultist 3, knight 2, imp 2, skeleton 3, ghoul 3, wraith 3, banshee 2 = FAIL mit Lehre + je EIN Re-Render mit Rezept-Korrektur; Rest-Noten siehe Tabelle/Commits der Parallel-Sessions). 2. Pass: bogzombie-553f + cultist-8a78 done, knight-9711 lief bei Lane-Ende noch (Beleg folgt automatisch in done/).
+- **K4 (#15940):** diese Doku + .lane-done.
+
+**Offene Punkte (nicht mehr in dieser Lane, Bedarf für Folgelane/Lead):**
+1. **2. Pass abschließen:** knight-9711 (lief 03:55Z noch) + Re-Renders für imp/skeleton/ghoul/wraith/banshee (Rezepte korrigiert und committed: 9a0f5c99, 21fb4bd8, dc76ee10, b42e7bf2, 6a67eed7) + je art-director-Abnahme ≥ 4.
+2. **INFRA Schmiede:** (a) px-Drift 512→274–334 (sheet_post.py/blender_pixel_sheet.py, Lead-Hebel); (b) NOT_ANIMATED-Rig-Grenze für monsterhafte/gefiederte Humanoid-Beschreibungen — Rezept-Wording „humanoid ogre" half abom, harpy brauchte 1 Retry; (c) transienter Worker-Crash KeyError 'description' bei intaktem Job (banshee-5696).
+3. **Mehrfach-Session-Koordination:** 3 Sessions (Versuch 1/2/3) arbeiteten dieselbe Lane; Duplikat-Protokoll („wer zuerst submitted, gewinnt", fremdes Duplikat aus Queue entfernt) funktionierte, kostete aber ~3 Jobs Doppel-Reviews. Empfehlung: Lane-Claim im Dispatch erwähnen, Heartbeat statt Runner-Weg-Annahme.
+4. **Fremde Reste im Worktree:** untracked `zz/` (nicht von dieser Lane angelegt, nicht committet — Merge-Job bitte nicht übernehmen).
+5. **GLB:** liegen nur in `~/.assetforge/done/<id>/model.glb`, nicht im Repo (Briefing eingehalten).
 
 | Typ | 1. Pass | 2. Pass (Re-Render) | Endnote |
 |---|---|---|---|
