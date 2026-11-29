@@ -106,6 +106,7 @@ const result = {
   shots: {},
   metrics: {},
   glbJobs: Object.fromEntries(GLB_NAMES.map((n) => [n, glbJobDir(n)])),
+  glb404: [], // alle /v2/*.glb-Antworten >= 400 (Vor/Nach-Vergleich Route-Fix)
   errors: [],
   rendererString: null,
   rendererValid: false,
@@ -159,13 +160,28 @@ try {
   // bekommt /v2/props erst mit dem Merge m11-render3d-props-dist-404).
   await context.route("**/v2/props/*.glb", (route) => {
     const name = route.request().url().split("/").pop().replace(".glb", "");
-    const dir = result.glbJobs[name];
-    if (!dir) return route.fulfill({ status: 404, body: "unbekannt" });
-    const p = join(FORGE, dir, `${name}.glb`);
-    if (!existsSync(p)) return route.fulfill({ status: 404, body: "fehlt" });
-    return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
+    // Schmiede-GLB hat Vorrang (Suffix-Hash variiert je Schmiede-Lauf). Fehlt
+    // es dort, lässt die Route die Anfrage DURCH: der statische Server serviert
+    // dann dist/v2/props (Build-Bestand, Merge m11-render3d-props-dist-404).
+    // Kein fulfill-404 mehr — das antwortete früher auf jeden nicht gelisteten
+    // Namen mit 404 und FÄLSCHTE damit 404 für im Build vorhandene GLBs
+    // (Befund claude 15:27Z, Lane m11-tests-scene-probe-404-fix).
+    const dir = result.glbJobs[name] ?? glbJobDir(name);
+    const p = dir ? join(FORGE, dir, `${name}.glb`) : null;
+    if (p && existsSync(p)) {
+      return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
+    }
+    return route.continue();
   });
   const page = await context.newPage();
+  // 404-/Asset-Erfassung: jede *.glb-Antwort >= 400 wird gelistet (Beleg
+  // gefälschte vs. echte 404; Lane-Doku m11-tests-scene-probe-404-fix).
+  page.on("response", (res) => {
+    const u = res.url();
+    if (u.endsWith(".glb") && res.status() >= 400) {
+      result.glb404.push({ status: res.status(), url: u.split("/").slice(-2).join("/") });
+    }
+  });
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
