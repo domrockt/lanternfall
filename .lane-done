@@ -1,0 +1,31 @@
+# Lane m11-sim-progression-port — FERTIG (M11 S5-Fortsetzung)
+
+Spieler-Progression als deterministische Sim-Module nach src/sim/ portiert
+(Muster m11-split-systems-1..3, op-für-op, kein Verhaltens-/Balance-Change):
+
+- K1 (#16267): Quellen-Inventar in docs/lanes/m11-sim-progression-port.md
+  (XP-SSOT bereits in systems-waves, Angebote logic/levelup.ts:62-153,
+  Build/Evolution LevelUpSystem + logic/evolution.ts, Datenbasis
+  data/weapons + evolution-weapons + evolutions + passives, Slots 6/6 config).
+- K2 (#16268): src/sim/systems-progression.ts NEU — generateOffers,
+  evolvableList/canEvolve/evolutionReadyList, addWeaponSlot/addPowerupSlot/
+  applyOfferToBuild/applyEvolution, chestUpgradeCount/chestRewards,
+  applyOneLevelUp; XP-Kurve als SSOT-Re-Export aus systems-waves (kein
+  Duplikat). phaser-/three-frei, tsc rc=0, Commit f718293c.
+- K3 (#16269): tests/sim-progression.test.ts NEU, 18/18 grün — Determinismus
+  (3 Seeds × 2 Reps × 1800 s × 60 Hz, Ereignislisten bitgleich, Commit
+  1752da35), Korridor-Tor gegen docs/baselines/m11-v1-balance-corridor.json
+  (endLevel [25,40]; Sim-Läufe enden auf Level 33, Baseline 32–35),
+  Import-Guard (phaser/three/scenes/px-Arithmetik = 0 Treffer).
+- K4 (#16270): Gesamtsuite 272 Dateien / 2915 Tests, 0 fail; build rc=0;
+  Parität je Schnitt bitgleich (XP-Kurve, Angebote, Evolution, Truhe,
+  Build-Anwendung, Slots 6/6); Verdict:
+  ~/games/.evidence/m11-sim-progression-port/sim-progression-parity-verdict.json.
+  Hinweis: 1 Flake in tests/sim-parity-guard.test.ts beim ersten Gesamtsuite-
+  Lauf (Live-Browser-Lauf unter 272-Worker-Last); einzeln und im 2. Gesamtlauf
+  grün — additiv-bedingt ausgeschlossen, Befund in der Lane-Doku.
+
+Offen für Merge/Lead: Runtime-Anschluss (Run/LevelUpSystem → Sim) nicht im
+Claim; beim Zusammenziehen der Duplikat-Kerne Referenzimporte ablösen.
+
+Commits: b861fe87 (K1) → f718293c (K2) → 1752da35 (K3) → K4-Abschluss.
