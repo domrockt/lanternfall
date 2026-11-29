@@ -40,7 +40,7 @@
  */
 import * as THREE from "three";
 import { PAL, C } from "../palette";
-import { applyLanternReaction, type LanternUniforms } from "./materials";
+import { applyLanternReaction, LF_VWORLD_DECL_RE, type LanternUniforms } from "./materials";
 import {
   FIREFLY_COUNT,
   WISP_VIEW_CENTER_X,
@@ -1216,7 +1216,7 @@ export class LightsRig {
     if (mat.userData.lfFireflyApplied) return false;
     const src = sm.fragmentShader;
     if (src.includes("uFireflyLights")) return false; // schon gepatcht
-    if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+    if (!LF_VWORLD_DECL_RE.test(src)) return false; // braucht Welt-Position (Grenz-Regex, kein vWorldW-Praefix-Match)
     const ENTRY = "void main()";
     const idx = src.lastIndexOf(ENTRY);
     if (idx < 0) return false;
@@ -1250,7 +1250,7 @@ export class LightsRig {
     if (mat.userData.lfPilzApplied) return false;
     const src = sm.fragmentShader;
     if (src.includes("uPilzLights")) return false; // schon gepatcht
-    if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+    if (!LF_VWORLD_DECL_RE.test(src)) return false; // braucht Welt-Position (Grenz-Regex, kein vWorldW-Praefix-Match)
     const ENTRY = "void main()";
     const idx = src.lastIndexOf(ENTRY);
     if (idx < 0) return false;
@@ -1277,7 +1277,7 @@ export class LightsRig {
     if (mat.userData.lfWispApplied) return false;
     const src = sm.fragmentShader;
     if (src.includes("uWispLights")) return false; // schon gepatcht
-    if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+    if (!LF_VWORLD_DECL_RE.test(src)) return false; // braucht Welt-Position (Grenz-Regex, kein vWorldW-Praefix-Match)
     const ENTRY = "void main()";
     const idx = src.lastIndexOf(ENTRY);
     if (idx < 0) return false;
