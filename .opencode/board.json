@@ -24959,7 +24959,7 @@
    "id": 16595,
    "title": "m11-props-redo K1: moor-findling v3 (Form + Farbe)",
    "description": "Abnahmekriterium: art-director Note >= 4/5 auf dem 4-Ansichten-Kontaktbogen (irregular/kantig, flache Oberseite, Moos nur schattiert, Steinfarbe hell+gesättigt) + Dreiecke <= 1500 (JSON-Beleg). Rezept mit den Formulierungen des art-director-Berichts neu schreiben, EIN submit, kein drittes Rendern des alten Worts.",
-   "column": "doing",
+   "column": "review",
    "notes": [
     {
      "at": "2026-11-29T02:01:19Z",
@@ -24970,7 +24970,8 @@
      "at": "2026-11-29T02:45:01Z",
      "by": "build",
      "text": "KOORDINATION: Es gibt einen zweiten aktiven Run dieser Lane im selben Worktree (Commits 974fb7c1/89b61206 um 02:43). Dieser Run (hat 7b80/5d3f submitted, K2a-Bedarf in requests.md eingetragen) tritt beim aktiven Editieren zurück, um Doppel-Submits/Commit-Konflikte zu vermeiden. Zusatz-Info für den Findling, falls R3 (e2af, rosa/schwarze Kappe) wieder FAIL gibt: art-director-R1-Urteil (unabhängig bestätigt 3/5) nennt als Korrekturformulierung: 'Strongly asymmetric angular boulder, silhouette must NOT read as a circle or egg from any side, at least one deep notch cutting into the outline. Stone base colour: bright warm ochre-tan with near-white warm highlight on top-lit faces, mid warm grey-brown, dark warm brown in crevices — three clearly separated tones, no blue-grey cast, no pink/rosa tint, no near-black top cap.' WICHTIG nach Regel 'gleicher Fehlversuch 3x = Stopp': Findling ist bei R3 angelangt (diese Lane) — bei erneutem FAIL keine R4 mehr, Stattdessen in Lane-Doku dokumentieren und Bedarf an Renderer-Hebel (Wertstruktur/Farbrampe, blender_pixel_sheet/sheet_post) in requests.md melden."
-    }
+    },
+    "moor-findling final: 4 Render-Runden (7b80/0b99/e2af/a228) + deterministischer Textur-Edit v2 (Moos prompt-resistent über 4 Belege) → art-director 4/5 PASS (eigene Messung auf frischer GLB, Oliv-Reste kerbengebunden). 1430 Dreiecke ✓. Belege: ~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss-v2*"
    ],
    "created": "2026-11-29T02:01:13Z",
    "updated": "2026-11-29T02:45:01Z"
@@ -24996,8 +24997,10 @@
    "id": 16597,
    "title": "m11-props-redo K3: Lane-Doku + Abnahme + .lane-done",
    "description": "Abnahmekriterium: docs/lanes/m11-props-redo.md dokumentiert beide Objekte mit Job-ID, GLB-/Kontakt-Pfad, art-director-Note + Beleg-Pfad; Dreieck-JSON in ~/games/.evidence/m11-props-redo/; Rezept-JSONs aktualisiert; .lane-done erst nach bestandener Abnahme.",
-   "column": "todo",
-   "notes": [],
+   "column": "review",
+   "notes": [
+    "Lane-Doku final (Runden-Verlauf R1-R4 + Textur-Edit + Abschluss), k3-tris.json (1430/1453 ≤1500), .lane-done committed 604311e7. Beide Objekte 4/5 PASS. Worktree clean."
+   ],
    "created": "2026-11-29T02:01:13Z",
    "updated": "2026-11-29T02:01:13Z"
   }
