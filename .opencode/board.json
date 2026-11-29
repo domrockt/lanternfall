@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20351,
+  "next": 20375,
   "cards": [
     {
       "id": 1,
@@ -32571,6 +32571,52 @@
       ],
       "created": "2026-11-29T11:24:52Z",
       "updated": "2026-11-29T11:37:02Z"
+    },
+    {
+      "id": 20371,
+      "title": "m11-render3d-hud-dpr-stufen K1: Befund — HUD-Skalierung je DPR durchmessen (vorher)",
+      "description": "Probe scripts/m11-hud-dpr-probe.mjs (einmal bauen, wiederverwendet): 3D-Entry (?res=50, CSS-Viewport 1280x800) bei DPR 1/1,5/2/2,25/3/0,75 messen — CSS-Stufe, device-px je Backing-px (scale*dpr ganzzahlig?), Screenshots + 4x-Crops je DPR. Kanten-Qualität: Zwischenwert-Pixel + Unique-Colors im Glyph-Crop. AC: Vorher-JSON+Shots committet (Evidence ~/games/.evidence/m11-render3d-hud-dpr-stufen/, Abnahme-Shots shots/abnahme/), Befund in docs/lanes/m11-render3d-hud-dpr-stufen.md.",
+      "column": "doing",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T13:10:33Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen (Lane m11-render3d-hud-dpr-stufen): Probe-Skript + Vorher-Messung je DPR."
+        }
+      ],
+      "created": "2026-11-29T13:10:31Z",
+      "updated": "2026-11-29T13:10:33Z"
+    },
+    {
+      "id": 20372,
+      "title": "m11-render3d-hud-dpr-stufen K2: Fix — ganzzahlige Geräte-Stufe in src/render3d/hud.ts",
+      "description": "hudDisplayScale/hudDisplaySize: Fit in device-px rechnen (viewport-CSS-px * dpr / backing), Stufe = floor (Begründung: nie Viewport-Überlauf, bitgleich bei DPR 1), CSS-Stufe = Stufe/dpr; Stufenfunktion exportiert. Kepler-Pfad: KEINE Änderung an main.ts — Stufen-Logik lokal in hud.ts (dpr als Default-Arg aus devicePixelRatio). AC: npx tsc grün, Bestands-Tests render3d-hud-* unverändert grün (DPR-1 bitgleich).",
+      "column": "todo",
+      "assignee": "ui-dev",
+      "notes": [],
+      "created": "2026-11-29T13:10:31Z",
+      "updated": "2026-11-29T13:10:31Z"
+    },
+    {
+      "id": 20373,
+      "title": "m11-render3d-hud-dpr-stufen K3: Test tests/render3d-hud-dpr.test.ts",
+      "description": "Stufenfunktion für DPR 1/1,5/2/2,25/3 + Grenzfall 0,75 pinnen (DPR -> ganzzahlige Geräte-Stufe, scale*dpr ∈ ℤ bzw. Legacy CSS-Stufe 1 bei dpr<1); Bestandsverhalten bei DPR 1 bitgleich gepinnt (640/360-, 780/360-Fälle). AC: neuer Test grün, ganze Suite grün, ein Commit.",
+      "column": "todo",
+      "assignee": "ui-dev",
+      "notes": [],
+      "created": "2026-11-29T13:10:31Z",
+      "updated": "2026-11-29T13:10:31Z"
+    },
+    {
+      "id": 20374,
+      "title": "m11-render3d-hud-dpr-stufen K4: Nachher-Probe + Lane-Doku + Abnahme",
+      "description": "Probe nachher laufen lassen (shots/abnahme/m11-hud-dpr-nach-*, Vorher/Nachher-Vergleich), Schärfe-Zahl im Lane-Dokument, art-director-Urteil >= 4/5 im Lane-Doku vermerkt, offene Punkte, .lane-done + Commit. AC: 5 DPR-Shots mit Vorher/Nachher, build+tests grün, git status --ignored ohne eigene Reste.",
+      "column": "todo",
+      "assignee": "ui-dev",
+      "notes": [],
+      "created": "2026-11-29T13:10:31Z",
+      "updated": "2026-11-29T13:10:31Z"
     }
   ]
 }
