@@ -61,11 +61,15 @@ begrenzte Boot-Wiederholung im Parity-Skript), Vertrags-Assertions unangetastet.
 `calls > 0`, Spawn-Bucket-Format. Kein `--retry` auf Vitest-Ebene (würde auch
 echte Divergenz-Failures wegrandomisieren); Retry greift nur bei Boot-Timeout.
 
-## K3 (#18069): entfällt — kein Determinismus-Bruch belegbar
+## K3 (#18069): entfällt — kein Determinismus-Bruch belegbar (Doku-only-Abschluss)
 
-K1 zeigt Boot-Timeouts unter Last, keine Marken-Divergenz. Kein Bedarfsmeldung-
-Bedarf; Sim-Kette unverändert deterministisch (K1-Verdict
-`~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json`, 3 Seeds bitgleich).
+K1 zeigt Boot-Timeouts unter Last (8-s-`waitForScene`-Default in scripts/harness.mjs,
+Lastabhängig, VOR jedem Markenvergleich), keine Marken-Divergenz. Die Sim-Kette bleibt
+deterministisch (K1-Verdict `~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json`,
+3 Seeds × 2 Reps bitgleich). Kein Bedarfsmeldung-Bedarf in
+`/home/ai/games/.dispatch/requests.md`, kein src-Fix — die Divergenzklasse
+(worldView-Leser im Sim-Pfad) ist durch den Guard weiterhin abgedeckt, die
+Vertrags-Assertions wurden nicht angetastet.
 
 ## K4 (#18070): Nachweis
 
