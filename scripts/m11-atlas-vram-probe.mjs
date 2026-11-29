@@ -95,7 +95,7 @@ try {
       if (m.type() === "error") result.jsErrors.push(`console: ${m.text()}`);
     });
 
-    result.url = `${base}/render3d/index.html?sim=bind`;
+    result.url = `${base}/render3d/index.html?sim=bind${process.argv.includes("--noastc") ? "&noastc=1" : ""}${process.argv.includes("--slow") ? "&slow=1" : ""}`;
     await page.goto(result.url, { waitUntil: "load", timeout: 30000 });
     await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
 
@@ -147,6 +147,8 @@ try {
         mockTypes: Array.isArray(A.fallback) ? A.fallback.length : null,
         textureImageW: img ? img.width : null,
         textureImageH: img ? img.height : null,
+        isCompressedTexture: tex ? !!tex.isCompressedTexture : null,
+        compressed: A.compressed ?? null, // { format, block, bytes, levels, rgba8Bytes }
         generateMipmaps: tex ? !!tex.generateMipmaps : null,
         minFilter: tex ? tex.minFilter : null,
         magFilter: tex ? tex.magFilter : null,
@@ -158,25 +160,45 @@ try {
       return m ? { textures: m.textures, geometries: m.geometries } : null;
     });
 
-    // VRAM-Ableitung aus der GEMESSENEN Textur (RGBA8 + Mipmap-Kette ×4/3).
+    // VRAM-Ableitung: komprimierter Pfad (ASTC-KTX2, gemessene Level-Bytes)
+    // ODER RGBA8 (base = w*h*4; mipmap-Kette = +1/3).
     if (result.atlas && result.atlas.textureImageW) {
       const w = result.atlas.textureImageW;
       const h = result.atlas.textureImageH ?? w;
-      const baseBytes = w * h * 4;
-      const mipBytes = Math.floor(baseBytes / 3);
-      result.vram = {
-        textureW: w,
-        textureH: h,
-        rgbaBaseBytes: baseBytes,
-        mipmapBytes: mipBytes,
-        totalBytes: baseBytes + mipBytes,
-        totalMiB: +((baseBytes + mipBytes) / 1048576).toFixed(2),
-        totalMB: +((baseBytes + mipBytes) / 1e6).toFixed(2),
-        blocksGrid: result.atlas.blocks,
-        edgePx: result.atlas.textureImageW ?? null, // gemessen (kein Hardpin — Reviewer Sollte #1)
-        blocksOccupied: (result.atlas.classCount ?? 0) + Math.min(3, Math.max(1, result.atlas.mockTypes ?? 0)),
-        formula: "base = w*h*4 (RGBA8); mipmap-Kette = +1/3; total = base*4/3",
-      };
+      const comp = result.atlas.compressed;
+      if (comp && result.atlas.isCompressedTexture) {
+        result.vram = {
+          mode: "ASTC-ktx2",
+          textureW: w,
+          textureH: h,
+          totalBytes: comp.bytes,
+          totalMiB: +(comp.bytes / 1048576).toFixed(2),
+          totalMB: +(comp.bytes / 1e6).toFixed(2),
+          rgba8EquivalentBytes: comp.rgba8Bytes ?? null,
+          block: comp.block ?? null,
+          levels: comp.levels ?? null,
+          blocksGrid: result.atlas.blocks,
+          edgePx: w,
+          formula: "komprimierte Level-Bytes aus Manifest (astcenc-Bake, gemessen)",
+        };
+      } else {
+        const baseBytes = w * h * 4;
+        const mipBytes = Math.floor(baseBytes / 3);
+        result.vram = {
+          mode: "RGBA8",
+          textureW: w,
+          textureH: h,
+          rgbaBaseBytes: baseBytes,
+          mipmapBytes: mipBytes,
+          totalBytes: baseBytes + mipBytes,
+          totalMiB: +((baseBytes + mipBytes) / 1048576).toFixed(2),
+          totalMB: +((baseBytes + mipBytes) / 1e6).toFixed(2),
+          blocksGrid: result.atlas.blocks,
+          edgePx: result.atlas.textureImageW ?? null, // gemessen (kein Hardpin — Reviewer Sollte #1)
+          blocksOccupied: (result.atlas.classCount ?? 0) + Math.min(3, Math.max(1, result.atlas.mockTypes ?? 0)),
+          formula: "base = w*h*4 (RGBA8); mipmap-Kette = +1/3; total = base*4/3",
+        };
+      }
     }
 
     // Samples über ~8 s (Kontext: Atlas im realen Bind-Lauf in Nutzung).
@@ -226,6 +248,8 @@ try {
     writeFileSync(resolve(EVIDENCE, `atlas-${EDGE}-simbind-${TAG}.png`), shot);
 
     const realErrors = result.jsErrors.filter((e) => !e.includes("Failed to load resource")); // 404s: bekannte propsGltf-/v2-Fetches (vorbestehend, auch im atlascap-Probe gefiltert)
+    const expectCompressed = process.argv.includes("--expect-compressed");
+    result.expectCompressed = expectCompressed;
     result.pass =
       result.rendererValid &&
       result.rendererIsMesaIntelRPLS &&
@@ -233,7 +257,8 @@ try {
       !!result.atlas &&
       result.atlas.baked === true &&
       result.atlas.sheetsReady === true &&
-      result.atlas.textureImageW === EDGE;
+      result.atlas.textureImageW === EDGE &&
+      (!expectCompressed || (result.atlas.isCompressedTexture === true && !!result.atlas.compressed));
   } finally {
     await browser.close();
   }

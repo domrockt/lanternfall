@@ -31880,40 +31880,61 @@
       "id": 19997,
       "title": "m11-render3d-atlas-compress K1: Bedarfsrechnung Zellpixel je Klasse (ZIELBILD-Bänder)",
       "description": "Zielbild-Bänder (Gegner 6–8 %, kleine ≥ 4 %, Bosse 15–25 %, Held 8–10 % Bildhöhe) → benötigte Zellpixel je Klasse bei Basis-Viewport 1280×720; IST nach cell96: CELL 96 / Atlas 2304² (~28 MB). Grenzen: Gesamt-Texturspeicher ≤ 192 MB, Atlas ≤ 2048² (Lead: nicht hart). Rechenweg + Ergebnis in docs/lanes/m11-render3d-atlas-compress.md. AK: Tabelle je Klasse mit benötigten Zellpixeln + PASS/STOPP-Empfehlung.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T12:04:43Z",
           "by": "build",
           "text": "todo → doing: Lane gestartet: K1 Bedarfsrechnung"
+        },
+        {
+          "at": "2026-11-29T12:15:42Z",
+          "by": "build",
+          "text": "doing → done: K1 erfüllt: Band-Lesart → CELL 96 genügt (alle Band-Bedarfe ≤ 58 px vs 96 px Zelle), STOPP-Regel greift: keine Auflösungserhöhung. Empfehlung: Kompression (ASTC 4×4 −75 % / 6×6 −89 %). Commit 8af72f4b."
         }
       ],
       "created": "2026-11-29T12:04:40Z",
-      "updated": "2026-11-29T12:04:43Z"
+      "updated": "2026-11-29T12:15:42Z"
     },
     {
       "id": 19998,
       "title": "m11-render3d-atlas-compress K1b: Capability-Probe ASTC/KTX2 (iGPU, Renderer-String)",
       "description": "Im Harness (--use-angle=gles-egl, iGPU-Pflicht, Renderer-String mitschreiben): gl.getExtension('WEBGL_compressed_texture_astc') etc. prüfen. Kein ASTC → dokumentieren, Kompression nur dort implementieren, wo sie wirkt; Fallback unkomprimiert. AK: JSON-Beleg in ~/games/.evidence/m11-render3d-atlas-compress/ mit Extensions-Liste + Renderer-String.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T12:04:43Z",
           "by": "build",
           "text": "todo → doing: K1b Capability-Probe"
+        },
+        {
+          "at": "2026-11-29T12:15:42Z",
+          "by": "build",
+          "text": "doing → done: K1b erfüllt: Capability-Probe pass:true — ASTC real angeboten (Funktions-Upload NO_ERROR, nicht nur Extension-Objekt; S3TC-Kontrolle ok; MDN-Zweitquelle Intel GPUs; ES 3.2 Kern = Android garantiert). Belege ~/games/.evidence/m11-render3d-atlas-compress/. Commit 8af72f4b."
         }
       ],
       "created": "2026-11-29T12:04:40Z",
-      "updated": "2026-11-29T12:04:43Z"
+      "updated": "2026-11-29T12:15:42Z"
     },
     {
       "id": 19999,
       "title": "m11-render3d-atlas-compress K2: KTX2/ASTC-Bake + Loader-Anbindung (qualitätsneutral)",
       "description": "Bake in die Atlas-Pipeline (public/v2/enemies/**) + Loader in src/render3d/sprites.ts, Capability-Gate, Fallback unkomprimiert. art-director-Sichtprüfung Block 0–29 gegen zelltruth-Belege der cell96-Lane (~/games/.evidence/m11-atlas-cell96/), Note ≥ 4. AK: Implementation committed + art-director-Urteil.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T12:15:42Z",
+          "by": "build",
+          "text": "todo → doing: K2 Implementierung: ASTC-Bake (astcenc 4.3.1) + Loader-Gate in sprites.ts"
+        },
+        {
+          "at": "2026-11-29T12:25:57Z",
+          "by": "build",
+          "text": "Supervisor-Steer umgesetzt: kein weiterer Bake-Skript-Edit. Isolierter Klein-Kachel-Roundtrip (astcenc -cl/-dl direkt, ~/tmp, ohne Skript) als Beweis; danach EIN Commit #19999. Stand: Bake bereits 2× grün gelaufen (rc=0, 12 Level, KTX2+Manifest geschrieben), Qualitätszahlen liegen vor."
+        }
+      ],
       "created": "2026-11-29T12:04:40Z",
-      "updated": "2026-11-29T12:04:40Z"
+      "updated": "2026-11-29T12:25:57Z"
     },
     {
       "id": 20000,
