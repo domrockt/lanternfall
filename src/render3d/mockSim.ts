@@ -90,6 +90,42 @@ export function createMockEnemies(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): S
   };
 }
 
+/**
+ * SimSource (K2 m11-render3d-sim-bind): was der Renderer von einer Quelle
+ * braucht — die SoA-Sicht (SimView) plus Fortschritt/Animationszeit. Die
+ * Mock-Quelle bleibt der Default-Fallback; die echte Sim-Kette (src/sim/*)
+ * implementiert dasselbe Interface (src/render3d/simSource.ts, K3).
+ */
+export interface SimSource {
+  /** Quelle-Kennung für lf3d-status / __lf3d („deutlich“, K2). */
+  readonly kind: "mock" | "sim";
+  /** Menschlich lesbarer Label für den Status (z. B. „MOCK (fallback)“). */
+  readonly label: string;
+  /** Nur-lesende SoA-Sicht (Renderer konsumiert exakt diese Feldform). */
+  readonly view: SimView;
+  /** Spielt die Quelle um dt Sekunden Echtzeit weiter (fester Takt bei kind=„sim“). */
+  advance(dtSeconds: number): void;
+  /** Deterministische Animationszeit in Sekunden (Mock: Wanduhr-Sim-Zeit; sim: tick-gebunden). */
+  animTime(): number;
+  /** Aktueller Sim-Tick (sim-Quellen; Mock-Fallback ohne Tick-Konzept). */
+  readonly tickNow?: () => number;
+  /** Echte (lebende) Gegnerzahl — nötig, wenn view.count die Kapazität führt. */
+  readonly enemyCount?: () => number;
+}
+
+/** Mock-Quelle (Default-Fallback des Renderers). */
+export function createMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): SimSource {
+  const view = createMockEnemies(count, seed);
+  return {
+    kind: "mock",
+    label: `MOCK (fallback) seed=${seed}`,
+    view,
+    advance: (dt) => advanceMockSim(view, dt),
+    animTime: () => view.time,
+    enemyCount: () => view.count,
+  };
+}
+
 /** Spielt die Mock-Gegner einen Schritt weiter (tangentialer Orbit um den Spieler). */
 export function advanceMockSim(view: SimView, dt: number): void {
   view.time += dt;

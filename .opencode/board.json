@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17084,
+  "next": 17089,
   "cards": [
     {
       "id": 1,
@@ -26009,6 +26009,121 @@
       ],
       "created": "2026-11-29T03:38:20Z",
       "updated": "2026-11-29T03:38:34Z"
+    },
+    {
+      "id": 17084,
+      "title": "m11-render3d-sim-bind K1: Vertrag SimView vs. mockSim — Lückenliste",
+      "description": "AE: docs/lanes/m11-render3d-sim-bind.md enthält Feld-für-Feld-Vergleich SimView (src/sim/view.ts) vs. mockSim-SimView mit nummerierter Lückenliste (Einheiten, Achsen, Spieler, type/frame/facing, tick/alpha, Anker) — ohne Änderungen an src/sim oder src/scenes.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:29:48Z",
+          "by": "build",
+          "text": "doing → done: Lückenliste in docs/lanes/m11-render3d-sim-bind.md (12 Lücken, Bedarfsmeldung), Commit ee5188b7"
+        }
+      ],
+      "created": "2026-11-29T02:28:40Z",
+      "updated": "2026-11-29T02:29:48Z"
+    },
+    {
+      "id": 17085,
+      "title": "m11-render3d-sim-bind K2: createRenderer mit injizierbarer SimView-Quelle",
+      "description": "AE: src/render3d/main.ts nimmt eine SimView-Quelle (Parameter/Option); ohne Injektion bleibt mockSim Fallback mit deutlichem Status-Flag im lf3d-status (sim MOCK (fallback) vs. injiziert). npm run build + npm test grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:29:48Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: createRenderer-Signatur + Quellen-Injektion + Status-Flag"
+        },
+        {
+          "at": "2026-11-29T02:33:10Z",
+          "by": "build",
+          "text": "doing → review: createRenderer({simSource}) + Mock-Fallback-Flag, build+282 Testfiles grün, Commit 6b17562a"
+        },
+        {
+          "at": "2026-11-29T03:55:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16765, Merge branch m11-render3d-sim-bind"
+        }
+      ],
+      "created": "2026-11-29T02:28:40Z",
+      "updated": "2026-11-29T02:33:10Z"
+    },
+    {
+      "id": 17086,
+      "title": "m11-render3d-sim-bind K3: Echte Sim-Kette als Renderer-Quelle (deterministisch)",
+      "description": "AE: Neue Quelle in src/render3d bindet den Sim-Kern (src/sim/*-Systeme, phaser-frei, nur importiert): fester Seed, 60-Hz-Tick, Gegnerzahlen pro Tick = Sim allein. Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:33:10Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: src/render3d/simSource.ts — echte Sim-Kette als Quelle"
+        },
+        {
+          "at": "2026-11-29T02:38:18Z",
+          "by": "build",
+          "text": "doing → review: SimBindSource bindet Sim-Kern (nur importiert), Commit e6f37797; Smoke: Minute-0-Rate 0,38/s → 3 Gegner/10 s korrekt"
+        },
+        {
+          "at": "2026-11-29T03:55:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16766, Merge branch m11-render3d-sim-bind"
+        }
+      ],
+      "created": "2026-11-29T02:28:40Z",
+      "updated": "2026-11-29T02:38:18Z"
+    },
+    {
+      "id": 17087,
+      "title": "m11-render3d-sim-bind K4: tests/render3d-sim-bind.test.ts",
+      "description": "AE: Vitest-Test belegt Quellen-Injektion (Adapterform), Fallback-Flag und Determinismus (bitgleicher Vergleich der Gegnerzahlen/Positionen pro Tick Quelle mit vs. ohne Renderer). npx vitest run tests/render3d-sim-bind.test.ts grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:38:18Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: tests/render3d-sim-bind.test.ts"
+        },
+        {
+          "at": "2026-11-29T02:41:47Z",
+          "by": "build",
+          "text": "doing → review: 11 Tests grün (283 Dateien / 3051 gesamt), Commit 6203a028"
+        },
+        {
+          "at": "2026-11-29T03:55:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16767, Merge branch m11-render3d-sim-bind"
+        }
+      ],
+      "created": "2026-11-29T02:28:40Z",
+      "updated": "2026-11-29T02:41:47Z"
+    },
+    {
+      "id": 17088,
+      "title": "m11-render3d-sim-bind K5: Probe + Belege + Lane-Abschluss",
+      "description": "AE: scripts/m11-render3d-simbind-probe.mjs rendert ≥ 60 s auf echter Sim headless (iGPU, 0 JS-Fehler, FPS + Frame-Zeit im JSON nach ~/games/.evidence/m11-render3d-sim-bind/), Gegnerzahl/Bewegung stimmt mit Sim-Ausgabe überein; Belege + Doku in docs/lanes, .lane-done, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:41:47Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: Probe-Skript + 60-s-iGPU-Lauf + Belege + Abschluss"
+        },
+        {
+          "at": "2026-11-29T02:54:46Z",
+          "by": "build",
+          "text": "doing → review: Probe PASS (60s, 60.03 FPS, 0 JS-Fehler, iGPU, Gegnerzahl=Sim-Wellenrate), Commit b1822b60, .lane-done"
+        },
+        {
+          "at": "2026-11-29T03:55:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16768, Merge branch m11-render3d-sim-bind"
+        }
+      ],
+      "created": "2026-11-29T02:28:40Z",
+      "updated": "2026-11-29T02:54:46Z"
     }
   ]
 }
