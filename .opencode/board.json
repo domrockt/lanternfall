@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18097,
+  "next": 18157,
   "cards": [
     {
       "id": 1,
@@ -27879,6 +27879,62 @@
       "notes": [],
       "created": "2026-11-29T06:40:37Z",
       "updated": "2026-11-29T06:40:37Z"
+    },
+    {
+      "id": 18152,
+      "title": "m11-assets-proc-silhouettes K1: Wolf-Rezept Front/Back-Beinzuordnung korrigieren",
+      "description": "Abnahme: assets/recipes/enemies/wolf-prop.json — 4-Bein-Zyklus Front/Back-Beinzuordnung korrigiert (Front-Beine an klarer Front-Position, Hind-Beine hinten, Pivots synchron), Phasenversatz der Beinwinkel je Frame sauber/dokumentiert; Rezept-Schema-Test läuft grün. Beleg: Rezept-Diff + Probe/Render der Lane.",
+      "column": "doing",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T06:57:46Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Wolf-Rezept Front/Back-Beine (Befund art-director Runde 1, m11-render3d-billboard-atlas)"
+        }
+      ],
+      "created": "2026-11-29T06:57:44Z",
+      "updated": "2026-11-29T06:57:46Z"
+    },
+    {
+      "id": 18153,
+      "title": "m11-assets-proc-silhouettes K2: Slime-Rezept Blob-Lesbarkeit (Schmiede-Prompt ohne Panel-Rahmen)",
+      "description": "Abnahme: assets/recipes/enemies/slime-prop.json — Schmiede-Prompt (description) so gefasst, dass der Render ein runder Blob mit gestufter Kuppel wird und kein gerahmtes Paneel entsteht (Befund-Wording aus m11-render3d-billboard-atlas art-director Runde 1). Keine Code-Änderung, nur Rezept-JSON.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T06:57:44Z",
+      "updated": "2026-11-29T06:57:44Z"
+    },
+    {
+      "id": 18154,
+      "title": "m11-assets-proc-silhouettes K3: Crow-Rezept Seitenansicht-Reihenfolge (Links/Rechts-Fluegel)",
+      "description": "Abnahme: assets/recipes/enemies/crow-prop.json — Seitenansicht-Reihenfolge korrigiert: Fluegel-Phasen/Pivots so, dass Seitenreihen (links/rechts) konsistent lesen und die gespiegelte Reihe der Gegenseite entspricht; Flügel-Spiegel-Konvention im Rezept dokumentiert (Renderer wendet gleiche Signatur an).",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T06:57:44Z",
+      "updated": "2026-11-29T06:57:44Z"
+    },
+    {
+      "id": 18155,
+      "title": "m11-assets-proc-silhouettes K4: Gestaffelte Schmiede-Submits wolf/slime/crow + Re-Render 8-dir px 512",
+      "description": "Abnahme: je Typ ein Schmiede-Job (gestaffelt, EIN Job aktiv, kein Blockier-Wait > 600 s — wait --timeout 600 + Status-Poll), Queue-Check vor jedem Submit, KEIN zweiter Submit bei Run-Error (Befund wird gemeldet), Re-Render 8 Richtungen px 512 wie bisher. done-Belege je Typ kopiert nach ~/games/.evidence/m11-assets-proc-silhouettes/<typ>/.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T06:57:44Z",
+      "updated": "2026-11-29T06:57:44Z"
+    },
+    {
+      "id": 18156,
+      "title": "m11-assets-proc-silhouettes K5: Probe-Skript + Test + Kontaktboegen + art-director + Lane-Doku + .lane-done",
+      "description": "Abnahme: scripts/m11-proc-silhouette-probe.mjs + tests/proc-silhouette.test.ts (Rezept-Schema + Atlas-Zuschnitt bitgleich zum Muster der proc-anim-Lanes), Kontaktboegen je Typ in shots/ (shots/m11-proc-silhouettes-*), art-director >= 4/5 je Typ (Belege ~/games/.evidence/m11-assets-proc-silhouettes/), docs/lanes/m11-assets-proc-silhouettes.md + .lane-done committed. Renderer/Shader unberuehrt.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T06:57:44Z",
+      "updated": "2026-11-29T06:57:44Z"
     }
   ]
 }
