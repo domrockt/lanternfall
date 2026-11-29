@@ -36,6 +36,8 @@ import {
 import { SimView as RealSimView } from "../sim/view";
 import { pxToM } from "../sim/units";
 import {
+  clampSpawnPoint,
+  clampWorld,
   stepEnemyMovement,
   stepPlayerMovement,
   type EnemyMoveParams,
@@ -458,6 +460,11 @@ export class SimBindSource implements SimSource {
       const speed = bossSpeedFor(def.speed, b.farSeconds, dist, false);
       b.x += b.dirX * speed * SIM_TICK_STEP;
       b.y += b.dirY * speed * SIM_TICK_STEP;
+      // Sim-Grenze (K2): Boss-Bewegung wie v1 an der Weltkante klemmen
+      // (v1-Referenz: BossSystem.ts Z. 372-373) — derselbe clampWorld wie
+      // der Sim-Kern, kein zweiter Margin.
+      b.x = clampWorld(b.x);
+      b.y = clampWorld(b.y);
     }
 
     // 4) Echten SimView-Vertrag bedienen (Lücke 10): Anker = logischer Screen
@@ -496,10 +503,14 @@ export class SimBindSource implements SimSource {
 
   private spawnAt(id: EnemyId, x: number, y: number, elite = false): void {
     if (this.entities.length >= ENEMY_SOA_CAPACITY) return; // Pool-Deckel
+    // Sim-Grenze (m11-render3d-simsource-clamp-spawns K2): kein Gegner spawnt
+    // außerhalb des Felds — derselbe Clamp wie der Sim-Kern (SSOT-Exporte,
+    // systems-movement.ts, keine zweite Wahrheitsquelle).
+    const sp = clampSpawnPoint(x, y);
     const def = ENEMIES[id];
     const e: BindEnemy = {
-      x,
-      y,
+      x: sp.x,
+      y: sp.y,
       vx: 0,
       vy: 0,
       hp: def.hp,
@@ -545,9 +556,15 @@ export class SimBindSource implements SimSource {
     const def = BOSSES[index];
     const a = (index / BOSS_COUNT) * Math.PI * 2;
     this.bossFlags[index] = true;
+    // Sim-Grenze (K2): auch der Boss-Spawn klemmt an derselben SSOT-Grenze
+    // (v1-Referenz: Spawner.spawnBossAt clampt den Ring ebenfalls).
+    const bsp = clampSpawnPoint(
+      this.px + Math.cos(a) * SPAWN_RING_RADIUS_PX,
+      this.py + Math.sin(a) * SPAWN_RING_RADIUS_PX,
+    );
     this.bossState[index] = {
-      x: this.px + Math.cos(a) * SPAWN_RING_RADIUS_PX,
-      y: this.py + Math.sin(a) * SPAWN_RING_RADIUS_PX,
+      x: bsp.x,
+      y: bsp.y,
       hp: def.hp,
       alive: true,
       dirX: 0,
