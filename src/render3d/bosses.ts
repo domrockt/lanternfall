@@ -816,6 +816,40 @@ export interface BossMirrorView {
 /** Frame-Zyklus der Forge-Bosse: 8 Frames über je 8 Ticks (~0,13 s/Frame bei 60 Hz). */
 export const BOSS_FRAME_TICKS = 8;
 
+// ---------------------------------------------------------------------------
+// K2/K3 m11-render3d-boss-stage: Spawn-Inszenierung im game-Viewport
+// (A10-Restpunkt 2D-Äquivalent, docs/lanes/m10-boss-spawn-lower.md).
+// Presentation-Layer AUSSCHLIESSLICH hier: Sim-Bindung (BossMirror) und
+// simSource bleiben unangetastet; aus = bisheriges Verhalten (Mesh auf
+// Mirror-Position, Bestandsvertrag render3d-boss-sim-bind).
+// ---------------------------------------------------------------------------
+
+/**
+ * Spawn-Anker: Bodenabstand VOR dem Spieler (Kamera-Blickrichtung +z,
+ * main.ts CAM_SETUP.game nur gelesen). Ein 3-m-Boss ist im game-Viewport
+ * (dist 14, tilt 50°, fov 25) vollständig im Bild, wenn der Fußpunkt ≤ ~1,7 m
+ * vor dem Spieler steht (obere Bildkante trifft den Boden dort); 1,2 m halten
+ * den Kopf unter der Bildkante UND über dem HUD-Band.
+ */
+export const BOSS_SPAWN_ANCHOR_FRONT_M = 1.2;
+/**
+ * Seitlicher Anker-Abstand: rückt den Bosskörper (Breite ~1,5 m ≈ 115 px am
+ * Anker) neben das HUD-Banner (Platte/Leiste/Countdown, x 202–438 bei 640
+ * logisch) — Kopf-X ≈ 527, Innenkante ≈ 450 > 438 (Probe misst nach, K4).
+ */
+export const BOSS_SPAWN_ANCHOR_SIDE_M = 2.6;
+
+/** Seiten-Vorzeichen des Spawn-Ankers: der Boss kommt aus seiner Ring-Richtung
+ *  (rechts gespawnt → rechts vor dem Spieler). Rein logisch, deterministisch. */
+export function bossSpawnSide(bossX: number, playerX: number): 1 | -1 {
+  return bossX >= playerX ? 1 : -1;
+}
+
+/** Spawn-Anker (K2): Punkt im game-Sichtfenster vor dem Spieler. */
+export function bossSpawnAnchor(side: 1 | -1, playerX: number, playerZ: number): [number, number] {
+  return [playerX + side * BOSS_SPAWN_ANCHOR_SIDE_M, playerZ + BOSS_SPAWN_ANCHOR_FRONT_M];
+}
+
 export class BossBillboardLayer {
   readonly group = new THREE.Group();
   readonly shadows: THREE.InstancedMesh;

@@ -27895,19 +27895,21 @@
    "id": 18253,
    "title": "m11-render3d-boss-stage K2: Spawn-Anker im Sichtfenster (bosses.ts-intern)",
    "description": "[lane] Abnahmekriterium: reine Funktion bossSpawnAnchor (Seiten-Vorzeichen folgt Spawn-Richtung, Anker vor dem Spieler im game-Sichtfenster), Intro-Spuren in syncMirror opt-in (Boss-Sim-Bindung unveraendert, Bestandstests gruen).",
-   "column": "doing",
-   "notes": [],
+   "column": "done",
+   "notes": [
+    "K2 PASS: bossSpawnSide/bossSpawnAnchor (rein, deterministisch), Anker 1,2 m vor + 2,6 m seitlich (3-m-Boss voll im Bild, neben Banner x 202-438); Tests 3/3 + sim-bind-Vertrag gruen, tsc rc=0."
+   ],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:02:22Z"
+   "updated": "2026-11-29T07:10:30Z"
   },
   {
    "id": 18254,
    "title": "m11-render3d-boss-stage K3: Intro-Moment 0,8-1,2 s (Ankommen/Aufstehen)",
    "description": "[lane] Abnahmekriterium: deterministische Rise-Kurve ueber ~60 Ticks (1,0 s), Boss voll im Bild waehrend Intro, Uebergang (Glide) zur Mirror-Position ohne Harte Pop, Tests in tests/render3d-boss-stage.test.ts.",
-   "column": "backlog",
+   "column": "doing",
    "notes": [],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:01:14Z"
+   "updated": "2026-11-29T07:10:30Z"
   },
   {
    "id": 18255,
