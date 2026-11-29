@@ -15,7 +15,9 @@
  * 5. Determinismus (K4): gleicher Seed + feste dt-Folge → bitgleiche
  *    Markierung (fade-Array UND Instanz-Positionen byte-gleich).
  * 6. 0 Allokation im `update` (Muster tests/render3d-fx-layer.test.ts):
- *    Struktur-Guard + Heap-Konstanz über viele Läufe.
+ *    Struktur-Guard + Heap-Konstanz über viele Läufe (min-of-N=5, Band 12 MB —
+ *    Flake-Fix m11-tests-elite-rim-flake) + Negativ-Check: künstlicher
+ *    retained Leak reißt das Band weiterhin (Tor bleibt scharf).
  */
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { readFileSync } from "node:fs";
@@ -251,6 +253,11 @@ describe("K4 Determinismus — gleicher Seed + feste dt-Folge → bitgleiche Mar
 });
 
 describe("K5 0 Allokation im update", () => {
+  // Flake-Fix m11-tests-elite-rim-flake: Band über dem beobachteten
+  // GC/JIT-Rauschbereich (7,1 MB Melder, 3,6 MB eigene GC-Grenze), weit unter
+  // echtem retained Leak (~20,7 MB je 5×5000-Fenster, Negativ-Check unten).
+  const HEAP_GUARD_BAND_B = 12 * 1024 * 1024;
+
   it("Struktur-Guard: update() enthält kein `new` (Arrays im Konstruktor)", () => {
     const at = RIM_SOURCE.indexOf("\n  update(dt");
     expect(at, "update-Anker gefunden").toBeGreaterThan(0);
@@ -274,13 +281,64 @@ describe("K5 0 Allokation im update", () => {
     }
     expect(layer.state).toBe(stateRef);
     expect(layer.fade).toBe(fadeRef);
-    runGc();
-    const before = mem();
-    for (let i = 0; i < 5000; i++) layer.update(1 / 60);
-    runGc();
-    const after = mem();
-    // Toleranz wie tests/render3d-fx-layer.test.ts (GC/JIT-Rauschen); der
-    // Struktur-Guard oben ist die eigentliche 0-Alloc-Prüfung.
-    expect(Math.abs(after - before)).toBeLessThan(4 * 1024 * 1024);
+    // Flake-Fix m11-tests-elite-rim-flake: Das EINZEL-Delta heapUsed(vorher)/
+    // heapUsed(nachher) misst unter Volllast die Position des GC-Zyklus relativ
+    // zu den beiden Lesungen, nicht Allokationsverhalten — im Vitest-Worker ist
+    // `globalThis.gc` nicht verfügbar (runGc = No-op), unkolektierter Müll
+    // (+JIT-Tiering, verzögerter GC durch 394 parallele Worker) lässt das
+    // Einzeldelta einseitig anwachsen (Meldewert 7,1 MB > 4 MB; Review-Beleg
+    // Lane m11-sim-kartenrand-kollision ~18:35Z). Root-Cause-Probe (Lane-Doku):
+    // mit forced GC kollabiert das Delta auf ±88 B → KEIN echtes Wachstum; eine
+    // GC-Grenze im Messfenster allein erzeugte −3,6 MB Schwankung.
+    // Robustheit ohne Entschärfung (Muster tests/render3d-fx-layer.test.ts,
+    // Lane m11-render3d-fx-layer-heap-flake): N=5 unabhängige Messläufe über je
+    // 5000 updates, der KLEINSTE der Betrags-Deltas zählt; erster Lauf wirkt
+    // zugleich als Siedlungs-/Tiering-Lauf. Band 12 MB statt 4 MB: das
+    // forced-gc-Ist (±88 B) liegt ~5 Größenordnungen darunter, während der
+    // beobachtete Rauschbereich (7,1 MB Melder, 3,6 MB eigene GC-Grenze) das
+    // 4-MB-Band einzeln reißen kann; ein echter retained Leak übersteht 12 MB
+    // je Messfenster nicht (Negativ-Check unten: ~20,7 MB → FAIL).
+    const RUNS = 5;
+    let minDelta = Number.POSITIVE_INFINITY;
+    for (let n = 0; n < RUNS; n++) {
+      runGc();
+      const before = mem();
+      for (let i = 0; i < 5000; i++) layer.update(1 / 60);
+      runGc();
+      const after = mem();
+      minDelta = Math.min(minDelta, Math.abs(after - before));
+    }
+    expect(minDelta).toBeLessThan(HEAP_GUARD_BAND_B);
+  });
+
+  it("Negativ-Check: der Messverband meldet echtes retained Wachstum rot (Tor bleibt scharf)", () => {
+    // Gleiches Messmuster wie der Guard oben, aber mit künstlichem retained
+    // Leak (ein Array(512) ≈ 4,6 KB JE update, retained über alle 5 Fenster).
+    // Pflicht- rot: minDelta muss das 12-MB-Band REISSEN — beweist, dass der
+    // Guard echtes Leak-Wachstum weiterhin zuverlässig meldet (GC-Rauschen
+    // schwankt um 0, ein Leak addiert auf JEDES Delta).
+    const layer = new EliteRimLayer(new THREE.Scene(), makeFakeCore(347, 20));
+    const mem = (): number =>
+      (globalThis as unknown as { process: { memoryUsage(): { heapUsed: number } } }).process
+        .memoryUsage().heapUsed;
+    const runGc = (): void => (globalThis as unknown as { gc?: () => void }).gc?.();
+    const leak: number[][] = [];
+    const RUNS = 5;
+    let minDelta = Number.POSITIVE_INFINITY;
+    for (let n = 0; n < RUNS; n++) {
+      runGc();
+      const before = mem();
+      for (let i = 0; i < 5000; i++) {
+        layer.update(1 / 60);
+        leak.push(new Array(512).fill(0.1));
+      }
+      runGc();
+      const after = mem();
+      minDelta = Math.min(minDelta, Math.abs(after - before));
+    }
+    expect(
+      minDelta,
+      `künstlicher Leak muss das ${HEAP_GUARD_BAND_B / (1024 * 1024)}-MB-Band reißen (minDelta ${minDelta} B)`,
+    ).toBeGreaterThanOrEqual(HEAP_GUARD_BAND_B);
   });
 });

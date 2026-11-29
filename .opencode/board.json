@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22618,
+  "next": 22622,
   "cards": [
     {
       "id": 1,
@@ -38176,6 +38176,64 @@
       ],
       "created": "2026-11-29T20:26:11Z",
       "updated": "2026-11-29T20:48:43Z"
+    },
+    {
+      "id": 22618,
+      "title": "m11-tests-elite-rim-flake K1: Repro — Elite-Rim-Heap-Guard 5x unter Volllast",
+      "description": "tests/render3d-elite-rim.test.ts Z.~284 (Heap-Toleranz 4 MB) unter kuenstlicher Volllast (parallele npm-test-Teilmenge) 5x laufen; Flake-Rate + heapUsed-Verlauf dokumentieren in docs/lanes/m11-tests-elite-rim-flake.md. Abnahme: 5 Lauf-Ergebnisse + heapUsed-Werte in Doku (Baseline JSON in ~/games/.evidence/m11-tests-elite-rim-flake/).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:17:11Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-tests-elite-rim-flake gestartet; K1 Repro-Beginn."
+        },
+        {
+          "at": "2026-11-29T21:15:07+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #22618, Merge branch m11-tests-elite-rim-flake (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T20:17:05Z",
+      "updated": "2026-11-29T20:17:11Z"
+    },
+    {
+      "id": 22619,
+      "title": "m11-tests-elite-rim-flake K2: Root-Cause — GC-Rauschen oder echtes Wachstum?",
+      "description": "Klaeren, ob die 7,1 MB aus GC-Zyklen waehrend der Messung stammen (Zwischen-Snapshots) oder aus echtem Wachstum der Slot-Arrays; Entscheidung dokumentieren. Abnahme: Beleg (Messlauf mit Zwischen-Snapshots vor/nach gc) in Doku + .evidence.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T20:17:05Z",
+      "updated": "2026-11-29T20:17:05Z"
+    },
+    {
+      "id": 22620,
+      "title": "m11-tests-elite-rim-flake K3: Fix — Toleranzband + GC-robuste Messung, Guard bleibt hart",
+      "description": "Toleranz auf belegtes Band anheben (z.B. 12 MB) UND/ODER Messung GC-robust (global.gc falls verfuegbar, sonst Vorlauf-Iterationen + Min ueber 3 Lesungen); Negativ-Check mit kuenstlichem Wachstum bleibt gruen-Pflicht (Test mit kuenstlichem Leak muss rot bleiben). Nur tests/render3d-elite-rim.test.ts. Abnahme: tsc + gezielte vitest-Runs gruen, Negativ-Probe rot belegt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:45:25Z",
+          "by": "build",
+          "text": "todo → doing: Fix beginnt: min-of-N=5 + Band 12 MB + eingebauter Negativ-Check im Testfile."
+        },
+        {
+          "at": "2026-11-29T21:15:07+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #22620, Merge branch m11-tests-elite-rim-flake (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T20:17:05Z",
+      "updated": "2026-11-29T20:45:25Z"
+    },
+    {
+      "id": 22621,
+      "title": "m11-tests-elite-rim-flake K4: Nachher — 5x Volllast 0 Flakes + 'Tor bleibt scharf'",
+      "description": "Nach dem Fix 5x Volllast-Lauf: 0 Flakes; Negativ-Check (eingebauter Leak) noch immer rot; Doku-Abschnitt 'Tor bleibt scharf' mit Vor/Nach-Werten; commit + .lane-done. Abnahme: 5/5 gruen belegt, Negativ-Beleg rot, Doku vollstaendig.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T20:17:05Z",
+      "updated": "2026-11-29T20:17:05Z"
     }
   ]
 }
