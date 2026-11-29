@@ -1,0 +1,38 @@
+# Lane m11-props-import-pipeline — abgeschlossen (2026-11-29)
+
+Grafik-Todo P0 0.1: genereller Asset-Import-Schritt — Schmiede-Prop-GLBs ins Repo/Build, damit die APK die
+PASS-Requisiten lädt (statt Fallback-Klötze).
+
+## Ergebnis
+
+- **K0 (#20655):** 57 Prop-Jobs aus ~/games/.assetforge/done gescannt, art-director-Urteile je Job aus Lane-Dokus
+  belegt → docs/lanes/m11-props-import-pipeline-bestand.json. **14 PASS-Typen** (27,1 MB) als Importplan,
+  8 FAIL (Versuche erschöpft) + 3 offen (grab-bogen ddb0, grab-kreuz b808, kapelle ed78 läuft) nicht importiert.
+- **K1 (#20656):** scripts/import-props.mjs — 14 PASS-GLBs → public/v2/props/<name>.glb; idempotent (SHA-256),
+  --dry-run, Größencheck je Datei + Summe, Warnung >8 MB (alle drunter). dry-run/Import/Rerun je rc=0.
+- **K2 (#20657):** Build-Pfad belegt: npm run build rc=0, 14/14 GLBs bytegleich (cmp -s) in dist/v2/props/
+  (publicDir Phaser-Entry); 5 Zusatz-GLBs = gebundene Kopierliste der Lane m11-render3d-props-dist-404, kein Konflikt.
+- **K3 + Abnahme (#20658):** scripts/m11-props-import-probe.mjs pass=true — 14/14 importierte GLBs HTTP 200
+  (**0× 404**), render3d-Lauf 0 Asset-404, propsStatus.failed=[], 10/10 gebundene Importe in loaded
+  (**Fallback für importierte Rezepte = 0**, nur ruin_fence by design, 42 Instanzen), glbInstances 56,
+  Renderer Mesa Intel RPL-S (iGPU, kein SwiftShader). npx tsc --noEmit rc=0, npm run build rc=0,
+  npm test 3818/3818, gezielt props-bind + dist-assets 13/13.
+- **art-director-Stichprobe PASS** (Runde 2): 3 Nahband-Shots (ruinen-statue, moor-mooskissen, ruinen-grab
+  Zusatz) zeigen bytegleiche PASS-GLBs korrekt gerendert/erkennbar; mooskissen-Kugel = Asset-Eigenschaft
+  (Kontaktbogen der Ursprungs-Lane identisch), Re-Forge-Wunsch → Asset-Lane.
+- **reviewer PASS** (Sollte gefixt: preExistingErrors-Count aus dem Probe-Verdict entfernt).
+
+## Befunde / Bedarf (andere Lanes)
+
+1. **uBlocks-Shader-Fehler auf main** (THREE Fragment-Shader redefinition, render3d-Entry) — vorexistierend,
+   belegt mit 404-Lane-Probe auf derselben dist (~/games/.evidence/m11-props-import-pipeline/404lane-probe-check.json).
+2. mooskissen-Kugelform re-forgen (Asset-Lane); 3 unjudged Props (grab-bogen, grab-kreuz, kapelle) —
+   Bittzeilen in ~/games/.assetforge/requests.md; Import nach PASS via import-props.mjs erweiterbar.
+3. Szene (nicht Import): Bodenton flatGreen 25,5 % vs 2,7 % am Statue-Shot, Prop-Beleuchtung im Schatten,
+   Gegnergröße ~1–2 % (F3-Bug), Türkis 0 %, blasser Polygon-Blob im Grab-Shot (Klärung).
+
+APK: kein APK-Asset-Verzeichnis im Sandbox-Build verfügbar → dist-Beleg (K2) + Vermerk; APK-Listing als
+Ergänzungs-Beleg bei nächster APK-Pipeline.
+
+Belege: ~/games/.evidence/m11-props-import-pipeline/{probe.json,404lane-probe-check.json}; Abnahme-Shots in
+shots/abnahme/m11-props-import-nah-*.png. Lane-Doku: docs/lanes/m11-props-import-pipeline.md.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20655,
+  "next": 20659,
   "cards": [
     {
       "id": 1,
@@ -32936,6 +32936,81 @@
       ],
       "created": "2026-11-29T13:32:56Z",
       "updated": "2026-11-29T13:33:38Z"
+    },
+    {
+      "id": 20655,
+      "title": "m11-props-import-pipeline K0: Bestandsaufnahme aller Schmiede-Prop-GLBs",
+      "description": "Aus ~/games/.assetforge/done/*/result.json alle kind=prop GLB-Ergebnisse listen (Name, Job-ID, art-director-Note/PASS aus Lane-Dokus, Dateigröße); Abgleich Repo (public/v2/props) + Build (vite publicDir/Kopierliste + dist). Ergebnis-JSON in docs/lanes/ committed. Nur PASS-Fassungen importieren; FAIL/offene (moor-mooskiesel, moor-schilf, moor-knochen, moor-leuchtpilz, moor-steinhaufen, ruinen-obelisk, ruinen-brunnen, ruinen-bogen-gestuerzt, Sets, grab-bogen/kreuz, kapelle) ausgeschlossen. Abnahme: docs/lanes/m11-props-import-pipeline-bestand.json + .md committed, je Typ PASS/FAIL/offen mit Urteilsquelle.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T13:43:32Z",
+          "by": "build",
+          "text": "todo → doing: m11-props-import-pipeline K0 gestartet: Urteile aus m11-props-recipes/moor-recover/redo/ruinen-props-r2/bind gesammelt, done-Dirs gescannt"
+        },
+        {
+          "at": "2026-11-29T13:44:42Z",
+          "by": "build",
+          "text": "doing → review: m11-props-import-pipeline K0: Bestand-JSON + Lane-Doku committed (5d9fc877); 14 PASS / 8 FAIL / 3 offen belegt; reviewer prüft Urteilsquellen"
+        }
+      ],
+      "created": "2026-11-29T13:43:30Z",
+      "updated": "2026-11-29T13:44:42Z"
+    },
+    {
+      "id": 20656,
+      "title": "m11-props-import-pipeline K1: Import-Skript scripts/import-props.mjs",
+      "description": "Kopiert die PASS-GLBs (14 Typen, Quell-Job-IDs laut K0) → public/v2/props/<name>.glb. Idempotent, --dry-run, Größencheck je Datei + Summe, Warnung je >8 MB. Fehlende GLBs als Bittzeile in ~/games/.assetforge/requests.md + offene Liste in Lane-Doku. Abnahme: Skript rc=0, 14 GLBs in public/v2/props/, --dry-run zeigt Plan ohne Schreiben, zweiter Lauf idempotent.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T13:44:42Z",
+          "by": "build",
+          "text": "todo → doing: m11-props-import-pipeline K1 gestartet: Import-Skript nach K0-Importplan"
+        },
+        {
+          "at": "2026-11-29T13:44:57Z",
+          "by": "build",
+          "text": "doing → review: m11-props-import-pipeline K1: Skript + 14 GLBs committed (896a5c58); dry-run/Import/idempotenter Rerun je rc=0 belegt"
+        }
+      ],
+      "created": "2026-11-29T13:43:30Z",
+      "updated": "2026-11-29T13:44:57Z"
+    },
+    {
+      "id": 20657,
+      "title": "m11-props-import-pipeline K2: Build-Pfad verifizieren",
+      "description": "Belegen (nicht annehmen), dass jede Datei unter public/v2/props in den Build kommt: npm run build → dist/v2/props/<name>.glb je importierter Datei vorhanden (publicDir Phaser-Entry; render3d-Entry-Kopie listet zusätzlich die 6 gebundenen Rezepte). Abnahme: dist-Listing je Datei + Größenvergleich quell=ziel im Lane-Doku; vite.config.ts nur anfassen falls der Pfad wirklich bricht.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T13:44:57Z",
+          "by": "build",
+          "text": "todo → doing: m11-props-import-pipeline K2 gestartet: Build-Pfad-Probe public/v2/props -> dist/v2/props"
+        },
+        {
+          "at": "2026-11-29T13:45:16Z",
+          "by": "build",
+          "text": "doing → review: m11-props-import-pipeline K2: Build-Probe committed (bb81ebd8), 14/14 bytegleich in dist/v2/props"
+        }
+      ],
+      "created": "2026-11-29T13:43:30Z",
+      "updated": "2026-11-29T13:45:16Z"
+    },
+    {
+      "id": 20658,
+      "title": "m11-props-import-pipeline K3+Abnahme: Probe + art-director + Doku + .lane-done",
+      "description": "scripts/m11-props-import-probe.mjs: dist bedienen, HTTP-Status je importiertem GLB (0×404), fallbackInstances für importierte Rezepte = 0, Renderer-String iGPU. npx tsc --noEmit rc=0, npm run build rc=0, Tests grün. art-director-Stichprobe 2 Nahband-Shots (Requisiten erkennbar, ZIELBILD-Latte, keine Fallback-Klötze). docs/lanes/m11-props-import-pipeline.md + .lane-done committed.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T13:45:16Z",
+          "by": "build",
+          "text": "todo → doing: m11-props-import-pipeline K3+Abnahme gestartet: Probe + tsc/build/tests + art-director-Stichprobe"
+        }
+      ],
+      "created": "2026-11-29T13:43:30Z",
+      "updated": "2026-11-29T13:45:16Z"
     }
   ]
 }
