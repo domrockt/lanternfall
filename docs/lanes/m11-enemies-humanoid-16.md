@@ -51,7 +51,8 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 15 | harpy | 20261129-031142-harpy-5d2f → Retry 20261129-031550-harpy-b2c3 | done | 229 s | 274 |
 
 harpy-5d2f FAILED (NOT_ANIMATED: Auto-Rig hat die gefiederte Figur nicht animiert, Schritte bis 'rigged' fertig) —
-ein Retry mit unverändertem Rezept (Submit-Disziplin) lief erfolgreich: b2c3. Lehre: Harpyie-artige Rezepte haben
+ein Retry mit unverändertem Rezept (Submit-Disziplin) lief erfolgreich: b2c3.
+| 16 | abom | 20261129-032637-abom-d481 (Live-Session) | submitted | — | — | Lehre: Harpyie-artige Rezepte haben
 Rig-Risiko; falls wiederholt, Rezept-Korrektur (Flügel näher am Körper) als 2.-Pass-Fix melden.
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
