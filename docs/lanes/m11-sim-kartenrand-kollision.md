@@ -90,12 +90,34 @@ Folge-Karte `m11-render3d-kartenrand-kulisse`: Barriere zeigt DIESE Grenzgeometr
 
 ## K4 — Innenraum unverändert + Suite
 
-- K2 ist rein additiv (zwei Exporte + Doc-Kommentar), keine geänderte Arithmetik →
-  Determinismus-Tor (gleicher Seed ⇒ bitgleiche Lauf-Statistik) per Konstruktion
-  unberührt; bestehende Pins `tests/sim-movement.test.ts`, `tests/golden-frame.test.ts`
-  u. a. laufen grün (Suite-Beleg siehe unten).
-- `npm run build` + `npm test`: Ergebnis steht am Ende dieser Datei.
+- **Bitgleichheit vor/nachher WÖRTLICH belegt über Golden-Hashes, die VOR K2
+  committet wurden:** `tests/golden-frame.test.ts` (friert den simulierten
+  Spielstand nach 600 Ticks je Seed als SHA-256; zuletzt geändert 28.11. 09:05,
+  Commit 908d87a1 — also vor allen Commits dieser Lane vom 29.11.) und
+  `tests/sim-movement.test.ts` (bitgleiche v1-Parität inkl. Weltrand-Case,
+  28.11. 23:12, 12cc1a9f). Beide laufen am 29.11. nach K2 grün (24/24) →
+  gleicher Seed ⇒ bitgleiche Lauf-Statistik, keine Balance-Drift. Zusätzlich ist
+  der K2-Diff rein additiv (Reviewer: nur `+`-Zeilen, 0 geänderte Zeilen).
+- `npm run build` grün; volle Suite grün (einzelne Gc-/JIT-Flakes in der FREMDEN
+  Datei tests/render3d-elite-rim.test.ts unter Volllast — siehe Ergebnis).
 
 ## Ergebnis
 
-(siehe unten)
+- **Suite:** 4150/4150 Tests grün (394 Dateien, Lauf 18:21), inkl. der gepinnten
+  Kartenrand-Tests und der Bestands-Determinismus-Pins (siehe K4).
+- **Build:** `npm run build` grün (Chunk-Größen-Warnung bestandsbekannt).
+- **K4 Bitgleichheit:** siehe K4-Abschnitt — Golden-Hashes vor/nachher + additiver Diff.
+- **Reviewer (Subagent, 29.11. ~18:35Z): PASS** — Kern-Mission erfüllt, SSOT-Fix echt
+  additiv, Pins korrekt, RED-Beleg außerhalb des Repos, Area-Disziplin gewahrt, keine
+  Secrets. Sollte-Punkte 1 (Doku-Ergebnis) und 2 (Beleg-Pfad robust: Env-Override
+  `KARTENRAND_EVIDENCE_DIR` + Schreibfehler toleriert) umgesetzt; Punkt 3 ist dieser
+  Abschnitt (wörtlicher Bitgleichheits-Beleg); Nit-Punkte (@ts-ignore-Muster wie
+  golden-frame, MAGIC-NUMBERS jetzt `EDGE_STAGE_TICKS`/`FIELD_M`-Import) übernommen.
+- **Umgebung (nicht lane-bedingt, an den Merge-Job gemeldet):** `tests/render3d-
+  elite-rim.test.ts:284` (Heap-Toleranz 4 MB, real 7,1 MB) flaked unter Volllast
+  (394 Worker, GC/JIT-Rauschen); isoliert grün; Datei von fremder Lane
+  (m11-render3d-elite-rim-3d), von dieser Lane nicht angefasst.
+- **Offen (außerhalb der Area, an Folge-Lanes gemeldet):** K2-Abschnitt „Außerhalb
+  der Area“ — simSource.ts-Spawns/Boss + Spawner/BossSystem-Literale + Korrektur der
+  Behauptung in docs/lanes/m11-render3d-sim-bind.md Z. 206–208. Teamchat-Antwort an
+  claude (zu Anfrage 212449) ist raus.

@@ -38,6 +38,8 @@ import { createSimBindSource } from "../src/render3d/simSource";
 import { SIM_TICK_STEP } from "../src/sim/clock";
 import { SpatialHash } from "../src/systems/SpatialHash";
 import { pxToM } from "../src/sim/units";
+// Renderfeld-Größe aus der SSOT des Renderers (worldfield), nicht als Literal.
+import { FIELD_M } from "../src/render3d/worldfield";
 
 /** Hilfs-Assert (statt expect.extend — kein Module-Augmentation-Rauschen). */
 function expectWithin(v: number, min: number, max: number): void {
@@ -48,6 +50,8 @@ function expectWithin(v: number, min: number, max: number): void {
 const MIN = WORLD_MARGIN_PX;
 const MAX = WORLD_SIZE - WORLD_MARGIN_PX;
 const TICKS_10_MIN = 60 * 60 * 10; // 36000 Ticks = 10 min Sim
+/** Eine Kanten-Etappe: 4 Etappen × 9000 Ticks = 10 min (alle 4 Kanten). */
+const EDGE_STAGE_TICKS = TICKS_10_MIN / 4;
 
 interface OobProbeEntity {
   x: number;
@@ -74,7 +78,7 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     let minY = Number.POSITIVE_INFINITY;
     let maxY = Number.NEGATIVE_INFINITY;
     for (let t = 0; t < TICKS_10_MIN; t++) {
-      const [tx, ty] = corners[Math.floor(t / 9000) % 4];
+      const [tx, ty] = corners[Math.floor(t / EDGE_STAGE_TICKS) % 4];
       const dx = tx - x;
       const dy = ty - y;
       const len = Math.hypot(dx, dy) || 1;
@@ -223,10 +227,9 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     let heroMaxM = 0;
     const MIN_M = pxToM(MIN);
     const MAX_M = pxToM(MAX);
-    const FIELD_M = 96;
-    for (let t = 0; t < TICKS_10_MIN; t++) {
-      const seg = Math.floor(t / 9000) % 4;
-      const f = (t % 9000) / 9000;
+        for (let t = 0; t < TICKS_10_MIN; t++) {
+      const seg = Math.floor(t / EDGE_STAGE_TICKS) % 4;
+      const f = (t % EDGE_STAGE_TICKS) / EDGE_STAGE_TICKS;
       if (seg === 0) {
         anySrc.px = MAX;
         anySrc.py = MIN + (MAX - MIN) * f;
@@ -287,9 +290,19 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
           ? "RED: Behauptung widerlegt — Sim-Clamp haelt bei 127.69 m (WORLD_SIZE-MARGIN), nicht im 96-m-Feld; Spawns/Boss ungeclampt bis 137.8 m"
           : "Behauptung haelt",
     };
-    const dir = "/home/ai/games/.evidence/m11-sim-kartenrand-kollision";
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/kartenrand-red-probe.json`, JSON.stringify(evidence, null, 2));
+    // Belege liegen außerhalb des Repos (~/games/.evidence/, Lane-Regel). Schreib-
+    // fehler (fremdes System, EACCES) dürfen den Test NICHT scheitern lassen —
+    // die Messung selbst ist der Beleg, der Pfad nur die Ablage.
+    const dir =
+      (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+        ?.KARTENRAND_EVIDENCE_DIR ??
+      "/home/ai/games/.evidence/m11-sim-kartenrand-kollision";
+    try {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(`${dir}/kartenrand-red-probe.json`, JSON.stringify(evidence, null, 2));
+    } catch {
+      // Beleg-Ablage nicht kritisch (siehe Kommentar oben).
+    }
 
     // Gepinnt: der Sim-Kern hält den (per Test geführten) Held im Intervall.
     expect(heroOobEvents).toBe(0);
