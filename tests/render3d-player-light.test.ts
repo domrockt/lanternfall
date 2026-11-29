@@ -32,8 +32,13 @@ import {
   lanternFalloff,
   makeLanternBodyTexture,
   makeLanternGlowTexture,
+  MATERIAL_PATCH_INTERVAL_FRAMES,
 } from "../src/render3d/lights";
 import { PAL, C } from "../src/palette";
+
+/** bindAccents-Retry-Deckel (privat in lights.ts — hier als Literal gepinnt,
+ *  ein Abweichen schlägt im Entkopplungs-Test fehl, nicht umgekehrt). */
+const RETRY_MAX_ATTEMPTS = 40;
 import {
   applyLanternReaction,
   lanternReaction,
@@ -237,5 +242,40 @@ describe("render3d-lantern-detail: Körper-Detail + Glow-Wärme (#17791)", () =>
     }
     // alle 4 Bänder kommen in der Textur vor (Pin gegen Degeneration)
     expect(seen.every((n) => n > 0)).toBe(true);
+  });
+});
+
+// --- #18367 (Härtung a): Material-Patch entkoppelt vom Retry-Fenster --------
+describe("render3d-lantern-detail: Material-Patch nach dem Bind-Fenster (#18367)", () => {
+  it("Material, das NACH dem bindAccents-Retry-Ende erscheint, wird noch gepatcht", () => {
+    const scene = new THREE.Scene();
+    const rig = new LightsRig(scene);
+    // Retry-Fenster erschöpfen (40 × 30 Frames) — vorher war danach Schluss.
+    for (let i = 0; i <= RETRY_MAX_ATTEMPTS * 30; i++) rig.update(0, 0, i / 60);
+    expect(rig.lanternReactionCount).toBe(0);
+
+    const mat = new THREE.ShaderMaterial({
+      fragmentShader: DETAIL_LIKE_FRAG,
+      uniforms: { uFog: { value: new THREE.Vector3() } },
+    });
+    scene.add(new THREE.Mesh(new THREE.BufferGeometry(), mat));
+    // ≤ 1 Patch-Intervall später ist das Material gepatcht (entkoppelter Lauf).
+    for (let i = 0; i <= MATERIAL_PATCH_INTERVAL_FRAMES; i++) rig.update(0, 0, 0);
+    expect(rig.lanternReactionCount).toBe(1);
+    expect(mat.userData.lfLanternApplied).toBe(true);
+    expect(mat.uniforms.uLanternPos).toBeDefined(); // geteilte Uniforms angedockt
+  });
+
+  it("idempotent: keine Doppel-Patches über mehrere Intervalle", () => {
+    const scene = new THREE.Scene();
+    const rig = new LightsRig(scene);
+    const mat = new THREE.ShaderMaterial({
+      fragmentShader: DETAIL_LIKE_FRAG,
+      uniforms: { uFog: { value: new THREE.Vector3() } },
+    });
+    scene.add(new THREE.Mesh(new THREE.BufferGeometry(), mat));
+    for (let i = 0; i < MATERIAL_PATCH_INTERVAL_FRAMES * 3; i++) rig.update(0, 0, 0);
+    expect(rig.lanternReactionCount).toBe(1); // nur EINmal gepatcht
+    expect((mat as THREE.ShaderMaterial).fragmentShader.split("void main()").length - 1).toBe(1);
   });
 });

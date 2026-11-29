@@ -186,6 +186,13 @@ export function makeLanternBodyTexture(): THREE.DataTexture {
   tex.needsUpdate = true;
   return tex;
 }
+/** K4-Härtung (#18367, Reviewer-Empfehlung a): Material-Patch-Lauf UNABHÄNGIG
+ *  vom Akzente-Bind — bindAccents endet nach dem Binden (bzw. dem Retry-Ende);
+ *  Welt-Materialien, die DANACH in die Szene kommen (lazy erzeugte Details),
+ *  bekommen die Laterne-Reaktion jetzt trotzdem. Sparsamer Lauf alle 60
+ *  Frames, applyLanternReaction ist idempotent (schon gepatchte skippen). */
+export const MATERIAL_PATCH_INTERVAL_FRAMES = 60;
+
 /** K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/Radius
  *  angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist. */
 const ACCENT_INTENSITY = 3.4;
@@ -370,6 +377,8 @@ export class LightsRig {
       .addScaledVector(MOON_DIR, MOON_DIST);
 
     this.bindAccents();
+    // K4-Härtung (#18367): Material-Patch entkoppelt vom Retry-Fenster.
+    this.patchMaterialsTick();
 
     // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
@@ -388,6 +397,8 @@ export class LightsRig {
    * Terrain/Wasser/Details) einmalig auf die Moor-Stimmung setzen und die
    * Laternenpfahl-Instanzen suchen. Props laden async (GLB-Fetch) → Retry
    * alle 30 Frames, max. 40 Versuche (~20 s), danach akzeptierter Zustand.
+   * (Material-Patching läuft zusätzlich entkoppelt in patchMaterialsTick —
+   * #18367: auch NACH diesem Fenster erscheinen Materialien werden gepatcht.)
    */
   private bindAccents(): void {
     if (this.accents.length > 0) return; // gebunden
@@ -438,6 +449,26 @@ export class LightsRig {
   }
 
   private readonly pos = new THREE.Vector3();
+
+  /** K4-Härtung (#18367): Frame-Zähler des entkoppelten Material-Patch-Laufs. */
+  private patchTick = 0;
+
+  /**
+   * K4-Härtung (#18367): sparsamer Material-Patch-Lauf, UNABHÄNGIG vom
+   * bindAccents-Retry-Fenster (das endet mit dem Binden bzw. nach ~20 s).
+   * Idempotent: applyLanternReaction überspringt gepatchte/fremde Materialien;
+   * der Lauf kostet nur alle 60 Frames einen Traverse.
+   */
+  private patchMaterialsTick(): void {
+    this.patchTick++;
+    if (this.patchTick % MATERIAL_PATCH_INTERVAL_FRAMES !== 1) return;
+    this.sceneRef.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      if (mat && mat.uniforms && applyLanternReaction(mat, this.lanternUniforms)) {
+        this.lanternReactionCount++;
+      }
+    });
+  }
 
   /** Für den Test-Pin: wurde die Welt-Stimmung gebunden? */
   get moodBoundToTerrain(): boolean {
