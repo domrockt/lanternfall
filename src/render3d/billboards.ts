@@ -1,8 +1,12 @@
 /**
  * Instanzierte Billboard-Gegner für den HD-2D-Spike (K3, Leitfaden §6.3).
  *
- * - 300 Gegner in EINEM InstancedMesh (1 Draw Call), Alpha-Test statt Blending,
- *   Tiefe schreibend → Gegner verdecken sich korrekt.
+ * - Instanz-Puffer/InstancedMesh in ENEMY_SOA_CAPACITY (1024, Fix K2):
+ *   mesh.count wird pro Frame aus der Quelle gesetzt (`billboardInstanceCount`)
+ *   — Quellen mit wachsender Gegnerzahl (?sim=bind) werden vollständig
+ *   gerendert, keine toten/geparkten Instanzen im Draw.
+ * - Alle sichtbaren Gegner in EINEM InstancedMesh (1 Draw Call), Alpha-Test
+ *   statt Blending, Tiefe schreibend → Gegner verdecken sich korrekt.
  * - Aufrecht, Füße exakt auf Geländehöhe; Billboard dreht nur um die Hochachse
  *   (Spike: Kamera rotiert nie → statische 180°-Drehung reicht).
  * - 8 Richtungen vorbereitet (Instanz-Attribut aFacing, horizontal gespiegelt);
@@ -13,6 +17,7 @@
 import * as THREE from "three";
 import { SimView } from "./mockSim";
 import { heightNearest } from "./worldfield";
+import { ENEMY_SOA_CAPACITY } from "../sim/state";
 import {
   ATLAS_COLS,
   ATLAS_DIRS,
@@ -34,6 +39,31 @@ const TYPE_CLASS_IDS: (string | null)[] = ["wolf", "slime", "crow"];
 /** Weltgröße der Mock-Billboards (Meter, Fallback wenn kein echter Atlas). */
 const MOCK_TYPE_HEIGHT = [0.75, 1.1, 1.7]; // Ratte / Irrlicht / Moorleiche
 const TYPE_ASPECT = 1.0; // Sprite-Zelle quadratisch
+
+/**
+ * Instanz-Kapazität der Billboard-Puffer (Fix K2, Reviewer-FAIL K1 aus
+ * m11-render3d-sim-bind): Puffer/InstancedMesh werden NICHT mehr auf
+ * `sim.count` zum Konstruktionszeitpunkt eingefroren, sondern in der vollen
+ * SoA-Kapazität gebaut — Quellen mit wachsender Gegnerzahl (?sim=bind) können
+ * dann pro Frame `mesh.count` hochsetzen.
+ */
+export const BILLBOARD_INSTANCE_CAPACITY = ENEMY_SOA_CAPACITY;
+
+/**
+ * Rein: Instanz-Zahl für den aktuellen Frame (Test K2). `enemyCount()` (lebende
+ * Slots) gewinnt über `sim.count`; ohne enemyCount zählt `sim.count` (Mock-
+ * Vertrag: count = lebende Gegner). Geclippt auf die Puffer-Kapazität.
+ *
+ * Voraussetzung an die Quelle: enemyCount() zählt KOMPAKTE lebende Slots
+ * 0..n-1 (Schatten/Lücken werden sonst nicht gerendert — Hinweis an
+ * sim-bind in der Lane-Doku K5).
+ */
+export function billboardInstanceCount(
+  sim: { count: number; enemyCount?: () => number },
+  capacity: number = BILLBOARD_INSTANCE_CAPACITY,
+): number {
+  return Math.min(sim.enemyCount?.() ?? sim.count, capacity);
+}
 
 /**
  * Echte Klassen je Sim-Typ (Index = type im SimView): Rezepte aus
@@ -159,10 +189,14 @@ export class BillboardLayer {
     };
     (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasCanvas = // kombinierter Atlas als Canvas (Beleg-Dump)
       (this.atlas.texture as { image?: HTMLCanvasElement }).image ?? null;
+    (window as unknown as Record<string, Record<string, unknown>>).__lf3dBillboardAtlas.texture =
+      this.atlas.texture; // Probe-A/B Sampler (K3)
 
     const geo = new THREE.PlaneGeometry(TYPE_ASPECT, 1);
     geo.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)
-    this.data = new THREE.InstancedBufferAttribute(new Float32Array(sim.count * 3), 3);
+    this.data = new THREE.InstancedBufferAttribute(
+      new Float32Array(BILLBOARD_INSTANCE_CAPACITY * 3), 3,
+    );
     geo.setAttribute("aData", this.data);
 
     const material = new THREE.ShaderMaterial({
@@ -183,7 +217,8 @@ export class BillboardLayer {
     `;
     material.fragmentShader = `varying vec3 vWorld;\n${material.fragmentShader}`;
 
-    this.mesh = new THREE.InstancedMesh(geo, material, sim.count);
+    this.mesh = new THREE.InstancedMesh(geo, material, BILLBOARD_INSTANCE_CAPACITY);
+    this.mesh.count = 0; // bis zum ersten update() nichts rendern (kein Geister-Render)
     this.mesh.frustumCulled = false; // Gegner können jederzeit sichtbar werden (v1-Lektion)
     this.mesh.renderOrder = 2;
     scene.add(this.mesh);
@@ -196,10 +231,17 @@ export class BillboardLayer {
       transparent: true,
       depthWrite: false,
     });
-    this.shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, sim.count);
+    this.shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, BILLBOARD_INSTANCE_CAPACITY);
+    this.shadows.count = 0;
     this.shadows.frustumCulled = false;
     this.shadows.renderOrder = 1;
     scene.add(this.shadows);
+
+    // Instanz-Zähler für Probe/Verify (K4: mesh.count wächst mit enemyCount)
+    (window as unknown as Record<string, unknown>).__lf3dBillboards = {
+      mesh: this.mesh,
+      shadows: this.shadows,
+    };
   }
 
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
@@ -208,8 +250,15 @@ export class BillboardLayer {
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
 
+    // Fix K2 (Reviewer-FAIL K1, m11-render3d-sim-bind): Instanz-Zahl pro Frame
+    // aus der Quelle — wachsende Gegnerzahl erhöht mesh.count (Konstruktion ist
+    // in voller Kapazität gebaut, siehe BILLBOARD_INSTANCE_CAPACITY).
+    const n = billboardInstanceCount(sim);
+    this.mesh.count = n;
+    this.shadows.count = n;
+
     const d = this.data.array as Float32Array;
-    for (let i = 0; i < sim.count; i++) {
+    for (let i = 0; i < n; i++) {
       const type = sim.type[i];
       const h = this.atlas.worldHeightForType(type);
       const gy = heightNearest(sim.x[i], sim.z[i]);
