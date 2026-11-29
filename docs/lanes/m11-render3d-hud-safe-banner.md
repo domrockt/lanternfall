@@ -19,10 +19,10 @@ m11-render3d-scene-abnahme). `tests/render3d-hud-boss-banner.test.ts` bleibt UNV
 ## Karten
 | Karte | Inhalt | Ergebnis |
 |---|---|---|
-| #17911 K1 | Vorher-Beleg: Banner-Geometrie × Evo-Hint-Zone je safe-Tripel | s. u. |
-| #17912 K2 | Fix: `bossBannerViewModel` safe-aware (Legacy-Aufruf bitgleich) | |
-| #17913 K3 | Optik: „KAEL" 1 px in der Platte zentrieren + Kerning „KA\|EL" | |
-| #17914 K4 | Guard-Test `tests/render3d-hud-safe-banner.test.ts` | |
+| #17911 K1 | Vorher-Beleg: Banner-Geometrie × Evo-Hint-Zone je safe-Tripel | b0cabb07 — top>0 bricht AC (864/540/432 px²) |
+| #17912 K2 | Fix: `bossBannerViewModel` safe-aware (Legacy-Aufruf bitgleich) | 59053a7b — Legacy byte-identisch belegt |
+| #17913 K3 | Optik: „KAEL" in der Platte zentrieren + Kerning „KA\|EL" | dcb4566e — art-director R4 PASS 4,7/5 |
+| #17914 K4 | Guard-Test `tests/render3d-hud-safe-banner.test.ts` | f618e1b3 — 5/5 grün, AC erfüllt |
 | #17915 K5 | Doku final + `.lane-done` | |
 
 ## K1 — Vorher-Beleg (#17911)
@@ -106,14 +106,6 @@ Umsetzung in `src/render3d/hud.ts`:
   Feldnotiz des art-director (NICHT diese Lane): Welt hinter dem HUD helles Tagesgrün statt
   Moor/Nacht — bei der nächsten Welt-/Licht-Karte gegen v2-Kriterien prüfen.
 
-## Offene Punkte (geführt, NICHT von dieser Lane gelöst)
-1. **main.ts-Verkabelung:** gehört der wartenden Lane `m11-render3d-scene-abnahme` — dort
-   `bossBannerViewModel(w, state, safe)` direkt rufen und das Ergebnis als 3. Arg an
-   `planHudOverlay` geben (oder `hudViewModelWithBoss` weiter nutzen, solange der
-   `safe=undefined`-Vertrag gelten soll). Diese Lane fasst main.ts NICHT an.
-2. **Demo-Countdown (300-s-Zyklus) bleibt:** echter Wert kommt aus der Sim
-   (BossSpawn-Intervall 5 min = 300 s, Dom) — gleiche Verkabelungs-Lane.
-3. Countdown-Wert/Phase-Hysterese: siehe m11-render3d-hud-boss-banner.md Offener Punkt 2.
 ## K4 — Guard-Test (#17914)
 `tests/render3d-hud-safe-banner.test.ts` — 5 Tests:
 1. **0 Überlappungen je safe-Tripel:** 6 Tripel (top 0/47/20 × Seiten-Inset 0/12) × 3 Phasen ×
@@ -135,3 +127,28 @@ Last-Flakes pro Lauf (wechselnd: `render3d-fx-layer` Heap-Budget 5,76 MB > 4 MB,
 beide berühren `hud.ts` nicht (fx-layer.ts/Sim-Kette); kein Hinweis auf Regression durch diese
 Lane. Bei ruhiger Maschine (Merge-Gate) erneut zu prüfen.
 
+## K5 — Abschluss (#17915)
+Alle 5 Karten committed (eine Karte = ein Commit, Präfix
+`M11-m11-render3d-hud-safe-banner:`). Abnahmekriterien erfüllt:
+- 0 Überlappungen je getestetem safe-Tripel (54 Kombis, Guard-Test K4); Legacy-Aufruf
+  byte-identisch (K2-Beleg + Test-Pin).
+- tsc rc=0; gezielte Tests grün (safe-banner 5/5, boss-banner-Vertrag 14/14 unverändert,
+  hud-bind 13/13); Full-Suite unter Parallel-Last 3275–3276/3277 mit Last-Flakes fremder
+  Mess-Tests (einzeln grün, siehe K4).
+- art-director-Sichtung Banner-Optik: **PASS 4,7/5** (R4, Shots 960×540, pixel-verifiziert).
+- Grenzen eingehalten: nur `src/render3d/hud.ts`, eigener Test, Lane-Doku, eigene Shots,
+  `.gitignore`-Whitelist-Zeile (begründet, einziger Fremd-Touch). `main.ts` und
+  `tests/render3d-hud-boss-banner.test.ts` UNBERÜHRT.
+
+Belege (außerhalb des Repos): `~/games/.evidence/m11-render3d-hud-safe-banner/`
+(k1-before.json, k2-legacy-before/after.json, k3-kerning.json, k3-dy3-pixelmessung.json,
+Shots-Kopien). In git: `shots/m11-render3d-hud-safe-banner-{announce,active}-960x540.png`.
+
+## Offene Punkte (geführt, NICHT von dieser Lane gelöst)
+1. **main.ts-Verkabelung:** gehört der wartenden Lane `m11-render3d-scene-abnahme` — dort
+   `bossBannerViewModel(w, state, safe)` direkt rufen und das Ergebnis als 3. Arg an
+   `planHudOverlay` geben (oder `hudViewModelWithBoss` weiter nutzen, solange der
+   `safe=undefined`-Vertrag gelten soll). Diese Lane fasst main.ts NICHT an.
+2. **Demo-Countdown (300-s-Zyklus) bleibt:** echter Wert kommt aus der Sim
+   (BossSpawn-Intervall 5 min = 300 s, Dom) — gleiche Verkabelungs-Lane.
+3. Countdown-Wert/Phase-Hysterese: siehe m11-render3d-hud-boss-banner.md Offener Punkt 2.
