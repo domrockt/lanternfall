@@ -62,7 +62,10 @@ export function makeReeds(): DetailInstance[] {
  */
 export const FIREFLY_COUNT = 15;
 
-function makeFireflies(): DetailInstance[] {
+/** Exportiert für die Glow-Punktlicht-Probe (m11-glow-punktlicht-probe.mjs) und
+ *  die Punktlichter (lights.ts, K3 dieser Lane) — Basen sind Build-Zeit und
+ *  deterministisch, Drift/Puls kommen als reine Funktionen dazu. */
+export function makeFireflies(): DetailInstance[] {
   const reeds = makeReeds();
   const out: DetailInstance[] = [];
   if (reeds.length === 0) return out;

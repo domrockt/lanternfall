@@ -1,0 +1,82 @@
+# Lane m11-render3d-glow-punktlicht — Blink-Boden + echte Punktlichter für Glühwürmchen/Pilze
+
+Zwei dokumentierte Folge-Karten aus der Ambient-Life-Lane (art-director R2 PASS 4/5,
+`docs/lanes/m11-render3d-ambient-life.md`):
+
+1. **Blink-Boden 0.3 → 0.45 / wärmere AUS-Tönung** (R2-Restpunkt): der AUS-Zustand
+   las sich matt-braun, nur 1 von 3 Glühwürmchen im Ufer-Still sofort lesbar.
+2. **Echte Punktlichter** für Glühwürmchen/Pilze (Licht streuend auf Boden/Umgebung) —
+   in der Ambient-Life-Lane bewusst nicht umgesetzt (`lights.ts` war fremd, jetzt frei).
+
+Determinismus-Vertrag bleibt: reine Shader-Funktionen aus uTime + Welt-Hash,
+gleicher Tick ⇒ bitgleiches Frame.
+
+## Karten
+
+### K1 (#18737) — Bestandsaufnahme + Baseline
+
+**Bestandsaufnahme lights.ts/LightsRig** (Licht-Typen/Budgets, Stand 2026-11-29):
+
+| Licht | Typ | Werte | Quelle |
+|---|---|---|---|
+| Mond | Directional + Shadow 1024² | paleMist 0.9, Frame ±28 m | MOON_DIR flacher NW-Mond |
+| Laterne (Spieler) | PointLight | lantern 4.5 / dist 15 / decay 1.6, Flicker 7 Hz ±0.16 | LANTERN_* |
+| Laternenpfahl-Akzente | PointLight × ≤ 6 (MAX_ACCENTS) | 3.4 / dist 11 / decay 2, Lazy-Bind | §10: Mond + Laterne + ≤ 8 Effekt-Lichter |
+| *neu K3* | PointLight × ≤ 4 (FIREFLY_LIGHT_COUNT) | Radius begrenzt, nur Spielernahbereich | diese Lane |
+
+- Material-Reaktion des Bodens läuft NICHT über Three-PointLights (Terrain/Boden
+  sind eigene Shader), sondern über Shader-Patches: `applyLanternReaction`
+  (materials.ts, fremd — wird nur konsumiert) + eigener Patch-Mechanismus in
+  lights.ts (Replace-Verifikation + Rollback nach Muster #18368).
+- Budget-Abweichung dokumentiert: mit +4 Glühwürmchen-Lichtern stehen
+  6 Akzente + 4 Effekt-Lichter = 10 gegen Leitfaden §10 („≤ 8 Effekt-Lichter").
+  Akzente sind Bestand (player-light-Lane), die 4 Glühwürmchen-Lichter sind der
+  Briefing-Deckel; Empfehlung für eine spätere Karte: MAX_ACCENTS 6 → 4.
+
+**details.ts-Regalstand der Ambient-Life-Lane** ist im Lane-Basis-Stand vollständig
+enthalten: Wind (detailSwayPhase/swayAmplitude, Reed 0.075), 15 Glühwürmchen an
+Schilf-Halmen (FIREFLY_COUNT, additive Mesh-Ebene, Kern 0.25·scale), Pilzlicht-
+Emissive (Sprite 6, mist/fog-Teilausnahme, Boost 1.1). Zähler der Probe bestätigt
+(total 5332: tuft 1950, pebble 1207, leaf 541, clod 895, mushlight 102, bone 528,
+reed 109, glow 15).
+
+**Probe** `scripts/m11-glow-punktlicht-probe.mjs` (Muster ambient-life-Probe:
+vite-Middleware + Mini-Szene aus den echten Modulen LightsRig + WorldField +
+DetailLayer, Kamera-Mathematik 1:1 aus main.ts, Festzeit-Frames):
+
+- Ufer-Still + Nah-Still 640×360 @ 32 Texel/m.
+- Ablesbarkeit je Tier: projizierte Bildposition (Weltformel 1:1 aus GLOW_VERT),
+  Kern-Luma (9×9) − Umfeld-Ring (r=11 px, 8 Punkte) ≥ 15 UND Kern ≥ 40 = lesbar.
+  Schwelle VOR der Messung festgelegt. Gemessen an 5 Festzeit-Punkten (6.0–7.5 s),
+  Minimum zählt („gleichzeitig").
+- p95 JS-Frame-Zeit (update+render, 240 Frames nach 30 Warmup), Draw-Calls
+  (renderer.info), JS-Heap (expose-gc), Determinismus 2× frameAt(7.25) bitgleich.
+
+**Vorher-Baseline** (flock `/home/ai/games/.lf-perf.lock`, iGPU, Renderer-String im
+JSON): `~/games/.evidence/m11-render3d-glow-punktlicht/glow-punktlicht-before.json`
+
+| Metrik | Vorher (K1, floor 0.3) |
+|---|---|
+| Renderer | ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — gültig, kein SwiftShader |
+| p95 JS-Frame (update+render, Nah-Still, n=240) | **0.20 ms** (p50 0.10, mean 0.09, max 0.50) |
+| Draw-Calls / Tris | **7 / 29 132** |
+| JS-Heap | **31.57 MB** |
+| Lesbare Glühwürmchen Ufer-Still (min über 5 t) | **1** — deckt den art-director-R2-Befund (1 sofort, 2 schwach) |
+| Determinismus (2× frameAt) | bitgleich (nah + ufer) |
+| JS-Fehler | 0 |
+
+Abgrenzung ehrlich notiert: die Probe ist die Mini-Szene ohne GLB-Requisiten
+(fehlende Props sind messneutral) — die Perf-Tore K4 sind darauf bezogen (vor/nach
+gleiche Szene, gleicher Lauf-Typ); das Geräte-Budget (Leitfaden §10) bleibt
+Sache der Geräteläufe (Android-Proxy/Telemetrie), nicht dieser Lane.
+
+- AK erfüllt: Probe rc=0, Baseline-JSON + Renderer-String + Vorher-Shots in
+  `~/games/.evidence/m11-render3d-glow-punktlicht/`.
+
+## Ergebnisse K2/K3/K4
+
+(folgen)
+
+## Offene Punkte
+
+(folgen)
