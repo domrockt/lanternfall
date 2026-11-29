@@ -1,5 +1,11 @@
 # Lane m11-render3d-boss-stage — Boss-Inszenierung im 3D-Proto (Spawn im Sichtfenster)
 
+**Supervisor-Steuerung 29.11. (K4):** K4-Zwischenstand committed, danach Anker-Offsets
+als Parameter + Sweep (max. 10 Varianten) im vorhandenen Probe; bestes Ergebnis in
+bosses.ts. Abbruchkriterium: trifft keine Variante „voll im Bild + 0 Banner-
+Überlappung", geht K4 als blocked in die Notiz und K5 weiter.
+
+
 Ziel (Briefing): art-director-Restpunkt ACCEPTANCE A10 (2D-Äquivalent, siehe
 `docs/lanes/m10-boss-spawn-lower.md`) im 3D-Proto nachziehen: Boss-Spawn-Moment
 voll im game-Viewport, keine Banner-Überlappung — bevor derselbe Restpunkt dort

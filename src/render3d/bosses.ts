@@ -1395,6 +1395,8 @@ export function bootBossStageProbe(): void {
     if (entry) layer.shadows.getMatrixAt(entry.shadowIndex, m4);
     return {
       x0, y0, x1, y1,
+      posX: entry ? entry.mesh.position.x : -1,
+      posZ: entry ? entry.mesh.position.z : -1,
       feetWorldY: entry ? entry.mesh.position.y : -1,
       shadowScaleX: entry ? m4.elements[0] : -1,
       inFrameX: x0 >= 0 && x1 <= 640 ? 1 : 0,

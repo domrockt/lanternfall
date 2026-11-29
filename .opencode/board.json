@@ -27918,7 +27918,9 @@
    "title": "m11-render3d-boss-stage K4: Groesse/Bodenkontakt/Schatten am game-Viewport",
    "description": "[lane] Abnahmekriterium: Probe misst Boss-Screen-Rect vs. Banner-Rect (hud.ts plan-Pfad) und Bodenkontakt (Fuss = heightNearest), Schatten folgt Rise; 0 Banner-Ueberlappung im game-Viewport, Beleg-JSON in ~/games/.evidence/.",
    "column": "doing",
-   "notes": [],
+   "notes": [
+    "K4 WIP: Probe laeuft (Renderer Intel iGPU gueltig, 6 Shots, Bodenkontakt/Schatten ok). Befund: bone_lord (3x3 m Quadratzelle) am Anker (1,2/2,6) ueberlappt Banner x 202-438 mit 2166 px2; weiterer Seiten-Offset kollidiert mit Bildkante. Naechster Schritt: Offsets als Parameter + Sweep max 10 Varianten (Supervisor-Steuerung)."
+   ],
    "created": "2026-11-29T07:01:14Z",
    "updated": "2026-11-29T07:11:03Z"
   },
