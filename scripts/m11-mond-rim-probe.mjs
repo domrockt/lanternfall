@@ -102,18 +102,21 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0e16);
 const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.5, 300);
 
-// Mond-K.TRUE-Licht (gedimmt, kühl) entlang der Modul-Mondrichtung — die
-// Requisiten selbst bleiben dunkel (Zielbild: „aus der Dunkelheit").
+// Mond-K.TRUE-Licht — Helligkeit spielähnlich: die Post-Nacht-Grade (Pivot
+// 0.5 linear, Kontrast 1.25) crusht alles unter ~0.1 linear auf Schwarz
+// (Debug-Befund R2: erste Szene war komplett schwarz). Albedo+Licht so, dass
+// die Mondseiten der Requisiten sichtbar sind und die Schattseiten dunkel
+// bleiben („aus der Dunkelheit“).
 const moonDir = new THREE.Vector3(...MOON_RIM_DIR_SOURCE).normalize();
-const moonLight = new THREE.DirectionalLight(0xbfd0ff, 1.0);
+const moonLight = new THREE.DirectionalLight(0xbfd0ff, 2.2);
 moonLight.position.copy(moonDir).multiplyScalar(30);
 scene.add(moonLight);
-scene.add(new THREE.AmbientLight(0x223044, 0.55));
+scene.add(new THREE.AmbientLight(0x99aabb, 0.35));
 
 // Boden (dunkel, leicht kühltintig)
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(60, 60),
-  new THREE.MeshLambertMaterial({ color: 0x151a22 }),
+  new THREE.MeshLambertMaterial({ color: 0x3a4552 }),
 );
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = 0;
@@ -127,7 +130,7 @@ const INST = [
   { c: [0.9, 0.85, 1.8],  s: [0.55, 1.7, 0.35] }, // Figur-Proxy
 ];
 for (const b of INST) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(...b.s), new THREE.MeshLambertMaterial({ color: 0x3a3733 }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...b.s), new THREE.MeshLambertMaterial({ color: 0x9a9488 }));
   m.position.set(...b.c);
   scene.add(m);
 }
@@ -214,53 +217,62 @@ function metric(before, after) {
     lumaDelta += (0.2126 * r + 0.7152 * g + 0.0722 * b)
                - (0.2126 * before[p * 4] + 0.7152 * before[p * 4 + 1] + 0.0722 * before[p * 4 + 2]);
   }
-  // Richtung: Rim-px je Instanz (nächste projizierte Zentrum within Radius),
-  // cos gegen die Screen-Richtung des Monds (Projektion von center+moonDir·5).
-  const centers = INST.map((b) => toScreen(b.c[0], b.c[1], b.c[2]));
+  // Richtung: je Instanz ein Screen-Fenster (Radius = Silhouetten-rmax·0.95)
+  // um das OWNES Zentrum; im Fenster wird die Diff-Energie nach der Richtung
+  // zum Zentrum vs. der Screen-Mondrichtung gespalten (Fix R3: nearest-center
+  // Zuordnung ließ Fremd-Rims ins Fenster laufen → falsche cos-Werte).
+  const centers = INST.map((b) => {
+    const s = toScreen(b.c[0], b.c[1], b.c[2]);
+    // readPixels-Zeilen laufen VON UNTEN nach OBEN (FB-Raum) — Zentren/Mond-
+    // richtungen werden in denselben FB-Raum gespiegelt (Fix R4: zuvor
+    // gemischte Räume → y-Invertierung → falsche Richtungs-Polarität).
+    return { x: s.x, y: H - 1 - s.y };
+  });
   const moons = INST.map((b) => {
     const a = toScreen(b.c[0], b.c[1], b.c[2]);
     const e = toScreen(b.c[0] + moonDir.x * 5, b.c[1] + moonDir.y * 5, b.c[2] + moonDir.z * 5);
-    return { x: e.x - a.x, y: e.y - a.y };
+    return { x: e.x - a.x, y: -(e.y - a.y) };
   });
   const radii = INST.map((b) => {
+    const ci = INST.indexOf(b);
     let rMax = 0;
     for (const dx of [-b.s[0] / 2, b.s[0] / 2]) for (const dy of [-b.s[1] / 2, b.s[1] / 2]) for (const dz of [-b.s[2] / 2, b.s[2] / 2]) {
       const s = toScreen(b.c[0] + dx, b.c[1] + dy, b.c[2] + dz);
-      rMax = Math.max(rMax, Math.hypot(s.x - centers[INST.indexOf(b)].x, s.y - centers[INST.indexOf(b)].y));
+      rMax = Math.max(rMax, Math.hypot(s.x - centers[ci].x, (H - 1 - s.y) - centers[ci].y));
     }
-    return rMax * 1.35 + 4;
+    // 1.12: das Band liegt knapp AUSSERHALB der Silhouette (rmax) — Fenster
+    // muss den Band-Saum einschließen.
+    return rMax * 1.12;
   });
-  const per = INST.map(() => ({ n: 0, cosSum: 0, moonSide: 0 }));
-  let unassigned = 0;
+  const per = INST.map(() => ({ moon: 0, anti: 0 }));
+  let outside = 0;
   for (const p of rimPxList) {
     const px = p % W, py = (p / W) | 0;
-    let best = -1, bestD = Infinity;
+    let hit = -1;
     for (let i = 0; i < INST.length; i++) {
-      const d = Math.hypot(px - centers[i].x, py - centers[i].y);
-      if (d < bestD) { bestD = d; best = i; }
+      if (Math.hypot(px - centers[i].x, py - centers[i].y) <= radii[i]) { hit = i; break; }
     }
-    if (bestD > radii[best]) { unassigned++; continue; }
-    const vx = px - centers[best].x, vy = py - centers[best].y;
-    const m = moons[best];
+    if (hit < 0) { outside++; continue; }
+    const vx = px - centers[hit].x, vy = py - centers[hit].y;
+    const m = moons[hit];
     const ml = Math.hypot(m.x, m.y) || 1;
-    const vl = Math.hypot(vx, vy) || 1;
-    const cos = (vx * m.x + vy * m.y) / (ml * vl);
-    per[best].n++; per[best].cosSum += cos;
-    if (cos > 0) per[best].moonSide++;
+    const cos = (vx * m.x + vy * m.y) / (ml * (Math.hypot(vx, vy) || 1));
+    if (cos > 0) per[hit].moon++; else per[hit].anti++;
   }
-  const withN = per.filter((x) => x.n > 0);
-  const cosTotal = withN.reduce((s, x) => s + x.cosSum, 0);
-  const nTotal = withN.reduce((s, x) => s + x.n, 0);
+  const withN = per.filter((x) => x.moon + x.anti > 0);
+  const moonTotal = withN.reduce((s, x) => s + x.moon, 0);
+  const antiTotal = withN.reduce((s, x) => s + x.anti, 0);
+  const winTotal = moonTotal + antiTotal;
   return {
     rimPx: rimPxList.length,
     coolnessMean: rimPxList.length ? +(coolSum / rimPxList.length).toFixed(2) : null,
     lumaDeltaMean: rimPxList.length ? +(lumaDelta / rimPxList.length).toFixed(2) : null,
-    // PX-GEWICHTETES Mittel der Kanten-cos gegen die Screen-Mondrichtung
-    // (Fix R1: zuvor Summe der cosSummen je Instanz → Werte > 1).
-    directionalityCos: nTotal ? +(cosTotal / nTotal).toFixed(3) : null,
-    moonSideFrac: nTotal ? +(withN.reduce((s, x) => s + x.moonSide, 0) / nTotal).toFixed(3) : null,
-    perInstance: per.map((x, i) => ({ i, n: x.n, cos: x.n ? +(x.cosSum / x.n).toFixed(3) : null })),
-    unassigned,
+    // Richtungsbelegung: Anteil der Rim-Energie in Instanz-Fenstern auf der
+    // MONDSEITigen Hälfte (0.5 = ungerichtet, >0.5 = mondseitig).
+    directionalityCos: winTotal ? +((moonTotal - antiTotal) / winTotal).toFixed(3) : null,
+    moonSideFrac: winTotal ? +(moonTotal / winTotal).toFixed(3) : null,
+    perInstance: per.map((x, i) => ({ i, moon: x.moon, anti: x.anti })),
+    outside,
     nearWhite: { before: +(nearWhiteB / (W * H)).toFixed(6), after: +(nearWhiteA / (W * H)).toFixed(6) },
   };
 }
@@ -287,6 +299,13 @@ window.__rimProbe = {
     // + projizierte Zentren/Radien aus der EIGENEN Probe-Projektion.
     const centers = INST.map((b) => toScreen(b.c[0], b.c[1], b.c[2]));
     const dbg = { centers: centers.map((c) => ({ x: Math.round(c.x), y: Math.round(c.y) })), grid: [] };
+    // DEBUG R2: Rendert die Szene ÜBERHAUPT (Ground/Boxen)? renderer.info nach
+    // dem Before-Frame (Rim unsichtbar → nur Ground+4 Boxen erwartet) + rote
+    // Basic-Material-Box (lichtunabhängig) + Pixel-Proben.
+    dbg.info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    dbg.probes = [
+      [5, 5], [640, 360], [1103, 385], [640, 567], [177, 307], [476, 128],
+    ].map(([x, y]) => { const p = (y * W + x) * 4; return [before[p], before[p + 1], before[p + 2]]; });
     for (let gy2 = 0; gy2 < 9; gy2++) {
       const row = [];
       for (let gx = 0; gx < 16; gx++) {
