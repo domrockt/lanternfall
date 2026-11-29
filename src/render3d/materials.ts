@@ -53,20 +53,44 @@ export interface LanternUniforms {
 }
 
 /** Rein/testbar: Falloff-Term der Laterne-Reaktion — `(1 + lant) · warm`,
- *  lant = gain · max(0, 1 − d/radius) (0 am/über dem Radius → außerhalb des
- *  Licht-Radius bleibt das Material UNVERÄNDERT, „keine Konstante wenn Quelle
- *  fehlt"). gain 0 → identisch 1·neutral (Test K4 pinnt beides). */
+ *  lant = gain · max(0, 1 − (d/radius)²) (quadratischer Ease-out wie der
+ *  Boden-Kreis, worldfield.ts `1−(rho/R)²`; 0 am/über dem Radius → außerhalb
+ *  des Licht-Radius bleibt das Material UNVERÄNDERT, „keine Konstante wenn
+ *  Quelle fehlt"). gain 0 → identisch 1·neutral (Test K4 pinnt beides).
+ *  Lane m11-render3d-props-matband K2: ABFALL jetzt quadratisch (Zielbild F6:
+ *  „quadratischer Abfall“) — der RADIUS-Schnitt aufs Zielband passiert
+ *  darüber (propLanternReaction / LANTERN_GLSL), diese Funktion bleibt der
+ *  ungeklemmte Spiegel. */
 export function lanternReaction(
   dist: number,
   gain: number,
   radius: number,
 ): { lant: number; brighten: number; warm: number } {
-  const lant = gain * Math.max(0, 1 - dist / radius);
+  const x = Math.min(1, Math.max(0, dist / radius));
+  const lant = gain * (1 - x * x);
   return {
     lant,
     brighten: 1 + lant, // nie > 1 + gain → kein Fullbright
     warm: Math.min(1, lant * 1.4), // Mischfaktor kalt→warm (wie Terrain/Billboards)
   };
+}
+
+/** Zielband der Prop-/Detail-Material-Reaktion (Lane m11-render3d-props-matband
+ *  K2): Zielbild F6 — die Licht-Reaktion lebt im Laternenkreis (~5–6 m,
+ *  quadratischer Abfall), NICHT flächig im 12-m-Radius (LANTERN_RADIUS,
+ *  lights.ts — fremd gepinnt, unangetastet). Der Schnitt passiert IM Patch:
+ *  effektiver Radius = min(uLanternParams.y, diese Konstante) — siehe
+ *  LANTERN_GLSL. Mond-/Ambient-Anteile werden nicht berührt. */
+export const PROP_LANTERN_REACTION_RADIUS_M = 5.5;
+
+/** Geklemmter Spiegel des GLSL-Terms (Test pinnt Konstante + Abfall):
+ *  lanternReaction mit dem EFFKTIVEN Radius min(uniform, Zielband). */
+export function propLanternReaction(
+  dist: number,
+  gain: number,
+  uniformRadius: number = 12, // LANTERN_RADIUS (lights.ts) — nur der Default
+) {
+  return lanternReaction(dist, gain, Math.min(uniformRadius, PROP_LANTERN_REACTION_RADIUS_M));
 }
 
 const LANTERN_GLSL = `
@@ -75,7 +99,11 @@ uniform vec2 uLanternParams; // x gain, y radius
 void main() {
   lfLanternOrigMain();
   float lfD = length(vWorld - uLanternPos);
-  float lfL = uLanternParams.x * max(0.0, 1.0 - lfD / uLanternParams.y);
+  // Lane m11-render3d-props-matband K2: Reaktion effektiv im Laternenkreis
+  // (~5,5 m, quadratischer Ease-out 1-(d/r)^2 wie Boden-Kreis worldfield.ts),
+  // statt flach im 12-m-Uniform-Radius (Zielbild F6). Mond/Ambient: unberührt.
+  float lfR = min(uLanternParams.y, ${PROP_LANTERN_REACTION_RADIUS_M.toFixed(2)});
+  float lfL = uLanternParams.x * max(0.0, 1.0 - (lfD / lfR) * (lfD / lfR));
   // Warm-Tint identisch zu Terrain (worldfield.ts) / Billboards (art-director-
   // abgenommen): kühle Nacht-Basis → warme Laterne im Radius.
   vec3 lfWarm = mix(vec3(0.85, 0.95, 1.1), vec3(1.2, 1.05, 0.8), clamp(lfL * 1.4, 0.0, 1.0));
