@@ -364,9 +364,10 @@ void main() {
 }
 `;
 
-const BILLBOARD_FRAG = /* glsl */ `
+export const BILLBOARD_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform sampler2D uNormal; // Alpha-Bevel-Normale (gebacken, gleiche Layout-UV)
+uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)
 uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)
 uniform vec3 uLantern; // Welt-Position der Laterne
 uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)

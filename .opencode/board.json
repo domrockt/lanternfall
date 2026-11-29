@@ -31894,10 +31894,16 @@
    "id": 19773,
    "title": "m11-render3d-billboard-licht-zielbild K3: Gepinnter Test render3d-billboard-licht",
    "description": "Abnahmekriterium: Tests pinnen — Rim nur ausserhalb des Laternen-Radius aktiv; Schatten-Groesse folgt Billboard-Skalierungsfaktor (Regression gegen Doppel-Umrechnung); Toon-Stufen-Zahl hart gepinnt. npx vitest run tests/render3d-billboard-licht.test.ts gruen.",
-   "column": "backlog",
-   "notes": [],
+   "column": "review",
+   "notes": [
+    {
+     "at": "2026-11-29T12:24:35Z",
+     "by": "lead",
+     "text": "K3 fertig: tests/render3d-billboard-licht.test.ts 13 Pins — Laternen-Term (Radius 2.45/Gain 1.75, quadratisch, 0 am Rand), Rim-Faktor (0 im Kreis, 1 ab +0.6 m, Shader-Pins: floor(light*3.0+0.5)/3.0, kein 12-m-Falloff), contactShadowScale EINE Umrechnung (Regression Doppel-Umrechnung), Konvexitaets-Lift, Bevel-Normalen-Signs; 13/13 gruen, tsc rc=0"
+    }
+   ],
    "created": "2026-11-29T11:57:42Z",
-   "updated": "2026-11-29T11:57:42Z"
+   "updated": "2026-11-29T12:24:35Z"
   },
   {
    "id": 19774,
