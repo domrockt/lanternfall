@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19996,
+  "next": 20022,
   "cards": [
     {
       "id": 1,
@@ -31875,6 +31875,91 @@
       ],
       "created": "2026-11-29T11:35:16Z",
       "updated": "2026-11-29T11:35:25Z"
+    },
+    {
+      "id": 19996,
+      "title": "merge-Fix m11-render3d-water-zielbild: stale Band-Paritäts-Pin in render3d-worldfield-water.test.ts aktualisieren",
+      "description": "AC: npx vitest run tests/render3d-worldfield-water.test.ts grün (17/17). Der water-anim-Lane-Pin 'float band = wave > 0.45 ? 1.14 : ...' verlangt Zeichengleichheit worldfield↔water; die water-zielbild-Lane hat in water.ts K2 bewusst auf bandRaw+Dämpfung umgestellt (KEIN Edit an worldfield.ts laut AC). Fix: Band-Zeile aus der 7er-Paritätsliste nehmen, frequency-tragende bandRaw-Zeile als water-Pin pinnen, Divergenz dokumentieren. Kein Edit an src/.",
+      "column": "doing",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T11:59:12Z",
+      "updated": "2026-11-29T11:59:12Z"
+    },
+    {
+      "id": 20017,
+      "title": "m11-render3d-water-zielbild K1: Baseline-Shot + Bildmessung Wasser-Region vs ZIELBILD",
+      "description": "Abnahme: Spiel-Shot mit Wasser (iGPU, WebGL-Renderer-String im JSON), Bildmessung Wasser-Region (Mittelhelligkeit/Farbe) und Uferkante aus der echten Wasser-Maske projiziert; Lücke gegen Wissen/zielbild/ZIELBILD.png mit Zahlen in docs/lanes/m11-render3d-water-zielbild.md dokumentiert. Belege nach ~/games/.evidence/m11-render3d-water-zielbild/. [lane #5] ",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:03:08Z",
+          "by": "build",
+          "text": "lane #19390 (m11-render3d-water-zielbild), Merge f23e8ac7"
+        }
+      ],
+      "created": "2026-11-29T12:03:06Z",
+      "updated": "2026-11-29T12:03:08Z"
+    },
+    {
+      "id": 20018,
+      "title": "m11-render3d-water-zielbild K2: Dunkle Teiche (Tiefen-Farbe/Abdunklung in water.ts)",
+      "description": "Abnahme: Tiefen-Farbe/Abdunklung in src/render3d/water.ts — dunkle Tiefe statt flächigem Blau; KEIN Edit an worldfield.ts, daynight.ts, terrain.ts; npx tsc --noEmit + gezielte Tests grün; Commit M6-m11-render3d-water-zielbild: #<karte>. [lane #5] ",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:03:08Z",
+          "by": "build",
+          "text": "lane #19391 (m11-render3d-water-zielbild), Merge f23e8ac7"
+        }
+      ],
+      "created": "2026-11-29T12:03:06Z",
+      "updated": "2026-11-29T12:03:08Z"
+    },
+    {
+      "id": 20019,
+      "title": "m11-render3d-water-zielbild K3: Helle Uferkante (1-px-Saal, Schilf unangetastet)",
+      "description": "Abnahme: Ufer-/Schaumlinie hell und lesbar (heller 1-px-Saal an der Wasserkante in water.ts); Schilf-Term unangetastet; Water-Maske liefert Ufer-Band (bakeWaterMaskTexture); tsc + gezielte Tests grün; Commit mit #<karte>. [lane #5] ",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T12:03:08Z",
+          "by": "build",
+          "text": "lane #19392 (m11-render3d-water-zielbild), Merge f23e8ac7"
+        }
+      ],
+      "created": "2026-11-29T12:03:06Z",
+      "updated": "2026-11-29T12:03:08Z"
+    },
+    {
+      "id": 20020,
+      "title": "m11-render3d-water-zielbild K4: Spiegelung gekoppelt an Mondpfad (nachts dominant, tags abgeschwächt)",
+      "description": "Abnahme: Spiegelung/Glanz verknüpft mit dem gemergten Mondpfad (nachts dominant, tags via daynight-Kopplung abgeschwächt — MOON_PATH_DAWN_KEEP respektiert); tests/render3d-water-zielbild.test.ts mit >= 3 Pins; tsc + Tests grün; Commit mit #<karte>. [lane #5] ",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:03:08Z",
+          "by": "build",
+          "text": "lane #19393 (m11-render3d-water-zielbild), Merge f23e8ac7"
+        }
+      ],
+      "created": "2026-11-29T12:03:06Z",
+      "updated": "2026-11-29T12:03:08Z"
+    },
+    {
+      "id": 20021,
+      "title": "m11-render3d-water-zielbild K5: Abnahme — Kontaktbogen vs ZIELBILD, art-director >= 4/5, .lane-done",
+      "description": "Abnahme: Vorher/Nachher-Shots + Kontaktbogen in shots/abnahme/m11-water-zielbild-*; art-director-Note >= 4/5 (Laien-Regel 'gleiche Welt'); Probe rc=0, npm run build rc=0, 0 JS-Fehler; Lane-Doku + .lane-done committed. [lane #5] ",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:03:08Z",
+          "by": "build",
+          "text": "lane #19394 (m11-render3d-water-zielbild), Merge f23e8ac7"
+        }
+      ],
+      "created": "2026-11-29T12:03:06Z",
+      "updated": "2026-11-29T12:03:08Z"
     }
   ]
 }
