@@ -74,7 +74,8 @@ function rissMetrik(crack, size) {
   let kernPx = 0;
   let wide = 0; // >= 3 Kern-Nachbarn (2-3-px-Band, Pin der Struktur-Lane)
   let junction5 = 0; // >= 5 Kern-Nachbarn (auch glatte 2-px-Bänder)
-  let junction7 = 0; // >= 7 Kern-Nachbarn (echte Kreuzungen/verworrene Stellen)
+  let junction7 = 0; // >= 7 Kern-Nachbarn (Kreuzungen ODER 3-px-Band-Innenpixel)
+  let knot = 0; // 5x5-Umgebung zu >= 18/25 Kern: echtes Gewirr/Verknotung
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       if (!crack[y * size + x]) continue;
@@ -84,6 +85,10 @@ function rissMetrik(crack, size) {
       if (n >= 3) wide++;
       if (n >= 5) junction5++;
       if (n >= 7) junction7++;
+      let dense = 0;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) if (crack[at(x + dx, y + dy)]) dense++;
+      if (dense >= 18) knot++;
     }
   // Netzwerk-Verbund (Erhalt-Pin): größte 8-Nachbarn-Komponente.
   const seen = new Uint8Array(size * size);
@@ -117,6 +122,7 @@ function rissMetrik(crack, size) {
     wideAnteil: kernPx ? +(wide / kernPx).toFixed(4) : 0,
     junction5Anteil: kernPx ? +(junction5 / kernPx).toFixed(4) : 0,
     junction7Anteil: kernPx ? +(junction7 / kernPx).toFixed(4) : 0,
+    knotAnteil: kernPx ? +(knot / kernPx).toFixed(4) : 0,
     netzwerk: { components, largestShare: kernPx ? +(largest / kernPx).toFixed(3) : 0 },
   };
 }
@@ -338,7 +344,8 @@ function upscale4x(lum, size) {
 // ---------- Generator rein lesend ausführen (Muster struktur-probe) ----------
 
 async function loadGroundtex() {
-  const gtSrc = readFileSync(join(REPO, "src/worldgen/groundtex.ts"), "utf8");
+  const srcPath = arg("src", join(REPO, "src/worldgen/groundtex.ts"));
+  const gtSrc = readFileSync(srcPath, "utf8");
   const tmpDir = join(homedir(), "tmp/m11-worldgen-groundtex-feinschliff");
   mkdirSync(tmpDir, { recursive: true });
   const tmpJs = join(tmpDir, `groundtex-${LABEL}-${process.pid}.mjs`);
@@ -548,7 +555,56 @@ async function main() {
   result.shots.tex4x = join(EVID, `feinschliff-${LABEL}-tex4x.png`);
 
   if (SHOTS) await camShots();
-  finish();
+  else if (process.argv.includes("--sweep")) await sweep(gen);
+  else finish();
+}
+
+/**
+ * Tuning = Suchskript (Argus 27.11.): EIN Lauf mit festem Iterationslimit (12)
+ * über die Verzweigungs-Parameter, Auswahl nach Zielkorridor:
+ * knotAnteil minimal bei kernPx 5500-9000, wideAnteil >= 0.95, largestShare >= 0.6.
+ */
+async function sweep(gen) {
+  const base = readFileSync(join(REPO, "src/worldgen/groundtex.ts"), "utf8");
+  const S = 512;
+  const rows = [];
+  const grid = [];
+  for (const seeds of [10, 12, 14])
+    for (const chain of [0.7, 0.8])
+      for (const branch of [0.02, 0.03]) grid.push({ seeds, chain, branch });
+  const tmpDir = join(homedir(), "tmp/m11-worldgen-groundtex-feinschliff");
+  mkdirSync(tmpDir, { recursive: true });
+  for (const g of grid) {
+    let src = base;
+    const rep = (from, to) => {
+      if (!src.includes(from)) throw new Error(`Muster nicht gefunden: ${from}`);
+      src = src.replace(from, to);
+    };
+    rep("for (let i = 0; i < 14; i++)", `for (let i = 0; i < ${g.seeds}; i++)`);
+    rep("seed ^ 0x51a7) < 0.8", `seed ^ 0x51a7) < ${g.chain}`);
+    rep("seed ^ 0x777) < 0.03", `seed ^ 0x777) < ${g.branch}`);
+    rep("let budget = c.len + 2 * 70;", "let budget = c.len + 1 * 70;");
+    const tmpJs = join(tmpDir, `sweep-${process.pid}-${rows.length}.mjs`);
+    const js = (await require("vite").transformWithOxc(src, "groundtex.ts", { lang: "ts" })).code;
+    writeFileSync(tmpJs, js);
+    const mod = await import(tmpJs);
+    rmSync(tmpJs, { force: true });
+    const debug = { crack: new Uint8Array(S * S) };
+    mod.makeGroundTextureData(SEED, debug);
+    const m = rissMetrik(debug.crack, S);
+    const ok =
+      m.kernPx >= 5500 &&
+      m.kernPx <= 9000 &&
+      m.wideAnteil >= 0.95 &&
+      m.netzwerk.largestShare >= 0.6;
+    rows.push({ ...g, ...m, ok });
+    console.log(
+      `seeds=${g.seeds} chain=${g.chain} branch=${g.branch} kernPx=${m.kernPx} knot=${m.knotAnteil} j7=${m.junction7Anteil} largest=${m.netzwerk.largestShare} ok=${ok}`,
+    );
+  }
+  const best = rows.filter((r) => r.ok).sort((a, b) => a.knotAnteil - b.knotAnteil || b.kernPx - a.kernPx)[0];
+  console.log(`BEST: ${JSON.stringify(best)}`);
+  process.exit(0);
 }
 
 function finish() {

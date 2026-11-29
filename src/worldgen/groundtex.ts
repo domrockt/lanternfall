@@ -98,6 +98,10 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     });
   }
   const crack = new Float32Array(s * s); // 0 = kein Riss, 1 = Kern
+  // Feinschliff (a): Verzweigungsgrad deterministisch je Seed begrenzen —
+  // hartes globales Zweig-Budget je Kachel + kleinere Sub-Walk-Budgets.
+  // AD-Abnahme (Struktur-Lane, 4/5): "rechtes Netzwerk dicht verworfen".
+  let branchBudget = 14;
   // Alle Walk-Punkte (für die Verkettung zu verbundenen Netzwerken).
   const walkPts: number[] = [];
   // Stempel: setze alle Zellen im Umkreis r (mit Wrap) auf max(strength).
@@ -118,14 +122,14 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     // (Kette) statt isoliert — alle Kern-Punkte sind in walkPts gesammelt.
     let startX = c.x;
     let startY = c.y;
-    if (k > 0 && walkPts.length > 0 && hash2(k, 9, seed ^ 0x51a7) < 0.8) {
+    if (k > 0 && walkPts.length > 0 && hash2(k, 9, seed ^ 0x51a7) < 0.7) {
       const j = 2 * Math.floor(hash2(k, 10, seed ^ 0x51a7) * (walkPts.length / 2));
       startX = walkPts[j];
       startY = walkPts[j + 1];
     }
     type Sub = { x: number; y: number; dir: number; len: number };
     const queue: Sub[] = [{ x: startX, y: startY, dir: c.dir, len: c.len }];
-    let budget = c.len + 3 * 70; // harte Obergrenze für alle Sub-Walks dieses Kerns
+    let budget = c.len + 1 * 70; // kleinere Obergrenze: weniger dichte Verzweigung
     while (queue.length > 0 && budget > 0) {
       const w = queue.shift()!;
       let x = w.x;
@@ -140,8 +144,16 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
         const r = 1.0 + hash2(i >> 3, k + 20, seed ^ 0x51a9) * 0.5;
         stamp(x, y, r, 1);
         if ((i & 3) === 0) walkPts.push(x, y); // Sampling für die Verkettung
-        // Verzweigung: Sub-Walk wächst aus dem Kern (Netzwerk-Tiefe)
-        if (hash2(Math.round(x), Math.round(y), seed ^ 0x777) < 0.06 && queue.length < 3) {
+        // Verzweigung: Sub-Walk wächst aus dem Kern (Netzwerk-Tiefe) —
+        // Wahrscheinlichkeit halbiert (0.06 → 0.03), Queue 3 → 2, globales
+        // Zweig-Budget: das Netzwerk bleibt verbunden, verheddert sich aber
+        // nicht mehr (AD: "dicht verworfen").
+        if (
+          hash2(Math.round(x), Math.round(y), seed ^ 0x777) < 0.02 &&
+          queue.length < 2 &&
+          branchBudget > 0
+        ) {
+          branchBudget--;
           queue.push({
             x,
             y,
