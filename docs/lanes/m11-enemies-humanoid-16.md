@@ -132,7 +132,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 
 | Typ | 1. Pass | 2. Pass (Re-Render) | Endnote |
 |---|---|---|---|
-| bogzombie | FAIL 3/5 (Speckles, olivbraun fehlt, Profil-Gesicht) | offen | — |
+| bogzombie | 1. Pass FAIL 3/5 → **2. Pass 553f done** 03:43Z (255 s, Ist-px 263, Belege `~/games/.evidence/m11-enemies-humanoid-16/bogzombie-r2/`) | 2.-Pass-Abnahme läuft | — |
 | cultist | FAIL 3/5 (Profil-Gesicht, Fremdfarben, Speckles, Violett zu schwach) | offen | — |
 | knight | FAIL 2/5 (offener Helm statt Visor, Speckles, freischwebendes Händchen) | offen | — |
 | imp | FAIL 2/5 (Speckles, Flügel nicht gefaltet, Profil-Auge) | offen | — |
