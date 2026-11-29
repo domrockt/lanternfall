@@ -80,6 +80,17 @@ export function foamBaseAt(shoreDistance: number, waterCell: boolean): number {
   return clamp01(1 + shoreDistance / FOAM_BAND_M);
 }
 
+/**
+ * Atmende Schaum-Kante (JS-Spiegel zum Shader, K3): die Band-Breite folgt der
+ * Wellenphase — Kamm drückt das Band übers Wasser (bis +5 % über 1), Tal zieht
+ * es zum Ufer zurück. Deterministisch, 3 harte Stufen passieren downstream.
+ */
+export const FOAM_BREATH_BASE = 0.78;
+export const FOAM_BREATH = 0.3;
+export function foamDynamicAt(foamBase: number, wave: number): number {
+  return clamp01(foamBase * (FOAM_BREATH_BASE + FOAM_BREATH * wave));
+}
+
 /** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader, 0 bleibt +0). */
 export function depthAt(shoreDistance: number): number {
   const v = clamp01(-shoreDistance / DEEP_SCALE_M);
@@ -420,13 +431,17 @@ void main() {
 
   // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
   // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
-  // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1).
+  // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1). K3: die Band-Kante
+  // ATMET mit der Wellenphase — Wellenkamm (wave > 0) drückt das Band weiter
+  // übers Wasser, Wellental zieht es zum Ufer zurück (wandernd, wie die
+  // Oberfläche selbst). JS-Spiegel: foamDynamicAt.
   float macro = cellHash(floor(vWorld.xz * 0.5));
-  float edge = step(mix(0.45, 0.9, macro), foamBase);
+  float foamDyn = clamp(foamBase * (0.78 + 0.3 * wave), 0.0, 1.0);
+  float edge = step(mix(0.45, 0.9, macro), foamDyn);
   float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
   float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
   float foam = edge * gaps * (0.5 + 0.5 * arc);
-  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamBase;
+  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamDyn;
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
