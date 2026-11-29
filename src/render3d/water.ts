@@ -24,6 +24,7 @@ import * as THREE from "three";
 import { PAL } from "../palette";
 import type { WaterMask } from "../worldgen/water";
 import { WATER_LEVEL_M } from "../worldgen/terrain";
+import type { LightsRig } from "./lights"; // nur Typ-Konsum — lights.ts bleibt unangetastet
 
 /** Wasserlinie-Offset (Fläche liegt minimal über dem Terrain). */
 export const WATER_Y_OFFSET = 0.02;
@@ -42,6 +43,7 @@ export const WATER_LOOK_COLORS = {
   water: 6, // fogBlue — Basis-Wasser (wie worldfield uWaterCol)
   deep: 2, // night — dunkle Tiefe
   foam: 9, // paleMist — Schaum/Glanz
+  glint: 12, // candleWhite — Mond-Glanz / Laternen-Schimmer
 } as const;
 
 /** Schilf-Farben — ausschließlich Palette-Indizes (Test pinnt das). */
@@ -356,6 +358,9 @@ uniform vec3 uMist;
 uniform vec3 uWaterCol;
 uniform vec3 uDeepCol;
 uniform vec3 uFoamCol;
+uniform vec3 uGlintCol;
+uniform vec3 uLightDir;
+uniform vec3 uLanternPos;
 uniform float uTime;
 float cellHash(vec2 cell) {
   return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
@@ -383,6 +388,24 @@ void main() {
   foam += smoothstep(0.55, 0.9, blend) * (0.5 + 0.5 * arc); // hellster Saum am Ufer
   col = mix(col, uFoamCol, clamp(foam, 0.0, 1.0) * 0.85);
 
+  // Mond-Glanzstreifen (K3): Toon-Stufen aus dem Half-Vektor, Wellen-Normale
+  // perturbiert die Fläche → der Streifen wandert leicht mit den Wellenbändern
+  // (deterministisch in uTime). Nur auf offenem Wasser, damit Ufer lesbar bleibt.
+  vec3 nrm = normalize(vec3(
+    sin(vWorld.x * 0.9 + uTime * 0.7) * 0.06,
+    1.0,
+    cos(vWorld.z * 0.8 - uTime * 0.6) * 0.06));
+  vec3 vdir = normalize(uCamPos - vWorld);
+  vec3 h = normalize(normalize(uLightDir) + vdir);
+  float spec = dot(nrm, h);
+  float glint = spec > 0.985 ? 0.55 : (spec > 0.955 ? 0.28 : 0.0);
+  col += uGlintCol * glint * smoothstep(0.25, 0.6, depth) * (1.0 - clamp(foam, 0.0, 1.0));
+
+  // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher.
+  float lant = max(0.0, 1.0 - length(vWorld - uLanternPos) / 12.0) * 0.85;
+  col *= 1.0 + lant * 0.3;
+  col = mix(col, uGlintCol, lant * 0.1);
+
   // Distanznebel + Bodennebel-Schwaden wie worldfield.ts (§6.2).
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 120.0, 0.0, 1.0);
@@ -408,6 +431,14 @@ export interface WaterUniforms {
 }
 
 /**
+ * Mond-Lichtrichtung („zur Lampe hin“) aus dem LightsRig ablesen — lights.ts wird
+ * nur gelesen. Konvention wie worldfield.ts MOON_LIGHT_DIR: position − target.
+ */
+export function moonDirOf(rig: LightsRig): THREE.Vector3 {
+  return rig.moon.position.clone().sub(rig.moon.target.position).normalize();
+}
+
+/**
  * Wasser-Oberfläche für einen Masken-Ausschnitt (TerrainRing 3×3 = 96×96 m):
  * Geometrie über den Wasserzellen + Shader-Material (Wellen/Schaum/Tiefe).
  */
@@ -417,12 +448,17 @@ export class WaterSurface {
   readonly reedMesh: THREE.Mesh | null;
   readonly reedCount: number;
   readonly uniforms: WaterUniforms;
+  /** Licht-Uniforms (K3): Werte kommen vom Verbraucher (LightsRig nur gelesen). */
+  readonly uLightDir: { value: THREE.Vector3 };
+  readonly uLanternPos: { value: THREE.Vector3 };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture;
   private readonly material: THREE.ShaderMaterial;
 
   constructor(mask: WaterMask, mood?: { fog?: THREE.Vector3; mist?: THREE.Vector3 }) {
     this.maskTex = bakeWaterMaskTexture(mask);
+    this.uLightDir = { value: new THREE.Vector3(-14, 34, -10).normalize() }; // moonDir aus lights.ts-Aufbau
+    this.uLanternPos = { value: new THREE.Vector3(48, 1.7, 48) };
     this.uniforms = {
       uTime: { value: 0 },
       uCamPos: { value: new THREE.Vector3(48, 30, 130) },
@@ -440,6 +476,9 @@ export class WaterSurface {
         uWaterCol: { value: palVec(WATER_LOOK_COLORS.water) },
         uDeepCol: { value: palVec(WATER_LOOK_COLORS.deep) },
         uFoamCol: { value: palVec(WATER_LOOK_COLORS.foam) },
+        uGlintCol: { value: palVec(WATER_LOOK_COLORS.glint) },
+        uLightDir: this.uLightDir,
+        uLanternPos: this.uLanternPos,
       },
     });
     this.mesh = new THREE.Mesh(buildWaterGeometry(mask, WATER_LEVEL_M + WATER_Y_OFFSET), this.material);
@@ -455,6 +494,16 @@ export class WaterSurface {
       this.reedTex = null as unknown as THREE.DataTexture;
       this.reedMesh = null;
     }
+  }
+
+  /**
+   * Licht durchreichen (K3): Mond-Richtung + Laterne — NUR Konsum, lights.ts wird
+   * nicht geändert. moonDir = (moon.position − moon.target.position), normalisiert
+   * (im Probe/Main vom LightsRig abgelesen).
+   */
+  setLights(moonDir: THREE.Vector3, lanternPos?: THREE.Vector3): void {
+    this.uLightDir.value.copy(moonDir).normalize();
+    if (lanternPos) this.uLanternPos.value.copy(lanternPos);
   }
 
   /** Pro Frame: Zeit + Kamera (Nebel, Billboard-Ausrichtung) — Licht folgt in K3. */
