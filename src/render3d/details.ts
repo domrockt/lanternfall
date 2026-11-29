@@ -87,6 +87,11 @@ void main() {
   float h = iMeta.x;
   float dist = length(iPos.xyz - uCamPos);
   w *= 1.0 - clamp((dist - 30.0) / 60.0, 0.0, 0.6); // Distanz-Ausblendung
+  // Nah-Ring (art-director R2): Details im Fokusbereich (r < ~9 m) bis +35 %,
+  // damit Knochen (hell) und Pilzlicht an game-Distanz (14) herauslesbar sind.
+  float near = 1.0 + 0.35 * (1.0 - clamp(dist / 9.0, 0.0, 1.0));
+  w *= near;
+  h *= near;
   vec3 base = iPos.xyz;
   float cx = position.x; // Quad-Corner −0.5..0.5 (wie Preview aCorner.x)
   vec3 p;

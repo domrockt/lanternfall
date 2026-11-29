@@ -141,10 +141,11 @@ function walkableAt(chunk: ChunkTerrain, wx: number, wy: number): boolean {
  * Deterministische Detail-Platzierung für einen Chunk (jittertes Gitter je Typ).
  *
  * K2 (m11-render3d-ground-detail): Cluster-/Dichte-Variation statt
- * Gleichverteilung — ein grobes Cluster-Zellraster (≈ 3× Gitterzelle) moduliert
- * die Akzeptanz-Wahrscheinlichkeit je Gitterzelle: 15 % Kahle Stellen (0),
- * dichte Flecken bis ~1.95×, Mittel ≈ 0.9. Deterministisch (hash3, seed +
- * Rezept-ID), Gitterzellen bleiben disjunkt (Mindestabstand unverändert).
+ * Gleichverteilung — ein grobes Cluster-Zellraster (≈ 3× Gitterzelle, ≤ 8 m)
+ * moduliert die Akzeptanz-Wahrscheinlichkeit je Gitterzelle: 22 % Kahle
+ * Stellen (0), dichte Flecken bis ~2.7×, Mittel ≈ 1.0. Deterministisch
+ * (hash3, seed + Rezept-ID), Gitterzellen bleiben disjunkt
+ * → Mindestabstand unverändert.
  */
 export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: DetailSet): DetailInstance[] {
   const out: DetailInstance[] = [];
@@ -155,15 +156,18 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
     const gridN = Math.ceil(CHUNK_SIZE / cellSize);
     const p = Math.min(1, recipe.densityPerChunk / (gridN * gridN));
     const seedT = (seed ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
-    // Cluster-Dichtefeld: grobes Raster, Gewicht 0 (kahl) … ~1.95 (dicht).
-    const clusterCell = Math.max(2, Math.round(cellSize * 3));
+    // Cluster-Dichtefeld: grobes Raster, Gewicht 0 (kahl) … ~2.7 (dicht).
+    // art-director R2: Kontrast erhöht (kahl 15→22 %, Dichte-Spitze 1.95→2.7)
+    // und Cluster-Zellen auf ≤ 8 m begrenzt, damit Kahle Stellen/Dichteflecken
+    // im Kamera-Frustum gleichzeitig sichtbar werden.
+    const clusterCell = Math.min(8, Math.max(2, Math.round(cellSize * 3)));
     const clusterN = Math.ceil(CHUNK_SIZE / clusterCell);
     const seedC = (seedT ^ Math.imul(hashStr(`${recipe.id}/cluster`), 0x9e3779b1)) | 0;
     const weights = new Float64Array(clusterN * clusterN);
     for (let cj = 0; cj < clusterN; cj++) {
       for (let ci = 0; ci < clusterN; ci++) {
         const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
-        weights[cj * clusterN + ci] = u < 0.15 ? 0 : 0.35 + 1.6 * ((u - 0.15) / 0.85);
+        weights[cj * clusterN + ci] = u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78);
       }
     }
     for (let j = 0; j < gridN; j++) {
