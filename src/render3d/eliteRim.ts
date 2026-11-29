@@ -1121,8 +1121,26 @@ export function createMoonRim(scene: THREE.Object3D, options: MoonRimOptions = {
  * 2–4 px harte Kante + Falloff ≤ 4 px @1x ≈ 0.035 m @ 14 m (FOV 25°, 720 p). */
 export const MOON_RIM_SIL_BAND_M = 0.035;
 
+/** Welt-räumlicher Tiefen-Bias (m, K7-Abnahme Runde 2/3): Hull wird um diese
+ * Distanz nach hinten geschoben — vertiefte/gekippte Prop-Parts (Laterne:
+ * Glas-Paneel, Lamellen, Fuß) verdecken Hull-Übergriffe, die Silhouetten-Kante
+ * gegen den fernem Hintergrund bleibt. Muss GRÖSSER als der worst-case
+ * along-view-Excursion des Hulls sein (Bande/cos θ an streifenden Flächen,
+ * 0.035/cos ≈ bis 0.18 m — Runde 3: 0.06 m war zu klein, Laterne unverändert)
+ * und KLEINER als typische Hintergrund-Abstände an der Silhouetten-Kante
+ * (Boden hinter dem Fuß ≈ meterweit) → 0.25 m. */
+export const MOON_RIM_SIL_BIAS_M = 0.25;
+
+/** NDC-Bias je w aus dem Welt-Raum-Bias (m) und Kamera-Bereich —
+ * clip.z/w ∈ [-1,1] über [near,far] → Δz_clip = biasM·2/(far−near)·w. */
+export function moonRimSilBiasNdc(biasM: number, near = 0.5, far = 300): number {
+  const span = Math.max(far - near, 1e-6);
+  return (2 * biasM) / span;
+}
+
 const MOON_SIL_VERT = /* glsl */ `
 uniform float uBand;
+uniform float uDepthBias; // NDC-Tiefen-Bias je w (welt-räumlich: uBiasM·2/(far−near))
 varying vec3 vNormalW;
 varying vec3 vWorldW;
 void main() {
@@ -1135,6 +1153,14 @@ void main() {
   vNormalW = n;
   vWorldW = wp + n * uBand;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorldW, 1.0);
+  // K7-Abnahme Runde 2 (art-director Note 3): Hull-Nachbar-Parts schwingen an
+  // vertieften Part-Grenzen (Laterne: Glas-Paneel, Lamellen, Fuß) VOR die
+  // dortige Prop-Oberfläche — polygonOffset ist gegen ein geometrisches Delta
+  // (~Bandbreite) zu schwach. Der Bias schiebt das GESAMTE Hull welt-räumlich
+  // um uBiasM nach hinten: Prop-Pixel innerhalb uBiasM vor dem Hull verdecken
+  // es (Gewünschte Occlusion), die echte Silhouetten-Kante liegt gegen den
+  // FERNEN Hintergrund und bleibt unberührt.
+  gl_Position.z += uDepthBias * gl_Position.w;
 }
 `;
 
@@ -1233,6 +1259,9 @@ export class MoonRimSilLayer {
       uCamPos: { value: this.camPos },
       uFadeNear: { value: fade.near },
       uFadeFar: { value: fade.far },
+      // Welt-räumlicher Tiefen-Bias (K7-Abnahme Runde 2): NDC-Bias je w —
+      // update(camera) setzt ihn aus dem echten near/far der Kamera.
+      uDepthBias: { value: moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M) },
     };
     this.material = new THREE.ShaderMaterial({
       vertexShader: MOON_SIL_VERT,
@@ -1268,7 +1297,8 @@ export class MoonRimSilLayer {
 
   /**
    * Ein Frame: Uniforms aus den Parametern + Kamera schreiben (allokationsfrei).
-   * Ohne Kamera (Test-Pfad): Kameraposition Ursprung.
+   * Ohne Kamera (Test-Pfad): Kameraposition Ursprung, Bias aus Default-Bereich
+   * (0.5–300 m). Mit Kamera: Tiefen-Bias aus dem ECHTEN near/far.
    */
   update(camera?: THREE.Camera): void {
     const p = this.params;
@@ -1277,6 +1307,11 @@ export class MoonRimSilLayer {
     this.material.uniforms.uTopBias.value = p.topBias;
     if (camera) {
       this.camPos.setFromMatrixPosition(camera.matrixWorld);
+      const near = (camera as THREE.PerspectiveCamera).near;
+      const far = (camera as THREE.PerspectiveCamera).far;
+      if (typeof near === "number" && typeof far === "number" && far > near) {
+        this.material.uniforms.uDepthBias.value = moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M, near, far);
+      }
     } else {
       this.camPos.set(0, 0, 0);
     }
