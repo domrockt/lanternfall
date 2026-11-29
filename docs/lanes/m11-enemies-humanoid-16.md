@@ -43,6 +43,13 @@ Koordination 01:10Z: Versuch-1-Session war als Zombie noch aktiv und hatte culti
 den 11 s später eingereichten Duplikat 20261129-010543-knight-7a0b aus der Queue entfernt — ein Job bleibt aktiv.
 Belege cultist: `~/games/.evidence/m11-enemies-humanoid-16/cultist/` (Kopie 01:05:43Z).
 
+**Koordination 01:23Z (Versuch 1, Supervisor-Steer):** Die Versuch-1-Session lebt weiter; der Supervisor hat Versuch 1
+angewiesen, K2 (Submit-Disziplin) fertigzustellen. Versuch 1 übernimmt damit verbindlich weiter (statt Übertragung an
+Versuch 2). Abstimmung: Vor JEDEM Submit Queue-Check (keine Duplikate, analog knight-7a0b-Bereinigung), vor jedem Commit
+frisch lesen. Keine Rezept-Edits mehr (K2 = Submit-Disziplin); Re-Render-Termine (bogzombie v2, cultist v2) bleiben im
+2. Pass mit den bereits committeten Korrektur-Rezepten. Offen bei Übernahme: knight (läuft), dann imp, Rest je Familie,
+2. Pass, K3-Noten, K4-Doku.
+
 Ist-px-Drift (bekannter INFRA-Befund bestätigt): Request px:512 → Sheet 281 (bogzombie, `bogzombie.json` im done-Verzeichnis).
 Belege je Typ: `~/games/.evidence/m11-enemies-humanoid-16/<typ>/` (contact/preview/albedo/normal/result.json). GLBs bleiben in `~/.assetforge/done/<id>/`, nicht im Repo.
 
