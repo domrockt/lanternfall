@@ -1,0 +1,42 @@
+# Lane m11-render3d-hud-safe-banner — DONE (2026-11-29)
+
+Safe-Area-fähiges Boss-Banner + „KAEL"-Optik im 3D-HUD (Offene Punkte 1 + 4 der Lane
+m11-render3d-hud-boss-banner). Alle 5 Karten committed, eine Karte = ein Commit:
+
+- **#17911 K1 (b0cabb07) Vorher-Beleg:** top>0-Inset lässt die Evo-Hint-Zone in das
+  safe-blinde Boss-Banner wandern — 0-Überlappungs-AC bricht belegt (top=20: Platte 864 px²,
+  Bar 540 px²; top=47: Countdown 432 px²; auch mit Seiten-Inset 12). Evidenz:
+  `~/games/.evidence/m11-render3d-hud-safe-banner/k1-before.json`.
+- **#17912 K2 (59053a7b) Fix:** `bossBannerViewModel(width, boss, safe?)` safe-aware —
+  Banner-Kanten (Platte/Bar/Countdown/Blöcke) legen sich an `bossBannerTopOffset(safe)`
+  = denselben hud-core-topOff wie alle oberen Kern-Zonen; Relativgeometrie (und damit der
+  0-Überlappungs-AC) je Inset-Kombination erhalten. Legacy-Aufruf ohne safe byte-identisch
+  (stash-Vorher/Nachher-Diff leer: k2-legacy-before/after.json). `hudViewModelWithBoss`
+  leitet safe bewusst NICHT weiter — bestehender Vertrag „3D-HUD rendert safe=undefined"
+  bleibt gepinnt; safe-aware Pfad = direkter Aufruf + 3. Arg an `planHudOverlay`.
+- **#17913 K3 (dcb4566e) Optik:** `BOSS_TITLE_DY` 5 → 3 (art-director R3 FAIL 3,7 → R4
+  **PASS 4,7/5**: Tinte y 66–79 Device = oben 3/unten 2 logisch px, optische Zentrierung).
+  Kerning „KA|EL" im echten Glyph-Raster geprüft: uniform 1-px-Gaps, keine Kollision —
+  kein Fix nötig (k3-kerning.json). Abnahme-Shots 960×540 über echter 3D-Welt:
+  `shots/m11-render3d-hud-safe-banner-{announce,active}-960x540.png` (+ Kopien in .evidence).
+- **#17914 K4 (f618e1b3) Guard-Test** `tests/render3d-hud-safe-banner.test.ts`: 5 Tests —
+  0 Überlappungen je safe-Tripel (6 Tripel × 3 Phasen × 3 Breiten = 54 Kombis, auditHudOps
+  leer, Banner-Kanten exakt am topOff), Legacy-Bitgleich strukturell + op-identisch,
+  Platten-Zentrierung (vertikal 3/2, horizontal ±0,5 px), topOffset-Semantik, Kerning-Pin.
+- **#17915 K5:** diese Doku final + `.lane-done`.
+
+Verifikation: `npx tsc --noEmit` rc=0; render3d-hud-Suite 32/32 grün (safe-banner 5/5,
+boss-banner 14/14 UNVERÄNDERT, hud-bind 13/13); `npm run build` rc=0; Probe
+(m11-render3d-hudboss-probe) pass=true, 12/12 Kombis. Full-Suite unter Parallel-Last
+(load 38): 3275–3276/3277, wechselnde Last-Flakes in fremden Mess-Tests
+(render3d-fx-layer-Heap, sim-parity 30-s-Lauf), beide einzeln grün — kein
+hud.ts-Bezug, im Merge-Gate bei ruhiger Maschine erneut prüfbar.
+
+Grenzen: nur `src/render3d/hud.ts`, eigener Test, Lane-Doku, eigene Shots + eine begründete
+`.gitignore`-Whitelist-Zeile (`!shots/m11-render3d-hud-safe-banner-*`). `main.ts` und
+`tests/render3d-hud-boss-banner.test.ts` unberührt.
+
+Offene Punkte (geführt, NICHT hier gelöst): main.ts-Verkabelung des safe-aware Banners
+und des BossMirror gehört `m11-render3d-scene-abnahme`; Demo-Countdown (300-s-Zyklus)
+bleibt, echter Wert kommt aus der Sim; Feldnotiz art-director: Welt hinter dem HUD helles
+Tagesgrün statt Moor/Nacht (Welt-/Licht-Karte, nicht HUD).

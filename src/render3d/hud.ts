@@ -25,6 +25,9 @@
  * Name + HP-Block-Glyphen + Countdown) und Integration in planHudOverlay.
  * Die ECHTE Quelle ist der BossMirror aus m11-render3d-boss-sim-bind; die
  * Verkabelung in main.ts ist NICHT Teil dieser Lane.
+ *
+ * Lane m11-render3d-hud-safe-banner (K2): bossBannerViewModel ist
+ * safe-aware (bossBannerTopOffset, vertraglicher Legacy-Fallback bitgleich).
  */
 import { C, css } from "../palette";
 import { GLYPHS } from "../gfx/glyphs";
@@ -32,9 +35,12 @@ import type { AnchorBox, HudCoreState } from "../ui/hud-core";
 import {
   BOSS_NAME_PLATE_ALPHA,
   HUD_ICON_PITCH,
+  HUD_TOP_Y,
   bossBarGeometry,
   bossNamePlateRect,
 } from "../ui/hud-core";
+import type { SafeAreaInsets } from "../logic/safearea";
+import { hudTopMargin } from "../logic/safearea";
 import type { HudViewModel } from "../ui/hud";
 import { hudViewModel } from "../ui/hud";
 
@@ -157,10 +163,29 @@ export const BOSS_PLATE_Y = 30;
 export const BOSS_BAR_Y = 44;
 export const BOSS_COUNTDOWN_Y = 58;
 
+/**
+ * Safe-Area (Lane m11-render3d-hud-safe-banner K2): Bei `top > 0` verschiebt
+ * hud-core ALLE oberen Zonen um topOff = hudTopMargin(HUD_TOP_Y, top) - HUD_TOP_Y
+ * nach unten — die safe-blinde Platte (y 30 fix) wurde dann von der Evo-Hint-
+ * Zone (y 15+topOff..30+topOff) überlappt (K1-Beleg: 864 px² bei top=20). Der
+ * Fix legt die Banner-Kanten an dieselbe Verschiebung: Platte/Bar/Countdown
+ * wandern um denselben topOff, die Relativgeometrie (und damit der
+ * 0-Überlappungs-AC) bleibt exakt wie bei top=0. Seiten-/Boden-Insets sind
+ * ohne Einfluss auf die Y-Trennung (x-Überlappung Platte/Evo-Hint existiert
+ * schon bei top=0 und ist harmlos — der AC trennt über y). `safe = undefined`
+ * ODER top=0 → 0 (Legacy-Aufruf bitgleich, vertraglicher Fallback).
+ */
+export function bossBannerTopOffset(safe?: Partial<SafeAreaInsets>): number {
+  return hudTopMargin(HUD_TOP_Y, safe?.top ?? 0) - HUD_TOP_Y;
+}
+
 /** Banner-Maße (Reviewer-Befund: keine Inline-Offsets). */
 export const BOSS_PLATE_H = 12;
-/** Titel-Oberkante relativ zur Platte (Platte 12 hoch, Glyph 7 → 5 + 7 = 12). */
-export const BOSS_TITLE_DY = 5;
+/** Titel-Oberkante relativ zur Platte. 12-px-Platte, Glyph 7: DY 5 war
+ * bodenbündig (art-director R2); DY 4 = Margins 4:1 (art-director R3 FAIL:
+ * klebt an der Oberkante) → 3 = optische Zentrierung (oben 3/unten 2, typografisch
+ * ½ px über der geometrischen Mitte — korrekt für Cap-Text ohne Descender). */
+export const BOSS_TITLE_DY = 3;
 export const BOSS_BAR_H = 12;
 /** Block-Oberkante relativ zur Bar (Bar-Innenraum 1..11, Block 4 hoch). */
 export const BOSS_BLOCK_DY = 6;
@@ -191,16 +216,30 @@ export function bossCountdownSeconds(nextBossIn_s: number | undefined): number {
  * ausschließlich aus hud-core (bossBarGeometry/bossNamePlateRect); null, wenn
  * nichts zu zeigen ist (Phase none ohne Countdown-Feld). Der Countdown wird
  * nur gezeigt, wenn nextBossIn_s gesetzt ist — nie „IN 0S" erfinden.
+ *
+ * Safe-Area (K2, Lane m11-render3d-hud-safe-banner): Mit `safe` verschiebt
+ * sich der ganze Banner um `bossBannerTopOffset(safe)` nach unten — dieselbe
+ * Verschiebung wie die hud-core-Zonen (Evo-Hint, HP, XP), sodass die
+ * 0-Überlappungs-Relativgeometrie je Inset-Kombination erhalten bleibt
+ * (Guard-Test: tests/render3d-hud-safe-banner.test.ts). Vertraglicher
+ * Fallback: OHNE `safe` (undefined) ist der Aufruf BITGLEICH zum Stand vor
+ * K2 — der Legacy-Einstieg `hudViewModelWithBoss` leitet `safe` bewusst NICHT
+ * an den Banner weiter (bestehender Vertrag „3D-HUD rendert safe=undefined"
+ * bleibt gepinnt); der safe-aware Pfad ist der direkte Aufruf
+ * `bossBannerViewModel(w, state, safe)` + 3. Arg an `planHudOverlay`
+ * (Verkabelung: m11-render3d-scene-abnahme, main.ts bleibt hier unberührt).
  */
 export function bossBannerViewModel(
   width: number,
   boss: BossBannerFields | undefined,
+  safe?: Partial<SafeAreaInsets>,
 ): BossBannerViewModel | null {
   if (!boss) return null;
   if (boss.bossPhase === "none" && boss.nextBossIn_s === undefined) return null;
   const g = bossBarGeometry(width);
-  const plate: AnchorBox = { ...bossNamePlateRect(width), y: BOSS_PLATE_Y, h: BOSS_PLATE_H };
-  const barBox: AnchorBox = { x: g.left, y: BOSS_BAR_Y, w: g.barW, h: BOSS_BAR_H };
+  const dy = bossBannerTopOffset(safe);
+  const plate: AnchorBox = { ...bossNamePlateRect(width), y: BOSS_PLATE_Y + dy, h: BOSS_PLATE_H };
+  const barBox: AnchorBox = { x: g.left, y: BOSS_BAR_Y + dy, w: g.barW, h: BOSS_BAR_H };
   const name = (boss.bossName ?? "BOSS").toUpperCase();
   const count = bossCountdownSeconds(boss.nextBossIn_s);
 
@@ -211,7 +250,7 @@ export function bossBannerViewModel(
     const filled = Math.round(ratio * maxBlocks);
     const blocks = Array.from({ length: Math.max(0, Math.min(maxBlocks, filled)) }, (_, i) => ({
       x: g.fillX + i * (BOSS_BLOCK_W + BOSS_BLOCK_GAP),
-      y: BOSS_BAR_Y + BOSS_BLOCK_DY,
+      y: barBox.y + BOSS_BLOCK_DY,
       w: BOSS_BLOCK_W,
       h: 4,
       colorIndex: C.crimson,
@@ -245,8 +284,8 @@ export function bossBannerViewModel(
     countdown: showCountdown
       ? {
           text: countText,
-          box: { x: g.left, y: BOSS_COUNTDOWN_Y, w: g.barW, h: BOSS_COUNTDOWN_H },
-          y: BOSS_COUNTDOWN_Y,
+          box: { x: g.left, y: BOSS_COUNTDOWN_Y + dy, w: g.barW, h: BOSS_COUNTDOWN_H },
+          y: BOSS_COUNTDOWN_Y + dy,
           colorIndex: C.bone,
         }
       : null,
@@ -447,6 +486,13 @@ export function planHudOverlay(
  * plus Boss-Banner-Zusatz — der Einstiegspunkt für die spätere main.ts-
  * Verkabelung (BossMirror aus m11-render3d-boss-sim-bind; NICHT Teil dieser
  * Lane). planHudOverlay liest vm.boss automatisch mit.
+ *
+ * Safe-Area-Vertrag (K2, m11-render3d-hud-safe-banner): `safe` geht NUR an
+ * das Kern-ViewModel, NICHT an `bossBannerViewModel` — der Banner bleibt im
+ * Legacy-Einstieg safe-blind (bitgleich, bestehender Test gepinnt). Ein
+ * safe-aware Banner liefert der direkte Aufruf
+ * `bossBannerViewModel(width, state, safe)` als 3. Arg an `planHudOverlay`
+ * (0-Überlappungs-AC je Inset-Kombination: tests/render3d-hud-safe-banner.test.ts).
  */
 export interface HudViewModelWithBoss extends HudViewModel {
   boss: BossBannerViewModel | null;
