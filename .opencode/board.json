@@ -23403,27 +23403,38 @@
       "id": 15872,
       "title": "m11-sim-movement-bind K1: Run-Adapter an systems-movement.ts binden + Duplikat entfernen",
       "description": "Run.ts:14 bindet stepEnemyMovement an S1 src/sim/systems/enemyMovement.ts; S3-Kern src/sim/systems-movement.ts ist op-für-op identisch. Adapter an GENAU EINE Implementierung (systems-movement.ts) binden, Duplikat-Konstanten/Logik der zweiten Seite entfernen (S1-Dok Z.19/81, S2-Präzedenz). Kein Verhaltens-/Balance-Change; 20-Hz-Live-Takt (SIM_MAX_STEP) unangetastet. Abnahme: tsc rc=0, sim-movement + sim-enemy-movement Tests grün.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T00:04:36Z",
           "by": "build",
           "text": "doing → doing: K1 gestartet: Adapter-Bindung + Duplikat-Entfernung (Bindung an src/sim/systems-movement.ts, S1-Duplikatseite fliegt, Pin-Repoint begründet in Lane-Doku)."
+        },
+        {
+          "at": "2026-11-29T00:05:50Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Adapter an src/sim/systems-movement.ts gebunden, S1-Duplikat src/sim/systems/enemyMovement.ts entfernt, Pin tests/sim-enemy-movement.test.ts repointet. Tore: tsc rc=0, Suite 264/2818 0 fail, build rc=0. Commit a28622b1 (#15872)."
         }
       ],
       "created": "2026-11-29T00:03:24Z",
-      "updated": "2026-11-29T00:04:36Z"
+      "updated": "2026-11-29T00:05:50Z"
     },
     {
       "id": 15873,
       "title": "m11-sim-movement-bind K2: Bitgleichheits-Nachweis (Suite + Parity-Guard)",
       "description": "tests/sim-movement.test.ts (v1-Referenz-Parität) bleibt grün; tests/sim-parity-guard.test.ts (kurzer echter Parity-Lauf) exit 0; falls ein Pin die alte Datei pinnt, Repoint mit Begründung in der Lane-Doku. Abnahme: beide Test-Dateien 0 fail, Urteil + Belegpfad notiert.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:05:50Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Bitgleichheits-Nachweis (v1-Parität + Parity-Guard-Fixture)."
+        }
+      ],
       "created": "2026-11-29T00:03:24Z",
-      "updated": "2026-11-29T00:03:24Z"
+      "updated": "2026-11-29T00:05:50Z"
     },
     {
       "id": 15874,
