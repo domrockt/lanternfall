@@ -123,12 +123,13 @@ folgt später auf demselben Muster (Zeile „Schweber" — Hover-Bob ohne Flüge
    Überstand blendet gegen den hellen Himmel und schnappt beim Palette-Remap ins Moor-Grün.
 
 ## Offene Punkte
-- **Grüner Augen-Rand (nicht-blockierend, art-director „nachbessern", bat priorisieren):**
-  1-px-Olivrand an den vorstehenden Glow-Augen snapt nach marsh (bat 44 px, crow 31 px vs.
-  Wolf-Referenz 33 px). Am Rezept-Geometry-Offset nicht sauber lösbar — Fix gehört in den
-  Palette-Snap (emissive-adjaziente Kantenpixel auf die Warm-Rampe quantisieren) oder
-  Texel-Ausrichtung der Augenboxen; als eigene kleine Karte, nicht dringend. Bedarf ist
-  damit dokumentiert, kein Scope-Ausbau dieser Lane.
+- ~~**Grüner Augen-Rand**~~ **GELÖST (Lane m11-proc-anim-palette-snap-fix, 2026-11-29,
+  art-director PASS 5/5):** Der Olivrand war ein Palette-Snap-Defekt — emissive-adjazente
+  AA-Blends snappten ins Moor-Grün. Fix: Grün-gesnappte Glow-Nachbarn mit warm-dominantem
+  Vor-Snap-Wert (g−r ≤ 12) werden in den Probe-Skripten auf die Warm-Rampe umgebettet;
+  gemessen crow 27–31 → 0, bat 38–44 → 0 Grün-Pixel an Glow, Silhouetten bitgleich.
+  Details + Belege: docs/lanes/m11-proc-anim-palette-snap-fix.md und
+  ~/games/.evidence/m11-proc-anim-palette-snap-fix/.
 - Platzhalter-Primitive: Texturierung/Detail (32 Texel/m) ist eine spätere Asset-Karte,
   kein Rezept-Problem (wie beim Pilot).
 - `reaper_bat`, `harpy`, `imp` (restliche Flieger aus der Empfehlungstabelle) folgen auf
