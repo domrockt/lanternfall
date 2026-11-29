@@ -97,3 +97,33 @@ NACH diesem Fix belegen).
   verschoben.
 - Evidence (außerhalb des Repos): `~/games/.evidence/m11-render3d-billboard-scale-fix/`
   (probe-vorher.json, probe-vorher-with.png, probe-vorher-without.png).
+
+## Versuch 3 (2026-11-29 ~11:40Z): Lane-Stand verifiziert, hart geblockt, Lauf beendet
+
+- **Fix-Owner-Fortschritt:** Lane `m11-render3d-simsource-humanoid-spawn` (Dora)
+  hat den simSource-Fix committed: K1 `10fbdc46` (Befund bestätigt: 965
+  Passthrough-Verstösse, Tier-4 materialisiert nie), **K2 `356346ff`** (Fix:
+  `v.type[i] = defIndex === ENEMY_TYPE_NONE ? 0 : defIndex;` — jetzt simSource.ts
+  Z. 689; + Cap-Recycling/Bot-Turn), K3 `f5274038` (gepinnter Test 3/3, Vorher-Rot
+  belegt). Der Fix ist **noch nicht in `origin/main`** (Z. 639–641 dort
+  unverändert), Merge steht aus.
+- **Auswirkung auf diese Lane:** K2 (#19530) und K4 (#19532) bleiben `blocked` —
+  simSource.ts ist fremd geclaimed (claims.json), ein Mergen von main/andere
+  Branches ist mir per Lane-Regel verboten. Nach dem Merge gilt:
+  1. Gepinnten Vertragstest `tests/render3d-billboard-scale.test.ts` von
+     erwartetem Throw auf **positive Pins** umstellen (view.type==defIndex,
+     Skeleton → Block 18).
+  2. Nachher-Probe `scripts/m11-billboard-scale-probe.mjs` laufen lassen
+     (Nachher-JSON/PNG neben die Vorher-Belege in `~/games/.evidence/…`),
+     Abnahme-Shots `shots/abnahme/m11-billboard-scale-*`.
+  3. Merge-Hinweis bleibt: Kamera-Lane misst Zielbild-Bänder (Held 8–10 %,
+     Gegner 6–8 %) erst NACH diesem Fix.
+  Alternativ kann der Merge-Job die Nachher-Messung direkt auf gemergtem main
+  mit unserem Probe-Skript fahren (Skript ist committet, rc=0-Muster belegt).
+- **Verifikation Versuch 3:** tsc --noEmit rc=0; gezielte Suite
+  tests/render3d-billboard-scale.test.ts 3/3 grün (382 ms).
+- **Warum `.lane-done` trotz offener blocked-Karten:** Beide offenen Karten
+  hängen hart am fremden simSource-Fix mit klar benanntem Owner, dessen K2
+  bereits committed ist — ein weiterer Restart dieses Jobs kann an dem Blocker
+  nichts ändern und würde nur Zustand neu erkunden. Status, Nachfolge-Schritte
+  und Owner-Belege stehen oben und in den Karten-Notizen.
