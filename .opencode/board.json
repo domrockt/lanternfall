@@ -27199,10 +27199,16 @@
       "id": 17766,
       "title": "m11-coven-single-recipes K4: Abnahme + Lane-Doku + .lane-done",
       "description": "Lane m11-coven-single-recipes, Karte K4 (Owner: lead). art-director Note >= 4 je Subjekt (Kontaktbogen, Muss-Merkmale, Palette-Snap, chibi-Proportionen wie A1). Suite/tsc/build gruen. Probe-Skript-Shots (iGPU-Pflicht, WebGL-Renderer-String im Beleg, kein SwiftShader) nach ~/games/.evidence/m11-coven-single-recipes/ + Abnahme-Bilder shots/abnahme/. Lane-Doku docs/lanes/m11-coven-single-recipes.md final + .lane-done. Kennzahl: Lane misst nur eigenes Vorher/Nachher.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:31:42Z",
+          "by": "build",
+          "text": "todo → done: lane #17121, Merge 7c2e1368 (K4 art-director PASS 4,5/4/4; .lane-done bewusst NICHT nach main uebernommen)"
+        }
+      ],
       "created": "2026-11-29T05:30:34Z",
-      "updated": "2026-11-29T05:30:34Z"
+      "updated": "2026-11-29T05:31:42Z"
     }
   ]
 }
