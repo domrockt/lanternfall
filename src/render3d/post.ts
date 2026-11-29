@@ -158,10 +158,12 @@ export function glowChromaRestore(color: [number, number, number]): [number, num
  * alles Farbigere bleibt bitgleich, neutrales Grau bleibt exakt grau. Gepinnt
  * in tests/render3d-post-dim-glow.test.ts. */
 export function glowChromaFloor(color: [number, number, number]): [number, number, number] {
-  const l = lumaOf(color);
   const chroma = Math.max(color[0], color[1], color[2]) - Math.min(color[0], color[1], color[2]);
+  if (chroma === 0) return [color[0], color[1], color[2]]; // exakt grau: keine Richtung → unverändert
+  const l = lumaOf(color);
   const target = GLOW_CHROMA_FLOOR_TARGET * glowChromaKnee(l);
   const k = Math.max(Math.min(target / Math.max(chroma, 1e-4), GLOW_CHROMA_FLOOR_KMAX), 1);
+  if (k === 1) return [color[0], color[1], color[2]]; // bereits farbig genug: bitgleich
   return [l + (color[0] - l) * k, l + (color[1] - l) * k, l + (color[2] - l) * k];
 }
 
