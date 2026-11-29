@@ -56,3 +56,33 @@ um dunkle Nacht-Boden-Pixel in die gepinnte türkis-Familie (val ≥ 50) zu
 heben. → Karte 2 (Intensität/Falloff) datenbasiert tunen.
 
 Offen: K2 Tuning, K3 after-JSON, K4 Test/Doku/Shots.
+
+## Karte 2 — Intensität/Falloff datenbasiert (Sweep)
+
+Methode: Sweep-Skript (festes Limit, 3 Konfigurationen, je 1 Probe-Lauf unter
+flock) — `~/tmp/m11-render3d-pilz-punktlicht/sweep.mjs`, Ergebnis-Tabelle
+`~/games/.evidence/m11-render3d-pilz-punktlicht/pilz-sweep.json`. Ziel VOR der
+Messung: türkis Boden-Anteil nah ≥ 1.375 % (before 0.375 + 1.0 pp),
+near-white < 2 %, Draw-Calls unverändert.
+
+| Config | Intensität / Radius | Gain/Tint/Additiv | Boden nah % | near-white worst % | p95 ms | Calls |
+|---|---|---|---|---|---|---|
+| A **(gewählt)** | 4.5 / 5.0 | 1.1 / (0.6,1.3,1.2) / 0.32 | **1.392 ✓** | 1.18 ✓ | 0.2 | 9 |
+| B | 6.0 / 5.5 | 1.4 / (0.5,1.45,1.35) / 0.45 | 17.628 (FAIL, Überstrahlung) | 6.36 (>4-%-Grenze) | 0.2 | 9 |
+| C | 4.5 / 4.0 | 1.1 / (0.6,1.3,1.2) / 0.32 | 0.811 (Ziel verfehlt) | 1.13 | 0.2 | 9 |
+
+Finale after-Messung (`pilz-punktlicht-after.json`): türkis Boden nah
+**1.392 %** (+1.017 pp ggü. before ✓), boden-Still 2.221 %, near-white
+worst 1.18 % (< 4-%-Chaos-Grenze ✓), Draw-Calls 9 (unverändert ✓), p95
+0.4 ms, 3 Lichter aktiv, Renderer Mesa Intel RPL-S ✓, Determinismus ✓.
+
+Diagnose-Notiz (für die Sichtprüfung): bei Kamera-Distanz 11 m (Probe-Nah-Still)
+füllen die drei überlappenden 10-m-Lichtkreise das untere Bildfeld — der
+türkis-Anteil in der gepinnten Familie bleibt klein (1.4 %), der Rest ist
+entsättigte grüne Aufhellung. Diag-Lauf mit Radius 1.0 (Beleg
+`pilz-punktlicht-diag-r1.json`) zeigt: ohne relevante Falloff-Fläche
+verschwindet der türkis-Gewinn vollständig (0.375 %) — der Effekt ist also
+strikte an die Lichtkreise gebunden, kein globaler Tint. Offener Punkt für die
+art-director-Sichtprüfung (K4): Überlappung von Pilzlicht und Laternenpool am
+gleichen Ort (Probe-Framing) färbt den warmen Pool grünlich; im Spiel trivial,
+wenn der Held nicht auf dem Cluster steht.
