@@ -3,38 +3,46 @@
  *
  * PROBLEM (Abnahme A10, art-director): im Chaos (Minute-25-Dichte) verschwimmen
  * einzelne Gegnertypen; Elites sind im 3D-Proto nicht als gefährlich markiert.
- * Der 2D-Pfad (m10-elite-rim, gemergt) markiert Elites mit Amber-Rim (PAL 20).
- * Diese Ebene überträgt das Muster auf den 3D-Proto: JEDE lebende Elite-Instanz
- * bekommt einen dezenten kamera-zugewandten Additive-Glow, dessen Mitte vom
- * Gegner-Billboard überdeckt wird (Billboards zeichnen mit renderOrder 2 und
- * schreiben Tiefe; diese Ebene liegt mit renderOrder 1.5 DARUNTER und schreibt
- * KEINE Tiefe) — sichtbar bleibt nur der Rand um die Silhouette: Rim-Look,
- * Silhouette bleibt lesbar.
+ * Der 2D-Pfad (m10-elite-rim, gemergt) markiert Elites mit Amber-Rim. Diese
+ * Ebene überträgt das Muster auf den 3D-Proto:
+ *
+ * SILHOUETTEN-MODUS (primär, options.atlas gesetzt): je Elite wird DIESELBE
+ * Atlas-Zelle (Block/Frame/Facing wie das Billboard) als flach orange
+ * Silhouetten-Kopie gezeichnet — gleiche Plane-Ausrichtung wie billboards.ts
+ * (statische 180°-Y-Drehung, Ursprung am Fuß), aber 1.05× skaliert. Die
+ * alpha-getesteten Billboards (opake Liste, renderOrder 2) überdecken die
+ * Kopie; sichtbar bleibt ein 1.05-Band, das PIXELGENAU an der Sprite-Kontur
+ * hängt (2D-Muster „Vollumrandung der Silhouette“). Die Atlas-Zelle wird exakt
+ * wie im Billboard-Shader gesampelt (flipY/mx-Flip, ATLAS_COLS/ATLAS_DIRS).
+ *
+ * BAND-MODUS (Fallback ohne Atlas): kamera-zugewandtes Quad mit hartem
+ * Ringband (Screen-Pixel via fwidth) — haftet NICOT an der echten Kontur
+ * (Atlas-Zellen sind teils nicht gefüllt, z. B. Irrlicht obere Hälfte) und
+ * dient nur der Sichtbarkeit ohne Atlas-Anbindung.
  *
  * DATENQUELLE (K1-Befund): die SoA-Flags des S1-Kerns über `EnemyCoreArrays`
- * (src/sim/view.ts, typstark an `EnemySoA` gebunden) — `isEliteSlot` liest
- * `flags[i] & (alive | elite)`. BEWUSST NICHT der SimEventRing: der wird von
- * der FxLayer drainiert (Drain-Vertrag leert den Ring); ein zweiter Consumer
- * am selben Ring wäre eine Rennbedingung.
+ * (src/sim/view.ts) — `isEliteSlot` liest `flags[i] & (alive | elite)`. BEWUSST
+ * NICHT der SimEventRing: der wird von der FxLayer drainiert (Drain-Vertrag
+ * leert den Ring); ein zweiter Consumer wäre eine Rennbedingung.
  *
  * FARBTON/TTL-VERTRAG (K5 getestet):
- * - Farbe = `PAL[PAL.amber]` (0xffb84d, PAL 20) — EXAKT die 2D-Elite-Akzent-
- *   farbe, keine neue Farbe (Palettenregel).
- * - Fade-In `ELITE_RIM_FADE_IN_S` (0.12 s) beim Spawn, konstant solange die
- *   Elite lebt, Fade-Out über `ELITE_RIM_TTL_S` (0.30 s) nach Elite-Tod
- *   (TTL-Vertrag: danach ist der Slot FREI — keine Leichen-Instanzen, K4).
- * - Alpha je Slot = `eliteRimFadeIn(age) · eliteRimFadeOut(remaining)` — reine
- *   Funktionen, deterministisch (fixer Seed + feste dt-Folge → bitgleiche
- *   Markierung, K4).
+ * - Farbe = `PAL[C.flameBright]` (0xef9130, PAL 19, ORANGE) — art-director-
+ *   Korrektur K3: Amber kollidiert farblich mit den gelben Sprite-Augen.
+ * - Fade-In 0.12 s, konstant solange lebendig, Fade-Out-TTL 0.30 s nach
+ *   Elite-Tod (keine Leichen-Instanzen, K4).
+ * - 2-Stufen-Puls (0.78/1.0, langsam, KEIN Flackern) über dt-akkumulierte
+ *   Zeit — deterministisch bei fester dt-Folge (keine Wanduhr, kein RNG).
+ * - Intensitäts-Deckel 0.62 + Output-Clamp: der Kern bleibt Orange, akkumuliert
+ *   nicht nach Gelb-Weiß (Near-White-Korridor K3).
  *
  * KEINE ALLOKATION IM HOT PATH (Android-Regel): alle Slot-Arrays und
- * Instanz-Attribute sind im Konstruktor vorallokiert (Muster src/sim/events.ts
- * und src/render3d/fx.ts); `update` liest/schreibt nur. Bei 0 markierten
- * Elites ist die Instanz-Zahl 0 → kein Draw-Call.
+ * Instanz-Attribute sind im Konstruktor vorallokiert; `update` liest/schreibt
+ * nur. Bei 0 Elites ist die Instanz-Zahl 0 → kein Draw-Call.
  *
  * ANSCHLUSS (Folge-Karte, NICHT Teil dieser Lane): main.ts instanziiert nach
- * dem BillboardLayer `new EliteRimLayer(scene, source.simView.enemies)` und
- * ruft `rim.update(dt, camera)` im Frame. Diese Lane fasst main.ts NICHT an
+ * dem BillboardLayer `new EliteRimLayer(scene, source.simView.enemies,
+ * { atlas: <Billboard-Atlas>, frame: source.view.frame, facing: source.view.facing })`
+ * und ruft `rim.update(dt, camera)` im Frame. Diese Lane fasst main.ts NICHT an
  * (fremder Claim). Bekannte Lücke (K1, Bedarfsmeldung requests.md):
  * SimBindSource markiert Elite-Pakete heute NICHT (`elite: false` hart,
  * simSource.ts:335) — bis dahin meldet die Bind-Quelle 0 Elites; die Probe
@@ -48,10 +56,13 @@ import { C, PAL } from "../palette";
 import { ENEMY_FLAGS, ENEMY_SOA_CAPACITY } from "../sim/state";
 import type { EnemyCoreArrays } from "../sim/view";
 import { pxToM } from "../sim/units";
+import { ATLAS_COLS, ATLAS_DIRS } from "./sprites";
 import { heightNearest } from "./worldfield";
 
-/** Elite-Akzentfarbe = PAL 20 amber (SSOT Palette, identisch zum 2D-Pfad m10-elite-rim). */
-export const ELITE_RIM_COLOR = PAL[C.amber];
+/** Elite-Akzentfarbe = PAL 19 flameBright (Orange — art-director-Korrektur K3:
+ * Amber kollidiert farblich mit den gelben Augen der Sprites; Orange trennt
+ * die Gefahren-Markierung auf einen Blick. SSOT Palette.) */
+export const ELITE_RIM_COLOR = PAL[C.flameBright];
 
 /** Instanz-Kapazität (ein Slot je SoA-Slot — Pool-Deckel, wie BillboardLayer). */
 export const ELITE_RIM_CAPACITY = ENEMY_SOA_CAPACITY;
@@ -62,14 +73,29 @@ export const ELITE_RIM_FADE_IN_S = 0.12;
 export const ELITE_RIM_TTL_S = 0.3;
 
 /**
- * Glow-Quad-Größe relativ zur Gegner-Welthöhe (1 = exakt Sprite-Quadrat).
- * 1.6 → der Rand um die Silhouette ist sichtbar, die Mitte überdeckt das Sprite.
+ * Silhouetten-Skalierung relativ zur Billboard-Welthöhe — 1.10 heißt: das
+ * orange Band ragt ~5 % der Sprite-Höhe je Seite über die Kontur (≥ 2 Screen-px
+ * auch bei sub-pixel Sprite-Texels; art-director-Korrektur Runde 2).
  */
+export const ELITE_RIM_SIL_GAIN = 1.15;
+/** Basisintensität (art-director: ADD 0.5-0.7 + Output-Clamp — der Kern bleibt
+ * Orange, akkumuliert nicht nach Gelb-Weiß). */
+export const ELITE_RIM_INTENSITY = 0.7;
+/** Alpha-Mindestwert der Silhouetten-Kopie (art-director-Korrektur Runde 2:
+ * sub-pixel Sprite-Texels → Alpha-Test 0.5 frisst die Kontur; 0.15 erhält sie). */
+export const ELITE_RIM_ALPHA_MIN = 0.15;
+/** 2-Stufen-Puls (art-director: langsam, 2 Stufen, KEIN Flackern). */
+export const ELITE_RIM_PULSE_MIN = 0.85;
+export const ELITE_RIM_PULSE_HZ = 0.9;
+
+/** BAND-Fallback: Quad-Größe relativ zur Gegner-Welthöhe. */
 export const ELITE_RIM_SIZE_GAIN = 1.6;
-/** Glow-Mittelpunkt relativ zur Gegner-Welthöhe über dem Boden. */
+/** BAND-Fallback: Glow-Mittelpunkt relativ zur Gegner-Welthöhe über dem Boden. */
 export const ELITE_RIM_LIFT = 0.5;
-/** Basisintensität des Glows (Near-White-Hebel, Korridor K3: dezent). */
-export const ELITE_RIM_INTENSITY = 0.55;
+/** BAND-Fallback: Ring-Innenkante im Quad (d = 0 Mitte .. 1 Kante). */
+export const ELITE_RIM_BAND_INNER = 0.6;
+/** BAND-Fallback: Ringband-Breite in SCREEN-Pixeln (fwidth). */
+export const ELITE_RIM_BAND_PX = 2.5;
 
 /**
  * Welt-Höhe je Render-Typ (Index = Render-`type`, Atlas-Reihe 0/1/2 — gleiche
@@ -78,6 +104,16 @@ export const ELITE_RIM_INTENSITY = 0.55;
  * DEFAULT deckt die Render-Sicht-Typen 0..2 ab.
  */
 export const ELITE_RIM_TYPE_HEIGHT = [0.75, 1.1, 1.7] as const;
+
+/** Atlas-Anbindung (aus dem BillboardLayer übernehmen — bestehende API). */
+export interface EliteRimAtlas {
+  /** Die kombinierte Atlas-Textur des BillboardLayer (gleiche flipY-Einstellung). */
+  texture: THREE.Texture;
+  /** Blöcke pro Atlas-Kante (status.blocks). */
+  blocks: number;
+  /** Sim-/Render-Typ → Atlas-Block (billboardAtlas.blockForType). */
+  blockForType: (type: number) => number;
+}
 
 /**
  * Rein: ist Slot `i` eine LEBENDE Elite? (K1-Vertrag: alive UND elite im
@@ -117,46 +153,108 @@ export interface EliteRimMetrics {
   instances: number;
 }
 
-/* --- Shader: ein kamera-zugewandter Additive-Glow je Elite (1 Draw-Call) --- */
+/* --- Silhouetten-Shader (primär): Atlas-Zelle flach orange, 1.05× --- */
 
-const RIM_VERT = /* glsl */ `
+const SIL_VERT = /* glsl */ `
+attribute vec4 iPos;   // x, Fuss-Y, z, Groesse (m) — Groesse = Höhe · ELITE_RIM_SIL_GAIN
+attribute vec3 iData;  // block, frame, facing (wie aData in billboards.ts)
+attribute float iFade;
+varying vec2 vUv;
+varying vec3 vData;
+varying float vFade;
+void main() {
+  vUv = uv;
+  vData = iData;
+  vFade = iFade;
+  // Gleiche Billboard-Ausrichtung wie billboards.ts: statische 180°-Y-Drehung,
+  // Ursprung am Fuß (Kamera rotiert nie im Spiel).
+  vec3 p = iPos.xyz + vec3(-position.x, position.y, 0.0) * iPos.w;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const SIL_FRAG = /* glsl */ `
+precision highp float;
+uniform sampler2D uAtlas;
+uniform float uBlocks; // Blöcke pro Atlas-Kante
+uniform vec3 uColor;   // Elite-Akzentfarbe (PAL 19 flameBright, normalisiert)
+uniform float uIntensity;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vData;
+varying float vFade;
+void main() {
+  float block = vData.x;
+  float frame = vData.y;
+  float facing = vData.z;
+  // Exakt die Billboard-Sampling-Logik (billboards.ts): Reihe = facing mod 4,
+  // horizontaler Flip ab facing 4, flipY=false → v kippen.
+  float dir = mod(facing, ${ATLAS_DIRS}.0);
+  vec2 blockXY = vec2(mod(block, uBlocks), floor(block / uBlocks));
+  vec2 cellPx = blockXY * ${ATLAS_COLS}.0 + vec2(frame, dir);
+  float edge = uBlocks * ${ATLAS_COLS}.0;
+  float mx = facing >= 4.0 ? (1.0 - vUv.x) : vUv.x;
+  vec4 c = texture2D(uAtlas, cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge);
+  // Alpha-Mindestwert NUR für das Rim (0.15 statt Billboard-0.5): sub-pixel
+  // Sprite-Texels haben pro Screen-Pixel teils <50 % Coverage — der Alpha-
+  // Test würde die Kontur stückweise verwerfen (art-director-Diagnose R2a).
+  if (c.a < ${ELITE_RIM_ALPHA_MIN.toFixed(2)}) discard;
+  float pulse = mix(${ELITE_RIM_PULSE_MIN.toFixed(2)}, 1.0, step(0.5, fract(uTime * ${ELITE_RIM_PULSE_HZ.toFixed(2)})));
+  // Alpha-Deckel + Clamp: Orange bleibt Orange, akkumuliert nicht nach Weiß.
+  vec3 o = min(uColor * (vFade * uIntensity * pulse), vec3(1.0));
+  gl_FragColor = vec4(o, 1.0);     // AdditiveBlending: Beitrag = o
+}
+`;
+
+/* --- Band-Shader (Fallback ohne Atlas) --- */
+
+const BAND_VERT = /* glsl */ `
 attribute vec4 iPos;   // x, Fuss-Y, z, Kantenlaenge (m)
-attribute float iFade; // Alpha (Farbton/TTL-Vertrag)
+attribute float iFade;
 uniform vec3 uCamRight;
 uniform vec3 uCamUp;
-uniform vec3 uLift;    // (0, lift·size, 0) — Mittelpunkt-Offset je Instanz
+uniform vec3 uLift;
 varying vec2 vP;
 varying float vFade;
 void main() {
-  vP = vec2(position.x, position.y) * 2.0; // -1..1 über das Quad
+  vP = vec2(position.x, position.y) * 2.0;
   vFade = iFade;
   vec3 p = iPos.xyz + uLift * iPos.w + uCamRight * position.x * iPos.w + uCamUp * position.y * iPos.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
-const RIM_FRAG = /* glsl */ `
+const BAND_FRAG = /* glsl */ `
 precision highp float;
-uniform vec3 uColor;   // Elite-Akzentfarbe (PAL 20 amber, normalisiert)
+uniform vec3 uColor;
 uniform float uIntensity;
+uniform float uTime;
 varying vec2 vP;
 varying float vFade;
 void main() {
-  float d = length(vP);            // 0 Mitte .. 1 Kante
-  // RING-FALLOFF (K3-Korrektur aus Probe-Lauf 1): das Billboard ist opak und
-  // zeichnet VOR dem transparenten Rim — die Glow-Mitte läge AUF dem Sprite
-  // und würde die Silhouette überstrahlen (Probe: Elite-Zentrum Luma 3→236).
-  // Deshalb: Band an der Kante (dort liegt die Silhouette), Mitte ≈ 0 →
-  // sichtbar bleibt der Rand um die Silhouette = Rim-Look.
-  float band = smoothstep(0.40, 0.68, d) * (1.0 - smoothstep(0.88, 0.99, d));
-  vec3 c = uColor * (band * vFade * uIntensity);
-  gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
+  float d = length(vP);
+  // Hartes Ringband in SCREEN-Pixeln (fwidth): 1px-AA-Kanten, distanz- und
+  // größenunabhängig. Hinweis: ohne Atlas-Anbindung haftet das Band NICHT an
+  // der echten Sprite-Kontur (Zellen teils nicht gefüllt) — nur Fallback.
+  float w = max(fwidth(d), 1e-5);
+  float inner = ${ELITE_RIM_BAND_INNER.toFixed(2)};
+  float outer = inner + ${ELITE_RIM_BAND_PX.toFixed(2)} * w;
+  float band = smoothstep(inner - w, inner + w, d)
+             * (1.0 - smoothstep(outer - w, outer + w, d));
+  float pulse = mix(${ELITE_RIM_PULSE_MIN.toFixed(2)}, 1.0, step(0.5, fract(uTime * ${ELITE_RIM_PULSE_HZ.toFixed(2)})));
+  vec3 c = min(uColor * (band * vFade * uIntensity * pulse), vec3(1.0));
+  gl_FragColor = vec4(c, 1.0);
 }
 `;
 
-/** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path; Muster fx.ts). */
-function palTriple(hex: number): [number, number, number] {
-  return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+/** 0xRRGGBB → LINEAR-Triple (Modul-Init, kein Hot-Path; Muster billboards.ts:
+ * die Billboard-Shaders rechnen Palette mit pow 2.2 nach linear, der Post macht
+ * 1/2.2 — ohne diese Wandlung erscheint die Rim-Farbe als dunkles Braun). */
+function palTripleLinear(hex: number): [number, number, number] {
+  const s = ((hex >> 16) & 255) / 255;
+  const g = ((hex >> 8) & 255) / 255;
+  const b = (hex & 255) / 255;
+  return [Math.pow(s, 2.2), Math.pow(g, 2.2), Math.pow(b, 2.2)];
 }
 
 export interface EliteRimLayerOptions {
@@ -165,11 +263,23 @@ export interface EliteRimLayerOptions {
    * (Atlas-Reihe 0/1/2). Bind-Pfad: der Aufrufer mappt defIndex → Atlas-Reihe.
    */
   heightForType?: (type: number) => number;
+  /**
+   * Atlas-Anbindung für den SILHOUETTEN-Modus (primär): der Billboard-Atlas
+   * des BillboardLayer. Ohne Atlas läuft der BAND-Fallback.
+   */
+  atlas?: EliteRimAtlas;
+  /**
+   * Frame/Facing je Slot (Render-Sicht, mirrorRenderView). DEFAULT: die
+   * SoA-Felder — die sind im S1-Kern bewusst NICHT befüllt (ENEMY_FRAME_NONE),
+   * daher sollte der Bind-Pfad die Render-Sicht übergeben.
+   */
+  frame?: ArrayLike<number>;
+  facing?: ArrayLike<number>;
 }
 
 /**
  * Elite-Rim-Ebene: liest die SoA-Flags (nur LESEN) und hält je lebender Elite
- * einen Glow-Instanz-Slot. Siehe Datei-Kopf für Vertrag.
+ * eine Markierungs-Instanz. Siehe Datei-Kopf für Vertrag.
  */
 export class EliteRimLayer {
   readonly group = new THREE.Group();
@@ -185,14 +295,22 @@ export class EliteRimLayer {
   readonly remaining: Float32Array;
   /** Alpha beim Todeseintritt (Fade-Out startet kontinuierlich von hier). */
   private readonly fadeBase: Float32Array;
+  /** Puls-Zeit (dt-akkumuliert, deterministisch). */
+  private time = 0;
 
   private readonly core: EnemyCoreArrays;
   private readonly heightForType: (type: number) => number;
+  private readonly frame: ArrayLike<number>;
+  private readonly facing: ArrayLike<number>;
+  private readonly atlas: EliteRimAtlas | null;
 
   private readonly geo: THREE.InstancedBufferGeometry;
   private readonly mesh: THREE.Mesh;
   private readonly pos: THREE.InstancedBufferAttribute;
   private readonly fadeAttr: THREE.InstancedBufferAttribute;
+  private readonly data: THREE.InstancedBufferAttribute | null;
+  readonly silMode: boolean;
+
   private readonly uniforms: Record<string, THREE.IUniform>;
 
   // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
@@ -203,6 +321,9 @@ export class EliteRimLayer {
     this.core = core;
     this.heightForType = options.heightForType ?? ((t: number) =>
       ELITE_RIM_TYPE_HEIGHT[Math.min(Math.max(t, 0), ELITE_RIM_TYPE_HEIGHT.length - 1)]);
+    this.frame = options.frame ?? core.frame;
+    this.facing = options.facing ?? core.facing;
+    this.atlas = options.atlas ?? null;
 
     const cap = ELITE_RIM_CAPACITY;
     this.state = new Uint8Array(cap);
@@ -220,40 +341,62 @@ export class EliteRimLayer {
     this.fadeAttr = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
     this.geo.setAttribute("iPos", this.pos);
     this.geo.setAttribute("iFade", this.fadeAttr);
+
+    const color = palTripleLinear(ELITE_RIM_COLOR);
+    this.uniforms = {
+      uColor: { value: new THREE.Vector3(color[0], color[1], color[2]) },
+      uIntensity: { value: ELITE_RIM_INTENSITY },
+      uTime: { value: 0 },
+    };
+
+    if (options.atlas) {
+      // SILHOUETTEN-Modus (primär): Atlas-Zelle flach orange, 1.05×, gleiche
+      // Billboard-Ausrichtung → Band hängt pixelgenau an der Kontur.
+      this.silMode = true;
+      this.data = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+      this.geo.setAttribute("iData", this.data);
+      this.uniforms.uAtlas = { value: options.atlas.texture };
+      this.uniforms.uBlocks = { value: options.atlas.blocks };
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SIL_VERT,
+        fragmentShader: SIL_FRAG,
+        uniforms: this.uniforms,
+        // OPAKE Liste (transparent:false): das Rim (renderOrder 1.5) liegt VOR
+        // den alpha-getesteten Billboards (renderOrder 2, Tiefe schreibend),
+        // die die Kopie überdecken → sichtbar bleibt der Rand um die Kontur.
+        // AdditiveBlending + depthWrite:false funktionieren auch opak (GL-State).
+        transparent: false,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: true,
+      });
+      this.mesh = new THREE.Mesh(this.geo, mat);
+    } else {
+      // BAND-Fallback: kamera-zugewandtes Quad mit hartem Ringband.
+      this.silMode = false;
+      this.data = null;
+      this.uniforms.uCamRight = { value: this.camRight };
+      this.uniforms.uCamUp = { value: this.camUp };
+      this.uniforms.uLift = { value: new THREE.Vector3(0, ELITE_RIM_LIFT, 0) };
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: BAND_VERT,
+        fragmentShader: BAND_FRAG,
+        uniforms: this.uniforms,
+        transparent: false,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: true,
+      });
+      this.mesh = new THREE.Mesh(this.geo, mat);
+    }
+
     this.geo.instanceCount = 0;
     // index/position/uv sind dieselben Attribute wie in `base` — base.dispose()
     // löscht deren GL-Buffer, three legt sie lazy neu an (Muster fx.ts/details.ts).
     base.dispose();
-
-    const color = palTriple(ELITE_RIM_COLOR);
-    this.uniforms = {
-      uCamRight: { value: this.camRight },
-      uCamUp: { value: this.camUp },
-      uColor: { value: new THREE.Vector3(color[0], color[1], color[2]) },
-      uIntensity: { value: ELITE_RIM_INTENSITY },
-      uLift: { value: new THREE.Vector3(0, ELITE_RIM_LIFT, 0) },
-    };
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: RIM_VERT,
-      fragmentShader: RIM_FRAG,
-      uniforms: this.uniforms,
-      // OPAKE Liste (transparent:false): three rendert die opake Liste NACH
-      // renderOrder — das Rim (1.5) liegt damit VOR den alpha-getesteten
-      // Billboards (renderOrder 2, Tiefe schreibend), die die Glow-Mitte
-      // überdecken → sichtbar bleibt nur der Rand um die Silhouette (echter
-      // Rim). Probe-Lauf 2 (transparent:true) zeichnete das Rim ÜBER das
-      // Sprite (transparente Liste kommt zuletzt) und überstrahlte die Mitte.
-      // AdditiveBlending + depthWrite:false funktionieren auch in der
-      // opaken Liste (Blending ist reiner GL-State).
-      transparent: false,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false, // Rim schreibt KEINE Tiefe
-      depthTest: true,
-    });
-    this.mesh = new THREE.Mesh(this.geo, mat);
     this.mesh.frustumCulled = false;
     // UNTER den Billboards (renderOrder 2, Tiefe schreibend), ÜBER den
-    // Kontakt-Schatten (renderOrder 1): Sprite überdeckt die Glow-Mitte.
+    // Kontakt-Schatten (renderOrder 1).
     this.mesh.renderOrder = 1.5;
     this.group.add(this.mesh);
     scene.add(this.group);
@@ -262,12 +405,15 @@ export class EliteRimLayer {
   /**
    * Ein Frame: Slot-Zustände aus den SoA-Flags ableiten, Alter/TTL fortschreiben
    * und Instanz-Attribute kompakt schreiben (Slot-Ordnung = SoA-Ordnung →
-   * deterministisch). Allokationsfrei. `camera` optional (null → statische
-   * Einheits-Achsen — Test-Pfad ohne WebGL).
+   * deterministisch). Allokationsfrei. `camera` nur im BAND-Fallback nötig
+   * (null → statische Einheits-Achsen — Test-Pfad ohne WebGL).
    */
   update(dt: number, camera?: THREE.Camera): void {
     const core = this.core;
     const cap = ELITE_RIM_CAPACITY;
+    // Puls-Zeit dt-akkumuliert (deterministisch, keine Wanduhr)
+    this.time += dt;
+    this.uniforms.uTime.value = this.time;
     const count = core.count < cap ? core.count : cap;
     const flags = core.flags;
     const x = core.x;
@@ -311,17 +457,20 @@ export class EliteRimLayer {
     }
 
     // 2) Instanzen kompakt schreiben (Slots in SoA-Ordnung)
-    const camRight = this.camRight;
-    const camUp = this.camUp;
-    if (camera) {
-      camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
-      camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    } else {
-      camRight.set(1, 0, 0);
-      camUp.set(0, 1, 0);
+    if (!this.silMode) {
+      const camRight = this.camRight;
+      const camUp = this.camUp;
+      if (camera) {
+        camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      } else {
+        camRight.set(1, 0, 0);
+        camUp.set(0, 1, 0);
+      }
     }
     const pos = this.pos.array as Float32Array;
     const fadeArr = this.fadeAttr.array as Float32Array;
+    const data = this.data ? (this.data.array as Float32Array) : null;
     let k = 0;
     for (let i = 0; i < count; i++) {
       const s = state[i];
@@ -330,18 +479,29 @@ export class EliteRimLayer {
       const wz = pxToM(y[i]);
       const h = this.heightForType(type[i]);
       const gy = heightNearest(wx, wz);
-      const size = h * ELITE_RIM_SIZE_GAIN;
+      const size = this.silMode ? h * ELITE_RIM_SIL_GAIN : h * ELITE_RIM_SIZE_GAIN;
       const o = k * 4;
       pos[o] = wx;
       pos[o + 1] = gy;
       pos[o + 2] = wz;
       pos[o + 3] = size;
       fadeArr[k] = fade[i];
+      if (data) {
+        const d = k * 3;
+        // Clamp: S1-Kern führt frame/facing bewusst nicht (ENEMY_FRAME_NONE —
+        // negativ); ohne Render-Sicht-Anbindung sanauber auf 0 klemmen.
+        const fr = this.frame[i];
+        const fc = this.facing[i];
+        data[d] = this.atlas ? this.atlas.blockForType(type[i]) : 0;
+        data[d + 1] = fr > 0 ? fr : 0;
+        data[d + 2] = fc > 0 ? fc : 0;
+      }
       k++;
     }
     this.geo.instanceCount = k;
     this.pos.needsUpdate = true;
     this.fadeAttr.needsUpdate = true;
+    if (this.data) this.data.needsUpdate = true;
     this.metrics.active = active;
     this.metrics.fading = fading;
     this.metrics.instances = k;

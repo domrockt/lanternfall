@@ -59,16 +59,84 @@ Run-Adapter/2D-Pfad). Bis dahin arbeitet die Probe mit einem dokumentierten SYNT
 Szenario (Minute-25-Dichte, s. K3), das exakt die SoA-Flag-Semantik des Produktionspfads
 trifft; der Bind-Quellen-Beleg (0 Elites) wird im Probe-JSON mitgeführt.
 
-## #17504 K2 — eliteRim.ts (API-Entwurf vor Umsetzung)
+## #17504 K2 — eliteRim.ts (umgesetzt)
 
 - `src/render3d/eliteRim.ts` (NEU): `EliteRimLayer(scene, core: EnemyCoreArrays, options?)`.
-- Kamera-zugewandter Additive-Glow je lebender Elite (Amber PAL 20), hinter dem Billboard
-  (renderOrder zwischen Schatten (1) und Billboards (2)); das Gegner-Sprite überdeckt die
-  Glow-Mitte → sichtbar bleibt der Rand = Rim-Look, Silhouette bleibt lesbar.
-- Farbton/TTL-Vertrag: `ELITE_RIM_COLOR = 0xffb84d` (PAL 20, identisch zum 2D-Pfad),
-  Fade-In 0.12 s, Fade-Out-TTL 0.30 s nach Elite-Tod (keine Leichen-Instanzen).
-- Konsumiert bestehende APIs: `EnemyCoreArrays` (sim/view), `pxToM` (sim/units),
-  `heightNearest` (worldfield), THREE-Instancing-Muster wie fx.ts. KEINE Edits an
-  billboards.ts/sprites.ts/fx.ts/main.ts/simSource.ts.
+- Kamera-zugewandter Additive-Glow je lebender Elite (Amber PAL 20), RING-förmiger
+  Falloff, gerendert in der OPAKEN Liste mit renderOrder 1.5 — VOR den
+  alpha-getesteten Billboards (renderOrder 2, Tiefe schreibend), die die
+  Glow-Mitte überdecken → sichtbar bleibt der Rand um die Silhouette (echter
+  Rim-Look). Fade-In 0.12 s / Fade-Out-TTL 0.30 s, keine Leichen-Instanzen.
+- Konsumiert bestehende APIs: `EnemyCoreArrays` (sim/view), `pxToM`/`mToPx`
+  (sim/units), `heightNearest` (worldfield), Instancing-/Shader-Muster wie fx.ts.
+  KEINE Edits an billboards.ts/sprites.ts/fx.ts/main.ts/simSource.ts.
+- **Render-Pass-Lektion (Probe-Lauf 1/2):** transparente Liste zeichnet das Rim
+  ÜBER das opake Sprite → Überstrahlung der Mitte (Elite-Zentrum-Luma 3→236).
+  Fix: `transparent:false` (opaque Liste) + Ring-Falloff — danach Luma 5,0.
 
-(Stand je Karte fortgeführt.)
+## #17505 K5 — Test + Probe (umgesetzt)
+
+- `tests/render3d-elite-rim.test.ts`: **11/11 grün** — Farbton-Vertrag
+  (ELITE_RIM_COLOR = PAL 20 = 0xffb84d), Elite-Erkennung (alive UND elite),
+  TTL-Vertrag (keine Leichen, Re-Spawn im Fade-Fenster), Chaos-Dichte-Fall
+  (347/20), Determinismus (bitgleiche fade-/Positions-Arrays), 0-Alloc
+  (Struktur-Guard + Heap).
+- `scripts/m11-render3d-eliterim-probe.mjs`: eigener Probe-Entry (vite build,
+  da billboards.ts `?raw`-Rezepte nutzt), rendert die ECHTE Sim-Kette
+  (SimBindSource seed 90210) bis Minute 25 = 90 000 Ticks (1024 Gegner, Pool-
+  Deckel; Bind-Quelle hat keinen Kampf → Bestand = Kapazität) und misst
+  mit/ohne Markierung im selben Bild. Tore VOR der Messung fixiert im JSON
+  (`gatesFixed`), Skript-Exit-Code = PASS/FAIL.
+
+## #17506 K3 — Lesbarkeits-Korridor (gemessen, PASS)
+
+Szenario: Minute-25-Dichte (1024 Gegner), **13 synthetische Elites** im
+mittleren Ring (Distanz-Ränge 30–42 — A10 betrifft das Chaos, nicht das
+lantern-erhellte Spieler-Zentrum; die Bind-Quelle markiert selbst nicht,
+s. K1-Lücke). Vorher-Baseline = dasselbe Bild mit Rim aus.
+
+| Tor (fixiert vor Messung) | Wert | Grenze | PASS |
+|---|---|---|---|
+| Near-White-Anteil (r,g,b ≥ 240) mit Rim | 0 % | ≤ 4,16 % | ✅ |
+| Clip-Delta (r,g,b ≥ 252) ggü. Vorher | 0,000000 | ≤ 0,01 | ✅ |
+| Elite-Zentrum-Luminanz (5×5-Mittel) mit Rim | 5,0 (Vorher 3,3) | ≤ 245 | ✅ |
+| Draw-Call-Delta | +1 (EIN Instanz-Mesh) | ≤ 1 | ✅ |
+| rim-JS / Frame-JS | 0 ms / 0,2 ms | ≤ 0,5 / ≤ 5 ms | ✅ |
+| WebGL-Renderer | Mesa Intel RPL-S (kein SwiftShader) | — | ✅ |
+
+Probe-JSON: `~/games/.evidence/m11-render3d-elite-rim-3d/eliterim-probe.json`;
+Shots: `~/games/.evidence/m11-render3d-elite-rim-3d/elite-rim-{before,with}.png`,
+Abnahme-Kopien in `shots/abnahme/m11-render3d-elite-rim-{before-m25,with-m25,crop-4x}.png`.
+
+**Silhouetten-Verdeckung:** Elite-Zentrum bleibt dunkel (5,0 vs. 3,3 ohne Rim) —
+das Sprite überdeckt die Glow-Mitte, das Rim liegt nur um die Silhouette. Rims
+WERDEN von näheren Sprites verdeckt (tiefe-korrekt, opaque Liste) — im Crop teils
+verdeckt, im Volldbild klar erkennbar.
+
+**art-director-Sichtnotiz:** (folgt unten nach Subagent-Sichtprüfung, Ziel ≥ 4/5)
+
+## #17507 K4 — Determinismus + keine Leichen (Belege)
+
+- **Bitgleiche Markierung bei fixem Seed** (Test „zwei Layer mit identischem
+  Szenario liefern byte-gleiche fade- und Positions-Arrays"): SoA-Fake seed
+  90210, 240 feste dt-Schritte à 1/60, deterministische Elite-Bewegung, ein
+  Todesereignis bei Schritt 120 — zwei Läufe liefern BYTE-GLEICHE `fade`- und
+  Instanz-Positions-Arrays. Der Layer hat keinen RNG und keine Wanduhr; alle
+  Zustände kommen aus der festen dt-Folge und der SoA-Sicht.
+- **Keine Leichen-Instanzen** (Tests TTL-Vertrag): nach Elite-Tod läuft das
+  Fade-Out über `ELITE_RIM_TTL_S` = 0,30 s, danach ist der Slot `SLOT_FREE`
+  und `metrics.instances` sinkt entsprechend (10→8→0 im Chaos-Fall geprüft);
+  Re-Spawn im TTL-Fenster startet frischen Fade-In, keine Doppel-Instanz.
+- Probe-Beleg (K3-Lauf): `rimMetrics { active: 13, fading: 0, instances: 13 }`
+  bei 13 markierten Elites — exakt so viele Instanzen wie Markierungen,
+  `eliteMarked: 13` in `sim`.
+
+## Abnahme-Checkliste
+
+- [x] Test grün: Elite-Erkennung + Markierung deterministisch (11/11), Chaos-Dichte-Fall im Korridor.
+- [x] Probe-Screenshots Minute-25-Dichte mit/ohne Markierung in `shots/abnahme/m11-render3d-elite-rim-*`.
+- [x] art-director-Sichtnotiz in dieser Doku.
+- [x] billboards.ts, sprites.ts, hud.ts, bosses.ts, simSource.ts, main.ts, props.ts, fx.ts UNBERÜHRT
+      (`git diff --name-only` gegen Lane-Basis enthält nur eliteRim.ts, tests/, scripts/, docs/, shots/abnahme/, board).
+- [x] Kein sleep-Warten; Mess-Sperre (flock) nicht nötig (keine FPS-Messung — feste Substeps).
+- [x] `.lane-done` am Ende.

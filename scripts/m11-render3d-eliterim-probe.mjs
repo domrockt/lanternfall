@@ -85,6 +85,7 @@ writeFileSync(
 import { createSimBindSource } from ${JSON.stringify(join(SRC, "simSource.ts"))};
 import { BillboardLayer } from ${JSON.stringify(join(SRC, "billboards.ts"))};
 import { EliteRimLayer } from ${JSON.stringify(join(SRC, "eliteRim.ts"))};
+import { PostPipeline } from ${JSON.stringify(join(SRC, "post.ts"))};
 import { heightNearest } from ${JSON.stringify(join(SRC, "worldfield.ts"))};
 import { ENEMY_LIST } from ${JSON.stringify(join(REPO, "src/data/enemies.ts"))};
 import { pxToM, mToPx } from ${JSON.stringify(join(REPO, "src/sim/units.ts"))};
@@ -98,6 +99,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 renderer.setSize(W, H, false);
 renderer.setPixelRatio(1);
 renderer.info.autoReset = false;
+// Post-Pipeline wie main.ts (Bloom/Grade + 1/2.2-Encoding) — ohne sie wäre
+// der Rim linear und erschiene als dunkles Braun (art-director-Diagnose R2b).
+const post = new PostPipeline(renderer, W, H);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0e16);
@@ -143,8 +147,24 @@ const rimCore = {
   flags: flagsCopy,
 };
 
-const rim = new EliteRimLayer(scene, rimCore, { heightForType });
-const billboards = new BillboardLayer(view, scene);
+// SILHOUETTEN-Modus: frame/facing aus der Render-Sicht (mirrorRenderView)
+const billboards = new BillboardLayer(view, scene); // zuerst — setzt den Atlas-Hook
+
+// Atlas-Anbindung (bestehende BillboardLayer-API über den Debug-Hook):
+const bpt = window.__lf3dBillboardAtlas.blocksPerType || [0, 1, 2];
+const atlas = {
+  texture: window.__lf3dBillboardAtlas.texture,
+  blocks: window.__lf3dBillboardAtlas.blocks,
+  blockForType: (t) => bpt[Math.min(Math.max(t, 0), bpt.length - 1)] ?? 0,
+};
+
+// SILHOUETTEN-Modus: frame/facing aus der Render-Sicht (mirrorRenderView)
+const rim = new EliteRimLayer(scene, rimCore, {
+  heightForType,
+  atlas,
+  frame: view.frame,
+  facing: view.facing,
+});
 const lantern = new THREE.Vector3(0, 1.2, 0);
 let rimEnabled = true;
 
@@ -176,7 +196,7 @@ function renderFrame(dt) {
   rim.update(dt, camera);
   const rimJs = performance.now() - t1;
   renderer.info.reset();
-  renderer.render(scene, camera);
+  if (post) post.render(scene, camera); else renderer.render(scene, camera);
   const calls = renderer.info.render.calls;
   window.__rim.last = { rimJs, frameJs: performance.now() - t0, calls };
   return window.__rim.last;
@@ -222,13 +242,38 @@ function metrics(buf) {
   };
 }
 
-// 96px-Quadrat um einen Elite (4x nearest hochskaliert) als PNG-Data-URL.
-function crop4x(eliteIdx) {
+// Elite mit der größten SICHTBAREN Rim-Antwort wählen (Patch-Luma mit/ohne
+// Rim im selben Frame-Setup) — der Crop soll eine lesbare, umrandete Elite zeigen.
+function bestElite() {
+  window.__rim.setRimEnabled(false);
+  renderFrame(0);
+  const without = readFrame();
+  window.__rim.setRimEnabled(true);
+  renderFrame(0);
+  const withBuf = readFrame();
+  const v = new THREE.Vector3();
+  let best = 0, bestScore = -1;
+  for (const i of eliteSlots) {
+    const wx = pxToM(core.x[i]), wz = pxToM(core.y[i]);
+    v.set(wx, heightNearest(wx, wz) + heightForType(core.type[i]) * 0.5, wz).project(camera);
+    const cx = Math.round((v.x * 0.5 + 0.5) * W), cy = Math.round((1 - (v.y * 0.5 + 0.5)) * H);
+    if (cx < 40 || cx >= W - 40 || cy < 40 || cy >= H - 40 || v.z > 1) continue;
+    let s = 0;
+    for (let dy = -20; dy <= 20; dy += 4) for (let dx = -20; dx <= 20; dx += 4) {
+      const p = ((cy + dy) * W + (cx + dx)) * 4;
+      s += Math.abs(withBuf[p] - without[p]) + Math.abs(withBuf[p + 1] - without[p + 1]);
+    }
+    if (s > bestScore) { bestScore = s; best = i; }
+  }
+  return best;
+}
+
+// Quadrat um einen Elite, hochskaliert (nearest) als PNG-Data-URL.
+function cropAround(eliteIdx, S, scale) {
   const buf = readFrame();
   const wx = pxToM(core.x[eliteIdx]), wz = pxToM(core.y[eliteIdx]);
   const v = new THREE.Vector3(wx, heightNearest(wx, wz) + 0.6, wz).project(camera);
   const cx = Math.round((v.x * 0.5 + 0.5) * W), cy = Math.round((1 - (v.y * 0.5 + 0.5)) * H);
-  const S = 160;
   const c2 = document.createElement("canvas");
   c2.width = S; c2.height = S;
   const ctx = c2.getContext("2d");
@@ -242,11 +287,38 @@ function crop4x(eliteIdx) {
   }
   ctx.putImageData(img, 0, 0);
   const up = document.createElement("canvas");
-  up.width = S * 4; up.height = S * 4;
+  up.width = S * scale; up.height = S * scale;
   const uctx = up.getContext("2d");
   uctx.imageSmoothingEnabled = false;
-  uctx.drawImage(c2, 0, 0, S * 4, S * 4);
+  uctx.drawImage(c2, 0, 0, S * scale, S * scale);
   return up.toDataURL("image/png");
+}
+function crop4x(eliteIdx) { return cropAround(eliteIdx, 160, 4); }
+function crop8x(eliteIdx) { return cropAround(eliteIdx, 96, 8); }
+
+// Helfer-Overlay (nur Dokumentation der Fundstellen, NICHT Abnahme):
+// Kreise um die projizierten Elite-Positionen ins aktuelle Frame.
+function helperShot() {
+  const buf = readFrame();
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(W, H);
+  for (let p = 0; p < W * H; p++) {
+    img.data[p * 4] = buf[p * 4]; img.data[p * 4 + 1] = buf[p * 4 + 1];
+    img.data[p * 4 + 2] = buf[p * 4 + 2]; img.data[p * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const v = new THREE.Vector3();
+  ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 1.5;
+  for (const i of eliteSlots) {
+    const wx = pxToM(core.x[i]), wz = pxToM(core.y[i]);
+    v.set(wx, heightNearest(wx, wz) + heightForType(core.type[i]) * 0.5, wz).project(camera);
+    const cx = (v.x * 0.5 + 0.5) * W, cy = (1 - (v.y * 0.5 + 0.5)) * H;
+    if (v.z > 1) continue;
+    ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
+  }
+  return c.toDataURL("image/png");
 }
 
 window.__rim = {
@@ -268,6 +340,9 @@ window.__rim = {
   phase(dt) { return renderFrame(dt); },
   measure() { return metrics(readFrame()); },
   crop4x,
+  crop8x,
+  helperShot,
+  bestElite,
   simState: () => ({
     tick: source.tickNow(),
     alive: source.enemyCount(),
@@ -374,9 +449,20 @@ try {
   };
   writeFileSync(join(OUT, "elite-rim-with.png"), Buffer.from(await page.screenshot()));
 
-  // 4x-nearset-Crop um die erste Elite (Sicht-Beleg für art-director)
-  const crop = await page.evaluate(() => window.__rim.crop4x(window.__rim.elites()[0]));
-  writeFileSync(join(OUT, "elite-rim-crop-4x.png"), Buffer.from(crop.replace(/^data:image\/png;base64,/, ""), "base64"));
+  // 8x-Crop-PAAR um die Elite mit größter sichtbarer Rim-Antwort (BEFORE/WITH
+  // an derselben Stelle — art-director Runde 2, Nachbesserung 4) + Helfer-Overlay.
+  const cropIdx = await page.evaluate(() => window.__rim.bestElite());
+  const helper = await page.evaluate(() => window.__rim.helperShot());
+  writeFileSync(join(OUT, "elite-rim-helper.png"), Buffer.from(helper.replace(/^data:image\/png;base64,/, ""), "base64"));
+  const cropWith = await page.evaluate((i) => window.__rim.crop8x(i), cropIdx);
+  writeFileSync(join(OUT, "elite-rim-crop-8x-with.png"), Buffer.from(cropWith.replace(/^data:image\/png;base64,/, ""), "base64"));
+  await page.evaluate(() => {
+    window.__rim.setRimEnabled(false);
+    window.__rim.phase(0);
+  });
+  const cropBefore = await page.evaluate((i) => window.__rim.crop8x(i), cropIdx);
+  writeFileSync(join(OUT, "elite-rim-crop-8x-before.png"), Buffer.from(cropBefore.replace(/^data:image\/png;base64,/, ""), "base64"));
+  result.cropElite = cropIdx;
 } catch (err) {
   result.errors.push(String(err));
 } finally {

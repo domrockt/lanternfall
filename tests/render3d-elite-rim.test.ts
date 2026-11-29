@@ -91,10 +91,10 @@ function makeFakeCore(count: number, eliteCount: number, seed = 1337): FakeCore 
 }
 
 describe("K2 Farbton-Vertrag", () => {
-  it("ELITE_RIM_COLOR = PAL 20 amber (0xffb84d) — identisch zum 2D-Pfad m10-elite-rim", () => {
-    expect(C.amber).toBe(20);
-    expect(PAL[C.amber]).toBe(0xffb84d);
-    expect(ELITE_RIM_COLOR).toBe(0xffb84d);
+  it("ELITE_RIM_COLOR = PAL 19 flameBright (0xef9130, Orange) — art-director-Korrektur: Amber kollidiert mit den gelben Augen", () => {
+    expect(C.flameBright).toBe(19);
+    expect(PAL[C.flameBright]).toBe(0xef9130);
+    expect(ELITE_RIM_COLOR).toBe(0xef9130);
   });
 
   it("TTL-Vertrag-Konstanten: Fade-In < TTL, Intensität/Größe im dezenten Rahmen", () => {
