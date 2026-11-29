@@ -31,29 +31,25 @@ laut requests.md 06:1xZ):
 - Silhouetten-Beschreibungen unverändert aus a4787aae übernommen (bereits v1-identisch: crown fused,
   no separate or dangling objects, three distinct shading tones, no speckles).
 
-## K2 — Schmiede-Submit moor_queen
+## K2 — Schmiede-Submit moor_queen (abgeschlossen als Befund: B1 empirisch bestätigt)
 
-- Rezept (gehärtet, advanced `cleanup:"rebuild"` + `surface_maps:false`): submit 05:33Z →
-  **Job `20261129-053303-boss-moor-queen-887c`, status done in 260 s** (rigged 65 s — der
-  Vierbeiner hat geriggt, B1-Risiko trat nicht ein). Kein Run-Error, kein zweiter Submit.
-- Gestaffelt: Queue hinter banshee (humanoid-r2-Lane), EIN eigener Job aktiv.
-- Belege: `~/games/.evidence/m11-assets-boss-bridge/` (concept, contact, preview, result,
-  v1-Ref 4×: `v1-ref-moor_queen-4x.png`).
-- Eigene Sichtprüfung (Kontakt 4×, v1-Ref daneben): ① plumper breiter Kröten-Körper ✔
-  (Vierbeiner-Silhouette trotz Biped-Sorge), ② goldene Krone ✔, ③ Grinser-Maul mit Zähnen +
-  Stummelbeine ✔. 8/8 Richtungen konsistent; der blassere seitliche Anhang in Dir 0/7 ist der
-  Arm des Walk-Cycles (Detail-Crop geprüft), kein Fremdobjekt. Weiße Marmorierung/Speckle auf
-  dem Rücken = bekannter Finish-Pass-Defekt → deterministische Debt-Pixel-Stufe (despeckle) +
-  96²-Downscale in K4.
-- art-director Runde 1 (Job 887c): **FAIL, Note 2/5** — Vorder-Reihen 0–1/6–7 gut (birnenförmiger
-  Körper, Zähneband, Krone, Stummelbeine, 64/64 Zellen gleicher Charakter, keine Fremdobjekte),
-  aber **Rück-Reihen 2–5 als Kegel-/Geist-Silhouette** (spitz zulaufender Körper, keine
-  Hüftpartie/Schenkel, Krone von hinten glatter Kegel) — Rig/Modell-Defekt, überlebt 96 px.
-  Korrekturen laut art-director in Rezept v2 eingearbeitet: hips wider than shoulders ausdrücklich,
-  „no taper-to-a-point body, no cone silhouette from the rear, no tail, no lizard profile“,
-  Kronen-Zacken als von hinten lesbarer Ring, sitzende Kröten-Haltung. Re-Roll als neuer
-  Submit nach K3 (EIN-Job-Regel), kein Run-Error-Fall („kein zweiter Submit“ gilt nur für
-  Run-Errors, Befund wird dokumentiert).
+Zwei Datenpunkte, danach Stopp (Briefing-Regel „kein zweiter Submit bei Run-Error — Befund
+melden“; Stop-Regel 3×):
+
+| Versuch | Job | Ergebnis |
+|---|---|---|
+| R1: a4787aae-Rezept + `cleanup:rebuild`, `surface_maps:false` | `20261129-053303-boss-moor-queen-887c`, done 260 s | **art-director FAIL 2/5**: Reihen 0–1/6–7 gut (Krone, Zähneband, Stummelbeine, 64/64 gleicher Charakter), aber Rück-Reihen 2–5 als Kegel-/Geist-Silhouette ohne Hüftpartie/Schenkel — das Rig hat die Kröte biped-artig hochgestellt |
+| R2: Rezept v2 (Hüften breiter als Schultern, sitzende Haltung, „no cone from rear“, Kronen-Zacken als Ring) | `20261129-054910-boss-moor-queen-4765`, **Run-Error NOT_ANIMATED** | Worker-Meldung: „Preset moves are for humanoids only — four-legged creatures can be rigged, **not animated**“ → korrekte Kröten-Geometrie ist mit dem Auto-Rig **nicht animierbar**, kein 8-Frame-Sheet möglich |
+
+**Befund (schärft B1 aus m11-assets-bosses):** Die Schmiede kann moor_queen nicht mit Note ≥ 4
+produzieren — die beiden Versuche spannen die Grenze auf: animierbar ⇒ Biped-Geometrie ⇒ Heck-
+Silhouette zerstört; echte Kröten-Vierbeiner-Geometrie ⇒ kein Walk-Preset ⇒ kein Sheet. Der
+R1-Atlas (887c) wird **nicht ausgeliefert** (Austausch nur bei art-director-PASS);
+public/v2/bosses/moor_queen/ ist auf den v1-Silhouetten-Übergang zurückgesetzt (Stand c93dea8f).
+Belege: `~/games/.evidence/m11-assets-boss-bridge/` (contact-src, atlas-moor-768.png, v1-Ref,
+result-JSONs). Optionen an Dom: a) Blender-Hand-Animation des gerigten Modells (4765-Rigging-Pfad),
+b) Tier-Rig/Preset in AssetFurnace, c) v1-Sprite bleibt Billboard (Status quo, loader-seitig
+ohne Aufwand spielbar).
 
 ## K3 — Schmiede-Submit bell_golem
 

@@ -2,5 +2,5 @@
   "source": "v1-sprite",
   "reason": "B1",
   "replaceWith": "asset-forge",
-  "note": "B1: Kröte = breiter Vierbeiner, kein Biped-Rig. AUSTAUSCH ERFOLGT (Lane m11-assets-boss-bridge, Job 20261129-053303-boss-moor-queen-887c): Schmiede-Atlas (8 Richtungen × 8 Frames, px 96, cleanup:\"rebuild\") ersetzt den v1-Übergang über bridge.json + Atlas-Datei — kein Code-Edit. Manifest bleibt source v1-sprite (Schema-Vertrag validateManifest)."
+  "note": "B1: Kröte = breiter Vierbeiner, kein Biped-Rig. Neuschmieden sobald Tier-Rig in der Schmiede verfügbar — Austausch nur hier + Atlas-Datei."
 }
