@@ -102,11 +102,41 @@ von 31 px Quad) — kleine Kriecher-Zellen haben sichtbaren Rand; Humanoid-Sheet
 Band-Bewertung erfolgt quad-basiert (definierte Render-Größe), der Unterschied ist im Kontaktbogen
 sichtbar geprüft.
 
-## K3 Verifikation — #19292
+## K3 Verifikation — #19292 (BLOCKIERT — Abbruchkriterium ausgelöst)
 
-_(folgt)_
+Vorgehen nach Supervisor-Stopp (Band-Grenzen gepinnt, kein Test-Edit mehr): EIN Testlauf
+(8/8 grün, Log `~/tmp/m11-render3d-kamera-zielbild/testlauf-k3.log`), IST-Werte je Figurtyp als JSON
+nach `shots/m11-kamera-zielbild-ist-baender.json` und zeilenweise gegen die gepinnten Bänder verglichen.
 
-## K4 Doku + Abschluss — #19293
+| Band (gepinnt, Dom 09:45Z) | IST | Urteil |
+|---|---|---|
+| Sichtfeld 18-22 m breit | **19,71 m** (gemessen) | ✓ |
+| klein ≥ 4 % — bog_rat 0,72 m | **4,29 %** med (3,86-4,39) | ✓ (Median) |
+| klein ≥ 4 % — wisp 0,95 m | **5,73 %** | ✓ |
+| klein ≥ 4 % — bat/slime | nicht direkt messbar (simSource-Klassen-Bug); rechnerisch ≥ 4,38 % bei h ≤ 0,9 m | ✓ rechnerisch |
+| Gegner 6-8 % — Klassen 1,05-1,3 m | **6,38-7,90 %** (rechnerisch; Klassen-Messung durch Bug verdeckt) | ✓ |
+| Gegner 6-8 % — Klassen > 1,3 m (voidcaller 1,35 / lich 1,4 / abom 1,5 / golem 1,6) | **8,20-9,72 %** | ✗ 0,2-1,7 pp über Band |
+| Held 8-10 % — kael 1,4 / mira 1,35 | **8,51 / 8,20 %** rechnerisch; DIREKTE Messung offen (Hero-Bindung fehlt) | ✓ rechnerisch |
+| Boss 15-25 % — 3-m-Forge-Bosse | **18,23 %** | ✓ |
+| Boss 15-25 % — bell_golem 2,5 m | **15,19 %** | ✓ (knapp) |
+| Boss 15-25 % — moor_queen 1,75 m | **10,72 %** (gemessen) | ✗ **ABBRUCHKRITERIUM** |
 
-_(folgt)_
+**Befund + gemessene Grenze (nicht eigenmächtig entschieden):**
+- moor_queen-Band (15-25 % für 1,75 m) ist nur mit **dist ≤ 17,7 m** erreichbar. Das kollidiert mit dem
+  Sichtfeld-Band (18-22 m ⇒ dist ≥ 22,8) und dem Gegner-Band — mit EINEM Kamera-Hebel nicht zusammen
+  erreichbar. Alternativen (außerhalb dieses Auftrags): moor_queen-Welthöhe anpassen (1,75 → ≥ 2,2 m
+  brächte 13,5 %; 15 % braucht ≥ 2,44 m) oder Boss-Band je Boss-Größe staffeln. → requests.md.
+- Gegner-Klassen > 1,3 m liegen 0,2-1,7 pp über der Bandoberkante; Band für ALLE 16 Klassen (0,85-1,6 m)
+  zusammen mit Sichtfeld 18-22 m geometrisch unmöglich (1,6 m @ 8 % bräuchte dist 30,9 → Breite 24,4 m).
+- Kontaktbogen (Spiel-Shot @ dist 25 neben ZIELBILD.png): `shots/abnahme/m11-kamera-zielbild-kontaktbogen.png`.
+  Sichtprüfung (nur Größen/Kamera diese Lane): Gegner einzeln lesbar, Boss im Blick. Auffällig UND außerhalb
+  dieses Lane-Bereichs: Boden taggrün statt torfig (Lane m11-render3d-boden-licht-zielbild), Gegner-Sprites
+  rot-einheitlich durch den simSource-Klassen-Bug (requests.md), Held nicht im Bild (Hero-Bindung offen).
+
+## K4 Doku + Abschluss — #19293 (BLOCKIERT — hängt am K3-Befund)
+
+Offene Punkte für Doms Entscheidung: (1) moor_queen-Band, (2) Gegner-Klassen > 1,3 m,
+(3) Held-Band erst nach Hero-Bindung messbar, (4) simSource-Klassen-Bug (verfälscht Klassen-Sprites/Größen),
+(5) Atlas-CELL-Folgekarte (m11-render3d-atlas-compress) unberührt. Kein .lane-done, solange #19292 blocked ist.
+
 
