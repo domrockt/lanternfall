@@ -34,3 +34,50 @@ speichert Jitter-Positionen (2–4 m) — Chunk-Grenzfälle können um ±1 Insta
 falsch zugeordnet sein; hier meldet die Auswertung Chunk 1,1 mit 5910 > 5000
 „Tris" als overBudget. Messartefakt der Auswertung, nicht des Codes: die
 Auswahl selbst ist ≤ 5000 je Chunk (Hartbudget in selectInstancesWithinBudget).
+
+## K2 — GLB-Dezimierung + Tris-Wahl (#22834, erledigt)
+
+**Tris-Sweep (einmalig, festes Kandidaten-Set — Beleg
+`~/games/.evidence/m11-props-pilz-dezimierung/dezim-tris-sweep.json`):**
+Welche GLB-Tris-Zahl erreicht das Zielband ≥ 12 mit dem gemergten Hebel?
+
+| Tris/GLB | 1500 | 732 | 700 | **600** | 550 | 500 | 400 | 300 |
+|---|---|---|---|---|---|---|---|---|
+| Pilz feldweit | 6 | 11 | 11 | **17** | 19 | 21 | 26 | 30 |
+
+Zwei Befunde:
+1. **Der Vera-Kandidat 732 (`-si 0.45 -se 0.02`) reicht NICHT** — 11 feldweit,
+   1 zu wenig. Grund: der Nahband-Kontingent-Slot (1500) trägt bei > 500 Tris
+   nur 2 Instanzen, und der Kernband-Bonus (+1500) zündet auf dem 128-m-Feld
+   **strukturell nie** (gerade Chunkzahl 4×4 — kein Chunk-Zentrum liegt im
+   16-m-Kernradius um den Feld-Anker 64,64). Vera-Schätzung „12–14 bei ~750"
+   basierte noch auf dem 96-m-Feld (5 Nahband-Chunks).
+2. **`-se 0.02` bodigt den Simplify** bei ~732 (deshalb lief `-si 0.37` ins
+   Leere): die Fehler-Toleranz muss steigen. Nahtschonend bleibt der Aufruf
+   (KEIN `-sa` — die aggressive Variante schweißt UV-Kanten, dokumentierte
+   Falle mit Zerrungs-Beleg im tris-budget-Evidence).
+
+**Wahl: 600 Tris** — größte Tris-Zahl, die das Band sicher schafft (17 feldweit,
+Margin +5; max. Qualität im Band).
+
+- Aufruf: `gltfpack -i moor-leuchtpilz.glb (Forge c80f, 1500 Tris) -o <out> -si 0.40 -se 0.04`
+- GLB-Accessor: **600 Dreiecke**, 1 node / 1 material / 3 images,
+  KHR_mesh_quantization + KHR_texture_transform erhalten.
+- Datei: `~/games/.evidence/m11-props-pilz-dezimierung/m11-pilz-dezim-600tris.glb`
+  (md5 `8a41f3da96300501c9421cbb6c1b9202`), übernommen nach
+  `dist/v2/props/moor-leuchtpilz.glb`.
+- Rezept `assets/recipes/props/moor-leuchtpilz.json`: ehrlicher `tris: 600`-
+  Eintrag (+ Herkunft), Forge-`finish: 1500` bleibt als Schmiede-Parameter.
+- GLTFLoader-Ladetest: dist-Lauf mit dem 600-GLB (`probe-glb-swap*.json`) —
+  lädt grün, 0 JS-Fehler.
+- Vision-Gegenprobe (1500 vs. 600, drei Views): **keine UV-Zerrung, keine
+  Flecken, keine Löcher**, Silhouette identisch; sichtbarer Preis: leichte
+  Facettierung im Hut (Toon-Stufen). Belege: `vision-{front,oben,seite}.png`.
+
+**Driver-Gap (wichtig, ehrlich):** der Budget-Fahrer steht in
+`PROP_GLB_BINDINGS.moor_mushroom.tris` (src/render3d/propsGltf.ts, Z. 74) auf
+1500 — Datei laut Disponent NICHT diese Lane. Bis der Eintrag auf 600 steht,
+misst das LIVE-Spiel weiterhin 7 Pilz feldweit. Bedarf in
+`~/games/.dispatch/requests.md` gemeldet (Ein-Zeilen-Änderung 1500 → 600 +
+Re-Pins in tests/render3d-pilz-tris-budget.test.ts falls nötig); der
+Pure-Function-Nachweis (≥ 12) läuft in tests/render3d-pilz-dezim.test.ts.
