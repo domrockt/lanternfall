@@ -74,13 +74,34 @@ Caps greifen bei echten Sets nie (max. Load 7,5k ≪ 128 Instanzen bzw. neuem Tr
 
 ## K3 — tests/worldgen-props-v2.test.ts (#16209)
 
-(geplant: 8 Fälle — Rezept-Regeln, Same-Seed-Byteidentität 2 Seeds × 2 Läufe,
-Rezept-/Gesamt-Cap, Triangle-Budget, Wasser-Ausschluss, castsShadow je Instanz,
-Randkonsistenz Summe==Feld + Prop in genau einem Chunk, negative Koordinaten.)
+Neu (Datei war nicht vorhanden), 7 Fälle:
+1. Rezept-Regeln: Dreiecksbudget ≤ MAX_PROP_TRIANGLES/≤ MAX_TREE_TRIANGLES,
+   `castsShadow ⇔ heightM > SHADOW_HEIGHT_M`, `texelDensity === TEXEL_DENSITY` (je Typ, beide Sets).
+2. gleicher Seed → byteidentische Liste: **2 Seeds (4242, 9001) × je 2 Läufe × beide Sets**
+   (zwei unabhängige `generateChunks`-Aufrufe + Wiederholunglauf, JSON.stringify-Vergleich).
+3. Dichte-Caps: Rezept-Cap `ceil(density·1.5)` und Gesamt-Cap 128 werden nie überschritten
+   (2 Seeds × 9 Chunks × beide Sets).
+4. Triangle-Budget: Σ `triangleBudget` je Chunk ≤ PROP_TRIANGLE_BUDGET_PER_CHUNK;
+   pathologisches Rezept (Dichte 4000 × 1500 Dreiecke) → Cap bindet hart
+   (Akzeptanz bis dicht am Budget, kein Zufalls-Leerlauf).
+5. Wasser-Ausschluss: nur-Wasser-Maske → leere Liste; gemischt → nie auf Nicht-begehbar.
+6. castsShadow je Instanz: `heightM · scale > SHADOW_HEIGHT_M` exakt reproduziert; beide
+   Grenzseiten (true und false) kommen in echten Sets vor.
+7. Randkonsistenz: Σ placePropsForChunk == placeProps; jeder Prop in genau einem Chunk
+   (lokale Koordinaten 0..31, inkl. negative Chunk-Grenzen −2..0); stabile Totalordnung.
+
+**Determinismus-Beleg (Karte 2, 2 Seeds × je 2 Läufe):** byte-identisch (JSON-Vergleich)
+für moor und ruins bei Seed 4242 und Seed 9001 — im Testfall 2 hart gepinnt.
 
 ## Abnahme (Lane-Ende)
 
-- `npx vitest run tests/worldgen-props-v2.test.ts` → (offen); Gesamtsuite → (offen).
-- `node scripts/terrain-coverage.mjs` (OHNE flock) → (offen).
-- Kontrolleure: reviewer + test-auditor (offen).
-- Ein Commit je Karte (#16207/#16208/#16209); `.lane-done` am Lane-Ende.
+- `npx vitest run tests/worldgen-props-v2.test.ts` → **7/7 grün**.
+- `npx tsc --noEmit` → rc=0; `npm run build` → rc=0 (vite built in 423 ms).
+- Gesamtsuite `npx vitest run` → 2903/2904; einziger Fail `sim-parity-guard`
+  (Playwright-Live-Lauf, bekannt flaky — Vorgänger-Lane-Doku m11-worldgen-prop-determinism):
+  isoliert **1/1 grün**; `scripts/m11-sim-parity.mjs` importiert kein worldgen/props
+  (grep-Leerlauf) → kein Determinismus-Bezug.
+- `scripts/terrain-coverage.mjs` ist ein Library-Modul (nur Exporte, rc=0); PASS über
+  `tests/terrain-coverage.test.ts` in der Gesamtsuite (enthalten, grün).
+- Kontrolleure: reviewer + test-auditor (Urteile in den Board-Karten-Notizen).
+- Ein Commit je Karte: #16207 (86c84c46), #16208 (74e3567d), #16209 (dieser Commit).
