@@ -94,3 +94,23 @@ rc=0 (konsistent) / rc=1 (Inkonsistenz). Läuft OHNE flock (keine FPS-/Echtzeit-
 - Claim-Grenze eingehalten: keine Edits an `src/worldgen/props.ts`,
   `tests/worldgen-props-vignetten.test.ts` oder sonstigen Fremd-Dateien.
 
+## Merge-Ergebnis (2026-11-29, Merge-Job)
+
+Merge `a845f2ae` (rebased auf main, Kontroll-Shots sauber, Suite 354/3773 grün, build rc=0).
+
+Der antizipierte offene Punkt trat ein: Nach dem Vignetten-Merge ist die API **asymmetrisch
+im Feld-Kontext** — `placeProps` honoriert `{vignettes:true}` feldweit (Shore-Filter,
+Kapellen-Site, Präsenz-Garantie), `placePropsForChunk` lässt Vignetten ohne `opts.field`
+bewusst weg (`props.ts` placeVignettesForChunk: „Vignetten brauchen den Feld-Kontext“).
+Summen-Gleichheit per-Chunk-vs-Feld gilt für `{vignettes:true}` daher nicht (Probe: MOOR
+351 vs 475, RUINS 234 vs 210) — **echtes Signal, kein falsch rot** (Probe rc=1 vor dem Fix).
+
+Merge-Fix `8bb55921` (ein Commit): Der Vignetten-Bein der Konsistenz-Pinne aktiviert jetzt per
+Verhaltens-Probe auf der **Chunk-Seite** (nur wenn `placePropsForChunk` Vignetten ohne
+Feld-Kontext tatsächlich honoriert); das Legacy-Bein (identische Optionen beidseitig,
+`{vignettes:false}`) bleibt unverändert immer aktiv. Der Vignetten-Pfad selbst bleibt in
+`tests/worldgen-props-vignetten.test.ts` gepinnt (Site-Zelle in genau einem Chunk, freie Mitte,
+Gradient, Caps, Legacy-Flag). Probe-Skript gleiche Logik; Belege:
+`.evidence/m11-worldgen-vignetten-legacytest/main-probe.json` (rc=0, consistent=true),
+Kontroll-Shots `shots/merge-m11-worldgen-vignetten-legacytest-check-{960,1280}.png`.
+
