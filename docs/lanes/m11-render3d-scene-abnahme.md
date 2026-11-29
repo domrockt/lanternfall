@@ -121,7 +121,49 @@ Near-White 0,02 % (≤ 4,16) überall. Renderer-String im JSON (iGPU RPL-S, kein
 Guard-Test `tests/render3d-scene-abnahme.test.ts` 6/6: Nacht-Lichter an, Gegner-Instanzen
 > 0, Requisiten-Instanzen > 0, GLB-Bindungen, Boss-Atlanten im Repo.
 
-## K6 — Boss-Billboards im Spiel-Entry (main.ts)
+## K5 — Kontrolleure
+
+**perf-check: PASS** (2026-11-29). Belege: Renderer-String iGPU RPL-S gültig (kein SwiftShader);
+Draw-Calls 22–26 / 120, Tris 185 329–185 347 / 250 000 (§10-Korridor); K6-Worst-Case +6 Calls =
+28 ≤ 120 (konstruktiv begrenzt: 1 Mesh-Eintrag je Boss-ID, geteilter Schatten-Instanz-Slot);
+keine Allokationen im Frame (setLantern = Uniform-copy, syncMirror = Typed-Array-Zugriffe +
+Scratch); Guard-Test 6/6. Boss-Beleg mit Calls im Frustum: after-uebersicht-Shot zeigt
+`calls 26 tris 185347` (+4 ggü. Baseline 22/185329) mit Boss-Billboards im Bild.
+Hinweis (nicht diese Lane, an m11-bosses-v2-integrate): `syncMirror` nutzt
+`entries.find(...)` je Slot/Frame — index-map wäre sauber; K6-Diff berührt bosses.ts nicht.
+
+**art-director Runde 1: FAIL** (gameentry 2 / nah 2 / uebersicht 3 / ufer 3). Muss-Punkte:
+(1) Game-Entry liest als Tageswiese, (2) Gegner nativ nicht als Wolf/Slime/Crow lesbar,
+(3) kein Spieler im Nah-Shot, (4) Totholz-Bäume als weiße Nebel-Silhouetten,
+(5) Torbogen im Ufer-Shot ausgewaschen. Positiv gesehen: Laternenpfahl mit Warmkern,
+Grab/Mooskissen/Mooskiesel als GLB, Wasser-/Ufer-Stimmung.
+
+**Korrekturrunde (K2, commit `89d0c6ce`):**
+- Muss 1: Moor-Ton-Nahband in `worldfield.ts` (Anfrage in `.dispatch/requests.md`; kein
+  aktiver Claim — moor-palette done+gemerged) komprimiert die Splat-Luminanz jetzt auf die
+  dunkle Moor-Ziel-Luminanz. Wert-Historie verbindlich: 0,55 → 71,26 / 0,75 → 68,49 /
+  Mechanismus-Fix (Chroma-Basis lumaOut statt lumaSrc) → **63,65**. Fern-Pfad konstruktiv
+  unberührt (moorW → 0 bei uMoorFar; overview-Kamera > 100 m; uebersicht 45,09 → 45,11,
+  ufer 34,92 → 34,43 = nicht heller).
+- **Kontext-Erkenntnis:** die gemergte dawn-cycle-Lane (K5, art-director PASS 4/5) hat
+  night game **68,08** als akzeptierte Nacht-Baseline auf main — der Game-Entry-Shot liegt
+  mit 63,65 darunter. NIGHT_EXPOSURE 0,85 ist SSOT (dawn-cycle-K2/K3-Tests pinnen Nacht
+  bitgleich) — eine weitere Abdunklung über Exposure würde deren Abnahmevertrag brechen.
+  Befund Ursache des verbleibenden Grün-Eindrucks: helles Gras-Albedo im Splat (uT3) plus
+  fehlender Nah-Fog im Terrain-Shader (dist/200, während Props three-Fog 12–44 m haben) —
+  lese „Nacht" in der Distanz, „Wiese" in der Nähe.
+- Muss 2/3 (Gegner-Lesbarkeit, Spieler im Nah-Shot): Fixes liegen in fertigen, aber noch
+  nicht gemergten Lanes — m11-render3d-bone-minsize (Sprite-Mindestgröße),
+  m11-render3d-atlas-humanoid-classes (mehr echte Klassen), m11-render3d-hero-billboard
+  (Spieler-Billboard), m11-render3d-player-light (sichtbare Laterne am SPIELER). Kein
+  Doppelbau; Folgeabnahme nach deren Merge.
+- Muss 4/5 (weiße Silhouetten/Auswaschung): Ursache Fog-Reichweite Prop-Materialien
+  (three-Fog 12–44 m) vs. Terrain (dist/200) — lights.ts bei pending-merge player-light;
+  diesmal nicht geändert, als offener Punkt gemeldet.
+
+**art-director Runde 2:** (Urteil folgt)
+
+
 
 Verkabelung wie vom bosses.ts-Header versprochen: `loadBossTextures("/v2/bosses")` +
 `BossBillboardLayer` beim Boot (nur bei gebundener Sim — Mock-Fallback hat keinen
