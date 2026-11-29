@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21531,
+  "next": 21596,
   "cards": [
     {
       "id": 1,
@@ -35709,6 +35709,57 @@
       ],
       "created": "2026-11-29T15:26:41Z",
       "updated": "2026-11-29T15:42:26Z"
+    },
+    {
+      "id": 21591,
+      "title": "m11-render3d-fx-shapes #1 Vorher-Probe: 12 Signaturen Kern-Farbe + Formmetrik",
+      "description": "Probe scripts/m11-fx-shapes-probe.mjs misst je Waffen-/Evo-Signatur KERN-RGB (Chroma = max-min Kanal) + Formmetrik (Anisotropie/paarweise Distanz) im 3D-Pfad; JSON nach ~/games/.evidence/m11-render3d-fx-shapes/. Abnahme: JSON mit 12 Eintraegen + Baseline-Zahlen (frost/eternal_winter/soul_beacon Kern-Chroma dokumentiert) committet.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:05:41Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-fx-shapes uebernommen: Vorher-Probe 12 Signaturen (Kern-RGB + Formmetrik)."
+        }
+      ],
+      "created": "2026-11-29T16:05:39Z",
+      "updated": "2026-11-29T16:05:41Z"
+    },
+    {
+      "id": 21592,
+      "title": "m11-render3d-fx-shapes #2 fx.ts Mehr-Quad-Pfad hinter Feature-Flag",
+      "description": "fx.ts: spawnWeaponFx schreibt je Signatur MEHRERE Quads (Splitter/Ring/Pendel/Beam/Wisch-Bausteine) hinter Feature-Flag; Radial-Pfad bitgleich. Abnahme: 12/12 Signaturen haben einen Form-Baustein (>=2 Quads oder Struktur-Form), tsc gruen, No-Alloc-Vertrag erhalten.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:05:39Z",
+      "updated": "2026-11-29T16:05:39Z"
+    },
+    {
+      "id": 21593,
+      "title": "m11-render3d-fx-shapes #3 weaponsVfx: Form-Mapping + Kern-RGB-Pins gegen Neutralton",
+      "description": "weaponsVfx.ts: Signatur->Form-Mapping (6 Evo + 6 Shots), Kern-RGB-Pins frost/eternal_winter/soul_beacon mit Chroma > 0.05 (keine Neutralton-Konvergenz). Abnahme: Pins im Test, Chroma-Zahlen im Probe-JSON, post.ts unberuehrt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:05:39Z",
+      "updated": "2026-11-29T16:05:39Z"
+    },
+    {
+      "id": 21594,
+      "title": "m11-render3d-fx-shapes #4 Test render3d-fx-shapes.test.ts",
+      "description": "tests/render3d-fx-shapes.test.ts: je Signatur >=2 Quads/Strukturmetrik ueber Schwelle, Kern-Chroma frost/eternal_winter/soul_beacon > 0.05, Near-White <= 4.16 %, Caps 64/12 unverändert, p95 Frame-Kosten <= 0.2 ms. Abnahme: Test gruen + render3d-evo-shape/weapon-fx-Nachbartests gruen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:05:39Z",
+      "updated": "2026-11-29T16:05:39Z"
+    },
+    {
+      "id": 21595,
+      "title": "m11-render3d-fx-shapes #5 Abnahme-Shots + Lane-Doku + .lane-done",
+      "description": "12 Signaturen je 1 Spiel-/Nahaufnahme (shots/abnahme/m11-fx-shapes-*.png), Vergleich gegen 2D-Signaturen, Lane-Doku docs/lanes/m11-render3d-fx-shapes.md mit Vorher/Nachher-JSON und Restpunkten. Abnahme: art-director-Urteil >= 4/5, .lane-done gesetzt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:05:39Z",
+      "updated": "2026-11-29T16:05:39Z"
     }
   ]
 }
