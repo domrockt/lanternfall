@@ -93,7 +93,7 @@ export const WEAPON_VFX_EVO_SIZE_PX: Readonly<Record<string, number>> = {
   eternal_winter: 128,
   thorn_storm: 128,
   thunder_seal: 96,
-  soul_beacon: 96,
+  soul_beacon: 64, // K2: Geist-Wisch — kleiner (war 96), Identität über Form
 };
 
 /** Ein Waffen-FX-Plan (Konstruktor-Zeit-Objekt — nie im Frame neu gebaut). */
@@ -139,11 +139,15 @@ export interface WeaponVfxPlan {
  *   dominanz und die Pins r−storm.r > 0.1 / g−storm.g > 0.05).
  * - flail 11→20 t 0.35: warmes Ketten-Metall (Gold-Anklang zur Evo
  *   wrath_pendulum) — vorher boneLight-grau, nicht von frost trennbar.
- * - thunder_seal 12→22 t 0.5: GELB-WEISS (Blitz, glow) — candleWhite allein
- *   renderte neutralweiss.
- * - soul_beacon 11→9 t 0.6: TÜRKIS-Familie (Geist, Hue ~168° wie die
- *   Irrlichter-Akzente des ZIELBILDs) — vorher boneLight-grau; bleibt
- *   heller/grüner als eternal_winter (paleMist, blauer).
+ * - thunder_seal 12→22 t 0.75: GELB-WEISS (Blitz, glow) — candleWhite allein
+ *   renderte neutralweiss; K2-nachher: t 0.5 noch zu weiss.
+ * - soul_beacon 11→9 t 0.75: kühles Cyan (Geist-Familie, g≈b deutlich über
+ *   r — nahe den türkisen Irrlichter-Akzenten des ZIELBILDs) — vorher
+ *   boneLight-grau. PAL hat kein echtes Teal und der Test pinnt die PAL-Mix-
+ *   Formel, deshalb trägt soul_beacon seine Identität zusätzlich über FORM:
+ *   kleinerer, höher schwebender Geist-Wisch (WEAPON_VFX_EVO_SIZE_PX 96→64,
+ *   Höhen-Override 1.2 m) — klar unterscheidbar von der großen bodennahen
+ *   eternal_winter-Wolke (paleMist, dunkler).
  * storm bleibt absichtlich OHNE Mischung: der 2D-SSOT macht das Gewitter
  * kalt (gen-fx.ts-Kommentar) — die Blitz-Identität „gelb-weiß“ trägt
  * thunder_seal (Entscheidung in der Lane-Doku, K1).
@@ -151,8 +155,17 @@ export interface WeaponVfxPlan {
 export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: number }>> = {
   frost: { with: 11, t: 0.4 },
   flail: { with: 20, t: 0.35 },
-  thunder_seal: { with: 22, t: 0.5 },
-  soul_beacon: { with: 9, t: 0.6 },
+  thunder_seal: { with: 22, t: 0.75 },
+  soul_beacon: { with: 9, t: 0.75 },
+};
+
+/**
+ * Höhen-Overrides je Id (m über dem Boden; K2 Element-Identität: soul_beacon
+ * schwebt als Geist-Wisch — alle anderen Evo-Signaturen bleiben bodennah).
+ * Vertrag: nur Overrides, Basis bleibt WEAPON_VFX_HEIGHT.
+ */
+export const WEAPON_VFX_HEIGHT_OVERRIDE_M: Readonly<Record<string, number>> = {
+  soul_beacon: 1.2,
 };
 
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
@@ -196,7 +209,10 @@ function buildShotPlan(id: string): WeaponVfxPlan {
 function buildSignaturePlan(id: string): WeaponVfxPlan {
   const sig = EVOLUTION_SIGNATURES[id];
   if (!sig) throw new Error(`weaponsVfx: unbekannte Evo-Id ${id}`);
-  const [r, g, b] = palTriple(sig.palette[0]);
+  // K2 (Element-Identität): der Kern-Mix gilt für BEIDE Plan-Arten — die
+  // Mischung ist der art-director-Hebel, `core` bleibt der 2D-SSOT-Kern.
+  const [r, g, b] = planColor(sig.palette[0], id);
+  const mix = WEAPON_VFX_CORE_MIX[id];
   const sizePx = WEAPON_VFX_EVO_SIZE_PX[id] ?? 96;
   return {
     id,
@@ -204,13 +220,15 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     baseWeapon: sig.baseWeapon,
     kind: WEAPON_FX_KIND.signature,
     core: sig.palette[0],
+    mixCore: mix?.with,
+    mixT: mix?.t,
     r,
     g,
     b,
     ttl: sig.deathLifetime,
     size: pxToM(sizePx),
     intensity: WEAPON_VFX_INTENSITY.signature,
-    height: WEAPON_VFX_HEIGHT.signature,
+    height: WEAPON_VFX_HEIGHT_OVERRIDE_M[id] ?? WEAPON_VFX_HEIGHT.signature,
     shape: sig.shape,
   };
 }
