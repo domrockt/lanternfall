@@ -32334,25 +32334,36 @@
       "id": 20321,
       "title": "m11-render3d-post-zielbild K3: Gepinnter Test tests/render3d-post-zielbild.test.ts",
       "description": "Pins (Muster render3d-post-grade.test.ts, Renderer-Stub): Split-Toning-Koeffizienten gepinnt, Tints luma-neutral (keine globale Aufhellung, Luma-Korridor 50-75), Vignette aktiv (Konstante + Uniform), Pass-Reihenfolge unverändert (7 setRenderTarget), uExposure/uGrade unverändert. AKZEPTANZ: npx vitest run tests/render3d-post-zielbild.test.ts grün + npm test grün.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T13:00:05Z",
           "by": "build",
           "text": "todo → doing: K3 übernommen: gepinnter Test tests/render3d-post-zielbild.test.ts (Renderer-Stub-Muster post-grade)."
+        },
+        {
+          "at": "2026-11-29T13:00:54Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit 59de0505): tests/render3d-post-zielbild.test.ts 5/5 grün (vitest run). Pins: Tints = normierte Basen, dot-Luma = 1 (kein Aufhellungspfad), uSplit 0.6/0.5, Vignette 0.22 + Grade/Exposure/DoF/Bloom/Grain unverändert, Shader-Band-Edges 0.06–0.40/0.50–0.78 multiplikativ, kein additiver Split-Term, Pass-Reihenfolge 7 setRenderTarget (keine neuen Passes). Kontrolle: Test-Output im Commit."
         }
       ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T13:00:05Z"
+      "updated": "2026-11-29T13:00:54Z"
     },
     {
       "id": 20322,
       "title": "m11-render3d-post-zielbild K4: Vorher/Nachher-Paar, Abnahme-Shots, Doku + .lane-done",
       "description": "Vorher/Nachher-Bildpaar (960x540) in shots/abnahme/m11-post-zielbild-*, after-Probe rc=0, Lane-Doku docs/lanes/m11-render3d-post-zielbild.md (Messwerte, Beleg-Pfade ~/games/.evidence/), Korridor-Check nicht verschlechtert, Frame-Zeit nicht > 5 % schlechter, git status --ignored aufgeräumt, .lane-done committet. AKZEPTANZ: npm test + npm run build grün, Doku referenziert Belege.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T13:01:00Z",
+          "by": "build",
+          "text": "todo → doing: K4 übernommen: Abnahme-Shots, Lane-Doku, .lane-done."
+        }
+      ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T12:53:50Z"
+      "updated": "2026-11-29T13:01:00Z"
     }
   ]
 }

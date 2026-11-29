@@ -1,0 +1,24 @@
+# Lane m11-render3d-post-zielbild — DONE (2026-11-29)
+
+POST-Teil des Zielbild-Plans F9 umgesetzt: Split-Toning im Composite-Shader
+(src/render3d/post.ts, KEINE neuen Passes, 7 setRenderTarget unverändert) —
+Schatten luminanz-neutral Richtung kühles Blau (Tint-Basis [0.88,1.00,1.14]),
+Lichter Richtung warm ([1.14,1.02,0.86]), Stärken 0.6/0.5, Luminanz-Bänder
+0.06–0.40 / 0.50–0.78, strikt multiplikativ. Vignette leicht (0.22) bleibt,
+Tilt-Shift/Grade/Exposure/Bloom/Körnung unverändert. NEGATIV-Regeln belegt:
+keine globale Aufhellung (lumaMean +0.034/255 ≈ 0), kein Grün-Pfad (greenFrac
++0.12 pp ≤ +1 pp, warmFrac/tealFrac unverändert). Vignette aktiv
+(vignetteRatio 0.323). Split-Toning-Nachweis: highlightWarmBias 0.170→0.219,
+shadowBlueBias −0.0485→−0.0397. Frame-Zeit p95 37.8 vs 41.3 ms (nicht schlechter;
+57.5-ms-Ausreißer = Parallel-Lane-Rauschen, Wiederholung belegt). Renderer:
+ANGLE Mesa Intel RPL-S (kein SwiftShader), deterministisch (2× toDataURL
+bitgleich), 0 JS-Fehler.
+
+Karten: #20319 Probe (scripts/m11-post-zielbild-probe.mjs) · #20320 Split-Toning
+· #20321 gepinnter Test tests/render3d-post-zielbild.test.ts (5 Tests) · #20322
+Abnahme. npm test 355 Dateien/3778 Tests grün, npm run build grün, tsc grün.
+Belege: ~/games/.evidence/m11-render3d-post-zielbild/ (before/after/after2 JSON+PNG);
+Abnahme-Bilder in git: shots/abnahme/m11-post-zielbild-{before,after,paar}-960.png.
+Doku: docs/lanes/m11-render3d-post-zielbild.md (offene Punkte: Harness-Konsum
+sobald m11-zielszene-harness auf main liegt; highlightPx in Mini-Szene dünn).
+Teiche/Uferkette und Glühwürmchen bewusst NICHT gebaut (fremde Lanes, Briefing).

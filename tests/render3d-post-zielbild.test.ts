@@ -84,15 +84,21 @@ describe("PostPipeline Zielbild-POST-Vertrag (m11-render3d-post-zielbild F9)", (
     const { post } = await makePost();
     const u = compositeUniforms(post);
     const { SPLIT_SHADOW_TINT, SPLIT_WARM_TINT } = await import("../src/render3d/post");
-    // Tints = normierte Basen [0.88, 1.00, 1.14] (kühl) / [1.14, 1.02, 0.86] (warm).
+    // Dokumentation (nicht als Schutz): die Uniforms werden aus denselben
+    // Konstanten initialisiert — die HARTEN Pins stehen unten und im
+    // dot=1-Test. Änderungen an post.ts-Konstanten fallen hier auf die
+    // hardcodierten Basen/Stärken.
     expect([...u.uSplitShadow.value.toArray()]).toEqual(SPLIT_SHADOW_TINT);
     expect([...u.uSplitWarm.value.toArray()]).toEqual(SPLIT_WARM_TINT);
     const expectNeutral = (base: [number, number, number]) =>
       base.map((c) => c / lumaOf(base));
-    expect(SPLIT_SHADOW_TINT[0]).toBeCloseTo(expectNeutral([0.88, 1.0, 1.14])[0], 10);
-    expect(SPLIT_SHADOW_TINT[2]).toBeCloseTo(expectNeutral([0.88, 1.0, 1.14])[2], 10);
-    expect(SPLIT_WARM_TINT[0]).toBeCloseTo(expectNeutral([1.14, 1.02, 0.86])[0], 10);
-    expect(SPLIT_WARM_TINT[2]).toBeCloseTo(expectNeutral([1.14, 1.02, 0.86])[2], 10);
+    // ALLE drei Komponenten gepinnt — besonders [1] (Grün): eine Sättigungs-
+    // anhebung auf Grün (NEGATIV-Regel, z. B. Basis 1.0 → 1.2) muss testseitig
+    // gefangen werden, nicht nur über die Richtungs-Checks.
+    const shadowExp = expectNeutral([0.88, 1.0, 1.14]);
+    const warmExp = expectNeutral([1.14, 1.02, 0.86]);
+    SPLIT_SHADOW_TINT.forEach((c, i) => expect(c).toBeCloseTo(shadowExp[i], 10));
+    SPLIT_WARM_TINT.forEach((c, i) => expect(c).toBeCloseTo(warmExp[i], 10));
     // Stärken: x = Schatten (kühl), y = Lichter (warm) — Probe after: Separation
     // messbar (highlightWarmBias 0.170→0.219, shadowBlueBias −0.049→−0.040).
     expect(u.uSplit.value.x).toBe(0.6);
