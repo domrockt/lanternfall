@@ -379,14 +379,40 @@ async function loadGroundtex() {
 
 async function main() {
   const gen = await loadGroundtex();
-  const { size, data } = gen.makeGroundTextureData(SEED);
+  const debug = { crack: new Uint8Array(512 * 512), puddle: new Uint8Array(512 * 512) };
+  const { size, data } = gen.makeGroundTextureData(SEED, debug);
   const lum = new Float64Array(size * size);
   for (let i = 0; i < size * size; i++) lum[i] = data[i * 4];
 
   const crack = crackMask(lum, size);
   const crackComp = largestComponent(crack, size, true);
+  // Debug-Maske (falls der Generator sie liefert): exakte Kern-Pins.
+  const dbg = debug.crack.some((v) => v) ? debug.crack : null;
+  const dbgComp = dbg ? largestComponent(dbg, size, true) : null;
+  // Kernbreite: Anteil Kern-Pixel mit >= 3 Kern-Nachbarn (8-Nachbarn) —
+  // 1-px-Linien haben 2, 2-3-px-Bänder 3-5.
+  let widePx = 0,
+    dbgN = 0;
+  if (dbg) {
+    const nb = (x, y) => dbg[((y + size) % size) * size + ((x + size) % size)];
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        if (!dbg[y * size + x]) continue;
+        dbgN++;
+        let n = 0;
+        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1], [-1, 0], [0, -1]])
+          if (nb(x + dx, y + dy)) n++;
+        if (n >= 3) widePx++;
+      }
+  }
   result.hebel = {
-    hebel1_risse: { ...runs(crack, size), netzwerk: crackComp },
+    hebel1_risse: {
+      ...runs(crack, size),
+      netzwerk: crackComp,
+      debugKern: dbg
+        ? { kernPx: dbgN, kernAnteilNachbarn3plus: +(widePx / Math.max(1, dbgN)).toFixed(3), netzwerk: dbgComp }
+        : null,
+    },
     hebel2_schimmer: shimmer(lum, size),
     hebel3_makroKontrast: macroContrast(lum, size),
     hebel4_pfuetzen: puddles(lum, size),

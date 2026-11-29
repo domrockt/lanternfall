@@ -38239,7 +38239,7 @@
       "id": 22662,
       "title": "m11-worldgen-groundtex-struktur K1: Vorher-Probe (Makro-Kontrast, Riss-Breite, Schimmer-Cluster, Pfützen-Anteil) als JSON",
       "description": "Textur-Statistik aus src/worldgen/groundtex.ts messen: Makro-Kontrast Nass/Trocken, Riss-Pixelbreite, Schimmer-Cluster-Größe, Pfützen-Anteil. Skript scripts/m11-groundtex-struktur-probe.mjs (einmalig bauen + laufen lassen), JSON nach ~/games/.evidence/m11-worldgen-groundtex-struktur/ vorher-probe.json. AC: JSON existiert, 4 Hebel als Zahlen, Skript committed.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
@@ -38251,20 +38251,31 @@
           "at": "2026-11-29T21:25:33Z",
           "by": "build",
           "text": "Probe-Skript scripts/m11-groundtex-struktur-probe.mjs wird gebaut: Metriken (Makro-Kontrast, Riss-Breite, Schimmer-Cluster, Pfützen-Anteil) aus groundtex.ts-Daten, kein Browser nötig für Basis-Messung."
+        },
+        {
+          "at": "2026-11-29T21:33:38Z",
+          "by": "build",
+          "text": "doing → review: Vorher-Probe (Commit c49c9561): hebel1 runMedian=2, runShare1px=0,228, 4289 Riss-Komponenten (largestShare 0,007); hebel2 61 Cluster à 1 px, inWetPatches=false; hebel3 Spread 49,6; hebel4 bigRegions=0. Gegen-Pins grün (neutral 0, kachelbar). JSON: ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-probe-before.json"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:25:33Z"
+      "updated": "2026-11-29T21:33:38Z"
     },
     {
       "id": 22663,
       "title": "m11-worldgen-groundtex-struktur K2: Fix Riss-Netz — Kerne 2-3 px, hellerer Kantensaum, verbundene Netzwerke",
       "description": "Torfrisse in groundtex.ts: Risskerne 2-3 px (statt 1 px), hellerer Kantensaum, Risse zu verbundenen Netzwerken verbinden. UV-Zeile in terrain.ts UNVERÄNDERT (bytegleich), Neutralität bleibt. AC: npx tsc --noEmit rc=0, Grund-Pins der wiring-Tests laufen, Riss-Breite im Probe-JSON >= 2 px Median.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T21:33:45Z",
+          "by": "build",
+          "text": "todo → doing: Fix Riss-Netz: Kerne 2-3 px + Kantensaum + verbundene Netzwerke (verlängerte Walks + Verzweigungen)"
+        }
+      ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:20:44Z"
+      "updated": "2026-11-29T21:33:45Z"
     },
     {
       "id": 22664,

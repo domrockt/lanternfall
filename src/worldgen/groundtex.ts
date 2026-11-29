@@ -27,6 +27,14 @@ export interface GroundTextureData {
   data: Uint8Array;
 }
 
+/** Optionale Debug-Ausgaben (Test-/Probe-Pins, kein Rendering-Pfad). */
+export interface GroundTextureDebug {
+  /** 1 = Riss-Kern (2-3 px breit), sonst 0. */
+  crack?: Uint8Array;
+  /** 1 = Pfütze (abgegrenzte Nass-Form), sonst 0. */
+  puddle?: Uint8Array;
+}
+
 /** 32-Bit-Hash → [0, 1). Kachelbar: Gitterkoordinaten werden modulo genommen. */
 function hash2(ix: number, iz: number, seed: number): number {
   let h = Math.imul(ix | 0, 374761393) ^ Math.imul(iz | 0, 668265263) ^ (seed | 0);
@@ -64,39 +72,85 @@ function group(v: number, g: number): number {
  * Luminanzband 0,30–1,00 (wie die alte Textur 0,35–1,00, durch Struktur
  * etwas erweitert) — Tint/Licht machen die Farbe.
  */
-export function makeGroundTextureData(seed: number): GroundTextureData {
+export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug): GroundTextureData {
   const s = GROUND_TEX_PX;
   const data = new Uint8Array(s * s * 4);
 
   // Riss-Netz: Random-Walks auf dem Kachelraster — Ankerpunkte aus dem Seed,
-  // Walks WRAPPEN (Modulo) → nahtlos. Pro Kachel ~18 Risse à ~40–90 px.
+  // Walks WRAPPEN (Modulo) → nahtlos. AD-Hebel 1 (Urteil 3,5 → >= 4):
+  //   - Kerne 2-3 px breit (Stempel um den Walk, Radius 1,0-1,5 px) statt
+  //     1-px-Linien (flimmern bei Nearest/Bewegung)
+  //   - Walks verzweigen (Sub-Walks) und starten mit ~70 % Wahrscheinlichkeit
+  //     auf dem vorherigen Walk → verbundene Netzwerke statt isolierter Bögen
+  //   - hellerer Kantensaum 1 px um den Kern (Pixel-Loop unten)
   const crackSeeds: { x: number; y: number; dir: number; len: number }[] = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 14; i++) {
     crackSeeds.push({
       x: hash2(i, 1, seed ^ 0x51a7) * s,
       y: hash2(i, 2, seed ^ 0x51a7) * s,
       dir: hash2(i, 3, seed ^ 0x51a7) * Math.PI * 2,
-      len: 40 + hash2(i, 4, seed ^ 0x51a7) * 50,
+      len: 120 + hash2(i, 4, seed ^ 0x51a7) * 100,
     });
   }
   const crack = new Float32Array(s * s); // 0 = kein Riss, 1 = Kern
-  for (const c of crackSeeds) {
-    let x = c.x;
-    let y = c.y;
-    let dir = c.dir;
-    for (let i = 0; i < c.len; i++) {
-      dir += (hash2(Math.round(x), Math.round(y), seed ^ 0xbeef) - 0.5) * 0.6;
-      x = ((x + Math.cos(dir)) % s + s) % s;
-      y = ((y + Math.sin(dir)) % s + s) % s;
-      const ix = Math.floor(x);
-      const iy = Math.floor(y);
-      crack[iy * s + ix] = 1;
-      // 1 px Nebenast (Tiefe)
-      if (hash2(ix, iy, seed ^ 0x777) < 0.3) {
-        const nx = (ix + (hash2(ix, iy, seed ^ 0x778) < 0.5 ? 1 : -1) + s) % s;
-        crack[iy * s + nx] = Math.max(crack[iy * s + nx], 0.55);
+  // Alle Walk-Punkte (für die Verkettung zu verbundenen Netzwerken).
+  const walkPts: number[] = [];
+  // Stempel: setze alle Zellen im Umkreis r (mit Wrap) auf max(strength).
+  function stamp(cx: number, cy: number, r: number, strength: number) {
+    const R = Math.ceil(r);
+    for (let dy = -R; dy <= R; dy++) {
+      for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const ix = (((Math.floor(cx) + dx) % s) + s) % s;
+        const iy = (((Math.floor(cy) + dy) % s) + s) % s;
+        crack[iy * s + ix] = Math.max(crack[iy * s + ix], strength);
       }
     }
+  }
+  for (let k = 0; k < crackSeeds.length; k++) {
+    const c = crackSeeds[k];
+    // Netzwerk: Startpunkt mit ~80 % auf einem PUNKT eines vorherigen Walks
+    // (Kette) statt isoliert — alle Kern-Punkte sind in walkPts gesammelt.
+    let startX = c.x;
+    let startY = c.y;
+    if (k > 0 && walkPts.length > 0 && hash2(k, 9, seed ^ 0x51a7) < 0.8) {
+      const j = 2 * Math.floor(hash2(k, 10, seed ^ 0x51a7) * (walkPts.length / 2));
+      startX = walkPts[j];
+      startY = walkPts[j + 1];
+    }
+    type Sub = { x: number; y: number; dir: number; len: number };
+    const queue: Sub[] = [{ x: startX, y: startY, dir: c.dir, len: c.len }];
+    let budget = c.len + 3 * 70; // harte Obergrenze für alle Sub-Walks dieses Kerns
+    while (queue.length > 0 && budget > 0) {
+      const w = queue.shift()!;
+      let x = w.x;
+      let y = w.y;
+      let dir = w.dir;
+      for (let i = 0; i < w.len && budget > 0; i++) {
+        budget--;
+        dir += (hash2(Math.round(x), Math.round(y), seed ^ 0xbeef) - 0.5) * 0.6;
+        x = ((x + Math.cos(dir)) % s + s) % s;
+        y = ((y + Math.sin(dir)) % s + s) % s;
+        // Kern 2-3 px: Radius variiert langsam entlang des Walks (1,0-1,5)
+        const r = 1.0 + hash2(i >> 3, k + 20, seed ^ 0x51a9) * 0.5;
+        stamp(x, y, r, 1);
+        if ((i & 3) === 0) walkPts.push(x, y); // Sampling für die Verkettung
+        // Verzweigung: Sub-Walk wächst aus dem Kern (Netzwerk-Tiefe)
+        if (hash2(Math.round(x), Math.round(y), seed ^ 0x777) < 0.06 && queue.length < 3) {
+          queue.push({
+            x,
+            y,
+            dir: dir + (hash2(Math.round(x), Math.round(y), seed ^ 0x778) - 0.5) * 2.2,
+            len: 25 + hash2(Math.round(x), Math.round(y), seed ^ 0x779) * 45,
+          });
+        }
+      }
+    }
+  }
+
+  // Debug-Maske für Test-/Probe-Pins (Kernbreite, Netzwerk-Verbund).
+  if (debug?.crack) {
+    for (let i = 0; i < s * s; i++) debug.crack[i] = crack[i] > 0 ? 1 : 0;
   }
 
   for (let y = 0; y < s; y++) {
@@ -125,9 +179,19 @@ export function makeGroundTextureData(seed: number): GroundTextureData {
         if (hash2(x, y, seed ^ 0x3001) > 0.9985) v = 1.0;
       }
 
-      // Torfriss: dunkel + hart (0.5/0.75-Faktor).
+      // Torfriss: Kern dunkel + hart (0.5), hellerer Kantensaum 1 px um den
+      // Kern (AD-Hebel 1 — Saum hebt die Risse vom Korn ab, weniger Flimmern).
       const cr = crack[y * s + x];
-      if (cr > 0) v *= cr >= 1 ? 0.5 : 0.75;
+      if (cr > 0) {
+        v *= 0.5;
+      } else {
+        const rim =
+          crack[y * s + ((x + 1) % s)] > 0 ||
+          crack[y * s + ((x - 1 + s) % s)] > 0 ||
+          crack[((y + 1) % s) * s + x] > 0 ||
+          crack[((y - 1 + s) % s) * s + x] > 0;
+        if (rim) v = Math.min(1, v * 1.15 + 0.04);
+      }
 
       const px = Math.round(255 * Math.min(1, Math.max(0.3, v)));
       const o = (y * s + x) * 4;
