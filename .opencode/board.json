@@ -33875,10 +33875,15 @@
           "at": "2026-11-29T15:44:44Z",
           "by": "build",
           "text": "art-director Runde 1: FAIL 2.7/5 — Zack-Kriterium verletzt (grüner Keil am Tunikasaum, Side-Frames 2-4, selbst verifiziert im 4x-Streifen ~/games/.evidence/m11-assets-kael-tunika/kael-81eb-side-row-alle8-4x.png). Farben 4, Identität 4, Beine sichtbar 3. Korrektur: neuer Rezept-Hebel (Tunika auf Hüftlänge gekürzt, Saum gerade/rigide, cleanup:rebuild beibehalten) → Re-Forge 20261129-154441-kael-e173."
+        },
+        {
+          "at": "2026-11-29T16:15:57Z",
+          "by": "build",
+          "text": "art-director Runde 2: FAIL 2.8/5 — Zack-Keil behoben (Note 4), ABER Tunika weiterhin knielang im Side-View, keine Hose sichtbar (Note 2); Ursache im Konzept: FLUX ignoriert Laengen-Vorgabe im Langprompt (e173/concept.png zeigt Knie-Tunika). Neuer Hebel nach Grafik-Bibel: Konzept-zuerst-Job 20261129-161552-kael-konzept-8600 (4 Varianten, kurzer Prompt, Tunika-Länge zuerst) + danach 3D-Bau aus gewählter Variante mit arms_away:15 (Fix Arm-Saum-Verschmelzung Frame 4-5). 3. FAIL-Runde wuerde die Karte begruendet ins backlog bringen."
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T15:44:44Z"
+      "updated": "2026-11-29T16:15:57Z"
     },
     {
       "id": 20838,
