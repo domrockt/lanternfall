@@ -141,7 +141,7 @@ uniform float uTime;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 vec3 applyMist(vec3 col, vec3 world) {
   float dist = length(world - uCamPos);
-  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3)
   float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - world.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
@@ -150,13 +150,22 @@ float lanternTerm(vec3 world) {
   float d = distance(world, uLanternPos);
   return max(0.0, 1.0 - d / 12.0) * 0.85;
 }
-vec3 applyToon(vec3 albedo, vec3 n, vec3 world) {
+vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
   float d = dot(n, normalize(uLightDir));
-  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? 0.72 : 0.45); // 3 Stufen (§6.2)
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
   float lant = lanternTerm(world);
   float light = ramp + lant;
   vec3 warm = mix(vec3(0.85, 0.95, 1.1), vec3(1.2, 1.05, 0.8), clamp(lant * 1.4, 0.0, 1.0));
   return applyMist(albedo * light * warm, world);
+}
+vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
+// Großskaliges Value-Noise (Moor-Tint-Patches, Frequenz ≪ Wellenmuster)
+float vhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(vhash(i), vhash(i + vec2(1.0, 0.0)), f.x),
+             mix(vhash(i + vec2(0.0, 1.0)), vhash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 `;
 
@@ -206,7 +215,13 @@ void main() {
   albedo *= 1.0 - wet;
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
-  gl_FragColor = vec4(toLinear(applyToon(albedo * vTint, n, vWorld)), 1.0);
+  // Moor-Tint-Patches: 2 großskalige Wertezonen (kühl-grünlich vs. warm-torfig),
+  // damit Übersichtsfarbe nicht in einer Blaugrau-Fläche verschmilzt (K3 Hebel 1).
+  float moorPatch = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
+  vec3 moor = mix(vec3(0.80, 1.02, 0.88), vec3(1.10, 1.00, 0.84), moorPatch);
+  // Weicher Terrain-Ramp (0.9/0.78): der harte 3-Stufen-Ramp (0.72/0.45) schneidet
+  // auf Höhenhängen große Konturbänder (Chevron-Wandpapier, K3 Hebel 1).
+  gl_FragColor = vec4(toLinear(applyToonRamp(albedo * vTint * moor, n, vWorld, 0.9, 0.78)), 1.0);
 }
 `;
 
@@ -244,8 +259,8 @@ void main() {
   float w2 = sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 1.1 + 1.3);
   float wave = w1 * 0.7 + w2 * 0.3;
   float band = wave > 0.4 ? 1.16 : (wave > -0.25 ? 1.0 : 0.86);
-  vec3 col = uWaterCol * band;
-  col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.65);
+  vec3 col = uWaterCol * band * 0.72; // dunkler + kälter als Land (K3 Hebel 2)
+  col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.8);
   col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
   // Schaumbänder entlang der Uferkontur mit Lücken.
   float shoreEdge = smoothstep(-0.12, -0.015, h);
@@ -253,10 +268,12 @@ void main() {
   float gaps = step(0.3, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 2.0) * 7.31));
   float foam = shoreEdge * arc * gaps * step(h, -0.005); // Schaum nur auf Wasserzellen
   col = mix(col, uFoamCol, foam * 0.9);
+  float rim = smoothstep(-0.10, -0.01, h); // helle Uferlinie (Wasserseite, K3 Hebel 2)
+  col += uFoamCol * rim * 0.22;
   float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
   col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
   float dist = length(vWorld - uCamPos);
-  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3)
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = mistPatch * 0.2; // gedämpft ggü. Preview (three/Post-Kette heller)
   gl_FragColor = vec4(toLinear(mix(mix(col, uMist, mist), uFog, fog)), 1.0);

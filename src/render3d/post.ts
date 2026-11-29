@@ -66,8 +66,8 @@ void main() {
   blur += texture2D(tScene, vUv - vec2(0.0, uTexel.y * 1.5)).rgb * 0.24;
   blur += texture2D(tScene, vUv + vec2(0.0, uTexel.y * 3.0)).rgb * 0.11;
   blur += texture2D(tScene, vUv - vec2(0.0, uTexel.y * 3.0)).rgb * 0.11;
-  float band = smoothstep(0.30, 0.48, abs(vUv.y - 0.5));
-  vec3 color = mix(scene, blur, band * 0.7);
+  float band = smoothstep(0.26, 0.46, abs(vUv.y - 0.5));
+  vec3 color = mix(scene, blur, band * 0.8); // Tilt-Shift kräftiger (K3 Hebel 3)
 
   // Bloom nur aus hellen/emissiven Flächen
   color += texture2D(tBloom, vUv).rgb * uBloom;
