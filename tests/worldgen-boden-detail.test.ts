@@ -190,7 +190,9 @@ describe("groundtex (m11-world-boden-detail K3: Basis-Textur 128 Texel/m)", () =
     expect(max).toBeLessThanOrEqual(255);
     expect(dark).toBeGreaterThan(size * 2); // Riss-Netz vorhanden
     expect(glint).toBeGreaterThan(10); // Schimmer-Punkte vorhanden
-    expect(glint).toBeLessThan(size * size * 0.001); // aber spärlich
+    // m11-worldgen-groundtex-struktur: Schimmer jetzt 2-4-px-Cluster in Nass-Patches
+    // (AD PASS 4/5, ~0,15 % der Kachel statt 61 Einzelpixel) — Grenze angepasst.
+    expect(glint).toBeLessThan(size * size * 0.002); // weiterhin spärlich
   });
 
   it("kachelbar: Wrap-Naht nicht stärker als benachbarte Spalten", () => {
