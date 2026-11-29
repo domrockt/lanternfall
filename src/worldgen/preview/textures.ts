@@ -204,7 +204,7 @@ export const SPRITE_LEAF = 2;
 export const SPRITE_REED = 3;
 export const SPRITE_GLOW = 4; // weiches Emissive-Dot (Irrlicht/Glühwürmchen, Additive-Blend)
 export const SPRITE_CLOD = 5; // Lehmklumpen (m11-render3d-ground-detail K2)
-export const SPRITE_MUSHLIGHT = 6; // Pilzlicht (Giftpilz mit glühender Spitze)
+export const SPRITE_MUSHLIGHT = 6; // Leuchtpilz (türkis selbstleuchtender Hut, Glow-Halo)
 export const SPRITE_BONE = 7; // Knochen-Rest
 export const SPRITE_CELL = 32;
 export const SPRITE_COUNT = 8;
@@ -357,43 +357,63 @@ function paintClod(c: SpriteCanvas, ox: number): void {
   }
 }
 
-/** Pilzlicht: Giftpilz mit glühender Hut-Spitze UND Glüh-Halo (art-director R2:
- *  ohne Halo nur ein rosa Punkt — 3-Stufen-Halo liest es als Lichtquelle). */
+// --- Türkis-Palette des detail_mushlight (Lane m11-worldgen-mushlight-tint) ---
+// ZIELBILD: hell türkis SELBSTLEUCHTENDE Hüte — der Legacy-Giftpilz (crimson-Hut,
+// GELBES Glow-Halo lanternWhite/glow/lantern, Hue 42–47°, Vorher-Probe
+// ~/games/.evidence/m11-mushlight-tint/mushlight-before.json: Halo-Region 65.4 %
+// gelb, türkis 0 %) hatte den falschen Akzentfarbton. Die Familie ist die gemergte
+// tuerkis-korridor-Palette (Hue 165–200°): Leuchtstufe = WISP_TINT_ON bzw.
+// PROP_PILZ_EMISSIVE (src/render3d/lights.ts, props.ts), Hut = PROP_ZIEL_PILZ_HUT.
+// Fix-Ort: NUR dieses Sprite (detail-set.ts enthält nur das Platzierungs-Rezept).
+// Licht-Ausnahme der Palette-Regel wie WISP-/PROP-Pilz-Emissive (keine PAL-Farbe
+// in diesem Hue-Fenster). Alle 6 Töne liegen im gepinnten Hue-Fenster 165–200°.
+export const MUSHLIGHT_KERN = 0xc8fffa; // heißester Kern — near-white teal, Hue 174.5°
+export const MUSHLIGHT_LEUCHT = 0x59ffe6; // Leuchtstufe = WISP_TINT_ON/PROP_PILZ_EMISSIVE, Hue 170.8°
+export const MUSHLIGHT_HALO = 0x2fbfae; // Halo-Rand — dunkler Teal, Hue 173°
+export const MUSHLIGHT_HUT = 0x62d6cc; // Hut = PROP_ZIEL_PILZ_HUT, Hue 174.8°
+export const MUSHLIGHT_HUT_DUNKEL = 0x1a5f57; // Hutunterseite, Hue 173°
+export const MUSHLIGHT_HUT_PUNKT = 0xaee8de; // helle Hut-Punkte, Hue 169.6°
+
+/** Pilzlicht: Leuchtpilz mit türkis selbstleuchtendem Hut UND türkis Glüh-Halo
+ *  (art-director R2: ohne Halo nur ein Punkt — 3-Stufen-Halo liest es als
+ *  Lichtquelle; Lane m11-worldgen-mushlight-tint: Akzentfarbe von Legacy-Gelb
+ *  auf die türkis wispTint-Familie umgestellt). */
 function paintMushlight(c: SpriteCanvas, ox: number): void {
   const cx = ox + 16;
   const tipX = cx;
   const tipY = 19;
-  // Glüh-Halo: 3 Stufen Laterne/Glow/LanternWhite, radius 5 px, alpha 255
+  // Glüh-Halo: 3 Stufen türkis (Kern/Leucht/Halo), radius 5 px, alpha 255
   // (Alpha-Test-Sprite: weiche Verläufe < 0.5 würden verworfen).
   for (let y = -5; y <= 5; y++) {
     for (let x = -5; x <= 5; x++) {
       const d = Math.sqrt(x * x + y * y);
       if (d > 5) continue;
-      const col = d < 1.5 ? PAL[13] : d < 3 ? PAL[22] : PAL[21]; // lanternWhite, glow, lantern
+      const col = d < 1.5 ? MUSHLIGHT_KERN : d < 3 ? MUSHLIGHT_LEUCHT : MUSHLIGHT_HALO;
       c.set(tipX + x, tipY + y, rgb(col));
     }
   }
-  // Stiel: bone, 2 px breit (ragt unten aus dem Halo heraus)
+  // Stiel: bone, 2 px breit (ragt unten aus dem Halo heraus) — unverändert
+  // (Hue ~170°/~196°, kein Gelb-Anteil).
   for (let s = 0; s < 7; s++) {
     c.set(cx - 1, 31 - s, rgb(PAL[10])); // bone
     c.set(cx, 31 - s, rgb(PAL[9])); // paleMist — Lichtkante
   }
-  // Hut: crimson-Halbkugel mit hellen Punkten
+  // Hut: türkis-Halbkugel (ZIELBILD) mit hellen Punkten
   for (let y = -4; y <= 1; y++) {
     for (let x = -6; x <= 6; x++) {
       const d = (x / 6.5) ** 2 + (y / 4.5) ** 2;
       if (d > 1 || y > 1) continue;
-      c.set(cx + x, 25 + y, rgb(PAL[25])); // crimson
-      if (y === 1) c.set(cx + x, 25 + y, rgb(PAL[24])); // blood — Hutunterseite
-      if (d < 0.5 && (x + y) % 3 === 0) c.set(cx + x, 25 + y, rgb(PAL[11])); // boneLight — Punkte
+      c.set(cx + x, 25 + y, rgb(MUSHLIGHT_HUT)); // türkis selbstleuchtend
+      if (y === 1) c.set(cx + x, 25 + y, rgb(MUSHLIGHT_HUT_DUNKEL)); // Hutunterseite
+      if (d < 0.5 && (x + y) % 3 === 0) c.set(cx + x, 25 + y, rgb(MUSHLIGHT_HUT_PUNKT)); // Punkte
     }
   }
-  // Glüh-Kern oben: Laterne/Glow/LanternWhite (Licht-Ausnahme der Palette-Regel)
-  c.set(cx, 20, rgb(PAL[21])); // lantern
-  c.set(cx - 1, 19, rgb(PAL[22])); // glow
-  c.set(cx, 19, rgb(PAL[13])); // lanternWhite
-  c.set(cx + 1, 19, rgb(PAL[22]));
-  c.set(cx, 18, rgb(PAL[13]));
+  // Glüh-Kern oben: türkis (Licht-Ausnahme der Palette-Regel, wie WISP/PROP-Pilz)
+  c.set(cx, 20, rgb(MUSHLIGHT_LEUCHT));
+  c.set(cx - 1, 19, rgb(MUSHLIGHT_KERN));
+  c.set(cx, 19, rgb(MUSHLIGHT_KERN));
+  c.set(cx + 1, 19, rgb(MUSHLIGHT_LEUCHT));
+  c.set(cx, 18, rgb(MUSHLIGHT_KERN));
 }
 
 /** Knochen-Rest: Röhrenknochen im hellsten Elfenbein + 1 px Grau-Schattierung unten
