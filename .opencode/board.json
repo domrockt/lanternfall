@@ -38239,7 +38239,7 @@
       "id": 22662,
       "title": "m11-worldgen-groundtex-struktur K1: Vorher-Probe (Makro-Kontrast, Riss-Breite, Schimmer-Cluster, Pfützen-Anteil) als JSON",
       "description": "Textur-Statistik aus src/worldgen/groundtex.ts messen: Makro-Kontrast Nass/Trocken, Riss-Pixelbreite, Schimmer-Cluster-Größe, Pfützen-Anteil. Skript scripts/m11-groundtex-struktur-probe.mjs (einmalig bauen + laufen lassen), JSON nach ~/games/.evidence/m11-worldgen-groundtex-struktur/ vorher-probe.json. AC: JSON existiert, 4 Hebel als Zahlen, Skript committed.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -38256,16 +38256,21 @@
           "at": "2026-11-29T21:33:38Z",
           "by": "build",
           "text": "doing → review: Vorher-Probe (Commit c49c9561): hebel1 runMedian=2, runShare1px=0,228, 4289 Riss-Komponenten (largestShare 0,007); hebel2 61 Cluster à 1 px, inWetPatches=false; hebel3 Spread 49,6; hebel4 bigRegions=0. Gegen-Pins grün (neutral 0, kachelbar). JSON: ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-probe-before.json"
+        },
+        {
+          "at": "2026-11-29T22:17:27Z",
+          "by": "build",
+          "text": "review → done: K1 abgenommen: Vorher-Probe committed (c49c9561), Beleg ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-probe-before.json"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:33:38Z"
+      "updated": "2026-11-29T22:17:27Z"
     },
     {
       "id": 22663,
       "title": "m11-worldgen-groundtex-struktur K2: Fix Riss-Netz — Kerne 2-3 px, hellerer Kantensaum, verbundene Netzwerke",
       "description": "Torfrisse in groundtex.ts: Risskerne 2-3 px (statt 1 px), hellerer Kantensaum, Risse zu verbundenen Netzwerken verbinden. UV-Zeile in terrain.ts UNVERÄNDERT (bytegleich), Neutralität bleibt. AC: npx tsc --noEmit rc=0, Grund-Pins der wiring-Tests laufen, Riss-Breite im Probe-JSON >= 2 px Median.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -38277,16 +38282,21 @@
           "at": "2026-11-29T21:45:32Z",
           "by": "build",
           "text": "doing → review: Riss-Netz gefixt (Commit a22a8708): Kerne 2-3 px (debugKern kernAnteilNachbarn3plus=1,0), Netzwerk 2 Komponenten/largestShare 0,903 (vorher 4289/0,007), Kantensaum 1 px heller. Neutralität 0, Kachelbarkeit grün, wiring-Tests 6/6. Beleg: ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-k2-tex4x.png"
+        },
+        {
+          "at": "2026-11-29T22:17:27Z",
+          "by": "build",
+          "text": "review → done: K2 abgenommen: Riss-Netz (a22a8708), AD-Hebel 1 im Nachher-Urteil 4/5"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:45:32Z"
+      "updated": "2026-11-29T22:17:27Z"
     },
     {
       "id": 22664,
       "title": "m11-worldgen-groundtex-struktur K3: Fix Nass-Seite — Schimmer-Cluster 2-4 px in Nass-Patches, Makro-Kontrast, Pfützen",
       "description": "groundtex.ts: Mond-Schimmer als 2-4-px-Cluster INNERHALB der Nass-Patches; Makro-Kontrast Nass/Trocken erhöhen; Pfützen als abgegrenzte Nass-Formen ergänzen. AC: Probe-JSON zeigt Cluster-Größe 2-4 px, Pfützen-Anteil > 0, Kontrast angehoben; 2-Skalen-Patches + Feinkorn + Neutralität erhalten.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -38298,16 +38308,21 @@
           "at": "2026-11-29T21:58:39Z",
           "by": "build",
           "text": "doing → review: Nass-Seite gefixt (Commit fa024896), alle 3 K3-Metriken im Ziel → Hebel eingefroren: Schimmer clusterMedian=2/inWet=true; Makro-Spread 81,8 (vorher 49,6); Pfützen bigRegions=5, share 0,13 (vorher 0). Gegen-Pins grün. JSON: ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-probe-k3.json"
+        },
+        {
+          "at": "2026-11-29T22:17:27Z",
+          "by": "build",
+          "text": "review → done: K3 abgenommen: Nass-Seite (fa024896), AD-Hebel 2: 5/5, Hebel 3: 5/5, Hebel 4: 4/5"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:58:39Z"
+      "updated": "2026-11-29T22:17:27Z"
     },
     {
       "id": 22665,
       "title": "m11-worldgen-groundtex-struktur K4: Unit-Tests tests/worldgen-groundtex-struktur.test.ts auf die 4 Hebel",
       "description": "Pins: Riss-Kernbreite, Schimmer-Cluster 2-4 px in Nass-Patches, Pfützen-Anteil, Makro-Kontrast; Kachelbarkeit/Naht <= Kontrolle und Neutralität weiterhin gepinnt. Alte Pins der groundtex-wiring-Tests NICHT brechen (falls doch: Grund in Lane-Doku). AC: npx vitest run tests/worldgen-groundtex-struktur.test.ts grün, wiring-Tests grün.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -38319,26 +38334,36 @@
           "at": "2026-11-29T22:08:57Z",
           "by": "build",
           "text": "doing → review: Tests #22665 (Commit 02c495d4): 17/17 grün — Hebel 1 Kernbreite (>=95% mit >=3 Nachbarn) + Netzwerk (>=50%), Hebel 2 Cluster-Median 2-4/Einzelpixel <=10%/in Nass, Hebel 3 Spread >=65, Hebel 4 >=3 Regionen/Anteil 2-20%/innen glatt; Gegen-Pins neutral/deterministisch/kachelbar/UV-Zeile bytegleich. Mess-Definitionsnote: Debug-Masken statt Heuristik, Pfützen-Anteil-Band 2-20%."
+        },
+        {
+          "at": "2026-11-29T22:17:27Z",
+          "by": "build",
+          "text": "review → done: K4 abgenommen: Tests 17/17 grün (02c495d4), wiring-Pins unberührt"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T22:08:57Z"
+      "updated": "2026-11-29T22:17:27Z"
     },
     {
       "id": 22666,
       "title": "m11-worldgen-groundtex-struktur K5: Nachher-Probe + Abnahme (4x-Zoom + Nah-Cam, art-director >= 4/5, build rc=0)",
       "description": "Probe-JSON nachher, 4x-Zoom-Struktur-Shot + Nah-Cam-Shot nach shots/abnahme/m11-groundtex-struktur-*.png, art-director-Urteil >= 4/5 gegen tex4x-Referenz, npm run build + Tests rc=0, Lane-Doku, .lane-done. AC: alle Belege vorhanden, Urteil >= 4/5.",
-      "column": "doing",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-29T22:08:57Z",
           "by": "build",
           "text": "todo → doing: Nachher-Probe + Abnahme: 4x-Zoom + Nah-Cam shots/abnahme/, art-director >= 4/5, build rc=0"
+        },
+        {
+          "at": "2026-11-29T22:17:27Z",
+          "by": "build",
+          "text": "doing → done: K5 abgenommen: AD PASS 4/5 gegen tex4x-Referenz, build rc=0, Abnahme-Bilder shots/abnahme/m11-groundtex-struktur-* (Commit a3880b24)"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T22:08:57Z"
+      "updated": "2026-11-29T22:17:27Z"
     }
   ]
 }
