@@ -86,10 +86,10 @@ try {
     await page.goto(`${base}/render3d/index.html`, { waitUntil: "load", timeout: 30000 });
     await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
     result.rendererString = await page.evaluate("window.__lf3d.rendererString");
-    result.atlas = await page.evaluate(() => ({
-      ...(window).__lf3dBillboardAtlas,
-      data: (window).__lf3dBillboardAtlas.getData(),
-    }));
+    result.atlas = await page.evaluate(() => {
+      const { meshes: _m, ...rest } = (window).__lf3dBillboardAtlas; // meshes: zirkulär, nicht serialisierbar
+      return { ...rest, data: (window).__lf3dBillboardAtlas.getData(), counts: (window).__lf3dBillboardAtlas.counts() };
+    });
     result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
 
     // Bake + Render laufen im ersten rAF; kurz laufen lassen, dann Belege schießen.

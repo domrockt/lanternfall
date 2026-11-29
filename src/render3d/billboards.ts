@@ -1,13 +1,14 @@
 /**
- * Instanzierte Billboard-Gegner für den HD-2D-Spike (K3, Leitfaden §6.3).
+ * Instanzierte Billboard-Gegner für den HD-2D-Spike (Leitfaden §6.3).
  *
- * - 300 Gegner in EINEM InstancedMesh (1 Draw Call), Alpha-Test statt Blending,
- *   Tiefe schreibend → Gegner verdecken sich korrekt.
- * - Aufrecht, Füße exakt auf Geländehöhe; Billboard dreht nur um die Hochachse
- *   (Spike: Kamera rotiert nie → statische 180°-Drehung reicht).
- * - 8 Richtungen vorbereitet (Instanz-Attribut aFacing, horizontal gespiegelt);
- *   echte 8-Direction-Sheets kommen aus der Asset-Schmiede.
- * - Kein Shadow-Map-Schatten für Billboards: weiche Kontakt-Ellipse (§6.3).
+ * - EIN DRAW JE KLASSE (InstancedBufferGeometry, Muster details.ts): Block-
+   Auswahl über Uniform uBlock, Frames/Facings je Instanz-Attribut.
+   (Ein einzelner Draw mit gemischten Blöcken im Instanz-Attribut lieferte in
+   der Praxis nur Block 0 — Beleg Debug-Reihe K5, iso-Test contra App.)
+ * - Alpha-Test statt Blending, Tiefe schreibend → Gegner verdecken sich korrekt.
+ * - Aufrecht, Füße exakt auf Geländehöhe; Billboard statisch 180° gedreht
+ *   (Spike: Kamera rotiert nie).
+ * - Kein Shadow-Map-Schatten: weiche Kontakt-Ellipse (§6.3), ein InstancedMesh.
  * - Beleuchtung im Shader: Toon 3 Stufen aus Mond-Basis + Laterne-Distanz.
  */
 import * as THREE from "three";
@@ -29,18 +30,12 @@ import {
  * K3-Stand: wolf/slime/crow; weitere Klassen folgen, wenn deren Anim-Kinds
  * (sonder/schweber) gebacken werden. Humanoide bewusst NICHT (belegte Rezepte).
  */
-const TYPE_CLASS_IDS: (string | null)[] = ["wolf", "slime", "crow"];
+const TYPE_CLASS_IDS: (string | null)[] = ["wolf", null, null]; // DEBUG
 
 /** Weltgröße der Mock-Billboards (Meter, Fallback wenn kein echter Atlas). */
 const MOCK_TYPE_HEIGHT = [0.75, 1.1, 1.7]; // Ratte / Irrlicht / Moorleiche
 const TYPE_ASPECT = 1.0; // Sprite-Zelle quadratisch
 
-/**
- * Echte Klassen je Sim-Typ (Index = type im SimView): Rezepte aus
- * assets/recipes/enemies/<id>-prop.json. Typen ohne Klasse → Mock-Fallback.
- * K3-Stand: wolf/slime/crow; weitere Klassen folgen, wenn deren Anim-Kinds
- * (sonder/schweber) gebacken werden. Humanoide bewusst NICHT (belegte Rezepte).
- */
 const REAL_CLASSES: { classId: string; recipe: EnemyBakeRecipe }[] = [
   recipeOf(wolfRaw),
   recipeOf(slimeRaw),
@@ -84,13 +79,19 @@ function buildAtlasOrMock(classes: { classId: string; recipe: EnemyBakeRecipe }[
 }
 
 const BILLBOARD_VERT = /* glsl */ `
-attribute vec3 aData; // block, frame, facing
+attribute vec2 aData; // frame, facing
+attribute vec4 aPos; // xyz = Weltposition (Fußpunkt), w = Skalierung (Welt-Meter)
 varying vec2 vUv;
-varying vec3 vData;
+varying vec2 vData;
+varying vec3 vWorld;
 void main() {
   vUv = uv;
   vData = aData;
-  vec4 world = instanceMatrix * vec4(position, 1.0);
+  // Billboard 180° um die Hochachse gedreht (Spike: Kamera rotiert nie) +
+  // uniforme Skalierung, Ursprung am Fußpunkt (§6.3).
+  vec3 local = vec3(-position.x, position.y, -position.z) * aPos.w;
+  vec4 world = vec4(aPos.xyz + local, 1.0);
+  vWorld = world.xyz;
   gl_Position = projectionMatrix * modelViewMatrix * world;
 }
 `;
@@ -98,15 +99,16 @@ void main() {
 const BILLBOARD_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)
+uniform float uBlock;  // Atlas-Block dieser Klasse (ein Draw je Klasse)
 uniform vec3 uLantern; // Welt-Position der Laterne
 uniform float uTime;
 varying vec2 vUv;
-varying vec3 vData; // block, frame, facing
+varying vec2 vData; // frame, facing
+varying vec3 vWorld;
 
 void main() {
-  float block = vData.x;
-  float frame = vData.y;
-  float facing = vData.z;
+  float frame = vData.x;
+  float facing = vData.y;
 
   // Kombinierter Atlas: Klassen-Block 512² (4 Frames × 4 Richtungen), Zellen
   // 128². Reihe im Block = facing mod 4 (0 vorne, 1 Seite, 2 hinten, 3 Seite
@@ -114,11 +116,11 @@ void main() {
   // Richtungs-Mapping ist Näherung bis m11-render3d-sim-bind die Facings
   // final definiert.
   float dir = mod(facing, ${ATLAS_DIRS}.0);
-  vec2 blockXY = vec2(mod(block, uBlocks), floor(block / uBlocks));
+  vec2 blockXY = vec2(mod(uBlock, uBlocks), floor(uBlock / uBlocks));
   vec2 cellPx = blockXY * ${ATLAS_COLS}.0 + vec2(frame, dir);
   float edge = uBlocks * ${ATLAS_COLS}.0;
   float mx = facing >= 4.0 ? (1.0 - vUv.x) : vUv.x;
-  // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
+  // flipY=false → Atlas-Reihe 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec4 c = texture2D(uAtlas, cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge);
   if (c.a < 0.5) discard; // Alpha-Test, kein Blending
 
@@ -136,56 +138,76 @@ void main() {
 }
 `;
 
+/** Eine Draw-Gruppe: alle Instanzen eines Sim-Typs (gleicher Atlas-Block). */
+interface BillboardGroup {
+  type: number;
+  geo: THREE.InstancedBufferGeometry;
+  material: THREE.ShaderMaterial;
+  data: THREE.InstancedBufferAttribute; // (frame, facing) je Instanz
+  posData: THREE.InstancedBufferAttribute; // (x, y, z, scale) je Instanz
+  used: number;
+}
+
 export class BillboardLayer {
-  readonly mesh: THREE.InstancedMesh;
+  readonly meshes: THREE.Mesh[];
   readonly shadows: THREE.InstancedMesh;
   /** Atlas-Status: welche Typen echte Frames zeigen, welche auf Mock fallen. */
   readonly atlasStatus: BillboardAtlas["status"];
   private readonly atlas: BillboardAtlas;
-  private readonly data: THREE.InstancedBufferAttribute;
+  private readonly groups: BillboardGroup[] = [];
   private readonly mat4 = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
-  private readonly yRot = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0), Math.PI,
-  );
 
   constructor(sim: SimView, scene: THREE.Scene) {
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
     this.atlasStatus = this.atlas.status;
-    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasCanvas = // kombinierter Atlas als Canvas (Beleg-Dump)
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasCanvas = // kombinierter Atlas als Canvas/DataTexture-Quelle (Beleg-Dump)
       (this.atlas.texture as { image?: HTMLCanvasElement }).image ?? null;
+    (window as unknown as Record<string, unknown>).__lf3dBillboardTex = this.atlas.texture;
 
-    const geo = new THREE.PlaneGeometry(TYPE_ASPECT, 1);
-    geo.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)
-    this.data = new THREE.InstancedBufferAttribute(new Float32Array(sim.count * 3), 3);
-    geo.setAttribute("aData", this.data);
+    // Basis-Quad einmal bauen, je Klasse eine InstancedBufferGeometry (Muster
+    // details.ts). Ein Draw je Klasse → Block über Uniform statt Instanz-
+    // Attribut (gemischte Block-Attribute waren im Draw nicht zuverlässig).
+    const base = new THREE.PlaneGeometry(TYPE_ASPECT, 1);
+    base.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)
+    this.meshes = [];
+    for (let t = 0; t < TYPE_CLASS_IDS.length; t++) {
+      const geo = new THREE.InstancedBufferGeometry();
+      geo.index = base.index;
+      geo.setAttribute("position", base.getAttribute("position"));
+      geo.setAttribute("uv", base.getAttribute("uv"));
+      const data = new THREE.InstancedBufferAttribute(new Float32Array(sim.count * 2), 2);
+      const posData = new THREE.InstancedBufferAttribute(new Float32Array(sim.count * 4), 4);
+      geo.setAttribute("aData", data);
+      geo.setAttribute("aPos", posData);
+      geo.instanceCount = 0;
+      const material = new THREE.ShaderMaterial({
+        // LF_CLASS je Gruppe: gleiche Shader-Quelle+defines teilen in three
+        // einen WebGLProgram — der geteilte Uniform-Zustand kippte uBlock
+        // aller Gruppen auf Block 0 (nur Wölfe sichtbar, K5-Debug-Reihe).
+        defines: { LF_CLASS: t },
+        vertexShader: BILLBOARD_VERT,
+        fragmentShader: BILLBOARD_FRAG,
+        uniforms: {
+          uAtlas: { value: this.atlas.texture },
+          uBlocks: { value: this.atlas.status.blocks },
+          uBlock: { value: this.atlas.blockForType(t) },
+          uLantern: { value: new THREE.Vector3() },
+          uTime: { value: 0 },
+        },
+      });
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.frustumCulled = false; // Gegner können jederzeit sichtbar werden (v1-Lektion)
+      mesh.renderOrder = 2;
+      scene.add(mesh);
+      this.meshes.push(mesh);
+      this.groups.push({ type: t, geo, material, data, posData, used: 0 });
+    }
 
-    const material = new THREE.ShaderMaterial({
-      vertexShader: BILLBOARD_VERT,
-      fragmentShader: BILLBOARD_FRAG,
-      uniforms: {
-        uAtlas: { value: this.atlas.texture },
-        uBlocks: { value: this.atlas.status.blocks },
-        uLantern: { value: new THREE.Vector3() },
-        uTime: { value: 0 },
-      },
-    });
-    // vWorld-Varying für Laterne: über onBeforeCompile nachrüsten
-    material.vertexShader = `
-      varying vec3 vWorld;
-      ${material.vertexShader.replace("gl_Position = projectionMatrix * modelViewMatrix * world;",
-        "vWorld = (modelMatrix * world).xyz;\n  gl_Position = projectionMatrix * modelViewMatrix * world;")}
-    `;
-    material.fragmentShader = `varying vec3 vWorld;\n${material.fragmentShader}`;
-
-    this.mesh = new THREE.InstancedMesh(geo, material, sim.count);
-    this.mesh.frustumCulled = false; // Gegner können jederzeit sichtbar werden (v1-Lektion)
-    this.mesh.renderOrder = 2;
-    scene.add(this.mesh);
-
-    // Kontakt-Ellipsen
+    // Kontakt-Ellipsen (ein InstancedMesh für alle Typen — instanceMatrix ist
+    // zuverlässig, nur Custom-Attribute brauchten den Gruppen-Split).
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
     shadowGeo.rotateX(-Math.PI / 2);
     const shadowMat = new THREE.MeshBasicMaterial({
@@ -201,34 +223,41 @@ export class BillboardLayer {
     // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest Status + Daten)
     (window as unknown as Record<string, unknown>).__lf3dBillboardAtlas = {
       ...this.atlasStatus,
-      blocksPerType: [0, 1, 2].map((t) => this.atlas.blockForType(t)),
-      getData: () => Array.from(this.data.array.slice(0, 15)),
-      uBlocks: (material.uniforms.uBlocks.value as number),
+      blocksPerType: TYPE_CLASS_IDS.map((_, t) => this.atlas.blockForType(t)),
+      getData: () => this.groups.flatMap((g) => Array.from(g.data.array.slice(0, 6))),
+      counts: () => this.groups.map((g) => g.used),
+      meshes: this.meshes,
+      uBlocks: this.atlas.status.blocks,
     };
   }
 
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
   update(sim: SimView, lantern: THREE.Vector3, time: number): void {
-    const mat = this.mesh.material as THREE.ShaderMaterial;
-    (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
-    mat.uniforms.uTime.value = time;
+    for (const g of this.groups) {
+      (g.material.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
+      g.material.uniforms.uTime.value = time;
+      g.used = 0;
+    }
 
-    const d = this.data.array as Float32Array;
     for (let i = 0; i < sim.count; i++) {
       const type = sim.type[i];
+      const g = this.groups[type] ?? this.groups[0]; // Typ außerhalb → Fallback-Gruppe
       const h = this.atlas.worldHeightForType(type);
       const gy = heightNearest(sim.x[i], sim.z[i]);
       // Schweben nur für Mock-Fallback-Typ 1 (Irrlicht); echte Klassen haben
       // ihre Schwebe-Höhe in den gebackenen Frames.
       const lift = !this.atlas.isRealType(type) && type === 1 ? 0.25 + Math.sin(time * 3 + i) * 0.1 : 0;
-      this.pos.set(sim.x[i], gy + lift, sim.z[i]);
-      this.scale.set(h, h, h);
-      this.mat4.compose(this.pos, this.yRot, this.scale);
-      this.mesh.setMatrixAt(i, this.mat4);
 
-      d[i * 3] = this.atlas.blockForType(type);
-      d[i * 3 + 1] = sim.frame[i];
-      d[i * 3 + 2] = sim.facing[i];
+      const n = g.used;
+      const p = g.posData.array as Float32Array;
+      p[n * 4] = sim.x[i];
+      p[n * 4 + 1] = gy + lift;
+      p[n * 4 + 2] = sim.z[i];
+      p[n * 4 + 3] = h;
+      const d = g.data.array as Float32Array;
+      d[n * 2] = sim.frame[i];
+      d[n * 2 + 1] = sim.facing[i];
+      g.used = n + 1;
 
       // Kontakt-Ellipse: breiter als hoch, knapp über dem Boden
       this.pos.set(sim.x[i], gy + 0.03, sim.z[i]);
@@ -236,8 +265,11 @@ export class BillboardLayer {
       this.mat4.compose(this.pos, this.q, this.scale);
       this.shadows.setMatrixAt(i, this.mat4);
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.data.needsUpdate = true;
+    for (const g of this.groups) {
+      g.posData.needsUpdate = true;
+      g.data.needsUpdate = true;
+      g.geo.instanceCount = g.used;
+    }
     this.shadows.instanceMatrix.needsUpdate = true;
   }
 }

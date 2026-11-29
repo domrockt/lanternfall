@@ -471,7 +471,12 @@ export function buildBillboardAtlas(
     renderer.forceContextLoss();
   }
 
-  const tex = new THREE.CanvasTexture(cv);
+  // GPU-Upload via DataTexture (nicht CanvasTexture): der Canvas-Upload mit
+  // Mipmaps + premultiplied-Alpha-Quirks hat in der App zu Block-Sampling-
+  // Ausfällen geführt (nur Block 0 sichtbar); getImageData → RGBA-Bytes ist
+  // deterministisch. Reihe 0 = oben (flipY=false-Vertrag, Bake flippt schon).
+  const data = new Uint8Array(ctx.getImageData(0, 0, cv.width, cv.height).data);
+  const tex = new THREE.DataTexture(data, cv.width, cv.height, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.flipY = false;
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -481,6 +486,7 @@ export function buildBillboardAtlas(
   // konvertieren → Billboard kollabiert zu Schwarz (art-director FAIL 3/5,
   // Beleg Szene A vs. atlas-block-wolf). Raw-Bytes + eine pow(2.2) im Shader.
   tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
   const lookup = createAtlasLookup(inputs, typeClassIds, plan);
   return { texture: tex, ...lookup };
 }
