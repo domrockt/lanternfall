@@ -1,0 +1,15 @@
+Lane m11-props-redo — abgeschlossen 2026-11-29 (~03:4xZ)
+
+Ziel: FAIL-Props aus m11-props-recipes nachliefern (Moor 12/12, Ruinen 12/12).
+Ergebnis: BEIDE Objekte art-director PASS 4/5.
+- moor-findling: 4 Render-Runden (7b80/0b99/e2af/a228: 2/5→3/5→2/5→3/5) — Form, Farbe und
+  Wertstruktur per Prompt korrigierbar, Moos-Platzierung NICHT (prompt-resistent, 4 Belege).
+  Fix = deterministischer Textur-Edit: grün-dominante Albedo-Pixel maskiert + entsättigt
+  (Clamp g:=min(g,max(r,b))), Geometrie unangetastet, 1430 Dreiecke.
+  Final: ~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss-v2.glb (+ Kontaktbogen).
+- ruinen-mauer-fragment (Ersatz für ruinen-obelisk, dessen GLB-Export gekippt ist):
+  R2 c7e7 PASS 4/5, 1453 Dreiecke, Rezept assets/recipes/props/ruinen-mauer-fragment.json.
+Bedarfsmeldungen: obelisk-GLB-Export-Fix + Texture-Bake-Lücke (Moos-Spatialität/Wertstruktur)
+in ~/games/.dispatch/requests.md (Beleg-Job-IDs 23e9/c3b4 + R1-R4-Kontaktbögen).
+Board: #16595 review, #16596 blocked (obelisk-Export-Fix bei Vera/Infra, Teil b erledigt),
+#16597 review (dieser Commit). Belege: ~/games/.evidence/m11-props-redo/ (k3-tris.json: 1430/1453 ≤ 1500).

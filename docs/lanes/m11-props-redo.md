@@ -32,8 +32,10 @@ und Runde, Ergebnisse bleiben Vorschau in `~/games/.assetforge/done/`, nichts in
 
 | Objekt | Job-ID | .glb | Kontaktbogen | Dreiecke (≤ 1500) | art-director Note |
 |--------|--------|------|--------------|-------------------|-------------------|
-| moor-findling v3 | R1: 7b80 (2/5 FAIL) · R2: 0b99 (20261129-022225-moor-findling-0b99) | `~/games/.assetforge/done/20261129-022225-moor-findling-0b99/moor-findling.glb` | `…/moor-findling_contact.png` | 1393 ✓ (`~/games/.evidence/m11-props-redo/k3-tris.json`) | läuft (R2) |
-| ruinen-mauer-fragment | R1: 5d3f (1/5 FAIL) · R2: c7e7 (20261129-022225-ruinen-mauer-fragment-c7e7) | `~/games/.assetforge/done/20261129-022225-ruinen-mauer-fragment-c7e7/ruinen-mauer-fragment.glb` | `…/ruinen-mauer-fragment_contact.png` | 1453 ✓ (dito) | läuft (R2) |
+| moor-findling v3 | R1 7b80 (2/5) · R2 0b99 (3/5) · R3 e2af (2/5) · R4 a228 (3/5) → Textur-Edit v2 (`moor-findling-a228-nomoss-v2.glb`) | `~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss-v2.glb` | `…/moor-findling-a228-nomoss-v2_contact.png` | 1430 ✓ (`~/games/.evidence/m11-props-redo/k3-tris.json`) | **4/5 PASS** (finale Abnahme nomoss-v2, 2026-11-29) |
+| ruinen-mauer-fragment | R1 5d3f (1/5) · R2 c7e7 (4/5 PASS) | `~/games/.assetforge/done/20261129-022225-ruinen-mauer-fragment-c7e7/ruinen-mauer-fragment.glb` | `…/ruinen-mauer-fragment_contact.png` | 1453 ✓ (dito) | **4/5 PASS** (Runde 2) |
+
+**Beide Objekte PASS (≥ 4/5)** — Lane-Ziel erreicht: Moor 12/12 (findling nachgeliefert) und Ruinen 12/12 (mauer-fragment ersetzt den obelisk, dessen Export-Fix bei Vera/Infra blockiert, siehe Bedarf in `~/games/.dispatch/requests.md`).
 
 Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
 
@@ -81,6 +83,18 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
 - Belege: `~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss-v2.glb` (1430 Dreiecke ✓, k3-tris.json),
   `…-nomoss-v2_contact.png` (frischer three.js-Render mit Cache-Buster; Strip-Messung hard-green = 0 px).
 - Abnahme v2 läuft beim Kontrolleur (Eigenmessung + Bogen).
+
+## Abschluss
+
+- **Finale Abnahme (art-director, 2026-11-29):** moor-findling a228-nomoss-v2 **4/5 PASS** (eigene Messung auf
+  frischer GLB: hard-Residuum 0,0003 %, soft 0,02 % — unsichtbar, keine Inseln; Oliv-Reste kerbengebunden und
+  als Verwitterungston lesbar; Restabzüge Top/Creme-Werte + kühles Grau notiert, nicht blockierend).
+  ruinen-mauer-fragment c7e7 **4/5 PASS** (Runde 2). Beide Objekte übernahmebereit in den Props-Pool.
+- Rezept-JSONs im Repo auf dem wirksamen Stand: `assets/recipes/props/moor-findling.json` (R4-Wording —
+  Werte/Farbe/Kerben; Moos-Spatialität ist prompt-resistent, Fix = deterministischer Textur-Post-Step, s. o.),
+  `assets/recipes/props/ruinen-mauer-fragment.json` (R2-Wording).
+- Kein GLB/Sheet ins Repo kopiert (Ergebnisse bleiben Vorschau in `.assetforge/done/` bzw. `.evidence/`).
+- Code-/Build-Auswirkungen: keine (nur Rezept-JSONs, Doku, Board) — kein Build/Test-Delta.
 
 ## Board-Status (Supervisor 2026-11-29)
 
