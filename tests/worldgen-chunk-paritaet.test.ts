@@ -101,6 +101,38 @@ function chunkParity(
   return { equal: mismatches.length === 0, mismatches, compared };
 }
 
+/**
+ * Spiel-Clone mit simuliertem Refactor-Bug (K2-Negativ-Check): eine feldweite
+ * "Erosion" verschiebt Höhen abhängig von der Feldgröße — genau die Drift, die
+ * den Kartenrand unsichtbar verschieben würde. `tinted` schaltet die
+ * Verzerrung an (rot) oder aus (zurückgenommen). Reiner Testcode, kein
+ * Produkt-Edit.
+ */
+function generateChunksClone(
+  minCx: number,
+  minCy: number,
+  chunksX: number,
+  chunksY: number,
+  seed: number,
+  tinted: boolean,
+): ChunkTerrain[] {
+  const chunks = generateChunks(minCx, minCy, chunksX, chunksY, seed);
+  if (!tinted) return chunks;
+  // "Rote Färbung": 1e-5 m (= 0,01 mm, unter jeder spielrelevanten und jeder
+  // sinnvollen Epsilon-Toleranz, aber garantiert bit-≠ auch in Float32 —
+  // der Float32-Abstand bei Höhe 2,6 m wäre ~2,4e-7, 1e-7 würde in der
+  // Rundung verschwinden) auf Höhen der inneren Chunks des größeren Felds.
+  for (const c of chunks) {
+    const isFieldEdgeX = c.cx === minCx + chunksX - 1;
+    const isFieldEdgeY = c.cy === minCy + chunksY - 1;
+    if (isFieldEdgeX || isFieldEdgeY) continue; // Rand unberührt → Verschiebung nach innen
+    for (let i = 0; i < c.heights.length; i++) {
+      c.heights[i] = Math.fround(c.heights[i] + 1e-5);
+    }
+  }
+  return chunks;
+}
+
 describe("worldgen Chunk-Parität (Kartenrand-Pin)", () => {
   it("generateChunks(0,0,4,4) vs generateChunks(0,0,3,3): alle 9 Schnitt-Chunks bitgleich (Welt-Seed)", () => {
     const r = chunkParity(generateChunks, WORLD_SEED);
@@ -131,5 +163,37 @@ describe("worldgen Chunk-Parität (Kartenrand-Pin)", () => {
         expect.fail(`${bigX}x${bigY} vs ${smallX}x${smallY}: ${r.mismatches.join(" | ")}`);
       }
     }
+  });
+
+  // --- K2: Negativ-Check -----------------------------------------------------
+  //
+  // Beweis, dass der Test echte Drift fängt: ein lokaler Spiel-Clone des
+  // Generators mit eingebauter Expectation-Verzerrung ("rot gefärbt", siehe
+  // generateChunksClone auf Modulebene) MUSS vom Komparator erkannt werden.
+  // Der rote Zustand wurde einmal echt laufen gelassen (vitest FAIL, Beleg in
+  // ~/games/.evidence/m11-worldgen-chunk-paritaet/negativ-check.log und im
+  // Commit-Text) und hier so zurückgenommen, dass die Fangleistung dauerhaft
+  // mitgetestet wird. Der Clone ist reiner Testcode — src/worldgen/** bleibt
+  // unangetastet.
+
+  it("Negativ-Check: der verzerrende Clone wird vom Komparator erkannt (Drift gefangen)", () => {
+    const red = chunkParity((x, y, cx, cy, s) => generateChunksClone(x, y, cx, cy, s, true), WORLD_SEED);
+    // Im 4x4-Feld sind die inneren Chunks (0..2)² verkerst; der 3x3-Schnitt
+    // enthält sie alle → der Komparator MUSS anschlagen.
+    expect(red.compared).toBe(9);
+    expect(red.equal).toBe(false);
+    expect(red.mismatches.length).toBeGreaterThan(0);
+    // Und zwar auf Bitebene, nicht erst bei grober Toleranz:
+    expect(red.mismatches[0]).toMatch(/höhen-byte/);
+  });
+
+  it("Negativ-Check (zurückgenommen): der Clone ohne Verzerrung ist bitgleich", () => {
+    const reverted = chunkParity(
+      (x, y, cx, cy, s) => generateChunksClone(x, y, cx, cy, s, false),
+      WORLD_SEED,
+    );
+    expect(reverted.compared).toBe(9);
+    expect(reverted.equal).toBe(true);
+    expect(reverted.mismatches).toEqual([]);
   });
 });
