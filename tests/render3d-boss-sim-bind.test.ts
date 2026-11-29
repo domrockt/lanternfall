@@ -32,6 +32,19 @@ import {
 import { heightNearest } from "../src/render3d/worldfield";
 import { SIM_TICK_STEP } from "../src/sim/clock";
 
+// Lane m11-tests-render3d-lastflakes (#22732): Root-Cause der dokumentierten
+// Flakiness unter Last (docs/lanes/m11-render3d-post-dim-glow.md, "Offene
+// Punkte") — die Heavy-Tests dieses Files bitten die Sim 18000+ Ticks in einem
+// Test durchzulaufen ("Spawntick des ersten Bosses", K5-Abnahme); unter
+// parallelen GPU-/CPU-lastigen Lane-Jobs gemessen 3,2–4,1 s (Beleg:
+// ~/games/.evidence/m11-tests-render3d-lastflakes/before.json, FULL=1 =
+// Merge-Gate-Scope) und damit < 1 s Toleranz zum Vitest-Default-Limit
+// 5000 ms. Fix: das Messfenster an den deterministischen Testaufwand koppeln
+// (30 s = ~7× Worst-Case bei Last), NICHT die Assertions lockern — ein echter
+// Fehler bleibt rot, nur das lastabhängige Timeout-Fenster wird lastunabhängig.
+// Messung terrain-coverage/-filter: max 210 ms unter Last, keine Änderung nötig.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 15_000 });
+
 // makeShadowTexture (sprites.ts) braucht 2d-Canvas — Stub wie render3d-moor-palette.
 beforeAll(() => {
   const ctx2d = {
