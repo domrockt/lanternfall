@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19509,
+  "next": 19633,
   "cards": [
     {
       "id": 1,
@@ -31520,6 +31520,66 @@
       ],
       "created": "2026-11-29T10:49:57Z",
       "updated": "2026-11-29T10:50:03Z"
+    },
+    {
+      "id": 19629,
+      "title": "m11-tests-sim-parity-guard-stabil #19410 K1: Flake-Ursache messen (10 Läufe vorher)",
+      "description": "Abnahmekriterium: 10 Suite-Läufe unter Host-Last auf Vorher-Stand, FAIL-Muster dokumentiert in docs/lanes/m11-tests-sim-parity-guard-stabil.md. Ergebnis: 9/10 grün, 1× ENOENT (geteilter Fixture-Pfad ~/tmp/m11-sim-parity-guard + rmSync); Kontrollrepro 2 Läufe/8 s Versatz → FAIL. Belege ~/games/.evidence/m11-tests-sim-parity-guard-stabil/k1-*. Commit 76d36a80. lane #19410",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:11:56Z",
+          "by": "build",
+          "text": "lane #19410, Merge d45e3fd2"
+        }
+      ],
+      "created": "2026-11-29T11:11:54Z",
+      "updated": "2026-11-29T11:11:56Z"
+    },
+    {
+      "id": 19630,
+      "title": "m11-tests-sim-parity-guard-stabil #19411 K2: Flake-Fix im Test",
+      "description": "Abnahmekriterium: Fix NUR in tests/sim-parity-guard.test.ts, Guard-Kriterien unverändert. Ergebnis: mkdtempSync-Fixture je Testlauf, rmSync erst nach allen Assertions; Reviewer PASS (d41672e9); Kollisionsrepro danach 2/2 grün; tsc rc=0. Commit d41672e9. lane #19411",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:11:56Z",
+          "by": "build",
+          "text": "lane #19411, Merge d45e3fd2"
+        }
+      ],
+      "created": "2026-11-29T11:11:54Z",
+      "updated": "2026-11-29T11:11:56Z"
+    },
+    {
+      "id": 19631,
+      "title": "m11-tests-sim-parity-guard-stabil #19412 K3: Tor-Schärfe belegt",
+      "description": "Abnahmekriterium: künstliche bit-ungleiche Referenz FAILt weiterhin. Beleg: temporäre Injektion a.marks[5].px += 1 → rc=1, AssertionError an toEqual (k3-regression.log); danach revertiert, wieder grün. Commit 3e64fb3c. lane #19412",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:11:56Z",
+          "by": "build",
+          "text": "lane #19412, Merge d45e3fd2"
+        }
+      ],
+      "created": "2026-11-29T11:11:54Z",
+      "updated": "2026-11-29T11:11:56Z"
+    },
+    {
+      "id": 19632,
+      "title": "m11-tests-sim-parity-guard-stabil #19413 K4: Nachher 10/10 grün unter Last",
+      "description": "Abnahmekriterium: 10/10 Suite-Läufe unter gleicher Last grün. Ergebnis: 10/10 rc=0 bei loadavg 11.8–19.6 (höher als vorher), volle Suite 3664/3664 grün. Commit 1d65bd7c. lane #19413",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:11:56Z",
+          "by": "build",
+          "text": "lane #19413, Merge d45e3fd2"
+        }
+      ],
+      "created": "2026-11-29T11:11:54Z",
+      "updated": "2026-11-29T11:11:56Z"
     }
   ]
 }
