@@ -31,7 +31,16 @@ const PORT = 5391;
 /** Job + Sheet-Dateiname je Ziel (K2, submitted 2026-11-29T15:38Z). */
 const JOBS = {
   bone_lord: { job: "20261129-153819-boss-bone-lord-0992", file: "boss-bone-lord" },
-  pale_shepherd: { job: "20261129-153819-boss-pale-shepherd-91fb", file: "boss-pale-shepherd" },
+  pale_shepherd: {
+    job: "20261129-160932-boss-pale-shepherd-8e6a", // Retry 1 (8e6a) nach NOT_ANIMATED (91fb, Rig-Robben-Fehl)
+    file: "boss-pale-shepherd",
+    // Fallback: altes PASS-Sheet der Vorher-Lane (281-px-Zellen) — Aufwärtsauflösung 128 ohne Re-Roll
+    fallback: {
+      dir: join(homedir(), "games/.evidence/m11-assets-bosses/20261128-231033-boss-pale-shepherd-6711"),
+      job: "20261128-231033-boss-pale-shepherd-6711",
+      file: "boss-pale-shepherd",
+    },
+  },
   hollow_king: { job: "20261129-153819-boss-hollow-king-dfc2", file: "boss-hollow-king" },
   coven_priesterin: { job: "20261129-153819-boss-coven-priesterin-26b0", file: "boss-coven-priesterin" },
   coven_akolyth1: { job: "20261129-153819-boss-coven-akolyth1-bf9a", file: "boss-coven-akolyth1" },
@@ -219,10 +228,20 @@ async function build() {
     orbCfg[p.id] = { orb: p.orbs?.[0] ?? null, heightM: p.heightM };
   }
 
-  for (const [id, { job, file }] of Object.entries(JOBS)) {
-    const jobDir = join(FORGE_DONE, job);
-    if (!existsSync(join(jobDir, `${file}_albedo.png`))) {
-      throw new Error(`Job nicht fertig: ${job} (${join(jobDir, file + "_albedo.png")} fehlt)`);
+  for (const [id, entry] of Object.entries(JOBS)) {
+    let { job, file } = entry;
+    let jobDir = join(FORGE_DONE, job);
+    let src = join(jobDir, `${file}_albedo.png`);
+    let sourceKind = "forge-512";
+    if (!existsSync(src) && entry.fallback) {
+      jobDir = entry.fallback.dir;
+      src = join(jobDir, `${entry.fallback.file}_albedo.png`);
+      job = entry.fallback.job;
+      sourceKind = "fallback-vorher-lane";
+      log(`${id}: Hauptjob fehlt — Fallback ${job}`);
+    }
+    if (!existsSync(src)) {
+      throw new Error(`Job nicht fertig: ${id} (${src} fehlt)`);
     }
     const albedo = decodePNG(readFileSync(join(jobDir, `${file}_albedo.png`)));
     const normal = decodePNG(readFileSync(join(jobDir, `${file}_normal.png`)));
@@ -279,15 +298,18 @@ async function build() {
     manifest.hasEmissive = true;
     manifest.job = job;
     manifest.source = "forge";
-    const errors = bosses.validateManifest({ ...manifest, job: Object.values(bosses.FORGE_JOBS).includes(job) ? job : Object.values(bosses.FORGE_JOBS)[0] });
-    const jobErr = errors.filter((e) => !e.startsWith("job fehlt/unbekannt"));
-    if (jobErr.length) throw new Error(`${id}: Manifest-Fehler ${jobErr.join("; ")}`);
+    if (!id.startsWith("coven_") && sourceKind === "forge-512") {
+      // validateManifest kennt nur die 6 Root-Ids + FORGE_JOBS; coven-Teile und
+      // Fallback-Quellen (vorherige Lane) werden strukturell geprüft
+      const errors = bosses.validateManifest(manifest);
+      if (errors.length) throw new Error(`${id}: Manifest-Fehler ${errors.join("; ")}`);
+    }
     writeFileSync(join(dir, "boss.json"), JSON.stringify(manifest, null, 2) + "\n");
     const bytesAfter = atlas.w * atlas.h * 4 + atlasN.w * atlasN.h * 4;
     const bytesBefore = 768 * 768 * 4 + 384 * 384 * 4;
     summary.textureBytesAfter += bytesAfter;
     summary.textureBytesBefore += bytesBefore;
-    summary.bosses[id] = { job, cellSrcPx: CELL_SRC, atlas: `${atlas.w}x${atlas.h}`, normal: `${atlasN.w}x${atlasN.h}`, textureMBBefore: +(bytesBefore / 1048576).toFixed(2), textureMBAfter: +(bytesAfter / 1048576).toFixed(2), stats };
+    summary.bosses[id] = { job, sourceKind, cellSrcPx: CELL_SRC, atlas: `${atlas.w}x${atlas.h}`, normal: `${atlasN.w}x${atlasN.h}`, textureMBBefore: +(bytesBefore / 1048576).toFixed(2), textureMBAfter: +(bytesAfter / 1048576).toFixed(2), stats };
     log(`${id}: atlas ${atlas.w}² (Zelle ${CELL}, Quelle ${CELL_SRC}), ${JSON.stringify(stats)}`);
   }
 

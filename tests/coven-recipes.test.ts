@@ -81,7 +81,7 @@ describe("Coven Einzel-Rezepte (K1)", () => {
       const p = new URL(`${id}.json`, RECIPES_DIR).pathname;
       expect(existsSync(p), `${p} fehlt`).toBe(true);
       const r = JSON.parse(readFileSync(p, "utf8"));
-      expect(r.px).toBe(96);
+      expect(r.px).toBe(512); // m11-render3d-boss-atlas-rerender K2: 96→512 (512-Render-Pipeline, Wünsche 21:45Z)
       expect(r.dirs).toBe(8);
       expect(r.frames).toBe(8);
       const d: string = r.description.toLowerCase();
