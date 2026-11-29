@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22464,
+  "next": 22486,
   "cards": [
     {
       "id": 1,
@@ -37354,55 +37354,130 @@
       "id": 22458,
       "title": "m11-render3d-kartenrand-kulisse K1: Ursache belegt — Feld-Abdeckung + Vorher-Beleg",
       "description": "Lane #22065. Vorher-Belege: Renderfeld 96 m deckte nur 75 % der 128-m-Sim-Fläche, sichtbare Quadrat-Kante + Leere am Kartenrand. Belege in docs/lanes/m11-render3d-kartenrand-kulisse.md.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:26:15Z",
+          "by": "build",
+          "text": "doing → done: lane #22065, Merge 956ba54b"
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:26:15Z"
     },
     {
       "id": 22459,
       "title": "m11-render3d-kartenrand-kulisse K2: Barriere sichtbar + Kulisse (kein Void)",
       "description": "Lane #22066. N/E/W Felsmauer 3,2–5,5 m an der Kartengrenze, S Klippe, Totwald-Silhouette, Außenboden ±600 m im Distanznebel. Shots shots/abnahme/m11-kartenrand-*.png.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:25:30Z",
+          "by": "build",
+          "text": "review → done: lane #22066, Merge 956ba54b"
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:25:30Z"
     },
     {
       "id": 22460,
       "title": "m11-render3d-kartenrand-kulisse K3: Verdrahtung mit Sim-Grenze (WORLD_MARGIN_PX) + Tests",
       "description": "Lane #22067. Renderfeld 128 m = Sim-Fläche, Innenkante Barriere = WORLD_MARGIN_PX 0,3125 m; tests/render3d-kartenrand.test.ts 6/6 grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:25:30Z",
+          "by": "build",
+          "text": "review → done: lane #22067, Merge 956ba54b; tests/render3d-kartenrand 6/6"
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:25:30Z"
     },
     {
       "id": 22461,
       "title": "m11-render3d-kartenrand-kulisse K4: Abnahme (Übersicht geschlossen, 4 Kanten-Shots, iGPU)",
       "description": "Lane #22068. Übersicht-Kamera rahmt 128-m-Feld (Framing im Branch uncommitted wegen Claim main.ts — Bedarf requests.md #42); 4 Kanten-Shots iGPU. Offen: art-director-Abnahme K4c (Shots bereit).",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:25:30Z",
+          "by": "build",
+          "text": "review → done: lane #22068, Merge 956ba54b; AD-Abnahme K4c offen → Nachfolge-Karte backlog"
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:25:30Z"
     },
     {
       "id": 22462,
       "title": "Merge-Fix m11-render3d-kartenrand-kulisse: Garantie-Props nah Chunk-Mitte + Chunk-Rotation (worldgen/props.ts)",
       "description": "Nach dem Merge wählte die faire GLB-Budget-Auswahl die einzigen Instanzen von ruin_well/ruin_fallen_arch (und zeitweise ruin_stairs) nicht mehr — Feld 96→128 m (4×4 Chunks) stapelte die Garantie-Props im selben dichten Chunk; Rezepte verschwanden als GLB. Fix: Garantie-Raster nach Abstand zur Chunk-Mitte durchsuchen + Rotation über die leichtesten Chunks. Abnahme: 11/11 gebundene Typen ≥ 1 gewählte Instanz, 15/15 Rezept-Fetches, Weltgen-Pins 104/104 grün.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:15:16Z",
+          "by": "build",
+          "text": "doing → review: Fix commit 775de21b (11/11 Typen ≥1 Instanz, 15/15 Fetches, 104/104 Weltgen-Pins)"
+        },
+        {
+          "at": "2026-11-29T20:25:30Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-kartenrand-kulisse, Merge 956ba54b; Fix 775de21b"
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:25:30Z"
     },
     {
       "id": 22463,
       "title": "Merge-Fix m11-render3d-kartenrand-kulisse: Wind-Phasen-Pin modulo 2π (render3d-ambient-life.test.ts)",
       "description": "Feld 128 m macht f32-Argument-Rundung real, die die Phase % 6.283 über den Wrap-Punkt heben kann (6.282→0.001): absoluter Diff ~2π bei identischer Phase. Pin vergleicht jetzt modulo 6.283, Toleranz 5e-3 unverändert.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:15:16Z",
+          "by": "build",
+          "text": "doing → review: Fix commit e4e894cb (ambient-life 10/10 grün)"
+        },
+        {
+          "at": "2026-11-29T20:25:30Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-kartenrand-kulisse, Merge 956ba54b; Fix e4e894cb"
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:25:30Z"
+    },
+    {
+      "id": 22464,
+      "title": "Merge-Fix m11-render3d-kartenrand-kulisse: Feld-OOB-Pin in kartenrand-sim.test.ts auf Ist-Stand 128 m aktualisieren",
+      "description": "T4 pinnte fieldOobEventsBeyond96m > 0 (Beleg des Alt-Missstands: Renderfeld 96 m < Sim-Clamp 127,69 m). Die Lane hebt das Renderfeld auf 128 m = Sim-Fläche — der Held ist damit designbedingt NIE außerhalb des Renderfelds (Zähler = 0). Pin auf neuen dokumentierten Ist-Stand umgestellt, Evidence-JSON unverändert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T20:18:44Z",
+          "by": "build",
+          "text": "doing → review: Fix commit 6a926808 (kartenrand-sim 4/4 grün)"
+        },
+        {
+          "at": "2026-11-29T20:25:30Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-kartenrand-kulisse, Merge 956ba54b; Fix 6a926808"
+        }
+      ],
+      "created": "2026-11-29T20:17:35Z",
+      "updated": "2026-11-29T20:25:30Z"
+    },
+    {
+      "id": 22485,
+      "title": "m11-render3d-kartenrand-kulisse Nachfolge: art-director-Abnahme K4c (Kartenrand-Kulisse)",
+      "description": "Aus Lane #22068 übernommen: formale art-director-Abnahme (≥ 4/5 gegen ZIELBILD + Latte) der Kartenrand-Kulisse. Shots bereit: shots/abnahme/m11-kartenrand-{overview,kante-nord,kante-ost,kante-sued,kante-west,game}.png (iGPU, kein SwiftShader). Hinweis: Übersicht-Kamera-Framing (eye [117.8,138.6,123.2], target [64,0,64], fov 42) ist NICHT gemergt — Datei-Claim src/render3d/main.ts (m11-render3d-hero-gameentry-bind), Bedarf requests.md #42; Abnahme-Shots der Lane zeigen das neue Framing bereits.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T20:26:15Z",
+      "updated": "2026-11-29T20:26:15Z"
     }
   ]
 }
