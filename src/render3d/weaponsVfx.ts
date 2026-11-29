@@ -50,10 +50,18 @@ export const WEAPON_FX_KIND = {
  */
 export const WEAPON_VFX_TTL_SHOT = 0.14;
 
-/** Gedämpfte Intensitäten (Near-White-Hebel, nie > 1.0). */
+/**
+ * Gedämpfte Intensitäten (Near-White-Hebel, nie > 1.0). K1-Befund dieser Lane
+ * (docs/lanes/m11-render3d-weapon-fx-zielbild.md): die Glows sind im Nacht-Moor
+ * zu blass (Peak-Kanal 228 bei Near-White 0 %) — angehoben auf den höchsten
+ * Wert, den der Near-White-Korridor erlaubt: effektiver Max-Kanal
+ * max(plan.r,g,b) × Intensität ≤ 0.76 (Pin render3d-weapon-vfx.test.ts).
+ * Shots: lantern-Kern amber hat max 1.0 → ≈ 0.74. Signaturen:
+ * phoenix/wrath (amber/lantern) max 1.0 → 0.76.
+ */
 export const WEAPON_VFX_INTENSITY = {
-  shot: 0.7,
-  signature: 0.75,
+  shot: 0.74,
+  signature: 0.76,
 } as const;
 
 /**
@@ -121,14 +129,30 @@ export interface WeaponVfxPlan {
 }
 
 /**
- * Kern-Farbton-Mischung je Id (art-director-Nachbesserung K5): einzelne
- * 2D-Kerne sind im 3D-Glow nicht trennbar — frost (paleMist 9) und storm
- * (fog 7) liegen beide im entsättigten Blaugrau. frost mischt deshalb 50 %
- * boneLight (11) in den Kern (helleres, wärmeres Eis — klar trennbar von
- * storm); alle anderen Ids bleiben beim reinen SSOT-Kern.
+ * Kern-Farbton-Mischung je Id (Element-Identitäts-Regel, Lane
+ * m11-render3d-weapon-fx-zielbild K2 — Vorher-Befunde in der Lane-Doku):
+ * einzelne 2D-Kerne sind im 3D-Glow nicht trennbar bzw. verlieren ihre
+ * Element-Identität auf dem Standbild (K1: frost/flail/soul_beacon grau,
+ * thunder_seal ohne Gelb). Mischungen (nur PAL-Indizes, Vertrag: `core`
+ * bleibt der 2D-SSOT-Kern, die Mischung ist der art-director-Hebel):
+ * - frost 5→11 t 0.4: EISBLAU (K1 t 0.5 ergab neutralgrau; 0.4 hält Blau-
+ *   dominanz und die Pins r−storm.r > 0.1 / g−storm.g > 0.05).
+ * - flail 11→20 t 0.35: warmes Ketten-Metall (Gold-Anklang zur Evo
+ *   wrath_pendulum) — vorher boneLight-grau, nicht von frost trennbar.
+ * - thunder_seal 12→22 t 0.5: GELB-WEISS (Blitz, glow) — candleWhite allein
+ *   renderte neutralweiss.
+ * - soul_beacon 11→9 t 0.6: TÜRKIS-Familie (Geist, Hue ~168° wie die
+ *   Irrlichter-Akzente des ZIELBILDs) — vorher boneLight-grau; bleibt
+ *   heller/grüner als eternal_winter (paleMist, blauer).
+ * storm bleibt absichtlich OHNE Mischung: der 2D-SSOT macht das Gewitter
+ * kalt (gen-fx.ts-Kommentar) — die Blitz-Identität „gelb-weiß“ trägt
+ * thunder_seal (Entscheidung in der Lane-Doku, K1).
  */
 export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: number }>> = {
-  frost: { with: 11, t: 0.5 },
+  frost: { with: 11, t: 0.4 },
+  flail: { with: 20, t: 0.35 },
+  thunder_seal: { with: 22, t: 0.5 },
+  soul_beacon: { with: 9, t: 0.6 },
 };
 
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
