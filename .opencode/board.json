@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16195,
+  "next": 16199,
   "cards": [
     {
       "id": 1,
@@ -24220,6 +24220,100 @@
       ],
       "created": "2026-11-28T23:08:52Z",
       "updated": "2026-11-29T00:37:11Z"
+    },
+    {
+      "id": 16195,
+      "title": "m11-sim-movement-bind K1: Run-Adapter an systems-movement.ts binden + Duplikat entfernen",
+      "description": "Run.ts:14 bindet stepEnemyMovement an S1 src/sim/systems/enemyMovement.ts; S3-Kern src/sim/systems-movement.ts ist op-für-op identisch. Adapter an GENAU EINE Implementierung (systems-movement.ts) binden, Duplikat-Konstanten/Logik der zweiten Seite entfernen (S1-Dok Z.19/81, S2-Präzedenz). Kein Verhaltens-/Balance-Change; 20-Hz-Live-Takt (SIM_MAX_STEP) unangetastet. Abnahme: tsc rc=0, sim-movement + sim-enemy-movement Tests grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T00:04:36Z",
+          "by": "build",
+          "text": "doing → doing: K1 gestartet: Adapter-Bindung + Duplikat-Entfernung (Bindung an src/sim/systems-movement.ts, S1-Duplikatseite fliegt, Pin-Repoint begründet in Lane-Doku)."
+        },
+        {
+          "at": "2026-11-29T00:05:50Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Adapter an src/sim/systems-movement.ts gebunden, S1-Duplikat src/sim/systems/enemyMovement.ts entfernt, Pin tests/sim-enemy-movement.test.ts repointet. Tore: tsc rc=0, Suite 264/2818 0 fail, build rc=0. Commit a28622b1 (#15872)."
+        },
+        {
+          "at": "2026-11-29T00:49:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15872, Merge branch m11-sim-movement-bind"
+        }
+      ],
+      "created": "2026-11-29T00:03:24Z",
+      "updated": "2026-11-29T00:05:50Z"
+    },
+    {
+      "id": 16196,
+      "title": "m11-sim-movement-bind K2: Bitgleichheits-Nachweis (Suite + Parity-Guard)",
+      "description": "tests/sim-movement.test.ts (v1-Referenz-Parität) bleibt grün; tests/sim-parity-guard.test.ts (kurzer echter Parity-Lauf) exit 0; falls ein Pin die alte Datei pinnt, Repoint mit Begründung in der Lane-Doku. Abnahme: beide Test-Dateien 0 fail, Urteil + Belegpfad notiert.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T00:05:50Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Bitgleichheits-Nachweis (v1-Parität + Parity-Guard-Fixture)."
+        },
+        {
+          "at": "2026-11-29T00:07:06Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: sim-movement 20/20 grün, sim-parity-guard 1/1 exit 0 (echter Kurzlauf), Pin repointet + begründet. Belege ~/tmp/m11-sim-movement-bind-k2-*.log. Commit 462b8ce1 (#15873)."
+        },
+        {
+          "at": "2026-11-29T00:49:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15873, Merge branch m11-sim-movement-bind"
+        }
+      ],
+      "created": "2026-11-29T00:03:24Z",
+      "updated": "2026-11-29T00:07:06Z"
+    },
+    {
+      "id": 16197,
+      "title": "m11-sim-movement-bind K3: Tore tsc/test/build + Determinismus-Harness + Golden-Frame",
+      "description": "Tore: tsc rc=0, npm test 0 fail, npm run build rc=0, Determinismus-Harness 3 Seeds × 2 Reps bitgleich zur Baseline (Skript scripts/m11-sim-parity.mjs, Pfade docs/lanes/m11-sim-parity-guard.md), Golden-Frame matchesBaseline=true. Jegliche Abweichung = STOPP: Befund + Bedarfsmeldung statt Umbau.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T00:07:06Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Tore tsc/test/build + Determinismus-Harness 3 Seeds × 2 Reps + Golden-Frame."
+        },
+        {
+          "at": "2026-11-29T00:49:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16197, Merge branch m11-sim-movement-bind (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T00:03:24Z",
+      "updated": "2026-11-29T00:07:06Z"
+    },
+    {
+      "id": 16198,
+      "title": "m11-sim-movement-bind K4: Lane-Doku + .lane-done + Merge-Hinweis",
+      "description": "docs/lanes/m11-sim-movement-bind.md (Befund, Belegpfade, Merge-Hinweis: Run.ts-Konfliktfläche wie bei S1/S2-Adapter-Merges) + .lane-done im Worktree-Root, committet.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:59Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Doku-Abschluss + Merge-Hinweis + .lane-done."
+        },
+        {
+          "at": "2026-11-29T00:49:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16198, Merge branch m11-sim-movement-bind (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T00:03:24Z",
+      "updated": "2026-11-29T00:13:59Z"
     }
   ]
 }
