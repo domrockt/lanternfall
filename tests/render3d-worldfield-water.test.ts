@@ -23,10 +23,15 @@ import { WorldField } from "../src/render3d/worldfield";
 const WF = readFileSync(new URL("../src/render3d/worldfield.ts", import.meta.url), "utf8");
 const WATER = readFileSync(new URL("../src/render3d/water.ts", import.meta.url), "utf8");
 
-// Die 7 Wellen-Zeilen der Interferenz-Lage — in water.ts (WATER_FRAG, geprüfter
+// Die 6 Wellen-Zeilen der Interferenz-Lage — in water.ts (WATER_FRAG, geprüfter
 // Stand der water-look/-anim-Lanes) und worldfield.ts (WATER_FRAG, diese Lane)
 // müssen sie ZEICHENGLEICH stehen (JS-Spiegel waveRawAt/waveBand pinnt zusätzlich
 // die Werte unten). Damit trifft jede Frequenz-Änderung IMMER beide Shader.
+// Die 7. Zeile (Band) ist seit water-zielbild K2 ABSICHTlich divergiert: water.ts
+// dämpft das Band (bandRaw → Dämpfung × macro2), worldfield.ts bleibt beim Toon-
+// Knips (AC der water-zielbild-Lane: KEIN Edit an worldfield.ts). Beide Band-
+// Varianten werden unten separat gepinnt — die frequenztragenden Schwellen
+// (0.45/−0.3, Stufen 1.14/1.0/0.87) bleiben in BEIDEN Dateien gepinnt.
 const WAVE_LINES = [
   "float s1 = vWorld.x * 1.1 + vWorld.z * 1.6 + sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;",
   "float w1 = sin(s1 + uTime * 1.4);",
@@ -34,13 +39,21 @@ const WAVE_LINES = [
   "float w3 = sin(vWorld.x * 0.7 + vWorld.z * 0.5 - uTime * 0.6 + 4.2);",
   "float w4 = sin(vWorld.x * 0.23 + vWorld.z * 0.31 - uTime * 0.35);",
   "float wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;",
-  "float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);",
 ];
 
 describe("render3d worldfield water — Frequenz-Pins JS/GLSL (K3)", () => {
   it.each(WAVE_LINES)("worldfield WATER_FRAG und water WATER_FRAG tragen zeichengleich: %s", (line) => {
     expect(WF).toContain(line); // worldfield (echtes Spielwasser)
     expect(WATER).toContain(line); // WaterSurface (geprüfter Probe-Stand)
+  });
+
+  // Band-Zeilen sind seit water-zielbild K2 absichtlich divergiert (siehe
+  // Kommentar über WAVE_LINES); die frequenztragenden Schwellen/Stufen pinnt
+  // JEDE Variante — eine Schwellen-/Stufen-Änderung trifft so weiterhin beide Shader.
+  it("worldfield behält den Toon-Band-Knips, water trägt dieselben Schwellen in bandRaw (water-zielbild K2)", () => {
+    expect(WF).toContain("float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);");
+    expect(WATER).toContain("float bandRaw = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);");
+    expect(WATER).toContain("float band = (1.0 + (bandRaw - 1.0) * 0.55) * (0.92 + 0.16 * macro2);");
   });
 
   it("JS-Spiegel waveRawAt ist bitgleich gepinnt (feste Sample-Punkte, Referenz via node toPrecision(14))", () => {
