@@ -607,7 +607,6 @@ void main() {
 
   // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
   // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
-  // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
   // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1). K3: die Band-Kante
   // ATMET mit der Wellenphase — Wellenkamm (wave > 0) drückt das Band weiter
   // übers Wasser, Wellental zieht es zum Ufer zurück (wandernd, wie die
