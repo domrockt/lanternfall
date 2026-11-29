@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15916,
+  "next": 15941,
   "cards": [
     {
       "id": 1,
@@ -23444,6 +23444,63 @@
       "notes": [],
       "created": "2026-11-28T23:22:15Z",
       "updated": "2026-11-28T23:22:15Z"
+    },
+    {
+      "id": 15937,
+      "title": "m11-enemies-humanoid-16 K1: 16 Typ-Rezepte ableiten",
+      "description": "Je Typ EINE neue Datei assets/recipes/enemies/<typ>.json (Namen exakt wie area-Liste), Identitaet aus K1-Tabellen der Familien-Archetypen (undead/cult/wardens/bestiary.json), schema-valide, px:512/move:walk/8x8/elev:35. Abnahme: 16/16 JSONs committed + schema-valide, je Familie ein Commit.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T00:14:52Z",
+          "by": "build",
+          "text": "todo → doing: m11-enemies-humanoid-16 K1 gestartet: 16 Typ-Rezepte aus K1-Tabellen ableiten (Familien-Rezepte nur gelesen)."
+        },
+        {
+          "at": "2026-11-29T00:15:51Z",
+          "by": "build",
+          "text": "doing → done: K1 fertig: 16/16 Typ-Rezepte committed (a77a8e30 F1, 7ccedb52 F2, f59f1580 F3, 2f6fd50f F4), Schema-Check px:512/walk/8x8/elev:35 = 16/16 OK. Familien-Archetypen nur gelesen. commit-gate-Check folgt parallel zu K2."
+        }
+      ],
+      "created": "2026-11-29T00:13:40Z",
+      "updated": "2026-11-29T00:15:51Z"
+    },
+    {
+      "id": 15938,
+      "title": "m11-enemies-humanoid-16 K2: Gestaffelte Schmiede-Submits 16/16",
+      "description": "Reihenfolge: bogzombie, cultist, knight, imp (Familien-Vertreter), dann Rest je Familie. EIN Job aktiv, naechster Submit erst nach done-Beleg (done/<id>). Kein Blockier-Wait >600 s. Queue geteilt mit moor-recover/bosses/figures. Abnahme: 16/16 done-Belege, Ist-px je Job dokumentiert.",
+      "column": "doing",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T00:15:58Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Job 1 bogzombie 20261129-001551-bogzombie-4530 submitted. Gestaffelt: naechster Submit erst nach done-Beleg."
+        }
+      ],
+      "created": "2026-11-29T00:13:40Z",
+      "updated": "2026-11-29T00:15:58Z"
+    },
+    {
+      "id": 15939,
+      "title": "m11-enemies-humanoid-16 K3: art-director-Abnahme 16 Typen",
+      "description": "Je Typ-Sheet gegen Leitfaden §6.4 + v1-Referenz (~/games/.evidence/m9-art-enemies*, dom-sight-Screens). Note >= 4 je Typ. Bei FAIL: EIN begruendetes Re-Render mit Rezept-Korrektur, danach FAIL dokumentieren + weiter. Abnahme: Noten-Tabelle 16/16 in Lane-Doku.",
+      "column": "todo",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-11-29T00:13:40Z",
+      "updated": "2026-11-29T00:13:40Z"
+    },
+    {
+      "id": 15940,
+      "title": "m11-enemies-humanoid-16 K4: Lane-Doku + Bilanz + .lane-done",
+      "description": "Belegpfade je Typ (done/<id>, Kontaktbogen/Sheet, Ist-px), Noten-Tabelle 16/16, Bilanz + offene Punkte. GLBs NICHT ins Repo; Belege nach ~/games/.evidence/m11-enemies-humanoid-16/. Abnahme: Doku vollstaendig, .lane-done committed.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T00:13:40Z",
+      "updated": "2026-11-29T00:13:40Z"
     }
   ]
 }

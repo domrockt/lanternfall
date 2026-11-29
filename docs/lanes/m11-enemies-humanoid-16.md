@@ -16,10 +16,14 @@ Beine, Walk bleibt; lich-Krone „solid chunky low" statt Zacken (r2-Lektion).
 
 | Familie | Typen (je eine Datei `assets/recipes/enemies/<typ>.json`) | Commit |
 |---|---|---|
-| F1 undead | bogzombie (Archetyp 1:1), skeleton, ghoul, wraith, banshee | (folgt) |
-| F2 cult | cultist (Archetyp 1:1), witchling (ohne „witch"), lich, voidcaller | (folgt) |
-| F3 wardens | knight (Archetyp 1:1), scarecrow, golem, gargoyle | (folgt) |
-| F4 bestiary | imp (Archetyp 1:1), harpy, abom (2× Skalierung im Prompt) | (folgt) |
+| F1 undead | bogzombie (Archetyp 1:1), skeleton, ghoul, wraith, banshee | a77a8e30 |
+| F2 cult | cultist (Archetyp 1:1), witchling (ohne „witch"), lich, voidcaller | 7ccedb52 |
+| F3 wardens | knight (Archetyp 1:1), scarecrow, golem, gargoyle | f59f1580 |
+| F4 bestiary | imp (Archetyp 1:1), harpy, abom (2× Skalierung im Prompt) | 2f6fd50f |
+
+Speckles-Korrektur (K3-Lektion bogzombie, 8f6d86ff): in allen 16 Rezepten die Verbots-Klausel
+„no speckles" positiv ersetzt („large smooth flat shaded areas, dither only as transition bands");
+bogzombie zusätzlich olivbraune Haut + Profil-Augen lesbar. Archetypen unangetastet.
 
 Schema-Check: `name/move/px:512/dirs:8/frames:8/elev:35` 16/16 OK (2026-11-29).
 
