@@ -6,6 +6,15 @@
  * Bosse 15-25 %, Sichtfeld ≈ 18-22 m breit, Neigung ~50°, fov im Leitfaden-
  * Fenster 22-28° (§5.3), Texel-Snap bleibt aktiv (texel aus dist abgeleitet).
  *
+ * PRÄZISIERUNG (verbindlich, Claude 2026-11-29 12:15Z im Auftrag Doms,
+ * coding-brain/Lead/Fragen an Dom.md, Eintrag "Dora: Zielbild-Bänder"):
+ * - Boss-Welthöhen im Korridor 2,4-3,0 m (moor_queen ≥ 2,44), keiner unter
+ *   15 % Bildhöhe → WORLD_HEIGHT_M angehoben (K2, Beleg soll.json).
+ * - Bänder anderer Klassen proportional: 6-8 % × heightM/1,1 — große
+ *   Gegner (voidcaller/lich/abom/golem) DÜRFEN > 8 % wirken, GEWOLLT.
+ *   Kein stiller Test-Fix: jede Grenzänderung trägt diesen Beleg.
+ * - Kamera bleibt beim gemessenen Kompromiss (dist 25, Sichtfeld 19,7 m).
+ *
  * Modell (K1-Kalibration, docs/lanes/m11-render3d-kamera-zielbild.md): ein
  * aufrechtes Billboard der Welthöhe h bei Spieler-Distanz dist erscheint mit
  *   frac ≈ h · cos(tilt) · CAL / (2 · dist · tan(fov/2))     (Anteil Bildhöhe)
@@ -15,10 +24,10 @@
  * Direkt GEMESSEN (after.json, Mesa Intel RPL-S): bog_rat 4,48 %, wisp 5,97 %,
  * moor_queen 11,19 % — die Messwerte sind als Clamp im Test verankert.
  *
- * Bekannte, GEMELDETE Abweichung (kein Eigenmächtig-Fix): moor_queen (1,75 m,
- * kleinstes Boss) erreicht 15 % nur mit dist ≤ 17,7 — kollidiert mit dem
- * Sichtfeld-Band (18-22 m ⇒ dist ≥ 22,8) und dem Gegner-Band. Der Test pinnt
- * den Ist-Wert als Regressions-Wächter.
+ * Boss-Messung NACH K2-Fix (soll.json, ~/games/.evidence/m11-render3d-boss-
+ * hoehen/, Mesa Intel RPL-S, dist ~25): moor_queen 2,6 m → 16,37 %,
+ * bell_golem 2,7 m → 16,41 %, coven 2,8 m → 15,71 %, pale_shepherd 2,9 m →
+ * 18,44 %, bone_lord/hollow_king 3,0 m → 19,14 % — alle im Band 15-25 %.
  */
 import { describe, expect, it } from "vitest";
 import { CAM_SETUP } from "../src/render3d/main";
@@ -81,12 +90,17 @@ describe("m11-render3d-kamera-zielbild: Kamera-Bänder (Dom 09:45Z, verbindlich)
     expect(fracPct(0.95, dist, game.fov, tilt)).toBeCloseTo(5.77, 1);
   });
 
-  it('Band „normale Gegner“ (1,05-1,3 m): 6-8 % Bildhöhe (rechnerisch; Klassen-Messung durch simSource-Klassen-Bug verdeckt — requests.md)', () => {
+  it('Band „normale Gegner“ (1,05-1,3 m): proportional 6-8 % × heightM/1,1 (Claude 12:15Z, Fragen an Dom.md)', () => {
+    // Grenzänderung mit Beleg (KEIN stiller Fix): Claude 2026-11-29 12:15Z —
+    // "Die Bänder gelten für die 1,1-m-Normalklasse; andere Klassen skalieren
+    // proportional zu ihrer Welthöhe (Band = 6-8 % × heightM/1,1)."
     for (const s of NORMAL_CLASSES) {
       const frac = fracPct(s.heightM, dist, game.fov, tilt);
+      const lo = (6 * s.heightM) / 1.1;
+      const hi = (8 * s.heightM) / 1.1;
       // Klasse s.classId, h = s.heightM m
-      expect(frac).toBeGreaterThanOrEqual(6);
-      expect(frac).toBeLessThanOrEqual(8);
+      expect(frac).toBeGreaterThanOrEqual(lo);
+      expect(frac).toBeLessThanOrEqual(hi);
     }
   });
 
@@ -98,37 +112,51 @@ describe("m11-render3d-kamera-zielbild: Kamera-Bänder (Dom 09:45Z, verbindlich)
     }
   });
 
-  it('Band „Bosse“ (3-m-Forge-Bosse): 15-25 % Bildhöhe', () => {
+  it('Band „Bosse“ (2,4-3,0 m Welt-Korridor, Claude 12:15Z): 15-25 % Bildhöhe je Boss', () => {
+    // Grenzänderung mit Beleg (KEIN stiller Fix): Claude 2026-11-29 12:15Z —
+    // "Bosse müssen dominieren: Boss-Welthöhen auf 2,4-3,0 m anheben
+    // (moor_queen ≥ 2,44 m …), keiner unter 15 % Bildhöhe". Umgesetzt in K2
+    // (WORLD_HEIGHT_M, Commit 4de3060c); gemessen soll.json (Mesa Intel
+    // RPL-S): 15,71-19,14 % bei dist ~25.
     for (const id of BOSS_IDS) {
       const h = WORLD_HEIGHT_M[id];
-      if (h < 3) continue; // moor_queen/bell_golem: eigener Wächter unten
+      expect(h).toBeGreaterThanOrEqual(2.4); // Welt-Korridor
+      expect(h).toBeLessThanOrEqual(3);
       const frac = fracPct(h, dist, game.fov, tilt);
-      expect(frac).toBeGreaterThanOrEqual(15); // Boss id
+      expect(frac).toBeGreaterThanOrEqual(15); // Boss-Band 15-25 %
       expect(frac).toBeLessThanOrEqual(25);
     }
   });
 
-  it("GEMELDETE Abweichung moor_queen (1,75 m): 11,2 % statt 15-25 % — Regressions-Wächter, kein stiller Fix", () => {
-    // Gemessen (after.json): 11,19 %. Pinnt den Ist-Stand; eine Kamera-Änderung
-    // ohne neue Dom-Entscheidung bricht diesen Test bewusst.
-    expect(fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt)).toBeCloseTo(10.63, 1);
+  it("moor_queen (2,6 m, kleinstes Boss): ≥ 15 % — Regressions-Wächter nach K2 (vorher 1,75 m → 11,2 %, gemeldet in kamera-zielbild K3)", () => {
+    // Vorher (after.json): 1,75 m → 10,72 % gemessen / 10,63 % Modell —
+    // Abbruchkriterium der kamera-zielbild-Lane. Entscheidung Claude 12:15Z
+    // hob moor_queen auf ≥ 2,44 m (hier 2,6 m). Gemessen (soll.json):
+    // 16,37 % bei dist 25,01; Modell trifft auf 15,8 % (CAL-Kalibration).
+    expect(fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt)).toBeCloseTo(15.8, 1);
+    expect(fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt)).toBeGreaterThanOrEqual(15);
   });
 
-  it("GEMELDETE Abweichung Gegner-Klassen > 1,3 m: 8,2-9,7 % statt 6-8 % — Regressions-Wächter (Kontrolleur-Hinweis)", () => {
-    // Rechnerisch über der Bandoberkante (Band nur mit dist ≥ 26,6-30,9 m
-    // erreichbar — kollidiert mit Sichtfeld 18-22 m; requests.md Z.58). Pinnt
-    // den Ist-Stand je Klasse; eine Kamera-Änderung ohne neue Dom-Entscheidung
-    // bricht diesen Test bewusst.
-    const ABWEICHEND: [string, number, number][] = [
+  it('Band „Gegner > 1,3 m“ (voidcaller/lich/abom/golem): proportional 6-8 % × heightM/1,1 — > 8 % ist GEWOLLT (Claude 12:15Z)', () => {
+    // Grenzänderung mit Beleg (KEIN stiller Fix): bisher „GEMELDETE
+    // Abweichung“ (Band nur mit dist ≥ 26,6-30,9 erreichbar, requests.md
+    // Z.58). Claude 2026-11-29 12:15Z: "Große Gegner (lich, abom, golem)
+    // DÜRFEN größer wirken — das ist gewollt, kein Fehler." Neues Band =
+    // 6-8 % × heightM/1,1; die Ist-Messung (8,2-9,7 %) bleibt als
+    // Regressions-Wächter gepinnt.
+    const KLASSEN: [string, number, number][] = [
       ["voidcaller", 1.35, 8.2],
       ["lich", 1.4, 8.51],
       ["abom", 1.5, 9.12],
       ["golem", 1.6, 9.72],
     ];
-    for (const [classId, h, gemeldet] of ABWEICHEND) {
+    for (const [classId, h, gemeldet] of KLASSEN) {
       const data = SHEET_CLASSES.find((s) => s.classId === classId);
       expect(data?.heightM).toBe(h); // Klasse existiert mit dieser Welthöhe
-      expect(fracPct(h, dist, game.fov, tilt)).toBeCloseTo(gemeldet, 1);
+      const frac = fracPct(h, dist, game.fov, tilt);
+      expect(frac).toBeCloseTo(gemeldet, 1); // Ist-Wächter (unverändert)
+      expect(frac).toBeGreaterThanOrEqual((6 * h) / 1.1); // proportionales Band
+      expect(frac).toBeLessThanOrEqual((8 * h) / 1.1);
     }
   });
 });
