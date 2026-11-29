@@ -1,7 +1,9 @@
 {
- "name": "moor-mooskissen",
- "kind": "prop",
- "px": 512,
- "finish": 1500,
- "description": "A single soft round cushion of bright saturated green moss, plump dome shape with a slightly irregular bumpy surface, chunky readable shape, clear bold silhouette, one solid body, no separate or dangling parts. Stylised hand-painted 3D game prop, bright saturated colors with three distinct shading tones, no speckles, dark fantasy swamp, soft even lighting, plain light grey background"
+  "name": "moor-mooskissen",
+  "kind": "prop",
+  "px": 512,
+  "finish": 1500,
+  "image": "/home/ai/games/.assetforge/done/20261129-154750-moor-mooskissen-konzept-b47d/moor-mooskissen-konzept_v1.png",
+  "pin_colors": ["#3d5a38", "#22382a", "#7a331a"],
+  "description": "Build exactly this object as a 3D game prop: a low flat irregular cushion of moss growing over a partially visible dark grey boulder, one connected body. Keep it LOW and FLAT: mound height about one third of its width, broadest at the ground, flat runners of moss spreading along the ground, clumpy moss tufts draping over one stone edge, one rough angular stone facet visible at the side. Uneven broken outline, never a ball or sphere from any view. Muted colours only: olive moss green, dark moss green shadow at the base, rust-brown dry patches. Strictly no neon green, no glowing surfaces, no glossy or plastic sheen, no speckles. Stylised hand-painted 3D game prop, dark fantasy swamp, soft even lighting, plain light grey background"
 }
