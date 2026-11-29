@@ -62,7 +62,10 @@ export function makeReeds(): DetailInstance[] {
  */
 export const FIREFLY_COUNT = 15;
 
-function makeFireflies(): DetailInstance[] {
+/** Exportiert für die Glow-Punktlicht-Probe (m11-glow-punktlicht-probe.mjs) und
+ *  die Punktlichter (lights.ts, K3 dieser Lane) — Basen sind Build-Zeit und
+ *  deterministisch, Drift/Puls kommen als reine Funktionen dazu. */
+export function makeFireflies(): DetailInstance[] {
   const reeds = makeReeds();
   const out: DetailInstance[] = [];
   if (reeds.length === 0) return out;
@@ -237,12 +240,118 @@ void main() {
 }
 `;
 
+/** Blink-Boden (art-director R2-Empfehlung, Lane m11-render3d-glow-punktlicht K2):
+ *  0.3 machte den AUS-Zustand matt-braun (nur 1 Tier im Ufer-Still sofort
+ *  lesbar). 0.45 hält jeden der 15 Punkte als schwachen warmen Punkt sichtbar,
+ *  der AN-Puls liest sich danach ohne Rätselraten. Messung: Probe
+ *  scripts/m11-glow-punktlicht-probe.mjs, Vorher 1 → Nachher ≥ 3 lesbar. */
+export const GLOW_FLOOR = 0.45;
+
+/** Reiner JS-Spiegel der Blink-Formel (GLOW_VERT): Puls 0..1 quadratisch
+ *  geglättet, nie unter GLOW_FLOOR. Deterministisch (uTime + Welt-Hash-Phase). */
+export function fireflyGlow(t: number, phase: number): number {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 0.9 + phase * 3.7);
+  return GLOW_FLOOR + (1 - GLOW_FLOOR) * pulse * pulse;
+}
+
+/** Reiner JS-Spiegel der Drift-Formel (GLOW_VERT): Lissajous ≤ ~1.4 m
+ *  horizontal, ±0.25 m Auf/Ab. Nutzbar für die Punktlichter (lights.ts) und
+ *  die Probe — GLEICHE Formel wie im Shader, damit Licht und Sprite wandern. */
+export function fireflyDrift(t: number, phase: number): [number, number, number] {
+  return [
+    Math.sin(t * 0.31 + phase) * 0.9 + Math.sin(t * 0.13 + phase * 2.1) * 0.5,
+    Math.sin(t * 0.23 + phase * 1.3) * 0.25,
+    Math.cos(t * 0.27 + phase * 0.7) * 0.9 + Math.cos(t * 0.17 + phase) * 0.5,
+  ];
+}
+
+/** Grundhöhe eines Glühwürmchens (Boden/Wasserlinie) und Schwebehöhe darüber —
+ *  EINE Definition für buildGlowData UND die Punktlichter (lights.ts K3).
+ *  Bewusst GETRENNT: GLOW_VERT addiert iPos.y + iMeta.x selbst. */
+export function fireflyGroundY(f: DetailInstance): number {
+  return Math.max(0.02, heightNearest(f.x, f.y));
+}
+export function fireflyHover(f: DetailInstance): number {
+  return 0.35 + 0.75 * hashR(f.x | 0, f.y | 0, 616);
+}
+
+/**
+ * Deterministische Auswahl der ≤ max nächsten Glühwürmchen um (px, pz) —
+ * K3 (m11-render3d-glow-punktlicht): die ≤ 4 echten Punktlichter im
+ * Spielernahbereich. Rein berechenbar (kein Zufall, kein Frame-Zufall):
+ * Distanz aufsteigend, Gleichstand per Index gebrochen. Schreibt in `out`
+ * (vorallokiert) statt zu allokieren — 0 Allokationen im Frame-Pfad.
+ * Rückgabe: Anzahl der geschriebenen Indizes (≤ max).
+ */
+export function selectFireflyLights(
+  bases: ReadonlyArray<{ x: number; y: number }>,
+  px: number,
+  pz: number,
+  max: number,
+  radius: number,
+  out: number[],
+): number {
+  const r2 = radius * radius;
+  let n = 0;
+  for (let i = 0; i < bases.length; i++) {
+    const dx = bases[i].x - px;
+    const dz = bases[i].y - pz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > r2) continue;
+    // Einfügeposition: bei vollem out ersetzt der Kandidat den schlechtesten
+    // Platz (max-1), sonst hängt er hinten an — out bleibt sortiert aufsteigend
+    // nach (Distanz², Index) — Gleichstand per Index gebrochen (deterministisch).
+    let pos: number;
+    if (n < max) {
+      pos = n;
+    } else {
+      const w = out[max - 1];
+      const wdx = bases[w].x - px;
+      const wdz = bases[w].y - pz;
+      const wd2 = wdx * wdx + wdz * wdz;
+      if (d2 > wd2 || (d2 === wd2 && i > w)) continue;
+      pos = max - 1;
+    }
+    while (pos > 0) {
+      const k = out[pos - 1];
+      const kdx = bases[k].x - px;
+      const kdz = bases[k].y - pz;
+      const kd2 = kdx * kdx + kdz * kdz;
+      if (kd2 > d2 || (kd2 === d2 && k > i)) {
+        out[pos] = out[pos - 1];
+        pos--;
+      } else {
+        break;
+      }
+    }
+    out[pos] = i;
+    if (n < max) n++;
+  }
+  return n;
+}
+
+const TINT_OFF: [number, number, number] = [1.0, 0.7, 0.38];
+const TINT_ON: [number, number, number] = [1.0, 0.85, 0.55]; // = R1-Tönung (unverändert im AN-Zustand)
+
+/** AUS-Zustand wärmer tönen (R2: „matt-braun“): im Blink-Tief drückt die Tönung
+ *  Richtung Glut (R voll, G/B runter), im AN-Zustand bleibt die abgenommene
+ *  warme Tönung aus R1. Rein berechenbar, Spiegel der GLOW_FRAG-Mischung. */
+export function fireflyTint(glow: number): [number, number, number] {
+  const k = Math.min(1, Math.max(0, (glow - GLOW_FLOOR) / (1 - GLOW_FLOOR)));
+  return [
+    1.0,
+    TINT_OFF[1] + (TINT_ON[1] - TINT_OFF[1]) * k,
+    TINT_OFF[2] + (TINT_ON[2] - TINT_OFF[2]) * k,
+  ];
+}
+
 /**
  * Glühwürmchen-Shader (ambient-life K3): additive Leuchtpunkte. Drift und
  * Blinken sind reine Funktionen aus uTime + Welt-Hash-Phase (iMeta.w) —
- * deterministisch pro Sim-Zeit, keine CPU-Arbeit im Frame.
+ * deterministisch pro Sim-Zeit, keine CPU-Arbeit im Frame. Exportiert für
+ * Test-Pins (floor/Tönung im Source gepinnt).
  */
-const GLOW_VERT = /* glsl */ `
+export const GLOW_VERT = /* glsl */ `
 attribute vec4 iPos;  // x, Grundhöhe (Boden), z, Kantenlänge
 attribute vec4 iMeta; // Schwebehöhe über Boden, Sprite, unbenutzt, Phase
 uniform vec3 uCamRight;
@@ -264,16 +373,16 @@ void main() {
   vec3 p = base
     + uCamRight * position.x * iPos.w
     + vec3(0.0, uv.y * iPos.w, 0.0);
-  // Sanftes Blinken (art-director R1: nie tiefer als 0.3 — in jedem 1-s-Fenster
-  // sind ≥ 3–5 der 15 Punkte klar AN): Puls 0..1, quadratisch geglättet.
+  // Sanftes Blinken (K2: Boden 0.45 — in jedem 1-s-Fenster sind alle 15 Punkte
+  // als warme Punkte präsent): Puls 0..1, quadratisch geglättet.
   float pulse = 0.5 + 0.5 * sin(t * 0.9 + ph * 3.7);
-  vGlow = 0.3 + 0.7 * pulse * pulse;
+  vGlow = ${GLOW_FLOOR.toFixed(3)} + ${(1 - GLOW_FLOOR).toFixed(3)} * pulse * pulse;
   vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
-const GLOW_FRAG = /* glsl */ `
+export const GLOW_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 varying float vGlow;
@@ -284,8 +393,14 @@ void main() {
   if (c.a < 0.5) discard;
   // art-director R1: warme Paletten-Tönung (emberOrange-Richtung) — additive
   // Punkte lasen sonst neutralgrau-weiß auf dem dunklen Wasser.
-  vec3 warm = c.rgb * vec3(1.0, 0.85, 0.55);
-  gl_FragColor = vec4(toLinear(warm * vGlow), 1.0); // additiv: Alpha ungenutzt
+  // K2 (R2-Restpunkt): der AUS-Zustand tönt wärmer (Richtung Glut), damit der
+  // Blink-Tiefpunkt nicht matt-braun liest — Mischung via fireflyTint.
+  // K2-Korrektur: die Puls-Intensität wirkt im sRGB-Raum (toLinear NUR auf die
+  // Farbe) — toLinear(warm * vGlow) machte den Boden 0.45 perceptuell zu
+  // 0.45^2.2 ≈ 0.17 (daher matt-braun). AN-Zustand (vGlow = 1) unverändert.
+  float k = clamp((vGlow - ${GLOW_FLOOR.toFixed(3)}) / ${(1 - GLOW_FLOOR).toFixed(3)}, 0.0, 1.0);
+  vec3 warm = c.rgb * mix(vec3(${TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k);
+  gl_FragColor = vec4(toLinear(warm) * vGlow, 1.0); // additiv: Alpha ungenutzt
 }
 `;
 
@@ -388,11 +503,11 @@ function buildGlowData(list: DetailInstance[]): Float32Array {
   for (const d of list) {
     data[p++] = d.x;
     // Über Wasser (R1) an der Wasserlinie ansetzen, nicht im Seegrund.
-    data[p++] = Math.max(0.02, heightNearest(d.x, d.y));
+    data[p++] = fireflyGroundY(d);
     data[p++] = d.y;
     data[p++] = 0.25 * d.scale; // art-director R1: 2-px-Kern + 1-px-Halo (bei
     // Spieldistanz 8–14 m; 1.0·scale waren ~68-px-Blobs — zu groß)
-    data[p++] = 0.35 + 0.75 * hashR(d.x | 0, d.y | 0, 616); // Schwebehöhe
+    data[p++] = fireflyHover(d);
     data[p++] = d.sprite;
     data[p++] = 0;
     data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)

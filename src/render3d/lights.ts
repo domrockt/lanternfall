@@ -34,6 +34,16 @@
 import * as THREE from "three";
 import { PAL, C } from "../palette";
 import { applyLanternReaction, type LanternUniforms } from "./materials";
+import {
+  FIREFLY_COUNT,
+  detailSwayPhase,
+  fireflyDrift,
+  fireflyGlow,
+  fireflyGroundY,
+  fireflyHover,
+  makeFireflies,
+  selectFireflyLights,
+} from "./details";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
@@ -197,6 +207,53 @@ export const MATERIAL_PATCH_INTERVAL_FRAMES = 60;
  *  angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist. */
 const ACCENT_INTENSITY = 3.4;
 const ACCENT_DIST = 11;
+
+// --- Glühwürmchen-Punktlichter (Lane m11-render3d-glow-punktlicht, K3) ------
+/** Deckel laut Briefing: ≤ 4 aktive Punktlichter im Spielernahbereich. */
+export const FIREFLY_LIGHT_COUNT = 4;
+/** Auswahl-Radius um den Spieler (m) — kein Welt-Licht: weiter entfernte
+ *  Glühwürmchen bekommen KEIN Licht. */
+export const FIREFLY_LIGHT_SELECT_RADIUS = 16;
+/** Licht-Reichweite je Punktlicht (m) — klein gegen die Laterne (15). */
+export const FIREFLY_LIGHT_RADIUS = 7;
+/** Basis-Intensität (wird mit fireflyGlow(t) moduliert — der Blitz des Tiers
+ *  treibt auch sein Streulicht, deterministisch aus t + Welt-Hash). */
+export const FIREFLY_LIGHT_INTENSITY = 2.2;
+/** Lichtfarbe: amber (PAL 20) — Glut-Richtung wie fireflyTint, hell genug
+ *  für einen sichtbaren Abfall auf Boden/Wasser. */
+export const FIREFLY_LIGHT_COLOR = PAL[C.amber];
+
+/** Fragment-Wrap: summiert die ≤ 4 Lichter (xyz Position, w Intensität 0..1)
+ *  mit linearem Falloff bis uFireflyRadius und hellt/tönt wie die Laterne-
+ *  Reaktion (materials.ts) — nur Streuung, kein Welt-Licht. Prototyp + neuer
+ *  main am Dateiende; die alte main wird umbenannt (Verify wie #18368) und
+ *  als lfFireflyOrigMain() ZUERST aufgerufen. */
+export const FIREFLY_GLSL = `
+uniform vec4 uFireflyLights[${FIREFLY_LIGHT_COUNT}]; // xyz Position, w Intensität (0..1)
+uniform float uFireflyRadius;
+void lfFireflyOrigMain();
+void main() {
+  lfFireflyOrigMain();
+  float lfFfF = 0.0;
+  ${Array.from({ length: FIREFLY_LIGHT_COUNT }, (_, i) => `
+  lfFfF += uFireflyLights[${i}].w * max(0.0, 1.0 - length(vWorld - uFireflyLights[${i}].xyz) / uFireflyRadius);`).join("\n")}
+  lfFfF = min(lfFfF, 1.0);
+  // Neutral bei lfFfF = 0 (außerhalb jeder Reichweite: Material UNVERÄNDERT):
+  // modische Aufhellung + Warm-Tint Richtung Glut + kleiner additiver Rest,
+  // damit auch sehr dunkler Boden (Wasser) den Abfall zeigt.
+  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 + 0.7 * lfFfF) * mix(vec3(1.0), vec3(1.15, 0.95, 0.72), lfFfF)
+    + vec3(1.0, 0.62, 0.3) * lfFfF * 0.12;
+}`;
+
+/** Uniforms der Glühwürmchen-Lichter (Referenz-geteilt in gepatchte
+ *  Materialien — ein update() erreicht alle, 0 Allokationen im Frame). */
+export interface FireflyUniforms {
+  uFireflyLights: { value: THREE.Vector4[] };
+  uFireflyRadius: { value: number };
+}
+
+/** Licht-Snapshot je aktives Punktlicht (Probe/Beleg, reine Werte). */
+export interface FireflyLightInfo { x: number; y: number; z: number; intensity: number }
 /** Lazy-Bind: Retry alle 30 Frames, max. 40 Versuche (~20 s @ 60 FPS, bei
  *  niedrigerer FPS proportional länger — akzeptiert, Props laden sonst nie). */
 const RETRY_INTERVAL_FRAMES = 30;
@@ -253,6 +310,23 @@ export class LightsRig {
     uLanternPos: { value: new THREE.Vector3(0, LANTERN_HEIGHT, 0) },
     uLanternParams: { value: new THREE.Vector2(LANTERN_REACTION_GAIN, LANTERN_RADIUS) },
   };
+  /** K3 (glow-punktlicht): ≤ 4 echte Punktlichter an den dem Spieler nächsten
+   *  Glühwürmchen — Streulicht auf Boden/Umgebung, Radius begrenzt. */
+  readonly fireflyLights: THREE.PointLight[] = [];
+  private readonly fireflyUniforms: FireflyUniforms = {
+    uFireflyLights: {
+      value: Array.from({ length: FIREFLY_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
+    },
+    uFireflyRadius: { value: FIREFLY_LIGHT_RADIUS },
+  };
+  /** Basen (Build-Zeit, deterministisch): x, z, Grundhöhe, Phase. */
+  private fireflyBases: ReadonlyArray<{ x: number; y: number }> | null = null;
+  private fireflyBaseYs: number[] = [];
+  private fireflyPhases: number[] = [];
+  /** Auswahl-Puffer (vorallokiert — 0 Allokation im Frame). */
+  private fireflySelectBuf: number[] = [];
+  /** K3-Beleg: wie viele Lichter im letzten update aktiv waren. */
+  fireflyActiveCount = 0;
   /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
   lanternReactionCount = 0;
 
@@ -288,6 +362,16 @@ export class LightsRig {
     this.lantern = new THREE.PointLight(PAL[21], LANTERN_INTENSITY, LANTERN_DIST, LANTERN_DECAY);
     this.lantern.castShadow = false;
     scene.add(this.lantern);
+
+    // K3 (glow-punktlicht): 4 Punktlichter (Deckel laut Briefing) für die
+    // Glühwürmchen — Positionen/Intensität kommen deterministisch aus
+    // t + Welt-Hash (update), castShadow aus (Budget §10, kein Welt-Licht).
+    for (let i = 0; i < FIREFLY_LIGHT_COUNT; i++) {
+      const l = new THREE.PointLight(FIREFLY_LIGHT_COLOR, 0, FIREFLY_LIGHT_RADIUS, 2);
+      l.castShadow = false;
+      scene.add(l);
+      this.fireflyLights.push(l);
+    }
 
     // K2/K4: sichtbare Quelle = Laternen-KÖRPER (Silhouette, Pixel-Bänder) +
     // additiver Glow (Pixel-Stufen) an der Lichtposition — die Quelle muss im
@@ -380,6 +464,12 @@ export class LightsRig {
     // K4-Härtung (#18367): Material-Patch entkoppelt vom Retry-Fenster.
     this.patchMaterialsTick();
 
+    // K3 (glow-punktlicht): ≤ 4 Glühwürmchen-Punktlichter deterministisch um
+    // den Spieler verteilen — Position = Basis + Drift(t), Intensität =
+    // fireflyGlow(t) (der Blitz des Tiers treibt das Streulicht). Reine
+    // Funktionen aus t + Welt-Hash: gleicher Tick ⇒ bitgleiches Licht.
+    this.updateFireflyLights(px, pz, t);
+
     // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
     this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
@@ -390,6 +480,55 @@ export class LightsRig {
       const a = this.accents[i];
       a.intensity = ACCENT_INTENSITY + Math.sin(t * 6.3 + i * 2.1) * 0.5 + Math.sin(t * 11.7 + i) * 0.2;
     }
+  }
+
+  /**
+   * K3 (glow-punktlicht): die ≤ FIREFLY_LIGHT_COUNT dem Spieler nächsten
+   * Glühwürmchen bekommen die echten Punktlichter; die geteilten Uniforms
+   * tragen dieselben Werte für die gepatchten Welt-Shader (Terrain/Wasser/
+   * Boden-Detail). Allokationsfrei: Basen einmalig, Auswahl in Puffer.
+   */
+  private updateFireflyLights(px: number, pz: number, t: number): void {
+    if (this.fireflyBases === null) {
+      // Build-Zeit (erster update-Aufruf): Basen + Phasen aus dem Welt-Hash.
+      const flies = makeFireflies();
+      this.fireflyBases = flies;
+      this.fireflyBaseYs = flies.map((f) => fireflyGroundY(f) + fireflyHover(f));
+      this.fireflyPhases = flies.map((f) => detailSwayPhase(f.x, f.y));
+      this.fireflySelectBuf = new Array<number>(Math.max(1, flies.length)).fill(0);
+    }
+    const bases = this.fireflyBases;
+    const n = selectFireflyLights(
+      bases, px, pz, FIREFLY_LIGHT_COUNT, FIREFLY_LIGHT_SELECT_RADIUS, this.fireflySelectBuf,
+    );
+    this.fireflyActiveCount = n;
+    const uniforms = this.fireflyUniforms.uFireflyLights.value;
+    for (let i = 0; i < FIREFLY_LIGHT_COUNT; i++) {
+      const light = this.fireflyLights[i];
+      const u = uniforms[i];
+      if (i < n) {
+        const bi = this.fireflySelectBuf[i];
+        const base = bases[bi];
+        const drift = fireflyDrift(t, this.fireflyPhases[bi]);
+        const glow = fireflyGlow(t, this.fireflyPhases[bi]);
+        const x = base.x + drift[0];
+        const y = this.fireflyBaseYs[bi] + drift[1];
+        const z = base.y + drift[2];
+        light.position.set(x, y, z);
+        light.intensity = FIREFLY_LIGHT_INTENSITY * glow;
+        u.set(x, y, z, glow);
+      } else {
+        light.intensity = 0; // kein Welt-Licht: außerhalb der Auswahl aus
+        u.set(0, 0, 0, 0);
+      }
+    }
+  }
+
+  /** Probe/Beleg: aktive Lichter als reine Werte (Sichtprüfung vor/nach). */
+  get fireflyLightInfo(): FireflyLightInfo[] {
+    return this.fireflyUniforms.uFireflyLights.value.map((u) => ({
+      x: u.x, y: u.y, z: u.z, intensity: u.w,
+    }));
   }
 
   /**
@@ -465,10 +604,49 @@ export class LightsRig {
     if (this.patchTick % MATERIAL_PATCH_INTERVAL_FRAMES !== 1) return;
     this.sceneRef.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
-      if (mat && mat.uniforms && this.patchLanternReaction(mat)) {
-        this.lanternReactionCount++;
+      if (mat && mat.uniforms) {
+        if (this.patchLanternReaction(mat)) this.lanternReactionCount++;
+        // K3 (glow-punktlicht): Streulicht der Glühwürmchen-Punktlichter in
+        // dieselben Welt-Shader bringen (Terrain/Wasser/Boden-Detail).
+        this.patchFireflyReaction(mat);
       }
     });
+  }
+
+  /**
+   * K3 (glow-punktlicht): hängt den FIREFLY-GLSL-Wrap an ein Welt-Shader-
+   * Material (braucht vWorld + einen Einstiegspunkt). Andockpunkt ist IMMER
+   * der letzte `void main()` (bei lantern-gepatchten Materialien der äußere
+   * Laterne-Wrap) — dadurch komponieren Laterne → Glühwürmchen → orig in
+   * beliebiger Patch-Reihenfolge und es bleibt genau EIN main.
+   * Verify wie #18368: nach dem Wrap GENAU ein void main(); sonst Rollback
+   * (Original-Shader, Uniforms weg, dauerhaft übersprungen).
+   */
+  private patchFireflyReaction(mat: THREE.Material): boolean {
+    if (mat.userData.lfFireflyRejected) return false;
+    const sm = mat as THREE.ShaderMaterial;
+    if (!sm.isShaderMaterial || !sm.fragmentShader) return false;
+    if (mat.userData.lfFireflyApplied) return false;
+    const src = sm.fragmentShader;
+    if (src.includes("uFireflyLights")) return false; // schon gepatcht
+    if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+    const ENTRY = "void main()";
+    const idx = src.lastIndexOf(ENTRY);
+    if (idx < 0) return false;
+    let patched = src.slice(0, idx) + "void lfFireflyOrigMain()" + src.slice(idx + ENTRY.length);
+    patched += FIREFLY_GLSL;
+    const ok = patched.split(ENTRY).length - 1 === 1
+      && patched.includes("lfFireflyOrigMain();");
+    if (!ok) {
+      mat.userData.lfFireflyRejected = true;
+      return false;
+    }
+    mat.userData.lfFireflyApplied = true;
+    sm.uniforms.uFireflyLights = this.fireflyUniforms.uFireflyLights;
+    sm.uniforms.uFireflyRadius = this.fireflyUniforms.uFireflyRadius;
+    sm.fragmentShader = patched;
+    sm.needsUpdate = true;
+    return true;
   }
 
   /**
