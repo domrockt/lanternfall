@@ -236,3 +236,55 @@ describe("K4 Despawn/Tod: sauber, deterministisch, keine Leichen", () => {
     }
   });
 });
+
+describe("K5 Abnahme: 6/6 BOSS_IDS über den Mirror, bitgleich gegen Sim-Referenz", () => {
+  it("6/6 Boss-IDs über den Mirror sichtbar (Boss 0 echt getaktet, Rest debugSpawnBoss)", () => {
+    const src = createSimBindSource();
+    // Boss 0 echt: Director-Spawn bei Tick 18000 (300 s)
+    for (let t = 0; t < 18000; t++) src.stepTick();
+    expect(src.bossSlot(0).alive).toBe(true);
+    // Bosse 1..5 deterministisch (wie debugSpawnBoss in v1 Run)
+    for (let i = 1; i < BOSS_COUNT; i++) src.debugSpawnBoss(i);
+    expect(src.bossAliveCount()).toBe(BOSS_COUNT);
+    const seen = new Set<string>();
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const s = src.bossSlot(i);
+      expect(s.alive).toBe(true);
+      expect(s.x).not.toBe(PARK_M);
+      expect(s.hpRatio).toBe(1);
+      seen.add(s.bossId);
+    }
+    expect([...seen].sort()).toEqual([...BOSS_IDS].sort());
+  });
+
+  it("Mirror-Werte bitgleich gegen Sim-Referenz (Renderer-Pfad vs. Sim allein, 6/6 lebendig)", () => {
+    const viaRenderer = createSimBindSource();
+    const simAlone = createSimBindSource();
+    for (let i = 0; i < 600; i++) {
+      simAlone.stepTick();
+      viaRenderer.advance(SIM_TICK_STEP);
+      // Hooks auf BEIDEN Quellen am selben Tick (deterministische Pflichtpfade)
+      const t = simAlone.tick.value;
+      if (t === 10) {
+        for (let j = 0; j < BOSS_COUNT; j++) {
+          simAlone.debugSpawnBoss(j);
+          viaRenderer.debugSpawnBoss(j);
+        }
+      }
+      if (t === 400) {
+        simAlone.hurtBoss(3, BOSSES[3].hp * 0.5);
+        viaRenderer.hurtBoss(3, BOSSES[3].hp * 0.5);
+      }
+    }
+    const a = viaRenderer.bossView;
+    const b = simAlone.bossView;
+    expect(a.count).toBe(b.count);
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      expect(a.x[i]).toBe(b.x[i]);
+      expect(a.z[i]).toBe(b.z[i]);
+      expect(a.hpRatio[i]).toBe(b.hpRatio[i]);
+      expect(a.facing[i]).toBe(b.facing[i]);
+      expect(a.alive[i]).toBe(b.alive[i]);
+    }
+  });
+});

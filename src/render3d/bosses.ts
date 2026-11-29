@@ -28,6 +28,7 @@ import { PAL } from "../palette";
 import { MOON_LIGHT_DIR, WorldField, findWalkableAnchor, heightNearest } from "./worldfield";
 import { LightsRig } from "./lights";
 import { makeShadowTexture } from "./sprites";
+import { createSimBindSource } from "./simSource";
 
 // ---------------------------------------------------------------------------
 // Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
@@ -963,6 +964,119 @@ export class BossBillboardLayer {
   setLantern(pos: THREE.Vector3): void {
     for (const e of this.entries) (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(pos);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry Boss-Sim-Bind (nur für scripts/m11-render3d-bosssim-probe.mjs,
+// KEIN main.ts-Edit — Verkabelung bleibt bei m11-render3d-scene-abnahme)
+// ---------------------------------------------------------------------------
+
+/**
+ * Verdrahtet SimBindSource (bossView) mit dem BossBillboardLayer im Probe:
+ * je Frame src.advance(dt) → syncMirror. Kamera folgt wahlweise der Übersicht
+ * oder einem Boss-Slot (id). Alles weitere wie bootBossesProbe.
+ */
+export function bootBossSimProbe(): void {
+  const canvas = document.createElement("canvas");
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 1, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  function resize(): void {
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  const src = createSimBindSource();
+  let layer: BossBillboardLayer | null = null;
+  let view = "overview";
+  const bossReady = loadBossTextures("/v2/bosses/").then(({ sets, failed }) => {
+    layer = new BossBillboardLayer(sets, scene);
+    return { loaded: sets.map((s) => s.manifest.id), failed };
+  });
+
+  let lastNow: number | undefined;
+  function tick(now: number): void {
+    const dt = Math.min(0.1, (now - (lastNow ?? now)) / 1000);
+    lastNow = now;
+    lights.update(anchor.x, anchor.z, now / 1000);
+    src.advance(dt);
+    if (layer) {
+      layer.setLantern(lights.lantern.position);
+      layer.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+      if (view === "overview") {
+        // Bosse jagen den Spieler-Bot → Übersicht aufs Spieler-Zentrum zentrieren
+        const px = src.view.playerX;
+        const pz = src.view.playerZ;
+        const gy = heightNearest(px, pz);
+        camera.position.set(px + 12, gy + 7, pz + 12);
+        camera.lookAt(px, gy + 0.5, pz);
+      } else {
+        const i = src.bossView.bossIds.indexOf(view);
+        if (i >= 0 && src.bossView.alive[i]) {
+          const x = src.bossView.x[i];
+          const z = src.bossView.z[i];
+          const h = layer.entries.find((e) => e.boss === view)?.heightM ?? 3;
+          camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
+          camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
+        }
+      }
+    }
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+  resize();
+
+  const rendererString = (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    } catch {
+      return "unknown";
+    }
+  })();
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString,
+    info: renderer.info,
+    bossReady,
+    src: () => src,
+    layer: () => layer,
+    fastForward: (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i++) src.stepTick();
+      return { tick: src.tick.value, alive: src.bossAliveCount() };
+    },
+    debugSpawnBoss: (i: number) => {
+      src.debugSpawnBoss(i);
+      return src.bossAliveCount();
+    },
+    setView: (name: string) => {
+      view = name;
+      return view;
+    },
+    mirror: () => JSON.parse(JSON.stringify({
+      count: src.bossView.count,
+      bossIds: src.bossView.bossIds,
+      x: [...src.bossView.x],
+      z: [...src.bossView.z],
+      hpRatio: [...src.bossView.hpRatio],
+      facing: [...src.bossView.facing],
+      alive: [...src.bossView.alive],
+    })),
+    visibleCount: () => (layer ? layer.visibleCount : -1),
+  };
 }
 
 let whiteTex: THREE.Texture | null = null;
