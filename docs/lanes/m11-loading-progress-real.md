@@ -51,3 +51,72 @@ Funktion `computeTaskWeights(tasks, inventory)` in warmup.ts, testbar ohne Phase
   über den gewichteten Akkumulator (K3), Boot bleibt unverändert außer dass die
   Vor-Phase denselben Progress-Slot füllt, sobald sie echte Arbeit meldet
   (Aud-Preload bleibt Phase-0-Anzeige, kein Scope-Drift).
+
+## K2: Gewichte + Progress-Callback (Commit c66b65d1)
+
+`src/gfx/warmup.ts`, rein additiv (bestehende Tasks unverändert, nur neue
+optionale Felder + neue Exporte):
+
+- `readWarmupInventory()`: Inventar-Zählung (SPRITE_GRIDS/GEN_UI/GEN_PROPS/
+  GEN_TITLE/GLYPHS/PAL) als reine Funktion — keine Phaser-Abhängigkeit.
+- `computeTaskWeight(label, inv)` / `computeTaskWeights(labels, inv)`:
+  ROH-Gewicht pro Task-Familie (Basis + Inventaranteil), normalisiert auf
+  Summe = 1 (Restkorrektur auf dem letzten Task, damit die Summe exakt stimmt).
+- `WarmupTask.weight?: number`, `WarmupTask.progress?: (frac) => void`.
+- `createProgressTracker(weights)`: gewichteter Akkumulator mit Vertrag
+  Monotonie + 1.0 erst wenn alle Tasks frac=1 gemeldet haben;
+  `onTaskProgress(taskIndex, frac)` liefert den Gesamtwert 0..1.
+- `buildWarmupTasks(this, onProgress?)`: leitet Gewichte aus dem Inventar ab
+  und hängt jedem Task seinen progress-Callback an; der `gpu-warmup`-Chunk
+  meldet echten Zwischenfortschritt pro Textur (`(i+1)/keys.length`).
+
+## K3: Loading/Boot-Anbindung (Commit ea8cf81c)
+
+- `src/scenes/Loading.ts`: `runChunk()` meldet Task-done über den Tracker,
+  der Balken folgt `tracker.onTaskProgress(idx, 1)` statt `idx/tasks.length`;
+  `renderChromeProgress()` klemmt auf 0..1. Neuer gemeinsamer Chrome-Anker
+  `drawLoadingChrome()`/`renderChromeProgress()` (aus m10-loadscreen-continuity).
+- `src/scenes/Boot.ts`: die Vor-Phase (WAV-Preload) füllt denselben
+  Progress-Slot mit dem echten Phaser-Loader-Fortschritt (`loader.progress`),
+  danach übernimmt die Ladeszene — identische Anker, kein Stil-Sprung.
+- Fremd-Touch (dokumentiert): `tests/loading-warmup.test.ts` Guard-String
+  `'buildWarmupTasks(this)'` → `'buildWarmupTasks(this,'` — nur Signatur-Anpassung,
+  Verdrahtung unverändert.
+
+## K4: tests/loading-progress.test.ts NEU (Commit d2463b1f)
+
+9 Tests, ohne Phaser-Laufzeit (Tracker/Weights sind reine Funktionen):
+Gewichtssumme exakt 1, Monotonie bei beliebiger Melde-Reihenfolge,
+1.0 erst wenn alle Tasks done (auch out-of-order), gpu-warmup-Progress-
+Verdrahtung (Zwischenfracs fluessen gewichtet ein).
+
+## K5: Screenshot-Belege + Boot-Pfad (Commit siehe Board)
+
+Belege in `shots/abnahme/m11-loading-progress-real-{early,mid,done}.png`
+(960×540, Seed 123, ein Lauf; RAW + JSON in `~/games/.evidence/m11-loading-progress-real/`):
+
+- **früh: 64 %** — direkt nach Warmup-Task 1/53. Der erste Task (chars) trägt
+  ~64 % Gewicht (Reihenfolge nach Sichtbarkeit), 64 % ist damit der früheste
+  sichtbar unterschiedliche Ladeszene-Zustand — konsistent über 4 Läufe
+  (CDP-Screencast und Screenshot-Polls zeigten alle als ersten Frame 63–64 %).
+- **mittel: 84 %** (nach Task 30/53), **fertig: 99 %** (alle 53 Tasks done,
+  Balken fast komplett).
+- **Boot-Vorphase: „LADE MOOR“ 0 % → 100 %** (WAV-Loader-Progress, gleicher
+  Chrome) — Beleg-JPGs in `.evidence/`.
+- Boot-Pfad: **0 JS-Fehler** in allen Aufnahme-Läufen (pageerror + console.error).
+
+Aufnahme-Methode: CDP `Page.captureScreenshot` bei Task-Marken mit CPU-Throttle 2×
+(Screencast liefert im gedrosselten Boot kaum Frames; Playwright-Screenshots ~1,4 s
+Verzögerung). Aufnahme-Skript als Werkzeug in `~/tmp/m11lpr/`, nicht im Repo.
+
+## Ergebnis / Verbleib
+
+- Ladescreen zeigt echten, gewichteten Initialisierungs-Fortschritt statt
+  uniformem `idx/53`; die Task-Kette meldet sich selbst per `progress`-Callback —
+  Grundlage für den v2-Renderer-Boot (T3), der dieselbe Kette mit echten
+  Progress-Meldungen füttert.
+- Offener Punkt für T3: die Gewichts-Basistabelle ist eine statische Heuristik
+  (Basis + Inventaranteil); wenn T3 echte Kostendaten (ms/Task aus
+  `__bootTimings.tasks`) heranziehen will, kann `computeTaskWeight` dort eine
+  gemessene Quelle statt der Heuristik verwenden.
+
