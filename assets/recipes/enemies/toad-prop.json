@@ -4,7 +4,7 @@
   "source": "src/data/enemies.ts#toad (ranged, tier 0, mossDark)",
   "class": "quadruped",
   "rig": "none — Koerper als Prop-Parts, Bewegung prozedural (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
-  "triangleBudget": 156,
+  "triangleBudget": 180,
   "heightM": 0.74,
   "castsShadow": true,
   "texelDensity": 32,
