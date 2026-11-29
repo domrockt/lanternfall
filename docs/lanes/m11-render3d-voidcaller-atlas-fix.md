@@ -40,8 +40,10 @@ Beleg-JSON: `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/probe-vorher.js
 | Reihe 3 bitgleich zu flip(Reihe 1) | PASS (Pixelvergleich) |
 | Reihen 0–2 unverändert | PASS (sha1 je Reihe identisch zu Vorher) |
 
-Sichtbeleg in-Szene: Block-29-Kontaktshot mit WebGL-Renderer-String → `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/`
-(Renderer: Mesa Intel RPL-S, kein SwiftShader).
+Sichtbeleg in-Szene: `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/block29-block29-force-block29.png`
+(Probe `scripts/m11-atlas-reabnahme-probe.mjs --blocks 29`, 300 Voidcaller-Instanzen sichtbar, 0 JS-Fehler,
+**WebGL-Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, rendererValid=true, kein SwiftShader**,
+Beleg-JSON `probe-blocks-29-29.json`, pass=true).
 
 ## K4 — art-director-Sichtcheck + Sammelscan (#19710)
 
