@@ -176,12 +176,22 @@ export function createRenderer(options: RendererOptions = {}): void {
   scene.add(props.group);
   const billboards = new BillboardLayer(sim, scene);
 
-  // Lane m11-render3d-fx-main-anschluss (K1): Effekt-Licht-Ebene am Game-Entry —
+  // Lane m11-render3d-fx-main-anschluss (K1+K2): Effekt-Licht-Ebene am Game-Entry —
   // Anschluss-Punkt der Lane m11-render3d-fx-layer (docs/lanes/m11-render3d-fx-layer.md,
-  // „Anschluss-Punkt“). Der Ring ist die S2-Ereignis-Quelle; ohne Produzenten
-  // bleibt er leer (FxLayer dann unsichtbar, 0 Draw-Calls). K2 hängt die
-  // simEventsBridge (Produzent) an, K3 den levelUpAnchor.
+  // „Anschluss-Punkt“). K2 Ring-Quelle: bei gebundener Sim hängt die
+  // S2-Ereignis-Brücke (simEventsBridge.ts, Delta-Detektor SPAWN/DEATH je
+  // Tick) an der SoA-Sicht der Quelle; ihr Ring drainiert die FxLayer je
+  // Frame. Ohne Bindung (Mock-Fallback) bleibt der Ring leer (FxLayer dann
+  // unsichtbar, 0 Draw-Calls). Die Brücke emittiert heute nur SPAWN/DEATH —
+  // HIT/CHEST/BOSS/LEVEL_UP entstehen erst mit den Sim-Systemen (Kampf/Boss/
+  // Level); sie fließen durch denselben Ring, sobald deren Produzenten pusht
+  // (Probe K4 belegt sie über __lf3d.fx.ring im ECHTEN Rendepfad).
   const fxRing = new SimEventRing();
+  const bindSource = injected !== null ? (injected as SimBindSource) : null;
+  const fxProducer = bindSource?.simView
+    ? new SimEventsBridge(bindSource.simView.enemies, fxRing)
+    : null;
+  fxProducer?.markBaseline();
   const fx = new FxLayer(scene, fxRing);
 
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
@@ -252,6 +262,11 @@ export function createRenderer(options: RendererOptions = {}): void {
       sim.playerX = anchor.x + Math.sin(tSec * 0.12) * 6;
       sim.playerZ = anchor.z + Math.cos(tSec * 0.12) * 6;
     }
+    // K2: S2-Brücke NACH dem Sim-Schritt bedienen (Delta-Detektor, Vertrag
+    // simEventsBridge.ts). advance() spielt mehrere Ticks je Frame — das
+    // Delta wird je Frame gebatcht (Interim, Lane-Doku); Tick-Stempel ist
+    // der SIM-Tick, nie die Wanduhr. Drain passiert in fx.update (unten).
+    if (fxProducer) fxProducer.observeTick(source.tickNow?.() ?? 0);
 
     lights.update(sim.playerX, sim.playerZ, tSec);
     // Biom-Tint (K2, m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben aus
