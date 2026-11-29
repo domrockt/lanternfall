@@ -85,6 +85,10 @@ Note ≥ 3,5; Kugel/Leuchtkugel = FAIL). Textur ruhig grob/klumpig (Moos-Textur)
   `mooskissen-nach-moor-mooskissen-nah.png` (Nahaufnahme: flaches, dunkles, unregelmäßiges Polster —
   **kein leuchtendes Kugel-Mooskissen mehr**), `mooskissen-nach-*.png` (game/fern/nah je 640+960).
 - propsGltf.ts ist fremd-claimed (Disponent-Claim listet nur detail-set.ts) — nicht angefasst, auch nicht nötig.
+- Verifikation: `npx tsc --noEmit` rc=0, `npm run build` rc=0 (15 Prop-GLBs nach dist/v2/props),
+  gezielte Tests render3d-props-bind + render3d-dist-assets 13/13 grün. Full-Suite 4029/4030 —
+  einziger Fail `render3d-elite-rim` (Heap-Slot-Arrays) ist ein Flaky, isoliert 11/11 grün, nicht
+  durch diese Asset-Änderung berührt (nur GLB/Rezept/Doku geändert).
 
 ## K5 — Bremse (Briefing)
 
@@ -93,5 +97,15 @@ Befund hier in die Lane-Doku. Kein Endlos-Retry, kein Timeout-Hochdrehen (Lehren
 
 ## Offene Punkte
 
-- Board-Buchung K1 → `doing` wurde vom WIP-Limit abgelehnt (fremde Lanes #21479/#21480 in doing);
-  nachholen, sobald frei.
+- Keine blockierenden. Nicht-blockierende Rezept-Empfehlung des art-directors (K3, für eine spätere
+  Polier-Karte, kein Re-Render nötig): Mooskappe Y-flacher skalieren (Ziel h/w ≈ 0,4 in Seitenansichten),
+  Stein in allen Rotationen sichtbar halten, Footprint in Draufsicht mit 1-2 flachen Ausläufern/Buchten
+  unregelmäßiger, Steinton von violett-grau Richtung dunkles Moorgrün-Braun (#16261e-#1e2a22).
+- Board-Buchung K1 → `doing` war vom WIP-Limit abgelehnt (fremde Lanes #21479/#21480 in doing);
+  Buchung/Bewegungen werden nachgeholt, sobald das Plugin main-Commits sieht (Lane-Branch merge der
+  Merge-Pipeline). Karten-IDs: #21503-#21506 statt reserviertem Block #21483-#21502 (beim Anlegen vergeben).
+
+## K5 — Bremse (Briefing)
+
+Nicht ausgelöst: Konzept-Job und 3D-Bake liefen beide beim ersten Versuch durch (b47d in 33 s,
+4b4f in 300 s). Kein Retry, kein Timeout-Hochdrehen.
