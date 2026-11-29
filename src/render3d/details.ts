@@ -12,6 +12,10 @@ import { CELL_WATER, CELL_WALKABLE, CHUNK_SIZE } from "../worldgen/terrain";
 import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/world/detail-set";
 import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
 import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
+// Lane m11-render3d-tuerkis-irrlichter (K2): das Nacht-Tor der Irrlichter hängt
+// an derselben Tageszeit-Kurve wie Wasser-/Post-Pfade — NUR Konsum, daynight.ts
+// bleibt unangetastet (Dawn-Start/Rundenlänge sind dort SSOT).
+import { DAWN_START_SECONDS, ROUND_SECONDS, clampSimSeconds } from "./daynight";
 
 /**
  * Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). Exportiert für die
@@ -88,6 +92,159 @@ export function makeFireflies(): DetailInstance[] {
     });
   }
   return out;
+}
+
+/**
+ * Irrlichter (Lane m11-render3d-tuerkis-irrlichter K2): 30–60 kleine additive
+ * türkis Leuchtpunkte — dritte Akzentfarbe des ZIELBILDs (gepinnte Mess-Defini-
+ * tion: Hue 165–200°, sat ≥ 0.25, val ≥ 50; Vorher-Messung K1: 0 % der Bild-
+ * fläche, Korridor 3–12 %). Muster = makeFireflies/fireflyDrift/fireflyGlow:
+ *
+ *  - Platzierung deterministisch aus dem Welt-Seed (hashR, feste Salze): ~70 %
+ *    der Punkte sitzen AUF Wasserzellen (Teich-/Ufer-Nähe — stärker geclustert
+ *    als die Glühwürmchen an den Schilf-Hälmchen), der Rest in bodennahen
+ *    Senken (heightNearest < WISP_SINK_H). Auswahl hash-sortiert (kein Scan-
+ *    Ordnungs-Bias), Korridor 30–60 auch bei 0 Senken-Kandidaten gewährleistet.
+ *  - langsame Drift (wispDrift ≤ ~0.7 m) + sanftes Pulsieren (wispGlow).
+ *  - nur im Dunkeln sichtbar: Luma-Schwelle über die Tageszeit-Kurve —
+ *    vNight = 1 − smoothstep(DAWN_START_SECONDS, ROUND_SECONDS, t) blendet die
+ *    Punkte zur Dämmerung hin aus (Spiegel: wispNightK).
+ *
+ * Kein lights.ts/worldfield/props/main-Edit (Lane-Grenze): türkis kommt hier
+ * ausschließlich aus Emissive-/Additive-Punkten; kleine türkis Punktlichter
+ * bleiben Folge-Karte einer lights.ts-Lane (Doku „Offen“).
+ */
+export const WISP_COUNT = 48; // Korridor 30–60 (Briefing K2)
+export const WISP_WATER_SHARE = 0.7; // ~70 % der Punkte auf Wasserzellen
+export const WISP_SINK_H = 0.22; // Senken-Schwelle (m) über heightNearest
+/** Anteil „Anker-nah“ (Muster makeFireflies — Lesbarkeit im Game-Blick):
+ *  die Kamera sitzt am Spieler-Anker (48, 48), das nächste offene Wasser liegt
+ *  ~21 m westlich (Außerhalb des Game-Frustums, K2-Befund Probe sharePct 0) —
+ *  deshalb bekommt ein Teil der Punkte die ANKER-NÄCHSTEN Wasser-/Senken-Zellen
+ *  (gierig, Mindest-Abstand gegen Klumpen), der Rest hash-streut über die Welt. */
+export const WISP_ANCHOR_NEAR_SHARE = 0.35;
+/** Mindest-Abstand (m) zwischen Anker-nahen Punkten (kein Klumpen/Blob). */
+export const WISP_NEAR_SPACING = 2.0;
+
+/** Türkis-Tönung (ZIELBILD-Familie, Hue 165–200°): AUS = tieferes Teal,
+ *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG). */
+const WISP_TINT_OFF: [number, number, number] = [0.10, 0.52, 0.46];
+const WISP_TINT_ON: [number, number, number] = [0.30, 1.0, 0.84];
+
+/** Puls-Boden der Irrlichter (Muster GLOW_FLOOR): die Punkte atmen deutlich
+ *  (0.3 → 1), bleiben aber in jedem Moment als schwacher türkiser Punkt da. */
+export const WISP_FLOOR = 0.3;
+
+/** Rein berechenbare Tönung (JS-Spiegel der WISP_FRAG-Mischung) — für den
+ *  Hue-Familie-Pin im Test (165–200°). */
+export function wispTint(glow: number): [number, number, number] {
+  const k = Math.min(1, Math.max(0, (glow - WISP_FLOOR) / (1 - WISP_FLOOR)));
+  return [
+    WISP_TINT_OFF[0] + (WISP_TINT_ON[0] - WISP_TINT_OFF[0]) * k,
+    WISP_TINT_OFF[1] + (WISP_TINT_ON[1] - WISP_TINT_OFF[1]) * k,
+    WISP_TINT_OFF[2] + (WISP_TINT_ON[2] - WISP_TINT_OFF[2]) * k,
+  ];
+}
+
+/** JS-Spiegel der WISP_VERT-Puls-Formel. */
+export function wispGlow(t: number, phase: number): number {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 0.5 + phase * 2.9);
+  return WISP_FLOOR + (1 - WISP_FLOOR) * pulse * pulse;
+}
+
+/** JS-Spiegel der WISP_VERT-Drift-Formel: Lissajous ≤ ~0.7 m horizontal,
+ *  ±0.15 m Auf/Ab — langsamer/ruhiger als die Glühwürmchen (Irrlicht schwebt). */
+export function wispDrift(t: number, phase: number): [number, number, number] {
+  return [
+    Math.sin(t * 0.19 + phase) * 0.45 + Math.sin(t * 0.07 + phase * 1.7) * 0.25,
+    Math.sin(t * 0.13 + phase * 1.1) * 0.15,
+    Math.cos(t * 0.17 + phase * 0.9) * 0.45 + Math.cos(t * 0.11 + phase) * 0.25,
+  ];
+}
+
+/** Nacht-Tor (JS-Spiegel von vNight in WISP_VERT): 1 = Nacht (Irrlichter voll
+ *  sichtbar), 0 = Dawn (aus). Gleiche Hermite-Form wie daynight.ts. */
+export function wispNightK(simSeconds: number): number {
+  const t = clampSimSeconds(simSeconds);
+  const s = Math.min(1, Math.max(0, (t - DAWN_START_SECONDS) / (ROUND_SECONDS - DAWN_START_SECONDS)));
+  return 1 - (s * s * (3 - 2 * s));
+}
+
+/** Schwebehöhe eines Irrlichts über der Grundhöhe (Wasserlinie/Boden). */
+export function wispHover(f: DetailInstance): number {
+  return 0.4 + 0.7 * hashR(f.x | 0, f.y | 0, 636);
+}
+
+/** Deterministische Irrlicht-Platzierung (K2, s. Block-Kommentar oben). */
+export function makeWisps(): DetailInstance[] {
+  const mk = (x: number, y: number, sx: number, sy: number): DetailInstance => ({
+    recipeId: "wisp",
+    sprite: SPRITE_GLOW, // weicher Radial-Glow aus dem Atlas, türkis getönt
+    upright: true,
+    x,
+    y,
+    scale: 0.55 + 0.3 * hashR(sx, sy, 4848),
+    rotDeg: 0,
+  });
+  const water: DetailInstance[] = [];
+  const sink: DetailInstance[] = [];
+  for (const c of FIELD) {
+    for (let y = 0; y < CHUNK_SIZE; y++) {
+      for (let x = 0; x < CHUNK_SIZE; x++) {
+        const cell = c.mask[y * CHUNK_SIZE + x];
+        if (cell !== CELL_WATER && cell !== CELL_WALKABLE) continue;
+        const wx = c.cx * CHUNK_SIZE + x + 0.2 + 0.6 * hashR(x, y, 4242);
+        const wz = c.cy * CHUNK_SIZE + y + 0.2 + 0.6 * hashR(x, y, 4343);
+        if (cell === CELL_WATER) {
+          if (hashR(x, y, 4444) >= 0.35) continue; // ~35 % der Wasserzellen: Cluster, kein Teppich
+          water.push(mk(wx, wz, x, y));
+        } else if (heightNearest(wx, wz) < WISP_SINK_H) {
+          if (hashR(x, y, 4545) >= 0.1) continue; // Senken dünn (~10 %)
+          sink.push(mk(wx, wz, x, y));
+        }
+      }
+    }
+  }
+  // Auswahl (deterministisch): „nah“ = anker-nächste Zellen mit Mindest-Abstand
+  // (gierig über Distanz aufsteigend), „fern“ = hash-sortiert über die ganze
+  // Welt (kein Scan-Ordnungs-Bias). Doppelte Positionen werden vermieden, der
+  // „fern“-Anteil füllt auf, falls ein Pool zu klein ist.
+  const AX = 48;
+  const AZ = 48; // Spieler-Anker (wie makeFireflies)
+  const pickNearestSpread = (list: DetailInstance[], n: number): DetailInstance[] => {
+    const out: DetailInstance[] = [];
+    const ordered = list
+      .map((d, i) => ({ d, i, d2: (d.x - AX) ** 2 + (d.y - AZ) ** 2 }))
+      .sort((a, b) => a.d2 - b.d2 || a.i - b.i);
+    for (const { d } of ordered) {
+      if (out.length >= n) break;
+      if (out.some((o) => (o.x - d.x) ** 2 + (o.y - d.y) ** 2 < WISP_NEAR_SPACING ** 2)) continue;
+      out.push(d);
+    }
+    return out;
+  };
+  const pickHash = (list: DetailInstance[]) =>
+    list
+      .map((d, i) => ({ d, i, k: hashR(d.x | 0, d.y | 0, 4747) }))
+      .sort((a, b) => a.k - b.k || a.i - b.i)
+      .map((e) => e.d);
+  const fill = (pool: DetailInstance[], nearN: number, totalN: number): DetailInstance[] => {
+    const seen = new Set<string>();
+    const out: DetailInstance[] = [];
+    for (const d of [...pickNearestSpread(pool, nearN), ...pickHash(pool)]) {
+      const key = `${d.x},${d.y}`;
+      if (seen.has(key) || out.length >= totalN) continue;
+      seen.add(key);
+      out.push(d);
+    }
+    return out;
+  };
+  const nWater = Math.round(WISP_COUNT * WISP_WATER_SHARE);
+  const nNear = Math.round(WISP_COUNT * WISP_ANCHOR_NEAR_SHARE);
+  return [
+    ...fill(water, Math.round(nWater * WISP_ANCHOR_NEAR_SHARE), nWater),
+    ...fill(sink, nNear - Math.round(nWater * WISP_ANCHOR_NEAR_SHARE), WISP_COUNT - nWater),
+  ];
 }
 
 /**
@@ -404,6 +561,65 @@ void main() {
 }
 `;
 
+/**
+ * Irrlichter-Shader (m11-render3d-tuerkis-irrlichter K2): additive türkise
+ * Leuchtpunkte — Aufbau wie GLOW_VERT/GLOW_FRAG, aber langsamere Drift, eigener
+ * Puls und das Nacht-Tor vNight (1 − smoothstep(DAWN_START, ROUND, t), SSOT
+ * daynight.ts): zur Dämmerung hin werden die Punkte ausgeblendet. Tönung über
+ * WISP_TINT_OFF/ON (ZIELBILD-Familie Hue 165–200°).
+ */
+export const WISP_VERT = /* glsl */ `
+attribute vec4 iPos;  // x, Grundhöhe (Boden/Wasserlinie), z, Kantenlänge
+attribute vec4 iMeta; // Schwebehöhe über Grund, Sprite, unbenutzt, Phase
+uniform vec3 uCamRight;
+uniform vec3 uCamPos;
+uniform float uTime;
+varying vec2 vUv;
+varying float vGlow;
+varying float vNight;
+void main() {
+  float ph = iMeta.w;
+  float t = uTime;
+  // Langsame Drift nahe Grund: überlagerte Lissajous-Kreise (r ≤ ~0.7 m)
+  // + sanftes Auf/Ab (±0.15 m) um die Schwebehöhe.
+  vec3 drift = vec3(
+    sin(t * 0.19 + ph) * 0.45 + sin(t * 0.07 + ph * 1.7) * 0.25,
+    sin(t * 0.13 + ph * 1.1) * 0.15,
+    cos(t * 0.17 + ph * 0.9) * 0.45 + cos(t * 0.11 + ph) * 0.25
+  );
+  vec3 base = vec3(iPos.x, iPos.y + iMeta.x, iPos.z) + drift;
+  vec3 p = base
+    + uCamRight * position.x * iPos.w
+    + vec3(0.0, uv.y * iPos.w, 0.0);
+  // Sanftes Atmen: Puls 0..1, quadratisch geglättet (Muster GLOW_VERT).
+  float pulse = 0.5 + 0.5 * sin(t * 0.5 + ph * 2.9);
+  vGlow = ${WISP_FLOOR.toFixed(3)} + ${(1 - WISP_FLOOR).toFixed(3)} * pulse * pulse;
+  // Nacht-Tor (K2): nur im Dunkeln sichtbar — zur Dämmerung hin aus.
+  vNight = 1.0 - smoothstep(${DAWN_START_SECONDS.toFixed(1)}, ${ROUND_SECONDS.toFixed(1)}, t);
+  vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+export const WISP_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying float vGlow;
+varying float vNight;
+uniform sampler2D uAtlas;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+void main() {
+  vec4 c = texture2D(uAtlas, vUv);
+  if (c.a < 0.5) discard;
+  // türkise Tönung (ZIELBILD-Familie Hue 165–200°, K1-Pin) — Mischung wie
+  // GLOW_FRAG via wispTint; Puls wirkt im sRGB-Raum (toLinear NUR auf die
+  // Farbe), vNight blendet die Punkte zur Dämmerung hin aus.
+  float k = clamp((vGlow - ${WISP_FLOOR.toFixed(3)}) / ${(1 - WISP_FLOOR).toFixed(3)}, 0.0, 1.0);
+  vec3 teal = c.rgb * mix(vec3(${WISP_TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${WISP_TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k);
+  gl_FragColor = vec4(toLinear(teal) * vGlow * vNight, 1.0); // additiv: Alpha ungenutzt
+}
+`;
+
 /** Ebenes Einheits-Quad (x −0.5..0.5, y 0..1) als InstancedBufferGeometry. */
 function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
   const instCount = data.length / 8;
@@ -449,8 +665,16 @@ function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.T
   return mesh;
 }
 
-/** Additive Glühwürmchen-Ebene (ambient-life K3): eigene Mesh-Ebene, Blend additiv. */
-function buildGlowMesh(data: Float32Array, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
+/** Additive Glühwürmchen-/Irrlichter-Ebene (ambient-life K3 / tuerkis K2):
+ *  eigene Mesh-Ebene, Blend additiv — vert/frag parametrisch (Irrlichter nutzen
+ *  WISP_VERT/WISP_FRAG mit Nacht-Tor + türkiser Tönung). */
+function buildGlowMesh(
+  data: Float32Array,
+  atlasTex: THREE.Texture,
+  mood: MoodUniforms,
+  vert = GLOW_VERT,
+  frag = GLOW_FRAG,
+): THREE.Mesh {
   const instCount = data.length / 8;
   const geo = new THREE.InstancedBufferGeometry();
   const base = new THREE.PlaneGeometry(1, 1);
@@ -476,8 +700,8 @@ function buildGlowMesh(data: Float32Array, atlasTex: THREE.Texture, mood: MoodUn
   base.dispose();
 
   const mat = new THREE.ShaderMaterial({
-    vertexShader: GLOW_VERT,
-    fragmentShader: GLOW_FRAG,
+    vertexShader: vert,
+    fragmentShader: frag,
     uniforms: {
       uAtlas: { value: atlasTex },
       uCamRight: { value: new THREE.Vector3(1, 0, 0) },
@@ -508,6 +732,25 @@ function buildGlowData(list: DetailInstance[]): Float32Array {
     data[p++] = 0.25 * d.scale; // art-director R1: 2-px-Kern + 1-px-Halo (bei
     // Spieldistanz 8–14 m; 1.0·scale waren ~68-px-Blobs — zu groß)
     data[p++] = fireflyHover(d);
+    data[p++] = d.sprite;
+    data[p++] = 0;
+    data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)
+  }
+  return data;
+}
+
+/** Irrlichter-Instanzdaten (Stride 8, Muster buildGlowData): x, Grundhöhe, z,
+ *  Kante, Schwebehöhe, Sprite, 0, Phase. Kante kleiner als Glühwürmchen
+ *  (Punktanmutung — Feinschliff Größe/Toon folgt in K3). */
+function buildWispData(list: DetailInstance[]): Float32Array {
+  const data = new Float32Array(list.length * 8);
+  let p = 0;
+  for (const d of list) {
+    data[p++] = d.x;
+    data[p++] = Math.max(0.02, heightNearest(d.x, d.y)); // über Wasser: Wasserlinie
+    data[p++] = d.y;
+    data[p++] = 0.22 * d.scale;
+    data[p++] = wispHover(d);
     data[p++] = d.sprite;
     data[p++] = 0;
     data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)
@@ -605,6 +848,8 @@ export class DetailLayer {
     }
     const fireflies = makeFireflies();
     countsByKind["glow"] = fireflies.length; // K3: aktive Glühwürmchen (8–15)
+    const wisps = makeWisps(); // tuerkis K2: Irrlichter (30–60)
+    countsByKind["wisp"] = wisps.length;
     this.countsByKind = countsByKind;
     // Beleg-Hook (Muster __lf3dHero/__lf3dBillboards): Probe greift über die
     // echte App-Seite auf Zähler/Instanzdaten zu, ohne main.ts anzufassen.
@@ -617,6 +862,7 @@ export class DetailLayer {
     if (flat.length > 0) this.group.add(buildDetailMesh(flat, false, atlasTex, this.mood));
     if (upright.length > 0) this.group.add(buildDetailMesh(upright, true, atlasTex, this.mood));
     if (fireflies.length > 0) this.group.add(buildGlowMesh(buildGlowData(fireflies), atlasTex, this.mood));
+    if (wisps.length > 0) this.group.add(buildGlowMesh(buildWispData(wisps), atlasTex, this.mood, WISP_VERT, WISP_FRAG));
   }
 
   update(camPos: THREE.Vector3, camRight: THREE.Vector3, time: number): void {

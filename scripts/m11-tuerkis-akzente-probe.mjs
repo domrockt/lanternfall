@@ -303,17 +303,26 @@ try {
 
   const abnahmePaths = LABEL === "after" && SHOTS ? [SHOTS] : [];
 
-  // game — Game-Kamera am Sim-Spieler (Pflicht-Beleg).
+  // game — Game-Kamera am Sim-Spieler (Zusatz-Blick, NICHT deterministisch:
+  // die gebundene Sim wandert — K2-Befund, Spieler startet (64,64), Anker ist
+  // (48,48)). Primär-Messframe ist der welt-feste „ground“-Shot (deterministi-
+  // scher Probe-Frame, Briefing K1-Fallback: „eigener deterministischer
+  // Probe-Frame, kein Blockier-Wait“) — gleiche Kamera-Familie wie ZIELBILD.
   await page.evaluate((res) => {
     window.__lf3d.setResolution(res[0], res[1]);
     window.__lf3d.sight.setCamera("game");
     window.__lf3d.sight.setPose(window.__lf3d.anchor.x, window.__lf3d.anchor.z);
   }, [VW, VH]);
-  const gameShot = await shoot("game", `m11-tuerkis-${LABEL}-game.png`, [OUT, ...abnahmePaths]);
+  await shoot("game", `m11-tuerkis-${LABEL}-game.png`, [OUT, ...abnahmePaths]);
 
-  // nah — Closeup (Abnahme-Kontaktbogen nutzt game + nah).
-  await page.evaluate(() => { window.__lf3d.sight.setCamera("closeup"); });
-  await shoot("nah", `m11-tuerkis-${LABEL}-nah.png`, [OUT, ...abnahmePaths]);
+  // ground — welt-feste Referenz-Kamera (CAM_SETUP.ground, m11-world-ground-mood):
+  // deterministischer Mess-Frame für den türkis-Anteil (Gate).
+  await page.evaluate(() => { window.__lf3d.sight.setCamera("ground"); });
+  const gameShot = await shoot("ground", `m11-tuerkis-${LABEL}-ground.png`, [OUT, ...abnahmePaths]);
+
+  // overview — zweite Referenz-Kamera (Briefing K4: „2 Shots nah + overview“).
+  await page.evaluate(() => { window.__lf3d.sight.setCamera("overview"); });
+  await shoot("overview", `m11-tuerkis-${LABEL}-overview.png`, [OUT, ...abnahmePaths]);
 
   // Metrik aus dem Game-Shot (im Browser, gepinnte Definition).
   const dataUrl = `data:image/png;base64,${readFileSync(gameShot).toString("base64")}`;
@@ -327,6 +336,29 @@ try {
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(info.rendererString));
   result.statusText = info.status;
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${info.rendererString}`);
+
+  // Debug (K2): Irrlichter-Instanzdaten + Kamera — Sichtbarkeit im Frustum prüfen.
+  result.debug = await page.evaluate(() => {
+    const layer = window.__lf3dDetails;
+    if (!layer) return null;
+    let wisp = null;
+    for (const m of layer.group.children) {
+      const mat = m.material;
+      if (mat.blending === 2 && typeof mat.vertexShader === "string" && mat.vertexShader.includes("vNight")) wisp = m;
+    }
+    const cam = layer.mood.uCamPos.value;
+    const base = { counts: layer.countsByKind, camPos: [cam.x, cam.y, cam.z] };
+    if (!wisp) return { ...base, found: false };
+    const g = wisp.geometry;
+    const pos = g.getAttribute("iPos");
+    const meta = g.getAttribute("iMeta");
+    const n = g.instanceCount;
+    const samples = [];
+    for (let i = 0; i < Math.min(6, n); i++) {
+      samples.push({ x: pos.getComponent(i, 0), y: pos.getComponent(i, 1), z: pos.getComponent(i, 2), hover: meta.getComponent(i, 0), edge: pos.getComponent(i, 3) });
+    }
+    return { ...base, found: true, instanceCount: n, samples };
+  });
 
   // Zielband-Gate (K1/K4): türkis-Anteil 3–12 % Bildfläche; nach dem Fix
   // zusätzlich deutlich > 0 (Vorher ~0 %).
