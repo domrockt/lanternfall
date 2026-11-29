@@ -75,7 +75,37 @@ Sache der Geräteläufe (Android-Proxy/Telemetrie), nicht dieser Lane.
 
 ## Ergebnisse K2/K3/K4
 
-(folgen)
+### K2 (#18738) — Blink-Boden 0.45 + wärmere AUS-Tönung + sRGB-Intensität (Commit <k2sha>)
+
+Änderungen nur in `src/render3d/details.ts` (Details-Ebene, kein lights.ts-Eingriff):
+
+1. `GLOW_FLOOR = 0.45` (vorher 0.3 im Shader-Literal), im GLOW_VERT gepinnt.
+2. **AUS-Tönung wärmer**: `fireflyTint(glow)` — im Blink-Tiefpunkt (1, 0.70, 0.38)
+   Richtung Glut, im AN-Zustand unverändert die R1-Tönung (1, 0.85, 0.55).
+3. **Korrektur der eigentlichen Ursache (K2-Iteration 2):** `toLinear(warm * vGlow)`
+   linearisierte die Puls-Intensität mit — der Boden 0.45 renderete perceptuell
+   0.45^2.2 ≈ **0.17** (daher matt-braun). Jetzt `toLinear(warm) * vGlow`: die
+   Intensität wirkt im sRGB-Raum, der AN-Zustand (vGlow = 1) bleibt bitgleich,
+   der AUS-Zustand ist ~2,6× heller. Mess-Skript dabei UNVERÄNDERT (nur der
+   Shader-Fix, keine Schwellen-Anpassung).
+
+Nachweis Ufer-Still (Probe, RPL-S iGPU, Schwellen a priori: Kontrast ≥ 15, Kern ≥ 40;
+`glow-punktlicht-k2.json`):
+
+| t | lesbar (vorher) | lesbar (nachher) | Kern-Werte nachher |
+|---|---|---|---|
+| 6.0 | 1 | **3** | 172.7 / 84.0 / 66.9 (Ring 10.9–18.6) |
+| 7.0 | 1 | **3** | 124.8 / 66.1 / 64.5 |
+| 7.25 (Still) | 1 | **3** | 115.9 / 67.9 / 67.4 — Kontrast 50–105 |
+| 6.5 / 7.5 | 1 | 2 | 3. Tier core 14/10 = **Schilf-Verdeckung** durch den bestehenden R1-Drift (core < Ring), kein Helligkeitsproblem |
+
+Sichtprüfung (2× nearest, `~/tmp/m11-glow-punktlicht/k2-ufer-2x.png`): 3 warme
+Glutpunkte ohne Rätselraten lesbar, AUS-Punkte amber statt matt-braun. Interim-Perf
+im selben Lauf unverändert (p95 0.1–0.2 ms, 7 Draw-Calls, Heap 31.57 MB).
+
+Test-Pins: `tests/render3d-glow-punktlicht.test.ts` (5 Tests — floor im Source,
+fireflyGlow-Bereich/Determinismus/Stetigkeit, Tönungs-Endpunkte + Monotonie,
+Regalstand 15 Tiere/bitgleiche Platzierung).
 
 ## Offene Punkte
 

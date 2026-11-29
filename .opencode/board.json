@@ -29972,25 +29972,36 @@
       "id": 18737,
       "title": "m11-render3d-glow-punktlicht K1: Bestandsaufnahme + Baseline",
       "description": "lights.ts/LightsRig lesen (Licht-Typen/Budgets), details.ts-Regalstand der Ambient-Life-Lane übernehmen; Probe-Skript scripts/m11-glow-punktlicht-probe.mjs (Ufer-Still + Nah-Still + Framezeit). Pflicht: Vorher-Baseline p95 JS-Frame-Zeit (update+render) + Draw-Calls auf iGPU mit WebGL-Renderer-String (Mesa Intel RPL-S; SwiftShader ungültig). Belege nach ~/games/.evidence/m11-render3d-glow-punktlicht/. AK: Probe rc=0, Baseline-JSON + Renderer-String committed/dokumentiert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T08:33:36Z",
           "by": "build",
           "text": "todo → doing: m11-render3d-glow-punktlicht: K1 gestartet (Bestandsaufnahme lights.ts/details.ts + Probe + Baseline-Messung)"
+        },
+        {
+          "at": "2026-11-29T08:41:09Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 97da73ee: lights-/details-Bestandsaufnahme + Probe + Baseline (RPL-S iGPU, p95 0.20 ms, 7 Draw-Calls, Heap 31.57 MB, lesbar Ufer-Still = 1 → deckt art-director-R2-Befund). Belege ~/games/.evidence/m11-render3d-glow-punktlicht/glow-punktlicht-before.json"
         }
       ],
       "created": "2026-11-29T08:33:32Z",
-      "updated": "2026-11-29T08:33:36Z"
+      "updated": "2026-11-29T08:41:09Z"
     },
     {
       "id": 18738,
       "title": "m11-render3d-glow-punktlicht K2: Blink-Boden 0.3 → 0.45 / wärmere AUS-Tönung",
       "description": "details.ts: floor 0.3 → ~0.45 und/oder AUS-Zustand wärmer tönen (Details-Ebene, kein lights.ts-Eingriff); Test-Pin in tests/render3d-glow-punktlicht.test.ts. AK: Nachweis Ufer-Still ≥ 3 Glühwürmchen gleichzeitig ohne Rätselraten lesbar (Kontakt-Shot Vor/Nach).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T08:41:09Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Blink-Boden 0.3 → 0.45 + wärmere AUS-Tönung in details.ts, Test-Pins"
+        }
+      ],
       "created": "2026-11-29T08:33:32Z",
-      "updated": "2026-11-29T08:33:32Z"
+      "updated": "2026-11-29T08:41:09Z"
     },
     {
       "id": 18739,

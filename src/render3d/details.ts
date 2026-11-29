@@ -240,12 +240,42 @@ void main() {
 }
 `;
 
+/** Blink-Boden (art-director R2-Empfehlung, Lane m11-render3d-glow-punktlicht K2):
+ *  0.3 machte den AUS-Zustand matt-braun (nur 1 Tier im Ufer-Still sofort
+ *  lesbar). 0.45 hält jeden der 15 Punkte als schwachen warmen Punkt sichtbar,
+ *  der AN-Puls liest sich danach ohne Rätselraten. Messung: Probe
+ *  scripts/m11-glow-punktlicht-probe.mjs, Vorher 1 → Nachher ≥ 3 lesbar. */
+export const GLOW_FLOOR = 0.45;
+
+/** Reiner JS-Spiegel der Blink-Formel (GLOW_VERT): Puls 0..1 quadratisch
+ *  geglättet, nie unter GLOW_FLOOR. Deterministisch (uTime + Welt-Hash-Phase). */
+export function fireflyGlow(t: number, phase: number): number {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 0.9 + phase * 3.7);
+  return GLOW_FLOOR + (1 - GLOW_FLOOR) * pulse * pulse;
+}
+
+const TINT_OFF: [number, number, number] = [1.0, 0.7, 0.38];
+const TINT_ON: [number, number, number] = [1.0, 0.85, 0.55]; // = R1-Tönung (unverändert im AN-Zustand)
+
+/** AUS-Zustand wärmer tönen (R2: „matt-braun“): im Blink-Tief drückt die Tönung
+ *  Richtung Glut (R voll, G/B runter), im AN-Zustand bleibt die abgenommene
+ *  warme Tönung aus R1. Rein berechenbar, Spiegel der GLOW_FRAG-Mischung. */
+export function fireflyTint(glow: number): [number, number, number] {
+  const k = Math.min(1, Math.max(0, (glow - GLOW_FLOOR) / (1 - GLOW_FLOOR)));
+  return [
+    1.0,
+    TINT_OFF[1] + (TINT_ON[1] - TINT_OFF[1]) * k,
+    TINT_OFF[2] + (TINT_ON[2] - TINT_OFF[2]) * k,
+  ];
+}
+
 /**
  * Glühwürmchen-Shader (ambient-life K3): additive Leuchtpunkte. Drift und
  * Blinken sind reine Funktionen aus uTime + Welt-Hash-Phase (iMeta.w) —
- * deterministisch pro Sim-Zeit, keine CPU-Arbeit im Frame.
+ * deterministisch pro Sim-Zeit, keine CPU-Arbeit im Frame. Exportiert für
+ * Test-Pins (floor/Tönung im Source gepinnt).
  */
-const GLOW_VERT = /* glsl */ `
+export const GLOW_VERT = /* glsl */ `
 attribute vec4 iPos;  // x, Grundhöhe (Boden), z, Kantenlänge
 attribute vec4 iMeta; // Schwebehöhe über Boden, Sprite, unbenutzt, Phase
 uniform vec3 uCamRight;
@@ -267,16 +297,16 @@ void main() {
   vec3 p = base
     + uCamRight * position.x * iPos.w
     + vec3(0.0, uv.y * iPos.w, 0.0);
-  // Sanftes Blinken (art-director R1: nie tiefer als 0.3 — in jedem 1-s-Fenster
-  // sind ≥ 3–5 der 15 Punkte klar AN): Puls 0..1, quadratisch geglättet.
+  // Sanftes Blinken (K2: Boden 0.45 — in jedem 1-s-Fenster sind alle 15 Punkte
+  // als warme Punkte präsent): Puls 0..1, quadratisch geglättet.
   float pulse = 0.5 + 0.5 * sin(t * 0.9 + ph * 3.7);
-  vGlow = 0.3 + 0.7 * pulse * pulse;
+  vGlow = ${GLOW_FLOOR.toFixed(3)} + ${(1 - GLOW_FLOOR).toFixed(3)} * pulse * pulse;
   vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
-const GLOW_FRAG = /* glsl */ `
+export const GLOW_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 varying float vGlow;
@@ -287,8 +317,14 @@ void main() {
   if (c.a < 0.5) discard;
   // art-director R1: warme Paletten-Tönung (emberOrange-Richtung) — additive
   // Punkte lasen sonst neutralgrau-weiß auf dem dunklen Wasser.
-  vec3 warm = c.rgb * vec3(1.0, 0.85, 0.55);
-  gl_FragColor = vec4(toLinear(warm * vGlow), 1.0); // additiv: Alpha ungenutzt
+  // K2 (R2-Restpunkt): der AUS-Zustand tönt wärmer (Richtung Glut), damit der
+  // Blink-Tiefpunkt nicht matt-braun liest — Mischung via fireflyTint.
+  // K2-Korrektur: die Puls-Intensität wirkt im sRGB-Raum (toLinear NUR auf die
+  // Farbe) — toLinear(warm * vGlow) machte den Boden 0.45 perceptuell zu
+  // 0.45^2.2 ≈ 0.17 (daher matt-braun). AN-Zustand (vGlow = 1) unverändert.
+  float k = clamp((vGlow - ${GLOW_FLOOR.toFixed(3)}) / ${(1 - GLOW_FLOOR).toFixed(3)}, 0.0, 1.0);
+  vec3 warm = c.rgb * mix(vec3(${TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k);
+  gl_FragColor = vec4(toLinear(warm) * vGlow, 1.0); // additiv: Alpha ungenutzt
 }
 `;
 
