@@ -86,3 +86,21 @@ strikte an die Lichtkreise gebunden, kein globaler Tint. Offener Punkt für die
 art-director-Sichtprüfung (K4): Überlappung von Pilzlicht und Laternenpool am
 gleichen Ort (Probe-Framing) färbt den warmen Pool grünlich; im Spiel trivial,
 wenn der Held nicht auf dem Cluster steht.
+
+## Karte 3 — Probe + JSON-Evidenz (abgeschlossen mit K1/K2-Läufen)
+
+`scripts/m11-pilz-punktlicht-probe.mjs` (committed in K1) misst in einem Lauf:
+türkis-Anteil + Boden-Anteil (gepinnte Familie), near-white, Pilz-Lichtanzahl +
+Positionen, Cluster-Zahl, Frame-Zeit (p50/p95/mean/max), Draw-Calls/Triangles,
+Heap, Determinismus (2× frameAt) und den WebGL-Renderer-String mit
+SwiftShader-Invalidierung. Belege in `~/games/.evidence/m11-render3d-pilz-punktlicht/`:
+
+- `pilz-punktlicht-before.json|nah.png|boden.png` — Baseline vor K1
+- `pilz-punktlicht-after-k1.*` — K1-Stand (Lichter aktiv, Gain zu schwach)
+- `pilz-sweep.json` + `pilz-punktlicht-sweep-{A,B,C}.*` — K2-Sweep
+- `pilz-punktlicht-after.*` — finaler Stand (Abnahme-Messung)
+- `pilz-punktlicht-diag-r1.json` — Diagnose Radius 1.0 (Falloff-Bindung)
+
+Alle Läufe `pass: true`, Renderer durchweg `Mesa Intel(R) Graphics (RPL-S)`
+(gültig, kein SwiftShader). Perf-Sentinel: Draw-Calls 9 → 9 (Δ 0), p95
+0.3 → 0.4 ms (JS update+render) — im Rauschen, kein Regressions-Signal.
