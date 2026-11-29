@@ -66,12 +66,76 @@ Renderer: Mesa Intel iGPU (RPL-S) — gültig. Near-White 0 % überall. fx-JS-p9
 
 ## K2 — Kern-Sat frost/eternal_winter +8–10 % (#22399)
 
-*(in Arbeit — wird beim Commit ergänzt)*
+**Pin-Lage erzwang einen neuen Hebel:** `WEAPON_VFX_CORE_MIX` (fremd, `toEqual`-Pin),
+`plan.r/g/b` (fremd, `toBeCloseTo 12`), die SLOT-Farbe (fremd, Z. 148) und `FX_GLOW_CHROMA`
+(fremd, `toEqual` + Shader-Zeilen-Pin) sind alle fest gepinnt — der Hebel sitzt deshalb zwischen
+Slot und Instanz-Attribut: `WEAPON_VFX_CORE_TINT` (per-Id, weaponsVfx.ts) wird beim Schreiben der
+Instanz-Farbe angewandt (fx.ts `updateQuads` Pass 3, Spawn-Zeit in `writeQuad` verrechnet,
+Formel `coreTintTriple`: SVG-hueRotate-Matrix + luma-erhaltende Sättigung um die Rec.601-Achse).
+Identität (sat 1 / hue 0) schreibt das Triple BITGLEICH → Sim-Events + ember unberührt.
+Commit c3a13170. tsc + 77 Pin-Tests (6 Dateien) grün.
 
 ## K3 — eternal_winter Kristallform + soul_beacon Hue (#22400)
 
-*(in Arbeit — wird beim Commit ergänzt)*
+- **Kristall:** die cloudIce-Maske (NUR Form 4 — alle anderen Masken/Pins unberührt) ersetzt die
+  5 runden Lappen durch `crystalShard`: dünne, rotierte Eisnadel-Rhombi (normierte Diamant-Metrik,
+  Länge 1.4·br / Breite 0.45·br, GLSL + TS-Spiegel `quadGlowMask`), Grund-Glow 0.10 → 0.08.
+  1 Korrekturrunde nach Sichtprüfung (1. Entwurf mit gewichteter Manhattan-Metrik las als große
+  Platten/Quadrate — Kugel→Platte wäre kein Gewinn gewesen; Kennzahl des finalen Masks:
+  entlang der Splitterachse 0.358, quer 0.013 — Eisnadel-Signatur).
+- **soul_beacon Hue:** Tint `{ sat: 1.08, hueDeg: 18 }` — Hue-Rotation Richtung Cyan.
+- **Werte aus einem Sweep-Lauf (festes Iterationslimit, kein Hand-Loop):** sat ∈ {1.10, 1.15,
+  1.20, 1.25} je frost/ew, hueDeg ∈ {18, 24, 30} für soul (JSON
+  `kern-sat-probe-sweep.json`). frost sättigt linear (1.10→0.0833, 1.15→0.0911) → **1.13**
+  zielt auf +9 %; ew sättigt sich (0.083–0.0844 über den ganzen Bereich — die Kern-SELEKTION
+  ist der Engpass, nicht der Tint) → **1.10** (unterer Korridorrand); soul hueVisualCrop
+  18°→190.5° / 24°→195.6° / 30°→200.7° → **18°** (einziger Wert im Gate 180° ± 12°).
+- Commit 81ea8fec. tsc + 90 Pin-Tests (7 Dateien, inkl. chaos-glow-runpath) grün.
 
 ## K4 — Test + Nachher + Abnahme (#22401)
 
-*(in Arbeit — wird beim Commit ergänzt)*
+- **Test** tests/render3d-fx-kern-sat.test.ts (10 Tests): Tint-Tabelle gepinnt (frost 1.13,
+  ew 1.10, soul {1.08, 18°}), **ember-Guard** (fehlt in der Tabelle → Tint-Identität, plus alle
+  8 anderen Ids), Tint-Identität bitgleich, Luma-Erhalt + Chroma-Faktor je Plan, soul-Hue-
+  Richtung, Fremd-Pins (CORE_MIX + reine Kern-Farben), Kristall-Kennzahl (Eisnadel entlang/quer),
+  radial-Maske bitgleich (1−d)², CAP 1.15, Tor-Konstanten.
+- **Nachher-Probe** (`kern-sat-probe-nachher.json` + `-nachher2.json`, Belege in
+  `~/games/.evidence/m11-render3d-fx-kern-sat/`), Renderer Mesa Intel iGPU (RPL-S) — gültig,
+  Near-White 0.000 % (Korridor ≤ 4.16 %) ✓, fx-JS-p95 0.10 ms (Tor ≤ 0.2, ±5 % gegen Vorher
+  0.10 ms) ✓:
+
+| Signatur | Kern-Sat vorher → nachher (2 Läufe) | Hue (hueVisualCrop) vorher → nachher |
+|---|---|---|
+| frost | 0.0803 → **0.0895 / 0.0873** (+11.5 % / +8.7 %) | — |
+| eternal_winter | 0.0780 → **0.0845 / 0.0831** (+8.3 % / +6.5 %) | — |
+| soul_beacon | 0.0330 → 0.0274 / 0.0376 (selektionsrauschig) | 160.4° → **188.3° / 189.3°** ✓ |
+| ember (Guard) | 0.5565 → 0.5613 (Race-Lauf) / 0.5565 | — |
+
+- **ember bytegleich (Guard) belegt:** Stills vorher == k3check == nachher2
+  (sha256 `2860e828f3bd…`, identisch); der nachher-Lauf hatte eine 1-Frame-Capture-Rasse
+  (Shot-TTL 0.14, 1-Frame-Fenster — selbe Rasse schon beim frost-Vorher-Shot beobachtet).
+  Baselines aller Läufe bytegleich (`0143eba0512a…`) → Szene deterministisch, die Abweichung
+  war ausschließlich das Capture-Fenster. post.ts/ember-Pfad unberührt (K2/K3-Begründung
+  der Vorgänger-Lane eingehalten).
+- **Hue-Metrik-Lektion dokumentiert:** die AD-Lesung „~156°“ ist an den Crop gebunden
+  (Szenenlicht-Beimischung); die Diff-basierte Kern-Hue lag schon bei ~186°. Instrument:
+  `hueVisualCrop` (300×300-Crop, chroma-gewichtet) reproduziert die AD-Lesung (160.4° vorher)
+  und ist das Gate (180° ± 12°) — nachher 188.3°/189.3° ✓.
+- **ew-Kern-Sat ehrlich:** +6.5/+8.3 % — der Sweep belegt, dass die Kennzahl sich bei
+  sat 1.10–1.25 sättigt (0.083–0.0844): die Kern-SELEKTION (Top-25 %-Diff-Gewicht über dem
+  neuen Kristall-Maskenbild) ist der Engpass. Eine höhere sat-Einstellung bringt messbar
+  nichts und würde Übersättigung riskieren — sat 1.10 ist verbindlich.
+- **Kontaktbogen:** shots/abnahme/m11-fx-kern-sat-kontaktbogen.png (vorher/nachher, 2×
+  nearest) + Einzels je Signatur. art-director-Urteil: *(wird ergänzt)*
+- **Build/Suite:** `npm run build` rc=0 (log ~/tmp/m11-fx-kern-sat-build.log); `npm test`
+  4196 grün, 7 Fails in 5 FREMDEN Dateien — identisch am Basis-Commit d4aaacff reproduziert
+  (GLB-Fetch-Server, Wind-Hash-Toleranz, 10-min-Kantenlauf) → pre-existing, keine Regression
+  aus dieser Lane.
+
+## Nebenfunde / offene Punkte
+
+- 4 jsErrors im Probe-Harness = bekannter Fremd-Defekt lights.ts (vWorld, Firefly/Lantern-
+  Wrap) — siehe glow-tonung Lane-Doku, in requests.md gemeldet; unverändert Vorher/Nachher.
+- Die 7 rot-geborenen Fremd-Tests (s. o.) gehören zu glb-parallel-load/props-bind/ruinen-bind/
+  kartenrand-sim/ambient-life — Bedarf ist dort (Asset-Server-Erreichbarkeit + Wind-Hash-
+  Toleranz) zu klären, nicht in dieser Lane.
