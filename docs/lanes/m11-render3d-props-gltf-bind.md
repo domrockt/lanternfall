@@ -113,7 +113,24 @@ propsReady, renderer.info (Draw-Calls/Dreiecke) je Kamera.
 
 ## K4 — Test (#16977)
 
-(tbd)
+`tests/render3d-props-bind.test.ts` (Canvas-Stub statt DOM, Muster
+render3d-details-filter), 8 Tests:
+- Rezept→GLB-Auflösung: 4 Bindings (moor_stone→mooskiesel, moor_mushroom→leuchtpilz,
+  moor_bush→mooskissen, ruin_grave→grab), Tris-Pin 1500 (K1-Inventar), ruin_wall/fence
+  + unbekannt → Fallback.
+- Budget-Konstanten eingefroren: PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000,
+  PROP_WORLDGEN_SEED = 1234 (= Welt-Seed).
+- Geteiltes Chunk-Budget: 6 Kandidaten à 1500 im Chunk, Budget 5000 → 3 gewählt/3 skip;
+  nahe Chunk-Mitte gewinnt; Budget gilt je Chunk; Ergebnis total geordnet.
+- Determinismus: placeProps über generateChunks(3×3, 1234) × MOOR/RUINS — zwei Läufe
+  byte-identisch (>300 Instanzen, Ist 383).
+- Fallback: alle 6 TypeIds haben Fallback-Geometrie; 404 auf allen GLBs → PropFieldGltf
+  meldet failed=6, glbInstances=0, 105 Fallback-Instanzen, Gruppe belegt, kein Wurf.
+
+Ergebnis: 8/8 grün · tsc rc=0 · Full-Suite 286 Dateien / 3085 Tests grün (ein
+Last-Flakiness-Fail von sim-parity-guard im ersten Suite-Lauf unter parallelen
+Lanes, einzeln und im zweiten Lauf grün — nicht lane-bedingt, src/sim unberührt) ·
+build rc=0 (498 ms).
 
 ## K5 — Abnahme (#16978)
 

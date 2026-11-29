@@ -307,6 +307,7 @@ export class PropFieldGltf {
           this.setInstanceMatrices(mesh, list, 1);
           mesh.instanceMatrix.needsUpdate = true;
           this.group.add(mesh);
+          this.status.fallback.push(typeId);
           this.status.fallbackInstances += list.length;
         }
         continue;
