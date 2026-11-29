@@ -21,7 +21,10 @@
  */
 import * as THREE from "three";
 import { createMockSource, type SimSource } from "./mockSim";
-import { createSimBindSource } from "./simSource";
+import { createSimBindSource, SimBindSource } from "./simSource";
+import { FxLayer } from "./fx";
+import { SimEventsBridge } from "./simEventsBridge";
+import { SimEventRing } from "../sim/events";
 import { biomeWeights } from "../worldgen/biome";
 import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
@@ -173,6 +176,26 @@ export function createRenderer(options: RendererOptions = {}): void {
   scene.add(props.group);
   const billboards = new BillboardLayer(sim, scene);
 
+  // Lane m11-render3d-fx-main-anschluss (K1): Effekt-Licht-Ebene am Game-Entry —
+  // Anschluss-Punkt der Lane m11-render3d-fx-layer (docs/lanes/m11-render3d-fx-layer.md,
+  // „Anschluss-Punkt“). Der Ring ist die S2-Ereignis-Quelle; ohne Produzenten
+  // bleibt er leer (FxLayer dann unsichtbar, 0 Draw-Calls). K2 hängt die
+  // simEventsBridge (Produzent) an, K3 den levelUpAnchor.
+  const fxRing = new SimEventRing();
+  const fx = new FxLayer(scene, fxRing);
+
+  /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
+  function disposeFx(): void {
+    scene.remove(fx.group);
+    for (const child of fx.group.children) {
+      const mesh = child as THREE.Mesh;
+      mesh.geometry.dispose();
+      const mat = mesh.material as THREE.Material | THREE.Material[];
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else mat.dispose();
+    }
+  }
+
   const status = document.getElementById("lf3d-status");
   let camName: CamName = "game";
   let pose: { x: number; z: number } | null = null;
@@ -190,6 +213,9 @@ export function createRenderer(options: RendererOptions = {}): void {
   const biomeScratch = new Float32Array(3);
   let jsMsAvg = 0;
   let jsMsMax = 0;
+  /** K1-Beleg: JS-ms der Effekt-Ebene je Frame (fx.update allein, Probe-Tor < 0.5 ms). */
+  let fxJsMsAvg = 0;
+  let fxJsMsMax = 0;
   /** K2-Beleg: Op-Anzahl des letzten HUD-Frames (Hook für Probe/Verify). */
   let hudOpsCount = 0;
 
@@ -255,6 +281,15 @@ export function createRenderer(options: RendererOptions = {}): void {
       camera.updateProjectionMatrix();
       camera.lookAt(sx, groundY + (setup.lift ?? 0.6), sz);
     }
+
+    // K1: Effekt-Ebene nach der Kamera, VOR world.update (Kamera-Uniforms
+    // stimmen — Anschluss-Punkt fx-layer-Doku Punkt 3); EIN drain je Frame
+    // (Vertrag events.ts) geschieht in fx.update.
+    const tFx = performance.now();
+    fx.update(dt, camera);
+    const fxJs = performance.now() - tFx;
+    fxJsMsAvg = fxJsMsAvg * 0.95 + fxJs * 0.05;
+    if (fxJs > fxJsMsMax) fxJsMsMax = fxJs;
 
     world.update(camera.position, lights.lantern.position, tSec);
     details.update(camera.position, camRightVector(camRight), tSec);
@@ -368,6 +403,21 @@ export function createRenderer(options: RendererOptions = {}): void {
       z: sim.playerZ,
       biome: Array.from(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED)),
     }),
+    // K1/K4: Effekt-Ebene für Probe/Verify — Ring ist DIE echte Quelle des
+    // Rendepfads (FxLayer drainiert ihn je Frame), Zustand liest die Slots.
+    fx: {
+      ring: fxRing,
+      metrics: fx.metrics,
+      jsMs: () => ({ avg: fxJsMsAvg, max: fxJsMsMax }),
+      state: () => ({
+        liveQuads: fx.metrics.liveQuads,
+        liveRings: fx.metrics.liveRings,
+        consumed: fx.metrics.consumed,
+        quadKinds: Array.from(new Set(fx.quads.filter((s) => s.active).map((s) => s.kind))),
+        ringKinds: Array.from(new Set(fx.rings.filter((s) => s.active).map((s) => s.kind))),
+      }),
+      dispose: disposeFx,
+    },
   };
 }
 
