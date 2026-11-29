@@ -1,0 +1,22 @@
+# .lane-done — m11-render3d-post-tsec (2026-11-29)
+
+Lane abgeschlossen: post.render-Zeit-Signatur sauber verdrahtet (Bedarf der
+Lane m11-render3d-main-bossmirror-live, requests.md 09:1xZ). 4 Karten
+(#18950–#18953), je ein Commit, alle auf done, reviewer PASS.
+
+- K1 6c03c70e: `render(scene, camera, tSec?)` in src/render3d/post.ts + reiner
+  Resolver; K2 346e4a59: uTime-Feed liest den main-Lane-Messwert
+  `__lf3d.post.tSec` NUR (Funktion oder Zahl; main.ts unberührt, Beleg:
+  diff leer) mit Hook `__lf3dPost`; K3 c7ad11a9: 13→14 Unit-Tests;
+  K4 06bbe420: Probe + Shots + Lane-Doku; Reviewer-Fix 1ed65123.
+- Rangfolge: Argument > `__lf3d.post.tSec` > Wanduhr-Fallback; 0 bleibt 0;
+  NaN/∞ überspringt nur die eigene Stufe. Ohne Sim-Zeit bitgleich Vorher-Stand.
+- Belege: `npx tsc --noEmit` rc=0; vitest 14/14 (Full-Suite 3571/3572 — der
+  eine FAIL bog-rat-toad-proc ist fremd/vorbestehend, diff-unabhängig belegt);
+  Probe rc=0, 0 JS-Fehler, Mesa Intel RPL-S (kein SwiftShader), uTime === tSec
+  exakt bei 0/10/600, Fallback an der Wanduhr (±5 s). Shots
+  shots/m11-post-tsec-{fallback,0,10,600}.png; JSON in
+  ~/games/.evidence/m11-render3d-post-tsec/post-tsec-probe.json.
+- Hinweis für den main-Lane-Merge (in der Lane-Doku): deren postTSec wird NACH
+  post.render gesetzt → 1 Frame Verzug im Körnungs-Feed; optional dort
+  `post.render(scene, camera, tSec)` direkt übergeben.
