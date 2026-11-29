@@ -49,6 +49,22 @@ function makeReeds(): DetailInstance[] {
   return out;
 }
 
+/**
+ * Mindest-Screensize des Knochen-Kerns (Lane m11-render3d-bone-minsize, K2 —
+ * art-director R3, ground-detail Offener Punkt 3): der helle candleWhite/boneLight-
+ * Kern (11/32 des Sprite) liest sich an game-Distanz (dist 14) nur als 3-px-Sprenkel
+ * (Vorher-Beleg: boneminsize-before.json, Kern-Größe 3 px). Der Faktor 1.5 hebt den
+ * Kern auf ≥ 4 px (3 px × 1.5 = 4.5 px) — NUR Darstellungsgröße: Platzierung/Seed/
+ * Verteilung bleiben bitgleich, Nachbar-Details (clod, mushlight) unverändert.
+ */
+export const BONE_MINSCREEN_FACTOR = 1.5;
+
+/** Reine Darstellungs-Größe je Detail-Typ (m): nur detail_bone skaliert. */
+export function detailDisplaySize(recipeId: string, sizeM: [number, number], scale: number): [number, number] {
+  const f = recipeId === "detail_bone" ? BONE_MINSCREEN_FACTOR : 1.0;
+  return [sizeM[0] * scale * f, sizeM[1] * scale * f];
+}
+
 /** Instanzdaten: x, Bodenhöhe, z, Breite, Höhe, Sprite, rotRad, Wind-Phase (Stride 8). */
 function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array {
   const rows = list.filter((d) => d.upright === upright);
@@ -58,14 +74,17 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
   let p = 0;
   for (const d of rows) {
     const r = recipeBySprite.get(d.sprite);
-    const size = r ? r.sizeM : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
+    const sizeFallback: Record<number, [number, number]> = { [SPRITE_REED]: [0.7, 1.7] };
+    const [wM, hM] = r
+      ? detailDisplaySize(r.id, r.sizeM, d.scale)
+      : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
     // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
     const h = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
     data[p++] = d.x;
     data[p++] = h;
     data[p++] = d.y;
-    data[p++] = size[0] * d.scale;
-    data[p++] = size[1] * d.scale;
+    data[p++] = wM;
+    data[p++] = hM;
     data[p++] = d.sprite;
     data[p++] = (d.rotDeg * Math.PI) / 180;
     data[p++] = (d.x * 12.9898 + d.y * 78.233) % 6.283;

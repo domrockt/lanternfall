@@ -35,6 +35,18 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
   (Größen-Faktor im Instanzdaten-Bau/Shader für `detail_bone`), Instanzenzahl/Positionen
   bitgleich.
 
+## K2 — Fix (#17892)
+
+- `src/render3d/details.ts`: `BONE_MINSCREEN_FACTOR = 1.5` + reine Funktion
+  `detailDisplaySize(recipeId, sizeM, scale)` — nur `detail_bone` wird in
+  `buildDetailData` mit 1.5 skaliert (Breite + Höhe), Reeds/sizeFallback-Pfad
+  und alle anderen Rezepte unverändert. Wahl des Faktors: gemessener Vorher-Kern
+  3 px × 1.5 = 4.5 px ≥ 4 px (Ziel) — der alternative Hebel „+0.05 m“ (= ×1.1)
+  hätte nur 3.3 px ergeben und das Ziel verfehlt. Platzierung/Seed/Instanzenzahl
+  bitgleich (nur die Breite/Höhe-Spalten der Instanzdaten ändern sich); die
+  Shader-Nah-Ring-Logik bleibt unangetastet.
+- tsc rc=0.
+
 ## K3 — Guard-Test (#TBD)
 
 - `tests/render3d-bone-minsize.test.ts`: Kern-Größe ≥ 4 px an game-Distanz (Berechnung aus
