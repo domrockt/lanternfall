@@ -18,7 +18,14 @@ Prozedurale Boss-Animation ist eine separate Bindungs-Karte in einer Render-Lane
 
 ## Karte 2 — Schmiede-Bake px 512 (#21785)
 - Job: `20261129-165302-boss-bell-golem-9406` (Rezept-Kopie `.assetforge/recipes/bell_golem-prop.json`).
-- Ergebnis: _offen_
+- Ergebnis: **done in 210 s**, 1 Bake, keine Fehlversuche. `finish 20000` greift (result.json `clean.tris: 19566`),
+  Tilt 0.0°, 0 Platten-Faces (Auto-Clean sauber).
+- Deliverables: `boss-bell-golem.glb` (3,6 MB, <= 8 MB-Hygiene erfüllt) + `boss-bell-golem_contact.png`
+  (4 Ansichten, FARBE/LICHT-Zeilen) unter `.assetforge/done/20261129-165302-boss-bell-golem-9406/`.
+- Belege: `~/games/.evidence/m11-assets-bell-golem-prop/` (GLB, Kontaktbogen, `result-9406.json`, Konzept-Referenz).
+- Sichtprüfung asset-smith (Vorab, vor art-director): massives Gold-Glocken-Torso mit breitem flared Mundsaum,
+  Profil verbreitert sich gleichmäßig nach unten, Steinarme/-kopf/-beine, Moos-Akzente — KEINE Kleid-/Textil-Lesung,
+  keine wabbelige Form. Gold matt, keine Weiß-Streaks (FARBE-Zeile).
 - BRAMSE-Regel: nach 2 fehlgeschlagenen Bakes Stopp + Fehlerbild hier dokumentiert, kein dritter
   Anlauf ohne Nora-Rückmeldung (Team-Kanal an asset-smith/claude).
 
