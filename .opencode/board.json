@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22608,
+  "next": 22612,
   "cards": [
     {
       "id": 1,
@@ -37956,6 +37956,90 @@
       ],
       "created": "2026-11-29T19:03:09Z",
       "updated": "2026-11-29T20:36:35Z"
+    },
+    {
+      "id": 22608,
+      "title": "m11-render3d-groundtex-wiring K1: Vorher-Probe (Textur-Quelle, Texeldichte, Nah-Shot IST)",
+      "description": "Abnahmekriterium: scripts/m11-render3d-groundtex-wiring-probe.mjs misst im Lane-Worktree die Ist-Bodentextur (Quelle terrain.ts-Make, px, px/m, UV-Skala) + Nah-Shot game-Distanz; JSON nach ~/games/.evidence/m11-render3d-groundtex-wiring/…-before.json; Belegpfad in Lane-Doku.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T19:53:05Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Probe misst Ist-Bodentextur in terrain.ts (Quelle, px/m, UV) + Nah-Shot."
+        },
+        {
+          "at": "2026-11-29T20:07:01Z",
+          "by": "build",
+          "text": "doing → done: K1 erfüllt: Probe-JSON + 2 Nah-Shots (iGPU RPL-S, 0 JS-Fehler) in ~/games/.evidence/m11-render3d-groundtex-wiring/; Baseline 32 T/m, nicht kachelbar. Commit 414d5fbb (Skript liegt im Supervisor-Snapshot 36af0e1b)."
+        }
+      ],
+      "created": "2026-11-29T19:52:47Z",
+      "updated": "2026-11-29T20:07:01Z"
+    },
+    {
+      "id": 22609,
+      "title": "m11-render3d-groundtex-wiring K2: Wiring-Status prüfen (groundtex-Import in terrain.ts)",
+      "description": "Abnahmekriterium: belegt (Diff + Commit), dass makeGroundTexture→groundtex-Import wie briefet existiert oder selbst umgesetzt ist; UV-Skala /4 und Biom-Tints bytegleich (Diff-Check). Keine Edits an src/worldgen/**.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T20:07:01Z",
+          "by": "build",
+          "text": "todo → doing: K2: Wiring-Verifikation gegen Vorgänger-Branch (b5e701a7) — Beleg-Auszug + Commit folgt."
+        },
+        {
+          "at": "2026-11-29T20:13:11Z",
+          "by": "build",
+          "text": "doing → done: K2 PASS: Fix bereits in Vorgänger-Lane b5e701a7 (#22095) — Diff zeigt NUR Import+Wrapper; UV-Zeile + BIOME_TINTS bytegleich (Probe-Kreuzcheck true/true). after-Probe: 128 T/m, neutral, kachelbar (Naht<=Kontrolle). Belege groundtex-wiring-probe-after.json. Commit 409c1495."
+        }
+      ],
+      "created": "2026-11-29T19:52:47Z",
+      "updated": "2026-11-29T20:13:11Z"
+    },
+    {
+      "id": 22610,
+      "title": "m11-render3d-groundtex-wiring K3: Test-Pins Quelle/Texeldichte/Kachelbarkeit/UV",
+      "description": "Abnahmekriterium: tests/render3d-groundtex-wiring.test.ts pinnt UV-Skala 4 m/Kachel, Texeldichte >=128 T/m, Kachelbarkeit, Quelle groundtex-Import; Suite grün im Lane-Stand (groundtex-abhängige Pins aktiv, sobald groundtex.ts da ist).",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T20:13:11Z",
+          "by": "build",
+          "text": "todo → doing: K3: Test-Pins schreiben (UV-Skala/Tints immer, groundtex-Pins aktiv ab Merge)."
+        },
+        {
+          "at": "2026-11-29T20:28:11Z",
+          "by": "build",
+          "text": "doing → done: K3 PASS: tsc ok, Lane-Stand 3 grün/3 skip (Suite 4189 grün, Commit 104f1446); Post-Merge-Abbild (~/tmp-Checkout mit groundtex.ts + wired terrain.ts) 6/6 grün — Pins aktivieren sich automatisch mit dem Merge."
+        }
+      ],
+      "created": "2026-11-29T19:52:47Z",
+      "updated": "2026-11-29T20:28:11Z"
+    },
+    {
+      "id": 22611,
+      "title": "m11-render3d-groundtex-wiring K4: Struktur-Beleg + art-director-Boden-Urteil >= 4/5",
+      "description": "Abnahmekriterium: Struktur-Beleg der 512px-Bodentextur (Torfrisse/Moos/Nass sichtbar, Zoom nearest) + art-director-Urteil Boden gegen ZIELBILD >= 4/5; JSON after + Shots; Lane-Doku final, .lane-done.",
+      "column": "blocked",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T20:28:11Z",
+          "by": "build",
+          "text": "todo → doing: K4: Struktur-Beleg (tex4x PNG) + art-director-Urteil gegen ZIELBILD-Boden."
+        },
+        {
+          "at": "2026-11-29T20:37:45Z",
+          "by": "build",
+          "text": "doing → blocked: art-director FAIL 3,5 (Ziel >= 4) für groundtex-Boden vs. ZIELBILD: Risse 1px/isoliert (flimmert), Schimmer-Einzelpixel, Makro-Kontrast niedrig, Pfützen fehlen. Fix-Ort src/worldgen/groundtex.ts = fremder Claim (m11-world-boden-detail) → Korrekturliste nach requests.md gemeldet; diese Lane kann nicht fixen. Belege: shots/abnahme/m11-groundtex-wiring-nachher-struktur-tex4x.png + .evidence. Commit f666846c."
+        }
+      ],
+      "created": "2026-11-29T19:52:47Z",
+      "updated": "2026-11-29T20:37:45Z"
     }
   ]
 }
