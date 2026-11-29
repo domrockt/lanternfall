@@ -92,14 +92,15 @@ Job-IDs (submitted 20261128-235430Z):
 
 | Rezept | Job-ID | Sek. | Dreiecke | Urteil R2 | Befund |
 |--------|--------|------|----------|-----------|--------|
-| moor-mooskiesel | 20261129-010115-moor-mooskiesel-2269 | | | | |
-| moor-schilf | 20261129-010115-moor-schilf-43ed | | | | |
-| moor-totholzast | 20261129-010115-moor-totholzast-4fb5 | | | | |
-| moor-knochen | 20261129-010115-moor-knochen-17af | | | | |
-| moor-leuchtpilz | 20261129-010116-moor-leuchtpilz-075b | | | | |
-| moor-steinhaufen | 20261129-010116-moor-steinhaufen-43aa | | | | |
+| moor-mooskiesel | 20261129-010115-moor-mooskiesel-2269 | 241 | 1500/1500 OK | | |
+| moor-schilf | 20261129-010115-moor-schilf-43ed | 177 | 1499/1500 OK | | |
+| moor-totholzast | 20261129-010115-moor-totholzast-4fb5 | 181 | 1498/1500 OK | | |
+| moor-knochen | 20261129-010115-moor-knochen-17af | 104 | 1500/1500 OK | | |
+| moor-leuchtpilz | 20261129-010116-moor-leuchtpilz-075b | 171 | 1500/1500 OK | | |
+| moor-steinhaufen | 20261129-010116-moor-steinhaufen-43aa | 229 | 1497/1500 OK | | |
 
 (1 vorgesehener Korrekturversuch je Objekt, art-director R2 = finale Abnahme.)
+Dreieck-Beleg: `~/games/.evidence/m11-props-moor-recover/k4-r2-tris-moor-recover.json`.
 
 ## K5 — Gegenprobe 24/24
 
