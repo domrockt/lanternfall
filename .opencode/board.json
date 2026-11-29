@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16086,
+  "next": 16109,
   "cards": [
     {
       "id": 1,
@@ -24059,6 +24059,39 @@
       ],
       "created": "2026-11-28T23:26:36Z",
       "updated": "2026-11-29T00:29:28Z"
+    },
+    {
+      "id": 16106,
+      "title": "m11-worldgen-prop-determinism K1: noise.ts Grenzfälle deterministisch (Chunk-Grenzen, negative Koordinaten)",
+      "description": "AC: hash2/valueNoise/fbm für negative Koordinaten und Chunk-Grenzen per Tests gepinnt (src/worldgen/noise.test.ts, neu); fbm(octaves<=0) liefert nicht mehr NaN (Clamp auf 1); Nahtlosigkeit belegter Höhen an geteilten Chunk-Kanten (generateChunk(-1,0) vs (0,0)) bitidentisch; npx vitest run src/worldgen/noise.test.ts grün. Owner: gameplay-dev, Kontrolleur: test-auditor.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T00:36:27Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: noise-Grenzfaelle (fbm NaN bei octaves<=0, negative Koordinaten, Chunk-Kanten-Nahtlosigkeit) testen + hart machen."
+        }
+      ],
+      "created": "2026-11-29T00:36:24Z",
+      "updated": "2026-11-29T00:36:27Z"
+    },
+    {
+      "id": 16107,
+      "title": "m11-worldgen-prop-determinism K2: props.ts Dichte-Cap pro Chunk + stabile Ausgabe-Sortierung",
+      "description": "AC: placePropsForChunk respektiert begehbar-Maske (terrain.ts nur lesen, kein neuer Import) und cappt Instanzen je Rezept pro Chunk deterministisch (PROP_DENSITY_CAP_FACTOR=1.5, Konstante exportiert); Ausgabe pro Chunk stabil sortiert nach (x, y, typeId, scale, rotDeg) → byte-identische Prop-Listen bei gleichem Seed; bestehende props.test.ts bleibt grün. Owner: gameplay-dev, Kontrolleur: reviewer.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T00:36:24Z",
+      "updated": "2026-11-29T00:36:24Z"
+    },
+    {
+      "id": 16108,
+      "title": "m11-worldgen-prop-determinism K3: props.test.ts erweitern (Same-Seed-Identität, Chunk-Grenzen, Wasser-Ausschluss, Dichte-Cap)",
+      "description": "AC: src/worldgen/props.test.ts mit mind. 4 neuen Assertions-Fällen: (1) Same-Seed-Byte-Identität über zwei unabhängige generateChunks-Aufrufe, (2) Prop liegt in genau einem Chunk + Sortierung monotone Ordnung, (3) Wasser-Ausschluss mit synthetischen Chunks (nur-Wasser-Maske → leer, nur-begehbar → Cap greift), (4) Dichte-Cap hart begrenzt; zusätzlich negativer Chunkbereich. vitest-Datei komplett grün, je Karte ein Commit, .lane-done am Ende. Owner: gameplay-dev, Kontrolleur: test-auditor.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T00:36:24Z",
+      "updated": "2026-11-29T00:36:24Z"
     }
   ]
 }
