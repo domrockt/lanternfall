@@ -1,0 +1,22 @@
+# Lane m11-render3d-bell-golem-procanim — done
+
+Dom 16:35Z („die Bell sieht aus wie ein Kleid"): bell_golem-Prop-GLB aus Lane
+m11-assets-bell-golem-prop (Konzept 53f7, Prop OHNE Rig) in der Boss-Darstellung
+gebunden (`src/render3d/bosses.ts`) + prozedurale Boss-Animation — kein Skinning,
+deterministisch aus dem Sim-Tick, allokationsfrei im Frame-Pfad.
+
+- Pose: Ganzkörper-Schwung um den Aufhängepunkt ±0,07 rad (Periode 120 Ticks),
+  Stampfen/Wippen (Bob 0,0625 m / 30 Ticks + ±0,02 rad Kippe), Klöppel-Akzent
+  ±0,22 rad mit 12-Tick-Nachlauf entgegen dem Schwung.
+- Fallback: GLB-Ladefehler → v1-Sprite-Billboard (Bestandsvertrag, gepinnt).
+- Tests: 13 gepinnt (tests/render3d-bell-golem-procanim.test.ts); Full-Suite
+  394 Files / 4159 Tests grün; tsc rc=0; npm run build rc=0; 0 JS-Fehler im Probe.
+- Abnahme: art-director PASS Note 4/5 gegen Dom-Latte (Glocke massiv/starr,
+  KEIN Textil; Weiß-Streak nach Material-Fix weg; Klöppel animiert). 4 Bewegungs-
+  phasen: shots/abnahme/m11-bell-golem-procanim-phase-{0,30,60,90}.png.
+- Belege: ~/games/.evidence/m11-render3d-bell-golem-procanim/ (Vorher-Shot, Probe-JSONs,
+  Renderer Mesa Intel RPL-S — kein SwiftShader).
+- Commits: 613d643f (#21985) · 4559711d (#21986) · fcb81b1a (#21987) ·
+  0bed69f3 + e6100c9d (#21988) · #21989 (Doku + dieser File).
+- Offen (nicht blockierend): main.ts-Verkabelung bleibt der main-Lane (fremd-claimed);
+  art-director-Nachbesserungen für 4,5+ in docs/lanes/m11-render3d-bell-golem-procanim.md.
