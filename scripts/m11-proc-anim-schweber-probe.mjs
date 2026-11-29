@@ -341,7 +341,7 @@ window.__init = function (data) {
   gl.clearColor(0.306, 0.373, 0.431, 1); // fog (0x4e5f6e) — Probe-Hintergrund
   proj = perspective(38 * Math.PI / 180, 640 / 480, 0.1, 20);
   var h = data.heightM || 0.8;
-  view = lookAt([1.45 + h * 0.12, 0.75 + h * 0.5, 2.05 + h * 0.2], [0, h * 0.72, 0.05], [0, 1, 0]);
+  view = lookAt([1.45 + h * 0.12, 0.75 + h * 0.5, 2.05 + h * 0.2], [0, h * 0.63, 0.05], [0, 1, 0]);
   window.__probe = { ready: true, renderFrame: renderFrame };
 };
 // procHover: koerperweiter Bob (bodyBobM[f]) + Phase je NAMED Part (bobPhaseDeg,
