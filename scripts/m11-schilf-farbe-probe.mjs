@@ -157,10 +157,10 @@ try {
         if (atlas.data[o + 3] < 128) continue;
         let r = atlas.data[o], g = atlas.data[o + 1], b = atlas.data[o + 2];
         if (TINT) {
-          // Instanz-Simulation: die Rampe gilt je Instanz; für die Sprite-Messung
-          // wird je Pixelposition der Rampenton der Instanz an (x,y) genommen —
-          // das Kontaktbild zeigt die Mischung über die Instanz-Variation.
-          const hex = ramp.pick(x * 3, y * 3, 1234);
+          // Instanz-Simulation: die Rampe gilt je Instanz — für die Sprite-
+          // Messung teilt ein 6-px-Raster die Zelle in Pseudo-Instanzen, jede
+          // bekommt EINEN Rampton (Mischung über die Instanz-Variation).
+          const hex = ramp.pick(Math.floor(x / 6), Math.floor(y / 6), 1234);
           r = (hex >> 16) & 255; g = (hex >> 8) & 255; b = hex & 255;
         }
         const hsv = rgbToHsv(r, g, b);
@@ -211,7 +211,7 @@ try {
         let r = atlas.data[o], g = atlas.data[o + 1], b = atlas.data[o + 2];
         const a = atlas.data[o + 3];
         if (TINT && a >= 128) {
-          const hex = ramp.pick(sx * 3, sy * 3, 1234);
+          const hex = ramp.pick(Math.floor(sx / 6), Math.floor(sy / 6), 1234);
           r = (hex >> 16) & 255; g = (hex >> 8) & 255; b = hex & 255;
         }
         const oo = (y * cw * 2 + col * cw + x) * 4;
