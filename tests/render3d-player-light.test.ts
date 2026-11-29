@@ -27,6 +27,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
   LightsRig,
+  GLOW_DITHER_SEAM,
   LANTERN_RADIUS,
   LANTERN_HEIGHT,
   lanternFalloff,
@@ -231,7 +232,10 @@ describe("render3d-lantern-detail: Körper-Detail + Glow-Wärme (#17791)", () =>
         if (a <= 0) continue;
         const q = a * 4;
         let band = Math.min(3, Math.floor(q));
-        if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(3, band + 1);
+        // Muss 2 (Lane m11-render3d-scene-nacht-ton): Dither-Saum 0,65 → 0,9 —
+        // Spiegel über den Export-Pin statt Hartwert (sonst Drift bei jeder
+        // Saum-Änderung; vgl. tests/render3d-scene-nacht-ton.test.ts).
+        if (q - band > GLOW_DITHER_SEAM && (x + y) % 2 === 0) band = Math.min(3, band + 1);
         seen[band]++;
         const t = band / 3;
         const gBase = Math.trunc(cg + (hg - cg) * t);

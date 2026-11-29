@@ -108,4 +108,59 @@ gameentry lesbar" ist daher erst nach dieser Verdrahtung prüfbar; die
 Silhouetten-Lesbarkeit ist über den Hero-Probe-Entry belegt (dieselbe Kamera,
 dieselbe Licht-Rig). Bedarf in `~/games/.dispatch/requests.md` eingetragen.
 
-## K4 (#19819) — Tests + Abschluss — offen
+## K4 (#19819) — Tests + Abschluss — FERTIG
+
+**Tests** `tests/render3d-scene-nacht-ton.test.ts` (10/10 grün):
+- Muss 1: BIOME_TINTS = [PAL29, PAL28, PAL6] (+ explizit kein PAL30/31),
+  ~×0,6-Luminanz-Pin, BIOME_SKY/BIOME_GROUND angeglichen, MOOR_MARSH_NIGHT =
+  PAL29, setBiome-Mischpin über denselben Color-Pfad (Color-Management-neutral).
+- Muss 2: GLOW_INNER_ALPHA 0,72 / GLOW_DITHER_SEAM 0,9; Glow-Textur-Alpha nur
+  4 Bänder, Kern max. 184 statt 255; Dither-Saum schmal (Band-Belegungs-Pin
+  aus der Kreisgeometrie: Band0 > 0,40, Band1 < 0,36 — trennt seam 0,9 von 0,65);
+  HeroBillboard transparent + HERO_RENDER_ORDER 5 > Körper 4 > Glow 3,
+  depthWrite an.
+- **Fremd-Datei (minimal, dokumentiert):** `tests/render3d-player-light.test.ts`
+  spiegelte den Dither-Saum als Hartwert 0,65 → Suite rot. Fix: Spiegel nutzt
+  jetzt den Export-Pin GLOW_DITHER_SEAM (1 Import + 1 Zeile + Kommentar).
+  Nicht geclaimt (claims.json geprüft); zur Merge-Auflösung in requests.md
+  vermerkt.
+
+**Suite:** 350 Dateien / 3736 Tests grün (ein Lauf, Log `~/tmp/m11-nacht-ton-
+vitest-full2.log`); `npx tsc --noEmit` rc=0.
+
+**p95 JS-Frame-Zeit vorher/nachher (iGPU, Mesa Intel RPL-S, rAF-Wrap, 240-Frame-
+Fenster je Shot, Beleg .evidence/nacht-ton-{vorher,nachher-k3}.json):**
+
+| Shot | p95 vorher | p95 nachher | mean vorher | mean nachher |
+|---|---|---|---|---|
+| gameentry | 1,3 ms | 1,4 ms (+0,1) | 0,474 | 0,548 |
+| nah | 1,2 ms | 1,2 ms (±0) | 0,363 | 0,364 |
+| kontakt | 1,2 ms | 1,1 ms (−0,1) | 0,370 | 0,338 |
+
+Begründung gameentry +0,1 ms: Granularität des Messfensters (0,1-ms-Raster,
+Einzelfenster) + Warmup-Jitter im ersten Fenster; der K3-Hebel ändert nur
+Textur-Alpha-Bytes (gleiche Texturgröße, gleiche Draw-Calls) — nah/kontakt
+zeigen ±0/−0,1 ms. Keine strukturelle Verschlechter erkennbar.
+
+## Bilanz
+
+- **K1 (#19816, 5ff0c932):** Probe-Skript + Vorher-Shots + Baseline-Metriken.
+- **K2 (#19817, d9e41b0f, BLOCKED):** Moor-Nacht-Tints korrekt gesetzt, aber
+  Boden-Luma im Spiel nicht messbar verändert (Δ ≤ 0,2) — der wirksame Hebel
+  (WorldField LANTERN_GROUND/TORF) ist fremder Claim; Bedarf in requests.md.
+  Kriterium „lumaMean gameentry ≤ 110" ist auf Ist-Stand bereits erfüllt (55,3).
+- **K3 (#19818, 863f2b6e):** Glow-Decal kleiner/weicher + Held über Decal;
+  Hero-Silhouette im game-Kamera-Shot klar lesbar. Offen: Hero-Billboard ist im
+  Game-Entry (main.ts, fremd) nicht verdrahtet — ohne Verdrahtung ist „Held im
+  gameentry-Shot lesbar" im Spiel nicht prüfbar (requests.md).
+- **K4 (#19819):** Tests + Suite grün + p95-Dokumentation + diese Doku.
+
+**Für die erneute Folgeabnahme (Lead, nach allen 4 Muss-Fix-Jobs):** Muss 1
+(Boden) ist aus dieser Lane NICHT messbar adressiert — der Hebel liegt in
+worldfield.ts (LANTERN_GROUND_RADIUS_M/GAIN = Pool-Fläche, TORF/Marsh-Band).
+Muss 2 ist im lights.ts/hero.ts-Anteil umgesetzt; der Held fehlt im Game-Entry
+bis zur main.ts-Verdrahtung.
+
+Belege: `~/games/.evidence/m11-render3d-scene-nacht-ton/` (nacht-ton-vorher.json,
+nacht-ton-nachher.json, nachher-k3.json + Logs), Shots in git
+`shots/abnahme/m11-scene-nacht-ton-*.png`.

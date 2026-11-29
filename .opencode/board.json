@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19791,
+  "next": 19820,
   "cards": [
     {
       "id": 1,
@@ -31869,6 +31869,75 @@
       ],
       "created": "2026-11-29T11:35:16Z",
       "updated": "2026-11-29T11:35:25Z"
+    },
+    {
+      "id": 19816,
+      "title": "m11-render3d-scene-nacht-ton K1: Probe-Skript + Baseline (vorher)",
+      "description": "scripts/m11-scene-nacht-ton-probe.mjs (1280x720 nativ, Shots gameentry/nah/kontakt, p95 JS-Frame-Zeit update+render). Pflicht je Beleg: WebGL-Renderer-String (nur Mesa Intel RPL-S iGPU gültig) + 0 JS-Fehler. Vorher-Shots committen. Abnahme: Probe rc=0, JSON in ~/games/.evidence/m11-render3d-scene-nacht-ton/, Vorher-Shots in shots/abnahme/.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T12:01:25Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe-Skript + Baseline. Supervisor-Steer 12:0xZ bestätigt: K2 eng gefasst als EIN Commit; Karten-IDs aus reserviertem Block #19816-#19835 (nicht #19504 – fremde Lane merge-hud-icons-bind)."
+        },
+        {
+          "at": "2026-11-29T12:04:08Z",
+          "by": "build",
+          "text": "doing → review: Probe-Skript + Vorher-Shots committed (5ff0c932). Probe rc=0: Renderer Mesa Intel RPL-S, 0 JS-Fehler, p95 1,2–1,3 ms; lumaMean gameentry 55,2 / nah 65,2 / kontakt 54,3. Beleg: ~/games/.evidence/m11-render3d-scene-nacht-ton/nacht-ton-vorher.json"
+        }
+      ],
+      "created": "2026-11-29T12:01:16Z",
+      "updated": "2026-11-29T12:04:08Z"
+    },
+    {
+      "id": 19817,
+      "title": "m11-render3d-scene-nacht-ton K2: Muss 1 Moor-Nacht-Boden",
+      "description": "terrain.ts BIOME_TINTS (PAL30/31 marsh) auf dunklere, entsättigte, kühle Moor-Tints (~x0.6 Helligkeit, kein Taggrün) + Biom-Splat; lights.ts Hemisphere-Sky-/Boden-Tints angleichen + Moor-Tint über Mood-Bind an den WorldField-Boden (uMoorMarsh). Kriterium: Boden-Luma in gameentry/nah/kontakt messbar dunkler (Probe-Doku je Shot), lumaMean gameentry <= 110.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T12:01:25Z",
+          "by": "build",
+          "text": "todo → todo: nach K1 dran (Supervisor-Steer: eng gefasst, ein Commit)"
+        },
+        {
+          "at": "2026-11-29T12:04:08Z",
+          "by": "build",
+          "text": "todo → doing: Start Muss 1: Tints terrain.ts + lights.ts (inkl. uMoorMarsh-Mood-Bind), ein Commit"
+        },
+        {
+          "at": "2026-11-29T12:09:03Z",
+          "by": "build",
+          "text": "doing → blocked: Abbruchkriterium Supervisor: Boden-Luma nach 1 Tuning-Durchlauf NICHT messbar dunkler (bottom 56,44→56,48 / 78,52→78,72 / 55,54→55,55; Δ<=0,2). Grund: sichtbarer Boden = WorldField (fremder Claim) — uMoorMarsh wirkt nur mit (1-moorW)*0,35, Hemi nicht aufs Terrain, helle Fläche = LANTERN_GROUND-Pool (worldfield). Tint-Grundlagen committet (Moor-Nacht korrekt); Bedarf worldfield.ts in ~/games/.dispatch/requests.md. Nicht weiter iteriert."
+        }
+      ],
+      "created": "2026-11-29T12:01:16Z",
+      "updated": "2026-11-29T12:09:03Z"
+    },
+    {
+      "id": 19818,
+      "title": "m11-render3d-scene-nacht-ton K3: Muss 2 Held vs. Lichtpool",
+      "description": "Player-Light-Pool kleiner/weicher (Radius, Innen-Alpha, Dither-Stufen) in lights.ts; Render-Order so, dass Held-Billboard über dem Licht-Decal liegt (lights.ts/hero.ts). Kriterium: Held-Silhouette in gameentry-/nah-Shot ohne Rätselraten lesbar (Probe-Shots), Dither-Schachbrett am Poolrand sichtbar reduziert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T12:09:14Z",
+          "by": "build",
+          "text": "todo → doing: Start Muss 2: Glow-Decal (Radius/Innen-Alpha/Dither) + Render-Order Held ueber Decal (lights.ts/hero.ts — eigene Claims)"
+        }
+      ],
+      "created": "2026-11-29T12:01:16Z",
+      "updated": "2026-11-29T12:09:14Z"
+    },
+    {
+      "id": 19819,
+      "title": "m11-render3d-scene-nacht-ton K4: Tests + Abschluss",
+      "description": "tests/render3d-scene-nacht-ton.test.ts (Tint-Werte, Render-Order); p95 Frame-Zeit vorher/nachher auf iGPU dokumentiert (keine Verschlechter > 5 % ohne Begründung); Suite grün; Lane-Doku + .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T12:01:16Z",
+      "updated": "2026-11-29T12:01:16Z"
     }
   ]
 }

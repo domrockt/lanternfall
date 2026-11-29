@@ -1,0 +1,30 @@
+Lane m11-render3d-scene-nacht-ton — Muss 1 + Muss 2 (Folgeabnahme-Fixes), 2026-11-29
+
+Karten: #19816 K1 Probe/Baseline (5ff0c932), #19817 K2 Muss 1 (d9e41b0f, BLOCKED),
+#19818 K3 Muss 2 (863f2b6e), #19819 K4 Tests/Abschluss. Doku: docs/lanes/
+m11-render3d-scene-nacht-ton.md.
+
+Ergebnis:
+- K1: Probe scripts/m11-scene-nacht-ton-probe.mjs (echter Game-Entry, nativ
+  1280x720, gameentry/nah/kontakt, p95 JS-Frame via rAF-Wrap, lumaBottomMean).
+  Renderer Mesa Intel RPL-S (gueltig), 0 JS-Fehler. Baseline lumaMean
+  55,2/65,2/54,3, lumaBottom 56,4/78,5/55,5, p95 1,2-1,3 ms.
+- K2 BLOCKED (Abbruchkriterium Supervisor befolgt, 1 Tuning-Durchlauf): Tints
+  korrekt gesetzt (terrain.ts BIOME_TINTS PAL29/28, lights.ts Hemi + uMoorMarsh-
+  Bind), aber Boden-Luma NICHT messbar dunkler (Δ<=0,2). Grund: sichtbarer Boden
+  = WorldField (fremder Claim) — wirksamer Hebel LANTERN_GROUND_RADIUS_M/GAIN
+  (Pool) + TORF/Marsh-Band. Bedarf: ~/games/.dispatch/requests.md.
+  lumaMean gameentry 55,3 <= 110 (Kriterium auf Ist-Stand erfuellt).
+- K3: Glow-Decal kleiner/weicher (GLOW_SIZE 0,38, OPACITY 0,5, INNER_ALPHA 0,72,
+  DITHER_SEAM 0,9) + Held ueber Decal (HERO_RENDER_ORDER 5, transparente Pass,
+  Alpha-Test-Semantik bleibt). Hero-Silhouette im game-Kamera-Shot klar lesbar
+  (shots/abnahme/m11-scene-nacht-ton-k3-hero-kael.png). Offen dokumentiert:
+  Hero-Billboard im Game-Entry nicht verdrahtet (main.ts fremd, requests.md).
+- K4: tests/render3d-scene-nacht-ton.test.ts 10/10, Suite 350/3736 gruen,
+  tsc rc=0. p95 vorher/nachher ohne strukturelle Verschlechter (nah/kontakt
+  +/-0/−0,1 ms; gameentry +0,1 ms = Fenster-Granularitaet, Begruendung in Doku).
+  Minimal-Fix an fremdem Test tests/render3d-player-light.test.ts (Dither-Saum
+  als Export-Pin statt Hartwert 0,65), nicht geclaimt, in requests.md vermerkt.
+
+Fuer die erneute Folgeabnahme: Muss 1 braucht worldfield.ts (fremd), Muss 2
+braucht zusaetzlich die Hero-Verdrahtung in main.ts (fremd).
