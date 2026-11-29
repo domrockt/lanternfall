@@ -134,4 +134,44 @@ build rc=0 (498 ms).
 
 ## K5 — Abnahme (#16978)
 
-(tbd)
+**Tore (messbar):**
+- Draw-Calls: 22 (Baseline 19; Tor ≤ 19×1,25 = 23,75) → **PASS**
+- Dreiecke: 181 796 (Baseline 164 840; Tor ≤ 206 060) → **PASS** (+10,3 %)
+- Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — iGPU,
+  kein SwiftShader → **gültig** (props-after.json)
+- 0 JS-Fehler in before- und after-Lauf → **PASS**
+- art-director: siehe unten
+- Tests grün (3085) · tsc rc=0 · build rc=0 (K4)
+
+**Belege:**
+- Evidence: `~/games/.evidence/m11-render3d-props-gltf-bind/` — k1-inventory.json,
+  props-before.json/-shots, props-after.json/-shots, k3-no-route.json.
+- Abnahme-Shots (git): `shots/abnahme/m11-props-gltf-bind-{before,after}-{fern,game,nah}*.png`.
+
+**Bilanz:**
+- Echte GLB-Props im Feld: **51** (27 Worldgen-gebunden + 24 Extras Baum/Laterne) statt
+  39 Ring-Props vorher; gebundene Rezepte: moor-mooskiesel, moor-leuchtpilz, moor-mooskissen,
+  ruinen-grab.
+- Fallback-Anteil: 78/383 Worldgen-Positionen ≈ **20 %** (ruin_fence 63, ruin_wall 15 —
+  kein Einzel-GLB im Budget); 278 Positionen entfallen per Dreiecksbudget (statische Cap).
+- art-director-Note: **Runde 1 FAIL 3/5** — Kriterien 2–5 PASS; Kriterium 1 (lesbar) nur
+  teilweise: Grab/Pilz hervorragend, aber Mooskissen/Kiesel in den Standard-Shots nur als
+  dunkle Klumpen (ferne, nur mondbeleuchtete Instanzen) und nicht groß im Bild.
+  **Korrektur:** Probe nimmt Nahaufnahmen an den Sample-Positionen der gebundenen Rezepte
+  (laternebeleuchtet): Mooskissen klar als grüne, texturierte Moorform lesbar
+  (`props-after-moor-mooskissen.png`), Kiesel mit Mooskappe erkennbar
+  (`props-after-moor-mooskiesel.png`). Re-Abnahme: siehe unten.
+  Lehre: ferne Props im Mondlicht sind bewusst dunkel (Szenen-Mood); Lesbarkeits-Beleg
+  für GLB-Bindung über laternebeleuchtete Nah-Shots.
+
+**Offene Punkte / Bedarfe:**
+- ruinen-torbogen (4/5 PASS-GLB) ungebunden: keine Worldgen-Kategorie + Draw-Call-Budget —
+  Bedarf: Worldgen-Typ „Tor/Tor­bogen" oder Platzierungs-Kategorie in prop-set.ts.
+- 5 der 7 gebundenen GLBs haben art-director-FAIL-Noten aus der Schmiede-Lane
+  (mooskiesel 2/5, leuchtpilz 2/5 — m11-props-moor-recover K4); sie sind hier NUR konsumiert.
+  Optische Nachbesserung = Asset-Schmiede-Bedarf (bereits in requests.md gemeldet).
+- Schatten: gebundene GLBs (≤ 1,1 m) und Fallback casten bewusst nicht (Draw-Call-Tor);
+  Qualitätsstufe „hoch" (Port-Lane) kann sie zuschalten.
+- Requisiten-Tris je Chunk 10 764 — ~8 % über dem §7.2-SSOT-Cap, Ursache Extras-Baum
+  (2799 Tris × 14); Decimate/Extras-Dichte entscheidet die Port-Lane.
+

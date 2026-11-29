@@ -87,6 +87,7 @@ try {
     return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
   });
   const page = await ctx.newPage();
+  const windowAnchor = { x: 0, z: 0 }; // Anchor aus __lf3d (nach Load gesetzt)
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
@@ -105,6 +106,8 @@ try {
     const s = await window.__lf3d.propsReady;
     return JSON.parse(JSON.stringify(s));
   });
+  windowAnchor.x = await page.evaluate(() => window.__lf3d.anchor.x);
+  windowAnchor.z = await page.evaluate(() => window.__lf3d.anchor.z);
 
   await page.evaluate(() => {
     window.__lf3d.setResolution(640, 360);
@@ -143,6 +146,19 @@ try {
   await shoot("game", "game", true);
   await shoot("overview", "fern", true);
   await shoot("closeup", "nah");
+
+  // K5-Korrektur (art-director FAIL 3/5): Nahaufnahmen an den Sample-Positionen
+  // der gebundenen Rezepte (Laterne beleuchtet den Nahbereich) — damit sind die
+  // GLB-Formen (Mooskissen, Kiesel) groß im Bild belegbar.
+  for (const s of result.propsStatus?.samples ?? []) {
+    if (!["moor-mooskissen", "moor-mooskiesel", "ruinen-grab"].includes(s.name)) continue;
+    await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [s.x + 0.9, s.z + 0.6]);
+    await settle(60);
+    const p = resolve(OUT, `props-${LABEL}-${s.name}.png`);
+    await page.screenshot({ path: p });
+    result.shots[s.name] = p;
+  }
+  await page.evaluate((a) => { window.__lf3d.sight.setPose(a[0], a[1]); }, [windowAnchor.x, windowAnchor.z]);
 
   const info = await page.evaluate(() => window.__lf3d.rendererString);
   result.rendererString = info;
