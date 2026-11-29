@@ -128,7 +128,8 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | golem | FAIL 2/5 (Profil-Auge R2 fehlt, Stipple + rote Einzelpixel, sattgrüne Moos-Klingen schweben, Torf als Schiefer-Grau statt Braun) | Rezept korrigiert (dark warm peat brown 3 Töne, Moos als breite Polster, amber-Auge in dunkler Höhle, keine dünnen Klingen) | — |
 | gargoyle | geplant | — | — |
 | harpy | 5d2f **failed** (NOT_ANIMATED) → **b2c3 done** 03:22Z (229 s, Ist-px 274, Belege `~/games/.evidence/m11-enemies-humanoid-16/harpy/`, altes Rezept) | Abnahme läuft | — |
-| abom | geplant | — | — |
+| gargoyle | done 03:11Z (357 s, Ist-px 282, Belege `~/games/.evidence/m11-enemies-humanoid-16/gargoyle/`, Live-Session) | Abnahme läuft (dieser Versuch) | — |
+| abom | 20261129-032129-abom-2f67 (dieser Versuch submitted 03:21Z nach Queue-Check; Queue war leer) | läuft | — |
 
 (offen: Bilanz + offene Punkte nach Lane-Abschluss)
 
