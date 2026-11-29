@@ -36,7 +36,8 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 |---|---|---|---|---|---|
 | 1 | bogzombie | 20261129-001551-bogzombie-4530 | done | 262 s | 281 |
 | 2 | cultist | 20261129-004210-cultist-7fd6 | done | 277 s | 277 |
-| 3 | knight | 20261129-010532-knight-3698 | submitted | — | — |
+| 3 | knight | 20261129-010532-knight-3698 | done | 283 s | 290 |
+| 4 | imp | 20261129-012900-imp-fdec | submitted | — | — |
 
 Koordination 01:10Z: Versuch-1-Session war als Zombie noch aktiv und hatte cultist abgearbeitet + knight-3698 submitted
 (Commit 579f1d7e, 01:05:56Z), dann mid-turn abgebrochen (Runner weg, finish=None). Versuch 2 hat übernommen;
