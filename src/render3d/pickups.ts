@@ -145,9 +145,10 @@ function drawGem(
 
 /** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
 function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
-  const body = C.crimson; // Herz-Körper
+  const body = C.crimson; // Herz-Körper (Mittelstufe)
   const hot = C.hotRed; // heisse Kante/Highlight
-  const shade = C.blood; // Schattenstufe
+  const mid = C.emberOrange; // Mittelrot-Stufe (art-director R2: 3 Stufen)
+  const dark = C.blood; // Schattenstufe
   const glow = C.glow; // Laternen-Kern/Glasring (emissive)
   const flame = C.flameBright; // Deckel/Boden-Ring
   const white = C.lanternWhite; // Rim-Glints
@@ -157,6 +158,8 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   };
   const top = 6;
   // Zwei Lappen (y 0..7), flache Kerbe in der Mitte (y 0..2), Spitze (y 8..13).
+  // 3 Toon-Stufen im Körper (art-director R2): hotRed-Licht oben links,
+  // crimson Grundkörper, emberDark-Mittelkeil unten, blood-Schattenkante.
   for (let y = 0; y < 14; y++) {
     const lobe = y < 8;
     const w = lobe ? (y < 2 ? 6 : y < 5 ? 8 : 10) : Math.max(1, 11 - (y - 8) * 2);
@@ -164,7 +167,7 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
     for (let x = 0; x < w; x++) {
       let c: number = body;
       if (lobe && y > 0 && x < w * 0.35) c = hot;
-      if (!lobe && x > w * 0.5) c = shade;
+      if (!lobe && x >= w * 0.35) c = y >= 11 ? dark : mid;
       // Kerbe: Mitte der oberen 3 Reihen ausschneiden (Silhouette stabil).
       if (lobe && y < 3 && x >= Math.floor(w * 0.35) && x < Math.ceil(w * 0.65)) continue;
       P(x0 + x, top + y, c);
@@ -183,13 +186,21 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   P(7, top + 3, glow, 2);
   P(2, top + 3, white);
   P(13, top + 3, white);
-  // Glow-Halo: sparsame glow-Pixel um die Silhouette (additiv wirkender Hof,
-  // art-director R2 — hebt das Herz von karmesinen Gems ab).
+  // Glow-Halo: glow-Ring GLEICHMÄSSIG 1 px um die ganze Silhouette
+  // (art-director R2 — kein Abreißen unten/rechts).
   P(6, top - 1, glow, 4);
-  P(1, top + 4, glow);
-  P(14, top + 4, glow);
-  P(2, top + 8, glow);
-  P(13, top + 8, glow);
+  P(5, top - 2, glow, 6);
+  P(1, top + 3, glow);
+  P(14, top + 3, glow);
+  P(0, top + 5, glow);
+  P(15, top + 5, glow);
+  P(1, top + 7, glow);
+  P(14, top + 7, glow);
+  P(3, top + 10, glow);
+  P(12, top + 10, glow);
+  P(5, top + 12, glow);
+  P(10, top + 12, glow);
+  P(6, top + 13, glow, 4);
 }
 
 /**
