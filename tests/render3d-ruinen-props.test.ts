@@ -27,6 +27,7 @@ beforeAll(() => {
 });
 
 import { RUINS_SET } from "../assets/world/ruins-set";
+import { MOOR_SET } from "../assets/world/moor-set";
 import { FIELD } from "../src/render3d/worldfield";
 import { placeProps } from "../src/worldgen/props";
 
@@ -102,5 +103,38 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
     // (gebundene Typen sind im 404-Fall budget-gecappt → Teilmenge).
     expect(geprüft).toBeGreaterThanOrEqual(Math.floor(insts.length / 2));
     vi.unstubAllGlobals();
+  });
+});
+
+describe("Dreiecksbudget (K4, m11-render3d-propsgltf-ruinen)", () => {
+  it("gemessene Tris der Ruinen-Bindungen verankert (K1-Messung, GLB-Accessors)", async () => {
+    const { PROP_GLB_BINDINGS } = await import("../src/render3d/propsGltf");
+    expect(PROP_GLB_BINDINGS.ruin_grave).toEqual({ recipe: "ruinen-grab", tris: 1500 });
+    expect(PROP_GLB_BINDINGS.ruin_wall).toEqual({ recipe: "ruinen-mauer-fragment", tris: 1453 });
+    // Kein Einzel-GLB im Budget → keine Bindung → Low-Poly-Fallback.
+    expect(PROP_GLB_BINDINGS.ruin_fence).toBeUndefined();
+  });
+
+  it("reale Moor+Ruinen-Kandidaten: Σ Tris je Chunk ≤ PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK, geteilt über Typen", async () => {
+    const { selectInstancesWithinBudget, PROP_GLB_BINDINGS, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK } = await import("../src/render3d/propsGltf");
+    const candidates = [...ruinen(), ...placeProps(FIELD, 1234, MOOR_SET)]
+      .filter((i) => PROP_GLB_BINDINGS[i.typeId])
+      .map((i) => ({ typeId: i.typeId, inst: i, tris: PROP_GLB_BINDINGS[i.typeId].tris }));
+    expect(candidates.length).toBeGreaterThan(0);
+    const { chosen, skipped } = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+    expect(chosen.length).toBeGreaterThan(0);
+    // Geteiltes Chunk-Budget: je Chunk Σ Tris ≤ 5000 (Grab 1500 + Mauer 1453 + Moor …).
+    const used = new Map<string, number>();
+    for (const c of chosen) {
+      const key = `${Math.floor(c.inst.x / 32)},${Math.floor(c.inst.y / 32)}`;
+      used.set(key, (used.get(key) ?? 0) + c.tris);
+    }
+    for (const [, sum] of used) expect(sum).toBeLessThanOrEqual(PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+    // Überslauf existiert (statische Dichte-Cap) und ist belegt.
+    expect(skipped).toBeGreaterThan(0);
+    // Ruinen sind im GLB-Pfad sichtbar: wall und grave kommen je mindestens 1× durch.
+    const types = new Set(chosen.map((c) => c.typeId));
+    expect(types.has("ruin_wall")).toBe(true);
+    expect(types.has("ruin_grave")).toBe(true);
   });
 });

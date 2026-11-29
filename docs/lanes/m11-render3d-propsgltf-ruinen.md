@@ -56,4 +56,18 @@ Neu: `tests/render3d-ruinen-props.test.ts` (4 Tests, grün):
 (render3d-fx-layer heap, separation-crowd Timing, sim-parity-guard) — alle 3 einzeln
 gelaufen: 33/33 grün. fx-layer-heap ist eigene Lane (m11-render3d-fx-layer-heap-flake).
 
+## K4 — Dreiecksbudget + Tests (#18195)
+
+- `tests/render3d-ruinen-props.test.ts` +2 Tests (6/6 grün):
+  1. Gemessene Tris verankert: `ruin_grave` 1500, `ruin_wall`/mauer-fragment **1453**
+     (K1-Messung per GLB-Accessors), `ruin_fence` ungebunden.
+  2. Reale Moor+Ruinen-Kandidaten (placeProps, Seed 1234) durch
+     `selectInstancesWithinBudget`: Σ Tris je Chunk ≤ 5000 (geteilt über Typen),
+     Überslauf > 0 (statische Dichte-Cap), `ruin_wall` und `ruin_grave` kommen durch.
+- `npm run build` grün (666 ms). Budget-Beleg: geteiltes Chunk-Budget respektiert
+  die neue 1453-Tris-Bindung; Extras (obelisk 3×1238 + torbogen 2×1500 = ~6.7k Tris
+  über das Feld) liegen außerhalb des Chunk-Budgets wie Baum/Laternenpfahl —
+  Szene-Gesamtzahl misst K5 (Gate ≤ 206 060 Tris, Stand props-after: 181 796).
+
+
 
