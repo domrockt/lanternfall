@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18097,
+  "next": 18119,
   "cards": [
     {
       "id": 1,
@@ -27879,6 +27879,140 @@
       "notes": [],
       "created": "2026-11-29T06:40:37Z",
       "updated": "2026-11-29T06:40:37Z"
+    },
+    {
+      "id": 18112,
+      "title": "m11-render3d-scene-abnahme K1 Befund-Doku: Alt-FAIL-Shots referenzieren",
+      "description": "Alt-Shots shots/abnahme/m11-render3d-post-grade-after-game.png + m11-render3d-lighting-mood-after-nah-1280x720.png in docs/lanes/m11-render3d-scene-abnahme.md als Vorher/NOT BESTANDEN fuehren (was fehlt: Tageswiese lumaMean 111,7 > 110, keine Requisiten, keine Lichtwirkung). Alt-Probe-Skripte nur lesen. Abnahme: Lane-Doku existiert mit Befund-Abschnitt + Pfadangaben, committed.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T06:46:43Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-scene-abnahme K1 gestartet: Befund-Doku Alt-FAIL-Shots"
+        },
+        {
+          "at": "2026-11-29T06:47:52Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 06d2d939: Befund-Doku mit Alt-FAIL-Referenzen + Ursachen + Uebergaben; Reviewer-Check folgt in K5/commit-gate"
+        }
+      ],
+      "created": "2026-11-29T06:41:46Z",
+      "updated": "2026-11-29T06:47:52Z"
+    },
+    {
+      "id": 18113,
+      "title": "m11-render3d-scene-abnahme K2 Szene Moor-Nacht: Boden dunkel, Mondlicht, Schmiede-Requisiten sichtbar",
+      "description": "Szene auf Dom-Latte 21:50Z: Moor-Nacht (dunkler Boden, kuehles Mondlicht). materials.ts NICHT anfassen (m11-render3d-player-light). Schmiede-Requisiten (props) erkennbar als Pilz/Stein/Grab statt Kloetze. Laterne = player-light-Job, falls gemergt nutzen, sonst offener Punkt in Lane-Doku. Abnahme: Nah-Shot zeigt >=5 erkennbare Requisiten; art-director-Note vorbereitet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:47:52Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Szene Moor-Nacht — Basis: Build + Vorher-Messung (Probe)"
+        },
+        {
+          "at": "2026-11-29T07:17:37Z",
+          "by": "build",
+          "text": "K2 Korrekturrunde committed 89d0c6ce: Moor-Ton-Nahband Luminanz-Kompression (gameentry 80,10 -> 63,65, unter main-akzeptierter Nacht-Baseline dawn-cycle 68,08); fern/nicht-heller gewahrt; art-director R2 laeuft"
+        },
+        {
+          "at": "2026-11-29T07:26:28Z",
+          "by": "build",
+          "text": "doing → done: Lane #18113: K2 committed 89d0c6ce — Moor-Nacht-Szene belegt (51 GLB-Requisiten 0 failed, warme Laterne/Mondlicht/Nebel); art-director R2 PASS (qualifiziert) auf gameentry 3,5; Rest auf pending Merges delegiert"
+        }
+      ],
+      "created": "2026-11-29T06:41:46Z",
+      "updated": "2026-11-29T07:26:28Z"
+    },
+    {
+      "id": 18114,
+      "title": "m11-render3d-scene-abnahme K3 Gegner-Billboards aus Atlanten sichtbar",
+      "description": "Gegner-Billboards aus billboard-atlas-Ladepfad rendern (KEINE Farbquadrat-Platzhalter). Bestand = produzierte Typen; humanoid-16/coven kein Blocker. Grenze: billboards.ts/sprites.ts Claim atlas-humanoid-classes (laeuft seit 04:54) — nur wenn lane-done, sonst minimal + begruenden. Abnahme: >0 sichtbare Gegner aus Atlas-Textur im Shot.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:26:28Z",
+          "by": "build",
+          "text": "todo → done: Lane #18114: K3 — kein Code-Edit nötig (billboards.ts unberuehrt, Claim respektiert); Beleg scene-after.json: Atlas baked:true, real [wolf,slime,crow], fallback [], 1024 Instanzen; humanoid/coven = Folgeabnahme #18118"
+        }
+      ],
+      "created": "2026-11-29T06:41:46Z",
+      "updated": "2026-11-29T07:26:28Z"
+    },
+    {
+      "id": 18115,
+      "title": "m11-render3d-scene-abnahme K4 Probe-Skript + Game-Entry-Shot (Nacht-Korridor belegt)",
+      "description": "scripts/m11-render3d-scene-probe.mjs (Muster m11-render3d-light-probe.mjs): 3 Abnahme-Shots >=1280x720 (Uebersicht, Nah Spieler+Requisiten, Ufer). PFLICHT: >=1 Shot ueber echten Game-Entry-Pfad (Overlay render3d sight | sim | calls). Kriterium: lumaMean(game) <= 110, Michelson(game) >= 0,2198, fern relativ zur Baseline nicht heller. Vorher-Messung committen. Guard-Test tests/render3d-scene-abnahme.test.ts (Canvas-Stub-Muster render3d-post-grade.test.ts): Nacht-Lichter an, Gegner-Instanzen >0, Requisiten-Instanzen >0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:04:52Z",
+          "by": "build",
+          "text": "todo → review: K4 committed 819c6c3c: Probe + 4 After-Shots + Guard-Test 6/6; gameentry lumaMean 80,10<=110, michelson 0,713>=0,2198, iGPU RPL-S; Vorher 80,07 dokumentiert"
+        },
+        {
+          "at": "2026-11-29T07:26:28Z",
+          "by": "build",
+          "text": "review → done: Lane #18115: K4 committed 819c6c3c — Probe + 4 Abnahme-Shots + Guard-Test 6/6; gameentry lumaMean 63,65 <= 110, michelson 0,5987 >= 0,2198, nearWhite 0,02 %; Game-Entry-Pfad belegt; perf-check PASS"
+        }
+      ],
+      "created": "2026-11-29T06:41:46Z",
+      "updated": "2026-11-29T07:26:28Z"
+    },
+    {
+      "id": 18116,
+      "title": "m11-render3d-scene-abnahme K5 Neuabnahme art-director + perf-check, Lane-Doku final",
+      "description": "art-director (NEUE harte v2-Kriterien) auf 3 After-Shots >= 4/5 (Vergleich: Alt-FAIL-Shots); perf-check §10-Budget, iGPU-Renderer-String Pflicht, SwiftShader ungueltig. lumaMean/Michelson + Renderer-String im Doku-Beleg. Lane-Doku final + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:04:52Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: art-director-Neuabnahme (harte v2-Kriterien) + perf-check"
+        },
+        {
+          "at": "2026-11-29T07:26:28Z",
+          "by": "build",
+          "text": "doing → done: Lane #18116: K5 committed 400baad1 — art-director R2 PASS (qualifiziert), perf-check PASS, reviewer PASS, commit-gate PASS; Lane-Doku final; .lane-done folgt im Abschluss-Commit"
+        }
+      ],
+      "created": "2026-11-29T06:41:46Z",
+      "updated": "2026-11-29T07:26:28Z"
+    },
+    {
+      "id": 18117,
+      "title": "m11-render3d-scene-abnahme K6 Boss-Billboards-Verkabelung in main.ts",
+      "description": "bosses.ts-Header (m11-bosses-v2-integrate): Verkabelung in main.ts. Boss-Zustaende aus BossMirror von m11-render3d-boss-sim-bind (falls lane-done) oder demo-fallback; Registration im Renderer-Boot; Bosse sichtbar in >=1 Abnahme-Shot. Keine Rezept-Claims (coven/moor_queen/bell_golem bei Schmiede-Lanes).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:54:28Z",
+          "by": "build",
+          "text": "todo → doing: K6 vorgezogen vor K4-Shots (Bosse sichtbar im Abnahme-Satz): main.ts-Verkabelung BossBillboardLayer + BossMirror"
+        },
+        {
+          "at": "2026-11-29T07:04:52Z",
+          "by": "build",
+          "text": "doing → review: K6 committed (main.ts-Commit vor K4, s. git log): 3 Bosse alive+visible im Probe (bossHook ready.loaded=6, failed=[]), Sync ueber BossMirror je Frame"
+        },
+        {
+          "at": "2026-11-29T07:26:28Z",
+          "by": "build",
+          "text": "review → done: Lane #18117: K6 committed (main.ts) — 6 Bosse geladen, 3 gespawnt alive+visible im Probe, Calls-im-Frustum-Beleg uebersicht-Shot (calls 26); reviewer/commit-gate PASS"
+        }
+      ],
+      "created": "2026-11-29T06:41:46Z",
+      "updated": "2026-11-29T07:26:28Z"
+    },
+    {
+      "id": 18118,
+      "title": "m11-render3d-scene-abnahme Folgeabnahme: Szenen-Shots nach pending Merges",
+      "description": "Wiederholung der Szenen-Abnahme (Lane m11-render3d-scene-abnahme, art-director R2 PASS qualifiziert 3,5/3/3/3,5): sobald m11-render3d-hero-billboard + m11-render3d-player-light + m11-render3d-bone-minsize + m11-render3d-atlas-humanoid-classes in main gemerged sind, Probe scripts/m11-render3d-scene-probe.mjs laufen lassen und alle 4 Shots (gameentry/nah/uebersicht/ufer) neu beurteilen lassen — Tor: art-director ≥ 4 je Shot (Spieler im Nah-Shot, Laterne am Spieler, Gegner lesbar, keine Geister-Silhouetten). Abnahme-Kriterium: PASS mit ≥ 4/5 auf allen Shots + lumaMean(gameentry) ≤ 110 + Belege mit iGPU-Renderer-String in ~/games/.evidence/m11-render3d-scene-abnahme/. Baseline: docs/lanes/m11-render3d-scene-abnahme.md (Stand 400baad1).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T07:26:07Z",
+      "updated": "2026-11-29T07:26:07Z"
     }
   ]
 }

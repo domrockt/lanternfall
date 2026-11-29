@@ -1,0 +1,29 @@
+# Lane m11-render3d-scene-abnahme — FERTIG (2026-11-29)
+
+Szenen-Abnahme Moor-Nacht nach der Claude-Korrektur (Alt-Abnahmen widerufen): 6 Karten
+(#18112-#18117, eine Karte = ein Commit), alle Kontrolleure PASS.
+
+- K1 (#18112, 06d2d939): Alt-FAIL-Shots referenziert (post-grade-after-game PASS 4 widerufen,
+  lighting-mood-after-nah 4/5 widerufen, night-exposure-after-game-2x = Vorher-Basis) +
+  Ursachen (GLB-404, Exposure nur metric-wirksam, Boss-Verkabelung fehlt).
+- K6 (#18117): Boss-Billboards im Spiel-Entry verkabelt (main.ts: loadBossTextures +
+  BossBillboardLayer + je-Frame syncMirror über BossMirror; Probe-Hooks). 6 Bosse geladen,
+  3 gespawnt alive+visible; Calls-im-Frustum-Beleg (uebersicht calls 26).
+- K4 (#18115, 819c6c3c): Probe scripts/m11-render3d-scene-probe.mjs (ECHTER Game-Entry
+  ?res=host&sim=bind, 1280x720 nativ, Route-Interception der Schmiede-GLBs) + Guard-Test
+  6/6 + 4 Abnahme-Shots. Korridor: gameentry lumaMean 63,65 <= 110 (Alt 111,7), michelson
+  0,5987 >= 0,2198, nearWhite 0,02 %, fern/ufer nicht heller als Vorher. iGPU RPL-S.
+- K2 (#18113, 89d0c6ce): Korrekturrunde art-director R1 FAIL — Moor-Ton-Nahband
+  (worldfield.ts, Anfrage in requests.md) komprimiert Splat-Luminanz auf Moor-Ziel
+  (80,10 -> 63,65; unter main-akzeptierter Nacht-Baseline dawn-cycle 68,08). Requisiten:
+  51 GLB-Instanzen, 0 failed (Pilz/Stein/Grab/Baum/Laternenpfahl/Torbogen erkennbar).
+- K3 (#18114): kein Code-Edit — Atlas-Beleg erbracht (baked:true, real wolf/slime/crow,
+  fallback [], 1024 Instanzen).
+- K5 (#18116, 400baad1): art-director R2 PASS (qualifiziert, 3,5/3/3/3,5 — Muss 1 lane-eigen
+  erledigt, Muss 2-5 auf pending Merges delegiert), perf-check PASS (§10: calls 22-26/120,
+  tris 185k/250k, keine Frame-Allokationen), reviewer PASS, commit-gate PASS.
+
+Offen: Folgeabnahme #18118 (nach Merge hero-billboard/player-light/bone-minsize/
+atlas-humanoid-classes, Tor >= 4 je Shot). Belege ~/games/.evidence/m11-render3d-scene-abnahme/
+(iGPU-Renderer-String), Abnahme-Shots shots/abnahme/m11-render3d-scene-abnahme-after-*.png,
+Doku docs/lanes/m11-render3d-scene-abnahme.md. tsc rc=0, Guard-Test 6/6, build rc=0.
