@@ -1,0 +1,134 @@
+{
+  "url": "http://127.0.0.1:5436/?debug=1",
+  "scene": "run",
+  "commands": [
+    {
+      "call": "god",
+      "args": [
+        true
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "knight",
+        40
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "cultist",
+        60
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "skeleton",
+        80
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "imp",
+        100
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "witchling",
+        120
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "voidcaller",
+        140
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "ghoul",
+        160
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "banshee",
+        180
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "scarecrow",
+        200
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "wraith",
+        220
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "lich",
+        240
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "gargoyle",
+        260
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "harpy",
+        280
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "bogzombie",
+        300
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "golem",
+        320
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "abom",
+        340
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "knight",
+        360
+      ]
+    }
+  ],
+  "out": "shots/merge-m11-render3d-atlas-cell96-check-960.png",
+  "gif": null,
+  "jsErrors": []
+}

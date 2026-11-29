@@ -31739,10 +31739,16 @@
       "id": 19701,
       "title": "m11-render3d-atlas-cell96: Baseline Vorher-Messung (3072²)",
       "description": "[lane #18865] AC: scripts/m11-atlas-vram-probe.mjs einmal laufen lassen (Renderer RPL-S, kein SwiftShader), JSON+Screenshot nach ~/games/.evidence/m11-atlas-cell96/, Vorher-Wert (Atlas-Bytes) in Lane-Doku committet BEVOR sprites.ts geändert wird.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:23:17Z",
+          "by": "build",
+          "text": "doing → done: lane #18865, Merge f0306024"
+        }
+      ],
       "created": "2026-11-29T11:22:55Z",
-      "updated": "2026-11-29T11:22:55Z"
+      "updated": "2026-11-29T11:23:17Z"
     },
     {
       "id": 19702,
