@@ -23403,7 +23403,7 @@
       "id": 15832,
       "title": "m11-proto-atlas-512 K1: Atlas/Sampler auf 512² + Mipmaps (sprites.ts)",
       "description": "src/render3d/sprites.ts: Atlaszellen 128×128 (Sprite-Auflösung 128 Texel/m, Atlas 512², Dom-„512px Look“ 21:45Z), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter bleibt NearestFilter. Kein Umbau anderer Render-Teile (main.ts/post.ts gehören NICHT in diese Lane). AK: tsc rc=0, nur sprites.ts geändert, Sprite-Weltgrößen unverändert (TYPE_HEIGHT in billboards.ts unverändert).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T00:00:07Z",
@@ -23419,16 +23419,21 @@
           "at": "2026-11-29T00:09:17Z",
           "by": "build",
           "text": "review → review: sprites.ts: Atlas 512² (4×4 Zellen à 128², 128 Texel/m), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter=Nearest; 32²-Zeichnung nearest ×4 geblittet (Fix 2300c01a: x*UPSCALE); kein anderer Render-Teil angefasst; tsc rc=0. Commits 1047cd37 + 2300c01a."
+        },
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "review → done: Kontrolleur-PASS: reviewer PASS (Blit-Indizes korrekt, UV-Mathematik deckungsgleich, Scope sauber, tsc+build+2818 Tests grün). Commits 1047cd37 + 2300c01a. Follow-up Blit-Test: #15837."
         }
       ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-29T00:09:17Z"
+      "updated": "2026-11-29T00:13:53Z"
     },
     {
       "id": 15833,
       "title": "m11-proto-atlas-512 K2: Build + dist-Smoke (3 Stufen, 0 JS-Fehler)",
       "description": "npm run build rc=0, dist/render3d entsteht; dist-Smoke (Probe aus ~/tmp, kein scripts/**-Edit) schaltet alle 3 Stufen (A native/B 0.75/C 0.5) via __lf3d.setResolution ohne JS-Fehler; WebGL-Renderer-String mitgeschrieben. AK: JSON-Beleg in ~/games/.evidence/m11-proto-atlas-512/.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T00:04:18Z",
@@ -23439,25 +23444,35 @@
           "at": "2026-11-29T00:09:17Z",
           "by": "build",
           "text": "doing → review: Build rc=0, dist/render3d entsteht; dist-Smoke: Stufen A/B/C, 0 JS-Fehler, 60,7 FPS Host, iGPU-Renderer-String (Mesa Intel RPL-S). Beleg ~/games/.evidence/m11-proto-atlas-512/after-512-mipmaps.json. Commit 4d4670fb."
+        },
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "review → done: Kontrolleur-PASS: reviewer PASS (Beleg-JSON deckungsgleich, 0 JS-Fehler alle 3 Stufen, iGPU-Renderer). Commit 4d4670fb."
         }
       ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-29T00:09:17Z"
+      "updated": "2026-11-29T00:13:53Z"
     },
     {
       "id": 15834,
       "title": "m11-proto-atlas-512 K3: Vorher/Nachher-Belege Host (iGPU) + art-director",
       "description": "Vorher (128²/Nearest) und Nachher (512²/Mipmaps) je Host-Shot + Pixel-Rausch-Metrik + WebGL-Renderer-String; Belege nach ~/games/.evidence/m11-proto-atlas-512/. art-director vergleicht beide Shots (Ziel Note ≥ 4, Maßstab kommerziell auslieferbar). Hinweis: echte 512-px-Sprite-Inhalte kommen später aus m11-assets-*; diese Lane liefert Atlas-/Sampler-Infrastruktur.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T00:09:33Z",
           "by": "build",
           "text": "todo → doing: Vorher/Nachher-Belege stehen (~/games/.evidence/m11-proto-atlas-512/); art-director + reviewer laufen. Terrain-Rauschen unverändert (fremder Sampler) — Bedarf in requests.md gemeldet."
+        },
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "doing → done: Kontrolleur-PASS: art-director PASS (Note 3→4, Kanten/Minification/kein Zell-Bleeding) + reviewer PASS (Zahlen mit Belegen deckungsgleich). Terrain-Befund ehrlich dokumentiert, Hebel als #15838 + requests.md. Commit 8c2c7f37."
         }
       ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-29T00:09:33Z"
+      "updated": "2026-11-29T00:13:53Z"
     },
     {
       "id": 15835,
@@ -23478,10 +23493,16 @@
       "id": 15836,
       "title": "m11-proto-atlas-512 K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-proto-atlas-512.md (Ziel, Vorher/Nachher, Befunde, offene Punkte, Belegpfade) + .lane-done (5–10 Zeilen Summary + Messwerte) committen. git status --ignored vorher prüfen.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "todo → done: Kontrolleur-PASS: Lane-Doku final + .lane-done (5184f265). Lane abgeschlossen, K4 bleibt blocked (#15835)."
+        }
+      ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-28T23:59:59Z"
+      "updated": "2026-11-29T00:13:53Z"
     },
     {
       "id": 15837,
