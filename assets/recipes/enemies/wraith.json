@@ -1,0 +1,9 @@
+{
+ "name": "wraith",
+ "description": "A chibi-like marsh wraith ghost with a large head, a semi-transparent pale cold blue hooded cloak forming the whole body, the lower body is a single solid ghostly cloth tail instead of legs, the tail is short and rounded with no sharp fin or blade tips and is clearly part of the cloak, no feet and no toes anywhere, that still reads as a mid-stride walk with the cloth tail swinging forward and back, faint cold blue glow along the edges of the cloak, two large dark round eyes firmly anchored on the head model so they stay clearly visible from every angle including all side views, no feet, wispy cloth edges, every area one large smooth flat fill with absolutely no single-pixel speckle noise, dither only as small transition bands at color edges, saturated pale cold blue colors around hue 205 with three distinct shading tones, thick solid cloth folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, evenly lit without shadows, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
+}

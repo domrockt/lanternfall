@@ -1,0 +1,9 @@
+{
+ "name": "cultist",
+ "description": "A chibi-like hooded ritualist with a large head, short sturdy body and chunky boots, wearing a close-fitting rounded deep violet-purple cowl hugging the skull, the fabric ends at the neck, nothing of the hood extends more than 20 percent of head width away from the skull, in every side view the cowl opening turns with the head so the eye and the nose profile stay clearly visible with one dark readable eye, absolutely no cone, no pointed tip, no hat, a long heavy robe in rich saturated deep violet-purple that keeps a clear violet hue even in mid and shadow tones, with warm amber trim woven into the chest fabric as part of the dress, glowing amber sigil embroidered flat on the chest fabric, pale bluish-grey skin, color palette strictly violet-purple, navy, warm amber and pale bluish-grey skin tones, calm stern face fully visible and evenly lit without shadows, clean flat fabric colors with three distinct shading tones, large smooth flat shaded areas, dither only as small transition bands at color edges, thick solid fabric folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, no staff, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
+}

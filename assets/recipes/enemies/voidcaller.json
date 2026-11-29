@@ -1,0 +1,9 @@
+{
+ "name": "voidcaller",
+ "description": "A chibi-like hooded ritualist with a large head, short sturdy body and chunky boots, wearing a close-fitting rounded deep violet cowl hugging the skull, the fabric ends at the neck, nothing of the hood extends more than 20 percent of head width away from the skull, the hood opening widens toward the camera in the side views so the head turns slightly with the body and one big dark eye with a single pixel highlight stays visible in every frame including the 90 degree side views, a long heavy robe in rich violet with navy shadow tones and three distinct violet fabric shades from deep plum shadow through royal violet mid tone to bright lavender highlight, pale bluish-grey skin, a small glowing amber void sigil embroidered flat on the chest fabric with its own warm inner light, flat solid fabric fills with three distinct shading tones, large smooth flat shaded areas, dither only as narrow transition bands at color edges, thick solid fabric folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and clearly readable from every angle including side views with one visible dark eye, face evenly lit without shadows, no staff, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
+}
