@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19711,
+  "next": 19936,
   "cards": [
     {
       "id": 1,
@@ -31846,27 +31846,43 @@
       "id": 19709,
       "title": "m11-render3d-voidcaller-atlas-fix K3: Probe nachher (facing 3/7 sichtbar)",
       "description": "Abnahmekriterium: Probe rc=0 — Reihe 3 alle 4 Zellen alpha>0.5-Anteil > 0 und Reihe 3 bitgleich zu horizontally gespiegelter Reihe 1; Reihen 0-2 hash-identisch zu Vorher. Nachher-JSON + Kontaktbeleg (in-game Block-Shot mit WebGL-Renderer-String Mesa Intel RPL-S, kein SwiftShader) nach ~/games/.evidence/. Ein Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T11:41:54Z",
           "by": "build",
           "text": "todo → review: K3 Commit b1c88109: probe-nachher.json rc=0 (3 Checks PASS), in-game Block-29-Shot mit Renderer-String Mesa Intel RPL-S, pass=true, 0 JS-Fehler."
+        },
+        {
+          "at": "2026-11-29T11:53:48Z",
+          "by": "build",
+          "text": "Review läuft: reviewer prüft K3-Commit b1c88109 (probe-nachher.json rc=0, Renderer-Beleg)."
+        },
+        {
+          "at": "2026-11-29T11:54:59Z",
+          "by": "build",
+          "text": "review → done: review bestanden (reviewer-PASS): probe-nachher.json allPass=true (Reihe 3 sichtbar 4/4 Zellen, bitgleich zu flip(Reihe 1), Reihen 0-2 sha1-unverändert), Sichtbeleg pass=true mit Renderer Mesa Intel RPL-S (kein SwiftShader), Lane-Doku deckungsgleich. Commit b1c88109. Nit (nicht blockierend): checkSource zeigt auf probe-vorher statt probe-fix-vorher. lane #19709"
         }
       ],
       "created": "2026-11-29T11:35:22Z",
-      "updated": "2026-11-29T11:41:54Z"
+      "updated": "2026-11-29T11:54:59Z"
     },
     {
       "id": 19710,
       "title": "m11-render3d-voidcaller-atlas-fix K4: art-director-Sichtcheck + leer-Block-Sammelscan",
       "description": "Abnahmekriterium: art-director-Subagent prueft Kontaktbogen voidcaller facing 0/3/7 (PASS/FAIL im Lane-Doc); Probe-Skript --scan-all prueft alle 30 Atlas-Bloecke auf komplett leere Reihen — Sammelbefund in ~/games/.dispatch/requests.md falls weitere leer; Lane-Doku mit Vorher/Nachher-Zahlen, .lane-done. Ein Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:53:48Z",
+          "by": "build",
+          "text": "todo → doing: K4 Start: Sammelscan lief bereits (Pause-Snapshot, 0 Funde), art-director-Sichtcheck Kontaktbogen ausstehend. lane #19710"
+        }
+      ],
       "created": "2026-11-29T11:35:22Z",
-      "updated": "2026-11-29T11:35:22Z"
+      "updated": "2026-11-29T11:53:48Z"
     }
   ]
 }

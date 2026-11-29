@@ -45,9 +45,20 @@ Sichtbeleg in-Szene: `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/block2
 **WebGL-Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, rendererValid=true, kein SwiftShader**,
 Beleg-JSON `probe-blocks-29-29.json`, pass=true).
 
+Reviewer-Check K3: **PASS** (Belege oben, Commit-Scope sauber: nur Lane-Doku + Board). Nit, nicht blockierend:
+`probe-nachher.json` nennt als `checkSource` die `probe-vorher.json` statt `probe-fix-vorher.json` —
+in den Belegen widerspruchsfrei (Reihen-0–2-Sha1s passen), ohne Auswirkung.
+
 ## K4 — art-director-Sichtcheck + Sammelscan (#19710)
 
-- art-director-Subagent: Kontaktbogen facing 0/3/7 → Urteil hier eingetragen.
+- art-director-Subagent: Kontaktbogen facing 0/3/7 → **PASS, Note 4,5** (auslieferungsreif).
+  - Kontaktbogen `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/voidcaller-kontakt-f0-f3-f7-4x.png`:
+    12 Zellen alle belegt/fullyständig, facing 3/7 sauber gespiegelt (Kapuzenschattierung, Hände, Gesichtssaum plausibel),
+    keine leeren/schwarzen Zellen, keine Doppelkonturen.
+  - Pixelverifikation gegen Worktree-Atlas: Reihe 3 = flip(Reihe 1) geometrisch exakt, Maximaldifferenz 1/255 pro Kanal
+    (Rundung, für Alpha-Test-Billboards irrelevant), kein Versatz; Reihen 0–2 unangetastet; Palette eingehalten
+    (Roben-Rampe nightDeep/night/nightMid/nightSlate aus src/palette.ts); sheet.json-Herleitung konsistent.
+  - In-Szene block29 (300 Instanzen): Voidcaller als klare Silhouetten erkennbar, Lesbarkeit im Chaos gut.
 - `--scan-all` über alle `public/v2/enemies/*/atlas.png` (leere Reihen): **0 Funde** — kein weiterer
   Block/Typ mit komplett leerer Reihe (Beleg `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/scan-all-atlanten.json`).
   → **kein Sammelbefund** in `/home/ai/games/.dispatch/requests.md` nötig (Voidcaller war der einzige Fall).
