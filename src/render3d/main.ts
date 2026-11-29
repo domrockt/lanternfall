@@ -7,7 +7,7 @@
  *
  * K2 (m11-render3d-sim-bind): Quellen-Injektion — `createRenderer({ simSource })`
  * nimmt eine SimSource; ohne Injektion bleibt die Mock-Quelle Fallback mit
- * deutlichem Status-Flag („sim MOCK (fallback)“ im lf3d-status + __lf3d.simSource).
+ * deutlichem Status-Flag („sim MOCK (debug)“ im lf3d-status + __lf3d.simSource).
  * K3 bindet die echte Sim-Kette (src/sim/*) über src/render3d/simSource.ts an.
  *
  * K1 (m11-proto-sight): Weltfeld + Boden/Wasser/Stimmung aus m11-world-ground-mood
