@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21107,
+  "next": 21375,
   "cards": [
     {
       "id": 1,
@@ -35195,6 +35195,70 @@
       ],
       "created": "2026-11-29T14:33:40Z",
       "updated": "2026-11-29T14:45:11Z"
+    },
+    {
+      "id": 21371,
+      "title": "m11-render3d-evo-shape-form K1: Vorher-Probe — Shape-Kennzahl, 6 Evo radial (Baseline)",
+      "description": "Probe scripts/m11-evo-shape-probe.mjs rendert alle 6 Evo-Signaturen im Zielszene-Harness; Shape-Kennzahl je Evo (radial/azimutal, normalisiert, paarmalige Distanz). Abnahme: alle 6 zeigen dieselbe radiale Grundform (paarmalige Distanz < Schwelle 0.20 ausser Farbe). JSON nach ~/games/.evidence/m11-render3d-evo-shape-form/. AE: vorher-JSON committed, Schwelle fixiert.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T15:27:06Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Vorher-Probe scripts/m11-evo-shape-probe.mjs (Shape-Kennzahl radial/azimutal), Baseline-Beweis 'alle 6 radial'."
+        },
+        {
+          "at": "2026-11-29T15:28:59Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit d01e49ec): Probe gebaut, Vorher-JSON+Stills/Crops in ~/games/.evidence/m11-render3d-evo-shape-form/. Befund: alle 6 Evo radiale Grundform (pairMinDist 0.0137, anisotropy 1.10-1.40), Gate 0.20 klar verfehlt = Ausgangslage belegt. Renderer Mesa Intel iGPU (RPL-S), 0 JS-Fehler."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:28:59Z"
+    },
+    {
+      "id": 21372,
+      "title": "m11-render3d-evo-shape-form K2: Form-Darstellung — Rezept-Shape ins 3D-Quad (weaponsVfx.ts + fx.ts)",
+      "description": "Signaturform aus dem Evo-Rezept konsumieren (kein neuer Rezept-Pfad): Form-Code + Variante je Evo in weaponsVfx.ts (aus shape/palette[0] von EVOLUTION_SIGNATURES), Quad-Glow-Pfad um form-abhaengige Shader-Maske erweitert (fx.ts: ring/beam/splitter/cloud/wisp). TTL/Balance-Zahlen unveraendert. AE: tsc gruens, gepinnte FX-Tests gruen, 6 Form-Codes je Evo unterschiedlich.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T15:28:59Z",
+          "by": "build",
+          "text": "todo → doing: K2: Form-Codes aus Evo-Rezept (weaponsVfx.ts) + form-abhaengige Shader-Maske (fx.ts Quad-Frag)."
+        },
+        {
+          "at": "2026-11-29T15:32:42Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 179efa37): weaponsVfx.ts WEAPON_VFX_FORM/evoForm (Rezept-Konsum ohne neuen Pfad) + fx.ts form-abhaengige Shader-Maske (6 Formen, radial bitgleich fuer Pins), iMeta vec4. tsc rc=0; 45 Tests (weapon-vfx/fx-cap/zielbild/ambient-life) + 17 (m25/glow-punktlicht) gruen."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:32:42Z"
+    },
+    {
+      "id": 21373,
+      "title": "m11-render3d-evo-shape-form K3: tests/render3d-evo-shape.test.ts",
+      "description": "6/6 Evo liefern unterscheidbare Shape-Kennzahlen (paarmalige Distanz > Schwelle via TS-Maskenmodell), Form folgt dem Rezept (shape->Form-Mapping), kein Off-Palette (Farben/Intensitaet/TTL unverändert gepinnt). AE: neue Testdatei gruen, npm test gruen.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T15:32:42Z",
+          "by": "build",
+          "text": "todo → doing: K3: tests/render3d-evo-shape.test.ts — 6/6 paarweise > 0.20 via quadGlowMask, Rezept-Mapping, Off-Palette-Pins."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:32:42Z"
+    },
+    {
+      "id": 21374,
+      "title": "m11-render3d-evo-shape-form K4: Nachher-Probe + Abnahme-Shots + Doku + .lane-done",
+      "description": "Probe-JSON nachher (6/6 paarweise unterscheidbar > Schwelle), 6 Shots shots/abnahme/m11-evo-shape-*.png, art-director-Sichtpruefung >= 4/5, docs/lanes/m11-render3d-evo-shape-form.md, .lane-done. AE: Gates PASS, art-director Note >= 4/5.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:26:41Z"
     }
   ]
 }

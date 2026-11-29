@@ -379,15 +379,17 @@ float glowMask(vec2 p, float form, float variant) {
     return spoke * 0.95 + core * 0.45;
   }
   if (form < 4.5) {
-    // Asymmetrische Eiswolke: 5 Blobs (Offsets wie 2D-Signatur, gen-fx.ts).
+    // Asymmetrische Eiswolke: Cluster aus 5 ungleichen Blobs (2D-Signatur,
+    // gen-fx.ts — der kleine Kern-Blob dominiert bewusst NICHT, sonst liest
+    // die Wolke wieder radial; Vorher-Befund K1).
     float m = 0.0;
-    m += 1.0 - maskSmoothstep(0.110, 0.440, distance(p, vec2(-0.34, -0.17)));
-    m += 1.0 - maskSmoothstep(0.095, 0.380, distance(p, vec2(0.30, -0.26)));
-    m += 1.0 - maskSmoothstep(0.105, 0.420, distance(p, vec2(0.42, 0.21)));
-    m += 1.0 - maskSmoothstep(0.098, 0.390, distance(p, vec2(-0.17, 0.34)));
-    m += 1.0 - maskSmoothstep(0.120, 0.480, distance(p, vec2(0.0, 0.0)));
+    m += 1.0 - maskSmoothstep(0.100, 0.400, distance(p, vec2(-0.38, -0.22)));
+    m += 1.0 - maskSmoothstep(0.090, 0.360, distance(p, vec2(0.32, -0.30)));
+    m += 1.0 - maskSmoothstep(0.100, 0.400, distance(p, vec2(0.44, 0.24)));
+    m += 1.0 - maskSmoothstep(0.085, 0.340, distance(p, vec2(-0.20, 0.38)));
+    m += 1.0 - maskSmoothstep(0.075, 0.300, distance(p, vec2(0.02, 0.02)));
     float glow = max(0.0, 1.0 - d); glow *= glow;
-    return min(1.15, m * 0.42 + glow * 0.25);
+    return min(1.15, m * 0.42 + glow * 0.12);
   }
   // Aufsteigender Geist-Wisp: schmaler Kern (Sway), Schweif nach unten.
   float wob = 0.08 * sin(p.y * 5.0 + variant * 1.1);
@@ -490,14 +492,17 @@ export function quadGlowMask(u: number, v: number, form: number, variant: number
     return spoke * 0.95 + core * 0.45;
   }
   if (form < 4.5) {
+    // Asymmetrische Eiswolke: Cluster aus 5 ungleichen Blobs (2D-Signatur,
+    // gen-fx.ts — der kleine Kern-Blob dominiert bewusst NICHT, sonst liest
+    // die Wolke wieder radial; Vorher-Befund K1).
     const blobs: ReadonlyArray<readonly [number, number, number]> = [
-      [-0.34, -0.17, 0.44], [0.3, -0.26, 0.38], [0.42, 0.21, 0.42],
-      [-0.17, 0.34, 0.39], [0.0, 0.0, 0.48],
+      [-0.38, -0.22, 0.4], [0.32, -0.3, 0.36], [0.44, 0.24, 0.4],
+      [-0.2, 0.38, 0.34], [0.02, 0.02, 0.3],
     ];
     let m = 0;
     for (const [bx, by, br] of blobs) m += 1 - maskSstep(br * 0.25, br, Math.hypot(u - bx, v - by));
     const glow = Math.max(0, 1 - d) ** 2;
-    return Math.min(1.15, m * 0.42 + glow * 0.25);
+    return Math.min(1.15, m * 0.42 + glow * 0.12);
   }
   const wob = 0.08 * Math.sin(v * 5 + variant * 1.1);
   const core = (1 - maskSstep(0.06, 0.28, Math.abs(u + wob * v)))
