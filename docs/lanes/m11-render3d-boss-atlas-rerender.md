@@ -113,3 +113,36 @@ Brücken (moor_queen 0,14 MB, bell_golem 0,29 MB, coven-Root 0,42 MB) unverände
 Budget-Referenz: **512 MB Gesamt-VRAM (Leitfaden)** — 30 MB Boss-Texturen sind davon ~5,9 %;
 APK-Größe ist kein Kapp-Grund (Wünsche 14:10Z), KTX2/ASTC bleibt der VRAM-begründete Hebel
 (laufende Lane m11-render3d-atlas-compress, nicht berührt).
+
+## K4 — Test + Probe-Shots (#21398)
+
+`tests/render3d-boss-atlas-cell.test.ts` (neu, gepinnt):
+- CELL_PX = 128, forgeManifest Zelle/8×8/64 Frames/Atlas 1024², Manifest valide, Band-Regel
+  (WORLD_HEIGHT_M 2,4–3,0 m) unangetastet.
+- Zell-Ursprünge: Zelle (dir d, frame f) bei (f·128, d·128) im 1024²-Atlas, uvCell·atlasW = 128.
+- Anzeige-Mathe: Faktor quad/cell aus K1-pcts — 720p 0,86–1,08 (Varianz kleiner als bei 96,
+  belegt), 1600p 1,92–2,39 nearest (Bruchteil bleibt quellenbedingt, kein Sub-Pixel-Blending).
+- Nearest-Pin: `tex.magFilter = THREE.NearestFilter` im Ladepfad.
+- Disk-Pins: Forge-Bosse + coven-ForgeParts 1024²/512², cellPx 128, Brücken unangetastet
+  (moor_queen 112, bell_golem 160), VRAM 2,81 → 5,00 MB je Boss, Forge-Pfad 30 MB ≤ 512 MB.
+
+Probe (scripts/m11-boss-atlas-rerender-probe.mjs probe): je Boss Screenshots 1280×720 UND
+2560×1600, renderer.info, Textur-MB. **Beleg:** `~/games/.evidence/m11-render3d-boss-atlas-rerender/
+probe-*.png` + `probe-budget.json` — Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)` (iGPU-Pflicht erfüllt, kein SwiftShader), **0 JS-Fehler**, Draw Calls je
+Einzel-Boss-Sicht 4–6 (≤ 6-Vertrag).
+
+Kontaktbögen vorher/nachher: `kontakt-<name>-vorher96-nachher128.png` (Zeile 1 = 96-px-Atlas
+4×, Zeile 2 = 128-px-Atlas 3×, gleiche Anzeigegröße).
+
+**art-director-Stichprobe:** folgt mit finalen Atlanten (siehe offen: pale_shepherd-Retry +
+Re-Post-Bitte Identitätsfarben).
+
+### Offen zum Lane-Ende
+1. pale_shepherd: Retry 8e6a in Queue (hinter fremden Jobs); bei erneutem NOT_ANIMATED =
+   Versuch 3 mit neuem Hebel (Rezept: Beine sichtbar laut Forge-Fehlermeldung) — sonst bleibt
+   der Fallback-Build aus dem alten PASS-Sheet (6711).
+2. Identitätsfarben: Re-Post-Bitte an claude (requests.md 16:2xZ) — gedeckte Marron-Töne
+   rasten im 32-Farben-Snap auf Slate; pin_colors Karmesin würde das vor dem Snap ziehen.
+   Fallback, falls kein Re-Post: lokaler Farb-Pull im Build-Skript (deterministisch, getestet).
+3. moor_queen: v1-Bridge bleibt; claude-Antwort zum Rig-Hebel ausstehend.
