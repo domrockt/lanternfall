@@ -88,3 +88,29 @@ Truhe-Position, rc=0. Belege nach
 `~/games/.evidence/m11-render3d-pickups-herz-producer/`, Abnahme-Shot in git
 unter `shots/abnahme/` und hier verlinkt. Renderer-Pflicht: WebGL-Renderer-
 String im Beleg (gültig = Mesa Intel iGPU, KEIN SwiftShader).
+
+**Ergebnis (PASS, rc=0, probe.json):**
+- Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  — gültig (kein SwiftShader/llvmpipe).
+- 0 JS-Fehler (pageerror/console.error).
+- CHEST-Tick: genau 1 Herz, Position [49,29] — Truhe [51,29] minus 2 px
+  Magnetzug des ersten Ticks (radius/0,4 s · dt ≈ 2,02 px, K3-Sog-Kompatibili-
+  tät sichtbar im Positions-Nachweis).
+- BOSS-Tick: 2 Herzen — Boss-Spawnposition [160,-38] exakt.
+- Ende: Herz gesammelt (`heartsCollected=1`, `mesh.count = active = 1`,
+  PARK intakt — keine Leichen-Instanzen).
+- Tore: renderer/errors/chestHeart/bossHeart/collected/parkIntact alle PASS.
+- Build + Suite: `npm run build` rc=0; `npx vitest run` 3670 Tests, 0 FAIL.
+
+Belege:
+- `~/games/.evidence/m11-render3d-pickups-herz-producer/probe.json` + `series.json`
+  + `m11-herz-producer-chest-heart.png` (Sichtprüfung 2× nearest).
+- Abnahme in git: `shots/abnahme/m11-herz-producer-chest-heart.png`
+  (Herz-Laterne über dem Truhe-Marker, Spieler-Marker im Anlauf, Boss-Marker fern).
+
+## Abschluss
+
+Alle 4 Karten (#19370–#19373) erledigt und committet. Offene Punkte: keiner
+aus dieser Lane; der bestehende Bedarf „Elite-aux-Bit am DEATH-Event“ bleibt
+bei der gems-bind-Lane dokumentiert (berührt auch ein mögliches Herz am
+BOSS-TOD — aktuell bindet BOSS an den Spawn, siehe K1).
