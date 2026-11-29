@@ -125,8 +125,28 @@ Commit c3a13170. tsc + 77 Pin-Tests (6 Dateien) grün.
   sat 1.10–1.25 sättigt (0.083–0.0844): die Kern-SELEKTION (Top-25 %-Diff-Gewicht über dem
   neuen Kristall-Maskenbild) ist der Engpass. Eine höhere sat-Einstellung bringt messbar
   nichts und würde Übersättigung riskieren — sat 1.10 ist verbindlich.
-- **Kontaktbogen:** shots/abnahme/m11-fx-kern-sat-kontaktbogen.png (vorher/nachher, 2×
-  nearest) + Einzels je Signatur. art-director-Urteil: *(wird ergänzt)*
+## Abschluss (2026-11-29, Abschlussbudget)
+
+Alle 4 Karten committed: #22398 (K1 Vorher, 118917f1) · #22399 (K2 Tint, c3a13170) ·
+#22400 (K3 Kristall+Hue, 81ea8fec) · #22401 (K4 Test+Nachher+Kontaktbogen, 8538dc21).
+
+**Offene Punkte (dokumentiert, nicht nachgebaut):**
+- **art-director-Endurteil (Kontaktbogen + Einzels): PASS — je Signatur 4/5** (Ziel ≥ 4/5
+  erfüllt, „muss neu: nichts“). frost: kühler/pale-blau erkennbar, dezent, keine Übersättigung.
+  eternal_winter: liest sich als Glas/Eis-Kristall, keine Blasen mehr, Facettenlicht stimmig.
+  soul_beacon: Grünstich eliminiert (AD-Crop-Lesung 159.8° → 187.7°; Probe 188.3°/189.3°, im
+  Korridor). Rangfolge intakt (ember bleibt kräftigstes Zeichen, Werte stabil; das Probe-`pass:
+  false` stammt ausschließlich von den 4 bekannten Fremd-lights.ts-Shaderfehlern). Optionale
+  Nachbesserungen (KEIN Blocker, Folge-Karte): ew-Kristallmaske schlanker (~1:4 statt ~1:2.5 —
+  Nadeln statt Platten-Reading), soul Tint-Sat +1–2 %, frost +2–3 % — jeweils erst im
+  Bewegtbild prüfen, nicht am Still nachdrehen.
+- Reviewer-Check über den Lane-Diff wurde parallel angestoßen; Befunde falls vorhanden in
+  der Karten-Notiz #22401.
+- ew-Kern-Sat-Kennzahl sättigt sich (Sweep-Beleg) — eine Kennzahl-Verbesserung bräuchte einen
+  selektionsstabilen Kern-Metrikanalog (z. B. chroma-gewichtetes Mittel statt Top-25-%-Diff),
+  bewusst NICHT in dieser Lane geändert (Instrument bleibt mit der Vorgänger-Lane vergleichbar).
+
+.lane-done gesetzt — Scheduler-Merge kann übernehmen.
 - **Build/Suite:** `npm run build` rc=0 (log ~/tmp/m11-fx-kern-sat-build.log); `npm test`
   4196 grün, 7 Fails in 5 FREMDEN Dateien — identisch am Basis-Commit d4aaacff reproduziert
   (GLB-Fetch-Server, Wind-Hash-Toleranz, 10-min-Kantenlauf) → pre-existing, keine Regression
