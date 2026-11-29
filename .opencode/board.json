@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19262,
+  "next": 19266,
   "cards": [
     {
       "id": 1,
@@ -31055,6 +31055,96 @@
       "title": "m11-render3d-water-mondpfad K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-water-mondpfad.md fertig (Befunde, Parameter, Messwerte, offene Punkte), git status --ignored aufraeumen, .lane-done (5-10 Zeilen Zusammenfassung + Werte) committen. AK: Doku committet, .lane-done im Worktree-Root, nur eigene Dateien geaendert.",
       "id": 19261
+    },
+    {
+      "id": 19262,
+      "title": "m11-render3d-fx-cap-500 K1: Chaos-Messlauf (Quad-/Ring-Nutzung + Draw-Kosten, JSON)",
+      "description": "Probe scripts/m11-fx-cap-probe.mjs auf dem echten render3d-Entry (?sim=bind&probe=1): Minute-25-Chaos-Ereignislast am Vertragsrand des echten Fx-Rings (HIT/DEATH deterministisch um den Spieler, 500-Gegner-Dichte). Misst je Frame liveQuads/liveRings, dropped, consumed/s, Draw-Calls/Triangles-Delta (FX an vs. aus), fxJsMs. JSON nach ~/games/.evidence/m11-render3d-fx-cap-500/. Akzeptanz: rc=0, JSON mit Vorher-Werten, Renderer-String != SwiftShader.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:51:14Z",
+          "by": "build",
+          "text": "doing → review: K1 Chaos-Messlauf: Probe rc=0/pass=true (Renderer Mesa Intel RPL-S, 0 JS-Fehler), Vorher-JSON ~/games/.evidence/m11-render3d-fx-cap-500/fx-cap-before.json — liveQuads 128/128 gesaettigt, consumed 2408/s, FX-Delta 2 DC/258 Tris. Commit 55db80e6."
+        },
+        {
+          "at": "2026-11-29T10:26:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #19079, Merge branch m11-render3d-fx-cap-500"
+        }
+      ],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T09:51:14Z"
+    },
+    {
+      "id": 19263,
+      "title": "m11-render3d-fx-cap-500 K2: Cap/LOD in fx.ts (fern duennen, harte konfigurierbare Grenzen, deterministisch)",
+      "description": "Entfernungs-LOD (ferne Quads/Ringe zuerst duennen, Schwellen konfigurierbar via FxLayerOptions) + Nutzungs-Cap (harte Obergrenze lebender Instanzen, ueber Cap: fernste zuerst, deterministisch ohne RNG/Alloc, Reihenfolge stabil). tests/render3d-fx-cap.test.ts mit >= 3 Pins (Cap deterministisch bitgleich bei 2 Laeufen, Reihenfolge stabil, LOD-Abstand greift, Options-Override). Keine Balance-Aenderung, nur src/render3d/fx.ts.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:51:14Z",
+          "by": "build",
+          "text": "backlog → doing: Implementierung Entfernungs-LOD + Nutzungs-Cap in src/render3d/fx.ts (Datei-Claim dieser Lane)."
+        },
+        {
+          "at": "2026-11-29T10:00:54Z",
+          "by": "build",
+          "text": "doing → review: K2: LOD 9..18 m + Cap 64/128 Quads, 12/16 Ringe, deterministisch (Distanzbaender + Slot-Index), Options-Override. 10 Pins gruen, fx-layer/weapon-vfx-Vertraege 42/42, Build gruen. Einziges npm-test-Fail (bog-rat-toad-proc) vorexistent/fremd (stash-Verifikation). Commit 023c2b03."
+        },
+        {
+          "at": "2026-11-29T10:26:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #19080, Merge branch m11-render3d-fx-cap-500"
+        }
+      ],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T10:00:54Z"
+    },
+    {
+      "id": 19264,
+      "title": "m11-render3d-fx-cap-500 K3: Nachher-Messung + Lesbarkeit-Shots (-30% oder Nutzung im Cap)",
+      "description": "Gleiche Probe gegen den Fix-Build: Nutzung im Cap bzw. >= 30% Senkung der Proxy-Kosten (liveQuads/Triangles/Overdraw-Proxy). 2 Chaos-Shots (vor/nach, gleiche Szenario-Last) nach shots/abnahme/ und ~/games/.evidence/. 0 JS-Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:00:54Z",
+          "by": "build",
+          "text": "backlog → doing: Nachher-Messung mit gleicher Probe gegen den Fix-Build + Chaos-Shots."
+        },
+        {
+          "at": "2026-11-29T10:11:44Z",
+          "by": "build",
+          "text": "doing → review: K3: Nachher-Messung — gerenderte Quads 64/64 im Cap (vorher 128), FX-Triangles -49,6% (258→130), DC-Delta 2 konstant, fx.update avg +0,014 ms. Freeze-Burst-Vor/Nach-Shots belegen Cap-Wirkung sichtbar (ferne Haelfte genuened). Commit 5e670bc6."
+        },
+        {
+          "at": "2026-11-29T10:26:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #19081, Merge branch m11-render3d-fx-cap-500"
+        }
+      ],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T10:11:44Z"
+    },
+    {
+      "id": 19265,
+      "title": "m11-render3d-fx-cap-500 K4: Belege + art-director-Urteil + Lane-Doku + .lane-done",
+      "description": "Vor/Nach-JSON + Shots in docs/lanes/m11-render3d-fx-cap-500.md referenzieren; art-director bewertet Lesbarkeit im Chaos (Ziel >= 4/5). GAME.md unberuehrt. .lane-done mit Zusammenfassung + Messwerten.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:11:44Z",
+          "by": "build",
+          "text": "backlog → doing: art-director-Urteil + Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-29T10:26:52+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #19265, Merge branch m11-render3d-fx-cap-500 (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T10:11:44Z"
     }
   ]
 }
