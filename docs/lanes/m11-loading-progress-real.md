@@ -76,6 +76,15 @@ optionale Felder + neue Exporte):
   der Balken folgt `tracker.onTaskProgress(idx, 1)` statt `idx/tasks.length`;
   `renderChromeProgress()` klemmt auf 0..1. Neuer gemeinsamer Chrome-Anker
   `drawLoadingChrome()`/`renderChromeProgress()` (aus m10-loadscreen-continuity).
+- **Fix nach Reviewer-FAIL Runde 1 (Commit cd9113a5):** der done-Bericht stand
+  NACH `this.idx++` — Task 0 wurde nie gemeldet, der letzte Bericht (idx = N)
+  ging ins Leere (Endstand 1 − w₀ ≈ 99 %, nie exakt 100 %) und der gpu-warmup-
+  Task galt schon als done, bevor er seine echten Zwischenfracs meldete (die
+  der Tracker dann als No-op verschluckte). Bericht läuft jetzt VOR dem
+  Inkrement; Regressionstest in tests/loading-progress.test.ts sichert das
+  Muster ab (inkl. Gegenprobe, die das Bug-Muster als <1.0 fängt) plus
+  Quelltext-Reihenfolge-Check. Zusätzlich Reviewer-N1: `barFill.clear()`
+  vor dem Fill (keine akkumulierenden Graphics-Kommandos).
 - `src/scenes/Boot.ts`: die Vor-Phase (WAV-Preload) füllt denselben
   Progress-Slot mit dem echten Phaser-Loader-Fortschritt (`loader.progress`),
   danach übernimmt die Ladeszene — identische Anker, kein Stil-Sprung.
@@ -95,12 +104,13 @@ Verdrahtung (Zwischenfracs fluessen gewichtet ein).
 Belege in `shots/abnahme/m11-loading-progress-real-{early,mid,done}.png`
 (960×540, Seed 123, ein Lauf; RAW + JSON in `~/games/.evidence/m11-loading-progress-real/`):
 
-- **früh: 64 %** — direkt nach Warmup-Task 1/53. Der erste Task (chars) trägt
-  ~64 % Gewicht (Reihenfolge nach Sichtbarkeit), 64 % ist damit der früheste
-  sichtbar unterschiedliche Ladeszene-Zustand — konsistent über 4 Läufe
-  (CDP-Screencast und Screenshot-Polls zeigten alle als ersten Frame 63–64 %).
-- **mittel: 84 %** (nach Task 30/53), **fertig: 99 %** (alle 53 Tasks done,
-  Balken fast komplett).
+- **früh: 65 %** — direkt nach Warmup-Task 1/53. Der zweite Task (chars) trägt
+  ~65 % Gewicht (Reihenfolge nach Sichtbarkeit), 65 % ist damit der früheste
+  sichtbar unterschiedliche Ladeszene-Zustand — konsistent über 5 Läufe
+  (CDP-Screencast und Screenshot-Polls zeigten alle als ersten Frame 63–65 %).
+- **mittel: 85 %** (nach Task 30/53), **fertig: 100 %** (alle 53 Tasks done,
+  Balken komplett voll — erst durch den K3-Fix Reviewer-FAIL R1 erreicht der
+  Balken exakt 100 %, vorher Endstand 99 %). Übergang zum Titel sichtbar sauber.
 - **Boot-Vorphase: „LADE MOOR“ 0 % → 100 %** (WAV-Loader-Progress, gleicher
   Chrome) — Beleg-JPGs in `.evidence/`.
 - Boot-Pfad: **0 JS-Fehler** in allen Aufnahme-Läufen (pageerror + console.error).
