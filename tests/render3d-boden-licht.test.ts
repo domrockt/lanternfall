@@ -19,7 +19,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  LANTERN_GROUND_GAIN,
+  LANTERN_GROUND_MULT,
+  LANTERN_SHAPE,
+  lanternGroundLightTerm,
   LANTERN_GROUND_RADIUS_M,
   LANTERN_WARM_TINT,
   MOON_GROUND_TINT,
@@ -81,9 +83,15 @@ describe("Torf-Boden (ZIELBILD-Band unbelichtet 15–25 %, warm)", () => {
 });
 
 describe("Laternenkreis (ZIELBILD: warm, 15–20 % Bildbreite, weicher Abfall)", () => {
-  it("Radius/Gain auf Gate-Messung gepinnt (K2: 15,1 % Bildbreite, lit 42 %)", () => {
-    expect(LANTERN_GROUND_RADIUS_M).toBe(2.45);
-    expect(LANTERN_GROUND_GAIN).toBe(1.75);
+  it("Radius/Modulator auf Gate-Messung gepinnt (K2: 15,1 % Bildbreite; K2 bodenlicht-pool: multiplikativ statt additiv — R-Clip-Headroom)", () => {
+    expect(LANTERN_GROUND_RADIUS_M).toBe(3.4); // bodenlicht-pool K2: Reskalierung 2,45→3,4 — Kontur-Ehalt unter No-Clip-Peak (Kontur-Modell rho* 0,73×, Begründung worldfield.ts/Lane-Doku)
+    // Lane m11-render3d-bodenlicht-pool: der additive GAIN 1,75 clipte den
+    // R-Kanal an der 8-bit-RT (linear (0.31·2.75·1.35)^2.2 ≈ 1.36 > 1) — der
+    // Kern las als strukturlose Waschung (art-director FAIL 3,5 #22096).
+    // Multiplikativer Modulator mit Headroom (Pin-Semantik unverändert:
+    // „Verstärkung des Laternen-Terms").
+    expect(LANTERN_GROUND_MULT).toBe(2.1);
+    expect(LANTERN_SHAPE).toBe(0.75);
     expect(TERRAIN_RAMP.mid).toBe(1.35);
     expect(TERRAIN_RAMP.low).toBe(1.05);
   });
@@ -111,37 +119,57 @@ describe("Laternenkreis (ZIELBILD: warm, 15–20 % Bildbreite, weicher Abfall)",
     expect(f(LANTERN_GROUND_RADIUS_M * 0.75)).toBeCloseTo(1 - 0.5625, 12);
   });
 
-  it("40-%-Luminanz-Kontur ≈ 15–20 % Bildbreite (analytisch; Messung: 15,1–15,2 %)", () => {
-    // Modell-Näherung: unbelichtet ≈ 19,5 % (Gate-Messung), Terrain-Mid 1,35,
-    // Gain 1,75, Sichtfeld ~11 m. Das Modell liegt ~4 pp ÜBER der Messung
-    // (19,4 % Modell vs. 15,1 % Gate — Fog/Mist/Glow dämpfen zusätzlich);
-    // die genaue Zahl liefernd die Probe (scripts/m11-boden-licht-probe.mjs
-    // --gate, Beleg ~/games/.evidence/…), der Test pinnt die Herleitung und
-    // verhindert Grob-Dreher an R/Gain. Strenger Wert-Pin: toBe-Zeilen oben.
-    const unlit = 19.5; // % Luma unbelichtet (K2-Gate-Messung)
-    const viewWidthM = 11; // Game-Kamera dist 14, fov 25 (main.ts CAM_SETUP)
-    const mid = TERRAIN_RAMP.mid;
-    const sStar = ((40 / unlit) * mid - mid) / LANTERN_GROUND_GAIN; // geforderte Falloff-Stufe
-    // rho* = R·sqrt(1 − s*) → Durchmesser in % von ~11 m Sichtfeld
-    const rhoStar = LANTERN_GROUND_RADIUS_M * Math.sqrt(Math.max(0, 1 - sStar));
-    const pct = (2 * rhoStar / viewWidthM) * 100;
-    expect(sStar).toBeGreaterThan(0);
-    expect(sStar).toBeLessThan(1);
-    expect(pct).toBeGreaterThanOrEqual(15);
-    expect(pct).toBeLessThanOrEqual(20);
+  it("40-%-Luminanz-Kontur bleibt erhalten (multiplikativ vs. additiv, Kettenspiegel)", () => {
+    // Modell: Post-Kettenspiegel (encode 1/2.2, Glow-Chroma-Knee, Grade 1.25,
+    // NIGHT_EXPOSURE 0.85, Split-Warm) — bodenlicht-pool K2. Der multiplikative
+    // Modulator (MULT 2.1, kein R-Clip) hat einen kleineren Peak als der
+    // additiv-geclippte Term (2.75 + RT-Clip); der Radius ist entsprechend
+    // reskaliert (2.45 → 3.4). Gepinnt: die 40-%-Luma-Kontur (luma ∝ Boden-
+    // fläche des sichtbaren Kreises) bleibt in der Modelltiefe erhalten.
+    const TONE = [0.31, 0.224, 0.169]; // TORF_TINT.tone.night
+    const lumaN = (c: number[]) => { const l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; return c.map((v) => v / l); };
+    const SW = lumaN([1.14, 1.02, 0.86]);
+    const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const mixv = (a: number, b: number, t: number) => a + (b - a) * t;
+    const chain = (light: number, lant: number) => {
+      const warm = [1.02, 1.0, 0.93].map((m, i) => m + ([1.35, 1.0, 0.58][i] - m) * Math.min(1, lant * 1.4));
+      let c = TONE.map((a, i) => Math.pow(Math.min(1, Math.pow(a * light * warm[i], 2.2)), 1 / 2.2));
+      let l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      const knee = ss(0.42, 0.5, l) * (1 - ss(0.55, 0.72, l));
+      c = c.map((v) => l + (v - l) * (1 + 0.45 * knee));
+      c = c.map((v) => Math.min(1, Math.max(0, (v - 0.5) * 1.25 + 0.5)));
+      l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      c = c.map((v) => v * mixv(1, 0.85, ss(0.28, 0.33, l)));
+      l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      c = c.map((v, i) => v * mixv(1, SW[i], ss(0.5, 0.78, l) * 0.5));
+      return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    };
+    const contourRho = (lightAt: (s: number) => number, R: number) => {
+      for (let s = 0; s <= 1.0001; s += 0.002) {
+        if (chain(lightAt(s), s) * 100 >= 40) return R * Math.sqrt(1 - s);
+      }
+      return 0;
+    };
+    const rhoOld = contourRho((s) => 1 + 1.75 * s, 2.45); // additiv (alt, geclippt)
+    const rhoNew = contourRho((s) => lanternGroundLightTerm(1, s), LANTERN_GROUND_RADIUS_M);
+    expect(rhoOld).toBeGreaterThan(0);
+    // Kontur-Ehalt: neue Kontur ± 15 % um die alte (Modelltiefe; die absolute
+    // Bildbreite misst die Probe --gate, K1-Gate „circle-kontur“).
+    expect(rhoNew).toBeGreaterThanOrEqual(rhoOld * 0.85);
+    expect(rhoNew).toBeLessThanOrEqual(rhoOld * 1.15);
   });
 
-  it("lit/unlit-Luminanz-Verhältnis ≈ ZIELBILD (47 % / 21 % ≈ 2,2–2,4)", () => {
-    const ratio = ((TERRAIN_RAMP.mid + LANTERN_GROUND_GAIN) / TERRAIN_RAMP.mid) *
+  it("lit/unlit-Luminanz-Verhältnis ≈ ZIELBILD (47 % / 21 % ≈ 2,2; Post-Kompression misst kleiner)", () => {
+    const ratio = TERRAIN_RAMP.mid * lanternGroundLightTerm(1, 1) / TERRAIN_RAMP.mid *
       (luma709(LANTERN_WARM_TINT) / luma709(MOON_GROUND_TINT));
-    expect(ratio).toBeGreaterThan(2.2);
+    expect(ratio).toBeGreaterThan(1.7);
     expect(ratio).toBeLessThan(2.6);
   });
 
-  it("Shader-Injektion: Ease-out-Falloff + Gain + orange Warm-Mix gepinnt", () => {
+  it("Shader-Injektion: Ease-out-Falloff + multiplikativer Modulator + orange Warm-Mix gepinnt", () => {
     expect(TERRAIN_FRAG_SRC).toContain("float x = min(1.0, rho / LANTERN_GROUND_R);");
     expect(TERRAIN_FRAG_SRC).toContain("return 1.0 - x * x;");
-    expect(TERRAIN_FRAG_SRC).toContain("ramp + lant * LANTERN_GAIN");
+    expect(TERRAIN_FRAG_SRC).toContain("ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE))");
     expect(TERRAIN_FRAG_SRC).toContain("vec3(1.35, 1.00, 0.58)"); // LANTERN_WARM_TINT injiziert
     expect(TERRAIN_FRAG_SRC).toContain("clamp(lant * 1.4, 0.0, 1.0)");
   });

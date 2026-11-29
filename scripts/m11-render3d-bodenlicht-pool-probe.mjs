@@ -38,11 +38,19 @@ const LABEL = arg("label", "before");
 const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-bodenlicht-pool")));
 // Before-Referenz für den After-Gate-Vergleich (Highpass inside).
 const BEFORE_JSON = resolve(OUT, "bodenlicht-pool-before.json");
+const BEFORE_ANCHORED_JSON = resolve(OUT, "bodenlicht-pool-before-anchored.json");
 const BEFORE_DATA =
   LABEL === "after" && existsSync(BEFORE_JSON)
     ? JSON.parse(readFileSync(BEFORE_JSON, "utf8"))
     : null;
-const BEFORE_STD = BEFORE_DATA?.metrics?.circle?.highpass?.inside?.std ?? null;
+// Highpass: verankerte Regionen (Vergleichbarkeit) — vorzugsweise das mit
+// --recompute aus dem gesicherten before-PNG neu gerechnete JSON.
+const BEFORE_STD =
+  LABEL === "after"
+    ? (existsSync(BEFORE_ANCHORED_JSON)
+        ? JSON.parse(readFileSync(BEFORE_ANCHORED_JSON, "utf8"))?.highpass?.inside?.std
+        : BEFORE_DATA?.metrics?.circle?.highpass?.inside?.std) ?? null
+    : null;
 const BEFORE_DIAMETER = BEFORE_DATA?.metrics?.circle?.diameterPct ?? null;
 const BEFORE_UNLIT = BEFORE_DATA?.metrics?.unlit?.slice(0, 2).map((r) => r.lumaPct) ?? null;
 const SHOTS = arg("shots", null); // Abnahme-Verzeichnis (nur After)
@@ -72,9 +80,25 @@ const STRUCTURE_OUTSIDE_RATIO_MIN = 1.0;
 const UNLIT_DELTA_MAX = 0.5;
 const DIAMETER_DROP_MAX = 1.0;
 
-/** Highpass + Korridor-Metrik im Browser (gleiche PNG-Basis wie boden-licht). */
+// ---------- Highpass-Regionen AM BEFORE-KREIS VERANKERT (Vergleichbarkeit) ----
+// Der Fix ändert den gemessenen Kreis-Durchmesser (Kontur-Ehalt ist ein eigenes
+// Gate) — dynamische Regionen würden mitwandern und before/after unvergleichbar
+// machen (beobachtet: outside 5,22 -> 8,52 nur durch Regions-Verschiebung in
+// den Matschpfad). Anker = mock-before-Messung (deterministisch, Seed 1337):
+// centerPx [640, 380], extentPx [546, 733] -> diam 187 -> insideR 0,45·187,
+// ring 1,1–1,8·187. Feste Pixel für before UND after.
+const ANCHOR = (() => {
+  const p = resolve(OUT, "bodenlicht-pool-before.json");
+  if (!existsSync(p)) return null;
+  const m = JSON.parse(readFileSync(p, "utf8"))?.metrics?.circle ?? null;
+  if (!m?.centerPx || !m?.diameterPx) return null;
+  return { cx: m.centerPx[0], cy: m.centerPx[1], insideR: Math.round(0.45 * m.diameterPx), ring: [Math.round(1.1 * m.diameterPx), Math.round(1.8 * m.diameterPx)] };
+})();
+
+/** Highpass + Korridor-Metrik im Browser (gleiche PNG-Basis wie boden-licht).
+ *  anchor: fixe Regionen am Before-Kreis (Vergleichbarkeit before/after). */
 const METRIC_FN_SRC = `
-  (dataUrl) => new Promise((res) => {
+  (dataUrl, anchor) => new Promise((res) => {
     const img = new Image();
     img.src = dataUrl;
     img.decode().then(() => {
@@ -151,9 +175,15 @@ const METRIC_FN_SRC = `
           return { n: vals.length, std: Math.round(std * 100) / 100 };
         };
         const diam = hi - lo;
+        const cxH = anchor ? anchor.cx : cx;
+        const cyH = anchor ? anchor.cy : cy;
+        const rIn = anchor ? anchor.insideR : 0;
+        const rMid = anchor ? anchor.ring[0] : 1.1 * diam;
+        const rOut = anchor ? anchor.ring[1] : 1.8 * diam;
+        circle.anchor = anchor ?? { cx: Math.round(cx), cy, insideR: Math.round(0.45 * diam), ring: [Math.round(1.1 * diam), Math.round(1.8 * diam)] };
         circle.highpass = {
-          inside: hp(cx, cy, 0, 0.45 * diam),
-          outside: hp(cx, cy, 1.1 * diam, 1.8 * diam),
+          inside: hp(cxH, cyH, rIn, rMid),
+          outside: hp(cxH, cyH, rMid, rOut),
         };
       }
       // Mittel-RGB fixer Rechtecke (Korridore, identisch boden-licht-Probe).
@@ -203,6 +233,59 @@ const result = {
 if (!existsSync(`${DIST}/render3d/index.html`)) {
   console.error(`FEHLER: ${DIST}/render3d/index.html fehlt — erst 'npm run build' ausführen.`);
   process.exit(1);
+}
+
+// ---------- Modus: --recompute <png> ------------------------------------------
+// Rechnet die Metrik (identische Algorithmik wie der Browser-Pfad) aus einem
+// GESICHERTEN PNG nach — benutzt, um das before-Evidence auf die verankerten
+// Regionen umzurechnen, ohne den (bereits gefixten) Stand neu rendern zu
+// müssen. Kein Browser, kein Server.
+const RECOMPUTE_PNG = arg("recompute", null);
+if (RECOMPUTE_PNG) {
+  const { readPngSync } = await import("./m11-bodenlicht-png.mjs");
+  const img = readPngSync(RECOMPUTE_PNG);
+  const { w, h, ch, px } = img;
+  const lum = new Float32Array(w * h);
+  const luma = (i) => 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) lum[y * w + x] = luma((y * w + x) * ch);
+  const y0 = Math.round(0.58 * h), y1 = Math.round(0.85 * h);
+  const B = 24;
+  const hp = (cx0, cy0, rIn, rOut) => {
+    const vals = [];
+    for (let y = y0; y < y1; y++) {
+      for (let x = Math.max(0, Math.round(cx0 - rOut)); x <= Math.min(w - 1, Math.round(cx0 + rOut)); x++) {
+        const r = Math.hypot(x - cx0, y - cy0);
+        if (r < rIn || r > rOut) continue;
+        const i = (y * w + x) * ch;
+        const L = luma(i);
+        if (L > 200 || L < 55) continue;
+        let s = 0, n = 0;
+        for (let by = -B / 2; by < B / 2; by += 3) for (let bx = -B / 2; bx < B / 2; bx += 3) {
+          const yy = Math.min(h - 1, Math.max(0, y + by)), xx = Math.min(w - 1, Math.max(0, x + bx));
+          s += lum[yy * w + xx]; n++;
+        }
+        vals.push(L - s / n);
+      }
+    }
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return { n: vals.length, std: Math.round(Math.sqrt(vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / vals.length) * 100) / 100 };
+  };
+  const highpass = {
+    inside: hp(ANCHOR.cx, ANCHOR.cy, 0, ANCHOR.insideR),
+    outside: hp(ANCHOR.cx, ANCHOR.cy, ANCHOR.ring[0], ANCHOR.ring[1]),
+  };
+  const out = {
+    script: "scripts/m11-render3d-bodenlicht-pool-probe.mjs",
+    mode: "recompute",
+    sourcePng: RECOMPUTE_PNG,
+    anchor: ANCHOR,
+    at: new Date().toISOString(),
+    highpass,
+  };
+  const outPath = resolve(OUT, `bodenlicht-pool-${LABEL}-anchored.json`);
+  writeFileSync(outPath, JSON.stringify(out, null, 2));
+  console.log(JSON.stringify(out, null, 2));
+  process.exit(0);
 }
 
 async function loadPlaywright() {
@@ -284,7 +367,7 @@ try {
   await shoot("nah", `m11-bodenlicht-pool-${LABEL}-nah.png`);
 
   const dataUrl = `data:image/png;base64,${readFileSync(gameShot).toString("base64")}`;
-  result.metrics = await page.evaluate(`(${METRIC_FN_SRC})(${JSON.stringify(dataUrl)})`);
+  result.metrics = await page.evaluate(`(${METRIC_FN_SRC})(${JSON.stringify(dataUrl)}, ${JSON.stringify(ANCHOR)})`);
 
   const info = await page.evaluate(() => ({
     rendererString: window.__lf3d.rendererString,
