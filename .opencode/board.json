@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22464,
+  "next": 22468,
   "cards": [
     {
       "id": 1,
@@ -37390,19 +37390,89 @@
       "id": 22462,
       "title": "Merge-Fix m11-render3d-kartenrand-kulisse: Garantie-Props nah Chunk-Mitte + Chunk-Rotation (worldgen/props.ts)",
       "description": "Nach dem Merge wählte die faire GLB-Budget-Auswahl die einzigen Instanzen von ruin_well/ruin_fallen_arch (und zeitweise ruin_stairs) nicht mehr — Feld 96→128 m (4×4 Chunks) stapelte die Garantie-Props im selben dichten Chunk; Rezepte verschwanden als GLB. Fix: Garantie-Raster nach Abstand zur Chunk-Mitte durchsuchen + Rotation über die leichtesten Chunks. Abnahme: 11/11 gebundene Typen ≥ 1 gewählte Instanz, 15/15 Rezept-Fetches, Weltgen-Pins 104/104 grün.",
-      "column": "doing",
-      "notes": [],
+      "column": "todo",
+      "notes": [
+        {
+          "at": "2026-11-29T20:28:21Z",
+          "by": "build",
+          "text": "doing → todo: [Supervisor 29.11.] Zurück auf ready — nur die Prüflane behält doing. Kein eigenes Arbeiten durch die AD-Lane, nur Disposition."
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:28:21Z"
     },
     {
       "id": 22463,
       "title": "Merge-Fix m11-render3d-kartenrand-kulisse: Wind-Phasen-Pin modulo 2π (render3d-ambient-life.test.ts)",
       "description": "Feld 128 m macht f32-Argument-Rundung real, die die Phase % 6.283 über den Wrap-Punkt heben kann (6.282→0.001): absoluter Diff ~2π bei identischer Phase. Pin vergleicht jetzt modulo 6.283, Toleranz 5e-3 unverändert.",
-      "column": "doing",
-      "notes": [],
+      "column": "todo",
+      "notes": [
+        {
+          "at": "2026-11-29T20:28:21Z",
+          "by": "build",
+          "text": "doing → todo: [Supervisor 29.11.] Zurück auf ready — nur die Prüflane behält doing."
+        }
+      ],
       "created": "2026-11-29T20:14:01Z",
-      "updated": "2026-11-29T20:14:01Z"
+      "updated": "2026-11-29T20:28:21Z"
+    },
+    {
+      "id": 22465,
+      "title": "m11-render3d-kartenrand-kulisse-ad K1: Sichtung Übersicht + 4 Kanten gegen ZIELBILD",
+      "description": "Abnahme-Kriterium: Je Shot (m11-kartenrand-overview + kante-nord/ost/sued/west) ein Urteil mit Note + Begründung (Barriere unüberwindbar, 0 px Leere, Totwald geschlossen); Kopien/Beschriftungen shots/abnahme/m11-kartenrandkulisse-ad-*.png; 1 Commit.",
+      "column": "review",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-29T20:36:37Z",
+          "by": "build",
+          "text": "doing → review: Sichtung abgeschlossen, Commit ce81fcb3 (nennt #22465). Urteile: Overview 4/5, Nord 4/5, Ost 3/5, Sued 2/5, West 3/5 — Mean 3,2/5 < 4 → Gesamturteil FAIL, Rueckgabepunkte in K3-Doku. Belege: shots/abnahme/m11-kartenrandkulisse-ad-*.png."
+        }
+      ],
+      "created": "2026-11-29T20:26:11Z",
+      "updated": "2026-11-29T20:36:37Z"
+    },
+    {
+      "id": 22466,
+      "title": "m11-render3d-kartenrand-kulisse-ad K2: Dom-Latte 21:50Z Punkt-für-Punkt",
+      "description": "Abnahme-Kriterium: Je Latte-Punkt (Rand da, kein Grau dahinter, Testheld-Blickwinkel) PASS/FAIL mit Shot-Referenz; 1 Commit.",
+      "column": "review",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-29T20:36:58Z",
+          "by": "build",
+          "text": "backlog → doing: Dom-Latte-Abgleich startet."
+        },
+        {
+          "at": "2026-11-29T20:41:00Z",
+          "by": "build",
+          "text": "doing → review: Dom-Latte-Abgleich committed 428ada00 (nennt #22466): L1 PASS, L2 FAIL (Kante Sued), L3 PASS — je Punkt Shot-Referenz in docs/lanes/m11-render3d-kartenrand-kulisse-ad.md."
+        }
+      ],
+      "created": "2026-11-29T20:26:11Z",
+      "updated": "2026-11-29T20:41:00Z"
+    },
+    {
+      "id": 22467,
+      "title": "m11-render3d-kartenrand-kulisse-ad K3: Doku + Gesamturteil + Rückgabepunkte",
+      "description": "Abnahme-Kriterium: docs/lanes/m11-render3d-kartenrand-kulisse-ad.md mit Gesamturteil (>=4/5 oder FAIL mit Rückgabeliste Datei+Hebel) + Ergebnis-JSON; 1 Commit; dann .lane-done.",
+      "column": "review",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-29T20:41:09Z",
+          "by": "build",
+          "text": "backlog → doing: Doku + Gesamturteil + JSON."
+        },
+        {
+          "at": "2026-11-29T20:48:43Z",
+          "by": "build",
+          "text": "doing → review: Doku + Gesamturteil committed cfcee9e7 (nennt #22467): FAIL 3,2/5 (<4) mit Rueckgabeliste R1-R3 (Datei+Hebel: src/render3d/worldfield.ts — S-Klippe P0, O/W-Wand-Slabs P1, Totwald-Silhouette P2) + Ergebnis-JSON. Commit-Gate PASS (Build+Tests gruen, keine Fremd-/Temp-Dateien)."
+        }
+      ],
+      "created": "2026-11-29T20:26:11Z",
+      "updated": "2026-11-29T20:48:43Z"
     }
   ]
 }

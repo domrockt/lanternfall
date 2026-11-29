@@ -1,0 +1,21 @@
+# lane-done m11-render3d-kartenrand-kulisse-ad (AD-Prüflane K4c)
+
+AD-Abnahme des Kartenrand-Kulisse-Merges abgeschlossen: alle 5 Shots
+(m11-kartenrand-overview + kante-nord/ost/sued/west) gegen ZIELBILD und Dom-Latte
+21:50Z bewertet, beschriftete Kopien in shots/abnahme/m11-kartenrandkulisse-ad-*.png.
+
+GESAMTURTEIL: FAIL 3,2/5 (Latte ≥ 4 nicht erreicht)
+- Overview 4/5, Nord 4/5, Ost 3/5, Süd 2/5 (FAIL-Treiber), West 3/5.
+- Dom-Latte: L1 Rand da PASS · L2 kein Grau dahinter FAIL (Süd: flache graubraune
+  Plane unter dem Klippenlip, keine Totwald-Kulisse) · L3 Testheld/Blickwinkel PASS.
+- Rückgabeliste (Datei+Hebel, für Fix-Jobs des Lead): R1 P0 S-Klippe-Kulisse,
+  R2 P1 O/W-Wand-Slabs → Fels, R3 P2 Totwald-Silhouette lesbar — jeweils
+  src/render3d/worldfield.ts; Details in docs/lanes/m11-render3d-kartenrand-kulisse-ad.md
+  + -result.json.
+
+Commits: #22465 ce81fcb3 (Sichtung + AD-Kopien), #22466 428ada00 (Dom-Latte),
+#22467 cfcee9e7 (Gesamturteil + JSON). Commit-Gate PASS (Build + Tests grün,
+Claim eingehalten, keine Temp-Dateien). Beleg-Zahlen: ~/games/.evidence/
+m11-render3d-kartenrand-kulisse-ad/. Kein flock (keine FPS-Messung).
+Team-Kanal: 3 Nachrichten (wraith-b06f Neu-Urteil 8a6774/c0b2c9/d7fe88) beantwortet —
+Note 4/5 PASS, alle offenen Nachrichten weg.
