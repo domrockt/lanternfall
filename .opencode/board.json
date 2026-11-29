@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20351,
+  "next": 20395,
   "cards": [
     {
       "id": 1,
@@ -32571,6 +32571,106 @@
       ],
       "created": "2026-11-29T11:24:52Z",
       "updated": "2026-11-29T11:37:02Z"
+    },
+    {
+      "id": 20391,
+      "title": "m11-render3d-powerups-popring K1: Befund sichern — Orientierung + Vorher-Probe (Seitenansicht)",
+      "description": "Abnahmekriterium: Orientierung des Pop-Ring-Meshes in src/render3d/powerups.ts lokalisiert (Identitäts-Quaternion, Plane-Normale +z) und im Lane-Dokument belegt; Vorher-Beleg = Seiten-Shot (Kamera 90° seitlich) + gemessene Ring-Höhe in px als JSON in ~/games/.evidence/m11-render3d-powerups-popring/. Nur eigene Dateien.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:09:19Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Orientierung lokalisiert (powerups.ts render(): this.q bleibt Identität → Plane-Normale +z fest). Vorher-Probe folgt."
+        },
+        {
+          "at": "2026-11-29T13:11:29Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Root Cause (this.q Identität in render()) + Vorher-Probe PASS (Seitenhöhe 0 px vs. frontal 83 px, Renderer RPL-S). Commit 1/4. Belege ~/games/.evidence/m11-render3d-powerups-popring/."
+        },
+        {
+          "at": "2026-11-29T13:15:59Z",
+          "by": "build",
+          "text": "review → done: lane #20391, Commit 935215b2 — Root Cause (this.q Identität) + Vorher-Probe: Seitenhöhe 0 px vs. frontal 83 px (Renderer RPL-S, 0 Errors)."
+        }
+      ],
+      "created": "2026-11-29T13:09:17Z",
+      "updated": "2026-11-29T13:15:59Z"
+    },
+    {
+      "id": 20392,
+      "title": "m11-render3d-powerups-popring K2: Fix — Pop-Ring (+ Powerup-Billboards) quaternion-basiert zur Kamera",
+      "description": "Abnahmekriterium: src/render3d/powerups.ts richtet aktive Instanzen (Pop-Ring + Powerup-Slots, sofern derselbe Defekt) quaternion-basiert zur Kamera aus (optionaler Kamera-Parameter, Legacy-Stand ohne Arg unverändert); npx tsc --noEmit grün. Ein Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:11:29Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: quaternion-basiertes Kamera-Facing über optionalen Kamera-Parameter in render()."
+        },
+        {
+          "at": "2026-11-29T13:11:51Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: render(..., camera?) — Instanz-Quaternion = Kamera-Quaternion für Slots+Pops; Legacy ohne Arg bitgleich (14/14 Bestandstests grün, tsc grün). Commit c8e34b80."
+        },
+        {
+          "at": "2026-11-29T13:15:59Z",
+          "by": "build",
+          "text": "review → done: lane #20392, Commit c8e34b80 — render(...,camera?): Instanz-Quaternion = Kamera-Quaternion (Slots+Pops), Legacy bitgleich, tsc + 14/14 Bestandstests grün."
+        }
+      ],
+      "created": "2026-11-29T13:09:17Z",
+      "updated": "2026-11-29T13:15:59Z"
+    },
+    {
+      "id": 20393,
+      "title": "m11-render3d-powerups-popring K3: Test render3d-powerups-popring.test.ts",
+      "description": "Abnahmekriterium: Orientierungs-Invariante (Ring-Blickrichtung parallel zur Kamera-Blickrichtung für 3 Kamerawinkel, Toleranz klein) + Bestandsverhalten (Kapazitäten, Orbit-Radius/-Geschwindigkeit, Pop-Lifetime) gepinnt; npx vitest run tests/render3d-powerups-popring.test.ts grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:11:51Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: tests/render3d-powerups-popring.test.ts (Orientierungs-Invariante 3 Kamerawinkel + Bestands-Pins)."
+        },
+        {
+          "at": "2026-11-29T13:12:22Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: 9/9 grün (Invariante |dot|>=0.999 für 3 Winkel je Ring+Slot, Legacy-Pin, Positions-/Kapazitäts-Pins). Commit 3/4."
+        },
+        {
+          "at": "2026-11-29T13:15:59Z",
+          "by": "build",
+          "text": "review → done: lane #20393, Commit 9a84d4b2 — 9/9 grün: Invariante |dot|>=0.999 (3 Winkel, Ring+Slot), Legacy-/Positions-/Kapazitäts-Pins."
+        }
+      ],
+      "created": "2026-11-29T13:09:17Z",
+      "updated": "2026-11-29T13:15:59Z"
+    },
+    {
+      "id": 20394,
+      "title": "m11-render3d-powerups-popring K4: Probe nachher + Shots + art-director + Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: Probe-Seitenhöhe nachher >= 80 % der Frontal-Höhe (JSON), 2 Abnahme-Shots (frontal + seitlich) in shots/abnahme/m11-powerups-popring-*, art-director-Urteil >= 4/5 im Lane-Dokument, npm test grün, .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:12:22Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Probe after + Abnahme-Shots + art-director + Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T13:15:59Z",
+          "by": "build",
+          "text": "doing → review: lane #20394, Commit 84ffc067 — Probe after PASS (Seitenhöhe 83 px = 100 %, Tor >= 80 %), 2 Abnahme-Shots in git, art-director PASS ≈ 4,5 (alle Nachbesserungen umgesetzt), npm test 3791/3791, build rc=0."
+        },
+        {
+          "at": "2026-11-29T13:16:12Z",
+          "by": "build",
+          "text": "review → done: lane #20394, Commit 84ffc067 + .lane-done (84ffc067-Folge-Commit). art-director PASS ≈ 4,5, Probe-Tor 100 % >= 80 %, npm test 3791/3791, build rc=0. Lane abgeschlossen."
+        }
+      ],
+      "created": "2026-11-29T13:09:17Z",
+      "updated": "2026-11-29T13:16:12Z"
     }
   ]
 }
