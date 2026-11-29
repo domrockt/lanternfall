@@ -1,7 +1,7 @@
 {
- "name": "moor-findling",
- "kind": "prop",
- "px": 512,
- "finish": 1500,
- "description": "A single large round boulder with moss painted as flat rounded patches onto the stone surface, like hand-painted texture, no 3D grass blades, no spikes, no protruding hairs, warm saturated grey-brown stone with three distinct shading tones, muted moss green moss patches (matching the tomb prop, not neon or fluorescent), clear bold silhouette, stylised hand-painted 3D game prop, bright saturated colors, no speckles, dark fantasy swamp, soft even lighting, plain light grey background"
+  "name": "moor-findling",
+  "kind": "prop",
+  "px": 512,
+  "finish": 1500,
+  "description": "A single large glacial erratic boulder, irregular and angular, clearly not a sphere and not a ball: an asymmetric lumpy mass with chunky angular facets, deep crevices and a broad flattened top surface, solidly grounded on the ground. Bright saturated warm grey-brown stone with light ochre and tan tones, three distinct shading tones, no speckles. Muted moss green moss only on the shaded lower sides and tucked into the deep crevices, none on the flattened top. One object, chunky readable shape, clear bold silhouette, stylised hand-painted 3D game prop, dark fantasy swamp, soft even lighting, plain light grey background"
 }
