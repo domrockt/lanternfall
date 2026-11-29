@@ -230,24 +230,40 @@ async function effectStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
   const half = Math.max(24, Math.round((sizeM / 2) * p.ppm * 1.15));
   const x0 = Math.max(0, Math.round(p.sx) - half), xE = Math.min(W, Math.round(p.sx) + half);
   const y0 = Math.max(0, Math.round(p.sy) - half), yE = Math.min(H, Math.round(p.sy) + half);
-  let rs = 0, gs = 0, bs = 0, wsum = 0, nw = 0, n = 0, effPx = 0, peak = 0;
+  let rs = 0, gs = 0, bs = 0, wsum = 0, nw = 0, n = 0, effPx = 0, peak = 0, peakR = 0, peakG = 0, peakB = 0;
+  // Pass 1: Max-Diff (Kern) finden + gewichtete Kanalsummen.
   for (let y = y0; y < yE; y++) {
     for (let x = x0; x < xE; x++) {
       const i = (y * W + x) * 4;
       const dr = d2[i] - d1[i], dg = d2[i + 1] - d1[i + 1], db = d2[i + 2] - d1[i + 2];
       const w = dr + dg + db;
-      if (w > 12) { effPx++; rs += dr; gs += dg; bs += db; wsum += w; }
+      if (w > wsum) { wsum = w; peakR = dr; peakG = dg; peakB = db; }
+      if (w > 12) { effPx++; rs += dr; gs += dg; bs += db; }
       n++;
       if (d2[i] >= 235 && d2[i + 1] >= 150 && d2[i + 2] >= 150) nw++;
       const mx = Math.max(d2[i], d2[i + 1], d2[i + 2]);
       if (mx > peak) peak = mx;
     }
   }
+  // Pass 2: KERN-Farbe = Mittel der hellsten 25 % Diff-Pixel (art-director
+  // Re-Abnahme: „claimed Farben müssen am Kern messbar ankommen" — der
+  // flächige Centroid wird vom dunklen Falloff-Rand zu Neutralton verzerrt).
+  const coreCut = wsum * 0.75;
+  let crs = 0, cgs = 0, cbs = 0, cn = 0;
+  for (let y = y0; y < yE; y++) {
+    for (let x = x0; x < xE; x++) {
+      const i = (y * W + x) * 4;
+      const dr = d2[i] - d1[i], dg = d2[i + 1] - d1[i + 1], db = d2[i + 2] - d1[i + 2];
+      if (dr + dg + db >= coreCut) { crs += dr; cgs += dg; cbs += db; cn++; }
+    }
+  }
   const sum = rs + gs + bs || 1;
+  const csum = crs + cgs + cbs || 1;
   return {
     center: { sx: Math.round(p.sx), sy: Math.round(p.sy) },
     region: { x0, y0, x1: xE, y1: yE },
     centroid: { r: +(rs / sum).toFixed(3), g: +(gs / sum).toFixed(3), b: +(bs / sum).toFixed(3) },
+    core: { r: +(crs / csum).toFixed(3), g: +(cgs / csum).toFixed(3), b: +(cbs / csum).toFixed(3), px: cn },
     effectPx: effPx,
     regionPx: n,
     nearWhitePct: +((nw / n) * 100).toFixed(3),

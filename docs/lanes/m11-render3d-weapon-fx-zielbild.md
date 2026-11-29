@@ -161,7 +161,41 @@ Signaturen (Partikel, Kristall-Ring nach REF-effekt-winter, Ketten-/Dornenformen
 eine Erweiterung der fx.ts-Quad-Pipeline (mehrere Quads je Signatur oder Sprite-Billboards),
 was dieses Briefing als Struktur-Umbau ausschließt. → Nachfolge-Bedarf gemeldet (siehe unten).
 
-**Re-Abnahme Runde 1:** *(folgt)*
+**Re-Abnahme Runde 1: FAIL (Note 2.5; Waffen-Sheet 3, Evo-Sheet 2).** Fortschritt anerkannt
+(ember/lantern und flail/frost jetzt trennbar, Glow-Größen im Code bestätigt). Nicht sichtbar:
+thunder_seal „gelb-weiß" (warm-beige), soul_beacon Cyan+Form, eternal_winter eisblau.
+
+**Kern-Messbefund (letzte Probe-Iteration, `core`-Metrik = hellste 25 % des Diff-Beitrags):**
+Der Render-Pfad trägt die geclaimten Farben korrekt, wo genug Licht ankommt —
+ember Kern (0.66, 0.24, 0.10) ≈ Plan (0.73, 0.30, 0.18), lantern/phoenix Kern (0.49, 0.35, 0.16)
+≈ Plan-Ton (1.0, 0.72, 0.30) × Falloff. Bei schwachen Glows konvergiert der Kern zu Neutralton
+(frost/eternal_winter/soul_beacon ≈ 0.33/0.33/0.33) — drei Ursachen, alle AUSSERHALB der
+Lane-Hebel:
+1. **PAL-Chroma-Deckel:** frost mixt vertraglich blueGrey→boneLight (Pin `mixCore === 11` des
+   fremden Tests) → maximale Chroma ~0.05 = nahezu grau; paleMist (Chroma 0.09) wäre das
+   hellste verfügbare Blau. eternal_winter/soul_beacon ebenfalls ≤ 0.09 Chroma.
+2. **Post-Tonung** (post.ts, fremder Claim) komprimiert dim-additive Werte zu Neutralton.
+3. **Formlosigkeit:** Radial-Quad ohne Partikel/Struktur — Struktur-Umbau laut Briefing verboten.
+
+**Keine Runde 3:** Zwei FAIL-Runden Wert-Tuning (Note 2 → 2.5); die restlichen Defizite sind mit
+den vertraglichen Hebeln (Intensität/Höhe/Größe/Kern-Mix/TTL-Rampe) nicht erreichbar — ein
+drittes Drehen derselben Regler wäre der verbotene Tuning-Loop (Argus-Regel 3/4).
+
+**Lane-Ergebnis (ehrlich):**
+- Mechanische Tore: ALLE PASS (p95 0.10 ms ≤ 0.5, Near-White 0 % ≤ 4.16 %, Caps/LOD unverändert,
+  0 JS-Fehler, Mesa Intel iGPU in jedem Lauf belegt). Tests 372 Dateien / 3915+ grün, tsc grün.
+- Farb-Identität: innerhalb der PAL-/Pin-Grenzen maximiert und belegt (Tabelle oben + Crop-Bögen);
+  ember, lantern, thorn, phoenix, wrath, thorn_storm klar; frost/flail/storm trennbar geschärft,
+  aber chroma-arm (Vertragsdeckel); thunder_seal/soul_beacon/eternal_winter erreichen Note ≥ 4
+  NICHT — s. u.
+- **K4-Abnahmekriterium „art-director Note ≥ 4" innerhalb des Lane-Scopes NICHT erreicht** →
+  K4 begründet auf `blocked`; Bedarf in `~/games/.dispatch/requests.md` gemeldet:
+  Nachfolge-Karte „Geformte Waffen-/Evo-FX" (fx.ts-Quad-Pipeline: 4–8 geformte Quads/Sprites je
+  Signatur aus der 2D-SSOT — Eis-Scherben-Ring, Dornen-Ranken, Funken, Blitz-Zacken,
+  Ketten-Silhouette; Nearest, 32-Texel-Grid), Pins auf Kern-RGB statt nur Plan-Farben, und
+  Klärung der Post-Desaturierung dim-additiver Glows (post.ts-Claim).
+- Nebenfund (nicht FX, nicht verifiziert): gerade Nahtkante im Boden der Evo-Gruppe oben rechts —
+  Welt-/Terrain-Ebene (worldfield/details/post), an die Owner melden.
 
 **Gesamtstand:** npm test 371 Dateien / 3903 Tests grün · npx tsc --noEmit grün · 0 JS-Fehler im
 Probe · Renderer Mesa Intel iGPU (RPL-S) in jedem Lauf belegt.
