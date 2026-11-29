@@ -310,14 +310,20 @@ ${NEAR_FOG_GLSL}
 void main() {
   float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * 4.60 - 2.0;
   float depth = clamp(-h / 1.2, 0.0, 1.0);
-  // Wellenzüge mit Domain-Warp (wie Preview K2).
-  float s1 = vWorld.x * 0.6 + vWorld.z * 0.8;
-  s1 += sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
-  float w1 = sin(s1 * 1.4 + uTime * 1.6);
-  float w2 = sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 1.1 + 1.3);
-  float wave = w1 * 0.7 + w2 * 0.3;
-  float band = wave > 0.4 ? 1.16 : (wave > -0.25 ? 1.0 : 0.86);
-  vec3 col = uWaterCol * band * 0.72; // dunkler + kälter als Land (K3 Hebel 2)
+  // Wellen (Lane m11-render3d-worldfield-water-anim, K1): Terme 1:1 aus der
+  // WaterSurface-Lane übernommen (src/render3d/water.ts WATER_FRAG, water-anim
+  // K2) — w1–w3 Interferenz mit Domain-Warp + w4 langsame Swell-Lage, Gewichte
+  // 0.45/0.27/0.18/0.25 → die Toon-Bänder wandern sichtbar über die Fläche.
+  // JS-Spiegel: waveRawAt/waveBand in water.ts (KEIN Duplikat hier) — Test pinnt
+  // die Frequenzen beider Seiten und die worldfield↔water-Parität.
+  float s1 = vWorld.x * 1.1 + vWorld.z * 1.6 + sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
+  float w1 = sin(s1 + uTime * 1.4);
+  float w2 = sin(vWorld.x * 1.9 - vWorld.z * 1.5 + uTime * 1.0 + 1.7);
+  float w3 = sin(vWorld.x * 0.7 + vWorld.z * 0.5 - uTime * 0.6 + 4.2);
+  float w4 = sin(vWorld.x * 0.23 + vWorld.z * 0.31 - uTime * 0.35);
+  float wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
+  float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
+  vec3 col = uWaterCol * band * 0.72; // Basis-Tonung worldfield unverändert (dunkler + kälter als Land, K3 Hebel 2)
   col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.8);
   col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
   // Schaumbänder entlang der Uferkontur mit Lücken.
