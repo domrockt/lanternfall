@@ -498,6 +498,25 @@ function placeVignettesForChunk(
  * Soll-Dichte → alle Dichte-Pins bleiben sicher erfüllt). Deterministisch.
  * Legacy-Pfad ruft das nie auf.
  */
+/**
+ * Suchreihenfolge des 1-m-Garantie-Rasters: Zellzentren aufsteigend nach
+ * Abstand zur Chunk-Mitte (Tie-Break lx, ly) — deterministisch, einmal
+ * berechnet. Siehe Kommentar im placePresenceGuarantee (Merge-Fix
+ * m11-render3d-kartenrand-kulisse).
+ */
+const GUARANTEE_CELL_ORDER: Array<[number, number]> = (() => {
+  const cells: Array<{ lx: number; ly: number; d: number }> = [];
+  for (let ly = 0; ly < CHUNK_SIZE; ly++) {
+    for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+      const dx = lx + 0.5 - CHUNK_SIZE / 2;
+      const dy = ly + 0.5 - CHUNK_SIZE / 2;
+      cells.push({ lx, ly, d: dx * dx + dy * dy });
+    }
+  }
+  cells.sort((a, b) => a.d - b.d || a.lx - b.lx || a.ly - b.ly);
+  return cells.map((c) => [c.lx, c.ly] as [number, number]);
+})();
+
 function placePresenceGuarantee(
   field: ChunkTerrain[],
   seed: number,
@@ -538,13 +557,24 @@ function placePresenceGuarantee(
   // Garantie-Platzierungen untereinander auseinanderhalten (große Props sollen
   // nicht ineinander stehen; zwischen Typen gilt sonst kein Mindestabstand).
   const guaranteed: Array<{ x: number; y: number }> = [];
+  let guaranteePlaced = 0; // Merge-Fix m11-render3d-kartenrand-kulisse: Rotation über die leichtesten Chunks
   for (const recipe of set.props) {
     if ((countByType.get(recipe.id) ?? 0) > 0) continue; // schon präsent
     if (recipe.densityPerChunk <= 0) continue; // bewusst abgeschaltet → keine Garantie
     // Rezept-eigener Scan-Seed → Garantie-Props stapeln sich nicht auf einem Punkt.
     const seedR = (seedP ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
     let placed = false;
-    for (const chunk of chunkOrder) {
+    // Merge-Fix m11-render3d-kartenrand-kulisse: mehrere Garantie-Rezepte
+    // starten abwechselnd in den nächst-leichtesten Chunks (Rotation um
+    // guaranteePlaced) statt sich alle im leichtesten Chunk zu stapeln. Bis
+    // Feld 96 m ging das gut; seit 128 m (4×4 Chunks) landeten die drei
+    // seltenen Ruinen-Rezepte im selben Chunk und verdrängten sich dort
+    // gegenseitig aus dem Render-Budget (nur 2 von 3 GLB-Instanzen wurden
+    // gewählt). Verteilt gewinnt jedes Rezept in seinem Start-Chunk die
+    // distanzsensitive Budget-Runde. Reihenfolge bleibt deterministisch.
+    const startIdx = guaranteePlaced % Math.max(1, chunkOrder.length);
+    for (let k = 0; k < chunkOrder.length; k++) {
+      const chunk = chunkOrder[(startIdx + k) % chunkOrder.length];
       if (placed) break;
       const ox = chunk.cx * CHUNK_SIZE;
       const oy = chunk.cy * CHUNK_SIZE;
@@ -553,8 +583,18 @@ function placePresenceGuarantee(
       // Feines 1-m-Suchraster: die Garantie sichert Präsenz, nicht Dichte —
       // das grobe Streu-Gitter (cellSize bis 16 m bei Dichte 3) hat zu wenige
       // Kandidaten im Band, als dass walkable + Band zusammen treffen.
-      for (let ly = 0; ly < CHUNK_SIZE && !placed; ly++) {
-        for (let lx = 0; lx < CHUNK_SIZE && !placed; lx++) {
+      // Merge-Fix m11-render3d-kartenrand-kulisse: Zellen werden NACH Abstand
+      // zur Chunk-Mitte durchsucht (statt Zeile-für-Zeile vom Nordwestrand).
+      // Grund: der Renderer wählt GLB-Instanzen je Chunk fair nach Distanz zur
+      // Chunk-Mitte (selectInstancesWithinBudget, Round-robin). Ein Garantie-
+      // Prop am Chunkrand verliert dort das Budget-Rennen, sobald sein Chunk
+      // dicht ist — seit Feld 128 m (4×4 Chunks) passiert das real: die
+      // einzigen Instanzen von ruin_well/ruin_fallen_arch wurden nicht mehr
+      // gewählt (Rezept verschwand als GLB). Nahe Chunk-Mitte gewinnt die
+      // Garantie-Instanz die ersten Runden zuverlässig; Band-/walkable-/
+      // Abstands-Regeln bleiben unverändert.
+      for (const [lx, ly] of GUARANTEE_CELL_ORDER) {
+        if (placed) break;
           const jx = (hash3(lx, ly, seedR) - 0.5) * 1.0;
           const jy = (hash3(lx + 31, ly + 17, seedR) - 0.5) * 1.0;
           const wx = ox + lx + 0.5 + jx;
@@ -631,8 +671,8 @@ function placePresenceGuarantee(
           triByChunk.set(key, (triByChunk.get(key) ?? 0) + recipe.triangleBudget);
           countByChunk.set(key, (countByChunk.get(key) ?? 0) + 1);
           placed = true;
-        }
       }
+      if (placed) guaranteePlaced++;
     }
   }
 }
