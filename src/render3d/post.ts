@@ -13,7 +13,9 @@
  *     neuen Passes. Werte/Zielkorridor: docs/lanes/m11-render3d-post-grade.md.
  *   → Exposure-Uniform uExposure nach dem Grade-Pfad (m11-render3d-night-exposure):
  *     Nachtszene (game/nah) seitlich senken, fern-Korridor gehalten — luminanz-
- *     gegatet, Neutralwert 1.0, keine neuen Passes.
+ *     gegatet, Neutralwert 1.0, keine neuen Passes. Tageszeit (m11-render3d-dawn-
+ *     cycle): uExposure/uTint je Frame aus der Kurve Nacht → Dawn an der Sim-Uhr
+ *     (src/render3d/daynight.ts), Nacht bitgleich zum Stand dieser Lane.
  * Ganzzahlige Hochskalierung passiert per CSS (image-rendering: pixelated, main.ts).
  *
  * DoF (Leitfaden §10, Stufe „hoch"): HD-2D-Tilt-Shift — oberer und unterer Bildrand
@@ -65,9 +67,51 @@ const GRAIN_AMPLITUDE = 0.012; // ≈ ±1,5/255, luminanz-gewichtet (nur Schatte
 // Fenster leer (game braucht k ≤ 0,985, fern braucht k ≥ 0,991). Das Gate trennt
 // die beiden Luminanzbänder sauber; Laternen-Glut (nahe 1,0) wird mit dem Nahbereich
 // um −15 % abgedunkelt, liest sich aber weiterhin (Bloom-Auslauf, art-director R1).
-const NIGHT_EXPOSURE = 0.85;
+//
+// Tageszeit-Bindung (m11-render3d-dawn-cycle K3): NIGHT_EXPOSURE ist die SSOT der
+// Nacht-Exposition und liegt jetzt in src/render3d/daynight.ts (gleicher Wert
+// 0,85 — Nacht bleibt bitgleich zur main-Baseline). Je Frame setzt render() die
+// Uniform aus der Kurve: Nacht 0,85 → Dawn 1,20 + warme Leuchtfarbe (uTint,
+// nachts neutral 1,1,1 → arithmetisch identisch zum main-Stand). Sim-Uhr:
+// bestehender Export `__lf3d.simSource.animTime()` (main.ts UNBERÜHRT), Override
+// `?daynight=<simSeconds>` für Probe-Belege (Muster `?dof=0`).
+import { clampSimSeconds, dayNightInto, NIGHT_EXPOSURE, type DayNightSample } from "./daynight";
+
 const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
 const EXPOSURE_GATE_HI = 0.33;
+
+/** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
+function readDayNightOverride(): number | null {
+  try {
+    const raw = new URLSearchParams(location.search).get("daynight");
+    if (raw === null) return null;
+    const v = Number(raw);
+    return Number.isFinite(v) ? clampSimSeconds(v) : null;
+  } catch {
+    return null;
+  }
+}
+
+const DAYNIGHT_OVERRIDE = readDayNightOverride();
+
+/**
+ * Sim-Sekunden für die Tageszeit-Kurve: bestehender Beleg-Export
+ * `__lf3d.simSource.animTime()` (tick-gebunden, deterministisch bei fixem Seed).
+ * Fehlt der Hook (Tests, Host ohne __lf3d) → 0 = Nacht = exakt der main-Stand;
+ * eine fehlgeschlagene Bindung kann die Nachtkorridore nie verletzen.
+ */
+function resolveDayNightSeconds(): number {
+  if (DAYNIGHT_OVERRIDE !== null) return DAYNIGHT_OVERRIDE;
+  try {
+    const t = (window as unknown as {
+      __lf3d?: { simSource?: { animTime?: () => number } };
+    }).__lf3d?.simSource?.animTime?.();
+    if (typeof t === "number" && Number.isFinite(t)) return t;
+  } catch {
+    /* kein Host-Hook → Nacht */
+  }
+  return 0;
+}
 
 /** Query-Param `?dof=0` deaktiviert den DoF-Pass (Vorher/Nachher-Belege, K2). */
 function resolveDofEnabled(): boolean {
@@ -121,6 +165,7 @@ uniform float uDof;         // DoF-Stärke (0 = aus, Vorher/Nachher)
 uniform float uFocus;       // vertikaler Fokus (UV, Bildmitte = Spieler)
 uniform float uGrade;       // Nacht-Grade: Kontrast um die Mitte (K3 m11-render3d-post-grade)
 uniform float uExposure;    // Nachtszene-Exposure (m11-render3d-night-exposure), Neutral 1.0
+uniform vec3 uTint;         // Leuchtfarbe der Tageszeit (m11-render3d-dawn-cycle), Neutral (1,1,1)
 uniform float uVignette;    // Vignette-Stärke (0..1, Ecken maximal)
 uniform float uGrain;       // Körnungs-Amplitude (0..1, nur Schatten)
 uniform float uTime;        // Sekunden — animierte Körnung
@@ -161,6 +206,12 @@ void main() {
   float expGate = smoothstep(${EXPOSURE_GATE_LO.toFixed(2)}, ${EXPOSURE_GATE_HI.toFixed(2)},
     dot(color, vec3(0.299, 0.587, 0.114)));
   color *= mix(vec3(1.0), vec3(uExposure), expGate);
+
+  // Leuchtfarbe (m11-render3d-dawn-cycle, im SELBEN Luminanz-Gate wie die
+  // Exposure — keine neuen Passes): Dawn-Wärme (amber) nur auf dem belichteten
+  // Band; nachts uTint = (1,1,1) → Multiplikation mit 1,0 bit-exakt identisch
+  // zum main-Stand (Korridore night-exposure unberührt).
+  color *= mix(vec3(1.0), uTint, expGate);
 
   // Vignette (K3, Severity "mittel" fehlte): Moor-Nacht-Abdunklung zum Bildrand,
   // Mitte (Spieler/Gegner) unberührt.
@@ -213,6 +264,8 @@ export class PostPipeline {
   private dofEnabled: boolean;
   private width: number;
   private height: number;
+  /** Tageszeit-Sample (Render-Pfad, allokationsfrei über out — m11-render3d-dawn-cycle). */
+  private readonly dayNight: DayNightSample = { exposure: NIGHT_EXPOSURE, tintR: 1, tintG: 1, tintB: 1, dawnK: 0 };
 
   constructor(renderer: THREE.WebGLRenderer, width: number, height: number) {
     this.renderer = renderer;
@@ -273,6 +326,7 @@ export class PostPipeline {
         uFocus: { value: 0.5 }, // Spieler sitzt im Kamera-Follow nahe der Bildmitte
         uGrade: { value: GRADE_CONTRAST },
         uExposure: { value: NIGHT_EXPOSURE },
+        uTint: { value: new THREE.Vector3(1, 1, 1) }, // Neutral = Nacht = main-Stand
         uVignette: { value: VIGNETTE_STRENGTH },
         uGrain: { value: GRAIN_AMPLITUDE },
         uTime: { value: 0 },
@@ -359,6 +413,12 @@ export class PostPipeline {
     cm.uniforms.uBloom.value = this.bloomEnabled ? 0.9 : 0.0;
     cm.uniforms.tDof.value = this.dofEnabled ? this.dofB.texture : this.sceneRT.texture;
     cm.uniforms.uDof.value = this.dofEnabled ? DOF_STRENGTH : 0.0;
+    // Tageszeit aus der Sim-Uhr (m11-render3d-dawn-cycle K3): Nacht bitgleich
+    // 0,85/neutral, Dawn bis 1,20 + amber. Eine Kurvenauswertung je Frame,
+    // allokationsfrei (dayNightInto schreibt in this.dayNight).
+    const dn = dayNightInto(resolveDayNightSeconds(), this.dayNight);
+    cm.uniforms.uExposure.value = dn.exposure;
+    (cm.uniforms.uTint.value as THREE.Vector3).set(dn.tintR, dn.tintG, dn.tintB);
     cm.uniforms.uTime.value = performance.now() / 1000; // animierte Körnung
     r.setRenderTarget(null);
     this.compositeQuad.render(r);
