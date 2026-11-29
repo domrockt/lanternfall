@@ -23784,7 +23784,7 @@
       "id": 15992,
       "title": "m11-proto-sight K1: Schmiede-Requisiten + Boden/Wasser/Stimmung in die Proto-Szene",
       "description": "Echte Schmiede-GLBs (m11-props-recipes done: baum-totholz v2 1779, laternenpfahl 55c9, grab 2982, torbogen v2 dd1a) als InstancedMesh je Typ in src/render3d statt Platzhalter-Klötze; Boden/Wasser/Stimmung (Splat-Textur, Wellen, Nebelschwaden) aus m11-world-ground-mood (src/worldgen/preview) übernehmen. Fehlende Props (moor-set-deko FAILED, moor-findling 2/5, ruinen-obelisk 2/5, ruinen-set-steine Budget-FAIL) als Liste im Befund dokumentieren — kein Ersatz bauen. Keine Sim-/Logik-Änderung, keine Leistungsoptimierung. Abnahme: tsc grün, Szene lädt mit GLB-Props, 0 JS-Fehler im Harness.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -23796,46 +23796,68 @@
           "at": "2026-11-29T01:05:52Z",
           "by": "build",
           "text": "doing → review: K1 Integration committed: 7f627382 — Weltfeld (Boden/Wasser/Stimmung aus m11-world-ground-mood) + 4 Schmiede-GLB-Typen als InstancedMesh (14x baum-totholz, 10x laternenpfahl, 12x grab, 3x torbogen). Abnahme: tsc rc=0, Szene lädt alle GLBs, 0 JS-Fehler im Harness. Belege: shots/abnahme/m11-proto-sight-*.png"
+        },
+        {
+          "at": "2026-11-29T01:29:49Z",
+          "by": "build",
+          "text": "review → done: review → done: Kontrolleur-Sicht (art-director Runde 2 PASS 4/5 deckt K1-Sichtanteil) + Abnahme-Kriterien erfüllt (tsc rc=0, 4/4 GLBs geladen, 0 JS-Fehler). Commits 441438fa, 7f627382, 78409638(fremd, enthält K1-Fixes), 191391c7."
         }
       ],
       "created": "2026-11-29T00:20:52Z",
-      "updated": "2026-11-29T01:05:52Z"
+      "updated": "2026-11-29T01:29:49Z"
     },
     {
       "id": 15993,
       "title": "m11-proto-sight K2: Belege — 3 native Screenshots + 10-s-Video",
       "description": "3 Screenshots in NATIVER Auflösung (Übersicht, Nahaufnahme Spieler+Requisiten, Ufer) + 10-s-Video (Kamera läuft in alle Richtungen, Flimmern-Check §6.4 Nr. 4) → shots/abnahme/m11-proto-sight-* bzw. ~/games/.evidence/m11-proto-sight/. 0 JS-Fehler, Renderer-String im Beleg. Abnahme: 3 PNG + Webm existieren, iGPU (kein SwiftShader), Pfade in Lane-Doku.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-29T01:05:52Z",
           "by": "build",
           "text": "todo → review: K2 Belege committed: b49b29dd + f81c3efa — 5 native Shots (1280x720) + 10-s-Video (4 Richtungen), Renderer Mesa Intel RPL-S iGPU, 0 JS-Fehler. Evidence: ~/games/.evidence/m11-proto-sight/sight-evidence.json"
+        },
+        {
+          "at": "2026-11-29T01:29:49Z",
+          "by": "build",
+          "text": "review → done: review → done: 5 native Shots + 10-s-Video committed (b49b29dd, f81c3efa), Renderer iGPU RPL-S, 0 JS-Fehler; art-director-Abnahme PASS 4/5 auf diesem Stand (191391c7)."
         }
       ],
       "created": "2026-11-29T00:20:52Z",
-      "updated": "2026-11-29T01:05:52Z"
+      "updated": "2026-11-29T01:29:49Z"
     },
     {
       "id": 15994,
       "title": "m11-proto-sight K3: art-director-Abnahme gegen v1-Referenz + HD-2D-Stil",
       "description": "art-director vergleicht mit v1-Referenz und Octopath-artigem Diorama-Look anhand Dom 21:50Z Punkte 1–5 + Leitfaden §6.4. Note ≥ 4 nötig. Note < 4 → konkrete Nachbesserungsliste (Datei, Hebel, erwarteter Gewinn) im Befund; Lead/Dora schneiden daraus im selben Lauf Fix-Jobs. Abnahme: Urteil mit Note + Screenshot-Pfad in der Lane-Doku.",
-      "column": "todo",
+      "column": "done",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:29:49Z",
+          "by": "build",
+          "text": "todo → done: review → done: art-director Runde 1 FAIL 3,5/5 → Fixrunde 191391c7 (3 Hebel) → Runde 2 PASS 4/5 (Urteil + Belegpfade in docs/lanes/m11-proto-sight.md)."
+        }
+      ],
       "created": "2026-11-29T00:20:52Z",
-      "updated": "2026-11-29T00:20:52Z"
+      "updated": "2026-11-29T01:29:49Z"
     },
     {
       "id": 15995,
       "title": "m11-proto-sight K4: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-proto-sight.md (Belegpfade, fehlende Props, Empfehlung für Dom-Sicht) + .lane-done committen. Abnahme: Doku committed, .lane-done vorhanden, git status --ignored sauber.",
-      "column": "todo",
+      "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:29:49Z",
+          "by": "build",
+          "text": "todo → done: review → done: Lane-Doku + .lane-done committed (f209bdc4, 7aa61e6e, d0673d4e). Vorfall fremder Zweit-Schreiber im Worktree dokumentiert; PASS-Stand 191391c7. Lane beendet."
+        }
+      ],
       "created": "2026-11-29T00:20:52Z",
-      "updated": "2026-11-29T00:20:52Z"
+      "updated": "2026-11-29T01:29:49Z"
     }
   ]
 }
