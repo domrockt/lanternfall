@@ -21,7 +21,7 @@
 //     [--viewport 1280x720] [--out <evidence.json>] [--prefix <shot-prefix>]
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 
@@ -81,17 +81,15 @@ async function loadPlaywright() {
 }
 
 /** rAF-Settle (Folgeabnahme-Muster). */
-const SETTLE_FN = `
-  (frames) => new Promise((res) => {
+const SETTLE_FN = (frames) => new Promise((res) => {
     let n = 0;
     function tick() { if (++n < frames) requestAnimationFrame(tick); else res(n); }
     requestAnimationFrame(tick);
-  })
-`;
+  });
 
 /** Mess-Block 1+2+3a: Atlas-Zell-BBox, Instanz-Skalierung, Kamera-Projektion. */
-const MEASURE_FN = `
-  () => {
+const MEASURE_FN = () => {
+    try {
     const A = window.__lf3dBillboardAtlas;
     const D = window.__lf3dBillboardAtlasDebug;
     const B = window.__lf3dBillboards;
@@ -121,7 +119,16 @@ const MEASURE_FN = `
     // Skeleton-Block (Index in real = Block-Index, sprites.ts plan.blockOf)
     const skelBlock = A.real.indexOf("skeleton");
     out.skelBlock = skelBlock;
-    if (skelBlock < 0) return { ...out, error: "skeleton nicht im Atlas gebunden" };
+    if (skelBlock < 0) {
+      const hist0 = {};
+      for (let i = 0; i < mesh.count; i++) {
+        const b = Math.round(mesh.geometry.getAttribute("aData").array[i * 3]);
+        hist0[b] = (hist0[b] || 0) + 1;
+      }
+      out.blockHistogram = hist0;
+      out.error = "skeleton nicht im Atlas gebunden";
+      return out;
+    }
     out.skelType = A.blocksPerType.findIndex((b) => b === skelBlock);
 
     // (1) Alpha-BBox der Skeleton-Zelle (frame 0, dir 0) aus DataTexture-Bytes.
@@ -160,7 +167,17 @@ const MEASURE_FN = `
     }
     cands.sort((a, b) => a.dCam - b.dCam);
     out.skeletonInstances = { n: cands.length, nearest: cands.slice(0, 5) };
-    if (cands.length === 0) return { ...out, error: "keine Skeleton-Instanz im Mesh" };
+    if (cands.length === 0) {
+      // Diagnostik: welche Blöcke sind überhaupt instanziiert?
+      const hist = {};
+      for (let i = 0; i < mesh.count; i++) {
+        const b = Math.round(dataAttr[i * 3]);
+        hist[b] = (hist[b] || 0) + 1;
+      }
+      out.blockHistogram = hist;
+      out.error = "keine Skeleton-Instanz im Mesh";
+      return out;
+    }
 
     // (3a) Erwartete Pixelhöhe: Projektion Fuß/Kopf durch die ECHTE Kamera.
     const proj = (x, y, z) => {
@@ -168,13 +185,13 @@ const MEASURE_FN = `
       return { x: (v.x + 1) / 2 * bufW, y: (1 - v.y) / 2 * bufH, z: v.z };
     };
     const hM = 1.1; // SSOT billboards.ts SHEET_CLASSES skeleton (Test-Pin K3)
-    const sk = cands[0];
+    const sk = cands[0] ?? null;
     const foot = proj(sk.x, sk.y, sk.z);
     const head = proj(sk.x, sk.y + hM, sk.z);
     const heroP = L.sight.player();
     const heroFoot = proj(heroP.x, sk.y, heroP.z);
     const heroHead = proj(heroP.x, sk.y + 1.3, heroP.z);
-    out.cameraMath = {
+    out.cameraMath = sk ? {
       skeleton: {
         ...sk, footBuf: foot, headBuf: head,
         expectedPxBuffer: Math.abs(foot.y - head.y),
@@ -185,7 +202,7 @@ const MEASURE_FN = `
         expectedPxBuffer: Math.abs(heroFoot.y - heroHead.y),
       },
       naiveF3Px: (hM * (bufH / 2)) / (Math.tan((cam.fov * Math.PI) / 360) * sk.dCam),
-    };
+    } : { skeleton: null, hero: null, naiveF3Px: null };
 
     // Kandidaten für den Hide-Diff (CSS-Pixel im Screenshot): Fuß-Projektion +
     // erwartete Höhe je Kandidat (bis 8 nächste, Node wählt nach Freiraum).
@@ -199,12 +216,18 @@ const MEASURE_FN = `
       };
     });
     return out;
-  }
-`;
+    } catch (e) {
+      return { error: "measure-Fehler: " + (e && e.message), hooks: {
+        atlas: typeof window.__lf3dBillboardAtlas,
+        debug: typeof window.__lf3dBillboardAtlasDebug,
+        billboards: typeof window.__lf3dBillboards,
+        lf3d: typeof window.__lf3d,
+      } };
+    }
+  };
 
 /** Kandidaten-Freiraum: kein anderes Instanz-Fußprojekt im erwarteten Crop. */
-const CLEARANCE_FN = `
-  (picks) => {
+const CLEARANCE_FN = (picks) => {
     const D = window.__lf3dBillboardAtlasDebug;
     const THREE = D.THREE;
     const cam = D.camera();
@@ -228,12 +251,10 @@ const CLEARANCE_FN = `
       }
       return { ...p, clearancePx: Math.round(minD) };
     }).sort((a, b) => b.clearancePx - a.clearancePx).slice(0, 3);
-  }
-`;
+  };
 
 /** Hide-Diff-Auswertung im Page-Kontext: Differenzmaske je Kandidaten-Crop. */
-const DIFF_FN = `
-  async (withUrl, withoutUrl, crops, margin) => {
+const DIFF_FN = async ({ w: withUrl, o: withoutUrl, c: crops, m: margin }) => {
     const load = async (src) => {
       const img = new Image();
       img.src = src;
@@ -274,8 +295,7 @@ const DIFF_FN = `
       });
     }
     return out;
-  }
-`;
+  };
 
 try {
   mkdirSync(resolve(OUT, ".."), { recursive: true });
@@ -319,11 +339,16 @@ try {
 
     // ── Mess-Blöcke 1+2+3a ────────────────────────────────────────────────
     const measure = await page.evaluate(MEASURE_FN);
+    if (measure?.error) {
+      result.jsErrors.push(`measure: ${measure.error}`);
+    }
+    if (measure) {
     result.render = {
       bufW: measure.bufW, bufH: measure.bufH, cssW: measure.cssW, cssH: measure.cssH,
       cssScale: measure.cssScale, meshCount: measure.meshCount, simCount: measure.simCount,
       camPos: measure.camPos, camFov: measure.camFov, player: measure.player,
       cellBBoxOrigin: measure.cellBBoxOrigin,
+      blockHistogram: measure.blockHistogram,
     };
     result.atlas = {
       blocks: measure.atlasBlocks, real: measure.atlasReal, fallback: measure.atlasFallback,
@@ -332,10 +357,11 @@ try {
     result.cellBBox = measure.cellBBox;
     result.skeletonInstances = measure.skeletonInstances;
     result.cameraMath = measure.cameraMath;
+    }
     if (measure.error) result.jsErrors.push(`measure: ${measure.error}`);
 
     // ── Mess-Block 3b: Hide-Diff ─────────────────────────────────────────
-    const candidates = await page.evaluate(CLEARANCE_FN, measure.pick ?? []);
+    const candidates = measure.error ? [] : await page.evaluate(CLEARANCE_FN, measure.pick ?? []);
     const shotWith = `${PREFIX}-with.png`;
     await page.screenshot({ path: shotWith });
     await page.evaluate(() => {
@@ -353,16 +379,18 @@ try {
     });
     const MARGIN = 32;
     const diffs = await page.evaluate(
-      `async (w, o, c, m) => (${DIFF_FN})(w, o, c, m)`,
-      `data:image/png;base64,${readFileSync(shotWith).toString("base64")}`,
-      `data:image/png;base64,${readFileSync(shotWithout).toString("base64")}`,
-      candidates, MARGIN,
+      DIFF_FN,
+      {
+        w: `data:image/png;base64,${readFileSync(shotWith).toString("base64")}`,
+        o: `data:image/png;base64,${readFileSync(shotWithout).toString("base64")}`,
+        c: candidates,
+        m: MARGIN,
+      },
     );
     result.hideDiff = { shotWith, shotWithout, margin: MARGIN, candidates: diffs };
 
     // ── Mess-Block 4: Offscreen-Mikro-Render (Produktions-Shader + Atlas) ─
-    result.microRender = await page.evaluate(`
-      () => {
+    result.microRender = await page.evaluate(() => {
         const D = window.__lf3dBillboardAtlasDebug;
         const THREE = D.THREE;
         const A = window.__lf3dBillboardAtlas;
@@ -423,8 +451,7 @@ try {
           planeExpectedPx: planePx,
           note: "Erwartung figurePx = cellBBox.hFracOfCell * planeExpectedPx (Block 1 liefert cellBBox)",
         };
-      }
-    `);
+  });
 
     result.pass =
       result.rendererValid &&
