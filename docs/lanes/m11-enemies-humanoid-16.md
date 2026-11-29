@@ -41,11 +41,11 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 5 | skeleton | 20261129-013422-skeleton-4930 | done | 233 s | 285 |
 | 6 | ghoul | 20261129-015604-ghoul-e0b1 | done | 237 s | 276 |
 | 7 | wraith | 20261129-020040-wraith-3304 (Versuch 2) | done | 294 s | 278 |
-| 8 | banshee | 20261129-020628-banshee-5696 | **failed** → Re-Submit 20261129-021939-banshee-0a80 (läuft seit 02:19Z, Live-Session) | — | — |
+| 8 | banshee | 20261129-020628-banshee-5696 → Re-Submit 20261129-021939-banshee-0a80 | done | 393 s | 278 |
 
-K2-Realstand 02:22Z (gegen Supervisor-Annahme „16/16 Submits"): 7/16 done-Belege; banshee failed + Re-Submit läuft;
-witchling, lich, voidcaller, scarecrow, golem, gargoyle, harpy, abom noch NICHT submitted (Queue leer, Beleg
-`assetforge.py status` 02:22:05Z). Danach 2. Pass (Re-Render): bogzombie, cultist, knight, imp, skeleton, ghoul, wraith.
+K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
+golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
+imp, skeleton, ghoul, wraith.
 
 Duplikat-Abstimmung 02:02Z: Versuch 2 lebt und hat wraith-3304 19 s vor Versuch 1 submitted. Versuch 1 hat das eigene
 Duplikat wraith-9044 aus der Queue entfernt; wraith-3304 läuft. **Abstimmung ab hier:** Vor jedem Submit frisch Queue-Check
@@ -96,8 +96,8 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | imp | FAIL 2/5 (Speckles, Flügel nicht gefaltet, Profil-Auge) | offen | — |
 | skeleton | FAIL 3/5 (Speckles Knochen, Profil, Rippen mottelig) | offen | — |
 | ghoul | FAIL 3/5 (Stipple, Patch-Kanten, Ausläufer) | offen | — |
-| wraith | läuft | — | — |
-| banshee | submitted 02:06Z | — | — |
+| wraith | FAIL 2/5 (Profil-Auge fehlt, Speckle, Farbe entstättigt, Schweif-Finne, Fuß) | offen | — |
+| banshee | done 02:26Z (393 s, Ist-px 278, Belege `~/games/.evidence/m11-enemies-humanoid-16/banshee/`) | Abnahme läuft | — |
 | witchling | geplant | — | — |
 | lich | geplant | — | — |
 | voidcaller | geplant | — | — |
