@@ -36878,25 +36878,36 @@
       "id": 21985,
       "title": "m11-render3d-bell-golem-procanim: K1 Vorher-Probe-Shots Ist-Stand",
       "description": "Probe-Shots des Ist-Stands (v1-Sprite-Billboard bell_golem) nach ~/games/.evidence/m11-render3d-bell-golem-procanim/. Akzeptanz: ≥1 Vorher-Shot + JSON-Beleg im Evidence-Dir, Commit mit Karten-Präfix.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T17:12:30Z",
           "by": "build",
           "text": "todo → doing: Lane-Start: Karten gebucht (#21985-#21989), inbox leer. Beginn Vorher-Probe."
+        },
+        {
+          "at": "2026-11-29T17:13:24Z",
+          "by": "build",
+          "text": "doing → done: Vorher-Probe PASS: scripts/m11-bell-golem-procanim-probe.mjs --before → ~/games/.evidence/m11-render3d-bell-golem-procanim/before-v1-sprite.png (v1-Sprite-Billboard, statisch) + procanim-probe-before.json. Renderer Mesa Intel RPL-S (gültig). Commit 613d643f."
         }
       ],
       "created": "2026-11-29T17:12:25Z",
-      "updated": "2026-11-29T17:12:30Z"
+      "updated": "2026-11-29T17:13:24Z"
     },
     {
       "id": 21986,
       "title": "m11-render3d-bell-golem-procanim: K2 Prop-GLB-Bindung + Prozedural-Pose",
       "description": "bosses.ts: bell_golem-Prop-GLB (/v2/bosses/bell_golem/model.glb) als Boss-Darstellung binden; Stampfen/Wippen (Body-Bob), Glocke schwingt als Ganzes um Aufhängepunkt, Klöppel-Akzent — deterministisch aus Sim-Tick, allokationsfrei im Frame-Pfad, v1-Sprite-Fallback. Akzeptanz: tsc rc=0, gezielte Tests grün, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T17:13:24Z",
+          "by": "build",
+          "text": "todo → doing: Beginn Bindung in bosses.ts."
+        }
+      ],
       "created": "2026-11-29T17:12:25Z",
-      "updated": "2026-11-29T17:12:25Z"
+      "updated": "2026-11-29T17:13:24Z"
     },
     {
       "id": 21987,

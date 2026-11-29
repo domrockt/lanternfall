@@ -45,7 +45,7 @@ const PROBE_HTML = `<!doctype html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
 </head><body><script type="module">
 import { ${BEFORE ? "bootBossesProbe" : "bootBellGolemPropProbe"} } from "/src/render3d/bosses.ts";
-${BEFORE ? "bootBossesProbe();\nwindow.__lf3d.then && window.__lf3d.bossReady;" : "bootBellGolemPropProbe();"}
+${BEFORE ? "bootBossesProbe();" : "bootBellGolemPropProbe();"}
 </script></body></html>`;
 
 async function waitForVite() {
