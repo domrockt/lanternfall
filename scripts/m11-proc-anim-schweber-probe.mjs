@@ -22,7 +22,7 @@ const ABNAHME = join(WORKDIR, "shots/abnahme");
 // Schatten-Ellipse je Typ: schwebend → deutlich kleiner als Blob/Wolf
 // (Rollout-Offenpunkt aus dem Pilot: "weiche kleine Ellipse"), Horror-Masse
 // groesser als Wisp-Kern. Weicher Aussenring nightDeep (Pilot-Lehre, opak).
-const SHADOW = { wisp: { rx: 0.16, rz: 0.2 }, horror: { rx: 0.34, rz: 0.42 } };
+const SHADOW = { wisp: { rx: 0.18, rz: 0.22 }, horror: { rx: 0.36, rz: 0.44 } };
 const TYPES = [
   { id: "wisp", recipe: "assets/recipes/enemies/wisp-prop.json" },
   { id: "horror", recipe: "assets/recipes/enemies/horror-prop.json" },
@@ -222,7 +222,7 @@ var FSH = [
   "varying vec3 vN, vC, vE;",
   "uniform float uAlpha;",
   "void main() {",
-  "  vec3 L = normalize(vec3(-0.3, 1.0, 0.75));", // mehr von vorn: Front/Gesicht = mittlere Toon-Stufe
+  "  vec3 L = normalize(vec3(-0.15, 1.0, 0.95));", // stark von vorn (art-director-Korrektur): Front zeigt die Rezept-Farbe in der hellsten Toon-Stufe
   "  float d = max(dot(normalize(vN), L), 0.0);",
   "  float s = d < 0.25 ? 0.55 : (d < 0.66 ? 0.8 : 1.0);",
   "  vec3 c = vC * s;",
@@ -311,7 +311,7 @@ function buildPart(p) {
   throw new Error("shape nicht unterstuetzt: " + p.shape);
 }
 
-var gl = document.getElementById("gl").getContext("webgl2", { preserveDrawingBuffer: true });
+var gl = document.getElementById("gl").getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 function compile(type, src) {
   var sh = gl.createShader(type);
   gl.shaderSource(sh, src); gl.compileShader(sh);
@@ -366,8 +366,9 @@ function frameVerts(f) {
       for (var j = 0; j < 10; j++) body.push(verts[k + j]);
     }
   }
-  // Bodenplatte (night 0x101724) zur Orientierung
-  var g = box([3, 0.02, 3], [0, -0.01, 0], [0.063, 0.09, 0.141], 0);
+  // Bodenplatte (blueGrey 0x2a3547) — art-director-Korrektur: der Schatten braucht
+  // >= 2 Farb-Stufen Kontrast (nacht-Boden machte die kleine Ellipse unsichtbar).
+  var g = box([3, 0.02, 3], [0, -0.01, 0], [0.165, 0.208, 0.278], 0);
   for (var k3 = 0; k3 < g.length; k3++) body.push(g[k3]);
   // Kontaktschatten: schwebend → weiche KLEINE Ellipse + weicher Aussenring
   // (nightDeep zwischen ink und night; opak — Pilot-Lehre Screenshot-Pfad).
