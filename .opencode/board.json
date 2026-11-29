@@ -32061,11 +32061,17 @@
       "id": 20227,
       "title": "m11-render3d-props-matband K2: Fix Radius/Abfall in materials.ts",
       "description": "Material-Reaktion effektiv im ~5-6-m-Kreis schneiden, quadratischer Abfall (wie Boden-Kreis worldfield); Konstante exportieren und im Test pinnen; Mond-/Ambient-Anteile unangetastet; lights.ts/worldfield.ts/props.ts NICHT anfassen.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-render3d-props-matband",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T12:55:28.370Z",
+          "by": "m11-render3d-props-matband",
+          "text": "K2 fertig: PROP_LANTERN_REACTION_RADIUS_M=5.5 exportiert, GLSL min(uniform,5.50)+quadratischer Ease-out, propLanternReaction-Spiegel gepinnt; Mond/Ambient unberuehrt; 2 fremde Test-Pins minimal aktualisiert (claim-frei, begruendet in Doku); Suite 3711 gruen, tsc gruen"
+        }
+      ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T12:37:55.890Z"
+      "updated": "2026-11-29T12:55:28.370Z"
     },
     {
       "id": 20228,

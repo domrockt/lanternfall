@@ -51,6 +51,26 @@ JSON: `~/games/.evidence/m11-render3d-props-matband/props-matband-vorher.json`.
 - WebGL-Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig (kein SwiftShader).
 - JS-Fehler: 0 (pageerror/console).
 
+## K2 — Fix Radius/Abfall in materials.ts (Karte #20227)
+
+- `src/render3d/materials.ts`:
+  - NEU: `export const PROP_LANTERN_REACTION_RADIUS_M = 5.5` (Zielband ~5–6 m, Zielbild F6).
+  - `LANTERN_GLSL`: effektiver Radius `float lfR = min(uLanternParams.y, 5.50);` +
+    quadratischer Ease-out `lfL = gain · max(0, 1 − (lfD/lfR)²)` (gleiche Form wie der
+    Boden-Kreis, worldfield.ts `1−(rho/R)²`). Der 12-m-Uniform-Radius (lights.ts) bleibt
+    als Uniform bestehen, wird im Patch aber auf das Zielband geklemmt.
+  - `lanternReaction()` (ungeklemmter TS-Spiegel): Abfall jetzt quadratisch (Vertrag
+    „0 am/über Radius, Deckel 1+gain" unverändert — bestehende player-light-Tests grün).
+  - NEU: `propLanternReaction(dist, gain, uniformRadius=12)` = geklemmter Spiegel
+    (`min(uniformRadius, PROP_LANTERN_REACTION_RADIUS_M)`), im Test gepinnt.
+- Mond-/Ambient-Anteile: unangetastet — der Patch hängt nur den Falloff an, der
+  Original-main bleibt als `lfLanternOrigMain()` erhalten (im Test belegt).
+- **Fremde Test-Pins (minimal angefasst, claim-frei geprüft gegen claims.json, Lanes längst
+  gemergt):** `tests/render3d-player-light.test.ts` (GLSL-Pin altlinear → neuer Term) und
+  `tests/render3d-lantern-replace.test.ts` (EVIDENCE_FIXTURE bitgenau an neuen GLSL-Text
+  angepasst). Beide pinnen Implementationsdetails von materials.ts — meiner Datei.
+- Voll-Suite: 3711 Tests bestanden (1 Datei-Fix oben), `npx tsc --noEmit` grün.
+
 ### Akzeptanzgrenzen (VOR der Nachher-Messung eingefroren)
 
 1. Band 6–12 m nachher: R−B-Mean ≤ 30 % des Vorher-Werts (7.85 → ≤ 2.4) UND Luma-Mean ≤ 70 % des

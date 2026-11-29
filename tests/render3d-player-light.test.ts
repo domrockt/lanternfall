@@ -116,7 +116,10 @@ describe("render3d-player-light: Material-Reaktion (K3)", () => {
     expect(mat.userData.lfLanternApplied).toBe(true);
     expect((mat as THREE.ShaderMaterial).fragmentShader).toContain("lfLanternOrigMain");
     expect((mat as THREE.ShaderMaterial).fragmentShader).toContain(
-      "max(0.0, 1.0 - lfD / uLanternParams.y)",
+      // Lane m11-render3d-props-matband K2: Radius-Schnitt aufs Zielband
+      // (min mit 5,5) + quadratischer Abfall — Detail-Pin: tests/render3d-
+      // props-matband.test.ts. Alter linearer 12-m-Term ist weg.
+      "min(uLanternParams.y, 5.50)",
     );
     // Referenz-geteilt: LightsRig-Update erreicht das Material (gleiches Objekt).
     expect((mat as THREE.ShaderMaterial).uniforms.uLanternPos).toBe(lu.uLanternPos);
