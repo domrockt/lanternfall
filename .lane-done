@@ -1,0 +1,44 @@
+# Lane m11-render3d-ambient-life — abgeschlossen (2026-11-29)
+
+Welt-Lebendigkeit im HD-2D-Renderer (Dom-Qualitätslatte 21:50Z Punkt 5): der
+bestehende DetailLayer in `src/render3d/details.ts` hat drei Verhaltensarten +
+Zeit-Uniform erhalten — kein Umbau, keine neuen Systeme, nur diese eine src-Datei.
+
+## Karten (alle done)
+- K1 #18424: Ist-Stand belegt — Probe `scripts/m11-render3d-ambientlife-probe.mjs`
+  (vite-Middleware, Echte Module, Festzeit-Frames), Vorher-Shots + Zähler je
+  Detail-Art (`countsByKind`, 5332 Instanzen). Commit 61b034ca.
+- K2 #18425: Schilf/Gras-Wind — `detailSwayPhase` (reine Welt-Hash-Phase) +
+  `swayAmplitude` (Reed 0.075, Rest 0.02), 2 Sinus, weltfeste Windrichtung,
+  Bodenanker. Probe: dt>0 → Band-Diff >0, gleicher Tick bitgleich. 5 Test-Pins.
+  Commit 5aa5748a.
+- K3 #18426: Glühwürmchen — 15 additive Detail-Sprites (SPRITE_GLOW, eigene
+  Mesh-Ebene AdditiveBlending/depthWrite=false, gemeinsamer 256×32-Atlas),
+  Drift/Blinken rein im Shader (uTime + Hash-Phase), kein lights.ts. Commit 791ab2a7.
+- K4 #18427: Pilzlicht-Emissive — Sprite 6 vom Nacht-Mist aus, Distanz-Nebel −70 %,
+  Boost 1.1; Mixel-Regel unberührt. Beleg: 128 diffPx im Halo. Commit d1ed56a7.
+- K5 #18428: Abnahme — Abnahme-Bilder + 10-s-GIF in `shots/abnahme/`, Lane-Doku.
+  art-director R1 FAIL 3/5 → Fix (Glühwürmchen an Anker-nächste Schilf-Halme
+  gekoppelt, Kern 0.25·scale = 2px-Kern+1px-Halo, warme Tönung, Blink-Boden 0.3,
+  Sway 0.075, GIF eine Palette + dither=none) → **R2 PASS 4/5**. Commit 37fbf507.
+
+## Messwerte
+- Wind: Band-Diff bei dt=0.4 s > 0 (ufer nah-Band 8.8 diffMean, 8323 px);
+  gleicher Tick (2× frameAt(7.25)) bitgleich, Selbst-Vergleich = 0.
+- Zähler: glow 15 (Korridor 8–15), tuft 1950, pebble 1207, leaf 541, clod 895,
+  mushlight 102, bone 528, reed 109.
+- tsc rc=0, build rc=0, Testsuite 322 Dateien / 3461 Tests grün
+  (tests/render3d-ambient-life.test.ts: 10 Pins, Details-Tests unverändert grün).
+
+## Belege
+- Vorher/Nachher: `~/games/.evidence/m11-render3d-ambient-life/ambientlife-{before,after}*.json|png`
+- Abnahme (git): `shots/abnahme/m11-render3d-ambient-life-{vor,nach}-{nah,ufer}.png`
+  + `m11-render3d-ambient-life-nach-ufer.gif` (40 Frames, 10 s, native 640×360).
+
+## Offene Punkte (Folge-Karten-Kandidaten)
+1. Glühwürmchen-AN-Dichte: Blink-Boden 0.3 → ~0.45 und/oder AUS-Zustand wärmer
+   tönen (art-director R2-Empfehlung, kein FAIL).
+2. Echte Punktlichter für Glühwürmchen/Pilze (lichtstreuend) — lights.ts fremd.
+3. Korrigierter Befund: der vermutete Lantern-Flicker-Himmel-Wechsel war ein
+   Messbug im Lane-Skript (bytes-vs-list); Himmel ist statisch/bitgleich —
+   kein Handlungsbedarf für lantern-detail.

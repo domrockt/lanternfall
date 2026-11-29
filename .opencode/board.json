@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18364,
+  "next": 18429,
   "cards": [
     {
       "id": 1,
@@ -28371,10 +28371,16 @@
       "id": 18298,
       "title": "m11-render3d-hud-safe-banner K3 Optik KAEL",
       "description": "'KAEL' 1 px in der Platte zentrieren + Kerning-Prüfung 'KA|EL'. AC: nur Text-Layout in hud.ts, keine Farben/Phasen; art-director-Sichtung >= 4/5 (Shots 960x540).",
-      "column": "doing",
-      "notes": [],
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-11-29T08:17:10Z",
+          "by": "build",
+          "text": "doing → backlog: Aus doing zurückgestellt (Supervisor-Anweisung): Karte gehört zur Lane m11-render3d-hud-safe-banner, nicht zu m11-render3d-ambient-life. Nicht von dieser Lane bearbeitet — Owner/Hygiene-Job muss sie neu zuordnen."
+        }
+      ],
       "created": "2026-11-29T07:01:11Z",
-      "updated": "2026-11-29T07:01:11Z"
+      "updated": "2026-11-29T08:17:10Z"
     },
     {
       "id": 18299,
@@ -28946,6 +28952,96 @@
       ],
       "created": "2026-11-29T06:51:13Z",
       "updated": "2026-11-29T07:06:11Z"
+    },
+    {
+      "id": 18424,
+      "title": "m11-render3d-ambient-life K1: Ist-Stand belegen (Probe + Zähler)",
+      "description": "Abnahmekriterium: Headless-Probe scripts/m11-render3d-ambientlife-probe.mjs (Muster m11-render3d-details-probe/wateranim-probe) liefert 2 Standbilder (Spieler-Nahaufnahme mit Pilz/Schilf-Details, Ufer) + JSON-Zähler der aktiven Detail-Instanzen je Art (tuft/pebble/leaf/reed/clod/mushlight/bone/glow). Vorher-Belege in ~/games/.evidence/m11-render3d-ambient-life/. Karte auf doing, Commit (M6-m11-render3d-ambient-life: #1). Owner: gameplay-dev, Kontrolleure: reviewer.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T07:38:02Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe scripts/m11-render3d-ambientlife-probe.mjs (rc=0, pass=true) — Vorher-Shots nah(Pilz+Schilf)/ufer nativ 640x360 in ~/games/.evidence/m11-render3d-ambient-life/, Zähler je Art (tuft/pebble/leaf/reed/clod/mushlight/bone, total 5332), Determinismus bitgleich. Build rc=0, Details-Tests 14 grün. Commit 61b034ca."
+        }
+      ],
+      "created": "2026-11-29T07:32:55Z",
+      "updated": "2026-11-29T07:38:02Z"
+    },
+    {
+      "id": 18425,
+      "title": "m11-render3d-ambient-life K2: Schilf/Gras-Wind (Sway deterministisch)",
+      "description": "Abnahmekriterium: Weicher Sway über alle DETAIL_REED-Instanzen (Phase aus Welt-Hash, kleine Amplitude, keine Positionssprünge), deterministisch pro Sim-Zeit: Probe liefert 2 Frames dt>0 → Pixel-Diff in Schilfregion > 0, gleicher Tick → bitgleich. Unit-Test tests/render3d-ambient-life.test.ts (Sway-Phase rein berechenbar, keine Frame-Allokation). Commit #2.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T07:38:34Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Sway-Phase aus Welt-Hash als reine Funktion, reed-spezifische Amplitude, weltfeste Windrichtung, Test-Datei tests/render3d-ambient-life.test.ts."
+        },
+        {
+          "at": "2026-11-29T07:41:23Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Sway deterministisch (Probe: 2 Frames dt=0.4 → Band-Diff >0, ufer Band2 8.8/8323px; gleicher Tick bitgleich, Selbstvergleich 0), Phase reine Funktion detailSwayPhase + swayAmplitude (Reed 0.055/Rest 0.02), weltfeste Windrichtung, Bodenanker. 5 Test-Pins grün, build rc=0. Commit 5aa5748a."
+        }
+      ],
+      "created": "2026-11-29T07:32:55Z",
+      "updated": "2026-11-29T07:41:23Z"
+    },
+    {
+      "id": 18426,
+      "title": "m11-render3d-ambient-life K3: Glühwürmchen (additive Detail-Sprites)",
+      "description": "Abnahmekriterium: 8–15 aktive Glühwürmchen-Instanzen (SPRITE_GLOW, Additive-Blend, eigene Mesh-Ebene in details.ts), langsame Drift nahe Boden, sanftes Blinken, deterministisch. Kein Eingriff in lights.ts. Probe-Zähler zeigt 8–15 im Frame; keine Textur > Zielgröße. Commit #3.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T07:42:10Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: 12 Glühwürmchen als additive Detail-Sprites (SPRITE_GLOW, eigene Mesh-Ebene im DetailLayer), Drift/Blinken rein im Shader aus uTime + Welt-Hash-Phase, kein lights.ts."
+        },
+        {
+          "at": "2026-11-29T07:44:07Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: glow=12 (Korridor 8–15), AdditiveBlending/depthWrite=false, gemeinsamer Atlas 256x32 (keine Zusatz-Textur), Drift/blink deterministisch aus uTime+Hash-Phase (Test-Grenzen grün), kein lights.ts. Probe pass, Determinismus bitgleich. Commit 791ab2a7."
+        }
+      ],
+      "created": "2026-11-29T07:32:55Z",
+      "updated": "2026-11-29T07:44:07Z"
+    },
+    {
+      "id": 18427,
+      "title": "m11-render3d-ambient-life K4: Leuchtende Pilze (Emissive-Optik)",
+      "description": "Abnahmekriterium: DETAIL_MUSHLIGHT wirken als Emissive — Glühkern konstant hell inmitten der Nacht-Palette (kein Washout, Mixel-Regel: eine Pixelgröße, nie >1x hochskaliert). Shader-Pfad in details.ts, Beleg Nahaufnahme vor/nach in ~/games/.evidence/. Commit #4.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T07:44:28Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Pilzlicht-Fragmente vom Nacht-Mist/Nebel-Mix ausnehmen (+kleiner Emissive-Boost), kein Washout, keine Größenänderung (Mixel-Regel bleibt: magFilter Nearest)."
+        },
+        {
+          "at": "2026-11-29T07:46:42Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: isMush-Exemption (Mist aus, Nebel 70% raus, Boost 1.1) — Beleg 128 diffPx im Pilz-Halo gegen before bei identischem Frame; Mixel-Regel unverändert. Build rc=0, 15 Tests grün. Commit d1ed56a7."
+        }
+      ],
+      "created": "2026-11-29T07:32:55Z",
+      "updated": "2026-11-29T07:46:42Z"
+    },
+    {
+      "id": 18428,
+      "title": "m11-render3d-ambient-life K5: Abnahme (Nachher-Shots + GIF, art-director)",
+      "description": "Abnahmekriterium: Nachher-Standbilder + 10-s-GIF nativer Auflösung; art-director prüft NUR Lebendigkeit/Mischung gegen Dom-Latte 21:50Z (Octopath-artig, Note >= 4/5 nötig, max. 2 Nachbesserungs-Iterationen). Abnahme-Bilder in shots/abnahme/m11-render3d-ambient-life-*.png. tsc rc=0, build rc=0, Testsuite grün, Lane-Doku, .lane-done. Commit #5.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T07:46:51Z",
+          "by": "build",
+          "text": "todo → doing: K5 angenommen: Nachher-Probe (--label after --gif 1), GIF-Bau nativ 640x360, Abnahme-Bilder nach shots/abnahme/, art-director-Prüfung (Ziel Note >= 4/5), Lane-Doku + .lane-done."
+        }
+      ],
+      "created": "2026-11-29T07:32:55Z",
+      "updated": "2026-11-29T07:46:51Z"
     }
   ]
 }

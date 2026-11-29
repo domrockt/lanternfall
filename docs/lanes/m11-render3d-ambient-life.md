@@ -60,23 +60,50 @@ Kein Umbau, keine neuen Systeme: `src/render3d/details.ts` hat drei Verhaltensar
 
 ### K5 (#18428) — Abnahme
 - Nachher-Belege: `~/games/.evidence/m11-render3d-ambient-life/ambientlife-after-*.png|json`
-  (gleiche Kameras/Zeit wie before; Zähler unverändert + glow 12; Determinismus
-  bitgleich; Wind-Diffs wie K2).
+  (gleiche Kameras/Zeit wie before; Zähler: glow 15; Determinismus bitgleich; Wind-Diffs wie K2).
 - Abnahme-Bilder in git: `shots/abnahme/m11-render3d-ambient-life-{vor,nach}-{nah,ufer}.png`
   + 10-s-GIF `m11-render3d-ambient-life-nach-ufer.gif` (40 Frames, native 640×360,
   Echtzeit-Takt 4 fps).
-- art-director-Urteil: siehe unten.
+
+#### art-director Runde 1: FAIL 3/5 → Fix-Runde (Commit 37fbf507)
+1. **Glühwürmchen nicht lesbar** (0 im Ufer-Still, 1 im Nah-Still): vorher
+   Hash-Streuung über die ganze Welt + Kern zu klein + Blink-Boden 0.15. Fix:
+   15 Tiere an die Anker-nächsten Schilf-Halme gekoppelt (±1 m Offset),
+   Kern 0.25·scale (Zwischenstufe 1.0·scale = 68-px-Blobs → korrigiert),
+   warme Tönung (emberOrange-Richtung), Blink-Boden 0.3, Puls 0.9 Hz.
+   Nachweis: 3 Tiere im Ufer-Blickkegel (8–10 m), im Still sichtbar.
+2. **GIF „Boil"**: GIF-Kette jetzt EINE Palette (palettegen Frame 0) +
+   `paletteuse=dither=none` — Kodierung verlustfrei.
+3. **Sway +1–2 px**: Reed-Amplitude 0.055 → 0.075 (Bodenanker fix geblieben).
+
+#### art-director Runde 2: **PASS 4/5** (2026-11-29)
+- Alle drei R1-Defekte substantiell behoben: Glühwürmchen 2-px-Kern + 1-px-Halo,
+  warm (kein Grau), Blinken im GIF sanft lesbar; GIF ruhig; Schilf-Sway weich
+  und wahrnehmbar. „Der Layer wäre so in einem kommerziellen Pixel-Art-Spiel
+  auslieferbar."
+- **Korrektur eines eigenen Befunds (wichtig):** Der oben notierte
+  „Lantern-Flicker schaltet scene.background"-Befund war FALSCH — Ursache war
+  ein Messbug im Lane-eigenen Analyse-Skript (bytes-vs-list-Vergleich ⇒ jeder
+  Pixel zählt als diff). R2-Beleg: flacher Himmel in allen 39 GIF-Frame-Paaren
+  bitgleich, Eckpixel konstant (10,14,22) in allen 40 Frames; sichtbare Diffs
+  sind Halo-Pulsation (Mitte) und organische Wasser-Glints. **Kein
+  Handlungsbedarf für die lantern-detail-Lane aus diesem Punkt.**
+- Restschwäche (kein FAIL, als Folge notiert): 1 Glühwürmchen im Ufer-Still
+  sofort lesbar, 2 schwach — Blink-Boden 0.3 macht den AUS-Zustand matt-braun.
+  Empfehlung: floor 0.3 → ~0.45 und/oder AUS-Zustand wärmer tönen.
 
 ## Abnahme-Kriterien (Ergebnis)
 | Kriterium | Ergebnis |
 |---|---|
 | Wind sichtbar + deterministisch | ✅ Band-Diff > 0 (dt 0.4 s), gleicher Tick bitgleich, Test-Pins grün |
-| Glühwürmchen 8–15 aktiv, additiv, Textur ≤ Zielgröße | ✅ glow = 12, AdditiveBlending, gemeinsamer 256×32-Atlas |
-| art-director ≥ 4/5 (Lebendigkeit/Mischung, Dom-Latte 21:50Z) | ⏳ läuft (wird ergänzt) |
-| tsc / build / Tests | ✅ rc=0 / rc=0 / grün (Details-Tests unverändert grün) |
+| Glühwürmchen 8–15 aktiv, additiv, Textur ≤ Zielgröße | ✅ glow = 15, AdditiveBlending, gemeinsamer 256×32-Atlas |
+| art-director ≥ 4/5 (Lebendigkeit/Mischung, Dom-Latte 21:50Z) | ✅ **R2 PASS 4/5** (R1 FAIL 3/5 → Fix 37fbf507) |
+| tsc / build / Tests | ✅ rc=0 / rc=0 / grün (322 Dateien, 3461 Tests) |
 
 ## Offene Punkte / Folge-Karten
+- **Glühwürmchen-AN-Dichte** (art-director R2-Empfehlung): Blink-Boden 0.3 →
+  ~0.45 und/oder AUS-Zustand wärmer tönen, damit ≥ 3 Tiere im Ufer-Still ohne
+  Rätselraten gleichzeitig glimmen. Kleine Folge-Karte, nur `details.ts`.
 - Echte Punktlichter für Glühwürmchen/Pilze (Licht **streuend** auf Boden/Umgebung)
-  bleiben offen — bewusst NICHT in dieser Lane (`lights.ts` ist von
-  m11-render3d-lantern-detail beansprucht).
+  bleiben offen — bewusst NICHT in dieser Lane (`lights.ts` fremd).
 - Der Lantern-Halo im Ufer-Shot stammt aus der LightsRig (Szene, nicht Detail-Layer).
