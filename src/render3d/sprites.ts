@@ -165,8 +165,28 @@ export interface EnemyBakeRecipe {
     sizeM: [number, number, number];
     offsetM: [number, number, number];
     colorRole: string;
+    /** Name des Parts (procHover: bobPhaseDeg je Name). */
+    name?: string;
+    /** Gruppen-Key (procWalkStubby/procSwayStep: legGroups/swayGroups/pulseGroup). */
+    group?: string;
   }[];
   animation: { kind: string; frames: number } & Record<string, unknown>;
+}
+
+/**
+ * Klassen-Eingabe für den kombinierten Atlas: ENTWEDER Rezept (Runtime-Bake
+ * aus Parts, m11-render3d-billboard-atlas K2) ODER vorgerendertes Sheet
+ * (512² PNG, 4×4 Zellen à 128px; Reihen S/W/N/gespiegeltes-W — abgeleitet
+ * aus den 8×8-Kontaktbögen der Humanoid-16-Schmiede, Frames 0/2/4/6).
+ */
+export interface AtlasClassInput {
+  classId: string;
+  recipe?: EnemyBakeRecipe;
+  /** 512²-Canvas (4×4 Zellen à 128px), Reihe 0 = oben = Richtung S. */
+  sheet?: HTMLCanvasElement;
+  /** Welt-Höhe der Billboard-Plane (Meter). Rezept-Eingaben nehmen
+   * recipe.heightM (Fallback), Sheets brauchen heightM explizit. */
+  heightM?: number;
 }
 
 /** Rein: Block-Plan für N Klassen + M Mock-Blöcke (je Mock-Typ einer, Test K4). */
@@ -272,9 +292,24 @@ function buildBakedClass(recipe: EnemyBakeRecipe): BakedClass {
     scalePivotM?: number[];
     scalePulse?: { x: number; y: number }[];
     wingAnglesDeg?: Record<string, number>[];
+    // Group-basierte Specs (m11-proc-anim-sonderformen/quadrupede-w2):
+    legGroups?: Record<string, string>; // legKey → part.group
+    legPhase?: Record<string, number>[]; // [frame][legKey] Grad (x-Achse)
+    legPivotsM?: Record<string, number[]>;
+    swayGroups?: Record<string, string>; // swayKey → part.group
+    swayM?: Record<string, number>[]; // [frame][swayKey] Grad (z-Achse)
+    swayPivotsM?: Record<string, number[]>;
+    pulseGroup?: string;
+    pulseM?: number[];
+    pulsePivotM?: number[];
+    bodyRollDeg?: number[]; // Ganzer-Körper-Wank um z am Boden-Punkt
+    // Schweber (m11-proc-anim-schweber): Phase je NAMED Part, 90er-Schritte.
+    bobPhaseDeg?: Record<string, number>;
+    hoverM?: number;
   };
   const root = new THREE.Object3D();
-  const pivotNodes: { node: THREE.Object3D; kind: "leg" | "tail" | "wing"; name: string }[] = [];
+  const pivotNodes: { node: THREE.Object3D; kind: "leg" | "tail" | "wing" | "sway" | "pulse"; name: string }[] = [];
+  const bobNodes: { node: THREE.Object3D; phaseSteps: number }[] = []; // procHover
   const gradient = toonGradientMap();
 
   const legNames = new Set(Object.keys(anim.pivotsM ?? {}));
@@ -283,10 +318,17 @@ function buildBakedClass(recipe: EnemyBakeRecipe): BakedClass {
     const t = anim.tailPivotM;
     return !!t && Math.abs(t[0] - p.offsetM[0]) < 1e-6 && Math.abs(t[2] - p.offsetM[2]) < 1e-6;
   };
-  /** Art des Parts: Bein/Schwanz über Pivot-Position, Flügel über colorRole
-   * ("Fluegel links/rechts" — Flügel-Parts sind vom Pivot nach außen versetzt). */
+  /** Art des Parts (Pivot-Match über Offset, Flieger über Pivot-Namen, Gruppe
+   * über p.group — Reihenfolge: Gruppe, Flieger-Pivot, Bein, Schweif). */
   const kindOf = (p: EnemyBakeRecipe["parts"][number]): { kind: "leg" | "tail" | "wing"; name: string } | null => {
+    for (const w of wingNames) {
+      const pv = anim.pivotsM![w];
+      if (Math.abs(pv[0] - p.offsetM[0]) < 1e-6 && Math.abs(pv[2] - p.offsetM[2]) < 1e-6) {
+        return { kind: "wing", name: w };
+      }
+    }
     for (const leg of legNames) {
+      if (leg.startsWith("wing")) continue; // Flügel oben behandelt
       const pv = anim.pivotsM![leg];
       if (Math.abs(pv[0] - p.offsetM[0]) < 1e-6 && Math.abs(pv[2] - p.offsetM[2]) < 1e-6) {
         return { kind: "leg", name: leg };
@@ -300,6 +342,22 @@ function buildBakedClass(recipe: EnemyBakeRecipe): BakedClass {
     }
     return null;
   };
+  /** Group-basierte Specs (bomber/treant): Part.group → Pivot-Node. */
+  const groupOf = (p: EnemyBakeRecipe["parts"][number]):
+    | { kind: "leg" | "sway" | "pulse"; name: string; pivotPos: number[] | undefined }
+    | null => {
+    for (const [legKey, g] of Object.entries(anim.legGroups ?? {})) {
+      if (p.group === g) return { kind: "leg", name: legKey, pivotPos: anim.legPivotsM?.[legKey] };
+    }
+    for (const [swayKey, g] of Object.entries(anim.swayGroups ?? {})) {
+      if (p.group === g) return { kind: "sway", name: swayKey, pivotPos: anim.swayPivotsM?.[swayKey] };
+    }
+    if (anim.pulseGroup && p.group === anim.pulseGroup) {
+      return { kind: "pulse", name: "pulse", pivotPos: anim.pulsePivotM };
+    }
+    return null;
+  };
+  const isHover = anim.kind === "procHover";
 
   for (const p of recipe.parts) {
     const hex = roleColorHex(p.colorRole);
@@ -321,38 +379,70 @@ function buildBakedClass(recipe: EnemyBakeRecipe): BakedClass {
       p.offsetM[2],
     );
 
-    const kind = kindOf(p);
-    if (kind) {
-      const pv = kind.kind === "tail" ? anim.tailPivotM! : anim.pivotsM![kind.name];
+    // Group-basierte Specs zuerst (bomber/treant haben keine pivotsM)
+    const grp = groupOf(p);
+    if (grp && grp.pivotPos) {
+      const pv = grp.pivotPos;
       const pivot = new THREE.Object3D();
-      if (kind.kind === "tail") pivot.rotation.order = "YXZ"; // rotY(rotX(v)) wie Probe
       pivot.position.set(pv[0], pv[1], pv[2]);
       mesh.position.set(p.offsetM[0] - pv[0], p.offsetM[1] - pv[1], p.offsetM[2] - pv[2]);
       pivot.add(mesh);
       root.add(pivot);
-      pivotNodes.push({ node: pivot, kind: kind.kind, name: kind.name });
+      pivotNodes.push({ node: pivot, kind: grp.kind, name: grp.name });
+    } else if (isHover) {
+      // procHover: JEDES Part bobbt mit eigener Phase (90er-Schritte = 1 Frame
+      // zeitversetzt, Muster m11-proc-anim-schweber-Probe partBob()).
+      const deg = anim.bobPhaseDeg?.[p.name ?? ""] ?? 0;
+      const bob = new THREE.Object3D();
+      bob.position.copy(mesh.position);
+      mesh.position.set(0, 0, 0);
+      bob.add(mesh);
+      root.add(bob);
+      bobNodes.push({ node: bob, phaseSteps: Math.round(deg / 90) % 4 });
     } else {
-      root.add(mesh);
+      const kind = kindOf(p);
+      if (kind) {
+        const pv = kind.kind === "tail" ? anim.tailPivotM! : anim.pivotsM![kind.name];
+        const pivot = new THREE.Object3D();
+        if (kind.kind === "tail") pivot.rotation.order = "YXZ"; // rotY(rotX(v)) wie Probe
+        pivot.position.set(pv[0], pv[1], pv[2]);
+        mesh.position.set(p.offsetM[0] - pv[0], p.offsetM[1] - pv[1], p.offsetM[2] - pv[2]);
+        pivot.add(mesh);
+        root.add(pivot);
+        pivotNodes.push({ node: pivot, kind: kind.kind, name: kind.name });
+      } else {
+        root.add(mesh);
+      }
     }
   }
 
   const bob = (f: number) => anim.bodyBobM?.[f] ?? 0;
   const applyPose = (frame: number) => {
-    root.position.y = bob(frame);
+    root.position.y = isHover ? 0 : bob(frame); // Hover: Bob über Part-Phasen
     root.scale.set(1, 1, 1);
+    root.rotation.z = ((anim.bodyRollDeg?.[frame] ?? 0) * DEG); // procSwayStep: Wank
     if (anim.kind === "procSquashStretch") {
       const pulse = anim.scalePulse?.[frame] ?? { x: 1, y: 1 };
       root.scale.set(pulse.x, pulse.y, pulse.x); // scalePivotM = Bodenbasis [0,0,0]
     }
     for (const { node, kind, name } of pivotNodes) {
       if (kind === "leg") {
-        node.rotation.x = (anim.legAnglesDeg?.[frame]?.[name] ?? 0) * DEG;
+        node.rotation.x =
+          (anim.legAnglesDeg?.[frame]?.[name] ?? anim.legPhase?.[frame]?.[name] ?? 0) * DEG;
       } else if (kind === "tail") {
         node.rotation.x = -(anim.tailRestTiltDeg ?? 0) * DEG;
         node.rotation.y = (anim.tailYawDeg?.[frame] ?? 0) * DEG;
+      } else if (kind === "sway") {
+        node.rotation.z = (anim.swayM?.[frame]?.[name] ?? 0) * DEG;
+      } else if (kind === "pulse") {
+        const s = anim.pulseM?.[frame] ?? 1;
+        node.scale.set(s, s, s); // Zünder-Puls: gleichmäßige Skalierung um Pivot
       } else {
         node.rotation.z = -(anim.wingAnglesDeg?.[frame]?.[name] ?? 0) * DEG; // Renderer negiert (Probe-Muster)
       }
+    }
+    for (const { node, phaseSteps } of bobNodes) {
+      node.position.y = bob((frame + phaseSteps) % 4);
     }
   };
   return { root, applyPose, heightM: recipe.heightM };
@@ -366,6 +456,36 @@ interface ViewPixels {
 
 const BAKE_DIRS = [0, 1, 2]; // Reihe 3 = gespiegelte Reihe 1
 
+/**
+ * Bake-Cache: classId → 512²-Canvas (4×4 Zellen à 128px). Der Atlas-Rebuild
+ * nach dem Sheet-Load (K2) komponiert daraus, ohne die Rezept-Klassen ein
+ * zweites Mal durch den Offscreen-Renderer zu schicken.
+ */
+const bakeCache = new Map<string, HTMLCanvasElement>();
+
+/** Backt eine Rezept-Klasse in ein 512²-Canvas (Spalten = Frames, Reihen = dirs). */
+function bakeClassCanvas(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer): HTMLCanvasElement {
+  const cv = document.createElement("canvas");
+  cv.width = CELL * ATLAS_COLS;
+  cv.height = CELL * ATLAS_ROWS;
+  const ctx = cv.getContext("2d")!;
+  for (const view of bakeClassCells(recipe, renderer)) {
+    ctx.putImageData(view.img, view.frame * CELL, view.dir * CELL);
+    if (view.dir === 1) {
+      // Reihe 3 = gespiegelte Seite: Zelle horizontal flippen
+      const tmp = document.createElement("canvas");
+      tmp.width = CELL;
+      tmp.height = CELL;
+      const tctx = tmp.getContext("2d")!;
+      tctx.translate(CELL, 0);
+      tctx.scale(-1, 1);
+      tctx.drawImage(cv, view.frame * CELL, view.dir * CELL, CELL, CELL, 0, 0, CELL, CELL);
+      ctx.drawImage(tmp, view.frame * CELL, 3 * CELL);
+    }
+  }
+  return cv;
+}
+
 /** Rendert eine Klasse aus dem Rezept in Zell-Pixel (offscreen WebGL2). */
 function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer): ViewPixels[] {
   const baked = buildBakedClass(recipe);
@@ -376,12 +496,26 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
   sun.position.set(-0.5, 1.0, 0.7);
   scene.add(sun);
 
-  // Ortho-Framing: Quadratzelle, Gegner füllt heightM von worldHeight.
-  const worldHeight = Math.max(1, recipe.heightM * 1.08 + 0.1);
-  const half = worldHeight / 2;
+  // Framing aus der REALEN Part-Bounding-Box (alle Frames vereint), nicht aus
+  // einem heightM-Quadrat ab Boden (art-director FAIL K5, 4 Typen < 4/5):
+  // Flieger (Spannweite > heightM, z. B. reaper_bat 1,64 m) wurden an den
+  // Zellrand abgeschnitten (Flügel = 1-px-Linien), Hover-Modelle (wisp/
+  // horror, Höhe = hoverM) klebten am oberen Zellrand und wirkten wie
+  // Planken. Ortho-Fenster = größte BBox-Ausdehnung + 12 % Luft, zentriert
+  // auf den BBox-Mittelpunkt.
+  const box = new THREE.Box3();
+  const tmp = new THREE.Box3();
+  for (let f = 0; f < recipe.animation.frames; f++) {
+    baked.applyPose(f);
+    tmp.setFromObject(baked.root);
+    box.union(tmp);
+  }
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const half = Math.max(size.x, size.y, size.z) * 0.5 * 1.12;
   const azim = [0, Math.PI / 2, Math.PI]; // 0: von +z (vorne), 1: von +x (Seite), 2: von -z (hinten)
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
-  const target = new THREE.Vector3(0, half, 0);
+  const target = center.clone();
 
   const buf = new Uint8Array(CELL * CELL * 4);
   const out: ViewPixels[] = [];
@@ -389,7 +523,7 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
     baked.applyPose(frame);
     for (let d = 0; d < BAKE_DIRS.length; d++) {
       const a = azim[d];
-      cam.position.set(Math.sin(a) * 10, half, Math.cos(a) * 10);
+      cam.position.set(target.x + Math.sin(a) * 10, target.y, target.z + Math.cos(a) * 10);
       cam.lookAt(target);
       renderer.render(scene, cam);
       // three r187-Konstanten sind nicht mehr GL-Enums → rohe GL-Werte nehmen
@@ -413,10 +547,15 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
  * fängt und fällt komplett auf Mock zurück (Status-Flag, kein Crash).
  */
 export function buildBillboardAtlas(
-  inputs: { classId: string; recipe: EnemyBakeRecipe }[],
+  inputs: AtlasClassInput[],
   typeClassIds: (string | null)[],
 ): BillboardAtlas {
-  const fallbackTypeCount = Math.max(1, typeClassIds.filter((c) => c === null).length);
+  // Mock-Blöcke decken NUR die ungebundenen Typen ab — auf 3 gekappt
+  // (MOCK_TYPE_HEIGHT hat 3 Ausprägungen; blockForType klemmt an).
+  const fallbackTypeCount = Math.min(
+    3,
+    Math.max(1, typeClassIds.filter((c) => c === null).length),
+  );
   const plan = planAtlasBlocks(inputs.length, fallbackTypeCount);
   const edge = plan.blocks * CELL * ATLAS_COLS; // px pro Atlas-Kante
   const cv = document.createElement("canvas");
@@ -435,40 +574,40 @@ export function buildBillboardAtlas(
     }
   }
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas: document.createElement("canvas"),
-    alpha: true,
-    antialias: false,
-    preserveDrawingBuffer: true,
-  });
-  renderer.setClearColor(0x000000, 0);
-  renderer.setSize(CELL, CELL, false);
+  // Offscreen-Renderer nur nötig, wenn Rezept-Klassen UNCACHED sind — der
+  // Sheet-Rebuild trifft dann nur den Cache (kein zweiter Bake-Durchlauf).
+  const missing = inputs.filter((i) => i.recipe && !bakeCache.has(i.classId));
+  let renderer: THREE.WebGLRenderer | null = null;
+  if (missing.length > 0) {
+    renderer = new THREE.WebGLRenderer({
+      canvas: document.createElement("canvas"),
+      alpha: true,
+      antialias: false,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setSize(CELL, CELL, false);
+  }
   try {
     for (let b = 0; b < inputs.length; b++) {
-      for (const view of bakeClassCells(inputs[b].recipe, renderer)) {
-        const o = atlasCellOrigin(b, view.frame, view.dir, plan.blocks);
-        ctx.putImageData(view.img, o.px, o.py);
-        if (view.dir === 1) {
-          // Reihe 3 = gespiegelte Seite: Zelle horizontal flippen
-          const tmp = document.createElement("canvas");
-          tmp.width = CELL;
-          tmp.height = CELL;
-          const tctx = tmp.getContext("2d")!;
-          tctx.translate(CELL, 0);
-          tctx.scale(-1, 1);
-          tctx.drawImage(
-            cv,
-            o.px, o.py, CELL, CELL,
-            0, 0, CELL, CELL,
-          );
-          const m = atlasCellOrigin(b, view.frame, 3, plan.blocks);
-          ctx.drawImage(tmp, m.px, m.py);
-        }
+      const input = inputs[b];
+      const o = atlasCellOrigin(b, 0, 0, plan.blocks);
+      if (input.sheet) {
+        // Vorgerendertes Sheet (Humanoid-16-Schmiede): 512²-Block direkt
+        // übernehmen (Reihenfolge S/W/N/W* = Shader-Vertrag, Reihe 0 oben).
+        ctx.drawImage(input.sheet, o.px, o.py);
+        continue;
       }
+      let baked = bakeCache.get(input.classId);
+      if (!baked) {
+        baked = bakeClassCanvas(input.recipe!, renderer!);
+        bakeCache.set(input.classId, baked);
+      }
+      ctx.drawImage(baked, o.px, o.py);
     }
   } finally {
-    renderer.dispose();
-    renderer.forceContextLoss();
+    renderer?.dispose();
+    renderer?.forceContextLoss();
   }
 
   // GPU-Upload via DataTexture (nicht CanvasTexture): der Canvas-Upload mit
@@ -515,7 +654,7 @@ export function billboardCellUv(
 
 /** Reiner Typ→Block/-Höhe-Lookup (testbar ohne WebGL, Vertrag K2/K4). */
 export function createAtlasLookup(
-  inputs: { classId: string; recipe: { heightM: number } }[],
+  inputs: AtlasClassInput[],
   typeClassIds: (string | null)[],
   plan: AtlasBlockPlan,
 ): {
@@ -525,7 +664,9 @@ export function createAtlasLookup(
   isRealType(type: number): boolean;
 } {
   const blockOfClass = new Map(inputs.map((inp, i) => [inp.classId, plan.blockOf[i]]));
-  const heightOfClass = new Map(inputs.map((inp) => [inp.classId, inp.recipe.heightM]));
+  const heightOfClass = new Map(
+    inputs.map((inp) => [inp.classId, inp.heightM ?? inp.recipe?.heightM ?? 1]),
+  );
   const status: BillboardAtlasStatus = {
     real: inputs.map((i) => i.classId),
     fallback: typeClassIds

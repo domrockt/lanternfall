@@ -94,6 +94,8 @@ describe("K2 billboardInstanceCount: mesh.count wächst mit der Gegnerzahl", () 
 
   it("Probe-Vertrag: Instanz-Hooks liegen an (__lf3dBillboards für K4)", () => {
     expect(src).toContain("__lf3dBillboards");
-    expect(src).toContain("__lf3dBillboardAtlas.texture");
+    // K2 (atlas-humanoid-classes): Textur-Exposition lebt zentral im
+    // publishAtlasHook (Sheet-Rebuild tauscht Atlas/Textur live).
+    expect(src).toContain("texture: this.atlas.texture");
   });
 });

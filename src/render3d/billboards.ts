@@ -18,9 +18,11 @@ import * as THREE from "three";
 import { SimView } from "./mockSim";
 import { heightNearest } from "./worldfield";
 import { ENEMY_SOA_CAPACITY } from "../sim/state";
+import { ENEMY_LIST } from "../data";
 import {
   ATLAS_COLS,
   ATLAS_DIRS,
+  AtlasClassInput,
   BillboardAtlas,
   buildBillboardAtlas,
   EnemyBakeRecipe,
@@ -29,12 +31,55 @@ import {
 } from "./sprites";
 
 /**
- * Sim-Typ → Klasse (Index = type im SimView): Rezepte aus
- * assets/recipes/enemies/<id>-prop.json. null → Mock-Fallback-Block.
- * K3-Stand: wolf/slime/crow; weitere Klassen folgen, wenn deren Anim-Kinds
- * (sonder/schweber) gebacken werden. Humanoide bewusst NICHT (belegte Rezepte).
+ * Sim-Typ → Klasse: Index = defIndex = ENEMY_LIST-Order (die echte Sim
+ * spiegelt `defIndex = ENEMY_LIST.indexOf(def)` in soa.type — simSource.ts;
+ * Mock-Sim nutzt die Typen 0..2 = bog_rat/wisp/mudling). null → Mock-Fallback.
+ *
+ * Gebundene Klassen (diese Lane, K2+K3): ALLE 30 von ENEMY_LIST —
+ * - Proc-Anim-Rezepte (Runtime-Bake, K3): alle 14 `-prop`-Rezepte (wolf,
+ *   slime, crow, bog_rat, toad, spider, centipede, mudling = quadrupede/
+ *   Blobs; wisp, horror = schweber; bomber, treant = sonderformen; bat,
+ *   reaper_bat = flieger-w2). Anim-Kinds procWalkQuadruped/procFlyFlap/
+ *   procSquashStretch (Alt-Spec) + procHover/procWalkStubby/procSwayStep
+ *   (Group-Spec) — Semantik 1:1 aus den validierten m11-proc-anim-Probes.
+ * - Humanoid-Sheets (Schmiede-8×8-Kontaktbögen → 512²-Blöcke): alle 16.
+ * Fehlschlagender Einzel-Sheet → Mock-Fallback (Vertrag: kein Crash).
  */
-const TYPE_CLASS_IDS: (string | null)[] = ["wolf", "slime", "crow"];
+/** Sim-Typ → Klasse (Export für K4-Test: deterministische Zuordnung SSOT). */
+export const SHEET_CLASSES: { classId: string; heightM: number }[] = [
+  // K2: Familien-Vertreter
+  { classId: "ghoul", heightM: 1.1 },
+  { classId: "cultist", heightM: 1.1 },
+  { classId: "knight", heightM: 1.25 },
+  { classId: "imp", heightM: 0.85 },
+  // K3: restliche Humanoid-16-Klassen (gleicher Ableitungspfad)
+  { classId: "skeleton", heightM: 1.1 },
+  { classId: "bogzombie", heightM: 1.05 },
+  { classId: "witchling", heightM: 0.9 },
+  { classId: "scarecrow", heightM: 1.3 },
+  { classId: "banshee", heightM: 1.2 },
+  { classId: "golem", heightM: 1.6 },
+  { classId: "harpy", heightM: 1.1 },
+  { classId: "lich", heightM: 1.4 },
+  { classId: "wraith", heightM: 1.2 },
+  { classId: "gargoyle", heightM: 1.3 },
+  { classId: "abom", heightM: 1.5 },
+  { classId: "voidcaller", heightM: 1.35 },
+];
+const RECIPE_CLASS_IDS = [
+  "wolf", "slime", "crow", // K3-Vorgänger (Atlas-Lane)
+  "bog_rat", "toad", "spider", "centipede", "mudling", // quadrupede + Blobs
+  "wisp", "horror", // schweber
+  "bomber", "treant", // sonderformen
+  "bat", "reaper_bat", // flieger-w2
+];
+
+/** Typ → Klasse (Index = defIndex): Export für K4-Test (Zuordnungs-SSOT). */
+export const TYPE_CLASS_IDS: (string | null)[] = ENEMY_LIST.map((e) =>
+  SHEET_CLASSES.some((s) => s.classId === e.id) || RECIPE_CLASS_IDS.includes(e.id)
+    ? e.id
+    : null,
+);
 
 /** Weltgröße der Mock-Billboards (Meter, Fallback wenn kein echter Atlas). */
 const MOCK_TYPE_HEIGHT = [0.75, 1.1, 1.7]; // Ratte / Irrlicht / Moorleiche
@@ -66,15 +111,26 @@ export function billboardInstanceCount(
 }
 
 /**
- * Echte Klassen je Sim-Typ (Index = type im SimView): Rezepte aus
- * assets/recipes/enemies/<id>-prop.json. Typen ohne Klasse → Mock-Fallback.
- * K3-Stand: wolf/slime/crow; weitere Klassen folgen, wenn deren Anim-Kinds
- * (sonder/schweber) gebacken werden. Humanoide bewusst NICHT (belegte Rezepte).
+ * Echte Klassen je Sim-Typ (Index = defIndex, ENEMY_LIST-Order). Rezept-
+ * Klassen sind ab Construction real; Humanoid-Sheets kommen asynchron
+ * (fetch /v2/enemies/<id>/atlas.png) und binden beim Rebuild — bis dahin
+ * Mock-Fallback. Typen ohne Klasse → Mock-Fallback.
  */
-const REAL_CLASSES: { classId: string; recipe: EnemyBakeRecipe }[] = [
+const REAL_CLASSES: AtlasClassInput[] = [
   recipeOf(wolfRaw),
   recipeOf(slimeRaw),
   recipeOf(crowRaw),
+  recipeOf(bogRatRaw),
+  recipeOf(toadRaw),
+  recipeOf(spiderRaw),
+  recipeOf(centipedeRaw),
+  recipeOf(mudlingRaw),
+  recipeOf(wispRaw),
+  recipeOf(horrorRaw),
+  recipeOf(bomberRaw),
+  recipeOf(treantRaw),
+  recipeOf(batRaw),
+  recipeOf(reaperBatRaw),
 ];
 
 // Rezept-Rohimporte (Vite ?raw): die JSON-Dateien liegen bewusst außerhalb
@@ -86,11 +142,33 @@ import wolfRaw from "../../assets/recipes/enemies/wolf-prop.json?raw";
 import slimeRaw from "../../assets/recipes/enemies/slime-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import crowRaw from "../../assets/recipes/enemies/crow-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import bogRatRaw from "../../assets/recipes/enemies/bog-rat-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import toadRaw from "../../assets/recipes/enemies/toad-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import spiderRaw from "../../assets/recipes/enemies/spider-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import centipedeRaw from "../../assets/recipes/enemies/centipede-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import mudlingRaw from "../../assets/recipes/enemies/mudling-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import wispRaw from "../../assets/recipes/enemies/wisp-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import horrorRaw from "../../assets/recipes/enemies/horror-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import bomberRaw from "../../assets/recipes/enemies/bomber-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import treantRaw from "../../assets/recipes/enemies/treant-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import batRaw from "../../assets/recipes/enemies/bat-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import reaperBatRaw from "../../assets/recipes/enemies/reaper-bat-prop.json?raw";
 
-/** Rezept-JSON → Bake-Subset (Restfelder der Animation nutzt buildBakedClass). */
-function recipeOf(raw: string): { classId: string; recipe: EnemyBakeRecipe } {
+/** Rezept-JSON → Bake-Eingabe (Restfelder der Animation nutzt buildBakedClass). */
+function recipeOf(raw: string): AtlasClassInput {
   const r = JSON.parse(raw) as EnemyBakeRecipe;
-  return { classId: r.id, recipe: r };
+  return { classId: r.id, recipe: r, heightM: r.heightM };
 }
 
 /**
@@ -98,7 +176,7 @@ function recipeOf(raw: string): { classId: string; recipe: EnemyBakeRecipe } {
  * Kontext), fällt ALLES auf den Mock-Atlas zurück — Status-Flag `baked:false`,
  * kein Crash (Vertrag K2).
  */
-function buildAtlasOrMock(classes: { classId: string; recipe: EnemyBakeRecipe }[]): BillboardAtlas {
+function buildAtlasOrMock(classes: AtlasClassInput[]): BillboardAtlas {
   try {
     return buildBillboardAtlas(classes, TYPE_CLASS_IDS);
   } catch (e) {
@@ -110,6 +188,23 @@ function buildAtlasOrMock(classes: { classId: string; recipe: EnemyBakeRecipe }[
       worldHeightForType: (type) => MOCK_TYPE_HEIGHT[type] ?? 1,
       isRealType: () => false,
     };
+  }
+}
+
+/** Lädt ein Humanoid-Sheet (512²-Block) asynchron; Fehler → null (Fallback). */
+async function loadSheetCanvas(classId: string): Promise<HTMLCanvasElement | null> {
+  try {
+    const img = new Image();
+    img.src = `/v2/enemies/${classId}/atlas.png`;
+    await img.decode();
+    const cv = document.createElement("canvas");
+    cv.width = 512;
+    cv.height = 512;
+    cv.getContext("2d")!.drawImage(img, 0, 0);
+    return cv;
+  } catch (e) {
+    console.warn(`[billboards] Sheet /v2/enemies/${classId}/atlas.png nicht ladbar, Mock-Fallback:`, e);
+    return null;
   }
 }
 
@@ -167,14 +262,19 @@ void main() {
 export class BillboardLayer {
   readonly mesh: THREE.InstancedMesh;
   readonly shadows: THREE.InstancedMesh;
-  /** Atlas-Status: welche Typen echte Frames zeigen, welche auf Mock fallen. */
-  readonly atlasStatus: BillboardAtlas["status"];
-  private readonly atlas: BillboardAtlas;
+  /** Atlas-Status: welche Typen echte Frames zeigen, welche auf Mock fallen.
+   * Wird beim Sheet-Rebuild (async) getauscht — Hook liest live. */
+  atlasStatus: BillboardAtlas["status"];
+  private atlas: BillboardAtlas;
+  private sheetsReady = false;
   private readonly data: THREE.InstancedBufferAttribute;
   private readonly mat4 = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
+  /** Debug/Probe: Block/Facing aller Instanzen erzwingen (Beleg-Shots je Typ). */
+  private blockOverride: number | null = null;
+  private facingOverride: number | null = null;
   private readonly yRot = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(0, 1, 0), Math.PI,
   );
@@ -183,14 +283,12 @@ export class BillboardLayer {
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
     this.atlasStatus = this.atlas.status;
     // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
-    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlas = {
-      ...this.atlasStatus,
-      blocksPerType: [0, 1, 2].map((t) => this.atlas.blockForType(t)),
-    };
-    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasCanvas = // kombinierter Atlas als Canvas (Beleg-Dump)
-      (this.atlas.texture as { image?: HTMLCanvasElement }).image ?? null;
-    (window as unknown as Record<string, Record<string, unknown>>).__lf3dBillboardAtlas.texture =
-      this.atlas.texture; // Probe-A/B Sampler (K3)
+    this.publishAtlasHook();
+
+    // Humanoid-Sheets asynchron binden (K2): fetch + decode → Rebuild des
+    // kombinierten Atlas mit denselben Sampler-/Block-Verträgen. Bis dahin
+    // laufen die Sheet-Klassen auf Mock-Fallback.
+    void this.bindSheets();
 
     const geo = new THREE.PlaneGeometry(TYPE_ASPECT, 1);
     geo.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)
@@ -242,6 +340,65 @@ export class BillboardLayer {
       mesh: this.mesh,
       shadows: this.shadows,
     };
+
+    // Debug-Hook K1 (Block-0-Bug): Renderer erfassen, sobald der Billboard-Mesh
+    // gezeichnet wird — damit kann die Probe den AtlasTexture-Inhalt IM
+    // APP-KONTEXT dumpen (GPU-Truth) statt nur das CPU-Canvas.
+    let capturedRenderer: THREE.WebGLRenderer | null = null;
+    let capturedScene: THREE.Scene | null = null;
+    let capturedCamera: THREE.Camera | null = null;
+    this.mesh.onBeforeRender = (r, s, c) => {
+      capturedRenderer = r as THREE.WebGLRenderer;
+      capturedScene = s as THREE.Scene;
+      capturedCamera = c as THREE.Camera;
+    };
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasDebug = {
+      renderer: () => capturedRenderer,
+      scene: () => capturedScene,
+      camera: () => capturedCamera,
+      THREE, // Probe braucht three im Page-Kontext (RT-Dump)
+      setBlockOverride: (v: number | null) => {
+        this.blockOverride = v;
+      },
+      setFacingOverride: (v: number | null) => {
+        this.facingOverride = v;
+      },
+    };
+  }
+
+  /** Status-Hook für Probe/Verify (live-Sicht auf den aktuellen Atlas). */
+  private publishAtlasHook(): void {
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlas = {
+      ...this.atlasStatus,
+      sheetsReady: this.sheetsReady,
+      blocksPerType: TYPE_CLASS_IDS.map((_, t) => this.atlas.blockForType(t)),
+      texture: this.atlas.texture, // Probe-A/B Sampler + GPU-Dump (K1/K2)
+      canvas: (this.atlas.texture as { image?: HTMLCanvasElement }).image ?? null,
+    };
+  }
+
+  /**
+   * Humanoid-Sheets laden und den kombinierten Atlas NEU bauen (K2): gleiche
+   * Block-/Sampler-Verträge, Sheet-Klassen bekommen echte Blöcke; der alte
+   * Atlas wird disposed. Fehlschlag einzelner Sheets → diese Klassen bleiben
+   * im Mock-Fallback (kein Crash, Status ehrlich).
+   */
+  private async bindSheets(): Promise<void> {
+    const entries: AtlasClassInput[] = [];
+    for (const s of SHEET_CLASSES) {
+      const canvas = await loadSheetCanvas(s.classId);
+      if (canvas) entries.push({ classId: s.classId, sheet: canvas, heightM: s.heightM });
+    }
+    if (entries.length === 0) return; // alles Fallback — Atlas bleibt wie er ist
+    const old = this.atlas;
+    this.atlas = buildAtlasOrMock([...REAL_CLASSES, ...entries]);
+    this.atlasStatus = this.atlas.status;
+    this.sheetsReady = true;
+    const mat = this.mesh.material as THREE.ShaderMaterial;
+    old.texture.dispose();
+    mat.uniforms.uAtlas.value = this.atlas.texture;
+    mat.uniforms.uBlocks.value = this.atlas.status.blocks;
+    this.publishAtlasHook();
   }
 
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
@@ -270,9 +427,9 @@ export class BillboardLayer {
       this.mat4.compose(this.pos, this.yRot, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
 
-      d[i * 3] = this.atlas.blockForType(type);
+      d[i * 3] = this.blockOverride ?? this.atlas.blockForType(type);
       d[i * 3 + 1] = sim.frame[i];
-      d[i * 3 + 2] = sim.facing[i];
+      d[i * 3 + 2] = this.facingOverride ?? sim.facing[i];
 
       // Kontakt-Ellipse: breiter als hoch, knapp über dem Boden
       this.pos.set(sim.x[i], gy + 0.03, sim.z[i]);
