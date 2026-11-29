@@ -24,10 +24,50 @@
 - APK latest-build (Release 20261129-1504-44020b0): 37,5 MB — Schmiede-Props (27 MB GLBs, 14:07Z in main) enthalten.
 - Install: `POST /install` (Bridge installiert die Main-APK vom Host). sha256 (Release-Download): `a5d1bc89c76456dd02a292e234dd01e5c4fa9285f800d6cc28d29b82720fe172`.
 
-## K1 Baseline (läuft)
+## K1 Baseline — gemessen 2026-11-29T16:18Z (Beleg: `~/.evidence/m11-ladezeit-geraet/baseline.json` + `meta-baseline.json`)
 
-(wird nach Messung eingetragen)
+- Gerät: Redmi Pad Pro (Android 16, SM7435), Thermal Status 0, Gerät frei (`dom_playing=false` vor Messung).
+- Build am Gerät: **44020b0d 2026-11-29T15:03:51Z** (Telemetrie `/latest`, scene=title) = Release latest-build
+  `20261129-1504-44020b0` (37,5 MB, Schmiede-Props enthalten). APK sha256 `a5d1bc89…20fe172`.
+- Renderer: **Adreno (TM) 710** (Qualcomm) — je Lauf im JSON. 0 JS-Fehler. Texturen: 2729, Warmup-Tasks: 53.
+- **Kaltstart (App-Start → Titel interaktiv): 3 Läufe 7259 / 8415 / 8545 ms → Median 8415 ms, p95 8545 ms — ZIEL < 15 s ERFÜLLT.**
 
-## K2 Top-Hebel-Analyse
+| Stufe (frozen Protocol) | Median | max | Anteil |
+|---|---|---|---|
+| schwarz → Vor-Text (`js_bis_vortext`, JS/Engine-Start bis Boot-preload) | 718 ms | 730 ms | 9 % |
+| Vor-Text (LADE MOOR… + WAV-Loader-Balken, Boot-Vor-Phase) | 477 ms | 501 ms | 6 % |
+| **Ladescreen (gewichtete Warmup-Tasks)** | **4697 ms** | 4707 ms | **56 %** |
+| Titel-Start (loadingDone → erster Titel-Frame) | 53 ms | 72 ms | 1 % |
+| App-Overhead extern (launch → WebView-JS-Start; ≈ total − intern) | ~2480 ms | — | 30 % |
 
-(wird nach Baseline eingetragen — nur falls Median ≥ 15 s oder eine Stufe > 1/3)
+Hinweis zur Messung: `app_overhead_ms` im JSON (= attachMs − preloadStart) ist durch die CDP-Attach-Latenz
+verzerrt; der wahre launch→JS-Start ergibt sich als total − intern_bis_titel ≈ 2,5 s. Die internen Stufen
+kommen aus `window.__bootTimings` (performance.now) und sind exakt.
+
+**Stufen-Dominanz: Ladescreen 56 % > 1/3 → K2 greift formal.** Innerhalb der Stufe (Task-Summe 4583 ms):
+`runtime-atlas` 1788 ms + `fx` 1751 ms = 77 % der Stufe (aus `__bootTimings.tasks`).
+
+## K2 Top-Hebel-Analyse (Ergebnis: Top-Hebel liegt außerhalb des Datei-Claims)
+
+Der größte gemessene Hebel ist die **Ladescreen-Stufe**; ihre zwei dominierenden Tasks sind:
+
+1. **`runtime-atlas` 1788 ms** — `src/gfx/atlas.ts` `buildRuntimeAtlas`: bei JEDEM Kaltstart werden alle
+   2729 Texturen per `sourceHash` pixelweise gehasht (`getImageData` je Textur) und neu gepackt.
+   Fix-Ansätze: Inventar-Hash (Keys+Größen) statt Pixel-Hash; oder Build-Time-Bake analog
+   `bakeStaticAtlas`; oder Split in Häppchen. Erwarteter Gewinn: bis ~1,7 s.
+2. **`fx` 1751 ms** — `src/gfx/gen-fx.ts` `createFxTextures`: prozedurale FX-Frames werden bei jedem
+   Kaltstart neu gerechnet. Fix: Build-Time-Bake oder Verschiebung hinter den Titel (Achtung:
+   Dom-Ziel „kein Nachladen hinter dem Titel" — nur Build-Bake ist frei von dem Konflikt).
+   Erwarteter Gewinn: bis ~1,7 s.
+3. **App-Overhead ~2,5 s** (launch → erster JS-Frame): APK-Splash/Theme + WebView-Kaltstart, kein
+   Spielcode — der schwarze Splash (3,6 s) ist bereits an Vera eskaliert (Infrastruktur-Protokoll
+   13:45Z, m10-loadscreen-pretext). Erwarteter Gewinn: bis ~2 s (außerhalb der Lane).
+
+Beide Top-Hebel liegen in `src/gfx/atlas.ts` / `src/gfx/gen-fx.ts` — NICHT im Claim dieser Lane
+(Boot.ts, Loading.ts). File-Request an den Disponenten gestellt (`.dispatch/requests.md`), Karte
+#21456 mit Begründung auf `blocked`. In Boot.ts/Loading.ts gibt es keinen dominierenden Hebel:
+Vor-Text 0,48 s, Titel-Start 0,05 s — eine Optimierung dort wäre unter dem Messrauschen.
+
+**Parallele Lane beachten:** m11-render3d-ladezeit-v2 (#21332) optimiert den Three.js-Pfad
+(`src/render3d/propsGltf.ts`, 15 GLBs/30 MB sequenziell) — das betrifft `?r=three`, nicht den hier
+gemessenen Phaser-Kaltstart (keine Überlappung, aber dasselbe Gerät = Single-Resource).
