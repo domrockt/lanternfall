@@ -37,6 +37,10 @@ export const DEEP_SCALE_M = 3;
 export const REED_DEPTH_M = 1.5;
 /** Schilf-Dichte (eine Pixeldichte): Anteil der geeigneten Uferzellen mit Horst. */
 export const REED_DENSITY = 0.55;
+/** Vertex-Ripple-Amplitude (m, K2) — JS-Spiegel waterRippleAt ↔ WATER_VERT. */
+export const WATER_RIPPLE_M = 0.055;
+/** Vertex-Ripple-Sog nach oben (m, K2): Netto-Hub, never unter den Seegrund. */
+export const WATER_RIPPLE_LIFT_M = 0.02;
 
 /** Wasserfarben der Lane — ausschließlich Palette-Indizes (Test pinnt das). */
 export const WATER_LOOK_COLORS = {
@@ -76,6 +80,17 @@ export function foamBaseAt(shoreDistance: number, waterCell: boolean): number {
   return clamp01(1 + shoreDistance / FOAM_BAND_M);
 }
 
+/**
+ * Atmende Schaum-Kante (JS-Spiegel zum Shader, K3): die Band-Breite folgt der
+ * Wellenphase — Kamm drückt das Band übers Wasser (bis +5 % über 1), Tal zieht
+ * es zum Ufer zurück. Deterministisch, 3 harte Stufen passieren downstream.
+ */
+export const FOAM_BREATH_BASE = 0.78;
+export const FOAM_BREATH = 0.3;
+export function foamDynamicAt(foamBase: number, wave: number): number {
+  return clamp01(foamBase * (FOAM_BREATH_BASE + FOAM_BREATH * wave));
+}
+
 /** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader, 0 bleibt +0). */
 export function depthAt(shoreDistance: number): number {
   const v = clamp01(-shoreDistance / DEEP_SCALE_M);
@@ -83,17 +98,35 @@ export function depthAt(shoreDistance: number): number {
 }
 
 /**
- * Wellen-Band-Multiplikator (JS-Spiegel zum Shader, Textur-Puls): zwei überlagerte
- * sin-Wellenzüge, in 3 harte Toon-Stufen geknipst. Deterministisch: gleiche
- * Eingaben ⇒ bitgleiches Ergebnis (kein Zufall, uTime ist Eingabe).
+ * Wellen-Band-Multiplikator (JS-Spiegel zum Shader, Textur-Puls): vier überlagerte
+ * sin-Wellenzüge (w1–w3 Interferenz + w4 langsame Swell-Lage, K2), in 3 harte
+ * Toon-Stufen geknipst. Deterministisch: gleiche Eingaben ⇒ bitgleiches Ergebnis
+ * (kein Zufall, uTime ist Eingabe). Frequenzen werden im Test gepinnt (K4) —
+ * JS- und GLSL-Seite müssen bitgleich dieselben Konstanten tragen.
  */
-export function waveBand(wx: number, wz: number, t: number): number {
+export function waveRawAt(wx: number, wz: number, t: number): number {
   const s1 = wx * 1.1 + wz * 1.6 + Math.sin(wx * 0.13 + wz * 0.09) * 2.2;
   const w1 = Math.sin(s1 + t * 1.4);
   const w2 = Math.sin(wx * 1.9 - wz * 1.5 + t * 1.0 + 1.7);
   const w3 = Math.sin(wx * 0.7 + wz * 0.5 - t * 0.6 + 4.2);
-  const wave = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
+  const w4 = Math.sin(wx * 0.23 + wz * 0.31 - t * 0.35);
+  return w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
+}
+
+export function waveBand(wx: number, wz: number, t: number): number {
+  const wave = waveRawAt(wx, wz, t);
   return wave > 0.45 ? 1.14 : wave > -0.3 ? 1.0 : 0.87;
+}
+
+/**
+ * Vertex-Ripple (JS-Spiegel zum WATER_VERT, K2): Auslenkung der Oberfläche in m
+ * an der Weltposition (wx, wz) zur Zeit t. Rein funktional, deterministisch;
+ * identische Weltecken ⇒ identische Auslenkung (rissfrei über Zellgrenzen).
+ */
+export function waterRippleAt(wx: number, wz: number, t: number): number {
+  const r1 = Math.sin(wx * 0.55 + wz * 0.4 + t * 0.9);
+  const r2 = Math.sin(wx * 0.31 - wz * 0.47 - t * 0.6 + 2.1);
+  return (r1 * 0.6 + r2 * 0.4) * WATER_RIPPLE_M + WATER_RIPPLE_LIFT_M;
 }
 
 /**
@@ -339,9 +372,18 @@ export function buildReedMesh(
 
 const WATER_VERT = /* glsl */ `
 varying vec3 vWorld;
+uniform float uTime;
 void main() {
-  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  // Vertex-Ripple (Lane m11-render3d-water-anim, K2): langsames Auf und Ab der
+  // Oberfläche. Rein wellenpositionsbasiert (Funktion der Welt-koordinaten) —
+  // identische Weltecken werden identisch verschoben, also rissfrei über die
+  // doppelten Zell-Eckvertices hinweg. 2 sin je Vertex, keine Allokation.
+  float r1 = sin(p.x * 0.55 + p.z * 0.4 + uTime * 0.9);
+  float r2 = sin(p.x * 0.31 - p.z * 0.47 - uTime * 0.6 + 2.1);
+  p.y += (r1 * 0.6 + r2 * 0.4) * ${WATER_RIPPLE_M.toFixed(4)} + ${WATER_RIPPLE_LIFT_M.toFixed(4)};
+  vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
@@ -380,7 +422,10 @@ void main() {
   float w1 = sin(s1 + uTime * 1.4);
   float w2 = sin(vWorld.x * 1.9 - vWorld.z * 1.5 + uTime * 1.0 + 1.7);
   float w3 = sin(vWorld.x * 0.7 + vWorld.z * 0.5 - uTime * 0.6 + 4.2);
-  float wave = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
+  // 4. Lage (K2): langsame große Swell-Welle — die Bänder wandern sichtbar über
+  // die Fläche statt nur zu pulsieren (A8 „bei 1x lebendig“).
+  float w4 = sin(vWorld.x * 0.23 + vWorld.z * 0.31 - uTime * 0.35);
+  float wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
   float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
   vec3 col = uWaterCol * band * 0.78;
 
@@ -390,13 +435,17 @@ void main() {
 
   // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
   // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
-  // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1).
+  // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1). K3: die Band-Kante
+  // ATMET mit der Wellenphase — Wellenkamm (wave > 0) drückt das Band weiter
+  // übers Wasser, Wellental zieht es zum Ufer zurück (wandernd, wie die
+  // Oberfläche selbst). JS-Spiegel: foamDynamicAt.
   float macro = cellHash(floor(vWorld.xz * 0.5));
-  float edge = step(mix(0.45, 0.9, macro), foamBase);
+  float foamDyn = clamp(foamBase * (0.78 + 0.3 * wave), 0.0, 1.0);
+  float edge = step(mix(0.45, 0.9, macro), foamDyn);
   float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
   float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
   float foam = edge * gaps * (0.5 + 0.5 * arc);
-  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamBase;
+  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamDyn;
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
@@ -476,7 +525,7 @@ export class WaterSurface {
   readonly uLightDir: { value: THREE.Vector3 };
   readonly uLanternPos: { value: THREE.Vector3 };
   private readonly maskTex: THREE.DataTexture;
-  private readonly reedTex: THREE.DataTexture;
+  private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
 
   constructor(mask: WaterMask, mood?: { fog?: THREE.Vector3; mist?: THREE.Vector3 }) {
@@ -515,7 +564,7 @@ export class WaterSurface {
       this.reedTex = makeReedTexture();
       this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms);
     } else {
-      this.reedTex = null as unknown as THREE.DataTexture;
+      this.reedTex = null;
       this.reedMesh = null;
     }
   }
@@ -547,7 +596,7 @@ export class WaterSurface {
     if (this.reedMesh) {
       (this.reedMesh.geometry as THREE.InstancedBufferGeometry).dispose();
       (this.reedMesh.material as THREE.ShaderMaterial).dispose();
-      this.reedTex.dispose();
+      this.reedTex?.dispose();
     }
   }
 }
