@@ -26,4 +26,9 @@
 - **b86aa9b (lf-apk 07:00:40Z-Basis) geprüft:** Rezept dort 13 Parts, triSum 156 ≤ 156 → das Rezept war zum 07:00Z-Lauf **konsistent**. Ein Rezept-bedingter FAIL um 07:00Z ist über toad-prop.json ausgeschlossen; passt zur Briefing-Annahme, dass erst der 09:01Z-Lauf (erster voller Testlauf auf dem gemergten 36b06309-Main) diese Zeile roteckte.
 - **Sondierung fremder Rezepte (nur dokumentiert, nicht fixet, gemäß Briefing-Grenze):** Alle 34 Rezepte in `assets/recipes/enemies/*.json` gegen TRI_PER_SHAPE gerechnet — **kein weiteres Rezept** mit Part-Summe > Budget. toad-prop.json ist der einzige Übertritt.
 
-**Entscheidung (K2):** `triangleBudget` 156 → **180**. Begründung: Die Optik genau dieses Rezept-Stands ist durch die art-director-Re-Abnahme abgenommen (PASS 14/14, Note ≥ 4/5, Beleg 7d24f0a8) — die 15 Parts bleiben unangetastet; das Budget dokumentiert nur die Ist-Schätzung aus den Parts (180). Der MAX-Test (≤ 1500) bleibt unverändert und grün.
+## K3 Nachweis (#18907)
+
+- `npx vitest run tests/bog-rat-toad-proc.test.ts` → **21/21 passed, 1 File passed**, im **Initial-Lauf ohne Retry** (rc=0; Ausgabe 09:15:37Z: „Tests 21 passed (21)").
+- `npx tsc --noEmit` → **rc=0**.
+- Geänderte Dateien im Lane-Diff: nur `assets/recipes/enemies/toad-prop.json` (1 Zeile: triangleBudget 156→180), Lane-Doku, `.opencode/board.json`. Keine Rezept-Teile, keine Geometrie, keine anderen Rezepte, keine Test-Änderungen.
+
