@@ -1,0 +1,66 @@
+{
+  "id": "centipede",
+  "label": "Knochenläufer — Prop-Rezept OHNE Rig (Quadrupeden-Klasse, Segment-Kette lang/niedrig; Folgelane W2 nach bog_rat/toad)",
+  "source": "src/data/enemies.ts#centipede (charger, tier 4, candleWhite)",
+  "class": "quadruped",
+  "rig": "none — Koerper als Prop-Parts, Gangart prozedural (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
+  "triangleBudget": 300,
+  "heightM": 0.34,
+  "castsShadow": false,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.3, 0.2, 0.24], "offsetM": [0, 0.2, 0.7], "bobScale": 1, "colorRole": "candleWhite (Kopf, Knochenpanzer)" },
+    { "shape": "box", "sizeM": [0.26, 0.16, 0.2], "offsetM": [0, 0.18, 0.44], "bobScale": -0.6, "colorRole": "candleWhite (Segment 1)" },
+    { "shape": "box", "sizeM": [0.26, 0.16, 0.2], "offsetM": [0, 0.18, 0.18], "bobScale": 0.4, "colorRole": "candleWhite (Segment 2)" },
+    { "shape": "box", "sizeM": [0.26, 0.16, 0.2], "offsetM": [0, 0.18, -0.08], "bobScale": -0.3, "colorRole": "candleWhite (Segment 3)" },
+    { "shape": "box", "sizeM": [0.26, 0.16, 0.2], "offsetM": [0, 0.18, -0.34], "bobScale": 0.2, "colorRole": "candleWhite (Segment 4)" },
+    { "shape": "box", "sizeM": [0.26, 0.16, 0.2], "offsetM": [0, 0.18, -0.6], "bobScale": -0.15, "colorRole": "candleWhite (Segment 5)" },
+    { "shape": "box", "sizeM": [0.26, 0.16, 0.2], "offsetM": [0, 0.18, -0.86], "bobScale": 0.1, "colorRole": "candleWhite (Segment 6, Hinterleib)" },
+    { "shape": "box", "sizeM": [0.06, 0.06, 0.04], "offsetM": [-0.07, 0.24, 0.84], "bobScale": 1, "colorRole": "glow (Auge links, emissive, an der Kopffront)" },
+    { "shape": "box", "sizeM": [0.06, 0.06, 0.04], "offsetM": [0.07, 0.24, 0.84], "bobScale": 1, "colorRole": "glow (Auge rechts, emissive, an der Kopffront)" },
+    { "shape": "box", "sizeM": [0.02, 0.02, 0.16], "offsetM": [-0.06, 0.28, 0.9], "bobScale": 1, "colorRole": "bone (Fuehler links)" },
+    { "shape": "box", "sizeM": [0.02, 0.02, 0.16], "offsetM": [0.06, 0.28, 0.9], "bobScale": 1, "colorRole": "bone (Fuehler rechts)" },
+    { "shape": "box", "sizeM": [0.05, 0.26, 0.05], "offsetM": [-0.18, 0.13, 0.5], "colorRole": "bone (Bein vor links)" },
+    { "shape": "box", "sizeM": [0.05, 0.26, 0.05], "offsetM": [0.18, 0.13, 0.5], "colorRole": "bone (Bein vor rechts)" },
+    { "shape": "box", "sizeM": [0.05, 0.26, 0.05], "offsetM": [-0.18, 0.13, 0.25], "colorRole": "bone (Bein mitte links)" },
+    { "shape": "box", "sizeM": [0.05, 0.26, 0.05], "offsetM": [0.18, 0.13, 0.25], "colorRole": "bone (Bein mitte rechts)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [-0.15, 0.05, 0.18], "bobScale": 0.4, "colorRole": "bone (Stummelfuss Segment 2 links)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [0.15, 0.05, 0.18], "bobScale": 0.4, "colorRole": "bone (Stummelfuss Segment 2 rechts)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [-0.15, 0.05, -0.08], "bobScale": -0.3, "colorRole": "bone (Stummelfuss Segment 3 links)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [0.15, 0.05, -0.08], "bobScale": -0.3, "colorRole": "bone (Stummelfuss Segment 3 rechts)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [-0.15, 0.05, -0.34], "bobScale": 0.2, "colorRole": "bone (Stummelfuss Segment 4 links)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [0.15, 0.05, -0.34], "bobScale": 0.2, "colorRole": "bone (Stummelfuss Segment 4 rechts)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [-0.15, 0.05, -0.6], "bobScale": -0.15, "colorRole": "bone (Stummelfuss Segment 5 links)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [0.15, 0.05, -0.6], "bobScale": -0.15, "colorRole": "bone (Stummelfuss Segment 5 rechts)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [-0.15, 0.05, -0.86], "bobScale": 0.1, "colorRole": "bone (Stummelfuss Segment 6 links)" },
+    { "shape": "box", "sizeM": [0.03, 0.1, 0.03], "offsetM": [0.15, 0.05, -0.86], "bobScale": 0.1, "colorRole": "bone (Stummelfuss Segment 6 rechts)" }
+  ],
+  "animation": {
+    "kind": "procWalkQuadruped",
+    "note": "Segment-Kette (Kopf + 6 Segmente) laeuft auf dem 4-Bein-Walk-Zyklus der Klasse: Die 4 echten Beine (2 Paare an Kopf-Naehe) gehen im Diagonal-Gang (frontLeft+hindRight gegen frontRight+hindLeft). Die Kette wellt prozedural: Segment-Bob gegenphasig zur Kopf-Phase — bobScale pro Part (Kopf 1, dahinter alternierend -0.6/+0.4/-0.3/+0.2/-0.15/+0.1, gedempft), Multiplikation mit bodyBobM je Frame. Silhouette lang/niedrig (1,78 m Kette, 0,34 m hoch) — klar unterschiedlich zur hoch/beinigen Grabspinne. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "walkM": {
+      "fps": 11,
+      "swingDeg": 24,
+      "passingDeg": 7,
+      "bodyBobM": [0.015, 0.0, 0.015, 0.0],
+      "legAnglesDeg": [
+        { "frontLeft": 24, "frontRight": -24, "hindLeft": -24, "hindRight": 24 },
+        { "frontLeft": 7, "frontRight": -7, "hindLeft": -7, "hindRight": 7 },
+        { "frontLeft": -24, "frontRight": 24, "hindLeft": 24, "hindRight": -24 },
+        { "frontLeft": -7, "frontRight": 7, "hindLeft": 7, "hindRight": -7 }
+      ]
+    },
+    "legPhase": {
+      "frontLeft": 0, "frontRight": 1, "hindLeft": 1, "hindRight": 0
+    },
+    "pivotsM": {
+      "frontLeft": [-0.18, 0.26, 0.5],
+      "frontRight": [0.18, 0.26, 0.5],
+      "hindLeft": [-0.18, 0.26, 0.25],
+      "hindRight": [0.18, 0.26, 0.25]
+    },
+    "segmentBobScale": [1, -0.6, 0.4, -0.3, 0.2, -0.15, 0.1]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie bog-rat-prop.json): 25 Boxen x 12 Tri = 300 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (candleWhite/bone/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. castsShadow FALSE passend: heightM 0.34 ≤ SHADOW_HEIGHT_M 0.7 (Knochenlaeufer kriecht flach,charger tier 4, radius 9) — Regel castsShadow == (heightM > 0.7) wie in prop-set.ts. Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (bone idx 10 vs night idx 2), Augen an der Kopffront (Auge ragt z 0.82..0.86 vor Kopf-Front 0.82, nicht in der Kopf-Box verschnitten), Frames 1/3 differenzieren (±7° Passing-Pose), Bob auf Stance-Frames 0/2. Erkennbar unterschiedlich zur Grabspinne: lang/niedrig statt hoch/beinig, knochenweiss statt nachtschiefer, Segment-Kette mit gegenphasigem Wellen-Bob statt Splay-Beinen, Fuehler statt Cheliceren, schnellerer Lauf (fps 11, charger speed 64). Klassen-Konsistenz: 4-Frame-Zyklus + Diagonalpaare aus derselben Spec-Familie wie wolf/bog_rat/toad."
+}
