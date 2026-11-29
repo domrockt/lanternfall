@@ -1,0 +1,20 @@
+# Lane m11-enemies-humanoid-16-r2 — done (2026-11-29 ~06:45Z)
+
+Restposten der Lane m11-enemies-humanoid-16 abgearbeitet (Supervisor-Abschlussbudget):
+- K1 (#17563): Bestand 16/16 Korrektur-Commits verifiziert; Re-Render-Limit bogzombie (FAIL 3/5) + knight (FAIL 2/5)
+  dokumentiert; knight.json nach art-director-Empfehlung angepasst (Emissive-Augspalt + fixe Schild-Pose, 7427c2a7).
+- K2 (#17564): 14/14 r2-Re-Renders done (16 Submit-Jobs, ~4,5 min/Job). 2× NOT_ANIMATED (banshee 4bf1/3912, abom-0047),
+  je 1 begründeter Fix: banshee humanoid-Rig-Fix (dad2), abom Rig-Wording-Restaurierung „humanoid ogre" (71e4 —
+  Rezept-Regression von 1f77514a gefunden). Belege ~/games/.evidence/m11-enemies-humanoid-16-r2/<typ>/.
+- K3 (#17565): 15/16 geurteilt, 15× FAIL dokumentiert (Urteil-Dateien je Typ). Fehlerklassen (a) Profil-Auge dirs 2/6,
+  (b) Albedo-baked Stipple, (c) Identitätsfarben entsättigt/überschrieben (violet→navy/slate, Grün→Blaugrau,
+  golem/gargoyle pixelidentische Rampe), (d) sichtbare Rig-Hilfsgeometrie, (e) gargoyle-Auge/-Schweif als behobene
+  Gegenbeispiele. Nachbesserungen wegen Abschlussbudget nicht ausgeführt — Übergabe in der Lane-Doku.
+- K4 (#17566): tests/humanoid-r2.test.ts 49/49 grün (Rezept-Pins: Hexenhut-Trigger abwesend, Stil-Vorgaben anwesend);
+  scripts/m11-humanoid-r2-probe.mjs → urteile.json (judged 15, pass 0, fail 15, missing 0).
+- K5 (#17567): docs/lanes/m11-enemies-humanoid-16-r2.md mit Endtabelle 16 Typen + offene Punkte (abom-Abnahme
+  einsammeln, Nachbesserungs-Karte, Schmiede-INFRA a–e, #15939-Befund — Karte NICHT selbst verändert).
+
+Messwerte: 16 Submit-Jobs / 2 FAILED (NOT_ANIMATED) / 14 done-Renderer; Renders 229–334 s (Vorgänger-Lane-Niveau);
+Ist-px-Drift weiter vorhanden (INFRA, nicht Gegenstand dieser Lane). Board-Karten #17563–#17567 final.
+Keine Geheimnisse, keine GLBs im Repo, Belege außerhalb des Repos.
