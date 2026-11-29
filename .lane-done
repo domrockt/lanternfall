@@ -9,6 +9,8 @@ Ergebnis:
   (Radius 4,0±1,5 m, Seed 90211^0x4d25), 6 Evo-Signaturen aus dem
   weaponsVfx-Vertrag an festen Positionen, nur konsumiert (fx.ts/weaponsVfx.ts
   unberührt). Alte Szene/Exporte bitgleich (12/12 alte Tests grün).
+  Reviewer-Fix (bfc60f80): TTL-gegate Evo-Spawns statt Frame-Stapel
+  (Luma 99,8 -> 74,4, jetzt im Zielbild-Korridor 50-75).
 - K2 #20975: scripts/m11-zielszene-m25-probe.mjs — rc=0 in 1280x720 und
   2560x1600 (run1+run2), Renderer Mesa Intel RPL-S iGPU, 0 JS-Fehler,
   enemyRendered=300, evoVisible=6/6, Kontaktbogen gegen REF-minute25.png.
