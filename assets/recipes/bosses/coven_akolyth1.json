@@ -1,0 +1,6 @@
+{
+ "name": "boss-coven-akolyth1",
+ "description": "A chibi-like small child-sized ritual acolyte, half the height of an adult, with a large head and a round short body, one single connected body, no separate or dangling objects, wearing a dark brick red ritual robe reaching down to the knees with wide zigzag hem folds and a rust orange waist sash, a moderate pointed dark red hat with the tip tilted over to the left side, fused as part of the head, warm pale skin, round dark eyes, face fully visible and evenly lit without shadows, clean flat brick red, rust and ivory colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35,
+ "_lane-note": "m11-coven-single-recipes K1 (B2 = a). Klein, Variante 1: Hut-Spitze seitlich gekippt + Zickzack-Saum (kein Zwilling der Akolythin 2). Orbs wie Priesterin: nicht im Rezept, Emissive-Bake am Atlas."
+}

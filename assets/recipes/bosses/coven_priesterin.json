@@ -1,0 +1,6 @@
+{
+ "name": "boss-coven-priestess",
+ "description": "A chibi-like tall ritual priestess with a large head and a short sturdy body, one single connected body, no separate or dangling objects, wearing a deep crimson red ritual robe reaching down to mid-shin with thick solid fabric folds and a bright ember orange hem trim, a short wide golden amber collar scarf around the neck, a moderate pointed crimson red hat with a gently bent tip fused as part of the head, warm pale skin, calm dark eyes, face fully visible and evenly lit without shadows, clean flat crimson, ivory and ember colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35,
+ "_lane-note": "m11-coven-single-recipes K1 (B2 = a). Einzel-Subjekt gross/dominant. Feuer-Orbs bewusst NICHT im Rezept (separate-objects-Versagensmuster, B2-Befund Boss-Lane) — Orbs werden beim Atlas-Bau als Emissive-Feld in Glut-Palette (PAL 16-18) ans eigene Billboard gebruecket, s. composition.json + scripts/m11-coven-recipes-probe.mjs."
+}
