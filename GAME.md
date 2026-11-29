@@ -470,3 +470,14 @@ APK-Build in der Lane.
   (endMB 48,5 MB vs. Minute 1 64,8 MB, kein Retentions-Leck) — `docs/lanes/m10-heap-gate-recovery.md`
   (K1/K2), Belege `~/games/.evidence/m10-heap-gate-recovery/`. Siehe
   `ACCEPTANCE.md` und `docs/lanes/m10-acceptance-refresh-f.md`.
+
+## v2-Licht-Metrik — Leuchtpilz-Punktlicht (M11, 2026-11-29)
+
+- Leuchtpilze bekommen bis zu **3 kühltürkise PointLights** (0x3fd0c9, r 4.0, Intensität 1.5,
+  quadratischer Falloff + Luma-Guard) an deterministischen Clustern (Zellen ~2,5 m, Abstands-Band
+  4–14 m um den Spieler) — `src/render3d/lights.ts`. Der warme Laternenkreis bleibt dominanter
+  Akzent („max. 1 dominante Lichtquelle pro Bereich“).
+- **Abnahme-Band (art-director R2 NOTE 4 PASS, ersetzt das Boden-Band-Kriterium „+1 pp untere
+  Bildhälfte“):** türkis-Anteil 1–3 %, warm ≥ 3 % (dominant), Luma ≤ 80, near-white < 0,5 %,
+  Draw-Calls unverändert. Messung über `scripts/m11-pilz-punktlicht-probe.mjs`, Belege in
+  `~/games/.evidence/m11-render3d-pilz-punktlicht/`, Stand: türkis 3,6 % / warm 21,3 % / Luma 48,8.
