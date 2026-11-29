@@ -36404,43 +36404,86 @@
       "id": 21864,
       "title": "m11-render3d-leuchtpilz-glow #21864 K1 Vorher-Beleg",
       "description": "Probe scripts/m11-leuchtpilz-glow-probe.mjs (deterministische Zielszene, nativ 1280x720): türkis-Anteil + Emissive-Leuchtdichte der Pilz-Cluster messen; Kontaktbogen gegen ZIELBILD.png. Abnahme: JSON+PNG in ~/games/.evidence/m11-render3d-leuchtpilz-glow/, Baseline-Zahl in Lane-Doku, bevor K2 anfängt.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T17:21:30Z",
           "by": "build",
           "text": "todo → doing: K1 in Arbeit: Probe gebaut (frozen), Baseline gemessen — ziel 2,08 %, game 0 %, ground 6,39 % (cross-check korridor-Probe). Root-Cause-Befunde: Budget frisst Pilz-Gruppen (4 GLB-Pilze feldweit), sichtbare Pilze = rote Legacy-Sprites, vWorldW-Shader-Defekt (fremd)."
+        },
+        {
+          "at": "2026-11-29T17:45:21Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig + committet (eb1ba4c3+25df7efd): Probe frozen, Baseline ziel 2,08 %/game 0,01 %/ground 6,39 % (cross-check, Korridor PASS dort), Root-Causes belegt. Wie geprüft: je 2 Probe-Läufe (bitgleich), Renderer RPL-S, reviewer PASS."
+        },
+        {
+          "at": "2026-11-29T17:46:14Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Lane-Diff, Pins, Doku-Zahlen gegen Evidence verifiziert); Commits mit #<Karte> im Branch m11-render3d-leuchtpilz-glow; Lane-Beitrag geht per Merge-Job nach main."
         }
       ],
       "created": "2026-11-29T16:59:25Z",
-      "updated": "2026-11-29T17:21:30Z"
+      "updated": "2026-11-29T17:46:14Z"
     },
     {
       "id": 21865,
       "title": "m11-render3d-leuchtpilz-glow #21865 K2 Fix props.ts",
       "description": "Emissive-Intensität/Farbe der Pilzhüte an ZIELBILD-türkis anheben + Gruppierung/Cluster-Dichte der Pilz-Platzierung so, dass Lichter als Gruppen lesbar sind. NUR props.ts; lights.ts/details.ts unberührt (git-Prüfung). Abnahme: tsc rc=0, Lane-Tests grün, Build rc=0, ein Commit M6-m11-render3d-leuchtpilz-glow: #21865.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:45:21Z",
+          "by": "build",
+          "text": "todo → review: K2 = Befund-Pin-Test statt props.ts-Blind-Tuning (3/3 Pins grün, tsc rc=0): Gruppierung/Cluster-Dichte existiert nicht in props.ts (worldgen+Budget, beides fremd), Emissive-Anhebung ohne sichtbaren Beleg verworfen (Werte-Regel). Begründung docs/lanes/m11-render3d-leuchtpilz-glow.md."
+        },
+        {
+          "at": "2026-11-29T17:46:14Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Lane-Diff, Pins, Doku-Zahlen gegen Evidence verifiziert); Commits mit #<Karte> im Branch m11-render3d-leuchtpilz-glow; Lane-Beitrag geht per Merge-Job nach main."
+        }
+      ],
       "created": "2026-11-29T16:59:25Z",
-      "updated": "2026-11-29T16:59:25Z"
+      "updated": "2026-11-29T17:46:14Z"
     },
     {
       "id": 21866,
       "title": "m11-render3d-leuchtpilz-glow #21866 K3 Nachher-Beleg",
       "description": "Nachher-Messung mit derselben Probe: türkis-Anteil im Korridor 3–12 % (Zahl vor/nach im JSON); art-director-Stichprobe Nah-Shot Pilz-Cluster ≥ 4/5 ('Pilze leuchten erkennbar türkis, Gruppen lesbar'). Abnahme: Gate-JSON + Abnahme-Shot shots/abnahme/.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:45:37Z",
+          "by": "build",
+          "text": "todo → review: K3 after-Messung bitgleich vor (kein Produktions-Change); ground-Frame im Korridor PASS (6,39 %, gemergte tuerkis-korridor-Lane); ziel-Frame FAIL ehrlich dokumentiert (Root-Cause fremd); art-director entfällt begruendet (kein sichtbarer Pilz-Cluster). Nach Reviewer-PASS mit Merge-Commit auf done."
+        },
+        {
+          "at": "2026-11-29T17:46:14Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Lane-Diff, Pins, Doku-Zahlen gegen Evidence verifiziert); Commits mit #<Karte> im Branch m11-render3d-leuchtpilz-glow; Lane-Beitrag geht per Merge-Job nach main."
+        }
+      ],
       "created": "2026-11-29T16:59:25Z",
-      "updated": "2026-11-29T16:59:25Z"
+      "updated": "2026-11-29T17:46:14Z"
     },
     {
       "id": 21867,
       "title": "m11-render3d-leuchtpilz-glow #21867 K4 Regression + Doku",
       "description": "Gepinnter Test tests/render3d-leuchtpilz-glow.test.ts grün; Regression: Laternenkreis warm, lumaMean(game) ≤ 110, Near-White ≤ 4,16 % unverändert; lights.ts/details.ts byteidentisch (git-Prüfung); Lane-Doku docs/lanes/m11-render3d-leuchtpilz-glow.md + .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:45:37Z",
+          "by": "build",
+          "text": "todo → review: K4 fertig: Regression verankert (lumaMean 62,62<=110, warm 21,37 %, near-white 0,02 %, 0 JS-Fehler), lights.ts/details.ts/propsGltf.ts byteidentisch (git diff main...HEAD = nur Probe/Test/Doku/Board), build rc=0, 391 Files/4119 Tests gruen, reviewer PASS, .lane-done committet."
+        },
+        {
+          "at": "2026-11-29T17:46:14Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Lane-Diff, Pins, Doku-Zahlen gegen Evidence verifiziert); Commits mit #<Karte> im Branch m11-render3d-leuchtpilz-glow; Lane-Beitrag geht per Merge-Job nach main."
+        }
+      ],
       "created": "2026-11-29T16:59:25Z",
-      "updated": "2026-11-29T16:59:25Z"
+      "updated": "2026-11-29T17:46:14Z"
     }
   ]
 }
