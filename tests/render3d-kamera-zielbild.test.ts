@@ -113,4 +113,22 @@ describe("m11-render3d-kamera-zielbild: Kamera-Bänder (Dom 09:45Z, verbindlich)
     // ohne neue Dom-Entscheidung bricht diesen Test bewusst.
     expect(fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt)).toBeCloseTo(10.63, 1);
   });
+
+  it("GEMELDETE Abweichung Gegner-Klassen > 1,3 m: 8,2-9,7 % statt 6-8 % — Regressions-Wächter (Kontrolleur-Hinweis)", () => {
+    // Rechnerisch über der Bandoberkante (Band nur mit dist ≥ 26,6-30,9 m
+    // erreichbar — kollidiert mit Sichtfeld 18-22 m; requests.md Z.58). Pinnt
+    // den Ist-Stand je Klasse; eine Kamera-Änderung ohne neue Dom-Entscheidung
+    // bricht diesen Test bewusst.
+    const ABWEICHEND: [string, number, number][] = [
+      ["voidcaller", 1.35, 8.2],
+      ["lich", 1.4, 8.51],
+      ["abom", 1.5, 9.12],
+      ["golem", 1.6, 9.72],
+    ];
+    for (const [classId, h, gemeldet] of ABWEICHEND) {
+      const data = SHEET_CLASSES.find((s) => s.classId === classId);
+      expect(data?.heightM).toBe(h); // Klasse existiert mit dieser Welthöhe
+      expect(fracPct(h, dist, game.fov, tilt)).toBeCloseTo(gemeldet, 1);
+    }
+  });
 });

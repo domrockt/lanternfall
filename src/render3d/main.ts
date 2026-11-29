@@ -149,7 +149,7 @@ interface CamSpec {
 export const CAM_SETUP: Record<CamName, CamSpec> = {
   // dist 25 (K2, Dom 09:45Z): Sichtfeld ≈ 19,7 m breit (Ziel 18-22 m) und
   // Größenbänder — Gegner 1,05-1,3 m ≈ 6,4-7,9 %, klein (0,72 m) ≈ 4,4 %,
-  // Bosse 2,5-3 m ≈ 15,2-18,2 % Bildhöhe (Kalibration K1: frac ≈ h·1,45/dist,
+  // Bosse 2,5-3 m ≈ 15,2-18,2 % Bildhöhe (Kalibration K1: frac ≈ h·1,52/dist,
   // docs/lanes/m11-render3d-kamera-zielbild.md).
   game: { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 },
   closeup: { dist: 7.5, tiltDeg: 36, fov: 25, lift: 0.8 },

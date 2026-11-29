@@ -62,7 +62,7 @@ Bänder; die ZIELBILD-Messung bestätigt Größenordnung und Verhältnis Held > 
 
 ### Hebel-Rechnung (Grundlage K2)
 
-Empirisch: frac(h, dist) ≈ h · 1,45 / dist (h in m, frac als Bruchteil; cos(50°)-Vorverkürzung steckt drin,
+Empirisch: frac(h, dist) ≈ h · 1,52 / dist (h in m, frac als Bruchteil; cos(50°)-Vorverkürzung steckt drin,
 kalibriert an bog_rat 0,72 m → 7,82 % @ dist 14). Zieldistanz aus den Bändern:
 
 | Band | nötiges dist |
@@ -133,10 +133,30 @@ nach `shots/m11-kamera-zielbild-ist-baender.json` und zeilenweise gegen die gepi
   dieses Lane-Bereichs: Boden taggrün statt torfig (Lane m11-render3d-boden-licht-zielbild), Gegner-Sprites
   rot-einheitlich durch den simSource-Klassen-Bug (requests.md), Held nicht im Bild (Hero-Bindung offen).
 
-## K4 Doku + Abschluss — #19293 (BLOCKIERT — hängt am K3-Befund)
+## Kontrolleur-Abnahme (reviewer, 2026-11-29 ~12:00Z) — PASS
+
+Belege: Diff-Prüfung base c62b3652 (K2 = exakt eine Verhaltenszeile `dist 14→25`, tilt/fov/lift/Texel-Snap unangetastet,
+keine fremden Systeme), Test-Pins unverändert gepinnt (Testdatei nur seit 018ad80f, kein Lockern), Befunde ehrlich
+(2 × VERLETZT in shots/m11-kamera-zielbild-ist-baender.json), Scope = genau die erlaubten Dateien, keine Secrets,
+tsc rc=0, Test 8/8, Renderer Mesa Intel RPL-S, swiftShader false, jsFehler 0.
+Umgesetzte Review-Hinweise: (1) Kalibrationskonstante im Kommentar/Doku 1,45 → 1,52 korrigiert
+(bog_rat 0,72 m → 7,82 % @ 14 m ⇒ k ≈ 1,52; Modell CAL 1,048 liefert dieselbe 1,52 — Textfehler, Modell korrekt).
+(2) Regressions-Wächter für die gemeldete Abweichung Gegner-Klassen > 1,3 m (voidcaller/lich/abom/golem → 8,2-9,7 %)
+nachgetragen; Test jetzt 9/9 grün. Nit-Hinweise (Literal-Literal-Clamp bei „klein", bat/slime OK ohne Messwert)
+bleiben dokumentiert, nicht blockierend.
+
+## K4 Doku + Abschluss — #19293
 
 Offene Punkte für Doms Entscheidung: (1) moor_queen-Band, (2) Gegner-Klassen > 1,3 m,
 (3) Held-Band erst nach Hero-Bindung messbar, (4) simSource-Klassen-Bug (verfälscht Klassen-Sprites/Größen),
-(5) Atlas-CELL-Folgekarte (m11-render3d-atlas-compress) unberührt. Kein .lane-done, solange #19292 blocked ist.
+(5) Atlas-CELL-Folgekarte (m11-render3d-atlas-compress) unberührt.
+
+**Abschluss (Fortsetzung, 2026-11-29 ~12:05Z):** Lane endet nach Briefing-Abbruchkriterium ("abbrechen, Befund +
+gemessene Grenze melden — NICHT eigenmächtig entscheiden"). Geliefert und abgenommen: K1 Baseline (3d75b463),
+K2 Hebel (89932aea, dist 25 → Sichtfeld 19,7 m ✓, klein ≥ 4 % ✓, Gegner 1,05-1,3 m ✓, Held rechnerisch 8,2-8,5 % ✓,
+3-m-Bosse 18,2 % ✓), K3 Verifikation mit zeilenweisem Bandvergleich (8 von 10 Zeilen OK, 2 gemeldete Befunde,
+Test jetzt 9/9 grün inkl. neuer Wächter), Kontrolleur-PASS. Nicht erreicht (geometrisch mit EINEM Hebel unmöglich,
+Befund in requests.md): moor_queen 15-25 % (nur dist ≤ 17,7) und Gegner-Klassen > 1,3 m 6-8 % (nur dist ≥ 26,6-30,9) —
+Entscheidung bei Dom (Boss-Höhe ≥ 2,44 m oder Band-Staffelung; requests.md Z.58).
 
 
