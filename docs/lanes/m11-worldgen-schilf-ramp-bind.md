@@ -70,7 +70,19 @@ Ziel "Nachher 0 % hellgrün" erreicht (Büschel 55,17 % → 0 %). Belege:
 
 ## K4 — art-director-Sicht (#22008)
 
-(wird nach Abnahme ergänzt)
+art-director-Abnahme 2026-11-29 (Session ses_dd7b495e, Bilder 4× nearest): **PASS, Note 4**
+gegen die Preview-Rampe. Belege:
+
+- Kontakt (Atlas): vorher sattes Hellgrün (hue 81,9° / val 0,54), nachher ausschließlich
+  dunkle Moss-/Olivtöne (hue 111,2° / val 0,35), **hellgrün 0,00 %**; Schilfhalme mit
+  ember-braunem Kolben erhalten, Halmton hue 121,5° → 104,0° gedämpft. Silhouetten
+  unverändert (nur Farbe gebunden, kein Form-Drift).
+- Übersicht (In-Game, Nacht): Büschel lesen sich als dunkle oliv/moosgrüne Horste, keine
+  Frühlingsgrün-Akzente; helle Bildanteile sind Pilzlichter/Glows, nicht Vegetation.
+- Nicht-blockierender Hinweis: After-Mittelton etwas grüner/heller als Rampen-Sollton
+  (hue 111°/val 0,35 vs. RGB(61,65,42)) — val < 0,5, gedeckt → nachts Moor-Grün/Oliv, nicht
+  Grasgrün. Optional (nur falls Dom mehr Trocken-Braun im Büschel will): emberBrown-Gewicht
+  0.22 → ~0.28 zu Lasten mossDark oder Brauntöne in die Mittelton-Stufen des Büschel-Sprites.
 
 ## Abnahme-Kriterium
 
