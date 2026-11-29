@@ -47,4 +47,27 @@ Belege: Rezept-Diff im Commit `#15591`; Schmiede-Lehren-Quellen `Wissen/Asset-Sc
   rötliche Sprenkel-Patches um Augen/Wangen in mehreren Frames trotz „no speckles"; Kettenhemd-
   Schimmer-Textur weiterhin vorhanden (vgl. Kael-v2-Befund).
 
+## K3 — Kontakt-/View-Shots + art-director-Abnahme (#15593)
+
+Probe-Skript `scripts/m11-kael-figure-probe.mjs` (Job-Ordner als Arg) erzeugt in `shots/`:
+`m11-kael-figures-contact.png` (1:1), `m11-kael-figures-view-{front,diag,side,back}@3x.png` (nearest),
+`m11-kael-figures-56px-sim@3x.png` (nearest-Downscale 56 px, dann 3x — Kriterium des art-directors).
+Abnahme-Kopien: `shots/abnahme/m11-kael-figures-*.png` (git-getrackt; `shots/*` ist ignoriert).
+Beleg-Kopien: `~/games/.evidence/m11-kael-figures/`.
+
+**art-director-Urteil: FAIL — Note 3,5** (Schriftliches siehe unten; Belege wie oben).
+
+| # | Kriterium | Note | Beleg (Kontrolleur) |
+|---|---|---|---|
+| 1 | Kapuzen-Geometrie | **4 PASS** | rund, schädelnah, zurückgeschoben; kein Kegel/keine Spitze in allen 64 Frames; kein Protrudieren > Kopf-Breite (Mira-Lehre gegriffen) |
+| 2 | Identität vs v1 | **4 PASS** | Chibi-Proportionen (Kopf ~40 %), grauer Bart, Kettengewand mit Mittelgrau-Bändern, amber Buckle einteilig im Gürtel; wiedererkennbar als v1-Kael |
+| 3 | Lesbarkeit 56 px | **4 PASS** | Augen+Brauen+Barthauch lesbar, Buckle sichtbar, Seitenansicht kein Blob (Nasenprofil+Bartkante trennen) |
+| 4 | Dichte-Textur | **2 FAIL** | rötliche Patches um Augen/Wangen (`#FF8A6B`/`#7A331A`, ~600–950 px/Frame im Gesicht) trotz „no red patches"; weiße Einzelpixel-Speckle-Cluster auf Kettengewand/Arm/Knöchel (`#FFF8E6` ~157 px Frame 0/0); kein Schachbrett-Dither (positiv) |
+| 5 | Sheet-Konsistenz | **5 PASS** | 2240×2240 = 8×8 à 280 px exakt, alle 64 Frames belegt, Walk konsistent, Normal-Map plausibel |
+
+**Kontrolleur-Fazit:** FAIL begründet allein über Kriterium 4. Behebung **ohne Neu-Render**:
+Albedo-Retouch (rote Haut-Patches → warme Haut-3-Stufen-Rampe, Speckle-Cluster tilgen,
+Aufhellung nur 1–2 px an Übergangskanten), danach erneute 56-px-Sim + Re-Check.
+
+
 
