@@ -24,7 +24,6 @@ import {
   CELL_WALKABLE,
   CHUNK_SIZE as GEN_CHUNK_SIZE,
   GRID as GEN_GRID,
-  WATER_LEVEL_M,
   generateChunk,
   terrainHeight as worldgenTerrainHeight,
   type CellClass,
@@ -32,6 +31,7 @@ import {
 } from "../worldgen/terrain";
 import { computeWaterMaskForChunks, type WaterMask } from "../worldgen/water";
 import { valueNoise } from "../worldgen/noise";
+import { WaterSurface } from "./water";
 
 export const CHUNK_SIZE: number = GEN_CHUNK_SIZE; // 32 Meter (worldgen-Konvention)
 export const HEIGHT_GRID: number = GEN_GRID; // 33×33 Höhen pro Chunk (1 m Raster)
@@ -110,8 +110,8 @@ export class TerrainRing {
   private readonly geoCache: THREE.PlaneGeometry;
   /** Wasserfläche (nur über Wasserzellen der Wasser-Maske), y = WATER_LEVEL + Offset. */
   private waterMesh: THREE.Mesh | null = null;
-  private readonly waterMaterial: THREE.MeshBasicMaterial;
-  private readonly WATER_LIFT = 0.02;
+  /** Sicht-Inszenierung des Wassers (Lane m11-render3d-water-look, water.ts). */
+  private waterSurface: WaterSurface | null = null;
   /** Cache der zuletzt gebauten Wasser-Chunk-Koordinate (kein Rebuild bei gleichem Ring). */
   private waterBuiltAt: string | null = null;
 
@@ -128,7 +128,6 @@ export class TerrainRing {
     // Höhen werden pro Chunk per Vertex-Setzung aus dem worldgen-Chunk befüllt.
     this.geoCache = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, HEIGHT_GRID - 1, HEIGHT_GRID - 1);
     this.geoCache.rotateX(-Math.PI / 2); // XZ-Ebene, +y = oben
-    this.waterMaterial = new THREE.MeshBasicMaterial({ color: PAL[6] }); // Wasser-Farbe wie worldfield
   }
 
   /** Erzeugt/aktualisiert den Ring um (centerX, centerZ) in Weltmetern. */
@@ -233,7 +232,9 @@ export class TerrainRing {
 
   /**
    * Wasserfläche aus der echten Wasser-Maske (K3, computeWaterMaskForChunks):
-   * 1×1-m-Quads genau über den Wasserzellen des 3×3-Rings, y = WATER_LEVEL + 0,02.
+   * 1×1-m-Quads genau über den Wasserzellen des 3×3-Rings, y = WATER_LEVEL + 0,02,
+   * inszeniert über WaterSurface (src/render3d/water.ts: Wellen, Schaum-Schale
+   * am Ufer, dunkle Tiefe — Lane m11-render3d-water-look).
    * Wasserzellen sind im Terrain selbst vertieft (Generator-Carve −1,6 m) — die
    * Höhen bleiben BITGLEICH zum Generator, kein Doppel-Carve; das Ufer-Band
    * (waterBlend, smoothstep über 0,5 m) kommt ebenso aus dem Generator und wird
@@ -243,36 +244,21 @@ export class TerrainRing {
     const key = `${ccx},${ccz}`;
     if (this.waterBuiltAt === key) return; // gleicher Ring → Maske unverändert
     this.waterBuiltAt = key;
-    if (this.waterMesh) {
-      this.group.remove(this.waterMesh);
-      this.waterMesh.geometry.dispose();
+    if (this.waterSurface) {
+      this.group.remove(this.waterSurface.mesh);
+      this.waterSurface.dispose();
+      this.waterSurface = null;
       this.waterMesh = null;
     }
     const mask: WaterMask = computeWaterMaskForChunks(ccx - RADIUS, ccz - RADIUS, 3, 3, WORLD_SEED);
-    const cells: number[] = [];
-    for (let y = 0; y < mask.height; y++) {
-      for (let x = 0; x < mask.width; x++) {
-        if (mask.water[y * mask.width + x]) cells.push(x, y);
-      }
-    }
-    if (cells.length === 0) return;
-    const nCells = cells.length / 2;
-    const pos = new Float32Array(nCells * 6 * 3);
-    let p = 0;
-    const put = (x: number, z: number) => {
-      pos[p++] = x; pos[p++] = WATER_LEVEL_M + this.WATER_LIFT; pos[p++] = z;
-    };
-    // CCW von oben (Normal +Y).
-    for (let c = 0; c < cells.length; c += 2) {
-      const wx = mask.originX + cells[c];
-      const wz = mask.originY + cells[c + 1];
-      put(wx, wz); put(wx, wz + 1); put(wx + 1, wz);
-      put(wx + 1, wz); put(wx, wz + 1); put(wx + 1, wz + 1);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const mesh = new THREE.Mesh(geo, this.waterMaterial);
-    this.group.add(mesh);
-    this.waterMesh = mesh;
+    const surface = new WaterSurface(mask);
+    this.group.add(surface.mesh);
+    this.waterSurface = surface;
+    this.waterMesh = surface.mesh;
+  }
+
+  /** Wasser-Surface (Probe/Set: Zeit + Kamera für die Uniforms). */
+  get water(): WaterSurface | null {
+    return this.waterSurface;
   }
 }
