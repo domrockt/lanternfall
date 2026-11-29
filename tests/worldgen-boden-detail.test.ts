@@ -17,6 +17,7 @@
 import { describe, expect, it } from "vitest";
 import { CELL_WALKABLE, CHUNK_SIZE, GRID, generateChunks, type ChunkTerrain } from "../src/worldgen/terrain";
 import { MOOR_DETAILS, footprintSlopeM, placeDetails, placeDetailsForChunk, type DetailInstance } from "../assets/world/detail-set";
+import { GROUND_TEX_PX, GROUND_TILE_M, makeGroundTextureData } from "../src/worldgen/groundtex";
 import {
   makeSpriteAtlas,
   SPRITE_COUNT,
@@ -154,5 +155,56 @@ describe("worldgen-boden-detail (m11-world-boden-detail #22094)", () => {
       }
       expect(opaque, `Sprite ${s} ist leer`).toBeGreaterThan(10);
     }
+  });
+});
+
+describe("groundtex (m11-world-boden-detail K3: Basis-Textur 128 Texel/m)", () => {
+  it("512 px / 4 m = 128 Texel/m, deterministisch, neutral (r=g=b)", () => {
+    expect(GROUND_TEX_PX).toBe(512);
+    expect(GROUND_TILE_M).toBe(4);
+    const a = makeGroundTextureData(1234);
+    const b = makeGroundTextureData(1234);
+    expect([...a.data].join()).toBe([...b.data].join());
+    // Neutralität + Alpha
+    for (let i = 0; i < a.data.length; i += 4 * 9973) {
+      expect(a.data[i]).toBe(a.data[i + 1]);
+      expect(a.data[i]).toBe(a.data[i + 2]);
+      expect(a.data[i + 3]).toBe(255);
+    }
+  });
+
+  it("Struktur vorhanden: Risse, Nass-Patches, Luminanzband 0,30–1,00", () => {
+    const { data, size } = makeGroundTextureData(1234);
+    let dark = 0;
+    let glint = 0;
+    let min = 255;
+    let max = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const v = data[i];
+      if (v < min) min = v;
+      if (v > max) max = v;
+      if (v < 140) dark++; // Risse (0,72-Faktor) + Nass-Kern
+      if (v > 240) glint++; // Mond-Schimmer
+    }
+    expect(min).toBeGreaterThanOrEqual(75); // ≥ ~0,30 Luminanz
+    expect(max).toBeLessThanOrEqual(255);
+    expect(dark).toBeGreaterThan(size * 2); // Riss-Netz vorhanden
+    expect(glint).toBeGreaterThan(10); // Schimmer-Punkte vorhanden
+    expect(glint).toBeLessThan(size * size * 0.001); // aber spärlich
+  });
+
+  it("kachelbar: Wrap-Naht nicht stärker als benachbarte Spalten", () => {
+    const { data, size } = makeGroundTextureData(1234);
+    const lum = (x: number, y: number): number => data[(y * size + x) * 4];
+    const diffCol = (x0: number, x1: number): number => {
+      let d = 0;
+      for (let y = 0; y < size; y++) d += Math.abs(lum(x0, y) - lum(x1, y));
+      return d / size;
+    };
+    const seam = diffCol(0, size - 1); // Wrap-Kante
+    // Kontrolle AUCH über eine 2-px-Korn-Gruppengrenze (sonst vergleicht man
+    // zwei Pixel derselben Korn-Gruppe → künstlich niedrige Kontrolle).
+    const ctrl = Math.max(diffCol(99, 100), diffCol(201, 202));
+    expect(seam).toBeLessThanOrEqual(ctrl * 2 + 4); // Naht ≈ Kontrollniveau
   });
 });

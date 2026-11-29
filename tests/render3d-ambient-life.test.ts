@@ -65,8 +65,8 @@ describe("ambient-life K3: Glühwürmchen (additive Detail-Sprites)", () => {
     const detailTex = ((meshes[0].material as THREE.ShaderMaterial).uniforms.uAtlas.value) as THREE.Texture;
     const glowTex = gm.uniforms.uAtlas.value as THREE.Texture;
     expect(glowTex).toBe(detailTex);
-    expect((glowTex.image as { width: number }).width).toBe(480); // SPRITE_CELL(32) × SPRITE_COUNT(15) — m11-world-boden-detail K2: +7 Boden-Decals
-    expect((glowTex.image as { height: number }).height).toBe(32);
+    expect((glowTex.image as { width: number }).width).toBe(1920); // SPRITE_CELL(128) × SPRITE_COUNT(15) — K2 +7 Boden-Decals, K3 128 T/m (m11-world-boden-detail)
+    expect((glowTex.image as { height: number }).height).toBe(128);
     const gGeo = glowMesh!.geometry as THREE.InstancedBufferGeometry;
     expect(gGeo.instanceCount).toBe(glow);
   });
