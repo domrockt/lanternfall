@@ -1,78 +1,175 @@
 /**
- * Echte Schmiede-Requisiten für den HD-2D-Proto (Lane m11-proto-sight, K1).
+ * Echte Schmiede-Requisiten an Worldgen-Prop-Positionen (Lane
+ * m11-render3d-props-gltf-bind, K2/K3) — Bindung von propsGltf (Loader, aus
+ * m11-proto-sight) × props.ts (Low-Poly-Fallback, aus dem K3-Spike).
  *
- * Die 4 abgenommenen Prop-GLBs aus m11-props-recipes (done-Ergebnisse,
- * .assetforge/done/) als InstancedMesh je Typ (Leitfaden §7.2) statt der
- * Platzhalter-Klötze des Spikes. GLB wird per fetch(/v2/props/<name>.glb)
- * geladen — das Beleg-Skript serviert die Dateien per Route-Interception aus
- * .assetforge/done (kein GLB-Kopieren ins Repo; echtes Asset-Serving kommt mit
- * M11-world/public-v2). Fehlt die Route (Dev ohne Beleg-Skript), lädt die
- * Szene ohne Props und meldet das über propsReady.
+ * Platzierung: deterministische Worldgen-Positionen aus src/worldgen/props.ts
+ * (placeProps über das Weltfeld aus worldfield.ts, Seed 1234 — gleicher Seed ⇒
+ * gleiche Props, getestet). Rezept→GLB-Auflösung je Worldgen-TypeId
+ * (PROP_GLB_BINDINGS); TypeIds ohne GLB und fehlgeschlagene Ladungen laufen auf
+ * den Low-Poly-Fallback aus props.ts (fallbackPropFor) — Requisiten verschwin-
+ * den nie (v1-Lektion). Außerhalb der Worldgen-Sets liegen die beiden Proto-
+ * Extras (toter Baum, Laternenpfahl) an deterministischen Ring-Positionen
+ * (hashR, wie m11-proto-sight).
  *
- * Abgenommene Rezepte (art-director Runde 3, docs/lanes/m11-props-recipes.md):
- *  - moor-baum-totholz v2 (1779, 4/5) · moor-laternenpfahl (55c9, 4/5)
- *  - ruinen-grab (2982, 4/5)           · ruinen-torbogen v2 (dd1a, 4/5)
- * NICHT geladen (dokumentierte Lücken, kein Ersatz gebaut):
- *  - moor-set-deko (Worker-FAILED) · moor-findling (2/5) · ruinen-obelisk (2/5)
- *  - ruinen-set-steine v2 (optisch 4/5, aber ~967k Tris — §7.2-Budget, uninstanziierbar)
+ * GLB-Laden: statischer Cache je Rezeptname (kein Doppel-Laden, K3); die
+ * Geometrie wird pro Consumer geklont und auf heightM des Worldgen-Rezepts
+ * normiert (Schmiede-Export-Einheiten variieren).
+ *
+ * Poly-Budget (§7.2/§10, K3): gebundene GLB-Instanzen sind pro Chunk über
+ * PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK (5000 Dreiecke) gedeckelt — Auswahl
+ * deterministisch (nächstgelegene Instanzen zur Chunk-Mitte zuerst, siehe
+ * selectInstancesWithinBudget). Überlauf-Positionen entfallen (dichte-Cap,
+ * statisch — kein Laufzeit-LOD/Flackern). Tris-Konstanten = K1-Inventar-Messung
+ * (.assetforge/done, ~/games/.evidence/m11-render3d-props-gltf-bind/
+ * k1-inventory.json, im Test verankert).
+ *
+ * Fehlt die /v2/props-Route (Dev ohne Beleg-Skript), laufen ALLE gebundenen
+ * Typen auf den Fallback und status.failed nennt die Rezepte (propsReady
+ * meldet das). Abgenommene Rezepte: docs/lanes/m11-props-recipes.md +
+ * m11-props-moor-recover.md (art-director-Noten in der Lane-Doku).
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { toonGradientMap } from "./materials";
-import { hashR, heightNearest, walkableAt } from "./worldfield";
+import { FIELD, hashR, heightNearest, walkableAt } from "./worldfield";
+import { comparePropInstances, placeProps, type PropInstance } from "../worldgen/props";
+import { MOOR_SET } from "../../assets/world/moor-set";
+import { RUINS_SET } from "../../assets/world/ruins-set";
+import { CHUNK_SIZE } from "../worldgen/terrain";
+import { fallbackPropFor } from "./props";
 
-interface PropRecipe {
-  /** Dateiname unter /v2/props/ (ohne .glb). */
-  name: string;
-  /** Zielhöhe in Metern — GLB wird auf die reale Weltgröße normiert. */
-  targetHeight: number;
-  /** Instanzanzahl. */
-  count: number;
-  /** Schatten ab > 0,7 m (§7.2). */
-  shadow: boolean;
-  /** Mindest-/Maximalabstand zum Feldzentrum (m) — Verteilung. */
-  rMin: number;
-  rMax: number;
-  seed: number;
+/** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
+export interface PropGlbBinding {
+  recipe: string;
+  /** Gemessene Dreiecke des GLB (K1-Inventar, Budget-Fahrer). */
+  tris: number;
 }
 
-/** Die 4 abgenommenen Rezepte; Verteilung deterministisch über hashR. */
-const RECIPES: PropRecipe[] = [
-  { name: "moor-baum-totholz", targetHeight: 5.0, count: 14, shadow: true, rMin: 6, rMax: 40, seed: 901 },
-  { name: "moor-laternenpfahl", targetHeight: 2.8, count: 10, shadow: true, rMin: 5, rMax: 30, seed: 902 },
-  { name: "ruinen-grab", targetHeight: 1.3, count: 12, shadow: false, rMin: 8, rMax: 38, seed: 903 },
-  { name: "ruinen-torbogen", targetHeight: 3.6, count: 3, shadow: true, rMin: 12, rMax: 30, seed: 904 },
-];
+export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
+  moor_stone: { recipe: "moor-mooskiesel", tris: 1500 },
+  moor_mushroom: { recipe: "moor-leuchtpilz", tris: 1500 },
+  moor_bush: { recipe: "moor-mooskissen", tris: 1500 },
+  ruin_grave: { recipe: "ruinen-grab", tris: 1500 },
+};
 
-export const PROP_BASE_URL = "/v2/props";
+/**
+ * Dreiecks-Budget je Chunk für gebundene GLB-Instanzen (K3). Herleitung:
+ * K5-Tor „≤ Baseline + 25 %" (Baseline 164 840 Tris → 206 060) minus Fixlast
+ * (Terrain/Details/Sim ~88 k, Extras 54 k, Fallback ~2 k) → ~49 k für GLBs,
+ * über 9 Feld-Chunks ≈ 5.4 k → 5000 gerundet (3 Instanzen à 1500 je Chunk).
+ * Der §7.2-SSOT-Cap (10 000, Platzierungsseite) bleibt unberührt — hier zählt
+ * die reale GLB-Dreieckszahl statt des Rezept-Sollwerts.
+ */
+export const PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000;
+
+/** Platzierungs-Seed (wie Weltfeld SEED 1234 → gleicher Seed, gleiche Props). */
+export const PROP_WORLDGEN_SEED = 1234;
+
+/** Rezept→GLB-Auflösung (rein, für Tests + Loader). */
+export function resolvePropBinding(typeId: string): { kind: "glb"; recipe: string; tris: number } | { kind: "fallback" } {
+  const b = PROP_GLB_BINDINGS[typeId];
+  return b ? { kind: "glb", recipe: b.recipe, tris: b.tris } : { kind: "fallback" };
+}
+
+/**
+ * Budget-Auswahl (rein, deterministisch, K3): pro Chunk (32×32 m) werden
+ * Kandidaten nach Distanz zur Chunk-Mitte (Ebenengleich; danach totale Ordnung
+ * über (typeId, x, y, scale, rotDeg)) angenommen, bis das reale Dreiecksbudget
+ * erreicht ist — das Budget ist GETEILT über alle gebundenen Typen eines
+ * Chunks. Rückgabe: angenommene Instanzen + Anzahl Überslauf-Positionen
+ * (statische Dichte-Cap, kein Laufzeit-LOD).
+ */
+export interface BudgetCandidate {
+  typeId: string;
+  inst: PropInstance;
+  tris: number;
+}
+
+export function selectInstancesWithinBudget(
+  candidates: BudgetCandidate[],
+  budgetPerChunk: number,
+): { chosen: BudgetCandidate[]; skipped: number } {
+  const byChunk = new Map<string, BudgetCandidate[]>();
+  for (const c of candidates) {
+    const key = `${Math.floor(c.inst.x / CHUNK_SIZE)},${Math.floor(c.inst.y / CHUNK_SIZE)}`;
+    const list = byChunk.get(key);
+    if (list) list.push(c);
+    else byChunk.set(key, [c]);
+  }
+  const chosen: BudgetCandidate[] = [];
+  let skipped = 0;
+  for (const [, list] of byChunk) {
+    const cx = (Math.floor(list[0].inst.x / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
+    const cy = (Math.floor(list[0].inst.y / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
+    const sorted = [...list].sort((a, b) => {
+      const da = (a.inst.x - cx) ** 2 + (a.inst.y - cy) ** 2;
+      const db = (b.inst.x - cx) ** 2 + (b.inst.y - cy) ** 2;
+      if (da !== db) return da < db ? -1 : 1;
+      if (a.typeId !== b.typeId) return a.typeId < b.typeId ? -1 : 1;
+      return comparePropInstances(a.inst, b.inst);
+    });
+    let used = 0;
+    for (const c of sorted) {
+      if (used + c.tris > budgetPerChunk) {
+        skipped++;
+        continue;
+      }
+      used += c.tris;
+      chosen.push(c);
+    }
+  }
+  chosen.sort((a, b) => (a.typeId !== b.typeId ? (a.typeId < b.typeId ? -1 : 1) : comparePropInstances(a.inst, b.inst)));
+  return { chosen, skipped };
+}
 
 /** Beleg-Hook: Momentaufnahme für das Shot-Skript. */
 export interface PropsStatus {
   ready: boolean;
+  /** Geladene GLB-Rezepte mit Instanzzahl (z. B. "moor-mooskiesel(9×)"). */
   loaded: string[];
+  /** Fehlgeschlagene GLB-Ladungen (Rezept: Ursache) — Positionen → Fallback. */
   failed: string[];
+  /** TypeIds ohne GLB-Bindung (dauerhafter Low-Poly-Fallback). */
+  fallback: string[];
+  /** Echte GLB-Instanzen im Feld. */
+  glbInstances: number;
+  /** Fallback-Instanzen im Feld. */
+  fallbackInstances: number;
+  /** Überslauf-Positionen (Dreiecksbudget, statisch). */
+  budgetSkipped: number;
   /** Je Rezept eine Beispiel-Instanz (für Nahaufnahmen des Shot-Skripts). */
   samples: { name: string; x: number; z: number }[];
 }
 
-function placeInstances(count: number, rMin: number, rMax: number, seed: number, cx: number, cz: number): { x: number; z: number; rot: number; scale: number }[] {
-  const out: { x: number; z: number; rot: number; scale: number }[] = [];
-  let guard = 0;
-  while (out.length < count && guard < count * 400) {
-    guard++;
-    const a = hashR(guard, seed, seed) * Math.PI * 2;
-    const r = rMin + hashR(guard * 3, seed, 17) * (rMax - rMin);
-    const x = cx + Math.cos(a) * r;
-    const z = cz + Math.sin(a) * r;
-    if (!walkableAt(x, z)) continue;
-    out.push({ x, z, rot: hashR(guard, seed, 31) * Math.PI * 2, scale: 0.85 + hashR(guard, seed, 41) * 0.35 });
-  }
-  return out;
+/** Die Proto-Extras außerhalb der Worldgen-Sets (Baum 2799 Tris ≤ 3000, Laternenpfahl). */
+const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number }[] = [
+  { name: "moor-baum-totholz", targetHeight: 5.0, count: 14, shadow: true, rMin: 6, rMax: 40, seed: 901 },
+  { name: "moor-laternenpfahl", targetHeight: 2.8, count: 10, shadow: true, rMin: 5, rMax: 30, seed: 902 },
+];
+
+export const PROP_BASE_URL = "/v2/props";
+
+/** Rezept-Höhen aus den Worldgen-Sets (SSOT) — typeId → Zielhöhe in Metern. */
+const HEIGHT_M: Record<string, number> = {};
+for (const set of [MOOR_SET, RUINS_SET]) {
+  for (const recipe of set.props) HEIGHT_M[recipe.id] = recipe.heightM;
 }
 
-/** GLB-Szene → ein gemergtes Mesh (Position/Normal/UV, Weltraum) + Albedo-Textur. */
-function extractGeometryAndMap(gltfScene: THREE.Object3D): { geo: THREE.BufferGeometry; map: THREE.Texture | null; size: THREE.Vector3 } {
+// --- GLB-Loader mit statischem Cache (K3: kein Doppel-Laden) ---------------
+
+interface GlbAsset {
+  /** Roh-Geometrie (Weltraum, unskaliert) — Consumer klonen und normieren. */
+  geo: THREE.BufferGeometry;
+  map: THREE.Texture | null;
+  /** Ursprüngliche Höhe (Bounding-Box y) — Normierungsbasis. */
+  sizeY: number;
+}
+
+const glbCache = new Map<string, Promise<GlbAsset>>();
+
+function extractGeometryAndMap(gltfScene: THREE.Object3D): { geo: THREE.BufferGeometry; map: THREE.Texture | null; sizeY: number } {
   const geos: THREE.BufferGeometry[] = [];
   let map: THREE.Texture | null = null;
   gltfScene.updateMatrixWorld(true);
@@ -90,57 +187,181 @@ function extractGeometryAndMap(gltfScene: THREE.Object3D): { geo: THREE.BufferGe
   merged.computeBoundingBox();
   const size = new THREE.Vector3();
   merged.boundingBox?.getSize(size);
-  return { geo: merged, map, size };
+  return { geo: merged, map, sizeY: Math.max(0.001, size.y) };
+}
+
+function loadGlb(recipe: string): Promise<GlbAsset> {
+  const cached = glbCache.get(recipe);
+  if (cached) return cached;
+  const job = (async (): Promise<GlbAsset> => {
+    const res = await fetch(`${PROP_BASE_URL}/${recipe}.glb`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = await res.arrayBuffer();
+    const gltf = await new GLTFLoader().parseAsync(buf, "");
+    return extractGeometryAndMap(gltf.scene);
+  })();
+  glbCache.set(recipe, job);
+  // Bei Fehler Cache-Eintrag entfernen — ein späterer Versuch lädt neu.
+  job.catch(() => glbCache.delete(recipe));
+  return job;
+}
+
+// --- Instanz-Verdrahtung ----------------------------------------------------
+
+function placeInstances(count: number, rMin: number, rMax: number, seed: number, cx: number, cz: number): { x: number; z: number; rot: number; scale: number }[] {
+  const out: { x: number; z: number; rot: number; scale: number }[] = [];
+  let guard = 0;
+  while (out.length < count && guard < count * 400) {
+    guard++;
+    const a = hashR(guard, seed, seed) * Math.PI * 2;
+    const r = rMin + hashR(guard * 3, seed, 17) * (rMax - rMin);
+    const x = cx + Math.cos(a) * r;
+    const z = cz + Math.sin(a) * r;
+    if (!walkableAt(x, z)) continue;
+    out.push({ x, z, rot: hashR(guard, seed, 31) * Math.PI * 2, scale: 0.85 + hashR(guard, seed, 41) * 0.35 });
+  }
+  return out;
 }
 
 export class PropFieldGltf {
   readonly group = new THREE.Group();
-  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], samples: [] };
+  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [] };
   readonly ready: Promise<PropsStatus>;
 
   constructor(centerX: number, centerZ: number) {
-    this.status = { ready: false, loaded: [], failed: [], samples: [] };
-    this.ready = this.load(centerX, centerZ).catch((e) => {
-      console.error("[props-gltf] Load-Fehler:", e);
+    this.ready = this.build(centerX, centerZ).catch((e) => {
+      console.error("[props-gltf] Build-Fehler:", e);
+      this.status.ready = true;
       return this.status;
     });
   }
 
-  private async load(cx: number, cz: number): Promise<PropsStatus> {
-    const loader = new GLTFLoader();
+  private async build(cx: number, cz: number): Promise<PropsStatus> {
     const gradient = toonGradientMap();
-    for (const recipe of RECIPES) {
+
+    // 1) Deterministische Worldgen-Positionen (Moor + Ruinen, Seed 1234).
+    const instances = [
+      ...placeProps(FIELD, PROP_WORLDGEN_SEED, MOOR_SET),
+      ...placeProps(FIELD, PROP_WORLDGEN_SEED, RUINS_SET),
+    ];
+
+    // 2) Nach TypeId gruppieren (stabile Reihenfolge via comparePropInstances).
+    const byType = new Map<string, PropInstance[]>();
+    for (const inst of instances) {
+      const list = byType.get(inst.typeId);
+      if (list) list.push(inst);
+      else byType.set(inst.typeId, [inst]);
+    }
+
+    // 3) TypeIds ohne GLB → synchroner Low-Poly-Fallback (Positionen bleiben).
+    for (const [typeId, list] of [...byType.entries()].sort()) {
+      if (resolvePropBinding(typeId).kind === "glb") continue;
+      const fb = fallbackPropFor(typeId);
+      if (!fb) continue; // unbekannter Typ: Position entfällt (dokumentiert)
+      const mat = new THREE.MeshToonMaterial({ color: fb.color, gradientMap: gradient });
+      const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
+      mesh.castShadow = false; // Draw-Call-Budget (K3) — siehe Lane-Doku
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
+      this.setInstanceMatrices(mesh, list, 1);
+      mesh.instanceMatrix.needsUpdate = true;
+      this.group.add(mesh);
+      this.status.fallback.push(typeId);
+      this.status.fallbackInstances += list.length;
+    }
+
+    // 4) Gebundene Typen: GETEILTE Budget-Auswahl je Chunk, dann GLB laden
+    //    (Cache); Fehler → Fallback an denselben Positionen.
+    const candidates: BudgetCandidate[] = [];
+    for (const [typeId, list] of [...byType.entries()].sort()) {
+      const binding = resolvePropBinding(typeId);
+      if (binding.kind !== "glb") continue;
+      for (const inst of list) candidates.push({ typeId, inst, tris: binding.tris });
+    }
+    const { chosen, skipped } = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+    this.status.budgetSkipped += skipped;
+    const chosenByType = new Map<string, PropInstance[]>();
+    for (const c of chosen) {
+      const list = chosenByType.get(c.typeId);
+      if (list) list.push(c.inst);
+      else chosenByType.set(c.typeId, [c.inst]);
+    }
+    for (const [typeId, list] of [...chosenByType.entries()].sort()) {
+      const binding = resolvePropBinding(typeId);
+      if (binding.kind !== "glb") continue;
+      let asset: GlbAsset | null = null;
       try {
-        const res = await fetch(`${PROP_BASE_URL}/${recipe.name}.glb`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await res.arrayBuffer();
-        const gltf = await loader.parseAsync(buf, "");
-        const { geo, map, size } = extractGeometryAndMap(gltf.scene);
-        // Normierung auf reale Weltgröße (Schmiede-Export-Einheiten variieren).
-        const s = recipe.targetHeight / Math.max(0.001, size.y);
+        asset = await loadGlb(binding.recipe);
+      } catch (e) {
+        this.status.failed.push(`${binding.recipe}: ${String(e)}`);
+      }
+      if (!asset) {
+        // Fehlgeschlagene Ladung → Low-Poly-Ersatz an denselben Positionen.
+        const fb = fallbackPropFor(typeId);
+        if (fb && list.length > 0) {
+          const mat = new THREE.MeshToonMaterial({ color: fb.color, gradientMap: gradient });
+          const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
+          mesh.castShadow = false;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false;
+          this.setInstanceMatrices(mesh, list, 1);
+          mesh.instanceMatrix.needsUpdate = true;
+          this.group.add(mesh);
+          this.status.fallbackInstances += list.length;
+        }
+        continue;
+      }
+      // Normierung auf heightM des Worldgen-Rezepts (Instanz-Scale kommt obendrauf).
+      const heightM = HEIGHT_M[typeId] ?? 1;
+      const geo = asset.geo.clone();
+      const s = heightM / asset.sizeY;
+      geo.scale(s, s, s);
+      geo.computeBoundingBox();
+      const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
+      geo.translate(0, -minY, 0); // Ursprung am Fuß
+      const mat = new THREE.MeshToonMaterial({
+        map: asset.map ?? null,
+        gradientMap: gradient,
+        color: asset.map ? 0xffffff : 0xb0b0b0,
+      });
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      mesh.castShadow = false; // GLB-Props ≤ 1.1 m — Draw-Call-Budget (K3), offener Punkt Port-Lane
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      this.setInstanceMatrices(mesh, list, 1);
+      mesh.instanceMatrix.needsUpdate = true;
+      this.group.add(mesh);
+      this.status.glbInstances += list.length;
+      this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
+      if (list[0]) this.status.samples.push({ name: binding.recipe, x: list[0].x, z: list[0].y });
+    }
+
+    // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen.
+    for (const extra of EXTRAS) {
+      try {
+        const asset = await loadGlb(extra.name);
+        const spots = placeInstances(extra.count, extra.rMin, extra.rMax, extra.seed, cx, cz);
+        const geo = asset.geo.clone();
+        const s = extra.targetHeight / asset.sizeY;
         geo.scale(s, s, s);
-        geo.translate(0, 0, 0); // Ursprung bleibt am Fuß (y-min → 0)
         geo.computeBoundingBox();
-        const min = geo.boundingBox ? geo.boundingBox.min.y : 0;
-        geo.translate(0, -min, 0);
-
+        const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
+        geo.translate(0, -minY, 0);
         const mat = new THREE.MeshToonMaterial({
-          map: map ?? null,
+          map: asset.map ?? null,
           gradientMap: gradient,
-          color: map ? 0xffffff : new THREE.Color(0xb0b0b0),
+          color: asset.map ? 0xffffff : 0xb0b0b0,
         });
-        const mesh = new THREE.InstancedMesh(geo, mat, recipe.count);
-        mesh.castShadow = recipe.shadow;
+        const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+        mesh.castShadow = extra.shadow;
         mesh.receiveShadow = true;
-        mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
-
+        mesh.frustumCulled = false;
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
         const pos = new THREE.Vector3();
         const scl = new THREE.Vector3();
         const up = new THREE.Vector3(0, 1, 0);
-        const spots = placeInstances(recipe.count, recipe.rMin, recipe.rMax, recipe.seed, cx, cz);
-        for (let i = 0; i < Math.min(recipe.count, spots.length); i++) {
+        for (let i = 0; i < spots.length; i++) {
           const sp = spots[i];
           pos.set(sp.x, heightNearest(sp.x, sp.z), sp.z);
           q.setFromAxisAngle(up, sp.rot);
@@ -148,16 +369,35 @@ export class PropFieldGltf {
           m.compose(pos, q, scl);
           mesh.setMatrixAt(i, m);
         }
-        mesh.count = Math.min(recipe.count, spots.length);
         mesh.instanceMatrix.needsUpdate = true;
         this.group.add(mesh);
-        if (spots[0]) this.status.samples.push({ name: recipe.name, x: spots[0].x, z: spots[0].z });
-        this.status.loaded.push(`${recipe.name}(${mesh.count}×, h=${size.y.toFixed(2)}→${recipe.targetHeight}m)`);
+        this.status.glbInstances += spots.length;
+        this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
+        if (spots[0]) this.status.samples.push({ name: extra.name, x: spots[0].x, z: spots[0].z });
       } catch (e) {
-        this.status.failed.push(`${recipe.name}: ${String(e)}`);
+        this.status.failed.push(`${extra.name}: ${String(e)}`);
       }
     }
+
     this.status.ready = true;
     return this.status;
+  }
+
+  /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung. */
+  private setInstanceMatrices(mesh: THREE.InstancedMesh, list: PropInstance[], baseScale: number): void {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < list.length; i++) {
+      const inst = list[i];
+      pos.set(inst.x, heightNearest(inst.x, inst.y), inst.y);
+      q.setFromAxisAngle(up, (inst.rotDeg * Math.PI) / 180);
+      const s = inst.scale * baseScale;
+      scl.set(s, s, s);
+      m.compose(pos, q, scl);
+      mesh.setMatrixAt(i, m);
+    }
   }
 }

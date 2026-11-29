@@ -57,11 +57,55 @@ propsReady, renderer.info (Draw-Calls/Dreiecke) je Kamera.
 
 ## K2 — Bindung (#16975)
 
-(tbd)
+**Umsetzung (Commit nach diesem Abschnitt):**
+- `src/render3d/propsGltf.ts`: `PropFieldGltf` platziert echte Rezept-GLBs an den
+  deterministischen Worldgen-Prop-Positionen: `placeProps(FIELD, 1234, MOOR_SET/RUINS_SET)`
+  (src/worldgen/props.ts, nur konsumiert; Seed = Welt-Seed 1234 → gleicher Seed ⇒ gleiche Props).
+  Rezept→GLB-Auflösung je TypeId über `PROP_GLB_BINDINGS`: moor_stone → moor-mooskiesel,
+  moor_mushroom → moor-leuchtpilz, moor_bush → moor-mooskissen, ruin_grave → ruinen-grab.
+  GLB wird auf `heightM` des Worldgen-Rezepts normiert (SSOT assets/world/*-set.ts),
+  Instanz-Scale/Drehung aus der Platzierung (rotDeg, scaleJitter).
+- `src/render3d/props.ts`: `fallbackPropFor(typeId)` — Low-Poly-Ersatz-Geometrien für alle
+  6 Worldgen-TypeIds (dauerhaft für ruin_wall/ruin_fence, als Ladung-Fallback für die
+  gebundenen Typen). `PropField` (Legacy-Feld, 150 Klötze) unverändert.
+- Extras außerhalb der Worldgen-Sets (kein TypeId-Anker): moor-baum-totholz (14×, Schatten)
+  + moor-laternenpfahl (10×, Schatten) an deterministischen hashR-Ring-Positionen (wie
+  m11-proto-sight). ruinen-torbogen bleibt ungebunden (keine Worldgen-Kategorie + Draw-Call-
+  Budget, s. K3) — offener Punkt.
+- `main.ts` unberührt (API `new PropFieldGltf(anchor.x, anchor.z)` + `propsReady` unverändert).
+
+**Messung (`props-after.json`, iGPU `Mesa Intel(R) Graphics (RPL-S)`):**
+- Echte GLB-Instanzen im Feld: **51** (27 Worldgen-gebunden: mooskissen 6, leuchtpilz 9,
+  mooskiesel 5, grab 7 — + 24 Extras Baum/Laterne); Fallback-Instanzen: **78**
+  (ruin_fence 63, ruin_wall 15); Fallback-Anteil an Worldgen-Positionen: 78/383 ≈ 20 %
+  (dazu Budget-Überlauf: 278 Positionen ohne Prop, statische Dichte-Cap, s. K3).
+- Draw-Calls 22 (Baseline 19, Tor ≤ 23,75 ✓), Dreiecke 181 796 (Baseline 164 840,
+  Tor ≤ 206 060 ✓, +10,3 %). 0 JS-Fehler.
 
 ## K3 — Robustheit (#16976)
 
-(tbd)
+- **Kein Doppel-Laden:** statischer GLB-Cache je Rezeptname (`glbCache`), Concurrent-Aufrufe
+  teilen dasselbe Promise; fehlgeschlagene Ladungen werden aus dem Cache entfernt (Neuversuch möglich).
+- **Fehlgeschlagene GLBs → Fallback + Status-Flag:** `status.failed[]` nennt Rezept+Ursache,
+  die Positionen laufen synchron auf `fallbackPropFor` — Requisiten verschwinden nie (v1-Lektion).
+  Fehlt die Route komplett, laden alle gebundenen Typen auf den Fallback (`propsReady` zeigt
+  failed + fallback, kein JS-Fehler; Probe-Beleg ohne Route unten).
+- **Poly-Budget §7.2/§10:** gebundene GLB-Instanzen über geteiltes Chunk-Budget
+  `PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000` gedeckelt (reale GLB-Tris, nicht Rezept-Sollwerte);
+  Auswahl deterministisch — Kandidaten je Chunk nach Distanz zur Chunk-Mitte, danach totale
+  Ordnung (typeId, x, y, scale, rotDeg). Überlauf-Positionen entfallen statisch (278 von 383;
+  kein Laufzeit-LOD → kein Flackern).
+  **Dreiecke je sichtbarem Chunk (Feld 3×3 = 9 Chunks, alle frustumCulled=false):**
+  gesamt 181 796 / 9 ≈ 20 199 je Chunk; davon Requisiten 96 872 / 9 ≈ 10 764
+  (Extras 6 020 + gebundene GLBs 4 500 + Fallback 244). Der §7.2-SSOT-Cap (10 000 je Chunk,
+  Platzierungsseite, Rezept-Sollwerte) wird um ~8 % überschritten — Ursache sind die
+  Proto-Extras (Baum 2799 Tris × 14). Offener Punkt: Extras-Dichte oder Decimate
+  entscheidet die Port-Lane.
+- **Draw-Call-Budget:** 22 Calls (Tor ≤ 23). Schatten: nur Extras werfen Schatten (2 Caster);
+  gebundene GLBs ≤ 1,1 m und Fallback casten bewusst nicht (Schatten-Pass-Draws zählen in
+  renderer.info — WebGLShadowMap → renderBufferDirect). §7.2-Abweichung dokumentiert,
+  Qualitätsstufe "hoch" (Port-Lane) kann zuschalten.
+- **Probe-Beleg ohne GLB-Route:** (nach Commit eingefügt)
 
 ## K4 — Test (#16977)
 
