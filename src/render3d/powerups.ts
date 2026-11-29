@@ -296,26 +296,34 @@ export interface PowerupsLayerOptions {
 }
 
 /**
- * Powerup-Ebene (K2): spiegelt den Build-Zustand (`ProgressionBuild`, geändert
- * NUR über die Progressions-API — Grants folgen in K3) in EIN InstancedMesh
- * (1 Draw Call). `render(playerXM, playerZM, lantern, time)` →
- * `mesh.count` = aktiv, Slots ≥ aktiv geparkt.
+ * Powerup-Ebene: besitzt den echten Build-Zustand (`ProgressionBuild`, geändert
+ * NUR über die Progressions-API) und spiegelt ihn in EIN InstancedMesh
+ * (1 Draw Call). Update-Pfad:
+ * 1. `grantPowerup(id, level)` / `applyOffer(offer)` — echte API,
+ * 2. `render(playerXM, playerZM, lantern, time)` — Mirror in Instanzen,
+ *    `mesh.count` = aktiv, Slots ≥ aktiv geparkt.
  */
 export class PowerupsLayer {
   /**
-   * Echter Build-Zustand (die Wahrheit dieser Ebene) — in K2 nur gelesen;
-   * die Progressions-API-Grants (addPowerupSlot/applyOfferToBuild) folgen
-   * in K3 (Referenz wird je Grant ersetzt, immutable Datenmuster).
+   * Echter Build-Zustand (die Wahrheit dieser Ebene) — NUR über
+   * `grantPowerup`/`applyOffer` ändern; beide konsumieren die
+   * Progressions-API (addPowerupSlot/applyOfferToBuild). Die API liefert neue
+   * Kopien (immutable Datenmuster), daher wird die Referenz je Grant ersetzt.
    */
   build: ProgressionBuild = { weapons: [], passives: [] };
   readonly mesh: THREE.InstancedMesh;
-
   private readonly heightAt: (x: number, z: number) => number;
   private readonly data: THREE.InstancedBufferAttribute;
   private readonly mat4 = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
+  /** Letzte bekannte Spielerposition (Meter) — Pop-Spawnpunkt. */
+  /** Letzte bekannte Spielerposition (Meter) — Pop-Spawnpunkt (K4). */
+  private playerXM = 0;
+  private playerZM = 0;
+  /** Aufnahmen-Telemetrie (Probe/tests). */
+  grantsTotal = 0;
 
   constructor(scene: THREE.Scene, opts: PowerupsLayerOptions = {}) {
     this.heightAt = opts.heightAt ?? heightNearest;
@@ -363,12 +371,50 @@ export class PowerupsLayer {
   }
 
   /**
+   * Powerup aufnehmen (K3/K4): konsumiert die ECHTE `addPowerupSlot`-API
+   * (unbekannte Id wirft, Level 1..maxLevel geclampt, 6er-Satz stiller No-op)
+   * und spawnt einen Aufnahme-Pop an der letzten Spielerposition.
+   * Rückgabe: true, wenn der Slot tatsächlich stand (neues/erhöhtes Powerup).
+   */
+  grantPowerup(id: PassiveId, level = 1): boolean {
+    const before = this.build.passives.find((p) => p.id === id);
+    const beforeLevel = before?.level ?? 0;
+    const next = addPowerupSlot(this.build.passives, id, level);
+    const after = next.find((p) => p.id === id);
+    this.build = { weapons: this.build.weapons, passives: next };
+    const changed = (after?.level ?? 0) > beforeLevel;
+    if (changed) this.grantsTotal++;
+    return changed;
+  }
+
+  /**
+   * Echtes Level-Up-Angebot anwenden (K3): konsumiert `applyOfferToBuild`
+   * (Dispatch wie v1 `LevelUpSystem.applyOffer`); nur passive Angebote
+   * erzeugen einen Aufnahme-Pop (Waffen haben kein Powerup-Billboard).
+   */
+  applyOffer(offer: Offer): boolean {
+    const beforePassives = this.build.passives;
+    this.build = applyOfferToBuild(this.build, offer);
+    if (offer.kind === "passive") {
+      const before = beforePassives.find((p) => p.id === offer.id);
+      const after = this.build.passives.find((p) => p.id === offer.id);
+      if ((after?.level ?? 0) > (before?.level ?? 0)) {
+        this.grantsTotal++;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Pro Frame: gespeicherte Powerups in den Orbit um den Spieler spiegeln
-   * (Meter, Boden via heightAt, Bob 8 Frames à 8 fps wie Pickups).
-   * `mesh.count` = aktive Powerups; Slots ≥ aktiv werden neu geparkt
-   * (keine Leichen-Matrizen). Keine Allokation im Hot Path.
+   * (Meter, Boden via heightAt, Bob 8 Frames à 8 fps wie Pickups) + Pops als
+   * wachsende Ringe. `mesh.count` = Powerups + Pops; Slots ≥ aktiv werden
+   * neu geparkt (keine Leichen-Matrizen). Keine Allokation im Hot Path.
    */
   render(playerXM: number, playerZM: number, lantern: THREE.Vector3, time: number): void {
+    this.playerXM = playerXM;
+    this.playerZM = playerZM;
     const mat = this.mesh.material as THREE.ShaderMaterial;
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
@@ -393,7 +439,7 @@ export class PowerupsLayer {
       this.mat4.compose(this.pos, this.q, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
       d[i * 3] = POWERUP_CELL_FOR_ID[p.id as PassiveId] ?? 0;
-      d[i * 3 + 1] = 0;
+      d[i * 3 + 1] = 1;
       d[i * 3 + 2] = 0;
     }
 

@@ -6,8 +6,8 @@
  * (keine Leichen-Matrizen); 6/6 Typen ergeben 6 Instanzen mit
  * unterscheidbaren Atlas-Zellen (6 Zellen, jede Typ-Id eine eigene).
  *
- * (K3: Grants über die echte Progressions-API; K4: Aufnahme-Pop — folgen
- * in eigenen Tests derselben Datei.)
+ * (K3: Grants über die echte Progressions-API — hier; K4: Aufnahme-Pop —
+ * folgt in eigenen Tests derselben Datei.)
  */
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
@@ -22,7 +22,9 @@ import {
   POWERUP_SLOT_CAPACITY,
   PowerupsLayer,
 } from "../src/render3d/powerups";
+import { addPowerupSlot } from "../src/sim/systems-progression";
 import type { ProgressionBuild } from "../src/sim/systems-progression";
+import { MAX_PASSIVE_SLOTS } from "../src/config";
 
 const heightAt = () => 0; // Test: flaches Feld (worldfield-frei)
 
@@ -106,8 +108,7 @@ describe("PowerupsLayer — Instanz-Mirror (K2)", () => {
   });
 });
 
-describe("Atlas-Zellen — unterscheidbar (K2-Vertrag)", () => {
-  it("jede Typ-Id hat eine eigene Zelle, alle im Atlas", () => {
+describe("Atlas-Zellen — unterscheidbar (K2-Vertrag)", () => {  it("jede Typ-Id hat eine eigene Zelle, alle im Atlas", () => {
     const cells = PASSIVE_IDS.map((id) => POWERUP_CELL_FOR_ID[id]);
     expect(new Set(cells).size).toBe(6);
     expect(cells.every((c) => c >= 0 && c < POWERUP_CELLS)).toBe(true);
@@ -121,5 +122,67 @@ describe("Atlas-Zellen — unterscheidbar (K2-Vertrag)", () => {
     for (const id of PASSIVE_IDS) {
       expect(typeof PASSIVES[id].iconColor).toBe("number");
     }
+  });
+});
+
+describe("PowerupsLayer — echte Quelle (K3)", () => {
+  it("konsumiert addPowerupSlot: Build-Änderung op-für-op zur direkten API", () => {
+    const layer = newLayer();
+    const direct = addPowerupSlot([], "boots", 1);
+    layer.grantPowerup("boots", 1);
+    expect(layer.build.passives).toEqual(direct);
+  });
+
+  it("wirft bei unbekannter Powerup-Id (gleiche Meldung wie die API)", () => {
+    const layer = newLayer();
+    expect(() => layer.grantPowerup("nicht_da" as PassiveId)).toThrow(
+      'addPassive: unbekanntes Powerup "nicht_da"',
+    );
+  });
+
+  it("clampt Level auf maxLevel (Stufe 5 ist das Maximum)", () => {
+    const layer = newLayer();
+    layer.grantPowerup("boots", 99);
+    expect(layer.build.passives).toEqual([{ id: "boots", level: PASSIVES.boots.maxLevel }]);
+  });
+
+  it("stiller No-op beim vollen 6er-Satz für NEUE Powerups, Erhöhung geht weiter", () => {
+    const layer = newLayer();
+    for (const id of PASSIVE_IDS) layer.grantPowerup(id, 1);
+    expect(layer.build.passives.length).toBe(MAX_PASSIVE_SLOTS);
+    expect(layer.grantPowerup("boots", 1)).toBe(false); // gleiche Stufe → kein Grant
+    layer.grantPowerup("boots", 2); // gehaltenes Powerup wird erhöht
+    expect(layer.build.passives.find((p) => p.id === "boots")?.level).toBe(2);
+  });
+
+  it("applyOffer leitet an applyOfferToBuild weiter (passiv → neuer Slot)", () => {
+    const layer = newLayer();
+    const ok = layer.applyOffer({
+      kind: "passive",
+      id: "charm",
+      name: "Magnetamulett",
+      description: "+25 % Aufsammelradius pro Stufe",
+      level: 1,
+      isNew: true,
+      iconColor: PASSIVES.charm.iconColor,
+    });
+    expect(ok).toBe(true);
+    expect(layer.build.passives).toEqual([{ id: "charm", level: 1 }]);
+  });
+
+  it("Waffen-Angebote ändern nur den Build (kein Powerup-Billboard, kein Grant)", () => {
+    const layer = newLayer();
+    const ok = layer.applyOffer({
+      kind: "weapon",
+      id: "ember",
+      name: "Glut",
+      description: "Feuer-Projektil",
+      level: 1,
+      isNew: true,
+      iconColor: PASSIVES.boots.iconColor,
+    });
+    expect(ok).toBe(false);
+    expect(layer.build.weapons).toEqual([{ id: "ember", level: 1, timer: 0 }]);
+    expect(layer.grantsTotal).toBe(0);
   });
 });
