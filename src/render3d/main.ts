@@ -170,17 +170,36 @@ export const CAM_SETUP: Record<CamName, CamSpec> = {
 // Sim-Pfad und die Spiel-Kamera (game) werden nie angetastet.
 // ---------------------------------------------------------------------------
 
-/** Rein: Anker der Spieler-relativen Kamera. Mit Look-at-Ziel (NUR closeup —
- *  die Sight-/Beleg-Kamera) rückt der Anker auf das Ziel-Prop (dist/tilt/fov/
- *  lift aus CAM_SETUP unverändert); ohne Ziel exakt die Spieler-Pose
- *  (Bitgleichheits-Pin tests/render3d-sight-lookat.test.ts). */
+/** Rein: Y-Ziel des Look-at — mit Prop-Mitte (Zielhöhe/2, K1: nur so sind
+ *  hohe Props mittig geframt), ohne Ziel setup.lift wie im Spieler-Pfad. */
+export function sightLookAtY(
+  heightM: number | null | undefined,
+  lift: number,
+): number {
+  return heightM !== null && heightM !== undefined ? heightM / 2 : lift;
+}
+
+/** Rein: Anker der Spieler-relativen Kamera (Ergebnis in `out` schreiben —
+ *  0 Allokation im Frame; `out` wird im Frame-Loop wiederverwendet). Mit Look-at-
+ *  Ziel (NUR closeup — die Sight-/Beleg-Kamera) rückt der Anker auf das Ziel-Prop
+ *  (dist/tilt/fov/lift aus CAM_SETUP unverändert); ohne Ziel exakt die
+ *  Spieler-Pose (Bitgleichheits-Pin tests/render3d-sight-lookat.test.ts). */
 export function sightCloseupAnchor(
   playerX: number,
   playerZ: number,
   lookProp: { x: number; z: number } | null,
+  out: { x: number; z: number; fromProp: boolean },
 ): { x: number; z: number; fromProp: boolean } {
-  if (lookProp) return { x: lookProp.x, z: lookProp.z, fromProp: true };
-  return { x: playerX, z: playerZ, fromProp: false };
+  if (lookProp) {
+    out.x = lookProp.x;
+    out.z = lookProp.z;
+    out.fromProp = true;
+    return out;
+  }
+  out.x = playerX;
+  out.z = playerZ;
+  out.fromProp = false;
+  return out;
 }
 
 /** Rein: Look-at-Ziel gilt nur für die Sight-Kamera (closeup); alle anderen
@@ -478,6 +497,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // oder Probe-API sight.setLookAt(name). null = Default (bitgleich).
   let sightLookAtName: string | null = q.get("sightLookAt");
   let sightLookAtTarget: { name: string; x: number; z: number; heightM: number | null } | null = null;
+  // Scratch für sightCloseupAnchor im Frame-Loop (0 Allokation je Frame).
+  const camAnchorScratch = { x: 0, z: 0, fromProp: false };
   void props.ready.then(() => {
     if (sightLookAtName) {
       sightLookAtTarget = resolveSightLookAtFromStatus(sightLookAtName, props.status);
@@ -646,17 +667,16 @@ export function createRenderer(options: RendererOptions = {}): void {
       // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel NUR an der Sight-
       // Kamera (closeup) — der Anker rückt auf das Ziel-Prop (dist/tilt/fov/
       // lift unverändert); ohne Ziel exakt der bisherige Pfad (bitgleich).
-      const anchor = sightCloseupAnchor(
-        sim.playerX,
-        sim.playerZ,
-        sightLookAtForCamera(camName, sightLookAtTarget),
-      );
-      const groundY = heightNearest(anchor.x, anchor.z);
+      // lookProp/Scratch je Frame einmal ziehen (reviewer-Nits: kein Doppel-
+      // aufruf, 0 Allokation — Scratch wird wiederverwendet).
+      const lookProp = sightLookAtForCamera(camName, sightLookAtTarget);
+      sightCloseupAnchor(sim.playerX, sim.playerZ, lookProp, camAnchorScratch);
+      const groundY = heightNearest(camAnchorScratch.x, camAnchorScratch.z);
       const tilt = ((setup.tiltDeg ?? 50) * Math.PI) / 180;
       const dist = setup.dist ?? 14;
       const texel = (2 * dist * Math.tan((setup.fov * Math.PI) / 360)) / LOW_RES_H;
-      const sx = Math.round(anchor.x / texel) * texel;
-      const sz = Math.round(anchor.z / texel) * texel;
+      const sx = Math.round(camAnchorScratch.x / texel) * texel;
+      const sz = Math.round(camAnchorScratch.z / texel) * texel;
       camera.position.set(sx, groundY + Math.sin(tilt) * dist, sz - Math.cos(tilt) * dist);
       camera.fov = setup.fov;
       camera.updateProjectionMatrix();
@@ -664,8 +684,7 @@ export function createRenderer(options: RendererOptions = {}): void {
       // props.status.loaded; unbekannt → setup.lift wie beim Spieler-Pfad) —
       // nur so sind hohe Props (Ruinen-Wand 3,6 m) mittig geframt. Distanz/
       // Neigung/FOV unverändert.
-      const lookY = sightLookAtForCamera(camName, sightLookAtTarget)?.heightM;
-      camera.lookAt(sx, groundY + (lookY !== undefined && lookY !== null ? lookY / 2 : (setup.lift ?? 0.6)), sz);
+      camera.lookAt(sx, groundY + sightLookAtY(lookProp?.heightM, setup.lift ?? 0.6), sz);
     }
 
     // K1: Effekt-Ebene nach der Kamera, VOR world.update (Kamera-Uniforms
