@@ -37310,34 +37310,56 @@
       "id": 22266,
       "title": "m11-render3d-post-dim-glow K2 — Fix post.ts: dim-additive Chroma-Kompression",
       "description": "In src/render3d/post.ts die Komprimierung dim-additiver Beiträge zur Neutralton-Achse beheben (an Luminanz gekoppelt / Chroma-Floor). frost kühl-blau, soul_beacon kalt-türkis, eternal_winter eisig lesbar. Kein Helligkeits-/Grade-Hebel an der Szene, Near-White ≤ 4,16 %, lumaMean-Band Nacht unverändert, starke Glows (ember/lantern/phoenix) ≤ ±0,02. Abnahme: npx tsc grün, gepinnte Unit-Logik, gemessene Nachher-Probe zeigt Tore.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T19:44:27Z",
           "by": "build",
           "text": "todo → doing: K2: Chroma-Floor (lift-to-floor 0.10·knee, Kap 2.5, luma-erhaltend, nach Split-Toning) — soul_beacon trifft er, frost/ew/starke Glows bleiben innerhalb der Grenzen."
+        },
+        {
+          "at": "2026-11-29T19:51:38Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 10a75280): Chroma-Floor (Lift-to-Floor, TARGET 0.10·knee, KMAX 2.5) nach Split-Toning in post.ts; tsc grün, 36 Tests der 4 Post-Dateien grün. Mess-Nachweis folgt in K3 (Nachher-Probe)."
         }
       ],
       "created": "2026-11-29T19:03:09Z",
-      "updated": "2026-11-29T19:44:27Z"
+      "updated": "2026-11-29T19:51:38Z"
     },
     {
       "id": 22267,
       "title": "m11-render3d-post-dim-glow K3 — Nachher-Probe + gepinnter Test",
       "description": "Nachher-Probe: je schwachem Glow Kern-Chroma über Pin-Schwelle und Kern-RGB im Plan-Band; starke Glows innerhalb ±0,02. Test tests/render3d-post-dim-glow.test.ts (Vorher-Fixture + Band-Check), ganze Suite grün. Ein Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T19:51:38Z",
+          "by": "build",
+          "text": "todo → doing: K3: Nachher-Probe (--tag nachher) + Regression starke Glows ±0.02 + Full-Suite."
+        },
+        {
+          "at": "2026-11-29T20:02:33Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit d8e578e0): Nachher-Probe alle Gates PASS (soul_beacon 0.0179→0.0432, starke Glows ≤±0.007/phoenix bitgleich), build rc=0, 399 Dateien/4197 Tests grün, iGPU belegt. Beleg: ~/games/.evidence/m11-render3d-post-dim-glow/m11-post-dim-glow-probe-nachher.json"
+        }
+      ],
       "created": "2026-11-29T19:03:09Z",
-      "updated": "2026-11-29T19:03:09Z"
+      "updated": "2026-11-29T20:02:33Z"
     },
     {
       "id": 22268,
       "title": "m11-render3d-post-dim-glow K4 — Abnahme Kontaktbogen + art-director",
       "description": "Kontaktbogen vor/nach + ZIELBILD (Wissen/zielbild/ZIELBILD.png) in shots/abnahme/, art-director bewertet Element-Identität (frost = Eis ohne Beschriftung), Ziel Note ≥ 4. FAIL → nachbessern, max 2 Anläufe.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T20:02:11Z",
+          "by": "build",
+          "text": "todo → doing: K4: Kontaktbogen gebaut (shots/abnahme/m11-post-dim-glow-kontaktbogen-vorher-nachher-zielbild.png, vorher deterministisch am Pre-Fix-Commit reproduziert), art-director-Abnahme läuft."
+        }
+      ],
       "created": "2026-11-29T19:03:09Z",
-      "updated": "2026-11-29T19:03:09Z"
+      "updated": "2026-11-29T20:02:11Z"
     }
   ]
 }
