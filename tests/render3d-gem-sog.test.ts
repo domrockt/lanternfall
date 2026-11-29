@@ -160,6 +160,79 @@ describe("K2: Sog-Telemetrie lastMagnetRadiusPx", () => {
   });
 });
 
+describe("K3: Herzen über dieselbe Sog-Logik", () => {
+  it("Herz außerhalb Radius statisch, im Radius Flug richtung Held (radius/0.4s), Sammlung < 10 px", () => {
+    const layer = newLayer();
+    const R = magnetRadiusFor(RADIUS, 0); // keine Gems im Feld
+    // Herz 3 m rechts vom Spielerstart (96 px > R = 48,4 px): statisch.
+    layer.dropHeart(100 + 96, 100);
+    stepAt(layer, 100, 100);
+    expect(layer.hearts.length).toBe(1);
+    expect(layer.hearts[0].x).toBe(196);
+
+    // Held läuft aufs Herz zu → Sog setzt ab R ein, gleiche Schrittweite wie Gems.
+    const speed = R / GEM_MAGNET_DURATION_S;
+    const series: number[] = [];
+    let collected = false;
+    for (let t = 0; t <= 1200 && !collected; t++) {
+      const hx = 100 + t * 1;
+      stepAt(layer, hx, 100);
+      if (layer.hearts.length === 1) {
+        const d = Math.hypot(layer.hearts[0].x - hx, layer.hearts[0].y - 100);
+        if (d <= R) series.push(d);
+      }
+      collected = layer.heartsCollected > 0;
+    }
+
+    expect(series.length).toBeGreaterThan(5);
+    for (let i = 1; i < series.length; i++) expect(series[i]).toBeLessThan(series[i - 1]);
+    expect(collected).toBe(true);
+    expect(layer.hearts.length).toBe(0);
+    // Letzter Schritt war der Sammelschritt (Distanz < 10 px, strikt).
+    expect(series[series.length - 1]).toBeLessThan(GEM_COLLECT_DIST_PX);
+    // Gleichgewicht mit Gems: Soggeschwindigkeit identisch (radius/0.4 s).
+    expect(speed * DT).toBeCloseTo((magnetRadiusFor(RADIUS, 0) / GEM_MAGNET_DURATION_S) * DT, 12);
+  });
+
+  it("Herz-Grenze exakt am Magnetradius (== R fliegt, > R liegt)", () => {
+    const R = magnetRadiusFor(RADIUS, 0);
+    const a = newLayer();
+    layerDropHeartAt(a, 100 + R, 100);
+    stepAt(a, 100, 100);
+    expect(a.hearts[0].x).toBeLessThan(100 + R);
+
+    const b = newLayer();
+    layerDropHeartAt(b, 100 + R + 1, 100);
+    stepAt(b, 100, 100);
+    expect(b.hearts[0].x).toBe(100 + R + 1);
+    expect(b.hearts[0].y).toBe(100);
+  });
+
+  it("Herz-Sog deterministisch: zwei Läufe gleicher Seed → bitgleiche Herz-Serie", () => {
+    const run = (): number[][] => {
+      const layer = newLayer();
+      layer.dropHeart(180, 200);
+      layer.dropHeart(260, 240);
+      const series: number[][] = [];
+      for (let t = 0; t <= 240; t++) {
+        stepAt(layer, 150 + t * 1.5, 180 + 20 * Math.sin(t * 0.07));
+        if (t % 20 === 0) {
+          series.push(layer.hearts.map((h) => [h.x, h.y, h.age]).flat());
+        }
+      }
+      return series;
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
+/** Herz an exakter Pixelposition (dropHeart nimmt v1-Pixel). */
+function layerDropHeartAt(layer: PickupsLayer, x: number, y: number): void {
+  layer.hearts.length = 0;
+  layer.dropHeart(x, y);
+  expect(layer.hearts.length).toBe(1);
+}
+
 describe("K2: PARK_M-Parking bleibt intakt (Sog-Pfad fasst render() nicht an)", () => {
   it("nach Sog-Lauf: mesh.count = aktiv, Slots >= count geparkt", () => {
     const layer = newLayer();

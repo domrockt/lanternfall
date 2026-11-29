@@ -40,6 +40,7 @@ import {
   MAX_VISIBLE_GEMS,
   gemSizesForDeath,
   GEM_COLLECT_DIST_PX,
+  GEM_MAGNET_DURATION_S,
   magnetRadiusFor,
   type GemSize,
 } from "../sim/systems-chest";
@@ -95,7 +96,7 @@ export function pickupHeightM(cell: number): number {
   return cell <= PICKUP_CELL_GEM.large ? GEM_HEIGHT_M[cell] : HEART_HEIGHT_M;
 }
 
-/** Herz-Pickup (einfacher Zustand — v1: kein Magnet, Aufsammeln auf Distanz). */
+/** Herz-Pickup (einfacher Zustand — Sog über dieselbe Logik wie Gems, K3). */
 export interface HeartSim {
   x: number;
   y: number;
@@ -306,7 +307,7 @@ export class PickupsLayer {
   /** Echter Sim-Kern (Drop/Merge/Magnet/Collect) — die Wahrheit dieser Ebene. */
   readonly director = new GemDirectorSoA();
   readonly mesh: THREE.InstancedMesh;
-  /** Herz-Pickups (v1: kein Magnet, Sammeln auf Distanz). */
+  /** Herz-Pickups (Sog über dieselbe Logik wie Gems, Sammeln auf Distanz). */
   readonly hearts: HeartSim[] = [];
 
   private readonly rng: SeededRng;
@@ -395,8 +396,9 @@ export class PickupsLayer {
   }
 
   /**
-   * Genau EIN Sim-Schritt (60 Hz, tick-genau): Herz-Alter + Herz-Sammel (vor
-   * dem Gem-Schritt, deterministische Reihenfolge), dann der echte
+   * Genau EIN Sim-Schritt (60 Hz, tick-genau): Herz-Alter + Herz-Sog (dieselbe
+   * Kinematik wie der Gem-Kern, deterministisch) + Herz-Sammel (vor dem
+   * Gem-Schritt, deterministische Reihenfolge), dann der echte
    * `GemDirectorSoA.step` mit Spielerposition (Meter → v1-Pixel) und dem
    * v1-Pickup-Radius. Spielerposition in Meter (Quelle: source.view).
    */
@@ -405,11 +407,24 @@ export class PickupsLayer {
     const py = mToPx(playerZM);
     // Sog-Telemetrie: derselbe Radius, den der Sim-Kern in diesem Tick nutzt.
     this.lastMagnetRadiusPx = magnetRadiusFor(PLAYER_BASE_PICKUP_RADIUS, this.director.gems.length);
-    // Herzen: Altern + Aufsammeln auf Distanz (strikt `<`, wie Gems).
+    // Herzen: Altern + derselbe Sog wie Gems (magnetRadiusFor über den
+    // Gem-Bestand, 0,4-s-Zielzeit, Schritt auf Distanz geklemmt — kein RNG,
+    // deterministisch), dann Aufsammeln auf Distanz (strikt `<`, wie Gems).
+    const magnetRadius = this.lastMagnetRadiusPx;
+    const magnetStep = magnetRadius > 0 ? (magnetRadius / GEM_MAGNET_DURATION_S) * dt : 0;
     for (let i = this.hearts.length - 1; i >= 0; i--) {
       const h = this.hearts[i];
       h.age += dt;
-      if ((h.x - px) ** 2 + (h.y - py) ** 2 < GEM_COLLECT_DIST_PX * GEM_COLLECT_DIST_PX) {
+      const dx = px - h.x;
+      const dy = py - h.y;
+      const dist = Math.hypot(dx, dy);
+      if (magnetStep > 0 && dist > 0 && dist <= magnetRadius + 1e-6) {
+        const move = Math.min(dist, magnetStep);
+        h.x += (dx / dist) * move;
+        h.y += (dy / dist) * move;
+      }
+      // Sammlung auf der PRE-Move-Distanz, op-für-op zum Sim-Kern (v1).
+      if (dist < GEM_COLLECT_DIST_PX) {
         this.hearts.splice(i, 1);
         this.heartsCollected += 1;
       }
