@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21956,
+  "next": 21960,
   "cards": [
     {
       "id": 1,
@@ -36644,6 +36644,110 @@
       ],
       "created": "2026-11-29T14:05:21Z",
       "updated": "2026-11-29T16:48:15Z"
+    },
+    {
+      "id": 21956,
+      "title": "m11-assets-bell-golem-prop: Rezept auf Prop umstellen",
+      "description": "bell_golem.json auf kind: prop (kein Rig), Konzept-Quelle done/20261129-160348-boss-bell-golem-53f7/concept.png, finish ~20000, matte Gold-Palette (#ffd77a/#ef9130, 3 warme Goldtoene, keine Weiss-Streaks), Glockenprofil breitet sich gleichmaessig nach unten aus, KEIN Textil/Saum. Abnahme: Rezept-JSON committed, kind prop, px 512.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T16:52:41Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-assets-bell-golem-prop Karte 1 angenommen: Rezept auf kind:prop + Konzept 53f7 umstellen."
+        },
+        {
+          "at": "2026-11-29T16:52:57Z",
+          "by": "build",
+          "text": "doing → review: Rezept auf kind:prop umgestellt (image=Konzept 53f7, finish 20000, px 512, surface_maps false, height_m 2.8, Anti-Kleid-Profil-Regel). Commit 59162513. Abnahme: JSON valid, kein Rig-Feld (move/dirs/frames entfernt)."
+        },
+        {
+          "at": "2026-11-29T17:02:33Z",
+          "by": "build",
+          "text": "review → done: Rezept kind:prop + Konzept 53f7. Commit 59162513."
+        }
+      ],
+      "created": "2026-11-29T16:52:39Z",
+      "updated": "2026-11-29T17:02:33Z"
+    },
+    {
+      "id": 21957,
+      "title": "m11-assets-bell-golem-prop: Schmiede-Bake px 512",
+      "description": "Prop-Job aus Karte 1 backen. Ergebnis GLB + 4-Ansichten-Kontaktbogen. BRAMSE nach 2 fehlgeschlagenen Bakes (Fehlerbild in Lane-Doku, kein dritter Anlauf ohne Nora). Abnahme: GLB + Kontaktbogen existieren unter .assetforge/done/<id>/.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T16:52:57Z",
+          "by": "build",
+          "text": "todo → doing: Bake aus Rezept #21784 starten."
+        },
+        {
+          "at": "2026-11-29T16:57:54Z",
+          "by": "build",
+          "text": "doing → review: Bake 20261129-165302-boss-bell-golem-9406: done in 210 s, 1 Versuch. GLB 3,6 MB (<=8 MB), 19566 Tris (finish 20000), Kontaktbogen 4 Ansichten. Belege ~/games/.evidence/m11-assets-bell-golem-prop/. Commit cd3ab967."
+        },
+        {
+          "at": "2026-11-29T17:03:08Z",
+          "by": "build",
+          "text": "review → done: Bake 9406: GLB 3,6 MB + Kontaktbogen, 19566 Tris, 1 Versuch. Commit cd3ab967. Commit-Gate PASS."
+        }
+      ],
+      "created": "2026-11-29T16:52:39Z",
+      "updated": "2026-11-29T17:03:08Z"
+    },
+    {
+      "id": 21958,
+      "title": "m11-assets-bell-golem-prop: art-director-Pruefung gegen K1",
+      "description": "Kontakt­bogen gegen K1 pruefen: Glocke massiv/starr lesbar, Note >= 4/5. Textil-/Kleid-Lesung oder wabbelige Form = FAIL; bei FAIL max. 1 gezielte Rezept-Nachbesserung (Palette/Form), dann Doku. Abnahme: art-director-Urteil PASS/FAIL mit Note in Karten-Notiz.",
+      "column": "done",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-29T16:57:54Z",
+          "by": "build",
+          "text": "todo → doing: art-director-Pruefung gegen K1 starten (Kontaktbogen + Konzept)."
+        },
+        {
+          "at": "2026-11-29T17:00:48Z",
+          "by": "build",
+          "text": "doing → review: art-director PASS 4/5: Glocke massiv/starr, gleichmaessiges Profil + flared Gusshaut-Saum, keine Kleid/Textil-Lesung, Gold ohne Weiss-Streaks, Augen sichtbar. Optionale Nachbesserung (Beine 1,3x) nicht blockend, nicht nachgebacken. Commit cbe4406c."
+        },
+        {
+          "at": "2026-11-29T17:03:08Z",
+          "by": "build",
+          "text": "review → done: art-director PASS 4/5 (massive starre Glocke, kein Kleid). Commit cbe4406c. Commit-Gate PASS."
+        }
+      ],
+      "created": "2026-11-29T16:52:39Z",
+      "updated": "2026-11-29T17:03:08Z"
+    },
+    {
+      "id": 21959,
+      "title": "m11-assets-bell-golem-prop: GLB nach public/v2 + Abnahme-Shots + Lane-Doku",
+      "description": "GLB nach public/v2/bosses/bell_golem/ (ZIP/Groesse <= 8 MB), Abnahme-Shots shots/abnahme/m11-bell-golem-prop-*.png (Vorder+Rueck, nativer Massstab), Lane-Doku docs/lanes/m11-assets-bell-golem-prop.md. Abnahme: GLB-Import-Pfad gruen, tsc+build, dann .lane-done.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T17:00:48Z",
+          "by": "build",
+          "text": "todo → doing: GLB nach public/v2/bosses/bell_golem/ + Abnahme-Shots + Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T17:02:33Z",
+          "by": "build",
+          "text": "doing → review: GLB public/v2/bosses/bell_golem/model.glb (3,6 MB, glTF v2 ok), Import-Probe: dist/v2/bosses/bell_golem/model.glb nach Build vorhanden. Abnahme-Shots front/back (native Crops). tsc+build+test rc=0. bosses.ts unberuehrt (Bindungs-Karte Render-Lane). Commit ae1afadb."
+        },
+        {
+          "at": "2026-11-29T17:03:08Z",
+          "by": "build",
+          "text": "review → done: GLB public/v2/bosses/bell_golem/model.glb, Abnahme-Shots, Doku final. Commit ae1afadb. Commit-Gate PASS."
+        }
+      ],
+      "created": "2026-11-29T16:52:39Z",
+      "updated": "2026-11-29T17:03:08Z"
     }
   ]
 }
