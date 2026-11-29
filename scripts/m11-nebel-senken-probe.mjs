@@ -31,8 +31,12 @@ import { resolve } from "node:path";
 const require = createRequire(import.meta.url);
 
 function arg(name, fallback) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 ? process.argv[i + 1] : fallback;
+  const argv = process.argv;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === `--${name}`) return argv[i + 1] ?? fallback;
+    if (argv[i].startsWith(`--${name}=`)) return argv[i].slice(name.length + 3);
+  }
+  return fallback;
 }
 
 const DIST = resolve(arg("dist", "dist"));
