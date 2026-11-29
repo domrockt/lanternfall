@@ -48,3 +48,24 @@ src/worldgen/props.test.ts (+ neu src/worldgen/noise.test.ts, unclaimed), docs/l
   269 Parallel-Workern) und läuft isoliert MIT diesen Änderungen grün (2× belegt:
   stash-Run und Rerun). Kein Determinismus-Bezug (Skript importiert kein worldgen).
 
+## Abnahme (Kontrolleure)
+
+- **test-auditor: PASS** — worldgen 31/31 grün, `tsc --noEmit` rc=0, keine skip/only;
+  alle Abnahmekriterien per Test belegt (Same-Seed-Byte-Identität über unabhängige
+  generateChunks-Aufrufe, Prop in genau einem Chunk, Wasser-Ausschluss, hartes
+  MAX_PROPS_PER_CHUNK=128 bei pathologischem Set, Rezept-Cap nie überschritten).
+- **reviewer: PASS** — fbm-Clamp lässt octaves ≥ 1 unverändert; Komparator total/
+  antisymmetrisch/transitiv, NaN/−0 nicht erreichbar; Caps schneiden nur späte
+  Gitterzellen, Mindestabstand konstruktiv erhalten; terrain.ts diff leer (nur lesen);
+  kein three/phaser in src/worldgen; reine Funktionen.
+- Nit (nicht blockierend, dokumentiert): `octaves | 0` ändert Verhalten für *fraktionale*
+  octaves (2.5 → 2 statt 3 Iterationen). Kein Aufrufer nutzt fraktionale Werte
+  (terrain.ts: 2 und 3); Entscheidung: Verhalten so belassen, API-Fall dokumentiert.
+
+## Ergebnis
+
+- Gleicher Seed ⇒ byte-identische Prop-Listen (Positionen/Scale/Rotation, stabile
+  Sortierung), Dichte-Caps pro Chunk hart begrenzt, kein Prop auf Wasser/nicht-begehbar.
+- 3 Commits: cf8cd188 (#16106), 9617f3f3 (#16107), 28b86178 (#16108). Lane abgeschlossen.
+
+

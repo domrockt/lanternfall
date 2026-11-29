@@ -24099,10 +24099,16 @@
       "id": 16108,
       "title": "m11-worldgen-prop-determinism K3: props.test.ts erweitern (Same-Seed-Identität, Chunk-Grenzen, Wasser-Ausschluss, Dichte-Cap)",
       "description": "AC: src/worldgen/props.test.ts mit mind. 4 neuen Assertions-Fällen: (1) Same-Seed-Byte-Identität über zwei unabhängige generateChunks-Aufrufe, (2) Prop liegt in genau einem Chunk + Sortierung monotone Ordnung, (3) Wasser-Ausschluss mit synthetischen Chunks (nur-Wasser-Maske → leer, nur-begehbar → Cap greift), (4) Dichte-Cap hart begrenzt; zusätzlich negativer Chunkbereich. vitest-Datei komplett grün, je Karte ein Commit, .lane-done am Ende. Owner: gameplay-dev, Kontrolleur: test-auditor.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T00:43:13Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig: +5 Assertion-Faelle (Same-Seed ueber unabhaengige generateChunks, stabile Sortierung + genau-ein-Chunk, Wasser-Ausschluss synthetisch, Caps hart: exakt MAX_PROPS_PER_CHUNK bei pathologischem Set, negativer Chunkbereich). worldgen 31/31, build gruen; sim-parity-Fail im Full-Run = Flaky (ENOENT, isoliert gruen mit den Aenderungen). Commit 28b86178. Kontrolleure: test-auditor + reviewer."
+        }
+      ],
       "created": "2026-11-29T00:36:24Z",
-      "updated": "2026-11-29T00:36:24Z"
+      "updated": "2026-11-29T00:43:13Z"
     }
   ]
 }

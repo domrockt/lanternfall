@@ -1,0 +1,28 @@
+# Lane m11-worldgen-prop-determinism — abgeschlossen (2026-11-29)
+
+Ziel: deterministische Requisiten-Platzierung gehärtet — gleicher Seed → byte-identische
+Prop-Listen (Positionen/Scale/Rotation), Dichte-Obergrenzen pro Chunk, keine Props auf
+Wasser (begehbar-Maske respektiert, terrain.ts nur gelesen).
+
+Karten (alle done, je ein Commit):
+- #16106 K1 (cf8cd188): noise-Grenzfaelle — fbm-NaN bei octaves<=0 geklemmt (max(1, oct|0));
+  negative Koordinaten, Int32-Grenzen und Chunk-Kanten-Nahtlosigkeit (bitidentische
+  geteilte Kanten, fbm stetig über y=32) in neuem src/worldgen/noise.test.ts (4 Fälle).
+- #16107 K2 (9617f3f3): props.ts — Dichte-Caps je Rezept/Chunk (PROP_DENSITY_CAP_FAKTOR
+  =1.5) + Gesamt-Cap MAX_PROPS_PER_CHUNK=128 (hart, deterministisch, Scan-Reihenfolge);
+  stabile Sortierung comparePropInstances (x,y,typeId,scale,rotDeg), placePropsForChunk
+  und placeProps sortieren → byte-identische Listen unabhängig von Reihenfolgen.
+- #16108 K3 (28b86178): props.test.ts +5 Assertion-Fälle — Same-Seed-Identität über zwei
+  unabhängige generateChunks-Aufrufe, stabile Sortierung + Prop in genau einem Chunk,
+  Wasser-Ausschluss mit synthetischen Chunks (nur-Wasser → leer), hartes Gesamt-Cap
+  (pathologisches Set → exakt 128), negativer Chunkbereich (-3,-3).
+
+Messwerte/Belege:
+- worldgen-Tests 31/31 grün (props 13, noise 4, terrain, detail); npx tsc --noEmit rc=0;
+  npm run build grün.
+- Full-npm-test 2872/2873: der eine Fail (tests/sim-parity-guard) ist Flaky — ENOENT
+  (Playwright-Live-Lauf unter 269 Parallel-Workern); isoliert 2× grün MIT den Änderungen
+  (stash-Run + Rerun). Skript importiert kein worldgen → kein Determinismus-Bezug.
+- Kontrolleure: test-auditor PASS, reviewer PASS (Nit nicht-blockierend dokumentiert:
+  fraktionale octaves via |0 → floor; kein Aufrufer betroffen, terrain nutzt 2/3).
+- Doku: docs/lanes/m11-worldgen-prop-determinism.md (wird beim Merge in GAME.md übernommen).
