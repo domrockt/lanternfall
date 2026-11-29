@@ -32294,7 +32294,7 @@
       "id": 20319,
       "title": "m11-render3d-post-zielbild K1: Baseline-Probe scripts/m11-post-zielbild-probe.mjs (before-JSON)",
       "description": "Mini-Szene (TerrainRing+LightsRig, Ziel-Szene-Harness existiert nicht → Fallback wie Briefing) durch echte PostPipeline bei 960x540 + 1280x720. Misst Rand-Luma vs Mitte-Luma (Vignette), Split-Toning-Separation (Schatten Blau-Anteil, Lichter Warm-Anteil), Korridor-Werte (Luma, flächen-Grün, warm, türkis). Vorher-JSON nach ~/games/.evidence/m11-render3d-post-zielbild/. Renderer-Pflicht: Mesa Intel iGPU (kein SwiftShader). AKZEPTANZ: Probe rc=0, before-JSON existiert, 0 JS-Fehler, deterministisch.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T12:53:54Z",
@@ -32305,16 +32305,21 @@
           "at": "2026-11-29T12:57:43Z",
           "by": "build",
           "text": "doing → review: K1 fertig (Commit cc243f79): Probe rc=0, before-probe.json + before-960/1280.png in ~/games/.evidence/m11-render3d-post-zielbild/. Renderer ANGLE Mesa Intel RPL-S (kein SwiftShader), deterministisch (2× toDataURL bitgleich). Baseline 960x540: lumaMean 18.72, centerLuma 39.56, edgeLuma 12.62, vignetteRatio 0.319, shadowBlueBias −0.0485 (326k px), highlightWarmBias 0.1704 (143 px), greenFrac 0.05 %, warmFrac 2.72 %, tealFrac 0, p95 Frame 41.3 ms. 2 Script-Iterationen (Begrenzung) → verbindlich. Kontrolle: Probe-JSON + rc sind die Belege."
+        },
+        {
+          "at": "2026-11-29T13:08:27Z",
+          "by": "build",
+          "text": "review → done: lane gemergt → done. Commit cc243f79, Review PASS (ses_dd89633d0ffePViO9Fww5mpr1Y)."
         }
       ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T12:57:43Z"
+      "updated": "2026-11-29T13:08:27Z"
     },
     {
       "id": 20320,
       "title": "m11-render3d-post-zielbild K2: Split-Toning in src/render3d/post.ts (Schatten kühles Blau, Lichter warm)",
       "description": "Composite-Shader: Split-Toning (Schatten Richtung kühles Blau, Highlights Richtung warm, luma-neutrale Tints, abgestimmt auf Laterne/Mond). Vignette leicht bleibt/begrenzt. NEGATIV-Regeln: KEINE globale Aufhellung (Gesamt-Luma-Delta ~0, Korridor 50-75), KEINE Sättigungsanhebung auf Grün (Grün-Flächenanteil <= Baseline + 1 %-Punkt). Neue Passes verboten. AKZEPTANZ: tsc --noEmit grün, after-Probe zeigt Separation > 0 ohne Luma-Drift.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T12:58:13Z",
@@ -32325,16 +32330,21 @@
           "at": "2026-11-29T12:59:53Z",
           "by": "build",
           "text": "doing → review: K2 fertig (Commit 77743c6d): Split-Toning im Composite (uniforms uSplitShadow/uSplitWarm/uSplit), Tints luminanz-normalisiert. After-Probe rc=0 (games/.evidence/.../after-probe.json + after2): lumaMean +0,034/255 (~0, kein Aufhellungspfad), highlightWarmBias 0,170→0,219, shadowBlueBias −0,0485→−0,0397, greenFrac +0,12 pp (<= +1 pp), vignetteRatio 0,323 (aktiv), warmFrac/tealFrac unverändert, p95 Frame 37,8 ms vs before 41,3 ms (57,5-ms-Ausreißer = Parallel-Lane-Rauschen, Wiederholung belegt). tsc grün, post-grade/post-tsec-Tests 20/20 grün."
+        },
+        {
+          "at": "2026-11-29T13:08:27Z",
+          "by": "build",
+          "text": "review → done: lane gemergt → done. Commit 77743c6d, Review PASS (post.ts: Split nach Vignette vor Körnung, luma-neutral, 7 RT unverändert, keine fremden Dateien)."
         }
       ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T12:59:53Z"
+      "updated": "2026-11-29T13:08:27Z"
     },
     {
       "id": 20321,
       "title": "m11-render3d-post-zielbild K3: Gepinnter Test tests/render3d-post-zielbild.test.ts",
       "description": "Pins (Muster render3d-post-grade.test.ts, Renderer-Stub): Split-Toning-Koeffizienten gepinnt, Tints luma-neutral (keine globale Aufhellung, Luma-Korridor 50-75), Vignette aktiv (Konstante + Uniform), Pass-Reihenfolge unverändert (7 setRenderTarget), uExposure/uGrade unverändert. AKZEPTANZ: npx vitest run tests/render3d-post-zielbild.test.ts grün + npm test grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T13:00:05Z",
@@ -32345,25 +32355,35 @@
           "at": "2026-11-29T13:00:54Z",
           "by": "build",
           "text": "doing → review: K3 fertig (Commit 59de0505): tests/render3d-post-zielbild.test.ts 5/5 grün (vitest run). Pins: Tints = normierte Basen, dot-Luma = 1 (kein Aufhellungspfad), uSplit 0.6/0.5, Vignette 0.22 + Grade/Exposure/DoF/Bloom/Grain unverändert, Shader-Band-Edges 0.06–0.40/0.50–0.78 multiplikativ, kein additiver Split-Term, Pass-Reihenfolge 7 setRenderTarget (keine neuen Passes). Kontrolle: Test-Output im Commit."
+        },
+        {
+          "at": "2026-11-29T13:08:27Z",
+          "by": "build",
+          "text": "review → done: lane gemergt → done. Commit 59de0505 + Nachschärfung 78ac81bc (Review-Hinweis: Tint[1] Grün gepinnt), Review PASS (Pins hart, nicht tautologisch)."
         }
       ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T13:00:54Z"
+      "updated": "2026-11-29T13:08:27Z"
     },
     {
       "id": 20322,
       "title": "m11-render3d-post-zielbild K4: Vorher/Nachher-Paar, Abnahme-Shots, Doku + .lane-done",
       "description": "Vorher/Nachher-Bildpaar (960x540) in shots/abnahme/m11-post-zielbild-*, after-Probe rc=0, Lane-Doku docs/lanes/m11-render3d-post-zielbild.md (Messwerte, Beleg-Pfade ~/games/.evidence/), Korridor-Check nicht verschlechtert, Frame-Zeit nicht > 5 % schlechter, git status --ignored aufgeräumt, .lane-done committet. AKZEPTANZ: npm test + npm run build grün, Doku referenziert Belege.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T13:01:00Z",
           "by": "build",
           "text": "todo → doing: K4 übernommen: Abnahme-Shots, Lane-Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-29T13:08:27Z",
+          "by": "build",
+          "text": "doing → done: lane gemergt → done. Commit 78ac81bc: Abnahme-Paar shots/abnahme/m11-post-zielbild-{before,after,paar}-960.png, Lane-Doku, .lane-done. Review PASS; npm test 355/3778 grün, build grün, tsc grün."
         }
       ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T13:01:00Z"
+      "updated": "2026-11-29T13:08:27Z"
     }
   ]
 }
