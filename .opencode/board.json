@@ -27229,25 +27229,36 @@
       "id": 17808,
       "title": "m11-render3d-ground-detail K2: 2-3 neue Detail-Typen + Clustering",
       "description": "detail-set.ts: neue Rezepte in Moor-Palette (Lehmklumpen/Stein, Pilzlichter, Knochen-Reste) nach MOOR_DETAILS-Muster + Cluster-/Dichte-Variation (hashR-deterministisch, Gitterzellen disjunkt). textures.ts: 3 neue Atlas-Sprites. Abnahme: tsc grün, detail-Tests grün, Rezept-IDs registriert.",
-      "column": "todo",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:37:29Z",
           "by": "build",
           "text": "lane #17181, Merge c6b215c8 — 3 Detail-Typen + Clustering + Atlas 5→8 gemergt"
+        },
+        {
+          "at": "2026-11-29T05:37:34Z",
+          "by": "build",
+          "text": "todo → done: lane #17181, Merge c6b215c8 — 3 Detail-Typen + Clustering + Atlas 5→8 gemergt"
         }
       ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:29Z"
+      "updated": "2026-11-29T05:37:34Z"
     },
     {
       "id": 17809,
       "title": "m11-render3d-ground-detail K3: details.ts Verdrahtung",
       "description": "details.ts: neue Typen über placeDetails automatisch verdrahtet; UV-Atlas-Denominator an SPRITE_COUNT koppeln (hardcodiert 5.0); Wind/Distanz-Ausblendung unverändert. Nur diese eine Datei in src/render3d. Abnahme: tsc grün, Details-Filter-Test grün.",
       "column": "todo",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T05:37:35Z",
+          "by": "build",
+          "text": "lane #17182, Merge c6b215c8 — details.ts-Verdrahtung + UV/SPRITE_COUNT gemergt"
+        }
+      ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:02Z"
+      "updated": "2026-11-29T05:37:35Z"
     },
     {
       "id": 17810,
