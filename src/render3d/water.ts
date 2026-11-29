@@ -811,17 +811,25 @@ export const MOON_DASH_PARAMS = {
   /** Laterale Dash-Länge pro Meter Entfernung (m/m) — 2–6 px auf dem Schirm. */
   lenK: 0.0034,
   /** Ketten-Abstand entlang der Achse pro Meter Entfernung (m/m). */
-  stepK: 0.006,
+  stepK: 0.005,
   /** Lateraler Versatz je Dash (Anteil der Korridor-Breite, ±0.5·jitter·2). */
   jitter: 0.35,
   /** Weiche Kante (Anteil pro Meter Entfernung ≈ 1 px Anti-Alias). */
   soft: 0.0012,
   /** Dash-Dichte an der Glanzmitte (Anteil der Kettenglieder beleuchtet). */
-  fillCenter: 0.9,
+  fillCenter: 1.0,
   /** Dash-Dichte fern der Glanzmitte. */
-  fillFar: 0.55,
+  fillFar: 0.7,
   /** Drift der Kette entlang der Achse (m/s, uTime). */
   drift: 0.3,
+  /**
+   * Dash-Lokal-Gain (uDashB.w): Dash-Pixel werden im Pfad-Mix (1 + gain·dash)
+   * verstärkt — außerhalb des Glint-Kerns lag der Pfad-Dash-Lift bei nur
+   * ~0.09 (Produkt alongMask·SHIMMER_GAIN·MIX) und die Kette las sich als
+   * Lückenreihe (Probe k3check/after). Gilt NUR innerhalb der Dash-Maske;
+   * der Mix-Cap MOON_PATH_MIX_MAX bleibt absolut.
+   */
+  gain: 2.5,
 } as const;
 
 /** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
@@ -1341,7 +1349,7 @@ void main() {
   // selbst bleibt unangetastet).
   float rimFree = 1.0 - rim * 0.8;
   float pathI = path * uPathIntensity * foamFree * rimFree;
-  col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)}, 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
+  col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)} * (1.0 + uDashB.w * dash), 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
   col += uGlintCol * spark * pathI * 0.5;
   // Glint-ANWENDUNG (nach dem Pfad-Mix — der weiche Kern sitzt über den
   // Rest-Platten, ohne toonBand-Quantisierung): Kappe mixMax hält den Kern im
@@ -1477,7 +1485,7 @@ export class WaterSurface {
   readonly uReedCount = { value: 0 };
   /** Mondpfad-Dash-Kette (K3 dieser Lane): gepackt aus MOON_DASH_PARAMS. */
   readonly uDashA = { value: new THREE.Vector4(MOON_DASH_PARAMS.lenK, MOON_DASH_PARAMS.stepK, MOON_DASH_PARAMS.jitter, MOON_DASH_PARAMS.soft) };
-  readonly uDashB = { value: new THREE.Vector4(MOON_DASH_PARAMS.fillCenter, MOON_DASH_PARAMS.fillFar, MOON_DASH_PARAMS.drift, 0) };
+  readonly uDashB = { value: new THREE.Vector4(MOON_DASH_PARAMS.fillCenter, MOON_DASH_PARAMS.fillFar, MOON_DASH_PARAMS.drift, MOON_DASH_PARAMS.gain) };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;

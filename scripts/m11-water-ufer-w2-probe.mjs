@@ -538,14 +538,14 @@ const mushMeasure = measureMushroom(px);
 function tryDash(v) {
   if (!water.uDashA) return { variant: v, skipped: "uDashA absent (before-Stand)" };
   water.uDashA.value.set(v.lenK, v.stepK, v.jitter, v.soft);
-  water.uDashB.value.set(v.fillCenter, v.fillFar, v.drift, 0);
+  water.uDashB.value.set(v.fillCenter, v.fillFar, v.drift, window.__dashDefaults ? window.__dashDefaults[7] : 0);
   const p2 = renderAndRead(${T});
   return { variant: v, path: measurePath(p2), dashes: measurePathDashes(p2) };
 }
 function resetDash() {
   if (!water.uDashA || !window.__dashDefaults) return;
   water.uDashA.value.set(window.__dashDefaults[0], window.__dashDefaults[1], window.__dashDefaults[2], window.__dashDefaults[3]);
-  water.uDashB.value.set(window.__dashDefaults[4], window.__dashDefaults[5], window.__dashDefaults[6], 0);
+  water.uDashB.value.set(window.__dashDefaults[4], window.__dashDefaults[5], window.__dashDefaults[6], window.__dashDefaults[7]);
 }
 window.__dashDefaults = water.uDashA ? [
   water.uDashA.value.x, water.uDashA.value.y, water.uDashA.value.z, water.uDashA.value.w,
