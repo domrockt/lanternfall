@@ -155,6 +155,20 @@ export const FX_CAP_DEFAULT = {
 } as const;
 
 /**
+ * Mehr-Quad-Pfad für Waffen-/Evo-Signaturen (Lane m11-render3d-fx-shapes K2,
+ * Feature-Flag): `spawnWeaponFx` schreibt je Plan ALLE Form-Bausteine
+ * (`plan.quads`, Haupt-Quad + Satelliten) in die BESTEHENDE Billboard-Gruppe —
+ * Partikel-Schweife (phoenix), Kristall-Ring (eternal_winter), Ketten-Pendel
+ * (flail/wrath_pendulum), Blitz-Echo (thunder_seal), Wispen (soul_beacon).
+ * Default EIN; `multiQuad: false` stellt den Ein-Quad-Pfad der Vorgänger-Lane
+ * wieder her (Bitgleichheit über plan.form/plan.variant, Probe/Test-Hebel).
+ * Sim-Events (HIT/DEATH/CHEST) nutzen den Pfad NICHT — deren Ein-Quad-Vertrag
+ * bleibt unberührt. Cap: Satelliten zählen als normale Quads gegen
+ * FX_CAP_DEFAULT.quads (64 unverändert, fernste zuerst).
+ */
+export const FX_MULTI_QUAD = true;
+
+/**
  * Hit-Größenwachstum: Größe += min(hitSizeMaxGain, Schaden · hitSizePerDamage)
  * (getrennte Hebel statt gemischter Einheiten — reviewer Nit 6).
  */
@@ -180,6 +194,25 @@ export const FX_SEED = {
   auxWeight: 0.011,
   flickerFreq: 24.0,
   flickerScale: 37.0,
+  /** Satelliten-Beimischung je Form-Baustein (Mehr-Quad-Pfad, K2 fx-shapes). */
+  satelliteWeight: 0.101,
+} as const;
+
+/**
+ * Glow-Chroma-Boost (Lane m11-render3d-fx-shapes K3): die Post-Pipeline
+ * desaturiert gedimmte additive Werte (Schatten-Band des Split-Tonings +
+ * Körnung) — kühle Signaturen (frost/eternal_winter/soul_beacon, Kern-Chroma
+ * 0.05–0.11) kommen am Kern als Neutralton an (Vorher-Probe: 0.005–0.023).
+ * Der Quad-Shader verstärkt deshalb die SÄTTIGUNG schwach-chromatischer
+ * Glow-Farben Richtung Luma-Pol: boost = 1 + boostMax·(1 − clamp(chroma /
+ * fullChroma)). Chromatische Farben (chroma ≥ fullChroma 0.15 — ALLE Sim-
+ * Event-Farben flameBright/emberOrange/lantern/crimson/glow) bekommen boost
+ * exakt 1.0 → bitgleich zum Vorher-Pfad. TS-Spiegel: glowChroma() unten
+ * (gleiche Formel, Test/Probe).
+ */
+export const FX_GLOW_CHROMA = {
+  boostMax: 2.0,
+  fullChroma: 0.15,
 } as const;
 
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
@@ -262,6 +295,12 @@ export interface FxLayerOptions {
   capRings?: number;
   lodNearM?: number;
   lodFarM?: number;
+  /**
+   * Mehr-Quad-Pfad für Waffen-/Evo-Signaturen (FX_MULTI_QUAD): false = nur
+   * der Haupt-Quad je Plan (Ein-Quad-Vertrag der Vorgänger-Lane). Default:
+   * FX_MULTI_QUAD (true). Nur Probe/Test-Hebel — die Spiellogik liest sie nie.
+   */
+  multiQuad?: boolean;
 }
 
 /** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
@@ -351,6 +390,20 @@ varying float vSeed;
 varying float vForm;
 varying float vVariant;
 ${MASK_SSTEP}
+/**
+ * Glow-Chroma-Boost (FX_GLOW_CHROMA, Lane m11-render3d-fx-shapes K3): Sättigung
+ * schwach-chromatischer Glow-Farben Richtung Luma-Pol — kompensiert die
+ * Post-Desaturierung gedimmter additiver Werte. chroma >= fullChroma → boost
+ * exakt 1.0 (Sim-Events bitgleich).
+ */
+vec3 glowChroma(vec3 c) {
+  float mx = max(c.r, max(c.g, c.b));
+  float mn = min(c.r, min(c.g, c.b));
+  float chroma = mx - mn;
+  float boost = 1.0 + ${FX_GLOW_CHROMA.boostMax.toFixed(1)} * (1.0 - clamp(chroma / ${FX_GLOW_CHROMA.fullChroma.toFixed(2)}, 0.0, 1.0));
+  float luma = dot(c, vec3(0.299, 0.587, 0.114));
+  return mix(vec3(luma), c, boost);
+}
 float glowMask(vec2 p, float form, float variant) {
   float d = length(p);
   if (form < 0.5) {
@@ -426,7 +479,7 @@ void main() {
   // Phase via seed aus dem Ereignis-Slot — kein RNG, uTime + seed·Scale):
   // bei DEATH liest es als Verlösch-Glut, bei HIT/CHEST als Glut-Zittern.
   float flick = 0.85 + 0.15 * sin(uTime * 24.0 + vSeed * 37.0);
-  vec3 c = vCol.rgb * vCol.a * m * flick;
+  vec3 c = glowChroma(vCol.rgb) * vCol.a * m * flick;
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
 }
 `;
@@ -554,6 +607,25 @@ export function quadGlowMask(u: number, v: number, form: number, variant: number
   return core + tail + glow * 0.2;
 }
 
+/**
+ * TS-Spiegel des Glow-Chroma-Boosts (gleiche Formel wie glowChroma im
+ * Quad-Shader, Lane m11-render3d-fx-shapes K3): normalisiertes RGB →
+ * gesättigtes Triple. chroma ≥ FX_GLOW_CHROMA.fullChroma → identisches Triple
+ * (Sim-Events bitgleich); Test rechnet Kern-Chroma nach dem Boost nach.
+ */
+export function glowChroma(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const chroma = mx - mn;
+  const boost = 1 + FX_GLOW_CHROMA.boostMax * (1 - Math.min(1, chroma / FX_GLOW_CHROMA.fullChroma));
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  return [
+    luma + (r - luma) * boost,
+    luma + (g - luma) * boost,
+    luma + (b - luma) * boost,
+  ];
+}
+
 /** Billboard-Gruppe bauen (Konstruktor — alles vorallokiert). */
 function buildQuadMesh(capacity: number): {
   mesh: THREE.Mesh;
@@ -668,6 +740,7 @@ export class FxLayer implements SimEventHandler {
   private readonly capRings: number;
   private readonly lodNearM: number;
   private readonly lodFarM: number;
+  private readonly multiQuad: boolean;
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
   private readonly bandCounts: Int32Array;
@@ -692,6 +765,7 @@ export class FxLayer implements SimEventHandler {
     this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
     this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
     this.lodFarM = Math.max(this.lodNearM, options.lodFarM ?? FX_LOD.farM);
+    this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
@@ -793,12 +867,32 @@ export class FxLayer implements SimEventHandler {
    * Allokationsfrei (Scratch-Triple, Slot-Objekte aus dem Konstruktor).
    */
   spawnWeaponFx(plan: WeaponVfxPlan, xMeters: number, zMeters: number, seedSalt = 0): void {
-    const slot = this.quads[this.quadCursor];
-    if (slot.active) this.metrics.droppedQuads++;
-    this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
     this.weaponColor[0] = plan.r;
     this.weaponColor[1] = plan.g;
     this.weaponColor[2] = plan.b;
+    // Mehr-Quad-Pfad (K2, FX_MULTI_QUAD): alle Form-Bausteine des Plans in die
+    // BESTEHENDE Billboard-Gruppe (Haupt-Quad zuerst — Probe/Pins lesen ihn).
+    const quads = this.multiQuad ? plan.quads : null;
+    if (quads && quads.length > 0) {
+      for (let i = 0; i < quads.length; i++) {
+        const q = quads[i];
+        const slot = this.quads[this.quadCursor];
+        if (slot.active) this.metrics.droppedQuads++;
+        this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
+        // Phasen-Seed: goldene-Schnitt-Formel + deterministische Beimischung
+        // je Baustein (kein RNG, fixe Reihenfolge → bitgleiches Arrangement).
+        this.writeQuad(
+          slot, plan.kind, xMeters + q.dx, zMeters + q.dz,
+          plan.height + q.dHeight, plan.size * q.sizeMul, plan.ttl,
+          this.weaponColor, plan.intensity * q.intensityMul,
+          seedSalt * FX_SEED.indexWeight + i * FX_SEED.satelliteWeight, q.form, q.variant,
+        );
+      }
+      return;
+    }
+    const slot = this.quads[this.quadCursor];
+    if (slot.active) this.metrics.droppedQuads++;
+    this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
     this.writeQuad(
       slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
       this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,

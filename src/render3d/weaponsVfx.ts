@@ -134,6 +134,12 @@ export interface WeaponVfxPlan {
   readonly form: number;
   /** Form-Variante (2D `palette[0] % 7` — trennt Evo mit gleicher Grundform). */
   readonly variant: number;
+  /**
+   * Form-Bausteine (Lane m11-render3d-fx-shapes K2): ≥ 2 Quads je Signatur —
+   * der ERSTE ist der Haupt-Quad mit exakt den Plan-Werten (Pins). Konsumiert
+   * von FxLayer.spawnWeaponFx hinter FX_MULTI_QUAD.
+   */
+  readonly quads: readonly WeaponVfxQuadSpec[];
 }
 
 /**
@@ -192,6 +198,12 @@ export function evoForm(shape: string, palette0: number): { form: number; varian
  * bleibt der 2D-SSOT-Kern, die Mischung ist der art-director-Hebel):
  * - frost 5→11 t 0.4: EISBLAU (K1 t 0.5 ergab neutralgrau; 0.4 hält Blau-
  *   dominanz und die Pins r−storm.r > 0.1 / g−storm.g > 0.05).
+ *   Kern-Chroma-Gegenmittel der Nachfolge-Lane m11-render3d-fx-shapes: NICHT
+ *   die Mischung (der Mix-Vertrag ist exakt gepinnt, render3d-weapon-fx-
+ *   zielbild K4), sondern der Glow-Chroma-Boost im Quad-Shader (fx.ts
+ *   FX_GLOW_CHROMA) — er kompensiert die Post-Desaturierung gedimmter
+ *   additiver Werte direkt an der Quelle; geboostetes Kern-Chroma frost
+ *   0.049 → 0.108 (siehe tests/render3d-fx-shapes.test.ts).
  * - flail 11→20 t 0.35: warmes Ketten-Metall (Gold-Anklang zur Evo
  *   wrath_pendulum) — vorher boneLight-grau, nicht von frost trennbar.
  * - ember 17→26 t 0.3: tieferes Feuer (hotRed-Anteil) — K4-FAIL-Runde: ember
@@ -202,9 +214,8 @@ export function evoForm(shape: string, palette0: number): { form: number; varian
  *   r — nahe den türkisen Irrlichter-Akzenten des ZIELBILDs) — vorher
  *   boneLight-grau. PAL hat kein echtes Teal und der Test pinnt die PAL-Mix-
  *   Formel, deshalb trägt soul_beacon seine Identität zusätzlich über FORM:
- *   kleinerer, höher schwebender Geist-Wisch (WEAPON_VFX_EVO_SIZE_PX 96→64,
- *   Höhen-Override 1.2 m) — klar unterscheidbar von der großen bodennahen
- *   eternal_winter-Wolke (paleMist, dunkler).
+ *   kleinerer, höher schwebender Geist-Wisch — klar unterscheidbar von der
+ *   großen bodennahen eternal_winter-Wolke (paleMist, dunkler).
  * storm bleibt absichtlich OHNE Mischung: der 2D-SSOT macht das Gewitter
  * kalt (gen-fx.ts-Kommentar) — die Blitz-Identität „gelb-weiß“ trägt
  * thunder_seal (Entscheidung in der Lane-Doku, K1).
@@ -225,6 +236,148 @@ export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: num
 export const WEAPON_VFX_HEIGHT_OVERRIDE_M: Readonly<Record<string, number>> = {
   soul_beacon: 1.4,
 };
+
+/**
+ * Quad-Baustein einer Waffen-/Evo-Signatur (Lane m11-render3d-fx-shapes K2):
+ * jede Signatur besteht aus MEHREREN Billboard-Quads (Mehr-Quad-Pfad,
+ * fx.ts spawnWeaponFx hinter Feature-Flag FX_MULTI_QUAD). Konstruktor-Zeit-
+ * Objekte — der Spawn-Schleife liest nur, schreibt in vorhandene Slots
+ * (kein Alloc im Hot Path, Android-Regel).
+ * - dx/dz/dHeight: Offset in Metern relativ zum Effekt-Zentrum (dx/dz auf
+ *   dem Boden, dHeight über der Plan-Höhe; jeder Baustein bekommt seine
+ *   eigene Boden-Höhe via heightNearest — Terrain folgt).
+ * - sizeMul/intensityMul: Faktoren auf plan.size/plan.intensity. Der ERSTE
+ *   Baustein ist der HAUPT-Quad (dx=dz=dHeight=0, sizeMul=intensityMul=1)
+ *   und trägt exakt die gepinnten Plan-Werte (render3d-weapon-vfx-Pins).
+ * - form/variant: WEAPON_VFX_FORM-Maske des Quad-Shaders (fx.ts).
+ */
+export interface WeaponVfxQuadSpec {
+  readonly dx: number;
+  readonly dz: number;
+  readonly dHeight: number;
+  readonly sizeMul: number;
+  readonly form: number;
+  readonly variant: number;
+  readonly intensityMul: number;
+}
+
+/** Baustein mit Defaults (Haupt-Quad = identitätsstiftend, Satelliten klein). */
+function quadSpec(
+  form: number, variant: number,
+  o: Partial<Omit<WeaponVfxQuadSpec, "form" | "variant">> = {},
+): WeaponVfxQuadSpec {
+  return {
+    dx: o.dx ?? 0, dz: o.dz ?? 0, dHeight: o.dHeight ?? 0,
+    sizeMul: o.sizeMul ?? 1, form, variant, intensityMul: o.intensityMul ?? 1,
+  };
+}
+
+/**
+ * Form-Bausteine je Basis-Waffen-Schuss (K2): der Schuss bleibt Haupt-Quad
+ * (radial, bitgleich zu Vorher), die Satelliten geben JEDEM Schuss eine
+ * erkennbare Silhouette — Glut-Funken (ember), Eiskristalle (frost),
+ * Blitz-Zickzack (storm), Dornen (thorn), Laternen-Ring (lantern),
+ * Ketten-Pendel (flail). Offsets deterministisch (kein RNG).
+ */
+const SHOT_QUAD_SPECS: Readonly<Record<string, readonly WeaponVfxQuadSpec[]>> = {
+  ember: [
+    quadSpec(WEAPON_VFX_FORM.radial, 0),
+    quadSpec(WEAPON_VFX_FORM.splitter, 6, { dx: -0.22, dHeight: 0.16, sizeMul: 0.45, intensityMul: 0.6 }),
+    quadSpec(WEAPON_VFX_FORM.splitter, 6, { dx: 0.24, dHeight: -0.06, sizeMul: 0.34, intensityMul: 0.45 }),
+  ],
+  frost: [
+    quadSpec(WEAPON_VFX_FORM.radial, 0),
+    quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.22, dHeight: 0.18, sizeMul: 0.42, intensityMul: 0.55 }),
+    quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.22, dz: 0.12, dHeight: 0.1, sizeMul: 0.36, intensityMul: 0.5 }),
+  ],
+  storm: [
+    quadSpec(WEAPON_VFX_FORM.beam, 0),
+    quadSpec(WEAPON_VFX_FORM.radial, 0, { dx: -0.28, dHeight: 0.1, sizeMul: 0.5, intensityMul: 0.5 }),
+    quadSpec(WEAPON_VFX_FORM.radial, 0, { dx: 0.28, dHeight: -0.08, sizeMul: 0.42, intensityMul: 0.45 }),
+  ],
+  thorn: [
+    quadSpec(WEAPON_VFX_FORM.splitter, 2),
+    quadSpec(WEAPON_VFX_FORM.radial, 0, { sizeMul: 0.55, intensityMul: 0.7 }),
+  ],
+  lantern: [
+    quadSpec(WEAPON_VFX_FORM.radial, 0),
+    quadSpec(WEAPON_VFX_FORM.ring, 2, { dHeight: 0.05, sizeMul: 0.55, intensityMul: 0.45 }),
+  ],
+  flail: [
+    // Schwung-Silhouette (art-director R1 Muss): Flegelkopf-Ball am Ende
+    // einer diagonalen Kette aus zwei Ring-Gliedern über dem Aufschlag.
+    quadSpec(WEAPON_VFX_FORM.radial, 0),
+    quadSpec(WEAPON_VFX_FORM.ring, 3, { dx: 0.25, dHeight: 0.35, sizeMul: 0.3, intensityMul: 0.55 }),
+    quadSpec(WEAPON_VFX_FORM.ring, 3, { dx: 0.5, dHeight: 0.7, sizeMul: 0.3, intensityMul: 0.55 }),
+    quadSpec(WEAPON_VFX_FORM.radial, 0, { dx: 0.75, dHeight: 1.0, sizeMul: 0.55, intensityMul: 0.8 }),
+  ],
+};
+
+/**
+ * Form-Bausteine je Evo-Signatur (K2): das HAUPT-Quad behält EXAKT die
+ * gepinnte evoForm-Maske (render3d-evo-shape-Pins, art-director Note 4.0),
+ * die Satelliten verstärken die Identität nach dem Briefing der Nachfolge-
+ * Lane: phoenix Funken-Schweif, wrath_pendulum Pendel-Kopf + Kette,
+ * eternal_winter Kristall-Ring am Boden (REF effekt-winter), thorn_storm
+ * Satelliten-Dornen, thunder_seal Blitz-Kern + Echo, soul_beacon aufsteigende
+ * Wispen (schwebend, Höhen-Override 1.4 m bleibt).
+ */
+function evoQuadSpecs(id: string): readonly WeaponVfxQuadSpec[] {
+  const sig = EVOLUTION_SIGNATURES[id];
+  if (!sig) return [];
+  const { form, variant } = evoForm(sig.shape, sig.palette[0]);
+  const main = quadSpec(form, variant);
+  switch (id) {
+    case "phoenix":
+      // art-director R1 Muss: Vogel-Element im Burst — 2 Flügel-Wispen am
+      // Burst-Rand (ausfliegende Feuerwirbel) + Trafolger-Splitter.
+      return [
+        main,
+        quadSpec(WEAPON_VFX_FORM.wisp, 6, { dx: -0.85, dz: 0.35, dHeight: 0.75, sizeMul: 0.28, intensityMul: 0.75 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, 6, { dx: 0.8, dz: -0.4, dHeight: 0.95, sizeMul: 0.24, intensityMul: 0.65 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 6, { dx: 0.35, dz: -0.25, dHeight: 0.3, sizeMul: 0.26, intensityMul: 0.4 }),
+      ];
+    case "wrath_pendulum":
+      return [
+        main,
+        quadSpec(WEAPON_VFX_FORM.radial, 0, { dHeight: -0.55, sizeMul: 0.34, intensityMul: 0.6 }),
+        quadSpec(WEAPON_VFX_FORM.ring, 0, { dHeight: 0.6, dz: 0.05, sizeMul: 0.26, intensityMul: 0.4 }),
+      ];
+    case "eternal_winter":
+      // Kristall-Ring am Boden (Radius ~0.9 m, 3 Splitter-Kristalle).
+      return [
+        main,
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.9, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.45, dz: 0.78, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.45, dz: -0.78, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
+      ];
+    case "thorn_storm":
+      // Wirbel + abgerissene Dorn-Splitter zwischen den Armen (art-director R1).
+      return [
+        main,
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.5, dz: 0.3, dHeight: 0.2, sizeMul: 0.45, intensityMul: 0.5 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.5, dz: -0.3, dHeight: 0.35, sizeMul: 0.35, intensityMul: 0.4 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.15, dz: 0.55, dHeight: 0.5, sizeMul: 0.2, intensityMul: 0.45 }),
+      ];
+    case "thunder_seal":
+      return [
+        main,
+        quadSpec(WEAPON_VFX_FORM.radial, 0, { dHeight: 0.05, sizeMul: 0.4, intensityMul: 0.6 }),
+        quadSpec(WEAPON_VFX_FORM.beam, variant, { dx: 0.18, sizeMul: 0.6, intensityMul: 0.4 }),
+      ];
+    case "soul_beacon":
+      // art-director R1 Muss: Lesbarkeit — Kern-Wisp + 2 kleinere UMKEISende
+      // Seelen-Wispen (Dichte/Helligkeit statt Intensitäts-Pin zu berühren).
+      return [
+        main,
+        quadSpec(WEAPON_VFX_FORM.wisp, variant, { dHeight: 0.45, dz: -0.1, sizeMul: 0.5, intensityMul: 0.5 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, variant, { dx: -0.42, dHeight: 0.2, dz: 0.15, sizeMul: 0.42, intensityMul: 0.9 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, variant, { dx: 0.42, dHeight: -0.15, dz: -0.12, sizeMul: 0.36, intensityMul: 0.8 }),
+      ];
+    default:
+      return [main];
+  }
+}
 
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
 function palTriple(index: number): [number, number, number] {
@@ -261,8 +414,12 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     intensity: WEAPON_VFX_INTENSITY.shot,
     height: WEAPON_VFX_HEIGHT.shot,
     shape: "shot",
+    // Shots bleiben plan-seitig RADIAL (Pin render3d-evo-shape: „Basis-Waffen-
+    // Schüsse bleiben radial"); die Form-Silhouette tragen die Bausteine des
+    // Mehr-Quad-Pfads (quads[0] = Haupt-Quad, Form je Shot-Mapping).
     form: WEAPON_VFX_FORM.radial,
     variant: 0,
+    quads: QUAD_SPECS[id] ?? [quadSpec(WEAPON_VFX_FORM.radial, 0)],
   };
 }
 
@@ -296,6 +453,7 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     shape: sig.shape,
     form,
     variant,
+    quads: evoQuadSpecs(id),
   };
 }
 
@@ -304,6 +462,19 @@ export const WEAPON_VFX_IDS: readonly string[] = [
   ...Object.keys(WEAPON_SHOT_SIGNATURES),
   ...Object.keys(EVOLUTION_SIGNATURES),
 ];
+
+/** Alle Form-Bausteine je Id (Konstruktor-Zeit, einmal gebaut). */
+const QUAD_SPECS: Readonly<Record<string, readonly WeaponVfxQuadSpec[]>> = Object.fromEntries(
+  WEAPON_VFX_IDS.map((id) => [
+    id,
+    EVOLUTION_SIGNATURES[id] ? evoQuadSpecs(id) : (SHOT_QUAD_SPECS[id] ?? [quadSpec(WEAPON_VFX_FORM.radial, 0)]),
+  ]),
+);
+
+/** Form-Bausteine je Id (Probe/Test: 12/12 Signaturen haben ≥ 2 Quads). */
+export function weaponVfxQuads(id: string): readonly WeaponVfxQuadSpec[] {
+  return QUAD_SPECS[id] ?? [];
+}
 
 /** Alle Pläne (Konstruktor-Zeit, einmal gebaut). */
 const PLANS: Readonly<Record<string, WeaponVfxPlan>> = Object.fromEntries(
