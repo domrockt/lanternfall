@@ -10,12 +10,12 @@
  * - name == Dateiname, Beschreibung dom-latten-konform (ein Objekt, klare
  *   Silhouette, 3 Shading-Tones; keine Platzhalter-Würfel)
  */
-import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { describe, expect, it } from "vitest";
 import { MAX_PROP_TRIANGLES, TEXEL_DENSITY } from "../assets/world/prop-set";
 
-const PROPS_DIR = join(import.meta.dirname, "../assets/recipes/props");
+const PROPS_DIR = new URL("../assets/recipes/props/", import.meta.url);
 
 /** Die 6 neuen Objekte dieser Lane (Dom-Qualitätslatte 21:50Z Punkt 2: ≥12 Objekte je Biom). */
 const NEUE_OBJEKTE = [
@@ -32,8 +32,8 @@ const FINISH_MAX = 200000;
 
 function ruinenRezepte(): Array<Record<string, unknown>> {
   return readdirSync(PROPS_DIR)
-    .filter((f) => f.startsWith("ruinen-") && f.endsWith(".json"))
-    .map((f) => JSON.parse(readFileSync(join(PROPS_DIR, f), "utf8")) as Record<string, unknown>);
+    .filter((f: string) => f.startsWith("ruinen-") && f.endsWith(".json"))
+    .map((f: string) => JSON.parse(readFileSync(new URL(f, PROPS_DIR), "utf8")) as Record<string, unknown>);
 }
 
 describe("ruinen-props-r2 Rezepte (K1/K5)", () => {
@@ -61,7 +61,7 @@ describe("ruinen-props-r2 Rezepte (K1/K5)", () => {
       expect(typeof r.description).toBe("string");
       expect(Number.isInteger(r.finish)).toBe(true);
       const file = `${r.name}.json`;
-      expect(readFileSync(join(PROPS_DIR, file), "utf8")).toContain(`"name": "${r.name}"`);
+      expect(readFileSync(new URL(file, PROPS_DIR), "utf8")).toContain(`"name": "${r.name}"`);
     }
   });
 
