@@ -192,7 +192,11 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? new SimEventsBridge(bindSource.simView.enemies, fxRing)
     : null;
   fxProducer?.markBaseline();
-  const fx = new FxLayer(scene, fxRing);
+  // K3: LEVEL_UP-Anker (Vertrag fx.ts FxLayerOptions): veränderliches {x,z}-
+  // Objekt, das im Frame-Loop auf der Spielerposition gehalten wird — der
+  // dokumentierte Fallback „Ring am Ursprung“ ist damit ersetzt.
+  const levelUpAnchor = { x: sim.playerX, z: sim.playerZ };
+  const fx = new FxLayer(scene, fxRing, { levelUpAnchor });
 
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
   function disposeFx(): void {
@@ -267,6 +271,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     // Delta wird je Frame gebatcht (Interim, Lane-Doku); Tick-Stempel ist
     // der SIM-Tick, nie die Wanduhr. Drain passiert in fx.update (unten).
     if (fxProducer) fxProducer.observeTick(source.tickNow?.() ?? 0);
+    // K3: LEVEL_UP-Anker je Frame aktuell halten (FxLayer liest ihn in update).
+    levelUpAnchor.x = sim.playerX;
+    levelUpAnchor.z = sim.playerZ;
 
     lights.update(sim.playerX, sim.playerZ, tSec);
     // Biom-Tint (K2, m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben aus
