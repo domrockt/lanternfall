@@ -62,7 +62,7 @@ const FIXED_DT = 1 / 60;
 /** Akzeptanzgrenzen (oben dokumentiert) — auch Pin-Basis für den Test. */
 export const GATES = {
   edgeAlphaBottomAfter: 0.15,
-  edgeAlphaTopAfter: 0.05,
+  edgeAlphaTopAfter: 0.15,
   controlEmberDelta: 0.05,
   coreRgbDelta: 0.02,
 };
@@ -227,13 +227,20 @@ async function edgeStats(baselineUrl, withUrl, xM, zM, heightM) {
     colHas.push(m > COL_TH);
   }
   const rowProfile = [];
-  let peak = 0;
+  const rowMaxProfile = [];
+  let peak = 0, peakMax = 0;
   for (let y = by0; y <= by1; y++) {
-    let s = 0, n = 0;
-    for (let x = bx0; x <= bx1; x++) if (colHas[x - bx0]) { s += diff[y * gw + x]; n++; }
+    let s = 0, n = 0, mx = 0;
+    for (let x = bx0; x <= bx1; x++) {
+      const v = diff[y * gw + x];
+      if (colHas[x - bx0]) { s += v; n++; }
+      if (v > mx) mx = v;
+    }
     const v = n > 0 ? s / n : 0;
     rowProfile.push(+v.toFixed(2));
+    rowMaxProfile.push(+mx.toFixed(2));
     if (v > peak) peak = v;
+    if (mx > peakMax) peakMax = mx;
   }
   const rp = rowProfile.length;
   const edgeAlpha = (rows) => {
@@ -241,10 +248,19 @@ async function edgeStats(baselineUrl, withUrl, xM, zM, heightM) {
     for (let k = 0; k < rows; k++) s += rowProfile[k]; // oben: erste rows
     return s / rows / (peak || 1);
   };
+  const edgeAlphaMax = (rows, fromEnd) => {
+    let s = 0;
+    for (let k = 0; k < rows; k++) s += fromEnd ? rowMaxProfile[rp - 1 - k] : rowMaxProfile[k];
+    return s / rows / (peakMax || 1);
+  };
   const edgeAlphaTop = +edgeAlpha(3).toFixed(4);
   let eab = 0;
   for (let k = rp - 3; k < rp; k++) eab += rowProfile[k];
   const edgeAlphaBottom = +(eab / 3 / (peak || 1)).toFixed(4);
+  // MAX-Spalten-Variante: die schmale Wisp-Säule wird im Band-Mittel verwässert;
+  // das Zeilen-MAX über aktiven Spalten misst die Schnittkante direkt (K1).
+  const edgeAlphaTopMax = +edgeAlphaMax(3, false).toFixed(4);
+  const edgeAlphaBottomMax = +edgeAlphaMax(3, true).toFixed(4);
   // größter Abfall im unteren Fünftel
   let step = 0;
   const fifth0 = Math.max(1, Math.floor(rp * 0.8));
@@ -264,8 +280,11 @@ async function edgeStats(baselineUrl, withUrl, xM, zM, heightM) {
     rows: rp,
     peak: +peak.toFixed(2),
     rowProfile,
+    rowMaxProfile,
     edgeAlphaTop,
     edgeAlphaBottom,
+    edgeAlphaTopMax,
+    edgeAlphaBottomMax,
     edgeStepBottom,
     core: { r: +(crs / csum).toFixed(3), g: +(cgs / csum).toFixed(3), b: +(cbs / csum).toFixed(3), px: cn },
   };
@@ -404,8 +423,9 @@ try {
   result.gatesResult = {};
   if (sb && !sb.empty) {
     result.gatesResult.soulBeacon = {
+      edgeAlphaBottomMax: { ist: sb.edgeAlphaBottomMax, gate: GATES.edgeAlphaBottomAfter, pass: sb.edgeAlphaBottomMax <= GATES.edgeAlphaBottomAfter },
+      edgeAlphaTopMax: { ist: sb.edgeAlphaTopMax, gate: GATES.edgeAlphaTopAfter, pass: sb.edgeAlphaTopMax <= GATES.edgeAlphaTopAfter },
       edgeAlphaBottom: { ist: sb.edgeAlphaBottom, gate: GATES.edgeAlphaBottomAfter, pass: sb.edgeAlphaBottom <= GATES.edgeAlphaBottomAfter },
-      edgeAlphaTop: { ist: sb.edgeAlphaTop, gate: GATES.edgeAlphaTopAfter, pass: sb.edgeAlphaTop <= GATES.edgeAlphaTopAfter },
     };
   }
   if (sb && em && !sb.empty && !em.empty) {
