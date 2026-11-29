@@ -296,6 +296,139 @@ export function moonPathIntensityAt(dawnK: number): number {
   return 1 + (MOON_PATH_DAWN_KEEP - 1) * dawnK;
 }
 
+// ---------- Weicher, heller Glint nahe der Glanzmitte (Lane m11-render3d-water-glint) ----
+
+/**
+ * Weicher, aber HELLER Glint nahe der Glanzmitte (Restlücke 1 aus
+ * m11-render3d-water-zielbild: der Pfad las sich als Platten-/Keil-Anordnung,
+ * Runde 4 „weiche Profile“ machte ihn unsichtbar statt weich sichtbar).
+ *
+ * Hebel: ein ZUSÄTZLicher Glint-Term mit weicher Gauss-Hülle (lateral latK,
+ * längs exp(−dc²) um die Glanzmitte) OHNE Toon-Quantisierung, gemischt Richtung
+ * uGlintCol (candleWhite, Luma ≈ 0.93) mit Kappe mixMax — der Kern erreicht
+ * damit ZIELBILD-Glint-Luma (~197/255 ≈ 0.77) statt der Platten-153. Die harten
+ * Toon-Platten des Pfad-Terms werden über der lateralen Korridorbreite mit
+ * coreSuppress gedämpft (weicher Übergang, keine neue Kante); der Halo gibt den
+ * dezent gleitenden Schimmer drumherum, patchContrast bricht den Kern in
+ * ZIELBILD-artige Patches (kontinuierlich, keine harten Grenzen).
+ * daynight-Kopplung über uPathIntensity (wie der Pfad-Term) — Dawn schwächt
+ * den Glint auf MOON_PATH_DAWN_KEEP ab. JS-Spiegel: moonGlintWeightAt /
+ * moonGlintSuppressAt.
+ *
+ * SSOT: alle Werte hier. Der Shader bekommt sie als gepackte Uniforms
+ * (uGlintA/B/C) — scripts/m11-water-glint-search.mjs kann Kandidaten live
+ * setzen (Suchlauf mit festem Iterationslimit, kein Hand-Tuning).
+ */
+export const GLINT_PARAMS = {
+  /** Mix-Gain des Glintkerns Richtung uGlintCol. */
+  gain: 1.1,
+  /** Obergrenze des Glint-Mix — Kern-Luma bleibt im ZIELBILD-Band (~197/255). */
+  mixMax: 0.78,
+  /** Halo-Mix-Gain (weiter weicher Schimmer um den Kern, dezent). */
+  haloGain: 0.03,
+  /** Halo-Mix-Obergrenze. */
+  haloMax: 0.08,
+  /** Amplitude des gleitenden Schimmers (0 = aus, dezent halten). */
+  shimmerAmp: 0.08,
+  /** Zeitgeschwindigkeit des Schimmers (rad/s). */
+  shimmerSpeed: 0.9,
+  /** Schimmer-Phase je Meter entlang der Pfadachse (kontinuierlich — KEIN
+   * zeilenweiser Phasen-Sprung, das erzeugt neue harte Kanten). */
+  alongPhase: 0.8,
+  /** Dämpfung der harten Pfad-Platten im Glintbereich (0 = Platten bleiben). */
+  coreSuppress: 1.3,
+  /** Kern-Exponent der Gauss-Hülle (2 = Sättigungs-Plateau, größer = schärfer). */
+  coreExp: 3.5,
+  /**
+   * Gebrochene Patches (ZIELBILD: der Glint liest sich als mehrere helle
+   * Flecken, nicht als ein Blob): kontinuierliche Modulation des Kerns entlang
+   * der Achse (sin-Produkt, KEINE harten Grenzen), Kontrast 0 = aus.
+   */
+  patchContrast: 0.55,
+  /** Patch-Modulations-Frequenzen (rad/m entlang der Pfadachse). */
+  patchF1: 0.83,
+  patchF2: 0.47,
+} as const;
+
+/** Gemeinsame Geometrie beider Glint-Spiegel (rein funktional). */
+function glintBaseAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  lx: number,
+  ly: number,
+  lz: number,
+): { latK: number; gauss: number; rise: number; distFade: number; pAlong: number } {
+  const azLen = Math.hypot(lx, lz) || 1e-5;
+  const azx = lx / azLen;
+  const azz = lz / azLen;
+  const dx = wx - camX;
+  const dz = wz - camZ;
+  const pDist = Math.hypot(dx, dz) + 1e-4;
+  const pAlong = dx * azx + dz * azz;
+  const pLat = Math.abs(dx * azz - dz * azx);
+  const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
+  const latK = Math.exp(-(pLat * pLat) / (width * width));
+  const tC = (camY / Math.max(ly, 0.05)) * azLen;
+  const sig = Math.max(tC * 0.45, 2.0);
+  const dc = (pAlong - tC) / sig;
+  const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
+  return {
+    latK,
+    gauss: latK * Math.exp(-dc * dc),
+    rise,
+    distFade: Math.exp(-pDist / MOON_PATH_FADE_M),
+    pAlong,
+  };
+}
+
+/**
+ * Glintkern-Gewicht [0..1] an der Weltposition — JS-Spiegel zum Shader-Term
+ * (vor gain/foam/rim/step/uPathIntensity): Kern = pow(gauss, coreExp) × Anlauf
+ * × gleitender Schimmer (kontinuierliche Phase entlang der Achse, driftet mit
+ * uTime) × gebrochene Patches (sin-Produkt, kontinuierlich). KEIN distFade:
+ * die Glanzmitte selbst bleibt hell. Rein funktional, deterministisch.
+ */
+export function moonGlintWeightAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  lx: number,
+  ly: number,
+  lz: number,
+  time: number,
+): number {
+  const g = glintBaseAt(camX, camY, camZ, wx, wz, lx, ly, lz);
+  const P = GLINT_PARAMS;
+  const shimmer = 1 - P.shimmerAmp * (0.5 + 0.5 * Math.sin(time * P.shimmerSpeed + g.pAlong * P.alongPhase));
+  const patch = 1 - P.patchContrast * (0.5 + 0.5 * Math.sin(g.pAlong * P.patchF1 + 1.7) * Math.sin(g.pAlong * P.patchF2 + 4.1));
+  return clamp01(Math.pow(g.gauss, P.coreExp) * g.rise * shimmer * patch);
+}
+
+/**
+ * Dämpfung der harten Pfad-Platten im Glintbereich [0..1] — JS-Spiegel: über
+ * die laterale Korridorbreite (latK, weich) statt nur im engen Kern, damit die
+ * Platten den hellen Glint nicht überdecken; am Korridorrand bleibt der
+ * Platten-Schimmer erhalten.
+ */
+export function moonGlintSuppressAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  lx: number,
+  ly: number,
+  lz: number,
+): number {
+  const g = glintBaseAt(camX, camY, camZ, wx, wz, lx, ly, lz);
+  return clamp01(g.latK * g.rise * GLINT_PARAMS.coreSuppress);
+}
+
 // ---------- Helle Uferkante (Lane m11-render3d-water-zielbild, K3) -------------
 
 /**
@@ -622,6 +755,13 @@ uniform vec3 uLightDir;
 uniform float uPathIntensity;
 uniform vec3 uLanternPos;
 uniform float uTime;
+// Glint-Parameter (Lane m11-render3d-water-glint) — gepackt aus GLINT_PARAMS:
+// uGlintA = (gain, mixMax, haloGain, haloMax)
+// uGlintB = (shimmerAmp, coreSuppress, patchContrast, coreExp)
+// uGlintC = (shimmerSpeed, alongPhase, patchF1, patchF2)
+uniform vec4 uGlintA;
+uniform vec4 uGlintB;
+uniform vec4 uGlintC;
 float cellHash(vec2 cell) {
   return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
 }
@@ -729,10 +869,25 @@ void main() {
   // Kanten — Streifen laufen an beiden Enden toon-stufig aus).
   float rowPhase = fract((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
   float rowEnd = rowPhase > 0.85 ? 0.0 : (rowPhase > 0.7 ? 0.55 : 1.0);
+  // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
+  // (latK) und längs (exp(−dc²)) um die Glanzmitte — OHNE Toon-Quantisierung
+  // und OHNE distFade (die Glanzmitte selbst bleibt hell), gleitender Schimmer
+  // mit kontinuierlicher Phase entlang der Achse (kein zeilenweiser Phasen-
+  // Sprung — das erzeugt neue harte Kanten), gebrochene Patches via
+  // sin-Produkt (kontinuierlich). JS-Spiegel: moonGlintWeightAt (bitgleich).
+  float glintGauss = latK * exp(-dc * dc);
+  float glintShimmer = 1.0 - uGlintB.x * (0.5 + 0.5 * sin(uTime * uGlintC.x + pAlong * uGlintC.y));
+  float glintPatch = 1.0 - uGlintB.z * (0.5 + 0.5 * sin(pAlong * uGlintC.z + 1.7) * sin(pAlong * uGlintC.w + 4.1));
+  float glintCore = pow(glintGauss, uGlintB.w) * rise * glintShimmer * glintPatch;
+  float glintHalo = glintGauss * rise * glintShimmer;
   // Streifen strikt auf die Wasser-Maske geclippt (blend >= 0.5) und der
   // Streifen-Gain gedeckelt — Schimmer, nie eine Fläche (art-director R2).
+  // Über der lateralen Korridorbreite (latK, weich — keine neue Kante) werden
+  // die harten Platten gedämpft, damit der Glintkern liest; am Rand bleibt der
+  // Platten-Schimmer erhalten. JS-Spiegel: moonGlintSuppressAt.
   float path = latQ * alongMask * distFade * rowQ * rowEnd
-    * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend) * ${MOON_PATH_SHIMMER_GAIN.toFixed(2)};
+    * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend) * ${MOON_PATH_SHIMMER_GAIN.toFixed(2)}
+    * (1.0 - clamp(latK * rise * uGlintB.y, 0.0, 1.0));
   // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
   // alte enge Azimut-Fenster — Funkeln nur innerhalb der Glanzspur.
   vec3 nrm = normalize(vec3(
@@ -779,6 +934,13 @@ void main() {
   float pathI = path * uPathIntensity * foamFree * rimFree;
   col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)}, 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
   col += uGlintCol * spark * pathI * 0.5;
+  // Glint-ANWENDUNG (nach dem Pfad-Mix — der weiche Kern sitzt über den
+  // Rest-Platten, ohne toonBand-Quantisierung): Kappe mixMax hält den Kern im
+  // ZIELBILD-Glint-Luma-Band (~197/255), der Halo gibt den dezenten gleitenden
+  // Schimmer drumherum, uPathIntensity koppelt die Tageszeit (Dawn schwächt ab
+  // wie beim Pfad).
+  col = mix(col, uGlintCol, clamp(glintHalo * uPathIntensity * foamFree * rimFree * uGlintA.z, 0.0, uGlintA.w));
+  col = mix(col, uGlintCol, clamp(glintCore * uPathIntensity * foamFree * rimFree * uGlintA.x, 0.0, uGlintA.y));
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -820,6 +982,10 @@ export class WaterSurface {
   readonly uLanternPos: { value: THREE.Vector3 };
   /** Pfad-Intensität (Tageszeit-Kopplung, K3) — Default 1 = Nacht-voll. */
   readonly uPathIntensity = { value: 1 };
+  /** Glint-Parameter (Lane m11-render3d-water-glint), gepackt aus GLINT_PARAMS. */
+  readonly uGlintA = { value: new THREE.Vector4(GLINT_PARAMS.gain, GLINT_PARAMS.mixMax, GLINT_PARAMS.haloGain, GLINT_PARAMS.haloMax) };
+  readonly uGlintB = { value: new THREE.Vector4(GLINT_PARAMS.shimmerAmp, GLINT_PARAMS.coreSuppress, GLINT_PARAMS.patchContrast, GLINT_PARAMS.coreExp) };
+  readonly uGlintC = { value: new THREE.Vector4(GLINT_PARAMS.shimmerSpeed, GLINT_PARAMS.alongPhase, GLINT_PARAMS.patchF1, GLINT_PARAMS.patchF2) };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
@@ -846,6 +1012,9 @@ export class WaterSurface {
         uDeepCol: { value: palVec(WATER_LOOK_COLORS.deep) },
         uFoamCol: { value: palVec(WATER_LOOK_COLORS.foam) },
         uGlintCol: { value: palVec(WATER_LOOK_COLORS.glint) },
+        uGlintA: this.uGlintA,
+        uGlintB: this.uGlintB,
+        uGlintC: this.uGlintC,
         uLightDir: this.uLightDir,
         uPathIntensity: this.uPathIntensity,
         uLanternPos: this.uLanternPos,
