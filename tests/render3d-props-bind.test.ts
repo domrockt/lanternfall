@@ -1,0 +1,133 @@
+/**
+ * tests/render3d-props-bind.test.ts — Lane m11-render3d-props-gltf-bind (K4).
+ *
+ * Pins auf die Prop-Bindung (K2/K3): Rezept→GLB-Auflösung je Worldgen-TypeId,
+ * geteiltes Chunk-Dreiecksbudget (deterministische Auswahl, nahe Chunk-Mitte
+ * zuerst), deterministische Worldgen-Platzierung (gleicher Seed ⇒ gleiche
+ * Props) und Fallback-Verhalten bei fehlgeschlagenen GLB-Ladungen.
+ * Canvas-Stub statt DOM (Muster tests/render3d-details-filter.test.ts);
+ * kein WebGL — THREE-Objekte werden nur gebaut, nicht gerendert.
+ */
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import * as THREE from "three";
+
+beforeAll(() => {
+  const ctx2d = {
+    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: () => {},
+  };
+  const fakeCanvas = () => ({
+    width: 0,
+    height: 0,
+    getContext: (type: string) => (type === "2d" ? ctx2d : null),
+  });
+  vi.stubGlobal("document", {
+    createElement: (tag: string) => (tag === "canvas" ? fakeCanvas() : {}),
+  });
+});
+
+describe("Rezept→GLB-Auflösung (K2)", () => {
+  it("bindet die 4 Worldgen-TypeIds auf die gemergten Rezept-GLBs (K1-Inventar-Tris)", async () => {
+    const { resolvePropBinding, PROP_GLB_BINDINGS } = await import("../src/render3d/propsGltf");
+    expect(Object.fromEntries(Object.entries(PROP_GLB_BINDINGS).map(([k, v]) => [k, v.recipe]))).toEqual({
+      moor_stone: "moor-mooskiesel",
+      moor_mushroom: "moor-leuchtpilz",
+      moor_bush: "moor-mooskissen",
+      ruin_grave: "ruinen-grab",
+    });
+    // Tris = K1-Inventar-Messung (Budget-Fahrer, .evidence/k1-inventory.json).
+    for (const b of Object.values(PROP_GLB_BINDINGS)) expect(b.tris).toBe(1500);
+    // Ohne Bindung → Fallback (ruin_wall/ruin_fence haben kein Einzel-GLB im Budget).
+    expect(resolvePropBinding("ruin_wall")).toEqual({ kind: "fallback" });
+    expect(resolvePropBinding("ruin_fence")).toEqual({ kind: "fallback" });
+    expect(resolvePropBinding("unbekannt")).toEqual({ kind: "fallback" });
+  });
+
+  it("Budget-Konstante eingefroren (K3, Herleitung Lane-Doku)", async () => {
+    const { PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK, PROP_WORLDGEN_SEED } = await import("../src/render3d/propsGltf");
+    expect(PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK).toBe(5000);
+    expect(PROP_WORLDGEN_SEED).toBe(1234); // = Welt-Seed (worldfield SEED)
+  });
+});
+
+describe("geteiltes Chunk-Dreiecksbudget (K3)", () => {
+  it("nimmt je Chunk höchstens Budget/Tris Instanzen — GETEILT über Typen", async () => {
+    const { selectInstancesWithinBudget } = await import("../src/render3d/propsGltf");
+    const mk = (typeId: string, x: number, y: number) => ({ typeId, inst: { typeId, x, y, scale: 1, rotDeg: 0 }, tris: 1500 });
+    // 6 Kandidaten im selben Chunk (0,0), Budget 5000 → 3 × 1500 = 4500 passen.
+    const candidates = [mk("a", 4, 4), mk("b", 5, 5), mk("a", 6, 6), mk("b", 7, 7), mk("a", 8, 8), mk("b", 9, 9)];
+    const { chosen, skipped } = selectInstancesWithinBudget(candidates, 5000);
+    expect(chosen.length).toBe(3);
+    expect(skipped).toBe(3);
+  });
+
+  it("wählt die der Chunk-Mitte nächsten Instanzen zuerst (deterministisch)", async () => {
+    const { selectInstancesWithinBudget } = await import("../src/render3d/propsGltf");
+    const mk = (typeId: string, x: number, y: number) => ({ typeId, inst: { typeId, x, y, scale: 1, rotDeg: 0 }, tris: 1500 });
+    // Chunk-Mitte (16,16): der nahe Kandidat (15,15) muss gewinnen, der ferne (1,1) fliegt.
+    const { chosen } = selectInstancesWithinBudget([mk("fern", 1, 1), mk("nah", 15, 15)], 1500);
+    expect(chosen.map((c) => c.typeId)).toEqual(["nah"]);
+  });
+
+  it("Budget gilt je Chunk (zwei Chunks → je eine Instanz), Ergebnis total geordnet", async () => {
+    const { selectInstancesWithinBudget } = await import("../src/render3d/propsGltf");
+    const mk = (typeId: string, x: number, y: number) => ({ typeId, inst: { typeId, x, y, scale: 1, rotDeg: 0 }, tris: 1500 });
+    const { chosen, skipped } = selectInstancesWithinBudget([mk("a", 1, 1), mk("a", 33, 1)], 1500);
+    expect(chosen.length).toBe(2); // verschiedene Chunks (0,0) und (1,0)
+    expect(skipped).toBe(0);
+    expect(chosen[0].typeId <= chosen[1].typeId).toBe(true);
+  });
+});
+
+describe("deterministische Worldgen-Platzierung (K2)", () => {
+  it("gleicher Seed ⇒ byte-identische Prop-Liste über die Render-Feld-API", async () => {
+    const { generateChunks } = await import("../src/worldgen/terrain");
+    const { placeProps } = await import("../src/worldgen/props");
+    const { MOOR_SET } = await import("../assets/world/moor-set");
+    const { RUINS_SET } = await import("../assets/world/ruins-set");
+    const a = [
+      ...placeProps(generateChunks(0, 0, 3, 3, 1234), 1234, MOOR_SET),
+      ...placeProps(generateChunks(0, 0, 3, 3, 1234), 1234, RUINS_SET),
+    ];
+    const b = [
+      ...placeProps(generateChunks(0, 0, 3, 3, 1234), 1234, MOOR_SET),
+      ...placeProps(generateChunks(0, 0, 3, 3, 1234), 1234, RUINS_SET),
+    ];
+    expect(a.length).toBe(b.length);
+    expect(a.length).toBeGreaterThan(300); // Ist: 247 moor + 136 ruins (K2-Messung)
+    expect(JSON.stringify(a.map((p) => [p.typeId, p.x, p.y, p.scale, p.rotDeg]))).toBe(
+      JSON.stringify(b.map((p) => [p.typeId, p.x, p.y, p.scale, p.rotDeg])),
+    );
+  });
+});
+
+describe("Low-Poly-Fallback (K2/K3)", () => {
+  it("alle 6 Worldgen-TypeIds haben Fallback-Geometrie (Palettenfarbe + Höhe)", async () => {
+    const { fallbackPropFor } = await import("../src/render3d/props");
+    for (const typeId of ["moor_stone", "moor_mushroom", "moor_bush", "ruin_grave", "ruin_wall", "ruin_fence"]) {
+      const fb = fallbackPropFor(typeId);
+      expect(fb, typeId).not.toBeNull();
+      expect(fb!.geo.getAttribute("position")).toBeInstanceOf(THREE.BufferAttribute);
+      expect(fb!.height).toBeGreaterThan(0);
+    }
+    expect(fallbackPropFor("unbekannt")).toBeNull();
+  });
+
+  it("fehlgeschlagene GLB-Ladungen (404) → Fallback-Meshes + Status-Flags, 0 geworfene Fehler", async () => {
+    vi.stubGlobal("fetch", (() => Promise.resolve(new Response("fehlt", { status: 404 }))) as typeof fetch);
+    const { PropFieldGltf } = await import("../src/render3d/propsGltf");
+    const field = new PropFieldGltf(48, 48);
+    const status = await field.ready;
+    // Alle 4 gebundenen Rezepte + 2 Extras schlagen fehl (Route fehlt).
+    expect(status.failed.length).toBe(6);
+    expect(status.glbInstances).toBe(0);
+    // Dauerhaft-Fallback-Typen (wall/fence) zuerst, dann die gebundenen
+    // Positionen auf Fallback (deterministische Reihenfolge: ungebunden → gebunden).
+    expect(status.fallback).toEqual(["ruin_fence", "ruin_wall", "moor_bush", "moor_mushroom", "moor_stone", "ruin_grave"]);
+    expect(status.fallbackInstances).toBeGreaterThan(100);
+    expect(status.ready).toBe(true);
+    // Feld bleibt belegt: Fallback-Meshes sind in der Gruppe (v1-Lektion).
+    expect(field.group.children.length).toBeGreaterThan(2);
+    vi.unstubAllGlobals();
+  });
+});

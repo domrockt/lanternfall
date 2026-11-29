@@ -90,6 +90,65 @@ interface PropType {
   height: number; // Schatten ab dieser Höhe (§7.2: > 0,7 m)
 }
 
+/**
+ * Low-Poly-Fallback für Worldgen-Prop-Positionen ohne (belastbares) GLB
+ * (K2/K3, Lane m11-render3d-props-gltf-bind). Zwei Zwecke:
+ *  - TypeIds ohne gebundenes Rezept (ruin_wall, ruin_fence) dauerhaft als
+ *    Low-Poly-Ersatz (Budget: GLB-Draw-Calls/Dreiecke, siehe Lane-Doku).
+ *  - Fehlgeschlagene GLB-Ladungen (Route fehlt) ersetzen die Positionen
+ *    synchron, damit Requisiten nie komplett verschwinden (v1-Lektion).
+ * Höhen = heightM der Worldgen-Rezepte (assets/world/*-set.ts, SSOT).
+ */
+export interface FallbackProp {
+  geo: THREE.BufferGeometry;
+  color: number;
+  height: number;
+}
+
+function mushroom(): THREE.BufferGeometry {
+  const stem = new THREE.CylinderGeometry(0.05, 0.07, 0.22, 5, 1);
+  stem.translate(0, 0.11, 0);
+  const cap = new THREE.SphereGeometry(0.16, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  cap.scale(1, 0.6, 1);
+  cap.translate(0, 0.22, 0);
+  return mergeGeoms([stem, cap]);
+}
+
+function bush(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(0.42, 0);
+  g.scale(1.1, 0.7, 1.0);
+  g.translate(0, 0.3, 0);
+  return g;
+}
+
+function wallSlab(): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(1.6, 0.9, 0.4);
+  g.translate(0, 0.45, 0);
+  return g;
+}
+
+function fence(): THREE.BufferGeometry {
+  const postA = new THREE.CylinderGeometry(0.04, 0.05, 1.0, 5, 1);
+  postA.translate(-0.45, 0.5, 0);
+  const postB = postA.clone().translate(0.9, 0, 0);
+  const rail = new THREE.BoxGeometry(1.0, 0.07, 0.06);
+  rail.translate(0, 0.8, 0);
+  return mergeGeoms([postA, postB, rail]);
+}
+
+const FALLBACK_PROPS: Record<string, FallbackProp> = {
+  moor_stone: { geo: boulder(), color: PAL[5], height: 0.9 },
+  moor_mushroom: { geo: mushroom(), color: PAL[30], height: 0.35 },
+  moor_bush: { geo: bush(), color: PAL[29], height: 1.1 },
+  ruin_grave: { geo: gravestone(), color: PAL[6], height: 0.8 },
+  ruin_wall: { geo: wallSlab(), color: PAL[7], height: 1.8 },
+  ruin_fence: { geo: fence(), color: PAL[16], height: 1.0 },
+};
+
+export function fallbackPropFor(typeId: string): FallbackProp | null {
+  return FALLBACK_PROPS[typeId] ?? null;
+}
+
 export class PropField {
   readonly group = new THREE.Group();
 
