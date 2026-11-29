@@ -1,0 +1,25 @@
+# Lane m11-render3d-terrain-filter — abgeschlossen 2026-11-29
+
+Auftrag (requests.md, aus m11-proto-atlas-512): Terrain-Sampler-Fix
+minFilter → LinearMipmapLinearFilter in src/render3d/terrain.ts (Z.99).
+
+Erledigt:
+- K1 (#16475): Probe scripts/m11-render3d-terrain-probe.mjs (Stufe A 640×360,
+  32 Texel/m, Kameras game/overview/closeup, mean|Laplacian| wie
+  m11-proto-atlas-512). Vorher: fern 4,5826. Commit a20a8387.
+- K2 (#16476): 1-Zeilen-Fix trilinear. Commit b5062e10.
+- K3 (#16477): Nachher fern 4,5889 — unverändert. HAUPTBEFUND: terrain.ts ist
+  toter Code im render3d-Entry (Build-A/B: Chunk-Hash identisch); das live
+  gerenderte Gelände (worldfield.ts buildGroundTileTexture, Z. 366) sampelt
+  bereits trilinear (magFilter Nearest unverändert). Fix begründet
+  beibehalten; Alternative für Rest-Rauschen: details.ts-Atlas
+  (Nearest/Nearest, fremder Claim) als Folgelane. Commit b36c68a1.
+- K4 (#16478): tests/terrain-filter.test.ts (Filter-Pin). 2983/2983 Tests
+  grün, tsc rc=0. Commit 502732ef.
+- K5 (#16479): art-director-Abnahme Stufe-A-Beleg: PASS, Note 4 (kein
+  Rausch-Flirren in fern, Nahbereich crisp). Lane-Doku:
+  docs/lanes/m11-render3d-terrain-filter.md.
+
+Belege: ~/games/.evidence/m11-render3d-terrain-filter/ (terrain-before*/after*:
+JSON + PNG je game/fern/nah; Renderer Mesa Intel RPL-S, kein SwiftShader,
+0 JS-Fehler; props-404 in diesem Worktree bekannt/messneutral).
