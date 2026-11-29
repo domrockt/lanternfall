@@ -49,10 +49,39 @@ Harte Kriterien (K2-Messanteil):
   56 GLB-Instanzen, `failed: []` (fallback nur ruin_fence, wie Vorabnahme);
   Billboard-Instanzen 1024; Bosse 3 gespawnt (Slots 0/1/3), sichtbar.
 
-## K2 — art-director-Abnahme (Karte #18643) — LÄUFT
+## K2 — art-director-Abnahme (Karte #18643) — FAIL (2 Runden, verbindlich)
 
-Runde 1 angefragt (5 Shots, Note ≥ 4 je Shot; max. 2 Runden, 3-FAIL-Regel =
-keine 3. Runde). Urteil wird hier eingetragen.
+Beide Runden: 5 Shots (1280×720 nativ), 2× nearest + Detail-Crops, Gegenvergleich
+mit den Vorabnahme-R2-Shots. Urteile vollständig im Subagenten-Verlauf; hier die
+verbindliche Runde-2-Tabelle (Runde 1 in Klammern):
+
+| Shot | Note R2 (R1) | PASS/FAIL | Befund (R2) |
+|---|---|---|---|
+| gameentry (Pflicht) | **2** (2) | FAIL | Held nicht lesbar (Lichtpool verdeckt, Dither-Schachbrett + Treppenstufen-Kante); Boden Taggrün |
+| nah | **3** (2) | FAIL | Muss 5 verifiziert: Boss-Blockade weg, Spieler über Laterne/Lichtpool lokalisierbar, Zaun-Prop lesbar; Held-Sprite selbst unsichtbar (Muss 2), Boden Taggrün (Muss 1) |
+| uebersicht | **3** (3) | FAIL | Nacht ok, Props lesbar aber entfärbt blassgrau (Muss 3); < 10 Gegner erkennbar trotz 1024 (Muss 4) |
+| ufer | **3** (3) | FAIL | Torbogen-Fix hält ✓; Props entfärbt (Muss 3), Gegner nicht erkennbar (Muss 4), Wasser strukturlos |
+| kontakt | **3** (3) | FAIL | ≥ 3 Gegnertypen lesbar ✓ (bone-minsize nah wirkt); Boden Taggrün (Muss 1), Spieler im Kampf nicht sichtbar |
+
+**Gesamturteil: FAIL** (K1 verlangt ≥ 4 je Shot; bester Wert 3). 2 Runden verbraucht,
+3-FAIL-Regel: keine 3. Runde.
+
+**Lane-eigener Muss 5 (Probe-Skript) = umgesetzt und verifiziert:** Boss-Debug-Spawns
+[0,1,3] erfolgen jetzt NACH dem nah-Shot; nah 2 → 3. Das ist die einzige messbare
+Verbesserung — die vier bildwirksamen Mängel betreffen Spielcode, den diese Lane
+nicht ändern darf.
+
+### Fix-Empfehlungen für separate Fix-Jobs (Lead/Dora legt an — KEIN zweiter Abnahme-Job)
+
+| Muss | Datei | Hebel | Erwarteter Gewinn |
+|---|---|---|---|
+| 1 Taggrün → Moor-Nacht (gameentry/nah/kontakt) | `src/render3d/terrain.ts` (BIOME_TINTS, PAL[30]/[31] marsh, Z. 50–51) + Biom-Splat; `src/render3d/lights.ts` (Hemisphere-Sky-/Boden-Tints, Z. 228–230) | Dunklere, entsättigte, kühle Moor-Tints (×~0,6 Helligkeit) statt hellem marshLight | gameentry/nah/kontakt auf 4; Nacht-Lesbarkeit in allen Nah-Shots |
+| 2 Held vs. Lichtpool (gameentry/nah) | `src/render3d/lights.ts` (Player-Light-Pool: Radius, Innen-Alpha, Dither-Stufen) + Render-Order gegenüber `src/render3d/hero.ts` | Pool kleiner/weicher, Held-Billboard über dem Decal | Held-Silhouette lesbar → Pflicht-Shot gameentry erfüllbar |
+| 3 Prop-Entfärbung (uebersicht/ufer) | `src/render3d/props.ts` / `propsGltf.ts` (Material-Ambient/Nebel-Anteil der GLB-Props, Laterne-Akzente wirken lassen) | dunkle Grundtönung + warme Lichtseite behalten | Props lesen sich als Nacht-Objekte |
+| 4 bone-minsize an Kameradistanz (uebersicht/ufer) | `src/render3d/billboards.ts` (min. Screen-Größe an Kameradistanz koppeln) | Gegner auch in Weit-Shots ≥ ~2–3 px | „1024 Gegner" im Bild glaubwürdig |
+
+Nach Umsetzung der Fix-Jobs: erneute Folgeabnahme mit frischen Shots (Kriterium
+≥ 4 je Shot bleibt bestehen).
 
 ## K3 — Regressionstests (Karte #18644) — GRÜN
 
