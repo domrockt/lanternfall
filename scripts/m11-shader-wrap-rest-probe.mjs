@@ -82,8 +82,10 @@ function wrapGuardGrep() {
     const src = readFileSync(join(REPO, f), "utf8");
     const lines = src.split("\n");
     lines.forEach((l, i) => {
+      const code = l.replace(/^[ \t]*[/*]+[ \t]*/, ""); // Dok-Kommentar-Zeilen ignorieren
       // Substring-Check ohne Grenz-Prüfung (der alte Bug):
-      if (/includes\(\s*[`"']varying vec3 vWorld/.test(l)) {
+      if (/^[ \t]*[/*]/.test(l)) return; // Kommentarzeile
+      if (/includes\(\s*[`"']varying vec3 vWorld/.test(code)) {
         out.unguardedSubstringCheck.push(`${f}:${i + 1}: ${l.trim()}`);
       }
       // Wrap-Site: jede Funktion, die einen Reaktions-Wrap anhängt (heuristic:
@@ -220,13 +222,12 @@ function auditMaterials() {
 /** Requisiten-Diff: Props aus/blenden, kontrolliert rendern, diffen. */
 async function propsDiff() {
   running = false;
-  const grab = () => { renderer.render(scene, camera); return canvas.toDataURL("image/png"); };
+  const grab = () => { post.render(scene, camera, 0); return canvas.toDataURL("image/png"); };
   props.group.visible = false;
   const a = grab();
   props.group.visible = true;
   const b = grab();
-  running = true;
-  const load = (u) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
+  running = true;  const load = (u) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
   const ia = await load(a), ib = await load(b);
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const cx = c.getContext("2d");
@@ -249,6 +250,51 @@ async function propsDiff() {
   return { diffPx, meanLuma: diffPx ? +(lumaSum / diffPx).toFixed(1) : 0, blackDiffPx: blackDiff };
 }
 
+/** Kontroll-Shot "Requisiten-Umfeld": Kamera zielt auf ein bekanntes Requisit
+ *  (moor-laternenpfahl, dem Spieler nächste GLB-Instanz) — sonst ist kein
+ *  Requisit im engen Kamera-Ausschnitt (fov 25°, dist 14) und ein Diff beweist
+ *  nichts. Diff gegen props.group.visible=false isoliert die Requisiten-Pixel. */
+const PROP_TARGET = { x: 70.05724615023749, z: 62.48354827715892, name: "moor-laternenpfahl" };
+async function propShot() {
+  running = false;
+  const gy = heightNearest(PROP_TARGET.x, PROP_TARGET.z);
+  camera.position.set(PROP_TARGET.x - 4.5, gy + 2.6, PROP_TARGET.z - 4.0);
+  camera.fov = 30;
+  camera.updateProjectionMatrix();
+  camera.lookAt(PROP_TARGET.x, gy + 1.4, PROP_TARGET.z);
+  const grab = () => { post.render(scene, camera, 0); return canvas.toDataURL("image/png"); };
+  const b = grab();
+  props.group.visible = false;
+  const a = grab();
+  props.group.visible = true;
+  running = true;
+  const load = (u) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
+  const ia = await load(a), ib = await load(b);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const cx = c.getContext("2d");
+  cx.drawImage(ia, 0, 0);
+  const d1 = cx.getImageData(0, 0, W, H).data;
+  cx.clearRect(0, 0, W, H);
+  cx.drawImage(ib, 0, 0);
+  const d2 = cx.getImageData(0, 0, W, H).data;
+  let diffPx = 0, lumaSum = 0, blackDiff = 0;
+  for (let i = 0; i < d1.length; i += 4) {
+    const dr = Math.abs(d2[i] - d1[i]), dg = Math.abs(d2[i + 1] - d1[i + 1]), db = Math.abs(d2[i + 2] - d1[i + 2]);
+    const s = dr + dg + db;
+    if (s > 12) {
+      diffPx++;
+      const luma = 0.299 * d2[i] + 0.587 * d2[i + 1] + 0.114 * d2[i + 2];
+      lumaSum += luma;
+      if (luma < 8) blackDiff++;
+    }
+  }
+  return {
+    target: PROP_TARGET, groundY: gy,
+    diffPx, meanLuma: diffPx ? +(lumaSum / diffPx).toFixed(1) : 0, blackDiffPx: blackDiff,
+    shot: b,
+  };
+}
+
 window.__shaderwrap = {
   rendererString: (() => {
     try {
@@ -258,9 +304,22 @@ window.__shaderwrap = {
     } catch { return "unknown"; }
   })(),
   propsReady: props.ready,
+  propsStatus: () => props.status,
+  propsGroupInfo: () => {
+    let meshes = 0, mats = [];
+    props.group.traverse((o) => {
+      if (o.isMesh) { meshes++; const m = o.material; if (m && !mats.includes(m)) mats.push(m); }
+    });
+    return {
+      children: props.group.children.length, meshes,
+      matTypes: mats.map((m) => ({ type: m.type, name: m.name, broken: !!(m.__webglShader === undefined) })),
+      visible: props.group.visible,
+    };
+  },
   capture: () => canvas.toDataURL("image/png"),
   auditMaterials,
   propsDiff,
+  propShot,
 };
 
 window.requestAnimationFrame(frame);
@@ -337,9 +396,21 @@ try {
   result.shaderErrors = await page.evaluate(() => window.__shaderErrors);
   result.materials = await page.evaluate(() => window.__shaderwrap.auditMaterials());
   result.brokenMaterials = result.materials.filter((m) => m.broken);
+  result.propsStatus = await page.evaluate(() => window.__shaderwrap.propsStatus());
+  result.propsGroupInfo = await page.evaluate(() => window.__shaderwrap.propsGroupInfo());
 
   const still = await page.evaluate(() => window.__shaderwrap.capture());
   result.propsDiff = await page.evaluate(() => window.__shaderwrap.propsDiff());
+  result.propShot = await page.evaluate(async () => {
+    const r = await window.__shaderwrap.propShot();
+    return { target: r.target, groundY: r.groundY, diffPx: r.diffPx, meanLuma: r.meanLuma, blackDiffPx: r.blackDiffPx, shot: r.shot };
+  });
+  const propShotPath = argTag === "nachher"
+    ? join(REPO, "shots/abnahme", `m11-shader-wrap-rest-props-${argTag}.png`)
+    : join(OUT, `props-still-${argTag}.png`);
+  result.propShotSha256 = saveDataUrl(result.propShot.shot, propShotPath);
+  delete result.propShot.shot;
+  result.propShotPath = propShotPath;
   const shotPath = argTag === "nachher"
     ? join(REPO, "shots/abnahme", `m11-shader-wrap-rest-${argTag}.png`)
     : join(OUT, `still-${argTag}.png`);
@@ -379,10 +450,11 @@ result.checks = {
   },
   propsNotBlack: {
     pass: Boolean(result.propsDiff)
-      && result.propsDiff.diffPx >= GATE_PROPS_DIFF_PX
-      && result.propsDiff.meanLuma >= GATE_PROPS_DIFF_LUMA_MIN,
-    value: result.propsDiff,
+      && (result.propsDiff.diffPx >= GATE_PROPS_DIFF_PX || (result.propShot && result.propShot.diffPx >= GATE_PROPS_DIFF_PX))
+      && (result.propsDiff.meanLuma >= GATE_PROPS_DIFF_LUMA_MIN || (result.propShot && result.propShot.meanLuma >= GATE_PROPS_DIFF_LUMA_MIN)),
+    value: { playerView: result.propsDiff, propView: result.propShot ? { diffPx: result.propShot.diffPx, meanLuma: result.propShot.meanLuma, blackDiffPx: result.propShot.blackDiffPx } : null },
     limits: { diffPx: GATE_PROPS_DIFF_PX, meanLuma: GATE_PROPS_DIFF_LUMA_MIN },
+    note: "Diff Requisiten an/aus; Prop-View zielt auf moor-laternenpfahl (Kontroll-Shot)",
   },
 };
 result.pass = Object.values(result.checks).every((c) => c.pass);
