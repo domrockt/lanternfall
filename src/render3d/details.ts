@@ -13,8 +13,11 @@ import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/wo
 import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_REED } from "../worldgen/preview/textures";
 import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
 
-/** Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). */
-function makeReeds(): DetailInstance[] {
+/**
+ * Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). Exportiert für die
+ * ambient-life-Probe (Kamera-Zielwahl Schilf/Pilz, Lane m11-render3d-ambient-life).
+ */
+export function makeReeds(): DetailInstance[] {
   const out: DetailInstance[] = [];
   for (const c of FIELD) {
     for (let y = 0; y < CHUNK_SIZE; y++) {
@@ -58,6 +61,18 @@ function makeReeds(): DetailInstance[] {
  * Verteilung bleiben bitgleich, Nachbar-Details (clod, mushlight) unverändert.
  */
 export const BONE_MINSCREEN_FACTOR = 1.5;
+
+/** Art-Name je Sprite-Index (Probe-Zähler, Lane m11-render3d-ambient-life K1). */
+const KIND_BY_SPRITE: Record<number, string> = {
+  0: "tuft",
+  1: "pebble",
+  2: "leaf",
+  3: "reed",
+  4: "glow",
+  5: "clod",
+  6: "mushlight",
+  7: "bone",
+};
 
 /** Reine Darstellungs-Größe je Detail-Typ (m): nur detail_bone skaliert. */
 export function detailDisplaySize(recipeId: string, sizeM: [number, number], scale: number): [number, number] {
@@ -258,6 +273,8 @@ export class DetailLayer {
   readonly group = new THREE.Group();
   readonly mood: MoodUniforms;
   readonly count: number;
+  /** Instanzen je Detail-Art (Probe-Zähler, ambient-life K1 — rein beobachtend). */
+  readonly countsByKind: Record<string, number>;
 
   constructor() {
     this.mood = makeMoodUniforms();
@@ -278,6 +295,17 @@ export class DetailLayer {
       ...makeReeds(),
     ];
     this.count = details.length;
+    const countsByKind: Record<string, number> = {};
+    for (const d of details) {
+      const kind = KIND_BY_SPRITE[d.sprite] ?? `sprite${d.sprite}`;
+      countsByKind[kind] = (countsByKind[kind] ?? 0) + 1;
+    }
+    this.countsByKind = countsByKind;
+    // Beleg-Hook (Muster __lf3dHero/__lf3dBillboards): Probe greift über die
+    // echte App-Seite auf Zähler/Instanzdaten zu, ohne main.ts anzufassen.
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__lf3dDetails = this;
+    }
 
     const flat = buildDetailData(details, false);
     const upright = buildDetailData(details, true);
