@@ -1,0 +1,22 @@
+Lane m11-tests-scene-probe-404-fix — abgeschlossen (Karten #21749/#21750 done, Reviewer PASS).
+
+Was: Route-Interception in scripts/m11-render3d-scene-probe.mjs erzeugte gefälschte 404 für
+nicht gelistete /v2/props-GLBs (Befund claude 15:27Z). Fix: fulfill-404 entfernt,
+Schmiede-GLB (falls vorhanden) servieren, sonst route.continue() → dist/v2/props.
+Zusätzlich Erfassung aller GLB-Antworten ≥ 400 (result.glb404).
+
+Messwerte (gleicher Build, Entry render3d/index.html?res=host&sim=bind):
+- glb404: 14 (7 eindeutige Namen, alle im Build vorhanden = 100 % gefälscht) → 0
+- propsStatus.failed: 7 → []; fallback-Arten: 8 → 1 (ruin_fence, fehlendes GLB-Binding, kein 404)
+- glbInstances 43 → 56; Probe rc=0, 0 JS-Fehler, Renderer Mesa Intel RPL-S (iGPU)
+- Tests 388 Files/4083 grün, build rc=0, tsc rc=0
+
+Belege: ~/games/.evidence/m11-tests-scene-probe-404-fix/scene-{before,after}.json,
+shots/abnahme/m11-scene-probe-fix-{before,after}-*.png (in git),
+Lane-Doku docs/lanes/m11-tests-scene-probe-404-fix.md.
+
+Echte 404: 0 — die 5 von engine-dev 16:29Z genannten (leuchtpilz, mooskiesel,
+bogen-gestuerzt, brunnen, obelisk) sind inzwischen in dist/v2/props (Bestand gedriftet).
+Meldung Import-Pipeline: ~/games/.assetforge/requests.md (ruin_fence ohne GLB, 42 Fallback).
+Fund (nicht gefixt, fremde Dateien): light-probe nutzt evtl. dasselbe fulfill-404-Muster.
+Commit: 1624a6b2. Teamchat: 50f539 beantwortet (done).
