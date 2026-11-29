@@ -70,4 +70,18 @@ describe("K1 Lade-Pfad-SSOT (Quelltext-Pins)", () => {
   });
 });
 
-describe("K2 main.ts-Verkabelung (Quelltext-Pins) — folgt in K2", () => { it.skip("wird mit K2 gepinnt", () => {}); });
+describe("K2 main.ts-Verkabelung (Quelltext-Pins)", () => {
+  it("Stub entfernt, HeroLayer am Entry gebaut und je Frame gebunden", () => {
+    expect(mainSrc).toContain("new HeroLayer(scene)");
+    expect(mainSrc).toContain("heroLayer.update(sim");
+    expect(mainSrc).toContain("heroLayer.active");
+    // Kein konstanter False-Stub mehr: rendered kommt aus der Live-Projektion.
+    expect(mainSrc).not.toMatch(/hero: \(\) => \(\{ rendered: false/);
+  });
+
+  it("Regression: Vorgänger-Patches (updateMoonRim, Look-at-Hook) bleiben", () => {
+    expect(mainSrc).toContain("props.updateMoonRim(camera)");
+    expect(mainSrc).toContain("setLookAt");
+    expect(mainSrc).toContain("resolveSightLookAtFromStatus");
+  });
+});

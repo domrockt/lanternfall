@@ -30,6 +30,10 @@ import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { BillboardLayer, TYPE_CLASS_IDS } from "./billboards";
+// K1 (Lane m11-render3d-hero-gameentry-bind): Held im Spiel-Entry — SSOT-Lade-
+// Pfad (FIGURE_SHEET_SOURCES inkl. HERO_SOURCE_PATCHES) + Bindung aus der Sim-Sicht.
+import { HeroLayer } from "./hero";
+import type { HeroId } from "./hero";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
@@ -547,6 +551,19 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? new SimEventsBridge(bindSource.simView.enemies, fxRing)
     : null;
   fxProducer?.markBaseline();
+  // K1 (m11-render3d-hero-gameentry-bind): Held im Spiel-Entry — der Stub
+  // ("rendered: false", offener Punkt m11-assets-mira-bind) ist damit erledigt:
+  // hero.ts liefert den SSOT-Lade-Pfad (FIGURE_SHEET_SOURCES inklusive der
+  // Quellen-Patches HERO_SOURCE_PATCHES — Mira-Stiefel) und die Bindung aus
+  // der Sim-Sicht. Muster Boss-Layer: async Laden feuern und vergessen, ein
+  // fehlgeschlagenes Sheet crasht den Entry NICHT (Warnung + Beleg über ready);
+  // ohne geladenen Held bleibt die Ebene ein No-Op (sichtbar ab erster Bindung).
+  const heroLayer = new HeroLayer(scene);
+  void heroLayer.ready.then((r) => {
+    if (r.failed.length) {
+      console.warn(`[main] Hero-Layer unvollständig geladen: ${r.failed.join("; ")}`);
+    }
+  });
   // K3: LEVEL_UP-Anker (Vertrag fx.ts FxLayerOptions): veränderliches {x,z}-
   // Objekt, das im Frame-Loop auf der Spielerposition gehalten wird — der
   // dokumentierte Fallback „Ring am Ursprung“ ist damit ersetzt.
@@ -654,6 +671,10 @@ export function createRenderer(options: RendererOptions = {}): void {
       bossLayer.setLantern(lights.lantern.position);
       bossLayer.syncMirror(bindSource.bossView, lights.lantern.position, source.tickNow?.() ?? 0);
     }
+    // K1 (m11-render3d-hero-gameentry-bind): Held je Frame aus der SIM-Sicht
+    // binden (Pose/Facing/Frame — bindHeroFromView; Laterne = dieselbe Warm-
+    // Quelle wie für Gegner/Bosse). No-Op, bis der erste Sheet geladen ist.
+    heroLayer.update(sim, lights.lantern.position);
 
     // Kamera: Spieler-relativ (game/closeup, am Texelraster eingerastet) oder
     // Welt-feste Referenz-Kamera (overview/shore/ground).
@@ -781,6 +802,12 @@ export function createRenderer(options: RendererOptions = {}): void {
   }
 
   // Beleg-Hook für scripts/verify-3d.mjs (K4) + Sicht-Belege (K2).
+  // K1 (m11-render3d-hero-gameentry-bind): gemeinsame Projektion für den
+  // kamera.hero-Hook (figures() hat ihre eigene, unverändert) — Projektion
+  // liest nur den Kamerazustand des letzten Frames (Probe-Hook, kein Frame-Pfad).
+  const kameraProject = (x: number, y: number, z: number) =>
+    new THREE.Vector3(x, y, z).project(camera).clone();
+
   (window as unknown as Record<string, unknown>).__lf3d = {
     rendererString: (() => {
       try {
@@ -961,10 +988,30 @@ export function createRenderer(options: RendererOptions = {}): void {
         }
         return out;
       },
-      // Ehrlicher Ist-Stand: der Held ist im Game-Entry noch NICHT verkabelt
-      // (offener Punkt m11-assets-mira-bind — hero.ts fremd geclaimed, nur
-      // Probe-Entry). Das Held-Band (8-10 %) ist erst nach der Bindung messbar.
-      hero: () => ({ rendered: false, heightM: null, heightFrac: null }),
+      // K1 (m11-render3d-hero-gameentry-bind): der Held IST verkabelt — der
+      // Hook liest das aktive HeroBillboard (Projektion wie figures(); ohne
+      // geladenen Held ehrlich rendered: false). Bildhöhe-Band 8-10 % ist der
+      // Probe-Punkt (K3, Grafik-Todo 0.2).
+      hero: () => {
+        const hb = heroLayer.active;
+        if (!hb) return { rendered: false, id: null, heightM: null, heightFrac: null };
+        const y = hb.mesh.position.y;
+        const feet = kameraProject(hb.mesh.position.x, y, hb.mesh.position.z);
+        const head = kameraProject(hb.mesh.position.x, y + hb.heightM, hb.mesh.position.z);
+        return {
+          rendered: true,
+          id: hb.id,
+          heightM: hb.heightM,
+          heightFrac: Math.abs(head.y - feet.y) / 2,
+        };
+      },
+      // K1: Probe-API — aktiven Held wechseln (kael/mira) + Lade-Beleg.
+      heroId: () => heroLayer.id,
+      setHero: (id: string) => {
+        const ok = heroLayer.setHero(id as HeroId);
+        return ok ? heroLayer.id : null;
+      },
+      heroReady: heroLayer.ready,
     },
     // K2/K3-Beleg: HUD-Overlay-Zustand für Probe/Verify (Ops ganzzahlig,
     // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant). lastState/
