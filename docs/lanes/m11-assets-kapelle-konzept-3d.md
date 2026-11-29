@@ -59,7 +59,20 @@ nicht berührt): `ruinen-kapelle.glb` (2,58 MB, 1436 Tris, tilt 5,7° fixed, 55 
 
 `ruinen-kapelle.glb` (2,58 MB ≤ 8 MB Hygiene) nach `public/v2/props/ruinen-kapelle.glb` kopiert.
 Kontaktbogen-Beleg: `~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-kapelle-79af_contact.png`.
-art-director-Urteil: (folgt)
+art-director-Urteil Runde 1 (2026-11-29, ~17:3xZ): **FAIL, Note 3** (Kriterium ≥ 3,5).
+- Silhouette: Front trifft Konzeptkern (Ocker-Giebel, Spitzbogen-Nische, Rundbogen-Tür, Schieferdach), aber
+  Dach-Einbruch nur in der 3/4-Ansicht halbwegs lesbar; Seiten lumpy-rund statt knackiger Würfelblöcke.
+- Farbe: Ocker/Schiefer/Moos da, etwas blasser als Vorlage — akzeptabel.
+- **Harter Defekt:** Cyan/Türkis-Emissiveflecken an Türöffnung und rechter Wand (untere beide Ansichten), dazu
+  gelb glühendes Fensterchen — Fremdfarben, die das Konzept nicht hat. Flache papierdünne Ocker-Scherben weit
+  vom Fuß (sollen Fußsteine sein) = zweitrangig.
+- Hebel (EINE Nachbesserung): Emissive auf 0 / Interior-Material reines Albedo; damit verschwinden Cyan-Glow und
+  gelbes Fenster in einem Schritt.
+Umsetzung des Hebels mit Schmiede-Knobs: `advanced: {"surface_maps": false, "pin_colors": ["#a78361", "#959899"]}`
+(matt statt Glanzlicht; Paletten-Snap auf die AUS DEM KONZEPT GEMESSENEN Ocker-/Schiefer-Töne gepinnt, damit der
+Snap nicht in Cyan abdriftet — ghoul-d0a6-Lehre). Re-Bake als **Anlauf 2** (K5-Bremse: letzter Anlauf):
+Job **20261129-164129-ruinen-kapelle-f36e**. Beleg Runde 1:
+`~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-kapelle-79af_contact.png`.
 
 ## K4 (#21678): Grafik-Todo 1.9
 

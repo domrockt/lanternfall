@@ -3,5 +3,12 @@
   "kind": "prop",
   "px": 512,
   "finish": 1500,
-  "image": "/home/ai/games/.assetforge/done/20261129-144919-ruinen-kapelle-konzept-60b8/ruinen-kapelle-konzept_v2.png"
+  "image": "/home/ai/games/.assetforge/done/20261129-144919-ruinen-kapelle-konzept-60b8/ruinen-kapelle-konzept_v2.png",
+  "advanced": {
+    "surface_maps": false,
+    "pin_colors": [
+      "#a78361",
+      "#959899"
+    ]
+  }
 }
