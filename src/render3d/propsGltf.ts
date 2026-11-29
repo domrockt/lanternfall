@@ -52,6 +52,8 @@ export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
   moor_mushroom: { recipe: "moor-leuchtpilz", tris: 1500 },
   moor_bush: { recipe: "moor-mooskissen", tris: 1500 },
   ruin_grave: { recipe: "ruinen-grab", tris: 1500 },
+  // Lane m11-render3d-propsgltf-ruinen (K2): mauer-fragment c7e7 (clean) gemessen.
+  ruin_wall: { recipe: "ruinen-mauer-fragment", tris: 1453 },
 };
 
 /**
@@ -143,10 +145,16 @@ export interface PropsStatus {
   samples: { name: string; x: number; z: number }[];
 }
 
-/** Die Proto-Extras außerhalb der Worldgen-Sets (Baum 2799 Tris ≤ 3000, Laternenpfahl). */
+/** Die Proto-Extras außerhalb der Worldgen-Sets (Baum 2799 Tris ≤ 3000, Laternenpfahl).
+ *  Lane m11-render3d-propsgltf-ruinen (K2): Ruinen-Singles ohne Worldgen-Kategorie als
+ *  deterministische Ring-Extras — ruinen-obelisk (1238 Tris, 4.5 PASS,
+ *  20261129-033630-…-2bc4) und ruinen-torbogen (1500 Tris, 4/5 PASS,
+ *  20261128-231731-…-dd1a). Kleine Stückzahlen (Dreiecksbudget §7.2, K4-Messung). */
 const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number }[] = [
   { name: "moor-baum-totholz", targetHeight: 5.0, count: 14, shadow: true, rMin: 6, rMax: 40, seed: 901 },
   { name: "moor-laternenpfahl", targetHeight: 2.8, count: 10, shadow: true, rMin: 5, rMax: 30, seed: 902 },
+  { name: "ruinen-obelisk", targetHeight: 3.2, count: 3, shadow: true, rMin: 8, rMax: 36, seed: 903 },
+  { name: "ruinen-torbogen", targetHeight: 2.6, count: 2, shadow: true, rMin: 10, rMax: 34, seed: 904 },
 ];
 
 export const PROP_BASE_URL = "/v2/props";

@@ -24,7 +24,18 @@ Fallback ist dokumentiertes Verhalten).
 arbeitet K2–K4 mit Bindung + Extras, Abnahmeziel „≥ 3 Ruinen-GLB-Typen sichtbar“ ist
 über grab (Worldgen) + mauer-fragment (Worldgen) + obelisk/torbogen (Extras) erreichbar.
 
-Notiz zu Datei-Claims: `tests/render3d-props-bind.test.ts` pinnt `PROP_GLB_BINDINGS` exakt
-(4 Einträge) — K2 muss diesen Pin aktualisieren. Die Datei ist nicht fremd beansprucht
-(claims.json 2026-11-29), der Griff wird hier begründet; Rezept-JSONs und ruins-set.ts
-werden nicht angefasst.
+## K2 — Ruinen-Bindungen an Worldgen-Positionen (#18193)
+
+- `PROP_GLB_BINDINGS` + `ruin_wall: { recipe: "ruinen-mauer-fragment", tris: 1453 }` —
+  die Ruinen-Mauer steht jetzt an den deterministischen Worldgen-Positionen (Seed 1234).
+- `EXTRAS` + `ruinen-obelisk` (h 3.2 m, 3×, seed 903) und `ruinen-torbogen` (h 2.6 m, 2×,
+  seed 904): beides Ruinen-Singles ohne Worldgen-Kategorie — deterministische
+  Ring-Positionen wie Baum/Laternenpfahl (hashR), kleine Stückzahlen fürs §7.2-Budget
+  (K4-Messung).
+- `tests/render3d-props-bind.test.ts` (Pin aktualisiert; Datei nicht fremd beansprucht,
+  Begründung siehe K1): Bindungs-Map mit ruin_wall (1453 Tris), ruin_fence bleibt Fallback.
+  Verhaltensänderung dokumentiert: ruin_wall ist jetzt über die Budget-Auswahl gecappt
+  (vorher ungedeckelter Low-Poly-Fallback) — bei fehlgeschlagener Ladung nur die
+  auserwählten Positionen auf Fallback, daher `fallbackInstances` 90 statt >100.
+- `npx tsc --noEmit` grün; `npx vitest run tests/render3d-props-bind.test.ts` 8/8 grün.
+

@@ -34,11 +34,17 @@ describe("Rezept→GLB-Auflösung (K2)", () => {
       moor_mushroom: "moor-leuchtpilz",
       moor_bush: "moor-mooskissen",
       ruin_grave: "ruinen-grab",
+      // Lane m11-render3d-propsgltf-ruinen (K2): mauer-fragment an ruin_wall gebunden.
+      ruin_wall: "ruinen-mauer-fragment",
     });
-    // Tris = K1-Inventar-Messung (Budget-Fahrer, .evidence/k1-inventory.json).
-    for (const b of Object.values(PROP_GLB_BINDINGS)) expect(b.tris).toBe(1500);
-    // Ohne Bindung → Fallback (ruin_wall/ruin_fence haben kein Einzel-GLB im Budget).
-    expect(resolvePropBinding("ruin_wall")).toEqual({ kind: "fallback" });
+    // Tris = K1-Inventar-Messung (Budget-Fahrer, .evidence/k1-inventory.json +
+    // Lane-Doku m11-render3d-propsgltf-ruinen: mauer-fragment c7e7 = 1453).
+    const expectedTris: Record<string, number> = {
+      moor_stone: 1500, moor_mushroom: 1500, moor_bush: 1500, ruin_grave: 1500, ruin_wall: 1453,
+    };
+    for (const [k, b] of Object.entries(PROP_GLB_BINDINGS)) expect(b.tris).toBe(expectedTris[k]);
+    // ruin_wall ist jetzt gebunden; ruin_fence hat weiter kein Einzel-GLB → Fallback.
+    expect(resolvePropBinding("ruin_wall")).toEqual({ kind: "glb", recipe: "ruinen-mauer-fragment", tris: 1453 });
     expect(resolvePropBinding("ruin_fence")).toEqual({ kind: "fallback" });
     expect(resolvePropBinding("unbekannt")).toEqual({ kind: "fallback" });
   });
@@ -118,13 +124,16 @@ describe("Low-Poly-Fallback (K2/K3)", () => {
     const { PropFieldGltf } = await import("../src/render3d/propsGltf");
     const field = new PropFieldGltf(48, 48);
     const status = await field.ready;
-    // Alle 4 gebundenen Rezepte + 2 Extras schlagen fehl (Route fehlt).
-    expect(status.failed.length).toBe(6);
+    // Alle 5 gebundenen Rezepte + 4 Extras schlagen fehl (Route fehlt).
+    expect(status.failed.length).toBe(9);
     expect(status.glbInstances).toBe(0);
-    // Dauerhaft-Fallback-Typen (wall/fence) zuerst, dann die gebundenen
+    // Dauerhaft-Fallback-Typen (nur noch fence), dann die gebundenen
     // Positionen auf Fallback (deterministische Reihenfolge: ungebunden → gebunden).
-    expect(status.fallback).toEqual(["ruin_fence", "ruin_wall", "moor_bush", "moor_mushroom", "moor_stone", "ruin_grave"]);
-    expect(status.fallbackInstances).toBeGreaterThan(100);
+    expect(status.fallback).toEqual(["ruin_fence", "moor_bush", "moor_mushroom", "moor_stone", "ruin_grave", "ruin_wall"]);
+    // ruin_wall läuft jetzt über die Budget-Auswahl (gebunden) — bei 404 nur die
+    // auserwählten Positionen auf Fallback; daher weniger Instanzen als zuvor
+    // (vorher ungedeckelte Low-Poly-Platzierung, siehe Lane-Doku m11-render3d-propsgltf-ruinen).
+    expect(status.fallbackInstances).toBeGreaterThan(60);
     expect(status.ready).toBe(true);
     // Feld bleibt belegt: Fallback-Meshes sind in der Gruppe (v1-Lektion).
     expect(field.group.children.length).toBeGreaterThan(2);
