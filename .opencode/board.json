@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22204,
+  "next": 22229,
   "cards": [
     {
       "id": 1,
@@ -37285,6 +37285,81 @@
       ],
       "created": "2026-11-29T18:26:04Z",
       "updated": "2026-11-29T18:26:12Z"
+    },
+    {
+      "id": 22225,
+      "title": "m11-render3d-vworld-shader-fehler K1: Probe + Vorher-JSON (Fehler-Belege präzisieren)",
+      "description": "Probe scripts/m11-vworld-shader-probe.mjs bootet die Zielszene deterministisch (Playwright, dist) und zählt GLSL-Kompilierfehler aus dem Browser-Log (Shadernamen + Zeilen). AK: Vorher-JSON mit Fehlerzahl (Erwartung 4/Boot) + Fehlerliste existiert und Inhalt ist committet (Lane-Doku).",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T18:45:12Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen (Lane m11-render3d-vworld-shader-fehler): Probe schreiben, Vorher-Lauf, JSON-Beleg."
+        },
+        {
+          "at": "2026-11-29T18:53:03Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 77e0dec4): Probe gebaut (1 Version, keine 2-Iter-Ausschoepfung), Vorher-Lauf: 2 Shader-Errors/Boot (8 ERROR-Zeilen, Wraps Lantern+Firefly), JSON in ~/games/.evidence/m11-render3d-vworld-shader-fehler/, Inhalt in Lane-Doku committet."
+        }
+      ],
+      "created": "2026-11-29T18:45:06Z",
+      "updated": "2026-11-29T18:53:03Z"
+    },
+    {
+      "id": 22226,
+      "title": "m11-render3d-vworld-shader-fehler K2: Fix vWorld-Präfix-Match (materials.ts + lights.ts)",
+      "description": "Ursache: includes('varying vec3 vWorld') matcht Präfix von 'varying vec3 vWorldW' (MOON_SIL_FRAG, eliteRim.ts) → 4 Wraps (Lantern/Firefly/Pilz/Wisp) landen auf Elite-Mondrand-Material → 'vWorld': undeclared identifier. AK: Deklarations-Check mit Grenze (Regex /\\bvarying\\s+vec3\\s+vWorld\\s*;/) an allen 4 Stellen (materials.ts Z.179, lights.ts 3×). KEINE Logikänderung an Fog/Mist/Nebel-Banden; nur Shader-Strings/Deklarationen.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T18:53:03Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Deklarations-Grenz-Regex an 4 Stellen (materials.ts Z.179 + lights.ts 3×)."
+        },
+        {
+          "at": "2026-11-29T19:06:11Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 384b84f5): LF_VWORLD_DECL_RE-Grenz-Regex an 4 Stellen, sonst nichts geändert, tsc rc=0. Beleg K3: 0 Shader-Errors/Boot nachher."
+        }
+      ],
+      "created": "2026-11-29T18:45:06Z",
+      "updated": "2026-11-29T19:06:11Z"
+    },
+    {
+      "id": 22227,
+      "title": "m11-render3d-vworld-shader-fehler K3: Nachher 0 Fehler + gepinnter Test + Shots",
+      "description": "AK: Probe nachher = 0 GLSL-Kompilierfehler je Boot (JSON); Zielszene optisch unverändert (Shots 960/1280 gegen Vorher, art-director-Blick als Note); npm test grün inkl. NEUER Test tests/render3d-shader-compile.test.ts (alle Wrap-GLSL-Strings müssen die deklarierten Identifier enthalten).",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T19:06:11Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig (Commit e1df1fd6): 0/0 Nachher-JSON, neuer Test 9/9 grün, Full-Suite 399 Dateien/4191 Tests, Shots 960+1280 gegen Vorher (Szene pixelgleich, einziger Unterschied = wiederhergestellter MOON_SIL-Mondrand-Rim)."
+        }
+      ],
+      "created": "2026-11-29T18:45:06Z",
+      "updated": "2026-11-29T19:06:11Z"
+    },
+    {
+      "id": 22228,
+      "title": "m11-render3d-vworld-shader-fehler K4: Build rc=0 + Full-Suite + Doku + .lane-done",
+      "description": "AK: npm run build rc=0, Full-Suite grün, docs/lanes/m11-vworld-shader-fehler.md mit Vorher/Nachher-Zahlen + Fehlerliste. Abnahmekriterium ist ZÄHLUNG (0), kein Wert-Tuning. Danach .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T19:06:11Z",
+          "by": "build",
+          "text": "todo → doing: K4: build rc=0 + Full-Suite grün belegt; Doku fertig — Commit + lane-done folgen."
+        },
+        {
+          "at": "2026-11-29T19:14:10Z",
+          "by": "build",
+          "text": "doing → done: K4 fertig (Commit c571f2be): Reviewer PASS, Findings behoben, Doku + .lane-done committet. Lane abgeschlossen."
+        }
+      ],
+      "created": "2026-11-29T18:45:06Z",
+      "updated": "2026-11-29T19:14:10Z"
     }
   ]
 }
