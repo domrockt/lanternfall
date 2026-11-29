@@ -34,6 +34,14 @@ Konzeptbild-Belege (K1-Pflicht, gesichtet):
 Vorder+Rück-Modus: automatisch (kein Rezept-Feld, Claude 11:20Z). pin_colors: nur zusätzlich
 (ghoul, voidcaller), nie statt der Rezeptfarbe.
 
+## K2-Endstand (alle 7 Typen, Runde 2 verbraucht): 7 ehrliche FAILs mit benanntem Werkzeug-Hebel
+Keine dritten Einreichungen (K2-Regel). Runde-2-Gewinne: Familienfarben (ghoul Grün 83,8–86,97 % Pin,
+witchling Violett+Cream, lich Violett, cultist Violett), Profil-Auge voidcaller 680/535. Verbliebene
+Kern-Defekte sind Geometrie-/Pipeline-Klassen (einseitige Kapuze, Auge unterhalb des QA-Messbereichs,
+Palette-Adaption frisst Sigil-Orange, Stipple) → Hebel oben in der Tabelle + Bittzeilen in
+`~/games/.assetforge/requests.md` (15:1xZ/15:2xZ/15:5xZ) für einen Nachfolge-Look-Pass.
+art-director-Kurzurteile ghoul/lich: je 3/5 FAIL (strenge Kalibrierung 03:40Z), Befunde oben.
+
 ## K3 Re-Derivation (Karte #20757)
 
 `scripts/m11-humanoid16-nachlauf-bake.py` (Konvention exakt wie REBIND, Gegenprobe bitidentisch:
@@ -72,14 +80,14 @@ Sammlung `k2-qa.json`):
 | lich | 20261129-135959-lich-5aaf | false (65 / 3) | — | FAIL | Runde 2: 144003-lich-341a |
 | voidcaller | 20261129-135959-voidcaller-9e55 | **true** (146 / 1217) | 0.26 | FAIL (Pin) | Runde 2: 144003-voidcaller-4e14 |
 
-Runde 2 (laufend, Belege je done-Job):
+Runde 2 (Endstand, Belege je done-Job):
 
 | Typ | Job (Runde 2) | profile_eye_ok | pin_share_pct | Gate |
 |---|---|---|---|---|
 | ghoul | 20261129-143945-ghoul-b130 | **true** (116 / 14) | **86.97** | QA-PASS, **Kurzurteil FAIL 3/5** → ehrlicher FAIL, kein Rebinding (K3). Befunde: Rezept-Robe „tattered olive robe" fehlt komplett (Konzept zeigt Nackten — FLUX ignoriert das Wort, Klasse „identity missing although recipe names it"); Einzelpixel-Speckle um Augen/Arme; Beine verschmelzen teils zum Blob. Hebel: (1) Rezept — Robe konkret+früh benennen („ragged olive-green robe, tattered hem"), (2) sheet_post-Entrauschung (Re-Post, kein Re-Forge). Bittzeile in requests.md 15:1xZ. |
 | wraith | 20261129-143945-wraith-b06f | false (0 / 0) | — | **FAIL** — zweite Einreichung erreicht, kein weiterer Versuch. Befund: Auge bleibt unsichtbar; benannter Werkzeug-Hebel: QA-Messwert prüft „oberes Kopfdrittel" — beim wraith sitzt das Auge in der Kapuzenöffnung unterhalb davon; ein Hebel „Augenhöhe/Öffnung im oberen Kopfdrittel erzwingen" wäre smithy-seitig zu prüfen. Bittzeile in ~/games/.assetforge/requests.md 15:1xZ erledigt. |
-| cultist | 20261129-144432-cultist-6489 | — | — | in Queue |
-| banshee | 20261129-144432-banshee-aa81 | — | — | in Queue |
+| cultist | 20261129-144432-cultist-6489 | null → **Vision: FAIL** (`_profile_heads.png` + 2x-zoom der Kontaktreihen R2/R6: R2 komplett geschlossene Kapuze in allen Frames, R6 nur kleines Cream-Gesichtsfragment UNTEN am Kopf ohne lesbare Auge; dark 0 / glow 95–210) | — | **FAIL** — zweite Einreichung erreicht. Runde-2-Wording halbwirksam: dir6 hat jetzt ein Gesichtsfenster, dir2 weiterhin zu, Auge nie lesbar. Hebel: Kapuzenöffnung beidseitig + Auge in Augenhöhe (3D-Geometrie, smithy-seitig zu prüfen — Wortlaut allein reicht nicht, 2 Runden belegt). Bittzeile requests.md folgt. |
+| banshee | 20261129-144432-banshee-aa81 | null → **Vision: FAIL** (`_profile_heads.png` + 2x-zoom: beide Seitenreihen ohne Auge; dark_median 1253/1147 = grau-grünes Haar + Schattierung, NICHT Auge — Messwert-Missbrauch belegt) | — | **FAIL** — zweite Einreichung erreicht. Pale-Haube beidseitig geschlossen, Haar sitzt (Runde-2-Fix wirkte). Hebel: Gesichtsfenster in der Haube („face opening visible from pure side profile") — smithy-seitig. Bittzeile requests.md folgt. |
 | witchling | 20261129-144003-witchling-034c | null → **Vision: FAIL** (`_profile_heads.png` gesichtet: alle 8 Profil-Köpfe ohne Auge, nur heller Randfleck unten; `profile_eye_note`: kein Automatik-Urteil) | — | **FAIL** — zweite Einreichung erreicht. **Ok: Familienfarbe endlich korrekt** (hell Violett + Cream-Trim statt Slate-Blau, Kontaktbogen belegt), Augen in Front-Reihen groß/lesbar, Silhouette ok. Restproblem: reine Seitenreihen (R2/R4) weiterhin ohne Auge. Hebel: Gesichtsfenster so, dass das Auge auch in der 90°-Seite sichtbar bleibt („eye visible from pure side profile") — smithy-seitig zu prüfen; Vision-Pflicht des neuen QA (profile_eye_ok=null) bitte in den Worker: das _profile_heads.png-Urteil ist jetzt manueller Schritt. Bittzeile requests.md folgt. |
 | lich | 20261129-144003-lich-341a | **true** (72 / 38) | — | QA-PASS, **Kurzurteil FAIL 3/5** → ehrlicher FAIL, kein Rebinding (K3). Befunde: Profil-Auge in reinen Seitenreihen visuell unlesbar (dir2 nur Schädel-Splitter mit dunklem Randpunkt — die QA-38px messen vermutlich nur ihn; dir6 f0 gar kein Auge); Stipple-Punkte auf Kapuze/Robe/Krone. Ok: Violett-Rampe, chunky goldene Krone, Silhouette+Walk. Hebel: (1) Rezept — „skull protrudes prominently from hood, one large glowing eye visible from the side", (2) sheet_post-Entrauschung. Bittzeile in requests.md 15:1xZ. |
 | voidcaller | 20261129-144003-voidcaller-4e14 | **true** (680 / 535 — bester Wert aller 7) | **0.44** | **FAIL (Pin)** — zweite Einreichung erreicht. Profil-Auge hervorragend gelöst, aber Sigil-Orange wieder weg (0,44 % < 3 trotz „LARGE … quarter of the chest" + pin_colors). Hebel (smithy-seitig): Sigil als eigenes emissives Material/Pin-Region mit Größen-Gate rendern — Rezept-Wortlaut allein zieht die Palette-Adaption nicht. Bittzeile requests.md folgt. |
