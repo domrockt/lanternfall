@@ -15,10 +15,10 @@
     { "name": "augeGrossRechts", "shape": "box", "sizeM": [0.1, 0.12, 0.06], "offsetM": [0.16, 1.38, 0.3], "colorRole": "hotRed (Auge gross rechts, emissive)" },
     { "name": "augeKleinLinks", "shape": "box", "sizeM": [0.06, 0.06, 0.05], "offsetM": [-0.27, 1.22, 0.28], "colorRole": "crimson (Auge klein links versetzt, emissive — asymmetrische Augen = unheimlich)" },
     { "name": "augeKleinRechts", "shape": "box", "sizeM": [0.06, 0.06, 0.05], "offsetM": [0.27, 1.22, 0.28], "colorRole": "crimson (Auge klein rechts versetzt, emissive)" },
-    { "name": "rankeVornLinks", "shape": "cylinder", "sizeM": [0.09, 0.42, 0.09], "offsetM": [-0.2, 1.0, 0.14], "colorRole": "night (Ranke vorn links, haengt — Unterende y 0.79, schwebt)" },
-    { "name": "rankeVornRechts", "shape": "cylinder", "sizeM": [0.09, 0.34, 0.09], "offsetM": [0.2, 1.02, 0.14], "colorRole": "night (Ranke vorn rechts, kuerzer — ungleiche Ranken)" },
-    { "name": "rankeHintenLinks", "shape": "cylinder", "sizeM": [0.09, 0.38, 0.09], "offsetM": [-0.18, 0.98, -0.14], "colorRole": "nightMid (Ranke hinten links)" },
-    { "name": "rankeHintenRechts", "shape": "cylinder", "sizeM": [0.09, 0.46, 0.09], "offsetM": [0.18, 0.96, -0.14], "colorRole": "nightMid (Ranke hinten rechts, laengst — Unterende y 0.73, kein Bodenkontakt)" }
+    { "name": "rankeVornLinks", "shape": "cylinder", "sizeM": [0.09, 0.5, 0.09], "offsetM": [-0.2, 0.87, 0.32], "colorRole": "night (Ranke vorn links, haengt VOR der Masse-Front — Unterende y 0.62)" },
+    { "name": "rankeVornRechts", "shape": "cylinder", "sizeM": [0.09, 0.45, 0.09], "offsetM": [0.2, 0.875, 0.32], "colorRole": "night (Ranke vorn rechts, kuerzer — Unterende y 0.65)" },
+    { "name": "rankeHintenLinks", "shape": "cylinder", "sizeM": [0.09, 0.48, 0.09], "offsetM": [-0.18, 0.84, -0.14], "colorRole": "nightMid (Ranke hinten links — Unterende y 0.6)" },
+    { "name": "rankeHintenRechts", "shape": "cylinder", "sizeM": [0.09, 0.52, 0.09], "offsetM": [0.18, 0.81, -0.14], "colorRole": "nightMid (Ranke hinten rechts, laengst — Unterende y 0.55, kein Bodenkontakt)" }
   ],
   "animation": {
     "kind": "procHover",
@@ -36,5 +36,5 @@
       "rankeHintenRechts": 270
     }
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 6 Boxen x 12 = 72, 4 Zylinder (6 Seg) x 24 = 96 → 168 <= Budget 200 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightSlate/nightMid/night/hotRed/crimson); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM 1.35 = Hover-Flughoehe (+42 % vs. wisp 0.95; tier 4, radius 10 vs. 6), castsShadow daran gekoppelt (> SHADOW_HEIGHT_M 0.7): Schatten-Ellipse kleiner als Blob/Wolf aber groesser als wisp (Masse). Kein Part beruehrt den Boden (tiefste Ranke y 0.73 > 0.25). Umriss unklar gehalten: zwei versetzte dunkle Massen + 4 ungleiche hängende Ranken, keine Kanten/Details — nur die 4 rot-glühenden Augen lesen. Unterscheidung zum wisp (gleiche Klasse): groesser, dunkel (keine warme Rolle), 4 statt 2 Augen in hotRed/crimson statt glow, Ranken statt Schweif-Wisps."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 6 Boxen x 12 = 72, 4 Zylinder (6 Seg) x 24 = 96 → 168 <= Budget 200 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightSlate/nightMid/night/hotRed/crimson); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM 1.35 = Hover-Flughoehe (+42 % vs. wisp 0.95; tier 4, radius 10 vs. 6), castsShadow daran gekoppelt (> SHADOW_HEIGHT_M 0.7): Schatten-Ellipse kleiner als Blob/Wolf aber groesser als wisp (Masse). Kein Part beruehrt den Boden (tiefste Ranke, Unterende y 0.55 > 0.25). Korrektur art-director Runde 6 (29.11.): Ranken verlaengert/gesenkt — Unterende y 0.55-0.65 (0.40-0.50 m unter der Masse-Unterkante 1.05), vordere Ranken auf z 0.32 VOR die Masse-Front (0.28) gehaengt, damit die Kennung '4 hängende Ranken' aus dem Front-oben-Blick robust lesbar bleibt; Tri-Budget unberuehrt. Umriss unklar gehalten: zwei versetzte dunkle Massen + 4 ungleiche hängende Ranken, keine Kanten/Details — nur die 4 rot-glühenden Augen lesen. Unterscheidung zum wisp (gleiche Klasse): groesser, dunkel (keine warme Rolle), 4 statt 2 Augen in hotRed/crimson statt glow, Ranken statt Schweif-Wisps."
 }
