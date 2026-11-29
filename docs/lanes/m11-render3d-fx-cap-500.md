@@ -44,7 +44,35 @@ Lesbarkeitsgewinn. Genau hier setzen LOD + nutzungs-Cap an (K2).
 
 ## K2 — Cap/LOD (Implementierung)
 
-*(folgt)*
+`src/render3d/fx.ts` (nur diese Datei, keine Balance-Aenderung):
+- **Entfernungs-LOD** für Billboard-Glows: zwischen `FX_LOD.nearM` (9 m) und
+  `FX_LOD.farM` (18 m) linear ausblenden, jenseits von `farM` Instanz
+  entfallen (Slot bleibt aktiv und altert weiter).
+- **Nutzungs-Cap**: `FX_CAP_DEFAULT` (quads 64 von Kapazitaet 128, rings 12
+  von 16) als harte Grenze GERENDERTER Instanzen. Ueber dem Cap entfaellt der
+  fernste zuerst — deterministisch ueber Distanzbaender (`lodBandM` 2 m),
+  innerhalb eines Bands Slot-Index-Reihenfolge. Kein RNG, keine Allokation
+  (Band-Zaehler als Konstruktor-`Int32Array`, Struktur-Guard des K4-Tests
+  bleibt gruen).
+- Ringe bewusst OHNE Distanz-LOD (Boss-/Level-Up-Signale), nur Cap.
+- Ohne Kamera (`update(dt)`) kein LOD, Cap nach Slot-Index (Tests/Probe).
+- Konfigurierbar via `FxLayerOptions` (capQuads/capRings/lodNearM/lodFarM).
+- Metrik-Vertrag: `liveQuads`/`liveRings` zaehlen weiter ALLE aktiven Slots
+  (K1-Lane-Vertrag, alte Tests unverhalten gruen); neu `renderedQuads`/
+  `renderedRings` (Instanzen) + `lodSkippedQuads`/`capSkippedQuads`/
+  `capSkippedRings`.
+
+Tests `tests/render3d-fx-cap.test.ts` (10 Pins): Cap deterministisch
+(bit-identische Instanz-Arrays ueber zwei frische Layer), Reihenfolge stabil
+(update mit dt=0 bit-identisch), ueber dem Cap bleiben genau die naechsten
+(fernste entfallen), LOD-Fenster blendet ab / jenseits farM kein Render,
+Options-Override, Ring-Cap, Klemmen degenerierter Optionen, Kapazitaet-Identitaet.
+`npx vitest run` fuer fx-cap + fx-layer + weapon-vfx: **42/42 gruen**.
+
+Vor dem Commit `npm test` (voll): **3581/3582 gruen** — der eine Fail
+(`tests/bog-rat-toad-proc.test.ts`, Toad-Dreiecksbudget 180 > 156) ist
+**vorexistent** (auf dem Ausgangs-Commit via `git stash` verifiziert rot,
+fremder Bereich proc-anim/Assets, nicht diese Lane). `npm run build` gruen.
 
 ## K3 — Nachher-Messung
 

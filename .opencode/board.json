@@ -30162,19 +30162,31 @@
       "id": 19079,
       "title": "m11-render3d-fx-cap-500 K1: Chaos-Messlauf (Quad-/Ring-Nutzung + Draw-Kosten, JSON)",
       "description": "Probe scripts/m11-fx-cap-probe.mjs auf dem echten render3d-Entry (?sim=bind&probe=1): Minute-25-Chaos-Ereignislast am Vertragsrand des echten Fx-Rings (HIT/DEATH deterministisch um den Spieler, 500-Gegner-Dichte). Misst je Frame liveQuads/liveRings, dropped, consumed/s, Draw-Calls/Triangles-Delta (FX an vs. aus), fxJsMs. JSON nach ~/games/.evidence/m11-render3d-fx-cap-500/. Akzeptanz: rc=0, JSON mit Vorher-Werten, Renderer-String != SwiftShader.",
-      "column": "doing",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T09:51:14Z",
+          "by": "build",
+          "text": "doing → review: K1 Chaos-Messlauf: Probe rc=0/pass=true (Renderer Mesa Intel RPL-S, 0 JS-Fehler), Vorher-JSON ~/games/.evidence/m11-render3d-fx-cap-500/fx-cap-before.json — liveQuads 128/128 gesaettigt, consumed 2408/s, FX-Delta 2 DC/258 Tris. Commit 55db80e6."
+        }
+      ],
       "created": "2026-11-29T09:46:44Z",
-      "updated": "2026-11-29T09:46:44Z"
+      "updated": "2026-11-29T09:51:14Z"
     },
     {
       "id": 19080,
       "title": "m11-render3d-fx-cap-500 K2: Cap/LOD in fx.ts (fern duennen, harte konfigurierbare Grenzen, deterministisch)",
       "description": "Entfernungs-LOD (ferne Quads/Ringe zuerst duennen, Schwellen konfigurierbar via FxLayerOptions) + Nutzungs-Cap (harte Obergrenze lebender Instanzen, ueber Cap: fernste zuerst, deterministisch ohne RNG/Alloc, Reihenfolge stabil). tests/render3d-fx-cap.test.ts mit >= 3 Pins (Cap deterministisch bitgleich bei 2 Laeufen, Reihenfolge stabil, LOD-Abstand greift, Options-Override). Keine Balance-Aenderung, nur src/render3d/fx.ts.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:51:14Z",
+          "by": "build",
+          "text": "backlog → doing: Implementierung Entfernungs-LOD + Nutzungs-Cap in src/render3d/fx.ts (Datei-Claim dieser Lane)."
+        }
+      ],
       "created": "2026-11-29T09:46:44Z",
-      "updated": "2026-11-29T09:46:44Z"
+      "updated": "2026-11-29T09:51:14Z"
     },
     {
       "id": 19081,

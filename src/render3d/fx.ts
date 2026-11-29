@@ -46,6 +46,15 @@
  * instanziiert die Ebene nach dem Sim-Bind (`new FxLayer(scene, ring)`),
  * ruft `fx.update(dt, camera)` im Frame und hält `levelUpAnchor` aktuell.
  * Diese Lane fasst main.ts NICHT an (fremder Claim m11-render3d-hud-bind).
+ *
+ * Cap/LOD (Lane m11-render3d-fx-cap-500, K2): im 500er-Chaos ist die
+ * Billboard-Gruppe zu 100 % gesaettigt (K1-Befund, docs/lanes/
+ * m11-render3d-fx-cap-500.md) — Billboard-Glows tragen deshalb einen
+ * Entfernungs-LOD (Ausblenden lodNearM..lodFarM, Drop jenseits lodFarM) und
+ * ein harta konfigurierbares Nutzungs-Cap (fernste zuerst, deterministisch
+ * ueber Distanzbaender; siehe FX_LOD/FX_CAP_DEFAULT). Ringe nur Cap, kein
+ * LOD. Metrik: `renderedQuads`/`renderedRings` = gerenderte Instanzen,
+ * `liveQuads`/`liveRings` bleibt aktive Slots (Vertrag K1-Lane).
  */
 import * as THREE from "three";
 import { PAL } from "../palette";
@@ -114,6 +123,38 @@ export const FX_RING = {
 } as const;
 
 /**
+ * Distanz-LOD + Nutzungs-Cap (Lane m11-render3d-fx-cap-500, K2): die Effekt-
+ * Ebene darf im 500er-Chaos (Minute-25-Dichte) nicht ungebremst wachsen —
+ * die Billboard-Gruppe ist im Chaos zu 100 % gesaettigt (K1-Befund:
+ * liveQuads 128/128, Haelfte der Glows 12–40 m fern, Overdraw ohne
+ * Lesbarkeitsgewinn). Staffelung:
+ * - **LOD:** Billboard-Glows zwischen `lodNearM` und `lodFarM` blenden
+ *   linear aus, jenseits von `lodFarM` werden sie gar nicht mehr gerendert
+ *   (Slot bleibt aktiv und altert weiter — nur die INSTANZ entfaellt).
+ * - **Cap:** `capQuads`/`capRings` sind harte Obergrenzen GERENDERTER
+ *   Instanzen. Ueber dem Cap werden die fernsten zuerst nicht gerendert —
+ *   deterministisch ueber Distanzbaender (Breite `lodBandM`), innerhalb
+ *   eines Bands in Slot-Index-Reihenfolge (stabil, kein RNG, keine
+ *   Sortier-Allokation).
+ * - Ohne Kamera (`update(dt)` ohne camera, Tests/Probe-Registrierung) gilt
+ *   kein LOD (alle Distanzen 0), das Cap greift nach Slot-Index.
+ * Ringe bewusst OHNE Distanz-LOD: Boss-/Level-Up-Ringe sind seltene,
+ * spielrelevante Signale; das Ring-Cap greift erst im Extremfall.
+ */
+export const FX_LOD = {
+  nearM: 9,
+  farM: 18,
+  bandM: 2,
+  maxBands: 64,
+} as const;
+
+/** Standard-Nutzungs-Caps (gerenderte Instanzen; konfigurierbar je Option). */
+export const FX_CAP_DEFAULT = {
+  quads: 64,
+  rings: 12,
+} as const;
+
+/**
  * Hit-Größenwachstum: Größe += min(hitSizeMaxGain, Schaden · hitSizePerDamage)
  * (getrennte Hebel statt gemischter Einheiten — reviewer Nit 6).
  */
@@ -179,6 +220,8 @@ export interface FxQuadSlot {
   effIntensity: number;
   /** Deterministischer Phasen-Seed (aus dem Ereignis-Slot abgeleitet). */
   seed: number;
+  /** Quadratische XZ-Distanz zur Kamera im letzten update (Cap/LOD, K2). */
+  dist2: number;
 }
 
 /** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
@@ -206,6 +249,15 @@ export interface FxLayerOptions {
    * das Objekt je Frame; ohne Option liegt der Ring am Ursprung.
    */
   levelUpAnchor?: { x: number; z: number };
+  /**
+   * Nutzungs-Cap/LOD (Lane m11-render3d-fx-cap-500): Obergrenzen gerendeter
+   * Instanzen + LOD-Schwellen (Meter). Defaults: FX_CAP_DEFAULT / FX_LOD.
+   * Nur Hebel für Probe/Verify — die Spiellogik liest sie nie.
+   */
+  capQuads?: number;
+  capRings?: number;
+  lodNearM?: number;
+  lodFarM?: number;
 }
 
 /** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
@@ -216,9 +268,17 @@ export interface FxMetrics {
   droppedQuads: number;
   /** Ring-Slots, die durch Überlauf verworfen wurden. */
   droppedRings: number;
-  /** Lebende Effekte im letzten `update`. */
+  /** Lebende Effekte im letzten `update` (aktive Slots — vor Cap/LOD). */
   liveQuads: number;
   liveRings: number;
+  /** GERENDERETE Instanzen im letzten `update` (nach LOD + Cap, K2). */
+  renderedQuads: number;
+  renderedRings: number;
+  /** Instanzen, die im letzten `update` wegen Distanz-LOD entfielen. */
+  lodSkippedQuads: number;
+  /** Instanzen, die im letzten `update` wegen des Nutzungs-Caps entfielen. */
+  capSkippedQuads: number;
+  capSkippedRings: number;
 }
 
 /* --- Shader: Billboard-Glows (eine Attribut-Gruppe = ein Draw-Call) --- */
@@ -389,6 +449,11 @@ export class FxLayer implements SimEventHandler {
     droppedRings: 0,
     liveQuads: 0,
     liveRings: 0,
+    renderedQuads: 0,
+    renderedRings: 0,
+    lodSkippedQuads: 0,
+    capSkippedQuads: 0,
+    capSkippedRings: 0,
   };
 
   /** Feste Slot-Objekte (Inspektion für Probe/Test — nie neu angelegt). */
@@ -397,6 +462,18 @@ export class FxLayer implements SimEventHandler {
 
   private readonly ring: SimEventRing;
   private readonly levelUpAnchor: { x: number; z: number } | null;
+
+  // Cap/LOD-Konfiguration (K2, Defaults FX_CAP_DEFAULT/FX_LOD) + Zustand:
+  private readonly capQuads: number;
+  private readonly capRings: number;
+  private readonly lodNearM: number;
+  private readonly lodFarM: number;
+  private readonly bandCount: number;
+  /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
+  private readonly bandCounts: Int32Array;
+  /** Kameraposition des letzten update (XZ-Distanz fuer LOD/Cap). */
+  private readonly camPos = new THREE.Vector3();
+  private hasCam = false;
 
   private readonly quadMesh: ReturnType<typeof buildQuadMesh>;
   private readonly ringMesh: ReturnType<typeof buildRingMesh>;
@@ -411,6 +488,12 @@ export class FxLayer implements SimEventHandler {
   constructor(scene: THREE.Scene, ring: SimEventRing, options: FxLayerOptions = {}) {
     this.ring = ring;
     this.levelUpAnchor = options.levelUpAnchor ?? null;
+    this.capQuads = Math.max(1, Math.min(FX_QUAD_CAPACITY, options.capQuads ?? FX_CAP_DEFAULT.quads));
+    this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
+    this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
+    this.lodFarM = Math.max(this.lodNearM, options.lodFarM ?? FX_LOD.farM);
+    this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
+    this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
     this.ringMesh = buildRingMesh(FX_RING_CAPACITY);
     this.group.add(this.quadMesh.mesh, this.ringMesh.mesh);
@@ -419,7 +502,7 @@ export class FxLayer implements SimEventHandler {
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
       quads[i] = {
         active: false, kind: -1, x: 0, groundY: 0, z: 0, height: 0,
-        size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
+        size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0, dist2: 0,
       };
     }
     this.quads = quads;
@@ -575,6 +658,11 @@ export class FxLayer implements SimEventHandler {
       this.camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
       (this.quadMesh.uniforms.uCamRight.value as THREE.Vector3).copy(this.camRight);
       (this.quadMesh.uniforms.uCamUp.value as THREE.Vector3).copy(this.camUp);
+      // Cap/LOD (K2): Kameraposition des Frames (XZ-Distanz zur Staffelung).
+      this.camPos.copy(camera.position);
+      this.hasCam = true;
+    } else {
+      this.hasCam = false;
     }
     this.quadMesh.uniforms.uTime.value = this.time;
     this.ringMesh.uniforms.uTime.value = this.time;
@@ -583,13 +671,32 @@ export class FxLayer implements SimEventHandler {
     this.updateRings(dt);
   }
 
-  /** Billboard-Slots altern + Instanzattribute schreiben (allokationsfrei). */
+  /**
+   * Billboard-Slots altern + Instanzattribute schreiben (allokationsfrei).
+   * K2-Staffelung in drei Pässen (kein Sortieren, keine Allokation):
+   * 1. altern + Distanz-Klassifikation (LOD-Fall zählt, Baender zaehlen),
+   * 2. Cap-Grenze deterministisch finden (fernste Baender zuerst entfallen),
+   * 3. Instanzattribute in Slot-Index-Reihenfolge schreiben (Reihenfolge
+   *    stabil — innerhalb eines Bands entscheidet der Slot-Index).
+   * `liveQuads` zählt weiter ALLE aktiven Slots (Vertrag der K1-Lane);
+   * `renderedQuads` zählt die tatsächlich geschriebenen Instanzen.
+   */
   private updateQuads(dt: number): void {
     const { pos, col, meta, geo } = this.quadMesh;
     const posArr = pos.array as Float32Array;
     const colArr = col.array as Float32Array;
     const metaArr = meta.array as Float32Array;
-    let live = 0;
+    const hasCam = this.hasCam;
+    const nearM = this.lodNearM;
+    const farM = this.lodFarM;
+    const far2 = farM * farM;
+    const bandCount = this.bandCount;
+    const bandW = FX_LOD.bandM;
+    const bands = this.bandCounts;
+    bands.fill(0);
+    let lodSkipped = 0;
+    let activeCount = 0;
+    // Pass 1: altern + Klassifikation (noch kein Schreiben).
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
       const s = this.quads[i];
       if (!s.active) continue;
@@ -597,6 +704,51 @@ export class FxLayer implements SimEventHandler {
       if (s.age >= s.ttl) {
         s.active = false;
         continue;
+      }
+      activeCount++;
+      if (hasCam) {
+        const dx = s.x - this.camPos.x;
+        const dz = s.z - this.camPos.z;
+        const d2 = dx * dx + dz * dz;
+        s.dist2 = d2;
+        if (d2 > far2) {
+          lodSkipped++; // fern: Instanz entfällt, Slot altert weiter
+          continue;
+        }
+        bands[Math.min((Math.sqrt(d2) / bandW) | 0, bandCount - 1)]++;
+      } else {
+        s.dist2 = 0;
+        bands[0]++;
+      }
+    }
+    // Pass 2: Cap-Grenze (Band) deterministisch bestimmen.
+    let boundary = -1;
+    let allowance = 0;
+    if (activeCount - lodSkipped > this.capQuads) {
+      let acc = 0;
+      for (let b = 0; b < bandCount; b++) {
+        acc += bands[b];
+        if (acc >= this.capQuads) {
+          boundary = b;
+          allowance = this.capQuads - (acc - bands[b]);
+          break;
+        }
+      }
+    }
+    // Pass 3: Instanzattribute schreiben (Slot-Index-Reihenfolge = stabil).
+    let live = 0;
+    let capSkipped = 0;
+    for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
+      const s = this.quads[i];
+      if (!s.active) continue;
+      if (hasCam && s.dist2 > far2) continue;
+      if (boundary >= 0) {
+        const band = hasCam ? Math.min((Math.sqrt(s.dist2) / bandW) | 0, bandCount - 1) : 0;
+        if (band > boundary || (band === boundary && allowance <= 0)) {
+          capSkipped++;
+          continue;
+        }
+        if (band === boundary) allowance--;
       }
       const age01 = s.age / s.ttl;
       // CHEST: Phasen-Hebel aus der Sim (chestGlowPhase, 0..1 über die
@@ -615,6 +767,14 @@ export class FxLayer implements SimEventHandler {
         intensity *= Math.sqrt(1.0 - age01);
       } else {
         intensity *= 1.0 - age01 * age01; // Treffer: blitzhaft, kurzer Nachglow
+      }
+      // Distanz-LOD (K2): zwischen nearM und farM linear ausblenden, jenseits
+      // von farM ist die Instanz bereits im Pass 1/3 gefiltert.
+      if (hasCam) {
+        const d = Math.sqrt(s.dist2);
+        if (d > nearM) {
+          intensity *= 1.0 - Math.min(1.0, (d - nearM) / (farM - nearM));
+        }
       }
       s.effIntensity = intensity;
       const o = live * 4;
@@ -637,16 +797,22 @@ export class FxLayer implements SimEventHandler {
       col.needsUpdate = true;
       meta.needsUpdate = true;
     }
-    this.metrics.liveQuads = live;
+    this.metrics.liveQuads = activeCount;
+    this.metrics.renderedQuads = live;
+    this.metrics.lodSkippedQuads = lodSkipped;
+    this.metrics.capSkippedQuads = capSkipped;
   }
 
-  /** Ring-Slots altern + Instanzattribute schreiben (allokationsfrei). */
+  /** Ring-Slots altern + Instanzattribute schreiben (allokationsfrei).
+   * K2: Ring-Cap (harte Grenze gerendeter Ringe, Slot-Index-Reihenfolge) —
+   * bewusst KEIN Distanz-LOD: Boss-/Level-Up-Ringe sind seltene, spiel-
+   * relevante Signale (FX_LOD-Doku). */
   private updateRings(dt: number): void {
     const { pos, col, meta, geo } = this.ringMesh;
     const posArr = pos.array as Float32Array;
     const colArr = col.array as Float32Array;
     const metaArr = meta.array as Float32Array;
-    let live = 0;
+    let activeCount = 0;
     for (let i = 0; i < FX_RING_CAPACITY; i++) {
       const s = this.rings[i];
       if (!s.active) continue;
@@ -654,6 +820,22 @@ export class FxLayer implements SimEventHandler {
       if (s.age >= s.ttl) {
         s.active = false;
         continue;
+      }
+      activeCount++;
+    }
+    // Ring-Cap: ueber der Grenze entfaellt das aelteste Ende (Slot-Index).
+    let allowance = activeCount > this.capRings ? this.capRings : -1;
+    let live = 0;
+    let capSkipped = 0;
+    for (let i = 0; i < FX_RING_CAPACITY; i++) {
+      const s = this.rings[i];
+      if (!s.active) continue;
+      if (allowance >= 0) {
+        if (allowance === 0) {
+          capSkipped++;
+          continue;
+        }
+        allowance--;
       }
       const age01 = s.age / s.ttl;
       const maxR = s.kind === SIM_EVENT.BOSS ? FX_RING.bossMax : FX_RING.levelUpMax;
@@ -681,6 +863,8 @@ export class FxLayer implements SimEventHandler {
       col.needsUpdate = true;
       meta.needsUpdate = true;
     }
-    this.metrics.liveRings = live;
+    this.metrics.liveRings = activeCount;
+    this.metrics.renderedRings = live;
+    this.metrics.capSkippedRings = capSkipped;
   }
 }
