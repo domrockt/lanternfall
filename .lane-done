@@ -1,0 +1,22 @@
+Lane m11-sim-boss-chest-port abgeschlossen (Versuch 2, 2026-11-29).
+
+Ergebnis: Boss-Timing und Truhe/XP-Sequenz als deterministische Sim-Module nach src/sim/ portiert.
+- K1 #16146: src/sim/systems-boss.ts (NEU) — bossSpawnSchedule (Bosse 0-4 ab (i+1)*300 s, Endboss 1800 s),
+  stepBossAgentTiming (op-für-op BossSystem.update-Timing-Block), bossSpeedFor, stepPendingTimers.
+- K2 #16147: src/sim/systems-chest.ts (NEU) — stepChestOpenings (Welt-Sequenz op-für-op ChestSystem.updateOpenings,
+  chest-reveal.ts nur gelesen/SSOT-Re-Exports), spawnBossChest (fairChestSpawn + ChestDirectorSoA),
+  GemDirectorSoA + rollGemSize/mergeGemValues/magnetRadiusFor/gemSizesForDeath (op-für-op PickupSystem/Run.collectKills).
+- K3 #16148: tests/sim-boss-chest-port.test.ts (17 Tests) — Determinismus 3 Seeds x 2 Reps bitgleich,
+  Spawn-Marken exakt 300/600 s, Baseline-Tor docs/baselines/m11-v1-fullrun-guard.json
+  (300/600/900/1200/1500/1800, chestsDropped 6 = bossesDefeated), Import-Guard phaser/three.
+- K4 #16149: Parität je Schnitt bitgleich gegen Inline-v1-Referenzkopien (Boss-Timing 2000, Tempo 500,
+  Pending 500, Öffnungs-Sequenz 300, XP-Gems 40 Runden, Merge/Roll je 1500 Fälle).
+  Beleg: ~/games/.evidence/m11-sim-boss-chest-port/parity-verdict.json.
+
+Tore: tsc rc=0; npm run build rc=0; npm test 269 Dateien / 2881 Tests 0 fail (1 Ressourcen-Flake in
+tests/sim-parity-guard.test.ts unter 269-Worker-Last, isolat + Skript grün — Lane-Doku Punkt 6).
+Reviewer: PASS (Op-für-op bestätigt, keine belegten Dateien angefasst; Kommentar-Notes umgesetzt,
+Commit 4c966d97). Board #16146-#16149 done. Ein Commit je Karte (Präfix M6-m11-sim-boss-chest-port).
+
+Offen (nicht diese Lane): Run.ts-Bindung der neuen Schritte (Run.ts nicht im Claim) — siehe
+docs/lanes/m11-sim-boss-chest-port.md, Punkt 4 / Bindungsbedarf.
