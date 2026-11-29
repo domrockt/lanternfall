@@ -104,3 +104,17 @@ SwiftShader-Invalidierung. Belege in `~/games/.evidence/m11-render3d-pilz-punktl
 Alle Läufe `pass: true`, Renderer durchweg `Mesa Intel(R) Graphics (RPL-S)`
 (gültig, kein SwiftShader). Perf-Sentinel: Draw-Calls 9 → 9 (Δ 0), p95
 0.3 → 0.4 ms (JS update+render) — im Rauschen, kein Regressions-Signal.
+
+## Karte 4 — Test + Abnahme-Shots
+
+`tests/render3d-pilz-punktlicht.test.ts` (12 Tests, grün): Pins auf
+PILZ_LIGHT_COUNT = 3 (Anzahl-Budget), Radius 5.0 < Glühwürmchen-Radius
+(kein Überstrahlen), türkis 0x3fd0c9, PILZ_GLSL-Source (3 Slots, Gain 1.1),
+clusterPilzPositions (Zell-Clustering, deterministisch bitgleich bei gleichem
+Input), isPilzMesh (Fallback + GLB-Pfad, Abweisung ohne Emissive), LightsRig
+(genau 3 Lichter, castShadow aus, Bindung an die nächsten Cluster, ferne
+Cluster Intensität 0, Determinismus über 2 Rig-Instanzen).
+
+Abnahme-Shots (git, `shots/abnahme/`): `m11-pilz-punktlicht-vorher-nah.png`
+(Baseline), `m11-pilz-punktlicht-nah.png`, `m11-pilz-punktlicht-boden.png`.
+Art-director-Abnahme: siehe Board-Notiz zu #21274.
