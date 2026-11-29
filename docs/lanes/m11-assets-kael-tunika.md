@@ -24,6 +24,13 @@ Hinweis px: Worker rendert Zellhöhe nach Modellgröße (70fc: 282 px/Zelle, bis
 Rezept-px 512 bleibt als Vorgabe im Rezept; Auflösung war laut Dom nicht der Mangel.
 
 ## K3 — Kontaktbogen + art-director (#20837, in Arbeit)
+- Runde 1 (Job 81eb): **FAIL 2.7/5** — Zack-Keil am Tunikasaum (Side-Frames 2-4, 4×-Streifen
+  `~/games/.evidence/m11-assets-kael-tunika/kael-81eb-side-row-alle8-4x.png`); Farben 4, Identität 4.
+- Korrektur-Hebel (Rezept, kein identischer Re-Submit): Tunika knee-length → **hip-length**, Saum
+  "even and straight like a stiff garment", "stiff solid garment shape" statt "thick fabric folds";
+  `cleanup: rebuild` beibehalten. Re-Forge 20261129-154441-kael-e173 (1611 Z).
+- Runde 2 (Job e173): eigener 4×-Check aller 8 Side-Frames sauber (`…/kael-e173-side-row-alle8-4x.png`);
+  Kontaktbogen neu gebaut. art-director-Urteil ausstehend.
 - Skript: `scripts/m11-kael-tunika-kontaktbogen.py` (4 Ansichten + 2 Laufstreifen, 2× nearest).
 - Ziel: `shots/abnahme/m11-kael-tunika-kontaktbogen.png`, art-director ≥ 4/5.
 
