@@ -2,11 +2,18 @@
  * Post-Pipeline für den HD-2D-Spike (Leitfaden §5.3 / §10).
  *
  * Pipeline pro Frame:
- *   Szene → Low-Res-RT (640×360, Nearest)
+ *   Szene → Low-Res-RT (Nearest)
  *   → Bright-Pass (1/4 Auflösung) → Blur H → Blur V   (Bloom, nur helle/Emissive-Pixel)
- *   → Composite auf den Canvas: Szene + Bloom + Tiefenunschärfe (Tilt-Shift, 1 Pass,
- *     halbe Bandauflösung wäre Mobile-Variante — hier 1 Pass in Low-Res)
+ *   → DoF-Pass (m11-render3d-dof): Szene → Blur H → Blur V in eigenes RT mit halber Höhe
+ *     (FIX 3 aus m11-proto-device-r2: DoF-Target auf halbe Höhe spart Fill + Speicher)
+ *   → Composite auf den Canvas: Szene + Bloom + Tiefenunschärfe
  * Ganzzahlige Hochskalierung passiert per CSS (image-rendering: pixelated, main.ts).
+ *
+ * DoF (Leitfaden §10, Stufe „hoch"): HD-2D-Tilt-Shift — oberer und unterer Bildrand
+ * weich, Fokus auf der Bildmitte (Spieler), Kern scharf (Diorama-Look, Octopath-artig).
+ * Stärke bewusst klein; UI/HUD ist DOM-Overlay und läuft NICHT durch den Post-Pass.
+ * Schalter: Query-Param `?dof=0` (Vorher/Nachher) — Default an. Code-Konstante:
+ * DOF_DEFAULT_ON; zur Laufzeit setDofEnabled() (Qualitätsstufen §10).
  *
  * Hinweis Spike: der Bright-Pist-Threshold approximiert die Emissive-Maske
  * (Laternenweiß, Glut, Magie). Echte Emissive-Channel kommen mit den
@@ -15,6 +22,20 @@
 import * as THREE from "three";
 
 const BLOOM_SCALE = 0.25; // Bloom auf 1/4 Auflösung — §10
+const DOF_HEIGHT_SCALE = 0.5; // DoF-RT auf halbe Höhe — FIX 3 m11-proto-device-r2
+const DOF_STRENGTH = 0.8; // Weichzeichnung am Rand (0..1) — klein und lesbar
+const DOF_BLUR_H = 3.0; // Kernel-Skalierung Blur H (in Szene-Texeln)
+const DOF_BLUR_V = 4.0; // Kernel-Skalierung Blur V (in DoF-RT-Texeln)
+const DOF_DEFAULT_ON = true; // Code-Schalter; ?dof=0 überschreibt (Vorher/Nachher)
+
+/** Query-Param `?dof=0` deaktiviert den DoF-Pass (Vorher/Nachher-Belege, K2). */
+function resolveDofEnabled(): boolean {
+  try {
+    return new URLSearchParams(location.search).get("dof") !== "0";
+  } catch {
+    return DOF_DEFAULT_ON;
+  }
+}
 
 const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -52,22 +73,22 @@ void main() {
 const COMPOSITE_FRAG = /* glsl */ `
 uniform sampler2D tScene;
 uniform sampler2D tBloom;
-uniform vec2 uTexel;      // 1 / Low-Res-Auflösung
+uniform sampler2D tDof;     // weichgezeichnete Kopie der Szene (halbe Höhe)
+uniform vec2 uTexel;        // 1 / Low-Res-Auflösung
 uniform float uBloom;
+uniform float uDof;         // DoF-Stärke (0 = aus, Vorher/Nachher)
+uniform float uFocus;       // vertikaler Fokus (UV, Bildmitte = Spieler)
 varying vec2 vUv;
 
 void main() {
   vec3 scene = texture2D(tScene, vUv).rgb;
 
-  // Tiefenunschärfe (HD-2D-Tilt-Shift): oberer/unterer Bildrand weich, Mitte scharf.
-  // 1 Pass, 5 vertikale Taps — Mobile-Variante (§6.2).
-  vec3 blur = texture2D(tScene, vUv).rgb * 0.30;
-  blur += texture2D(tScene, vUv + vec2(0.0, uTexel.y * 1.5)).rgb * 0.24;
-  blur += texture2D(tScene, vUv - vec2(0.0, uTexel.y * 1.5)).rgb * 0.24;
-  blur += texture2D(tScene, vUv + vec2(0.0, uTexel.y * 3.0)).rgb * 0.11;
-  blur += texture2D(tScene, vUv - vec2(0.0, uTexel.y * 3.0)).rgb * 0.11;
-  float band = smoothstep(0.26, 0.46, abs(vUv.y - 0.5));
-  vec3 color = mix(scene, blur, band * 0.8); // Tilt-Shift kräftiger (K3 Hebel 3)
+  // Tiefenunschärfe (HD-2D-Tilt-Shift, Stufe hoch): Blur-RT nur am oberen/unteren
+  // Bildrand einmischen, Fokus-Band um uFocus bleibt scharf (Diorama-Look).
+  // Enthält mains "K3 Hebel 3" (kräftiger: Stärke 0.8, Band 0.24 >= 0.26).
+  vec3 dof = texture2D(tDof, vUv).rgb;
+  float band = smoothstep(0.24, 0.46, abs(vUv.y - uFocus));
+  vec3 color = mix(scene, dof, band * uDof);
 
   // Bloom nur aus hellen/emissiven Flächen
   color += texture2D(tBloom, vUv).rgb * uBloom;
@@ -105,10 +126,13 @@ export class PostPipeline {
   private sceneRT: THREE.WebGLRenderTarget;
   private bloomA: THREE.WebGLRenderTarget;
   private bloomB: THREE.WebGLRenderTarget;
+  private dofA: THREE.WebGLRenderTarget;
+  private dofB: THREE.WebGLRenderTarget;
   private brightQuad: FullscreenQuad;
   private blurQuad: FullscreenQuad;
   private compositeQuad: FullscreenQuad;
   private bloomEnabled = true;
+  private dofEnabled: boolean;
   private width: number;
   private height: number;
 
@@ -116,6 +140,7 @@ export class PostPipeline {
     this.renderer = renderer;
     this.width = width;
     this.height = height;
+    this.dofEnabled = resolveDofEnabled();
 
     const opts: THREE.RenderTargetOptions = {
       minFilter: THREE.NearestFilter,
@@ -129,6 +154,13 @@ export class PostPipeline {
     const bloomOpts: THREE.RenderTargetOptions = { ...opts, depthBuffer: false };
     this.bloomA = new THREE.WebGLRenderTarget(bw, bh, bloomOpts);
     this.bloomB = new THREE.WebGLRenderTarget(bw, bh, bloomOpts);
+    // DoF-RT: halbe Höhe (FIX 3 m11-proto-device-r2), LINEAR — Blur-Ausgabe ist
+    // glatt; Nearest würde beim Hochmischen ein 2-px-Blockmuster zeigen.
+    const dw = Math.max(1, Math.round(width));
+    const dh = Math.max(1, Math.round(height * DOF_HEIGHT_SCALE));
+    const dofOpts: THREE.RenderTargetOptions = { ...opts, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.dofA = new THREE.WebGLRenderTarget(dw, dh, dofOpts);
+    this.dofB = new THREE.WebGLRenderTarget(dw, dh, dofOpts);
 
     this.brightQuad = new FullscreenQuad(new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VERT,
@@ -156,8 +188,11 @@ export class PostPipeline {
       uniforms: {
         tScene: { value: null },
         tBloom: { value: null },
+        tDof: { value: null },
         uTexel: { value: new THREE.Vector2(1 / width, 1 / height) },
         uBloom: { value: 0.9 },
+        uDof: { value: this.dofEnabled ? DOF_STRENGTH : 0.0 },
+        uFocus: { value: 0.5 }, // Spieler sitzt im Kamera-Follow nahe der Bildmitte
       },
       depthTest: false,
       depthWrite: false,
@@ -169,6 +204,16 @@ export class PostPipeline {
     this.bloomEnabled = on;
   }
 
+  /** DoF an/aus (§10 Qualitätsstufen; Vorher/Nachher über ?dof=0). */
+  setDofEnabled(on: boolean): void {
+    this.dofEnabled = on;
+    (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uDof.value = on ? DOF_STRENGTH : 0.0;
+  }
+
+  get isDofEnabled(): boolean {
+    return this.dofEnabled;
+  }
+
   resize(width: number, height: number): void {
     this.width = width;
     this.height = height;
@@ -177,6 +222,8 @@ export class PostPipeline {
     const bh = Math.max(1, Math.round(height * BLOOM_SCALE));
     this.bloomA.setSize(bw, bh);
     this.bloomB.setSize(bw, bh);
+    this.dofA.setSize(Math.max(1, Math.round(width)), Math.max(1, Math.round(height * DOF_HEIGHT_SCALE)));
+    this.dofB.setSize(Math.max(1, Math.round(width)), Math.max(1, Math.round(height * DOF_HEIGHT_SCALE)));
     (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uTexel.value.set(1 / width, 1 / height);
   }
 
@@ -207,11 +254,28 @@ export class PostPipeline {
       this.blurQuad.render(r);
     }
 
+    if (this.dofEnabled) {
+      // DoF: Blur H (Szene → dofA, Downsample auf halbe Höhe) → Blur V (dofA → dofB).
+      // Derselbe 5-Tap-Gauss wie Bloom, Kernel weiter gezogen (DOF_BLUR_H/V).
+      const blm = this.blurQuad.mesh.material as THREE.ShaderMaterial;
+      blm.uniforms.tSrc.value = this.sceneRT.texture;
+      (blm.uniforms.uDir.value as THREE.Vector2).set(DOF_BLUR_H / this.width, 0);
+      r.setRenderTarget(this.dofA);
+      this.blurQuad.render(r);
+
+      blm.uniforms.tSrc.value = this.dofA.texture;
+      (blm.uniforms.uDir.value as THREE.Vector2).set(0, DOF_BLUR_V / this.dofA.height);
+      r.setRenderTarget(this.dofB);
+      this.blurQuad.render(r);
+    }
+
     // Composite → Canvas (Low-Res; Hochskalierung per CSS nearest)
     const cm = this.compositeQuad.mesh.material as THREE.ShaderMaterial;
     cm.uniforms.tScene.value = this.sceneRT.texture;
     cm.uniforms.tBloom.value = this.bloomEnabled ? this.bloomA.texture : this.sceneRT.texture;
     cm.uniforms.uBloom.value = this.bloomEnabled ? 0.9 : 0.0;
+    cm.uniforms.tDof.value = this.dofEnabled ? this.dofB.texture : this.sceneRT.texture;
+    cm.uniforms.uDof.value = this.dofEnabled ? DOF_STRENGTH : 0.0;
     r.setRenderTarget(null);
     this.compositeQuad.render(r);
   }
@@ -220,6 +284,8 @@ export class PostPipeline {
     this.sceneRT.dispose();
     this.bloomA.dispose();
     this.bloomB.dispose();
+    this.dofA.dispose();
+    this.dofB.dispose();
     this.brightQuad.dispose();
     this.blurQuad.dispose();
     this.compositeQuad.dispose();
