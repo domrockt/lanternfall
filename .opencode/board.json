@@ -30162,7 +30162,7 @@
       "id": 19139,
       "title": "m11-render3d-elite-rim-chaos K1 Chaos-Ist-Messung: Rim-Kontrast/Zuordnung bei 300+ Gegnern",
       "description": "Owner build, Kontrolleure perf-check + test-auditor. Probe scripts/m11-elite-rim-chaos-probe.mjs: echte Sim-Kette (SimBindSource seed 90210) bis ~450 Gegnern, 13 synthetische Elites (Ringe 30-42), iGPU-Render (Renderer-String Pflicht, kein SwiftShader). Misst Zuordnung (Connected Components der Orange-Pixel: gemergte Komponenten ueber ≥2 Elite-Fenstern, Waisen ohne Elite-Fenster), Rim-Kontrast, Near-White, Clip-Delta. Abnahme: Probe-JSON (Ist-Abschnitt) + Shot nach ~/games/.evidence/m11-render3d-elite-rim-chaos/, Baseline-Zahlen in der Lane-Doku, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "build",
       "notes": [
         {
@@ -30174,30 +30174,47 @@
           "at": "2026-11-29T10:00:43Z",
           "by": "build",
           "text": "K1 Ist-Messung fertig: Probe (458 Gegner, Tick 36000, 18 Elites — simSource markiert Elite-Pakete inzwischen selbst) lief rc=1 mit GENAU EINEM roten Tor: Zuordnung 9 Fehlzuordnungen (3 Verschmier-Paare, 6 Waisen) — der Ist-Befund für K2. Near-White 0 %, Clip 0, Kontrast 55.9, +1 Draw-Call, Mesa RPL-S. Sweep (8 Varianten): Legacy-Basis 0.7/1.15/0.15 bereits beste — Hebel für K2 = Bandbreite/Puls unter Dichte, NICHT Intensität. JSON + Shots: ~/games/.evidence/m11-render3d-elite-rim-chaos/. Commit folgt (Karte → review)."
+        },
+        {
+          "at": "2026-11-29T10:00:52Z",
+          "by": "build",
+          "text": "doing → review: Commit c1a975c5 (#19139): Probe-Skript + Lane-Doku mit Ist-Baseline. Belege in ~/games/.evidence/m11-render3d-elite-rim-chaos/. Kontrolleure (perf-check/test-auditor) prüfen den Messansatz; K2 startet parallel."
         }
       ],
       "created": "2026-11-29T09:46:02Z",
-      "updated": "2026-11-29T10:00:43Z"
+      "updated": "2026-11-29T10:00:52Z"
     },
     {
       "id": 19140,
       "title": "m11-render3d-elite-rim-chaos K2 Dichte-Skalierung: Intensitaets-/Band-Kurve + Puls in eliteRim.ts",
       "description": "Owner build, Kontrolleure reviewer + test-auditor. In src/render3d/eliteRim.ts: reine Funktion eliteRimDensityScale(enemyCount) (Intensitaets-Mul hoch fuer Lesbarkeit, Band-Gain-Mul runter gegen Verschmieren, Puls-Minimum gedämpft), angewandt in update() ohne Hot-Path-Alloc; Konstanten ELITE_RIM_DENSITY_* aus dem K1-Sweep begruendet gewaehlt (kein Hand-Loop). Abnahme: npx tsc --noEmit gruen, gezielte vitest-Datei gruen, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "build",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T10:00:52Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Dichte-Skalierung in eliteRim.ts — Hebel laut K1-Sweep: Bandbreite (gain) schmaler + Puls gedämpft unter Dichte, Intensitäts-Basis 0.7 unverändert."
+        }
+      ],
       "created": "2026-11-29T09:46:02Z",
-      "updated": "2026-11-29T09:46:02Z"
+      "updated": "2026-11-29T10:00:52Z"
     },
     {
       "id": 19141,
       "title": "m11-render3d-elite-rim-chaos K3 Nachher-Messung: 0 Fehlzuordnungen + Kontrast belegt",
       "description": "Owner build, Kontrolleure perf-check + test-auditor. Zweiter Probe-Lauf (gleiches Skript, Dichte-Kurve aktiv): nach-Abschnitt mit Zuordnung (Ziel 0 gemergte, 0 Waisen-Komponenten), Rim-Kontrast, Near-White-Band (≤ 4,16 %), Clip-Delta ≤ 1 %, Elite-Zentrum-Luma ≤ 245. Abnahme: Probe rc=0 mit JSON vor/nach in .evidence, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "build",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T10:02:24Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: zweiter Lauf des eingefrorenen Probe-Skripts (Dichte-Kurve jetzt aktiv im NACH-Pfad)."
+        }
+      ],
       "created": "2026-11-29T09:46:02Z",
-      "updated": "2026-11-29T09:46:02Z"
+      "updated": "2026-11-29T10:02:24Z"
     },
     {
       "id": 19142,

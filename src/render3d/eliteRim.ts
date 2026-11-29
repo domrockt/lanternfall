@@ -35,6 +35,14 @@
  * - Intensitäts-Deckel 0.62 + Output-Clamp: der Kern bleibt Orange, akkumuliert
  *   nicht nach Gelb-Weiß (Near-White-Korridor K3).
  *
+ * DICHTE-SKALIERUNG (Lane m11-render3d-elite-rim-chaos, K2): ab
+ * ELITE_RIM_DENSITY_START linear bis ELITE_RIM_DENSITY_FULL — Band-Gain ×0.85
+ * (K1: 3 Verschmier-Paare benachbarter Elites; Hebel ist die Bandbreite) und
+ * Puls-Amplitude ×0.4 (kein Weiter-Flackern im Getümmel). Intensität wird
+ * bewusst NICHT skaliert (K1-Sweep: Intensität ↑ verschlechtert die Zuordnung).
+ * Rein über `eliteRimDensityScale(count)`, Out-Param → allokationsfrei; Layer-
+ * Schalter `densityEnabled` (false = Legacy-Verhalten, Probe VOR-Phase).
+ *
  * KEINE ALLOKATION IM HOT PATH (Android-Regel): alle Slot-Arrays und
  * Instanz-Attribute sind im Konstruktor vorallokiert; `update` liest/schreibt
  * nur. Bei 0 Elites ist die Instanz-Zahl 0 → kein Draw-Call.
@@ -87,6 +95,67 @@ export const ELITE_RIM_ALPHA_MIN = 0.15;
 /** 2-Stufen-Puls (art-director: langsam, 2 Stufen, KEIN Flackern). */
 export const ELITE_RIM_PULSE_MIN = 0.85;
 export const ELITE_RIM_PULSE_HZ = 0.9;
+
+/* --- Dichte-Skalierung (Lane m11-render3d-elite-rim-chaos, K1-Sweep) ------ */
+
+/**
+ * Volle Chaos-Dichte ab dieser SoA-Gegnerzahl (K1-Szenario: 458 Gegner,
+ * Minute-10-Bestand; Korridor 300-500). Unterhalb DENSITY_START keine Skalierung.
+ */
+export const ELITE_RIM_DENSITY_START = 120;
+export const ELITE_RIM_DENSITY_FULL = 320;
+
+/**
+ * Band-Gain-Multiplikator im vollen Chaos (K1-Befund: 3 Verschmier-Paare
+ * benachbarter Elites — der Hebel gegen Glow-Verschmieren ist die BANDBREITE,
+ * nicht die Intensität: der K1-Sweep zeigte, dass höhere Intensität die
+ * Zuordnung verschlechtert). 0.85 heißt: Band je Seite 7.5 % → 3.9 % der
+ * Sprite-Höhe (bei 0.75-m-Sprites noch ≥ 2 Screen-px).
+ */
+export const ELITE_RIM_DENSITY_GAIN_MUL = 0.85;
+
+/**
+ * Puls-AMPLITUDEN-Multiplikator im vollen Chaos: wirksam pulseMin =
+ * 1 − (1 − params.pulseMin) · mul. 0.4 dämpft den 2-Stufen-Puls von 0.85 →
+ * 0.94 — im Getümmel zählt Konstanz, kein Weiter-Flackern (art-director:
+ * „KEIN Flackern“ gilt erst recht unter Dichte).
+ */
+export const ELITE_RIM_DENSITY_PULSE_AMP_MUL = 0.4;
+
+/** Sweepbares Ergebnis (Out-Param — KEINE Allokation im Hot-Path). */
+export interface EliteRimDensityScale {
+  /** Multiplikator auf die Silhouetten-Skalierung (Bandbreite). */
+  gainMul: number;
+  /** Multiplikator auf die Puls-AMPLITUDE (1 = volles Pulsieren). */
+  pulseAmpMul: number;
+}
+
+/**
+ * Rein + deterministisch: Dichte-Skalierung je SoA-Gegnerzahl. Linear zwischen
+ * DENSITY_START (mul 1) und DENSITY_FULL (Konstanten oben); darüber hinaus
+ * geklemmt. Kein RNG, keine Wanduhr — gleiche Eingabe, gleiche Ausgabe.
+ * Intensität wird BEWUSST nicht skaliert (K1-Sweep: Intensität ↑ verschlechtert
+ * die Zuordnung — Near-White/Clip-Hebel).
+ */
+export function eliteRimDensityScale(
+  enemyCount: number,
+  out: EliteRimDensityScale = { gainMul: 1, pulseAmpMul: 1 },
+): EliteRimDensityScale {
+  if (enemyCount <= ELITE_RIM_DENSITY_START) {
+    out.gainMul = 1;
+    out.pulseAmpMul = 1;
+    return out;
+  }
+  if (enemyCount >= ELITE_RIM_DENSITY_FULL) {
+    out.gainMul = ELITE_RIM_DENSITY_GAIN_MUL;
+    out.pulseAmpMul = ELITE_RIM_DENSITY_PULSE_AMP_MUL;
+    return out;
+  }
+  const t = (enemyCount - ELITE_RIM_DENSITY_START) / (ELITE_RIM_DENSITY_FULL - ELITE_RIM_DENSITY_START);
+  out.gainMul = 1 + (ELITE_RIM_DENSITY_GAIN_MUL - 1) * t;
+  out.pulseAmpMul = 1 + (ELITE_RIM_DENSITY_PULSE_AMP_MUL - 1) * t;
+  return out;
+}
 
 /** BAND-Fallback: Quad-Größe relativ zur Gegner-Welthöhe. */
 export const ELITE_RIM_SIZE_GAIN = 1.6;
@@ -313,6 +382,13 @@ export class EliteRimLayer {
   private readonly fadeBase: Float32Array;
   /** Puls-Zeit (dt-akkumuliert, deterministisch). */
   private time = 0;
+  /** Dichte-Skalierung (Out-Param, Konstruktor — kein Frame-Alloc). */
+  private readonly dens: EliteRimDensityScale = { gainMul: 1, pulseAmpMul: 1 };
+  /**
+   * Dichte-Kurve an/aus (Lane m11-render3d-elite-rim-chaos K2). AUS schaltet
+   * auf das Legacy-Verhalten zurück (Probe VOR-Phase, K1-Baseline).
+   */
+  densityEnabled = true;
 
   /**
    * Sweepbare Parameter (Supervisor-Sweep): werden je `update` in die Uniforms
@@ -450,8 +526,15 @@ export class EliteRimLayer {
     // Sweepbare Parameter → Uniforms (kein Recompile)
     this.uniforms.uIntensity.value = this.params.intensity;
     this.uniforms.uAlphaMin.value = this.params.alphaMin;
-    this.uniforms.uPulseMin.value = this.params.pulseMin;
     const count = core.count < cap ? core.count : cap;
+    // Dichte-Kurve (K2, Lane m11-render3d-elite-rim-chaos): Band schmaler +
+    // Puls-Amplitude gedämpft ab DENSITY_START; Intensität bewusst unskaliert
+    // (K1-Sweep: Intensität ↑ verschlechtert die Zuordnung). Wirksam nur im
+    // Silhouetten-Modus (Produktionspfad); der Band-Fallback bleibt unverändert.
+    const dens = this.densityEnabled ? eliteRimDensityScale(count, this.dens) : null;
+    this.uniforms.uPulseMin.value = dens
+      ? 1 - (1 - this.params.pulseMin) * dens.pulseAmpMul
+      : this.params.pulseMin;
     const flags = core.flags;
     const x = core.x;
     const y = core.y;
@@ -516,7 +599,8 @@ export class EliteRimLayer {
       const wz = pxToM(y[i]);
       const h = this.heightForType(type[i]);
       const gy = heightNearest(wx, wz);
-      const size = this.silMode ? h * this.params.gain : h * ELITE_RIM_SIZE_GAIN;
+      const gain = dens ? dens.gainMul : 1;
+      const size = this.silMode ? h * this.params.gain * gain : h * ELITE_RIM_SIZE_GAIN;
       const o = k * 4;
       pos[o] = wx;
       pos[o + 1] = gy;
