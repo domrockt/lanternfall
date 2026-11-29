@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19000,
+  "next": 19123,
   "cards": [
     {
       "id": 1,
@@ -30157,6 +30157,48 @@
       ],
       "created": "2026-11-29T09:34:49Z",
       "updated": "2026-11-29T09:34:52Z"
+    },
+    {
+      "id": 19119,
+      "title": "m11-render3d-chest-open-moment K1: Ist-Beleg Oeffnungs-Moment (Probe + Shot)",
+      "description": "Abnahmekriterium: scripts/m11-chest-open-probe.mjs rc=0, Beleg-JSON+Shots nach ~/games/.evidence/m11-render3d-chest-open-moment/. Dokumentiert, was heute beim Oeffnungs-Moment feuert (FxLayer-CHEST-Puls bei lid, chestGlowBoost-Rampe) und was fehlt (keine Emissive-Kurve ueber die volle Oeffnungsdauer, kein Scale-/Glanz-Akzent am Oeffnungs-Punkt). Vorher-Shot committet bzw. in Evidence referenziert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:43:52Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Ist-Beleg Probe (m11-chest-open-probe.mjs) schreiben + laufen lassen."
+        }
+      ],
+      "created": "2026-11-29T09:43:50Z",
+      "updated": "2026-11-29T09:43:52Z"
+    },
+    {
+      "id": 19120,
+      "title": "m11-render3d-chest-open-moment K2: Ramp-Kopplung in chest.ts",
+      "description": "Abnahmekriterium: Emissive/Glow-Kurve ueber die Oeffnungsdauer (TTL 1600 ms) in src/render3d/chest.ts, deterministisch an Sim-Tick (nur ageMs aus Sim-SSOT, kein timeSec-Zufall). fx.ts NUR konsumiert (FX_CHEST_RAMP). npx vitest run tests/render3d-chest-open-moment.test.ts Pins zu Ramp-Phase gruen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:43:50Z",
+      "updated": "2026-11-29T09:43:50Z"
+    },
+    {
+      "id": 19121,
+      "title": "m11-render3d-chest-open-moment K3: Pop-/Glanz-Akzent am Oeffnungs-Punkt",
+      "description": "Abnahmekriterium: kurzer Scale-/Glanz-Akzent am Oeffnungs-Punkt in chest.ts (Pop um den Deckel-Moment, kurz, deterministisch aus ageMs), Near-White-Band respektiert (Glow/Shine-Deckel <= 1.0, kein Full-Weiss-Clip). Pin: Akzent nur waehrend Oeffnung sichtbar.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:43:50Z",
+      "updated": "2026-11-29T09:43:50Z"
+    },
+    {
+      "id": 19122,
+      "title": "m11-render3d-chest-open-moment K4: Vorher/Nachher-Shots + Test-Pins + art-director",
+      "description": "Abnahmekriterium: 2 Abnahme-Shots shots/abnahme/m11-chest-open-{vorher,nachher}.png (git add explizit), tests/render3d-chest-open-moment.test.ts PASS mit >= 3 Pins (Ramp-Phase deterministisch, Akzent nur waehrend Oeffnung, Near-White-Deckel), art-director-Urteil >= 4/5 in Lane-Doku docs/lanes/m11-render3d-chest-open-moment.md.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:43:50Z",
+      "updated": "2026-11-29T09:43:50Z"
     }
   ]
 }
