@@ -58,3 +58,65 @@ des hellen Gras-Albedos) reicht für den Tageswiesen-Eindruck.
 - art-director: Game-Entry liest als Moor-Nacht (nicht Tageswiese), Note ≥ 4/5;
   gehärtete Kriterien: erst beschreiben, dann benoten; „Tag statt Nacht“ /
   „unerkennbare Szene“ = automatisch FAIL.
+
+## K2 — Umsetzung: volle moorW-gewichtete Kompression + dunkles Tonziel (Commit 44d6ca0e)
+
+Zwei verbindliche Stufen in EINEM Schritt (kein Suchlauf, Begründung aus dem
+Vorher-Befund):
+
+1. **Kompressionsgewicht = moorW** (vorher fix 0,75): im Nahkern (moorW = 1) wird
+   die Splat-Luminanz **voll** auf die Tonziel-Luminanz komprimiert
+   (`lumaK = mix(lumaSrc/lumaTgt, 1.0, moorW)` → lumaOut = lumaTgt) — die 25 %
+   Quell-Luminanz-Rest aus der 0,75-Stufe entfallen. Weiches Auslaufen zum
+   Bandrand bleibt über moorW erhalten.
+2. **Nahband-Tonziel = dunkle Moor-Töne** (PAL 28 mossNight / 29 mossDark,
+   Patch-Varianz über patchT): der helle marsh-Ton (PAL 30, „helle Moor-Kissen“,
+   Luma 0,319 vs. 0,133/0,197) hob das Tonziel im Nahkern und trägt den
+   Grün-Eindruck mit. marsh bleibt als **Bandrand-Tint** erhalten
+   (`MOOR_MARSH_BAND = 0.35 * (1 - moorW)`, Template-Injektion in TERRAIN_FRAG,
+   TS-Spiegel-Export für den Guard-Test) — Uniform-Pins der moor-palette-Lane
+   (uMoorMarsh = PAL 30) und `moorToneLumaPreserve` bleiben unangetastet (5/5 grün).
+
+Chroma-Basis = komprimierte Luminanz lumaOut (Mechanismus 89d0c6ce bleibt),
+Chroma-Anteil 0,65, äußere Mischung mit moorW. Fern-Pfad byte-identisch: bei
+moorW = 0 wird der Block übersprungen (Guard-Test pinnt Quelle + Formel).
+
+## K3 — Guard-Test (Commit 1bb6e54b)
+
+`tests/render3d-moor-nahband.test.ts` **6/6 grün**: Nahband-Luminanz auf die
+mossDark-Kappe gedeckelt (helle Quellen komprimiert, echtes Abdunkeln),
+Fern-Pfad byte-identisch (moorW = 0 → Quelle; moorNearWeight(MOOR_FAR_M) = 0),
+monotone Kompression über moorW, marsh nur Bandrand-Tint, Shader/TS-Drift-Pins
+(Kompressionsformel, 0,75-Stufe entfernt, lumaOut-Chroma-Basis, moorW-Sprungguard),
+Uniform- + Palette-Pins. tsc rc=0.
+
+**Full-Suite 3494/3495 — ein VORHERSEHENDER FAIL außerhalb der Lane:**
+`tests/render3d-dist-assets.test.ts` (PROP_GLB_BINDINGS `ruin_wall` →
+`ruinen-mauer-fragment` fehlt in der vite.config-Kopierliste; propsGltf.ts +
+vite.config.ts sind fremd-claimed, entspricht dem wartenden Job
+`m11-render3d-ruinen-bind`). Nicht lane-verursacht (Diff der Lane: worldfield.ts,
+Probe-Skript, Tests, Doku).
+
+## K4 — Nachher-Messung (Commit <sha>, iGPU „Mesa Intel(R) Graphics (RPL-S)“)
+
+| Shot | lumaMean vor → nach | lumaP98 nach | Michelson nach | Near-White % | Tor |
+|---|---|---|---|---|---|
+| game (Game-Entry, Pflicht) | 53,48 → **35,00** | 95,06 | 0,7030 | 0,11 | nicht heller ✓ |
+| nah (closeup) | 59,73 → **39,35** | 158,19 | 0,7809 | 0,17 | — |
+| fern (overview, Fern-Pfad) | 45,03 → **45,04** | 75,93 | 0,5312 | 0,02 | nicht dunkler ✓ |
+
+- lumaMean(game) **−18,5** ggü. Lane-Baseline (53,48) — Nahband Richtung
+  Nachtdunkel komprimiert, unter der dawn-cycle-Nacht-Baseline 68,08.
+- fern praktisch unverändert (45,03 → 45,04; Differenz = Frame-Zeitpunkt von
+  Wasser/Wellen, der Terrain-Pfad ist konstruktiv bitgleich — K3-Assertion).
+- Near-White ≤ 0,28 % überall (≤ 4,16 %).
+- Sichtprüfung: Game-Entry liest als Moor-Nacht (dunkler Moor-Boden, warme
+  Laterne, Gegner/Requisiten lesbar, keine Tagwiese mehr); closeup ebenso;
+  overview unverändert (weiße Baum-Silhouetten = bekannter offener Punkt
+  player-light-Lane, nicht diese Lane).
+
+**Belege:** `~/games/.evidence/m11-render3d-moor-nahband/` (nahband-before/after.json
++ je 3 PNG, iGPU-Renderer-String im JSON). Abnahme-Shots in git:
+`shots/abnahme/m11-moor-nahband-after-{game,nah,fern}.png` (1280×720 nativ,
+Overlay lf3d-status, Game-Entry `?res=host&sim=bind`).
+
