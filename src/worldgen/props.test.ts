@@ -102,16 +102,21 @@ describe("worldgen Requisiten-Platzierung (deterministisch, nur begehbar)", () =
     const placeField: (f: ChunkTerrain[], seed: number, set: PropSet, opts?: { vignettes?: boolean }) => PropInstance[] =
       placeProps;
     // Legacy-Bein immer (beidseitig {vignettes:false}); Vignetten-Bein per Verhaltens-Probe
-    // aktiv, sobald eine Funktion opts tatsächlich honoriert. KEIN Arity-Guard:
-    // Function.length zählt optionale Parameter nicht — ein Merge-Design mit
-    // `opts?: …` würde ihn nie scharf schalten und der Test würde still nur Legacy prüfen.
-    const honorsVignettes =
-      JSON.stringify(placeField(field, 11, RUINS_SET, { vignettes: true })) !==
-        JSON.stringify(placeField(field, 11, RUINS_SET, { vignettes: false })) ||
+    // aktiv, sobald die Chunk-Seite Vignetten ohne Feld-Kontext tatsächlich honoriert.
+    // KEIN Arity-Guard: Function.length zählt optionale Parameter nicht — ein Merge-Design
+    // mit `opts?: …` würde ihn nie scharf schalten und der Test würde still nur Legacy prüfen.
+    // Vertrag seit merge-m11-render3d-vignetten-platzierung (props.ts, placeVignettesForChunk):
+    // Vignetten sind FELDWEIT — placePropsForChunk ohne opts.field lässt sie bewusst weg
+    // (Shore-Filter, Kapellen-Site und Präsenz-Garantie brauchen den Feld-Kontext); deshalb
+    // ist {vignettes:true} per-Chunk-vs-Feld keine Summen-Gleichheit. Der Vignetten-Pfad ist
+    // in tests/worldgen-props-vignetten.test.ts gepinnt (Site-Zelle in genau einem Chunk,
+    // freie Mitte, Gradient, Caps, Legacy-Flag). Der Bein aktiviert sich automatisch, falls
+    // eine künftige API auf der Chunk-Seite vergleichbare Vignetten ohne Feld-Kontext liefert.
+    const chunkHonorsVignettes =
       JSON.stringify(placeChunk(field[4], 11, RUINS_SET, { vignettes: true })) !==
-        JSON.stringify(placeChunk(field[4], 11, RUINS_SET, { vignettes: false }));
+      JSON.stringify(placeChunk(field[4], 11, RUINS_SET, { vignettes: false }));
     const variants: Array<{ vignettes: boolean }> = [{ vignettes: false }];
-    if (honorsVignettes) variants.push({ vignettes: true });
+    if (chunkHonorsVignettes) variants.push({ vignettes: true });
     for (const opts of variants) {
       const perChunk = field.map((c) => placeChunk(c, 11, RUINS_SET, opts).length).reduce((a, b) => a + b, 0);
       expect(perChunk, `opts=${JSON.stringify(opts)}`).toBe(placeField(field, 11, RUINS_SET, opts).length);

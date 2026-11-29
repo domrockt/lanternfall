@@ -56,7 +56,16 @@ try {
       const fieldTotal = placeProps(field, 11, set, opts).length;
       const equal = perChunk === fieldTotal;
       entry.variants.push({ opts, perChunkSum: perChunk, fieldTotal, equal });
-      if (!equal) report.consistent = false;
+      // Vertrag (merge-m11-render3d-vignetten-platzierung): Vignetten sind feldweit —
+      // placePropsForChunk ohne opts.field lässt sie bewusst weg (props.ts,
+      // placeVignettesForChunk). {vignettes:true} zählt zur Konsistenz nur, wenn die
+      // Chunk-Seite Vignetten ohne Feld-Kontext tatsächlich honoriert; der Vignetten-Pfad
+      // selbst ist in tests/worldgen-props-vignetten.test.ts gepinnt.
+      const chunkHonorsVignettes =
+        JSON.stringify(placePropsForChunk(field[4], 11, set, { vignettes: true })) !==
+        JSON.stringify(placePropsForChunk(field[4], 11, set, { vignettes: false }));
+      if (!equal && (opts.vignettes === false || chunkHonorsVignettes)) report.consistent = false;
+      if (opts.vignettes === true) entry.chunkHonorsVignettes = chunkHonorsVignettes;
     }
     report.sets.push(entry);
   }
