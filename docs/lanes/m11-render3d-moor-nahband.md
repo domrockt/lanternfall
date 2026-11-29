@@ -97,7 +97,7 @@ vite.config.ts sind fremd-claimed, entspricht dem wartenden Job
 `m11-render3d-ruinen-bind`). Nicht lane-verursacht (Diff der Lane: worldfield.ts,
 Probe-Skript, Tests, Doku).
 
-## K4 — Nachher-Messung (Commit <sha>, iGPU „Mesa Intel(R) Graphics (RPL-S)“)
+## K4 — Nachher-Messung (Commit 1a7deb2b, iGPU „Mesa Intel(R) Graphics (RPL-S)“)
 
 | Shot | lumaMean vor → nach | lumaP98 nach | Michelson nach | Near-White % | Tor |
 |---|---|---|---|---|---|
@@ -115,8 +115,55 @@ Probe-Skript, Tests, Doku).
   overview unverändert (weiße Baum-Silhouetten = bekannter offener Punkt
   player-light-Lane, nicht diese Lane).
 
-**Belege:** `~/games/.evidence/m11-render3d-moor-nahband/` (nahband-before/after.json
-+ je 3 PNG, iGPU-Renderer-String im JSON). Abnahme-Shots in git:
-`shots/abnahme/m11-moor-nahband-after-{game,nah,fern}.png` (1280×720 nativ,
-Overlay lf3d-status, Game-Entry `?res=host&sim=bind`).
+## K5 — art-director-Abnahme (gehärtete Kriterien, 2026-11-29T08:2xZ)
+
+Verfahren wie gefordert: **erst beschreiben, dann benoten**; Auto-FAIL-Kriterien
+(„Tag statt Nacht“ / „unerkennbare Szene“) geprüft — beides nicht erfüllt. Shots
+2× nearest vergrößert angesehen, Vorher-Shot daneben.
+
+**Urteil: PASS**
+
+| Shot | Note | Befund (AD, gekürzt) |
+|---|---|---|
+| game (Game-Entry, Pflicht) | **4,0** | Dunkler, stark entsättigter Moor-Boden in Grau-Grün — im direkten Vergleich zum Vorher-Bild (leuchtendes Tagesgrün) eindeutig Nacht/Dämmerung; die große helle Mitte des alten Bildes ist weg. Warme Laterne, rotes Torii, Gegner-Marker/Pickups lesbar. Kritisch R1 „liest als Tageswiese“: **behoben** — keine hellgrünen Flächen mehr. |
+| nah (closeup) | **4,0** | Dunkles Boden-Grundniveau hält auch im Nahband — kein Aufhellungs-Zerfall in der Bildmitte mehr (ursprünglicher Mangel). Boden strukturiert, kein Washout. |
+| fern (overview) | Randnotiz | Außerhalb des Abnahmekriteriums (Fern-Pfad bewusst unberührt). Weißer Baum-Silhouetten + Fog-Rand = bestätigt delegierter Mangel der player-light-Lane. |
+
+**Muss-Mängel aus dieser Lane (Hebel worldfield.ts Nahband): keine** (PASS).
+
+**Kann-Anmerkungen des AD (nicht umgesetzt, als Bedarf dokumentiert):**
+1. Grasbüschel-Hue: Büschel-Akzente bleiben lime-grün (luminanzehaltende
+   Details); Hebel wäre, die Büschel in die moorW-gewichtete Kompression
+   einzubeziehen oder Ziel-Töne Richtung Olive/Braun zu schieben — betrifft
+   Detail-Textur/Pfad außerhalb des Terrain-Nahband-Blocks (details.ts, fremder
+   Claim), daher hier nicht angefasst.
+2. Licht-Scheibchen-Kanten hart/grob-pixelig (überdeckt Torii-Querbrett im Nah):
+   delegiert an player-light/hero-billboard (Scheibenquelle am Spieler).
+3. Gegner-Einzellesbarkeit im Nah-Shot (< 10 einzeln erkennbar): delegiert an
+   bone-minsize/atlas-humanoid-classes (pending Merges) — Folgeabnahme nach
+   Merge gemäß scene-abnahme-Folgekarte #18480.
+
+## Bilanz / Belege / offene Punkte
+
+- **Bedarf (scene-abnahme FAIL R1 „Game-Entry liest als Tageswiese“): behoben
+  und abgenommen** — art-director PASS, Game-Entry 4,0 / Nah 4,0 (Ziel ≥ 4/5).
+- Korridor-Tabelle (Lane-Baseline → nach K2): game 53,48 → 35,00 (nicht heller ✓),
+  nah 59,73 → 39,35, fern 45,03 → 45,04 (nicht dunkler ✓, Terrain-Pfad
+  konstruktiv bitgleich — K3-Assertion), Near-White ≤ 0,28 % (≤ 4,16 % ✓).
+- Wert-Historie Nahband (verbindlich, kein Suchlauf): luminanzehaltend → FAIL;
+  0,55 → 71,26; 0,75 + lumaOut-Mechanismus → 63,65 (scene-abnahme 89d0c6ce);
+  **volle moorW-gewichtete Kompression + Tonziel PAL 28/29 (marsh nur
+  Bandrand-Tint) → 35,00, AD PASS 4,0**.
+- Kontrolleure: art-director **PASS 4,0/4,0** (Urteil oben). tsc rc=0;
+  Guard-Test 6/6; moor-palette-Pins 5/5. Full-Suite 3494/3495 — 1 FAIL
+  vorherrschend/fremd (`render3d-dist-assets` Kopierliste `ruinen-mauer-fragment`,
+  propsGltf.ts/vite.config.ts fremd = wartender Job `m11-render3d-ruinen-bind`).
+- Offene Punkte (nicht diese Lane, alle dokumentiert/delegiert): Grasbüschel-Hue
+  im Detail-Pfad (Kann-Anmerkung 1), Licht-Scheibchen-Kanten (player-light),
+  Gegner-Einzellesbarkeit + weiße Baum-Silhouetten (pending Merges,
+  Folgeabnahme #18480).
+- Belege: `~/games/.evidence/m11-render3d-moor-nahband/` (nahband-before/after.json,
+  je 3 PNG, iGPU „Mesa Intel(R) Graphics (RPL-S)“, kein SwiftShader);
+  Abnahme-Shots in git `shots/abnahme/m11-moor-nahband-after-{game,nah,fern}.png`.
+
 
