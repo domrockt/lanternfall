@@ -203,9 +203,16 @@ describe("ambient-life K2: Wind (Schilf/Gras-Sway)", () => {
         const x = pos.getComponent(i, 0);
         const z = pos.getComponent(i, 2);
         // Phase liegt als Float32 vor UND x/z sind bereits f32-gerundet
-        // (Koordinaten bis 96 m × Koeffizienten) → Toleranz 5e-3 ist die
-        // Float32-Präzisionsgrenze, nicht Float64.
-        expect(meta.getComponent(i, 3)).toBeCloseTo(detailSwayPhase(x, z), 2);
+        // (Koordinaten bis 128 m × Koeffizienten) → Toleranz 5e-3 ist die
+        // Float32-Präzisionsgrenze, nicht Float64. Merge-Fix
+        // m11-render3d-kartenrand-kulisse: Vergleich MODULO 2π — f32-Rundung
+        // des Arguments kann die Phase % 6.283 über den Wrap-Punkt heben
+        // (6.282 → 0.001), der absolute Unterschied wäre dann ~2π, obwohl
+        // die Phase identisch ist. Feld 96→128 m macht den Fall real.
+        const a = meta.getComponent(i, 3);
+        const b = detailSwayPhase(x, z);
+        const wrap = Math.abs(a - b) % 6.283;
+        expect(Math.min(wrap, 6.283 - wrap)).toBeLessThan(5e-3);
         checked++;
       }
     }
