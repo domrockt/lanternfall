@@ -66,8 +66,10 @@ Nebel-Farbe/Dichte und Toon-Grad an die echte Terrain-Palette koppeln (vorher: M
   uFog/uMist aus Palette, Akzentlicht-Bindung + Deckel 6 + negative Fälle Baum/Grab/Torbogen,
   API-Stabilität, Grade-Registry [70,145,255] + Nearest + Singleton).
 - `npx tsc --noEmit` rc=0; `npm run build` rc=0; Full-Suite 3081/3082 grün —
-  **einziger Fail `tests/sim-parity-guard.test.ts` ist vorbestehend** (auf cleanem Base ohne
-  Lane-Commits per `git stash` reproduziert; Sim-Kette, nicht render3d).
+  **einziger Fail `tests/sim-parity-guard.test.ts` ist timing-flaky, nicht Lane-Bedingt**
+  (30-s-Live-Sim; Fehlerbild wechselt: Kettendeterminismus vs. ENOENT des Dump-Files;
+  1× im Lane-Worktree gefailt, danach 4× grün, Reviewer 4× grün). Gehört in die Sim-Lane/
+  Flaky-Hygiene, nicht hierher.
 - K1-Fix im Probe-Skript-Commit enthalten: GLB-Job-Dirs werden dynamisch über
   `*-<name>-*` in `.assetforge/done` gefunden (Hash-Suffix variiert je Schmiede-Lauf).
 
@@ -92,4 +94,5 @@ Pin im Test deckt das ab.
    bekommen, wenn die Pfosten-Lichter auch den Boden leuchten sollen (Bedarf, fremd).
 3. **Akzentlicht-Platzierung:** Es leuchten die ersten 6 Pfähle der Traverse; eine Auswahl
    nach Spieler-Distanz wäre schöner, braucht aber ein Frame-Update der Positionen (Budget).
-4. **sim-parity-guard** vorbestehend rot (siehe oben) — gehört zur Sim-Lane, nicht hierher.
+4. **sim-parity-guard** timing-flaky (siehe oben) — Flaky-Hygiene in der Sim-Lane melden,
+   nicht Teil dieser Lane.

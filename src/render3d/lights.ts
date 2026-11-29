@@ -36,6 +36,14 @@ const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
 
 /** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
 const MAX_ACCENTS = 6;
+/** K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/Radius
+ *  angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist. */
+const ACCENT_INTENSITY = 3.4;
+const ACCENT_DIST = 11;
+/** Lazy-Bind: Retry alle 30 Frames, max. 40 Versuche (~20 s @ 60 FPS, bei
+ *  niedrigerer FPS proportional länger — akzeptiert, Props laden sonst nie). */
+const RETRY_INTERVAL_FRAMES = 30;
+const RETRY_MAX_ATTEMPTS = 40;
 
 /** Identifikation des Laternenpfahl-InstancedMesh ohne propsGltf-Import:
  *  Geometrie ist auf targetHeight normiert (2.8 m) → BBox-Höhe 2.4–3.2 m,
@@ -46,10 +54,11 @@ function isLanternPostMesh(o: THREE.Object3D): o is THREE.InstancedMesh {
   const mesh = o as THREE.InstancedMesh;
   const bb = mesh.geometry.boundingBox;
   if (!bb) return false;
-  const size = new THREE.Vector3();
+  const size = IS_LANTERN_TMP;
   bb.getSize(size);
   return size.y >= 2.4 && size.y <= 3.2 && mesh.count >= 8 && mesh.count <= 12;
 }
+const IS_LANTERN_TMP = new THREE.Vector3();
 
 /** Palette-Hex-Wert → Float-Triple (Welt-Shader arbeiten mit Hex, nicht Index —
  *  Achtung: worldfield.palF nimmt einen Index, hier kommt der Hex-Wert an). */
@@ -119,10 +128,10 @@ export class LightsRig {
 
     this.bindAccents();
 
-    // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis 3.4
+    // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
     for (let i = 0; i < this.accents.length; i++) {
       const a = this.accents[i];
-      a.intensity = 3.4 + Math.sin(t * 6.3 + i * 2.1) * 0.5 + Math.sin(t * 11.7 + i) * 0.2;
+      a.intensity = ACCENT_INTENSITY + Math.sin(t * 6.3 + i * 2.1) * 0.5 + Math.sin(t * 11.7 + i) * 0.2;
     }
   }
 
@@ -135,8 +144,8 @@ export class LightsRig {
   private bindAccents(): void {
     if (this.accents.length > 0) return; // gebunden
     this.bindAttempts++;
-    if (this.bindAttempts > 40 * 30) return; // akzeptierter Zustand ohne Props
-    if (this.bindAttempts % 30 !== 1) return; // sparsam traversieren
+    if (this.bindAttempts > RETRY_MAX_ATTEMPTS * RETRY_INTERVAL_FRAMES) return;
+    if (this.bindAttempts % RETRY_INTERVAL_FRAMES !== 1) return; // sparsam traversieren
 
     const postMeshes: THREE.InstancedMesh[] = [];
     this.sceneRef.traverse((o) => {

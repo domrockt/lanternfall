@@ -56,7 +56,7 @@ function moodMaterial(): THREE.ShaderMaterial {
 }
 
 describe("lights rig mood coupling (m11-render3d-lighting-mood #16935)", () => {
-  it("Mond: Rig und Welt-Shader tecken in dieselbe flache NW-Richtung", async () => {
+  it("Mond: Rig und Welt-Shader teilen dieselbe flache NW-Richtung", async () => {
     const { LightsRig } = await import("../src/render3d/lights");
     const scene = new THREE.Scene();
     const rig = new LightsRig(scene);
@@ -97,8 +97,11 @@ describe("lights rig mood coupling (m11-render3d-lighting-mood #16935)", () => {
 
     const fogV = moodMat.uniforms.uFog.value as THREE.Vector3;
     const mistV = moodMat.uniforms.uMist.value as THREE.Vector3;
-    expect(fogV.x).toBeCloseTo(((PAL[5] >> 16) & 255) / 255, 5);
-    expect(mistV.x).toBeCloseTo(((PAL[7] >> 16) & 255) / 255, 5);
+    const hexF = (hex: number) => [
+      ((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255,
+    ];
+    expect([fogV.x, fogV.y, fogV.z]).toEqual(hexF(PAL[5]));
+    expect([mistV.x, mistV.y, mistV.z]).toEqual(hexF(PAL[7]));
   });
 
   it("Akzent-Lichter: warme Punktlichter an Laternenpfählen (h≈2.8 m, 10×), Deckel 6", async () => {
