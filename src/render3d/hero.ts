@@ -31,6 +31,9 @@ import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { createSimBindSource } from "./simSource";
 import { BillboardLayer, FIGURE_SHEET_SOURCES } from "./billboards";
+// Restpunkt-1-Patch (Lane m11-render3d-hero-salmon-bind, K2): nur KONSUMIERT —
+// an billboards.ts wird nichts geändert (fremd geclaimed).
+import { patchMiraBootSalmon } from "./billboards";
 
 // ---------------------------------------------------------------------------
 // Rein logischer Kern (three-frei, Test K3/K4)
@@ -395,10 +398,38 @@ export class HeroBillboard {
 }
 
 /**
+ * Quellen-Patches je Held (Restpunkt-1 der Retouch-Lane, docs/lanes/
+ * m11-render3d-hero-figures-bind.md „Offene Punkte" 1): der Stiefel-Patch
+ * (patchMiraBootSalmon, 187 Salmon-px) ist Teil des BINDENS — er wird im
+ * Lade-Pfad angewendet, NICHT in der Datei (das md5-verifizierte Deliverable
+ * public/v2/figures/mira/mira_albedo.png bleibt byte-identisch, Pin im Test).
+ * Nur Quellen MIT Eintrag werden gepatcht; kael hat keinen (kein /v2-Sheet).
+ */
+const HERO_SOURCE_PATCHES: Readonly<Record<HeroId, ((img: HeroSheetImg) => number) | null>> = {
+  mira: (img) => patchMiraBootSalmon(img),
+  kael: null,
+};
+
+/**
+ * Rein/testbar: wendet den Quellen-Patch des Helden IN PLACE an — aber NUR,
+ * wenn `url` die gebundene SSOT-Quelle ist (FIGURE_SHEET_SOURCES[id].albedoUrl,
+ * Suffix-Vergleich → auch absolute URLs derselben Datei). Beliebige andere
+ * URLs (Probe-Routen, Tests mit Synthetik) bleiben byte-identisch. Rückgabe:
+ * Anzahl geänderter Pixel (0 = kein Patch angewendet).
+ */
+export function applyHeroSourcePatch(id: HeroId, url: string, img: HeroSheetImg): number {
+  const patch = HERO_SOURCE_PATCHES[id];
+  const ssotUrl = FIGURE_SHEET_SOURCES[id]?.albedoUrl;
+  if (!patch || !ssotUrl || !url.endsWith(ssotUrl)) return 0;
+  return patch(img);
+}
+
+/**
  * Lädt ein Hero-Sheet per URL (PNG, RGBA) — Browser-Pfad für Probe/Verkabelung.
  * Dekodierung über Image+Canvas (Browser-Codec), Pixel nie resampelt (nur
- * gelesen). Wirft bei fehlendem Sheet (kein stiller Fallback auf ein anderes
- * Rezept).
+ * gelesen). Quellen-Patches (HERO_SOURCE_PATCHES) werden hier angewendet —
+ * der Lade-Pfad liefert damit für MIRA die gepatchte Stiefelspitze. Wirft bei
+ * fehlendem Sheet (kein stiller Fallback auf ein anderes Rezept).
  */
 export async function loadHeroSheetFromUrl(id: HeroId, url: string): Promise<HeroSheet> {
   const res = await fetch(url);
@@ -412,6 +443,8 @@ export async function loadHeroSheetFromUrl(id: HeroId, url: string): Promise<Her
   ctx.drawImage(bmp, 0, 0);
   const img = ctx.getImageData(0, 0, cv.width, cv.height);
   bmp.close();
+  const patchedPx = applyHeroSourcePatch(id, url, { w: img.width, h: img.height, data: img.data });
+  if (patchedPx > 0) console.info(`hero ${id}: Quellen-Patch angewendet (${patchedPx} px) — ${url}`);
   return heroSheetFromRecipe(id, HERO_RECIPES[id], {
     w: img.width,
     h: img.height,

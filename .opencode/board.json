@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21107,
+  "next": 21391,
   "cards": [
     {
       "id": 1,
@@ -35195,6 +35195,52 @@
       ],
       "created": "2026-11-29T14:33:40Z",
       "updated": "2026-11-29T14:45:11Z"
+    },
+    {
+      "title": "m11-render3d-hero-salmon-bind K1: Vorher-Beleg — Probe über echten Lade-Pfad (Salmon-Rest 187)",
+      "description": "Probe scripts/m11-hero-salmon-bind-probe.mjs (vite dev + bootHeroProbe ?hero=mira, KEINE Route-Interception): Salmon-Zensus im Stiefel-Fenster row6 f4-6 (x87-106,y229-263) AUS DEM geladenen Sheet (activeHero().sheet.img). Abnahme: probe.json in ~/games/.evidence/m11-render3d-hero-salmon-bind/ belegt Salmon-Rest 187 im Lade-Pfad (ungepatcht), Renderer gültig, 0 JS-Fehler.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "id": "21231",
+      "notes": [
+        "Karte angenommen (Lane-Start, Disponent-Block 21231-21250)",
+        "Probe-Lauf rc=0: Salmon-Fenster 187 (ungepatcht), row7 17, Renderer Mesa Intel RPL-S, 0 JS-Fehler; Beleg ~/games/.evidence/m11-render3d-hero-salmon-bind/probe-before.json. Commit 38c49164.",
+        "review bestätigt: Commit 38c49164",
+        "Commit 38c49164; Probe vor dem Fix belegt 187 Salmon-px im Lade-Pfad. PASS."
+      ]
+    },
+    {
+      "title": "m11-render3d-hero-salmon-bind K2: Bind-Patch in src/render3d/hero.ts (patchMiraBootSalmon im Lade-Pfad)",
+      "description": "hero.ts importiert patchMiraBootSalmon aus ./billboards (NUR Import, KEINE Änderung an billboards.ts) und wendet ihn in loadHeroSheetFromUrl an, wenn url die gebundene SSOT-Quelle des Helden ist (applyHeroSourcePatch, rein/testbar). Andere Helden-Quellen und andere URLs unverändert. Abnahme: npx tsc --noEmit grün; Tests pinen Patch nur für SSOT-URL, byte-identisch sonst.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "id": "21232",
+      "notes": [
+        "Probe-Rest 187 vor dem Fix (probe-before.json), tsc grün, billboards.ts unangetastet (git diff leer). Commit 796d63fe.",
+        "Commits 796d63fe+4f0568b9; tsc grün, billboards.ts 0-Diff, Vorgänger-Pin grün. Reviewer PASS (2 Hinweise: Suffix-Match theoretisch falsch-positiv auf fremdem Origin — praktisch unkritisch, nur exakte Salmon-Farbe im 278-px-Layout; Probe-Spiegel row7-Fenster hardcodiert, Kommentar synchron halten vorhanden)."
+      ]
+    },
+    {
+      "title": "m11-render3d-hero-salmon-bind K3: Test tests/render3d-hero-salmon-bind.test.ts",
+      "description": "Test anhand der echten Albedo (Muster tests/mira-figures-bind.test.ts): Lade-Pfad-Patch-Funktion liefert für MIRA/SSOT-URL 187→0, idempotent (2. Lauf 0); kael und nicht-SSOT-URLs byte-identisch (0 geänderte px); row7-Ausnahme (17 px) unberührt. Abnahme: npx vitest run tests/render3d-hero-salmon-bind.test.ts grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "id": "21233",
+      "notes": [
+        "vitest tests/render3d-hero-salmon-bind.test.ts 7/7 grün (0.6 s). Commit ff521486.",
+        "Commit ff521486; 7/7 grün, byte-identische Nicht-SSOT-Quellen per Byte-Diff getestet. Reviewer PASS."
+      ]
+    },
+    {
+      "title": "m11-render3d-hero-salmon-bind K4: Nachher-Beleg + Abnahme-Screenshot + Lane-Doku + .lane-done",
+      "description": "Probe-Lauf nach dem Fix (--expect-rest 0): Salmon-Rest = 0 im Lade-Pfad, probe.json (after) in ~/games/.evidence/, Abnahme-Screenshot shots/abnahme/m11-hero-salmon-bind-*.png, docs/lanes/m11-render3d-hero-salmon-bind.md, git diff ohne billboards.ts, .lane-done committet. Abnahme: npm run build + npm test grün, Belege referenziert.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "id": "21234",
+      "notes": [
+        "probe-after.json: Salmon-Rest 0 (near±2 0), row7 17 unberührt, 0 JS-Fehler; Abnahme-Bilder in shots/abnahme/, npm test 4000/4000 grün, billboards.ts 0-Diff. Commit fbe7358a.",
+        "Commit fbe7358a; probe-after.json: Salmon-Rest 0, row7 17, Renderer RPL-S, 0 JS-Fehler. Reviewer PASS + Commit-Gate PASS. Lane-Doku: docs/lanes/m11-render3d-hero-salmon-bind.md."
+      ]
     }
   ]
 }
