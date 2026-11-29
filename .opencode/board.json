@@ -35331,13 +35331,13 @@
       "id": 21217,
       "title": "m11-render3d-mond-rim-bind K7 (Folge): Silhouetten-Proxy für Mond-Rim",
       "description": "Aus art-director-FAIL (Note 2, 2026-11-29) der Abnahme m11-mond-rim-bind-vorher-nachher.png: der AABB-Box-Proxy zeigt an dünnen/ruunden Requisiten (Krone, Laterne, Zaun) harte blaue AABB-FLÄCHEN statt einer schmalen Mondkante — nicht auslieferbar. Neuer Ansatz (kein Sub-Box-Konsolidierungs-Loop — Regel-4-Stopp gilt dort), Vorschläge art-director: (1) silhouettennaher Proxy (semantische Teil-Boxen Krone/Stamm/Laterne-Kopf/Zaun-Pfähle, convex hull ODER depth-buffer-basierte Rim-Extraktion), (2) NUR Kante, kein Fill: Gewicht fällt innerhalb der AABB auf 0 ab, bevor die Boxkante erreicht ist (Kandidat: |vOff| nahe Box-Silhouetten-Radius), (3) Mondrichtung respektieren — Kennzahl: max. Rim-Bandbreite pro Requisit in px @1x (Ziel 2–4 px + Falloff ≤ 4 px, Flächenanteil ≤ ~10 % der Prop-BBox) statt rimPx gesamt, (4) Warm/kalt-Kontrast: Laterne + warmer Bodenschein dürfen nicht überdeckt werden (Occlusion), (5) Abnahme: Vorher/Nachher derselben Kamera wie Probe-Lauf 3 + 4x-Crops Baum/Laterne/Zaun/Stein + ZIELBILD-Crop zur Kantenbreite. Abnahme: art-director PASS ≥ 4/5, Tore der Probe weiter grün, elite-rim 18/18, build+tests grün. Belege nach ~/games/.evidence/m11-render3d-mond-rim-bind/.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T16:20:00Z",
           "by": "coder",
-          "text": "K7 fortgesetzt (Versuch 1 Job-Fortsetzung): uncommitteter Inverted-Hull-Sil-Layer an propsGltf gebunden, Slab-Registry visual:false, Probe umgeschaltet. Probe-Lauf: ALLE 7 Tore PASS (bandWidthMaxPx 1.37, areaFractionMax 0.043, rimPx 4328, coolness 52.7, mondseitig 0.652, iGPU RPL-S, 0 errors)."
+          "text": "K7 fortgesetzt (Versuch 1 Job-Fortsetzung): uncommitteter Inverted-Hull-Sil-Layer an propsGltf gebunden, Slab-Registry visual:false, Probe umgeschaltet. Probe-Lauf: ALLE 7 Tore PASS (bandWidthMaxPx 1.37, areaFractionMax 0.043, rimPx 4328, coolness 52.7, mondseitig 0.652, iGPU RPL-S, 0 errors). Review: Lane-Doku K7-Abschnitt + Commit 266a763b, K7-Crops shots/abnahme/m11-mond-rim-bind-k7-crops.png. Kontrolleur: art-director (Sichtabnahme)."
         }
       ],
       "created": "2026-11-29T15:41:12Z",
