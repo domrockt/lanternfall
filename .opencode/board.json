@@ -36425,27 +36425,38 @@
       "id": 21805,
       "title": "m11-render3d-glb-parallel-load K2: Overlap-Verbrauch in propsGltf.ts — alle loadGlb-Inflight-Promises vor dem Build-Loop starten, Fehler gezählt",
       "description": "build(): alle loadGlb(recipe)-Aufrufe (Bindings + Extras) sofort starten (bestehender glbCache = Inflight-Dedup teilt Fetch+Parse), der deterministische Build-Loop awaited nur die geteilten Promises. Fehler geschluckt aber GEZÄHLT (status.failedLoads, deterministisch). KEIN main.ts/props.ts-Diff; kein Render-/Verhaltens-Change (gleiche Meshes/Reihenfolge). Abnahme: npx tsc --noEmit rc=0, bestehende Props-Tests grün, Karte-Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "jonas",
       "notes": [
         {
           "at": "2026-11-29T16:54:45Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Overlap-Verbrauch in propsGltf.ts"
+        },
+        {
+          "at": "2026-11-29T16:55:25Z",
+          "by": "build",
+          "text": "doing → review: K2: build() startet alle loadGlb-Aufrufe (Bindings+Extras) sofort via startGlbLoads (Inflight-Dedup), Build-Loop awaited geteilte Promises; PropsStatus.failedLoads zählt geschluckte Fehler. KEIN main.ts/props.ts-Diff. Geprüft: tsc rc=0, render3d-props-bind + props-wiring 14/14 grün, npm run build rc=0. Commit 13fc1f18."
         }
       ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:54:45Z"
+      "updated": "2026-11-29T16:55:25Z"
     },
     {
       "id": 21806,
       "title": "m11-render3d-glb-parallel-load K3: gepinnte Tests tests/render3d-glb-parallel-load.test.ts",
       "description": "Dedup (je URL genau 1 fetch), Inflight-Wiederverwendung (parallele Verbraucher teilen), Fehlerverhalten (404 → Fallback, failedLoads-Zähler, kein Wurf), Determinismus (gleicher Stub ⇒ bitgleicher Status). Abnahme: npx vitest run tests/render3d-glb-parallel-load.test.ts grün + bestehende gepinnte Props-Bindungs-Tests (u. a. mond-rim) grün, Karte-Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "jonas",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:55:25Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: gepinnte Tests"
+        }
+      ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:53:55Z"
+      "updated": "2026-11-29T16:55:25Z"
     },
     {
       "id": 21807,
