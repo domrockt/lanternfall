@@ -21,8 +21,30 @@ src/worldgen/props.test.ts (+ neu src/worldgen/noise.test.ts, unclaimed), docs/l
 
 ## K2 — props.ts Dichte-Cap + stabile Sortierung (#16107)
 
-(folgt)
+- Begehbar-Maske: unverändert respektiert (terrain.ts nur lesen — `CELL_WALKABLE`,
+  `CHUNK_SIZE`, `ChunkTerrain` als Types; kein neuer Import, keine Schreibzugriffe).
+- Dichte-Caps (neu, exportiert): `PROP_DENSITY_CAP_FAKTOR = 1.5` (je Rezept/Chunk,
+  `max(1, ceil(density × FAKTOR))`) und `MAX_PROPS_PER_CHUNK = 128` (Gesamt-Performance-
+  Budget pro Chunk). Echte Sets: Dichten 6–22 je Rezept → liegt typisch ~40–60/Chunk,
+  Caps greifen nur bei pathologischen Sets (deterministisch: Scan-Reihenfolge gewinnt).
+- Stabile Sortierung: `comparePropInstances` (totale Ordnung x → y → typeId → scale →
+  rotDeg); `placePropsForChunk` und `placeProps` sortieren — Prop-Listen sind damit
+  byte-identisch bei gleichem Seed, unabhängig von Scan-/Rezept-/Chunk-Reihenfolge.
 
 ## K3 — props.test.ts erweitern (#16108)
 
-(folgt)
+- 5 neue Assertions-Fälle in `src/worldgen/props.test.ts`:
+  1. Same-Seed-Byte-Identität über zwei **unabhängige** `generateChunks`-Aufrufe (beide Sets).
+  2. Stabile Sortierung (keine Abwärts-Kante im Komparator) + jeder Prop liegt in genau
+     einem Chunk (lokale Koordinaten 0..31, Chunk einmalig im Feld).
+  3. Wasser-Ausschluss mit synthetischen Chunks (kein terrain nötig): nur-Wasser-Maske →
+     leere Liste; nur-begehbar → alle Instanzen auf CELL_WALKABLE.
+  4. Dichte-Caps: pathologisches Set (Dichte 4000, 16 384 Kandidaten) → exakt
+     `MAX_PROPS_PER_CHUNK`; echte Sets: Rezept-Cap und Gesamt-Cap nie überschritten.
+  5. Negativer Chunkbereich (-3,-3): deterministisch, begehbar, im Chunk.
+- Fix während K3: `placeProps` sortiert jetzt auch feldweit (Chunk-Grenzen).
+- Beleg: worldgen-Tests 31/31 grün; `npm run build` grün; Full-`npm test` 2872/2873 —
+  der eine Fail (sim-parity-guard) ist **ENVOENT/Flaky** (Playwright-Live-Lauf unter
+  269 Parallel-Workern) und läuft isoliert MIT diesen Änderungen grün (2× belegt:
+  stash-Run und Rerun). Kein Determinismus-Bezug (Skript importiert kein worldgen).
+

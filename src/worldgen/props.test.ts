@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MAX_PROP_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY, type PropSet } from "../../assets/world/prop-set";
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
-import { CELL_WALKABLE, CHUNK_SIZE, generateChunk, generateChunks } from "./terrain";
-import { placeProps, placePropsForChunk, type PropInstance } from "./props";
+import { CELL_WALKABLE, CELL_WATER, CHUNK_SIZE, generateChunk, generateChunks, type ChunkTerrain } from "./terrain";
+import { comparePropInstances, MAX_PROPS_PER_CHUNK, placeProps, placePropsForChunk, PROP_DENSITY_CAP_FAKTOR, type PropInstance } from "./props";
 
 const SETS: PropSet[] = [MOOR_SET, RUINS_SET];
 
@@ -91,5 +91,122 @@ describe("worldgen Requisiten-Platzierung (deterministisch, nur begehbar)", () =
   it("Einzelchunk-Generator verträgt sich mit generateChunk (Randfall)", () => {
     const c = generateChunk(0, 0, 31337);
     expect(placePropsForChunk(c, 31337, MOOR_SET).every((i) => i.x >= 0 && i.y >= 0 && i.x < CHUNK_SIZE && i.y < CHUNK_SIZE)).toBe(true);
+  });
+});
+
+describe("worldgen Requisiten-Determinismus-Härtung (K3)", () => {
+  /** Synthetischer Chunk mit einheitlicher Maske (kein terrain.ts nötig). */
+  function syntheticChunk(cx: number, cy: number, cell: number): ChunkTerrain {
+    return {
+      cx,
+      cy,
+      heights: new Float32Array((CHUNK_SIZE + 1) * (CHUNK_SIZE + 1)),
+      mask: new Uint8Array(CHUNK_SIZE * CHUNK_SIZE).fill(cell),
+    };
+  }
+
+  const fakeSet = {
+    props: [
+      {
+        id: "cap-test",
+        densityPerChunk: 4000,
+        placement: { minSpacingM: 0.25, scaleJitter: [1, 2], rotJitterDeg: 360, maskOnly: "walkable" },
+      },
+    ],
+  } as unknown as PropSet;
+
+  it("Same-Seed-Identität über zwei unabhängige generateChunks-Aufrufe (byte-identisch inkl. Reihenfolge)", () => {
+    for (const set of SETS) {
+      const fieldA = generateChunks(-2, -2, 2, 2, 777);
+      const fieldB = generateChunks(-2, -2, 2, 2, 777);
+      const a = placeProps(fieldA, 777, set);
+      const b = placeProps(fieldB, 777, set);
+      expect(a.length).toBeGreaterThan(0);
+      expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    }
+  });
+
+  it("Ausgabe ist stabil sortiert (x, y, typeId, …) und jeder Prop liegt in genau einem Chunk", () => {
+    for (const set of SETS) {
+      const field = generateChunks(-1, -1, 3, 3, 555);
+      const all = placeProps(field, 555, set);
+      // Sortierung: Komparator erlaubt keine Abwärts-Kante.
+      for (let i = 1; i < all.length; i++) {
+        expect(comparePropInstances(all[i - 1], all[i])).toBeLessThanOrEqual(0);
+      }
+      // Genau ein Chunk: Chunk-Koordinate aus Weltposition, lokal 0..CHUNK_SIZE-1.
+      for (const inst of all) {
+        const cx = Math.floor(inst.x / CHUNK_SIZE);
+        const cy = Math.floor(inst.y / CHUNK_SIZE);
+        const lx = inst.x - cx * CHUNK_SIZE;
+        const ly = inst.y - cy * CHUNK_SIZE;
+        expect(lx).toBeGreaterThanOrEqual(0);
+        expect(ly).toBeGreaterThanOrEqual(0);
+        expect(lx).toBeLessThan(CHUNK_SIZE);
+        expect(ly).toBeLessThan(CHUNK_SIZE);
+        expect(field.filter((c) => c.cx === cx && c.cy === cy).length).toBe(1);
+      }
+    }
+  });
+
+  it("Wasser-Ausschluss: nur-Wasser-Maske → leer; gemischte Maske → nie auf Wasser", () => {
+    const water = syntheticChunk(4, -7, CELL_WATER);
+    expect(placePropsForChunk(water, 123, MOOR_SET)).toEqual([]);
+    expect(placePropsForChunk(water, 123, RUINS_SET)).toEqual([]);
+
+    const walk = syntheticChunk(-4, 7, CELL_WALKABLE);
+    const onWalk = placePropsForChunk(walk, 123, MOOR_SET);
+    expect(onWalk.length).toBeGreaterThan(0);
+    for (const inst of onWalk) {
+      const lx = Math.floor(inst.x) - walk.cx * CHUNK_SIZE;
+      const ly = Math.floor(inst.y) - walk.cy * CHUNK_SIZE;
+      expect(walk.mask[ly * CHUNK_SIZE + lx]).toBe(CELL_WALKABLE);
+    }
+  });
+
+  it("Dichte-Caps: Gesamt-Cap MAX_PROPS_PER_CHUNK greift hart, Rezept-Cap wird nie überschritten", () => {
+    const walk = syntheticChunk(0, 0, CELL_WALKABLE);
+    // Pathologisches Set (Dichte 4000, Zellgröße 0.25 m → 16384 Kandidaten):
+    // ohne Cap würde ein Chunk Tausende Instanzen bekommen.
+    const n = placePropsForChunk(walk, 42, fakeSet).length;
+    expect(n).toBe(MAX_PROPS_PER_CHUNK);
+
+    // Rezept-Cap: für echte Sets gilt pro Chunk accepted ≤ ceil(density × FAKTOR).
+    const field = generateChunks(-1, -1, 3, 3, 4242);
+    for (const set of SETS) {
+      for (const chunk of field) {
+        const perChunk = placePropsForChunk(chunk, 4242, set);
+        for (const r of set.props) {
+          const nR = perChunk.filter((i) => i.typeId === r.id).length;
+          expect(nR).toBeLessThanOrEqual(Math.ceil(r.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
+        }
+        expect(perChunk.length).toBeLessThanOrEqual(MAX_PROPS_PER_CHUNK);
+      }
+    }
+  });
+
+  it("Negativer Chunkbereich: Platzierung deterministisch, begehbar und im Chunk", () => {
+    // Erster Seed mit begehbaren Zellen in Chunk (-3,-3) — deterministisch gesucht.
+    let a: PropInstance[] = [];
+    let seed = 0;
+    for (seed = 1; seed <= 50; seed++) {
+      const chunk = generateChunk(-3, -3, seed);
+      if (!chunk.mask.some((c) => c === CELL_WALKABLE)) continue;
+      a = placePropsForChunk(chunk, seed, RUINS_SET);
+      if (a.length > 0) break;
+    }
+    expect(a.length).toBeGreaterThan(0);
+    const chunk = generateChunk(-3, -3, seed);
+    const b = placePropsForChunk(chunk, seed, RUINS_SET);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    for (const inst of a) {
+      expect(inst.x).toBeGreaterThanOrEqual(-3 * CHUNK_SIZE);
+      expect(inst.y).toBeGreaterThanOrEqual(-3 * CHUNK_SIZE);
+      expect(inst.x).toBeLessThan(-2 * CHUNK_SIZE);
+      expect(inst.y).toBeLessThan(-2 * CHUNK_SIZE);
+      const lx = Math.floor(inst.x) + 3 * CHUNK_SIZE;
+      const ly = Math.floor(inst.y) + 3 * CHUNK_SIZE;
+      expect(chunk.mask[ly * CHUNK_SIZE + lx]).toBe(CELL_WALKABLE);
+    }
   });
 });

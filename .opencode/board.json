@@ -24084,10 +24084,16 @@
       "id": 16107,
       "title": "m11-worldgen-prop-determinism K2: props.ts Dichte-Cap pro Chunk + stabile Ausgabe-Sortierung",
       "description": "AC: placePropsForChunk respektiert begehbar-Maske (terrain.ts nur lesen, kein neuer Import) und cappt Instanzen je Rezept pro Chunk deterministisch (PROP_DENSITY_CAP_FACTOR=1.5, Konstante exportiert); Ausgabe pro Chunk stabil sortiert nach (x, y, typeId, scale, rotDeg) → byte-identische Prop-Listen bei gleichem Seed; bestehende props.test.ts bleibt grün. Owner: gameplay-dev, Kontrolleur: reviewer.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T00:38:02Z",
+          "by": "build",
+          "text": "todo → review: K2 fertig: Cap je Rezept/Chunk = max(1, ceil(density*1.5)) exportiert als PROP_DENSITY_CAP_FAKTOR; Ausgabe per comparePropInstances stabil sortiert. Bestehende props.test.ts 8/8 gruen, tsc clean. Commit 9617f3f3. Kontrolleur: reviewer."
+        }
+      ],
       "created": "2026-11-29T00:36:24Z",
-      "updated": "2026-11-29T00:36:24Z"
+      "updated": "2026-11-29T00:38:02Z"
     },
     {
       "id": 16108,
