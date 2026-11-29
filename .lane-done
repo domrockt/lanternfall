@@ -1,0 +1,17 @@
+Lane m11-proto-sight abgeschlossen (Karten #15992–#15995, 2026-11-29).
+
+Ziel: HD-2D-Proto-Szene auf Weltqualität bringen + Sicht-Abnahme (Dom 21:50Z Pkt 6).
+
+- K1: Weltfeld (Splat-Boden, Wasser, Nebel/Mond-Stimmung aus m11-world-ground-mood)
+  + 4 Schmiede-GLB-Prop-Typen als InstancedMesh (baum-totholz 14×, laternenpfahl 10×,
+  grab 12×, torbogen 3×). Commit 7f627382. Fehlende Props dokumentiert, nicht ersetzt.
+- K2: 5 native Shots (1280×720) + 10-s-Video → shots/abnahme/m11-proto-sight-*,
+  Commits b49b29dd + f81c3efa. 0 JS-Fehler, Renderer Mesa Intel RPL-S (echte iGPU).
+- K3: art-director Runde 1 FAIL 3,5/5 → Fixrunde (weicher Terrain-Ramp + Moor-Tint-
+  Patches, Wasser dunkler + Uferlinie, Fog 260→200 + Tilt-Shift) Commit 191391c7 →
+  Runde 2 PASS 4/5. Farb-Iterationslimit (2) eingehalten.
+- K4: docs/lanes/m11-proto-sight.md (Belegpfade, fehlende Props, nicht-blockierende
+  Notizen, Empfehlung Dom-Sicht).
+
+Belege: shots/abnahme/m11-proto-sight-*.{png,webm} (git) + ~/games/.evidence/m11-proto-sight/.
+Keine Sim-/Logik-Änderungen, keine Leistungsoptimierung.
