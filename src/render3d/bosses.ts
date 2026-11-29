@@ -678,8 +678,23 @@ uniform vec2 uUvBase; // Zellursprung [0..1]
 uniform vec2 uUvCell; // Zellgröße [0..1]
 uniform vec3 uLanternPos;
 uniform vec3 uMoonDir;
+uniform float uAlpha; // Spawn-Einblendung 0..1 (K3 presenz) — Dither, kein Blending
 varying vec2 vUv;
 varying vec3 vWorld;
+
+// 4x4-Bayer-Raster (exakt, kleinzahlig): Screen-Door-Einblendung im Pixel-
+// Raster — Alpha-Test-Semantik und Tiefenschreiben bleiben intakt (kein
+// transparent-Blending, keine Sortier-Artefakte). Bewusst KEIN float-Trick
+// (fract(a.x/2 + a.y²*0.75)): der y²-Term ist nicht 4-periodisch und aliasiert
+// zu 1-px-Vertikalstreifen (art-director-Befund, K4).
+float bayer2v(vec2 c) {
+  return c.x * 2.0 + c.y * 3.0 - c.x * c.y * 4.0; // (0,0)0 (1,0)2 (0,1)3 (1,1)1
+}
+float bayerMask(vec2 p) {
+  vec2 lo = floor(mod(p, 2.0));
+  vec2 hi = floor(mod(floor(p / 2.0), 2.0));
+  return (4.0 * bayer2v(lo) + bayer2v(hi)) / 16.0;
+}
 
 // Glut-Familie (PAL 16/17/18) = Emissive-Maske (farbbasiert, kein Extra-Sampler)
 // PAL 16 0x7a331a, PAL 17 0xa84a21, PAL 18 0xcf6b26 (GLSL ES: keine Hex-Literale)
@@ -692,6 +707,11 @@ void main() {
   vec2 uv = uUvBase + vec2(vUv.x, 1.0 - vUv.y) * uUvCell;
   vec4 c = texture2D(uAtlas, uv);
   if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3), Tiefe schreiben
+  float fade = 1.0 - uAlpha;
+  if (fade > 0.0 && uAlpha <= bayerMask(gl_FragCoord.xy)) discard; // Einblend-Dither
+  // Einblend-Lesbarkeit (art-director K4): überlebende Dither-Pixel glimmen auf
+  // dunklem Grund auf (Faktor 1 + 0,3 · Rest-Fade); bei uAlpha=1 exakt 1.
+  float lift = 1.0 + 0.3 * fade;
 
   vec3 n = uHasNormal > 0.5
     ? normalize(texture2D(uNormal, uv).xyz * 2.0 - 1.0)
@@ -708,6 +728,7 @@ void main() {
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
 
   vec3 col = pow(c.rgb, vec3(2.2)) * clamp(light + lantern, 0.0, 1.2) * tint;
+  col *= lift;
   // glühende Augen/Augpunkte: Glut-Farben heben sich über die Toon-Stufen
   float glow = step(distance(c.rgb, GLOW0) + distance(c.rgb, GLOW1) + distance(c.rgb, GLOW2), 0.06);
   col = max(col, pow(c.rgb, vec3(2.2)) * glow * 1.3);
@@ -817,6 +838,48 @@ export interface BossMirrorView {
 export const BOSS_FRAME_TICKS = 8;
 
 // ---------------------------------------------------------------------------
+// K2 m11-render3d-boss-presenz: Präsenz-Bob (Idle-Leben der Billboards)
+// Rein logisch, deterministisch an den Sim-Tick (60 Hz) gebunden — KEINE
+// Wanduhr, damit FPS-schwankende Geräte denselben Zyklus zeigen (FPS-Konstante).
+// ---------------------------------------------------------------------------
+
+/** Präsenz-Zyklus: 30 Ticks je Frame (0,5 s bei 60 Hz) → 1,0 s voller Zyklus. */
+export const BOSS_PRESENZ_TICKS = 30;
+/** Welt-Texelauflösung (Leitfaden: 32 Texel pro Meter). */
+export const TEXELS_PER_M = 32;
+/** Bob-Lift im Bob-Frame, in Weltpixeln (2 px = 0,0625 m — sichtbar, subtil). */
+export const BOSS_PRESENZ_BOB_PX = 2;
+export const BOSS_PRESENZ_BOB_M = BOSS_PRESENZ_BOB_PX / TEXELS_PER_M;
+/** Atem: +2 % Höhe im Bob-Frame (nur scale.y — scale.x bleibt Bestandsvertrag). */
+export const BOSS_PRESENZ_SCALE_STEP = 0.02;
+
+/**
+ * 2-Frame-Präsenzzyklus, deterministisch: Frame kippt exakt an den Vielfachen
+ * von BOSS_PRESENZ_TICKS; nach 2 * BOSS_PRESENZ_TICKS ist die Ruhelage wieder
+ * erreicht (Pin: „Rückkehr zu Ruhelage“).
+ */
+export function bossPresenzFrame(tick: number): 0 | 1 {
+  return (Math.floor(tick / BOSS_PRESENZ_TICKS) % 2) as 0 | 1;
+}
+
+/** Pose eines Präsenz-Ticks: Frame + Lift (m) + Atem-Skalierung (scale.y). */
+export interface BossPresenzPose {
+  frame: 0 | 1;
+  liftM: number;
+  scaleMul: number;
+}
+
+/** Ruhelage (Frame 0) = exakt Bestandsvertrag: lift 0, scale 1. */
+export function bossPresenzPose(tick: number): BossPresenzPose {
+  const frame = bossPresenzFrame(tick);
+  return {
+    frame,
+    liftM: frame === 1 ? BOSS_PRESENZ_BOB_M : 0,
+    scaleMul: frame === 1 ? 1 + BOSS_PRESENZ_SCALE_STEP : 1,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // K2/K3 m11-render3d-boss-stage: Spawn-Inszenierung im game-Viewport
 // (A10-Restpunkt 2D-Äquivalent, docs/lanes/m10-boss-spawn-lower.md).
 // Presentation-Layer AUSSCHLIESSLICH hier: Sim-Bindung (BossMirror) und
@@ -885,6 +948,24 @@ export function bossSpawnRise(elapsedTicks: number): number {
   return BOSS_SPAWN_RISE_START + (1 - BOSS_SPAWN_RISE_START) * back;
 }
 
+// K3 m11-render3d-boss-presenz: Alpha-Anteil der Spawn-Einblend-Kurve. Die
+// Scale-Ramp ist bossSpawnRise (Bestand, oben); hier die Alpha-Ramp als
+// Screen-Door-Dither (uAlpha im Shader). Rein logisch, tick-gebunden.
+
+/** Start-Alpha: Boss im Spawn-Moment schon als sparsame Piksel-Gestalt da. */
+export const BOSS_SPAWN_ALPHA_START = 0.15;
+
+/**
+ * Alpha-Ramp (easeOutQuad 0,15 → exakt 1 ab Intro-Ende): deterministisch,
+ * tick-gebunden, keine Wanduhr. Werte > Intro enden bei exakt 1.
+ */
+export function bossSpawnAlpha(elapsedTicks: number): number {
+  if (elapsedTicks <= 0) return BOSS_SPAWN_ALPHA_START;
+  if (elapsedTicks >= BOSS_SPAWN_INTRO_TICKS) return 1;
+  const t = elapsedTicks / BOSS_SPAWN_INTRO_TICKS;
+  return BOSS_SPAWN_ALPHA_START + (1 - BOSS_SPAWN_ALPHA_START) * (1 - (1 - t) ** 2);
+}
+
 export class BossBillboardLayer {
   readonly group = new THREE.Group();
   readonly shadows: THREE.InstancedMesh;
@@ -947,6 +1028,7 @@ export class BossBillboardLayer {
             uUvCell: { value: new THREE.Vector2(...part.uvCell) },
             uLanternPos: { value: new THREE.Vector3() },
             uMoonDir: { value: MOON_LIGHT_DIR.clone() },
+            uAlpha: { value: 1 }, // Ruhelage: voll sichtbar (Bestandsvertrag)
           },
         });
         const mesh = new THREE.Mesh(geo, mat);
@@ -974,17 +1056,31 @@ export class BossBillboardLayer {
 
   /** Platziert Boss `boss` an (x, z) mit Richtung dir (0–7) und Frame.
    *  `grow` (K3 Spawn-Intro) skaliert Höhe UND Schatten (Füße bleiben am
-   *  Boden — Plane-Ursprung liegt an den Füßen). */
-  place(boss: string, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3, grow = 1): void {
+   *  Boden — Plane-Ursprung liegt an den Füßen).
+   *  `presenz` (K2 m11-render3d-boss-presenz, optional): Bob-Lift hebt den
+   *  Mesh-Fußpunkt um liftM (Schatten bleibt am Boden) und atmet über
+   *  scaleMul NUR vertikal — scale.x/z bleiben exakt Bestandsvertrag. */
+  place(
+    boss: string,
+    x: number,
+    z: number,
+    dir: number,
+    frame: number,
+    lantern: THREE.Vector3,
+    grow = 1,
+    presenz?: BossPresenzPose,
+  ): void {
     const m = this.entries.find((e) => e.boss === boss)?.set.manifest;
     if (!m) return;
+    const liftM = presenz?.liftM ?? 0;
+    const breatheY = presenz?.scaleMul ?? 1;
     let shadowDone = false;
     for (const e of this.entries) {
       if (e.boss !== boss) continue;
       const col = (dir * m.framesPerDir + frame) % m.cols;
       const row = dir % m.rows;
-      e.mesh.position.set(x + e.offset[0], heightNearest(x + e.offset[0], z + e.offset[1]), z + e.offset[1]);
-      e.mesh.scale.set(e.heightM * grow, e.heightM * grow, e.heightM * grow);
+      e.mesh.position.set(x + e.offset[0], heightNearest(x + e.offset[0], z + e.offset[1]) + liftM, z + e.offset[1]);
+      e.mesh.scale.set(e.heightM * grow, e.heightM * grow * breatheY, e.heightM * grow);
       e.mesh.rotation.y = 0; // Billboard-Front zur Kamera; im Probe statisch
       (e.mat.uniforms.uUvBase.value as THREE.Vector2).set(col / m.cols, row / m.rows);
       (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
@@ -1000,6 +1096,14 @@ export class BossBillboardLayer {
       if (e.boss !== boss) continue;
       e.mesh.visible = v;
       this.shadowAt(e.shadowIndex, e.mesh.position.x, e.mesh.position.z, v ? e.heightM * 0.55 : 0);
+    }
+  }
+
+  /** Spawn-Einblend-Alpha (K3) je Boss setzen; 1 = voll sichtbar (Ruhelage). */
+  private setAlpha(boss: string, a: number): void {
+    for (const e of this.entries) {
+      if (e.boss !== boss) continue;
+      e.mat.uniforms.uAlpha.value = a;
     }
   }
 
@@ -1027,9 +1131,12 @@ export class BossBillboardLayer {
       }
       const forge = entry.set.manifest.framesPerDir > 1;
       const dir = forge ? mirror.facing[i] : 0;
+      // K2 Präsenz: Forge-Bosse behalten den 8-Frame-Zyklus (Vertrag
+      // render3d-boss-sim-bind); Bridge-Bosse (statisch Frame 0) atmen über
+      // den 2-Frame-Zyklus aus dem bestehenden Bridge-Atlas (Frames 0/1).
       const frame = forge
         ? Math.floor(tick / BOSS_FRAME_TICKS) % entry.set.manifest.framesPerDir
-        : 0;
+        : bossPresenzFrame(tick);
       // K2/K3 Spawn-Inszenierung (opt-in): Spawn-Moment = 0→1-Übergang. Der
       // Boss erscheint am Anker im game-Sichtfenster (vor dem Spieler, Seiten-
       // vorzeichen aus der Ring-Richtung), wächst im Intro auf, und gleitet
@@ -1037,6 +1144,7 @@ export class BossBillboardLayer {
       let x = mirror.x[i];
       let z = mirror.z[i];
       let grow = 1;
+      let alpha = 1; // K3: Ruhelage voll sichtbar
       if (this.spawnIntro) {
         if (!this.seen.has(id)) {
           this.seen.add(id);
@@ -1053,12 +1161,14 @@ export class BossBillboardLayer {
           x = ax + (mirror.x[i] - ax) * w;
           z = az + (mirror.z[i] - az) * w;
           grow = bossSpawnRise(tick - st.spawnTick);
+          alpha = bossSpawnAlpha(tick - st.spawnTick); // K3 Scale+Alpha-Ramp
           if (w >= 1 && grow >= 1) this.intro.delete(id);
         }
       } else {
         this.seen.add(id);
       }
-      this.place(id, x, z, dir, frame, lantern, grow);
+      this.setAlpha(id, alpha);
+      this.place(id, x, z, dir, frame, lantern, grow, bossPresenzPose(tick));
       if (!entry.mesh.visible) this.setVisible(id, true);
       shown++;
     }
@@ -1187,6 +1297,164 @@ export function bootBossSimProbe(): void {
       alive: [...src.bossView.alive],
     })),
     visibleCount: () => (layer ? layer.visibleCount : -1),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry Boss-Präsenz (nur für scripts/m11-boss-presenz-probe.mjs,
+// KEIN main.ts-Edit — Verkabelung bleibt bei m11-render3d-scene-abnahme)
+// ---------------------------------------------------------------------------
+
+/**
+ * Wie bootBossSimProbe, aber mit aktiver Spawn-Inszenierung (spawnIntro=true)
+ * für die Präsenz-Lane: Spawn-Einblend-Kurve + Präsenz-Bob sichtbar.
+ * presenzSample() tastet den 2-Frame-Zyklus tick-genau ab (deterministisch).
+ */
+export function bootBossPresenzProbe(): void {
+  const canvas = document.createElement("canvas");
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 1, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  function resize(): void {
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  const src = createSimBindSource();
+  let layer: BossBillboardLayer | null = null;
+  let view = "overview";
+  const bossReady = loadBossTextures("/v2/bosses/").then(({ sets, failed }) => {
+    layer = new BossBillboardLayer(sets, scene);
+    layer.spawnIntro = true; // Spawn-Einblend-Kurve (K3) im Probe aktiv
+    return { loaded: sets.map((s) => s.manifest.id), failed };
+  });
+
+  let lastNow: number | undefined;
+  function tick(now: number): void {
+    const dt = Math.min(0.1, (now - (lastNow ?? now)) / 1000);
+    lastNow = now;
+    lights.update(anchor.x, anchor.z, now / 1000);
+    src.advance(dt);
+    if (layer) {
+      layer.setLantern(lights.lantern.position);
+      layer.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+      const px = src.view.playerX;
+      const pz = src.view.playerZ;
+      if (view === "overview") {
+        const gy = heightNearest(px, pz);
+        camera.position.set(px + 12, gy + 7, pz + 12);
+        camera.lookAt(px, gy + 0.5, pz);
+      } else {
+        // Kamera folgt der MESH-Position (Spawn-Anker/Glide inklusive), nicht
+        // der Mirror-Position — sonst steht der Intro-Boss neben dem Bild.
+        const e = layer.entries.find((en) => en.boss === view);
+        const x = e ? e.mesh.position.x : anchor.x;
+        const z = e ? e.mesh.position.z : anchor.z;
+        const h = e?.heightM ?? 3;
+        // Abstand so, dass der Boss auch im Grow-Overshoot (1,057) komplett
+        // in den 25°-Frame passt (art-director K4: Kopf-Anschnitt)
+        camera.position.set(x + h * 1.7, heightNearest(x, z) + h * 1.4, z + h * 2.4);
+        camera.lookAt(x, heightNearest(x, z) + h * 0.55, z);
+      }
+    }
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+  resize();
+
+  const rendererString = (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    } catch {
+      return "unknown";
+    }
+  })();
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString,
+    info: renderer.info,
+    bossReady,
+    src: () => src,
+    layer: () => layer,
+    fastForward: (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i++) src.stepTick();
+      return { tick: src.tick.value, alive: src.bossAliveCount() };
+    },
+    debugSpawnBoss: (i: number) => {
+      src.debugSpawnBoss(i);
+      return src.bossAliveCount();
+    },
+    setView: (name: string) => {
+      view = name;
+      return view;
+    },
+    mirror: () => JSON.parse(JSON.stringify({
+      count: src.bossView.count,
+      bossIds: src.bossView.bossIds,
+      x: [...src.bossView.x],
+      z: [...src.bossView.z],
+      hpRatio: [...src.bossView.hpRatio],
+      facing: [...src.bossView.facing],
+      alive: [...src.bossView.alive],
+    })),
+    visibleCount: () => (layer ? layer.visibleCount : -1),
+    presenzSample: () => {
+      if (!layer) return null;
+      const e = layer.entries.find((en) => en.boss === "bone_lord") ?? layer.entries[0];
+      const out: unknown[] = [];
+      for (let i = 0; i < BOSS_PRESENZ_TICKS * 2; i++) {
+        src.stepTick();
+        layer!.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+        if (i % 10 === 0) {
+          out.push({
+            tick: src.tick.value,
+            frame: bossPresenzFrame(src.tick.value),
+            y: +e.mesh.position.y.toFixed(5),
+            scaleY: +(e.mesh.scale.y / e.heightM).toFixed(5),
+            scaleX: +(e.mesh.scale.x / e.heightM).toFixed(5),
+            uvBaseX: +e.mat.uniforms.uUvBase.value.x.toFixed(5),
+          });
+        }
+      }
+      return out;
+    },
+    spawnCurveSample: () => {
+      if (!layer) return null;
+      src.debugSpawnBoss(2); // pale_shepherd, frisch → Intro ab jetzt
+      const e = layer!.entries.find((en) => en.boss === "pale_shepherd")!;
+      const spawnTick = src.tick.value;
+      const out: unknown[] = [];
+      const sample = (elapsed: number) => {
+        out.push({
+          elapsed,
+          alpha: +(e.mat.uniforms.uAlpha.value as number).toFixed(5),
+          grow: +(e.mesh.scale.x / e.heightM).toFixed(5),
+          visible: e.mesh.visible,
+        });
+      };
+      layer!.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+      sample(0);
+      for (let t = 15; t <= BOSS_SPAWN_INTRO_TICKS; t += 15) {
+        while (src.tick.value < spawnTick + t) src.stepTick();
+        layer!.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+        sample(t);
+      }
+      return out;
+    },
   };
 }
 
