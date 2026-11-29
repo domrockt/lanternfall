@@ -71,224 +71,231 @@ Alle Messläufe wurden mit `flock /home/ai/games/.lf-perf.lock` gestartet.
 
 | # | Char | Seed | Ergebnis | Minuten | Level | Kills | Evos | Boss-Dauern (s) | Korridor |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | mira | 101 | dawn | 30.5 | 38 | 5910 | 3 | Moorkönigin 12, Knochenfürst 28, Der 28, Glockenturm-Golem 27, Hexenzirkel 22, Der 24 | NEIN (Boss-Dauer) |
-| 2 | kael | 101 | dawn | 30.3 | 41 | 12224 | 4 | Moorkönigin 28, Knochenfürst 42, Der 27, Glockenturm-Golem 28, Hexenzirkel 25, Der 14 | NEIN (Level, Boss-Dauer) |
-| 3 | mira | 202 | Tod | 20.2 | 29 | 1781 | 2 | Moorkönigin 10, Knochenfürst 29, Der 33 | NEIN (Boss-Dauer) |
-| 4 | kael | 202 | dawn | 30.4 | 44 | 16879 | 4 | Moorkönigin 33, Knochenfürst 52, Der 41, Glockenturm-Golem 36, Hexenzirkel 22, Der 23 | NEIN (Level) |
-| 5 | mira | 404 | dawn | 30.3 | 40 | 7599 | 3 | Moorkönigin 27, Knochenfürst 27, Der 27, Glockenturm-Golem 30, Hexenzirkel 18, Der 13 | NEIN (Boss-Dauer) |
-| 6 | kael | 404 | dawn | 30.4 | 39 | 9733 | 3 | Moorkönigin 29, Knochenfürst 42, Der 37, Glockenturm-Golem 31, Hexenzirkel 22, Der 20 | Sieg |
+| 1 | mira | 101 | dawn | 30.5 | 37 | 7899 | 3 | Moorkönigin 34, Knochenfürst 41, Der 43, Glockenturm-Golem 42, Hexenzirkel 34, Der 26 | Sieg |
+| 2 | kael | 101 | dawn | 30.6 | 34 | 5901 | 3 | Moorkönigin 30, Knochenfürst 50, Der 40, Glockenturm-Golem 36, Hexenzirkel 29, Der 30 | Sieg |
+| 3 | mira | 202 | dawn | 30.6 | 37 | 8224 | 2 | Moorkönigin 31, Knochenfürst 52, Der 55, Glockenturm-Golem 56, Hexenzirkel 38, Der 34 | Sieg |
+| 4 | kael | 202 | dawn | 30.7 | 35 | 7227 | 2 | Moorkönigin 30, Knochenfürst 41, Der 38, Glockenturm-Golem 38, Hexenzirkel 42, Der 38 | Sieg |
+| 5 | mira | 404 | Tod | 27.5 | 33 | 3874 | 2 | Moorkönigin 33, Knochenfürst 54, Der 38, Glockenturm-Golem 36, Hexenzirkel 36 | JA |
+| 6 | kael | 404 | dawn | 30.7 | 34 | 5841 | 3 | Moorkönigin 29, Knochenfürst 49, Der 38, Glockenturm-Golem 40, Hexenzirkel 34, Der 37 | Sieg |
 
 #### Minuten-Protokoll
 
-<details><summary>mira / Seed 101 — dawn @ 30.5 min, Level 38</summary>
+<details><summary>mira / Seed 101 — dawn @ 30.5 min, Level 37</summary>
 
 | Min | Level | HP | Gegner | Kills | Waffen-DPS (Anteil %) |
 |---|---|---|---|---|---|
-| 1 | 3 | 250/250 | 1 | 28 | ember 10.4 (100%) |
-| 2 | 7 | 250/250 | 2 | 84 | ember 22.9 (100%) |
-| 3 | 9 | 250/250 | 11 | 136 | ember 31.5 (100%) |
-| 4 | 12 | 310/310 | 2 | 208 | ember 41.6 (98.6%), thorn 0.6 (1.4%) |
-| 5 | 14 | 310/310 | 8 | 264 | ember 31.2 (69.2%), phoenix 13.3 (29.5%), thorn 0.6 (1.3%) |
-| 6 | 15 | 310/310 | 3 | 369 | phoenix 171.8 (98.7%), thorn 2.2 (1.3%) |
-| 7 | 16 | 310/310 | 5 | 445 | phoenix 121.4 (99.7%), thorn 0.4 (0.3%) |
-| 8 | 17 | 310/310 | 4 | 582 | phoenix 187.3 (99.7%), thorn 0.6 (0.3%) |
-| 9 | 18 | 310/310 | 9 | 695 | phoenix 178 (99.9%), thorn 0.2 (0.1%) |
-| 10 | 19 | 310/310 | 15 | 818 | phoenix 212.7 (98.4%), thorn 3.4 (1.6%) |
-| 11 | 21 | 330/330 | 4 | 944 | phoenix 375.9 (85.3%), thorn 64.7 (14.7%) |
-| 12 | 23 | 330/330 | 10 | 1011 | phoenix 224.7 (94.5%), thorn 13.2 (5.5%) |
-| 13 | 24 | 330/330 | 5 | 1110 | phoenix 237.4 (86.3%), thorn_storm 28.8 (10.5%), thorn 8.8 (3.2%) |
-| 14 | 25 | 330/330 | 10 | 1187 | phoenix 234.1 (78.4%), thorn_storm 64.4 (21.6%) |
-| 15 | 25 | 330/330 | 11 | 1276 | phoenix 223.8 (76%), thorn_storm 70.6 (24%), frost 0.1 (0%) |
-| 16 | 26 | 330/330 | 29 | 1367 | phoenix 703.6 (58.9%), thorn_storm 489.1 (41%), frost 1.5 (0.1%) |
-| 17 | 27 | 330/330 | 18 | 1465 | phoenix 729.5 (50.9%), thorn_storm 699.3 (48.8%), frost 3.8 (0.3%) |
-| 18 | 28 | 330/330 | 21 | 1559 | phoenix 709.4 (54.2%), thorn_storm 594.6 (45.4%), frost 4.7 (0.4%) |
-| 19 | 28 | 330/330 | 27 | 1652 | phoenix 721.5 (52.9%), thorn_storm 634.7 (46.6%), frost 6.5 (0.5%) |
-| 20 | 29 | 330/330 | 25 | 1753 | phoenix 679.8 (50.6%), thorn_storm 653.1 (48.6%), frost 10.4 (0.8%) |
-| 21 | 30 | 350/350 | 52 | 2005 | thorn_storm 1699.5 (59.6%), phoenix 1059.3 (37.2%), eternal_winter 75.9 (2.7%), frost 14.5 (0.5%) |
-| 22 | 31 | 350/350 | 57 | 2371 | thorn_storm 2496.9 (54%), phoenix 1559.2 (33.7%), eternal_winter 570.6 (12.3%) |
-| 23 | 32 | 350/350 | 31 | 2743 | thorn_storm 2568.6 (54.7%), phoenix 1550.9 (33%), eternal_winter 580.5 (12.4%) |
-| 24 | 33 | 350/350 | 61 | 3027 | thorn_storm 1733.7 (52.5%), phoenix 1203.9 (36.4%), eternal_winter 366.8 (11.1%) |
-| 25 | 34 | 350/350 | 65 | 3467 | thorn_storm 2681.8 (56.5%), phoenix 1490.8 (31.4%), eternal_winter 573.6 (12.1%) |
-| 26 | 35 | 350/350 | 55 | 3810 | thorn_storm 2711.3 (57.3%), phoenix 1394.9 (29.5%), eternal_winter 614.3 (13%), storm 10.6 (0.2%), lantern 0.4 (0%) |
-| 27 | 36 | 350/350 | 68 | 4321 | thorn_storm 3478.5 (60.3%), phoenix 1625.3 (28.2%), eternal_winter 650.1 (11.3%), storm 16.5 (0.3%), lantern 0.6 (0%) |
-| 28 | 37 | 350/350 | 65 | 4700 | thorn_storm 3071.9 (56.8%), phoenix 1672.1 (30.9%), eternal_winter 646.9 (12%), storm 16.3 (0.3%), lantern 3.3 (0.1%) |
-| 29 | 37 | 350/350 | 103 | 5092 | thorn_storm 3277.9 (59.2%), phoenix 1623 (29.3%), eternal_winter 617.4 (11.1%), storm 16.7 (0.3%), lantern 2.9 (0.1%) |
-| 30 | 38 | 350/350 | 108 | 5663 | thorn_storm 3976.9 (63.3%), phoenix 1672.4 (26.6%), eternal_winter 610 (9.7%), storm 16.1 (0.3%), lantern 3 (0%) |
+| 1 | 5 | 90/90 | 1 | 35 | ember 10.6 (100%) |
+| 2 | 7 | 90/90 | 1 | 74 | ember 16.6 (100%) |
+| 3 | 9 | 90/90 | 3 | 115 | ember 25.5 (100%) |
+| 4 | 11 | 90/90 | 8 | 151 | ember 21.9 (100%) |
+| 5 | 13 | 90/90 | 8 | 222 | ember 31.7 (82.3%), storm 6.8 (17.7%) |
+| 6 | 15 | 110/110 | 9 | 338 | ember 178.3 (94.6%), storm 10.1 (5.4%) |
+| 7 | 17 | 110/110 | 10 | 447 | ember 159.3 (93.5%), storm 10.9 (6.4%), lantern 0.2 (0.1%) |
+| 8 | 18 | 110/110 | 13 | 559 | ember 164.3 (92.7%), storm 10.7 (6%), flail 2 (1.1%), lantern 0.2 (0.1%) |
+| 9 | 20 | 110/110 | 10 | 677 | ember 209.9 (93.5%), storm 11 (4.9%), flail 2.4 (1.1%), frost 0.7 (0.3%), lantern 0.5 (0.2%) |
+| 10 | 21 | 110/110 | 20 | 795 | ember 187.2 (90.3%), storm 18.7 (9%), flail 1.1 (0.5%), lantern 0.2 (0.1%) |
+| 11 | 23 | 130/130 | 11 | 943 | ember 392.3 (74.2%), storm 57.6 (10.9%), frost 36.6 (6.9%), flail 28.7 (5.4%), lantern 13.2 (2.5%) |
+| 12 | 24 | 130/130 | 20 | 1055 | ember 210.2 (81.7%), storm 40 (15.6%), frost 3.3 (1.3%), flail 2.9 (1.1%), lantern 0.8 (0.3%) |
+| 13 | 25 | 150/150 | 25 | 1212 | ember 254.3 (80%), storm 52.5 (16.5%), frost 6.3 (2%), flail 3.7 (1.2%), lantern 1 (0.3%) |
+| 14 | 26 | 150/150 | 25 | 1311 | ember 256.8 (81.5%), storm 43.1 (13.7%), frost 7.9 (2.5%), flail 5.6 (1.8%), lantern 1.7 (0.5%) |
+| 15 | 27 | 170/170 | 19 | 1437 | ember 307.7 (78.3%), storm 56.3 (14.3%), frost 19.3 (4.9%), flail 7.8 (2%), lantern 2 (0.5%) |
+| 16 | 27 | 181/190 | 51 | 1534 | ember 647.8 (71.1%), frost 104.9 (11.5%), storm 88.8 (9.7%), flail 48.8 (5.4%), lantern 21.1 (2.3%) |
+| 17 | 28 | 190/190 | 64 | 1608 | ember 591.4 (64.2%), storm 233.9 (25.4%), frost 57.2 (6.2%), flail 30.4 (3.3%), lantern 8.5 (0.9%) |
+| 18 | 28 | 190/190 | 81 | 1685 | ember 551.1 (63.3%), storm 240.2 (27.6%), frost 45.9 (5.3%), flail 24.5 (2.8%), lantern 8.6 (1%) |
+| 19 | 29 | 190/190 | 93 | 1775 | ember 606 (55.9%), storm 384.5 (35.5%), frost 54.3 (5%), flail 30 (2.8%), lantern 9.8 (0.9%) |
+| 20 | 29 | 190/190 | 94 | 1876 | ember 653.2 (50.6%), storm 522.4 (40.5%), frost 59.7 (4.6%), flail 40.6 (3.1%), lantern 15.4 (1.2%) |
+| 21 | 30 | 149/190 | 155 | 2123 | ember 1001.4 (48.4%), storm 551.4 (26.7%), frost 280.6 (13.6%), flail 157.4 (7.6%), lantern 77 (3.7%) |
+| 22 | 31 | 187/190 | 201 | 2601 | ember 946.5 (42.5%), storm 883.4 (39.7%), frost 225.9 (10.1%), flail 109.6 (4.9%), lantern 61.8 (2.8%) |
+| 23 | 32 | 190/190 | 204 | 3263 | thunder_seal 1039.4 (38.8%), ember 950 (35.5%), storm 360.9 (13.5%), frost 177.1 (6.6%), flail 107.9 (4%), lantern 43.7 (1.6%) |
+| 24 | 33 | 190/190 | 174 | 3929 | thunder_seal 1524.5 (47.4%), ember 894.6 (27.8%), eternal_winter 581.7 (18.1%), flail 94.4 (2.9%), frost 82.8 (2.6%), lantern 38.3 (1.2%) |
+| 25 | 34 | 190/190 | 186 | 4557 | thunder_seal 1503.3 (42.4%), eternal_winter 1030.2 (29.1%), ember 905 (25.5%), flail 69.2 (2%), lantern 35 (1%) |
+| 26 | 34 | 141/190 | 187 | 5234 | eternal_winter 1645.9 (36.4%), thunder_seal 1490.4 (33%), ember 988.2 (21.9%), flail 225.2 (5%), lantern 168 (3.7%) |
+| 27 | 35 | 190/190 | 203 | 5876 | thunder_seal 1509.1 (37.8%), eternal_winter 1328.9 (33.3%), ember 918.5 (23%), lantern 137.5 (3.4%), flail 96.8 (2.4%) |
+| 28 | 35 | 190/190 | 198 | 6432 | thunder_seal 1492.9 (38.2%), eternal_winter 1264.8 (32.3%), ember 945.4 (24.2%), lantern 112.9 (2.9%), flail 96.8 (2.5%) |
+| 29 | 36 | 190/190 | 151 | 7038 | thunder_seal 1499.5 (35.2%), eternal_winter 1067 (25.1%), ember 897.4 (21.1%), soul_beacon 628.8 (14.8%), lantern 84.1 (2%), flail 78.8 (1.9%) |
+| 30 | 36 | 190/190 | 133 | 7625 | thunder_seal 1445.3 (32.9%), eternal_winter 1129 (25.7%), ember 890 (20.2%), soul_beacon 727.4 (16.5%), lantern 113.3 (2.6%), flail 90.7 (2.1%) |
 
 </details>
 
-<details><summary>kael / Seed 101 — dawn @ 30.3 min, Level 41</summary>
+<details><summary>kael / Seed 101 — dawn @ 30.6 min, Level 34</summary>
 
 | Min | Level | HP | Gegner | Kills | Waffen-DPS (Anteil %) |
 |---|---|---|---|---|---|
-| 1 | 6 | 253/253 | 3 | 32 | flail 18.2 (100%) |
-| 2 | 8 | 253/253 | 4 | 69 | flail 30.2 (100%) |
-| 3 | 10 | 253/253 | 9 | 113 | flail 37.9 (96.2%), ember 1.5 (3.8%) |
-| 4 | 12 | 273/273 | 10 | 182 | flail 46.2 (81.1%), ember 10.8 (18.9%) |
-| 5 | 13 | 273/273 | 12 | 236 | flail 38.1 (77.1%), ember 11.3 (22.9%) |
-| 6 | 15 | 273/273 | 14 | 319 | wrath_pendulum 138.5 (78.9%), ember 28.3 (16.1%), flail 8.8 (5%) |
-| 7 | 16 | 273/273 | 14 | 426 | wrath_pendulum 110.5 (69.3%), ember 49 (30.7%) |
-| 8 | 18 | 273/273 | 12 | 535 | wrath_pendulum 131.8 (54.3%), ember 111.1 (45.7%) |
-| 9 | 19 | 273/273 | 16 | 677 | ember 154.4 (65.9%), wrath_pendulum 79.8 (34.1%) |
-| 10 | 20 | 293/293 | 19 | 801 | ember 212.1 (90.8%), wrath_pendulum 21.6 (9.2%) |
-| 11 | 22 | 333/333 | 6 | 1006 | wrath_pendulum 283.8 (46.4%), ember 277.9 (45.5%), phoenix 46.8 (7.7%), storm 2.9 (0.5%) |
-| 12 | 22 | 333/333 | 2 | 1086 | phoenix 220.5 (90.3%), wrath_pendulum 14.5 (5.9%), storm 9.2 (3.8%) |
-| 13 | 23 | 333/333 | 8 | 1170 | phoenix 244.8 (93.1%), storm 10.9 (4.1%), wrath_pendulum 7.2 (2.7%) |
-| 14 | 23 | 333/333 | 7 | 1259 | phoenix 234.6 (91.7%), storm 10.7 (4.2%), wrath_pendulum 10.4 (4.1%) |
-| 15 | 24 | 333/333 | 13 | 1339 | phoenix 317.2 (87.2%), storm 24.2 (6.7%), wrath_pendulum 22.5 (6.2%) |
-| 16 | 25 | 353/353 | 29 | 1430 | phoenix 687.4 (65.6%), wrath_pendulum 293.9 (28%), storm 67.1 (6.4%) |
-| 17 | 25 | 336/353 | 36 | 1512 | phoenix 789.4 (65.3%), wrath_pendulum 261.4 (21.6%), storm 157.7 (13%) |
-| 18 | 26 | 353/353 | 43 | 1597 | phoenix 763.8 (59.5%), wrath_pendulum 341.9 (26.6%), storm 178.9 (13.9%) |
-| 19 | 27 | 353/353 | 34 | 1707 | phoenix 760.7 (59.5%), wrath_pendulum 288 (22.5%), storm 230.4 (18%) |
-| 20 | 27 | 353/353 | 33 | 1809 | phoenix 758.2 (50.4%), storm 384.4 (25.6%), wrath_pendulum 361.2 (24%) |
-| 21 | 28 | 353/353 | 126 | 2208 | phoenix 1243.9 (39.8%), wrath_pendulum 985 (31.5%), storm 898.5 (28.7%) |
-| 22 | 30 | 353/353 | 318 | 3000 | phoenix 1691 (37.4%), thunder_seal 1376.4 (30.4%), wrath_pendulum 1161.4 (25.7%), storm 282.9 (6.3%), thorn 10.2 (0.2%) |
-| 23 | 32 | 353/353 | 301 | 4024 | phoenix 2278.9 (43.2%), thunder_seal 1791.4 (34%), wrath_pendulum 1140.4 (21.6%), thorn 60.4 (1.1%) |
-| 24 | 34 | 353/353 | 270 | 4900 | phoenix 2325.8 (43.8%), thunder_seal 1763.8 (33.2%), wrath_pendulum 1069.4 (20.1%), thorn 152.2 (2.9%) |
-| 25 | 35 | 353/353 | 310 | 5752 | phoenix 2267.9 (40.2%), thunder_seal 1776.7 (31.5%), wrath_pendulum 1236.9 (21.9%), thorn 358.2 (6.4%) |
-| 26 | 37 | 353/353 | 311 | 7028 | wrath_pendulum 3558.3 (41.2%), phoenix 2298.9 (26.6%), thunder_seal 1844.3 (21.4%), thorn 925.7 (10.7%) |
-| 27 | 38 | 353/353 | 317 | 8283 | wrath_pendulum 3013 (33.4%), phoenix 2589.1 (28.7%), thunder_seal 1841.2 (20.4%), thorn 1573.7 (17.5%) |
-| 28 | 39 | 353/353 | 326 | 9533 | wrath_pendulum 2629.6 (30.2%), phoenix 2481.8 (28.5%), thunder_seal 1839.4 (21.1%), thorn 1747.6 (20.1%) |
-| 29 | 40 | 340/353 | 307 | 10784 | thorn_storm 4428.2 (40.9%), phoenix 1984.6 (18.3%), wrath_pendulum 1840.7 (17%), thunder_seal 1820.3 (16.8%), thorn 741.1 (6.9%), lantern 0.7 (0%) |
-| 30 | 41 | 353/353 | 246 | 11996 | thorn_storm 7788.1 (59.4%), thunder_seal 1975.8 (15.1%), phoenix 1945 (14.8%), wrath_pendulum 1405.4 (10.7%), lantern 2.9 (0%) |
+| 1 | 4 | 246/246 | 3 | 20 | flail 10.3 (100%) |
+| 2 | 6 | 246/246 | 3 | 47 | flail 18.2 (100%) |
+| 3 | 9 | 246/246 | 9 | 95 | flail 42.6 (100%) |
+| 4 | 10 | 246/246 | 15 | 152 | flail 57.6 (100%) |
+| 5 | 12 | 266/266 | 13 | 223 | flail 76.5 (100%) |
+| 6 | 14 | 286/286 | 17 | 308 | flail 98.6 (53.3%), wrath_pendulum 86.2 (46.6%), frost 0.3 (0.2%) |
+| 7 | 16 | 286/286 | 15 | 418 | wrath_pendulum 171.4 (99.4%), frost 1 (0.6%) |
+| 8 | 17 | 286/286 | 15 | 539 | wrath_pendulum 198 (98.9%), frost 2.2 (1.1%) |
+| 9 | 18 | 286/286 | 16 | 630 | wrath_pendulum 166.3 (98.3%), frost 2.9 (1.7%) |
+| 10 | 19 | 286/286 | 26 | 725 | wrath_pendulum 223.5 (99.2%), frost 1.9 (0.8%) |
+| 11 | 21 | 286/286 | 24 | 1025 | wrath_pendulum 779.7 (94.7%), frost 41.5 (5%), storm 1.5 (0.2%), lantern 0.4 (0%) |
+| 12 | 22 | 286/286 | 7 | 1176 | wrath_pendulum 241.3 (64.4%), eternal_winter 121.1 (32.3%), storm 8.5 (2.3%), frost 3.6 (1%), lantern 0.3 (0.1%) |
+| 13 | 23 | 286/286 | 18 | 1264 | wrath_pendulum 163.1 (55.8%), eternal_winter 120.1 (41.1%), storm 8.8 (3%), lantern 0.5 (0.2%) |
+| 14 | 24 | 306/306 | 19 | 1389 | wrath_pendulum 208 (53.7%), eternal_winter 170.3 (44%), storm 8.4 (2.2%), lantern 0.7 (0.2%) |
+| 15 | 25 | 306/306 | 19 | 1499 | wrath_pendulum 212 (53.3%), eternal_winter 176.5 (44.3%), storm 8.8 (2.2%), lantern 0.7 (0.2%) |
+| 16 | 25 | 326/326 | 50 | 1586 | eternal_winter 478.8 (50.4%), wrath_pendulum 451 (47.5%), lantern 9.9 (1%), storm 9.4 (1%) |
+| 17 | 26 | 326/326 | 55 | 1673 | eternal_winter 625.3 (51.3%), wrath_pendulum 573.7 (47.1%), storm 11.2 (0.9%), lantern 8.6 (0.7%) |
+| 18 | 26 | 326/326 | 70 | 1752 | eternal_winter 454.6 (55.8%), wrath_pendulum 335.2 (41.1%), lantern 13.6 (1.7%), storm 11.7 (1.4%) |
+| 19 | 27 | 326/326 | 88 | 1830 | eternal_winter 552.2 (53.5%), wrath_pendulum 451.3 (43.7%), lantern 17 (1.6%), storm 11.8 (1.1%) |
+| 20 | 27 | 326/326 | 92 | 1928 | eternal_winter 683.1 (49.1%), wrath_pendulum 670.5 (48.2%), lantern 25.4 (1.8%), storm 11.6 (0.8%) |
+| 21 | 28 | 326/326 | 133 | 2339 | wrath_pendulum 1883.6 (60.9%), eternal_winter 1127.3 (36.5%), lantern 68.6 (2.2%), storm 12.4 (0.4%) |
+| 22 | 29 | 326/326 | 193 | 2752 | wrath_pendulum 1176.3 (62.5%), eternal_winter 668.1 (35.5%), lantern 26.9 (1.4%), storm 11.6 (0.6%) |
+| 23 | 30 | 326/326 | 202 | 3260 | wrath_pendulum 1536.2 (65.1%), eternal_winter 770.1 (32.7%), lantern 40.4 (1.7%), storm 11.8 (0.5%) |
+| 24 | 31 | 326/326 | 160 | 3808 | wrath_pendulum 1950.3 (65.1%), eternal_winter 958.7 (32%), lantern 75 (2.5%), storm 12.1 (0.4%) |
+| 25 | 32 | 326/326 | 206 | 4233 | wrath_pendulum 1534 (58.6%), eternal_winter 920.5 (35.2%), soul_beacon 99.2 (3.8%), lantern 51.3 (2%), storm 11.5 (0.4%) |
+| 26 | 32 | 326/326 | 114 | 4744 | wrath_pendulum 1925.1 (48.5%), eternal_winter 1131.1 (28.5%), soul_beacon 797.5 (20.1%), lantern 104 (2.6%), storm 11.6 (0.3%) |
+| 27 | 33 | 346/346 | 82 | 5137 | wrath_pendulum 1910.2 (52.2%), eternal_winter 1048.7 (28.7%), soul_beacon 589.4 (16.1%), lantern 99.1 (2.7%), storm 11.6 (0.3%) |
+| 28 | 33 | 346/346 | 77 | 5387 | wrath_pendulum 1522.1 (47.4%), eternal_winter 958.3 (29.9%), soul_beacon 612.1 (19.1%), lantern 98.1 (3.1%), storm 17.9 (0.6%) |
+| 29 | 33 | 346/346 | 137 | 5552 | wrath_pendulum 1003.8 (47.8%), eternal_winter 742 (35.3%), soul_beacon 286 (13.6%), lantern 35.2 (1.7%), storm 32.4 (1.5%) |
+| 30 | 34 | 346/346 | 161 | 5750 | wrath_pendulum 1113.8 (47.1%), eternal_winter 763.4 (32.3%), soul_beacon 367.2 (15.5%), storm 85.6 (3.6%), lantern 36 (1.5%) |
 
 </details>
 
-<details><summary>mira / Seed 202 — death @ 20.2 min, Level 29</summary>
+<details><summary>mira / Seed 202 — dawn @ 30.6 min, Level 37</summary>
 
 | Min | Level | HP | Gegner | Kills | Waffen-DPS (Anteil %) |
 |---|---|---|---|---|---|
-| 1 | 3 | 250/250 | 3 | 31 | ember 10.9 (100%) |
-| 2 | 6 | 250/250 | 1 | 86 | ember 20 (100%) |
-| 3 | 10 | 250/250 | 8 | 133 | ember 25.5 (100%) |
-| 4 | 12 | 250/250 | 4 | 198 | ember 35.6 (100%) |
-| 5 | 15 | 270/270 | 7 | 271 | phoenix 40.9 (93.6%), ember 2.8 (6.4%) |
-| 6 | 16 | 270/270 | 6 | 404 | phoenix 204.2 (100%) |
-| 7 | 17 | 270/270 | 6 | 526 | phoenix 160.6 (100%) |
-| 8 | 19 | 270/270 | 3 | 662 | phoenix 181.8 (100%) |
-| 9 | 20 | 270/270 | 3 | 782 | phoenix 189.9 (100%) |
-| 10 | 21 | 270/270 | 14 | 897 | phoenix 208.2 (100%) |
-| 11 | 23 | 310/310 | 7 | 1040 | phoenix 527.9 (98.8%), lantern 6.6 (1.2%) |
-| 12 | 24 | 310/310 | 10 | 1115 | phoenix 238.9 (99.7%), lantern 0.6 (0.3%) |
-| 13 | 25 | 310/310 | 9 | 1206 | phoenix 279 (99.3%), lantern 2.1 (0.7%) |
-| 14 | 25 | 310/310 | 11 | 1297 | phoenix 293.6 (99.6%), lantern 1.3 (0.4%) |
-| 15 | 26 | 330/330 | 18 | 1394 | phoenix 334.6 (99.3%), lantern 2.5 (0.7%) |
-| 16 | 26 | 330/330 | 50 | 1468 | phoenix 746.6 (90.9%), soul_beacon 62.4 (7.6%), lantern 12.6 (1.5%) |
-| 17 | 28 | 350/350 | 60 | 1548 | phoenix 799.8 (88.2%), soul_beacon 99 (10.9%), storm 8.5 (0.9%) |
-| 18 | 28 | 341/350 | 76 | 1626 | phoenix 760 (88.1%), soul_beacon 93.3 (10.8%), storm 9.5 (1.1%) |
-| 19 | 29 | 350/350 | 101 | 1704 | phoenix 1069.9 (87.2%), soul_beacon 147.9 (12.1%), storm 9.4 (0.8%) |
-| 20 | 29 | 313/350 | 134 | 1769 | phoenix 903.6 (84.8%), soul_beacon 151.4 (14.2%), storm 10 (0.9%) |
+| 1 | 4 | 90/90 | 2 | 27 | ember 10.1 (100%) |
+| 2 | 7 | 90/90 | 1 | 62 | ember 16.4 (100%) |
+| 3 | 9 | 110/110 | 3 | 105 | ember 26.1 (100%) |
+| 4 | 10 | 110/110 | 4 | 150 | ember 30.9 (100%) |
+| 5 | 13 | 110/110 | 9 | 204 | phoenix 21.1 (61.9%), ember 13 (38.1%) |
+| 6 | 15 | 110/110 | 13 | 271 | phoenix 144.7 (99.9%), frost 0.2 (0.1%) |
+| 7 | 16 | 110/110 | 13 | 385 | phoenix 141.9 (99.6%), frost 0.5 (0.4%) |
+| 8 | 17 | 110/110 | 15 | 473 | phoenix 135.7 (99.8%), frost 0.3 (0.2%) |
+| 9 | 19 | 130/130 | 19 | 591 | phoenix 163.3 (95.7%), frost 7.4 (4.3%) |
+| 10 | 21 | 130/130 | 27 | 758 | phoenix 224.8 (89%), frost 27.9 (11%) |
+| 11 | 21 | 130/130 | 70 | 934 | phoenix 426.2 (90.4%), frost 45.4 (9.6%) |
+| 12 | 23 | 150/150 | 95 | 1303 | phoenix 360.4 (83.4%), frost 71.3 (16.5%), lantern 0.5 (0.1%) |
+| 13 | 26 | 170/170 | 176 | 1785 | phoenix 432.5 (94.2%), frost 9 (2%), thorn 9 (2%), storm 8.7 (1.9%) |
+| 14 | 28 | 190/190 | 266 | 2279 | phoenix 508.9 (90.3%), frost 25.3 (4.5%), thorn 19.8 (3.5%), storm 9.3 (1.7%), lantern 0.1 (0%) |
+| 15 | 30 | 190/190 | 272 | 2737 | phoenix 530.3 (84.9%), thorn 47 (7.5%), frost 37 (5.9%), storm 9.3 (1.5%), lantern 0.9 (0.1%) |
+| 16 | 31 | 168/190 | 279 | 3033 | phoenix 565.3 (73.1%), thorn 135.7 (17.6%), frost 59 (7.6%), storm 10.2 (1.3%), lantern 3 (0.4%) |
+| 17 | 31 | 190/190 | 172 | 3282 | phoenix 539.6 (75%), frost 82.8 (11.5%), thorn 82.4 (11.5%), storm 9.7 (1.3%), lantern 4.9 (0.7%) |
+| 18 | 32 | 190/190 | 197 | 3400 | phoenix 360.6 (73.2%), thorn 61.6 (12.5%), frost 52.3 (10.6%), storm 11.4 (2.3%), flail 5.7 (1.2%), lantern 1 (0.2%) |
+| 19 | 32 | 190/190 | 200 | 3512 | phoenix 398 (63.3%), frost 100.8 (16%), thorn 81.8 (13%), flail 33.6 (5.3%), storm 11.5 (1.8%), lantern 3.5 (0.6%) |
+| 20 | 32 | 172/190 | 200 | 3609 | phoenix 359.2 (68.9%), thorn 78.8 (15.1%), frost 53 (10.2%), flail 18.1 (3.5%), storm 11.2 (2.1%), lantern 1 (0.2%) |
+| 21 | 33 | 56/190 | 198 | 3911 | phoenix 1282.1 (60.9%), frost 427 (20.3%), flail 206 (9.8%), thorn 154.8 (7.4%), lantern 24.1 (1.1%), storm 12 (0.6%) |
+| 22 | 33 | 190/190 | 200 | 4342 | phoenix 1063 (66%), thorn 321.6 (20%), frost 160.2 (10%), flail 50 (3.1%), storm 11.4 (0.7%), lantern 3.5 (0.2%) |
+| 23 | 34 | 190/190 | 211 | 4815 | phoenix 1125.8 (63.6%), thorn 343.4 (19.4%), frost 217.4 (12.3%), flail 67.5 (3.8%), storm 11.6 (0.7%), lantern 5.6 (0.3%) |
+| 24 | 34 | 190/190 | 218 | 5449 | phoenix 1334 (63.1%), thorn 459.1 (21.7%), frost 227.2 (10.7%), flail 74.3 (3.5%), storm 11.8 (0.6%), lantern 7.6 (0.4%) |
+| 25 | 35 | 190/190 | 181 | 6206 | phoenix 1378.2 (56.6%), thorn 733.4 (30.1%), frost 230.8 (9.5%), flail 77 (3.2%), storm 11.5 (0.5%), lantern 4.1 (0.2%) |
+| 26 | 36 | 168/190 | 154 | 6921 | phoenix 1266.6 (46.3%), thorn 1002.3 (36.6%), frost 320.8 (11.7%), flail 120 (4.4%), lantern 13.6 (0.5%), storm 13.5 (0.5%) |
+| 27 | 36 | 190/190 | 164 | 7347 | thorn_storm 2474.1 (84.1%), phoenix 335.9 (11.4%), storm 74.6 (2.5%), frost 27.3 (0.9%), flail 24.5 (0.8%), lantern 3.3 (0.1%), thorn 0.5 (0%) |
+| 28 | 36 | 190/190 | 135 | 7734 | thorn_storm 2453.5 (84.7%), phoenix 289 (10%), storm 78.3 (2.7%), flail 35.3 (1.2%), frost 34.8 (1.2%), lantern 6.3 (0.2%) |
+| 29 | 36 | 190/190 | 108 | 7980 | thorn_storm 2182.4 (83.9%), phoenix 268.8 (10.3%), storm 75.1 (2.9%), frost 37.4 (1.4%), flail 31.7 (1.2%), lantern 4.8 (0.2%) |
+| 30 | 37 | 190/190 | 103 | 8102 | thorn_storm 1822.9 (79.6%), phoenix 297.8 (13%), storm 89.5 (3.9%), frost 39.9 (1.7%), flail 34.7 (1.5%), lantern 3.9 (0.2%) |
 
 </details>
 
-<details><summary>kael / Seed 202 — dawn @ 30.4 min, Level 44</summary>
+<details><summary>kael / Seed 202 — dawn @ 30.7 min, Level 35</summary>
 
 | Min | Level | HP | Gegner | Kills | Waffen-DPS (Anteil %) |
 |---|---|---|---|---|---|
-| 1 | 8 | 273/273 | 1 | 46 | flail 27.2 (100%) |
-| 2 | 9 | 273/273 | 4 | 71 | flail 20.2 (100%) |
-| 3 | 11 | 273/273 | 10 | 113 | flail 41.2 (100%) |
-| 4 | 12 | 313/313 | 12 | 165 | flail 49.8 (100%) |
-| 5 | 13 | 313/313 | 13 | 217 | flail 52.2 (100%) |
-| 6 | 14 | 333/333 | 14 | 290 | flail 113.8 (67.5%), wrath_pendulum 54.7 (32.5%) |
-| 7 | 16 | 333/333 | 14 | 395 | wrath_pendulum 168.3 (99.9%), frost 0.2 (0.1%) |
-| 8 | 17 | 333/333 | 18 | 499 | wrath_pendulum 178 (99.7%), frost 0.5 (0.3%) |
-| 9 | 18 | 333/333 | 19 | 625 | wrath_pendulum 232.9 (99.5%), frost 1.2 (0.5%) |
-| 10 | 19 | 333/333 | 28 | 763 | wrath_pendulum 271.8 (99.2%), frost 2.3 (0.8%) |
-| 11 | 21 | 333/333 | 22 | 951 | wrath_pendulum 597.9 (97%), frost 18.5 (3%) |
-| 12 | 23 | 353/353 | 19 | 1135 | wrath_pendulum 426.1 (94.1%), frost 26.9 (5.9%) |
-| 13 | 23 | 353/353 | 20 | 1234 | wrath_pendulum 168.3 (51.1%), eternal_winter 161.1 (48.9%) |
-| 14 | 24 | 353/353 | 19 | 1326 | wrath_pendulum 182.4 (52.6%), eternal_winter 164.4 (47.4%) |
-| 15 | 24 | 353/353 | 28 | 1465 | eternal_winter 193.9 (50.2%), wrath_pendulum 192.4 (49.8%) |
-| 16 | 25 | 353/353 | 43 | 1591 | wrath_pendulum 493.4 (49.8%), eternal_winter 493.2 (49.8%), ember 4.3 (0.4%) |
-| 17 | 25 | 324/353 | 56 | 1666 | eternal_winter 561.9 (52.6%), wrath_pendulum 492.9 (46.1%), ember 14 (1.3%) |
-| 18 | 26 | 353/353 | 81 | 1739 | eternal_winter 500.1 (51.8%), wrath_pendulum 448.9 (46.5%), ember 17 (1.8%) |
-| 19 | 26 | 353/353 | 102 | 1816 | eternal_winter 474.1 (54.6%), wrath_pendulum 377.5 (43.4%), ember 17.5 (2%) |
-| 20 | 27 | 353/353 | 141 | 1878 | eternal_winter 524.6 (57%), wrath_pendulum 363.2 (39.4%), ember 33.3 (3.6%) |
-| 21 | 28 | 321/353 | 101 | 2419 | wrath_pendulum 2711.8 (61.4%), eternal_winter 1621.1 (36.7%), ember 83.2 (1.9%) |
-| 22 | 31 | 323/353 | 170 | 3319 | wrath_pendulum 3578.6 (64.8%), eternal_winter 1660.9 (30.1%), ember 279.3 (5.1%) |
-| 23 | 33 | 353/353 | 299 | 4575 | wrath_pendulum 3700.8 (58.2%), eternal_winter 1459.8 (23%), phoenix 643.8 (10.1%), ember 554.3 (8.7%) |
-| 24 | 35 | 353/353 | 292 | 6031 | wrath_pendulum 4019.8 (50%), phoenix 2594.6 (32.3%), eternal_winter 1413.8 (17.6%), storm 4.9 (0.1%) |
-| 25 | 37 | 353/353 | 248 | 7447 | wrath_pendulum 4073.7 (50.5%), phoenix 2511.1 (31.1%), eternal_winter 1470.7 (18.2%), storm 13.6 (0.2%) |
-| 26 | 39 | 353/353 | 323 | 8942 | wrath_pendulum 5130.9 (53%), phoenix 2660.7 (27.5%), eternal_winter 1804.7 (18.7%), storm 73.8 (0.8%), lantern 2 (0%) |
-| 27 | 40 | 353/353 | 301 | 10583 | wrath_pendulum 5573.1 (51.7%), phoenix 3167.3 (29.4%), eternal_winter 1788.5 (16.6%), storm 254 (2.4%), lantern 3.8 (0%) |
-| 28 | 41 | 353/353 | 344 | 12371 | wrath_pendulum 5678 (50.7%), phoenix 3178.8 (28.4%), eternal_winter 1808.4 (16.2%), storm 520.4 (4.7%), lantern 5 (0%) |
-| 29 | 42 | 353/353 | 338 | 14233 | wrath_pendulum 5760.6 (46.3%), phoenix 3540.4 (28.4%), eternal_winter 1822.3 (14.6%), storm 1325.7 (10.6%), lantern 2.6 (0%) |
-| 30 | 43 | 353/353 | 314 | 16085 | wrath_pendulum 5608.1 (42.6%), phoenix 3737.1 (28.4%), thunder_seal 1859.3 (14.1%), eternal_winter 1744.2 (13.3%), storm 202.2 (1.5%), lantern 2.7 (0%) |
+| 1 | 7 | 246/246 | 3 | 33 | flail 20.9 (100%) |
+| 2 | 8 | 246/246 | 3 | 65 | flail 30.2 (100%) |
+| 3 | 11 | 266/266 | 9 | 125 | flail 64.1 (100%) |
+| 4 | 12 | 286/286 | 13 | 165 | flail 41.2 (100%) |
+| 5 | 13 | 306/306 | 12 | 230 | flail 68.5 (100%) |
+| 6 | 15 | 306/306 | 14 | 324 | wrath_pendulum 149.8 (75.9%), flail 42 (21.3%), ember 5.5 (2.8%) |
+| 7 | 16 | 326/326 | 14 | 407 | wrath_pendulum 144.8 (91.9%), ember 12.8 (8.1%) |
+| 8 | 18 | 326/326 | 14 | 517 | wrath_pendulum 178.6 (86.4%), ember 28.2 (13.6%) |
+| 9 | 19 | 326/326 | 12 | 641 | wrath_pendulum 190 (77.6%), ember 55 (22.4%) |
+| 10 | 20 | 326/326 | 22 | 727 | wrath_pendulum 99.6 (52.5%), ember 90 (47.5%) |
+| 11 | 21 | 326/326 | 18 | 908 | wrath_pendulum 370.4 (64.5%), ember 203.7 (35.5%) |
+| 12 | 22 | 326/326 | 15 | 1024 | ember 221.2 (65%), wrath_pendulum 119.1 (35%) |
+| 13 | 23 | 346/346 | 23 | 1137 | ember 275.1 (71.8%), wrath_pendulum 108 (28.2%) |
+| 14 | 24 | 346/346 | 18 | 1269 | ember 298.6 (64.2%), wrath_pendulum 166.2 (35.7%), frost 0.2 (0%) |
+| 15 | 25 | 346/346 | 24 | 1375 | ember 238.2 (72.1%), wrath_pendulum 92 (27.8%), frost 0.2 (0.1%) |
+| 16 | 25 | 346/346 | 44 | 1485 | ember 513 (50.3%), wrath_pendulum 504.6 (49.5%), frost 2.4 (0.2%) |
+| 17 | 26 | 346/346 | 67 | 1548 | ember 549.5 (57%), wrath_pendulum 411.8 (42.7%), frost 2.9 (0.3%) |
+| 18 | 26 | 346/346 | 78 | 1631 | ember 559.7 (60.9%), wrath_pendulum 357.3 (38.9%), frost 1.5 (0.2%) |
+| 19 | 27 | 346/346 | 108 | 1704 | ember 697.8 (57.8%), wrath_pendulum 506.1 (41.9%), frost 2.8 (0.2%) |
+| 20 | 27 | 346/346 | 130 | 1785 | ember 623.8 (64.7%), wrath_pendulum 338.1 (35.1%), frost 1.9 (0.2%) |
+| 21 | 28 | 346/346 | 149 | 2029 | wrath_pendulum 1719.5 (63.2%), ember 988.8 (36.3%), frost 13.5 (0.5%) |
+| 22 | 29 | 346/346 | 210 | 2547 | wrath_pendulum 1893.3 (66.1%), phoenix 604.9 (21.1%), ember 360.5 (12.6%), frost 6.1 (0.2%) |
+| 23 | 31 | 346/346 | 203 | 3227 | wrath_pendulum 2256 (68.5%), phoenix 1028.5 (31.2%), frost 9.1 (0.3%) |
+| 24 | 32 | 346/346 | 193 | 3785 | wrath_pendulum 2303.3 (66.4%), phoenix 1142.7 (32.9%), frost 25 (0.7%) |
+| 25 | 32 | 346/346 | 205 | 4378 | wrath_pendulum 2531.5 (68.5%), phoenix 1121.7 (30.4%), frost 40.3 (1.1%) |
+| 26 | 33 | 346/346 | 190 | 5112 | wrath_pendulum 3292.7 (73.4%), phoenix 1085.6 (24.2%), frost 106.4 (2.4%) |
+| 27 | 34 | 346/346 | 205 | 5567 | wrath_pendulum 1966.4 (59.4%), phoenix 1294.3 (39.1%), frost 49.4 (1.5%) |
+| 28 | 34 | 346/346 | 213 | 6032 | wrath_pendulum 1937.5 (58.9%), phoenix 1264.9 (38.5%), frost 87 (2.6%) |
+| 29 | 34 | 346/346 | 210 | 6470 | wrath_pendulum 1905.3 (56.3%), phoenix 1397.8 (41.3%), frost 80 (2.4%) |
+| 30 | 35 | 346/346 | 189 | 6896 | wrath_pendulum 1788.1 (56.6%), phoenix 1251.4 (39.6%), frost 116.8 (3.7%), storm 2.2 (0.1%) |
 
 </details>
 
-<details><summary>mira / Seed 404 — dawn @ 30.3 min, Level 40</summary>
+<details><summary>mira / Seed 404 — death @ 27.5 min, Level 33</summary>
 
 | Min | Level | HP | Gegner | Kills | Waffen-DPS (Anteil %) |
 |---|---|---|---|---|---|
-| 1 | 4 | 250/250 | 1 | 23 | ember 8.8 (100%) |
-| 2 | 7 | 250/250 | 0 | 67 | ember 17.2 (100%) |
-| 3 | 9 | 250/250 | 1 | 129 | ember 32.2 (100%) |
-| 4 | 13 | 270/270 | 3 | 176 | ember 30 (100%) |
-| 5 | 14 | 270/270 | 8 | 252 | ember 45.7 (100%) |
-| 6 | 16 | 270/270 | 3 | 367 | phoenix 102.3 (52.8%), ember 91.4 (47.2%) |
-| 7 | 17 | 270/270 | 8 | 438 | phoenix 125 (100%) |
-| 8 | 19 | 270/270 | 5 | 574 | phoenix 172.5 (99.9%), thorn 0.1 (0.1%) |
-| 9 | 20 | 270/270 | 3 | 684 | phoenix 162.8 (99.7%), thorn 0.5 (0.3%) |
-| 10 | 21 | 270/270 | 13 | 813 | phoenix 188.5 (99%), thorn 1.9 (1%) |
-| 11 | 22 | 290/290 | 8 | 925 | phoenix 403.9 (93.2%), thorn 29.7 (6.8%) |
-| 12 | 23 | 290/290 | 11 | 1000 | phoenix 220.1 (97.7%), thorn 5.2 (2.3%) |
-| 13 | 24 | 290/290 | 12 | 1097 | phoenix 270.4 (93.9%), thorn 17.7 (6.1%) |
-| 14 | 25 | 310/310 | 6 | 1214 | phoenix 288.5 (96%), thorn 12.1 (4%) |
-| 15 | 26 | 310/310 | 12 | 1294 | phoenix 287.5 (94.7%), thorn 16 (5.3%) |
-| 16 | 27 | 310/310 | 29 | 1385 | phoenix 718.9 (66.9%), thorn_storm 217.9 (20.3%), thorn 137.4 (12.8%), frost 0.4 (0%) |
-| 17 | 28 | 310/310 | 25 | 1475 | phoenix 698.7 (57.9%), thorn_storm 508.3 (42.1%), frost 0.1 (0%) |
-| 18 | 28 | 310/310 | 28 | 1567 | phoenix 704 (54.5%), thorn_storm 587 (45.5%), frost 0.3 (0%) |
-| 19 | 29 | 310/310 | 28 | 1664 | phoenix 744.7 (56.9%), thorn_storm 562.2 (43%), frost 1.3 (0.1%) |
-| 20 | 29 | 310/310 | 34 | 1762 | phoenix 711.3 (52.7%), thorn_storm 637.9 (47.2%), frost 1.2 (0.1%) |
-| 21 | 30 | 280/310 | 32 | 1940 | thorn_storm 1283.1 (57.6%), phoenix 922.2 (41.4%), flail 11.2 (0.5%), frost 9.1 (0.4%), lantern 0.6 (0%) |
-| 22 | 31 | 305/310 | 57 | 2254 | thorn_storm 2119.2 (62.4%), phoenix 1211 (35.7%), flail 35.9 (1.1%), frost 27 (0.8%), lantern 1.9 (0.1%) |
-| 23 | 32 | 210/310 | 76 | 2640 | thorn_storm 2734.8 (65.5%), phoenix 1365.6 (32.7%), frost 35.5 (0.9%), flail 34.3 (0.8%), lantern 2.1 (0.1%) |
-| 24 | 33 | 137/310 | 84 | 3064 | thorn_storm 3555.4 (67.8%), phoenix 1596.8 (30.4%), frost 49.1 (0.9%), flail 42.9 (0.8%), lantern 1.4 (0%) |
-| 25 | 34 | 217/330 | 148 | 3563 | thorn_storm 3670.9 (67.8%), phoenix 1693.8 (31.3%), frost 23.9 (0.4%), flail 22.4 (0.4%), lantern 0.9 (0%) |
-| 26 | 35 | 199/330 | 168 | 4274 | thorn_storm 4483.9 (65.9%), phoenix 1833.6 (27%), eternal_winter 404.2 (5.9%), flail 48.4 (0.7%), frost 28.3 (0.4%), lantern 1.7 (0%) |
-| 27 | 37 | 299/330 | 162 | 5170 | thorn_storm 5366.6 (65.7%), phoenix 1996.6 (24.4%), eternal_winter 741.2 (9.1%), flail 64.6 (0.8%), lantern 1.2 (0%) |
-| 28 | 38 | 330/330 | 170 | 5964 | thorn_storm 5371.7 (66.4%), phoenix 1881.2 (23.3%), eternal_winter 676.3 (8.4%), flail 154.2 (1.9%), lantern 1.1 (0%) |
-| 29 | 39 | 330/330 | 146 | 6870 | thorn_storm 6220.6 (65.4%), phoenix 2261.7 (23.8%), eternal_winter 778 (8.2%), flail 256.2 (2.7%), lantern 1.2 (0%) |
-| 30 | 40 | 324/330 | 215 | 7427 | thorn_storm 6547.4 (69.5%), phoenix 1900.2 (20.2%), eternal_winter 761.9 (8.1%), flail 204.6 (2.2%), lantern 1.7 (0%) |
+| 1 | 6 | 90/90 | 1 | 34 | ember 12.1 (100%) |
+| 2 | 7 | 90/90 | 0 | 74 | ember 21.4 (100%) |
+| 3 | 10 | 90/90 | 6 | 116 | ember 22.2 (100%) |
+| 4 | 13 | 90/90 | 1 | 184 | ember 40.1 (100%) |
+| 5 | 15 | 110/110 | 10 | 244 | ember 42.4 (100%) |
+| 6 | 16 | 130/130 | 11 | 313 | ember 124.5 (82.8%), phoenix 25.8 (17.2%) |
+| 7 | 17 | 130/130 | 12 | 416 | phoenix 125.3 (100%) |
+| 8 | 20 | 170/170 | 14 | 521 | phoenix 158.3 (100%) |
+| 9 | 21 | 190/190 | 24 | 641 | phoenix 190.3 (100%) |
+| 10 | 23 | 190/190 | 23 | 786 | phoenix 227.7 (95.3%), thorn 11.3 (4.7%) |
+| 11 | 23 | 190/190 | 37 | 961 | phoenix 416.8 (91%), thorn 41.3 (9%) |
+| 12 | 25 | 190/190 | 24 | 1221 | phoenix 282.1 (73.7%), thorn 100.8 (26.3%) |
+| 13 | 27 | 190/190 | 15 | 1362 | phoenix 209.6 (58.2%), thorn 150.8 (41.8%) |
+| 14 | 28 | 190/190 | 23 | 1480 | thorn 181.3 (50.9%), phoenix 175.2 (49.1%) |
+| 15 | 29 | 190/190 | 17 | 1612 | thorn 184.2 (48.6%), phoenix 153.5 (40.5%), thorn_storm 41.2 (10.9%) |
+| 16 | 29 | 190/190 | 32 | 1709 | thorn_storm 704.4 (74.1%), phoenix 245.9 (25.9%) |
+| 17 | 29 | 190/190 | 30 | 1800 | thorn_storm 1212.5 (81.4%), phoenix 277.9 (18.6%) |
+| 18 | 30 | 190/190 | 41 | 1888 | thorn_storm 952.9 (80.9%), phoenix 224.6 (19.1%), lantern 1 (0.1%) |
+| 19 | 30 | 190/190 | 35 | 1992 | thorn_storm 1247.3 (82.7%), phoenix 257.8 (17.1%), lantern 2.3 (0.2%) |
+| 20 | 30 | 190/190 | 38 | 2089 | thorn_storm 1097.5 (79.3%), phoenix 285.3 (20.6%), lantern 0.8 (0.1%) |
+| 21 | 31 | 183/190 | 51 | 2264 | thorn_storm 1545.4 (82.7%), phoenix 320 (17.1%), lantern 3.7 (0.2%), frost 0.6 (0%) |
+| 22 | 31 | 190/190 | 52 | 2462 | thorn_storm 1507 (82.6%), phoenix 314.1 (17.2%), lantern 4 (0.2%), frost 0.4 (0%) |
+| 23 | 31 | 190/190 | 156 | 2652 | thorn_storm 1335.6 (83.8%), phoenix 256.9 (16.1%), lantern 1.1 (0.1%), frost 0.6 (0%) |
+| 24 | 32 | 190/190 | 165 | 2976 | thorn_storm 1673.7 (85.5%), phoenix 282 (14.4%), lantern 2.1 (0.1%), frost 0.5 (0%) |
+| 25 | 32 | 190/190 | 196 | 3235 | thorn_storm 1482.3 (86.5%), phoenix 227.4 (13.3%), lantern 2.7 (0.2%), frost 0.4 (0%) |
+| 26 | 33 | 190/190 | 87 | 3576 | thorn_storm 2626.7 (87.4%), phoenix 365 (12.1%), lantern 12.2 (0.4%), frost 2 (0.1%) |
+| 27 | 33 | 143/190 | 68 | 3756 | thorn_storm 2166.4 (86.2%), phoenix 332.1 (13.2%), lantern 12.8 (0.5%), frost 2.5 (0.1%) |
 
 </details>
 
-<details><summary>kael / Seed 404 — dawn @ 30.4 min, Level 39</summary>
+<details><summary>kael / Seed 404 — dawn @ 30.7 min, Level 34</summary>
 
 | Min | Level | HP | Gegner | Kills | Waffen-DPS (Anteil %) |
 |---|---|---|---|---|---|
-| 1 | 6 | 253/253 | 4 | 25 | flail 14.2 (100%) |
-| 2 | 9 | 253/253 | 4 | 65 | flail 32.7 (100%) |
-| 3 | 10 | 253/253 | 10 | 101 | flail 27.1 (84.2%), ember 5.1 (15.8%) |
-| 4 | 11 | 253/253 | 11 | 143 | flail 15 (51.9%), ember 9.1 (31.5%), thorn 4.8 (16.6%) |
-| 5 | 13 | 293/293 | 13 | 217 | flail 53.5 (77.9%), ember 8.6 (12.5%), thorn 6.6 (9.6%) |
-| 6 | 14 | 293/293 | 13 | 301 | wrath_pendulum 87.2 (45.7%), flail 80 (42%), ember 11.9 (6.2%), thorn 11.6 (6.1%) |
-| 7 | 16 | 293/293 | 16 | 416 | wrath_pendulum 131.1 (72.5%), ember 38.9 (21.5%), thorn 10.8 (6%) |
-| 8 | 17 | 293/293 | 16 | 527 | wrath_pendulum 125.8 (65.1%), ember 57.5 (29.8%), thorn 9.9 (5.1%) |
-| 9 | 18 | 293/293 | 16 | 643 | wrath_pendulum 123.3 (63.6%), ember 60.6 (31.3%), thorn 9.9 (5.1%) |
-| 10 | 19 | 293/293 | 26 | 737 | wrath_pendulum 105.9 (49%), ember 101.6 (47%), thorn 8.8 (4.1%) |
-| 11 | 21 | 313/313 | 13 | 945 | wrath_pendulum 408.5 (64.6%), ember 205.9 (32.6%), thorn 17.9 (2.8%) |
-| 12 | 22 | 333/333 | 25 | 1046 | ember 185.4 (80.7%), wrath_pendulum 38.8 (16.9%), thorn 5.5 (2.4%) |
-| 13 | 23 | 333/333 | 21 | 1186 | ember 251.1 (68.8%), wrath_pendulum 104.8 (28.7%), thorn 9.2 (2.5%) |
-| 14 | 24 | 333/333 | 21 | 1308 | ember 251.7 (67.3%), wrath_pendulum 113.3 (30.3%), thorn 9 (2.4%) |
-| 15 | 25 | 353/353 | 15 | 1420 | ember 277.8 (65.7%), wrath_pendulum 132.7 (31.4%), thorn 12.2 (2.9%) |
-| 16 | 25 | 353/353 | 33 | 1514 | wrath_pendulum 467.6 (43.7%), ember 320.8 (30%), phoenix 258.9 (24.2%), thorn 23.8 (2.2%) |
-| 17 | 26 | 353/353 | 35 | 1599 | phoenix 784.1 (73.8%), wrath_pendulum 255.3 (24%), thorn 23.3 (2.2%) |
-| 18 | 26 | 353/353 | 54 | 1675 | phoenix 770.8 (75.3%), wrath_pendulum 212.2 (20.7%), thorn 40.4 (3.9%) |
-| 19 | 26 | 353/353 | 65 | 1762 | phoenix 693.9 (74.8%), wrath_pendulum 192.5 (20.8%), thorn 41.2 (4.4%) |
-| 20 | 27 | 331/353 | 77 | 1853 | phoenix 862.9 (68%), wrath_pendulum 336.1 (26.5%), thorn 70.3 (5.5%) |
-| 21 | 28 | 353/353 | 166 | 2283 | wrath_pendulum 1542.8 (51.7%), phoenix 1271.2 (42.6%), thorn 172.8 (5.8%) |
-| 22 | 31 | 329/353 | 245 | 3171 | wrath_pendulum 1959.4 (47.4%), phoenix 1696.2 (41%), thorn 478.5 (11.6%) |
-| 23 | 33 | 353/353 | 153 | 4352 | thorn_storm 3924.9 (48.7%), wrath_pendulum 2065.2 (25.6%), phoenix 1662.4 (20.6%), thorn 406.4 (5%) |
-| 24 | 34 | 353/353 | 108 | 5059 | thorn_storm 4894 (61.7%), wrath_pendulum 1576.6 (19.9%), phoenix 1461.8 (18.4%) |
-| 25 | 35 | 353/353 | 103 | 5604 | thorn_storm 2967.3 (59.3%), phoenix 1177.4 (23.5%), wrath_pendulum 854.7 (17.1%), lantern 1.5 (0%) |
-| 26 | 36 | 353/353 | 132 | 6107 | thorn_storm 3794.6 (58.1%), phoenix 1456.3 (22.3%), wrath_pendulum 1268.2 (19.4%), lantern 7.3 (0.1%), storm 6.6 (0.1%) |
-| 27 | 37 | 353/353 | 204 | 6639 | thorn_storm 3503 (60.3%), phoenix 1383.3 (23.8%), wrath_pendulum 901.2 (15.5%), storm 11.3 (0.2%), lantern 5.7 (0.1%) |
-| 28 | 37 | 353/353 | 228 | 7419 | thorn_storm 4206.9 (60.4%), phoenix 1562.8 (22.4%), wrath_pendulum 1170 (16.8%), lantern 19.5 (0.3%), storm 11.3 (0.2%) |
-| 29 | 38 | 351/353 | 320 | 8277 | thorn_storm 4832.8 (61.4%), phoenix 1785.9 (22.7%), wrath_pendulum 1224.2 (15.6%), lantern 15.7 (0.2%), storm 11.3 (0.1%) |
-| 30 | 39 | 353/353 | 245 | 9262 | thorn_storm 5861.6 (63.4%), phoenix 1852.5 (20%), wrath_pendulum 1499.9 (16.2%), lantern 24.7 (0.3%), storm 11.4 (0.1%) |
+| 1 | 5 | 246/246 | 3 | 33 | flail 16.3 (100%) |
+| 2 | 8 | 246/246 | 4 | 70 | flail 32.3 (100%) |
+| 3 | 9 | 266/266 | 16 | 102 | flail 31.5 (100%) |
+| 4 | 12 | 306/306 | 12 | 178 | flail 83.7 (100%) |
+| 5 | 14 | 346/346 | 14 | 252 | wrath_pendulum 51.8 (62.1%), flail 31.6 (37.9%) |
+| 6 | 15 | 346/346 | 14 | 336 | wrath_pendulum 186.1 (100%) |
+| 7 | 17 | 346/346 | 15 | 459 | wrath_pendulum 192.5 (99.7%), frost 0.5 (0.3%) |
+| 8 | 18 | 346/346 | 16 | 569 | wrath_pendulum 203.4 (99.6%), frost 0.8 (0.4%) |
+| 9 | 19 | 346/346 | 17 | 674 | wrath_pendulum 209.3 (98.9%), frost 2.3 (1.1%) |
+| 10 | 20 | 346/346 | 23 | 840 | wrath_pendulum 326.7 (98.5%), frost 5.1 (1.5%) |
+| 11 | 22 | 346/346 | 26 | 1077 | wrath_pendulum 602.8 (94.2%), frost 35.9 (5.6%), ember 1.4 (0.2%) |
+| 12 | 23 | 346/346 | 16 | 1263 | wrath_pendulum 290.2 (75.4%), eternal_winter 76.9 (20%), ember 9 (2.3%), frost 8.9 (2.3%) |
+| 13 | 24 | 346/346 | 17 | 1406 | wrath_pendulum 178.5 (51.4%), eternal_winter 157.7 (45.4%), ember 11.2 (3.2%) |
+| 14 | 25 | 346/346 | 23 | 1508 | wrath_pendulum 164.1 (51.4%), eternal_winter 132.3 (41.5%), ember 22.6 (7.1%) |
+| 15 | 26 | 346/346 | 23 | 1671 | wrath_pendulum 214 (50.4%), eternal_winter 176.4 (41.6%), ember 33.8 (8%) |
+| 16 | 26 | 346/346 | 45 | 1764 | wrath_pendulum 433.7 (45.7%), eternal_winter 427.3 (45%), ember 85.3 (9%), storm 3 (0.3%) |
+| 17 | 26 | 346/346 | 57 | 1841 | eternal_winter 501.2 (47.6%), wrath_pendulum 450.5 (42.8%), ember 94.1 (8.9%), storm 7.5 (0.7%) |
+| 18 | 27 | 346/346 | 86 | 1904 | eternal_winter 387.4 (48.3%), wrath_pendulum 323.3 (40.3%), ember 84.5 (10.5%), storm 7.6 (0.9%) |
+| 19 | 27 | 346/346 | 119 | 1970 | eternal_winter 460 (51.6%), wrath_pendulum 328.9 (36.9%), ember 95.3 (10.7%), storm 7.5 (0.8%) |
+| 20 | 27 | 346/346 | 149 | 2043 | eternal_winter 511.6 (53.1%), wrath_pendulum 350 (36.3%), ember 94.5 (9.8%), storm 7.4 (0.8%) |
+| 21 | 28 | 346/346 | 117 | 2219 | wrath_pendulum 1368.8 (51.5%), eternal_winter 1006.5 (37.9%), ember 274 (10.3%), storm 7.9 (0.3%) |
+| 22 | 29 | 346/346 | 125 | 2532 | wrath_pendulum 1313.4 (51.3%), eternal_winter 883.7 (34.5%), ember 353.7 (13.8%), storm 7.5 (0.3%) |
+| 23 | 30 | 346/346 | 143 | 2990 | wrath_pendulum 1495.3 (48.8%), eternal_winter 879.3 (28.7%), ember 680.5 (22.2%), storm 7.4 (0.2%) |
+| 24 | 31 | 346/346 | 199 | 3454 | wrath_pendulum 1394.9 (47.3%), eternal_winter 804.3 (27.3%), ember 731.1 (24.8%), thorn 10.5 (0.4%), storm 9.1 (0.3%) |
+| 25 | 31 | 346/346 | 200 | 3874 | wrath_pendulum 981.7 (42%), ember 718.4 (30.7%), eternal_winter 609.9 (26.1%), thorn 18.3 (0.8%), storm 9.4 (0.4%) |
+| 26 | 32 | 346/346 | 121 | 4350 | wrath_pendulum 1932.9 (50.9%), eternal_winter 1030.8 (27.1%), ember 803.1 (21.1%), thorn 22.2 (0.6%), storm 10.4 (0.3%) |
+| 27 | 33 | 346/346 | 122 | 4675 | wrath_pendulum 1498.9 (46.5%), eternal_winter 875.8 (27.2%), ember 816.2 (25.3%), thorn 20 (0.6%), storm 10.3 (0.3%) |
+| 28 | 33 | 346/346 | 165 | 4962 | wrath_pendulum 1360.8 (45.2%), eternal_winter 819.6 (27.2%), phoenix 792 (26.3%), thorn 18.7 (0.6%), ember 11.4 (0.4%), storm 10.4 (0.3%) |
+| 29 | 33 | 346/346 | 146 | 5321 | wrath_pendulum 1631.1 (48.5%), eternal_winter 950.6 (28.2%), phoenix 754 (22.4%), thorn 19.2 (0.6%), storm 10.3 (0.3%) |
+| 30 | 34 | 346/346 | 161 | 5613 | wrath_pendulum 1561.8 (47.1%), eternal_winter 925.5 (27.9%), phoenix 796.6 (24%), thorn 19.5 (0.6%), storm 13.1 (0.4%) |
 
 </details>
 
@@ -296,11 +303,11 @@ Alle Messläufe wurden mit `flock /home/ai/games/.lf-perf.lock` gestartet.
 
 | Char/Seed | Gesamtschaden | ember | flail | frost | thorn | storm | lantern | phoenix | wrath_pendulum | eternal_winter | thorn_storm | thunder_seal | soul_beacon |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| mira/101 | 3621764 | 0.2% | – | 0.1% | 0.2% | 0.1% | 0% | 35.4% | – | 9.4% | 54.6% | – | – |
-| kael/101 | 5151013 | 1% | 0.2% | – | 6.5% | 2.6% | 0% | 30.6% | 24.3% | – | 15.6% | 19.2% | – |
-| mira/202 | 470483 | 1.2% | – | – | – | 0.5% | 0.3% | 90.7% | – | – | – | – | 7.2% |
-| kael/202 | 6251901 | 1% | 0.3% | 0% | – | 2.3% | 0% | 22.3% | 51.7% | 19.9% | – | 2.5% | – |
-| mira/404 | 4389014 | 0.3% | 1.4% | 0.2% | 0.3% | – | 0% | 31.3% | – | 4.9% | 61.6% | – | – |
-| kael/404 | 4682919 | 2.3% | 0.3% | – | 1.8% | 0.1% | 0.1% | 24.9% | 23.3% | – | 47.2% | – | – |
+| mira/101 | 2708528 | 33.7% | 3.2% | 2.6% | – | 7.9% | 2.3% | – | – | 19.2% | – | 27% | 4.2% |
+| kael/101 | 2372032 | – | 0.8% | 0.1% | – | 0.9% | 2% | – | 55.1% | 33.2% | – | – | 7.9% |
+| mira/202 | 1944365 | 0.3% | 2.6% | 7.3% | 10.8% | 1.7% | 0.3% | 43.6% | – | – | 33.4% | – | – |
+| kael/202 | 2772186 | 12.4% | 0.6% | 1.8% | – | 0% | – | 23.9% | 61.3% | – | – | – | – |
+| mira/404 | 1548944 | 1% | – | 0% | 2.6% | – | 0.2% | 22.1% | – | – | 74% | – | – |
+| kael/404 | 2475586 | 11.9% | 0.5% | 0.1% | 0.3% | 0.3% | – | 6.7% | 50% | 30.2% | – | – | – |
 
 <!-- BALANCE-TABLE:END -->
