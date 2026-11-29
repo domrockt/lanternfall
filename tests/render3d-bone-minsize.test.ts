@@ -96,7 +96,10 @@ describe("bone-minsize (m11-render3d-bone-minsize #17893)", () => {
     }
   });
 
-  it("Platzierung bitgleich: Knochen-Anzahl 528 (Seed 1234, 3×3) und Positionen unverändert", () => {
+  it("Platzierung deterministisch/pinned: Knochen-Anzahl 528 (Seed 1234, 3×3), Positionen und Sprite unverändert", () => {
+    // Hinweis: buildDetailData ist privat — die Breite/Höhe-Spalten (einzige vom
+    // Fix berührte Stelle) sind über den detailDisplaySize-Pin im Test darüber
+    // abgedeckt; hier wird die Platzierungs-Determinismus-Seite gepinnt.
     const list = placeDetails(FIELD, 1234, MOOR_DETAILS);
     const counts = byType(list);
     // Pin aus der ground-detail-Lane (After-Endstand, detail-after.json)

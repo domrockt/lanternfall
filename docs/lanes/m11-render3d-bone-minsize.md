@@ -50,9 +50,10 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
   SPRITE_BONE) · Kern-Größe aus Konstanten (fov 25°, Buffer 360 px, dist 14,
   Kern = 11/32 Sprite) über Ziel UND über der Mip/Fog-Baseline ·
   Walkable-Einschränkung unverändert.
-- `npx vitest run tests/render3d-bone-minsize.test.ts` 5/5 grün; Full-Suite 3277/3277
-  + `npm run build` rc=0 vor dem Commit (zwei Erst-Failures = Last-Flakes des
-  fx-layer-Heap- und des 30-s-Parity-Tests unter 307 Workern, einzeln grün).
+- `npx vitest run tests/render3d-bone-minsize.test.ts` 5/5 grün; Full-Suite in einem
+  Lauf 3277/3277 + `npm run build` rc=0 vor dem Commit. Reproduzierbar bleibt die Suite
+  mit 2 Last-Flakes (fx-layer-Heap-Test, 30-s-Parity-Test unter 307 Workern — beide im
+  Einzellauf grün, Review bestätigt); kein Lane-Befund.
 
 ## K4 — art-director-Sichtung (#17894)
 

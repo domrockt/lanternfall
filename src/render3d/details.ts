@@ -74,7 +74,6 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
   let p = 0;
   for (const d of rows) {
     const r = recipeBySprite.get(d.sprite);
-    const sizeFallback: Record<number, [number, number]> = { [SPRITE_REED]: [0.7, 1.7] };
     const [wM, hM] = r
       ? detailDisplaySize(r.id, r.sizeM, d.scale)
       : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
