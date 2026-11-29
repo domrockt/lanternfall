@@ -485,6 +485,159 @@ function placeVignettesForChunk(
 }
 
 /**
+ * Präsenz-Garantie (Merge-Fix, „Requisiten verschwinden nie" — v1-Lektion,
+ * Guard tests/render3d-ruinen-bind.test.ts): freie Mitte + Dichte-Gradient +
+ * Vignetten-Priorität können seltene, teure Rezepte feldweit auslöschen
+ * (Seed 1234: ruin_well/ruin_stairs/ruin_fallen_arch = 0, Chunk-Ø 9563/10000
+ * Tris). Default-Pfad: jedes Rezept mit 0 Feld-Instanzen erhält GENAU 1
+ * deterministische Position im Vignetten-Band (außerhalb der freien Mitte →
+ * Komposition bleibt gerahmt). Passt das Rezept nicht mehr ins Chunk-Tri-
+ * Budget (harter Cap 10000, unverändert), weicht die Garantie zuerst in den
+ * leichtesten Chunk aus und räumt dort notfalls die TRI-REICHESTEN austausch-
+ * baren Streu-Instanzen weg (nie Vignetten-Member, nie unter die halbe
+ * Soll-Dichte → alle Dichte-Pins bleiben sicher erfüllt). Deterministisch.
+ * Legacy-Pfad ruft das nie auf.
+ */
+function placePresenceGuarantee(
+  field: ChunkTerrain[],
+  seed: number,
+  set: PropSet,
+  out: PropInstance[],
+  opts: InternalOptions,
+): void {
+  const recipeById = new Map(set.props.map((r) => [r.id, r]));
+  const countByType = new Map<string, number>();
+  const triByChunk = new Map<string, number>();
+  const countByChunk = new Map<string, number>();
+  const inChunk = new Map<string, PropInstance[]>();
+  const byType = new Map<string, Array<{ x: number; y: number }>>();
+  const chunkKey = (x: number, y: number): string => `${Math.floor(x / CHUNK_SIZE)},${Math.floor(y / CHUNK_SIZE)}`;
+  for (const i of out) {
+    const key = chunkKey(i.x, i.y);
+    triByChunk.set(key, (triByChunk.get(key) ?? 0) + (recipeById.get(i.typeId)?.triangleBudget ?? 0));
+    countByChunk.set(key, (countByChunk.get(key) ?? 0) + 1);
+    countByType.set(i.typeId, (countByType.get(i.typeId) ?? 0) + 1);
+    pushPos(byType, i.typeId, i.x, i.y);
+    let list = inChunk.get(key);
+    if (!list) { list = []; inChunk.set(key, list); }
+    list.push(i);
+  }
+  // Austauschbare Instanzen je Chunk: Streu (kein Vignette-Member), tri-reichste
+  // zuerst; Guard: Typ bleibt über halber Soll-Dichte (Feld: density · Chunks).
+  const chunkOrder = [...field].sort((a, b) => {
+    const ta = triByChunk.get(`${a.cx},${a.cy}`) ?? 0;
+    const tb = triByChunk.get(`${b.cx},${b.cy}`) ?? 0;
+    return ta - tb || a.cx - b.cx || a.cy - b.cy;
+  });
+  const seedP = (seed ^ Math.imul(hashStr("praesenz:" + set.id), 0x85ebca6b)) | 0;
+  const freeR = opts.freeRadiusM ?? 0;
+  const spawnX = opts.spawnX ?? 0;
+  const spawnY = opts.spawnY ?? 0;
+  const removeBudgetFloor = (r: { densityPerChunk: number }): number =>
+    Math.ceil((r.densityPerChunk * field.length) / 2);
+  // Garantie-Platzierungen untereinander auseinanderhalten (große Props sollen
+  // nicht ineinander stehen; zwischen Typen gilt sonst kein Mindestabstand).
+  const guaranteed: Array<{ x: number; y: number }> = [];
+  for (const recipe of set.props) {
+    if ((countByType.get(recipe.id) ?? 0) > 0) continue; // schon präsent
+    if (recipe.densityPerChunk <= 0) continue; // bewusst abgeschaltet → keine Garantie
+    // Rezept-eigener Scan-Seed → Garantie-Props stapeln sich nicht auf einem Punkt.
+    const seedR = (seedP ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
+    let placed = false;
+    for (const chunk of chunkOrder) {
+      if (placed) break;
+      const ox = chunk.cx * CHUNK_SIZE;
+      const oy = chunk.cy * CHUNK_SIZE;
+      const key = `${chunk.cx},${chunk.cy}`;
+      if ((countByChunk.get(key) ?? 0) >= MAX_PROPS_PER_CHUNK) continue;
+      // Feines 1-m-Suchraster: die Garantie sichert Präsenz, nicht Dichte —
+      // das grobe Streu-Gitter (cellSize bis 16 m bei Dichte 3) hat zu wenige
+      // Kandidaten im Band, als dass walkable + Band zusammen treffen.
+      for (let ly = 0; ly < CHUNK_SIZE && !placed; ly++) {
+        for (let lx = 0; lx < CHUNK_SIZE && !placed; lx++) {
+          const jx = (hash3(lx, ly, seedR) - 0.5) * 1.0;
+          const jy = (hash3(lx + 31, ly + 17, seedR) - 0.5) * 1.0;
+          const wx = ox + lx + 0.5 + jx;
+          const wy = oy + ly + 0.5 + jy;
+          // Komposition bleibt gerahmt: finale Position im Band, freie Mitte frei.
+          const dx = wx - spawnX;
+          const dy = wy - spawnY;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < VIGNETTE_BAND_INNER_M || d > VIGNETTE_BAND_OUTER_M) continue;
+          if (!walkableAt(chunk, wx, wy)) continue;
+          if (freeR > 0 && dx * dx + dy * dy < freeR * freeR) continue;
+          const md = 0.55 * recipe.placement.minSpacingM;
+          const list = byType.get(recipe.id);
+          let close = false;
+          if (list) {
+            for (const q of list) {
+              const ddx = q.x - wx;
+              const ddy = q.y - wy;
+              if (ddx * ddx + ddy * ddy < md * md) {
+                close = true;
+                break;
+              }
+            }
+          }
+          if (close) continue;
+          let nearGuaranteed = false;
+          for (const g of guaranteed) {
+            const gdx = g.x - wx;
+            const gdy = g.y - wy;
+            if (gdx * gdx + gdy * gdy < 4) { // ≥ 2 m zu anderen Garantie-Props
+              nearGuaranteed = true;
+              break;
+            }
+          }
+          if (nearGuaranteed) continue;
+          // Harter Tri-Cap: notfalls tri-reichste austauschbare Instanzen dieses
+          // Chunks wegräumen (Determinismus: Sortierung + Chunk-Reihenfolge fix).
+          let need = (triByChunk.get(key) ?? 0) + recipe.triangleBudget - PROP_TRIANGLE_BUDGET_PER_CHUNK;
+          if (need > 0) {
+            const cand = (inChunk.get(key) ?? [])
+              .filter((i) => i.vignette === undefined && (countByType.get(i.typeId) ?? 0) > removeBudgetFloor(recipeById.get(i.typeId)!))
+              .sort((a, b) => {
+                const ta = recipeById.get(a.typeId)?.triangleBudget ?? 0;
+                const tb = recipeById.get(b.typeId)?.triangleBudget ?? 0;
+                return tb - ta || comparePropInstances(a, b);
+              });
+            for (const victim of cand) {
+              if (need <= 0) break;
+              const vt = recipeById.get(victim.typeId)!;
+              const at = out.indexOf(victim);
+              if (at < 0) continue;
+              out.splice(at, 1);
+              countByType.set(victim.typeId, (countByType.get(victim.typeId) ?? 0) - 1);
+              triByChunk.set(key, (triByChunk.get(key) ?? 0) - vt.triangleBudget);
+              countByChunk.set(key, (countByChunk.get(key) ?? 0) - 1);
+              need -= vt.triangleBudget;
+            }
+            if (need > 0) break; // dieser Chunk gibt nicht her → nächster
+          }
+          const scale = recipe.placement.scaleJitter[0] +
+            (recipe.placement.scaleJitter[1] - recipe.placement.scaleJitter[0]) * hash3(lx + 7, ly + 11, seedR);
+          const rotDeg = recipe.placement.rotJitterDeg * hash3(lx + 13, ly + 17, seedR);
+          out.push({
+            typeId: recipe.id,
+            x: wx,
+            y: wy,
+            scale,
+            rotDeg,
+            castsShadow: recipe.heightM * scale > SHADOW_HEIGHT_M,
+          });
+          pushPos(byType, recipe.id, wx, wy);
+          guaranteed.push({ x: wx, y: wy });
+          countByType.set(recipe.id, (countByType.get(recipe.id) ?? 0) + 1);
+          triByChunk.set(key, (triByChunk.get(key) ?? 0) + recipe.triangleBudget);
+          countByChunk.set(key, (countByChunk.get(key) ?? 0) + 1);
+          placed = true;
+        }
+      }
+    }
+  }
+}
+
+/**
  * Platziert die Instanzen eines Sets über ein Chunk-Feld (Row-major, wie
  * generateChunks). Karte 7 (Zielbild F7): Vignetten + freie Mitte + Dichte-
  * Gradient sind DEFAULT — gleicher 3-Argument-Aufruf wie bisher liefert die
@@ -532,6 +685,8 @@ export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, op
     chapelJ,
   };
   for (const chunk of field) out.push(...placePropsForChunk(chunk, seed, set, internal));
+  // Präsenz-Garantie: kein Rezept verschwindet feldweit (Default-Pfad).
+  placePresenceGuarantee(field, seed, set, out, internal);
   // Auch feldweit sortieren → Reihenfolge unabhängig von der Chunk-Feld-Reihenfolge.
   out.sort(comparePropInstances);
   return out;

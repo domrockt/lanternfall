@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20266,
+  "next": 20271,
   "cards": [
     {
       "id": 1,
@@ -31457,7 +31457,7 @@
         {
           "at": "2026-11-29T11:58:14Z",
           "by": "build",
-          "text": "doing \u2192 done: Supervisor: Rebase (14 Commits) auf 769cf855 + board.json-Konfliktl\u00f6sung (main-Board behalten) committed, Tree clean; Kontrolle: 0 Konflikt-Marker in .opencode/board.json, npx tsc --noEmit rc=0 (Worktree lf-lanes/m11-render3d-water-zielbild, Stand bda5b731)."
+          "text": "doing → done: Supervisor: Rebase (14 Commits) auf 769cf855 + board.json-Konfliktlösung (main-Board behalten) committed, Tree clean; Kontrolle: 0 Konflikt-Marker in .opencode/board.json, npx tsc --noEmit rc=0 (Worktree lf-lanes/m11-render3d-water-zielbild, Stand bda5b731)."
         }
       ],
       "created": "2026-11-29T10:49:57Z",
@@ -31529,8 +31529,8 @@
     },
     {
       "id": 19629,
-      "title": "m11-tests-sim-parity-guard-stabil #19410 K1: Flake-Ursache messen (10 L\u00e4ufe vorher)",
-      "description": "Abnahmekriterium: 10 Suite-L\u00e4ufe unter Host-Last auf Vorher-Stand, FAIL-Muster dokumentiert in docs/lanes/m11-tests-sim-parity-guard-stabil.md. Ergebnis: 9/10 gr\u00fcn, 1\u00d7 ENOENT (geteilter Fixture-Pfad ~/tmp/m11-sim-parity-guard + rmSync); Kontrollrepro 2 L\u00e4ufe/8 s Versatz \u2192 FAIL. Belege ~/games/.evidence/m11-tests-sim-parity-guard-stabil/k1-*. Commit 76d36a80. lane #19410",
+      "title": "m11-tests-sim-parity-guard-stabil #19410 K1: Flake-Ursache messen (10 Läufe vorher)",
+      "description": "Abnahmekriterium: 10 Suite-Läufe unter Host-Last auf Vorher-Stand, FAIL-Muster dokumentiert in docs/lanes/m11-tests-sim-parity-guard-stabil.md. Ergebnis: 9/10 grün, 1× ENOENT (geteilter Fixture-Pfad ~/tmp/m11-sim-parity-guard + rmSync); Kontrollrepro 2 Läufe/8 s Versatz → FAIL. Belege ~/games/.evidence/m11-tests-sim-parity-guard-stabil/k1-*. Commit 76d36a80. lane #19410",
       "column": "done",
       "notes": [
         {
@@ -31545,7 +31545,7 @@
     {
       "id": 19630,
       "title": "m11-tests-sim-parity-guard-stabil #19411 K2: Flake-Fix im Test",
-      "description": "Abnahmekriterium: Fix NUR in tests/sim-parity-guard.test.ts, Guard-Kriterien unver\u00e4ndert. Ergebnis: mkdtempSync-Fixture je Testlauf, rmSync erst nach allen Assertions; Reviewer PASS (d41672e9); Kollisionsrepro danach 2/2 gr\u00fcn; tsc rc=0. Commit d41672e9. lane #19411",
+      "description": "Abnahmekriterium: Fix NUR in tests/sim-parity-guard.test.ts, Guard-Kriterien unverändert. Ergebnis: mkdtempSync-Fixture je Testlauf, rmSync erst nach allen Assertions; Reviewer PASS (d41672e9); Kollisionsrepro danach 2/2 grün; tsc rc=0. Commit d41672e9. lane #19411",
       "column": "done",
       "notes": [
         {
@@ -31559,8 +31559,8 @@
     },
     {
       "id": 19631,
-      "title": "m11-tests-sim-parity-guard-stabil #19412 K3: Tor-Sch\u00e4rfe belegt",
-      "description": "Abnahmekriterium: k\u00fcnstliche bit-ungleiche Referenz FAILt weiterhin. Beleg: tempor\u00e4re Injektion a.marks[5].px += 1 \u2192 rc=1, AssertionError an toEqual (k3-regression.log); danach revertiert, wieder gr\u00fcn. Commit 3e64fb3c. lane #19412",
+      "title": "m11-tests-sim-parity-guard-stabil #19412 K3: Tor-Schärfe belegt",
+      "description": "Abnahmekriterium: künstliche bit-ungleiche Referenz FAILt weiterhin. Beleg: temporäre Injektion a.marks[5].px += 1 → rc=1, AssertionError an toEqual (k3-regression.log); danach revertiert, wieder grün. Commit 3e64fb3c. lane #19412",
       "column": "done",
       "notes": [
         {
@@ -31574,8 +31574,8 @@
     },
     {
       "id": 19632,
-      "title": "m11-tests-sim-parity-guard-stabil #19413 K4: Nachher 10/10 gr\u00fcn unter Last",
-      "description": "Abnahmekriterium: 10/10 Suite-L\u00e4ufe unter gleicher Last gr\u00fcn. Ergebnis: 10/10 rc=0 bei loadavg 11.8\u201319.6 (h\u00f6her als vorher), volle Suite 3664/3664 gr\u00fcn. Commit 1d65bd7c. lane #19413",
+      "title": "m11-tests-sim-parity-guard-stabil #19413 K4: Nachher 10/10 grün unter Last",
+      "description": "Abnahmekriterium: 10/10 Suite-Läufe unter gleicher Last grün. Ergebnis: 10/10 rc=0 bei loadavg 11.8–19.6 (höher als vorher), volle Suite 3664/3664 grün. Commit 1d65bd7c. lane #19413",
       "column": "done",
       "notes": [
         {
@@ -31590,24 +31590,24 @@
     {
       "id": 19633,
       "title": "m11-enemies-humanoid-16-repost-urteil #K1 Bezugsstand",
-      "description": "Je Typ der 16 das neueste repost-done-Verzeichnis aus ~/games/.assetforge/done/*/result.json ermitteln; Mapping Typ\u2192done-Dir in Lane-Doku. AK: 16/16 Typen mit Mapping, sonst Befund + Stop.",
+      "description": "Je Typ der 16 das neueste repost-done-Verzeichnis aus ~/games/.assetforge/done/*/result.json ermitteln; Mapping Typ→done-Dir in Lane-Doku. AK: 16/16 Typen mit Mapping, sonst Befund + Stop.",
       "column": "done",
       "assignee": "urteil-lane",
       "notes": [
         {
           "at": "2026-11-29T10:31:02Z",
           "by": "build",
-          "text": "todo \u2192 doing: K1 gestartet: Mapping Typ\u2192done-Dir ermitteln"
+          "text": "todo → doing: K1 gestartet: Mapping Typ→done-Dir ermitteln"
         },
         {
           "at": "2026-11-29T10:33:15Z",
           "by": "build",
-          "text": "doing \u2192 review: K1 fertig: 45/45 repost, 16/16 Mapping in Lane-Doku (Commit 924f1c45). Beleg: ~/games/.evidence/m11-enemies-humanoid-16-repost/k1-scan.json"
+          "text": "doing → review: K1 fertig: 45/45 repost, 16/16 Mapping in Lane-Doku (Commit 924f1c45). Beleg: ~/games/.evidence/m11-enemies-humanoid-16-repost/k1-scan.json"
         },
         {
           "at": "2026-11-29T11:09:05Z",
           "by": "build",
-          "text": "review \u2192 done: Merge-Kandidat. Reviewer PASS (ses_dd907f4ccffe): Scope sauber (nur Lane-Doku + Probe-Skript), Doku deckungsgleich mit urteile.json (16/16, 9 PASS/7 FAIL), Probe rc=0, keine Temp-Dateien/Secrets, Tests rc=0 (1 flaky Lauf, lane-fremd)."
+          "text": "review → done: Merge-Kandidat. Reviewer PASS (ses_dd907f4ccffe): Scope sauber (nur Lane-Doku + Probe-Skript), Doku deckungsgleich mit urteile.json (16/16, 9 PASS/7 FAIL), Probe rc=0, keine Temp-Dateien/Secrets, Tests rc=0 (1 flaky Lauf, lane-fremd)."
         }
       ],
       "created": "2026-11-29T10:30:58Z",
@@ -31616,24 +31616,24 @@
     {
       "id": 19634,
       "title": "m11-enemies-humanoid-16-repost-urteil #K2 Urteil je Typ",
-      "description": "art-director-Urteil je Typ gegen Hartkriterien 07:19Z (a Profil-Auge dirs 2/6, c Identit\u00e4tsfarben, d Rig-Geometrie). AK: ~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json mit 16/16 judged, Struktur wie r2.",
+      "description": "art-director-Urteil je Typ gegen Hartkriterien 07:19Z (a Profil-Auge dirs 2/6, c Identitätsfarben, d Rig-Geometrie). AK: ~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json mit 16/16 judged, Struktur wie r2.",
       "column": "done",
       "assignee": "urteil-lane",
       "notes": [
         {
           "at": "2026-11-29T10:33:15Z",
           "by": "build",
-          "text": "todo \u2192 doing: K2 gestartet: art-director-Urteile gegen Hartkriterien (a)/(c)/(d)"
+          "text": "todo → doing: K2 gestartet: art-director-Urteile gegen Hartkriterien (a)/(c)/(d)"
         },
         {
           "at": "2026-11-29T11:00:42Z",
           "by": "build",
-          "text": "doing \u2192 review: K2 fertig: urteile.json 16/16 judged, 9 PASS / 7 FAIL ((a) x6, (c) x2), Probe rc=0, Commit 30fe66bf. Belege: ~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json + urteil-batch1-4.md"
+          "text": "doing → review: K2 fertig: urteile.json 16/16 judged, 9 PASS / 7 FAIL ((a) x6, (c) x2), Probe rc=0, Commit 30fe66bf. Belege: ~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json + urteil-batch1-4.md"
         },
         {
           "at": "2026-11-29T11:09:13Z",
           "by": "build",
-          "text": "review \u2192 done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
+          "text": "review → done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
         }
       ],
       "created": "2026-11-29T10:30:58Z",
@@ -31649,17 +31649,17 @@
         {
           "at": "2026-11-29T11:00:13Z",
           "by": "build",
-          "text": "todo \u2192 doing: K3 gestartet: Fix-Empfehlungen je FAIL-Klasse, (c) per Pixelmessung belegt"
+          "text": "todo → doing: K3 gestartet: Fix-Empfehlungen je FAIL-Klasse, (c) per Pixelmessung belegt"
         },
         {
           "at": "2026-11-29T11:01:49Z",
           "by": "build",
-          "text": "doing \u2192 review: K3 fertig: (c) per Pixelmessung belegt (k3-family-colors.json), (a) Wording je Typ + Empfehlung smithy-QA-Gate + Vorder+Rueck-Vergleich, (d) 0 FAIL. Commit 2c12cb17"
+          "text": "doing → review: K3 fertig: (c) per Pixelmessung belegt (k3-family-colors.json), (a) Wording je Typ + Empfehlung smithy-QA-Gate + Vorder+Rueck-Vergleich, (d) 0 FAIL. Commit 2c12cb17"
         },
         {
           "at": "2026-11-29T11:09:13Z",
           "by": "build",
-          "text": "review \u2192 done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
+          "text": "review → done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
         }
       ],
       "created": "2026-11-29T10:30:58Z",
@@ -31668,14 +31668,14 @@
     {
       "id": 19636,
       "title": "m11-enemies-humanoid-16-repost-urteil #K4 Repo-Sync-Status",
-      "description": "Tabelle je Typ: enth\u00e4lt public/v2/enemies/<t>/ noch die alte Version (Hash-Vergleich gegen done/<id>/). AK: Tabelle in Lane-Doku, kein Sync.",
+      "description": "Tabelle je Typ: enthält public/v2/enemies/<t>/ noch die alte Version (Hash-Vergleich gegen done/<id>/). AK: Tabelle in Lane-Doku, kein Sync.",
       "column": "done",
       "assignee": "urteil-lane",
       "notes": [
         {
           "at": "2026-11-29T11:09:13Z",
           "by": "build",
-          "text": "todo \u2192 done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
+          "text": "todo → done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
         }
       ],
       "created": "2026-11-29T10:30:58Z",
@@ -31690,30 +31690,30 @@
         {
           "at": "2026-11-29T10:34:33Z",
           "by": "build",
-          "text": "todo \u2192 doing: Lane m11-render3d-props-nacht-tint (Muss 3 aus Folgeabnahme-K2): Probe + Vorher-Shots."
+          "text": "todo → doing: Lane m11-render3d-props-nacht-tint (Muss 3 aus Folgeabnahme-K2): Probe + Vorher-Shots."
         },
         {
           "at": "2026-11-29T10:36:48Z",
           "by": "build",
-          "text": "doing \u2192 review: K1 fertig: Probe-Skript angelegt, Vorher-Lauf rc=0 (Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), 0 JS-Fehler, propsStatus 56 GLB-Instanzen/failed:[]), Vorher-Shots committet (fedf6793). Belege ~/games/.evidence/m11-render3d-props-nacht-tint/props-nacht-tint-vorher.json."
+          "text": "doing → review: K1 fertig: Probe-Skript angelegt, Vorher-Lauf rc=0 (Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), 0 JS-Fehler, propsStatus 56 GLB-Instanzen/failed:[]), Vorher-Shots committet (fedf6793). Belege ~/games/.evidence/m11-render3d-props-nacht-tint/props-nacht-tint-vorher.json."
         },
-        "lane #19330, Commit fedf6793, Probe+Vorher (RPL-S, 0 Fehler) \u2014 done"
+        "lane #19330, Commit fedf6793, Probe+Vorher (RPL-S, 0 Fehler) — done"
       ],
       "created": "2026-11-29T10:34:31Z",
       "updated": "2026-11-29T10:36:48Z"
     },
     {
       "id": 19638,
-      "title": "m11-render3d-props-nacht-tint K2: Nacht-T\u00f6nung GLB-Props",
-      "description": "AK: In src/render3d/props.ts/propsGltf.ts Ambient-/Nebel-Anteil der Prop-Materialien so getont, dass dunkle Grundt\u00f6nung erhalten bleibt (kein blassgrau) und warme Laterne-Akzente auf der Lichtseite wirken; Sichtvergleich Vorher/Nachher in shots/abnahme/ zeigt Props als Nacht-Objekte.",
+      "title": "m11-render3d-props-nacht-tint K2: Nacht-Tönung GLB-Props",
+      "description": "AK: In src/render3d/props.ts/propsGltf.ts Ambient-/Nebel-Anteil der Prop-Materialien so getont, dass dunkle Grundtönung erhalten bleibt (kein blassgrau) und warme Laterne-Akzente auf der Lichtseite wirken; Sichtvergleich Vorher/Nachher in shots/abnahme/ zeigt Props als Nacht-Objekte.",
       "column": "done",
       "notes": [
         {
           "at": "2026-11-29T10:36:48Z",
           "by": "build",
-          "text": "todo \u2192 doing: K2: Nacht-T\u00f6nung der Prop-Materialien in props.ts/propsGltf.ts."
+          "text": "todo → doing: K2: Nacht-Tönung der Prop-Materialien in props.ts/propsGltf.ts."
         },
-        "lane #19331, Commit b853b148, Art-Director PASS 2->4/2->4 (Muss-3 erfuellt) \u2014 done"
+        "lane #19331, Commit b853b148, Art-Director PASS 2->4/2->4 (Muss-3 erfuellt) — done"
       ],
       "created": "2026-11-29T10:34:31Z",
       "updated": "2026-11-29T10:36:48Z"
@@ -31721,10 +31721,10 @@
     {
       "id": 19639,
       "title": "m11-render3d-props-nacht-tint K3: Tests + Nachweise",
-      "description": "AK: tests/render3d-props-nacht-tint.test.ts pinnt Ambient-/Tint-Werte; Nachher-Shots committet; Regression-Pin: Props-Bindung 56 GLB-Instanzen, failed:[] (aus Folgeabnahme-K1); tsc + vitest gr\u00fcn.",
+      "description": "AK: tests/render3d-props-nacht-tint.test.ts pinnt Ambient-/Tint-Werte; Nachher-Shots committet; Regression-Pin: Props-Bindung 56 GLB-Instanzen, failed:[] (aus Folgeabnahme-K1); tsc + vitest grün.",
       "column": "done",
       "notes": [
-        "lane #19332, Commit 60996237, Reviewer PASS (3671 Tests gruen, Tests pinnen echte Werte) \u2014 done"
+        "lane #19332, Commit 60996237, Reviewer PASS (3671 Tests gruen, Tests pinnen echte Werte) — done"
       ],
       "created": "2026-11-29T10:34:31Z",
       "updated": "2026-11-29T10:34:31Z"
@@ -31736,21 +31736,21 @@
       "column": "done",
       "notes": [
         "K4 gestartet: Lane-Doku + p95-Beleg + .lane-done",
-        "lane #19333, Commit siehe .lane-done, Doku+Abnahmen in docs/lanes/m11-render3d-props-nacht-tint.md \u2014 done"
+        "lane #19333, Commit siehe .lane-done, Doku+Abnahmen in docs/lanes/m11-render3d-props-nacht-tint.md — done"
       ],
       "created": "2026-11-29T10:34:31Z",
       "updated": "2026-11-29T10:34:31Z"
     },
     {
       "id": 19701,
-      "title": "m11-render3d-atlas-cell96: Baseline Vorher-Messung (3072\u00b2)",
-      "description": "[lane #18865] AC: scripts/m11-atlas-vram-probe.mjs einmal laufen lassen (Renderer RPL-S, kein SwiftShader), JSON+Screenshot nach ~/games/.evidence/m11-atlas-cell96/, Vorher-Wert (Atlas-Bytes) in Lane-Doku committet BEVOR sprites.ts ge\u00e4ndert wird.",
+      "title": "m11-render3d-atlas-cell96: Baseline Vorher-Messung (3072²)",
+      "description": "[lane #18865] AC: scripts/m11-atlas-vram-probe.mjs einmal laufen lassen (Renderer RPL-S, kein SwiftShader), JSON+Screenshot nach ~/games/.evidence/m11-atlas-cell96/, Vorher-Wert (Atlas-Bytes) in Lane-Doku committet BEVOR sprites.ts geändert wird.",
       "column": "done",
       "notes": [
         {
           "at": "2026-11-29T11:23:17Z",
           "by": "build",
-          "text": "doing \u2192 done: lane #18865, Merge f0306024"
+          "text": "doing → done: lane #18865, Merge f0306024"
         }
       ],
       "created": "2026-11-29T11:22:55Z",
@@ -31758,8 +31758,8 @@
     },
     {
       "id": 19702,
-      "title": "m11-render3d-atlas-cell96: CELL 128\u219296 + Sheets 96px + Test-Pins",
-      "description": "[lane #18866] AC: src/render3d/sprites.ts CELL=96 (BASE 32, UPSCALE 3\u00d7), tests/render3d-atlas-humanoid.test.ts Pins cellPx 96 / Atlas-Kante 2304; npx tsc --noEmit rc=0, gezielter Test gr\u00fcn.",
+      "title": "m11-render3d-atlas-cell96: CELL 128→96 + Sheets 96px + Test-Pins",
+      "description": "[lane #18866] AC: src/render3d/sprites.ts CELL=96 (BASE 32, UPSCALE 3×), tests/render3d-atlas-humanoid.test.ts Pins cellPx 96 / Atlas-Kante 2304; npx tsc --noEmit rc=0, gezielter Test grün.",
       "column": "done",
       "notes": [],
       "created": "2026-11-29T11:22:55Z",
@@ -31767,8 +31767,8 @@
     },
     {
       "id": 19703,
-      "title": "m11-render3d-atlas-cell96: K1 Nachher-Messung 2304\u00b2 (Sheets 384\u00b2 Mitchell-Downscale)",
-      "description": "[lane #18867] AC: 16 public/v2/enemies/<id>/atlas.png aus 840px-Quellen per Mitchell-Downscale auf 384\u00b2 (4\u00d796), sheet.json cellPx 96 + herleitung aktualisiert; Pixel-Grid ganzzahlig (3\u00d7 BASE).",
+      "title": "m11-render3d-atlas-cell96: K1 Nachher-Messung 2304² (Sheets 384² Mitchell-Downscale)",
+      "description": "[lane #18867] AC: 16 public/v2/enemies/<id>/atlas.png aus 840px-Quellen per Mitchell-Downscale auf 384² (4×96), sheet.json cellPx 96 + herleitung aktualisiert; Pixel-Grid ganzzahlig (3× BASE).",
       "column": "done",
       "notes": [],
       "created": "2026-11-29T11:22:55Z",
@@ -31776,8 +31776,8 @@
     },
     {
       "id": 19704,
-      "title": "m11-render3d-atlas-cell96: K1 Nachher-Messung 2304\u00b2 (Probe-Lauf)",
-      "description": "[lane #18868] AC: Probe-Lauf nachher: Atlas 2304\u00b2, Bytes \u2264 28,4 MB, \u0394 \u2265 \u221220 MB vs 50,33 MB, 0 JS-Fehler, Renderer RPL-S; Belege in ~/games/.evidence/m11-atlas-cell96/; tsc+build+gesamte Test-Suite gr\u00fcn in EINEM Lauf.",
+      "title": "m11-render3d-atlas-cell96: K1 Nachher-Messung 2304² (Probe-Lauf)",
+      "description": "[lane #18868] AC: Probe-Lauf nachher: Atlas 2304², Bytes ≤ 28,4 MB, Δ ≥ −20 MB vs 50,33 MB, 0 JS-Fehler, Renderer RPL-S; Belege in ~/games/.evidence/m11-atlas-cell96/; tsc+build+gesamte Test-Suite grün in EINEM Lauf.",
       "column": "done",
       "notes": [],
       "created": "2026-11-29T11:22:55Z",
@@ -31785,8 +31785,8 @@
     },
     {
       "id": 19705,
-      "title": "m11-render3d-atlas-cell96: K3 art-director Sichtpr\u00fcfung + Kontakt-Shots",
-      "description": "[lane #18869] AC: Kontakt-Shots je ge\u00e4ndertem Typ (Probe --force-block) nach shots/m11-atlas-cell96-*; Sprites in-Szene lesbar, on-screen Weltgr\u00f6\u00dfe unver\u00e4ndert (h\u00e4ngt an BASE/Welt-Skala, nicht CELL) \u2014 sonst Skalenfaktor anpassen und belegen.",
+      "title": "m11-render3d-atlas-cell96: K3 art-director Sichtprüfung + Kontakt-Shots",
+      "description": "[lane #18869] AC: Kontakt-Shots je geändertem Typ (Probe --force-block) nach shots/m11-atlas-cell96-*; Sprites in-Szene lesbar, on-screen Weltgröße unverändert (hängt an BASE/Welt-Skala, nicht CELL) — sonst Skalenfaktor anpassen und belegen.",
       "column": "done",
       "notes": [],
       "created": "2026-11-29T11:22:55Z",
@@ -31794,8 +31794,8 @@
     },
     {
       "id": 19706,
-      "title": "m11-render3d-atlas-cell96: Reserve (kein Auftrag) \u2014 TCL/Android-Gegenprobe kann Grenze-(b)-Abweichung neu triggern",
-      "description": "[lane #18870] AC: docs/lanes/m11-render3d-atlas-cell96.md mit Vorher/Nachher + Abweichungs-Notiz Grenze (b) (2304\u00b2 = +12,5 % \u00fcber 2048\u00b2, Lead-Entscheid 2026-11-29T08:47Z); .lane-done committet.",
+      "title": "m11-render3d-atlas-cell96: Reserve (kein Auftrag) — TCL/Android-Gegenprobe kann Grenze-(b)-Abweichung neu triggern",
+      "description": "[lane #18870] AC: docs/lanes/m11-render3d-atlas-cell96.md mit Vorher/Nachher + Abweichungs-Notiz Grenze (b) (2304² = +12,5 % über 2048², Lead-Entscheid 2026-11-29T08:47Z); .lane-done committet.",
       "column": "blocked",
       "notes": [],
       "created": "2026-11-29T11:22:55Z",
@@ -31804,7 +31804,7 @@
     {
       "id": 19767,
       "title": "m11-render3d-boden-licht-zielbild K1: Baseline-Probe (Vorher-Messung)",
-      "description": "Abnahmekriterium: Probe-Skript scripts/m11-boden-licht-probe.mjs liefert JSON mit (a) Mittel-RGB fixer Boden-Rechtecke (unbelichtet + im Lichtkreis), (b) Laternenkreis-Durchmesser in % Bildbreite, (c) WebGL-Renderer-String; Vorher-Shots 1280x720 nativ + JSON nach ~/games/.evidence/m11-render3d-boden-licht-zielbild/. ZIELBILD-Referenzb\u00e4nder an der Datei selbst verifiziert und in docs/ notiert.",
+      "description": "Abnahmekriterium: Probe-Skript scripts/m11-boden-licht-probe.mjs liefert JSON mit (a) Mittel-RGB fixer Boden-Rechtecke (unbelichtet + im Lichtkreis), (b) Laternenkreis-Durchmesser in % Bildbreite, (c) WebGL-Renderer-String; Vorher-Shots 1280x720 nativ + JSON nach ~/games/.evidence/m11-render3d-boden-licht-zielbild/. ZIELBILD-Referenzbänder an der Datei selbst verifiziert und in docs/ notiert.",
       "column": "done",
       "notes": [
         {
@@ -31815,7 +31815,7 @@
         {
           "at": "2026-11-29T11:43:49Z",
           "by": "build",
-          "text": "review \u2192 done: lane #19310, Merge 33a4fe67 \u2014 rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests gr\u00fcn"
+          "text": "review → done: lane #19310, Merge 33a4fe67 — rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests grün"
         }
       ],
       "created": "2026-11-29T11:35:16Z",
@@ -31823,8 +31823,8 @@
     },
     {
       "id": 19768,
-      "title": "m11-render3d-boden-licht-zielbild K2: Bodent\u00f6nung Torfbraun + Laternenkreis",
-      "description": "Abnahmekriterium: Boden in worldfield.ts/terrain.ts Richtung dunkles Torfbraun mit Moos-Inseln (nicht gr\u00fcn-fl\u00e4chig), Laternenkreis in lights.ts: Radius 15-20 % Bildbreite, weicher radialer Abfall, warm orange; keine globale Nebel-/Himmel-\u00c4nderung; water.ts unangetastet.",
+      "title": "m11-render3d-boden-licht-zielbild K2: Bodentönung Torfbraun + Laternenkreis",
+      "description": "Abnahmekriterium: Boden in worldfield.ts/terrain.ts Richtung dunkles Torfbraun mit Moos-Inseln (nicht grün-flächig), Laternenkreis in lights.ts: Radius 15-20 % Bildbreite, weicher radialer Abfall, warm orange; keine globale Nebel-/Himmel-Änderung; water.ts unangetastet.",
       "column": "done",
       "notes": [
         {
@@ -31835,7 +31835,7 @@
         {
           "at": "2026-11-29T11:43:49Z",
           "by": "build",
-          "text": "review \u2192 done: lane #19311, Merge 33a4fe67 \u2014 rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests gr\u00fcn"
+          "text": "review → done: lane #19311, Merge 33a4fe67 — rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests grün"
         }
       ],
       "created": "2026-11-29T11:35:16Z",
@@ -31844,7 +31844,7 @@
     {
       "id": 19769,
       "title": "m11-render3d-boden-licht-zielbild K3: Tests + Nachweis (Nachher-Messung, Kontaktbogen)",
-      "description": "Abnahmekriterium: tests/render3d-boden-licht.test.ts gepinnt (Farb-/Uniform-Werte, Kreis-Radius); Nachher-Messung gegen Zielband rc=0; Kontaktbogen neben ZIELBILD.png in shots/abnahme/m11-render3d-boden-licht-zielbild*.png; tsc rc=0, npm test gr\u00fcn, 0 JS-Fehler.",
+      "description": "Abnahmekriterium: tests/render3d-boden-licht.test.ts gepinnt (Farb-/Uniform-Werte, Kreis-Radius); Nachher-Messung gegen Zielband rc=0; Kontaktbogen neben ZIELBILD.png in shots/abnahme/m11-render3d-boden-licht-zielbild*.png; tsc rc=0, npm test grün, 0 JS-Fehler.",
       "column": "done",
       "notes": [
         {
@@ -31855,7 +31855,7 @@
         {
           "at": "2026-11-29T11:43:49Z",
           "by": "build",
-          "text": "review \u2192 done: lane #19312, Merge 33a4fe67 \u2014 rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests gr\u00fcn"
+          "text": "review → done: lane #19312, Merge 33a4fe67 — rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests grün"
         }
       ],
       "created": "2026-11-29T11:35:16Z",
@@ -31864,7 +31864,7 @@
     {
       "id": 19770,
       "title": "m11-render3d-boden-licht-zielbild K4: Doku + .lane-done",
-      "description": "Abnahmekriterium: docs/lanes/m11-render3d-boden-licht-zielbild.md enth\u00e4lt final g\u00fcltige Zielband-Werte (an ZIELBILD verifiziert), Vorher/Nachher-Messwerte, offene Punkte; .lane-done im Worktree-Wurzel committed.",
+      "description": "Abnahmekriterium: docs/lanes/m11-render3d-boden-licht-zielbild.md enthält final gültige Zielband-Werte (an ZIELBILD verifiziert), Vorher/Nachher-Messwerte, offene Punkte; .lane-done im Worktree-Wurzel committed.",
       "column": "done",
       "notes": [
         {
@@ -31878,15 +31878,15 @@
     },
     {
       "id": 19996,
-      "title": "merge-Fix m11-render3d-water-zielbild: stale Band-Parit\u00e4ts-Pin in render3d-worldfield-water.test.ts aktualisieren",
-      "description": "AC: npx vitest run tests/render3d-worldfield-water.test.ts gr\u00fcn (17/17). Der water-anim-Lane-Pin 'float band = wave > 0.45 ? 1.14 : ...' verlangt Zeichengleichheit worldfield\u2194water; die water-zielbild-Lane hat in water.ts K2 bewusst auf bandRaw+D\u00e4mpfung umgestellt (KEIN Edit an worldfield.ts laut AC). Fix: Band-Zeile aus der 7er-Parit\u00e4tsliste nehmen, frequency-tragende bandRaw-Zeile als water-Pin pinnen, Divergenz dokumentieren. Kein Edit an src/.",
+      "title": "merge-Fix m11-render3d-water-zielbild: stale Band-Paritäts-Pin in render3d-worldfield-water.test.ts aktualisieren",
+      "description": "AC: npx vitest run tests/render3d-worldfield-water.test.ts grün (17/17). Der water-anim-Lane-Pin 'float band = wave > 0.45 ? 1.14 : ...' verlangt Zeichengleichheit worldfield↔water; die water-zielbild-Lane hat in water.ts K2 bewusst auf bandRaw+Dämpfung umgestellt (KEIN Edit an worldfield.ts laut AC). Fix: Band-Zeile aus der 7er-Paritätsliste nehmen, frequency-tragende bandRaw-Zeile als water-Pin pinnen, Divergenz dokumentieren. Kein Edit an src/.",
       "column": "done",
       "assignee": "lead",
       "notes": [
         {
           "at": "2026-11-29T12:03:42Z",
           "by": "build",
-          "text": "doing \u2192 done: lane m11-render3d-water-zielbild, Merge f23e8ac7 (merge-base rc=0; Fix-Commit 4aa9e11e, vitest 17/17)"
+          "text": "doing → done: lane m11-render3d-water-zielbild, Merge f23e8ac7 (merge-base rc=0; Fix-Commit 4aa9e11e, vitest 17/17)"
         }
       ],
       "created": "2026-11-29T11:59:12Z",
@@ -31895,7 +31895,7 @@
     {
       "id": 20017,
       "title": "m11-render3d-water-zielbild K1: Baseline-Shot + Bildmessung Wasser-Region vs ZIELBILD",
-      "description": "Abnahme: Spiel-Shot mit Wasser (iGPU, WebGL-Renderer-String im JSON), Bildmessung Wasser-Region (Mittelhelligkeit/Farbe) und Uferkante aus der echten Wasser-Maske projiziert; L\u00fccke gegen Wissen/zielbild/ZIELBILD.png mit Zahlen in docs/lanes/m11-render3d-water-zielbild.md dokumentiert. Belege nach ~/games/.evidence/m11-render3d-water-zielbild/. [lane #5] ",
+      "description": "Abnahme: Spiel-Shot mit Wasser (iGPU, WebGL-Renderer-String im JSON), Bildmessung Wasser-Region (Mittelhelligkeit/Farbe) und Uferkante aus der echten Wasser-Maske projiziert; Lücke gegen Wissen/zielbild/ZIELBILD.png mit Zahlen in docs/lanes/m11-render3d-water-zielbild.md dokumentiert. Belege nach ~/games/.evidence/m11-render3d-water-zielbild/. [lane #5] ",
       "column": "done",
       "notes": [
         {
@@ -31910,7 +31910,7 @@
     {
       "id": 20018,
       "title": "m11-render3d-water-zielbild K2: Dunkle Teiche (Tiefen-Farbe/Abdunklung in water.ts)",
-      "description": "Abnahme: Tiefen-Farbe/Abdunklung in src/render3d/water.ts \u2014 dunkle Tiefe statt fl\u00e4chigem Blau; KEIN Edit an worldfield.ts, daynight.ts, terrain.ts; npx tsc --noEmit + gezielte Tests gr\u00fcn; Commit M6-m11-render3d-water-zielbild: #<karte>. [lane #5] ",
+      "description": "Abnahme: Tiefen-Farbe/Abdunklung in src/render3d/water.ts — dunkle Tiefe statt flächigem Blau; KEIN Edit an worldfield.ts, daynight.ts, terrain.ts; npx tsc --noEmit + gezielte Tests grün; Commit M6-m11-render3d-water-zielbild: #<karte>. [lane #5] ",
       "column": "done",
       "notes": [
         {
@@ -31925,7 +31925,7 @@
     {
       "id": 20019,
       "title": "m11-render3d-water-zielbild K3: Helle Uferkante (1-px-Saal, Schilf unangetastet)",
-      "description": "Abnahme: Ufer-/Schaumlinie hell und lesbar (heller 1-px-Saal an der Wasserkante in water.ts); Schilf-Term unangetastet; Water-Maske liefert Ufer-Band (bakeWaterMaskTexture); tsc + gezielte Tests gr\u00fcn; Commit mit #<karte>. [lane #5] ",
+      "description": "Abnahme: Ufer-/Schaumlinie hell und lesbar (heller 1-px-Saal an der Wasserkante in water.ts); Schilf-Term unangetastet; Water-Maske liefert Ufer-Band (bakeWaterMaskTexture); tsc + gezielte Tests grün; Commit mit #<karte>. [lane #5] ",
       "column": "done",
       "notes": [
         {
@@ -31936,7 +31936,7 @@
         {
           "at": "2026-11-29T12:03:41Z",
           "by": "build",
-          "text": "review \u2192 done: lane #19392, Merge f23e8ac7 (merge-base rc=0, Kontroll-Shots 960/1280 PASS, Tests 3738 gr\u00fcn)"
+          "text": "review → done: lane #19392, Merge f23e8ac7 (merge-base rc=0, Kontroll-Shots 960/1280 PASS, Tests 3738 grün)"
         }
       ],
       "created": "2026-11-29T12:03:06Z",
@@ -31944,8 +31944,8 @@
     },
     {
       "id": 20020,
-      "title": "m11-render3d-water-zielbild K4: Spiegelung gekoppelt an Mondpfad (nachts dominant, tags abgeschw\u00e4cht)",
-      "description": "Abnahme: Spiegelung/Glanz verkn\u00fcpft mit dem gemergten Mondpfad (nachts dominant, tags via daynight-Kopplung abgeschw\u00e4cht \u2014 MOON_PATH_DAWN_KEEP respektiert); tests/render3d-water-zielbild.test.ts mit >= 3 Pins; tsc + Tests gr\u00fcn; Commit mit #<karte>. [lane #5] ",
+      "title": "m11-render3d-water-zielbild K4: Spiegelung gekoppelt an Mondpfad (nachts dominant, tags abgeschwächt)",
+      "description": "Abnahme: Spiegelung/Glanz verknüpft mit dem gemergten Mondpfad (nachts dominant, tags via daynight-Kopplung abgeschwächt — MOON_PATH_DAWN_KEEP respektiert); tests/render3d-water-zielbild.test.ts mit >= 3 Pins; tsc + Tests grün; Commit mit #<karte>. [lane #5] ",
       "column": "done",
       "notes": [
         {
@@ -31959,7 +31959,7 @@
     },
     {
       "id": 20021,
-      "title": "m11-render3d-water-zielbild K5: Abnahme \u2014 Kontaktbogen vs ZIELBILD, art-director >= 4/5, .lane-done",
+      "title": "m11-render3d-water-zielbild K5: Abnahme — Kontaktbogen vs ZIELBILD, art-director >= 4/5, .lane-done",
       "description": "Abnahme: Vorher/Nachher-Shots + Kontaktbogen in shots/abnahme/m11-water-zielbild-*; art-director-Note >= 4/5 (Laien-Regel 'gleiche Welt'); Probe rc=0, npm run build rc=0, 0 JS-Fehler; Lane-Doku + .lane-done committed. [lane #5] ",
       "column": "done",
       "notes": [
@@ -31975,14 +31975,14 @@
     {
       "id": 20082,
       "title": "m11-render3d-billboard-scale-fix K1 (lane #19529)",
-      "description": "Akzeptanz: Probe scripts/m11-billboard-scale-probe.mjs rendert Headless-iGPU (?sim=bind), misst Pixelh\u00f6he eines Skeletts (heightM 1,1) nahe dem Helden vs. erwarteter H\u00f6he (Kamera fov/dist) und die Alpha-BBox der Skeleton-Zelle im Atlas; Vorher-JSON in ~/games/.evidence/m11-render3d-billboard-scale-fix/. Ergebnis: Root Cause liegt NICHT in billboards.ts \u2014 simSource.ts mirrorRenderView mappt v.type \u00fcber atlasRowForDef (Legacy-Mock) statt defIndex; Probe: Block-Histogramm {\"3\":1024}, Skeleton-Zelle 0,914 gef\u00fcllt, Mikro-Render ~korrekt. Commit 59ff768d.",
+      "description": "Akzeptanz: Probe scripts/m11-billboard-scale-probe.mjs rendert Headless-iGPU (?sim=bind), misst Pixelhöhe eines Skeletts (heightM 1,1) nahe dem Helden vs. erwarteter Höhe (Kamera fov/dist) und die Alpha-BBox der Skeleton-Zelle im Atlas; Vorher-JSON in ~/games/.evidence/m11-render3d-billboard-scale-fix/. Ergebnis: Root Cause liegt NICHT in billboards.ts — simSource.ts mirrorRenderView mappt v.type über atlasRowForDef (Legacy-Mock) statt defIndex; Probe: Block-Histogramm {\"3\":1024}, Skeleton-Zelle 0,914 gefüllt, Mikro-Render ~korrekt. Commit 59ff768d.",
       "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T12:13:07Z",
           "by": "build",
-          "text": "lane #19529 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d \u2014 K1 done auf Lane-Board (Probe+Befund), hier als done \u00fcbernommen"
+          "text": "lane #19529 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — K1 done auf Lane-Board (Probe+Befund), hier als done übernommen"
         }
       ],
       "created": "2026-11-29T12:13:02Z",
@@ -31990,15 +31990,15 @@
     },
     {
       "id": 20083,
-      "title": "m11-render3d-billboard-scale-fix K2 (lane #19530): Ursache im Sim-Pfad fixen \u2014 Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn",
-      "description": "Akzeptanz (orig. billboards.ts): Root Cause mit Zeilenbeleg gefixt; fremde Claims unber\u00fchrt. Befund: Root Cause liegt in src/render3d/simSource.ts mirrorRenderView (~Z.641/689) \u2014 v.type[i] = atlasRowForDef(...) statt defIndex. Fix (356346ff, v.type = defIndex-Passthrough) liegt bei der Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn und wird dort gemergt (Merge-Karte merge-m11-render3d-simsource-humanoid-spawn, Fix + Pin-Umstellung als Schritt 3b). BLOCKED bis dieser Merge in main ist.",
+      "title": "m11-render3d-billboard-scale-fix K2 (lane #19530): Ursache im Sim-Pfad fixen — Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn",
+      "description": "Akzeptanz (orig. billboards.ts): Root Cause mit Zeilenbeleg gefixt; fremde Claims unberührt. Befund: Root Cause liegt in src/render3d/simSource.ts mirrorRenderView (~Z.641/689) — v.type[i] = atlasRowForDef(...) statt defIndex. Fix (356346ff, v.type = defIndex-Passthrough) liegt bei der Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn und wird dort gemergt (Merge-Karte merge-m11-render3d-simsource-humanoid-spawn, Fix + Pin-Umstellung als Schritt 3b). BLOCKED bis dieser Merge in main ist.",
       "column": "blocked",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T12:13:07Z",
           "by": "build",
-          "text": "lane #19530 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d \u2014 blocked: Fix in simSource.ts bei Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn (356346ff)"
+          "text": "lane #19530 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — blocked: Fix in simSource.ts bei Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn (356346ff)"
         }
       ],
       "created": "2026-11-29T12:13:02Z",
@@ -32007,14 +32007,14 @@
     {
       "id": 20084,
       "title": "m11-render3d-billboard-scale-fix K3 (lane #19531)",
-      "description": "Akzeptanz: Skelett 1,1 m misst im Bild die errechnete H\u00f6he \u00b1 10 %; Alpha-BBox-Anteil der Zelle dokumentiert; Test auf Vorher-Stand rot belegt (test-vorher-rot.log). Ergebnis: tests/render3d-billboard-scale.test.ts 3/3 gr\u00fcn, Review-Fix Test-Pin gesch\u00e4rft (/expected .* to be/ statt bare toThrowError). Commits 0fd826f9 + df8e5ce2.",
+      "description": "Akzeptanz: Skelett 1,1 m misst im Bild die errechnete Höhe ± 10 %; Alpha-BBox-Anteil der Zelle dokumentiert; Test auf Vorher-Stand rot belegt (test-vorher-rot.log). Ergebnis: tests/render3d-billboard-scale.test.ts 3/3 grün, Review-Fix Test-Pin geschärft (/expected .* to be/ statt bare toThrowError). Commits 0fd826f9 + df8e5ce2.",
       "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T12:13:07Z",
           "by": "build",
-          "text": "lane #19531 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d \u2014 K3 done auf Lane-Board (gepinnter Test 3/3), hier als done \u00fcbernommen"
+          "text": "lane #19531 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — K3 done auf Lane-Board (gepinnter Test 3/3), hier als done übernommen"
         }
       ],
       "created": "2026-11-29T12:13:02Z",
@@ -32022,19 +32022,88 @@
     },
     {
       "id": 20085,
-      "title": "m11-render3d-billboard-scale-fix K4 (lane #19532): Vorher/Nachher-Bildpaar + Lane-Doku \u2014 h\u00e4ngt an K2-Fix-Merge",
-      "description": "Akzeptanz: Vorher/Nachher-Shots gleicher Seed/Kamera in shots/abnahme/m11-billboard-scale-*; Held ~1,3 m im selben Band; docs/lanes/m11-render3d-billboard-scale-fix.md (bereits gemergt, mit Merge-Hinweis). BLOCKED: Nachher-Bildpaar h\u00e4ngt an K2-Fix in simSource.ts (Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn, Commit 356346ff) \u2014 Nachher-Shots + Pin-Umstellung dort im Merge-Job. Vorher-Belege liegen vor (probe-vorher-with/without.png + JSON).",
+      "title": "m11-render3d-billboard-scale-fix K4 (lane #19532): Vorher/Nachher-Bildpaar + Lane-Doku — hängt an K2-Fix-Merge",
+      "description": "Akzeptanz: Vorher/Nachher-Shots gleicher Seed/Kamera in shots/abnahme/m11-billboard-scale-*; Held ~1,3 m im selben Band; docs/lanes/m11-render3d-billboard-scale-fix.md (bereits gemergt, mit Merge-Hinweis). BLOCKED: Nachher-Bildpaar hängt an K2-Fix in simSource.ts (Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn, Commit 356346ff) — Nachher-Shots + Pin-Umstellung dort im Merge-Job. Vorher-Belege liegen vor (probe-vorher-with/without.png + JSON).",
       "column": "blocked",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T12:13:07Z",
           "by": "build",
-          "text": "lane #19532 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d \u2014 blocked: Nachher-Bildpaar h\u00e4ngt an K2-Fix-Merge"
+          "text": "lane #19532 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — blocked: Nachher-Bildpaar hängt an K2-Fix-Merge"
         }
       ],
       "created": "2026-11-29T12:13:02Z",
       "updated": "2026-11-29T12:13:07Z"
+    },
+    {
+      "id": 20266,
+      "title": "m11-render3d-vignetten-platzierung K1: Ist-Analyse + Vorher-Feldprobe",
+      "description": "Bestehende Platzierung in src/worldgen/props.ts lesen (Typen-SSOT, Dichte-Cap, Determinismus). Vorher-Feldprobe Seed 1234: JSON (Counts je Typ/Chunk, Distanzhistogramm) + Planview-PNG nach ~/games/.evidence/m11-render3d-vignetten-platzierung/. Abnahme: Zahlen in Lane-Doku, Probe rc=0, kein Edit an Fremd-Dateien.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:55:00Z",
+          "by": "merge-job",
+          "text": "lane #19569, Merge 9f54e4ad"
+        }
+      ],
+      "created": "2026-11-29T12:40:46Z",
+      "updated": "2026-11-29T12:40:46Z"
+    },
+    {
+      "id": 20267,
+      "title": "m11-render3d-vignetten-platzierung K2: Vignetten-Rezepte in worldgen/props.ts",
+      "description": "4 Vignetten-Typen (Ruinen-Ecke, Totholz, Teich+Pilze, Kapelle selten), freie Mitte (Radius-Band um Spawn ~10 m), Dichte-Gradient nach aussen, deterministisch je Seed, Dichte-Caps unveraendert hart (MAX_PROPS_PER_CHUNK, PROP_DENSITY_CAP_FAKTOR). Abnahme: tsc --noEmit gruhen, bestehende worldgen-Props-Tests gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:55:00Z",
+          "by": "merge-job",
+          "text": "lane #19569, Merge 9f54e4ad"
+        }
+      ],
+      "created": "2026-11-29T12:40:46Z",
+      "updated": "2026-11-29T12:40:46Z"
+    },
+    {
+      "id": 20268,
+      "title": "m11-render3d-vignetten-platzierung K3: Gepinnter Test worldgen-props-vignetten",
+      "description": "tests/worldgen-props-vignetten.test.ts: gleicher Seed -> identische Platzierung; Mitte (Spieler-Radius) prop-frei; Dichte aussen > innen (Zahl); Cap eingehalten; bestehende Tests gruen. Abnahme: npx vitest run tests/worldgen-props-vignetten.test.ts + props.test.ts gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:55:00Z",
+          "by": "merge-job",
+          "text": "lane #19569, Merge 9f54e4ad"
+        }
+      ],
+      "created": "2026-11-29T12:40:46Z",
+      "updated": "2026-11-29T12:40:46Z"
+    },
+    {
+      "id": 20269,
+      "title": "m11-render3d-vignetten-platzierung K4: Probe + Vorher/Nachher + art-director Ersturteil",
+      "description": "scripts/m11-vignetten-probe.mjs: Headless-Feld-Render (Planview), Vorher/Nachher-Overlay je Seed, Konsum-Nachweis ueber bestehenden Datenfluss (propsGltf importiert placeProps). art-director-Sichturteil >= 3/5 in Lane-Doku. Abnahme: Probe rc=0, Belege in .evidence, Lane-Doku vollstaendig, .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:55:00Z",
+          "by": "merge-job",
+          "text": "lane #19569, Merge 9f54e4ad"
+        }
+      ],
+      "created": "2026-11-29T12:40:46Z",
+      "updated": "2026-11-29T12:40:46Z"
+    },
+    {
+      "id": 20270,
+      "title": "Merge-Fix m11-render3d-vignetten-platzierung: Präsenz-Garantie worldgen/props.ts",
+      "description": "Rebase auf main machte 5 main-Tests rot (ruin_well/stairs/fallen_arch feldweit = 0, Fairness-Guard 'Requisiten verschwinden nie'). Fix: placePresenceGuarantee im Default-Pfad (1 deterministische Position im Vignetten-Band, alle Caps hart, Displacement nur tri-reichste Streu-Instanz über halber Soll-Dichte) + Konsistenz-Tests Legacy-vs-Legacy. Abnahme: tsc rc=0, Suite 352 Dateien/3750 Tests grün, build rc=0, Kontroll-Shots 960/1280 sauber.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-29T12:40:46Z",
+      "updated": "2026-11-29T12:40:46Z"
     }
   ]
 }
