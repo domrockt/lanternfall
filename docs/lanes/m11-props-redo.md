@@ -49,4 +49,10 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
   Kerben nur dünne Risse, Moosstreifen bis obere Kante. Korrektur übernommen → Runde 3.
 - Runde 3 (e2af findling): Rezept-Korrektur 1:1 übernommen; Job 20261129-023719-moor-findling-e2af,
   1429 Dreiecke ✓. Vor-Sichtcheck: Oberseite weiterhin dunkel — eigentliches Muster („dunkle Kappe") bleibt
-  trotz expliziter „LIGHTEST surface"-Formulierung. Kontrolleur-Urteil steht aus.
+  trotz expliziter „LIGHTEST surface"-Formulierung. Urteil: 2/5 FAIL — Kerben jetzt ✓ (breit, tief, Blöcke),
+  aber Wertinversion größer als in R2, Moos im oberen Drittel (3/4 Ansichten), Farbdrift zu Rosa-Magenta.
+  Kontrolleur-Hinweis: scheitert R4 wieder mit schwarzer Oberseite, liegt es nicht mehr am Prompt, sondern an
+  der Render-/Finish-Pipeline (AO/Bake dunkelt Top-Flächen) — dann dort ansetzen statt Rezept erneut drehen.
+- Runde 4 (a228 findling, 20261129-024442): letzter Versuch nach 3x „dunkle Kappe" — zählende Negativ-Formulierung
+  des Kontrolleurs übernommen (Hex-Range, 10 %-Grenze, oberes/unteres Drittel), „dark fantasy" aus dem Tail
+  entfernt (Verdacht: zieht die dunkle Palette). Danach Stopp der Rezept-Runden.
