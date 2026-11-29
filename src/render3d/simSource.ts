@@ -321,7 +321,11 @@ export class SimBindSource implements SimSource {
         const count = elitePackCount(wave.minute);
         for (let i = 0; i < count; i++) {
           const id = pickEnemy(wave.mix, this.rng);
-          if (id) this.spawnOnRing(id);
+          // Elite-Pflicht (Semantik wie der Run-Adapter, Spawner.spawnElitePack):
+          // exakt die elitePack-Spawns sind Elite (SoA-Flag ENEMY_FLAGS.elite),
+          // Normal-Budget-Spawns bleiben elite:false (kein eliteChance-RNG —
+          // der RNG-Strom bleibt unverändert, Fix #17963).
+          if (id) this.spawnOnRing(id, true);
         }
       }
     }
@@ -415,13 +419,13 @@ export class SimBindSource implements SimSource {
     this.view.time = this.animTime();
   }
 
-  private spawnOnRing(id: EnemyId): void {
+  private spawnOnRing(id: EnemyId, elite = false): void {
     const a = this.rng.next() * Math.PI * 2;
     const r = SPAWN_RING_RADIUS_PX * (0.9 + this.rng.next() * 0.2);
-    this.spawnAt(id, this.px + Math.cos(a) * r, this.py + Math.sin(a) * r);
+    this.spawnAt(id, this.px + Math.cos(a) * r, this.py + Math.sin(a) * r, elite);
   }
 
-  private spawnAt(id: EnemyId, x: number, y: number): void {
+  private spawnAt(id: EnemyId, x: number, y: number, elite = false): void {
     if (this.entities.length >= ENEMY_SOA_CAPACITY) return; // Pool-Deckel
     const def = ENEMIES[id];
     const e: BindEnemy = {
@@ -434,7 +438,7 @@ export class SimBindSource implements SimSource {
       speed: def.speed,
       alive: true,
       boss: false,
-      elite: false,
+      elite,
       freezeTimer: 0,
       slowTimer: 0,
       slowFactor: 0,
