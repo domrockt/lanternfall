@@ -348,6 +348,9 @@ export const GLINT_PARAMS = {
   /** Patch-Modulations-Frequenzen (rad/m entlang der Pfadachse). */
   patchF1: 0.83,
   patchF2: 0.47,
+  /** Patch-Modulations-Phasen (rad) — SSOT für Shader und JS-Spiegel. */
+  patchPhase1: 1.7,
+  patchPhase2: 4.1,
 } as const;
 
 /** Gemeinsame Geometrie beider Glint-Spiegel (rein funktional). */
@@ -405,7 +408,7 @@ export function moonGlintWeightAt(
   const g = glintBaseAt(camX, camY, camZ, wx, wz, lx, ly, lz);
   const P = GLINT_PARAMS;
   const shimmer = 1 - P.shimmerAmp * (0.5 + 0.5 * Math.sin(time * P.shimmerSpeed + g.pAlong * P.alongPhase));
-  const patch = 1 - P.patchContrast * (0.5 + 0.5 * Math.sin(g.pAlong * P.patchF1 + 1.7) * Math.sin(g.pAlong * P.patchF2 + 4.1));
+  const patch = 1 - P.patchContrast * (0.5 + 0.5 * Math.sin(g.pAlong * P.patchF1 + P.patchPhase1) * Math.sin(g.pAlong * P.patchF2 + P.patchPhase2));
   return clamp01(Math.pow(g.gauss, P.coreExp) * g.rise * shimmer * patch);
 }
 
@@ -874,10 +877,10 @@ void main() {
   // und OHNE distFade (die Glanzmitte selbst bleibt hell), gleitender Schimmer
   // mit kontinuierlicher Phase entlang der Achse (kein zeilenweiser Phasen-
   // Sprung — das erzeugt neue harte Kanten), gebrochene Patches via
-  // sin-Produkt (kontinuierlich). JS-Spiegel: moonGlintWeightAt (bitgleich).
+  // sin-Produkt (kontinuierlich). JS-Spiegel: moonGlintWeightAt (formelgleich).
   float glintGauss = latK * exp(-dc * dc);
   float glintShimmer = 1.0 - uGlintB.x * (0.5 + 0.5 * sin(uTime * uGlintC.x + pAlong * uGlintC.y));
-  float glintPatch = 1.0 - uGlintB.z * (0.5 + 0.5 * sin(pAlong * uGlintC.z + 1.7) * sin(pAlong * uGlintC.w + 4.1));
+  float glintPatch = 1.0 - uGlintB.z * (0.5 + 0.5 * sin(pAlong * uGlintC.z + ${GLINT_PARAMS.patchPhase1.toFixed(2)}) * sin(pAlong * uGlintC.w + ${GLINT_PARAMS.patchPhase2.toFixed(2)}));
   float glintCore = pow(glintGauss, uGlintB.w) * rise * glintShimmer * glintPatch;
   float glintHalo = glintGauss * rise * glintShimmer;
   // Streifen strikt auf die Wasser-Maske geclippt (blend >= 0.5) und der

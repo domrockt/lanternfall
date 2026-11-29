@@ -100,3 +100,39 @@ bleibt dunkel, Uferkante unverändert.
    der Sättigung; ein stärkerer Kontrast verletzt das Patch-Breiten-Band
    (Sweep-Beleg eval 13/14, search-r1.json).
 
+## K4 — Test + Abnahme (#20149)
+
+`tests/render3d-water-glint.test.ts` — 7 Pins: GLINT_PARAMS = Suchlauf-Best
+(gain 1.1, mixMax 0.78, haloGain 0.03, haloMax 0.08, shimmerAmp 0.08,
+coreSuppress 1.3, coreExp 3.5, patchContrast 0.55); moonGlintWeightAt
+deterministisch bitgleich; weiche Profile (max. Nachbar-Sprung < 0.25 quer
+durch den Kern + > 20 Zwischenwerte — keine Toon-Stufen); 0 fern des Pfads,
+≤ 1; Luma-Schranke des gesättigten Kerns [0.72, 0.82] (Render misst 198/255);
+moonGlintSuppressAt 1 auf der Achse / 0 am Rand / monoton; daynight-Kopplung
+(Nacht 1 / Dawn 0.35) unangetastet.
+
+Läufe: `npx vitest run` 352 Dateien / 3748 Tests grün, `npm run build` grün,
+`npx tsc --noEmit` grün.
+
+Abnahme-Bilder (git): `shots/abnahme/m11-water-glint-nah.png` (after),
+`m11-water-glint-uebersicht.png`, `m11-water-glint-vorher-nah.png` (Vergleich).
+
+Kontrolleure:
+- **art-director: PASS — Note 4/5** (Ziel ≥ 4 erreicht). „Platten-/Keil-Struktur
+  weg, Teich-Kern dunkel ✓, Uferkante unverschlechtert ✓, Messwerte im
+  Korridor ✓.“ Nachbesserungsempfehlungen für eine Glint-v3-Folgelane:
+  (a) Glint in 3–5 kleinere Patches (15–25 px) mit Wellen-Offset zerlegen,
+  (b) Kern-Luma +1 Stufe (~210–215) für Reflex-Charakter, (c) Rest-Diagonal-
+  kanten des Pfad-Terms um den Glint entfernen, (d) separater Ticket: rechteckige
+  Kerbe im Uferband (BEFORE-erbe, worldgen-Scope).
+- **reviewer: PASS nach Fix** (zunächst FAIL nur prozessual: K4-Dateien
+  uncommitted → mit diesem Commit behoben). Nits umgesetzt:
+  Patch-Phasen 1.7/4.1 in `GLINT_PARAMS` (SSOT, Shader + Spiegel + Test-Pin),
+  Claim „bitgleich“ → „formelgleich“ (JS-double vs. GLSL-float). Probe nach
+  Fix unverändert: luma 198 / Patch 55 / deep 0.1001 / edge 45.2.
+
+Folgelane-Bedarf (nicht in diesem Scope): Glint-v3-Politur gemäß
+art-director (a)–(c); Uferband-Kerbe (d) an worldgen-Lane melden.
+
+
+

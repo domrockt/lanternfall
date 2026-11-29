@@ -1,0 +1,28 @@
+# Lane m11-render3d-water-glint — abgeschlossen (2026-11-29)
+
+Restlücke 1 aus m11-render3d-water-zielbild umgesetzt: der Mondpfad las sich
+im Nahbild als Platten-/Keil-Anordnung; jetzt liest er sich als weicher,
+heller Glint nahe der Glanzmitte. Scope eingehalten: nur src/render3d/water.ts
++ Probe/Suche/Test/Doku/Shots.
+
+Messwerte (Probe, iGPU Mesa Intel RPL-S, 0 JS-Fehler, 2× bitgleich):
+- Glint-Luma-Max: 153 → **198**/255 (Ziel ~197)
+- Patch-Breite: 0 Patches → **55 px** (Zielband 44–57)
+- Kanten-Score: 45.3 → 45.2 (Kontamination Ufer/Schilf, siehe Doku)
+- deep meanLum: 0.0933 → 0.1001 (Korridor 0.087–0.10, +0.0001)
+- Dawn-Kopplung: Glint 198 → 153 bei dawnK = 1, deep erholt auf 0.0921
+
+Umsetzung: GLINT_PARAMS (SSOT, 14 Parameter) → gepackte Uniforms uGlintA/B/C;
+weicher Kern (pow(gauss, coreExp), kein toon-Sprung, kein distFade), Halo-
+Schimmer, kontinuierliche Patch-Modulation, Platten-Dämpfung über latK.
+Tuning per Suchlauf scripts/m11-water-glint-search.mjs (Limit 30, 31 Evals,
+search-r1.json/search.json).
+
+Kontrolleure: art-director **PASS 4/5** (Nachbesserungen (a)–(c) als Glint-v3-
+Folgelane, (d) Uferband-Kerbe an worldgen melden); reviewer PASS nach Fix;
+test-auditor-Äquivalent: 7 Pins in tests/render3d-water-glint.test.ts,
+Suite 352 Dateien / 3748 Tests grün, npm run build grün, tsc grün.
+
+Commits: 138126df (#20146 K1), db10c83b (#20147 K2), 42693632 (#20148 K3),
+K4-Commit (dieser). Belege: ~/games/.evidence/m11-render3d-water-glint/.
+Abnahme-Bilder: shots/abnahme/m11-water-glint-{nah,uebersicht,vorher-nah}.png.
