@@ -1,0 +1,27 @@
+# Lane m11-render3d-details-filter — abgeschlossen 2026-11-29
+
+Ziel: Rest-Rauschen im Stufe-A-/fern-Bereich des render3d-Prototyps. Verdächtiger
+aus m11-render3d-terrain-filter: Detail-Atlas src/render3d/details.ts (mag/min =
+NearestFilter) — bestätigt und behoben (details.ts ist LIVE im Entry, anders als
+terrain.ts).
+
+Hebel: Detail-Atlas-Sampler. Finaler Stand (Commit 464e8f73):
+- minFilter = LinearMipmapLinearFilter, magFilter = NearestFilter (unverändert),
+- manuelle alpha-gewichtete Mip-Kette (buildAtlasMipChain, DataTexture.mipmaps):
+  RGB je 2×2-Block mit Alpha gewichtet (kein Schwarz-Blut der Alpha-0-Texel),
+  Alpha Stufen 1–2 = Maximum (1-px-Halme überleben den c.a<0.5-Cutoff),
+  tiefere Stufen = Mittelung (Distanz-Fade → fern bleibt ruhig).
+
+Messzahlen (mean|Lap| ferne Bildhälfte, Stufe A 640×360, Renderer Mesa Intel
+RPL-S iGPU, kein SwiftShader): overview fern 4,5501 → 4,3546 (−4,3 %);
+overview-nah 1,4432 → 1,1280 (−21,8 %); game/closeup im Rauschband.
+Vorher-JSON: ~/games/.evidence/m11-render3d-details-filter/details-before.json,
+final: fix2/details-after3.json.
+
+Abnahme: 1. art-director FAIL Note 3 (trilineare Auto-Mips matschten Blüten-
+Akzente an Spieldistanz — Mipmap-Halo), 2. Abnahme nach Fix 2 PASS Note 4
+(fern speckle-frei, Nah crisp, Akzente an 5/5 Cluster-Regionen lesbar;
+nicht blockierend: Cluster 416,192 knapp).
+
+Qualität: tsc rc=0, Full-Suite 283 Dateien / 3041 Tests grün, build rc=0.
+Lane-Doku: docs/lanes/m11-render3d-details-filter.md. Karten #16824–#16828 done.
