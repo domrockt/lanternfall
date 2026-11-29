@@ -12,9 +12,20 @@
  * Extras (toter Baum, Laternenpfahl) an deterministischen Ring-Positionen
  * (hashR, wie m11-proto-sight).
  *
- * GLB-Laden: statischer Cache je Rezeptname (kein Doppel-Laden, K3); die
- * Geometrie wird pro Consumer geklont und auf heightM des Worldgen-Rezepts
+ * GLB-Laden: statischer Inflight-Cache je Rezeptname (kein Doppel-Laden, K3);
+ * die Geometrie wird pro Consumer geklont und auf heightM des Worldgen-Rezepts
  * normiert (Schmiede-Export-Einheiten variieren).
+ *
+ * Overlap-Verbrauch (Lane m11-render3d-glb-parallel-load, K2): der Build startet
+ * ALLE loadGlb-Aufrufe (Bindings + Extras) sofort — der Inflight-Cache teilt
+ * Fetch+Parse (je Rezept genau ein Load), der deterministische Build-Loop
+ * awaited nur die geteilten Promises. Der sequenzielle Verbrauch serialisierte
+ * sonst Fetch+Parse der 15 GLBs (dominanter Lade-Posten, Vorher-Messung
+ * m11-render3d-ladezeit-v2: ~1,2 s summiert). Meshes/Status-Reihenfolge bleiben
+ * unverändert deterministisch; geschluckte Ladefehler werden GEZÄHLT
+ * (PropsStatus.failedLoads). Preload in main.ts (propGlbPreloadUrls/runPreload,
+ * Lane m11-render3d-ladezeit-v2) bleibt unberührt und macht die loadGlb-Fetches
+ * zu HTTP-Cache-Treffern.
  *
  * Poly-Budget (§7.2/§10, K3): gebundene GLB-Instanzen sind pro Chunk über
  * PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK (5000 Dreiecke) gedeckelt — Auswahl
@@ -229,6 +240,13 @@ export interface PropsStatus {
   loaded: string[];
   /** Fehlgeschlagene GLB-Ladungen (Rezept: Ursache) — Positionen → Fallback. */
   failed: string[];
+  /**
+   * Geschluckte Ladefehler, GEZÄHLT (Lane m11-render3d-glb-parallel-load K2):
+   * Fehler werden nicht geworfen (Entry crasht nie, Fallback übernimmt), aber
+   * auch nicht still — jeder geschluckte Load-Fehler erhöht diesen Zähler
+   * deterministisch (== failed.length, da je Typ/Extra genau ein Eintrag).
+   */
+  failedLoads: number;
   /** TypeIds ohne GLB-Bindung (dauerhafter Low-Poly-Fallback). */
   fallback: string[];
   /** Echte GLB-Instanzen im Feld. */
@@ -352,6 +370,24 @@ function loadGlb(recipe: string): Promise<GlbAsset> {
   return job;
 }
 
+/**
+ * Overlap-Verbrauch (Lane m11-render3d-glb-parallel-load, K2): startet ALLE
+ * loadGlb-Aufrufe SOFORT — der Inflight-Cache (glbCache) sorgt dafür, dass
+ * parallele Verbraucher sich Fetch+Parse teilen (je Rezept genau ein Load,
+ * Dedup hier auf Rezept-Ebene). Der deterministische Build-Loop awaited nur
+ * noch die geteilten Promises, sodass Fetch+Parse der 15 GLBs überlappen
+ * statt zu serialisieren. Reines Lade-Pfad-Verhalten: keine Render-/Platz-
+ * change, Reihenfolge der Status-Einträge folgt weiterhin der Loop-Reihenfolge.
+ */
+function startGlbLoads(recipes: string[]): Map<string, Promise<GlbAsset>> {
+  const inflight = new Map<string, Promise<GlbAsset>>();
+  for (const recipe of recipes) {
+    if (inflight.has(recipe)) continue; // Dedup: ein Load je Rezept
+    inflight.set(recipe, loadGlb(recipe));
+  }
+  return inflight;
+}
+
 // --- Instanz-Verdrahtung ----------------------------------------------------
 
 function placeInstances(count: number, rMin: number, rMax: number, seed: number, cx: number, cz: number): { x: number; z: number; rot: number; scale: number }[] {
@@ -371,7 +407,7 @@ function placeInstances(count: number, rMin: number, rMax: number, seed: number,
 
 export class PropFieldGltf {
   readonly group = new THREE.Group();
-  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [], instances: {} };
+  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], failedLoads: 0, fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [], instances: {} };
   readonly ready: Promise<PropsStatus>;
   /**
    * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
@@ -466,14 +502,30 @@ export class PropFieldGltf {
       if (list) list.push(c.inst);
       else chosenByType.set(c.typeId, [c.inst]);
     }
+    // 4a) Overlap (Lane m11-render3d-glb-parallel-load K2): ALLE Ladungen
+    //     (Bindings + Extras) starten SOFORT — Fetch+Parse überlappt, der
+    //     Build-Loop unten awaited nur die geteilten Promises. Die Reihenfolge
+    //     der Rezepte folgt der Loop-Reihenfolge (sortierte TypeIds, dann
+    //     Extras) — deterministisch.
+    const loadRecipes: string[] = [];
+    for (const [typeId] of [...chosenByType.entries()].sort()) {
+      const binding = resolvePropBinding(typeId);
+      if (binding.kind === "glb") loadRecipes.push(binding.recipe);
+    }
+    for (const extra of EXTRAS) loadRecipes.push(extra.name);
+    const inflight = startGlbLoads(loadRecipes);
     for (const [typeId, list] of [...chosenByType.entries()].sort()) {
       const binding = resolvePropBinding(typeId);
       if (binding.kind !== "glb") continue;
       let asset: GlbAsset | null = null;
+      const job = inflight.get(binding.recipe);
       try {
-        asset = await loadGlb(binding.recipe);
+        asset = job ? await job : null;
       } catch (e) {
+        // Geschluckt, aber GEZÄHLT (PropsStatus.failedLoads) — Positionen
+        // laufen auf den Fallback (v1-Lektion: Requisiten verschwinden nie).
         this.status.failed.push(`${binding.recipe}: ${String(e)}`);
+        this.status.failedLoads++;
       }
       if (!asset) {
         // Fehlgeschlagene Ladung → Low-Poly-Ersatz an denselben Positionen.
@@ -540,10 +592,13 @@ export class PropFieldGltf {
       }
     }
 
-    // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen.
+    // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen
+    //    — Load läuft über den geteilten Inflight-Pool (4a), Verbrauch bleibt
+    //    deterministisch in Extra-Reihenfolge.
     for (const extra of EXTRAS) {
+      const job = inflight.get(extra.name);
       try {
-        const asset = await loadGlb(extra.name);
+        const asset = job ? await job : await loadGlb(extra.name);
         const spots = placeInstances(extra.count, extra.rMin, extra.rMax, extra.seed, cx, cz);
         const geo = asset.geo.clone();
         const s = extra.targetHeight / asset.sizeY;
@@ -589,6 +644,7 @@ export class PropFieldGltf {
         if (spots[0]) this.status.samples.push({ name: extra.name, x: spots[0].x, z: spots[0].z });
       } catch (e) {
         this.status.failed.push(`${extra.name}: ${String(e)}`);
+        this.status.failedLoads++;
       }
     }
 
