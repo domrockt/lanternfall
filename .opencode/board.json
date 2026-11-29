@@ -33809,7 +33809,7 @@
       "id": 20835,
       "title": "m11-assets-kael-tunika K1: Rezept auf Tunika + kräftige Farben (px 512)",
       "description": "AC: assets/recipes/kael.json geändert — Hose + kurze Tunika statt Kettenhemd-Robe (keine Rock-/ loose-Fabric-Teile, laufähige Beine), kräftigere Stofffarben konkret benennt (sattere Töne, dunkle Akzente), px 512 beibehalten; Vorher-Bild (bestehendes Kael-Sheet) nach ~/games/.evidence/m11-assets-kael-tunika/ gesichert.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T14:05:22Z",
@@ -33820,10 +33820,15 @@
           "at": "2026-11-29T14:05:37Z",
           "by": "build",
           "text": "doing → review: K1 fertig (Commit 3e54adfb): Rezept auf Hose+Tunika umgestellt, Farben konkret benennt, px 512; Vorher-Contact+GIF nach .evidence/m11-assets-kael-tunika/ gesichert. Geprüft: JSON valid, px=512/dirs=8/frames=8 erhalten."
+        },
+        {
+          "at": "2026-11-29T15:07:28Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS auf Commit 3e54adfb: keine Rock/Robe-Beschreibung mehr (nur Negationen), Farben konkret benannt, px512/dirs8/frames8, JSON valid, Beschreibung 1499 Z (<1700), Hygiene ok (1 file). Lane m11-assets-kael-tunika"
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T14:05:37Z"
+      "updated": "2026-11-29T15:07:28Z"
     },
     {
       "id": 20836,
