@@ -13,10 +13,11 @@ Dateien (Disponent): `src/render3d/materials.ts`, `scripts/m11-props-matband-pro
 
 ### Befund Reaktionsradius/-term
 
-- **`src/render3d/materials.ts` L78** (`LANTERN_GLSL`, an gepatchte Welt-Shader angehängt):
+- **`src/render3d/materials.ts`** (`LANTERN_GLSL`, an gepatchte Welt-Shader angehängt; Stand vor
+  dem K2-Fix Zeile 78, nach dem Fix: `lfL` ca. Z. 100):
   `float lfL = uLanternParams.x * max(0.0, 1.0 - lfD / uLanternParams.y);`
   → linearer Abfall, Radius kommt aus dem Uniform `uLanternParams.y`.
-  TS-Spiegel: `lanternReaction()` L59–70 (gleiches lineares `1 − dist/radius`).
+  TS-Spiegel: `lanternReaction()` (vor dem Fix L59–70, danach ca. L64).
 - **Ursprung des 12-m-Radius: `src/render3d/lights.ts` L71/L319 (fremd gepinnt, NICHT geändert):**
   `export const LANTERN_RADIUS = 12;` geht als `uLanternParams = (LANTERN_REACTION_GAIN 0.85, LANTERN_RADIUS 12)`
   in die geteilten Uniforms. Der Fix wird deshalb in materials.ts geschnitten
@@ -87,6 +88,8 @@ Projektions-Basis-Scope, Vorwärtsbogen-Fernbänder — Prop-Samples allein deck
 ab, 15 verstreute Samples 5–80 m). Nach dem letzten Lauf EINGEFROREN; Vorher/Nachher mit
 identischem Skript.
 
+## K3 — Kontrollmessung (Karte #20228)
+
 ### Messung v1 — Auswertung + Diagnose (verbindlich)
 
 v1-Nachher (K2-Fix im Build, belegt: Bundle enthält `min(uLanternParams.y, 5.50)`) zeigt
@@ -142,3 +145,35 @@ Vorher = K1-Commit-Build (30a86b3a), Nachher = K2-Commit-Build, sonst bitgleich
 - **Kriterium 3 (Terrain-Mix unverändert): ✓** (|Δ| ≤ 6 %, Grenze 8 % — Mond/Ambient unberührt).
 - **Kriterium 4 (warm-Korridor + p95): ✓.**
 
+## K4 — Test + Abnahme (Karte #20229)
+
+- `tests/render3d-props-matband.test.ts` (NEU, 9 Tests): pinnt `PROP_LANTERN_REACTION_RADIUS_M
+  = 5.5` (Zielband), quadratischen Abfall (`1−(d/r)²`), den 12-m-Schnitt (9 m reagiert im
+  ungeklemmten Term, im geklemmten 0), Neutralität bei gain 0, GLSL-Patch-Text
+  (`min(uLanternParams.y, 5.50)` + quadratischer Term, altes lineares Vollradius-Term entfernt,
+  Original-main als `lfLanternOrigMain()` erhalten = Mond-/Ambient unberührt), Idempotenz.
+- Bestehende material-/props-Tests grün: Voll-Suite 347 Dateien / 3711 Tests bestanden
+  (nur die 2 dokumentierten fremden GLSL-Pins aktualisiert), `npx tsc --noEmit` grün.
+- Abnahme-Shots (in git, `shots/abnahme/`): `m11-props-matband-nachher-nah.png` (closeup),
+  `m11-props-matband-nachher-game.png`, `m11-props-matband-nachher-ground.png`.
+  Mess-Belege (nicht in git): `~/games/.evidence/m11-render3d-props-matband/`.
+- art-director-Blick auf Nah-Shot (**PASS, Note 4**, Belege `~/games/.evidence/m11-render3d-
+  props-matband/art-director/`): Details im Kreis warm/lesbar, jenseits ~6 m kalt ohne
+  flächiges Aufhellen (deckungsgleich mit v3-Messung detailRb −66 %), kein Fullbright,
+  KEIN harter 5,5-m-Ring (quadratischer Ease-out wirkt weich). Muss neu: nichts im Lane-Scope.
+- reviewer-Blick (**PASS**): Fix minimal, TS-Spiegel ↔ GLSL an allen Fallklassen konsistent,
+  Idempotenz-/Rollback-Vertrag mit lights.ts ungebrochen, Mond/Ambient byteidentisch,
+  Tests pinnen echt (Gegenprobe ungeklemmter Term), Lane-Grenzen eingehalten.
+
+## Ergebnis / Abnahme (Lane)
+
+- Material-Reaktion der Prop-/Detail-Shader folgt jetzt dem Laternenkreis: effektiv ~5,5 m,
+  quadratischer Abfall — Zielbild F6 umgesetzt auf der materials.ts-Seite.
+- Beleg K3: 6–12-m-Band detailRb −66 % (Reaktions-Wärme weg → Mond-Niveau), 0–6-m-Band warm
+  bleibt (Δ −0,2/−8,8/−5,1 %), Terrain-Mix unverändert (|Δ| ≤ 6 %), warm % 3,21 (Korridor
+  3–8 %), p95 16,8 ms (+0,6 %), Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler.
+- Grenze dokumentiert: detailLuma im 6–12-m-Band −12,7 % statt −15 % — Rest-Helligkeit dort
+  stammt aus fremden Quellen (PointLight LANTERN_DIST 15 auf GLB-Props, Firefly-Streulicht
+  Radius 7, beide lights.ts). **Fix-Empfehlung Folge-Karte:** lights.ts `LANTERN_DIST` 15 → ~6 m
+  (und ggf. `FIREFLY_LIGHT_RADIUS` prüfen), damit auch die GLB-Requisiten dem Laternenkreis
+  folgen. Nicht in dieser Lane (Claims).

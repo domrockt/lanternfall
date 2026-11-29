@@ -32093,11 +32093,17 @@
       "id": 20229,
       "title": "m11-render3d-props-matband K4: Test + Doku + Abnahme-Shots",
       "description": "tests/render3d-props-matband.test.ts (Radius/Abfall gepinnt), bestehende material-/props-Tests lokal gruen, art-director-Blick auf Nah-Shot, Lane-Doku, .lane-done.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-render3d-props-matband",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T13:09:02.869Z",
+          "by": "m11-render3d-props-matband",
+          "text": "K4 fertig: Test-Datei (9 Tests, Radius/Abfall gepinnt) + Voll-Suite 3711 gruen, tsc gruen; Abnahme-Shots shots/abnahme/m11-props-matband-*; art-director PASS Note 4 (kein harter Ring, Warm/Kalt ablesbar); reviewer PASS; Commit folgt mit #20229"
+        }
+      ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T12:37:55.890Z"
+      "updated": "2026-11-29T13:09:02.869Z"
     }
   ]
 }
