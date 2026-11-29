@@ -11,15 +11,13 @@
  * `GameRenderer`. Die Ereignisdaten sind Ring-Slots: Renderer dürfen sie nur
  * innerhalb des Aufrufs behalten.
  *
- * **Stand S2 (bewusst minimal, kein Verhaltens-/Balance-Change):** Der
- * bestehende Feedback-Pfad (Audio/FX/scene.events in Run.ts) bleibt UNANGETASTET
- * — ihn auf den Ring umzuziehen würde Feedback-Zeitpunkte verschieben und das
- * Determinismus-/Golden-Frame-Tor dieser Lane riskieren. Der produktive
- * `GameRenderer` ist zunächst `SimEventTelemetry` (Tick-/Zählerbuchhaltung,
- * Determinismus-Beleg K5); die Migration des Feedbacks auf Renderer-Konsum
- * passiert in S3–S5, wenn die gemischten Systeme in src/sim ziehen und dort
- * NICHT MEHR scene.events erreichen können — dann ist der Ring der einzige
- * Weg (Konsum statt Polling, Plan v2.md #3).
+ * **Stand S3-Phase 1 (K2 m11-sim-feedback-adapter):** Der produktive Renderer
+ * ist die Kette `SimEventTelemetry → SimFeedbackRenderer` (GameRendererChain):
+ * die Telemetrie bleibt Determinismus-Beleg, der Feedback-Konsum spielt Audio
+ * und triggert das Boss-Banner über den `SimFeedbackHost` (Run). Die direkten
+ * Audio-/Banner-Aufrufe an den migrierten Sim-Stellen sind entfernt; XP-/
+ * Evolution-/Victory-/Defeat-Audio und die Dialoge bleiben bewusst direkt
+ * (Befund K1, docs/lanes/m11-sim-feedback-adapter.md).
  *
  * Der Doppeltest (tests/sim-events.test.ts) belegt: derselbe Event-Strom
  * erzeugt gegen zwei Renderer-Implementierungen (Record-Renderer A und B)
@@ -45,6 +43,90 @@ export interface GameRenderer {
   onBossSpawned(event: Readonly<SimEvent>): void;
   /** Level-Up erreicht. */
   onLevelUp(event: Readonly<SimEvent>): void;
+}
+
+/**
+ * SFX-IDs des Phase-1-Audio-Konsums (Teilmenge der SFX-Keys aus
+ * src/audio/mixing.ts; AudioSystem.play akzeptiert denselben Verbund).
+ */
+export type SimFeedbackSound = "hit" | "kill" | "chest" | "levelup" | "bossWarn";
+
+/**
+ * Host-Vertrag des Feedback-Konsums (Phase 1: Audio + Banner, K2
+ * m11-sim-feedback-adapter). Implementiert von der Run-Szene; phaser-frei,
+ * damit dieser Adapter im Doppeltest mit einem Fake-Host lauffähig bleibt.
+ * Der Emit an die UI-Szene (Banner-Inhalt, Dialoge) bleibt Run-/S5-seitig —
+ * der Host trägt nur den TRIGGER.
+ */
+export interface SimFeedbackHost {
+  /** SFX am Audio-System spielen (`getAudio().play`). */
+  playSound(sound: SimFeedbackSound): void;
+  /** Boss-Musik starten (`getAudio().setMusic("boss")`). */
+  startBossMusic(): void;
+  /** Boss-Intro-Banner-Trigger (Guard + Emit bleiben in Run, siehe K1-Befund). */
+  showBossIntroBanner(bossIndex: number): void;
+}
+
+/**
+ * Phase-1-Feedback-Konsum (K2 m11-sim-feedback-adapter): übersetzt die
+ * Ring-Kinds in Audio-/Banner-Host-Aufrufe — Konsum statt Polling. Die
+ * Zuordnung folgt 1:1 der K1-Inventur (docs/lanes/m11-sim-feedback-adapter.md):
+ * SPAWN → kein Feedback (Ist-Zustand), HIT → "hit", DEATH → "kill",
+ * CHEST → "chest", BOSS → "bossWarn" + Boss-Musik + Banner-Trigger,
+ * LEVEL_UP → "levelup". XP-/Evolution-/Victory-/Defeat-Audio bleibt bewusst
+ * direkt (K1-Befund: heißer Pfad bzw. sim-wirksame Zeitlupe bzw. Run-Ende).
+ */
+export class SimFeedbackRenderer implements GameRenderer {
+  constructor(private readonly host: SimFeedbackHost) {}
+
+  /** Kein Spawn-Feedback im Ist-Zustand (Inventur K1, Tabelle 1). */
+  onEnemySpawn(_event: Readonly<SimEvent>): void {}
+  onEnemyHit(_event: Readonly<SimEvent>): void { this.host.playSound("hit"); }
+  onEnemyDeath(_event: Readonly<SimEvent>): void { this.host.playSound("kill"); }
+  onChestOpened(_event: Readonly<SimEvent>): void { this.host.playSound("chest"); }
+  onBossSpawned(event: Readonly<SimEvent>): void {
+    this.host.playSound("bossWarn");
+    this.host.startBossMusic();
+    this.host.showBossIntroBanner(event.index);
+  }
+  onLevelUp(_event: Readonly<SimEvent>): void { this.host.playSound("levelup"); }
+}
+
+/**
+ * Zweistufige Renderer-Kette: Telemetrie (Determinismus-Beleg) und produktiver
+ * Konsum sehen JEDES Ereignis in Ring-Reihenfolge (1 Ereignis = 1 Aufruf je
+ * Stufe). Feste Zwei-Stufen-Kette — keine Schleifen-Allokation.
+ */
+export class GameRendererChain implements GameRenderer {
+  constructor(
+    private readonly first: GameRenderer,
+    private readonly second: GameRenderer,
+  ) {}
+
+  onEnemySpawn(event: Readonly<SimEvent>): void {
+    this.first.onEnemySpawn(event);
+    this.second.onEnemySpawn(event);
+  }
+  onEnemyDeath(event: Readonly<SimEvent>): void {
+    this.first.onEnemyDeath(event);
+    this.second.onEnemyDeath(event);
+  }
+  onEnemyHit(event: Readonly<SimEvent>): void {
+    this.first.onEnemyHit(event);
+    this.second.onEnemyHit(event);
+  }
+  onChestOpened(event: Readonly<SimEvent>): void {
+    this.first.onChestOpened(event);
+    this.second.onChestOpened(event);
+  }
+  onBossSpawned(event: Readonly<SimEvent>): void {
+    this.first.onBossSpawned(event);
+    this.second.onBossSpawned(event);
+  }
+  onLevelUp(event: Readonly<SimEvent>): void {
+    this.first.onLevelUp(event);
+    this.second.onLevelUp(event);
+  }
 }
 
 /**
