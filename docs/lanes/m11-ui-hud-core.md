@@ -13,6 +13,53 @@ Disponent-Dateien: `src/ui/hud-core.ts`, `src/ui/hud.ts`, `tests/hud-core.test.t
 `docs/lanes/m11-ui-hud-core.md`, `.lane-done`. `src/scenes/UI.ts` wird NUR gelesen;
 eine minimale Anbindung (K4) nur mit Begruendung hier in der Notiz.
 
+## Ergebnis (2026-11-29)
+
+| Karte | Ergebnis | Commit |
+|---|---|---|
+| #16291 K1 | Datenliste K1.1–K1.8 (dieser Datei, oben) — UI.ts nur gelesen | fd0e234b |
+| #16292 K2 | `src/ui/hud-core.ts` (NEU, 0 Framework-Imports: nur src/logic/safearea, src/data/weaponIds, resolveScale aus src/audio/options gelesen) | 9ce54234 |
+| #16293 K3 | `tests/hud-core.test.ts` (NEU): 20 Tests — Anker je Format vs M10-Tabelle, Konstanz vs UI.ts-Spiegel, Banner-Kette, Slots/Edge-Cases; Fix: `bannerFrame(t<=0)` unsichtbar | b4435115 |
+| #16294 K4 | `src/ui/hud.ts` (NEU): duenner Adapter — ViewModels (HUD/Boss/Banner) mit Paletten-Indizes, Textur-Keys, ganzzahligen Fuellbreiten; `hud-core` ergaenzt (`hudEvoHintLines`, `HUD_MAX_ICONS`) | 394a5017 |
+| #16295 K5 | Abnahme + `.lane-done` (dieser Abschnitt) | s. u. |
+
+Abnahme (K4/K5, 2026-11-29):
+- `npx vitest run tests/hud-core.test.ts` → 20/20 gruen.
+- Gesamtsuite `npx vitest run` → 273 Dateien / 2934 Tests, 0 fehlgeschlagen.
+- `npm run build` → rc=0.
+- HUD-Anker-Beleg `node scripts/m10-hud-anchor.mjs --tag after-hud-core` (OHNE flock)
+  → **RESULT PASS violations=0 ae=0 errors=0** (4 Formate, AE-vs-640ref = 0 Abweichungen).
+  JSON: `~/games/.evidence/m11-ui-hud-core/m10-hud-anchor-after-hud-core.json`.
+
+### K4-Entscheidung: UI.ts NICHT angebunden
+
+Keine Zeile in `src/scenes/UI.ts` geändert (fremder Bereich, fremde Claims). Begruendung:
+- UI.ts ist heute funktional bitgleich zur 640x360-Referenz; der Anker-Beleg (AE=0)
+  wuerde durch eine Adapter-Umstellung riskiert, ohne einen v2-Nutzen jetzt zu haben.
+- Der Adapter `src/ui/hud.ts` liefert bereits DARSTELLUNGSDATEN (Boxen, Paletten-Indizes,
+  Textur-Keys, Fuellbreiten, Banner-Frames) — genau das, was der v2-Renderer konsumiert.
+  Die verbleibende Differenz ist nur der Phaser-Objekt-Pfad (add.rectangle/PixelText/Tweens),
+  der beim T3-Port eh neu geschrieben wird.
+- Die reinen Funktionen (crispFillWidth, bossBarGeometry, hudAnchorBoxes) sind per
+  Konstanz-Test in tests/hud-core.test.ts 1:1 gegen die UI.ts-Spiegelwerte geprueft —
+  Drift zwischen Kern und Szene wird sofort rot. Beim Merge kann UI.ts spaeter aus
+  hud-core importieren (Follow-up, fremde Datei).
+
+### Pure-Vertrag (fuer den v2-Port, wie m11-ui-pure-contract K2)
+
+| Export | Zweck | Datei |
+|---|---|---|
+| `hudAnchorBoxes`, `HudAnchorInput`, `AnchorBox` | Topstreifen-Anker je Format (level/timer/kills/hp/xp/iconrow-bg/icons/evo-hint) | `src/ui/hud-core.ts` |
+| `crispFillWidth`, `bossBarGeometry`, `bossNamePlateRect`, `bossFillWidth` | ganzzahlige Fuell-/Boss-Geometrie | `src/ui/hud-core.ts` |
+| `BANNER_FADE_IN_MS/HOLD_MS/FADE_OUT_MS/TOTAL_MS`, `bannerFrame`, `bannerForEvent` | Banner-Kette 120/2400/380 ms + Texte | `src/ui/hud-core.ts` |
+| `hudIconSlots`, `hudIconTextureKey`, `hudTopLineTexts`, `hudHpColor/Ratio`, `hudXpRatio`, `hudEvoHintLines` | HUD-Zustand -> Texte/Farben/Slots | `src/ui/hud-core.ts` |
+| `resolveScale` | Skalierung (AUTO/Stufe), gelesen aus `src/audio/options.ts` | `src/ui/hud-core.ts` |
+| `hudViewModel`, `bossViewModel`, `bannerViewModel` | Adapter: konkrete Darstellungsdaten (Paletten-Indizes, Keys, Boxen) | `src/ui/hud.ts` |
+
+Bekannte Einschraenkung (dokumentiert, gewollt): Icon-Textur-Keys werden in hud-core
+gespiegelt (`icon_{weapon|passive|evo}_{id}`), weil `src/gfx/icons.ts` Phaser importiert;
+Konstanz ueber Tests (K3 prueft die Key-Formate) + UI.ts-Spiegel-Test abgedeckt.
+
 ---
 
 ## K1 — Bestandsaufnahme: HUD-Bausteine als Datenliste (Quelle: src/scenes/UI.ts)

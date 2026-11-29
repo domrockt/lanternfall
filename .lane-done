@@ -1,0 +1,8 @@
+Lane m11-ui-hud-core — Run-HUD als framework-freier Kern (M11 T3-Vorbereitung)
+
+- K1 #16291: HUD-Bausteine aus src/scenes/UI.ts (1432 Z.) als Datenliste dokumentiert (K1.1-K1.8: Anker, XP/HP, Icons, Boss-Bar, Banner-Timings 120/2400/380 ms, Safe-Area-Kette, Skalierung). UI.ts nur gelesen.
+- K2 #16292: src/ui/hud-core.ts (NEU, framework-frei; Imports nur src/logic/safearea, src/data/weaponIds, resolveScale aus src/audio/options gelesen).
+- K3 #16293: tests/hud-core.test.ts (NEU, 20 Tests): Anker je Format (640x360, 780x360@3, 960x540) vs M10-Display-Tabelle, Konstanz vs UI.ts-Spiegelwerte, Banner-Kette, Slots/leere Slots.
+- K4 #16294: src/ui/hud.ts (NEU, duenner Adapter): ViewModels HUD/Boss/Banner mit Paletten-Indizes/Textur-Keys/ganzzahligen Fuellbreiten; UI.ts bewusst NICHT angebunden (Begruendung in der Lane-Doku, AE=0-Beleg bleibt unangetastet).
+- Abnahme: Tests 20/20 (Kern) + Gesamtsuite 2934/2934 gruen; npm run build rc=0; scripts/m10-hud-anchor.mjs (ohne flock) PASS violations=0 ae=0 (Beleg ~/games/.evidence/m11-ui-hud-core/m10-hud-anchor-after-hud-core.json).
+- Commits: fd0e234b (K1), 9ce54234 (K2), b4435115 (K3), 394a5017 (K4), K5-Abschluss; Board #16291-#16295.
