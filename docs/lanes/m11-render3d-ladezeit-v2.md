@@ -53,8 +53,31 @@ Regel „Messen → sofort Fixen“ (Argus 14:12Z), keine separate Mess-Lane.
 
 ## K4 — Nachher-Messung + Host-Smoke (#21334)
 
-- [ ] TBD
+- **Host-iGPU-Smoke (Nachher, gleiche Methode wie Vorher):** `~/games/.evidence/m11-render3d-ladezeit-v2/nachher-host.json`
+  — 3 Kaltstarts dist/render3d?sim=bind&res=host, Mesa Intel iGPU, **0 JS-Fehler**,
+  assets settled Median 2632 ms (Vorher 2847 ms, **−7,5 %**). Renderer-Pflicht erfüllt (Mesa Intel iGPU-String je Start im JSON).
+- **Mechanismus-Nachweis:** alle 15 loadGlb-Fetches nach Vorwärmung `transferSize=0` (HTTP-Cache-Treffer),
+  Dauern 1–33 ms — der Hebel greift am dominanten Posten (Vorher: props-glb ~1,2 s summiert, sequenziell konsumiert).
+- **Geraet (Nachher, Versuch 16:00Z):** blockiert — `/status`: `dom_playing: true` (Dom spielt).
+  Probe-Run ehrlich ausgeführt: 3/3 Starts ohne Launch-Versuch abgebrochen
+  (`nachher.json` im Evidence-Ordner dokumentiert die Sperre). Sperre respektiert, kein Retry-Loop,
+  kein Umgehen (Skill `device-probe-messung`). Retry ist per Automation 16:33Z angesetzt;
+  die Bridge weckt das Gerät seit Claude-Fix (00373d) selbst — Restrisiko nur die Spieler-Sperre.
+- **Kontext:** Parallel-Lane `m11-ladezeit-geraet` hält den Geraete-Slot (#21455 K1 Baseline läuft,
+  Evidence-Ordner noch leer) — eine gepinnte Geraete-Baseline liegt bisher von keiner Lane vor;
+  unsere K1-Geraete-Messung wurde durch Schlaf-Blockade ebenfalls nur host-seitig ersetzt.
+- **Test-Gate (K4-Zwischenstand):** npx tsc --noEmit rc=0, tests/ladezeit-v2.test.ts 5/5 gruen,
+  npm test 4020/4020 gruen, npm run build gruen (15 Prop-GLBs nach dist/v2/props kopiert).
 
 ## Offene Punkte / Rest-Hebel (Folge-Karten-Vorschlag)
 
-- TBD
+- **Geraete-Folgebeleg (offen):** Nachher-Messung am Redmi Pad (3 Kaltstarts), sobald `dom_playing`
+  dauerhaft false ist. Wenn der Geraete-Lauf nachweislich nicht moeglich war: Nur-Host-Beleg gilt
+  als Lane-Beleg, der Geraete-Vergleich Vorher/Nachher bleibt offen und wird in der Folge-Lane
+  `m11-ladezeit-geraet` (Geraete-Slot) mit unserer Probe (`scripts/m11-ladezeit-v2-probe.mjs`)
+  nachgeholt — Skript ist committed und lauffaehig (Wake + 423/409-Behandlung inklusive).
+- **Sequenzielle loadGlb-Schleife in propsGltf.ts (Inflight-Cache):** der sauberere Hebel
+  (Verbrauch parallelisieren statt nur Vorwaermen), aber Datei fremd-claimed
+  (m11-render3d-mond-rim-bind) — Bedarf in `/home/ai/games/.dispatch/requests.md` gemeldet.
+- **Route-Interception-Bug (claude 50f539, an engine-dev):** scripts/m11-render3d-scene-probe.mjs
+  beantwortet unbekannte /v2/props-GLB mit 404 statt continue() — betrifft Abnahmen, nicht den Lade-Pfad.
