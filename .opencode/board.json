@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19000,
+  "next": 19083,
   "cards": [
     {
       "id": 1,
@@ -30157,6 +30157,42 @@
       ],
       "created": "2026-11-29T09:34:49Z",
       "updated": "2026-11-29T09:34:52Z"
+    },
+    {
+      "id": 19079,
+      "title": "m11-render3d-fx-cap-500 K1: Chaos-Messlauf (Quad-/Ring-Nutzung + Draw-Kosten, JSON)",
+      "description": "Probe scripts/m11-fx-cap-probe.mjs auf dem echten render3d-Entry (?sim=bind&probe=1): Minute-25-Chaos-Ereignislast am Vertragsrand des echten Fx-Rings (HIT/DEATH deterministisch um den Spieler, 500-Gegner-Dichte). Misst je Frame liveQuads/liveRings, dropped, consumed/s, Draw-Calls/Triangles-Delta (FX an vs. aus), fxJsMs. JSON nach ~/games/.evidence/m11-render3d-fx-cap-500/. Akzeptanz: rc=0, JSON mit Vorher-Werten, Renderer-String != SwiftShader.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T09:46:44Z"
+    },
+    {
+      "id": 19080,
+      "title": "m11-render3d-fx-cap-500 K2: Cap/LOD in fx.ts (fern duennen, harte konfigurierbare Grenzen, deterministisch)",
+      "description": "Entfernungs-LOD (ferne Quads/Ringe zuerst duennen, Schwellen konfigurierbar via FxLayerOptions) + Nutzungs-Cap (harte Obergrenze lebender Instanzen, ueber Cap: fernste zuerst, deterministisch ohne RNG/Alloc, Reihenfolge stabil). tests/render3d-fx-cap.test.ts mit >= 3 Pins (Cap deterministisch bitgleich bei 2 Laeufen, Reihenfolge stabil, LOD-Abstand greift, Options-Override). Keine Balance-Aenderung, nur src/render3d/fx.ts.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T09:46:44Z"
+    },
+    {
+      "id": 19081,
+      "title": "m11-render3d-fx-cap-500 K3: Nachher-Messung + Lesbarkeit-Shots (-30% oder Nutzung im Cap)",
+      "description": "Gleiche Probe gegen den Fix-Build: Nutzung im Cap bzw. >= 30% Senkung der Proxy-Kosten (liveQuads/Triangles/Overdraw-Proxy). 2 Chaos-Shots (vor/nach, gleiche Szenario-Last) nach shots/abnahme/ und ~/games/.evidence/. 0 JS-Fehler.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T09:46:44Z"
+    },
+    {
+      "id": 19082,
+      "title": "m11-render3d-fx-cap-500 K4: Belege + art-director-Urteil + Lane-Doku + .lane-done",
+      "description": "Vor/Nach-JSON + Shots in docs/lanes/m11-render3d-fx-cap-500.md referenzieren; art-director bewertet Lesbarkeit im Chaos (Ziel >= 4/5). GAME.md unberuehrt. .lane-done mit Zusammenfassung + Messwerten.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T09:46:44Z",
+      "updated": "2026-11-29T09:46:44Z"
     }
   ]
 }
