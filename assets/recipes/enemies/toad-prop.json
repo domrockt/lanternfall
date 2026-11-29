@@ -20,12 +20,12 @@
     { "shape": "box", "sizeM": [0.09, 0.2, 0.09], "offsetM": [0.24, 0.1, 0.18], "colorRole": "marsh (Bein vor rechts, stummelhaft)" },
     { "shape": "box", "sizeM": [0.13, 0.26, 0.18], "offsetM": [-0.2, 0.13, -0.1], "colorRole": "marsh (Schenkel hinten links, dick)" },
     { "shape": "box", "sizeM": [0.13, 0.26, 0.18], "offsetM": [0.2, 0.13, -0.1], "colorRole": "marsh (Schenkel hinten rechts, dick)" },
-    { "shape": "box", "sizeM": [0.14, 0.06, 0.2], "offsetM": [-0.2, 0.03, -0.14], "colorRole": "mossNight (Sprungfuss hinten links)" },
-    { "shape": "box", "sizeM": [0.14, 0.06, 0.2], "offsetM": [0.2, 0.03, -0.14], "colorRole": "mossNight (Sprungfuss hinten rechts)" }
+    { "shape": "box", "sizeM": [0.14, 0.06, 0.2], "offsetM": [-0.2, 0.03, -0.14], "colorRole": "mossDark (Sprungfuss hinten links, eine Stufe ueber dem Bodenton — Schatten-Abhebung, Lane m11-proc-anim-toad-polish)" },
+    { "shape": "box", "sizeM": [0.14, 0.06, 0.2], "offsetM": [0.2, 0.03, -0.14], "colorRole": "mossDark (Sprungfuss hinten rechts, eine Stufe ueber dem Bodenton — Schatten-Abhebung, Lane m11-proc-anim-toad-polish)" }
   ],
   "animation": {
     "kind": "procWalkQuadruped",
-    "note": "Hopp-Bob statt Lauf-Rhythmus (im Rezept dokumentiert, erlaubte Variante der Quadrupeden-Klasse): 4-Bein-Diagonal-Zyklus wie procWalkQuadruped, aber mit kleiner Bein-Schwinge (12° stummelhaft) und deutlich groesserem, traegem Koerper-Bob (0.05 m auf den Stance-Frames = Auf und Ab des Hoppens), fps 5 (traege, ranged-Tier 0). Kein Schwanz — Kröte hat keinen Schwanz-Part. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "note": "Hopp-Bob statt Lauf-Rhythmus (im Rezept dokumentiert, erlaubte Variante der Quadrupeden-Klasse): 4-Bein-Diagonal-Zyklus wie procWalkQuadruped, aber mit kleiner Bein-Schwinge (12° stummelhaft) und deutlich groesserem, traegem Koerper-Bob (0.05 m auf den Stance-Frames = Auf und Ab des Hoppens), fps 5 (traege, ranged-Tier 0). Kein Schwanz — Kröte hat keinen Schwanz-Part. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG. Passing-Posen Frames 1/3 mit ±7° (Klassenkonvention wie bog_rat; Restpunkt 1 aus Lane m11-proc-anim-quadrupede: ±4° waren in f1/f3 fast identisch).",
     "frames": 4,
     "fps": 5,
     "pivotsM": {
@@ -38,10 +38,10 @@
     "bodyBobM": [0.05, 0.0, 0.05, 0.0],
     "legAnglesDeg": [
       { "frontLeft": 12, "frontRight": -12, "hindLeft": -12, "hindRight": 12 },
-      { "frontLeft": 4, "frontRight": -4, "hindLeft": -4, "hindRight": 4 },
+      { "frontLeft": 7, "frontRight": -7, "hindLeft": -7, "hindRight": 7 },
       { "frontLeft": -12, "frontRight": 12, "hindLeft": 12, "hindRight": -12 },
-      { "frontLeft": -4, "frontRight": 4, "hindLeft": 4, "hindRight": -4 }
+      { "frontLeft": -7, "frontRight": 7, "hindLeft": 7, "hindRight": -7 }
     ]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 13 Boxen x 12 Tri = 156 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (mossDark/mossNight/marsh/marshLight/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.74 > SHADOW_HEIGHT_M 0.7). Erkennbar unterschiedlich zum bog_rat: gedrungen/breit statt lang/flach, moos-gruen statt glutbraun, kein Schwanz, Warzen + helles Bauch-Band, dicke Schenkel + Sprungfuesse, Hopp-Bob (kleine Schwinge, grosser Bob, fps 5) statt schneller Lauf (24°, fps 10). Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (marsh/mossNight vs night), Kontaktschatten-Ellipse ~15 % kleiner/mittiger mit weichem Außenring, Frames 1/3 differenzieren (±4° Passing-Pose), Bob auf Stance-Frames 0/2."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 13 Boxen x 12 Tri = 156 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (mossDark/mossNight/marsh/marshLight/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.74 > SHADOW_HEIGHT_M 0.7). Erkennbar unterschiedlich zum bog_rat: gedrungen/breit statt lang/flach, moos-gruen statt glutbraun, kein Schwanz, Warzen + helles Bauch-Band, dicke Schenkel + Sprungfuesse, Hopp-Bob (kleine Schwinge, grosser Bob, fps 5) statt schneller Lauf (24°, fps 10). Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (marsh/mossNight vs night), Kontaktschatten-Ellipse ~15 % kleiner/mittiger mit weichem Außenring, Frames 1/3 differenzieren (±7° Passing-Pose, Restpunkt-Fix Lane m11-proc-anim-toad-polish), Bob auf Stance-Frames 0/2. Schatten-Abhebung (Restpunkt 2): Sprungfüsse mossDark statt mossNight — mossNight #16261e lag in der Toon-Schattenstufe (×0.55 → #0c1511) nur ΔE ≈ 9 vom Bodenton nightDeep #0a0e16; mossDark #22382a (×0.55 → #131f17) liegt ΔE ≈ 19 davon entfernt, Lichtseite ΔE ≈ 52. Warzen bleiben mossNight (kopfoberseits auf der Lichtseite, lesen gegen den mossDark-Kopf, nicht bodennah)."
 }
