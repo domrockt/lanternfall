@@ -175,6 +175,9 @@ export class BillboardLayer {
   private readonly q = new THREE.Quaternion();
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
+  /** Debug/Probe: Block/Facing aller Instanzen erzwingen (Beleg-Shots je Typ). */
+  private blockOverride: number | null = null;
+  private facingOverride: number | null = null;
   private readonly yRot = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(0, 1, 0), Math.PI,
   );
@@ -242,6 +245,30 @@ export class BillboardLayer {
       mesh: this.mesh,
       shadows: this.shadows,
     };
+
+    // Debug-Hook K1 (Block-0-Bug): Renderer erfassen, sobald der Billboard-Mesh
+    // gezeichnet wird — damit kann die Probe den AtlasTexture-Inhalt IM
+    // APP-KONTEXT dumpen (GPU-Truth) statt nur das CPU-Canvas.
+    let capturedRenderer: THREE.WebGLRenderer | null = null;
+    let capturedScene: THREE.Scene | null = null;
+    let capturedCamera: THREE.Camera | null = null;
+    this.mesh.onBeforeRender = (r, s, c) => {
+      capturedRenderer = r as THREE.WebGLRenderer;
+      capturedScene = s as THREE.Scene;
+      capturedCamera = c as THREE.Camera;
+    };
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasDebug = {
+      renderer: () => capturedRenderer,
+      scene: () => capturedScene,
+      camera: () => capturedCamera,
+      THREE, // Probe braucht three im Page-Kontext (RT-Dump)
+      setBlockOverride: (v: number | null) => {
+        this.blockOverride = v;
+      },
+      setFacingOverride: (v: number | null) => {
+        this.facingOverride = v;
+      },
+    };
   }
 
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
@@ -270,9 +297,9 @@ export class BillboardLayer {
       this.mat4.compose(this.pos, this.yRot, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
 
-      d[i * 3] = this.atlas.blockForType(type);
+      d[i * 3] = this.blockOverride ?? this.atlas.blockForType(type);
       d[i * 3 + 1] = sim.frame[i];
-      d[i * 3 + 2] = sim.facing[i];
+      d[i * 3 + 2] = this.facingOverride ?? sim.facing[i];
 
       // Kontakt-Ellipse: breiter als hoch, knapp über dem Boden
       this.pos.set(sim.x[i], gy + 0.03, sim.z[i]);
