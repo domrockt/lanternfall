@@ -30051,10 +30051,16 @@
       "id": 18906,
       "title": "m11-toad-triangle-budget K2: triangleBudget auf belegte Part-Summe anheben",
       "description": "assets/recipes/enemies/toad-prop.json triangleBudget 156 -> belegte Part-Summe. Keine Part-Aenderung (art-PASS 14/14 Note>=4/5, 7d24f0a8). MAX-Test <=1500 bleibt gruen. Ein Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:15:47Z",
+          "by": "build",
+          "text": "todo → doing: triangleBudget 156 -> 180 in toad-prop.json, Parts unangetastet"
+        }
+      ],
       "created": "2026-11-29T09:13:37Z",
-      "updated": "2026-11-29T09:13:37Z"
+      "updated": "2026-11-29T09:15:47Z"
     },
     {
       "id": 18907,

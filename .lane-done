@@ -1,0 +1,13 @@
+Lane m11-toad-triangle-budget — fertig (Versuch 2, 4/4 Karten #18905–#18908).
+
+Ursache: 36b06309 wuchs toad-prop.json 13→15 Parts (marsh-Kopf/Augenhöhle/Pupille), triangleBudget blieb 156 → lf-apk 09:01:19Z FAILED tests/bog-rat-toad-proc.test.ts:75 (triSum 180 > 156).
+
+Fix: triangleBudget 156→180 in assets/recipes/enemies/toad-prop.json (einzige Rezept-Änderung, 1 Zeile). Parts/Optik unangetastet (art-PASS 14/14, Note ≥ 4/5, 7d24f0a8). MAX-Test ≤ 1500 unverändert grün (180 ≤ 1500).
+
+Belege (K1/K3, siehe docs/lanes/m11-toad-triangle-budget.md):
+- triSum nach Test-Logik (TRI_PER_SHAPE, alle 15 Parts box=12) = 180
+- Historie: alle Vorläufer bis 9b2737a9 13 Parts = 156 ≤ 156; b86aa9b (07:00Z-Basis) konsistent; exakt eine Inkonsistenz (36b06309)
+- 34 Gegner-Rezepte gegengerechnet: kein weiteres Rezept über Budget
+- npx vitest run tests/bog-rat-toad-proc.test.ts: 21/21 im Initial-Lauf (rc=0); npx tsc --noEmit rc=0
+
+Reviewer: PASS. Ziel „main grün vor lf-apk 10:00Z" ist vom Disponenten-Merge abhängig — bitte einreihen.

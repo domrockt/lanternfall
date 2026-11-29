@@ -32,3 +32,12 @@
 - `npx tsc --noEmit` → **rc=0**.
 - Geänderte Dateien im Lane-Diff: nur `assets/recipes/enemies/toad-prop.json` (1 Zeile: triangleBudget 156→180), Lane-Doku, `.opencode/board.json`. Keine Rezept-Teile, keine Geometrie, keine anderen Rezepte, keine Test-Änderungen.
 
+## K4 Abschluss (#18908)
+
+- **Ursache:** 36b06309 (Reabnahme-Lane) wuchs toad-prop.json 13→15 Parts (marsh-Kopf/Augenhöhle/Pupille), `triangleBudget` blieb 156; der stündliche lf-apk-Lauf 09:01:19Z auf main 8f72ae8 war der erste volle Testlauf auf dem gemergten Main → FAIL in Zeile 75.
+- **Zahlen:** 15 Parts × 12 (box) = 180; Budget 156→180; MAX-Test ≤ 1500 unverändert grün; alle 34 Gegner-Rezepte gegengerechnet — kein weiterer Übertritt.
+- **Entscheidung:** Budget auf belegte Ist-Summe 180 angehoben, Parts/Optik unangetastet (art-director-Re-Abnahme PASS 14/14, Note ≥ 4/5, Beleg 7d24f0a8). Kein Re-Render nötig.
+- **lf-apk:** Nach Merge sollte der 10:00Z-Lauf main grün sehen; der Release-Hold der alten APK (20261129-0801-687446b) hebt sich damit.
+- **Reviewer:** PASS (siehe Karten-Notiz #18905–#18908).
+
+
