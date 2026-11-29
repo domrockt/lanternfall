@@ -1,0 +1,28 @@
+# Lane m11-render3d-chest-open-moment — fertig (29.11.)
+
+Dom-Kernmoment „Truhe öffnet sich wie in Vampire Survivors“ im 3D-Proto zündet
+jetzt sichtbar. Kein Gameplay-/Loot-Change, kein fx.ts-Edit (FX_CHEST_RAMP nur
+konsumiert).
+
+Karten #19119–#19122, je ein Commit (f5fa6c9d, 81976eea, 112aae74, d818c2de):
+
+- K1 Ist-Beleg: Probe `scripts/m11-chest-open-probe.mjs` (rc=0) — Befunde:
+  Ramp flach nach LID (decayRatio 0,959), kein Scale-Akzent (0), harter
+  Glow-Schnitt am TTL-Ende (0,840 → 0).
+- K2 Ramp-Kopplung: `chestOpenRamp` (Anstieg bis Burst-Peak, quadratisches
+  Ausklingen bis TTL) + `chestOpenGlow`-Treiber, deterministisch an Sim-Tick.
+- K3 Akzent: `chestOpenPop` (Peak beim Deckel, Fenster 2·LID) + Glanz-Blitz
+  (180 ms, Amplitude 0,55), Near-White-Deckel 1.0.
+- K4 Abnahme: Tests 9/9 + chest-stage-Suite grün, build rc=0, Shots
+  `shots/abnahme/m11-chest-open-{vorher,nachher}.png`, art-director
+  **PASS 4/5** (kleiner optionaler Abzug: Schacht-Form/Funkel, Folge-Karte).
+
+Nachher-Kennzahlen (Probe): decayRatio 0,035 · scaleMaxDeviation 0,070 ·
+Glow letzter offener Tick 0,0002 (weiches Ende) · Glow-Max 1,0.
+
+Belege: `~/games/.evidence/m11-render3d-chest-open-moment/` (Probe-JSON +
+4 Phasen-Shots), Doku: `docs/lanes/m11-render3d-chest-open-moment.md`.
+
+Offen (fremd, gemeldet): `tests/bog-rat-toad-proc.test.ts` rot durch die
+Rezept-Änderungen der Lane m11-atlas-rezeptbakes-reabnahme (9b2737a9) — nicht
+in diesem Lane-Bereich.
