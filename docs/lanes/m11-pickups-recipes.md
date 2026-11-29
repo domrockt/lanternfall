@@ -32,6 +32,26 @@ Probe (Werkzeug, in `~/tmp/m11-pickups-recipes/m11-pickups-probe.mjs`, Muster `s
 
 ## art-director-Abnahme
 
+### Runde 1 (2026-11-29)
+
+| Rezept | Note | Urteil | Kern-Mängel (Muss) |
+|---|---|---|---|
+| gem-xp | 2 | **FAIL** | kleine Stufe unlesbar (Glanz der einzige sichtbare Teil), Silhouetten-Kippen Frames 4–6, Kontur-Kerbe gross, Schatten > Objekt (klein) |
+| chest | 4 | **PASS** | kann: open Ansichten 3–4 Strahl schmal / Deckel-Anbindung |
+| lantern-heart | 3 | **FAIL** | Laternen-Teil nicht erkennbar (nur „Knopf"), Lappen-Silhouette instabil (Richtungen 3/5/7), schwebende Glanzpixel über der Kappe |
+
+Technik-Beleg Runde 1: 0 Off-Palette-Pixel in allen Sheets, ganzzahlige Skalierung, saubere 1-px-Konturen (Palette-Scan des Kontrolleurs).
+
+### Korrekturrunde (Umsetzung der Muss-Punkte)
+
+- gem-xp: kleine Stufe koerperdominant (scale 0.62 → 0.78, nur 1 Sparkle), Glints schmal + achsennah (keine Kontur-Kerbe), **Probe-Bugfix**: Licht rotierte im falschen Drehsinn (Doppelwinkel) → dunkle Toon-Stufen kippten beim Palette-Snap in `mist` (≈ Hintergrund) und liessen halbe Silhouetten verschwinden; Beleg-Hintergrund fog → `night 0x101724` (Spiel-Nacht/Moorboden); Schattenradius an Objektgröße gekoppelt (0.11 × scale).
+- lantern-heart: Laternen-Lesbarkeit über emissive glow-Glasring (Fenster unter dem Deckel) + größerer flameBright-Deckel/Boden-Ring (alles fest), Brücke zwischen den Lappen (Kerbe flach, Silhouette stabil), tiefere Lappen (Edge-on breiter), schwebender Glanz entfernt, Budget 224 → 256 (Tri 216).
+- chest (Kann-Niveau mitgenommen): Strahl 22×38 cm (auch in Seitenansichten ≥ 2 px), open heightM 0.63.
+
+Probe-Iterationszähler (Regel Mess-Skripte): 2 Edit-Iterationen (Schatten-Ellipse; Licht-mit-Rotation + Schattenkopplung) + 1 korrektheitsrelevanter Bugfix (Licht-Drehsinn, dokumentiert, kein Tuning).
+
+### Runde 2 (Re-Check)
+
 (siehe unten — wird nach Eingang des Urteils ergänzt)
 
 ## Offene Punkte

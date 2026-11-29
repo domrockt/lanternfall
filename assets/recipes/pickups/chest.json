@@ -5,7 +5,7 @@
  "class": "pickup",
  "rig": "none — statische Truhe; Deckel oeffnet als starrer Koerperteil um hinteren Scharnier-Pivot (states unten); Strahl = fester emissive Block aus der Reveal-Inszenierung, kein Partikelsystem im Rezept",
  "triangleBudget": 224,
- "heightM": 0.62,
+ "heightM": 0.63,
  "castsShadow": true,
  "texelDensity": 32,
  "states": {
@@ -183,7 +183,7 @@
    ]
   },
   "open": {
-   "heightM": 0.62,
+   "heightM": 0.63,
    "note": "Deckel um -70° um den hinteren oberen Scharnier-Pivot gekippt (rotDeg/pivotM je Deckel-Part); Inneres leuchtet, Strahl wie m10-chest-reveal (beam) als fester emissive Block.",
    "parts": [
     {
@@ -287,9 +287,9 @@
     {
      "shape": "box",
      "sizeM": [
-      0.18,
-      0.34,
-      0.18
+      0.22,
+      0.38,
+      0.22
      ],
      "offsetM": [
       0,
@@ -524,5 +524,5 @@
   "note": "Truhe ruht (Idle ohne Bob — Bodenobjekt). Richtungen entstehen beim Render als 4 Ansichten (yaw 0/45/90/135°); Oeffnen ist ein State-Wechsel closed → open (Reveal-Sequenz im Spiel, src/logic/chest-reveal.ts), keine Loop-Animation.",
   "frames": 1
  },
- "forgeNotes": "Tri-Schaetzung: closed 12 Parts x 12 = 144, open 10 Parts x 12 = 120 (Budget 224 gilt je State, worst case closed 144 <= 224). rotDeg = X-Rotation um pivotM (nur im open-State, Deckel + Krone gleicher Pivot => Deckel bleibt EIN Koerperteil, kein separates/hängendes Teil). Strahl im open-State bewusst kompakt (18 cm breit, 34 cm hoch), damit die Silhouette geschlossen bleibt; emissive Parts (glow/lanternWhite) ungeschwaecht. Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m. Kontaktschatten bodennah (Truhe steht, kein Hover)."
+ "forgeNotes": "Tri-Schaetzung: closed 12 Parts x 12 = 144, open 10 Parts x 12 = 120 (Budget 224 gilt je State, worst case closed 144 <= 224). rotDeg = X-Rotation um pivotM (nur im open-State, Deckel + Krone gleicher Pivot => Deckel bleibt EIN Koerperteil, kein separates/hängendes Teil). Strahl im open-State kompakt, aber seitlich lesbar (22 cm breit, 38 cm hoch), damit die Silhouette geschlossen bleibt; emissive Parts (glow/lanternWhite) ungeschwaecht. Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m. Kontaktschatten bodennah (Truhe steht, kein Hover)."
 }

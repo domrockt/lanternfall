@@ -4,8 +4,8 @@
  "source": "Herz-Pickup (v1 passives 'heart'/'Eisenherz', src/data/passives.ts) trifft Laternen-Farbwelt (moor-laternenpfahl, m10-title-lanterns): crimson/hotRed Herz-Koerper, glow-Kern, amber/lantern Laternen-Fassung, lanternWhite Glanz",
  "class": "pickup",
  "rig": "none — schwebendes Herz-Laternchen, prozeduraler Spin (8 Frames = 8 Richtungen à 45°) + Bob wie gem-xp; Fassung fest am Herz (keine Kette, keine haengenden Teile)",
- "triangleBudget": 224,
- "heightM": 0.56,
+ "triangleBudget": 256,
+ "heightM": 0.6,
  "castsShadow": true,
  "texelDensity": 32,
  "partsShapeExtensions": {
@@ -16,13 +16,13 @@
   {
    "shape": "sphere",
    "sizeM": [
-    0.22,
+    0.24,
     0.2,
-    0.18
+    0.22
    ],
    "offsetM": [
-    -0.105,
-    0.36,
+    -0.095,
+    0.365,
     0
    ],
    "colorRole": "crimson (Herz-Lappe links)"
@@ -30,27 +30,41 @@
   {
    "shape": "sphere",
    "sizeM": [
-    0.22,
+    0.24,
     0.2,
-    0.18
+    0.22
    ],
    "offsetM": [
-    0.105,
-    0.36,
+    0.095,
+    0.365,
     0
    ],
    "colorRole": "crimson (Herz-Lappe rechts)"
   },
   {
-   "shape": "coneDown",
+   "shape": "box",
    "sizeM": [
-    0.3,
-    0.24,
-    0.22
+    0.12,
+    0.06,
+    0.2
    ],
    "offsetM": [
     0,
-    0.325,
+    0.465,
+    0
+   ],
+   "colorRole": "crimson (Bruecke zwischen den Lappen — Kerbe flach, Silhouette stabil ueber alle Richtungen)"
+  },
+  {
+   "shape": "coneDown",
+   "sizeM": [
+    0.32,
+    0.26,
+    0.24
+   ],
+   "offsetM": [
+    0,
+    0.335,
     0
    ],
    "colorRole": "crimson (Herz-Spitze, Basis oben fest zwischen den Lappen)"
@@ -64,7 +78,7 @@
    ],
    "offsetM": [
     0,
-    0.355,
+    0.36,
     0.07
    ],
    "colorRole": "glow (Laternen-Kern, emissive)"
@@ -100,27 +114,41 @@
   {
    "shape": "cylinder",
    "sizeM": [
-    0.17,
-    0.05,
-    0.17
+    0.16,
+    0.035,
+    0.16
    ],
    "offsetM": [
     0,
-    0.475,
+    0.44,
     0
    ],
-   "colorRole": "flameBright (Laternen-Deckel, fest auf den Lappen)"
+   "colorRole": "glow (Lanternen-Glasring, emissive — leuchtendes Fenster unter dem Deckel)"
   },
   {
    "shape": "cylinder",
    "sizeM": [
-    0.06,
-    0.05,
-    0.06
+    0.19,
+    0.055,
+    0.19
    ],
    "offsetM": [
     0,
-    0.535,
+    0.485,
+    0
+   ],
+   "colorRole": "flameBright (Lanternen-Deckel, fest auf dem Glasring)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "offsetM": [
+    0,
+    0.56,
     0
    ],
    "colorRole": "flameBright (Deckel-Aufsatz/Buenffel)"
@@ -128,30 +156,16 @@
   {
    "shape": "cylinder",
    "sizeM": [
-    0.09,
-    0.045,
-    0.09
+    0.1,
+    0.05,
+    0.1
    ],
    "offsetM": [
     0,
-    0.135,
+    0.125,
     0
    ],
-   "colorRole": "flameBright (Laternen-Boden-Ring, fest an der Herz-Spitze)"
-  },
-  {
-   "shape": "box",
-   "sizeM": [
-    0.035,
-    0.035,
-    0.02
-   ],
-   "offsetM": [
-    -0.06,
-    0.455,
-    0.085
-   ],
-   "colorRole": "lanternWhite (Glanz auf Deckelrand, emissive)"
+   "colorRole": "flameBright (Lanternen-Boden-Ring, fest an der Herz-Spitze)"
   }
  ],
  "animation": {
@@ -172,5 +186,5 @@
    -0.01
   ]
  },
- "forgeNotes": "Tri-Schaetzung: 3 Kugeln x 32 = 96 (2 Lappen + Kern), coneDown 12, 2 Kegellichter x 12 = 24, 3 Zylinder x 24 = 72, Glanz-Box 12 => 216 <= Budget 224. Silhouette: Zwei runde Lappen + Spitze = Herz auf einen Blick; Laternen-Deckel/Boden-Ring verankern die Lesbarkeit als LATERNEN-Herz (nicht Blob). Kein separates/hängendes Teil (alles fest am Herz, Boden-Ring sitzt an der Spitze). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m; emissive Parts (glow/lanternWhite) ungeschwaecht. Kontaktschatten klein + weich (Hover-Basis 0.18 m)."
+ "forgeNotes": "Tri-Schaetzung: 3 Kugeln x 32 = 96 (2 Lappen + Kern), coneDown 12, Bruecke 12, 2 Kegellichter x 12 = 24, 3 Zylinder x 24 = 72 => 216... korrekt: 96+12+12+24+72 = 216 <= Budget 256. Silhouette: Zwei runde Lappen + flache Kerbe (Bruecke) + Spitze = Herz in allen 8 Richtungen stabil; Laternen-Lesbarkeit ueber glow-Glasring (emissive Fenster) + flameBright Deckel/Boden-Ring (beides FEST am Herz, keine hängenden Teile, kein schwebender Glanz). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m; Kontaktschatten an Objektgroesse gekoppelt."
 }

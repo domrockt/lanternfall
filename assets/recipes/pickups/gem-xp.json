@@ -16,7 +16,7 @@
    "id": "small",
    "xp": 2,
    "v1Key": "gem_small",
-   "scaleM": 0.62,
+   "scaleM": 0.78,
    "parts": [
     {
      "shape": "octahedron",
@@ -35,22 +35,8 @@
     {
      "shape": "box",
      "sizeM": [
-      0.02,
-      0.09,
-      0.012
-     ],
-     "offsetM": [
-      -0.045,
-      0.41,
-      0.065
-     ],
-     "colorRole": "candleWhite (Glanz-Streifen, emissive)"
-    },
-    {
-     "shape": "box",
-     "sizeM": [
-      0.03,
-      0.03,
+      0.025,
+      0.025,
       0.02
      ],
      "offsetM": [
@@ -58,7 +44,7 @@
       0.45,
       0.068
      ],
-     "colorRole": "lanternWhite (Sparkle, emissive)"
+     "colorRole": "candleWhite (Sparkle, emissive)"
     }
    ]
   },
@@ -85,22 +71,22 @@
     {
      "shape": "box",
      "sizeM": [
-      0.02,
-      0.09,
+      0.018,
+      0.08,
       0.012
      ],
      "offsetM": [
-      -0.045,
+      -0.03,
       0.41,
-      0.065
+      0.068
      ],
      "colorRole": "lanternWhite (Glanz-Streifen, emissive)"
     },
     {
      "shape": "box",
      "sizeM": [
-      0.03,
-      0.03,
+      0.025,
+      0.025,
       0.02
      ],
      "offsetM": [
@@ -108,7 +94,7 @@
       0.45,
       0.068
      ],
-     "colorRole": "lanternWhite (Sparkle, emissive — heller Kern bleibt ueber Glow-/Brand-Decals lesbar, art-director r2 v1)"
+     "colorRole": "lanternWhite (Sparkle, emissive)"
     }
    ]
   },
@@ -135,22 +121,22 @@
     {
      "shape": "box",
      "sizeM": [
-      0.02,
-      0.09,
+      0.018,
+      0.08,
       0.012
      ],
      "offsetM": [
-      -0.045,
+      -0.03,
       0.41,
-      0.065
+      0.068
      ],
      "colorRole": "hotRed (heisse Kante als Glint-Streifen)"
     },
     {
      "shape": "box",
      "sizeM": [
-      0.03,
-      0.03,
+      0.025,
+      0.025,
       0.02
      ],
      "offsetM": [
@@ -176,27 +162,27 @@
     0.38,
     0
    ],
-   "colorRole": "amber (Referenz-Build = Stufe medium)"
+   "colorRole": "amber (Kristall-Koerper, Bernstein)"
   },
   {
    "shape": "box",
    "sizeM": [
-    0.02,
-    0.09,
+    0.018,
+    0.08,
     0.012
    ],
    "offsetM": [
-    -0.045,
+    -0.03,
     0.41,
-    0.065
+    0.068
    ],
    "colorRole": "lanternWhite (Glanz-Streifen, emissive)"
   },
   {
    "shape": "box",
    "sizeM": [
-    0.03,
-    0.03,
+    0.025,
+    0.025,
     0.02
    ],
    "offsetM": [
@@ -204,12 +190,12 @@
     0.45,
     0.068
    ],
-   "colorRole": "lanternWhite (Sparkle, emissive — heller Kern bleibt ueber Glow-/Brand-Decals lesbar, art-director r2 v1)"
+   "colorRole": "lanternWhite (Sparkle, emissive)"
   }
  ],
  "animation": {
   "kind": "procFloatSpin",
-  "note": "Schwebender Spin: yaw in 45°-Schritten je Frame (Frame n = Richtung n, 8 Richtungen), Bob hebt/senkt den ganzen Kristall um die Hover-Basis. Alle Stufen teilen die Animation.",
+  "note": "Schwebender Spin: yaw in 45°-Schritten je Frame (Frame n = Richtung n, 8 Richtungen), Bob hebt/senkt den ganzen Kristall um die Hover-Basis. Alle Stufen teilen die Animation. Licht rotiert MIT dem Objekt (Spin-Billboard: Schattierung konstant ueber alle 8 Richtungen, kein Ton-Flackern/Silhouetten-Kippen).",
   "frames": 8,
   "fps": 8,
   "yawStepDeg": 45,
@@ -225,5 +211,5 @@
    -0.01
   ]
  },
- "forgeNotes": "Tri-Schaetzung je Stufe: Octahedron 8 + 2 Boxen x 12 = 32 <= Budget 64 (Budget gilt je Stufe). Glint-Streifen + Sparkle sind schmale emissive Sliver ON der Vorderflaeche (nicht herausstehende Staeben) — die Facetten-Lesbarkeit liefern die Toon-Stufen des Octahedrons. Stufen unterscheiden sich NUR in scaleM + Farbrollen (Form identisch, v1: Silhouetten-Verwandtschaft ueber alle 3 Groessen). Kein separates/hängendes Teil (Sparkle sitzt ON der Faette, nicht daneben). Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, emissive Parts ungeschwaecht. Kontaktschatten klein + weich (Pickup schwebt, Hover-Basis 0.18 m)."
+ "forgeNotes": "Tri-Schaetzung je Stufe: Octahedron 8 + 1-2 Boxen x 12 = 20-32 <= Budget 64 (Budget gilt je Stufe). kleine Stufe koerperdominant (scale 0.78, nur 1 Sparkle) — Glint darf nie der einzige sichtbare Teil sein (art-director Muss). Glints sind schmale emissive Sliver ON der Vorderflaeche nahe der Achse (keine herausstehenden Staeben, keine Kontur-Kerbe). Facetten-Lesbarkeit = Toon-Stufen des Octahedrons, Licht rotiert mit (konstante Schattierung). Palettenrollen ausschliesslich aus src/palette.ts; 32 Texel/m; Kontaktschatten klein + weich, an Objektgroesse gekoppelt (rx ~ 0.11 x scale)."
 }
