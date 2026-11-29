@@ -181,9 +181,18 @@ import {
   CHEST_CELL_DENSITY_RADIUS_PX,
   CHEST_EDGE_MARGIN_PX,
   CHEST_SPAWN_TILE_PX,
-  fairChestSpawn,
   ChestDirectorSoA,
 } from "../sim/systems-waves";
+// M11-S5-Bindung (K3, Lane m11-sim-boss-chest-bind): Spawn-Stufe und Welt-
+// Öffnungs-Sequenz als Sim-Schritte (op-für-op zum v1-Inline, bitgleich
+// getestet in tests/sim-boss-chest-port.test.ts) — ChestSystem bleibt der
+// Renderer-/Adapter-Teil (Sprites, Burst-Pool, Pfeil).
+import {
+  chestGlowPhase,
+  spawnBossChest,
+  stepChestOpenings,
+  type ChestOpenEvent,
+} from "../sim/systems-chest";
 
 export class ChestSystem {
   readonly chests: ChestRuntime[] = [];
@@ -199,6 +208,9 @@ export class ChestSystem {
   private readonly arrow: Phaser.GameObjects.Image;
   /** M10-chest-reveal: laufende Öffnungs-Sequenzen (Sprite/Glow leben weiter). */
   private readonly openings: ChestOpening[] = [];
+  /** K3: Ereignis-/Referenz-Scratch für stepChestOpenings (kein Allokat im Frame). */
+  private readonly openEvents: ChestOpenEvent[] = [];
+  private readonly openingRefs: ChestOpening[] = [];
   /** M10-chest-reveal: eigener Partikel-Pool für den Öffnungs-Burst (kein FxSystem). */
   private readonly burstPool: BurstParticleRuntime[] = [];
   private readonly burstFree: BurstParticleRuntime[] = [];
@@ -284,13 +296,14 @@ export class ChestSystem {
           return n;
         }
       : undefined;
-    const fair = fairChestSpawn(x, y, { worldSize: WORLD_SIZE, isBlocked, enemyCount });
+    const at = Number(this.scene.registry.get("lf-elapsed") ?? 0);
+    // M11-S5-Bindung (K3, m11-sim-boss-chest-bind): Spawn-Stufe als Sim-Schritt
+    // (spawnBossChest = fairChestSpawn + director.recordSpawn mit exakt den
+    // v1-Rundungen, op-für-op). Der `at`-Wert ist registry-get und damit von
+    // der Lesereihenfolge unabhängig (Run setzt lf-elapsed pro Substep).
+    const fair = spawnBossChest(this.director, x, y, at, { worldSize: WORLD_SIZE, isBlocked, enemyCount });
     x = fair.x;
     y = fair.y;
-    const at = Number(this.scene.registry.get("lf-elapsed") ?? 0);
-    // M11-S5 (K2): Spawn simultan in den Sim-Spiegel recorden (Zählung/Timing
-    // bitgleich — gleiche Rundungen wie der v1-Record unten).
-    this.director.recordSpawn(x, y, at, fair.fromX, fair.fromY);
     this.spawns.push({ x: Math.round(x), y: Math.round(y), at: Math.round(at * 1000) / 1000, fromX: fair.fromX, fromY: fair.fromY });
     const sprite = makeImage(this.scene, Math.round(x), Math.round(y), "chest_closed")
       .setDepth(7)
@@ -414,29 +427,40 @@ export class ChestSystem {
   /** Aufleuchten → Deckel/Burst → Ausklang; deterministisch pro Opening. */
   private updateOpenings(dt: number): void {
     const dtMs = dt * 1000;
+    // M11-S5-Bindung (K3, m11-sim-boss-chest-bind): Welt-Sequenz als Sim-Schritt
+    // (stepChestOpenings, op-für-op zum v1-Inline): Alter/Deckel/Burst/TTL-
+    // Übergänge im Reverse-Loop + Entfernen nach TTL (Reihenfolge der
+    // Verbleibenden erhalten). Ereignis-Indizes beziehen sich auf den Stand
+    // VOR dem Schritt — Referenz-Snapshot in ein wiederverwendetes Array.
+    const refs = this.openingRefs;
+    refs.length = 0;
+    for (const o of this.openings) refs.push(o);
+    const events = this.openEvents;
+    events.length = 0;
+    const n = stepChestOpenings(this.openings, dtMs, events);
+    // Glow/Bob der Überlebenden (v1-Reihenfolge: rückwärts). Die finalen Glow-
+    // Updates der TTL-zerstörten Openings entfallen — die Objekte werden im
+    // selben Frame zerstört und nie gerendert (nicht beobachtbar).
     for (let i = this.openings.length - 1; i >= 0; i--) {
       const o = this.openings[i];
-      o.ageMs += dtMs;
-      // ── Phase 1 GLOW (0..CHEST_PHASE_GLOW_END_MS): Aufleuchten ──────────
-      const glowPhase = Math.max(0, Math.min(1, o.ageMs / CHEST_PHASE_GLOW_END_MS));
+      const glowPhase = chestGlowPhase(o.ageMs);
       o.glow.setAlpha(0.55 + glowPhase * 0.45);
       o.glow.setScale(0.34 + glowPhase * 0.26);
       // Bob ruht während der Sequenz; Sprite steht auf der Basisposition.
       o.sprite.setY(Math.round(o.y));
-      // ── Phase 2 PARTIKEL (Deckel 280 ms, Burst 420 ms) ──────────────────
-      if (!o.lidDone && o.ageMs >= CHEST_PHASE_LID_MS) {
-        o.lidDone = true;
+    }
+    // Ereignisse in Sim-Reihenfolge (Reverse-Loop) ausführen: Deckel → Burst →
+    // Freigabe — die Burst-Pool-Pop-Reihenfolge bleibt bitgleich.
+    for (let i = 0; i < n; i++) {
+      const ev = events[i];
+      const o = refs[ev.index];
+      if (ev.event === "lid") {
         applyTexture(o.sprite, "chest_open");
-      }
-      if (!o.burstDone && o.ageMs >= CHEST_PHASE_BURST_MS) {
-        o.burstDone = true;
+      } else if (ev.event === "burst") {
         this.spawnBurst(o.x, o.y - 4);
-      }
-      // ── Phase 3 REVEAL (ab 520 ms): Panel übernimmt; Ausklang + Freigabe.
-      if (o.ageMs >= CHEST_OPENING_TTL_MS) {
+      } else {
         o.sprite.destroy();
         o.glow.destroy();
-        this.openings.splice(i, 1);
       }
     }
     this.updateBurst(dt);

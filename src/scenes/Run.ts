@@ -53,7 +53,11 @@ import {
   type SimFeedbackHost, type SimFeedbackSound,
 } from "./sim-event-adapter";
 import { shouldSplit, stepEnemyAi, type AiAction, type AiParams, type AiRng } from "../logic/enemy-ai";
-import { FINAL_BOSS_AT, bossSpawnSecond, dawnFinished, weaponRangeFactor } from "../logic/scaling";
+import { dawnFinished, weaponRangeFactor } from "../logic/scaling";
+// M11-S5-Bindung (K2, Lane m11-sim-boss-chest-bind): Boss-Spawn-Schedule als
+// Sim-Schritt (stepBossDirector, op-für-op zur v1-Inline-Regel; SSOT
+// src/sim/systems-waves.ts, Re-Export src/sim/systems-boss.ts).
+import { stepBossDirector } from "../sim/systems-boss";
 import { botDirection, chooseBestOffer, type BotPoint, type BotThreat } from "../logic/autoplay";
 import { terrainSpeedFactor, type TerrainKind } from "../logic/terrain";
 import { chestRewards, type ChestResult } from "../logic/evolution";
@@ -379,6 +383,9 @@ export class Run extends Phaser.Scene implements SimFeedbackHost {
   private botProjectiles: BotThreat[] = [];
   private botHazards: BotThreat[] = [];
   private botGems: BotPoint[] = [];
+  /** K2 (m11-sim-boss-chest-bind): Scratch für die fälligen Boss-Indizes
+   *  (stepBossDirector — wiederverwendet, kein Allokat im Substep). */
+  private readonly bossDueScratch: number[] = [];
   private botHazardPool: BotThreat[] = [];
   private botProjectilePool: BotThreat[] = [];
   private botEnemyPool: BotThreat[] = [];
@@ -881,11 +888,12 @@ export class Run extends Phaser.Scene implements SimFeedbackHost {
 
   /** Spawnt fällige Bosse (05:00–25:00) und den Endboss (30:00). */
   private trySpawnScheduledBosses(): void {
-    for (let i = 0; i < 5; i++) {
-      if (this.bossFlags[i]) continue;
-      if (this.elapsed >= bossSpawnSecond(i)) this.spawnBossAt(i);
-    }
-    if (!this.bossFlags[5] && !this.dawn && this.elapsed >= FINAL_BOSS_AT) this.spawnBossAt(5);
+    // M11-S5-Bindung (K2): fällige Boss-Indizes aus dem Sim-Director (op-für-op
+    // zur v1-Inline-Regel — Bosse 0–4 ab bossSpawnSecond(i), Endboss ab
+    // FINAL_BOSS_AT mit dawn-Gate); Flags setzt weiterhin spawnBossAt.
+    const due = this.bossDueScratch;
+    const n = stepBossDirector(this.bossFlags, this.elapsed, this.dawn, due);
+    for (let i = 0; i < n; i++) this.spawnBossAt(due[i]);
   }
 
   private spawnBossAt(index: number): void {
