@@ -572,30 +572,48 @@ export function shoreWetAt(waterBlend: number, notch = 0): number {
   return waterBlend >= lo && waterBlend < hi ? 1 : 0;
 }
 
-// ---------- Pilz-Spiegel-Tupfer (Lane m11-render3d-water-ufer-mondpfad, K3) ----
+// ---------- Pilz-Spiegel: Kap-Ellipse + Stummel (Lane m11-render3d-water-ufer-w2, K4) ----
 
 /**
- * Heller Spiegel-Tupfer der Leuchtpilze im Wasser (Restlücke 3 aus
- * m11-render3d-water-zielbild: „Spiegelung von leuchtenden Pilzen fehlt“).
+ * Spiegelung der Leuchtpilze im Wasser (aus m11-render3d-water-ufer-mondpfad;
+ * K4 dieser Lane: FORM statt Gauß-Smear — art-director-FAIL 3.3/5 Punkt 3:
+ * „formloser Smear ohne Kap-Silhouette, kein Bezug zu sichtbarem Pilz“).
  *
  * SSOT der Positionen bleibt die Worldgen-Platzierung (placeProps →
  * moor_mushroom, props.ts wird NUR gelesen — fremder Claim): die Verbraucher
- * reichen die Positionen über die API setMushroomLights() hereich (Uniform
+ * reichen die Positionen über die API setMushroomLights() herein (Uniform
  * uMushrooms, gepackt als vec4: x, z, Höhe über Wasserlinie, Intensität).
- * Der Tupfer ist die Spiegelung der Quelle an der Wasserebene (y = 0): der
- * Strahl Kamera → gespiegelte Quelle (x, −h, z) schneidet die Ebene beim
- * Spiegelpunkt; Gauß-Falloff um ihn (MUSHROOM_MIRROR_RADIUS_M), nur auf
- * Wasser (blend ≥ 0.5, wie der Mondpfad), ohne toon-Stufen — weicher heller
- * Tupfer in der Emissive-Farbe der Pilze.
+ *
+ * Die Spiegelung liest sich als zwei Formen (ZIELBILD Punkt 5):
+ *  - **Kap-Ellipse**: helle Emissive-Ellipse am Spiegelpunkt R (Strahl Kamera →
+ *    gespiegelte Quelle schneidet die Ebene), in Sicht-Richtung gestreckt
+ *    (Foreshortening, MUSHROOM_CAP_ELONG) mit Radius MUSHROOM_CAP_R_M.
+ *  - **Stummel-Silhouette**: dünne dunkle Linie von R zurück zur Pilz-Basis
+ *    (die Spiegelung des Stiels), Breite MUSHROOM_STUMP_W_M, Länge
+ *    min(|R−M|, MUSHROOM_STUMP_MAX_M).
+ * Ein schwacher Gauß-Rest (MUSHROOM_HALO) hält die Spiegelung in der Distanz
+ * lesbar (R4-Lektion: nicht unsichtbar machen).
  */
 export const MUSHROOM_MIRROR_MAX = 8;
 /** Emissive-Farbe der Leuchtpilze = PROP_PILZ_EMISSIVE (src/render3d/props.ts,
  * nur gelesen — im Test gepinnt, um den Claim nicht anzufassen). */
 export const MUSHROOM_MIRROR_COLOR = 0x59ffe6;
-/** Gauß-Radius des Tupfers (m) um den Spiegelpunkt. */
+/** Gauß-Radius des Rest-Halos (m) um den Spiegelpunkt. */
 export const MUSHROOM_MIRROR_RADIUS_M = 1.2;
 /** Mix-Gain des Tupfers Richtung uMushroomCol (Kappe). */
 export const MUSHROOM_MIRROR_MIX = 0.5;
+/** Kap-Radius (m, lateral) der gespiegelten Kap-Ellipse. */
+export const MUSHROOM_CAP_R_M = 0.18;
+/** Streckung der Kap-Ellipse in Sicht-Richtung (Foreshortening, dimensionslos). */
+export const MUSHROOM_CAP_ELONG = 2.4;
+/** Schwacher Gauß-Rest-Halo (Lesbarkeit in der Distanz, R4-Lektion). */
+export const MUSHROOM_HALO = 0.02;
+/** Stummel-Breite (m, Halbweite) — schmal (art-director: Silhouette, kein Smear). */
+export const MUSHROOM_STUMP_W_M = 0.07;
+/** Maximale Stummel-Länge (m) — länger als die echte Stiel-Höhe nie sichtbar. */
+export const MUSHROOM_STUMP_MAX_M = 1.2;
+/** Mix-Gain der Stummel-Silhouette Richtung Dunkel (uDeepCol · 0.55). */
+export const MUSHROOM_STUMP_MIX = 0.5;
 
 /** Eine Leuchtpilz-Quelle für setMushroomLights (Welt-Meter). */
 export interface MushroomLight {
@@ -608,9 +626,10 @@ export interface MushroomLight {
 }
 
 /**
- * Spiegel-Tupfer-Gewicht [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
- * Shader-Term (vor Mix/Kappe): Spiegelpunkt der Quelle an der Ebene + Gauß.
- * Rein funktional, deterministisch.
+ * Kap-Ellipse-Gewicht [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
+ * Shader-Term (vor Mix/Kappe): Spiegelpunkt der Quelle an der Ebene, Ellipse
+ * (Sicht-Richtung gestreckt) + schwacher Gauß-Rest-Halo. Rein funktional,
+ * deterministisch. 1 am Spiegelpunkt, 0 außerhalb der Kap (nur Rest-Halo).
  */
 export function mushroomMirrorAt(
   camX: number,
@@ -626,8 +645,51 @@ export function mushroomMirrorAt(
   const t = camY / (camY + h);
   const rx = camX + t * (mx - camX);
   const rz = camZ + t * (mz - camZ);
-  const d2 = (wx - rx) * (wx - rx) + (wz - rz) * (wz - rz);
-  return Math.exp(-d2 / (MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M));
+  const dx = wx - rx;
+  const dz = wz - rz;
+  const d2 = dx * dx + dz * dz;
+  const vd = Math.hypot(rx - camX, rz - camZ) || 1e-5;
+  const vx = (rx - camX) / vd;
+  const vz = (rz - camZ) / vd;
+  const eu = dx * vx + dz * vz;
+  const ev = dx * -vz + dz * vx;
+  const a = MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG;
+  const b = MUSHROOM_CAP_R_M;
+  const cap = Math.max(0, 1 - (eu * eu) / (a * a) - (ev * ev) / (b * b));
+  const halo = MUSHROOM_HALO * Math.exp(-d2 / (MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M));
+  return Math.min(1, cap + halo);
+}
+
+/**
+ * Stummel-Silhouette [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
+ * Shader-Term: 1 innerhalb der dünnen dunklen Linie von R Richtung Pilz-Basis,
+ * 0 außerhalb. Rein funktional, deterministisch.
+ */
+export function mushroomStumpAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  mx: number,
+  mz: number,
+  height: number,
+): number {
+  const h = Math.max(height, 0.05);
+  const t = camY / (camY + h);
+  const rx = camX + t * (mx - camX);
+  const rz = camZ + t * (mz - camZ);
+  const toMx = mx - rx;
+  const toMz = mz - rz;
+  const Lm = Math.hypot(toMx, toMz) || 1e-5;
+  const dirMx = toMx / Lm;
+  const dirMz = toMz / Lm;
+  const px = wx - rx;
+  const pz = wz - rz;
+  const su = px * dirMx + pz * dirMz;
+  const sv = Math.abs(px * -dirMz + pz * dirMx);
+  const stumpLen = Math.min(Lm, MUSHROOM_STUMP_MAX_M);
+  return su >= 0 && su <= stumpLen && sv <= MUSHROOM_STUMP_W_M ? 1 : 0;
 }
 
 // ---------- Schilf-Spiegel (Lane m11-render3d-water-ufer-w2, K2) ---------------
@@ -736,9 +798,7 @@ export function reedMirrorFleckAt(
  * Glint-Kette/Dashes“). Statt des weichen Zeilen-Blobs (rowQ · rowEnd) trägt
  * der Pfad-Term jetzt eine Dash-Maske: entlang der Pfad-Achse liegen kurze,
  * LATERALE (bildschirm-horizontale) Striche in Kette, lateral versetzt
- * (Zell-Hash), mit Auslassern (fill sinkt fern der Glanzmitte). Die Dash-Maske
- * koppelt AUCH an den weichen Glint-Kern der glint-Lane — sonst liest der Kern
- * weiter als Blob (Probe-Befund k3check).
+ * (Zell-Hash), mit Auslassern (fill sinkt fern der Glanzmitte).
  *
  * Die Dash-Größe skaliert mit der Entfernung (lenK · pDist) — damit bleibt die
  * Strichlänge auf dem Schirm konstant: bei 960×540 / fov 26° sind das
@@ -1090,7 +1150,6 @@ uniform vec3 uMushroomCol;
 // (placeShoreReeds, intern gefüllt), gleicher Weg wie uMushrooms.
 uniform vec4 uReeds[${REED_MIRROR_MAX}];
 uniform float uReedCount;
-uniform vec3 uReedCol;
 // Mondpfad-Dash-Kette (K3 dieser Lane) — gepackt aus MOON_DASH_PARAMS:
 // uDashA = (lenK, stepK, jitter, soft), uDashB = (fillCenter, fillFar, drift, 0).
 uniform vec4 uDashA;
@@ -1292,11 +1351,12 @@ void main() {
   col = mix(col, uGlintCol, clamp(glintHalo * uPathIntensity * foamFree * rimFree * uGlintA.z, 0.0, uGlintA.w) * (0.3 + 0.7 * dash));
   col = mix(col, uGlintCol, clamp(glintCore * uPathIntensity * foamFree * rimFree * uGlintA.x, 0.0, uGlintA.y) * dash);
 
-  // Pilz-Spiegel-Tupfer (K3 dieser Lane): Spiegelpunkt der Quelle an der
-  // Wasserebene, Gauß-Falloff, nur auf offenem Wasser (blend ≥ 0.5, wie der
-  // Pfad) — weicher heller Tupfer in der Emissive-Farbe, KEIN toon-Stufen-Mix.
-  // JS-Spiegel: mushroomMirrorAt.
+  // Pilz-Spiegel (K4 dieser Lane): FORM statt Gauß-Smear — helle Kap-Ellipse
+  // am Spiegelpunkt (in Sicht-Richtung gestreckt) + dünne dunkle Stummel-
+  // Silhouette von R zurück zur Pilz-Basis + schwacher Gauß-Rest-Halo.
+  // JS-Spiegel: mushroomMirrorAt / mushroomStumpAt (formelgleich).
   float mushGlow = 0.0;
+  float mushStump = 0.0;
   for (int mi = 0; mi < ${MUSHROOM_MIRROR_MAX}; mi++) {
     if (float(mi) >= uMushroomCount) break;
     vec4 mp = uMushrooms[mi];
@@ -1304,10 +1364,28 @@ void main() {
     float mt = uCamPos.y / (uCamPos.y + mh);
     vec2 rp = uCamPos.xz + mt * (mp.xy - uCamPos.xz);
     vec2 dd = vWorld.xz - rp;
-    mushGlow += mp.w * exp(-dot(dd, dd) / ${(MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M).toFixed(4)});
+    float d2 = dot(dd, dd);
+    vec2 vd = normalize(rp - uCamPos.xz + vec2(1e-5));
+    float eu = dot(dd, vd);
+    float ev = dot(dd, vec2(-vd.y, vd.x));
+    float capA = ${(MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG).toFixed(4)};
+    float capB = ${MUSHROOM_CAP_R_M.toFixed(4)};
+    float capW = max(0.0, 1.0 - (eu * eu) / (capA * capA) - (ev * ev) / (capB * capB));
+    float halo = exp(-d2 / ${(MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M).toFixed(4)}) * ${MUSHROOM_HALO.toFixed(4)};
+    mushGlow += mp.w * (capW + halo);
+    // Stummel: dünne Linie von R Richtung Pilz-Basis (Spiegelung des Stiels).
+    vec2 toM = mp.xy - rp;
+    float Lm = length(toM) + 1e-5;
+    vec2 dirM = toM / Lm;
+    float su = dot(dd, dirM);
+    float sv = abs(dot(dd, vec2(-dirM.y, dirM.x)));
+    float stumpLen = min(Lm, ${MUSHROOM_STUMP_MAX_M.toFixed(4)});
+    if (su >= 0.0 && su <= stumpLen && sv <= ${MUSHROOM_STUMP_W_M.toFixed(4)}) mushStump += mp.w;
   }
   mushGlow = min(mushGlow, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
   col = mix(col, uMushroomCol, mushGlow * ${MUSHROOM_MIRROR_MIX.toFixed(2)});
+  mushStump = min(mushStump, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
+  col = mix(col, uDeepCol * 0.55, mushStump * ${MUSHROOM_STUMP_MIX.toFixed(2)});
 
   // Schilf-Spiegel (K2 dieser Lane): schmale dunkle Striche (Halm-Silhouetten)
   // von der Wasserlinie zur Kamera gezogen, mit einzelnen hellen Glint-Flecken
@@ -1397,7 +1475,6 @@ export class WaterSurface {
     value: Array.from({ length: REED_MIRROR_MAX }, () => new THREE.Vector4(0, 0, 0, 0)),
   };
   readonly uReedCount = { value: 0 };
-  readonly uReedCol = { value: new THREE.Vector3() };
   /** Mondpfad-Dash-Kette (K3 dieser Lane): gepackt aus MOON_DASH_PARAMS. */
   readonly uDashA = { value: new THREE.Vector4(MOON_DASH_PARAMS.lenK, MOON_DASH_PARAMS.stepK, MOON_DASH_PARAMS.jitter, MOON_DASH_PARAMS.soft) };
   readonly uDashB = { value: new THREE.Vector4(MOON_DASH_PARAMS.fillCenter, MOON_DASH_PARAMS.fillFar, MOON_DASH_PARAMS.drift, 0) };
@@ -1435,7 +1512,6 @@ export class WaterSurface {
         uMushroomCol: this.uMushroomCol,
         uReeds: this.uReeds,
         uReedCount: this.uReedCount,
-        uReedCol: this.uReedCol,
         uDashA: this.uDashA,
         uDashB: this.uDashB,
         uLightDir: this.uLightDir,
@@ -1460,7 +1536,7 @@ export class WaterSurface {
     // Schilf-Spiegel (K2 dieser Lane): Teilsatz der Horste deterministisch an
     // den Shader reichen (gleiche SSOT wie der Billboard-Layer). Stride-Auswahl
     // hält den Uniform-Vektor auf REED_MIRROR_MAX — sparsame, schmale Akzente.
-    this.uReedCol.value.copy(palVec(REED_COLORS.stalk));
+    // Die Silhouette selbst mischt im Shader Richtung uDeepCol·0.85 (night).
     if (reeds.length > 0) {
       const stride = Math.max(1, Math.ceil(reeds.length / REED_MIRROR_MAX));
       let n = 0;
