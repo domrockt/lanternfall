@@ -148,7 +148,7 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 |---|---|---|---|
 | bogzombie | 1. Pass FAIL 3/5 → **2. Pass 553f done** 03:43Z (255 s, Ist-px 263) → 2. Pass **FAIL 3/5** (Speckles nicht behoben: 4,39 % Einzelpixel; Olivbraun nicht etabliert — blass-cremegrün; ferne Hand abgetrennt, Stoffzacken poppen; Positiv: Profil-Auge lesbar) | Re-Render-Limit erreicht (max. 1 je Typ) | **FAIL 3/5** — Lehre für Look-Pass: Olivbraun als Haut-Grundton statt Creme+Grün, Speckle in Kantenbänder, Hände/Arme volumetrischer |
 | cultist | FAIL 3/5 (Profil-Gesicht, Fremdfarben, Speckles, Violett zu schwach) | offen | — |
-| knight | FAIL 2/5 (offener Helm statt Visor, Speckles, freischwebendes Händchen) | offen | — |
+| knight | 1. Pass FAIL 2/5 → **2. Pass 9711 done** 04:10Z (290 s, Ist-px 284, Belege `~/games/.evidence/m11-enemies-humanoid-16/knight-r2/`) | 2.-Pass-Abnahme läuft | — |
 | imp | FAIL 2/5 (Speckles, Flügel nicht gefaltet, Profil-Auge) | offen | — |
 | skeleton | FAIL 3/5 (Speckles Knochen, Profil, Rippen mottelig) | offen | — |
 | ghoul | FAIL 3/5 (Stipple, Patch-Kanten, Ausläufer) | offen | — |
