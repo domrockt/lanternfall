@@ -56,7 +56,7 @@ interface Verdict {
 describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Seed x 2 Reps)", () => {
   it(
     "gleicher Seed -> bitgleiche Marken + Events (Skript scripts/m11-sim-parity.mjs, --seconds=30)",
-    { timeout: 240_000 },
+    { timeout: 360_000 },
     () => {
       if (!existsSync("dist/index.html")) {
         // Kaltstart (frischer Worktree): EINMAL bauen — das Skript selbst laeuft mit --nobuild.
@@ -66,6 +66,9 @@ describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Se
       rmSync(DUMP_DIR, { recursive: true, force: true });
 
       // Der Guard-Skript-Exitcode IST das Urteil: 0 = deterministisch, 2 = Divergenz.
+      // --retries=2: NUR die Boot-Phase (Seite/Szenen, vor dem Marken-Fenster) wird
+      // bei Timeout wiederholt — last-/timing-Robustheit, das Determinismus-Urteil
+      // selbst (bitgleiche Marken + Events) bleibt die harte Assertion.
       execFileSync("node", [
         "scripts/m11-sim-parity.mjs",
         "--nobuild",
@@ -73,9 +76,10 @@ describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Se
         "--reps=2",
         `--seconds=${SECONDS}`,
         "--scale=30",
+        "--retries=2",
         `--out=${OUT_JSON}`,
         `--dump=${DUMP_DIR}`,
-      ], { timeout: 200_000 });
+      ], { timeout: 300_000 });
 
       const v = JSON.parse(readFileSync(OUT_JSON, "utf8")) as Verdict;
       expect(v.deterministic).toBe(true);

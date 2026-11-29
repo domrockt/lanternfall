@@ -55,6 +55,13 @@ const DUMP = String(argOf("dump", "")); // Verzeichnis > 0: je Rep {seed,rep,mar
 const OUT = String(argOf("out",
   `${homedir()}/games/.evidence/m11-sim-parity-guard/m11-sim-parity${TAG ? `-${TAG}` : ""}.json`));
 const CHARACTER = "mira";
+// Boot-Robustheit (m11-render3d-sim-parity-stabilize K2): Boot-Timeout lasttolerant
+// (fix 8 s in harness.mjs waitForScene flaked unter loadavg >= 10) + begrenzte
+// Boot-Wiederholung. Betrifft NUR die Phase VOR dem Marken-Fenster — das
+// Determinismus-Urteil (bitgleiche Marken/Events ueber abgeschlossene Reps) ist
+// davon unberuehrt. Lauf-Fenster-Timeouts werden NICHT wiederholt.
+const BOOT_TIMEOUT = 30_000;
+const RETRIES = Math.max(0, Number(argOf("retries", "2")));
 
 if (!NO_BUILD) ensureBuild();
 const { chromium } = await loadPlaywright();
@@ -113,20 +120,21 @@ async function armTrace(page, maxSec) {
   }, [maxSec]);
 }
 
-/** Ein Lauf: Seite oeffnen, Trace bewaffnen, bis Limit/Ende laufen lassen. */
-async function runRep(seed, rep) {
+/** Boot-Phase eines Laufs: Seite oeffnen, Szenen durchklicken, Trace bewaffnen, Starten. */
+async function bootRep(seed, rep) {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
-  const pageErrors = [];
-  page.on("pageerror", (e) => pageErrors.push(String(e)));
   try {
-    await page.goto(`http://127.0.0.1:${server.port}/?debug=1&seed=${seed}&detstart=1`);
-    await page.waitForFunction(() => Boolean(window.__lf), { timeout: 8000 });
-    await waitForScene(page, "title");
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${server.port}/?debug=1&seed=${seed}&detstart=1`,
+      { timeout: BOOT_TIMEOUT });
+    await page.waitForFunction(() => Boolean(window.__lf), { timeout: BOOT_TIMEOUT });
+    await waitForScene(page, "title", BOOT_TIMEOUT);
     await page.keyboard.press("Enter");
-    await waitForScene(page, "charselect");
+    await waitForScene(page, "charselect", BOOT_TIMEOUT);
     await page.keyboard.press(CHARACTER === "kael" ? "2" : "1");
     await page.keyboard.press("Enter");
-    await waitForScene(page, "run");
+    await waitForScene(page, "run", BOOT_TIMEOUT);
     await armTrace(page, MAX_SECONDS);
     await page.evaluate((scale) => {
       window.__lf.autoPlay(true);
@@ -134,6 +142,31 @@ async function runRep(seed, rep) {
       window.__lf.setTimeScale(scale);
       window.__game.scene.getScene("run").resumeRun();
     }, SCALE);
+    return { page, pageErrors };
+  } catch (e) {
+    await page.close().catch(() => {});
+    throw e;
+  }
+}
+
+/** Ein Lauf: Boot (lasttolerant, begrenzte Wiederholung) + Lauf-Fenster bis Limit/Ende. */
+async function runRep(seed, rep) {
+  let page, pageErrors;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      ({ page, pageErrors } = await bootRep(seed, rep));
+      break;
+    } catch (e) {
+      // Boot-Timeout = last-/timing-bedingt (Chromium/Phaser-Boot unter Last),
+      // KEIN Determinismus-Signal — der Rep hat noch keine Marken.
+      if (attempt < RETRIES && e && e.name === "TimeoutError") {
+        console.warn(`[parity] seed=${seed} rep=${rep}: Boot-Versuch ${attempt + 1} Timeout — Wiederholung (${attempt + 2}/${RETRIES + 1})`);
+        continue;
+      }
+      throw e;
+    }
+  }
+  try {
 
     await page.waitForFunction(
       (limit) => {
