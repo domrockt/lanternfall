@@ -89,6 +89,32 @@ gelaufen: 33/33 grün. fx-layer-heap ist eigene Lane (m11-render3d-fx-layer-heap
   (fremde Karte, K3-Tor „≤ Baseline + 25 %“) brauchen.
 - art-director-Abnahme: läuft (Urteil wird hier ergänzt).
 
+### art-director-Urteil (R1): FAIL — Note 2,5/5 (Ziel ≥ 4/5 nicht erreicht)
+
+Volltext im Abschlussbericht des Kontrolleurs (Sitzung ses_dd9e10988ffePkx0jQADxaC0Y7).
+Technik-Seite sauber (Renderer gültig, 4 Typen, Tris im Gate). Bild-Befunde:
+
+1. **Kamera-/positionsabhängiger Beleuchtungs-Bruch (systemisch, HAUTPROBLEM):**
+   `fern`/Mauer-Shot zeigen Moor-Nacht, `game`/`grab`/`obelisk` zeigen hellgrüne
+   Tageswiese — gleicher Frame, gleicher Renderer. AD-Diagnose: Bug in der
+   Fog/Exposure/Env-Licht-Pipeline der Nah-Cams. **Fix liegt in FREMDEN Claims**
+   (`src/render3d/main.ts`/sight = m11-render3d-scene-abnahme) → Bedarf gemeldet.
+2. **Grabstein-Albedo** (satt orange/terrakotta) bricht die Ruinen-Stein-Palette —
+   Albedo ist im Schmiede-GLB gebacken → Bedarf an Schmiede-Lane gemeldet.
+3. **Obelisk-Shot** beweist die Form nicht (Spitze beschnitten). Probe-Offsets
+   2× korrigiert (R1: [2.6,2.0] → Objekt out-of-frame; R2: [1.8,1.2] = 2×
+   bewährter Strahl → weiterhin beschnitten). **2-Edit-Limit am Probe-Skript
+   erreicht** (Argus 27.11.): Ursache ist, dass `sight.setPose()` nur Position
+   setzt — Kein Blickwinkel-/Distanz-Kontrolle über die Beleg-API. Bedarf
+   „Kamera-API für Beleg-Shots (yaw/pitch oder lookAt)“ gemeldet.
+4. **Zaun-Fallback unlesbar** (dunkle Schrägbalken) + Hintergrund-Props als
+   dunkle Boxen — `fallbackPropFor`/props.ts = fremder Claim → Bedarf gemeldet.
+
+**Fazit Lane:** Abnahme-Kriterien der Lane soweit erfüllt (4/4 Ruinen-GLB-Typen
+sichtbar, Dreiecksbudget eingehalten, Tests grün) — aber art-director ≥ 4/5 ist
+ohne die fremd-claimigen Fixes (Beleuchtungs-Pipeline, Grab-Albedo) nicht
+ erreichbar. K5 → `blocked` mit Verweis auf requests.md; kein `.lane-done`.
+
 
 
 

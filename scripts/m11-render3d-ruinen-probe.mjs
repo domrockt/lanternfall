@@ -158,9 +158,13 @@ try {
 
   // Nahaufnahmen an den Sample-Positionen der Ruinen-Rezepte (Status.samples
   // nennt je geladenem Rezept die erste Instanz) — GLB-Formen groß im Bild.
+  // Offset je Objektgröße (art-director K5 R1: Obelisk-Shot muss Spitze + Basis
+  // zeigen → Kamera zurück; Grab/Mauer nah, Tor etwas weiter).
+  const OFFS = { "ruinen-grab": [0.9, 0.6], "ruinen-mauer-fragment": [0.9, 0.6], "ruinen-torbogen": [1.4, 0.95], "ruinen-obelisk": [1.8, 1.2] };
   for (const s of result.propsStatus?.samples ?? []) {
     if (!RUINEN_RECIPES.includes(s.name)) continue;
-    await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [s.x + 0.9, s.z + 0.6]);
+    const [dx, dz] = OFFS[s.name] ?? [0.9, 0.6];
+    await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [s.x + dx, s.z + dz]);
     await settle(60);
     const p = resolve(OUT, `ruinen-${LABEL}-${s.name}.png`);
     await page.screenshot({ path: p });
