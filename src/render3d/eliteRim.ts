@@ -717,6 +717,17 @@ export const MOON_RIM_TOP_BIAS = 0.25;
 export const MOON_RIM_DISTANCE_NEAR = 4;
 export const MOON_RIM_DISTANCE_FAR = 46;
 
+/**
+ * Kanten-Falloff (m, Welt — Lane m11-render3d-mond-rim-bind K7/#21217):
+ * das Kantengewicht fällt von der Slab-Grenze (Silhouetten-Radius der
+ * Instanz-Box entlang der Offset-Richtung) um diese Distanz nach INNEN
+ * linear auf 0 — der Slab leuchtet nur noch ALS KANTE, nicht als Fläche
+ * (art-director Note-2-Befund: AABB-„Glasscheiben" an dünnen/ruunden
+ * Requisiten). Kennzahl-Ziel (Abnahme-Karte #21217): Band 2–4 px + Falloff
+ * ≤ 4 px @1x; 0.03 m ≈ 3,5 px @ 14 m (FOV 25°, 720 p).
+ */
+export const MOON_RIM_EDGE_BAND_M = 0.03;
+
 /** Instanz-Kapazität des Moduls (Requisiten-Budget v2 liegt deutlich darunter;
  * Bindungs-Karten können über Option `capacity` erhöhen). */
 export const MOON_RIM_CAPACITY = 256;
@@ -770,6 +781,33 @@ export function moonRimDistanceFade(
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
 
+/**
+ * Rein + deterministisch: Kanten-Falloff-Gewicht b ∈ [0, 1] — SPALTBILD des
+ * Shader-Terms (MOON_FRAG, K7). `o*` = Offset vom Instanzzentrum (m, Welt-
+ * Ebene der Slab-Projektion), `h*` = HALBE Slab-Ausdehnung inkl. Gain (m).
+ * Der stützende Radius der Achsen-Box entlang der Offset-Richtung ist
+ * r(θ) = 1/√((nx/hx)² + (ny/hy)² + (nz/hz)²); b = 1 an der Slab-Grenze
+ * (len ≥ r), linear auf 0 bei len ≤ r − bandM (innere Slab-Fläche → 0 —
+ * „NUR Kante, kein Fill"). Degenerate Eingaben (Null-Offset, winzige
+ * Halb-Ausdehnungen) liefern 0 bzw. volle Kante, kein NaN. Kein RNG, keine
+ * Wanduhr.
+ */
+export function moonRimBandWeight(
+  ox: number, oy: number, oz: number,
+  hx: number, hy: number, hz: number,
+  bandM: number = MOON_RIM_EDGE_BAND_M,
+): number {
+  const len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+  if (len < 1e-5) return 0;
+  const kx = ox / (len * Math.max(hx, 1e-5));
+  const ky = oy / (len * Math.max(hy, 1e-5));
+  const kz = oz / (len * Math.max(hz, 1e-5));
+  const denom = kx * kx + ky * ky + kz * kz;
+  const r = denom < 1e-12 ? len : 1 / Math.sqrt(denom);
+  if (bandM < 1e-6) return len >= r ? 1 : 0;
+  return Math.max(0, Math.min(1, (len - (r - bandM)) / bandM));
+}
+
 /** Optionen von `createMoonRim` (alle optional — Defaults = Konstanten oben). */
 export interface MoonRimOptions {
   /** Mondrichtung (Welt, beliebig lang — wird normiert). DEFAULT: lights.ts-MOON_DIR. */
@@ -784,6 +822,11 @@ export interface MoonRimOptions {
   edge?: number;
   /** Lichtrand-Gewichtung oben (0 = aus). DEFAULT: MOON_RIM_TOP_BIAS. */
   topBias?: number;
+  /**
+   * Kanten-Falloff (m — „nur Kante, kein Fill", K7): Gewicht fällt von der
+   * Slab-Grenze um diese Distanz nach innen auf 0. DEFAULT: MOON_RIM_EDGE_BAND_M.
+   */
+  band?: number;
   /** Distanz-Gewichtung: volle Intensität bis near, 0 ab far; null = aus. */
   distanceFade?: { near: number; far: number } | null;
   /** Instanz-Kapazität. DEFAULT: MOON_RIM_CAPACITY. */
@@ -811,9 +854,11 @@ attribute vec3 iBox;     // Zentrum (m, Welt)
 attribute vec3 iBoxSize; // VOLLE Ausdehnung (m)
 uniform float uGain;
 varying vec3 vOff;       // Offset vom Zentrum am Slab (m, Welt)
+varying vec3 vHalf;      // HALBE Slab-Ausdehnung inkl. Gain (m, K7-Kantenfalloff)
 varying vec3 vWorld;
 void main() {
   vec3 o = position * iBoxSize * uGain;
+  vHalf = iBoxSize * 0.5 * uGain;
   // Bildpositionstreuer Slab: der expandierte Box-Vertex Q wird auf den Strahl
   // Kamera→Q an die ZENTRUMSTIEFE zurückprojiziert (P = E + (Q−E)·dc/|Q−E|).
   // P teilt sich den Bildpixel mit Q, liegt aber in der Ebene durch das
@@ -841,17 +886,28 @@ uniform float uTopBias;
 uniform vec3 uCamPos;
 uniform float uFadeNear;
 uniform float uFadeFar;
+uniform float uBand;     // Kanten-Falloff (m, „nur Kante, kein Fill" — K7)
 varying vec3 vOff;
+varying vec3 vHalf;
 varying vec3 vWorld;
 void main() {
   float len = length(vOff);
   if (len < 1e-5) discard;
   vec3 n = vOff / len;
   // Spaltbild zu moonRimEdgeWeight(): Schattseite (dot ≤ 0) exakt 0 —
-  // „Monster kommen aus der Dunkelheit“, nur der Lichtrand tönt kühl.
+  // „Monster kommen aus der Dunkelheit", nur der Lichtrand tönt kühl.
   float d = dot(n, uMoonDir);
   d += uTopBias * max(0.0, n.y);
   float w = d <= 0.0 ? 0.0 : min(1.0, d / uEdge);
+  // Kanten-Falloff (K7, Spaltbild zu moonRimBandWeight): Gewicht fällt von
+  // der Slab-Grenze (stützender Radius entlang n) um uBand nach Innen auf 0 —
+  // der Slab leuchtet nur als KANTE, nicht als AABB-Fläche (art-director
+  // Note-2-Befund: „Glasscheiben" an dünnen/ruunden Requisiten).
+  {
+    vec3 k = n / max(vHalf, vec3(1e-5));
+    float rB = inversesqrt(max(dot(k, k), 1e-12));
+    w *= clamp((len - (rB - uBand)) / uBand, 0.0, 1.0);
+  }
   // Spaltbild zu moonRimDistanceFade(): Nahband voll, Fernband 0.
   float dist = length(vWorld - uCamPos);
   float fade = uFadeFar - uFadeNear < 1e-5
@@ -926,6 +982,7 @@ export class MoonRimLayer {
       uEdge: { value: this.params.edge },
       uTopBias: { value: this.params.topBias },
       uGain: { value: this.params.gain },
+      uBand: { value: options.band ?? MOON_RIM_EDGE_BAND_M },
       uCamPos: { value: this.camPos },
       uFadeNear: { value: fade.near },
       uFadeFar: { value: fade.far },

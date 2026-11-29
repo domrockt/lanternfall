@@ -17,6 +17,17 @@
  * - nearWhiteDelta ≤ 0.005            (kühle Kante statt weicher Auswaschung),
  * - WebGL-Renderer = iGPU             (kein SwiftShader/llvmpipe).
  *
+ * K7 (#21217, Silhouetten-Proxy — Kennzahl statt rimPx gesamt): JE sichtbarem
+ * Rim-Fenster (Slab-Box) werden Bandbreite und Flächenanteil gemessen:
+ * - bandWidthPx = Rim-Pixel im Fenster / projizierte Slab-Umfangs-Pixel
+ *   (Bandfläche / Perimeter ≈ mittlere Bandbreite @1x),
+ * - areaFraction = Rim-Pixel im Fenster / projizierte Slab-BBox-Pixel
+ *   (Rest-AABB-Flächenanteil).
+ * Tore (VOR der Messung fixiert, art-director-Kennzahl: 2–4 px harte Kante +
+ * ≤ 4 px Falloff; Flächenanteil ≤ ~10 %):
+ * - bandWidthMaxPx ≤ 8 (2–4 px Kante + Falloff ≤ 4 px, AA-Toleranz),
+ * - areaFractionMax ≤ 0.10.
+ *
  * K2 (Kalibrierung statt Hand-Tuning, Lehre 12:50): nach der Messung läuft ein
  * Suchlauf mit FESTEM Budget (49 Kandidaten: near 2..14 × far 30..86) über die
  * REALen Kamera→Requisit-Distanzen; Score = 0.7·litFrac + 0.3·meanW
@@ -60,6 +71,8 @@ const result = {
     coolnessMean: "≥ 8 (b−r am Rim, 0-255)",
     mondseitigerAnteil: "≥ 0.30 (Rim-Energie auf Mondseite; K4-Umbenennung — misst einen Anteil, keinen Kosinus)",
     nearWhiteDelta: "≤ 0.005 (keine Auswaschung)",
+    bandWidthMaxPx: "≤ 8 (K7-Kennzahl: 2–4 px Kante + Falloff ≤ 4 px, AA-Toleranz; je sichtbarem Rim-Fenster)",
+    areaFractionMax: "≤ 0.10 (K7-Kennzahl: Rim-Pixel / projizierte Slab-BBox — Rest-AABB-Fläche)",
     renderer: "iGPU (kein SwiftShader/llvmpipe)",
   },
   propsStatus: null,
@@ -97,7 +110,7 @@ writeFileSync(
   join(TMP, "probe-entry.js"),
   `import * as THREE from "three";
 import { PropFieldGltf } from ${JSON.stringify(join(SRC, "propsGltf.ts"))};
-import { MOON_RIM_DIR_SOURCE } from ${JSON.stringify(join(SRC, "eliteRim.ts"))};
+import { MOON_RIM_DIR_SOURCE, MOON_RIM_GAIN } from ${JSON.stringify(join(SRC, "eliteRim.ts"))};
 import { PostPipeline } from ${JSON.stringify(join(SRC, "post.ts"))};
 
 const W = 1280, H = 720, FOV = 25, DIST = 14, TILT = (40 * Math.PI) / 180;
@@ -210,6 +223,28 @@ function toScreen(x, y, z) {
 // Kanten-Kontrastmetrik (Muster m11-mond-rim-probe.mjs; Richtungs-Schlüssel
 // K4-umbenannt: mondseitigerAnteil). Fenster: die 8 kameranächsten gebundenen
 // Instanzen (rim.box-Daten = dieselben Achsen-Boxen wie die Slabs).
+// K7: je Fenster zusätzlich Bandbreite (Rim-Pixel / projizierte Slab-Umfangs-
+// pixel) und Flächenanteil (Rim-Pixel / projizierte Slab-BBox-Pixel).
+
+/** Convex Hull (Andrew monotone chain, n=8 — klein; y wie Bildraum nach unten). */
+function convexHull(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+
 function metric(before, after) {
   const n = rim.instanceCount;
   const order = [];
@@ -293,6 +328,36 @@ function metric(before, after) {
   const antiTotal = withN.reduce((s, x) => s + x.anti, 0);
   const winTotal = moonTotal + antiTotal;
   coolVals.sort((a, b) => a - b);
+  // K7-Kennzahlen je Fenster: projizierte Slab-Eckpunkte (effektive Ausdehnung
+  // = s · MOON_RIM_GAIN — so zeichnet der Shader) → Hull-Umfang + BBox-Fläche.
+  const slabs = inst.map((b, i) => {
+    const pts = [];
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) {
+      const s = toScreen(
+        b.c[0] + dx * b.s[0] * 0.5 * MOON_RIM_GAIN,
+        b.c[1] + dy * b.s[1] * 0.5 * MOON_RIM_GAIN,
+        b.c[2] + dz * b.s[2] * 0.5 * MOON_RIM_GAIN,
+      );
+      pts.push([s.x, s.y]);
+    }
+    const hull = convexHull(pts);
+    let perim = 0;
+    for (let k = 0; k < hull.length; k++) {
+      const q = hull[(k + 1) % hull.length];
+      perim += Math.hypot(hull[k][0] - q[0], hull[k][1] - q[1]);
+    }
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const bboxArea = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+    const count = per[i].moon + per[i].anti;
+    return {
+      perim, bboxArea, count,
+      bandWidthPx: count > 0 && perim > 0 ? count / perim : null,
+      areaFraction: count > 0 && bboxArea > 0 ? count / bboxArea : null,
+    };
+  });
+  const bwVals = slabs.map((s) => s.bandWidthPx).filter((v) => v !== null);
+  const afVals = slabs.map((s) => s.areaFraction).filter((v) => v !== null);
   return {
     rimPx: rimPxList.length,
     coolnessMean: rimPxList.length ? +(coolSum / rimPxList.length).toFixed(2) : null,
@@ -301,16 +366,26 @@ function metric(before, after) {
     // Fenstern auf der MONDSEITigen Hälfte ((moon−anti)/total, 0.5 = ungerichtet).
     mondseitigerAnteil: winTotal ? +((moonTotal - antiTotal) / winTotal).toFixed(3) : null,
     mondseitigFrac: winTotal ? +(moonTotal / winTotal).toFixed(3) : null,
+    // K7-Kennzahlen (Max über die sichtbaren Fenster).
+    bandWidthMaxPx: bwVals.length ? +Math.max(...bwVals).toFixed(2) : null,
+    areaFractionMax: afVals.length ? +Math.max(...afVals).toFixed(4) : null,
     perInstance: per.map((x, i) => ({ i, moon: x.moon, anti: x.anti })),
     outside,
     nearWhite: { before: +(nearWhiteB / (W * H)).toFixed(6), after: +(nearWhiteA / (W * H)).toFixed(6) },
-    windowInstances: inst.map((b, i) => ({
-      c: b.c.map((v) => +v.toFixed(2)),
-      s: b.s.map((v) => +v.toFixed(2)),
-      distToCam: +Math.hypot(b.c[0] - camera.position.x, b.c[1] - camera.position.y, b.c[2] - camera.position.z).toFixed(2),
-      moon: per[i].moon,
-      anti: per[i].anti,
-    })),
+    windowInstances: inst.map((b, i) => {
+      const s = toScreen(b.c[0], b.c[1], b.c[2]);
+      return {
+        c: b.c.map((v) => +v.toFixed(2)),
+        s: b.s.map((v) => +v.toFixed(2)),
+        screen: [+s.x.toFixed(1), +s.y.toFixed(1)],
+        radius: +radii[i].toFixed(1),
+        distToCam: +Math.hypot(b.c[0] - camera.position.x, b.c[1] - camera.position.y, b.c[2] - camera.position.z).toFixed(2),
+        moon: per[i].moon,
+        anti: per[i].anti,
+        bandWidthPx: slabs[i].bandWidthPx === null ? null : +slabs[i].bandWidthPx.toFixed(2),
+        areaFraction: slabs[i].areaFraction === null ? null : +slabs[i].areaFraction.toFixed(4),
+      };
+    }),
     allDistances: allDistances.map((d) => +d.toFixed(2)),
     // sichtbare Instanzen (Zentrum im Bild) — Basis des K2-Sweeps (Kriterium
     // über die REALen sichtbaren Kamera→Requisit-Distanzen).
@@ -388,6 +463,7 @@ window.__rimBindProbe = {
 );
 
 let built = false;
+let server = null;
 try {
   const { build } = await import("vite");
   await build({
@@ -406,7 +482,7 @@ try {
   result.errors.push(`vite build fehlgeschlagen: ${err}`);
 }
 if (!built) {
-  server.kill();
+  if (server) server.kill();
   writeFileSync(join(OUT, "mond-rim-bind-probe.json"), JSON.stringify(result, null, 2));
   process.exit(1);
 }
@@ -414,7 +490,7 @@ if (!built) {
 /* 2) Headless rendern + messen ---------------------------------------------- */
 
 const port = 5900 + Math.floor(Math.random() * 200);
-const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", join(TMP, "dist")], { stdio: "ignore" });
+server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", join(TMP, "dist")], { stdio: "ignore" });
 const base = `http://127.0.0.1:${port}`;
 
 async function waitReady() {
@@ -477,6 +553,37 @@ try {
   writeFileSync(join(SHOTS, "m11-mond-rim-bind-vorher-nachher.png"), b64(out.side));
   writeFileSync(join(SHOTS, "m11-mond-rim-bind-farbfeld.png"), b64(out.farbfeld));
 
+  /* 2a) K7-Abnahme-Crops: je sichtbarem Fenster Vorher/Nachher 4x (nearest),
+   *     rechts das ZIELBILD-Crop zur Kantenbreite (rechter Totbaum, dünne
+   *     Äste mit kühler Kante). convert (ImageMagick), -filter point = nearest. */
+  try {
+    const { execFileSync } = await import("node:child_process");
+    const cropRows = [];
+    const wins = (out.m.windowInstances || []).filter((w) => w.moon + w.anti > 0).slice(0, 4);
+    for (let ci = 0; ci < wins.length; ci++) {
+      const w = wins[ci];
+      const [cx, cy] = w.screen;
+      const r = Math.max(24, Math.min(w.radius, 160));
+      const x0 = Math.max(0, Math.round(cx - r)), y0 = Math.max(0, Math.round(cy - r));
+      const cw = Math.min(2 * r, W - x0), ch = Math.min(2 * r, H - y0);
+      const bf = join(TMP, `crop-b${ci}.png`), af = join(TMP, `crop-a${ci}.png`);
+      execFileSync("convert", [join(OUT, "mond-rim-bind-before.png"), "-crop", `${cw}x${ch}+${x0}+${y0}`, "+repage", "-filter", "point", "-resize", "400%", bf]);
+      execFileSync("convert", [join(OUT, "mond-rim-bind-after.png"), "-crop", `${cw}x${ch}+${x0}+${y0}`, "+repage", "-filter", "point", "-resize", "400%", af]);
+      const row = join(TMP, `crop-row${ci}.png`);
+      execFileSync("convert", [bf, af, "+append", row]);
+      cropRows.push(row);
+    }
+    const ziel = join(TMP, "zielbild-crop.png");
+    execFileSync("convert", [join(homedir(), "games/coding-brain/Wissen/zielbild/ZIELBILD.png"), "-crop", "300x300+680+180", "+repage", "-filter", "point", "-resize", "400%", "-bordercolor", "#0a0e16", "-border", "4", ziel]);
+    const rowsPng = join(TMP, "k7-crops.png");
+    execFileSync("convert", [...cropRows, "-background", "#0a0e16", "-append", rowsPng]);
+    const out1 = join(SHOTS, "m11-mond-rim-bind-k7-crops.png");
+    execFileSync("convert", [rowsPng, ziel, "-background", "#0a0e16", "+append", out1]);
+    result.k7Crops = { shot: out1, windows: wins.length, zielCrop: "300x300+680+180 (rechter Totbaum, Kantenbreite-Referenz)" };
+  } catch (e) {
+    result.errors.push(`K7-Crops fehlgeschlagen: ${e}`);
+  }
+
   /* 2b) K2-Sweep: festes Budget (49 Kandidaten) über REALe sichtbare Distanzen */
   const dists = out.m.visibleDistances;
   const NIRS = [2, 4, 6, 8, 10, 12, 14];
@@ -522,6 +629,8 @@ if (m) {
     coolnessMean: { value: m.coolnessMean, limit: "coolnessMean >= 8", pass: m.coolnessMean !== null && m.coolnessMean >= 8 },
     mondseitigerAnteil: { value: m.mondseitigerAnteil, limit: "mondseitigerAnteil >= 0.30", pass: m.mondseitigerAnteil !== null && m.mondseitigerAnteil >= 0.3 },
     nearWhiteDelta: { value: nwDelta, limit: "nearWhiteDelta <= 0.005", pass: nwDelta <= 0.005 },
+    bandWidthMaxPx: { value: m.bandWidthMaxPx, limit: "bandWidthMaxPx <= 8", pass: m.bandWidthMaxPx !== null && m.bandWidthMaxPx <= 8 },
+    areaFractionMax: { value: m.areaFractionMax, limit: "areaFractionMax <= 0.10", pass: m.areaFractionMax !== null && m.areaFractionMax <= 0.10 },
     renderer: { value: result.rendererString, pass: result.rendererValid },
   };
   result.pass = result.errors.length === 0 && Object.values(result.gates).every((g) => g.pass);

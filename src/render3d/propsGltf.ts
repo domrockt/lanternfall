@@ -287,6 +287,16 @@ export const MOON_RIM_BIND_DISTANCE_FADE: { near: number; far: number } | null =
   far: 80,
 };
 
+/**
+ * Instanz-Kapazität der Mond-Rim-BINDUNG (K7/#21217): seit der Silhouetten-
+ * Proxy-Bindung schreibt `fillMoonRimFromGroup` mehrere Y-Slab-Boxen je
+ * Requisit (≤ MOON_RIM_BIND_SLABS_Y, Lücken-Schichten entfallen) — das Feld
+ * hat ~95 Requisiten, die AABB-Bindung brauchte 95 Instanzen, die Slab-
+ * Bindung typisch ~250–350. 2048 deckt auch dichte Felder; das Modul-Default
+ * (256) würde hier bereits bei mäßiger Dichte klemmen (anker-nah zuerst).
+ */
+export const MOON_RIM_BIND_CAPACITY = 2048;
+
 /** Rezept-Höhen aus den Worldgen-Sets (SSOT) — typeId → Zielhöhe in Metern. */
 const HEIGHT_M: Record<string, number> = {};
 for (const set of [MOOR_SET, RUINS_SET]) {
@@ -364,10 +374,11 @@ export class PropFieldGltf {
   readonly status: PropsStatus = { ready: false, loaded: [], failed: [], fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [], instances: {} };
   readonly ready: Promise<PropsStatus>;
   /**
-   * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1): wird im Build nach
-   * allen Requisiten-Meshes erzeugt und aus deren Welt-Achsen-BBoxes befüllt
-   * (`fillMoonRimFromGroup` — Fallbacks UND GLBs/Extras, Anker-nahe zuerst,
-   * Kapazität 256). null, falls der Build früh scheitert. Frame-Update:
+   * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
+   * allen Requisiten-Meshes erzeugt und aus deren silhouettennahen Y-Slab-
+   * Boxen befüllt (`fillMoonRimFromGroup` — Fallbacks UND GLBs/Extras,
+   * anker-nah zuerst, Kapazität MOON_RIM_BIND_CAPACITY). null, falls der Build
+   * früh scheitert. Frame-Update:
    * `updateMoonRim(camera)` — NACH dem Kamera-Update rufen (Muster Lane-Doku
    * m11-render3d-mond-rim-modul K2; Anschluss in main.ts = fremder Claim,
    * Bedarf in requests.md gemeldet).
@@ -576,7 +587,10 @@ export class PropFieldGltf {
     // Eigen-Anschluss (rim.update(camera) je Frame nach dem Kamera-Update)
     // geschieht über updateMoonRim() — Aufrufer main.ts (fremder Claim,
     // Bedarf in requests.md gemeldet).
-    this.moonRim = createMoonRim(this.group, { distanceFade: MOON_RIM_BIND_DISTANCE_FADE });
+    this.moonRim = createMoonRim(this.group, {
+      distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
+      capacity: MOON_RIM_BIND_CAPACITY,
+    });
     this.moonRimBind = fillMoonRimFromGroup(this.moonRim, this.group, cx, cz);
 
     return this.status;

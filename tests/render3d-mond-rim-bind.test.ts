@@ -23,15 +23,20 @@ import * as THREE from "three";
 import { readFileSync } from "node:fs";
 // @ts-ignore — dito
 import { fileURLToPath } from "node:url";
-import { createMoonRim } from "../src/render3d/eliteRim";
+import { createMoonRim, moonRimBandWeight, MOON_RIM_EDGE_BAND_M, MOON_RIM_GAIN } from "../src/render3d/eliteRim";
 import {
   MOON_RIM_BIND_DISTANCE_FADE,
+  MOON_RIM_BIND_CAPACITY,
   PropFieldGltf,
 } from "../src/render3d/propsGltf";
 import {
   collectPropBoxesFromInstancedMesh,
+  collectPropSlabsFromInstancedMesh,
   fillMoonRimFromGroup,
+  moonRimBindSlabSizeM,
   MOON_RIM_BIND_BAND_M,
+  MOON_RIM_BIND_BAND_MAX_M,
+  MOON_RIM_BIND_SLABS_Y,
   type MoonRimPropBox,
 } from "../src/render3d/props";
 
@@ -78,7 +83,7 @@ describe("mond-rim-bind: AABB-Befüllung (K1-Vertrag — eine Welt-Box je Requis
     expect(boxes2[0].sz).toBeCloseTo(2, 5);
   });
 
-  it("fillMoonRimFromGroup: anker-nah zuerst, Kapazität klemmt, feste Welt-Bande aufgeschlagen", () => {
+  it("fillMoonRimFromGroup: anker-nah zuerst (je REQUISIT), Kapazität klemmt, feste Welt-Bande aufgeschlagen (K7: Slab-Boxen)", () => {
     const group = new THREE.Group();
     group.add(instancedBox([1, 1, 1], [
       { x: 20, y: 0.5, z: 0 },  // weit
@@ -89,13 +94,15 @@ describe("mond-rim-bind: AABB-Befüllung (K1-Vertrag — eine Welt-Box je Requis
     const rim = createMoonRim(scene, { capacity: 2 });
     const { total, bound, props } = fillMoonRimFromGroup(rim, group, 0, 0);
     expect(props).toBe(3);
-    expect(total).toBe(3);
-    expect(bound).toBe(2); // Kapazität
-    // Slot 0 = nächste Instanz (1, 0.5, 0), Slot 1 = (0, 0.5, 3); die weite
-    // (20, ·, 0) fliegt raus. Ausdehnung = 1 + 2·MOON_RIM_BIND_BAND_M.
+    // K7-Vertrag: JE Requisit mehrere Y-Slab-Boxen (BoxGeometry: 4 Schichten,
+    // alle gefüllt — Seitendreiecke spannen die volle Höhe).
+    expect(total).toBe(3 * MOON_RIM_BIND_SLABS_Y);
+    expect(bound).toBe(2); // Kapazität: Slabs des ANKER-NÄCHSTEN Requisits zuerst
+    // Slot 0 = UNTERSTE Schicht des nächsten Requisits (1, 0.5, 0): Würfel
+    // 1³ bei y=0.5 → Schichten [0,0.25]…[0.75,1], Zentrum der untersten 0.125.
     expect(rim.box[0]).toBeCloseTo(1, 5);
-    expect(rim.box[1]).toBeCloseTo(0.5, 5);
-    expect(rim.boxSize[0]).toBeCloseTo(1 + 2 * MOON_RIM_BIND_BAND_M, 5);
+    expect(rim.box[1]).toBeCloseTo(0.125, 5);
+    expect(rim.boxSize[0]).toBeCloseTo(moonRimBindSlabSizeM(1), 5);
     scene.clear();
   });
 
@@ -108,8 +115,96 @@ describe("mond-rim-bind: AABB-Befüllung (K1-Vertrag — eine Welt-Box je Requis
     const scene = new THREE.Scene();
     const rim = createMoonRim(scene, { capacity: 8 });
     const { total, bound } = fillMoonRimFromGroup(rim, group, 0, 0);
-    expect(total).toBe(1);
-    expect(bound).toBe(1);
+    expect(total).toBe(MOON_RIM_BIND_SLABS_Y);
+    expect(bound).toBe(MOON_RIM_BIND_SLABS_Y);
+    scene.clear();
+  });
+});
+
+describe("mond-rim-bind: Silhouetten-Proxy (K7/#21217 — Y-Slabs + Kanten-Falloff)", () => {
+  /** Trunk (dünn, unten) + Krone (breit, oben) als ein nicht-indiziertes Mesh. */
+  function trunkCrownGeometry(): THREE.BufferGeometry {
+    const trunk = new THREE.BoxGeometry(0.1, 1, 0.1).translate(0, -0.5, 0).toNonIndexed();
+    const crown = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0).toNonIndexed();
+    const a = trunk.getAttribute("position") as THREE.BufferAttribute;
+    const b = crown.getAttribute("position") as THREE.BufferAttribute;
+    const arr = new Float32Array(a.count * 3 + b.count * 3);
+    arr.set(a.array as Float32Array, 0);
+    arr.set(b.array as Float32Array, a.count * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+    return geo;
+  }
+
+  it("collectPropSlabsFromInstancedMesh: untere Schichten = Stamm (schmal), obere = Krone (breit)", () => {
+    const mesh = new THREE.InstancedMesh(trunkCrownGeometry(), new THREE.MeshBasicMaterial(), 1);
+    const out: MoonRimPropBox[] = [];
+    const n = collectPropSlabsFromInstancedMesh(mesh, out);
+    // 4 Schichten, alle mit Inhalt (kein leerer Zwischenraum in dieser Geometrie).
+    expect(n).toBe(MOON_RIM_BIND_SLABS_Y);
+    expect(out.length).toBe(MOON_RIM_BIND_SLABS_Y);
+    // Schicht 0 (unten): nur Stamm → schmal; Schicht 3 (oben): nur Krone → breit.
+    const sorted = [...out].sort((p, q) => p.cy - q.cy);
+    expect(sorted[0].sx).toBeCloseTo(0.1, 5);
+    expect(sorted[3].sx).toBeCloseTo(1.0, 5);
+    // Schicht-Höhe = Geometrie-Höhe / Schicht-Zahl (2.0 / 4 = 0.5).
+    expect(sorted[0].sy).toBeCloseTo(0.5, 5);
+    // Zentren: unterste Schicht sitzt auf dem Stamm (cy ≈ -0.75).
+    expect(sorted[0].cy).toBeCloseTo(-0.75, 5);
+    expect(sorted[3].cy).toBeCloseTo(0.75, 5);
+  });
+
+  it("collectPropSlabsFromInstancedMesh: Y-Drehung tauscht x/z je Schicht (volle Matrix)", () => {
+    const mesh = new THREE.InstancedMesh(trunkCrownGeometry(), new THREE.MeshBasicMaterial(), 1);
+    const m = new THREE.Matrix4();
+    m.compose(
+      new THREE.Vector3(5, 0, -3),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2),
+      new THREE.Vector3(1, 1, 1),
+    );
+    mesh.setMatrixAt(0, m);
+    const out: MoonRimPropBox[] = [];
+    collectPropSlabsFromInstancedMesh(mesh, out);
+    const sorted = [...out].sort((p, q) => p.cy - q.cy);
+    // Krone 1×1 (x/z symmetrisch) sitzt bei (5, ·, -3); Stamm 0.1×0.1 ebenfalls.
+    expect(sorted[3].cx).toBeCloseTo(5, 5);
+    expect(sorted[3].cz).toBeCloseTo(-3, 5);
+    expect(sorted[0].sx).toBeCloseTo(0.1, 5);
+    expect(sorted[0].sz).toBeCloseTo(0.1, 5);
+  });
+
+  it("moonRimBindSlabSizeM: Sub-Pixel-Bande klein, Gain-Anteil gekappt groß (K7-Kennzahl ≤ ~7 px @14 m)", () => {
+    // Kleine Requisiten: unveränderte K1-Bande (Sub-Pixel-Schutz).
+    expect(moonRimBindSlabSizeM(0.2)).toBeCloseTo(0.2 + 2 * MOON_RIM_BIND_BAND_M, 10);
+    // Große Requisiten: wirksame Expansion je Seite exakt BAND_MAX_M.
+    const big = moonRimBindSlabSizeM(3);
+    expect(big).toBeCloseTo((3 + 2 * MOON_RIM_BIND_BAND_MAX_M) / MOON_RIM_GAIN, 10);
+    expect(big * MOON_RIM_GAIN - 3).toBeCloseTo(2 * MOON_RIM_BIND_BAND_MAX_M, 10);
+  });
+
+  it("moonRimBandWeight: volle Kante an der Slab-Grenze, 0 im Inneren (Falloff ≤ bandM)", () => {
+    // halbe Ausdehnung hx=0.5, hy=1.0, hz=0.5
+    // An der Grenze entlang -x (R = hx = 0.5): voll.
+    expect(moonRimBandWeight(-0.5, 0, 0, 0.5, 1.0, 0.5)).toBe(1);
+    // Im Inneren (len ≤ r − bandM): 0 — „NUR Kante, kein Fill“.
+    expect(moonRimBandWeight(-0.3, 0, 0, 0.5, 1.0, 0.5)).toBe(0);
+    // Im Falloff-Band: linear zwischen 0 und 1.
+    const mid = moonRimBandWeight(-0.5 + MOON_RIM_EDGE_BAND_M / 2, 0, 0, 0.5, 1.0, 0.5);
+    expect(mid).toBeGreaterThan(0.4);
+    expect(mid).toBeLessThan(0.6);
+    // Ecke: Grenzradius entlang der Diagonale (stützender Radius).
+    expect(moonRimBandWeight(-0.5, 1.0, 0, 0.5, 1.0, 0.5)).toBe(1);
+    // Degenerate: Null-Offset → 0 (kein NaN).
+    expect(moonRimBandWeight(0, 0, 0, 0.5, 1.0, 0.5)).toBe(0);
+  });
+
+  it("Modul setzt den Kanten-Falloff als Uniform (Default = MOON_RIM_EDGE_BAND_M, Override via Option band)", () => {
+    const scene = new THREE.Scene();
+    const rim = createMoonRim(scene, {});
+    const rim2 = createMoonRim(new THREE.Scene(), { band: 0.08 });
+    const u = (r: unknown) => (r as { uniforms: Record<string, { value: unknown }> }).uniforms;
+    expect(u(rim).uBand.value).toBe(MOON_RIM_EDGE_BAND_M);
+    expect(u(rim2).uBand.value).toBe(0.08);
     scene.clear();
   });
 });
@@ -122,11 +217,12 @@ describe("mond-rim-bind: Feld-Bindung PropFieldGltf (K1/K2)", () => {
     expect(field.moonRim).not.toBeNull();
     // Fallback-Requisiten existieren (GLB-Ladung scheitert in node ohne Server)
     expect(status.fallbackInstances).toBeGreaterThan(0);
-    // Befüllung (AABB-Vertrag): eine Box je Requisit, anker-nah zuerst
+    // Befüllung (K7-Vertrag): je Requisit Slab-Boxen (anker-nah zuerst),
+    // Kapazität MOON_RIM_BIND_CAPACITY wird im Ist-Feld NICHT erreicht.
     expect(field.moonRimBind.props).toBe(status.fallbackInstances);
-    expect(field.moonRimBind.total).toBe(status.fallbackInstances);
-    expect(field.moonRimBind.bound).toBeGreaterThan(0);
-    expect(field.moonRimBind.bound).toBeLessThanOrEqual(256);
+    expect(field.moonRimBind.total).toBeGreaterThanOrEqual(field.moonRimBind.props);
+    expect(field.moonRimBind.bound).toBe(field.moonRimBind.total);
+    expect(field.moonRimBind.bound).toBeLessThanOrEqual(MOON_RIM_BIND_CAPACITY);
     expect(field.moonRim!.instanceCount).toBe(field.moonRimBind.bound);
     // Rim hängt an der Feld-Gruppe (rendert mit dem Feld)
     expect(field.group.children).toContain(field.moonRim!.group);
@@ -200,5 +296,10 @@ describe("mond-rim-bind: Probe-Vertrag (K4-Umbenennung + K5-Tore im Skript fixie
     expect(probe).toContain("coolnessMean >= 8");
     expect(probe).toContain("mondseitigerAnteil >= 0.30");
     expect(probe).toContain("nearWhiteDelta <= 0.005");
+  });
+
+  it("K7-Tore VOR der Messung fixiert (Bandbreite + Flächenanteil statt rimPx gesamt)", () => {
+    expect(probe).toContain("bandWidthMaxPx <= 8");
+    expect(probe).toContain("areaFractionMax <= 0.10");
   });
 });
