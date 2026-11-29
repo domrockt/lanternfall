@@ -19,8 +19,30 @@ import { PostPipeline } from "./post";
 import { BillboardLayer } from "./billboards";
 import { PropField } from "./props";
 
-const LOW_RES_W = 640;
-const LOW_RES_H = 360;
+// Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
+// per Query-Param `?res=native|75|50` — dieselben Puffergrößen wie der
+// Stufen-Test über `__lf3d.setResolution` (m11-proto-device-r2: Stufe A native
+// 2560×1600, B 0,75 → 1920×1200, C 0,5 → 1280×800). Default ohne Param =
+// native. Damit sind Messläufe ohne CDP-Hook reproduzierbar; der LF_3D_PX-
+// Build-Transform in vite.config.ts entfällt (separate Karte K2).
+const RES_STAGES = {
+  native: { w: 2560, h: 1600 },
+  "75": { w: 1920, h: 1200 },
+  "50": { w: 1280, h: 800 },
+} as const;
+type ResStage = keyof typeof RES_STAGES;
+
+function resolveResStage(): ResStage {
+  const value = new URLSearchParams(location.search).get("res");
+  if (value === null || value === "") return "native";
+  if (value in RES_STAGES) return value as ResStage;
+  console.warn(`?res=${value} unbekannt — erlaubt: native|75|50; verwende native`);
+  return "native";
+}
+
+const RES_STAGE: ResStage = resolveResStage();
+const LOW_RES_W = RES_STAGES[RES_STAGE].w;
+const LOW_RES_H = RES_STAGES[RES_STAGE].h;
 const FOV = 25; // Leitfaden §5.3: 22–28°
 const TILT_DEG = 50; // ~50° über dem Boden
 const CAM_DIST = 14;
@@ -157,7 +179,7 @@ function boot(): void {
     lowRes.w = w;
     lowRes.h = h;
   }
-  const lowRes = { w: LOW_RES_W, h: LOW_RES_H };
+  const lowRes: { w: number; h: number } = { w: LOW_RES_W, h: LOW_RES_H };
 
   // Beleg-Hook für scripts/verify-3d.mjs (K4).
   (window as unknown as Record<string, unknown>).__lf3d = {
@@ -172,6 +194,7 @@ function boot(): void {
     })(),
     info: renderer.info,
     lowRes,
+    resStage: RES_STAGE,
     setResolution,
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
