@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20708,
+  "next": 20712,
   "cards": [
     {
       "id": 1,
@@ -33319,6 +33319,105 @@
       ],
       "created": "2026-11-29T13:10:31Z",
       "updated": "2026-11-29T13:27:12Z"
+    },
+    {
+      "id": 20708,
+      "title": "m11-render3d-billboards-ublocks-fix: Shader-Duplikat entfernen (#20551)",
+      "description": "BILLBOARD_FRAG in src/render3d/billboards.ts enthält doppelt `uniform float uBlocks;` (Zeilen ~370/371, 82ff74a2) → Fragment-Shader kompiliert nicht (redefinition), Billboards unsichtbar. Fix: genau EINE der beiden identischen Zeilen entfernen, keine andere Zeile anfassen. AK: git diff enthält nur die eine entfernte Zeile; npx tsc --noEmit rc=0; npm run build grün.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T13:34:11Z",
+          "by": "build",
+          "text": "doing → review: Duplikat `uniform float uBlocks;` entfernt (genau 1 von 2 Zeilen). Beleg: git diff = 1 deletion, tsc rc=0, build grün, billboard-atlas 14/14. Probe-Nachher folgt in #20552."
+        },
+        {
+          "at": "2026-11-29T13:49:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20551, Merge branch m11-render3d-billboards-ublocks-fix"
+        }
+      ],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:34:11Z"
+    },
+    {
+      "id": 20709,
+      "title": "m11-render3d-billboards-ublocks-fix: Probe uBlocks-Fix (#20552)",
+      "description": "scripts/m11-ublocks-fix-probe.mjs: baut Billboard-Pfad headless, fängt console-Fehler/VALIDATE_STATUS, zählt sichtbare Billboard-Instanzen. Vorher-JSON (Duplikat vorhanden → 0 Instanzen + Compile-Fehler) VOR dem Fix messen, Nachher-JSON danach. Belege: shots/abnahme/m11-ublocks-before.json + m11-ublocks-after.json. AK: after: 0 Shader-Fehler, Instanzen > 0.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T13:34:12Z",
+          "by": "build",
+          "text": "todo → doing: Probe scripts/m11-ublocks-fix-probe.mjs gebaut + Vorher-Baseline committet (shots/abnahme/m11-ublocks-before.json: shaderErrors>0, 1024 Instanzen, 0 sichtbare Pixel). Jetzt Nachher-Lauf gegen den Fix."
+        },
+        {
+          "at": "2026-11-29T13:35:15Z",
+          "by": "build",
+          "text": "doing → review: Probe (Vorher/Nachher) erledigt: before = shaderErrors>0 + 0 Pixel (shots/abnahme/m11-ublocks-before.json), after = 0 Shader-Fehler + 35421 Pixel (m11-ublocks-after.json). Renderer Intel RPL-S."
+        },
+        {
+          "at": "2026-11-29T13:49:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20552, Merge branch m11-render3d-billboards-ublocks-fix"
+        }
+      ],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:35:15Z"
+    },
+    {
+      "id": 20710,
+      "title": "m11-render3d-billboards-ublocks-fix: Compile-Pin-Test (#20553)",
+      "description": "tests/render3d-billboards-compile.test.ts: BILLBOARD_FRAG enthält `uniform float uBlocks;` genau EINMAL (Regex-Count) + Smoke-Compile-Check des Shader-Quelltexts. AK: npx vitest run grün, npm test bleibt grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T13:35:15Z",
+          "by": "build",
+          "text": "todo → doing"
+        },
+        {
+          "at": "2026-11-29T13:36:38Z",
+          "by": "build",
+          "text": "doing → review: tests/render3d-billboards-compile.test.ts: uBlocks genau 1x (Regex-Count), alle Uniforms eindeutig, GLSL-Smoke. 3/3 grün; npm test 360/360 Dateien, 3821 Tests grün."
+        },
+        {
+          "at": "2026-11-29T13:49:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20553, Merge branch m11-render3d-billboards-ublocks-fix"
+        }
+      ],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:36:38Z"
+    },
+    {
+      "id": 20711,
+      "title": "m11-render3d-billboards-ublocks-fix: Game-Screenshot + Doku (#20554)",
+      "description": "Game-Entry-Screenshot mit sichtbaren Gegner-Billboards: shots/abnahme/m11-ublocks-after-game.png + Doku docs/lanes/m11-render3d-billboards-ublocks-fix.md. AK: Billboards im Screenshot sichtbar, 0 JS-Fehler; Doku mit Belegpfaden.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T13:36:38Z",
+          "by": "build",
+          "text": "todo → doing"
+        },
+        {
+          "at": "2026-11-29T13:38:13Z",
+          "by": "build",
+          "text": "doing → review: after-game.png (Sichtprüfung: Gegner-Billboards sichtbar, sim REAL bound seed=90210, 1024 enemies) + Probe --shot-Option + Doku docs/lanes/m11-render3d-billboards-ublocks-fix.md mit Vorher/Nachher-Tabelle."
+        },
+        {
+          "at": "2026-11-29T13:49:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20554, Merge branch m11-render3d-billboards-ublocks-fix"
+        }
+      ],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:38:13Z"
     }
   ]
 }

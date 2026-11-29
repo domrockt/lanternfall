@@ -1,0 +1,15 @@
+{
+  "script": "scripts/m11-ublocks-fix-probe.mjs",
+  "tag": "after",
+  "at": "2026-11-29T13:36:47.942Z",
+  "dist": "/home/ai/games/lf-lanes/m11-render3d-billboards-ublocks-fix/dist",
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "jsErrors": [],
+  "shaderErrors": [],
+  "instanceCount": 1024,
+  "visibleBillboardPixels": 34071,
+  "manualRenderError": null,
+  "shot": "shots/abnahme/m11-ublocks-after-game.png",
+  "pass": true
+}

@@ -1,0 +1,20 @@
+{
+  "script": "scripts/m11-ublocks-fix-probe.mjs",
+  "tag": "before",
+  "at": "2026-11-29T13:32:52.596Z",
+  "dist": "/home/ai/games/lf-lanes/m11-render3d-billboards-ublocks-fix/dist",
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "jsErrors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: ShaderMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\u0000\n\nFRAGMENT\n\nERROR: 0:64: 'uBlocks' : redefinition\n\u0000\n\n  59: varying vec3 vWorld;\n  60: \n  61: uniform sampler2D uAtlas;\n  62: uniform sampler2D uNormal; // Alpha-Bevel-Normale (gebacken, gleiche Layout-UV)\n  63: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n> 64: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n  65: uniform vec3 uLantern; // Welt-Position der Laterne\n  66: uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)\n  67: uniform float uTime;\n  68: varying vec2 vUv;\n  69: varying vec3 vData; // block, frame, facing\n  70: // vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern).",
+    "console: THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: ShaderMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\u0000\n\nFRAGMENT\n\nERROR: 0:64: 'uBlocks' : redefinition\n\u0000\n\n  59: varying vec3 vWorld;\n  60: \n  61: uniform sampler2D uAtlas;\n  62: uniform sampler2D uNormal; // Alpha-Bevel-Normale (gebacken, gleiche Layout-UV)\n  63: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n> 64: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n  65: uniform vec3 uLantern; // Welt-Position der Laterne\n  66: uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)\n  67: uniform float uTime;\n  68: varying vec2 vUv;\n  69: varying vec3 vData; // block, frame, facing\n  70: // vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern)."
+  ],
+  "shaderErrors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: ShaderMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\u0000\n\nFRAGMENT\n\nERROR: 0:64: 'uBlocks' : redefinition\n\u0000\n\n  59: varying vec3 vWorld;\n  60: \n  61: uniform sampler2D uAtlas;\n  62: uniform sampler2D uNormal; // Alpha-Bevel-Normale (gebacken, gleiche Layout-UV)\n  63: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n> 64: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n  65: uniform vec3 uLantern; // Welt-Position der Laterne\n  66: uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)\n  67: uniform float uTime;\n  68: varying vec2 vUv;\n  69: varying vec3 vData; // block, frame, facing\n  70: // vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern).",
+    "console: THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: ShaderMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\u0000\n\nFRAGMENT\n\nERROR: 0:64: 'uBlocks' : redefinition\n\u0000\n\n  59: varying vec3 vWorld;\n  60: \n  61: uniform sampler2D uAtlas;\n  62: uniform sampler2D uNormal; // Alpha-Bevel-Normale (gebacken, gleiche Layout-UV)\n  63: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n> 64: uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)\n  65: uniform vec3 uLantern; // Welt-Position der Laterne\n  66: uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)\n  67: uniform float uTime;\n  68: varying vec2 vUv;\n  69: varying vec3 vData; // block, frame, facing\n  70: // vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern)."
+  ],
+  "instanceCount": 1024,
+  "visibleBillboardPixels": 0,
+  "manualRenderError": null,
+  "pass": false
+}
