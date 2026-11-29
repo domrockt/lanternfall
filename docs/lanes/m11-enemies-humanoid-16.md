@@ -146,7 +146,7 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 
 | Typ | 1. Pass | 2. Pass (Re-Render) | Endnote |
 |---|---|---|---|
-| bogzombie | 1. Pass FAIL 3/5 → **2. Pass 553f done** 03:43Z (255 s, Ist-px 263, Belege `~/games/.evidence/m11-enemies-humanoid-16/bogzombie-r2/`) | 2.-Pass-Abnahme läuft | — |
+| bogzombie | 1. Pass FAIL 3/5 → **2. Pass 553f done** 03:43Z (255 s, Ist-px 263) → 2. Pass **FAIL 3/5** (Speckles nicht behoben: 4,39 % Einzelpixel; Olivbraun nicht etabliert — blass-cremegrün; ferne Hand abgetrennt, Stoffzacken poppen; Positiv: Profil-Auge lesbar) | Re-Render-Limit erreicht (max. 1 je Typ) | **FAIL 3/5** — Lehre für Look-Pass: Olivbraun als Haut-Grundton statt Creme+Grün, Speckle in Kantenbänder, Hände/Arme volumetrischer |
 | cultist | FAIL 3/5 (Profil-Gesicht, Fremdfarben, Speckles, Violett zu schwach) | offen | — |
 | knight | FAIL 2/5 (offener Helm statt Visor, Speckles, freischwebendes Händchen) | offen | — |
 | imp | FAIL 2/5 (Speckles, Flügel nicht gefaltet, Profil-Auge) | offen | — |
@@ -164,6 +164,10 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 | abom | 2f67 failed (NOT_ANIMATED) → d481 failed (NOT_ANIMATED, altes Rezept) → **6c58 FAIL 2/5** (Profil-Auge R2/R6 verdeckt, 44,3 % Einzelpixel-Stipple, ~18 % kühle Grau-Blau-Schatten-Fremdfarbe, dünne Nadel-Stäbe als Rig-Artefakte, Rücken fast weiß-rot statt fleischrot) | Rezept vollständig korrigiert (flat toon: 3 warme Flesh-Stufen + Naht + pale pink, keine Grau-Blau-Töne, Kopf dreht in Profilen mit, nichts Dünnes/Nadelartiges, weniger Near-White-Patchwork) | — |
 
 (offen: Bilanz + offene Punkte nach Lane-Abschluss)
+
+**Hinweis Belege bogzombie:** `bogzombie-r2/` (dieser Versuch) und `bogzombie-v2/` (Live-Session) sind byte-identische Koppen
+desselben Jobs 553f (md5 albedo 3dda1cb8, contact 785d5293); das 2.-Pass-Urteil liegt als einziges in
+`bogzombie-r2/art-director-urteil-2pass.md`.
 
 **Übernahme Versuch 3 (01:48Z) → Rückzug Versuch 3 (02:10Z):** Versuch-1-Session ist LEBEND (andere Sandbox, daher nicht in
 dieser Prozessliste): Commit-Kadenz 697d8618 (01:44) → 1475c364 (01:59) → bf73700e (02:04) → banshee-5696 submit (02:06)
