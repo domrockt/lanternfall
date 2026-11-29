@@ -29892,37 +29892,61 @@
       "id": 18691,
       "title": "m11-atlas-vram-perfcheck K1: VRAM-Berechnung 3072²-Atlas + Budget-Heuristik (Quelle)",
       "description": "VRAM-Kosten exakt berechnen (3072²×4 B, Mipmap-Faktor, Mock-Block, ersetzte Texturen), Rechenweg in docs/lanes/m11-atlas-vram-perfcheck.md, gegen belegbare Budget-Heuristik Mittelklasse-Android (Quelle zitieren). AC: Messwert-Tabelle in der Lane-Doku.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T08:38:17Z",
+          "by": "build",
+          "text": "todo → review: K1: Tabelle in docs/lanes/m11-atlas-vram-perfcheck.md, Rechenweg 3072²×4×4/3 = 50,33 MB; Quellen V2-HD2D-Leitfaden §10 (192 MB/2048²) + Android Developers Manage-bitmap-memory (vitals 200/400 MB, RAM-Tiers). Commit 4342c249/9d9da037."
+        }
+      ],
       "created": "2026-11-29T08:22:43Z",
-      "updated": "2026-11-29T08:22:43Z"
+      "updated": "2026-11-29T08:38:17Z"
     },
     {
       "id": 18692,
       "title": "m11-atlas-vram-perfcheck K2: iGPU-Beleglauf Probe mit Atlas",
       "description": "Probe mit geladenem 3072²-Atlas laufen lassen, 0 JS-Fehler, rendererValid, WebGL-Renderer-String Mesa Intel RPL-S Pflicht (SwiftShader ungültig). Log nach ~/games/.evidence/m11-atlas-vram-perfcheck/.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T08:38:17Z",
+          "by": "build",
+          "text": "todo → review: K2: Probe rc=0, renderer ANGLE Mesa Intel RPL-S (nicht SwiftShader), 0 JS-Fehler, Atlas 3072²/30 Klassen gebunden, VRAM gemessen 50 331 648 B. JSON+PNG in ~/games/.evidence/m11-atlas-vram-perfcheck/. Commit 9d9da037."
+        }
+      ],
       "created": "2026-11-29T08:22:43Z",
-      "updated": "2026-11-29T08:22:43Z"
+      "updated": "2026-11-29T08:38:17Z"
     },
     {
       "id": 18693,
       "title": "m11-atlas-vram-perfcheck K3: Urteil PASS/FIX in Lane-Doku",
       "description": "Klares Urteil: PASS (im Budget) oder FIX-Empfehlung mit Datei, Hebel (Humanoid-Sheets 96px → Atlas 2048², ≈21 MB), erwarteter Gewinn in MB/%.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T08:38:17Z",
+          "by": "build",
+          "text": "todo → review: K3: Urteil FIX – Grenze (b) Atlant ≤ 2048² verletzt (3072²); Hebel CELL 128→96 + Humanoid-Ableitung 96px → 2304², −22,02 MB (−43,7 %); Arithmetik-Korrektur: 96px ergibt 2304², nicht 2048². Commit 9d9da037."
+        }
+      ],
       "created": "2026-11-29T08:22:43Z",
-      "updated": "2026-11-29T08:22:43Z"
+      "updated": "2026-11-29T08:38:17Z"
     },
     {
       "id": 18694,
       "title": "m11-atlas-vram-perfcheck K4: .lane-done committen",
       "description": "Lane-Doku fertig, Belege in ~/games/.evidence/, git status --ignored geprüft, .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerte committen.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T08:38:34Z",
+          "by": "build",
+          "text": "todo → review: K4: .lane-done committed (12a50db4). Lane komplett: K1-K4, Urteil FIX, Belege in ~/games/.evidence/m11-atlas-vram-perfcheck/."
+        }
+      ],
       "created": "2026-11-29T08:22:43Z",
-      "updated": "2026-11-29T08:22:43Z"
+      "updated": "2026-11-29T08:38:34Z"
     }
   ]
 }
