@@ -99,3 +99,42 @@ Band-Regel). Kamera-Distanz NICHT geändert.
 + fracPct 15,2 (Dateikommentar aktualisiert). Datei laut claims.json
 claim-frei; Test 9/9 grün.
 
+## K3 — Tier-/Sonder-Klassen binden, Probe auf alle 30 Klassen (#20777)
+
+Die 14 Tier-/Sonder-Klassen (`RECIPE_CLASS_IDS` — bog_rat, wisp, mudling, crow,
+toad, bat, slime, wolf, spider, bomber, treant, horror, centipede, reaper_bat)
+ waren noch nie gegen die Zielgrößen-Bänder gemessen: ihre Welthöhe kommt aus
+den Schmiede-Rezepten (`assets/recipes/enemies/*-prop.json`, heightM), die
+Kette defIndex → Klasse → heightM läuft über `TYPE_CLASS_IDS` +
+`worldHeightForType`. Die K1-Fixes (Klassen-heightM statt Mock-Tabelle) gelten
+für sie identisch; die Probe misst sie jetzt DIREKT (gleiche
+Instanz-Matrix-Projektion wie die Humanoid-Klassen, je Klasse @ 25 m).
+
+**Messwerte Tier-/Sonder-Klassen (`after-k2.json`, pct @ 25 m, Band ±0,3 pp):**
+
+| Klasse | heightM | pct @ 25 | Band [6·h/1,1; 8·h/1,1] ± 0,3 | Urteil |
+|---|---|---|---|---|
+| bog_rat | 0,72 | 4,34 | 3,63–5,54 | ✓ |
+| wisp | 0,95 | 5,77 | 4,88–7,21 | ✓ |
+| mudling | 0,94 | 5,70 | 4,83–7,14 | ✓ |
+| crow | 0,85 | 5,14 | 4,34–6,48 | ✓ |
+| toad | 0,74 | 4,46 | 3,74–5,68 | ✓ |
+| bat | 1,00 | 6,08 | 5,15–7,57 | ✓ |
+| slime | 0,74 | 4,47 | 3,74–5,68 | ✓ |
+| wolf | 0,72 | 4,33 | 3,63–5,54 | ✓ |
+| spider | 0,59 | 3,55 | 2,92–4,59 | ✓ |
+| bomber | 0,72 | 4,34 | 3,63–5,54 | ✓ |
+| treant | 2,10 | 13,21 | 11,15–15,57 | ✓ |
+| horror | 1,35 | 8,30 | 7,06–10,12 | ✓ |
+| centipede | 0,34 | 2,03 | 1,55–2,77 | ✓ |
+| reaper_bat | 1,15 | 7,02 | 5,97–8,66 | ✓ |
+
+Damit sind ALLE 30 Gegner-Klassen im Beleg (`after-k2.json` → `classes`, 30
+Einträge, je `mappingOk` + `inBand`), Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+Gerenderte Höhe = Klassen-Quelle für alle 30 (Toleranz ≤ 0,005 m) — die
+Zielgrößen-Bindung über heightM ist für Humanoid-Sheets UND Tier-/Sonder-
+Rezepte belegt. Der min-Screen-Floor (`BILLBOARD_MIN_SCREEN_PX`, nur
+Vergrößern) ist bei 25 m für alle Klassen inaktiv (kleinste Klasse
+centipede 0,34 m → ~15 px Quad >> 3 px Floor).
+
+Keine Höhen-Änderung nötig: keine Klasse außerhalb des proportionalen Bandes.
