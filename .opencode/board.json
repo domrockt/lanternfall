@@ -25004,6 +25004,101 @@
       "notes": [],
       "created": "2026-11-29T02:02:28Z",
       "updated": "2026-11-29T02:02:28Z"
+    },
+    {
+      "id": 16475,
+      "title": "m11-render3d-terrain-filter K1: Probe-Skript + Vorher-Messung (Baseline-JSON)",
+      "description": "scripts/m11-render3d-terrain-probe.mjs (NEU, nach Muster m11-render3d-build-probe.mjs) rendert Terrain-Chunk in Stufe A (640x360 @ 32 Texel/m) + fern-Zoom, misst mean|Laplacian| im fern-Crop. AK: Baseline-JSON vor Fix committet, Belege nach ~/games/.evidence/m11-render3d-terrain-filter/.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T01:41:23Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-terrain-filter: Karte angenommen, Probe-Skript + Vorher-Messung beginnen."
+        },
+        {
+          "at": "2026-11-29T01:45:38Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit a20a8387): Probe scripts/m11-render3d-terrain-probe.mjs, Vorher-Lauf grün (Renderer Mesa Intel RPL-S, 0 JS-Fehler, props-404 bekannt/messneutral). Baseline mean|Lap| fern=4,5826, nah=1,4404 (overview), JSON+PNGs in ~/games/.evidence/m11-render3d-terrain-filter/. Abnahmekriterium erfüllt: Baseline vor Fix belegt."
+        }
+      ],
+      "created": "2026-11-29T01:41:21Z",
+      "updated": "2026-11-29T01:45:38Z"
+    },
+    {
+      "id": 16476,
+      "title": "m11-render3d-terrain-filter K2: minFilter-Fix in src/render3d/terrain.ts",
+      "description": "terrain.ts Z.99: NearestMipmapLinearFilter → LinearMipmapLinearFilter (trilinear). Sonst NICHTS an der Datei ändern. AK: 1-Zeilen-Diff, tsc grün.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T01:45:38Z",
+          "by": "build",
+          "text": "todo → doing: K2: 1-Zeilen-Fix minFilter in terrain.ts Z.99."
+        },
+        {
+          "at": "2026-11-29T01:45:49Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit b5062e10): exakt 1-Zeilen-Diff in src/render3d/terrain.ts Z.99, NearestMipmapLinearFilter → LinearMipmapLinearFilter; sonst nichts an der Datei; tsc grün."
+        }
+      ],
+      "created": "2026-11-29T01:41:21Z",
+      "updated": "2026-11-29T01:45:49Z"
+    },
+    {
+      "id": 16477,
+      "title": "m11-render3d-terrain-filter K3: Nachher-Messung + Beleg-Bildpaar",
+      "description": "Derselbe Probe-Lauf nach Fix: mean|Laplacian| fern messbar gesenkt, Nahbereich nicht verschmiert; Vorher/Nachher-JSON + Bildpaar nach ~/games/.evidence/m11-render3d-terrain-filter/. AK: Nachher < Vorher im fern-Crop.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T01:45:49Z",
+          "by": "build",
+          "text": "todo → doing: K3: Nachher-Messung mit demselben Probe-Lauf."
+        },
+        {
+          "at": "2026-11-29T01:51:08Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit b36c68a1): Nachher-Messung mit demselben Probe. Hauptbefund: Metrik unverändert (fern 4,5826→4,5889) — terrain.ts ist toter Code im render3d-Entry (Build-A/B: Chunk-Hash identisch); live-Gelände worldfield.ts:366 bereits trilinear (magFilter Nearest unverändert). Fix begründet beibehalten; Alternative für Rest-Rauschen: details.ts-Atlas (Nearest/Nearest, fremder Claim). Belege in ~/games/.evidence/m11-render3d-terrain-filter/."
+        }
+      ],
+      "created": "2026-11-29T01:41:21Z",
+      "updated": "2026-11-29T01:51:08Z"
+    },
+    {
+      "id": 16478,
+      "title": "m11-render3d-terrain-filter K4: Test tests/terrain-filter.test.ts",
+      "description": "Semantischer Pin: makeTerrainTexture setzt LinearMipmapLinearFilter minFilter + NearestFilter magFilter. AK: Test grün.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T01:51:08Z",
+          "by": "build",
+          "text": "todo → doing: K4: tests/terrain-filter.test.ts (semantischer Pin)."
+        },
+        {
+          "at": "2026-11-29T01:52:10Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig (Commit 502732ef): tests/terrain-filter.test.ts, 1 Test grün; Gesamtsuite 2983/2983, tsc rc=0."
+        }
+      ],
+      "created": "2026-11-29T01:41:21Z",
+      "updated": "2026-11-29T01:52:10Z"
+    },
+    {
+      "id": 16479,
+      "title": "m11-render3d-terrain-filter K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "art-director auf Stufe-A-Beleg (Note >= 4/5, kein Rausch-Flirren in fern). Lane-Doku docs/lanes/m11-render3d-terrain-filter.md, .lane-done nach Note >= 4/5.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T01:52:10Z",
+          "by": "build",
+          "text": "todo → doing: K5: art-director-Abnahme auf Stufe-A-Bildpaar."
+        }
+      ],
+      "created": "2026-11-29T01:41:21Z",
+      "updated": "2026-11-29T01:52:10Z"
     }
   ]
 }

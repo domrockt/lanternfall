@@ -95,10 +95,26 @@ Semantischer Pin: `makeGroundTexture` (indirekt über `new TerrainRing()` mit
 Canvas-Stub) setzt `minFilter = LinearMipmapLinearFilter`, `magFilter =
 NearestFilter` (unverändert) und `generateMipmaps = true`. Kein Snapshot-Test.
 
-## K5 — Abnahme + Abschluss
+## K5 — Abnahme + Abschluss (art-director, 2026-11-29)
 
-art-director auf dem Stufe-A-Bildpaar (game-Kamera, fern-Crop 3× nearest) —
-Urteil + Note hier ergänzt, `.lane-done` erst nach Note ≥ 4/5.
+art-director-Abnahme auf dem Stufe-A-Beleg (Buffer 640×360, 1:1-Pixel, game/
+fern/nah + 5–6× nearest Horizont-/Nah-Crops): **PASS — Note 4** (Schwelle ≥ 4
+erreicht). Belegpfade wie oben; vom art-director erzeugte Zoom-Crops:
+`~/tmp/m11-render3d-terrain-filter/horizon-zoom-6x.png`, `nah-zoom-5x.png`.
+
+- Kein blockiges Minification-Rauschen/Flirren im fern (Horizont ~1 Texel/px:
+  feines Korn, keine Texel-Cluster/Schachbrett/Funkel-Pixel; overview fern:
+  ruhig, keine Raster-Artefakte).
+- Nahbereich pixelig-korrekt: Texel hart getrennt, sauberes Pixel-Grid —
+  `magFilter = NearestFilter` wirkt unverändert.
+- Vorher/Nachher visuell identisch (MD5-Differenz nur aus Sim-Nichtdeterminismus
+  der bewegten Einheiten) — deckt sich mit dem K3-Hauptbefund; Abnahme gilt dem
+  Ist-Zustand, und der ist sauber.
+- Abzüge (nicht blockierend): Fernfeld wirkt trilinear etwas weich (Geschmacks-
+  punkt „nearest-mip wäre stilreiner“); temporales Flirren bei Kamerafahrt ist
+  im statischen Beleg nicht beweisbar (GIF wäre der stärkere Beleg).
+
+Damit Lane abgeschlossen: `.lane-done` gesetzt.
 
 ## Abweichungen & offene Punkte
 
