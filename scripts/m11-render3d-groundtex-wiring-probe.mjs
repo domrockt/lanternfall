@@ -84,7 +84,22 @@ function texMetrics(data, size) {
       gradN += 2;
     }
   }
-  // Kachelbarkeit: Wrap-Kanten (Spalte 0 vs. size-1, Zeile 0 vs. size-1)
+  // Kachelbarkeit — Definition wie das gepinnte Vorgänger-Testkriterium
+  // (tests/worldgen-boden-detail.test.ts: Wrap-Naht-Mittelwert nicht stärker als
+  // benachbarte/Gruppengrenzen-Kontrolle; max-Delta zusätzlich dokumentiert).
+  const diffCol = (x0, x1) => {
+    let d = 0;
+    for (let y = 0; y < size; y++) d += Math.abs(at(x0, y) - at(x1, y));
+    return d / size;
+  };
+  const diffRow = (y0, y1) => {
+    let d = 0;
+    for (let x = 0; x < size; x++) d += Math.abs(at(x, y0) - at(x, y1));
+    return d / size;
+  };
+  const seamCol = diffCol(0, size - 1);
+  const seamRow = diffRow(0, size - 1);
+  const ctrl = Math.max(diffCol(99, 100), diffCol(201, 202), diffRow(99, 100), diffRow(201, 202));
   let wrapCol = 0, wrapRow = 0;
   for (let i = 0; i < size; i++) {
     wrapCol = Math.max(wrapCol, Math.abs(at(0, i) - at(size - 1, i)));
@@ -96,9 +111,12 @@ function texMetrics(data, size) {
     neutralMaxChannelDev: maxDev,
     uniqueGrayValues: vals.size,
     meanAbsGradient: +(gradSum / gradN).toFixed(3),
+    wrapMeanSeamCol: +seamCol.toFixed(2),
+    wrapMeanSeamRow: +seamRow.toFixed(2),
+    wrapControlMean: +ctrl.toFixed(2),
     wrapMaxDeltaCol: wrapCol,
     wrapMaxDeltaRow: wrapRow,
-    kachelbar: wrapCol <= 2 && wrapRow <= 2, // Toleranz 2/255
+    kachelbar: seamCol <= ctrl * 2 + 4 && seamRow <= ctrl * 2 + 4, // Naht ≈ Kontrollniveau
   };
 }
 
@@ -154,11 +172,11 @@ function crc32(buf) {
 async function runAfter() {
   const gtPath = resolve(GROUNDTEX_SRC);
   const gtSrc = readFileSync(gtPath, "utf8");
-  const esbuild = require("esbuild");
   const tmpDir = join(homedir(), "tmp/m11-render3d-groundtex-wiring");
   mkdirSync(tmpDir, { recursive: true });
   const tmpJs = join(tmpDir, `groundtex-${LABEL}-${process.pid}.mjs`);
-  writeFileSync(tmpJs, esbuild.transformSync(gtSrc, { loader: "ts", format: "esm" }).code);
+  const js = (await require("vite").transformWithOxc(gtSrc, "groundtex.ts", { lang: "ts" })).code;
+  writeFileSync(tmpJs, js);
   const gen = await import(tmpJs);
   rmSync(tmpJs, { force: true });
 

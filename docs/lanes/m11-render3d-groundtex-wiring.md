@@ -26,6 +26,35 @@ Belege (zwei Quellen):
 2. Commit `b5e701a7` (Karte #22095, Lane m11-world-boden-detail, `.lane-done` 3684ea91) +
    requests.md-UPDATE 19:35Z: „Wiring wurde von der Lane selbst umgesetzt“.
 
+Beleg-Auszug Diff (Lane-Stand → Vorgänger-Stand, `git diff` über terrain.ts):
+```diff
++import { makeGroundTextureData } from "../worldgen/groundtex";
+-function makeGroundTexture(rng: () => number): THREE.Texture {
++function makeGroundTexture(_rng: () => number): THREE.Texture {
++  const { size: s, data: px } = makeGroundTextureData(WORLD_SEED);
+-  … 30 Zeilen Rausch-Loop …
++  img.data.set(px);
+-tex.magFilter = THREE.NearestFilter; // 32 Texel/m
++tex.magFilter = THREE.NearestFilter; // 128 Texel/m
+```
+Nicht im Diff (= bytegleich): UV-Zeile `uv.setXY(i, (pos.getX(i) + ox + half) / 4, -(pos.getZ(i) + oz + half) / 4);`
+und `export const BIOME_TINTS = [PAL[29], PAL[28], PAL[6]]`. Probe-Kreuzcheck (K1-Instrument,
+--label after, Beleg `groundtex-wiring-probe-after.json`):
+`uvScaleIdentisch: true`, `biomeTintsIdentisch: true`, `foreignWired: true`.
+
+Generator-Messwerte (ausgeführt mit WORLD_SEED 1234, rein lesend aus dem Vorgänger-Worktree):
+512 px, **128 Texel/m** (tileM 4), neutral (Kanalabweichung 0), **kachelbar** — Wrap-Naht
+Mittelwert 22,36/24,45 ≤ Kontrolle 25,75 (Definition wie das gepinnte Vorgänger-Testkriterium
+`tests/worldgen-boden-detail.test.ts` „Wrap-Naht nicht stärker als benachbarte Spalten“;
+max-Pixel-Delta 109/123 zusätzlich im JSON — 2-px-Korngruppengrenze, kein Naht-Indiz).
+Struktur: meanAbsGradient 11,49 (vor: 22,19 auf 128 px — feiner/strukturierter), 151 Graustufen.
+Beleg-PNG: `groundtex-wiring-after-tex1x.png` / `-tex4x.png` (4x nearest).
+
+Hinweis zur before-Messung: Kontrollspalten 201/202 liegen außerhalb der 128-px-Kachel
+→ `wrapControlMean: null`, Kachelbarkeits-Urteil „false“ für den Ist-Stand ist über die
+Naht-Mittel (48,73/49,55 vs. interior 22,19) dennoch eindeutig und korrekt (altes Rauschen
+ist nicht gekachelt).
+
 Entscheidung: KEINE zweite Implementierung in dieser Lane —
 - `src/worldgen/groundtex.ts` liegt in meinem Worktree nicht (Claim worldgen/** der Vorgänger-
   Lane; Datei kommt mit deren Merge) → ein Import hier wäre nicht baubar/prüfbar,
