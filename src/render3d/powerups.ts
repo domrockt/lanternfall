@@ -274,7 +274,8 @@ function drawHourglass(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): voi
   P(ctx, ox, 7, 10, sand); // Sandstrom
 }
 
-/** Aufnahme-Ring (K4, Zelle 6): 1-px-Ring outline, candleWhite. */
+/** Aufnahme-Ring (K4, Zelle 6): 1-px-Ring, gepunktet (40 Samples je Winkel —
+ * sichtbare Lücken sind Atlas-Design, art-director K4 bestätigt). */
 function drawRing(ctx: CanvasRenderingContext2D, ox: number): void {
   const r = 7.5;
   const cy = 15.5;
@@ -357,7 +358,9 @@ void main() {
   float light = 0.8 + lantern;
   light = floor(light * 3.0 + 0.5) / 3.0;
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
-  // Pop-Ring leuchtet (emissive, K4): candleWhite ungedimmt.
+  // Pop-Ring leuchtet (emissive, K4): candleWhite-Basis ungedimmt vom Toon-
+  // Licht (min. 0.9); Gamma+Tint verschieben den Renderton leicht warm —
+  // art-director K4: dokumentiert, nicht abnahmehemmend.
   if (cell > ${POWERUP_CELL_RING}.5) light = max(light, 0.9);
   light *= mix(0.66, 1.0, instAlpha); // Pop-Verlöschen: 3 Stufen über instAlpha
   gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0);

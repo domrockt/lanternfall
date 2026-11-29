@@ -52,3 +52,76 @@ sogar Backface-culled (der Layer ist bisher probe-only, main.ts-Wiring steht
 noch aus — dort würde das als „unsichtbare Powerups" auffallen). → Der Fix
 (K2) richtet ALLE aktiven Instanzen des Layers quaternion-basiert zur Kamera;
 keine Gruppensonderbehandlung nötig.
+
+## K2 — Fix: quaternion-basiertes Kamera-Facing (#20392)
+
+`src/render3d/powerups.ts`, `render(playerXM, playerZM, lantern, time,
+camera?)`: optionaler Kamera-Parameter. Ist eine Kamera übergeben, wird JE
+Frame EINMAL `faceQ.copy(camera.quaternion)` gesetzt (Scratch, keine
+Allokation im Hot Path) und für ALLE aktiven Instanzen (Slots + Pops) in
+`mat4.compose(pos, face, scale)` genutzt — Instanz-Quaternion =
+Kamera-Quaternion ⇒ Plane-Normale (lokal +z) zeigt entgegen der Blickrichtung
+der Kamera, das Billboard steht aus JEDEM Kamerawinkel frontal. Ohne Kamera-
+Arg (Legacy-Aufrufe) bleibt der alte Stand bitgleich (14/14 Bestandstests,
+tsc grün). Positionen sind von der Rotation unberührt (compose-Semantik).
+
+Nur src/render3d/powerups.ts geändert; pickups.ts (derselbe Defekt-Klassentyp,
+Gems/Herzen) ist fremder Claim — nicht angefasst, als Bedarf dokumentiert.
+
+## K3 — Test: tests/render3d-powerups-popring.test.ts (#20393)
+
+9 Tests: Orientierungs-Invariante (Ring UND Slot: |dot(Instanz-Normale,
+Kamera-Blickrichtung)| >= 0.999 für 3 Kamerawinkel — frontal +z, 45°-Diagonal,
+90° seitlich +x), Legacy-Pin (ohne Kamera-Arg Normale +z), Positions-Pins
+(Orbit-Mathematik + Pop-Spawnpunkt bitgleich, auch mit Kamera), Park-Pin und
+Bestands-Konstanten (Kapazitäten 6/8/14, Orbit 1.1 m / 0.5 rad/s, Pop
+0.4 s / 0.9 m). 9/9 grün.
+
+## K4 — Probe nachher + Abnahme (#20394)
+
+Probe (dasselbe Skript, Modus `after`, KEIN Skript-Edit nach dem Bau),
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`:
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Ring-Höhe frontal (px) | 83 | 83 |
+| Ring-Höhe 90° seitlich (px) | **0** | **83** |
+| Seitenhöhe/Frontalhöhe | 0 % | **100 %** (Tor: >= 80 %) |
+| Ring-Pixel | 1067 | 1067 (identisch — perfekt frontal) |
+
+Tore after: alle PASS (Renderer gültig, 0 JS-Fehler, Ring allein im Bild,
+frontal sichtbar, Seitenverhältnis 100 %). Belege:
+`~/games/.evidence/m11-render3d-powerups-popring/` (probe-before.json,
+probe-after.json, popring-*-frontal/seitlich.png).
+
+Abnahme-Shots (git): `shots/abnahme/m11-powerups-popring-frontal.png` +
+`shots/abnahme/m11-powerups-popring-seitlich.png`.
+
+### art-director-Urteil — PASS (Gesamt ≈ 4,5)
+
+Lesbarkeit klein auf dunklem Grund 5 · Palette/Pixeldisziplin 4 · Ringform
+kreisrund 4 · Winkel-Gleichheit 5 (Shots byte-identisch bei echt verfahrenem
+Kamera-Rig; vorher 0 px → nachher 83 px). „Kein muss neu."
+
+Nachbesserungen (nicht abnahmehemmend) — umgesetzt im K4-Commit:
+1. Probe-Shots ohne 8-px-weißen Rahmen (probe.html: body margin 0,
+   Seiten-Background #0a0e16) — Shots neu erzeugt, Ratio unverändert 100 %.
+2. Shader-Kommentar „candleWhite ungedimmt" präzisiert (Gamma+Tint
+   verschieben den Renderton leicht warm — dokumentiert, kein Verhalten-Change).
+3. drawRing-Kommentar auf „gepunktet" korrigiert (40 Samples auf ~47 px
+   Umfang; Lücken sind Atlas-Design, kein Render-Defekt).
+
+## Lane-Bilanz
+
+- 4 Karten (#20391–#20394), je ein Commit; Tests: 9 eigene
+  (tests/render3d-powerups-popring.test.ts) + 14 Bestand
+  (tests/render3d-powerups.test.ts) grün; `npm test` 356 Dateien /
+  3791 Tests grün; `npm run build` grün (rc=0).
+- Zielkern-Beitrag: Aufnahme-Pop-Ring und Powerup-Billboards stehen aus jedem
+  Kamerawinkel frontal zur Kamera (vorher: seitlich komplett unsichtbar,
+  Seitenhöhe 0 px). Offener Punkt aus m11-render3d-powerups-bind.md damit
+  geschlossen — der dort genannte „Boden-Ribbon" bleibt als Alternative
+  notiert, ist durch das Kamera-Facing aber nicht mehr nötig.
+- Folgebedarf (fremde Claims, nicht angefasst): pickups.ts (Gems/Herzen,
+  identischer Defekt-Typ) und main.ts-Wiring sollte beim Anbinden der
+  PowerupsLayer render(..., camera) übergeben.

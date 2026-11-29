@@ -177,7 +177,7 @@ try {
   const { rolldown } = await import("rolldown");
   const bundleOut = await rolldown({ input: entry });
   await bundleOut.write({ dir: TMP, format: "esm", entryFileNames: "probe-bundle.js" });
-  writeFileSync(join(TMP, "probe.html"), `<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module" src="./probe-bundle.js"></script></body></html>\n`);
+  writeFileSync(join(TMP, "probe.html"), `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#0a0e16}</style></head><body><script type="module" src="./probe-bundle.js"></script></body></html>\n`);
 } catch (err) {
   console.error("FEHLER: rolldown-Bundle fehlgeschlagen:", err);
   process.exit(1);
