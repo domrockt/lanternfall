@@ -88,7 +88,7 @@ void main() {
   float dist = length(iPos.xyz - uCamPos);
   w *= 1.0 - clamp((dist - 30.0) / 60.0, 0.0, 0.6); // Distanz-Ausblendung
   vec3 base = iPos.xyz;
-  float cx = position.x * 2.0; // Quad-Corner −1..1
+  float cx = position.x; // Quad-Corner −0.5..0.5 (wie Preview aCorner.x)
   vec3 p;
   if (uFlat > 0.5) {
     float c = cos(iMeta.z), sn = sin(iMeta.z);

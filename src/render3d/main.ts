@@ -19,7 +19,7 @@ import { createMockEnemies, advanceMockSim } from "./mockSim";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { BillboardLayer } from "./billboards";
-import { WorldField, cellAt, findShore, findWalkableAnchor, heightNearest } from "./worldfield";
+import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
 
@@ -47,16 +47,26 @@ const RES_STAGE: ResStage = resolveResStage();
 const LOW_RES_W = RES_STAGES[RES_STAGE].w;
 const LOW_RES_H = RES_STAGES[RES_STAGE].h;
 const FOV = 25; // Leitfaden §5.3: 22–28°
-const TILT_DEG = 50; // ~50° über dem Boden
-const CAM_DIST = 14;
 
-/** Kamera-Vorschläge für die Sicht-Belege (relativ zum Spieler). */
-type CamName = "game" | "close" | "overview" | "shore";
-const CAM_SETUP: Record<CamName, { dist: number; tiltDeg: number; fov: number; lift: number }> = {
+/** Kamera-Vorschläge für die Sicht-Belege. overview/close/shore/ground sind die
+ * Referenz-Kameras aus m11-world-ground-mood (preview.ts CAMERAS) — direkter
+ * Vergleich mit den Abnahme-Shots der Welt-Lane. game = Spiel-Kamera (Spieler). */
+type CamName = "game" | "closeup" | "overview" | "shore" | "ground";
+interface CamSpec {
+  /** Welt-feste Kamera (eye/target) ODER Spieler-relativ (dist/tilt/fov/lift). */
+  eye?: [number, number, number];
+  target?: [number, number, number];
+  dist?: number;
+  tiltDeg?: number;
+  fov: number;
+  lift?: number;
+}
+const CAM_SETUP: Record<CamName, CamSpec> = {
   game: { dist: 14, tiltDeg: 50, fov: 25, lift: 0.6 },
-  close: { dist: 8.5, tiltDeg: 40, fov: 25, lift: 0.8 },
-  overview: { dist: 34, tiltDeg: 52, fov: 25, lift: 0.6 },
-  shore: { dist: 20, tiltDeg: 26, fov: 25, lift: 0.6 },
+  closeup: { dist: 7.5, tiltDeg: 36, fov: 25, lift: 0.8 },
+  overview: { eye: [126, 92, 134], target: [48, 0, 48], fov: 26 },
+  shore: { eye: [26.9, 26, 81.6], target: [32.6, 0, 57.6], fov: 26 },
+  ground: { eye: [40.3, 3.2, 49.9], target: [52.8, 0.6, 57.6], fov: 26 },
 };
 
 function boot(): void {
@@ -87,7 +97,7 @@ function boot(): void {
 
   // Weltfeld + Details + Requisiten (K1): Weltraum [0,96)², Anker auf begehbarem Boden.
   const anchor = findWalkableAnchor();
-  const world = new WorldField();
+  const world = new WorldField(dbg);
   scene.add(world.group);
   if (dbg === "nowater") world.group.children[1].visible = false;
   if (dbg === "noterrain") world.group.children[0].visible = false;
@@ -120,19 +130,11 @@ function boot(): void {
   scene.add(props.group);
   const billboards = new BillboardLayer(sim, scene);
 
-  // Kamera am Texelraster (§5.3): Welt-meter-pro-Low-Res-Texel am Zielpunkt.
-  const texelWorld = (2 * CAM_DIST * Math.tan((25 * Math.PI) / 360)) / LOW_RES_H;
-  function snap(v: number): number {
-    return Math.round(v / texelWorld) * texelWorld;
-  }
-
-  // Sicht-Beleg-Steuerung (K2): Kameramodus + Spielerpose/Spaziergang.
+  const status = document.getElementById("lf3d-status");
   let camName: CamName = "game";
   let pose: { x: number; z: number } | null = null;
   let walk: { t0: number; seconds: number } | null = null;
   const WALK_LEG_M = 5;
-
-  const status = document.getElementById("lf3d-status");
 
   // Debug/Probe-Schalter (Spike): ?post=0 überspringt die Post-Pipeline.
   const usePost = q.get("post") !== "0";
@@ -178,40 +180,25 @@ function boot(): void {
     lights.update(sim.playerX, sim.playerZ, tSec);
     billboards.update(sim, lights.lantern.position, tSec);
 
-    // Kamera: Zielpunkt auf Geländehöhe, Position am Texelraster eingerastet.
+    // Kamera: Spieler-relativ (game/closeup, am Texelraster eingerastet) oder
+    // Welt-feste Referenz-Kamera (overview/shore/ground).
     const setup = CAM_SETUP[camName];
-    const groundY = heightNearest(sim.playerX, sim.playerZ);
-    const tx = snap(sim.playerX);
-    const tz = snap(sim.playerZ);
-    const texel = (2 * setup.dist * Math.tan((setup.fov * Math.PI) / 360)) / LOW_RES_H;
-    const sx = Math.round(sim.playerX / texel) * texel;
-    const sz = Math.round(sim.playerZ / texel) * texel;
-    if (camName === "shore") {
-      const shore = findShore(sim.playerX, sim.playerZ);
-      const dirX = shore.x - sim.playerX;
-      const dirZ = shore.z - sim.playerZ;
-      const len = Math.hypot(dirX, dirZ) || 1;
-      // Kamera hinter dem Spieler, Ufer im Blick; flacher Tilt zeigt Wasser + Horizont.
-      const tilt = (setup.tiltDeg * Math.PI) / 180;
-      const dist = setup.dist;
-      camera.position.set(
-        sx - (dirX / len) * dist,
-        groundY + Math.sin(tilt) * dist,
-        sz - (dirZ / len) * dist,
-      );
+    if (setup.eye && setup.target) {
       camera.fov = setup.fov;
       camera.updateProjectionMatrix();
-      camera.lookAt(shore.x, 0.4, shore.z);
+      camera.position.set(...setup.eye);
+      camera.lookAt(...setup.target);
     } else {
-      const tilt = (setup.tiltDeg * Math.PI) / 180;
-      camera.position.set(
-        sx,
-        groundY + Math.sin(tilt) * setup.dist,
-        sz - Math.cos(tilt) * setup.dist,
-      );
+      const groundY = heightNearest(sim.playerX, sim.playerZ);
+      const tilt = ((setup.tiltDeg ?? 50) * Math.PI) / 180;
+      const dist = setup.dist ?? 14;
+      const texel = (2 * dist * Math.tan((setup.fov * Math.PI) / 360)) / LOW_RES_H;
+      const sx = Math.round(sim.playerX / texel) * texel;
+      const sz = Math.round(sim.playerZ / texel) * texel;
+      camera.position.set(sx, groundY + Math.sin(tilt) * dist, sz - Math.cos(tilt) * dist);
       camera.fov = setup.fov;
       camera.updateProjectionMatrix();
-      camera.lookAt(tx, groundY + setup.lift, tz);
+      camera.lookAt(sx, groundY + (setup.lift ?? 0.6), sz);
     }
 
     world.update(camera.position, lights.lantern.position, tSec);

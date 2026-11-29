@@ -106,16 +106,17 @@ async function main() {
     log(`Shot: ${file}`);
   };
 
-  // Übersicht (hoch über dem Spieler)
+  // Übersicht = Referenz-Kamera aus m11-world-ground-mood (Vergleichsfähig)
   await takeShot("overview", "overview", null);
-  // Nahaufnahme Spieler + Requisiten (an einer Baum-Instanz)
+  // Nahaufnahme Spieler + Requisiten (Spieler neben einer Baum-Instanz)
   const tree = props.samples.find((s) => s.name === "moor-baum-totholz");
   const lantern = props.samples.find((s) => s.name === "moor-laternenpfahl");
   const near = tree ?? lantern ?? { x: 0, z: 0 };
-  await takeShot("close", "close", [near.x + 2.6, near.z + 2.2]);
-  // Ufer (flache Kamera Richtung Wasser, Schilf + Schaumkante)
+  await takeShot("closeup", "closeup", [near.x + 2.4, near.z + 1.8]);
+  // Ufer = Referenz-Kamera (Wasser, Schaumkante, Schilf)
   await takeShot("shore", "shore", null);
-  // Zusätzlich: Spielnähe (game cam) als Referenz für Dom-Sicht
+  // Spiel-Kamera (Nahaufnahme Bodennähe, Referenz ground-cam der Welt-Lane)
+  await takeShot("ground", "ground", null);
   await takeShot("game", "game", null);
 
   const jsMs = await page.evaluate(() => window.__lf3d.jsMs());

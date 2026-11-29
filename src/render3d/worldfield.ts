@@ -185,6 +185,7 @@ varying vec4 vW0;
 varying vec2 vW1;
 varying float vTint;
 uniform sampler2DArray uGround;
+uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
 ${TOON_HEAD}
 void main() {
   vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m
@@ -195,6 +196,8 @@ void main() {
     texture(uGround, vec3(uv, 3.0)).rgb * vW0.w +
     texture(uGround, vec3(uv, 4.0)).rgb * vW1.x +
     texture(uGround, vec3(uv, 5.0)).rgb * vW1.y;
+  if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
+  if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
   albedo *= 1.0 - wet;
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
@@ -373,7 +376,7 @@ export class WorldField {
   readonly mood: MoodUniforms;
   readonly heightTex: THREE.DataTexture;
 
-  constructor() {
+  constructor(dbg?: string | null) {
     this.mood = makeMoodUniforms();
     const groundTex = buildGroundArrayTexture();
     this.heightTex = buildHeightTexture();
@@ -383,6 +386,7 @@ export class WorldField {
       fragmentShader: TERRAIN_FRAG,
       uniforms: {
         uGround: { value: groundTex },
+        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : 0 },
         ...this.mood,
       },
     });
