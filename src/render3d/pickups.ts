@@ -1,0 +1,465 @@
+/**
+ * Lane m11-render3d-pickups-gems-bind (K2/K3/K4): Pickup-Layer — Gem-XP +
+ * Lanternen-Herz als instanzierte Billboard-Ebene an der ECHTEN Sim.
+ *
+ * Bindung (Befund K1, docs/lanes/m11-render3d-pickups-gems-bind.md):
+ * - SimView exponiert KEINE Pickups; der komplette Drop-/Merge-/Magnet-/
+ *   Sammel-Kern liegt aber als Export vor: `GemDirectorSoA` + `step` +
+ *   `gemSizesForDeath` (src/sim/systems-chest.ts, op-für-op zum v1
+ *   PickupSystem). Diese Ebene BESITZT eine eigene Director-Instanz und
+ *   spielt damit den echten Sim-Kern — keine duplizierte Semantik.
+ * - Todes-Feed über den bestehenden Ereignisvertrag: DEATH-Ereignisse aus
+ *   einem `SimEventRing` (src/sim/events.ts, Produzent: SimEventsBridge)
+ *   werden in Drops an der Todesposition übersetzt (Muster simSource.ts:
+ *   Mirror renderer-seitig, kein Claim-Zugriff auf src/sim/**).
+ * - Magnet/Sammel-Verhalten kommt kostenlos aus dem Sim-Kern: `step` wird je
+ *   Sim-Tick mit der ECHTEN Spielerposition (Meter → v1-Pixel) und dem
+ *   v1-Pickup-Radius aufgerufen — Annäherung, Sammlung und Verschwinden sind
+ *   bitgleich zur Referenz (Test: tests/render3d-pickups-bind.test.ts).
+ * - Keine Leichen-Instanzen: ungenutzte Slots werden wie im Sim-Bind-Muster
+ *   geparkt (PARK_M weit außerhalb des Felds) und `mesh.count` = aktive
+ *   Pickups (Fix-Muster aus billboards.ts K2, hier von Anfang an korrekt).
+ *
+ * Rezept-Bindung: assets/recipes/pickups/gem-xp.json (Stufen klein/medium/
+ * large, scaleM 0.78/1.0/1.45) + lantern-heart.json (heightM 0.6) — ?raw wie
+ * in billboards.ts. Sprite-Farben ausschließlich Palette (src/palette.ts),
+ * 32 Texel/m → Zellen 32² (0.55 m · 1.45 ≈ 25 Texel Körperhöhe).
+ *
+ * Interimslösung (dokumentiert): der prozedurale 8-Richtungs-Spin der Rezepte
+ * wird noch NICHT gebacken — der Octahedron/Herz-Umriss ist über alle
+ * Richtungen stabil, daher rendert die Ebene eine Zelle je Stufe + Bob
+ * (bodyBobM, 8 Frames à 8 fps aus dem Rezept). Spin-UVs folgen mit dem
+ * gebackenen Pickup-Sheet (m11-port-handbook).
+ *
+ * Diese Datei importiert NIE phaser (Render-Ebene wie billboards.ts).
+ */
+import * as THREE from "three";
+import {
+  GemDirectorSoA,
+  GemSim,
+  MAX_VISIBLE_GEMS,
+  gemSizesForDeath,
+  GEM_COLLECT_DIST_PX,
+  type GemSize,
+} from "../sim/systems-chest";
+import { SIM_EVENT, type SimEventRing } from "../sim/events";
+import { SeededRng } from "../logic/rng";
+import { PLAYER_BASE_PICKUP_RADIUS } from "../config";
+import { mToPx, pxToM } from "../sim/units";
+import { heightNearest } from "./worldfield";
+import { C, css } from "../palette";
+
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import gemRecipeRaw from "../../assets/recipes/pickups/gem-xp.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import heartRecipeRaw from "../../assets/recipes/pickups/lantern-heart.json?raw";
+
+/** Rezept-Skalen (gem-xp.json stages: small/medium/large). */
+const GEM_RECIPE = JSON.parse(gemRecipeRaw) as {
+  stages: { id: string; scaleM: number }[];
+  animation: { bodyBobM: number[]; fps: number; hoverBaseM: number };
+};
+const HEART_RECIPE = JSON.parse(heartRecipeRaw) as {
+  heightM: number;
+  animation: { bodyBobM: number[]; fps: number; hoverBaseM: number };
+};
+
+/** Instanz-Kapazität: der Sim-Kern verwaltet nie mehr als MAX_VISIBLE_GEMS. */
+export const PICKUP_INSTANCE_CAPACITY = MAX_VISIBLE_GEMS;
+
+/** Fixer Seed der Pickup-Bindung (Determinismus-Tor, Test + Probe). */
+export const PICKUP_BIND_SEED = 0x67e11;
+
+/** Park-Position (Meter) für ungenutzte Slots — Muster simSource.ts. */
+export const PARK_M = -1000;
+
+/** Atlas-Zellen: 1 Reihe, 4 Zellen (klein/medium/large/Herz), je 32². */
+export const PICKUP_CELL = 32;
+export const PICKUP_CELLS = 4;
+
+/** Atlas-Zelle je Pickup (Index = Reihenfolge im Atlas). */
+export const PICKUP_CELL_GEM: Record<GemSize, number> = { small: 0, medium: 1, large: 2 };
+export const PICKUP_CELL_HEART = 3;
+
+/** Welthöhe (Meter) je Atlas-Zelle — Rezept heightM · scaleM. */
+const GEM_HEIGHT_M = GEM_RECIPE.stages.map((s) => 0.55 * s.scaleM); // 0.429 / 0.55 / 0.7975
+/**
+ * Herz: Rezept heightM 0.6, renderseitig auf 0.9 angehoben (art-director
+ * Muss, Runde 2: Herz muss im Chaos-Feld 1,5× das große Gem erreichen bzw.
+ * vom karmesinen Gem trennbar sein — Abweichung dokumentiert, Rezept-Anpassung
+ * als Bedarf bei m11-pickups-recipes gemeldet).
+ */
+const HEART_HEIGHT_M = 0.9;
+export function pickupHeightM(cell: number): number {
+  return cell <= PICKUP_CELL_GEM.large ? GEM_HEIGHT_M[cell] : HEART_HEIGHT_M;
+}
+
+/** Herz-Pickup (einfacher Zustand — v1: kein Magnet, Aufsammeln auf Distanz). */
+export interface HeartSim {
+  x: number;
+  y: number;
+  age: number;
+}
+
+// ── Sprite-Atlas (prozedural, Palette) ─────────────────────────────────────
+
+/**
+ * Pixel-Kurve einer Octahedron-Silhouette (Rezept „octahedron“: Doppel-
+ * Pyramide) als Zeilenbreiten — 11 Texel Körperhöhe (0.34 m · 32 Texel/m).
+ * 3 Toon-Stufen: linke Facette hell, Körper, untere Spitze Schatten.
+ */
+function drawGem(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  body: number,
+  light: number,
+  shade: number,
+  sparkle: number,
+): void {
+  const P = (x: number, y: number, c: number) => {
+    ctx.fillStyle = css(c);
+    ctx.fillRect(ox + x, y, 1, 1);
+  };
+  // Breitenprofil der Doppel-Pyramide (y 0..10, Mitte y=5, Spitzen 1 px).
+  const widths = [1, 3, 5, 7, 9, 11, 9, 7, 5, 3, 1];
+  const top = 8; // Körper beginnt unter dem Sparkle-Freiraum (Zelle 32²)
+  for (let y = 0; y < widths.length; y++) {
+    const w = widths[y];
+    const x0 = Math.floor((16 - w) / 2);
+    const mid = y <= 5;
+    for (let x = 0; x < w; x++) {
+      // Toon 3 Stufen: obere linke Hälfte hell, unterer rechter Keil Schatten,
+      // untere Spitze dunkel — kleine Stufe liest sich so dreistufig, nicht flach.
+      let c = body;
+      if (mid && x < w * 0.4) c = light;
+      if (!mid && x >= w * 0.45) c = shade;
+      if (y >= widths.length - 3 && x >= w * 0.2) c = shade;
+      if (y === widths.length - 1) c = shade;
+      P(x0 + x, top + y, c);
+    }
+  }
+  // Sparkle (emissive Sliver on the front, Rezept Muss): GENAU 1 px nahe der
+  // Achse; Blinken steuert der Shader (uTime, ~30 % duty, phase-versetzt).
+  P(8, 5, sparkle);
+}
+
+/** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
+function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
+  const body = C.crimson; // Herz-Körper (Mittelstufe)
+  const hot = C.hotRed; // heisse Kante/Highlight
+  const mid = C.emberOrange; // Mittelrot-Stufe (art-director R2: 3 Stufen)
+  const dark = C.blood; // Schattenstufe
+  const glow = C.glow; // Laternen-Kern/Glasring (emissive)
+  const flame = C.flameBright; // Deckel/Boden-Ring
+  const white = C.lanternWhite; // Rim-Glints
+  const P = (x: number, y: number, c: number, w = 1) => {
+    ctx.fillStyle = css(c);
+    ctx.fillRect(ox + x, y, w, 1);
+  };
+  const top = 6;
+  // Zwei Lappen (y 0..7), flache Kerbe in der Mitte (y 0..2), Spitze (y 8..13).
+  // 3 Toon-Stufen im Körper (art-director R2): hotRed-Licht oben links,
+  // crimson Grundkörper, emberDark-Mittelkeil unten, blood-Schattenkante.
+  for (let y = 0; y < 14; y++) {
+    const lobe = y < 8;
+    const w = lobe ? (y < 2 ? 6 : y < 5 ? 8 : 10) : Math.max(1, 11 - (y - 8) * 2);
+    const x0 = Math.floor((16 - w) / 2);
+    for (let x = 0; x < w; x++) {
+      let c: number = body;
+      if (lobe && y > 0 && x < w * 0.35) c = hot;
+      if (!lobe && x >= w * 0.35) c = y >= 11 ? dark : mid;
+      // Kerbe: Mitte der oberen 3 Reihen ausschneiden (Silhouette stabil).
+      if (lobe && y < 3 && x >= Math.floor(w * 0.35) && x < Math.ceil(w * 0.65)) continue;
+      P(x0 + x, top + y, c);
+    }
+  }
+  // Laternen-Fassung: glow-Ring VOLL um den Körper (emissive Fenster in allen
+  // Richtungen, art-director Muss) + Deckel-Flamme groß + Boden-Ring.
+  P(5, top + 4, glow, 6); // Glasring quer über der Mitte (emissive)
+  P(3, top + 5, glow, 2); // Ring links
+  P(11, top + 5, glow, 2); // Ring rechts
+  P(4, top + 2, flame, 8); // Deckel (flameBright)
+  P(5, top + 1, flame, 6); // Deckel-Kuppe (große Flamme, 1–2 px höher)
+  P(6, top, hot, 4); // Flammenspitze
+  P(6, top + 12, flame, 4); // Boden-Ring an der Spitze
+  // Kern (glow) unter dem Deckel + Rim-Glints (lanternWhite).
+  P(7, top + 3, glow, 2);
+  P(2, top + 3, white);
+  P(13, top + 3, white);
+  // Glow-Halo: glow-Ring GLEICHMÄSSIG 1 px um die ganze Silhouette
+  // (art-director R2 — kein Abreißen unten/rechts).
+  P(6, top - 1, glow, 4);
+  P(5, top - 2, glow, 6);
+  P(1, top + 3, glow);
+  P(14, top + 3, glow);
+  P(0, top + 5, glow);
+  P(15, top + 5, glow);
+  P(1, top + 7, glow);
+  P(14, top + 7, glow);
+  P(3, top + 10, glow);
+  P(12, top + 10, glow);
+  P(5, top + 12, glow);
+  P(10, top + 12, glow);
+  P(6, top + 13, glow, 4);
+}
+
+/**
+ * Pickup-Atlas: 1 Reihe × 4 Zellen (klein/medium/large/Herz), 32² je Zelle,
+ * Palette ausschließlich aus src/palette.ts (Rezept-Farbenrollen gem-xp/
+ * lantern-heart). Browser-Pfad (Probe/Entry) — im Node-Test wird stattdessen
+ * eine neutrale Textur injiziert (Konstruktor-Option `texture`).
+ */
+export function makePickupAtlasTexture(): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = PICKUP_CELL * PICKUP_CELLS;
+  canvas.height = PICKUP_CELL;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  // klein: bone/boneLight + candleWhite-Sparkle (Rezept Stufe 1)
+  drawGem(ctx, 0, C.bone, C.boneLight, C.fogBlue, C.candleWhite);
+  // medium: amber + lantern-Glanz + lanternWhite-Sparkle (Stufe 2)
+  drawGem(ctx, 32, C.amber, C.lantern, C.flame, C.lanternWhite);
+  // large: crimson + hotRed-Kante + candleWhite-Sparkle (Stufe 3)
+  drawGem(ctx, 64, C.crimson, C.hotRed, C.blood, C.candleWhite);
+  drawHeart(ctx, 96);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.flipY = false; // wie Billboard-Atlas: Canvas-Zeile 0 ist v=0
+  return tex;
+}
+
+// ── Shader (Muster billboards.ts: Toon 3 Stufen + Laterne) ─────────────────
+
+const PICKUP_VERT = /* glsl */ `
+attribute vec3 aData; // cell, 0, 0
+varying vec2 vUv;
+varying vec3 vData;
+varying vec3 vWorld;
+void main() {
+  vUv = uv;
+  vData = aData;
+  vec4 world = instanceMatrix * vec4(position, 1.0);
+  vWorld = (modelMatrix * world).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * world;
+}
+`;
+
+const PICKUP_FRAG = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform vec3 uLantern;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vData;
+varying vec3 vWorld;
+
+void main() {
+  float cell = vData.x;
+  // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
+  vec4 c = texture2D(uAtlas, vec2((cell + vUv.x) / ${PICKUP_CELLS}.0, 1.0 - vUv.y));
+  // Sparkle-Disziplin (art-director R2): Weiß-Sparkles blinken phase-versetzt,
+  // ~30 % duty — das Feld wirkt nicht wie Einzelpixel-Konfetti.
+  float sparkle = step(0.94, c.r) * step(0.8, c.b);
+  float blink = step(0.7, fract(uTime * 1.5 + vWorld.x * 3.7 + vWorld.z * 2.9));
+  if (sparkle > 0.5 && blink < 0.5) discard;
+  if (c.a < 0.5) discard; // Alpha-Test, kein Blending
+
+  // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie billboards.ts:
+  // Mond-Basis 0.55, damit Stufe 1/3 Navy nicht zu Schwarz kollabiert).
+  vec3 d = uLantern - vWorld;
+  float dist = length(d);
+  float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
+  float light = 0.55 + lantern;
+  light = floor(light * 3.0 + 0.5) / 3.0;
+  vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
+  // Emissive Anteile (Glasring/Glow-Halo: helle Nicht-Weiß-Pixel) ungedimmt.
+  float emis = step(0.9, max(c.r, max(c.g, c.b)));
+  light = max(light, emis);
+  gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0);
+}
+`;
+
+/** Allokationsfreier No-Op-Handler (Ring leeren ohne Verbrauch). */
+const NOOP_HANDLER = { onSimEvent: () => {} };
+
+// ── Layer ──────────────────────────────────────────────────────────────────
+
+export interface PickupsLayerOptions {
+  /** Seed der Pickup-Bindung (Default: PICKUP_BIND_SEED). */
+  seed?: number;
+  /** Atlas-Textur (Node-Test injiziert hier eine neutrale Textur). */
+  texture?: THREE.Texture;
+  /** Boden-Höhe (Meter) — Default heightNearest (worldfield). */
+  heightAt?: (x: number, z: number) => number;
+}
+
+/**
+ * Pickup-Ebene: besitzt den echten Gem-Kern (`GemDirectorSoA`) und spiegelt
+ * ihn in EIN InstancedMesh (1 Draw Call). Update-Pfad:
+ * 1. `drainEvents(ring)` — DEATH → Drops (Reihenfolge/RNG wie Sim-Referenz),
+ * 2. `stepSim(dt, playerXM, playerZM)` — Magnet/Sammel im Sim-Kern,
+ * 3. `render(lantern, time)` — Mirror in Instanzen, `mesh.count` = aktiv.
+ */
+export class PickupsLayer {
+  /** Echter Sim-Kern (Drop/Merge/Magnet/Collect) — die Wahrheit dieser Ebene. */
+  readonly director = new GemDirectorSoA();
+  readonly mesh: THREE.InstancedMesh;
+  /** Herz-Pickups (v1: kein Magnet, Sammeln auf Distanz). */
+  readonly hearts: HeartSim[] = [];
+
+  private readonly rng: SeededRng;
+  private readonly heightAt: (x: number, z: number) => number;
+  private readonly data: THREE.InstancedBufferAttribute;
+  private readonly collects: { value: number; size: GemSize }[] = [];
+  private readonly mat4 = new THREE.Matrix4();
+  private readonly q = new THREE.Quaternion();
+  private readonly pos = new THREE.Vector3();
+  private readonly scale = new THREE.Vector3();
+  /** Herz-Sammelkontingent (Telemetrie/Probe). */
+  heartsCollected = 0;
+
+  constructor(scene: THREE.Scene, opts: PickupsLayerOptions = {}) {
+    this.rng = new SeededRng(opts.seed ?? PICKUP_BIND_SEED);
+    this.heightAt = opts.heightAt ?? heightNearest;
+
+    const texture = opts.texture ?? (typeof document !== "undefined" ? makePickupAtlasTexture() : new THREE.Texture());
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.translate(0, 0.5, 0); // Ursprung an der Basis (wie BillboardLayer)
+    this.data = new THREE.InstancedBufferAttribute(new Float32Array(PICKUP_INSTANCE_CAPACITY * 3), 3);
+    geo.setAttribute("aData", this.data);
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: PICKUP_VERT,
+      fragmentShader: PICKUP_FRAG,
+      uniforms: {
+        uAtlas: { value: texture },
+        uLantern: { value: new THREE.Vector3() },
+        uTime: { value: 0 },
+      },
+    });
+
+    this.mesh = new THREE.InstancedMesh(geo, material, PICKUP_INSTANCE_CAPACITY);
+    this.mesh.count = 0; // bis zum ersten render() nichts zeichnen
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    scene.add(this.mesh);
+
+    // Alle Slots initial parken (kein Geister-Render, Muster simSource.ts).
+    this.pos.set(PARK_M, PARK_M, PARK_M);
+    this.mat4.compose(this.pos, this.q, this.scale.set(0.001, 0.001, 0.001));
+    for (let i = 0; i < PICKUP_INSTANCE_CAPACITY; i++) this.mesh.setMatrixAt(i, this.mat4);
+    this.mesh.instanceMatrix.needsUpdate = true;
+
+    // Probe-/Verify-Hook
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__lf3dPickups = {
+        mesh: this.mesh,
+        layer: this,
+      };
+    }
+  }
+
+  /** Anzahl aktiver Pickups (Gems + Herzen) — = mesh.count nach render(). */
+  get activeCount(): number {
+    return this.director.gems.length + this.hearts.length;
+  }
+
+  /**
+   * DEATH-Ereignisse → Gem-Drops an der Todesposition (Sim-Referenz-Reihenfolge:
+   * `gemSizesForDeath` zuerst, dann `drop` je Größe — ein Wurf je Drop, Elites
+   * zusätzlich 2 große, sobald der Ring ein Elite-Bit führt, K1 offener Punkt).
+   */
+  drainEvents(ring: SimEventRing): void {
+    const n = ring.count;
+    for (let i = 0; i < n; i++) {
+      const e = ring.peek(i);
+      if (e.kind !== SIM_EVENT.DEATH) continue;
+      const sizes = gemSizesForDeath(this.rng, false);
+      for (const size of sizes) this.director.drop(e.x, e.y, size, this.rng);
+    }
+    ring.drain(NOOP_HANDLER);
+  }
+
+  /** Herz ablegen (v1-Pixel) — Produzent (Truhe/Boss) folgt, siehe K1. */
+  dropHeart(x: number, y: number): void {
+    if (this.director.gems.length + this.hearts.length >= PICKUP_INSTANCE_CAPACITY) return;
+    this.hearts.push({ x, y, age: 0 });
+  }
+
+  /**
+   * Genau EIN Sim-Schritt (60 Hz, tick-genau): Herz-Alter + Herz-Sammel (vor
+   * dem Gem-Schritt, deterministische Reihenfolge), dann der echte
+   * `GemDirectorSoA.step` mit Spielerposition (Meter → v1-Pixel) und dem
+   * v1-Pickup-Radius. Spielerposition in Meter (Quelle: source.view).
+   */
+  stepSim(dt: number, playerXM: number, playerZM: number): void {
+    const px = mToPx(playerXM);
+    const py = mToPx(playerZM);
+    // Herzen: Altern + Aufsammeln auf Distanz (strikt `<`, wie Gems).
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const h = this.hearts[i];
+      h.age += dt;
+      if ((h.x - px) ** 2 + (h.y - py) ** 2 < GEM_COLLECT_DIST_PX * GEM_COLLECT_DIST_PX) {
+        this.hearts.splice(i, 1);
+        this.heartsCollected += 1;
+      }
+    }
+    this.collects.length = 0;
+    this.director.step(dt, px, py, PLAYER_BASE_PICKUP_RADIUS, this.collects);
+  }
+
+  /**
+   * Pro Frame: aktive Pickups in Instanz-Attribute spiegeln (Meter, Boden
+   * via heightAt, Rezept-Bob 8 Frames à 8 fps), mesh.count = aktive Pickups.
+   * Herzen VOR den Gems (Review-Sollte 1: bei vollem Feld bleiben Herzen
+   * sichtbar, Gems werden geclippt). Slots ≥ total werden neu geparkt
+   * (Review-Sollte 2: auch nach Schrumpfen keine Leichen-Matrizen).
+   * Keine Allokation im Hot Path (Matrix-/Vec-Scratch, aData in-place).
+   */
+  render(lantern: THREE.Vector3, time: number): void {
+    const mat = this.mesh.material as THREE.ShaderMaterial;
+    (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
+    mat.uniforms.uTime.value = time;
+
+    const bob = GEM_RECIPE.animation.bodyBobM;
+    const heartBob = HEART_RECIPE.animation.bodyBobM;
+    const fps = GEM_RECIPE.animation.fps;
+    const hover = GEM_RECIPE.animation.hoverBaseM;
+    const gemBobFrame = Math.floor(time * fps) % bob.length;
+    const heartBobFrame = Math.floor(time * fps) % heartBob.length;
+
+    const gems: readonly GemSim[] = this.director.gems;
+    const hearts = this.hearts;
+    const total = Math.min(gems.length + hearts.length, PICKUP_INSTANCE_CAPACITY);
+    const d = this.data.array as Float32Array;
+
+    for (let i = 0; i < total; i++) {
+      const heart = i < hearts.length;
+      const gx = heart ? hearts[i].x : gems[i - hearts.length].x;
+      const gy = heart ? hearts[i].y : gems[i - hearts.length].y;
+      const cell = heart ? PICKUP_CELL_HEART : PICKUP_CELL_GEM[gems[i - hearts.length].size];
+      const bobY = heart ? heartBob[heartBobFrame] : bob[gemBobFrame];
+      const wx = pxToM(gx);
+      const wz = pxToM(gy);
+      const gy0 = this.heightAt(wx, wz);
+      const h = pickupHeightM(cell);
+      this.pos.set(wx, gy0 + hover + bobY, wz);
+      this.scale.set(h, h, h);
+      this.mat4.compose(this.pos, this.q, this.scale);
+      this.mesh.setMatrixAt(i, this.mat4);
+      d[i * 3] = cell;
+      d[i * 3 + 1] = 0;
+      d[i * 3 + 2] = 0;
+    }
+
+    // Slots ≥ total neu parken (auch nach Schrumpfen: keine Leichen-Matrizen).
+    this.pos.set(PARK_M, PARK_M, PARK_M);
+    this.mat4.compose(this.pos, this.q, this.scale.set(0.001, 0.001, 0.001));
+    for (let i = total; i < PICKUP_INSTANCE_CAPACITY; i++) this.mesh.setMatrixAt(i, this.mat4);
+
+    this.mesh.count = total;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.data.needsUpdate = true;
+  }
+}
