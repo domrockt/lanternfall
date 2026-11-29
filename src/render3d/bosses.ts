@@ -816,11 +816,89 @@ export interface BossMirrorView {
 /** Frame-Zyklus der Forge-Bosse: 8 Frames über je 8 Ticks (~0,13 s/Frame bei 60 Hz). */
 export const BOSS_FRAME_TICKS = 8;
 
+// ---------------------------------------------------------------------------
+// K2/K3 m11-render3d-boss-stage: Spawn-Inszenierung im game-Viewport
+// (A10-Restpunkt 2D-Äquivalent, docs/lanes/m10-boss-spawn-lower.md).
+// Presentation-Layer AUSSCHLIESSLICH hier: Sim-Bindung (BossMirror) und
+// simSource bleiben unangetastet; aus = bisheriges Verhalten (Mesh auf
+// Mirror-Position, Bestandsvertrag render3d-boss-sim-bind).
+// ---------------------------------------------------------------------------
+
+/**
+ * Spawn-Anker: Bodenabstand VOR dem Spieler (Kamera-Blickrichtung +z,
+ * main.ts CAM_SETUP.game nur gelesen). K4-Sweep (10 Varianten, Beleg
+ * ~/games/.evidence/m11-render3d-boss-stage/bossstage-sweep.json): beide
+ * Kriterien (voll im Bild UND 0 Banner-Überlappung) sind mit dem 3×3-m-
+ * Quadrat-Billboard im 25°-game-Viewport NICHT gleichzeitig erfüllbar — die
+ * banner-freie Zone ist 202 px, der Boss ~203-205 px breit, und der Kopf-
+ * clearance-Bereich (front ≤ ~1,65) schneidet die x-tauglichen front-Werte.
+ * Eingefroren als bester Kompromiss (1,45/3,8): 0 px Banner-Überlappung,
+ * ~18 px Anschnitt an der linken Bildkante (Entscheidung K4/Doku). */
+export const BOSS_SPAWN_ANCHOR_FRONT_M = 1.45;
+/**
+ * Seitlicher Anker-Abstand: rückt den Bosskörper (3×3 m Quadratzelle ≈ 205 px)
+ * NEBEN das HUD-Banner (Platte/Leiste/Countdown, x 202–438 bei 640 logisch) —
+ * Sweep-Bester (margin), siehe oben.
+ */
+export const BOSS_SPAWN_ANCHOR_SIDE_M = 3.8;
+
+/** Seiten-Vorzeichen des Spawn-Ankers: der Boss kommt aus seiner Ring-Richtung
+ *  (rechts gespawnt → rechts vor dem Spieler). Rein logisch, deterministisch. */
+export function bossSpawnSide(bossX: number, playerX: number): 1 | -1 {
+  return bossX >= playerX ? 1 : -1;
+}
+
+/** Spawn-Anker (K2): Punkt im game-Sichtfenster vor dem Spieler. Offsets sind
+ *  Parameter (K4, Supervisor-Steuerung): der Layer überschreibt sie je Instanz
+ *  (spawnAnchorFrontM/spawnAnchorSideM), der Sweep im Probe sucht die beste
+ *  Variante (max. 10), das Ergebnis wird hier als Default eingefroren. */
+export function bossSpawnAnchor(
+  side: 1 | -1,
+  playerX: number,
+  playerZ: number,
+  frontM: number = BOSS_SPAWN_ANCHOR_FRONT_M,
+  sideM: number = BOSS_SPAWN_ANCHOR_SIDE_M,
+): [number, number] {
+  return [playerX + side * sideM, playerZ + frontM];
+}
+
+/** Intro-Länge (K3: 0,8–1,2 s): 60 Ticks = 1,0 s bei 60 Hz, deterministisch. */
+export const BOSS_SPAWN_INTRO_TICKS = 60;
+/** Rise startet sichtbar (Spawn-Moment t=0 zeigt den Boss schon als Gestalt). */
+export const BOSS_SPAWN_RISE_START = 0.35;
+/** Glide-Fenster: ab 4 m Spieler-Distanz gleitet der Boss ins Mirror-Ziel,
+ *  ab 2 m sitzt er exakt auf der Sim-Position (kein harter Pop, K3). */
+export const BOSS_SPAWN_GLIDE_START_M = 4;
+export const BOSS_SPAWN_GLIDE_END_M = 2;
+
+/**
+ * Rise-Kurve (K3 „Ankommen/Aufstehen“): 0,35 → ~1,06 (easeOutBack-Schwung,
+ * landet weich) → exakt 1 ab Intro-Ende. Rein logisch, tick-gebunden.
+ */
+export function bossSpawnRise(elapsedTicks: number): number {
+  if (elapsedTicks <= 0) return BOSS_SPAWN_RISE_START;
+  if (elapsedTicks >= BOSS_SPAWN_INTRO_TICKS) return 1;
+  const t = elapsedTicks / BOSS_SPAWN_INTRO_TICKS;
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  const back = 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+  return BOSS_SPAWN_RISE_START + (1 - BOSS_SPAWN_RISE_START) * back;
+}
+
 export class BossBillboardLayer {
   readonly group = new THREE.Group();
   readonly shadows: THREE.InstancedMesh;
   readonly entries: BossEntry[] = [];
   readonly bossNames: string[] = [];
+  /** K2/K3: Spawn-Inszenierung opt-in (Default aus = Bestandsvertrag). */
+  spawnIntro = false;
+  /** K2-Anker-Offsets als Parameter (K4-Sweep überschreibt je Instanz). */
+  spawnAnchorFrontM = BOSS_SPAWN_ANCHOR_FRONT_M;
+  spawnAnchorSideM = BOSS_SPAWN_ANCHOR_SIDE_M;
+  /** Spawn-Intro-State je Boss (K3): Spawn-Tick + Seiten-Vorzeichen. */
+  private intro = new Map<string, { spawnTick: number; side: 1 | -1 }>();
+  /** Schon gesehene (lebende) Boss-Slots → 0→1-Übergang = Spawn-Moment. */
+  private seen = new Set<string>();
   private scratch4 = new THREE.Matrix4();
   private scratch3 = new THREE.Vector3();
 
@@ -860,6 +938,7 @@ export class BossBillboardLayer {
         const mat = new THREE.ShaderMaterial({
           vertexShader: BOSS_VERT,
           fragmentShader: BOSS_FRAG,
+          side: THREE.DoubleSide, // game-Kamera sieht die Billboard-Rückseite (-z); Front-Culling würde den Boss im game-Viewport ausblenden
           uniforms: {
             uAtlas: { value: set.atlas },
             uNormal: { value: set.normal ?? texWhite() },
@@ -893,8 +972,10 @@ export class BossBillboardLayer {
     this.shadows.instanceMatrix.needsUpdate = true;
   }
 
-  /** Platziert Boss `boss` an (x, z) mit Richtung dir (0–7) und Frame. */
-  place(boss: string, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3): void {
+  /** Platziert Boss `boss` an (x, z) mit Richtung dir (0–7) und Frame.
+   *  `grow` (K3 Spawn-Intro) skaliert Höhe UND Schatten (Füße bleiben am
+   *  Boden — Plane-Ursprung liegt an den Füßen). */
+  place(boss: string, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3, grow = 1): void {
     const m = this.entries.find((e) => e.boss === boss)?.set.manifest;
     if (!m) return;
     let shadowDone = false;
@@ -903,12 +984,12 @@ export class BossBillboardLayer {
       const col = (dir * m.framesPerDir + frame) % m.cols;
       const row = dir % m.rows;
       e.mesh.position.set(x + e.offset[0], heightNearest(x + e.offset[0], z + e.offset[1]), z + e.offset[1]);
-      e.mesh.scale.set(e.heightM, e.heightM, e.heightM);
+      e.mesh.scale.set(e.heightM * grow, e.heightM * grow, e.heightM * grow);
       e.mesh.rotation.y = 0; // Billboard-Front zur Kamera; im Probe statisch
       (e.mat.uniforms.uUvBase.value as THREE.Vector2).set(col / m.cols, row / m.rows);
       (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
       if (!shadowDone) {
-        this.shadowAt(e.shadowIndex, x, z, e.heightM * 0.55); // ein Schatten je Boss
+        this.shadowAt(e.shadowIndex, x, z, e.heightM * 0.55 * grow); // ein Schatten je Boss
         shadowDone = true;
       }
     }
@@ -940,6 +1021,8 @@ export class BossBillboardLayer {
       if (!entry) continue; // Atlas fehlt (loadBossTextures failed) — Slot killt die anderen 5 nicht
       if (!mirror.alive[i]) {
         if (entry.mesh.visible) this.setVisible(id, false);
+        this.seen.delete(id);
+        this.intro.delete(id);
         continue;
       }
       const forge = entry.set.manifest.framesPerDir > 1;
@@ -947,7 +1030,35 @@ export class BossBillboardLayer {
       const frame = forge
         ? Math.floor(tick / BOSS_FRAME_TICKS) % entry.set.manifest.framesPerDir
         : 0;
-      this.place(id, mirror.x[i], mirror.z[i], dir, frame, lantern);
+      // K2/K3 Spawn-Inszenierung (opt-in): Spawn-Moment = 0→1-Übergang. Der
+      // Boss erscheint am Anker im game-Sichtfenster (vor dem Spieler, Seiten-
+      // vorzeichen aus der Ring-Richtung), wächst im Intro auf, und gleitet
+      // sobald die echte Sim-Position in den Sichtkorridor läuft auf diese.
+      let x = mirror.x[i];
+      let z = mirror.z[i];
+      let grow = 1;
+      if (this.spawnIntro) {
+        if (!this.seen.has(id)) {
+          this.seen.add(id);
+          this.intro.set(id, { spawnTick: tick, side: bossSpawnSide(mirror.x[i], lantern.x) });
+        }
+        const st = this.intro.get(id);
+        if (st) {
+          const [ax, az] = bossSpawnAnchor(st.side, lantern.x, lantern.z, this.spawnAnchorFrontM, this.spawnAnchorSideM);
+          const d = Math.hypot(mirror.x[i] - lantern.x, mirror.z[i] - lantern.z);
+          const w = Math.min(
+            1,
+            Math.max(0, (BOSS_SPAWN_GLIDE_START_M - d) / (BOSS_SPAWN_GLIDE_START_M - BOSS_SPAWN_GLIDE_END_M)),
+          );
+          x = ax + (mirror.x[i] - ax) * w;
+          z = az + (mirror.z[i] - az) * w;
+          grow = bossSpawnRise(tick - st.spawnTick);
+          if (w >= 1 && grow >= 1) this.intro.delete(id);
+        }
+      } else {
+        this.seen.add(id);
+      }
+      this.place(id, x, z, dir, frame, lantern, grow);
       if (!entry.mesh.visible) this.setVisible(id, true);
       shown++;
     }
@@ -1205,4 +1316,152 @@ export function bootBossesProbe(): void {
     positions: () => positions, // Diagnose
     anchor: () => anchor, // Diagnose
   } satisfies ProbeHook & { views: string[]; layer: () => BossBillboardLayer | null; positions: () => [number, number][]; anchor: () => { x: number; z: number } };
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry Boss-Stage (nur für scripts/m11-render3d-bossstage-probe.mjs,
+// KEIN main.ts-Edit — Verkabelung bleibt bei m11-render3d-scene-abnahme)
+// ---------------------------------------------------------------------------
+
+/**
+ * Spawn-Inszenierung im GAME-Viewport (K4/K5): Welt + Boss-Layer mit
+ * spawnIntro=true, Kamera exakt wie main.ts CAM_SETUP.game (nur gelesen:
+ * dist 14, tilt 50°, fov 25, lift 0,6, Texel-Einrastung). Sim = echte
+ * SimBindSource (Bindung unangetastet), Ticks nur über stepTicks(n) — der
+ * Probe steuert den Spawn-Moment deterministisch (t=0/0,5/1,5 s).
+ */
+export function bootBossStageProbe(): void {
+  const canvas = document.createElement("canvas");
+  canvas.style.width = "1280px";
+  canvas.style.height = "720px";
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true, // Headless-Shot: Frame-Lesbarkeit (wie main.ts ?probe=1)
+  });
+  renderer.setSize(640, 360, false);
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 640 / 360, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  const src = createSimBindSource();
+  let layer: BossBillboardLayer | null = null;
+  const bossReady = loadBossTextures("/v2/bosses/").then(({ sets, failed }) => {
+    layer = new BossBillboardLayer(sets, scene);
+    layer.spawnIntro = true; // K2/K3: Spawn-Inszenierung an (sonst Bestandsvertrag)
+    return { loaded: sets.map((s) => s.manifest.id), failed };
+  });
+
+  // GAME-Kamera (main.ts CAM_SETUP.game nur gelesen, Spieler-relativ + Texel-Snap)
+  const GAME = { dist: 14, tiltDeg: 50, fov: 25, lift: 0.6 } as const;
+  function gameCamera(): void {
+    const px = src.view.playerX;
+    const pz = src.view.playerZ;
+    const groundY = heightNearest(px, pz);
+    const tilt = (GAME.tiltDeg * Math.PI) / 180;
+    const texel = (2 * GAME.dist * Math.tan((GAME.fov * Math.PI) / 360)) / 360;
+    const sx = Math.round(px / texel) * texel;
+    const sz = Math.round(pz / texel) * texel;
+    camera.position.set(sx, groundY + Math.sin(tilt) * GAME.dist, sz - Math.cos(tilt) * GAME.dist);
+    camera.fov = GAME.fov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(sx, groundY + GAME.lift, sz);
+  }
+
+  function render(): void {
+    lights.update(src.view.playerX, src.view.playerZ, performance.now() / 1000);
+    if (layer) {
+      layer.setLantern(lights.lantern.position);
+      layer.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+    }
+    gameCamera();
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(render);
+  }
+  window.requestAnimationFrame(render);
+
+  /** Screen-Rect eines Bosses (Canvas-Pixel 640x360) aus den Mesh-BBoxes. */
+  function screenRect(boss: string): Record<string, number> | null {
+    if (!layer) return null;
+    const box = new THREE.Box3();
+    let any = false;
+    for (const e of layer.entries) {
+      if (e.boss !== boss || !e.mesh.visible) continue;
+      box.union(new THREE.Box3().setFromObject(e.mesh));
+      any = true;
+    }
+    if (!any) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      corner.project(camera);
+      const sxpx = (corner.x * 0.5 + 0.5) * 640;
+      const sypx = (-corner.y * 0.5 + 0.5) * 360;
+      if (sxpx < x0) x0 = sxpx;
+      if (sypx < y0) y0 = sypx;
+      if (sxpx > x1) x1 = sxpx;
+      if (sypx > y1) y1 = sypx;
+    }
+    const entry = layer.entries.find((e) => e.boss === boss);
+    const m4 = new THREE.Matrix4();
+    if (entry) layer.shadows.getMatrixAt(entry.shadowIndex, m4);
+    return {
+      x0, y0, x1, y1,
+      posX: entry ? entry.mesh.position.x : -1,
+      posZ: entry ? entry.mesh.position.z : -1,
+      feetWorldY: entry ? entry.mesh.position.y : -1,
+      shadowScaleX: entry ? m4.elements[0] : -1,
+      inFrameX: x0 >= 0 && x1 <= 640 ? 1 : 0,
+      inFrameY: y0 >= 0 && y1 <= 360 ? 1 : 0,
+    };
+  }
+
+  const rendererString = (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    } catch {
+      return "unknown";
+    }
+  })();
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString,
+    info: renderer.info,
+    bossReady,
+    src: () => src,
+    layer: () => layer,
+    spawn: (i: number) => {
+      src.debugSpawnBoss(i);
+      return { tick: src.tick.value, alive: src.bossAliveCount() };
+    },
+    stepTicks: (n: number) => {
+      for (let k = 0; k < n; k++) src.stepTick();
+      return { tick: src.tick.value, alive: src.bossAliveCount() };
+    },
+    mirror: () => JSON.parse(JSON.stringify({
+      x: [...src.bossView.x],
+      z: [...src.bossView.z],
+      alive: [...src.bossView.alive],
+    })),
+    player: () => ({ x: src.view.playerX, z: src.view.playerZ, tick: src.tick.value }),
+    screenRect,
+    /** K4-Sweep: Anker-Offsets je Instanz überschreiben (Parameter, max. 10 Varianten). */
+    setAnchor: (frontM: number, sideM: number) => {
+      if (!layer) return null;
+      layer.spawnAnchorFrontM = frontM;
+      layer.spawnAnchorSideM = sideM;
+      return { frontM: layer.spawnAnchorFrontM, sideM: layer.spawnAnchorSideM };
+    },
+  };
 }
