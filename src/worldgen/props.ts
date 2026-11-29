@@ -426,9 +426,9 @@ function placeVignettesForChunk(
             Math.floor(hash3(gi * 3 + mIdx, gj, seedM) * (member.count[1] - member.count[0] + 1));
           // Member bleiben in der Site-Zelle (± GRID/2 − Margin) und halten den
           // Cross-Site-Abstand ein: rad ≤ min(spread, GRID/2 − 0.28·minSpacing).
-          const radMax = Math.min(member.spreadM, GRID / 2 - 0.28 * recipe.placement.minSpacingM);
+          const radMax = Math.max(0, Math.min(member.spreadM, GRID / 2 - 0.28 * recipe.placement.minSpacingM));
           const minDist = 0.55 * recipe.placement.minSpacingM;
-          const capR = Math.max(1, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
+          const capR = Math.max(0, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
           let placedR = byType.get(member.typeId)?.length ?? 0;
           for (let k = 0; k < count; k++) {
             if (out.length >= MAX_PROPS_PER_CHUNK) break;
