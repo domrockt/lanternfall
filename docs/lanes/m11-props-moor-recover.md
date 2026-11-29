@@ -107,13 +107,17 @@ Wissen/Asset-Schmiede belegt, dass Rezept-Wording wirken kann („three distinct
 
 | Rezept | Job-ID | Status |
 |--------|--------|--------|
-| moor-mooskiesel | 20261129-012946-moor-mooskiesel-ff44 | |
-| moor-schilf | 20261129-012946-moor-schilf-8030 | |
-| moor-knochen | 20261129-012946-moor-knochen-62b0 | |
-| moor-leuchtpilz | 20261129-012946-moor-leuchtpilz-c80f | |
-| moor-steinhaufen | 20261129-012946-moor-steinhaufen-282c | |
+| moor-mooskiesel | 20261129-012946-moor-mooskiesel-ff44 (267 s, 1500/1500) | 2 FAIL |
+| moor-schilf | 20261129-012946-moor-schilf-8030 (217 s, 1500/1500) | 3 FAIL |
+| moor-knochen | 20261129-012946-moor-knochen-62b0 (108 s, 1500/1500) | 2 FAIL |
+| moor-leuchtpilz | 20261129-012946-moor-leuchtpilz-c80f (191 s, 1500/1500) | 2 FAIL |
+| moor-steinhaufen | 20261129-012946-moor-steinhaufen-282c (301 s, 1499/1500) | 3 FAIL |
 
-Bei erneutem FAIL: K4 `blocked` mit begründetem Bedarf an den Asset-Schmied (Renderer/Finish-Pass: Speckle-Unterdrückung, Ansichtswinkel) — Argus-Regel „gleicher Fehlversuch 3x = Stopp".
+**R3: 0/5 PASS → art-director Gesamturteil FAIL.** Teil-Erfolge: schilf (keine grauen Innenhalme, Klumpen braun), steinhaufen (Stapel kompakt, Fugen überwiegend sauber), leuchtpilz (Kappe sauber). Kernfehler blieben: Knochen senkrecht in 2/4 Ansichten + flaches Weiß; Mooskiesel rosa-mauve/creme Palette + Mesh-Zipfel; Speckle/Stipple auf schilf-Halmen, pilz-Stiel, steinhaufen-Schattenseiten; pilz 2/4 Ansichten Draufsicht.
+
+**K4-Ergebnis (final): 4/9 Objekte bei Note >= 4** (torfhuegel 4, wurzel 4, mooskissen 4, totholzast 4) **· 5/9 produziert, optisch FAIL nach 3 Abnahme-Runden.** Argus-Regel „gleicher Fehlversuch 3x = Stopp" greift → K4 `blocked` mit Bedarf an den Asset-Schmied (keine Re-Prompt-Runde 4):
+
+> Bedarf Asset-Schmied (Nora) / Lead-Hebel Renderer: Speckle-/Stipple-Noise im Render-/Finish-Pass unterdrücken (4 von 5 Assets betroffen, Rezept-Wording „no speckles" wirkte nicht zuverlässig); Ansichtswinkel der Kontaktbögen steuern (leuchtpilz 2/4 Draufsichten, knochen senkrecht statt liegend trotz „fully horizontal in every view"); Mooskiesel-Mesh-Zipfel (dangling part). Belege: `~/tmp/m11-props-moor-recover/art-director-r3-belege/` + `.assetforge/done/20261129-012946-*`.
 
 ## K5 — Gegenprobe 24/24
 
@@ -145,3 +149,10 @@ Pflichtliste = Objektliste der Vorgänger-Lane (`docs/lanes/m11-props-recipes.md
 - „Belegt" = produziert (GLB + Kontaktbogen), nicht = art-director-PASS — die optische Abnahme ist in K4 dokumentiert.
 - Kein `kind:"set"`-Submit in dieser Lane; `moor-set-deko.json` bleibt unsubmitted (Rezept-Ablage).
 - Keine src-/tests-Änderungen; `assets/recipes/enemies/**`, `mira.json`, `kael.json` unangetastet (Reviewer-PASS #15813/#15814).
+
+## Bilanz (Lane-Abschluss)
+
+- **9/9 neue Einzel-Rezepte produziert + Belege done/<id>/** — Abnahme-Kriterium des Briefings erfüllt; **24/24 Pflicht-Objekte belegt** (15 Vorgänger + 9 diese Lane, 0 Überschneidungen).
+- **Optische Abnahme: 4/9 bei Note >= 4** (torfhuegel, wurzel, mooskissen, totholzast); 5/9 nach 3 art-director-Runden FAIL (R1 3/9 → R2 1/6 → R3 0/5). K4 `blocked` mit Bedarf an Asset-Schmied: Speckle/Stipple im Render-/Finish-Pass, Kontaktbogen-Ansichtswinkel, Mesh-Artefakt mooskiesel — Rezept-Wording allein ist als Hebel ausgeschöpft.
+- §7.2-Dreieck-Budget hält exakt (1491–1500/1500) auf dem Einzel-Prop-Pfad; der Set-Pfad (Worker-Run-Error, Vorgänger-Lane) bleibt die offene worker-seitige Frage.
+- Kein zweiter Set-Submit, keine fremden Dateien berührt, Reviewer-PASS für #15813/#15814.
