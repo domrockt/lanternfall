@@ -436,6 +436,119 @@ export function fallbackPropFor(typeId: string): FallbackProp | null {
   return FALLBACK_PROPS[typeId] ?? null;
 }
 
+// --- Mond-Rim-Bindung (Lane m11-render3d-mond-rim-bind, K1) -----------------
+
+/**
+ * Eine Mond-Rim-Instanz: Weltraum-Achsen-Box eines geladenen Requisits
+ * (Zentrum + VOLLE Ausdehnung, Meter) — die Instanzform des Mond-Rim-Moduls
+ * (`writeInstance`-Vertrag in eliteRim.ts). Nur Build-Zeit (kein Hot-Path).
+ */
+export interface MoonRimPropBox {
+  cx: number;
+  cy: number;
+  cz: number;
+  sx: number;
+  sy: number;
+  sz: number;
+}
+
+/**
+ * Welt-Achsen-BBox je Instanz eines InstancedMesh (Build-Zeit, kein Hot-Path):
+ * Geometrie-BBox × Instanz-Matrix (Position/Drehung/Skalierung) — die 8
+ * BBox-Ecken werden durch die volle Matrix transformiert, min/max je Achse.
+ * Y-Drehungen (alle Requisiten rotieren nur um Y) erscheinen so korrekt als
+ * achsenausgerichtete Welt-Box (x/z-Ausdehnungen tauschen bei 90°).
+ * Temporaries sind Modul-lokal — die Funktion läuft EINMAL pro Feld-Build.
+ */
+const _m4 = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scl = new THREE.Vector3();
+const _corner = new THREE.Vector3();
+
+export function collectPropBoxesFromInstancedMesh(
+  mesh: THREE.InstancedMesh,
+  out: MoonRimPropBox[],
+): number {
+  mesh.geometry.computeBoundingBox();
+  const bb = mesh.geometry.boundingBox;
+  if (!bb) return 0;
+  let written = 0;
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, _m4);
+    _m4.decompose(_pos, _quat, _scl);
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (let c = 0; c < 8; c++) {
+      _corner.set(
+        c & 1 ? bb.max.x : bb.min.x,
+        c & 2 ? bb.max.y : bb.min.y,
+        c & 4 ? bb.max.z : bb.min.z,
+      );
+      _corner.multiply(_scl).applyQuaternion(_quat).add(_pos);
+      if (_corner.x < minX) minX = _corner.x;
+      if (_corner.y < minY) minY = _corner.y;
+      if (_corner.z < minZ) minZ = _corner.z;
+      if (_corner.x > maxX) maxX = _corner.x;
+      if (_corner.y > maxY) maxY = _corner.y;
+      if (_corner.z > maxZ) maxZ = _corner.z;
+    }
+    out.push({
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2,
+      cz: (minZ + maxZ) / 2,
+      sx: maxX - minX,
+      sy: maxY - minY,
+      sz: maxZ - minZ,
+    });
+    written++;
+  }
+  return written;
+}
+
+/**
+ * Befüllt ein MoonRimLayer aus ALLEN InstancedMeshes einer Gruppe (props.ts-
+ * Fallbacks UND propsGltf.ts-GLBs/Extras — dieselbe Welt-Box-Regel).
+ *
+ * > capacity (Default 256, dokumentiertes Verhalten, K1): die dem Anker
+ * (`anchorX/anchorZ` = Spieler-/Feld-Anker) NÄCHSTGELEGENEN Requisiten zuerst
+ * — deterministische Sortierung nach Distanz², Gleichstand über Index. Der
+ * Rest bekommt kein Rim; die Distanz-Gewichtung (`distanceFade`) würde ihm
+ * in Spiel-Distanzen ohnehin das Gewicht nehmen. Sortierung + Schreiben sind
+ * Build-Zeit (kein Hot-Path); das Frame-Update bleibt `rim.update(camera)`.
+ *
+ * Rückgabe: { total, bound } — total = gefundene Requisiten-Boxen, bound =
+ * tatsächlich gebundene (≤ rim.capacity). Beide in der Lane-Doku/Metrik.
+ */
+export function fillMoonRimFromGroup(
+  rim: import("./eliteRim").MoonRimLayer,
+  group: THREE.Object3D,
+  anchorX: number,
+  anchorZ: number,
+): { total: number; bound: number } {
+  const boxes: (MoonRimPropBox & { d2: number; idx: number })[] = [];
+  let idx = 0;
+  group.traverse((o) => {
+    if ((o as THREE.InstancedMesh).isInstancedMesh) {
+      const first = boxes.length;
+      collectPropBoxesFromInstancedMesh(o as THREE.InstancedMesh, boxes);
+      for (let k = first; k < boxes.length; k++, idx++) {
+        boxes[k].idx = idx;
+        const b = boxes[k];
+        b.d2 = (b.cx - anchorX) ** 2 + (b.cz - anchorZ) ** 2;
+      }
+    }
+  });
+  boxes.sort((a, b) => (a.d2 !== b.d2 ? a.d2 - b.d2 : a.idx - b.idx));
+  const bound = Math.min(boxes.length, rim.capacity);
+  for (let i = 0; i < bound; i++) {
+    const b = boxes[i];
+    rim.writeInstance(i, b.cx, b.cy, b.cz, b.sx, b.sy, b.sz);
+  }
+  rim.instanceCount = bound;
+  return { total: boxes.length, bound };
+}
+
 export class PropField {
   readonly group = new THREE.Group();
 

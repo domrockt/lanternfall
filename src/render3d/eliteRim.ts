@@ -890,11 +890,20 @@ export class MoonRimLayer {
   private readonly sizeAttr: THREE.InstancedBufferAttribute;
   private readonly uniforms: Record<string, THREE.IUniform>;
   private count = 0;
+  /**
+   * Dirty-Flag (Lane m11-render3d-mond-rim-bind K4, Kontrolleur-Nit der
+   * Modul-Lane): boxAttr/sizeAttr.needsUpdate nur noch bei tatsächlicher
+   * Instanz-Änderung setzen — vorher wurde je Frame ~6 KB Upload gefahren,
+   * auch ohne jede Änderung. writeInstance/instanceCount-Setter markieren;
+   * DIREkte Roh-Schreibvorgänge in `rim.box`/`rim.boxSize` müssen
+   * `markInstancesDirty()` rufen (Vertrag, im Bindungs-Test gepinnt).
+   */
+  private instancesDirty = true;
 
   // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
   private readonly camPos = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, options: MoonRimOptions = {}) {
+  constructor(scene: THREE.Object3D, options: MoonRimOptions = {}) {
     this.capacity = Math.max(1, options.capacity ?? MOON_RIM_CAPACITY);
     const cap = this.capacity;
     this.box = new Float32Array(cap * 3);
@@ -959,8 +968,18 @@ export class MoonRimLayer {
     return this.count;
   }
   set instanceCount(n: number) {
-    this.count = Math.max(0, Math.min(n, this.capacity));
+    const next = Math.max(0, Math.min(n, this.capacity));
+    if (next !== this.count) this.instancesDirty = true;
+    this.count = next;
     this.geo.instanceCount = this.count;
+  }
+
+  /**
+   * Nach direkten Roh-Schreibvorgängen in `rim.box`/`rim.boxSize` rufen —
+   * erst dann lädt das nächste `update()` die Instanz-Buffer neu hoch.
+   */
+  markInstancesDirty(): void {
+    this.instancesDirty = true;
   }
 
   /**
@@ -972,6 +991,7 @@ export class MoonRimLayer {
     const o = i * 3;
     this.box[o] = cx; this.box[o + 1] = cy; this.box[o + 2] = cz;
     this.boxSize[o] = sx; this.boxSize[o + 1] = sy; this.boxSize[o + 2] = sz;
+    this.instancesDirty = true;
   }
 
   /**
@@ -991,8 +1011,13 @@ export class MoonRimLayer {
     } else {
       this.camPos.set(0, 0, 0);
     }
-    this.boxAttr.needsUpdate = true;
-    this.sizeAttr.needsUpdate = true;
+    // Dirty-Flag (K4): Instanz-Buffer (~6 KB) nur bei tatsächlicher Änderung
+    // neu hochladen — Uniforms/Kamera bleiben je Frame.
+    if (this.instancesDirty) {
+      this.boxAttr.needsUpdate = true;
+      this.sizeAttr.needsUpdate = true;
+      this.instancesDirty = false;
+    }
     this.metrics.instances = this.count;
   }
 }
@@ -1005,6 +1030,6 @@ export class MoonRimLayer {
  * Intensitäts-Regler (`params.intensity`), optionale Distanz-/Lichtrand-
  * Gewichtung (`distanceFade`/`topBias`).
  */
-export function createMoonRim(scene: THREE.Scene, options: MoonRimOptions = {}): MoonRimLayer {
+export function createMoonRim(scene: THREE.Object3D, options: MoonRimOptions = {}): MoonRimLayer {
   return new MoonRimLayer(scene, options);
 }

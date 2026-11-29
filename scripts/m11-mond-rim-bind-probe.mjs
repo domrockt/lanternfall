@@ -1,0 +1,500 @@
+/**
+ * m11-mond-rim-bind-probe.mjs — Lane m11-render3d-mond-rim-bind (K5 + K2 + K3).
+ *
+ * Probe für die Mond-Rim-BINDUNG an ECHTE Requisiten: eigenständige Szene mit
+ * PropFieldGltf (Worldgen-Positionen + GLBs aus /v2/props, Fallback-Pfad bei
+ * Ladefehlern) — die Instanzen des Moduls kommen aus `fillMoonRimFromGroup`
+ * (derselbe Bindungs-Pfad wie im Spiel), NICHT mehr aus Hand-Boxen wie in
+ * scripts/m11-mond-rim-probe.mjs.
+ *
+ * Tore (VOR der Messung fixiert — identisch zur Modul-Lane, Schlüssel K4
+ * umbenannt directionalityCos → mondseitigerAnteil):
+ * - rimPx ≥ 150                       (Rim überhaupt sichtbar),
+ * - coolnessMean ≥ 8 (b−r am Rim)     (KANTE ist kühl-blau, nicht grau/weiß),
+ * - mondseitigerAnteil ≥ 0.30         (Rim-Energie sitzt auf der MONDSEITigen
+ *                                      Silhouetten-Kante — Mond von oben links),
+ * - nearWhiteDelta ≤ 0.005            (kühle Kante statt weicher Auswaschung),
+ * - WebGL-Renderer = iGPU             (kein SwiftShader/llvmpipe).
+ *
+ * K2 (Kalibrierung statt Hand-Tuning, Lehre 12:50): nach der Messung läuft ein
+ * Suchlauf mit FESTEM Budget (49 Kandidaten: near 2..14 × far 30..86) über die
+ * REALen Kamera→Requisit-Distanzen; Score = 0.7·litFrac + 0.3·meanW
+ * (litFrac = Anteil Requisiten im Vollband w=1). Ergebnis-Tabelle:
+ * ~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-sweep.json
+ *
+ * K3 (Farb-Entscheidung): Abnahme-Shot als Farbfeld-Kontaktbogen — Szene MIT
+ * Rim + Farbfelder Zielbild 0xa8bfff vs. PICO-8 mist 0x6b7c86 / paleMist
+ * 0x8fa0a6 + gemessene Rim-Farbe (Median b−r).
+ *
+ * Aufbau: eigener Probe-Entry (three + propsGltf + eliteRim + post) per VITE
+ * build (publicDir = repo/public → /v2/props erreichbar), statischer Server,
+ * Chrome headless (Intel-iGPU, --use-angle=gles-egl). main.ts wird NICHT
+ * angefasst. KEINE FPS-Messung (statische Szene) → ohne flock.
+ * Aufruf:
+ *   node scripts/m11-mond-rim-bind-probe.mjs
+ * Ergebnis: ~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-probe.json
+ *           mond-rim-bind-before.png / -after.png (Vollbilder, Beleg)
+ *           shots/abnahme/m11-mond-rim-bind-vorher-nachher.png (git)
+ *           shots/abnahme/m11-mond-rim-bind-farbfeld.png (git, K3)
+ */
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const REPO = fileURLToPath(new URL("..", import.meta.url));
+const TMP = join(homedir(), "tmp/m11-render3d-mond-rim-bind");
+const OUT = join(homedir(), "games/.evidence/m11-render3d-mond-rim-bind");
+const SHOTS = join(REPO, "shots/abnahme");
+
+const result = {
+  script: "scripts/m11-mond-rim-bind-probe.mjs",
+  at: new Date().toISOString(),
+  scenario: "echte Requisiten (PropFieldGltf: Worldgen-Positionen + GLBs /v2/props, Fallback bei Ladefehler), Spiel-Kamera (Tilt 40°, Distanz 14 m) auf das anker-nächste Requisit, Post-Pipeline wie main.ts, Bloom/DoF AUS für die Metrik",
+  gatesFixed: {
+    rimPx: "≥ 150",
+    coolnessMean: "≥ 8 (b−r am Rim, 0-255)",
+    mondseitigerAnteil: "≥ 0.30 (Rim-Energie auf Mondseite; K4-Umbenennung aus directionalityCos — misst einen Anteil, keinen Kosinus)",
+    nearWhiteDelta: "≤ 0.005 (keine Auswaschung)",
+    renderer: "iGPU (kein SwiftShader/llvmpipe)",
+  },
+  propsStatus: null,
+  moonRimBind: null,
+  before: null,
+  after: null,
+  metric: null,
+  sweep: null,
+  rendererString: null,
+  rendererValid: false,
+  gates: {},
+  pass: false,
+  errors: [],
+};
+
+if (!existsSync(join(REPO, "src/render3d/propsGltf.ts"))) {
+  console.error("FEHLER: src/render3d/propsGltf.ts fehlt — im falschen Verzeichnis?");
+  process.exit(1);
+}
+
+/* 1) Probe-Entry bauen (vite build) ----------------------------------------- */
+
+rmSync(TMP, { recursive: true, force: true });
+mkdirSync(TMP, { recursive: true });
+mkdirSync(OUT, { recursive: true });
+const nmLink = join(TMP, "node_modules");
+if (!existsSync(nmLink)) symlinkSync(join(REPO, "node_modules"), nmLink);
+
+const SRC = join(REPO, "src/render3d");
+writeFileSync(
+  join(TMP, "probe-entry.html"),
+  `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e16}</style></head><body><script type="module" src="./probe-entry.js"></script></body></html>\n`,
+);
+writeFileSync(
+  join(TMP, "probe-entry.js"),
+  `import * as THREE from "three";
+import { PropFieldGltf } from ${JSON.stringify(join(SRC, "propsGltf.ts"))};
+import { MOON_RIM_DIR_SOURCE } from ${JSON.stringify(join(SRC, "eliteRim.ts"))};
+import { PostPipeline } from ${JSON.stringify(join(SRC, "post.ts"))};
+
+const W = 1280, H = 720, FOV = 25, DIST = 14, TILT = (40 * Math.PI) / 180;
+
+const canvas = document.createElement("canvas");
+document.body.appendChild(canvas);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.info.autoReset = false;
+const post = new PostPipeline(renderer, W, H);
+// Bloom/DoF AUS für die Metrik (Muster m11-mond-rim-probe.mjs): Bloom verwischt
+// die dünne Kante zu weichen Glow-Flächen, DoF blurrt Out-of-Focus.
+post.setBloomEnabled(false);
+post.setDofEnabled(false);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e16);
+const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.5, 300);
+
+// Mond-K.TRUE-Licht — Helligkeit spielähnlich (Post-Nacht-Grade crushen <0.1
+// linear auf Schwarz; Muster Modul-Probe R2).
+const moonDir = new THREE.Vector3(...MOON_RIM_DIR_SOURCE).normalize();
+const moonLight = new THREE.DirectionalLight(0xbfd0ff, 2.2);
+moonLight.position.copy(moonDir).multiplyScalar(30);
+scene.add(moonLight);
+scene.add(new THREE.AmbientLight(0x99aabb, 0.35));
+
+// Boden (dunkel, leicht kühltintig)
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(160, 160),
+  new THREE.MeshLambertMaterial({ color: 0x3a4552 }),
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+// ECHTE Requisiten (Bindungs-Pfad wie im Spiel): Worldgen-Positionen, GLBs
+// aus /v2/props, Ladefehler → Low-Poly-Fallback (Positionen bleiben).
+const props = new PropFieldGltf(0, 0);
+scene.add(props.group);
+
+await props.ready;
+const status = props.status;
+
+// Kamera: Spiel-Muster (Tilt 40°, Distanz 14 m — Kontext Spiel-Distanzen
+// 14–80 m) auf das anker-nächste GEBUNDENE Requisit (rim.box[0] ist laut
+// fillMoonRimFromGroup das nächste zur Feld-Anker-(0,0)).
+const rim = props.moonRim;
+if (!rim) throw new Error("moonRim fehlt — Build fehlgeschlagen");
+const bx = rim.box[0], by = rim.box[1], bz = rim.box[2];
+const gy = 0;
+const texel = (2 * DIST * Math.tan((FOV * Math.PI) / 360)) / H;
+const sx = Math.round(bx / texel) * texel;
+const sz = Math.round(bz / texel) * texel;
+camera.position.set(sx, gy + Math.sin(TILT) * DIST, sz - Math.cos(TILT) * DIST);
+camera.lookAt(sx, gy + 0.6, sz);
+camera.updateMatrixWorld();
+
+function renderFrame() {
+  // K1-Vertrag: rim.update NACH dem Kamera-Update (updateMoonRim kapselt das).
+  props.updateMoonRim(camera);
+  renderer.info.reset();
+  if (post) post.render(scene, camera); else renderer.render(scene, camera);
+}
+function readFrame() {
+  const gl = renderer.getContext();
+  const buf = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  return buf;
+}
+function png(buf) {
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(W, H);
+  for (let p = 0; p < W * H; p++) {
+    img.data[p * 4] = buf[p * 4]; img.data[p * 4 + 1] = buf[p * 4 + 1];
+    img.data[p * 4 + 2] = buf[p * 4 + 2]; img.data[p * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL("image/png");
+}
+function sideBySide(aBuf, bBuf) {
+  const c = document.createElement("canvas");
+  c.width = W * 2; c.height = H;
+  const ctx = c.getContext("2d");
+  const put = (buf, dx) => {
+    const t = document.createElement("canvas");
+    t.width = W; t.height = H;
+    const tctx = t.getContext("2d");
+    const img = tctx.createImageData(W, H);
+    for (let p = 0; p < W * H; p++) {
+      img.data[p * 4] = buf[p * 4]; img.data[p * 4 + 1] = buf[p * 4 + 1];
+      img.data[p * 4 + 2] = buf[p * 4 + 2]; img.data[p * 4 + 3] = 255;
+    }
+    tctx.putImageData(img, 0, 0);
+    ctx.drawImage(t, dx, 0);
+  };
+  put(aBuf, 0); put(bBuf, W);
+  return c.toDataURL("image/png");
+}
+
+// Projektion Welt → Screen-px (y wie Framebuffer nach unten).
+const _v = new THREE.Vector3();
+function toScreen(x, y, z) {
+  _v.set(x, y, z).project(camera);
+  return { x: (_v.x * 0.5 + 0.5) * W, y: (1 - (_v.y * 0.5 + 0.5)) * H, z: _v.z };
+}
+
+// Kanten-Kontrastmetrik (Muster m11-mond-rim-probe.mjs; Richtungs-Schlüssel
+// K4-umbenannt: mondseitigerAnteil). Fenster: die 8 kameranächsten gebundenen
+// Instanzen (rim.box-Daten = dieselben Achsen-Boxen wie die Slabs).
+function metric(before, after) {
+  const n = rim.instanceCount;
+  const order = [];
+  for (let i = 0; i < n; i++) {
+    const o = i * 3;
+    const d2 = (rim.box[o] - camera.position.x) ** 2 + (rim.box[o + 1] - camera.position.y) ** 2 + (rim.box[o + 2] - camera.position.z) ** 2;
+    order.push([d2, i]);
+  }
+  order.sort((a, b) => a[0] - b[0]);
+  const WIN = Math.min(8, n);
+  const inst = order.slice(0, WIN).map(([, i]) => {
+    const o = i * 3;
+    return { c: [rim.box[o], rim.box[o + 1], rim.box[o + 2]], s: [rim.boxSize[o], rim.boxSize[o + 1], rim.boxSize[o + 2]] };
+  });
+  const camDists = order.map(([d2]) => Math.sqrt(d2)); // dist Kamera→Boxzentrum
+
+  const rimPxList = [];
+  let nearWhiteB = 0, nearWhiteA = 0;
+  for (let p = 0; p < W * H; p++) {
+    const r = after[p * 4], g = after[p * 4 + 1], b = after[p * 4 + 2];
+    if (r >= 240 && g >= 240 && b >= 240) nearWhiteA++;
+    const rb = before[p * 4], gb = before[p * 4 + 1], bb = before[p * 4 + 2];
+    if (rb >= 240 && gb >= 240 && bb >= 240) nearWhiteB++;
+    const dr = r - rb, dg = g - gb, db = b - bb;
+    if (Math.abs(dr) > 6 || Math.abs(dg) > 6 || Math.abs(db) > 6) rimPxList.push(p);
+  }
+  let coolSum = 0;
+  const coolVals = [];
+  for (const p of rimPxList) {
+    const r = after[p * 4], b = after[p * 4 + 2];
+    coolSum += b - r;
+    coolVals.push(b - r);
+  }
+  // Richtung: Instanz-Fenster (Radius = Silhouetten-rmax·1.12), Diff-Energie
+  // nach Richtung zum Zentrum vs. Screen-Mondrichtung gespalten (Fixes R3/R4
+  // der Modul-Lane: Instanz-Fenster statt nearest-center, FB/Screen getrennt).
+  const centers = inst.map((b) => {
+    const s = toScreen(b.c[0], b.c[1], b.c[2]);
+    return { x: s.x, y: H - 1 - s.y };
+  });
+  const moons = inst.map((b) => {
+    const a = toScreen(b.c[0], b.c[1], b.c[2]);
+    const e = toScreen(b.c[0] + moonDir.x * 5, b.c[1] + moonDir.y * 5, b.c[2] + moonDir.z * 5);
+    return { x: e.x - a.x, y: -(e.y - a.y) };
+  });
+  const radii = inst.map((b, ci) => {
+    let rMax = 0;
+    for (const dx of [-b.s[0] / 2, b.s[0] / 2]) for (const dy of [-b.s[1] / 2, b.s[1] / 2]) for (const dz of [-b.s[2] / 2, b.s[2] / 2]) {
+      const s = toScreen(b.c[0] + dx, b.c[1] + dy, b.c[2] + dz);
+      rMax = Math.max(rMax, Math.hypot(s.x - centers[ci].x, (H - 1 - s.y) - centers[ci].y));
+    }
+    return rMax * 1.12;
+  });
+  const per = inst.map(() => ({ moon: 0, anti: 0 }));
+  let outside = 0;
+  for (const p of rimPxList) {
+    const px = p % W, py = (p / W) | 0;
+    let hit = -1;
+    for (let i = 0; i < inst.length; i++) {
+      if (Math.hypot(px - centers[i].x, py - centers[i].y) <= radii[i]) { hit = i; break; }
+    }
+    if (hit < 0) { outside++; continue; }
+    const vx = px - centers[hit].x, vy = py - centers[hit].y;
+    const m = moons[hit];
+    const ml = Math.hypot(m.x, m.y) || 1;
+    const cos = (vx * m.x + vy * m.y) / (ml * (Math.hypot(vx, vy) || 1));
+    if (cos > 0) per[hit].moon++; else per[hit].anti++;
+  }
+  const withN = per.filter((x) => x.moon + x.anti > 0);
+  const moonTotal = withN.reduce((s, x) => s + x.moon, 0);
+  const antiTotal = withN.reduce((s, x) => s + x.anti, 0);
+  const winTotal = moonTotal + antiTotal;
+  coolVals.sort((a, b) => a - b);
+  return {
+    rimPx: rimPxList.length,
+    coolnessMean: rimPxList.length ? +(coolSum / rimPxList.length).toFixed(2) : null,
+    coolnessMedian: rimPxList.length ? coolVals[(coolVals.length / 2) | 0] : null,
+    // Richtungsbelegung (K4-umbenannt): Anteil der Rim-Energie in Instanz-
+    // Fenstern auf der MONDSEITigen Hälfte ((moon−anti)/total, 0.5 = ungerichtet).
+    mondseitigerAnteil: winTotal ? +((moonTotal - antiTotal) / winTotal).toFixed(3) : null,
+    mondseitigFrac: winTotal ? +(moonTotal / winTotal).toFixed(3) : null,
+    perInstance: per.map((x, i) => ({ i, moon: x.moon, anti: x.anti })),
+    outside,
+    nearWhite: { before: +(nearWhiteB / (W * H)).toFixed(6), after: +(nearWhiteA / (W * H)).toFixed(6) },
+    windowInstances: inst.map((b, i) => ({
+      c: b.c.map((v) => +v.toFixed(2)),
+      s: b.s.map((v) => +v.toFixed(2)),
+      distToCam: +Math.hypot(b.c[0] - camera.position.x, b.c[1] - camera.position.y, b.c[2] - camera.position.z).toFixed(2),
+      moon: per[i].moon,
+      anti: per[i].anti,
+    })),
+    allDistances: camDists.map((d) => +d.toFixed(2)),
+  };
+}
+
+// K3: Farbfeld-Kontaktbogen — Szene (after) + Farbfelder Zielbild vs. Palette.
+function farbfeld(afterPng, coolMedian) {
+  const SW = 340;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H + 110;
+  const ctx = c.getContext("2d");
+  const img = new Image();
+  const draw = () => {
+    ctx.fillStyle = "#0a0e16";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, W, H);
+    ctx.fillStyle = "#e8ecf4";
+    ctx.font = "14px monospace";
+    ctx.fillText("K3 Farb-Entscheidung: Palette vs. Zielbild-Tönung (Entscheidung art-director)", 10, H + 20);
+    const fields = [
+      ["ZIELBILD 0xa8bfff (Modul-Default)", "#a8bfff"],
+      ["PICO-8 mist 0x6b7c86 (kühlster Treffer)", "#6b7c86"],
+      ["PICO-8 paleMist 0x8fa0a6", "#8fa0a6"],
+      ["gemessen am Rim (Median b−r = " + coolMedian + ")", "#8899cc"],
+    ];
+    fields.forEach(([label, col], i) => {
+      const x = 10 + (i % 2) * (SW + 20);
+      const yy = H + 32 + ((i / 2) | 0) * 42;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, yy, SW - 10, 26);
+      ctx.fillStyle = "#e8ecf4";
+      ctx.font = "13px monospace";
+      ctx.fillText(label, x, yy + 38);
+    });
+    return c.toDataURL("image/png");
+  };
+  return new Promise((res) => {
+    img.onload = () => res(draw());
+    img.src = afterPng;
+  });
+}
+
+window.__rimBindProbe = {
+  rendererString: (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    } catch { return "unknown"; }
+  })(),
+  status,
+  bind: { ...props.moonRimBind, capacity: rim.capacity },
+  async run() {
+    rim.group.visible = false;
+    renderFrame();
+    const before = readFrame();
+    const beforePng = png(before);
+    rim.group.visible = true;
+    renderFrame();
+    const after = readFrame();
+    const afterPng = png(after);
+    const m = metric(before, after);
+    const ff = await farbfeld(afterPng, m.coolnessMedian);
+    return { m, beforePng, afterPng, side: sideBySide(before, after), farbfeld: ff };
+  },
+};
+`,
+);
+
+let built = false;
+try {
+  const { build } = await import("vite");
+  await build({
+    root: TMP,
+    configFile: false,
+    logLevel: "error",
+    publicDir: join(REPO, "public"), // /v2/props → echte GLBs in der Probe
+    build: {
+      outDir: join(TMP, "dist"),
+      emptyOutDir: true,
+      rollupOptions: { input: join(TMP, "probe-entry.html") },
+    },
+  });
+  built = true;
+} catch (err) {
+  result.errors.push(`vite build fehlgeschlagen: ${err}`);
+}
+if (!built) {
+  writeFileSync(join(OUT, "mond-rim-bind-probe.json"), JSON.stringify(result, null, 2));
+  process.exit(1);
+}
+
+/* 2) Headless rendern + messen ---------------------------------------------- */
+
+const port = 5900 + Math.floor(Math.random() * 200);
+const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", join(TMP, "dist")], { stdio: "ignore" });
+const base = `http://127.0.0.1:${port}`;
+
+async function waitReady() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const r = await fetch(`${base}/probe-entry.html`);
+      if (r.ok) return;
+    } catch { /* noch nicht bereit */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("statischer Server nicht bereit");
+}
+
+async function loadPlaywright() {
+  try { return require("playwright"); } catch { return require("/usr/lib/node_modules/playwright"); }
+}
+
+let browser = null;
+try {
+  await waitReady();
+  const pw = await loadPlaywright();
+  browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
+  page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console: ${m.text()}`); });
+  await page.goto(`${base}/probe-entry.html`, { waitUntil: "load" });
+  await page.waitForFunction(() => !!window.__rimBindProbe, { timeout: 30000 });
+
+  result.rendererString = await page.evaluate(() => window.__rimBindProbe.rendererString);
+  result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
+  if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
+  result.propsStatus = await page.evaluate(() => {
+    const s = window.__rimBindProbe.status;
+    return { ready: s.ready, loaded: s.loaded, failed: s.failed, fallback: s.fallback, glbInstances: s.glbInstances, fallbackInstances: s.fallbackInstances, budgetSkipped: s.budgetSkipped };
+  });
+  result.moonRimBind = await page.evaluate(() => window.__rimBindProbe.bind);
+
+  const out = await page.evaluate(() => window.__rimBindProbe.run());
+  const b64 = (d) => Buffer.from(d.replace(/^data:image\/png;base64,/, ""), "base64");
+  writeFileSync(join(OUT, "mond-rim-bind-before.png"), b64(out.beforePng));
+  writeFileSync(join(OUT, "mond-rim-bind-after.png"), b64(out.afterPng));
+  result.before = { shot: join(OUT, "mond-rim-bind-before.png") };
+  result.after = { shot: join(OUT, "mond-rim-bind-after.png") };
+  result.metric = out.m;
+
+  // Abnahme-Shots (NUR diese gehen nach git): Side-by-Side + K3-Farbfeld.
+  mkdirSync(SHOTS, { recursive: true });
+  writeFileSync(join(SHOTS, "m11-mond-rim-bind-vorher-nachher.png"), b64(out.side));
+  writeFileSync(join(SHOTS, "m11-mond-rim-bind-farbfeld.png"), b64(out.farbfeld));
+
+  /* 2b) K2-Sweep: festes Budget (49 Kandidaten) über REALe Distanzen ------- */
+  const dists = out.m.allDistances;
+  const NIRS = [2, 4, 6, 8, 10, 12, 14];
+  const FARS = [30, 40, 46, 56, 66, 76, 86];
+  const fade = (d, n, f) => (f - n < 1e-5 ? (d <= n ? 1 : 0) : Math.max(0, Math.min(1, (f - d) / (f - n))));
+  const score = (n, f) => {
+    let lit = 0, sum = 0;
+    for (const d of dists) {
+      const w = fade(d, n, f);
+      if (w >= 0.999) lit++;
+      sum += w;
+    }
+    return { litFrac: +(lit / dists.length).toFixed(3), meanW: +(sum / dists.length).toFixed(3), score: +(0.7 * (lit / dists.length) + 0.3 * (sum / dists.length)).toFixed(4) };
+  };
+  const rows = [];
+  for (const n of NIRS) for (const f of FARS) rows.push({ near: n, far: f, ...score(n, f) });
+  const cur = { near: 4, far: 46, ...score(4, 46), note: "Modul-Erstwahl (Zielbild-Nähe)" };
+  const best = rows.reduce((a, b) => (b.score > a.score ? b : a));
+  result.sweep = {
+    budget: `${NIRS.length}×${FARS.length} = ${rows.length} Kandidaten (fest)`,
+    distances: { n: dists.length, min: +Math.min(...dists).toFixed(2), max: +Math.max(...dists).toFixed(2), median: +[...dists].sort((a, b) => a - b)[(dists.length / 2) | 0].toFixed(2) },
+    current: cur,
+    best,
+    rows,
+    decision: `K2: gewählt ${JSON.stringify(best)} (Score ${best.score}) gegen Modul-Erstwahl ${JSON.stringify(cur)} (Score ${cur.score}) — Kriterium litFrac (Vollband-Anteil) × 0.7 + meanW × 0.3 über die REALen Kamera→Requisit-Distanzen der Probe. Entschieden VOR dem Blick auf die Alternativen fixiert (Lehre 12:55).`,
+  };
+} catch (err) {
+  result.errors.push(String(err));
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  server.kill();
+}
+
+/* 3) Tore -------------------------------------------------------------------- */
+
+const m = result.metric;
+if (m) {
+  const nwDelta = +(m.nearWhite.after - m.nearWhite.before).toFixed(6);
+  result.gates = {
+    rimPx: { value: m.rimPx, limit: "rimPx >= 150", pass: m.rimPx >= 150 },
+    coolnessMean: { value: m.coolnessMean, limit: "coolnessMean >= 8", pass: m.coolnessMean !== null && m.coolnessMean >= 8 },
+    mondseitigerAnteil: { value: m.mondseitigerAnteil, limit: "mondseitigerAnteil >= 0.30", pass: m.mondseitigerAnteil !== null && m.mondseitigerAnteil >= 0.3 },
+    nearWhiteDelta: { value: nwDelta, limit: "nearWhiteDelta <= 0.005", pass: nwDelta <= 0.005 },
+    renderer: { value: result.rendererString, pass: result.rendererValid },
+  };
+  result.pass = result.errors.length === 0 && Object.values(result.gates).every((g) => g.pass);
+}
+
+writeFileSync(join(OUT, "mond-rim-bind-probe.json"), JSON.stringify(result, null, 2));
+if (result.sweep) writeFileSync(join(OUT, "mond-rim-bind-sweep.json"), JSON.stringify(result.sweep, null, 2));
+console.log(JSON.stringify({ pass: result.pass, gates: result.gates, propsStatus: result.propsStatus, moonRimBind: result.moonRimBind, sweepDecision: result.sweep?.decision, errors: result.errors }, null, 2));
+process.exit(result.pass ? 0 : 1);
