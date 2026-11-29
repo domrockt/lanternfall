@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22778,
+  "next": 22797,
   "cards": [
     {
       "id": 1,
@@ -38410,6 +38410,71 @@
       "notes": [],
       "created": "2026-11-29T22:39:51Z",
       "updated": "2026-11-29T22:39:51Z"
+    },
+    {
+      "id": 22793,
+      "title": "m11-render3d-shader-wrap-rest K1: Vorher-Probe + Wrap-Site-Inventar",
+      "description": "Probe-Harness (Muster m11-fx-kern-sat-probe) laufen lassen, jsErrors zählen + Shader-Fehler-Liste (Shader-Name, fehlende Deklaration) als JSON nach ~/games/.evidence/m11-render3d-shader-wrap-rest/. grep über ALLE Wrap-Sites (materials.ts + lights.ts): welche Stelle(n) ungeschützt/falsch geschützt (vWorldW-Substring-Match oder fehlender Guard). Abnahme: Vorher-JSON + grep-Beleg in docs/lanes/m11-render3d-shader-wrap-rest.md.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        },
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Vorher-Probe + Wrap-Site-grep"
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T22:45:13Z"
+    },
+    {
+      "id": 22794,
+      "title": "m11-render3d-shader-wrap-rest K2: Root-Cause je Fehlerstelle",
+      "description": "Je Fehlerstelle exakte Ursache benennen (Deklarationsgrenze, fehlender Guard, falsches Material-Betroffenheits-Set). Kein Blind-Patch: Befund steht in Lane-Doku bevor K3 anfängt. Abnahme: Befund-Abschnitt mit Datei+Zeile+Beleg.",
+      "column": "todo",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T22:45:13Z"
+    },
+    {
+      "id": 22795,
+      "title": "m11-render3d-shader-wrap-rest K3: Guard-Fix an betroffenen Wrap-Sites",
+      "description": "Guard/Regex in src/render3d/materials.ts + src/render3d/lights.ts schließen; funktionierende Wraps bytegleich halten (kein Licht-Tuning). Nebenfund: lights.ts ~Z.370 Kommentar PROP_PILZ_EMISSIVE 0x3fd0c9 → real 0x59ffe6 (props.ts Z.254). Abnahme: tsc grün, gezielte Tests grün.",
+      "column": "todo",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T22:45:13Z"
+    },
+    {
+      "id": 22796,
+      "title": "m11-render3d-shader-wrap-rest K4: Tests + Nachher-Probe + Abnahme",
+      "description": "tests/render3d-shader-wrap-rest.test.ts mit Grenz-Regex-Pins je Wrap-Site (vWorldW matcht NIE, vWorld exakt muss matchen) + grep-Beleg geteilter Guard; Nachher-Probe 0 jsErrors, pass:true; 1 Kontroll-Shot shots/abnahme/m11-shader-wrap-rest-*.png. build+Tests grün, Commit je Karte.",
+      "column": "todo",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T22:45:13Z"
     }
   ]
 }
