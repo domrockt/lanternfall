@@ -13,6 +13,8 @@ import {
   BOSS_BAR_Y,
   BOSS_BLOCK_GAP,
   BOSS_BLOCK_W,
+  BOSS_COUNTDOWN_Y,
+  BOSS_PLATE_Y,
   auditHudOps,
   bossBannerViewModel,
   bossCountdownSeconds,
@@ -26,6 +28,7 @@ import {
   type HudOp,
   type RasterTarget,
 } from "../src/render3d/hud";
+import type { HudViewModel } from "../src/ui/hud";
 import { hudAnchorBoxes, bossBarGeometry, bossNamePlateRect } from "../src/ui/hud-core";
 import { C } from "../src/palette";
 
@@ -132,13 +135,13 @@ describe("m11-render3d-hud-boss-banner K2: Boss-Banner + HP-Leiste + Countdown",
     const bvm = bossBannerViewModel(W, demoHudCoreState(120.5, "announce"));
     expect(bvm).not.toBeNull();
     const plate = bossNamePlateRect(W);
-    expect(bvm!.plate).toEqual(plate);
+    expect(bvm!.plate).toEqual({ ...plate, y: BOSS_PLATE_Y });
     expect(bvm!.title!.text).toBe("KAEL");
     expect(bvm!.title!.colorIndex).toBe(C.amber);
     expect(bvm!.bar).toBeNull();
     expect(bvm!.blocks).toHaveLength(0);
     expect(bvm!.countdown!.text).toBe("EIN BOSS ERWACHT IN 180S");
-    expect(bvm!.countdown!.y).toBe(BOSS_BAR_Y + 6);
+    expect(bvm!.countdown!.y).toBe(BOSS_COUNTDOWN_Y);
   });
 
   it("active: Platte + Name + Bar (Stroke amber, Innen ink) + ganzzahlige Block-Glyphen", () => {
@@ -189,8 +192,9 @@ describe("m11-render3d-hud-boss-banner K2: Boss-Banner + HP-Leiste + Countdown",
     // Legacy (kein vm.boss, kein 3. Arg): op-identisch zum Kern-Plan.
     const legacy = hudViewModelWithBoss(W, H, demoHudCoreState(120.5));
     expect(legacy.boss).toBeNull();
+    const legacyCore = { ...legacy, boss: undefined } as unknown as HudViewModel;
     expect(JSON.stringify(planHudOverlay(legacy, cache)))
-      .toBe(JSON.stringify(planHudOverlay({ ...legacy, boss: undefined as never }, cache)));
+      .toBe(JSON.stringify(planHudOverlay(legacyCore, cache)));
   });
 
   it("aktive HP-Füllung quantisiert auf Blockanzahl (keine fraktionale Kante)", () => {
@@ -254,7 +258,7 @@ describe("m11-render3d-hud-boss-banner K3: 3 Phasen × 3 Formate — crisp + 0 �
     for (const phase of ["announce", "active"] as const) {
       const bvm = bossBannerViewModel(W, demoHudCoreState(120.5, phase))!;
       const g = bossBarGeometry(W);
-      const plate = bossNamePlateRect(W);
+      const plate = { ...bossNamePlateRect(W), y: BOSS_PLATE_Y };
       expect(bvm.plate).toEqual(plate);
       if (bvm.title) {
         expect(bvm.title.y).toBeGreaterThanOrEqual(plate.y);

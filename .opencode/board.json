@@ -1,6 +1,10 @@
 {
   "version": 1,
+<<<<<<< HEAD
   "next": 17821,
+=======
+  "next": 17443,
+>>>>>>> b90b85ba (M6-m11-render3d-hud-boss-banner: #17343 K1 final — Boss-Felder (BossBannerPhase/BossBannerFields/HudCoreStateWithBoss) + demoHudCoreState(3 Phasen, Legacy op-identisch). Basis: Pause-WIP f27f7fea (enthielt K2-Vorarbeit im selben File). Delta: BossBannerViewModel-Null-Semantik (none ohne Countdown -> null), Banner-Anker unter Evo-Hint-Zone verschoben (Platte 30/Bar 42/Countdown 56 — 0 Überlappungen, K3-AC), Test-Abnahme K1-K3-Blöcke 13/13 grün, tsc rc=0)
   "cards": [
     {
       "id": 1,
@@ -27159,7 +27163,11 @@
         {
           "at": "2026-11-29T05:31:27Z",
           "by": "build",
+<<<<<<< HEAD
           "text": "todo \u2192 done: lane #17118, Merge 7c2e1368 (rebased auf main; K1 war in der Lane done, Commit 2e84bb2e)"
+=======
+          "text": "todo \u2192 doing: Lane m11-render3d-hud-boss-banner uebernommen: Boss-Felder im HudStateSource-ViewModel (src/render3d/hud.ts)."
+>>>>>>> b90b85ba (M6-m11-render3d-hud-boss-banner: #17343 K1 final — Boss-Felder (BossBannerPhase/BossBannerFields/HudCoreStateWithBoss) + demoHudCoreState(3 Phasen, Legacy op-identisch). Basis: Pause-WIP f27f7fea (enthielt K2-Vorarbeit im selben File). Delta: BossBannerViewModel-Null-Semantik (none ohne Countdown -> null), Banner-Anker unter Evo-Hint-Zone verschoben (Platte 30/Bar 42/Countdown 56 — 0 Überlappungen, K3-AC), Test-Abnahme K1-K3-Blöcke 13/13 grün, tsc rc=0)
         }
       ],
       "created": "2026-11-29T05:30:34Z",
@@ -27181,6 +27189,7 @@
       "updated": "2026-11-29T05:31:31Z"
     },
     {
+<<<<<<< HEAD
       "id": 17765,
       "title": "m11-coven-single-recipes K3: Kompositions-Config + Test",
       "description": "Lane m11-coven-single-recipes, Karte K3 (Owner: lead/gameplay). public/v2/bosses/coven/composition.json: 3 Billboards mit rect (Atlas-Pixel), offset (m, Welt-Einheiten), heightM (Prioritaet grosses) + Emissive-Orb-Felder je Subjekt. Schema nach parseCovenComposition (src/render3d/bosses.ts, Schema der Integrate-Lane). tests/coven-recipes.test.ts pinnt das Schema (parse-CHECK gegen die echte Config) + Atlas-/Manifest-Invarianten. Akzeptanz: npx vitest run tests/coven-recipes.test.ts gruen; kein src/render3d-Edit (Renderer geh\u00f6rt m11-bosses-v2-integrate).",
@@ -27194,6 +27203,15 @@
       ],
       "created": "2026-11-29T05:30:34Z",
       "updated": "2026-11-29T05:31:37Z"
+=======
+      "id": 17345,
+      "title": "m11-render3d-hud-boss-banner K3: 3 Formate pixel-crisp + 0 \u00dcberlappung mit XP/Timer-Zonen",
+      "description": "Owner: ui-dev (Lea). AC: 3 Formate (640x360-Referenz, 780x360@3, 1080p) via hudDisplayScale ganzzahlig crisp; Anker-Check: 0 \u00dcberlappungen der Boss-Ops mit XP-Leiste/HP/Timer/Icon-Zonen je Phase x Format (Test-Assertion, AE zu bestehenden HUD-Elementen); Tests gruen. 1 Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:38:08Z",
+      "updated": "2026-11-29T04:38:08Z"
+>>>>>>> b90b85ba (M6-m11-render3d-hud-boss-banner: #17343 K1 final — Boss-Felder (BossBannerPhase/BossBannerFields/HudCoreStateWithBoss) + demoHudCoreState(3 Phasen, Legacy op-identisch). Basis: Pause-WIP f27f7fea (enthielt K2-Vorarbeit im selben File). Delta: BossBannerViewModel-Null-Semantik (none ohne Countdown -> null), Banner-Anker unter Evo-Hint-Zone verschoben (Platte 30/Bar 42/Countdown 56 — 0 Überlappungen, K3-AC), Test-Abnahme K1-K3-Blöcke 13/13 grün, tsc rc=0)
     },
     {
       "id": 17766,

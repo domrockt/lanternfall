@@ -144,9 +144,16 @@ export function demoHudCoreState(time: number, bossPhase?: BossBannerPhase): Hud
 export const BOSS_BLOCK_W = 4;
 export const BOSS_BLOCK_GAP = 1;
 
-/** Leisten-/Countdown-Anker (v1-Spiegel: Bar-Anker 46, Origin 0,0.5 → Oberkante 40). */
-export const BOSS_BAR_Y = 40;
-export const BOSS_COUNTDOWN_Y = 46;
+/**
+ * Banner-Anker (Lane K2/K3). Bewusst UNTER den v1-Ankern (hud-core: Platte 28,
+ * Bar-Oberkante 40): dort kollidiert die Platte (y 28..40) mit der Evo-Hint-
+ * Zone (y 15..30) im 640-Referenz-HUD — AC K3 verlangt 0 Überlappungen mit
+ * allen Kern-HUD-Zonen. Neu: Platte 30..42, Bar 42..54, Countdown 56..63.
+ * X-Geometrie (barW/left/fillX) bleibt exakt bossBarGeometry (nur gelesen).
+ */
+export const BOSS_PLATE_Y = 30;
+export const BOSS_BAR_Y = 42;
+export const BOSS_COUNTDOWN_Y = 56;
 
 export interface BossBannerViewModel {
   phase: BossBannerPhase;
@@ -178,8 +185,9 @@ export function bossBannerViewModel(
   boss: BossBannerFields | undefined,
 ): BossBannerViewModel | null {
   if (!boss) return null;
+  if (boss.bossPhase === "none" && boss.nextBossIn_s === undefined) return null;
   const g = bossBarGeometry(width);
-  const plate = bossNamePlateRect(width);
+  const plate: AnchorBox = { ...bossNamePlateRect(width), y: BOSS_PLATE_Y };
   const barBox: AnchorBox = { x: g.left, y: BOSS_BAR_Y, w: g.barW, h: 12 };
   const name = (boss.bossName ?? "BOSS").toUpperCase();
   const count = bossCountdownSeconds(boss.nextBossIn_s);
@@ -191,7 +199,7 @@ export function bossBannerViewModel(
     const filled = Math.round(ratio * maxBlocks);
     const blocks = Array.from({ length: Math.max(0, Math.min(maxBlocks, filled)) }, (_, i) => ({
       x: g.fillX + i * (BOSS_BLOCK_W + BOSS_BLOCK_GAP),
-      y: BOSS_COUNTDOWN_Y,
+      y: BOSS_BAR_Y + 6,
       w: BOSS_BLOCK_W,
       h: 4,
       colorIndex: C.crimson,
