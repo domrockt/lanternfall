@@ -30,7 +30,13 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 
 | # | Typ | Job-ID | Status | Dauer | Ist-px |
 |---|---|---|---|---|---|
-| 1 | bogzombie | — | submitted | — | — |
+| 1 | bogzombie | 20261129-001551-bogzombie-4530 | done | 262 s | 281 |
+| 2 | cultist | 20261129-004210-cultist-7fd6 | submitted | — | — |
+
+Ist-px-Drift (bekannter INFRA-Befund bestätigt): Request px:512 → Sheet 281 (bogzombie, `bogzombie.json` im done-Verzeichnis).
+Belege je Typ: `~/games/.evidence/m11-enemies-humanoid-16/<typ>/` (contact/preview/albedo/normal/result.json). GLBs bleiben in `~/.assetforge/done/<id>/`, nicht im Repo.
+
+commit-gate zu K1 (#15937): **PASS** (Scope 17 Dateien, 16/16 JSONs schema-valide, keine Secrets, Nachrichten ok).
 
 ## K3 — art-director-Abnahme (Karte #15939)
 
