@@ -88,8 +88,38 @@ gepinnten Test (Muster FX_GLOW_CHROMA TS-Spiegel).
 
 *(Nach der Messung: Ergebnis + Zahlen hier ergänzen.)*
 
-## K3 — Nachher-Beleg (#21846) — *(offen)*
-## K4 — Regression + Abschluss (#21847) — *(offen)*
+## K3 — Nachher-Beleg (#21846)
+
+Probe-Lauf `--tag nachher` (gleicher deterministischer Harness, gleiche Seed/Kamera — JSON
+`glow-tonung-probe-nachher.json`, Crops in `~/games/.evidence/m11-render3d-glow-tonung/` und als
+Abnahme-Bilder in `shots/abnahme/m11-glow-tonung-<id>-nachher.png`):
+
+| Signatur | Kern (normiert) | Kern-Chroma | Abstand vorher→nachher | Richtung vorher→nachher |
+|---|---|---|---|---|
+| frost | 0.301/0.337/0.362 | 0.0609 | 0.0051 → **0.0252** ✓ | 0.0070 → **0.0179** ✓ |
+| eternal_winter | 0.305/0.343/0.353 | 0.0480 | 0.0232 → **0.0009** ✓ | 0.0165 → **0.0023** ✓ |
+| soul_beacon | 0.331/0.342/0.327 | 0.0149 | 0.0113 → **0.0130** ✓ | 0.0261 → **0.0225** ✓ |
+| ember (Kontrolle) | — | 0.5996 | 0.0006 → 0.1486 ⚠ | 0.0159 → 0.1057 ⚠ |
+| phoenix (Kontrolle) | — | 0.3527 | 0.0319 → **0.0078** ✓ | 0.0234 → 0.0058 ✓ |
+
+- **Alle 3 schwachen Signaturen erfüllen die verriegelten Gates (≤ 0.05).** eternal_winter landet
+  exakt auf dem Plan-Chroma (0.048 vs 0.0489) — der Kern trägt die geclaimte eisblaue Farbe.
+  frost liegt leicht ÜBER dem Plan-Chroma (×1.7, Abstand 0.0252) — erkennbar frostblau, im Gate.
+  soul_beacon bleibt der blasseste (0.0149, Band-Ausläufer trifft ihn nur teilweise).
+- Near-White 0 % (alle 5, Korridor ≤ 4.16 %) · fx.update p95 0.10 ms unverändert · Renderer Mesa
+  Intel iGPU (RPL-S).
+- **ember-Kontrolle ehrlich berichtet:** die Kern-Metrik liest über-sättigt (0.149 Abstand). Ursache
+  ist eine Kern-SELEKTIONs-Verschiebung: nur ~4 % von embers Diff (der helle Ring bei Luma
+  0.42–0.5, sumW 14.5k von ~350k) liegen im Band und werden angehoben — dieser Ring verdrängt
+ (teils blau-absenkend) Kern-Pixel aus der Top-25 %-Selektion. Visuell ein leicht stärkeres Rot am
+  hellen Ring, nicht der Kern. Die Verriegelung gates die 3 schwachen Signaturen; ember ist
+  Kontrolle. Keine zweite Wert-Iteration (verbindliche Auswertung nach einer Messung, alle Gates
+  erfüllt); falls art-director/die Abnahme die Ring-Änderung bemängelt → Folge-Karte mit
+  schmalerem Band.
+- jsErrors: 4 — identisch zum Vorher-Lauf, Fremd-Defekt (lights.ts Firefly/Lantern-Wrap, siehe
+  Nebenfunde + requests.md), nicht durch diese Lane verursacht/verändert.
+
+## K4 — Regression + Abschluss (#21847) — *(Ergebnis folgt im K4-Commit)*
 
 ## Nebenfunde (nicht Lane-Scope)
 
