@@ -300,15 +300,18 @@ float vnoise(vec2 p) {
 const TERRAIN_VERT = /* glsl */ `
 attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
 attribute vec2 aW1; // Stein, Wurzeln
+attribute float aPath; // Lane m11-worldgen-matschpfad: Pfad-Gewicht [0..1]
 attribute float aTint;
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
+varying float vPath;
 varying float vTint;
 void main() {
   vWorld = position;
   vW0 = aW0;
   vW1 = aW1;
+  vPath = aPath;
   vTint = aTint;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
@@ -319,11 +322,42 @@ void main() {
 // (dort geht der Gesamtbeitrag ohnehin gegen 0). 1:1 in TERRAIN_FRAG injiziert.
 export const MOOR_MARSH_BAND = 0.35;
 
+// Lane m11-worldgen-matschpfad (K2, Grafik-Todo 1.2): Pfad-Material — dunkler
+// Torf-Schlamm, nass glänzender Anteil, weiche Übergänge (1–2 px Dither nur an
+// Kanten). Konstanten 1:1 in TERRAIN_FRAG injiziert (Test-Pins).
+export const PATH_MATERIAL = {
+  /** Albedo-Abdunkelung im Pfadkern: ×(1 − darkening·pw) — nasser Schlamm. */
+  darkening: 0.18,
+  /** Nass-Glanz: Patch-Frequenz (1/m) + Schwelle [innen, außen] + Mischanteil.
+   *  Iteration 2 (K2, Sichtbefund weiße Blobs): Ton dunkler/kühler, Mix 0,5→0,4,
+   *  Frequenz 1,9→1,2 (größere, weichere Patches — kein Konfetti). */
+  glossFreq: 1.2,
+  glossLow: 0.6,
+  glossHigh: 0.88,
+  glossMix: 0.4,
+  /** Nass-Spiegel-Ton (kühlgrau-dunkel — liest als Feucht-Schimmer, nicht weiß). */
+  glossTone: [0.36, 0.38, 0.42] as const,
+  /** Kanten-Dither: Korn-Amplitude ±dither/2 auf dem Pfad-Gewicht, nur in der
+   *  Übergangs-Band (0 < pw < 1) — Korn-Raster 1 Texel (128 Texel/m). */
+  dither: 0.3,
+  ditherTexelsPerM: 128,
+} as const;
+
+const PATH_DARK_GLSL = PATH_MATERIAL.darkening.toFixed(2);
+const PATH_GLOSS_FREQ_GLSL = PATH_MATERIAL.glossFreq.toFixed(2);
+const PATH_GLOSS_LOW_GLSL = PATH_MATERIAL.glossLow.toFixed(2);
+const PATH_GLOSS_HIGH_GLSL = PATH_MATERIAL.glossHigh.toFixed(2);
+const PATH_GLOSS_MIX_GLSL = PATH_MATERIAL.glossMix.toFixed(2);
+const PATH_GLOSS_TONE_GLSL = PATH_MATERIAL.glossTone.map((v) => v.toFixed(2)).join(", ");
+const PATH_DITHER_GLSL = PATH_MATERIAL.dither.toFixed(2);
+const PATH_DITHER_TEX_GLSL = String(PATH_MATERIAL.ditherTexelsPerM);
+
 const TERRAIN_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
+varying float vPath; // Lane m11-worldgen-matschpfad
 varying float vTint;
 uniform sampler2D uT0; // Silt
 uniform sampler2D uT1; // Schlamm
@@ -347,6 +381,7 @@ void main() {
     texture2D(uT3, uv).rgb * vW0.w +
     texture2D(uT4, uv).rgb * vW1.x +
     texture2D(uT5, uv).rgb * vW1.y;
+  if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
@@ -384,6 +419,26 @@ void main() {
     vec3 moorToned = clamp(moorTarget * lumaK, 0.0, 1.0);
     float lumaOut = lumaTgt * lumaK;
     albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * 0.65, 0.0, 1.0), moorW);
+  }
+  // Lane m11-worldgen-matschpfad (K2): Pfad-Material NACH dem Moor-Nahband —
+  // das Nahband komprimiert die Albedo zum Torf-Tonziel (moorW = 1 im Nahkern)
+  // und würde eine vorherige Abdunkelung löschen; so liest der Pfad auch im
+  // Spiel-Sichtfeld. NUR lokal am Pfad (pw = 0 außerhalb → bitgleich zum
+  // abgenommenen boden-licht-Grundstand).
+  float pwRaw = clamp(vPath, 0.0, 1.0);
+  if (pwRaw > 0.001) {
+    // Kanten-Dither: 1-Texel-Korn (128 Texel/m), nur in der Übergangs-Band
+    // (0 < pw < 1) — weiche Kante OHNE harten Rand, kein Fließgleich.
+    float pwEdge = step(pwRaw, 0.999) * step(0.001, pwRaw);
+    float grain = vhash(floor(vWorld.xz * ${PATH_DITHER_TEX_GLSL}.0)) - 0.5;
+    float pw = clamp(pwRaw + grain * ${PATH_DITHER_GLSL} * pwEdge, 0.0, 1.0);
+    // dunkler Torf-Schlamm
+    albedo *= 1.0 - ${PATH_DARK_GLSL} * pw;
+    // nass glänzender Anteil: kühlgraue Spiegel-Patches (lesen nur im Licht —
+    // Albedo wird danach mit der Toon-Lichtkette multipliziert).
+    float gloss = smoothstep(${PATH_GLOSS_LOW_GLSL}, ${PATH_GLOSS_HIGH_GLSL},
+      vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw;
+    albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
@@ -773,7 +828,7 @@ export class WorldField {
         uT3: { value: buildGroundTileTexture(3) },
         uT4: { value: buildGroundTileTexture(4) },
         uT5: { value: buildGroundTileTexture(5) },
-        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : 0 },
+        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },

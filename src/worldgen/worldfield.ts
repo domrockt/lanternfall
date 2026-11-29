@@ -139,8 +139,12 @@ export function pathCorridors(seed: number, fieldM: number): PathCorridors {
   const rim = fieldM / 2 - 5; // Rand-SAUM frei lassen (nicht bis an die Kante)
   const s = seed ^ PATH_SEED_SALT;
 
-  // Haupt-Richtung: Seed-gebundener Winkel (nicht Achsen-fluchend).
-  const mainAngle = pathHash(1, 5, s) * Math.PI * 2;
+  // Haupt-Richtung: Seed-gebundener Winkel in der +z-Halbebene (30°–120° →
+  // dirZ ≥ 0.5). Die Game-Kamera blickt +z (CAM_SETUP game: Kamera hinter dem
+  // Spieler bei sz − cos(tilt)·dist) — K2-Befund: bei freiem Winkel (163,7° bei
+  // Seed 1234) lief der Pfad SEITLICH vom Spawnpunkt weg und war im Nah-Shot
+  // unsichtbar. So läuft die Läuft-Strecke VOR den Spieler.
+  const mainAngle = 0.52 + pathHash(1, 5, s) * 1.57;
   const main = spine(cx, cz, mainAngle, rim, PATH_WOBBLE_MAIN_M, s, 0x1a1a);
 
   // Seitenarme: zweigen bei t=0.30/0.62 vom Hauptpfad ab (±55–75°, Seed-Wurf)
