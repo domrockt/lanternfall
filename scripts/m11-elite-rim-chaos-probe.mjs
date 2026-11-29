@@ -241,10 +241,12 @@ function isOrange(r, g, b) { return r > 130 && (r - g) > 40 && (r - b) > 80; }
  * Das isoliert exakt den Rim-Beitrag: Feuer-Gegner/Props sind orange in BEIDEN
  * Frames und fallen raus (Ist-Lauf 1: 115k Orange-px Vollbild → Umgebungs-
  * Orange verschluckte die Metrik). Dann Connected Components (4-Nachbarn,
- * iterative Flood-Fill, vorab allokierte Int32-Puffer). Je Komponente: welche
- * Elite-Fenster schneidet sie? ≥ 2 → merged (Verschmieren), 0 (und groß
- * genug) → orphan (Bleed). Je Elite: diff-Orange im Fenster? → sichtbar.
- * Kontrast: mittlere Luminanz der Rim-Pixel im Fenster MINUS übrige Pixel.
+ * iterative Flood-Fill, vorab allokierte Int32-Puffer). Zuordnung per VORONOI
+ * (Pixel → nächste Elite-Mitte, Rim-Radius 0.8·h — NICHT Fenster: überlappende
+ * Fenster erzeugten im Ist-Lauf 2 292 Schein-Merges). Verschmieren =
+ * benachbarte Rim-Pixel mit verschiedenen Ownern; orphan = Komponente ohne
+ * Owner-Kontakt. Je Elite: diff-Orange im Rim-Radius? → sichtbar.
+ * Kontrast: mittlere Luminanz der Rim-Pixel im Radius MINUS übrige Pixel.
  */
 function assignment(withBuf, withoutBuf) {
   const n = W * H;
@@ -462,7 +464,8 @@ function cropAround(eliteIdx, S, scale) {
 }
 function cropBig(eliteIdx) { return cropAround(eliteIdx, 280, 4); }
 
-// Helfer-Overlay (Dokumentation der Fenster, NICHT Abnahme): Rechtecke je Elite.
+// Helfer-Overlay (Dokumentation der Fenster, NICHT Abnahme): schmale Rechtecke
+// (0.45·h Halbbreite — Minimalfenster, weniger Überlappung als die alten 0.75·h).
 function helperShot() {
   const buf = readFrame();
   const c = document.createElement("canvas");
@@ -478,10 +481,58 @@ function helperShot() {
   for (const i of eliteSlots) {
     const s = eliteScreen(i);
     if (!s.front) continue;
-    const R = eliteWindowR(i);
+    const R = Math.ceil(heightForType(core.type[i]) * 0.45 * pxPerM);
     ctx.strokeRect(s.cx - R, s.cy - R, 2 * R, 2 * R);
   }
   return c.toDataURL("image/png");
+}
+
+// BELEG-EXPORT (art-director-FAIL-Korrektur): PNG aus demselben Readback-Pfad,
+// der die Metrik speist — VOR jedem Export wird der Ziel-Zustand EXPLIZIT
+// gerendert (der letzte Canvas-Zustand war sonst der Rim-aus-Frame von
+// phaseMeasure(false) → alle vor/nach-Shots waren pixelidentisch rim-frei).
+function exportFull(withRim) {
+  window.__rim.setRimEnabled(withRim);
+  renderFrame(0);
+  const buf = readFrame();
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(W, H);
+  for (let p = 0; p < W * H; p++) {
+    img.data[p * 4] = buf[p * 4]; img.data[p * 4 + 1] = buf[p * 4 + 1];
+    img.data[p * 4 + 2] = buf[p * 4 + 2]; img.data[p * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL("image/png");
+}
+
+// Crop-Ziel aus der DIFF-Maske (bufs[1] − bufs[0]): Elite mit den meisten
+// Rim-px im eigenen Radius — trifft einen REAL markierten Elite statt eines
+// lantern-erhellten Props (Ambient-Orange-Falle des alten bestElite).
+function bestEliteDiff() {
+  const b = window.__rim.bufs;
+  if (!b[0] || !b[1]) return -1;
+  let best = -1, bestScore = 24; // Schwelle: mindestens 25 Rim-px
+  for (const i of eliteSlots) {
+    const s = eliteScreen(i);
+    if (!s.front || s.cx < 140 || s.cx >= W - 140 || s.cy < 140 || s.cy >= H - 140) continue;
+    const R = 0.8 * heightForType(core.type[i]) * pxPerM;
+    let cnt = 0;
+    for (let dy = -Math.ceil(R); dy <= R; dy += 2) {
+      const y = Math.round(s.cy) + dy;
+      if (y < 0 || y >= H) continue;
+      for (let dx = -Math.ceil(R); dx <= R; dx += 2) {
+        const x = Math.round(s.cx) + dx;
+        if (x < 0 || x >= W || dx * dx + dy * dy > R * R) continue;
+        const p = (y * W + x) * 4;
+        if (isOrange(b[1][p], b[1][p + 1], b[1][p + 2]) &&
+            !isOrange(b[0][p], b[0][p + 1], b[0][p + 2])) cnt++;
+      }
+    }
+    if (cnt > bestScore) { bestScore = cnt; best = i; }
+  }
+  return best;
 }
 
 window.__rim = {
@@ -531,6 +582,8 @@ window.__rim = {
   },
   cropBig,
   helperShot,
+  exportFull,
+  bestEliteDiff,
   bestElite,
   simState: () => ({
     tick: source.tickNow(),
@@ -634,7 +687,10 @@ try {
       drawCallsDelta: withRim.drawCalls - without.drawCalls,
     };
   });
-  writeFileSync(join(OUT, "elite-rim-chaos-vor.png"), Buffer.from(await page.screenshot()));
+  // BELEG-EXPORT: PNG aus dem METRIK-Readback-Pfad (art-director-Korrektur):
+  // Ziel-Zustand explizit rendern, dann Readback → Canvas → PNG.
+  const vorPng = await page.evaluate(() => window.__rim.exportFull(false));
+  writeFileSync(join(OUT, "elite-rim-chaos-vor.png"), Buffer.from(vorPng.replace(/^data:image\/png;base64,/, ""), "base64"));
 
   // SWEEP (Limit 8): Basis-Parameter isoliert (Dichte-Kurve AUS) — informiert K2.
   const VARIANTS = [
@@ -686,10 +742,13 @@ try {
       drawCallsDelta: withRim.drawCalls - without.drawCalls,
     };
   });
-  writeFileSync(join(OUT, "elite-rim-chaos-nach.png"), Buffer.from(await page.screenshot()));
+  // NACH-Export: Rim AN (K2-Kurve) explizit rendern → PNG (war vorher der
+  // Rim-aus-Frame → vor/nach pixelidentisch, art-director-FAIL).
+  const nachPng = await page.evaluate(() => window.__rim.exportFull(true));
+  writeFileSync(join(OUT, "elite-rim-chaos-nach.png"), Buffer.from(nachPng.replace(/^data:image\/png;base64,/, ""), "base64"));
 
-  // Crop-Paar + Helfer-Overlay um die Elite mit größter Rim-Antwort.
-  const cropIdx = await page.evaluate(() => window.__rim.bestElite());
+  // Crop-Ziel aus der DIFF-Maske (echter markierter Elite, kein Ambient-Orange).
+  const cropIdx = await page.evaluate(() => window.__rim.bestEliteDiff());
   result.cropElite = cropIdx;
   const helper = await page.evaluate(() => window.__rim.helperShot());
   writeFileSync(join(OUT, "elite-rim-chaos-helper.png"), Buffer.from(helper.replace(/^data:image\/png;base64,/, ""), "base64"));

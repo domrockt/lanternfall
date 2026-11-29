@@ -37,9 +37,10 @@
  *
  * DICHTE-SKALIERUNG (Lane m11-render3d-elite-rim-chaos, K2): ab
  * ELITE_RIM_DENSITY_START linear bis ELITE_RIM_DENSITY_FULL — Band-Gain ×0.85
- * (K1: 3 Verschmier-Paare benachbarter Elites; Hebel ist die Bandbreite) und
- * Puls-Amplitude ×0.4 (kein Weiter-Flackern im Getümmel). Intensität wird
- * bewusst NICHT skaliert (K1-Sweep: Intensität ↑ verschlechtert die Zuordnung).
+ * (wirksame Skalierung 0.9775: Kopie knapp innerhalb der BBox, Band → alphaMin-
+ * Konturfringe; s. Konstanten-Kommentar) und Puls-Amplitude ×0.4
+ * (kein Weiter-Flackern im Getümmel). Intensität wird bewusst NICHT skaliert
+ * (K1-Sweep: Intensität ↑ verschlechtert die Zuordnung).
  * Rein über `eliteRimDensityScale(count)`, Out-Param → allokationsfrei; Layer-
  * Schalter `densityEnabled` (false = Legacy-Verhalten, Probe VOR-Phase).
  *
@@ -109,8 +110,13 @@ export const ELITE_RIM_DENSITY_FULL = 320;
  * Band-Gain-Multiplikator im vollen Chaos (K1-Befund: 3 Verschmier-Paare
  * benachbarter Elites — der Hebel gegen Glow-Verschmieren ist die BANDBREITE,
  * nicht die Intensität: der K1-Sweep zeigte, dass höhere Intensität die
- * Zuordnung verschlechtert). 0.85 heißt: Band je Seite 7.5 % → 3.9 % der
- * Sprite-Höhe (bei 0.75-m-Sprites noch ≥ 2 Screen-px).
+ * Zuordnung verschlechtert). WIRKSAME SEMANTIK (reviewer-Korrektur, exakt
+ * beschreiben): wirksame Silhouetten-Skalierung = gain · mul = 1.15 · 0.85 =
+ * 0.9775 — die Kopie liegt knapp INNERHALB der Sprite-BBox, das geometrische
+ * Band verschwindet bei voller Dichte; die Sichtbarkeit entsteht über die
+ * alphaMin-Lücke (Rim 0.15 vs. Billboard-Alpha-Test 0.5) an der Anti-Aliasing-
+ * Kontur. Band-erhaltende Alternative (Folge-Entscheidung): Multiplikator auf
+ * den Band-Überschuss, h · (1 + (gain − 1) · mul) = 1.1275 (Band 6.4 %).
  */
 export const ELITE_RIM_DENSITY_GAIN_MUL = 0.85;
 
