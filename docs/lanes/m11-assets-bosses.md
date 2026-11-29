@@ -133,10 +133,46 @@ wie Stoff behandelt.
 Glocke als **getragene harte Metall-Rüstung** ("wearing a giant rigid golden temple bell as heavy
 armor, solid hard polished metal shell, NOT cloth, NOT a vest, NOT torn, one single connected body,
 tiny head", bewusst OHNE "clapper visible", um das separate-object-Muster nicht zu triggern);
-Job `20261129-000727-boss-bell-golem-cd43` (Queue hinter der moor-Lane). Fällt auch dieser durch,
-wird bell_golem als Befund B3 geschlossen mit denselben Optionen wie B1/B2 (a) Schmiede-Mechanik
-für harte Torso-Ummantelung klären, b) v1-Sprite als Billboard weiterverwenden) an Dom.
+Job `20261129-000727-boss-bell-golem-cd43`. **Ergebnis: wieder FAIL** (Sichtprüfung Kontaktbogen,
+4× nearest): Glocke erneut als zerrissenes bronzefarbenes Westen-Tuch, zusätzlich NEU dünne
+Draht/Stab-Fremdobjekte, die seitlich aus dem Torso ragen; Steinbody und Kopfgröße besser als
+Versuch 2, aber Muss-Merkmal ① unerfüllt. Befunde copied to
+`~/games/.evidence/m11-assets-bosses/20261129-000727-boss-bell-golem-cd43/`. Kein 4. Versuch
+(Stop-Regel); **formale art-director-Schlussnote: FAIL, 2/5** — Merkmal ① fehlt (Glocke als
+ausgefranste Leder-/Stoff-Weste mit gürtelartigem Rand), ② fehlt (Kopf groß, hellgrau, kahl statt
+klein/dunkel zwischen den Schultern), ③ teilweise (Draht-/Nadel-Fremdobjekte, Speckle-Auflösung an
+Beinen/Füßen); Moos, Augen-Glut und Arm-Proportionen ok. art-director-Pipeline-Empfehlung für B3:
+Glocke als separates starres Mesh statt Cloth-Sim binden, Kopf-Skalierung im Concept-Mesh fixieren,
+Smooth/Dissolve-Postprozesse deaktivieren. Kein 4. Versuch — eine 4. Runde derselben Pipeline wäre
+vorhersehbar gleich.
+
+**Befund B3 (final, an Dom):** 3 Versuche (405f → 242a → cd43) mit je gehärtetem/umformuliertem
+Rezept zeigen dasselbe Versagensmuster: Die 3D-Modell-Stufe der Schmiede behandelt "harte
+Metall-Ummantelung als Torso" wie Stoff (cloth draping) und löst Glockenlippe/Krone in separate
+Geometrie (Splitter/Balken/Draht) auf — während das Concept-Bild jedes Mal korrekt ist. bell_golem
+liegt damit an derselben Pipeline-Grenze wie coven (B2, separate Objekte) und moor_queen (B1,
+kein Biped-Rig). Optionen: a) Schmiede-Mechanik für harte Torso-Ummantelung klären (Hard-surface-
+Modus / Post-Process), b) bell_golem mit vereinfachtem Merkmal schmieden (Steingolem mit goldenem
+Brustpanzer statt Vollglocke — Abweichung von v1), c) v1-Sprite (80×80) als Billboard weiterverwenden.
 
 Nachbesserungs-Punkte der 3 PASS-Bosse sind als Debt notiert (Post-Prozess am Billboard reicht laut
 art-director, kein Re-Roll nötig; Grün-Sprenkel betrifft bone_lord + hollow_king identisch — likely
 material/prompt leak, gemeinsam fixen): gehören zur Integrations-Lane, nicht zur Rezept-Lane.
+
+## K5 — Abschluss (Abnahme-Sheet, final)
+
+| Boss | Job-ID | art-director | Status |
+|---|---|---|---|
+| bone_lord | `20261128-231032-boss-bone-lord-06f9` | 4, PASS | produziert |
+| pale_shepherd | `20261128-231033-boss-pale-shepherd-6711` | 4, PASS | produziert |
+| bell_golem | `…-405f` / `…-242a` / `20261129-000727-…-cd43` | 2 / 2 / 2 | **FAIL ×3 → Befund B3** |
+| hollow_king | `20261128-231033-boss-hollow-king-554b` | 4, PASS | produziert |
+| moor_queen | — | — | **Rig-Befund B1** (Rezept liegt bereit) |
+| coven | — | — | **Rig-Befund B2** (Rezept liegt bereit) |
+
+**Lane-Ergebnis:** 4/6 Rezepte produziert (je 8 Richtungen × 8 Frames, px 96, status done),
+davon 3/4 mit Note ≥ 4; bell_golem nach 3 Versuchen als Pipeline-Befund B3 geschlossen;
+moor_queen + coven als Rig-Befunde B1/B2 dokumentiert (Rezepte im Repo, schmiedbar nach
+Rig-Klärung). Ziel "6/6 produziert mit Note ≥ 4" damit **nicht erreicht** — die Gründe sind
+Pipeline-Grenzen (B1–B3), nicht Rezept-/Stilfehler; alle Befunde mit Optionen an Dom.
+Budget-Prüfung §10: s. oben (≈ 9,4 MB Textur für 4 Bosse, Billboards vernachlässigbar).

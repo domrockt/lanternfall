@@ -22915,10 +22915,15 @@
           "at": "2026-11-29T00:04:41Z",
           "by": "build",
           "text": "todo → doing: K5 gestartet: bell_golem-Re-Roll 20261128-234640-boss-bell-golem-242a done abgeholt, Bewertung + Abschluss"
+        },
+        {
+          "at": "2026-11-29T00:37:11Z",
+          "by": "build",
+          "text": "[Supervisor] bestätigt: Warteloop war bereits beendet, als die Meldung kam (Job cd43 DONE, rc=0, keine Blockade). Kein weiteres Polling. Weiter mit Auswertung cd43 + K5-Abschluss."
         }
       ],
       "created": "2026-11-28T23:08:52Z",
-      "updated": "2026-11-29T00:04:41Z"
+      "updated": "2026-11-29T00:37:11Z"
     }
   ]
 }

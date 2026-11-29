@@ -1,0 +1,20 @@
+# Lane m11-assets-bosses — fertig (2026-11-29)
+
+A3 Teil 1: 6 Bosse als HD-2D-Schmiede-Rezepte im A1-Stil (Humanoid-Biped-Rig).
+
+- K1: v1-Referenz + Muss-Merkmale je Boss (Tabelle in docs/lanes/m11-assets-bosses.md), Beleg
+  v1-bosses-contact.png in ~/games/.evidence/m11-assets-bosses/.
+- K2–K3: 4/6 Bosse produziert (bone_lord, pale_shepherd, bell_golem, hollow_king; je px 96,
+  8 Richtungen × 8 Frames, Schmiede-Jobs status done), Belege je Job in .evidence.
+- K4: moor_queen (B1, kein Biped-Rig) + coven (B2, 3 Subjekte/separate Orbs) NICHT produziert —
+  Rezepte liegen schmiedbar im Repo, Optionen an Dom dokumentiert (Briefing-Regel befolgt).
+- K5 Abnahme: art-director gegen v1-Referenz — bone_lord 4 PASS, pale_shepherd 4 PASS,
+  hollow_king 4 PASS; bell_golem nach 3 Versuchen (405f, 242a, cd43, je Note 2 FAIL) geschlossen.
+- Befund B3 (neu): Concept-Bild jeweils korrekt, aber die 3D-Modell-Stufe macht aus der harten
+  Metall-Glocke zerrissenes Tuch + Splitter-/Draht-Fremdobjekte ("separate objects"-Muster wie B2).
+  art-director-Empfehlung: starres Mesh statt Cloth-Sim, Kopf-Skalierung fixieren, Postprozesse aus.
+- Budget §10: 4 Bosse ≈ 9,4 MB Textur (192-MB-Budget), Billboard 1 Quad/Boss — deutlich im Ziel.
+- Ziel "6/6 produziert mit Note ≥ 4" nicht erreicht: 3× Note 4 (PASS) + bell_golem FAIL (B3) +
+  2 Rig-Befunde (B1/B2) — Gründe sind Pipeline-/Rig-Grenzen, alle mit Optionen an Dom dokumentiert.
+- Kein src-/tests-Griff; fremde Rezepte (mira, kael, enemies, props) unberührt; Belege nach
+  ~/games/.evidence/m11-assets-bosses/ (nicht in git).
