@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19163,
+  "next": 19191,
   "cards": [
     {
       "id": 1,
@@ -30215,6 +30215,48 @@
       "notes": [],
       "created": "2026-11-29T09:46:04Z",
       "updated": "2026-11-29T09:46:04Z"
+    },
+    {
+      "id": 19187,
+      "title": "m11-render3d-billboard-fern-lesbar K1: Probe + Baseline (Vorher-Weit-Shots + Gegner-Zählung)",
+      "description": "AK: scripts/m11-billboard-fern-probe.mjs liefert Weit-Shots uebersicht/ufer (1280x720 nativ) + Probe-JSON mit gezählter Zahl erkennbarer Gegner je Shot; WebGL-Renderer-String Mesa Intel RPL-S (SwiftShader ungültig) + 0 JS-Fehler im JSON. Vorher-Shots + Zählung committet.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T10:00:34Z",
+          "by": "build",
+          "text": "todo → doing: Lane übernommen: Probe-Skript + Vorher-Baseline (uebersicht/ufer 1280x720, Gegner-Zählung, Renderer-String, 0 JS-Fehler)."
+        }
+      ],
+      "created": "2026-11-29T10:00:31Z",
+      "updated": "2026-11-29T10:00:34Z"
+    },
+    {
+      "id": 19188,
+      "title": "m11-render3d-billboard-fern-lesbar K2: min-Screen-Größe an Kameradistanz koppeln (billboards.ts)",
+      "description": "AK: In src/render3d/billboards.ts ist die Billboard-Größe so gekoppelt, dass Gegner auch in Weit-Shots >= ~2-3 px projizierte Höhe haben; Nahband unverändert (kontakt: >= 3 Gegnertypen lesbar bleibt Pin). Basis: minsize-Logik m11-render3d-bone-minsize (erweitern, nicht neu bauen). tsc rc=0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T10:00:31Z",
+      "updated": "2026-11-29T10:00:31Z"
+    },
+    {
+      "id": 19189,
+      "title": "m11-render3d-billboard-fern-lesbar K3: Tests + Nachweise (>= 10 erkennbare Gegner)",
+      "description": "AK: tests/render3d-billboard-fern.test.ts pinnt min-size je Distanzband (rein Funktion); Nachher-Weit-Shots mit >= 10 erkennbaren Gegnern laut Probe-Zählung (Renderer-String + 0 JS-Fehler im Beleg-JSON).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T10:00:31Z",
+      "updated": "2026-11-29T10:00:31Z"
+    },
+    {
+      "id": 19190,
+      "title": "m11-render3d-billboard-fern-lesbar K4: Doku + .lane-done (p95 Frame-Zeit Vorher/Nachher)",
+      "description": "AK: docs/lanes/m11-render3d-billboard-fern-lesbar.md dokumentiert p95 JS-Frame-Zeit Vorher/Nachher auf iGPU (keine Verschlechter > 5 % ohne Begründung), Instanzzahl/Budget unverändert (1024), Belegpfade; .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T10:00:31Z",
+      "updated": "2026-11-29T10:00:31Z"
     }
   ]
 }
