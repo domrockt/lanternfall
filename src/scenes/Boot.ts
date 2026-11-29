@@ -10,7 +10,9 @@ import { GEN_UI } from "../gfx/gen-ui";
 import { seedFromUrl, hasFlag } from "../logic/rng";
 import { AudioSystem, initAudio } from "../audio/AudioSystem";
 // m10-loadscreen-continuity (#12013): gemeinsame Layout-Basis mit der Loading-Szene.
-import { drawLoadingChrome } from "./Loading";
+// m11-loading-progress-real K3: renderChromeProgress — Boot-Vor-Phase folgt dem
+// echten WAV-Loader-Fortschritt statt Balken auf 0 % stehen zu lassen.
+import { drawLoadingChrome, renderChromeProgress, type LoadingChrome } from "./Loading";
 
 /**
  * Titel-kritische Texturen: alles, was die Titel-Szene im create() zeichnet
@@ -63,6 +65,9 @@ function timings(): BootTimings {
  * Klassen (enemy_/boss_/gem_/fx_/...) liegen im Atlas, sobald der Run startet.
  */
 export class Boot extends Phaser.Scene {
+  /** m11-loading-progress-real K3: Chrome-Handle fuer den echten Loader-Fortschritt. */
+  private chrome: LoadingChrome | null = null;
+
   constructor() { super("boot"); }
 
   preload(): void {
@@ -74,12 +79,18 @@ export class Boot extends Phaser.Scene {
     // Layout-Basis (drawLoadingChrome in Loading.ts), Hintergrundton nightDeep
     // wie im Laternen-Screen. Der Phasenwechsel boot -> loading bleibt so ohne
     // Positions-/Stil-Sprung (Dom-Wunsch 2026-11-28T13:25Z, Punkt 1).
-    drawLoadingChrome(this);
+    this.chrome = drawLoadingChrome(this);
     // m10-loadscreen-pretext: X an die View-Breite gekoppelt (GAME_WIDTH ist
     // dynamisch, logische Hoehe 360) — vorher fixer X=240 (= Zentrum einer
     // 480er-Annahme) und damit links der Mitte, belegt auf Redmi Pad und Desktop.
     new PixelText(this, Math.round(GAME_WIDTH / 2), 132, "LADE MOOR ...", C.mist, "center");
     AudioSystem.preload(this);
+    // m11-loading-progress-real K3: ECHTER Fortschritt der WAV-Preloads — der
+    // Loader-Progress (0..1 ueber alle WAV-Dateien) faerbt den Balken der
+    // Vor-Phase, statt ihn auf 0 % stehen zu lassen.
+    this.load.on(Phaser.Loader.Events.PROGRESS, (p: number) => {
+      if (this.chrome) renderChromeProgress(this.chrome, p);
+    });
     t.preloadDone = performance.now();
   }
 

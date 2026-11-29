@@ -3,7 +3,7 @@ import { C, PAL } from "../palette";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { PixelText } from "../gfx/font";
 import { addGridTexture } from "../gfx/textures";
-import { buildWarmupTasks, LOADING_LANTERN, type WarmupTask } from "../gfx/warmup";
+import { buildWarmupTasks, createProgressTracker, LOADING_LANTERN, type WarmupProgressTracker, type WarmupTask } from "../gfx/warmup";
 
 /**
  * m10-loading-screen K2: Ladeszene. Der Spieler sieht eine Laterne + Fortschritt,
@@ -40,6 +40,19 @@ function timings(): BootTimings {
 
 const BAR_W = 120;
 const BAR_H = 5;
+
+/**
+ * m11-loading-progress-real K3: Balken + Prozent-Text aus einem LoadingChrome
+ * auf einen Fortschritt 0..1 setzen. Eine Stelle fuer beide Phasen (Boot-Vor-
+ * phase folgt dem echten WAV-Loader-Fortschritt, Ladescreen folgt dem
+ * gewichteten Warmup-Fortschritt) — identische Anker, kein Stil-Sprung.
+ */
+export function renderChromeProgress(chrome: LoadingChrome, pct: number): void {
+  const p = Math.min(1, Math.max(0, pct));
+  chrome.barFill.fillStyle(PAL[C.amber], 1);
+  chrome.barFill.fillRect(chrome.barX, chrome.barY, Math.round(BAR_W * p), BAR_H);
+  chrome.pctText.setText(`${Math.round(p * 100)}%`);
+}
 
 /**
  * m10-loadscreen-continuity (#12013): gemeinsame Layout-Basis von Boot-Vor-Phase
@@ -90,11 +103,10 @@ export class Loading extends Phaser.Scene {
   private started = false;
   private seed = 0;
   private debug = false;
-  private barFill!: Phaser.GameObjects.Graphics;
-  private pctText!: PixelText;
+  private chrome: LoadingChrome | null = null;
+  /** m11-loading-progress-real K3: gewichteter Fortschritt statt uniform idx/tasks. */
+  private tracker: WarmupProgressTracker | null = null;
   private glow: Phaser.GameObjects.Image | null = null;
-  private barX = 0;
-  private barY = 0;
 
   constructor() {
     super("loading");
@@ -106,20 +118,22 @@ export class Loading extends Phaser.Scene {
     this.idx = 0;
     this.started = false;
     this.glow = null;
+    this.tracker = null;
     this.seed = data.seed ?? 0;
     this.debug = data.debug ?? false;
     timings().loadingStart = performance.now();
 
     // m10-loadscreen-continuity (#12013): Chrome (BG/Laterne/Balken/Texte) aus der
     // gemeinsamen Layout-Basis — identische Anker wie in der Boot-Vor-Phase.
-    const chrome = drawLoadingChrome(this, "LADEN ...");
-    this.barFill = chrome.barFill;
-    this.pctText = chrome.pctText;
-    this.barX = chrome.barX;
-    this.barY = chrome.barY;
+    this.chrome = drawLoadingChrome(this, "LADEN ...");
 
     // Warmup-Haeppchen: genau EIN Task pro Frame (Timer feuert pro rAF), UI bleibt fluessig.
-    this.tasks = buildWarmupTasks(this);
+    // m11-loading-progress-real K3: Tasks melden Zwischenfortschritt (gpu-warmup pro
+    // Textur) — der Balken folgt dem gewichteten Akkumulator statt idx/tasks.length.
+    this.tasks = buildWarmupTasks(this, (frac) => {
+      if (this.tracker) renderChromeProgress(this.chrome!, this.tracker.onTaskProgress(this.idx, frac));
+    });
+    this.tracker = createProgressTracker(this.tasks.map((t) => t.weight ?? 0));
     this.time.addEvent({ delay: 1, loop: true, callback: this.runChunk, callbackScope: this });
   }
 
@@ -147,10 +161,11 @@ export class Loading extends Phaser.Scene {
       this.tweens.add({ targets: this.glow, alpha: 0.4, scale: 0.6, duration: 1200, yoyo: true, repeat: -1 });
     }
 
-    const pct = this.idx / this.tasks.length;
-    this.barFill.fillStyle(PAL[C.amber], 1);
-    this.barFill.fillRect(this.barX, this.barY, Math.round(BAR_W * pct), BAR_H);
-    this.pctText.setText(`${Math.round(pct * 100)}%`);
+    // m11-loading-progress-real K3: Balken folgt dem gewichteten Fortschritt
+    // (Task done => frac 1); Monotonie/1.0-Vertrag liefert der Tracker.
+    if (this.tracker && this.chrome) {
+      renderChromeProgress(this.chrome, this.tracker.onTaskProgress(this.idx, 1));
+    }
   }
 
   /** Erst wenn ALLE Tasks gelaufen sind (inkl. GPU-Warmup-Cleanup >= 1 Frame vorher). */
