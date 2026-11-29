@@ -39,8 +39,9 @@ Priesterin zuerst, dann Akolythen; je Job nach done geprüft (contact/preview/gl
 Sichtprüfung (albedo-Sheet, 4× nearest): Priesterin — crimson Robe mit Ember-Saum,
 spitzer Hut mit gebogener Spitze, Amber-Kragen, chibi, 8/8 Richtungen konsistent,
 Gesicht unbeschattet. Akolyth1 — brick-red Robe mit Zickzack-Saum, Rust-Sash,
-Hut-Spitze links gekippt, klar kleiner als die Priesterin. Keine separaten
-Fremdobjekte, keine Orbs im Sheet (kommen per Bake dazu).
+Hut-Spitze links gekippt, klar kleiner als die Priesterin. Keine separaten Fremdobjekte im Rezept-Render; die Orbs im Atlas sind ausschließlich der
+Emissive-Bake (PAL 16/17/18, dokumentiert) — art-director-Beleg: Orb-Region zu 100 % nur
+diese 3 Palettenfarben, 0 off-Palette-Pixel je Sheet.
 
 Ergebnis-Ordner: `public/v2/bosses/coven/<name>/` (je atlas.png 768² = 8 Richtungen ×
 8 Frames à 96px, atlas_normal.png 384², boss.json). Build über
@@ -93,4 +94,20 @@ Billboard-Kosten: 3 statt 1 Quad für coven — vernachlässigbar.
   probe-coven-{dir0,dir2f3}-640x360.png` + `probe-coven.json` — `"rendererString": "ANGLE (Intel, Mesa
   Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"` (kein SwiftShader).
 - Abnahme-Sheets in git: `shots/abnahme/m11-coven-coven_{priesterin,akolyth1,akolyth2}-sheet4x.png` (4× nearest).
-- art-director-Urteil je Subjekt: (folgt)
+- art-director-Urteil je Subjekt (2026-11-29, PASS gesamt): **coven_priesterin 4,5** (auslieferungsreif),
+  **coven_akolyth1 4** (Hut-Flecken in Profilreihen stellenweise klecksig — optional, kein Blocker),
+  **coven_akolyth2 4** (sauberster der drei). Pixelfakten: 0 off-Palette-Pixel je Sheet
+  (±2-Toleranz gegen alle 32 PAL-Farben), Orb-Region nur PAL 16/17/18, Muss-Merkmale ①②③ je Subjekt
+  erfüllt, Akolythen auf einen Blick unterscheidbar (Zickzack-Saum + gekippte Spitze vs. Kegel + Falten).
+  Optional (nicht blockierend): Akolyth1-Hut in Profilreihen um 1–2 px beruhigen — als Backlog-Idee notiert,
+  kein Re-Render in dieser Lane.
+
+## Lane-Bilanz
+
+- B2 = a umgesetzt: 3 Einzel-Rezepte (A1-Stil, px 96, Biped), Komposition als Config für 3 Billboards
+  (Priesterin dominant, heightM 3.0 vs. 1.8/1.8), Orbs als Emissive-Bake am eigenen Billboard
+  (kein separate-objects-Muster, art-director verifiziert via Palettenfarb-Probe).
+- Texturen: 8,85 MB (3 × 2,95 MB) als drittes Forge-Package; Billboard-Kosten 3 statt 1 Quad.
+- Offener Punkt (an m11-bosses-v2-integrate): Befund B-C1 — `place()` überschreibt `uUvBase` mit
+  dem globalen Zellursprung; forgeParts-Aktivierung braucht den uvBase-Fix + Atlas-/Manifest-Tausch
+  (Details oben, Bedarf in `~/games/.dispatch/requests.md`).
