@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22500,
+  "next": 22604,
   "cards": [
     {
       "id": 1,
@@ -37786,6 +37786,48 @@
       ],
       "created": "2026-11-29T19:39:36Z",
       "updated": "2026-11-29T20:20:10Z"
+    },
+    {
+      "id": 22600,
+      "title": "m11-world-boden-detail K1: Vorher-Baseline (Nah-Shot + iGPU + Flächen-Statistik)",
+      "description": "lane #22093, Merge 3e4cd49b. AK: Probe scripts/m11-boden-detail-probe.mjs liefert Vorher-Belege in ~/games/.evidence/m11-world-boden-detail/ — (a) Nah-Shots Spieler-Umkreis nativer Auflösung (vor-*.png), (b) Renderer-String (Mesa Intel iGPU, kein SwiftShader), (c) Median-Frame-Zeit, (d) Luma-Varianz-Statistik der Bodenregion (Baseline gegen 'einfarbige Flächen', Latte 21:50Z Punkt 3). npm run perf unter flock einmal als Baseline. Kein Code-Change.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T21:06:32Z",
+      "updated": "2026-11-29T21:06:32Z"
+    },
+    {
+      "id": 22601,
+      "title": "m11-world-boden-detail K2: Boden-Decals — Risse, Pfützen mit Glanz, Tritte/Rinnen, Moos-Inseln mit Rand, Wurzeln",
+      "description": "lane #22094, Merge 3e4cd49b. AK (K1+K2 Briefing): Neue flache Detail-Rezepte in assets/world/detail-set.ts + Sprites in src/worldgen/preview/textures.ts: Torf-Risse, nasse Pfützen mit Glanz-Akzent, Fußspuren/Rinnen, Moos-Inseln (SCHILF_RAMP-Moosgrün, dunkler Rand, keine Glow-Ästhetik), Wurzeln. Flatness-Gate in placeDetailsForChunk (große flache Decals nur auf lokalem Planarbereich, heights-Raster). Determinismus erhalten (gleicher Seed → gleiche Liste). tests/worldgen-boden-detail.test.ts grün, npx tsc --noEmit grün, Nah-Shot zeigt Struktur statt einfarbiger Fläche.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T21:06:32Z",
+      "updated": "2026-11-29T21:06:32Z"
+    },
+    {
+      "id": 22602,
+      "title": "m11-world-boden-detail K3: Texeldichte 128 T/m + Detail-Layer/Makro-Variation",
+      "description": "lane #22095, Merge 3e4cd49b. AK (K3 Briefing): SPRITE_CELL 32→128 (Atlas-Zellen hochauflösend, Painter maßstabsgetreu skaliert) → 1-m-Decal = 128 T/m, 2-m-Decal = 64 T/m (Minimum), Pin-Update tests/render3d-ambient-life.test.ts (Atlas-Breite; Datei claim-frei, Begründung in Lane-Doku + requests.md). Basis-Bodentextur: src/worldgen/groundtex.ts (512 px/4 m = 128 T/m, kachelbar, Makro-Variation 2 Skalen + Riss-/Nass-Struktur, neutral luminance wie bisher) mit Tests; Wiring in src/render3d/terrain.ts (UV unverändert /4) ist fremd-claimed (m11-render3d-kartenrand-kulisse, stale) → requests.md + teamchat, Wiring nur nach Claim-Freigabe. iGPU-Vergleich vor/nach (keine Verschlechterung ohne Beleg).",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T21:06:32Z",
+      "updated": "2026-11-29T21:06:32Z"
+    },
+    {
+      "id": 22603,
+      "title": "m11-world-boden-detail K4: Abnahme — Vorher/Nachher-Nah-Shots, art-director ≥4, Suite grün, Doku",
+      "description": "lane #22096, Merge 3e4cd49b — bleibt offen: art-director FAIL Note 3,5 (Lantern-Pool bleibt einfarbig, Haupt-Hebel worldfield.ts additiver Bodenlicht-Pool = fremd); Korrekturliste in docs/lanes/m11-world-boden-detail.md 'Offene Punkte'. AK (K4 Briefing): Nachher-Nah-Shots (Spieler-Umkreis, native Auflösung) in shots/abnahme/m11-boden-detail-*.png; art-director-Abnahme ≥ 4 gegen ZIELBILD-Nahbereich (einfarbig/kachelnd = FAIL); iGPU vor/nach im Beleg (keine FPS-Verschlechterung ohne Beleg); npm run build + npm test grün; Bericht docs/lanes/m11-world-boden-detail.md mit Belegpfaden.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T21:07:08Z",
+          "by": "build",
+          "text": "blocked → blocked: lane #22096, Merge 3e4cd49b — K4 bleibt blocked: art-director FAIL Note 3,5 (Lantern-Pool), Folge-Hebel worldfield.ts"
+        }
+      ],
+      "created": "2026-11-29T21:06:32Z",
+      "updated": "2026-11-29T21:07:08Z"
     }
   ]
 }
