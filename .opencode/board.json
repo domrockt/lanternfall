@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15992,
+  "next": 15996,
   "cards": [
     {
       "id": 1,
@@ -23779,6 +23779,52 @@
       ],
       "created": "2026-11-29T00:04:42Z",
       "updated": "2026-11-29T00:12:51Z"
+    },
+    {
+      "id": 15992,
+      "title": "m11-proto-sight K1: Schmiede-Requisiten + Boden/Wasser/Stimmung in die Proto-Szene",
+      "description": "Echte Schmiede-GLBs (m11-props-recipes done: baum-totholz v2 1779, laternenpfahl 55c9, grab 2982, torbogen v2 dd1a) als InstancedMesh je Typ in src/render3d statt Platzhalter-Klötze; Boden/Wasser/Stimmung (Splat-Textur, Wellen, Nebelschwaden) aus m11-world-ground-mood (src/worldgen/preview) übernehmen. Fehlende Props (moor-set-deko FAILED, moor-findling 2/5, ruinen-obelisk 2/5, ruinen-set-steine Budget-FAIL) als Liste im Befund dokumentieren — kein Ersatz bauen. Keine Sim-/Logik-Änderung, keine Leistungsoptimierung. Abnahme: tsc grün, Szene lädt mit GLB-Props, 0 JS-Fehler im Harness.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T00:20:54Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-proto-sight übernommen (Worktree /home/ai/games/lf-lanes/m11-proto-sight, Branch m11-proto-sight). Start: Weltfeld (worldgen) + GLB-Props integrieren."
+        }
+      ],
+      "created": "2026-11-29T00:20:52Z",
+      "updated": "2026-11-29T00:20:54Z"
+    },
+    {
+      "id": 15993,
+      "title": "m11-proto-sight K2: Belege — 3 native Screenshots + 10-s-Video",
+      "description": "3 Screenshots in NATIVER Auflösung (Übersicht, Nahaufnahme Spieler+Requisiten, Ufer) + 10-s-Video (Kamera läuft in alle Richtungen, Flimmern-Check §6.4 Nr. 4) → shots/abnahme/m11-proto-sight-* bzw. ~/games/.evidence/m11-proto-sight/. 0 JS-Fehler, Renderer-String im Beleg. Abnahme: 3 PNG + Webm existieren, iGPU (kein SwiftShader), Pfade in Lane-Doku.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-29T00:20:52Z",
+      "updated": "2026-11-29T00:20:52Z"
+    },
+    {
+      "id": 15994,
+      "title": "m11-proto-sight K3: art-director-Abnahme gegen v1-Referenz + HD-2D-Stil",
+      "description": "art-director vergleicht mit v1-Referenz und Octopath-artigem Diorama-Look anhand Dom 21:50Z Punkte 1–5 + Leitfaden §6.4. Note ≥ 4 nötig. Note < 4 → konkrete Nachbesserungsliste (Datei, Hebel, erwarteter Gewinn) im Befund; Lead/Dora schneiden daraus im selben Lauf Fix-Jobs. Abnahme: Urteil mit Note + Screenshot-Pfad in der Lane-Doku.",
+      "column": "todo",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-11-29T00:20:52Z",
+      "updated": "2026-11-29T00:20:52Z"
+    },
+    {
+      "id": 15995,
+      "title": "m11-proto-sight K4: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-proto-sight.md (Belegpfade, fehlende Props, Empfehlung für Dom-Sicht) + .lane-done committen. Abnahme: Doku committed, .lane-done vorhanden, git status --ignored sauber.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-29T00:20:52Z",
+      "updated": "2026-11-29T00:20:52Z"
     }
   ]
 }

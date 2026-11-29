@@ -1,0 +1,421 @@
+/**
+ * Weltfeld für den HD-2D-Proto (Lane m11-proto-sight, K1).
+ *
+ * Boden/Wasser/Stimmung aus m11-world-ground-mood übernommen: dasselbe
+ * Weltgen-Feld (generateChunks, 3×3 Chunks = 96×96 m, Seed 1234) mit
+ * Splat-Texturierung (6 Untergrund-Kacheln, 128 Texel/m, Gewichte im Vertex,
+ * Leitfaden §7.1), animierten Pixel-Wellen mit Schaumkante und
+ * Nebelschwaden/Distanznebel im Material (§6.2) — Shader 1:1 aus
+ * src/worldgen/preview/preview.ts übernommen und auf three.js portiert.
+ * Farben werden im Shader nach linear konvertiert (Post macht 1/2.2 zurück).
+ *
+ * Höhe ist Kulisse (§7.1): Kamera/Billboards/Requisiten sampling
+ * heightNearest() aus demselben Höhenraster.
+ */
+import * as THREE from "three";
+import { PAL } from "../palette";
+import { fbm } from "../worldgen/noise";
+import {
+  CELL_CLIFF,
+  CELL_ROCK,
+  CELL_WALKABLE,
+  CELL_WATER,
+  CHUNK_SIZE,
+  GRID,
+  generateChunks,
+  type ChunkTerrain,
+} from "../worldgen/terrain";
+import {
+  GROUND_LAYERS,
+  GROUND_TILE_PX,
+  makeGroundTiles,
+} from "../worldgen/preview/textures";
+
+const SEED = 1234;
+export const FIELD_CHUNKS = 3;
+export const FIELD_M = FIELD_CHUNKS * CHUNK_SIZE; // 96 m
+const HEIGHT_ENC = 4.6; // Höhe = r*4.6 − 2 (wie Preview)
+
+const field: ChunkTerrain[] = generateChunks(0, 0, FIELD_CHUNKS, FIELD_CHUNKS, SEED);
+
+/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. */
+function splatWeights(h: number, cls: number, wx: number, wy: number): number[] {
+  if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
+  if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
+  const mistPatch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
+  const fine = fbm(wx * 0.13, wy * 0.13, SEED ^ 0x77aa, 2);
+  let mud = 1 - smoothstep(0.04, 0.16, h);
+  const puddle = smoothstep(0.66, 0.78, mistPatch) * (1 - smoothstep(0.22, 0.4, h)) * 0.9;
+  mud = Math.max(mud, puddle);
+  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud);
+  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud);
+  let moss = Math.max(0, 1 - mud - grass - roots);
+  const w = [0, mud, moss, grass, 0, roots];
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  return w.map((x) => x / sum);
+}
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
+/** Lokaler 32-Bit-Hash → [0, 1) (deterministische Streuung, wie Preview). */
+export function hashR(x: number, y: number, s: number): number {
+  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+function chunkAt(wx: number, wz: number): ChunkTerrain {
+  const cx = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(wx / CHUNK_SIZE)));
+  const cy = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(wz / CHUNK_SIZE)));
+  return field[cy * FIELD_CHUNKS + cx];
+}
+
+/** Nächste Rasterhöhe (1 m) an Weltposition — Kulisse für Kamera/Props/Billboards. */
+export function heightNearest(wx: number, wz: number): number {
+  const c = chunkAt(wx, wz);
+  const gx = Math.min(GRID - 1, Math.max(0, Math.round(wx) - c.cx * CHUNK_SIZE));
+  const gy = Math.min(GRID - 1, Math.max(0, Math.round(wz) - c.cy * CHUNK_SIZE));
+  return c.heights[gy * GRID + gx];
+}
+
+/** Zellklasse an Weltposition (WALKABLE/ROCK/WATER/CLIFF). */
+export function cellAt(wx: number, wz: number): number {
+  const c = chunkAt(wx, wz);
+  const gx = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(wx) - c.cx * CHUNK_SIZE));
+  const gy = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(wz) - c.cy * CHUNK_SIZE));
+  return c.mask[gy * CHUNK_SIZE + gx];
+}
+
+/** Begehbar? (Wasser/Klippe/Fels sind blockiert — §7.1) */
+export function walkableAt(wx: number, wz: number): boolean {
+  return cellAt(wx, wz) === CELL_WALKABLE;
+}
+
+/**
+ * Anker: begehbarer Punkt nahe der Feldmitte (von der Mitte spiralförmig
+ * gesucht) — Spieler/Kamera-Start. Deterministisch.
+ */
+export function findWalkableAnchor(): { x: number; z: number } {
+  const c = FIELD_M / 2;
+  for (let r = 0; r < FIELD_M / 2; r += 2) {
+    for (let a = 0; a < 16; a++) {
+      const x = c + Math.cos((a / 16) * Math.PI * 2) * r;
+      const z = c + Math.sin((a / 16) * Math.PI * 2) * r;
+      if (walkableAt(x, z)) return { x, z };
+    }
+  }
+  return { x: c, z: c };
+}
+
+/** Nächste Wasserzelle (für die Ufer-Kamera), Suche im Spiralring um den Punkt. */
+export function findShore(px: number, pz: number): { x: number; z: number } {
+  for (let r = 2; r < 48; r += 1) {
+    for (let a = 0; a < 24; a++) {
+      const x = px + Math.cos((a / 24) * Math.PI * 2) * r;
+      const z = pz + Math.sin((a / 24) * Math.PI * 2) * r;
+      if (cellAt(x, z) === CELL_WATER) return { x, z };
+    }
+  }
+  return { x: px, z: pz };
+}
+
+export const FIELD = field;
+
+// ---------- Shader (aus preview.ts, auf three portiert) ----------------------
+
+const TOON_HEAD = /* glsl */ `
+uniform vec3 uLightDir;
+uniform vec3 uCamPos;
+uniform vec3 uLanternPos;
+uniform vec3 uFog;
+uniform vec3 uMist;
+uniform float uTime;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 applyMist(vec3 col, vec3 world) {
+  float dist = length(world - uCamPos);
+  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((0.5 - world.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
+  return mix(mix(col, uMist, mist), uFog, fog);
+}
+float lanternTerm(vec3 world) {
+  float d = distance(world, uLanternPos);
+  return max(0.0, 1.0 - d / 12.0) * 0.85;
+}
+vec3 applyToon(vec3 albedo, vec3 n, vec3 world) {
+  float d = dot(n, normalize(uLightDir));
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? 0.72 : 0.45); // 3 Stufen (§6.2)
+  float lant = lanternTerm(world);
+  float light = ramp + lant;
+  vec3 warm = mix(vec3(0.85, 0.95, 1.1), vec3(1.2, 1.05, 0.8), clamp(lant * 1.4, 0.0, 1.0));
+  return applyMist(albedo * light * warm, world);
+}
+`;
+
+const TERRAIN_VERT = /* glsl */ `
+attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
+attribute vec2 aW1; // Stein, Wurzeln
+attribute float aTint;
+varying vec3 vWorld;
+varying vec4 vW0;
+varying vec2 vW1;
+varying float vTint;
+void main() {
+  vWorld = position;
+  vW0 = aW0;
+  vW1 = aW1;
+  vTint = aTint;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const TERRAIN_FRAG = /* glsl */ `
+precision highp float;
+precision highp sampler2DArray;
+varying vec3 vWorld;
+varying vec4 vW0;
+varying vec2 vW1;
+varying float vTint;
+uniform sampler2DArray uGround;
+${TOON_HEAD}
+void main() {
+  vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m
+  vec3 albedo =
+    texture(uGround, vec3(uv, 0.0)).rgb * vW0.x +
+    texture(uGround, vec3(uv, 1.0)).rgb * vW0.y +
+    texture(uGround, vec3(uv, 2.0)).rgb * vW0.z +
+    texture(uGround, vec3(uv, 3.0)).rgb * vW0.w +
+    texture(uGround, vec3(uv, 4.0)).rgb * vW1.x +
+    texture(uGround, vec3(uv, 5.0)).rgb * vW1.y;
+  float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
+  albedo *= 1.0 - wet;
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
+  gl_FragColor = vec4(toLinear(applyToon(albedo * vTint, n, vWorld)), 1.0);
+}
+`;
+
+const WATER_VERT = /* glsl */ `
+varying vec3 vWorld;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const WATER_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vWorld;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+uniform vec3 uWaterCol;
+uniform vec3 uDeepCol;
+uniform vec3 uFoamCol;
+uniform vec3 uMist;
+uniform sampler2D uHeightTex;
+uniform float uFieldSize;
+uniform float uTime;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+float cellHash(vec2 cell) {
+  return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void main() {
+  float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * 4.60 - 2.0;
+  float depth = clamp(-h / 1.2, 0.0, 1.0);
+  // Wellenzüge mit Domain-Warp (wie Preview K2).
+  float s1 = vWorld.x * 0.6 + vWorld.z * 0.8;
+  s1 += sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
+  float w1 = sin(s1 * 1.4 + uTime * 1.6);
+  float w2 = sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 1.1 + 1.3);
+  float wave = w1 * 0.7 + w2 * 0.3;
+  float band = wave > 0.4 ? 1.16 : (wave > -0.25 ? 1.0 : 0.86);
+  vec3 col = uWaterCol * band;
+  col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.65);
+  col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
+  // Schaumbänder entlang der Uferkontur mit Lücken.
+  float shoreEdge = smoothstep(-0.12, -0.015, h);
+  float arc = step(0.55, fract(h * 15.0 + uTime * 0.25));
+  float gaps = step(0.3, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 2.0) * 7.31));
+  float foam = shoreEdge * arc * gaps;
+  col = mix(col, uFoamCol, foam * 0.9);
+  float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
+  col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = mistPatch * 0.38;
+  gl_FragColor = vec4(toLinear(mix(mix(col, uMist, mist), uFog, fog)), 1.0);
+}
+`;
+
+function palF(i: number): [number, number, number] {
+  return [((PAL[i] >> 16) & 255) / 255, ((PAL[i] >> 8) & 255) / 255, (PAL[i] & 255) / 255];
+}
+
+// ---------- Aufbau ------------------------------------------------------------
+
+function buildTerrainGeometry(): THREE.BufferGeometry {
+  const cells = FIELD_CHUNKS * FIELD_CHUNKS * CHUNK_SIZE * CHUNK_SIZE;
+  const pos = new Float32Array(cells * 6 * 3);
+  const w0 = new Float32Array(cells * 6 * 4);
+  const w1 = new Float32Array(cells * 6 * 2);
+  const tint = new Float32Array(cells * 6);
+  let p = 0;
+  const put = (x: number, y: number, z: number, cls: number) => {
+    const w = splatWeights(y, cls, x, z);
+    pos[p * 3] = x; pos[p * 3 + 1] = y; pos[p * 3 + 2] = z;
+    w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
+    w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
+    tint[p] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
+    p++;
+  };
+  const heightAt = (cx: number, cy: number, gx: number, gy: number) =>
+    field[cy * FIELD_CHUNKS + cx].heights[gy * GRID + gx];
+  const classAt = (cx: number, cy: number, x: number, y: number) =>
+    field[cy * FIELD_CHUNKS + cx].mask[y * CHUNK_SIZE + x];
+  for (let cy = 0; cy < FIELD_CHUNKS; cy++) {
+    for (let cx = 0; cx < FIELD_CHUNKS; cx++) {
+      for (let y = 0; y < CHUNK_SIZE; y++) {
+        for (let x = 0; x < CHUNK_SIZE; x++) {
+          const cls = classAt(cx, cy, x, y);
+          const h00 = heightAt(cx, cy, x, y);
+          const h10 = heightAt(cx, cy, x + 1, y);
+          const h01 = heightAt(cx, cy, x, y + 1);
+          const h11 = heightAt(cx, cy, x + 1, y + 1);
+          const wx = cx * CHUNK_SIZE + x;
+          const wz = cy * CHUNK_SIZE + y;
+          put(wx, h00, wz, cls);
+          put(wx + 1, h10, wz, cls);
+          put(wx, h01, wz + 1, cls);
+          put(wx + 1, h10, wz, cls);
+          put(wx + 1, h11, wz + 1, cls);
+          put(wx, h01, wz + 1, cls);
+        }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
+  g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
+  g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
+  return g;
+}
+
+function buildHeightTexture(): THREE.DataTexture {
+  const px = FIELD_M;
+  const out = new Uint8Array(px * px);
+  for (let gy = 0; gy < px; gy++) {
+    for (let gx = 0; gx < px; gx++) {
+      const c = chunkAt(gx, gy);
+      out[gy * px + gx] = Math.round(
+        ((c.heights[(gy % CHUNK_SIZE) * GRID + (gx % CHUNK_SIZE)] + 2) / HEIGHT_ENC) * 255,
+      );
+    }
+  }
+  const tex = new THREE.DataTexture(out, px, px, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.LinearFilter; // Datentextur: gegen Höhen-Quantisierungs-Konturen
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildGroundArrayTexture(): THREE.DataArrayTexture {
+  const tex = new THREE.DataArrayTexture(
+    makeGroundTiles(), GROUND_TILE_PX, GROUND_TILE_PX, GROUND_LAYERS,
+  );
+  tex.format = THREE.RGBAFormat;
+  tex.magFilter = THREE.NearestFilter;
+  // Lineares Verkleinern erlaubt (Dom 21:45Z); Mipmaps nur auf Gelände (§6.1).
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export const MOON_LIGHT_DIR = new THREE.Vector3(-14, 34, -10).normalize();
+
+/** Fog/Mist-Uniform-Set (geteilt von Terrain/Wasser/Details). */
+export interface MoodUniforms {
+  uLightDir: { value: THREE.Vector3 };
+  uCamPos: { value: THREE.Vector3 };
+  uLanternPos: { value: THREE.Vector3 };
+  uFog: { value: THREE.Vector3 };
+  uMist: { value: THREE.Vector3 };
+  uTime: { value: number };
+}
+
+export function makeMoodUniforms(): MoodUniforms {
+  return {
+    uLightDir: { value: MOON_LIGHT_DIR.clone() },
+    uCamPos: { value: new THREE.Vector3() },
+    uLanternPos: { value: new THREE.Vector3() },
+    uFog: { value: new THREE.Vector3(...palF(6)) },
+    uMist: { value: new THREE.Vector3(...palF(8)) },
+    uTime: { value: 0 },
+  };
+}
+
+export class WorldField {
+  readonly group = new THREE.Group();
+  readonly mood: MoodUniforms;
+  readonly heightTex: THREE.DataTexture;
+
+  constructor() {
+    this.mood = makeMoodUniforms();
+    const groundTex = buildGroundArrayTexture();
+    this.heightTex = buildHeightTexture();
+
+    const terrainMat = new THREE.ShaderMaterial({
+      vertexShader: TERRAIN_VERT,
+      fragmentShader: TERRAIN_FRAG,
+      uniforms: {
+        uGround: { value: groundTex },
+        ...this.mood,
+      },
+    });
+    const terrain = new THREE.Mesh(buildTerrainGeometry(), terrainMat);
+    terrain.receiveShadow = true;
+    this.group.add(terrain);
+
+    const waterMat = new THREE.ShaderMaterial({
+      vertexShader: WATER_VERT,
+      fragmentShader: WATER_FRAG,
+      uniforms: {
+        uCamPos: this.mood.uCamPos,
+        uFog: this.mood.uFog,
+        uMist: this.mood.uMist,
+        uTime: this.mood.uTime,
+        uWaterCol: { value: new THREE.Vector3(...palF(6)) },
+        uDeepCol: { value: new THREE.Vector3(...palF(2)) },
+        uFoamCol: { value: new THREE.Vector3(...palF(9)) },
+        uHeightTex: { value: this.heightTex },
+        uFieldSize: { value: FIELD_M },
+      },
+    });
+    const waterGeo = new THREE.PlaneGeometry(FIELD_M, FIELD_M);
+    waterGeo.rotateX(-Math.PI / 2);
+    const water = new THREE.Mesh(waterGeo, waterMat);
+    water.position.set(FIELD_M / 2, 0.02, FIELD_M / 2);
+    this.group.add(water);
+  }
+
+  /** Pro Frame: Kamera/Laterne/Zeit in die geteilten Uniforms schreiben. */
+  update(camPos: THREE.Vector3, lanternPos: THREE.Vector3, time: number): void {
+    this.mood.uCamPos.value.copy(camPos);
+    this.mood.uLanternPos.value.copy(lanternPos);
+    this.mood.uTime.value = time;
+  }
+}

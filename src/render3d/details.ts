@@ -1,0 +1,211 @@
+/**
+ * Detail-Streuung für den HD-2D-Proto (Lane m11-proto-sight, K1).
+ *
+ * Aus m11-world-ground-mood übernommen: Grasbüschel/Kiesel/Laub
+ * (placeDetails, assets/world/detail-set.ts) + Schilf an Ufer-Wasserzellen,
+ * gerendert als instanzierte Sprite-Quads (Alpha-Test, Wind-Schwanken,
+ * Distanz-Ausblendung) — Shader aus src/worldgen/preview/preview.ts
+ * (VS_DETAIL/FS_DETAIL) auf three.js portiert.
+ */
+import * as THREE from "three";
+import { CELL_WATER, CELL_WALKABLE, CHUNK_SIZE } from "../worldgen/terrain";
+import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/world/detail-set";
+import { makeSpriteAtlas, SPRITE_REED } from "../worldgen/preview/textures";
+import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
+
+/** Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). */
+function makeReeds(): DetailInstance[] {
+  const out: DetailInstance[] = [];
+  for (const c of FIELD) {
+    for (let y = 0; y < CHUNK_SIZE; y++) {
+      for (let x = 0; x < CHUNK_SIZE; x++) {
+        if (c.mask[y * CHUNK_SIZE + x] !== CELL_WATER) continue;
+        let shore = false;
+        for (let dy = -1; dy <= 1 && !shore; dy++) {
+          for (let dx = -1; dx <= 1 && !shore; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= CHUNK_SIZE || ny >= CHUNK_SIZE) continue;
+            if (c.mask[ny * CHUNK_SIZE + nx] === CELL_WALKABLE) shore = true;
+          }
+        }
+        if (!shore) continue;
+        if (hashR(x, y, 777) < 0.5) continue; // ~50 % der Uferzellen
+        const wx = c.cx * CHUNK_SIZE + x + 0.15 + 0.7 * hashR(x, y, 888);
+        const wz = c.cy * CHUNK_SIZE + y + 0.15 + 0.7 * hashR(x, y, 999);
+        const scale = 0.9 + 0.9 * hashR(x, y, 111);
+        out.push({
+          recipeId: "detail_reed",
+          sprite: SPRITE_REED,
+          upright: true,
+          x: wx,
+          y: wz,
+          scale,
+          rotDeg: 360 * hashR(x, y, 222),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Instanzdaten: x, Bodenhöhe, z, Breite, Höhe, Sprite, rotRad, Wind-Phase (Stride 8). */
+function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array {
+  const rows = list.filter((d) => d.upright === upright);
+  const data = new Float32Array(rows.length * 8);
+  const recipeBySprite = new Map(MOOR_DETAILS.details.map((r) => [r.sprite, r]));
+  const sizeFallback: Record<number, [number, number]> = { [SPRITE_REED]: [0.7, 1.7] };
+  let p = 0;
+  for (const d of rows) {
+    const r = recipeBySprite.get(d.sprite);
+    const size = r ? r.sizeM : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
+    // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
+    const h = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
+    data[p++] = d.x;
+    data[p++] = h;
+    data[p++] = d.y;
+    data[p++] = size[0] * d.scale;
+    data[p++] = size[1] * d.scale;
+    data[p++] = d.sprite;
+    data[p++] = (d.rotDeg * Math.PI) / 180;
+    data[p++] = (d.x * 12.9898 + d.y * 78.233) % 6.283;
+  }
+  return data;
+}
+
+const DETAIL_VERT = /* glsl */ `
+attribute vec4 iPos;  // x, Bodenhöhe, z, Breite
+attribute vec4 iMeta; // Höhe, Sprite, rotRad, Wind-Phase
+uniform vec3 uCamRight;
+uniform vec3 uCamPos;
+uniform float uFlat;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  float w = iPos.w;
+  float h = iMeta.x;
+  float dist = length(iPos.xyz - uCamPos);
+  w *= 1.0 - clamp((dist - 30.0) / 60.0, 0.0, 0.6); // Distanz-Ausblendung
+  vec3 base = iPos.xyz;
+  float cx = position.x * 2.0; // Quad-Corner −1..1
+  vec3 p;
+  if (uFlat > 0.5) {
+    float c = cos(iMeta.z), sn = sin(iMeta.z);
+    vec3 t = vec3(c, 0.0, sn);
+    vec3 b = vec3(-sn, 0.0, c);
+    p = base + (t * cx + b * (uv.y - 0.5)) * w;
+  } else {
+    float sway = sin(uTime * 1.7 + iMeta.w) * 0.05 * uv.y; // Wind oben (K3)
+    p = base + uCamRight * (cx * w + sway) + vec3(0.0, uv.y * h, 0.0);
+  }
+  vWorld = p;
+  vUv = vec2((iMeta.y + cx + 0.5) / 5.0, 1.0 - uv.y);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const DETAIL_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying vec3 vWorld;
+uniform sampler2D uAtlas;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+uniform vec3 uMist;
+uniform float uTime;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+void main() {
+  vec4 c = texture2D(uAtlas, vUv);
+  if (c.a < 0.5) discard;
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp(dist / 260.0, 0.0, 1.0);
+  float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
+  gl_FragColor = vec4(toLinear(mix(mix(c.rgb, uMist, mist), uFog, fog)), 1.0);
+}
+`;
+
+/** Ebenes Einheits-Quad (x −0.5..0.5, y 0..1) als InstancedBufferGeometry. */
+function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
+  const instCount = data.length / 8;
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  base.translate(0, 0.5, 0);
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const posArr = new Float32Array(instCount * 4);
+  const metaArr = new Float32Array(instCount * 4);
+  for (let i = 0; i < instCount; i++) {
+    posArr[i * 4] = data[i * 8];
+    posArr[i * 4 + 1] = data[i * 8 + 1];
+    posArr[i * 4 + 2] = data[i * 8 + 2];
+    posArr[i * 4 + 3] = data[i * 8 + 3];
+    metaArr[i * 4] = data[i * 8 + 4];
+    metaArr[i * 4 + 1] = data[i * 8 + 5];
+    metaArr[i * 4 + 2] = data[i * 8 + 6];
+    metaArr[i * 4 + 3] = data[i * 8 + 7];
+  }
+  geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(posArr, 4));
+  geo.setAttribute("iMeta", new THREE.InstancedBufferAttribute(metaArr, 4));
+  geo.instanceCount = instCount;
+  base.dispose();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: DETAIL_VERT,
+    fragmentShader: DETAIL_FRAG,
+    uniforms: {
+      uAtlas: { value: atlasTex },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamPos: mood.uCamPos,
+      uFog: mood.uFog,
+      uMist: mood.uMist,
+      uTime: mood.uTime,
+      uFlat: { value: upright ? 0 : 1 },
+    },
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+export class DetailLayer {
+  readonly group = new THREE.Group();
+  readonly mood: MoodUniforms;
+  readonly count: number;
+
+  constructor() {
+    this.mood = makeMoodUniforms();
+    const atlas = makeSpriteAtlas();
+    const atlasTex = new THREE.DataTexture(
+      atlas.data, atlas.width, atlas.height, THREE.RGBAFormat, THREE.UnsignedByteType,
+    );
+    atlasTex.magFilter = THREE.NearestFilter;
+    atlasTex.minFilter = THREE.NearestFilter;
+    atlasTex.wrapS = THREE.ClampToEdgeWrapping;
+    atlasTex.wrapT = THREE.ClampToEdgeWrapping;
+    atlasTex.needsUpdate = true;
+
+    const details: DetailInstance[] = [
+      ...placeDetails(FIELD, 1234, MOOR_DETAILS),
+      ...makeReeds(),
+    ];
+    this.count = details.length;
+
+    const flat = buildDetailData(details, false);
+    const upright = buildDetailData(details, true);
+    if (flat.length > 0) this.group.add(buildDetailMesh(flat, false, atlasTex, this.mood));
+    if (upright.length > 0) this.group.add(buildDetailMesh(upright, true, atlasTex, this.mood));
+  }
+
+  update(camPos: THREE.Vector3, camRight: THREE.Vector3, time: number): void {
+    this.mood.uCamPos.value.copy(camPos);
+    this.mood.uTime.value = time;
+    for (const child of this.group.children) {
+      const mat = (child as THREE.Mesh).material as THREE.ShaderMaterial;
+      (mat.uniforms.uCamRight.value as THREE.Vector3).copy(camRight);
+    }
+  }
+}
