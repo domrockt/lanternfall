@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22204,
+  "next": 22294,
   "cards": [
     {
       "id": 1,
@@ -37285,6 +37285,70 @@
       ],
       "created": "2026-11-29T18:26:04Z",
       "updated": "2026-11-29T18:26:12Z"
+    },
+    {
+      "id": 22290,
+      "title": "m11-sim-kartenrand-kollision K1: Ursache belegt (Datei+Zeile) + RED-Beleg",
+      "description": "lane #22045 — Alle Bewegungs-/Spawn-Schreibvorgänge gegen die Clamp-Behauptung abgeglichen: Clamp-Tabelle Datei+Zeile, RED-Beleg JSON (Spawns 242/458 OOB bis 137.8 m, Held 62% der Ticks jenseits 96-m-Feld).",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:55:57Z",
+          "by": "build",
+          "text": "lane #22045, Merge a10446e5"
+        }
+      ],
+      "created": "2026-11-29T18:55:49Z",
+      "updated": "2026-11-29T18:55:57Z"
+    },
+    {
+      "id": 22291,
+      "title": "m11-sim-kartenrand-kollision K2: Clamp-Fix — Held/Gegner/Spawnpunkte auf Sim-Grenze (SSOT)",
+      "description": "lane #22046 — SSOT-Fix in Area: clampSpawnPoint + WORLD_CLAMP_MIN/MAX_PX (eine Grenzgeometrie, zwei Ausgaben); simSource.ts/Spawner-Lücken gemeldet (Lane-Doku K2).",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:55:57Z",
+          "by": "build",
+          "text": "lane #22046, Merge a10446e5"
+        }
+      ],
+      "created": "2026-11-29T18:55:49Z",
+      "updated": "2026-11-29T18:55:57Z"
+    },
+    {
+      "id": 22292,
+      "title": "m11-sim-kartenrand-kollision K3: Gepinnter Test — 10-min-Kantenlauf, 0 OOB-Events",
+      "description": "lane #22047 — tests/kartenrand-sim.test.ts: 10-min-Kantenlauf 0 OOB, Gegner-/Spawn-Clamp, Bind-Quelle Ist-Messung (RED-JSON); 120s-Timeout am Messtest.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:55:57Z",
+          "by": "build",
+          "text": "lane #22047, Merge a10446e5"
+        }
+      ],
+      "created": "2026-11-29T18:55:49Z",
+      "updated": "2026-11-29T18:55:57Z"
+    },
+    {
+      "id": 22293,
+      "title": "m11-sim-kartenrand-kollision K4: Innenraum bitgleich + Suite grün + Lane-Doku",
+      "description": "lane #22048 — Bitgleichheit via Golden-Hashes belegt (golden-frame 908d87a1 + sim-movement 12cc1a9f, 24/24 grün), Suite 4186/4186 + Build grün, Reviewer PASS, Lane-Doku docs/lanes/m11-sim-kartenrand-kollision.md final.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:55:57Z",
+          "by": "build",
+          "text": "lane #22048, Merge a10446e5"
+        }
+      ],
+      "created": "2026-11-29T18:55:49Z",
+      "updated": "2026-11-29T18:55:57Z"
     }
   ]
 }
