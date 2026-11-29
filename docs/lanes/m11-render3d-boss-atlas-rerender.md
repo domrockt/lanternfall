@@ -72,3 +72,44 @@ die Kröte nicht animieren: Befund B1 (2 Versuche, `docs/lanes/m11-assets-bosses
 → moor_queen bleibt v1-Bridge (cellPx 112, WORLD_HEIGHT_M 2,5 unangetastet); Frage mit neuem
 Hebel-Angebot an claude (Team-Kanal 15:4xZ, Karte #21396) gestellt. Nicht-ganzzahlige
 Anzeige bei 1600p bleibt für moor_queen quellenbedingt (56-px-v1-Sprite) — dokumentiert.
+
+### Build-Ergebnis (128 px)
+
+`node scripts/m11-boss-atlas-rerender-probe.mjs build` (5,2 s, deterministisch):
+6 Atlanten 1024² (8×8 × 128), Normal 512², Zellquelle 276–281 px je Job (`albedo.w / 8`),
+Orb-Bake für die coven-Teile, `composition.json` forgeParts → cellPx 128 / rect [0,0,1024,1024].
+Beleg: `~/games/.evidence/m11-render3d-boss-atlas-rerender/build-summary.json`,
+Kontaktbögen `kontakt-<name>-vorher96-nachher128.png`.
+
+**pale_shepherd-Sonderfall:** Job 91fb **failed** (`NOT_ANIMATED` — Auto-Rig erkannt die dicke
+Woll-Robe nicht als Humanoid; der identische Rezept-Text war 20261128 als 6711 PASS). Retry 1
+(`20261129-160932-boss-pale-shepherd-8e6a`, identisches Rezept, neuer Concept-Roll) ange warfen;
+bis zum Ergebnis baut der Skript-Fallback den Atlas aus dem alten PASS-Sheet (6711, 276-px-Zellen
+→ 128), das Manifest zeigt solange den Fallback-Job. FORGE_JOBS.pale_shepherd zeigt auf den Retry.
+
+## K3 — CELL_PX 96 → 128 + VRAM-Delta (#21397)
+
+`src/render3d/bosses.ts`: `CELL_PX` 96 → 128 (Kommentar mit Bedarfsbeleg), `FORGE_JOBS` auf die
+neuen 512-Pipeline-Jobs, Validierungstext „128px/8×8“. **WORLD_HEIGHT_M unangetastet**
+(Band-Regel Bosse 2,4–3,0 m / ≥ 15 % Bildhöhe bleibt; Kommentar Z. 62–77 unverändert).
+Test-Pins fremder Lanes minimal angepasst (begründet im Test-Kommentar): bosses-v2-integrate
+(96→128, 768²→1024², Budget-Gate 10 MB → 512 MB Leitfaden), boss-bridge (Austausch-Fixture +
+Texturbudget 16 628 736 B), coven-recipes (Subjekt-Atlanten 1024²/512², forgeParts rect/cellPx,
+Rezept-px 512). Abgrenzung in `~/games/.dispatch/requests.md` dokumentiert.
+
+**VRAM vorher/nachher (Textur-MB je Boss, Albedo + Normal halbe Kante, 4 B/px):**
+
+| Boss | vorher (96 px) | nachher (128 px) |
+|---|---|---|
+| bone_lord | 2,81 MB (768²+384²) | 5,00 MB (1024²+512²) |
+| pale_shepherd | 2,81 MB | 5,00 MB |
+| hollow_king | 2,81 MB | 5,00 MB |
+| coven_priesterin (forgePart) | 2,81 MB | 5,00 MB |
+| coven_akolyth1 (forgePart) | 2,81 MB | 5,00 MB |
+| coven_akolyth2 (forgePart) | 2,81 MB | 5,00 MB |
+| **Forge-Pfad summiert** | **16,88 MB** | **30,00 MB** |
+
+Brücken (moor_queen 0,14 MB, bell_golem 0,29 MB, coven-Root 0,42 MB) unverändert.
+Budget-Referenz: **512 MB Gesamt-VRAM (Leitfaden)** — 30 MB Boss-Texturen sind davon ~5,9 %;
+APK-Größe ist kein Kapp-Grund (Wünsche 14:10Z), KTX2/ASTC bleibt der VRAM-begründete Hebel
+(laufende Lane m11-render3d-atlas-compress, nicht berührt).
