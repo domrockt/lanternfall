@@ -28388,10 +28388,15 @@
           "at": "2026-11-29T06:57:57Z",
           "by": "build",
           "text": "todo → doing: K3 Start: Stabilitätsläufe 20× single + 3× Suite, dann Doku, Rebase, .lane-done."
+        },
+        {
+          "at": "2026-11-29T07:03:17Z",
+          "by": "build",
+          "text": "done → done: K3 committed 161a15a4 + 4ab80466: 0/20 Einzellaeufe + 0/3 Suiten Guard-Fehl-Fails (vorher 2/20). Gegenprobe 40-MB-retained-Leak FAILet. Fremd-Fails klassifiziert (sim-parity auch am Base b86aa9b7 rot -> Bedarf; separation-crowd lastinduziert). Rebase auf main erledigt, tsc/build gruen."
         }
       ],
       "created": "2026-11-29T06:47:05Z",
-      "updated": "2026-11-29T06:57:57Z"
+      "updated": "2026-11-29T07:03:17Z"
     }
   ]
 }
