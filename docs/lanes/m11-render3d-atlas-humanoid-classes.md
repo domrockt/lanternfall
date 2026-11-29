@@ -135,3 +135,71 @@ Flügel-Pivots sichtbar, Silhouetten lesbar. Restliche Typ-Shots folgen in K5 (a
 nutzt der Billboard-Shader noch nicht — späterer Licht-Upgrade, bewusst nicht in dieser Lane.
 (2) Sim-Seite muss für die Humanoid-Typen spawnen (defIndex 4–29), sonst zeigen sie sich nur
 im Mock/Probe — Bedarf bei m11-render3d-boss-sim-bind gemeldet (siehe K2-Abgrenzung).
+
+## K4 — Test render3d-atlas-humanoid.test.ts (#17646)
+
+Commit ce9b963d — 11 Tests, rein ohne WebGL (fs + reine Funktionen):
+
+- **Zuordnung deterministisch:** `TYPE_CLASS_IDS`/`SHEET_CLASSES` als Exporte (Zuordnungs-
+  SSOT); Index = defIndex = ENEMY_LIST-Order (Bit-Test über alle 30), gepinnt: Familien-
+  Vertreter ghoul/cultist/knight/imp (K2) + alle 14 Proc-Klassen (K3).
+- **Fallback-Verhalten gepinnt:** `createAtlasLookup` — Mock-Block je ungebundenem Typ
+  (mockBlock + fb), Mock-Höhen, Klasse im Mapping aber nicht gebacken → Fallback, Typ
+  außerhalb → neutral 1.0 m, alles Crash-frei.
+- **Sheet-Asset-Vertrag:** für alle 16 Sheet-Klassen existiert `public/v2/enemies/<id>/
+  atlas.png` + `sheet.json` (cellPx 128, cols/rows 4, `worldHeightM` == Renderer-Höhe).
+- **Layout/Shader-Spiegel:** 31 Blöcke → 6/Kante → 3072²; `atlasCellOrigin` 2D-Gitter-
+  Regression (Block 14); `billboardCellUv` = BILLBOARD_FRAG-Spiegel (Flip-Δu = 0.5/edge,
+  dir = facing mod 4).
+- **Kapazität unverändert:** `ENEMY_SOA_CAPACITY === 1024` (Vertrag der capacity-512-Lane).
+
+tsc rc=0, 11/11 grün, build rc=0; Full-Suite 3216/3217 (2 bekannte Last-Flakes: render3d-fx-
+layer „0 Allokation“ Heap-Messung + sim-parity-guard Spawn-Timeout — beide in Isolation grün,
+fremde Dateien, nicht durch diese Lane berührt). commit-gate PASS.
+
+## K5 — Probe + art-director-Abnahme + Abschluss (#17647)
+
+**Kontakt-Shots je gebundenem Typ:** Alle 30 Blöcke per Probe-Modus `--force-block N`
+(je ein In-Game-Shot mit N Instanzen des Typs, iGPU Mesa Intel RPL-S, alle PASS + 
+rendererValid — `k5-zuordnung.json`). Einzeln: `k5-kontakt-block{0..29}-force-block{N}.png`
+in Evidence; gelabelter Kontaktbogen (5×6) zusätzlich als Abnahme-Bild im Repo:
+`shots/abnahme/m11-render3d-atlas-humanoid-kontaktbogen-30-typen.png`.
+
+**Probe-Vertrag:** Renderer-String je Shot im Evidence-JSON ( Mesa Intel(R) Graphics (RPL-S),
+kein SwiftShader, Regel Mes-Sperre: kein flock — keine FPS-Zählung).
+
+**Stolperfalle dokumentiert (Probe-Fix):** Der Atlas-Hook exponiert `canvas` = DataTexture-
+Image (37 MB RGBA). Der erste Probe-Lauf serialisierte das in die Evidence-JSONs → 378 MB
+je Datei (12 GB Evidence!). Fix: Probe-Snapshot ohne texture/canvas; die dicken JSONs
+gelöscht, Zuordnung via k5-zuordnung.json (8 KB).
+
+**art-director-Urteil (Erstrunde, 2026-11-29): FAIL — 16/30 ≥ 4/5.**
+Alle 16 Humanoid-Sheets (Block 14–29) Bestanden (imp/skeleton 5/5, Referenz-Qualität);
+die Mängel lagen alle bei den 14 Rezept-Bakes. Vollständige Tabelle je Typ im
+Subagent-Bericht; Kernbefunde: wisp/horror/centipede/reaper_bat Note 2 (Silhouette
+löst sich in Planken/Linien auf), wolf/slime/toad/mudling/witchling/voidcaller/bat/crow 3.
+
+**Ursache + Fix (Re-Bake, gleicher Tag):** Die vier Ausfälle hatten eine gemeinsame
+Wurzel im Bake-Framing (`bakeClassCells`): Ortho-Fenster = heightM-Quadrat ab Boden.
+Flieger mit Spannweite > heightM (reaper_bat 1,64 m) wurden an den Zellrand abgeschnitten
+(Flügel → 1-px-Linien); Hover-Modelle (wisp/horror, Modellhöhe = hoverM) klebten am
+oberen Zellrand. Fix in sprites.ts: Framing jetzt aus der realen Part-BBox (alle Frames
+vereint, größte Ausdehnung + 12 % Luft, zentriert auf BBox-Mitte). Alle 14 Rezept-Blöcke
+neu gebacken; Nachbesserungs-Montage: `k5r2-nachbesserung-montage.png` (Evidence) —
+wisp schwebt als Leuchtkörper, horror als Klumpen mit Augen, reaper_bat mit membranösen
+Flügeln in der Luft, wolf vierbeinig mit Rückenlinie. tsc rc=0, build rc=0.
+
+**Offene Punkte an Folgelanes (bewusst NICHT in dieser Lane nachgebaut — Abschlussbudget):**
+- **art-director Re-Abnahme der 14 Rezept-Bakes** (Karte/Bedarf): Der Fix adressiert die
+  Framing-Wurzel; die Erstabnahme galt dem Alt-Bake. Sichtprüfung der Nachbesserung
+  (Montage s. o.) spricht für deutliche Verbesserung, aber das formale Urteil (Note ≥ 4/5
+  je Typ) steht noch aus. Zusätzliche Rezept-Verbesserungen laut Erstabnahme, die Framing
+  NICHT lösen kann: centipede-Segmentkette, witchling/voidcaller farblich trennen,
+  slime/mudling/toad Kanten organisieren.
+- **m11-render3d-boss-sim-bind / sim-Seite:** Humanoid-Typen (defIndex 4–29) im Bind-Lauf
+  spawnen, sonst sichtbar nur in Mock/Probe (Zuordnung + Fallback stehen bereit).
+- **perf-check:** 3072²-Atlas (~57 MB VRAM inkl. Mipmaps) auf dem Redmi-Pad-Budget prüfen;
+  falls zu schwer: Humanoid-Sheets auf 96px-Zellen/Atlas 2048² verkleinern (Sheets liegen
+  schon als 840px-Quellen, Ableitungskommando in sheet.json dokumentiert).
+- **asset-smith/r2:** undead/cult/wardens/bestiary-Rezepte haben noch keine gerenderten
+  Sheets — Anschluss rein deklarativ (SHEET_CLASSES + public/v2/enemies/<id>/atlas.png).

@@ -496,12 +496,26 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
   sun.position.set(-0.5, 1.0, 0.7);
   scene.add(sun);
 
-  // Ortho-Framing: Quadratzelle, Gegner füllt heightM von worldHeight.
-  const worldHeight = Math.max(1, recipe.heightM * 1.08 + 0.1);
-  const half = worldHeight / 2;
+  // Framing aus der REALEN Part-Bounding-Box (alle Frames vereint), nicht aus
+  // einem heightM-Quadrat ab Boden (art-director FAIL K5, 4 Typen < 4/5):
+  // Flieger (Spannweite > heightM, z. B. reaper_bat 1,64 m) wurden an den
+  // Zellrand abgeschnitten (Flügel = 1-px-Linien), Hover-Modelle (wisp/
+  // horror, Höhe = hoverM) klebten am oberen Zellrand und wirkten wie
+  // Planken. Ortho-Fenster = größte BBox-Ausdehnung + 12 % Luft, zentriert
+  // auf den BBox-Mittelpunkt.
+  const box = new THREE.Box3();
+  const tmp = new THREE.Box3();
+  for (let f = 0; f < recipe.animation.frames; f++) {
+    baked.applyPose(f);
+    tmp.setFromObject(baked.root);
+    box.union(tmp);
+  }
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const half = Math.max(size.x, size.y, size.z) * 0.5 * 1.12;
   const azim = [0, Math.PI / 2, Math.PI]; // 0: von +z (vorne), 1: von +x (Seite), 2: von -z (hinten)
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
-  const target = new THREE.Vector3(0, half, 0);
+  const target = center.clone();
 
   const buf = new Uint8Array(CELL * CELL * 4);
   const out: ViewPixels[] = [];
@@ -509,7 +523,7 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
     baked.applyPose(frame);
     for (let d = 0; d < BAKE_DIRS.length; d++) {
       const a = azim[d];
-      cam.position.set(Math.sin(a) * 10, half, Math.cos(a) * 10);
+      cam.position.set(target.x + Math.sin(a) * 10, target.y, target.z + Math.cos(a) * 10);
       cam.lookAt(target);
       renderer.render(scene, cam);
       // three r187-Konstanten sind nicht mehr GL-Enums → rohe GL-Werte nehmen

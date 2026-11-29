@@ -94,7 +94,9 @@ try {
     result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
     result.atlas = await page.evaluate(() => {
       const A = (window).__lf3dBillboardAtlas;
-      return { ...A, texture: undefined };
+      // Bewusst OHNE texture/canvas: das Canvas-Image sind 37 MB RGBA — in
+      // JSON serialisiert wären die Probe-Dateien ~400 MB (Stolperfalle).
+      return { ...A, texture: undefined, canvas: undefined };
     });
 
     if (DEBUG) {
