@@ -1,0 +1,27 @@
+Lane m11-atlas-rezeptbakes-reabnahme — abgeschlossen 2026-11-29 (Karten #18506–#18509).
+
+Ergebnis: Rezept-Fixes für die benannten art-director-Maengel der 14 Rezept-Bakes
+(centipede-Segmentkette verbunden + Tonrhythmus, slime/mudling Stufenkanten,
+toad Maul-Lippe/Augenhöhlen/marsh-Kopf) + Farbtrennung witchling/voidcaller
+(Forge-Re-Render 20261129-081012-voidcaller-8c6b + deterministische night-Paletten-Retouch,
+Sheet-Ableitung gegen Bestand validiert: Kontakt-Zeilen 0/1/2 + Mirror, Inset 48).
+
+Formale Re-Abnahme (R1, art-director-Subagent): PASS 14/14 Typen Note >= 4/5
+(bomber 5; kein FAIL, keine R2). Farbtrennung witchling/voidcaller: JA.
+Framing-Befund: kein Zellrand-Anschnitt, sauberes Grounding in allen 14 Blöcken.
+
+Checks: npx tsc --noEmit rc=0 · npm run build rc=0 · Tests render3d-atlas-humanoid +
+humanoid-r2 60/60 grün · Atlas-Layout unverändert (31 Blöcke, 3072², cellPx 128,
+blocks=6 im Probe-JSON) · Probe iGPU Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler
+(nur vorbestehende Asset-404s).
+
+Belege: shots/abnahme/m11-atlas-reabnahme-block{0..13,20,29}-force-block{N}.png (git);
+~/games/.evidence/m11-atlas-rezeptbakes-reabnahme/ (Zell-Truths, Probe-JSONs,
+reabnahme-r1-montage-14-rezeptbakes.png, vorher-nachher-geaenderte-typen.png,
+voidcaller-r2/ Forge+Retouch).
+Doku: docs/lanes/m11-atlas-rezeptbakes-reabnahme.md (Urteilstabelle, Hebel-Vorschläge
+horror/wolf/toad-Rücken + centipede-Fühler als offene Polish-Punkte).
+Hinweis für den Merge: public/v2/enemies/voidcaller/{atlas.png,sheet.json} außerhalb der
+Lane-Claims geschrieben (unclaimt; Bedarf in ~/.dispatch/requests.md eingetragen).
+Commits: abbed290 (#18506 WIP) · 7afb5614 (#18506/#18507 WIP) · 5b73616d (#18509 WIP Doku) ·
+4370eba8 (#18507) · 7d24f0a8 (#18508) · 7d24f0a8 (#18509 + .lane-done).

@@ -14,7 +14,7 @@
       "sizeM": [
         0.3,
         0.2,
-        0.24
+        0.3
       ],
       "offsetM": [
         0,
@@ -27,9 +27,9 @@
     {
       "shape": "box",
       "sizeM": [
-        0.26,
+        0.34,
         0.16,
-        0.2
+        0.28
       ],
       "offsetM": [
         0,
@@ -37,14 +37,14 @@
         0.44
       ],
       "bobScale": -0.9,
-      "colorRole": "candleWhite (Segment 1)"
+      "colorRole": "boneLight (Segment 1)"
     },
     {
       "shape": "box",
       "sizeM": [
-        0.26,
+        0.34,
         0.16,
-        0.2
+        0.28
       ],
       "offsetM": [
         0,
@@ -52,14 +52,14 @@
         0.18
       ],
       "bobScale": 0.7,
-      "colorRole": "candleWhite (Segment 2)"
+      "colorRole": "bone (Segment 2)"
     },
     {
       "shape": "box",
       "sizeM": [
-        0.26,
+        0.34,
         0.16,
-        0.2
+        0.28
       ],
       "offsetM": [
         0,
@@ -67,14 +67,14 @@
         -0.08
       ],
       "bobScale": -0.55,
-      "colorRole": "candleWhite (Segment 3)"
+      "colorRole": "boneLight (Segment 3)"
     },
     {
       "shape": "box",
       "sizeM": [
-        0.26,
+        0.34,
         0.16,
-        0.2
+        0.28
       ],
       "offsetM": [
         0,
@@ -82,14 +82,14 @@
         -0.34
       ],
       "bobScale": 0.4,
-      "colorRole": "candleWhite (Segment 4)"
+      "colorRole": "bone (Segment 4)"
     },
     {
       "shape": "box",
       "sizeM": [
-        0.26,
+        0.34,
         0.16,
-        0.2
+        0.28
       ],
       "offsetM": [
         0,
@@ -97,14 +97,14 @@
         -0.6
       ],
       "bobScale": -0.3,
-      "colorRole": "candleWhite (Segment 5)"
+      "colorRole": "boneLight (Segment 5)"
     },
     {
       "shape": "box",
       "sizeM": [
-        0.26,
+        0.34,
         0.16,
-        0.2
+        0.28
       ],
       "offsetM": [
         0,
@@ -112,7 +112,7 @@
         -0.86
       ],
       "bobScale": 0.22,
-      "colorRole": "candleWhite (Segment 6, Hinterleib)"
+      "colorRole": "bone (Segment 6)"
     },
     {
       "shape": "box",
@@ -383,7 +383,7 @@
   ],
   "animation": {
     "kind": "procWalkQuadruped",
-    "note": "Segment-Kette (Kopf + 6 Segmente) laeuft auf dem 4-Bein-Walk-Zyklus der Klasse: Die 4 echten Beine (2 Paare an Kopf-Naehe) gehen im Diagonal-Gang (frontLeft+hindRight gegen frontRight+hindLeft). Die Kette wellt prozedural: Segment-Bob gegenphasig zur Kopf-Phase — bobScale pro Part (Kopf 1, dahinter alternierend -0.9/+0.7/-0.55/+0.4/-0.3/+0.22, gedempft), Multiplikation mit bodyBobM je Frame; bodyBobM [0.04,-0.012,0.04,-0.012] gibt dem Kopf ~5 px Hub und einen Gegen-Tick auf den Passing-Frames, damit die Welle in ALLEN 4 Frames laeuft (art-director-Korrektur: Amplitude ×2.5 gegenueber 0.015). Silhouette lang/niedrig (1,78 m Kette, 0,34 m hoch) — klar unterschiedlich zur hoch/beinigen Grabspinne. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "note": "Segment-Kette (Kopf + 6 Segmente; K1-Fix art-director-Re-Abnahme: Segmente ueberlappen (z-Tiefe 0.28 bei 0.26 Abstand, Kopf 0.3) → geschlossene Kette, Tonwechsel boneLight/bone je Segment → Segmentgrenzen aus jeder Richtung lesbar) laeuft auf dem 4-Bein-Walk-Zyklus der Klasse: Die 4 echten Beine (2 Paare an Kopf-Naehe) gehen im Diagonal-Gang (frontLeft+hindRight gegen frontRight+hindLeft). Die Kette wellt prozedural: Segment-Bob gegenphasig zur Kopf-Phase — bobScale pro Part (Kopf 1, dahinter alternierend -0.9/+0.7/-0.55/+0.4/-0.3/+0.22, gedempft), Multiplikation mit bodyBobM je Frame; bodyBobM [0.04,-0.012,0.04,-0.012] gibt dem Kopf ~5 px Hub und einen Gegen-Tick auf den Passing-Frames, damit die Welle in ALLEN 4 Frames laeuft (art-director-Korrektur: Amplitude ×2.5 gegenueber 0.015). Silhouette lang/niedrig (1,78 m Kette, 0,34 m hoch) — klar unterschiedlich zur hoch/beinigen Grabspinne. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
     "frames": 4,
     "walkM": {
       "fps": 11,
@@ -460,5 +460,5 @@
       0.22
     ]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie bog-rat-prop.json): 25 Boxen x 12 Tri = 300 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (candleWhite/bone/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. castsShadow FALSE passend: heightM 0.34 ≤ SHADOW_HEIGHT_M 0.7 (Knochenlaeufer kriecht flach,charger tier 4, radius 9) — Regel castsShadow == (heightM > 0.7) wie in prop-set.ts. Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (bone idx 10 vs night idx 2), Augen an der Kopffront (Auge ragt z 0.82..0.86 vor Kopf-Front 0.82, nicht in der Kopf-Box verschnitten), Frames 1/3 differenzieren (±7° Passing-Pose), Bob auf Stance-Frames 0/2. Erkennbar unterschiedlich zur Grabspinne: lang/niedrig statt hoch/beinig, knochenweiss statt nachtschiefer, Segment-Kette mit gegenphasigem Wellen-Bob statt Splay-Beinen, Fuehler statt Cheliceren, schnellerer Lauf (fps 11, charger speed 64). Klassen-Konsistenz: 4-Frame-Zyklus + Diagonalpaare aus derselben Spec-Familie wie wolf/bog_rat/toad."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie bog-rat-prop.json): 25 Boxen x 12 Tri = 300 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (candleWhite/bone/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. castsShadow FALSE passend: heightM 0.34 ≤ SHADOW_HEIGHT_M 0.7 (Knochenlaeufer kriecht flach,charger tier 4, radius 9) — Regel castsShadow == (heightM > 0.7) wie in prop-set.ts. Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (bone idx 10 vs night idx 2), Augen an der Kopffront (Auge ragt z 0.82..0.86 vor Kopf-Front 0.82, nicht in der Kopf-Box verschnitten), Frames 1/3 differenzieren (±7° Passing-Pose), Bob auf Stance-Frames 0/2. Erkennbar unterschiedlich zur Grabspinne: lang/niedrig statt hoch/beinig, knochenweiss statt nachtschiefer, Segment-Kette mit gegenphasigem Wellen-Bob statt Splay-Beinen, Fuehler statt Cheliceren, schnellerer Lauf (fps 11, charger speed 64). Klassen-Konsistenz: 4-Frame-Zyklus + Diagonalpaare aus derselben Spec-Familie wie wolf/bog_rat/toad. RE-ABNAHME-K1 (#18506): Segmentkette lesbar — vorher 0.06-Luecken je Segment (wirkte wie lose Klumpen/Baenke), jetzt 0.02-Überlappung + Tonrhythmus candleWhite(Kopf)/boneLight/bone. Gleiche Tri-Budget-Rechnung (25 Boxen), gleiche bobScale-Welle. Fix-Pass 2: Segmente 0.34 breit (Kopf 0.3) — Front-/Rückansicht zeigt die Kette jetzt hinter dem Kopf."
 }
