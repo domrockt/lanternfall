@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17937,
+  "next": 17967,
   "cards": [
     {
       "id": 1,
@@ -27669,6 +27669,96 @@
       "notes": [],
       "created": "2026-11-29T06:06:30Z",
       "updated": "2026-11-29T06:06:30Z"
+    },
+    {
+      "id": 17962,
+      "title": "m11-render3d-simsource-elite K1: Vorher-Probe — elitePack-Minute, SoA-Elite-Zähler = 0 belegen",
+      "description": "Skript scripts/m11-render3d-simelite-probe.mjs (Muster m11-render3d-bosssim-probe.mjs). Fährt die Bind-Quelle über die Elite-Minuten (4,10,...), zählt SoA-elite-Flags: erwartet 0 (elite:false hart). Beleg ~/games/.evidence/m11-render3d-simsource-elite/before.json. AK: JSON committed (Pfad in Lane-Doku), Zähler 0 belegt.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T06:12:12Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-simsource-elite: K1 gestartet (Vorher-Probe)."
+        },
+        {
+          "at": "2026-11-29T06:17:24Z",
+          "by": "build",
+          "text": "doing → review: Probe-Skript committed (794453a6). Vorher-Beleg: elite=0 in allen 30 Minuten (elitePack-Minuten 4/10/16/22/28 Kanten je 0), enemyCount konsistent. JSON: ~/games/.evidence/m11-render3d-simsource-elite/before.json. Pool cappt ab Minute 17 (Bind-Quelle ohne Combat/Recycle)."
+        }
+      ],
+      "created": "2026-11-29T06:12:10Z",
+      "updated": "2026-11-29T06:17:24Z"
+    },
+    {
+      "id": 17963,
+      "title": "m11-render3d-simsource-elite K2: Fix — elite-Flag durchreichen (spawnAt/spawnOnRing elite-Parameter)",
+      "description": "simSource.ts: elitePack-Spawns (spawnOnRing-Pfad am Minutengrenzpunkt) spawnen elite:true, Normal-Budget-Spawns bleiben elite:false (Semantik wie Run-Adapter, Spawner.ts Z.340-347). RNG-Strom/Determinismus unverändert (nur ein Feld, keine neue Zufallsentscheidung). AK: npx tsc --noEmit rc=0.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T06:17:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix gestartet: elite-Flag durchreichen in simSource.ts."
+        },
+        {
+          "at": "2026-11-29T06:17:57Z",
+          "by": "build",
+          "text": "doing → review: Fix committed (fd3b0715): spawnAt/spawnOnRing mit elite-Parameter, elitePack-Spawns elite:true, Normal-Spawns elite:false, kein RNG-Verbrauch. tsc rc=0."
+        }
+      ],
+      "created": "2026-11-29T06:12:10Z",
+      "updated": "2026-11-29T06:17:57Z"
+    },
+    {
+      "id": 17964,
+      "title": "m11-render3d-simsource-elite K3: Guard-Test tests/render3d-simsource-elite.test.ts",
+      "description": "NEU. elitePack-Welle → alle Paket-Spawns elite:true (SoA-Flag); Normal-Budget-Spawns elite:false; Bitgleichheit der Positions-/UID-Folge gegen Vorher (kein Verhaltens-Drift). AK: npx vitest run tests/render3d-simsource-elite.test.ts grün.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T06:17:57Z",
+          "by": "build",
+          "text": "todo → doing: K3 Guard-Test gestartet (tests/render3d-simsource-elite.test.ts, NEU)."
+        },
+        {
+          "at": "2026-11-29T06:23:37Z",
+          "by": "build",
+          "text": "doing → review: Guard-Test committed (3eb73add), 3/3 grün: Minute-4-Grenze elite==elitePackCount(4)=2, Special/Budget-Spawns elite:false, 30-min-Lebenden-Folge + uid/defIndex + Endpositionen bitgleich zu before.json (kein Verhaltens-Drift)."
+        }
+      ],
+      "created": "2026-11-29T06:12:10Z",
+      "updated": "2026-11-29T06:23:37Z"
+    },
+    {
+      "id": 17965,
+      "title": "m11-render3d-simsource-elite K4: Nachher-Probe + enemyCount-Verifikation",
+      "description": "Probe zeigt Elite-Kante > 0 je elitePack-Minute (4,10,16,22,28), sonst-Zeiten 0; enemyCount() (simSource.ts Z.271) unverändert funktional. Beleg ~/games/.evidence/m11-render3d-simsource-elite/after.json. KEIN PARK_M-Rückbau (billboards.ts, fremder Claim) — offener Punkt in Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T06:23:37Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Probe-Minuten-Label korrigiert (Minutenrand-Off-by-one) + Nachher-Lauf + enemyCount-Verifikation."
+        }
+      ],
+      "created": "2026-11-29T06:12:10Z",
+      "updated": "2026-11-29T06:23:37Z"
+    },
+    {
+      "id": 17966,
+      "title": "m11-render3d-simsource-elite K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-simsource-elite.md (Befund, Fix, Beleg-Pfade, offene Punkte PARK_M), git status --ignored Reste-Check, .lane-done im Worktree-Wurzel. AK: Commit mit Lane-Zusammenfassung.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T06:33:26Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: Lane-Doku + .lane-done."
+        }
+      ],
+      "created": "2026-11-29T06:12:10Z",
+      "updated": "2026-11-29T06:33:26Z"
     }
   ]
 }

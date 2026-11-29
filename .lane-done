@@ -1,0 +1,25 @@
+# Lane m11-render3d-simsource-elite — DONE (2026-11-29)
+
+Nachhol-Karte 6 aus merge-m11-render3d-boss-sim-bind.md: `src/render3d/simSource.ts`
+setzte `elite: false` hart — elitePack-Spawns (Minuten 4/10/16/22/28) waren im
+3D-Proto unmarkiert.
+
+- Fix (#17963): `spawnAt`/`spawnOnRing` mit elite-Parameter; exakt elitePack-Spawns
+  `elite: true` (Semantik wie Run-Adapter), Normal-Spawns `elite: false`, RNG-Strom/
+  Determinismus unverändert.
+- Belege: `~/games/.evidence/m11-render3d-simsource-elite/{before,after}.json`
+  (Probe `scripts/m11-render3d-simelite-probe.mjs`, 30 min @60 Hz, Seed 90210).
+  Vorher elite=0 überall; nachher Elite-Kanten exakt elitePackCount = 2/3/4 an
+  Minute 4/10/16, sonst-Zeiten 0; Minute 22/28 Kante 0 (Pool ab Minute 18 voll —
+  Bind-Quelle ohne Combat/Recycle, dokumentiert).
+- Guard-Test (#17964): tests/render3d-simsource-elite.test.ts 3/3 grün — inkl.
+  30-min-Spawnfolge/Endpositionen bitgleich zur Vorher-Messung (kein Verhaltens-Drift).
+- enemyCount() (simSource.ts Z. 271) unverändert verifiziert (countConsistent in
+  beiden JSONs + Test-Assert).
+- Qualitäts-Tore: tsc rc=0, npm run build rc=0, npm test 3285/3285 grün
+  (Lauf 1: 1 Flaky in fremder tests/render3d-fx-layer.test.ts, Befund in Lane-Doku).
+- Grenzen gehalten: NUR simSource.ts + Probe/Test/Doku; billboards.ts/sprites.ts/
+  main.ts/bosses.ts unberührt. PARK_M-Rückbau bleibt im Claim
+  m11-render3d-atlas-humanoid-classes (offener Punkt 1 in docs/lanes/…).
+- Datenquelle für m11-render3d-elite-rim-3d: `simView.enemies.flags[i] &
+  ENEMY_FLAGS.elite` (echter SimView/SoA).
