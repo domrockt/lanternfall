@@ -41,3 +41,24 @@ Siehe `~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json` (Struktur 
 ## K3 Fix-Empfehlungen
 
 ## K4 Repo-Sync-Status
+
+**Ergebnis: 16/16 ALT** — alle `public/v2/enemies/<t>/atlas.png|sheet.json` enthalten die
+vor-repost-Version. Ein Folge-Bind-Job muss alle 16 Typen neu binden.
+
+Beleg (Datei-Zeiten, gegenläufig):
+- Atlas-Bake-Commits: 15× letzte Änderung an `public/v2/enemies/<t>/` am **2026-11-29T07:32**
+  (Commit-Zugriff je Typ via `git log -1`), voidcaller am **08:55** (36b06309, "voidcaller Sheet neu").
+- Repost-Neuschreibung `<t>_albedo.png` im done-Dir: **09:37–09:44Z** (mtime je Typ,
+  knight/bogzombie 09:37 … voidcaller 09:44) — nach allen Bakes.
+- sheet.json-Herleitung verweist teils auf die Forge-Job-IDs, aber die Repost-Bearbeitung
+  (adaptive Palette, snap "adaptive (40 colours per figure, ink outline)") überschrieb
+  `<t>_albedo.png` in-place; die v1pal-Variante blieb als `<t>_v1pal_albedo.png` liegen.
+
+Methodik-Hinweis: Ein direkter Zell-Pixel-Vergleich (Atlas-128px-Zellen vs. Sheet-Zellen
+downgescaled, 12 Zellen je Typ, RMSE) war **nicht diskriminativ** (RMSE 0.16–0.38 beide
+Varianten, Verhältnis < 3) — die Bake-Ableitung (Inset, Skalierung, night-Paletten-Retouch)
+dominiert den Unterschied alt/neu. Beleg:
+`~/games/.evidence/m11-enemies-humanoid-16-repost/k4-sync.json`, Skript
+`~/tmp/m11-enemies-humanoid-16-repost-urteil/k4-sync.sh`. Das Zeit-Kriterium (Bake vor Repost-mtime)
+ist eindeutig und trägt das Ergebnis.
+
