@@ -62,6 +62,8 @@ abom-8405 (dieser Versuch, 03:36:45Z) war ein Duplikat zu 6c58 (03:31:30Z) und w
 | # | Typ (v2) | Job-ID | Status | Ist-px |
 |---|---|---|---|---|
 | 1 | bogzombie | 20261129-033716-bogzombie-553f | done | 281 |
+| 2 | cultist | 20261129-034529-cultist-8a78 | done | 279 |
+| 3 | knight | 20261129-035021-knight-9711 | running (03:55Z) | — |
 
 Koordination 03:38Z: fremdes abom-Duplikat 8405 (Versuch 3?) aus Queue entfernt — abom ist done via 6c58 (Beleg oben); kein weiterer abom-Job nötig. Lehre: Harpyie-artige Rezepte haben
 Rig-Risiko; falls wiederholt, Rezept-Korrektur (Flügel näher am Körper) als 2.-Pass-Fix melden.
