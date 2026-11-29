@@ -146,6 +146,34 @@ Neue Abnahme-Shots (`shots/abnahme/`): nah/boden vom `after-band`-Stand.
 
 Offen: art-director Re-Review.
 
+## Art-director Re-Review (Runde 2): NOTE 4 — PASS (2026-11-29)
+
+Alle Runde-1-Defekte nachweislich behoben (Washout weg, warmer Pool dominant
+21,3 % vs türkis 3,6 %, near-white 0,10 %, Nacht bleibt Nacht, Pixel-Look
+intakt). Verbleibende kleine Hebel (keine Blocker, für Folge-Karten):
+
+1. Türkises Ecklicht im Nah-Shot ohne sichtbare Quelle im Frame — Probe-Kamera
+   so wählen, dass der leuchtende Pilz am Schein-Zentrum liegt (Probe-Framing,
+   kein Spiel-Code).
+2. Boden-Shot: warmer Pool bodennah sehr groß/glat — betrifft den
+   Laternen-Boden-Kreis (worldfield.ts LANTERN_GROUND_RADIUS_M, FREMD-CLAIM
+   Lane m11-render3d-boden-licht-zielbild); Bedarf unter
+   /home/ai/games/.dispatch/requests.md eingetragen.
+
+Außerhalb des Scopes gemeldet (nicht bewertet): Sprite-Zielgrößen (~1–2 %
+Bildhöhe) → m11-zielgroesse-Karten.
+
+## Abschluss
+
+- Alle 4 Karten committet (K1 #21271, K2 #21272, K3 #21273, K4 #21274),
+  Test-Suite 380 Dateien / 4009 Tests grün, `npm run build` rc=0,
+  `npx tsc --noEmit` rc=0, art-director NOTE 4 PASS.
+- Metrik-Neu-Verankerung (türkis 1–3 % / warm ≥ 3 % / Luma ≤ 80 statt
+  Boden-Band) beim Merge in GAME.md übernehmen — siehe Abschnitt oben.
+- Belege: `~/games/.evidence/m11-render3d-pilz-punktlicht/` (before, after-k1,
+  sweep A–C, sweep2 D–F, korrektur, band, diag-r1; je JSON + PNG),
+  `pilz-sweep.json`, `pilz-sweep2.json`.
+
 ## Karte 4 — Test + Abnahme-Shots
 
 `tests/render3d-pilz-punktlicht.test.ts` (12 Tests, grün): Pins auf
