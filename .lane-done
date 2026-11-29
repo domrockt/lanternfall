@@ -1,0 +1,29 @@
+# .lane-done — m11-render3d-main-bossmirror-live (2026-11-29)
+
+Lane abgeschlossen: Anschluss-Karten HUD-Live-BossMirror + post.render-tSec auf
+main.ts (Backlog Dora 07:5xZ; Produzenten-Lanes boss-stage/powerups-bind gemergt).
+
+- K1 #18841 (8969ab07): hudSource liest je Frame liveBossBannerFields(bindSource.
+  bossView, sim.time) — echte Boss-Daten; Demo-Fallback demoHudCoreState ohne
+  Bindung unverändert; syncMirror-je-Frame (scene-abnahme K6) bestätigt; Boot-Guard
+  (Browser bitgleich, main.ts test-importierbar).
+- K2 #18842 (b3ce37a2): Draw über hudViewModelWithBoss — Banner zeigt echten Namen/
+  HP-Blöcke/Countdown; __lf3d.hud.lastState/banner.
+- K3 #18843 (9f947684): post.render-tSec als Messwert (__lf3d.post.tSec = Sim-
+  Sekunden am post.render-Aufruf, renderMs avg/max), KEIN Verhalten-Change; Export
+  render(scene,camera,tSec?) in post.ts fremd → Bedarf in requests.md gemeldet.
+- K4 #18844: tests/main-bossmirror-live.test.ts 12/12 grün (Seed 90210: Spawn →
+  „Moorkönigin"+hpRatio ≠ Demo-Felder; Schedule-Countdown 180 s bei 120,5 s;
+  Announce-Fenster 10 s; Draw-Pfad; Rohtext-Wächter).
+- K5 #18845: Probe am echten Gameentry ?sim=bind&res=host PASS — iGPU „Mesa Intel
+  RPL-S" (kein SwiftShader), 0 JS-Fehler, Banner live bei Spawn, Sync-Fehler 0/30
+  Frames, post.tSec plausibel + nicht konstant (≈ animTime, renderMs avg 2,19 ms);
+  art-director PASS 4,30/5 (Banner knackscharf, kein Überlapp; Abzüge: Boss-
+  Billboard außerhalb Laternenlicht flach — glow-punktlicht/player-light-Lanes).
+  Shot: shots/abnahme/m11-main-bossmirror-gameentry-boss-1280x720.png.
+- Build/Tests: npm run build grün; npm test 3555/3556 — 1 vorbestehender FAIL
+  tests/bog-rat-toad-proc.test.ts (toad triangleBudget, Rezept-Area, auf sauberem
+  HEAD verifiziert, nicht lane-bedingt).
+- Belege: ~/games/.evidence/m11-render3d-main-bossmirror-live/probe.json (+ art-
+  director-Crops). Offen: post.ts-Uniform-Feed (requests.md), HUD-Kern-Live-Quelle
+  (Level/Kills/XP/HP weiterhin demoHudCoreState) als eigener Anschluss-Job.
