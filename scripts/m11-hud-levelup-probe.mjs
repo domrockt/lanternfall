@@ -1,19 +1,22 @@
 /**
- * m11-hud-levelup-probe.mjs — Lane m11-render3d-hud-levelup-panel (K2).
+ * m11-hud-levelup-probe.mjs — Lane m11-render3d-hud-levelup-panel (K2),
+ * K1-Nachzug m11-render3d-hud-levelup-verkabelung: ECHTE Quelle.
  *
- * Headless-iGPU-Render des HD-2D-Entry (dist/render3d) MIT HUD-Overlay und
- * Level-up-Panel (Demo-Quelle: Panel im ersten 12 s des 20-s-Level-Rasters ab
- * Level 2 — deterministisch, tests/render3d-hud-levelup-panel.test.ts).
- * Prüft je Format (1280×720, 2560×1600):
+ * Headless-iGPU-Render des HD-2D-Entry (dist/render3d, ?sim=bind) MIT HUD-
+ * Overlay und Level-up-Panel aus dem ECHTEN Sim-Event-Ring: der Probe-Hook
+ * __lf3d.grantXp(9) erzeugt deterministisch Level 2 (applyXp-SSOT → LEVEL_UP
+ * → bindSource.events → drain je Frame → LevelupPanelFeed → Panel mit
+ * generateOffers der Run-Logik — kein Demo-Muster). Prüft je Format
+ * (1280×720, 2560×1600):
  * - WebGL-Renderer-String (SwiftShader/llvmpipe = ungültig; Pflicht: Mesa Intel iGPU)
  * - 0 JS-Fehler (pageerror/console.error)
- * - Panel sichtbar (textScaled-Op "LEVEL UP" — nur das Panel nutzt textScaled)
- * - Glyph-Messung: Glyphgröße px == Ganzzahl × GLYPH_H, 0 Subpixel (Op-basiert)
+ * - Panel sichtbar innerhalb 10 s nach dem Grant (Ereignis-getrieben, nicht
+ *   Demo-Raster — Demo-Fenster läge bei t ≥ 20 s)
+ * - Panel-Op "LEVEL UP" (textScaled) + Glyph-Messung ganzzahlig, 0 Subpixel
  * - Überlappungs-Check Panel vs. HUD-Block: 0 überschneidende Rechtecke
- *   (Op-Trennung am Dim-Scrim alpha 0.86; Scrim selbst ausgenommen — v1-Vertrag)
  * - Screenshots + Panel-Krop-Shots (nearest hochskaliert — art-director-fähig)
  *
- * Belege: ~/games/.evidence/m11-render3d-hud-levelup-panel/ (JSON + Shots)
+ * Belege: ~/games/.evidence/m11-render3d-hud-levelup-verkabelung/ (JSON + Shots)
  * Abnahme: shots/abnahme/m11-hud-levelup-*.png (explizit git-adden)
  *
  * Aufruf: node scripts/m11-hud-levelup-probe.mjs   (kein flock: Screenshots +
@@ -29,7 +32,7 @@ import { execFileSync } from "node:child_process";
 const require = createRequire(import.meta.url);
 
 const DIST = resolve("dist");
-const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-hud-levelup-panel");
+const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-hud-levelup-verkabelung");
 const SHOTS = resolve("shots/abnahme");
 
 const FORMATS = [
@@ -180,7 +183,7 @@ try {
         result.errors.push(`[${fmt.name}] console: ${m.text()}`);
       }
     });
-    await page.goto(`${base}/render3d/index.html`, { waitUntil: "load" });
+    await page.goto(`${base}/render3d/index.html?sim=bind`, { waitUntil: "load" });
     await page.waitForFunction(
       () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
       { timeout: 20000 },
@@ -197,11 +200,19 @@ try {
         && r !== "unknown" && r.length > 0;
     }
 
-    // Panel abwarten (Demo-Fenster: ab t=20 s, 12 s je 20-s-Fenster — deterministisch)
+    // Echter Level-Up-Moment: Grant → applyXp-SSOT (Level 2) → LEVEL_UP-Ring →
+    // drain je Frame → Panel. Zeit messen: Demo-Raster läge bei t ≥ 20 s,
+    // ereignis-getrieben bedeutet < 10 s (typisch < 1 Frame-Sekunde).
+    const grant = await page.evaluate(() => window.__lf3d.grantXp(9));
+    if (grant !== 2) {
+      throw new Error(`grantXp(9) → Level ${grant}, erwartet 2`);
+    }
+    const grantAt = Date.now();
     await page.waitForFunction(
       () => (window.__lf3d?.hud?.ops() ?? []).some((o) => o.kind === "textScaled"),
-      { timeout: 45000, polling: 250 },
+      { timeout: 10000, polling: 100 },
     );
+    const panelAfterMs = Date.now() - grantAt;
 
     const check = await page.evaluate(`(${PANEL_CHECK_FN})()`);
     check.ok = check.ok === true;
@@ -237,6 +248,8 @@ try {
       viewport: `${fmt.vw}x${fmt.vh}@${fmt.dsf}`,
       renderRes: `${fmt.resW}x${fmt.resH}`,
       shot: `shots/abnahme/${shotName}`,
+      grantLevel: grant,
+      panelAfterMs,
       check,
     };
     await context.close();
@@ -246,7 +259,7 @@ try {
   browser = null;
 
   result.pass = result.rendererValid
-    && Object.values(result.formats).every((f) => f.check.ok)
+    && Object.values(result.formats).every((f) => f.check.ok && f.panelAfterMs < 10000)
     && result.errors.length === 0;
   writeFileSync(resolve(EVIDENCE, "hud-levelup-probe.json"), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
