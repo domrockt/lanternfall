@@ -56,8 +56,30 @@ Kern (Spieler, Truhe, Boden-Detail) scharf. Belege siehe K2.
 
 ## K3 art-director-Abnahme (#16333)
 
-*(offen)*
+**Urteil: PASS — Note 4,5** (keine Nachbesserung erforderlich).
+- Kriterium 1 (DoF am Rand sichtbar): Vorher gleichmäßig scharf, Nachher oberer/unterer Rand
+  klar weichgezeichnet — Beleg `dof-{before,after}-overview.png`.
+- Kriterium 2 (Kern scharf): Bildmitte (Spieler, Truhe, Bodendetail, Grabstein) scharf,
+  Fokus-Band ~75–80 % Bildhöhe, Gameplay-Mitte voll lesbar — Beleg `dof-after-close.png`.
+- Kriterium 3 (Stil): weicher vertikaler Blur-Verlauf, keine harte Kante, kein Blockmuster
+  vom RT-Hochmischen, keine Artefakte (3×-nearest-Zooms `~/tmp/m11-render3d-dof/after-top.png`,
+  `after-bottom-extreme.png`).
+- Kriterium 4 (klein und lesbar): starker Rand-Blur lässt Silhouetten am Rand erkennbar bleiben.
+- Optional (nicht blockierend, Hebel dokumentiert): unterer Smoothstep-Start 0.24 → 0.20 für
+  symmetrischeren Verlauf, falls späteres Kamera-Framing das erlaubt (`src/render3d/post.ts`).
 
 ## K4 Abschluss (#16334)
 
-*(offen)*
+- Alle 4 Karten erledigt: K1 DoF-Pass (#16331, Commit f6b0cec5), K2 Belege (#16332, Commit
+  59975323), K3 Abnahme (#16333, PASS Note 4,5), K4 Abschluss (#16334).
+- Kontrolleure: commit-gate PASS (vor K1-Commit), perf-check PASS (K2-JSON verifiziert),
+  art-director PASS Note 4,5.
+- Messwerte (offizieller flock-Lauf, iGPU RPL-S): 59.9 FPS vorher=nachher (Vsync-Kappe),
+  p95 16.7→16.8 ms, DoF kostet +2 DC / +4 Tris, 0 JS-Fehler, Renderer-String dokumentiert.
+- Claim eingehalten: einzige Code-Datei `src/render3d/post.ts`; der `?dof`-Schalter liegt in
+  post.ts (`resolveDofEnabled`), damit main.ts (fremde Globs: m11-world-biome, m11-proto-sight)
+  nicht angefasst wurde.
+- Offene Punkte für Nachfolge-Karten: ① optionaler symmetrischer unterer Blur-Band (s. K3),
+  ② Anbindung `setDofEnabled()` an die Qualitätsstufen (§10) sobald der echte Renderer die
+  Stufen schaltet, ③ `?dof=0|1` in die Verify-/Device-Skripte aufnehmen, wenn render3d an das
+  echte Spiel gebunden wird (?r=three).
