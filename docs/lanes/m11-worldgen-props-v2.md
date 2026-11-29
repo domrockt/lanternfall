@@ -58,7 +58,19 @@ Caps greifen bei echten Sets nie (max. Load 7,5k ≪ 128 Instanzen bzw. neuem Tr
 
 ## K2 — props.ts an Rezepte anbinden (#16208)
 
-(in Arbeit — Ergebnisse werden nach Grünläufen ergänzt)
+- Import (Werte, nicht nur Typen) aus `assets/world/prop-set.ts`: `MAX_PROP_TRIANGLES`,
+  `MAX_TREE_TRIANGLES`, `SHADOW_HEIGHT_M`, `TEXEL_DENSITY`; Re-Export als Platzierungs-SSOT.
+- Neu: je Instanz `castsShadow = heightM · scale > SHADOW_HEIGHT_M` (optional im Interface,
+  `src/worldgen/preview/**` bleibt unverändert/breaking-frei — fremder Claim respektiert).
+- Neu: `PROP_TRIANGLE_BUDGET_PER_CHUNK = 10 000` (Herkunft s. K1) — Instanz wird nur
+  akzeptiert, wenn der Chunk-Dreiecksload das Budget nicht überschreitet; deterministisch
+  (Scan-Reihenfolge), analog zu `PROP_DENSITY_CAP_FAKTOR`/`MAX_PROPS_PER_CHUNK`.
+- Kein Wert wurde von Hand im Loop gedreht: Budget 10 000 ist als feste Herleitung
+  (250k ÷ 12 sichtbare Chunks ÷ 2 Schattenpass) dokumentiert; K1-Messung belegt, dass echte
+  Sets (max. 7 520) darunter liegen.
+- Beleg: `npx tsc --noEmit` rc=0; `npx vitest run src/worldgen/props.test.ts
+  src/worldgen/terrain.test.ts` → 22/22 grün (bestehende Dichte-/Cap-Erwartungen erfüllt);
+  `git status src/worldgen/preview assets/recipes` → leer (fremde Claims unberührt).
 
 ## K3 — tests/worldgen-props-v2.test.ts (#16209)
 
