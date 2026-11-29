@@ -49,12 +49,15 @@ K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: wi
 golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
 imp, skeleton, ghoul, wraith, banshee.
 
-**Duplikat-Abstimmung 02:27Z (witchling):** Parallel-Session hat witchling-3502 (02:27:09Z) 23 s vor meinem
-witchling-a417 (02:27:32Z) submitted; mein Duplikat ist bereits aus der Queue entfernt (Beleg: `assetforge.py status`
-02:34Z, queue leer, running nur witchling-3502). Abstimmungs-Regel greift: der frühere gewinnt, ich übernehme
-witchling-3502 in die Tabelle. banshee-Abnahme (K3) lief währenddessen: FAIL 2/5 → banshee-Rezept für 2. Pass
-korrigiert. Hinweis Identität: art-director forderte Pale-Blue (meine Prompt-Vorgabe) — K1-Tabelle sagt „fahles Grün";
-Korrektur hält an Grün fest und adressiert den echten Defekt (Render kam creme/entsättigt statt sattgrün).
+**Duplikat-Abstimmung 02:39Z (lich):** Live-Session hat lich-ee23 (02:38:43Z) 7 s vor meinem lich-543c (02:38:50Z)
+submitted; mein Duplikat wurde von mir aus der Queue entfernt (`rm .assetforge/queue/20261129-023850-lich-543c.json`,
+Beleg 02:40Z). lich-ee23 ist kanonisch. **Arbeitsteilung ab hier:** Live-Session fährt K2-Submits weiter (immer
+Queue-Check + Ledger-Lesen vorher); dieser Versuch übernimmt K3-Abnahmen (art-director je Typ, Belege in
+`~/games/.evidence/m11-enemies-humanoid-16/<typ>/art-director-urteil.md`) + K4-Doku — kein doppeltes Submit, kein
+Doppel-Review. banshee-Abnahme (K3) bereits hier erledigt: FAIL 2/5 → banshee-Rezept für 2. Pass korrigiert
+(Commit 6a67eed7). Hinweis Identität: art-director forderte Pale-Blue (Prompt-Vorgabe des Versuchs) — K1-Tabelle
+sagt „fahles Grün"; Korrektur hält an Grün fest und adressiert den echten Defekt (Render kam creme/entsättigt statt
+sattgrün).
 
 Duplikat-Abstimmung 02:02Z: Versuch 2 lebt und hat wraith-3304 19 s vor Versuch 1 submitted. Versuch 1 hat das eigene
 Duplikat wraith-9044 aus der Queue entfernt; wraith-3304 läuft. **Abstimmung ab hier:** Vor jedem Submit frisch Queue-Check
