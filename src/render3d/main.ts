@@ -34,8 +34,16 @@ import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfi
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
 import { BossBillboardLayer, loadBossTextures } from "./bosses";
-import { createHudOverlay, demoHudCoreState, hudDisplaySize, type HudStateSource } from "./hud";
-import { hudViewModel } from "../ui/hud";
+import {
+  createHudOverlay,
+  demoHudCoreState,
+  hudDisplaySize,
+  hudViewModelWithBoss,
+  type BossBannerFields,
+  type BossBannerViewModel,
+  type HudStateSource,
+} from "./hud";
+import { BOSSES } from "../data/bosses";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
 // per Query-Param `?res=native|75|50|host` — native ist der Gerät-Standard
@@ -57,10 +65,71 @@ function resolveResStage(): ResStage {
   return "native";
 }
 
-const RES_STAGE: ResStage = resolveResStage();
+// K1 (Lane m11-render3d-main-bossmirror-live): im Browser wie bisher per Query
+// (?res=native|75|50|host, Standard native); in node (Tests, K4) gibt es kein
+// location → fester Standard, das Modul bleibt importierbar.
+const RES_STAGE: ResStage = typeof location === "undefined" ? "native" : resolveResStage();
 const LOW_RES_W = RES_STAGES[RES_STAGE].w;
 const LOW_RES_H = RES_STAGES[RES_STAGE].h;
 const FOV = 25; // Leitfaden §5.3: 22–28°
+
+// ---------------------------------------------------------------------------
+// K1 (Lane m11-render3d-main-bossmirror-live): BossMirror → Boss-Banner-Felder
+// ---------------------------------------------------------------------------
+
+/** Announce-Fenster: so viele Sekunden vor dem Spawn zeigt das Banner „EIN
+ * BOSS ERWACHT IN <n>S" mit dem echten Namen (render3d-seitige Kurve — die
+ * Sim kennt keinen Announce-Zustand, siehe Lane-Doku K2). */
+export const BOSS_ANNOUNCE_LEAD_S = 10;
+
+/** Strukturelle Sicht auf den BossMirror (SimBindSource.bossView). Rein —
+ * die Funktion braucht keine SimBindSource-Instanz und kein three/DOM. */
+export interface BossMirrorFieldsView {
+  readonly count: number;
+  readonly bossIds: readonly string[];
+  readonly hpRatio: ArrayLike<number>;
+  readonly alive: ArrayLike<number>;
+}
+
+/**
+ * BossMirror-Felder → Boss-Banner-Felder (K1, rein + deterministisch): Der
+ * Frame-Loop ruft sie je Frame mit `bindSource.bossView` und der Sim-Zeit auf
+ * (BossMirror = ECHTE Quelle, kein Demo-Doppelbau — Vertrag hud-boss-banner
+ * Lane-Doku „Offene Punkte" Nr. 2). Ohne lebenden Boss zählt der Countdown
+ * bis zur nächsten fälligen atSecond (300-s-Rhythmus, Endboss FINAL_BOSS_AT);
+ * nur im Announce-Fenster trägt er den echten Namen (Phase announce). Sind
+ * alle Bosse durch, bleibt es bei Phase none OHNE Countdown (nie „IN 0S"
+ * erfinden — reviewer-Befund 4, Lane m11-render3d-hud-boss-banner).
+ */
+export function liveBossBannerFields(
+  bossView: BossMirrorFieldsView,
+  simTime: number,
+): BossBannerFields {
+  // 1) Aktiver Boss: erster lebender Slot (Slot i ≙ BOSSES[i], Vertrag
+  //    simSource.ts bossView). HP-Ratio kommt tick-genau aus dem Mirror.
+  for (let i = 0; i < bossView.count; i++) {
+    if (bossView.alive[i] === 1) {
+      return {
+        bossPhase: "active",
+        bossName: BOSSES[i].name,
+        bossHpRatio: bossView.hpRatio[i],
+      };
+    }
+  }
+  // 2) Kein Boss aktiv: Countdown bis zum nächsten fälligen Schedule-Boss.
+  for (let i = 0; i < BOSSES.length; i++) {
+    const inS = BOSSES[i].atSecond - simTime;
+    if (inS > 0) {
+      const announce = inS <= BOSS_ANNOUNCE_LEAD_S;
+      const fields: BossBannerFields = { bossPhase: announce ? "announce" : "none" };
+      if (announce) fields.bossName = BOSSES[i].name;
+      fields.nextBossIn_s = Math.ceil(inS);
+      return fields;
+    }
+  }
+  // 3) Alle Bosse durch: kein Banner.
+  return { bossPhase: "none" };
+}
 
 /** Kamera-Vorschläge für die Sicht-Belege. overview/close/shore/ground sind die
  * Referenz-Kameras aus m11-world-ground-mood (preview.ts CAMERAS) — direkter
@@ -160,10 +229,22 @@ export function createRenderer(options: RendererOptions = {}): void {
   const injected = options.simSource ?? null;
   const source: SimSource = injected ?? createMockSource();
   const sim = source.view;
-  // Zustandsquelle (Seam): bis die echte HUD-Sim-Bindung auf main liegt,
-  // deterministischer Demo-Zustand aus der Sim-Zeit. sim-bind ersetzt nur
-  // diese eine Zeile.
-  const hudSource: HudStateSource = () => demoHudCoreState(sim.time);
+  // K1 (Lane m11-render3d-main-bossmirror-live): Bind-Referenz VOR der HUD-
+  // Zustandsquelle (war unten beim FX-Ring) — der Live-Pfad liest den
+  // BossMirror je Frame, deshalb muss die Referenz hier bereitstehen.
+  const bindSource = injected !== null ? (injected as SimBindSource) : null;
+  // Zustandsquelle (Seam, K1): MIT echter Sim-Bindung liest das HUD die Boss-
+  // Banner-Felder je Frame aus dem BossMirror (liveBossBannerFields, K2) —
+  // Name/HP/Countdown sind dann echte Sim-Werte, NICHT Demo-Daten. OHNE
+  // Bindung (Mock-Fallback) bleibt der deterministische Demo-Zustand —
+  // getrennt erkennbar, kein Vermischen (Vertrag hud-boss-banner Lane-Doku
+  // „Offene Punkte" Nr. 2; demoHudCoreState liefert weiterhin den HUD-Kern).
+  const hudSource: HudStateSource = bindSource
+    ? () => ({
+        ...demoHudCoreState(sim.time),
+        ...liveBossBannerFields(bindSource.bossView, sim.time),
+      })
+    : () => demoHudCoreState(sim.time);
   if (!injected) {
     // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)).
     sim.playerX = anchor.x;
@@ -188,7 +269,7 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Level); sie fließen durch denselben Ring, sobald deren Produzenten pusht
   // (Probe K4 belegt sie über __lf3d.fx.ring im ECHTEN Rendepfad).
   const fxRing = new SimEventRing();
-  const bindSource = injected !== null ? (injected as SimBindSource) : null;
+  // K1: bindSource steht seither VOR der HUD-Zustandsquelle (oben).
 
   // K6 (m11-render3d-scene-abnahme): Boss-Billboards im Spiel-Entry verkabeln —
   // das Versprechen aus dem bosses.ts-Header (m11-bosses-v2-integrate: „Verkabelung
@@ -255,6 +336,16 @@ export function createRenderer(options: RendererOptions = {}): void {
   let fxJsMsMax = 0;
   /** K2-Beleg: Op-Anzahl des letzten HUD-Frames (Hook für Probe/Verify). */
   let hudOpsCount = 0;
+  /** K1-Beleg: letzter HUD-Zustand (Probe/Abnahme — Live-Felder ≠ Demo-Felder). */
+  let lastHudState: ReturnType<HudStateSource> | null = null;
+  /** K2-Beleg: Boss-Banner-ViewModel des letzten HUD-Frames (null = kein Banner). */
+  let lastHudBanner: BossBannerViewModel | null = null;
+  /** K3 (post.render-tSec): Sim-Sekunden (tSec) zum post.render-Aufruf des
+   * letzten Frames + Dauer des Post-Passes (ms) — MESSWERTE, kein Verhalten-
+   * Change; Probe/Verify liest sie über __lf3d.post. */
+  let postTSec = 0;
+  let postRenderMsAvg = 0;
+  let postRenderMsMax = 0;
 
   function camRightVector(out: THREE.Vector3): THREE.Vector3 {
     return out.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -346,17 +437,35 @@ export function createRenderer(options: RendererOptions = {}): void {
     world.update(camera.position, lights.lantern.position, tSec);
     details.update(camera.position, camRightVector(camRight), tSec);
 
+    // K3 (post.render-tSec, Lane m11-render3d-main-bossmirror-live): tSec des
+    // Frames + Dauer des Post-Passes je Frame erfassen (Messwert, KEIN
+    // Verhalten-Change — die Pipeline rendert unverändert). Die eigentliche
+    // tSec-Übergabe an post.render (dawn-cycle-Bedarf: uTime/Exposure aus der
+    // Sim-Zeit statt Wanduhr) braucht einen post.ts-Export
+    // (`render(scene, camera, tSec?)`) — fremde Datei, Bedarf in requests.md.
+    const tPost = performance.now();
     if (usePost) {
       post.render(scene, camera);
     } else {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     }
+    postTSec = tSec;
+    const postJs = performance.now() - tPost;
+    postRenderMsAvg = postRenderMsAvg * 0.95 + postJs * 0.05;
+    if (postJs > postRenderMsMax) postRenderMsMax = postJs;
 
     // K2: HUD-Update pro Frame aus der Zustandsquelle (ViewModel -> Ops ->
     // Canvas). Glyphen kommen aus dem Cache — bei stehendem HUD kein Re-Render
-    // (Muster m10-ui-text-cost); nur fillRect/drawImage je Frame.
-    hudOpsCount = hudOverlay.draw(hudViewModel(lowRes.w, lowRes.h, hudSource()));
+    // (Muster m10-ui-text-cost); nur fillRect/drawImage je Frame. Der Einstieg
+    // ist seit K2 (Lane m11-render3d-main-bossmirror-live) hudViewModelWithBoss
+    // (Vertrag hud-boss-banner „Offene Punkte" Nr. 2): planHudOverlay liest
+    // vm.boss automatisch mit — ohne Boss-Felder bleibt der Plan op-identisch,
+    // mit Live-Feldern (K1) zeichnet das Banner echten Namen/HP/Countdown.
+    lastHudState = hudSource();
+    const hudVm = hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState);
+    lastHudBanner = hudVm.boss;
+    hudOpsCount = hudOverlay.draw(hudVm);
 
     // ?probe=1: Pixel-Samples INNERHALB des Frames lesen (Buffer bleibt sonst nicht erhalten).
     const hook = (window as unknown as { __lf3d?: { pending?: [number, number][] | null; last?: number[][] } }).__lf3d;
@@ -468,11 +577,21 @@ export function createRenderer(options: RendererOptions = {}): void {
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
     },
     // K2/K3-Beleg: HUD-Overlay-Zustand für Probe/Verify (Ops ganzzahlig,
-    // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant).
+    // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant). lastState/
+    // banner (K1/K2, Lane m11-render3d-main-bossmirror-live): letzter HUD-
+    // Zustand + Boss-Banner-ViewModel — Beleg Live-Felder ≠ Demo-Felder.
     hud: {
       opsCount: () => hudOpsCount,
       ops: () => hudOverlay.ops(),
       rasters: () => hudOverlay.cache().rasterCount(),
+      lastState: () => lastHudState,
+      banner: () => lastHudBanner,
+    },
+    // K3 (post.render-tSec): Sim-Sekunden zum post.render-Aufruf des letzten
+    // Frames + Post-Pass-Dauer (ms, avg/max) — Messwerte, kein Verhalten-Change.
+    post: {
+      tSec: () => postTSec,
+      renderMs: () => ({ avg: postRenderMsAvg, max: postRenderMsMax }),
     },
     // Biom-Tint (K2, m11-world-biome): Position + Zonen-Gewichte für Probe/Verify.
     probePos: () => ({
@@ -500,5 +619,12 @@ export function createRenderer(options: RendererOptions = {}): void {
 
 // K3/K5: ?sim=bind bindet die ECHTE Sim-Kette (SimBindSource, fester Seed
 // 90210) statt des Mock-Fallbacks — Startpunkt des M11-port.
-const simBind = new URLSearchParams(location.search).get("sim") === "bind";
-createRenderer(simBind ? { simSource: createSimBindSource() } : {});
+//
+// K1 (Lane m11-render3d-main-bossmirror-live): Browser-Boot nur im Browser —
+// in node (Tests, K4) bleibt das Modul side-effect-frei, damit die puren
+// Verkabelungs-Helfer (liveBossBannerFields) direkt importierbar sind. Im
+// Browser ist das Verhalten bitgleich zum bisherigen Auto-Boot.
+if (typeof window !== "undefined") {
+  const simBind = new URLSearchParams(location.search).get("sim") === "bind";
+  createRenderer(simBind ? { simSource: createSimBindSource() } : {});
+}

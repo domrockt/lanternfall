@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19211,
+  "next": 19216,
   "cards": [
     {
       "id": 1,
@@ -30369,6 +30369,111 @@
       ],
       "created": "2026-11-29T09:13:37Z",
       "updated": "2026-11-29T09:17:49Z"
+    },
+    {
+      "id": 19211,
+      "title": "m11-render3d-main-bossmirror-live K1: Frame-Loop — HUD-Zustandsquelle am BossMirror (Live-Pfad, Demo-Fallback getrennt)",
+      "description": "main.ts: hudSource-Spalte — bei SimBindSource liest das HUD je Frame die Boss-Banner-Felder aus dem BossMirror (liveBossBannerFields über bindSource.bossView + Sim-Zeit); ohne Bindung bleibt demoHudCoreState als erkennbarer Fallback (kein Vermischen). AC: npx tsc --noEmit grün, gezielte Tests grün, 1 Commit.",
+      "column": "done",
+      "assignee": "m11-render3d-main-bossmirror-live",
+      "notes": [
+        {
+          "at": "2026-11-29T09:04:15Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-main-bossmirror-live: K1 gestartet — HUD-Zustandsquelle am BossMirror (main.ts)."
+        },
+        {
+          "at": "2026-11-29T09:07:52Z",
+          "by": "build",
+          "text": "doing → review: K1: main.ts 8969ab07 — hudSource-Spalte live (liveBossBannerFields je Frame aus bindSource.bossView + Sim-Zeit), Demo-Fallback demoHudCoreState unverändert, Draw-Pfad bitgleich, syncMirror je Frame (scene-abnahme K6) bestätigt. npx tsc --noEmit grün. K2 (Banner-Draw über hudViewModelWithBoss) folgt in eigenem Commit."
+        },
+        {
+          "at": "2026-11-29T09:23:39Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-main-bossmirror-live, Commit 8969ab07 — reviewer PASS (Urteil Review-Lauf 2026-11-29, Belege git diff 436bb508..HEAD)"
+        }
+      ],
+      "created": "2026-11-29T09:03:40Z",
+      "updated": "2026-11-29T09:23:39Z"
+    },
+    {
+      "id": 19212,
+      "title": "m11-render3d-main-bossmirror-live K2: Boss-Banner-Live-Quelle (Name/HP/Countdown aus BossMirror)",
+      "description": "main.ts: pure Helfer liveBossBannerFields(bossView, simTime) → BossBannerFields (active: erster lebender Slot, Name aus BOSSES, hpRatio; sonst Countdown bis nächste atSecond, announce im Lead-Fenster); Frame-Loop zeichnet über hudViewModelWithBoss. AC: deterministisch bei Seed, Banner liest echte Mirror-Felder; tsc + Tests grün, 1 Commit.",
+      "column": "done",
+      "assignee": "m11-render3d-main-bossmirror-live",
+      "notes": [
+        {
+          "at": "2026-11-29T09:08:26Z",
+          "by": "build",
+          "text": "todo → review: K2: main.ts b3ce37a2 — Frame-Draw über hudViewModelWithBoss (planHudOverlay liest vm.boss), Live-Felder aus K1-Seam; __lf3d.hud.lastState/banner als Beleg-Hooks. tsc grün."
+        },
+        {
+          "at": "2026-11-29T09:23:39Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-main-bossmirror-live, Commit b3ce37a2 — reviewer PASS"
+        }
+      ],
+      "created": "2026-11-29T09:03:40Z",
+      "updated": "2026-11-29T09:23:39Z"
+    },
+    {
+      "id": 19213,
+      "title": "m11-render3d-main-bossmirror-live K3: post.render-tSec — Sim-Sekunden + Post-Pass-Dauer je Frame erfassen",
+      "description": "main.ts: am post.render-Aufruf tSec (Sim-Sekunden) und die Post-Pass-Dauer (ms) messen und als Messwerte über __lf3d.post exponieren (kein Verhalten-Change). Fehlender Export post.render(scene, camera, tSec?) in post.ts (fremd) → Bedarf in /home/ai/games/.dispatch/requests.md. AC: tsc grün, Messwerte über Hook lesbar, 1 Commit.",
+      "column": "done",
+      "assignee": "m11-render3d-main-bossmirror-live",
+      "notes": [
+        {
+          "at": "2026-11-29T09:08:52Z",
+          "by": "build",
+          "text": "todo → review: K3: main.ts 9f947684 — __lf3d.post.tSec (Sim-Sekunden am post.render-Aufruf) + renderMs (avg/max), Messwert ohne Verhalten-Change; fehlender Export post.render(scene,camera,tSec?) in requests.md gemeldet (dawn-cycle-Bedarf). tsc grün."
+        },
+        {
+          "at": "2026-11-29T09:23:39Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-main-bossmirror-live, Commit 9f947684 — reviewer PASS (Nits dokumentiert in Lane-Doku)"
+        }
+      ],
+      "created": "2026-11-29T09:03:40Z",
+      "updated": "2026-11-29T09:23:39Z"
+    },
+    {
+      "id": 19214,
+      "title": "m11-render3d-main-bossmirror-live K4: tests/main-bossmirror-live.test.ts — Live-Verkabelung deterministisch",
+      "description": "Test: Seed 90210 — Spawn (debugSpawnBoss) setzt Live-Felder (Name 'Moorkönigin', hpRatio) ≠ Demo-Felder (bossPhase none, kein Name); Countdown aus Schedule (300-s-Rhythmus), Announce-Fenster, hurtBoss senkt hpRatio; main.ts-Rohtext-Pins (Verkabelung + Demo-Fallback). AC: npx vitest run tests/main-bossmirror-live.test.ts grün, tsc grün, 1 Commit.",
+      "column": "done",
+      "assignee": "m11-render3d-main-bossmirror-live",
+      "notes": [
+        {
+          "at": "2026-11-29T09:12:02Z",
+          "by": "build",
+          "text": "todo → review: K4: tests/main-bossmirror-live.test.ts committet — 12/12 grün (npx vitest run), tsc grün. Direct-Import von main.ts möglich (Boot-Guard aus K1); Determinismus über Seed 90210: Spawn → Name 'Moorkönigin' + hpRatio ≠ Demo-Felder; Countdown aus echtem Schedule; SimClock-Deckel (5 Ticks/Frame) via tick-weise playSeconds berücksichtigt."
+        },
+        {
+          "at": "2026-11-29T09:23:39Z",
+          "by": "build",
+          "text": "review → done: lane m11-render3d-main-bossmirror-live, K4-Commit — test-auditor-Pflicht erfüllt: 12/12 grün (npx vitest run tests/main-bossmirror-live.test.ts), tsc grün; reviewer PASS"
+        }
+      ],
+      "created": "2026-11-29T09:03:40Z",
+      "updated": "2026-11-29T09:23:39Z"
+    },
+    {
+      "id": 19215,
+      "title": "m11-render3d-main-bossmirror-live K5: Probe + art-director-Shot (gameentry mit Boss-Spawn) + Doku + .lane-done",
+      "description": "scripts/m11-main-bossmirror-probe.mjs: echtes main.ts-Gameentry ?sim=bind, Boss-Spawn → Banner mit echtem Namen/HP sichtbar (Shot ≥4/5 art-director), 0 JS-Fehler, post.tSec im Probe-JSON (Zahl, plausibel, keine Konstante), WebGL-Renderer iGPU (kein SwiftShader). Lane-Doku docs/lanes/m11-render3d-main-bossmirror-live.md + .lane-done. AC: Probe pass, Shot in shots/abnahme/, Suite grün, Commits je Karte.",
+      "column": "done",
+      "assignee": "m11-render3d-main-bossmirror-live",
+      "notes": [
+        {
+          "at": "2026-11-29T09:23:39Z",
+          "by": "build",
+          "text": "todo → done: lane m11-render3d-main-bossmirror-live, K5-Final-Commit — art-director PASS 4,30/5 (Crops in ~/games/.evidence/), Probe PASS (iGPU RPL-S, 0 JS-Fehler, syncErrors 0/30, post.tSec plausibel/nicht-konstant); reviewer PASS; .lane-done committet"
+        }
+      ],
+      "created": "2026-11-29T09:03:40Z",
+      "updated": "2026-11-29T09:23:39Z"
     }
   ]
 }
