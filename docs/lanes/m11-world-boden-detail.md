@@ -65,14 +65,24 @@ MIN_PER_TYPE-Default — beide claim-frei, Präzedenz boss-atlas-rerender).
 - Highpass-Struktur-Sichtbarkeit (cam0, Luma-Std nach 8-px-Box-Tiefpass): Laternen-Pool-Zone
   1,11 (vor) → 2,41 (nach); Rand 1,55 → 1,63 — Struktur im Lit-Zentrum mehr als verdoppelt.
 
-### #22096 K4 Abnahme — TEILWEISE (Rest offen, siehe unten)
+### #22096 K4 Abnahme — GESTOPPT (Abschlussbudget), art-director FAIL Note 3,5
 - Vorher/Nachher-Nah-Shots nativer Auflösung: erledigt (evidence + shots/abnahme/m11-boden-detail-{vor,nach}-cam0..3.png,
   Zoom 2× nearest je ein Paar).
 - Suite grün: `npm run build` + `npm test` rc=0 (395 Testdateien, Log ~/tmp/m11-boden-detail-{build,test}.log).
 - iGPU vor/nach im Beleg: erledigt (16,7 ms / 16,7 ms, s. o.).
-- art-director ≥ 4 gegen ZIELBILD-Nahbereich: **angestoßen** (Subagent), Urteil in der Karten-Notiz.
+- **art-director-Urteil: FAIL Note 3,5/10 (PASS-Grenze 4)** — Beobachtungen: (a) Wurzeln/Tritte/Pfützen/Moos
+  neu und lesbar, gedecktes Moos, keine Leuchtkugel ✓; (b) keine Kachelungsfehler ✓; (c) **im Laternen-Pool
+  (hellste Fläche) bleibt der Boden weiter einfarbig** — Basistextur geht im Licht-Multiply unter, Decals
+  liegen fast alle außerhalb des Pools; (d) Risse/Rinnen in keiner Kamera erkennbar (zu kontrastarm).
+  Korrekturliste (Folge-Karte): Basistextur-Kontrast ±10–15 Luma im Pool erhalten, Decal-Dichte <3 m um
+  den Spieler erhöhen, Risse/Rinnen ×2 Albedo-Kontrast, Re-Beleg mit Pool-Zoom-Crop.
 
 ## Offene Punkte (NICHT von dieser Lane nachgebaut)
+
+0. **art-director FAIL Note 3,5 (#22096) — Korrekturen als Folge-Karte**: Basistextur-Kontrast
+   im angeleuchteten Pool (±10–15 Luma Ziel), Decal-Dichte im <3-m-Radius um den Spieler,
+   Risse/Rinnen sichtbar machen (Kontrast ×2), Re-Beleg mit Pool-Zoom-Crop. Haupt-Hebel bleibt
+   Punkt 1 (Lantern-Pool-Waschung) — ohne ihn stirbt jede Textur-Kontrast-Erhöhung im Multiply.
 
 1. **Lantern-Pool-Waschung (fremder Hebel `src/render3d/worldfield.ts`)**: die additive
    Laternenfläche komprimiert Bodenstruktur im Zentrum (Highpass: Pool-Rand 2,0–4,5 vs.
