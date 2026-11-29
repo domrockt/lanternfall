@@ -1,0 +1,16 @@
+Lane m11-render3d-sim-parity-stabilize — abgeschlossen (4/4 Karten done, Reviewer-PASS).
+
+Ergebnis: Flakey in tests/sim-parity-guard.test.ts war KEIN Determinismus-Bruch,
+sondern last-/timing-abhängig: fixer 8-s-Boot-Timeout (scripts/harness.mjs
+waitForScene) reißt unter loadavg >= 10 ab, bevor Marken entstehen. K1-Repro:
+2/3 Läufe rot (loadavg 10–18), Failure-Mode identisch (page.waitForFunction
+Timeout 8000ms im Boot). Fix: scripts/m11-sim-parity.mjs bootet mit 30 s Timeout
++ max. 2 Boot-Wiederholungen (--retries=2); Lauf-Fenster/Vertrags-Assertions
+(bitgleiche Marken + Events) unverändert — Intention-Diff = 0 (Reviewer-PASS).
+
+Nachweise: K4 3/3 Guard-Läufe grün bei loadavg 12–15 (13–19 s), build rc=0,
+Suite 3289/3289, tsc rc=0. Belege: ~/games/.evidence/m11-render3d-sim-parity-stabilize/
+(k1-run{1,2,3}.log, k2-run1.log, k4-run{1,2,3}.log, k4-build.log, k4-suite.log).
+Doku: docs/lanes/m11-render3d-sim-parity-stabilize.md. src/**, harness.mjs,
+GAME.md unberührt. Offener Nit (nicht blockierend): pageErrors fehlgeschlagener
+Boot-Versuche werden verworfen statt gewarnt — ggf. Folge-Karte.
