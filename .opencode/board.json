@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20351,
+  "next": 20435,
   "cards": [
     {
       "id": 1,
@@ -32571,6 +32571,46 @@
       ],
       "created": "2026-11-29T11:24:52Z",
       "updated": "2026-11-29T11:37:02Z"
+    },
+    {
+      "id": 20431,
+      "title": "m11-render3d-tuerkis-irrlichter K1: Befund + Pin — türkis-Anteil Vorher-Messung + Farbpin",
+      "description": "Abnahme: türkis-Anteil (Türkis-Hue-Familie aus ZIELBILD.png, Sättigungs-/Luma-Grenzen) auf der Ziel-Szene gemessen (eigenes deterministisches Probe-Frame); Vorher-JSON nach ~/games/.evidence/m11-render3d-tuerkis-irrlichter/vorher.json; Hue-Familie gepinnt (Hue 165–200°, sat ≥ 0.25, val ≥ 50). Erledigt in Lane (lane #19747), Merge 6047347f.",
+      "column": "done",
+      "assignee": "vfx-artist (Ilse)",
+      "notes": [],
+      "created": "2026-11-29T13:08:12Z",
+      "updated": "2026-11-29T13:08:12Z"
+    },
+    {
+      "id": 20432,
+      "title": "m11-render3d-tuerkis-irrlichter K2: Irrlichter — 30–60 additive türkis Leuchtpunkte in details.ts",
+      "description": "Abnahme: makeWisps() im Firefly-Muster in src/render3d/details.ts; 30–60 additive türkis Punkte, Drift, Wasser-/Senken-Cluster, deterministisch, Nacht-Tor (wispNightK, SSOT daynight.ts); Tests grün; Commit #K2. Erledigt in Lane (lane #19748), Merge 6047347f.",
+      "column": "done",
+      "assignee": "vfx-artist (Ilse)",
+      "notes": [],
+      "created": "2026-11-29T13:08:12Z",
+      "updated": "2026-11-29T13:08:12Z"
+    },
+    {
+      "id": 20433,
+      "title": "m11-render3d-tuerkis-irrlichter K3: Toon/Abstufung + Größenordnung der Irrlichter",
+      "description": "Abnahme: 2–3 Toon-Stufen, kleine Bildhöhen-Anteile (Punktanmutung), sRGB-Intensität, flache Türkis-Farbe (Hue 171–173), weicher Alpha-Halo; art-director-Kriterium per Sichtung entschieden; Commit #K3. Erledigt in Lane (lane #19749), Merge 6047347f.",
+      "column": "done",
+      "assignee": "vfx-artist (Ilse)",
+      "notes": [],
+      "created": "2026-11-29T13:08:12Z",
+      "updated": "2026-11-29T13:08:12Z"
+    },
+    {
+      "id": 20434,
+      "title": "m11-render3d-tuerkis-irrlichter K4: Nachmessen + Belege + Doku + lane-done",
+      "description": "Abnahme: Nachher-Messung türkis 0,71 % (>0,5 % PASS, Korridor 3–12 % offen → Folge-Karten in docs/lanes/m11-render3d-tuerkis-irrlichter.md „Offen“), Vorher/Nachher-JSON, Abnahme-Shots, Lane-Doku, .lane-done. Erledigt in Lane (lane #19750), Merge 6047347f.",
+      "column": "done",
+      "assignee": "vfx-artist (Ilse)",
+      "notes": [],
+      "created": "2026-11-29T13:08:12Z",
+      "updated": "2026-11-29T13:08:12Z"
     }
   ]
 }
