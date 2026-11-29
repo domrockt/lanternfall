@@ -23403,25 +23403,36 @@
       "id": 15892,
       "title": "m11-render3d-res-query #15892 K1: Query-Param ?res=native|75|50 in main.ts",
       "description": "src/render3d/main.ts: Query-Param ?res=native|75|50 mappt auf dieselben Puffergrößen wie __lf3d.setResolution (native=2560×1600, 75=1920×1200, 50=1280×800); Default ohne Param = native. Unbekannter Wert → native + Warnung. Keine Änderung an sprites.ts/sonstigem Verhalten. AK: npx tsc --noEmit rc=0, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T00:04:49Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-res-query: K1 gestartet — Query-Param ?res=native|75|50 in src/render3d/main.ts"
+        },
+        {
+          "at": "2026-11-29T00:05:48Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Commit 25d83952 (#15892) – ?res=native|75|50 mappt auf 2560×1600/1920×1200/1280×800, Default native, resStage im Hook. tsc rc=0. Verifikation der Puffer folgt im dist-Smoke von K2."
         }
       ],
       "created": "2026-11-29T00:04:42Z",
-      "updated": "2026-11-29T00:04:49Z"
+      "updated": "2026-11-29T00:05:48Z"
     },
     {
       "id": 15893,
       "title": "m11-render3d-res-query #15893 K2: LF_3D_PX-Transform entfernen + dist-Verifikation",
       "description": "vite.config.ts: lf3dPxPlugin() entfernen (ersetzt durch Query-Param, Begründung in docs/lanes/m11-render3d-res-query.md). AK: npm run build rc=0; Phaser-Chunk-Hashes bytegleich vs. Vorher-Build; dist-Smoke: alle 3 Query-Werte schalten die Puffer (lowRes geprüft), 0 JS-Fehler.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T00:05:48Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Baseline-Build + Phaser-Chunk-Hashes, dann lf3dPxPlugin entfernen."
+        }
+      ],
       "created": "2026-11-29T00:04:42Z",
-      "updated": "2026-11-29T00:04:42Z"
+      "updated": "2026-11-29T00:05:48Z"
     },
     {
       "id": 15894,
