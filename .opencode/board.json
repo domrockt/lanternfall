@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16914,
+  "next": 16999,
   "cards": [
     {
       "id": 1,
@@ -25854,6 +25854,81 @@
       ],
       "created": "2026-11-29T02:31:10Z",
       "updated": "2026-11-29T02:48:52Z"
+    },
+    {
+      "id": 16994,
+      "title": "m11-render3d-worldgen-bind K1: Differenz HEIGHT_GRID vs worldgen dokumentieren",
+      "description": "Abnahmekriterium: docs/lanes/m11-render3d-worldgen-bind.md enthält Auflösung/Wasser-Level/Chunk-Schnitt-Vergleich render3d/terrain.ts vs src/worldgen/terrain.ts; src/worldgen/* nur gelesen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:05:12Z",
+          "by": "build",
+          "text": "lane #16784, Merge 64ffb006 (Lane m11-render3d-worldgen-bind in main gemergt, Rebase auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:05:06Z",
+      "updated": "2026-11-29T03:05:12Z"
+    },
+    {
+      "id": 16995,
+      "title": "m11-render3d-worldgen-bind K2: TerrainRing auf worldgen-Module umbinden",
+      "description": "Abnahmekriterium: render3d/terrain.ts nutzt src/worldgen/terrain.ts (Höhen, Seed wie WorldField=1234); Export-API (CHUNK_SIZE, HEIGHT_GRID, terrainHeight, TerrainRing) stabil; main.ts unverändert; tsc + tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:05:12Z",
+          "by": "build",
+          "text": "lane #16785, Merge 64ffb006 (Lane m11-render3d-worldgen-bind in main gemergt, Rebase auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:05:06Z",
+      "updated": "2026-11-29T03:05:12Z"
+    },
+    {
+      "id": 16996,
+      "title": "m11-render3d-worldgen-bind K3: Wasser-Maske in TerrainRing",
+      "description": "Abnahmekriterium: computeWaterMask im TerrainRing genutzt; Wasserzellen flach/vertieft, Ufer-Band respektiert; CELL_WALKABLE/CELL_ROCK durchgereicht; tsc + tests grün.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T03:05:12Z",
+          "by": "build",
+          "text": "lane #16786, Merge 64ffb006 (Lane m11-render3d-worldgen-bind in main gemergt, Rebase auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:05:06Z",
+      "updated": "2026-11-29T03:05:12Z"
+    },
+    {
+      "id": 16997,
+      "title": "m11-render3d-worldgen-bind K4: tests/render3d-worldgen-bind.test.ts",
+      "description": "Abnahmekriterium: Test deterministische Höhen (gleicher Seed = gleiche Höhen), Wasser-/Ufer-Markierung korrekt, API-Kompatibilität; npx vitest run grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:05:12Z",
+          "by": "build",
+          "text": "lane #16787, Merge 64ffb006 (Lane m11-render3d-worldgen-bind in main gemergt, Rebase auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:05:06Z",
+      "updated": "2026-11-29T03:05:12Z"
+    },
+    {
+      "id": 16998,
+      "title": "m11-render3d-worldgen-bind K5: Probe-Script + Screenshots + Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: scripts/m11-render3d-worldgen-probe.mjs rendert 3×3 Chunks headless (iGPU-Renderer-String), shots + JSON-Beleg nach ~/games/.evidence/, art-director-Urteil >=4/5, Lane-Doku + .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:05:12Z",
+          "by": "build",
+          "text": "lane #16788, Merge 64ffb006 (Lane m11-render3d-worldgen-bind in main gemergt, Rebase auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:05:06Z",
+      "updated": "2026-11-29T03:05:12Z"
     }
   ]
 }
