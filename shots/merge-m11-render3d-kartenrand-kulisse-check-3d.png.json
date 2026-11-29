@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5701/?debug=1&r=three",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-render3d-kartenrand-kulisse-check-3d.png",
+  "gif": null,
+  "jsErrors": []
+}
