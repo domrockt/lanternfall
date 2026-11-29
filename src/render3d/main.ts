@@ -160,6 +160,92 @@ export const CAM_SETUP: Record<CamName, CamSpec> = {
   ground: { eye: [40.3, 3.2, 49.9], target: [52.8, 0.6, 57.6], fov: 26 },
 };
 
+// ---------------------------------------------------------------------------
+// K1 (m11-render3d-sight-lookat-hook): Look-at-Hook an der Sight-Kamera.
+// Bedarf requests.md [m11-props-ruinen-gltf-404]: Nahband-Belegshots sollen das
+// ZIEL-Prop gezielt framed zeigen (art-director-Stichprobe FAIL 3/5 — der
+// Closeup folgt nur der Spieler-Pose, das Prop landet am Bildrand). NUR
+// Render-/Probe-Hook (?sightLookAt=<rezept> / Probe-API sight.setLookAt),
+// KEIN Spielverhalten: ohne Parameter bleiben alle Pfade bitgleich, der
+// Sim-Pfad und die Spiel-Kamera (game) werden nie angetastet.
+// ---------------------------------------------------------------------------
+
+/** Rein: Y-Ziel des Look-at — mit Prop-Mitte (Zielhöhe/2, K1: nur so sind
+ *  hohe Props mittig geframt), ohne Ziel setup.lift wie im Spieler-Pfad. */
+export function sightLookAtY(
+  heightM: number | null | undefined,
+  lift: number,
+): number {
+  return heightM !== null && heightM !== undefined ? heightM / 2 : lift;
+}
+
+/** Rein: Anker der Spieler-relativen Kamera (Ergebnis in `out` schreiben —
+ *  0 Allokation im Frame; `out` wird im Frame-Loop wiederverwendet). Mit Look-at-
+ *  Ziel (NUR closeup — die Sight-/Beleg-Kamera) rückt der Anker auf das Ziel-Prop
+ *  (dist/tilt/fov/lift aus CAM_SETUP unverändert); ohne Ziel exakt die
+ *  Spieler-Pose (Bitgleichheits-Pin tests/render3d-sight-lookat.test.ts). */
+export function sightCloseupAnchor(
+  playerX: number,
+  playerZ: number,
+  lookProp: { x: number; z: number } | null,
+  out: { x: number; z: number; fromProp: boolean },
+): { x: number; z: number; fromProp: boolean } {
+  if (lookProp) {
+    out.x = lookProp.x;
+    out.z = lookProp.z;
+    out.fromProp = true;
+    return out;
+  }
+  out.x = playerX;
+  out.z = playerZ;
+  out.fromProp = false;
+  return out;
+}
+
+/** Rein: Look-at-Ziel gilt nur für die Sight-Kamera (closeup); alle anderen
+ *  Kameras (inkl. Spiel-Kamera game) erhalten NIE ein Look-at-Ziel. */
+export function sightLookAtForCamera(
+  camName: CamName,
+  lookProp: { name: string; x: number; z: number; heightM: number | null } | null,
+): { name: string; x: number; z: number; heightM: number | null } | null {
+  return camName === "closeup" ? lookProp : null;
+}
+
+/** Rein: Zielhöhe eines Rezepts aus props.status.loaded — Format
+ *  „recipe(12×, h=0.83→0.60m)“ → 0.60 (Zielhöhe nach Skalierung). null =
+ *  unbekannt (Aufrufer fällt auf setup.lift zurück). */
+export function propTargetHeightFromLoaded(
+  name: string,
+  loaded: readonly string[],
+): number | null {
+  for (const s of loaded) {
+    if (s.startsWith(`${name}(`)) {
+      const m = s.match(/→([0-9.]+)m\)$/);
+      if (m) return Number(m[1]);
+    }
+  }
+  return null;
+}
+
+/** Rein: Auflösung eines Rezept-Namens gegen den Prop-Feld-Status (erste
+ *  Instanz — samples sind die je Rezept erste plazierte Instanz, Fallback
+ *  instances[name][0]) + Zielhöhe (für den Look-at auf die vertikale Prop-
+ *  Mitte). null = Rezept unbekannt/ohne Instanz. */
+export function resolveSightLookAtFromStatus(
+  name: string,
+  status: Pick<PropsStatus, "samples" | "instances" | "loaded">,
+): { name: string; x: number; z: number; heightM: number | null } | null {
+  const s = status.samples.find((s) => s.name === name);
+  const pos = s ?? status.instances[name]?.[0];
+  if (!pos) return null;
+  return {
+    name: s ? s.name : name,
+    x: pos.x,
+    z: pos.z,
+    heightM: propTargetHeightFromLoaded(name, status.loaded),
+  };
+}
+
 /** K2 m11-render3d-sim-bind: Quellen-Injektion — `createRenderer` nimmt eine
  * SimSource (echte Sim-Kette, src/render3d/simSource.ts); ohne Injektion läuft
  * die Mock-Quelle als DEUTLICH markierter Fallback (Status „MOCK (fallback)“). */
@@ -405,6 +491,22 @@ export function createRenderer(options: RendererOptions = {}): void {
     injected !== null && !isMockSource ? sim.playerZ : anchor.z,
   );
   scene.add(props.group);
+
+  // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel der Sight-Kamera —
+  // Rezept-Name aus ?sightLookAt=<rezept> (Auflösung nach dem Prop-Feld-Laden)
+  // oder Probe-API sight.setLookAt(name). null = Default (bitgleich).
+  let sightLookAtName: string | null = q.get("sightLookAt");
+  let sightLookAtTarget: { name: string; x: number; z: number; heightM: number | null } | null = null;
+  // Scratch für sightCloseupAnchor im Frame-Loop (0 Allokation je Frame).
+  const camAnchorScratch = { x: 0, z: 0, fromProp: false };
+  void props.ready.then(() => {
+    if (sightLookAtName) {
+      sightLookAtTarget = resolveSightLookAtFromStatus(sightLookAtName, props.status);
+      if (!sightLookAtTarget) {
+        console.warn(`[lf3d] ?sightLookAt=${sightLookAtName} unbekannt — Default-Pfad (Spieler-Pose)`);
+      }
+    }
+  });
   const billboards = new BillboardLayer(sim, scene);
 
   // Lane m11-render3d-fx-main-anschluss (K1+K2): Effekt-Licht-Ebene am Game-Entry —
@@ -562,16 +664,27 @@ export function createRenderer(options: RendererOptions = {}): void {
       camera.position.set(...setup.eye);
       camera.lookAt(...setup.target);
     } else {
-      const groundY = heightNearest(sim.playerX, sim.playerZ);
+      // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel NUR an der Sight-
+      // Kamera (closeup) — der Anker rückt auf das Ziel-Prop (dist/tilt/fov/
+      // lift unverändert); ohne Ziel exakt der bisherige Pfad (bitgleich).
+      // lookProp/Scratch je Frame einmal ziehen (reviewer-Nits: kein Doppel-
+      // aufruf, 0 Allokation — Scratch wird wiederverwendet).
+      const lookProp = sightLookAtForCamera(camName, sightLookAtTarget);
+      sightCloseupAnchor(sim.playerX, sim.playerZ, lookProp, camAnchorScratch);
+      const groundY = heightNearest(camAnchorScratch.x, camAnchorScratch.z);
       const tilt = ((setup.tiltDeg ?? 50) * Math.PI) / 180;
       const dist = setup.dist ?? 14;
       const texel = (2 * dist * Math.tan((setup.fov * Math.PI) / 360)) / LOW_RES_H;
-      const sx = Math.round(sim.playerX / texel) * texel;
-      const sz = Math.round(sim.playerZ / texel) * texel;
+      const sx = Math.round(camAnchorScratch.x / texel) * texel;
+      const sz = Math.round(camAnchorScratch.z / texel) * texel;
       camera.position.set(sx, groundY + Math.sin(tilt) * dist, sz - Math.cos(tilt) * dist);
       camera.fov = setup.fov;
       camera.updateProjectionMatrix();
-      camera.lookAt(sx, groundY + (setup.lift ?? 0.6), sz);
+      // K1: mit Look-at-Ziel auf die vertikale PROP-MITTE zielen (Zielhöhe aus
+      // props.status.loaded; unbekannt → setup.lift wie beim Spieler-Pfad) —
+      // nur so sind hohe Props (Ruinen-Wand 3,6 m) mittig geframt. Distanz/
+      // Neigung/FOV unverändert.
+      camera.lookAt(sx, groundY + sightLookAtY(lookProp?.heightM, setup.lift ?? 0.6), sz);
     }
 
     // K1: Effekt-Ebene nach der Kamera, VOR world.update (Kamera-Uniforms
@@ -742,6 +855,16 @@ export function createRenderer(options: RendererOptions = {}): void {
         walk = { t0: performance.now(), seconds };
       },
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
+      // K1 (m11-render3d-sight-lookat-hook): Probe-API — Look-at-Ziel der
+      // Sight-Kamera setzen/lesen (Rezept-Name gegen props.status aufgelöst;
+      // null = Default Spieler-Pose, bitgleich). Rückgabe: aufgelöstes Ziel
+      // oder null (unbekanntes Rezept wird NICHT gesetzt).
+      setLookAt: (name: string | null) => {
+        sightLookAtName = name;
+        sightLookAtTarget = name ? resolveSightLookAtFromStatus(name, props.status) : null;
+        return sightLookAtTarget;
+      },
+      lookAt: () => sightLookAtTarget,
     },
     // Lane m11-render3d-kamera-zielbild (K1/K3): reines Mess-Hook — projiziert
     // die GERENDERTEN Billboard-Quadrate (Instanz-Matrizen; Position = Füße,
