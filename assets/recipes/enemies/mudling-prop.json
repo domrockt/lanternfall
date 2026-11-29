@@ -9,26 +9,125 @@
   "castsShadow": true,
   "texelDensity": 32,
   "parts": [
-    { "shape": "box", "sizeM": [0.7, 0.36, 0.7], "offsetM": [0, 0.18, 0], "colorRole": "marsh (Schlammsockel, breiter als slime)" },
-    { "shape": "box", "sizeM": [0.56, 0.32, 0.56], "offsetM": [0, 0.52, 0], "colorRole": "marsh (Schlammmitte)" },
-    { "shape": "box", "sizeM": [0.4, 0.26, 0.4], "offsetM": [0, 0.81, 0], "colorRole": "mossDark (Moor-Kuppe)" },
-    { "shape": "box", "sizeM": [0.18, 0.14, 0.1], "offsetM": [0.14, 0.5, 0.3], "colorRole": "nightSlate (eingebetteter Steinkern, tritt aus der Front — slime hat keinen)" },
-    { "shape": "box", "sizeM": [0.05, 0.06, 0.03], "offsetM": [-0.1, 0.82, 0.21], "colorRole": "glow (Auge links, emissive)" },
-    { "shape": "box", "sizeM": [0.05, 0.06, 0.03], "offsetM": [0.1, 0.82, 0.21], "colorRole": "glow (Auge rechts, emissive)" }
+    {
+      "shape": "box",
+      "sizeM": [
+        0.7,
+        0.36,
+        0.7
+      ],
+      "offsetM": [
+        0,
+        0.18,
+        0
+      ],
+      "colorRole": "mossNight (Schlammsockel, dunkler Bodenkontakt — klare Sockelkante)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.56,
+        0.32,
+        0.56
+      ],
+      "offsetM": [
+        0,
+        0.52,
+        0
+      ],
+      "colorRole": "marsh (Schlammmitte)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.4,
+        0.26,
+        0.4
+      ],
+      "offsetM": [
+        0,
+        0.81,
+        0
+      ],
+      "colorRole": "mossDark (Moor-Kuppe)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.18,
+        0.14,
+        0.1
+      ],
+      "offsetM": [
+        0.14,
+        0.5,
+        0.3
+      ],
+      "colorRole": "nightSlate (eingebetteter Steinkern, tritt aus der Front — slime hat keinen)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.05,
+        0.06,
+        0.03
+      ],
+      "offsetM": [
+        -0.1,
+        0.82,
+        0.21
+      ],
+      "colorRole": "glow (Auge links, emissive)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.05,
+        0.06,
+        0.03
+      ],
+      "offsetM": [
+        0.1,
+        0.82,
+        0.21
+      ],
+      "colorRole": "glow (Auge rechts, emissive)"
+    }
   ],
   "animation": {
     "kind": "procSquashStretch",
     "note": "Wie slime (gleiche Spec-Klasse), aber schwerer/traeger: fps 6 statt 8, kleinere Bob-Amplitude, kuerzerer Squash — Masse liest sich erdiger. scalePulse skaliert das GANZE Prop (alle Parts) um scalePivotM (Bodenkontakt-Basis), bodyBobM hebt alle Parts. Volumen approx. erhalten: x*y je Frame ≈ 1. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
     "frames": 4,
     "fps": 6,
-    "scalePivotM": [0, 0, 0],
-    "bodyBobM": [0.0, 0.05, 0.07, 0.01],
+    "scalePivotM": [
+      0,
+      0,
+      0
+    ],
+    "bodyBobM": [
+      0.0,
+      0.05,
+      0.07,
+      0.01
+    ],
     "scalePulse": [
-      { "x": 1.14, "y": 0.88 },
-      { "x": 0.92, "y": 1.09 },
-      { "x": 1.0, "y": 1.0 },
-      { "x": 1.04, "y": 0.96 }
+      {
+        "x": 1.14,
+        "y": 0.88
+      },
+      {
+        "x": 0.92,
+        "y": 1.09
+      },
+      {
+        "x": 1.0,
+        "y": 1.0
+      },
+      {
+        "x": 1.04,
+        "y": 0.96
+      }
     ]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 6 Boxen x 12 Tri = 72 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (marsh/mossDark/nightSlate/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.94 > SHADOW_HEIGHT_M 0.7). Gestufte Kuppel wie slime, aber groesser (0.94 vs 0.74), moosige Kuppe, sichtbarer Steinkern, traegeres Tempo — erkennbar unterschiedlich. Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 6 Boxen x 12 Tri = 72 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (marsh/mossDark/nightSlate/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.94 > SHADOW_HEIGHT_M 0.7). Gestufte Kuppel wie slime, aber groesser (0.94 vs 0.74), moosige Kuppe, sichtbarer Steinkern, traegeres Tempo — erkennbar unterschiedlich. Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes. RE-ABNAHME-K1 (#18506): Kanten organisiert — Stufen mossNight/marsh/mossDark (vorher marsh/marsh/mossDark: Sockel+Mitte eine Masse); bleibt deutlich erdiger/dunkler als slime (bluegrey-Stufen)."
 }
