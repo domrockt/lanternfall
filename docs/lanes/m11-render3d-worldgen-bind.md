@@ -75,8 +75,34 @@ bleibt, props.ts ruft so auf), `TerrainRing`.
 
 - `scripts/m11-render3d-worldgen-probe.mjs`: Headless-Render 3×3 Chunks (TerrainRing),
   Screenshots + JSON (Höhen/Wasser-Statistik, Renderer-String) → `~/games/.evidence/m11-render3d-worldgen-bind/`.
-- art-director-Urteil: siehe unten.
+- Transport: Vite-Dev-Server im Middleware-Modus + Inline-Probe-Modul (importiert
+  `/src/render3d/terrain.ts` direkt) — kein eigener Build-Entry, main.ts unangetastet.
+- Screenshots synchron via `renderOnce()` + `canvas.toDataURL` (page.screenshot lieferte
+  einen veralteten Compositor-Frame — 2 Probe-Iterationen, dann so gelöst).
+- Beleg `probe.json` (Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  — gültig, kein SwiftShader):
+  - Bitgleichheit in-page: 2000 Stichproben `terrainHeight(x,z)` vs.
+    `worldgen.terrainHeight(x,z,1234)` → **0 Abweichungen**.
+  - Wasser (96×96 Zellen): **2652 Wasserzellen**, 6564 begehbar, 7420 Zellen im
+    Ufer-Blend-Band (waterBlend ∈ (0,1)), **323 Uferzellen** (shoreDistance = 0).
+  - Höhenraster 5 m (20×20) in `probe.json` → `~/games/.evidence/m11-render3d-worldgen-bind/`.
+- Abnahme-Bild (git): `shots/abnahme/m11-render3d-worldgen-bind-overview.png`.
+- art-director-Urteil (#16788): **4/5 PASS** — „Wasser plan, Uferkontur organisch, Land/Wasser
+  lesbar, keine Renderfehler/Löcher/Chunk-Versätze". Nachbesserungen VOR Auslieferung
+  (nicht Teil dieser Lane, offene Punkte): Ufer-Blend sichtbar machen (heller
+  Flachwassersaum), Wasser ≥ 2 Tonstufen, rechtwinklige NW-Kante des oberen Sees
+  verrauschen, Gras-Kachelraster brechen. Klärung zum „Spike" oben rechts im Overview:
+  das ist das Fels-Plateau (CLIFF_TOP_M = 2,6 m) an der Feld-Ecke — Kulisse, kein Artefakt.
 
 ## Ergebnisse / offene Punkte
 
-- (wird pro Karte ergänzt)
+- K1–K4 done (Commits 2aeed434 / 0957ec8b / ece35fc9 / bef6e347): Proto-Terrain ist
+  bitgleich mit dem worldgen-Generator (Test + in-page-Beleg), Wasser-/Ufer-Maske
+  aus `computeWaterMaskForChunks`, Begehbarkeit über `cellAt`/`walkableAt` durchgereicht.
+- Reviewer-Hinweis (nicht blockierend, für spätere Verdrahtung): `updateWater` ist
+  pro `update()` gecacht (waterBuiltAt); bei Frame-Loop-Anbindung zusätzlich Hebel:
+  `computeWaterMaskForChunks` berechnet shoreDistance/waterBlend mit, obwohl nur
+  `water` gelesen wird.
+- WORLD_SEED = 1234 ist ein zweites Literal neben worldfield.ts SEED (Kommentar-Verweis);
+  eine gemeinsame Quelle wäre schöner, gehört aber in eine Fremd-Datei → nicht im Claim.
+- art-director: (siehe oben, wird nach Urteil ergänzt)
