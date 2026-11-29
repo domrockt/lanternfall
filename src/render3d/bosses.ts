@@ -826,18 +826,21 @@ export const BOSS_FRAME_TICKS = 8;
 
 /**
  * Spawn-Anker: Bodenabstand VOR dem Spieler (Kamera-Blickrichtung +z,
- * main.ts CAM_SETUP.game nur gelesen). Ein 3-m-Boss ist im game-Viewport
- * (dist 14, tilt 50°, fov 25) vollständig im Bild, wenn der Fußpunkt ≤ ~1,7 m
- * vor dem Spieler steht (obere Bildkante trifft den Boden dort); 1,2 m halten
- * den Kopf unter der Bildkante UND über dem HUD-Band.
- */
-export const BOSS_SPAWN_ANCHOR_FRONT_M = 1.2;
+ * main.ts CAM_SETUP.game nur gelesen). K4-Sweep (10 Varianten, Beleg
+ * ~/games/.evidence/m11-render3d-boss-stage/bossstage-sweep.json): beide
+ * Kriterien (voll im Bild UND 0 Banner-Überlappung) sind mit dem 3×3-m-
+ * Quadrat-Billboard im 25°-game-Viewport NICHT gleichzeitig erfüllbar — die
+ * banner-freie Zone ist 202 px, der Boss ~203-205 px breit, und der Kopf-
+ * clearance-Bereich (front ≤ ~1,65) schneidet die x-tauglichen front-Werte.
+ * Eingefroren als bester Kompromiss (1,45/3,8): 0 px Banner-Überlappung,
+ * ~18 px Anschnitt an der linken Bildkante (Entscheidung K4/Doku). */
+export const BOSS_SPAWN_ANCHOR_FRONT_M = 1.45;
 /**
- * Seitlicher Anker-Abstand: rückt den Bosskörper (Breite ~1,5 m ≈ 115 px am
- * Anker) neben das HUD-Banner (Platte/Leiste/Countdown, x 202–438 bei 640
- * logisch) — Kopf-X ≈ 527, Innenkante ≈ 450 > 438 (Probe misst nach, K4).
+ * Seitlicher Anker-Abstand: rückt den Bosskörper (3×3 m Quadratzelle ≈ 205 px)
+ * NEBEN das HUD-Banner (Platte/Leiste/Countdown, x 202–438 bei 640 logisch) —
+ * Sweep-Bester (margin), siehe oben.
  */
-export const BOSS_SPAWN_ANCHOR_SIDE_M = 2.6;
+export const BOSS_SPAWN_ANCHOR_SIDE_M = 3.8;
 
 /** Seiten-Vorzeichen des Spawn-Ankers: der Boss kommt aus seiner Ring-Richtung
  *  (rechts gespawnt → rechts vor dem Spieler). Rein logisch, deterministisch. */
@@ -845,9 +848,18 @@ export function bossSpawnSide(bossX: number, playerX: number): 1 | -1 {
   return bossX >= playerX ? 1 : -1;
 }
 
-/** Spawn-Anker (K2): Punkt im game-Sichtfenster vor dem Spieler. */
-export function bossSpawnAnchor(side: 1 | -1, playerX: number, playerZ: number): [number, number] {
-  return [playerX + side * BOSS_SPAWN_ANCHOR_SIDE_M, playerZ + BOSS_SPAWN_ANCHOR_FRONT_M];
+/** Spawn-Anker (K2): Punkt im game-Sichtfenster vor dem Spieler. Offsets sind
+ *  Parameter (K4, Supervisor-Steuerung): der Layer überschreibt sie je Instanz
+ *  (spawnAnchorFrontM/spawnAnchorSideM), der Sweep im Probe sucht die beste
+ *  Variante (max. 10), das Ergebnis wird hier als Default eingefroren. */
+export function bossSpawnAnchor(
+  side: 1 | -1,
+  playerX: number,
+  playerZ: number,
+  frontM: number = BOSS_SPAWN_ANCHOR_FRONT_M,
+  sideM: number = BOSS_SPAWN_ANCHOR_SIDE_M,
+): [number, number] {
+  return [playerX + side * sideM, playerZ + frontM];
 }
 
 /** Intro-Länge (K3: 0,8–1,2 s): 60 Ticks = 1,0 s bei 60 Hz, deterministisch. */
@@ -880,6 +892,9 @@ export class BossBillboardLayer {
   readonly bossNames: string[] = [];
   /** K2/K3: Spawn-Inszenierung opt-in (Default aus = Bestandsvertrag). */
   spawnIntro = false;
+  /** K2-Anker-Offsets als Parameter (K4-Sweep überschreibt je Instanz). */
+  spawnAnchorFrontM = BOSS_SPAWN_ANCHOR_FRONT_M;
+  spawnAnchorSideM = BOSS_SPAWN_ANCHOR_SIDE_M;
   /** Spawn-Intro-State je Boss (K3): Spawn-Tick + Seiten-Vorzeichen. */
   private intro = new Map<string, { spawnTick: number; side: 1 | -1 }>();
   /** Schon gesehene (lebende) Boss-Slots → 0→1-Übergang = Spawn-Moment. */
@@ -1028,7 +1043,7 @@ export class BossBillboardLayer {
         }
         const st = this.intro.get(id);
         if (st) {
-          const [ax, az] = bossSpawnAnchor(st.side, lantern.x, lantern.z);
+          const [ax, az] = bossSpawnAnchor(st.side, lantern.x, lantern.z, this.spawnAnchorFrontM, this.spawnAnchorSideM);
           const d = Math.hypot(mirror.x[i] - lantern.x, mirror.z[i] - lantern.z);
           const w = Math.min(
             1,
@@ -1435,5 +1450,12 @@ export function bootBossStageProbe(): void {
     })),
     player: () => ({ x: src.view.playerX, z: src.view.playerZ, tick: src.tick.value }),
     screenRect,
+    /** K4-Sweep: Anker-Offsets je Instanz überschreiben (Parameter, max. 10 Varianten). */
+    setAnchor: (frontM: number, sideM: number) => {
+      if (!layer) return null;
+      layer.spawnAnchorFrontM = frontM;
+      layer.spawnAnchorSideM = sideM;
+      return { frontM: layer.spawnAnchorFrontM, sideM: layer.spawnAnchorSideM };
+    },
   };
 }

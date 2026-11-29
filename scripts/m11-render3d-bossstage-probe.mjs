@@ -30,6 +30,8 @@ const REPO = resolve(import.meta.dirname, "..");
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-boss-stage");
 const SHOTS = resolve(REPO, "shots/abnahme");
 const PORT = 5430 + Math.floor(Math.random() * 60);
+/** bosses.ts BOSS_SPAWN_INTRO_TICKS (60 Ticks = 1,0 s) — Sweep wartet darauf ab. */
+const BOSS_SPAWN_INTRO_TICKS_PAGE = 60;
 
 const log = (m) => console.log(`[m11-render3d-bossstage] ${m}`);
 
@@ -121,6 +123,69 @@ try {
   if (!result.rendererValid) throw new Error(`INVALID_RENDERER: ${result.rendererString}`);
   result.banner = await page.evaluate(() => window.__bannerRect);
 
+  // ── K4-Sweep (Supervisor-Steuerung): Anker-Offsets als Parameter, max. 10
+  // Varianten mit festem Limit; wählt „voll im Bild + 0 Banner-Überlappung"
+  // mit maximalem Randabstand. Worst Case bone_lord (3×3 m Quadratzelle).
+  const SWEEP = [
+    [1.2, 2.6], [1.2, 3.2],
+    [1.45, 2.6], [1.45, 3.2], [1.45, 3.8],
+    [1.7, 2.6], [1.7, 3.2], [1.7, 3.8], [1.7, 4.4], [1.7, 5.0],
+  ];
+  async function sweep() {
+    await page.evaluate(() => window.__lf3d.spawn(1));
+    // Spawn-Erkennung erfolgt beim ersten Sync (Tick 0) — abwarten, DANN Intro
+    // mit 60 Ticks abschließen (Grow = 1), sonst misst der Sweep rise(0).
+    await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
+    await page.evaluate((n) => window.__lf3d.stepTicks(n), BOSS_SPAWN_INTRO_TICKS_PAGE); // Rise fertig, Grow = 1
+    await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
+    const rows = [];
+    for (const [front, side] of SWEEP) {
+      await page.evaluate(({ f, s }) => window.__lf3d.setAnchor(f, s), { f: front, s: side });
+      await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
+      const rect = await page.evaluate(() => window.__lf3d.screenRect("bone_lord"));
+      const b = result.banner;
+      const ovX = Math.max(0, Math.min(rect.x1, b.x + b.w) - Math.max(rect.x0, b.x));
+      const ovY = Math.max(0, Math.min(rect.y1, b.y + b.h) - Math.max(rect.y0, b.y));
+      const overlapPx = Math.round(ovX * ovY);
+      const inFrame = !!(rect.inFrameX && rect.inFrameY);
+      const margin = Math.round(Math.min(
+        rect.x0, rect.y0, 640 - rect.x1, 360 - rect.y1,
+        rect.x1 <= b.x ? b.x - rect.x1 : rect.x0 >= b.x + b.w ? rect.x0 - (b.x + b.w) : -1,
+      ));
+      rows.push({ front, side, x0: Math.round(rect.x0), y0: Math.round(rect.y0), x1: Math.round(rect.x1), y1: Math.round(rect.y1), overlapPx, inFrame, margin });
+      log(`sweep front=${front} side=${side}: rect=${rows.at(-1).x0},${rows.at(-1).y0}-${rows.at(-1).x1},${rows.at(-1).y1} overlap=${overlapPx}px inFrame=${inFrame} margin=${margin}`);
+    }
+    const ok = rows.filter((r) => r.overlapPx === 0 && r.inFrame);
+    ok.sort((a, b2) => b2.margin - a.margin);
+    result.sweep = { rows, best: ok[0] ?? null };
+    writeFileSync(join(EVIDENCE, "bossstage-sweep.json"), JSON.stringify(result.sweep, null, 2) + "\n");
+    log(`Sweep-Bester: ${ok[0] ? `front=${ok[0].front} side=${ok[0].side} (margin ${ok[0].margin})` : "KEINE Variante trifft das Kriterium"}`);
+    return result.sweep;
+  }
+
+  const sweepArg = process.argv.includes("--sweep");
+  if (sweepArg) {
+    await sweep();
+    result.pass = result.errors.length === 0 && result.rendererValid && !!result.sweep.best;
+    writeFileSync(join(EVIDENCE, "bossstage-probe.json"), JSON.stringify(result, null, 2) + "\n");
+    if (!result.pass) { log("FAIL"); process.exitCode = 1; } else log("PASS (sweep)");
+  } else {
+    runSeries();
+  }
+
+  async function runSeries() {
+    // Reihe 1: bone_lord (Forge, 3 m — fordernder Fall)
+    await page.evaluate(() => window.__lf3d.spawn(1));
+    await shotSeries(1, "bone-lord");
+
+    // Reihe 2: moor_queen (Bridge, 1,75 m) — zweiter Boss-Typ
+    await page.evaluate(() => window.__lf3d.spawn(0));
+    await shotSeries(0, "moor-queen");
+
+    result.pass = result.errors.length === 0 && result.rendererValid
+      && Object.values(result.series).every((s) => Object.values(s).every((r) => r.ok));
+  }
+
   async function shotSeries(idx, tag) {
     result.series[tag] = {};
     for (const [label, ticks] of [["t0", 0], ["t05", 30], ["t15", 60]]) {
@@ -160,16 +225,7 @@ try {
     }
   }
 
-  // Reihe 1: bone_lord (Forge, 3 m — fordernder Fall)
-  await page.evaluate(() => window.__lf3d.spawn(1));
-  await shotSeries(1, "bone-lord");
-
-  // Reihe 2: moor_queen (Bridge, 1,75 m) — zweiter Boss-Typ
-  await page.evaluate(() => window.__lf3d.spawn(0));
-  await shotSeries(0, "moor-queen");
-
-  result.pass = result.errors.length === 0 && result.rendererValid
-    && Object.values(result.series).every((s) => Object.values(s).every((r) => r.ok));
+  // Reihe 1/2 jetzt über runSeries() (sweepArg-Zweig oben)
 } catch (e) {
   result.errors.push(String(e));
 } finally {

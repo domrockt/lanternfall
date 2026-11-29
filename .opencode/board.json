@@ -27917,21 +27917,22 @@
    "id": 18255,
    "title": "m11-render3d-boss-stage K4: Groesse/Bodenkontakt/Schatten am game-Viewport",
    "description": "[lane] Abnahmekriterium: Probe misst Boss-Screen-Rect vs. Banner-Rect (hud.ts plan-Pfad) und Bodenkontakt (Fuss = heightNearest), Schatten folgt Rise; 0 Banner-Ueberlappung im game-Viewport, Beleg-JSON in ~/games/.evidence/.",
-   "column": "doing",
+   "column": "blocked",
    "notes": [
-    "K4 WIP: Probe laeuft (Renderer Intel iGPU gueltig, 6 Shots, Bodenkontakt/Schatten ok). Befund: bone_lord (3x3 m Quadratzelle) am Anker (1,2/2,6) ueberlappt Banner x 202-438 mit 2166 px2; weiterer Seiten-Offset kollidiert mit Bildkante. Naechster Schritt: Offsets als Parameter + Sweep max 10 Varianten (Supervisor-Steuerung)."
+    "K4 WIP: Probe laeuft (Renderer Intel iGPU gueltig, 6 Shots, Bodenkontakt/Schatten ok). Befund: bone_lord (3x3 m Quadratzelle) am Anker (1,2/2,6) ueberlappt Banner x 202-438 mit 2166 px2; weiterer Seiten-Offset kollidiert mit Bildkante. Naechster Schritt: Offsets als Parameter + Sweep max 10 Varianten (Supervisor-Steuerung).",
+    "K4 blocked (Geometrie, Beleg bossstage-sweep.json): 10er-Sweep — keine Variante erfuellt \"voll im Bild UND 0 Banner-Ueberlappung\" (banner-freie Zone 202 px < Boss-Projektion 203-205 px im vertikal-sichtbaren Fenster). Bester Kompromiss eingefroren: front 1,45/side 3,8 = 0 px Ueberlappung, ~18 px Randanschnitt; Alternative (1,2/3,2) via Layer-Parameter. Bodenkontakt/Schatten/Rise gemessen ok. Entscheidung via art-director in K5."
    ],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:11:03Z"
+   "updated": "2026-11-29T07:32:22Z"
   },
   {
    "id": 18256,
    "title": "m11-render3d-boss-stage K5: Probe + Tests + Shot-Reihe + art-director",
    "description": "[lane] Abnahmekriterium: Shot-Reihe Spawn-Moment t=0/0,5/1,5 s in shots/abnahme/m11-render3d-boss-stage-*, Tests gruen, sim-boss-Tests laufengruen (Bindung unveraendert), art-director >= 4/5; Lane-Doku + .lane-done.",
-   "column": "backlog",
+   "column": "doing",
    "notes": [],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:01:14Z"
+   "updated": "2026-11-29T07:32:22Z"
   }
  ]
 }
