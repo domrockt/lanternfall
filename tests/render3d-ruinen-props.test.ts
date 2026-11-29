@@ -75,8 +75,17 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
     const status404 = await field.ready;
 
     const insts = ruinen();
-    // Instanz-Matrizen sind Float32 — Positionen auf 3 Dezimalstellen matchen.
-    const byPos = new Map(insts.map((i) => [`${i.x.toFixed(3)},${i.y.toFixed(3)}`, i]));
+    // K5-Fix (Lane m11-render3d-ruinen-bind): Matrizen tragen den deterministischen
+    // Placement-Jitter bindingOffsetPosition (2–4 m, begehbar) — der Offset ist rein
+    // berechenbar, also werden placeProps-Positionen hier mit dem GLEICHEN Offset
+    // gemappt (exakter Match wie zuvor, nur auf der verschobenen Position).
+    const { bindingOffsetPosition } = await import("../src/render3d/propsGltf");
+    const byPos = new Map<string, { scale: number; rotDeg: number }>(
+      insts.map((i) => {
+        const p = bindingOffsetPosition(i.typeId, i.x, i.y);
+        return [`${p.x.toFixed(3)},${p.z.toFixed(3)}`, i];
+      }),
+    );
     const up = new THREE.Vector3(0, 1, 0);
     let geprüft = 0;
     for (const child of field.group.children) {

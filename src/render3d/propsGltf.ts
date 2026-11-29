@@ -77,6 +77,50 @@ export const PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000;
 /** Platzierungs-Seed (wie Weltfeld SEED 1234 → gleicher Seed, gleiche Props). */
 export const PROP_WORLDGEN_SEED = 1234;
 
+/**
+ * Deterministischer Placement-Jitter auf Bindungsebene (Lane
+ * m11-render3d-ruinen-bind K5, art-director-FAIL 3.5/5): die Worldgen-Platzierung
+ * kennt keinen Typ-Cross-Abstand — 3 der 6 neuen Ruinen-Props standen < 3 m
+ * beieinander (treppe 0,5 m neben der 3,6 m-Kapellenwand → im Shot unlesbar),
+ * während weite Flächen leer blieben. Jede GLB-Instanz wird daher um 2–4 m in
+ * einem aus (typeId, Position) abgeleiteten Winkel verschoben (begehbar geprüft,
+ * sonst Originalposition) — gleicher Seed ⇒ gleicher Offset. Muster-Seed wie
+ * worldgen/props.ts (FNV-1a + imul-Hash).
+ */
+export const PROP_BINDING_JITTER_MIN_M = 2;
+export const PROP_BINDING_JITTER_MAX_M = 4;
+
+function bindingHash(a: number, b: number, c: number): number {
+  let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+function bindingHashStr(s: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** Verschobene Position einer Instanz (rein, deterministisch). */
+export function bindingOffsetPosition(typeId: string, x: number, y: number): { x: number; z: number } {
+  const s = bindingHashStr(typeId) | 0;
+  const angle = bindingHash(s, x * 100 | 0, y * 100 | 0) * Math.PI * 2;
+  const r = PROP_BINDING_JITTER_MIN_M +
+    bindingHash(s ^ 0x5bf03635, x * 100 | 0, y * 100 | 0) * (PROP_BINDING_JITTER_MAX_M - PROP_BINDING_JITTER_MIN_M);
+  const nx = x + Math.cos(angle) * r;
+  const nz = y + Math.sin(angle) * r;
+  if (!walkableAt(nx, nz)) return { x, z: y }; // Offset muss begehbar bleiben
+  return { x: nx, z: nz };
+}
+
 /** Rezept→GLB-Auflösung (rein, für Tests + Loader). */
 export function resolvePropBinding(typeId: string): { kind: "glb"; recipe: string; tris: number } | { kind: "fallback" } {
   const b = PROP_GLB_BINDINGS[typeId];
@@ -388,8 +432,14 @@ export class PropFieldGltf {
       this.status.glbInstances += list.length;
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
       const insts = (this.status.instances[binding.recipe] ??= []);
-      for (const inst of list.slice(0, 24)) insts.push({ x: inst.x, z: inst.y });
-      if (list[0]) this.status.samples.push({ name: binding.recipe, x: list[0].x, z: list[0].y });
+      for (const inst of list.slice(0, 24)) {
+        const p = bindingOffsetPosition(inst.typeId, inst.x, inst.y);
+        insts.push({ x: p.x, z: p.z });
+      }
+      if (list[0]) {
+        const p0 = bindingOffsetPosition(list[0].typeId, list[0].x, list[0].y);
+        this.status.samples.push({ name: binding.recipe, x: p0.x, z: p0.z });
+      }
     }
 
     // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen.
@@ -441,7 +491,9 @@ export class PropFieldGltf {
     return this.status;
   }
 
-  /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung. */
+  /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung.
+   *  K5-Fix: Position über bindingOffsetPosition (2–4 m, begehbar) — TypeIds haben
+   *  untereinander keinen Cross-Mindestabstand, Cluster werden auseinandergezogen. */
   private setInstanceMatrices(mesh: THREE.InstancedMesh, list: PropInstance[], baseScale: number): void {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -450,7 +502,8 @@ export class PropFieldGltf {
     const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < list.length; i++) {
       const inst = list[i];
-      pos.set(inst.x, heightNearest(inst.x, inst.y), inst.y);
+      const p = bindingOffsetPosition(inst.typeId, inst.x, inst.y);
+      pos.set(p.x, heightNearest(p.x, p.z), p.z);
       q.setFromAxisAngle(up, (inst.rotDeg * Math.PI) / 180);
       const s = inst.scale * baseScale;
       scl.set(s, s, s);

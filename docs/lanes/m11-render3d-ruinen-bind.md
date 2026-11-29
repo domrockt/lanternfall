@@ -105,3 +105,42 @@ Renderer `Mesa Intel(R) Graphics (RPL-S)` — gültig, kein SwiftShader):
 Keine GLB-Ladefehler, keine JS-Fehler. Shots: game/fern + 6 Nahaufnahmen (sichtprüfung:
 Säule/Statue/Bogen/Gruppe klar erkennbar; kapellenwand- und treppe-Nahshot haben eine
 Laterne im Vordergrund/Überstrahlung — für die art-director-Abnahme K5 ggf. Offset anpassen).
+
+## K5 — art-director-Abnahme (Commit #18670)
+
+**R1: FAIL 3.5/5** (art-director, Kontaktbogen + game/fern, 2–4x nearest):
+Säule 5, Statue 5, Kapellenwand 4, Brunnen 4, Bogen 4 — **Treppe 2**: Stand 0,5 m neben
+der Kapellenwand#2 (90.6/26.5 vs. 91.0/26.8), im eigenen Abnahme-Shot unlesbar (dunkler
+Klumpen am Wandfuß); weiche Kritik: 3 der 6 neuen Props < 3 m beieinander bei leeren
+weiten Flächen. Bindungs-/Platzierungsdefekt, kein Asset-Defekt.
+
+**Fix (Bindungsebene, propsGltf.ts):** deterministischer Placement-Jitter
+`bindingOffsetPosition` — jede GLB-Instanz wird um 2–4 m in einem aus
+(typeId, Position) abgeleiteten Winkel verschoben (begehbar geprüft, sonst Originalposition;
+gleicher Seed ⇒ gleicher Offset; `status.instances`/samples tragen die verschobenen
+Positionen, damit Beleg-Kameras richtig zielen). Rationale: die Worldgen-Platzierung kennt
+keinen Typ-Cross-Abstand; dies ist der AD-Korrekturvorschlag „Offset-Jitter bei der Bindung“.
+
+**R2: PASS, 4/5** (gleicher art-director): treppe jetzt 3,88 m von der Kapellenwand entfernt
+(3,88 m belegt in ruinen-bind-after-r2.json), freistehend, geerdet, Stufenrest erkennbar —
+Note 4; die 5 anderen Typen unverändert PASS-würdig (5/5/4/4/4). Kriterium Note ≥ 4/5,
+Requisiten erkennbar, kein Platzhalter → erfüllt.
+
+Abnahme-Belege in git: `shots/abnahme/m11-ruinen-bind-*.png` (7 Original-640x360-Shots des
+R2-Laufs). Vollständige Belege: `~/games/.evidence/m11-render3d-ruinen-bind/`
+(ruinen-bind-after.json R1, ruinen-bind-after-r2.json R2, Kontaktbogen, 3x-Crops).
+
+**Offene Punkte (nicht diese Lane):**
+- art-director (optional, nicht blockierend): Treppe-Rotation Richtung Licht/Kamera würde
+  4,5 geben — beim Mesh-Repair-Folgejob mitdenken.
+- brunnen/bogen-gestuerzt Texturdefekte (Schwarzpunkt-Dither / Unterseiten-Löcher) →
+  Mesh-Repair-Folgejob (r2-Lane K5 Folge-Job 2, unverändert).
+- Alle Tris-Werte: 1476/1450/1195/1434/1470/1453 ≤ 1500; Chunk-Budget 5000 unverändert,
+  27 GLB-Slots feldweit fair über 11 gebundene Typen verteilt.
+
+## Fazit
+
+K1–K5 abgeschlossen: 6 neue Ruinen-Rezepte an Worldgen-TypeIds gebunden (PROP_GLB_BINDINGS
++ RUINS_SET + Kopierliste), gepinnte Tests + neuer Guard grün (Suite 328 Dateien / 3516
+Tests, tsc rc=0), dist-Probe belegt alle 6 Typen mit ≥ 1 geladener GLB-Instanz im Worldgen,
+art-director-Abnahme PASS 4/5.

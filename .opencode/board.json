@@ -29668,7 +29668,8 @@
       "title": "m11-render3d-ruinen-bind K5: art-director Bindungs-Shot >=4/5",
       "description": "Abnahme-Shot (game/fern) mit den neuen Ruinen-Requisiten im Bild; art-director-Kontaktbogen/Shot: Note >=4/5, Requisiten erkennbar, kein Low-Poly-Platzhalter im Abnahme-Shot. Beleg shots/abnahme + ~/games/.evidence/.",
       "id": 18670,
-      "column": "doing"
+      "column": "done",
+      "note": "K5 commit: art-director R1 FAIL 3.5 (treppe im Cluster unlesbar) -> Jitter-Fix -> R2 PASS 4/5; Abnahme-Shots shots/abnahme/"
     }
   ]
 }
