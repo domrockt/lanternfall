@@ -11,6 +11,11 @@
  *     (animiert, nur Schatten) — K3 m11-render3d-post-grade, nur belegte Mängel
  *     (Grade-Washout Michelson 0,36→0,17; Vignette/Körnung fehlten), keine
  *     neuen Passes. Werte/Zielkorridor: docs/lanes/m11-render3d-post-grade.md.
+ *   → Split-Toning im Composite (F9 POST-Teil, m11-render3d-post-zielbild K2):
+ *     Schatten luminanz-neutral Richtung kühl (Mond-Blau), Lichter Richtung warm
+ *     (Laterne/Glut) — KEINE globale Aufhellung (Tints dot-Luma = 1, uExposure
+ *     unberührt), KEINE Grün-Sättigungsanhebung (Tints greifen nur über die
+ *     Luminanz-Bänder, nicht über Kanäle). Pinned: tests/render3d-post-zielbild.test.ts.
  *   → Exposure-Uniform uExposure nach dem Grade-Pfad (m11-render3d-night-exposure):
  *     Nachtszene (game/nah) seitlich senken, fern-Korridor gehalten — luminanz-
  *     gegatet, Neutralwert 1.0, keine neuen Passes. Tageszeit (m11-render3d-dawn-
@@ -47,6 +52,34 @@ const DOF_DEFAULT_ON = true; // Code-Schalter; ?dof=0 überschreibt (Vorher/Nach
 const GRADE_CONTRAST = 1.25; // Kontrast um Pivot 0,5 (Vorher-Washout: Michelson 0,36→0,17; 1. Iteration 1.15: lumaMean 112,9 knapp über Korridor ≤ 110 → 1 korrigierende Iteration, dann verbindlich)
 const VIGNETTE_STRENGTH = 0.22; // Abdunklung Ecken (0=aus), Mitte unberührt
 const GRAIN_AMPLITUDE = 0.012; // ≈ ±1,5/255, luminanz-gewichtet (nur Schatten)
+
+// Split-Toning (F9 POST-Teil, Zielbild-Umsetzung: „Schatten blau, Lichter warm“;
+// Lane m11-render3d-post-zielbild K2). Multiplikative Tints im Composite — KEIN
+// Aufhellungspfad: beide Tints sind luminanz-neutral (dot mit 0.299/0.587/0.114
+// = 1, Normierung unten), uExposure/uGrade bleiben unberührt, Gesamt-Luma-Delta
+// ≈ 0 (gepinnt in tests/render3d-post-zielbild.test.ts; Korridor Luma 50–75 der
+// Ziel-Szene darf durch Post weder auf- noch abdunkeln). Schatten Richtung
+// Mond-Blau, Lichter Richtung Laterne/Glut-Warm — Tint-Basen visuell zur
+// Beleuchtung gewählt (lights.ts: Mond PAL[9] kühl, Laterne amber), dann
+// luminanz-normiert. Kein neuer Pass; Werte EINMAL festgelegt (kein Suchlauf),
+// Probe scripts/m11-post-zielbild-probe.mjs before/after (Beleg in
+// ~/games/.evidence/m11-render3d-post-zielbild/).
+const SPLIT_SHADOW_TINT_BASE: [number, number, number] = [0.88, 1.0, 1.14]; // kühl (B > R)
+const SPLIT_WARM_TINT_BASE: [number, number, number] = [1.14, 1.02, 0.86]; // warm (R > B)
+const SPLIT_SHADOW_STRENGTH = 0.6; // 0..1 — Tiefe der Kühlverschiebung in Schatten
+const SPLIT_WARM_STRENGTH = 0.5; // 0..1 — Tiefe der Wärmeverchiebung in Lichtern
+
+function lumaOf(c: [number, number, number]): number {
+  return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+}
+/** Luminanz-neutrale Tint-Normierung: gleiche Helligkeit, nur Farbverschiebung. */
+function lumaNeutral(c: [number, number, number]): [number, number, number] {
+  const l = lumaOf(c);
+  return [c[0] / l, c[1] / l, c[2] / l];
+}
+
+export const SPLIT_SHADOW_TINT = lumaNeutral(SPLIT_SHADOW_TINT_BASE);
+export const SPLIT_WARM_TINT = lumaNeutral(SPLIT_WARM_TINT_BASE);
 
 // Exposure (m11-render3d-night-exposure K2/K3): game/nah sind für Moor-Nacht zu hell
 // (Baseline lumaMean(game) 111,69 > 110). Neutralwert der Uniform = 1.0; die
@@ -228,6 +261,9 @@ uniform vec3 uTint;         // Leuchtfarbe der Tageszeit (m11-render3d-dawn-cycl
 uniform float uVignette;    // Vignette-Stärke (0..1, Ecken maximal)
 uniform float uGrain;       // Körnungs-Amplitude (0..1, nur Schatten)
 uniform float uTime;        // Sekunden — animierte Körnung
+uniform vec3 uSplitShadow;  // Split-Toning: Tint Schatten (kühl, luma-neutral, F9)
+uniform vec3 uSplitWarm;    // Split-Toning: Tint Lichter (warm, luma-neutral, F9)
+uniform vec2 uSplit;        // Split-Toning: x = Schatten-Stärke, y = Lichter-Stärke (0..1)
 varying vec2 vUv;
 
 float hash12(vec2 p) {
@@ -276,6 +312,16 @@ void main() {
   // Mitte (Spieler/Gegner) unberührt.
   float vig = 1.0 - uVignette * smoothstep(0.3, 0.7, distance(vUv, vec2(0.5)));
   color *= vig;
+
+  // Split-Toning (F9, Lane m11-render3d-post-zielbild K2): Schatten Richtung
+  // kühles Blau (Mond), Lichter Richtung warm (Laterne/Glut). Multiplikativ,
+  // Tints luminanz-neutral → kein Aufhellungs-/Abdunklungspfad (Gesamt-Luma
+  // bleibt, Korridor 50–75 unberührt). Vor der Körnung, damit das Dither unberührt bleibt.
+  float stLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  float stShadowK = (1.0 - smoothstep(0.06, 0.40, stLuma)) * uSplit.x;
+  float stWarmK = smoothstep(0.50, 0.78, stLuma) * uSplit.y;
+  color *= mix(vec3(1.0), uSplitShadow, stShadowK);
+  color *= mix(vec3(1.0), uSplitWarm, stWarmK);
 
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
@@ -396,6 +442,9 @@ export class PostPipeline {
         uVignette: { value: VIGNETTE_STRENGTH },
         uGrain: { value: GRAIN_AMPLITUDE },
         uTime: { value: 0 },
+        uSplitShadow: { value: new THREE.Vector3(...SPLIT_SHADOW_TINT) },
+        uSplitWarm: { value: new THREE.Vector3(...SPLIT_WARM_TINT) },
+        uSplit: { value: new THREE.Vector2(SPLIT_SHADOW_STRENGTH, SPLIT_WARM_STRENGTH) },
       },
       depthTest: false,
       depthWrite: false,

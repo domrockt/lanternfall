@@ -32294,25 +32294,36 @@
       "id": 20319,
       "title": "m11-render3d-post-zielbild K1: Baseline-Probe scripts/m11-post-zielbild-probe.mjs (before-JSON)",
       "description": "Mini-Szene (TerrainRing+LightsRig, Ziel-Szene-Harness existiert nicht → Fallback wie Briefing) durch echte PostPipeline bei 960x540 + 1280x720. Misst Rand-Luma vs Mitte-Luma (Vignette), Split-Toning-Separation (Schatten Blau-Anteil, Lichter Warm-Anteil), Korridor-Werte (Luma, flächen-Grün, warm, türkis). Vorher-JSON nach ~/games/.evidence/m11-render3d-post-zielbild/. Renderer-Pflicht: Mesa Intel iGPU (kein SwiftShader). AKZEPTANZ: Probe rc=0, before-JSON existiert, 0 JS-Fehler, deterministisch.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T12:53:54Z",
           "by": "build",
           "text": "todo → doing: K1 übernommen (Lane m11-render3d-post-zielbild): Baseline-Probe bauen + before-JSON messen."
+        },
+        {
+          "at": "2026-11-29T12:57:43Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit cc243f79): Probe rc=0, before-probe.json + before-960/1280.png in ~/games/.evidence/m11-render3d-post-zielbild/. Renderer ANGLE Mesa Intel RPL-S (kein SwiftShader), deterministisch (2× toDataURL bitgleich). Baseline 960x540: lumaMean 18.72, centerLuma 39.56, edgeLuma 12.62, vignetteRatio 0.319, shadowBlueBias −0.0485 (326k px), highlightWarmBias 0.1704 (143 px), greenFrac 0.05 %, warmFrac 2.72 %, tealFrac 0, p95 Frame 41.3 ms. 2 Script-Iterationen (Begrenzung) → verbindlich. Kontrolle: Probe-JSON + rc sind die Belege."
         }
       ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T12:53:54Z"
+      "updated": "2026-11-29T12:57:43Z"
     },
     {
       "id": 20320,
       "title": "m11-render3d-post-zielbild K2: Split-Toning in src/render3d/post.ts (Schatten kühles Blau, Lichter warm)",
       "description": "Composite-Shader: Split-Toning (Schatten Richtung kühles Blau, Highlights Richtung warm, luma-neutrale Tints, abgestimmt auf Laterne/Mond). Vignette leicht bleibt/begrenzt. NEGATIV-Regeln: KEINE globale Aufhellung (Gesamt-Luma-Delta ~0, Korridor 50-75), KEINE Sättigungsanhebung auf Grün (Grün-Flächenanteil <= Baseline + 1 %-Punkt). Neue Passes verboten. AKZEPTANZ: tsc --noEmit grün, after-Probe zeigt Separation > 0 ohne Luma-Drift.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T12:58:13Z",
+          "by": "build",
+          "text": "todo → doing: K2 übernommen: Split-Toning (Schatten kühl, Lichter warm) im Composite, exposure/vignette unverändert."
+        }
+      ],
       "created": "2026-11-29T12:53:50Z",
-      "updated": "2026-11-29T12:53:50Z"
+      "updated": "2026-11-29T12:58:13Z"
     },
     {
       "id": 20321,
