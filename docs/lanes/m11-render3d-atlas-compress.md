@@ -176,3 +176,51 @@ Fallback und ist als Vorher-Lauf gemessen).
 Budget nach K2/K3: Atlas-Anteil 7,08 MB = **3,7 % von 192 MB** (Leitfaden §10);
 unter dem Preis eines echten 2048²-RGBA-Atlas (21,33 MB) — die K1-Abweichung
 (+12,5 % Kantenfläche gegen 2048²) ist funktional kompensiert.
+## K4 — Pins/Tests + Abschluss (#20001)
+
+**Tests:** `tests/render3d-atlas-compress.test.ts` (neu, 10 Pins): FNV-1a-32-Kennwerte
++ Drift-Verhalten (Stale-Schutz-Vertrag), KTX2-Parser-Vertrag auf dem COMMITTETEN
+Deliverable (Magic, vkFormat 158, 2304², 12 Level halbierend bis 1×1, ASTC-4×4-Block-
+formel je Level, Level-0 = 5 308 416 B = K1-Prognose, Manifest↔KTX2-Byte-Gleichheit,
+Layout-Vertrag blocks=6), Parser-Robustheit (falsche Magic/scheme≠0 → null = Fallback,
+kein Crash). Bestehende Atlas-/Silhouette-Pins unverändert grün.
+
+**art-director-Sichtprüfung (K2-Kriterium, Note ≥ 4): PASS — Note 5/5** (Subagent,
+2026-11-29; Belege `~/tmp/m11-render3d-atlas-compress/artreview/`, Scan + Vergleichs-
+shots):
+- Zell-Truth alle 30 Blöcke gegen die cell96-Referenzen: Blöcke 0–13 maxDiff 2–10,
+  0 Pixel > 8, Silhouetten-IoU 1.0; Blöcke 14–29 (Humanoid, antialiast) maxDiff 28–52
+  — **visuell identisch** auf 2×-nearest, ASTC-Sprenkel erst im 6×-verstärkten Diff-
+  Kanal, kein Block-Pattern, keine Banding.
+- Alpha-Test-Sicherheit: Masken-Änderung < 0,3 % der Pixel, nur Einzelpixel an Kanten,
+  Silhouetten-IoU 0,997–0,999 — konsistent mit 0 Schwellwert-Flips im Roundtrip.
+- In-Szene (Seed 90210): 2 von 921 600 Pixeln > 8 Abweichung (Einzelpixel-Rundung) —
+  Szenen identisch. Block 29 (voidcaller) Reihe 3 leer = bekannter cell96-Erbfehler,
+  kein Kompressions-Defekt.
+
+**Endtabelle**
+
+| K | Kriterium | Beleg | Urteil |
+|---|---|---|---|
+| K1 | Bedarfsrechnung + STOPP-Regel | Band-Lesart: Bedarf ≤ 58 Zellpixel vs. CELL 96; KEINE Auflösungserhöhung; Empfehlung Kompression (oben) | ✅ ERFÜLLT |
+| K1b | Capability-Probe (iGPU, Renderer-String) | ASTC real: Funktionsupload NO_ERROR, S3TC-Kontrolle ok, MDN/ES-3.2-Zweitquelle; JSON + PNG in Evidence | ✅ ERFÜLLT |
+| K2 | Bake + Loader, qualitätsneutral | KTX2+Manifest committed; art-director PASS 5/5; Capability-Gate + Stale-Checksumme; Fallback RGBA8 voll funktionsfähig | ✅ ERFÜLLT |
+| K3 | Vorher/Nachher | 28,31 MB → **7,08 MB (−75,0 %)**, Texturen 30/30, JS-Frame ~1,1 ms, 0 JS-Fehler, iGPU-Beleg RPL-S; probe-vorher/nachher.json pass:true | ✅ ERFÜLLT |
+| K4 | Pins/Tests, Suite grün, .lane-done | 10 neue Pins, Suite 3736/3736 grün (350 Dateien), tsc rc=0, build rc=0; diese Doku + .lane-done | ✅ ERFÜLLT |
+
+**Offene Punkte / Hebel fürs Nachziehen (keine Lane-Arbeit):**
+- 6×6 (−88,9 %, 3,15 MB) scheiterte am Qualitäts-Gate (PSNR 39,8 dB, 2,1 % Pixel > 8,
+  Antialiasing der Humanoid-Sheets) — falls der VRAM-Budget-Termin später schärfer wird:
+  erste Hebel sind Rezept-Blöcke 6×6 + Humanoid-Blöcke 4×4 (mischblockig), oder
+  Humanoid-Sheets mit Palette-Snapping (fremde Lane: Assets).
+- Manifest-Checksumme schützt gegen Rezept-/Sheet-Drift (Re-Bake per
+  `node scripts/m11-atlas-ktx2-bake.mjs`, astcenc-Ort: env `ASTCENC` oder
+  `~/tmp/m11-render3d-atlas-compress/package/bin/astcenc-avx2`).
+- Geräte-Gegenprobe (TCL/Android) steht aus — ASTC ist dort ES-3.2-Kern; der
+  iGPU-Beleg (RPL-S) gilt als Pfad-Realität bis dahin.
+
+Belege-Zusammenfassung (außerhalb git, überlebt Worktree-Abbau):
+`~/games/.evidence/m11-render3d-atlas-compress/` — capability-probe-k1b.json,
+capability-k1b.png, ktx2-bake-report.json, probe-vorher.json, probe-nachher.json,
+zelltruth-astc-block0..29.png; Screenshots der Probe-Läufe:
+`~/games/.evidence/m11-atlas-vram-perfcheck/atlas-2304-simbind-{vorher,nachher}.png`.

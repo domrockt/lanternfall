@@ -1,0 +1,17 @@
+Lane m11-render3d-atlas-compress — Atlas-VRAM neu rechnen + KTX2/ASTC-Kompression
+
+Ergebnis: K1 (Bedarfsrechnung, ZIELBILD-Bänder @1280×720): CELL 96 erfüllt alle
+Band-Bedarfe (≤ 58 Zellpixel Bedarf vs. 96 px Zelle, Standard-Gegner 6–8 % Band
+exakt getroffen) — STOPP-Regel greift: KEINE Auflösungserhöhung. K1b: ASTC ist
+auf dem iGPU-Belegweg REAL verfügbar (Funktions-Upload NO_ERROR, RPL-S,
+S3TC-Kontrolle; Android: ES-3.2-Kern). K2: ASTC-4×4-Bake (astcenc 4.3.1,
+Mip-Kette 12 Level, Qualitäts-Gate 6×6 vs 4×4 → 4×4, PSNR 47,05 dB Level 0) als
+public/v2/enemies/atlas-combined.ktx2 + Manifest mit FNV-Checksumme (Stale-
+Schutz); Loader in src/render3d/sprites.ts (Capability-Gate, Fallback RGBA8,
+?noastc=1). art-director: PASS 5/5 (qualitätsneutral, Block 0–29). K3:
+Atlas-VRAM 28,31 MB → 7,08 MB (−75,0 %), Texturen 30/30, 0 JS-Fehler, JS/Frame
+unverändert, Belege ~/games/.evidence/m11-render3d-atlas-compress/. K4: 10
+neue Pins, Suite 3736/3736 grün, tsc/build rc=0. Grenze (b) (Atlas ≤ 2048²)
+formal +12,5 %, funktional kompensiert (Atlas-PREIS unter 2048²-RGBA).
+Offen: 6×6 (−88,9 %) an Gate gescheitert (Antialiasing Humanoid-Sheets);
+Geräte-Gegenprobe TCL/Android steht aus.
