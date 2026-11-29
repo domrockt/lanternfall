@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15988,
+  "next": 15992,
   "cards": [
     {
       "id": 1,
@@ -23684,6 +23684,101 @@
       "notes": [],
       "created": "2026-11-29T00:13:30Z",
       "updated": "2026-11-29T00:13:30Z"
+    },
+    {
+      "id": 15988,
+      "title": "m11-render3d-res-query #15892 K1: Query-Param ?res=native|75|50 in main.ts",
+      "description": "src/render3d/main.ts: Query-Param ?res=native|75|50 mappt auf dieselben Puffergrößen wie __lf3d.setResolution (native=2560×1600, 75=1920×1200, 50=1280×800); Default ohne Param = native. Unbekannter Wert → native + Warnung. Keine Änderung an sprites.ts/sonstigem Verhalten. AK: npx tsc --noEmit rc=0, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:04:49Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-res-query: K1 gestartet — Query-Param ?res=native|75|50 in src/render3d/main.ts"
+        },
+        {
+          "at": "2026-11-29T00:05:48Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Commit 25d83952 (#15892) – ?res=native|75|50 mappt auf 2560×1600/1920×1200/1280×800, Default native, resStage im Hook. tsc rc=0. Verifikation der Puffer folgt im dist-Smoke von K2."
+        },
+        {
+          "at": "2026-11-29T00:16:07+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15892, Merge branch m11-render3d-res-query"
+        }
+      ],
+      "created": "2026-11-29T00:04:42Z",
+      "updated": "2026-11-29T00:05:48Z"
+    },
+    {
+      "id": 15989,
+      "title": "m11-render3d-res-query #15893 K2: LF_3D_PX-Transform entfernen + dist-Verifikation",
+      "description": "vite.config.ts: lf3dPxPlugin() entfernen (ersetzt durch Query-Param, Begründung in docs/lanes/m11-render3d-res-query.md). AK: npm run build rc=0; Phaser-Chunk-Hashes bytegleich vs. Vorher-Build; dist-Smoke: alle 3 Query-Werte schalten die Puffer (lowRes geprüft), 0 JS-Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:05:48Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Baseline-Build + Phaser-Chunk-Hashes, dann lf3dPxPlugin entfernen."
+        },
+        {
+          "at": "2026-11-29T00:10:39Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Commit 30b7b74d (#15893). lf3dPxPlugin entfernt; build rc=0, 2818 Tests grün; Phaser-Chunks bytegleich (14 bitgleich, Run/debug/index nur Stamp-normiert — k2-phaser-bitgleich.json); dist-Smoke 6/6 PASS, 0 JS-Fehler (k2-dist-smoke.json)."
+        },
+        {
+          "at": "2026-11-29T00:16:07+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15893, Merge branch m11-render3d-res-query"
+        }
+      ],
+      "created": "2026-11-29T00:04:42Z",
+      "updated": "2026-11-29T00:10:39Z"
+    },
+    {
+      "id": 15990,
+      "title": "m11-render3d-res-query #15894 K3: Beleg Lane-Doku (Tabelle + 3 Host-Shots)",
+      "description": "docs/lanes/m11-render3d-res-query.md: Tabelle Query-Wert → Buffergröße, 3 Host-Shots (Renderer-String mitschreiben), Belege nach ~/games/.evidence/m11-render3d-res-query/. Keine Geräte-Remessung (dieselben Puffer wie setResolution). AK: Doku committed, Shots existieren, Renderer-String ≠ SwiftShader.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:10:39Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: 3 Host-Shots je Stufe (Renderer-String im Bild) + Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T00:12:51Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: Commit a08aaa52 (#15894). Lane-Doku mit Tabelle + 3 Host-Shots (Renderer-String im Bild + JSON), Belege unter ~/games/.evidence/m11-render3d-res-query/."
+        },
+        {
+          "at": "2026-11-29T00:16:07+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15894, Merge branch m11-render3d-res-query"
+        }
+      ],
+      "created": "2026-11-29T00:04:42Z",
+      "updated": "2026-11-29T00:12:51Z"
+    },
+    {
+      "id": 15991,
+      "title": "m11-render3d-res-query #15895 K4: .lane-done",
+      "description": "Alle Karten committed, git status sauber (eigene Reste entfernt), .lane-done mit 5–10 Zeilen Zusammenfassung + Werten anlegen und committen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:12:51Z",
+          "by": "build",
+          "text": "todo → doing: K4: git status prüfen, .lane-done anlegen."
+        },
+        {
+          "at": "2026-11-29T00:16:07+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15991, Merge branch m11-render3d-res-query (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T00:04:42Z",
+      "updated": "2026-11-29T00:12:51Z"
     }
   ]
 }
