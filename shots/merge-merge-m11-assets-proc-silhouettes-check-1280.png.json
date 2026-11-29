@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5757/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-merge-m11-assets-proc-silhouettes-check-1280.png",
+  "gif": null,
+  "jsErrors": []
+}
