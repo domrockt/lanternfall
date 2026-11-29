@@ -1,0 +1,27 @@
+# Lane m11-render3d-powerups-popring — Zusammenfassung
+
+Offener Punkt aus docs/lanes/m11-render3d-powerups-bind.md geschlossen:
+„Pop-Ring ist ein Billboard (+z) — beim seitlichen Vorbeilauf dünner."
+
+- Root Cause: PowerupsLayer.render() setzte ALLE Instanzen (6 Powerup-Slots +
+  Pop-Ring) mit Identitäts-Quaternion → feste Plane-Normale +z. Vorher-Probe:
+  Ring bei 90°-Seitkamera 0 px (komplett unsichtbar, FrontSide-Cull), frontal
+  83 px — Seitenverhältnis 0 %.
+- Fix: render(..., camera?) — Instanz-Quaternion = Kamera-Quaternion
+  (Scratch faceQ, je Frame 1× kopiert, keine Allokation im Hot Path) für
+  Slots UND Pops (beide hatten denselben Defekt). Legacy ohne Kamera-Arg
+  bitgleich (14/14 Bestandstests).
+- Nachher: Seitenhöhe 83 px = 100 % der Frontalhöhe (Tor >= 80 %), Ring-Pixel
+  identisch (1067) frontal/seitlich; Renderer Mesa Intel(R) Graphics (RPL-S),
+  0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-powerups-popring/.
+- Tests: 9 eigene (tests/render3d-powerups-popring.test.ts: Orientierungs-
+  Invariante |dot| >= 0.999 für 3 Kamerawinkel, Bestands-Pins) + 14 Bestand;
+  npm test 3791/3791 grün, npm run build rc=0.
+- art-director: PASS ≈ 4,5/5 (Winkel-Gleichheit 5, Lesbarkeit 5); alle 3
+  nicht-blockierenden Nachbesserungen umgesetzt (Probe-Rahmen, 2 Kommentare).
+- 4 Karten (#20391–#20394), je ein Commit: 935215b2, c8e34b80, 9a84d4b2,
+  84ffc067. Nur eigene Dateien; Abnahme-Shots:
+  shots/abnahme/m11-powerups-popring-{frontal,seitlich}.png.
+- Folgebedarf (fremde Claims, dokumentiert in der Lane-Doku): pickups.ts hat
+  denselben Defekt-Typ; main.ts sollte beim PowerupsLayer-Wiring render
+  (..., camera) übergeben.
