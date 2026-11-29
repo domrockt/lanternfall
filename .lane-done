@@ -1,0 +1,25 @@
+m11-render3d-kamera-zielbild — Lane abgeschlossen (2026-11-29, Fortsetzung Versuch 2)
+
+K1 Baseline (3d75b463): Probe scripts/m11-kamera-zielbild-probe.mjs misst IST-Pixelgrößen
+   (960x540 + 1280x720), ZIELBILD-Referenz nachgemessen. Kamera-Mess-Hook __lf3d.kamera.
+K2 Hebel (89932aea): exakt EINE Änderung in src/render3d/main.ts — CAM_SETUP.game dist 14 → 25.
+   Texel-Snap/tilt/fov unangetastet. Sichtfeld 14,0 → 19,71 m (Band 18-22 ✓).
+K3 Verifikation (018ad80f + 5f3ce366): gepinnte Bänder als tests/render3d-kamera-zielbild.test.ts
+   (9/9 grün, tsc rc=0), zeilenweiser Bandvergleich shots/m11-kamera-zielbild-ist-baender.json,
+   Kontaktbogen shots/abnahme/m11-kamera-zielbild-kontaktbogen.png. Kontrolleur reviewer: PASS.
+K4 Doku (dieser Commit): docs/lanes/m11-render3d-kamera-zielbild.md mit Vorher/Nachher + Befunden.
+
+Messwerte (dist 25, Renderer Mesa Intel RPL-S, swiftShader=false, 0 JS-Fehler):
+- Sichtfeld 19,71 m ✓ (18-22)
+- klein ≥ 4 %: bog_rat 4,29 % ✓, wisp 5,73 % ✓
+- Gegner 6-8 %: Klassen 1,05-1,3 m → 6,38-7,90 % ✓
+- Held 8-10 %: rechnerisch 8,2-8,5 % ✓ (direkte Messung erst nach Hero-Bindung, requests.md)
+- Boss 15-25 %: 3-m-Bosse 18,23 % ✓, bell_golem 15,19 % ✓ (knapp)
+
+ABBRUCHKRITERIUM (Briefing-Z.17) ausgelöst, 2 Bänder nicht mit EINEM Hebel erreichbar — Dom-Entscheid
+in /home/ai/games/.dispatch/requests.md (~11:45Z), nicht eigenmächtig entschieden:
+1) moor_queen 1,75 m → 10,72 %; 15 % bräuchte dist ≤ 17,7 (kollidiert mit Sichtfeld ≥ 22,8).
+   Alternative: Welthöhe ≥ 2,44 m oder Boss-Band staffeln.
+2) Gegner-Klassen > 1,3 m → 8,2-9,7 %; 8 % bräuchte dist ≥ 26,6-30,9 (Sichtfeld 21-24,4 m).
+Offene Fremd-Punkte: simSource-Klassen-Bug (Bedarf 1, von m11-render3d-billboard-scale-fix bestätigt),
+Hero-Bindung offen (Bedarf 2), Atlas-CELL-Folgekarte unberührt.
