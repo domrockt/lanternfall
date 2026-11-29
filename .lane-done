@@ -1,0 +1,22 @@
+Lane m11-render3d-boss-hoehen — fertig (K1–K5, Karten #20299–#20303).
+
+Entscheidungsgrundlage: Claude 2026-11-29 12:15Z (Fragen an Dom.md, "Dora: Zielbild-Bänder") —
+Bosse 2,4–3,0 m Welthöhe (moor_queen ≥ 2,44), Bänder anderer Klassen proportional
+6–8 % × heightM/1,1, Kamera unangetastet (dist 25, Sichtfeld 19,71 m).
+
+- K1 (#20299, 60d5d4f4): Ist-Messung aller 6 Bosse, Probe rc=0, moor_queen 1,75 m = 10,72 % (Band-Verletzung belegt).
+  Beleg: ~/games/.evidence/m11-render3d-boss-hoehen/ist.json
+- K2 (#20300, 4de3060c): WORLD_HEIGHT_M → moor_queen 2,6 / bell_golem 2,7 / coven 2,8 / pale_shepherd 2,9 /
+  bone_lord+hollow_king 3,0 m. Mesh + Kontaktschatten (0,55 × heightM) folgen automatisch, plausibel.
+- K3 (#20301, 40123be0): Test: Boss-Band 15–25 % je Boss + Welt-Korridor; Nicht-Boss-Bänder proportional
+  6–8 % × heightM/1,1 (voidcaller/lich/abom/golem > 8 % gewollt); Grenzänderungen mit Entscheidungsbeleg im
+  Testkommentar — kein stiller Fix.
+- K4 (#20302, 11c5b795): Atlas-Zelle 96 px vs Boss-Quads ~97–138 px im 1280x720-Framebuffer = 1,0–1,4× —
+  ausreichend bei 720p; Bedarf >720p (forge 128 px/8×8) in ~/games/.dispatch/requests.md. atlas-compress nicht beansprucht.
+- K5 (#20303): docs/lanes/m11-render3d-boss-hoehen.md (Messwerte + Belege).
+
+Abnahme (messbar): npx tsc --noEmit rc=0; npm test 354 Dateien / 3773 Tests grün (rc=0);
+Probe rc=0, 0 JS-Fehler, Renderer Mesa Intel(R) Graphics (RPL-S) (kein SwiftShader);
+alle 6 Bosse ≥ 15 % Bildhöhe bei dist ~25 und Welthöhe in 2,4–3,0 m
+(Beleg ~/games/.evidence/m11-render3d-boss-hoehen/soll.json: 15,32–19,14 %);
+main.ts/hero.ts/chest.ts nicht angefasst. Kontrolleure: reviewer + test-auditor PASS (Notiz auf den Karten).

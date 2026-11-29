@@ -123,3 +123,17 @@ fremd und wurde NICHT beansprucht).
   nicht WORLD_HEIGHT_M/CELL_PX — Verhalten via bestehende Tests mitgeprüft, grün).
 
 Offene Punkte: K4-Bedarf (Atlas-Zelle > 720p) liegt bei Dora (requests.md).
+
+## Kontrolleure (2026-11-29, vor K5-Commit)
+
+- **test-auditor: PASS** — tsc rc=0; Zielbild-Tests 9/9 (Boss-Band je Boss +
+  Korridor, proportionale Bänder, Regressions-Wächter); Presenz/Stage/V2/Bind
+  41/41 (Mesh-Scale = worldHeightM gepinnt); keine .skip/.only; geänderte
+  WORLD_HEIGHT_M direkt abgedeckt, Mesh/Schatten folgen gepinnt.
+- **reviewer: PASS** — Diff-Scope nur bosses.ts/test/probe/lane-doc/board.json
+  (main.ts/hero.ts/chest.ts/src/data unangetasst); Werte im Korridor,
+  Entscheidungsbeleg im Kommentar; Probe nur Lese-/Messpfad; Kamera-Hebel
+  unverändert gepinnt. Hinweis: `separation-crowd.test.ts` flaky unter Last
+  (einzeln 13/13 grün, Lane toucht keine Sim-/Separation-Dateien — unrelated).
+  Nit (nicht blockierend): Kommentar-Messwert coven (15,71 % gemessen) vs.
+  Modellwert ~17,0 % weichen per CAL-Kalibration ab — Test selbst konsistent.
