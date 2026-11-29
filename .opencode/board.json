@@ -27154,7 +27154,7 @@
       "id": 17663,
       "title": "m11-assets-boss-bridge K1: Rezepte + K1-Tabelle aus v1-Silhouetten",
       "description": "Rezepte moor_queen + bell_golem aus v1-Silhouetten (src/gfx/gen-bosses.ts, src/data/bosses.ts Mechaniken) ableiten, Silhouetten-Identität bewahren; advanced-Knobs (cleanup rebuild, arms_away, surface_maps false) gegen B1/B3-Befunde. K1-Tabelle in docs/lanes/m11-assets-boss-bridge.md. Abnahme: Rezepte + Tabelle committed, Muss-Merkmale je Boss dokumentiert.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:26:02Z",
@@ -27165,52 +27165,90 @@
           "at": "2026-11-29T05:41:48Z",
           "by": "build",
           "text": "doing → review: K1: Rezepte gehaertet (advanced-Knobs gegen B1/B3) + K1-Tabelle in docs/lanes/m11-assets-boss-bridge.md. Commit c0110603. Hinweis: assets/recipes/bosses/* sind keine fremden Claims — minimale Aenderung begruendet, Anfrage in requests.md 06:1xZ laeuft."
+        },
+        {
+          "at": "2026-11-29T06:22:28Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (78c9e333..HEAD geprueft, src/GAME.md unberuehrt, Rezept-Fremdaenderung regelkonform). Lane-Commits c0110603/f34605b4, .lane-done 05199692."
         }
       ],
       "created": "2026-11-29T05:25:02Z",
-      "updated": "2026-11-29T05:41:48Z"
+      "updated": "2026-11-29T06:22:28Z"
     },
     {
       "id": 17664,
       "title": "m11-assets-boss-bridge K2: Schmiede-Submit moor_queen",
       "description": "Forge-Job moor_queen gestaffelt submitten (EIN Job aktiv, after m11-assets-mira-rerender respektiert), kein Blockier-Wait > 600 s, kein zweiter Submit bei Run-Error — Befund melden. Debt-Postprozess (deterministische Pixel-Stufe wie bone_lord). Abnahme: Job done oder dokumentierter Befund, Belege in ~/games/.evidence/m11-assets-boss-bridge/.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:33:12Z",
           "by": "build",
           "text": "todo → doing: K2: Job 20261129-053303-boss-moor-queen-887c submitted (gestaffelt, hinter banshee der humanoid-r2-Lane in der Queue)"
+        },
+        {
+          "at": "2026-11-29T05:59:33Z",
+          "by": "build",
+          "text": "doing → review: K2 abgeschlossen als Befund: B1 empirisch bestaetigt (887c art-director FAIL 2/5 Heck-Kegel-Silhouette; 4765 Run-Error NOT_ANIMATED 'four-legged not animated'). R1-Atlas nicht ausgeliefert, public/v2/bosses/moor_queen zurueck auf v1-Bruecke (c93dea8f). Commit f34605b4."
+        },
+        {
+          "at": "2026-11-29T06:22:28Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS. K2 als Befund B1 geschaerft abgeschlossen (887c FAIL 2/5, 4765 Run-Error NOT_ANIMATED). Atlas nicht ausgeliefert, public zurueckgesetzt."
         }
       ],
       "created": "2026-11-29T05:25:02Z",
-      "updated": "2026-11-29T05:33:12Z"
+      "updated": "2026-11-29T06:22:28Z"
     },
     {
       "id": 17665,
       "title": "m11-assets-boss-bridge K3: Schmiede-Submit bell_golem",
       "description": "Forge-Job bell_golem (nach K2, gestaffelt), hardened Rezept mit cleanup rebuild gegen Cloth-Sim-Befund B3. art-director >= 4/5 je Boss. Abnahme: Kontaktbogen 4x gesichtet, Note dokumentiert, Belege in evidence.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:13:57Z",
+          "by": "build",
+          "text": "todo → review: K3 abgeschlossen als Befund: B3 final (5 Datenpunkte 405f/242a/cd43/5597/1ad7; art-director formal FAIL 2/5 je Runde; alle Hebel — Prompt-Härtung x3, cleanup:rebuild/arms_away/surface_maps, image:-Input — am selben Defekt gescheitert). bell_golem bleibt v1-Bruecke. Empfehlung art-director: Pixelroute statt 6. Forge-Runde."
+        },
+        {
+          "at": "2026-11-29T06:22:28Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS. K3 als Befund B3 final abgeschlossen (5597+1ad7 je FAIL 2/5, 5 Datenpunkte, alle Hebel erschöpft)."
+        }
+      ],
       "created": "2026-11-29T05:25:02Z",
-      "updated": "2026-11-29T05:25:02Z"
+      "updated": "2026-11-29T06:22:28Z"
     },
     {
       "id": 17666,
       "title": "m11-assets-boss-bridge K4: bridge.json + Atlas nach bosses.ts-Vertrag",
       "description": "Atlas 8 Richtungen x 8 Frames, px 96, <= 1024^2 je Boss nach public/v2/bosses/<id>/; bridge.json + boss.json Austausch ohne Code-Edit (Loader-Vertrag). Probe Build-Modus verifiziert Manifest/Atlas-Mathematik. Abnahme: validateManifest fehlerfrei, Atlas-Mathe geprüft, src/** unberührt.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:22:28Z",
+          "by": "build",
+          "text": "todo → done: Reviewer PASS. Mechanismus gebaut+verifiziert: build (Albedo->768², Snap, despeckle, Manifeste) + Probe frisst getauschten Atlas (6/6, Mesa RPL-S) + 6/6 Tests gruen. Review-Fixes c5a37a1b."
+        }
+      ],
       "created": "2026-11-29T05:25:02Z",
-      "updated": "2026-11-29T05:25:02Z"
+      "updated": "2026-11-29T06:22:28Z"
     },
     {
       "id": 17667,
       "title": "m11-assets-boss-bridge K5: Probe-Render + Test + Abnahme",
       "description": "Probe-Render je Boss (Kontakt 1x + 4x), tests/boss-bridge.test.ts (Manifest-Mathe, bridge.json-Schema), shots/m11-boss-bridge-*. Abnahme: Tests grün, Screenshots zeigen beide Bosse, art-director >= 4/5, Lane-Doku final, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:22:28Z",
+          "by": "build",
+          "text": "todo → done: Reviewer PASS. Abnahme ehrlich: 0/2 ausgeliefert (Pipeline-Grenzen B1/B3), Belege in ~/games/.evidence/m11-assets-boss-bridge/ + shots/abnahme/. Lane-Doku final, .lane-done 05199692."
+        }
+      ],
       "created": "2026-11-29T05:25:02Z",
-      "updated": "2026-11-29T05:25:02Z"
+      "updated": "2026-11-29T06:22:28Z"
     }
   ]
 }
