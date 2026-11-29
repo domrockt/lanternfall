@@ -75,7 +75,7 @@ Sache der Geräteläufe (Android-Proxy/Telemetrie), nicht dieser Lane.
 
 ## Ergebnisse K2/K3/K4
 
-### K2 (#18738) — Blink-Boden 0.45 + wärmere AUS-Tönung + sRGB-Intensität (Commit <k2sha>)
+### K2 (#18738) — Blink-Boden 0.45 + wärmere AUS-Tönung + sRGB-Intensität (Commit e3f65f0c)
 
 Änderungen nur in `src/render3d/details.ts` (Details-Ebene, kein lights.ts-Eingriff):
 
@@ -106,6 +106,49 @@ im selben Lauf unverändert (p95 0.1–0.2 ms, 7 Draw-Calls, Heap 31.57 MB).
 Test-Pins: `tests/render3d-glow-punktlicht.test.ts` (5 Tests — floor im Source,
 fireflyGlow-Bereich/Determinismus/Stetigkeit, Tönungs-Endpunkte + Monotonie,
 Regalstand 15 Tiere/bitgleiche Platzierung).
+
+### K3 (#18739) — ≤ 4 echte Punktlichter (Commit baa7b005 + Nachtrag)
+
+**Umsetzung** (lights.ts + reine Funktionen in details.ts; main.ts unberührt):
+
+- `FIREFLY_LIGHT_COUNT = 4` (Briefing-Deckel), Auswahl-Radius 16 m um den Spieler
+  (`FIREFLY_LIGHT_SELECT_RADIUS` — kein Welt-Licht), Licht-Reichweite 7 m,
+  Farbe amber (PAL 20), kein Schatten (§10). 4 PointLights im Rig vorallokiert;
+  außerhalb der Auswahl: Intensität 0.
+- **Determinismus:** Position = Tier-Basis + `fireflyDrift(t, Phase)`, Intensität
+  = `fireflyGlow(t, Phase)` — reine Funktionen aus t + Welt-Hash, derselbe
+  Formel-Spiegel wie im GLOW_VERT (Test pinnt die Shader-Literale). Kein
+  Live-Clock, 0 Allokationen im Frame (Auswahl schreibt in vorallokierten Puffer).
+- **Streuung auf Boden/Umgebung:** eigene Shader-Patch-Stufe in lights.ts
+  (`patchFireflyReaction`, Muster #18368): dockt IMMER an den letzten
+  `void main()` an (komponiert Laterne → Glühwürmchen → orig in beliebiger
+  Reihenfolge), Verify „genau 1 main" sonst Rollback + dauerhaft überspringen.
+  Term: Aufhellung +0.7·f × Warm-Tint + additiver Rest 0.12·f (f = Σ Intensität
+  × linearer Falloff, gedeckelt 1) — bei f = 0 bitgleiches Material.
+  Terrain/Wasser/Boden-Detail reagieren so auf die Lichter; GLB-Requisiten
+  direkt über die echten PointLights.
+- **Bug aus dem Refactor (durch die Probe aufgedeckt, behoben):** `fireflyBaseY`
+  hatte Boden + Schwebehöhe zusammen in iPos.y geschrieben, während GLOW_VERT
+  zusätzlich iMeta.x (Schwebehöhe) addiert → Sprites ~1 m zu hoch, Projektion
+  daneben. Jetzt `fireflyGroundY` + `fireflyHover` getrennt (eine Definition je
+  Formel, genutzt von buildGlowData UND lights.ts).
+
+**Nachweis Ufer-Still** (`glow-punktlicht-k3d.json`, RPL-S iGPU, flock):
+
+| Metrik | vorher (K1) | nachher (K3) |
+|---|---|---|
+| Lesbare Tiere Ufer-Still (t=7.25) | 1 | **3** (Kern 88–145 vs Ring 29–46) |
+| Lesbar min über 5 t (6.0–7.5 s) | 1 | 2–3 (Einbrüche = Schilf-Verdeckung des R1-Drifts, core < Ring) |
+| Aktive Punktlichter am Ufer-Still | 0 | **4** (Positionen/Intensitäten im JSON; Deckel eingehalten) |
+| Streulicht auf Boden | — | sichtbar (Kontakt-Shot vor/nach, s. Abnahme K4) |
+| Determinismus (2× frameAt) | bitgleich | bitgleich |
+
+Probe-Lauf-Geschichte (ehrlich): k3 = Doppel-Hover-Bug (0 lesbar, Projektion
+daneben) → Fix; k3b/c = funktional korrekt; k3d = endgültiger Beleg (Snapshot
+des Licht-Zustands am Ufer-Still statt am Nah-Endzustand; Ursache war ein
+doppelter JSON-Key im Probe-Return, Mess-Skript-Logik unverändert).
+Test-Pins: 11 Tests in tests/render3d-glow-punktlicht.test.ts (Deckel/Auswahl/
+Determinismus, Patch-Verify/Rollback, Drift-Spiegel, Höhen-Trennung).
 
 ## Offene Punkte
 

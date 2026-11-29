@@ -232,6 +232,11 @@ window.__probeRun = async () => {
   shootUfer();
   frameAt(7.25);
   const uferUrl = glCanvas.toDataURL("image/png");
+  // Licht-Snapshot AM UFER-STILL (nach frameAt — die Lichter folgen dem Fokus)
+  const uferLightInfo = lights.fireflyLightInfo
+    ? lights.fireflyLightInfo.map((l) => ({ ...l }))
+    : null;
+  const uferLightActive = lights.fireflyActiveCount ?? null;
   const uferRead = await fireflyReadability(7.25);
 
   // --- Ablesbarkeit über 5 Festzeit-Punkte (Minimum zählt, „gleichzeitig“) ---
@@ -278,6 +283,8 @@ window.__probeRun = async () => {
 
   return {
     shots: { nah: nahUrl, ufer: uferUrl },
+    fireflyLightInfo: uferLightInfo,
+    fireflyActiveCount: uferLightActive,
     readable: { ufer725: uferRead, series: readSeries, minReadableUfer: Math.min(...readSeries.map((r) => r.per.filter((p) => p.readable).length)) },
     counts: details.countsByKind,
     total: details.count,
@@ -285,7 +292,6 @@ window.__probeRun = async () => {
     frame: { n: times.length, p50: q(0.5), p95: q(0.95), mean: +mean.toFixed(3), max: +times[times.length - 1].toFixed(3) },
     drawCalls: { calls: lastCalls, triangles: lastTris },
     heapMB,
-    fireflyLightInfo: lights.fireflyLightInfo ?? null,
     determinism: { nah: detNahA === detNahB, ufer: detUferA === detUferB, method: "2× frameAt(7.25) je Kamera, PNG-DataURL-Vergleich" },
     rendererString: (() => {
       const gl = renderer.getContext();
@@ -355,6 +361,7 @@ try {
   result.drawCalls = probe.drawCalls;
   result.heapMB = probe.heapMB;
   result.fireflyLightInfo = probe.fireflyLightInfo;
+  result.fireflyActiveCount = probe.fireflyActiveCount;
   result.determinism = probe.determinism;
   result.anchor = probe.anchor;
   result.mushPos = probe.mushPos;
