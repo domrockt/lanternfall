@@ -20,7 +20,7 @@
  * Gerätemessung liegt bei m11-proto-device.
  */
 import * as THREE from "three";
-import { createMockSource, type SimSource } from "./mockSim";
+import { debugCreateMockSource, type SimSource } from "./mockSim";
 import { createSimBindSource, SimBindSource } from "./simSource";
 import { FxLayer } from "./fx";
 import { SimEventsBridge } from "./simEventsBridge";
@@ -229,16 +229,30 @@ export function createRenderer(options: RendererOptions = {}): void {
   window.addEventListener("resize", resize);
   resize();
 
-  // Quelle (K2): injizierte SimSource ODER Mock-Fallback. Bei Injektion treibt
-  // die Quelle Spieler UND Gegner selbst (echter Takt aus der Sim-Kette) — die
-  // Sicht-Hooks (walk/pose) sind Mock-Fallback-Verhalten und greifen dann nicht.
+  // Quelle (K2): injizierte SimSource. K1 (m11-render3d-mocksim-entry-fallback):
+  // KEIN stiller Mock-Fallback mehr — ohne Injektion läuft der Entry nur noch
+  // mit ausdrücklichem Debug-Flag (?mock=1) auf debugCreateMockSource; sonst
+  // wird der Start VERWEIGERT (harter throw). Der Mock darf nicht mehr still
+  // wie eine echte Quelle durchgehen. Bei Injektion treibt die Quelle Spieler
+  // UND Gegner selbst (echter Takt aus der Sim-Kette) — die Sicht-Hooks
+  // (walk/pose) sind Mock-Debug-Verhalten und greifen dann nicht.
   const injected = options.simSource ?? null;
-  const source: SimSource = injected ?? createMockSource();
+  const mockDebug = q.get("mock") === "1";
+  if (!injected && !mockDebug) {
+    throw new Error(
+      "[lf3d] Keine SimSource: Entry verweigert den Start — ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
+    );
+  }
+  const source: SimSource = injected ?? debugCreateMockSource();
   const sim = source.view;
+  const isMockSource = source.kind === "mock";
   // K1 (Lane m11-render3d-main-bossmirror-live): Bind-Referenz VOR der HUD-
   // Zustandsquelle (war unten beim FX-Ring) — der Live-Pfad liest den
   // BossMirror je Frame, deshalb muss die Referenz hier bereitstehen.
-  const bindSource = injected !== null ? (injected as SimBindSource) : null;
+  // K1 (mocksim-entry-fallback): Bindung nur für die ECHTE Quelle (kind=sim) —
+  // ein Debug-Mock hat keinen BossMirror und bleibt beim Demo-HUD-Zustand
+  // (bitgleich zum alten Fallback-Verhalten).
+  const bindSource = injected !== null && !isMockSource ? (injected as SimBindSource) : null;
   // Zustandsquelle (Seam, K1): MIT echter Sim-Bindung liest das HUD die Boss-
   // Banner-Felder je Frame aus dem BossMirror (liveBossBannerFields, K2) —
   // Name/HP/Countdown sind dann echte Sim-Werte, NICHT Demo-Daten. OHNE
@@ -251,8 +265,9 @@ export function createRenderer(options: RendererOptions = {}): void {
         ...liveBossBannerFields(bindSource.bossView, sim.time),
       })
     : () => demoHudCoreState(sim.time);
-  if (!injected) {
-    // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)).
+  if (isMockSource) {
+    // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)) —
+    // bitgleich zum alten stille-Fallback-Verhalten, nur noch im ?mock=1-Debug.
     sim.playerX = anchor.x;
     sim.playerZ = anchor.z;
     for (let i = 0; i < sim.count; i++) {
@@ -260,7 +275,10 @@ export function createRenderer(options: RendererOptions = {}): void {
       sim.z[i] += anchor.z;
     }
   }
-  const props = new PropFieldGltf(injected ? sim.playerX : anchor.x, injected ? sim.playerZ : anchor.z);
+  const props = new PropFieldGltf(
+    injected !== null && !isMockSource ? sim.playerX : anchor.x,
+    injected !== null && !isMockSource ? sim.playerZ : anchor.z,
+  );
   scene.add(props.group);
   const billboards = new BillboardLayer(sim, scene);
 
@@ -724,6 +742,17 @@ export function createRenderer(options: RendererOptions = {}): void {
 // Verkabelungs-Helfer (liveBossBannerFields) direkt importierbar sind. Im
 // Browser ist das Verhalten bitgleich zum bisherigen Auto-Boot.
 if (typeof window !== "undefined") {
-  const simBind = new URLSearchParams(location.search).get("sim") === "bind";
+  // K1 (m11-render3d-mocksim-entry-fallback): Boot verweigert den Start ohne
+  // ausdrückliche Quelle — ?sim=bind (echte Sim-Kette, Seed 90210) oder
+  // ?mock=1 (Debug-Mock, erzeugt im Quellen-Gate von createRenderer).
+  // Kein stiller Auto-Boot auf dem Mock mehr.
+  const q = new URLSearchParams(location.search);
+  const simBind = q.get("sim") === "bind";
+  const mockDebug = q.get("mock") === "1";
+  if (!simBind && !mockDebug) {
+    throw new Error(
+      "[lf3d] Keine Quelle beim Boot: ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
+    );
+  }
   createRenderer(simBind ? { simSource: createSimBindSource() } : {});
 }
