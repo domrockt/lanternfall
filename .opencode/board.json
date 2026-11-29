@@ -27884,27 +27884,38 @@
       "id": 18152,
       "title": "m11-assets-proc-silhouettes K1: Wolf-Rezept Front/Back-Beinzuordnung korrigieren",
       "description": "Abnahme: assets/recipes/enemies/wolf-prop.json — 4-Bein-Zyklus Front/Back-Beinzuordnung korrigiert (Front-Beine an klarer Front-Position, Hind-Beine hinten, Pivots synchron), Phasenversatz der Beinwinkel je Frame sauber/dokumentiert; Rezept-Schema-Test läuft grün. Beleg: Rezept-Diff + Probe/Render der Lane.",
-      "column": "doing",
+      "column": "review",
       "assignee": "asset-smith",
       "notes": [
         {
           "at": "2026-11-29T06:57:46Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Wolf-Rezept Front/Back-Beine (Befund art-director Runde 1, m11-render3d-billboard-atlas)"
+        },
+        {
+          "at": "2026-11-29T07:01:09Z",
+          "by": "build",
+          "text": "doing → review: K1 committed be426d34: wolf-prop.json Front-Beine z 0.30 (Korpus-Frontkante 0.32), Hint-Beine z -0.32 (Rueckkante -0.36), Pivots exakt synchron (Bake-Match kindOf x/z), Phasen-Doku (Diagonal-Paare, Reihe 3 = gespiegelte Reihe 1). Geprüft: tests/wolf-proc.test.ts 6/6, tsc, build, Suite 3306 (1 bekannter sim-parity-Flake, Retry gruen)."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T06:57:46Z"
+      "updated": "2026-11-29T07:01:09Z"
     },
     {
       "id": 18153,
       "title": "m11-assets-proc-silhouettes K2: Slime-Rezept Blob-Lesbarkeit (Schmiede-Prompt ohne Panel-Rahmen)",
       "description": "Abnahme: assets/recipes/enemies/slime-prop.json — Schmiede-Prompt (description) so gefasst, dass der Render ein runder Blob mit gestufter Kuppel wird und kein gerahmtes Paneel entsteht (Befund-Wording aus m11-render3d-billboard-atlas art-director Runde 1). Keine Code-Änderung, nur Rezept-JSON.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T07:01:51Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Slime-Schmiede-Prompt ohne Panel-Rahmen"
+        }
+      ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T06:57:44Z"
+      "updated": "2026-11-29T07:01:51Z"
     },
     {
       "id": 18154,
