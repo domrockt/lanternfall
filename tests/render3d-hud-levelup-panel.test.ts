@@ -405,21 +405,25 @@ describe("render3d-hud-levelup-panel: Verkabelung an den echten Sim-Event-Ring (
   });
 
   it("main.ts-Rohtext: Quelle aus dem Feed, drain je Frame im Frame-Pfad", () => {
+    // K1 (m11-render3d-main-levelup-anschluss): Ownership-Anschluss — die
+    // Panel-Quelle liest die Besitz-Arrays aus der Build-SSOT des PowerupsLayer
+    // (ersetzt die leeren LEVELUP_BIND_*-Konstanten der Verkabelungs-Lane);
+    // der Drain läuft über den Fan-out (Layer zieht den Grant, Feed das Panel).
     expect(MAIN_SOURCE).toContain("const levelupFeed = new LevelupPanelFeed();");
     expect(MAIN_SOURCE).toContain(
-      "levelupFeed.fields(sim.time, LEVELUP_BIND_WEAPONS, LEVELUP_BIND_PASSIVES)",
+      "levelupFeed.fields(sim.time, powerupsLayer.build.weapons, powerupsLayer.build.passives)",
     );
-    expect(MAIN_SOURCE).toContain("bindSource?.events.drain(levelupFeed)");
+    expect(MAIN_SOURCE).toContain("bindSource?.events.drain(levelupFanout)");
   });
 
   it("main.ts-Rohtext: echtes Panel nur MIT Bindung — Demo-Fallback bleibt ?mock=1 vorbehalten", () => {
     // Gatter: setLevelupPanelSource nur im if (bindSource)-Zweig
     const gate = MAIN_SOURCE.indexOf("if (bindSource) {");
-    const wire = MAIN_SOURCE.indexOf("setLevelupPanelSource(() =>");
+    const wire = MAIN_SOURCE.indexOf("setLevelupPanelSource(() => {");
     expect(gate).toBeGreaterThan(0);
     expect(wire).toBeGreaterThan(gate);
     // Drain im Frame-Loop vor dem HUD-Update (Vertrag: kein Push während des Drains)
-    expect(MAIN_SOURCE.indexOf("bindSource?.events.drain(levelupFeed)"))
+    expect(MAIN_SOURCE.indexOf("bindSource?.events.drain(levelupFanout)"))
       .toBeLessThan(MAIN_SOURCE.indexOf("lastHudState = hudSource();"));
   });
 
