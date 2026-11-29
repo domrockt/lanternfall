@@ -138,6 +138,18 @@ export function eliteRimFadeOut(remainingS: number, ttlS: number = ELITE_RIM_TTL
   return remainingS / ttlS;
 }
 
+/** Sweepbare Parameter (Supervisor-Sweep: automatische Suche mit hartem Limit). */
+export interface EliteRimParams {
+  /** Silhouetten-Skalierung (Band-Breite je Seite). */
+  gain: number;
+  /** ADD-Intensität (Near-White/Clip-Hebel). */
+  intensity: number;
+  /** Alpha-Mindestwert der Silhouetten-Kopie. */
+  alphaMin: number;
+  /** 2-Stufen-Puls-Unterstufe. */
+  pulseMin: number;
+}
+
 /** Slot-Zustände (Uint8Array-Werte). */
 const SLOT_FREE = 0;
 const SLOT_ACTIVE = 1;
@@ -177,8 +189,10 @@ const SIL_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D uAtlas;
 uniform float uBlocks; // Blöcke pro Atlas-Kante
-uniform vec3 uColor;   // Elite-Akzentfarbe (PAL 19 flameBright, normalisiert)
+uniform vec3 uColor;   // Elite-Akzentfarbe (PAL 19 flameBright, LINEAR)
 uniform float uIntensity;
+uniform float uAlphaMin;
+uniform float uPulseMin;
 uniform float uTime;
 varying vec2 vUv;
 varying vec3 vData;
@@ -198,8 +212,10 @@ void main() {
   // Alpha-Mindestwert NUR für das Rim (0.15 statt Billboard-0.5): sub-pixel
   // Sprite-Texels haben pro Screen-Pixel teils <50 % Coverage — der Alpha-
   // Test würde die Kontur stückweise verwerfen (art-director-Diagnose R2a).
-  if (c.a < ${ELITE_RIM_ALPHA_MIN.toFixed(2)}) discard;
-  float pulse = mix(${ELITE_RIM_PULSE_MIN.toFixed(2)}, 1.0, step(0.5, fract(uTime * ${ELITE_RIM_PULSE_HZ.toFixed(2)})));
+  if (c.a < uAlphaMin) discard;
+  // Langsames 2-Stufen-Pulsieren (kein Flackern; uTime ist dt-akkumuliert →
+  // deterministisch bei fester dt-Folge):
+  float pulse = mix(uPulseMin, 1.0, step(0.5, fract(uTime * ${ELITE_RIM_PULSE_HZ.toFixed(2)})));
   // Alpha-Deckel + Clamp: Orange bleibt Orange, akkumuliert nicht nach Weiß.
   vec3 o = min(uColor * (vFade * uIntensity * pulse), vec3(1.0));
   gl_FragColor = vec4(o, 1.0);     // AdditiveBlending: Beitrag = o
@@ -298,6 +314,17 @@ export class EliteRimLayer {
   /** Puls-Zeit (dt-akkumuliert, deterministisch). */
   private time = 0;
 
+  /**
+   * Sweepbare Parameter (Supervisor-Sweep): werden je `update` in die Uniforms
+   * geschrieben — keine Shader-Recompile, Hot-Path allokationsfrei.
+   */
+  params: EliteRimParams = {
+    gain: ELITE_RIM_SIL_GAIN,
+    intensity: ELITE_RIM_INTENSITY,
+    alphaMin: ELITE_RIM_ALPHA_MIN,
+    pulseMin: ELITE_RIM_PULSE_MIN,
+  };
+
   private readonly core: EnemyCoreArrays;
   private readonly heightForType: (type: number) => number;
   private readonly frame: ArrayLike<number>;
@@ -346,6 +373,8 @@ export class EliteRimLayer {
     this.uniforms = {
       uColor: { value: new THREE.Vector3(color[0], color[1], color[2]) },
       uIntensity: { value: ELITE_RIM_INTENSITY },
+      uAlphaMin: { value: ELITE_RIM_ALPHA_MIN },
+      uPulseMin: { value: ELITE_RIM_PULSE_MIN },
       uTime: { value: 0 },
     };
 
@@ -362,12 +391,16 @@ export class EliteRimLayer {
         fragmentShader: SIL_FRAG,
         uniforms: this.uniforms,
         // OPAKE Liste (transparent:false): das Rim (renderOrder 1.5) liegt VOR
-        // den alpha-getesteten Billboards (renderOrder 2, Tiefe schreibend),
-        // die die Kopie überdecken → sichtbar bleibt der Rand um die Kontur.
-        // AdditiveBlending + depthWrite:false funktionieren auch opak (GL-State).
+        // den alpha-getesteten Billboards (renderOrder 2), die die Kopie
+        // überdecken → sichtbar bleibt der Rand um die Kontur.
+        // depthWrite TRUE (art-director-Diagnose R3): ohne Tiefen-Schreiben
+        // übermalen NACHSTEHENDE Nachbar-Billboards das Band (sie kommen erst
+        // später und haben gegen Terrain keine Hürde) → fragmentierte Streifen.
+        // Mit Tiefe winnen Nachbarn dahinter den Depth-Test nicht mehr; das
+        // EIGENE Sprite kommt trotzdem drüber (LEQUAL, koplanare Ebene).
         transparent: false,
         blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        depthWrite: true,
         depthTest: true,
       });
       this.mesh = new THREE.Mesh(this.geo, mat);
@@ -414,6 +447,10 @@ export class EliteRimLayer {
     // Puls-Zeit dt-akkumuliert (deterministisch, keine Wanduhr)
     this.time += dt;
     this.uniforms.uTime.value = this.time;
+    // Sweepbare Parameter → Uniforms (kein Recompile)
+    this.uniforms.uIntensity.value = this.params.intensity;
+    this.uniforms.uAlphaMin.value = this.params.alphaMin;
+    this.uniforms.uPulseMin.value = this.params.pulseMin;
     const count = core.count < cap ? core.count : cap;
     const flags = core.flags;
     const x = core.x;
@@ -479,7 +516,7 @@ export class EliteRimLayer {
       const wz = pxToM(y[i]);
       const h = this.heightForType(type[i]);
       const gy = heightNearest(wx, wz);
-      const size = this.silMode ? h * ELITE_RIM_SIL_GAIN : h * ELITE_RIM_SIZE_GAIN;
+      const size = this.silMode ? h * this.params.gain : h * ELITE_RIM_SIZE_GAIN;
       const o = k * 4;
       pos[o] = wx;
       pos[o + 1] = gy;

@@ -113,7 +113,48 @@ das Sprite überdeckt die Glow-Mitte, das Rim liegt nur um die Silhouette. Rims
 WERDEN von näheren Sprites verdeckt (tiefe-korrekt, opaque Liste) — im Crop teils
 verdeckt, im Volldbild klar erkennbar.
 
-**art-director-Sichtnotiz:** (folgt unten nach Subagent-Sichtprüfung, Ziel ≥ 4/5)
+**art-director-Sichtnotiz (3 Runden, Subagent):**
+
+| Runde | Urteil | Kernbefund | Umsetzung |
+|---|---|---|---|
+| R1 | FAIL 2/5 | weiche Glow-Wolken statt Band; Amber kollidiert mit gelben Augen; inkonsistente Intensität | → Silhouetten-Anbindung, Orange PAL 19, Deckel + Puls |
+| R2 | FAIL 2/5 | dunkles Braun (fehlendes 1/2.2-Encoding im Probe + sRGB-Farbe); Alpha-Test frisst sub-pixel Kontur; Crop trifft keine Elite | → LINEAR-Farbe + Post-Pipeline im Probe, Alpha-Min 0.15, Gain 1.15, Crop-Paar + Helfer |
+| R3 | FAIL 3/5 | Feature sichtbar (588 vs. 62 orange px, Chromatik klar von Augen getrennt, 5-8 Elites freisichtig), ABER: Band fragmentiert (nachstehende Nachbar-Billboards übermalen — Rim schrieb keine Tiefe), Crop-Beleg nichtig (96-px-Crop deckte nur ~0,5 m), ~5-7 der 13 verdeckt | → depthWrite:true (R3-Diagnose), Crop 280 px an projizierter Position; **3-FAIL-Regel erreicht — Stopp** |
+
+**Offene Punkte (für Folgelane/Dom-Entscheidung, dokumentiert statt 4. Handversuch):**
+
+1. Band-Closeness: in der Minuten-25-Dichte (1024 Gegner, dichtes Zentrum) wird das Band
+   physikalisch korrekt von Vordergrund-Sprites verdeckt; ein durchgehend geschlossener Saum
+   ist dort nur an freistehenden Elites erreichbar. Alternativen: (a) Screen-Space-Outline
+   (art-director R3 Alternative 3, 2D-Muster m10-elite-rim erlaubt das explizit),
+   (b) Elite-Zeichnung mit Verdeckungs-Ausnahme, (c) Akzeptanz „freisichtige Elites markiert".
+2. Verdeckungs-Realität ehrlich: 13 markiert, **6/13 freisichtig** (Sweep-Metrik
+   `visibleElites`, ≥ 25 orange px im Elite-Fenster; Helfer-Overlay `elite-rim-helper.png`
+   dokumentiert die Fundstellen).
+3. simSource-Markierung (K1-Lücke) — Bedarfsmeldung läuft; ohne sie meldet die Bind-Quelle
+   0 Elites.
+
+**Parameter-Sweep statt Hand-Tuning (Supervisor-Vorgabe, hartes Limit 20):**
+
+Die Rim-Parameter sind Uniforms (`EliteRimLayer.params`: gain/intensity/alphaMin/pulseMin,
+kein Shader-Recompile); der Probe wählt aus 12 Varianten (intensity 0.62/0.8/1.0 ×
+gain 1.15/1.3 × alphaMin 0.15/0.35) automatisch den besten Kandidaten gegen die
+Vorher-Baseline (Tore: nearWhite ≤ 4,16 %, clipDelta ≤ 1 %, Elite-Zentrum-Luma ≤ 245;
+Rang: visibleElites, dann orangePx). Ergebnis (`eliterim-probe.json` → `sweep`/`sweepBest`):
+
+- **Best: intensity 1.0, gain 1.3, alphaMin 0.35, pulseMin 0.85** → 1289 orange px,
+  **6/13 freisichtige Elites**, nearWhite 0, clipDelta 0, Luma 17,3.
+- Schlechtester Kandidat (alter Stand 0.62/1.15/0.15): 796 px, 4/13.
+- Alle 12 Varianten im Korridor (Near-White 0 %, Clip-Delta 0) — die Sichtbarkeit war das
+  Kriterium, nicht der Korridor.
+
+**Korridor final PASS** (mit Sweep-Best gemessen): Near-White 0 %, Clip-Delta 0,
+Elite-Zentrum-Luma 17,3 ggü. 3,3 Vorher, +1 Draw-Call, 0,7 ms rim-JS, Mesa RPL-S.
+
+**art-director-Stand:** R1 2/5, R2 2/5, R3 3/5 (Ziel ≥ 4 nicht erreicht) — nach R3 wurden
+dessen Diagnosen (Alpha-Min, LINEAR+Post, depthWrite, Crop-Beleg) umgesetzt und die
+Parameter per Sweep gewählt; eine 4. Runde läuft nach der 3-FAIL-Regel nicht. Der Restpunkt
+„geschlossenes Band bei verdeckten Elites" ist oben als Entscheidung dokumentiert.
 
 ## #17507 K4 — Determinismus + keine Leichen (Belege)
 

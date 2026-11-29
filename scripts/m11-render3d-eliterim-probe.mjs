@@ -242,8 +242,12 @@ function metrics(buf) {
   };
 }
 
-// Elite mit der größten SICHTBAREN Rim-Antwort wählen (Patch-Luma mit/ohne
-// Rim im selben Frame-Setup) — der Crop soll eine lesbare, umrandete Elite zeigen.
+// Orange-Erkennung im Framebuffer (Post-encoding; PAL 19 ≈ (239,145,48)):
+// r deutlich über b und über g → nur die Rim-Farbe trifft das (Augen sind
+// kalt-gelbgrün, Terrain blaugrau).
+function isOrange(r, g, b) { return r > 130 && (r - g) > 40 && (r - b) > 80; }
+
+// Elite mit der größten sichtbaren ORANGE-Fläche im ±80-Fenster wählen.
 function bestElite() {
   window.__rim.setRimEnabled(false);
   renderFrame(0);
@@ -257,11 +261,11 @@ function bestElite() {
     const wx = pxToM(core.x[i]), wz = pxToM(core.y[i]);
     v.set(wx, heightNearest(wx, wz) + heightForType(core.type[i]) * 0.5, wz).project(camera);
     const cx = Math.round((v.x * 0.5 + 0.5) * W), cy = Math.round((1 - (v.y * 0.5 + 0.5)) * H);
-    if (cx < 40 || cx >= W - 40 || cy < 40 || cy >= H - 40 || v.z > 1) continue;
+    if (cx < 150 || cx >= W - 150 || cy < 150 || cy >= H - 150 || v.z > 1) continue;
     let s = 0;
-    for (let dy = -20; dy <= 20; dy += 4) for (let dx = -20; dx <= 20; dx += 4) {
+    for (let dy = -140; dy <= 140; dy += 2) for (let dx = -140; dx <= 140; dx += 2) {
       const p = ((cy + dy) * W + (cx + dx)) * 4;
-      s += Math.abs(withBuf[p] - without[p]) + Math.abs(withBuf[p + 1] - without[p + 1]);
+      if (isOrange(withBuf[p], withBuf[p + 1], withBuf[p + 2])) s++;
     }
     if (s > bestScore) { bestScore = s; best = i; }
   }
@@ -272,7 +276,8 @@ function bestElite() {
 function cropAround(eliteIdx, S, scale) {
   const buf = readFrame();
   const wx = pxToM(core.x[eliteIdx]), wz = pxToM(core.y[eliteIdx]);
-  const v = new THREE.Vector3(wx, heightNearest(wx, wz) + 0.6, wz).project(camera);
+  // Zentrum = projizierte Sprite-MITTE (höhengetreu, nicht fix 0.6)
+  const v = new THREE.Vector3(wx, heightNearest(wx, wz) + heightForType(core.type[eliteIdx]) * 0.5, wz).project(camera);
   const cx = Math.round((v.x * 0.5 + 0.5) * W), cy = Math.round((1 - (v.y * 0.5 + 0.5)) * H);
   const c2 = document.createElement("canvas");
   c2.width = S; c2.height = S;
@@ -294,7 +299,9 @@ function cropAround(eliteIdx, S, scale) {
   return up.toDataURL("image/png");
 }
 function crop4x(eliteIdx) { return cropAround(eliteIdx, 160, 4); }
-function crop8x(eliteIdx) { return cropAround(eliteIdx, 96, 8); }
+// Elite + Band sind bei DIST 8 ≈ 2 m groß (≈ 400 Screen-px) — Crop 280 px bei
+// 4x nearest zeigt die GANZE umrandete Silhouette mit Rand (Beleg R3-Korrektur 1).
+function cropBig(eliteIdx) { return cropAround(eliteIdx, 280, 4); }
 
 // Helfer-Overlay (nur Dokumentation der Fundstellen, NICHT Abnahme):
 // Kreise um die projizierten Elite-Positionen ins aktuelle Frame.
@@ -339,8 +346,66 @@ window.__rim = {
   rimInstances: () => Array.from(rim.pos.array.slice(0, rim.metrics.instances * 4)),
   phase(dt) { return renderFrame(dt); },
   measure() { return metrics(readFrame()); },
+  setParams(p) { rim.params = { ...rim.params, ...p }; },
+  // Eine Sweep-Variante messen: With-Frame rendern (dt=0 → fester Puls-Phase),
+  // Korridor + Sichtbarkeit (orange px, freisichtige Elites) messen.
+  sweepVariant() {
+    window.__rim.setRimEnabled(false);
+    renderFrame(0);
+    const without = readFrame();
+    window.__rim.setRimEnabled(true);
+    renderFrame(0);
+    const withBuf = readFrame();
+    let nearWhite = 0, clippedW = 0, clippedB = 0, orangePx = 0;
+    for (let p = 0; p < W * H; p++) {
+      const r = withBuf[p * 4], g = withBuf[p * 4 + 1], b = withBuf[p * 4 + 2];
+      if (r >= 240 && g >= 240 && b >= 240) nearWhite++;
+      if (r >= 252 || g >= 252 || b >= 252) clippedW++;
+      const rb = without[p * 4], gb = without[p * 4 + 1], bb = without[p * 4 + 2];
+      if (rb >= 252 || gb >= 252 || bb >= 252) clippedB++;
+      if (r > 130 && (r - g) > 40 && (r - b) > 80) orangePx++;
+    }
+    // Freisichtige Elites: ≥ 25 orange px im ±55-Fenster um die Projektion
+    const v = new THREE.Vector3();
+    let visible = 0;
+    const visList = [];
+    for (const i of eliteSlots) {
+      const wx = pxToM(core.x[i]), wz = pxToM(core.y[i]);
+      v.set(wx, heightNearest(wx, wz) + heightForType(core.type[i]) * 0.5, wz).project(camera);
+      const cx = Math.round((v.x * 0.5 + 0.5) * W), cy = Math.round((1 - (v.y * 0.5 + 0.5)) * H);
+      if (cx < 60 || cx >= W - 60 || cy < 60 || cy >= H - 60 || v.z > 1) continue;
+      let n = 0;
+      for (let dy = -55; dy <= 55; dy += 2) for (let dx = -55; dx <= 55; dx += 2) {
+        const p = ((cy + dy) * W + (cx + dx)) * 4;
+        if (isOrange(withBuf[p], withBuf[p + 1], withBuf[p + 2])) n++;
+      }
+      if (n >= 25) { visible++; visList.push(i); }
+    }
+    // Elite-Zentrum-Luminanz (wie metrics, auf withBuf)
+    let lumaSum = 0, lumaN = 0;
+    for (const i of eliteSlots) {
+      const wx = pxToM(core.x[i]), wz = pxToM(core.y[i]);
+      v.set(wx, heightNearest(wx, wz) + heightForType(core.type[i]) * 0.5, wz).project(camera);
+      const cx = Math.round((v.x * 0.5 + 0.5) * W), cy = Math.round((1 - (v.y * 0.5 + 0.5)) * H);
+      if (cx < 3 || cx >= W - 3 || cy < 3 || cy >= H - 3 || v.z > 1) continue;
+      let s = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const p = ((cy + dy) * W + (cx + dx)) * 4;
+        s += 0.2126 * withBuf[p] + 0.7152 * withBuf[p + 1] + 0.0722 * withBuf[p + 2];
+      }
+      lumaSum += s / 25; lumaN++;
+    }
+    return {
+      nearWhite: +(nearWhite / (W * H)).toFixed(6),
+      clipDelta: +((clippedW - clippedB) / (W * H)).toFixed(6),
+      eliteCenterLuma: lumaN ? +(lumaSum / lumaN).toFixed(2) : null,
+      orangePx,
+      visibleElites: visible,
+      eliteCentersSampled: lumaN,
+    };
+  },
   crop4x,
-  crop8x,
+  cropBig,
   helperShot,
   bestElite,
   simState: () => ({
@@ -419,6 +484,40 @@ try {
   await page.waitForFunction(() => window.__rim.ready(), null, { timeout: 240000, polling: 1000 });
   result.sim = await page.evaluate(() => window.__rim.simState());
 
+  // SWEEP (Supervisor-Vorgabe): Parameter systematisch variieren, JE Variante
+  // automatisch gegen die Vorher-Baseline messen (Near-White, Clip-Delta,
+  // Elite-Zentrum-Luminanz, orange px, freisichtige Elites). Hartes Limit 20.
+  const VARIANTS = [];
+  for (const intensity of [0.62, 0.8, 1.0]) {
+    for (const gain of [1.15, 1.3]) {
+      for (const alphaMin of [0.15, 0.35]) {
+        VARIANTS.push({ intensity, gain, alphaMin, pulseMin: 0.85 });
+      }
+    }
+  }
+  result.sweep = [];
+  // Fade-In erst ausspielen (12 Ticks à 1/60 > 0.12 s), sonst ist Alpha 0
+  await page.evaluate(() => {
+    for (let i = 0; i < 12; i++) window.__rim.phase(1 / 60);
+  });
+  for (const v of VARIANTS.slice(0, 20)) {
+    await page.evaluate((vv) => window.__rim.setParams(vv), v);
+    const m = await page.evaluate(() => window.__rim.sweepVariant());
+    result.sweep.push({ ...v, ...m });
+  }
+  const inCorridor = result.sweep.filter((s) =>
+    s.nearWhite <= 0.0416 && s.clipDelta <= 0.01 && (s.eliteCenterLuma ?? 999) <= 245);
+  inCorridor.sort((a, b) => (b.visibleElites - a.visibleElites) || (b.orangePx - a.orangePx));
+  result.sweepBest = inCorridor[0] ?? null;
+  result.sweepBestReason = result.sweepBest
+    ? "max visibleElites, dann orangePx, im Korridor"
+    : "kein Kandidat im Korridor";
+  if (result.sweepBest) {
+    await page.evaluate((v) => window.__rim.setParams(v), result.sweepBest);
+  } else {
+    result.errors.push("Sweep: kein Kandidat im Korridor");
+  }
+
   // Ein Render-Frame zum Warmup (Atlas-Bake/Shader-Compile), dann:
   // Phase BEFORE — Rim AUS (Vorher-Baseline im selben Chaos-Bild).
   await page.evaluate(() => {
@@ -454,14 +553,14 @@ try {
   const cropIdx = await page.evaluate(() => window.__rim.bestElite());
   const helper = await page.evaluate(() => window.__rim.helperShot());
   writeFileSync(join(OUT, "elite-rim-helper.png"), Buffer.from(helper.replace(/^data:image\/png;base64,/, ""), "base64"));
-  const cropWith = await page.evaluate((i) => window.__rim.crop8x(i), cropIdx);
-  writeFileSync(join(OUT, "elite-rim-crop-8x-with.png"), Buffer.from(cropWith.replace(/^data:image\/png;base64,/, ""), "base64"));
+  const cropWith = await page.evaluate((i) => window.__rim.cropBig(i), cropIdx);
+  writeFileSync(join(OUT, "elite-rim-crop-big-with.png"), Buffer.from(cropWith.replace(/^data:image\/png;base64,/, ""), "base64"));
   await page.evaluate(() => {
     window.__rim.setRimEnabled(false);
     window.__rim.phase(0);
   });
-  const cropBefore = await page.evaluate((i) => window.__rim.crop8x(i), cropIdx);
-  writeFileSync(join(OUT, "elite-rim-crop-8x-before.png"), Buffer.from(cropBefore.replace(/^data:image\/png;base64,/, ""), "base64"));
+  const cropBefore = await page.evaluate((i) => window.__rim.cropBig(i), cropIdx);
+  writeFileSync(join(OUT, "elite-rim-crop-big-before.png"), Buffer.from(cropBefore.replace(/^data:image\/png;base64,/, ""), "base64"));
   result.cropElite = cropIdx;
 } catch (err) {
   result.errors.push(String(err));
