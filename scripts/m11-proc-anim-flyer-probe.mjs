@@ -74,8 +74,8 @@ function shadowRadii(recipe) {
 // blobs-Lane "Glow-AA-Rand"). Deterministische Regel:
 //   gesnapptes Pixel ∈ Grün-Familie (mossNight/mossDark/marsh/marshLight)
 //   UND 8-nachbarschaftlich an ein Glow-Pixel (#ffeeb0)
-//   UND Vor-Snap-Wert warm-dominant (r >= g: Glow × dunkle Nachtfläche statt
-//       Glow × grüner Körper — z. B. mudling-Marsh bleibt Grün)
+//   UND Vor-Snap-Wert warm-dominant (g-r <= 12: Glow × Nacht-/Himmel-Blends haben g-r <= 12,
+//       reines Körper-Grün hat g-r >= 16 — mudling-Marsh bleibt Grün)
 //   → nächste Warm-Rampe-Farbe (emberShadow..glow) zum Vor-Snap-Wert.
 // Alle übrigen Pixel bleiben bitgleich mit dem reinen Remap (Silhouetten-Regel).
 function readP6(buf) {
@@ -121,7 +121,8 @@ function fixEmissiveEdgePixels(pre, postPath) {
         }
       }
       if (!adj) continue;
-      if (pre.d[i] < pre.d[i + 1]) continue; // nicht warm-dominant (z. B. Glow × grüner Körper)
+      if (pre.d[i + 1] - pre.d[i] > 12) continue; // nicht warm-dominant: Glow × Nacht-/Himmel-Blends haben g-r <= 12
+      // und snappen eben ins Grün; reines Körper-Grün hat g-r >= 16 (mossNight) — Body-AA bleibt Grün
       let best = -1, bd = Infinity;
       for (let k = 0; k < WARM_RGBS.length; k++) {
         const c = WARM_RGBS[k];
@@ -171,6 +172,7 @@ try {
 
   let rendererInfo = null;
   const shots = [];
+  const edgeFix = [];
   for (const type of TYPES) {
     const recipe = recipes[type];
     const payload = {
@@ -221,7 +223,6 @@ try {
     // emissive-adjazente, ins Grün gesnappte Kantenpixel auf die Warm-Rampe umbetten.
     const preSnap = new Map();
     for (const fp of framePaths) for (const p of [fp.evidencePath, fp.abnahmePath]) preSnap.set(p, pngP6(p));
-    const edgeFix = [];
     for (const fp of framePaths) {
       for (const p of [fp.evidencePath, fp.abnahmePath]) {
         execSync(`convert "${p}" +dither -remap "${palettePpm}" "${p}.tmp.png" && mv "${p}.tmp.png" "${p}"`);
@@ -253,7 +254,7 @@ try {
     renderer: { vendor: rendererInfo.vendor, renderer: rendererInfo.renderer },
     triEstimate: tri,
     emissiveEdgeFix: {
-      rule: "Grün-gesnappte Pixel (mossNight/mossDark/marsh/marshLight) 8-nachbarschaftlich an Glow (#ffeeb0) mit warm-dominantem Vor-Snap-Wert (r>=g) → nächste Warm-Rampe-Farbe; alle übrigen Pixel bitgleich mit dem reinen Remap.",
+      rule: "Grün-gesnappte Pixel (mossNight/mossDark/marsh/marshLight) 8-nachbarschaftlich an Glow (#ffeeb0) mit warm-dominantem Vor-Snap-Wert (g-r <= 12) → nächste Warm-Rampe-Farbe; alle übrigen Pixel bitgleich mit dem reinen Remap.",
       fixedPerFile: edgeFix,
     },
     shots,

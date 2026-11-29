@@ -51,8 +51,8 @@ function legOf(part) {
 // blobs-Lane "Glow-AA-Rand"; Wolf-Referenz: 33 px). Deterministische Regel:
 //   gesnapptes Pixel ∈ Grün-Familie (mossNight/mossDark/marsh/marshLight)
 //   UND 8-nachbarschaftlich an ein Glow-Pixel (#ffeeb0)
-//   UND Vor-Snap-Wert warm-dominant (r >= g: Glow × dunkle Nachtfläche statt
-//       Glow × grüner Körper)
+//   UND Vor-Snap-Wert warm-dominant (g-r <= 12: Glow × Nacht-/Himmel-Blends haben g-r <= 12,
+//       reines Körper-Grün hat g-r >= 16)
 //   → nächste Warm-Rampe-Farbe (emberShadow..glow) zum Vor-Snap-Wert.
 // Alle übrigen Pixel bleiben bitgleich mit dem reinen Remap (Silhouetten-Regel).
 function readP6(buf) {
@@ -98,7 +98,8 @@ function fixEmissiveEdgePixels(pre, postPath) {
         }
       }
       if (!adj) continue;
-      if (pre.d[i] < pre.d[i + 1]) continue; // nicht warm-dominant (z. B. Glow × grüner Körper)
+      if (pre.d[i + 1] - pre.d[i] > 12) continue; // nicht warm-dominant: Glow × Nacht-/Himmel-Blends haben g-r <= 12
+      // und snappen eben ins Grün; reines Körper-Grün hat g-r >= 16 (mossNight) — Body-AA bleibt Grün
       let best = -1, bd = Infinity;
       for (let k = 0; k < WARM_RGBS.length; k++) {
         const c = WARM_RGBS[k];
@@ -207,7 +208,7 @@ try {
     recipe: { id: recipe.id, parts: recipe.parts.length, triangleBudget: recipe.triangleBudget, class: recipe.class, rig: recipe.rig },
     renderer: { vendor: info.vendor, renderer: info.renderer },
     emissiveEdgeFix: {
-      rule: "Grün-gesnappte Pixel (mossNight/mossDark/marsh/marshLight) 8-nachbarschaftlich an Glow (#ffeeb0) mit warm-dominantem Vor-Snap-Wert (r>=g) → nächste Warm-Rampe-Farbe; alle übrigen Pixel bitgleich mit dem reinen Remap.",
+      rule: "Grün-gesnappte Pixel (mossNight/mossDark/marsh/marshLight) 8-nachbarschaftlich an Glow (#ffeeb0) mit warm-dominantem Vor-Snap-Wert (g-r <= 12) → nächste Warm-Rampe-Farbe; alle übrigen Pixel bitgleich mit dem reinen Remap.",
       fixedPerFile: edgeFix,
     },
     shots,
