@@ -13,6 +13,45 @@ src/systems/PickupSystem.ts, tests/sim-boss-chest-bind.test.ts, diese Doku, .lan
 SSOT-Dateien bleiben UNVERÄNDERT: src/sim/systems-boss.ts, src/sim/systems-chest.ts,
 src/logic/chest-reveal.ts, src/sim/systems-waves.ts (+ Boss-Primitive darin).
 
+## K2 (#16352) — Bindung Boss-Timing + Spawn-Schedule (Commit nach Toren)
+
+- **Run.ts (Repoints):** Import `stepBossDirector` aus `../sim/systems-boss`; `trySpawnScheduledBosses`
+  = Scratch `bossDueScratch: number[]` + `stepBossDirector(bossFlags, elapsed, dawn, due)` +
+  Spawn-Loop. `bossSpawnSecond`/`FINAL_BOSS_AT`-Import aus logic/scaling entfällt (nur dort benutzt).
+- **BossSystem.ts (Adapter):** Timing-Block über `stepBossAgentTiming` (wiederverwendeter
+  Scratch-Sim-Agent, 5 Felder hinein/zurück, kein Allokat), Tempo über `bossSpeedFor`, Pending-Decay
+  über `stepPendingTimers` (`decayPending`: Timer-Extraktion → Sim-Schritt → Spiegel der Entfernung
+  mit identischer Bedingung `t - dt <= 0`, Aktionen hinten-zuerst wie v1). Imports: `bossPhase`/
+  `bossCatchupSpeed`/`accrueBossCatchup` entfernt; Angriffs-Timer über `stepBossAttackTimer`
+  (Re-Export systems-boss) **post-Bewegung** (K1-B-Befund, bitgleich-begründet).
+- **View-Gate-Entscheidung belegt:** `stepBossAgentTiming(sim, dt, ratio, isFinal, dist, false)`
+  (kein Decay in der Stufe), `stepBossAttackTimer(agent, dt)` erst nach Move+Clamp hinter
+  `isPointInView(...)` — Quelltext-Guard in tests/sim-boss-chest-bind.test.ts (Reihenfolge Gate <
+  Attack < Move-Clamp wird geprüft: Gate NACH Move).
+- **tests/sim-boss-chest-bind.test.ts (NEU, 6 Tests):** Quelltext-Guards (Run bindet stepBossDirector,
+  keine v1-Inline-Reste; BossSystem ohne Doppel-Kerne), stepBossAgentTiming-Gate-Reihenfolge,
+  stepPendingTimers-Vertrag, bossSpeedFor ↔ bossCatchupSpeed, Spawn-Schedule-Vertrag
+  (300/1800/dawn/Flags).
+
+### Tore K2
+
+| Tor | Ergebnis | Beleg |
+|---|---|---|
+| `npx tsc --noEmit` | rc=0 | — |
+| gezielte Tests (port/boss-composition/camera-width/banner-layout/sim-waves + bind) | 148/148 grün | `~/tmp/m11-sim-boss-chest-bind-k2-test.log` (Suite) |
+| `npm run build` | rc=0 | `~/tmp/m11-sim-boss-chest-bind-k2-build.log` |
+| `npm test` | **273 Dateien / 2920 Tests, 0 fail** | `~/tmp/m11-sim-boss-chest-bind-k2-test.log` |
+| Parity-Harness `--tag=boss-bind-k2` (3 Seeds × 2 Reps × 700 s, sim-exakt, 0 JS-Fehler) | DETERMINISTISCH (0 Abweichung); **je Seed bitgleich zur eigenen Basis** (Base-Check ohne Bindung, `--tag=base-check-no-bind`) — ausgenommen nur der bekannte volatile NACH-Fenster-Zähler `spawnCallsPerRep` (wanduhrabhängig, siehe m11-sim-movement-bind K3) | `~/games/.evidence/m11-sim-boss-chest-bind/m11-sim-parity-boss-bind-k2.json` + `m11-sim-parity-base-check-no-bind.json` |
+
+**Befund Baseline-Stand:** Die alten Parity-Baselines (`m11-sim-parity.json` @724c6479,
+`…-movement-bind.json` @462b8ce1) sind für den Branch-Point 8fa2b3b9 STALE — zwischen ihnen und
+8fa2b3b9 liegen Verhaltens-Merges (u. a. src/data/weapons.ts ~106 Zeilen, systems-3 S5,
+sim-feedback-adapter). Boss-Dauern/Spieler-Stats durften sich dadurch ändern; der Vergleich
+Bindung ↔ eigene Basis (gleicher Commit, nur Bindung revertiert) ist das gültige Bitgleichheits-Tor
+und ist für alle 3 Seeds erfüllt. Der K4-Tor gegen `docs/baselines/m11-v1-fullrun-guard.json`
+(Boss-Sekunden [300…1800], chestsDropped 6 == bossesDefeated 6) läuft separat über den
+Fullrun-Guard-Harness.
+
 ## K1 (#16351) — Lesebestand: Run-Pfade + op-für-op-Schnittmengen je Adapter
 
 ### A) Run.trySpawnScheduledBosses → `stepBossDirector` (systems-boss Re-Export)

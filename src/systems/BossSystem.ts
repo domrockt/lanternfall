@@ -5,14 +5,24 @@ import { BOSSES } from "../data/bosses";
 import { ENEMIES } from "../data/enemies";
 import type { EnemyDef } from "../data/types";
 import type { Rng } from "../logic/rng";
-import { attacksFor, bossHpColorIndex, bossPhase, nextBossAttack,
-  bossCatchupSpeed, bossLeashSteer, clampPointToView, isPointInView, simViewRect,
+import { attacksFor, bossHpColorIndex, nextBossAttack,
+  bossLeashSteer, clampPointToView, isPointInView, simViewRect,
   BOSS_ONSCREEN_MARGIN, type ViewRect } from "../logic/bosses";
 import { resolveBossStackSeparation, type StackNode } from "../logic/separation";
-// M11-S5 (K2): zeitliche Agent-Anteile (Catch-up-Akkumulation, Angriffs-Timer)
-// als Sim-Funktionen (SSOT src/sim/systems-waves.ts) — op-für-op, kein
-// Verhaltens-Change; BossSystem ist der entity-gebundene Adapter.
-import { accrueBossCatchup, stepBossAttackTimer } from "../sim/systems-waves";
+// M11-S5 (K2, Lane m11-sim-boss-chest-bind): der Timing-Block (age/Phase/
+// Catch-up) läuft als komponierter Sim-Schritt, Catch-up-Tempo und
+// Wartelisten-Timer als Sim-Funktionen — op-für-op, kein Verhaltens-Change;
+// BossSystem ist der entity-gebundene Adapter. Der Angriffs-Timer wird über
+// denselben SSOT-Primitive (stepBossAttackTimer, Re-Export) NACH der Bewegung
+// angewendet — v1 wertet das View-Gate auf der post-move-Position aus
+// (m10-boss-lure-fair), siehe docs/lanes/m11-sim-boss-chest-bind.md K1-B).
+import {
+  bossSpeedFor,
+  stepBossAgentTiming,
+  stepBossAttackTimer,
+  stepPendingTimers,
+  type BossSimAgent,
+} from "../sim/systems-boss";
 import type { EnemyPool, EnemyRuntime } from "./EnemyPool";
 import type { EnemyProjectilePool } from "./EnemyProjectiles";
 import type { HazardSystem } from "./Hazards";
@@ -184,6 +194,15 @@ export class BossSystem {
   /** Scratch-Pool für die Stapel-Trennung (allokationsfrei, siehe resolveStacks). */
   private readonly stackScratch: StackNode[] = [];
   private readonly stackRefs: EnemyRuntime[] = [];
+  /** K2 (m11-sim-boss-chest-bind): wiederverwendeter Sim-Agent für
+   *  stepBossAgentTiming (kein Allokat im Update-Loop) — age/attackCounter
+   *  leben in v1 am EnemyRuntime, phase/timer/farSeconds am BossAgent. */
+  private readonly simAgent: BossSimAgent = {
+    age: 0, phase: 1, attackCounter: 0, timer: 0, farSeconds: 0,
+  };
+  /** K2: Scratch für die Pending-Timer (stepPendingTimers arbeitet auf number[]). */
+  private readonly pendingTimersScratch: number[] = [];
+  private readonly pendingFiredScratch: PendingAction[] = [];
   private readonly scene: Phaser.Scene;
   private readonly pool: EnemyPool;
   private readonly spawner: Spawner;
@@ -277,30 +296,42 @@ export class BossSystem {
         this.bosses.splice(i, 1);
         continue;
       }
-      boss.age += dt;
-      const ratio = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
-      const phase = boss.bossIndex === 5 ? bossPhase(ratio) : 1;
-      if (phase !== agent.phase) {
-        agent.phase = phase;
-        boss.bossPhase = phase;
-        this.scene.events.emit("bossPhase", { index: boss.bossIndex, phase });
-      }
-
-      for (let p = agent.pending.length - 1; p >= 0; p--) {
-        const action = agent.pending[p];
-        action.timer -= dt;
-        if (action.timer <= 0) {
-          action.action();
-          agent.pending.splice(p, 1);
-        }
-      }
-
-      // Bewegung: Abstand halten, nicht deckungsgleich auf dem Spieler stehen.
+      // Bewegungs-Distanz (pre-move, wie v1) — Basis für Catch-up und Tempo.
       const dx = playerX - boss.x;
       const dy = playerY - boss.y;
       const dist = Math.hypot(dx, dy) || 1;
       const nx = dx / dist;
       const ny = dy / dist;
+
+      // M11-S5-Bindung (K2, m11-sim-boss-chest-bind): Timing-Block (age/Phase/
+      // Catch-up) als komponierter Sim-Schritt. Der Angriffs-Timer bleibt
+      // GESPLITTET: v1 wertet das View-Gate NACH der Bewegung aus (Zeile
+      // unten, m10-boss-lure-fair) — die komponierte Stufe nimmt inView vor
+      // der Bewegung entgegen. Der Adapter ruft sie deshalb mit inView=false
+      // (kein Timer-Decay darin) und wendet denselben SSOT-Primitive
+      // (stepBossAttackTimer) nach der Bewegung an — bitgleich zur
+      // v1-Reihenfolge (Begründung: docs/lanes/m11-sim-boss-chest-bind.md K1-B).
+      const sim = this.simAgent;
+      sim.age = boss.age;
+      sim.phase = agent.phase;
+      sim.attackCounter = boss.attackCounter;
+      sim.timer = agent.timer;
+      sim.farSeconds = agent.farSeconds;
+      const ratio = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
+      const timing = stepBossAgentTiming(sim, dt, ratio, boss.bossIndex === 5, dist, false);
+      boss.age = sim.age;
+      boss.attackCounter = sim.attackCounter;
+      agent.timer = sim.timer;
+      agent.farSeconds = sim.farSeconds;
+      agent.phase = timing.phase;
+      if (timing.phaseChanged) {
+        boss.bossPhase = timing.phase;
+        this.scene.events.emit("bossPhase", { index: boss.bossIndex, phase: timing.phase });
+      }
+
+      // Wartelisten-Timer als Sim-Schritt (op-für-op zum v1-Decay-Loop).
+      this.decayPending(agent, dt);
+
       let mx = 0;
       let my = 0;
       // M6-Balance: etwas näher am Spieler halten (56–86 px), damit Nahkampf-
@@ -328,13 +359,13 @@ export class BossSystem {
       // Gegner) holt deterministisch auf, bis er wieder im Kampf steht. Das
       // Grundtempo aus src/data/bosses.ts bleibt unverändert (kein Balance-
       // Eingriff; der Faktor greift nur jenseits der Drift-Schwelle).
-      // M11-S5 (K2): Akkumulation als Sim-Funktion (op-für-op).
-      const farSeconds = accrueBossCatchup(agent, dt, dist);
-      const speed = bossCatchupSpeed(
+      // M11-S5-Bindung (K2): Tempo als Sim-Funktion (op-für-op); die Catch-up-
+      // Akkumulation (farSeconds) liefert stepBossAgentTiming oben.
+      const speed = bossSpeedFor(
         boss.speed,
-        boss.bossIndex === 5 && phase === 3 ? 1.25 : 1,
+        agent.farSeconds,
         dist,
-        farSeconds,
+        boss.bossIndex === 5 && timing.phase === 3,
       );
       boss.x += mx * speed * dt;
       boss.y += my * speed * dt;
@@ -354,6 +385,45 @@ export class BossSystem {
       }
     }
     this.resolveStacks();
+  }
+
+  /**
+   * M11-S5-Bindung (K2, m11-sim-boss-chest-bind): PendingAction-Decay op-für-op
+   * über die Sim (stepPendingTimers auf number[]). Die Aktionen sind Phaser-nah
+   * und bleiben beim Adapter: Timer werden in einen Scratch extrahiert, die Sim
+   * dekrementiert und entfernt Fällige (Reihenfolge der Übrigen erhalten, wie
+   * der v1-Splice im Rückwärts-Loop); der Adapter spiegelt die Entfernung
+   * (Bedingung identisch zur Sim: t - dt <= 0) und führt die Aktionen in der
+   * v1-Reihenfolge (hinten zuerst) aus. Beleg: pending wird im gesamten Code
+   * nie befüllt (nur `pending: []` in spawn) — der Pfad ist heute leer, jede
+   * treue Spiegelung ist beobachtbar äquivalent.
+   */
+  private decayPending(agent: BossAgent, dt: number): void {
+    const pending = agent.pending;
+    if (pending.length === 0) return;
+    const timers = this.pendingTimersScratch;
+    timers.length = 0;
+    for (let i = 0; i < pending.length; i++) timers.push(pending[i].timer);
+    const firedCount = stepPendingTimers(timers, dt);
+    if (firedCount === 0) {
+      for (let i = 0; i < pending.length; i++) pending[i].timer = timers[i];
+      return;
+    }
+    const fired = this.pendingFiredScratch;
+    fired.length = 0;
+    let j = 0;
+    let w = 0;
+    for (let i = 0; i < pending.length; i++) {
+      const entry = pending[i];
+      if (entry.timer - dt > 0) {
+        entry.timer = timers[j++];
+        pending[w++] = entry;
+      } else {
+        fired.push(entry);
+      }
+    }
+    pending.length = w;
+    for (let i = fired.length - 1; i >= 0; i--) fired[i].action();
   }
 
   /**
