@@ -58,8 +58,16 @@ laut requests.md 06:1xZ):
 ## K3 — Schmiede-Submit bell_golem
 
 - Rezept (a4787aae-Fassung + advanced `cleanup:"rebuild"` + `arms_away:15` + `surface_maps:false`
-  — die Knobs zielen exakt auf B3: „sealed surface, thin parts (bell shells) do not tear“):
-  submit 05:39Z → **Job `20261129-053928-boss-bell-golem-5597`** (läuft).
+  — die Knobs zielen exakt auf B3: „sealed surface, thin parts (bell shells) do not tear"):
+  submit 05:39Z → **Job `20261129-053928-boss-bell-golem-5597`, status done in 350 s**.
+- Eigene Sichtprüfung (Kontakt 4×): ② kleiner dunkler Kopf zwischen massiven Schultern ✔,
+  glühende Augen ✔, ③ massive Steinarme/Fäuste, dicke kurze Steinbeine, Moos-Akzente ✔ —
+  aber ① Glocke liest sich erneut als **zerrissenes goldenes Tuch/Weste** mit herausragenden
+  goldenen Latten/Stäben (Fremdobjekte in vielen Richtungen) — das dokumentierte B3-Muster
+  (Cloth-Kollaps + separate Geometrie) persistsiert trotz `cleanup:rebuild`. art-director-Urteil
+  ausstehend. Falls FAIL: ein letzter Hebel ist ungetestet — `image:`-Input mit dem (jedes Mal
+  korrekten) Concept-Bild als Build-Quelle (Wissen/Asset-Schmiede.md „Ungetestete Ansätze“).
+  Danach Stopp-Regel.
 
 ## K4 — bridge.json + Atlas nach bosses.ts-Vertrag
 
