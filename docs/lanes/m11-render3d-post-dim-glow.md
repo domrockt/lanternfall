@@ -61,6 +61,42 @@ Glow-Tonung-Merge):**
 4. Near-White ≤ 4.16 % · fx-JS p95 ≤ 0.2 ms · Renderer iGPU · lumaMean-Band der Nacht-Szene
    unverändert (luma-erhaltende Rotation, Pins night-exposure/post-grade/post-zielbild laufen).
 
-## K2 — Fix (in Arbeit)
+## K2 — Fix (#22266, Commit 10a75280)
 
-Form (Treffer auf soul_beacon, ohne die starke Glows/ember/Highlights zu berühren): siehe Commit.
+**Form: Chroma-Floor als Lift-to-Floor** (statt multiplikativer Boost — selbstbegrenzend):
+Pixel im Glow-Band (dasselbe `GLOW_CHROMA_BAND` der glow-tonung-Lane) mit Chroma unter
+`GLOW_CHROMA_FLOOR_TARGET = 0.10 · knee` werden um die Luma-Achse AN der eigenen Hue-Richtung
+auf die Schwelle angehoben (luma-erhaltend), Cap `GLOW_CHROMA_FLOOR_KMAX = 2.5`. Begründung aus
+K1/Baseline-Messung: Band-Szenenpixel sind zu 95 % ≥ 0.098 Chroma (warmes Laternen-Pool-Umfeld)
+→ der Floor trifft NUR dim-additive Kern-/Falloff-Pixel und echte Graupixel (< 0.2 % des Bandes);
+stärke Glows (Kern-Chroma 0.32–0.59) und der Pool (≈ 0.8) bleiben bitgleich, neutrales Grau bleibt
+exakt grau (keine Richtung → kein künstlicher Stich). Sitzt NACH dem Split-Toning (kompenziert
+ALLE Desaturierungsterme inkl. Split/Grade/Exposure-Differential — soul_beacons Kern sitzt mit der
+höchsten Luma der drei im Warm-Hebel des Split-Tonings), VOR der Körnung. TS-Spiegel
+`glowChromaFloor` (k===1 und Chroma 0 → bitgleich-Kopie), gepinnt in
+tests/render3d-post-dim-glow.test.ts (K1-Vorher-Fixture + Band-Check + Shader-Integration).
+
+## K3 — Nachher-Beleg (#22267)
+
+Probe-Lauf `--tag nachher` (gleicher deterministischer Harness, gleicher Seed/Kamera; JSON
+`m11-post-dim-glow-probe-nachher.json` in `~/games/.evidence/m11-render3d-post-dim-glow/`):
+
+| Signatur | Kern-Chroma vorher → nachher | dirDist | Plan-Band (≤ 2× Plan) |
+|---|---|---|---|
+| frost | 0.0505 → **0.0487** ✓ | 0.0094 | 1.36× Plan ✓ |
+| eternal_winter | 0.0588 → **0.0590** ✓ | 0.0071 | 1.21× Plan ✓ |
+| soul_beacon | **0.0179 → 0.0432** ✓ (Gate 0.03) | 0.0127 | 1.55× Plan ✓ — Kern (0.309/0.352/0.338) trägt kalt-türkis (g>b>r) |
+| ember (Ktrl.) | 0.5886 → 0.5823 | — | Δ Kern-RGB r −0.004 / g 0 / b +0.003 ≤ 0.02 ✓ |
+| lantern (Ktrl.) | 0.3713 → 0.3597 | — | Δ r −0.006 / g −0.001 / b +0.007 ≤ 0.02 ✓ |
+| phoenix (Ktrl.) | 0.3164 → 0.3164 | — | BITGLEICH ✓ |
+
+- Alle Akzeptanzgrenzen erfüllt (fixiert nach K1, vor der Nachher-Messung): Kern-Chroma je
+  schwacher Signatur ≥ 0.03 ✓ · dirDistPlan ≤ 0.05 ✓ · Chroma ≤ 2× Plan ✓ · starke Glows ≤ ±0.02 ✓.
+- Near-White 0 % (≤ 4.16) ✓ · fx-JS p95 0.10 ms (≤ 0.2) ✓ · Renderer Mesa Intel iGPU (RPL-S) ✓.
+- JS-Fehler: 4 — identisch zu K1 (gleiche Meldungen), bekannter **Fremd-Defekt** lights.ts
+  `vWorld` (Firefly/Lantern-Wrap, Nebenfund der glow-tonung-Lane in requests.md), nicht durch
+  diese Lane verursacht/verändert; Messung nicht verzerrt (konsistent Baseline/Still).
+- `npm run build` rc=0 · `npm test` **399 Dateien / 4197 Tests grün** (Logs
+  ~/tmp/m11-render3d-post-dim-glow-k3-{build,test}.log) — enthält die fremden Pins night-exposure,
+  post-grade, post-zielbild, glow-tonung und den neuen gepinnten Test. lumaMean-Band der
+  Nacht-Szene durch luma-erhaltende Rotation per Konstruktion unberührt (Pins grün).
