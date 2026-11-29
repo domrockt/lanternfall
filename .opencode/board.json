@@ -30057,27 +30057,38 @@
       "id": 18971,
       "title": "m11-render3d-worldfield-water-anim K2: atmende Schaum-Kante im WorldField-Wasser",
       "description": "foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave) wie water-anim K3 — Konstanten aus water.ts importieren (nicht kopieren). Ufer-Saum (rim) bleibt lesbar (Schaum 4-Kriterien water-look Re-Abnahme als Referenz). Abnahme: tsc rc=0, Sichtprüfung Uferkante am Shore-Shot.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T09:26:41Z",
           "by": "build",
           "text": "todo → doing: Atmende Schaum-Kante: foamDyn aus shoreEdge + FOAM_BREATH-Konstanten (Import aus water.ts)"
+        },
+        {
+          "at": "2026-11-29T09:27:19Z",
+          "by": "build",
+          "text": "doing → review: foamDyn = shoreEdge*(0.78+0.3*wave), Konstanten importiert, rim+sparkle koppeln; tsc rc=0, Probe rc=0, Luma 45.61 (Commit 000e18da)"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:26:41Z"
+      "updated": "2026-11-29T09:27:19Z"
     },
     {
       "id": 18972,
       "title": "m11-render3d-worldfield-water-anim K3: tests/render3d-worldfield-water.test.ts",
       "description": "Frequenz-Pins JS/GLSL (worldfield WATER_FRAG ↔ water.ts waveRawAt/waveBand + water WATER_FRAG), Schaum-Konstanten-Parität (Import statt Literal, Drift-Guard: kein 0.78/0.3-Literal in worldfield.ts), Determinismus (2× frame bitgleich), keine Frame-Allokationen (update() reallociert nichts). npx vitest run tests/render3d-worldfield-water.test.ts grün.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T09:27:19Z",
+          "by": "build",
+          "text": "todo → doing: Tests: Frequenz-Pins JS/GLSL, Schaum-Parität (Import-Guard), Determinismus, keine Frame-Allokationen"
+        }
+      ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:23:11Z"
+      "updated": "2026-11-29T09:27:19Z"
     },
     {
       "id": 18973,
