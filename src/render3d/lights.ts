@@ -415,7 +415,8 @@ export class LightsRig {
         // K3: Materialien OHNE eigene Laterne (Boden-Detail) auf die geteilten
         // Laterne-Uniforms patchen — Terrain/Wasser/Billboards überspringen
         // sich selbst (Eigener-Term-Erkennung in applyLanternReaction).
-        if (applyLanternReaction(mat, this.lanternUniforms)) this.lanternReactionCount++;
+        // K5-Härtung (#18368): mit Replace-Verifikation + Rollback.
+        if (this.patchLanternReaction(mat)) this.lanternReactionCount++;
         const set = (name: string, c: number) => {
           const u = mat.uniforms[name]?.value as THREE.Vector3 | undefined;
           if (u && (u as unknown as { isVector3?: boolean }).isVector3) {
@@ -464,10 +465,39 @@ export class LightsRig {
     if (this.patchTick % MATERIAL_PATCH_INTERVAL_FRAMES !== 1) return;
     this.sceneRef.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
-      if (mat && mat.uniforms && applyLanternReaction(mat, this.lanternUniforms)) {
+      if (mat && mat.uniforms && this.patchLanternReaction(mat)) {
         this.lanternReactionCount++;
       }
     });
+  }
+
+  /**
+   * K5-Härtung (#18368, Reviewer-Empfehlung b): Replace-Verifikation beim
+   * Shader-Wrap. applyLanternReaction ersetzt das ERSTE „void main()" — greift
+   * der Replace nicht (z. B. erstes Vorkommen in einem Kommentar), entstünde
+   * ein Shader mit ZWEI mains. Hier am Call-Site verifiziert; bei Misserfolg
+   * wird der Patch vollständig zurückgerollt (Shader/Flag/Uniforms) und das
+   * Material dauerhaft übersprungen (kein needsUpdate-Churn alle 60 Frames).
+   * Saubere Fix-Stelle wäre materials.ts (fremder Claim) — Bedarf ist in
+   * /home/ai/games/.dispatch/requests.md eingetragen.
+   */
+  private patchLanternReaction(mat: THREE.Material): boolean {
+    if (mat.userData.lfLanternRejected) return false;
+    const sm = mat as THREE.ShaderMaterial;
+    const src = sm.fragmentShader;
+    if (!applyLanternReaction(mat, this.lanternUniforms)) return false;
+    const patched = sm.fragmentShader;
+    const ok = patched.includes("void lfLanternOrigMain()")
+      && patched.split("void main()").length - 1 === 1;
+    if (ok) return true;
+    // Rollback: Original-Zustand wiederherstellen, Material auf Rejected setzen.
+    sm.fragmentShader = src;
+    sm.needsUpdate = true;
+    delete sm.uniforms.uLanternPos;
+    delete sm.uniforms.uLanternParams;
+    delete mat.userData.lfLanternApplied;
+    mat.userData.lfLanternRejected = true;
+    return false;
   }
 
   /** Für den Test-Pin: wurde die Welt-Stimmung gebunden? */

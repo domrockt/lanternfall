@@ -279,3 +279,57 @@ describe("render3d-lantern-detail: Material-Patch nach dem Bind-Fenster (#18367)
     expect((mat as THREE.ShaderMaterial).fragmentShader.split("void main()").length - 1).toBe(1);
   });
 });
+
+// --- #18368 (Härtung b): Replace-Verifikation beim Shader-Wrap --------------
+describe("render3d-lantern-detail: Replace-Verifikation (#18368)", () => {
+  /** Pfologisches Fallbeispiel: erstes „void main()" steht in einem Kommentar —
+   *  der naive Replace würde es umbenennen und ein 2-main-Shader hinterlassen. */
+  const COMMENT_MAIN_FRAG = `
+precision highp float;
+varying vec3 vWorld;
+uniform vec3 uFog;
+// Dokumentation des Original-Entrypoints: void main() {
+void main() {
+  gl_FragColor = vec4(vWorld, 1.0);
+}`;
+
+  it("verifizierter Misserfolg: Patch wird gerollt, Material übersprungen, kein 2-main-Shader", () => {
+    const scene = new THREE.Scene();
+    const rig = new LightsRig(scene);
+    const mat = new THREE.ShaderMaterial({
+      fragmentShader: COMMENT_MAIN_FRAG,
+      uniforms: { uFog: { value: new THREE.Vector3() } },
+    });
+    scene.add(new THREE.Mesh(new THREE.BufferGeometry(), mat));
+    for (let i = 0; i <= MATERIAL_PATCH_INTERVAL_FRAMES; i++) rig.update(0, 0, 0);
+    const sm = mat as THREE.ShaderMaterial;
+    expect(rig.lanternReactionCount).toBe(0); // nie als gepatcht gezählt
+    expect(sm.fragmentShader.includes("lfLanternOrigMain")).toBe(false); // zurückgerollt
+    expect(sm.fragmentShader).toBe(COMMENT_MAIN_FRAG); // exakt das Original (2 Vorkommen im Quelltext: Kommentar + main)
+    expect(sm.uniforms.uLanternPos).toBeUndefined(); // Uniforms entfernt
+    expect(mat.userData.lfLanternApplied).toBeUndefined(); // Flag gelöscht
+    expect(mat.userData.lfLanternRejected).toBe(true); // dauerhaft übersprungen
+    // weiterer Lauf: kein erneuter Versuch (Zähler bleibt, kein Churn)
+    for (let i = 0; i <= MATERIAL_PATCH_INTERVAL_FRAMES; i++) rig.update(0, 0, 0);
+    expect(rig.lanternReactionCount).toBe(0);
+    expect(sm.fragmentShader).toBe(COMMENT_MAIN_FRAG); // unverändert Original
+    expect(sm.fragmentShader.includes("uLantern")).toBe(false);
+  });
+
+  it("Normalfall unverändert: sauberer Shader besteht die Verifikation und bleibt gepatcht", () => {
+    const scene = new THREE.Scene();
+    const rig = new LightsRig(scene);
+    const mat = new THREE.ShaderMaterial({
+      fragmentShader: DETAIL_LIKE_FRAG,
+      uniforms: { uFog: { value: new THREE.Vector3() } },
+    });
+    scene.add(new THREE.Mesh(new THREE.BufferGeometry(), mat));
+    for (let i = 0; i <= MATERIAL_PATCH_INTERVAL_FRAMES; i++) rig.update(0, 0, 0);
+    const sm = mat as THREE.ShaderMaterial;
+    expect(rig.lanternReactionCount).toBe(1);
+    expect(sm.fragmentShader.includes("void lfLanternOrigMain()")).toBe(true);
+    expect(sm.fragmentShader.split("void main()").length - 1).toBe(1);
+    expect(sm.uniforms.uLanternPos).toBeDefined();
+    expect(mat.userData.lfLanternRejected).toBeUndefined();
+  });
+});
