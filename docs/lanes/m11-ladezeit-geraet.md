@@ -47,6 +47,35 @@ kommen aus `window.__bootTimings` (performance.now) und sind exakt.
 **Stufen-Dominanz: Ladescreen 56 % > 1/3 → K2 greift formal.** Innerhalb der Stufe (Task-Summe 4583 ms):
 `runtime-atlas` 1788 ms + `fx` 1751 ms = 77 % der Stufe (aus `__bootTimings.tasks`).
 
+## K3 Nachmessung + Zusammenfassung
+
+**Es wurde KEIN Fix gebaut** (Top-Hebel außerhalb des Datei-Claims, siehe K2). Die Nachmessung im selben
+Protokoll (16:31Z, `stabilitaet.json`) bestätigt die Baseline:
+
+| Stufe | Baseline 16:18Z (Median) | Stabilität 16:31Z (Median) | Δ |
+|---|---|---|---|
+| schwarz → Vor-Text | 718 ms | 713 ms | ±0 |
+| Vor-Text (WAV) | 477 ms | 463 ms | ±0 |
+| Ladescreen (Warmup-Tasks) | 4697 ms | 4640 ms | ±1 % |
+| Titel-Start | 53 ms | 43 ms | ±0 |
+| **Kaltstart gesamt (Median)** | **8415 ms** | **7341 ms** | −13 % (Gerätestreuung) |
+| Kaltstart gesamt (p95) | 8545 ms | 8148 ms | −5 % |
+
+Abnahme-Kette:
+- Belege vollständig: `~/.evidence/m11-ladezeit-geraet/{baseline,stabilitaet,meta-baseline}.json`
+  (Build-Hash 44020b0d + Renderer Adreno (TM) 710 + Stufen + Tasks je Lauf, 0 JS-Fehler in allen 6 Läufen).
+- Ladescreen zeigt weiterhin echten Fortschritt: loading-Tests grün
+  (36 Tests: loading-progress, loading-warmup, loadscreen-continuity, boot-preload), `npx tsc --noEmit` sauber.
+- Kein Code-Change → keine optische Änderung (kein Screenshot-Regressionsthema).
+- Ziel „Kaltstart < 15 s auf dem Redmi Pad" ist mit 8,4 s (p95 8,5 s) **erfüllt und reproduziert**.
+
+**Offene Punkte / Empfehlungen (Fix-Karten bei Bedarf, aus der Top-3-Liste):**
+1. `runtime-atlas` (src/gfx/atlas.ts): Pixel-Hash je Kaltstart → Build-Bake oder Inventar-Hash, ~1,7 s.
+2. `fx` (src/gfx/gen-fx.ts): FX-Generierung je Kaltstart → Build-Bake, ~1,7 s.
+3. App-Overhead/Splash (~2,5 s, APK-Theme): liegt bei Vera (bereits eskaliert).
+Mit 1+2: Kaltstart ~8,4 s → ~5 s. Nicht dringend (Ziel erfüllt), aber der größte verbleibende Hebel
+für den Moment, in dem die APK durch weitere Assets wächst.
+
 ## K2 Top-Hebel-Analyse (Ergebnis: Top-Hebel liegt außerhalb des Datei-Claims)
 
 Der größte gemessene Hebel ist die **Ladescreen-Stufe**; ihre zwei dominierenden Tasks sind:

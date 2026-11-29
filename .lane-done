@@ -1,0 +1,20 @@
+# Lane m11-ladezeit-geraet — fertig (2026-11-29)
+
+Kaltstart-Ziel auf Doms Redmi Pad (APK latest-build 44020b0d, 37,5 MB mit Schmiede-Props):
+**Median 8415 ms, p95 8545 ms → Ziel < 15 s ERFÜLLT und reproduziert** (Stabilitätslauf: Median 7341 ms).
+0 JS-Fehler in allen 6 Läufen, Renderer Adreno (TM) 710, loading-Tests 36/36 grün, Build grün.
+
+Stufen (frozen Protocol, scripts/m11-ladezeit-probe.mjs): schwarz→Vor-Text 718 ms · Vor-Text (WAV) 477 ms ·
+**Ladescreen 4697 ms (56 %, dominant)** · Titel-Start 53 ms · App-Overhead (launch→JS) ~2,5 s.
+
+K1 (#21455) erfüllt: Baseline gemessen, Belege ~/.evidence/m11-ladezeit-geraet/.
+K2 (#21456) blocked mit Begründung: Top-Hebel liegt in fremden Dateien — runtime-atlas 1788 ms
+(src/gfx/atlas.ts, getImageData-Pixel-Hash aller 2729 Texturen je Kaltstart) + fx 1751 ms
+(src/gfx/gen-fx.ts, FX-Frames je Kaltstart prozedural) = 77 % der Ladescreen-Stufe.
+File-Request in .dispatch/requests.md; in Boot.ts/Loading.ts kein dominanter Hebel (Vor-Text 0,48 s).
+K3 (#21457) erfüllt: Nachmessung + Lane-Doku mit Vorher/Nachher-Tabelle (docs/lanes/m11-ladezeit-geraet.md).
+
+Empfehlung (Fix-Karten bei Bedarf): Build-Time-Bake von runtime-atlas + fx (analog bakeStaticAtlas)
+→ Kaltstart ~8,4 s → ~5 s. App-Overhead/Splash (~2,5 s) liegt bei Vera (bereits eskaliert).
+Parallele Lane m11-render3d-ladezeit-v2 (#21332) betrifft den Three.js-Pfad (?r=three), nicht diesen
+Phaser-Kaltstart; Gerät war Single-Resource-Koordinierungsthema (Spieler-Sperre 16:0xZ respektiert).
