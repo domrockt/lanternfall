@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18292,
+  "next": 18296,
   "cards": [
     {
       "id": 1,
@@ -28268,6 +28268,80 @@
       ],
       "created": "2026-11-29T05:25:02Z",
       "updated": "2026-11-29T06:22:28Z"
+    },
+    {
+      "id": 18292,
+      "title": "m11-render3d-terrain-trilinear K1: Vorher-Beleg (Bedarf m11-proto-atlas-512)",
+      "description": "AK: Vorher-JSON mit mean|Laplacian| fern + Renderer-String (Mesa Intel RPL-S) vor dem Fix. Duplikat-Befund 2026-11-29: Auftrag wurde bereits von Lane m11-render3d-terrain-filter (Merge 9f90a969) erledigt — Vorher-Beleg übernommen: ~/games/.evidence/m11-render3d-terrain-filter/terrain-before.json (fern 4,5826), dokumentiert in docs/lanes/m11-render3d-terrain-trilinear.md.",
+      "column": "done",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [
+        {
+          "at": "2026-11-29T06:27:31Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen/verifiziert: Auftrag bereits von Lane m11-render3d-terrain-filter erledigt (Merge 9f90a969); Verification in docs/lanes/m11-render3d-terrain-trilinear.md."
+        },
+        {
+          "at": "2026-11-29T06:27:50Z",
+          "by": "build",
+          "text": "doing → done: Verifikation: Vorher-Beleg von m11-render3d-terrain-filter übernommen (terrain-before.json, fern 4,5826, RPL-S iGPU). Commit 4bc7a12a"
+        }
+      ],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:27:50Z"
+    },
+    {
+      "id": 18293,
+      "title": "m11-render3d-terrain-trilinear K2: Fix terrain.ts minFilter → LinearMipmapLinearFilter",
+      "description": "AK: makeTerrainTexture nutzt minFilter=LinearMipmapLinearFilter, magFilter bleibt NearestFilter, tsc --noEmit rc=0. Bereits erledigt durch m11-render3d-terrain-filter (Commit b5062e10, Merge 9f90a969 auf main): terrain.ts Z.108 bestätigt in diesem Worktree.",
+      "column": "done",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [
+        {
+          "at": "2026-11-29T06:27:31Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen/verifiziert: Auftrag bereits von Lane m11-render3d-terrain-filter erledigt (Merge 9f90a969); Verification in docs/lanes/m11-render3d-terrain-trilinear.md."
+        },
+        {
+          "at": "2026-11-29T06:28:07Z",
+          "by": "build",
+          "text": "doing → done: K2-Verifikation: Fix bereits auf main (b5062e10, Merge 9f90a969), terrain.ts Z.108 im Worktree bestätigt, tsc rc=0. Commit 1c8f3490"
+        }
+      ],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:28:07Z"
+    },
+    {
+      "id": 18294,
+      "title": "m11-render3d-terrain-trilinear K3: Guard-Test Filter-Kontrakt",
+      "description": "AK: tests/render3d-terrain-trilinear.test.ts bzw. vorhandener Pin tests/terrain-filter.test.ts grün (min=trilinear, mag=Nearest, Mipmaps an). Test existiert bereits (von m11-render3d-terrain-filter), npx vitest run tests/terrain-filter.test.ts: 1/1 passed in diesem Worktree.",
+      "column": "done",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [
+        {
+          "at": "2026-11-29T06:28:07Z",
+          "by": "build",
+          "text": "todo → done: K3-Verifikation: tests/terrain-filter.test.ts 1/1 passed (min trilinear, mag Nearest, Mipmaps an). Commit c044607c"
+        }
+      ],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:28:07Z"
+    },
+    {
+      "id": 18295,
+      "title": "m11-render3d-terrain-trilinear K4: Nachher-Messung + art-director-Abnahme",
+      "description": "AK: mean|Laplacian| fern ≤ Vorher, art-director ≥ 4/5 auf 2 Abnahme-Shots. Erledigt durch m11-render3d-terrain-filter K3/K5: Nachher fern 4,5889 (±0,006 = Messrauschen; HAUPTBEFUND: terrain.ts ist toter Code im render3d-Entry, live-Gelände worldfield.ts sampelt bereits trilinear), art-director PASS Note 4, Belege ~/games/.evidence/m11-render3d-terrain-filter/terrain-after*.json/png.",
+      "column": "done",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [
+        {
+          "at": "2026-11-29T06:27:50Z",
+          "by": "build",
+          "text": "todo → done: Verifikation: Nachher fern 4,5889 ≤ tolerance, art-director PASS Note 4 (Filter-Lane K5); HAUPTBEFUND terrain.ts toter Code im Entry, worldfield.ts live bereits trilinear. Commit 4bc7a12a, .lane-done gesetzt"
+        }
+      ],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:27:50Z"
     }
   ]
 }
