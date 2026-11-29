@@ -94,7 +94,7 @@ contact.png (8×8 Kontaktbogen), albedo/normal (Beleuchtung/Normal-Map), preview
 - Textur: 96×96 px × 8 Richtungen × 8 Frames = 64 Frames ≈ 0,6 Mio. Texel ≈ 2,4 MB RGBA
   unkomprimiert je Boss; 4 produzierte Bosse ≈ 9,4 MB — klar im 192-MB-Texturbudget
   (Atlas ≤ 2048²: alle 64 Frames eines Bosses passen in einen 1024²-Atlas).
-- Anmerkung Dom-Update 21:45Z (128 Texel/m, native Auflösung): px 96 bleibt Basis; Render in
+- Anmerkung Dom-Update (28.11.2026, 21:45Z; 128 Texel/m, native Auflösung): px 96 bleibt Basis; Render in
   nativer Auflösung erhöht nur die Billboard-Quadschärfe, nicht die Dreieckszahl.
 
 ### art-director-Noten (Erstrunde, gegen v1-Referenz)
@@ -109,6 +109,33 @@ contact.png (8×8 Kontaktbogen), albedo/normal (Beleuchtung/Normal-Map), preview
 Tor je Boss Note ≥ 4: **3/4 erfüllt**. bell_golem wird neu geschmiedet (Rezept gehärtet:
 "clear bell silhouette, bell mouth rim visible from the front, no shards/blades/spikes, nothing
 floating, small head between huge shoulders"; Job `20261128-234640-boss-bell-golem-242a`).
+
+### bell_golem Re-Roll (2. Versuch, Job `20261128-234640-boss-bell-golem-242a`)
+
+art-director-Zweitprüfung: **FAIL, Note 2** — dieselben Defekte wie Erstrunde, ungebessert:
+① Glocke liest sich weiter als zerrissenes, moos-/rostfleckiges Tuch (keine Glockenkrone, keine
+Lippe, Seiten-/Rückansichten als gestreiftes "Brett" + grauer Keil), ② Fremdobjekt (horizontal
+gestreifter Balken ragt in 6/8 Richtungen aus dem Torso — Nachfolger der "Splitter"), ③ Kopf
+weiterhin zu groß (fast so breit wie der Glockenabschluss statt klein). Zusätzlich Schachbrett-
+Dither-Flecken auf Schultern/Oberarmen. Muss-Merkmale am Sprite: ① FAIL, ② halb (dunkler Kopf +
+glühende Augen ja, Größe nein), ③ PASS.
+
+**Schlüssel-Befund (B3):** Das Concept-Bild der Schmiede ist **korrekt** (glatte goldene Glocke mit
+Lippe, kleiner Kopf, saubere Silhouette — Beleg `~/games/.evidence/m11-assets-bosses/20261128-234640-
+boss-bell-golem-242a/` + `~/tmp/m11-assets-bosses/bell-golem-reroll-concept.png`). Der Verlust
+entsteht in der **3D-Modell/Render-Stufe**: die harte Metallform wird zu Tuch-Gelenken ("cloth
+draping") und die Glockenlippe/Krone löst sich in separate Geometrie (= die Splitter/Balken). Das
+ist dasselbe "separate objects"-Versagensmuster wie bei coven (B2) — bell_golem liegt an der
+Rig/Grammatik-Grenze der Schmiede: "hartes ummanteltes Objekt als Torso" wird vom Modellierer
+wie Stoff behandelt.
+
+**3. und letzter Versuch** (Regel "gleicher Fehlversuch 3x = Stopp"): Rezept strategisch umformuliert —
+Glocke als **getragene harte Metall-Rüstung** ("wearing a giant rigid golden temple bell as heavy
+armor, solid hard polished metal shell, NOT cloth, NOT a vest, NOT torn, one single connected body,
+tiny head", bewusst OHNE "clapper visible", um das separate-object-Muster nicht zu triggern);
+Job `20261129-000727-boss-bell-golem-cd43` (Queue hinter der moor-Lane). Fällt auch dieser durch,
+wird bell_golem als Befund B3 geschlossen mit denselben Optionen wie B1/B2 (a) Schmiede-Mechanik
+für harte Torso-Ummantelung klären, b) v1-Sprite als Billboard weiterverwenden) an Dom.
 
 Nachbesserungs-Punkte der 3 PASS-Bosse sind als Debt notiert (Post-Prozess am Billboard reicht laut
 art-director, kein Re-Roll nötig; Grün-Sprenkel betrifft bone_lord + hollow_king identisch — likely
