@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16744,
+  "next": 16749,
   "cards": [
     {
       "id": 1,
@@ -25520,6 +25520,57 @@
       "notes": [],
       "created": "2026-11-29T02:02:20Z",
       "updated": "2026-11-29T02:02:20Z"
+    },
+    {
+      "id": 16744,
+      "title": "m11-render3d-billboard-atlas K1: Ist-Analyse Mock-Atlas + realer Atlas-Vertrag dokumentiert",
+      "description": "Abnahme: docs/lanes/m11-render3d-billboard-atlas.md enthält, wo billboards.ts/sprites.ts den Mock-Atlas erzeugen/einspeisen, plus Bildpfad/Vertrag der realen Gegner-Atlanten (assets/recipes/enemies/*-prop.json + Gemälde) mit Beleg-Pfaden.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T02:26:07Z",
+          "by": "build",
+          "text": "todo → doing: Lane übernommen: Ist-Analyse Mock-Atlas + realer Atlas-Vertrag"
+        }
+      ],
+      "created": "2026-11-29T02:26:07Z",
+      "updated": "2026-11-29T02:26:07Z"
+    },
+    {
+      "id": 16745,
+      "title": "m11-render3d-billboard-atlas K2: BillboardLayer akzeptiert echte Atlas-Texturen + Mock-Fallback",
+      "description": "Abnahme: BillboardLayer nimmt echte 512px-4-Richtungen-Atlanten (Mipmaps+linear min, Nearest mag); fehlender Typ → Mock-Fallback mit Status-Flag, kein Crash. npx tsc --noEmit grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:26:07Z",
+      "updated": "2026-11-29T02:26:07Z"
+    },
+    {
+      "id": 16746,
+      "title": "m11-render3d-billboard-atlas K3: Erste 3 Klassen (wolf, slime, crow) real angeschlossen",
+      "description": "Abnahme: Renderer/Probe rendert wolf, slime, crow mit echten Atlanten statt Mock-Streifen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:26:07Z",
+      "updated": "2026-11-29T02:26:07Z"
+    },
+    {
+      "id": 16747,
+      "title": "m11-render3d-billboard-atlas K4: Test tests/render3d-billboard-atlas.test.ts",
+      "description": "Abnahme: Test deckt Atlas-Dims, Frame-Sampling, Fallback-Pfad und 0 Mock-Rest bei voller Abdeckung ab; npx vitest run grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:26:07Z",
+      "updated": "2026-11-29T02:26:07Z"
+    },
+    {
+      "id": 16748,
+      "title": "m11-render3d-billboard-atlas K5: Probe-Skript + iGPU-Beleg + art-director + Lane-Doku + .lane-done",
+      "description": "Abnahme: scripts/m11-render3d-billboard-probe.mjs rendert headless auf iGPU (Renderer-String belegt, kein SwiftShader), >=3 echte Klassen sichtbar in shots/abnahme; art-director >= 4/5; Lane-Doku + .lane-done committed.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:26:07Z",
+      "updated": "2026-11-29T02:26:07Z"
     }
   ]
 }
