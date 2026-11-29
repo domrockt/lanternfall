@@ -20,12 +20,15 @@
  * Typisierung akzeptiert S1-Instanzen direkt.
  *
  * Nach dem Merge-Kettenlauf S0→S1→S2 gilt:
- * - Die Kern-Arithmetik (`stepEnemyMovement`) ist Op-für-Op identisch zu
- *   S1 `src/sim/systems/enemyMovement.ts` (beide sind Op-für-Op-Kopien der
- *   v1-Logik aus `Run.updateEnemies`, m10-Stand) — der Integrator bindet den
- *   Adapter in `Run.updateEnemies` an GENAU EINE Implementierung und entfernt
- *   die andere; das Verhalten ist in beiden Fällen bitgleich (Nachweis:
- *   tests/sim-movement.test.ts gegen die v1-Referenzkopie).
+ * - Die Kern-Arithmetik (`stepEnemyMovement`) war Op-für-Op identisch zu
+ *   S1 `src/sim/systems/enemyMovement.ts` (beide waren Op-für-Op-Kopien der
+ *   v1-Logik aus `Run.updateEnemies`, m10-Stand). GEBUNDEN (m11-sim-movement-bind,
+ *   Karte #15872): der Run-Adapter in `Run.updateEnemies` bindet diese Datei
+ *   als EINZIGE Implementierung; das S1-Duplikat `src/sim/systems/
+ *   enemyMovement.ts` ist entfernt (Duplikat-Konstanten/Logik diese Seite),
+ *   der Pin tests/sim-enemy-movement.test.ts repointet — Begründung:
+ *   docs/lanes/m11-sim-movement-bind.md. Bitgleichheit weiterhin nachgewiesen
+ *   in tests/sim-movement.test.ts und tests/sim-enemy-movement.test.ts.
  * - Konstanten sind dupliziert wie in S1 (SEPARATION_VIEW_RANGE_PX u. a.);
  *   beim Zusammenziehen eine Seite entfernen, Werte sind identisch.
  * - Der Spieler-Schritt (`stepPlayerMovement`) ist die S3-Migration des

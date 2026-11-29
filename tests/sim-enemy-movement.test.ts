@@ -3,12 +3,15 @@ import { WORLD_SIZE } from "../src/config";
 import { clampKnockbackSpeed } from "../src/logic/feedback";
 import { separationPush } from "../src/logic/separation";
 import { SpatialHash } from "../src/systems/SpatialHash";
-import { stepEnemyMovement, type EnemyMoveParams } from "../src/sim/systems/enemyMovement";
+import { stepEnemyMovement, type EnemyMoveParams } from "../src/sim/systems-movement";
 import { EnemySoA } from "../src/sim/state";
 
 /**
  * Bit-Identitäts-Test (Determinismus-Tor S1): die SoA-Migration des
- * Bewegungs-/Separations-Kerns (src/sim/systems/enemyMovement.ts) muss
+ * Bewegungs-/Separations-Kerns (seit m11-sim-movement-bind: eine gemeinsame
+ * Implementierung in src/sim/systems-movement.ts — das S1-Duplikat
+ * src/sim/systems/enemyMovement.ts ist entfernt, Repoint-Begründung in
+ * docs/lanes/m11-sim-movement-bind.md) muss
  * OP-FÜR-OP dieselben Gleitkommawerte liefern wie der v1-Codepfad aus
  * `Run.updateEnemies` (m10-Stand). Dazu steht hier eine unveränderte Kopie
  * der v1-Arithmetik als Referenz; beide Implementierungen bekommen dieselben

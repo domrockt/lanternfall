@@ -11,7 +11,7 @@ import { ENEMIES, ENEMY_LIST } from "../data/enemies";
 // M11-S1 (m11-split-units K2): SoA-Kern + migrateter Bewegungs-/Separations-
 // Adapter. src/sim ist phaser-frei (Guard: sim-render-guard).
 import { EnemySoA, PlayerSoA, ENEMY_TYPE_NONE, type EnemyMirrorSource } from "../sim/state";
-import { stepEnemyMovement, type EnemyMoveParams } from "../sim/systems/enemyMovement";
+import { stepEnemyMovement, type EnemyMoveParams } from "../sim/systems-movement";
 import { BOSSES } from "../data/bosses";
 import { SeededRng, hasFlag, mulberry32 } from "../logic/rng";
 import { directionToPlayer, resolvePlayerGap } from "../logic/separation";
@@ -1142,7 +1142,7 @@ export class Run extends Phaser.Scene {
     for (const e of this.enemies.active) if (e.alive) this.hash.insert(e);
     // M11-S1 (m11-split-units K2): SoA-Spiegel auffrischen (Slot = Listen-
     // position), dann läuft der Bewegungs-/Separations-Kern auf den Arrays
-    // (src/sim/systems/enemyMovement.ts) — Op-für-Op die v1-Arithmetik.
+    // (src/sim/systems-movement.ts) — Op-für-Op die v1-Arithmetik.
     this.enemySoa.syncFrom(this.enemies.active, (e) => this.enemyTypeIndexOf(e));
     const px = this.posX;
     const py = this.posY;
@@ -1186,7 +1186,7 @@ export class Run extends Phaser.Scene {
       }
 
       // M11-S1: Separation + Knockback-Decay + Integration + Welt-Clamp
-      // laufen auf dem SoA-Kern (src/sim/systems/enemyMovement.ts) — Op-für-Op
+      // laufen auf dem SoA-Kern (src/sim/systems-movement.ts) — Op-für-Op
       // die v1-Arithmetik (Determinismus-Tor). Slot VOR dem Kern aus der
       // Entity auffrischen: die Entity ist die Live-Wahrheit — applyAiAction
       // kann Positionen ändern (blink) und Summons pushen mid-Loop neue
