@@ -1,0 +1,411 @@
+/**
+ * Powerup-Ebene für den HD-2D-Renderer (Lane m11-render3d-powerups-bind K2–K4).
+ *
+ * K1-Befund (docs/lanes/m11-render3d-powerups-bind.md): SimBindSource/
+ * simEventsBridge exponieren KEINE Powerup-Zustände, und der ?sim=bind-Lauf
+ * sammelt kein XP — Powerups sind dort inaktiv. Die ECHTE Quelle ist der
+ * Progressions-Kern als Sim-Export: `ProgressionBuild` + `addPowerupSlot` +
+ * `applyOfferToBuild` (src/sim/systems-progression.ts, op-für-op zum v1
+ * LevelUpSystem) und `PASSIVES` (src/data/passives.ts, 6 Typen mit iconColor).
+ *
+ * Bindungsform (Mirror-Muster wie pickups.ts): Diese Ebene BESITZT einen
+ * eigenen `ProgressionBuild` und ändert ihn NUR über die echten Funktionen —
+ * keine duplizierte Semantik, kein Claim-Zugriff auf `src/sim/**`. Je
+ * gespeichertem Powerup rendert die Ebene EIN Billboard im langsamen Orbit
+ * um den Spieler (6 unterscheidbare Silhouetten, Basisfarbe = `iconColor`
+ * der v1-UI-Icons — SSOT wie die Waffen-Signaturen in weaponsVfx.ts).
+ *
+ * Optik (K2): Pixel-gebänderter prozeduraler Atlas (1 Reihe × 7 Zellen à 32²,
+ * Nearest, Palette ausschließlich aus src/palette.ts) — konsistent zur
+ * Pickups-Ebene (gleicher Toon-3-Stufen-Shader-Muster, Alpha-Test, Bob).
+ *
+ * Aufnahme-Feedback (K4) folgt in dieser Lane (Ring-Zelle + Pop-Puffer).
+ *
+ * Diese Datei importiert NIE phaser (Render-Ebene wie billboards.ts).
+ */
+import * as THREE from "three";
+import {
+  addPowerupSlot,
+  applyOfferToBuild,
+  type Offer,
+  type ProgressionBuild,
+} from "../sim/systems-progression";import { PASSIVES } from "../data/passives";
+import type { PassiveId } from "../data/types";
+import { heightNearest } from "./worldfield";
+import { C, css } from "../palette";
+
+/** Instanz-Kapazität: 6 Powerup-Slots + Pop-Ring-Puffer. */
+export const POWERUP_SLOT_CAPACITY = 6;
+export const POWERUP_INSTANCE_CAPACITY = POWERUP_SLOT_CAPACITY;
+
+/** Atlas-Zelle je Powerup (Index = Reihenfolge im Atlas). */
+export const POWERUP_CELL_FOR_ID: Record<PassiveId, number> = {
+  boots: 0,
+  tome: 1,
+  heart: 2,
+  charm: 3,
+  whetstone: 4,
+  hourglass: 5,
+};
+export const POWERUP_CELL = 32;
+export const POWERUP_CELLS = 6;
+
+/** Welthöhe (Meter) der Powerup-Billboards (Pickups: 0.55 m · 1.0). */
+export const POWERUP_HEIGHT_M = 0.55;
+/** Orbit-Radius um den Spieler (Meter) — außerhalb des Sammelblicks, klar getrennt. */
+export const POWERUP_ORBIT_RADIUS_M = 1.1;
+/** Orbit-Umlauf (rad/s) — langsam, lesbar, deterministisch. */
+export const POWERUP_ORBIT_RAD_S = 0.5;
+/** Park-Position (Meter) für ungenutzte Slots — Muster simSource.ts. */
+export const PARK_M = -1000;
+
+// ── Sprite-Atlas (prozedural, Palette; Muster pickups.ts) ──────────────────
+
+/** Farbtripel einer 3-Stufen-Toon-Zelle. */
+interface Toon3 {
+  body: number;
+  light: number;
+  shade: number;
+}
+
+/** Basisfarbe = PASSIVES.iconColor (v1-UI-Icons, SSOT) + helle/dunkle Stufe. */
+const TOON_FOR_ID: Record<PassiveId, Toon3> = {
+  boots: { body: PASSIVES.boots.iconColor, light: C.paleMist, shade: C.nightSlate },
+  tome: { body: PASSIVES.tome.iconColor, light: C.fogBlue, shade: C.night },
+  heart: { body: PASSIVES.heart.iconColor, light: C.hotRed, shade: C.blood },
+  charm: { body: PASSIVES.charm.iconColor, light: C.lantern, shade: C.flame },
+  whetstone: { body: PASSIVES.whetstone.iconColor, light: C.paleMist, shade: C.blueGrey },
+  hourglass: { body: PASSIVES.hourglass.iconColor, light: C.glow, shade: C.flame },
+};
+
+function P(ctx: CanvasRenderingContext2D, ox: number, x: number, y: number, c: number, w = 1): void {
+  ctx.fillStyle = css(c);
+  ctx.fillRect(ox + x, y, w, 1);
+}
+
+/** Windstiefel (boots): zwei versetzte Stiefel mit Schaft + Lichtkante oben. */
+function drawBoots(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
+  // Stiefel 1 (links, größer): Schaft x 5..8, Fuß x 3..9.
+  for (let y = 6; y < 16; y++) {
+    const shaft = y < 11;
+    const w = shaft ? 4 : 7;
+    const x0 = shaft ? 5 : 3;
+    for (let x = 0; x < w; x++) {
+      let c = t.body;
+      if (y === 6 || (shaft && x === 0)) c = t.light;
+      if (y >= 14 || (shaft && x === w - 1)) c = t.shade;
+      P(ctx, ox, x0 + x, y, c);
+    }
+  }
+  // Stiefel 2 (rechts, kleiner, versetzt): Kontur liest sich als Paar.
+  for (let y = 10; y < 16; y++) {
+    const w = 3;
+    for (let x = 0; x < w; x++) {
+      let c = t.body;
+      if (y === 10) c = t.light;
+      if (y === 15) c = t.shade;
+      P(ctx, ox, 11 + x, y, c);
+    }
+  }
+}
+
+/** Arkanes Buch (tome): Deckel mit Rücken, Schließe + Seitenkante. */
+function drawTome(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
+  for (let y = 5; y < 16; y++) {
+    for (let x = 4; x < 13; x++) {
+      let c = t.body;
+      if (x === 4 || x === 5) c = y === 5 ? t.light : t.shade; // Rücken
+      if (y === 5) c = t.light; // Deckel-Oberkante
+      if (y === 15 || x === 12) c = t.shade; // Seitenkante/Unterkante
+      P(ctx, ox, x, y, c);
+    }
+  }
+  P(ctx, ox, 8, 9, t.light, 4); // Runenband
+  P(ctx, ox, 9, 11, t.light); // Schließe-Kern
+  P(ctx, ox, 8, 12, t.shade, 3); // Schließe-Fuß
+}
+
+/** Eisenherz (heart): Herz-Silhouette mit Eisen-Rand (Knochenfarbe) — klar
+ * getrennt vom leuchtenden Laternen-Herz-Pickup (kein Glow-Ring, matt). */
+function drawHeart(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
+  const iron = C.boneLight;
+  const widths = [4, 8, 10, 10, 8, 6, 4, 2]; // Lappen + Spitze
+  const top = 5;
+  for (let y = 0; y < widths.length; y++) {
+    const w = widths[y];
+    const x0 = Math.floor((16 - w) / 2);
+    for (let x = 0; x < w; x++) {
+      let c = t.body;
+      if (y === 0 || (y < 4 && x < w * 0.3)) c = t.light;
+      if (y >= 5 || x >= w - 1) c = t.shade;
+      // Eisen-Rand: äußerste 1 px in Knochenfarbe (2. Reihe abwärts).
+      if ((x === 0 || x === w - 1) && y > 0 && y < 6) c = iron;
+      if (y === 6) c = iron; // Brust-Riemen
+      P(ctx, ox, x0 + x, top + y, c);
+    }
+  }
+  P(ctx, ox, 7, top + 2, t.light, 2); // Glanz
+}
+
+/** Magnetamulett (charm): Kette + runder Amulett-Anhänger mit Loch. */
+function drawCharm(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
+  const chain = C.bone;
+  // Kette: Bogen von (4,4) zu (11,4) über y 3..5.
+  P(ctx, ox, 4, 4, chain);
+  P(ctx, ox, 11, 4, chain);
+  P(ctx, ox, 3, 5, chain, 2);
+  P(ctx, ox, 11, 5, chain, 2);
+  // Anhänger: Ring x 5..10, y 6..12 (Kreis).
+  for (let y = 6; y <= 12; y++) {
+    for (let x = 5; x <= 10; x++) {
+      const dx = (x - 7.5) / 3;
+      const dy = (y - 9) / 3.5;
+      const r = dx * dx + dy * dy;
+      if (r > 1) continue;
+      let c = t.body;
+      if (r < 0.35) continue; // Loch (transparent)
+      if (y <= 7 || x <= 5) c = t.light;
+      if (y >= 11 || x >= 10) c = t.shade;
+      P(ctx, ox, x, y, c);
+    }
+  }
+  P(ctx, ox, 7, 6, t.light, 2); // Öse
+}
+
+/** Wetzstein (whetstone): liegender Klotz schräg + Schleifkante + Funke. */
+function drawWhetstone(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
+  // Schräge Platte: y 7..12, Breite wächst nach unten, Versatz nach rechts.
+  for (let y = 7; y <= 12; y++) {
+    const w = 9 - (12 - y);
+    const x0 = 3 + (12 - y);
+    for (let x = 0; x < w; x++) {
+      let c = t.body;
+      if (y === 7 || x === 0) c = t.light;
+      if (y === 12 || x === w - 1) c = t.shade;
+      P(ctx, ox, x0 + x, y, c);
+    }
+  }
+  P(ctx, ox, 5, 9, t.light, 4); // Schleifriefen
+  P(ctx, ox, 12, 4, C.candleWhite); // Funke (1 px, blinkt via Shader-Zelle? nein — statisch)
+  P(ctx, ox, 13, 5, C.candleWhite);
+}
+
+/** Sanduhr (hourglass): Rahmen + zwei Glaskörper + Sandkern. */
+function drawHourglass(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
+  const sand = C.amber;
+  const frame = t.shade;
+  // Rahmen oben/unten + Pfosten.
+  P(ctx, ox, 4, 4, frame, 8);
+  P(ctx, ox, 4, 15, frame, 8);
+  P(ctx, ox, 4, 5, frame);
+  P(ctx, ox, 11, 5, frame);
+  P(ctx, ox, 4, 14, frame);
+  P(ctx, ox, 11, 14, frame);
+  // Glaskörper: oben breit (y 5..9), Taille y 9..10, unten breit (y 10..15).
+  for (let y = 5; y <= 14; y++) {
+    const dy = y < 10 ? y - 5 : 14 - y;
+    const w = 2 + dy * 1.5;
+    const x0 = Math.floor(8 - w / 2);
+    for (let x = 0; x < w; x++) {
+      const px = x0 + x;
+      if (px < 5 || px > 10) continue;
+      let c = t.body;
+      if (px <= 6) c = t.light;
+      if (px >= 9) c = t.shade;
+      P(ctx, ox, px, y, c);
+    }
+  }
+  P(ctx, ox, 6, 6, sand, 4); // Oberer Sand
+  P(ctx, ox, 7, 13, sand, 2); // Unterer Sand
+  P(ctx, ox, 7, 10, sand); // Sandstrom
+}
+
+/**
+ * Powerup-Atlas: 1 Reihe × 7 Zellen (6 Typen + Ring), 32² je Zelle, Palette
+ * ausschließlich aus src/palette.ts. Browser-Pfad (Probe/Entry) — im Node-Test
+ * wird stattdessen eine neutrale Textur injiziert (Konstruktor-Option `texture`).
+ */
+export function makePowerupAtlasTexture(): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = POWERUP_CELL * POWERUP_CELLS;
+  canvas.height = POWERUP_CELL;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  drawBoots(ctx, 0, TOON_FOR_ID.boots);
+  drawTome(ctx, 32, TOON_FOR_ID.tome);
+  drawHeart(ctx, 64, TOON_FOR_ID.heart);
+  drawCharm(ctx, 96, TOON_FOR_ID.charm);
+  drawWhetstone(ctx, 128, TOON_FOR_ID.whetstone);
+  drawHourglass(ctx, 160, TOON_FOR_ID.hourglass);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.flipY = false; // wie Pickups/Billboard-Atlas: Canvas-Zeile 0 ist v=0
+  return tex;
+}
+
+// ── Shader (Muster pickups.ts: Toon 3 Stufen + Alpha-Test) ─────────────────
+
+const POWERUP_VERT = /* glsl */ `
+attribute vec3 aData; // cell, 0, 0
+varying vec2 vUv;
+varying vec3 vData;
+varying vec3 vWorld;
+void main() {
+  vUv = uv;
+  vData = aData;
+  vec4 world = instanceMatrix * vec4(position, 1.0);
+  vWorld = (modelMatrix * world).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * world;
+}
+`;
+
+const POWERUP_FRAG = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform vec3 uLantern;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vData;
+varying vec3 vWorld;
+
+void main() {
+  float cell = vData.x;
+  // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
+  vec4 c = texture2D(uAtlas, vec2((cell + vUv.x) / ${POWERUP_CELLS}.0, 1.0 - vUv.y));
+  if (c.a < 0.5) discard; // Alpha-Test, kein Blending
+
+  // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie pickups.ts).
+  vec3 d = uLantern - vWorld;
+  float dist = length(d);
+  float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
+  float light = 0.55 + lantern;
+  light = floor(light * 3.0 + 0.5) / 3.0;
+  vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
+  gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0);
+}
+`;
+
+// ── Layer ──────────────────────────────────────────────────────────────────
+
+export interface PowerupsLayerOptions {
+  /** Atlas-Textur (Node-Test injiziert hier eine neutrale Textur). */
+  texture?: THREE.Texture;
+  /** Boden-Höhe (Meter) — Default heightNearest (worldfield). */
+  heightAt?: (x: number, z: number) => number;
+}
+
+/**
+ * Powerup-Ebene (K2): spiegelt den Build-Zustand (`ProgressionBuild`, geändert
+ * NUR über die Progressions-API — Grants folgen in K3) in EIN InstancedMesh
+ * (1 Draw Call). `render(playerXM, playerZM, lantern, time)` →
+ * `mesh.count` = aktiv, Slots ≥ aktiv geparkt.
+ */
+export class PowerupsLayer {
+  /**
+   * Echter Build-Zustand (die Wahrheit dieser Ebene) — in K2 nur gelesen;
+   * die Progressions-API-Grants (addPowerupSlot/applyOfferToBuild) folgen
+   * in K3 (Referenz wird je Grant ersetzt, immutable Datenmuster).
+   */
+  build: ProgressionBuild = { weapons: [], passives: [] };
+  readonly mesh: THREE.InstancedMesh;
+
+  private readonly heightAt: (x: number, z: number) => number;
+  private readonly data: THREE.InstancedBufferAttribute;
+  private readonly mat4 = new THREE.Matrix4();
+  private readonly q = new THREE.Quaternion();
+  private readonly pos = new THREE.Vector3();
+  private readonly scale = new THREE.Vector3();
+
+  constructor(scene: THREE.Scene, opts: PowerupsLayerOptions = {}) {
+    this.heightAt = opts.heightAt ?? heightNearest;
+
+    const texture = opts.texture ?? (typeof document !== "undefined" ? makePowerupAtlasTexture() : new THREE.Texture());
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.translate(0, 0.5, 0); // Ursprung an der Basis (wie Pickups/BillboardLayer)
+    this.data = new THREE.InstancedBufferAttribute(new Float32Array(POWERUP_INSTANCE_CAPACITY * 3), 3);
+    geo.setAttribute("aData", this.data);
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: POWERUP_VERT,
+      fragmentShader: POWERUP_FRAG,
+      uniforms: {
+        uAtlas: { value: texture },
+        uLantern: { value: new THREE.Vector3() },
+        uTime: { value: 0 },
+      },
+    });
+
+    this.mesh = new THREE.InstancedMesh(geo, material, POWERUP_INSTANCE_CAPACITY);
+    this.mesh.count = 0; // bis zum ersten render() nichts zeichnen
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    scene.add(this.mesh);
+
+    // Alle Slots initial parken (kein Geister-Render, Muster simSource.ts).
+    this.pos.set(PARK_M, PARK_M, PARK_M);
+    this.mat4.compose(this.pos, this.q, this.scale.set(0.001, 0.001, 0.001));
+    for (let i = 0; i < POWERUP_INSTANCE_CAPACITY; i++) this.mesh.setMatrixAt(i, this.mat4);
+    this.mesh.instanceMatrix.needsUpdate = true;
+
+    // Probe-/Verify-Hook (Muster pickups.ts).
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__lf3dPowerups = {
+        mesh: this.mesh,
+        layer: this,
+      };
+    }
+  }
+
+  /** Anzahl aktiver Instanzen (Powerups) — = mesh.count nach render(). */
+  get activeCount(): number {
+    return Math.min(this.build.passives.length, POWERUP_SLOT_CAPACITY);
+  }
+
+  /**
+   * Pro Frame: gespeicherte Powerups in den Orbit um den Spieler spiegeln
+   * (Meter, Boden via heightAt, Bob 8 Frames à 8 fps wie Pickups).
+   * `mesh.count` = aktive Powerups; Slots ≥ aktiv werden neu geparkt
+   * (keine Leichen-Matrizen). Keine Allokation im Hot Path.
+   */
+  render(playerXM: number, playerZM: number, lantern: THREE.Vector3, time: number): void {
+    const mat = this.mesh.material as THREE.ShaderMaterial;
+    (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
+    mat.uniforms.uTime.value = time;
+
+    const bob = [0, 0.02, 0.035, 0.045, 0.05, 0.045, 0.035, 0.02]; // 8 Frames à 8 fps (Muster Pickups-Rezept)
+    const bobFrame = Math.floor(time * 8) % bob.length;
+    const bobY = bob[bobFrame];
+    const hover = 0.55;
+    const passives = this.build.passives;
+    const pu = Math.min(passives.length, POWERUP_SLOT_CAPACITY);
+    const d = this.data.array as Float32Array;
+
+    // 1) Powerups im Orbit: Slot-Reihenfolge = Build-Reihenfolge (v1-HUD-Slots).
+    for (let i = 0; i < pu; i++) {
+      const p = passives[i];
+      const angle = (i / POWERUP_SLOT_CAPACITY) * Math.PI * 2 + time * POWERUP_ORBIT_RAD_S;
+      const wx = playerXM + Math.cos(angle) * POWERUP_ORBIT_RADIUS_M;
+      const wz = playerZM + Math.sin(angle) * POWERUP_ORBIT_RADIUS_M;
+      const gy0 = this.heightAt(wx, wz);
+      this.pos.set(wx, gy0 + hover + bobY, wz);
+      this.scale.set(POWERUP_HEIGHT_M, POWERUP_HEIGHT_M, POWERUP_HEIGHT_M);
+      this.mat4.compose(this.pos, this.q, this.scale);
+      this.mesh.setMatrixAt(i, this.mat4);
+      d[i * 3] = POWERUP_CELL_FOR_ID[p.id as PassiveId] ?? 0;
+      d[i * 3 + 1] = 0;
+      d[i * 3 + 2] = 0;
+    }
+
+    // 2) Slots ≥ aktiv neu parken (auch nach Schrumpfen: keine Leichen).
+    this.pos.set(PARK_M, PARK_M, PARK_M);
+    this.mat4.compose(this.pos, this.q, this.scale.set(0.001, 0.001, 0.001));
+    const total = pu;
+    for (let i = total; i < POWERUP_INSTANCE_CAPACITY; i++) this.mesh.setMatrixAt(i, this.mat4);
+
+    this.mesh.count = total;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.data.needsUpdate = true;
+  }
+
+}
