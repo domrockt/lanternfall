@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19220,
+  "next": 19224,
   "cards": [
     {
       "id": 1,
@@ -30573,6 +30573,101 @@
       ],
       "created": "2026-11-29T09:23:11Z",
       "updated": "2026-11-29T09:38:51Z"
+    },
+    {
+      "id": 19220,
+      "title": "m11-render3d-mocksim-exit K1: Befund Mock-Pfade",
+      "description": "Code-Lese + git log: Welche Pfade füllen den 3D-Renderer heute noch aus mockSim? Erwartung: main.ts-Fallback (injected ?? createMockSource()), Tests (sim-bind), Kommentare. Ergebnis in docs/lanes/m11-render3d-mocksim-exit.md. Abnahme: Befund mit Datei:Zeile-Belegen in der Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:44:32Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-mocksim-exit: Befund gestartet (grep über src/tests/scripts)."
+        },
+        {
+          "at": "2026-11-29T09:45:09Z",
+          "by": "build",
+          "text": "doing → review: Befund in docs/lanes/m11-render3d-mocksim-exit.md, Belege Datei:Zeile (main.ts:161, terrain.ts:15, props.ts:12, tote Exports MOCK_PROP_COUNT/MOCK_ENEMY_TYPES). Commit 9a545f0b."
+        },
+        {
+          "at": "2026-11-29T09:56:02Z",
+          "by": "build",
+          "text": "review → done: lane #19039, Reviewer PASS — Befund mit Datei:Zeile-Belegen; main.ts unangetastet."
+        }
+      ],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:56:02Z"
+    },
+    {
+      "id": 19221,
+      "title": "m11-render3d-mocksim-exit K2: Mock nur via Debug-API",
+      "description": "mockSim.ts: Mock-Erzeugung nur über expliziten Debug-Export (debugCreateMockSource); createMockSource als @deprecated Debug-Restpfad markiert (main.ts ist belegt und darf nicht angefasst werden); toter Code (MOCK_PROP_COUNT/MOCK_ENEMY_TYPES) entfernt. Abnahme: npx tsc --noEmit grün, SimBindSource-Pfad unberührt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:45:50Z",
+          "by": "build",
+          "text": "todo → review: K2 commit cdd22c9d: debugCreateMockSource als expliziter Debug-Export; createMockSource @deprecated mit Einmal-Warnung (Restpfad für belegten main.ts-Fallback); tote Exports MOCK_PROP_COUNT/MOCK_ENEMY_TYPES entfernt. tsc grün, sim-bind+hero-bind 29 Tests PASS."
+        },
+        {
+          "at": "2026-11-29T09:56:02Z",
+          "by": "build",
+          "text": "review → done: lane #19040, Reviewer PASS — Mock debug-only (debugCreateMockSource, @deprecated+Warn, toter Code weg); simSource.ts Diff leer."
+        }
+      ],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:56:02Z"
+    },
+    {
+      "id": 19222,
+      "title": "m11-render3d-mocksim-exit K3: Test-Pins gegen stille Mock-Nutzung",
+      "description": "tests/render3d-mocksim-exit.test.ts: >= 3 Pins (kein Default-Export, Deprecated-Marker + Debug-Parität, Import-Scan: main.ts einzige Restnutzung, simSource.ts nur import type). scripts/m11-mocksim-exit-probe.mjs statisch, rc=0. Abnahme: Probe rc=0, npx vitest run tests/render3d-mocksim-exit.test.ts PASS.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:46:55Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-mocksim-exit K3: Test-Pins + Probe gestartet."
+        },
+        {
+          "at": "2026-11-29T09:51:09Z",
+          "by": "build",
+          "text": "doing → review: K3 commit cf271f64: tests/render3d-mocksim-exit.test.ts mit 10 Pins (kein Default-Export, Deprecated+Warn+Debug-Parität bitgleich, Import-Scan nur main.ts, simSource nur import type, toter Code weg, SimBindSource unberührt). Probe scripts/m11-mocksim-exit-probe.mjs rc=0. Build grün; toad-Test pre-existing rot (auch auf sauberem Stand, fremde Area)."
+        },
+        {
+          "at": "2026-11-29T09:56:02Z",
+          "by": "build",
+          "text": "review → done: lane #19041, Reviewer PASS — 10 Pins wirksam (Import-Scan + Probe rekursiv über src/), Probe rc=0, 23 Tests grün."
+        }
+      ],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:56:02Z"
+    },
+    {
+      "id": 19223,
+      "title": "m11-render3d-mocksim-exit K4: Doku + Folge-Job-Vorschläge",
+      "description": "docs/lanes/m11-render3d-mocksim-exit.md: Befund, Änderungen, Rest-Verweise (main.ts-Fallback, terrain/props mulberry32-Import) als disjunkte Folge-Job-Vorschläge. .lane-done am Ende. Abnahme: Doku vollständig, git diff nur in der Area.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:51:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-mocksim-exit K4: Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-29T09:52:12Z",
+          "by": "build",
+          "text": "doing → review: K4 commit e1499ce9: Lane-Doku mit K2/K3-Belegen + disjunkten Folge-Job-Vorschlägen (main.ts-Fallback, terrain/props mulberry32, Label-Pflege) + .lane-done. Reviewer läuft."
+        },
+        {
+          "at": "2026-11-29T09:56:02Z",
+          "by": "build",
+          "text": "review → done: lane #19042, Reviewer PASS — Lane-Doku + .lane-done; Folge-Job-Vorschläge (main.ts-Fallback, PRNG-Doppelung) dokumentiert."
+        }
+      ],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:56:02Z"
     }
   ]
 }

@@ -2,9 +2,15 @@
  * Mock-SimView für den HD-2D-Renderer-Spike (M11-proto, Karte K1–K3).
  *
  * Liefert feste, seeded Testdaten, damit der Renderer OHNE die echte Simulation
- * (die erst nach m11-split angebunden wird) entwickelt und gemessen werden kann.
- * Interface-Form angelehnt an Leitfaden §5.2: nur lesend, flache Arrays (SoA),
- * Welt-Einheit 1 = 1 Meter.
+ * entwickelt und gemessen werden kann. Interface-Form angelehnt an Leitfaden
+ * §5.2: nur lesend, flache Arrays (SoA), Welt-Einheit 1 = 1 Meter.
+ *
+ * Lane m11-render3d-mocksim-exit (K2): Die echte Sim-Kette (SimBindSource,
+ * src/render3d/simSource.ts, ?sim=bind) ist die Quelle des Renderers. Der Mock
+ * ist DEBUG-ONLY: Erzeugung nur über den expliziten Debug-Export
+ * `debugCreateMockSource()` (oder direkt in Tests). Der alte Pfad
+ * `createMockSource()` ist @deprecated und warnt beim Aufruf — er dient nur
+ * noch als Restpfad für den (belegten) main.ts-Fallback bis zum Folge-Job.
  *
  * Diese Datei importiert NIE three/phaser (Simulation/View bleibt renderer-frei).
  */
@@ -43,10 +49,6 @@ export interface SimView {
 
 export const MOCK_SEED = 1337;
 export const MOCK_ENEMY_COUNT = 300;
-export const MOCK_PROP_COUNT = 150;
-
-/** Mock-Gegnertypen: 3 Test-Sprites (K3), Kreis um den Spieler. */
-export const MOCK_ENEMY_TYPES = 3;
 
 /**
  * Erzeugt die Mock-Gegner: 300 Gegner in 3 konzentrischen Ringen
@@ -93,8 +95,10 @@ export function createMockEnemies(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): S
 /**
  * SimSource (K2 m11-render3d-sim-bind): was der Renderer von einer Quelle
  * braucht — die SoA-Sicht (SimView) plus Fortschritt/Animationszeit. Die
- * Mock-Quelle bleibt der Default-Fallback; die echte Sim-Kette (src/sim/*)
- * implementiert dasselbe Interface (src/render3d/simSource.ts, K3).
+ * echte Sim-Kette (src/sim/*) implementiert dieses Interface
+ * (src/render3d/simSource.ts, SimBindSource, ?sim=bind) und ist die
+ * NORMALE Quelle des Renderers. Mock-Instanzen sind debug-only (K2
+ * m11-render3d-mocksim-exit) — siehe `debugCreateMockSource()`.
  */
 export interface SimSource {
   /** Quelle-Kennung für lf3d-status / __lf3d („deutlich“, K2). */
@@ -113,8 +117,34 @@ export interface SimSource {
   readonly enemyCount?: () => number;
 }
 
-/** Mock-Quelle (Default-Fallback des Renderers). */
+/**
+ * DEBUG-ONLY: Erzeugt die Mock-Quelle — NUR für Tests, Mess-Probes und
+ * Rendering-Debugging (`?mock=1`-artige Debug-Pfade). Der Renderer läuft im
+ * Normalfall auf der echten Sim-Kette (SimBindSource). Paritäts-sicher:
+ * bitgleiche Erzeugung wie `createMockSource()` (gleicher Seed → gleiche
+ * Mock-Welt), damit Messwerte vergleichbar bleiben.
+ */
+export function debugCreateMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): SimSource {
+  return createMockSource(count, seed);
+}
+
+let mockDeprecationWarned = false;
+
+/**
+ * @deprecated STILLER Mock-Pfad (K2 m11-render3d-mocksim-exit): Nur noch als
+ * Restpfad für den belegten main.ts-Fallback (`injected ?? createMockSource()`,
+ * Folge-Job siehe docs/lanes/m11-render3d-mocksim-exit.md). Neu nutzen bitte
+ * `debugCreateMockSource()` (Debug) bzw. `createSimBindSource()` (echte Sim).
+ * Warnt einmalig laut, damit stille Mock-Nutzung im Log sichtbar ist.
+ */
 export function createMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): SimSource {
+  if (!mockDeprecationWarned) {
+    mockDeprecationWarned = true;
+    console.warn(
+      "[mockSim] Mock-SimSource ist deprecated (Debug-only): echte Quelle ist SimBindSource " +
+        "(?sim=bind). Explizit debuggen: debugCreateMockSource().",
+    );
+  }
   const view = createMockEnemies(count, seed);
   return {
     kind: "mock",
