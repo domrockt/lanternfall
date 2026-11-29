@@ -120,7 +120,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | witchling | FAIL 2/5 (Profil-Auge R2/R6, Stipple, Palettenbruch: grün statt Violett/Amber) | Rezept korrigiert (3 Violettstufen, amber-Brosche, Kapuzenöffnung in 90°, Flat-Fills) | — |
 | lich | FAIL 2/5 (Profil-Auge R2 nur Punkt, Stipple, 15.9k grüne Fremd-Pixel, 0 Violett — Rezept forderte ivory statt K1-Violett) | Rezept korrigiert (deep royal violet + navy Schatten, gold/amber Trim, glowendes amber-Auge an Profil-Vorderkante, Farben auf violet/navy/ivory/amber/gold begrenzt) | — |
 | voidcaller | FAIL 2/5 (Profil-Auge dirs 2/6 fehlt, Palette navy/slate statt Violett+Amber, Checker-Dither, grüngraue Fremd-Pixel, Sigil ohne Leuchten) | Rezept korrigiert (rich violet + navy, 3 Stoffstufen, amber void-Sigil mit Eigenleuchten, Kapuzenöffnung in 90°, Dither nur Bänder) | — |
-| scarecrow | geplant | — | — |
+| scarecrow | done 03:02Z (301 s, Ist-px 260, Belege `~/games/.evidence/m11-enemies-humanoid-16/scarecrow/`) | Abnahme läuft | — |
 | golem | geplant | — | — |
 | gargoyle | geplant | — | — |
 | harpy | geplant | — | — |
