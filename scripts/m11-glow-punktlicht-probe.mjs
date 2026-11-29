@@ -214,10 +214,23 @@ function fireflyReadability(t) {
 }
 
 window.__probeRun = async () => {
+  // Nah-Still-Ziel: das dem Pilz nächste Glühwürmchen (Korrektur art-director
+  // R1: der Pilz allein hat kein Tier in Licht-Reichweite → vor/nah identisch).
+  // Fallback: erstes Tier / Anker. Deterministisch (d2, Index-Tiebreak).
+  let nahTarget = mushPos ? { x: mushPos.x, z: mushPos.z } : { x: anchor.x, z: anchor.z };
+  if (fireflies.length > 0) {
+    const ref = mushPos ?? { x: anchor.x, z: anchor.z };
+    let best = Infinity, bi = -1;
+    fireflies.forEach((f, i) => {
+      const d2 = (f.x - ref.x) ** 2 + (f.y - ref.z) ** 2;
+      if (d2 < best || (d2 === best && i < bi)) { best = d2; bi = i; }
+    });
+    if (bi >= 0) nahTarget = { x: fireflies[bi].x, z: fireflies[bi].y };
+  }
   function shootNah() {
-    playerCam(mushPos ? mushPos.x : anchor.x, mushPos ? mushPos.z : anchor.z, 14, 50, 25, 0.6);
-    focus.x = mushPos ? mushPos.x : anchor.x;
-    focus.z = mushPos ? mushPos.z : anchor.z;
+    playerCam(nahTarget.x, nahTarget.z, 14, 50, 25, 0.6);
+    focus.x = nahTarget.x;
+    focus.z = nahTarget.z;
   }
   function shootUfer() {
     shoreCam();
@@ -288,7 +301,7 @@ window.__probeRun = async () => {
     readable: { ufer725: uferRead, series: readSeries, minReadableUfer: Math.min(...readSeries.map((r) => r.per.filter((p) => p.readable).length)) },
     counts: details.countsByKind,
     total: details.count,
-    anchor, mushPos, shore,
+    anchor, mushPos, shore, nahTarget,
     frame: { n: times.length, p50: q(0.5), p95: q(0.95), mean: +mean.toFixed(3), max: +times[times.length - 1].toFixed(3) },
     drawCalls: { calls: lastCalls, triangles: lastTris },
     heapMB,

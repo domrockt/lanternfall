@@ -150,6 +150,63 @@ doppelter JSON-Key im Probe-Return, Mess-Skript-Logik unverändert).
 Test-Pins: 11 Tests in tests/render3d-glow-punktlicht.test.ts (Deckel/Auswahl/
 Determinismus, Patch-Verify/Rollback, Drift-Spiegel, Höhen-Trennung).
 
+### K4 (#18740) — Perf-Tore + Abnahme
+
+**Perf-Tore** (gleicher flock-Lauf-Typ wie K1-Baseline: `flock /home/ai/games/.lf-perf.lock`,
+Probe-Skript identisch, iGPU; Renderer-String in beiden JSONs:
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader):
+
+| Tor | Vorher (K1) | Nachher (`glow-punktlicht-after.json`) | Grenze | Urteil |
+|---|---|---|---|---|
+| p95 JS-Frame-Zeit (update+render, n=240, Nah-Still) | 0.20 ms | 0.20 ms | Δ ≤ +0.5 ms | **PASS (Δ +0.00)** |
+| Draw-Calls | 7 | 7 | Δ ≤ +2 | **PASS (Δ +0)** |
+| JS-Heap | 31.57 MB | 31.57 MB | Δ ≤ +2 MB | **PASS (Δ +0.00)** |
+| JS-Fehler | 0 | 0 | 0 | **PASS** |
+
+(Die Zwischenläufe k3b/k3c zeigten p95 0.4 ms — der endgültige Stand nach dem
+Doppel-Hover-Fix liegt wieder bei 0.2 ms; max 2.9–4.1 ms sind einmalige
+Shader-Recompile-Spitzen im Warmup-übergreifenden Fenster, p95 unberührt.)
+
+**Tests:** `tests/render3d-glow-punktlicht.test.ts` 11/11 grün; Full-Suite
+3555/3555 grün (ein Suite-Lauf zeigte 1 FAIL — Wiederholung voll grün; der
+bekannte `sim-parity-guard`-Flaky (Temp-Kollision Parallel-Lane) läuft
+einzeln grün als Beleg). `npm run build` rc=0. tsc rc=0.
+
+**Abnahme-Bilder (git):** `shots/abnahme/m11-glow-punktlicht-{vor,nach}-{ufer,nah}.png`
+(2× nearest) + `m11-glow-punktlicht-kontakt-ufer-vor-nach.png`.
+Mess-Belege: `~/games/.evidence/m11-render3d-glow-punktlicht/glow-punktlicht-{before,k2,k3,k3b,k3c,k3d,after}.json`.
+
+**art-director-Abnahme Runde 1: FAIL 3,5/5 → Fix-Runde** (Belege oben):
+- Ufer-Still **4,5/5 (PASS-Niveau)**: Streulicht mit sauberem Toon-Abfall,
+  3/3 Tiere lesbar, AUS-Zustand warm rostorange statt matt-braun (VOR #4a3828
+  → NACH #a05a30), kein Washout, Laterne bleibt dominant.
+- FAIL nur auf den Nah-Stills: vor/nah **pixelidentisch (AE = 0)** — Ursache:
+  die Nah-Kamera fokussierte auf den Pilz (15.4, 82.5), dort kein Glühwürmchen
+  in Licht-Reichweite → 4 Lichter korrekt AUS → alt/neu identisch. Kein
+  Render-Bug, falsches Kamera-Ziel für den Nachweis.
+- **Fix:** Nah-Ziel = das dem Pilz nächste Glühwürmchen (deterministisch,
+  d2 + Index-Tiebreak); VORHER-Bilder mit demselben Skript gegen den alten
+  Code-Stand (git 97da73ee, floor 0.3, keine Punktlichter) neu gerendert —
+  gleiche Kamera/Zeit, danach AE = 213 101 (nicht mehr identisch).
+
+**art-director-Abnahme Runde 2 (Nah-Paar + Konsistenz): PASS — Note 4/5**
+(Gesamt-Szene 4/5; Ufer-Paar 4,5/5). Befunde:
+- Nah-Still: radialer, stufiger Licht-Falloff um das Glühwürmchen, Pilze/Schilf/
+  Boden reagieren warm, Wasser-Seite bleibt nacht-dunkel (kein Washout),
+  AUS-Punkt warm-weiß lesbar. AE 213 101 vs VORHER bestätigt.
+- Kein FAIL, keine Fix-Pflicht. Optionale Kann-Anmerkungen (in „Offene Punkte"):
+
 ## Offene Punkte
 
-(folgen)
+- **Halo-Ring-Banding (Kann, art-director R2):** das AN-Halo zeigt ~4 sehr
+  regelmäßige konzentrische Ringe — wirkt leicht synthetisch. Hebel (falls
+  angefasst wird): Falloff-Kurve leicht entstufen oder innerste Ringe 1 px
+  zusammenziehen. Reizschwellen-Fix, kein Blocker.
+- **Ambient-Falloff stufiger (Kann, art-director R2):** der warme Ambient ist
+  weit reichend und relativ gleichmäßig — 2–3 harte Toon-Level statt weichem
+  Gradient würden die Pixel-Ästhetik stärken.
+- **Budget-Abweichung §10** (aus K1): 6 Akzente + 4 Glühwürmchen-Lichter = 10
+  Effekt-Lichter gegen „≤ 8" — Empfehlung für eine spätere Karte:
+  `MAX_ACCENTS` 6 → 4 (lights.ts).
+- Blinkrate 0.45 ist aus einem Still nicht belegbar (nur ON-Zustand sichtbar) —
+  falls je gefordert: 1–2-s-GIF als Beleg (art-director R1, kein Abzug).
