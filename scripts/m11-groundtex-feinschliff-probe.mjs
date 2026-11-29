@@ -73,7 +73,8 @@ function rissMetrik(crack, size) {
   const offs = [[1, 0], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1], [-1, 0], [0, -1]];
   let kernPx = 0;
   let wide = 0; // >= 3 Kern-Nachbarn (2-3-px-Band, Pin der Struktur-Lane)
-  let junction = 0; // >= 5 Kern-Nachbarn (dichte Verzweigung/Kreuzung)
+  let junction5 = 0; // >= 5 Kern-Nachbarn (auch glatte 2-px-Bänder)
+  let junction7 = 0; // >= 7 Kern-Nachbarn (echte Kreuzungen/verworrene Stellen)
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       if (!crack[y * size + x]) continue;
@@ -81,7 +82,8 @@ function rissMetrik(crack, size) {
       let n = 0;
       for (const [dx, dy] of offs) if (crack[at(x + dx, y + dy)]) n++;
       if (n >= 3) wide++;
-      if (n >= 5) junction++;
+      if (n >= 5) junction5++;
+      if (n >= 7) junction7++;
     }
   // Netzwerk-Verbund (Erhalt-Pin): größte 8-Nachbarn-Komponente.
   const seen = new Uint8Array(size * size);
@@ -113,7 +115,8 @@ function rissMetrik(crack, size) {
     kernPx,
     kernAnteil: +(kernPx / (size * size)).toFixed(5),
     wideAnteil: kernPx ? +(wide / kernPx).toFixed(4) : 0,
-    junctionAnteil: kernPx ? +(junction / kernPx).toFixed(4) : 0,
+    junction5Anteil: kernPx ? +(junction5 / kernPx).toFixed(4) : 0,
+    junction7Anteil: kernPx ? +(junction7 / kernPx).toFixed(4) : 0,
     netzwerk: { components, largestShare: kernPx ? +(largest / kernPx).toFixed(3) : 0 },
   };
 }
