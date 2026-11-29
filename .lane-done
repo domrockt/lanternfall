@@ -1,0 +1,24 @@
+Lane m11-render3d-billboard-fern-lesbar — abgeschlossen 2026-11-29.
+
+Muss 4 der Folgeabnahme („Übersicht/Ufer: < 10 Gegner erkennbar trotz 1024
+Billboard-Instanzen“): min-Screen-Größe der Gegner-Billboards an die
+Kameradistanz gekoppelt (src/render3d/billboards.ts, BILLBOARD_MIN_SCREEN_PX=3,
+Deckel 4×, nur vergrößernd → Nahband bitgleich; Basis bone-minsize-Logik).
+
+Messwerte (iGPU Mesa Intel RPL-S, 0 JS-Fehler, beide Läufe):
+- Vorher Übersicht: 26 alive / 26 on-screen / 20 recognizable (5–12 px)
+- Nachher Übersicht: 25 alive / 25 on-screen / 19 recognizable (AK ≥ 10 ✓)
+- Ufer: 0 Gegner im Frustum (vor UND nach) — Framing-Befund:
+  CAM_SETUP.shore zielt am Gegner-Cluster vorbei (main.ts, fremd geclaimed).
+- p95 JS-Frame-Zeit: 1.2 ms → 1.1 ms (keine Verschlechter);
+  Instanzzahl/Budget unverändert (1024, 1 Draw Call, keine Allokation).
+
+Tests 13/13 (tests/render3d-billboard-fern.test.ts), tsc rc=0, build rc=0,
+Full-Suite 3594/3595 (1 FAIL pre-existing von main: toad-Rezept-Dreiecksbudget,
+nicht lane-bedingt).
+
+Belege: ~/games/.evidence/m11-render3d-billboard-fern-lesbar/ (Probe-JSONs),
+shots/abnahme/m11-billboard-fern-{before,after}-*.png. Offene Punkte (Ufer-
+Framing, Kontrast/Licht Muss 1/3, HUD-„1024 enemies“ = Kapazität) in
+docs/lanes/m11-render3d-billboard-fern-lesbar.md.
+Commits: c5347d8a (WIP) · a27749d4 (K1) · b65d935c (K2) · fb1c3ec1 (K3) · K4 (dieser Commit).
