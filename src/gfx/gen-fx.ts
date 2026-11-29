@@ -49,6 +49,36 @@ if (typeof window !== "undefined" && typeof fetch === "function") {
   } catch { /* kein fetch (z. B. Node-Tests) */ }
 }
 
+/**
+ * Probe-/Telemetrie-Hook (Lane m11-ladezeit-atlasbake K1): grobe Phasen-Dauern
+ * des letzten createFxTextures-Aufrufs. Rein informativ (performance.now),
+ * aendert kein Verhalten; ueber `globalThis.__lfFxBreakdown` auch fuer
+ * Messskripte/Telemetrie lesbar.
+ */
+export interface FxTaskBreakdown {
+  /** true = Bake-Pfad (fx-bake.json), false = prozeduraler Fallback. */
+  baked: boolean;
+  /** Nur Bake-Pfad: unpackBakedDef (Zeilen-Split) gesamt (ms). */
+  unpackMs: number;
+  /** Nur Fallback: fxFrameSpecs (prozedurale Frame-Berechnung) gesamt (ms). */
+  specMs: number;
+  /** addFrames (Canvas-Erzeugung + putImageData/FillRect + Registrierung) gesamt (ms). */
+  addMs: number;
+  /** Registrierte Texturen. */
+  keys: number;
+}
+
+let lastFxBreakdown: FxTaskBreakdown | null = null;
+
+export function fxBreakdown(): FxTaskBreakdown | null {
+  return lastFxBreakdown;
+}
+
+function publishFxBreakdown(b: FxTaskBreakdown): void {
+  lastFxBreakdown = b;
+  (globalThis as unknown as { __lfFxBreakdown?: FxTaskBreakdown }).__lfFxBreakdown = b;
+}
+
 /** djb2-artiger Hash ueber die stabile Spec-JSON-Seriierung (Bake-Version). */
 export function fxSpecsVersionJson(specs: unknown, sigFalse: unknown): string {
   let h1 = 5381;
@@ -2488,6 +2518,22 @@ const SHOT_TEXTURE_OVERRIDES = new Set(["projectile_ember", "projectile_ice", "f
 
 export function createFxTextures(scene: Phaser.Scene): void {
   const baked = fxBakeSnapshot;
+  const unpackMs = { v: 0 };
+  const addMs = { v: 0 };
+  const specMs = { v: 0 };
+  const keys = { v: 0 };
+  const timedUnpack = (def: FxBakedDef): FxDef => {
+    const t0 = performance.now();
+    const out = unpackBakedDef(def);
+    unpackMs.v += performance.now() - t0;
+    return out;
+  };
+  const timedAdd = (key: string, def: FxDef): void => {
+    const t0 = performance.now();
+    addFrames(scene, key, def);
+    addMs.v += performance.now() - t0;
+    keys.v++;
+  };
   if (baked) {
     // Bake-Pfad (K3 m11-gfx-ladezeit-bake): Frame-Daten sind zur Build-Zeit
     // gerechnet worden (fx-bake-data.ts, generiert von
@@ -2501,7 +2547,7 @@ export function createFxTextures(scene: Phaser.Scene): void {
         if (SHOT_TEXTURE_OVERRIDES.has(key)) continue;
         const legacy = baked.sigFalse[key];
         if (legacy) {
-          addFrames(scene, key, unpackBakedDef(legacy));
+          timedAdd(key, timedUnpack(legacy));
           continue;
         }
       } else if (SHOT_TEXTURE_OVERRIDES.has(key) && scene.textures.exists(key)) {
@@ -2509,15 +2555,20 @@ export function createFxTextures(scene: Phaser.Scene): void {
         // (remove+add wie bisher — addFrame hat einen exists-Guard).
         scene.textures.remove(key);
       }
-      addFrames(scene, key, unpackBakedDef(def));
+      timedAdd(key, timedUnpack(def));
     }
+    publishFxBreakdown({ baked: true, unpackMs: unpackMs.v, specMs: 0, addMs: addMs.v, keys: keys.v });
     return;
   }
   // Fallback ohne Bake-Daten: prozedurale Generierung (altes Verhalten).
   const sig = weaponShotSignaturesEnabled(scene.registry);
-  for (const [key, def] of Object.entries(fxFrameSpecs(sig))) {
-    addFrames(scene, key, def);
+  const tSpec = performance.now();
+  const specs = fxFrameSpecs(sig);
+  specMs.v = performance.now() - tSpec;
+  for (const [key, def] of Object.entries(specs)) {
+    timedAdd(key, def);
   }
+  publishFxBreakdown({ baked: false, unpackMs: 0, specMs: specMs.v, addMs: addMs.v, keys: keys.v });
 }
 
 /** Gebackene Frame-Zeilen ("|" = Zeilentrenner) zurueck zu Zeilen-Arrays. */

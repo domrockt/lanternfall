@@ -29,6 +29,39 @@ interface RuntimeAtlasState {
 let runtimeState: RuntimeAtlasState | null = null;
 
 /**
+ * Probe-/Telemetrie-Hook (Lane m11-ladezeit-atlasbake K1): grobe Phasen-Dauern
+ * des letzten buildRuntimeAtlas-Aufrufs. Rein informativ (performance.now),
+ * aendert kein Verhalten; ueber `globalThis.__lfAtlasBreakdown` auch fuer
+ * Messskripte/Telemetrie lesbar.
+ */
+export interface RuntimeAtlasBreakdown {
+  /** Textur-Sammeln + Inventar-Hash (ms). */
+  collectMs: number;
+  /** packAtlas + Dedup-Auswahl (ms). */
+  packMs: number;
+  /** Canvas-Erzeugung + drawImage-Loop (ms). */
+  drawMs: number;
+  /** addCanvas + Frame-/Alias-Registrierung (ms). */
+  registerMs: number;
+  /** Kandidaten-Keys / gepackte Zellen / Atlas-Groesse. */
+  keys: number;
+  packed: number;
+  width: number;
+  height: number;
+}
+
+let lastRuntimeAtlasBreakdown: RuntimeAtlasBreakdown | null = null;
+
+export function runtimeAtlasBreakdown(): RuntimeAtlasBreakdown | null {
+  return lastRuntimeAtlasBreakdown;
+}
+
+function publishBreakdown(b: RuntimeAtlasBreakdown): void {
+  lastRuntimeAtlasBreakdown = b;
+  (globalThis as unknown as { __lfAtlasBreakdown?: RuntimeAtlasBreakdown }).__lfAtlasBreakdown = b;
+}
+
+/**
  * Diese Präfixe landen im Atlas (kleine, massenhaft gezeichnete Sprites).
  * `flail_`/`chain_`/`bone_`/`puddle_` sind ebenfalls heisse Waffen-/Boss-VFX,
  * die vorher als Einzeltexturen zusätzliche Draw-Calls erzeugt haben.
@@ -188,6 +221,7 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
   if (scene.textures.exists(ATLAS_KEY)) return;
   atlased.clear();
   runtimeState = null;
+  const tCollect = performance.now();
   const keys = scene.textures.getTextureKeys().filter(shouldAtlasKey).sort();
   const sources = new Map<string, CanvasImageSource>();
   const sizes: { key: string; w: number; h: number }[] = [];
@@ -201,6 +235,8 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     sizes.push({ key, w: frame.width, h: frame.height });
     hashes.set(key, sourceHash(source, frame.cutX, frame.cutY, frame.width, frame.height));
   }
+  const collectMs = performance.now() - tCollect;
+  const tPack = performance.now();
   // Duplikate: Keys mit identischem Inventar-Hash teilen sich eine Zelle
   // (Aliase werden nach dem Packen auf das Rect ihres kanonischen Frames
   // registriert). Reine Auswahl in dedupeBySourceHash (unit-getestet).
@@ -209,6 +245,8 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     (key) => hashes.get(key) ?? null,
   );
   const packed = packAtlas(packSizes);
+  const packMs = performance.now() - tPack;
+  const tDraw = performance.now();
   const canvas = document.createElement("canvas");
   canvas.width = packed.width;
   canvas.height = packed.height;
@@ -217,6 +255,8 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
   for (const p of packed.frames) {
     ctx.drawImage(sources.get(p.key)!, p.x, p.y, p.w, p.h);
   }
+  const drawMs = performance.now() - tDraw;
+  const tRegister = performance.now();
   scene.textures.addCanvas(ATLAS_KEY, canvas);
   const atlas = scene.textures.get(ATLAS_KEY);
   for (const p of packed.frames) {
@@ -236,6 +276,11 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     rects: [...packed.frames],
     cursor: packed.cursor,
   };
+  publishBreakdown({
+    collectMs, packMs, drawMs, registerMs: performance.now() - tRegister,
+    keys: sizes.length, packed: packed.frames.length,
+    width: packed.width, height: packed.height,
+  });
   // Spät erzeugte heiße Texturen (z. B. enemy_shot_hd_*, die im Warmup NACH
   // dieser Aufgabe entstehen) werden synchron in den Atlas angehängt —
   // append-only am Shelf-Ende, bestehende Rechtecke bleiben unverändert.
