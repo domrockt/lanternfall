@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17767,
+  "next": 17791,
   "cards": [
     {
       "id": 1,
@@ -27209,6 +27209,48 @@
       ],
       "created": "2026-11-29T05:30:34Z",
       "updated": "2026-11-29T05:31:42Z"
+    },
+    {
+      "id": 17787,
+      "title": "m11-render3d-player-light K1: Vorher-Probe + Vorher-Shots + Metrik",
+      "description": "Lane m11-render3d-player-light, Karte K1 (Owner: lead, Kontrolleur: reviewer). Probe-Fahrt (?sim=bind, Nacht-Exposure-Stand), Vorher-Shots nah/fern (game-Kamera) + Metrik (lumaMean im Radius um den Spieler, Kontrast Spieler-Umgebung vs. weiter Umfeld) nach ~/games/.evidence/m11-render3d-player-light/playerlight-before-*.json. Abnahmekriterium: JSON + 2-3 Shots existieren, Renderer-String = echte iGPU (kein SwiftShader), Metrik belegt 'keine sichtbare Quelle am Spieler' (Warm-Fleck um Spieler nicht messbar > Schwelle).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T05:36:51Z",
+          "by": "build",
+          "text": "todo → doing: m11-render3d-player-light K1 angenommen: Vorher-Probe + Shots + Metrik (Baseline vor dem Fix)."
+        }
+      ],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T05:36:51Z"
+    },
+    {
+      "id": 17788,
+      "title": "m11-render3d-player-light K2: Lantern-Licht am Helden-World-Pos (lights.ts)",
+      "description": "Lane m11-render3d-player-light, Karte K2 (Owner: lead, Kontrolleur: reviewer). Point-/Lantern-Licht in src/render3d/lights.ts an der Helden-World-Pos anbinden (Konsum nur über bestehende Export-APIs; src/render3d/hero.ts NICHT editieren — Anschluss-Punkt in docs/lanes/m11-render3d-player-light.md dokumentieren). Abnahmekriterium: npx tsc --noEmit rc=0, gezielte vitest-Datei grün, Licht folgt sim.playerX/Z (Unit-Test K4).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T05:36:48Z"
+    },
+    {
+      "id": 17789,
+      "title": "m11-render3d-player-light K3: Material-Reaktion im Licht-Radius (materials.ts)",
+      "description": "Lane m11-render3d-player-light, Karte K3 (Owner: lead, Kontrolleur: reviewer). src/render3d/materials.ts so, dass Boden/Requisiten im Licht-Radius wärmer/heller reagieren (Falloff, kein Fullbright). Palette/Wetter-Pflicht (lumaMean-Korridore, Near-White <= 4,16 %) unangetastet. Abnahmekriterium: Probe-Metrik zeigt Warm-Fleck nur im Radius, lumaMean(fern) nicht schlechter als K1-Vorher.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T05:36:48Z"
+    },
+    {
+      "id": 17790,
+      "title": "m11-render3d-player-light K4: Nachher-Probe + art-director-Urteil + Tests + Lane-Doku",
+      "description": "Lane m11-render3d-player-light, Karte K4 (Owner: lead, Kontrolleure: art-director + test-auditor). Nachher-Shots (nah/fern, game-Kamera) + Metrik; art-director-Urteil >= 4/5 via vision_analyze auf den Shots; tests/render3d-player-light.test.ts (Licht folgt Spieler-Pos, Falloff-Grenzen, keine Konstante wenn Quelle fehlt); npm run build + npm test grün; Doku docs/lanes/m11-render3d-player-light.md final + .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T05:36:48Z",
+      "updated": "2026-11-29T05:36:48Z"
     }
   ]
 }
