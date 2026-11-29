@@ -1,5 +1,8 @@
 import Phaser from "phaser";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
+// Sim-Grenze als SSOT (m11-render3d-simsource-clamp-spawns K3): keine harten
+// 20/30/4096-Literale mehr — dieselben Konstanten wie der Sim-Kern.
+import { WORLD_CLAMP_MAX_PX, WORLD_CLAMP_MIN_PX } from "../sim/systems-movement";
 import { bossSpawnDistance } from "../logic/scaling";
 import { BOSSES } from "../data/bosses";
 import { ENEMIES } from "../data/enemies";
@@ -234,7 +237,7 @@ export class BossSystem {
     // (Zoom 1/s kompensiert den W/s-Viewport, enforceCameraProjection). camera.width
     // ist bei Teiler s nur W/s und wuerde den Spawn-Ring halbieren/dritteln.
     const distance = bossSpawnDistance(GAME_WIDTH, GAME_HEIGHT);
-    const x = Phaser.Math.Clamp(playerX + Math.cos(angle) * distance, 30, 4096 - 30);
+    const x = Phaser.Math.Clamp(playerX + Math.cos(angle) * distance, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
     const desiredY = playerY + Math.sin(angle) * distance;
     // M10 A10: Spawn-Komposition. Das volle Sprite-Frame (inkl. transparenter
     // Rand) muss unter HP-Leiste und Banner stehen. Nur der nach oben zeigende
@@ -271,7 +274,7 @@ export class BossSystem {
       camTopLog,
       pulseZoom,
     );
-    let y = Phaser.Math.Clamp(camTopLog + composedScreenY, 30, 4096 - 30);
+    let y = Phaser.Math.Clamp(camTopLog + composedScreenY, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
     const enemy = this.pool.spawn(def, x, y, 1, 1, this.rng.next() * Math.PI * 2, {
       bossIndex: index,
       radius: def.radius,
@@ -369,8 +372,8 @@ export class BossSystem {
       );
       boss.x += mx * speed * dt;
       boss.y += my * speed * dt;
-      boss.x = Phaser.Math.Clamp(boss.x, 20, 4096 - 20);
-      boss.y = Phaser.Math.Clamp(boss.y, 20, 4096 - 20);
+      boss.x = Phaser.Math.Clamp(boss.x, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
+      boss.y = Phaser.Math.Clamp(boss.y, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
 
       // M10-boss-lure-fair: keine Angriffe ohne Sichtbarkeit — solange der
       // Boss außerhalb des Views steht, wird der Angriffs-Timer angehalten
@@ -614,8 +617,8 @@ export class BossSystem {
       }
       case "teleport": {
         const angle = this.rng.next() * Math.PI * 2;
-        const tx = Phaser.Math.Clamp(playerX + Math.cos(angle) * 105, 30, 4096 - 30);
-        const ty = Phaser.Math.Clamp(playerY + Math.sin(angle) * 105, 30, 4096 - 30);
+        const tx = Phaser.Math.Clamp(playerX + Math.cos(angle) * 105, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
+        const ty = Phaser.Math.Clamp(playerY + Math.sin(angle) * 105, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
         this.hazards.spawnCircle(tx, ty, {
           warn: attack.telegraph, damage: 0, radius: 22, source: `boss${index}:teleport`,
           onTrigger: () => {

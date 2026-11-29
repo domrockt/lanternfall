@@ -203,10 +203,12 @@ Nur-lesend, Welt-Einheit 1 = 1 Meter, SoA:
    kombiniert SimView + PlayerSoA (mx()/my()) zu einer Renderer-Quelle; Richtung wird
    renderer-seitig aus der Spielerbewegung abgeleitet (Sim liefert sie nicht —
    bewusst nicht erfinden, Fallback = +z).
-4. **Welt-Ausdehnung:** v1-Welt = WORLD_SIZE 4096 px = 128 m; render3d-Weltfeld
-   (worldfield.ts) = [0, 96) m. → Sim-Spieler startet im Weltzentrum
-   (WORLD_SIZE/2 = 2048 px = 64 m), Rand-Clamp der Sim hält die Horde im 96-m-Feld
-   um den Anker; kein Weltfeld-Umbau.
+4. **Welt-Ausdehnung:** v1-Welt = WORLD_SIZE 4096 px = 128 m; Sim-Grenze =
+   [10, 4086] px (WORLD_CLAMP_MIN_PX/WORLD_CLAMP_MAX_PX, systems-movement.ts).
+   Seit m11-render3d-kartenrand-kulisse ist das Renderfeld 128 m = Sim-Fläche
+   (Alt-Stand „[0, 96) m" ist überholt); Spawns und Boss-Bewegung der Bind-
+   Quelle klemmen an derselben SSOT-Grenze (m11-render3d-simsource-clamp-spawns,
+   clampSpawnPoint/clampWorld) — kein zweites Feld, kein zweiter Margin.
 5. **type-Mapping:** Mock 0..2 (Atlas-Zeile), echte Sim Def-Index (-1 = ohne Mapping,
    30 v1-Typen). → Adapter mappt Def-Index deterministisch auf die 3 Atlas-Zeilen
    (Größe/Klassenheuristik, Tabelle im Code); -1 → Zeile 0.

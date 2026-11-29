@@ -1,7 +1,10 @@
 import Phaser from "phaser";
 import { ENEMIES, waveForMinute } from "../data";
 import type { EnemyDef, EnemyId, WaveDef } from "../data/types";
-import { GAME_HEIGHT, GAME_WIDTH, WORLD_SIZE } from "../config";
+import { GAME_HEIGHT, GAME_WIDTH } from "../config";
+// Sim-Grenze als SSOT (m11-render3d-simsource-clamp-spawns K3): keine harten
+// 20/WORLD_SIZE-20-Literale mehr — dieselben Konstanten wie der Sim-Kern.
+import { WORLD_CLAMP_MAX_PX, WORLD_CLAMP_MIN_PX } from "../sim/systems-movement";
 import { advanceSpawnBudget, elitePackCount, ringSpawnOffsets, SPAWN_FRAME_BUDGET, splitSpawnBurst, streamSpawnOffsets } from "../logic/waves";
 import {
   createFrameBudget, eliteChance, enemyDamageScale, enemyHpScale, enemySpeedScale,
@@ -86,8 +89,8 @@ export function debugRingPosition(
   const angle = rng.next() * Math.PI * 2;
   const radius = 90 + rng.next() * 90;
   return {
-    x: Phaser.Math.Clamp(playerX + Math.cos(angle) * radius, 20, WORLD_SIZE - 20),
-    y: Phaser.Math.Clamp(playerY + Math.sin(angle) * radius, 20, WORLD_SIZE - 20),
+    x: Phaser.Math.Clamp(playerX + Math.cos(angle) * radius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX),
+    y: Phaser.Math.Clamp(playerY + Math.sin(angle) * radius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX),
   };
 }
 
@@ -306,8 +309,8 @@ export class Spawner {
       // Nahe der Weltgrenze ggf. 90°/180°/270° drehen, bis der Spawn außerhalb des Views liegt.
       for (let turn = 0; turn < 4 && !placed; turn++) {
         const angle = baseAngle + (turn * Math.PI) / 2;
-        const cx = Phaser.Math.Clamp(playerX + Math.cos(angle) * ringRadius, 20, WORLD_SIZE - 20);
-        const cy = Phaser.Math.Clamp(playerY + Math.sin(angle) * ringRadius, 20, WORLD_SIZE - 20);
+        const cx = Phaser.Math.Clamp(playerX + Math.cos(angle) * ringRadius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
+        const cy = Phaser.Math.Clamp(playerY + Math.sin(angle) * ringRadius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
         if (this.outsideView(cx, cy)) {
           x = cx;
           y = cy;
@@ -329,8 +332,8 @@ export class Spawner {
       const def = ENEMIES[id];
       out.push(this.spawnAt(
         def,
-        Phaser.Math.Clamp(playerX + off.x, 20, WORLD_SIZE - 20),
-        Phaser.Math.Clamp(playerY + off.y, 20, WORLD_SIZE - 20),
+        Phaser.Math.Clamp(playerX + off.x, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX),
+        Phaser.Math.Clamp(playerY + off.y, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX),
       ));
     }
   }
@@ -342,8 +345,8 @@ export class Spawner {
       const id = this.pickEnemyCached(wave) ?? "bogzombie";
       const angle = (i / count) * Math.PI * 2 + this.rng.next() * 0.4;
       const r = 120 + this.rng.next() * 60;
-      const x = Phaser.Math.Clamp(playerX + Math.cos(angle) * r, 20, WORLD_SIZE - 20);
-      const y = Phaser.Math.Clamp(playerY + Math.sin(angle) * r, 20, WORLD_SIZE - 20);
+      const x = Phaser.Math.Clamp(playerX + Math.cos(angle) * r, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
+      const y = Phaser.Math.Clamp(playerY + Math.sin(angle) * r, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
       out.push(this.spawnAt(ENEMIES[id], x, y, { elite: true, hpScale: this.hpScaleFor(this.elapsed()) * 3 }));
     }
   }
@@ -456,8 +459,8 @@ export class Spawner {
     opts.speed = options.speed ?? def.speed * enemySpeedScale(elapsedSec);
     const runtime = this.pool.spawn(
       def,
-      Phaser.Math.Clamp(x, 20, WORLD_SIZE - 20),
-      Phaser.Math.Clamp(y, 20, WORLD_SIZE - 20),
+      Phaser.Math.Clamp(x, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX),
+      Phaser.Math.Clamp(y, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX),
       hpScale,
       damageScale,
       this.rng.next() * Math.PI * 2,
@@ -489,11 +492,11 @@ export class Spawner {
     const cx = cam.scrollX + cam.width / 2;
     const cy = cam.scrollY + cam.height / 2;
     // Erst clampen, dann prüfen: sonst kann ein geclampte Randspawn mitten im Bild landen.
-    let x = Phaser.Math.Clamp(cx + Math.cos(angle) * radius, 20, WORLD_SIZE - 20);
-    let y = Phaser.Math.Clamp(cy + Math.sin(angle) * radius, 20, WORLD_SIZE - 20);
+    let x = Phaser.Math.Clamp(cx + Math.cos(angle) * radius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
+    let y = Phaser.Math.Clamp(cy + Math.sin(angle) * radius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
     if (!this.outsideView(x, y)) {
-      x = Phaser.Math.Clamp(cx - Math.cos(angle) * radius, 20, WORLD_SIZE - 20);
-      y = Phaser.Math.Clamp(cy - Math.sin(angle) * radius, 20, WORLD_SIZE - 20);
+      x = Phaser.Math.Clamp(cx - Math.cos(angle) * radius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
+      y = Phaser.Math.Clamp(cy - Math.sin(angle) * radius, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX);
     }
     // M10 (#12090): Scratch-Options statt Literal je Spawn (elite) bzw.
     // geteiltes leeres Options-Objekt (normal).

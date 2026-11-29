@@ -1,0 +1,27 @@
+# Lane m11-render3d-simsource-clamp-spawns — DONE
+
+Gegner-/Boss-Spawns + Boss-Bewegung der Render-Simquelle (src/render3d/simSource.ts)
+klemmen jetzt an der Sim-Grenze [10, 4086] px; die harten 20/30/4096-Literale in
+Spawner.ts/BossSystem.ts sind durch die SSOT-Konstanten WORLD_CLAMP_MIN/MAX_PX
+ersetzt (Import aus src/sim/systems-movement.ts, keine src/sim-Edits).
+
+Karten #22378–#22382, alle done, Reviewer PASS. Belege:
+- Probe (scripts/m11-simsource-clamp-probe.mjs, Spieler an Clamp-Ecke gepinnt,
+  30 Sim-Minuten): BEFORE 1832 OOB-Gegner-Spawns + 4 OOB-Boss-Spawns + 25/30 min
+  Boss-OOB (max 379 px) → AFTER 0/0/0; 1832 Roh-Spawncalls werden in-bounds geklemmt.
+  JSON: ~/games/.evidence/m11-render3d-simsource-clamp-spawns/clamp-probe-{before,after}.json
+- Test tests/render3d-simsource-clamp.test.ts (10-min-Äquivalent, 0 OOB) grün; tsc grün;
+  npm run build grün.
+- Shots: shots/abnahme/m11-simsource-clamp-{game,kante}.png (Mesa Intel RPL-S, kein SwiftShader).
+- Doku: docs/lanes/m11-render3d-simsource-clamp-spawns.md (inkl. sim-bind.md-Korrektur
+  Sim-Grenze [10,4086] px statt 96-m-Feld, Briefing K4).
+
+Hinweise für den Merge:
+1. spawn-burst-alloc-Golden-Hash bewusst aktualisiert (3879981957 → 1743161293):
+   Kanten-Clamp [20,4076]/[30,4066] → [10,4086] ist beabsichtigt (SSOT), belegt in-bounds.
+2. Branch-Base d4aaacff ist älter als main: 7 Full-Suite-Fails (kartenrand-sim T4,
+   ambient-life Wind, glb-parallel-load ×3, props-bind, ruinen-bind) wurden auf dem Base
+   identisch reproduziert = pre-existing; Fixes liegen auf main (6a926808, e4e894cb, 775de21b).
+3. Fremd-Dateien minimal mit Begründung: tests/sim-boss-chest-bind.test.ts (Pin-Literal),
+   tests/spawn-burst-alloc.test.ts (Golden), docs/lanes/m11-render3d-sim-bind.md (Briefing K4).
+4. Folgekarten-Bedarf: ergänzender Verteilungs-Pin neben dem Golden-Hash (Reviewer-Sollte).
