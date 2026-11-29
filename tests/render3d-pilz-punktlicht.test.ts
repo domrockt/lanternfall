@@ -34,6 +34,7 @@ import {
   LightsRig,
   clusterPilzPositions,
   isPilzMesh,
+  selectPilzClusters,
 } from "../src/render3d/lights";
 import { FIREFLY_LIGHT_RADIUS } from "../src/render3d/lights";
 
@@ -158,10 +159,10 @@ describe("m11-render3d-pilz-punktlicht K1 — LightsRig-Bindung", () => {
     }
   });
 
-  it("Bindung: Lichter sitzen an den dem Spieler nächsten Clustern (deterministisch)", () => {
+  it("Bindung: Cluster unterm Spieler skipped (Laterne gewinnt), Band 4–14 m gewählt", () => {
     const scene = new THREE.Scene();
     const rig = new LightsRig(scene);
-    // 2 Cluster: A nah am Spieler (10,10), B in Auswahl-Radius (20,16 ≈ 11.7 m)
+    // Cluster A UNTERM Spieler (10,10) → Laternenpool; B im Band (20,16 ≈ 11.7 m)
     scene.add(pilzMeshAt([
       [10, 0, 10], [10.5, 0, 10.3], [10.2, 0, 10.8],
       [20, 0, 16], [20.4, 0, 16.2],
@@ -169,14 +170,20 @@ describe("m11-render3d-pilz-punktlicht K1 — LightsRig-Bindung", () => {
     rig.update(10, 10, 7.25);
     const info = rig.pilzLightInfo;
     expect(rig.pilzClusterCount).toBe(2);
-    expect(rig.pilzActiveCount).toBe(2); // beide Cluster in Auswahl-Radius 14
-    // Cluster A (dicht am Spieler) bekommt das erste Licht — y = Boden + Höhe
-    expect(info[0].x).toBeCloseTo(10.2333, 3);
-    expect(info[0].z).toBeCloseTo(10.3667, 3);
+    expect(rig.pilzActiveCount).toBe(1); // nur Cluster B (A im Laternenpool übersprungen)
+    // Licht sitzt an Cluster B — y = Boden + Höhe
+    expect(info[0].x).toBeCloseTo(20.2, 3);
+    expect(info[0].z).toBeCloseTo(16.1, 3);
     expect(info[0].y).toBeCloseTo(0 + 0.45, 3);
-    // zweites Licht = Cluster B
-    expect(info[1].x).toBeCloseTo(20.2, 3);
-    expect(info[1].z).toBeCloseTo(16.1, 3);
+  });
+
+  it("Fallback: liegt kein Cluster im Band, bekommt auch das Spieler-Cluster Licht", () => {
+    const scene = new THREE.Scene();
+    const rig = new LightsRig(scene);
+    scene.add(pilzMeshAt([[10, 0, 10], [10.4, 0, 10.2]])); // nur Cluster unterm Spieler
+    rig.update(10, 10, 7.25);
+    expect(rig.pilzActiveCount).toBe(1);
+    expect(rig.pilzLightInfo[0].x).toBeCloseTo(10.2, 3);
   });
 
   it("Auswahl-Radius: ferne Cluster bekommen Intensität 0 (kein Welt-Licht)", () => {
@@ -200,5 +207,32 @@ describe("m11-render3d-pilz-punktlicht K1 — LightsRig-Bindung", () => {
       return rig.pilzLightInfo.map((l) => [l.x, l.y, l.z, l.intensity]);
     };
     expect(build()).toEqual(build());
+  });
+});
+
+describe("m11-render3d-pilz-punktlicht K1 — selectPilzClusters (Abstands-Band)", () => {
+  const pts = [{ x: 10, y: 10 }, { x: 16, y: 10 }, { x: 22, y: 10 }, { x: 50, y: 50 }];
+
+  it("Band [4, 14]: Cluster unterm Spieler übersprungen, wenn fernere existieren", () => {
+    const out: number[] = new Array(pts.length).fill(0);
+    // Spieler auf Cluster 0: Band-Mitglieder sind 1 (6 m) und 2 (12 m)
+    expect(selectPilzClusters(pts, 10, 10, out)).toBe(2);
+    expect(out[0]).toBe(1);
+    expect(out[1]).toBe(2);
+  });
+
+  it("außerhalb des Auswahl-Radius kein Licht; Auswahl deterministisch", () => {
+    const out: number[] = new Array(pts.length).fill(0);
+    expect(selectPilzClusters(pts, 80, 80, out)).toBe(0); // alles > 14 m entfernt
+    const out2: number[] = new Array(pts.length).fill(0);
+    expect(selectPilzClusters(pts, 50, 50, out2)).toBe(1); // nur Cluster 3 nahe, kein Band-Mitglied → Fallback
+    expect(out2[0]).toBe(3);
+  });
+
+  it("Fallback: kein Band-Mitglied ⇒ auch nahe Cluster zugelassen", () => {
+    const solo = [{ x: 10, y: 10 }, { x: 10.5, y: 10 }];
+    const out: number[] = new Array(solo.length).fill(0);
+    expect(selectPilzClusters(solo, 10, 10, out)).toBe(2);
+    expect(out[0]).toBe(0); // nächstes zuerst (Distanz-Tiebreak per Index)
   });
 });

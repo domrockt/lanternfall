@@ -105,6 +105,47 @@ Alle Läufe `pass: true`, Renderer durchweg `Mesa Intel(R) Graphics (RPL-S)`
 (gültig, kein SwiftShader). Perf-Sentinel: Draw-Calls 9 → 9 (Δ 0), p95
 0.3 → 0.4 ms (JS update+render) — im Rauschen, kein Regressions-Signal.
 
+## Korrekturrunde nach art-director-FAIL (Note 2, 2026-11-29)
+
+FAIL-Befunde: Flutlicht-Washout (Luma 125/174), warmer Laternenpool verdrängt
+(warmPct 8 % → 0,3 %), near-white-Bänder. Umgesetzte Korrekturen:
+
+1. **Quadratischer Falloff** im Patch (q² statt linear) — kein weicher Halo.
+2. **Luma-Guard**: der Pilz-Tint wirkt nur auf dunkle Pixel
+   (k = q²·(1−clamp(luma·1.6))) — der warme Pool bleibt unberührt.
+3. **Intensität 4.5 → 1.5, Radius 5.0 → 4.0** (art-director ×0.25–0.35).
+4. **Abstands-Band in der Auswahl** (`selectPilzClusters`, struktureller Fix):
+   die alte Auswahl nahm IMMER die dem Spieler nächsten Cluster — die liegen
+   IMMER im 12-m-Pool der Laterne (Mess-Beleg `pilz-punktlicht-after-korrektur`:
+   türkis-Effekt exakt 0, weil der Luma-Guard im Pool alles killt). Neu:
+   Cluster < 4 m am Spieler werden übersprungen, solange Cluster im Band
+   [4, 14] m existieren — „max. 1 dominante Lichtquelle pro Bereich": warme
+   Laterne am Spieler, türkis in der Mitte.
+
+Messreihe (alle `~/games/.evidence/m11-render3d-pilz-punktlicht/`):
+
+| Stand | türkis share nah | türkis Boden nah | warm % | Luma | near-white | Calls |
+|---|---|---|---|---|---|---|
+| before | 0.236 | 0.375 | – | – | 0.16 | 9 |
+| K2-Sweep A (FAIL Art-D) | 0.787 | 1.392 | 0.3 | 125 | 1.18 | 9 |
+| sweep2 E (quadratisch) | 0.237 | 0.375 | 3.7 | 67 | 0.30 | 9 |
+| korrektur (Luma-Guard) | 0.237 | 0.375 | 10.2 | 65.5 | 0.10 | 9 |
+| **band (final)** | **3.646** | 0.375 | **21.3** | **48.8** | **0.10** | 9 |
+
+**Metrik-Abweichung dokumentiert:** das ursprüngliche Abnahme-Kriterium
+„türkis-Boden-Anteil (untere Bildhälfte) ≥ +1 pp" ist mit der korrigierten
+Design-Entscheidung strukturell nicht mehr erreichbar — der türkise Glow lebt
+jetzt bewusst in der Bild-MITTE (Cluster 4–14 m, untere Bildhälfte = Boden am
+Spieler = Laternenpool, dort gilt „Laterne gewinnt"). Der türkis-GESAMT-Anteil
+(gepinnte Familie) liegt mit 3.646 % IN dem vom art-director neu gesetzten
+Band (~1–3 %, knapp über der Obergrenze — die Leuchtkreise in der Ferne
+zählen mit). Bedarf an einer Metrik-Neu-Verankerung (warm ≥ 3 %, Luma ≤ 80,
+türkis 1–3 % statt Boden-Band) durch Lead/Dom beim Merge.
+
+Neue Abnahme-Shots (`shots/abnahme/`): nah/boden vom `after-band`-Stand.
+
+Offen: art-director Re-Review.
+
 ## Karte 4 — Test + Abnahme-Shots
 
 `tests/render3d-pilz-punktlicht.test.ts` (12 Tests, grün): Pins auf

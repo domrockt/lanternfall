@@ -296,6 +296,12 @@ export const PILZ_LIGHT_COLOR = 0x3fd0c9;
 export const PILZ_LIGHT_COUNT = 3;
 /** Auswahl-Radius um den Spieler (m) — weiter entfernte Cluster kein Licht. */
 export const PILZ_LIGHT_SELECT_RADIUS = 14;
+/** Mindest-Abstand Cluster↔Spieler (m) für die Licht-Auswahl: Cluster DIREKT
+ *  am Spieler stehen im 12-m-Pool der warmen Laterne — dort gilt „max. 1
+ *  dominante Lichtquelle pro Bereich" (art-director-Abnahme 2026-11-29):
+ *  die Laterne gewinnt, die Pilz-Lichter übernehmen die MITTE (4–14 m).
+ *  Nur wenn kein Cluster jenseits der Schwelle liegt, greifen alle. */
+export const PILZ_LIGHT_MIN_PLAYER_DIST = 4;
 /** Licht-Reichweite je Punktlicht (m) — KLEIN (kein Überstrahlen der nahen
  *  Requisiten). K2 nach art-director-FAIL: 4.0 (Korrektur 1: Radius ↓,
  *  quadratischer Falloff im Patch). */
@@ -352,6 +358,63 @@ export function clusterPilzPositions(
   }
   out.sort((a, b) => (a.x - b.x) || (a.z - b.z) || (b.count - a.count));
   return out;
+}
+
+/** Rein/testbar: Auswahl der ≤ PILZ_LIGHT_COUNT Pilz-Cluster für die
+ *  Punktlichter — wie selectFireflyLights (Distanz aufsteigend, Index-Tiebreak,
+ *  allokationsfrei in out), aber mit ABSTANDS-BAND: Cluster näher als
+ *  minDist am Spieler werden ÜBERSPRUNGEN, solange mindestens ein Cluster im
+ *  Band [minDist, radius] existiert (art-director: max. 1 dominante Lichtquelle
+ *  pro Bereich — die warme Laterne gewinnt am Spieler, türkis in der Mitte). */
+export function selectPilzClusters(
+  centers: ReadonlyArray<{ x: number; y: number }>,
+  px: number,
+  pz: number,
+  out: number[],
+): number {
+  const r2 = PILZ_LIGHT_SELECT_RADIUS * PILZ_LIGHT_SELECT_RADIUS;
+  const min2 = PILZ_LIGHT_MIN_PLAYER_DIST * PILZ_LIGHT_MIN_PLAYER_DIST;
+  let farCount = 0;
+  for (let i = 0; i < centers.length; i++) {
+    const dx = centers[i].x - px;
+    const dz = centers[i].y - pz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= min2 && d2 <= r2) farCount++;
+  }
+  const skip2 = farCount > 0 ? min2 : 0;
+  let n = 0;
+  for (let i = 0; i < centers.length; i++) {
+    const dx = centers[i].x - px;
+    const dz = centers[i].y - pz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > r2 || d2 < skip2) continue;
+    let pos: number;
+    if (n < PILZ_LIGHT_COUNT) {
+      pos = n;
+    } else {
+      const w = out[PILZ_LIGHT_COUNT - 1];
+      const wdx = centers[w].x - px;
+      const wdz = centers[w].y - pz;
+      const wd2 = wdx * wdx + wdz * wdz;
+      if (d2 > wd2 || (d2 === wd2 && i > w)) continue;
+      pos = PILZ_LIGHT_COUNT - 1;
+    }
+    while (pos > 0) {
+      const k = out[pos - 1];
+      const kdx = centers[k].x - px;
+      const kdz = centers[k].y - pz;
+      const kd2 = kdx * kdx + kdz * kdz;
+      if (kd2 > d2 || (kd2 === d2 && k > i)) {
+        out[pos] = out[pos - 1];
+        pos--;
+      } else {
+        break;
+      }
+    }
+    out[pos] = i;
+    if (n < PILZ_LIGHT_COUNT) n++;
+  }
+  return n;
 }
 
 /** Fragment-Wrap der Pilz-Streuung (Muster FIREFLY_GLSL): summiert die ≤ 3
@@ -735,9 +798,7 @@ export class LightsRig {
     if (this.pilzSelectBuf.length < centers.length) {
       this.pilzSelectBuf = new Array<number>(centers.length).fill(0);
     }
-    const n = selectFireflyLights(
-      centers, px, pz, PILZ_LIGHT_COUNT, PILZ_LIGHT_SELECT_RADIUS, this.pilzSelectBuf,
-    );
+    const n = selectPilzClusters(centers, px, pz, this.pilzSelectBuf);
     this.pilzActiveCount = n;
     const uniforms = this.pilzUniforms.uPilzLights.value;
     for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
