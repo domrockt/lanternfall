@@ -50,39 +50,77 @@ Probe: `node scripts/m11-vignetten-probe.mjs --mode before` → rc=0.
 Belege nach `.evidence/`, NUR Abnahme-Bilder nach `shots/abnahme/` — Zahlen
 stehen hier in der Doku, Artefakte in `.evidence/`.)
 
-## K2 — Vignetten-Rezepte (#19570) — Plan
+## K2 — Vignetten-Rezepte (#19570) — UMGESETZT (Commit 91f14afa)
 
-- 4 Vignetten-Typen je Set (nur bestehende TypeIds):
-  - **ruins/ruinen_ecke:** ruin_wall ×2–3 + ruin_column ×1–2 + ruin_grave ×2–4 (chance ~0.3)
-  - **ruins/kapelle:** ruin_chapel_wall + ruin_statue + ruin_well (max 1 pro Feld —
-    globaler Site-Index k0 aus dem Seed, „seltener Orientierungspunkt“)
-  - **moor/totholz:** moor_bush ×3–5 + moor_stone ×1–2 (Totholz-Gruppe aus bestehenden
-    Rezepten; ein echtes „Baum-Totholz“-Rezept würde `assets/world/moor-set.ts` +
-    GLB-Bindung brauchen = Fremd-Datei, als offener Punkt gemeldet)
-  - **moor/teich_pilze:** moor_mushroom ×6–10, nur an Teichufern (Wasser ≤ 2 m)
-- Site-Raster 8 m (Zellen teilen nie Chunk-Grenzen → Member je Site liegen in
-  genau einem Chunk), Band [12, 40] m um Spawn, Site begehbar.
-- Freie Mitte: kein Prop < 10 m um Spawn (`VIGNETTE_FREE_M`).
-- Dichte-Gradient: Streu-Akzeptanz ×0.6 innen → ×1.6 außen (`VIGNETTE_SCATTER_EDGE`).
-- Caps unangetastet: `MAX_PROPS_PER_CHUNK`, `PROP_DENSITY_CAP_FAKTOR`,
-  `PROP_TRIANGLE_BUDGET_PER_CHUNK` gelten weiter hart (inkl. Vignetten-Membern).
-- Determinismus: nur `hash3`/`hashStr` + Site-Scan in fester Ordnung +
-  `comparePropInstances` am Ende.
-- Abstands-Garantie: Member-Radius ≤ min(spreadM, 4 − 0.28·minSpacing) →
-  cross-Site/cross-Chunk gleicher Typ nie < 0.55·minSpacing (Rezept-Zellgrößen
-  √(1024/d) ≫ minSpacing, Einrückung 0.3·Zelle); plus lokale Prüfung im Chunk.
-- `placeProps(field, seed, set, opts?)`: Default = Vignetten AN (Konsum unverändert),
-  `opts = { vignettes:false, freeRadiusM:0, scatterGradient:false }` = exakter
-  Legacy-Pfad (Vorher-Probe/A/B). `placePropsForChunk` ohne opts = Legacy →
-  bestehende Tests bleiben grün.
+Umsetzung wie geplant, mit drei umsetzungsbedingten Präzisierungen:
+- **Vignetten-Priorität:** Vignetten-Member werden pro Chunk ZUERST platziert
+  (visuelle Anker), die Streuung erhält das Rest-Dreiecksbudget und Rezept-Caps
+  netto der Vignetten-Member. Grund (Debug seed 1, chunk (2,1)): bei Streuung-
+  zuerst war der Chunk-Dreiecksload (18 Instanzen ≈ 10k) am Cap → ALLE
+  Kapellen-Member wurden verdrängt, die Kapelle erschien nie. So bleiben die
+  Caps hart: MAX_PROPS_PER_CHUNK je Chunk, ceil(density·1.5) je Typ/Chunk
+  (Streuung + Vignetten zusammen), PROP_TRIANGLE_BUDGET_PER_CHUNK.
+- **Freie Mitte gilt auch für Member:** Site ≥ BAND_INNER (12 m), aber Member-
+  Jitter kann ~3,6 m Richtung Spawn gehen → Member-Positionen werden zusätzlich
+  gegen `freeRadiusM` geprüft (hart garantierter Sperrkreis).
+- **Kapelle zuerst in der Rezeptliste:** eine Vignette pro Site (Scan-Reihen-
+  folge); da die Kapelle nur ihre eine globale Site (k0 aus dem Seed) trifft,
+  darf die Ruinen-Ecke sie nicht „fressen“.
+- Scatter prüft zusätzlich Mindestabstand gegen Vignetten-Member desselben Typs
+  (byType); im Legacy-Pfad feuert der Check nie (Gitter garantiert ≥ 0.6·cell ≥
+  0.55·minSpacing) → Legacy-Ausgabe bleibt byte-identisch.
 
-## K3 — Gepinnter Test (#19571)
+Neue Exporte: `VIGNETTE_FREE_M` (10), `VIGNETTE_BAND_INNER_M` (12),
+`VIGNETTE_BAND_OUTER_M` (40), `VIGNETTE_SCATTER_INNER` (0.6),
+`VIGNETTE_SCATTER_EDGE` (1.6), `VIGNETTE_SITE_GRID_M` (8),
+`VignetteRecipe`/`VignetteMember`, `VIGNETTES_BY_SET`, `PlacementOptions`,
+`PLACE_PROPS_LEGACY_DEFAULTS`; `PropInstance.vignette?`; `comparePropInstances`
+mit Vignette-Tiebreaker (Totalordnung).
 
-`tests/worldgen-props-vignetten.test.ts`: Same-Seed-Identität; Mitte prop-frei;
-Dichte außen > innen (Zahl); Caps; Legacy-Flag = identisch zum Verhalten ohne
-Vignetten; bestehende Tests grün.
+Probe (Seed 1234, `--mode both`): **pass:true** — freie Mitte 0 Props < 10 m
+(vorher 12+7), Dichte pro begehbarer m² außen(30–40) > innen(10–20) für beide
+Sets, Caps hart. Totale: moor 247→342 (+95, davon ~78 Vignetten-Member),
+ruins 171→192. Belege: `.evidence/m11-render3d-vignetten-platzierung/k4-both.json`,
+`k4-vorher-nachher-1234.png`.
+
+**OFFEN (fremde Datei, angefordert):** `src/worldgen/props.test.ts` Test
+„Platzierung pro Chunk und Feld sind konsistent (Summe = Feld)“ vergleicht die
+Legacy-Chunk-Summe (234) mit dem Vignetten-Feld (222) — inhärent konfliktbehaftet,
+denn der placeProps-Default MUSS Vignetten liefern (sonst sieht propsGltf.ts nie
+Vignetten). Bedarf in `~/games/.dispatch/requests.md` (11:29Z) gemeldet;
+Vignetten-Konsistenz wird in `tests/worldgen-props-vignetten.test.ts` gepinnt.
+Alle übrigen 12 bestehenden worldgen-Props-Tests grün.
+
+## K3 — Gepinnter Test (#19571) — UMGESETZT
+
+`tests/worldgen-props-vignetten.test.ts` (9 Tests, alle grün):
+1. gleicher Seed → byte-identische Platzierung (zwei unabhängige generateChunks)
+2. freie Mitte: 0 Props < VIGNETTE_FREE_M um Spawn (Streuung UND Vignette)
+3. Dichte-Gradient mit konkreter Zahl: Props pro begehbarer m² außen (30–40 m)
+   > innen (10–20 m), begehbare Fläche aus der Maske gezählt
+4. Vignetten-Band: Member d ≥ freie Mitte, d ≤ BAND_OUTER + Member-Streu-Radius
+5. Caps hart: Chunk ≤ 128, Typ/Chunk ≤ ceil(d·1.5) (inkl. Member),
+   Dreiecksload/Chunk ≤ 10 000
+6. Legacy-Flag `PLACE_PROPS_LEGACY_DEFAULTS` = Streu-Pfad ohne Vignetten/Mitte/
+   Gradient; Legacy-Chunk-Summe == Legacy-Feld; Vignetten-Default > Legacy-Count
+7. Kapelle: feldweit höchstens eine (≤ 3 Member an einer Site), über 40 Seeds
+   vorhanden aber selten
+8. Abdeckung: alle 4 Vignetten-Typen über Seeds vorhanden
+9. Member auf begehbaren Zellen, Placement-Jitter vorhanden
+
+Ergebnis: `npx vitest run tests/worldgen-props-vignetten.test.ts` → 9/9 grün;
+bestehende `src/worldgen/props.test.ts` → 12/13 grün (1 offener Fremd-Edit,
+siehe K2 OFFEN).
 
 ## K4 — Probe + Nebeneinander (#19572)
 
-`--mode both` → Overlay je Seed; Konsum-Nachweis im JSON; art-director-Ersturteil
-zum Nebeneinander-Bild (gerahmte Lichtung, freie Mitte) → hier dokumentiert.
+`node scripts/m11-vignetten-probe.mjs --mode both` → rc=0, pass:true.
+- Overlay je Seed: `~/games/.evidence/m11-render3d-vignetten-platzierung/k4-vorher-nachher-1234.png`
+  (links Legacy-Streuung, rechts Vignetten mit türkisen Clustern + freier Mitte
+  um das Spawn-Kreuz).
+- Konsum-Nachweis (im JSON `consumption`): propsGltf.ts importiert placeProps
+  aus ../worldgen/props und ruft `placeProps(FIELD, PROP_WORLDGEN_SEED, …)`
+  ohne Optionen → Vignetten fließen über den bestehenden Datenfluss. KEIN Edit
+  an src/render3d/props.ts / propsGltf.ts — die Lane kam ohne Konsum-Edit aus
+  (Default-Optionen in placeProps), kein Dispatch-Bedarf für render3d-Dateien.
+- art-director-Ersturteil zum Nebeneinander-Bild → Abschnitt unten.
