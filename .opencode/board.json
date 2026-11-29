@@ -30162,7 +30162,7 @@
       "id": 19119,
       "title": "m11-render3d-chest-open-moment K1: Ist-Beleg Oeffnungs-Moment (Probe + Shot)",
       "description": "Abnahmekriterium: scripts/m11-chest-open-probe.mjs rc=0, Beleg-JSON+Shots nach ~/games/.evidence/m11-render3d-chest-open-moment/. Dokumentiert, was heute beim Oeffnungs-Moment feuert (FxLayer-CHEST-Puls bei lid, chestGlowBoost-Rampe) und was fehlt (keine Emissive-Kurve ueber die volle Oeffnungsdauer, kein Scale-/Glanz-Akzent am Oeffnungs-Punkt). Vorher-Shot committet bzw. in Evidence referenziert.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:43:52Z",
@@ -30173,16 +30173,21 @@
           "at": "2026-11-29T09:47:20Z",
           "by": "build",
           "text": "doing → review: Probe rc=0 (Beleg ~/games/.evidence/m11-render3d-chest-open-moment/chest-open-probe.json + 4 Shots), Vorher-Shot shots/abnahme/m11-chest-open-vorher.png, Befunde in docs/lanes/m11-render3d-chest-open-moment.md. Commit f5fa6c9d."
+        },
+        {
+          "at": "2026-11-29T09:54:52Z",
+          "by": "build",
+          "text": "review → done: lane #19119, Commit f5fa6c9d — Probe rc=0, Ist-Befunde dokumentiert."
         }
       ],
       "created": "2026-11-29T09:43:50Z",
-      "updated": "2026-11-29T09:47:20Z"
+      "updated": "2026-11-29T09:54:52Z"
     },
     {
       "id": 19120,
       "title": "m11-render3d-chest-open-moment K2: Ramp-Kopplung in chest.ts",
       "description": "Abnahmekriterium: Emissive/Glow-Kurve ueber die Oeffnungsdauer (TTL 1600 ms) in src/render3d/chest.ts, deterministisch an Sim-Tick (nur ageMs aus Sim-SSOT, kein timeSec-Zufall). fx.ts NUR konsumiert (FX_CHEST_RAMP). npx vitest run tests/render3d-chest-open-moment.test.ts Pins zu Ramp-Phase gruen.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:47:20Z",
@@ -30193,16 +30198,21 @@
           "at": "2026-11-29T09:50:34Z",
           "by": "build",
           "text": "doing → review: chestOpenRamp (Anstieg bis Burst-Peak, quadr. Decay bis TTL) + chestOpenGlow-Treiber, deterministisch an Sim-Tick; 4 Pins gruen (tests/render3d-chest-open-moment.test.ts 9/9, chest-stage-Test unveraendert gruen). Commit 81976eea."
+        },
+        {
+          "at": "2026-11-29T09:54:52Z",
+          "by": "build",
+          "text": "review → done: lane #19120, Commit 81976eea — Ramp-Kopplung, 4 Pins gruen."
         }
       ],
       "created": "2026-11-29T09:43:50Z",
-      "updated": "2026-11-29T09:50:34Z"
+      "updated": "2026-11-29T09:54:52Z"
     },
     {
       "id": 19121,
       "title": "m11-render3d-chest-open-moment K3: Pop-/Glanz-Akzent am Oeffnungs-Punkt",
       "description": "Abnahmekriterium: kurzer Scale-/Glanz-Akzent am Oeffnungs-Punkt in chest.ts (Pop um den Deckel-Moment, kurz, deterministisch aus ageMs), Near-White-Band respektiert (Glow/Shine-Deckel <= 1.0, kein Full-Weiss-Clip). Pin: Akzent nur waehrend Oeffnung sichtbar.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:50:34Z",
@@ -30213,25 +30223,35 @@
           "at": "2026-11-29T09:50:54Z",
           "by": "build",
           "text": "doing → review: chestOpenPop in writeSlot verdrahtet (Peak beim Deckel, kurz, deterministisch); Near-White-Deckel 1.0 via Pin 3 belegt. Probe-Nachher rc=0: scaleDev 0.070 (vorher 0), decayRatio 0.035. Commit 112aae74."
+        },
+        {
+          "at": "2026-11-29T09:54:52Z",
+          "by": "build",
+          "text": "review → done: lane #19121, Commit 112aae74 — Pop-/Glanz-Akzent, Probe-Nachher belegt."
         }
       ],
       "created": "2026-11-29T09:43:50Z",
-      "updated": "2026-11-29T09:50:54Z"
+      "updated": "2026-11-29T09:54:52Z"
     },
     {
       "id": 19122,
       "title": "m11-render3d-chest-open-moment K4: Vorher/Nachher-Shots + Test-Pins + art-director",
       "description": "Abnahmekriterium: 2 Abnahme-Shots shots/abnahme/m11-chest-open-{vorher,nachher}.png (git add explizit), tests/render3d-chest-open-moment.test.ts PASS mit >= 3 Pins (Ramp-Phase deterministisch, Akzent nur waehrend Oeffnung, Near-White-Deckel), art-director-Urteil >= 4/5 in Lane-Doku docs/lanes/m11-render3d-chest-open-moment.md.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:50:54Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Nachher-Shot, build+test, art-director-Urteil, Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T09:54:52Z",
+          "by": "build",
+          "text": "doing → done: lane #19122, Commits d818c2de + 45ab9529 (.lane-done) — Vorher/Nachher-Shots, Tests gruen, art-director PASS 4/5."
         }
       ],
       "created": "2026-11-29T09:43:50Z",
-      "updated": "2026-11-29T09:50:54Z"
+      "updated": "2026-11-29T09:54:52Z"
     }
   ]
 }
