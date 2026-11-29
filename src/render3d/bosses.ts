@@ -682,11 +682,19 @@ uniform float uAlpha; // Spawn-Einblendung 0..1 (K3 presenz) — Dither, kein Bl
 varying vec2 vUv;
 varying vec3 vWorld;
 
-// 4x4-Bayer-Raster (kompakt, deterministisch, periodisch 4 px): Screen-Door-
-// Einblendung im Pixel-Raster — alpha-test-semantik und Tiefenschreiben bleiben
-// intakt (kein transparent-Blending, keine Sortier-Artefakte).
-float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+// 4x4-Bayer-Raster (exakt, kleinzahlig): Screen-Door-Einblendung im Pixel-
+// Raster — Alpha-Test-Semantik und Tiefenschreiben bleiben intakt (kein
+// transparent-Blending, keine Sortier-Artefakte). Bewusst KEIN float-Trick
+// (fract(a.x/2 + a.y²*0.75)): der y²-Term ist nicht 4-periodisch und aliasiert
+// zu 1-px-Vertikalstreifen (art-director-Befund, K4).
+float bayer2v(vec2 c) {
+  return c.x * 2.0 + c.y * 3.0 - c.x * c.y * 4.0; // (0,0)0 (1,0)2 (0,1)3 (1,1)1
+}
+float bayerMask(vec2 p) {
+  vec2 lo = floor(mod(p, 2.0));
+  vec2 hi = floor(mod(floor(p / 2.0), 2.0));
+  return (4.0 * bayer2v(lo) + bayer2v(hi)) / 16.0;
+}
 
 // Glut-Familie (PAL 16/17/18) = Emissive-Maske (farbbasiert, kein Extra-Sampler)
 // PAL 16 0x7a331a, PAL 17 0xa84a21, PAL 18 0xcf6b26 (GLSL ES: keine Hex-Literale)
@@ -699,7 +707,11 @@ void main() {
   vec2 uv = uUvBase + vec2(vUv.x, 1.0 - vUv.y) * uUvCell;
   vec4 c = texture2D(uAtlas, uv);
   if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3), Tiefe schreiben
-  if (uAlpha < 1.0 && uAlpha <= bayer4(gl_FragCoord.xy)) discard; // Einblend-Dither
+  float fade = 1.0 - uAlpha;
+  if (fade > 0.0 && uAlpha <= bayerMask(gl_FragCoord.xy)) discard; // Einblend-Dither
+  // Einblend-Lesbarkeit (art-director K4): überlebende Dither-Pixel glimmen auf
+  // dunklem Grund auf (Faktor 1 + 0,3 · Rest-Fade); bei uAlpha=1 exakt 1.
+  float lift = 1.0 + 0.3 * fade;
 
   vec3 n = uHasNormal > 0.5
     ? normalize(texture2D(uNormal, uv).xyz * 2.0 - 1.0)
@@ -716,6 +728,7 @@ void main() {
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
 
   vec3 col = pow(c.rgb, vec3(2.2)) * clamp(light + lantern, 0.0, 1.2) * tint;
+  col *= lift;
   // glühende Augen/Augpunkte: Glut-Farben heben sich über die Toon-Stufen
   float glow = step(distance(c.rgb, GLOW0) + distance(c.rgb, GLOW1) + distance(c.rgb, GLOW2), 0.06);
   col = max(col, pow(c.rgb, vec3(2.2)) * glow * 1.3);
@@ -1343,14 +1356,16 @@ export function bootBossPresenzProbe(): void {
         camera.position.set(px + 12, gy + 7, pz + 12);
         camera.lookAt(px, gy + 0.5, pz);
       } else {
-        const i = src.bossView.bossIds.indexOf(view);
-        if (i >= 0 && src.bossView.alive[i]) {
-          const x = src.bossView.x[i];
-          const z = src.bossView.z[i];
-          const h = layer.entries.find((e) => e.boss === view)?.heightM ?? 3;
-          camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
-          camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
-        }
+        // Kamera folgt der MESH-Position (Spawn-Anker/Glide inklusive), nicht
+        // der Mirror-Position — sonst steht der Intro-Boss neben dem Bild.
+        const e = layer.entries.find((en) => en.boss === view);
+        const x = e ? e.mesh.position.x : anchor.x;
+        const z = e ? e.mesh.position.z : anchor.z;
+        const h = e?.heightM ?? 3;
+        // Abstand so, dass der Boss auch im Grow-Overshoot (1,057) komplett
+        // in den 25°-Frame passt (art-director K4: Kopf-Anschnitt)
+        camera.position.set(x + h * 1.7, heightNearest(x, z) + h * 1.4, z + h * 2.4);
+        camera.lookAt(x, heightNearest(x, z) + h * 0.55, z);
       }
     }
     renderer.render(scene, camera);

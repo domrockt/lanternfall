@@ -1,0 +1,27 @@
+# Lane m11-render3d-boss-presenz — DONE
+
+Bosse im 3D-Proto lebendig (Dom: „ausdrucksvoll, alle 5 min ein Boss"). Karten
+#19099–#19102, je ein Commit (1fc72b88, 4f45919e, 9378f230, K4: siehe git log).
+
+- K1 Ist-Aufnahme: Probe rc=0 (iGPU Mesa Intel RPL-S), IST = spawnIntro false,
+  Bridge-Bosse statisch Atlas-Frame 0, kein Bob, keine Einblendung.
+- K2 Präsenz-Bob: rein logische Pose in src/render3d/bosses.ts — 2-Frame-Zyklus
+  (30 Ticks/Frame, 1,0 s Zyklus, deterministisch am Sim-Tick, FPS-konstant),
+  Bob-Lift 2 px (0,0625 m) + Atem nur scale.y (1↔1,02); Bridge-Bosse wechseln
+  die bestehenden Atlas-Frames 0/1, Forge-8-Frame-Vertrag unangetastet.
+- K3 Spawn-Einblend-Kurve: Scale-Ramp (Bestand bossSpawnRise) + NEU Alpha-Ramp
+  0,15→exakt 1 (easeOutQuad, 60 Ticks) als exakte 4×4-Bayer-Screen-Door-Dither
+  (kein Blending, Tiefe bleibt), Fade-Glimm +30 %·(1−α); uAlpha-Default 1 =
+  Bestandsvertrag, BossMirror-SoA beweisbar unberührt, kein main.ts-Edit.
+- K4 Abnahme: 8 Test-Pins (tests/render3d-boss-presenz.test.ts, Zyklus-Timing
+  deterministisch + Rückkehr zu Ruhelage u. a.), build rc=0, npm test 3578/3579
+  (einziger FAIL = Toad-Budget-Test, auf clean HEAD 303eb16a vorrot, Fremd-Lane).
+  art-director: Runde 1 FAIL 3/5 (Bayer-Aliasing, dunkel-auf-dunkel, Kopf-Anschnitt)
+  → alle 3 Muss-Punkte gefixt, Runde 2 PASS 4/5; Auflage (2–3 px Dome-Anschnitt)
+  durch Kamera h·1,7/h·1,4/h·2,4 erledigt (Reihen 0–3: 0 helle Pixel).
+- Belege: shots/abnahme/m11-boss-presenz-after-*.png (git) +
+  ~/games/.evidence/m11-render3d-boss-presenz/ (presenz-before/after.json,
+  before-Shots). Farbzahlsprung 146→741 = Bestand-Lichtmodell (pow 2.2 ·
+  Lantern-Tint), nicht Dither (art-director bestätigt: 741 vs. 691 bei uAlpha=1).
+- Offen fürs Milestone: main.ts-Verkabelung (spawnIntro=true + Präsenz) bleibt
+  bei m11-render3d-scene-abnahme (kein main.ts-Edit in dieser Lane, Absprache).

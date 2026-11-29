@@ -131,8 +131,11 @@ try {
   });
   await shotBoss("moor_queen", "moor-queen-idle");
 
-  // Forge-Boss 1 (bone_lord) deterministisch spawnen.
+  // Forge-Boss 1 (bone_lord) deterministisch spawnen; 2 s fast-forward, damit
+  // Spawn-Intro (60 Ticks) abgeschlossen ist → Idle-State ist die Ruhelage.
   await page.evaluate(() => window.__lf3d.debugSpawnBoss(1));
+  if (!BEFORE) await page.evaluate(() => window.__lf3d.fastForward(2));
+  await new Promise((r) => setTimeout(r, 300));
   result.idle.boneLord = await page.evaluate(() => {
     const layer = window.__lf3d.layer();
     const e = layer.entries.find((en) => en.boss === "bone_lord");
@@ -150,6 +153,10 @@ try {
   if (!BEFORE) {
     result.presenz = await page.evaluate(() => window.__lf3d.presenzSample?.() ?? null);
     result.spawnCurve = await page.evaluate(() => window.__lf3d.spawnCurveSample?.() ?? null);
+    // Mid-Curve-Shot: frischer Spawn, Screenshot mitten in der Einblendung
+    await page.evaluate(() => window.__lf3d.debugSpawnBoss(3)); // bell_golem
+    await new Promise((r) => setTimeout(r, 150));
+    await shotBoss("bell_golem", "bell-golem-spawn-mid");
     await shotBoss("bone_lord", "bone-lord-spawn");
   }
 
