@@ -53,7 +53,10 @@ entfallen (Limit erreicht, s. K1). EIN Job aktiv — nächster Submit erst nach 
 
 | # | Typ | Job-ID | Status | Dauer | Ist-px | Urteil (K3) |
 |---|---|---|---|---|---|---|
-| 1 | cultist | 20261129-045757-cultist-f8f1 | running (04:58Z) | — | — | — |
+| 1 | cultist | 20261129-045757-cultist-f8f1 | done 05:02Z | 252 s | — | **FAIL 2/5** (`cultist/art-director-urteil.md`): dirs 2/6 alle 8 Frames ohne lesbares Auge (nur blasser Sliver), Albedo navy/stahlblau (58,74,92) statt sattem Violett, großflächiges Stipple Robenrücken (R6 f7). Positiv: Walk, Silhouette, Kapuzenform. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
+| 2 | imp | 20261129-050237-imp-2897 | done 05:06Z | 258 s | — | **FAIL 2/5** (`imp/art-director-urteil.md`): Profil-Auge/Walk/Membranfarbe sauber repariert; ABER Flügel nicht gefaltet in allen Frames (ausgebreitet R1/R5, teils R2/R4) + großflächige Speckle-Felder in der Albedo gebacken (Hartkriterium Stipple weiter verletzt). Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
+| 3 | skeleton | 20261129-051105-skeleton-b60e | done 05:15Z | 229 s | — | Abnahme läuft |
+| 4 | ghoul | 20261129-051534-ghoul-d0a6 | running (05:16Z) | — | — | — |
 
 (offen: Zeilen je Submit ergänzt)
 
