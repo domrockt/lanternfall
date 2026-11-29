@@ -1,0 +1,10 @@
+# Lane m11-render3d-res-param — abgeschlossen (DUP / Doku-only)
+
+Ziel (?res=native|75|50 in src/render3d/main.ts statt nur __lf3d.setResolution,
+Entfall LF_3D_PX-Transform) war bereits von Lane m11-render3d-res-query
+(#15892-#15895) geliefert und in main gemergt (Commit 25d83952, Merge 08d7718b).
+K1 einmalig geprueft: sim-bind in main (rc=0, Merge 075c3d45), hud-bind NICHT in
+main (Tip e2a9b09b, wartet auf Merge) — fuer das Ziel gegenstandslos.
+Keine src-Aenderung; Doku + Befunde: docs/lanes/m11-render3d-res-param.md.
+Offene Punkte: Vitest-Guard fuer resolveResStage (Folge-Lane), hud-bind-Merge.
+Karte #17160 (Block #17160-#17179) -> done.
