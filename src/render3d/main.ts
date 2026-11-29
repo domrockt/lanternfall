@@ -21,6 +21,7 @@
  */
 import * as THREE from "three";
 import { createMockSource, type SimSource } from "./mockSim";
+import { createSimBindSource } from "./simSource";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { BillboardLayer } from "./billboards";
@@ -282,7 +283,15 @@ export function createRenderer(options: RendererOptions = {}): void {
     info: renderer.info,
     lowRes,
     resStage: RES_STAGE,
-    simSource: { kind: source.kind, label: source.label, injected: injected !== null },
+    simSource: {
+      kind: source.kind,
+      label: source.label,
+      injected: injected !== null,
+      count: () => sim.count,
+      player: () => ({ x: sim.playerX, z: sim.playerZ }),
+      animTime: () => source.animTime(),
+      tick: source.tickNow ?? null,
+    },
     setResolution,
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
@@ -309,4 +318,7 @@ export function createRenderer(options: RendererOptions = {}): void {
   };
 }
 
-createRenderer();
+// K3/K5: ?sim=bind bindet die ECHTE Sim-Kette (SimBindSource, fester Seed
+// 90210) statt des Mock-Fallbacks — Startpunkt des M11-port.
+const simBind = new URLSearchParams(location.search).get("sim") === "bind";
+createRenderer(simBind ? { simSource: createSimBindSource() } : {});

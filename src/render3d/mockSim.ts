@@ -107,6 +107,8 @@ export interface SimSource {
   advance(dtSeconds: number): void;
   /** Deterministische Animationszeit in Sekunden (Mock: Wanduhr-Sim-Zeit; sim: tick-gebunden). */
   animTime(): number;
+  /** Aktueller Sim-Tick (sim-Quellen; Mock-Fallback ohne Tick-Konzept). */
+  readonly tickNow?: () => number;
 }
 
 /** Mock-Quelle (Default-Fallback des Renderers). */

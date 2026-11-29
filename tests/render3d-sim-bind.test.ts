@@ -57,9 +57,11 @@ describe("K2 Quellen-Injektion: Mock-Fallback und echte Quelle erfüllen denselb
     const main = srcFiles["../src/render3d/main.ts"];
     expect(main).toContain("simSource?: SimSource");
     expect(main).toContain("createMockSource()");
-    // Status-Flag: Label der Quelle landet im lf3d-status und in __lf3d
+    // Status-Flag: Label/Kind der Quelle landen im lf3d-status und in __lf3d
     expect(main).toContain("sim ${source.label}");
-    expect(main).toContain("simSource: { kind: source.kind, label: source.label");
+    expect(main).toContain("simSource: {");
+    expect(main).toContain("kind: source.kind");
+    expect(main).toContain("injected: injected !== null");
   });
 
   it("simSource.ts importiert nie three/phaser/Szenen (Render-Sicht bleibt frei)", () => {

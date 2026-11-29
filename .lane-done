@@ -1,0 +1,26 @@
+Lane m11-render3d-sim-bind — abgeschlossen (2026-11-29).
+
+Ziel erreicht: Der HD-2D-Renderer (src/render3d) ist von der Mock-Sim entkoppelt
+und an die ECHTE Sim-Kette angebunden — Startpunkt des M11-port.
+
+- K1 #16764: Vertrag SimView (src/sim/view.ts) vs. mockSim — 12-Punkte-Lückenliste,
+  Bedarfsmeldung sim-event-adapter (Commit ee5188b7).
+- K2 #16765: createRenderer({ simSource }) — Quellen-Injektion, Mock-Fallback mit
+  deutlichem Status-Flag „sim MOCK (fallback)“ / __lf3d.simSource (Commit 6b17562a).
+- K3 #16766: src/render3d/simSource.ts (SimBindSource) — echte Sim-Kette als Quelle:
+  SimView-Vertrag (beginFrame je Tick), SimClock 60 Hz, Wellen-Director +
+  stepEnemyMovement/stepPlayerMovement op-für-op, fester Seed 90210 (Commit e6f37797).
+- K4 #16767: tests/render3d-sim-bind.test.ts — 11 Tests: Quellen-Injektion,
+  Fallback-Flag, echte SimView-Bindung, Determinismus bitgleich (Gegnerzahlen pro
+  Tick Renderer-Pfad == Sim allein, unregelmäßige rAF-Scheiben kompensiert;
+  Commit 6203a028). Gesamt 283 Testdateien / 3051 Tests grün.
+- K5 #16768: scripts/m11-render3d-simbind-probe.mjs — finaler 60-s-Lauf
+  (?sim=bind, flock games/.lf-perf.lock): 0 JS-Fehler, 60,03 FPS, Frame-Zeit
+  Ø 16,67 ms / max 20,4 ms, Renderer-String ANGLE (Intel, Mesa Intel(R) Graphics
+  (RPL-S)) = iGPU, Gegner 0→22 in 60 s == Wellenrate 0,38/s (Sim-Korridor),
+  Tick 3607 ≈ 60 Hz, Spieler/Gegner bewegt. PASS.
+
+Belege: ~/games/.evidence/m11-render3d-sim-bind/ (probe.json, mid-20s.png,
+mid-40s.png, Abnahme-Shot-Kopie) + shots/abnahme/m11-render3d-sim-bind-1280x720.png.
+Doku: docs/lanes/m11-render3d-sim-bind.md (Vertrag, Lücken, Messwerte, offene Punkte:
+Spawn/Death-Sicht via SimEventRing, Interims-Frame/facing, ?r=three-Schalten offen).

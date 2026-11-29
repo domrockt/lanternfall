@@ -9,11 +9,92 @@ u. a.) als Quelle an — Startpunkt des eigentlichen M11-port.
 
 | # | Karte | Status |
 |---|---|---|
-| #16764 | K1 Vertrag klären + Lückenliste | doing |
-| #16765 | K2 createRenderer mit injizierbarer Quelle | todo |
-| #16766 | K3 Echte Sim-Kette als Quelle | todo |
-| #16767 | K4 tests/render3d-sim-bind.test.ts | todo |
-| #16768 | K5 Probe + Belege + Abschluss | todo |
+| #16764 | K1 Vertrag klären + Lückenliste | done (ee5188b7) |
+| #16765 | K2 createRenderer mit injizierbarer Quelle | done (6b17562a) |
+| #16766 | K3 Echte Sim-Kette als Quelle | done (e6f37797) |
+| #16767 | K4 tests/render3d-sim-bind.test.ts | done (6203a028) |
+| #16768 | K5 Probe + Belege + Abschluss | doing |
+
+## K2 — Quellen-Injektion (Commit 6b17562a)
+
+- `mockSim.ts` neues Interface `SimSource` (`kind`/`label`/`view`/`advance`/`animTime`
+  + optional `tickNow`) und Fabrik `createMockSource()` — der Mock bleibt Default-Fallback.
+- `main.ts`: `boot()` → exportiertes `createRenderer(options: { simSource?: SimSource })`.
+  Ohne Injektion: Mock-Fallback mit DEUTLICHEM Status-Flag — lf3d-status zeigt
+  `sim MOCK (fallback) seed=1337`, `__lf3d.simSource = { kind, label, injected: false, … }`.
+  Bei Injektion gehört der Spieler der Quelle (Sicht-Hooks walk/pose greifen nicht).
+- Animationszeit läuft ab K2 über `source.animTime()` (Mock: Sim-Zeit; sim: tick-gebunden).
+
+## K3 — Echte Sim-Kette als Quelle (Commit e6f37797)
+
+Neu `src/render3d/simSource.ts` (three/phaser-frei, src/sim/** nur importiert):
+
+- `SimBindSource`: SoA-Kern `EnemySoA`/`PlayerSoA`, echter `SimView` (view.ts) mit
+  `beginFrame(tick, alpha, scrollX, scrollY, GAME_WIDTH, GAME_HEIGHT)` je Tick,
+  `SimClock` 60 Hz (rAF-dt → feste Ticks), Wellen-Director wie die Sim allein
+  (`waveForMinute` + `advanceSpawnBudget` + `pickEnemy`, Spezialwellen/Elite-Pakete
+  am Minutenrand wie `simulateEnemyCoverage`), Bewegung op-für-op über
+  `stepEnemyMovement`/`stepPlayerMovement` mit SpatialHash-Separation.
+- Fixer Seed `SIM_BIND_SEED = 90210`; Spieler-Bot (deterministische Kreise,
+  64 px/s) startet im Weltzentrum (64 m — render3d-Feld [0,96), Lücke 4).
+- Lücken-Antworten: Meter via `pxToM` (1), simY→z (2), Spieler aus PlayerSoA (3),
+  type→Atlas-Zeile nach def.radius (5), Interims-Frame aus Tick (6), Interims-facing
+  aus Bewegungsrichtung (7), `enemyCount` dynamisch (8), Animzeit tick-gebunden (9),
+  beginFrame (10), alive-Filter (11).
+- Eingebauter Schalter (K5): `?sim=bind` in main.ts bindet `createSimBindSource()`.
+
+## K4 — Test (Commit 6203a028)
+
+`tests/render3d-sim-bind.test.ts`, 11 Tests grün (Gesamt: 283 Dateien / 3051):
+
+- Quellen-Injektion: Mock- UND Sim-Quelle erfüllen `SimSource`; main.ts-Guard
+  (Quell-Grep wie sim-render-guard) für `simSource?: SimSource` + Fallback-Flag.
+- TAINT-Guard: simSource.ts importiert nie three/phaser/Szenen.
+- Echte SimView-Bindung: tick/alpha/Anker (Spieler-zentriert), enemyCount ==
+  Render-Sicht, Bewegung Richtung Spieler (Meter via pxToM).
+- Determinismus bitgleich: `advance()` über SimClock (60×) vs. `stepTick()`-Kette —
+  Gegnerzahl PRO TICK identisch + SoA (x/y/vx/vy/hp/type) bitgleich; unregelmäßige
+  rAF-Scheiben (30/60/144 Hz + Spikes) ergeben denselben Verlauf; zwei Läufe mit
+  gleichem Seed bitgleich; Minute-0-Spawnrate ~0,38/s im Korridor.
+
+## K5 — Probe + Belege (dieser Commit)
+
+`scripts/m11-render3d-simbind-probe.mjs` (dist-Ausgabe, Playwright headless,
+`?sim=bind`), Lauf unter `flock /home/ai/games/.lf-perf.lock`:
+
+| Messwert | Wert |
+|---|---|
+| Dauer | 60 s Echtzeit, 3602 Frames |
+| FPS | 60,03 (Anforderung >30) |
+| Frame-Zeit | Ø 16,67 ms, max 20,4 ms |
+| JS-ms (CPU-Anteil) | Ø 0,34 ms, max 127,8 ms (Boot-Spike) |
+| JS-Fehler | 0 (4 bekannte v2/props-*.glb-404s der Asset-Pipeline separat erfasst, propsGltf-Fallback sichtbar) |
+| WebGL-Renderer-String | ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — iGPU, kein SwiftShader |
+| Sim-Bindung | injected=true, kind=sim, „REAL (bound, seed=90210)“ |
+| Sim-Konsistenz | Tick 6→3607 (60 Hz), Gegner 0→22 in 60 s = Wellenrate 0,38/s (Korridor OK), Spieler/Gegner bewegt |
+
+Belege: `~/games/.evidence/m11-render3d-sim-bind/` (probe.json, Abnahme-Shot,
+mid-20s/mid-40s.png — Gegner auf dem Weg zum Spieler). Abnahme-Shot in git:
+`shots/abnahme/m11-render3d-sim-bind-1280x720.png`.
+
+Hinweis zur Optik: Nach 60 s drängt die Horde (Separation) nah an den Spieler —
+der End-Shot zeigt die eng gedrängten Gegner am Spieler, die mid-Shots den Anlauf.
+Kamera (dist 14, FOV 25°) unverändert — Kamera-Arbeit ist nicht Teil dieser Lane.
+
+## Offene Punkte / Folgebedarf
+
+1. Spawn/Death-Sicht über SimEventRing (three-seitiger `GameRenderer`-Konsum, siehe
+   K1-Bedarfsmeldung) — Horde wächst/schrumpft aktuell nur über Wellen, nicht über Combat.
+2. Frame/facing werden renderer-seitig interims-adaptiert (Lücken 6/7), bis die
+   Frame-Logik im Sim migriert (S2/S3-Plan).
+3. `?sim=bind` ist Probe-/Port-Pfad; das Szenen-Schalten (?r=three) bleibt der
+   Anbindungs-Karte nach m11-split/port-Handbuch vorbehalten.
+
+## Lane-Abschluss
+
+Alle 5 Karten (#16764–#16768) erledigt, je ein Commit (Präfix M6-m11-render3d-sim-bind),
+build + 283 Testdateien / 3051 Tests grün, Probe PASS. `.lane-done` gesetzt.
+
 
 ---
 

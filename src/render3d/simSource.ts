@@ -176,6 +176,8 @@ export class SimBindSource implements SimSource {
     return this.tick.value / SIM_TICK_HZ + this.clock.alpha * SIM_TICK_STEP;
   }
 
+  readonly tickNow = (): number => this.tick.value;
+
   /**
    * Nimmt Echtzeit-dt auf und spielt die fälligen festen Ticks (SimClock-
    * Akkumulator). Frame-raten-unabhängig: gleiche dt-Summe → gleiche Ticks.
