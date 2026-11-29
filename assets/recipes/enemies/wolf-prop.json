@@ -9,42 +9,268 @@
   "castsShadow": true,
   "texelDensity": 32,
   "parts": [
-    { "shape": "box", "sizeM": [0.3, 0.26, 0.68], "offsetM": [0, 0.46, -0.02], "colorRole": "blueGrey (Fell, Ruecken)" },
-    { "shape": "box", "sizeM": [0.32, 0.28, 0.24], "offsetM": [0, 0.47, 0.24], "colorRole": "nightSlate (Brust, 1 Stufe dunkler)" },
-    { "shape": "box", "sizeM": [0.2, 0.18, 0.22], "offsetM": [0, 0.6, 0.44], "colorRole": "nightSlate (Kopf)" },
-    { "shape": "box", "sizeM": [0.1, 0.09, 0.16], "offsetM": [0, 0.57, 0.6], "colorRole": "night (Schnauze)" },
-    { "shape": "cone", "sizeM": [0.05, 0.09, 0.05], "offsetM": [-0.06, 0.68, 0.41], "colorRole": "night (Ohr links)" },
-    { "shape": "cone", "sizeM": [0.05, 0.09, 0.05], "offsetM": [0.06, 0.68, 0.41], "colorRole": "night (Ohr rechts)" },
-    { "shape": "cylinder", "sizeM": [0.05, 0.28, 0.05], "offsetM": [0, 0.5, -0.42], "colorRole": "nightSlate (Schweif, neigt nach hinten)" },
-    { "shape": "box", "sizeM": [0.07, 0.34, 0.07], "offsetM": [-0.11, 0.17, 0.26], "colorRole": "blueGrey (Bein vor links)" },
-    { "shape": "box", "sizeM": [0.07, 0.34, 0.07], "offsetM": [0.11, 0.17, 0.26], "colorRole": "blueGrey (Bein vor rechts)" },
-    { "shape": "box", "sizeM": [0.07, 0.34, 0.07], "offsetM": [-0.11, 0.17, -0.28], "colorRole": "blueGrey (Bein hinten links)" },
-    { "shape": "box", "sizeM": [0.07, 0.34, 0.07], "offsetM": [0.11, 0.17, -0.28], "colorRole": "blueGrey (Bein hinten rechts)" },
-    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [-0.05, 0.62, 0.55], "colorRole": "glow (Auge links, emissive)" },
-    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [0.05, 0.62, 0.55], "colorRole": "glow (Auge rechts, emissive)" }
+    {
+      "shape": "box",
+      "sizeM": [
+        0.3,
+        0.26,
+        0.68
+      ],
+      "offsetM": [
+        0,
+        0.46,
+        -0.02
+      ],
+      "colorRole": "blueGrey (Fell, Ruecken)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.32,
+        0.28,
+        0.24
+      ],
+      "offsetM": [
+        0,
+        0.47,
+        0.24
+      ],
+      "colorRole": "nightSlate (Brust, 1 Stufe dunkler)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.2,
+        0.18,
+        0.22
+      ],
+      "offsetM": [
+        0,
+        0.6,
+        0.44
+      ],
+      "colorRole": "nightSlate (Kopf)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.1,
+        0.09,
+        0.16
+      ],
+      "offsetM": [
+        0,
+        0.57,
+        0.6
+      ],
+      "colorRole": "night (Schnauze)"
+    },
+    {
+      "shape": "cone",
+      "sizeM": [
+        0.05,
+        0.09,
+        0.05
+      ],
+      "offsetM": [
+        -0.06,
+        0.68,
+        0.41
+      ],
+      "colorRole": "night (Ohr links)"
+    },
+    {
+      "shape": "cone",
+      "sizeM": [
+        0.05,
+        0.09,
+        0.05
+      ],
+      "offsetM": [
+        0.06,
+        0.68,
+        0.41
+      ],
+      "colorRole": "night (Ohr rechts)"
+    },
+    {
+      "shape": "cylinder",
+      "sizeM": [
+        0.05,
+        0.28,
+        0.05
+      ],
+      "offsetM": [
+        0,
+        0.5,
+        -0.42
+      ],
+      "colorRole": "nightSlate (Schweif, neigt nach hinten)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.07,
+        0.34,
+        0.07
+      ],
+      "offsetM": [
+        -0.11,
+        0.17,
+        0.3
+      ],
+      "colorRole": "blueGrey (Bein vor links)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.07,
+        0.34,
+        0.07
+      ],
+      "offsetM": [
+        0.11,
+        0.17,
+        0.3
+      ],
+      "colorRole": "blueGrey (Bein vor rechts)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.07,
+        0.34,
+        0.07
+      ],
+      "offsetM": [
+        -0.11,
+        0.17,
+        -0.32
+      ],
+      "colorRole": "blueGrey (Bein hinten links)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.07,
+        0.34,
+        0.07
+      ],
+      "offsetM": [
+        0.11,
+        0.17,
+        -0.32
+      ],
+      "colorRole": "blueGrey (Bein hinten rechts)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.03,
+        0.03,
+        0.02
+      ],
+      "offsetM": [
+        -0.05,
+        0.62,
+        0.55
+      ],
+      "colorRole": "glow (Auge links, emissive)"
+    },
+    {
+      "shape": "box",
+      "sizeM": [
+        0.03,
+        0.03,
+        0.02
+      ],
+      "offsetM": [
+        0.05,
+        0.62,
+        0.55
+      ],
+      "colorRole": "glow (Auge rechts, emissive)"
+    }
   ],
   "animation": {
     "kind": "procWalkQuadruped",
-    "note": "Diagonal-Gang: frontLeft+hindRight gegenphasig zu frontRight+hindLeft. Beine rotieren um Schulter-/Hueft-Pivot (x-Achse), Koerper bobbt alternierend. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "note": "Diagonal-Gang: frontLeft+hindRight gegenphasig zu frontRight+hindLeft. Beine rotieren um Schulter-/Hueft-Pivot (x-Achse), Koerper bobbt alternierend. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG. Korrektur art-director Runde 1 (m11-render3d-billboard-atlas): Front-Beine an klarer Front-Position (z 0.30, Korpus-Frontkante 0.32) und Hint-Beine hinten (z -0.32, Korpus-Rückkante -0.36) — vorher z 0.26/-0.28 lasen sich in den Seitenreihen als mittelbaendig. Pivot-x/z muessen part-offsetM-x/z EXAKT spiegeln (Bake-Match in sprites.ts kindOf). Phasenversatz richtungsunabhaengig: Block-Reihe 3 ist die gespiegelte Reihe 1 (Shader-Flip), die Diagonal-Paare bleiben dadurch je Richtung paarweise synchron.",
     "frames": 4,
     "fps": 8,
     "pivotsM": {
-      "frontLeft": [-0.11, 0.34, 0.26],
-      "frontRight": [0.11, 0.34, 0.26],
-      "hindLeft": [-0.11, 0.34, -0.28],
-      "hindRight": [0.11, 0.34, -0.28]
+      "frontLeft": [
+        -0.11,
+        0.34,
+        0.3
+      ],
+      "frontRight": [
+        0.11,
+        0.34,
+        0.3
+      ],
+      "hindLeft": [
+        -0.11,
+        0.34,
+        -0.32
+      ],
+      "hindRight": [
+        0.11,
+        0.34,
+        -0.32
+      ]
     },
     "swingDeg": 22,
-    "bodyBobM": [0.025, 0.0, 0.025, 0.0],
-    "legAnglesDeg": [
-      { "frontLeft": 22, "frontRight": -22, "hindLeft": -22, "hindRight": 22 },
-      { "frontLeft": 6, "frontRight": -6, "hindLeft": -6, "hindRight": 6 },
-      { "frontLeft": -22, "frontRight": 22, "hindLeft": 22, "hindRight": -22 },
-      { "frontLeft": -6, "frontRight": 6, "hindLeft": 6, "hindRight": -6 }
+    "bodyBobM": [
+      0.025,
+      0.0,
+      0.025,
+      0.0
     ],
-    "tailPivotM": [0, 0.58, -0.42],
+    "legAnglesDeg": [
+      {
+        "frontLeft": 22,
+        "frontRight": -22,
+        "hindLeft": -22,
+        "hindRight": 22
+      },
+      {
+        "frontLeft": 6,
+        "frontRight": -6,
+        "hindLeft": -6,
+        "hindRight": 6
+      },
+      {
+        "frontLeft": -22,
+        "frontRight": 22,
+        "hindLeft": 22,
+        "hindRight": -22
+      },
+      {
+        "frontLeft": -6,
+        "frontRight": 6,
+        "hindLeft": 6,
+        "hindRight": -6
+      }
+    ],
+    "tailPivotM": [
+      0,
+      0.58,
+      -0.42
+    ],
     "tailRestTiltDeg": 35,
-    "tailYawDeg": [0, 9, 0, -9]
+    "tailYawDeg": [
+      0,
+      9,
+      0,
+      -9
+    ]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz): 10 Boxen x 12 Tri = 120, 2 Kegel (6 Seg) x 12 = 24, 1 Zylinder (6 Seg) = 24 → 168 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts; Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. Korrektur art-director FAIL 3/5 (28.11.): Beine blueGrey (≥2 Stufen über Boden night), Ohren in Kopf-Box versenkt (Basis y 0.68 < Kopf-Top 0.69), Schweif 35° nach hinten geneigt + Yaw-Phase je Frame, Frames 1/3 differenzieren (±6° Passing-Pose + Schweif-Yaw ±9°), Bob auf Stance-Frames 0/2."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz): 10 Boxen x 12 Tri = 120, 2 Kegel (6 Seg) x 12 = 24, 1 Zylinder (6 Seg) = 24 → 168 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts; Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. Korrektur art-director FAIL 3/5 (28.11.): Beine blueGrey (≥2 Stufen über Boden night), Ohren in Kopf-Box versenkt (Basis y 0.68 < Kopf-Top 0.69), Schweif 35° nach hinten geneigt + Yaw-Phase je Frame, Frames 1/3 differenzieren (±6° Passing-Pose + Schweif-Yaw ±9°), Bob auf Stance-Frames 0/2. Korrektur art-director Runde 1 (29.11., Befund m11-render3d-billboard-atlas): Front-Beine an klarer Front-Position (z 0.30), Hint-Beine hinten (z -0.32), Beinzyklus-Phasen je Richtung sauber (Diagonal-Paare; gespiegelte Block-Reihe 3 erbt Reihe 1). Schmiede-Submit (K4, 29.11.): forge-Felder name/description/move/px/dirs/frames/elev ergaenzt — 8 Richtungen px 512 wie bisher (m11-enemies-humanoid-16-Muster).",
+  "name": "wolf",
+  "description": "One four-legged shadow wolf quadruped standing on all four legs, sleek dark fur in cold blue-grey tones (blueGrey back and legs, one tone darker nightSlate chest and head, darkest muzzle), a long low body, a medium head with two short erect pointed ears, two small glowing pale-amber eyes, a straight tapering tail sloping down and back, four slim but solid legs with paws on the ground, clear readable silhouette, large smooth flat shaded areas, three distinct shading tones, dither only as narrow transition bands, no thin needle shapes, no separate or dangling objects, stylised 3D game character render, dark fantasy, soft even lighting, plain light grey background, full body visible, facing the camera",
+  "move": "walk",
+  "px": 512,
+  "dirs": 8,
+  "frames": 8,
+  "elev": 35
 }
