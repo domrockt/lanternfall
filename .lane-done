@@ -1,0 +1,27 @@
+Lane m11-render3d-shader-wrap-rest — fertig (alle 4 Karten done, Reviewer PASS).
+
+Befund: Die 4 Fragment-Shader-Kompilier-Fehler (Lantern/Firefly/Pilz/Wisp-Wrap,
+'vWorld' : undeclared identifier) sind auf dem Lane-Stand (9bca3e1c-Basis) bereits
+behoben — der Grenz-Regex-Fix LF_VWORLD_DECL_RE (384b84f5, Merge 4c0856e4 20:32Z)
+war auf main, aber die Vorgänger-Lane m11-render3d-fx-kern-sat hatte ihn in ihrer
+Basis d4aaacff (20:03Z) NICHT: deren „4 jsErrors, unverändert Vorher/Nachher"
+waren der Prä-Fix-Stand (git merge-base-Beleg in docs/lanes/...md).
+
+Belege (Vorher=Nachher, beide pass:true):
+- Eigener Probe scripts/m11-shader-wrap-rest-probe.mjs (ZIELSZENE seed 90211,
+  gefroren, Mesa Intel RPL-S): jsErrors 0, Shader-Kompilierfehler 0, kaputte
+  Materialien 0/24, Wrap-Guard 4/4 Sites, Requisiten nicht schwarz
+  (Prop-View-Diff 171 085 Px, mittlere Luma 21,4).
+- Crosscheck des Vorgänger-Harness m11-fx-kern-sat-probe auf HEAD: pass:true,
+  0 errors (vorher 4).
+- Kontroll-Shot Requisiten-Umfeld (Laternenpfahl + Mooskissen/Kiesel + Zaun,
+  Luma 42,6): shots/abnahme/m11-shader-wrap-rest-props-nachher.png (+ Spieler-View).
+- tests/render3d-shader-wrap-rest.test.ts: 9 Pins grün (Regex-Grenzen je Site,
+  kein includes()-Substring-Match, Ein-main-Vertrag, Probe-Tore); npm test
+  413 Dateien / 4310 Tests grün; build rc=0.
+
+Deliverables: Probe + Test-Tor + Root-Cause-Doku (docs/lanes/m11-render3d-shader-wrap-rest.md),
+Nebenfund-Kommentar-Fix lights.ts (:31, :370 — PROP_PILZ_EMISSIVE 0x59ffe6),
+LANTERN_GLSL exportiert. Kein Tuning an Wraps/Lichtwerten.
+Commits: 149f0d4f (#22793), 208bf6aa (#22794), cdfd07f8 (#22795), f226342c (#22796).
+Evidence: ~/games/.evidence/m11-render3d-shader-wrap-rest/.

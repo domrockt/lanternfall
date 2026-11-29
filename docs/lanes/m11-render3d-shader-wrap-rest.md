@@ -108,6 +108,26 @@ Kommentarstelle lights.ts:31 nennt jetzt 0x59ffe6 (im selben Commit cdfd07f8).
   mittlere Luma 42,6).
 - `npm run build` rc=0; `npm test` **413 Dateien / 4310 Tests grün** (0 Fails —
   auch die 7 als flaky gemeldeten Fremd-Fails traten nicht auf).
+- **Reviewer: PASS** (ses_dd654e2, 2026-11-30): Tests/Pins belastbar, Harness
+  sound (kein FPS → keine Mess-Sperre), Diff-Disziplin sauber (nur Kommentare +
+  `export const LANTERN_GLSL`), Doku-Zeilenangaben verifiziert. Nicht-blockierende
+  Anmerkungen fürs spätere Anfassen des Probes: Gate `propsNotBlack` ist ODER-
+  verknüpft über beide Views (Doku-Aussage „UND" ist im Nachher-JSON trotzdem
+  erfüllt — beim nächsten Anfassen auf UND tighten); `propsReady`-Await ist
+  zeitbasiert (4 s) statt zustandsbasiert; `codeLines`-Filter fängt nur führende
+  Kommentare (Trailing-Kommentar-Fall existiert aktuell nicht).
+
+## Abschluss
+
+- Alle 4 Karten done (Reviewer-PASS je Karte). Ziel des Briefings auf dem
+  Lane-Stand erreicht und belegt: 0 jsErrors, 0 Shader-Kompilierfehler,
+  Requisiten rendern nicht schwarz (Prop-View-Diff 171 085 Px, Luma 21,4;
+  Kontroll-Shot Laternenpfahl-Umfeld, Luma 42,6).
+- Die ursprünglichen 4 Shader-Fehler waren der Prä-Fix-Stand (Basis d4aaacff
+  der kern-sat-Lene enthielt Fix 384b84f5 nicht, Merge 4c0856e4 20:32Z) — auf
+  main seit dem Merge behoben; diese Lane hat den Nachweis, das Test-Tor und
+  den Nebenfund geliefert.
+
 
 
 
