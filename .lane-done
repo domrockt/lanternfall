@@ -1,0 +1,23 @@
+Lane m11-worldgen-mushlight-tint — ABGESCHLOSSEN (2026-11-29)
+
+Ziel: Die 102 detail_mushlight-Sprites (Legacy-GIFTPILZ rot/weiß mit GELBEM
+Glow-Halo, Hue 42–47°) auf die türkis wispTint-Familie (Hue 165–200°) umstellen.
+
+Ergebnis je Karte:
+- #22338 Vorher-Probe: Halo-Region 65.4 % gelb (0xffd77a/0xffeeb0/0xfff8e6),
+  türkis 0 % → ~/games/.evidence/m11-mushlight-tint/mushlight-before.json (a5e33eb6)
+- #22339 Fix: paintMushlight (src/worldgen/preview/textures.ts, EIN Fix-Ort —
+  detail-set.ts ist nur Platzierungs-Rezept) auf MUSHLIGHT_KERN 0xc8fffa /
+  LEUCHT 0x59ffe6 (= PROP_PILZ_EMISSIVE/WISP_TINT_ON) / HALO 0x2fbfae /
+  HUT 0x62d6cc (= PROP_ZIEL_PILZ_HUT) / HUT_DUNKEL 0x1a5f57 / HUT_PUNKT 0xaee8de
+  (5ebb3d9d)
+- #22340 tests/worldgen-mushlight-tint.test.ts: 8 Pins (Hue 165–200° im Halo,
+  0 Gelb, Determinismus, SCHILF_RAMP/Indizes unverändert), grün (7f53d5b7)
+- #22341 Nachher-Probe: 0 Gelb-Pixel, türkis 78.2 % (Halo 87.7 %), Töne Hue
+  169.7–195.7° → mushlight-after.json; Sichtbeleg shots/abnahme/
+  m11-mushlight-tint-nachher.png (+3x, nearest); build+tsc rc=0, Suite grün (d6740856)
+
+Kontrolleure: art-director PASS 5/5 Kriterien ≥ 4; reviewer PASS.
+Offen: nur ein Bedarf (fremde Datei) — veralteter Kommentar lights.ts:370
+(0x3fd0c9 statt 0x59ffe6), gemeldet in ~/games/.dispatch/requests.md.
+Doku: docs/lanes/m11-worldgen-mushlight-tint.md

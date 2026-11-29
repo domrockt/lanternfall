@@ -49,12 +49,22 @@ Prop-Leuchtpilze tragen jetzt dieselbe Akzentfarbe.
 
 ## Kontrolleure
 
-- reviewer: siehe Karten-Notizen Board #22338–#22341.
+- reviewer: **PASS** (Commit-Range a5e33eb6..d6740856 geprüft: nur paintMushlight + MUSHLIGHT_*-Block geändert, Töne gegen SSOT props.ts/details.ts verifiziert, 8/8 Tests grün, keine Secrets/Temp-Dateien, eine Karte = ein Commit). Nits nicht blockierend.
 - art-director: Stichprobe 5 Kriterien (türkis-Hut, selbstleuchtend, türkis-Halo,
-  Form/Lesbarkeit, Kontext-Akzent) — Ergebnis unten ergänzt.
+  Form/Lesbarkeit, Kontext-Akzent) — **PASS 5/5 Kriterien ≥ 4**; Nachbesserungs-Hinweis
+  (nicht blockierend): eine hellere Halo-Stufe mehr, damit der Glow auch auf
+  Spieldistanz die 3 Stufen zeigt.
 
-## Offen
+Zahlen-Note (reviewer-Nit b): „39.9 % gelb" (mushlight-before.json) = GANZES
+Sprite; „65.4 % gelb" = nur die Halo-Region (Kreis r ≤ 5 um die Hut-Spitze) —
+verschiedene Regionen, derselbe Befund.
 
-- Nichts. (Legacy-Begriffe "Giftpilz/Pilzlicht" in Kommentaren aktualisiert;
-  die großen Prop-Pilze der Zielszene waren bereits türkis — nur das Detail-Sprite
-  war übrig.)
+## Offen / Bedarf (fremde Lanes)
+
+- lights.ts:370 behauptet `PROP_PILZ_EMISSIVE (0x3fd0c9)`, real 0x59ffe6
+  (props.ts:254) — veralteter Kommentar in fremder Datei, als Bedarf in
+  `~/games/.dispatch/requests.md` gemeldet.
+
+Ansonsten nichts offen. (Legacy-Begriffe "Giftpilz/Pilzlicht" in Kommentaren
+aktualisiert; die großen Prop-Pilze der Zielszene waren bereits türkis — nur das
+Detail-Sprite war übrig.)
