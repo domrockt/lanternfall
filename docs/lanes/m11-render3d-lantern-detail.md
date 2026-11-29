@@ -65,19 +65,74 @@ wird ehrlich als Basis-Verschiebung ausgewiesen. Verbindlich geprüft werden:
 
 ## K2 Code-Änderung + Nachher
 
-(tbd nach Umsetzung)
+Umsetzung (Commit 33b462c1, NUR `src/render3d/lights.ts` — `materials.ts` unangetastet):
+
+- **Lanternen-Körper (#17791, asymmetrisches Detail):** in `makeLanternBodyTexture` (16²)
+  - **Bügel:** 2 px Haken oben-links (x5/y1, x4/y2) in `emberBrown`, knapp außerhalb des
+    Körpers → liest sich als Silhouette vor dem Glow, kein zweiter Symmetrie-Ring;
+  - **Deckel:** 1 px Kante in `lantern` auf y3, bewusst links-lastig (x4–8, 4 px links /
+    1 px rechts der Textur-Mitte 7,5) → schräg sitzender Deckel.
+- **Mittleres Glow-Band wärmer:** in `makeLanternGlowTexture` (32², 4 Bänder) erhalten die
+  mittleren Bänder (1 und 2) eine Warm-Stufe. **Abweichung dokumentiert:** die Rampe hat an
+  BEIDEN Endpunkten R = 255 (`lantern` 0xffd77a und `lanternWhite` 0xfff8e6) — „R +1 Stufe"
+  ist in der Textur nicht darstellbar; implementiert als paletten-äquivalente Warm-Stufe
+  **G −8** (≈ 255/32), B unverändert → (R−G) wächst um eine Stufe = sichtbar wärmer,
+  Endpunkte bleiben exakt auf den Palette-Farben. art-director bewertet in K3, ob die
+  intendierte „minimal wärmer"-Wirkung erreicht ist.
+
+**Nachher-Messung (verbindlich: `playerlight-after-rep.json`, RPL-S iGPU, gleiche Methode):**
+
+| Metrik | before (main 3aa80060) | after-rep | Bewertung |
+|---|---|---|---|
+| Near-White worst | 0,29 % | 0,29 % | ✓ ≤ 4,16 % |
+| lumaMeanFern (fern-Ring) | 49,18 | 49,18 | ✓ ≤ 49,5 (nicht heller als Basis) |
+| michelsonNah (game) | 0,5073 | 0,5032 | ✓ ≥ 0,40 (innerhalb Lauf-Rauschen) |
+| warmFleckNah (game) | 8,72 | 8,87 | ✓ kein Rückschritt vs. eigener Baseline |
+| warmFleckNah ≥ 21,77 (after5-Anker) | — | 8,87 | **nicht erreichbar** — Basis-Verschiebung, siehe K1 |
+
+Der Hebel ist bewusst „minimal" (1 R- bzw. G-Stufe in einem 0,95-m-Sprite + 2 px Körper-
+Detail) — die Zahlen bestätigen: kein Rückschritt in einem der vier Tore; die eigentliche
+Abnahme ist die art-director-Sichtprüfung (K3).
+
+**Mess-Flake dokumentiert:** der erste after-Lauf (`playerlight-after.json`) ist ein
+Ausreißer (fern-Ring 16,4 / game-Michelson 0,20 — alle Kameras verschoben, 1 von 4 Läufen;
+Wiederholungslauf mit identischem Build deckungsgleich mit der Baseline). Verbindlich
+ausgewertet wird `after-rep`; beide JSONs bleiben als Beleg. (Probe-Skript nicht geändert —
+Messmethode identisch, wie im Briefing gefordert.)
+
+**Gates:** `npx tsc --noEmit` rc=0; `tests/render3d-player-light.test.ts` 10/10; `npm test`
+3431/3431 (auf aktuellem main sind die in der player-light-Doku genannten 2 Fremd-Fails
+weg — Full-Suite komplett grün).
 
 ## K3 art-director
 
-(tbd)
+(tbd — Subagent läuft)
 
 ## K4 Härtung (a) — applyLanternReaction vom Retry-Fenster entkoppelt
 
-(tbd)
+Umsetzung (Commit nach 33b462c1): `patchMaterialsTick()` läuft alle
+`MATERIAL_PATCH_INTERVAL_FRAMES` = 60 Frames UNABHÄNGIG von `bindAccents` (dessen Retry
+endet nach dem Binden bzw. nach 40 × 30 Frames). `applyLanternReaction` ist idempotent —
+der Lauf kostet nur alle 60 Frames einen Traverse, keine Allokationen im Frame-Pfad.
+Tests: Material, das NACH dem erschöpften Retry-Fenster in die Szene kommt, wird gepatcht
+(`lanternReactionCount` 1, geteilte Uniforms angedockt); Idempotenz über 3 Intervalle
+(genau 1 Patch, genau 1 `void main()` im Shader). 12/12 → 14/14 grün, tsc rc=0,
+Full-Suite 3435/3435.
 
-## K5 Härtung (b) — Replace-Verifikation
+## K5 Härtung (b) — Replace-Verifikation beim Shader-Wrap
 
-(tbd)
+Umsetzung (Commit nach #18367): `patchLanternReaction()` am Call-Site in `lights.ts`
+verifiziert nach dem Wrap, dass der Replace gegriffen hat (`void lfLanternOrigMain()`
+vorhanden UND genau 1 `void main()` im Ergebnis). Bei Misserfolg (z. B. erstes
+`void main()` steht in einem Kommentar → es entstünde ein 2-main-Shader) wird vollständig
+zurückgerollt (Shader/`needsUpdate`/Uniforms/`lfLanternApplied`-Flag) und das Material
+per `lfLanternRejected` dauerhaft übersprungen — kein needsUpdate-Churn alle 60 Frames.
+Getestet mit dem Fallbeispiel „void main() im Kommentar" (Rollback-Original exakt
+wiederhergestellt, nie gezählt, kein erneuter Versuch) + Normalfall-Regression.
+**Einschränkung:** Die saubere Fix-Stelle wäre `applyLanternReaction` selbst
+(`src/render3d/materials.ts`) — Datei ist fremd geclaimt; Bedarf in
+`/home/ai/games/.dispatch/requests.md` eingetragen. Der Call-Site-Schutz deckt beide
+Aufrufstellen (bindAccents + patchMaterialsTick) ab.
 
 ## Offene Punkte
 
