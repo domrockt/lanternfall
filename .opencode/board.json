@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16849,
+  "next": 16854,
   "cards": [
     {
       "id": 1,
@@ -25694,6 +25694,85 @@
       "notes": [],
       "created": "2026-11-29T02:19:41Z",
       "updated": "2026-11-29T02:19:41Z"
+    },
+    {
+      "id": 16849,
+      "title": "m11-bosses-v2-integrate K1: Boss-Billboard-Ladepfad src/render3d/bosses.ts + Atlas-Bau (public/v2/bosses)",
+      "description": "Neue isolierte Datei src/render3d/bosses.ts: lädt Schmiede-Belege aus ~/games/.evidence/m11-assets-bosses/<job-id>/ (8 Richtungen × 8 Frames, px 96) und baut Atlas ≤1024² je Boss nach public/v2/bosses/<id>/ (atlas + normal + emissive-Maske; Alpha-Test, Tiefe, Toon via Normal-Map). bridge.json-Schema für Übergangs-Bosse. AKZEPTANZ: public/v2/bosses/<id>/ existiert für 6 Bosse mit atlas/manifest; Budget-Beleg renderer.info JSON (Draw Calls + Dreiecke + Textur-MB je Boss; 6 Bosse ≤10 MB Textur, ≤6 DC). Keine Edits an main.ts/billboards.ts/sprites.ts.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T02:45:35Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Kontext gelesen (Lehren, Leitfaden §6/§10/§11, m11-assets-bosses Doku), Belegstruktur geprüft (albedo/normal 2248², 8×8 Zellen à 281 px, px96)."
+        },
+        {
+          "at": "2026-11-29T03:08:39Z",
+          "by": "build",
+          "text": "[Supervisor] bestätigt: Scope erst auf bone_lord (Ladepfad+Atlas via K4-Probe), dann Rest. tsc/renderer.info nach jedem Edit; Abbruch nach 2 weiteren Iterationen mit Ursachenanalyse statt Blind-Edit."
+        },
+        {
+          "at": "2026-11-29T03:39:41Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (commit 8eef26d9): bosses.ts Ladepfad (loadBossTextures/BossBillboardLayer), Atlas-Bau via Probe-Skript build-Modus. 3 Forge-Atlanten 768² + Normal 384², Budget 9,3 MB ≤ 10 MB, DC je Boss 3 ≤ 6. Evidenz: ~/games/.evidence/m11-bosses-v2-integrate/probe-budget.json (renderer.info, Mesa Intel RPL-S, 0 JS-Fehler). Verkabelung main.ts folgt als Follow-up (nicht Teil der Lane)."
+        }
+      ],
+      "created": "2026-11-29T02:45:31Z",
+      "updated": "2026-11-29T03:39:41Z"
+    },
+    {
+      "id": 16850,
+      "title": "m11-bosses-v2-integrate K2: Debt-Postprozess 3 PASS-Bosse (deterministisch, kein Re-Roll)",
+      "description": "Deterministische Skript-Stufe (idempotent): Grün-Sprenkel auf Krone/Schädel bone_lord+hollow_king recolored auf Palette (kein Grün außer bewusstem Moos-Akzent), Speckle-Einzelpixel-Rauschen (bone_lord Schädelkuppe, pale_shepherd Robe/Wolle) entfernt, Shard-Fragment pale_shepherd Robe Dir 4 + rotes Glüh-Fragment hollow_king Brust entfernt/anpaxt, Face-Flicker geprüft. AKZEPTANZ: before/after-Crop-Belege in ~/games/.evidence/m11-bosses-v2-integrate/, Doku je Boss in Lane-Doku, Palette-Snap getestet.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T03:39:41Z",
+          "by": "build",
+          "text": "todo → review: K2 fertig (8eef26d9): deterministische Postprozess-Stufe postprocessBoss() in bosses.ts – removeGreen (bone_lord 5351 px, hollow_king 5808 px), despeckle (isolated 1-px-Rauschen), removeThinSpikes (286 Komponenten, 1-px-Linien ≥4 px), removeBrightRedFragments (32, nur helle Rot-Komps auf Knochen-Kontext). Before/after-Crops: .evidence/m11-bosses-v2-integrate/debt-*.png. Statistik in build-summary.json."
+        }
+      ],
+      "created": "2026-11-29T02:45:31Z",
+      "updated": "2026-11-29T03:39:41Z"
+    },
+    {
+      "id": 16851,
+      "title": "m11-bosses-v2-integrate K3: Übergangs-Billboards moor_queen/bell_golem/coven (v1-Sprites + bridge.json)",
+      "description": "v1-Silhouetten aus src/gfx/gen-bosses.ts (moor_queen 56², bell_golem 80², coven 96²) als Billboards in public/v2/bosses/<id>/, nearest, ganzzahlige Hochskalierung. bridge.json je Übergang (source v1-sprite, reason B1/B3/B2, Austausch nur via bridge.json+Atlas, kein Code-Edit). coven: falls public/v2/bosses/coven/composition.json existiert → 3 Einzel-Billboards nach Config, sonst v1-Sprite; beide Pfade im Probe testbar.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T03:39:41Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig (8eef26d9): moor_queen/bell_golem/coven als v1-Bridges (nearest ×2, 336×112 / 480×160 / 576×192), bridge.json je Boss (B1/B3/B2, Austausch ohne Code-Edit). Coven: composition.json-Pfad implementiert (3 Teil-Billboards nach Config) und im Probe per Route getestet (probe-coven-composition-640x360.png); ohne composition.json → v1-Sprite."
+        }
+      ],
+      "created": "2026-11-29T02:45:31Z",
+      "updated": "2026-11-29T03:39:41Z"
+    },
+    {
+      "id": 16852,
+      "title": "m11-bosses-v2-integrate K4: Verifikation (Probe-Skript + Tests + tsc/build)",
+      "description": "scripts/m11-bosses-integrate-probe.mjs rendert alle 6 Bosse auf Test-Gelände (iGPU-Pflicht: WebGL-Renderer-String im JSON, SwiftShader ungültig): Screenshots je Boss 640×360 + 1280×720 in ~/games/.evidence/m11-bosses-v2-integrate/, Draw-Calls/Dreiecke/Textur-MB, 0 JS-Fehler. tests/bosses-v2-integrate.test.ts: Atlas-Dimensionen, 64 Frames je Forge-Boss, bridge.json-Schema, Palette-Snap. tsc + npm test + npm run build grün.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T03:39:41Z",
+          "by": "build",
+          "text": "todo → review: K4 fertig (8eef26d9): Probe (build+probe Modi) rendert 6 Bosse auf WorldField-Gelände; rendererString Mesa Intel(R) Graphics (RPL-S) = iGPU-Pflicht erfüllt, 0 JS-Fehler, Screenshots je Boss 640×360 + 1280×720 in Evidenz. Tests bosses-v2-integrate 13/13, Full-Suite 3078/3078, tsc + npm run build grün."
+        }
+      ],
+      "created": "2026-11-29T02:45:31Z",
+      "updated": "2026-11-29T03:39:41Z"
+    },
+    {
+      "id": 16853,
+      "title": "m11-bosses-v2-integrate K5: Abnahme (art-director) + Lane-Doku + .lane-done",
+      "description": "art-director: 3 Forge-Bosse nach Postprozess Note ≥4 (Kontaktbogen-Vergleich gegen PASS-Erstrunde, Debt-Punkte behoben; sonst max. 2 Fix-Runden). 3 Übergangs-Bosse: Tor = technische Integrität (einheitliche Pixeldichte, kein Filter-Flimmern, Lichtlesbarkeit), NICHT Note ≥4 — in Lane-Doku ausweisen. Lane-Doku final docs/lanes/m11-bosses-v2-integrate.md + .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:45:31Z",
+      "updated": "2026-11-29T02:45:31Z"
     }
   ]
 }
