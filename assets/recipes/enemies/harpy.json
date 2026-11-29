@@ -1,0 +1,5 @@
+{
+ "name": "harpy",
+ "description": "A chibi-like small moor harpy with a large head, short sturdy body and chunky bird feet, brown-green feathered arms folded close along the sides like wings as part of the body, larger folded feathered wings lying flat against the back, warm brown-green feathers with cream tips, a round feathered head with a short wide beak and big bright eyes, a small tuft of feathers growing directly from the top of the skull as part of the head, clean flat feather colors with three distinct shading tones, no speckles, no noise pixels, thick solid feather shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+}
