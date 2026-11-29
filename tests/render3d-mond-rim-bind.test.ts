@@ -35,7 +35,6 @@ import {
   fillMoonRimFromGroup,
   moonRimBindSlabSizeM,
   MOON_RIM_BIND_BAND_M,
-  MOON_RIM_BIND_BAND_MAX_M,
   MOON_RIM_BIND_SLABS_Y,
   type MoonRimPropBox,
 } from "../src/render3d/props";
@@ -173,13 +172,12 @@ describe("mond-rim-bind: Silhouetten-Proxy (K7/#21217 — Y-Slabs + Kanten-Fallo
     expect(sorted[0].sz).toBeCloseTo(0.1, 5);
   });
 
-  it("moonRimBindSlabSizeM: Sub-Pixel-Bande klein, Gain-Anteil gekappt groß (K7-Kennzahl ≤ ~7 px @14 m)", () => {
-    // Kleine Requisiten: unveränderte K1-Bande (Sub-Pixel-Schutz).
-    expect(moonRimBindSlabSizeM(0.2)).toBeCloseTo(0.2 + 2 * MOON_RIM_BIND_BAND_M, 10);
-    // Große Requisiten: wirksame Expansion je Seite exakt BAND_MAX_M.
-    const big = moonRimBindSlabSizeM(3);
-    expect(big).toBeCloseTo((3 + 2 * MOON_RIM_BIND_BAND_MAX_M) / MOON_RIM_GAIN, 10);
-    expect(big * MOON_RIM_GAIN - 3).toBeCloseTo(2 * MOON_RIM_BIND_BAND_MAX_M, 10);
+  it("moonRimBindSlabSizeM: explizite Meter-Bande — zeichnerisch wirksam size + 2·BAND_M je Seite (Gain neutralisiert, K7-Kennzahl 2–4 px)", () => {
+    // Der Modul-Gain skaliert die geschriebene Box; die Schreibweise kompensiert
+    // ihn exakt → zeichnerische Expansion je Seite = MOON_RIM_BIND_BAND_M.
+    for (const s of [0.1, 0.75, 3.0]) {
+      expect(moonRimBindSlabSizeM(s) * MOON_RIM_GAIN - s).toBeCloseTo(2 * MOON_RIM_BIND_BAND_M, 10);
+    }
   });
 
   it("moonRimBandWeight: volle Kante an der Slab-Grenze, 0 im Inneren (Falloff ≤ bandM)", () => {

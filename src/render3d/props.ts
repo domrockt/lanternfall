@@ -454,36 +454,25 @@ export interface MoonRimPropBox {
 }
 
 /**
- * Feste Welt-Bande je Seite (m), die fillMoonRimFromGroup beim Schreiben auf
- * die AABB-Ausdehnung schlägt: der Modul-Gain (1.06) ist RELATIV zur Box —
- * bei kleinen Requisiten wäre der Saum sonst sub-pixel. 0.04 m ≈ 5 px @ 14 m
- * (FOV 25°, 720 p); der Gain wirkt zusätzlich (K2-Hebel bleibt).
+ * Feste Welt-Bande je Seite (m), die fillMoonRimFromGroup beim Schreiben
+ * verwendet (K7/#21217): die Slab-Expansion ist jetzt EXPLIZIT in Metern —
+ * die geschriebene Ausdehnung `moonRimBindSlabSizeM` NEUTRALISIERT den
+ * proportionalen Modul-Gain (1.06), damit die sichtbare Kantenbreite
+ * größen- und distanzunabhängig bei der ZIELBILD-Kennzahl liegt: 2–4 px
+ * harte Kante + Falloff ≤ 4 px @1x ≈ 0.03–0.05 m @ 14 m (FOV 25°, 720 p;
+ * 0.035 m ≈ 4 px @ 14 m, 4,6 px @ 12 m). Der frühere K1-Stand (Bande 0.04 m
+ * + Gain-Anteil) ergab an großen Requisiten ~15 px — Probe-Lauf 4
+ * (bandWidthMaxPx 29.26 gegen Tor ≤ 8) belegte die Überbreite.
  */
-export const MOON_RIM_BIND_BAND_M = 0.04;
+export const MOON_RIM_BIND_BAND_M = 0.035;
 
 /**
- * Obergrenze der Slab-Expansion je Seite (m, K7/#21217 Kennzahl): die
- * Kennzahl verlangt eine Rim-Bandbreite von 2–4 px + Falloff ≤ 4 px @1x
- * (≈ 0.068 m @ 14 m, FOV 25°, 720 p). Die K1-Bande (0.04 m) plus Modul-Gain
- * (1.06 — wirkt PROPORTIONAL zur Ausdehnung) ergab an großen Requisiten
- * (Ruinen ~3 m) ~15 px — der Gain-Anteil wird hier gekappt: geschrieben wird
- * `min(size + 2·BAND_M, (size + 2·BAND_MAX_M) / MOON_RIM_GAIN)`, d. h. die
- * WIRKSAME Expansion je Seite liegt zwischen BAND_M (kleine Requisiten,
- * Sub-Pixel-Schutz) und BAND_MAX_M = 0.06 m ≈ 7 px @ 14 m (große Requisiten).
- * Kleine Requisiten: unverändert K1-Verhalten (Grenze bei ~0.59 m Ausdehnung).
- */
-export const MOON_RIM_BIND_BAND_MAX_M = 0.06;
-
-/**
- * Wirksame Schreib-Ausdehnung einer Slab-Box (K7): Bande + Gain-Anteil,
- * gekappt auf BAND_MAX_M je Seite (s. oben). `MOON_RIM_GAIN` ist der
- * Modul-Default — der Shader skaliert die geschriebene Box zusätzlich.
+ * Wirksame Schreib-Ausdehnung einer Slab-Box (K7): `(size + 2·BAND_M) /
+ * MOON_RIM_GAIN` — nach der Shader-Skalierung mit dem Modul-Gain bleibt
+ * EXAKT `size + 2·BAND_M` zeichnerisch wirksam (Bande je Seite = BAND_M).
  */
 export function moonRimBindSlabSizeM(sizeM: number): number {
-  return Math.min(
-    sizeM + 2 * MOON_RIM_BIND_BAND_M,
-    (sizeM + 2 * MOON_RIM_BIND_BAND_MAX_M) / MOON_RIM_GAIN,
-  );
+  return (sizeM + 2 * MOON_RIM_BIND_BAND_M) / MOON_RIM_GAIN;
 }
 
 /**

@@ -308,10 +308,64 @@ function metric(before, after) {
     }
     return Math.min(rMax * 1.12, W * 0.4);
   });
+  // K7: projizierte Slab-Hulls VOR der Pixel-Schleife (effektive Ausdehnung =
+  // s · MOON_RIM_GAIN — so zeichnet der Shader). Band-/Flächen-Kennzahl zählt
+  // NUR Pixel im ENGSTEN enthaltenden Hull (keine Nachbarslabb-Kontamination
+  // wie bei Kreisfenstern — Lauf-4-Befund: bandWidthMaxPx 29.26 durch
+  // Fenster-Überlappung).
+  const slabHulls = inst.map((b) => {
+    const pts = [];
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) {
+      const s = toScreen(
+        b.c[0] + dx * b.s[0] * 0.5 * MOON_RIM_GAIN,
+        b.c[1] + dy * b.s[1] * 0.5 * MOON_RIM_GAIN,
+        b.c[2] + dz * b.s[2] * 0.5 * MOON_RIM_GAIN,
+      );
+      pts.push([s.x, s.y]);
+    }
+    const hull = convexHull(pts);
+    let perim = 0, area2 = 0;
+    for (let k = 0; k < hull.length; k++) {
+      const q = hull[(k + 1) % hull.length];
+      perim += Math.hypot(hull[k][0] - q[0], hull[k][1] - q[1]);
+      area2 += hull[k][0] * q[1] - q[0] * hull[k][1];
+    }
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return {
+      hull, perim, area: Math.abs(area2) / 2,
+      bboxArea: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)),
+    };
+  });
+  /** Punkt im konvexen Hull (vorzeichenkonsistente Kreuzprodukte, ±1e-9). */
+  const inHull = (x, y, h) => {
+    let pos = false, neg = false;
+    for (let k = 0; k < h.hull.length; k++) {
+      const a = h.hull[k], b = h.hull[(k + 1) % h.hull.length];
+      const c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+      if (c > 1e-9) pos = true; else if (c < -1e-9) neg = true;
+    }
+    return !(pos && neg);
+  };
+
   const per = inst.map(() => ({ moon: 0, anti: 0 }));
+  const bandCount = inst.map(() => 0);
   let outside = 0;
   for (const p of rimPxList) {
     const px = p % W, py = (p / W) | 0;
+    // K7-Band/Fläche: ENGSTES enthaltendes Slab-Hull. Achtung: py ist Frame-
+    // buffer-Koordinate (unten-up), die Hulls liegen im Bildraum (oben-unten,
+    // wie png() schreibt) — y flippen.
+    const iy = H - 1 - py;
+    let best = -1, bestArea = Infinity;
+    for (let i = 0; i < slabHulls.length; i++) {
+      if (slabHulls[i].area < bestArea && inHull(px, iy, slabHulls[i])) {
+        bestArea = slabHulls[i].area; best = i;
+      }
+    }
+    if (best >= 0) bandCount[best]++;
+    // Richtung: Kreisfenster (Radius = Silhouetten-rmax·1.12, Cap 40 % Bild-
+    // breite — Fixes R3/R4 der Modul-Lane).
     let hit = -1;
     for (let i = 0; i < inst.length; i++) {
       if (Math.hypot(px - centers[i].x, py - centers[i].y) <= radii[i]) { hit = i; break; }
@@ -328,36 +382,8 @@ function metric(before, after) {
   const antiTotal = withN.reduce((s, x) => s + x.anti, 0);
   const winTotal = moonTotal + antiTotal;
   coolVals.sort((a, b) => a - b);
-  // K7-Kennzahlen je Fenster: projizierte Slab-Eckpunkte (effektive Ausdehnung
-  // = s · MOON_RIM_GAIN — so zeichnet der Shader) → Hull-Umfang + BBox-Fläche.
-  const slabs = inst.map((b, i) => {
-    const pts = [];
-    for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) {
-      const s = toScreen(
-        b.c[0] + dx * b.s[0] * 0.5 * MOON_RIM_GAIN,
-        b.c[1] + dy * b.s[1] * 0.5 * MOON_RIM_GAIN,
-        b.c[2] + dz * b.s[2] * 0.5 * MOON_RIM_GAIN,
-      );
-      pts.push([s.x, s.y]);
-    }
-    const hull = convexHull(pts);
-    let perim = 0;
-    for (let k = 0; k < hull.length; k++) {
-      const q = hull[(k + 1) % hull.length];
-      perim += Math.hypot(hull[k][0] - q[0], hull[k][1] - q[1]);
-    }
-    const xs = pts.map((p) => p[0]);
-    const ys = pts.map((p) => p[1]);
-    const bboxArea = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
-    const count = per[i].moon + per[i].anti;
-    return {
-      perim, bboxArea, count,
-      bandWidthPx: count > 0 && perim > 0 ? count / perim : null,
-      areaFraction: count > 0 && bboxArea > 0 ? count / bboxArea : null,
-    };
-  });
-  const bwVals = slabs.map((s) => s.bandWidthPx).filter((v) => v !== null);
-  const afVals = slabs.map((s) => s.areaFraction).filter((v) => v !== null);
+  const bwVals = slabHulls.map((h, i) => (bandCount[i] > 0 && h.perim > 0 ? bandCount[i] / h.perim : null)).filter((v) => v !== null);
+  const afVals = slabHulls.map((h, i) => (bandCount[i] > 0 && h.bboxArea > 0 ? bandCount[i] / h.bboxArea : null)).filter((v) => v !== null);
   return {
     rimPx: rimPxList.length,
     coolnessMean: rimPxList.length ? +(coolSum / rimPxList.length).toFixed(2) : null,
@@ -382,8 +408,8 @@ function metric(before, after) {
         distToCam: +Math.hypot(b.c[0] - camera.position.x, b.c[1] - camera.position.y, b.c[2] - camera.position.z).toFixed(2),
         moon: per[i].moon,
         anti: per[i].anti,
-        bandWidthPx: slabs[i].bandWidthPx === null ? null : +slabs[i].bandWidthPx.toFixed(2),
-        areaFraction: slabs[i].areaFraction === null ? null : +slabs[i].areaFraction.toFixed(4),
+        bandWidthPx: bandCount[i] > 0 && slabHulls[i].perim > 0 ? +(bandCount[i] / slabHulls[i].perim).toFixed(2) : null,
+        areaFraction: bandCount[i] > 0 && slabHulls[i].bboxArea > 0 ? +(bandCount[i] / slabHulls[i].bboxArea).toFixed(4) : null,
       };
     }),
     allDistances: allDistances.map((d) => +d.toFixed(2)),
@@ -558,6 +584,7 @@ try {
    *     Äste mit kühler Kante). convert (ImageMagick), -filter point = nearest. */
   try {
     const { execFileSync } = await import("node:child_process");
+    const PW = 1280, PH = 720; // Probe-Framebuffer (Browser-Konstanten W/H sind hier nicht im Scope)
     const cropRows = [];
     const wins = (out.m.windowInstances || []).filter((w) => w.moon + w.anti > 0).slice(0, 4);
     for (let ci = 0; ci < wins.length; ci++) {
@@ -565,7 +592,7 @@ try {
       const [cx, cy] = w.screen;
       const r = Math.max(24, Math.min(w.radius, 160));
       const x0 = Math.max(0, Math.round(cx - r)), y0 = Math.max(0, Math.round(cy - r));
-      const cw = Math.min(2 * r, W - x0), ch = Math.min(2 * r, H - y0);
+      const cw = Math.min(2 * r, PW - x0), ch = Math.min(2 * r, PH - y0);
       const bf = join(TMP, `crop-b${ci}.png`), af = join(TMP, `crop-a${ci}.png`);
       execFileSync("convert", [join(OUT, "mond-rim-bind-before.png"), "-crop", `${cw}x${ch}+${x0}+${y0}`, "+repage", "-filter", "point", "-resize", "400%", bf]);
       execFileSync("convert", [join(OUT, "mond-rim-bind-after.png"), "-crop", `${cw}x${ch}+${x0}+${y0}`, "+repage", "-filter", "point", "-resize", "400%", af]);
