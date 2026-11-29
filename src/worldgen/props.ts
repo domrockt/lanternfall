@@ -8,6 +8,13 @@
 
 import type { PropSet } from "../../assets/world/prop-set";
 import { CELL_WALKABLE, CHUNK_SIZE, type ChunkTerrain } from "./terrain";
+import { MAX_PROP_TRIANGLES, MAX_TREE_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY } from "../../assets/world/prop-set";
+
+/**
+ * SSOT-Reexport der Rezept-Konstanten für die Platzierungs-/Render-Seite
+ * (Quelle: assets/world/prop-set.ts, nur gelesen — kein Set wird hier verändert).
+ */
+export { MAX_PROP_TRIANGLES, MAX_TREE_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY };
 
 export interface PropInstance {
   typeId: string;
@@ -18,6 +25,8 @@ export interface PropInstance {
   scale: number;
   /** Drehung in Grad. */
   rotDeg: number;
+  /** Schatten nur, wenn Skalierte Höhe > SHADOW_HEIGHT_M (Leitfaden §7.2). */
+  castsShadow?: boolean;
 }
 
 /** 32-Bit-Hash aus drei Werten → [0, 1). */
@@ -56,6 +65,17 @@ export const PROP_DENSITY_CAP_FAKTOR = 1.5;
 /** Harte Gesamt-Obergrenze für Instanzen pro Chunk (Performance-Budget, K2). */
 export const MAX_PROPS_PER_CHUNK = 128;
 
+/**
+ * Dreiecks-Budget je Chunk für Requisiten (K2): Instanz wird nur akzeptiert, wenn der
+ * Chunk-Dreiecksload (Σ triangleBudget der akzeptierten Instanzen) das Budget nicht
+ * überschreitet. Herleitung aus Leitfaden §11 (≤ 250 000 sichtbare Dreiecke) ÷ ~12
+ * sichtbare Chunks ÷ Reserve 2 für den Schattenpass → 10 000. Modelle sind pro Rezept
+ * auf MAX_PROP_TRIANGLES (1500; Bäume MAX_TREE_TRIANGLES, 3000) begrenzt — der Cap
+ * begrenzt die Dichte, nicht das Modell. Echte Sets liegen bei ≤ ~7 520 (K1-Messung),
+ * der Cap bindet nur bei pathologischen Rezepten. Deterministisch: Scan-Reihenfolge.
+ */
+export const PROP_TRIANGLE_BUDGET_PER_CHUNK = 10_000;
+
 /** Totale Ordnung über PropInstance → stabile, run-unabhängige Reihenfolge. */
 export function comparePropInstances(a: PropInstance, b: PropInstance): number {
   if (a.x !== b.x) return a.x < b.x ? -1 : 1;
@@ -70,6 +90,8 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
   const out: PropInstance[] = [];
   const ox = chunk.cx * CHUNK_SIZE;
   const oy = chunk.cy * CHUNK_SIZE;
+
+  let triLoad = 0; // Dreiecksload des gesamten Chunks über alle Rezepte (K2: PROP_TRIANGLE_BUDGET_PER_CHUNK).
 
   for (const recipe of set.props) {
     const cellSize = Math.max(recipe.placement.minSpacingM, Math.sqrt((CHUNK_SIZE * CHUNK_SIZE) / Math.max(1, recipe.densityPerChunk)));
@@ -89,11 +111,21 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
         const wx = ox + i * cellSize + jx;
         const wy = oy + j * cellSize + jy;
         if (!walkableAt(chunk, wx, wy)) continue;
+        if (triLoad + recipe.triangleBudget > PROP_TRIANGLE_BUDGET_PER_CHUNK) continue;
         const scale = recipe.placement.scaleJitter[0] +
           (recipe.placement.scaleJitter[1] - recipe.placement.scaleJitter[0]) * hash3(i + 7, j + 11, seedT);
         const rotDeg = recipe.placement.rotJitterDeg * hash3(i + 13, j + 17, seedT);
-        out.push({ typeId: recipe.id, x: wx, y: wy, scale, rotDeg });
+        out.push({
+          typeId: recipe.id,
+          x: wx,
+          y: wy,
+          scale,
+          rotDeg,
+          // Schatten je Instanz: skalierte Höhe entscheidet (Leitfaden §7.2, SHADOW_HEIGHT_M).
+          castsShadow: recipe.heightM * scale > SHADOW_HEIGHT_M,
+        });
         accepted++;
+        triLoad += recipe.triangleBudget;
       }
     }
   }
