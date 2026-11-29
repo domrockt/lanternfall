@@ -38,7 +38,9 @@ describe("K2 Quellen-Injektion: Mock-Fallback und echte Quelle erfüllen denselb
     const src = createMockSource();
     expect(src.kind).toBe("mock");
     expect(src.label).toContain("MOCK");
-    expect(src.label).toContain("fallback");
+    // Label-Wording seit mocksim-label-Merge (ceff5757): Fallback ist explizit
+    // debug-only, Label lautet "MOCK (debug) seed=<seed>" (nie "MOCK (fallback)").
+    expect(src.label).toContain("debug");
     expectTypeOf(src).toExtend<SimSource>();
     // Vertrag: SoA-Sicht + advance/animTime wirken
     expect(src.view.count).toBe(300);
