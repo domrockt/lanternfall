@@ -16,12 +16,14 @@ Hose + kurze Tunika statt Rock, kräftigere Farben, px 512; kein Skinning-Zack-A
 |---|---|---|
 | 20261129-140539-kael-f2cb | – | FAILED: prompt > 2000 Zeichen (Studio-Limit) |
 | 20261129-144404-kael-70fc | – | done (301 s): Struktur ok (Hose+Tunika, Beine sichtbar, kein Rock), Farben satt (green/umber auf Albedo) — ABER dünne Tunika-Schale reißt in Spitzen an Hüfte/Rücken (Skinning-Zack, 4×-Beleg `~/games/.evidence/m11-assets-kael-tunika/kael-70fc-zack-verdacht-4x.png`) |
-| 20261129-152114-kael-81eb | `cleanup: rebuild` | läuft — Hebel gegen dünne Schalen (forge-results-review Tabelle) |
+| 20261129-152114-kael-81eb | `cleanup: rebuild` | done (~5 min): **kein Zack-Artefakt mehr** — Tunika versiegelt, Hüfte/Rücken sauber (4×-Beleg `~/games/.evidence/m11-assets-kael-tunika/kael-81eb-zack-check-4x.png`); Struktur + Farben ok; Profil dir6 Augen dunkel lesbar, dir2 ohne dunkles Auge (Spielgröße ~56 px: unkritisch, Beobachtungspunkt) |
+
+K2 geprüft: Kontaktbogen 2× nearest + ehem. Verdachtsrahmen 4× nearest; kein Rock, Beine sichtbar.
 
 Hinweis px: Worker rendert Zellhöhe nach Modellgröße (70fc: 282 px/Zelle, bisherige Kael-Jobs: 280) —
 Rezept-px 512 bleibt als Vorgabe im Rezept; Auflösung war laut Dom nicht der Mangel.
 
-## K3 — Kontaktbogen + art-director (#20837, todo)
+## K3 — Kontaktbogen + art-director (#20837, in Arbeit)
 - Skript: `scripts/m11-kael-tunika-kontaktbogen.py` (4 Ansichten + 2 Laufstreifen, 2× nearest).
 - Ziel: `shots/abnahme/m11-kael-tunika-kontaktbogen.png`, art-director ≥ 4/5.
 

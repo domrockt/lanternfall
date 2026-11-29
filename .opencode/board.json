@@ -33845,10 +33845,15 @@
           "at": "2026-11-29T15:21:22Z",
           "by": "build",
           "text": "K2 Fortschritt: Job 70fc done (301 s, px-Zelle 282 wie bisherige Kael-Jobs). Struktur ok (Hose+Tunika, Beine sichtbar), Farben satt — ABER 4x-Nahsicht: dünne Tunika-Schale reißt in Spitzen an Hüfte/Rücken (Beleg ~/games/.evidence/m11-assets-kael-tunika/kael-70fc-zack-verdacht-4x.png). Hebel geändert → Re-Forge 20261129-152114-kael-81eb mit advanced cleanup:rebuild läuft."
+        },
+        {
+          "at": "2026-11-29T15:42:22Z",
+          "by": "build",
+          "text": "K2 fertig: Re-Forge 20261129-152114-kael-81eb (advanced cleanup:rebuild) done in ~5 min. Geprüft: Kontaktbogen 2x + Verdachtsrahmen 4x nearest — KEIN Skinning-Zack mehr (Tunika versiegelt, Hüfte/Rücken sauber, Beleg ~/games/.evidence/m11-assets-kael-tunika/kael-81eb-zack-check-4x.png); Struktur Hose+Tunika, Farben satt (deep green/umber), Profil dir6 Augen dunkel lesbar, dir2 ohne dunkles Auge (Notiz Doku). px-Zelle 281 (Worker rendert nach Modellhöhe, wie bisherige Kael-Jobs 280)."
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T15:21:22Z"
+      "updated": "2026-11-29T15:42:22Z"
     },
     {
       "id": 20837,
