@@ -896,10 +896,10 @@ export class Run extends Phaser.Scene implements SimFeedbackHost {
     this.bossBannerRefs[index] = b;
     // m11-split-events K3: Bossauftritt als Tick-stempeltes Sim-Ereignis.
     this.simEvents.pushBoss(this.simTick, index, b.x, b.y);
-    // m11-sim-feedback-adapter K2: SOFORT-Drain am heutigen Ausführungspunkt —
-    // bossWarn/Boss-Musik/Banner-Trigger laufen bitgleich zum bisherigen Direktaufruf.
+    // m11-sim-feedback-adapter K2/K3: SOFORT-Drain am heutigen Ausführungspunkt —
+    // Intro-FX/Warn-SFX/Boss-Musik/Banner-Trigger laufen über den Ring-Konsum,
+    // bitgleich zum bisherigen Direktpfad (Reihenfolge im Renderer: FX zuerst).
     this.simEventAdapter.drain(this.simEvents);
-    this.playBossIntroFx(b.x, b.y, index);
   }
 
   /**
@@ -954,6 +954,15 @@ export class Run extends Phaser.Scene implements SimFeedbackHost {
   showBossIntroBanner(bossIndex: number): void {
     const boss = this.bossBannerRefs[bossIndex];
     if (boss) this.showBossBannerWhenVisible(bossIndex, boss);
+  }
+
+  /**
+   * Konsum-Host: Run-seitige Ereignis-FX (K3). Kein Griff in FxSystem/
+   * CombatSystem — die Inszenier-Methoden dieser Szene bleiben unverändert.
+   */
+  playEventFx(kind: "chest" | "bossIntro", x: number, y: number, bossIndex: number): void {
+    if (kind === "chest") this.playChestFx(x, y);
+    else this.playBossIntroFx(x, y, bossIndex);
   }
 
   /** Treffer am Spieler zentral (Kontakt, Projektile, Flächen); respektiert God/Invuln. */
@@ -1825,9 +1834,9 @@ export class Run extends Phaser.Scene implements SimFeedbackHost {
     this.simEvents.pushChest(this.simTick, target.x, target.y);
     // m11-sim-feedback-adapter K2: SOFORT-Drain — openChest ist auch UI-Kontext
     // (Truhen-Tap), in dem der Frame-Loop erst nach dem Panel wieder läuft;
-    // der Drain hier hält den heutigen Audio-Zeitpunkt bitgleich.
+    // der Drain hier hält die heutigen Audio-/FX-Zeitpunkte bitgleich
+    // (K3: playChestFx läuft ebenfalls über den Konsum).
     this.simEventAdapter.drain(this.simEvents);
-    this.playChestFx(target.x, target.y);
     this.events.emit("chestOpen", result);
   }
 

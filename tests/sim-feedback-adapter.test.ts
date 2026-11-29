@@ -30,15 +30,21 @@ class RecorderHost implements SimFeedbackHost {
   playSound(sound: SimFeedbackSound): void { this.calls.push(`sound ${sound}`); }
   startBossMusic(): void { this.calls.push("music boss"); }
   showBossIntroBanner(bossIndex: number): void { this.calls.push(`banner ${bossIndex}`); }
+  playEventFx(kind: "chest" | "bossIntro", x: number, y: number, bossIndex: number): void {
+    this.calls.push(`fx ${kind} ${x},${y} ${bossIndex}`);
+  }
 }
 
 /** Fake-Host 2: eigenes Interface-Shape (strukturierter Datensatz statt Text). */
-interface HostCall2 { k: "sound" | "music" | "banner"; v: string }
+interface HostCall2 { k: "sound" | "music" | "banner" | "fx"; v: string }
 class StructHost implements SimFeedbackHost {
   readonly calls: HostCall2[] = [];
   playSound(sound: SimFeedbackSound): void { this.calls.push({ k: "sound", v: sound }); }
   startBossMusic(): void { this.calls.push({ k: "music", v: "boss" }); }
   showBossIntroBanner(bossIndex: number): void { this.calls.push({ k: "banner", v: String(bossIndex) }); }
+  playEventFx(kind: "chest" | "bossIntro", x: number, y: number, bossIndex: number): void {
+    this.calls.push({ k: "fx", v: `${kind} ${x},${y} ${bossIndex}` });
+  }
 }
 
 /** Kanonischer Event-Strom: alle 6 Kinds, Reihenfolge + Inhalte fix. */
@@ -73,16 +79,17 @@ describe("SimFeedbackRenderer: Zuordnung 1:1 zur K1-Inventur", () => {
       "sound hit",
       "sound kill",
       "sound chest",
+      "fx chest 7,8 -1",
       "sound levelup",
     ]);
   });
 
-  it("BOSS → bossWarn + Boss-Musik + Banner-Trigger mit Boss-Index", () => {
+  it("BOSS → Intro-FX + bossWarn + Boss-Musik + Banner-Trigger (Reihenfolge wie Direktpfad)", () => {
     const host = new RecorderHost();
     const ring = new SimEventRing();
     ring.pushBoss(9, 3, 10, 20);
     drainChain(ring, host);
-    expect(host.calls).toEqual(["sound bossWarn", "music boss", "banner 3"]);
+    expect(host.calls).toEqual(["fx bossIntro 10,20 3", "sound bossWarn", "music boss", "banner 3"]);
   });
 
   it("SPAWN erzeugt keinen Host-Aufruf (kein Spawn-Feedback im Ist-Zustand)", () => {
@@ -106,12 +113,16 @@ describe("Auditiver Doppeltest: identische Host-Aufruffolgen gegen beide Interfa
     const hostB = new StructHost();
     drainChain(ringB, hostB);
 
-    expect(hostB.calls).toHaveLength(7);
+    expect(hostB.calls).toHaveLength(9);
     const expected = (c: HostCall2): string =>
-      c.k === "sound" ? `sound ${c.v}` : c.k === "music" ? "music boss" : `banner ${c.v}`;
+      c.k === "sound" ? `sound ${c.v}`
+        : c.k === "music" ? "music boss"
+          : c.k === "fx" ? `fx ${c.v}`
+            : `banner ${c.v}`;
     expect(hostA.calls).toEqual(hostB.calls.map(expected));
     expect(hostA.calls).toEqual([
-      "sound hit", "sound bossWarn", "music boss", "banner 2", "sound kill", "sound chest", "sound levelup",
+      "sound hit", "fx bossIntro 500,600 2", "sound bossWarn", "music boss", "banner 2",
+      "sound kill", "sound chest", "fx chest 800,900 -1", "sound levelup",
     ]);
   });
 
@@ -150,9 +161,9 @@ describe("GameRendererChain: Telemetrie + Feedback sehen jedes Ereignis (1:1)", 
     expect(telemetry.counts[SIM_EVENT.BOSS]).toBe(1);
     expect(telemetry.counts[SIM_EVENT.LEVEL_UP]).toBe(1);
     expect(telemetry.lastTick).toBe(7);
-    // 7 Ereignisse → genau 7 Host-Aufrufe (SPAWN bleibt stumm, BOSS zählt 3:
-    // bossWarn + Musik + Banner).
-    expect(host.calls).toHaveLength(7);
+    // 7 Ereignisse → genau 9 Host-Aufrufe (SPAWN stumm; BOSS zählt 4: FX +
+    // bossWarn + Musik + Banner; CHEST zählt 2: SFX + FX).
+    expect(host.calls).toHaveLength(9);
     expect(ring.count).toBe(0);
   });
 

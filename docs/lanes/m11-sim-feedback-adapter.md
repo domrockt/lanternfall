@@ -98,3 +98,36 @@ Ring-Kind, das an derselben Stelle bereits gepusht wird (`m11-split-events K3`).
 3. Spieler-Hit-Feedback (`enemyShotHitFx`, hurt-Shake in `hurtPlayer`) — braucht PLAYER_HIT-Kind +
    Push-Stellen in systems/EnemyProjectiles + systems/Hazards (fremde Dateien).
 4. Dialog-Migration (Truhen-Panel, Level-Up-Dialog) = S5 — Emits bleiben bis dahin direkt.
+
+### 7. K2/K3-Umsetzung (Stand #16013/#16014)
+
+- `src/scenes/sim-event-adapter.ts`: `SimFeedbackSound`/`SimFeedbackHost` (Vertrag: `playSound`,
+  `startBossMusic`, `showBossIntroBanner`, `playEventFx`), `SimFeedbackRenderer` (Zuordnung 1:1 zur
+  Inventur, SPAWN stumm), `GameRendererChain` (feste Zwei-Stufen-Kette, kein Allok je Ereignis).
+- `src/scenes/Run.ts` implements `SimFeedbackHost`: Audio via `getAudio().play/setMusic`, Banner-Trigger
+  über feste `bossBannerRefs`-Slots (6, kein Allok), Event-FX via bestehende `playChestFx`/
+  `playBossIntroFx` (Kamera-/Tween-/suppressEventFx-Pflicht bleibt in der Szene). Direkte Aufrufe an
+  HIT/DEATH/CHEST/BOSS/LEVEL_UP-Stellen entfernt; `bossBannerRefs.fill(null)` im create-Reset.
+- **Zeitpunkte bitgleich** (Design-Entscheid, Abschnitt 5): SOFORT-Drain nach dem Push an den
+  Stellen, die den Frame-Loop anhalten bzw. UI-Kontexte sind (`openChest` inkl. Truhen-Tap,
+  `maybeOpenLevelUp`, `pickLevelUp`-Folge-LevelUp) sowie in `spawnBossAt` (heutiger Ausführungspunkt
+  von Intro-FX/Audio/Banner exakt). Frame-Drain in `update()` bleibt vertraglicher Je-Frame-Konsum;
+  Abschluss-Drain vor dem `finished`-Return rettet die Sounds des Todesframes. 1 Ereignis = genau
+  1 Renderer-Aufruf bleibt garantiert (der Ring leert sich beim ersten Drain).
+- Producer-Vervollständigung (K1-Lücke 1): `pickLevelUp` pusht Folge-LevelUps jetzt ebenfalls
+  (bestehendes KIND LEVEL_UP, numerisch stabil, kein Balance-Change).
+- Tests (`tests/sim-feedback-adapter.test.ts`, 11 Tests): Zuordnung 1:1, auditiver Doppeltest gegen
+  zwei Fake-Host-Interfaces (Text-Recorder vs. Struct-Datensatz, Muster K3 der split-events-Lane),
+  Stabilität nach Ring-Überlauf, Kette 1:1 (Telemetrie + Feedback), Drain-Vertrag (Konsum pusht nie).
+
+### 8. Vorkommnis (Supervisor-Hinweis #16014, ehrlich berichtet)
+
+Während K3 schlug EIN Test in EINEM Full-Suite-Lauf fehl (1/2854, 00:31) — die Fehlerausgabe wurde
+nicht gesichert und war nicht reproduzierbar: drei aufeinanderfolgende Full-Suite-Läufe danach
+(`~/tmp/m11-sim-feedback-adapter-k3-suite.log`, rc=0) sind 2854/2854 grün, OHNE dass zwischen den
+Läufen Code geändert wurde. Der Flop lag nicht in der migrierten Kette (die gezielten
+sim-feedback/sim-events-Dateien liefen in jedem Lauf grün); als Ursache bleibt ein Flake eines
+anderen Suite-Tests offen — die letzten Test-Editierungen an `sim-feedback-adapter.test.ts` waren
+Korrekturen MEINER falschen Soll-Erwartungen (Aufrufzahlen/Reihenfolge), keine Maskierung von
+Adapter-Fehlern. Konsequenz: keine weitere Test-Iteration; falls der Flake erneut auftritt, Fehler-
+ausgabe 1:1 sichern und als eigene Beobachtung melden.

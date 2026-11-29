@@ -11,13 +11,14 @@
  * `GameRenderer`. Die Ereignisdaten sind Ring-Slots: Renderer dürfen sie nur
  * innerhalb des Aufrufs behalten.
  *
- * **Stand S3-Phase 1 (K2 m11-sim-feedback-adapter):** Der produktive Renderer
+ * **Stand S3-Phase 1 (K2/K3 m11-sim-feedback-adapter):** Der produktive Renderer
  * ist die Kette `SimEventTelemetry → SimFeedbackRenderer` (GameRendererChain):
- * die Telemetrie bleibt Determinismus-Beleg, der Feedback-Konsum spielt Audio
- * und triggert das Boss-Banner über den `SimFeedbackHost` (Run). Die direkten
- * Audio-/Banner-Aufrufe an den migrierten Sim-Stellen sind entfernt; XP-/
- * Evolution-/Victory-/Defeat-Audio und die Dialoge bleiben bewusst direkt
- * (Befund K1, docs/lanes/m11-sim-feedback-adapter.md).
+ * die Telemetrie bleibt Determinismus-Beleg, der Feedback-Konsum spielt Audio,
+ * triggert das Boss-Banner und die Run-seitigen Ereignis-FX (Truhe, Boss-Intro)
+ * über den `SimFeedbackHost` (Run). Die direkten Audio-/Banner-/FX-Aufrufe an
+ * den migrierten Sim-Stellen sind entfernt; XP-/Evolution-/Victory-/Defeat-
+ * Audio und die Dialoge bleiben bewusst direkt (Befund K1,
+ * docs/lanes/m11-sim-feedback-adapter.md).
  *
  * Der Doppeltest (tests/sim-events.test.ts) belegt: derselbe Event-Strom
  * erzeugt gegen zwei Renderer-Implementierungen (Record-Renderer A und B)
@@ -65,6 +66,13 @@ export interface SimFeedbackHost {
   startBossMusic(): void;
   /** Boss-Intro-Banner-Trigger (Guard + Emit bleiben in Run, siehe K1-Befund). */
   showBossIntroBanner(bossIndex: number): void;
+  /**
+   * Run-seitiger Ereignis-FX (K3): Truhен-Strahl/Funken bzw. Boss-Intro-Kern.
+   * Die Ausführung bleibt in Run (playChestFx/playBossIntroFx — Kamera-, Twen-
+   * und suppressEventFx-Logik sind Szenen-Pflicht); nur der TRIGGER kommt
+   * über den Ring. FxSystem/CombatSystem werden NICHT berührt (K1-Befund).
+   */
+  playEventFx(kind: "chest" | "bossIntro", x: number, y: number, bossIndex: number): void;
 }
 
 /**
@@ -83,8 +91,14 @@ export class SimFeedbackRenderer implements GameRenderer {
   onEnemySpawn(_event: Readonly<SimEvent>): void {}
   onEnemyHit(_event: Readonly<SimEvent>): void { this.host.playSound("hit"); }
   onEnemyDeath(_event: Readonly<SimEvent>): void { this.host.playSound("kill"); }
-  onChestOpened(_event: Readonly<SimEvent>): void { this.host.playSound("chest"); }
+  onChestOpened(event: Readonly<SimEvent>): void {
+    this.host.playSound("chest");
+    this.host.playEventFx("chest", event.x, event.y, -1);
+  }
   onBossSpawned(event: Readonly<SimEvent>): void {
+    // Reihenfolge wie im bisherigen Direktpfad (spawnBossAt): Intro-FX →
+    // Warn-SFX → Boss-Musik → Banner-Trigger.
+    this.host.playEventFx("bossIntro", event.x, event.y, event.index);
     this.host.playSound("bossWarn");
     this.host.startBossMusic();
     this.host.showBossIntroBanner(event.index);
