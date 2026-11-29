@@ -150,8 +150,20 @@ Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes ü
   Blickpunkt/Pitch tiefer (target h·0.72 → h·0.63, ≈ 2,4°) → horror-Schatten-Ellipse
   komplett im Frame (unterer Bogen bei y ≈ 470). Sonst nichts geändert; Probe bleibt
   auf Kamera-Framing- Ebene fixiert, Rezept-/Asset-Teile sind seit Runde 2 unverändert.
-- **art-director-Urteil (4. Runde / finale horror-Schatten-Prüfung, 2026-11-29):**
-  wird nach Eingang ergänzt.
+- **art-director-Urteil (4. Runde / finale horror-Schatten-Prüfung, 2026-11-29):
+  horror FAIL (knapp) 3,83/5 — Blocker gewechselt: nur noch Framing.**
+  - Geschlossen ✓ (der 3 Runden lang offene Schatten-Punkt): Ellipse y388–478,
+    Zeilenbreiten fallen an der Unterkante sauber auf 3 px (…147→132→120→105→84→62→**3**)
+    — Bogen schließt messbar, 1 px Luft; Frame 2 ebenfalls geschlossen; Bob-Folge
+    intakt (12386 > 11471 px).
+  - Neu verletzt: der gleiche Pitch schob den Körper hoch — **Stirn-Dach am
+    Frame-OBERrand beschnitten** (y=0 zeigt 43 px nightMid + 19 px nightDeep,
+    Dachfläche fehlt; Augen/Ranken/Masse-Front vollständig). K3 bleibt 3,5.
+- **Korrekturrunde 4 (Commit e775d724 — AD-Option 1): Zoom-out ×1,08 entlang der
+  Blickachse** (Kamera von Ziel wegschieben) — Stirn-Dach UND Schatten-Unterkante
+  gemeinsam im Frame. Rezept-/Asset-Teile weiterhin unverändert seit Runde 2.
+- **art-director-Urteil (5. Runde / finale Framing-Prüfung horror + wisp-Sanity,
+  2026-11-29):** wird nach Eingang ergänzt.
 
 ## Offene Punkte
 - Platzhalter-Primitive wie beim Pilot/Blobs: Texturierung/Detail (32 Texel/m) ist
