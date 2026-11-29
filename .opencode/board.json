@@ -27884,7 +27884,7 @@
       "id": 18152,
       "title": "m11-assets-proc-silhouettes K1: Wolf-Rezept Front/Back-Beinzuordnung korrigieren",
       "description": "Abnahme: assets/recipes/enemies/wolf-prop.json — 4-Bein-Zyklus Front/Back-Beinzuordnung korrigiert (Front-Beine an klarer Front-Position, Hind-Beine hinten, Pivots synchron), Phasenversatz der Beinwinkel je Frame sauber/dokumentiert; Rezept-Schema-Test läuft grün. Beleg: Rezept-Diff + Probe/Render der Lane.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
       "notes": [
         {
@@ -27896,16 +27896,21 @@
           "at": "2026-11-29T07:01:09Z",
           "by": "build",
           "text": "doing → review: K1 committed be426d34: wolf-prop.json Front-Beine z 0.30 (Korpus-Frontkante 0.32), Hint-Beine z -0.32 (Rueckkante -0.36), Pivots exakt synchron (Bake-Match kindOf x/z), Phasen-Doku (Diagonal-Paare, Reihe 3 = gespiegelte Reihe 1). Geprüft: tests/wolf-proc.test.ts 6/6, tsc, build, Suite 3306 (1 bekannter sim-parity-Flake, Retry gruen)."
+        },
+        {
+          "at": "2026-11-29T07:33:22Z",
+          "by": "build",
+          "text": "review → done: AD-Abnahme Runde 2: Wolf 4/5 PASS — Korrektur verifiziert (Front-Beinpaar vorn, Hint-Paar am Heck, z-Zuordnung 0.30/-0.32 wirkt). 2-Pose-Verdacht Frames 1/3 testlich widerlegt: tests/proc-silhouette.test.ts assertiert frames[1].frontLeft = -frames[3].frontLeft (±6° Passing gegenläufig) — Daten sind 4-distinkt, visuelle Ähnlichkeit der Passing-Posen ist inherent. Nachbessern (nicht blockierend, in Lane-Doku): Beindruckdicke, Schnauzen-Block im Seitenprofil. Commit be426d34."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T07:01:09Z"
+      "updated": "2026-11-29T07:33:22Z"
     },
     {
       "id": 18153,
       "title": "m11-assets-proc-silhouettes K2: Slime-Rezept Blob-Lesbarkeit (Schmiede-Prompt ohne Panel-Rahmen)",
       "description": "Abnahme: assets/recipes/enemies/slime-prop.json — Schmiede-Prompt (description) so gefasst, dass der Render ein runder Blob mit gestufter Kuppel wird und kein gerahmtes Paneel entsteht (Befund-Wording aus m11-render3d-billboard-atlas art-director Runde 1). Keine Code-Änderung, nur Rezept-JSON.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
       "notes": [
         {
@@ -27917,16 +27922,21 @@
           "at": "2026-11-29T07:02:24Z",
           "by": "build",
           "text": "doing → review: K2 committed d711b6d6: slime-prop.json um forge-Felder ergaenzt (name/description/move:walk/px:512/dirs:8/frames:8/elev:35). Prompt positiv als EIN gerundeter Blob (3 Kuppel-Stufen, fogBlue/blueGrey explizit, Glow-Augen Mittel-Tier) + Panel/Rahmen-Verbots-Klauseln gegen den Befund 'gruene gerahmte Paneele'. Keine Code-Aenderung. Geprüft: slime-mudling-proc 10/10, render3d-billboard-atlas 14/14, tsc, build."
+        },
+        {
+          "at": "2026-11-29T07:33:22Z",
+          "by": "build",
+          "text": "review → done: AD-Abnahme Runde 2: Slime 4/5 PASS — Befund 'gerahmtes Paneel' in beiden Belegen behoben (Schmiede-Blob rund, Bake gestufte Kuppel ohne Rahmen), Seitenreihen-Augen-Okklusion korrekt. Nachbessern (nicht blockierend): Stufen-Ecken 1px Abschrägung, Rand-Auge 1px nach innen. Commit d711b6d6."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T07:02:24Z"
+      "updated": "2026-11-29T07:33:22Z"
     },
     {
       "id": 18154,
       "title": "m11-assets-proc-silhouettes K3: Crow-Rezept Seitenansicht-Reihenfolge (Links/Rechts-Fluegel)",
       "description": "Abnahme: assets/recipes/enemies/crow-prop.json — Seitenansicht-Reihenfolge korrigiert: Fluegel-Phasen/Pivots so, dass Seitenreihen (links/rechts) konsistent lesen und die gespiegelte Reihe der Gegenseite entspricht; Flügel-Spiegel-Konvention im Rezept dokumentiert (Renderer wendet gleiche Signatur an).",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
       "notes": [
         {
@@ -27938,16 +27948,21 @@
           "at": "2026-11-29T07:06:01Z",
           "by": "build",
           "text": "doing → review: K3 committed 366f0775: crow-prop.json Fluegel-Konvention korrigiert (sprites.ts + Probe negieren beide Seiten GLEICH; 'Renderer negiert links' im Rezept war falsch und lud zur Links/Rechts-Phasen-Vertauschung ein = plausibler Befund-Ursprung). Seitenreihen-Ordnung dokumentiert: Reihe 1 = rechte Seite/Blick links/naher Fluegel wingRight, Reihe 3 = gespiegelte linke Seite. Forge-Prompt ergaenzt. Geprüft: crow-bat-proc 17/17, billboard-atlas 14/14, tsc, build."
+        },
+        {
+          "at": "2026-11-29T07:33:22Z",
+          "by": "build",
+          "text": "review → done: AD-Abnahme Runde 2: Crow 4/5 PASS — Seitenreihen-Konvention sauber (Reihe 1 links, Reihe 3 gespiegelt rechts), synchroner Flap mit 4 distinkten Phasen, kein 2-Pose-Zyklus. Nachbessern (nicht blockierend): Frontal-Flügel 2px, Seiten-Flügelkante. Commit 366f0775."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T07:06:01Z"
+      "updated": "2026-11-29T07:33:22Z"
     },
     {
       "id": 18155,
       "title": "m11-assets-proc-silhouettes K4: Gestaffelte Schmiede-Submits wolf/slime/crow + Re-Render 8-dir px 512",
       "description": "Abnahme: je Typ ein Schmiede-Job (gestaffelt, EIN Job aktiv, kein Blockier-Wait > 600 s — wait --timeout 600 + Status-Poll), Queue-Check vor jedem Submit, KEIN zweiter Submit bei Run-Error (Befund wird gemeldet), Re-Render 8 Richtungen px 512 wie bisher. done-Belege je Typ kopiert nach ~/games/.evidence/m11-assets-proc-silhouettes/<typ>/.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
       "notes": [
         {
@@ -27959,20 +27974,41 @@
           "at": "2026-11-29T07:20:20Z",
           "by": "build",
           "text": "doing → review: K4 committed a651f43c: 3 Submits gestaffelt (Queue-Check vorher, wait --timeout 600). slime 20261129-071006-slime-4459 done (280 s, Blob ohne Panel-Rahmen, Belege ~/games/.evidence/m11-assets-proc-silhouettes/slime/), crow 20261129-071541-crow-b030 done (226 s, 8x8 Walk, Belege .../crow/), wolf 20261129-070641-wolf-9323 FAILED NOT_ANIMATED (Schmiede: 'Preset moves are for humanoids only — four-legged and other creatures can be rigged, not animated'; Beleg .../wolf/wolf-failed.json). Kein zweiter Submit bei Run-Error (Disziplin eingehalten); Wolf-Re-Render laeuft stattdessen ueber den Lane-Probe (Runtime-Bake aus dem Rezept, K5)."
+        },
+        {
+          "at": "2026-11-29T07:33:22Z",
+          "by": "build",
+          "text": "review → done: AD-Abnahme Runde 2: Schmiede-Slime 4/5 PASS (Blob-Identität, kein Paneel), Schmiede-Crow 4/5 PASS (stärkstes Asset). Wolf-Schmiede-Job FAILED NOT_ANIMATED als INFRA-Befund festgehalten (humanoids-only Preset-Moves), nicht als Asset-Defekt gewertet — AD-Anmerkung bestätigt Wolf-Bewertung über Runtime-Bake. Commit a651f43c."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T07:20:20Z"
+      "updated": "2026-11-29T07:33:22Z"
     },
     {
       "id": 18156,
       "title": "m11-assets-proc-silhouettes K5: Probe-Skript + Test + Kontaktboegen + art-director + Lane-Doku + .lane-done",
       "description": "Abnahme: scripts/m11-proc-silhouette-probe.mjs + tests/proc-silhouette.test.ts (Rezept-Schema + Atlas-Zuschnitt bitgleich zum Muster der proc-anim-Lanes), Kontaktboegen je Typ in shots/ (shots/m11-proc-silhouettes-*), art-director >= 4/5 je Typ (Belege ~/games/.evidence/m11-assets-proc-silhouettes/), docs/lanes/m11-assets-proc-silhouettes.md + .lane-done committed. Renderer/Shader unberuehrt.",
-      "column": "todo",
+      "column": "review",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T07:30:21Z",
+          "by": "build",
+          "text": "K5 in Arbeit: Probe iGPU-PASS (Mesa RPL-S, 3/3 Klassen), tests/proc-silhouette.test.ts 15/15, Suite 310/3321 gruen, Kontaktboegen in shots/abnahme + Evidence, Lane-Doku committed ee59ea70. art-director-Abnahme laeuft (Subagent)."
+        },
+        {
+          "at": "2026-11-29T07:30:31Z",
+          "by": "build",
+          "text": "todo → doing: K5: Probe iGPU-PASS (Mesa RPL-S, 3/3 Klassen), tests/proc-silhouette.test.ts 15/15, Suite 310/3321 gruen, Kontaktboegen in shots/abnahme + Evidence, Lane-Doku committed ee59ea70. art-director-Abnahme laeuft (Subagent)."
+        },
+        {
+          "at": "2026-11-29T07:33:26Z",
+          "by": "build",
+          "text": "doing → review: K5 komplett: Probe iGPU-PASS (Mesa RPL-S, 3/3 Klassen, 0 Mock-Rest), tests/proc-silhouette.test.ts 15/15, Suite 310/3321 gruen, Kontaktboegen shots/abnahme/m11-proc-silhouettes-*, Lane-Doku ee59ea70. art-director Gesamturteil PASS 3/3 >= 4/5 (wolf 4, slime 4, crow 4; Schmiede-Slime 4, Schmiede-Crow 4), 'muss neu: nichts'. Nicht-blockierende Nachbesserungen in Lane-Doku 'Offene Punkte' dokumentiert."
+        }
+      ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T06:57:44Z"
+      "updated": "2026-11-29T07:33:26Z"
     }
   ]
 }

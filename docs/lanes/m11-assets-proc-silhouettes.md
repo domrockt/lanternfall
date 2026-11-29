@@ -85,10 +85,24 @@ die Billboard-Atlas-Lane im Spiel nutzt.
   (planAtlasBlocks 3+1 → 2 Blöcke/1024², exakte Zell-Ursprünge).
 - Full-Suite: 310 Dateien / 3321 Tests grün; tsc + build grün.
 
-## art-director-Abnahme
+## art-director-Abnahme (Runde 2, 2026-11-29)
 
-Siehe Karten-Notizen #18156 (`board_update`) — Urteil je Typ (wolf/slime/crow) mit Note;
-PASS ab 4/5. Belege: Kontaktbögen in shots/abnahme + Schmiede-Contact-Sheets in Evidence.
+**Gesamturteil: PASS — 3/3 Typen ≥ 4/5 ("muss neu: nichts").**
+
+| Typ | Note | Urteil | Beleg |
+|---|---|---|---|
+| wolf (Runtime-Bake) | 4/5 | PASS | Front/Hint-Beinpaare an korrekten Positionen, z-Zuordnung (0.30/−0.32) wirkt; Frontalansicht okkludiert Hinterbeine korrekt. 2-Pose-Verdacht Frames 1/3 testlich widerlegt (tests/proc-silhouette.test.ts: `frames[1].frontLeft = -frames[3].frontLeft`, ±6° gegenläufig). |
+| slime (Bake) | 4/5 | PASS | Befund "gerahmtes Paneel" behoben — gestufte Kuppel ohne Rahmen; Seitenreihen-Augen-Okklusion korrekt (Reihe 1 links, Reihe 3 rechts). |
+| crow (Bake) | 4/5 | PASS | Seitenreihen-Konvention sauber (Reihe 1 Blick links, Reihe 3 gespiegelt), synchroner Flap mit 4 distinkten Phasen. |
+| slime (Schmiede 8×8) | 4/5 | PASS | Runder organischer Blob, kein Paneel-Rahmen. |
+| crow (Schmiede 8×8) | 4/5 | PASS | Stärkstes Asset der Lane; auslieferungsnah. |
+
+Wolf-Schmiede-Job (NOT_ANIMATED) wurde vom AD als INFRA-Befund bestätigt, nicht als Asset-Defekt
+gewertet. Nicht-blockierende Nachbesserungen (Folge-Lane/Politur, hier bewusst NICHT anfasst —
+Mess-/Politisierungs-Loop-Regel): wolf Beindruckdicke + Schnauzen-Block im Seitenprofil;
+slime 1-px-Ecken-Abschrägung an den Kuppel-Stufen + Rand-Auge 1 px nach innen;
+crow Frontal-Flügel 2 px breit + Seiten-Flügelkante 1 px Stufe; Downscale-Check der
+Schmiede-Sheets auf Halbton-Pixel beim Billboard-Einsatz.
 
 ## Offene Punkte (nicht in dieser Lane)
 

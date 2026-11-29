@@ -1,0 +1,30 @@
+Lane m11-assets-proc-silhouettes — abgeschlossen 2026-11-29 (~07:45Z).
+
+Ergebnis: 3/3 Rezept-Silhouetten korrigiert + re-gerendert, art-director PASS 3/3 ≥ 4/5
+(wolf 4, slime 4, crow 4; Schmiede-Sheets slime/crow je 4). "muss neu: nichts".
+
+- K1 (#18152, be426d34): wolf-prop.json Front-Beine z 0.30 / Hint-Beine z -0.32,
+  Pivots bitgleich zum Bake-Vertrag, Diagonal-Gang-Doku.
+- K2 (#18153, d711b6d6): slime-prop.json Schmiede-Prompt = runder Blob (3 Kuppel-Stufen)
+  + "no rectangular panels / no framed or bordered shapes" (Befund "grüne gerahmte
+  Paneele" = Mock-Fallback-Grün + Panel-Risiko).
+- K3 (#18154, 366f0775): crow-prop.json Flügel-Konvention korrigiert (Renderer negiert
+  beide Seiten GLEICH; "negiert links" im Rezept war falsch) + Seitenreihen-Ordnung.
+- K4 (#18155, a651f43c): Schmiede-Submits gestaffelt: slime 20261129-071006-slime-4459
+  done (280 s), crow 20261129-071541-crow-b030 done (226 s), wolf
+  20261129-070641-wolf-9323 FAILED NOT_ANIMATED (Schmiede: Preset moves humanoids-only,
+  Vierbeiner nicht animierbar — INFRA-Befund gemeldet, kein zweiter Submit).
+- K5 (#18156, e3df9383/ee59ea70): scripts/m11-proc-silhouette-probe.mjs iGPU-PASS
+  (Mesa Intel RPL-S, kein SwiftShader; 3/3 Klassen gebacken, 0 Mock-Rest),
+  tests/proc-silhouette.test.ts 15/15 (Rezept-Schema + Atlas-Zuschnitt bitgleich zu
+  atlasCellOrigin/planAtlasBlocks), Kontaktbögen shots/abnahme/m11-proc-silhouettes-*,
+  Lane-Doku docs/lanes/m11-assets-proc-silhouettes.md.
+
+Qualität: Full-Suite 310 Dateien / 3321 Tests grün, tsc + build grün, 0 JS-Fehler im
+Probe. Renderer/Shader unberührt (billboards.ts/sprites.ts fremde Claims — nur Rezepte,
+Probe/Test, Doku). Belege: ~/games/.evidence/m11-assets-proc-silhouettes/ (probe.json,
+Kontaktbögen, Schmiede-done/failed-JSONs).
+
+Offen für Folgelanen: Schmiede-Vierbeiner-Rig (Lead/forge_worker, NOT_ANIMATED wolf);
+nicht-blockierende Politur-Punkte je Typ (Lane-Doku "art-director-Abnahme"); Downscale-
+Check der Schmiede-Sheets beim Billboard-Einsatz.
