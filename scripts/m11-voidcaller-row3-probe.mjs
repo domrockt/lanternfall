@@ -168,7 +168,7 @@ async function main() {
     }
     const out = path.join(EVID, 'scan-all-atlanten.json');
     fs.writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), geprueft: fs.readdirSync(dir).length, funde: found }, null, 2));
-    console.log(JSON.stringify({ ok: true, out, funde }, null, 2));
+    console.log(JSON.stringify({ ok: true, out, funde: found }, null, 2));
   }
 }
 main().catch(e => { console.error(e); process.exit(1); });

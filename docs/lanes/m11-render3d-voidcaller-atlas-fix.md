@@ -48,6 +48,6 @@ Beleg-JSON `probe-blocks-29-29.json`, pass=true).
 ## K4 — art-director-Sichtcheck + Sammelscan (#19710)
 
 - art-director-Subagent: Kontaktbogen facing 0/3/7 → Urteil hier eingetragen.
-- `--scan-all` über alle `public/v2/enemies/*/atlas.png` (leere Reihen): Ergebnis in
-  `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/scan-all-atlanten.json`; Sammelbefund in
-  `/home/ai/games/.dispatch/requests.md`, falls weitere Blöcke betroffen sind.
+- `--scan-all` über alle `public/v2/enemies/*/atlas.png` (leere Reihen): **0 Funde** — kein weiterer
+  Block/Typ mit komplett leerer Reihe (Beleg `~/games/.evidence/m11-render3d-voidcaller-atlas-fix/scan-all-atlanten.json`).
+  → **kein Sammelbefund** in `/home/ai/games/.dispatch/requests.md` nötig (Voidcaller war der einzige Fall).

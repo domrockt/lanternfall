@@ -31820,7 +31820,7 @@
       "id": 19708,
       "title": "m11-render3d-voidcaller-atlas-fix K2: Reihe 3 aus Reihe 1 spiegeln",
       "description": "Abnahmekriterium: atlas.png Reihe 3 := horizontal gespiegelte Reihe 1 (96px-Zellen, pixelgenau, ohne Resampling, keine anderen Reihen veraendert); sheet.json-Herleitung nachgezogen (Erbfehler dokumentiert, Quelle = repost done-Dir 8c6b als Bezugsstand, keine Vor-Repost-512²-Kopie zurueckgebrennt). Build+Tests gruen. Ein Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "pixel-artist",
       "notes": [
         {
@@ -31832,20 +31832,31 @@
           "at": "2026-11-29T11:40:13Z",
           "by": "build",
           "text": "doing → review: K2 Commit e250cca4: Reihe 3 := flip(Reihe 1) pixelgenau (96px), Reihen 0-2 sha1-unverändert, sheet.json nachgezogen; tsc rc=0, build rc=0, 3712/3712 Tests grün."
+        },
+        {
+          "at": "2026-11-29T11:41:54Z",
+          "by": "build",
+          "text": "review → done: review bestanden: Fix pixelgenau, Reihen 0-2 unangetastet, Build+Tests grün (3712/3712). Commit e250cca4. lane #19708"
         }
       ],
       "created": "2026-11-29T11:35:22Z",
-      "updated": "2026-11-29T11:40:13Z"
+      "updated": "2026-11-29T11:41:54Z"
     },
     {
       "id": 19709,
       "title": "m11-render3d-voidcaller-atlas-fix K3: Probe nachher (facing 3/7 sichtbar)",
       "description": "Abnahmekriterium: Probe rc=0 — Reihe 3 alle 4 Zellen alpha>0.5-Anteil > 0 und Reihe 3 bitgleich zu horizontally gespiegelter Reihe 1; Reihen 0-2 hash-identisch zu Vorher. Nachher-JSON + Kontaktbeleg (in-game Block-Shot mit WebGL-Renderer-String Mesa Intel RPL-S, kein SwiftShader) nach ~/games/.evidence/. Ein Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:41:54Z",
+          "by": "build",
+          "text": "todo → review: K3 Commit b1c88109: probe-nachher.json rc=0 (3 Checks PASS), in-game Block-29-Shot mit Renderer-String Mesa Intel RPL-S, pass=true, 0 JS-Fehler."
+        }
+      ],
       "created": "2026-11-29T11:35:22Z",
-      "updated": "2026-11-29T11:35:22Z"
+      "updated": "2026-11-29T11:41:54Z"
     },
     {
       "id": 19710,
