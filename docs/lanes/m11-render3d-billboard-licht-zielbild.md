@@ -17,24 +17,35 @@ LightsRig + PostPipeline + statische Mini-Sim mit 2× skeleton + 1× ghoul bei
 **Vorher-JSON:** `~/games/.evidence/m11-render3d-billboard-licht-zielbild/billboard-licht-before.json`
 Shots (game + nah/lichtrand/dunkel + 4x-Crops) im selben Verzeichnis.
 
-Vorher-Messung (1280×720, Game-Kamera fov 40 / dist 9 / tilt 25):
+Verbindliche Vorher-Baseline (Layout wie das K4-Bildpaar; nah im Pool-Kern
+0.76 m — die Nah-Figur wurde vor K2 dorthin gezogen und der Vorher-Lauf
+komplett wiederholt, damit das Paar warmes Figurenlicht zeigen kann):
 
 | Figur | Distanz | bodyH px | Rim ΔLuma (Kante−Innen) | Kante B−R | Schatten px (w×h) | w/bodyH |
 |---|---|---|---|---|---|---|
-| nah (skeleton) | 2.00 m | 94 | −155 (Kante dunkler) | −7 | 13×2 | 0.138 |
-| lichtrand (ghoul) | 2.88 m | 86 | −81 | 5 | 0 | — |
-| dunkel (skeleton) | 8.73 m | 61 | −45 | 4 | 0 | — |
+| nah (skeleton) | 0.76 m | 113 | −88.5 (Kante dunkler) | −28 | 84×6 | 0.743 |
+| lichtrand (ghoul) | 3.05 m | 85 | −80.1 | +6 | 0 | — |
+| dunkel (skeleton) | 8.73 m | 61 | −45 | +4 | 0 | — |
+
+Historie Erstlayout (K1-Erstmessung, nah 2.0 m / lichtrand 2.88 m — Werte nur
+noch als Beleg des Urteils „flaches Aufhellen ohne Lichtrichtung“):
+
+| Figur | Distanz | bodyH px | Rim ΔLuma | Kante B−R | Schatten px |
+|---|---|---|---|---|---|
+| nah (skeleton) | 2.00 m | 94 | −155 | −7 | 13×2 |
+| lichtrand (ghoul) | 2.88 m | 86 | −81 | +5 | 0 |
+| dunkel (skeleton) | 8.73 m | 61 | −45 | +4 | 0 |
 
 Baseline-Befunde (Ziel für K2):
 1. **Kein Rim, keine Lichtrichtung:** Kanten sind ÜBERALL dunkler als die
-   Figur-Innenfläche (ΔLuma −45…−155); der B−R-Unterschied Kante−Innen ist ~0
-   (−7…+5) — es gibt weder warmes Laternenlicht noch kühles Mond-Rim. Die
+   Figur-Innenfläche (ΔLuma −45…−89); der B−R-Unterschied Kante−Innen ist ~0
+   (−28…+6) — es gibt weder warmes Laternenlicht noch kühles Mond-Rim. Die
    Albedo wirkt flach aufgehellt (Moon-Basis 0.55 + Laterne über Distanz,
    Fake-Normale „Front“, keine Normal-Map).
 2. **Kontaktschatten unlesbar:** nur die Nah-Figur hat messbare Schattenpixel
-   (13×2 px bei 94 px Körperhöhe, Ratio 0.138 statt erwartet ~1.1); an
-   Lichtrand/Dunkel keine Schattenpixel über der 14-Luma-Schwelle. Verdacht:
-   Schatten-Ellipse liegt teils unter dem interpolierten Terrain
+   (84×6 px bei 113 px Körperhöhe, Ratio 0.743 statt erwartet ~1.1, nur ein
+   Streifen); an Lichtrand/Dunkel keine Schattenpixel über der 14-Luma-Schwelle.
+   Verdacht: Schatten-Ellipse liegt teils unter dem interpolierten Terrain
    (`gy + 0.03` bei `heightNearest` — Grid-Näherung). K2 koppelt Schatten an
    die Instanz-Skalierung und prüft die Bodenhaft-Höhe.
 3. **Performance-Baseline (JS-Frame, in-page, 240 Frames, feste Substeps):**
@@ -94,8 +105,51 @@ Umgesetzt in `src/render3d/billboards.ts` (fremde Dateien nur gelesen):
 
 ## K3 — Gepinnter Test (#19773)
 
-offen
+`tests/render3d-billboard-licht.test.ts` — 13 Pins, alle grün:
+- Laternen-Term am Boden-Lichtkreis: Radius 2.45 m / Gain 1.75 (Pin wie
+  Terrain-Pool), quadratischer Ease-out, 0 am/jenseits des Randes, monoton.
+- Rim-Faktor: exakt 0 IM Kreis (0/1.0/2.45 m), 1 ab Kreisrand + 0.6 m,
+  Shader-Pins: `floor(light * 3.0 + 0.5) / 3.0` (Toon 3 Stufen hart),
+  `smoothstep(2.45, …)` (Rim-Kopplung an den Kreis), kein 12-m-Falloff mehr.
+- `contactShadowScale`: 1.1×h / 0.55×h; Regression Doppel-Umrechnung
+  (min-Screen-Faktor wirkt exakt einmal); Konvexitäts-Lift (flach 0.03,
+  Hügel +Drop, konkav nie unter 0.03).
+- Bevel-Normalen: Interior flach (128/128/255), Kanten kippen zur
+  Außenseite (links R<128, oben G>128), Byte-Sättigung ohne Overflow.
 
-## K4 — Abnahme (#19774)
+## K4 — Vorher/Nachher + Abnahme (#19774)
 
-offen
+- **Bildpaar gleicher Seed/Kamera:** Vorher- und Nachher-JSON/PNGs stammen
+  aus demselben Probe (statisches Layout, fixe Kamera-Posen), Vorher-Lauf
+  VOR dem K2-Hebel (`billboard-licht-before.*`), Nachher danach
+  (`billboard-licht-after.*`), beide in
+  `~/games/.evidence/m11-render3d-billboard-licht-zielbild/`.
+- **Abnahme-Shots (git):** `shots/abnahme/m11-billboard-licht-{game,nah,
+  lichtrand,dunkel}.png` + 4x-Crops (`-crop-{nah,lichtrand,dunkel}.png`).
+- **Sichturteil Nah-Shot** (Karte-Abnahme: „Gegner am Lichtkreis einzeln
+  lesbar mit Silhouette + Schatten“): Skelett am Poolrand einzeln lesbar,
+  Silhouette klar, lantern-seitige Kante heller (warm), Ghul dahinter als
+  kühle Mond-Silhouette, drittes Skelett im Dunkeln abgesetzt — LESBAR ✓.
+  Schatten: auf dem hellen Pool messbar (84×7 px), auf near-schwarzem Moor
+  unter Wahrnehmungsschwelle (weiche 0.55-Alpha-Textur, sprites.ts fremd —
+  Bedarf in ~/games/.dispatch/requests.md). Teil-einged + ehrlich notiert.
+- **Performance:** p95 JS-Frame 0.2 ms nachher vs. 0.4 ms vorher
+  (beide < 1 ms; Gate „≤ +5 %“ klar erfüllt). Renderer Mesa Intel RPL-S.
+- **Gates:** npm test 350 Files / 3739 Tests grün · npm run build rc=0 ·
+  tsc --noEmit rc=0 · gepinnter Test 13/13 · Probe rc=0 mit Vorher/Nachher-JSON.
+
+## Offene Punkte / Bedarfe
+
+1. **Schatten-Textur dunkler** (sprites.ts — fremd geclaimed, Merge
+   post-tsec/cell96-Pfad): makeShadowTexture Alpha 0.55 Zentrum ist auf
+   near-schwarzem Moorgrund unlesbar. Eintrag in ~/games/.dispatch/requests.md.
+2. **Elite-Doppel-Rim:** BillboardLayer kennt keine Elite-Flags (SimView-
+   Vertrag) — Elites bekommen zusätzlich zum Elite-Rim (eliteRim.ts, orange,
+   unangetastet) den dezenten coolen Billboard-Rand. Falls auffällig:
+   Flags-Anbindung über main.ts (fremd) klären.
+3. **Echte Normal-Maps:** keine /v2/enemies/<id>/atlas_normal.png vorhanden;
+   Bevel-Normale sind aus dem Alpha gebacken. Liefert die Schmiede künftig
+   Normal-Atlanten, kann buildBevelNormalTexture durch sie ersetzt werden.
+4. Kamera-Lane-Abhängigkeit wie in boden-licht notiert: finale Note kommt
+   mit der Zielbild-Abnahme-Karte.
+

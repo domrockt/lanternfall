@@ -1,0 +1,41 @@
+# Lane m11-render3d-billboard-licht-zielbild — FERTIG
+
+Ziel: Zielbild-Umsetzung F8-Rest — Billboards nehmen das Laternenlicht über
+eine Normal-Map an (Toon-Stufen), Figuren am Rand des Lichtkreises nur
+Mondlicht + kühles Rim, Kontaktschatten skaliert mit der Billboard-Größe.
+
+Karten: #19771 K1 Probe · #19772 K2 Hebel · #19773 K3 Tests · #19774 K4 Abnahme
+(je ein Commit; Docs: docs/lanes/m11-render3d-billboard-licht-zielbild.md).
+
+Ergebnisse:
+- K1 Baseline-Probe scripts/m11-billboard-licht-probe.mjs (eigenes vite-Entry,
+  TerrainRing+LightsRig+PostPipeline, statische Mini-Sim: 2x skeleton + 1x
+  ghoul bei 0.76/3.05/8.73 m; Messung über Billboard-AN/AUS-Differenz):
+  Vorher = kein Rim (Kanten 45–155 Luma dunkler als Innen, B−R ~0),
+  Kontaktschatten unlesbar (84×6 px bei 113 px bodyH bzw. 0),
+  p50/p95 0.3/0.4 ms.
+- K2 Hebel in src/render3d/billboards.ts: Alpha-Bevel-Normal-Atlas (KEINE
+  enemy-atlas_normal.png vorhanden — Sobel aus dem Atlas-Alpha, Zellen
+  geklemmt), Mond-Wrap-Licht + Laterne am Boden-Lichtkreis (R 2.45 m /
+  Gain 1.75, boden-licht-Konstanten), 3 Toon-Stufen gepinnt, kühles Rand-Rim
+  NUR außerhalb des Kreises (B−R +30/+18 am Lichtrand/Dunkel, vorher +6/+4;
+  dezent, kein Glow), contactShadowScale (EINE Umrechnung) + Konvexitäts-Lift.
+- K3 tests/render3d-billboard-licht.test.ts: 13 Pins grün (Rim nur außerhalb,
+  Schatten-Skalierung ohne Doppel-Umrechnung, Toon 3 hart, Konstanten,
+  Bevel-Signs).
+- K4 Vorher/Nachher gleicher Seed/Kamera, Abnahme-Shots
+  shots/abnahme/m11-billboard-licht-* (game/nah/lichtrand/dunkel + 4x-Crops),
+  Sichturteil Nah-Shot: Figuren einzeln lesbar, Silhouette + Lichtseite ✓,
+  Schatten auf hellem Boden messbar / auf Moorgrund unter Wahrnehmungsschwelle
+  (Bedarf sprites.ts in ~/games/.dispatch/requests.md).
+
+Gates: npm test 350 Files/3739 Tests grün · npm run build rc=0 · tsc rc=0 ·
+gepinnter Test 13/13 · Probe rc=0 mit Vorher/Nachher-JSON · p95 JS-Frame
+0.2 ms nachher (vorher 0.4, Gate ≤ +5 % erfüllt) · Renderer Mesa Intel RPL-S
+(kein SwiftShader) · 0 JS-Fehler · Belege
+~/games/.evidence/m11-render3d-billboard-licht-zielbild/.
+
+Offene Punkte: dunklere Schatten-Textur (sprites.ts, fremd), Elite-Flags-
+Anbindung gegen Doppel-Rim (main.ts, fremd), echte Normal-Maps der Schmiede
+ersetzten den Alpha-Bevel. Finale Zielbild-Note kommt mit der
+Zielbild-Abnahme-Karte.

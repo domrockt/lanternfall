@@ -31909,10 +31909,16 @@
    "id": 19774,
    "title": "m11-render3d-billboard-licht-zielbild K4: Vorher/Nachher + Abnahme + Doku + .lane-done",
    "description": "Abnahmekriterium: Vorher/Nachher-Bildpaar gleicher Seed/Kamera; Abnahme-Shots shots/abnahme/m11-billboard-licht-* (explizit git add); Nah-Shot zeigt Gegner am Lichtkreis einzeln lesbar mit Silhouette + Schatten (Sichturteil in Lane-Doku); Performance p95 JS-Frame-Zeit <= +5 % mit Beleg; docs/lanes/m11-render3d-billboard-licht-zielbild.md aktualisiert; npm test + build gruen; .lane-done committed.",
-   "column": "backlog",
-   "notes": [],
+   "column": "review",
+   "notes": [
+    {
+     "at": "2026-11-29T12:27:51Z",
+     "by": "lead",
+     "text": "K4 fertig (Commit folgt): Vorher/Nachher-Paar gleicher Seed/Kamera, Abnahme-Shots shots/abnahme/m11-billboard-licht-* (game/nah/lichtrand/dunkel + 4x-Crops), Sichturteil Nah-Shot: Figuren einzeln lesbar (Silhouette + Lichtseite; Schatten auf Pool messbar 84x7 px, Moorgrund unter Wahrnehmungsschwelle — Bedarf sprites.ts), p95 0.2 ms (vorher 0.4, Gate erfuellt), npm test 350/3739 gruen, build rc=0, tsc rc=0, Pin-Test 13/13, Renderer Mesa Intel RPL-S; commit-gate PASS; Belege ~/games/.evidence/m11-render3d-billboard-licht-zielbild/"
+    }
+   ],
    "created": "2026-11-29T11:57:42Z",
-   "updated": "2026-11-29T11:57:42Z"
+   "updated": "2026-11-29T12:27:51Z"
   }
  ]
 }

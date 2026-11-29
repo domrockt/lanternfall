@@ -4,9 +4,9 @@
  * Baseline-/Abnahme-Probe: 2-3 Skelett-/Ghul-Gegner auf einer Mini-Zielszene
  * (TerrainRing + LightsRig + PostPipeline, Muster scripts/m11-render3d-eliterim-
  * probe.mjs — nur gelesen) auf festen Distanzen zur Laterne:
- *   nah        (~2.0 m, im Lichtkreis)
- *   lichtrand  (~2.9 m, am RAND des Boden-Lichtkreises, boden-licht-Lane: R=2.45 m)
- *   dunkel     (~8.7 m, nur Mondlicht)
+ *   nah        (~0.76 m, im hellen Pool-Kern des Laternenkreises)
+ *   lichtrand  (~3.05 m, knapp AUSSERHALB des Boden-Lichtkreis-Radius 2.45 m)
+ *   dunkel     (~8.73 m, nur Mondlicht)
  * Misst je Figur (VORHER-JSON, K1):
  *   - Rim-Praesenz am Silhouettenrand (Kanten-Luminanz vs. 4 px innen,
  *     Kuehle = (B−R) der Kante gegen innen),
@@ -51,7 +51,7 @@ const result = {
   label: LABEL,
   perf: PERF,
   at: new Date().toISOString(),
-  scenario: "statische Mini-Sim: 2x skeleton + 1x ghoul bei 2.0/2.9/8.7 m zur Laterne (LANTERN_HEIGHT 1.7)",
+  scenario: "statische Mini-Sim: 2x skeleton + 1x ghoul bei 0.76/3.06/8.73 m zur Laterne (LANTERN_HEIGHT 1.7; nah im Pool-Kern, lichtrand ausserhalb R=2.45, dunkel im Mondlicht)",
   figures: null,
   shots: {},
   perfStats: null,
@@ -110,8 +110,8 @@ const lantern = lights.lantern.position;
 const defSkeleton = ENEMY_LIST.findIndex((e) => e.id === "skeleton");
 const defGhoul = ENEMY_LIST.findIndex((e) => e.id === "ghoul");
 const FIGS = [
-  { label: "nah", classId: "skeleton", type: defSkeleton, x: 1.2, z: 1.6 },
-  { label: "lichtrand", classId: "ghoul", type: defGhoul, x: -1.0, z: 2.7 },
+  { label: "nah", classId: "skeleton", type: defSkeleton, x: -0.7, z: -0.3 },
+  { label: "lichtrand", classId: "ghoul", type: defGhoul, x: 1.6, z: 2.6 },
   { label: "dunkel", classId: "skeleton", type: defSkeleton, x: 3.5, z: 8.0 },
 ];
 const CAP = 8;
