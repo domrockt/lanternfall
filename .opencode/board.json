@@ -30162,16 +30162,21 @@
       "id": 19039,
       "title": "m11-render3d-mocksim-exit K1: Befund Mock-Pfade",
       "description": "Code-Lese + git log: Welche Pfade füllen den 3D-Renderer heute noch aus mockSim? Erwartung: main.ts-Fallback (injected ?? createMockSource()), Tests (sim-bind), Kommentare. Ergebnis in docs/lanes/m11-render3d-mocksim-exit.md. Abnahme: Befund mit Datei:Zeile-Belegen in der Lane-Doku.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T09:44:32Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-mocksim-exit: Befund gestartet (grep über src/tests/scripts)."
+        },
+        {
+          "at": "2026-11-29T09:45:09Z",
+          "by": "build",
+          "text": "doing → review: Befund in docs/lanes/m11-render3d-mocksim-exit.md, Belege Datei:Zeile (main.ts:161, terrain.ts:15, props.ts:12, tote Exports MOCK_PROP_COUNT/MOCK_ENEMY_TYPES). Commit 9a545f0b."
         }
       ],
       "created": "2026-11-29T09:44:29Z",
-      "updated": "2026-11-29T09:44:32Z"
+      "updated": "2026-11-29T09:45:09Z"
     },
     {
       "id": 19040,
