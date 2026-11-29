@@ -3,7 +3,7 @@ import { MAX_PROP_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY, type PropSet } from
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
 import { CELL_WALKABLE, CELL_WATER, CHUNK_SIZE, generateChunk, generateChunks, type ChunkTerrain } from "./terrain";
-import { comparePropInstances, MAX_PROPS_PER_CHUNK, placeProps, placePropsForChunk, PROP_DENSITY_CAP_FAKTOR, type PropInstance } from "./props";
+import { comparePropInstances, MAX_PROPS_PER_CHUNK, PLACE_PROPS_LEGACY_DEFAULTS, placeProps, placePropsForChunk, PROP_DENSITY_CAP_FAKTOR, type PropInstance } from "./props";
 
 const SETS: PropSet[] = [MOOR_SET, RUINS_SET];
 
@@ -85,8 +85,12 @@ describe("worldgen Requisiten-Platzierung (deterministisch, nur begehbar)", () =
   });
 
   it("Platzierung pro Chunk und Feld sind konsistent (Summe = Feld)", () => {
+    // Merge-Fix m11-render3d-vignetten-platzierung: Vergleich Legacy-vs-Legacy —
+    // placePropsForChunk ohne Feld-Kontext lässt Vignetten + Präsenz-Garantie weg
+    // (die sind feldweit in placeProps); Konsistenz des Vignetten-Pfads pinnt
+    // tests/worldgen-props-vignetten.test.ts (Site-Zelle in genau einem Chunk).
     const perChunk = field.map((c) => placePropsForChunk(c, 11, RUINS_SET).length).reduce((a, b) => a + b, 0);
-    expect(perChunk).toBe(placeProps(field, 11, RUINS_SET).length);
+    expect(perChunk).toBe(placeProps(field, 11, RUINS_SET, PLACE_PROPS_LEGACY_DEFAULTS).length);
   });
 
   it("andere Seeds → andere Platzierung", () => {
