@@ -94,7 +94,7 @@ einzelnen FAIL-Befunde in der K2-Tabelle sind die Übergabe für einen Look-Pass
 positive Dither-Band-Klausel, Hexenhut-Trigger abwesend inkl. witchling ohne „witch"; Commit e5d7729e).
 `scripts/m11-humanoid-r2-probe.mjs` sammelt die Urteile als JSON nach `~/games/.evidence/m11-enemies-humanoid-16-r2/urteile.json`
 (Stand 06:43Z: typesTotal 16, judged 15, pass 0, fail 15, missing 0 — bogzombie/knight per Verweis-Kopie der
-Vorgänger-2.-Pass-Urteile; abom-Abnahme lief bei Abschluss).
+Vorgänger-2.-Pass-Urteile; abom-Urteil FAIL 3/5 nachgereicht, Refresh 06:48Z: judged 16, pass 0, fail 16, missing 0).
 
 ## K5 — Bilanz (#17567)
 
@@ -117,15 +117,17 @@ Vorgänger-2.-Pass-Urteile; abom-Abnahme lief bei Abschluss).
 | golem | 32af | **FAIL 2/5** | Blaugrau statt Braun, Augen-Kriterium, Stipple + Rosa-Patches |
 | gargoyle | 2994 | **FAIL 2/5** | Rampe pixelidentisch mit golem, Stipple, Flügel über Schulterlinie; Auge + Schweif behoben |
 | harpy | 7d8c | **FAIL 2/5** | Rig-Stab nur umgefärbt (≥ 40/64 Frames), Stipple, ~26 % Grau-Blau |
-| abom | 71e4 (nach NOT_ANIMATED + Rig-Wording-Fix) | Abnahme bei Abschluss offen | Urteil-Datei folgt als Beleg (`abom/art-director-urteil.md`); Übergabe s. offene Punkte |
+| abom | 71e4 (nach NOT_ANIMATED + Rig-Wording-Fix) | **FAIL 3/5** — bestes r2-Ergebnis | Urteil nachgereicht (`abom/art-director-urteil.md`): Profil-Auge dirs 2/6 alle 8 Frames, Stipple 44,3 % → 0,87 %, Walk/Identität ok; ABER helle Flicken kühl Grau-Blau schattiert (~5,7 %) + CREAM (255,248,230, 12,6 %) statt pale pink — Umtön-/Verkleinerungsliste im Urteil |
 
 **Abnahme-Kriterium „16/16 gerendert und geurteilt":** 16/16 gerendert (14 r2-Jobs + bogzombie/knight Vorgänger-2.-Pass),
-15/16 geurteilt, abom-Abnahme bei Lane-Ende offen — **FAIL-Reste vollständig benannt** (K2/K3). 0/15 PASS: die
+**16/16 gerendert und geurteilt** (14 r2-Jobs + bogzombie/knight Vorgänger-2.-Pass), **16/16 FAIL dokumentiert**
+(abom nachgereicht: FAIL 3/5, bestes r2-Ergebnis — Urteil-Datei + refreshed `urteile.json` judged 16/pass 0/fail 16).
+0/16 PASS: die
 Rezept-Ebene ist korrekt (K4-Pins grün), die Schmiede-Pipeline erfüllt die Hartkriterien (Profil-Auge, Stipple-Freiheit,
 Identitätsfarben) nicht zuverlässig — siehe Fehlerklassen (a)–(e) unter K3.
 
 **Offene Punkte (Folgelane/Lead):**
-1. **abom-Abnahme** einsammeln (`~/games/.evidence/m11-enemies-humanoid-16-r2/abom/`, Urteilsdatei wird ggf. nachgereicht) + in `urteile.json` refreshen.
+1. ~~abom-Abnahme einsammeln~~ — **erledigt im Abschluss-Commit**: Urteil FAIL 3/5 liegt in `~/games/.evidence/m11-enemies-humanoid-16-r2/abom/`, `urteile.json` refreshed (judged 16/pass 0/fail 16).
 2. **Nachbesserungen** (max. 1 je Typ laut Briefing) für die 13 FAIL-Typen mit Rezept-Fix — priorisiert nach K3-Fehlerklassen; Rezepte sind soweit korrekt, Grenze ist die Pipeline (Look-Pass oder prozedurale Sprites erwägen, wie schon beim knight empfohlen).
 3. **Schmiede-INFRA** (ergänzt zu Vorgänger-Befunden): (a) Albedo-baked Stipple; (b) Profil-Auge dirs 2/6 trotz Rezept-Klausel; (c) Identitätsfarben werden entsättigt/überschrieben (violet→navy/slate, Grün→Blaugrau); (d) Rig-Hilfsgeometrie sichtbar; (e) Rezept-Regressionen durch spätere Edits (abom-Wording) — Regressionsschutz via K4-Test um Farb-/Wording-Pins erweitern.
 4. **Board #15939** (Vorgänger-Karte, premature done): **NICHT selbst verändert** — board.json ist main-Territorium. Befund steht in dieser Doku + requests.md 2026-11-29T04:2xZ; bitte im Merge-/Hygiene-Job nachziehen.
