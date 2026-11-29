@@ -26688,37 +26688,54 @@
       "id": 17202,
       "title": "m11-render3d-moor-palette K3: Nachher-Messung im Korridor",
       "description": "Probe nachher: lumaMean(game) <= 110 und nicht heller als Vorher, lumaMean(fern) >= 55, Near-White <= 4,16 %. Vorher/Nachher-JSON in ~/games/.evidence/m11-render3d-moor-palette/. HINWEIS: post.ts-Exposure (m11-render3d-night-exposure) ist noch nicht gemergt — absolute Korridore werden relativ zum Vorher + Merge-Zustand bewertet (Lane-Doku). AKZEPTANZ: after-JSON mit pass=true.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T04:23:32Z",
           "by": "build",
           "text": "todo → doing: Start: Nachher-Messung (K3) gegen Vorher-Baseline."
+        },
+        {
+          "at": "2026-11-29T04:25:21Z",
+          "by": "build",
+          "text": "doing → review: After-Messung committed (6744cb88): game +0,30 (<= +0,5 Rausch-Tor), fern +/-0,00, Near-White 0,05 %. Doku K1-K3 inkl. Korridor-Abweichung (fern>=55 pre-lighting-mood)."
         }
       ],
       "created": "2026-11-29T04:13:51Z",
-      "updated": "2026-11-29T04:23:32Z"
+      "updated": "2026-11-29T04:25:21Z"
     },
     {
       "id": 17203,
       "title": "m11-render3d-moor-palette K4: Guard-Test Splat-Farben-Pins",
       "description": "tests/render3d-moor-palette.test.ts: MOOR-Ton-Farben als Pins gegen PAL-Quellen (semantisch, kein Pixel-Snapshot), Nah-Gewicht 0 fern (Fern-Pfad unverändert hell genug), Luminanz-Ehalt der Ton-Mischung. AKZEPTANZ: npx vitest run tests/render3d-moor-palette.test.ts grün.",
-      "column": "todo",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:25:21Z",
+          "by": "build",
+          "text": "todo → review: Guard-Test committed (98264f3f): 5/5 gruen, tsc rc=0."
+        }
+      ],
       "created": "2026-11-29T04:13:51Z",
-      "updated": "2026-11-29T04:13:51Z"
+      "updated": "2026-11-29T04:25:21Z"
     },
     {
       "id": 17204,
       "title": "m11-render3d-moor-palette K5: art-director-Abnahme + Lane-Doku + .lane-done",
       "description": "art-director-Abnahme Note >= 4/5 (Nahbereich liest als Moor, kein Grün-Frosch-Look, fern nicht abgesenkt). Abnahme-Shots nach shots/abnahme/, Lane-Doku docs/lanes/m11-render3d-moor-palette.md, .lane-done. AKZEPTANZ: art-director PASS >= 4/5, build+test grün, ein Commit je Karte.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:25:21Z",
+          "by": "build",
+          "text": "todo → doing: Start: art-director-Abnahme (Vorher/Nachher-Shots + JSON aus ~/games/.evidence/m11-render3d-moor-palette/)."
+        }
+      ],
       "created": "2026-11-29T04:13:51Z",
-      "updated": "2026-11-29T04:13:51Z"
+      "updated": "2026-11-29T04:25:21Z"
     }
   ]
 }

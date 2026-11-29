@@ -80,9 +80,41 @@ gleicher Renderer, 0 JS-Fehler):
 4. `moorToneLumaPreserve` luminanzehaltend (Farb-TON ohne Helligkeits-Hebel),
 5. Grün-Dominanz (G/R) wird gesenkt (kein Grün-Frosch-Look).
 
-## K5 — art-director-Abnahme
+## K5 — art-director-Abnahme (`#17204`)
 
-(offen — wird nach der Abnahme ergänzt)
+**PASS, Note 4/5** (nah 4 / fern 5 / Artefakte 4; Abnahme 2026-11-29, Runde 1):
+
+1. **Nahbereich liest als Moor-Palette — Note 4.** Gemessene dominante
+   Bodenfarben vorher (48,80,32)/(64,96,32)/(64,112,32) — sattes Tagesgrün;
+   nachher (64,96,48)/(48,80,48)/(80,112,48) — (64,96,48) praktisch auf PAL 30
+   marsh (61,90,56), Blaukanal 32→48, Chroma reduziert. Im closeup eindeutig
+   feuchtes Moos/Marschland statt Rasen. Mittelgrund (16–44 m Blend-Zone) lehnt
+   noch leicht ins Grasgrüne — grenzwertig akzeptabel.
+2. **Fern-Pfad nicht abgesenkt — Note 5.** fern lumaMean 24,55 → 24,55 (exakt),
+   PNG-Diff nur 0,06 % Pixel Δ>10 (ausschließlich HUD-Zähler).Relative Gate pass.
+3. **Keine Fremdfarben-Artefakte — Note 4.** Dominante Nah-Farben in der
+   gedämpften Moor-Familie, keine R>G-Ausreißer; Near-White 0,05 % unverändert;
+   Michelson stabil (0,976→0,980). Vorbehalt: ausgegebene Farben sind Mischwerte
+   (Zwischenschritt, muss vor End-Abnahme durch die Palette-Quantisierung fallen).
+
+**Abnahme-Shots (git):** `shots/abnahme/m11-render3d-moor-palette-{before,after}-{game,fern,nah}.png`.
+**Belege (außerhalb des Repos):** `~/games/.evidence/m11-render3d-moor-palette/`
+(palette-before/after.json + PNGs, post-crosscheck.json als Referenz-Messpfad-Beleg).
+
+**Abschluss-QA:** `npx tsc --noEmit` rc=0; `npm test` 3150/3150 grün (294 Dateien);
+`npm run build` rc=0; Probe-Skript after-Run `pass: true` (relative Gates).
+Keine JS-Fehler im Probe-Run, Renderer `Mesa Intel(R) Graphics (RPL-S)` (kein
+SwiftShader — Beleg gültig).
+
+**Offene Punkte / Debt (nicht Teil dieser Lane):**
+- Korridor `fern >= 55` auf lighting-mood-Stand neu baseline-n (requests.md,
+  2026-11-29T04:3xZ angemeldet).
+- art-director-Optional für Note 4,5: Blend-Zone 16→44 m etwas näher ziehen
+  (Mittelgrund-Grünstich im game-Bild); nicht umgesetzt — Abnahme-Kriterium
+  (>= 4/5) ist ohne weiteren Tuning-Loop erfüllt.
+- Probe-Skript zeigt den absoluten Korridor `fernLumaMin: 55` im JSON weiter an
+  (rot), obwohl `pass` über die relativen Gates entscheidet — bewusst so
+  (Transparenz), in K1 dokumentiert; Mess-Skript war auf 2 Edit-Iterationen limitiert.
 
 ## Abhängigkeiten / Koordination
 

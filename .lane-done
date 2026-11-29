@@ -1,0 +1,23 @@
+Lane m11-render3d-moor-palette — fertig (K1-K5, art-director PASS 4/5, reviewer PASS).
+
+Bedarf art-director R1 (m11-render3d-night-exposure, 2026-11-29T04:00Z, Teil 1):
+Moor-Palette statt sattes Tagesgrün im Nahbereich. Umsetzung in
+src/render3d/worldfield.ts (TERRAIN_FRAG): Nah-Gewicht 1 bis 16 m -> 0 ab 44 m
+(Fern-Pfad unangetastet), luminanzehaltende Mischung der Splat-Albedo in
+PAL 28/29/30 (Chroma 65 %) — kein Helligkeits-Hebel (post.ts unberührt).
+
+Messwerte (640x360, Mesa RPL-S, ~/games/.evidence/m11-render3d-moor-palette/):
+- game lumaMean 65,49 -> 65,79 (+0,30, <= +0,5 Rausch-Tor; Korridor <= 110 erfüllt)
+- fern lumaMean 24,55 -> 24,55 (exakt unverändert — Fern-Pfad-Beweis)
+- Near-White 0,05 % (Gate 4,16 %), Michelson stabil
+- art-director: dominante Nah-Farbe nachher (64,96,48) praktisch auf PAL 30 marsh
+
+Wichtig: Briefing-Korridor fern >= 55 stammt aus dem Stand VOR dem
+lighting-mood-Merge und ist auf aktuellem main (Referenz-Messpfad: fern 24,55)
+mit Farb-TON-only unerreichbar — Auswertung relativ zur Vorher-Baseline,
+Neubaseline-Bedarf in /home/ai/games/.dispatch/requests.md angemeldet.
+
+Qualität: tsc rc=0, Tests 3150/3150, build rc=0, 5 Guard-Pins in
+tests/render3d-moor-palette.test.ts, Abnahme-Shots in shots/abnahme/,
+Doku docs/lanes/m11-render3d-moor-palette.md. Offene Optional-Punkte
+(Blend-Zone näher ziehen, Palette-Quantisierung vor End-Abnahme) in der Doku.
