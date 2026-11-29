@@ -35315,7 +35315,7 @@
       "id": 21216,
       "title": "m11-render3d-mond-rim-bind K6: gepinnte Tests + art-director-Abnahme + lane-done",
       "description": "Gepinnte Tests (API-Vertrag, Elite bitgleich — elite-rim Suite 18/18 bleibt grün), art-director-Sichtabnahme gegen ZIELBILD.png (Kontaktbogen + Laien-Note ≥ 4), Lane-Doku docs/lanes/m11-render3d-mond-rim-bind.md + .lane-done. Grafik-Todo 1.13 Statuswechsel nur als Meldung an Lina (escalations.md), keine fremden Todo-Edits. Abnahme: build rc=0, Test-Suite grün, 0 JS-Fehler, Vorher/Nachher-Shots shots/abnahme/m11-mond-rim-bind-*.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -35327,6 +35327,11 @@
           "at": "2026-11-29T16:40:00Z",
           "by": "coder",
           "text": "blocked → doing: K7 PASS (art-director Note 4) — Finale Abnahme läuft: Full-Build + Suite, Lina-Meldung Grafik-Todo 1.13, Lane-Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-29T16:50:00Z",
+          "by": "coder",
+          "text": "doing → done: art-director PASS Note 4 (Runde 3, Laien-Note ≥4), Suite 4014/4014 + tsc rc=0 + Full-Build rc=0 + 0 JS-Fehler, Lina-Meldung Grafik-Todo 1.13 (Post 4a3b23 mit Spielbild-Beleg), Lane-Doku + .lane-done Commit 8a309ee1."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
