@@ -64,6 +64,19 @@ fassen keine Shader an. Wirkung: Prop-Materials fallen auf Fehler-/Fallback-Pfad
 → Meldung im Team-Kanal (claude, a4ddf2). Der Probe zählt diese Fehler getrennt
 (`foreignShaderErrors`) — PASS wertet nur NEUE Fehler.
 
+## Reviewer-Urteil (vor Lane-Abschluss)
+- **FAIL → behoben (Commit 75d163fe):** Ghost-Bug — `setHero` versteckte den
+  bisherigen Billboard nicht (alter Held blieb an letzter Position stehen;
+  sichtbar im ersten Mira-Shot als „zweite Figur"). Fix in `HeroLayer.setHero`
+  + `attach`-Injektions-Hook + Tests für den Lade-/Wechselpfad (erste Bindung
+  sichtbar/Position bitgleich, Wechsel versteckt Vorgänger). Suite 4183/4183.
+- Reviewer bestätigt: Frame-Pfad 0 Allokationen, No-Op-Vertrag, Bitgleichheit
+  des Rest-Renderpfads, Vorgänger-Patches intakt, Projektregeln ok.
+- Testlücke geschlossen (Befund 2): Lade-/Wechselpfad jetzt gepinnt.
+- Befund 3 (K4-Deliverables nicht committet) war ein veralteter Stand —
+  perf.mjs/Doku/Shots sind in 2fd8d03e committet; der `server.close()`-Fix des
+  Probe-Skripts kam mit 75d163fe.
+
 ## K4 — Regression
 Frame-Zeit-Messung am Game-Entry (scripts/m11-hero-gameentry-perf.mjs, 15 s
 rAF-Deltas, 1280×720, iGPU; **mit flock games/.lf-perf.lock**; Basis =
@@ -85,7 +98,9 @@ der Beleg; das Skript ist mit 2 Edit-Iterationen am Limit, nicht weiter gepolier
 **art-director-Abnahme (K3): PASS — Kael 4,5/5, Mira 4/5, Kontaktbogen 4,5/5**
 ("Held klar lesbar, nicht überstrahlt"; nachbessern, nicht blockierend: Mira-Shots
 ohne Laternen-Verdeckung, Gesicht im Glow konturieren — Hinweis Asset-Schmiede
-re Kael-Silhouette).
+re Kael-Silhouette). Re-Abnahme nach Ghost-Fix: erste Shots enthielten den
+eingefrorenen Vorgänger-Held (Reviewer-Befund 1) — neu gerendert, Re-Urteil
+folgt in der Karten-Notiz.
 
 **Gepinnter Test:** tests/render3d-hero-gameentry.test.ts — 5/5 grün (K1-Vertrag
 + K2-Verkabelungs-Pins inkl. Regression updateMoonRim/setLookAt).
