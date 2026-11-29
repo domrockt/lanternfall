@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17343,
+  "next": 17368,
   "cards": [
     {
       "id": 1,
@@ -27068,6 +27068,57 @@
       ],
       "created": "2026-11-29T04:13:51Z",
       "updated": "2026-11-29T04:25:21Z"
+    },
+    {
+      "id": 17363,
+      "title": "m11-render3d-boss-sim-bind K1: Befund Sim-Boss-Exporte",
+      "description": "AC: Befund in docs/lanes/m11-render3d-boss-sim-bind.md: SimView (src/sim/view.ts) liefert KEINE Boss-Felder (nur EnemyCoreArrays). Bindung löst sich an bestehenden Exporten: stepBossDirector (systems-waves), bossSpawnSecond/FINAL_BOSS_AT/BOSS_COUNT (systems-boss), BOSSES-Defs (data/bosses.ts: hp/speed/atSecond), bossSpeedFor/accrueBossCatchup. Kein Claim auf src/sim/**.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T04:37:46Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Quellen gelesen (sim/view.ts, systems-boss.ts, systems-waves.ts, data/bosses.ts). Befund wird in docs/lanes/m11-render3d-boss-sim-bind.md geschrieben."
+        }
+      ],
+      "created": "2026-11-29T04:37:40Z",
+      "updated": "2026-11-29T04:37:46Z"
+    },
+    {
+      "id": 17364,
+      "title": "m11-render3d-boss-sim-bind K2: BossMirror in SimBindSource",
+      "description": "AC: SimBindSource exponiert BossMirror (6 Slots: index, bossId, pos_m, hp_ratio, facing, alive), tick-genau wie Enemy-Mirrors; PARK_M-Parken nur für inaktive Slots; Spawn über stepBossDirector (dawn=false, dokumentiert), Bewegung Richtung Spieler mit bossSpeedFor-Catch-up; Death-Pfad deterministisch (hp<=0 → alive=false + Parken). npx tsc --noEmit grün, gezielte Tests grün, 1 Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:37:40Z",
+      "updated": "2026-11-29T04:37:40Z"
+    },
+    {
+      "id": 17365,
+      "title": "m11-render3d-boss-sim-bind K3: bosses.ts an BossMirror binden",
+      "description": "AC: BossBillboardLayer syncMirror(mirror, lantern, tick): Spawn/Update/Despawn je Slot, 8-Richtungs-Auswahl aus facing (forge-Bosse; Bridge-Bosse dir 0/frame 0 laut Manifest), Frame-Zyklus tick-gebunden; Boden-Ankerung via place() bleibt; HP-Anzeige NICHT hier (HUD-Thema, separater Job). Keine Änderung an main.ts/lights/materials/billboards/sprites/props. tsc + Tests grün, 1 Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:37:40Z",
+      "updated": "2026-11-29T04:37:40Z"
+    },
+    {
+      "id": 17366,
+      "title": "m11-render3d-boss-sim-bind K4: Despawn/Tod deterministisch",
+      "description": "AC: Nach Boss-Tod (hurtBoss bis hp<=0) sind Mirror-Slot geparkt (PARK_M), Layer-Sichtbarkeit aus, keine 'Leichen' (visibleCount/Shadow 0); bei fixem Seed (SIM_BIND_SEED) bitgleich reproduzierbar (Test in K5-Datei mitgeprüft). 1 Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:37:40Z",
+      "updated": "2026-11-29T04:37:40Z"
+    },
+    {
+      "id": 17367,
+      "title": "m11-render3d-boss-sim-bind K5: Probe + Test + Abnahme",
+      "description": "AC: scripts/m11-render3d-bosssim-probe.mjs (vite-dev + eigener Probe-HTML wie m11-bosses-integrate-probe, kein main.ts-Edit) rendert ≥2 Boss-Typen → Screenshots shots/m11-render3d-boss-sim-bind-*; tests/render3d-boss-sim-bind.test.ts: Mirror-Werte bitgleich gegen Sim-Referenz (2 Quellen, gleicher Seed), 6/6 BOSS_IDS über Mirror sichtbar (Boss 0 echt getaktet, Rest via debugSpawnBoss deterministisch), Spawn-Ticks == bossSpawnSchedule. npm run build + npm test einmal grün, Lane-Doku mit art-director-Sichtprüfung, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:37:40Z",
+      "updated": "2026-11-29T04:37:40Z"
     }
   ]
 }
