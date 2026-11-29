@@ -55,3 +55,27 @@ nicht hart, K4-JSON führt die min-Werte direkt.
 Gezielt: `npx vitest run tests/separation-crowd.test.ts` 13/13 grün,
 `npx tsc --noEmit` rc=0. 12x-Stabilitätsbeleg folgt in K4.
 
+## K3 (#20208): sim-parity-guard Dump-Verzeichnis — Rest-Risiken geschlossen
+
+Der Kern-Fix (mkdtemp je Testinstanz statt geteilter Fixpfad) existierte
+bereits (#19411, Commit 7281d2a5). Diese Karte verifiziert ihn (Probe:
+12/12 isoliert + 12/12 mixed in K1-Baseline, FAIL-Rate 0) und schließt die
+verbleibenden Rest-Risiken in `tests/sim-parity-guard.test.ts`:
+
+1. **`~/tmp`-Existenz:** `mkdirSync(`${homedir()}/tmp`, { recursive: true })`
+   vor dem `mkdtempSync` — in einem frischen Container/CI existiert `~`, aber
+   nicht `~/tmp`; vorher wäre der Test schon beim Modul-Load mit ENOENT
+   gefallen (häufigstes Symptom der "sporadischen" Merge-Gate-Fails).
+2. **Aufräumen im `finally`:** `rmSync(OUT_DIR)` jetzt in `finally` statt nur
+   bei bestandenen Assertions — ein FAIL hinterlässt kein dauerhaft liegendes
+   Dump-Verzeichnis mehr. Debugging-Infos bleiben: das Parity-Skript gibt
+   Divergenzen via `stdio: inherit` direkt im Test-Log aus.
+
+**Unverändert scharf:** alle Guard-Assertions (Exitcode 0, `deterministic:true`,
+beide Rep-Dumps Marken+Events bitgleich via `toEqual`, Spawn-Buckets/monotone
+calls) sind zeichengleich — nur Ressourcen-Isolation, keine Assertion-Schwächung.
+
+Gezielt: 1/1 grün (11,8 s), `npx tsc --noEmit` rc=0, kein
+`~/tmp/m11-sim-parity-guard-*`-Leftover nach dem Lauf.
+
+

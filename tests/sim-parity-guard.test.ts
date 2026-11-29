@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { execFileSync } from "node:child_process";
 // @ts-ignore
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 // @ts-ignore
 import { homedir } from "node:os";
 
@@ -33,6 +33,10 @@ import { homedir } from "node:os";
 // unterschiedlicher Worktrees => fälschliche "Divergenz". Beleg: Lane-Doc K1
 // (Vorher 9/10, 1x ENOENT; Kontrollrepro 2 Läufe mit 8 s Versatz -> FAIL).
 // Die Assertions selbst (bitgleiche Marken + Events) sind unverändert.
+// Lane m11-tests-flake-board (#20208): Parent-Verzeichnis ~/tmp garantiert
+// anlegen (frischer Container/CI: ~ existiert, ~/tmp nicht -> ENOENT beim
+// mkdtemp, bevor der Test ueberhaupt laeuft).
+mkdirSync(`${homedir()}/tmp`, { recursive: true });
 const OUT_DIR = mkdtempSync(`${homedir()}/tmp/m11-sim-parity-guard-`);
 const OUT_JSON = `${OUT_DIR}/guard-test.json`;
 const DUMP_DIR = `${OUT_DIR}/guard-dump`;
@@ -91,42 +95,49 @@ describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Se
         `--dump=${DUMP_DIR}`,
       ], { timeout: 300_000 });
 
-      const v = JSON.parse(readFileSync(OUT_JSON, "utf8")) as Verdict;
-      expect(v.deterministic).toBe(true);
-      expect(v.seeds).toEqual([101]);
-      expect(v.reps).toBe(2);
-      expect(v.limitSeconds).toBe(SECONDS);
-      expect(v.perSeed).toHaveLength(1);
-      expect(v.perSeed[0].deterministic).toBe(true);
-      expect(v.perSeed[0].diffs).toEqual([]);
-      // Beide Laeufe haben das volle Marken-Fenster erreicht.
-      expect(v.perSeed[0].marksPerRep).toEqual([SECONDS, SECONDS]);
+      // Lane m11-tests-flake-board (#20208): Cleanup jetzt im finally — vorher
+      // wurde nur bei bestandenen Assertions aufgeraeumt, ein FAIL liess das
+      // (je-Lauf einzigartige, aber dauerhaft liegende) Dump-Verzeichnis in
+      // ~/tmp zurueck. Debugging-Infos bleiben erhalten: das Parity-Skript
+      // gibt Divergenzen via stdio:inherit direkt im Test-Log aus, bevor hier
+      // aufgeraeumt wird. Assertions unveraendert scharf.
+      try {
+        const v = JSON.parse(readFileSync(OUT_JSON, "utf8")) as Verdict;
+        expect(v.deterministic).toBe(true);
+        expect(v.seeds).toEqual([101]);
+        expect(v.reps).toBe(2);
+        expect(v.limitSeconds).toBe(SECONDS);
+        expect(v.perSeed).toHaveLength(1);
+        expect(v.perSeed[0].deterministic).toBe(true);
+        expect(v.perSeed[0].diffs).toEqual([]);
+        // Beide Laeufe haben das volle Marken-Fenster erreicht.
+        expect(v.perSeed[0].marksPerRep).toEqual([SECONDS, SECONDS]);
 
-      // Harte Marken-Assertions: beide Rep-Dumps bitgleich.
-      const a = JSON.parse(readFileSync(`${DUMP_DIR}/m11-sim-parity-101-r0.json`, "utf8")) as RepDump;
-      const b = JSON.parse(readFileSync(`${DUMP_DIR}/m11-sim-parity-101-r1.json`, "utf8")) as RepDump;
-      expect(a.seed).toBe(101);
-      expect(b.seed).toBe(101);
-      expect(a.marks).toHaveLength(SECONDS);
-      expect(b.marks).toHaveLength(SECONDS);
-      expect(a.marks).toEqual(b.marks);
-      expect(a.events).toEqual(b.events);
-      // Marken sind wirklich sim-exakt gefuellt (nicht nur leer): fortlaufende
-      // Sekunde, Spawn-Zaehler monoton und am Laufende > 0, Spawn-Buckets als
-      // uid,x,y-Eintraege mit Rundung auf 2 Nachkommastellen.
-      let firstSpawns: string[] | null = null;
-      for (let i = 0; i < SECONDS; i++) {
-        expect(a.marks[i].s).toBe(i + 1);
-        expect(a.marks[i].calls).toBeGreaterThanOrEqual(i === 0 ? 0 : a.marks[i - 1].calls);
-        if (!firstSpawns && a.marks[i].spawns.length > 0) firstSpawns = a.marks[i].spawns;
+        // Harte Marken-Assertions: beide Rep-Dumps bitgleich.
+        const a = JSON.parse(readFileSync(`${DUMP_DIR}/m11-sim-parity-101-r0.json`, "utf8")) as RepDump;
+        const b = JSON.parse(readFileSync(`${DUMP_DIR}/m11-sim-parity-101-r1.json`, "utf8")) as RepDump;
+        expect(a.seed).toBe(101);
+        expect(b.seed).toBe(101);
+        expect(a.marks).toHaveLength(SECONDS);
+        expect(b.marks).toHaveLength(SECONDS);
+        expect(a.marks).toEqual(b.marks);
+        expect(a.events).toEqual(b.events);
+        // Marken sind wirklich sim-exakt gefuellt (nicht nur leer): fortlaufende
+        // Sekunde, Spawn-Zaehler monoton und am Laufende > 0, Spawn-Buckets als
+        // uid,x,y-Eintraege mit Rundung auf 2 Nachkommastellen.
+        let firstSpawns: string[] | null = null;
+        for (let i = 0; i < SECONDS; i++) {
+          expect(a.marks[i].s).toBe(i + 1);
+          expect(a.marks[i].calls).toBeGreaterThanOrEqual(i === 0 ? 0 : a.marks[i - 1].calls);
+          if (!firstSpawns && a.marks[i].spawns.length > 0) firstSpawns = a.marks[i].spawns;
+        }
+        expect(a.marks[SECONDS - 1].calls).toBeGreaterThan(0);
+        expect(firstSpawns).not.toBeNull();
+        expect(firstSpawns![0]).toMatch(/^\d+,-?\d+,-?\d+$/);
+
+      } finally {
+        rmSync(OUT_DIR, { recursive: true, force: true });
       }
-      expect(a.marks[SECONDS - 1].calls).toBeGreaterThan(0);
-      expect(firstSpawns).not.toBeNull();
-      expect(firstSpawns![0]).toMatch(/^\d+,-?\d+,-?\d+$/);
-
-      // Erst nach ALLEN Assertions aufräumen — bei einem FAIL bleibt der Dump
-      // zur Analyse liegen (Pfad steht in OUT_DIR oben).
-      rmSync(OUT_DIR, { recursive: true, force: true });
     },
   );
 });
