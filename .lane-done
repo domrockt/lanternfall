@@ -1,0 +1,21 @@
+# Lane m11-render3d-dof — abgeschlossen (2026-11-29)
+
+Tiefenunschärfe (DoF) im HD-2D-Post-Pass (`src/render3d/post.ts`) umgesetzt — übernommene
+Aufgabe aus m11-world-ground-mood K3 „Offen (bewusst)“ (Dom 20:50Z/21:50Z, proto-device-r2 FIX 3).
+
+- K1 (#16331, f6b0cec5): Echter DoF-Pass — Szene-RT → Blur H/V in RT-Paar auf halber Höhe
+  (LINEAR), Composite-Mix nur am oberen/unteren Bildrand (`smoothstep(0.24,0.46)`, Fokus 0.5),
+  Stärke 0.8 (Diorama-Look, klein und lesbar). Schalter `?dof=0|1` + `setDofEnabled()` (§10-Stufen).
+  HUD (DOM) läuft nicht durch den Post-Pass. Claim eingehalten: nur post.ts, main.ts unberührt.
+- K2 (#16332, 59975323): Vorher/Nachher nativ 2560×1600 (Übersicht + Nahaufnahme Spieler/Requisiten,
+  3× nearest Crop) in `shots/abnahme/m11-render3d-dof-*` + `~/games/.evidence/m11-render3d-dof/`.
+  Offizielle iGPU-Messung im SELBEN flock-Lauf (`dof-perf.json`): Renderer
+  `Mesa Intel(R) Graphics (RPL-S)`, 59.9 FPS vorher=nachher (Vsync-Kappe), p95 16.7→16.8 ms,
+  DoF kostet +2 DC / +4 Tris (18→20 / 17 440→17 444, Tris ≤ ~25k eingehalten), 0 JS-Fehler.
+- K3 (#16333): art-director **PASS Note 4,5** — DoF sichtbar, Kern scharf, weicher Verlauf ohne
+  Artefakte/Blockmuster, Rand-Silhouetten lesbar. Optional: unterer Smoothstep-Start 0.24→0.20.
+- K4 (#16334, d9c10415): Doku `docs/lanes/m11-render3d-dof.md`, Kontrolleure commit-gate PASS,
+  perf-check PASS, art-director PASS.
+
+Offen für Nachfolge-Karten: symmetrischer unterer Blur-Band (optional), Anbindung `setDofEnabled()`
+an §10-Qualitätsstufen, `?dof`-Schalter in Verify-/Device-Skripte bei der ?r=three-Anbindung.
