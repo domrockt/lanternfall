@@ -91,22 +91,29 @@ function oldOtherMask(u: number, v: number, form: number, variant: number): numb
     const core = Math.max(0, 1 - d) ** 2;
     return spoke + core * 0.22;
   }
-  // cloudIce (form 4): Lappen + Glow, Cap 1.15
-  const lobe = (cx: number, cy: number, br: number, amp: number): number => {
-    const bd = Math.hypot(u - cx, v - cy);
-    const solid = 1 - sstep(0.7 * br, br, bd);
-    const coreB = 1 - sstep(0, 0.45 * br, bd);
-    const rim = sstep(0.62 * br, 0.78 * br, bd) * (1 - sstep(0.8 * br, 0.95 * br, bd));
+  // Kristall-Facetten (form 4, Stand main nach m11-render3d-fx-kern-sat K3):
+  // Rebase-Konfliktlösung — die Pin-Referenz folgt der von main abgenommenen
+  // crystalShard-Formel (Spiegel fx.ts), damit Pin 4 weiterhin beweist, dass
+  // der Kanten-Fix NUR Form 5 berührt.
+  const shard = (cx: number, cy: number, br: number, amp: number, rot: number): number => {
+    const qx0 = u - cx, qy0 = v - cy;
+    const ca = Math.cos(rot), sa = Math.sin(rot);
+    const qx = ca * qx0 - sa * qy0;
+    const qy = sa * qx0 + ca * qy0;
+    const bd = Math.abs(qx) / (br * 1.4) + Math.abs(qy) / (br * 0.45); // Eisnadel-Diamant
+    const solid = 1 - sstep(0.7, 1.0, bd);
+    const coreB = 1 - sstep(0, 0.45, bd);
+    const rim = sstep(0.62, 0.78, bd) * (1 - sstep(0.8, 0.95, bd));
     return Math.max(0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
   };
   const m =
-    lobe(-0.38, -0.22, 0.4, 1.0) +
-    lobe(0.32, -0.3, 0.36, 0.85) +
-    lobe(0.44, 0.24, 0.4, 1.25) +
-    lobe(-0.2, 0.38, 0.34, 0.8) +
-    lobe(0.02, 0.02, 0.3, 0.9);
+    shard(-0.38, -0.22, 0.46, 1.05, -0.5) +
+    shard(0.32, -0.3, 0.42, 0.9, 0.9) +
+    shard(0.44, 0.24, 0.46, 1.3, 0.2) + // akzentuierter Splitter
+    shard(-0.2, 0.38, 0.4, 0.85, -1.1) +
+    shard(0.02, 0.02, 0.36, 0.95, 0.7);
   const glow = Math.max(0, 1 - d) ** 2;
-  return Math.min(1.15, m * 0.55 + glow * 0.1);
+  return Math.min(1.15, m * 0.55 + glow * 0.08);
 }
 
 describe("render3d-billboard-kanten: Form-5-Wisp Kanten-Falloff", () => {
