@@ -30220,7 +30220,7 @@
       "id": 19187,
       "title": "m11-render3d-billboard-fern-lesbar K1: Probe + Baseline (Vorher-Weit-Shots + Gegner-Zählung)",
       "description": "AK: scripts/m11-billboard-fern-probe.mjs liefert Weit-Shots uebersicht/ufer (1280x720 nativ) + Probe-JSON mit gezählter Zahl erkennbarer Gegner je Shot; WebGL-Renderer-String Mesa Intel RPL-S (SwiftShader ungültig) + 0 JS-Fehler im JSON. Vorher-Shots + Zählung committet.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T10:00:34Z",
@@ -30236,16 +30236,21 @@
           "at": "2026-11-29T10:25:26Z",
           "by": "build",
           "text": "review → review: K1 erledigt (a27749d4): Probe + Vorher-Baseline — uebersicht 26 alive/26 onScreen/20 recognizable (5–12 px); ufer 0 im Frustum (Framing-Befund). RPL-S + 0 JS-Fehler. Beleg: fern-probe-before.json."
+        },
+        {
+          "at": "2026-11-29T10:28:35Z",
+          "by": "build",
+          "text": "review → done: done: Reviewer PASS (Nits behoben in e7654d3e), Commit-Gate PASS (Board-Notiz-Commit ac0b16f5). K1: Probe + Vorher-Baseline a27749d4."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:25:26Z"
+      "updated": "2026-11-29T10:28:35Z"
     },
     {
       "id": 19188,
       "title": "m11-render3d-billboard-fern-lesbar K2: min-Screen-Größe an Kameradistanz koppeln (billboards.ts)",
       "description": "AK: In src/render3d/billboards.ts ist die Billboard-Größe so gekoppelt, dass Gegner auch in Weit-Shots >= ~2-3 px projizierte Höhe haben; Nahband unverändert (kontakt: >= 3 Gegnertypen lesbar bleibt Pin). Basis: minsize-Logik m11-render3d-bone-minsize (erweitern, nicht neu bauen). tsc rc=0.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T10:18:55Z",
@@ -30261,16 +30266,21 @@
           "at": "2026-11-29T10:25:26Z",
           "by": "build",
           "text": "review → review: K2 erledigt (b65d935c): billboardMinScreenFactor (rein) + Kopplung in BillboardLayer.update, Nahband bitgleich, tsc/build rc=0."
+        },
+        {
+          "at": "2026-11-29T10:28:35Z",
+          "by": "build",
+          "text": "review → done: done: Reviewer PASS (2 Nits behoben: Kommentar-Drift Distanz-Näherung, e7654d3e), Commit-Gate PASS. K2: billboardMinScreenFactor + Kopplung b65d935c."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:25:26Z"
+      "updated": "2026-11-29T10:28:35Z"
     },
     {
       "id": 19189,
       "title": "m11-render3d-billboard-fern-lesbar K3: Tests + Nachweise (>= 10 erkennbare Gegner)",
       "description": "AK: tests/render3d-billboard-fern.test.ts pinnt min-size je Distanzband (rein Funktion); Nachher-Weit-Shots mit >= 10 erkennbaren Gegnern laut Probe-Zählung (Renderer-String + 0 JS-Fehler im Beleg-JSON).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T10:23:06Z",
@@ -30281,25 +30291,35 @@
           "at": "2026-11-29T10:25:26Z",
           "by": "build",
           "text": "review → review: K3 erledigt (fb1c3ec1): 13/13 Tests + After-Shots — uebersicht 19 recognizable (AK >= 10 ✓); ufer 0/0 (Framing). RPL-S + 0 JS-Fehler."
+        },
+        {
+          "at": "2026-11-29T10:28:35Z",
+          "by": "build",
+          "text": "review → done: done: Reviewer PASS (Test-Pins nachgerechnet, 13/13), Commit-Gate PASS. K3: Tests + After-Shots fb1c3ec1 (uebersicht 19 recognizable, AK >= 10 ✓; ufer Framing-Befund)."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:25:26Z"
+      "updated": "2026-11-29T10:28:35Z"
     },
     {
       "id": 19190,
       "title": "m11-render3d-billboard-fern-lesbar K4: Doku + .lane-done (p95 Frame-Zeit Vorher/Nachher)",
       "description": "AK: docs/lanes/m11-render3d-billboard-fern-lesbar.md dokumentiert p95 JS-Frame-Zeit Vorher/Nachher auf iGPU (keine Verschlechter > 5 % ohne Begründung), Instanzzahl/Budget unverändert (1024), Belegpfade; .lane-done committet.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T10:25:26Z",
           "by": "build",
           "text": "todo → review: K4 erledigt (14bca4c7): Lane-Doku + .lane-done; p95 1.2→1.1 ms (keine Verschlechter), Budget/Instanzen unverändert (1024), Full-Suite 3594/3595 (1 pre-existing main-FAIL: toad-Dreiecksbudget)."
+        },
+        {
+          "at": "2026-11-29T10:28:35Z",
+          "by": "build",
+          "text": "review → done: done: Reviewer PASS (Doku-Zahlen 1:1 mit Evidence-JSONs abgeglichen), Commit-Gate PASS (Board-Commit ac0b16f5). K4: Lane-Doku + .lane-done 14bca4c7. Lane abgeschlossen."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:25:26Z"
+      "updated": "2026-11-29T10:28:35Z"
     }
   ]
 }
