@@ -64,11 +64,12 @@ describe("Atlas-SSOT (billboards.ts/sprites.ts-Vertrag)", () => {
   });
 });
 
-describe("Sim-Sicht-Vertrag: view.type = defIndex (K2-Fix-Pin, Vorher ROT)", () => {
+describe("Sim-Sicht-Vertrag: view.type = defIndex (K2-Fix gelandet, NACHHER GRÜN)", () => {
   // Vorher-Rot ist der belegte Bug (Probe-JSON + test-vorher-rot.log): der
-  // Pin EXPECTET den Vertragsbruch. Mit dem K2-Fix in simSource.ts (fremd,
-  // requests.md) die Umstellung auf positive Pins (toBe) wie im Doc-Kommentar.
-  it("VORHER (bis K2): view.type weicht vom defIndex ab — Vertragsbruch gepinnt", () => {
+  // Pin ERWARTETE den Vertragsbruch. Der K2-Fix ist mit m11-sim-humanoid-spawn
+  // gelandet (defIndex-Passthrough in simSource.ts) → Umstellung auf positive
+  // Pins (toBe) wie im Doc-Kommentar versprochen.
+  it("NACHHER (seit K2): view.type spiegelt den defIndex unverändert", () => {
     const assertDefIndexContract = (): void => {
       const src = createSimBindSource();
       playSeconds(src, 90);
@@ -88,9 +89,7 @@ describe("Sim-Sicht-Vertrag: view.type = defIndex (K2-Fix-Pin, Vorher ROT)", () 
       // waren (Probe-Vorher: alle 1024 Instanzen Block 3).
       expect(Math.max(...aliveTypes)).toBeGreaterThanOrEqual(3);
     };
-    // Vorher-Stand: der Vertrag ist verletzt → die Z.81-Assertion wirft
-    // "expected <type> to be <defIndex>". Geschärft (Reviewer 2026-11-29):
-    // nur dieser AssertionError zählt als Vorher-Rot, kein beliebiger Crash.
-    expect(assertDefIndexContract).toThrowError(/expected .* to be/);
+    // K2-Fix gelandet: der Vertrag hält → direkter Aufruf (kein erwarteter Throw).
+    expect(() => assertDefIndexContract()).not.toThrow();
   });
 });

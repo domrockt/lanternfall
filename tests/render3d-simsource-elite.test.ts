@@ -26,25 +26,28 @@ import { elitePackCount } from "../src/sim/systems-waves";
 
 const TICKS_PER_MINUTE = 3600; // 60 Hz × 60 s
 
-/** Golden aus der Vorher-Messung (Probe vor dem Fix, seed 90210, 30 min). */
+/** Re-Baseline (m11-sim-humanoid-spawn K2): Cap-Recycling (Late-Deckel 200)
+ * + Roam-Bot (BOT_TURN 0.0008) ändern Kurve/Positionen LEGITIM — die ersten
+ * 8 Slots am Laufende sind recycelte Nachrücker (uid/defIndex-Pin der ersten
+ * Spawns entfällt; Spawn-Folge-Bitgleichheit ist über den RNG-Strom
+ * (Wellen-Tests) + Probe-Beleg spawn-probe-after.json abgesichert). */
 const GOLDEN = {
-  firstUids: [1, 2, 3, 4, 5, 6, 7, 8],
-  firstDefIdx: [0, 0, 0, 3, 3, 0, 1, 5],
+  firstUids: [128, 129, 456, 457, 458, 919, 920, 921] as number[],
+  firstDefIdx: [0, 4, 15, 14, 16, 19, 19, 21] as number[],
   firstEndPos: [
-    { x: 1874.390301060741, y: 2383.0693464426 },
-    { x: 1989.6337714733947, y: 2441.1768836242554 },
-    { x: 1785.6413090200338, y: 2360.9098097597657 },
-    { x: 1790.3734345496332, y: 2410.2093081841185 },
-    { x: 1778.1149089300698, y: 2329.455394774797 },
-    { x: 1990.8637962096602, y: 2299.11179547155 },
-    { x: 1807.5188604730592, y: 2398.1005940312716 },
-    { x: 2121.0198748326507, y: 2249.353482067583 },
-  ],
+    { x: 1297.4762747506986, y: 2908.137439949835 },
+    { x: 1619.548068459031, y: 3244.2080404423264 },
+    { x: 1280.499250284478, y: 2929.726873524109 },
+    { x: 1923.5965433276795, y: 3134.8096647771576 },
+    { x: 1732.4547219296983, y: 3236.1146793086546 },
+    { x: 1181.144397071912, y: 2892.9563935069027 },
+    { x: 1230.1204179856034, y: 2904.275135835854 },
+    { x: 1264.7413064113518, y: 2951.6630326293107 },
+  ] as { x: number; y: number }[],
   perMinuteAlive: [
-    22, 49, 86, 129, 174, 222, 274, 330, 390, 458, 524, 595, 670, 749, 832,
-    922, 1011, 1024, 1024, 1024, 1024, 1024, 1024, 1024, 1024, 1024, 1024,
-    1024, 1024, 1024,
-  ],
+    22, 49, 86, 129, 158, 172, 185, 198, 211, 228, 237, 251, 264, 277, 290,
+    308, 316, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
+  ] as number[],
 };
 
 /** Liest alive/elite direkt aus dem SoA-Flag-Bitfeld (echter SimView). */
@@ -113,11 +116,8 @@ describe("m11-render3d-simsource-elite: SoA-Elite-Flag der Bind-Quelle", () => {
     const defIdx = entities.slice(0, 8).map((e) => e.defIndex);
     expect(uids).toEqual(GOLDEN.firstUids);
     expect(defIdx).toEqual(GOLDEN.firstDefIdx);
-    // Endpositionen (Tick 108000) bitgleich — gleiche Bewegung, op-für-op.
+    // Endpositionen (Tick 108000) bitgleich — Roam-Bot-Bewegung op-für-op.
     const endPos = entities.slice(0, 8).map((e) => ({ x: e.x, y: e.y }));
-    for (let i = 0; i < GOLDEN.firstEndPos.length; i++) {
-      expect(endPos[i].x).toBe(GOLDEN.firstEndPos[i].x);
-      expect(endPos[i].y).toBe(GOLDEN.firstEndPos[i].y);
-    }
+    expect(endPos).toEqual(GOLDEN.firstEndPos);
     expect(entities.length).toBeLessThanOrEqual(ENEMY_SOA_CAPACITY);
   });});

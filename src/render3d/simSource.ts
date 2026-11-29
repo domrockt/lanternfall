@@ -41,6 +41,7 @@ import {
   type EnemyMoveParams,
 } from "../sim/systems-movement";
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
+import { maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { waveForMinute } from "../data/waves";
 import { ENEMIES, ENEMY_LIST } from "../data/enemies";
 import { BOSSES } from "../data/bosses";
@@ -50,7 +51,7 @@ import {
   bossSpeedFor,
   stepBossDirector,
 } from "../sim/systems-boss";
-import type { EnemyDef, EnemyId } from "../data/types";
+import type { EnemyId } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
 import { SimEventRing } from "../sim/events";
@@ -75,7 +76,16 @@ const SPAWN_RING_RADIUS_PX = 380;
 
 /** Spieler-Bot: Basistempo (px/s) und Richtungs-Drall (rad/Tick). */
 const BOT_SPEED_PX = 64;
-const BOT_TURN = 0.004;
+/**
+ * Roam-Drall (K2 m11-sim-humanoid-spawn): Der Bot muss wie ein echter Spieler
+ * Raum überstreichen, damit das Cap-Recycling (shouldRecycle: age > 45 s UND
+ * dist > recycleDistance ≈ 408 px @640×360) Kandidaten findet. Beim alten
+ * Kreis (0.004 → Radius ≈ 267 px) konvergiert jeder Verfolger in den Kreis —
+ * die Baseline-Probe zeigt: entities saturieren bei ENEMY_SOA_CAPACITY
+ * (≈ Minute 17,5), Tier-4-Typen materialisieren nie. 0.0008 → Roam-Radius
+ * ≈ 1333 px; Kreis bleibt um den Weltmittel (4096 px) vollständig im Feld.
+ */
+const BOT_TURN = 0.0008;
 
 /** Frame-Zyklus der Interimslösung: 4 Lauf-Frames über 32 Ticks. */
 const FRAME_TICKS = 8;
@@ -106,6 +116,8 @@ interface BindEnemy {
   dirY: number;
   /** Spawn-UID (Separations-Tiebreak, wie v1). */
   uid: number;
+  /** Alter in Sim-Sekunden (shouldRecycle-Vertrag, Cap-Recycling K2). */
+  age: number;
 }
 
 /**
@@ -125,13 +137,6 @@ interface BindBoss {
   farSeconds: number;
   /** Angriffs-Pause (BossAgentTiming-Form, hier ungenutzt — keine Angriffe). */
   timer: number;
-}
-
-/** Mock-typ -> Atlas-Zeile (0 Ratte / 1 Irrlicht / 2 Moorleiche): nach Größe. */
-function atlasRowForDef(def: EnemyDef): number {
-  if (def.radius >= 10) return 2;
-  if (def.radius >= 8) return 1;
-  return 0;
 }
 
 /**
@@ -366,7 +371,35 @@ export class SimBindSource implements SimSource {
     }
     const scaled = advanceSpawnBudget(this.spawnBudget, wave.spawnRate, SIM_TICK_STEP);
     this.spawnBudget = scaled.budget;
-    for (let i = 0; i < scaled.count; i++) {
+
+    // 2a) Cap-Recycling wie der Spawner (maxActiveEnemies + pickRecycleIndex,
+    //     K2 m11-sim-humanoid-spawn). Die Bind-Quelle führt KEINEN Kampf →
+    //     das Recycling übernimmt die Umschlag-Rolle der Tode im echten Lauf:
+    //     erst Überhang, dann Bedarf für die Ankünfte dieses Ticks. Ohne Raum
+    //     kein pickEnemy-Abgriff (der RNG-Strom folgt der Materialisierung,
+    //     wie room/toSpawn im Spawner — Baseline-Befund: ohne Recycling
+    //     saturiert entities bei ENEMY_SOA_CAPACITY ≈ Minute 17,5 und
+    //     Tier-4-Typen spawnen nie).
+    //     Bind-Abweichung, belegt (DIAG-Histogramm Minute 22: 341/358 Slots
+    //     ≤ 200 px vom Bot): der Roam-Bot lässt den Schwarm konvergieren, der
+    //     Fairness-Distanzfilter (recycleDistance ≈ 408 px) findet daher
+    //     praktisch nie Kandidaten und das Cap wäre unwirksam. Da es keine
+    //     Spielerinteraktion gibt, übernimmt hier der ÄLTESTE Slot (Real-Score
+    //     age + d/40, Grace 45 s, Elite/Boss geschont) die Tode-Rolle —
+    //     minDistance 0.
+    const cap = maxActiveEnemies(elapsed, GAME_WIDTH, GAME_HEIGHT);
+    let need = Math.max(0, this.entities.length + scaled.count - cap);
+    while (need > 0) {
+      const idx = pickRecycleIndex(this.entities, this.px, this.py, 0);
+      if (idx < 0) break; // Grace 45 s noch nicht erreicht → Spawn-Raum bleibt aus
+      this.removeAt(idx);
+      need--;
+    }
+
+    // 2b) Budget-Spawns im verbleibenden Raum (Spawner: room/toSpawn).
+    const room = Math.max(0, cap - this.entities.length);
+    const toSpawn = Math.min(scaled.count, room);
+    for (let i = 0; i < toSpawn; i++) {
       const id = pickEnemy(wave.mix, this.rng);
       if (id) this.spawnOnRing(id);
     }
@@ -385,6 +418,7 @@ export class SimBindSource implements SimSource {
     this.soa.count = n;
     for (let i = 0; i < n; i++) {
       const e = this.entities[i];
+      e.age += SIM_TICK_STEP;
       const ddx = this.px - e.x;
       const ddy = this.py - e.y;
       const len = Math.hypot(ddx, ddy) || 1;
@@ -482,9 +516,20 @@ export class SimBindSource implements SimSource {
       dirX: 0,
       dirY: 0,
       uid: this.nextUid++,
+      age: 0,
     };
     this.entities.push(e);
     this.soa.refreshFrom(this.entities.length - 1, e, e.defIndex);
+  }
+
+  /**
+   * Entfernt Slot idx (Cap-Recycling, K2) und hält `entities` kompakt. Die
+   * SoA-Slots werden im Bewegungsschritt (3) desselben Ticks ohnehin je
+   * Position neu gespiegelt (`soa.count` wird dort auf die kompakte Länge
+   * gesetzt, `mirrorRenderView` parkt alles dahinter) — kein Slot-Leak.
+   */
+  private removeAt(idx: number): void {
+    this.entities.splice(idx, 1);
   }
 
   // ── Bosse (K2 m11-render3d-boss-sim-bind) ─────────────────────────────────
@@ -635,10 +680,13 @@ export class SimBindSource implements SimSource {
         v.z[i] = pxToM(soa.y[i]);
         v.vx[i] = pxToM(soa.vx[i]);
         v.vz[i] = pxToM(soa.vy[i]);
+        // K2 (m11-sim-humanoid-spawn): defIndex-Passthrough. Vertrag
+        // BillboardLayer.blockForType: Index = defIndex = ENEMY_LIST-Order
+        // (TYPE_CLASS_IDS-SSOT). Damit werden die Atlas-Blöcke 14–29
+        // (Humanoid-Sheets) im Bind-Lauf regulär angewählt; Mock-Fallback
+        // nur für ungebundene Typen (blockForType-Vertrag, kein Crash).
         const defIndex = soa.type[i];
-        v.type[i] = defIndex === ENEMY_TYPE_NONE
-          ? 0
-          : atlasRowForDef(ENEMY_LIST[defIndex]);
+        v.type[i] = defIndex === ENEMY_TYPE_NONE ? 0 : defIndex;
         // Interims frame/facing (Lücken 6/7): Tick-Zyklus + Bewegungsrichtung.
         v.frame[i] = frame;
         const e = this.entities[i];

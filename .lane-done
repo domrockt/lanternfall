@@ -1,0 +1,42 @@
+# Lane m11-sim-humanoid-spawn — abgeschlossen (2026-11-29)
+
+Humanoid-Typen (defIndex 4–29) spawnen und rendern im 3D-Bind-Lauf aus ihren
+Atlas-Blöcken. Karten #18546–#18549, Commits c8fe0c61, acdd5383, 3912c06e,
+bd76d1db, 4e2347db, eee66949.
+
+**Ursache (gemessen, scripts/m11-sim-humanoid-probe.mjs, Baseline 30 Sim-Minuten
+Seed 90210):**
+1. Kein Cap-Recycling in der Bind-Quelle → entities saturiert bei
+   ENEMY_SOA_CAPACITY 1024 (≈ Minute 17,5), Tier-4-Humanoide (defIndex 24–29)
+   materialisieren nie (alive=0).
+2. mirrorRenderView schrieb atlasRowForDef (0/1/2) statt defIndex in view.type →
+   Atlas-Blocks 14–29 (Humanoid-Sheets) wurden im Bind-Lauf nie angewählt.
+
+**Fix (src/render3d/simSource.ts, unclaimt — Anfrage in .dispatch/requests.md):**
+defIndex-Passthrough; Cap-Recycling maxActiveEnemies + pickRecycleIndex
+(minDistance 0, belegte Bind-Abweichung: Schwarm konvergiert am Bot, 341/358
+≤ 200 px; Recycle übernimmt die Tode-Rolle, Grace 45 s, Elite/Boss geschont);
+Roam-Bot BOT_TURN 0.004 → 0.0008 (Radius 267 → 1333 px).
+
+**Messwerte:**
+- K1: alle 26 Humanoid-defIndex 4–29 mit ≥ 1 materialisiertem Real-Spawn
+  (Tabelle in docs/lanes/m11-sim-humanoid-spawn.md); After: alive_end 200
+  (Late-Cap), typeHist enthält defIndex 4–28 (Baseline: 0 Tier-4, typeHist
+  {0:637,1:302,2:85}).
+- K2: Kontakt-Shot im echten main.ts-Render (dist, ?sim=bind, Minute 7):
+  rendererValid, Mesa Intel(R) Graphics (RPL-S), 0 JS-Fehler, 5 Humanoid-
+  Sheet-Blocks lebend (14,18,19,20,21); shots/abnahme/m11-sim-humanoid-contact-1280x720.png.
+- K3: tsc rc=0, build rc=0, Test-Suite 3491/3493 (2 Fails dokumentiert:
+  dist-assets = Branch-Vorher, main-Fix 42841468 kommt per Merge; sim-parity =
+  bekannter Last-Flake, Isolation grün). Neuer Test sim-humanoid-spawn.test.ts
+  4/4; render3d-sim-bind 13/13 ohne Pin-Änderung; render3d-simsource-elite
+  Re-Baseline 3/3 (begründet).
+
+**Belege:** ~/games/.evidence/m11-sim-humanoid-spawn/ (spawn-probe-baseline.json,
+spawn-probe-after.json, Kontakt-Shot).
+
+**Offene Punkte an Folgelanes:** mesh.count=1024 im Bind-Lauf (geparkte
+Instanzen mitgezeichnet — Claim billboard-atlas/perf-check); Probe-Szene-
+Anomalie (Shader-Billboards unsichtbar in eigener Minimalszene, Rot-A/B belegt
+korrekte Geometrie — Beobachtung an scene-abnahme); Ruinen-GLB-404s im
+Worktree-distr (main gefixt, 42841468).
