@@ -103,8 +103,9 @@ describe("fx-shapes: Mehr-Quad-Struktur je Signatur (K2)", () => {
     // Ketten-/Pendel-Silhouette: flail UND wrath_pendulum tragen Ring-Glieder.
     expect(formOf("flail")).toContain(WEAPON_VFX_FORM.ring);
     expect(formOf("wrath_pendulum")).toContain(WEAPON_VFX_FORM.ring);
-    // Schwebender Geist-Wisp: soul_beacon Haupt + Wisp-Echo.
-    expect(formOf("soul_beacon")).toEqual([WEAPON_VFX_FORM.wisp, WEAPON_VFX_FORM.wisp]);
+    // Schwebender Geist-Wisp: soul_beacon trägt Kern + Umkreis-Wispen.
+    expect(formOf("soul_beacon").every((f) => f === WEAPON_VFX_FORM.wisp)).toBe(true);
+    expect(formOf("soul_beacon").length).toBeGreaterThanOrEqual(3);
     // Laternen-Ring + Glut-Funken + Eiskristalle als Shot-Satelliten.
     expect(formOf("lantern")).toContain(WEAPON_VFX_FORM.ring);
     expect(formOf("ember")).toContain(WEAPON_VFX_FORM.splitter);

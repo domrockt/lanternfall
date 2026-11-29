@@ -295,16 +295,22 @@ window.__fxshapes = {
     return [id, { core: p.core, r: +p.r.toFixed(3), g: +p.g.toFixed(3), b: +p.b.toFixed(3), planChroma: +(Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b)).toFixed(4), size: +p.size.toFixed(2), ttl: p.ttl, intensity: p.intensity, height: p.height, evolution: p.evolution, shape: p.shape, form: p.form ?? null, variant: p.variant ?? null }];
   })),
   capture: () => canvas.toDataURL("image/png"),
-  /** Ein Effekt allein: auf Verlöschen warten, spawnen, n Frames, Capture-URL. */
+  /** Ein Effekt allein: auf Verlöschen warten, spawnen, n Frames, Capture-URL.
+   * Re-Baseline-Konvention (K5, Probe-Edit 2): die Baseline wird VOR dem
+   * Spawn frisch je Effekt aufgenommen — Szenen-Anim (Lantern-Flackern, Wasser)
+   * zwischen Baseline und Effekt-Capture läuft nur noch über die kurze
+   * Capture-Wartezeit statt über Warteschleifen (Vorher-Messung war dadurch
+   * zum Neutralton kontaminiert). */
   async stillFor(id, frames) {
     let guard = 0;
     while (fx.metrics.liveQuads > 0 && guard++ < 400) await new Promise((r) => setTimeout(r, 16));
     const plan = weaponVfxPlan(id);
+    const baseline = canvas.toDataURL("image/png");
     // 3.0 m seitlich des Helden (bewährte Position der Vorgänger-Lanes):
     // außerhalb des warmen Laternen-Pools.
     fx.spawnWeaponFx(plan, heroX + 3.0, heroZ + 1.8, 7);
     for (let i = 0; i < frames; i++) await new Promise((r) => requestAnimationFrame(() => r()));
-    return { url: canvas.toDataURL("image/png"), quads: fx.metrics.liveQuads };
+    return { url: canvas.toDataURL("image/png"), quads: fx.metrics.liveQuads, baseline };
   },
   coreStats,
   shapeStats,
@@ -386,21 +392,27 @@ try {
   // Baseline-Standbild (ohne Effekte) für die Diff-Messung.
   const baselineUrl = await page.evaluate(() => window.__fxshapes.capture());
 
-  // Je Signatur ein Standbild + Kern-Farbe + Formmetrik (feste Position, fixe Frames).
+  // Je Signatur ein Standbild + Kern-Farbe + Formmetrik (feste Position,
+  // Capture-Frames je Art: Shots kurze TTL → 2 Frames, Evos 6 — wie die
+  // Vorgänger-Lane; Re-Baseline je Effekt gegen Szenen-Anim-Kontamination).
   const ids = Object.keys(result.plans);
   const stills = {};
   for (const id of ids) {
     const plan = result.plans[id];
-    const { url, quads } = await page.evaluate((i) => window.__fxshapes.stillFor(i, 6), id);
+    const { url, quads, baseline } = await page.evaluate(
+      ([i, frames]) => window.__fxshapes.stillFor(i, frames),
+      [id, plan.evolution ? 6 : 1], // Shots: 1 Frame — TTL 0.14 s ist bei 2 Frames teils schon abgelaufen (thorn-Befund K5)
+    );
     stills[id] = url;
     saveDataUrl(url, join(OUT, `still-${id}.png`));
+    saveDataUrl(baseline, join(OUT, `baseline-${id}.png`));
     const core = await page.evaluate(
       async ([b, w, x, z, s, h]) => window.__fxshapes.coreStats(b, w, x, z, s, h),
-      [baselineUrl, url, hero.x + 3.0, hero.z + 1.8, plan.size, plan.height],
+      [baseline, url, hero.x + 3.0, hero.z + 1.8, plan.size, plan.height],
     );
     const shape = await page.evaluate(
       async ([b, w, x, z, s, h]) => window.__fxshapes.shapeStats(b, w, x, z, s, h),
-      [baselineUrl, url, hero.x + 3.0, hero.z + 1.8, plan.size, plan.height],
+      [baseline, url, hero.x + 3.0, hero.z + 1.8, plan.size, plan.height],
     );
     result.effects[id] = { ...core, ...shape, quadCount: quads, evolution: plan.evolution, form: plan.form, variant: plan.variant };
 

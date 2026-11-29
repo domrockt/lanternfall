@@ -35730,10 +35730,15 @@
           "at": "2026-11-29T16:08:29Z",
           "by": "build",
           "text": "done → review: review: Commit b8b1fa7b (Probe + Baseline-JSON), Renderer Mesa Intel RPL-S belegt."
+        },
+        {
+          "at": "2026-11-29T16:22:28Z",
+          "by": "build",
+          "text": "Supervisor-Steer 16:20Z bestaetigt: kein Edit-Loop — Mix-Tabelle war 1 absichtlicher Revert nach Fund des toEqual-Pins (tests/render3d-weapon-fx-zielbild: WEAPON_VFX_CORE_MIX exakt gepinnt, frost mixCore 11/t 0.4, soul_beacon 9/0.75, keine eternal_winter-Mischung). Plan-seitige Kern-RGB-Aenderung ist damit durch Fremd-Pins blockiert (ausserdem Pin frost.r - storm.r > 0.1). Umsetzung des Kern-RGB-Pins gegen den PAL-Chroma-Deckel: FX_GLOW_CHROMA (fx.ts, K3) + geboostete Kern-Chroma-Pins im Test (frost 0.108 / eternal_winter 0.16 / soul_beacon 0.126 > 0.05); plan-seitiger PAL-Deckel als Restpunkt in der Lane-Doku. Neuer Test 12/12 gruen, keine 3-Iterationen-Grenze beruehrt."
         }
       ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:08:29Z"
+      "updated": "2026-11-29T16:22:28Z"
     },
     {
       "id": 21592,
@@ -35779,25 +35784,41 @@
       "id": 21594,
       "title": "m11-render3d-fx-shapes #4 Test render3d-fx-shapes.test.ts",
       "description": "tests/render3d-fx-shapes.test.ts: je Signatur >=2 Quads/Strukturmetrik ueber Schwelle, Kern-Chroma frost/eternal_winter/soul_beacon > 0.05, Near-White <= 4.16 %, Caps 64/12 unverändert, p95 Frame-Kosten <= 0.2 ms. Abnahme: Test gruen + render3d-evo-shape/weapon-fx-Nachbartests gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T16:19:06Z",
           "by": "build",
           "text": "todo → doing: Test tests/render3d-fx-shapes.test.ts: Struktur (>=2 Quads/12), geboostetes Kern-Chroma > 0.05, Near-White <= 4.16 %, Caps 64/12, p95 <= 0.2 ms."
+        },
+        {
+          "at": "2026-11-29T16:22:28Z",
+          "by": "build",
+          "text": "review: Commit 70636a50 — 12 Tests gruen (77/77 mit Nachbartests)."
+        },
+        {
+          "at": "2026-11-29T16:22:30Z",
+          "by": "build",
+          "text": "doing → review: review: Commit 70636a50 — 12 Tests gruen (77/77 mit Nachbartests)."
         }
       ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:19:06Z"
+      "updated": "2026-11-29T16:22:30Z"
     },
     {
       "id": 21595,
       "title": "m11-render3d-fx-shapes #5 Abnahme-Shots + Lane-Doku + .lane-done",
       "description": "12 Signaturen je 1 Spiel-/Nahaufnahme (shots/abnahme/m11-fx-shapes-*.png), Vergleich gegen 2D-Signaturen, Lane-Doku docs/lanes/m11-render3d-fx-shapes.md mit Vorher/Nachher-JSON und Restpunkten. Abnahme: art-director-Urteil >= 4/5, .lane-done gesetzt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:22:45Z",
+          "by": "build",
+          "text": "todo → doing: Abnahme-Shots 12 Signaturen, Lane-Doku mit Vorher/Nachher, art-director-Urteil, .lane-done."
+        }
+      ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:05:39Z"
+      "updated": "2026-11-29T16:22:45Z"
     }
   ]
 }

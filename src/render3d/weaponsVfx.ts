@@ -304,9 +304,12 @@ const SHOT_QUAD_SPECS: Readonly<Record<string, readonly WeaponVfxQuadSpec[]>> = 
     quadSpec(WEAPON_VFX_FORM.ring, 2, { dHeight: 0.05, sizeMul: 0.55, intensityMul: 0.45 }),
   ],
   flail: [
+    // Schwung-Silhouette (art-director R1 Muss): Flegelkopf-Ball am Ende
+    // einer diagonalen Kette aus zwei Ring-Gliedern über dem Aufschlag.
     quadSpec(WEAPON_VFX_FORM.radial, 0),
-    quadSpec(WEAPON_VFX_FORM.ring, 3, { dHeight: 0.32, dz: 0.06, sizeMul: 0.32, intensityMul: 0.55 }),
-    quadSpec(WEAPON_VFX_FORM.ring, 3, { dHeight: 0.58, dz: 0.12, sizeMul: 0.24, intensityMul: 0.4 }),
+    quadSpec(WEAPON_VFX_FORM.ring, 3, { dx: 0.25, dHeight: 0.35, sizeMul: 0.3, intensityMul: 0.55 }),
+    quadSpec(WEAPON_VFX_FORM.ring, 3, { dx: 0.5, dHeight: 0.7, sizeMul: 0.3, intensityMul: 0.55 }),
+    quadSpec(WEAPON_VFX_FORM.radial, 0, { dx: 0.75, dHeight: 1.0, sizeMul: 0.55, intensityMul: 0.8 }),
   ],
 };
 
@@ -326,10 +329,13 @@ function evoQuadSpecs(id: string): readonly WeaponVfxQuadSpec[] {
   const main = quadSpec(form, variant);
   switch (id) {
     case "phoenix":
+      // art-director R1 Muss: Vogel-Element im Burst — 2 Flügel-Wispen am
+      // Burst-Rand (ausfliegende Feuerwirbel) + Trafolger-Splitter.
       return [
         main,
-        quadSpec(WEAPON_VFX_FORM.splitter, 6, { dx: -0.4, dz: 0.2, dHeight: 0.3, sizeMul: 0.42, intensityMul: 0.5 }),
-        quadSpec(WEAPON_VFX_FORM.splitter, 6, { dx: 0.35, dz: -0.25, dHeight: 0.55, sizeMul: 0.3, intensityMul: 0.35 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, 6, { dx: -0.85, dz: 0.35, dHeight: 0.75, sizeMul: 0.28, intensityMul: 0.75 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, 6, { dx: 0.8, dz: -0.4, dHeight: 0.95, sizeMul: 0.24, intensityMul: 0.65 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 6, { dx: 0.35, dz: -0.25, dHeight: 0.3, sizeMul: 0.26, intensityMul: 0.4 }),
       ];
     case "wrath_pendulum":
       return [
@@ -346,10 +352,12 @@ function evoQuadSpecs(id: string): readonly WeaponVfxQuadSpec[] {
         quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.45, dz: -0.78, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
       ];
     case "thorn_storm":
+      // Wirbel + abgerissene Dorn-Splitter zwischen den Armen (art-director R1).
       return [
         main,
         quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.5, dz: 0.3, dHeight: 0.2, sizeMul: 0.45, intensityMul: 0.5 }),
         quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.5, dz: -0.3, dHeight: 0.35, sizeMul: 0.35, intensityMul: 0.4 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.15, dz: 0.55, dHeight: 0.5, sizeMul: 0.2, intensityMul: 0.45 }),
       ];
     case "thunder_seal":
       return [
@@ -358,9 +366,13 @@ function evoQuadSpecs(id: string): readonly WeaponVfxQuadSpec[] {
         quadSpec(WEAPON_VFX_FORM.beam, variant, { dx: 0.18, sizeMul: 0.6, intensityMul: 0.4 }),
       ];
     case "soul_beacon":
+      // art-director R1 Muss: Lesbarkeit — Kern-Wisp + 2 kleinere UMKEISende
+      // Seelen-Wispen (Dichte/Helligkeit statt Intensitäts-Pin zu berühren).
       return [
         main,
         quadSpec(WEAPON_VFX_FORM.wisp, variant, { dHeight: 0.45, dz: -0.1, sizeMul: 0.5, intensityMul: 0.5 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, variant, { dx: -0.42, dHeight: 0.2, dz: 0.15, sizeMul: 0.42, intensityMul: 0.9 }),
+        quadSpec(WEAPON_VFX_FORM.wisp, variant, { dx: 0.42, dHeight: -0.15, dz: -0.12, sizeMul: 0.36, intensityMul: 0.8 }),
       ];
     default:
       return [main];
