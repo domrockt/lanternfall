@@ -29992,25 +29992,36 @@
       "id": 18738,
       "title": "m11-render3d-glow-punktlicht K2: Blink-Boden 0.3 → 0.45 / wärmere AUS-Tönung",
       "description": "details.ts: floor 0.3 → ~0.45 und/oder AUS-Zustand wärmer tönen (Details-Ebene, kein lights.ts-Eingriff); Test-Pin in tests/render3d-glow-punktlicht.test.ts. AK: Nachweis Ufer-Still ≥ 3 Glühwürmchen gleichzeitig ohne Rätselraten lesbar (Kontakt-Shot Vor/Nach).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T08:41:09Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Blink-Boden 0.3 → 0.45 + wärmere AUS-Tönung in details.ts, Test-Pins"
+        },
+        {
+          "at": "2026-11-29T08:48:06Z",
+          "by": "build",
+          "text": "doing → review: K2 committed e3f65f0c: floor 0.45 + Glut-Tönung + sRGB-Intensitäts-Fix (toLinear nur auf Farbe — AUS war perceptuell 0.17 statt 0.45). Ufer-Still 3/3 lesbar (vorher 1), Suite 3549 grün, Belege ~/games/.evidence/m11-render3d-glow-punktlicht/glow-punktlicht-k2.json"
         }
       ],
       "created": "2026-11-29T08:33:32Z",
-      "updated": "2026-11-29T08:41:09Z"
+      "updated": "2026-11-29T08:48:06Z"
     },
     {
       "id": 18739,
       "title": "m11-render3d-glow-punktlicht K3: Echte Punktlichter (≤ 4 aktiv)",
       "description": "Kleine Zahl streuender Punktlichter für Glühwürmchen/Pilze in lights.ts — Deckel ≤ 4 aktive Punktlichter im Spielernahbereich, Radius begrenzt, kein Welt-Licht; deterministisch (kein Live-Clock-Pin). AK: sichtbarer Lichtabfall auf Boden/Umgebung in Kontakt-Shots vor/nach belegt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T08:48:06Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: ≤ 4 echte Punktlichter für Glühwürmchen (lights.ts + reine Auswahl in details.ts), deterministisch, Radius begrenzt"
+        }
+      ],
       "created": "2026-11-29T08:33:32Z",
-      "updated": "2026-11-29T08:33:32Z"
+      "updated": "2026-11-29T08:48:06Z"
     },
     {
       "id": 18740,

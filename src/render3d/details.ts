@@ -254,6 +254,82 @@ export function fireflyGlow(t: number, phase: number): number {
   return GLOW_FLOOR + (1 - GLOW_FLOOR) * pulse * pulse;
 }
 
+/** Reiner JS-Spiegel der Drift-Formel (GLOW_VERT): Lissajous ≤ ~1.4 m
+ *  horizontal, ±0.25 m Auf/Ab. Nutzbar für die Punktlichter (lights.ts) und
+ *  die Probe — GLEICHE Formel wie im Shader, damit Licht und Sprite wandern. */
+export function fireflyDrift(t: number, phase: number): [number, number, number] {
+  return [
+    Math.sin(t * 0.31 + phase) * 0.9 + Math.sin(t * 0.13 + phase * 2.1) * 0.5,
+    Math.sin(t * 0.23 + phase * 1.3) * 0.25,
+    Math.cos(t * 0.27 + phase * 0.7) * 0.9 + Math.cos(t * 0.17 + phase) * 0.5,
+  ];
+}
+
+/** Grundhöhe eines Glühwürmchens (Boden/Wasserlinie) und Schwebehöhe darüber —
+ *  EINE Definition für buildGlowData UND die Punktlichter (lights.ts K3).
+ *  Bewusst GETRENNT: GLOW_VERT addiert iPos.y + iMeta.x selbst. */
+export function fireflyGroundY(f: DetailInstance): number {
+  return Math.max(0.02, heightNearest(f.x, f.y));
+}
+export function fireflyHover(f: DetailInstance): number {
+  return 0.35 + 0.75 * hashR(f.x | 0, f.y | 0, 616);
+}
+
+/**
+ * Deterministische Auswahl der ≤ max nächsten Glühwürmchen um (px, pz) —
+ * K3 (m11-render3d-glow-punktlicht): die ≤ 4 echten Punktlichter im
+ * Spielernahbereich. Rein berechenbar (kein Zufall, kein Frame-Zufall):
+ * Distanz aufsteigend, Gleichstand per Index gebrochen. Schreibt in `out`
+ * (vorallokiert) statt zu allokieren — 0 Allokationen im Frame-Pfad.
+ * Rückgabe: Anzahl der geschriebenen Indizes (≤ max).
+ */
+export function selectFireflyLights(
+  bases: ReadonlyArray<{ x: number; y: number }>,
+  px: number,
+  pz: number,
+  max: number,
+  radius: number,
+  out: number[],
+): number {
+  const r2 = radius * radius;
+  let n = 0;
+  for (let i = 0; i < bases.length; i++) {
+    const dx = bases[i].x - px;
+    const dz = bases[i].y - pz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > r2) continue;
+    // Einfügeposition: bei vollem out ersetzt der Kandidat den schlechtesten
+    // Platz (max-1), sonst hängt er hinten an — out bleibt sortiert aufsteigend
+    // nach (Distanz², Index) — Gleichstand per Index gebrochen (deterministisch).
+    let pos: number;
+    if (n < max) {
+      pos = n;
+    } else {
+      const w = out[max - 1];
+      const wdx = bases[w].x - px;
+      const wdz = bases[w].y - pz;
+      const wd2 = wdx * wdx + wdz * wdz;
+      if (d2 > wd2 || (d2 === wd2 && i > w)) continue;
+      pos = max - 1;
+    }
+    while (pos > 0) {
+      const k = out[pos - 1];
+      const kdx = bases[k].x - px;
+      const kdz = bases[k].y - pz;
+      const kd2 = kdx * kdx + kdz * kdz;
+      if (kd2 > d2 || (kd2 === d2 && k > i)) {
+        out[pos] = out[pos - 1];
+        pos--;
+      } else {
+        break;
+      }
+    }
+    out[pos] = i;
+    if (n < max) n++;
+  }
+  return n;
+}
+
 const TINT_OFF: [number, number, number] = [1.0, 0.7, 0.38];
 const TINT_ON: [number, number, number] = [1.0, 0.85, 0.55]; // = R1-Tönung (unverändert im AN-Zustand)
 
@@ -427,11 +503,11 @@ function buildGlowData(list: DetailInstance[]): Float32Array {
   for (const d of list) {
     data[p++] = d.x;
     // Über Wasser (R1) an der Wasserlinie ansetzen, nicht im Seegrund.
-    data[p++] = Math.max(0.02, heightNearest(d.x, d.y));
+    data[p++] = fireflyGroundY(d);
     data[p++] = d.y;
     data[p++] = 0.25 * d.scale; // art-director R1: 2-px-Kern + 1-px-Halo (bei
     // Spieldistanz 8–14 m; 1.0·scale waren ~68-px-Blobs — zu groß)
-    data[p++] = 0.35 + 0.75 * hashR(d.x | 0, d.y | 0, 616); // Schwebehöhe
+    data[p++] = fireflyHover(d);
     data[p++] = d.sprite;
     data[p++] = 0;
     data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)
