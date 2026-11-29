@@ -108,4 +108,20 @@ im Bind-Lauf erst sichtbar, wenn `SimBindSource.view` `enemyCount()` führt
 
 ## K5 — Bilanz + .lane-done (#17310)
 
-Siehe unten (wird während der Karte ausgefüllt).
+| Auftrag | Ergebnis |
+|---|---|
+| (A) Instanz-Kapazität 1024 + `mesh.count`-Verdrahtung | **Fix übernommen** (`2e2c1d2b`): Puffer/Meshes in `ENEMY_SOA_CAPACITY`, `mesh.count = shadows.count = billboardInstanceCount(sim)` pro Frame, Unit-Beleg Wachstum 7→40 (10/10). Runtime im `?sim=bind`-Lauf noch im Workaround-Regime (`mesh.count` 1024 konstant) — siehe Bedarf unten. |
+| (B) 512²-Atlas + trilineares Minification | **Bereits main** (m11-proto-atlas-512 #15832); hier Vertrag dokumentiert + verifiziert (K3), kein zweiter Fix. |
+| Probe vor/nach | Beide PASS, performance-identisch (59.88 FPS median, 18 DC, 36 870 Tris, iGPU RPL-S, 0 echte JS-Fehler) — K4-Tabelle oben. |
+| Workaround-Entfall (PARK_M) | **NICHT vollzogen — kein Griff:** `src/render3d/simSource.ts` ist fremdgeclaimed (m11-render3d-boss-sim-bind). Entfall-Befund: Der Workaround (alle 1024 Slots rendern, `v.count = ENEMY_SOA_CAPACITY`, tote Slots nach PARK_M geparkt, simSource.ts:352-400) ist mit dem K2-Fix **obsolet** — BillboardLayer trägt jetzt selbst die volle Kapazität und zählt kompakte lebende Slots. Was dafür noch fehlt: (1) EIN Zeile `enemyCount: () => this.aliveCount` in `SimBindSource.view` (Feld `aliveCount` existiert, simSource.ts:197/173) — sonst fällt `billboardInstanceCount` auf `sim.count = 1024` zurück und die geparkten Instanzen werden weiter gezeichnet; (2) danach Rückbau des Parkens/`v.count`-Paddings auf kompakte lebende Slots (Voraussetzung: kompakte Slot-Komprimierung im Spiegel-Schritt, Hinweis in billboards.ts:53-60). Beides als Bedarfsmeldung in `requests.md` (2026-11-29T04:5xZ) gemeldet. |
+
+**Kosten des Ist-Zustands (gemessen, gering):** 2 zusätzliche Draw Calls mit
+~1000 geclippten/geparkten Instanzen — im iGPU-Lauf nicht messbar (identische
+FPS/DC/Tris vor/nach, Budget 120 DC / 250k Tris weit unterschritten).
+
+**Offene Punkte (an Ansprechpartner):**
+- sim-bind/boss-sim-bind: `enemyCount`-Verdrahtung in `SimBindSource.view` +
+  Workaround-Rückbau (requests.md, siehe oben) — danach Probe-Kontrolllauf:
+  `mesh.count` wächst 7→40, Tris fallen von 36 870 auf ~Terrain+Bills.
+- Billboard-Block-0-Bug (Slime/Crow unsichtbar trotz korrektem Atlas) bleibt
+  bei m11-render3d-billboard-atlas dokumentiert (nicht diese Lane).

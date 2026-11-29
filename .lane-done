@@ -1,0 +1,24 @@
+# Lane m11-render3d-atlas-capacity-512 — abgeschlossen 2026-11-29
+
+Zwei Befunde am Billboard-/Sprite-Pfad abgeholt:
+
+- (A) Fix übernommen (2e2c1d2b): BillboardLayer-Instanz-Puffer/InstancedMesh in
+  ENEMY_SOA_CAPACITY (1024) statt sim.count-Freeze; mesh.count = shadows.count =
+  billboardInstanceCount(sim) pro Frame (enemyCount gewinnt, Clamp, Fallback).
+  Unit-Beleg Wachstum 7→40, tests/render3d-atlas-capacity.test.ts 10/10.
+- (B) bereits auf main (m11-proto-atlas-512 #15832): 512²-Blöcke, 128²-Zellen,
+  minFilter LinearMipmapLinear + Mipmaps, magFilter Nearest, NoColorSpace — hier
+  nur Render-Output-Vertrag dokumentiert + verifiziert, kein zweiter Fix.
+- Probe vor/nach (scripts/m11-render3d-atlascap-probe.mjs, ?sim=bind, iGPU Mesa
+  RPL-S, flock): beide PASS — median 59.88 FPS, 18 Draw Calls, 36 870 Tris,
+  0 echte JS-Fehler; Evidence ~/games/.evidence/m11-render3d-atlas-capacity-512/.
+- Workaround-Entfall (PARK_M, simSource.ts) NICHT vollzogen: Datei fremdgeclaimed
+  (m11-render3d-boss-sim-bind). Bedarfsmeldung in ~/.dispatch/requests.md
+  (2026-11-29T04:5xZ): EIN Zeile `enemyCount: () => this.aliveCount` in
+  SimBindSource.view, danach Rückbau des Parkens — bis dahin bleibt mesh.count
+  im Bind-Lauf 1024 konstant (Fallback sim.count), ~1000 geparkte/geclippte
+  Instanzen in 2 Draw Calls, im iGPU-Lauf nicht messbar.
+- Kontrolleure: test-auditor PASS (echte Assertions, tsc rc=0, Datei-Test 10/10),
+  reviewer PASS (Full-Suite 3169/3169, Fix/Doku/Befunde regelkonform).
+- Doku: docs/lanes/m11-render3d-atlas-capacity-512.md (K1-K5, Vorher/Nachher-Tabelle,
+  Entfall-Befund, offene Punkte). GAME.md nicht angefasst.
