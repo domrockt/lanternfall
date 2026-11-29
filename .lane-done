@@ -1,0 +1,25 @@
+Lane m11-worldgen-chunk-paritaet — fertig (2026-11-29).
+
+Nachzieher-Test der Lane m11-render3d-kartenrand-kulisse („Offen" Punkt 1):
+Chunk-Parität 4×4 vs 3×3 auf Bitebene, keine Produkt-Edits (src/worldgen/**,
+src/render3d/worldfield.ts unangetastet — fremd-claimed).
+
+Karten #22438–#22440, alle done, Commit-Gate PASS:
+- #22438 (ee5b3164): tests/worldgen-chunk-paritaet.test.ts — generateChunks(0,0,4,4)
+  vs (0,0,3,3): alle 9 Schnitt-Chunks byteweise bitgleich (Float32-Höhenbits +
+  Maske, kein Epsilon); zusätzlich Seeds 0/7/42/20261129 und 5×5/2×2/1×1-Vergleiche.
+- #22439 (05284235): Negativ-Check — roter Lauf mit 1e-5-m-Verzerrung im
+  Test-Clone: rc=1, höhen-byte-Mismatch je Chunk (Beleg
+  ~/games/.evidence/m11-worldgen-chunk-paritaet/negativ-check.log), zurückgenommen,
+  Clone-ohne-Verzerrung dauerhaft mitgetestet.
+- #22440 (0da4f402): docs/lanes/m11-worldgen-chunk-paritaet.md — Pin, Merge-Gate-
+  Wirkung (npm test), Belege, Merge-Hinweis.
+
+Messwerte: Zieltest 5/5 grün, npx tsc --noEmit grün. Full-Suite 4190/4198 —
+7 Vorab-Fehler ohne meine Datei identisch reproduziert (Baseline-Check,
+~/tmp/m11-worldgen-chunk-paritaet/baseline-check.log), 1 flaky; nicht von
+dieser Lane.
+
+Merge-Hinweis an den Merge-Job: Commit 06f7cb5f (Supervisor-Snapshot WIP, vor
+den Lane-Commits) enthält Reststände fremder Dateien (src/worldgen/preview/,
+props.ts, src/gfx/*) außerhalb meines Claims — beim Merge bewerten.

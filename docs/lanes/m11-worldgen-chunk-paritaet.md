@@ -65,6 +65,17 @@ Beweis in zwei Stufen, Beleg-Log
 - Roter Negativ-Lauf: `~/games/.evidence/m11-worldgen-chunk-paritaet/
   negativ-check.log`.
 
+## Merge-Hinweis
+
+Vor den drei Lane-Commits liegt Commit `06f7cb5f` („Supervisor-Snapshot WIP",
+vom Supervisor gesichert, nicht von dieser Lane): er enthält Änderungen an
+`src/worldgen/preview/textures.ts`, `src/worldgen/props.ts`, `src/gfx/*` und
+Shot-/Doku-Dateien — **außerhalb meines Claims** (vermutlich Worktree-Reststand
+der Vorgänger-Lane beim Snapshot). Die Lane selbst hat nur
+`tests/worldgen-chunk-paritaet.test.ts` + diese Doku geändert. Der Merge-Job
+sollte den Snapshot beim Merge bewerten (mitnehmen oder auf die ursprüngliche
+Lane zurückführen).
+
 ## Offen
 
 - Nichts aus dem Auftrag. Die 7 Vorab-Fehler der Full-Suite gehören zu den
