@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19707,
+  "next": 19711,
   "cards": [
     {
       "id": 1,
@@ -31794,6 +31794,46 @@
       "notes": [],
       "created": "2026-11-29T11:22:55Z",
       "updated": "2026-11-29T11:22:55Z"
+    },
+    {
+      "id": 19707,
+      "title": "m11-render3d-voidcaller-atlas-fix K1: Befund verifizieren (Alpha-Probe Reihe 3)",
+      "description": "Abnahmekriterium: Probe-Skript scripts/m11-voidcaller-row3-probe.mjs misst Alpha (Anteil alpha>32 bzw. >0.5) je Zelle aller 4 Reihen von public/v2/enemies/voidcaller/atlas.png + Quelle done-Dir 20261129-081012-voidcaller-8c6b/voidcaller_albedo.png; Vorher-JSON nach ~/games/.evidence/m11-render3d-voidcaller-atlas-fix/probe-vorher.json; Reihe 3 = 0 px belegt, Reihen 0-2 gesund. Ein Commit.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:35:22Z"
+    },
+    {
+      "id": 19708,
+      "title": "m11-render3d-voidcaller-atlas-fix K2: Reihe 3 aus Reihe 1 spiegeln",
+      "description": "Abnahmekriterium: atlas.png Reihe 3 := horizontal gespiegelte Reihe 1 (96px-Zellen, pixelgenau, ohne Resampling, keine anderen Reihen veraendert); sheet.json-Herleitung nachgezogen (Erbfehler dokumentiert, Quelle = repost done-Dir 8c6b als Bezugsstand, keine Vor-Repost-512²-Kopie zurueckgebrennt). Build+Tests gruen. Ein Commit.",
+      "column": "todo",
+      "assignee": "pixel-artist",
+      "notes": [],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:35:22Z"
+    },
+    {
+      "id": 19709,
+      "title": "m11-render3d-voidcaller-atlas-fix K3: Probe nachher (facing 3/7 sichtbar)",
+      "description": "Abnahmekriterium: Probe rc=0 — Reihe 3 alle 4 Zellen alpha>0.5-Anteil > 0 und Reihe 3 bitgleich zu horizontally gespiegelter Reihe 1; Reihen 0-2 hash-identisch zu Vorher. Nachher-JSON + Kontaktbeleg (in-game Block-Shot mit WebGL-Renderer-String Mesa Intel RPL-S, kein SwiftShader) nach ~/games/.evidence/. Ein Commit.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:35:22Z"
+    },
+    {
+      "id": 19710,
+      "title": "m11-render3d-voidcaller-atlas-fix K4: art-director-Sichtcheck + leer-Block-Sammelscan",
+      "description": "Abnahmekriterium: art-director-Subagent prueft Kontaktbogen voidcaller facing 0/3/7 (PASS/FAIL im Lane-Doc); Probe-Skript --scan-all prueft alle 30 Atlas-Bloecke auf komplett leere Reihen — Sammelbefund in ~/games/.dispatch/requests.md falls weitere leer; Lane-Doku mit Vorher/Nachher-Zahlen, .lane-done. Ein Commit.",
+      "column": "todo",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:35:22Z"
     }
   ]
 }
