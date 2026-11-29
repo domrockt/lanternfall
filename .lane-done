@@ -1,0 +1,32 @@
+Lane m11-render3d-humanoid16-rebind — 2026-11-29, abgeschlossen.
+
+Ziel erreicht: Die 15 humanoiden Gegnertypen (OHNE voidcaller, fremd-claimed) tragen wieder
+den aktuellen Schmiede-Stand — alle public/v2/enemies/<t>/atlas.png + sheet.json wurden aus
+den neuesten repost-done-Dirs (adaptive Palette, Urteils-Lane 9/16 PASS) neu abgeleitet.
+
+Karten:
+- K1 #20246 (fce424a5): Mapping 45/45 repost-Jobs, 15/15 Typen -> neuestes repost-done-Dir
+  (identisch zur K1-Tabelle der Urteils-Lane 3b87a18d), Hash/MTime der Quell-Albedos im
+  Fenster 09:37:07–09:44:04Z. Beleg ~/games/.evidence/m11-render3d-humanoid16-rebind/k1-mapping.json
+- K2 #20247 (6c13556b): Bake 15/15 aus <t>_albedo.png — Konvention gegen das Alt-Bake
+  verifiziert (Inset 16px im 284px-Albedoraum = 48px Kontakt-Aequivalent via Alpha-RMSE-Sweep;
+  Reihe 3 = gespiegelte W-Zeile, row3==mirror(row1) RMSE 0,2/255; 128px-Zwischenableitung,
+  512²->384² LANCZOS da Pillow 13 keinen Mitchell-Resampler hat; Repro-RMSE 5-6/255 =
+  Repost-Inhaltsdelta). sheet.json: herleitung + neues Feld quelle (doneDir, sha256, mtime).
+  build rc=0, Suite 3741/3741 gruen.
+- K3 #20248 (4252c19f): scripts/m11-humanoid16-rebind-probe.mjs rc=0 — Renderer
+  "Mesa Intel(R) Graphics (RPL-S)" (kein SwiftShader), 15/15 Typen gebunden, je 16/16 Zellen
+  nicht-leer, 0 JS-Fehler; Vergleichsbogen alt/neu (knight/imp/gargoyle) + 3 In-Game-
+  Force-Block-Shots in shots/abnahme/; art-director-Kurzurteil PASS (knight 4, imp 4,
+  gargoyle 4 — alle >= 4).
+- K4 #20249 (dieser Commit): docs/lanes/m11-render3d-humanoid16-rebind.md Endstand + .lane-done.
+
+Abnahme (Briefing): 15/15 sheet.json verweist auf repost-done-Dir (Feld quelle), MTime neu
+12:44Z > 09:44Z — ja. Probe rc=0, 0 JS-Fehler, build + tests gruen — ja. art-director
+Stichprobe 3 Typen Note >= 4 — ja (4/4/4).
+
+Offene Punkte: 7 Typen bleiben urteilsmassig FAIL ((a) cultist/wraith/banshee/witchling/lich,
+(c) ghoul; voidcaller (a)+(c), fremd-claimed) — deren Schmiede-Fixes laufen parallel
+(requests.md 11:13Z) und brauchen einen kleinen Rebind-Nachlauf mit demselben Bake-Skript
+(~/tmp/m11-humanoid16-rebind/bake.py, Konvention in der Lane-Doku K1/K2 dokumentiert).
+Nachbesserungswunsch art-director: knight Kontrast/Schild-Zelle (+1 Stufe, Folgekarte).
