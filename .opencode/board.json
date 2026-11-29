@@ -38594,46 +38594,76 @@
       "id": 22970,
       "title": "m11-render3d-water-ufer-w2 K1: Vorher-Beleg (Probe + Zahlen)",
       "description": "lane #22580, Merge 72936d65. Probe (Kontaktbogen-Rekonstruktion der K4-Shots der Vorgaenger-Lane) + Zahlen: Schilf-Spiegel-Flaeche, Mondpfad-Form (Blob-Breite), Pilz-Spiegel-Luma-Smear. AK: scripts/m11-water-ufer-w2-probe.mjs laeuft, before-JSON in ~/games/.evidence/m11-render3d-water-ufer-w2/, iGPU-Renderer-String, 1 Commit.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:46:47Z",
+          "by": "build",
+          "text": "review → done: lane #22580, Merge 72936d65"
+        }
+      ],
       "created": "2026-11-29T23:44:27Z",
-      "updated": "2026-11-29T23:44:27Z"
+      "updated": "2026-11-29T23:46:47Z"
     },
     {
       "id": 22971,
       "title": "m11-render3d-water-ufer-w2 K2: Schilf-Spiegel (Reed-Uniform an Wasser-Shader)",
       "description": "lane #22581, Merge 72936d65. Reed-Positionen per Uniform an den Wasser-Shader (gleicher Weg wie setMushroomLights), spiegelfleckige Akzente schmal statt flaechig. AK: keine Schilf-Spiegel-Flaeche mehr im Probe-Masswert (vorher/nachher), Tests + tsc gruen, 1 Commit.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:46:47Z",
+          "by": "build",
+          "text": "review → done: lane #22581, Merge 72936d65"
+        }
+      ],
       "created": "2026-11-29T23:44:27Z",
-      "updated": "2026-11-29T23:44:27Z"
+      "updated": "2026-11-29T23:46:47Z"
     },
     {
       "id": 22972,
       "title": "m11-render3d-water-ufer-w2 K3: Mondpfad als Dash-Kette",
       "description": "lane #22582, Merge 72936d65. Mondpfad als vertikale Kette kurzer horizontaler Licht-Dashes (2-6 px, versetzt) statt weichem Blob. AK: Kontinuetaets-Pins der Vorgaenger-Lane bleiben gruen, Dash-Form im Probe gemessen, 1 Commit.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:46:47Z",
+          "by": "build",
+          "text": "review → done: lane #22582, Merge 72936d65"
+        }
+      ],
       "created": "2026-11-29T23:44:27Z",
-      "updated": "2026-11-29T23:44:27Z"
+      "updated": "2026-11-29T23:46:47Z"
     },
     {
       "id": 22973,
       "title": "m11-render3d-water-ufer-w2 K4: Pilz-Spiegel Kap-Ellipse + Stummel + Tests",
       "description": "lane #22583, Merge 72936d65. Pilz-Spiegel als Kap-Ellipse + Stummel-Silhouette statt Gauß-Smear. Test tests/render3d-water-ufer-w2.test.ts pinnt die drei Formen (Reed-Dash, Mondpfad-Dashes, Pilz-Kap) + alte Pins unveraendert. AK: vitest + tsc gruen, 1 Commit.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:46:47Z",
+          "by": "build",
+          "text": "review → done: lane #22583, Merge 72936d65"
+        }
+      ],
       "created": "2026-11-29T23:44:27Z",
-      "updated": "2026-11-29T23:44:27Z"
+      "updated": "2026-11-29T23:46:47Z"
     },
     {
       "id": 22974,
       "title": "m11-render3d-water-ufer-w2 K5: Nachher-Beleg + art-director-Abnahme",
       "description": "lane #22584, Merge 72936d65. Kontaktbogen wie K4 der Vorgaenger-Lane + art-director-Urteil >= 4/5 (ZIELBILD Punkt 5); deep meanLum im Band [0.08,0.115], Kontrast >= 0.154 (keine Regression). AK: after-JSON, shots/abnahme/m11-water-ufer-w2-*.png, Lane-Doku.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:46:47Z",
+          "by": "build",
+          "text": "review → done: lane #22584, Merge 72936d65"
+        }
+      ],
       "created": "2026-11-29T23:44:27Z",
-      "updated": "2026-11-29T23:44:27Z"
+      "updated": "2026-11-29T23:46:47Z"
     }
   ]
 }
