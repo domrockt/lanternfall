@@ -36459,25 +36459,36 @@
       "id": 21906,
       "title": "m11-render3d-water-ufer-mondpfad K3: Uferkante schmaler + Pilz-Spiegelung",
       "description": "Fix (b)+(c) in src/render3d/water.ts: Uferband schmaler/variabler (organische Notches, Band-Breite variabel, Mittel −≥30 % ggü. K1), Pilz-Emissive als heller Spiegel-Tupfer im Wasser-Pixel unter dem Leuchtpilz-Cluster (Konsum der Prop-Position über bestehende API/Uniform, KEIN Edit an props.ts). Abnahme: Uferband-Breite aus Probe −≥30 %, sigma > 0 belegt, Spiegel-Tupfer im JSON nachweisbar, Tests gepinnt. Kontrolleure: reviewer + test-auditor.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-29T17:41:55Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Uferband schmaler+Notches (Rim-Fenster 0.62→0.56±Notch, Wet 0.58–0.72 variabel) + Pilz-Spiegel-Tupfer (Uniform-API setMushroomLights, kein props.ts-Edit)."
+        },
+        {
+          "at": "2026-11-29T19:26:50Z",
+          "by": "build",
+          "text": "doing → blocked: Supervisor-Steer befolgt (Commit f0ac7c3d, Code in WIP-Snapshots 61bb0091/9b441082/ee483189): KEIN weiterer Tuning-Zyklus. Defizit konkret: gepinnte Welt-Metrik (Blend-Walk, 1-m-Zellen) band-enden-blind — before 0.994 m = after 0.994 m trotz bandHi 0.8→0.70 (Blend-Flanke springt >0.1/Zelle). Pixel-Metrik −10% (3.67→3.29 px), Sweep 17 Varianten bewegt sie kaum. Erreicht: Pilz-lift +0.052 ✓, teal 0.33 ✓, deep 0.1046 ✓, Blend-Fenster −50%, σ>0 (Pixel), Sight-Check schmaler+gezackt. Freigabe über art-director in K4."
         }
       ],
       "created": "2026-11-29T16:58:18Z",
-      "updated": "2026-11-29T17:41:55Z"
+      "updated": "2026-11-29T19:26:50Z"
     },
     {
       "id": 21907,
       "title": "m11-render3d-water-ufer-mondpfad K4: Nachher-Beleg + Kontaktbogen + Abnahme + .lane-done",
       "description": "Gleiche Messpunkte wie K1 (after), Kontaktbogen gegen ZIELBILD.png (Punkt 5: dunkle Teiche, helle Uferkante, Spiegelung) nach shots/abnahme/m11-water-ufer-mondpfad-*.png, Lane-Doku docs/lanes/m11-render3d-water-ufer-mondpfad.md mit vor/nach-Tabelle, art-director-Stichprobe ≥ 4/5, gepinnter Test grün, deep meanLum ≈ 0,09-Band bleibt, npm run build + Tests einmal, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T19:26:50Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Nachher-Beleg (after-k3-JSON vorhanden), Kontaktbogen gegen ZIELBILD, art-director-Stichprobe, reviewer-Sollte-Punkte (p95-Formulierung, before-Provenance) mitführen, .lane-done."
+        }
+      ],
       "created": "2026-11-29T16:58:18Z",
-      "updated": "2026-11-29T16:58:18Z"
+      "updated": "2026-11-29T19:26:50Z"
     }
   ]
 }

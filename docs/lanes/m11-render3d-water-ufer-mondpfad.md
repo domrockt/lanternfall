@@ -7,6 +7,61 @@ mit heller Uferkante und Spiegelung").
 Karten: #21904 K1 Vorher-Beleg · #21905 K2 Mondpfad-Streak glätten ·
 #21906 K3 Uferkante schmaler + Pilz-Spiegelung · #21907 K4 Nachher-Beleg/Abnahme.
 
+## K4 — Nachher-Beleg, Kontaktbogen, Abnahme (#21907, tag=after-k3, phase=night)
+
+Messlauf: `scripts/m11-water-ufer-mondpfad-probe.mjs --tag=after-k3`
+(`~/games/.evidence/m11-render3d-water-ufer-mondpfad/after-k3-probe.json`,
+iGPU Mesa Intel RPL-S — kein SwiftShader, Determinismus 2× bitgleich).
+Gleiche Messpunkte wie K1:
+
+| Messpunkt | before | after-k3 | Gate |
+|---|---|---|---|
+| Mondpfad: P95 Luma-Sprung (3×3-Median) | 0.07366 | 0.07396 | ≤ before (auf 3 Dezimalstellen gleich) ✓ |
+| Mondpfad: Sichtbarkeits-Kontrast | 0.1542 | 0.1545 | ≥ 0.05 ✓ (nicht unsichtbar) |
+| Mondpfad: Struktur | harte Kachel-/Keil-Stufen | Kontinuitäts-Pins grün (10/10) | strukturell keine Stufen ✓ |
+| Uferband: Welt-Metrik | 0.994 m | 0.994 m | ✗ Metrik band-enden-blind (s. K3) |
+| Uferband: Pixel-Metrik / Blend-Fenster | 3.67 px / 0.12 | 3.29 px / 0.06 | −10 % px / −50 % blend |
+| Pilz-Spiegel: mirrorLift | −0.091 | **+0.052** | ≥ +0.05 ✓ |
+| Pilz-Spiegel: tealFrac | 0 | **0.333** | ≥ 0.25 ✓ |
+| Regression: deep meanLum | 0.0990 | 0.1046 | Band [0.08, 0.115] ✓ |
+
+Kontaktbogen: `shots/abnahme/m11-water-ufer-mondpfad-kontaktbogen.png`
+(3 Panels je 2× nearest: ZIELBILD-Crop Teich [960×960 ref, Crop 480×270+0+660] ·
+before-shore · after-k3-shore, gleicher Crop 480×270+240+135, 2×).
+Weitere Abnahme-Shots: `shots/abnahme/m11-water-ufer-mondpfad-{before,after}-shore.png`,
+`after-overview.png`. Suite 4129/4129 grün, `npm run build` rc=0,
+`npx tsc --noEmit` rc=0 (Stand f0ac7c3d).
+
+**art-director-Stichprobe (Runde 1, 2026-11-29): FAIL 3.3/5** (Ziel ≥ 4;
+Vorher-Stand der Ursprungs-Lane: 3.5). Urteil mit Belegen
+(`shots/abnahme/m11-water-ufer-mondpfad-kontaktbogen.png`, Panel 2 vs. 3,
+`~/.evidence/…/{after-k3-shore,after-k3-overview}.png`):
+
+| Frage | Note | Befund |
+|---|---|---|
+| Mondpfad weicher gebrochener Schimmer | 3.5 | Keil weg (✓), aber ein weicher Blob ≠ gebrochen — keine Glint-Kette/Dashes |
+| Feine helle Uferkante statt „Beton“-Saum | **3.0** | Saum weiterhin breit/flächig (~90 px ≈ 15–17 % Bildhöhe), ZIELBILD = 1–3-px-Kontur |
+| Pilz-Spiegelung lesbar | 3.5 | türkiser Glow lesbar, aber formloser Smear ohne Kap-Silhouette, kein Bezug zu sichtbarem Pilz |
+| Gesamt gegen ZIELBILD Punkt 5 | 3.0 | flache uniforme Wasserfläche, keine Schilf-Spiegelungen, kein Diorama-Eindruck |
+
+Explizit ok: Entfernung des harten Licht-Keils (before→after eindeutig besser),
+Grundhelligkeit/Farbdreh des Wassers.
+
+**Lane-Ende nach FAIL (Muster m11-assets-figures-r3):** die zwei größten Hebel
+liegen außerhalb des Lane-Claims bzw. brauchen eine Folge-Karte —
+(1) der breite flächige Ufer-Saum ist überwiegend **landseitig Terrain**
+(terrain.ts/Groundtex — aktiver Claim m11-world-boden-detail; eigener
+Sweep-Befund dieser Lane: „die sichtbare Band-Breite dominiert die
+Blend-Flanke (Geometrie), nicht das Farb-Mapping“, 17-Varianten-Sweep), der
+Wasser-Anteil ist mit RIM_WET_MIX 0.25 schon schwach;
+(2) Schilf-Spiegel-Flecken brauchen Reed-Positionen im Wasser-Shader (gleicher
+Uniform-Weg wie setMushroomLights — water.ts, Folge-Karte);
+(3) Mondpfad als vertikale Dash-Kette (2–6 px, versetzt) statt Blob;
+(4) Pilz-Kap-Ellipse + Stummel-Silhouette im Spiegel-Tupfer.
+Bedarf in `/home/ai/games/.dispatch/requests.md` gemeldet. Erreicht und
+erhalten: Platten/Keile strukturell beseitigt (Kontinuitäts-Pins), Pilz-Spiegel
+−0.091 → +0.052, Deep-Band eingehalten, Kontrast 0.154 stabil.
+
 ## K2 — Mondpfad-Streak glätten (#21905, tag=after-k2, phase=night)
 
 `src/render3d/water.ts` (nur diese Datei), vier Hebel gegen die Platten/Keile —
@@ -23,16 +78,19 @@ Struktur bleibt, Kanten werden weich („Schimmer, nie Fläche", R4-Lektion):
    (`moonPathRowFillSoftAt`) — die Schaltkanten an den Zeilengrenzen (der
    „Glasplatten-Stapel" der Runde 3) laufen über ~0.77 m aus.
 
-Tests: 9 Pins in `tests/render3d-water-ufer-mondpfad.test.ts` — u. a.
+Tests: 10 Pins in `tests/render3d-water-ufer-mondpfad.test.ts` (8 K2-Pins +
+2 Regressionen) — u. a.
 Kontinuitäts-Diskriminator (max. Sprung über 0.02 m < 0.45 × Sprung über 0.1 m
 — harte Stufen scheitern daran, weiche Flanken nicht), rowFill-Regression
 (harte Stufen bleiben), Tageszeit-Kopplung, Deep-Korridor [0.08, 0.115].
-Bestehende Pins (water-zielbild/-mondpfad/-glint, 24 Tests) bleiben grün.
+Bestands-Pins (water-zielbild 12, water-mondpfad 5, water-glint 7 = 24 Tests)
+bleiben grün.
 
 **Metrik-Ehrlichkeit (wichtig für K4):** die gepinnte p95-Metrik (max.
 Luma-Sprung im 0.5-m-Raster, 3×3-Median gegen Punkt-Sparkles) ist
-**wellen-texturdominiert und platten-blind**: before 0.074 → after 0.074
-(identisch), weil der Wellen-Band-Look (harte Band-Stufen 1.14/1.0/0.87 —
+**wellen-texturdominiert und platten-blind**: before 0.07366 → after 0.07396
+(auf 3 Dezimalstellen gleich, exakt +0.0003 / +0.4 % — NICHT bitidentisch),
+weil der Wellen-Band-Look (harte Band-Stufen 1.14/1.0/0.87 —
 bewusst toon, Teil des water-look-Freigabestands) die Sprung-Statistik stellt.
 Die Platten-Nähte selbst sind strukturell beseitigt (Kontinuitäts-Pins) und
 SICHTBAR verbessert — Sichtprüfung before/after
@@ -108,6 +166,16 @@ Kameras/Zeit wie die water-zielbild-Probe (shore/overview, T=7.25).
 Belege: `~/games/.evidence/m11-render3d-water-ufer-mondpfad/before-{shore,overview}.png`,
 `before-probe.json`. Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
 OpenGL ES 3.2)` — **iGPU, kein SwiftShader**. Determinismus 2× bitgleich.
+
+**Provenance before-probe.json (K4, reviewer-Sollte):** das before-JSON wurde
+zum 18:47-Regenerationslauf (erweiterte Probe mit shoreBright/mushroom-Debug)
+gegen den **Pre-K3-Code** gemessen — belegt durch `shoreWidth.blendHi: 0.8`,
+den Fallback der Probe, der nur greift, wenn `water.ts` die K3-Konstante
+`BAND_BLEND_END_MEAN` noch nicht hat (Probe Z. 378–380); path-Metriken (p95
+0.07366, Kontrast 0.1542) decken sich mit den hier dokumentierten K1-Werten.
+Die before-Shots im Evidence-Dir stammen aus demselben Lauf (alte 17:1x-K1-Shots
+überschrieben; die originalen K1-Before-Werte stehen in der Tabelle unten und
+in Commit 46d062cb).
 
 | Messpunkt | before (IST) | Akzeptanz (nachher) |
 |---|---|---|
