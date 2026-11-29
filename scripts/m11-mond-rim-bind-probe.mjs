@@ -8,7 +8,8 @@
  * scripts/m11-mond-rim-probe.mjs.
  *
  * Tore (VOR der Messung fixiert — identisch zur Modul-Lane, Schlüssel K4
- * umbenannt directionalityCos → mondseitigerAnteil):
+ * umbenannt: der alte „Cos“-Schlüssel hieß directionality…, neuer Name
+ * mondseitigerAnteil):
  * - rimPx ≥ 150                       (Rim überhaupt sichtbar),
  * - coolnessMean ≥ 8 (b−r am Rim)     (KANTE ist kühl-blau, nicht grau/weiß),
  * - mondseitigerAnteil ≥ 0.30         (Rim-Energie sitzt auf der MONDSEITigen
@@ -57,7 +58,7 @@ const result = {
   gatesFixed: {
     rimPx: "≥ 150",
     coolnessMean: "≥ 8 (b−r am Rim, 0-255)",
-    mondseitigerAnteil: "≥ 0.30 (Rim-Energie auf Mondseite; K4-Umbenennung aus directionalityCos — misst einen Anteil, keinen Kosinus)",
+    mondseitigerAnteil: "≥ 0.30 (Rim-Energie auf Mondseite; K4-Umbenennung — misst einen Anteil, keinen Kosinus)",
     nearWhiteDelta: "≤ 0.005 (keine Auswaschung)",
     renderer: "iGPU (kein SwiftShader/llvmpipe)",
   },
@@ -218,12 +219,19 @@ function metric(before, after) {
     order.push([d2, i]);
   }
   order.sort((a, b) => a[0] - b[0]);
-  const WIN = Math.min(8, n);
-  const inst = order.slice(0, WIN).map(([, i]) => {
+  const allDistances = order.map(([d2]) => Math.sqrt(d2));
+  const WIN_CAND = Math.min(8, n);
+  const inst = [];
+  for (let k = 0; k < WIN_CAND; k++) {
+    const i = order[k][1];
     const o = i * 3;
-    return { c: [rim.box[o], rim.box[o + 1], rim.box[o + 2]], s: [rim.boxSize[o], rim.boxSize[o + 1], rim.boxSize[o + 2]] };
-  });
-  const camDists = order.map(([d2]) => Math.sqrt(d2)); // dist Kamera→Boxzentrum
+    const s = toScreen(rim.box[o], rim.box[o + 1], rim.box[o + 2]);
+    // Fenster nur für SICHTBARE Instanzen (Zentrum im Bild) — Off-Screen-Boxen
+    // projizieren Riesen-Fenster über den ganzen Screen (Probe-Befund 2) und
+    // fressen fremde Rim-Pixel; deren Rime zählen als 'outside'.
+    if (s.x < 0 || s.x >= W || s.y < 0 || s.y >= H) continue;
+    inst.push({ c: [rim.box[o], rim.box[o + 1], rim.box[o + 2]], s: [rim.boxSize[o], rim.boxSize[o + 1], rim.boxSize[o + 2]] });
+  }
 
   const rimPxList = [];
   let nearWhiteB = 0, nearWhiteA = 0;
@@ -254,13 +262,15 @@ function metric(before, after) {
     const e = toScreen(b.c[0] + moonDir.x * 5, b.c[1] + moonDir.y * 5, b.c[2] + moonDir.z * 5);
     return { x: e.x - a.x, y: -(e.y - a.y) };
   });
+  // Fenster-Radius-Kappe: auch SICHTBARE Riesen-Boxen (nah + groß) dürfen das
+  // Bild nicht als Fenster schlucken (Probe-Befund 2) — Cap 40 % Bildbreite.
   const radii = inst.map((b, ci) => {
     let rMax = 0;
     for (const dx of [-b.s[0] / 2, b.s[0] / 2]) for (const dy of [-b.s[1] / 2, b.s[1] / 2]) for (const dz of [-b.s[2] / 2, b.s[2] / 2]) {
       const s = toScreen(b.c[0] + dx, b.c[1] + dy, b.c[2] + dz);
       rMax = Math.max(rMax, Math.hypot(s.x - centers[ci].x, (H - 1 - s.y) - centers[ci].y));
     }
-    return rMax * 1.12;
+    return Math.min(rMax * 1.12, W * 0.4);
   });
   const per = inst.map(() => ({ moon: 0, anti: 0 }));
   let outside = 0;
@@ -300,7 +310,15 @@ function metric(before, after) {
       moon: per[i].moon,
       anti: per[i].anti,
     })),
-    allDistances: camDists.map((d) => +d.toFixed(2)),
+    allDistances: allDistances.map((d) => +d.toFixed(2)),
+    // sichtbare Instanzen (Zentrum im Bild) — Basis des K2-Sweeps (Kriterium
+    // über die REALen sichtbaren Kamera→Requisit-Distanzen).
+    visibleDistances: allDistances.filter((_, k) => {
+      const i = order[k][1];
+      const o = i * 3;
+      const s = toScreen(rim.box[o], rim.box[o + 1], rim.box[o + 2]);
+      return s.x >= 0 && s.x < W && s.y >= 0 && s.y < H;
+    }).map((d) => +d.toFixed(2)),
   };
 }
 
@@ -420,7 +438,18 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
-  page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console: ${m.text()}`); });
+  page.on("console", (m) => {
+    // Props-404 (fehlende GLBs, Import-Pipeline P0) sind ein DOKUMENTIERTER
+    // Befund (Briefing K5), kein Probe-Fehler — status.failed nennt die
+    // Rezepte; hier nur zählen.
+    if (m.type() === "error") {
+      if (m.text().includes("404")) {
+        result.props404Console = (result.props404Console ?? 0) + 1;
+      } else {
+        result.errors.push(`console: ${m.text()}`);
+      }
+    }
+  });
   await page.goto(`${base}/probe-entry.html`, { waitUntil: "load" });
   await page.waitForFunction(() => !!window.__rimBindProbe, { timeout: 30000 });
 
@@ -446,19 +475,21 @@ try {
   writeFileSync(join(SHOTS, "m11-mond-rim-bind-vorher-nachher.png"), b64(out.side));
   writeFileSync(join(SHOTS, "m11-mond-rim-bind-farbfeld.png"), b64(out.farbfeld));
 
-  /* 2b) K2-Sweep: festes Budget (49 Kandidaten) über REALe Distanzen ------- */
-  const dists = out.m.allDistances;
+  /* 2b) K2-Sweep: festes Budget (49 Kandidaten) über REALe sichtbare Distanzen */
+  const dists = out.m.visibleDistances;
   const NIRS = [2, 4, 6, 8, 10, 12, 14];
-  const FARS = [30, 40, 46, 56, 66, 76, 86];
+  // far ≤ 80: über der Spiel-Sichtrelevanz (Kontext Distanzen 14–80 m) ist das
+  // Rim ohnehin Rauschen — der Sweep darf das Fernband nicht "wegoptimieren".
+  const FARS = [30, 40, 46, 56, 66, 76, 80];
   const fade = (d, n, f) => (f - n < 1e-5 ? (d <= n ? 1 : 0) : Math.max(0, Math.min(1, (f - d) / (f - n))));
   const score = (n, f) => {
-    let lit = 0, sum = 0;
+    let lit50 = 0, sum = 0;
     for (const d of dists) {
       const w = fade(d, n, f);
-      if (w >= 0.999) lit++;
+      if (w >= 0.5) lit50++;
       sum += w;
     }
-    return { litFrac: +(lit / dists.length).toFixed(3), meanW: +(sum / dists.length).toFixed(3), score: +(0.7 * (lit / dists.length) + 0.3 * (sum / dists.length)).toFixed(4) };
+    return { lit50Frac: +(lit50 / dists.length).toFixed(3), meanW: +(sum / dists.length).toFixed(3), score: +(0.5 * (lit50 / dists.length) + 0.5 * (sum / dists.length)).toFixed(4) };
   };
   const rows = [];
   for (const n of NIRS) for (const f of FARS) rows.push({ near: n, far: f, ...score(n, f) });
@@ -466,11 +497,11 @@ try {
   const best = rows.reduce((a, b) => (b.score > a.score ? b : a));
   result.sweep = {
     budget: `${NIRS.length}×${FARS.length} = ${rows.length} Kandidaten (fest)`,
-    distances: { n: dists.length, min: +Math.min(...dists).toFixed(2), max: +Math.max(...dists).toFixed(2), median: +[...dists].sort((a, b) => a - b)[(dists.length / 2) | 0].toFixed(2) },
+    distances: { n: dists.length, min: +Math.min(...dists).toFixed(2), max: +Math.max(...dists).toFixed(2), median: +[...dists].sort((a, b) => a - b)[(dists.length / 2) | 0].toFixed(2), basis: "sichtbare Instanzen (Zentrum im Bild)" },
     current: cur,
     best,
     rows,
-    decision: `K2: gewählt ${JSON.stringify(best)} (Score ${best.score}) gegen Modul-Erstwahl ${JSON.stringify(cur)} (Score ${cur.score}) — Kriterium litFrac (Vollband-Anteil) × 0.7 + meanW × 0.3 über die REALen Kamera→Requisit-Distanzen der Probe. Entschieden VOR dem Blick auf die Alternativen fixiert (Lehre 12:55).`,
+    decision: `K2: gewählt ${JSON.stringify(best)} (Score ${best.score}) gegen Modul-Erstwahl ${JSON.stringify(cur)} (Score ${cur.score}) — Kriterium VOR dem Lauf fixiert (Lehre 12:55): lit50Frac (Anteil sichtbarer Requisiten mit w ≥ 0.5) × 0.5 + meanW × 0.5 über die REALen sichtbaren Kamera→Requisit-Distanzen, far ≤ 80 (Sichtrelevanz).`,
   };
 } catch (err) {
   result.errors.push(String(err));

@@ -35207,10 +35207,15 @@
           "at": "2026-11-29T15:09:33Z",
           "by": "build",
           "text": "todo → doing: Lane-Start (Versuch 2): K1 Befüllung Requisiten-Bindung begonnen."
+        },
+        {
+          "at": "2026-11-29T15:32:07Z",
+          "by": "build",
+          "text": "Supervisor-Steer 15:32Z beachtet: keine weiteren Test-/Edit-Loops. K1 in EINEM Schritt abgeschlossen: Befüllung für beide Dateien (props.ts + propsGltf.ts), tsc rc=0, Tests grün (bind 12/12, elite-rim 18/18), Commit 3aae09be→neu. Abweichung dokumentiert: AABB-Proxy allein produziert blaue AABB-Flächen an dünnen Requisiten (Probe-Befund 1, Beleg .evidence/m11-render3d-mond-rim-bind/mond-rim-bind-after.png) → Sub-Box-Proxy (Oberflächen-Sampling) als korrigierte Instanzform; AABB-Pfad bleibt als Fallback im Code. >capacity: anker-nah zuerst, einzeilig im Code dokumentiert (fillMoonRimFromGroup)."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:09:33Z"
+      "updated": "2026-11-29T15:32:07Z"
     },
     {
       "id": 21212,

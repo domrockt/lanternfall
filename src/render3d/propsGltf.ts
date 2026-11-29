@@ -264,6 +264,16 @@ export const PROP_BASE_URL = "/v2/props";
 // --- Mond-Rim-Bindung (Lane m11-render3d-mond-rim-bind, K1/K2) --------------
 
 /**
+ * Instanz-Kapazität der Requisiten-Bindung (K1): der Sub-Box-Proxy braucht
+ * mehrere Boxen je Requisit (Silhouetten-Nähe, s. moonRimProxyLocalBoxes) —
+ * bei ~95 Feld-Instanzen liegt die Sub-Box-Zahl im Bereich 400–900. 2048
+ * deckt das Feld mit ~12 k Zusatz-Dreiecken (1 Draw-Call, ein Upload beim
+ * Build — Dirty-Flag K4). Das dokumentierte >capacity-Verhalten
+ * (anker-nah zuerst) greift nur, falls ein künftiges Feld größer wird.
+ */
+export const MOON_RIM_BIND_CAPACITY = 2048;
+
+/**
  * Distanz-Gewichtung der Requisiten-Bindung (K2, per Suchskript kalibriert —
  * fixed Budget 36 Kandidaten über die REALen Kamera→Requisit-Distanzen der
  * Probe-Szene, Tabelle in docs/lanes/m11-render3d-mond-rim-bind.md + JSON in
@@ -369,8 +379,8 @@ export class PropFieldGltf {
    * Bedarf in requests.md gemeldet).
    */
   moonRim: MoonRimLayer | null = null;
-  /** Metrik der Befüllung (K1): gefundene vs. gebundene Requisiten-Boxen. */
-  moonRimBind = { total: 0, bound: 0 };
+  /** Metrik der Befüllung (K1): gefundene vs. gebundene Sub-Boxen/Requisiten. */
+  moonRimBind = { total: 0, bound: 0, props: 0 };
 
   constructor(centerX: number, centerZ: number) {
     this.ready = this.build(centerX, centerZ).catch((e) => {
@@ -572,7 +582,10 @@ export class PropFieldGltf {
     // Eigen-Anschluss (rim.update(camera) je Frame nach dem Kamera-Update)
     // geschieht über updateMoonRim() — Aufrufer main.ts (fremder Claim,
     // Bedarf in requests.md gemeldet).
-    this.moonRim = createMoonRim(this.group, { distanceFade: MOON_RIM_BIND_DISTANCE_FADE });
+    this.moonRim = createMoonRim(this.group, {
+      distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
+      capacity: MOON_RIM_BIND_CAPACITY,
+    });
     this.moonRimBind = fillMoonRimFromGroup(this.moonRim, this.group, cx, cz);
 
     return this.status;

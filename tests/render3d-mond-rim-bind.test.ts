@@ -25,14 +25,18 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createMoonRim } from "../src/render3d/eliteRim";
 import {
+  MOON_RIM_BIND_CAPACITY,
   MOON_RIM_BIND_DISTANCE_FADE,
   PropFieldGltf,
 } from "../src/render3d/propsGltf";
 import {
-  collectPropBoxesFromInstancedMesh,
+  collectPropProxyBoxesFromInstancedMesh,
   fillMoonRimFromGroup,
+  MOON_RIM_PROXY_CELL_M,
+  moonRimProxyLocalBoxes,
   type MoonRimPropBox,
 } from "../src/render3d/props";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** InstancedMesh-Helfer: Geo + n Instanzen an (x, y, z) mit Y-Drehung. */
 function instancedBox(
@@ -56,27 +60,67 @@ function instancedBox(
   return mesh;
 }
 
-describe("mond-rim-bind: Befüllung aus Requisiten-Meshes (K1)", () => {
-  it("collectPropBoxesFromInstancedMesh: Welt-Achsen-BBox je Instanz, Y-Drehung tauscht x/z", () => {
-    const boxes: MoonRimPropBox[] = [];
-    const mesh = instancedBox([1, 2, 1], [
-      { x: 10, y: 1, z: 0 },                    // ungedreht: 1×2×1
-      { x: 0, y: 0.5, z: -5, rotY: Math.PI / 2 }, // 90°: x/z-Ausdehnung getauscht
-    ]);
-    const n = collectPropBoxesFromInstancedMesh(mesh, boxes);
-    expect(n).toBe(2);
-    expect(boxes[0]).toEqual({ cx: 10, cy: 1, cz: 0, sx: 1, sy: 2, sz: 1 });
-    // 90°-Drehung um Y: Ausdehnung (1,2,1) → (1,2,1) hier kantenbündig, aber
-    // Zentrum bleibt — Box-Mitte liegt auf der Instanz-Position (y = Fuß + h/2).
-    expect(boxes[1].cx).toBeCloseTo(0, 5);
-    expect(boxes[1].cz).toBeCloseTo(-5, 5);
-    expect(boxes[1].sy).toBeCloseTo(2, 5);
-    // Nicht-Quadrat-Box gedreht: x/z wirklich getauscht
-    const boxes2: MoonRimPropBox[] = [];
-    const mesh2 = instancedBox([2, 1, 1], [{ x: 0, y: 0.5, z: 0, rotY: Math.PI / 2 }]);
-    collectPropBoxesFromInstancedMesh(mesh2, boxes2);
-    expect(boxes2[0].sx).toBeCloseTo(1, 5);
-    expect(boxes2[0].sz).toBeCloseTo(2, 5);
+describe("mond-rim-bind: Sub-Box-Proxy (K1 — Silhouetten-Nähe, Probe-Befund 1)", () => {
+  it("moonRimProxyLocalBoxes: solider Block → Hohl-Schale, deren Vereinigung die volle AABB abdeckt", () => {
+    const geo = new THREE.BoxGeometry(1, 2, 1);
+    const boxes = moonRimProxyLocalBoxes(geo);
+    // BoxGeometry hat nur Oberflächen-Dreiecke → Schale (für das Rim korrekt:
+    // das Band sitzt an der Oberfläche, nicht in der Luft).
+    expect(boxes.length).toBeGreaterThanOrEqual(1);
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const b of boxes) {
+      minX = Math.min(minX, b.x0); minY = Math.min(minY, b.y0); minZ = Math.min(minZ, b.z0);
+      maxX = Math.max(maxX, b.x1); maxY = Math.max(maxY, b.y1); maxZ = Math.max(maxZ, b.z1);
+    }
+    expect(maxX - minX).toBeCloseTo(1, 3);
+    expect(maxY - minY).toBeCloseTo(2, 3);
+    expect(maxZ - minZ).toBeCloseTo(1, 3);
+  });
+
+  it("moonRimProxyLocalBoxes: dünner Zaun (2 dünne Pfosten + Latte) → schmale Teil-Boxen statt einer Fläche", () => {
+    // 2 Pfosten (x = ±0.85) + Querlatte — Fläche zwischen den Pfosten ist LEER
+    const parts: THREE.BufferGeometry[] = [];
+    for (const x of [-0.85, 0.85]) {
+      const p = new THREE.BoxGeometry(0.08, 1.0, 0.08);
+      p.translate(x, 0.5, 0);
+      parts.push(p);
+    }
+    const rail = new THREE.BoxGeometry(1.78, 0.06, 0.05);
+    rail.translate(0, 0.82, 0);
+    parts.push(rail);
+    const merged = mergeGeometries(parts, false)!;
+    const boxes = moonRimProxyLocalBoxes(merged);
+    expect(boxes.length).toBeGreaterThan(1);
+    // Keine konsolidierte Box füllt die LEERE Mitte zwischen den Pfosten (|x|<0.7
+    // unterhalb der Latte): jede Box bleibt dünn (≤ 0.35 m + Zellentruncation)
+    // ODER liegt in Latten-Höhe.
+    for (const b of boxes) {
+      const w = b.x1 - b.x0;
+      const inRailBand = b.y1 > 0.7;
+      expect(inRailBand || w <= MOON_RIM_PROXY_CELL_M * 2.2).toBe(true);
+    }
+  });
+
+  it("moonRimProxyLocalBoxes: deterministisch (zweimal laufen lassen = identisch)", () => {
+    const geo = new THREE.SphereGeometry(0.5, 8, 6);
+    const a = moonRimProxyLocalBoxes(geo);
+    const b = moonRimProxyLocalBoxes(geo);
+    expect(a.length).toBe(b.length);
+    expect(a.map((x) => x.x0 + x.y0 + x.z0)).toEqual(b.map((x) => x.x0 + x.y0 + x.z0));
+  });
+
+  it("collectPropProxyBoxesFromInstancedMesh: Welt-Sub-Boxen je Instanz (Y-Drehung verarbeitet)", () => {
+    const mesh = instancedBox([2, 1, 0.2], [{ x: 0, y: 0, z: 0, rotY: Math.PI / 2 }]);
+    const out: MoonRimPropBox[] = [];
+    const n = collectPropProxyBoxesFromInstancedMesh(mesh, out);
+    expect(n).toBeGreaterThanOrEqual(1);
+    for (const b of out) {
+      // 90° gedreht: die dünne Achse (0.2) liegt jetzt in x, die 2 m-Achse in z
+      expect(b.sy).toBeCloseTo(1, 2);
+      expect(Math.min(b.sx, b.sz)).toBeLessThanOrEqual(0.21);
+      expect(Math.max(b.sx, b.sz)).toBeCloseTo(2, 2);
+    }
   });
 
   it("fillMoonRimFromGroup: anker-nah zuerst, Kapazität klemmt (dokumentiertes >capacity-Verhalten)", () => {
@@ -87,14 +131,18 @@ describe("mond-rim-bind: Befüllung aus Requisiten-Meshes (K1)", () => {
     ]));
     group.add(instancedBox([1, 1, 1], [{ x: 0, y: 0.5, z: 3 }])); // mittelnah
     const scene = new THREE.Scene();
-    const rim = createMoonRim(scene, { capacity: 2 });
-    const { total, bound } = fillMoonRimFromGroup(rim, group, 0, 0);
-    expect(total).toBe(3);
-    expect(bound).toBe(2); // Kapazität
-    // Slot 0 = nächste Instanz (1,0.5,0), Slot 1 = (0,0.5,3); die weite (20,·,0) fliegt raus
-    expect(Array.from(rim.box.slice(0, 3))).toEqual([1, 0.5, 0]);
-    expect(Array.from(rim.box.slice(3, 6))).toEqual([0, 0.5, 3]);
-    expect(rim.instanceCount).toBe(2);
+    const rim = createMoonRim(scene, { capacity: 8 });
+    const { total, bound, props } = fillMoonRimFromGroup(rim, group, 0, 0);
+    expect(props).toBe(3);
+    expect(total).toBeGreaterThanOrEqual(3); // Sub-Boxen ≥ Requisiten
+    expect(bound).toBe(Math.min(total, 8));
+    // Slot 0 gehört zum nächsten Requisit (1, 0.5, 0) — alle Box-Slots des
+    // ersten Requisiten liegen in seiner Nähe (Schalen-Zentren ±0.5 m);
+    // die weite Instanz (20, ·, 0) taucht NICHT unter den ersten Slots auf.
+    for (let k = 0; k < Math.min(bound, 6) * 3; k += 3) {
+      expect(Math.abs(rim.box[k] - 20)).toBeGreaterThan(5);
+    }
+    expect(rim.box[0]).toBeGreaterThan(0.4); // um (1, ·, 0), nicht (0, ·, 3)
     scene.clear();
   });
 
@@ -107,8 +155,8 @@ describe("mond-rim-bind: Befüllung aus Requisiten-Meshes (K1)", () => {
     const scene = new THREE.Scene();
     const rim = createMoonRim(scene, { capacity: 8 });
     const { total, bound } = fillMoonRimFromGroup(rim, group, 0, 0);
-    expect(total).toBe(1);
-    expect(bound).toBe(1);
+    expect(total).toBeGreaterThanOrEqual(1);
+    expect(bound).toBe(Math.min(total, 8));
     scene.clear();
   });
 });
@@ -121,10 +169,11 @@ describe("mond-rim-bind: Feld-Bindung PropFieldGltf (K1/K2)", () => {
     expect(field.moonRim).not.toBeNull();
     // Fallback-Requisiten existieren (GLB-Ladung scheitert in node ohne Server)
     expect(status.fallbackInstances).toBeGreaterThan(0);
-    // Befüllung: total = gefundene Boxen, bound = gebundene (≤ capacity 256)
-    expect(field.moonRimBind.total).toBe(status.fallbackInstances);
+    // Befüllung (Sub-Box-Proxy): total = Sub-Boxen ≥ Requisiten, bound ≤ capacity
+    expect(field.moonRimBind.props).toBe(status.fallbackInstances);
+    expect(field.moonRimBind.total).toBeGreaterThanOrEqual(status.fallbackInstances);
     expect(field.moonRimBind.bound).toBeGreaterThan(0);
-    expect(field.moonRimBind.bound).toBeLessThanOrEqual(256);
+    expect(field.moonRimBind.bound).toBeLessThanOrEqual(MOON_RIM_BIND_CAPACITY);
     expect(field.moonRim!.instanceCount).toBe(field.moonRimBind.bound);
     // Rim hängt an der Feld-Gruppe (rendert mit dem Feld)
     expect(field.group.children).toContain(field.moonRim!.group);
