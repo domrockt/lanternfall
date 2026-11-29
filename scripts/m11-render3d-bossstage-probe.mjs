@@ -170,7 +170,7 @@ try {
     writeFileSync(join(EVIDENCE, "bossstage-probe.json"), JSON.stringify(result, null, 2) + "\n");
     if (!result.pass) { log("FAIL"); process.exitCode = 1; } else log("PASS (sweep)");
   } else {
-    runSeries();
+    await runSeries();
   }
 
   async function runSeries() {

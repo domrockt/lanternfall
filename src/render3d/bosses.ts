@@ -938,6 +938,7 @@ export class BossBillboardLayer {
         const mat = new THREE.ShaderMaterial({
           vertexShader: BOSS_VERT,
           fragmentShader: BOSS_FRAG,
+          side: THREE.DoubleSide, // game-Kamera sieht die Billboard-Rückseite (-z); Front-Culling würde den Boss im game-Viewport ausblenden
           uniforms: {
             uAtlas: { value: set.atlas },
             uNormal: { value: set.normal ?? texWhite() },
@@ -1334,7 +1335,12 @@ export function bootBossStageProbe(): void {
   canvas.style.width = "1280px";
   canvas.style.height = "720px";
   document.body.appendChild(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true, // Headless-Shot: Frame-Lesbarkeit (wie main.ts ?probe=1)
+  });
   renderer.setSize(640, 360, false);
   renderer.setPixelRatio(1);
 

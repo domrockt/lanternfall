@@ -73,6 +73,51 @@ art-director-Durchlauf in K5; Variante (1,2/3,2) ist als Alternative benannt und
 
 ---
 
+## K5 (#18256) — Probe + Tests + Shot-Reihe + art-director
+
+**Probe:** `scripts/m11-render3d-bossstage-probe.mjs` (vite dev, Chromium headless,
+Viewport 1280×720, Canvas 640×360 ×2 nearest). Echte Sim-Bindung
+(`SimBindSource.bossView` → `syncMirror`, `spawnIntro=true`), GAME-Kamera exakt wie
+`main.ts CAM_SETUP.game` (nur gelesen), echtes HUD-Banner (hud.ts plan-Pfad,
+Phase announce) als Overlay. Shot-Reihe Spawn-Moment t=0/0,5/1,5 s je Boss-Typ,
+Abnahme-Shots git-tracked, Rohdaten `~/games/.evidence/m11-render3d-boss-stage/`.
+
+**Zweiter Blocker gefunden und behoben — Bosse waren im game-Viewport UNSICHTBAR:**
+`BossBillboardLayer` baute die Shader-Materialien mit `side: FrontSide`. Die
+Billboard-Planes zeigen ihre Front nach +z; die game-Kamera steht HINTER dem
+Spieler (−z-Seite) und sieht die Rückseite → Backface-Culling → **kein einziges
+Boss-Pixel im game-Viewport** (Schatten sichtbar, Mesh nicht). Im bosssim-Probe
+stand die Kamera auf der +z-Seite (Front-Sicht) — deshalb nie aufgefallen.
+Fix: `side: THREE.DoubleSide` am Boss-ShaderMaterial (`src/render3d/bosses.ts`).
+Betroffen für den Merge: die HUD-/scene-abnahme-Verkabelung braucht das ebenfalls.
+Bekannte Folge: aus der Rückseite gesehen erscheint die Sprite x-gespiegelt —
+Richtungs-Remap (Rückseiten-Oktant) gehört in die scene-abnahme-Lane, nicht hier.
+
+**Zusätzlich im Probe-Entry:** `preserveDrawingBuffer: true` (Headless-Shots ohne
+schwarzen Frame, wie main.ts `?probe=1`).
+
+**Messung (nach Fix, Beleg `~/games/.evidence/m11-render3d-boss-stage/bossstage-probe.json`):**
+
+| Reihe | t=0 | t=0,5 s | t=1,5 s |
+|---|---|---|---|
+| bone_lord (Forge 3 m) | im Bild, 0 px Overlap, grow 0,35 | 0 px Overlap, grow 1, Anschnitt −28 px | 0 px Overlap, grow 1, Anschnitt −18 px |
+| moor_queen (Bridge 1,75 m) | im Bild, 0 px Overlap | **im Bild, 0 px Overlap** | **im Bild, 0 px Overlap** |
+
+Bodenkontakt bitgleich (Fuß = heightNearest) in allen Shots; Schatten wächst mit
+der Rise-Kurve (0,55·grow) und steht ab Intro-Ende auf voller Größe. Probe-rc=1
+ist ehrlich: bone_lord verletzt `inFrame` (dokumentierter K4-Kompromiss), alle
+anderen Kriterien grün.
+
+**Tests:** `npm run build` rc=0; `npx vitest run` 310/310 Dateien, 3315/3315
+Tests grün — inkl. render3d-boss-sim-bind (Bindung unverändert), sim-boss-chest-*
+und bosses-v2-integrate. Eigene Karte: tests/render3d-boss-stage.test.ts (9 Tests:
+Anker-Geometrie, Rise-Kurve, Intro/Glide, kein Default-Vertragbruch, Determinismus).
+
+**art-director:** Urteil siehe Board-Notiz #18256 (ein Durchlauf, Shot-Reihe +
+K4-Kompromiss-Kontext).
+
+---
+
 ## K1 (#18252) — Befund: Spawn-/Kamera-Pfad (nur lesen, kein main.ts-Edit)
 
 **Spawn-Pfad (Sim-Bindung, unverändert):**
