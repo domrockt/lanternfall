@@ -1,0 +1,31 @@
+Lane m11-render3d-hero-salmon-bind — ABGESCHLOSSEN
+
+Ziel: Restpunkt 1 der Lane m11-render3d-hero-figures-bind geschlossen — der
+Mira-Stiefel-Patch (patchMiraBootSalmon, 187 Salmon-px Stiefelspitze row 6
+f4–6) ist jetzt Teil des SSOT-Lade-Pfads (hero.ts loadHeroSheetFromUrl), nicht
+mehr nur ein Probe-Workaround.
+
+Umsetzung: HERO_SOURCE_PATCHES + applyHeroSourcePatch in src/render3d/hero.ts
+(nur Import aus ./billboards — billboards.ts byte-unverändert, git diff leer);
+Patch greift NUR bei URL-Suffix-Match gegen FIGURE_SHEET_SOURCES[id].albedoUrl,
+alle anderen Quellen (kael, nicht-SSOT-URLs) bleiben byte-identisch.
+
+Messwerte (Probe scripts/m11-hero-salmon-bind-probe.mjs, bootHeroProbe ohne
+Route-Interception, Zensus aus dem GELADENEN Sheet):
+- Vorher:  Salmon-Fenster row6 f4–6 = 187, row7-Ausnahme 17  (probe-before.json)
+- Nachher: Salmon-Fenster = 0 (near±2 = 0), row7-Ausnahme 17 (probe-after.json)
+- Renderer Mesa Intel(R) Graphics (RPL-S) — kein SwiftShader; 0 JS-Fehler
+- Belege: ~/games/.evidence/m11-render3d-hero-salmon-bind/
+- Abnahme-Bilder: shots/abnahme/m11-hero-salmon-bind-{stiefel-vorher,
+  stiefel-nachher}@4x.png, m11-hero-salmon-bind-sim-front.png
+
+Qualität: npm run build grün; npm test 380 Dateien / 4000 Tests grün
+(inkl. neuer tests/render3d-hero-salmon-bind.test.ts, 7 Tests: 187→0,
+idempotent, andere Quellen 0-px-Diff, row7-Pin). Ein String-Pin der Vorgänger-
+Lane (tests/hero-figures-bind.test.ts) erzwang einen Import-Split (4f0568b9) —
+fremde Testdatei nicht angefasst.
+
+Karten: #21231 (38c49164), #21232 (796d63fe, Fix 4f0568b9), #21233 (ff521486),
+#21234 (fbe7358a). Doku: docs/lanes/m11-render3d-hero-salmon-bind.md.
+Offen (nicht diese Lane): kael weiter auf Probe-Route (kein /v2-Sheet);
+m11-mira-bind-probe.mjs könnte künftig auf die SSOT umstellen.
