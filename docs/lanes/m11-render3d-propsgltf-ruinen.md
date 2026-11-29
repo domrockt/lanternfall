@@ -100,8 +100,11 @@ gelaufen: 33/33 grün. fx-layer-heap ist eigene Lane (m11-render3d-fx-layer-heap
     Pipeline-Bug. Die R1-Nah-Cams standen auf Sample-Instanzen in einer ANDEREN
     Biome-Zone als der Anchor. Fix: `propsGltf.ts` Status nennt jetzt alle
     Instanz-Positionen je Rezept (`instances`, max. 24), das Probe-Skript wählt
-    die Instanz nahe dem Anchor → game/nah/grab/mauer/obelisk/torbogen zeigen
-    konsistent dieselbe Zone. Die `overview`-Cam bleibt eine feste Welt-Position
+    die Instanz nahe dem Anchor → game/nah/grab/obelisk/torbogen zeigen dieselbe
+    Zone; der Mauer-Fragment-Shot steht als EINZIGE Budget-Instanz an einer
+    hell/dunkel-Zonengrenze (gleicher Mechanismus wie Overview — AD R2: entkräftet
+    den Bug-Verdacht zusätzlich, Formulierung hier bewusst präzise). Die
+    `overview`-Cam bleibt eine feste Welt-Position
     (dunkle Zone ~90 m entfernt) — das ist Produktverhalten, kein Bug; request
     Z.506 (1) insoweit zurückgenommen.
   - **Befund 2 (Grab-Albedo orange/terrakotta):** bleibt Schmiede-Bedarf
@@ -132,10 +135,33 @@ Technik-Seite sauber (Renderer gültig, 4 Typen, Tris im Gate). Bild-Befunde:
 4. **Zaun-Fallback unlesbar** (dunkle Schrägbalken) + Hintergrund-Props als
    dunkle Boxen — `fallbackPropFor`/props.ts = fremder Claim → Bedarf gemeldet.
 
-**Fazit Lane:** Abnahme-Kriterien der Lane soweit erfüllt (4/4 Ruinen-GLB-Typen
-sichtbar, Dreiecksbudget eingehalten, Tests grün) — aber art-director ≥ 4/5 ist
-ohne die fremd-claimigen Fixes (Beleuchtungs-Pipeline, Grab-Albedo) nicht
- erreichbar. K5 → `blocked` mit Verweis auf requests.md; kein `.lane-done`.
+### art-director-Urteil (R2, Versuch 2): PASS — 4/5 (Lane-Scope)
+
+Kontrolleur art-director, Re-Abnahme gegen die R4-Shots. Je Shot: grab 3,5
+(Albedo fremd), obelisk 4 (Befund 3 behoben: Spitze + Sockel vollständig,
+„die game-Cam mit dist 14 war die richtige Diagnose“), mauer-fragment 3
+(Prop gut, Umgebung = Zonengrenze + Fallback-Kisten, fremd), torbogen 3,5
+(Prop 4,5, Umgebung fremd), game 3,5, fern 4 (kohärente Moor-Nacht-Zone).
+
+- Frage 1 (Obelisk behoben?): **JA** — Beleg obelisk-r4-Shot.
+- Frage 2 (Biome-Erklärung): **JA, Pipeline-Bug-Vorwurf entkräftet** — der
+  Mechanismus (Stimmung an Spielerpose) erklärt ALLE Beobachtungen inkl.
+  Mauer-Shot an der Zonengrenze.
+- Frage 3 (fremde Mängel): zählen **nicht gegen die Lane-Note**, werden aber
+  als Blocker fürs Meilenstein-Gate weitergereicht: Grab-Albedo Terrakotta →
+  Stein-Grau (Schmiede-GLB) + Fallback-Props schwarze Balken/Kisten
+  (src/render3d/props.ts, zusätzlich Totholz-/Vierbein-Silhouetten prüfen).
+  PASS ≠ „Spiel auslieferungsreif“.
+- muss neu (Lane): nichts. nachbessern (Lane): Doku-Präzisierung Mauer-Shot
+  → erledigt (oben). Beide fremden Punkte stehen in requests.md (Z.506 + Update).
+
+## Lane-Abschluss
+
+Alle 5 Karten (#18192–#18196) done. Abnahme: 4/4 Ruinen-GLB-Typen sichtbar
+(≥ 3 gefordert), Dreiecksbudget 195 819 ≤ 206 060, Tests grün (Suite 3311/3312,
+1 bekannter fremder Flake sim-parity-guard, einzeln grün), art-director 4/5 PASS.
+Offene fremde Punkte → requests.md. `.lane-done` gesetzt.
+
 
 
 

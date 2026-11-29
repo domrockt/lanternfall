@@ -1,0 +1,10 @@
+Lane m11-render3d-propsgltf-ruinen — fertig (Versuch 2, 2026-11-29).
+K1 Bestand: 4/4 Ruinen-GLBs im Forge (grab 1500, mauer 1453, obelisk 1238, torbogen 1500 Tris; set-steine 967k ungebunden), kein Bedarf.
+K2 Bindungen: ruin_wall→ruinen-mauer-fragment + obelisk(3×)/torbogen(2×) als deterministische Extras.
+K3 Variation: Jitter deterministisch (Seed), Instanz-Matrizen belegt; zellgebundener Jitter als fremder Befund notiert.
+K4 Budget: geteiltes Chunk-Budget ≤ 5000 getestet mit realen Kandidaten; 6/6 Tests.
+K5 Probe+Abnahme: 4/4 Ruinen-GLB-Typen sichtbar, 195 819 Tris ≤ 206 060 Gate, Renderer RPL-S iGPU, 0 JS-Fehler.
+  Versuch-2-Fixes: Nah-Shots über game-Cam (closeup ~3,3 m Bildhöhe war Ursache des beschnittenen Obelisks), Instanz-Auswahl nahe Anchor (Biome-Konsistenz; Pipeline-Bug-Vorwurf entkräftet).
+Abnahme: art-director PASS 4/5 (R2, Lane-Scope). Suite 3311/3312 (1 fremder Flake, einzeln grün), Build grün.
+Offene FREMDE Punkte (requests.md Z.506): Grab-Albedo Terrakotta (Schmiede), Fallback-Props schwarze Balken/Kisten (props.ts) — Blocker fürs Meilenstein-Gate, nicht für diese Lane.
+Commits: a4ae0aa1 (K1), d48f07b6 (K2), d104fbb9 (K3), 9ce815a7 (K4), e431b3d9/75f711c8 (K5 R1), 0c6cabf0 (K5 R2) + Abschluss-Commit.
