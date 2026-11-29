@@ -76,11 +76,42 @@ Sichtbeleg über die 4x/6x-Crops (art-director-Urteil in K4).
 
 ## K2 — Fix: ganzzahlige Geräte-Stufe in src/render3d/hud.ts (#20372)
 
-(folgt)
+Commit a54c5601. Neu in src/render3d/hud.ts (Stufen-Logik bleibt LOkal in
+hud.ts — Kepler-Pfad: src/render3d/main.ts UNVERÄNDERT, `git diff` leer):
+
+- `hudScaleStep(deviceFit)`: Kern-Stufenfunktion — kontinuierlicher Geräte-Fit
+  → `max(0, floor(deviceFit))`. **floor statt round** (Begründung): floor
+  garantiert, dass die Stufe nie in den Viewport hineinragt (K3-Vertrag
+  „Rest als Rand“); round hätte bei Fits wie 2,9 → Stufe 3 bis ~3 % Überlauf
+  (abgeschnittene HUD-Kante). Stufe 0 wird sichtbar durchgereicht.
+- `hudDprStep(viewW, viewH, resW, resH, dpr)`: Stufenfunktion DPR →
+  ganzzahlige Geräte-Stufe (Fit in DEVICE-px: viewport-CSS-px × dpr / Backing).
+- `hudDisplayScale(..., dpr = activeDpr())`: CSS-Stufe = Geräte-Stufe / dpr
+  (fraktionale CSS-px sind ok — CSS-Größe × dpr = Stufe × Backing exakt);
+  Stufe 0 (dpr < 1 oder Mini-Viewport) → Legacy CSS-Stufe 1, bitgleich zum
+  Stand vor der Lane (`max(1, floor(min-fit))`).
+- `activeDpr()` (privat): window.devicePixelRatio im Browser, 1 in node
+  (Tests) — main.ts konsumiert die Stufe über denselben Aufruf wie bisher
+  (`hudDisplaySize(window.innerWidth, ...)` in resize()), bekommt die
+  device-ganzzahlige Stufe also automatisch.
+
+Viewport-CSS-px vs. device-px sind getrennt: gemessen wird in device-px,
+zurückgegeben wird CSS-px je Backing-px.
 
 ## K3 — Test: tests/render3d-hud-dpr.test.ts (#20373)
 
-(folgt)
+Commit 17057042. 5 Tests:
+
+1. Stufenfunktion je DPR: 1→1, 1,5→1, 2→2, 2,25→2, 3→3, Grenzfall 0,75→0.
+2. crisp-Regel für alle 5 DPRs: CSS-Stufe × dpr ganzzahlig (Toleranz 1e-9),
+   Stufe ≥ 1, CSS-Größe ≤ Viewport (floor-Nachweis), device-Größe exakt.
+3. Grenzfall 0,75: Legacy CSS-Stufe 1 (bitgleich).
+4. Bestandsverhalten DPR 1 bitgleich (640/360, 780/360, 1920/1080, Overflow-
+   Pins aus render3d-hud-bind / render3d-hud-boss-banner).
+5. Befund-Beispiele: DPR 1,5 → device-Stufe 1 (CSS 2/3), DPR 2,25 → Stufe 2
+   (CSS 1137,78 × 2,25 = 2560 exakt).
+
+Suite komplett grün: 356 Dateien / 3787 Tests, tsc rc=0, build rc=0.
 
 ## K4 — Nachher-Probe + Abnahme (#20374)
 
@@ -132,8 +163,32 @@ gerenderte device-Größe (round(css×dpr) = 2560 bei Backing 1280, Stufe 2) ist
 exakt. Beides für den Follow-up notiert; das Skript ist gemäß Mess-Skript-
 Regel (max. 2 Edit-Iterationen) nicht weiter poliert worden.
 
-art-director-Urteil: (folgt)
-reviewer-Urteil: (folgt)
+art-director-Urteil: **PASS, 4,5 / 5** (Ziel ≥ 4 erfüllt; Belege: die obigen
+vor/nach-Paare, 6–8x nearest nachvergrößert). Befunde: (1) Vor DPR 1,5
+gemischte Strichbreiten am „V“ (½-px-Gemisch, abgerissene Diagonalen-Stufen),
+nach DPR 1,5 visuell nicht von der DPR-1-Baseline unterscheidbar; (2) nach
+DPR 2,25 auf Augenhöhe der Baselines DPR 2/3; (3) keine neuen Artefakte —
+exakt 25 Farben in vor/nach/Baseline (Palette intakt, kein Color-Fringing,
+keine Unschärfe); (4) Trade-off gemessen: DPR 1,5 → HUD 1270×29 device px in
+1920×1200 (~67 % Breite, zentriert), DPR 2,25 → ~89 % — zumutbar.
+
+Nachbesserung des art-directors (schwebendes HUD?) erledigt: Welt-Beleg
+`shots/abnahme/m11-hud-dpr-welt-dpr1,5.png` + 
+`~/games/.evidence/m11-render3d-hud-dpr-stufen/welt-hud-dpr1,5.json` —
+WebGL-Canvas und HUD-Canvas haben bei DPR 1,5 EXAKT dieselbe device-Rect
+[320, 200, 1280, 800] in der 1920×1200-Viewport (gleiche Stage, gleiche
+Skala — Vertrag aus src/render3d/main.ts resize(): EINE Skala für beide).
+Welt und HUD letterboxen gemeinsam, das HUD kann nicht „freischweben“.
+
+reviewer-Urteil: **PASS** (Belege im Board-Notiz-Verlauf #20372–#20374).
+Kernbelege: `git diff 2eecf9ce..HEAD -- src/render3d/main.ts` leer; GAME.md
+0 Zeilen; `npm test` 356/3787 grün; tsc rc=0; keine Secrets/Temps im Commit;
+Probe schreibt nur nach `~/games/.evidence/`. Sollte-Punkte: erledigt
+(K2/K3-Abschnitte + Urteile stehen unten/oben im Dokument). Nit bewusst
+nicht nachgearbeitet: `hud-dpr-{vor,nach}.json` tragen `pass: false` — nur
+wegen der dokumentierten Messartefakte (clientWidth-Rundung, feste Crops vs.
+zentierte Stage); die gültigen Schärfe-Zahlen stehen in
+`hud-dpr-auswertung.json` (Canvas-Offset) und erfüllen die Akzeptanzgrenzen.
 
 
 ## Offene Punkte

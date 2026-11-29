@@ -1,0 +1,34 @@
+Lane m11-render3d-hud-dpr-stufen — abgeschlossen 2026-11-29.
+
+Ziel: 3D-HUD-Overlay rendert nur auf ganzzahligen Geräte-Skalierungsstufen
+(device px je Backing-px ∈ {1,2,3}); fraktionale DPRs (1,5/2,25) erzeugten
+bisher ungleichmäßiges Sampling (1/2-px- bzw. 2/3-px-Konturenmischung).
+
+Ergebnis:
+- K1 (#20371, d021783c): Befund — CSS-Stufe war immer floor(min-fit) (hier 1),
+  device px je Backing-px = dpr → fraktional bei 1,5/2,25/0,75; DPR 2/3
+  bereits ganzzahlig. Probe scripts/m11-hud-dpr-probe.mjs, Belege in
+  ~/games/.evidence/m11-render3d-hud-dpr-stufen/.
+- K2 (#20372, a54c5601): Fix in src/render3d/hud.ts — hudScaleStep/hudDprStep
+  (floor, Begründung: nie Viewport-Überlauf), hudDisplayScale rechnet den Fit
+  in device-px, CSS-Stufe = Stufe/dpr, Stufe 0 → Legacy CSS-Stufe 1. DPR 1
+  bitgleich. main.ts unangetastet (git diff leer).
+- K3 (#20373, 17057042): tests/render3d-hud-dpr.test.ts — 5 DPRs + 0,75
+  gepinnt, crisp-Regel, DPR-1-Bitgleichheit. Suite 356 Dateien/3787 Tests grün.
+- K4 (#20374, 76f6f72d + Abschluss-Commit): Nachher-Messung — device-Stufen
+  1/1/2/2/3 für DPR 1/1,5/2/2,25/3 (0,75 Legacy), Stem-Muster DPR 1,5 von
+  [3,2,2,2,2,2] auf [1,1,1] (uneven 0), DPR 1/2/3 bitgleich unverändert.
+
+Kontrolleure: art-director PASS 4,5/5 (Nachbesserung „schwebendes HUD“
+erledigt: Welt+HUD teilen exakt dieselbe device-Rect, Beleg
+shots/abnahme/m11-hud-dpr-welt-dpr1,5.png); reviewer PASS.
+
+Abnahme-Shots: shots/abnahme/m11-hud-dpr-{vor,nach}-dpr*.png,
+m11-hud-dpr-vergleich-{vor,nach}-dpr*.png (6x), m11-hud-dpr-welt-dpr1,5.png.
+
+Offene Punkte (dokumentiert in docs/lanes/m11-render3d-hud-dpr-stufen.md):
+- DPR-Wechsel ohne window-resize triggert resize() in main.ts nicht (fremde
+  Datei, Bedarf als Follow-up-Karte).
+- DPR < 1 (0,75) bleibt Legacy (CSS-Stufe 1, device-Downsampling).
+- Probe-Skript-Messartefakte (clientWidth-Rundung, feste Crops vs. zentrierte
+  Stage) sind dokumentiert; gültige Zahlen aus hud-dpr-auswertung.json.
