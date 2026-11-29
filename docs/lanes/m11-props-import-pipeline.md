@@ -45,3 +45,11 @@ Anlass: Dom 13:30Z — `public/v2/props/` leer, APK lädt keine Schmiede-GLBs, P
 
 Abgleich Repo/Build: `public/v2/props/` war leer (nur `public/v2/{bosses,enemies,figures}`); im Build standen die
 6 gebundenen Rezepte nur über die vite-Kopierliste (`planPropsGlbCopy`, Lane m11-render3d-props-dist-404).
+
+## K1 Import-Skript (Karte #20656)
+
+`scripts/import-props.mjs`: kopiert die 14 PASS-GLBs (Tabelle im Skript = K0-Importplan) → `public/v2/props/<name>.glb`.
+Eigenschaften: idempotent (SHA-256-Vergleich, Ziel unverändert → kein Schreiben), `--dry-run`, Größencheck je Datei +
+Summe, Warnung je > 8 MB (alle 14 unter der Grenze), fehlende GLBs → Exit 1 + Liste (aktuell: keine).
+Lauf: dry-run rc=0 → Import 14/14 kopiert (27,1 MB) → Wiederholung 14/14 idempotent unverändert, rc=0.
+
