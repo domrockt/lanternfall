@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18865,
+  "next": 18974,
   "cards": [
     {
       "id": 1,
@@ -30031,6 +30031,52 @@
       ],
       "created": "2026-11-29T08:56:40Z",
       "updated": "2026-11-29T08:56:56Z"
+    },
+    {
+      "id": 18970,
+      "title": "m11-render3d-worldfield-water-anim K1: Wellen-Terme in WorldField-Wasser-Shader",
+      "description": "Interferenz-Wellen (w1–w3 + Domain-Warp) und w4-Swell aus water.ts (water-anim K2) 1:1 in WATER_FRAG von src/render3d/worldfield.ts übernehmen; JS-Spiegel bleibt waveRawAt/waveBand in water.ts (KEIN Duplikat — Konstanten importieren/quellenlesen). waveBand-Vertrag: JS und GLSL müssen beide Seiten treffen. Abnahme: npx tsc --noEmit rc=0, water-anim-Suite weiter grün, water-look 4-Kriterien: Bänder wandern sichtbar.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T09:23:24Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen: Wellen-Terme water.ts → worldfield.ts WATER_FRAG (Baseline-Probe zuerst)"
+        }
+      ],
+      "created": "2026-11-29T09:23:11Z",
+      "updated": "2026-11-29T09:23:24Z"
+    },
+    {
+      "id": 18971,
+      "title": "m11-render3d-worldfield-water-anim K2: atmende Schaum-Kante im WorldField-Wasser",
+      "description": "foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave) wie water-anim K3 — Konstanten aus water.ts importieren (nicht kopieren). Ufer-Saum (rim) bleibt lesbar (Schaum 4-Kriterien water-look Re-Abnahme als Referenz). Abnahme: tsc rc=0, Sichtprüfung Uferkante am Shore-Shot.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-29T09:23:11Z",
+      "updated": "2026-11-29T09:23:11Z"
+    },
+    {
+      "id": 18972,
+      "title": "m11-render3d-worldfield-water-anim K3: tests/render3d-worldfield-water.test.ts",
+      "description": "Frequenz-Pins JS/GLSL (worldfield WATER_FRAG ↔ water.ts waveRawAt/waveBand + water WATER_FRAG), Schaum-Konstanten-Parität (Import statt Literal, Drift-Guard: kein 0.78/0.3-Literal in worldfield.ts), Determinismus (2× frame bitgleich), keine Frame-Allokationen (update() reallociert nichts). npx vitest run tests/render3d-worldfield-water.test.ts grün.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T09:23:11Z",
+      "updated": "2026-11-29T09:23:11Z"
+    },
+    {
+      "id": 18973,
+      "title": "m11-render3d-worldfield-water-anim K4: Probe + Abnahme + Lane-Doku",
+      "description": "scripts/m11-worldfield-water-probe.mjs: 12 Festzeit-Frames (Δt 0.25 s) fixe Kamera, Pixel-Diff je Framepaar > 0, Near-White-Korridor, Renderer-String-Check (kein SwiftShader), Burst-FPS nicht schlechter als Baseline (Baseline VOR dem Fix messen, ~/games/.evidence/), Vorher/Nachher-Luma im Probe-Log (moor-nahband unangetastet). Shots nach shots/abnahme/, art-director-Fähigkeit, Lane-Doku, .lane-done.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-29T09:23:11Z",
+      "updated": "2026-11-29T09:23:11Z"
     }
   ]
 }
