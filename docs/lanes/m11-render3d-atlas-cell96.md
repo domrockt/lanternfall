@@ -64,4 +64,30 @@ Belege: `~/games/.evidence/m11-atlas-cell96/probe-vorher.json` (pass:true),
    dynamisch; `m11-atlas-reabnahme-probe.mjs` — Zell-Truth-Crop nutzt `img.width / blocks`
    statt 512.
 
-*(K1 Nachher-Messung, K3 art-director-Sichtprüfung, K4 Abweichungs-Notiz/Grenze (b) folgen unten.)*
+## K1 — Nachher-Messung (Karte #18867)
+
+`flock -w 600 /home/ai/games/.lf-perf.lock node scripts/m11-atlas-vram-probe.mjs --tag
+nachher --out ~/games/.evidence/m11-atlas-cell96/probe-nachher.json` (rc=0, 2026-11-29
+~09:2xZ, EIN Beleglauf):
+
+| Messwert | Vorher | Nachher | Anforderung (K1) |
+|---|---|---|---|
+| WebGL-Renderer | Mesa Intel RPL-S | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (rendererValid=true) | ✅ kein SwiftShader |
+| Atlas-Textur (gemessen) | 3072² | **2304²** (blocks=6, 30 Klassen, fallback=0, baked=true, sheetsReady t=1620 ms) | ✅ 2304² |
+| **VRAM Atlas (Basis+Mipmaps)** | 50 331 648 B = 50,33 MB | **28 311 552 B = 27,00 MiB = 28,31 MB** | ✅ ≤ 28,4 MB |
+| **Δ gegen Vorher** | — | **−22 020 096 B = −22,02 MB (−43,7 %)** | ✅ ≥ −20 MB |
+| JS-Fehler (pageerror + console.error) | 0 | **0** | ✅ |
+| Draw Calls / Tris | 28 / 200 735 | 29 / 200 765 (Budget 120/250k) | ✅ im Rahmen |
+| FPS (5-s-Fenster, Kontextwert) | median 59,88 | median 59,88 | Kontext, kein Urteil |
+
+Rechenabgleich: 2304² × 4 B × 4/3 = 28 311 552 B — exakt die K1-Prognose der Mess-Lane
+(28,31 MB). **K1 ERFÜLLT.** Belege: `~/games/.evidence/m11-atlas-cell96/probe-nachher.json`
+(pass:true), `atlas-2304-simbind-nachher.png` (Sichtprüfung: sim REAL gebunden, 1024
+Gegner, Billboards/Terrain/Laterne korrekt), `probe-vorher.json`, `atlas-3072-simbind-vorher.png`.
+
+Grenze (b) nach dem Fix: 2304² = 1,125 × 2048² = **+12,5 % über der Leitfaden-Schwelle** —
+dokumentierte Lead-Abweichung (siehe oben, Entscheidung 2026-11-29T08:47Z); Grenze (a)
+weiterhin weit erfüllt (28,31 MB = 14,7 % von 192 MB).
+
+*(K3 art-director-Sichtprüfung, K4 Abschluss folgen unten.)*
+
