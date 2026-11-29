@@ -9,7 +9,7 @@
   "castsShadow": true,
   "texelDensity": 32,
   "parts": [
-    { "name": "kern", "shape": "cylinder", "sizeM": [0.3, 0.26, 0.3], "offsetM": [0, 0.6, 0], "colorRole": "lantern (Glutkern — warmes Irrlicht, C.lantern wie src/data/enemies.ts; emissive — der Kern IST die Lichtquelle, kein Toon-Shading)" },
+    { "name": "kern", "shape": "cylinder", "sizeM": [0.3, 0.26, 0.3], "offsetM": [0, 0.73, 0], "colorRole": "lantern (Glutkern — warmes Irrlicht, C.lantern wie src/data/enemies.ts; emissive — der Kern IST die Lichtquelle, kein Toon-Shading)" },
     { "name": "herz", "shape": "box", "sizeM": [0.1, 0.1, 0.08], "offsetM": [0, 0.62, 0.15], "colorRole": "lanternWhite (heller Glut-Herz, emissive — tritt aus der Kern-Front heraus)" },
     { "name": "schleier", "shape": "box", "sizeM": [0.28, 0.28, 0.18], "offsetM": [0, 0.6, -0.16], "colorRole": "nightMid (dunkler Rauch-Schleier HINTER dem Kern — Irrlicht-Look: Licht vorn, Rauch hinten)" },
     { "name": "augeLinks", "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [-0.08, 0.66, 0.15], "colorRole": "glow (Auge links, emissive — ausserhalb des herz, tritt aus der Kern-Front)" },
@@ -22,7 +22,7 @@
     "note": "Hover-Bob (Schweber-Zeile aus der Pilot-Empfehlung): 4-Frames-Zyklus, kein Bein/Kontakt — koerperweiter Bob ueber hoverM (Basis-Schwebehoehe des Kerns) + bodyBobM (Amplitude 0.05 m, phasensymmetrisch -a/0/+a/0). Phase je NAMED Part in bobPhaseDeg (Grad, 0 = im Takt mit dem Kern, 90/180/270 = zeitversetzt um 1/2/3 Frames): Schleier + Schweife treiben gegenphasig — schwebendes Irrlicht, kein Huepfer. scalePulse bewusst NICHT vorhanden (kein Bodenkontakt, kein Squash).",
     "frames": 4,
     "fps": 6,
-    "hoverM": 0.6,
+    "hoverM": 0.73,
     "bodyBobM": [-0.05, 0, 0.05, 0],
     "bobAmplitudeM": 0.05,
     "bobPhaseDeg": {
