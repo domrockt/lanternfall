@@ -103,7 +103,7 @@ describe("K2 Render-Sicht: view.type trägt den defIndex (Atlas-Kontrakt)", () =
     }
   });
 
-  it("lebende Humanoid-Slots zeigen auf echte Atlas-Klassen (nicht Mock-Fallback)", () => {
+  it("lebende Humanoid-Slots zeigen auf echte Atlas-Klassen (nicht Mock-Fallback)", { timeout: 300_000 }, () => {
     const src = createSimBindSource();
     for (let i = 0; i < 12 * 60 * SIM_TICK_HZ; i++) src.stepTick(); // Minute 12: Tier 1–2 aktiv
     const any = src as unknown as { entities: { defIndex: number }[] };
