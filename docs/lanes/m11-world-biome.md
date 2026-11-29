@@ -83,3 +83,35 @@ Board-Karten: #15704 (K1 Biome-Splat), #15705 (K2 Licht/Nebel), #15706 (K3 Budge
    Mood-Lane (klein halten: Fog-Near/Far pro Zone lerp).
 4. Offene Frage aus m11-world-prep (Nr. 1, Biome-Zonen vs. Chunk-Zuordnung) ist damit beantwortet:
    Zonen über Feuchte/Lift-Noise in Weltkoordinaten, nahtlos über Chunkgrenzen.
+
+## Merge-Ergebnis (2026-11-29, Merge f4a6c643 nach main)
+
+Lane war lane-done seit 28.11. 23:54Z, Merge aber nie eingereiht (Shutdown-/Pause-Fenster) — am
+29.11. orphan nachgereicht. Rebase auf main (water-look/lighting-mood/night-exposure/moor-palette
+lagen zwischen), Konflikte in terrain.ts / lights.ts / main.ts inhaltlich gelöst:
+
+- **Seed:** main-Invariante gehalten — `WORLD_SEED = 1234 == worldfield.ts` (Lane-Probe-Seed 4242
+  verworfen). biome.ts ist seed-parametrisiert, biome.test.ts pint bereits 1234. Reine Zonen-Kerne
+  für 1234 per Sweep: moor (-1024,-732) w=1,0 · heide (-1024,-1024) w=1,0 · stein (-296,168) w=0,93.
+- **terrain.ts:** Biome-Splat (Vertex-Colors, scratchWeights, BIOME_TINTS) bleibt im TerrainRing;
+  Höhen/Wasser-Carve/Kommentarkopf vom neuen main-Stand (echter Generator, Wasser-Maske).
+- **lights.ts:** lighting-mood-Basis bleibt (sceneRef, Akzent-Lichter, Fog-Range 12–44, Hemi 0.55);
+  `setBiome()` (BIOME_FOG/SKY/GROUND) überlagert Nebel-/Hintergrund-/Hemisphere-Farben zur Laufzeit.
+- **main.ts:** Hauptszene rendert weiter WorldField (Shader-Splat, m11-world-ground-mood) — der
+  Vertex-Color-Splat der Lane ist TerrainRing/Probe-Pfad; in der Hauptszene wirken die Zonen über
+  `lights.setBiome(biomeWeights(...))` pro Frame (Scratch-Puffer, 0 Allokationen). `__lf3d.probePos()`
+  liefert Position + Zonen-Gewichte für Verify-Skripte.
+- **verify-biome-3d.mjs** auf den main-Stand angepasst: fährt nicht mehr index.html an (das rendert
+  WorldField), sondern eine Inline-Probe-Seite über TerrainRing + LightsRig (Muster
+  m11-render3d-water-probe.mjs). Zonen-Kerne per in-page Sweep (Seed 1234), PNG-Capture synchron
+  nach render() (preserveDrawingBuffer=0).
+
+Kontroll-Fahrt nach dem Merge (RPL-S iGPU, kein SwiftShader): PASS — 7 DC / 12,3k Tris / JS 0,2 ms
+(Budget §10 weit unterschritten), 0 JS-Fehler, dom=moor/heide/stein je Kern. 4 Abnahme-Shots
+(`shots/abnahme/biome-{moor,heide,stein,fog-horizon}.png`) gesichtet: Farb-Zonen sichtbar und
+unverzatoert (moor ≈ Lane-Stand, heide hellerer marshLight-Kern, stein mit blaugrauer Kante,
+Horizont-Tint über der Moor-Zone), kein Schwarz im Canvas. Keine Regression durch den Rebase.
+
+tsc rc=0 · 3213/3213 Tests grün · npm run build rc=0 · Merge f4a6c643 (Korrektur terrainHeight-
+Funktion aus dem Konflikt im Merge-Commit), `.lane-done` entfernt, Lane-Karten #15704–#15707 als
+main-Karten nach done.
