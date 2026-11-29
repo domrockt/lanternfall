@@ -85,3 +85,38 @@ Probe --label after führt den Generator aus `m11-world-boden-detail` REIN LESEN
 (esbuild-Transpile nach ~/tmp, kein Write in deren Worktree — begründete minimalfremd-Berührung):
 Texeldichte/Neutralität/Kachelbarkeit + PNG der Textur (1x/4x nearest). art-director-Urteil
 Boden gegen ZIELBILD (Ziel >= 4/5) via Subagent.
+
+Ergebnis: Struktur-Beleg `shots/abnahme/m11-groundtex-wiring-nachher-struktur-tex4x.png`
+(4x nearest) zeigt Makro-Nass-/Trocken-Patches (2 Skalen), Torfriss-Netz, 2-px-Feinkorn,
+Mond-Schimmer — klar strukturiert gegenüber dem Vorher-Nah-Shot
+`shots/abnahme/m11-groundtex-wiring-vorher-nah-cam0.png` (flaches Rauschen).
+Live-Nachher-Shot vor dem Merge nicht möglich (Wiring liegt im Vorgänger-Branch; Live-Boden
+läuft über worldfield-Shader — siehe Architektur-Hinweis K2).
+
+art-director-Urteil (Subagent, 2026-11-29): **FAIL — Note 3,5** (Ziel ≥ 4/5) für die
+groundtex-Boden-Struktur vs. ZIELBILD:
+- Positiv: Neutralität/Tint-Vorbereitung, organische Linien (keine Rauten/Platten), kein
+  Schachbrett-Dither, 2-Skalen-Ansatz, nahtlos kachelnd; Makro-Patches voraussichtlich lesbar.
+- Mängel: (1) Risse 1 px, überwiegend isolierte Bögen statt Netz — bei Nearest + Kamerabewegung
+  flimmern/verschwinden sie; Fix: Risskerne 2–3 px + hellerer Kantensaum, zu Netzwerken verbinden.
+  (2) Glanz-Punkte als Einzelpixel-Rauschen verstreut — Fix: 2–4-px-Cluster innerhalb der
+  Nass-Patches. (3) Makro-Kontrast zu niedrig vs. ZIELBILD (Wertdifferenz muss bei Toon-3-Stufen
+  fast aus der Textur kommen). (4) Pfützen als abgegrenzte Nass-Formen nicht erkennbar.
+- **Fix-Ort `src/worldgen/groundtex.ts` = fremder Claim (Vorgänger-Lane, per Briefing tabu für
+  diese Lane)** → Korrekturliste als Bedarf nach requests.md gemeldet, Karte #22321 blocked.
+
+## Nach-Spuleit (Briefing-Anforderung)
+
+Dom 17:05Z **Punkt 3 (Bodentextur)** ist mit dem Merge von `m11-world-boden-detail`
+(b5e701a7: groundtex.ts + terrain.ts-Wiring) **auf main belegt**; diese Lane liefert die
+unabhängigen Abnahme-Belege (Vorher-Probe, UV-/Tint-Bytegleichheit, 128 T/m, Kachelbarkeit,
+Test-Pins #22320, die mit dem Merge automatisch aktiv werden). Merge-Job-Briefing um Vermerk
+ergänzen. **ABER:** art-director-Urteil Boden-Struktur = **FAIL 3,5/5** (Ziel ≥ 4) mit
+Korrekturliste (Rissnetz 2–3 px + verzweigt, Schimmer-Cluster, Makro-Kontrast, Pfützen) —
+Fix-Ort groundtex.ts ist fremd geclaimed, Bedarf in requests.md gemeldet. Dom 17:05Z Punkt 3
+ist damit strukturell (128 T/m, Quelle gepinnt) belegt, OPTISCH noch nicht auf ZIELBILD-Niveau.
+**Wichtiger Vorbehalt für die Sichtbarkeit:** der Live-Boden rendert über
+`worldfield.ts` (Splat-Shader); die sichtbare Bodendetaillierung kommt aktuell aus den
+Detail-Decals (SPRITE_CELL 128) — die groundtex-Basis-Textur wirkt im Live-Bild erst, wenn
+worldfield sie konsumiert (Folge-Bedarf „Bodenlicht multiplikativ“ + Textur-Anbindung,
+requests.md 19:35Z).
