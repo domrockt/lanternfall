@@ -60,3 +60,50 @@ wachsendem `t` aufruft:**
 - **Near-White-Korridor:** Anteil Near-White-Pixel in den Probe-Frames nicht
   schlechter als Vorher (gleiche Szene, gleiche Kamera).
 - Eine Vorher-Messung (Baseline) wird **vor** K2 committet.
+
+## K2/K3 — Umsetzung (Karten #18319, #18320)
+
+- **K2 (Commit 70988d95):** Vertex-Ripple im WATER_VERT — wellenpositionsbasiert
+  (`sin(x*0.55+z*0.4+t*0.9)*0.6 + sin(x*0.31−z*0.47−t*0.6+2.1)*0.4`,
+  ×0.055 m + 0.02 m Hub), dadurch rissfrei über die doppelten Zell-Eckvertices;
+  4. langsame Swell-Lage `w4 = sin(x*0.23 + z*0.31 − t*0.35)` mit Gewichten
+  0.45/0.27/0.18/0.25 → die Toon-Bänder wandern sichtbar über die Fläche.
+  JS-Spiegel `waterRippleAt`/`waveRawAt` synchron; `reedTex`-Typ gefixt
+  (offener Punkt water-look #5). Dichtefreundlich: 2 sin je Vertex, keine
+  neuen Draw-Calls/Texturen, keine Frame-Allokationen.
+- **K3 (Commit 0a77d32d):** Schaum-Kante atmet mit der Wellenphase:
+  `foamDyn = foamBase * (0.78 + 0.3*wave)` (JS-Spiegel `foamDynamicAt`,
+  Konstanten gepinnt) — Kamm drückt das Band übers Wasser, Tal zieht es zum
+  Ufer zurück; Einzelpunkt-Blobs koppeln mit. waterBlend-R-Kanal geprüft:
+  nicht nötig, `foamBase` ist bereits der geblendete Ufer-Saum (Punkt #4 damit
+  entschieden, R-Kanal bleibt ungenutzt).
+
+## K4 — Probe + deterministische Tests (Karte #18321)
+
+- `tests/render3d-water-anim.test.ts`: 22 Tests, **feste Sample-Punkte**
+  t = 0/0.5/1.0 (keine Live-Zeit): `waveRawAt` bitgleich gepinnt (Referenzwerte
+  via node, toPrecision(14)), Toon-Knippen gepinnt, Ripple-Amplituden-Vertrag
+  [−0.035, +0.075] m, Rissfreiheit, `foamDynamicAt`-Konstanten, **GLSL/JS-Parität**
+  per Quell-Scan (Frequenzen beider Seiten müssen bitgleich übereinstimmen —
+  schließt offenen Punkt water-look #6). Suite: 22/22 grün, water-look-Suite
+  unverändert 9/9, `npx tsc --noEmit` rc=0.
+- `scripts/m11-render3d-wateranim-probe.mjs`: 12 Festzeit-Frames (Δt 0.25 s,
+  2.75 s Spanne) bei fixer Kamera, In-Page-Pixel-Diff je Framepaar, Near-White-
+  Korridor (r,g,b ≥ 240), Burst-FPS (4 s rAF, Echtzeit), Determinismus (2×
+  frameAt(7.25) bitgleich), Renderer-String-Check.
+
+**Baseline-Vergleich (Belege: `~/games/.evidence/m11-render3d-water-anim/` bzw.
+`.../baseline/`, Renderer: ANGLE Mesa Intel RPL-S — kein SwiftShader):**
+
+| Metrik | Vorher (7bd82a3d) | Nachher (K2/K3) | Vertrag | Urteil |
+|---|---|---|---|---|
+| Burst-FPS (512×288, 4 s) | 60.31 | 60.13 | nicht schlechter (−5 % Toleranz) | ✅ −0.3 % |
+| Near-White-Korridor (mean) | 0.00104 | 0.00105 | nicht schlechter | ✅ +1.1 % (≈Rauschen) |
+| Frame-Diffs (fixe Kamera) | > 0 (Shader war animiert) | > 0 in 11/11 Framepaaren | Beweis Anim | ✅ |
+| Determinismus (2× t=7.25) | bitgleich | bitgleich | deterministisch | ✅ |
+
+Hinweis ehrlich notiert: Die Baseline war im Fragment-Shader bereits
+zeitanimiert (K1-Befund) — die Baseline-Diffs belegen das. Der Zuwachs dieser
+Lane ist Vertex-Ripple (Geometrie bewegt sich) + wandernde Swell-Bänder +
+atmende Schaum-Kante; die GIF-Abnahme (K5) zeigt den Unterschied.
+

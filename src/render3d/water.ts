@@ -104,13 +104,17 @@ export function depthAt(shoreDistance: number): number {
  * (kein Zufall, uTime ist Eingabe). Frequenzen werden im Test gepinnt (K4) —
  * JS- und GLSL-Seite müssen bitgleich dieselben Konstanten tragen.
  */
-export function waveBand(wx: number, wz: number, t: number): number {
+export function waveRawAt(wx: number, wz: number, t: number): number {
   const s1 = wx * 1.1 + wz * 1.6 + Math.sin(wx * 0.13 + wz * 0.09) * 2.2;
   const w1 = Math.sin(s1 + t * 1.4);
   const w2 = Math.sin(wx * 1.9 - wz * 1.5 + t * 1.0 + 1.7);
   const w3 = Math.sin(wx * 0.7 + wz * 0.5 - t * 0.6 + 4.2);
   const w4 = Math.sin(wx * 0.23 + wz * 0.31 - t * 0.35);
-  const wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
+  return w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
+}
+
+export function waveBand(wx: number, wz: number, t: number): number {
+  const wave = waveRawAt(wx, wz, t);
   return wave > 0.45 ? 1.14 : wave > -0.3 ? 1.0 : 0.87;
 }
 
