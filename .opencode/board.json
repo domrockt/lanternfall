@@ -32040,37 +32040,76 @@
       "id": 20186,
       "title": "m11-worldgen-shore-variation #K1 Befund + Baseline",
       "description": "Achsen-Orientierung im Code belegen (Zellen-Quantisierung in computeWaterMask/Ufer-Distanz). scripts/m11-shore-var-probe.mjs: Maske + Ufer-Distanz für 3 feste Seeds rendern (PNG/JSON), Geradheits-/Notch-Metrik. Vorher-Belege nach ~/games/.evidence/m11-worldgen-shore-variation/. AK: Befund notiert, Vorher-JSON+PNGs committet.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:42:29Z",
+          "by": "build",
+          "text": "doing → done: Befund (Threshold am Zellmittelpunkt + Chamfer auf Zellraster) + Baseline-Metriken committed (fafce1f2); Vorher-Belege ~/games/.evidence/m11-worldgen-shore-variation/before-*"
+        }
+      ],
       "created": "2026-11-29T12:34:46Z",
-      "updated": "2026-11-29T12:34:46Z"
+      "updated": "2026-11-29T12:42:29Z"
     },
     {
       "id": 20187,
       "title": "m11-worldgen-shore-variation #K2 Variation",
       "description": "src/worldgen/water.ts: deterministische, niederfrequente Variation der Uferlinie/Uferdistanz (Seed-stabil). API-stabil (WATER_MASK_CELL_M, SHORE_BAND_M, computeWaterMask...), neue Parameter mit Defaults. AK: Notch-Muster beseitigt, Begehbarkeit nicht großflächig verschoben.",
-      "column": "backlog",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T12:42:29Z",
+          "by": "build",
+          "text": "backlog → doing: Implementierung: niederfrequenter Wasserlinien-Offset (valueNoise, Seed-stabil), Default ON, shoreVariationAmplitudeM=0 reproduziert altes Verhalten"
+        },
+        {
+          "at": "2026-11-29T13:04:23Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 225606f3: Höhe-Domain-Meander + kurze Welle + streifen-radius-Variation; Parameter aus Suchlauf (Limit 20, search-probe.json); 32 bestehende Tests grün; Lücken (AK axisLongFrac 2/3 Seeds, Notch 1–3) in Lane-Doku dokumentiert"
+        }
+      ],
       "created": "2026-11-29T12:34:46Z",
-      "updated": "2026-11-29T12:34:46Z"
+      "updated": "2026-11-29T13:04:23Z"
     },
     {
       "id": 20188,
       "title": "m11-worldgen-shore-variation #K3 Kontrollmessung",
       "description": "Nachher-Probe: achsen-paralleler Kantenanteil deutlich gesenkt, Notch ~0, Uferband schmaler/variiert; Begehbarkeits-Diff nur im schmalen Uferstreifen (Zahl dokumentiert). Determinismus: 2 Läufe bitgleich. AK: Vorher/Nachher-JSON mit Zahlen.",
-      "column": "backlog",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T13:04:23Z",
+          "by": "build",
+          "text": "backlog → doing: K3 Kontrollmessung: after-probe.json (3 Seeds) + AK-Auswertung + Determinismus in Lane-Doku"
+        },
+        {
+          "at": "2026-11-29T13:05:37Z",
+          "by": "build",
+          "text": "doing → review: K3 committed f233b771: after-Messung + AK-Auswertung (2 AK grün, 2 Lücken ehrlich dokumentiert)"
+        }
+      ],
       "created": "2026-11-29T12:34:46Z",
-      "updated": "2026-11-29T12:34:46Z"
+      "updated": "2026-11-29T13:05:37Z"
     },
     {
       "id": 20189,
       "title": "m11-worldgen-shore-variation #K4 Test + Doku + Shots",
       "description": "tests/worldgen-shore-variation.test.ts (Seed-stabil, Metrik-Schwellen, API-Pinning), tests/worldgen-water.test.ts grün, docs/lanes/m11-worldgen-shore-variation.md, Abnahme-Shots shots/abnahme/m11-shore-var-*, .lane-done. AK: Build+Tests grün, ein Commit je Karte.",
-      "column": "backlog",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T13:05:37Z",
+          "by": "build",
+          "text": "backlog → doing: K4: tests/worldgen-shore-variation.test.ts, Abnahme-Shots, .lane-done"
+        },
+        {
+          "at": "2026-11-29T13:10:35Z",
+          "by": "build",
+          "text": "doing → review: K4 committed c3df4866: 14 neue Tests + 3755 Suite grün + Build grün, Abnahme-Shots shots/abnahme/m11-shore-var-*, Lane-Doku final, .lane-done committed"
+        }
+      ],
       "created": "2026-11-29T12:34:46Z",
-      "updated": "2026-11-29T12:34:46Z"
+      "updated": "2026-11-29T13:10:35Z"
     }
   ]
 }
