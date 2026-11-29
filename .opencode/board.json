@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21784,
+  "next": 21868,
   "cards": [
     {
       "id": 1,
@@ -36399,6 +36399,42 @@
       ],
       "created": "2026-11-29T15:41:12Z",
       "updated": "2026-11-29T15:41:12Z"
+    },
+    {
+      "id": 21864,
+      "title": "m11-render3d-leuchtpilz-glow #21864 K1 Vorher-Beleg",
+      "description": "Probe scripts/m11-leuchtpilz-glow-probe.mjs (deterministische Zielszene, nativ 1280x720): türkis-Anteil + Emissive-Leuchtdichte der Pilz-Cluster messen; Kontaktbogen gegen ZIELBILD.png. Abnahme: JSON+PNG in ~/games/.evidence/m11-render3d-leuchtpilz-glow/, Baseline-Zahl in Lane-Doku, bevor K2 anfängt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:59:25Z",
+      "updated": "2026-11-29T16:59:25Z"
+    },
+    {
+      "id": 21865,
+      "title": "m11-render3d-leuchtpilz-glow #21865 K2 Fix props.ts",
+      "description": "Emissive-Intensität/Farbe der Pilzhüte an ZIELBILD-türkis anheben + Gruppierung/Cluster-Dichte der Pilz-Platzierung so, dass Lichter als Gruppen lesbar sind. NUR props.ts; lights.ts/details.ts unberührt (git-Prüfung). Abnahme: tsc rc=0, Lane-Tests grün, Build rc=0, ein Commit M6-m11-render3d-leuchtpilz-glow: #21865.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:59:25Z",
+      "updated": "2026-11-29T16:59:25Z"
+    },
+    {
+      "id": 21866,
+      "title": "m11-render3d-leuchtpilz-glow #21866 K3 Nachher-Beleg",
+      "description": "Nachher-Messung mit derselben Probe: türkis-Anteil im Korridor 3–12 % (Zahl vor/nach im JSON); art-director-Stichprobe Nah-Shot Pilz-Cluster ≥ 4/5 ('Pilze leuchten erkennbar türkis, Gruppen lesbar'). Abnahme: Gate-JSON + Abnahme-Shot shots/abnahme/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:59:25Z",
+      "updated": "2026-11-29T16:59:25Z"
+    },
+    {
+      "id": 21867,
+      "title": "m11-render3d-leuchtpilz-glow #21867 K4 Regression + Doku",
+      "description": "Gepinnter Test tests/render3d-leuchtpilz-glow.test.ts grün; Regression: Laternenkreis warm, lumaMean(game) ≤ 110, Near-White ≤ 4,16 % unverändert; lights.ts/details.ts byteidentisch (git-Prüfung); Lane-Doku docs/lanes/m11-render3d-leuchtpilz-glow.md + .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:59:25Z",
+      "updated": "2026-11-29T16:59:25Z"
     }
   ]
 }
