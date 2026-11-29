@@ -83,9 +83,13 @@ export const PROP_GLB_RECIPES = [  // PROP_GLB_BINDINGS (src/render3d/propsGltf.
   "moor-leuchtpilz",
   "moor-mooskissen",
   "ruinen-grab",
+  // Lane m11-render3d-propsgltf-ruinen (K2): ruin_wall-Bindung + Ruinen-Extras:
+  "ruinen-mauer-fragment",
   // Proto-Extras außerhalb der Worldgen-Sets (EXTRAS in propsGltf.ts):
   "moor-baum-totholz",
   "moor-laternenpfahl",
+  "ruinen-obelisk",
+  "ruinen-torbogen",
 ];
 /** Ziel im dist-Baum (Server-Root) — passt zu PROP_BASE_URL = "/v2/props". */
 const PROP_GLB_DIST_DIR = "v2/props";

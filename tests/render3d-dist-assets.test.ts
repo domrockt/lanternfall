@@ -66,7 +66,7 @@ describe("planPropsGlbCopy (K2-Kopierplan, rein)", () => {
   it("plant alle Rezepte: neuester Schmiede-Job gewinnt, Ziel dist/v2/props", async () => {
     const { planPropsGlbCopy, PROP_GLB_RECIPES } = await viteConfig();
     const forge = forgeWith({
-      "20261128-120000-alt": ["moor-mooskiesel", "ruinen-grab", "moor-leuchtpilz", "moor-mooskissen", "moor-baum-totholz", "moor-laternenpfahl"],
+      "20261128-120000-alt": ["moor-mooskiesel", "ruinen-grab", "moor-leuchtpilz", "moor-mooskissen", "moor-baum-totholz", "moor-laternenpfahl", "ruinen-mauer-fragment", "ruinen-obelisk", "ruinen-torbogen"],
       "20261129-120000-neu": ["moor-mooskiesel"],
     });
     const dist = join(TMP, "dist-a");
@@ -117,8 +117,11 @@ describe("Rezept-Vertrag gegen den Loader (propsGltf)", () => {
         "moor-leuchtpilz",
         "moor-mooskissen",
         "ruinen-grab",
+        "ruinen-mauer-fragment",
         "moor-baum-totholz",
         "moor-laternenpfahl",
+        "ruinen-obelisk",
+        "ruinen-torbogen",
       ].sort(),
     );
   });
