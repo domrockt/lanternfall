@@ -132,6 +132,7 @@ describe("render3d worldfield water — keine Frame-Allokationen (K3)", () => {
     }));
     const camPos = new THREE.Vector3(48, 3, 48);
     const lantern = new THREE.Vector3(50, 1.7, 50);
+    const camRef = world.mood.uCamPos.value; // Referenz VOR den Updates
     for (let k = 0; k < 5; k++) world.update(camPos, lantern, k * 0.4);
     const after = meshes.map((m) => ({
       mesh: m,
@@ -146,7 +147,7 @@ describe("render3d worldfield water — keine Frame-Allokationen (K3)", () => {
       expect(after[i].pos).toBe(before[i].pos); // dasselbe Attribut-Objekt
     }
     // Geteilte Mood-Uniforms: dieselben Vector3-Objekte, nur Werte kopiert.
-    expect(world.mood.uCamPos.value).toBe(world.mood.uCamPos.value);
+    expect(world.mood.uCamPos.value).toBe(camRef); // dasselbe Objekt → keine Re-Allokation
     expect(world.mood.uCamPos.value.x).toBe(48);
     expect(world.mood.uLanternPos.value.z).toBe(50);
     expect(world.mood.uTime.value).toBe(1.6);

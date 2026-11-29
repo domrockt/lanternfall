@@ -238,7 +238,7 @@ try {
 } finally {
   if (browser) await browser.close().catch(() => {});
   server.close();
-  viteServer.close().catch?.(() => {});
+  await Promise.resolve(viteServer.close()).catch(() => {});
 }
 
 // Abnahme-Kriterien (K4-Vertrag):

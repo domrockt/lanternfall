@@ -30078,27 +30078,38 @@
       "id": 18972,
       "title": "m11-render3d-worldfield-water-anim K3: tests/render3d-worldfield-water.test.ts",
       "description": "Frequenz-Pins JS/GLSL (worldfield WATER_FRAG ↔ water.ts waveRawAt/waveBand + water WATER_FRAG), Schaum-Konstanten-Parität (Import statt Literal, Drift-Guard: kein 0.78/0.3-Literal in worldfield.ts), Determinismus (2× frame bitgleich), keine Frame-Allokationen (update() reallociert nichts). npx vitest run tests/render3d-worldfield-water.test.ts grün.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T09:27:19Z",
           "by": "build",
           "text": "todo → doing: Tests: Frequenz-Pins JS/GLSL, Schaum-Parität (Import-Guard), Determinismus, keine Frame-Allokationen"
+        },
+        {
+          "at": "2026-11-29T09:32:59Z",
+          "by": "build",
+          "text": "doing → review: 17 Tests grün (Parität/Pins/Guard/Determinismus/Allokation); npm test 3575 passed, 1 fremder Toad-Failure (Vorher identisch rot, Beleg im Commit 5c55cd42)"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:27:19Z"
+      "updated": "2026-11-29T09:32:59Z"
     },
     {
       "id": 18973,
       "title": "m11-render3d-worldfield-water-anim K4: Probe + Abnahme + Lane-Doku",
       "description": "scripts/m11-worldfield-water-probe.mjs: 12 Festzeit-Frames (Δt 0.25 s) fixe Kamera, Pixel-Diff je Framepaar > 0, Near-White-Korridor, Renderer-String-Check (kein SwiftShader), Burst-FPS nicht schlechter als Baseline (Baseline VOR dem Fix messen, ~/games/.evidence/), Vorher/Nachher-Luma im Probe-Log (moor-nahband unangetastet). Shots nach shots/abnahme/, art-director-Fähigkeit, Lane-Doku, .lane-done.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T09:32:59Z",
+          "by": "build",
+          "text": "todo → doing: Probe-Finallauf + Abnahme-Shots + Lane-Doku + .lane-done"
+        }
+      ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:23:11Z"
+      "updated": "2026-11-29T09:32:59Z"
     }
   ]
 }
