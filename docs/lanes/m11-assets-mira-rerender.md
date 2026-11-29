@@ -113,3 +113,19 @@ mira_preview.gif, mira_contact.png, concept.png); Abnahme-Shots `shots/abnahme/m
   mira_preview.gif, mira_contact.png, concept.png).
 - Vor-Sicht (Lane-Runner): siehe K3 — Probe-Shots `shots/m11-assets-mira-*`.
 
+## Merge-Ergebnis (2026-11-29)
+
+- **Merge 5861731a** nach main (Branch zuvor auf main rebased — atlas-capacity-512 und world-biome
+  waren dazwischen gemergt; einziger Überschneidungs-File war `.opencode/board.json`, die reinen
+  Board-Commits der Lane fielen im Rebase weg, Lane-Board wurde nicht über main kopiert).
+- Lane-Karten #17543–#17546 als done-Karten **#17846–#17849** ins main-Board übernommen
+  (lane #<alt>-Notizen, Merge 5861731a). `.lane-done` ist im Merge-Commit entfernt.
+- Kontroll-Verifikation nach Rebase/Merge: tsc rc=0, Suite 3272/3272 (306 Files, 2 Läufe ohne FAIL),
+  `npm run build` rc=0, Rezept-Pin `tests/mira-figures.test.ts` 5/5,
+  Probe `scripts/m11-mira-figures-probe.mjs` rc=0 (Job 20261129-050212-mira-cd18,
+  „OK: 5 View-Shots + Kontakt-Bogen"). Kein Canvas-Screenshot (Asset-/Rezept-Lane, kein Render-Pfad-Change).
+- `assets/recipes/mira.json` trägt v5: kein 'freckles', positive uniform-tone Haut-Vokabeln
+  („smooth even warm honey skin … uniform warm tone"), px 512 / 8 dirs / 8 frames.
+- Offener Folge-Auftrag bleibt Karte **#15916** (Albedo-Retouch Haut gegen das cd18-Sheet) —
+  im Merge-Job bewusst nicht angefasst.
+

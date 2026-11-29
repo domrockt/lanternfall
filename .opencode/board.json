@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17846,
+  "next": 17850,
   "cards": [
     {
       "id": 1,
@@ -27575,6 +27575,46 @@
       ],
       "created": "2026-11-29T05:00:10Z",
       "updated": "2026-11-29T05:21:28Z"
+    },
+    {
+      "id": 17846,
+      "title": "m11-assets-mira-rerender K1: Mira-Rezept v5 (Haut-Wording ohne 'freckles', positive uniform-tone Vokabeln, Pfad assets/recipes/mira.json)",
+      "description": "lane #17543. Rezept-Korrektur: 'freckles'-Trigger entfernt, Verbotsliste durch positive Alternativen ersetzt; Pfad-Abweichung figures/mira.json → mira.json dokumentiert. AC: assets/recipes/mira.json trägt v5.",
+      "column": "done",
+      "assignee": "merge",
+      "notes": [],
+      "created": "2026-11-29T05:57:40Z",
+      "updated": "2026-11-29T05:57:40Z"
+    },
+    {
+      "id": 17847,
+      "title": "m11-assets-mira-rerender K2: EIN Schmiede-Submit 20261129-050212-mira-cd18 + Belege",
+      "description": "lane #17544. EIN Submit, done in 256 s, 0 Worker-Fehler; Belege in ~/games/.evidence/m11-assets-mira-rerender/ und .assetforge/done/20261129-050212-mira-cd18/. AC: Submit-Belege vorhanden.",
+      "column": "done",
+      "assignee": "merge",
+      "notes": [],
+      "created": "2026-11-29T05:57:40Z",
+      "updated": "2026-11-29T05:57:40Z"
+    },
+    {
+      "id": 17848,
+      "title": "m11-assets-mira-rerender K3: art-director-Abnahme FAIL 3/5 dokumentiert → Albedo-Retouch an #15916",
+      "description": "lane #17545. Kriterium 1 PASS (Hexenhut/Kegel widerlegt), Haut-FAIL prompt-resistent über 4 Rezept-Varianten; Folge-Thema Karte #15916 gegen cd18-Sheet. AC: Abnahme-Shots shots/abnahme/ vorhanden.",
+      "column": "done",
+      "assignee": "merge",
+      "notes": [],
+      "created": "2026-11-29T05:57:40Z",
+      "updated": "2026-11-29T05:57:40Z"
+    },
+    {
+      "id": 17849,
+      "title": "m11-assets-mira-rerender K4: Probe + Rezept-Pin-Test + Lane-Doku final",
+      "description": "lane #17546. tests/mira-figures.test.ts 5/5, Suite grün, build rc=0, Lane-Doku docs/lanes/m11-assets-mira-rerender.md. AC: Probe rc=0 und Test-Pin grün.",
+      "column": "done",
+      "assignee": "merge",
+      "notes": [],
+      "created": "2026-11-29T05:57:40Z",
+      "updated": "2026-11-29T05:57:40Z"
     }
   ]
 }
