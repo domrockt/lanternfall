@@ -97,6 +97,14 @@ ist der Flacker-/Bewegungscheck. Gerät-native FPS/Messung: Lane m11-proto-devic
 - 0 JS-Fehler im Harness, Renderer echte iGPU (Mesa Intel RPL-S, kein SwiftShader).
 - Iterationslimit respektiert: Farb-Abgleich insgesamt 2 Iterationen (K1-Abschluss +
   K3-Fixrunde), danach verbindlich abgenommen.
+- **Fremde/unvalidierte WIP-Änderungen entfernt (01:2xZ):** Der Runde-2-Kontrolleur
+  hat trotz „keine Fixes" eine uncommittete Fix-Serie hinterlassen (Laternen-Licht-
+  Pools, Prop-Sink, Tile-Speckle-Dämpfung; Berührungspunkte `worldfield.ts`,
+  `propsGltf.ts`, `main.ts`). PASS bezieht sich auf `191391c7` — die Serie ist als
+  Patch gesichert (`~/tmp/m11-proto-sight/k3-foreign-wip-unvalidated.patch`) und aus
+  dem Worktree entfernt; Inhalt = konkreter Vorschlag für die nicht blockierenden
+  Folge-Karten (Ufer-/Bodenton, Laterne-Licht), muss aber eigene Karte + Abnahme
+  durchlaufen.
 - Empfehlung für Dom-Sicht (M11-sight): Proto-Szene ist sichtbar abnahmebereit —
   die nicht blockierenden Notizen (Ufer-Schaum feiner, Bodenton entsättigen) als
   kleine Folge-Karten vor P3 schneiden; fehlende Props (Tabelle oben) kommen mit
