@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20022,
+  "next": 20086,
   "cards": [
     {
       "id": 1,
@@ -31971,6 +31971,70 @@
       ],
       "created": "2026-11-29T12:03:06Z",
       "updated": "2026-11-29T12:03:08Z"
+    },
+    {
+      "id": 20082,
+      "title": "m11-render3d-billboard-scale-fix K1 (lane #19529)",
+      "description": "Akzeptanz: Probe scripts/m11-billboard-scale-probe.mjs rendert Headless-iGPU (?sim=bind), misst Pixelhöhe eines Skeletts (heightM 1,1) nahe dem Helden vs. erwarteter Höhe (Kamera fov/dist) und die Alpha-BBox der Skeleton-Zelle im Atlas; Vorher-JSON in ~/games/.evidence/m11-render3d-billboard-scale-fix/. Ergebnis: Root Cause liegt NICHT in billboards.ts — simSource.ts mirrorRenderView mappt v.type über atlasRowForDef (Legacy-Mock) statt defIndex; Probe: Block-Histogramm {\"3\":1024}, Skeleton-Zelle 0,914 gefüllt, Mikro-Render ~korrekt. Commit 59ff768d.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T12:13:07Z",
+          "by": "build",
+          "text": "lane #19529 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — K1 done auf Lane-Board (Probe+Befund), hier als done übernommen"
+        }
+      ],
+      "created": "2026-11-29T12:13:02Z",
+      "updated": "2026-11-29T12:13:07Z"
+    },
+    {
+      "id": 20083,
+      "title": "m11-render3d-billboard-scale-fix K2 (lane #19530): Ursache im Sim-Pfad fixen — Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn",
+      "description": "Akzeptanz (orig. billboards.ts): Root Cause mit Zeilenbeleg gefixt; fremde Claims unberührt. Befund: Root Cause liegt in src/render3d/simSource.ts mirrorRenderView (~Z.641/689) — v.type[i] = atlasRowForDef(...) statt defIndex. Fix (356346ff, v.type = defIndex-Passthrough) liegt bei der Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn und wird dort gemergt (Merge-Karte merge-m11-render3d-simsource-humanoid-spawn, Fix + Pin-Umstellung als Schritt 3b). BLOCKED bis dieser Merge in main ist.",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T12:13:07Z",
+          "by": "build",
+          "text": "lane #19530 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — blocked: Fix in simSource.ts bei Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn (356346ff)"
+        }
+      ],
+      "created": "2026-11-29T12:13:02Z",
+      "updated": "2026-11-29T12:13:07Z"
+    },
+    {
+      "id": 20084,
+      "title": "m11-render3d-billboard-scale-fix K3 (lane #19531)",
+      "description": "Akzeptanz: Skelett 1,1 m misst im Bild die errechnete Höhe ± 10 %; Alpha-BBox-Anteil der Zelle dokumentiert; Test auf Vorher-Stand rot belegt (test-vorher-rot.log). Ergebnis: tests/render3d-billboard-scale.test.ts 3/3 grün, Review-Fix Test-Pin geschärft (/expected .* to be/ statt bare toThrowError). Commits 0fd826f9 + df8e5ce2.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T12:13:07Z",
+          "by": "build",
+          "text": "lane #19531 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — K3 done auf Lane-Board (gepinnter Test 3/3), hier als done übernommen"
+        }
+      ],
+      "created": "2026-11-29T12:13:02Z",
+      "updated": "2026-11-29T12:13:07Z"
+    },
+    {
+      "id": 20085,
+      "title": "m11-render3d-billboard-scale-fix K4 (lane #19532): Vorher/Nachher-Bildpaar + Lane-Doku — hängt an K2-Fix-Merge",
+      "description": "Akzeptanz: Vorher/Nachher-Shots gleicher Seed/Kamera in shots/abnahme/m11-billboard-scale-*; Held ~1,3 m im selben Band; docs/lanes/m11-render3d-billboard-scale-fix.md (bereits gemergt, mit Merge-Hinweis). BLOCKED: Nachher-Bildpaar hängt an K2-Fix in simSource.ts (Fix-Owner-Lane m11-render3d-simsource-humanoid-spawn, Commit 356346ff) — Nachher-Shots + Pin-Umstellung dort im Merge-Job. Vorher-Belege liegen vor (probe-vorher-with/without.png + JSON).",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T12:13:07Z",
+          "by": "build",
+          "text": "lane #19532 (m11-render3d-billboard-scale-fix), Merge 0ebcfa6d — blocked: Nachher-Bildpaar hängt an K2-Fix-Merge"
+        }
+      ],
+      "created": "2026-11-29T12:13:02Z",
+      "updated": "2026-11-29T12:13:07Z"
     }
   ]
 }
