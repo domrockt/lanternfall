@@ -13,7 +13,7 @@
     { "shape": "cylinder", "sizeM": [0.16, 0.3, 0.16], "offsetM": [0, 0.12, 0], "colorRole": "emberBrown (Pilzstiel = Rumpf)", "group": "torso" },
     { "shape": "cone", "sizeM": [0.5, 0.2, 0.5], "offsetM": [0, 0.4, 0], "colorRole": "flame (Pilzhut, Explosionsladung)", "group": "torso" },
     { "shape": "box", "sizeM": [0.44, 0.06, 0.44], "offsetM": [0, 0.4, 0], "colorRole": "emberOrange (Hut-Unterseite/Rand, 1 Stufe dunkler)", "group": "torso" },
-    { "shape": "cone", "sizeM": [0.12, 0.1, 0.12], "offsetM": [0, 0.6, 0], "colorRole": "flameBright (Sporen-Pustel auf dem Hut)", "group": "torso" },
+    { "shape": "cone", "sizeM": [0.12, 0.1, 0.12], "offsetM": [0, 0.55, 0], "colorRole": "flameBright (Sporen-Pustel auf dem Hut — Basis schneidet Hut-Apex, kein Schwebe-Spalt)", "group": "torso" },
     { "shape": "box", "sizeM": [0.1, 0.12, 0.05], "offsetM": [0, 0.2, 0.075], "colorRole": "night (Spalt im Stiel, Ausschnitt)", "group": "torso" },
     { "shape": "box", "sizeM": [0.07, 0.07, 0.05], "offsetM": [0, 0.22, 0.1], "colorRole": "glow (Zueender-Kern, emissive — tritt aus dem Spalt)", "group": "fuseCore" },
     { "shape": "box", "sizeM": [0.08, 0.14, 0.08], "offsetM": [-0.13, 0.07, 0.09], "colorRole": "emberShadow (Stummelbein vor links)", "group": "legFrontLeft" },

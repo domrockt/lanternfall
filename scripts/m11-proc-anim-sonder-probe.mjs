@@ -386,25 +386,25 @@ function frameVerts(f) {
   // Bodenplatte (night 0x101724) zur Orientierung
   var g = box([3, 0.02, 3], [0, -0.01, 0], [0.063, 0.09, 0.141]);
   for (var k3 = 0; k3 < g.length; k3++) body.push(g[k3]);
-  // Kontaktschatten: Pilot-Rollout (Re-Review) — opake Ellipse (ink) kleiner/mittig
-  // + weicher Aussenring (nightDeep). Radius aus dem Rezept (shadowM), keine
-  // Spec-Sonderwissen-Annahme im Renderer.
+  // Kontaktschatten: Pilot-Rollout (Re-Review) — ELLIPSE (Dreiecksfächer, kein
+  // Quad) mit weichem Aussenring: nightDeep-Fächer (rx+0.06) unter ink-Fächer (rx).
+  // Radius aus dem Rezept (shadowM), keine Spec-Sonderwissen-Annahme im Renderer.
   var sm = DATA.shadowM || { rx: 0.3, rz: 0.45, cx: 0, cz: 0.02 };
   var cx = sm.cx, cz = sm.cz;
-  var ring = [
-    [cx - sm.rx - 0.06, 0.004, cz - sm.rz - 0.06], [cx + sm.rx + 0.06, 0.004, cz - sm.rz - 0.06], [cx + sm.rx + 0.06, 0.004, cz + sm.rz + 0.06],
-    [cx - sm.rx - 0.06, 0.004, cz - sm.rz - 0.06], [cx + sm.rx + 0.06, 0.004, cz + sm.rz + 0.06], [cx - sm.rx - 0.06, 0.004, cz + sm.rz + 0.06],
-  ];
-  for (var k6 = 0; k6 < ring.length; k6++) {
-    shadow.push(ring[k6][0], ring[k6][1], ring[k6][2], 0, 1, 0, 0.039, 0.055, 0.086); // nightDeep 0x0a0e16
+  var SEG = 12;
+  function shadowFan(rx, rz, y, col) {
+    for (var i = 0; i < SEG; i++) {
+      var a0 = (i / SEG) * Math.PI * 2, a1 = ((i + 1) / SEG) * Math.PI * 2;
+      var p0 = [cx + rx * Math.cos(a0), y, cz + rz * Math.sin(a0), col[0], col[1], col[2]];
+      var p1 = [cx + rx * Math.cos(a1), y, cz + rz * Math.sin(a1), col[0], col[1], col[2]];
+      var pC = [cx, y, cz, col[0], col[1], col[2]];
+      shadow.push(pC[0], pC[1], pC[2], 0, 1, 0, col[0], col[1], col[2]);
+      shadow.push(p0[0], p0[1], p0[2], 0, 1, 0, col[0], col[1], col[2]);
+      shadow.push(p1[0], p1[1], p1[2], 0, 1, 0, col[0], col[1], col[2]);
+    }
   }
-  var e = [
-    [cx - sm.rx, 0.006, cz - sm.rz], [cx + sm.rx, 0.006, cz - sm.rz], [cx + sm.rx, 0.006, cz + sm.rz],
-    [cx - sm.rx, 0.006, cz - sm.rz], [cx + sm.rx, 0.006, cz + sm.rz], [cx - sm.rx, 0.006, cz + sm.rz],
-  ];
-  for (var k5 = 0; k5 < e.length; k5++) {
-    shadow.push(e[k5][0], e[k5][1], e[k5][2], 0, 1, 0, 0.023, 0.027, 0.047); // ink 0x06070c
-  }
+  shadowFan(sm.rx + 0.06, sm.rz + 0.06, 0.004, [0.039, 0.055, 0.086]); // nightDeep 0x0a0e16 — weicher Aussenring
+  shadowFan(sm.rx, sm.rz, 0.006, [0.023, 0.027, 0.047]); // ink 0x06070c — Kern, vom Koerper per Depth-Test verdeckt
   return { body: new Float32Array(body), shadow: new Float32Array(shadow) };
 }
 function drawPass(verts, alpha, depthWrite) {
