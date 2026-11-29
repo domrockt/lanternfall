@@ -25,6 +25,13 @@
  *   wird in src/render3d/main.ts mit `sim.playerX/Z` gefüttert; sobald die
  *   Lane m11-render3d-hero-billboard ihre Hero-Position exportiert, ist der
  *   Anschluss genau diese eine Aufrufstelle (hero.ts wird NICHT angefasst).
+ * - Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1): bis 3
+ *   kühltürkise Punktlichter an deterministischen Leuchtpilz-CLUSTERN —
+ *   Positionen aus dem Prop-Layer (InstancedMesh mit Emissive = PROP_PILZ_EMISSIVE
+ *   0x3fd0c9, Fallback- UND GLB-Pfad), Zell-Clustering 2,5 m, Auswahl der dem
+ *   Spieler nächsten Cluster (selectFireflyLights-Muster), kleiner Radius.
+ *   Kein Überstrahlen der nahen Requisiten: Radius 4,5 m, Decay 2, Intensität
+ *   moduliert. Der Laternenkreis des Helden bleibt der dominante warme Akzent.
  * - Biom-Tint (K2, Lane m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben
  *   werden PRO Zone überlagert (Basis-Mood: Senken-Nebel/Effekt-Lichter/Wind
  *   bleibt bei m11-world-ground-mood) — weiche Lerp nach Spielerposition,
@@ -278,6 +285,96 @@ export interface FireflyUniforms {
 
 /** Licht-Snapshot je aktives Punktlicht (Probe/Beleg, reine Werte). */
 export interface FireflyLightInfo { x: number; y: number; z: number; intensity: number }
+
+// --- Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1) --------
+/** Leucht-Farbe der Pilze: SSOT ist props.ts PROP_PILZ_EMISSIVE (Briefing
+ *  ~#3fd0c9) — bewusst als Konstante kopiert, KEIN props-Import (Modul-Graph
+ *  der Node-Tests klein halten, Muster isLanternPostMesh ohne propsGltf). */
+export const PILZ_LIGHT_COLOR = 0x3fd0c9;
+/** Deckel laut Briefing: Cluster ~2–4 Lichter → 3 aktive Punktlichter im
+ *  Spielernahbereich. (Test-Pin: Anzahl begrenzt.) */
+export const PILZ_LIGHT_COUNT = 3;
+/** Auswahl-Radius um den Spieler (m) — weiter entfernte Cluster kein Licht. */
+export const PILZ_LIGHT_SELECT_RADIUS = 14;
+/** Licht-Reichweite je Punktlicht (m) — KLEIN (kein Überstrahlen der nahen
+ *  Requisiten), kleiner als Glühwürmchen (7) und Laterne (15). */
+export const PILZ_LIGHT_RADIUS = 4.5;
+/** Basis-Intensität, sanft pulsierend (Karte 2 tuneint Intensität/Falloff). */
+export const PILZ_LIGHT_INTENSITY = 2.6;
+/** Licht-Höhe über dem Cluster-Boden (m): knapp über dem größten Hut. */
+export const PILZ_LIGHT_HEIGHT = 0.45;
+/** Cluster-Zellgröße (m): Weltgen-Pilzgruppen sitzen dicht — eine Zelle ≈ ein
+ *  Cluster, Cluster-Zentrum = Mittel der Mitglieder. (Test-Pin.) */
+export const PILZ_CLUSTER_CELL_M = 2.5;
+
+/** Identifikation eines Leuchtpilz-InstancedMesh OHNE props-Import: beide
+ *  Pfade des echten Prop-Layers (propsGltf Fallback UND GLB) setzen Emissive
+ *  exakt auf PROP_PILZ_EMISSIVE (0x3fd0c9) — kein anderer Typ leuchtet. */
+export function isPilzMesh(o: THREE.Object3D): o is THREE.InstancedMesh {
+  if (!(o as THREE.InstancedMesh).isInstancedMesh) return false;
+  const mat = (o as THREE.InstancedMesh).material as THREE.MeshToonMaterial | undefined;
+  return !!mat && (mat as THREE.MeshToonMaterial).isMeshToonMaterial === true
+    && mat.emissive?.getHex() === PILZ_LIGHT_COLOR;
+}
+
+/** Ein Pilz-Instanz-Punkt (Weltkoordinaten, rein/testbar). */
+export interface PilzPoint { x: number; y: number; z: number }
+/** Ein Cluster: Mittel der Mitglieder (x/z), höchstes Mitglied als Licht-Höhe. */
+export interface PilzCluster { x: number; y: number; z: number; count: number }
+
+/** Rein/testbar: deterministisches Zell-Clustering der Pilz-Positionen.
+ *  Zellindex = round(pos / cellM) → Cluster-Zentrum = Mittel der Mitglieder,
+ *  y = höchstes Mitglied (Licht sitzt über dem größten Hut). Sortierung
+ *  deterministisch nach (x, z, −count) — gleicher Seed ⇒ gleiche Reihenfolge. */
+export function clusterPilzPositions(
+  points: ReadonlyArray<PilzPoint>,
+  cellM: number = PILZ_CLUSTER_CELL_M,
+): PilzCluster[] {
+  const cells = new Map<string, { sx: number; sy: number; sz: number; top: number; n: number }>();
+  for (const p of points) {
+    const k = `${Math.round(p.x / cellM)}:${Math.round(p.z / cellM)}`;
+    let c = cells.get(k);
+    if (!c) {
+      c = { sx: 0, sy: 0, sz: 0, top: -Infinity, n: 0 };
+      cells.set(k, c);
+    }
+    c.sx += p.x;
+    c.sy += p.y;
+    c.sz += p.z;
+    if (p.y > c.top) c.top = p.y;
+    c.n++;
+  }
+  const out: PilzCluster[] = [];
+  for (const c of cells.values()) {
+    out.push({ x: c.sx / c.n, y: c.top, z: c.sz / c.n, count: c.n });
+  }
+  out.sort((a, b) => (a.x - b.x) || (a.z - b.z) || (b.count - a.count));
+  return out;
+}
+
+/** Fragment-Wrap der Pilz-Streuung (Muster FIREFLY_GLSL): summiert die ≤ 3
+ *  Lichter mit linearem Falloff bis uPilzRadius und tönt kühl-türkis — NEUTRAL
+ *  bei lfPzF = 0 (Material UNVERÄNDERT), Gain unter der Laterne (0,55 < 0,7):
+ *  der warme Laternenkreis bleibt der dominante Akzent (§10-Lesbarkeit). */
+export const PILZ_GLSL = `
+uniform vec4 uPilzLights[${PILZ_LIGHT_COUNT}]; // xyz Position, w Faktor (0..1)
+uniform float uPilzRadius;
+void lfPilzOrigMain();
+void main() {
+  lfPilzOrigMain();
+  float lfPzF = 0.0;
+  ${Array.from({ length: PILZ_LIGHT_COUNT }, (_, i) => `
+  lfPzF += uPilzLights[${i}].w * max(0.0, 1.0 - length(vWorld - uPilzLights[${i}].xyz) / uPilzRadius);`).join("\n")}
+  lfPzF = min(lfPzF, 1.0);
+  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 + 0.55 * lfPzF) * mix(vec3(1.0), vec3(0.72, 1.12, 1.05), lfPzF)
+    + vec3(0.25, 0.85, 0.78) * lfPzF * 0.14;
+}`;
+
+/** Uniforms der Pilz-Lichter (Referenz-geteilt in gepatchte Welt-Materialien). */
+export interface PilzUniforms {
+  uPilzLights: { value: THREE.Vector4[] };
+  uPilzRadius: { value: number };
+}
 /** Lazy-Bind: Retry alle 30 Frames, max. 40 Versuche (~20 s @ 60 FPS, bei
  *  niedrigerer FPS proportional länger — akzeptiert, Props laden sonst nie). */
 const RETRY_INTERVAL_FRAMES = 30;
@@ -366,6 +463,23 @@ export class LightsRig {
   fireflyActiveCount = 0;
   /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
   lanternReactionCount = 0;
+  /** K1 (pilz-punktlicht): ≤ 3 echte Punktlichter an Leuchtpilz-Clustern. */
+  readonly pilzLights: THREE.PointLight[] = [];
+  private readonly pilzUniforms: PilzUniforms = {
+    uPilzLights: {
+      value: Array.from({ length: PILZ_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
+    },
+    uPilzRadius: { value: PILZ_LIGHT_RADIUS },
+  };
+  /** Cluster-Zentren (Build-Zeit nach dem Prop-Bind, deterministisch je Seed). */
+  private pilzClusters: ReadonlyArray<PilzCluster> | null = null;
+  private pilzSelectBuf: number[] = [];
+  private pilzBindAttempts = 0;
+  private pilzBindSettled = false;
+  /** Belege: aktive Pilz-Lichter / gefundene Cluster / gepatchte Materialien. */
+  pilzActiveCount = 0;
+  pilzClusterCount = 0;
+  pilzReactionCount = 0;
 
   constructor(scene: THREE.Scene) {
     this.sceneRef = scene;
@@ -408,6 +522,16 @@ export class LightsRig {
       l.castShadow = false;
       scene.add(l);
       this.fireflyLights.push(l);
+    }
+
+    // K1 (pilz-punktlicht): ≤ 3 kühltürkise Punktlichter für Leuchtpilz-Cluster —
+    // Positionen kommen deterministisch aus dem Prop-Layer (Bind + Cluster-Bau
+    // im bindAccents/updatePilzLights), kleiner Radius, kein Schatten (§10).
+    for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
+      const l = new THREE.PointLight(PILZ_LIGHT_COLOR, 0, PILZ_LIGHT_RADIUS, 2);
+      l.castShadow = false;
+      scene.add(l);
+      this.pilzLights.push(l);
     }
 
     // K2/K4: sichtbare Quelle = Laternen-KÖRPER (Silhouette, Pixel-Bänder) +
@@ -507,6 +631,10 @@ export class LightsRig {
     // Funktionen aus t + Welt-Hash: gleicher Tick ⇒ bitgleiches Licht.
     this.updateFireflyLights(px, pz, t);
 
+    // K1 (pilz-punktlicht): ≤ 3 türkise Punktlichter an den dem Spieler
+    // nächsten Pilz-Clustern — gleiche Determinismus-Verträge wie oben.
+    this.updatePilzLights(px, pz, t);
+
     // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
     this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
@@ -568,6 +696,59 @@ export class LightsRig {
     }));
   }
 
+  /** Probe/Beleg: aktive Pilz-Lichter als reine Werte (x/y/z, Intensität). */
+  get pilzLightInfo(): FireflyLightInfo[] {
+    return this.pilzUniforms.uPilzLights.value.map((u) => ({
+      x: u.x, y: u.y, z: u.z, intensity: u.w,
+    }));
+  }
+
+  /**
+   * K1 (pilz-punktlicht): die ≤ PILZ_LIGHT_COUNT dem Spieler nächsten
+   * Pilz-Cluster bekommen die echten Punktlichter; die geteilten Uniforms
+   * tragen dieselben Werte für die gepatchten Welt-Shader (Terrain/Wasser/
+   * Boden-Detail). Cluster-Bau LAZY nach dem Prop-Bind (bindAccents), danach
+   * rein abhängig von (px, pz, t) — gleicher Tick ⇒ bitgleiches Licht.
+   */
+  private updatePilzLights(px: number, pz: number, t: number): void {
+    const clusters = this.pilzClusters;
+    if (clusters === null || clusters.length === 0) {
+      this.pilzActiveCount = 0;
+      for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
+        this.pilzLights[i].intensity = 0;
+        this.pilzUniforms.uPilzLights.value[i].set(0, 0, 0, 0);
+      }
+      return;
+    }
+    const centers = clusters.map((c) => ({ x: c.x, y: c.z }));
+    if (this.pilzSelectBuf.length < centers.length) {
+      this.pilzSelectBuf = new Array<number>(centers.length).fill(0);
+    }
+    const n = selectFireflyLights(
+      centers, px, pz, PILZ_LIGHT_COUNT, PILZ_LIGHT_SELECT_RADIUS, this.pilzSelectBuf,
+    );
+    this.pilzActiveCount = n;
+    const uniforms = this.pilzUniforms.uPilzLights.value;
+    for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
+      const light = this.pilzLights[i];
+      const u = uniforms[i];
+      if (i < n) {
+        const c = clusters[this.pilzSelectBuf[i]];
+        // Sanftes, deterministisches Pulsieren (Phase aus dem Welt-Hash des
+        // Cluster-Zentrums) — kein Synchron-Flirren, Basis-Puls spürbar klein.
+        const ph = detailSwayPhase(Math.round(c.x * 8), Math.round(c.z * 8));
+        const pulse = 0.82 + 0.18 * Math.sin(t * 1.7 + ph * 6.283);
+        const inten = pulse;
+        light.position.set(c.x, c.y + PILZ_LIGHT_HEIGHT, c.z);
+        light.intensity = PILZ_LIGHT_INTENSITY * inten;
+        u.set(c.x, c.y + PILZ_LIGHT_HEIGHT, c.z, inten);
+      } else {
+        light.intensity = 0; // außerhalb der Auswahl aus
+        u.set(0, 0, 0, 0);
+      }
+    }
+  }
+
   /**
    * Lazy-Bind: Welt-Uniforms (uLightDir/uFog/uMist, referenzgeteilt mit
    * Terrain/Wasser/Details) einmalig auf die Moor-Stimmung setzen und die
@@ -577,14 +758,27 @@ export class LightsRig {
    * #18367: auch NACH diesem Fenster erscheinen Materialien werden gepatcht.)
    */
   private bindAccents(): void {
-    if (this.accents.length > 0) return; // gebunden
-    this.bindAttempts++;
-    if (this.bindAttempts > RETRY_MAX_ATTEMPTS * RETRY_INTERVAL_FRAMES) return;
-    if (this.bindAttempts % RETRY_INTERVAL_FRAMES !== 1) return; // sparsam traversieren
+    const accentsBound = this.accents.length > 0;
+    let doAccents = false;
+    if (!accentsBound) {
+      this.bindAttempts++;
+      if (this.bindAttempts <= RETRY_MAX_ATTEMPTS * RETRY_INTERVAL_FRAMES
+        && this.bindAttempts % RETRY_INTERVAL_FRAMES === 1) {
+        doAccents = true; // sparsam traversieren (Muster unverändert)
+      }
+    }
+    // K1 (pilz-punktlicht): eigenes sparsames Retry-Fenster — Pilz-Meshes
+    // können (GLB-Pfad) NACH den Laternenpfählen erscheinen; nach ~20 s gilt
+    // der Ist-Stand als accepted (Muster bindAccents).
+    const doPilz = !this.pilzBindSettled
+      && (++this.pilzBindAttempts) % RETRY_INTERVAL_FRAMES === 1;
+    if (!doAccents && !doPilz) return;
 
     const postMeshes: THREE.InstancedMesh[] = [];
+    const pilzMeshes: THREE.InstancedMesh[] = [];
     this.sceneRef.traverse((o) => {
       if (isLanternPostMesh(o)) postMeshes.push(o as THREE.InstancedMesh);
+      else if (isPilzMesh(o)) pilzMeshes.push(o as THREE.InstancedMesh);
       // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (mat && mat.uniforms) {
@@ -620,15 +814,36 @@ export class LightsRig {
     // Laternenpfahl-Positionen → warme Akzent-Lichter (Kopf ≈ 2.3 m).
     // K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/
     // Radius angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist.
-    for (const mesh of postMeshes) {
-      for (let i = 0; i < mesh.count && this.accents.length < MAX_ACCENTS; i++) {
-        mesh.getMatrixAt(i, this.matrix);
-        this.matrix.decompose(this.pos, this.quat, this.scale);
-        const light = new THREE.PointLight(PAL[21], 3.4, 11, 2);
-        light.position.set(this.pos.x, this.pos.y + 2.3, this.pos.z);
-        light.castShadow = false;
-        this.sceneRef.add(light);
-        this.accents.push(light);
+    if (doAccents) {
+      for (const mesh of postMeshes) {
+        for (let i = 0; i < mesh.count && this.accents.length < MAX_ACCENTS; i++) {
+          mesh.getMatrixAt(i, this.matrix);
+          this.matrix.decompose(this.pos, this.quat, this.scale);
+          const light = new THREE.PointLight(PAL[21], 3.4, 11, 2);
+          light.position.set(this.pos.x, this.pos.y + 2.3, this.pos.z);
+          light.castShadow = false;
+          this.sceneRef.add(light);
+          this.accents.push(light);
+        }
+      }
+    }
+
+    // K1 (pilz-punktlicht): Pilz-Instanz-Positionen → Cluster-Zentren
+    // (deterministisch je Seed, clusterPilzPositions) — Basis für die
+    // Licht-Auswahl in updatePilzLights.
+    if (doPilz) {
+      const pts: PilzPoint[] = [];
+      for (const mesh of pilzMeshes) {
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, this.matrix);
+          this.matrix.decompose(this.pos, this.quat, this.scale);
+          pts.push({ x: this.pos.x, y: this.pos.y, z: this.pos.z });
+        }
+      }
+      this.pilzClusters = clusterPilzPositions(pts, PILZ_CLUSTER_CELL_M);
+      this.pilzClusterCount = this.pilzClusters.length;
+      if (this.pilzBindAttempts > RETRY_MAX_ATTEMPTS * RETRY_INTERVAL_FRAMES) {
+        this.pilzBindSettled = true; // Ist-Stand accepted (Muster bindAccents)
       }
     }
   }
@@ -654,6 +869,9 @@ export class LightsRig {
         // K3 (glow-punktlicht): Streulicht der Glühwürmchen-Punktlichter in
         // dieselben Welt-Shader bringen (Terrain/Wasser/Boden-Detail).
         this.patchFireflyReaction(mat);
+        // K1 (pilz-punktlicht): türkise Pilz-Streuung in dieselben Welt-Shader
+        // (komponiert Laterne → Glühwürmchen → Pilz → orig, genau EIN main).
+        if (this.patchPilzReaction(mat)) this.pilzReactionCount++;
       }
     });
   }
@@ -689,6 +907,40 @@ export class LightsRig {
     mat.userData.lfFireflyApplied = true;
     sm.uniforms.uFireflyLights = this.fireflyUniforms.uFireflyLights;
     sm.uniforms.uFireflyRadius = this.fireflyUniforms.uFireflyRadius;
+    sm.fragmentShader = patched;
+    sm.needsUpdate = true;
+    return true;
+  }
+
+  /**
+   * K1 (pilz-punktlicht): hängt den PILZ-GLSL-Wrap an ein Welt-Shader-Material
+   * (Muster patchFireflyReaction, gleiche Verträge): Andockpunkt = letzter
+   * `void main()` (äußerster Wrap der bisherigen Kette Laterne → Glühwürmchen
+   * → Pilz), Verify GENAU EIN main nach dem Wrap, sonst Rollback + dauerhaft
+   * übersprungen. Neutral außerhalb der Pilz-Reichweite (uPilzLights.w = 0).
+   */
+  private patchPilzReaction(mat: THREE.Material): boolean {
+    if (mat.userData.lfPilzRejected) return false;
+    const sm = mat as THREE.ShaderMaterial;
+    if (!sm.isShaderMaterial || !sm.fragmentShader) return false;
+    if (mat.userData.lfPilzApplied) return false;
+    const src = sm.fragmentShader;
+    if (src.includes("uPilzLights")) return false; // schon gepatcht
+    if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+    const ENTRY = "void main()";
+    const idx = src.lastIndexOf(ENTRY);
+    if (idx < 0) return false;
+    let patched = src.slice(0, idx) + "void lfPilzOrigMain()" + src.slice(idx + ENTRY.length);
+    patched += PILZ_GLSL;
+    const ok = patched.split(ENTRY).length - 1 === 1
+      && patched.includes("lfPilzOrigMain();");
+    if (!ok) {
+      mat.userData.lfPilzRejected = true;
+      return false;
+    }
+    mat.userData.lfPilzApplied = true;
+    sm.uniforms.uPilzLights = this.pilzUniforms.uPilzLights;
+    sm.uniforms.uPilzRadius = this.pilzUniforms.uPilzRadius;
     sm.fragmentShader = patched;
     sm.needsUpdate = true;
     return true;
