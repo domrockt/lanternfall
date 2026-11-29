@@ -78,31 +78,33 @@ const base = `http://127.0.0.1:${port}`;
 // mean |Laplacian| auf einem PNG-Base64, im Page-2D-Canvas (Muster
 // m11-render3d-details-probe.mjs / m11-proto-atlas-512). FERN = obere
 // Bildhälfte (overview-Kamera: Feld läuft zum Horizont, Gegner fern oben).
-const LAPLACIAN_FN = `
-  async (b64) => {
-    const img = new Image();
-    img.src = "data:image/png;base64," + b64;
-    await img.decode();
-    const cv = document.createElement("canvas");
-    cv.width = img.width; cv.height = img.height;
-    const ctx = cv.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    const { data, width: w, height: h } = ctx.getImageData(0, 0, img.width, img.height);
-    const lum = (x, y) => {
-      const i = (y * w + x) * 4;
-      return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-    };
-    let sum = 0, n = 0;
-    const yMax = Math.floor(h * 0.5);
-    for (let y = 1; y < yMax - 1; y += 2) {
-      for (let x = 1; x < w - 1; x += 2) {
-        sum += Math.abs(4 * lum(x, y) - lum(x - 1, y) - lum(x + 1, y) - lum(x, y - 1) - lum(x, y + 1));
-        n++;
-      }
+// Echte Funktion (KEIN String): page.evaluate(String) liefert die Funktion
+// selbst statt des Aufruf-Ergebnisses (Probe-Iteration 2/2).
+const laplacianFern = async (b64) => {
+  const img = new Image();
+  img.src = "data:image/png;base64," + b64;
+  await img.decode();
+  const cv = document.createElement("canvas");
+  cv.width = img.width;
+  cv.height = img.height;
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const { data, width: w, height: h } = ctx.getImageData(0, 0, img.width, img.height);
+  const lum = (x, y) => {
+    const i = (y * w + x) * 4;
+    return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  };
+  let sum = 0;
+  let n = 0;
+  const yMax = Math.floor(h * 0.5);
+  for (let y = 1; y < yMax - 1; y += 2) {
+    for (let x = 1; x < w - 1; x += 2) {
+      sum += Math.abs(4 * lum(x, y) - lum(x - 1, y) - lum(x + 1, y) - lum(x, y - 1) - lum(x, y + 1));
+      n++;
     }
-    return { mean: sum / n, px: n, region: "fern = obere Bildhälfte, Sampling-Schritt 2" };
   }
-`;
+  return { mean: sum / n, px: n, region: "fern = obere Bildhälfte, Sampling-Schritt 2" };
+};
 
 const median = (arr) => {
   const s = [...arr].sort((a, b) => a - b);
@@ -181,8 +183,8 @@ try {
     // (B) A/B: Fern-Shot trilinear (ausgeliefert) → minFilter=Nearest erzwungen → nochmal.
     await page.evaluate("window.__lf3d.sight.setCamera('overview')");
     await page.waitForTimeout(1200); // Kamera-Wechsel einrasten
-    const shotTri = await page.screenshot({ encoding: "base64" });
-    const tri = await page.evaluate(LAPLACIAN_FN, shotTri);
+    const shotTriBuf = await page.screenshot();
+    const tri = await page.evaluate(laplacianFern, shotTriBuf.toString("base64"));
     let nearest = null;
     const toggled = await page.evaluate(() => {
       const t = window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.texture;
@@ -193,10 +195,10 @@ try {
     });
     if (toggled) {
       await page.waitForTimeout(400); // Re-Upload + Frame
-      const shotNearest = await page.screenshot({ encoding: "base64" });
-      nearest = await page.evaluate(LAPLACIAN_FN, shotNearest);
-      writeFileSync(resolve(EVIDENCE, `fern-trilinear-${TAG}.png`), Buffer.from(shotTri, "base64"));
-      writeFileSync(resolve(EVIDENCE, `fern-nearest-${TAG}.png`), Buffer.from(shotNearest, "base64"));
+      const shotNearestBuf = await page.screenshot();
+      nearest = await page.evaluate(laplacianFern, shotNearestBuf.toString("base64"));
+      writeFileSync(resolve(EVIDENCE, `fern-trilinear-${TAG}.png`), shotTriBuf);
+      writeFileSync(resolve(EVIDENCE, `fern-nearest-${TAG}.png`), shotNearestBuf);
     }
     result.abLaplacian = { trilinear: tri, nearest, toggled, hinweis: "Unterschied NUR Billboard-Atlas-Sampler (Terrain/Props unverändert)" };
 
