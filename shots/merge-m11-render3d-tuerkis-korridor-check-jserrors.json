@@ -1,0 +1,6 @@
+{
+  "url": "http://127.0.0.1:5764/render3d/index.html?res=host&sim=bind",
+  "status": "render3d sight | sim REAL (bound, seed=90210) | 1024 enemies | calls 36 tris 197772",
+  "jsErrors": [],
+  "count": 0
+}
