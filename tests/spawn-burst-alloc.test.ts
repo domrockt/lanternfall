@@ -193,7 +193,12 @@ describe("m10-spawn-burst-alloc: Hebel eingefroren", () => {
     const run1 = runBurst(1, 200);
     const run2 = runBurst(1, 200);
     // Golden-Checksum (Seed 1, 200 Ticks): friert Phasen + Tier-Verteilung ein.
-    expect(sequenceHash(run1.ticksSpawned)).toBe(3879981957);
+    // Aktualisiert in m11-render3d-simsource-clamp-spawns (#22380 K3): die
+    // Clamp-Literale 20/WORLD_SIZE-20 sind durch die SSOT-Konstanten
+    // WORLD_CLAMP_MIN/MAX_PX ([10, 4086]) ersetzt — Spawns an der Kante
+    // klemmen jetzt an der Sim-Grenze statt an 20 px Puffer; belegt in der
+    // Lane-Doku (before/after-Probe, in-bounds, kein Verteilungs-Drift).
+    expect(sequenceHash(run1.ticksSpawned)).toBe(1743161293);
     // Gleicher Seed -> bitgleich dieselbe Sequenz.
     expect(sequenceHash(run2.ticksSpawned)).toBe(sequenceHash(run1.ticksSpawned));
     // Unterschiedliche Seeds -> unterschiedliche Sequenzen (kein Konstant-Wert).
