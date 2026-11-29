@@ -1,0 +1,45 @@
+# Lane m11-enemies-humanoid-16 — Re-Render der 16 humanoiden Gegner-Typen (K2–K3 aus m11-assets-enemies)
+
+Stand: 2026-11-29. Owner: asset-smith (Nora), Kontrolleure: art-director, commit-gate.
+Dom-Freigabe 2026-11-29T00:05Z (`Lead/Fragen an Dom.md` 23:04Z/00:05Z: „Ja, sollen die Render machen." — 512 px, gestaffelt).
+Worktree `/home/ai/games/lf-lanes/m11-enemies-humanoid-16`, Branch `m11-enemies-humanoid-16`.
+Board: #15937 (K1 Rezepte), #15938 (K2 Submits), #15939 (K3 art-director), #15940 (K4 Doku).
+
+Quelle der Typ-Identität: `docs/lanes/m11-assets-enemies.md` K1-Tabellen + Familien-Archetyp-Rezepte
+`assets/recipes/enemies/{undead,cult,wardens,bestiary}.json` (b34f891e/e46c9f30) — nur gelesen, nicht geändert.
+Rezept-Lehren angewendet (figures/kael/mira + K1): chibi + großer Kopf, klare Silhouette; keine abgetrennten/hängenden
+Objekte; F2 „hooded ritualist" mit geometrischer Kapuzen-Klausel am ANFANG; hell/satt + „three distinct shading tones,
+no speckles"; `px: 512`, `move: "walk"`, 8 dirs × 8 frames, `elev: 35`; wraith/banshee transluzent, Umhang/Gewand statt
+Beine, Walk bleibt; lich-Krone „solid chunky low" statt Zacken (r2-Lektion).
+
+## K1 — 16 Typ-Rezepte (Karte #15937)
+
+| Familie | Typen (je eine Datei `assets/recipes/enemies/<typ>.json`) | Commit |
+|---|---|---|
+| F1 undead | bogzombie (Archetyp 1:1), skeleton, ghoul, wraith, banshee | (folgt) |
+| F2 cult | cultist (Archetyp 1:1), witchling (ohne „witch"), lich, voidcaller | (folgt) |
+| F3 wardens | knight (Archetyp 1:1), scarecrow, golem, gargoyle | (folgt) |
+| F4 bestiary | imp (Archetyp 1:1), harpy, abom (2× Skalierung im Prompt) | (folgt) |
+
+Schema-Check: `name/move/px:512/dirs:8/frames:8/elev:35` 16/16 OK (2026-11-29).
+
+## K2 — Gestaffelte Submits (Karte #15938)
+
+Reihenfolge: Familien-Vertreter zuerst (bogzombie, cultist, knight, imp), dann Rest je Familie.
+EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit moor-recover/bosses/figures.
+
+| # | Typ | Job-ID | Status | Dauer | Ist-px |
+|---|---|---|---|---|---|
+| 1 | bogzombie | — | submitted | — | — |
+
+## K3 — art-director-Abnahme (Karte #15939)
+
+Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.evidence/m9-art-enemies*`, dom-sight-Screens).
+
+| Typ | Note | Urteil | Befund/Beleg |
+|---|---|---|---|
+| — | — | — | — |
+
+## K4 — Bilanz (Karte #15940)
+
+(offen)

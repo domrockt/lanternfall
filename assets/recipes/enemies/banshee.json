@@ -1,0 +1,5 @@
+{
+ "name": "banshee",
+ "description": "A chibi-like female marsh banshee ghost with a large head, a semi-transparent pale faded green hooded robe forming the whole body, the lower body is a single solid flowing robe tail instead of legs that streams behind like slow moving water while still reading as a mid-stride walk, faint pale green glow along the edges of the robe, long pale green-white hair falling around her face, a rounded close-fitting hood clear of the face, two softly glowing pale eyes, a mourning open mouth, wispy cloth edges, clean flat faded green colors with three distinct shading tones, no speckles, no noise pixels, thick solid cloth folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face clearly visible and evenly lit without shadows, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+}
