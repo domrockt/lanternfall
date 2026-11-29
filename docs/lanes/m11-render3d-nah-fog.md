@@ -1,0 +1,74 @@
+# Lane m11-render3d-nah-fog — Nahbereich nachtlich (Nacht-Fog-Kurve)
+
+**Auftrag** (Cross-lane-Befund Argus-Lagebericht 2026-11-29 06:34Z): „Nahbereich wirkt tags —
+Nacht-Fog erst auf Distanz." Hebel `src/render3d/worldfield.ts` (moor-palette gemergt, claim-frei):
+Fog-/Nebel-Kurve so justieren, dass der **Nahbereich nachtlich** wirkt — **Farb-Ton/Dichte, NICHT
+Helligkeit/Exposure** (Exposure bleibt bei `NIGHT_EXPOSURE` in post.ts / Lane dawn-cycle).
+
+**Korridore (relativ, vor der Messung festgelegt):**
+- `lumaMean(game)` nicht heller als Vorher (+0,5 Messrauschen)
+- `lumaMean(fern)` nicht dunkler als Vorher (−1,0 Messrauschen) — Fern-Pfad unangetastet
+- Near-White-% ≤ 4,16 (M10-Tor)
+- Abnahme: art-director-Urteil „nachtlich" ≥ 4/5 am game-Nah-Shot
+
+**Dateien (Disponent):** `src/render3d/worldfield.ts`, `scripts/m11-render3d-nahfog-probe.mjs`,
+`tests/render3d-nah-fog.test.ts`, diese Doku, `shots/m11-render3d-nah-fog-*`, `.lane-done`.
+Belege: `~/games/.evidence/m11-render3d-nah-fog/` (nicht in git).
+
+## K1 — Befund-Schnitt + scene-abnahme-Check (`#18232`)
+
+**Code-Befund** (`worldfield.ts`, Stand 5ec8a31e): die Distanz-Fog-Kurve
+`fog = clamp(dist / 200.0, 0.0, 1.0)` (TOON_HEAD `applyMist` + WATER_FRAG) startet bei 0 —
+am game-Nah-Shot (Kamera-Abstand 14 m) wirkt fog ≈ 0,07, praktisch kein Nacht-Fog. Der
+nächtliche Look existiert nur auf Distanz → genau der Argus-Befund. Der Moor-Ton der
+Splat-Mischung (Lane m11-render3d-moor-palette, gemergt) ist luminanzehaltend und ändert
+den Ton, nicht die Nacht-Dichte.
+
+**scene-abnahme-Check** (einmalig, kein Blockier-Wait — ihre Doku lag vor, Lesezugriff auf
+den Parallel-Worktree): Lane m11-render3d-scene-abnahme ist aktiv (K1 committed 06d2d939,
+Probe-Skript untracked = arbeitet). Ihr Befund deckt sich mit unserem: game-Nah-Shot =
+„helle grüne TAGESWIESE" (lumaMean 111,7 vor night-exposure). **Befund-Schnitt:**
+- Diese Lane fixt NUR die Fog-Kurve (Nacht-Ton + Dichte im Nahbereich). Die anderen
+  Ursachen aus ihrer K1 (GLB-404/Requisiten, Laterne/Glow, Boss-Verkabelung) sind
+  **hier out of scope** — kein Doppelbau.
+- Ihre Abnahme-Shots (K3/K4) dienen beiden Lanes als Referenz; unsere Vorher-Baseline
+  (unten) misst denselben game/fern/nah-Pfad.
+
+**Vorher-Baseline** (`~/games/.evidence/m11-render3d-nah-fog/nahfog-before.json`, Probe
+`scripts/m11-render3d-nahfog-probe.mjs --label before`, 640×360 Stufe A, Renderer
+`Mesa Intel(R) Graphics (RPL-S)`, 0 JS-Fehler): gemessen VOR der K2-Änderung
+(K1-Commit enthält Skript + JSON; Zeitstempel im JSON belegt die Reihenfolge).
+
+| Kamera | lumaMean (vorher) | Near-White % |
+|---|---|---|
+| game (dist 14) | 65,49 | 0,05 |
+| fern (overview) | 24,55 | 0,05 |
+| nah (closeup 7,5) | 72,60 | 0,05 |
+
+(Matcht exakt der moor-palette-Nachher-Baseline — gleicher Messpfad, Consistency-Check OK.)
+
+## K2 — Nah-Fog-Kurve (`#18233`)
+
+Geändert in `worldfield.ts` (TOON_HEAD `applyMist` + WATER_FRAG, beide Shader-Pfade):
+- **`nearFogBand(d)`**: Band-Kurve `smoothstep(0, NEAR_FOG_PEAK_M, d) * (1 − smoothstep(NEAR_FOG_PEAK_M, NEAR_FOG_FAR_M, d))`
+  mit `NEAR_FOG_PEAK_M = 10`, `NEAR_FOG_FAR_M = 40` — TS-Spiegel `nearFogWeight()` für Tests.
+  Bei overview (> 100 m) exakt 0 → **Fern-Pfad unangetastet**.
+- **`NEAR_FOG_MAX = 0.38`** Dichte am Band-Peak (Nebel-Dichte, kein Exposure).
+- **`NIGHT_FOG_TONE = palF(C.nightSlate)`** (PAL 4, 0x1e2a3a) — Nacht-Nebel-Ton aus der
+  Palette, keine Fremdfarbe; dunkler/kühler als der Fern-Fog `uFog` (PAL 6 fogBlue).
+- Anwendung: `col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX)` VOR dem
+  bestehenden Mist/Distanz-Fog — die Distanz-Kurve `dist/200` bleibt byte-identisch.
+
+Begründung der Werte (Tuning-Regel: festgelegt vor der Messung, kein Hand-Loop): Band-Peak
+10 m so, dass das game-Feld (5–30 m Entfernung) voll im Band liegt; 40 m Endpunkt < halbe
+overview-Distanz (> 100 m); Dichte 0,38 = deutliche Nacht-Lektüre ohne Voll-Verdunkelung
+(0,38 × nightSlate senkt Nah-Luminanz moderat, Rest bleibt Szene).
+
+## K3 — Probe + Tests (`#18234`)
+
+Nachher-Messung (`nahfog-after.json`, gleicher Renderer, 0 JS-Fehler) + Guard-Test
+`tests/render3d-nah-fog.test.ts` (Pins siehe Test-Header). Ergebnisse: siehe unten.
+
+## K4 — art-director-Shots (`#18235`)
+
+Shots game/fern + art-director-Urteil: siehe unten.
