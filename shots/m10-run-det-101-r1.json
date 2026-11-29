@@ -8,7 +8,7 @@
    "kills": 0,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -21,7 +21,7 @@
    "kills": 0,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -34,7 +34,7 @@
    "kills": 0,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -47,7 +47,7 @@
    "kills": 0,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -60,7 +60,7 @@
    "kills": 1,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -73,7 +73,7 @@
    "kills": 1,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -86,7 +86,7 @@
    "kills": 1,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -99,7 +99,7 @@
    "kills": 2,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -112,7 +112,7 @@
    "kills": 2,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -125,7 +125,7 @@
    "kills": 2,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -138,7 +138,7 @@
    "kills": 2,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -151,7 +151,7 @@
    "kills": 3,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -164,7 +164,7 @@
    "kills": 4,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -177,7 +177,7 @@
    "kills": 4,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -190,7 +190,7 @@
    "kills": 4,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -203,7 +203,7 @@
    "kills": 5,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -216,7 +216,7 @@
    "kills": 5,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -229,7 +229,7 @@
    "kills": 5,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -242,7 +242,7 @@
    "kills": 6,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -255,7 +255,7 @@
    "kills": 6,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -268,7 +268,7 @@
    "kills": 6,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -281,7 +281,7 @@
    "kills": 7,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 5,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -294,7 +294,7 @@
    "kills": 8,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -307,7 +307,7 @@
    "kills": 9,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -320,7 +320,7 @@
    "kills": 10,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
@@ -333,12 +333,12 @@
    "kills": 11,
    "level": 1,
    "xp": 0,
-   "hp": 250,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21337457,
-   "py": 25253828
+   "px": 21337613,
+   "py": 25253720
   },
   {
    "s": 27,
@@ -346,12 +346,12 @@
    "kills": 12,
    "level": 1,
    "xp": 4,
-   "hp": 250,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21187607,
-   "py": 25225795
+   "px": 21194070,
+   "py": 25225839
   },
   {
    "s": 28,
@@ -359,12 +359,12 @@
    "kills": 13,
    "level": 2,
    "xp": 2,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21388946,
-   "py": 25662548
+   "px": 21390911,
+   "py": 25662946
   },
   {
    "s": 29,
@@ -372,12 +372,12 @@
    "kills": 13,
    "level": 2,
    "xp": 8,
-   "hp": 250,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21668454,
-   "py": 26215494
+   "px": 21669502,
+   "py": 26216337
   },
   {
    "s": 30,
@@ -385,12 +385,12 @@
    "kills": 14,
    "level": 3,
    "xp": 1,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21931620,
-   "py": 26624773
+   "px": 21932420,
+   "py": 26625761
   },
   {
    "s": 31,
@@ -398,12 +398,12 @@
    "kills": 15,
    "level": 3,
    "xp": 1,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22540261,
-   "py": 26742892
+   "px": 22541060,
+   "py": 26743881
   },
   {
    "s": 32,
@@ -411,12 +411,12 @@
    "kills": 15,
    "level": 4,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 3,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22156950,
-   "py": 26531742
+   "px": 22198837,
+   "py": 26592460
   },
   {
    "s": 33,
@@ -424,12 +424,12 @@
    "kills": 16,
    "level": 4,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21599538,
-   "py": 26260280
+   "px": 21644581,
+   "py": 26314609
   },
   {
    "s": 34,
@@ -437,12 +437,12 @@
    "kills": 17,
    "level": 4,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21042268,
-   "py": 25988526
+   "px": 21090476,
+   "py": 26036459
   },
   {
    "s": 35,
@@ -450,12 +450,12 @@
    "kills": 18,
    "level": 4,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21085019,
-   "py": 25390185
+   "px": 21032654,
+   "py": 25508970
   },
   {
    "s": 36,
@@ -463,12 +463,12 @@
    "kills": 18,
    "level": 4,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20636694,
-   "py": 25089688
+   "px": 20724128,
+   "py": 25143146
   },
   {
    "s": 37,
@@ -476,12 +476,12 @@
    "kills": 18,
    "level": 4,
    "xp": 13,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20097783,
-   "py": 25210612
+   "px": 20170722,
+   "py": 25209976
   },
   {
    "s": 38,
@@ -489,12 +489,12 @@
    "kills": 18,
    "level": 4,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19655545,
-   "py": 25492066
+   "px": 19701168,
+   "py": 25501241
   },
   {
    "s": 39,
@@ -502,12 +502,12 @@
    "kills": 19,
    "level": 4,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19537673,
-   "py": 25749100
+   "px": 19583297,
+   "py": 25758275
   },
   {
    "s": 40,
@@ -515,12 +515,12 @@
    "kills": 19,
    "level": 4,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19354860,
-   "py": 25971409
+   "px": 19400484,
+   "py": 25980584
   },
   {
    "s": 41,
@@ -528,12 +528,12 @@
    "kills": 20,
    "level": 4,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19352275,
-   "py": 26568267
+   "px": 19403895,
+   "py": 26577285
   },
   {
    "s": 42,
@@ -541,12 +541,12 @@
    "kills": 21,
    "level": 4,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19362766,
-   "py": 27188178
+   "px": 19420724,
+   "py": 27197056
   },
   {
    "s": 43,
@@ -554,12 +554,12 @@
    "kills": 21,
    "level": 5,
    "xp": 3,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19444679,
-   "py": 27772341
+   "px": 19524901,
+   "py": 27777114
   },
   {
    "s": 44,
@@ -567,12 +567,12 @@
    "kills": 21,
    "level": 5,
    "xp": 3,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19933369,
-   "py": 28153892
+   "px": 19979897,
+   "py": 28198277
   },
   {
    "s": 45,
@@ -580,12 +580,12 @@
    "kills": 22,
    "level": 5,
    "xp": 5,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20300295,
-   "py": 28557588
+   "px": 20318226,
+   "py": 28635669
   },
   {
    "s": 46,
@@ -593,12 +593,12 @@
    "kills": 22,
    "level": 5,
    "xp": 5,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19978140,
-   "py": 29087320
+   "px": 19996402,
+   "py": 29165602
   },
   {
    "s": 47,
@@ -606,12 +606,12 @@
    "kills": 22,
    "level": 5,
    "xp": 5,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19656430,
-   "py": 29617322
+   "px": 19675045,
+   "py": 29695818
   },
   {
    "s": 48,
@@ -619,12 +619,12 @@
    "kills": 23,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19419291,
-   "py": 30077959
+   "px": 19466290,
+   "py": 30133451
   },
   {
    "s": 49,
@@ -632,12 +632,12 @@
    "kills": 23,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19379349,
-   "py": 30376663
+   "px": 19426348,
+   "py": 30432154
   },
   {
    "s": 50,
@@ -645,12 +645,12 @@
    "kills": 23,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19326419,
-   "py": 30668421
+   "px": 19373418,
+   "py": 30723912
   },
   {
    "s": 51,
@@ -658,12 +658,12 @@
    "kills": 24,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19195559,
-   "py": 30918510
+   "px": 19242559,
+   "py": 30974001
   },
   {
    "s": 52,
@@ -671,12 +671,12 @@
    "kills": 25,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19348085,
-   "py": 31052926
+   "px": 19395085,
+   "py": 31108418
   },
   {
    "s": 53,
@@ -684,12 +684,12 @@
    "kills": 25,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19518109,
-   "py": 31172407
+   "px": 19565108,
+   "py": 31227899
   },
   {
    "s": 54,
@@ -697,12 +697,12 @@
    "kills": 25,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19478167,
-   "py": 31471110
+   "px": 19525166,
+   "py": 31526602
   },
   {
    "s": 55,
@@ -710,12 +710,12 @@
    "kills": 26,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19770670,
-   "py": 31486045
+   "px": 19817669,
+   "py": 31541537
   },
   {
    "s": 56,
@@ -723,12 +723,12 @@
    "kills": 26,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19818213,
-   "py": 31710073
+   "px": 19865213,
+   "py": 31765564
   },
   {
    "s": 57,
@@ -736,12 +736,12 @@
    "kills": 26,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19778272,
-   "py": 32008776
+   "px": 19825271,
+   "py": 32064267
   },
   {
    "s": 58,
@@ -749,12 +749,12 @@
    "kills": 26,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19699365,
-   "py": 32286644
+   "px": 19746364,
+   "py": 32342136
   },
   {
    "s": 59,
@@ -762,12 +762,12 @@
    "kills": 27,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19620458,
-   "py": 32564512
+   "px": 19667458,
+   "py": 32620004
   },
   {
    "s": 60,
@@ -775,12 +775,12 @@
    "kills": 28,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19685499,
-   "py": 32773605
+   "px": 19732498,
+   "py": 32829096
   },
   {
    "s": 61,
@@ -788,12 +788,12 @@
    "kills": 28,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19785534,
-   "py": 32952826
+   "px": 19832533,
+   "py": 33008318
   },
   {
    "s": 62,
@@ -801,12 +801,12 @@
    "kills": 29,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19763089,
-   "py": 33236594
+   "px": 19810089,
+   "py": 33292086
   },
   {
    "s": 63,
@@ -814,12 +814,12 @@
    "kills": 29,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19950610,
-   "py": 33341140
+   "px": 19997609,
+   "py": 33396632
   },
   {
    "s": 64,
@@ -827,12 +827,12 @@
    "kills": 29,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19910668,
-   "py": 33639843
+   "px": 19957667,
+   "py": 33695335
   },
   {
    "s": 65,
@@ -840,12 +840,12 @@
    "kills": 30,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20098188,
-   "py": 33744389
+   "px": 20145188,
+   "py": 33799881
   },
   {
    "s": 66,
@@ -853,12 +853,12 @@
    "kills": 30,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20058247,
-   "py": 34043092
+   "px": 20105246,
+   "py": 34098584
   },
   {
    "s": 67,
@@ -866,12 +866,12 @@
    "kills": 31,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20228270,
-   "py": 34162574
+   "px": 20275269,
+   "py": 34218065
   },
   {
    "s": 68,
@@ -879,12 +879,12 @@
    "kills": 31,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20223322,
-   "py": 34431406
+   "px": 20270322,
+   "py": 34486898
   },
   {
    "s": 69,
@@ -892,12 +892,12 @@
    "kills": 32,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20340854,
-   "py": 34595693
+   "px": 20387854,
+   "py": 34651185
   },
   {
    "s": 70,
@@ -905,12 +905,12 @@
    "kills": 32,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20423392,
-   "py": 34789850
+   "px": 20470391,
+   "py": 34845342
   },
   {
    "s": 71,
@@ -918,12 +918,12 @@
    "kills": 33,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20285069,
-   "py": 35225720
+   "px": 20332068,
+   "py": 35281212
   },
   {
    "s": 72,
@@ -931,12 +931,12 @@
    "kills": 33,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20048364,
-   "py": 35798756
+   "px": 20095363,
+   "py": 35854248
   },
   {
    "s": 73,
@@ -944,12 +944,12 @@
    "kills": 33,
    "level": 5,
    "xp": 7,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19811659,
-   "py": 36371793
+   "px": 19858659,
+   "py": 36427285
   },
   {
    "s": 74,
@@ -957,12 +957,12 @@
    "kills": 34,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19805654,
-   "py": 36689400
+   "px": 19852653,
+   "py": 36744892
   },
   {
    "s": 75,
@@ -970,12 +970,12 @@
    "kills": 34,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19765712,
-   "py": 36988103
+   "px": 19812711,
+   "py": 37043595
   },
   {
    "s": 76,
@@ -983,12 +983,12 @@
    "kills": 34,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19725770,
-   "py": 37286806
+   "px": 19772770,
+   "py": 37342298
   },
   {
    "s": 77,
@@ -996,12 +996,12 @@
    "kills": 35,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19659852,
-   "py": 37571619
+   "px": 19706851,
+   "py": 37627111
   },
   {
    "s": 78,
@@ -1009,12 +1009,12 @@
    "kills": 36,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19777384,
-   "py": 37735906
+   "px": 19824383,
+   "py": 37791398
   },
   {
    "s": 79,
@@ -1022,12 +1022,12 @@
    "kills": 36,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19842425,
-   "py": 37944998
+   "px": 19889424,
+   "py": 38000490
   },
   {
    "s": 80,
@@ -1035,12 +1035,12 @@
    "kills": 37,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19837477,
-   "py": 38213831
+   "px": 19884476,
+   "py": 38269323
   },
   {
    "s": 81,
@@ -1048,12 +1048,12 @@
    "kills": 37,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19972506,
-   "py": 38363182
+   "px": 20019505,
+   "py": 38418674
   },
   {
    "s": 82,
@@ -1061,12 +1061,12 @@
    "kills": 37,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19932564,
-   "py": 38661885
+   "px": 19979564,
+   "py": 38717377
   },
   {
    "s": 83,
@@ -1074,12 +1074,12 @@
    "kills": 38,
    "level": 5,
    "xp": 9,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19656957,
-   "py": 39198412
+   "px": 19697873,
+   "py": 39250668
   },
   {
    "s": 84,
@@ -1087,12 +1087,12 @@
    "kills": 38,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19406863,
-   "py": 39710275
+   "px": 19455063,
+   "py": 39747300
   },
   {
    "s": 85,
@@ -1100,12 +1100,12 @@
    "kills": 38,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19353933,
-   "py": 40002034
+   "px": 19402133,
+   "py": 40039058
   },
   {
    "s": 86,
@@ -1113,12 +1113,12 @@
    "kills": 39,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19097184,
-   "py": 40090803
+   "px": 19147381,
+   "py": 40081893
   },
   {
    "s": 87,
@@ -1126,12 +1126,12 @@
    "kills": 40,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19255702,
-   "py": 40087414
+   "px": 19305899,
+   "py": 40078504
   },
   {
    "s": 88,
@@ -1139,12 +1139,12 @@
    "kills": 40,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19295734,
-   "py": 40096701
+   "px": 19345931,
+   "py": 40087791
   },
   {
    "s": 89,
@@ -1152,12 +1152,12 @@
    "kills": 40,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19267774,
-   "py": 40119793
+   "px": 19317972,
+   "py": 40110883
   },
   {
    "s": 90,
@@ -1165,12 +1165,12 @@
    "kills": 40,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 2,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19135909,
-   "py": 40087326
+   "px": 19186106,
+   "py": 40078416
   },
   {
    "s": 91,
@@ -1178,12 +1178,12 @@
    "kills": 42,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19068985,
-   "py": 40089584
+   "px": 19119182,
+   "py": 40080673
   },
   {
    "s": 92,
@@ -1191,12 +1191,12 @@
    "kills": 42,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19260499,
-   "py": 40102259
+   "px": 19310696,
+   "py": 40093349
   },
   {
    "s": 93,
@@ -1204,12 +1204,12 @@
    "kills": 42,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19234537,
-   "py": 40079416
+   "px": 19282737,
+   "py": 40116441
   },
   {
    "s": 94,
@@ -1217,12 +1217,12 @@
    "kills": 43,
    "level": 5,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19459049,
-   "py": 40108157
+   "px": 19491749,
+   "py": 40114182
   },
   {
    "s": 95,
@@ -1230,12 +1230,12 @@
    "kills": 43,
    "level": 5,
    "xp": 13,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19433087,
-   "py": 40085314
+   "px": 19465787,
+   "py": 40091339
   },
   {
    "s": 96,
@@ -1243,12 +1243,12 @@
    "kills": 44,
    "level": 5,
    "xp": 13,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19405127,
-   "py": 40108406
+   "px": 19455324,
+   "py": 40099496
   },
   {
    "s": 97,
@@ -1256,12 +1256,12 @@
    "kills": 44,
    "level": 5,
    "xp": 13,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19412162,
-   "py": 40101628
+   "px": 19479857,
+   "py": 40077782
   },
   {
    "s": 98,
@@ -1269,12 +1269,12 @@
    "kills": 45,
    "level": 5,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19487188,
-   "py": 40081044
+   "px": 19570383,
+   "py": 40088199
   },
   {
    "s": 99,
@@ -1282,12 +1282,12 @@
    "kills": 45,
    "level": 5,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19577715,
-   "py": 40091461
+   "px": 19660909,
+   "py": 40098615
   },
   {
    "s": 100,
@@ -1295,12 +1295,12 @@
    "kills": 46,
    "level": 5,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19584750,
-   "py": 40084682
+   "px": 19685441,
+   "py": 40076902
   },
   {
    "s": 101,
@@ -1308,12 +1308,12 @@
    "kills": 46,
    "level": 5,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19758767,
-   "py": 40112293
+   "px": 19859458,
+   "py": 40104513
   },
   {
    "s": 102,
@@ -1321,12 +1321,12 @@
    "kills": 46,
    "level": 5,
    "xp": 17,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19732805,
-   "py": 40089450
+   "px": 19833496,
+   "py": 40081670
   },
   {
    "s": 103,
@@ -1334,12 +1334,12 @@
    "kills": 47,
    "level": 5,
    "xp": 19,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19722343,
-   "py": 40097607
+   "px": 19823034,
+   "py": 40089827
   },
   {
    "s": 104,
@@ -1347,12 +1347,12 @@
    "kills": 48,
    "level": 5,
    "xp": 19,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19779872,
-   "py": 40091959
+   "px": 19880563,
+   "py": 40084178
   },
   {
    "s": 105,
@@ -1360,12 +1360,12 @@
    "kills": 48,
    "level": 5,
    "xp": 19,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20104318,
-   "py": 40099974
+   "px": 20263088,
+   "py": 40123076
   },
   {
    "s": 106,
@@ -1373,12 +1373,12 @@
    "kills": 48,
    "level": 5,
    "xp": 21,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20713082,
-   "py": 40215730
+   "px": 20873532,
+   "py": 40230268
   },
   {
    "s": 107,
@@ -1386,12 +1386,12 @@
    "kills": 49,
    "level": 5,
    "xp": 21,
-   "hp": 250,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21327159,
-   "py": 40301185
+   "px": 21487237,
+   "py": 40318260
   },
   {
    "s": 108,
@@ -1399,25 +1399,25 @@
    "kills": 49,
    "level": 5,
    "xp": 23,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21922271,
-   "py": 40409562
+   "px": 22061844,
+   "py": 40326452
   },
   {
    "s": 109,
    "elapsed": 109.04999999999595,
    "kills": 50,
    "level": 5,
-   "xp": 23,
-   "hp": 250,
+   "xp": 25,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22458369,
-   "py": 40108516
+   "px": 22528760,
+   "py": 40024376
   },
   {
    "s": 110,
@@ -1425,12 +1425,12 @@
    "kills": 50,
    "level": 6,
    "xp": 1,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22514080,
-   "py": 39519190
+   "px": 22596131,
+   "py": 39416932
   },
   {
    "s": 111,
@@ -1438,12 +1438,12 @@
    "kills": 50,
    "level": 6,
    "xp": 5,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22607196,
-   "py": 38927177
+   "px": 22628469,
+   "py": 38822016
   },
   {
    "s": 112,
@@ -1451,25 +1451,25 @@
    "kills": 51,
    "level": 6,
    "xp": 5,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22435438,
-   "py": 38331442
+   "px": 22491258,
+   "py": 38217390
   },
   {
    "s": 113,
    "elapsed": 113.04999999999572,
    "kills": 51,
    "level": 6,
-   "xp": 5,
-   "hp": 250,
+   "xp": 7,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22263673,
-   "py": 37735710
+   "px": 22379683,
+   "py": 37618334
   },
   {
    "s": 114,
@@ -1477,12 +1477,12 @@
    "kills": 52,
    "level": 6,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 22448163,
-   "py": 37287406
+   "px": 22307306,
+   "py": 37344170
   },
   {
    "s": 115,
@@ -1490,25 +1490,25 @@
    "kills": 52,
    "level": 6,
    "xp": 11,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21828408,
-   "py": 37304859
+   "px": 21687339,
+   "py": 37337767
   },
   {
    "s": 116,
    "elapsed": 116.04999999999555,
    "kills": 53,
    "level": 6,
-   "xp": 11,
-   "hp": 250,
+   "xp": 13,
+   "hp": 90,
    "enemies": 0,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 21208654,
-   "py": 37322312
+   "px": 21071173,
+   "py": 37316808
   },
   {
    "s": 117,
@@ -1516,12 +1516,12 @@
    "kills": 53,
    "level": 6,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20658267,
-   "py": 37293539
+   "px": 20559177,
+   "py": 37515996
   },
   {
    "s": 118,
@@ -1529,25 +1529,25 @@
    "kills": 53,
    "level": 6,
    "xp": 15,
-   "hp": 250,
+   "hp": 90,
    "enemies": 1,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 20192086,
-   "py": 37702288
+   "px": 20057830,
+   "py": 37880757
   },
   {
    "s": 119,
    "elapsed": 119.04999999999538,
    "kills": 55,
    "level": 6,
-   "xp": 15,
-   "hp": 250,
+   "xp": 33,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19725906,
-   "py": 38111037
+   "px": 19558168,
+   "py": 38247808
   },
   {
    "s": 120,
@@ -1555,19 +1555,19 @@
    "kills": 57,
    "level": 6,
    "xp": 35,
-   "hp": 250,
+   "hp": 90,
    "enemies": 4,
    "chestsDropped": 0,
    "bossesSpawned": 0,
-   "px": 19298199,
-   "py": 38321494
+   "px": 19231342,
+   "py": 37962994
   }
  ],
  "events": [],
  "final": {
   "scene": "run",
   "time": 120.09999999999532,
-  "kills": 58,
+  "kills": 57,
   "level": 6
  },
  "pageErrors": []

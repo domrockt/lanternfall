@@ -47,7 +47,11 @@ import {
 import { attachEnemyAiStream, resetAiState } from "../logic/ai-state";
 // m11-split-events K3 (#15327): Sim→Render-Ereignisse — Ringpuffer (phaser-frei) + Konsum-Adapter.
 import { SimEventRing } from "../sim/events";
-import { SimEventAdapter, SimEventTelemetry } from "./sim-event-adapter";
+// m11-sim-feedback-adapter K2: Konsum-Kette (Telemetrie + Feedback) statt nur Telemetrie.
+import {
+  GameRendererChain, SimEventAdapter, SimEventTelemetry, SimFeedbackRenderer,
+  type SimFeedbackHost, type SimFeedbackSound,
+} from "./sim-event-adapter";
 import { shouldSplit, stepEnemyAi, type AiAction, type AiParams, type AiRng } from "../logic/enemy-ai";
 import { FINAL_BOSS_AT, bossSpawnSecond, dawnFinished, weaponRangeFactor } from "../logic/scaling";
 import { botDirection, chooseBestOffer, type BotPoint, type BotThreat } from "../logic/autoplay";
@@ -136,7 +140,7 @@ export interface HudState {
 }
 
 /** Core-Loop: Bewegung, Gegner, Waffen, XP, Level-ups, Tod/Sieg. */
-export class Run extends Phaser.Scene {
+export class Run extends Phaser.Scene implements SimFeedbackHost {
   character!: CharacterDef;
   seed = 1;
   debug = false;
@@ -259,7 +263,17 @@ export class Run extends Phaser.Scene {
    * je Frame ein drain in update() → GameRenderer (S2: Telemetrie). */
   private simEvents = new SimEventRing();
   private simTelemetry = new SimEventTelemetry();
-  private simEventAdapter = new SimEventAdapter(this.simTelemetry);
+  // m11-sim-feedback-adapter K2: produktiver Konsum — Kette Telemetrie →
+  // Feedback (Audio + Banner-Trigger). Run implementiert den Host-Vertrag.
+  private simEventAdapter = new SimEventAdapter(
+    new GameRendererChain(this.simTelemetry, new SimFeedbackRenderer(this)),
+  );
+  /**
+   * m11-sim-feedback-adapter K2: Boss-Runtime je Boss-Index für den Banner-
+   * Konsum (showBossIntroBanner → showBossBannerWhenVisible braucht die
+   * lebende Referenz). Feste 6 Slots, gesetzt in spawnBossAt — kein Allok.
+   */
+  private readonly bossBannerRefs: (EnemyRuntime | null)[] = [null, null, null, null, null, null];
   private ground!: GroundRenderer;
   private enemies!: EnemyPool;
   private hash!: SpatialHash<EnemyRuntime>;
@@ -327,8 +341,8 @@ export class Run extends Phaser.Scene {
     rng: null as unknown as SeededRng,
     onHit: (enemy: EnemyRuntime, damage: number, weaponId: string, killed: boolean): void => {
       this.damageByWeapon[weaponId] = (this.damageByWeapon[weaponId] ?? 0) + damage;
-      getAudio().play(killed ? "kill" : "hit");
-      // m11-split-events K3: Treffer/Tod als Tick-stempeltes Sim-Ereignis.
+      // m11-sim-feedback-adapter K2: hit/kill-Audio wandert an den Ring-Konsum
+      // (HIT → "hit", DEATH → "kill") — direkter Aufruf entfernt.
       if (killed) this.simEvents.pushDeath(this.simTick, enemy.uid, enemy.x, enemy.y);
       else this.simEvents.pushHit(this.simTick, enemy.uid, enemy.x, enemy.y, damage);
       if (enemy.boss && !killed) this.bossHitFeedback();
@@ -450,6 +464,8 @@ export class Run extends Phaser.Scene {
     // m11-split-events K3: Ereignis-Konsum-State je Run zurücksetzen.
     this.simEvents.reset();
     this.simTelemetry.reset();
+    // m11-sim-feedback-adapter K2: Banner-Referenzen des Vorgänger-Runs verwerfen.
+    this.bossBannerRefs.fill(null);
     this.bossFlags = [false, false, false, false, false, false];
     this.lod = lodFor(0);
     this.hitStop = 0;
@@ -712,7 +728,13 @@ export class Run extends Phaser.Scene {
       // Level-up/Pause kann mitten im Teilschritt-Loop öffnen → sofort anhalten.
       if (this.paused || this.levelUpOpen) break;
     }
-    if (this.finished) return;
+    if (this.finished) {
+      // m11-sim-feedback-adapter K2: Abschluss-Drain — die Treffer/Kill-Sounds
+      // des Todesframes nicht verlieren (update kehrt nach finished nie wieder
+      // zum Frame-Drain zurück).
+      this.simEventAdapter.drain(this.simEvents);
+      return;
+    }
 
     // m11-split-events K3: Konsum statt Polling — der Ereignis-Ring wird JE
     // Frame nach den Sim-Schritten gedreht (bei Pause/Hit-Stop sammelt er
@@ -870,12 +892,14 @@ export class Run extends Phaser.Scene {
     const b = this.bosses.spawn(index, this.posX, this.posY);
     this.bossFlags[index] = true;
     this.bossesSpawned.push({ index, at: Math.round(this.elapsed * 10) / 10 });
+    // m11-sim-feedback-adapter K2: Banner-Referenz für den Konsum (feste Slots).
+    this.bossBannerRefs[index] = b;
     // m11-split-events K3: Bossauftritt als Tick-stempeltes Sim-Ereignis.
     this.simEvents.pushBoss(this.simTick, index, b.x, b.y);
-    this.playBossIntroFx(b.x, b.y, index);
-    getAudio().play("bossWarn");
-    getAudio().setMusic("boss");
-    this.showBossBannerWhenVisible(index, b);
+    // m11-sim-feedback-adapter K2/K3: SOFORT-Drain am heutigen Ausführungspunkt —
+    // Intro-FX/Warn-SFX/Boss-Musik/Banner-Trigger laufen über den Ring-Konsum,
+    // bitgleich zum bisherigen Direktpfad (Reihenfolge im Renderer: FX zuerst).
+    this.simEventAdapter.drain(this.simEvents);
   }
 
   /**
@@ -909,6 +933,36 @@ export class Run extends Phaser.Scene {
       this.time.delayedCall(80, () => tryShow(attempt + 1));
     };
     tryShow(0);
+  }
+
+  // ── SimFeedbackHost (m11-sim-feedback-adapter K2) ────────────
+  /** Konsum-Host: Audio über das Audio-System (Ring-Konsum statt Direktaufruf). */
+  playSound(sound: SimFeedbackSound): void {
+    getAudio().play(sound);
+  }
+
+  /** Konsum-Host: Boss-Musik (BOSS-Konsum in spawnBossAt). */
+  startBossMusic(): void {
+    getAudio().setMusic("boss");
+  }
+
+  /**
+   * Konsum-Host: Boss-Intro-Banner-Trigger. Der Guard (`showBossBannerWhenVisible`)
+   * und der UI-Emit bleiben Run-/S5-seitig (Banner-Inhalt Name/maxHp führt der
+   * Ring nicht, K1-Befund); nur der TRIGGER kommt jetzt über den Ring.
+   */
+  showBossIntroBanner(bossIndex: number): void {
+    const boss = this.bossBannerRefs[bossIndex];
+    if (boss) this.showBossBannerWhenVisible(bossIndex, boss);
+  }
+
+  /**
+   * Konsum-Host: Run-seitige Ereignis-FX (K3). Kein Griff in FxSystem/
+   * CombatSystem — die Inszenier-Methoden dieser Szene bleiben unverändert.
+   */
+  playEventFx(kind: "chest" | "bossIntro", x: number, y: number, bossIndex: number): void {
+    if (kind === "chest") this.playChestFx(x, y);
+    else this.playBossIntroFx(x, y, bossIndex);
   }
 
   /** Treffer am Spieler zentral (Kontakt, Projektile, Flächen); respektiert God/Invuln. */
@@ -1608,7 +1662,9 @@ export class Run extends Phaser.Scene {
     this.paused = true;
     // m11-split-events K3: Level-Up als Tick-stempeltes Sim-Ereignis.
     this.simEvents.pushLevelUp(this.simTick, this.xpState.level);
-    getAudio().play("levelup");
+    // m11-sim-feedback-adapter K2: SOFORT-Drain — der Frame-Loop steht hier
+    // still (Dialog), der Konsum hält so den heutigen Audio-Zeitpunkt bitgleich.
+    this.simEventAdapter.drain(this.simEvents);
     this.events.emit("levelup", { offers, level: this.xpState.level });
   }
 
@@ -1623,7 +1679,11 @@ export class Run extends Phaser.Scene {
       const offers = this.levelSys.offers(this.rng);
       if (offers.length > 0) {
         this.currentOffers = offers;
-        getAudio().play("levelup");
+        // m11-sim-feedback-adapter K2: Lücke aus K1 geschlossen — Folge-LevelUps
+        // pushen jetzt ebenfalls (numerisch stabiles KIND LEVEL_UP); SOFORT-Drain
+        // hält den Audio-Zeitpunkt bitgleich (Frame-Loop steht im Dialog still).
+        this.simEvents.pushLevelUp(this.simTick, this.xpState.level);
+        this.simEventAdapter.drain(this.simEvents);
     this.events.emit("levelup", { offers, level: this.xpState.level });
         return;
       }
@@ -1772,8 +1832,11 @@ export class Run extends Phaser.Scene {
     this.chests.open(target);
     // m11-split-events K3: Truhe als Tick-stempeltes Sim-Ereignis.
     this.simEvents.pushChest(this.simTick, target.x, target.y);
-    this.playChestFx(target.x, target.y);
-    getAudio().play("chest");
+    // m11-sim-feedback-adapter K2: SOFORT-Drain — openChest ist auch UI-Kontext
+    // (Truhen-Tap), in dem der Frame-Loop erst nach dem Panel wieder läuft;
+    // der Drain hier hält die heutigen Audio-/FX-Zeitpunkte bitgleich
+    // (K3: playChestFx läuft ebenfalls über den Konsum).
+    this.simEventAdapter.drain(this.simEvents);
     this.events.emit("chestOpen", result);
   }
 
