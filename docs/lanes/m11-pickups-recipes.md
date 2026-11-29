@@ -52,9 +52,33 @@ Probe-Iterationszähler (Regel Mess-Skripte): 2 Edit-Iterationen (Schatten-Ellip
 
 ### Runde 2 (Re-Check)
 
-(siehe unten — wird nach Eingang des Urteils ergänzt)
+| Rezept | Note | Urteil | Befund |
+|---|---|---|---|
+| gem-xp | 4 | **PASS** | alle R1-Muss erfüllt (kleine Stufe voller Rautenkörper 3249 px + 1 Glint, Glints achsennah ohne Konturkerbe, Silhouetten stabil über 8 Richtungen, Schatten gestaffelt). Anmerkungen (kein Muss, backlog-polish): Glint blinkt in Richtung 5 hart; grosse Stufe fast ohne Lichtstufe. |
+| chest | 4 | **PASS** | Strahl 22×38 cm proportional, keine Regressionen, 4 Holz-Toon-Stufen belegt. |
+| lantern-heart | 3 | **FAIL** | Muss-Punkte R1 erfüllt (Kerbe flach, Edge-on breiter, kein schwebender Glanz), ABER: Glasring-Fenster in Edge-on (d5) dunkel (#7A1F2E-Band) statt emissive → Leuchtmotiv flackert im Spin. Bindende Korrekturformulierung: Fenster in allen 8 Richtungen emissive (nur Glow-Palette, nie dunkler als #FFD77A), Schulter-Glints auf Warmweiß. |
+
+### Runde 3 (finale Bestätigung nach bindender Korrektur, nur lantern-heart)
+
+| Rezept | Note | Urteil | Beleg |
+|---|---|---|---|
+| lantern-heart | 4 | **PASS** | Fenster in 8/8 Richtungen ≥ #FFD77A (Histogramm je Frame); Edge-on-Band = durchgehendes 1–2 px #FFEEB0-Band über Deckelbreite (66 Art-px, 0 Lücken); 2 Schulter-Glints #FFF8E6, geometrisch korrekt verdeckt; Pixel-Diff gegen R2 ausschliesslich in der Kragen-/Band-Zone (6408 px, darunter 0 ausserhalb) — „sonst nichts ändern" eingehalten. Optionales backlog: #FFF8E6-Kernzeile im Edge-on-Band, grau-grüne Kantenpixel. |
+
+Commit der bindenden Korrektur: 2fa7349a.
+
+## Finale Abnahme (Gesamturteil)
+
+**BESTANDEN — 3/3 Rezepte PASS mit Note 4/5** (gem-xp 4, chest 4, lantern-heart 4; Urteile Runde 2/3 oben, Belege `~/games/.evidence/m11-pickups-recipes/` + `shots/abnahme/`).
+
+## Bilanz
+
+- 3 schema-valide Pickup-Parts-Rezepte in `assets/recipes/pickups/` (gem-xp mit 3 Stufen klein/mittel/gross nach v1-Farben; chest closed/open mit Deckel-Pivot; lantern-heart mit Laternen-Fassung) — Tri-Schätzungen ≤ Budget belegt, Farbrollen nur aus `src/palette.ts`.
+- Frame-Sheets 8 Richtungen (gem, heart: Spin 45°/Frame) bzw. 4 Ansichten (chest closed+open) gerendert und abgenommen; Renderer-Beleg Mesa Intel RPL-S (kein SwiftShader); Palette-Snap 32 Farben, 0 Off-Palette-Pixel (Kontrolleur-Scan).
+- 2 Korrekturrunden belegt (R1 FAIL→Fix, R2 2×PASS + 1 bindende Korrektur, R3 PASS). Probe-Skript als Werkzeug in `~/tmp/m11-pickups-recipes/` (2 Tuning-Iterationen + 1 dokumentierter Bugfix: Licht-Drehsinn).
 
 ## Offene Punkte
 
 - Shape-Erweiterungen `octahedron`/`coneDown`/`sphere` sind im Rezept dokumentiert (`partsShapeExtensions`) und im Probe implementiert; die Port-Karte (m11-port-handbook) muss die drei Primitiven im v2-Renderer ergänzen.
 - `hoverBaseM` 0.18 m ist Render-Konvention des Probes; der Port kann die Hover-Höhe gameplay-seitig anders wählen.
+- Backlog-Polish (nicht blockierend, art-director): gem-xp Glint-Hardblink in Richtung 5 + Lichtstufe der grossen Stufe; lantern-heart #FFF8E6-Kernzeile im Edge-on-Band + grau-grüne Kantenpixel.
+- Gem-Stufen-Skalen (0.78/1.0/1.45) und XP-Werte (2/6/18) sind Render-/Doku-Konvention — Gameplay-Bindung (XP-Werte, Spawn-Gewichte) erfolgt in der Balance-/Port-Karte, nicht hier.

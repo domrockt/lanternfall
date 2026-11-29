@@ -24096,7 +24096,7 @@
    "id": 16086,
    "title": "m11-pickups-recipes K1: gem-xp.json (Stufen klein/mittel/gross nach v1-Farben)",
    "description": "Owner: coder, Kontrolleur: art-director. Rezept-Schema aus assets/recipes/enemies/*-prop.json (Parts-/Billboard-Rezept) uebernehmen; assets/recipes/pickups/gem-xp.json mit 3 Stufen (klein=bone/candleWhite, mittel=amber/lantern, gross=crimson/hotRed) wie v1 src/gfx/textures.ts gem_small/medium/large. Abnahme: JSON valide, Tri-Schaetzung <= Budget, Palettenrollen nur aus src/palette.ts.",
-   "column": "review",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T00:38:41Z",
@@ -24107,16 +24107,21 @@
      "at": "2026-11-29T00:39:36Z",
      "by": "build",
      "text": "doing → review: K1 Commit e23afa87 — Rezept schema-valid (Python-Check: JSON ok, Tri 44<=64 je Stufe, Farbrollen alle in src/palette.ts). art-director-Urteil folgt gesammelt in K4."
+    },
+    {
+     "at": "2026-11-29T01:20:09Z",
+     "by": "build",
+     "text": "review → done: K1 gem-xp.json, Commit e23afa87 (+Korrektur 5acf3acd) — art-director 4/5 PASS (R2): kleine Stufe koerperdominant, Silhouetten stabil 8 Richtungen, Schatten gestaffelt."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:39:36Z"
+   "updated": "2026-11-29T01:20:09Z"
   },
   {
    "id": 16087,
    "title": "m11-pickups-recipes K2: chest.json (geschlossen/oeffnbar, m10-chest-reveal-Farbwelt)",
    "description": "Owner: coder, Kontrolleur: art-director. assets/recipes/pickups/chest.json: Truhen-Parts-Rezept mit states closed/open, Farbwelt an m10-chest-reveal-Inszenierung (emberBrown/emberOrange Holz, amber/lantern Gold-Besatz, glow/lanternWhite Strahl-Farben). Abnahme: JSON valide, beide States parts-vollstaendig, Tri <= Budget.",
-   "column": "review",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T00:39:36Z",
@@ -24127,16 +24132,21 @@
      "at": "2026-11-29T00:41:17Z",
      "by": "build",
      "text": "doing → review: K2 Commit 977d4b83 — Schema-Check ok (JSON valide, closed 144/open 120 Tri <= 224, alle Farbrollen in src/palette.ts). art-director-Urteil gesammelt in K4."
+    },
+    {
+     "at": "2026-11-29T01:20:09Z",
+     "by": "build",
+     "text": "review → done: K2 chest.json, Commit 977d4b83 (+Kann 5acf3acd) — art-director 4/5 PASS (R1+R2): Strahl proportional, 4 Toon-Stufen, keine Regression."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:41:17Z"
+   "updated": "2026-11-29T01:20:09Z"
   },
   {
    "id": 16088,
    "title": "m11-pickups-recipes K3: lantern-heart.json (Herz-/Lanternen-Pickup)",
    "description": "Owner: coder, Kontrolleur: art-director. assets/recipes/pickups/lantern-heart.json: warm leuchtendes Herz-Laternen-Pickup (crimson/hotRed Kern, glow/lanternWhite Leucht, fester Laternen-Koerper, keine haengenden Teile). Abnahme: JSON valide, Tri <= Budget.",
-   "column": "review",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T00:41:17Z",
@@ -24147,25 +24157,35 @@
      "at": "2026-11-29T00:43:11Z",
      "by": "build",
      "text": "doing → review: K3 Commit a222e02f — Schema-Check ok (Tri 216 <= 224, Farbrollen ok, Sphere/coneDown als Shape-Erweiterung dokumentiert). art-director-Urteil gesammelt in K4."
+    },
+    {
+     "at": "2026-11-29T01:20:09Z",
+     "by": "build",
+     "text": "review → done: K3 lantern-heart.json, Commit a222e02f (+5acf3acd, +2fa7349a bindende Korrektur) — art-director 4/5 PASS (R3): Fenster 8/8 Richtungen emissive, Edge-on-Band 1-2px lueckenlos."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:43:11Z"
+   "updated": "2026-11-29T01:20:09Z"
   },
   {
    "id": 16089,
    "title": "m11-pickups-recipes K4: Kontaktboegen + Frame-Sheets + art-director-Urteil + Lane-Doku",
    "description": "Owner: coder, Kontrolleur: art-director. Headless-Render (Muster scripts/m11-proc-anim-blob-probe.mjs, Skript in ~/tmp/m11-pickups-recipes/): Frame-Sheets 8 Richtungen (gem, heart: Spin 8x45) bzw. 4 Ansichten (chest closed+open) als shots/abnahme/m11-pickups-recipes-*.png, Belege nach ~/games/.evidence/m11-pickups-recipes/. art-director Note >= 4 gegen v1-Referenz im Lane-Doc docs/lanes/m11-pickups-recipes.md. Danach .lane-done.",
-   "column": "doing",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T00:43:11Z",
      "by": "build",
      "text": "todo → doing: K4 gestartet: Probe-Render (Skript in ~/tmp/m11-pickups-recipes/), Kontaktboegen + Frame-Sheets, art-director-Urteil, Lane-Doku"
+    },
+    {
+     "at": "2026-11-29T01:20:09Z",
+     "by": "build",
+     "text": "doing → done: K4 Commit 84002fc3 + 5acf3acd + 2fa7349a — Sheets 8 Richtungen/4 Ansichten in shots/abnahme/, Evidence mit Renderer-String (Mesa Intel RPL-S) in ~/games/.evidence/m11-pickups-recipes/, art-director gesamt 3/3 PASS Note 4, Lane-Doku final, .lane-done folgt im Abschluss-Commit."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:43:11Z"
+   "updated": "2026-11-29T01:20:09Z"
   }
  ]
 }

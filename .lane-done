@@ -1,0 +1,26 @@
+# Lane m11-pickups-recipes — DONE (2026-11-29)
+
+Plan v2 A2/A3-Restposten: die 3 Pickups als v2-Parts-/Billboard-Rezepte (Muster enemies/*-prop.json), Silhouette auf einen Blick lesbar.
+
+## Ergebnis
+
+- `assets/recipes/pickups/gem-xp.json` — XP-Kristall, 3 Stufen (small 0.78 / medium 1.0 / large 1.45) mit v1-Farben: klein bone+candleWhite (XP 2), mittel amber+lanternWhite (XP 6), gross crimson+hotRed+candleWhite (XP 18); Spin 8 Richtungen (45°/Frame) + Bob. Tri 20–32 ≤ 64/Stufe.
+- `assets/recipes/pickups/chest.json` — States closed/open (Deckel −70° um hinteren Pivot, glow-Inneres, lanternWhite-Strahl 22×38 cm), m10-chest-reveal-Farbwelt (emberBrown/emberOrange, flameBright-Gold, blueGrey-Bänder). Tri 144/120 ≤ 224.
+- `assets/recipes/pickups/lantern-heart.json` — Herz-Laternen-Pickup: crimson-Lappen+Spitze, emissive glow-Kern + Glasring-Fenster, flameBright-Deckel/Boden-Ring (alles fest). Tri 216 ≤ 256.
+
+## Abnahme (art-director, verbindlich)
+
+- gem-xp **4/5 PASS** (R2) · chest **4/5 PASS** (R1, R2 bestätigt) · lantern-heart **4/5 PASS** (R3 nach bindender Korrektur) — Gesamt 3/3 PASS.
+- Belege: `shots/abnahme/m11-pickups-recipes-*` (Sheets 8 Richtungen / 4 Ansichten, 2 Spin-GIFs) + `~/games/.evidence/m11-pickups-recipes/` (Tiles, GIFs, Evidence-JSON mit Renderer-String Mesa Intel RPL-S — kein SwiftShader).
+- Technik: Palette-Snap 32 Farben, 0 Off-Palette-Pixel, ganzzahlige Skalierung (3× nearest), Toon 3 Stufen, emissive ungeschwächt.
+
+## Commits
+
+e23afa87 (K1) · 977d4b83 (K2) · a222e02f (K3) · 84002fc3 (K4 Render+Doku) · 5acf3acd (Korrektur R1→R2) · 2fa7349a (bindende Korrektur R2→R3) · Abschluss: .lane-done.
+
+## Offen / Übergabe
+
+- Port-Karte muss die Shape-Erweiterungen `octahedron`/`coneDown`/`sphere` im v2-Renderer ergänzen (im Rezept unter `partsShapeExtensions` dokumentiert); Licht rotiert mit dem Spin-Billboard (konstante Schattierung).
+- Gameplay-Bindung der Stufen (XP 2/6/18, Spawn-Gewichte) → Balance-/Port-Karte.
+- Backlog-Polish nicht blockierend: gem-xp Glint-Hardblink (Richtung 5) + Lichtstufe large; heart #FFF8E6-Kernzeile im Edge-on-Band + grau-grüne Kantenpixel.
+- Detail-Doku: `docs/lanes/m11-pickups-recipes.md`.
