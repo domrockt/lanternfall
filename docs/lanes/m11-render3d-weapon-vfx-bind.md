@@ -115,8 +115,8 @@ Belege: `~/games/.evidence/m11-render3d-weapon-vfx-bind/weaponvfx-probe.json`,
 | Near-White-Anteil Peak-Frame | 0 px / 921600 = 0,000 % | ≤ 4,16 % |
 | WebGL-Renderer | Mesa Intel(R) Graphics (RPL-S) | kein SwiftShader |
 
-Abnahme-Shots in git: `shots/m11-render3d-weapon-vfx-salve.png`,
-`shots/m11-render3d-weapon-vfx-signature.png`.
+Abnahme-Shots in git: `shots/abnahme/m11-render3d-weapon-vfx-salve.png`,
+`shots/abnahme/m11-render3d-weapon-vfx-signature.png`.
 
 **art-director-Sicht** (2 Runden):
 
