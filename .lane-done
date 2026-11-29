@@ -1,0 +1,25 @@
+# Lane m11-render3d-boss-atlas-rerender — Boss-Atlas-Zellen 96 → 128 px (final)
+
+Ziel: Bedarf 13:05Z (Boss-Quads 1,0–1,4× nicht-ganzzahlig bei 720p, mit native-Auflösung
+21:45Z 2,55–3,19× bei 2560×1600) → Forge-Re-Render 128 px/8×8 + CELL_PX-Anhebung.
+
+- K1 #21395: Tor belegt — max Faktor 3,19× (bone_lord), alle 6 Bosse > 2,5× → Re-Render
+  Pflicht. Beleg ~/games/.evidence/m11-render3d-boss-atlas-rerender/k1-faktoren.json.
+- K2 #21396: 6 Forge-Jobs über 512-Pipeline (Zellquelle 276–281 px), pale_shepherd erst in
+  Versuch 3 (Hebel „Beine sichtbar", Job 417e; 91fb/8e6a NOT_ANIMATED belegt). Identitäts-
+  farben über Re-Posts (pin_colors Karmesin/Gold, matt) wirksam; lokaler
+  pullIdentityColors (getestet, deterministisch) bleibt als Kanten-Glätter/No-Op-Fallback.
+  bell_golem ausgeschlossen (m11-assets-bell-golem-advanced).
+- K3 #21397: CELL_PX 96 → 128, WORLD_HEIGHT_M/Band-Regel unangetastet, VRAM 16,88 → 30 MB
+  (512-MB-Budget ~5,9 %, APK kein Kapp-Grund).
+- K4 #21398: tests/render3d-boss-atlas-cell.test.ts (14/14), Full-Suite 384/4044 grün,
+  tsc + build grün. Probe 720p + 2560×1600: Mesa Intel RPL-S iGPU (kein SwiftShader),
+  0 JS-Fehler, Draw Calls 4–6. art-director PASS (6/6 Kontaktbögen + Shots, Note 4–4,5,
+  gleichmäßiges nearest-Raster, Identitäten erhalten). Reviewer PASS (Nits gefixt).
+
+Offen/Folge-Karten (docs/lanes/m11-render3d-boss-atlas-rerender.md „Offen"):
+moor_queen bleibt v1-Bridge (B1), Budget-Gate realistischer pinnen, alte 768²-atlas_emissive
+löschen/mitre-rendern, pale_shepherd Augenkontrast, akolyth2 Stirn-Schleier, bell_golem
+128 px nach Merge der advanced-Lane (Dom-Wunsch 16:35Z: starres Prop + proc-anim).
+
+Belege: ~/games/.evidence/m11-render3d-boss-atlas-rerender/ · Abnahme-Bilder: shots/abnahme/.
