@@ -1,0 +1,6 @@
+{
+ "name": "boss-coven",
+ "description": "A chibi-like group of three red-robed ritualists, one tall priestess in the center with a large head and a pointed red hat, flanked by two small red-robed acolytes in pointed hats, dark crimson robes with thick solid fabric folds, small floating amber fire orbs around them as glowing lights, clean flat red and amber colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35,
+ "_lane-note": "NICHT produziert (Befund B2): 3 Subjekte verletzen die Schmiede-Regel 'one subject' + Biped-Rig. Option für später: nur die große Priesterin als Einzel-Biped (Identitäts-Entscheidung bei Dom/Lead)."
+}

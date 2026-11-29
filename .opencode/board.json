@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16190,
+  "next": 16195,
   "cards": [
     {
       "id": 1,
@@ -24095,6 +24095,131 @@
       "notes": [],
       "created": "2026-11-29T00:44:46Z",
       "updated": "2026-11-29T00:44:46Z"
+    },
+    {
+      "id": 16190,
+      "title": "m11-assets-bosses K1: v1-Referenz + Muss-Merkmale je Boss",
+      "description": "v1-Boss-Silhouetten (src/gfx/gen-bosses.ts, nur lesen) + src/data/bosses.ts sichten; je Boss 2-3 Muss-Merkmale notieren; Rig-Pass-Feststellung (Biped ja/nein). AK: Merkmal-Tabelle in docs/lanes/m11-assets-bosses.md, Kontaktbogen als Beleg in ~/games/.evidence/m11-assets-bosses/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:08:54Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: v1-Kontaktbogen gerendert (Referenz only), Muss-Merkmale in Arbeit."
+        },
+        {
+          "at": "2026-11-28T23:10:37Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Merkmal-Tabelle + Rig-Pass in docs/lanes/m11-assets-bosses.md, Beleg ~/games/.evidence/m11-assets-bosses/v1-bosses-contact.png, Commit a4787aae (#15503)."
+        },
+        {
+          "at": "2026-11-29T00:49:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15503, Merge branch m11-assets-bosses"
+        }
+      ],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:10:37Z"
+    },
+    {
+      "id": 16191,
+      "title": "m11-assets-bosses K2: Rezepte+Produktion Boss 1-2 (bone_lord, pale_shepherd)",
+      "description": "Je Boss 1 Rezept assets/recipes/bosses/<boss>.json im A1-Stil (chibi, großer Kopf, klare Silhouette, hell, keine hängenden Objekte) + 1 Submit über die Asset-Schmiede. AK: 2 done-Jobs in ~/games/.assetforge/done/, Belegkopien in .evidence.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:10:37Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Jobs 20261128-231032-boss-bone-lord-06f9 + -boss-pale-shepherd-6711 submitted (Forge-Queue serial, ~5 min/Job)."
+        },
+        {
+          "at": "2026-11-28T23:37:45Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: 2 Schmiede-Jobs done (bone-lord-06f9, pale-shepherd-6711), Belege in .evidence, Sichtprüfung OK, Lane-Doku K2. Commit e3ec1696."
+        },
+        {
+          "at": "2026-11-29T00:49:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15504, Merge branch m11-assets-bosses"
+        }
+      ],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:37:45Z"
+    },
+    {
+      "id": 16192,
+      "title": "m11-assets-bosses K3: Rezepte+Produktion Boss 3-4 (bell_golem, hollow_king)",
+      "description": "Wie K2 für bell_golem und hollow_king. AK: 2 done-Jobs, Belegkopien in .evidence.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:10:37Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Jobs 20261128-231033-boss-bell-golem-405f + -boss-hollow-king-554b submitted (vor K2-Job 2 in Queue)."
+        },
+        {
+          "at": "2026-11-28T23:37:45Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: 2 Schmiede-Jobs done (bell-golem-405f, hollow-king-554b), Belege in .evidence, Sichtprüfung OK, bell_golem-Splitter-Artefakt notiert (Bewertung in K5). Commit 1a5475a2."
+        },
+        {
+          "at": "2026-11-29T00:49:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15505, Merge branch m11-assets-bosses"
+        }
+      ],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:37:45Z"
+    },
+    {
+      "id": 16193,
+      "title": "m11-assets-bosses K4: Rezepte+Produktion Boss 5-6 (moor_queen, coven) oder Rig-Befund",
+      "description": "Wie K2 für moor_queen (Kröte) und coven (3 Figuren): Falls nicht aufs Humanoid-Biped-Rig passend → Rezept anlegen, Produktion unterlassen, als Befund dokumentieren (kein Fallback-Sprite). AK: je Boss Rezept + entweder done-Job oder begründeter Rig-Befund in der Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-28T23:37:45Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: moor_queen/coven = Rig-Befunde B1/B2 (Rezepte angelegt, Produktion unterlassen), Befund-Doku folgt."
+        },
+        {
+          "at": "2026-11-28T23:38:07Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: Befunde B1/B2 mit Begruendung + Optionen in Lane-Doku, Rezepte committed (a4787aae), Produktion regelkonform unterlassen. Commit ea80d2d1."
+        },
+        {
+          "at": "2026-11-29T00:49:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #15506, Merge branch m11-assets-bosses"
+        }
+      ],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-28T23:38:07Z"
+    },
+    {
+      "id": 16194,
+      "title": "m11-assets-bosses K5: Abnahme-Sheet + art-director + Lane-Doku",
+      "description": "Abnahme: produzierte Bosse (Ziel 6/6, sonst Befundliste) mit Belegen done/<id>/ (8 Richtungen), art-director je Boss Note >= 4 gegen v1-Referenz, Spritegröße im §10-Budget dokumentiert, Lane-Doku docs/lanes/m11-assets-bosses.md, .lane-done. AK: Noten im Lane-Bericht, Belege referenziert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:04:41Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: bell_golem-Re-Roll 20261128-234640-boss-bell-golem-242a done abgeholt, Bewertung + Abschluss"
+        },
+        {
+          "at": "2026-11-29T00:37:11Z",
+          "by": "build",
+          "text": "[Supervisor] bestätigt: Warteloop war bereits beendet, als die Meldung kam (Job cd43 DONE, rc=0, keine Blockade). Kein weiteres Polling. Weiter mit Auswertung cd43 + K5-Abschluss."
+        },
+        {
+          "at": "2026-11-29T00:49:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16194, Merge branch m11-assets-bosses (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-28T23:08:52Z",
+      "updated": "2026-11-29T00:37:11Z"
     }
   ]
 }

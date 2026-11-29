@@ -1,0 +1,5 @@
+{
+ "name": "boss-pale-shepherd",
+ "description": "A chibi-like tall gaunt shepherd with a large head and short sturdy body, a pale grey hood shaped like thick curly wool hugging the skull clear of the face, a pale thin face with faintly glowing amber eyes, wearing a pale grey thick wool robe ending at mid-shin with thick solid fabric folds, a chunky braided rope belt as part of the robe fabric, no separate or dangling objects, no staff, clean flat pale grey and bone colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35
+}

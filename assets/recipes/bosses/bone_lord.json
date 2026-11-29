@@ -1,0 +1,5 @@
+{
+ "name": "boss-bone-lord",
+ "description": "A chibi-like skeletal king with a large skull head, short sturdy body, a chunky solid golden crown fused as part of the skull, no separate or dangling objects, a bone-white skull with open glowing amber eye sockets and no nose, wearing a short dark crimson royal tunic with a pale ribcage bone pattern across the chest, chunky round grey bone shoulder pauldrons, bony grey arms and legs with thick solid bone hands, clean flat bone and fabric colors with three distinct shading tones, no speckles, no noise pixels, thick solid fabric folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35
+}
