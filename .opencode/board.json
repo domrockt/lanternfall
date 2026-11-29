@@ -30062,10 +30062,15 @@
           "at": "2026-11-29T09:19:58Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Feed über __lf3d.post.tSec (main-Lane K3 #18843, nur lesen — main.ts bleibt unberührt)."
+        },
+        {
+          "at": "2026-11-29T09:21:22Z",
+          "by": "build",
+          "text": "K2 commit 346e4a59: readPostTSecFromHost liest __lf3d.post.tSec (Funktion oder Zahl), Reihenfolge Argument > Messwert > Wanduhr; Hook __lf3dPost. main.ts NICHT angerührt, tsc rc=0."
         }
       ],
       "created": "2026-11-29T09:18:39Z",
-      "updated": "2026-11-29T09:19:58Z"
+      "updated": "2026-11-29T09:21:22Z"
     },
     {
       "id": 18952,
