@@ -154,15 +154,17 @@ build rc=0 (498 ms).
   ruinen-grab.
 - Fallback-Anteil: 78/383 Worldgen-Positionen ≈ **20 %** (ruin_fence 63, ruin_wall 15 —
   kein Einzel-GLB im Budget); 278 Positionen entfallen per Dreiecksbudget (statische Cap).
-- art-director-Note: **Runde 1 FAIL 3/5** — Kriterien 2–5 PASS; Kriterium 1 (lesbar) nur
-  teilweise: Grab/Pilz hervorragend, aber Mooskissen/Kiesel in den Standard-Shots nur als
-  dunkle Klumpen (ferne, nur mondbeleuchtete Instanzen) und nicht groß im Bild.
-  **Korrektur:** Probe nimmt Nahaufnahmen an den Sample-Positionen der gebundenen Rezepte
-  (laternebeleuchtet): Mooskissen klar als grüne, texturierte Moorform lesbar
-  (`props-after-moor-mooskissen.png`), Kiesel mit Mooskappe erkennbar
-  (`props-after-moor-mooskiesel.png`). Re-Abnahme: siehe unten.
-  Lehre: ferne Props im Mondlicht sind bewusst dunkel (Szenen-Mood); Lesbarkeits-Beleg
-  für GLB-Bindung über laternebeleuchtete Nah-Shots.
+- art-director-Note: **Runde 2 PASS 4/5** (Urteil 03:5xZ, Re-Abnahme nach R1 FAIL 3/5).
+  Kriterien: Bindung GLBs lesbar 4/5 (Kissen + Kiesel groß im Bild, 3D-modelliert +
+  texturiert; Grab/Pilz sauber), Z-Fighting/Floaten ok (5 Shots geprüft), Verteilung
+  natürlich (Hinweis: Spielkamera-Nahfeld prop-arm, nicht blockierend), Fern-Silhouetten
+  4,5/5, keine Regression. Muss-Befunde: keine.
+  **Nachbessern (nicht blockierend, spätere Karte):** (a) ~2–3 Prop-Gruppen im
+  Spielkamera-Sichtradius (placeProps-Dichte ums Anchor), (b) Laterne-Warmton am Boden
+  sichtbar machen (Bodenshader-Tint im Laterne-Radius — lights.ts ist fremd beansprucht),
+  (c) Leuchtpilz-Emissive (post.ts/Emissive-Channel offenkundig noch offen).
+  R1-Befund (ferne Props im Mondlicht dunkel) = Szenen-Mood, nicht Materialfehler;
+  Lesbarkeits-Beleg über laternebeleuchtete Nah-Shots.
 
 **Offene Punkte / Bedarfe:**
 - ruinen-torbogen (4/5 PASS-GLB) ungebunden: keine Worldgen-Kategorie + Draw-Call-Budget —

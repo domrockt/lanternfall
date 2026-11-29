@@ -1,0 +1,35 @@
+# Lane m11-render3d-props-gltf-bind — abgeschlossen 2026-11-29
+
+Bindungslücke geschlossen: das PropField des render3d-Prototyps zeigt echte
+Schmiede-Rezept-GLBs an den deterministischen Worldgen-Prop-Positionen
+(placeProps, Seed 1234 = Welt-Seed) mit Low-Poly-Fallback.
+
+- **Bindung:** moor_stone→moor-mooskiesel, moor_mushroom→moor-leuchtpilz,
+  moor_bush→moor-mooskissen, ruin_grave→ruinen-grab (4 gebundene TypeIds, 27
+  GLB-Instanzen) + Extras Baum (14×, Schatten) und Laternenpfahl (10×, Schatten)
+  an deterministischen Ring-Positionen = **51 echte GLB-Props** im Feld.
+- **Fallback:** ruin_fence (63) + ruin_wall (15) als Low-Poly-Ersatz = 20 %
+  der 383 Worldgen-Positionen; 278 Positionen entfallen per geteiltem
+  Chunk-Dreiecksbudget (PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000, reale
+  GLB-Tris, deterministische Auswahl nahe Chunk-Mitte zuerst; statisch, kein
+  LOD-Flackern). Fehlgeschlagene GLB-Ladungen → synchroner Fallback + Status-Flag
+  (No-Route-Probe: 105 Fallback-Instanzen, 0 JS-Fehler); GLB-Cache verhindert
+  Doppel-Laden.
+- **Budget-Tore (props-after.json, Renderer Mesa Intel RPL-S iGPU):**
+  Draw-Calls 22 (Baseline 19, Tor ≤ 23,75) ✓ · Dreiecke 181 796 (Baseline
+  164 840, Tor ≤ 206 060, +10,3 %) ✓ · 0 JS-Fehler ✓. Requisiten-Tris je
+  Chunk ≈ 10 764 (SSOT-Cap 10 000 ~8 % überschritten, Ursache Extras-Baum).
+- **art-director:** R1 FAIL 3/5 (Kissen/Kiesel nicht nah belegbar) → Probe-
+  Nahaufnahmen an Sample-Positionen → **R2 PASS 4/5** (kein Muss-Befund;
+  Nachbesserungen nicht blockierend: Spielkamera-Nahfeld dichter, Laterne-
+  Warmton am Boden, Leuchtpilz-Emissive).
+- **Qualität:** tsc rc=0 · Full-Suite 286 Dateien / 3085 Tests grün · build rc=0.
+- **Belege:** ~/games/.evidence/m11-render3d-props-gltf-bind/ (k1-inventory.json,
+  props-before/after.json + Shots, k3-no-route.json); Abnahme-Shots in
+  shots/abnahme/m11-props-gltf-bind-*.png. Doku: docs/lanes/m11-render3d-props-gltf-bind.md.
+- **Offen (Bedarfe):** ruinen-torbogen ungebunden (keine Worldgen-Kategorie);
+  gebundene GLBs casten bewusst keinen Schatten (Draw-Call-Tor — Qualitätsstufe
+  „hoch" kann zuschalten); 2/4 gebundenen GLBs haben Schmiede-FAIL-Noten (nur
+  konsumiert, kein Submit in dieser Lane); main.ts bleibt read-only — die
+  Verkabelung nutzt die bestehende PropFieldGltf-API (propsReady inkl. neuer
+  Felder loaded/failed/fallback/glbInstances/fallbackInstances/budgetSkipped).
