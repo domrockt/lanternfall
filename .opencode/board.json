@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18007,
+  "next": 18071,
   "cards": [
     {
       "id": 1,
@@ -27714,6 +27714,96 @@
       "notes": [],
       "created": "2026-11-29T06:16:23Z",
       "updated": "2026-11-29T06:16:23Z"
+    },
+    {
+      "id": 18067,
+      "title": "m11-render3d-sim-parity-stabilize K1: Repro 3x sim-parity-guard (Last-Kontext)",
+      "description": "Abnahmekriterium: 3x npx vitest run tests/sim-parity-guard.test.ts (ohne flock), je Lauf Zeitstempel + Lastkontext (loadavg) in ~/games/.evidence/m11-render3d-sim-parity-stabilize/. Entscheidung dokumentiert: Flake reproduzierbar ODER last-/timing-abhaengig ODER echter Divergenz-Befund.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:25:57Z",
+          "by": "build",
+          "text": "todo → doing: Repro-Laeufe starten (ohne flock, Last-Kontext je Lauf)"
+        },
+        {
+          "at": "2026-11-29T06:29:22Z",
+          "by": "build",
+          "text": "doing → review: 3 Laeufe: 1 gruen, 2 rot — Failure-Mode Boot-Timeout 8s (harness waitForScene) unter loadavg 10-18, VOR Markenvergleich. Kein Determinismus-Bruch. Belege .evidence/k1-run{1,2,3}.log, Doku docs/lanes/m11-render3d-sim-parity-stabilize.md, Commit c4fddf80 (#18067)"
+        },
+        {
+          "at": "2026-11-29T06:37:18Z",
+          "by": "build",
+          "text": "review → done: lane #18067 Reviewer-PASS (ses_dd9fdb): Repro-Belege k1-run{1,2,3}.log, Failure-Mode Boot-Timeout unter Last, kein Determinismus-Bruch. Commit c4fddf80"
+        }
+      ],
+      "created": "2026-11-29T06:25:54Z",
+      "updated": "2026-11-29T06:37:18Z"
+    },
+    {
+      "id": 18068,
+      "title": "m11-render3d-sim-parity-stabilize K2: Harness lastunabhaengig (Timeout/Retry)",
+      "description": "Abnahmekriterium: NUR Zeit-/Wiederholungsrahmen angepasst (vitest-Timeout an realen Laufzeitbedarf, ggf. --retry=2 im Skript-Contract); Vertrags-Assertions (gleicher Seed -> bitgleiche Marken+Events) inhaltlich unveraendert, dokumentiert in docs/lanes/m11-render3d-sim-parity-stabilize.md.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:29:22Z",
+          "by": "build",
+          "text": "todo → doing: Boot-Timeout + Boot-Retry in scripts/m11-sim-parity.mjs (eigene Datei, harness.mjs unangetastet), Test-Framing angepasst, Assertions unverändert"
+        },
+        {
+          "at": "2026-11-29T06:31:18Z",
+          "by": "build",
+          "text": "doing → review: Boot-Timeout 30s + Boot-Retry --retries=2 in scripts/m11-sim-parity.mjs (bootRep/retry, Lauf-Fenster NICHT wiederholt); Test: --retries=2, Timeouts 360s/300s. Assertions bitgleich unveraendert. Validierung: 1/1 gruen 18s bei loadavg 13 (.evidence/k2-run1.log). Commit 62ea22ab (#18068)"
+        },
+        {
+          "at": "2026-11-29T06:37:26Z",
+          "by": "build",
+          "text": "review → done: lane #18067 Reviewer-PASS (ses_dd9fdb): Retry-Loop umschließt nur bootRep, Lauf-Fenster nicht wiederholt, keine Maskierung moeglich; Assertions laut Diff unveraendert. Commit 62ea22ab, Abschluss-Commit e0b7ae04"
+        }
+      ],
+      "created": "2026-11-29T06:25:54Z",
+      "updated": "2026-11-29T06:37:26Z"
+    },
+    {
+      "id": 18069,
+      "title": "m11-render3d-sim-parity-stabilize K3: echter Bruch -> Befundliste + Bedarfsmeldung",
+      "description": "Abnahmekriterium: nur falls K1 Marken-Divergenz zeigt (gleicher Seed, 2 Laeufe, gleiche Maschine): Befundliste (Seed, erste Divergenzstelle, Dump) in Lane-Doku + Bedarfsmeldung in /home/ai/games/.dispatch/requests.md, kein src-Fix in der Lane. Sonst: Karte entfaellt (dokumentiert).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:31:39Z",
+          "by": "build",
+          "text": "todo → done: entfaellt — kein Determinismus-Bruch, Doku-only. Commit c163656a (#18069)"
+        }
+      ],
+      "created": "2026-11-29T06:25:54Z",
+      "updated": "2026-11-29T06:31:39Z"
+    },
+    {
+      "id": 18070,
+      "title": "m11-render3d-sim-parity-stabilize K4: Nachweis 3/3 gruen + Intention-Diff 0 + .lane-done",
+      "description": "Abnahmekriterium: 3/3 Suite-Laeufe des stabilisierten Tests gruen (Belege mit Last-Kontext in .evidence), Assertions unveraendert belegt, src/** unberuehrt (git diff --stat leer fuer src), Lane-Doku fertig, .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:31:37Z",
+          "by": "build",
+          "text": "todo → doing: Nachweis: 3x stabilisierter Guard unter Last + Full-Suite + Build, dann Lane-Doku-Abschluss"
+        },
+        {
+          "at": "2026-11-29T06:33:33Z",
+          "by": "build",
+          "text": "doing → review: 3/3 Guard-Laeufe gruen (loadavg 12-15, k4-run{1,2,3}.log), build rc=0, Suite 3289/3289 (k4-suite.log), tsc rc=0, src/** unberuehrt. Intention-Diff 0 dokumentiert. Commit c163c409 (#18070)"
+        },
+        {
+          "at": "2026-11-29T06:37:26Z",
+          "by": "build",
+          "text": "review → done: lane #18067 Reviewer-PASS: 3/3 gruen, Intention-Diff 0, Scope sauber (src/**/GAME.md/harness.mjs unberuehrt). Commit c163c409, .lane-done e0b7ae04. Nit dokumentiert: pageErrors failed Boot-Versuche verworfen (geringes Risiko, Folge-Karte moeglich)"
+        }
+      ],
+      "created": "2026-11-29T06:25:54Z",
+      "updated": "2026-11-29T06:37:26Z"
     }
   ]
 }
