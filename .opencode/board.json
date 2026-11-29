@@ -31880,11 +31880,17 @@
       "id": 19996,
       "title": "merge-Fix m11-render3d-water-zielbild: stale Band-Paritäts-Pin in render3d-worldfield-water.test.ts aktualisieren",
       "description": "AC: npx vitest run tests/render3d-worldfield-water.test.ts grün (17/17). Der water-anim-Lane-Pin 'float band = wave > 0.45 ? 1.14 : ...' verlangt Zeichengleichheit worldfield↔water; die water-zielbild-Lane hat in water.ts K2 bewusst auf bandRaw+Dämpfung umgestellt (KEIN Edit an worldfield.ts laut AC). Fix: Band-Zeile aus der 7er-Paritätsliste nehmen, frequency-tragende bandRaw-Zeile als water-Pin pinnen, Divergenz dokumentieren. Kein Edit an src/.",
-      "column": "doing",
+      "column": "done",
       "assignee": "lead",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T12:03:42Z",
+          "by": "build",
+          "text": "doing → done: lane m11-render3d-water-zielbild, Merge f23e8ac7 (merge-base rc=0; Fix-Commit 4aa9e11e, vitest 17/17)"
+        }
+      ],
       "created": "2026-11-29T11:59:12Z",
-      "updated": "2026-11-29T11:59:12Z"
+      "updated": "2026-11-29T12:03:42Z"
     },
     {
       "id": 20017,
@@ -31920,16 +31926,21 @@
       "id": 20019,
       "title": "m11-render3d-water-zielbild K3: Helle Uferkante (1-px-Saal, Schilf unangetastet)",
       "description": "Abnahme: Ufer-/Schaumlinie hell und lesbar (heller 1-px-Saal an der Wasserkante in water.ts); Schilf-Term unangetastet; Water-Maske liefert Ufer-Band (bakeWaterMaskTexture); tsc + gezielte Tests grün; Commit mit #<karte>. [lane #5] ",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T12:03:08Z",
           "by": "build",
           "text": "lane #19392 (m11-render3d-water-zielbild), Merge f23e8ac7"
+        },
+        {
+          "at": "2026-11-29T12:03:41Z",
+          "by": "build",
+          "text": "review → done: lane #19392, Merge f23e8ac7 (merge-base rc=0, Kontroll-Shots 960/1280 PASS, Tests 3738 grün)"
         }
       ],
       "created": "2026-11-29T12:03:06Z",
-      "updated": "2026-11-29T12:03:08Z"
+      "updated": "2026-11-29T12:03:41Z"
     },
     {
       "id": 20020,
