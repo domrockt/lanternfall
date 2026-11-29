@@ -71,7 +71,12 @@ art-director-Urteil Runde 1 (2026-11-29, ~17:3xZ): **FAIL, Note 3** (Kriterium �
 Umsetzung des Hebels mit Schmiede-Knobs: `advanced: {"surface_maps": false, "pin_colors": ["#a78361", "#959899"]}`
 (matt statt Glanzlicht; Paletten-Snap auf die AUS DEM KONZEPT GEMESSENEN Ocker-/Schiefer-Töne gepinnt, damit der
 Snap nicht in Cyan abdriftet — ghoul-d0a6-Lehre). Re-Bake als **Anlauf 2** (K5-Bremse: letzter Anlauf):
-Job **20261129-164129-ruinen-kapelle-f36e**. Beleg Runde 1:
+Job **20261129-164129-ruinen-kapelle-f36e** — **scheiterte als Tool-Fehler** (mein Rezeptfehler: `pin_colors`
+ist kein `advanced`-Knob der Schmiede, StudioError „Unknown advanced choice"; kein Qualitätsurteil). Nach dem
+Muster „verlorener Lauf einmal re-gequeuet" (Vorgänger-Lane b338→0457): Rezept korrigiert (`pin_colors`
+Top-Level, `advanced` nur `surface_maps: false`) und **genau einmal re-gequeuet** als
+Job **20261129-164509-ruinen-kapelle-92d9** = der eigentliche Anlauf 2. Danach ist die Bremse erreicht:
+kein dritter Qualitätsversuch. Beleg Runde 1:
 `~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-kapelle-79af_contact.png`.
 
 ## K4 (#21678): Grafik-Todo 1.9
