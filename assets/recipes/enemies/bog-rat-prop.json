@@ -20,8 +20,8 @@
     { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [0.08, 0.15, 0.22], "colorRole": "emberBrown (Bein vor rechts)" },
     { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [-0.08, 0.15, -0.24], "colorRole": "emberBrown (Bein hinten links)" },
     { "shape": "box", "sizeM": [0.06, 0.3, 0.06], "offsetM": [0.08, 0.15, -0.24], "colorRole": "emberBrown (Bein hinten rechts)" },
-    { "shape": "box", "sizeM": [0.025, 0.025, 0.02], "offsetM": [-0.05, 0.56, 0.5], "colorRole": "glow (Auge links, emissive)" },
-    { "shape": "box", "sizeM": [0.025, 0.025, 0.02], "offsetM": [0.05, 0.56, 0.5], "colorRole": "glow (Auge rechts, emissive)" }
+    { "shape": "box", "sizeM": [0.025, 0.025, 0.02], "offsetM": [-0.07, 0.56, 0.52], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.025, 0.025, 0.02], "offsetM": [0.07, 0.56, 0.52], "colorRole": "glow (Auge rechts, emissive)" }
   ],
   "animation": {
     "kind": "procWalkQuadruped",
