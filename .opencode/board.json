@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20444,
+  "next": 20470,
   "cards": [
     {
       "id": 1,
@@ -32801,6 +32801,42 @@
       ],
       "created": "2026-11-29T12:04:40Z",
       "updated": "2026-11-29T12:35:28Z"
+    },
+    {
+      "id": 20467,
+      "title": "m11-props-ruinen-gltf-404 K0: Repro auf aktuellem main — 404-Liste + Fallback-Zähler (JSON)",
+      "description": "Abnahmekriterium: scripts/m11-ruinen-gltf404-probe.mjs gegen aktuellen main (--label ruinen-gltf404) läuft, JSON in ~/games/.evidence/m11-props-ruinen-gltf-404/ mit 404-Liste je Rezept + Fallback-Instanzzähler. Verschwinden die 404s auf aktuellem main: Karte schließen mit JSON-Pfad, Lane FERTIG.",
+      "column": "doing",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T13:17:03Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-props-ruinen-gltf-404 gestartet; K0-Repro läuft."
+        }
+      ],
+      "created": "2026-11-29T13:17:01Z",
+      "updated": "2026-11-29T13:17:03Z"
+    },
+    {
+      "id": 20468,
+      "title": "m11-props-ruinen-gltf-404 K1: Ursache fixen (Repo/Build) — GLBs laden statt Fallback",
+      "description": "Abnahmekriterium: (a) GLBs fehlen im Repo → Bittzeile in ~/games/.assetforge/requests.md an Claude (Schmiede-Auslieferung), K1 endet an dieser Grenze, Befund in Doku; (b) Dateien vorhanden, aber nicht im Build → vite.config-Kopierliste ergänzen. Kein Src-Code außerhalb der Area (vite.config.ts, public/v2/props/**, Probe-Skript).",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T13:17:01Z",
+      "updated": "2026-11-29T13:17:01Z"
+    },
+    {
+      "id": 20469,
+      "title": "m11-props-ruinen-gltf-404 K2: Probe grün — 0×404, Fallback 0, Schmiede-GLBs sichtbar + Doku + .lane-done",
+      "description": "Abnahmekriterium: Probe zeigt 0× 404 für alle 7 Ruinen-Rezepte, Fallback-Instanzen = 0 je Rezept, Nahband-Shots je Prop zeigen Schmiede-GLBs. JSONs + Shots in ~/games/.evidence/m11-props-ruinen-gltf-404/, tsc rc=0, build rc=0, Doku docs/lanes/m11-props-ruinen-gltf-404.md, .lane-done committet.",
+      "column": "todo",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T13:17:01Z",
+      "updated": "2026-11-29T13:17:01Z"
     }
   ]
 }
