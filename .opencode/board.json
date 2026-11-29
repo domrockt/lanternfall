@@ -24116,25 +24116,36 @@
    "id": 16087,
    "title": "m11-pickups-recipes K2: chest.json (geschlossen/oeffnbar, m10-chest-reveal-Farbwelt)",
    "description": "Owner: coder, Kontrolleur: art-director. assets/recipes/pickups/chest.json: Truhen-Parts-Rezept mit states closed/open, Farbwelt an m10-chest-reveal-Inszenierung (emberBrown/emberOrange Holz, amber/lantern Gold-Besatz, glow/lanternWhite Strahl-Farben). Abnahme: JSON valide, beide States parts-vollstaendig, Tri <= Budget.",
-   "column": "doing",
+   "column": "review",
    "notes": [
     {
      "at": "2026-11-29T00:39:36Z",
      "by": "build",
      "text": "todo → doing: K2 gestartet: chest.json (states closed/open, m10-chest-reveal-Farbwelt emberBrown/emberOrange + amber/lantern + glow/lanternWhite)"
+    },
+    {
+     "at": "2026-11-29T00:41:17Z",
+     "by": "build",
+     "text": "doing → review: K2 Commit 977d4b83 — Schema-Check ok (JSON valide, closed 144/open 120 Tri <= 224, alle Farbrollen in src/palette.ts). art-director-Urteil gesammelt in K4."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:39:36Z"
+   "updated": "2026-11-29T00:41:17Z"
   },
   {
    "id": 16088,
    "title": "m11-pickups-recipes K3: lantern-heart.json (Herz-/Lanternen-Pickup)",
    "description": "Owner: coder, Kontrolleur: art-director. assets/recipes/pickups/lantern-heart.json: warm leuchtendes Herz-Laternen-Pickup (crimson/hotRed Kern, glow/lanternWhite Leucht, fester Laternen-Koerper, keine haengenden Teile). Abnahme: JSON valide, Tri <= Budget.",
-   "column": "todo",
-   "notes": [],
+   "column": "doing",
+   "notes": [
+    {
+     "at": "2026-11-29T00:41:17Z",
+     "by": "build",
+     "text": "todo → doing: K3 gestartet: lantern-heart.json (Herz-Laternen-Pickup, crimson/hotRed + glow/lanternWhite)"
+    }
+   ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:37:24Z"
+   "updated": "2026-11-29T00:41:17Z"
   },
   {
    "id": 16089,
