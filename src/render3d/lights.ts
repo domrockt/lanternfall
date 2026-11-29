@@ -102,13 +102,18 @@ export const FOG_BAND_LERP = 0.08;
 
 /** Rein/testbar: Nebelband (scene.fog near/far) für eine Terrainhöhe —
  *  Senken dichter (kleines near/far), Kuppen freier (großes near/far),
- *  außerhalb [FOG_SENKEN_H, FOG_KUPPE_H] geklemmt. */
-export function fogBandForHeight(h: number): { near: number; far: number } {
+ *  außerhalb [FOG_SENKEN_H, FOG_KUPPE_H] geklemmt. Schreibt in `out`
+ *  (reviewer-Finding 1: im Frame-Pfad VORALLOCIERT übergeben — 0 Allokationen;
+ *  ohne `out` wird ein Objekt erzeugt, nur für Tests/externe Aufrufer). */
+const FOG_BAND_SCRATCH = { near: 0, far: 0 };
+export function fogBandForHeight(
+  h: number,
+  out: { near: number; far: number } = { near: 0, far: 0 },
+): { near: number; far: number } {
   const t = Math.min(1, Math.max(0, (h - FOG_SENKEN_H) / (FOG_KUPPE_H - FOG_SENKEN_H)));
-  return {
-    near: FOG_NEAR_SENKE + (FOG_NEAR_KUPPE - FOG_NEAR_SENKE) * t,
-    far: FOG_FAR_SENKE + (FOG_FAR_KUPPE - FOG_FAR_SENKE) * t,
-  };
+  out.near = FOG_NEAR_SENKE + (FOG_NEAR_KUPPE - FOG_NEAR_SENKE) * t;
+  out.far = FOG_FAR_SENKE + (FOG_FAR_KUPPE - FOG_FAR_SENKE) * t;
+  return out;
 }
 
 /** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
@@ -850,8 +855,9 @@ export class LightsRig {
 
     // K2 (nebel-senken): Nebelband an die Terrainhöhe unter dem Spieler
     // koppeln — Senke dicht, Kuppe frei, nahe Requisiten immer frei (near ≥ 14).
-    // Glatter exponentieller Übergang (deterministisch, 0 Allokationen).
-    const band = fogBandForHeight(heightNearest(px, pz));
+    // Glatter exponentieller Übergang (deterministisch, 0 Allokationen —
+    // reviewer-Finding 1: voralloziertes Scratch-Objekt statt Rückgabe-Allokation).
+    const band = fogBandForHeight(heightNearest(px, pz), FOG_BAND_SCRATCH);
     this.fog.near += (band.near - this.fog.near) * FOG_BAND_LERP;
     this.fog.far += (band.far - this.fog.far) * FOG_BAND_LERP;
 

@@ -121,7 +121,17 @@ materials.ts in `/home/ai/games/.dispatch/requests.md` (K4).
   `git diff --name-only cdafb94e~1..HEAD` = lights.ts, details.ts, 2 Testdateien, Probe,
   Board, Doku, shots) ✓.
 - tests: 4122/4122 grün, `npx tsc --noEmit` grün, build grün.
-- reviewer-Check: siehe Board-Karte #21927 (Urteil wird beim Abschluss ergänzt).
+- reviewer-Check: **PASS** (Subagent, Belege 4122/4122 + tsc rc=0). Findings:
+  1. „Allokation im Frame-Pfad“ — **behoben** (fogBandForHeight schreibt in voralloziertes
+     `FOG_BAND_SCRATCH`, `out`-Parameter; Test-API unverändert).
+  2. „worldfield.ts staged“ — **behoben** (`git restore --staged`; liegt nur noch als
+     Working-Tree-Änderung für den Handover).
+  3. „worldfield-Quell-Pin fehlt“ — absichtlich NICHT committed: der Pin würde auf main
+     ROT sein, bis die kartenrand-kulisse-Lane den Einzeiler übernimmt (Handover läuft,
+     requests.md + teamchat). Pin ist im Handover-Eintrag vermerkt und wird mit dem
+     Einzeiler aktiviert.
+  4–8 (optional/nits, u. a. Transient 12–14 m in den ersten ~60 Frames): dokumentiert,
+  keine Aktion — der Transient ist deterministisch und der alte Flat-Wert 12 der Bug.
 - Team-Channel: Inbox geprüft (1 Nachricht 08a225, mit `info` beantwortet); Handover-Posts
   an tech-lead (6c9d56) + argus (2c0b35) gesendet; keine offenen an mich gerichteten
   Nachrichten vor `.lane-done`.
@@ -165,3 +175,15 @@ requests.md-Eintrag + Team-Kanal an tech-lead/argus (Karten-Ref #21926).
 3. Vertikale weiße Streifen-Artefakte in der Wasche (art-director R2-Nebenbefund) —
    Verdacht Dither/DOF, Folgekarte.
 4. Held ~1–2 % Bildhöhe (Separatkarte, Kamera-Lane bekannt).
+
+## Zusammenfassung (Lane-Abschluss)
+
+**Committed (main-reif):** Probe-Skript + Vorher-Baseline (K1), lights.ts-Nebelhebel
+(K2: fogBandForHeight mit Scratch-out, update-Kopplung, uMist PAL[6]), details.ts
+Senken-Mistkurve + Quell-Pin + R2-Belege (K3-R2), Doku (K4).
+**Blocked/Nachfolge:** #21926 art-director-Abnahme (FAIL R1/R2) — Rest-Hebel in
+worldfield.ts (Nahband) bei m11-render3d-kartenrand-kulisse, Handover über requests.md +
+Team-Kanal; Ein-Bild-Senken-Beleg erst danach möglich. Grafik-Todo 1.12 bleibt 🟡 mit
+klar dokumentiertem Rest.
+**Belege:** ~/games/.evidence/m11-nebel-senken/ (probe-before/after.json + PNGs),
+shots/abnahme/m11-nebel-senken-*.png (git).
