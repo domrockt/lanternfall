@@ -32881,37 +32881,61 @@
       "id": 20651,
       "title": "m11-render3d-humanoid16-rebind K1: Mapping + Vorher-Beleg (done-Dir je Typ, Hash/MTime Quell-Albedo, 45/45 repost)",
       "description": "Je 15 Humanoid-Typen (ohne voidcaller) das neueste repost-done-Dir verifizieren (repost-Objekt in result.json), Hash/MTime der Quell-Albedo dokumentieren, Vorher-Stand der 15 Atlas-Dateien belegen (MTime < 09:44Z). Abnahme: Beleg-JSON in ~/games/.evidence/m11-render3d-humanoid16-rebind/k1-mapping.json + K1-Abschnitt in docs/lanes/m11-render3d-humanoid16-rebind.md, Commit #<K1>. [lane #20246, m11-render3d-humanoid16-rebind]",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:33:38Z",
+          "by": "build",
+          "text": "review → done: lane #20246, Merge 3a85c1c8 (Rebase auf efaa4074) — Lane-K1-K4 gemerged, Kontroll-Shots 960/1280 sauber, merge-base --is-ancestor rc=0"
+        }
+      ],
       "created": "2026-11-29T13:32:56Z",
-      "updated": "2026-11-29T13:32:56Z"
+      "updated": "2026-11-29T13:33:38Z"
     },
     {
       "id": 20652,
       "title": "m11-render3d-humanoid16-rebind K2: Bake — 15 Atlas-Dateien aus repost-Albedo neu ableiten (Konvention wie cell96: 96px-Zellen, 384²)",
       "description": "Atlas-Zellen je Typ aus <t>_albedo.png des repost-done-Dirs ableiten (Richtungen in Zeilen [0,2,4], Frames in Spalten [0,2,4,6], Inset 16px in 284px-Zellen ≙ 48px Kontakt, 128px-Zwischenableitung, 512²→384² Downscale), sheet.json-Quellenverweis auf done-Dir. Abnahme: 15/15 MTime > 2026-11-29T09:44Z, npm run build + npm test grün, Commit #<K2>. [lane #20247, m11-render3d-humanoid16-rebind]",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:33:38Z",
+          "by": "build",
+          "text": "review → done: lane #20247, Merge 3a85c1c8 (Rebase auf efaa4074) — Lane-K1-K4 gemerged, Kontroll-Shots 960/1280 sauber, merge-base --is-ancestor rc=0"
+        }
+      ],
       "created": "2026-11-29T13:32:56Z",
-      "updated": "2026-11-29T13:32:56Z"
+      "updated": "2026-11-29T13:33:38Z"
     },
     {
       "id": 20653,
       "title": "m11-render3d-humanoid16-rebind K3: Probe + Sichtbeleg (knight/imp/gargoyle) + art-director-Kurzurteil",
       "description": "scripts/m11-humanoid16-rebind-probe.mjs: rc=0, je Typ ≥1 Zelle alpha>0,5, WebGL-Renderer-String (Mesa Intel iGPU, kein SwiftShader), 0 JS-Fehler. Kontaktbogen alt/neu für knight/imp/gargoyle als shots/m11-humanoid16-rebind-*.png, art-director Note ≥4. Commit #<K3>. [lane #20248, m11-render3d-humanoid16-rebind]",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:33:38Z",
+          "by": "build",
+          "text": "review → done: lane #20248, Merge 3a85c1c8 (Rebase auf efaa4074) — Lane-K1-K4 gemerged, Kontroll-Shots 960/1280 sauber, merge-base --is-ancestor rc=0"
+        }
+      ],
       "created": "2026-11-29T13:32:56Z",
-      "updated": "2026-11-29T13:32:56Z"
+      "updated": "2026-11-29T13:33:38Z"
     },
     {
       "id": 20654,
       "title": "m11-render3d-humanoid16-rebind K4: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-humanoid16-rebind.md Endstand (Tabelle 15/15, offene Punkte: 7 FAIL-Typen brauchen Rebind-Nachlauf nach Schmiede-Fixes), .lane-done mit Zusammenfassung. Commit #<K4>. [lane #20249, m11-render3d-humanoid16-rebind]",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:33:38Z",
+          "by": "build",
+          "text": "review → done: lane #20249, Merge 3a85c1c8 (Rebase auf efaa4074) — Lane-K1-K4 gemerged, Kontroll-Shots 960/1280 sauber, merge-base --is-ancestor rc=0"
+        }
+      ],
       "created": "2026-11-29T13:32:56Z",
-      "updated": "2026-11-29T13:32:56Z"
+      "updated": "2026-11-29T13:33:38Z"
     }
   ]
 }
