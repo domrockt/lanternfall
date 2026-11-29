@@ -1,0 +1,28 @@
+Lane m11-proc-anim-flieger-w2 — abgeschlossen (2026-11-29)
+
+reaper_bat („Nachtsense") als Flieger-Prop-Rezept OHNE Rig mit prozeduralem
+4-Frame-Flügelschlag — Abschluss der Flieger-Klasse der Nicht-Humanoide
+(crow, bat waren gemergt).
+
+K1  assets/recipes/enemies/reaper-bat-prop.json: 11 Parts (Umhang 2×, Kapuze,
+    Sense: Stiel+Blatt, 2 Flügel wingLeft/Right, 2 Glow-Augen), Tri 132 ≤ Budget
+    170 ≤ 1500, heightM 1.15 = Hover-Flughöhe + castsShadow (kleiner Bodenfleck),
+    dunkle Farbrollen (nightDeep/nightMid/night/nightSlate) + glow, procFlyFlap:
+    40° Schwinge, bodyBobM [-0.055,0,0.055,0] = Hover-Drift (Commit 381e61a9).
+K2  scripts/m11-proc-anim-flieger-w2-probe.mjs (NEU): rohes WebGL2, headless
+    iGPU-Beleg ANGLE Intel RPL-S (kein SwiftShader), 0 JS-Fehler, keine FPS-
+    Messung → kein flock; 1 Edit-Iteration (Kamera). Abnahme: shots/abnahme/
+    m11-proc-anim-flieger-w2-reaper-bat-frame-{0..3}.png + .gif; Evidence:
+    ~/games/.evidence/m11-proc-anim-flieger-w2/ (Renderer-String, Tri, jsErrors)
+    (Commit e6f1a031).
+K3  tests/reaper-bat-proc.test.ts: 13/13 grün (Rezept-Load, Tri-Budget, 4-Frame-
+    Flap, Hover/Schatten, Palettenrollen, Solver-Kontrakt, Silhouette vs. bat);
+    tsc grün; Full-Suite 278 Dateien / 2995 Tests grün; build grün (Commit 05729915).
+K4  art-director-Abnahme: PASS — Note 4/5 (Runde 1, „muss neu: nichts"); Beleg-
+    Pfade + Aspect-Noten in docs/lanes/m11-proc-anim-flieger-w2.md. Nicht-
+    blockierend: F1/F3 „lopsided" (perspektivisch korrekt; ggf. klassenweit
+    lösen). Lane-Doku committed (fd104f24).
+
+Offen (nicht-blockierend, dokumentiert): grüner Augen-Rand → Palette-Snap-Karte;
+Platzhalter-Primitive → spätere Asset-Karte; harpy/imp als Nachfolge-Lane.
+Karten: #16575–#16578 (alle done nach Merge).
