@@ -298,3 +298,53 @@ describe("K4 0 Allokation im update", () => {
     expect(delta).toBeLessThan(4 * 1024 * 1024);
   });
 });
+
+/**
+ * K5 m11-render3d-fx-main-anschluss: Anschluss-Wächter — die FxLayer ist am
+ * ECHTEN Game-Entry (src/render3d/main.ts) verdrahtet. main.ts bootet einen
+ * echten WebGL-Renderer (kein Test-Kontext), daher Wächter im Raw-Source-
+ * Muster der Sim-Bind-Tests (tests/render3d-sim-bind.test.ts): Import,
+ * Instanziierung, Frame-Verdrahtung, Anker, Dispose-Pfad und Probe-Hook
+ * werden an der Quelle geprüft; das Verhalten der FxLayer selbst ist oben
+ * (K1-K4) funktional getestet.
+ */
+describe("K5 Anschluss-Wächter (m11-render3d-fx-main-anschluss): FxLayer am Game-Entry", () => {
+  const MAIN_SOURCE = readFileSync(
+    fileURLToPath(new URL("../src/render3d/main.ts", import.meta.url)),
+    "utf8",
+  );
+
+  it("main.ts importiert FxLayer und instantiiert sie im Renderer-Boot", () => {
+    expect(MAIN_SOURCE).toContain('import { FxLayer } from "./fx";');
+    expect(MAIN_SOURCE).toContain("new FxLayer(scene");
+  });
+
+  it("K2 Ring-Quelle: SimEventsBridge an der Bind-Quelle, Ring drainiert im Frame-Loop", () => {
+    expect(MAIN_SOURCE).toContain("new SimEventsBridge(");
+    expect(MAIN_SOURCE).toContain("fxProducer?.markBaseline()");
+    // Produzent NACH dem Sim-Schritt bedienen (Vertrag simEventsBridge.ts)
+    expect(MAIN_SOURCE).toContain("fxProducer.observeTick(");
+    // Konsument: EIN update je Frame (enthält den EINEN drain)
+    expect(MAIN_SOURCE).toContain("fx.update(dt, camera);");
+  });
+
+  it("K3 LEVEL_UP-Anker übergeben und je Frame auf der Spielerposition gehalten", () => {
+    expect(MAIN_SOURCE).toContain("{ levelUpAnchor }");
+    expect(MAIN_SOURCE).toContain("levelUpAnchor.x = sim.playerX;");
+    expect(MAIN_SOURCE).toContain("levelUpAnchor.z = sim.playerZ;");
+  });
+
+  it("K1 Dispose-Pfad: disposeFx nimmt Gruppe aus der Szene und disposet Geo/Material", () => {
+    expect(MAIN_SOURCE).toContain("function disposeFx()");
+    expect(MAIN_SOURCE).toContain("scene.remove(fx.group);");
+    expect(MAIN_SOURCE).toContain(".geometry.dispose();");
+    expect(MAIN_SOURCE).toContain(".dispose();");
+    // Erreichbar für Probe/Verify (geordneter Abbau)
+    expect(MAIN_SOURCE).toContain("dispose: disposeFx,");
+  });
+
+  it("Probe-Hook: __lf3d.fx exponiert den ECHTEN Ring als Vertragsrand für Belege", () => {
+    expect(MAIN_SOURCE).toContain("ring: fxRing,");
+    expect(MAIN_SOURCE).toContain("metrics: fx.metrics,");
+  });
+});
