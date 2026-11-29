@@ -59,15 +59,24 @@ export const CELL_PX = 96;
 export const FORGE_DIRS = 8;
 export const FORGE_FRAMES = 8;
 
-/** Welthöhe der Billboards (Meter). Forge-Bosse: 96 px @ 32 Texel/m = 3 m;
- *  Brücken-Bosse behalten die v1-Relativgrößen (56/80/96 px → 1,75/2,5/3 m). */
+/** Welthöhe der Billboards (Meter).
+ *  Entscheidungsbeleg (verbindlich, Claude 2026-11-29 12:15Z im Auftrag Doms,
+ *  coding-brain/Lead/Fragen an Dom.md, Eintrag "Dora: Zielbild-Bänder"):
+ *  Bosse müssen dominieren — Boss-Welthöhen im Korridor 2,4–3,0 m
+ *  (moor_queen ≥ 2,44 m), keiner unter 15 % Bildhöhe bei dist ~25; Bänder
+ *  anderer Klassen proportional (6–8 % × heightM/1,1). Korridor, nicht alle
+ *  exakt gleich — Boss-Mix bleibt erkennbar (gemessen: ~6,38 %/m bei dist 25,
+ *  Beleg ~/games/.evidence/m11-render3d-boss-hoehen/ist.json). Mesh-Scale
+ *  (Z. ~1083) und Kontaktschatten (0,55 × heightM, Z. ~1088) folgen
+ *  automatisch; Schatten bleibt mit 55 % innerhalb der quadraten
+ *  Billboard-Breite (PlaneGeometry 1×1, Breite = heightM). */
 export const WORLD_HEIGHT_M = {
   bone_lord: 3,
-  pale_shepherd: 3,
+  pale_shepherd: 2.9,
   hollow_king: 3,
-  moor_queen: 1.75,
-  bell_golem: 2.5,
-  coven: 3,
+  moor_queen: 2.6,
+  bell_golem: 2.7,
+  coven: 2.8,
 } as const;
 
 export const BOSS_IDS = [
