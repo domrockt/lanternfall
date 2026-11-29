@@ -77,35 +77,68 @@ danach 11/11 grün.
 ## K4 — Nachher + Abnahme
 
 **Nachher (Probe-JSON `evo-shape-probe-nachher.json`, alle Tore PASS, Mesa Intel iGPU,
-0 JS-Fehler):**
+0 JS-Fehler) — Stand nach Fix-Runde 1:**
 
 | Evo | form/variant | Anisotropie |
 |---|---|---|
-| phoenix | splitter 3/6 | 1.80 |
-| wrath_pendulum | ring 1/0 | 1.10 (absichtlich 8-fold symmetrisch — Signatur sitzt im Radialprofil) |
-| eternal_winter | cloudIce 4/2 | 1.46 |
-| thorn_storm | splitter 3/2 | 1.60 |
-| thunder_seal | beam 2/5 | 2.29 |
-| soul_beacon | wisp 5/4 | 2.19 |
+| phoenix | splitter 3/6 (Keil-Familie) | 1.84 |
+| wrath_pendulum | ring 1/0 | 1.08 (absichtlich 8-fold symmetrisch — Signatur sitzt im Radialprofil) |
+| eternal_winter | cloudIce 4/2 | 1.80 |
+| thorn_storm | splitter 3/2 (Dornen-Familie) | 1.91 |
+| thunder_seal | beam 2/5 | 2.35 |
+| soul_beacon | wisp 5/4 | 2.20 |
 
-**pairMinDist: 0.0137 → 0.2181** (15.9×) — Gate 0.20 PASS. Kleinste Paare:
-thunder_seal~soul_beacon 0.2181, phoenix~eternal_winter 0.2332, eternal_winter~thorn_storm 0.2832.
+**pairMinDist: 0.0137 (Vorher) → 0.2181 (Runde 1) → 0.3185 (nach Fix-Runde 1)** — Gate 0.20
+PASS. Kleinste Paare nachher: thunder_seal~soul_beacon 0.3185, phoenix~thunder_seal 0.3556,
+eternal_winter~thorn_storm 0.3967.
+
+**art-director Runde 1: FAIL (Note 3.3).** Befunde: thunder_seal las als geglättete S-Kurve,
+nicht als Blitz-Zickzack; eternal_winter zu diffus (Grau auf Grau, keine Eis-Struktur);
+thorn_storm zu nah an phoenix (beide radiale Keile); phoenix verwässert durch weichen
+Radial-Glow. wrath_pendulum (4.5) und soul_beacon (4) ok.
+
+**Fix-Runde 1 (Commit de9489b2 — feste Masken-Typen, KEIN Wertetuning):**
+- thunder_seal: Beam aus geraden Segmenten (Dreieckswelle, 3 harte Knickpunkte, ~45°
+  Richtungswechsel), schärfere Kanten (0.03–0.15 statt 0.08–0.26).
+- eternal_winter: Lappen mit Struktur — helle Kernzone + dunklerer Rand (maskLobe: solid +
+  coreB − rim), akzentuierter Lappen (amp 1.25), Boden-Glow 0.25 → 0.10.
+- thorn_storm vs phoenix: Familien-Charakteristik deterministisch aus der Variante (fam =
+  variant/6): Dornen-Kranz schmal (w 0.62)/lang (bis d 1.0)/gebogen (bend 0.34)/mit
+  Spitzen-Ausbuchtung vs Keil-Splitter breit (1.35)/kompakt/gerade; phoenix-Glow 0.45 → 0.22.
+- TS-Spiegel quadGlowMask synchron (gleiche Formel wie GLSL).
 
 **Abnahme-Bilder (git, `shots/abnahme/`):** `m11-evo-shape-<id>.png` (6, 300×300 Volllösungs-
 Crops um das Effekt-Zentrum). Mess-/Probe-Belege: `~/games/.evidence/m11-render3d-evo-shape-form/`
 (stills, crops, beide Probe-JSONs).
 
-**art-director-Sichtprüfung:** siehe unten (Urteil wird nach Abschluss eingetragen).
+**art-director Re-Abnahme Runde 2: PASS (Gesamt-Note 4,0).** Je Evo 4/5 (phoenix Keil-X
+dominant, thunder_seal harte Knicke, eternal_winter 5 Lappen + Kern/Rand-Struktur,
+thorn_storm schmal+gebogen getrennt von phoenix, soul_beacon, wrath_pendulum). Grenzfall-
+Aussage: eternal_winter/thorn_storm für Spieltempo lesbar genug, auslieferbar. Optionale
+Nachbesserungen (keine Abnahme-Relevanz, nicht umgesetzt): Dorn-Spitzen-Ausbuchtung +0.1–0.2,
+Rand-Stufe +10–15 % Kontrast. Protokoll im Board-Karten-Notiz (#21374).
 
 **Vorher/Nachher-Kennzahl:** alle 6 radial (0.0137, Anisotropie 1.10–1.40) → 6 unterscheidbare
-Formen (0.2181, Anisotropie 1.10–2.29 bei formgemäßer Verteilung).
+Formen (0.3185, Anisotropie 1.10–2.40 bei formgemäßer Verteilung).
 
 ## Verifikation
 
 - `npx tsc --noEmit` rc=0.
-- Gepinnte FX-Tests (weapon-vfx, fx-cap, weapon-fx-zielbild, ambient-life, zielszene-m25,
-  glow-punktlicht, evo-shape): 77 Tests grün.
-- Full-Suite + Build: siehe Lane-Abschluss unten.
+- `npm run build` rc=0 (15 Prop-GLBs nach dist/v2/props kopiert).
+- Full-Suite nach Fix-Runde 1: `npm test` — **382 Dateien / 4026 Tests GRUEN** (2026-11-29).
+- Probe-Tore nachher: renderer Mesa Intel iGPU (RPL-S) ✓ · 0 JS-Fehler ✓ · pairMinDist
+  0.3185 ≥ 0.20 ✓ · form-Rezept-Abgleich (plans.form/variant = Mapping) ✓.
+- TTL-/Balance-Zahlen unverändert (K3-Pins + fx-cap/weapon-vfx-Pins grün).
+
+## Lane-Abschluss (2026-11-29)
+
+- Commits: d01e49ec (K1 Vorher) · 179efa37 (K2 Form-Darstellung) · c8a540d8 (K3 Test) ·
+  de9489b2 (K4 Fix-Runde 1) · Abschluss-Commit (K4 Doku/Shots/.lane-done).
+- Board: #21371–#21374 alle `done`.
+- Belege: `~/games/.evidence/m11-render3d-evo-shape-form/` (evo-shape-probe-{vorher,nachher}.json,
+  stills, crops) · Abnahme-Shots in git: `shots/abnahme/m11-evo-shape-<id>.png` (6).
+- Probe-Script bleibt als Messwerkzeug erhalten (max. 2 Edit-Iterationen eingehalten: 1 Bugfix
+  CS-Argument, sonst kein Edit am Mess-Skript).
 
 ## Offene Punkte / Nebenfund
 
