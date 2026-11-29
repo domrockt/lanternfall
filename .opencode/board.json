@@ -38239,34 +38239,51 @@
       "id": 22682,
       "title": "m11-render3d-ufer-saum-terrain K1: Vorher-Messung Saumbreite/Profil beidseitig Wasserlinie + Kontaktbogen vorher",
       "description": "Abnahmekriterium: Probe misst Saumbreite reproduzierbar (Seed fix) px je Kante N/O/S/W + Zufallsposition, land- und wasserseitig; JSON + Kontaktbogen shots/abnahme/m11-ufer-saum-terrain-vorher-*.png committet. Wasserseite unverändert (Baseline für späteren Vergleich).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T21:54:51Z",
           "by": "build",
           "text": "backlog → doing: m11-render3d-ufer-saum-terrain K1: Probe-Skript scripts/m11-ufer-saum-terrain-probe.mjs (Saumbreite beidseitig, 5 Uferpunkte N/O/S/W + RNG, Seed fix)"
+        },
+        {
+          "at": "2026-11-29T22:32:34Z",
+          "by": "build",
+          "text": "doing → review: K1 erledigt: Probe (Seed fix, 6 Uferpunkte inkl. mondpfad-Cross-Check) misst beidseitig; Beleg-Commit cb30cd25. Kernbefund: helles Ufer-Band ist WASSERseitig (Wasser-Shader, Tiefen-Rampe DEEP_SCALE_M=3m), Landseite 0 px hell — Prämisse 'landseitig Terrain' widerlegt. Reviewer-Check läuft."
         }
       ],
       "created": "2026-11-29T21:40:02Z",
-      "updated": "2026-11-29T21:54:51Z"
+      "updated": "2026-11-29T22:32:34Z"
     },
     {
       "id": 22683,
       "title": "m11-render3d-ufer-saum-terrain K2: Uferband-Maske landseitig variabel (Hash) — Zielband 25-60 px",
       "description": "Abnahmekriterium: Landseitige Saumbreite je Position gehasht, organisch (keine Rechtecke/Notches), grob 25-60 px statt flächiger ~90 px; Wasser-Seite bitgleich/unverändert. Probe zeigt Nachher-Profil.",
-      "column": "backlog",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T22:32:34Z",
+          "by": "build",
+          "text": "backlog → blocked: Grund: K1-Messung (cb30cd25, ~/games/.evidence/m11-render3d-ufer-saum-terrain/vorher-probe.json) widerlegt die Prämisse: es gibt keinen hellen LANDSEITIGEN Saum (Land 0,05–0,25 Luma, 0 px hell > thr 0.5, auch ohne Wasser-Mesh dunkel). Eine landseitige Uferband-Maske in terrain.ts hätte kein sichtbares Ziel. Tatsächlicher Hebel liegt in src/render3d/water.ts (Tiefen-Rampe WATER_BASE_LUM 0,78→DEEP_BASE_LUM 0,42 über DEEP_SCALE_M 3 m) = aktiver Claim m11-render3d-water-ufer-w2 → Übergabe in Lane-Doku + team-channel."
+        }
+      ],
       "created": "2026-11-29T21:40:02Z",
-      "updated": "2026-11-29T21:40:02Z"
+      "updated": "2026-11-29T22:32:34Z"
     },
     {
       "id": 22684,
       "title": "m11-render3d-ufer-saum-terrain K3: Struktur im Saum — Makro-Kontrast im Saumband, Toon-Stufen unverändert",
       "description": "Abnahmekriterium: Saum liest nicht flächig platt (Kontrast/Textur-Konsum im Saumband variiert); Toon-Licht-Stufen unverändert; Kontaktbogen-Zoom belegt.",
-      "column": "backlog",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T22:32:34Z",
+          "by": "build",
+          "text": "backlog → blocked: Grund: wie #22683 — kein landseitiger Saum vorhanden, Makro-Kontrast im (nicht existierenden) Land-Saumband nicht anwendbar; Toon-Stufen laut Auftrag unverändert. Hebel im Wasser-Shader (Claim m11-render3d-water-ufer-w2)."
+        }
+      ],
       "created": "2026-11-29T21:40:02Z",
-      "updated": "2026-11-29T21:40:02Z"
+      "updated": "2026-11-29T22:32:34Z"
     },
     {
       "id": 22685,
