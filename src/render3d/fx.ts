@@ -1,0 +1,644 @@
+/**
+ * Effekt-Licht-Ebene für den HD-2D-Renderer (Plan v2 T1-Schnitt m11-port-fx,
+ * Lane m11-render3d-fx-layer K1+K2).
+ *
+ * Verbraucher-Seite des S2-Ereignisvertrags: Diese Ebene konsumiert den
+ * gemergten `SimEventRing` (src/sim/events.ts) per `drain` und erzeugt
+ * additive Licht-/Sprite-Effekte — bisher hatte der 3D-Proto KEINE Effekte
+ * (Treffer, Tode, Truhen-Moment unsichtbar).
+ *
+ * Effekt-Mapping (K1):
+ * - HIT        → Treffer-Blitz (warmes Billboard; `aux` = Schaden skaliert die
+ *                Intensität, gedämpft — Near-White-Hebel: Maximum 1.0).
+ * - DEATH      → Verlösch-Funken am Slot (glutfarbenes, flackernd schrumpfendes
+ *                Billboard).
+ * - CHEST      → Glow-Puls an der Truhen-Mitte (Dauer/Helligkeit; Phasen-Hebel
+ *                ist `chestGlowPhase` aus src/sim/systems-chest.ts — NUR
+ *                importiert, nie dort geändert).
+ * - BOSS       → Bodenring (karmesin, expandierend).
+ * - LEVEL_UP   → Bodenring (warm, expandierend) — Anker ist der Spieler
+ *                (Event trägt keine Position, `index` = -1): Option
+ *                `levelUpAnchor` ist ein veränderliches {x,z}-Objekt, das der
+ *                Anschluss (Folge-Karte an main.ts) je Frame aktuell hält.
+ *                Ohne Option liegt der Ring am Ursprung (dokumentierter
+ *                Anschluss-Punkt).
+ *
+ * Rendering (K1): instanzierte additive Quads — ZWEI Attribut-Gruppen
+ * (§10 „EIN Drawing-Aufruf je Attribut-Gruppe je Layer“):
+ * - Quads (Billboard-Glows: HIT/DEATH/CHEST) — 1 Draw-Call,
+ * - Ringe (flach auf dem Boden: BOSS/LEVEL_UP) — 1 Draw-Call.
+ * Jede Gruppe ist ein `InstancedBufferGeometry` mit FESTER Kapazität; die
+ * Instanzattribute werden je Frame in die vorallokierten Float32Arrays
+ * geschrieben (`instanceCount` = lebende Effekte, Gruppe unsichtbar bei 0).
+ *
+ * KEINE Allokation im Hot Path (Muster src/sim/events.ts, Android-Regel):
+ * - Effekt-Slots werden im Konstruktor angelegt; `onSimEvent` schreibt nur in
+ *   vorhandene Slot-Objekte (Ring-Cursor: Überlauf verwirft das älteste Licht
+ *   und zählt `droppedQuads`/`droppedRings`).
+ * - `update` iteriert ohne Hilfsarray und schreibt in die Attribut-Arrays.
+ *
+ * DRAIN-VERTRAG (K2, src/sim/events.ts): konsumiert wird ausschließlich per
+ * `ring.drain(this)`; in denselben Ring wird NIEMALS gepusht — Push während
+ * des Drains ist verboten und würde einen `RangeError` werfen. `onSimEvent`
+ * berührt den Ring nicht.
+ *
+ * Anschluss (Folge-Karte, NICHT Teil dieser Lane): src/render3d/main.ts
+ * instanziiert die Ebene nach dem Sim-Bind (`new FxLayer(scene, ring)`),
+ * ruft `fx.update(dt, camera)` im Frame und hält `levelUpAnchor` aktuell.
+ * Diese Lane fasst main.ts NICHT an (fremder Claim m11-render3d-hud-bind).
+ */
+import * as THREE from "three";
+import { PAL } from "../palette";
+import { pxToM } from "../sim/units";
+import { SIM_EVENT, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
+import { chestGlowPhase } from "../sim/systems-chest";
+import { heightNearest } from "./worldfield";
+
+/** Kapazität der Billboard-Gruppe (Treffer/Verlösch-Glows). */
+export const FX_QUAD_CAPACITY = 128;
+/** Kapazität der Bodenring-Gruppe (Boss/Level-Up — seltene Ereignisse). */
+export const FX_RING_CAPACITY = 16;
+
+/** Lebensdauern in Sekunden (deterministische Vertragswerte, K4 testet sie). */
+export const FX_TTL = {
+  hit: 0.12,
+  death: 0.45,
+  chest: 1.4,
+  bossRing: 1.0,
+  levelUpRing: 0.9,
+} as const;
+
+/** Kantenlänge der Billboard-Glows in Metern (Basis; Treffer skaliert leicht). */
+export const FX_SIZE = {
+  hit: 1.0,
+  death: 1.3,
+  chest: 1.6,
+} as const;
+
+/** Helligkeitsdeckel pro Effekt (Near-White-Hebel: nie > 1.0). */
+export const FX_INTENSITY = {
+  hitBase: 0.35,
+  hitPerDamage: 1 / 60,
+  hitMax: 1.0,
+  death: 0.85,
+  chest: 0.9,
+  bossRing: 0.8,
+  levelUpRing: 0.7,
+} as const;
+
+/** Effektmittelpunkt über dem Boden (m) je Billboard-Art (reviewer Sollte 2). */
+export const FX_HEIGHT = {
+  hit: 0.9,
+  death: 0.55,
+  chest: 0.7,
+} as const;
+
+/** Bodenringe: Start-/Max-Radius (m) je Art + Z-Fighting-Offset (reviewer Sollte 2). */
+export const FX_RING = {
+  bossStart: 0.5,
+  bossMax: 4.0,
+  levelUpStart: 0.4,
+  levelUpMax: 2.6,
+  groundOffset: 0.03,
+} as const;
+
+/**
+ * Hit-Größenwachstum: Größe += min(hitSizeMaxGain, Schaden · hitSizePerDamage)
+ * (getrennte Hebel statt gemischter Einheiten — reviewer Nit 6).
+ */
+export const FX_HIT_SIZE_GAIN = {
+  maxGain: 0.6,
+  perDamage: 1 / 80,
+} as const;
+
+/** Chest-Glow-Ramp (mit chestGlowPhase moduliert) + Puls-Frequenz (rad/s). */
+export const FX_CHEST_RAMP = {
+  floor: 0.35,
+  span: 0.65,
+  pulseFreq: 6.0,
+  pulseDepth: 0.15,
+} as const;
+
+/**
+ * Deterministischer Phasen-Seed je Slot: seed = index-Beimischung (goldener
+ * Schnitt) + Schaden-Skalierung — verteilt Flacker-Phasen ohne RNG.
+ */
+export const FX_SEED = {
+  indexWeight: 0.618,
+  auxWeight: 0.011,
+  flickerFreq: 24.0,
+  flickerScale: 37.0,
+} as const;
+
+/** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
+function palTriple(index: number): [number, number, number] {
+  return [((PAL[index] >> 16) & 255) / 255, ((PAL[index] >> 8) & 255) / 255, (PAL[index] & 255) / 255];
+}
+
+const HIT_COLOR = palTriple(19); // flameBright — warmer Treffer-Blitz
+const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
+const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
+const BOSS_RING_COLOR = palTriple(25); // crimson — Bossauftritt (Gefahr)
+const LEVEL_UP_RING_COLOR = palTriple(22); // glow — Level-Up (warmes Glühen)
+
+/** Ein Billboard-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
+export interface FxQuadSlot {
+  /** Slot belegt (Alter < TTL)? */
+  active: boolean;
+  /** Ereignisart (SIM_EVENT) — für Probe/Test/Mapping-Beleg. */
+  kind: number;
+  /** Welt-Position in Metern (v1-Pixel via pxToM; y = Boden des Slots). */
+  x: number;
+  groundY: number;
+  z: number;
+  /** Effektmittelpunkt über dem Boden (m). */
+  height: number;
+  /** Kantenlänge (m). */
+  size: number;
+  /** Alter/Laufzeit (s). */
+  age: number;
+  ttl: number;
+  /** Basisfarbe (normalisiert, Palettenfarbe). */
+  r: number;
+  g: number;
+  b: number;
+  /** Basisintensität (0..1, Near-White-Hebel). */
+  intensity: number;
+  /** Effektive Intensität des letzten update (Ramp/Puls/Flackern angewandt). */
+  effIntensity: number;
+  /** Deterministischer Phasen-Seed (aus dem Ereignis-Slot abgeleitet). */
+  seed: number;
+}
+
+/** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
+export interface FxRingSlot {
+  active: boolean;
+  kind: number;
+  x: number;
+  z: number;
+  /** Bodenhöhe am Ring-Zentrum (m) + Z-Fighting-Offset im Update. */
+  groundY: number;
+  radius: number;
+  age: number;
+  ttl: number;
+  r: number;
+  g: number;
+  b: number;
+  intensity: number;
+}
+
+/** Vertragsoptionen (alles optional — Fallback dokumentiert). */
+export interface FxLayerOptions {
+  /**
+   * Veränderlicher Anker {x, z} in Metern für LEVEL_UP-Ringe (der Event
+   * trägt keine Position). Der Anschluss (main.ts-Folge-Karte) aktualisiert
+   * das Objekt je Frame; ohne Option liegt der Ring am Ursprung.
+   */
+  levelUpAnchor?: { x: number; z: number };
+}
+
+/** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
+export interface FxMetrics {
+  /** Konsumierte Ereignisse insgesamt (seit Konstruktion). */
+  consumed: number;
+  /** Billboard-Slots, die durch Überlauf verworfen wurden. */
+  droppedQuads: number;
+  /** Ring-Slots, die durch Überlauf verworfen wurden. */
+  droppedRings: number;
+  /** Lebende Effekte im letzten `update`. */
+  liveQuads: number;
+  liveRings: number;
+}
+
+/* --- Shader: Billboard-Glows (eine Attribut-Gruppe = ein Draw-Call) --- */
+
+const QUAD_VERT = /* glsl */ `
+attribute vec4 iPos;   // x, Boden-Y, z, Kantenlaenge (m)
+attribute vec4 iCol;   // r, g, b, Intensitaet
+attribute vec2 iMeta;  // age01, seed
+uniform vec3 uCamRight;
+uniform vec3 uCamUp;
+varying vec2 vP;
+varying vec4 vCol;
+varying float vSeed;
+void main() {
+  vP = vec2(position.x, position.y) * 2.0; // -1..1 ueber das Quad
+  vCol = iCol;
+  vSeed = iMeta.y;
+  vec3 p = iPos.xyz + uCamRight * position.x * iPos.w + uCamUp * position.y * iPos.w;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const QUAD_FRAG = /* glsl */ `
+precision highp float;
+uniform float uTime;
+varying vec2 vP;
+varying vec4 vCol;
+varying float vSeed;
+void main() {
+  float d = length(vP);            // 0 Mitte .. 1 Kante
+  float a = max(0.0, 1.0 - d);
+  a *= a;                          // sanfter radialer Falloff, kein harter Rand
+  // Deterministisches Flackern über ALLE Billboard-Arten (HIT/DEATH/CHEST;
+  // Phase via seed aus dem Ereignis-Slot — kein RNG, uTime + seed·Scale):
+  // bei DEATH liest es als Verlösch-Glut, bei HIT/CHEST als Glut-Zittern.
+  float flick = 0.85 + 0.15 * sin(uTime * 24.0 + vSeed * 37.0);
+  vec3 c = vCol.rgb * vCol.a * a * flick;
+  gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
+}
+`;
+
+/* --- Shader: Bodenringe (zweite Attribut-Gruppe = ein Draw-Call) --- */
+
+const RING_VERT = /* glsl */ `
+attribute vec4 iPos;   // x, Boden-Y, z, Radius (m)
+attribute vec4 iCol;   // r, g, b, Intensitaet
+attribute vec2 iMeta;  // age01, reserviert
+varying vec2 vP;
+varying vec4 vCol;
+varying float vAge;
+void main() {
+  vP = vec2(position.x, position.y) * 2.0;
+  vCol = iCol;
+  vAge = iMeta.x;
+  vec3 p = iPos.xyz + vec3(position.x, 0.0, position.y) * iPos.w;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const RING_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vP;
+varying vec4 vCol;
+varying float vAge;
+void main() {
+  float d = length(vP); // 0 Mitte .. 1 Rand (1 = Radius)
+  // Ringband nahe der Kante + weicher Binnenschein
+  float band = smoothstep(0.45, 0.72, d) * (1.0 - smoothstep(0.80, 0.98, d));
+  float inner = max(0.0, 0.55 - d) * 0.35;
+  float a = (band + inner) * (1.0 - vAge) * vCol.a;
+  vec3 c = vCol.rgb * a;
+  gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
+}
+`;
+
+/** Billboard-Gruppe bauen (Konstruktor — alles vorallokiert). */
+function buildQuadMesh(capacity: number): {
+  mesh: THREE.Mesh;
+  pos: THREE.InstancedBufferAttribute;
+  col: THREE.InstancedBufferAttribute;
+  meta: THREE.InstancedBufferAttribute;
+  geo: THREE.InstancedBufferGeometry;
+  uniforms: Record<string, THREE.IUniform>;
+} {
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const pos = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  geo.setAttribute("iPos", pos);
+  geo.setAttribute("iCol", col);
+  geo.setAttribute("iMeta", meta);
+  geo.instanceCount = 0;
+  // Achtung (reviewer Sollte 1): index/position/uv sind DIESELBEN Attribute wie
+  // in `base` — `base.dispose()` löscht deren GL-Buffer, aber three legt sie
+  // lazy beim ersten Render neu an (Muster steht so in details.ts; Probe-Beleg:
+  // 2 DC / 34 Tris). Vor dem ersten Render disposen = kein Risiko.
+  base.dispose();
+  const uniforms: Record<string, THREE.IUniform> = {
+    uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+    uCamUp: { value: new THREE.Vector3(0, 1, 0) },
+    uTime: { value: 0 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: QUAD_VERT,
+    fragmentShader: QUAD_FRAG,
+    uniforms,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 10; // nach der Welt zeichnen (additive Glows)
+  return { mesh, pos, col, meta, geo, uniforms };
+}
+
+/** Bodenring-Gruppe bauen (Konstruktor — alles vorallokiert). */
+function buildRingMesh(capacity: number): {
+  mesh: THREE.Mesh;
+  pos: THREE.InstancedBufferAttribute;
+  col: THREE.InstancedBufferAttribute;
+  meta: THREE.InstancedBufferAttribute;
+  geo: THREE.InstancedBufferGeometry;
+  uniforms: Record<string, THREE.IUniform>;
+} {
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const pos = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  geo.setAttribute("iPos", pos);
+  geo.setAttribute("iCol", col);
+  geo.setAttribute("iMeta", meta);
+  geo.instanceCount = 0;
+  base.dispose();
+  const uniforms: Record<string, THREE.IUniform> = { uTime: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: RING_VERT,
+    fragmentShader: RING_FRAG,
+    uniforms,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 10;
+  return { mesh, pos, col, meta, geo, uniforms };
+}
+
+/**
+ * Effekt-Licht-Ebene: konsumiert den SimEventRing und hält additive
+ * Licht-Effekte am Leben. Siehe Datei-Kopf für Vertrag und Mapping.
+ */
+export class FxLayer implements SimEventHandler {
+  readonly group = new THREE.Group();
+  readonly metrics: FxMetrics = {
+    consumed: 0,
+    droppedQuads: 0,
+    droppedRings: 0,
+    liveQuads: 0,
+    liveRings: 0,
+  };
+
+  /** Feste Slot-Objekte (Inspektion für Probe/Test — nie neu angelegt). */
+  readonly quads: readonly FxQuadSlot[];
+  readonly rings: readonly FxRingSlot[];
+
+  private readonly ring: SimEventRing;
+  private readonly levelUpAnchor: { x: number; z: number } | null;
+
+  private readonly quadMesh: ReturnType<typeof buildQuadMesh>;
+  private readonly ringMesh: ReturnType<typeof buildRingMesh>;
+  private quadCursor = 0;
+  private ringCursor = 0;
+  private time = 0;
+
+  // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
+  private readonly camRight = new THREE.Vector3();
+  private readonly camUp = new THREE.Vector3();
+
+  constructor(scene: THREE.Scene, ring: SimEventRing, options: FxLayerOptions = {}) {
+    this.ring = ring;
+    this.levelUpAnchor = options.levelUpAnchor ?? null;
+    this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
+    this.ringMesh = buildRingMesh(FX_RING_CAPACITY);
+    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh);
+    scene.add(this.group);
+    const quads: FxQuadSlot[] = new Array(FX_QUAD_CAPACITY);
+    for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
+      quads[i] = {
+        active: false, kind: -1, x: 0, groundY: 0, z: 0, height: 0,
+        size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
+      };
+    }
+    this.quads = quads;
+    const rings: FxRingSlot[] = new Array(FX_RING_CAPACITY);
+    for (let i = 0; i < FX_RING_CAPACITY; i++) {
+      rings[i] = { active: false, kind: -1, x: 0, z: 0, groundY: 0, radius: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0 };
+    }
+    this.rings = rings;
+  }
+
+  /**
+   * SimEventHandler — WIRD NUR VON `ring.drain` AUFGERUFEN (K2). Schreibt in
+   * feste Slot-Objekte (Ring-Cursor); Überlauf überschreibt den ältesten
+   * Effekt und zählt. Push in denselben Ring: unmöglich — hier wird nie
+   * gepusht.
+   */
+  onSimEvent(event: Readonly<SimEvent>): void {
+    this.metrics.consumed++;
+    const seed = event.index >= 0 ? event.index : event.tick;
+    const seedPhase = seed * FX_SEED.indexWeight + Math.max(0, event.aux) * FX_SEED.auxWeight;
+    if (event.kind === SIM_EVENT.HIT) {
+      const wx = pxToM(event.x);
+      const wz = pxToM(event.y);
+      const slot = this.quads[this.quadCursor];
+      if (slot.active) this.metrics.droppedQuads++;
+      this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
+      // aux = Schaden (v1-HP): skaliert die Intensität, Deckel 1.0 (Near-White)
+      const intensity = Math.min(
+        FX_INTENSITY.hitMax,
+        FX_INTENSITY.hitBase + Math.max(0, event.aux) * FX_INTENSITY.hitPerDamage,
+      );
+      const sizeGain = Math.min(FX_HIT_SIZE_GAIN.maxGain, Math.max(0, event.aux) * FX_HIT_SIZE_GAIN.perDamage);
+      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.hit, FX_SIZE.hit + sizeGain, FX_TTL.hit, HIT_COLOR, intensity, seedPhase);
+      return;
+    }
+    if (event.kind === SIM_EVENT.DEATH) {
+      const wx = pxToM(event.x);
+      const wz = pxToM(event.y);
+      const slot = this.quads[this.quadCursor];
+      if (slot.active) this.metrics.droppedQuads++;
+      this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
+      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.death, FX_SIZE.death, FX_TTL.death, DEATH_COLOR, FX_INTENSITY.death, seedPhase);
+      return;
+    }
+    if (event.kind === SIM_EVENT.CHEST) {
+      const wx = pxToM(event.x);
+      const wz = pxToM(event.y);
+      const slot = this.quads[this.quadCursor];
+      if (slot.active) this.metrics.droppedQuads++;
+      this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
+      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.chest, FX_SIZE.chest, FX_TTL.chest, CHEST_COLOR, FX_INTENSITY.chest, seedPhase);
+      return;
+    }
+    if (event.kind === SIM_EVENT.BOSS || event.kind === SIM_EVENT.LEVEL_UP) {
+      const wx = event.kind === SIM_EVENT.BOSS ? pxToM(event.x) : (this.levelUpAnchor?.x ?? 0);
+      const wz = event.kind === SIM_EVENT.BOSS ? pxToM(event.y) : (this.levelUpAnchor?.z ?? 0);
+      const slot = this.rings[this.ringCursor];
+      if (slot.active) this.metrics.droppedRings++;
+      this.ringCursor = (this.ringCursor + 1) % FX_RING_CAPACITY;
+      const boss = event.kind === SIM_EVENT.BOSS;
+      slot.active = true;
+      slot.kind = event.kind;
+      slot.x = wx;
+      slot.z = wz;
+      slot.groundY = heightNearest(wx, wz);
+      slot.radius = boss ? FX_RING.bossStart : FX_RING.levelUpStart; // wächst mit age01 im update
+      slot.age = 0;
+      slot.ttl = boss ? FX_TTL.bossRing : FX_TTL.levelUpRing;
+      slot.r = boss ? BOSS_RING_COLOR[0] : LEVEL_UP_RING_COLOR[0];
+      slot.g = boss ? BOSS_RING_COLOR[1] : LEVEL_UP_RING_COLOR[1];
+      slot.b = boss ? BOSS_RING_COLOR[2] : LEVEL_UP_RING_COLOR[2];
+      slot.intensity = boss ? FX_INTENSITY.bossRing : FX_INTENSITY.levelUpRing;
+      return;
+    }
+    // SPAWN (und künftige Arten) erzeugt bewusst kein Licht — Budget §10.
+  }
+
+  /** Quad-Slot befüllen (Hilfsmethode, auch nur aus onSimEvent). */
+  private writeQuad(
+    slot: FxQuadSlot, kind: number, x: number, z: number, height: number,
+    size: number, ttl: number, color: [number, number, number], intensity: number, seed: number,
+  ): void {
+    slot.active = true;
+    slot.kind = kind;
+    slot.x = x;
+    slot.z = z;
+    slot.groundY = heightNearest(x, z);
+    slot.height = height;
+    slot.size = size;
+    slot.age = 0;
+    slot.ttl = ttl;
+    slot.r = color[0];
+    slot.g = color[1];
+    slot.b = color[2];
+    slot.intensity = intensity;
+    slot.seed = seed;
+  }
+
+  /** Feste Instanz-Arrays (Identität für den Allokations-Test K4). */
+  get quadPosArray(): Float32Array {
+    return this.quadMesh.pos.array as Float32Array;
+  }
+  get quadColArray(): Float32Array {
+    return this.quadMesh.col.array as Float32Array;
+  }
+  get ringPosArray(): Float32Array {
+    return this.ringMesh.pos.array as Float32Array;
+  }
+  get ringColArray(): Float32Array {
+    return this.ringMesh.col.array as Float32Array;
+  }
+
+  /**
+   * Frame-Update: altert die Effekte, schreibt die Instanzattribute (kein
+   * Alloc — nur Schreibvorgänge in Konstruktor-Arrays) und konsumiert den
+   * Ring per `drain`. `camera` ist optional: ohne Kamera zeigen Billboard-
+   * Glows nach +Y (reicht für Tests/Probe-Registrierung).
+   */
+  update(dt: number, camera?: THREE.Camera): void {
+    this.time += dt;
+    // K2: EIN Drain je Frame; onSimEvent pusht nie in denselben Ring.
+    this.ring.drain(this);
+
+    if (camera) {
+      this.camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      this.camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      (this.quadMesh.uniforms.uCamRight.value as THREE.Vector3).copy(this.camRight);
+      (this.quadMesh.uniforms.uCamUp.value as THREE.Vector3).copy(this.camUp);
+    }
+    this.quadMesh.uniforms.uTime.value = this.time;
+    this.ringMesh.uniforms.uTime.value = this.time;
+
+    this.updateQuads(dt);
+    this.updateRings(dt);
+  }
+
+  /** Billboard-Slots altern + Instanzattribute schreiben (allokationsfrei). */
+  private updateQuads(dt: number): void {
+    const { pos, col, meta, geo } = this.quadMesh;
+    const posArr = pos.array as Float32Array;
+    const colArr = col.array as Float32Array;
+    const metaArr = meta.array as Float32Array;
+    let live = 0;
+    for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
+      const s = this.quads[i];
+      if (!s.active) continue;
+      s.age += dt;
+      if (s.age >= s.ttl) {
+        s.active = false;
+        continue;
+      }
+      const age01 = s.age / s.ttl;
+      // CHEST: Phasen-Hebel aus der Sim (chestGlowPhase, 0..1 über die
+      // Lid-Zeit) moduliert den Ramp-in des Glow-Pulses.
+      let intensity = s.intensity;
+      if (s.kind === SIM_EVENT.CHEST) {
+        const phase = chestGlowPhase(s.age * 1000);
+        intensity *=
+          (FX_CHEST_RAMP.floor + FX_CHEST_RAMP.span * phase) *
+          (1.0 - FX_CHEST_RAMP.pulseDepth + FX_CHEST_RAMP.pulseDepth * Math.sin(this.time * FX_CHEST_RAMP.pulseFreq + s.seed));
+      } else if (s.kind === SIM_EVENT.DEATH) {
+        intensity *= 1.0 - age01; // Verlöschen
+      } else {
+        intensity *= 1.0 - age01 * age01; // Treffer: blitzhaft, kurzer Nachglow
+      }
+      s.effIntensity = intensity;
+      const o = live * 4;
+      posArr[o] = s.x;
+      posArr[o + 1] = s.groundY + s.height;
+      posArr[o + 2] = s.z;
+      posArr[o + 3] = s.size * (s.kind === SIM_EVENT.DEATH ? 1.0 - age01 * 0.5 : 1.0);
+      colArr[o] = s.r;
+      colArr[o + 1] = s.g;
+      colArr[o + 2] = s.b;
+      colArr[o + 3] = intensity;
+      metaArr[live * 2] = age01;
+      metaArr[live * 2 + 1] = s.seed;
+      live++;
+    }
+    geo.instanceCount = live;
+    this.quadMesh.mesh.visible = live > 0;
+    if (live > 0) {
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      meta.needsUpdate = true;
+    }
+    this.metrics.liveQuads = live;
+  }
+
+  /** Ring-Slots altern + Instanzattribute schreiben (allokationsfrei). */
+  private updateRings(dt: number): void {
+    const { pos, col, meta, geo } = this.ringMesh;
+    const posArr = pos.array as Float32Array;
+    const colArr = col.array as Float32Array;
+    const metaArr = meta.array as Float32Array;
+    let live = 0;
+    for (let i = 0; i < FX_RING_CAPACITY; i++) {
+      const s = this.rings[i];
+      if (!s.active) continue;
+      s.age += dt;
+      if (s.age >= s.ttl) {
+        s.active = false;
+        continue;
+      }
+      const age01 = s.age / s.ttl;
+      const maxR = s.kind === SIM_EVENT.BOSS ? FX_RING.bossMax : FX_RING.levelUpMax;
+      const radius = s.radius + (maxR - s.radius) * age01;
+      s.radius = radius; // am Slot lesbar (Probe/Test)
+      const o = live * 4;
+      posArr[o] = s.x;
+      // Boden leicht angehoben (Z-Fighting gegen Terrain vermeiden); die
+      // Ring-Verteks liegen flach in XZ (RING_VERT mappt die Quad-Ebene).
+      posArr[o + 1] = s.groundY + FX_RING.groundOffset;
+      posArr[o + 2] = s.z;
+      posArr[o + 3] = radius;
+      colArr[o] = s.r;
+      colArr[o + 1] = s.g;
+      colArr[o + 2] = s.b;
+      colArr[o + 3] = s.intensity;
+      metaArr[live * 2] = age01;
+      metaArr[live * 2 + 1] = 0;
+      live++;
+    }
+    geo.instanceCount = live;
+    this.ringMesh.mesh.visible = live > 0;
+    if (live > 0) {
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      meta.needsUpdate = true;
+    }
+    this.metrics.liveRings = live;
+  }
+}
