@@ -113,8 +113,16 @@ Tests grün — inkl. render3d-boss-sim-bind (Bindung unverändert), sim-boss-ch
 und bosses-v2-integrate. Eigene Karte: tests/render3d-boss-stage.test.ts (9 Tests:
 Anker-Geometrie, Rise-Kurve, Intro/Glide, kein Default-Vertragbruch, Determinismus).
 
-**art-director:** Urteil siehe Board-Notiz #18256 (ein Durchlauf, Shot-Reihe +
-K4-Kompromiss-Kontext).
+**art-director:** R1 **FAIL 3,5/5** — bone_lord-Reihe als PASS-fähig (4/5)
+eingestuft (Kronen-Anschnitt/Kantenanschnitt „drückt die Note nicht"), aber
+moor_queen-Reihe verworfen („t0 vollgroß, kein Intro, so groß wie bone_lord").
+Ursache war ein **Capture-Bug**, kein Inszenierungsfehler: moor_queen spawnt am
+selben Spieler-Anker wie der noch lebende bone_lord und wurde von ihm über-
+zeichnet (Draw-Reihenfolge entries). Fix im Probe: bone_lord wird vor Reihe 2
+despawnt; moor-queen-Shots neu belegt (Intro-Rampe t0 winzig → t05 Overshoot →
+t15 voll sichtbar). R2: **PASS 4,0/5** („Spawn-Moment frei, Intro-Rampe eindeutig
+lesbar, Endgröße ≈ 1,75 m plausibel, 0 px Banner-Überlappung"; kein Aufwertungs-
+grund über 4/5 — Sprite-Qualität unverändert R1-Stand).
 
 ---
 

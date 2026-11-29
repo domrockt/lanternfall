@@ -1,0 +1,32 @@
+# Lane m11-render3d-boss-stage — fertig (2026-11-29)
+
+Boss-Spawn-Inszenierung im 3D-Proto (A10-Restpunkt 2D-Äquivalent): Spawn-Moment
+im game-Viewport inszeniert — Anker im Sichtfenster, Intro 1,0 s (Rise 0,35 →
+Overshoot → 1), Glide auf die Sim-Position. Binding unverändert (spawnIntro
+opt-in, Default = Bestandsvertrag).
+
+Karten: #18252 K1 Analyse ✓, #18253 K2 Anker ✓, #18254 K3 Intro ✓,
+#18255 K4 **blocked** (Geometrie: „voll im Bild UND 0 Banner-Überlappung" beim
+3×3-m-Quadrat-Billboard im 25°-game-Viewport nicht gleichzeitig erfüllbar —
+10er-Sweep belegt; bester Kompromiss front 1,45/side 3,8 = 0 px Banner-Überlappung,
+~18-28 px Randanschnitt, als Default eingefroren, Alternate (1,2/3,2) via
+Layer-Parameter umschaltbar), #18256 K5 ✓.
+
+Messwerte: Bodenkontakt bitgleich (Fuß = heightNearest), Schatten 0,55·grow,
+Rise deterministisch tick-gebunden; Sweep-Tabelle + Probe-JSON in
+~/games/.evidence/m11-render3d-boss-stage/ (bossstage-sweep.json,
+bossstage-probe.json). Abnahme-Shots: shots/abnahme/m11-render3d-boss-stage-*.
+
+Zwei echte Bugs unterwegs gefunden und gefixt (für den Merge relevant):
+1. Boss-ShaderMaterial war FrontSide → Bosse im game-Viewport komplett
+   unsichtbar (Backface-Culling; Kamera steht auf der -z-Seite). Fix:
+   side: DoubleSide. Rückseiten-Sprite erscheint x-gespiegelt — Richtungs-Remap
+   gehört in die scene-abnahme-Lane.
+2. Probe: zweiter Boss am selben Anker überzeichnet den ersten (Capture-Fix:
+   Despawn vor Reihe 2); preserveDrawingBuffer für Headless-Shots.
+
+Qualität: npm run build rc=0; 310/310 Test-Dateien, 3315/3315 Tests grün
+(inkl. sim-boss-Bindung). art-director: R1 FAIL 3,5/5 → Capture-Fix →
+R2 **PASS 4,0/5**. Offene Punkte: K4-Kompromiss entscheidet ggf. Dom
+(Alternate umschaltbar); main.ts-Verkabelung (spawnIntro + Layer-Parameter)
+beim wartenden Job m11-render3d-scene-abnahme.

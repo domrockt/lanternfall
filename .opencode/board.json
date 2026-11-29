@@ -27929,10 +27929,12 @@
    "id": 18256,
    "title": "m11-render3d-boss-stage K5: Probe + Tests + Shot-Reihe + art-director",
    "description": "[lane] Abnahmekriterium: Shot-Reihe Spawn-Moment t=0/0,5/1,5 s in shots/abnahme/m11-render3d-boss-stage-*, Tests gruen, sim-boss-Tests laufengruen (Bindung unveraendert), art-director >= 4/5; Lane-Doku + .lane-done.",
-   "column": "doing",
-   "notes": [],
+   "column": "done",
+   "notes": [
+    "K5 done: Probe + Shot-Reihe t=0/0,5/1,5 s je Boss-Typ (shots/abnahme/m11-render3d-boss-stage-*), build rc=0, 310/310 Dateien 3315/3315 Tests gruen, sim-boss-Bindung unveraendert. Zwei echte Bugs gefunden+gefixt: (1) Boss-ShaderMaterial FrontSide -> Bosse im game-Viewport unsichtbar (Backface-Culling) -> DoubleSide; (2) moor-queen-Reihe vom bone_lord am selben Anker ueberzeichnet -> Despawn vor Reihe 2. art-director R1 FAIL 3,5/5 -> R2 PASS 4,0/5. K4 bleibt blocked (Geometrie-Kompromiss 1,45/3,8 dokumentiert)."
+   ],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:32:22Z"
+   "updated": "2026-11-29T08:05:27Z"
   }
  ]
 }
