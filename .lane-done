@@ -1,0 +1,22 @@
+Lane m11-render3d-billboard-block0 — abgeschlossen 2026-11-29
+
+K1-Befund (#18821): Der Block-0-Bug („nur Block-0-Inhalte sichtbar, Slime/Crow
+unsichtbar trotz korrektem Atlas-Dump“, offen aus m11-render3d-billboard-atlas K5)
+ist auf main 436bb508 BEHOBEN. K1-Repro: Bind-Lauf (?sim=bind) — Slime (Block 1)
+und Crow (Block 2) per Override-Shots sichtbar, natürlicher Lauf zeigt Block-3/8-
+Gegner am Spieler; art-director PASS, je Shot Note 4/5.
+Ursache (Einordnung, kein eigener Fix): Canvas-Upload des kombinierten Atlas;
+seit dem DataTexture-Wechsel in sprites.ts (buildBillboardAtlas) korrekt, dazu
+Block-Pfad-Umbau durch m11-render3d-atlas-humanoid-classes (30/30 Klassen,
+3072²-Atlas, billboardCellUv-Spiegel getestet). K2/K3 (#18822/#18823) entfallen —
+keine src-Änderung. K4 (#18824): Probe scripts/m11-billboard-block0-probe.mjs
+(iGPU Mesa RPL-S, 0 JS-Fehler, kein flock), Abnahme-Shots in shots/abnahme/
+m11-billboard-block0-*.png, Lane-Doku docs/lanes/m11-render3d-billboard-block0.md.
+
+Belege: ~/games/.evidence/m11-render3d-billboard-block0/ (probe-k1.json,
+cpu-truth.json, clone-report.json, GPU-Dumps, natural/override-Shots).
+Verifikation: npx tsc --noEmit rc=0; tests/render3d-billboard-atlas.test.ts +
+tests/render3d-atlas-humanoid.test.ts 25/25 grün; Commits ad10167c (#18821)
+und #18824 (dieser). Hinweise für Folgelanes in der Lane-Doku (Override-Shots
+erst auswerten, wenn Gegner im Frustum; GPU-Dumps sind vertikal gespiegelt;
+Crow-Flügel-Optik = Rezept-Bedarf, nicht Bind-Fehler).
