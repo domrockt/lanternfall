@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15992,
+  "next": 16077,
   "cards": [
     {
       "id": 1,
@@ -23779,6 +23779,86 @@
       ],
       "created": "2026-11-29T00:04:42Z",
       "updated": "2026-11-29T00:12:51Z"
+    },
+    {
+      "id": 16072,
+      "title": "m11-weapons-identity K1: Ist-Audit Waffen 1-8 + Evolutionen",
+      "description": "Kurventabellen, 6 Befunde, Vorher-Harness (Korridor 32-35/23-50s) + harness-Nebentabelle docs/lanes/balance.md",
+      "column": "done",
+      "assignee": "balance-designer",
+      "notes": [
+        {
+          "at": "2026-11-29T00:19:04Z",
+          "by": "build",
+          "text": "lane #15156, Merge 6eb6e61a (m11-weapons-identity in main, Freigabe Lead 2026-11-28T23:04Z, Rebase auf main, Build+Tests 2847/2847 grün); Reviewer-PASS aus Lane"
+        }
+      ],
+      "created": "2026-11-29T00:18:49Z",
+      "updated": "2026-11-29T00:19:04Z"
+    },
+    {
+      "id": 16073,
+      "title": "m11-weapons-identity K2: Schärfung Waffen 1-3",
+      "description": "ember/flail/frost Kurven geschärft – jede Stufe >=+22% DPS-Proxy, Signatur-Parameter, L8-Korridor-Pins gehalten",
+      "column": "done",
+      "assignee": "balance-designer",
+      "notes": [
+        {
+          "at": "2026-11-29T00:19:04Z",
+          "by": "build",
+          "text": "lane #15157, Merge 6eb6e61a (m11-weapons-identity in main, Freigabe Lead 2026-11-28T23:04Z, Rebase auf main, Build+Tests 2847/2847 grün); Reviewer-PASS aus Lane"
+        }
+      ],
+      "created": "2026-11-29T00:18:49Z",
+      "updated": "2026-11-29T00:19:04Z"
+    },
+    {
+      "id": 16074,
+      "title": "m11-weapons-identity K3: Schärfung Waffen 4-6 + Evolutionsdaten",
+      "description": "thorn/storm/lantern geschärft + EW-L8-Kontrolle überbietet frost klar – keine Dead-Stufen, L8-Pins gehalten",
+      "column": "done",
+      "assignee": "balance-designer",
+      "notes": [
+        {
+          "at": "2026-11-29T00:19:04Z",
+          "by": "build",
+          "text": "lane #15158, Merge 6eb6e61a (m11-weapons-identity in main, Freigabe Lead 2026-11-28T23:04Z, Rebase auf main, Build+Tests 2847/2847 grün); Reviewer-PASS aus Lane"
+        }
+      ],
+      "created": "2026-11-29T00:18:49Z",
+      "updated": "2026-11-29T00:19:04Z"
+    },
+    {
+      "id": 16075,
+      "title": "m11-weapons-identity K4: Nachmessung Harness",
+      "description": "Endlevel 33-37 (Korridor 25-40 ok), Boss 26-56s, 12/12 Waffen aktiv, kein Melt + Nebentabelle (Nachher-Lauf)",
+      "column": "done",
+      "assignee": "balance-designer",
+      "notes": [
+        {
+          "at": "2026-11-29T00:19:04Z",
+          "by": "build",
+          "text": "lane #15159, Merge 6eb6e61a (m11-weapons-identity in main, Freigabe Lead 2026-11-28T23:04Z, Rebase auf main, Build+Tests 2847/2847 grün); Reviewer-PASS aus Lane"
+        }
+      ],
+      "created": "2026-11-29T00:18:49Z",
+      "updated": "2026-11-29T00:19:04Z"
+    },
+    {
+      "id": 16076,
+      "title": "m11-weapons-identity K5: Doku + .lane-done",
+      "description": "Abschluss-Doku docs/lanes/m11-weapons-identity.md (K1-K5, Korridor ok, Reviewer-PASS)",
+      "column": "done",
+      "assignee": "balance-designer",
+      "notes": [
+        {
+          "at": "2026-11-29T00:19:04Z",
+          "by": "build",
+          "text": "lane #15160, Merge 6eb6e61a (m11-weapons-identity in main, Freigabe Lead 2026-11-28T23:04Z, Rebase auf main, Build+Tests 2847/2847 grün); Reviewer-PASS aus Lane"
+        }
+      ],
+      "created": "2026-11-29T00:18:49Z",
+      "updated": "2026-11-29T00:19:04Z"
     }
   ]
 }
