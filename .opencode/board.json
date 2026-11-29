@@ -29646,12 +29646,17 @@
       "id": 18642,
       "title": "m11-scene-folgeabnahme K1: Probe-Skript + 5 Shots auf aktuellem main",
       "description": "AK: scripts/m11-scene-folgeabnahme-probe.mjs rendert gameentry/nah/uebersicht/ufer + Gegner-Kontakt (≥3 Typen sichtbar, force-block erlaubt) aus dist/render3d/index.html?res=host&sim=bind; JSON-Beleg (lumaMean/Michelson/Near-White/schwarze-Flächen-Proxy/Renderer-String iGPU/0 JS-Fehler) in ~/games/.evidence/m11-scene-folgeabnahme/; Shots shots/abnahme/m11-scene-folgeabnahme-*.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T08:12:11Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Probe-Skript + 5 Shots auf aktuellem main (4 Vorbedingungs-Merges in HEAD verifiziert)"
+        },
+        {
+          "at": "2026-11-29T08:31:17+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #18642, Merge branch m11-scene-folgeabnahme (doing-Karte der gemergten Lane)"
         }
       ],
       "created": "2026-11-29T08:11:37Z",
