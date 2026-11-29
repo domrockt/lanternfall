@@ -27073,7 +27073,7 @@
       "id": 17363,
       "title": "m11-render3d-boss-sim-bind K1: Befund Sim-Boss-Exporte",
       "description": "AC: Befund in docs/lanes/m11-render3d-boss-sim-bind.md: SimView (src/sim/view.ts) liefert KEINE Boss-Felder (nur EnemyCoreArrays). Bindung löst sich an bestehenden Exporten: stepBossDirector (systems-waves), bossSpawnSecond/FINAL_BOSS_AT/BOSS_COUNT (systems-boss), BOSSES-Defs (data/bosses.ts: hp/speed/atSecond), bossSpeedFor/accrueBossCatchup. Kein Claim auf src/sim/**.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T04:37:46Z",
@@ -27084,16 +27084,21 @@
           "at": "2026-11-29T04:38:14Z",
           "by": "build",
           "text": "doing → review: Befund committed (2ceb65ca): SimView liefert KEINE Boss-Felder (nur EnemyCoreArrays/ENEMY_FLAGS.boss vom Adapter gesetzt). Bindung an bestehende Exporte: stepBossDirector, bossSpawnSecond/FINAL_BOSS_AT, BOSS_COUNT, BOSSES-Defs, bossSpeedFor. Kein src/sim-Claim. Beleg: docs/lanes/m11-render3d-boss-sim-bind.md."
+        },
+        {
+          "at": "2026-11-29T05:01:23Z",
+          "by": "build",
+          "text": "review → done: K1 Befund committed (2ceb65ca, #17363); Reviewer-PASS über Gesamtlane (2026-11-29). Lane done."
         }
       ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:38:14Z"
+      "updated": "2026-11-29T05:01:23Z"
     },
     {
       "id": 17364,
       "title": "m11-render3d-boss-sim-bind K2: BossMirror in SimBindSource",
       "description": "AC: SimBindSource exponiert BossMirror (6 Slots: index, bossId, pos_m, hp_ratio, facing, alive), tick-genau wie Enemy-Mirrors; PARK_M-Parken nur für inaktive Slots; Spawn über stepBossDirector (dawn=false, dokumentiert), Bewegung Richtung Spieler mit bossSpeedFor-Catch-up; Death-Pfad deterministisch (hp<=0 → alive=false + Parken). npx tsc --noEmit grün, gezielte Tests grün, 1 Commit.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T04:38:37Z",
@@ -27104,16 +27109,21 @@
           "at": "2026-11-29T04:42:02Z",
           "by": "build",
           "text": "doing → review: K2 committed (24c1ba07): bossView (6 Slots, x/z in m, hpRatio, facing, alive, bossIds=BOSSES), tick-genau in stepTick (2b Director-Spawn dawn=false, 3b Bewegung mit bossSpeedFor/accrueBossCatchup, 5 mirrorBosses). PARK_M nur für inaktive Slots. Hooks hurtBoss/debugSpawnBoss ohne RNG-Verbrauch (Enemy-Verlauf bitgleich unverändert). tsc grün, render3d-sim-bind 13/13 grün. Nachweis des tick-genauen Durchziehens folgt in K5-Test (Spawn-Ticks == bossSpawnSchedule); falls der dort scheitert → K2 blocked."
+        },
+        {
+          "at": "2026-11-29T05:01:23Z",
+          "by": "build",
+          "text": "review → done: K2 committed (24c1ba07, #17364); tick-genauer Mirror durch Tests belegt (Spawntick 18000, bitgleich); Reviewer-PASS Gesamtlane. Lane done."
         }
       ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:42:02Z"
+      "updated": "2026-11-29T05:01:23Z"
     },
     {
       "id": 17365,
       "title": "m11-render3d-boss-sim-bind K3: bosses.ts an BossMirror binden",
       "description": "AC: BossBillboardLayer syncMirror(mirror, lantern, tick): Spawn/Update/Despawn je Slot, 8-Richtungs-Auswahl aus facing (forge-Bosse; Bridge-Bosse dir 0/frame 0 laut Manifest), Frame-Zyklus tick-gebunden; Boden-Ankerung via place() bleibt; HP-Anzeige NICHT hier (HUD-Thema, separater Job). Keine Änderung an main.ts/lights/materials/billboards/sprites/props. tsc + Tests grün, 1 Commit.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T04:42:32Z",
@@ -27124,40 +27134,55 @@
           "at": "2026-11-29T04:43:30Z",
           "by": "build",
           "text": "doing → review: K3 committed (a520a22c): BossMirrorView-Vertrag (strukturell, Layer kennt keine Quelle) + syncMirror(mirror, lantern, tick) mit Spawn/Update/Despawn, facing->dir (forge framesPerDir>1, bridge dir 0/frame 0), BOSS_FRAME_TICKS-Zyklus, visibleCount. bosses-v2-integrate-Tests 13/13 grün, tsc grün. Keine fremden Dateien angefasst."
+        },
+        {
+          "at": "2026-11-29T05:01:23Z",
+          "by": "build",
+          "text": "review → done: K3 committed (a520a22c, #17365); syncMirror/keine Leichen/Facing-Auswahl per Tests + Reviewer-PASS belegt. Lane done."
         }
       ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:43:30Z"
+      "updated": "2026-11-29T05:01:23Z"
     },
     {
       "id": 17366,
       "title": "m11-render3d-boss-sim-bind K4: Despawn/Tod deterministisch",
       "description": "AC: Nach Boss-Tod (hurtBoss bis hp<=0) sind Mirror-Slot geparkt (PARK_M), Layer-Sichtbarkeit aus, keine 'Leichen' (visibleCount/Shadow 0); bei fixem Seed (SIM_BIND_SEED) bitgleich reproduzierbar (Test in K5-Datei mitgeprüft). 1 Commit.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T04:46:00Z",
           "by": "build",
           "text": "todo → review: K4 committed (c4803089): tests/render3d-boss-sim-bind.test.ts 9/9 grün — Tod->PARK_M+kein Respawn, Layer visibleCount/shadow 0, Spawntick exakt 18000 (echter stepBossDirector), Determinismus bitgleich, kein RNG-Verbrauch. tsc grün."
+        },
+        {
+          "at": "2026-11-29T05:01:23Z",
+          "by": "build",
+          "text": "review → done: K4 committed (c4803089, #17366); Despawn deterministisch + keine Leichen belegt (Tests 11/11), Reviewer-PASS Gesamtlane. Lane done."
         }
       ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:46:00Z"
+      "updated": "2026-11-29T05:01:23Z"
     },
     {
       "id": 17367,
       "title": "m11-render3d-boss-sim-bind K5: Probe + Test + Abnahme",
       "description": "AC: scripts/m11-render3d-bosssim-probe.mjs (vite-dev + eigener Probe-HTML wie m11-bosses-integrate-probe, kein main.ts-Edit) rendert ≥2 Boss-Typen → Screenshots shots/m11-render3d-boss-sim-bind-*; tests/render3d-boss-sim-bind.test.ts: Mirror-Werte bitgleich gegen Sim-Referenz (2 Quellen, gleicher Seed), 6/6 BOSS_IDS über Mirror sichtbar (Boss 0 echt getaktet, Rest via debugSpawnBoss deterministisch), Spawn-Ticks == bossSpawnSchedule. npm run build + npm test einmal grün, Lane-Doku mit art-director-Sichtprüfung, .lane-done.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T04:46:00Z",
           "by": "build",
           "text": "todo → doing: K5 angenommen: Probe-Skript scripts/m11-render3d-bosssim-probe.mjs (vite-dev + eigene Probe-HTML, KEIN main.ts-Edit), Screenshots je 2 Boss-Typen nach shots/m11-render3d-boss-sim-bind-*, 6/6-BOSS_IDS-Test, Lane-Doku + art-director-Sichtprüfung, .lane-done."
+        },
+        {
+          "at": "2026-11-29T05:01:23Z",
+          "by": "build",
+          "text": "doing → done: K5 committed (e3347b36, #17367). Probe PASS auf iGPU (Mesa Intel RPL-S): moor_queen echt getaktet (Tick 18000) + bone_lord deterministisch, sichtbar/mirror konsistent; Beleg ~/games/.evidence/m11-render3d-boss-sim-bind/probe.json; Shots shots/abnahme/m11-render3d-boss-sim-bind-*. Tests 11/11 (6/6 BOSS_IDS, bitgleich vs. Sim-Referenz). art-director PASS + Reviewer PASS. Full-Gate: build rc=0, 3193 Tests grün. Lane done: .lane-done (7530a6f6)."
         }
       ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:46:00Z"
+      "updated": "2026-11-29T05:01:23Z"
     }
   ]
 }
