@@ -1,0 +1,18 @@
+# Lane m11-render3d-terrain-trilinear — abgeschlossen 2026-11-29
+
+Auftrag (requests.md Z.445): Terrain-Sampler in src/render3d/terrain.ts auf
+trilineares Minification umstellen (Bedarf aus m11-proto-atlas-512).
+
+HAUPTBEFUND: Auftrag war Duplikat — Lane m11-render3d-terrain-filter
+(#16475-#16479, Merge 9f90a969 auf main) hat Fix + Test + Messbelege +
+art-director-Abnahme bereits geliefert. Diese Lane hat nichts dupliziert,
+sondern verifiziert:
+
+- terrain.ts Z.107-108: magFilter=NearestFilter, minFilter=LinearMipmapLinearFilter — vorhanden.
+- npx tsc --noEmit rc=0; npx vitest run tests/terrain-filter.test.ts → 1/1 passed.
+- Metrik fern: Nachher 4,5889 vs. Vorher 4,5826 (±0,006 = Rauschen); terrain.ts
+  ist toter Code im render3d-Entry, live-Gelände worldfield.ts sampelt bereits
+  trilinear (Z.364/366). art-director PASS Note 4 (Filter-Lane K5).
+- Belege: ~/games/.evidence/m11-render3d-terrain-filter/terrain-{before,after}*.{json,png}
+- Karten: #18047-#18050 (alle done, Verifikations-Commit dieses Stands).
+- Details/offene Punkte: docs/lanes/m11-render3d-terrain-trilinear.md

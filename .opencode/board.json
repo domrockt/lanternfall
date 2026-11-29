@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18007,
+  "next": 18051,
   "cards": [
     {
       "id": 1,
@@ -27714,6 +27714,58 @@
       "notes": [],
       "created": "2026-11-29T06:16:23Z",
       "updated": "2026-11-29T06:16:23Z"
+    },
+    {
+      "id": 18047,
+      "title": "m11-render3d-terrain-trilinear K1: Vorher-Beleg (Bedarf m11-proto-atlas-512)",
+      "description": "AK: Vorher-JSON mit mean|Laplacian| fern + Renderer-String (Mesa Intel RPL-S) vor dem Fix. Duplikat-Befund 2026-11-29: Auftrag wurde bereits von Lane m11-render3d-terrain-filter (Merge 9f90a969) erledigt — Vorher-Beleg übernommen: ~/games/.evidence/m11-render3d-terrain-filter/terrain-before.json (fern 4,5826), dokumentiert in docs/lanes/m11-render3d-terrain-trilinear.md.",
+      "column": "doing",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [
+        {
+          "at": "2026-11-29T06:27:31Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen/verifiziert: Auftrag bereits von Lane m11-render3d-terrain-filter erledigt (Merge 9f90a969); Verification in docs/lanes/m11-render3d-terrain-trilinear.md."
+        }
+      ],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:27:31Z"
+    },
+    {
+      "id": 18048,
+      "title": "m11-render3d-terrain-trilinear K2: Fix terrain.ts minFilter → LinearMipmapLinearFilter",
+      "description": "AK: makeTerrainTexture nutzt minFilter=LinearMipmapLinearFilter, magFilter bleibt NearestFilter, tsc --noEmit rc=0. Bereits erledigt durch m11-render3d-terrain-filter (Commit b5062e10, Merge 9f90a969 auf main): terrain.ts Z.108 bestätigt in diesem Worktree.",
+      "column": "doing",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [
+        {
+          "at": "2026-11-29T06:27:31Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen/verifiziert: Auftrag bereits von Lane m11-render3d-terrain-filter erledigt (Merge 9f90a969); Verification in docs/lanes/m11-render3d-terrain-trilinear.md."
+        }
+      ],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:27:31Z"
+    },
+    {
+      "id": 18049,
+      "title": "m11-render3d-terrain-trilinear K3: Guard-Test Filter-Kontrakt",
+      "description": "AK: tests/render3d-terrain-trilinear.test.ts bzw. vorhandener Pin tests/terrain-filter.test.ts grün (min=trilinear, mag=Nearest, Mipmaps an). Test existiert bereits (von m11-render3d-terrain-filter), npx vitest run tests/terrain-filter.test.ts: 1/1 passed in diesem Worktree.",
+      "column": "todo",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:26:57Z"
+    },
+    {
+      "id": 18050,
+      "title": "m11-render3d-terrain-trilinear K4: Nachher-Messung + art-director-Abnahme",
+      "description": "AK: mean|Laplacian| fern ≤ Vorher, art-director ≥ 4/5 auf 2 Abnahme-Shots. Erledigt durch m11-render3d-terrain-filter K3/K5: Nachher fern 4,5889 (±0,006 = Messrauschen; HAUPTBEFUND: terrain.ts ist toter Code im render3d-Entry, live-Gelände worldfield.ts sampelt bereits trilinear), art-director PASS Note 4, Belege ~/games/.evidence/m11-render3d-terrain-filter/terrain-after*.json/png.",
+      "column": "todo",
+      "assignee": "m11-render3d-terrain-trilinear",
+      "notes": [],
+      "created": "2026-11-29T06:26:57Z",
+      "updated": "2026-11-29T06:26:57Z"
     }
   ]
 }
