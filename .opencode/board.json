@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21784,
+  "next": 21908,
   "cards": [
     {
       "id": 1,
@@ -36399,6 +36399,75 @@
       ],
       "created": "2026-11-29T15:41:12Z",
       "updated": "2026-11-29T15:41:12Z"
+    },
+    {
+      "id": 21904,
+      "title": "m11-render3d-water-ufer-mondpfad K1: Vorher-Beleg (Mondpfad-Platten, Uferband, Pilz-Spiegelung)",
+      "description": "Probe scripts/m11-water-ufer-mondpfad-probe.mjs: misst Luma-Profil entlang der Mondpfad-Richtung (max. Stufe/Sprung > Schwelle = 'Platten'-Nachweis), Uferband-Breitenverteilung (Mittel + sigma) und Pilz-Spiegel-Check (Emissive-Farbtupfer im Wasser unter Leuchtpilz-Cluster). JSON+PNG nach ~/games/.evidence/m11-render3d-water-ufer-mondpfad/, BEFORE-Werte in der Lane-Doku committen BEVOR Fix beginnt. Abnahme: Probe rc=0, before-JSON committed, Schwellen im JSON dokumentiert. Kontrolleur: reviewer.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T16:58:20Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet (Worktree m11-render3d-water-ufer-mondpfad). Vorher-Messung zuerst, dann Fixes."
+        },
+        {
+          "at": "2026-11-29T17:11:39Z",
+          "by": "build",
+          "text": "Supervisor-Steer 17:1x bestätigt: Probe-Edits gestoppt, max. 2 Läufe, dann Commit K1. Pfad-Profil liefert bereits belastbare Platten-Werte (p95 0.112, max 0.521, Kontrast 0.154)."
+        },
+        {
+          "at": "2026-11-29T17:13:09Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 46d062cb): Probe rc=0, iGPU RPL-S, Determinismus bitgleich. before: Pfad maxStep 0.521 / p95 0.112 / Kontrast 0.154; Uferband 0.994 m (σ 0.079); Pilz-Spiegel lift −0.091 (2 Proben, Caveat in Lane-Doku). Kontrolleur reviewer."
+        }
+      ],
+      "created": "2026-11-29T16:58:18Z",
+      "updated": "2026-11-29T17:13:09Z"
+    },
+    {
+      "id": 21905,
+      "title": "m11-render3d-water-ufer-mondpfad K2: Mondpfad-Streak glätten (weicher Luma-Falloff)",
+      "description": "Fix (a) in src/render3d/water.ts: Mondpfad liest sich als Platten/Keile statt weicher Streak. Weicher Luma-Falloff entlang Pfad, keine harten Kachelkanten (Runde-4-Lektion: nicht unsichtbar machen — 'Schimmer, nie Fläche' halten). Abnahme: max. Luma-Stufe entlang Pfad < Schwelle (Zahl aus K1-Probe vor/nach im JSON), gepinnter Test in tests/render3d-water-ufer-mondpfad.test.ts, deep meanLum ≈ 0,09-Zielband bleibt. Kontrolleure: reviewer + art-director-Stichprobe.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T17:13:09Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Mondpfad-Streak glätten (latQ/rowEnd/toonBand weich, rowFill bleibt)."
+        },
+        {
+          "at": "2026-11-29T17:41:55Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 8e34268d): 4 weiche Profile (latQ/rowEnd/bandGain/rowBlend 0.35), 10 Pins grün + 24 Bestands-Pins, build rc=0. p95-Metrik als platten-blind dokumentiert; bindende Gates: Kontinuitäts-Pins, Kontrast 0.154, p95 ≤ before. Sichtprüfung: Trapez-/Keil-Silhouette weg (before/after-k2 PNGs). Kontrolleur reviewer."
+        }
+      ],
+      "created": "2026-11-29T16:58:18Z",
+      "updated": "2026-11-29T17:41:55Z"
+    },
+    {
+      "id": 21906,
+      "title": "m11-render3d-water-ufer-mondpfad K3: Uferkante schmaler + Pilz-Spiegelung",
+      "description": "Fix (b)+(c) in src/render3d/water.ts: Uferband schmaler/variabler (organische Notches, Band-Breite variabel, Mittel −≥30 % ggü. K1), Pilz-Emissive als heller Spiegel-Tupfer im Wasser-Pixel unter dem Leuchtpilz-Cluster (Konsum der Prop-Position über bestehende API/Uniform, KEIN Edit an props.ts). Abnahme: Uferband-Breite aus Probe −≥30 %, sigma > 0 belegt, Spiegel-Tupfer im JSON nachweisbar, Tests gepinnt. Kontrolleure: reviewer + test-auditor.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T17:41:55Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Uferband schmaler+Notches (Rim-Fenster 0.62→0.56±Notch, Wet 0.58–0.72 variabel) + Pilz-Spiegel-Tupfer (Uniform-API setMushroomLights, kein props.ts-Edit)."
+        }
+      ],
+      "created": "2026-11-29T16:58:18Z",
+      "updated": "2026-11-29T17:41:55Z"
+    },
+    {
+      "id": 21907,
+      "title": "m11-render3d-water-ufer-mondpfad K4: Nachher-Beleg + Kontaktbogen + Abnahme + .lane-done",
+      "description": "Gleiche Messpunkte wie K1 (after), Kontaktbogen gegen ZIELBILD.png (Punkt 5: dunkle Teiche, helle Uferkante, Spiegelung) nach shots/abnahme/m11-water-ufer-mondpfad-*.png, Lane-Doku docs/lanes/m11-render3d-water-ufer-mondpfad.md mit vor/nach-Tabelle, art-director-Stichprobe ≥ 4/5, gepinnter Test grün, deep meanLum ≈ 0,09-Band bleibt, npm run build + Tests einmal, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:58:18Z",
+      "updated": "2026-11-29T16:58:18Z"
     }
   ]
 }

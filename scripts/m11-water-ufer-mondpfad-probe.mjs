@@ -180,6 +180,20 @@ for (const m of cluster.slice(0, 10)) {
 }
 scene.add(mushGroup);
 
+// K3 dieser Lane: Spiegel-Tupfer über die bestehende API füttern (Worldgen-SSOT
+// nur gelesen — kein props.ts-Edit). Vor K3 ist setMushroomLights absent →
+// der Probe misst dann den echten Vorher-Stand (kein Tupfer).
+if (water.setMushroomLights) {
+  water.setMushroomLights(
+    cluster.slice(0, 10).map((m) => ({
+      x: m.x,
+      z: m.y ?? m.z,
+      height: terrainHeight(m.x, m.y ?? m.z) + 0.35 * (m.scale ?? 1),
+      intensity: 1,
+    })),
+  );
+}
+
 function frameAt(t) {
   lights.update(shore.x + 16, shore.z + 10, t);
   camera.updateMatrixWorld();
@@ -341,6 +355,9 @@ function measurePath(px) {
 function measureBandWorld() {
   const W = mask.width;
   const idx = (cx, cy) => cy * W + cx;
+  // Band-Ende aus dem Shader-Zustand (K3 dieser Lane): BAND_BLEND_END_MEAN —
+  // before-Stände (alter Shader, Konstante fehlt) fallen auf 0.8 zurück.
+  const bandHi = (water.BAND_BLEND_END_MEAN !== undefined) ? water.BAND_BLEND_END_MEAN : 0.8;
   const widths = [];
   for (let cy = 1; cy < mask.height - 1; cy++) {
     for (let cx = 1; cx < W - 1; cx++) {
@@ -360,14 +377,14 @@ function measureBandWorld() {
         }
         if (nx < 0) break;
         x = nx; y = ny; steps++; prevD = bestD;
-        if (mask.waterBlend[idx(x, y)] >= 0.8) break;
+        if (mask.waterBlend[idx(x, y)] >= bandHi) break;
       }
       widths.push(steps);
     }
   }
   const mean = widths.reduce((u, w) => u + w, 0) / widths.length;
   const sigma = Math.sqrt(widths.reduce((u, w) => u + (w - mean) ** 2, 0) / widths.length);
-  return { unit: "m (1 Zelle = 1 m)", blendHi: 0.8, shoreCells: widths.length, meanWidthM: mean, sigmaWidthM: sigma };
+  return { unit: "m (1 Zelle = 1 m)", blendHi: bandHi, shoreCells: widths.length, meanWidthM: mean, sigmaWidthM: sigma };
 }
 
 // (4) Pilz-Spiegel: Spiegelpunkt der Pilz-Quelle an der Wasserebene (y=0) —
@@ -401,7 +418,7 @@ function measureMushroom(px) {
     const t = camera.position.y / (camera.position.y + srcY);
     let rx = camera.position.x + t * (m.x - camera.position.x);
     let rz = camera.position.z + t * (mz - camera.position.z);
-    if (maskBlendAt(rx, rz) < 0) {
+    if (maskBlendAt(rx, rz) < 0.5) {
       // Flache Kamera: Spiegelpunkt kann landseitig liegen — für die Messung zum
       // nächsten Wasser-Pixel Richtung Pilz ziehen (der Tupfer rendert am
       // ufernahen Wasser-Fragment mit Gauß-Falloff um den Spiegelpunkt).
@@ -410,7 +427,7 @@ function measureMushroom(px) {
       for (let s = 0.25; s <= 3; s += 0.25) {
         const wx = rx + ((m.x - rx) * s) / dm;
         const wz = rz + ((mz - rz) * s) / dm;
-        if (maskBlendAt(wx, wz) >= 0) { rx = wx; rz = wz; hit = true; break; }
+        if (maskBlendAt(wx, wz) >= 0.5) { rx = wx; rz = wz; hit = true; break; }
       }
       if (!hit) { mushDebug.mirrorWaterFail++; continue; }
     }
@@ -418,7 +435,7 @@ function measureMushroom(px) {
     let cx = null, cz = null;
     for (const off of [2.5, -2.5, 1.5, -1.5, 1.0, -1.0]) {
       const tx = rx + perp.x * off, tz = rz + perp.z * off;
-      if (maskBlendAt(tx, tz) >= 0) { cx = tx; cz = tz; break; }
+      if (maskBlendAt(tx, tz) >= 0.5) { cx = tx; cz = tz; break; }
     }
     if (cx === null) { mushDebug.controlFail++; continue; }
     const read = (wx, wz) => {

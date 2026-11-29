@@ -32,6 +32,15 @@ import {
   MOON_PATH_ROW_RISE_PHASE,
   MOON_PATH_ROW_BLEND,
   MOON_PATH_SHIMMER_GAIN,
+  MUSHROOM_MIRROR_COLOR,
+  MUSHROOM_MIRROR_MAX,
+  MUSHROOM_MIRROR_MIX,
+  RIM_LINE_BASE,
+  RIM_LINE_NOTCH,
+  RIM_WET_HI_BASE,
+  RIM_WET_HI_NOTCH,
+  RIM_WET_LO_BASE,
+  RIM_WET_LO_NOTCH,
   WATER_LOOK_COLORS,
   moonPathBandGainAt,
   moonPathCenterXZ,
@@ -41,8 +50,12 @@ import {
   moonPathRowFillAt,
   moonPathRowFillSoftAt,
   moonPathWeightAt,
+  mushroomMirrorAt,
+  shoreRimAt,
+  shoreWetAt,
 } from "../src/render3d/water";
 import { PAL } from "../src/palette";
+import { PROP_PILZ_EMISSIVE } from "../src/render3d/props";
 
 /** Luminanz (Rec. 709) eines Paletten-Index, 0..1 — wie die Bildmessung. */
 function palLum(i: number): number {
@@ -185,6 +198,51 @@ describe("render3d water ufer-mondpfad — weicher Mondpfad-Streak (K2, #21905)"
 
   it("Along-Basis bleibt: fern der Glanzmitte nur Reststärke (Spiegelung konvergiert)", () => {
     expect(MOON_PATH_ALONG_BASE).toBe(0.35);
+  });
+});
+
+describe("render3d water ufer-mondpfad — Uferkante schmaler + Pilz-Spiegel (K3, #21906)", () => {
+  it("Rim-Fenster schmaler + variabel: Ende 0.54±0.04, Vorband 0.58–0.68 ±Notch", () => {
+    // Bandbreite (blend 0.5→Vorband-Ende): before 0.5→0.8, jetzt 0.5→~0.70
+    // (±Notch) — −≥ 30 % Welt-Bandbreite, σ wächst durch die Notches.
+    expect(RIM_LINE_BASE).toBe(0.54);
+    expect(RIM_LINE_NOTCH).toBeLessThan(0.06);
+    expect(RIM_WET_HI_BASE + RIM_WET_HI_NOTCH).toBeLessThan(0.75); // war 0.8
+    for (let n = 0; n <= 1.0001; n += 0.25) {
+      // Linie immer ab der Wasserlinie, nie über das Vorband hinaus.
+      expect(shoreRimAt(0.5, n)).toBe(1);
+      expect(shoreWetAt(0.5, n)).toBe(0);
+      expect(shoreWetAt(RIM_WET_HI_BASE + RIM_WET_HI_NOTCH * n, n)).toBe(0);
+      expect(shoreWetAt(RIM_WET_LO_BASE + RIM_WET_LO_NOTCH * n, n)).toBe(1);
+    }
+    // Notches ändern die Kante organisch (σ > 0 folgt in der Bildmessung).
+    expect(shoreRimAt(RIM_LINE_BASE + RIM_LINE_NOTCH, 1)).toBe(0);
+    expect(shoreRimAt(RIM_LINE_BASE + RIM_LINE_NOTCH - 0.01, 1)).toBe(1);
+    expect(shoreWetAt(0.6, 0.5)).toBe(shoreWetAt(0.6, 0.5)); // deterministisch
+  });
+
+  it("mushroomMirrorAt: Spiegelpunkt an der Wasserebene gepinnt, Gauß-Falloff monoton", () => {
+    // Kamera (60, 20, 80), Quelle (50, 70), Höhe 0.5 → t = 20/20.5, Spiegelpunkt
+    // (50.2439, 70.2439) — dort Gewicht 1, deterministisch.
+    const w0 = mushroomMirrorAt(60, 20, 80, 50.2439024, 70.2439024, 50, 70, 0.5);
+    expect(w0).toBeGreaterThan(0.99);
+    // Falloff: 1 m seitlich deutlich schwächer, 3 m ≈ 0, monoton, deterministisch.
+    const w1 = mushroomMirrorAt(60, 20, 80, 51.2439024, 70.2439024, 50, 70, 0.5);
+    const w3 = mushroomMirrorAt(60, 20, 80, 53.2439024, 70.2439024, 50, 70, 0.5);
+    expect(w1).toBeLessThan(w0);
+    expect(w3).toBeLessThan(w1);
+    expect(w3).toBeLessThan(0.01);
+    expect(mushroomMirrorAt(60, 20, 80, 50.2439024, 70.2439024, 50, 70, 0.5)).toBe(w0);
+    // Kleine Höhen gekappt (Division durch ~0 vermieden).
+    expect(mushroomMirrorAt(60, 20, 80, 50, 70, 50, 70, 0)).toBe(
+      mushroomMirrorAt(60, 20, 80, 50, 70, 50, 70, 0.05),
+    );
+  });
+
+  it("Pilz-Emissive-Farbe = PROP_PILZ_EMISSIVE (props.ts nur gelesen, kein Edit)", () => {
+    expect(MUSHROOM_MIRROR_COLOR).toBe(PROP_PILZ_EMISSIVE);
+    expect(MUSHROOM_MIRROR_MAX).toBe(8);
+    expect(MUSHROOM_MIRROR_MIX).toBeLessThanOrEqual(0.6); // Tupfer, kein Flutlicht
   });
 });
 
