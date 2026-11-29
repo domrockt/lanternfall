@@ -30036,49 +30036,71 @@
       "id": 18905,
       "title": "m11-toad-triangle-budget K1: Part-Summe belegen + Historie pruefen",
       "description": "Part-Summe nach Test-Logik (TRI_PER_SHAPE je shape) berechnen, gegen 156/1500 belegen; git log -p toad-prop.json historisch pruefen (b86aa9b FAIL 07:00Z, 08:00Z gruen) — nur eine Inkonsistenz oder mehr? Ergebnis in docs/lanes/m11-toad-triangle-budget.md",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:15:15Z",
           "by": "build",
           "text": "todo → doing: K1 begonnen: triSum per Test-Logik (TRI_PER_SHAPE: box=12) = 15x12=180 > 156; Historie geprueft, nur 36b06309 eingefuehrt"
+        },
+        {
+          "at": "2026-11-29T09:17:49Z",
+          "by": "build",
+          "text": "doing → done: K1-Belege 7efde326; reviewer PASS"
         }
       ],
       "created": "2026-11-29T09:13:37Z",
-      "updated": "2026-11-29T09:15:15Z"
+      "updated": "2026-11-29T09:17:49Z"
     },
     {
       "id": 18906,
       "title": "m11-toad-triangle-budget K2: triangleBudget auf belegte Part-Summe anheben",
       "description": "assets/recipes/enemies/toad-prop.json triangleBudget 156 -> belegte Part-Summe. Keine Part-Aenderung (art-PASS 14/14 Note>=4/5, 7d24f0a8). MAX-Test <=1500 bleibt gruen. Ein Commit.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T09:15:47Z",
           "by": "build",
           "text": "todo → doing: triangleBudget 156 -> 180 in toad-prop.json, Parts unangetastet"
+        },
+        {
+          "at": "2026-11-29T09:17:49Z",
+          "by": "build",
+          "text": "doing → done: Fix f8ab12aa (Budget 156->180, 1 Zeile); reviewer PASS"
         }
       ],
       "created": "2026-11-29T09:13:37Z",
-      "updated": "2026-11-29T09:15:47Z"
+      "updated": "2026-11-29T09:17:49Z"
     },
     {
       "id": 18907,
       "title": "m11-toad-triangle-budget K3: Nachweis vitest + tsc",
       "description": "npx vitest run tests/bog-rat-toad-proc.test.ts gruen im Initial-Lauf + npx tsc --noEmit rc=0. Keine weiteren Rezept-/Test-Aenderungen.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:17:49Z",
+          "by": "build",
+          "text": "todo → done: Nachweis b7d99e2d — vitest 21/21 Initial-Lauf rc=0, tsc rc=0; reviewer PASS"
+        }
+      ],
       "created": "2026-11-29T09:13:37Z",
-      "updated": "2026-11-29T09:13:37Z"
+      "updated": "2026-11-29T09:17:49Z"
     },
     {
       "id": 18908,
       "title": "m11-toad-triangle-budget K4: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-toad-triangle-budget.md (Ursache, Zahlen, Entscheidung) + .lane-done committen. Ziel: main gruen vor lf-apk 10:00Z.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:17:49Z",
+          "by": "build",
+          "text": "todo → done: Abschluss 744ab301 (.lane-done committed); reviewer PASS — Lane merge-fertig"
+        }
+      ],
       "created": "2026-11-29T09:13:37Z",
-      "updated": "2026-11-29T09:13:37Z"
+      "updated": "2026-11-29T09:17:49Z"
     }
   ]
 }
