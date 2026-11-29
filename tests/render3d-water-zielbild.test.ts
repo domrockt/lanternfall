@@ -27,8 +27,6 @@ import {
   DEEP_SCALE_M,
   MOON_PATH_ALONG_BASE,
   MOON_PATH_DAWN_KEEP,
-  MOON_PATH_END_HI,
-  MOON_PATH_END_LO,
   MOON_PATH_FADE_M,
   MOON_PATH_ROW_FILL_CENTER,
   MOON_PATH_ROW_FILL_FAR,
@@ -124,10 +122,10 @@ describe("render3d water zielbild — helle Uferkante (K3/K5, #19392)", () => {
     expect(shoreRimAt(0.63)).toBe(0); // hart, kein Gradient-Saum
     expect(shoreRimAt(0)).toBe(0); // trocken
     expect(shoreRimAt(0.3)).toBe(shoreRimAt(0.3));
-    // Feuchtes Vorband (Runde 4): ~50 % schmaler (0.62–0.68), eine schwache Stufe.
-    expect(shoreWetAt(0.63)).toBe(1);
+    // Feuchtes Vorband: 2 Toon-Stufen (1/0.45), schmaler (0.66–0.8).
     expect(shoreWetAt(0.67)).toBe(1);
-    expect(shoreWetAt(0.69)).toBe(0);
+    expect(shoreWetAt(0.75)).toBe(0.45);
+    expect(shoreWetAt(0.81)).toBe(0);
     expect(shoreWetAt(0.5)).toBe(0);
     expect(RIM_WET_MIX).toBeLessThan(RIM_MIX);
   });
@@ -167,36 +165,38 @@ describe("render3d water zielbild — Spiegelung/Mondpfad-Kopplung (K4, #19393)"
     expect(c2.z).toBe(c1.z);
   });
 
-  it("Pin 2 — Pfad-Profil (Runde 4): weiche Laterale, Längen-Cap ~40 % Teichlänge, deterministisch", () => {
+  it("Pin 2 — Pfad-Profil konvergiert zur Glanzmitte (kein grauer Keil): Along-Basis gepinnt", () => {
     const center = moonPathCenterXZ(CAM.x, CAM.y, CAM.z, L.x, L.y, L.z);
     const azLen = Math.hypot(L.x, L.z);
     const azx = L.x / azLen;
     const azz = L.z / azLen;
+    // Auf der Achse: fern der Glanzmitte (dc >> 1) bleibt nur MOON_PATH_ALONG_BASE,
+    // an der Glanzmitte der volle Boost (1.0) — Verhältnis = Along-Basis.
     const tC = (CAM.y / Math.max(L.y, 0.05)) * azLen;
-    // Auf der Achse: Maximum VOR dem Längen-Cap (pAlong = 0.3·tC), danach
-    // weich auf 0 (Ende nach ~40 % der Teichlänge — Muss 2, nie bis zur
-    // Teichmitte).
-    const at = (pAlong: number) =>
-      moonPathWeightAt(CAM.x, CAM.y, CAM.z, CAM.x + azx * pAlong, CAM.z + azz * pAlong, L.x, L.y, L.z);
-    const wMax = at(MOON_PATH_END_LO * tC * 0.85);
-    expect(wMax).toBeGreaterThan(0);
-    expect(at(MOON_PATH_END_HI * tC * 1.2)).toBe(0); // hart weg hinter dem Cap
-    expect(wMax).toBeGreaterThan(at(tC) + 1e-9); // Glanzmitte liegt hinter dem Cap
-    // Laterale WEICH: monoton nicht-steigend, keine Sprünge (keine Platten).
-    const pt = { x: CAM.x + azx * MOON_PATH_END_LO * tC * 0.85, z: CAM.z + azz * MOON_PATH_END_LO * tC * 0.85 };
-    const w0 = moonPathWeightAt(CAM.x, CAM.y, CAM.z, pt.x, pt.z, L.x, L.y, L.z);
-    let prev = w0;
-    for (let k = 1; k <= 8; k++) {
+    const sig = Math.max(tC * 0.45, 2.0);
+    const FAR = 120; // pAlong weit jenseits der Glanzmitte (tC ≈ 63.6)
+    const far = { x: CAM.x + azx * FAR, z: CAM.z + azz * FAR };
+    const wCenter = moonPathWeightAt(CAM.x, CAM.y, CAM.z, center.x, center.z, L.x, L.y, L.z);
+    const wFar = moonPathWeightAt(CAM.x, CAM.y, CAM.z, far.x, far.z, L.x, L.y, L.z);
+    // distFade-Ratio rückgerechnet (pDist ≈ pAlong auf der Achse):
+    const ratio = (wFar / wCenter) * Math.exp((FAR - tC) / MOON_PATH_FADE_M);
+    const dc = (FAR - tC) / sig;
+    const expected = MOON_PATH_ALONG_BASE + (1 - MOON_PATH_ALONG_BASE) * Math.exp(-dc * dc);
+    expect(ratio).toBeCloseTo(expected, 2);
+    // Laterale Stufen weiterhin monoton nicht-steigend (Toon-Stufen erhalten).
+    const perp = { x: -azz, z: azx };
+    let prev = wCenter;
+    for (let k = 1; k <= 6; k++) {
       const w = moonPathWeightAt(
         CAM.x, CAM.y, CAM.z,
-        pt.x + -azz * k * 0.4, pt.z + azx * k * 0.4,
+        center.x + perp.x * k * 2, center.z + perp.z * k * 2,
         L.x, L.y, L.z,
       );
       expect(w).toBeLessThanOrEqual(prev + 1e-12);
       prev = w;
     }
     // Deterministisch: gleiche Eingaben ⇒ bitgleich.
-    expect(moonPathWeightAt(CAM.x, CAM.y, CAM.z, pt.x, pt.z, L.x, L.y, L.z)).toBe(w0);
+    expect(moonPathWeightAt(CAM.x, CAM.y, CAM.z, center.x, center.z, L.x, L.y, L.z)).toBe(wCenter);
   });
 
   it("Pin 3 — Tageszeit-Kopplung: nachts dominant (1), Dawn auf MOON_PATH_DAWN_KEEP abgeschwächt", () => {
@@ -223,20 +223,17 @@ describe("render3d water zielbild — Spiegelung/Mondpfad-Kopplung (K4, #19393)"
     expect(rimLum).toBeGreaterThan(0.5);
   });
 
-  it("Pin 5 — gebrochene Schimmerstreifen (Runde 4: weich überlappend), mehr Füllung an der Glanzmitte", () => {
-    // Fern der Glanzmitte: fillBase ≈ FILL_FAR — über der Schwelle voll (1),
-    // unter fillBase·0.5 aus (0), dazwischen WEICH (keine Platten-Nähte).
+  it("Pin 5 — gebrochene Schimmerstreifen: 3 harte Stufen, mehr Füllung an der Glanzmitte, deterministisch", () => {
+    // Fern der Glanzmitte: fillBase = MOON_PATH_ROW_FILL_FAR → Zeilen-Hash
+    // darüber = voll, darunter = aus.
     expect(moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR + 0.1)).toBe(1);
     expect(moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR - 0.35)).toBe(0);
-    const mid = moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR * 0.75);
-    expect(mid).toBeGreaterThan(0);
-    expect(mid).toBeLessThan(1);
-    // An der Glanzmitte (dc = 0): fillBase = FILL_CENTER — mehr Zeilen
-    // beleuchtet (Spiegelung konzentriert sich zur Mitte).
+    // Mittlere Stufe (0.55) zwischen fillBase und fillBase/2 (fern fillBase ≈ 0.52).
+    expect(moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR * 0.75)).toBe(0.55);
+    // An der Glanzmitte (dc = 0): fillBase = MOON_PATH_ROW_FILL_CENTER —
+    // mehr Zeilen beleuchtet (Spiegelung konzentriert sich zur Mitte).
     expect(moonPathRowFillAt(0, MOON_PATH_ROW_FILL_CENTER + 0.1)).toBe(1);
     expect(moonPathRowFillAt(0, MOON_PATH_ROW_FILL_CENTER - 0.2)).toBe(0);
-    // Zentrische Konzentration: gleicher Hash, näher zur Mitte = heller.
-    expect(moonPathRowFillAt(0, 0.4)).toBeGreaterThan(moonPathRowFillAt(3, 0.4));
     // Rein funktional.
     expect(moonPathRowFillAt(1.2, 0.4)).toBe(moonPathRowFillAt(1.2, 0.4));
     // Zeilenhöhe gepinnt (Muss 1: Bänder, keine Keil-Fläche).

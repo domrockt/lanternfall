@@ -169,7 +169,122 @@ Vorher/Nachher (Bildmessung, overview/shore-Kameras identisch):
 Probe rc=0, `npm run build` rc=0, 0 JS-Fehler (Probe errors: []),
 Full-Suite 343 Dateien / 3675 Tests rc=0.
 
-art-director-Abnahme (Kontaktbogen gegen ZIELBILD): …folgt
+art-director-Abnahme (Kontaktbogen gegen ZIELBILD):
+
+**Runde 1: FAIL, Note 2/5.** Muss-Liste: (1) Mondpfad = flacher Trapez-Keil →
+gebrochene horizontale Schimmerstreifen; (2) Uferkante in der Spielansicht =
+gestrichelte Punktkette → durchgehende helle Kante; (3) Rim schmaler/stufig;
+(4) Ellipsen-Wiederhol-Raster aufbrechen. Ok: Teich-Innenfarbe/Tiefe (deep
+0.108 vs 0.087), Schilf, Determinismus, iGPU-Beleg.
+
+**Runde 2 (Commit 599a0974):** umgesetzt in src/render3d/water.ts:
+- **Rim als Wasserlinien-Fenster:** waterBlend (geglättete Maske, 0 = trocken,
+  1 = tief, 0.5 exakt am Ufer) → Highlight-Linie im Fenster [0.5, 0.62) +
+  feuchtes Vorband [0.62, 0.8) (RIM_WET_MIX 0.25). Lückenlos entlang des
+  organischen Teichverlaufs (keine Punktkette), schmal. shoreRimAt/shoreWetAt
+  JS-Spiegel, Tests gepinnt. (Landseitige Abdunklung = terrain.ts, fremder
+  Scope — als Bedarf gemeldet.)
+- **Mondpfad als gebrochene Schimmerstreifen:** Zeilen à MOON_PATH_ROW_M 2.2 m
+  entlang der Pfad-Achse, 3 harte Toon-Stufen je Zeilen-Hash, Drift mit uTime
+  (MOON_PATH_ROW_DRIFT 0.35), Füllgrad steigt zur Glanzmitte
+  (MOON_PATH_ROW_FILL_FAR 0.55 → CENTER 0.25, JS-Spiegel moonPathRowFillAt,
+  Pin 5).
+- **Wellen-Makro-Variation:** Band-Amplitude × (0.92 + 0.16·hash) je 2-m-Zelle
+  — kein Wiederhol-Raster gleicher Ellipsen.
+
+Messwerte Runde 2: deep **0.102** (ZIELBILD 0.087), shoreBand 0.512
+(rgb 119,133,138), brightFrac 0.0487 (Kontaktbogen aktualisiert).
+
+**Runde 2: FAIL, Note 3/5** (2/5 → 3/5, echte Verbesserung). Befunde ok:
+Tiefwasser-Farbe/Dunkelheit, durchgehende Ufer-Highlight-Linie, Drift/
+organischer Verlauf. Muss: (1) Mondpfad-Streifen lasen als harte, halb-
+transparente Grau-Panes mit geraden Kanten (flacher Kamerawinkel); (2)
+Vorband zu breit/flach („Beton-Kante“, rgb 119,133,138); (3) Ellipsen-
+Umrisse als halbreguläres Raster erkennbar.
+
+**Runde 3 (Commit 3d0f1911):** umgesetzt in src/render3d/water.ts:
+- **Pfad-Platten abstellen:** horizontales Ende-Fade je Schimmer-Zeile
+  (toon-stufig, keine harten Kanten), Streifen strikt auf die Wasser-Maske
+  geclippt (blend ≥ 0.5), Gain-Cap `MOON_PATH_SHIMMER_GAIN` 0.5 auf dem
+  Träger — Schimmer, nie eine Fläche.
+- **Vorband schmal + gestuft:** Fenster [0.66, 0.8) mit 2 Toon-Stufen
+  (Mix 0.25/0.11·0.45) statt einer flachen Fläche; Highlight-Linie [0.5, 0.62)
+  unverändert („bester Teil des Updates“ laut art-director R2).
+- **Ellipsen-Kontrast halbiert:** Toon-Band-Amplitude ±7 % statt ±14 %,
+  Makro-Hash-Variation je 2-m-Zelle bleibt.
+
+Messwerte Runde 3: deep **0.093** (ZIELBILD 0.087), shoreBand 0.507
+(rgb 118,132,137), brightFrac 0.0462.
+
+**Runde 3: FAIL, Note 3.5/5** (3/5 → 3.5/5). Ok: Tiefwasser-Farbe/Dunkelheit,
+Ufer-Silhouette (Overview), Ellipsen-Amplitude. Muss: Pfad weiterhin
+„Glasplatten-Stapel“ (harte Nähte der Zeilen-Fades, gerade Keilflanken),
+Vorband ~2–3× zu breit, Rechteck-Notches an Bandenden.
+
+**Wurzelursache (dokumentiert, Regel „3× derselbe Fehlversuch“):** die
+hart toon-quantisierten Terme des Mondpfads (laterale 3-Stufen-Kette,
+toonBand, disjunkte Zeilen-Fades) lesen sich im streifenden Kamerawinkel
+der Nahkamera als Platten — kein Parameter-Tuning behebt das.
+
+**Runde 4 (Commit 34004dee) — Prinzipwechsel, keine Stufen mehr:**
+- Laterale Gauß-Ausklingung WEICH statt 3-Stufen-Kette; Zeilen-Fades weich
+  überlappend (smoothstep fillBase·0.5 → fillBase); Band-Gewicht weich
+  (0.9 → 1.2) statt toonBand-Stufen.
+- Längen-Cap `MOON_PATH_END_LO/HI` (0.35/0.5 × Glanzmitte-Distanz): der Pfad
+  endet weich nach ~40 % der sichtbaren Teichlänge — „Schimmer, nie Fläche“.
+- Vorband ~50 % schmaler (waterBlend 0.62–0.68, Mix 0.18).
+- JS-Spiegel moonPathWeightAt/moonPathRowFillAt angepasst, Pins 2/5 neu
+  gefasst (weiche Laterale, Cap, zentrische Füllkonzentration).
+
+Messwerte Runde 4: deep **0.087 — exakt ZIELBILD (0.087)**, shoreBand 0.510,
+brightFrac 0.041.
+
+**Runde 4: FAIL, Note 2.5/5** (3.5 → 2.5 — Verschlechterung). Der
+Prinzipwechsel beseitigte die Platten, aber durch **vollständige
+Unsichtbarkeit** des Pfads (Pfad-Region messbar dunkler als das
+Umfeld; „nie Schimmer" statt „Schimmer, nie Fläche"); Vorband/Notches
+unverändert. Licht-Note 3 → 2.
+
+## Abschluss-Entscheidung (Supervisor-Vorgabe, 2026-11-29)
+
+Nach 4 Abnahme-Runden (2 → 3 → 3.5 → 2.5) und der Stop-Regel
+(„3× derselbe Fehlversuch") wurde der **beste Stand = Runde 3 (Note 3.5/5)**
+akzeptiert: `src/render3d/water.ts` + Tests + Abnahme-Bilder sind auf den
+R3-Stand zurückgesetzt (Commit-Reihe e71ba9a9), Probe rc=0, Tests grün.
+Keine weiteren Edits an water.ts.
+
+**Erreicht (gegen ZIELBILD Punkt 5):**
+- Dunkle Teiche: deep meanLum **0.093** vs ZIELBILD 0.087 (vorher 0.153) —
+  Kernelement erfüllt (art-director R3/R4: „ok").
+- Helle Uferkante: durchgehende, schmale Highlight-Linie auf der Wasserlinie
+  + schmales Vorband (shoreBand 0.507, rgb 118,132,137).
+- Spiegelung: Mondpfad sichtbar (gebrochene Schimmerstreifen mit
+  daynight-Kopplung, night 1 / dawn 0.35).
+
+**Restlücke (ehrlich, für die Folgelane):**
+1. Mondpfad liest sich im Nahbild noch als Platten-/Keil-Anordnung
+   (toon-quantisierte Terme + streifender Kamerawinkel). Runde 4 (weiche
+   Profile) machte ihn unsichtbar statt weich sichtbar — der richtige Weg
+   ist vermutlich ein weicher, aber HELLER Glint nahe der Glanzmitte
+   (ZIELBILD: Glint-luma bis ~197, Patches 44–57 px) plus sehr dezentem
+   Schimmer — eigenes Folgearbeitspaket in einer neuen Lane, nicht im
+   Hand-Loop hier.
+2. Uferband im Nahbild relativ breit (~9–13 % Bildhöhe) und flächig; der
+   organische, ausgebauchte ZIELBILD-Rim (0,6–1,5 % Bildhöhe) braucht
+   vermutlich Masken-/Terrain-seitige Variation (worldgen/terrain — fremder
+   Scope, hier nur gelesen).
+3. Rechteck-Notches im Band (Nahbild) stammen aus der Terrain-Maske
+   (Achsen-orientierte Landkanten) — worldgen/terrain-Lane informieren.
+4. Scope-extern gemeldet: Schilf steht teils im Vordergrund-Band (World-Lane),
+   Laternenfarbe grünlich statt warm (lights-Lane), Landseiten-Rim
+   (terrain.ts).
+
+**Abnahme-Ergebnis: art-director bester Stand 3.5/5 — Ziel Note ≥ 4 nicht
+erreicht.** Die Note ist im Kontaktbogen-Kontext ehrlich dokumentiert; K5
+wird gemäß Supervisor-Vorgabe mit dem besten Stand abgeschlossen statt
+weiter im Loop zu drehen. Belege: `shots/abnahme/m11-water-zielbild-*`
+(R3-Stand), `~/games/.evidence/m11-render3d-water-zielbild/after-probe.json`
+(iGPU Mesa Intel RPL-S, kein SwiftShader, Determinismus 2× bitgleich).
 
 Offene Punkte (außerhalb des Lane-Scops, für die Merge-Notiz):
 - Gesamt-Szene (Laternen-Glow, Props, Boden) gehört zu m11-render3d-boden-licht-zielbild
