@@ -151,3 +151,16 @@ im Frame-Pfad (Scratch-Matrizen, in-place aData).
   LEVEL_UP-Ereignisse folgt, wenn SimBindSource sie emittiert (K1).
 - Pop-Ring ist ein Billboard (+z) — beim seitlichen Vorbeilauf dünner
   sichtbar; ggf. später Boden-Ribbon (eigene Karte, kein Blocker).
+
+### art-director Runde 1 — FAIL (Note 2,5) → Fixes
+
+Befunde: (1) Solo-Framing zielte auf festen Winkel 0, während die Orbit-Zeit
+die Billboards weiterdreht → whetstone/hourglass-Solos nicht lieferbar;
+(2) heller Spieler-Marker-Monolith dominierte jeden Shot und verdeckte den
+Pop; (3) charm/hourglass teilten die Amber-Rampe; (4) boots/whetstone
+Silhouetten zu klumpig. Fixes (commit nach diesem Absatz): Solo-Kamera zielt
+auf die reale Billboard-Matrix-Position (`aimAtInstance`), Marker klein +
+dunkel (0x1e2a3a, 0.14×0.34), hourglass → helle Glasfolie (glow/
+lanternWhite) mit karmesinem Sand + nightSlate-Rahmen, boots mit
+Schaftrand/Sohle/Trennlücke (ink), whetstone als Stein-auf-Ständer mit Griff.
+Probe erneut PASS (alle Tore), 14/14 Tests.

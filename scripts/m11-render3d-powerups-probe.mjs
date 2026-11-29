@@ -87,12 +87,13 @@ const hSpawn = heightNearest(0, 0); // reale Terrain-Höhe am Spawn (K5-Befund)
 const lantern = new THREE.Vector3(0, hSpawn + 1.2, 0);
 const camera = new THREE.PerspectiveCamera(40, 1280 / 720, 0.1, 60);
 
-// Spieler-Marker (nur Probe): Laterne-Block auf realem Terrain.
+// Spieler-Marker (nur Probe): KLEIN + dunkel (art-director R1: der helle
+// MeshBasic-Monolith dominierte jeden Beleg und verdeckte den Pop-Ring).
 const player = new THREE.Mesh(
-  new THREE.BoxGeometry(0.3, 0.7, 0.3),
-  new THREE.MeshBasicMaterial({ color: 0xffeeb0 }),
+  new THREE.BoxGeometry(0.14, 0.34, 0.14),
+  new THREE.MeshBasicMaterial({ color: 0x1e2a3a }),
 );
-player.position.set(0, hSpawn + 0.35, 0);
+player.position.set(0, hSpawn + 0.17, 0);
 scene.add(player);
 
 let time = 0;
@@ -113,10 +114,22 @@ function frame(dt) {
 }
 
 /**
- * Kamera FRONTAL auf ein Billboard legen (Planes zeigen +z, Kamera also von
- * +z) — und auf der REALEN Terrain-Höhe (heightNearest, K5-Befund: Billboards
- * hängen korrekt über dem Terrain, ein y-fester Kamera-Blick schaut sie an
- * vorbei). dist/height relativ zur Billboard-Mitte.
+ * Kamera FRONTAL auf das TATSÄCHLICH gerenderte Billboard legen (Matrix-
+ * Position lesen — art-director R1: ein fester Winkel driftet mit der
+ * Orbit-Zeit aus dem Bild). dist/lift relativ zur Billboard-Mitte.
+ */
+function aimAtInstance(index) {
+  const m = new THREE.Matrix4();
+  layer.mesh.getMatrixAt(index, m);
+  const p = new THREE.Vector3().setFromMatrixPosition(m);
+  camera.position.set(p.x, p.y + 0.12, p.z + 2.2);
+  camera.lookAt(p.x, p.y, p.z);
+}
+
+/**
+ * Kamera FRONTAL auf einen Orbit-Winkel — und auf der REALEN Terrain-Höhe
+ * (heightNearest, K5-Befund: Billboards hängen korrekt über dem Terrain,
+ * ein y-fester Kamera-Blick schaut sie an vorbei).
  */
 function aimAt(angle, dist, lift) {
   const bx = Math.cos(angle) * POWERUP_ORBIT_RADIUS_M;
@@ -178,7 +191,7 @@ window.__powerups = {
     let m;
     for (let i = 0; i < 28; i++) m = frame(SIM_TICK_STEP);
     const d = layer.mesh.geometry.getAttribute("aData").array;
-    aimAt(0, 2.2, 0.2);
+    aimAtInstance(0); // reale Billboard-Position (kein fester Winkel)
     frame(0);
     return { ...m, cell: d[0], expectedCell: POWERUP_CELL_FOR_ID[id] };
   },
@@ -203,8 +216,8 @@ window.__powerups = {
   /** Pop-Phase: Grant + SOFORT Frame → Ring im Bild, Kamera nah am Spieler. */
   popShot(id) {
     const h0 = heightNearest(0, 0);
-    camera.position.set(0.4, h0 + 1.2, 2.2);
-    camera.lookAt(0, h0 + 0.5, 0);
+    camera.position.set(0.5, h0 + 1.0, 2.0);
+    camera.lookAt(0, h0 + 0.25, 0); // Pop-Ring liegt am Boden (h0+0.06)
     layer.build = { weapons: [], passives: [] };
     layer.pops.length = 0;
     layer.grantPowerup(id, 1); // Pop spawnt an Spielerposition (0,0)

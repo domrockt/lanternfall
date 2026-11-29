@@ -94,7 +94,7 @@ const TOON_FOR_ID: Record<PassiveId, Toon3> = {
   heart: { body: PASSIVES.heart.iconColor, light: C.hotRed, shade: C.blood },
   charm: { body: PASSIVES.charm.iconColor, light: C.lantern, shade: C.flame },
   whetstone: { body: C.marshLight, light: C.paleMist, shade: C.mossDark },
-  hourglass: { body: PASSIVES.hourglass.iconColor, light: C.glow, shade: C.flame },
+  hourglass: { body: C.glow, light: C.lanternWhite, shade: C.amber },
 };
 
 function P(ctx: CanvasRenderingContext2D, ox: number, x: number, y: number, c: number, w = 1): void {
@@ -102,28 +102,38 @@ function P(ctx: CanvasRenderingContext2D, ox: number, x: number, y: number, c: n
   ctx.fillRect(ox + x, y, w, 1);
 }
 
-/** Windstiefel (boots): zwei versetzte Stiefel mit Schaft + Lichtkante oben. */
+/** Windstiefel (boots): ZWEI klare Stiefel mit Schaft, Schaftrand und Sohle —
+ * Trennlücke zwischen den Schuhen, damit die Silhouette nicht zum Klumpen
+ * verschmilzt (art-director Runde 1). */
 function drawBoots(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
-  // Stiefel 1 (links, größer): Schaft x 5..8, Fuß x 3..9.
-  for (let y = 6; y < 16; y++) {
-    const shaft = y < 11;
-    const w = shaft ? 4 : 7;
-    const x0 = shaft ? 5 : 3;
+  const dark = C.ink; // Sohle/Kontur (Palette-Konturfarbe)
+  // Stiefel 1 (links, groß): Schaft x 3..6, Schaftrand, Fuß mit Spitze, Sohle.
+  for (let y = 5; y < 16; y++) {
+    const shaft = y < 10;
+    const w = shaft ? 4 : 6; // Fuß tritt nach links aus (Spitze x 2)
+    const x0 = shaft ? 4 : 3;
     for (let x = 0; x < w; x++) {
       let c = t.body;
-      if (y === 6 || (shaft && x === 0)) c = t.light;
-      if (y >= 14 || (shaft && x === w - 1)) c = t.shade;
+      if (y === 5 || (shaft && x === 0)) c = t.light; // Lichtkante oben/links
+      if (y === 10) c = dark; // Schaftrand (klare Kauf-Silhouette)
+      if (y >= 14) c = dark; // Sohle
+      if (shaft && x === w - 1) c = t.shade;
       P(ctx, ox, x0 + x, y, c);
     }
   }
-  // Stiefel 2 (rechts, kleiner, versetzt): Kontur liest sich als Paar.
-  for (let y = 10; y < 16; y++) {
-    const w = 3;
+  // Trennlücke x 8..9 (leer) — zweiter Stiefel klar getrennt.
+  // Stiefel 2 (rechts, kleiner, leicht versetzt): gleiche Formensprache.
+  for (let y = 8; y < 16; y++) {
+    const shaft = y < 12;
+    const w = shaft ? 3 : 4;
+    const x0 = shaft ? 10 : 10;
     for (let x = 0; x < w; x++) {
       let c = t.body;
-      if (y === 10) c = t.light;
-      if (y === 15) c = t.shade;
-      P(ctx, ox, 11 + x, y, c);
+      if (y === 8 || (shaft && x === 0)) c = t.light;
+      if (y === 12) c = dark; // Schaftrand
+      if (y >= 14) c = dark; // Sohle
+      if (shaft && x === w - 1) c = t.shade;
+      P(ctx, ox, x0 + x, y, c);
     }
   }
 }
@@ -191,28 +201,41 @@ function drawCharm(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
   P(ctx, ox, 7, 6, t.light, 2); // Öse
 }
 
-/** Wetzstein (whetstone): liegender Klotz schräg + Schleifkante + Funke. */
+/** Wetzstein (whetstone): klarer Schleifstein auf Ständer mit GRIFF — Stein
+ * (hell) klar vom Ständer (dunkel) getrennt, Funke oben rechts
+ * (art-director Runde 1: kein Klumpen). */
 function drawWhetstone(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
-  // Schräge Platte: y 7..12, Breite wächst nach unten, Versatz nach rechts.
-  for (let y = 7; y <= 12; y++) {
-    const w = 9 - (12 - y);
-    const x0 = 3 + (12 - y);
-    for (let x = 0; x < w; x++) {
+  const dark = C.ink;
+  // Ständer: zwei dunkle Beine y 12..15.
+  P(ctx, ox, 4, 12, dark, 2);
+  P(ctx, ox, 10, 12, dark, 2);
+  P(ctx, ox, 4, 15, dark, 2);
+  P(ctx, ox, 10, 15, dark, 2);
+  // Stein: liegender Klotz y 8..12, klar umrandet (Licht oben, Schatten unten).
+  for (let y = 8; y <= 12; y++) {
+    for (let x = 3; x <= 13; x++) {
       let c = t.body;
-      if (y === 7 || x === 0) c = t.light;
-      if (y === 12 || x === w - 1) c = t.shade;
-      P(ctx, ox, x0 + x, y, c);
+      if (y === 8) c = t.light; // Schleiffläche
+      if (y === 12 || x === 13) c = t.shade;
+      P(ctx, ox, x, y, c);
     }
   }
-  P(ctx, ox, 5, 9, t.light, 4); // Schleifriefen
-  P(ctx, ox, 12, 4, C.candleWhite); // Funke (1 px, blinkt via Shader-Zelle? nein — statisch)
-  P(ctx, ox, 13, 5, C.candleWhite);
+  // Griff: rechts hochgezogen (x 12..14, y 5..8) — Silhouette "Werkzeug".
+  P(ctx, ox, 12, 5, t.body, 3);
+  P(ctx, ox, 12, 6, dark, 3);
+  P(ctx, ox, 12, 7, t.shade, 3);
+  // Funken (Schleifgebiet): 2 px candleWhite an der Kante.
+  P(ctx, ox, 5, 7, C.candleWhite);
+  P(ctx, ox, 6, 6, C.candleWhite);
 }
 
-/** Sanduhr (hourglass): Rahmen + zwei Glaskörper + Sandkern. */
+/** Sanduhr (hourglass): Rahmen + zwei Glaskörper + Sandkern. Glasfolie
+ * glow/candleWhite-hell (Farbtrennung charm vs. hourglass, art-director
+ * Runde 1: charm bleibt orange-gold, hourglass wird helle Glasfolie mit
+ * karmesinem Sand). */
 function drawHourglass(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): void {
-  const sand = C.amber;
-  const frame = t.shade;
+  const sand = C.crimson; // karmesiner Sand — klar getrennt vom gold-charm
+  const frame = C.nightSlate;
   // Rahmen oben/unten + Pfosten.
   P(ctx, ox, 4, 4, frame, 8);
   P(ctx, ox, 4, 15, frame, 8);
