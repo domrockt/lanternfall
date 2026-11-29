@@ -71,7 +71,8 @@ describe("render3d water mondpfad (m11-render3d-water-mondpfad)", () => {
     expect(wCenter).toBeGreaterThan(0.3);
     expect(wCenter).toBeLessThanOrEqual(1);
 
-    // Lateral monoton: Punkte quer zur Achse fallen sanft ab (Gauß, kein Cliff).
+    // Lateral: 3 harte Toon-Stufen, nicht-steigend quer zur Achse (kein
+    // Gradient-Auslauf — art-director-Anforderung), am Rand praktisch weg.
     const azLen = Math.hypot(L.x, L.z);
     const azx = L.x / azLen;
     const azz = L.z / azLen;
@@ -82,7 +83,7 @@ describe("render3d water mondpfad (m11-render3d-water-mondpfad)", () => {
         CAM.x, CAM.y, CAM.z,
         center.x + perp.x * off, center.z + perp.z * off, L.x, L.y, L.z,
       );
-      expect(w).toBeLessThan(prev); // streng monoton
+      expect(w).toBeLessThanOrEqual(prev); // Stufen: nie ansteigend
       prev = w;
     }
     expect(prev).toBeLessThan(0.01); // 15 m seitlich: Pfad praktisch weg

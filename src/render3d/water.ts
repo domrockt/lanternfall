@@ -133,17 +133,24 @@ export function waterRippleAt(wx: number, wz: number, t: number): number {
 // ---------- Mondpfad / Licht-Streak (Lane m11-render3d-water-mondpfad) --------
 
 /**
- * Laterale Halbbreite des Pfads an der Kamera (m) — das Band wächst mit der
- * Entfernung um MOON_PATH_WIDTH_PER_M je Meter (klassischer Mondpfad: ferner
- * Streifen breiter als der nahe). Werte EINMAL festgelegt (Analyse-Regel 3).
+ * Laterale Halbbreite des Pfads an der Kamera (m) — die Breite wächst nur noch
+ * minimal mit der Entfernung (MOON_PATH_WIDTH_PER_M), damit der Pfad in der
+ * Perspektive vorne breit und hinten schmal liest (art-director FAIL Runde 1:
+ * 0.06/m machte den fern Ende breiter als das nahe → runder Fleck).
  */
 export const MOON_PATH_WIDTH_NEAR_M = 1.6;
-/** Breitenzuwachs pro Meter Entfernung (m/m). */
-export const MOON_PATH_WIDTH_PER_M = 0.06;
+/** Breitenzuwachs pro Meter Entfernung (m/m) — minimal, Perspektive trägt. */
+export const MOON_PATH_WIDTH_PER_M = 0.012;
 /** Entfernungs-Dämpfung: exp(−dist/MOON_PATH_FADE_M) — sanft, kein Cliff. */
 export const MOON_PATH_FADE_M = 90;
-/** Grundstärke des Pfad-Trägers (Addition auf uGlintCol). */
-export const MOON_PATH_STRENGTH = 0.5;
+/** Anlauf des Pfads: ab MOON_PATH_RISE_M m vor der Kamera auf volle Stärke. */
+export const MOON_PATH_RISE_M = 1.5;
+/** Länge des Anlaufs (m) — weiches Einsetzen am Vordergrund-Ufer. */
+export const MOON_PATH_RISE_LEN_M = 3;
+/** Grundstärke des Pfad-Trägers: Mix-Gain Richtung uGlintCol (Toon-Mix). */
+export const MOON_PATH_MIX = 0.5;
+/** Obergrenze des Mix-Anteils — der Pfad hebt die Fläche nie auf Weiß. */
+export const MOON_PATH_MIX_MAX = 0.55;
 /** Pfad-Intensität, die bei Dawn (dawnK = 1) übrig bleibt (K3). */
 export const MOON_PATH_DAWN_KEEP = 0.35;
 
@@ -167,11 +174,12 @@ export function moonPathCenterXZ(
 
 /**
  * Pfad-Gewicht [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum Shader-Term:
- * laterale Gauss-Ausklingung zur Spiegellinie (Kamera → Glanzmitte, Richtung =
- * Licht-Azimut), Bandbreite wächst mit der Entfernung, längs zur Achse Gauß um
- * die Glanzmitte, Dämpfung mit Entfernung (exp). Interaktionsfrei zum Schaum:
- * liest KEINE Schaum-/Masken-Eingaben, die Schaum-Abschaltung passiert im
- * Shader multiplikativ (Pfad × (1 − foam)).
+ * laterale Toon-Stufen (3 harte Stufen, kein Gradient-Auslauf) zur Spiegellinie
+ * (Kamera → Glanzmitte, Richtung = Licht-Azimut), längs ein weicher Anlauf ab
+ * dem Vordergrund und ein Glanzmitte-Boost bei der Spiegelung, Dämpfung mit
+ * Entfernung (exp). Interaktionsfrei zum Schaum: liest KEINE Schaum-/Masken-
+ * Eingaben, die Schaum-Abschaltung passiert im Shader multiplikativ
+ * (Pfad × (1 − foam)).
  */
 export function moonPathWeightAt(
   camX: number,
@@ -194,10 +202,13 @@ export function moonPathWeightAt(
   const tC = (camY / Math.max(ly, 0.05)) * azLen;
   const width = MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_PER_M * pDist;
   const latK = Math.exp(-(pLat * pLat) / (width * width));
+  const latQ = latK > 0.66 ? 1 : latK > 0.33 ? 0.55 : 0; // 3 harte Toon-Stufen
+  const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
   const sig = Math.max(tC * 0.45, 2.0);
-  const alongK = Math.exp(-((pAlong - tC) * (pAlong - tC)) / (sig * sig));
+  const dc = (pAlong - tC) / sig;
+  const alongMask = rise * (0.7 + 0.3 * Math.exp(-dc * dc));
   const distFade = Math.exp(-pDist / MOON_PATH_FADE_M);
-  return clamp01(latK * alongK * distFade);
+  return clamp01(latQ * alongMask * distFade);
 }
 
 /**
@@ -546,10 +557,13 @@ void main() {
   float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
   float width = ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_PER_M.toFixed(4)} * pDist;
   float latK = exp(-(pLat * pLat) / (width * width));
+  float latQ = latK > 0.66 ? 1.0 : (latK > 0.33 ? 0.55 : 0.0); // 3 harte Toon-Stufen
+  float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);
   float sig = max(tC * 0.45, 2.0);
-  float alongK = exp(-((pAlong - tC) * (pAlong - tC)) / (sig * sig));
+  float dc = (pAlong - tC) / sig;
+  float alongMask = rise * (0.7 + 0.3 * exp(-dc * dc)); // Glanzmitte-Boost
   float distFade = exp(-pDist / ${MOON_PATH_FADE_M.toFixed(1)});
-  float path = latK * alongK * distFade * uPathIntensity;
+  float path = latQ * alongMask * distFade;
   // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
   // alte enge Azimut-Fenster — Funkeln nur innerhalb der Glanzspur.
   vec3 nrm = normalize(vec3(
@@ -561,8 +575,8 @@ void main() {
   float spec = dot(nrm, h);
   float spark = spec > 0.97 ? 0.45 : (spec > 0.945 ? 0.22 : 0.0);
   float foamFree = 1.0 - clamp(foamQ, 0.0, 1.0);
-  col += uGlintCol * path * ${MOON_PATH_STRENGTH.toFixed(2)} * (0.8 + 0.2 * band) * foamFree;
-  col += uGlintCol * spark * path * 2.2 * foamFree;
+  // (Anwendung NACH dem Nebel-Mix, siehe unten — der Pfad ist Mondlicht auf dem
+  // Wasser und wird nicht vom Distanznebel aufgehoben.)
 
   // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher;
   // warmer Lichtfleck auf der Wasserfläche, bewusst zurückhaltend (kein
@@ -581,6 +595,17 @@ void main() {
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.06;
   col = mix(mix(col, uMist, mist), uFog, fog);
+
+  // Mondpfad-ANWENDUNG (nach dem Nebel-Mix — der Pfad ist Mondlicht auf dem
+  // Wasser, der Distanznebel hebt ihn nicht auf). Toon-Quantisierung statt
+  // Gradient: quer zum Pfad laufen 3 harte Wellen-Lichtbänder (die bestehenden
+  // Band-Stufen des Wellenfelds), der Pfad kippt die Fläche Richtung Glanzfarbe
+  // (Obergrenze MOON_PATH_MIX_MAX) — kein additiver Wash und keine weiche
+  // Gradient-Hülle (art-director FAIL Runde 1).
+  float toonBand = band > 1.05 ? 1.0 : (band > 0.95 ? 0.6 : 0.35);
+  float pathI = path * uPathIntensity * foamFree;
+  col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)}, 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
+  col += uGlintCol * spark * pathI * 0.5;
   gl_FragColor = vec4(col, 1.0);
 }
 `;

@@ -39,12 +39,51 @@ Glanzmitte = Spiegelungspunkt des Monds an der Wasserebene (deterministisch),
 laterale sanfte Ausklingung, Dämpfung mit Entfernung, Pfad-Term interaktionsfrei
 zum Schaum (multiplikativ (1−foam)), Fog-Cap bleibt.
 
-## K2 — Streak-Term (nach Umsetzung ergänzt)
+## K2 — Streak-Term
 
-## K3 — Tageszeit-Kopplung + Test-Pins (nach Umsetzung ergänzt)
+`src/render3d/water.ts`: Streak-Term mit deterministischer Glanzmitte
+`moonPathCenterXZ` (Spiegelung der Licht-Richtung an der Wasserebene: cam +
+(camY/L.y)·L), JS-Spiegel `moonPathWeightAt` (laterale 3 harte Toon-Stufen,
+weicher Anlauf ab Vordergrund, Glanzmitte-Boost, exp-Dämpfung mit Entfernung —
+Konstanten MOON_PATH_*). Interaktionsfrei zum Schaum: der Schaum-Term bleibt
+unangetastet, der Pfad wird multiplikativ mit (1 − foam) abgeschaltet. Anwendung
+NACH dem Nebel-Mix (Pfad = Mondlicht, wird nicht vom Distanznebel aufgehoben),
+als Toon-Mix Richtung uGlintCol (Gain 0.5, Obergrenze 0.55) statt Addition —
+ein rein additiver Pfad blies in der ersten Nachher-Probe zu einer weißen Blase
+auf (Lehrbuch, Probe-Runde 4).
 
-## K4 — Vorher/Nachher + art-director (nach Umsetzung ergänzt)
+Probe rc=0 (night + dawn), tsc sauber.
+
+## K3 — Tageszeit-Kopplung + Test-Pins
+
+`WaterSurface.setDayNight(simSeconds)` konsumiert `dayNightAt` (daynight.ts NUR
+gelesen): dawnK 0 (Nacht) → Intensität bitgleich 1, dawnK 1 (Dawn) →
+MOON_PATH_DAWN_KEEP 0.35. `tests/render3d-water-mondpfad.test.ts`, 5 Tests:
+(1) Glanzmitte pinnt Zahlen (cam 60/20/80, L −0.8/0.3/−0.52 → Mitte
+(6.667, 45.333)) + Bitgleichheit + Flachmond-Stabilität, (2) Pfad-Gewicht:
+Maximum an der Glanzmitte = exp(−tC/90), lateral Toon-Stufen nicht-steigend,
+fern gedämpft, deterministisch, (3) Tageszeit: Nacht bitgleich 1, Dawn 0.35,
+NaN → sicherer Nacht-Default, (4) Palette-Treue, (5) moonDirOf-Verträglichkeit.
+Suite grün (npm test, 74 Dateien), npm run build grün.
+
+## K4 — Vorher/Nachher + art-director
+
+Shots (git): `shots/abnahme/m11-water-mondpfad-{before,after,after-dawn}-shore.png`
+(+ je `_2x.png`, nearest 2×); Rohdaten + JSON in
+`~/games/.evidence/m11-render3d-water-mondpfad/` (Renderer iGPU, 2× bitgleich).
+
+**art-director Runde 1: FAIL (3/5)** — Wash reduziert, Tiefe/Schaum lesbar (4),
+Dawn-Kopplung eindeutig (4), ABER kein elongierter Streak erkennbar (runder
+Fleck, Gradient-Hülle statt Toon-Bänder). Korrektur (Iteration A): längs
+Anlauf + Glanzmitte-Boost statt Gauß um die Mitte (Pfad läuft vom Vordergrund
+in die Tiefe), laterale 3 harte Toon-Stufen, Breitenzuwachs 0.06 → 0.012/m
+(Perspektive: vorne breit, hinten schmal), quer verlaufende Wellen-Lichtbänder
+(toonBand aus dem Wellenfeld), Anwendung nach dem Nebel-Mix.
+
+**art-director Runde 2: siehe unten.**
 
 ## Offene Punkte
 
-- (keine)
+- Falls Runde 2 < 4/5: Rest-Politur (u. a. Schilf-Rim-Light im Pfad laut
+  art-director) als Folgekarte, nicht in dieser Lane.
+
