@@ -173,6 +173,8 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     expect(WORLD_CLAMP_MAX_PX).toBe(MAX);
   });
 
+  // 120 s Timeout: 36 000 Bind-Ticks sind im Solo-Lauf ~3 s, in der vollen
+  // Suite (Parallel-Last) deutlich langsamer — Mess-Test, kein Perf-Beleg.
   it("T4 Bind-Quelle (?r=three-Pfad): 10-min-Kantenlauf — Held im Intervall, Ist-Messung als Beleg-JSON", () => {
     const src = createSimBindSource();
     const anySrc = src as unknown as {
@@ -293,5 +295,5 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     expect(heroOobEvents).toBe(0);
     // Dokumentierter Ist-Stand (siehe JSON + Lane-Doku):
     expect(evidence.hero.fieldOobEventsBeyond96m).toBeGreaterThan(0);
-  });
+  }, 120_000);
 });
