@@ -1,0 +1,27 @@
+Lane m11-render3d-hud-levelup-verkabelung — fertig (Karte #21251, Commit 7657ebe1).
+
+Was: Level-up-Panel im v2-HD-2D-Entry an die ECHTE Sim-Quelle verkabelt (K1-Nachzug
+m11-render3d-hud-levelup-panel). src/render3d/main.ts: setLevelupPanelSource(feed.fields)
+nur bei gebundener Sim, bindSource.events.drain(levelupFeed) je Frame VOR dem HUD-Update;
+Demo-Quelle nur noch ohne Bindung (?mock=1, Praxis mocksim-Gate). Probe-Hook
+__lf3d.grantXp/level für den echten Level-Up-Moment (Muster bosses.spawn).
+
+Belege:
+- Test: tests/render3d-hud-levelup-panel.test.ts 26/26 grün (+5: echte Kette
+  grantXp→Ring→drain→Feed, 2 Läufe bitgleich, Offers==generateOffers der Run-Logik ≠ Demo,
+  main.ts-Rohtext-Pins). Full-Suite 379 Dateien / 3998 Tests grün, tsc rc=0, build rc=0.
+- Probe scripts/m11-hud-levelup-probe.mjs rc=0 (?sim=bind): 1280x720 + 2560x1600,
+  Renderer ANGLE Mesa Intel(R) Graphics (RPL-S) — kein SwiftShader; Panel 18 ms / 15 ms
+  nach grantXp(9) (ereignis-getrieben, nicht Demo-Raster @ t>=20 s); 0 JS-Fehler,
+  0 Überlappungen, 0 fraktionale Glyphen. JSON: ~/games/.evidence/
+  m11-render3d-hud-levelup-verkabelung/hud-levelup-probe.json.
+- Abnahme-Shots (git): shots/abnahme/m11-hud-levelup-{1280x720,2560x1600}.png
+  (+ panel-4x-Krops) — echte Run-Logik-Offers (Kettenflegel/Magnetamulett/Arkanes Buch,
+  alle NEU), Karte 0 golden fokussiert. Sichtprüfung OK.
+- Kontrolleur: commit-gate PASS (2026-11-29).
+
+Offene Punkte (Lane-Doku docs/lanes/m11-render3d-hud-levelup-verkabelung.md):
+1. hint-0/hint-1 (Evolutionspfad-Zeilen) = Folge-Karte nach dieser Verkabelung (Briefing 4).
+2. Ownership-Anschluss: sobald PowerupsLayer/ProgressionBuild in main.ts liegt
+   (m11-render3d-powerups-bind), LEVELUP_BIND_WEAPONS/PASSIVES durch build ersetzen.
+3. LV-Zeile im HUD-Kern bleibt demoHudCoreState (eigener Bind-Schritt, m11-render3d-hud-bind).
