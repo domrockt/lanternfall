@@ -31910,10 +31910,15 @@
           "at": "2026-11-29T12:09:03Z",
           "by": "build",
           "text": "doing → blocked: Abbruchkriterium Supervisor: Boden-Luma nach 1 Tuning-Durchlauf NICHT messbar dunkler (bottom 56,44→56,48 / 78,52→78,72 / 55,54→55,55; Δ<=0,2). Grund: sichtbarer Boden = WorldField (fremder Claim) — uMoorMarsh wirkt nur mit (1-moorW)*0,35, Hemi nicht aufs Terrain, helle Fläche = LANTERN_GROUND-Pool (worldfield). Tint-Grundlagen committet (Moor-Nacht korrekt); Bedarf worldfield.ts in ~/games/.dispatch/requests.md. Nicht weiter iteriert."
+        },
+        {
+          "at": "2026-11-29T12:20:12Z",
+          "by": "build",
+          "text": "BLOCKED-Begründung ergänzt in Lane-Doku K4-Bilanz: Für die erneute Folgeabnahme braucht Muss 1 worldfield.ts (LANTERN_GROUND/TORF), Muss 2 zusätzlich die Hero-Verdrahtung in main.ts. Beide Bedarfe in ~/games/.dispatch/requests.md."
         }
       ],
       "created": "2026-11-29T12:01:16Z",
-      "updated": "2026-11-29T12:09:03Z"
+      "updated": "2026-11-29T12:20:12Z"
     },
     {
       "id": 19818,
@@ -31934,10 +31939,16 @@
       "id": 19819,
       "title": "m11-render3d-scene-nacht-ton K4: Tests + Abschluss",
       "description": "tests/render3d-scene-nacht-ton.test.ts (Tint-Werte, Render-Order); p95 Frame-Zeit vorher/nachher auf iGPU dokumentiert (keine Verschlechter > 5 % ohne Begründung); Suite grün; Lane-Doku + .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T12:20:12Z",
+          "by": "build",
+          "text": "todo → review: K4 committed (6dff8db3): Tests 10/10, Suite 350/3736 gruen, tsc rc=0, p95 vorher/nachher dokumentiert (nah/kontakt ±0/−0,1 ms, gameentry +0,1 ms = Fenster-Granularität, begründet), Lane-Doku + .lane-done. Minimal-Fix an fremdem Test player-light (Dither-Saum via Export-Pin, nicht geclaimt, requests.md vermerkt)."
+        }
+      ],
       "created": "2026-11-29T12:01:16Z",
-      "updated": "2026-11-29T12:01:16Z"
+      "updated": "2026-11-29T12:20:12Z"
     }
   ]
 }
