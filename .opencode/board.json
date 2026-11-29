@@ -35200,17 +35200,22 @@
       "id": 21251,
       "title": "m11-render3d-hud-levelup-verkabelung K1: Panel-Quelle auf echten Sim-Event-Ring umgestellt (main.ts) + Test + Probe + Lane-Doku",
       "description": "AC: In src/render3d/main.ts Demo-Quelle des Level-up-Panels ersetzen durch setLevelupPanelSource(...) + bindSource.events.drain(levelupFeed) im Frame-Update; Demo nur noch hinter Debug-Gate (?sim=bind/?mock=1). Test tests/render3d-hud-levelup-panel.test.ts erweitert: Panel-Feed aus Sim-Event-Ring gespeist (Levelup-Ereignis → Panel-Offers, deterministisch, 2 Läufe bitgleich), 21 bestehende Tests grün, tsc rc=0. Probe scripts/m11-hud-levelup-probe.mjs rc=0 in 1280x720 + 2560x1600 (Renderer-String), Abnahme-Shot Levelup-Moment mit echten Offers, 0 JS-Fehler/Überlappungen/fraktionale Glyphen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "m11-render3d-hud-levelup-verkabelung",
       "notes": [
         {
           "at": "2026-11-29T15:16:15Z",
           "by": "build",
           "text": "Verkabelung + Test (26/26) + Probe rc=0 (1280x720/2560x1600, RPL-S iGPU, Panel 15-18 ms nach Grant, 0 Überlappungen/fraktionale Glyphen/JS-Fehler) + Abnahme-Shots + Lane-Doku fertig. Full-Suite 379 Dateien/3998 Tests grün. Commit-Gate läuft, Commit danach."
+        },
+        {
+          "at": "2026-11-29T15:16:52Z",
+          "by": "build",
+          "text": "doing → review: Verkabelung + Test (26/26, Full-Suite 379/3998) + Probe rc=0 (1280x720/2560x1600, RPL-S iGPU, Panel 15-18 ms nach Grant, 0 Fehler) + Abnahme-Shots mit echten Offers + Lane-Doku. Commit 7657ebe1 (#21251) + lane-done dfa7492d. commit-gate PASS."
         }
       ],
       "created": "2026-11-29T15:08:28Z",
-      "updated": "2026-11-29T15:16:15Z"
+      "updated": "2026-11-29T15:16:52Z"
     }
   ]
 }
