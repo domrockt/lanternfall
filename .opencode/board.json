@@ -36404,43 +36404,86 @@
       "id": 21844,
       "title": "m11-render3d-glow-tonung K1: Vorher-Beleg — Probe misst Kern-Farbe frost/eternal_winter/soul_beacon",
       "description": "Probe (scripts/m11-glow-tonung-probe.mjs) rendert die Zielszene deterministisch und misst je schwacher Signatur die Kern-Farbe (hellste 25 % des Diff-Beitrags, Muster weapon-fx-zielbild-probe.json 'core'). Erwartung: Kern ≈ 0,33/0,33/0,33 (Neutralton), Chroma-Abstand zur Plan-Farbe > 0,2. Beleg: JSON nach ~/games/.evidence/m11-render3d-glow-tonung/, Zahlen in docs/lanes/m11-render3d-glow-tonung.md. Abnahme: Vorher-JSON committed und Werte dokumentiert.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T16:57:53Z",
           "by": "build",
           "text": "todo → doing: Lane-Start: Vorher-Probe bauen und messen."
+        },
+        {
+          "at": "2026-11-29T17:23:20Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe + Vorher-JSON (frozen-sim Methodik, Isolationsmatrix). Commit fbd416e6. Befund: Encode komprimiert Kern-Chroma 50–80 %; Ist trifft die operationalisierte Akzeptanz (Abstände 0.005/0.023/0.011 ≤ 0.05) dank fx-seitiger Überkompensation; Fix-Konzept Band-Knee aus Kern-Pixel-Lumas hergeleitet (ember-Schutz untere Kante 0.42)."
+        },
+        {
+          "at": "2026-11-29T18:11:27Z",
+          "by": "build",
+          "text": "review → done: lane #21844, Commit fbd416e6. Reviewer PASS: Diff-Scope sauber (nur post.ts), Probe editiert post.ts nicht. Beleg: Probe-JSON vorher + Isolationsmatrix."
         }
       ],
       "created": "2026-11-29T16:57:45Z",
-      "updated": "2026-11-29T16:57:53Z"
+      "updated": "2026-11-29T18:11:27Z"
     },
     {
       "id": 21845,
       "title": "m11-render3d-glow-tonung K2: Fix post.ts — dim-additive Glows nicht in Richtung Neutralton komprimieren",
       "description": "src/render3d/post.ts: dim-additive Beiträge unterhalb einer Luma-Schwelle vom Desaturierungs-/Kompressionspfad ausnehmen (Knee/Chroma-Erhalt). Eine gezielte Änderung, kein Umbau der Post-Pipeline. Nur post.ts — fx.ts/weaponsVfx.ts/Palette bleiben draußen. Abnahme: npx tsc --noEmit grün, gepinnter Test tests/render3d-glow-tonung.test.ts verdeutlicht Verhalten.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:23:20Z",
+          "by": "build",
+          "text": "todo → doing: K2 Start: Band-Knee Chroma-Erhalt in post.ts (GLOW_CHROMA_RESTORE 0.5, Band 0.42–0.50/0.55–0.72), TS-Spiegel + Test."
+        },
+        {
+          "at": "2026-11-29T17:34:35Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Band-Knee Chroma-Erhalt in post.ts (GLOW_CHROMA_RESTORE 0.45, Band 0.42–0.50/0.55–0.72), TS-Spiegel glowChromaRestore + gepinnter Test render3d-glow-tonung.test.ts. tsc grün, 52 Tests (6 Dateien inkl. aller Post-Pins) grün. Commits fbd416e6 (K1) + 468aa1d6."
+        },
+        {
+          "at": "2026-11-29T18:11:27Z",
+          "by": "build",
+          "text": "review → done: lane #21845, Commit 468aa1d6 (+Review-Fix 4d2973c9). Reviewer PASS: Änderung minimal/insertiv, Luma-Erhalt mathematisch nachgerechnet, fremde Pins intakt, Tests 10/10 ehrlich (nicht zirkulär)."
+        }
+      ],
       "created": "2026-11-29T16:57:45Z",
-      "updated": "2026-11-29T16:57:45Z"
+      "updated": "2026-11-29T18:11:27Z"
     },
     {
       "id": 21846,
       "title": "m11-render3d-glow-tonung K3: Nachher-Beleg — Kern-Farbe nähert sich Plan-Farbe",
       "description": "Derselbe Probe-Lauf nach dem Fix: Kern-RGB der 3 schwachen Signaturen, Chroma-Abstand zur Plan-Farbe ≤ 0,05 (vorher ~0,28+). Beleg: JSON nach ~/games/.evidence/m11-render3d-glow-tonung/, Abnahme-Screenshots (vor/nach je Signatur) nach shots/abnahme/m11-glow-tonung-*.png, art-director-Stichprobe der 3 Signaturen ≥ 3/5.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:34:35Z",
+          "by": "build",
+          "text": "todo → doing: K3 Start: Nachher-Probe (--tag nachher) + Abnahme-Screenshots."
+        },
+        {
+          "at": "2026-11-29T18:11:27Z",
+          "by": "build",
+          "text": "doing → done: lane #21846, Commit 3c169844. Alle 3 schwachen Signaturen im Gate (0.0252/0.0009/0.0130 ≤ 0.05), art-director-Stichprobe PASS 3/3 (je Note 3), ember-Selektionsverschiebung ehrlich dokumentiert."
+        }
+      ],
       "created": "2026-11-29T16:57:45Z",
-      "updated": "2026-11-29T16:57:45Z"
+      "updated": "2026-11-29T18:11:27Z"
     },
     {
       "id": 21847,
       "title": "m11-render3d-glow-tonung K4: Regression + Lane-Abschluss",
       "description": "Near-White-Cap ≤ 4,16 % unverändert, lumaMean(game) ≤ 110 (Moor-Nacht-Tor) unverändert, JS-Frame-Zeit p95 ±5 %. Full-Suite grün (build+test einmal), Lane-Doku fertig, offene teamchat-Nachrichten beantwortet, .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T18:11:27Z",
+          "by": "build",
+          "text": "todo → done: lane #21847, Commits 412637d8 + 4d2973c9. build rc=0, npm test 391 Dateien/4126 Tests grün, Near-White 0%, fx p95 0.10 ms, Reviewer PASS (3 Sollte-Fixes umgesetzt), .lane-done gesetzt."
+        }
+      ],
       "created": "2026-11-29T16:57:45Z",
-      "updated": "2026-11-29T16:57:45Z"
+      "updated": "2026-11-29T18:11:27Z"
     }
   ]
 }
