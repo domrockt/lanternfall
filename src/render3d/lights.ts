@@ -43,14 +43,22 @@ import { PAL, C } from "../palette";
 import { applyLanternReaction, type LanternUniforms } from "./materials";
 import {
   FIREFLY_COUNT,
+  WISP_VIEW_CENTER_X,
+  WISP_VIEW_CENTER_Z,
   detailSwayPhase,
   fireflyDrift,
   fireflyGlow,
   fireflyGroundY,
   fireflyHover,
   makeFireflies,
+  makeWisps,
   selectFireflyLights,
+  wispDrift,
+  wispGlow,
+  wispHover,
+  wispNightK,
 } from "./details";
+import { heightNearest } from "./worldfield";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
@@ -704,6 +712,8 @@ export class LightsRig {
     // fireflyGlow(t) (der Blitz des Tiers treibt das Streulicht). Reine
     // Funktionen aus t + Welt-Hash: gleicher Tick ⇒ bitgleiches Licht.
     this.updateFireflyLights(px, pz, t);
+    // K2 (tuerkis-korridor): türkis Irrlicht-Punktlichter (2 Spieler + 2 Frame).
+    this.updateWispLights(px, pz, t);
 
     // K1 (pilz-punktlicht): ≤ 3 türkise Punktlichter an den dem Spieler
     // nächsten Pilz-Clustern — gleiche Determinismus-Verträge wie oben.
@@ -819,6 +829,87 @@ export class LightsRig {
         u.set(0, 0, 0, 0);
       }
     }
+  }
+
+  /**
+   * K2 (tuerkis-korridor): die ≤ WISP_LIGHT_COUNT Irrlicht-Punktlichter —
+   * 2 dem Spieler nächste + 2 dem ground-Referenz-Frame nächste Irrlicht-Basis
+   * (Muster updateFireflyLights). Position = Basis + Grundhöhe (Wasserlinie) +
+   * Schwebehöhe + Drift(t), Intensität = WISP_LIGHT_INTENSITY · wispGlow(t) ·
+   * wispNightK(t) — Puls und Nacht-Tor der Irrlichter treiben das Streulicht.
+   * Reine Funktionen aus t + Welt-Hash: gleicher Tick ⇒ bitgleiches Licht.
+   * Allokationsfrei: Basen einmalig, Auswahl in vorallokierte Puffer.
+   */
+  private updateWispLights(px: number, pz: number, t: number): void {
+    if (this.wispBases === null) {
+      // Build-Zeit (erster update-Aufruf): Basen + Höhen + Phasen (makeWisps).
+      const wisps = makeWisps();
+      this.wispBases = wisps;
+      this.wispBaseYs = wisps.map((w) => Math.max(0.02, heightNearest(w.x, w.y)) + wispHover(w));
+      this.wispPhases = wisps.map((w) => detailSwayPhase(w.x, w.y));
+      this.wispSelectPlayer = new Array<number>(Math.max(1, wisps.length)).fill(0);
+      this.wispSelectFrame = new Array<number>(Math.max(1, wisps.length)).fill(0);
+    }
+    const bases = this.wispBases;
+    const nP = selectFireflyLights(
+      bases, px, pz, WISP_LIGHT_PLAYER_COUNT, WISP_LIGHT_SELECT_RADIUS, this.wispSelectPlayer,
+    );
+    const nF = selectFireflyLights(
+      bases, WISP_VIEW_CENTER_X, WISP_VIEW_CENTER_Z, WISP_LIGHT_FRAME_COUNT,
+      WISP_LIGHT_SELECT_RADIUS, this.wispSelectFrame,
+    );
+    const night = wispNightK(t);
+    const uniforms = this.wispUniforms.uWispLights.value;
+    // Doppel-Belegung vermeiden: eine Basis bekommt höchstens EIN Licht —
+    // Frame-Picks, die bereits von einem Spieler-Pick belegt sind, werden
+    // übersprungen (nachrangig: der Spieler steht im Vordergrund).
+    // Allokationsfrei: Beleg-Markierung in vorallokiertem Puffer (leere Slots
+    // = -1), KEINE Closures im Frame-Pfad (reviewer-Fund, Muster
+    // updateFireflyLights: inline arbeiten).
+    const used = this.wispUsedBuf;
+    for (let i = 0; i < WISP_LIGHT_COUNT; i++) used[i] = -1;
+    let li = 0;
+    for (let s = 0; s < 2 && li < WISP_LIGHT_COUNT; s++) {
+      const sel = s === 0 ? this.wispSelectPlayer : this.wispSelectFrame;
+      const n = s === 0 ? nP : nF;
+      for (let i = 0; i < n && li < WISP_LIGHT_COUNT; i++) {
+        const bi = sel[i];
+        let dup = false;
+        for (let k = 0; k < WISP_LIGHT_COUNT; k++) {
+          if (used[k] === bi) {
+            dup = true;
+            break;
+          }
+        }
+        if (dup) continue;
+        used[li] = bi;
+        const base = bases[bi];
+        const drift = wispDrift(t, this.wispPhases[bi]);
+        const glow = wispGlow(t, this.wispPhases[bi]) * night;
+        const x = base.x + drift[0];
+        const y = this.wispBaseYs[bi] + drift[1];
+        const z = base.y + drift[2];
+        this.wispLights[li].position.set(x, y, z);
+        this.wispLights[li].intensity = WISP_LIGHT_INTENSITY * glow;
+        uniforms[li].set(x, y, z, glow);
+        li++;
+      }
+    }
+    for (; li < WISP_LIGHT_COUNT; li++) {
+      this.wispLights[li].intensity = 0; // außerhalb der Auswahl aus
+      uniforms[li].set(0, 0, 0, 0);
+    }
+    // Beleg: aktiv = Intensität > 0 (Nacht-Tor ⇒ alle aus ⇒ 0 aktiv).
+    let active = 0;
+    for (let i = 0; i < WISP_LIGHT_COUNT; i++) if (uniforms[i].w > 0) active++;
+    this.wispActiveCount = active;
+  }
+
+  /** Probe/Beleg: aktive Irrlicht-Lichter als reine Werte (Sichtprüfung). */
+  get wispLightInfo(): WispLightInfo[] {
+    return this.wispUniforms.uWispLights.value.map((u) => ({
+      x: u.x, y: u.y, z: u.z, intensity: u.w,
+    }));
   }
 
   /**

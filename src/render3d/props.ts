@@ -240,14 +240,25 @@ export function applyPropsNightAmbient(mat: THREE.Material): void {
 export const PROP_ZIEL_STEIN = 0x8a948e; // grau-beige, Korrektur 2 (art-director FAIL: 0x9c968a liest sich auf bräunlicher GLB-Albedo als „Schokobraun" — kühler Multiplikator je ZIELBILD-Region #323a3b, g≥r)
 export const PROP_ZIEL_HOLZ = 0xb08868; // warmes Braun, Korrektur 1 (nachher-Messung: 0x8a6f58 blieb in Rampen-Schatten fast schwarz)
 export const PROP_ZIEL_PILZ_HUT = 0x62d6cc; // türkis Hut-Multiplikator
-export const PROP_PILZ_EMISSIVE = 0x3fd0c9; // Leuchtfarbe (Briefing ~#3fd0c9)
 /**
- * 0,5 statt 1,2 — Korrektur 2 (art-director FAIL): bei 1,2 dominiert der
- * Emissive-Term die Toon-Rampe → flache Einfarbtürkis-Silhouette ohne
- * Schattierung („Kleckseffekt"). Additiv gedimmt bleibt die 3-stufige
- * Toon-Plastizität sichtbar, der Leuchtakzent bleibt erhalten.
+ * Leuchtfarbe (Lane m11-render3d-tuerkis-korridor K1): 0x3fd0c9 (Briefing,
+ * Hue ≈ 177°) → 0x59ffe6 — FLACHE Farbe im sRGB-Raum, exakt die wispTint-AN-
+ * Familie der tuerkis-Lane (WISP_TINT_ON = (0.35, 1.0, 0.9) ⇒ Hue 171–173°,
+ * gepinnter Farbraum Hue 165–200°). Produkt-Falle (Lane-Doku tuerkis-
+ * irrlichter „Umsetzung" Punkt 3): die Farbe wird NICHT mit einem warmen
+ * Glow-Sprite-RGB multipliziert — der Emissive-Term ist eine flache
+ * Ersatzfarbe, der türkis Hue bleibt erhalten. Licht-Ausnahme der Palette-
+ * Regel (Vorgänger: textures.ts „Licht-Ausnahme").
  */
-export const PROP_PILZ_EMISSIVE_INTENSITY = 0.5;
+export const PROP_PILZ_EMISSIVE = 0x59ffe6;
+/**
+ * 0,9 statt 0,5 — tuerkis-korridor K1 (Flächen-Hebel Richtung ZIELBILD:
+ * „große weiche türkis Fläche" aus dem Leuchtpilz-Glow, ZIELBILD misst
+ * 8,39 % türkis). Bleibt bewusst UNTER dem verworfenen 1,2 (Korrektur 2,
+ * art-director FAIL „Kleckseffekt"): die 3-stufige Toon-Plastizität bleibt
+ * sichtbar. Baseline ground 4,04 % (Probe --label before, RPL-S).
+ */
+export const PROP_PILZ_EMISSIVE_INTENSITY = 0.9;
 
 /** Requisitentyp für die Zielbild-Farben. */
 export type PropZielTyp = "stein" | "holz" | "pilz";
