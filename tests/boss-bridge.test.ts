@@ -64,23 +64,23 @@ describe("v1-Brücke (Status quo nach Befund B1/B3)", () => {
 });
 
 describe("Austausch-Mechanismus (Logik-Vertrag, ohne Code-Edit an src/**)", () => {
-  it("Austausch-Manifest: 8 Richtungen × 8 Frames, px 96 → 768² validiert im v1-sprite-Schema", () => {
+  it("Austausch-Manifest: 8 Richtungen × 8 Frames, px 128 → 1024² validiert im v1-sprite-Schema (m11-render3d-boss-atlas-rerender: 96→128)", () => {
     // Genau das Manifest, das scripts/m11-boss-bridge-probe.mjs build bei einem PASS
     // schreiben würde (source forge ist schema-seitig an FORGE_JOBS gebunden).
     for (const id of BRIDGED) {
       const current = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       const swapped = {
         ...current,
-        cellPx: 96,
+        cellPx: 128,
         cols: 8,
         rows: 8,
         framesPerDir: 8,
-        hasNormal: false, // Loader nutzt flache Front-Normale (Brücken-Pfad) — Normal-Atlas wäre +1,18 MB
+        hasNormal: false, // Loader nutzt flache Front-Normale (Brücken-Pfad) — Normal-Atlas wäre +1,05 MB
         hasEmissive: false,
       };
       expect(validateManifest(swapped), `${id}: ${validateManifest(swapped).join("; ")}`).toEqual([]);
-      expect(swapped.cols * swapped.cellPx).toBe(768); // ≤ 1024²
-      expect(swapped.rows * swapped.cellPx).toBe(768);
+      expect(swapped.cols * swapped.cellPx).toBe(1024); // ≤ 1024²
+      expect(swapped.rows * swapped.cellPx).toBe(1024);
     }
   });
 
@@ -95,24 +95,24 @@ describe("Austausch-Mechanismus (Logik-Vertrag, ohne Code-Edit an src/**)", () =
     expect(0 % m3.rows).toBe(0);
   });
 
-  it("Texturbudget: Ist-Summe 9 747 456 Byte ≤ 10 MB (Gate der Vorher-Lane unverändert)", () => {
-    // 3 Forge-Bosse (2 949 120 je, mit Normal) + 3 v1-Brücken (150 528 + 307 200 + 442 368).
+  it("Texturbudget: Ist-Summe 16 628 736 Byte ≤ 512 MB (Leitfaden-Gesamt-VRAM; Vorher-Lane-Gate 10 MB durch Zell-Re-Render 96→128, Bedarf 13:05Z, abgelöst)", () => {
+    // 3 Forge-Bosse (5 242 880 je, Albedo 1024² + Normal 512²) + 3 v1-Brücken (150 528 + 307 200 + 442 368).
+    // Gilt bis zur bell_golem-Folge-Karte (nach Merge m11-assets-bell-golem-advanced).
     let bytes = 0;
     for (const id of ["moor_queen", "bone_lord", "pale_shepherd", "bell_golem", "coven", "hollow_king"]) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       const px = m.cols * m.cellPx * m.rows * m.cellPx;
       bytes += px * 4 + (m.hasNormal ? px : 0);
     }
-    expect(bytes).toBe(9_747_456);
-    expect(bytes).toBeLessThanOrEqual(10 * 1024 * 1024);
+    expect(bytes).toBe(16_628_736);
+    expect(bytes).toBeLessThanOrEqual(512 * 1024 * 1024);
   });
 
-  it("Austausch-Kosten dokumentiert: ein 8×8×96-Atlas kostet +2 208 768 Byte gegenüber der v1-Brücke von moor_queen", () => {
+  it("Austausch-Kosten dokumentiert: ein 8×8×128-Atlas kostet +4 043 776 Byte gegenüber der v1-Brücke von moor_queen", () => {
     const bridgeBytes = 3 * 112 * 1 * 112 * 4; // 150 528
-    const forgeBytes = 8 * 96 * 8 * 96 * 4; // 2 359 296
-    expect(forgeBytes - bridgeBytes).toBe(2_208_768);
-    // Zwei Austausche (moor + bell) hätten die 10-MB-Gate der Vorher-Lane gesprengt
-    // (14 008 320 > 10 485 760) — einer der Gründe, warum der Austausch erst bei PASS
-    // und mit Budget-Grant ausgeliefert wird (siehe Lane-Doku).
+    const forgeBytes = 8 * 128 * 8 * 128 * 4; // 4 194 304 (Zell-Re-Render 96→128, Bedarf 13:05Z)
+    expect(forgeBytes - bridgeBytes).toBe(4_043_776);
+    // Zwei Austausche (moor + bell) lägen mit ~8,4 MB weiterhin weit unter dem
+    // 512-MB-Leitfaden-Budget — APK-Größe ist kein Kapp-Grund (Wünsche 14:10Z).
   });
 });

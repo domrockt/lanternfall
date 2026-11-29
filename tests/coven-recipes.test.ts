@@ -112,10 +112,10 @@ describe("Coven Einzel-Rezepte (K1)", () => {
 });
 
 describe("Coven Subjekt-Atlanten (K2, public/v2/bosses/coven/<name>)", () => {
-  it("existiert je Subjekt: atlas 768² (8×8 × 96px), Normal 384², gültiges Manifest", () => {
+  it("existiert je Subjekt: atlas 1024² (8×8 × 128px), Normal 512², gültiges Manifest (m11-render3d-boss-atlas-rerender: 96→128, Bedarf 13:05Z)", () => {
     for (const id of SUBJECTS) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, COVEN_DIR).pathname, "utf8"));
-      expect(m.cellPx).toBe(96);
+      expect(m.cellPx).toBe(128);
       expect(m.cols).toBe(8);
       expect(m.rows).toBe(8);
       expect(m.framesPerDir).toBe(8);
@@ -124,11 +124,11 @@ describe("Coven Subjekt-Atlanten (K2, public/v2/bosses/coven/<name>)", () => {
       expect(typeof m.job).toBe("string");
       expect(m.job.length).toBeGreaterThan(10);
       const a = pngSize(new URL(`${id}/atlas.png`, COVEN_DIR).pathname);
-      expect(a.w).toBe(8 * 96);
-      expect(a.h).toBe(8 * 96);
+      expect(a.w).toBe(8 * 128);
+      expect(a.h).toBe(8 * 128);
       const n = pngSize(new URL(`${id}/atlas_normal.png`, COVEN_DIR).pathname);
-      expect(n.w).toBe(8 * 48);
-      expect(n.h).toBe(8 * 48);
+      expect(n.w).toBe(8 * 64);
+      expect(n.h).toBe(8 * 64);
     }
   });
 
@@ -173,8 +173,8 @@ describe("composition.json (K3, Schema der Integrate-Lane)", () => {
     expect(ids).toEqual([...SUBJECTS]);
     const priestess = comp.forgeParts.find((p: { id: string }) => p.id === "coven_priesterin");
     for (const p of comp.forgeParts) {
-      expect(p.rect).toEqual([0, 0, 768, 768]);
-      expect(p.cellPx).toBe(96);
+      expect(p.rect).toEqual([0, 0, 1024, 1024]);
+      expect(p.cellPx).toBe(128);
       expect(p.cols).toBe(8);
       expect(p.rows).toBe(8);
       expect(p.heightM).toBeGreaterThan(0);
