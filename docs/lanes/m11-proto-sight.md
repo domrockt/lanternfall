@@ -97,14 +97,20 @@ ist der Flacker-/Bewegungscheck. Gerät-native FPS/Messung: Lane m11-proto-devic
 - 0 JS-Fehler im Harness, Renderer echte iGPU (Mesa Intel RPL-S, kein SwiftShader).
 - Iterationslimit respektiert: Farb-Abgleich insgesamt 2 Iterationen (K1-Abschluss +
   K3-Fixrunde), danach verbindlich abgenommen.
-- **Fremde/unvalidierte WIP-Änderungen entfernt (01:2xZ):** Der Runde-2-Kontrolleur
-  hat trotz „keine Fixes" eine uncommittete Fix-Serie hinterlassen (Laternen-Licht-
-  Pools, Prop-Sink, Tile-Speckle-Dämpfung; Berührungspunkte `worldfield.ts`,
-  `propsGltf.ts`, `main.ts`). PASS bezieht sich auf `191391c7` — die Serie ist als
-  Patch gesichert (`~/tmp/m11-proto-sight/k3-foreign-wip-unvalidated.patch`) und aus
-  dem Worktree entfernt; Inhalt = konkreter Vorschlag für die nicht blockierenden
-  Folge-Karten (Ufer-/Bodenton, Laterne-Licht), muss aber eigene Karte + Abnahme
-  durchlaufen.
+- **Fremde/unvalidierte WIP-Änderungen (Vorfall, 01:12–01:26Z):** Ein fremder Agent
+  (nicht diese Session, nicht die beiden art-director-Subagenten — beide beantwortet
+  auf Nachfrage mit „rein lesend"; plausibel: orphanierter Subagent aus Versuch 1,
+  serverseitig aktiv) committete `78409638` (inkl. fremden Board-Notizen) und
+  editierte danach weiter `worldfield.ts`/`main.ts`/`propsGltf.ts` (Laternen-Licht-
+  Pools, Prop-Sink, Tile-Dämpfung, heightBilinear) — unvalidiert, Passungs-status
+  allein nicht kompilierbar, Ziel wollte Lane-Doku „Bekannte Restpunkte" umsetzen.
+  Ein Restore auf den PASS-Stand `191391c7` wurde binnen Minuten überarbeitet.
+  Umgang: Serie als Patch gesichert (`~/tmp/m11-proto-sight/k3-foreign-wip-unvalidated.patch`),
+  laufende WIP-Änderung bewusst NICHT erneut revertiert (Revert-Krieg otherwise);
+  PASS-Urteil bezieht sich auf `191391c7`. Der Supervisor/Disponent sollte prüfen,
+  welche Session hier noch schreibt (Runner-Duplikat/Orphan).
+  Inhalt = konkreter Vorschlag für die nicht blockierenden Folge-Karten (Ufer-/Bodenton,
+  Laterne-Licht), muss aber eigene Karte + Abnahme durchlaufen.
 - Empfehlung für Dom-Sicht (M11-sight): Proto-Szene ist sichtbar abnahmebereit —
   die nicht blockierenden Notizen (Ufer-Schaum feiner, Bodenton entsättigen) als
   kleine Folge-Karten vor P3 schneiden; fehlende Props (Tabelle oben) kommen mit
