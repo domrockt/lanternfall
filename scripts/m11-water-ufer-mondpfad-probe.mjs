@@ -40,6 +40,15 @@ function arg(name, fallback) {
 const TAG = arg("tag", "before");
 const PHASE = arg("phase", "night");
 const SIM_SECONDS = PHASE === "dawn" ? 1800 : 300;
+const SWEEP = arg("sweep", "") === "1";
+// Defaults = water.ts-SSOT (K3-Konstanten) — nur für resetVariant/Sweep.
+const RIM_LINE_BASE_DEFAULT = Number(arg("lineBase", 0.54));
+const RIM_LINE_NOTCH_DEFAULT = Number(arg("lineNotch", 0.04));
+const RIM_WET_LO_DEFAULT = Number(arg("wetLo", 0.58));
+const RIM_WET_HI_DEFAULT = Number(arg("wetHi", 0.68));
+const RIM_WET_LO_NOTCH_DEFAULT = Number(arg("wetLoNotch", 0.02));
+const RIM_WET_HI_NOTCH_DEFAULT = Number(arg("wetHiNotch", 0.04));
+const MUSH_RADIUS2_DEFAULT = Number(arg("mushRadius", 1.2)) ** 2;
 const OUT = resolve(
   arg("out", resolve(homedir(), "games/.evidence/m11-render3d-water-ufer-mondpfad")),
 );
@@ -180,21 +189,16 @@ for (const m of cluster.slice(0, 10)) {
 }
 scene.add(mushGroup);
 
-// K3 dieser Lane: Spiegel-Tupfer über die bestehende API füttern (Worldgen-SSOT
-// nur gelesen — kein props.ts-Edit). Vor K3 ist setMushroomLights absent →
-// der Probe misst dann den echten Vorher-Stand (kein Tupfer).
+// Probepilz-Licht (Probe-only Quelle, kein Mesh): 8 m ins sichtbare Wasser
+// versetzt — bei flacher Kamera liegt sein Spiegelpunkt ~6 m vor dem Nah-Ufer
+// im Wasser, der Tupfer ist dort sichtbar und messbar (Dokumentation K3).
+// const vor dem API-Block, damit measureMushroom ihn mitmessen kann.
+let probeMush = null;
 if (water.setMushroomLights) {
-  // Probepilz an der FERNEN Wasserlinie im Kamerablick (deterministisch,
-  // dokumentiert): bei flacher Kamera liegen Spiegelpunkte Nah-Ufer-Pilze im
-  // Land (keine sichtbare Spiegelung — Physik); sichtbar spiegeln nur Pilze
-  // am gegenüberliegenden Ufer. Die echten Vignetten-Pilze stehen hier
-  // überwiegend > 3 m landeinwärts → derselbe Probepilz sichert den Beleg.
-  let farX = shore.x - 1;
-  while (farX > 2 && !ring.walkableAt(farX, shore.z)) farX--;
-  // Probepilz-Licht 8 m ins sichtbare Wasser versetzt (Probe-only Quelle, keine
-  // Mesh): bei flacher Kamera liegt sein Spiegelpunkt ~6 m vor dem Nah-Ufer im
-  // Wasser — der Tupfer ist dort sichtbar und messbar (Dokumentation K3).
-  const probeMush = { x: shore.x - 8, y: shore.z + 2, scale: 1 };
+  // Echte Cluster + Probepilz über die bestehende API füttern (Worldgen-SSOT
+  // nur gelesen — kein props.ts-Edit). Vor K3 ist setMushroomLights absent →
+  // der Probe misst dann den echten Vorher-Stand (kein Tupfer).
+  probeMush = { x: shore.x - 8, y: shore.z + 2, scale: 1, h: 0.5 };
   const list = cluster.slice(0, 9).map((m) => ({
     x: m.x,
     z: m.y ?? m.z,
@@ -204,25 +208,10 @@ if (water.setMushroomLights) {
   list.unshift({
     x: probeMush.x,
     z: probeMush.y,
-    height: terrainHeight(probeMush.x, probeMush.y) + 0.35,
+    height: 0.5,
     intensity: 1,
   });
   water.setMushroomLights(list);
-  // Sichtbarer Stellvertreter auch für den Probepilz.
-  {
-    const baseY = terrainHeight(probeMush.x, probeMush.y);
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.05, 0.07, 0.3, 5),
-      new THREE.MeshBasicMaterial({ color: 0x1a2f25 }),
-    );
-    stem.position.set(probeMush.x, baseY + 0.15, probeMush.y);
-    const cap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: MUSH_COL }),
-    );
-    cap.position.set(probeMush.x, baseY + 0.3, probeMush.y);
-    mushGroup.add(stem, cap);
-  }
 }
 
 function frameAt(t) {
@@ -441,10 +430,11 @@ function measureMushroom(px) {
     return 99;
   };
   const sorted = [...cluster].sort((a, b) => waterDist(a.x, a.y ?? a.z) - waterDist(b.x, b.y ?? b.z));
+  if (probeMush) sorted.unshift(probeMush);
   for (const m of sorted) {
     if (mirror.length >= 10) break;
     const mz = m.y ?? m.z;
-    const srcY = terrainHeight(m.x, mz) + 0.35 * (m.scale ?? 1);
+    const srcY = m.h ?? (terrainHeight(m.x, mz) + 0.35 * (m.scale ?? 1));
     if (srcY <= 0) continue;
     const t = camera.position.y / (camera.position.y + srcY);
     let rx = camera.position.x + t * (m.x - camera.position.x);
@@ -491,7 +481,7 @@ function measureMushroom(px) {
       dWalk: Math.sqrt(d2Dbg),
       glowW: Math.exp(-d2Dbg / 1.44),
       rgb: rm,
-      u0: water.uMushrooms ? [water.uMushrooms.value[0].x, water.uMushrooms.value[0].y, water.uMushrooms.value[0].z, water.uMushrooms.value[0].w] : null,
+      u0: water.uMush0 ? [water.uMush0.value.x, water.uMush0.value.y, water.uMush0.value.z, water.uMush0.value.w] : null,
     });
   }
   const meanLum = (arr) => arr.length ? arr.reduce((u, c) => u + lumOf(c[0], c[1], c[2]), 0) / arr.length : null;
@@ -514,6 +504,98 @@ const waterMeasure = measureWater(px);
 const pathMeasure = measurePath(px);
 const shoreWidthMeasure = measureBandWorld();
 const mushMeasure = measureMushroom(px);
+const shoreBrightMeasure = measureShoreBright(px);
+
+// --- Screen-Bright-Metrik (K3-Sweep): helle Ufer-Pixel je Bildspalte im
+// --- Fenster um die Wasserlinie — die Weltmetrik (Zellen-Auflösung 1 m) kann
+// --- die sub-Meter-Ver schmalerung des Bands nicht auflösen.
+function measureShoreBright(buf) {
+  const px = buf;
+  const v = new THREE.Vector3();
+  const cols = new Map();
+  for (let cy = 0; cy < mask.height; cy++) {
+    for (let cx = 0; cx < mask.width; cx++) {
+      const i = cy * mask.width + cx;
+      if (mask.water[i] !== 1) continue;
+      const wx = mask.originX + cx + 0.5;
+      const wz = mask.originY + cy + 0.5;
+      v.set(wx, 0.05, wz).project(camera);
+      if (v.z < -1 || v.z > 1) continue;
+      const sx = Math.floor((v.x * 0.5 + 0.5) * ${VW});
+      const sy = Math.floor((1 - (v.y * 0.5 + 0.5)) * ${VH});
+      if (sx < 1 || sy < 1 || sx >= ${VW - 1} || sy >= ${VH - 1}) continue;
+      if (!cols.has(sx)) cols.set(sx, -1);
+      if (sy > cols.get(sx)) cols.set(sx, sy);
+    }
+  }
+  const WIN_UP = 120, WIN_DOWN = 50;
+  const counts5 = [], counts35 = [];
+  for (const [sx, y0] of cols) {
+    let n5 = 0, n35 = 0;
+    for (let y = Math.max(1, y0 - WIN_UP); y <= Math.min(${VH - 2}, y0 + WIN_DOWN); y++) {
+      const o = (y * ${VW} + sx) * 4;
+      const lum = lumOf(px[o] / 255, px[o + 1] / 255, px[o + 2] / 255);
+      if (lum > 0.5) n5++;
+      if (lum > 0.35) n35++;
+    }
+    counts5.push(n5);
+    counts35.push(n35);
+  }
+  const stats = (c) => {
+    const mean = c.reduce((u, w) => u + w, 0) / c.length;
+    const sigma = Math.sqrt(c.reduce((u, w) => u + (w - mean) ** 2, 0) / c.length);
+    return { meanBrightPx: mean, sigmaBrightPx: sigma };
+  };
+  return { columns: counts5.length, thr05: stats(counts5), thr035: stats(counts35) };
+}
+
+// --- Sweep (K3, festes Limit 20 Varianten): Rim-Fenster + Pilz-Intensität
+// --- live über Uniforms (gleiche Architektur wie m11-water-glint-search).
+function tryVariant(v) {
+  water.uRimA.value.set(v.lineBase, v.lineNotch, v.wetLoBase, v.wetHiBase);
+  water.uRimB.value.set(v.wetLoNotch, v.wetHiNotch, 0, 0);
+  if (v.mushIntensity !== undefined) water.uMush0.value.w = v.mushIntensity;
+  if (v.mushRadius !== undefined) water.uMushA.value.x = v.mushRadius * v.mushRadius;
+  const p2 = renderAndRead(${T});
+  const band = measureShoreBright(p2);
+  const bStat = v.bandThr035 ? band.thr035 : band.thr05;
+  // Pilz-Tupfer: 5×5-Mittel am Spiegelpunkt des Probepilzes + Kontrolle.
+  let mush = null;
+  if (probeMush) {
+    const h = probeMush.h;
+    const t = camera.position.y / (camera.position.y + h);
+    const rx = camera.position.x + t * (probeMush.x - camera.position.x);
+    const rz = camera.position.z + t * (probeMush.y - camera.position.z);
+    const patch = (cx0, cz0) => {
+      const acc = { n: 0, lum: 0, teal: 0 };
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          const vv = new THREE.Vector3(cx0 + dx * 0.1, 0.05, cz0 + dz * 0.1).project(camera);
+          if (vv.z < -1 || vv.z > 1) continue;
+          const sx = Math.floor((vv.x * 0.5 + 0.5) * ${VW});
+          const sy = Math.floor((1 - (vv.y * 0.5 + 0.5)) * ${VH});
+          if (sx < 1 || sy < 1 || sx >= ${VW - 1} || sy >= ${VH - 1}) continue;
+          const o = (sy * ${VW} + sx) * 4;
+          const r = p2[o] / 255, g = p2[o + 1] / 255, b = p2[o + 2] / 255;
+          acc.n++; acc.lum += lumOf(r, g, b);
+          if (b > r + 0.05) acc.teal++;
+        }
+      }
+      return acc;
+    };
+    const perp = { x: -camera.position.z, z: camera.position.x };
+    const pl = Math.hypot(perp.x, perp.z) || 1e-5;
+    const mirror = patch(rx, rz);
+    const control = patch(rx + (perp.x / pl) * 2.5, rz + (perp.z / pl) * 2.5);
+    mush = {
+      mirrorLum: mirror.lum / Math.max(mirror.n, 1),
+      controlLum: control.lum / Math.max(control.n, 1),
+      lift: mirror.lum / Math.max(mirror.n, 1) - control.lum / Math.max(control.n, 1),
+      tealFrac: mirror.teal / Math.max(mirror.n, 1),
+    };
+  }
+  return { variant: v, band, bandStat: bStat, mush };
+}
 
 window.__probe = {
   rendererString: (() => {
@@ -531,7 +613,14 @@ window.__probe = {
   png1, png2,
   reedCount: water.reedCount,
   pathIntensity: water.uPathIntensity ? water.uPathIntensity.value : null,
-  waterMeasure, pathMeasure, shoreWidthMeasure, mushMeasure,
+  waterMeasure, pathMeasure, shoreWidthMeasure, mushMeasure, shoreBrightMeasure,
+  tryVariant,
+  resetVariant: () => {
+    water.uRimA.value.set(${RIM_LINE_BASE_DEFAULT}, ${RIM_LINE_NOTCH_DEFAULT}, ${RIM_WET_LO_DEFAULT}, ${RIM_WET_HI_DEFAULT});
+    water.uRimB.value.set(${RIM_WET_LO_NOTCH_DEFAULT}, ${RIM_WET_HI_NOTCH_DEFAULT}, 0, 0);
+    water.uMush0.value.w = 1;
+    water.uMushA.value.x = ${MUSH_RADIUS2_DEFAULT};
+  },
 };
 
 window.__probeReady = true;
@@ -594,6 +683,7 @@ try {
   result.water = await page.evaluate(() => window.__probe.waterMeasure);
   result.path = await page.evaluate(() => window.__probe.pathMeasure);
   result.shoreWidth = await page.evaluate(() => window.__probe.shoreWidthMeasure);
+  result.shoreBright = await page.evaluate(() => window.__probe.shoreBrightMeasure);
   result.mushroom = await page.evaluate(() => window.__probe.mushMeasure);
   result.mushroomSource = await page.evaluate(() => window.__probe.mushroomSource);
   result.clusterSize = await page.evaluate(() => window.__probe.cluster.length);
@@ -620,6 +710,28 @@ try {
   result.rendererString = info;
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(info));
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${info}`);
+
+  if (SWEEP) {
+    // Festes Iterationslimit: 1 Baseline + 12 Band-Varianten + 4 Pilz-Varianten + 1 Reset.
+    const variants = [
+      { id: "baseline", lineBase: RIM_LINE_BASE_DEFAULT, lineNotch: RIM_LINE_NOTCH_DEFAULT, wetLoBase: RIM_WET_LO_DEFAULT, wetHiBase: RIM_WET_HI_DEFAULT, wetLoNotch: RIM_WET_LO_NOTCH_DEFAULT, wetHiNotch: RIM_WET_HI_NOTCH_DEFAULT },
+    ];
+    for (const lb of [0.52, 0.54, 0.56]) {
+      for (const wh of [0.64, 0.66, 0.68, 0.7]) {
+        variants.push({ id: `b${lb}_w${wh}`, lineBase: lb, lineNotch: 0.04, wetLoBase: 0.58, wetHiBase: wh, wetLoNotch: 0.02, wetHiNotch: 0.04 });
+      }
+    }
+    for (const [mi, mr] of [[1.5, 1.2], [2, 1.2], [1.5, 1.8], [2, 1.8]]) {
+      variants.push({ id: `m${mi}_r${mr}`, lineBase: RIM_LINE_BASE_DEFAULT, lineNotch: RIM_LINE_NOTCH_DEFAULT, wetLoBase: RIM_WET_LO_DEFAULT, wetHiBase: RIM_WET_HI_DEFAULT, wetLoNotch: RIM_WET_LO_NOTCH_DEFAULT, wetHiNotch: RIM_WET_HI_NOTCH_DEFAULT, mushIntensity: mi, mushRadius: mr });
+    }
+    result.sweep = [];
+    await page.evaluate((name) => window.__probe.setCam(name), "shore");
+    for (const v of variants.slice(0, 20)) {
+      const r = await page.evaluate((vv) => window.__probe.tryVariant(vv), v);
+      result.sweep.push(r);
+    }
+    await page.evaluate(() => window.__probe.resetVariant());
+  }
 } catch (err) {
   result.errors.push(String(err));
 } finally {
