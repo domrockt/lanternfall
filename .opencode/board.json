@@ -24959,11 +24959,17 @@
       "id": 16555,
       "title": "m11-loading-warmup-repoint K1-K3: Guard-String gegen gemergten m11-loading-progress-real-Stand prüfen",
       "description": "K1: Prüfen, ob Guard in tests/loading-warmup.test.ts zum gemergten Stand passt (buildWarmupTasks(this, [onProgress-Callback]), 1-Task-pro-Frame unverändert). K2: Falls nötig minimal repointen. K3: Suite+tsc grün, Beleg nach ~/games/.evidence/m11-loading-warmup-repoint/, Lane-Doku, .lane-done. Abnahme: Befund mit Diff-Zitat, Beleg-Pfad.",
-      "column": "doing",
+      "column": "done",
       "assignee": "@lead",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T02:02:14Z",
+          "by": "build",
+          "text": "doing → done: Lane m11-loading-warmup-repoint: Guard-Repoint bereits über Merge ea8cf81c gelandet (Doku-only, K2 entfällt). tsc rc=0, loading-warmup 10/10, Suite 2981/2982 (1 Flaky sim-parity, Retry PASS). Belege ~/games/.evidence/m11-loading-warmup-repoint/. Commits cf731ca2, f88c08ad (.lane-done)."
+        }
+      ],
       "created": "2026-11-29T02:01:11Z",
-      "updated": "2026-11-29T02:01:11Z"
+      "updated": "2026-11-29T02:02:14Z"
     }
   ]
 }
