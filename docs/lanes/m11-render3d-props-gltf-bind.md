@@ -105,7 +105,11 @@ propsReady, renderer.info (Draw-Calls/Dreiecke) je Kamera.
   gebundene GLBs ≤ 1,1 m und Fallback casten bewusst nicht (Schatten-Pass-Draws zählen in
   renderer.info — WebGLShadowMap → renderBufferDirect). §7.2-Abweichung dokumentiert,
   Qualitätsstufe "hoch" (Port-Lane) kann zuschalten.
-- **Probe-Beleg ohne GLB-Route:** (nach Commit eingefügt)
+- **Probe-Beleg ohne GLB-Route** (`~/games/.evidence/m11-render3d-props-gltf-bind/k3-no-route.json`,
+  alle `/v2/props/*.glb` → 404): loaded [], failed = alle 6 Rezepte (HTTP 404), fallback =
+  ruin_fence + ruin_wall + alle gebundenen Positionen → **105 Fallback-Instanzen**,
+  glbInstances 0, **0 JS-Fehler**, propsReady meldet sauber. Feld bleibt mit Requisiten
+  belegt (v1-Lektion erfüllt).
 
 ## K4 — Test (#16977)
 
