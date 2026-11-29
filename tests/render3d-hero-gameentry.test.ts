@@ -16,9 +16,25 @@
  *    Hook aus dem aktiven Billboard (heroLayer.active). Die Vorgänger-Patches
  *    (updateMoonRim, Look-at-Hook) bleiben unangetastet (Regression-Pin).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { HeroLayer, HERO_IDS } from "../src/render3d/hero";
+// HeroBillboard baut eine Kontakt-Ellipse über makeShadowTexture (Canvas/DOM) —
+// im node-Test gepinnt auf eine leere Textur; der Billboard-Pfad selbst
+// (DataTexture, Shader-Material, Pose) bleibt echt.
+vi.mock(import("../src/render3d/sprites"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  makeShadowTexture: () => new THREE.Texture(),
+}));
+import {
+  HeroBillboard,
+  HeroLayer,
+  HERO_IDS,
+  HERO_RECIPES,
+  HERO_SHEET_DIRS,
+  HERO_SHEET_FRAMES,
+  heroSheetFromRecipe,
+  type HeroId,
+} from "../src/render3d/hero";
 
 // @ts-expect-error import.meta.glob ohne vite/client-Typen (Muster render3d-hero-bind.test.ts)
 const srcFiles = import.meta.glob("../src/render3d/{hero,main}.ts", {
@@ -67,6 +83,59 @@ describe("K1 Lade-Pfad-SSOT (Quelltext-Pins)", () => {
     // Der Patch-Pfad liegt IN loadHeroSheetFromUrl (applyHeroSourcePatch) —
     // der Layer konsumiert ihn also automatisch (Mira-Stiefel, Teil des Bindens).
     expect(heroSrc).toContain("applyHeroSourcePatch(id, url");
+  });
+});
+
+describe("K1 HeroLayer — Lade-/Wechselpfad (attach-Injektion, node kann keine Sheets laden)", () => {
+  /** Synthetisches 8×8-Sheet (Rezept-Vertrag) → echter HeroBillboard. */
+  function billboard(id: HeroId): HeroBillboard {
+    const cell = 8;
+    const data = new Uint8ClampedArray(cell * cell * HERO_SHEET_DIRS * HERO_SHEET_FRAMES * 4).fill(200);
+    const sheet = heroSheetFromRecipe(id, { ...HERO_RECIPES[id], px: cell }, {
+      w: cell * HERO_SHEET_FRAMES,
+      h: cell * HERO_SHEET_DIRS,
+      data,
+    });
+    return new HeroBillboard(sheet, new THREE.Scene());
+  }
+
+  const lantern = new THREE.Vector3();
+
+  it("erste Bindung macht sichtbar, Position = Sim-Sicht (bitgleich)", () => {
+    const scene = new THREE.Scene();
+    const layer = new HeroLayer(scene);
+    layer.attach("kael", billboard("kael"));
+    expect(layer.id).toBe("kael");
+    const view = { playerX: 5.5, playerZ: -3.25, playerDirX: 0, playerDirZ: 1, time: 0 };
+    layer.update(view, lantern);
+    const hb = layer.active!;
+    expect(hb.mesh.visible).toBe(true);
+    expect(hb.mesh.position.x).toBe(view.playerX);
+    expect(hb.mesh.position.z).toBe(view.playerZ);
+  });
+
+  it("Wechsel versteckt den BISHERIGEN Held (kein Ghost, Reviewer-Befund 1)", () => {
+    const layer = new HeroLayer(new THREE.Scene());
+    layer.attach("kael", billboard("kael"));
+    layer.attach("mira", billboard("mira"));
+    const view = { playerX: 12.5, playerZ: 30.25, playerDirX: 0, playerDirZ: 1, time: 2 };
+    layer.update(view, lantern);
+    const kael = layer.active!;
+    layer.setHero("mira");
+    expect(layer.id).toBe("mira");
+    expect(kael.mesh.visible).toBe(false);
+    expect(kael.shadow.visible).toBe(false);
+    layer.update(view, lantern);
+    const mira = layer.active!;
+    expect(mira.mesh.visible).toBe(true);
+    expect(mira.mesh.position.x).toBe(view.playerX);
+    // Der alte Held bleibt versteckt, obwohl update() läuft (Ghost-Fix).
+    expect(kael.mesh.visible).toBe(false);
+    // Zwei Registry-Einträge, nur einer sichtbar.
+    expect(layer.setHero("kael")).toBe(true);
+    expect(layer.setHero("mira")).toBe(true);
+    expect(layer.setHero("gert" as HeroId)).toBe(false);
+    expect(layer.id).toBe("mira");
   });
 });
 

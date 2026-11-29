@@ -151,9 +151,10 @@ try {
     };
   }
 
-  // Kontaktbogen (beide Held-Shots übereinander, 2× nearest) — Sicht-Beleg
+  // Kontaktbogen (KAEL- UND MIRA-Shot übereinander, 2× nearest) — Sicht-Beleg
   // für die art-director-Abnahme ("Held klar lesbar, nicht überstrahlt").
-  const sheetPngs = result.heroes.kael.shots.map((p) => readFileSync(p).toString("base64"));
+  const sheetPngs = [result.heroes.kael.shots[0], result.heroes.mira.shots[0]]
+    .map((p) => readFileSync(p).toString("base64"));
   const CONTACT_FN = `
     async (items) => {
       const imgs = [];
@@ -202,7 +203,7 @@ try {
   log(`renderer="${result.rendererString}" errors=${result.errors.length} (fremd ${result.foreignShaderErrors.length}, neu ${result.newErrors.length}) PASS=${result.pass}`);
 } finally {
   await browser.close();
-  await new Promise((r) => server.httpServer?.close(r));
+  await server.close().catch(() => { /* Server-Shutdown darf nie hängen */ });
 }
 
 if (!result.pass) {

@@ -500,11 +500,7 @@ export class HeroLayer {
       for (const id of ids) {
         try {
           const sheet = await loadHeroSheetFromUrl(id, FIGURE_SHEET_SOURCES[id].albedoUrl);
-          const bb = new HeroBillboard(sheet, scene);
-          bb.mesh.visible = false; // erst ab der ersten Bindung (update)
-          bb.shadow.visible = false;
-          this.heroes.set(id, bb);
-          if (this.activeId === null) this.activeId = id;
+          this.attach(id, new HeroBillboard(sheet, scene));
           loaded.push(id);
         } catch (e) {
           failed.push(`${id}: ${(e as Error).message}`);
@@ -533,11 +529,31 @@ export class HeroLayer {
   }
 
   /** Aktiven Held wechseln (Probe-API). Unbekannt/ungenaden → false, kein
-   *  Zustandswechsel (kein stiller Fallback auf ein anderes Rezept). */
+   *  Zustandswechsel (kein stiller Fallback auf ein anderes Rezept). Der
+   *  BISHERIGE Billboard wird versteckt — Reviewer-Befund (Lane-Doku):
+   *  sonst blieb der alte Held als Ghost an seiner letzten Position stehen. */
   setHero(id: HeroId): boolean {
     if (!this.heroes.has(id)) return false;
-    this.activeId = id;
+    if (this.activeId !== id) {
+      const prev = this.active;
+      if (prev) {
+        prev.mesh.visible = false;
+        prev.shadow.visible = false;
+      }
+      this.activeId = id;
+    }
     return true;
+  }
+
+  /** Test-/Injektions-Hook: registriert einen bereits gebauten Billboard
+   *  (node-Tests können keine Sheets laden — createImageBitmap fehlt). Gleicher
+   *  Vertrag wie der Lade-Pfad: unsichtbar bis zur ersten Bindung, erster
+   *  registrierter Held wird aktiv. */
+  attach(id: HeroId, bb: HeroBillboard): void {
+    bb.mesh.visible = false;
+    bb.shadow.visible = false;
+    this.heroes.set(id, bb);
+    if (this.activeId === null) this.activeId = id;
   }
 
   /** Je Frame: aktiven Helden aus der Sim-Sicht binden (No-Op ohne Held). */
