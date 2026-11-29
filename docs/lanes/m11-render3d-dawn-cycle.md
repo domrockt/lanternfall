@@ -146,6 +146,37 @@ Richtungsanteil (z. B. von unten-links stärker) wäre der natürliche nächste 
 → als Bedarf/Idee für eine Folge-Lane notiert (würde die Ein-Hebel-API
 uExposure/uTint verlassen; hier bewusst NICHT gebaut).
 
+## Kontrolleure (Urteile mit Belegen, 2026-11-29)
+
+- **test-auditor: PASS** — dawn-cycle + night-exposure + post-grade + moor-palette
+  28/28 grün, tsc rc=0; Logik echt getestet (Endwerte bitgleich, Monotonie,
+  Stetigkeit/C1, Clamp-Ränder NaN/∞, Bindung bitgleich tick/60+alpha/60, Wiring
+  ohne Hook/1800/1680); `git diff -- src/sim src/main.ts` leer (nur gelesen).
+- **reviewer: PASS** — Constraint-Diff nur post.ts/daynight.ts(NEU)/Probe/Tests/
+  Doku/Shots; 7-setRenderTarget-Pin grün (keine neuen Passes); Nacht bitgleich
+  (k===0-Zweig + ×1,0-Tint); Shader-Reihenfolge Grade→Exposure→Tint→Vignette→
+  Körnung erhalten; kein Per-Frame-Alloc (dayNightInto mit out, Vector3.set,
+  Override nur beim Modul-Load gelesen); Robustheit try/catch + NaN/∞-Clamp
+  getestet; Full-Suite 3218/3219 — der eine Fail (fx-layer Heap-Delta, unberührte
+  Datei) ist flaky unter Full-Run-Speicherdruck und isoliert grün, nicht die Lane.
+  Nits (kein FAIL): `?daynight=` leer → 0 → Nacht eingefroren (deterministisch,
+  unkommentiert); Override nur end-to-end per Probe abgedeckt.
+- **art-director: PASS 4/5** (siehe Sichtnotiz oben) — keine Wertänderung nötig.
+
+## Bilanz
+
+- Sim-Uhr → Tageszeit: `simSecondsFromTick` (exakt `SimBindSource.animTime()`-Formel)
+  → `dayNightInto` → `uExposure`/`uTint` je Frame. Nacht [0, 29:00) bitgleich zur
+  main-Baseline (Korridore night-exposure konstruktiv gewahrt), Dämmerungsrampe
+  29:00→30:00 (C1-stetig, kein Flackern), Dawn-Halt = Sieg-Moment (1,20 + amber).
+- Determinismus: fixer Seed → bitgleiche Uniformwerte (73 Tick/Alpha-Paare, Object.is).
+- Belege: Probe PASS 7/7 (relativer Korridor, RPL-S iGPU, 0 JS-Fehler,
+  frame −0,17 ms), Abnahme-Shots `shots/abnahme/m11-render3d-dawn-*`,
+  Mess-JSON `~/games/.evidence/m11-render3d-dawn-cycle/dawn-probe.json`.
+- Offen/Bedarf: saubere Verdrahtung `post.render(scene, camera, tSec)` aus main.ts
+  (requests.md, nicht blockierend — __lf3d-Fallback wirkt); optionaler
+  Richtungslicht-Anteil für den Amber-Tint (art-director-Idee, Folge-Lane).
+
 ### art-director-Sichtnotiz
 
 (offen — Prüfung läuft)

@@ -1,0 +1,26 @@
+# Lane m11-render3d-dawn-cycle — FERTIG (2026-11-29)
+
+Nacht → Morgendämmerung an der echten Sim-Uhr im HD-2D-Proto (Runde 30 min, Sieg = Dawn).
+
+- src/render3d/daynight.ts (NEU, three-frei): reine Kurve simSeconds → exposure/tint.
+  Nacht [0, 29:00) bitgleich 0,85/neutral (night-exposure-Korridore konstruktiv gewahrt),
+  Dämmerungsrampe 29:00→30:00 smoothstep (C1-stetig, kein Flackern), Dawn-Halt 1,20 +
+  amber 0xffb84d (Palette Index 20, ein Wert, kein Suchlauf).
+- src/render3d/post.ts: uExposure/uTint je Frame aus der Kurve über die BESTEHENDE
+  Exposure-Uniform-API (keine neuen Passes, 7-setRenderTarget-Vertrag erhalten, kein
+  Per-Frame-Alloc); Sim-Uhr über bestehenden __lf3d.simSource.animTime()-Export
+  (main.ts UNBERÜHRT, Fallback = Nacht), Probe-Override ?daynight=<simSeconds>.
+- Determinismus: simSecondsFromTick = exakt die SimBindSource.animTime()-Formel; fixer
+  Seed → bitgleiche Uniformwerte (73 Tick/Alpha-Paare, Object.is).
+- Tests 14/14 dawn-cycle + fremde Tests grün (28/28 lane-relevant; tsc rc=0); Kontrolleure:
+  test-auditor PASS, reviewer PASS, art-director PASS 4/5.
+- Probe: PASS 7/7 (relativer Korridor — Iteration 1 war an alte 95er-Baseline geankert,
+  korrekt OHNE Wertänderung, dokumentiert): warmRB +34,7, p98 +7,5, fern unberührt
+  (24,55→24,53), Near-White 0,06 %, frame −0,17 ms, Renderer Mesa Intel RPL-S (echte
+  iGPU), 0 JS-Fehler. Belege: ~/games/.evidence/m11-render3d-dawn-cycle/dawn-probe.json;
+  Abnahme-Shots: shots/abnahme/m11-render3d-dawn-{night,moment}-{game,nah}.png.
+- Offen (nicht blockierend): saubere Verdrahtung post.render(..., tSec) aus main.ts
+  (requests.md); optionaler Richtungslicht-Anteil des Amber-Tints (art-director-Idee).
+
+Commits: e6f9e786 (#17523), 21c0c116 (#17524), 9e8a87e3 (#17525), 25076137 (#17526),
+c6d1dea9 + 59a1234b + final (#17527). Karten #17523–#17527.

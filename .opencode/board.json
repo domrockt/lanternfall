@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17488,
+  "next": 17528,
   "cards": [
     {
       "id": 1,
@@ -27149,6 +27149,106 @@
       "notes": [],
       "created": "2026-11-29T04:53:06Z",
       "updated": "2026-11-29T04:53:06Z"
+    },
+    {
+      "id": 17523,
+      "title": "m11-render3d-dawn-cycle K1: Befund Sim-Uhr-Exposition",
+      "description": "Befund: Was exponiert SimView/SimBindSource für die Sim-Uhr (Sekunden, Phase, dawn-Flag)? Prüfung src/sim/view.ts + src/sim/clock.ts-Exporte (SIM_TICK_HZ/STEP) + bestehende Exposure-API in src/render3d/post.ts (uExposure, NIGHT_EXPOSURE 0.85, Luminanz-Gate 0.28/0.33). KEIN Zugriff auf src/sim/** oder main.ts (nur lesen). Abnahmekriterium: Befund mit Datei/Zeilen-Belegen in docs/lanes/m11-render3d-dawn-cycle.md + Commit.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T05:00:56Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Lektüre src/sim/view.ts, src/sim/clock.ts, src/render3d/simSource.ts, mockSim.ts, post.ts, main.ts (nur-lesend)."
+        },
+        {
+          "at": "2026-11-29T05:02:28Z",
+          "by": "build",
+          "text": "doing → review: K1 Commit e6f9e786: Befund in docs/lanes/m11-render3d-dawn-cycle.md (Tabelle mit Quellen/Zeilen-Belegen), 4 Entscheidungen + Bedarfsmeldung main.ts in requests.md. Nur-lesend, keine fremden Dateien angefasst."
+        }
+      ],
+      "created": "2026-11-29T05:00:10Z",
+      "updated": "2026-11-29T05:02:28Z"
+    },
+    {
+      "id": 17524,
+      "title": "m11-render3d-dawn-cycle K2: daynight.ts Tageszeit-Kurve",
+      "description": "src/render3d/daynight.ts (NEU, three-frei): reine Funktion simSeconds -> Exposition/Leuchtfarbe (Nacht 0.85 -> Dawn warm/hell), Korridore aus night-exposure gewahrt (Nacht bitgleich 0.85). Abnahmekriterium: gezielte Tests grün (Endwerte, Stetigkeit), npx tsc --noEmit rc=0.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T05:04:28Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: src/render3d/daynight.ts (NEU, three-frei) + Kurventests."
+        },
+        {
+          "at": "2026-11-29T05:06:21Z",
+          "by": "build",
+          "text": "doing → review: K2 Commit 21c0c116: daynight.ts rein/three-frei, 8/8 Kurventests grün, tsc rc=0."
+        }
+      ],
+      "created": "2026-11-29T05:00:10Z",
+      "updated": "2026-11-29T05:06:21Z"
+    },
+    {
+      "id": 17525,
+      "title": "m11-render3d-dawn-cycle K3: post.ts-Anbindung über Exposure-Uniform",
+      "description": "post.ts setzt uExposure je Frame aus der daynight-Kurve (Sim-Uhr via bestehendem __lf3d.simSource.animTime()-Export, Probe-Override ?daynight=<simSeconds>); warme Leuchtfarbe über uTint im selben Composite-Pfad — keine neuen Passes, keine Pipeline-Umbauten, Nacht-Pfad bitgleich zur main-Baseline. Abnahmekriterium: tsc rc=0, vitest grün, npm run build rc=0.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T05:06:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: post.ts setzt uExposure/uTint je Frame aus der daynight-Kurve (Sim-Uhr über bestehenden __lf3d.simSource.animTime()-Export, Probe-Override ?daynight=)."
+        },
+        {
+          "at": "2026-11-29T05:08:11Z",
+          "by": "build",
+          "text": "doing → review: K3 Commit 9e8a87e3: post.ts-Wiring über bestehende uExposure-API + uTint (nachts bit-exakt neutral), 7-setRenderTarget-Vertrag erhalten, fremde Tests (night-exposure/post-grade) weiter grün."
+        }
+      ],
+      "created": "2026-11-29T05:00:10Z",
+      "updated": "2026-11-29T05:08:11Z"
+    },
+    {
+      "id": 17526,
+      "title": "m11-render3d-dawn-cycle K4: Determinismus + Stetigkeit",
+      "description": "Tests: Kurve monoton/stetig am Phasen-Übergang (kein Flackern: glatte C1-Kurve, Ableitung 0 an den Phasenrändern), Endwerte erreicht, Sim-Uhr-Bindung bitgleich (fixer Seed: tick/60 -> gleiche Uniformwerte). Abnahmekriterium: tests/render3d-dawn-cycle.test.ts grün.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T05:08:11Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Sim-Uhr-Bindung bitgleich + Post-Wiring-Tests in tests/render3d-dawn-cycle.test.ts."
+        },
+        {
+          "at": "2026-11-29T05:09:23Z",
+          "by": "build",
+          "text": "doing → review: K4 Commit 25076137: Bindung bitgleich (73 Tick/Alpha-Paare), Post-Wiring-Tests (Hook 1800/1680/fehlt), 17/17 grün."
+        }
+      ],
+      "created": "2026-11-29T05:00:10Z",
+      "updated": "2026-11-29T05:09:23Z"
+    },
+    {
+      "id": 17527,
+      "title": "m11-render3d-dawn-cycle K5: Probe + Belege + Lane-Doku",
+      "description": "scripts/m11-render3d-dawn-probe.mjs (Muster night-probe): Screenshots Minute 28 Nacht (simSeconds 1680) vs Dawn-Moment (1800) -> shots/abnahme/m11-render3d-dawn-* + ~/games/.evidence/m11-render3d-dawn-cycle/; art-director-Sichtnotiz (Ziel >= 4/5) in docs/lanes/m11-render3d-dawn-cycle.md; .lane-done. Abnahmekriterium: Probe-JSON PASS, Belege vorhanden, Board-Karten geschlossen.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T05:09:23Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: Probe-Skript (Muster night-probe), Bedingungen ?daynight=1680 (Minute 28, Nacht) vs 1800 (Dawn-Moment), Belege + art-director-Sichtnotiz + .lane-done."
+        }
+      ],
+      "created": "2026-11-29T05:00:10Z",
+      "updated": "2026-11-29T05:09:23Z"
     }
   ]
 }
