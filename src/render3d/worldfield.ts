@@ -201,6 +201,11 @@ void main() {
 }
 `;
 
+// Lane m11-render3d-moor-nahband: marsh-Anteil (PAL 30) im Nahband-Tonziel —
+// 0 im Nahkern (Tonziel = dunkle Moor-Töne PAL 28/29), dieser Wert am Bandende
+// (dort geht der Gesamtbeitrag ohnehin gegen 0). 1:1 in TERRAIN_FRAG injiziert.
+export const MOOR_MARSH_BAND = 0.35;
+
 const TERRAIN_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
@@ -234,30 +239,32 @@ void main() {
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
   albedo *= 1.0 - wet;
   // K2 Moor-Ton (Lane m11-render3d-moor-palette): Splat-Mischung im Nahbereich
-  // in die gedämpfte Moor-Palette (PAL 28/29/30) heben — luminanzehaltend
-  // (Formel wie moorToneLumaPreserve in TS), die Helligkeit bleibt post.ts.
-  // Gewicht fällt ab uMoorNear auf 0 bei uMoorFar → Fern-Pfad unangetastet.
+  // in die gedämpfte Moor-Palette (PAL 28/29/30) heben. Gewicht fällt ab
+  // uMoorNear auf 0 bei uMoorFar → Fern-Pfad unangetastet (moorW = 0).
   float moorDist = length(vWorld - uCamPos);
   float moorW = 1.0 - smoothstep(uMoorNear, uMoorFar, moorDist);
   if (moorW > 0.001) {
     float patchT = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
-    vec3 moorTarget = mix(mix(uMoorNight, uMoorDark, patchT), uMoorMarsh, 0.35);
+    // Lane m11-render3d-moor-nahband: Nahband-TONZIEL = die dunklen Moor-Töne
+    // (PAL 28 mossNight / 29 mossDark, Patch-Varianz über patchT). Der helle
+    // marsh-Ton (PAL 30) ist nur noch Bandrand-Tint (Anteil ⇥ 0 im Nahkern,
+    // MOOR_MARSH_BAND am Bandende — dort geht der Beitrag ohnehin gegen 0),
+    // damit das Tonziel luminanznachtbleibt. Konstante aus TS gespiegelt.
+    vec3 moorTarget = mix(mix(uMoorNight, uMoorDark, patchT), uMoorMarsh, ${MOOR_MARSH_BAND} * (1.0 - moorW));
     float lumaSrc = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
     float lumaTgt = max(dot(moorTarget, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-    // Lane m11-render3d-scene-abnahme (Korrektur art-director-Neuabnahme R1, FAIL
-    // „Tageswiese im Game-Entry", 2026-11-29): das luminanzehaltende Heben
-    // (moorTarget * lumaSrc/lumaTgt) ließ das Nahband auf Quell-Grün-Luminanz —
-    // die Game-Kamera (14 m) liest es als Tagwiese. Die Luminanz wird im
-    // Nahband jetzt anteilig AUF die dunkle Moor-Ziel-Luminanz komprimiert.
-    // Wert-Historie (kein Suchlauf, jede Stufe verbindlich): 0,55 → gameentry
-    // lumaMean 71,26 (R1-Baseline 80,07/80,10); 0,75 → 68,49 — zu wenig, denn
-    // die Chroma-Mischung unten trug VEC3(lumaSrc) als Basis und hielt damit
-    // die Quell-Luminanz fest (Mechanismus-Fix, verbindlich): Basis ist jetzt
-    // die KOMPRIMIERTE Luminanz lumaOut = lumaTgt*lumaK, so hat das Ergebnis
-    // exakt die Moor-Ziel-Luminanz der Kompression (art-director-Korridor
-    // 40–50). Fern-Pfad unberührt: moorW fällt auf 0 bei uMoorFar (overview
-    // > 100 m).
-    float lumaK = mix(lumaSrc / lumaTgt, 1.0, 0.75);
+    // Luminanz-Kompression im Nahband (Wert-Historie, jede Stufe verbindlich,
+    // kein Suchlauf): luminanzehaltend → art-director FAIL „Tageswiese“;
+    // 0,55 → gameentry 71,26; 0,75 + Mechanismus-Fix (Chroma-Basis = komprimierte
+    // Luminanz lumaOut) → 63,65 (scene-abnahme 89d0c6ce) — VISUELL weiterhin
+    // Wiese (Beleg nahband-before-game.png): 25 % Quell-Luminanz des hellen
+    // Gras-Albedos + marsh-Anhebung des Tonziels reichen für den Tag-Eindruck.
+    // Diese Lane (m11-render3d-moor-nahband): Kompressionsgewicht = moorW —
+    // im Nahkern VOLLE Kompression auf die Tonziel-Luminanz (lumaOut = lumaTgt),
+    // weich auslaufend zum Bandrand; Chroma-Basis bleibt die komprimierte
+    // Luminanz, Farbton bleibt Moor. Fern-Pfad unberührt: moorW = 0 bei
+    // uMoorFar (overview > 100 m, bitgleich — Assertion im Guard-Test).
+    float lumaK = mix(lumaSrc / lumaTgt, 1.0, moorW);
     vec3 moorToned = clamp(moorTarget * lumaK, 0.0, 1.0);
     float lumaOut = lumaTgt * lumaK;
     albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * 0.65, 0.0, 1.0), moorW);
@@ -393,6 +400,70 @@ export function moorToneLumaPreserve(
     Math.min(1, Math.max(0, ls + (toned[1] - ls) * MOOR_CHROMA_KEEP)),
     Math.min(1, Math.max(0, ls + (toned[2] - ls) * MOOR_CHROMA_KEEP)),
   ];
+}
+
+// ---------- Luminanz-Kompression im Nahband (Lane m11-render3d-moor-nahband) ----
+//
+// Bedarf: art-director-Neuabnahme der scene-abnahme FAIL R1 (2026-11-29T07:2xZ,
+// requests.md): der Game-Entry-Shot liest auch nach der 0,75-Stufe (89d0c6ce,
+// gameentry 63,65) VISUELL als Tageswiese — das Nahband trug noch 25 % der
+// Quell-Luminanz des hellen Gras-Albedos, und der marsh-Anteil (PAL 30) im
+// Tonziel hob die Ziel-Luminanz. Hebel NUR in diesem Nahband: volle,
+// moorW-gewichtete Kompression auf die dunkle Moor-Ziel-Luminanz, Farbton
+// bleibt Moor (PAL 28/29 + marsh als Bandrand-Tint). Fern-Pfad (overview,
+// > 100 m) byte-identisch: bei moorW = 0 wird der Block übersprungen.
+
+/**
+ * marsh-Anteil (PAL 30) im Nahband-Tonziel — Deklaration über TERRAIN_FRAG
+ * (Template-Injektion, siehe dort). Im Nahkern 0 → Tonziel = dunkle Moor-Töne.
+ */
+const clamp01c = (x: number) => Math.min(1, Math.max(0, x));
+
+/** 1:1-Mischer (GLSL mix für Tripel). */
+function mix3(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  t: number,
+): [number, number, number] {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/**
+ * 1:1-Spiegel des Moor-Nahband-Blocks in TERRAIN_FRAG (K2):
+ *  - Tonziel: mix(mix(mossNight, mossDark, patchT), marsh, MOOR_MARSH_BAND*(1-moorW))
+ *  - Luminanz-Kompression: lumaK = mix(lumaSrc/lumaTgt, 1, moorW) → im Nahkern
+ *    (moorW = 1) exakt die Tonziel-Luminanz, weich auslaufend zum Bandrand
+ *  - Chroma-Basis = komprimierte Luminanz lumaOut (Mechanismus 89d0c6ce),
+ *    Chroma-Anteil MOOR_CHROMA_KEEP
+ *  - äußere Mischung in die Quelle mit moorW
+ * Bei moorW = 0 ist das Ergebnis die unveränderte Quelle (Fern-Pfad bitgleich).
+ */
+export function moorToneNearCompress(
+  src: readonly [number, number, number],
+  patchT: number,
+  moorW: number,
+): [number, number, number] {
+  if (moorW <= 0.001) return [src[0], src[1], src[2]];
+  const target = mix3(
+    mix3(MOOR_TONE.mossNight, MOOR_TONE.mossDark, patchT),
+    MOOR_TONE.marsh,
+    MOOR_MARSH_BAND * (1 - moorW),
+  );
+  const lumaSrc = luma709(src);
+  const lumaTgt = Math.max(luma709(target), 1e-4);
+  const lumaK = lumaSrc / lumaTgt + (1 - lumaSrc / lumaTgt) * moorW;
+  const moorToned: [number, number, number] = [
+    clamp01c(target[0] * lumaK),
+    clamp01c(target[1] * lumaK),
+    clamp01c(target[2] * lumaK),
+  ];
+  const lumaOut = lumaTgt * lumaK;
+  const toned: [number, number, number] = [
+    clamp01c(lumaOut + (moorToned[0] - lumaOut) * MOOR_CHROMA_KEEP),
+    clamp01c(lumaOut + (moorToned[1] - lumaOut) * MOOR_CHROMA_KEEP),
+    clamp01c(lumaOut + (moorToned[2] - lumaOut) * MOOR_CHROMA_KEEP),
+  ];
+  return mix3([src[0], src[1], src[2]], toned, moorW);
 }
 
 // ---------- Nah-Nacht-Fog (Lane m11-render3d-nah-fog) --------------------------
