@@ -1,6 +1,6 @@
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bossCatchupSpeed } from "../src/logic/bosses";
 import { bossSpeedFor, stepBossDirector, stepPendingTimers } from "../src/sim/systems-boss";
 
@@ -86,4 +86,108 @@ describe("sim-boss-chest-bind: Adapter-Delegation vertragstreu (K2)", () => {
   });
 });
 
-// ── K3-Verträge (Truhe + XP-Gems) folgen mit Karte #16353 ────────────────────
+// ── K3: Bindung Truhe + XP-Gems ──────────────────────────────────────────────
+
+const chestSrc = readFileSync("src/systems/ChestSystem.ts", "utf8");
+const pickupSrc = readFileSync("src/systems/PickupSystem.ts", "utf8");
+
+// PickupSystem importiert Phaser + Atlas; fuer die Vertrags-Tests genuegen Stubs
+// (wie tests/pickup-gems.test.ts).
+vi.mock("phaser", () => ({
+  default: { BlendModes: { NORMAL: 0, ADD: 1 } },
+}));
+vi.mock("../src/gfx/atlas", () => ({
+  makeImage: () => {
+    const img: Record<string, unknown> = {};
+    for (const m of [
+      "setDepth", "setBlendMode", "setScale", "setAlpha", "setTint",
+      "setRotation", "setVisible", "setActive", "setPosition", "setTexture",
+      "setFrame", "destroy",
+    ]) img[m] = () => img;
+    return img;
+  },
+  applyTexture: () => {},
+}));
+
+import { MAX_VISIBLE_GEMS as SIM_MAX_VISIBLE_GEMS, magnetRadiusFor, mergeGemValues as simMergeGemValues } from "../src/sim/systems-chest";
+import { PickupSystem, mergeGemValues, MAGNET_RADIUS_FACTOR, MAX_VISIBLE_GEMS } from "../src/systems/PickupSystem";
+
+describe("sim-boss-chest-bind: Bindung Truhe + XP-Gems (K3)", () => {
+  it("ChestSystem.spawn ruft spawnBossChest (fair + recordSpawn in der Sim)", () => {
+    expect(chestSrc).toContain('from "../sim/systems-chest"');
+    expect(chestSrc).toContain("spawnBossChest(this.director");
+    // v1-Inline-Reste weg (keine Doppel-Implementierung):
+    expect(chestSrc).not.toContain("fairChestSpawn(x, y,");
+    expect(chestSrc).not.toContain("this.director.recordSpawn(");
+  });
+
+  it("ChestSystem.updateOpenings ruft stepChestOpenings + chestGlowPhase", () => {
+    expect(chestSrc).toContain("stepChestOpenings(this.openings");
+    expect(chestSrc).toContain("chestGlowPhase(o.ageMs)");
+    // Inline-Übergänge (Alter/Deckel/Burst/TTL) sind in der Sim:
+    expect(chestSrc).not.toContain("o.ageMs += dtMs");
+    expect(chestSrc).not.toContain("o.ageMs >= CHEST_PHASE_LID_MS");
+  });
+
+  it("PickupSystem ist Adapter: GemDirectorSoA ist die Sim-SSOT", () => {
+    expect(pickupSrc).toContain("readonly director = new GemDirectorSoA()");
+    expect(pickupSrc).toContain("this.director.drop(");
+    expect(pickupSrc).toContain("this.director.applyCap(");
+    expect(pickupSrc).toContain("this.director.step(");
+    // v1-Inline-Kinematik/-Buchhaltung weg:
+    expect(pickupSrc).not.toContain("Math.pow(0.96");
+    expect(pickupSrc).not.toContain("magnetRadius / 0.4");
+    expect(pickupSrc).not.toContain("private pendingXp");
+  });
+
+  it("Konstanten-Pins: kein Wert-Duplikat gegen die Sim-SSOT", () => {
+    expect(MAX_VISIBLE_GEMS).toBe(SIM_MAX_VISIBLE_GEMS);
+    expect(MAGNET_RADIUS_FACTOR).toBe(2.2);
+  });
+
+  it("Delegation vertragstreu: statische Helfer === Sim-Funktionen", () => {
+    expect(PickupSystem.magnetRadiusFor(40, 0)).toBe(magnetRadiusFor(40, 0));
+    expect(PickupSystem.magnetRadiusFor(40, 120)).toBe(magnetRadiusFor(40, 120));
+    expect(PickupSystem.rollSize({ next: () => 0.99 })).toBe("large");
+    expect(PickupSystem.rollSize({ next: () => 0.0 })).toBe("small");
+    for (const [a, b] of [[2, 2], [6, 6], [2, 18], [18, 18]] as [number, number][]) {
+      expect(mergeGemValues(a, b)).toEqual(simMergeGemValues(a, b));
+    }
+  });
+
+  it("Adapter-Spiegel: ps.gems traegt exakt die Felder der Sim-Liste", () => {
+    const ps = new PickupSystem({} as never);
+    const rng = { next: () => 0.5 };
+    for (let i = 0; i < 26; i++) ps.drop(i * 3, i * 2, i % 3 === 0 ? "medium" : "small", rng);
+    expect(ps.director.count).toBe(26);
+    expect(ps.gems.length).toBe(26);
+    expect(ps.stats.added).toBe(26);
+    for (let i = 0; i < 26; i++) {
+      const s = ps.director.gems[i];
+      const g = ps.gems[i];
+      expect([g.size, g.value, g.x, g.y, g.active]).toEqual([s.size, s.value, s.x, s.y, s.active]);
+    }
+    expect(ps.totalXp).toBe(ps.director.totalXp);
+    expect(ps.cap).toBe(ps.director.maxGems);
+  });
+
+  it("Cap-Merge + pendingXp-Flush laufen ueber die Sim (Reihenfolge wie v1)", () => {
+    const ps = new PickupSystem({} as never);
+    ps.setCap(24);
+    for (let i = 0; i < 24; i++) ps.drop(i, i, "small", { next: () => 0.5 });
+    const before = ps.totalXp;
+    for (let i = 0; i < 10; i++) ps.drop(500 + i, 500, "small", { next: () => 0.5 });
+    expect(ps.count).toBeLessThanOrEqual(24);
+    expect(ps.stats.rejected).toBe(0);
+    expect(ps.stats.mergedGems).toBeGreaterThan(0);
+    // XP-Erhaltung: Feld + pendingXp, noch nichts an den Spieler verbraucht.
+    expect(ps.totalXp + ps.stats.grantedXp).toBe(before + 10 * 2);
+    // Merge-Überlauf erzeugt Rest-XP (small+small=4 -> small(2) + credited 2 je
+    // Merge; v1 flushed den GESAMTEN pendingXp-Stau in EINEM onCollect).
+    const calls: [number, string][] = [];
+    ps.update(1 / 60, -1000, -1000, 0, (v, s) => calls.push([v, s]));
+    expect(calls[0]).toEqual([20, "small"]);
+    // Sammlungen: Spieler weit weg -> keine weiteren Collects, kein XP-Verlust.
+    expect(ps.stats.spawnedXp).toBe(ps.stats.grantedXp + ps.totalXp);
+  });
+});
