@@ -89,11 +89,14 @@ const SPLIT_WARM_STRENGTH = 0.5; // 0..1 — Tiefe der Wärmeverchiebung in Lich
 // frost und dürfte nicht mit angehoben werden (×1.2 Chroma → Abstand 0.089
 // zum Plan-Ton). Untere Kante 0.42 schützt ember, obere Kante 0.72 hält
 // Highlights/Near-White-Cap unberührt und lässt phoenix (0.634) ausklingen.
-// Stärke 0.45 (rechnerisch aus dem Vorher-JSON hergeleitet, kein Werteloop):
-// eternal_winter-Abstand 0.023 → ~0.015, frost/soul_beacon ≤ 0.006, phoenix
-// bleibt ≤ 0.04, ember unverändert. LUMA-erhaltend (Rotation um die
-// Luma-Achse) → lumaMean(game)-Tor (≤ 110) und Michelson unberührt.
-// Werte EINMAL hergeleitet und festgelegt; Probe vor/nach als Beleg.
+// Stärke 0.45 (aus dem Vorher-JSON rechnerisch hergeleitet, kein Werteloop).
+// PROGNOSE zur Implementierungszeit; GEMESSEN nach dem Fix (K3, Doku
+// m11-render3d-glow-tonung.md): ew-Abstand 0.0232 → 0.0009 (exakt Plan-Chroma),
+// frost 0.0051 → 0.0252, soul_beacon 0.0113 → 0.0130 — alle ≤ 0.05 Gate; die
+// Kern-Top-25 %-Selektion verschiebt sich durch die Band-Anhebung, weshalb die
+// Kern-Metrik (frost/sb/ember) von der reinen Pixel-chroma-Prognose abweicht.
+// LUMA-erhaltend (Rotation um die Luma-Achse) → lumaMean(game)-Tor
+// (≤ 110) und Michelson unberührt. Probe vor/nach als Beleg.
 export const GLOW_CHROMA_RESTORE = 0.45;
 export const GLOW_CHROMA_BAND = { lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 } as const;
 

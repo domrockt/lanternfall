@@ -450,7 +450,7 @@ try {
     result.glbJobs[name] = dir ?? "FEHLT";
     if (!dir) return route.fulfill({ status: 404, body: "unbekannt" });
     const p = join(FORGE, dir, `${name}.glb`);
-    if (!existsSync(p)) return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
+    if (!existsSync(p)) return route.fulfill({ status: 404, body: "fehlt" });
     return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
   });
 

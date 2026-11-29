@@ -77,16 +77,19 @@ bereits den Plan-Ton (Abstand 0.089).
 
 **Form:** Chroma-Erhalt als BAND um die Kern-Luma der dim-additiven Glows (nicht monotone Schwelle):
 Anhebung des Chroma (um die Luma-Achse, luma-erhaltend) in `smoothstep(0.42, 0.50, luma) ·
-(1 − smoothstep(0.55, 0.72, luma))`, Stärke `GLOW_CHROMA_RESTORE = 0.5`. Begründung aus dem
+(1 − smoothstep(0.55, 0.72, luma))`, Stärke `GLOW_CHROMA_RESTORE = 0.45`. Begründung aus dem
 Vorher-JSON: untere Kante 0.42 schützt ember (Kern 0.399/p90 0.426 → Faktor ≤ 1.02), obere Kante
-0.72 schützt Highlights/Near-White-Cap und lässt phoenix (0.634) ausklingen; 0.5 Stärke hebt
-eternal_winter von Abstand 0.023 auf ~0.010 und hält alle 5 Signaturen in Plan-Nähe (rechnerisch
-verifiziert vor der Implementierung, kein Werteloop). Luma-erhaltend → lumaMean(game)-Tor
+0.72 schützt Highlights/Near-White-Cap und lässt phoenix (0.634) ausklingen; 0.45 Stärke (aus dem
+Vorher-JSON rechnerisch hergeleitet, kein Werteloop). Luma-erhaltend → lumaMean(game)-Tor
 (b ≤ 110) unberührt; Einfach-Encode, Grade-, Split-, Exposure-Ketten und deren Test-Pins bleiben
 unangetastet (Einfügung zwischen Encode und Grade). TS-Spiegel als Pure-Funktion für den
 gepinnten Test (Muster FX_GLOW_CHROMA TS-Spiegel).
 
-*(Nach der Messung: Ergebnis + Zahlen hier ergänzen.)*
+GEMESSEN (K3, glow-tonung-probe-nachher.json): eternal_winter-Abstand 0.0232 → 0.0009 (exakt
+Plan-Chroma), frost 0.0051 → 0.0252, soul_beacon 0.0113 → 0.0130 — alle ≤ 0.05 Gate. Die
+Vorher-Prognose (ew ~0.015, frost/sb ≤ 0.006, ember unverändert) traf die Richtung, aber nicht die
+absolute Größenordnung: die Kern-Top-25 %-SELEKTION verschiebt sich durch die Band-Anhebung
+(in-band Falloff-Ringe gewinnen Diff-Gewicht) — Details + ember-Bewertung in K3.
 
 ## K3 — Nachher-Beleg (#21846)
 
