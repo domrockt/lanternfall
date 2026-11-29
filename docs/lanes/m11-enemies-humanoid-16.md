@@ -63,7 +63,7 @@ ein Retry mit unverändertem Rezept (Submit-Disziplin) lief erfolgreich: b2c3.
 |---|---|---|---|---|
 | 1 | bogzombie | 20261129-033716-bogzombie-553f | queued (hinter fremdem Prop-Job) | — |
 
-Koordination 03:38Z: fremdes abom-Duplikat 8405 (Versuch 3?) aus Queue entfernt — abom ist done via 6c58 (Beleg oben);红 kein weiterer abom-Job nötig. Lehre: Harpyie-artige Rezepte haben
+Koordination 03:38Z: fremdes abom-Duplikat 8405 (Versuch 3?) aus Queue entfernt — abom ist done via 6c58 (Beleg oben); kein weiterer abom-Job nötig. Lehre: Harpyie-artige Rezepte haben
 Rig-Risiko; falls wiederholt, Rezept-Korrektur (Flügel näher am Körper) als 2.-Pass-Fix melden.
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
