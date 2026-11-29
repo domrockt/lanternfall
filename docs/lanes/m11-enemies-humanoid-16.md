@@ -64,13 +64,18 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 | Typ | Note | Urteil | Befund/Beleg |
 |---|---|---|---|
 | bogzombie | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Silhouette/Licht ok, ABER: 1-px-Speckles im Stoff, Familienfarbe olivbraun fehlt (Grau-Blau-Histogramm), Gesichter in Seitenansicht verschmiert. Rezept-Korrektur: olivbraune Haut, Augen in Profil lesbar, Speckles-Klausel positiv ersetzt („large smooth flat shaded areas, dither only as transition bands"). Belege: `~/games/.evidence/m11-enemies-humanoid-16/bogzombie/` |
-| imp | 2/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur dann) | Silhouette/Walk/v1-Sprung ok, ABER: 1-px-Stipple-Speckles auf Arm/Bein/Wange (R1C1, R3C3), Gesicht in Seitenansicht unlesbar (Sporn-Blobs, Auge verschmiert), Flügel-Farbe springt schiefergrau↔rotbraun (R1–3 vs R4–7), schwebende Kralle R1C1. Urteil art-director 01:4xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/imp/` |
+| imp | 2/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur committet) | Silhouette/Walk/v1-Sprung ok, ABER: 1-px-Stipple-Speckles auf Arm/Bein/Wange (R1C1, R3C3), Gesicht in Seitenansicht unlesbar (Sporn-Blobs, Auge verschmiert), Flügel-Farbe springt schiefergrau↔rotbraun (R1–3 vs R4–7), schwebende Kralle R1C1. Urteil art-director 01:4xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/imp/`. **2. Urteil (Versuch 3, art-director 01:47Z):** bestätigt FAIL 2/5 — Speckles (R1F1/R3/R7), Flügel NICHT gefaltet (R4–6 ausgebreitet), Auge in Seitenansicht zu hell, Stirn-Punkt + Rücken-Kugel. Rezept-Korrektur in `imp.json` committet: Speckles-Null-Klausel, dunkles Auge pro Seite + Highlight, Flügel gefaltet in ALLEN Frames + konsistente Membranfarbe, Stirn glatt, Stummel-Schwanz nahtlos. |
 | knight | 2/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur dann) | Silhouette/Licht/Walk/Schild-ok, ABER: offener Helm mit Gesicht statt geschlossenem Visor + blauer Augspalt (R1/2/8), Speckles im Gesicht/Schild, seitliche Visor-Spitze + freischwebendes Händchen (R3 F1–F2). Urteil art-director 01:3xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/knight/` |
 | cultist | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Render 00:42Z nutzte noch das ALTE Rezept (Korrektur 8f6d86ff kam danach). Gut: Silhouette, Kapuze ohne Kegel, Sigil-Stickerei, Walk 8×8, Normal-Map. Muss: (1) Gesicht in W-Reihe unlesbar (Hood verschluckt Profil, kein Auge) — bogzombie-Fehlerklasse; (2) grüne Fremdfarben-Pixel (Reihe 2/7, Palettenbruch); (3) Speckle auf Robenflächen + gestippte Borte; (4) Gesichts-Stipple. Nachbessern: Violettanteil zu schwach (liest sich grau-navy). Rezept-Korrektur (r3-konform, positiv): Profil-Klausel („cowl opening turns with the head, eye + nose profile clearly visible"), Palette strikt violett-navy/amber/blaugrau, Violett in Mid-/Schattenton angehoben. Belege: `~/games/.evidence/m11-enemies-humanoid-16/cultist/`, Urteil art-director 01:1xZ. |
 
 ## K4 — Bilanz (Karte #15940)
 
 (offen)
+
+**Übernahme Versuch 3 (01:48Z):** Versuch-1-Session ist tot (kein opencode-Prozess); nur nachlaufende Shell-Prozesse
+committeten b5d5652f/697d8618 (imp done + imp/knight-Urteile, skeleton-Submit). Versuch 3 übernimmt verbindlich:
+K2-Submit-Disziplin (Queue-Check vor jedem Submit, EIN eigener Job aktiv) + K3-Reviews + K4. imp-Rezept-Korrektur
+(9a0f5c99 knight, imp-Edit) committet. skeleton-4930 wartet in der Queue hinter moor-Jobs.
 
 **Rückzug Versuch 2 (01:33Z):** Nach dem Supervisor-Steer (Koordination 01:23Z) zieht sich Versuch 2 aus K2/K3 zurück.
 Eigenes Duplikat imp-3d4d aus der Queue entfernt; Versuch 1 fährt fort (imp-fdec läuft). Hinterlassen: art-director-Urteil
