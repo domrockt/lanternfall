@@ -30,6 +30,9 @@ import {
   GROUND_TILE_PX,
   makeGroundTiles,
 } from "../worldgen/preview/textures";
+// Lane m11-worldgen-matschpfad (Grafik-Todo 1.2): reines Pfadband-Modul —
+// deterministisch je Seed, 1:1 hier konsumiert (Splat + aPath-Attribut).
+import { pathWeight } from "../worldgen/worldfield";
 // Lane m11-render3d-worldfield-water-anim (K2): atmende Schaum-Kante — Konstanten
 // aus water.ts IMPORTIERT (kein Drift-gefährdetes Duplikat), 1:1 in WATER_FRAG
 // injiziert (foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave)).
@@ -42,8 +45,10 @@ const HEIGHT_ENC = 4.6; // Höhe = r*4.6 − 2 (wie Preview)
 
 const field: ChunkTerrain[] = generateChunks(0, 0, FIELD_CHUNKS, FIELD_CHUNKS, SEED);
 
-/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. */
-function splatWeights(h: number, cls: number, wx: number, wy: number): number[] {
+/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln].
+ *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
+ *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
+function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0): number[] {
   if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
   if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
   const mistPatch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
@@ -51,8 +56,14 @@ function splatWeights(h: number, cls: number, wx: number, wy: number): number[] 
   let mud = 1 - smoothstep(0.04, 0.16, h);
   const puddle = smoothstep(0.66, 0.78, mistPatch) * (1 - smoothstep(0.22, 0.4, h)) * 0.9;
   mud = Math.max(mud, puddle);
-  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud);
-  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud);
+  // Lane m11-worldgen-matschpfad: Matschpfad (Grafik-Todo 1.2) — deterministisch
+  // je Seed (reines Modul src/worldgen/worldfield.ts). Im Korridor dominiert
+  // Schlamm (Splat-Kachel 1); Gras/Wurzeln weichen aus. Nur LOKAL: außerhalb
+  // des Pfad-Gewichts bleibt der abgenommene Boden-Grundstand bitgleich
+  // (Torf-Gate boden-licht-zielbild unangetastet).
+  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - pathW);
+  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - pathW);
+  mud = Math.max(mud, pathW);
   let moss = Math.max(0, 1 - mud - grass - roots);
   const w = [0, mud, moss, grass, 0, roots];
   const sum = w.reduce((a, b) => a + b, 0) || 1;
@@ -289,15 +300,18 @@ float vnoise(vec2 p) {
 const TERRAIN_VERT = /* glsl */ `
 attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
 attribute vec2 aW1; // Stein, Wurzeln
+attribute float aPath; // Lane m11-worldgen-matschpfad: Pfad-Gewicht [0..1]
 attribute float aTint;
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
+varying float vPath;
 varying float vTint;
 void main() {
   vWorld = position;
   vW0 = aW0;
   vW1 = aW1;
+  vPath = aPath;
   vTint = aTint;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
@@ -308,11 +322,87 @@ void main() {
 // (dort geht der Gesamtbeitrag ohnehin gegen 0). 1:1 in TERRAIN_FRAG injiziert.
 export const MOOR_MARSH_BAND = 0.35;
 
+// Lane m11-worldgen-matschpfad (K2, Grafik-Todo 1.2): Pfad-Material — dunkler
+// Torf-Schlamm, nass glänzender Anteil, weiche Übergänge (1–2 px Dither nur an
+// Kanten). Konstanten 1:1 in TERRAIN_FRAG injiziert (Test-Pins).
+export const PATH_MATERIAL = {
+  /** Abdunkelung je Kanal: ×(1 − darkening·pw). R2 (FAIL 3,2): Abdunkelung
+   *  allein liest im Distanz-Fog als kühl-bläuliche Narbe (B>G>R) — der Hebel
+   *  ist brownTone (gesättigtes Nass-Torf-Braun, Wärme muss die Gras-Sättigung
+   *  schlagen, sonst gewinnt der blane Distanz-Fog); darkening nur noch als
+   *  leichte B-Dämpfung dahinter. */
+  darkening: [0.0, 0.04, 0.1] as const,
+  /** Nass-Torf-Braun im Kern: R/G ≈ 1,5, R/B ≈ 2,7 (art-director-Kriterium:
+   *  Pfadkern-Messung R ≥ G > B, wärmer als umgebendes Gras; Selbstmessung
+   *  R3: 0,34/0,24/0,15 erreichte nur R=G — R erhöht, Glanz-Blauanteil
+   *  reduziert, der das Kern-Mittel ins Blaue zog). */
+  brownTone: [0.38, 0.25, 0.14] as const,
+  brownMix: 0.9,
+  /** Nass-Glanz: Patch-Frequenz (1/m) + Schwelle [innen, außen] + Mischanteil.
+   *  Iteration 2 (K2, Sichtbefund weiße Blobs): Ton dunkler, Mix 0,5→0,4,
+   *  Frequenz 1,9→1,2 (größere, weichere Patches — kein Konfetti). */
+  glossFreq: 1.2,
+  glossLow: 0.6,
+  glossHigh: 0.88,
+  /** Nass-Spiegel-Ton: blaugrün-kühl mit B > G (art-director R2 Punkt 3:
+   *  die Toon-Lichtkette neutralisiert weiche Töne — Mond-Tint 1,02/1,0/0,93 —
+   *  daher im Albedo satter ansetzen). R3-Selbstmessung: zu hell/blau im
+   *  Übersicht-Kernmittel → dunkler + Mix 0,5 → 0,35 (liest im Nahlicht,
+   *  trägt im Fernmittel nicht mehr gegen das Braun). */
+  glossTone: [0.28, 0.34, 0.42] as const,
+  /** Glanz-Mix (R2: 0,4; R3: 0,5; final 0,35 — Kern-Wärme hat Vorrang). */
+  glossMix: 0.35,
+  /** Glanz NUR im Pfadkern (art-director R1 Punkt 1: nicht über die
+   *  Schlamm-Kante hinauslaufen) — Kern-Band [innen, außen] des pw. */
+  glossCoreBand: [0.4, 0.85] as const,
+  /** Sparse Schlamm-Eigen-Details (art-director R1 Punkt 3, Dom 21:50Z Punkt 3
+   *  „Detail-Streuung"): dunkle Kiesel-Cluster + helle Wurzel-Striche über
+   *  GLOTTEN Value-Noise (kein Zell-Hash — der erzeugt Lattice-Raster, K4-
+   *  Sichtbefund). R2 (FAIL 3,2): Bänder lagen im Value-Noise-Ausläufer und
+   *  feuerten praktisch nie (Closeup uniform) — auf Sichtbefund der AD
+   *  gesenkt: Kiesel/Wurzel im Closeup zählbar. */
+  detailPebbleFreq: [9, 33] as const, // Niederfrequenz-Mix der Kiesel-Cluster
+  detailPebbleBand: [0.62, 0.78] as const,
+  detailPebbleDark: 0.35, // R3: zählbar im Closeup (0,22 war zu zart)
+  detailRootFreq: 3.1,
+  detailRootBand: [0.72, 0.85] as const,
+  detailRootLight: 0.16,
+  /** Kanten-Dither: Korn-Amplitude ±dither/2 auf dem Pfad-Gewicht, nur in der
+   *  Übergangs-Band (0 < pw < 1) — Korn-Raster 1 Texel (128 Texel/m). */
+  dither: 0.3,
+  ditherTexelsPerM: 128,
+} as const;
+
+const PATH_DARK_R_GLSL = PATH_MATERIAL.darkening[0].toFixed(2);
+const PATH_DARK_G_GLSL = PATH_MATERIAL.darkening[1].toFixed(2);
+const PATH_DARK_B_GLSL = PATH_MATERIAL.darkening[2].toFixed(2);
+const PATH_BROWN_GLSL = PATH_MATERIAL.brownTone.map((v) => v.toFixed(2)).join(", ");
+const PATH_BROWN_MIX_GLSL = PATH_MATERIAL.brownMix.toFixed(2);
+const PATH_GLOSS_FREQ_GLSL = PATH_MATERIAL.glossFreq.toFixed(2);
+const PATH_GLOSS_LOW_GLSL = PATH_MATERIAL.glossLow.toFixed(2);
+const PATH_GLOSS_HIGH_GLSL = PATH_MATERIAL.glossHigh.toFixed(2);
+const PATH_GLOSS_MIX_GLSL = PATH_MATERIAL.glossMix.toFixed(2);
+const PATH_GLOSS_TONE_GLSL = PATH_MATERIAL.glossTone.map((v) => v.toFixed(2)).join(", ");
+const PATH_GLOSS_CORE0_GLSL = PATH_MATERIAL.glossCoreBand[0].toFixed(2);
+const PATH_GLOSS_CORE1_GLSL = PATH_MATERIAL.glossCoreBand[1].toFixed(2);
+const PATH_PEB_F1_GLSL = PATH_MATERIAL.detailPebbleFreq[0].toFixed(1);
+const PATH_PEB_F2_GLSL = PATH_MATERIAL.detailPebbleFreq[1].toFixed(1);
+const PATH_PEB_B0_GLSL = PATH_MATERIAL.detailPebbleBand[0].toFixed(2);
+const PATH_PEB_B1_GLSL = PATH_MATERIAL.detailPebbleBand[1].toFixed(2);
+const PATH_PEB_DARK_GLSL = PATH_MATERIAL.detailPebbleDark.toFixed(2);
+const PATH_ROOT_F_GLSL = PATH_MATERIAL.detailRootFreq.toFixed(1);
+const PATH_ROOT_B0_GLSL = PATH_MATERIAL.detailRootBand[0].toFixed(2);
+const PATH_ROOT_B1_GLSL = PATH_MATERIAL.detailRootBand[1].toFixed(2);
+const PATH_ROOT_LIGHT_GLSL = PATH_MATERIAL.detailRootLight.toFixed(2);
+const PATH_DITHER_GLSL = PATH_MATERIAL.dither.toFixed(2);
+const PATH_DITHER_TEX_GLSL = String(PATH_MATERIAL.ditherTexelsPerM);
+
 const TERRAIN_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
+varying float vPath; // Lane m11-worldgen-matschpfad
 varying float vTint;
 uniform sampler2D uT0; // Silt
 uniform sampler2D uT1; // Schlamm
@@ -336,6 +426,7 @@ void main() {
     texture2D(uT3, uv).rgb * vW0.w +
     texture2D(uT4, uv).rgb * vW1.x +
     texture2D(uT5, uv).rgb * vW1.y;
+  if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
@@ -373,6 +464,39 @@ void main() {
     vec3 moorToned = clamp(moorTarget * lumaK, 0.0, 1.0);
     float lumaOut = lumaTgt * lumaK;
     albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * 0.65, 0.0, 1.0), moorW);
+  }
+  // Lane m11-worldgen-matschpfad (K2): Pfad-Material NACH dem Moor-Nahband —
+  // das Nahband komprimiert die Albedo zum Torf-Tonziel (moorW = 1 im Nahkern)
+  // und würde eine vorherige Abdunkelung löschen; so liest der Pfad auch im
+  // Spiel-Sichtfeld. NUR lokal am Pfad (pw = 0 außerhalb → bitgleich zum
+  // abgenommenen boden-licht-Grundstand).
+  float pwRaw = clamp(vPath, 0.0, 1.0);
+  if (pwRaw > 0.001) {
+    // Kanten-Dither: 1-Texel-Korn (128 Texel/m), nur in der Übergangs-Band
+    // (0 < pw < 1) — weiche Kante OHNE harten Rand, kein Fließgleich.
+    float pwEdge = step(pwRaw, 0.999) * step(0.001, pwRaw);
+    float grain = vhash(floor(vWorld.xz * ${PATH_DITHER_TEX_GLSL}.0)) - 0.5;
+    float pw = clamp(pwRaw + grain * ${PATH_DITHER_GLSL} * pwEdge, 0.0, 1.0);
+    // dunkler Torf-Schlamm: gesättigtes Nass-Braun im Kern (R2-Kriterium
+    // R ≥ G > B — Wärme muss den blanen Distanz-Fog schlagen), dahinter nur
+    // noch leichte kanalweise B-Dämpfung.
+    albedo = mix(albedo, vec3(${PATH_BROWN_GLSL}), ${PATH_BROWN_MIX_GLSL} * pw);
+    albedo *= vec3(1.0 - ${PATH_DARK_R_GLSL} * pw, 1.0 - ${PATH_DARK_G_GLSL} * pw, 1.0 - ${PATH_DARK_B_GLSL} * pw);
+    // sparse Eigen-Details (art-director R1 Punkt 3, Dom 21:50Z Punkt 3):
+    // dunkle Kiesel-Cluster + helle Wurzel-Striche über geglätteten Value-Noise
+    // (KEIN Zell-Hash — Lattice-Raster-Artefakt, K4-Sichtbefund), Dosis gering.
+    float detHi = vnoise(vWorld.xz * ${PATH_PEB_F1_GLSL}) * 0.65 + vnoise(vWorld.xz * ${PATH_PEB_F2_GLSL} + 17.3) * 0.35;
+    float peb = smoothstep(${PATH_PEB_B0_GLSL}, ${PATH_PEB_B1_GLSL}, detHi);
+    float root = smoothstep(${PATH_ROOT_B0_GLSL}, ${PATH_ROOT_B1_GLSL}, vnoise(vWorld.xz * ${PATH_ROOT_F_GLSL} + 41.2));
+    albedo *= 1.0 - ${PATH_PEB_DARK_GLSL} * peb * pw;
+    albedo *= 1.0 + ${PATH_ROOT_LIGHT_GLSL} * root * pw;
+    // nass glänzender Anteil: blaugrün-kühle Spiegel-Patches, NUR im Kern
+    // (art-director R1 Punkt 1: kühler tönen, nicht über die Schlamm-Kante
+    // hinaus — liest als Nässe IM Schlamm, nicht als Nebelschwaden darauf).
+    float glossCore = smoothstep(${PATH_GLOSS_CORE0_GLSL}, ${PATH_GLOSS_CORE1_GLSL}, pwRaw);
+    float gloss = smoothstep(${PATH_GLOSS_LOW_GLSL}, ${PATH_GLOSS_HIGH_GLSL},
+      vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw * glossCore;
+    albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
@@ -634,13 +758,16 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   const pos = new Float32Array(cells * 6 * 3);
   const w0 = new Float32Array(cells * 6 * 4);
   const w1 = new Float32Array(cells * 6 * 2);
+  const wpath = new Float32Array(cells * 6); // Lane m11-worldgen-matschpfad: aPath
   const tint = new Float32Array(cells * 6);
   let p = 0;
   const put = (x: number, y: number, z: number, cls: number) => {
-    const w = splatWeights(y, cls, x, z);
+    const pw = pathWeight(x, z, SEED, FIELD_M);
+    const w = splatWeights(y, cls, x, z, pw);
     pos[p * 3] = x; pos[p * 3 + 1] = y; pos[p * 3 + 2] = z;
     w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
     w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
+    wpath[p] = pw;
     tint[p] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
     p++;
   };
@@ -674,6 +801,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
   g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
+  g.setAttribute("aPath", new THREE.BufferAttribute(wpath, 1)); // Lane m11-worldgen-matschpfad
   g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
   return g;
 }
@@ -758,7 +886,7 @@ export class WorldField {
         uT3: { value: buildGroundTileTexture(3) },
         uT4: { value: buildGroundTileTexture(4) },
         uT5: { value: buildGroundTileTexture(5) },
-        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : 0 },
+        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },
