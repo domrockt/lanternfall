@@ -182,8 +182,9 @@ export interface RendererOptions {
 export const PROP_GLB_PRELOAD_CONCURRENCY = 8;
 
 /** Rein + deterministisch: dedupizierte, sortierte GLB-URL-Liste für alle
- * Rezepte der Worldgen-Bindungen + Extras (genau die Menge, die PropFieldGltf
- * lädt — Vorher-Messung: 15/15). Keine Doppel-Loads, stabile Reihenfolge. */
+ * Rezepte der Worldgen-Bindungen + Extras (Vorher-Messung: genau die 15 GLBs,
+ * die PropFieldGltf lädt — gilt, solange das Dreiecksbudget keinen gebundenen
+ * Typ komplett überspringt; Test pinnt die Menge als Regression-Warnung). */
 export function propGlbPreloadUrls(
   bindings: Record<string, { recipe: string }>,
   extras: readonly { name: string }[],
@@ -376,7 +377,7 @@ export function createRenderer(options: RendererOptions = {}): void {
   void propsPreloadJob.then((r) => {
     propsPreloadState.loaded = r.loaded;
     propsPreloadState.failed = r.failed;
-  });
+  }).catch(() => { /* defensiv: runPreload darf nie als unhandled rejection enden */ });
   const props = new PropFieldGltf(
     injected !== null && !isMockSource ? sim.playerX : anchor.x,
     injected !== null && !isMockSource ? sim.playerZ : anchor.z,
