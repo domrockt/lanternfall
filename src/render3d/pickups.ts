@@ -44,7 +44,7 @@ import {
   magnetRadiusFor,
   type GemSize,
 } from "../sim/systems-chest";
-import { SIM_EVENT, type SimEventRing } from "../sim/events";
+import { SIM_EVENT, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
 import { SeededRng } from "../logic/rng";
 import { PLAYER_BASE_PICKUP_RADIUS } from "../config";
 import { mToPx, pxToM } from "../sim/units";
@@ -285,6 +285,20 @@ void main() {
 /** Allokationsfreier No-Op-Handler (Ring leeren ohne Verbrauch). */
 const NOOP_HANDLER = { onSimEvent: () => {} };
 
+/**
+ * Minimale Ereignis-Quelle (K1, Lane m11-render3d-pickups-elite-bonus): die
+ * Leseseite des SimEventRing-Vertrags (src/sim/events.ts) — count/peek/drain.
+ * `SimEventRing` erfüllt sie strukturell; Tests/Probe können DEATH-aux-Szenarien
+ * (Elite-Bit, Merge von m11-render3d-elite-death-aux) direkt über den Vertrag
+ * füttern, ohne `pushDeath` (Fremd-Claim) zu erweitern. NUR LESEN: diese Ebene
+ * schreibt nie in die Sim.
+ */
+export interface PickupEventSource {
+  readonly count: number;
+  peek(i: number): Readonly<SimEvent>;
+  drain(handler: SimEventHandler): void;
+}
+
 // ── Layer ──────────────────────────────────────────────────────────────────
 
 export interface PickupsLayerOptions {
@@ -309,6 +323,14 @@ export class PickupsLayer {
   readonly mesh: THREE.InstancedMesh;
   /** Herz-Pickups (Sog über dieselbe Logik wie Gems, Sammeln auf Distanz). */
   readonly hearts: HeartSim[] = [];
+
+  /**
+   * Elite-Kennzeichnung (K1/K2, nur Render-Dekoration): Gem-Objekte, die als
+   * Elite-Bonus (DEATH aux === 1) gedroppt wurden → eigene Atlas-Zelle + Skala.
+   * WeakSet: collected/merge entfernte Objekte verfallen automatisch; der
+   * Merge-Pfad von `dropGem` löscht die Markierung beim Slot-Recycling.
+   */
+  private readonly eliteGems = new WeakSet<GemSim>();
 
   private readonly rng: SeededRng;
   private readonly heightAt: (x: number, z: number) => number;
@@ -376,27 +398,52 @@ export class PickupsLayer {
   /**
    * Ereignisse → Pickups an der Ereignis-SSOT (v1-Pixel):
    * - DEATH → Gem-Drops (Sim-Referenz-Reihenfolge: `gemSizesForDeath` zuerst,
-   *   dann `drop` je Größe — ein Wurf je Drop, Elites zusätzlich 2 große,
-   *   sobald der Ring ein Elite-Bit führt, K1 offener Punkt der gems-bind-Lane).
+   *   dann `drop` je Größe — ein Wurf je Drop). K1 (diese Lane): das DEATH-aux
+   *   (Merge m11-render3d-elite-death-aux) wird NUR LESEND konsumiert —
+   *   aux === 1 → Elite → `gemSizesForDeath(rng, true)` = 1 gewürfelter
+   *   Kristall + 2 große Elite-Kristalle. Ohne aux-Bit (vor dem Merge):
+   *   Verhalten bitgleich zur gems-bind-Lane (`elite = false`).
    * - CHEST (Truhe geöffnet, Position = Truhen-Mitte) → genau 1 Herz
    *   (m11-render3d-pickups-herz-producer K2, v1: Herz-Spawn über Truhe/Boss).
    * - BOSS (Boss gespawnt, Position = Spawnposition) → genau 1 Herz (kein
-   *   BOSS-TOD-Event im Vertrag: DEATH führt kein Boss-/Elite-aux — siehe
-   *   Lane-Doku K1). dropHeart konsumiert KEIN RNG → Gem-Reihenfolge und
-   *   Determinismus bleiben bitgleich; Kapazitäts-Grenze wie beim Direktaufruf.
+   *   BOSS-TOD-Event im Vertrag). dropHeart konsumiert KEIN RNG → Gem-
+   *   Reihenfolge und Determinismus bleiben bitgleich; Kapazitäts-Grenze wie
+   *   beim Direktaufruf.
    */
-  drainEvents(ring: SimEventRing): void {
+  drainEvents(ring: PickupEventSource): void {
     const n = ring.count;
     for (let i = 0; i < n; i++) {
       const e = ring.peek(i);
       if (e.kind === SIM_EVENT.DEATH) {
-        const sizes = gemSizesForDeath(this.rng, false);
-        for (const size of sizes) this.director.drop(e.x, e.y, size, this.rng);
+        const sizes = gemSizesForDeath(this.rng, e.aux === 1);
+        for (const size of sizes) this.dropGem(e.x, e.y, size, e.aux === 1);
       } else if (e.kind === SIM_EVENT.CHEST || e.kind === SIM_EVENT.BOSS) {
         this.dropHeart(e.x, e.y);
       }
     }
     ring.drain(NOOP_HANDLER);
+  }
+
+  /**
+   * EIN Gem-Drop über den ECHTEN Sim-Kern (K2): `director.drop` bleibt
+   * unverändert (Sog/Merge/Sammel bitgleich, gem-sog-Serie). Zusätzlich wird
+   * der Drop für die RENDER-Ebene als Elite-Kristall markiert (eigene Atlas-
+   * Zelle + Skala) — reine Sicht-Dekoration, keine Sim-Semantik:
+   * - Neuer Slot → Elite-Markierung am neuen Gem-Objekt.
+   * - Merge-Pfad (volles Feld) → der wiederverwendete älteste Slot trägt nun
+   *   den neuen Drop: eine evtl. alte Elite-Markierung verfällt (XP bleibt
+   *   über `pendingXp`/Merge VOLL erhalten — nur der Elite-Look geht verloren,
+   *   dokumentiert in der Lane-Doku).
+   */
+  private dropGem(x: number, y: number, size: GemSize, elite: boolean): void {
+    const gems = this.director.gems;
+    const before = gems.length;
+    this.director.drop(x, y, size, this.rng);
+    if (gems.length > before) {
+      if (elite) this.eliteGems.add(gems[gems.length - 1]);
+    } else if (gems.length > 0) {
+      this.eliteGems.delete(gems[gems.length - 1]);
+    }
   }
 
   /** Herz ablegen (v1-Pixel) — Produzent: CHEST-/BOSS-Ereignisse (drainEvents). */
