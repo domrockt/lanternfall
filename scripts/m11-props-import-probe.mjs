@@ -186,7 +186,9 @@ result.verdict = {
   boundAllLoaded: boundNotLoaded.length === 0,
   rendererValid: result.rendererValid,
   booted: result.render3d.booted && result.errors.length === 0,
-  preExistingErrors: result.preExistingErrors?.length ?? 0, // dokumentiert, zählt nicht als FAIL dieser Lane
+  // preExistingErrors bewusst NICHT im Verdict (Reviewer-Sollte: Count wäre in
+  // every(Boolean) invertiert, sobald der uBlocks-Fehler auf main gefixt ist);
+  // der Count wird nur berichtet (result.preExistingErrors + Lane-Doku).
 };
 
 result.pass = Object.values(result.verdict).every(Boolean);

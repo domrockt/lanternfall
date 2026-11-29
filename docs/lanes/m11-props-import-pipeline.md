@@ -95,8 +95,42 @@ THREE-Shader-Kompilierfehler (`uBlocks: redefinition`, Fragment-Shader, Billboar
 Kandidat: `src/render3d/sprites.ts` Uniform-Prepend (Review-Notiz in #18281 (b) „src.replace nur erstes Vorkommen“).
 Meine Probe klassifiziert ihn als `preExistingErrors` (zählt nicht als FAIL dieser Lane).
 
+## Bilanz / Offene Punkte
+
+- Lane-Grenzen gehalten: keine src-Änderungen, `vite.config.ts` unberührt (Build-Pfad via publicDir bewiesen, K2).
+- Repo-Wachstum: +27,1 MB GLBs in `public/v2/props/` (bewusst laut Briefing, damit die APK die Assets enthält).
+- **Offene Punkte (Bedarf, nicht Teil dieser Lane):**
+  1. uBlocks-Shader-Fehler auf main (siehe K3-Befund) → render3d-Lane nötig.
+  2. 3 unjudged Prop-Objekte: ruinen-grab-bogen (ddb0), ruinen-grab-kreuz (b808), ruinen-kapelle (ed78, Job läuft) —
+     Bittzeile in `~/games/.assetforge/requests.md` (Abnahme-Bitte, kein Re-Render); Import nach PASS in einer Folge-Karte.
+  3. 8 FAIL-Props (Bestand-JSON) warten auf Schmiede-Fixes (Speckle/Export-Ausrichtung); Import dann via
+     `scripts/import-props.mjs` (Tabelle erweitern) — Skript ist darauf ausgelegt.
+  4. APK-Beleg: wenn die APK-Pipeline das nächste Mal läuft, Listing des Asset-Verzeichnisses als Ergänzungs-Beleg nachliefern.
+
+
 Abnahme-Befehle: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` **3818/3818 grün** ·
 gezielt `tests/render3d-props-bind.test.ts` + `tests/render3d-dist-assets.test.ts` 13/13.
+
+### art-director-Stichprobe (2 Nahband-Shots + 1 Zusatz-Shot)
+
+Runde 1: moor-mooskissen 1/5 FAIL („Kugel = Fallback?“). Klärung: der Ingame-Shot zeigt das **bytegleiche
+PASS-GLB** (`cmp` identisch mit done/20261128-235430-moor-mooskissen-da44); der offizielle Kontaktbogen der
+Ursprungs-Lane (4/5 PASS, „chunky, klare Silhouette“) zeigt dieselbe kugelige Form → Asset-Eigenschaft, kein
+Import-Defekt. Re-Abnahme (art-director, Runde 2):
+
+| Shot | Note | Import-Urteil |
+|---|---|---|
+| `shots/abnahme/m11-props-import-nah-ruinen-statue.png` | 3 | **PASS** (PASS-GLB sauber gerendert, erkennbar) |
+| `shots/abnahme/m11-props-import-nah-moor-mooskissen.png` | 3 (Import-Maßstab) | **PASS** (bytegleiches PASS-GLB korrekt dargestellt) |
+| `shots/abnahme/m11-props-import-nah-ruinen-grab.png` (Zusatz) | 3 | **PASS** (Grab erkennbar, toon-lit, kein Klotz) |
+
+**Gesamturteil Import-Abnahme: PASS** — 3/3 Shots zeigen die Schmiede-GLBs korrekt, erkennbar, ohne Textur-Defekte/
+Neon/Speckle am Prop selbst. Szenenweite Punkte sind Bedarf anderer Lanes:
+(1) mooskissen-Kugelform re-forgen (Asset-Lane) · (2) Bodenton flatGreen 25,5 % vs Ziel 2,7 % am Statue-Shot
+(World/Boden) · (3) Prop-Beleuchtung im Schatten (3 Toon-Stufen im Nahband, Lighting-Lane) · (4) Gegnergröße
+~1–2 % (bekannter F3-Skalierungsbug) · (5) blasser Polygon-Blob im Grab-Shot (Klärung) · (6) Türkis-Akzente 0 %
+(bekannt, tuerkis-Lane). Belege: `~/games/.evidence/m11-props-import-pipeline/` + art-director-Side-by-Sides.
+
 
 
 
