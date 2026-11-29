@@ -47,7 +47,8 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 11 | voidcaller | 20261129-024603-voidcaller-0e5c (Live-Session) | done | 218 s | 280 |
 | 12 | scarecrow | 20261129-025353-scarecrow-1162 (Live-Session) | done | 301 s | 277 |
 | 13 | golem | 20261129-025909-golem-8bc3 (Live-Session) | done | 332 s | 316 |
-| 14 | gargoyle | 20261129-030525-gargoyle-2561 (Live-Session) | submitted | — | — |
+| 14 | gargoyle | 20261129-030525-gargoyle-2561 (Live-Session) | done | 357 s | 282 |
+| 15 | harpy | 20261129-031XX-harpy-XXXX (Live-Session) | submitted | — | — |
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
 golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
@@ -123,7 +124,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | lich | FAIL 2/5 (Profil-Auge R2 nur Punkt, Stipple, 15.9k grüne Fremd-Pixel, 0 Violett — Rezept forderte ivory statt K1-Violett) | Rezept korrigiert (deep royal violet + navy Schatten, gold/amber Trim, glowendes amber-Auge an Profil-Vorderkante, Farben auf violet/navy/ivory/amber/gold begrenzt) | — |
 | voidcaller | FAIL 2/5 (Profil-Auge dirs 2/6 fehlt, Palette navy/slate statt Violett+Amber, Checker-Dither, grüngraue Fremd-Pixel, Sigil ohne Leuchten) | Rezept korrigiert (rich violet + navy, 3 Stoffstufen, amber void-Sigil mit Eigenleuchten, Kapuzenöffnung in 90°, Dither nur Bänder) | — |
 | scarecrow | FAIL 2/5 (Profil-Knopfauge kontrarm, flächiges Speckle durch Misch-Pixeldichte, rote Fremd-Pixel am Kiefer, franzende Stroh-Fäden, Stroh-Gelb nur Mini-Büschel) | Rezept korrigiert (golden straw-yellow dominant, Knopfaugen tief/leistark in allen Views, chunky Strohbündel, 3 Töne je Material) | — |
-| golem | done 03:07Z (332 s, Ist-px 316, Belege `~/games/.evidence/m11-enemies-humanoid-16/golem/`) | Abnahme läuft | — |
+| golem | FAIL 2/5 (Profil-Auge R2 fehlt, Stipple + rote Einzelpixel, sattgrüne Moos-Klingen schweben, Torf als Schiefer-Grau statt Braun) | Rezept korrigiert (dark warm peat brown 3 Töne, Moos als breite Polster, amber-Auge in dunkler Höhle, keine dünnen Klingen) | — |
 | gargoyle | geplant | — | — |
 | harpy | geplant | — | — |
 | abom | geplant | — | — |
