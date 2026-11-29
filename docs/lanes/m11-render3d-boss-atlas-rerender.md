@@ -146,3 +146,8 @@ Re-Post-Bitte Identitätsfarben).
    rasten im 32-Farben-Snap auf Slate; pin_colors Karmesin würde das vor dem Snap ziehen.
    Fallback, falls kein Re-Post: lokaler Farb-Pull im Build-Skript (deterministisch, getestet).
 3. moor_queen: v1-Bridge bleibt; claude-Antwort zum Rig-Hebel ausstehend.
+4. Reviewer-Nit: Budget-Gate 512 MB pinnt praktisch nichts mehr (Ist 30 MB) — Folge-Karte
+   könnte ein realistisches Gate (z. B. ≤ 64 MB) setzen; das exakte Pin 16 628 736 B in
+   boss-bridge.test.ts bleibt der Regressionsschutz.
+5. bell_golem: Folge-Karte nach Merge m11-assets-bell-golem-advanced (Job 53f7 läuft) —
+   dessen 512er-Sheet dann ebenfalls auf 128 px heben (außerhalb dieser Lane).
