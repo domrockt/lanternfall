@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18691,
+  "next": 18712,
   "cards": [
     {
       "id": 1,
@@ -29752,6 +29752,15 @@
       ],
       "created": "2026-11-29T08:19:35Z",
       "updated": "2026-11-29T08:19:53Z"
+    },
+    {
+      "id": 18711,
+      "title": "Merge-Job m11-render3d-powerups-bind: Rebase + Merge + Kontroll-Shots + Tests",
+      "description": "AC: Lane auf main gerebased (nur board.json-Konflikte, Quellcode konfliktfrei), --no-ff-Merge, .lane-done entfernt, Lane-Karten K1-K5 auf main-Board (review geschlossen), Kontroll-Shots 960+1280 sauber (kein Schwarz, 0 JS-Fehler), npm run build + npm test grün (3523/3523), Lane-Worktree entfernt.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T08:23:22Z",
+      "updated": "2026-11-29T08:23:22Z"
     }
   ]
 }
