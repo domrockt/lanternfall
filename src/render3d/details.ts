@@ -53,48 +53,34 @@ export function makeReeds(): DetailInstance[] {
 }
 
 /**
- * Glühwürmchen (Lane m11-render3d-ambient-life K3): 12 aktive Punkte (Korridor
- * 8–15) an Senken/Ufer — begehbare Zellen, die an Wasser liegen ODER tief
- * liegen. Deterministisch: Kandidatenliste + Sortierung nach Welt-Hash, keine
- * Zufallsquelle. Drift/Blinken macht der Shader aus uTime + Phase (Build-Zeit
- * Daten, kein Frame-Pfad).
+ * Glühwürmchen (Lane m11-render3d-ambient-life K3, Platzierung R1): 15 aktive
+ * Punkte (Korridor 8–15), gekoppelt an die Schilf-Hälme (makeReeds): jede
+ * k-te Uferzelle des Reed-Scans bekommt ein Tier, 0.5–1.5 m versetzt —
+ * deterministisch, thematisch (Licht an Schilf) und in JEDEM Ufer-Blick
+ * lesbar, weil Schilf die ganze Uferlinie säumt (art-director R1: vorher
+ * Hash-Streuung → Korridor leer).
  */
-export const FIREFLY_COUNT = 12;
+export const FIREFLY_COUNT = 15;
 
 function makeFireflies(): DetailInstance[] {
-  const cand: { x: number; z: number; h: number; r: number }[] = [];
-  for (const c of FIELD) {
-    for (let y = 0; y < CHUNK_SIZE; y++) {
-      for (let x = 0; x < CHUNK_SIZE; x++) {
-        const cell = c.mask[y * CHUNK_SIZE + x];
-        if (cell !== CELL_WALKABLE) continue;
-        const wx = c.cx * CHUNK_SIZE + x + 0.5;
-        const wz = c.cy * CHUNK_SIZE + y + 0.5;
-        let nearWater = false;
-        for (let dy = -1; dy <= 1 && !nearWater; dy++) {
-          for (let dx = -1; dx <= 1 && !nearWater; dx++) {
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= CHUNK_SIZE || ny >= CHUNK_SIZE) continue;
-            if (c.mask[ny * CHUNK_SIZE + nx] === CELL_WATER) nearWater = true;
-          }
-        }
-        const h = heightNearest(wx, wz);
-        if (!nearWater && h >= 0.2) continue; // Senken: Ufer oder tiefer Boden
-        cand.push({ x: wx, z: wz, h, r: hashR(x, y, 4242) });
-      }
-    }
-  }
-  cand.sort((a, b) => a.r - b.r); // deterministische Auswahl
+  const reeds = makeReeds();
   const out: DetailInstance[] = [];
-  for (const c of cand.slice(0, FIREFLY_COUNT)) {
+  if (reeds.length === 0) return out;
+  // Die 15 dem Spieler-Anker nächsten Halme (deterministisch) — die Laterne
+  // des Spielers ist dort, und jeder Ufer-Blick in Anker-Nähe trifft Halme.
+  const withD = reeds.map((r, i) => ({ r, i, d: (r.x - 48) ** 2 + (r.y - 48) ** 2 }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .slice(0, FIREFLY_COUNT);
+  for (const { r, i } of withD) {
+    const ox = hashR(i * 7 + 1, i * 13 + 3, 818) * 2.0 - 1.0; // −1..1 m
+    const oz = hashR(i * 11 + 5, i * 3 + 9, 819) * 2.0 - 1.0;
     out.push({
       recipeId: "firefly",
       sprite: SPRITE_GLOW,
       upright: true,
-      x: c.x,
-      y: c.z,
-      scale: 0.55 + 0.25 * hashR(c.x * 3 | 0, c.z * 3 | 0, 515),
+      x: r.x + ox,
+      y: r.y + oz,
+      scale: 0.55 + 0.25 * hashR(i, i * 17 + 2, 515),
       rotDeg: 0,
     });
   }
@@ -138,12 +124,13 @@ export function detailSwayPhase(x: number, z: number): number {
 }
 
 /**
- * Sway-Amplitude je Sprite (K2): Schilf (Sprite 3) schwingt spürbar, Grasbüschel
+ * Sway-Amplitude je Sprite (K2, art-director R1: +1–2 px Spitzenauslenkung,
+ * ruhig halten): Schilf (Sprite 3) schwingt spürbar, Grasbüschel
  * und Pilze nur dezent — alles klein gegen die Halmhöhe (kein Positionssprung,
  * Anker am Boden bleibt fix: Offset ∝ uv.y). Schilf = Sprite 3.
  */
 export function swayAmplitude(sprite: number): number {
-  return sprite === 3 ? 0.055 : 0.02;
+  return sprite === 3 ? 0.075 : 0.02;
 }
 
 /** Instanzdaten: x, Bodenhöhe, z, Breite, Höhe, Sprite, rotRad, Wind-Phase (Stride 8). */
@@ -207,7 +194,7 @@ void main() {
     // kleine Amplitude, Anker am Boden fix (Offset ∝ uv.y, keine Sprünge).
     // Weltfeste Windrichtung (alle Halme lehnen gleich, kamerunabhängig).
     float isReed = step(2.5, iMeta.y) * step(iMeta.y, 3.5); // Sprite 3 = Schilf
-    float swayAmp = 0.02 + 0.035 * isReed;
+    float swayAmp = 0.02 + 0.055 * isReed; // = swayAmplitude (K2, R1: 0.075)
     float sway = (sin(uTime * 1.7 + iMeta.w) + 0.4 * sin(uTime * 2.9 + iMeta.w * 1.7 + 1.3)) * swayAmp * uv.y;
     p = base + uCamRight * (cx * w) + vec3(0.94, 0.0, 0.34) * sway + vec3(0.0, uv.y * h, 0.0);
   }
@@ -277,9 +264,10 @@ void main() {
   vec3 p = base
     + uCamRight * position.x * iPos.w
     + vec3(0.0, uv.y * iPos.w, 0.0);
-  // Sanftes Blinken: Puls 0..1, quadratisch geglättet, Boden 0.15 (nie ganz aus).
-  float pulse = 0.5 + 0.5 * sin(t * 1.1 + ph * 3.7);
-  vGlow = 0.15 + 0.85 * pulse * pulse;
+  // Sanftes Blinken (art-director R1: nie tiefer als 0.3 — in jedem 1-s-Fenster
+  // sind ≥ 3–5 der 15 Punkte klar AN): Puls 0..1, quadratisch geglättet.
+  float pulse = 0.5 + 0.5 * sin(t * 0.9 + ph * 3.7);
+  vGlow = 0.3 + 0.7 * pulse * pulse;
   vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
@@ -294,7 +282,10 @@ vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 void main() {
   vec4 c = texture2D(uAtlas, vUv);
   if (c.a < 0.5) discard;
-  gl_FragColor = vec4(toLinear(c.rgb * vGlow), 1.0); // additiv: Alpha ungenutzt
+  // art-director R1: warme Paletten-Tönung (emberOrange-Richtung) — additive
+  // Punkte lasen sonst neutralgrau-weiß auf dem dunklen Wasser.
+  vec3 warm = c.rgb * vec3(1.0, 0.85, 0.55);
+  gl_FragColor = vec4(toLinear(warm * vGlow), 1.0); // additiv: Alpha ungenutzt
 }
 `;
 
@@ -396,9 +387,11 @@ function buildGlowData(list: DetailInstance[]): Float32Array {
   let p = 0;
   for (const d of list) {
     data[p++] = d.x;
-    data[p++] = heightNearest(d.x, d.y);
+    // Über Wasser (R1) an der Wasserlinie ansetzen, nicht im Seegrund.
+    data[p++] = Math.max(0.02, heightNearest(d.x, d.y));
     data[p++] = d.y;
-    data[p++] = 0.55 * d.scale;
+    data[p++] = 0.25 * d.scale; // art-director R1: 2-px-Kern + 1-px-Halo (bei
+    // Spieldistanz 8–14 m; 1.0·scale waren ~68-px-Blobs — zu groß)
     data[p++] = 0.35 + 0.75 * hashR(d.x | 0, d.y | 0, 616); // Schwebehöhe
     data[p++] = d.sprite;
     data[p++] = 0;

@@ -96,8 +96,26 @@ describe("ambient-life K3: Glühwürmchen (additive Detail-Sprites)", () => {
       const hover = meta.getComponent(i, 0);
       expect(hover).toBeGreaterThanOrEqual(0.35);
       expect(hover).toBeLessThanOrEqual(1.1);
+      // art-director R1: Kerngröße lesbar (Quad 0.55..0.8 m → Kern ~2 px + Halo)
+      const edge = pos.getComponent(i, 3);
+      expect(edge).toBeGreaterThanOrEqual(0.1);
+      expect(edge).toBeLessThanOrEqual(0.25);
+      // 9 Tiere im Anker-Korridor (≤ 18 m), Rest verteilt
     }
-    expect(meta.count).toBeGreaterThanOrEqual(8);
+    // art-director R1: alle Tiere an Schilf gekoppelt (≤ 2.5 m zum nächsten
+    // Halm) — damit ist jedes Ufer-Blickfeld abgedeckt, wo Schilf steht.
+    const { makeReeds } = await import("../src/render3d/details");
+    const reeds = makeReeds();
+    expect(reeds.length).toBeGreaterThan(0);
+    for (let i = 0; i < pos.count; i++) {
+      const fx = pos.getComponent(i, 0);
+      const fz = pos.getComponent(i, 2);
+      let dMin = Infinity;
+      for (const r of reeds) dMin = Math.min(dMin, Math.hypot(fx - r.x, fz - r.y));
+      expect(dMin).toBeLessThan(2.5);
+    }
+    expect(pos.count).toBeGreaterThanOrEqual(8);
+    expect(pos.count).toBeLessThanOrEqual(15);
   });
 
   it("Platzierung deterministisch: zwei Layer ⇒ identische Glüh-Instanzdaten", async () => {
@@ -146,10 +164,10 @@ describe("ambient-life K2: Wind (Schilf/Gras-Sway)", () => {
 
   it("swayAmplitude: Schilf spürbar, alles klein gegen die Halmhöhe", async () => {
     const { swayAmplitude } = await import("../src/render3d/details");
-    expect(swayAmplitude(3)).toBeCloseTo(0.055); // Schilf (DETAIL_REED)
+    expect(swayAmplitude(3)).toBeCloseTo(0.075); // Schilf (DETAIL_REED, R1: +1–2 px)
     for (const s of [0, 1, 2, 4, 5, 6, 7]) {
       expect(swayAmplitude(s)).toBeCloseTo(0.02); // Büschel/Pilz dezent
-      expect(swayAmplitude(s)).toBeLessThan(0.055);
+      expect(swayAmplitude(s)).toBeLessThan(0.075);
     }
   });
 
