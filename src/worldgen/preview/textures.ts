@@ -202,10 +202,13 @@ export const SPRITE_PEBBLE = 1;
 export const SPRITE_LEAF = 2;
 export const SPRITE_REED = 3;
 export const SPRITE_GLOW = 4; // weiches Emissive-Dot (Irrlicht/Glühwürmchen, Additive-Blend)
+export const SPRITE_CLOD = 5; // Lehmklumpen (m11-render3d-ground-detail K2)
+export const SPRITE_MUSHLIGHT = 6; // Pilzlicht (Giftpilz mit glühender Spitze)
+export const SPRITE_BONE = 7; // Knochen-Rest
 export const SPRITE_CELL = 32;
-export const SPRITE_COUNT = 5;
+export const SPRITE_COUNT = 8;
 
-/** Detail-Sprites (Grasbüschel, Kiesel, Laub, Schilf) in einem Atlas-Streifen. */
+/** Detail-Sprites (Büschel, Kiesel, Laub, Schilf + K2: Klumpen, Pilzlicht, Knochen). */
 export function makeSpriteAtlas(): SpriteAtlas {
   const w = SPRITE_CELL * SPRITE_COUNT;
   const h = SPRITE_CELL;
@@ -215,6 +218,9 @@ export function makeSpriteAtlas(): SpriteAtlas {
   paintLeaf(atlas, SPRITE_LEAF * SPRITE_CELL);
   paintReed(atlas, SPRITE_REED * SPRITE_CELL);
   paintGlow(atlas, SPRITE_GLOW * SPRITE_CELL);
+  paintClod(atlas, SPRITE_CLOD * SPRITE_CELL);
+  paintMushlight(atlas, SPRITE_MUSHLIGHT * SPRITE_CELL);
+  paintBone(atlas, SPRITE_BONE * SPRITE_CELL);
   return { data: atlas.data, width: w, height: h, cell: SPRITE_CELL, count: SPRITE_COUNT };
 }
 
@@ -313,6 +319,68 @@ function paintGlow(c: SpriteCanvas, ox: number): void {
       const col = d < 0.25 ? rgb(PAL[13]) : d < 0.6 ? rgb(PAL[22]) : rgb(PAL[21]); // lanternWhite, glow, lantern
       c.set(cx + x, cy + y, col, a);
     }
+  }
+}
+
+/** Lehmklumpen: unregelmäßiger dunkler Erd-Klumpen mit Glutbraun-Bruchkante (K2). */
+function paintClod(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0xc10d);
+  const cx = ox + 16;
+  const cy = 26;
+  for (let y = -4; y <= 4; y++) {
+    for (let x = -6; x <= 6; x++) {
+      // Unregelmäßige Kontur: Ellipse + Rausch-Abbruch statt glatter Kante.
+      const d = (x / 6) ** 2 + (y / 4) ** 2 - (rand() - 0.5) * 0.5;
+      if (d > 1) continue;
+      c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow — nasse Erde
+      if (d < 0.5 && x + y < -2) c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown — Bruchkante
+      if (y > 2) c.set(cx + x, cy + y, rgb(PAL[2])); // night — Schattenfuß
+      if (rand() < 0.12) c.set(cx + x, cy + y, rgb(PAL[3])); // nightMid — Sandkorn
+    }
+  }
+}
+
+/** Pilzlicht: kleiner Giftpilz mit glühender Hut-Spitze (K2, Moor-Lichtakzent). */
+function paintMushlight(c: SpriteCanvas, ox: number): void {
+  const cx = ox + 16;
+  // Stiel: bone, 2 px breit
+  for (let s = 0; s < 7; s++) {
+    c.set(cx - 1, 31 - s, rgb(PAL[10])); // bone
+    c.set(cx, 31 - s, rgb(PAL[9])); // paleMist — Lichtkante
+  }
+  // Hut: crimson-Halbkugel mit hellen Punkten
+  for (let y = -4; y <= 1; y++) {
+    for (let x = -6; x <= 6; x++) {
+      const d = (x / 6.5) ** 2 + (y / 4.5) ** 2;
+      if (d > 1 || y > 1) continue;
+      c.set(cx + x, 25 + y, rgb(PAL[25])); // crimson
+      if (y === 1) c.set(cx + x, 25 + y, rgb(PAL[24])); // blood — Hutunterseite
+      if (d < 0.5 && (x + y) % 3 === 0) c.set(cx + x, 25 + y, rgb(PAL[11])); // boneLight — Punkte
+    }
+  }
+  // Glüh-Spitze: 3 Stufen Laterne/Glow/LanternWhite (Licht-Ausnahme der Palette-Regel)
+  c.set(cx, 20, rgb(PAL[21])); // lantern
+  c.set(cx - 1, 19, rgb(PAL[22])); // glow
+  c.set(cx, 19, rgb(PAL[13])); // lanternWhite
+  c.set(cx + 1, 19, rgb(PAL[22]));
+  c.set(cx, 18, rgb(PAL[13]));
+}
+
+/** Knochen-Rest: kurzer Röhrenknochen mit Gelenk-Knöpfen (K2, flach liegend). */
+function paintBone(c: SpriteCanvas, ox: number): void {
+  const cx = ox + 16;
+  const cy = 20;
+  for (let x = -5; x <= 5; x++) {
+    for (let y = -1; y <= 1; y++) {
+      c.set(cx + x, cy + y, rgb(PAL[10])); // bone
+      if (y === -1) c.set(cx + x, cy + y, rgb(PAL[11])); // boneLight — Oberlicht
+    }
+  }
+  // Gelenk-Knöpfchen an beiden Enden
+  for (const ex of [-6, 6]) {
+    c.set(cx + ex, cy - 1, rgb(PAL[11]));
+    c.set(cx + ex, cy, rgb(PAL[10]));
+    c.set(cx + ex, cy + 1, rgb(PAL[4])); // nightSlate — Schattenkante
   }
 }
 

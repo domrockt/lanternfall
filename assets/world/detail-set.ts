@@ -14,6 +14,10 @@ export const DETAIL_TUFT = 0;
 export const DETAIL_PEBBLE = 1;
 export const DETAIL_LEAF = 2;
 export const DETAIL_REED = 3;
+// 4 = SPRITE_GLOW (additiv reserviert). K2 (m11-render3d-ground-detail):
+export const DETAIL_CLOD = 5; // Lehmklumpen
+export const DETAIL_MUSHLIGHT = 6; // Pilzlicht
+export const DETAIL_BONE = 7; // Knochen-Rest
 
 export interface DetailRecipe {
   id: string;
@@ -63,6 +67,34 @@ export const MOOR_DETAILS: DetailSet = {
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
+    // --- K2 (m11-render3d-ground-detail): Boden-Struktur im Nahbereich -------
+    {
+      // Lehmklumpen: dunkle Erd-Brocken, Hebel gegen die flächige Moorfläche.
+      id: "detail_clod",
+      sprite: DETAIL_CLOD,
+      sizeM: [0.3, 0.2],
+      densityPerChunk: 90,
+      scaleJitter: [0.6, 1.5],
+      upright: false,
+    },
+    {
+      // Pilzlichter: seltene Licht-Akzente (glühende Hut-Spitze), aufrecht.
+      id: "detail_mushlight",
+      sprite: DETAIL_MUSHLIGHT,
+      sizeM: [0.22, 0.38],
+      densityPerChunk: 22,
+      scaleJitter: [0.7, 1.3],
+      upright: true,
+    },
+    {
+      // Knochen-Reste: Moor-Gerüst-Funde, flach, selten.
+      id: "detail_bone",
+      sprite: DETAIL_BONE,
+      sizeM: [0.3, 0.1],
+      densityPerChunk: 34,
+      scaleJitter: [0.7, 1.3],
+      upright: false,
+    },
   ],
 };
 
@@ -105,7 +137,15 @@ function walkableAt(chunk: ChunkTerrain, wx: number, wy: number): boolean {
   return chunk.mask[ly * CHUNK_SIZE + lx] === CELL_WALKABLE;
 }
 
-/** Deterministische Detail-Platzierung für einen Chunk (jittertes Gitter je Typ). */
+/**
+ * Deterministische Detail-Platzierung für einen Chunk (jittertes Gitter je Typ).
+ *
+ * K2 (m11-render3d-ground-detail): Cluster-/Dichte-Variation statt
+ * Gleichverteilung — ein grobes Cluster-Zellraster (≈ 3× Gitterzelle) moduliert
+ * die Akzeptanz-Wahrscheinlichkeit je Gitterzelle: 15 % Kahle Stellen (0),
+ * dichte Flecken bis ~1.95×, Mittel ≈ 0.9. Deterministisch (hash3, seed +
+ * Rezept-ID), Gitterzellen bleiben disjunkt (Mindestabstand unverändert).
+ */
 export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: DetailSet): DetailInstance[] {
   const out: DetailInstance[] = [];
   const ox = chunk.cx * CHUNK_SIZE;
@@ -115,9 +155,23 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
     const gridN = Math.ceil(CHUNK_SIZE / cellSize);
     const p = Math.min(1, recipe.densityPerChunk / (gridN * gridN));
     const seedT = (seed ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
+    // Cluster-Dichtefeld: grobes Raster, Gewicht 0 (kahl) … ~1.95 (dicht).
+    const clusterCell = Math.max(2, Math.round(cellSize * 3));
+    const clusterN = Math.ceil(CHUNK_SIZE / clusterCell);
+    const seedC = (seedT ^ Math.imul(hashStr(`${recipe.id}/cluster`), 0x9e3779b1)) | 0;
+    const weights = new Float64Array(clusterN * clusterN);
+    for (let cj = 0; cj < clusterN; cj++) {
+      for (let ci = 0; ci < clusterN; ci++) {
+        const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
+        weights[cj * clusterN + ci] = u < 0.15 ? 0 : 0.35 + 1.6 * ((u - 0.15) / 0.85);
+      }
+    }
     for (let j = 0; j < gridN; j++) {
       for (let i = 0; i < gridN; i++) {
-        if (hash3(i, j, seedT) >= p) continue;
+        const gx = Math.min(clusterN - 1, Math.floor(((i + 0.5) * cellSize) / clusterCell));
+        const gy = Math.min(clusterN - 1, Math.floor(((j + 0.5) * cellSize) / clusterCell));
+        const weight = Math.min(1, weights[gy * clusterN + gx]);
+        if (hash3(i, j, seedT) >= p * weight) continue;
         const jx = (0.05 + 0.9 * hash3(i * 2 + 1, j, seedT)) * cellSize;
         const jy = (0.05 + 0.9 * hash3(i, j * 2 + 1, seedT)) * cellSize;
         const wx = ox + i * cellSize + jx;
