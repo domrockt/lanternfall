@@ -33880,10 +33880,15 @@
           "at": "2026-11-29T16:15:57Z",
           "by": "build",
           "text": "art-director Runde 2: FAIL 2.8/5 — Zack-Keil behoben (Note 4), ABER Tunika weiterhin knielang im Side-View, keine Hose sichtbar (Note 2); Ursache im Konzept: FLUX ignoriert Laengen-Vorgabe im Langprompt (e173/concept.png zeigt Knie-Tunika). Neuer Hebel nach Grafik-Bibel: Konzept-zuerst-Job 20261129-161552-kael-konzept-8600 (4 Varianten, kurzer Prompt, Tunika-Länge zuerst) + danach 3D-Bau aus gewählter Variante mit arms_away:15 (Fix Arm-Saum-Verschmelzung Frame 4-5). 3. FAIL-Runde wuerde die Karte begruendet ins backlog bringen."
+        },
+        {
+          "at": "2026-11-29T16:31:10Z",
+          "by": "build",
+          "text": "Konzept-Job 8600: alle 4 Varianten zeigen kurze Tunika + sichtbare Beine. Variante v1 gewaehlt (umber-Hose klar sichtbar, Bein-Luecke, Amber-Schnalle; v2 Hautbeine statt Hose, v3/v4 schwaecher). 3D-Bau aus exakt v1: Job 20261129-163105-kael-3b84 mit cleanup:rebuild + arms_away:15."
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T16:15:57Z"
+      "updated": "2026-11-29T16:31:10Z"
     },
     {
       "id": 20838,
