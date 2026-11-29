@@ -291,7 +291,9 @@ function cone(s, off, col, em) {
   return o;
 }
 function cylinder(s, off, col, em) {
-  var r = s[0] / 2, h = s[1], ox = off[0], oy = off[1], oz = off[2];
+  // offsetM = MITTE der Part-Box (prop-set-Konvention, wie box/cone? — box ist
+  // zentriert); Zylinder von oy - h/2 (Unterkante) bis oy + h/2 (Oberkante).
+  var r = s[0] / 2, h = s[1], ox = off[0], oy = off[1] - h / 2, oz = off[2];
   function C(a, y) { return [ox + r * Math.cos(a), oy + y, oz + r * Math.sin(a), col[0], col[1], col[2], em]; }
   var top = [ox, oy + h, oz, col[0], col[1], col[2], em], bot = [ox, oy, oz, col[0], col[1], col[2], em];
   var o = [];
@@ -343,13 +345,12 @@ window.__init = function (data) {
   var h = data.heightM || 0.8;
   var camTarget = [0, h * 0.75, 0.05];
   var camEye = [1.45 + h * 0.12, 0.75 + h * 0.35, 2.05 + h * 0.2];
-  // Zoom-out entlang der Blickachse (art-director Re-Review 4+5): x1.18 — mindert
-  // den Pitch (Ranken bleiben seitlich UNTER der Masse sichtbar, nicht verdeckt),
-  // waehrend Stirn-Dach oben und Schatten-Bogen unten gemeinsam im Frame bleiben.
+  // Zoom-out entlang der Blickachse (art-director Re-Review 4-6): x1.25 —
+  // Schatten-Bogen schliesst mit Luft im Frame, Stirn-Dach bleibt drin.
   var camEye2 = [
-    camTarget[0] + (camEye[0] - camTarget[0]) * 1.18,
-    camTarget[1] + (camEye[1] - camTarget[1]) * 1.18,
-    camTarget[2] + (camEye[2] - camTarget[2]) * 1.18,
+    camTarget[0] + (camEye[0] - camTarget[0]) * 1.25,
+    camTarget[1] + (camEye[1] - camTarget[1]) * 1.25,
+    camTarget[2] + (camEye[2] - camTarget[2]) * 1.25,
   ];
   view = lookAt(camEye2, camTarget, [0, 1, 0]);
   window.__probe = { ready: true, renderFrame: renderFrame };
