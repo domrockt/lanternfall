@@ -1,0 +1,29 @@
+# Lane m11-render3d-main-levelup-wiring — abgeschlossen (2026-11-29, 1 Karte, 1 Commit 780c3180)
+
+Befund: Der Auftragsumfang (Level-up-Panel-Verkabelung: setLevelupPanelSource +
+bindSource.events.drain(levelupFeed) im Frame-Update von src/render3d/main.ts,
+Demo-Fallback hinter ?mock=1-Gate) war bereits von Lane m11-render3d-hud-levelup-verkabelung
+geliefert und mit Merge 719cff95 (16:30Z) in diesem Worktree gelandet — der Disponent
+hatte den Job 18:0xZ parallel in die Queue gestellt (requests.md Z.25). Doppelbooking
+bewusst vermieden: kein main.ts-Churn, kein Duplikat-Test (die 5 Verkabelungs-Pins in
+tests/render3d-hud-levelup-panel.test.ts decken genau Briefing-Karte 3 ab).
+
+Verifikation (Karte #22358): tsc rc=0; 26/26 Pins + Full-Suite 399 Files / 4186 Tests
+grün; npm run build rc=0. Probe (scripts/m11-hud-levelup-probe.mjs, ?sim=bind,
+grantXp(9) → Level 2): echtes LEVEL_UP zeigt das Panel nach 175 ms (1280x720) bzw.
+131 ms (2560x1600) — ereignis-getrieben, 0 badGlyphs, 0 Überlappungen, Renderer
+Mesa Intel RPL-S (kein SwiftShader). Belege:
+~/games/.evidence/m11-render3d-main-levelup-wiring/hud-levelup-probe-verkabelung-check.json
++ 4 Shots (inkl. 4x-Nearest-Krops). Lane-Doku: docs/lanes/m11-render3d-main-levelup-wiring.md.
+
+Fremd-Befund (gemeldet an tech-lead, Team-Kanal Post d565a6): die Probe meldet
+pass=false wegen WebGL-Shader-Compilefehler 'vWorld: undeclared identifier' im
+Laternen-Patch (lights.ts patchLanternReaction × materials.ts applyLanternReaction,
+String-Guard 'varying vec3 vWorld') — Prime-Suspekt Merge m11-render3d-nebel-senken
+(18:26Z); nicht von dieser Lane verursacht (keine src-Änderung; dieselbe Probe lief
+16:3xZ mit 0 JS-Fehler), blockt die Panel-Verkabelung nicht. Fix-Job auf
+lights.ts/materials.ts nötig, danach Probe pass:true erwartet.
+
+Offen (Folge-Karten, aus Verkabelungs-Lane übernommen): Ownership LEVELUP_BIND_*
+← powerupsLayer.build (m11-render3d-powerups-bind), hint-0/hint-1, Eingangsverkabelung
+(feed.pick), echte XP/Level-Anzeige im HUD-Kern.
