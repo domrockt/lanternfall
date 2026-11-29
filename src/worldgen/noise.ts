@@ -38,13 +38,16 @@ export function valueNoise(x: number, y: number, seed: number): number {
 
 /** Fraktales Rauschen (Oktaven mit 2× Frequenz, 0.5× Amplitude) → [0, 1). */
 export function fbm(x: number, y: number, seed: number, octaves: number): number {
+  // Grenzfall: octaves <= 0 würde durch norm = 0 → NaN führen; deterministisch
+  // auf eine Oktave klemmen (Wert = valueNoise der Basisfrequenz).
+  const oct = Math.max(1, octaves | 0);
   let sum = 0;
   let amp = 1;
   let norm = 0;
   let fx = x;
   let fy = y;
   let s = seed | 0;
-  for (let i = 0; i < octaves; i++) {
+  for (let i = 0; i < oct; i++) {
     sum += valueNoise(fx, fy, s) * amp;
     norm += amp;
     amp *= 0.5;

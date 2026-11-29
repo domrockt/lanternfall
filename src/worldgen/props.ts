@@ -44,7 +44,28 @@ function walkableAt(chunk: ChunkTerrain, wx: number, wy: number): boolean {
  * Jittertes Gitter je Typ: Zellgröße = max(minSpacing, √(Fläche/Dichte)),
  * Jitter ∈ [0.3, 0.7]·Zellgröße → Mindestabstand konstruktiv gesichert.
  * Instanzen auf blockierten Zellen (Wasser/Klippe/Fels) entfallen.
+ * Dichte-Caps (K2): je Rezept werden pro Chunk höchstens PROP_DENSITY_CAP_FAKTOR ×
+ * densityPerChunk Instanzen akzeptiert, gesamt höchstens MAX_PROPS_PER_CHUNK
+ * (harte Obergrenzen, deterministisch — frühe Gitterzellen im Scan gewinnen).
+ * Ausgabe ist stabil sortiert nach (x, y, typeId, scale, rotDeg) →
+ * gleicher Seed ⇒ byte-identische Liste, unabhängig von Scan-/Rezept-Reihenfolge.
  */
+
+/** Harte Obergrenze je Rezept/Chunk als Faktor auf densityPerChunk (K2). */
+export const PROP_DENSITY_CAP_FAKTOR = 1.5;
+/** Harte Gesamt-Obergrenze für Instanzen pro Chunk (Performance-Budget, K2). */
+export const MAX_PROPS_PER_CHUNK = 128;
+
+/** Totale Ordnung über PropInstance → stabile, run-unabhängige Reihenfolge. */
+export function comparePropInstances(a: PropInstance, b: PropInstance): number {
+  if (a.x !== b.x) return a.x < b.x ? -1 : 1;
+  if (a.y !== b.y) return a.y < b.y ? -1 : 1;
+  if (a.typeId !== b.typeId) return a.typeId < b.typeId ? -1 : 1;
+  if (a.scale !== b.scale) return a.scale < b.scale ? -1 : 1;
+  if (a.rotDeg !== b.rotDeg) return a.rotDeg < b.rotDeg ? -1 : 1;
+  return 0;
+}
+
 export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropSet): PropInstance[] {
   const out: PropInstance[] = [];
   const ox = chunk.cx * CHUNK_SIZE;
@@ -55,10 +76,13 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
     const gridN = Math.ceil(CHUNK_SIZE / cellSize);
     // Erwartete Instanzen = densityPerChunk → Trefferwahrscheinlichkeit je Gitterzelle:
     const p = Math.min(1, recipe.densityPerChunk / (gridN * gridN));
+    // Dichte-Cap je Rezept/Chunk (K2): hartes, deterministisches Limit.
+    const cap = Math.max(1, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
+    let accepted = 0;
     const seedT = (seed ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
 
-    for (let j = 0; j < gridN; j++) {
-      for (let i = 0; i < gridN; i++) {
+    for (let j = 0; j < gridN && accepted < cap && out.length < MAX_PROPS_PER_CHUNK; j++) {
+      for (let i = 0; i < gridN && accepted < cap && out.length < MAX_PROPS_PER_CHUNK; i++) {
         if (hash3(i, j, seedT) >= p) continue;
         const jx = (0.3 + 0.4 * hash3(i * 2 + 1, j, seedT)) * cellSize;
         const jy = (0.3 + 0.4 * hash3(i, j * 2 + 1, seedT)) * cellSize;
@@ -69,9 +93,11 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
           (recipe.placement.scaleJitter[1] - recipe.placement.scaleJitter[0]) * hash3(i + 7, j + 11, seedT);
         const rotDeg = recipe.placement.rotJitterDeg * hash3(i + 13, j + 17, seedT);
         out.push({ typeId: recipe.id, x: wx, y: wy, scale, rotDeg });
+        accepted++;
       }
     }
   }
+  out.sort(comparePropInstances);
   return out;
 }
 
@@ -88,5 +114,7 @@ function hashStr(s: string): number {
 export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet): PropInstance[] {
   const out: PropInstance[] = [];
   for (const chunk of field) out.push(...placePropsForChunk(chunk, seed, set));
+  // Auch feldweit sortieren → Reihenfolge unabhängig von der Chunk-Feld-Reihenfolge.
+  out.sort(comparePropInstances);
   return out;
 }
