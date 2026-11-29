@@ -73,13 +73,34 @@ kalibriert an bog_rat 0,72 m → 7,82 % @ dist 14). Zieldistanz aus den Bändern
 | Boss 3 m → 15-25 % | 17,7-29,4 m |
 | **Sichtfeld 18-22 m** (width = dist·0,789 @ fov 25, 16:9) | **22,8-27,9 m** |
 
-→ **dist 24** schneidet fast alle Intervalle: Gegner 6,7 %, Held 8,5 %, klein 4,3 %, Boss (3 m) 18,1 %,
-Breite 18,9 m. Einzige Ausnahme: moor_queen (1,75 m, kleinstes Boss) → 10,5 % statt 15-25 % (Band
-nur mit dist ≤ 17,7 erreichbar — kollidiert mit Sichtfeld und Gegner-Band; wird als Befund gemeldet).
+→ **dist 25** schneidet die Intervalle am besten: Gegner 1,05-1,3 m → 6,4-7,9 %, Held 1,35-1,4 m → 8,2-8,5 %,
+klein 0,72 m → 4,4 %, Bosse 2,5-3 m → 15,2-18,2 %, Breite 19,7 m. Ausnahmen (gemeldet, nicht eigenmächtig
+entschieden): moor_queen (1,75 m, kleinstes Boss) → 10,7 % statt 15-25 % (Band nur mit dist ≤ 17,7 —
+kollidiert mit Sichtfeld 18-22 m ⇒ dist ≥ 22,8 und dem Gegner-Band); Gegner-Klassen > 1,3 m
+(voidcaller/lich/abom/golem) → 8,2-9,7 % (Band nur mit dist ≥ 26,6-30,9 → Breite 21-24,4 m).
 
 ## K2 Hebel — #19291
 
-_(folgt — wird nach Umsetzung + Nachmessung ergänzt)_
+Änderung: `CAM_SETUP.game.dist: 14 → 25` (EINE Zeile, src/render3d/main.ts; Verfeinerung 24 → 25 aus
+derselben K1-Kalibration — dist 25 deckt mehr Klassen in die Bänder, siehe Hebel-Rechnung). fov 25° bleibt
+(Leitfaden §5.3 22-28°), tilt 50° bleibt, lift bleibt, Texel-Raster-Snap unverändert (texel leitet sich
+aus dist ab). Kein Umbau anderer Systeme, Atlas-CELL nicht angerührt.
+
+Nachher (`~/games/.evidence/m11-render3d-kamera-zielbild/after.json`, gleiche Probe, tick 20181
+≈ Sim-Minute 5,6, aliveCount 199):
+- Renderer: Mesa Intel RPL-S (gültig), 0 JS-Fehler, PASS.
+- bog_rat 0,72 m → **4,29 %** med (Spanne 3,86-4,39; klein ≥ 4 % ✓ am Median)
+- wisp 0,95 m → **5,73 %** (✓)
+- Boss moor_queen 1,75 m → **10,72 %** (Band 15-25 % ✗ — erwartungsgemäß, s. Hebel-Rechnung)
+- Sichtfeld **19,7 m** breit (18-22 ✓)
+- rechnerisch (Klasse durch simSource-Klassen-Bug weiterhin verdeckt, s. requests.md):
+  normale Gegner 1,05-1,3 m → **6,38-7,90 %** ✓ (Band 6-8), Held 1,35-1,4 m → **8,20-8,51 %** ✓
+  (8-10, Bindung offen), 3-m-Bosse → **18,23 %** ✓, bell_golem 2,5 m → **15,19 %** ✓.
+
+Pixel-Querverweis (qualitativ): sichtbarer Sprite-Inhalt bog_rat ≈ 56 % des Quads (Pixel-Bounding 18 px
+von 31 px Quad) — kleine Kriecher-Zellen haben sichtbaren Rand; Humanoid-Sheets füllen die Zelle stärker.
+Band-Bewertung erfolgt quad-basiert (definierte Render-Größe), der Unterschied ist im Kontaktbogen
+sichtbar geprüft.
 
 ## K3 Verifikation — #19292
 
