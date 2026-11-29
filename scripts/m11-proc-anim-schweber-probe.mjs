@@ -341,7 +341,7 @@ window.__init = function (data) {
   gl.clearColor(0.306, 0.373, 0.431, 1); // fog (0x4e5f6e) — Probe-Hintergrund
   proj = perspective(38 * Math.PI / 180, 640 / 480, 0.1, 20);
   var h = data.heightM || 0.8;
-  view = lookAt([1.45 + h * 0.12, 0.55 + h * 0.42, 2.05 + h * 0.12], [0, h * 0.78, 0.05], [0, 1, 0]);
+  view = lookAt([1.45 + h * 0.12, 0.75 + h * 0.5, 2.05 + h * 0.2], [0, h * 0.72, 0.05], [0, 1, 0]);
   window.__probe = { ready: true, renderFrame: renderFrame };
 };
 // procHover: koerperweiter Bob (bodyBobM[f]) + Phase je NAMED Part (bobPhaseDeg,
@@ -370,26 +370,29 @@ function frameVerts(f) {
   // >= 2 Farb-Stufen Kontrast (nacht-Boden machte die kleine Ellipse unsichtbar).
   var g = box([3, 0.02, 3], [0, -0.01, 0], [0.165, 0.208, 0.278], 0);
   for (var k3 = 0; k3 < g.length; k3++) body.push(g[k3]);
-  // Kontaktschatten: schwebend → weiche KLEINE Ellipse + weicher Aussenring
-  // (nightDeep zwischen ink und night; opak — Pilot-Lehre Screenshot-Pfad).
-  // Groesse folgt dem Bob aus der Spec: Koerper hoch → Schatten kleiner (Daten
-  // aus der Spec, kein Sonderwissen).
+  // Kontaktschatten: schwebend → weiche KLEINE ELLIPSE mit gekruemmten Konturen
+  // (art-director Re-Review: hartkantige Rauten-Quads = FAIL). 14-Segmente-
+  // Ellipse, zwei Bänder: ink-Kern (0..0.62) + nightDeep-Ring (0.62..1.0) —
+  // weiche 3-Stufen-Abstufung gegen den blueGrey-Boden, opak (Pilot-Lehre).
+  // Groesse folgt dem Bob aus der Spec: Koerper hoch → Schatten kleiner.
   var rx = DATA.shadowRx * (1 - (anim.bodyBobM[f] / anim.hoverM) * 0.6);
   var rz = DATA.shadowRz * (1 - (anim.bodyBobM[f] / anim.hoverM) * 0.6);
-  var ring = [
-    [0 - rx - 0.05, 0.004, -rz - 0.05], [0 + rx + 0.05, 0.004, -rz - 0.05], [0 + rx + 0.05, 0.004, rz + 0.05],
-    [0 - rx - 0.05, 0.004, -rz - 0.05], [0 + rx + 0.05, 0.004, rz + 0.05], [0 - rx - 0.05, 0.004, rz + 0.05],
-  ];
-  for (var k6 = 0; k6 < ring.length; k6++) {
-    shadow.push(ring[k6][0], ring[k6][1], ring[k6][2], 0, 1, 0, 0.039, 0.055, 0.086, 0); // nightDeep 0x0a0e16
+  var NSEG = 14, INK = 0.62;
+  var yRing = 0.004, yInk = 0.006;
+  function ellipsePt(a, s, y) { return [s * rx * Math.cos(a), y, s * rz * Math.sin(a), 0, 1, 0]; }
+  function band(verts, s0, s1, y0, y1, col) {
+    for (var i = 0; i < NSEG; i++) {
+      var a0 = (i / NSEG) * Math.PI * 2, a1 = ((i + 1) / NSEG) * Math.PI * 2;
+      var p00 = ellipsePt(a0, s0, y0), p01 = ellipsePt(a1, s0, y0);
+      var p10 = ellipsePt(a0, s1, y1), p11 = ellipsePt(a1, s1, y1);
+      var q = [p00, p10, p11, p00, p11, p01];
+      for (var k = 0; k < 6; k++) {
+        verts.push(q[k][0], q[k][1], q[k][2], 0, 1, 0, col[0], col[1], col[2], 0);
+      }
+    }
   }
-  var e = [
-    [0 - rx, 0.006, -rz], [0 + rx, 0.006, -rz], [0 + rx, 0.006, rz],
-    [0 - rx, 0.006, -rz], [0 + rx, 0.006, rz], [0 - rx, 0.006, rz],
-  ];
-  for (var k5 = 0; k5 < e.length; k5++) {
-    shadow.push(e[k5][0], e[k5][1], e[k5][2], 0, 1, 0, 0.023, 0.027, 0.047, 0); // ink 0x06070c
-  }
+  band(shadow, INK, 1.0, yRing, yRing, [0.039, 0.055, 0.086]); // nightDeep-Ring 0x0a0e16
+  band(shadow, 0.0, INK, yInk, yInk, [0.023, 0.027, 0.047]);   // ink-Kern 0x06070c
   return { body: new Float32Array(body), shadow: new Float32Array(shadow) };
 }
 function drawPass(verts, alpha, depthWrite) {
