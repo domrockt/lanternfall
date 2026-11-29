@@ -1,0 +1,29 @@
+Lane m11-proc-anim-sonderformen — abgeschlossen 2026-11-29.
+
+Die zwei Sonderformen der 13 Nicht-Humanoide sind als Prop-Rezepte OHNE Rig mit
+prozeduraler Animation geliefert (Letzter Klassenblock; Weg nach Wolf-Pilot-Freigabe):
+- bomber (Pilzbomber, exploder): assets/recipes/enemies/bomber-prop.json — 12 Parts,
+  Tri 156/1500, procWalkStubby (hastiger 4-Frame-Stummelbein-Schritt, legPhase ±26°/±8°,
+  fps 10) + Zünder-Puls pulseM [1.0, 1.18, 1.0, 0.84] auf der fuseCore-Gruppe.
+- treant (Faulbaum, tank): assets/recipes/enemies/treant-prop.json — 13 Parts,
+  Tri 228/1500, procSwayStep (schwerer Wank-Schritt: legPhase ±14°/±5°, bodyRollDeg
+  ±2.5°, fps 5) + Ast-Schwingen swayM ±14°/±5° gegenphasig.
+
+Probe: scripts/m11-proc-anim-sonder-probe.mjs (rohes WebGL2, Frames aus der Rezept-Spec,
+iGPU-Beleg: ANGLE Intel RPL-S, kein SwiftShader, 0 JS-Fehler, keine FPS-Messung → kein flock).
+Belege: ~/games/.evidence/m11-proc-anim-sonderformen/ (PNGs/GIFs/Evidence-JSON),
+Abnahme: shots/abnahme/m11-proc-anim-sonder-*.
+
+Qualität: Tests 12/12 grün (tests/bomber-treant-proc.test.ts), tsc grün, build grün,
+Full-Suite 278 Dateien / 2994 Tests grün.
+Abnahme: art-director 1. Runde bomber PASS 4,0 / treant FAIL 2,7 (schwebender Stamm —
+Ursache: basisverankerte Zylinder im Renderpfad, Offsets zu hoch); Korrekturrunde
+(d2d7923d, alle 5 Punkte) → 2. Runde PASS: bomber 4,5 / treant 4,3. "Muss neu": nichts.
+
+Commits: eb5c06be (#16455) · cfbafcc7+3983fad8 (#16456) · e86a95ac (#16457) ·
+7932a538 (#16458) · d2d7923d+1d25731b (#16459).
+
+Hinweis für die proc-anim-Folge: bleibt nur noch spider/centipede/reaper_bat
+(Flieger-Klasse, Muster m11-proc-anim-flieger) als letzte proc-anim-Folgelane.
+Stolperfalle für künftige Rezept-Lanes: Zylinder basisverankert (offsetM = Unterkante),
+Boxen zentriert — dokumentiert in docs/lanes/m11-proc-anim-sonderformen.md.
