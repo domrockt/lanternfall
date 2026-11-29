@@ -42,21 +42,30 @@ const GRADE_CONTRAST = 1.25; // Kontrast um Pivot 0,5 (Vorher-Washout: Michelson
 const VIGNETTE_STRENGTH = 0.22; // Abdunklung Ecken (0=aus), Mitte unberührt
 const GRAIN_AMPLITUDE = 0.012; // ≈ ±1,5/255, luminanz-gewichtet (nur Schatten)
 
-// Exposure (m11-render3d-night-exposure K2): game/nah sind für Moor-Nacht zu hell
+// Exposure (m11-render3d-night-exposure K2/K3): game/nah sind für Moor-Nacht zu hell
 // (Baseline lumaMean(game) 111,69 > 110). Neutralwert der Uniform = 1.0; die
 // Pipeline setzt NIGHT_EXPOSURE. Korridor VOR der Messung festgelegt (einmalig,
 // kein Suchlauf): game ≤ 110, fern ≥ 55, Near-White ≤ 4,16 %, Michelson nicht
-// verschlechtern (Baseline 0,2187). Wert 0,98: 111,69 × 0,98 = 109,5 — kleinster
-// runder Schritt mit ≥ 1 % Abstand zum Korridor. EINE Uniform, nach dem Grade-Pfad;
+// verschlechtern (Baseline 0,2187). EINE Uniform, nach dem Grade-Pfad;
 // GRADE_CONTRAST unberührt (Untergrenze Lesbarkeit, art-director).
+//
+// Wert-Historie (kein Suchlauf, jede Stufe verbindlich):
+//   0.98 — Iteration 1 (K2): traf alle Metrik-Korridore (game 109,47), aber
+//          art-director Runde 1: FAIL 2/5 — AbsDiff p99 = 4, perceptuell NICHT
+//          wahrnehmbar, Nah-Shot wirkt weiter wie Tagwiese. Direktor-Nachbesserung:
+//          „Gate-Kurve deutlich stärker im game-Luminanzbereich ansetzen“.
+//   0.85 — korrigierende Iteration (K3, verbindlich): −15 % auf den belichteten
+//          Nahbereich, klar über der Wahrnehmungsschwelle; game ≈ 111,69 × 0,85 ≈ 95
+//          (37 % Helligkeit, Nachtbereich). Michelson bleibt erhalten (uniforme
+//          Skalierung von p02/p98); fern bleibt unberührt (Gate).
 //
 // Luminanz-Gate 0.28/0.33 (aus der Baseline hergeleitet, night-before.json): fern
 // p98 = 0,274 liegt unter dem Gate (unberührt), game p02 = 0,340 darüber (voll
 // wirksam). Eine GLOBALE Multiplikation kann beide Korridore nicht erfüllen —
 // Fenster leer (game braucht k ≤ 0,985, fern braucht k ≥ 0,991). Das Gate trennt
-// die beiden Luminanzbänder sauber; Laternen-Glut (nahe 1,0) bleibt praktisch
-// unberührt (−2 %).
-const NIGHT_EXPOSURE = 0.98;
+// die beiden Luminanzbänder sauber; Laternen-Glut (nahe 1,0) wird mit dem Nahbereich
+// um −15 % abgedunkelt, liest sich aber weiterhin (Bloom-Auslauf, art-director R1).
+const NIGHT_EXPOSURE = 0.85;
 const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
 const EXPOSURE_GATE_HI = 0.33;
 

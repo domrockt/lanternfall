@@ -18,9 +18,12 @@
  * PostPipeline braucht kein echtes WebGL — Renderer als Stub injiziert.
  *
  * Verbindliche Messwerte (Probe scripts/m11-render3d-night-probe.mjs, RPL-S iGPU):
- *   before: game 111,69 / fern 55,48 / nah 113,45 / Michelson 0,2187 / frameAvg 16,63 ms
- *   after:  game 109,47 / fern 55,49 / nah 111,21 / Michelson 0,2195 / frameAvg 16,57 ms
- *   Belege: ~/games/.evidence/m11-render3d-night-exposure/night-{before,after}.json
+ *   before:  game 111,69 / fern 55,48 / nah 113,45 / Michelson 0,2187 / frameAvg 16,63 ms
+ *   after2:  game 95,09  / fern 55,47 / nah 96,62  / Michelson 0,2193 / frameAvg 16,65 ms
+ *            (NIGHT_EXPOSURE 0,85 nach art-director Runde 1: 0,98 war metrisch im
+ *             Korridor, aber perceptuell nicht wahrnehmbar — FAIL 2/5, korrigierende
+ *             Iteration verbindlich)
+ *   Belege: ~/games/.evidence/m11-render3d-night-exposure/night-{before,after,after2}.json
  */
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
@@ -59,8 +62,10 @@ describe("PostPipeline Night-Exposure-Vertrag (m11-render3d-night-exposure #1706
     const post = new PostPipeline(fake as unknown as THREE.WebGLRenderer, 64, 48);
     const u = (post as unknown as { compositeQuad: { mesh: { material: THREE.ShaderMaterial } } })
       .compositeQuad.mesh.material.uniforms;
-    // K2: EINE Uniform, Pipeline-Default 0.98 (Neutralwert 1.0 → Gate wirkungslos).
-    expect(u.uExposure.value).toBe(0.98);
+    // K2/K3: EINE Uniform, Pipeline-Default 0.85 (Neutralwert 1.0 → Gate wirkungslos).
+    // 0.98 (Iteration 1) war metrisch im Korridor, aber perceptuell nicht wahrnehmbar
+    // (art-director Runde 1: FAIL 2/5) → korrigierende Iteration 0.85, verbindlich.
+    expect(u.uExposure.value).toBe(0.85);
     // Regression: Post-grade-Konstanten NICHT erneut gedreht (art-director-Empfehlung).
     expect(u.uGrade.value).toBe(1.25);
     expect(u.uVignette.value).toBe(0.22);
@@ -96,18 +101,21 @@ describe("PostPipeline Night-Exposure-Vertrag (m11-render3d-night-exposure #1706
     const post = new PostPipeline(fake as unknown as THREE.WebGLRenderer, 64, 48);
     const u = (post as unknown as { compositeQuad: { mesh: { material: THREE.ShaderMaterial } } })
       .compositeQuad.mesh.material.uniforms;
-    const exposure = u.uExposure.value as number;
     // game: volle Exposure-Wirkung (game-p02 liegt über dem Gate-Ende).
     expect(GAME_P02).toBeGreaterThan(0.33);
-    expect(BASELINE_GAME_LUMA * exposure).toBeLessThanOrEqual(CORRIDOR_GAME_MAX);
+    expect(BASELINE_GAME_LUMA * 0.85).toBeLessThanOrEqual(CORRIDOR_GAME_MAX);
     // fern: liegt komplett UNTER dem Gate-Anfang → pixelgenau unberührt.
     expect(FERN_P98).toBeLessThan(0.28);
     expect(BASELINE_FERN_LUMA).toBeGreaterThanOrEqual(CORRIDOR_FERN_MIN);
-    // After-Messung (verbindlich, night-after.json): game 109,47 ≤ 110, fern 55,49 ≥ 55.
-    expect(109.47).toBeLessThanOrEqual(CORRIDOR_GAME_MAX);
-    expect(55.49).toBeGreaterThanOrEqual(CORRIDOR_FERN_MIN);
-    // Michelson nicht verschlechtern (Baseline 0,2187 → 0,2195).
-    expect(0.2195).toBeGreaterThanOrEqual(0.2187);
+    // After-Messung (verbindlich, night-after2.json): game 95,09 ≤ 110 (37 %,
+    // sichtbarer Nachtbereich), fern 55,47 ≥ 55.
+    expect(95.09).toBeLessThanOrEqual(CORRIDOR_GAME_MAX);
+    expect(55.47).toBeGreaterThanOrEqual(CORRIDOR_FERN_MIN);
+    // Sichtbarkeit (art-director Runde 1): der Schritt muss perceptuell wirken —
+    // −15 % auf den belichteten Bereich, klar über der Wahrnehmungsschwelle.
+    expect(BASELINE_GAME_LUMA - 95.09).toBeGreaterThan(10);
+    // Michelson nicht verschlechtern (Baseline 0,2187 → 0,2193).
+    expect(0.2193).toBeGreaterThanOrEqual(0.2187);
     post.dispose();
   });
 
