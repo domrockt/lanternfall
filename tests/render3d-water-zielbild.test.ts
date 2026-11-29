@@ -34,7 +34,6 @@ import {
   RIM_BLEND_THRESHOLD,
   RIM_MIX,
   RIM_WET_MIX,
-  RIM_WET_THRESHOLD,
   WATER_BASE_LUM,
   WATER_LOOK_COLORS,
   deepMixAt,
@@ -115,17 +114,21 @@ describe("render3d water zielbild — helle Uferkante (K3/K5, #19392)", () => {
     expect(RIM_BLEND_THRESHOLD).toBe(0.5);
   });
 
-  it("shoreRimAt: hart 1 ab der Wasserlinie, 0 davor; Vorband zweite Stufe", () => {
+  it("shoreRimAt: hart 1 ab der Wasserlinie, 0 davor; Vorband eine schwache Stufe", () => {
+    // K3 Folgelane m11-render3d-water-ufer-mondpfad: Band SCHMALER + NOTCHES
+    // (art-director: breit/flächig) — Fensterende 0.54 ± 0.04·Notch, Vorband
+    // eine Stufe 0.58–0.68 (±Notch).
     expect(shoreRimAt(1)).toBe(0); // tiefes Wasser: KEIN Saal (Linie, kein Band)
     expect(shoreRimAt(0.5)).toBe(1); // exakt Wasserlinie (>=)
-    expect(shoreRimAt(0.61)).toBe(1);
-    expect(shoreRimAt(0.63)).toBe(0); // hart, kein Gradient-Saum
+    expect(shoreRimAt(0.53, 0)).toBe(1);
+    expect(shoreRimAt(0.55, 0)).toBe(0); // hart, kein Gradient-Saum
+    expect(shoreRimAt(0.57, 1)).toBe(1); // Notch macht die Kante variabel
     expect(shoreRimAt(0)).toBe(0); // trocken
     expect(shoreRimAt(0.3)).toBe(shoreRimAt(0.3));
-    // Feuchtes Vorband: 2 Toon-Stufen (1/0.45), schmaler (0.66–0.8).
-    expect(shoreWetAt(0.67)).toBe(1);
-    expect(shoreWetAt(0.75)).toBe(0.45);
-    expect(shoreWetAt(0.81)).toBe(0);
+    // Feuchtes Vorband: eine schwache Stufe (schmaler als die 2-Stufen-Kette).
+    expect(shoreWetAt(0.59, 0)).toBe(1);
+    expect(shoreWetAt(0.55, 0)).toBe(0);
+    expect(shoreWetAt(0.69, 0)).toBe(0);
     expect(shoreWetAt(0.5)).toBe(0);
     expect(RIM_WET_MIX).toBeLessThan(RIM_MIX);
   });

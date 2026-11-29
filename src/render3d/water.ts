@@ -220,6 +220,53 @@ export const MOON_PATH_ROW_FILL_CENTER = 0.25;
 export const MOON_PATH_SHIMMER_GAIN = 0.5;
 
 /**
+ * Weiches horizontales Ende-Fade je Schimmer-Zeile (K2 dieser Lane, ersetzt die
+ * harten Toon-Stufen der Runde 3 — die lasen sich als „Glasplatten-Stapel“):
+ * sanftes Ein-/Auslaufen je Zeilen-Phase, kontinuierlich, keine Kachelkanten.
+ * JS-Spiegel: moonPathRowEndAt.
+ */
+export const MOON_PATH_ROW_END_START = 0.7;
+export const MOON_PATH_ROW_END_STOP = 0.95;
+export const MOON_PATH_ROW_RISE_PHASE = 0.08;
+
+/** Zeilen-Ende-Fade (JS-Spiegel zum Shader-Term): weich, deterministisch. */
+export function moonPathRowEndAt(rowPhase: number): number {
+  return smoothstep(0, MOON_PATH_ROW_RISE_PHASE, rowPhase) *
+    (1 - smoothstep(MOON_PATH_ROW_END_START, MOON_PATH_ROW_END_STOP, rowPhase));
+}
+
+/**
+ * Weicher Wellen-Band-Gain der Pfad-Anwendung (K2 dieser Lane, ersetzt die
+ * harte toonBand-Stufenkette 1/0.6/0.35 — die kippte den Pfad in Platten):
+ * Boden 0.35 (Pfad bleibt auch in Wellentälern lesbar), weicher Anstieg über
+ * die Band-Stufen hinweg auf 1. JS-Spiegel: moonPathBandGainAt.
+ */
+export const MOON_PATH_BAND_GAIN_LO = 0.9;
+export const MOON_PATH_BAND_GAIN_HI = 1.12;
+export const MOON_PATH_BAND_GAIN_FLOOR = 0.35;
+
+export function moonPathBandGainAt(band: number): number {
+  return MOON_PATH_BAND_GAIN_FLOOR +
+    (1 - MOON_PATH_BAND_GAIN_FLOOR) * smoothstep(MOON_PATH_BAND_GAIN_LO, MOON_PATH_BAND_GAIN_HI, band);
+}
+
+/**
+ * Laterale Weichschärfe des Pfads (K2 dieser Lane): der Pfad-Träger nutzt eine
+ * kontinuierliche smoothstep-Hülle über latK (statt der 3 harten Toon-Stufen
+ * latQ 1/0.55/0, die im streifenden Winkel als Platten-Kanten lasen). Unter-
+ * schied zur water-zielbild-Runde 4: NUR die Kanten werden weich — Zeilen-
+ * Füllung (moonPathRowFillAt, harte Stufen = gebrochener Schimmer) und
+ * Glanzmitte bleiben, der Pfad bleibt sichtbar („Schimmer, nie Fläche“).
+ */
+export const MOON_PATH_LAT_SOFT_LO = 0.05;
+export const MOON_PATH_LAT_SOFT_HI = 0.7;
+
+/** Weiche laterale Pfad-Hülle (JS-Spiegel zum Shader-Term): kontinuierlich. */
+export function moonPathLatSoftAt(latK: number): number {
+  return smoothstep(MOON_PATH_LAT_SOFT_LO, MOON_PATH_LAT_SOFT_HI, latK);
+}
+
+/**
  * Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): nahe der Glanzmitte (dc ≈ 0)
  * sind mehr Zeilen beleuchtet als fern; je Zeilen-Hash 3 harte Stufen
  * (1 / 0.55 / 0). Rein funktional, deterministisch.
@@ -227,6 +274,40 @@ export const MOON_PATH_SHIMMER_GAIN = 0.5;
 export function moonPathRowFillAt(dc: number, rowHash: number): number {
   const fillBase = MOON_PATH_ROW_FILL_FAR - (MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER) * Math.exp(-dc * dc);
   return rowHash > fillBase ? 1 : rowHash > fillBase * 0.5 ? 0.55 : 0;
+}
+
+/**
+ * Zeilen-Füll-Weichmischung (K2 dieser Lane, zweiter Hebel nach dem End-Fade):
+ * die Füll-Stufen je Zeile (1/0.55/0, moonPathRowFillAt) schalteten an den
+ * Zeilengrenzen hart — das war der p95-Luma-Sprung („Platten“). Stattdessen
+ * werden an den Rändern je Zeile die Nachbar-Zeilen-Füllgrade über
+ * MOON_PATH_ROW_BLEND (Anteil der Zeilen-Phase) eingeblendet. JS-Spiegel:
+ * moonPathRowFillSoftAt.
+ */
+export const MOON_PATH_ROW_BLEND = 0.35;
+
+function moonPathRowBlendWeights(rowPhase: number): { cur: number; next: number; prev: number } {
+  const bNext = smoothstep(1 - MOON_PATH_ROW_BLEND, 1, rowPhase);
+  const bPrev = 1 - smoothstep(0, MOON_PATH_ROW_BLEND, rowPhase);
+  return { cur: 1 - bNext - bPrev, next: bNext, prev: bPrev };
+}
+
+/**
+ * Weich gemischter Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): kontinuierlich
+ * über die Zeilengrenzen, deterministisch; die Stufen 1/0.55/0 je Zeile bleiben
+ * (gebrochener Schimmer), nur die Übergänge sind weich.
+ */
+export function moonPathRowFillSoftAt(
+  dc: number,
+  rowPhase: number,
+  hashPrev: number,
+  hashCur: number,
+  hashNext: number,
+): number {
+  const w = moonPathRowBlendWeights(rowPhase);
+  return w.cur * moonPathRowFillAt(dc, hashCur) +
+    w.next * moonPathRowFillAt(dc, hashNext) +
+    w.prev * moonPathRowFillAt(dc, hashPrev);
 }
 
 /**
@@ -277,7 +358,9 @@ export function moonPathWeightAt(
   const tC = (camY / Math.max(ly, 0.05)) * azLen;
   const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
   const latK = Math.exp(-(pLat * pLat) / (width * width));
-  const latQ = latK > 0.66 ? 1 : latK > 0.33 ? 0.55 : 0; // 3 harte Toon-Stufen
+  // K2 dieser Lane: weiche laterale Hülle statt 3 harten Toon-Stufen (Platten-
+  // Kanten) — JS-Spiegel moonPathLatSoftAt.
+  const latQ = smoothstep(MOON_PATH_LAT_SOFT_LO, MOON_PATH_LAT_SOFT_HI, latK);
   const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
   const sig = Math.max(tC * 0.45, 2.0);
   const dc = (pAlong - tC) / sig;
@@ -435,28 +518,35 @@ export function moonGlintSuppressAt(
 // ---------- Helle Uferkante (Lane m11-render3d-water-zielbild, K3) -------------
 
 /**
- * Heller Ufer-Saal (K3/K5, ZIELBILD: geschlossener heller Saum um jeden Teich):
+ * Heller Ufer-Saal (K3/K5 water-zielbild, K3 dieser Lane: SCHMALER + variabel):
  * die Kante liegt auf der Wasserlinie der GEGÄTTETEN Maske — waterBlend 0 =
  * trocken, 1 = tief, 0.5 exakt am Ufer (worldgen/water.ts). Der Saal ist
- * GECHLOSSEN (überschreibt die Schaum-Lücken/Arcs), hart toon-stufig und
- * SCHMAL (eine Linie, kein Band — art-director Muss 3: brightFrac Richtung
- * Ziel-Proxy). JS-Spiegel: shoreRimAt. Zwei Stufen: nasse Highlight-Linie an
- * der Wasserlinie (blend 0.5–0.62) + feuchtes Vorband (blend 0.62–0.8,
- * schwächer); die abgedunkelte Landseite liegt außerhalb des Lane-Scops
- * (terrain.ts).
+ * GECHLOSSEN (überschreibt die Schaum-Lücken/Arcs) und SCHMAL: das Fenster
+ * endet jetzt bei RIM_LINE_BASE ± RIM_LINE_NOTCH·Notch (je 2-m-Zelle, organische
+ * Notches statt konstanter Breite — art-director: Band breit/flächig) und das
+ * feuchte Vorband ist EINE schwache Stufe (zwei Stufen falteten zu breitem
+ * Flächig-Look). JS-Spiegel: shoreRimAt/shoreWetAt (Notch-Parameter).
  */
 export const RIM_BLEND_THRESHOLD = 0.5;
-/** Obergrenze der Highlight-Linie (danach beginnt das feuchte Vorband). */
-export const RIM_LINE_HI = 0.62;
-/** Feuchtes Vorband (zweite Stufe, schwächer als die Highlight-Linie). */
-export const RIM_WET_THRESHOLD = 0.66;
-/** Mittelkante des Vorbands (2 Toon-Stufen Richtung Wasser). */
-export const RIM_WET_MID = 0.73;
-/** Obergrenze des feuchten Vorbands. */
-export const RIM_WET_HI = 0.8;
+/** Mittelkante des Highlight-Linien-Endes (war RIM_LINE_HI 0.62 — schmaler). */
+export const RIM_LINE_BASE = 0.54;
+/** Notch-Amplitude des Linien-Endes (je 2-m-Zelle, organische Breite). */
+export const RIM_LINE_NOTCH = 0.04;
+/** Feuchtes Vorband: Mittelkante des Anfangs (variabel). */
+export const RIM_WET_LO_BASE = 0.58;
+export const RIM_WET_LO_NOTCH = 0.02;
+/** Feuchtes Vorband: Mittelkante des Endes (variabel) — war 0.8 (schmaler). */
+export const RIM_WET_HI_BASE = 0.68;
+export const RIM_WET_HI_NOTCH = 0.04;
+/**
+ * Sichtbares Band-Ende (Mittelkante, blend-Einheiten) für Mess-Probes:
+ * der Probe liest diesen Wert statt eines eigenen Schwellwerts — before-Stände
+ * (festes 0.8) fallen beim Probes auf den Fallback 0.8 zurück.
+ */
+export const BAND_BLEND_END_MEAN = RIM_WET_HI_BASE + RIM_WET_HI_NOTCH * 0.5;
 /** Mix-Gain des Saals Richtung uFoamCol (unter 1: Grundfarbe schimmert durch). */
 export const RIM_MIX = 0.85;
-/** Mix-Gain des feuchten Vorbands. */
+/** Mix-Gain des feuchten Vorbands (eine Stufe). */
 export const RIM_WET_MIX = 0.25;
 
 /** Schwelle der geglätteten Wasser-Maske, ab der ein Fragment zum Saal zählt. */
@@ -467,17 +557,77 @@ export function rimThreshold(): number {
 /**
  * Ufer-Saal-Gewicht (JS-Spiegel zum Shader-Term): 1 ab der Wasserlinie
  * (waterBlend ≥ 0.5), 0 davor — hart, deterministisch (gleiche Eingaben
- * bitgleich). Continuity: waterBlend ist ein geglättetes Feld, die 0.5-Linie
- * folgt lückenlos dem organischen Teichverlauf (keine Punktkette).
+ * bitgleich). Notch (0..1, je 2-m-Zelle) variiert das Fensterende organisch;
+ * Default 0 = schmalste Kante.
  */
-export function shoreRimAt(waterBlend: number): number {
-  return waterBlend >= RIM_BLEND_THRESHOLD && waterBlend < RIM_LINE_HI ? 1 : 0;
+export function shoreRimAt(waterBlend: number, notch = 0): number {
+  const hi = RIM_LINE_BASE + RIM_LINE_NOTCH * notch;
+  return waterBlend >= RIM_BLEND_THRESHOLD && waterBlend < hi ? 1 : 0;
 }
 
-/** Feuchtes Vorband (JS-Spiegel): 2 Toon-Stufen hinter der Linie (1/0.45/0). */
-export function shoreWetAt(waterBlend: number): number {
-  if (waterBlend < RIM_WET_THRESHOLD || waterBlend >= RIM_WET_HI) return 0;
-  return waterBlend < RIM_WET_MID ? 1 : 0.45;
+/** Feuchtes Vorband (JS-Spiegel): EINE schwache Stufe hinter der Linie, variabel. */
+export function shoreWetAt(waterBlend: number, notch = 0): number {
+  const lo = RIM_WET_LO_BASE + RIM_WET_LO_NOTCH * notch;
+  const hi = RIM_WET_HI_BASE + RIM_WET_HI_NOTCH * notch;
+  return waterBlend >= lo && waterBlend < hi ? 1 : 0;
+}
+
+// ---------- Pilz-Spiegel-Tupfer (Lane m11-render3d-water-ufer-mondpfad, K3) ----
+
+/**
+ * Heller Spiegel-Tupfer der Leuchtpilze im Wasser (Restlücke 3 aus
+ * m11-render3d-water-zielbild: „Spiegelung von leuchtenden Pilzen fehlt“).
+ *
+ * SSOT der Positionen bleibt die Worldgen-Platzierung (placeProps →
+ * moor_mushroom, props.ts wird NUR gelesen — fremder Claim): die Verbraucher
+ * reichen die Positionen über die API setMushroomLights() hereich (Uniform
+ * uMushrooms, gepackt als vec4: x, z, Höhe über Wasserlinie, Intensität).
+ * Der Tupfer ist die Spiegelung der Quelle an der Wasserebene (y = 0): der
+ * Strahl Kamera → gespiegelte Quelle (x, −h, z) schneidet die Ebene beim
+ * Spiegelpunkt; Gauß-Falloff um ihn (MUSHROOM_MIRROR_RADIUS_M), nur auf
+ * Wasser (blend ≥ 0.5, wie der Mondpfad), ohne toon-Stufen — weicher heller
+ * Tupfer in der Emissive-Farbe der Pilze.
+ */
+export const MUSHROOM_MIRROR_MAX = 8;
+/** Emissive-Farbe der Leuchtpilze = PROP_PILZ_EMISSIVE (src/render3d/props.ts,
+ * nur gelesen — im Test gepinnt, um den Claim nicht anzufassen). */
+export const MUSHROOM_MIRROR_COLOR = 0x59ffe6;
+/** Gauß-Radius des Tupfers (m) um den Spiegelpunkt. */
+export const MUSHROOM_MIRROR_RADIUS_M = 1.2;
+/** Mix-Gain des Tupfers Richtung uMushroomCol (Kappe). */
+export const MUSHROOM_MIRROR_MIX = 0.5;
+
+/** Eine Leuchtpilz-Quelle für setMushroomLights (Welt-Meter). */
+export interface MushroomLight {
+  x: number;
+  z: number;
+  /** Höhe der Lichtquelle über der Wasserlinie (m, Default 0.35). */
+  height?: number;
+  /** Intensität (Default 1, Kappe über MUSHROOM_MIRROR_MAX Quellen). */
+  intensity?: number;
+}
+
+/**
+ * Spiegel-Tupfer-Gewicht [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
+ * Shader-Term (vor Mix/Kappe): Spiegelpunkt der Quelle an der Ebene + Gauß.
+ * Rein funktional, deterministisch.
+ */
+export function mushroomMirrorAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  mx: number,
+  mz: number,
+  height: number,
+): number {
+  const h = Math.max(height, 0.05);
+  const t = camY / (camY + h);
+  const rx = camX + t * (mx - camX);
+  const rz = camZ + t * (mz - camZ);
+  const d2 = (wx - rx) * (wx - rx) + (wz - rz) * (wz - rz);
+  return Math.exp(-d2 / (MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M));
 }
 
 /**
@@ -758,6 +908,12 @@ uniform vec3 uLightDir;
 uniform float uPathIntensity;
 uniform vec3 uLanternPos;
 uniform float uTime;
+// Pilz-Spiegel-Tupfer (Lane m11-render3d-water-ufer-mondpfad, K3): Positionen
+// über setMushroomLights (Worldgen-SSOT nur gelesen) — uMushrooms = vec4
+// (x, z, Höhe über Wasserlinie, Intensität), uMushroomCol = Emissive-Farbe.
+uniform vec4 uMushrooms[${MUSHROOM_MIRROR_MAX}];
+uniform float uMushroomCount;
+uniform vec3 uMushroomCol;
 // Glint-Parameter (Lane m11-render3d-water-glint) — gepackt aus GLINT_PARAMS:
 // uGlintA = (gain, mixMax, haloGain, haloMax)
 // uGlintB = (shimmerAmp, coreSuppress, patchContrast, coreExp)
@@ -823,17 +979,16 @@ void main() {
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
-  // Heller Ufer-Saal (K3/K5 water-zielbild, ZIELBILD: geschlossener heller
-  // Saum): Highlight-Linie auf der Wasserlinie der geglätteten Maske
-  // (waterBlend 0.5 — lückenlos, keine Punktkette) + feuchtes Vorband
-  // (zweite Stufe, schwächer). Der Schilf-Layer bleibt unangetastet.
-  // JS-Spiegel: shoreRimAt/shoreWetAt (rimThreshold).
-  float rim = blend >= ${RIM_BLEND_THRESHOLD.toFixed(2)} && blend < ${RIM_LINE_HI.toFixed(2)} ? 1.0 : 0.0;
-  // Feuchtes Vorband (Runde 3: schmaler, 2 Toon-Stufen Richtung Wasser —
-  // keine flache Beton-Kante).
-  float wetNear = blend >= ${RIM_WET_THRESHOLD.toFixed(2)} && blend < ${RIM_WET_MID.toFixed(2)} ? 1.0 : 0.0;
-  float wetFar = blend >= ${RIM_WET_MID.toFixed(2)} && blend < ${RIM_WET_HI.toFixed(2)} ? 0.45 : 0.0;
-  col = mix(col, uFoamCol, (wetNear + wetFar) * ${RIM_WET_MIX.toFixed(2)});
+  // Heller Ufer-Saal (K3/K5 water-zielbild; K3 dieser Lane: SCHMALER + NOTCHES
+  // — art-director: Band breit/flächig mit Rechteck-Notches). Highlight-Linie
+  // endet jetzt bei RIM_LINE_BASE + RIM_LINE_NOTCH·macro (je 2-m-Zelle), das
+  // feuchte Vorband ist EINE schwache Stufe mit variabler Weite.
+  // JS-Spiegel: shoreRimAt/shoreWetAt (Notch-Parameter).
+  float rim = blend >= ${RIM_BLEND_THRESHOLD.toFixed(2)} && blend < (${RIM_LINE_BASE.toFixed(2)} + ${RIM_LINE_NOTCH.toFixed(2)} * macro) ? 1.0 : 0.0;
+  float wetLo = ${RIM_WET_LO_BASE.toFixed(2)} + ${RIM_WET_LO_NOTCH.toFixed(2)} * macro;
+  float wetHi = ${RIM_WET_HI_BASE.toFixed(2)} + ${RIM_WET_HI_NOTCH.toFixed(2)} * macro;
+  float wet = blend >= wetLo && blend < wetHi ? 1.0 : 0.0;
+  col = mix(col, uFoamCol, wet * ${RIM_WET_MIX.toFixed(2)});
   col = mix(col, uFoamCol, rim * ${RIM_MIX.toFixed(2)});
 
   // Mondpfad/Licht-Streak (Lane m11-render3d-water-mondpfad, K2): Glanzmitte =
@@ -852,7 +1007,8 @@ void main() {
   float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
   float width = max(0.4, ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_TAPER_M.toFixed(4)} * pDist);
   float latK = exp(-(pLat * pLat) / (width * width));
-  float latQ = latK > 0.66 ? 1.0 : (latK > 0.33 ? 0.55 : 0.0); // 3 harte Toon-Stufen
+  // K2 dieser Lane: weiche laterale Hülle (kontinuierlich — keine Platten-Kanten).
+  float latQ = smoothstep(${MOON_PATH_LAT_SOFT_LO.toFixed(2)}, ${MOON_PATH_LAT_SOFT_HI.toFixed(2)}, latK);
   float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);
   float sig = max(tC * 0.45, 2.0);
   float dc = (pAlong - tC) / sig;
@@ -865,13 +1021,28 @@ void main() {
   // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
   // horizontale, wechselnde Schimmerbänder. JS-Spiegel: moonPathRowFillAt.
   float rowF = floor((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
-  float rowH = cellHash(vec2(rowF, 7.31));
+  // Gebrochene Schimmerstreifen (K5): Zeilen entlang der Achse, Drift mit
+  // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
+  // horizontale, wechselnde Schimmerbänder. K2 dieser Lane: die Füll-Stufen
+  // werden über die Zeilengrenzen WEICH vermischt (rowPhase-Ränder mischen die
+  // Nachbar-Zeilen ein) — die Schaltkanten waren der p95-Luma-Sprung.
+  // JS-Spiegel: moonPathRowFillSoftAt.
   float fillBase = ${MOON_PATH_ROW_FILL_FAR.toFixed(2)} - ${(MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER).toFixed(2)} * exp(-dc * dc);
-  float rowQ = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
-  // Horizontales Ende-Fade je Zeile (Runde 3: keine Platten mit harten
-  // Kanten — Streifen laufen an beiden Enden toon-stufig aus).
   float rowPhase = fract((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
-  float rowEnd = rowPhase > 0.85 ? 0.0 : (rowPhase > 0.7 ? 0.55 : 1.0);
+  float rowQ = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float rowH = cellHash(vec2(rowF + float(k), 7.31));
+    float fq = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
+    float wK = (k == 0)
+      ? (1.0 - smoothstep(${(1 - MOON_PATH_ROW_BLEND).toFixed(2)}, 1.0, rowPhase) - (1.0 - smoothstep(0.0, ${MOON_PATH_ROW_BLEND.toFixed(2)}, rowPhase)))
+      : (k == 1 ? smoothstep(${(1 - MOON_PATH_ROW_BLEND).toFixed(2)}, 1.0, rowPhase)
+                : 1.0 - smoothstep(0.0, ${MOON_PATH_ROW_BLEND.toFixed(2)}, rowPhase));
+    rowQ += wK * fq;
+  }
+  // Horizontales Ende-Fade je Zeile (K2 dieser Lane: WEICH statt Toon-Stufen —
+  // keine Platten-Nähte; JS-Spiegel moonPathRowEndAt).
+  float rowEnd = smoothstep(0.0, ${MOON_PATH_ROW_RISE_PHASE.toFixed(2)}, rowPhase)
+    * (1.0 - smoothstep(${MOON_PATH_ROW_END_START.toFixed(2)}, ${MOON_PATH_ROW_END_STOP.toFixed(2)}, rowPhase));
   // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
   // (latK) und längs (exp(−dc²)) um die Glanzmitte — OHNE Toon-Quantisierung
   // und OHNE distFade (die Glanzmitte selbst bleibt hell), gleitender Schimmer
@@ -929,8 +1100,11 @@ void main() {
   // Band-Stufen des Wellenfelds), der Pfad kippt die Fläche Richtung Glanzfarbe
   // (Obergrenze MOON_PATH_MIX_MAX) — kein additiver Wash und keine weiche
   // Gradient-Hülle (art-director FAIL Runde 1).
-  float toonBand = band > 1.05 ? 1.0 : (band > 0.95 ? 0.6 : 0.35);
-  // Saal bleibt hell (ZIELBILD): die Spiegelung überlagert den Ufer-Saal nur
+  // Weicher Wellen-Band-Gain (K2 dieser Lane, ersetzt die harte toonBand-
+  // Stufenkette — die kippte den Pfad in Platten): Boden 0.35, weicher
+  // Anstieg über die Band-Stufen. JS-Spiegel: moonPathBandGainAt.
+  float toonBand = ${MOON_PATH_BAND_GAIN_FLOOR.toFixed(2)} + ${(1 - MOON_PATH_BAND_GAIN_FLOOR).toFixed(2)}
+    * smoothstep(${MOON_PATH_BAND_GAIN_LO.toFixed(2)}, ${MOON_PATH_BAND_GAIN_HI.toFixed(2)}, band);  // Saal bleibt hell (ZIELBILD): die Spiegelung überlagert den Ufer-Saal nur
   // schwach (rimFree — interaktionsfrei im Sinne von „liest nur“, der Rim-Term
   // selbst bleibt unangetastet).
   float rimFree = 1.0 - rim * 0.8;
@@ -944,6 +1118,23 @@ void main() {
   // wie beim Pfad).
   col = mix(col, uGlintCol, clamp(glintHalo * uPathIntensity * foamFree * rimFree * uGlintA.z, 0.0, uGlintA.w));
   col = mix(col, uGlintCol, clamp(glintCore * uPathIntensity * foamFree * rimFree * uGlintA.x, 0.0, uGlintA.y));
+
+  // Pilz-Spiegel-Tupfer (K3 dieser Lane): Spiegelpunkt der Quelle an der
+  // Wasserebene, Gauß-Falloff, nur auf offenem Wasser (blend ≥ 0.5, wie der
+  // Pfad) — weicher heller Tupfer in der Emissive-Farbe, KEIN toon-Stufen-Mix.
+  // JS-Spiegel: mushroomMirrorAt.
+  float mushGlow = 0.0;
+  for (int mi = 0; mi < ${MUSHROOM_MIRROR_MAX}; mi++) {
+    if (float(mi) >= uMushroomCount) break;
+    vec4 mp = uMushrooms[mi];
+    float mh = max(mp.z, 0.05);
+    float mt = uCamPos.y / (uCamPos.y + mh);
+    vec2 rp = uCamPos.xz + mt * (mp.xy - uCamPos.xz);
+    vec2 dd = vWorld.xz - rp;
+    mushGlow += mp.w * exp(-dot(dd, dd) / ${(MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M).toFixed(4)});
+  }
+  mushGlow = min(mushGlow, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
+  col = mix(col, uMushroomCol, mushGlow * ${MUSHROOM_MIRROR_MIX.toFixed(2)});
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -985,10 +1176,18 @@ export class WaterSurface {
   readonly uLanternPos: { value: THREE.Vector3 };
   /** Pfad-Intensität (Tageszeit-Kopplung, K3) — Default 1 = Nacht-voll. */
   readonly uPathIntensity = { value: 1 };
+  /** Sichtbares Band-Ende (blend-Mittelkante) für Mess-Probes (K3 dieser Lane). */
+  readonly BAND_BLEND_END_MEAN = BAND_BLEND_END_MEAN;
   /** Glint-Parameter (Lane m11-render3d-water-glint), gepackt aus GLINT_PARAMS. */
   readonly uGlintA = { value: new THREE.Vector4(GLINT_PARAMS.gain, GLINT_PARAMS.mixMax, GLINT_PARAMS.haloGain, GLINT_PARAMS.haloMax) };
   readonly uGlintB = { value: new THREE.Vector4(GLINT_PARAMS.shimmerAmp, GLINT_PARAMS.coreSuppress, GLINT_PARAMS.patchContrast, GLINT_PARAMS.coreExp) };
   readonly uGlintC = { value: new THREE.Vector4(GLINT_PARAMS.shimmerSpeed, GLINT_PARAMS.alongPhase, GLINT_PARAMS.patchF1, GLINT_PARAMS.patchF2) };
+  /** Pilz-Spiegel-Tupfer (K3 dieser Lane): Quellen via setMushroomLights. */
+  readonly uMushrooms = {
+    value: Array.from({ length: MUSHROOM_MIRROR_MAX }, () => new THREE.Vector4(0, 0, 0, 0)),
+  };
+  readonly uMushroomCount = { value: 0 };
+  readonly uMushroomCol = { value: new THREE.Color(MUSHROOM_MIRROR_COLOR) };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
@@ -1018,6 +1217,9 @@ export class WaterSurface {
         uGlintA: this.uGlintA,
         uGlintB: this.uGlintB,
         uGlintC: this.uGlintC,
+        uMushrooms: this.uMushrooms,
+        uMushroomCount: this.uMushroomCount,
+        uMushroomCol: this.uMushroomCol,
         uLightDir: this.uLightDir,
         uPathIntensity: this.uPathIntensity,
         uLanternPos: this.uLanternPos,
@@ -1046,6 +1248,22 @@ export class WaterSurface {
   setLights(moonDir: THREE.Vector3, lanternPos?: THREE.Vector3): void {
     this.uLightDir.value.copy(moonDir).normalize();
     if (lanternPos) this.uLanternPos.value.copy(lanternPos);
+  }
+
+  /**
+   * Leuchtpilz-Quellen durchreichen (K3 dieser Lane): Positionen kommen vom
+   * Verbraucher (Worldgen-SSOT placeProps → moor_mushroom, NUR gelesen —
+   * props.ts bleibt unangetastet). Allokationsfrei: schreibt in die
+   * vorreservierten Vector4. Mehr als MUSHROOM_MIRROR_MAX Quellen werden
+   * verworfen (eine Dichte).
+   */
+  setMushroomLights(lights: MushroomLight[]): void {
+    const n = Math.min(lights.length, MUSHROOM_MIRROR_MAX);
+    for (let i = 0; i < n; i++) {
+      const l = lights[i];
+      this.uMushrooms.value[i].set(l.x, l.z, l.height ?? 0.35, l.intensity ?? 1);
+    }
+    this.uMushroomCount.value = n;
   }
 
   /**
