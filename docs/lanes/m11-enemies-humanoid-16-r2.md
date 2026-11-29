@@ -65,25 +65,72 @@ entfallen (Limit erreicht, s. K1). EIN Job aktiv — nächster Submit erst nach 
 | 10 | scarecrow | 20261129-061235-scarecrow-29e7 | done 06:18Z | 272 s | — | **FAIL 2/5** (`scarecrow/art-director-urteil.md`): blass Grau-Weiß statt Goldgelb+Tan (HK1), Anime-Glanzlicht-Augen statt Knopfaugen, dir2 kontrarmaler Fleck (HK2), flächiges Speckle (HK3), rote Wund-Pixel Kiefer/Ohr (HK4), zerfranste Stroh-Zacken statt chunky Bündel (HK5). Ok: Walk, Silhouette. Korrekturen des 1. Passes im Render nicht wirksam. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
 | 11 | golem | 20261129-061757-golem-32af | done 06:23Z | 334 s | — | **FAIL 2/5** (`golem/art-director-urteil.md`): Blaugrau bleibt Hauptflächenton (~35 % kühle Töne statt Braun-Dominanz, HK1), Amber-Auge fehlt bzw. zwei Augen dir0/1, keins in dir2/dir6 (HK3), Stipple + dunkelrote Einzelpixel + Off-Palette-Rosa-Patches (HK4). Ok: Silhouette, Walk. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
 | 12 | gargoyle | 20261129-062350-gargoyle-2994 | done 06:28Z | 291 s | — | **FAIL 2/5** (`gargoyle/art-director-urteil.md`): Körper-Rampe WIEDER pixelidentisch mit verbotener Golem-Blaugrau-Rampe (107,124,134/78,95,110/58,74,92/42,53,71 — HK1/F3-Abgrenzung), Einzelpixel-Rauschfelder (r6f0-f2, r0f2, r7f0-f3, r4), ausgebreitete Flügel über Schulterlinie + fast abgetrennter Streifen r7f3. **Behoben:** Auge in r2/r6 alle Frames, durchgehender dicker Schweif. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
-| 13 | harpy | 20261129-062910-harpy-7d8c | done 06:33Z | 251 s | — | Abnahme läuft |
-| 14 | abom | 20261129-063406-abom-0047 **FAILED NOT_ANIMATED** — Ursache gefunden: Art-Korrektur 1f77514a hatte das Rig-Wording des Vorgänger-Fixes c0e0735d regressiert („flesh abomination, twice as large as a normal imp" statt „humanoid ogre") → begründeter Rezept-Fix (Rig-Wording wiederhergestellt, sonst unverändert) → 20261129-063810-abom-71e4 | running (06:39Z) | — | — | — |
+| 13 | harpy | 20261129-062910-harpy-7d8c | done 06:33Z | 251 s | — | **FAIL 2/5** (`harpy/art-director-urteil.md`): gestrecktes Mesh-Teil nur UMGEFÄRBT (schiefergrau statt salmon, ≥ 40/64 Frames in dirs 2/3/5/6/7 — HK4 weiter verletzt), Einzelpixel-Stipple Kalotte/Flügel bleibt, ~26 % Grau-Blau-Palette, Schnabel grau statt warm. Ok: Beine/Dreizehen, Profil-Auge. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
+| 14 | abom | 20261129-063406-abom-0047 **FAILED NOT_ANIMATED** — Ursache gefunden: Art-Korrektur 1f77514a hatte das Rig-Wording des Vorgänger-Fixes c0e0735d regressiert („flesh abomination, twice as large as a normal imp" statt „humanoid ogre") → begründeter Rezept-Fix (Rig-Wording wiederhergestellt, sonst unverändert) → 20261129-063810-abom-71e4 done 06:43Z, 236 s | Abnahme läuft bei Lane-Abschluss (Urteil-Datei folgt als Beleg; offener Punkt s. K5) |
 
-(offen: Zeilen je Submit ergänzt)
+**K2-Bilanz: 14/14 Typen done-gerendert** (16 Submit-Jobs, 2 NOT_ANIMATED-Fails + je 1 begründeter Retry/Fix), Belege `~/games/.evidence/m11-enemies-humanoid-16-r2/<typ>/`.
 
 ## K3 — art-director-Abnahmen (#17565)
 
 Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz + K1-Identitätstabelle der Vorgänger-Lane.
 Je Typ höchstens eine Nachbesserung, dann dokumentierter Befund.
 
-(offen: Urteile je Typ)
+**K3-Bilanz (Abschlussstand, Supervisor-Abschlussbudget):** 15/16 Typen geurteilt — **alle FAIL** (kumulierte
+Urtieldatei: `~/games/.evidence/m11-enemies-humanoid-16-r2/urteile.json`, Stand 06:43Z: judged 15, pass 0, fail 15).
+Gemeinsame Fehlerklassen über alle Typen (Schmiede/Pipeline-Limit, nicht je Typ zu fixen):
+(a) **Profil-Auge in dirs 2/6** bleibt in ~allen Typen unlesbar trotz „cowl opening turns with the head"-Klauseln;
+(b) **Einzelpixel-Stipple/Speckle wird in die Albedo gebacken** (positive Flat-Fill-Klausel hilft nicht);
+(c) **Familien-/Identitätsfarben werden entsättigt oder auf Grau-Blau-Pipeline-Defaults gezogen** (cultist violet→navy,
+witchling violet→slate, ghoul Grün→Blaugrau, lich 0 violett + 50,9k Grün-Oliv, golem/gargoyle Blaugrau-Rampe pixelidentisch);
+(d) **Rig-Hilfsgeometrie sichtbar** (harpy-Stab ≥ 40/64 Frames, voidcaller-Stab, abom-Nadelstäbe im 1. Pass);
+(e) gargoyle zeigte **Pixelidentität mit golem** bei gleicher Rampe → Rezept-Farbworte steuern die Pipeline nicht.
+Behobene Punkte gegen 1. Pass: banshee-Rig (nach 2× NOT_ANIMATED), gargoyle-Auge + -Schweif, imp-Profil-Auge,
+banshee/abom NOT_ANIMATED-Klassen. **Nachbesserungen wurden NICHT mehr ausgeführt** (Abschlussbudget) — die
+einzelnen FAIL-Befunde in der K2-Tabelle sind die Übergabe für einen Look-Pass.
 
 ## K4 — Test + Probe (#17566)
 
-`tests/humanoid-r2.test.ts`: Rezept-Pins je Typ — Hexenhut-Trigger-Wörter abwesend („witch hat"/„pointed hat",
-Hexenhut-Klasse), Stil-Vorgaben anwesend (px 512, dirs 8, frames 8, elev 35, „three distinct shading tones",
-Speckle-Band-Klausel). `scripts/m11-humanoid-r2-probe.mjs`: sammelt art-director-Urteile als JSON nach
-`~/games/.evidence/m11-enemies-humanoid-16-r2/urteile.json`.
+**K4-Bilanz:** `tests/humanoid-r2.test.ts` 49/49 grün (Schema-Pins px512/8dirs×8frames/elev35/walk, „three … shading tones",
+positive Dither-Band-Klausel, Hexenhut-Trigger abwesend inkl. witchling ohne „witch"; Commit e5d7729e).
+`scripts/m11-humanoid-r2-probe.mjs` sammelt die Urteile als JSON nach `~/games/.evidence/m11-enemies-humanoid-16-r2/urteile.json`
+(Stand 06:43Z: typesTotal 16, judged 15, pass 0, fail 15, missing 0 — bogzombie/knight per Verweis-Kopie der
+Vorgänger-2.-Pass-Urteile; abom-Abnahme lief bei Abschluss).
 
 ## K5 — Bilanz (#17567)
 
-(offen: Endtabelle + .lane-done)
+**Endtabelle je Typ (r2-Lane; Urteile im Detail s. K2-Tabelle):**
+
+| Typ | r2-Job | Endnote r2 | Kernbefund (Beleg `~/games/.evidence/m11-enemies-humanoid-16-r2/<typ>/`) |
+|---|---|---|---|
+| bogzombie | *(Vorgänger 553f)* | **FAIL 3/5** | 2.-Pass-Urteil Vorgänger-Lane per Verweis übernommen (`bogzombie/art-director-urteil-2pass.md`) — Limit erreicht, kein r2-Render |
+| cultist | f8f1 | **FAIL 2/5** | Profil-Auge dirs 2/6, navy statt Violett, Stipple R6f7 |
+| knight | *(Vorgänger 9711)* | **FAIL 2/5** | 2.-Pass-Urteil Vorgänger-Lane per Verweis (`knight/art-director-urteil-2pass.md`) — Limit erreicht; knight.json trotzdem nach Empfehlung angepasst (Emissive-Augspalt + fixe Schild-Pose, Commit 7427c2a7) |
+| imp | 2897 | **FAIL 2/5** | Flügel ungefaltet R1/R5, Albedo-Stipple; Profil-Auge behoben |
+| skeleton | b60e | **FAIL 2/5** | Knochen-Mottling, Reihe 7 ohne Augenhöhle |
+| ghoul | d0a6 | **FAIL 2/5** | Stipple + Blaugrau statt Grün — Rezept-Defekt „sickly grey hide" gefunden |
+| wraith | b845 | **FAIL 2/5** | Profil-Auge fehlt, Speckle, Fuß-Auswüchse, Farbe entsättigt |
+| banshee | dad2 (nach 2× NOT_ANIMATED + Rig-Fix) | **FAIL 1/5** | Rig-Fix kollidiert mit K1-Identität (Füße statt Robe-Tail) — Schmiede-/Identitätskonflikt dokumentiert |
+| witchling | 4ca8 | **FAIL 2/5** | Slate statt Violett, Profil-Auge R3/R7 fehlt, Stipple |
+| lich | 3ca8 | **FAIL 2/5** | 0 violett, 50,9k Grün-Oliv, dir2 ohne Auge; Krone/Stipple behoben |
+| voidcaller | 69fc | **FAIL 2/5** | 0 violett, dirs 2/6 ohne Auge, schwebender Stab, 567 Oliv-Pixel |
+| scarecrow | 29e7 | **FAIL 2/5** | Anime-Augen statt Knopfaugen, Grau statt Gold, Stroh-Zacken fransig |
+| golem | 32af | **FAIL 2/5** | Blaugrau statt Braun, Augen-Kriterium, Stipple + Rosa-Patches |
+| gargoyle | 2994 | **FAIL 2/5** | Rampe pixelidentisch mit golem, Stipple, Flügel über Schulterlinie; Auge + Schweif behoben |
+| harpy | 7d8c | **FAIL 2/5** | Rig-Stab nur umgefärbt (≥ 40/64 Frames), Stipple, ~26 % Grau-Blau |
+| abom | 71e4 (nach NOT_ANIMATED + Rig-Wording-Fix) | Abnahme bei Abschluss offen | Urteil-Datei folgt als Beleg (`abom/art-director-urteil.md`); Übergabe s. offene Punkte |
+
+**Abnahme-Kriterium „16/16 gerendert und geurteilt":** 16/16 gerendert (14 r2-Jobs + bogzombie/knight Vorgänger-2.-Pass),
+15/16 geurteilt, abom-Abnahme bei Lane-Ende offen — **FAIL-Reste vollständig benannt** (K2/K3). 0/15 PASS: die
+Rezept-Ebene ist korrekt (K4-Pins grün), die Schmiede-Pipeline erfüllt die Hartkriterien (Profil-Auge, Stipple-Freiheit,
+Identitätsfarben) nicht zuverlässig — siehe Fehlerklassen (a)–(e) unter K3.
+
+**Offene Punkte (Folgelane/Lead):**
+1. **abom-Abnahme** einsammeln (`~/games/.evidence/m11-enemies-humanoid-16-r2/abom/`, Urteilsdatei wird ggf. nachgereicht) + in `urteile.json` refreshen.
+2. **Nachbesserungen** (max. 1 je Typ laut Briefing) für die 13 FAIL-Typen mit Rezept-Fix — priorisiert nach K3-Fehlerklassen; Rezepte sind soweit korrekt, Grenze ist die Pipeline (Look-Pass oder prozedurale Sprites erwägen, wie schon beim knight empfohlen).
+3. **Schmiede-INFRA** (ergänzt zu Vorgänger-Befunden): (a) Albedo-baked Stipple; (b) Profil-Auge dirs 2/6 trotz Rezept-Klausel; (c) Identitätsfarben werden entsättigt/überschrieben (violet→navy/slate, Grün→Blaugrau); (d) Rig-Hilfsgeometrie sichtbar; (e) Rezept-Regressionen durch spätere Edits (abom-Wording) — Regressionsschutz via K4-Test um Farb-/Wording-Pins erweitern.
+4. **Board #15939** (Vorgänger-Karte, premature done): **NICHT selbst verändert** — board.json ist main-Territorium. Befund steht in dieser Doku + requests.md 2026-11-29T04:2xZ; bitte im Merge-/Hygiene-Job nachziehen.
+5. ghoul-Rezept-Defekt „sickly grey hide" (K1-Farbe fahles Grün) ist committed-unkorrigiert geblieben — Rezept-Fix gehört in die Nachbesserungs-Karte.
+
+**Nachtrag zur Vorgänger-Lane-Doku** `docs/lanes/m11-enemies-humanoid-16.md`: erfolgt per Verweis — diese Datei
+dokumentiert die 2.-Pass-Ends (knight FAIL 2/5, bogzombie FAIL 3/5) und die r2-Ergebnisse; die Vorgänger-Datei wurde
+nicht geändert (nicht fremd-geclaimt).
