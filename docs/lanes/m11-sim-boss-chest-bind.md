@@ -127,7 +127,7 @@ PickupSystem wird Adapter:
   phaser/three, Port-Test deckt das ab).
 - Run.ts sonst: nur Repoints (Import + trySpawnScheduledBosses-Körper), kein anderer Pfad.
 
-## K2 (#16352) — Bindung Boss-Timing + Spawn-Schedule (Commit nach Toren)
+## K2 (#16352) — Bindung Boss-Timing + Spawn-Schedule (Commit 06d2ab5d)
 
 - **Run.ts (Repoints):** Import `stepBossDirector` aus `../sim/systems-boss`; `trySpawnScheduledBosses`
   = Scratch `bossDueScratch: number[]` + `stepBossDirector(bossFlags, elapsed, dawn, due)` +
@@ -198,3 +198,39 @@ Fullrun-Guard-Harness.
 | `npm run build` | rc=0 | `~/tmp/m11-sim-boss-chest-bind-k3-build.log` |
 | `npm test` | **273 Dateien / 2927 Tests, 0 fail** | `~/tmp/m11-sim-boss-chest-bind-k3-test.log` |
 | Parity-Harness `--tag=boss-chest-bind-k3` | DETERMINISTISCH (0 Abweichung), 0 JS-Fehler; **je Seed bitgleich zur eigenen Basis** (Base-Check ohne Bindung) — nur volatile `spawnCallsPerRep` ausgenommen | `~/games/.evidence/m11-sim-boss-chest-bind/m11-sim-parity-boss-chest-bind-k3.json` |
+
+## K4 (#16354) — Tore + Belege + Lane-Abschluss
+
+| Tor | Ergebnis | Beleg |
+|---|---|---|
+| `npx tsc --noEmit` | rc=0 (je Karte) | — |
+| `npm run build` | rc=0 (je Karte) | `~/tmp/m11-sim-boss-chest-bind-k{2,3}-build.log` |
+| `npm test` | **273 Dateien / 2927 Tests, 0 fail** (K3-Stand; je Karte grün) | `~/tmp/m11-sim-boss-chest-bind-k{2,3}-test.log` |
+| `tests/sim-boss-chest-port.test.ts` | **NICHT angefasst** (`git diff 8fa2b3b9 HEAD -- <datei>` = leer) und in der Suite grün | Suite-Log + git |
+| Fullrun-Guard `scripts/m10-fullrun-guard.mjs` (flock) | **PASS, rc=0**: Boss-Sekunden **[300, 600, 900, 1200, 1500, 1800]** (bitgleich zur Baseline docs/baselines/m11-v1-fullrun-guard.json @4ee5085d), **chestsDropped 6 == bossesDefeated 6**, Sieg dawn, 0 JS-Fehler, Heap −29,8 % | `~/games/.evidence/m11-sim-boss-chest-bind/m11-sim-boss-chest-bind-k4-fullrun.json` |
+| Determinismus `scripts/m11-sim-parity.mjs` (3 Seeds × 2 Reps × 700 s, sim-exakt, kein flock) | **DETERMINISTISCH, 0 Abweichung, 0 JS-Fehler** — je Seed **bitgleich zur eigenen Basis** (Base-Check ohne Bindung, gleicher Branch-Point; nur der bekannte volatile NACH-Fenster-Zähler `spawnCallsPerRep` ausgenommen, siehe m11-sim-movement-bind K3) | `~/games/.evidence/m11-sim-boss-chest-bind/m11-sim-parity-boss-{bind-k2,chest-bind-k3}.json` + `m11-sim-parity-base-check-no-bind.json` |
+| Import-Guard phaser/three (gebundene Pfade + Sim) | grün: src/sim/systems-{boss,chest}.ts importieren nie phaser/three (Port-Test-Guard in der Suite); Adapter importieren die Sim-Module nur in Richtung Adapter → Sim | Suite + grep |
+| Commit je Karte | #16351 41eac6de · #16352 06d2ab5d · #16353 9c48e749 · #16354 (dieser) | git log |
+
+**Baseline-Stand (wichtig für Nachfolge-Lanes):** die alten Parity-Baselines
+(`~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json` @724c6479 und
+`…-movement-bind.json` @462b8ce1) sind für den Branch-Point 8fa2b3b9 STALE — dazwischen liegen
+Verhaltens-Merges (u. a. src/data/weapons.ts, systems-3 S5, sim-feedback-adapter). Das gültige
+Bitgleichheits-Tor dieser Lane ist Bindung ↔ eigene Basis (Base-Check ohne Bindung am selben
+Commit) und ist für alle 3 Seeds erfüllt; das v1-Fullrun-Guard-Baseline-Tor (Boss-Sekunden +
+Truhenzahl) ist zusätzlich direkt GLEICH.
+
+**Befund/Zusammenfassung:** Beide portierten Sim-Module sind an den Live-Lauf gebunden und werden
+im 60-Hz-Substep-Loop ausgeführt — Run.trySpawnScheduledBosses über `stepBossDirector`, BossSystem
+über `stepBossAgentTiming`/`bossSpeedFor`/`stepPendingTimers` (+ `stepBossAttackTimer` post-move,
+K1-B), ChestSystem über `spawnBossChest`/`stepChestOpenings`/`chestGlowPhase`, PickupSystem über
+`GemDirectorSoA` (drop/applyCap/step) mit Sprite-Spiegel. Kein Verhaltens-/Balance-Change —
+belegt durch Fullrun-Guard (bitgleich zur v1-Baseline), Parity-Harness (bitgleich zur eigenen
+Basis) und Suite 0 fail. SSOT-Dateien unangetastet.
+
+**Merge-Hinweis (Konfliktflächen):** src/scenes/Run.ts (Import + trySpawnScheduledBosses-Körper +
+1 Scratch-Feld), src/systems/BossSystem.ts (Imports + update-Timing-Block + decayPending +
+Scratch-Felder), src/systems/ChestSystem.ts (Imports + spawn-Ausschnitt + updateOpenings +
+2 Scratch-Felder), src/systems/PickupSystem.ts (Imports, Klasse weitgehend umgebaut auf
+Director-Delegation), tests/sim-boss-chest-bind.test.ts (NEU). Bei Konflikt: Sim-Bindung behalten,
+v1-Inline-Reste fallen lassen.
