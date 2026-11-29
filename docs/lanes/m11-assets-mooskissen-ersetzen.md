@@ -47,7 +47,10 @@ Note ≥ 3,5; Kugel/Leuchtkugel = FAIL). Textur ruhig grob/klumpig (Moos-Textur)
 
 ## K2 — Rezept + Schmiede-Bake
 
-(kommt)
+- Konzept-Job (Dom-Standard „Konzept zuerst“): `20261129-154750-moor-mooskissen-konzept-b47d`
+  (kind: picture, 4 Varianten, 33 s). Belege: `~/games/.evidence/m11-assets-mooskissen-ersetzen/konzept-b47d/`
+- Varianten-Wahl: art-director (Urteil hier eingetragen, sobald abgeschlossen)
+- 3D-Bake: Rezept mit `image`-Verweis auf die gewählte Variante (kommt)
 
 ## K3 — GLB + Kontaktbogen + art-director
 
