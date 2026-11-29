@@ -226,7 +226,7 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
 
       // Nass-Kern (für Glättung + Verdunkelung)
       const wetK = wet > 0.62 ? Math.min(1, (wet - 0.62) / 0.25) : 0;
-      const gAmp = isPuddle ? 0.08 : 0.4 - 0.25 * wetK;
+      const gAmp = isPuddle ? 0.05 : 0.4 - 0.25 * wetK;
 
       // Basis-Luminanz: Makro-Amplitude 0.6 → 0.8 (AD-Hebel 3 — bei Toon-3-Stufen
       // kommt die Wertdifferenz Nass/Trocken fast nur aus der Textur).

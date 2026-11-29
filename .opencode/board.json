@@ -38286,27 +38286,38 @@
       "id": 22664,
       "title": "m11-worldgen-groundtex-struktur K3: Fix Nass-Seite — Schimmer-Cluster 2-4 px in Nass-Patches, Makro-Kontrast, Pfützen",
       "description": "groundtex.ts: Mond-Schimmer als 2-4-px-Cluster INNERHALB der Nass-Patches; Makro-Kontrast Nass/Trocken erhöhen; Pfützen als abgegrenzte Nass-Formen ergänzen. AC: Probe-JSON zeigt Cluster-Größe 2-4 px, Pfützen-Anteil > 0, Kontrast angehoben; 2-Skalen-Patches + Feinkorn + Neutralität erhalten.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-29T21:45:32Z",
           "by": "build",
           "text": "todo → doing: Nass-Seite: Schimmer-Cluster 2-4 px in Nass-Patches, Makro-Kontrast hoch, Pfützen als abgegrenzte Formen"
+        },
+        {
+          "at": "2026-11-29T21:58:39Z",
+          "by": "build",
+          "text": "doing → review: Nass-Seite gefixt (Commit fa024896), alle 3 K3-Metriken im Ziel → Hebel eingefroren: Schimmer clusterMedian=2/inWet=true; Makro-Spread 81,8 (vorher 49,6); Pfützen bigRegions=5, share 0,13 (vorher 0). Gegen-Pins grün. JSON: ~/games/.evidence/m11-worldgen-groundtex-struktur/struktur-probe-k3.json"
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:45:32Z"
+      "updated": "2026-11-29T21:58:39Z"
     },
     {
       "id": 22665,
       "title": "m11-worldgen-groundtex-struktur K4: Unit-Tests tests/worldgen-groundtex-struktur.test.ts auf die 4 Hebel",
       "description": "Pins: Riss-Kernbreite, Schimmer-Cluster 2-4 px in Nass-Patches, Pfützen-Anteil, Makro-Kontrast; Kachelbarkeit/Naht <= Kontrolle und Neutralität weiterhin gepinnt. Alte Pins der groundtex-wiring-Tests NICHT brechen (falls doch: Grund in Lane-Doku). AC: npx vitest run tests/worldgen-groundtex-struktur.test.ts grün, wiring-Tests grün.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T21:58:39Z",
+          "by": "build",
+          "text": "todo → doing: Unit-Tests tests/worldgen-groundtex-struktur.test.ts auf die 4 Hebel + Gegen-Pins"
+        }
+      ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:20:44Z"
+      "updated": "2026-11-29T21:58:39Z"
     },
     {
       "id": 22666,
