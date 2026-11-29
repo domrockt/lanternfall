@@ -33,7 +33,7 @@ anderem Pfad auffindbar) — die Parallel-Lane-Regeln wurden aus dem Lane-Briefi
   (after-Run vor Fix wurde überschrieben; Fehlerbild im 1. after-Lauf der
   Session-Historie).
 
-## K2 — Build + dist-Smoke (Commit s. u., #15833)
+## K2 — Build + dist-Smoke (Commit 4d4670fb, #15833)
 
 `npm run build` rc=0, `dist/render3d/index.html` + Assets entstehen.
 dist-Smoke (Probe aus `~/tmp/m11-proto-atlas-512/hostshot.mjs`, **kein**
@@ -111,7 +111,16 @@ unter `flock /home/ai/games/.lf-perf.lock`, GFX-Diff wie m11-proto-device-r2.
 - Terrain-Minification-Rauschen: Hebel liegt in `terrain.ts` (fremd), Bedarf
   gemeldet; die Erwartung „Rauschen per Atlas-Fix weg“ war physikalisch falsch
   angesetzt (Atlas wird nur von den Billboards gesampelt).
-- Mipmap-Bleed: ab Mip-Stufe ~6 (Zelle < 2 px) können benachbarte Atlas-Zellen
-  einblenden — für den Mock unkritisch (Alpha-Test 0,5, Placeholder-Inhalte);
-  echte 512-px-Sheets sollten Gutter-Padding bekommen (notiert für m11-assets-*).
+- Mip-Verhalten (Reviewer-Nit präzisiert): ab Mip-Stufe ~2 beginnt der
+  Alpha-Test, den nur die oberen 32 px der 128er-Zelle füllenden Placeholder-
+  Inhalt auszudünnen (Inhaltsgröße = Mip-2-Zellgröße); echtes Zell-zu-Zell-
+  Bleed setzt erst später ein. Für den Mock unkritisch; echte 512-px-Sheets
+  (m11-assets-*) sollten Gutter-Padding bekommen.
+- Reviewer (PASS, 2026-11-29): 2818 Tests grün, Scope sauber, Doku-Zahlen mit
+  Belegen deckungsgleich. Sollte-Punkte als Follow-up: (1) Blit-Logik
+  (sprites.ts) hat keinen Unit-Test — Folgekarte angelegt; (2) K1-Fehlbild-
+  Beleg (1. Nachher-Lauf vor Blit-Fix) wurde überschrieben und ist nicht mehr
+  vorlegbar — der Fix ist im finalen Nachher-Lauf sichtbar verifiziert. Nit:
+  `billboards.ts:18`-Kommentar („32 Texel/m“) ist überholt, gehört in eine
+  billboards.ts-Lane.
 - `~/lf-runs/lanes/common.md` fehlt (siehe oben).

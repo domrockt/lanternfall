@@ -1,0 +1,24 @@
+# Lane m11-proto-atlas-512 — done 2026-11-29
+
+Atlas-/Sampler-Infrastruktur für Doms „512px Look“ (21:45Z) im HD-2D-Proto:
+`src/render3d/sprites.ts` auf 512²-Atlas umgestellt (4×4 Zellen à 128² = 128
+Texel/m), `minFilter=LinearMipmapLinearFilter` + `generateMipmaps=true`,
+`magFilter` bleibt Nearest. Placeholder-Inhalte weiterhin 32² (nearest ×4
+geblittet); echte 512-px-Sprites kommen aus m11-assets-*. Kein anderer
+Render-Teil angefasst (Scope-Review bestätigt).
+
+- K1 #15832: umgesetzt (Commits 1047cd37 + Blit-Fix 2300c01a), tsc rc=0.
+- K2 #15833: Build rc=0, dist/render3d entsteht; dist-Smoke alle 3 Stufen
+  (A 2560×1600 / B 1920×1200 / C 1280×800) 0 JS-Fehler, 60,7 FPS Host,
+  Renderer Mesa Intel(R) Graphics (RPL-S) — Commit 4d4670fb.
+- K3 #15834: Vorher/Nachher-Belege Host (~/games/.evidence/m11-proto-atlas-512/),
+  Metrik mean|Lap| full 2,339→2,340; art-director PASS (Note 3 → 4);
+  reviewer PASS (2818 Tests grün) — Commit 8c2c7f37.
+- K4 #15835: BLOCKED — Gerät belegt (/status dom_playing=true, Spieler-Sperre);
+  kein /install verbraucht, Mess-Skript-Kopie liegt bereit.
+- K5 #15836: Doku docs/lanes/m11-proto-atlas-512.md + diese Datei.
+
+Wichtigster Befund: das Terrain-Minification-Rauschen ist vom Atlas UNABHÄNGIG
+(terrain.ts-Sampler, fremder Claim) — Hebel als Backlog #15838 +
+requests.md-Eintrag gemeldet. Follow-ups: #15837 (Blit-Unit-Test), #15838
+(terrain.ts trilinear).

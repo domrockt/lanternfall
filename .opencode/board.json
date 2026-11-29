@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15837,
+  "next": 15839,
   "cards": [
     {
       "id": 1,
@@ -23482,6 +23482,24 @@
       "notes": [],
       "created": "2026-11-28T23:59:59Z",
       "updated": "2026-11-28T23:59:59Z"
+    },
+    {
+      "id": 15837,
+      "title": "m11-proto-atlas-512 Follow-up: Unit-Test für Atlas-Blit-Logik (sprites.ts)",
+      "description": "Aus Reviewer-Sollte (Lane m11-proto-atlas-512, 2026-11-29): makeEnemyAtlas-Blit (32²-Quelle nearest ×4 in 128²-Zellen, sprites.ts) ist fehleranfällige neue Logik ohne Unit-Test (K1-Bug saß genau dort: floor(x/UPSCALE)). Blit als reine Funktion (ImageData→ImageData) extrahieren und in tests/ (jsdom/vitest, ohne WebGL) testen: Block-Positionen, letzte Spalte/Zeile, Alpha-0-Skip, Reserve-Reihe transparent. Kontrolleur: test-auditor.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T00:13:30Z",
+      "updated": "2026-11-29T00:13:30Z"
+    },
+    {
+      "id": 15838,
+      "title": "m11-proto-atlas-512 Follow-up: terrain.ts-Sampler trilinear (Terrain-Minification-Rauschen)",
+      "description": "Aus Lane m11-proto-atlas-512 (Messbefund 2026-11-29): Nearest-Minification-Rauschen im Stufe-A-Terrain stammt aus src/render3d/terrain.ts Z.99 (minFilter=NearestMipmapLinearFilter, Nearest INNERHALB der Mip-Stufe), NICHT aus dem Gegner-Atlas — Atlas-Umstellung änderte die Metrik nicht (mean|Lap| fern 2,607→2,654, Belege ~/games/.evidence/m11-proto-atlas-512/). Hebel: minFilter→LinearMipmapLinearFilter (trilinear; Dom 21:45Z erlaubt lineares Verkleinern). Auch in /home/ai/games/.dispatch/requests.md gemeldet; Abnahme: Vorher/Nachher-Shot Stufe A + Metrik, art-director ≥ 4.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T00:13:30Z",
+      "updated": "2026-11-29T00:13:30Z"
     }
   ]
 }
