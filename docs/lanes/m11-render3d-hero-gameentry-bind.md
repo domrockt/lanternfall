@@ -65,6 +65,36 @@ fassen keine Shader an. Wirkung: Prop-Materials fallen auf Fehler-/Fallback-Pfad
 (`foreignShaderErrors`) — PASS wertet nur NEUE Fehler.
 
 ## K4 — Regression
-- FPS/Frame-Zeit p95 ±5 % (flock `games/.lf-perf.lock`): <Werte folgen>
-- 0 neue JS-Fehler im Probe: <folgt>
-- Vorgänger-Patches per grep: <folgt>
+Frame-Zeit-Messung am Game-Entry (scripts/m11-hero-gameentry-perf.mjs, 15 s
+rAF-Deltas, 1280×720, iGPU; **mit flock games/.lf-perf.lock**; Basis =
+detached Worktree am Merge-Basis-Commit b7fb3e0c):
+
+| Metrik | Basis (ohne Held) | Nachher (mit HeroLayer) | Delta |
+|---|---|---|---|
+| frameMs p50 | 16,7 | 16,7 | ±0 % |
+| **frameMs p95** | **16,7** | **16,8** | **+0,6 % (±5 % ✔)** |
+| frameMs max | 16,8 | 16,8 | ±0 % |
+| jsMs avg | 0,74 | 1,16 | +0,42 ms (Budget §10 ≤ 5 ms ✔) |
+| JS-Fehler | 2 (fremd) | 2 (dieselben fremd) | **0 neu ✔** |
+
+Beide Läufe vsync-stabil (60 fps, p95 = einer Frame-Periode). Belege:
+`~/games/.evidence/m11-render3d-hero-gameentry-bind/hero-gameentry-perf-{base,after}.json`.
+Hinweis: das fps-Feld im Perf-JSON ist defekt (0) — die frameMs-Statistik ist
+der Beleg; das Skript ist mit 2 Edit-Iterationen am Limit, nicht weiter gepoliert.
+
+**art-director-Abnahme (K3): PASS — Kael 4,5/5, Mira 4/5, Kontaktbogen 4,5/5**
+("Held klar lesbar, nicht überstrahlt"; nachbessern, nicht blockierend: Mira-Shots
+ohne Laternen-Verdeckung, Gesicht im Glow konturieren — Hinweis Asset-Schmiede
+re Kael-Silhouette).
+
+**Gepinnter Test:** tests/render3d-hero-gameentry.test.ts — 5/5 grün (K1-Vertrag
++ K2-Verkabelungs-Pins inkl. Regression updateMoonRim/setLookAt).
+
+## Offene Punkte / Übergaben
+1. **Fremd-Fehler (blockiert nicht):** Laternen-Patch m11-render3d-props-matband
+   (materials.ts/lights.ts) — `vWorld` in Prop-Fragment-Shadern undeclared,
+   2 WebGLProgram-Konsolenfehler im Game-Entry seit ≥ b7fb3e0c. Meldung a4ddf2.
+2. Probe-Finally: `server.httpServer?.close(r)` hing, wenn httpServer undefined —
+   beide eigenen Probe-Skripte nutzen jetzt `server.close()`.
+3. art-director-Nachbesserungen (nicht blockierend, siehe oben).
+4. Requests: keine (alle Dateien im Claim geblieben).
