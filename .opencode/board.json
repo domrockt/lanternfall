@@ -33834,7 +33834,7 @@
       "id": 20836,
       "title": "m11-assets-kael-tunika K2: Schmiede-Lauf + Reinigung",
       "description": "AC: EIN Submit via assetforge.py (px 512, Worker erzwingt 512), wait done, result.json + Sheets geprüft; Vorher/Nachher auf Rock-Zack-Artefakt in Laufrahmen geprüft (Nahsicht 2x nearest); Reinigung nur wenn nötig; Belege nach ~/games/.evidence/m11-assets-kael-tunika/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T14:05:38Z",
@@ -33850,19 +33850,35 @@
           "at": "2026-11-29T15:42:22Z",
           "by": "build",
           "text": "K2 fertig: Re-Forge 20261129-152114-kael-81eb (advanced cleanup:rebuild) done in ~5 min. Geprüft: Kontaktbogen 2x + Verdachtsrahmen 4x nearest — KEIN Skinning-Zack mehr (Tunika versiegelt, Hüfte/Rücken sauber, Beleg ~/games/.evidence/m11-assets-kael-tunika/kael-81eb-zack-check-4x.png); Struktur Hose+Tunika, Farben satt (deep green/umber), Profil dir6 Augen dunkel lesbar, dir2 ohne dunkles Auge (Notiz Doku). px-Zelle 281 (Worker rendert nach Modellhöhe, wie bisherige Kael-Jobs 280)."
+        },
+        {
+          "at": "2026-11-29T15:42:54Z",
+          "by": "build",
+          "text": "doing → review: Commit 5be93089: Re-Forge 81eb ohne Zack-Artefakt (4x-Beleg), Struktur/Farben ok. Sichtprüfung done — finale Beurteilung im K3-Kontaktbogen durch art-director."
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T15:42:22Z"
+      "updated": "2026-11-29T15:42:54Z"
     },
     {
       "id": 20837,
       "title": "m11-assets-kael-tunika K3: Kontaktbogen + art-director-Urteil",
       "description": "AC: Kontaktbogen (4 Ansichten + Laufrahmen-Streifen, 2x nearest) als shots/abnahme/m11-kael-tunika-kontaktbogen.png; art-director-Urteil >= 4/5, Maßstab kommerziell auslieferbar, kein Skinning-Zack-Artefakt, Farben satt; Urteil schriftlich in Karten-Notiz.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T15:42:33Z",
+          "by": "build",
+          "text": "todo → doing: Kontaktbogen liegt: shots/abnahme/m11-kael-tunika-kontaktbogen.png (4 Ansichten + 2 Laufstreifen, 2x nearest) aus Job 81eb."
+        },
+        {
+          "at": "2026-11-29T15:44:44Z",
+          "by": "build",
+          "text": "art-director Runde 1: FAIL 2.7/5 — Zack-Kriterium verletzt (grüner Keil am Tunikasaum, Side-Frames 2-4, selbst verifiziert im 4x-Streifen ~/games/.evidence/m11-assets-kael-tunika/kael-81eb-side-row-alle8-4x.png). Farben 4, Identität 4, Beine sichtbar 3. Korrektur: neuer Rezept-Hebel (Tunika auf Hüftlänge gekürzt, Saum gerade/rigide, cleanup:rebuild beibehalten) → Re-Forge 20261129-154441-kael-e173."
+        }
+      ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T14:05:21Z"
+      "updated": "2026-11-29T15:44:44Z"
     },
     {
       "id": 20838,
