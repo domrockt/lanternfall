@@ -169,6 +169,22 @@ export interface EnemyBakeRecipe {
   animation: { kind: string; frames: number } & Record<string, unknown>;
 }
 
+/**
+ * Klassen-Eingabe für den kombinierten Atlas: ENTWEDER Rezept (Runtime-Bake
+ * aus Parts, m11-render3d-billboard-atlas K2) ODER vorgerendertes Sheet
+ * (512² PNG, 4×4 Zellen à 128px; Reihen S/W/N/gespiegeltes-W — abgeleitet
+ * aus den 8×8-Kontaktbögen der Humanoid-16-Schmiede, Frames 0/2/4/6).
+ */
+export interface AtlasClassInput {
+  classId: string;
+  recipe?: EnemyBakeRecipe;
+  /** 512²-Canvas (4×4 Zellen à 128px), Reihe 0 = oben = Richtung S. */
+  sheet?: HTMLCanvasElement;
+  /** Welt-Höhe der Billboard-Plane (Meter). Rezept-Eingaben nehmen
+   * recipe.heightM (Fallback), Sheets brauchen heightM explizit. */
+  heightM?: number;
+}
+
 /** Rein: Block-Plan für N Klassen + M Mock-Blöcke (je Mock-Typ einer, Test K4). */
 export interface AtlasBlockPlan {
   /** Blöcke pro Kante (Kante = blocks * 512 px). */
@@ -413,10 +429,15 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
  * fängt und fällt komplett auf Mock zurück (Status-Flag, kein Crash).
  */
 export function buildBillboardAtlas(
-  inputs: { classId: string; recipe: EnemyBakeRecipe }[],
+  inputs: AtlasClassInput[],
   typeClassIds: (string | null)[],
 ): BillboardAtlas {
-  const fallbackTypeCount = Math.max(1, typeClassIds.filter((c) => c === null).length);
+  // Mock-Blöcke decken NUR die ungebundenen Typen ab — auf 3 gekappt
+  // (MOCK_TYPE_HEIGHT hat 3 Ausprägungen; blockForType klemmt an).
+  const fallbackTypeCount = Math.min(
+    3,
+    Math.max(1, typeClassIds.filter((c) => c === null).length),
+  );
   const plan = planAtlasBlocks(inputs.length, fallbackTypeCount);
   const edge = plan.blocks * CELL * ATLAS_COLS; // px pro Atlas-Kante
   const cv = document.createElement("canvas");
@@ -445,7 +466,15 @@ export function buildBillboardAtlas(
   renderer.setSize(CELL, CELL, false);
   try {
     for (let b = 0; b < inputs.length; b++) {
-      for (const view of bakeClassCells(inputs[b].recipe, renderer)) {
+      const input = inputs[b];
+      if (input.sheet) {
+        // Vorgerendertes Sheet (Humanoid-16-Schmiede): 512²-Block direkt
+        // übernehmen (Reihenfolge S/W/N/W* = Shader-Vertrag, Reihe 0 oben).
+        const o = atlasCellOrigin(b, 0, 0, plan.blocks);
+        ctx.drawImage(input.sheet, o.px, o.py);
+        continue;
+      }
+      for (const view of bakeClassCells(input.recipe!, renderer)) {
         const o = atlasCellOrigin(b, view.frame, view.dir, plan.blocks);
         ctx.putImageData(view.img, o.px, o.py);
         if (view.dir === 1) {
@@ -515,7 +544,7 @@ export function billboardCellUv(
 
 /** Reiner Typ→Block/-Höhe-Lookup (testbar ohne WebGL, Vertrag K2/K4). */
 export function createAtlasLookup(
-  inputs: { classId: string; recipe: { heightM: number } }[],
+  inputs: AtlasClassInput[],
   typeClassIds: (string | null)[],
   plan: AtlasBlockPlan,
 ): {
@@ -525,7 +554,9 @@ export function createAtlasLookup(
   isRealType(type: number): boolean;
 } {
   const blockOfClass = new Map(inputs.map((inp, i) => [inp.classId, plan.blockOf[i]]));
-  const heightOfClass = new Map(inputs.map((inp) => [inp.classId, inp.recipe.heightM]));
+  const heightOfClass = new Map(
+    inputs.map((inp) => [inp.classId, inp.heightM ?? inp.recipe?.heightM ?? 1]),
+  );
   const status: BillboardAtlasStatus = {
     real: inputs.map((i) => i.classId),
     fallback: typeClassIds

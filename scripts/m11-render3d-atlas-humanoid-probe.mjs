@@ -98,8 +98,13 @@ try {
     });
 
     if (DEBUG) {
-      // --- K1-Debug: GPU-Atlas-Inhalt im APP-Kontext dumpen + aData lesen.
-      await page.waitForTimeout(1500); // erster rAF: Render + capturedRenderer
+      // --- K1/K2-Debug: GPU-Atlas-Inhalt im APP-Kontext dumpen + aData lesen.
+      // Wartet auf den Sheet-Rebuild (K2), dann GPU-Truth-Dump.
+      await page.waitForFunction(
+        "window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true",
+        null,
+        { timeout: 20000 },
+      ).catch(() => result.jsErrors.push("console: sheetsReady timeout (Sheets nicht geladen)"));
       const dbg = await page.evaluate(() => {
         const A = (window).__lf3dBillboardAtlas;
         const D = (window).__lf3dBillboardAtlasDebug;
@@ -108,7 +113,7 @@ try {
         if (!renderer) return { error: "no captured renderer" };
         const tex = A.texture;
         const THREE = D.THREE;
-        const size = 1024; // Atlas-Kante (blocks=2 → 1024)
+        const size = tex.image?.width ?? 1024; // Atlas-Kante (blocks * 512)
         const rt = new THREE.WebGLRenderTarget(size, size, {
           depthBuffer: false,
         });
@@ -128,19 +133,21 @@ try {
         // Block-Belegung: Alpha>0-Anteil je 512²-Block (GL bottom-up → Block
         // (bx,by) im Canvas = rows von UNTEN: glRow = size-1-canvasRow).
         const blocks = A.blocks ?? 2;
+        const BLOCK = size / blocks; // 512 bei beliebigem Kantenmaß
         const occ = [];
         for (let b = 0; b < blocks * blocks; b++) {
           const bx = b % blocks;
           const by = Math.floor(b / blocks);
           let opaque = 0;
-          for (let y = 0; y < 512; y += 4) {
-            const glY = size - 1 - (by * 512 + y); // GL-Zeile (bottom-up)
-            for (let x = 0; x < 512; x += 4) {
-              const i = (glY * size + bx * 512 + x) * 4;
+          for (let y = 0; y < BLOCK; y += 4) {
+            const glY = size - 1 - (by * BLOCK + y); // GL-Zeile (bottom-up)
+            for (let x = 0; x < BLOCK; x += 4) {
+              const i = (glY * size + bx * BLOCK + x) * 4;
               if (buf[i + 3] > 0) opaque++;
             }
           }
-          occ.push({ block: b, bx, by, opaquePct: Math.round((opaque / (128 * 128)) * 1000) / 10 });
+          const samples = (BLOCK / 4) * (BLOCK / 4);
+          occ.push({ block: b, bx, by, opaquePct: Math.round((opaque / samples) * 1000) / 10 });
         }
 
         // aData-Verteilung: Blocks im Instanz-Puffer (Mock-Sim: Ring = Typ,
@@ -174,7 +181,8 @@ try {
           const by = Math.floor(block / blocks);
           const cellPx = (bx * 4 + frame) * 128 + localX;
           const cellPy = (by * 4 + dir) * 128 + localY;
-          const i = (cellPy * size + cellPx) * 4; // GPU-Bytes bottom-up!
+          const glY = size - 1 - cellPy; // GPU-Bytes sind bottom-up
+          const i = (glY * size + cellPx) * 4;
           return [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]];
         };
         const cells = [];
