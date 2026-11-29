@@ -1,0 +1,31 @@
+Lane m11-render3d-hud-bind — FERTIG (5/5 Karten, Stand 2026-11-29).
+
+Was: HUD des Spiel-HUD-Kerns (src/ui/hud-core.ts + src/ui/hud.ts, nur gelesen)
+als 2D-Canvas-Overlay über dem HD-2D-WebGL-Renderer (src/render3d) gebunden.
+HP, XP-Leiste, Timer, Kills, Level, Icons-Slots (Platzhalter), Evo-Hinweis-Slot.
+
+Commits (eine Karte = ein Commit):
+- #16889 d9f59fe3 K1: src/render3d/hud.ts — planHudOverlay (rein/deterministisch),
+  Glyph-Cache (Muster m10-ui-text-cost: kein Re-Render bei stehendem HUD),
+  Canvas-Executor, HudStateSource-Seam.
+- #16890 2057aa97 K2: main.ts — stage-Wrapper, HUD-Frame-Update, __lf3d.hud-Hooks.
+- #16891 d4c50966 K3: crisp — hudDisplayScale/hudDisplaySize (getestete Formel,
+  Overlay = ganzzahliges Vielfaches der Render-Auflösung), auditHudOps.
+- #16892 dc29fcd4 K4: tests/render3d-hud-bind.test.ts, 13 Tests (npm test:
+  285 Files / 3089 Tests grün).
+- #16893 cb3364e6 + Review-Fix a3c262dd K5: Probe + Abnahme + Doku.
+
+Kontrolleure: reviewer FAIL→behoben (HUD_ICON_PITCH-Konsum statt Literal 17;
+resize/setResolution-Desync beseitigt) → danach grün; art-director PASS Note 4,5
+(Grenze 4/5), 6/6 Kriterien pixelmessbelegt in allen 3 Formaten.
+
+Belege:
+- Probe: pass:true, Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S)) —
+  iGPU, kein SwiftShader; je Format 20 Ops, 0 fraktionale Kanten,
+  0 Überlappungen, live HUD-Updates. JSON: ~/games/.evidence/m11-render3d-hud-bind/
+- Abnahme-Shots (git): shots/abnahme/m11-render3d-hud-bind-{640x360,780x360x3,960x540}.png
+
+Sim-bind-Hinweis: HUD-Zustandsquelle ist ein Seam (HudStateSource; bis zur
+sim-bind-Injection deterministische Demo-Werte aus sim.time — 1 Zeile tauschen).
+Follow-up: ganzzahlige HUD-/Szenen-Skalierungsstufen für fraktionale DPRs.
+Details: docs/lanes/m11-render3d-hud-bind.md
