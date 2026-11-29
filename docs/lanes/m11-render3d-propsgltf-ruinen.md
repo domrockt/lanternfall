@@ -69,5 +69,26 @@ gelaufen: 33/33 grün. fx-layer-heap ist eigene Lane (m11-render3d-fx-layer-heap
   über das Feld) liegen außerhalb des Chunk-Budgets wie Baum/Laternenpfahl —
   Szene-Gesamtzahl misst K5 (Gate ≤ 206 060 Tris, Stand props-after: 181 796).
 
+## K5 — Probe + Shots + art-director (#18196)
+
+- `scripts/m11-render3d-ruinen-probe.mjs` (NEU, Muster m11-render3d-props-probe):
+  vite dev + Route-Interception der GLBs aus `.assetforge/done` (inkl. mauer-fragment
+  c7e7 + obelisk 2bc4), Kamera game/fern/nah + Nahaufnahmen an den Sample-Positionen
+  der Ruinen-Rezepte. PASS-Kriterien im Skript: Renderer gültig (kein SwiftShader),
+  ≥ 3 Ruinen-GLB-Typen geladen, Tris ≤ 206 060, keine Ladefehler/JS-Fehler.
+- **Ergebnis (ruinen-after.json in `~/games/.evidence/m11-render3d-propsgltf-ruinen/`):**
+  - Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — iGPU, gültig.
+  - **4/4 Ruinen-GLB-Typen geladen**: ruinen-grab 7×, ruinen-mauer-fragment 1×,
+    ruinen-obelisk 3×, ruinen-torbogen 2× → Abnahme „≥ 3 Ruinen-Typen sichtbar“ erfüllt.
+  - Dreiecke: **195 819 ≤ 206 060 Gate** (26 Draw-Calls) — Budget gehalten.
+  - 0 JS-Fehler, 0 GLB-Ladefehler; budgetSkipped 293 (statische Dichte-Cap).
+  - Belege: `ruinen-after-*.png` (game/fern 960x540, nah + 4 Rezept-Nahaufnahmen).
+- Befund (nur notiert, keine Karte): ruinen-mauer-fragment wird an nur 1 Position
+  durch das geteilte Chunk-Budget gewählt (1453 Tris konkurrieren mit 3× 1500er
+  Moors) — deterministisch, dokumentiert; mehr Mauern würden Budget-Erhöhung
+  (fremde Karte, K3-Tor „≤ Baseline + 25 %“) brauchen.
+- art-director-Abnahme: läuft (Urteil wird hier ergänzt).
+
+
 
 
