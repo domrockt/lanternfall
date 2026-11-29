@@ -1,0 +1,74 @@
+# Lane m11-worldgen-props-v2 (W1-Fortsetzung)
+
+Ziel: v2-Rezept-Sets `assets/world/moor-set.ts` + `ruins-set.ts` (Typen aus
+`assets/world/prop-set.ts`, nur LESEN) an die Prop-Platzierung anbinden — gleicher
+Seed → identische Prop-Liste, Dichte-Cap respektiert, Wasser-Ausschluss erhalten.
+`assets/recipes/props/**` (Claim m11-props-moor-recover) und `src/worldgen/preview/**`
+(Claim m11-proto-sight) werden NICHT angefasst.
+Dateien (Disponent): `src/worldgen/props.ts`, `tests/worldgen-props-v2.test.ts`,
+`docs/lanes/m11-worldgen-props-v2.md`, `.lane-done`. Karten: #16207 (K1), #16208 (K2), #16209 (K3).
+
+## K1 — Ist-Analyse (#16207)
+
+**Vorhandene Rezept-Anbindung (aus Lane m11-worldgen-prop-determinism, Commit 9617f3f3/28b61a78
+und m11-world-prep a21da822):**
+- `placePropsForChunk(chunk, seed, set)` iteriert über `set.props` und nutzt bereits
+  `recipe.densityPerChunk`, `placement.minSpacingM`, `scaleJitter`, `rotJitterDeg`
+  (jittertes Gitter, Zellgröße = max(minSpacing, √(1024/dichte))).
+- Wasser-Ausschluss: Instanzen nur auf `CELL_WALKABLE`-Zellen (`walkableAt`) — erhalten.
+- Determinismus: `hash3` (Math.imul-basiert) + stabile Totalordnung
+  `comparePropInstances` (x → y → typeId → scale → rotDeg); `placeProps` sortiert feldweit
+  → gleicher Seed ⇒ byte-identische Liste (31 worldgen-Tests grün).
+- Dichte-Caps vorhanden: `PROP_DENSITY_CAP_FAKTOR = 1.5` je Rezept/Chunk und
+  `MAX_PROPS_PER_CHUNK = 128` gesamt.
+
+**Ist-Lücke (Auftrag dieser Lane):** `props.ts` nutzt die Rezept-Konstanten aus
+`prop-set.ts` NICHT als Werte:
+- `SHADOW_HEIGHT_M` (0,7 m): Schattenentscheidung ist nicht an die Platzierung gebunden
+  (Rezept-Flag `castsShadow` wird nur in Tests geprüft; je Instanz mit Skalierungs-Jitter
+  gibt es bisher gar keine Schatteninfo).
+- `triangleBudget` / `MAX_PROP_TRIANGLES` (1500) / `MAX_TREE_TRIANGLES` (3000): Der
+  Dreiecks-Load pro Chunk wird nirgends begrenzt — die Dichte-Caps zählen Instanzen,
+  nicht Dreiecke.
+- `TEXEL_DENSITY` (32): SSOT-Konstante, aus der Platzierungsseite nicht importiert.
+
+**Basis-Messung (Einmal-Skript über generateChunks(-1,-1,3,3,seed), 9 Chunks, je Set separat):**
+
+| Seed | Set | Instanzen/Chunk | max Dreiecks-Load/Chunk | Ist-Dichte je Typ (Rezept) |
+|---|---|---|---|---|
+| 4242 | moor | 47,0 | 7 520 | stone 15,0 (14), mushroom 25,0 (22), bush 7,0 (10) |
+| 4242 | ruins | 19,0 | 4 010 | wall 3,0 (6), fence 7,0 (12), grave 9,0 (9) |
+| 9001 | moor | 13,1 | 6 240 | stone 4,7 (14), mushroom 7,3 (22), bush 1,1 (10) |
+| 9001 | ruins | 6,9 | 4 630 | wall 1,3 (6), fence 2,8 (12), grave 2,8 (9) |
+
+Seed 9001 hat deutlich weniger begehbare Fläche (Maske-Ausfälle) → niedrigere Ist-Dichte;
+Caps greifen bei echten Sets nie (max. Load 7,5k ≪ 128 Instanzen bzw. neuem Triangle-Budget).
+
+**K2-Plan (Zielmetrik + fester Rahmen, kein Hand-Tuning-Loop):**
+- `SHADOW_HEIGHT_M` je Instanz: `castsShadow = recipe.heightM · scale > SHADOW_HEIGHT_M`
+  (Leitfaden §7.2: Schatten nur > 0,7 m; Skalierungs-Jitter zählt).
+- Triangle-Load-Cap je Chunk: neues exportiertes `PROP_TRIANGLE_BUDGET_PER_CHUNK = 10 000`,
+  hergeleitet aus Leitfaden §11 (≤ 250 000 sichtbare Dreiecke) ÷ ~12 sichtbare Chunks ÷
+  Reserve 2 für den Schattenpass. Deterministische Durchführung wie die Instanz-Caps
+  (Scan-Reihenfolge gewinnt). Echte Sets bleiben unberührt (Ist max. 7 520 < 10 000,
+  Worst-Case unter Cap-Rezepten ≈ 11 640 → Cap schneidet nur Extremfälle).
+- `TEXEL_DENSITY` + Budget-Konstanten aus `prop-set.ts` werden importiert bzw. re-exportiert
+  (SSOT für die Render-Seite); `PropInstance` bekommt optionales `castsShadow?`
+  (breaking-frei für `src/worldgen/preview/**` — fremder Claim, keine Änderung dort nötig).
+
+## K2 — props.ts an Rezepte anbinden (#16208)
+
+(in Arbeit — Ergebnisse werden nach Grünläufen ergänzt)
+
+## K3 — tests/worldgen-props-v2.test.ts (#16209)
+
+(geplant: 8 Fälle — Rezept-Regeln, Same-Seed-Byteidentität 2 Seeds × 2 Läufe,
+Rezept-/Gesamt-Cap, Triangle-Budget, Wasser-Ausschluss, castsShadow je Instanz,
+Randkonsistenz Summe==Feld + Prop in genau einem Chunk, negative Koordinaten.)
+
+## Abnahme (Lane-Ende)
+
+- `npx vitest run tests/worldgen-props-v2.test.ts` → (offen); Gesamtsuite → (offen).
+- `node scripts/terrain-coverage.mjs` (OHNE flock) → (offen).
+- Kontrolleure: reviewer + test-auditor (offen).
+- Ein Commit je Karte (#16207/#16208/#16209); `.lane-done` am Lane-Ende.
