@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18491,
+  "next": 18530,
   "cards": [
     {
       "id": 1,
@@ -29340,6 +29340,52 @@
       ],
       "created": "2026-11-29T07:52:27Z",
       "updated": "2026-11-29T07:52:30Z"
+    },
+    {
+      "id": 18526,
+      "title": "m11-render3d-zaun-fallback K1: Vorher-Beleg Zaun-Fallback (Probe + Befund)",
+      "description": "Probe scripts/m11-zaun-fallback-probe.mjs: Nah-Shot des ruin_fence-Fallbacks (Label 'before') nach ~/games/.evidence/m11-render3d-zaun-fallback/, Befund (warum unlesbar) in docs/lanes/m11-render3d-zaun-fallback.md. AK: Vorher-Shot existiert, Befund dokumentiert, Commit.",
+      "column": "doing",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T07:59:03Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-zaun-fallback angenommen: K1 Vorher-Beleg gestartet (Probe + Befund)."
+        }
+      ],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T07:59:03Z"
+    },
+    {
+      "id": 18527,
+      "title": "m11-render3d-zaun-fallback K2: Fix fence()-Geometrie + Farbe",
+      "description": "Nur Fallback-Zweig in src/render3d/props.ts: Zaun mit Stäben + Querlatten, Palette-Ton mit Lesbarkeits-Kontrast zum Untergrund, tris ≤ 1500 je Objekt. propsGltf.ts/PropField unberührt. AK: tsc grün, Nah-Shot zeigt Stäbe+Latte, Commit.",
+      "column": "todo",
+      "assignee": "pixel-artist",
+      "notes": [],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T07:59:01Z"
+    },
+    {
+      "id": 18528,
+      "title": "m11-render3d-zaun-fallback K3: Guard-Test render3d-zaun-fallback.test.ts",
+      "description": "tests/render3d-zaun-fallback.test.ts: Fallback-Key ruin_fence unverändert (fallbackPropFor-Einbindung), tris-Grenze ≤ 1500, Farbton ∈ PAL. AK: npx vitest run tests/render3d-zaun-fallback.test.ts grün, Commit.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T07:59:01Z"
+    },
+    {
+      "id": 18529,
+      "title": "m11-render3d-zaun-fallback K4: Nachher-Shot + Sichturteil (art-director >= 4/5)",
+      "description": "Probe mit Label 'after' + 960x540-Abnahme-Shot shots/abnahme/m11-zaun-fallback-after.png, art-director-Sichturteil (Zaun auf einen Blick erkennbar, Note >= 4/5) dokumentiert in Lane-Doku. AK: PASS >= 4/5 oder belegter Vorher/Nachher-Vergleich, .lane-done.",
+      "column": "todo",
+      "assignee": "pixel-artist",
+      "notes": [],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T07:59:01Z"
     }
   ]
 }
