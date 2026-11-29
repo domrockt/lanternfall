@@ -301,6 +301,19 @@ function heroTexture(img: HeroSheetImg): THREE.DataTexture {
  * Ein Hero-Billboard: Plane (Ursprung an den Füßen, §6.3) + weiche Kontakt-
  * Ellipse. Boden-Verankerung über heightNearest (kein Schweben, K3).
  */
+/**
+ * Muss 2 (Lane m11-render3d-scene-nacht-ton, Folgeabnahme FAIL R2 „Held nicht
+ * lesbar / Lichtpool verdeckt"): Render-Order des Helden ÜBER dem Licht-Decal.
+ * Der Glow-Decal (lanternGlow, additive, renderOrder 3) liegt in der
+ * transparenten Pass — ein opakes Held-Mesh würde IMMER VOR der transparenten
+ * Pass gezeichnet und der additive Glow läge über der Silhouette. Daher zeichnet
+ * der Held in der transparenten Pass mit renderOrder 5 (über Glow 3 und Körper
+ * 4): alpha-blend mit c.a < 0.5 discard und Alpha-Ausgabe 1.0 ist ein No-Op
+ * gegen Opaque (§6.3 Alpha-Test-Semantik bleibt — keine weichen Kanten),
+ * depthWrite bleibt an → Verdeckung durch die Welt unangetastet. (Test-Pin.)
+ */
+export const HERO_RENDER_ORDER = 5;
+
 export class HeroBillboard {
   readonly id: HeroId;
   readonly sheet: HeroSheet;
@@ -324,6 +337,7 @@ export class HeroBillboard {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: HERO_VERT,
       fragmentShader: HERO_FRAG,
+      transparent: true, // Muss 2: transparente Pass → Held über dem Glow-Decal (s. HERO_RENDER_ORDER)
       uniforms: {
         uSheet: { value: heroTexture(sheet.img) },
         uCols: { value: sheet.cols },
@@ -334,7 +348,7 @@ export class HeroBillboard {
       },
     });
     this.mesh = new THREE.Mesh(geo, this.mat);
-    this.mesh.renderOrder = 3; // vor Gegnern (2) zeichnen — Held bleibt lesbar
+    this.mesh.renderOrder = HERO_RENDER_ORDER; // Muss 2: über Glow-Decal (3) + Körper (4)
     scene.add(this.mesh);
 
     const shadowGeo = new THREE.PlaneGeometry(1, 1);

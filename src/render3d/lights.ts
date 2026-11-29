@@ -88,9 +88,21 @@ const LANTERN_FLICKER_AMP = 0.16;
  *  12-m-Term = Flutlicht) — der Sprite ist nur noch die Quelle.
  *  Art-director R1 (K3, FAIL „Held = Glow-Blob“): 0,62 → 0,42 und 0,8 → 0,6 —
  *  der Kern darf die Held-Silhouette nicht auffressen (Rest-Lesbarkeit hängt
- *  an der Kamera-Lane m11-render3d-kamera-zielbild, Held ~1,4 % → 8-10 %). */
-const GLOW_SIZE = 0.42;
-const GLOW_OPACITY = 0.6;
+ *  an der Kamera-Lane m11-render3d-kamera-zielbild, Held ~1,4 % → 8-10 %).
+ *  Muss 2 (Lane m11-render3d-scene-nacht-ton, Folgeabnahme FAIL R2 „Held nicht
+ *  lesbar / Dither-Schachbrett am Poolrand“): 0,42 → 0,38 und 0,6 → 0,5 —
+ *  kleiner/weicher; dazu GLOW_INNER_ALPHA (Innenkern deckt max. 72 % statt
+ *  100 %) und Dither-Saum 0,65 → 0,9 in makeLanternGlowTexture (Schachbrett
+ *  nur noch als schmaler Saum). */
+const GLOW_SIZE = 0.38;
+const GLOW_OPACITY = 0.5;
+/** Muss 2: Innen-Alpha des Glow-Kerns (Band 3/3): 1,0 → 0,72 — der additive
+ *  Kern weicht die Silhouette/Deko unterm Glow weniger auf. (Test-Pin.) */
+export const GLOW_INNER_ALPHA = 0.72;
+/** Muss 2: Dither-Saum an den Band-Kanten (Anteil q−band, ab dem +1 Band mit
+ *  Schachbrett dithert): 0,65 → 0,9 — Schachbrett am Poolrand sichtbar
+ *  reduziert (Folgeabnahme FAIL R2). (Test-Pin.) */
+export const GLOW_DITHER_SEAM = 0.9;
 /** Laternen-Körper (Silhouette): Kantenlänge (m) — klein gegen den Glow. */
 const BODY_SIZE = 0.32;
 /** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —
@@ -136,11 +148,15 @@ export function makeLanternGlowTexture(): THREE.DataTexture {
         continue;
       }
       // 4 harte Helligkeitsbänder; Dither NUR in einem schmalen Saum an den
-      // Band-Kanten (art-director: „geditherte Kante") — keine Fleckenteppiche.
+      // Band-Kanten (art-director: „geditherte Kante“) — keine Fleckenteppiche.
+      // Muss 2: Saum 0,65 → 0,9 (Schachbrett am Poolrand sichtbar reduziert,
+      // Folgeabnahme FAIL R2) — Export-Pin GLOW_DITHER_SEAM.
       const q = a * BANDS;
       let band = Math.min(BANDS - 1, Math.floor(q));
-      if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
-      const alpha = (band + 1) / BANDS; // 0,25 / 0,5 / 0,75 / 1
+      if (q - band > GLOW_DITHER_SEAM && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
+      // Muss 2: Innen-Alpha gedeckelt (GLOW_INNER_ALPHA) — Kern weicher:
+      // alpha = 0,72 · (band+1)/4 → 0,18 / 0,36 / 0,54 / 0,72 (Kern 0,72 statt 1,0).
+      const alpha = GLOW_INNER_ALPHA * ((band + 1) / BANDS);
       const t = band / (BANDS - 1); // 0 = warmer Kern … 1 = helle Außenzone
       const gBase = ((core >> 8) & 255) + (((halo >> 8) & 255) - ((core >> 8) & 255)) * t;
       data[i] = ((core >> 16) & 255) + (((halo >> 16) & 255) - ((core >> 16) & 255)) * t;

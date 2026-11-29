@@ -76,11 +76,36 @@ seit dem boden-licht-Merge kein messbarer Luma-Faktor mehr).
 Belege: `~/games/.evidence/m11-render3d-scene-nacht-ton/nacht-ton-nachher.json`,
 Shots `shots/abnahme/m11-scene-nacht-ton-nachher-*.png` (in git).
 
-## K3 (#19818) — Muss 2 Held vs. Lichtpool — offen
+## K3 (#19818) — Muss 2 Held vs. Lichtpool — FERTIG (Commit s. git log)
 
-Geplant: lights.ts Glow-Decal (Radius/Innen-Alpha/Dither-Saum) + Render-Order
-Held über Decal (hero.ts). Hinweis (aus K2-Analyse): der GROSSE Boden-Pool ist
-worldfield (fremd) — der in lights.ts/hero.ts liegende Anteil ist Glow-Sprite
-(lanternGlow/lanternBody) + Hero-Billboard-Order.
+Umgesetzt:
+- `src/render3d/lights.ts` — Glow-Decal kleiner/weicher (Radius, Innen-Alpha,
+  Dither-Stufen): `GLOW_SIZE` 0,42 → **0,38**, `GLOW_OPACITY` 0,6 → **0,5**;
+  neu `GLOW_INNER_ALPHA = 0,72` (Kern-Band-Alpha 1,0 → 0,72, Bänder
+  0,18/0,36/0,54/0,72) und `GLOW_DITHER_SEAM = 0,9` (Dither-Saum 0,65 → 0,9 —
+  Schachbrett am Poolrand nur noch als schmaler Saum). Beide als Export-Pins.
+- `src/render3d/hero.ts` — Render-Order: Held ÜBER dem Licht-Decal. Ein opakes
+  Held-Mesh würde immer VOR der transparenten Pass gezeichnet (additiver Glow
+  läge über der Silhouette); jetzt `HERO_RENDER_ORDER = 5` + `transparent: true`
+  (Alpha-Ausgabe 1,0 + discard < 0,5 → Blending ist ein No-Op, §6.3-Semantik
+  bleibt; depthWrite an → Weltverdeckung unangetastet). Order: Held 5 >
+  Laternen-Körper 4 > Glow 3 > Gegner 2.
+
+**Belege (Probe rc=0, Renderer Mesa Intel RPL-S, 0 JS-Fehler):**
+- Game-Entry nachher-k3: lumaMean 55,20/64,96/54,35 (gameentry/nah/kontakt),
+  p95 JS-Frame 1,1–1,4 ms — keine Verschlechter (vorher 1,2–1,3).
+  `~/games/.evidence/m11-render3d-scene-nacht-ton/nacht-ton-nachher-k3.json`;
+  Shots `shots/abnahme/m11-scene-nacht-ton-nachher-k3-*.png` (in git).
+- Hero-Silhouette (Hero-Probe-Entry, Kamera „game", echte Sim): Held klar
+  lesbar, Glow = kleiner weicher Kern, kein Dither-Schachbrett am Poolrand —
+  `shots/abnahme/m11-scene-nacht-ton-k3-hero-kael.png` (+ mira) in git;
+  Probe-PASS rc=0 (renderer RPL-S, errors=0).
+
+**Offener Punkt (ehrlich):** Im GAME-Entry ist kein Held-Billboard sichtbar —
+die Produktionsverdrahtung des Hero-Billboards fehlt in `src/render3d/main.ts`
+(fremder Claim; billboards.ts dokumentiert das als offenen Punkt). „Held in
+gameentry lesbar" ist daher erst nach dieser Verdrahtung prüfbar; die
+Silhouetten-Lesbarkeit ist über den Hero-Probe-Entry belegt (dieselbe Kamera,
+dieselbe Licht-Rig). Bedarf in `~/games/.dispatch/requests.md` eingetragen.
 
 ## K4 (#19819) — Tests + Abschluss — offen
