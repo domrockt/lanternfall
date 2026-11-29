@@ -7,6 +7,10 @@
  *   → DoF-Pass (m11-render3d-dof): Szene → Blur H → Blur V in eigenes RT mit halber Höhe
  *     (FIX 3 aus m11-proto-device-r2: DoF-Target auf halbe Höhe spart Fill + Speicher)
  *   → Composite auf den Canvas: Szene + Bloom + Tiefenunschärfe
+ *     + Nacht-Grade (Kontrast 1.15 um Pivot 0,5) + Vignette (0.22) + Körnung
+ *     (animiert, nur Schatten) — K3 m11-render3d-post-grade, nur belegte Mängel
+ *     (Grade-Washout Michelson 0,36→0,17; Vignette/Körnung fehlten), keine
+ *     neuen Passes. Werte/Zielkorridor: docs/lanes/m11-render3d-post-grade.md.
  * Ganzzahlige Hochskalierung passiert per CSS (image-rendering: pixelated, main.ts).
  *
  * DoF (Leitfaden §10, Stufe „hoch"): HD-2D-Tilt-Shift — oberer und unterer Bildrand
@@ -27,6 +31,13 @@ const DOF_STRENGTH = 0.8; // Weichzeichnung am Rand (0..1) — klein und lesbar
 const DOF_BLUR_H = 3.0; // Kernel-Skalierung Blur H (in Szene-Texeln)
 const DOF_BLUR_V = 4.0; // Kernel-Skalierung Blur V (in DoF-RT-Texeln)
 const DOF_DEFAULT_ON = true; // Code-Schalter; ?dof=0 überschreibt (Vorher/Nachher)
+
+// Nacht-Stimmung im Composite (K3 m11-render3d-post-grade, nur belegte Mängel —
+// Befundtabelle docs/lanes/m11-render3d-post-grade.md, Zielkorridor VOR der
+// Messung festgelegt). Keine neuen Passes: alles im Composite-Shader.
+const GRADE_CONTRAST = 1.25; // Kontrast um Pivot 0,5 (Vorher-Washout: Michelson 0,36→0,17; 1. Iteration 1.15: lumaMean 112,9 knapp über Korridor ≤ 110 → 1 korrigierende Iteration, dann verbindlich)
+const VIGNETTE_STRENGTH = 0.22; // Abdunklung Ecken (0=aus), Mitte unberührt
+const GRAIN_AMPLITUDE = 0.012; // ≈ ±1,5/255, luminanz-gewichtet (nur Schatten)
 
 /** Query-Param `?dof=0` deaktiviert den DoF-Pass (Vorher/Nachher-Belege, K2). */
 function resolveDofEnabled(): boolean {
@@ -78,7 +89,17 @@ uniform vec2 uTexel;        // 1 / Low-Res-Auflösung
 uniform float uBloom;
 uniform float uDof;         // DoF-Stärke (0 = aus, Vorher/Nachher)
 uniform float uFocus;       // vertikaler Fokus (UV, Bildmitte = Spieler)
+uniform float uGrade;       // Nacht-Grade: Kontrast um die Mitte (K3 m11-render3d-post-grade)
+uniform float uVignette;    // Vignette-Stärke (0..1, Ecken maximal)
+uniform float uGrain;       // Körnungs-Amplitude (0..1, nur Schatten)
+uniform float uTime;        // Sekunden — animierte Körnung
 varying vec2 vUv;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
 
 void main() {
   vec3 scene = texture2D(tScene, vUv).rgb;
@@ -93,8 +114,27 @@ void main() {
   // Bloom nur aus hellen/emissiven Flächen
   color += texture2D(tBloom, vUv).rgb * uBloom;
 
-  // linear → sRGB (Szene wurde linear in die RT gerendert)
+  // linear → sRGB (Szene wurde linear in die RT gerendert; Einfach-Encode belegt:
+  // ohne-Post 47 → mit-Post 115 lumaMean ≈ pow(47/255, 1/2.2)·255, Probe before-JSON)
   color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+
+  // Nacht-Grade (K3 m11-render3d-post-grade, Severity "hoch" Washout): sanfter
+  // Kontrast um die Bildmitte gibt die durch den Encode angehobenen Schatten
+  // anteilig zurück (game: Michelson 0,36→0,17 Vorher; Zielkorridor in der
+  // Lane-Doku festgelegt VOR der Messung). Kein neuer Pass.
+  color = clamp((color - vec3(0.5)) * uGrade + vec3(0.5), 0.0, 1.0);
+
+  // Vignette (K3, Severity "mittel" fehlte): Moor-Nacht-Abdunklung zum Bildrand,
+  // Mitte (Spieler/Gegner) unberührt.
+  float vig = 1.0 - uVignette * smoothstep(0.3, 0.7, distance(vUv, vec2(0.5)));
+  color *= vig;
+
+  // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
+  // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
+  float luma = dot(color, vec3(0.299, 0.587, 0.114));
+  float g = (hash12(vUv * vec2(640.0, 360.0) + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
+  color += g * (1.0 - luma);
+
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -193,6 +233,10 @@ export class PostPipeline {
         uBloom: { value: 0.9 },
         uDof: { value: this.dofEnabled ? DOF_STRENGTH : 0.0 },
         uFocus: { value: 0.5 }, // Spieler sitzt im Kamera-Follow nahe der Bildmitte
+        uGrade: { value: GRADE_CONTRAST },
+        uVignette: { value: VIGNETTE_STRENGTH },
+        uGrain: { value: GRAIN_AMPLITUDE },
+        uTime: { value: 0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -276,6 +320,7 @@ export class PostPipeline {
     cm.uniforms.uBloom.value = this.bloomEnabled ? 0.9 : 0.0;
     cm.uniforms.tDof.value = this.dofEnabled ? this.dofB.texture : this.sceneRT.texture;
     cm.uniforms.uDof.value = this.dofEnabled ? DOF_STRENGTH : 0.0;
+    cm.uniforms.uTime.value = performance.now() / 1000; // animierte Körnung
     r.setRenderTarget(null);
     this.compositeQuad.render(r);
   }

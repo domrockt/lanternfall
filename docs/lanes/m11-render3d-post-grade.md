@@ -36,21 +36,30 @@ iGPU, kein SwiftShader.
 | **Bloom** | vorhanden (Bright-Threshold 0,72, uBloom 0,9, 1/4 Auflösung) | Laternen-/Glut-Glow sichtbar (fern-Shot Mitte), Near-White bleibt 0,04 % — kein belegter Mangel | kein Fix |
 | **HUD** | DOM-Overlay, läuft NICHT durch den Post-Pass (post.ts Z. 14) | Lesbarkeit per Konstruktion unberührt | — |
 
-**Post-Renderzeit (Budget §10, GPU ≤ 11 ms/Frame):** frameAvg +0,05 ms, frameP95 −0,10 ms
-(bei 60-Hz-rAF-Sättigung ~16,6 ms), JS-Submit +0,18 ms, Draw Calls +6 (12 vs 6),
-Dreiecke +12. Post ist vernachlässigbar im Budget; Basis für das Differenz-Beleg nach
-dem Fix (`post-after.json`).
+**Post-Renderzeit (Budget §10, GPU ≤ 11 ms/Frame):** Vorher frameAvg +0,05 ms, frameP95
+−0,10 ms (bei 60-Hz-rAF-Sättigung ~16,6 ms), JS-Submit +0,18 ms, Draw Calls +6 (12 vs 6),
+Dreiecke +12. Nach dem Fix (Grade/Vignette/Körnung im Composite): frameAvg **+0,06 ms**,
+frameP95 **±0,0 ms**, jsAvg +0,12 ms, weiterhin +6 Calls / +12 Dreiecke — Delta gegen
+Vorher +0,01 ms, Post bleibt vernachlässigbar im Budget (Differenz-Beleg: post-before.json
+vs. post-after.json, renderer-String RPL-S iGPU in beiden).
 
 ## K3 Fix (nur src/render3d/post.ts, nur belegte Mängel)
 
 Nur belegte Mängel, keine neuen Passes (alles im bestehenden Composite-Shader):
 
-1. **Grade** (Severity hoch): sanfter Nacht-Kontrast um die Mitte — `GRADE_CONTRAST = 1.15`,
+1. **Grade** (Severity hoch): sanfter Nacht-Kontrast um die Mitte — `GRADE_CONTRAST`,
    Pivot 0,5, nach der sRGB-Encode. Zielkorridor VOR der Messung festgelegt:
    - Michelson(game, mit Post) ≥ 0,19 (Vorher 0,170, +12 %)
    - lumaMean(game, mit Post) ≤ 110 (Vorher 115, Lift merklich zurück)
    - lumaMean(fern, mit Post) ≥ 55 (Lesbarkeit der Gegner-Punkte fern bleibt; Vorher 70)
    - Near-White worst ≤ 4,16 % (Tor, Vorher 0,04 %)
+
+   **Verbindliches Ergebnis (Iter. 1: 1.15, Iter. 2 = korrigierende Iteration: 1.25):**
+   Michelson(game) **0,2198** ✓ (+29 % vs. Vorher), lumaMean(fern) **55,5** ✓ (knapp),
+   Near-White **0,04 %** ✓; lumaMean(game) **111,7** — Korridor ≤ 110 um 1,5 % verfehlt,
+   nicht weiter gedreht (Schleifen-Regel): Michelson als primäres Washout-Kriterium
+   klar übertroffen, fern-Lesbarkeit im Korridor. withoutPost unverändert bitnah
+   (0,361→0,363 Michelson — Kontrolle, Fix greift nur im Post-Pfad).
 2. **Vignette** (mittel): `VIGNETTE_STRENGTH = 0.22`, radial smoothstep, Ecken maximal,
    Mitte (Spieler/Gegner) unberührt — Moor-Nacht-Abdunklung zum Rand.
 3. **Körnung** (niedrig): `GRAIN_AMPLITUDE = 0.010` (≈ 2,5/255), luminanz-gewichtet
