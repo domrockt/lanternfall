@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16435,
+  "next": 16579,
   "cards": [
     {
       "id": 1,
@@ -24954,6 +24954,54 @@
       ],
       "created": "2026-11-29T00:45:31Z",
       "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16575,
+      "title": "m11-proc-anim-flieger-w2 K1: Rezept reaper-bat-prop.json",
+      "description": "AK: assets/recipes/enemies/reaper-bat-prop.json nach Muster bat-prop.json (nur Template gelesen): Sensen-/Umhang-Silhouette aus Prop-Boxen/Kegeln, dunkle Farbrollen nur aus src/palette.ts, castsShadow + Hover-Flughöhe im Rezept, Tri-Schätzung <= 1500, Anim-Spec procFlyFlap 4 Frames (wingAnglesDeg + bodyBobM als Hover-Drift über der Grundlinie).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T02:02:22Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Rezept-Entwurf nach bat-prop-Muster (K1 in Arbeit)."
+        }
+      ],
+      "created": "2026-11-29T02:02:20Z",
+      "updated": "2026-11-29T02:02:22Z"
+    },
+    {
+      "id": 16576,
+      "title": "m11-proc-anim-flieger-w2 K2: Probe-Skript + Belege",
+      "description": "AK: scripts/m11-proc-anim-flieger-w2-probe.mjs (NEU) rendert die 4 Flap-Frames roh WebGL2 headless auf iGPU (kein SwiftShader), 0 JS-Fehler, keine FPS-Messung (kein flock). Evidence nach ~/games/.evidence/m11-proc-anim-flieger-w2/, Abnahme-Bilder nach shots/abnahme/m11-proc-anim-flieger-w2-*.png (explizit git add).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T02:05:47Z",
+          "by": "build",
+          "text": "todo → doing: K2: Probe-Skript nach eingefrorenem Flyer-Probe-Muster, Belege laufen."
+        }
+      ],
+      "created": "2026-11-29T02:02:20Z",
+      "updated": "2026-11-29T02:05:47Z"
+    },
+    {
+      "id": 16577,
+      "title": "m11-proc-anim-flieger-w2 K3: tests/reaper-bat-proc.test.ts",
+      "description": "AK: Tests für Rezept-Load (class flyer, rig none), Tri-Budget, 4-Frame-Flap-Semantik (spiegelverkehrt, volle Schwinge), Flughöhe/Schatten-Semantik, Palettenrollen erlaubt, Solver-Kontrakt; vitest grün, tsc --noEmit grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:02:20Z",
+      "updated": "2026-11-29T02:02:20Z"
+    },
+    {
+      "id": 16578,
+      "title": "m11-proc-anim-flieger-w2 K4: Abnahme + Lane-Doku",
+      "description": "AK: art-director-Abnahme Note >= 4/5 (Korrekturrunde bei FAIL), Urteil + Beleg-Pfad in docs/lanes/m11-proc-anim-flieger-w2.md, .lane-done im Worktree nach grünem Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:02:20Z",
+      "updated": "2026-11-29T02:02:20Z"
     }
   ]
 }
