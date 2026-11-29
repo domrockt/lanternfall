@@ -1,0 +1,76 @@
+# Lane m11-enemies-humanoid-16-r2 — Restposten: 2. Pass Re-Render + Abnahme der 16 Humanoid-Typen
+
+Stand: 2026-11-29. Owner: asset-smith (Nora), Kontrolleure: art-director, test-auditor, commit-gate.
+Worktree `/home/ai/games/lf-lanes/m11-enemies-humanoid-16-r2`, Branch `m11-enemies-humanoid-16-r2`.
+Board: #17563 (K1 Bestand), #17564 (K2 Submits), #17565 (K3 Abnahmen), #17566 (K4 Test+Probe), #17567 (K5 Doku).
+Vorgänger-Lane: `docs/lanes/m11-enemies-humanoid-16.md` (Merge 59f091e8) — **nur per Verweis, nicht fremd-geclaimt**.
+Belege: `~/games/.evidence/m11-enemies-humanoid-16-r2/<typ>/` (außerhalb des Repos).
+
+Regeln dieser Lane: Re-Render-Limit der Vorgänger-Lane (max. 1 Re-Render je Typ) bleibt bindend — FAIL-Reste werden
+dokumentiert, nicht endlos neu gerendert. EIN Schmiede-Job aktiv (Vorrat-Regel: Start nach m11-coven-single-recipes
+`.lane-done`, belegt 04:5xZ — Forge-Queue leer, keine fremden Jobs).
+
+## K1 — Bestand (#17563)
+
+Korrektur-Commits der 16 Rezepte sind vollständig im Branch (16/16 geprüft via `git log -- <typ>.json`):
+bogzombie 8f6d86ff · cultist b3f3d4de · knight 9a0f5c99 · imp 21fb4bd8 · skeleton+ghoul dc76ee10 · wraith b42e7bf2 ·
+banshee 6a67eed7 · witchling 1e1d4b79 · lich 9cc0092d · voidcaller 01ab7975 · scarecrow 5e216a8e · golem 59620424 ·
+gargoyle ece16f72 · harpy c93b7da6 · abom 1f77514a.
+
+### Korrekturstände + Re-Render-Buch je Typ (aus Vorgänger-Evidence + requests.md 2026-11-29T04:2xZ)
+
+| Typ | 1. Pass Urteil | 2. Pass (Re-Render) | r2-Lane-Aktion |
+|---|---|---|---|
+| bogzombie | FAIL 3/5 | 553f done 03:43Z → **FAIL 3/5** (Speckles 4,39 %, Olivbraun fehlt, ferne Hand) — `bogzombie-r2/art-director-urteil-2pass.md` | **kein Re-Render** (Limit) — Endnote FAIL 3/5 dokumentiert |
+| cultist | FAIL 3/5 | Rezept korrigiert (Profil-Klausel, violett-navy/amber, kein Grün) | Re-Render (Job s. K2-Tabelle) |
+| knight | FAIL 2/5 | 9711 done 04:10Z, Ist-px 284 → **FAIL 2/5** (Augspalt nicht blau/emissive: 0 kaltblaue Pixel, weiße Augen + rote Speckles; Schild als abgeknicktes Fin/schwebend; Tabard-Farbwechsel) — `knight-r2/art-director-urteil-2pass.md` | **kein Re-Render** (Limit) — knight.json stattdessen nach art-director-Empfehlung angepasst: Emissive-Farbe Augspalt („self-lit emissive cold blue … no white or orange pixels inside the slit") + fixe Schild-Pose („fixed rigidly … never protruding sideways beyond the silhouette … never changes size or pose") |
+| imp | FAIL 2/5 | Rezept korrigiert (Speckles-Null, gefaltete Flügel, Profil-Auge) | Re-Render |
+| skeleton | FAIL 3/5 | Rezept korrigiert (solide Rippenbänder, Schädel-Profil) | Re-Render |
+| ghoul | FAIL 3/5 | Rezept korrigiert (Flat-Fills, Patch-Kanten, Ausläufer) | Re-Render |
+| wraith | FAIL 2/5 | Rezept korrigiert (Profil-Auge, Schweif rund, keine Füße, Pale-Blue) | Re-Render |
+| banshee | FAIL 2/5 | Rezept korrigiert (Grün-Rampe, Augen, Robe-Tail konstant) | Re-Render |
+| witchling | FAIL 2/5 | Rezept korrigiert (3 Violettstufen, amber-Brosche) | Re-Render |
+| lich | FAIL 2/5 | Rezept korrigiert (royal violet/navy, amber-Auge) | Re-Render |
+| voidcaller | FAIL 2/5 | Rezept korrigiert (violet+amber Sigil, Kapuzenöffnung) | Re-Render |
+| scarecrow | FAIL 2/5 | Rezept korrigiert (golden straw, Knopfaugen leistark) | Re-Render |
+| golem | FAIL 2/5 | Rezept korrektiert (peat brown, Moos-Polster, Amber-Auge) | Re-Render |
+| gargoyle | FAIL 2/5+3/5 | Rezept korrigiert (beige-grau + Braunstich, dicker Schwanz) | Re-Render |
+| harpy | FAIL 2/5 | Rezept korrigiert (Schnabel flach, Vogelfüße, warme Palette) | Re-Render |
+| abom | FAIL 2/5 | Rezept korrigiert („humanoid ogre", 3 Flesh-Stufen, Kopf dreht mit) | Re-Render |
+
+### Knight-Design-Weg (Frage an Dom)
+
+`Lead/Fragen an Dom.md` 2026-11-29T04:15Z (Dora): Knight-Design-Weg Emissive-Augspalt + fixe Schild-Pose ODER
+prozedural? **Bis Lane-Start unbeantwortet** → gilt laut Briefing die art-director-Empfehlung als Standard:
+Emissive-Farbe im Augspalt + fixe Schild-Pose, umgesetzt in `knight.json` (dieser Commit, K1).
+Ein drittes Re-Render bleibt trotzdem gesperrt (Re-Render-Limit); das angepasste Rezept ist Startpunkt für einen
+ggf. späteren Look-Pass oder prozeduralen Sprite (Entscheidung Lead/Dom, Verweis in offenen Punkten).
+
+## K2 — Gestaffelte Schmiede-Submits (#17564)
+
+Reihenfolge: Familien-Vertreter zuerst (cultist F2, imp F4, scarecrow F3), dann Rest je Familie; bogzombie/knight
+entfallen (Limit erreicht, s. K1). EIN Job aktiv — nächster Submit erst nach done-Beleg.
+
+| # | Typ | Job-ID | Status | Dauer | Ist-px | Urteil (K3) |
+|---|---|---|---|---|---|---|
+| 1 | cultist | 20261129-045757-cultist-f8f1 | running (04:58Z) | — | — | — |
+
+(offen: Zeilen je Submit ergänzt)
+
+## K3 — art-director-Abnahmen (#17565)
+
+Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz + K1-Identitätstabelle der Vorgänger-Lane.
+Je Typ höchstens eine Nachbesserung, dann dokumentierter Befund.
+
+(offen: Urteile je Typ)
+
+## K4 — Test + Probe (#17566)
+
+`tests/humanoid-r2.test.ts`: Rezept-Pins je Typ — Hexenhut-Trigger-Wörter abwesend („witch hat"/„pointed hat",
+Hexenhut-Klasse), Stil-Vorgaben anwesend (px 512, dirs 8, frames 8, elev 35, „three distinct shading tones",
+Speckle-Band-Klausel). `scripts/m11-humanoid-r2-probe.mjs`: sammelt art-director-Urteile als JSON nach
+`~/games/.evidence/m11-enemies-humanoid-16-r2/urteile.json`.
+
+## K5 — Bilanz (#17567)
+
+(offen: Endtabelle + .lane-done)
