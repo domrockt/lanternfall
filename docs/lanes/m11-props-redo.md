@@ -46,7 +46,7 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
 - Runde 2 (0b99 findling / c7e7 mauer): **mauer-fragment 4/5 PASS** (auslieferbar; optionale Nachbesserung:
   Naht-Übergang, mehr fehlende-Stein-Sockets). findling 3/5 FAIL — Form ✓ und Farbe ✓ behoben, aber
   Wertstruktur invertiert (Oberseite fast schwarz statt hellste Fläche, Silhouettenverlust auf dunklem Grund),
-  Kerben nur dünne Risse, Moosstreifen bis obere Kante. Korrektur übernommen → Runde 3: Job e2af
+  Kerben nur dünne Risse, Moosstreifen bis obere Kante. Korrektur übernommen → Runde 3.
 - Runde 3 (e2af findling): Rezept-Korrektur 1:1 übernommen; Job 20261129-023719-moor-findling-e2af,
   1429 Dreiecke ✓. Vor-Sichtcheck: Oberseite weiterhin dunkel — eigentliches Muster („dunkle Kappe") bleibt
   trotz expliziter „LIGHTEST surface"-Formulierung. Kontrolleur-Urteil steht aus.
