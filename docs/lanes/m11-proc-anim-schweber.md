@@ -193,16 +193,35 @@ Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes ü
      hoverM 0.73.
   3. Kamera: Zoom ×1,25.
   - Tests 11/11 grün, tsc grün.
-- **art-director-Urteil (7. Runde / Re-Abnahme nach Ranken-Rezept-Fix, 2026-11-29):**
-  wird nach Eingang ergänzt.
+- **art-director-Urteil (7. Runde / Re-Abnahme nach Ranken-Rezept-Fix, 2026-11-29):
+  PASS für beide Typen — Lane aus Abnahme-Sicht freigegeben.**
+  - horror: **PASS, Gesamt 4,17** (K1 4 — Silhouette/Kennung; K2 4 — Bob + Ranken-
+    Phasen; K3 4,5 — Schatten: Ellipse ✓, 3 Stufen ✓, komplett im Frame ✓ (y465/464,
+    Punkt-Schluss), Bob-Folge ✓, Größe plausibel ✓). (a)/(b)/(c) alle bestätigt:
+    Schatten schließt mit Luft, Stirn-Dachkante 97 px unter dem Rand, 4 Ranken-
+    Cluster je ≥ 42 px sichtbar hängend (Anchor-Fix bringt die Rezept-Maße 1:1 in
+    den Render). Nit (kein Blocker): 2 Ranken verschmelzen in der Projektion zu
+    einer Säule — bei Spielskalierung ohnehin nicht unterscheidbar, unklare
+    Silhouette gewollt.
+  - wisp: **PASS 4,17 bestätigt** — Kern/Herz/Augen/Schleier komplett, 2 getrennte
+    Glow-Augen, Schatten schließt mit 94 px Luft; kern-Offset-Änderung hat die
+    Weltlage nicht verschoben.
+  - Beleg-Pfade: `shots/abnahme/m11-proc-anim-schweber-{wisp,horror}-frame-{0..3}.png`
+    + GIFs; Evidence `~/games/.evidence/m11-proc-anim-schweber/`.
 
-## Offene Punkte
+## Offene Punkte (nicht blockierend — art-director-Nits fürs Backlog)
+- horror: Ranke-Paar (vornRechts/hintenRechts) in x um ~0.06 m spreizen, dann
+  lesen sich 4 getrennte Säulen statt 3 (Rezept-Einzeiler, Tri unverändert).
+- horror: Ranken-Spitzen optisch verjüngen / 1 Stufe Helligkeit an den Spitzen
+  (nightMid-Tip), falls „beinig" im Spielkontakt auffällt.
+- Probe-Messtechnik: wisp-Schattenmessung von der nightDeep-Schleierseite trennen;
+  14 → 20+ Schattensegmente gegen die flache Bottom-Sehne des Ellipsen-Polygons.
 - Platzhalter-Primitive wie beim Pilot/Blobs: Texturierung/Detail (32 Texel/m) ist
   eine spätere Asset-Karte, kein Rezept-Problem.
-- Wisp-Schweif-Wisps (mist) sind im Vollframe dezent (kleine, helle Stufen hinter dem
-  Kern) — falls die spätere Asset-Karte mehr Schweif wünscht: Part-Größen im Rezept
-  anheben, Spec unverändert.
+- Wisp-Schweif-Wisps (mist) sind im Vollframe dezent — falls die spätere Asset-
+  Karte mehr Schweif wünscht: Part-Größen im Rezept anheben, Spec unverändert.
 - Schatten-"Softness" bleibt als weicher Außenring (nightDeep) gelöst, nicht als
   Alpha-Gradient — opak bleibt Bedingung des Screenshot-Pfads (Pilot-Lehre).
-- Nächste Klasse der Empfehlungstabelle: Flieger (crow/bat als Rezepte vorhanden) bzw.
-  Multi-Bein (spider/centipede) — Flieger-Spec `procFlyFlap` analog zum Wolf-Muster.
+- Nächste Klasse der Empfehlungstabelle: Flieger (crow/bat als Rezepte vorhanden)
+  bzw. Multi-Bein (spider/centipede) — Flieger-Spec `procFlyFlap` analog zum
+  Wolf-Muster.

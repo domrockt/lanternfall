@@ -1,0 +1,24 @@
+# Lane m11-proc-anim-schweber — DONE (2026-11-29)
+
+Schweber-Klasse (5/6 der 13 Nicht-Humanoide) fertig: **wisp + horror als Prop-Rezepte
+OHNE Rig** mit prozeduraler Schwebe-Animation (`procHover`, 4 Frames, hoverM/bodyBobM/
+bobPhaseDeg vollständig im Rezept, kein Bodenkontakt).
+
+- Karten: #16515 wisp-Rezept · #16516 horror-Rezept · #16517 Probe-Skript + Belege ·
+  #16518 Tests · #16519 Abnahme + Doku. Alle committet, Board auf done.
+- **Abnahme: art-director PASS je 4,17/5** (Ziel ≥ 4) nach 6 dokumentierten
+  Korrektur-Runden (Augen-Verdeckung, Schatten-Sichtbarkeit/Form/Framing, Ranken-
+  Rezept-Fix). Belege: shots/abnahme/m11-proc-anim-schweber-* + GIFs;
+  Evidence: ~/games/.evidence/m11-proc-anim-schweber/ (Renderer RPL-S-iGPU,
+  0 JS-Fehler, Palette-Snap 0 Off-Palette, Vollframe-GIFs).
+- **Tri-Schätzung 96 (wisp, Budget 110) / 168 (horror, Budget 200)** ≤ 1500.
+- Tests: tests/wisp-horror-proc.test.ts 11/11 grün; Full-Suite 278 Dateien /
+  2993 Tests grün; npm run build grün; tsc --noEmit grün.
+- Kern-Erkenntnisse für Nachfolge-Klassen: (a) Probe-Zylinder muss prop-set-
+  Mittelwert-Konvention (offsetM = Mitte) rendern — basisverankert versteckt
+  hängende Parts; (b) warme Emissive-Farben (lantern) dürfen nicht Toon-ge stuft
+  werden (snapt beim Palette-Snap auf grün); (c) hängende Teile gehören VOR die
+  Front-Fläche des Körpers (z > Front), sonst verdeckt die Masse sie aus dem
+  Front-oben-Blick.
+- Offene Nits (nicht blockierend, siehe docs/lanes/m11-proc-anim-schweber.md):
+  Ranke-Paar in x spreizen, Ranken-Spitzen verjüngen, Schattensegmente 14 → 20+.
