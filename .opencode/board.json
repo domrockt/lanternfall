@@ -28371,10 +28371,16 @@
       "id": 18298,
       "title": "m11-render3d-hud-safe-banner K3 Optik KAEL",
       "description": "'KAEL' 1 px in der Platte zentrieren + Kerning-Prüfung 'KA|EL'. AC: nur Text-Layout in hud.ts, keine Farben/Phasen; art-director-Sichtung >= 4/5 (Shots 960x540).",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T08:23:30Z",
+          "by": "build",
+          "text": "doing → done: Supervisor-Steer 80min doing: Lane m11-render3d-hud-safe-banner bereits in main gemergt (Merge f1fce67d, merge-base rc=0), Lane-Worktree entfernt. K3-Optik KAEL laut Lane-Doku docs/lanes/m11-render3d-hud-safe-banner.md abgedeckt (K3 kerning/dy3-Pixelmessung, art-director PASS 4,7/5 R4). Stale-doing der gemergten Lane geschlossen, Commit 88a-durch #18298 im Merge-Job-Commit."
+        }
+      ],
       "created": "2026-11-29T07:01:11Z",
-      "updated": "2026-11-29T07:01:11Z"
+      "updated": "2026-11-29T08:23:30Z"
     },
     {
       "id": 18299,
