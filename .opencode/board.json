@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21769,
+  "next": 21772,
   "cards": [
     {
       "id": 1,
@@ -36005,6 +36005,78 @@
       ],
       "created": "2026-11-29T16:40:09Z",
       "updated": "2026-11-29T16:42:13Z"
+    },
+    {
+      "id": 21769,
+      "title": "m11-ladezeit-geraet K1: Kaltstart-Baseline am Redmi Pad messen",
+      "description": "Abnahme: 3 Kaltstart-Laeufe (App-Icon-Tap -> Titel interaktiv) via device-bridge (API 172.17.0.1:5181, CDP 9333), Median + p95, Zeit je Stufe (schwarz -> Vor-Text -> Ladescreen -> Titel) belegt; Probe-Skript scripts/m11-ladezeit-probe.mjs EINMAL geschrieben/frozen; Build-Hash + Renderer im Beleg unter ~/games/.evidence/m11-ladezeit-geraet/.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T15:40:47Z",
+          "by": "lane-start",
+          "text": "m11-ladezeit-geraet: Karte angelegt aus Briefing"
+        },
+        {
+          "at": "2026-11-29T15:40:47Z",
+          "by": "lane-start",
+          "text": "m11-ladezeit-geraet: K1 auf doing (Lane-Start, Geraet frei laut /status: dom_playing=false)."
+        },
+        {
+          "at": "2026-11-29T16:32:33Z",
+          "by": "gameplay-dev",
+          "text": "#21455 K1 fertig: Commit bbe9f469. Median 8415 ms (<15s), Stufen belegt, 0 JS-Fehler, Belege in ~/.evidence/m11-ladezeit-geraet/. Probe frozen (1 Fix-Iteration)."
+        },
+        {
+          "at": "2026-11-29T16:37:17Z",
+          "by": "gameplay-dev",
+          "text": "Reviewer PASS (ses_dd7d74345ffen, Befunde eingearbeitet: JS-Fehler-Claim auf \"nach CDP-Attach\" eingeschraenkt, Lauf-1-Zitate markiert, Attach-Slack dokumentiert; Median-Fix im Probe-Skript) + Commit-Gate PASS. Commit-Gate: bbe9f469/f741e35c. 36 loading-Tests gruen, Build gruen."
+        }
+      ]
+    },
+    {
+      "id": 21770,
+      "title": "m11-ladezeit-geraet K2: Fix am Top-Hebel (falls Median >= 15 s oder Stufe > 1/3)",
+      "description": "Entfaellt MIT Beleg, wenn alle Stufen < 5 s (keine dominante Stufe, Median < 15 s). Sonst exakt der groesste gemessene Hebel in Boot.ts/Loading.ts, messbar vorher/nachher, gleicher Stufen-Protokoll.",
+      "column": "blocked",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T15:40:47Z",
+          "by": "lane-start",
+          "text": "m11-ladezeit-geraet: Karte angelegt aus Briefing"
+        },
+        {
+          "at": "2026-11-29T16:32:33Z",
+          "by": "gameplay-dev",
+          "text": "#21456 K2 greift formal (Ladescreen 56% > 1/3), aber Top-Hebel liegt in src/gfx/atlas.ts (runtime-atlas 1788ms, getImageData-Hash je Textur) + src/gfx/gen-fx.ts (fx 1751ms) = fremde Dateien. File-Request in .dispatch/requests.md gestellt. In Boot.ts/Loading.ts kein dominanter Hebel (Vor-Text 0,48s, Titel-Start 0,05s). Lane endet mit Baseline + Top-3-Liste laut Briefing-Variante; Fix-Karten folgen bei Bedarf."
+        }
+      ]
+    },
+    {
+      "id": 21771,
+      "title": "m11-ladezeit-geraet K3: Nachher-Messung + Lane-Doku",
+      "description": "Nachher im selben Protokoll; docs/lanes/m11-ladezeit-geraet.md mit Vorher/Nachher-Tabelle je Stufe; Beleg-Kette vollstaendig, 0 JS-Fehler, loading-Tests gruen.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T15:40:47Z",
+          "by": "lane-start",
+          "text": "m11-ladezeit-geraet: Karte angelegt aus Briefing"
+        },
+        {
+          "at": "2026-11-29T16:34:05Z",
+          "by": "gameplay-dev",
+          "text": "#21457 K3: Stabilitaetslauf (Median 7341 ms, reproduziert Baseline), Vorher/Nachher-Tabelle in docs/lanes/m11-ladezeit-geraet.md, 36 loading-Tests gruen, Build gruen. Commit folgt."
+        },
+        {
+          "at": "2026-11-29T16:37:17Z",
+          "by": "gameplay-dev",
+          "text": "Reviewer PASS (ses_dd7d74345ffen, Befunde eingearbeitet: JS-Fehler-Claim auf \"nach CDP-Attach\" eingeschraenkt, Lauf-1-Zitate markiert, Attach-Slack dokumentiert; Median-Fix im Probe-Skript) + Commit-Gate PASS. Commit-Gate: bbe9f469/f741e35c. 36 loading-Tests gruen, Build gruen."
+        }
+      ]
     }
   ]
 }
