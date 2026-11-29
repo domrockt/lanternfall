@@ -244,10 +244,23 @@ void main() {
     vec3 moorTarget = mix(mix(uMoorNight, uMoorDark, patchT), uMoorMarsh, 0.35);
     float lumaSrc = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
     float lumaTgt = max(dot(moorTarget, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-    // Luminanzehaltend: Ziel auf Quell-Luminanz normiert, Chroma auf 65 %
-    // reduziert (Mischung Richtung Luminanz-Grau — kein sattes Tagesgrün).
-    vec3 moorToned = clamp(moorTarget * (lumaSrc / lumaTgt), 0.0, 1.0);
-    albedo = mix(albedo, clamp(vec3(lumaSrc) + (moorToned - vec3(lumaSrc)) * 0.65, 0.0, 1.0), moorW);
+    // Lane m11-render3d-scene-abnahme (Korrektur art-director-Neuabnahme R1, FAIL
+    // „Tageswiese im Game-Entry", 2026-11-29): das luminanzehaltende Heben
+    // (moorTarget * lumaSrc/lumaTgt) ließ das Nahband auf Quell-Grün-Luminanz —
+    // die Game-Kamera (14 m) liest es als Tagwiese. Die Luminanz wird im
+    // Nahband jetzt anteilig AUF die dunkle Moor-Ziel-Luminanz komprimiert.
+    // Wert-Historie (kein Suchlauf, jede Stufe verbindlich): 0,55 → gameentry
+    // lumaMean 71,26 (R1-Baseline 80,07/80,10); 0,75 → 68,49 — zu wenig, denn
+    // die Chroma-Mischung unten trug VEC3(lumaSrc) als Basis und hielt damit
+    // die Quell-Luminanz fest (Mechanismus-Fix, verbindlich): Basis ist jetzt
+    // die KOMPRIMIERTE Luminanz lumaOut = lumaTgt*lumaK, so hat das Ergebnis
+    // exakt die Moor-Ziel-Luminanz der Kompression (art-director-Korridor
+    // 40–50). Fern-Pfad unberührt: moorW fällt auf 0 bei uMoorFar (overview
+    // > 100 m).
+    float lumaK = mix(lumaSrc / lumaTgt, 1.0, 0.75);
+    vec3 moorToned = clamp(moorTarget * lumaK, 0.0, 1.0);
+    float lumaOut = lumaTgt * lumaK;
+    albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * 0.65, 0.0, 1.0), moorW);
   }
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;

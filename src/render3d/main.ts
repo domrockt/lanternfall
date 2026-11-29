@@ -33,6 +33,7 @@ import { BillboardLayer } from "./billboards";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
+import { BossBillboardLayer, loadBossTextures } from "./bosses";
 import { createHudOverlay, demoHudCoreState, hudDisplaySize, type HudStateSource } from "./hud";
 import { hudViewModel } from "../ui/hud";
 
@@ -188,6 +189,28 @@ export function createRenderer(options: RendererOptions = {}): void {
   // (Probe K4 belegt sie über __lf3d.fx.ring im ECHTEN Rendepfad).
   const fxRing = new SimEventRing();
   const bindSource = injected !== null ? (injected as SimBindSource) : null;
+
+  // K6 (m11-render3d-scene-abnahme): Boss-Billboards im Spiel-Entry verkabeln —
+  // das Versprechen aus dem bosses.ts-Header (m11-bosses-v2-integrate: „Verkabelung
+  // in main.ts folgt als Follow-up"). Zustaende kommen aus dem BossMirror der
+  // gebundenen Quelle (SimBindSource.bossView, K2/K3 m11-render3d-boss-sim-bind);
+  // ohne Bindung (Mock-Fallback) gibt es keinen BossMirror → Schicht bleibt weg
+  // (kein Demo-Doppelbau, Bosse sind ein ?sim=bind-Feature). Textures laden async
+  // aus public/v2/bosses/<id>/ (Austausch NUR dort — keine Rezept-Claims).
+  let bossLayer: BossBillboardLayer | null = null;
+  const bossLoad = bindSource
+    ? loadBossTextures("/v2/bosses")
+        .then(({ sets }) => {
+          bossLayer = new BossBillboardLayer(sets, scene);
+          return { loaded: sets.map((s) => s.manifest.id), failed: [] as string[] };
+        })
+        .catch((e) => {
+          // Defekter Atlas darf den Spiel-Entry nicht crashen (Muster Mock-Fallback).
+          console.warn("[main] Boss-Layer nicht geladen:", e);
+          bossLayer = null;
+          return { loaded: [], failed: ["bossLayer"] };
+        })
+    : null;
   const fxProducer = bindSource?.simView
     ? new SimEventsBridge(bindSource.simView.enemies, fxRing)
     : null;
@@ -282,6 +305,13 @@ export function createRenderer(options: RendererOptions = {}): void {
     // die Zonen wirken in der Hauptszene über Fog/Himmel/Hemisphere.
     lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
     billboards.update(sim, lights.lantern.position, tSec);
+    // K6: Boss-Slots je Frame aus dem BossMirror (tick-genau, PARK_M-Slots
+    // bleiben unsichtbar — syncMirror-Vertrag bosses.ts). Laterne = dieselbe
+    // Warm-Quelle wie für Gegner/Requisiten.
+    if (bossLayer && bindSource) {
+      bossLayer.setLantern(lights.lantern.position);
+      bossLayer.syncMirror(bindSource.bossView, lights.lantern.position, source.tickNow?.() ?? 0);
+    }
 
     // Kamera: Spieler-relativ (game/closeup, am Texelraster eingerastet) oder
     // Welt-feste Referenz-Kamera (overview/shore/ground).
@@ -396,6 +426,31 @@ export function createRenderer(options: RendererOptions = {}): void {
     anchor,
     fieldProbe: (x: number, z: number) => ({ cell: cellAt(x, z), h: heightNearest(x, z) }),
     propsReady: props.ready as Promise<PropsStatus>,
+    // K6 (m11-render3d-scene-abnahme): Boss-Schicht-Zustand für Probe/Abnahme —
+    // laden/failed aus dem Async-Ladepfad, Debug-Spawn (v1-Hook) für Shot-
+    // Inszenierung, Sichtzähler ohne Leichen-Slots.
+    bosses: bossLoad
+      ? {
+          ready: () => bossLoad,
+          spawn: (i: number) => {
+            bindSource?.debugSpawnBoss(i);
+            return bindSource?.bossAliveCount() ?? 0;
+          },
+          alive: () => bindSource?.bossAliveCount() ?? 0,
+          visible: () => bossLayer?.visibleCount ?? -1,
+          layer: () => bossLayer,
+        }
+      : null,
+    // K2 (m11-render3d-scene-abnahme): Szenen-Zustand für Probe/Abnahme —
+    // Requisiten-Proben (Nah-Shot-Inszenierung), Licht-Bindung, Biom-Gewichte.
+    sceneInfo: () => ({
+      propSamples: props.status.samples,
+      glbInstances: props.status.glbInstances,
+      fallbackInstances: props.status.fallbackInstances,
+      lanternAccents: lights.accents.length,
+      moodBound: lights.moodBoundToTerrain,
+      biome: Array.from(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED)),
+    }),
     sight: {
       cameras: Object.keys(CAM_SETUP),
       setCamera: (name: string) => {
