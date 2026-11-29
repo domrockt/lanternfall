@@ -31,7 +31,7 @@ und Runde, Ergebnisse bleiben Vorschau in `~/games/.assetforge/done/`, nichts in
 
 | Objekt | Job-ID | .glb | Kontaktbogen | Dreiecke (≤ 1500) | art-director Note |
 |--------|--------|------|--------------|-------------------|-------------------|
-| moor-findling v3 | — | — | — | — | laufend |
-| ruinen-mauer-fragment | — | — | — | — | laufend |
+| moor-findling v3 | 7b80 (20261129-020209-moor-findling-7b80) | laufend | laufend | laufend | laufend |
+| ruinen-mauer-fragment | 5d3f (20261129-020209-ruinen-mauer-fragment-5d3f) | laufend | laufend | laufend | laufend |
 
 Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
