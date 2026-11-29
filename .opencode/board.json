@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21391,
+  "next": 21395,
   "cards": [
     {
       "id": 1,
@@ -35241,6 +35241,105 @@
         "probe-after.json: Salmon-Rest 0 (near±2 0), row7 17 unberührt, 0 JS-Fehler; Abnahme-Bilder in shots/abnahme/, npm test 4000/4000 grün, billboards.ts 0-Diff. Commit fbe7358a.",
         "Commit fbe7358a; probe-after.json: Salmon-Rest 0, row7 17, Renderer RPL-S, 0 JS-Fehler. Reviewer PASS + Commit-Gate PASS. Lane-Doku: docs/lanes/m11-render3d-hero-salmon-bind.md."
       ]
+    },
+    {
+      "id": 21391,
+      "title": "m11-worldgen-schilf-farbe K1: Vorher-Shot + Farbmessung Büschel-Pixel",
+      "description": "Ist-Messung: Hue/Sättigung der Büschel-/Schilf-Sprite-Pixel (Atlas, alpha>0.5), Anteil hellgrün, Kontaktbild. Belege nach ~/games/.evidence/m11-worldgen-schilf-farbe/. AE: JSON+PNG committet (außerhalb Repo), Farbquelle Datei/Zeile benannt.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:13:14Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Ist-Messung Büschel-Farbe (Atlas-Pixel), Belege nach ~/games/.evidence/m11-worldgen-schilf-farbe/"
+        },
+        {
+          "at": "2026-11-29T15:15:25Z",
+          "by": "build",
+          "text": "doing → review: Probe + Vorher-JSON/PNG in ~/games/.evidence/m11-worldgen-schilf-farbe/ (schilf-farbe-before.json): tuft 55.2% hellgruen, Mittel hue 90.9°/sat 0.49/val 0.49; reed hue 119°/val 0.27 (dunkelgruen, 0% hellgruen). Farbquelle: src/worldgen/preview/textures.ts paintTuft Z.251 (PAL[31]) / paintReed Z.299 — nicht detail-set.ts, nicht Rezept moor-schilf (nicht gebacken). Commit c914dd36"
+        },
+        {
+          "at": "2026-11-29T15:25:13Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (keine fremden Dateien, Determinismus geprüft). Vorher-Messung: Büschel 55.2% hellgrün, Quelle textures.ts paintTuft Z.251/paintReed Z.299 (Rezept moor-schilf NICHT Quelle — nicht gebacken). Commit c914dd36"
+        }
+      ],
+      "created": "2026-11-29T15:13:08Z",
+      "updated": "2026-11-29T15:25:13Z"
+    },
+    {
+      "id": 21392,
+      "title": "m11-worldgen-schilf-farbe K2: Farb-Rampe oliv/braun in assets/world/detail-set.ts",
+      "description": "Oliv/braun-Rampe (Moor-Palette) + kleine deterministische Variation je Instanz (Seed/Hash), nur Büschel/Schilf, kein Layer-Tint. AE: reine Exporte, npx tsc --noEmit rc=0, Commit.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:15:25Z",
+          "by": "build",
+          "text": "todo → doing: Farb-Rampe oliv/braun in assets/world/detail-set.ts (eigene Datei), per-Instanz deterministisch"
+        },
+        {
+          "at": "2026-11-29T15:16:01Z",
+          "by": "build",
+          "text": "doing → review: SCHILF_RAMP (marsh/mossDark/emberBrown/mossNight 0.38/0.22/0.22/0.18) + schilfTintFor je Instanz (hash, nur detail_tuft/detail_reed), schilfRampMeanRgb pinnt Mittelton. tsc rc=0. Commit 02f601c0"
+        },
+        {
+          "at": "2026-11-29T15:25:13Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS; Reviewer-nit (SCHILF_TINT_CELLS_PER_M) in 2d54ec71. Rampe + schilfTintFor je Instanz. Commits 02f601c0, 2d54ec71"
+        }
+      ],
+      "created": "2026-11-29T15:13:08Z",
+      "updated": "2026-11-29T15:25:13Z"
+    },
+    {
+      "id": 21393,
+      "title": "m11-worldgen-schilf-farbe K3: Probe + Test (gepinntes Farb-Band)",
+      "description": "scripts/m11-schilf-farbe-probe.mjs (Mittel-Farbton im Büschel-Crop, Anteil hellgrün < X %) + tests/worldgen-schilf-farbe.test.ts (gepinntes Band, Streuung deterministisch je Seed). AE: neue Testdatei grün, tsc rc=0, build rc=0.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:16:01Z",
+          "by": "build",
+          "text": "todo → doing: Probe --tint (CPU-Simulation) + tests/worldgen-schilf-farbe.test.ts"
+        },
+        {
+          "at": "2026-11-29T15:18:57Z",
+          "by": "build",
+          "text": "doing → review: Probe --tint: hellgruen 0% (vorher 55.2%), Mittelton val 0.29 im Band, Gates PASS. Test 8/8 gruen (Band-Pin, Palette-Regel, Determinismus, Streuung ±0.12). tsc/build rc=0. Commit f0977729"
+        },
+        {
+          "at": "2026-11-29T15:25:13Z",
+          "by": "build",
+          "text": "review → done: Test 8/8 grün (Band-Pin RGB(61,65,42), Determinismus, Streuung), tsc/build rc=0, Probe-Tint-Sim hellgrün 0%. Commit f0977729"
+        }
+      ],
+      "created": "2026-11-29T15:13:08Z",
+      "updated": "2026-11-29T15:25:13Z"
+    },
+    {
+      "id": 21394,
+      "title": "m11-worldgen-schilf-farbe K4: Abnahme-Shots + Lane-Doku",
+      "description": "Abnahme-Shots (Übersicht + Nah) nach shots/abnahme/m11-schilf-farbe-*.png, Lane-Doku docs/lanes/m11-worldgen-schilf-farbe.md, .lane-done. AE: art-director-Note >= 4 gegen Boden-Latte oder Befund+Bedarf dokumentiert.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T15:18:57Z",
+          "by": "build",
+          "text": "todo → doing: Abnahme-Shots (Uebersicht + Nah) + Lane-Doku + .lane-done"
+        },
+        {
+          "at": "2026-11-29T15:25:13Z",
+          "by": "build",
+          "text": "doing → done: art-director: Rampe PASS Note 4 (>=4 erfüllt auf Rampen-Ebene), Ist Note 2 (Mangel bestätigt, Fix = Verbraucher-Umbau, fremd). Reviewer PASS. Shots in shots/abnahme/, Doku + offene Punkte in docs/lanes/m11-worldgen-schilf-farbe.md. Commit 1cb15d0a"
+        }
+      ],
+      "created": "2026-11-29T15:13:08Z",
+      "updated": "2026-11-29T15:25:13Z"
     }
   ]
 }

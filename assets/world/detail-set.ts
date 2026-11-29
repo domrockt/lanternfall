@@ -101,6 +101,73 @@ export const MOOR_DETAILS: DetailSet = {
   ],
 };
 
+// --- Farb-Rampe Büschel/Schilf (Lane m11-worldgen-schilf-farbe, Grafik-Todo
+// 1.3 "Büschel da, Farbe zu hellgrün") -----------------------------------------
+// Vorher-Messung (#21311, ~/games/.evidence/m11-worldgen-schilf-farbe/): das
+// Büschel-Sprite ist zu 55.2 % hellgrün (hue 80–160°, val ≥ 0.5), Mittelton
+// hue 90.9° / val 0.49 — Ursache ist die Sprite-Farbe im Atlas (paintTuft,
+// src/worldgen/preview/textures.ts Z. 251, ~25 % marshLight 0x6f9b58).
+// Diese Rampe definiert den Zielton OLIV/BRAUN aus der Moor-Palette; sie wird
+// je INSTANS aufgelöst (kleine Variation, kein Layer-Tint) und ersetzt im
+// Verbraucher (Atlas-Maler bzw. Shader) die gleichförmige hellgrüne Halmfarbe.
+export const SCHILF_RAMP: ReadonlyArray<{ hex: number; weight: number }> = [
+  { hex: 0x3d5a38, weight: 0.38 }, // PAL[30] marsh — Hauptton (Moor-Oliv)
+  { hex: 0x22382a, weight: 0.22 }, // PAL[29] mossDark — dunkles Moosgrün
+  { hex: 0x7a331a, weight: 0.22 }, // PAL[16] emberBrown — brauner Trocken-Anteil
+  { hex: 0x16261e, weight: 0.18 }, // PAL[28] mossNight — dunkle Basis/Schatten
+];
+
+/** Nur diese Rezepte werden getönt (KEINE Einfärbung des ganzen Details-Layers). */
+export const SCHILF_TINT_RECIPES: ReadonlyArray<string> = ["detail_tuft", "detail_reed"];
+
+/** Salz für die Instanz-Auswahl (feste Konstante → deterministisch je Seed). */
+export const SCHILF_TINT_SALT = 0x51cf;
+
+/** Kumulierte Gewichte → [0,1)-Schwellen (aufsummiert in Rampen-Reihenfolge). */
+const SCHILF_RAMP_CDF: number[] = (() => {
+  const cdf: number[] = [];
+  let acc = 0;
+  for (const e of SCHILF_RAMP) {
+    acc += e.weight;
+    cdf.push(acc);
+  }
+  return cdf;
+})();
+
+/** Mittelton der Rampe (gewichtet) — für Probe/Test-Pin (oliv/braun-Band). */
+export function schilfRampMeanRgb(): [number, number, number] {
+  let r = 0, g = 0, b = 0;
+  for (const e of SCHILF_RAMP) {
+    r += ((e.hex >> 16) & 255) * e.weight;
+    g += ((e.hex >> 8) & 255) * e.weight;
+    b += (e.hex & 255) * e.weight;
+  }
+  return [Math.round(r), Math.round(g), Math.round(b)];
+}
+
+/** Instanz-Quantisierung: 8 Zellen pro Meter (Instanz ≈ Büschelgröße 0.55 m). */
+const SCHILF_TINT_CELLS_PER_M = 8;
+
+/**
+ * Tönung eines Detail-Instanz-Pixels aus der oliv/braun-Rampe — rein
+ * berechenbar: gleicher (Rezept, Position, Seed) ⇒ gleicher Ton. Instanzen
+ * derselben Stelle bekommen denselben Ton, Nachbarn variieren (kleine
+ * Variation je Instanz, kein Layer-Tint). Rezepte außerhalb
+ * SCHILF_TINT_RECIPES (Kiesel, Laub, Klumpen …) bleiben unbehandelt → 0.
+ */
+export function schilfTintFor(recipeId: string, x: number, y: number, seed: number): number {
+  if (!SCHILF_TINT_RECIPES.includes(recipeId)) return 0;
+  const u = hash3(
+    Math.floor(x * SCHILF_TINT_CELLS_PER_M) | 0,
+    Math.floor(y * SCHILF_TINT_CELLS_PER_M) | 0,
+    (seed ^ SCHILF_TINT_SALT) | 0,
+  );
+  for (let i = 0; i < SCHILF_RAMP.length; i++) {
+    if (u < SCHILF_RAMP_CDF[i]) return SCHILF_RAMP[i].hex;
+  }
+  return SCHILF_RAMP[SCHILF_RAMP.length - 1].hex;
+}
+
 /** 32-Bit-Hash aus drei Werten → [0, 1). */
 function hash3(a: number, b: number, c: number): number {
   let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1);
