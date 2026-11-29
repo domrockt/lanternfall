@@ -7,8 +7,10 @@ m11-proc-anim-quadrupede/toad — dort beheben"). Root-Cause und Fix, nicht Budg
 ## Befund: Der Fix existiert bereits auf main — Lane ist eine Verifikation
 
 - **K1 Repro (Karte #20411):** `npx vitest run tests/bog-rat-toad-proc.test.ts` auf diesem Worktree (Branch
-  `m11-tests-toad-budget-fix`, main ist Vorgänger) → **3× 21/21 passed, 0 failed, kein Flake.** Der Test ist
-  **nicht mehr rot.**
+  `m11-tests-toad-budget-fix`, Branch-Basis 2eecf9ce liegt auf main) → **3× 21/21 passed, 0 failed, kein
+  Flake.** Der Test ist **nicht mehr rot.** (Reviewer-Gegenprobe: keine der späteren main-Commits berührt
+  `toad-prop.json`, ein anderes Rezept oder den Test — die Grünerwartung hält auch nach Rebase auf
+  aktuelles main.)
 - **Grund:** Lane `m11-toad-triangle-budget` (#18905–#18908, Commit **f8ab12aa**, 2026-11-29 09:15Z, auf main
   gemergt) hat genau diesen Fail behoben: `assets/recipes/enemies/toad-prop.json` `triangleBudget` 156→180,
   Parts unangetastet. Ihre Lane-Doku `docs/lanes/m11-toad-triangle-budget.md` enthält die vollständige
@@ -51,3 +53,10 @@ centipede-prop.json: parts={"box":25}                triSum=300 budget=300 -> OK
 diese Lane dokumentiert die Verifikation, damit der Blocker aus fx-cap-500/hud-icons-bind formell als
 erledigt abgehakt werden kann. Geänderte Dateien: nur Lane-Doku + Probe-Skript (Claim) + Board. Keine
 anderen Rezepte/Tests angefasst.
+
+## K4 Abschluss
+
+- **Reviewer: PASS** (Kontrolleur, 2026-11-29): Scope sauber (3 Dateien), alle Zahlen gegengeprüft
+  (Test 21/21, main-Budget 180, f8ab12aa per `git merge-base --is-ancestor` auf main, Probe-Ausgabe
+  deckungsgleich, Schwester-Doku existiert), Entscheidung „kein doppelter Fix" bestätigt.
+- **Karte #20411:** review → done nach Reviewer-PASS, Commit 1b235173 (+ Nit-Korrektur).
