@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19454,
+  "next": 19458,
   "cards": [
     {
       "id": 1,
@@ -31205,6 +31205,110 @@
       ],
       "created": "2026-11-29T10:35:08Z",
       "updated": "2026-11-29T10:35:18Z"
+    },
+    {
+      "id": 19454,
+      "title": "m11-render3d-elite-rim-chaos K1 Chaos-Ist-Messung: Rim-Kontrast/Zuordnung bei 300+ Gegnern",
+      "description": "Owner build, Kontrolleure perf-check + test-auditor. Probe scripts/m11-elite-rim-chaos-probe.mjs: echte Sim-Kette (SimBindSource seed 90210) bis ~450 Gegnern, 13 synthetische Elites (Ringe 30-42), iGPU-Render (Renderer-String Pflicht, kein SwiftShader). Misst Zuordnung (Connected Components der Orange-Pixel: gemergte Komponenten ueber ≥2 Elite-Fenstern, Waisen ohne Elite-Fenster), Rim-Kontrast, Near-White, Clip-Delta. Abnahme: Probe-JSON (Ist-Abschnitt) + Shot nach ~/games/.evidence/m11-render3d-elite-rim-chaos/, Baseline-Zahlen in der Lane-Doku, Commit.",
+      "column": "done",
+      "assignee": "build",
+      "notes": [
+        {
+          "at": "2026-11-29T09:46:05Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe-Skript wird gebaut (Basis: Vorgaenger-Probe m11-render3d-eliterim-probe.mjs, Chaos-Szenario ~450 Gegner)."
+        },
+        {
+          "at": "2026-11-29T10:00:43Z",
+          "by": "build",
+          "text": "K1 Ist-Messung fertig: Probe (458 Gegner, Tick 36000, 18 Elites — simSource markiert Elite-Pakete inzwischen selbst) lief rc=1 mit GENAU EINEM roten Tor: Zuordnung 9 Fehlzuordnungen (3 Verschmier-Paare, 6 Waisen) — der Ist-Befund für K2. Near-White 0 %, Clip 0, Kontrast 55.9, +1 Draw-Call, Mesa RPL-S. Sweep (8 Varianten): Legacy-Basis 0.7/1.15/0.15 bereits beste — Hebel für K2 = Bandbreite/Puls unter Dichte, NICHT Intensität. JSON + Shots: ~/games/.evidence/m11-render3d-elite-rim-chaos/. Commit folgt (Karte → review)."
+        },
+        {
+          "at": "2026-11-29T10:00:52Z",
+          "by": "build",
+          "text": "doing → review: Commit c1a975c5 (#19139): Probe-Skript + Lane-Doku mit Ist-Baseline. Belege in ~/games/.evidence/m11-render3d-elite-rim-chaos/. Kontrolleure (perf-check/test-auditor) prüfen den Messansatz; K2 startet parallel."
+        },
+        {
+          "at": "2026-11-29T10:23:30Z",
+          "by": "build",
+          "text": "review → done: review → done: Commit c1a975c5 (#19139). Ist-Baseline: 458 Gegner, 13 gemessene Elites (+5 Sim-gerenderte), Zuordnung 9-11 über Läufe, Kontrast 55.93, Near-White 0, Mesa RPL-S. Probe-Skript vom reviewer geprüft: Messansatz plausibel, kein Metrik-Verfälscher."
+        }
+      ],
+      "created": "2026-11-29T09:46:02Z",
+      "updated": "2026-11-29T10:23:30Z"
+    },
+    {
+      "id": 19455,
+      "title": "m11-render3d-elite-rim-chaos K2 Dichte-Skalierung: Intensitaets-/Band-Kurve + Puls in eliteRim.ts",
+      "description": "Owner build, Kontrolleure reviewer + test-auditor. In src/render3d/eliteRim.ts: reine Funktion eliteRimDensityScale(enemyCount) (Intensitaets-Mul hoch fuer Lesbarkeit, Band-Gain-Mul runter gegen Verschmieren, Puls-Minimum gedämpft), angewandt in update() ohne Hot-Path-Alloc; Konstanten ELITE_RIM_DENSITY_* aus dem K1-Sweep begruendet gewaehlt (kein Hand-Loop). Abnahme: npx tsc --noEmit gruen, gezielte vitest-Datei gruen, Commit.",
+      "column": "done",
+      "assignee": "build",
+      "notes": [
+        {
+          "at": "2026-11-29T10:00:52Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Dichte-Skalierung in eliteRim.ts — Hebel laut K1-Sweep: Bandbreite (gain) schmaler + Puls gedämpft unter Dichte, Intensitäts-Basis 0.7 unverändert."
+        },
+        {
+          "at": "2026-11-29T10:09:42Z",
+          "by": "build",
+          "text": "doing → review: Commit c34d7b99 (#19140 in Message): eliteRimDensityScale in eliteRim.ts — Band-Gain x0.85, Puls-Amp x0.4 ab 320 Gegnern (linear ab 120), Intensitaet bewusst unskaliert (K1-Sweep). Rein + deterministisch + allokationsfrei. tsc gruen, render3d-elite-rim.test.ts 11/11 gruen."
+        },
+        {
+          "at": "2026-11-29T10:23:30Z",
+          "by": "build",
+          "text": "review → done: review → done: Commit c34d7b99 (#19140). eliteRimDensityScale rein/deterministisch/allokationsfrei; Legacy-Pfad bitgleich belegt (reviewer: eliteRim.ts:534-537,602-603). Tests 7/7. Doku-Semantik-Korrektur nach Review in 5122d220 nachgezogen."
+        }
+      ],
+      "created": "2026-11-29T09:46:02Z",
+      "updated": "2026-11-29T10:23:30Z"
+    },
+    {
+      "id": 19456,
+      "title": "m11-render3d-elite-rim-chaos K3 Nachher-Messung: 0 Fehlzuordnungen + Kontrast belegt",
+      "description": "Owner build, Kontrolleure perf-check + test-auditor. Zweiter Probe-Lauf (gleiches Skript, Dichte-Kurve aktiv): nach-Abschnitt mit Zuordnung (Ziel 0 gemergte, 0 Waisen-Komponenten), Rim-Kontrast, Near-White-Band (≤ 4,16 %), Clip-Delta ≤ 1 %, Elite-Zentrum-Luma ≤ 245. Abnahme: Probe rc=0 mit JSON vor/nach in .evidence, Commit.",
+      "column": "done",
+      "assignee": "build",
+      "notes": [
+        {
+          "at": "2026-11-29T10:02:24Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: zweiter Lauf des eingefrorenen Probe-Skripts (Dichte-Kurve jetzt aktiv im NACH-Pfad)."
+        },
+        {
+          "at": "2026-11-29T10:08:46Z",
+          "by": "build",
+          "text": "K3 verbindlich ausgewertet (2. Lauf, eingefrorenes Skript): Kurve wirkt (Rim-px 18200→15330, Kontrast 55.5→58.6/min 25.7→29.5, Puls gedämpft, Near-White/Clip 0) ABER Zuordnungs-Tor NICHT erreicht: stabil 9 Fehlzuordnungen (3 Verschmier-Paare + 6 Waisen). Analyse: Verschmier-Paare sind proximité-getrieben (Sprite-Konturen berühren sich bei 458 Gegnern — Bandbreite −16 % ändert nichts an denselben 3 Paaren); Waisen im Framebuffer nicht diagnosierbar (page.screenshot farbverschoben, Probe eingefroren). Ehrliches FAIL auf dem 0-Tor, dokumentiert in docs/lanes/m11-render3d-elite-rim-chaos.md (Abschnitt K3). Commit folgt → review."
+        },
+        {
+          "at": "2026-11-29T10:23:30Z",
+          "by": "build",
+          "text": "doing → done: review → done: Commit 1c796414 (#19141). Nachher: Kontrast 58.46/min 29.69, Rim-px −16 %, Near-White/Clip 0; Zuordnungs-Tor 0 ehrlich NICHT erreicht (9) — Merges proximity-getrieben, Folge-Entscheidung Screen-Space-Outline dokumentiert. JSON-Streuung korrigiert (5122d220)."
+        }
+      ],
+      "created": "2026-11-29T09:46:02Z",
+      "updated": "2026-11-29T10:23:30Z"
+    },
+    {
+      "id": 19457,
+      "title": "m11-render3d-elite-rim-chaos K4 Vorher/Nachher-Shots + Test-Pins + art-director + .lane-done",
+      "description": "Owner build, Kontrolleure art-director + reviewer. tests/render3d-elite-rim-chaos.test.ts (>= 3 Pins, deterministisch: Dichte-Skalierung rein, Zuordnungs-/TTL-Vertrag bei 500 Slots/13 Elites, Byte-Gleichheit zweier Laeufe), 2 Abnahme-Shots shots/abnahme/m11-elite-rim-chaos-{vor,nach}.png (Chaos-Szene), art-director-Sicht (Ziel >= 4/5, sonst ehrlich dokumentiert), Lane-Doku docs/lanes/m11-render3d-elite-rim-chaos.md, .lane-done.",
+      "column": "done",
+      "assignee": "build",
+      "notes": [
+        {
+          "at": "2026-11-29T10:09:42Z",
+          "by": "build",
+          "text": "todo → doing: K4: Test-Datei 7/7 gruen + Abnahme-Shots committed (bbda88f5); art-director-Urteil laeuft, danach Lane-Doku vervollstaendigen + .lane-done."
+        },
+        {
+          "at": "2026-11-29T10:23:30Z",
+          "by": "build",
+          "text": "doing → done: review → done: Commits bbda88f5 + 5122d220 (#19142). Tests 7/7, tsc grün, build rc=0. art-director R1 FAIL 1/5 (Beleg-Export am falschen Frame — berechtigt) → Export über Metrik-Readback gefixt; R2 PASS 4/5 mit eigener Verifikation. reviewer-FAIL (nur Doku) mit 3 Korrekturen behoben. Abnahme-Shots in shots/abnahme/m11-elite-rim-chaos-*. .lane-done committed (d5336aa3)."
+        }
+      ],
+      "created": "2026-11-29T09:46:02Z",
+      "updated": "2026-11-29T10:23:30Z"
     }
   ]
 }
