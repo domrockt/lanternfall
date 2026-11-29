@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20516,
+  "next": 20555,
   "cards": [
     {
       "id": 1,
@@ -32876,6 +32876,46 @@
       ],
       "created": "2026-11-29T13:26:55Z",
       "updated": "2026-11-29T13:28:28Z"
+    },
+    {
+      "id": 20551,
+      "title": "m11-render3d-billboards-ublocks-fix: Shader-Duplikat entfernen (#20551)",
+      "description": "BILLBOARD_FRAG in src/render3d/billboards.ts enthält doppelt `uniform float uBlocks;` (Zeilen ~370/371, 82ff74a2) → Fragment-Shader kompiliert nicht (redefinition), Billboards unsichtbar. Fix: genau EINE der beiden identischen Zeilen entfernen, keine andere Zeile anfassen. AK: git diff enthält nur die eine entfernte Zeile; npx tsc --noEmit rc=0; npm run build grün.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:30:19Z"
+    },
+    {
+      "id": 20552,
+      "title": "m11-render3d-billboards-ublocks-fix: Probe uBlocks-Fix (#20552)",
+      "description": "scripts/m11-ublocks-fix-probe.mjs: baut Billboard-Pfad headless, fängt console-Fehler/VALIDATE_STATUS, zählt sichtbare Billboard-Instanzen. Vorher-JSON (Duplikat vorhanden → 0 Instanzen + Compile-Fehler) VOR dem Fix messen, Nachher-JSON danach. Belege: shots/abnahme/m11-ublocks-before.json + m11-ublocks-after.json. AK: after: 0 Shader-Fehler, Instanzen > 0.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:30:19Z"
+    },
+    {
+      "id": 20553,
+      "title": "m11-render3d-billboards-ublocks-fix: Compile-Pin-Test (#20553)",
+      "description": "tests/render3d-billboards-compile.test.ts: BILLBOARD_FRAG enthält `uniform float uBlocks;` genau EINMAL (Regex-Count) + Smoke-Compile-Check des Shader-Quelltexts. AK: npx vitest run grün, npm test bleibt grün.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:30:19Z"
+    },
+    {
+      "id": 20554,
+      "title": "m11-render3d-billboards-ublocks-fix: Game-Screenshot + Doku (#20554)",
+      "description": "Game-Entry-Screenshot mit sichtbaren Gegner-Billboards: shots/abnahme/m11-ublocks-after-game.png + Doku docs/lanes/m11-render3d-billboards-ublocks-fix.md. AK: Billboards im Screenshot sichtbar, 0 JS-Fehler; Doku mit Belegpfaden.",
+      "column": "todo",
+      "assignee": "ui-dev",
+      "notes": [],
+      "created": "2026-11-29T13:30:19Z",
+      "updated": "2026-11-29T13:30:19Z"
     }
   ]
 }
