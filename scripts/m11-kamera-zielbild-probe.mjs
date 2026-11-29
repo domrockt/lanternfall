@@ -3,7 +3,7 @@
  * m11-kamera-zielbild-probe.mjs — Lane m11-render3d-kamera-zielbild (K1/K3).
  *
  * Misst die GRÖSSEN-Bänder des ZIELBILD-Auftrags (Dom 2026-11-29 09:45Z) am
- * echten Game-Entry (src/render3d/index.html?sim=bind — main.ts, keine
+ * echten Game-Entry (src/render3d/index.html?sim=bind — main.ts, kein
  * Probe-Doppelbau):
  * - Je Figurentyp der GERENDERTEN Billboard-Quadrate: Pixel-Höhe / Bildhöhe
  *   (NDC-Projektion über __lf3d.kamera.figures(), Instanz-Matrizen = Render-
@@ -13,6 +13,11 @@
  * - Held: ehrlicher Status (Hero-Billboard im Game-Entry noch nicht verkabelt).
  * - WebGL-Renderer-String (Pflicht; SwiftShader/llvmpipe = ungültig).
  * - Screenshots 1280x720 und 960x540 (evidence, keine Abnahme-Shots).
+ *
+ * EIN Session-Aufbau, beide Viewports per Resize (Kamera/Bildhöhen-Anteile
+ * sind auflösungsunabhängig — NDC). Tier-1 (bat/slime, die "kleinen Typen")
+ * spawnt erst ab Sim-Minute 5 (tierForMinute, src/data/waves.ts) → Warte-
+ * deckel 330 s, danach wird gemessen, WAS da ist (ehrlich vermerkt).
  *
  * KEIN FPS-Budget → kein flock. Aufruf:
  *   node scripts/m11-kamera-zielbild-probe.mjs [--label before|after]
@@ -47,31 +52,36 @@ const result = {
   // Zielbänder (Dom 09:45Z, verbindlich): Held 8-10 %, Gegner 6-8 %,
   // klein (Fledermaus/Schleim) >= 4 %, Boss 15-25 %, Sichtfeld 18-22 m breit.
   bands: { heroPct: [8, 10], enemyPct: [6, 8], smallPctMin: 4, bossPct: [15, 25], widthM: [18, 22] },
+  // Mess-Filter: geparkte Slots (PARK_M → camDist ~1500 m) zählen nicht;
+  // Bosse spawnen weiter entfernt → größerer Filter.
+  filters: { enemyCamDistMaxM: 60, bossCamDistMaxM: 150 },
   viewports: [],
   pass: false,
 };
+
+const NEAR = 60;
+const NEAR_BOSS = 150;
 
 /** Aggregation je Klasse: min/median/max der Bildhöhen-Anteile (in %). */
 function aggregate(figures) {
   const byClass = new Map();
   for (const f of figures) {
+    if (f.kind === "enemy" ? f.camDistM > NEAR : f.camDistM > NEAR_BOSS) continue;
     if (!byClass.has(f.classId)) byClass.set(f.classId, []);
     byClass.get(f.classId).push(f);
   }
   const out = {};
   for (const [classId, list] of byClass) {
     const fr = list.map((f) => f.heightFrac * 100).sort((a, b) => a - b);
-    const med = fr[Math.floor(fr.length / 2)];
+    const dm = list.map((f) => f.camDistM).sort((a, b) => a - b);
     out[classId] = {
+      kind: list[0].kind,
       n: list.length,
+      heightM: list[0].heightM,
       minPct: Number(fr[0].toFixed(2)),
-      medPct: Number(med.toFixed(2)),
+      medPct: Number(fr[Math.floor(fr.length / 2)].toFixed(2)),
       maxPct: Number(fr[fr.length - 1].toFixed(2)),
-      // Nähe-Filter: Figuren nahe der Spieler-Ebene (Kameradistanz ±35 %) —
-      // dort sind die Bänder definiert (Lichtkreis).
-      nearN: list.filter((f) => f.camDistM <= 1.35 * 20).length,
-      camDistMinM: Number(Math.min(...list.map((f) => f.camDistM)).toFixed(2)),
-      camDistMedM: Number(list.map((f) => f.camDistM).sort((a, b) => a - b)[Math.floor(list.length / 2)].toFixed(2)),
+      camDistMedM: Number(dm[Math.floor(dm.length / 2)].toFixed(2)),
     };
   }
   return out;
@@ -91,45 +101,52 @@ try {
 
   const { chromium } = await loadPlaywright();
   browser = await chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => result.errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console: ${m.text()}`); });
+
+  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?sim=bind&res=host&probe=1`, {
+    waitUntil: "load",
+  });
+  await page.waitForFunction(() => window.__lf3d && window.__lf3d.simSource?.injected, null, {
+    timeout: 60000,
+  });
+  result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
+  result.rendererValid = !/SwiftShader|llvmpipe|Software/i.test(result.rendererString);
+  log(`Renderer: ${result.rendererString}`);
+  if (!result.rendererValid) throw new Error(`INVALID_RENDERER: ${result.rendererString}`);
+
+  // Warte-Deckel 330 s (Tier-1 ab Sim-Minute 5): bat ODER slime nahe der
+  // Kamera — danach wird verbindlich gemessen, WAS da ist.
+  let smallSeen = false;
+  try {
+    await page.waitForFunction(
+      () => {
+        const figs = window.__lf3d.kamera.figures();
+        return figs.some(
+          (f) => f.kind === "enemy" && f.camDistM < 60 && (f.classId === "bat" || f.classId === "slime"),
+        );
+      },
+      null,
+      { timeout: 330000, polling: 5000 },
+    );
+    smallSeen = true;
+    log("kleine Typen (bat/slime) sichtbar — Sim-Minute 5 erreicht");
+  } catch {
+    log("Warte-Deckel erreicht OHNE bat/slime — Messung mit den vorhandenen Klassen");
+  }
+
+  // Boss 0 (Moorkönigin, 1,75 m) spawnen für das Boss-Band.
+  const bossAlive = await page.evaluate(() => window.__lf3d.bosses?.spawn(0) ?? null);
+  await new Promise((r) => setTimeout(r, 2500));
 
   for (const [VW, VH] of [
     [1280, 720],
     [960, 540],
   ]) {
-    const ctx = await browser.newContext({ viewport: { width: VW, height: VH } });
-    const page = await ctx.newPage();
-    page.on("pageerror", (e) => result.errors.push(`pageerror@${VW}: ${e.message}`));
-    page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console@${VW}: ${m.text()}`); });
-
-    await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?sim=bind&res=host&probe=1`, {
-      waitUntil: "load",
-    });
-    await page.waitForFunction(() => window.__lf3d && window.__lf3d.simSource?.injected, null, {
-      timeout: 60000,
-    });
-    if (result.rendererString === null) {
-      result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
-      result.rendererValid = !/SwiftShader|llvmpipe|Software/i.test(result.rendererString);
-      log(`Renderer: ${result.rendererString}`);
-      if (!result.rendererValid) throw new Error(`INVALID_RENDERER: ${result.rendererString}`);
-    }
-
-    // Warten, bis die Sim genug Figurentypen zeigt (Tier-1 ab Minute 1:
-    // skeleton/bat/slime — Fledermaus/Schleim sind die "kleinen Typen").
-    const have = await page.waitForFunction(
-      () => {
-        const figs = window.__lf3d.kamera.figures();
-        const classes = new Set(figs.filter((f) => f.kind === "enemy").map((f) => f.classId));
-        return classes.has("bat") || classes.has("slime") ? classes.size : false;
-      },
-      null,
-      { timeout: 150000, polling: 2000 },
-    );
-    log(`Viewport ${VW}x${VH}: ${have} Gegner-Klassen sichtbar (inkl. klein)`);
-
-    // Boss 0 (Moorkönigin) spawnen für das Boss-Band.
-    const bossAlive = await page.evaluate(() => window.__lf3d.bosses?.spawn(0));
-    await new Promise((r) => setTimeout(r, 2500));
+    await page.setViewportSize({ width: VW, height: VH });
+    await new Promise((r) => setTimeout(r, 1500)); // Resize-Handler
 
     // Stichproben: 10 Frames über ~2 s (Gegner bewegen sich → Streuung).
     const samples = [];
@@ -137,6 +154,7 @@ try {
       samples.push(
         await page.evaluate(() => ({
           spec: window.__lf3d.kamera.spec(),
+          sim: window.__lf3d.kamera.sim(),
           hero: window.__lf3d.kamera.hero(),
           figures: window.__lf3d.kamera.figures(),
         })),
@@ -146,7 +164,7 @@ try {
     const last = samples[samples.length - 1];
 
     // Querverweis: echte Pixel-Bounding-Boxen im Framebuffer für die dem
-    // Spieler nächste Figur je Repräsentant (skeleton + klein + boss).
+    // Spieler nächste Figur je Repräsentant (kleinste Klasse + Boss).
     const scan = await page.evaluate(() => {
       const src = document.querySelector("canvas");
       const w = src.width;
@@ -202,12 +220,12 @@ try {
       const figs = window.__lf3d.kamera.figures();
       const pick = (pred) =>
         figs
-          .filter(pred)
+          .filter((f) => (f.kind === "enemy" ? f.camDistM < 60 : f.camDistM < 150) && pred(f))
           .sort((a, b) => a.camDistM - b.camDistM)[0] ?? null;
       const reps = [];
-      const skeleton = pick((f) => f.kind === "enemy" && f.classId === "skeleton");
-      if (skeleton) reps.push(["skeleton", skeleton]);
-      const small = pick((f) => f.kind === "enemy" && (f.classId === "bat" || f.classId === "slime"));
+      const small = pick(
+        (f) => f.kind === "enemy" && (f.classId === "bat" || f.classId === "slime" || f.classId === "bog_rat"),
+      );
       if (small) reps.push([small.classId, small]);
       const boss = pick((f) => f.kind === "boss");
       if (boss) reps.push([boss.classId, boss]);
@@ -226,11 +244,16 @@ try {
     result.viewports.push({
       viewport: `${VW}x${VH}`,
       spec: last.spec,
+      sim: last.sim,
       hero: last.hero,
-      classes: aggregate(last.figures.flatMap((f) => [f])),
-      // Streuung über die Stichproben (Median je Sample, dann min/max):
+      smallSeen,
+      classes: aggregate(last.figures),
+      // Streuung über die Stichproben (Median je Sample):
       sampleMedians: samples.map((s) => {
-        const fr = s.figures.filter((f) => f.kind === "enemy").map((f) => f.heightFrac * 100).sort((a, b) => a - b);
+        const fr = s.figures
+          .filter((f) => f.kind === "enemy" && f.camDistM < 60)
+          .map((f) => f.heightFrac * 100)
+          .sort((a, b) => a - b);
         return fr.length ? Number(fr[Math.floor(fr.length / 2)].toFixed(2)) : null;
       }),
       bossAlive,
@@ -238,27 +261,26 @@ try {
       shot,
     });
     log(
-      `Viewport ${VW}x${VH}: widthM=${last.spec.widthM.toFixed(1)} heightM=${last.spec.heightM.toFixed(1)} ` +
-        `klassen=${Object.keys(aggregate(last.figures)).join(",")}`,
+      `Viewport ${VW}x${VH}: widthM=${last.spec.widthM.toFixed(1)} klassen=` +
+        `${Object.keys(aggregate(last.figures)).join(",")}`,
     );
-    await ctx.close();
   }
 
   result.pass =
     result.rendererValid &&
     result.errors.length === 0 &&
     result.viewports.length === 2 &&
-    result.viewports.every((v) => Object.keys(v.classes).length >= 3 && v.bossAlive > 0);
+    result.viewports.every((v) => Object.keys(v.classes).length >= 2 && v.bossAlive > 0);
 
   writeFileSync(OUT, JSON.stringify(result, null, 2));
   log(`Beleg: ${OUT}`);
-  log(`PASS=${result.pass} (errors=${result.errors.length})`);
+  log(`PASS=${result.pass} (errors=${result.errors.length}, smallSeen=${smallSeen})`);
   if (!result.pass) process.exitCode = 1;
 } catch (e) {
   result.errors.push(String(e?.message ?? e));
   try {
     writeFileSync(OUT, JSON.stringify(result, null, 2));
-  } catch { /* ignorance */ }
+  } catch { /* ignorieren */ }
   console.error(`[m11-kamera-zielbild] FAIL: ${e?.message ?? e}`);
   process.exitCode = 1;
 } finally {

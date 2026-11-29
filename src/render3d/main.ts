@@ -596,6 +596,14 @@ export function createRenderer(options: RendererOptions = {}): void {
           heightM: 2 * halfExtentM,
         };
       },
+      // Diagnose (K1): lebende Slots laut Quelle + Sim-Tick — erklärt die
+      // Dichte nahe dem Spieler (Spawn-Ring, Bot-Tempo).
+      sim: () => ({
+        aliveCount: bindSource?.enemyCount?.() ?? null,
+        tick: source.tickNow?.() ?? null,
+        player: { x: sim.playerX, z: sim.playerZ },
+        meshCount: billboards.mesh.count,
+      }),
       figures: () => {
         const v = new THREE.Vector3();
         // .clone(): project() wird zweimal je Figur gerufen — sonst würden
