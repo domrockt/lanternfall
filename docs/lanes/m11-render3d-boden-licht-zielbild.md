@@ -46,7 +46,7 @@ Gate komplett PASS (5/5-Checks im Probe-JSON `gateResults`).
   - Terrain-Ramp 0.9/0.78 → **1.35/1.05** (`TERRAIN_RAMP`): die Post-Kette dimmt ~35 % (Gate-Messung K2-Iteration 2); ohne Anhebung bleibt der Boden bei 12–14 % statt 15–25 %.
   - Mond-Grundtint `(0.85,0.95,1.1)` → **`(1.02,1.0,0.93)`** (`MOON_GROUND_TINT`): vorher kippte das Torf-Tonziel ins Blaue (K2-Messung: R29/B32). Der Mond selbst (DirectionalLight, Richtung, Farbe) ist unangetastet.
   - `lanternTerm`: vorher Radius 12 m linear ×0,85 = Flutlicht über das ganze Sichtfeld → jetzt **R = 2,45 m, quadratischer Ease-out `1−(rho/R)²`** (horizontaler Abstand zur Laternen-Achse — der Kreis liegt auf dem Boden), Gain **1,75** (`LANTERN_GROUND_GAIN`), Warm-Mix im Kreis orange (`1.35, 1.0, 0.58`). TS-Spiegel: `lanternGroundFalloff()`.
-- `src/render3d/lights.ts`: Glow-Sprite 0,95→**0,62** m, Opacity 0,9→**0,8** (Dom: „Held klar sichtbar, nicht überstrahlt“; ZIELBILD-Laternenkern ≈ 4 % Bildbreite). `LANTERN_RADIUS = 12` bleibt unverändert als Radius der Material-Reaktion (fremde Lane-Pins: player-light, glow-punktlicht). Keine Nebel-/Himmel-Änderung, Mond unangetastet, PointLight-Reaktion unangetastet.
+- `src/render3d/lights.ts`: Glow-Sprite 0,95→**0,42** m, Opacity 0,9→**0,6** (Dom: „Held klar sichtbar, nicht überstrahlt“; ZIELBILD-Laternenkern ≈ 4 % Bildbreite; art-director R1-FAIL „Held = Glow-Blob“ → K2-Zwischenstand 0,62/0,8 weiter reduziert). `LANTERN_RADIUS = 12` bleibt unverändert als Radius der Material-Reaktion (fremde Lane-Pins: player-light, glow-punktlicht). Keine Nebel-/Himmel-Änderung, Mond unangetastet, PointLight-Reaktion unangetastet.
 - `water.ts` NICHT angefasst (Wasser-Regression der worldfield-water-anim-Lane bleibt grün; Anker-Pins in tests/render3d-boden-licht.test.ts).
 
 ## Tests (K3)
@@ -65,6 +65,13 @@ Gate komplett PASS (5/5-Checks im Probe-JSON `gateResults`).
 1. Iteration 1 (smoothstep R=1,6, Torf-Multiplikator): Gate FAIL — Post dimmt ~35 %, kühler Mond-Tint kippt ins Blaue, Kern zu schmal.
 2. Iteration 2 (Terrain-Mid 1,35, Gain 1,2, Ease-out, Mond-Tint neutral-warm): unlit PASS, lit 28–33 %, Kreis 5,8 %.
 3. Iteration 3 (Gain 1,75, R 2,0→2,45 nach Gate 12,3 %, Messrechtecke in den Pool korrigiert): **Gate 5/5 PASS.**
+
+## Kontrolleure
+
+- **Reviewer (K3): PASS** — kein kritischer Befund; water.ts/GAME.md-Scopes per `git diff` verifiziert, Pins als echt beurteilt, flaky elite-rim-Heap-Test isoliert 11/11 grün. Soll-Befunde umgesetzt: `LANTERN_WARM_TINT`/`TORF_TINT.mossGrassWeight` als geteilte Konstanten (keine Duplikate mehr), Testtitel „Ableitung stetig“ korrigiert, Modell-vs-Mess-Diskrepanz (19,4 % analytisch vs. 15,1–15,3 % gemessen) im Test kommentiert, Gate auf dem finalen Stand neu gemessen.
+- **art-director R1: FAIL** — Boden/Kreis-Kriterien 3,5–4,5 (Zahlen ok), aber „Held als Glow-Blob unlesbar“ (Note 2). Korrektur: Glow 0,62→0,42 m / Opacity 0,8→0,6 (Commit 3e6d420e). Rest-Befund Held-GRÖSSE (~10 px = 1,4 % Bildhöhe) ist geometrisch nur über die Lane m11-render3d-kamera-zielbild lösbar (Dom Punkt 1: Held 8–10 % Bildhöhe) — Bedarf in `/home/ai/games/.dispatch/requests.md` eingetragen. Runde 2 mit Scope-Abgrenzung angefragt.
+
+- **art-director R2: PASS** (Noten 4 / 4,5 / 4,5 / 4,5; „Held lesbar im Kreis“ → kehrt zur Kamera-Lane, blockiert nicht) — Boden + Laternenkreis erfüllen die bindenden Zielwerte messbar und sichtbar. R1-FAIL „Held = Glow-Blob“ durch Glow 0,42 m/0,6 behoben (Eigenmessung R2: Halo ≈ 2,3 % Bildbreite, kein „Licht verdeckt die Quelle“ mehr; Kreisanker horizontal zentriert, Einwand zurückgezogen). Hinweis (nicht blockierend): Nah-Shot-Glow-Ring nach dem Kamera-Lane-Merge einmal mitbewerten.
 
 ## Offene Punkte / Grenzen
 
