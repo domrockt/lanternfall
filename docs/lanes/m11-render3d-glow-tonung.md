@@ -119,7 +119,27 @@ Abnahme-Bilder in `shots/abnahme/m11-glow-tonung-<id>-nachher.png`):
 - jsErrors: 4 — identisch zum Vorher-Lauf, Fremd-Defekt (lights.ts Firefly/Lantern-Wrap, siehe
   Nebenfunde + requests.md), nicht durch diese Lane verursacht/verändert.
 
-## K4 — Regression + Abschluss (#21847) — *(Ergebnis folgt im K4-Commit)*
+## K4 — Regression + Abschluss (#21847)
+
+- `npm run build` rc=0 (log ~/tmp/m11-glow-tonung-build.log).
+- `npm test`: **391 Dateien / 4126 Tests grün** (log ~/tmp/m11-glow-tonung-test.log) — enthält die
+  Pins night-exposure (game ≤ 110 / fern ≥ 55, Gate-Zeilen), post-zielbild (Split-Kette), post-grade,
+  post-tsec, dawn-cycle und den neuen gepinnten Test tests/render3d-glow-tonung.test.ts.
+- Near-White ≤ 4.16 %: Probe misst 0.000 % (vorher wie nachher) — unverändert.
+- lumaMean(game) ≤ 110: durch die luma-erhaltende Rotation um die Luma-Achse per Konstruktion
+  unberührt, belegt durch die grünen night-exposure/post-grade-Pins in der Full-Suite.
+- JS-Frame-Zeit p95 ±5 %: fx p95 0.10 ms in beiden Probe-Läufen (identisch).
+- **art-director-Stichprobe (K3-Kriterium ≥ 3/5): PASS — alle 3 Signaturen ohne Label erkennbar,
+  je Note 3** (frost kühl-blau knapp über neutral; eternal_winter Frost-Familie über die Form,
+  eisblaue Chromatik noch knapp; soul_beacon formstärkstes Bild, blass wie erwartet; KEINE
+  Übersättigung, Rangfolge stimmig). Nachbesserungs-Empfehlung (NICHT post.ts, fx-Seite/
+  Folge-Karte): Kern-Sat von frost/ew +8–10 % im Luma-Band, EW Kristall- statt Kugelform,
+  soul_beacon Hue ~156°→~180°. Wichtig: eine weitere post-seitige Chroma-Anhebung würde ember
+  (Kern-Luma 0.399, dunkler als frost) mit verletzen — siehe K2/K3-Begründung; die Empfehlung
+  gehört auf die fx-/Plan-Seite.
+- Team-Kanal: keine an die Lane adressierten offenen Nachrichten (tail/open geprüft 2026-11-29).
+- Nebenfund lights.ts (vWorld-Shader-Fehler) in ~/games/.dispatch/requests.md gemeldet.
+- .lane-done gesetzt.
 
 ## Nebenfunde (nicht Lane-Scope)
 

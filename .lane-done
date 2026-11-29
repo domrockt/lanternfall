@@ -1,0 +1,32 @@
+Lane m11-render3d-glow-tonung — abgeschlossen 2026-11-29.
+
+Ziel: dim-additive schwache Waffen-/Evo-Glows (frost, eternal_winter, soul_beacon) dürfen im
+Post-Pfad nicht Richtung Neutralton komprimiert werden. Fix ausschließlich in src/render3d/post.ts.
+
+Ergebnis:
+- K1 (#21844): Probe scripts/m11-glow-tonung-probe.mjs (deterministisch: eingefrorene Szene,
+  fixes fx-dt, fixes post-tSec, Re-Baseline je Messung) + Isolations-Matrix. Befund: die
+  Post-Seite komprimiert Kern-Chroma real um 50–80 % (dominant Gamma-Encode pow 1/2.2, dann
+  Split-Toning-Differential und Nacht-Grade); das Ist nach merge-m11-render3d-fx-shapes trifft
+  die Akzeptanz dank fx-seitiger Überkompensation. Beleg: ~/games/.evidence/m11-render3d-glow-tonung/.
+- K2 (#21845): Band-Knee Chroma-Erhalt im Composite (GLOW_CHROMA_RESTORE 0.45, Luma-Band
+  0.42–0.50/0.55–0.72, luma-erhaltend, nach Encode/vor Grade) — Band-Kanten aus den gemessenen
+  Kern-Pixel-Lumas hergeleitet (schützt ember: Kern-Luma 0.399 liegt UNTER frost 0.451 — ein
+  monotone Knee wäre unmöglich). TS-Spiegel + gepinnter Test tests/render3d-glow-tonung.test.ts.
+- K3 (#21846): Nachher — alle 3 schwachen Signaturen im Gate (Chroma-Abstand zur Plan-Farbe
+  ≤ 0.05: frost 0.0252, eternal_winter 0.0009 (= exakt Plan-Chroma), soul_beacon 0.0130; Richtung
+  ≤ 0.05). Near-White 0 %, fx p95 0.10 ms. art-director-Stichprobe PASS 3/3 (je Note 3, keine
+  Übersättigung). Kontrolle ember ehrlich berichtet: Kern-Metrik-Verschiebung durch ~4 % in-band
+  Diff (heller Ring), kein Gate-Bruch der Lane-Kriterien.
+- K4 (#21847): Regression grün — build rc=0, npm test 391 Dateien/4126 Tests (inkl. aller
+  Post-Pins night-exposure ≤110/≥55, split, grade, dawn), lumaMean-Tore unberührt
+  (luma-erhaltende Rotation).
+- Nebenfunde: lights.ts Firefly/Lantern-Wrap kompiliert für ein Welt-Shader-Material nicht
+  (vWorld undeclared, 4 Shader-Errors, vermutlich live auf main) → ~/games/.dispatch/requests.md;
+  fx-seitige Nachbesserungs-Empfehlung des art-directors (Kern-Sat +8–10 %, EW Kristallform,
+  sb Hue →180°) als Folge-Bedarf auf der fx-/Plan-Seite dokumentiert (post-seitig blockiert durch
+  ember-Verträglichkeit).
+
+Commits: fbd416e6 (K1) · 468aa1d6 (K2) · 3c169844 (K3) · K4-Commit (dieser).
+Doku: docs/lanes/m11-render3d-glow-tonung.md · Belege: ~/games/.evidence/m11-render3d-glow-tonung/ ·
+Abnahme-Bilder: shots/abnahme/m11-glow-tonung-*.png
