@@ -63,12 +63,16 @@ function hueDeg(rgb: [number, number, number]): number {
 }
 
 describe("tuerkis K2: Irrlichter (additive türkise Leuchtpunkte)", () => {
-  it("30–60 Instanzen im DetailLayer (countsByKind['wisp'], Korridor Briefing K2)", async () => {
+  it("150 Instanzen im DetailLayer (countsByKind['wisp'], Dichte-Korridor tuerkis-dichte K2)", async () => {
     const { DetailLayer } = await import("../src/render3d/details");
     const layer = new DetailLayer();
     const n = layer.countsByKind["wisp"] ?? 0;
-    expect(n).toBeGreaterThanOrEqual(30);
-    expect(n).toBeLessThanOrEqual(60);
+    // Angepasst in Lane m11-render3d-tuerkis-dichte (#20816, Abnahme gate-FAIL
+    // corridor-3-12 des Vorgänger-Merges 6047347f): 60 Instanzen erreichten nur
+    // 0,71 % bzw. 1,56 % türkis-Bildfläche (Zielband 3–12 %) — Dichte auf 150
+    // angehoben (Band 100–200, strukturell: Wasser-Pool allein liefert 105).
+    expect(n).toBeGreaterThanOrEqual(100);
+    expect(n).toBeLessThanOrEqual(200);
   });
 
   it("Determinismus: makeWisps() liefert bei gleichem Welt-Seed bitgleiche Positionen", async () => {

@@ -33809,25 +33809,36 @@
       "id": 20815,
       "title": "m11-render3d-tuerkis-dichte K1: Vorher-Messung committen",
       "description": "Probe scripts/m11-tuerkis-dichte-probe.mjs (Muster m11-tuerkis-akzente-probe.mjs): türkis-Anteil (Hue 165–200°, sat ≥ 0.25, val ≥ 50) + Near-White (min RGB ≥ 200) auf dem welt-festen ground-Frame + game/overview, Renderer-String-Pflicht. Vorher-Messung laufen lassen, JSON nach ~/games/.evidence/m11-render3d-tuerkis-dichte/, Pfad in Lane-Doku referenziert. Abnahme: Probe rc=0 (ohne Gate-Erwartung — Baseline dokumentiert den belegten corridor-3-12 FAIL 0,71 %), tsc rc=0, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T14:04:55Z",
           "by": "build",
           "text": "todo → doing: Vorher-Messung türkis-Anteil (Baseline, belegter Gate-FAIL corridor-3-12 = 0,71 %) — Probe anlegen, einmal messen, committen."
+        },
+        {
+          "at": "2026-11-29T14:06:12Z",
+          "by": "build",
+          "text": "doing → review: Probe + Baseline committet f5af28cb: ground 1,56 % (Gate-Frame), Near-White-worst 2,32 %, RPL-S, 0 JS-Fehler. Beleg ~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-before.json."
         }
       ],
       "created": "2026-11-29T14:04:51Z",
-      "updated": "2026-11-29T14:04:55Z"
+      "updated": "2026-11-29T14:06:12Z"
     },
     {
       "id": 20816,
       "title": "m11-render3d-tuerkis-dichte K2: Irrlichter-Dichte und -Größe erhöhen",
       "description": "Firefly-Muster in src/render3d/details.ts: WISP_COUNT/Dichte erhöhen (mehr Instanzen in Senken + Nähe Leuchtpilze/Wasser), Near-Spacing enger, Größe (buildWispData Kantenfaktor) Richtung einer Pixelgröße-Regel (keine Mixel, nearest). Abnahme: Probe-Messung türkis-Anteil steigt messbar (Ziel ≥ 3 % auf ground-Frame), deterministische Platzierung bleibt, alte 30–60-Pins des Vorgänger-Tests minimal angepasst (begründet in Lane-Doku + requests.md). tsc rc=0, gezielte Tests grün, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T14:06:12Z",
+          "by": "build",
+          "text": "todo → doing: Dichte (WISP_COUNT/Near-Spacing) + Größe (Kantenfaktor) erhöhen, Ziel ground-Korridor 3–12 %."
+        }
+      ],
       "created": "2026-11-29T14:04:51Z",
-      "updated": "2026-11-29T14:04:51Z"
+      "updated": "2026-11-29T14:06:12Z"
     },
     {
       "id": 20817,

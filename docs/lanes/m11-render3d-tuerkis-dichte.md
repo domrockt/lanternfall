@@ -43,7 +43,25 @@ deterministischer Mess-Frame, Gate)** → overview. Belege:
 
 | Karte | Commit | Inhalt |
 |---|---|---|
-| K1 #20815 Vorher-Messung | (dieser Commit) | Probe + Baseline ground 1,56 % |
-| K2 #20816 Dichte/Größe | — | — |
+| K1 #20815 Vorher-Messung | `f5af28cb` | Probe + Baseline ground 1,56 % |
+| K2 #20816 Dichte/Größe | — | WISP_COUNT 60→150, Near-Spacing 1.5→1.0, Kante 0.8→1.0·scale, Senken 0.1→0.22, Pilz-Anker (detail_mushlight), alter 30–60-Pin → 100–200 (begründet, requests.md) |
 | K3 #20817 Farb-/Helligkeits-Stufen | — | — |
 | K4 #20818 Test/Doku/Abnahme | — | — |
+
+## K2 — Nachher-Messung (#20816)
+
+Probe `--label k2 --gate`, Renderer RPL-S, 0 JS-Fehler, **Gate PASS**:
+
+| Frame | türkis-Anteil (vorher) | türkis-Anteil (nachher) | Near-White |
+|---|---|---|---|
+| game | 0,00 % | 0,00 %¹ | 2,16 % |
+| **ground (Gate-Frame)** | **1,56 %** | **4,47 %** ✓ (Korridor 3–12 %) | 2,39 % |
+| overview | 28,27 % | 28,50 % | 2,40 % |
+
+¹ game-Frame (Sim-Kamera am wandernden Spieler) trifft die welt-festen Cluster
+nicht — bekannter Befund der Vorgänger-Lane (Offen Punkt 3); gelöst erst durch
+die dynamischen Punktlichter (Folge-Karte m11-render3d-pilz-punktlicht).
+
+- Near-White-Chaos-worst: **2,40 %** < 4 % ✓ — Dichte/Größe allein erzeugen kein Ausbrennen.
+- Hebel begründet statt Hand-Loop: Zielkorridor vor der Messung fix (3–12 %), EINE
+  Verifikationsmessung, kein weiteres Drehen (Mess-Regel Argus).

@@ -103,10 +103,11 @@ export function makeFireflies(): DetailInstance[] {
  *  - Platzierung deterministisch aus dem Welt-Seed (hashR, feste Salze): ~70 %
  *    der Punkte sitzen AUF Wasserzellen (Teich-/Ufer-Nähe — stärker geclustert
  *    als die Glühwürmchen an den Schilf-Hälmchen), der Rest in bodennahen
- *    Senken (heightNearest < WISP_SINK_H). Auswahl hash-sortiert (kein Scan-
- *    Ordnungs-Bias). Korridor 30–60 strukturell: allein der Wasser-Pool liefert
- *    nWater = round(60·0.7) = 42 Punkte (≥ 30) auch bei leerem Senken-Pool;
- *    die vollen 60 nur mit beiden Pools (reviewer-nit #19750).
+ *    Senken (heightNearest < WISP_SINK_H) UND nahe der Leuchtpilz-Akzente
+ *    (detail_mushlight — tuerkis-dichte K2). Auswahl hash-sortiert (kein Scan-
+ *    Ordnungs-Bias). Dichte-Korridor strukturell: allein der Wasser-Pool
+ *    liefert nWater = round(150·0.7) = 105 Punkte; die vollen 150 nur mit
+ *    beiden Pools.
  *  - langsame Drift (wispDrift ≤ ~0.7 m) + sanftes Pulsieren (wispGlow).
  *  - nur im Dunkeln sichtbar: Luma-Schwelle über die Tageszeit-Kurve —
  *    vNight = 1 − smoothstep(DAWN_START_SECONDS, ROUND_SECONDS, t) blendet die
@@ -116,8 +117,10 @@ export function makeFireflies(): DetailInstance[] {
  * ausschließlich aus Emissive-/Additive-Punkten; kleine türkis Punktlichter
  * bleiben Folge-Karte einer lights.ts-Lane (Doku „Offen“).
  */
-export const WISP_COUNT = 60; // Korridor 30–60 (Briefing K2) — K3: Maximum, damit
-// auch wandernde Spieler-Sichten (bind-Sim startet (64,64)) Irrlichter erwischen
+export const WISP_COUNT = 150; // Dichte-Korridor (Briefing tuerkis-dichte K2): 60
+// (Vorgänger-Lane) reichte nicht für den Zielkorridor 3–12 % — Baseline
+// ground 1,56 % (#20815). Mehr Instanzen, strukturell gesichert: allein der
+// Wasser-Pool liefert nWater = round(150·0.7) = 105 Punkte.
 export const WISP_WATER_SHARE = 0.7; // ~70 % der Punkte auf Wasserzellen
 export const WISP_SINK_H = 0.22; // Senken-Schwelle (m) über heightNearest
 /** Anteil „Frame-nah“ (Lesbarkeit im Mess-/Referenz-Frame): die welt-feste
@@ -132,9 +135,10 @@ export const WISP_ANCHOR_NEAR_SHARE = 0.5;
 export const WISP_VIEW_CENTER_X = 52.8;
 export const WISP_VIEW_CENTER_Z = 57.6;
 /** Mindest-Abstand (m) zwischen frame-nahen Punkten (Cluster-Dichte im
- *  Mess-Frame — K3: 1.5, damit die ~30 frame-nahen Irrlichter im
- *  ZIELBILD-Referenz-Frame als Feld lesen, nicht als Einzelpunkte). */
-export const WISP_NEAR_SPACING = 1.5;
+ *  Mess-Frame — tuerkis-dichte K2: 1.5 → 1.0, damit die ~75 frame-nahen
+ *  Irrlichter (WISP_COUNT 150 · 50 %) im ZIELBILD-Referenz-Frame als dichtes
+ *  Feld lesen, nicht als Einzelpunkte). */
+export const WISP_NEAR_SPACING = 1.0;
 
 /** Türkis-Tönung (ZIELBILD-Familie, Hue 165–200°): AUS = tieferes Teal,
  *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG).
@@ -223,11 +227,22 @@ export function makeWisps(): DetailInstance[] {
           if (hashR(x, y, 4444) >= 0.35) continue; // ~35 % der Wasserzellen: Cluster, kein Teppich
           water.push(mk(wx, wz, x, y));
         } else if (heightNearest(wx, wz) < WISP_SINK_H) {
-          if (hashR(x, y, 4545) >= 0.1) continue; // Senken dünn (~10 %)
+          if (hashR(x, y, 4545) >= 0.22) continue; // Senken (tuerkis-dichte K2: 0.1 → 0.22 — mehr Instanzen in Senken)
           sink.push(mk(wx, wz, x, y));
         }
       }
     }
+  }
+  // Pilz-Nähe (tuerkis-dichte K2): Irrlichter scharen sich auch um die
+  // Leuchtpilz-Akzente (detail_mushlight, dieselbe placeDetails-Streuung wie
+  // im Layer) — deterministische dünne Untermenge als zusätzliche
+  // Senken-Kandidaten (kein Hof-Teppich, ~35 % der Pilzpositionen).
+  const mush = placeDetails(FIELD, 1234, MOOR_DETAILS).filter((d) => d.recipeId === "detail_mushlight");
+  for (const m of mush) {
+    const mx0 = m.x | 0;
+    const my0 = m.y | 0;
+    if (hashR(mx0, my0, 4646) >= 0.35) continue;
+    sink.push(mk(m.x + 0.2 + 0.6 * hashR(mx0, my0, 4656), m.y + 0.2 + 0.6 * hashR(mx0, my0, 4666), mx0, my0));
   }
   // Auswahl (deterministisch): „nah“ = frame-nächste Zellen (WISP_VIEW_CENTER =
   // ground-Referenz-Frame) mit Mindest-Abstand (gierig über Distanz aufsteigend),
@@ -791,9 +806,10 @@ function buildWispData(list: DetailInstance[]): Float32Array {
     data[p++] = d.x;
     data[p++] = Math.max(0.02, heightNearest(d.x, d.y)); // über Wasser: Wasserlinie
     data[p++] = d.y;
-    data[p++] = 0.8 * d.scale; // K3: Punkt + weicher Halo (Kern d<0.25 bleibt
-    // klein ~0.14 m — Punktanmutung; Halo liest sich als Leuchten wie im
-    // ZIELBILD, kein harter Blob)
+    data[p++] = 1.0 * d.scale; // tuerkis-dichte K2: Kante 0.8 → 1.0·scale —
+    // Kern (~0.18 m) + Halo lesen sich an Mess-Distanz als 2–3-px-Kern plus
+    // weicher Halo; Sprite bleibt nearest (magFilter Nearest, eine Pixel-
+    // größe, keine Mixel — Atlas-Regel unberührt)
     data[p++] = wispHover(d);
     data[p++] = d.sprite;
     data[p++] = 0;
