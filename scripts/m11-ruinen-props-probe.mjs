@@ -29,9 +29,10 @@ const JOBS = {
   "ruinen-saeule-geborsten": "20261129-073449-ruinen-saeule-geborsten-5ba0",
   "ruinen-kapellenwand": "20261129-073449-ruinen-kapellenwand-dfe7",
   "ruinen-statue": "20261129-073449-ruinen-statue-2311",
-  "ruinen-brunnen": "20261129-073449-ruinen-brunnen-585e",
+  // K4-Nachbesserung (art-director Runde 1 FAIL) -> Re-Render Runde 2
+  "ruinen-brunnen": "20261129-080617-ruinen-brunnen-bbe5",
   "ruinen-treppe": "20261129-073449-ruinen-treppe-b898",
-  "ruinen-bogen-gestuerzt": "20261129-073449-ruinen-bogen-gestuerzt-3ecc",
+  "ruinen-bogen-gestuerzt": "20261129-080617-ruinen-bogen-gestuerzt-2427",
 };
 
 const LABELS = {
