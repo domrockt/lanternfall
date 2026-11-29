@@ -71,3 +71,9 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
 - Rezept moor-findling.json bleibt beim R4-Stand (Werte/Farbe/Kerben wirken); Moos-Zeile im Rezept beschreibt
   weiterhin die Zielsetzung für künftige Rezepte — die Pipeline-Lücke (Moos-Spatialität in der Texture-Bake)
   ist als Bedarf gemeldet.
+
+## Board-Status (Supervisor 2026-11-29)
+
+- #16596 auf `blocked` gesetzt (Supervisor-Anweisung): blockierender Teil = obelisk-GLB-Export-Fix bei
+  Vera/Infra (Escalation ops/escalations.md 2026-11-28T23:5xZ, Bedarf in requests.md mit Job-IDs 23e9/c3b4).
+  Teil (b) Ersatzobjekt ist abgeschlossen (c7e7, 4/5 PASS) — kein weiterer submit nötig.
