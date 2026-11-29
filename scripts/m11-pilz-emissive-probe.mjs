@@ -1,18 +1,27 @@
 /**
  * m11-pilz-emissive-probe.mjs — Lane m11-render3d-pilz-emissive.
  *
- * Snapshot der Emissive-Werte der Pilz-Props aus src/render3d/props.ts als
- * JSON-Beleg (vorher/nachher), gegen die gepinnten Pin-Ziele der Lane
- * m11-render3d-leuchtpilz-glow (K2): türkis-Familie Hue 165–200°,
- * Intensität 0.9. Keine FPS-/Zeit-Messung → ohne flock. Kein Browser —
- * die Frame-Metrik (türkis-Anteil) liefert die eingefrorene Probe der
- * gemergten Lane m11-render3d-tuerkis-korridor
- * (scripts/m11-tuerkis-korridor-probe.mjs, getrennt ausgeführt).
+ * (a) Snapshot der Emissive-Werte der Pilz-Props aus src/render3d/props.ts als
+ *     JSON-Beleg (vorher/nachher), gegen die gepinnten Pin-Ziele der Lane
+ *     m11-render3d-leuchtpilz-glow (K2): türkis-Familie Hue 165–200°,
+ *     Intensität 0.9.
+ * (b) Nah-Shot-Modus (--shots <dir>): stellt die Kamera an echte
+ *     moor-leuchtpilz-Instanzen (Status-Hook, Muster der Lane
+ *     m11-render3d-pilz-tris-budget: setCamera("game") + setPose) und misst
+ *     je Nah-Shot den türkis-Anteil (gepinnte Definition der tuerkis-Lanes:
+ *     HSV-Hue 165–200°, sat ≥ 0.25, val ≥ 50) + near-white + lumaMean —
+ *     Sichtbeleg, dass der Emissive-Term der Pilz-Props im Frame ankommt.
  *
- * Aufruf: node scripts/m11-pilz-emissive-probe.mjs [--label before|after] [--out dir]
- * Mess-Skript-Regel (Argus): EINMAL bauen, laufen lassen, einfrieren.
+ * KEINE FPS-/Zeit-Messung → ohne flock. Belege nach
+ * ~/games/.evidence/m11-render3d-pilz-emissive/ (kein Deliverable);
+ * NUR Abnahme-Shots nach shots/abnahme/ (git, explizit adden).
+ * Mess-Skript-Regel (Argus): EINMAL bauen, laufen lassen, einfrieren —
+ * max. 2 Edit-Iterationen (gitHead-Fix, Nah-Shot-Modus), dann verbindlich
+ * auswerten.
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { execSync } from "node:child_process";
@@ -21,8 +30,14 @@ function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
+const hasFlag = (name) => process.argv.includes(`--${name}`);
 const LABEL = arg("label", "before");
 const OUT = resolve(arg("out", join(homedir(), "games/.evidence/m11-render3d-pilz-emissive")));
+const SHOTS = arg("shots", null);
+const DIST = resolve(arg("dist", "dist"));
+const VW = 1280;
+const VH = 720;
+const PILZ_RECIPE = "moor-leuchtpilz";
 
 const propsSrc = readFileSync("src/render3d/props.ts", "utf8");
 
@@ -60,6 +75,7 @@ const em = hsvOf(PROP_PILZ_EMISSIVE);
 const result = {
   script: "scripts/m11-pilz-emissive-probe.mjs",
   label: LABEL,
+  shotsMode: !!SHOTS,
   at: new Date().toISOString(),
   cwd: process.cwd(),
   gitHead: execSync("git rev-parse HEAD", { encoding: "utf8" }).trim(),
@@ -75,13 +91,138 @@ const result = {
     { check: "intensity-0.9", pass: PROP_PILZ_EMISSIVE_INTENSITY === PINS.intensity, actual: PROP_PILZ_EMISSIVE_INTENSITY },
     { check: "emissive-wired-in-propsgltf", pass: wiring.zielEmissiveCallSites >= 2, actual: wiring.zielEmissiveCallSites },
   ],
-  allPass: null,
+  pilzInstances: null,
+  shots: {},
+  metricsByShot: {},
+  rendererString: null,
+  rendererValid: false,
+  errors: [],
 };
-result.allPass = result.checks.every((c) => c.pass);
 
+// Gepinnte Nah-Shot-Metrik (identisch zur tuerkis-korridor-Probe).
+const METRIC_FN_SRC = `
+  (dataUrl) => new Promise((res) => {
+    const img = new Image();
+    img.src = dataUrl;
+    img.decode().then(() => {
+      const cv = document.createElement("canvas");
+      cv.width = img.width; cv.height = img.height;
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const { data, width: w, height: h } = ctx.getImageData(0, 0, img.width, img.height);
+      const H = [165, 200], SAT = 0.25, VAL = 50, NW = 200;
+      let n = 0; let nw = 0; let lum = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (Math.min(r, g, b) >= NW) nw++;
+        lum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const mx = Math.max(r, g, b);
+        if (mx < VAL) continue;
+        const d = mx - Math.min(r, g, b);
+        if (mx === 0 || d / mx < SAT) continue;
+        const hu = mx === r ? ((g - b) / d * 60 + 360) % 360 : mx === g ? (b - r) / d * 60 + 120 : (r - g) / d * 60 + 240;
+        if (hu < H[0] || hu > H[1]) continue;
+        n++;
+      }
+      const tot = w * h;
+      res({ turkisSharePct: Math.round((100 * n / tot) * 100) / 100, turkisPixel: n,
+        nearWhitePct: Math.round((100 * nw / tot) * 10000) / 100,
+        lumaMean: Math.round(lum / tot * 10) / 10 });
+    });
+  })
+`;
+
+async function loadPlaywright() {
+  const require = createRequire(import.meta.url);
+  try {
+    return require("playwright");
+  } catch {
+    return require("/usr/lib/node_modules/playwright");
+  }
+}
+
+if (SHOTS) {
+  if (!existsSync(`${DIST}/render3d/index.html`)) {
+    console.error(`FEHLER: ${DIST}/render3d/index.html fehlt — erst 'npm run build' ausführen.`);
+    process.exit(1);
+  }
+  const port = 5700 + Math.floor(Math.random() * 300);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", DIST], { stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  let browser = null;
+  try {
+    mkdirSync(OUT, { recursive: true });
+    mkdirSync(SHOTS, { recursive: true });
+    for (let i = 0; i < 100; i++) {
+      try { const r = await fetch(`${base}/render3d/index.html`); if (r.ok) break; } catch { /* bereit */ }
+      await new Promise((r) => setTimeout(r, 100));
+      if (i === 99) throw new Error("statischer Server nicht bereit");
+    }
+    const pw = await loadPlaywright();
+    browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
+    const context = await browser.newContext({ viewport: { width: VW, height: VH } });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
+      if (/Failed to load resource/.test(m.text())) return;
+      result.errors.push(`console: ${m.text()}`);
+    });
+    await page.goto(`${base}/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
+    await page.waitForFunction(
+      () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
+      { timeout: 20000 },
+    );
+    // 90 Frames setzen (Laternen-Hook-Shader kompilieren lazy, Puls-Einschwingen).
+    await page.evaluate(() => new Promise((res) => {
+      let n = 0;
+      const tick = () => { if (++n < 90) requestAnimationFrame(tick); else res(n); };
+      requestAnimationFrame(tick);
+    }));
+    result.rendererString = await page.evaluate(() => window.__lf3d?.rendererString ?? "hook fehlt");
+    result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
+    if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
+
+    const statusText = await page.evaluate(async () => {
+      const s = await window.__lf3d.propsReady;
+      return JSON.parse(JSON.stringify(s));
+    });
+    const instances = statusText?.instances?.[PILZ_RECIPE] ?? [];
+    result.pilzInstances = instances.length;
+    if (instances.length === 0) {
+      result.errors.push(`keine ${PILZ_RECIPE}-Instanz im Status — kein Nah-Shot möglich`);
+    } else {
+      for (let i = 0; i < Math.min(instances.length, 3); i++) {
+        const p = instances[i];
+        await page.evaluate(() => { window.__lf3d.sight.setCamera("game"); });
+        await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [p.x + 0.9, p.z + 0.6]);
+        await page.waitForTimeout(400);
+        const name = `m11-pilz-emissive-nah-${i + 1}.png`;
+        const gitPath = resolve(SHOTS, name);
+        await page.screenshot({ path: gitPath });
+        result.shots[name] = gitPath;
+        const dataUrl = `data:image/png;base64,${readFileSync(gitPath).toString("base64")}`;
+        result.metricsByShot[name] = await page.evaluate(`(${METRIC_FN_SRC})(${JSON.stringify(dataUrl)})`);
+      }
+    }
+  } catch (err) {
+    result.errors.push(String(err));
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    server.kill();
+  }
+}
+
+result.allPass = result.checks.every((c) => c.pass);
 mkdirSync(OUT, { recursive: true });
 const file = join(OUT, `pilz-emissive-${LABEL}.json`);
 writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
 console.log(`${file}`);
 for (const c of result.checks) console.log(`${c.pass ? "PASS" : "FAIL"} ${c.check}: ${c.actual}`);
-console.log(`allPass=${result.allPass}`);
+if (SHOTS) {
+  console.log(`pilzInstances=${result.pilzInstances} rendererValid=${result.rendererValid} errors=${result.errors.length}`);
+  for (const [name, m] of Object.entries(result.metricsByShot)) {
+    console.log(`${name}: türkis ${m.turkisSharePct} % (${m.turkisPixel} px), nearWhite ${m.nearWhitePct} %, lumaMean ${m.lumaMean}`);
+  }
+}

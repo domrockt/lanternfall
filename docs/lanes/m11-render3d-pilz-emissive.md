@@ -120,8 +120,33 @@ sind seit dem gemergten m11-worldgen-mushlight-tint ebenfalls türkis (Hut
 mehrheitlich Sprites; der GLB-Pilz ist zusätzlich an seiner 3D-Silhouette
 (Stiel + Hut + Schatten) im Nah-Shot unterscheidbar.
 
-art-director-Stichprobe: siehe Karten-Notiz (#22645) — Urteil wird beim
-Abschluss ergänzt.
+art-director-Stichprobe (K4): **PASS, Note 4,0** (Grenze ≥ 4 erfüllt) —
+„muss neu: nichts auf der Emissive-Seite“. Noten: (1) Hut liest als
+selbstleuchtend türkis **4** (im 4x-Crop Hutkörper grün-oliv statt komplett
+türkis), (2) Hue-Familie sauber, kein Warm-Mix **5**, (3) Toon-Plastizität **3**
+(Beleg fehlt), (4) Lesbarkeit im ground-Frame **4**. Die drei
+„nachbessern“-Punkte sind hier dispositioniert:
+
+1. **Hut-Multiplikator Richtung #62d6cc ziehen** — als Folge-Bedarf an die
+   Lane m11-render3d-requisiten-farben-zielbild gemeldet (PROP_ZIEL_PILZ_HUT
+   ist deren gepinnter Stand; eine Änderung hier würde deren Literal-Pins und
+   meinen Familien-Pin berühren, ohne dass der Emissive-Scope es verlangt —
+   AD: „muss neu: nichts“).
+2. **Plastizitäts-Beleg:** laut AD explizit dokumentiert — der Pilz ist im
+   game-Frame ~10 px (GLB 0,35 m, Kamera dist 14); 3 Toon-Stufen sind bei
+   10 px nativ prinzipbedingt nicht belegbar. Ein bildfüllender Debug-Shot
+   gehört zur Geometrie-/Kamera-Nachbar-Lane (Re-Forge-Bedarf läuft).
+3. **Mess-Diskrepanz (9,92 % vs 2,5 %):** zwei Definitionen — der
+   **Korridor** (Gate) nutzt die gepinnte tuerkis-Metrik HSV-Hue 165–200°,
+   sat ≥ 0,25, val ≥ 50 (ZIELBILD-kalibriert 8,39 %) auf der eingefrorenen
+   korridor-Probe; der AD-scene-script misst `tealPct` mit engerer Definition
+   (Ziel 9,3 %) — beide messen „türkisanteilig“, sind aber nicht dieselbe
+   Metrik. Verbindlich für den Korridor-Gate bleibt die korridor-Probe;
+   tealPct ist ein AD-internes Sichtwerkzeug.
+
+Kontext-Beobachtung des AD (ground-Frame gesamt noch nicht ZIELBILD: Boden zu
+hell/flächig, kein Held im Bild) — Nachbar-Lanes (Boden/Kamera), nicht
+Emissive-Scope.
 
 ## Tests / Build (Abschluss)
 
