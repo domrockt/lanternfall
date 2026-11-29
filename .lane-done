@@ -9,7 +9,8 @@ Austausch ohne Code-Edit; coven rendert composition.json-Pfad, im Probe getestet
   bone_lord/hollow_king 1120/1168 px → 0, Speckle geglättet, 286 Shard-Spikes (pale_shepherd)
   und 32 rote Glüh-Fragmente (hollow_king Brust) entfernt; before/after-Crops in Evidenz.
 - Budget (renderer.info, iGPU Mesa Intel RPL-S, 0 JS-Fehler): 9,3 MB Textur ≤ 10 MB,
-  3 Draw Calls je Boss-Sicht (1 Boss-Quad + 1 Instanced-Schatten + Welt) ≤ 6; Beleg
+  4 Draw Calls je Boss-Sicht (1 Boss-Quad + 1 Instanced-Schatten + Welt) ≤ 6; nach
+  Reviewer-Fixes (Schatten folgt dem Boss, fehlertolerantes Laden je Boss) Probe neu gelaufen. Beleg
   ~/games/.evidence/m11-bosses-v2-integrate/probe-budget.json + build-summary.json.
 - Verifikation: 13 neue Tests (tests/bosses-v2-integrate.test.ts), Full-Suite 284 Dateien /
   3078 Tests grün, tsc grün, npm run build grün. Screenshots je Boss 640×360 + 1280×720.

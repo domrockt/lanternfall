@@ -37,7 +37,7 @@ Normal-Atlas mit **halber Kantenlänge (384²)** und gekoppeltem Alpha (Budget).
 
 **Summe 9,3 MB ≤ 10 MB (Budget K1) ✓.** Emissive-Maske ist **farbbasiert im Shader** (Glut-Familie
 PAL 16–18 = Glutaugen/Augpunkte; Kronen-Gold PAL 20–22 leuchtet bewusst nicht) — spart pro Forge-Boss
-2,25 MB. Draw Calls (renderer.info, Einzelsicht je Boss): **3 gesamt** (1 Boss-Quad + 1 Instanced-
+2,25 MB. Draw Calls (renderer.info, Einzelsicht je Boss): **4 gesamt** (1 Boss-Quad + 1 Instanced-
 Schatten-Layer + Welt) → 6 Bosse ≤ 6 Boss-DC ✓. Beleg:
 `~/games/.evidence/m11-bosses-v2-integrate/probe-budget.json` (WebGL-Renderer-String
 `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` = iGPU-Pflicht erfüllt, KEIN
@@ -125,6 +125,22 @@ lesbarkeit im HD-2D-Setup) — NICHT gegen Note ≥ 4 Schmiede-Optik; der v1-Spr
 kein Code-Edit.
 
 Keine Dom-Einzelsicht in dieser Lane (folgt mit dem M11-port-Sichtpaket).
+
+## Reviewer-Urteil (Kontrolleur, 2026-11-29): PASS
+
+Zwei Soll-Befunde, beide umgesetzt (Commit siehe Board-Notiz):
+1. **Schatten folgt dem Boss:** `place()` setzt jetzt die Schatten-Instanz je Boss auf
+   Geländehöhe (Skalierung 0,55 × heightM), `setVisible(false)` skaliert den Schatten auf 0 —
+   vorher stapelten sich alle 6 Schatten am Welturnpunkt (Instanzen wurden nie bewegt).
+2. **`failed`-Liste lebendig:** `loadBossTextures` prüft `res.ok` und sammelt Einzelfehler je Boss
+   (`{ sets, failed }`); ein fehlender Boss killt nicht mehr alle 6 (Diagnose-Hook ehrlich).
+3. Nit: Typo „Einzelpixel".Weitere Nit-Befunde des Reviewers (Col/Row-Layout beim main.ts-Anschluss
+   mit dir ≠ 0 verifizieren; dir/frame nicht geclampt — im Probe immer 0) als Anschluss-Hinweise
+   für die main-Verkabelung dokumentiert.
+- Reviewer-Testlauf: `npx vitest run tests/bosses-v2-integrate.test.ts` → 13/13 grün.
+- Nach den Fixes: Probe neu gelaufen (Mesa Intel RPL-S, 0 JS-Fehler, **DC je Boss 4** ≤ 6,
+  9,3 MB ≤ 10 MB); Overview/Closeups in `shots/abnahme/` aktualisiert; zweite unabhängige
+  art-director-Abnahme (Kontrolleur-Rerun) bestätigt 6/6 PASS.
 
 Belege: `~/games/.evidence/m11-bosses-v2-integrate/` (Screenshots/Mess-JSONs, außerhalb des Repos).
 Abnahme-Bilder in git: `shots/abnahme/m11-bosses-v2-integrate-*`.
