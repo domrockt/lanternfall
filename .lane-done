@@ -1,0 +1,39 @@
+Lane m11-render3d-boss-sim-bind — ABGESCHLOSSEN (2026-11-29)
+
+Karten: #17363 K1 Befund, #17364 K2 BossMirror, #17365 K3 Layer-Bindung, #17366 K4 Despawn,
+#17367 K5 Probe+Abnahme — alle committet (je 1 Commit, Präfix M6-m11-render3d-boss-sim-bind:,
++ 1 Pause-Snapshot des Runners). Urteile: art-director PASS, Reviewer PASS, Full-Gate grün.
+
+Ergebnis:
+- K1-Befund: SimView (src/sim/view.ts) hat KEINE Boss-Felder; Bindung an bestehende Exporte
+  (stepBossDirector, bossSpawnSecond/FINAL_BOSS_AT, BOSS_COUNT, BOSSES-Defs, bossSpeedFor).
+  Kein Claim auf src/sim/**.
+- K2: SimBindSource.bossView — 6 Slots (pos_m, hpRatio, facing, alive, bossIds), tick-genau,
+  PARK_M nur für inaktive Slots. Spawn tick-genau über stepBossDirector (dawn=false,
+  op-für-op Run.trySpawnScheduledBosses; Boss 0 exakt bei Tick 18000), Bewegung Richtung
+  Spieler mit bossSpeedFor-Catch-up. hurtBoss/debugSpawnBoss als deterministische Hooks
+  (kein RNG-Verbrauch — Enemy-Verlauf bitgleich unverändert, belegt).
+- K3: BossBillboardLayer.syncMirror (Spawn/Update/Despawn, 8 Richtungen aus facing für
+  Forge-Bosse, Bridge dir 0/frame 0, tick-gebundener Frame-Zyklus BOSS_FRAME_TICKS=8) +
+  visibleCount + Probe-Entry bootBossSimProbe. main.ts bewusst UNBERÜHRT (wartender Job
+  m11-render3d-scene-abnahme), auch lights/materials/billboards/sprites/props unberührt.
+- K4: Despawn/Tod sauber — hp<=0 → alive 0 + PARK_M, Layer visibleCount 0, Schatten-Skala 0,
+  kein Geister-Respawn; Determinismus advance()==stepTick() bitgleich inkl. Tod.
+- K5: Probe scripts/m11-render3d-bosssim-probe.mjs PASS auf iGPU (Renderer-String:
+  ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — kein SwiftShader);
+  moor_queen (Übergangs-Typ) ECHT getaktet gespawnt nach 305 s, bone_lord (Forge-Typ)
+  deterministisch; Screenshots shots/abnahme/m11-render3d-boss-sim-bind-* (in git);
+  JSON-Beleg ~/games/.evidence/m11-render3d-boss-sim-bind/probe.json.
+
+Messwerte/Gate:
+- tests/render3d-boss-sim-bind.test.ts: 11/11 grün (bitgleicher Mirror vs. Sim-Referenz,
+  6/6 BOSS_IDS über Mirror sichtbar, Spawnticks == bossSpawnSchedule).
+- npm run build rc=0; npm test 298 Dateien / 3193 Tests grün.
+- art-director: PASS (Bodenverankerung, nearest-Pixel, Sim-Bindung, Nacht-Lesbarkeit).
+- Reviewer: PASS (tick-genau, deterministisch, keine Leichen, keine Vertragsverletzungen;
+  Nit: vorexistenter sim-parity-guard-Flake, gehört nicht in diese Lane).
+
+Offene Punkte (nicht diese Lane): Combat-Kopplung (Waffen→Boss-HP) fehlt in der Bind-Quelle
+(Interim-Hooks dokumentiert); mesh.count-Optimierung bleibt bei m11-render3d-billboard-atlas;
+main.ts-Verkabelung = Karte im Job m11-render3d-scene-abnahme; sim-parity-guard-Flake
+(vorexistent, auch am Basis-Commit reproduzierbar) als Bedarf melden.
