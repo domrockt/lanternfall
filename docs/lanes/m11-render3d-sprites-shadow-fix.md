@@ -1,0 +1,76 @@
+# Lane m11-render3d-sprites-shadow-fix
+
+Bedarf (requests.md, Lane m11-render3d-billboard-licht-zielbild K2, Beleg
+`~/games/.evidence/m11-render3d-billboard-licht-zielbild/billboard-licht-after.json`):
+`makeShadowTexture` (src/render3d/sprites.ts:953) hat im Zentrum Alpha 0,55 —
+auf near-schwarzem Moorgrund sind Kontaktschatten unter dunklen Gegnern unlesbar.
+
+## Merge-Abhängigkeit
+
+`merge-m11-render3d-atlas-compress` war bei Start bereits in main
+(`0aa0f03e Merge branch 'm11-render3d-atlas-compress'`, `sprites.ts` enthält den
+Atlas-Code). Kein Blockier-Wait nötig.
+
+## K1 — Befund + Vorher-Messung (#20487)
+
+Messung (EINE Vorher-Messung, Probe-Skript wird erst in K4 fertiggestellt/gecommittet;
+Muster m11-billboard-licht-probe.mjs, nur gelesen): Szene: 5 dunkle Gegner-Kandidaten
+(mudling, ghoul, wolf, spider, golem) in einer Reihe bei z=4.5, x=-4.4…+4.4 — alle
+≥ 4,5 m zur Laterne, also außerhalb des Boden-Lichtkreises (R=2,45), nur Mondlicht
+auf Moor (seed 1234, `dominantBiome = moor` an allen 5 Positionen, in der Probe
+verifiziert). Renderer: Mesa Intel RPL-S (iGPU, kein SwiftShader).
+
+Belege: `~/games/.evidence/m11-render3d-sprites-shadow-fix/sprites-shadow-before.{json,png}`
+(game, nah, crop-4x).
+
+Vorher-Messung (game-Distanz, Schattenband unter den Füssen, with/without-Differenz):
+
+| Typ | Körper-Luma | Boden-Luma | Schatten-Luma | Δ (abs) | rel. Kontrast |
+|---|---|---|---|---|---|
+| ghoul | 75,7 | 16,4 | 7,5 | 8,9 | 54,1 % |
+| golem | 61,5 | 21,6 | 12,1 | 9,5 | 44,1 % |
+| mudling | — | 18,0 | 10,5 | 7,5 | 41,8 % |
+| **wolf** | **0,2** | — | — | **kein Schattenband messbar** | — |
+| **spider** | 51,7 | — | — | **kein Schattenband messbar** | — |
+
+Interpretation:
+- Dort, wo die Kontakt-Ellipse sichtbar ist, beträgt das absolute Luma-Delta
+  nur **7,5–9,5 / 255** auf Boden-Luma 16–25 (near-schwarz). Das ist der im
+  Bedarf genannte Effekt: technisch vorhanden, visuell kaum lesbar — besonders
+  unter dunklen Figuresilhouetten.
+- **Wolf (dunkelster Typ, Körper-Luma 0,2 — „Schattenwolf") und Spinne haben
+  GAR KEINEN sichtbaren Kontaktschatten** (Luma-Profil mit/ohne Schatten
+  identisch, ±48 px unter den Füssen). Ausgeschlossen wurden Terrain-Lift
+  (Lift 0,03–0,08 m, golem sichtbar bei lift 0,03) und Biom. Ursache liegt in
+  src/render3d/billboards.ts (Schatten-Instanz/Ellipse je Klasse) — **fremde
+  Datei**, Fix-Bedarf in `~/games/.dispatch/requests.md` gemeldet (zusammen
+  mit dem doppelten `uniform float uBlocks;` in BILLBOARD_FRAG, s. u.).
+
+### Nebenfunde (nicht diese Lane, gemeldet)
+
+1. **BILLBOARD_FRAG kompiliert nicht auf main:** doppeltes
+   `uniform float uBlocks;` (billboards.ts, eingefügt in 82ff74a2 der Lane
+   m11-render3d-billboard-licht-zielbild) → `uBlocks : redefinition`,
+   Billboards unsichtbar. Die Probe dedupliziert die Zeile zur Laufzeit
+   (dokumentierter Workaround, `shaderWorkaround: true` im JSON). Fix-Bedarf
+   in `~/games/.dispatch/requests.md`.
+2. Wolf/Spinne ohne Kontaktschatten (s. o.), gleiche Request-Zeile.
+
+## Zielkorridor (VOR dem Fix festgelegt)
+
+Sichtbares Schattenband auf Moorgrund, Mondlicht:
+- **abs Luma-Delta ≥ 12 / 255** (vorher 7,5–9,5) UND rel. Kontrast ≥ 30 %,
+- weiche Falloff-Kurve erhalten (monoton, Rand == 0 — kein Neon-Ring),
+- gepinnt in tests/render3d-sprites-shadow.test.ts (K3).
+
+## K2 — Fix Zentral-Alpha (#20488)
+
+(gfolgt)
+
+## K3 — Test (#20489)
+
+(gfolgt)
+
+## K4 — Vorher/Nachher + Abnahme (#20490)
+
+(gfolgt)
