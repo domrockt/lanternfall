@@ -90,7 +90,51 @@ Konstruktor vorallokiert, Kapazität = `ENEMY_SOA_CAPACITY`); 0 Instanzen = 0 Dr
 
 ## K2 — Mond-Rim-Modul (createMoonRim)
 
-*(folgt)*
+Umsetzung in `src/render3d/eliteRim.ts`, Sektion „Mond-Rim-Modul" (reine Ergänzung
+am Datei-Ende — **Elite-Pfad bitgleich**, kein Bestands-Code angefasst; Elite-Suiten
+18/18 grün unverändert).
+
+**Konstanten (Defaults):**
+| Name | Wert | Bedeutung |
+|---|---|---|
+| `MOON_RIM_COLOR` | 0xa8bfff | kühle Zielbild-Tönung (Palette hat keinen Treffer — Override möglich, Entscheidung bei Bindung/Abnahme) |
+| `MOON_RIM_DIR_SOURCE` | (−0.8, 0.3, −0.52) | = MOON_DIR aus lights.ts (NW-Mond, „oben links"), wird normiert |
+| `MOON_RIM_INTENSITY` | 0.55 | ADD linear, bewusst < Elite 0.7 (Stimmung, keine Gefahr-Markierung) |
+| `MOON_RIM_GAIN` | 1.06 | Silhouetten-Expansion (~3 % Rand je Seite) |
+| `MOON_RIM_EDGE` | 0.55 | Ramp-Sättigung: dot ≤ 0 → exakt 0 (Schattseite dunkel) |
+| `MOON_RIM_TOP_BIAS` | 0.25 | Lichtrand-Gewichtung „Mond von oben" (Oberkanten zusätzlich) |
+| `MOON_RIM_DISTANCE_NEAR/FAR` | 4 / 46 m | optionale Distanz-Gewichtung (Nahband voll, Fernband 0) |
+| `MOON_RIM_CAPACITY` | 256 | Instanz-Deckel (per Option erhöhbar) |
+
+**API (Schnittstelle für die Folge-Bindungen):**
+```ts
+const rim = createMoonRim(scene, {
+  dir?: [x,y,z], color?: 0xRRGGBB, intensity?, gain?, edge?, topBias?,
+  distanceFade?: { near, far } | null, capacity?,
+});
+rim.writeInstance(i, cx, cy, cz, sx, sy, sz); // Zentrum + VOLLE Ausdehnung (m)
+rim.instanceCount = n;   // auf capacity geklemmt
+rim.params.intensity = …; // u. a. gain/edge/topBias — Uniforms, kein Recompile
+rim.update(camera);      // je Frame, allokationsfrei; ohne Kamera: Test-Pfad
+```
+Klasse `MoonRimLayer`, rohe Arrays `rim.box`/`rim.boxSize` (Float32Array) für
+direkte SoA-Befüllung, `rim.metrics.instances` für Probe/Tests.
+
+**Mechanik (Silhouetten-Slab):** je Instanz wird ein `gain`-fach expandierter
+Einheitswürfel gezeichnet, dessen Offset vom Zentrum KAMERA-AXIAL geflattened wird
+(`o − camFwd·dot(o, camFwd)`) — Slab parallel zum Bildschirm auf Zentrumstiefe.
+Die opake Requisite verdeckt die Slab-Mitte (Tiefe), sichtbar bleibt der Rand um
+die Silhouette; der Offset zeigt zur SEHWANTEN-Kante (nicht gespiegelt wie bei
+BackSide-Würfeln), daher trifft `dot(normalize(vOff), moonDir)` die MONDSEITIGE
+Kante — oben bleibt oben, links bleibt links.
+
+**Reine Hilfsfunktionen (Spaltbild des Shaders, testbar):**
+- `moonRimNormalize(v)` — Richtung normieren
+- `moonRimEdgeWeight(ox,oy,oz, mx,my,mz, edge?, topBias?)` — Kanten-Gewicht ∈ [0,1]
+- `moonRimDistanceFade(distM, nearM?, farM?)` — Distanz-Gewicht ∈ [0,1]
+
+Elite-Optik: unverändert (bitgleich durch Konstruktion — Diff zeigt nur Ergänzungen;
+zusätzliche Absicherung über gepinnte Elite-Konstanten in K4).
 
 ## K3 — Probe + Kanten-Kontrastmetrik
 

@@ -634,3 +634,372 @@ export class EliteRimLayer {
     this.metrics.instances = k;
   }
 }
+
+/* ========================================================================== */
+/* Mond-Rim-Modul (Zielbild F7/F8, Lane m11-render3d-mond-rim-modul)          */
+/*                                                                            */
+/* Das Elite-Rim oben ist RICHTUNGSLOS (Vollumrandung der Silhouette). Das    */
+/* Zielbild will ein RICHTUNGSBEZOGENES, KUHLES Rim: Requisiten und Figuren   */
+/* bekommen am Lichtrand (Richtung MOND, oben links) eine blaue Tönung, die   */
+/* Schattseite bleibt dunkel („Monster kommen aus der Dunkelheit“).           */
+/*                                                                            */
+/* Dieses Modul ist die Zell-/Atlas-UNABHÄNGIGE Grundform: Instanzen sind     */
+/* Achsen-Boxen (Zentrum + volle Ausdehnung) — Box-Proxy für Requisiten,      */
+/* schlanker Box-Proxy für Figuren. Die Bindung an props.ts/propsGltf.ts      */
+/* bzw. Billboards (Atlas-Anbindung wie im Elite-Rim) folgt in Folge-Karten;  */
+/* die Exporte hier sind deren Schnittstelle.                                 */
+/*                                                                            */
+/* MECHANIK (Silhouetten-Slab, korrekte Richtung ohne Backside-Spiegelung):   */
+/* je Instanz wird ein `gain`-fach expandierter Einheitswürfel gezeichnet,    */
+/* dessen Offset VOM Instanzzentrum aber KAMERA-AXIAL FLATTENED wird          */
+/* (o − camFwd·dot(o, camFwd)): der Würfel wird zu einer Slab parallel zum    */
+/* Bildschirm durch die Instanz-Mitte. Die Slab liegt AUF ZENTRUMSTIEFE —     */
+/* die (opake, tiefe-schreibende) Requisite verdeckt die Slab-Mitte, sichtbar */
+/* bleibt nur der Rand um die Silhouette. Der FLAT-OFFSET `vOff` zeigt vom    */
+/* Zentrum zur SEHWANTEN-Kante (nicht gespiegelt wie bei BackSide-Würfeln):   */
+/* der Richtungs-Test dot(normalize(vOff), MOON_DIR) trifft damit die        */
+/* MONDSEITIGE Kante — oben bleibt oben, links bleibt links.                  */
+/*                                                                            */
+/* FARB-/ENCODING-VERTRAG (Muster Elite-Rim): Farbe wird per palTripleLinear  */
+/* (pow 2.2) nach LINEAR gewandelt; der Post macht 1/2.2. Ohne Wandlung       */
+/* erscheint die Tönung als dunkles Braun-Grau. AdditiveBlending + Clamp      */
+/* vec3(1.0): kühle Kante statt weicher Auswaschung (kein Near-White).        */
+/*                                                                            */
+/* KEINE ALLOKATION IM HOT PATH: Instanz-Arrays im Konstruktor vorallokiert;  */
+/* `update(camera)` schreibt nur Uniforms + needsUpdate. 0 Instanzen =        */
+/* kein Draw-Call. Elite-Pfad bewusst UNVERÄNDERT (bitgleich — diese Sektion  */
+/* ist eine reine Ergänzung am Datei-Ende, Bestands-Code wird nicht berührt). */
+/* ========================================================================== */
+
+/**
+ * Mond-Akzentfarbe (Zielbild F7/F8: kühle Mondkanten, #a8bfff-Tönung).
+ * PALETTEN-HINWEIS (SSOT): die PICO-8-Palette hat keinen 0xa8bfff-Treffer
+ * (kühlste Töne: mist 0x6b7c86, paleMist 0x8fa0a6). Das Modul nimmt die
+ * Zielbild-Farbe als DEFAULT und erlaubt Override via Option `color` — die
+ * Entscheidung Palette-vs-Zielbild-Farbe fällt bei der Bindungs-/Abnahme-
+ * Karte (art-director). Kein Hot-Path.
+ */
+export const MOON_RIM_COLOR = 0xa8bfff;
+
+/**
+ * Mond-Richtung (Welt, normiert): = MOON_DIR aus lights.ts (flacher NW-Mond,
+ * „oben links“ im Spiel-Kamera-Bild, Elevation ≈ 17.5°). Wird beim Modul-Init
+ * über `moonRimNormalize` normiert; Bindungs-Karten lesen sie konsistent per
+ * `moonRimDirOf(rig)`-Muster aus dem LightsRig oder übernehmen den Default.
+ */
+export const MOON_RIM_DIR_SOURCE: readonly [number, number, number] = [-0.8, 0.3, -0.52];
+
+/** Basisintensität (ADD, linear) — bewusst unter dem Elite-Wert 0.7: die
+ * Mondkante ist Stimmung, keine Gefahren-Markierung; Clamp verhindert
+ * Near-White-Auswaschung (Ziel: kühle KANTE, nicht Glow). */
+export const MOON_RIM_INTENSITY = 0.55;
+
+/** Silhouetten-Expansion relativ zur Instanz-Ausdehnung (Slab-Rand je Seite
+ * = (gain − 1)/2 der Ausdehnung; 1.06 → ~3 % Rand, mind. ~2 Screen-px in
+ * Spiel-Nähe). Deutlich schmaler als der Elite-Band-Gain 1.15: kein Gefahren-
+ * Blinken, nur Kante. */
+export const MOON_RIM_GAIN = 1.06;
+
+/** Richtungs-Ramp: Sättigungspunkt des Kanten-Gewichts. dot ≤ 0 → 0 (Schatt-
+ * seite bleibt exakt dunkel), dot ≥ edge → 1. 0.55 ≈ weicher 100°-Übergang
+ * um die Mondrichtung. */
+export const MOON_RIM_EDGE = 0.55;
+
+/** Lichtrand-Gewichtung „Mond von oben“: additiver Bonus auf die UP-Kom-
+ * ponente des Kanten-Offsets (0 = aus). 0.25 betont Oberkanten (Dächer,
+ * Schultern) zusätzlich zur horizontalen Mondrichtung. */
+export const MOON_RIM_TOP_BIAS = 0.25;
+
+/** Distanz-Gewichtung (optional): volle Intensität bis NEAR, linear auf 0 bis
+ * FAR (Nahband-Effect — Mondkanten leben im Vordergrund, im Fernband würden
+ * sie als Rauschen auf der Silhouetten-Masse sichtbar). */
+export const MOON_RIM_DISTANCE_NEAR = 4;
+export const MOON_RIM_DISTANCE_FAR = 46;
+
+/** Instanz-Kapazität des Moduls (Requisiten-Budget v2 liegt deutlich darunter;
+ * Bindungs-Karten können über Option `capacity` erhöhen). */
+export const MOON_RIM_CAPACITY = 256;
+
+/** Rein: 3D-Vektor normieren (Modul-Init/Tests, kein Hot-Path). */
+export function moonRimNormalize(
+  v: readonly [number, number, number],
+): [number, number, number] {
+  const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+  if (l < 1e-9) return [0, 0, 1];
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+/** Normierter Default-Mond (Modul-Init, einmalig). */
+const MOON_RIM_DIR_DEFAULT = moonRimNormalize(MOON_RIM_DIR_SOURCE);
+
+/**
+ * Rein + deterministisch: Kanten-Gewicht w ∈ [0, 1] — SPALTBILD des Shader-
+ * Terms (MOON_FRAG, exakt dieselbe Formel). `o*` = Kamera-flattened Offset vom
+ * Instanzzentrum (m), `m*` = normierte Mondrichtung (Welt). dot ≤ 0 → 0
+ * (Schattseite bleibt dunkel), linearer Ramp auf 1 bei dot ≥ `edge`; `topBias`
+ * addiert die positive UP-Komponente („Mond von oben“). Kein RNG, keine
+ * Wanduhr — gleiche Eingabe, gleiche Ausgabe.
+ */
+export function moonRimEdgeWeight(
+  ox: number, oy: number, oz: number,
+  mx: number, my: number, mz: number,
+  edge: number = MOON_RIM_EDGE,
+  topBias: number = MOON_RIM_TOP_BIAS,
+): number {
+  const len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+  if (len < 1e-5) return 0;
+  const nx = ox / len, ny = oy / len, nz = oz / len;
+  let d = nx * mx + ny * my + nz * mz;
+  d += topBias * Math.max(0, ny);
+  return d <= 0 ? 0 : Math.min(1, d / edge);
+}
+
+/**
+ * Rein: Distanz-Gewichtung w ∈ [0, 1] — SPALTBILD des Shader-Terms. 1 bis
+ * `nearM`, linear fallend auf 0 bei `farM`, außerhalb geklemmt. Degenerate
+ * nearM ≥ farM → harte Stufe an nearM (kein NaN).
+ */
+export function moonRimDistanceFade(
+  distM: number,
+  nearM: number = MOON_RIM_DISTANCE_NEAR,
+  farM: number = MOON_RIM_DISTANCE_FAR,
+): number {
+  if (farM - nearM < 1e-5) return distM <= nearM ? 1 : 0;
+  const t = (farM - distM) / (farM - nearM);
+  return t <= 0 ? 0 : t >= 1 ? 1 : t;
+}
+
+/** Optionen von `createMoonRim` (alle optional — Defaults = Konstanten oben). */
+export interface MoonRimOptions {
+  /** Mondrichtung (Welt, beliebig lang — wird normiert). DEFAULT: lights.ts-MOON_DIR. */
+  dir?: readonly [number, number, number];
+  /** Rim-Farbe 0xRRGGBB. DEFAULT: MOON_RIM_COLOR (#a8bfff). */
+  color?: number;
+  /** ADD-Intensität (linear). DEFAULT: MOON_RIM_INTENSITY. */
+  intensity?: number;
+  /** Silhouetten-Expansion. DEFAULT: MOON_RIM_GAIN. */
+  gain?: number;
+  /** Ramp-Sättigung. DEFAULT: MOON_RIM_EDGE. */
+  edge?: number;
+  /** Lichtrand-Gewichtung oben (0 = aus). DEFAULT: MOON_RIM_TOP_BIAS. */
+  topBias?: number;
+  /** Distanz-Gewichtung: volle Intensität bis near, 0 ab far; null = aus. */
+  distanceFade?: { near: number; far: number } | null;
+  /** Instanz-Kapazität. DEFAULT: MOON_RIM_CAPACITY. */
+  capacity?: number;
+}
+
+/** Sweepbar zur Laufzeit (kein Shader-Recompile — Uniforms). */
+export interface MoonRimParams {
+  intensity: number;
+  gain: number;
+  edge: number;
+  topBias: number;
+}
+
+/** Telemetrie/Inspektion (Probe K3 + Tests K4). */
+export interface MoonRimMetrics {
+  /** Geschriebene Instanzen (sichtbare Slabs). */
+  instances: number;
+}
+
+/* --- Slab-Shader ---------------------------------------------------------- */
+
+const MOON_VERT = /* glsl */ `
+attribute vec3 iBox;     // Zentrum (m, Welt)
+attribute vec3 iBoxSize; // VOLLE Ausdehnung (m)
+uniform float uGain;
+uniform vec3 uCamFwd;    // normierte Blickrichtung (Welt)
+varying vec3 vOff;       // Kamera-flattened Offset vom Zentrum (m)
+varying vec3 vWorld;
+void main() {
+  vec3 o = position * iBoxSize * uGain;
+  o -= uCamFwd * dot(o, uCamFwd); // Kamera-Achse herausprojizieren → Slab
+  vOff = o;
+  vec3 world = iBox + o;
+  vWorld = world;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
+}
+`;
+
+const MOON_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uColor;     // LINEAR (pow 2.2 — Encoding-Vertrag s. Datei-Kopf)
+uniform vec3 uMoonDir;   // normiert, Welt (Richtung ZUM Mond)
+uniform float uIntensity;
+uniform float uEdge;
+uniform float uTopBias;
+uniform vec3 uCamPos;
+uniform float uFadeNear;
+uniform float uFadeFar;
+varying vec3 vOff;
+varying vec3 vWorld;
+void main() {
+  float len = length(vOff);
+  if (len < 1e-5) discard;
+  vec3 n = vOff / len;
+  // Spaltbild zu moonRimEdgeWeight(): Schattseite (dot ≤ 0) exakt 0 —
+  // „Monster kommen aus der Dunkelheit“, nur der Lichtrand tönt kühl.
+  float d = dot(n, uMoonDir);
+  d += uTopBias * max(0.0, n.y);
+  float w = d <= 0.0 ? 0.0 : min(1.0, d / uEdge);
+  // Spaltbild zu moonRimDistanceFade(): Nahband voll, Fernband 0.
+  float dist = length(vWorld - uCamPos);
+  float fade = uFadeFar - uFadeNear < 1e-5
+    ? (dist <= uFadeNear ? 1.0 : 0.0)
+    : clamp((uFadeFar - dist) / (uFadeFar - uFadeNear), 0.0, 1.0);
+  vec3 o = min(uColor * (w * fade * uIntensity), vec3(1.0));
+  if (o.r + o.g + o.b < 0.003) discard; // unsichtbar → kein Blending-Beitrag
+  gl_FragColor = vec4(o, 1.0);          // AdditiveBlending: Beitrag = o
+}
+`;
+
+/**
+ * Mond-Rim-Ebene: instanzierte Silhouetten-Slabs (Achsen-Box-Proxy) mit
+ * richtungsabhängigem, kühlem Kanten-Gewicht. Siehe Sektions-Kommentar oben.
+ * Instanzen werden VOM AUFRUFER befüllt (`box`/`boxSize` schreiben, dann
+ * `instanceCount` setzen und `update(camera)` je Frame rufen) — die Bindung an
+ * props.ts/billboards.ts bleibt so vollständig in deren Hand (Claims).
+ */
+export class MoonRimLayer {
+  readonly group = new THREE.Group();
+  readonly metrics: MoonRimMetrics = { instances: 0 };
+
+  /** Kapazität (Instanzen). */
+  readonly capacity: number;
+  /** Instanz-Daten direkt schreibbar: [cx,cy,cz] je Instanz (m, Welt). */
+  readonly box: Float32Array;
+  /** Instanz-Daten direkt schreibbar: [sx,sy,sz] je Instanz (m, VOLLE Ausdehnung). */
+  readonly boxSize: Float32Array;
+
+  /** Sweepbare Parameter (Uniforms, kein Recompile). */
+  params: MoonRimParams;
+
+  private readonly geo: THREE.InstancedBufferGeometry;
+  private readonly mesh: THREE.Mesh;
+  private readonly boxAttr: THREE.InstancedBufferAttribute;
+  private readonly sizeAttr: THREE.InstancedBufferAttribute;
+  private readonly uniforms: Record<string, THREE.IUniform>;
+  private count = 0;
+
+  // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
+  private readonly camFwd = new THREE.Vector3(0, 0, 1);
+  private readonly camPos = new THREE.Vector3();
+
+  constructor(scene: THREE.Scene, options: MoonRimOptions = {}) {
+    this.capacity = Math.max(1, options.capacity ?? MOON_RIM_CAPACITY);
+    const cap = this.capacity;
+    this.box = new Float32Array(cap * 3);
+    this.boxSize = new Float32Array(cap * 3);
+
+    const dir = moonRimNormalize(options.dir ?? MOON_RIM_DIR_SOURCE);
+    const color = palTripleLinear(options.color ?? MOON_RIM_COLOR);
+    const fade = options.distanceFade ?? { near: MOON_RIM_DISTANCE_NEAR, far: MOON_RIM_DISTANCE_FAR };
+    this.params = {
+      intensity: options.intensity ?? MOON_RIM_INTENSITY,
+      gain: options.gain ?? MOON_RIM_GAIN,
+      edge: options.edge ?? MOON_RIM_EDGE,
+      topBias: options.topBias ?? MOON_RIM_TOP_BIAS,
+    };
+
+    this.uniforms = {
+      uColor: { value: new THREE.Vector3(color[0], color[1], color[2]) },
+      uMoonDir: { value: new THREE.Vector3(dir[0], dir[1], dir[2]) },
+      uIntensity: { value: this.params.intensity },
+      uEdge: { value: this.params.edge },
+      uTopBias: { value: this.params.topBias },
+      uGain: { value: this.params.gain },
+      uCamFwd: { value: this.camFwd },
+      uCamPos: { value: this.camPos },
+      uFadeNear: { value: fade.near },
+      uFadeFar: { value: fade.far },
+    };
+
+    this.geo = new THREE.InstancedBufferGeometry();
+    const base = new THREE.BoxGeometry(1, 1, 1);
+    this.geo.index = base.index;
+    this.geo.setAttribute("position", base.getAttribute("position"));
+    this.boxAttr = new THREE.InstancedBufferAttribute(this.box, 3);
+    this.sizeAttr = new THREE.InstancedBufferAttribute(this.boxSize, 3);
+    this.geo.setAttribute("iBox", this.boxAttr);
+    this.geo.setAttribute("iBoxSize", this.sizeAttr);
+    this.geo.instanceCount = 0;
+    // index/position sind dieselben Attribute wie in `base` — base.dispose()
+    // löscht deren GL-Buffer, three legt sie lazy neu an (Muster fx.ts/details.ts
+    // und EliteRimLayer oben).
+    base.dispose();
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: MOON_VERT,
+      fragmentShader: MOON_FRAG,
+      uniforms: this.uniforms,
+      transparent: false, // Additiv: Beitrag = Fragment-Farbe (kein Alpha-Blend)
+      blending: THREE.AdditiveBlending,
+      depthWrite: false, // Slab schreibt keine Tiefe (liegt auf Zentrumstiefe)
+      depthTest: true,
+    });
+    this.mesh = new THREE.Mesh(this.geo, mat);
+    this.mesh.frustumCulled = false;
+    // VOR den Requisiten/Billboards im Order-Sinn; die opaken Meshes (Tiefe
+    // schreibend) verdecken die Slab-Mitte unabhängig von der Draw-Reihenfolge.
+    this.mesh.renderOrder = 1.45;
+    this.group.add(this.mesh);
+    scene.add(this.group);
+  }
+
+  /** Aktive Instanz-Zahl (auf Kapazität geklemmt). */
+  get instanceCount(): number {
+    return this.count;
+  }
+  set instanceCount(n: number) {
+    this.count = Math.max(0, Math.min(n, this.capacity));
+    this.geo.instanceCount = this.count;
+  }
+
+  /**
+   * Bequemer Instanz-Writer (kein Hot-Path — Befüllung passiert je Bindung
+   * einmal pro Frame-Update der Quelle): Zentrum + VOLLE Ausdehnung in Metern.
+   */
+  writeInstance(i: number, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): void {
+    if (i < 0 || i >= this.capacity) return;
+    const o = i * 3;
+    this.box[o] = cx; this.box[o + 1] = cy; this.box[o + 2] = cz;
+    this.boxSize[o] = sx; this.boxSize[o + 1] = sy; this.boxSize[o + 2] = sz;
+  }
+
+  /**
+   * Ein Frame: Uniforms aus den Parametern + Kamera schreiben (allokationsfrei).
+   * Ohne Kamera (Test-Pfad): statische Blickachse +Z, Ursprung als Kameraposition.
+   */
+  update(camera?: THREE.Camera): void {
+    const p = this.params;
+    this.uniforms.uIntensity.value = p.intensity;
+    this.uniforms.uEdge.value = p.edge;
+    this.uniforms.uTopBias.value = p.topBias;
+    this.uniforms.uGain.value = p.gain;
+    if (camera) {
+      // Blickrichtung: -Z-Achse der Kamera in Welt (getWorldDirection liefert
+      // genau das); Kameraposition für die Distanz-Gewichtung.
+      camera.getWorldDirection(this.camFwd);
+      this.camPos.setFromMatrixPosition(camera.matrixWorld);
+    } else {
+      this.camFwd.set(0, 0, 1);
+      this.camPos.set(0, 0, 0);
+    }
+    this.boxAttr.needsUpdate = true;
+    this.sizeAttr.needsUpdate = true;
+    this.metrics.instances = this.count;
+  }
+}
+
+/**
+ * Fabrik (API der Folge-Bindungen): `const rim = createMoonRim(scene, {...})`
+ * — Instanzen befüllen (`writeInstance`/`box`/`boxSize`, `instanceCount`),
+ * dann `rim.update(camera)` im Frame. Richtung fix einstellbar (Default
+ * „oben links“ = lights.ts-MOON_DIR), kühle Tönung (Default #a8bfff),
+ * Intensitäts-Regler (`params.intensity`), optionale Distanz-/Lichtrand-
+ * Gewichtung (`distanceFade`/`topBias`).
+ */
+export function createMoonRim(scene: THREE.Scene, options: MoonRimOptions = {}): MoonRimLayer {
+  return new MoonRimLayer(scene, options);
+}
