@@ -269,3 +269,30 @@ Sockellinie bzw. gegen weiter hinten liegenden Boden liegen).
 **Probe R13: ALLE 7 Tore PASS** — rimPx 2672, coolnessMean 56.43,
 mondseitigerAnteil 0.706, nearWhiteDelta 0, bandWidthMaxPx 0.94,
 areaFractionMax 0.0319, iGPU RPL-S, 0 errors. Suite + tsc grün.
+
+## K6 — Finale Abnahme + Lane-Abschluss (#21216)
+
+- art-director-Sichtabnahme: K7 Runde 3 **PASS, Note 4/5** (Kante an echter
+  Silhouette, kein Fill, Bandbreite 0.94 px, Occlusion Laterne sauber,
+  Sockel-Eck-Rim akzeptiert; Laien-Note ≥ 4 erfüllt). Beleg:
+  shots/abnahme/m11-mond-rim-bind-vorher-nachher.png gegen ZIELBILD,
+  Kontaktbogen shots/abnahme/m11-mond-rim-bind-k7-crops.png (5 Reihen 4x).
+- gepinnte Tests: bind-Suite 21/21 (AABB-Mathematik, fill-Vertrag, Feld-
+  Bindung, K2-Pins 14/80, Dirty-Flag, Sil-Layer-Vertrag, Probe-Vertrag),
+  elite-rim 18/18 (Elite-Pfad bitgleich), komplette Suite **4014/4014**,
+  tsc rc=0, Full-Build rc=0, 0 JS-Fehler im Probe (pageerror/console-Fehler).
+- Grafik-Todo 1.13: Statuswechsel 🟡→✅ als Meldung an Lina (art-producer)
+  über Team-Kanal (Post 4a3b23, mit Spielbild-Beleg) — keine fremden
+  Todo-Edits (Briefing K6).
+- Nach-Bedarf (kein Blocker, art-director Runde 3): Fels-Rim-Beweis beim
+  nächsten Screenshot-Termin mit hellerer Belichtung mithängen.
+
+## Offene Punkte (Folge-Bedarf, Stand Lane-Abschluss)
+
+1. **main.ts-Anschluss** (fremder Claim, requests.md gemeldet): nach dem
+   Kamera-Update `props.updateMoonRim(camera)` — eine Zeile (updateMoonRim
+   aktualisiert Registry + Sil-Layer).
+2. **404-GLBs** (Import-Pipeline P0): 5 Rezepte fehlen (moor-leuchtpilz,
+   moor-mooskiesel, ruinen-bogen-gestuerzt, ruinen-brunnen, ruinen-obelisk) —
+   Probe läuft mit Fallback an denselben Positionen, Tore unverändert.
+3. Fels-Rim-Beweis mit hellerer Belichtung (art-director Nach-Bedarf).

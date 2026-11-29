@@ -35315,13 +35315,18 @@
       "id": 21216,
       "title": "m11-render3d-mond-rim-bind K6: gepinnte Tests + art-director-Abnahme + lane-done",
       "description": "Gepinnte Tests (API-Vertrag, Elite bitgleich — elite-rim Suite 18/18 bleibt grün), art-director-Sichtabnahme gegen ZIELBILD.png (Kontaktbogen + Laien-Note ≥ 4), Lane-Doku docs/lanes/m11-render3d-mond-rim-bind.md + .lane-done. Grafik-Todo 1.13 Statuswechsel nur als Meldung an Lina (escalations.md), keine fremden Todo-Edits. Abnahme: build rc=0, Test-Suite grün, 0 JS-Fehler, Vorher/Nachher-Shots shots/abnahme/m11-mond-rim-bind-*.",
-      "column": "blocked",
+      "column": "doing",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T15:41:52Z",
           "by": "build",
           "text": "todo → blocked: Blocked: art-director-Sichtabnahme FAIL, Note 2 (2026-11-29) — AABB-Proxy zeigt an dünnen/ruunden Requisiten Flächen statt Kante; Tests/Build/Suite grün (12/12, elite 18/18, Full-Build rc=0). Folge-Karte #21217 'Silhouetten-Proxy' in backlog mit den 5 Abnahme-Anforderungen des art-directors angelegt. Kein .lane-done: Lane bleibt bis K7 offen."
+        },
+        {
+          "at": "2026-11-29T16:40:00Z",
+          "by": "coder",
+          "text": "blocked → doing: K7 PASS (art-director Note 4) — Finale Abnahme läuft: Full-Build + Suite, Lina-Meldung Grafik-Todo 1.13, Lane-Doku, .lane-done."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
@@ -35331,13 +35336,18 @@
       "id": 21217,
       "title": "m11-render3d-mond-rim-bind K7 (Folge): Silhouetten-Proxy für Mond-Rim",
       "description": "Aus art-director-FAIL (Note 2, 2026-11-29) der Abnahme m11-mond-rim-bind-vorher-nachher.png: der AABB-Box-Proxy zeigt an dünnen/ruunden Requisiten (Krone, Laterne, Zaun) harte blaue AABB-FLÄCHEN statt einer schmalen Mondkante — nicht auslieferbar. Neuer Ansatz (kein Sub-Box-Konsolidierungs-Loop — Regel-4-Stopp gilt dort), Vorschläge art-director: (1) silhouettennaher Proxy (semantische Teil-Boxen Krone/Stamm/Laterne-Kopf/Zaun-Pfähle, convex hull ODER depth-buffer-basierte Rim-Extraktion), (2) NUR Kante, kein Fill: Gewicht fällt innerhalb der AABB auf 0 ab, bevor die Boxkante erreicht ist (Kandidat: |vOff| nahe Box-Silhouetten-Radius), (3) Mondrichtung respektieren — Kennzahl: max. Rim-Bandbreite pro Requisit in px @1x (Ziel 2–4 px + Falloff ≤ 4 px, Flächenanteil ≤ ~10 % der Prop-BBox) statt rimPx gesamt, (4) Warm/kalt-Kontrast: Laterne + warmer Bodenschein dürfen nicht überdeckt werden (Occlusion), (5) Abnahme: Vorher/Nachher derselben Kamera wie Probe-Lauf 3 + 4x-Crops Baum/Laterne/Zaun/Stein + ZIELBILD-Crop zur Kantenbreite. Abnahme: art-director PASS ≥ 4/5, Tore der Probe weiter grün, elite-rim 18/18, build+tests grün. Belege nach ~/games/.evidence/m11-render3d-mond-rim-bind/.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T16:20:00Z",
           "by": "coder",
           "text": "K7 fortgesetzt (Versuch 1 Job-Fortsetzung): uncommitteter Inverted-Hull-Sil-Layer an propsGltf gebunden, Slab-Registry visual:false, Probe umgeschaltet. Probe-Lauf: ALLE 7 Tore PASS (bandWidthMaxPx 1.37, areaFractionMax 0.043, rimPx 4328, coolness 52.7, mondseitig 0.652, iGPU RPL-S, 0 errors). Review: Lane-Doku K7-Abschnitt + Commit 266a763b, K7-Crops shots/abnahme/m11-mond-rim-bind-k7-crops.png. Kontrolleur: art-director (Sichtabnahme)."
+        },
+        {
+          "at": "2026-11-29T16:40:00Z",
+          "by": "coder",
+          "text": "review → done: art-director Runde 3 PASS Note 4/5 (Kerne: Kante an echter Silhouette, kein Fill, Bandbreite 0.94 px, Occlusion Laterne sauber, Eck-Rim akzeptiert; Fels-Beweis als Nach-Bedarf). Belege: k7-crops (5 Reihen), SBS, Probe R13 alle 7 Tore PASS. Commit 9f8549a7."
         }
       ],
       "created": "2026-11-29T15:41:12Z",

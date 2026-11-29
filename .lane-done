@@ -1,0 +1,28 @@
+Lane m11-render3d-mond-rim-bind — FERTIG (2026-11-29)
+
+Mond-Rim an Requisiten gebunden (Grafik-Todo 1.13): alle 95 Requisiten
+(15 InstancedMeshes: 10 GLB-Rezepte/44 Instanzen + 51 Fallback) tragen die
+kühle Mondkante (0xa8bfff, art-director-K3-Entscheidung) an der ECHTEN
+Silhouette — Inverted-Hull (MoonRimSilLayer, eliteRim.ts), nachdem der
+AABB/Slab-Proxy (K1) an dünnen/runden Requisiten Flächen zeigte (art-director
+FAIL Note 2) und in 3 Fix-Runden ersetzt wurde.
+
+Messwerte (Probe R13, alle 7 Tore PASS, Tore VOR der Messung fixiert):
+rimPx 2672 (≥150), coolnessMean 56.43 b−r (≥8), mondseitigerAnteil 0.706
+(≥0.30), nearWhiteDelta 0 (≤0.005), bandWidthMaxPx 0.94 (≤8, art-director-
+Kennzahl 2–4 px), areaFractionMax 0.0319 (≤0.10), Renderer Mesa Intel RPL-S
+iGPU (kein SwiftShader), 0 JS-Fehler. K2-Sweep: near 14 / far 80 (Score
+0.9898, Budget 49 Kandidaten). Slab-Registry bleibt als Instanz-Registry
+(visual:false, Kapazität 2048, anker-nah zuerst), Dirty-Flag (~6 KB/Frame
+gespart), mondseitigerAnteil umbenannt (K4-Nits).
+
+Abnahme: art-director PASS Note 4/5 (Runde 3, gegen ZIELBILD; K7-Crops 5
+Reihen 4x); gepinnte Tests bind 21/21 + elite-rim 18/18 (Elite-Pfad
+bitgleich), Suite 4014/4014, tsc rc=0, Full-Build rc=0. Belege:
+shots/abnahme/m11-mond-rim-bind-{vorher-nachher,farbfeld,k7-crops}.png,
+~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-{probe,sweep}.json.
+
+Offen (Folge-Bedarf, dokumentiert in docs/lanes/m11-render3d-mond-rim-bind.md):
+main.ts-Anschluss eine Zeile (fremder Claim, requests.md), 5 GLB-Rezepte 404
+(Import-Pipeline P0), Fels-Rim-Beweis mit hellerer Belichtung. Grafik-Todo
+1.13-Statuswechsel als Meldung an Lina übergeben (Post 4a3b23, Spielbild-Beleg).
