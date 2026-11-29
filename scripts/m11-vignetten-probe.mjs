@@ -172,6 +172,13 @@ function renderPlanview(mod, field, setInstances, spawn, freeR) {
 
 // ---------- Metrik -----------------------------------------------------------
 function metrics(mod, field, set, instances, spawn) {
+  const cellWalk = (wx, wy) => {
+    const cx = Math.floor(wx / 32), cy = Math.floor(wy / 32);
+    const ch = field.find((c) => c.cx === cx && c.cy === cy);
+    if (!ch) return false;
+    const lx = Math.floor(wx) - cx * 32, ly = Math.floor(wy) - cy * 32;
+    return ch.mask[ly * 32 + lx] === mod.CELL_WALKABLE;
+  };
   const perType = {};
   for (const i of instances) perType[i.typeId] = (perType[i.typeId] || 0) + 1;
   const perChunk = {};
@@ -186,7 +193,23 @@ function metrics(mod, field, set, instances, spawn) {
       const d = Math.hypot(i.x - spawn.x, i.y - spawn.y);
       if (d >= r0 && d < r1) n++;
     }
-    return { count: n, areaM2: Math.round(A), perM2: +(n / A).toFixed(4) };
+    // begehbare Fläche im Ring (Zellen, 1-m-Raster) — Wasser/Klippe tragen keine Props.
+    let walk = 0;
+    const lo = Math.max(0, Math.floor(spawn.x - r1)), hiX = Math.min(96, Math.ceil(spawn.x + r1));
+    const loY = Math.max(0, Math.floor(spawn.y - r1)), hiY = Math.min(96, Math.ceil(spawn.y + r1));
+    for (let my = loY; my < hiY; my++) {
+      for (let mx = lo; mx < hiX; mx++) {
+        const dd = Math.hypot(mx + 0.5 - spawn.x, my + 0.5 - spawn.y);
+        if (dd >= r0 && dd < r1 && cellWalk(mx + 0.5, my + 0.5)) walk++;
+      }
+    }
+    return {
+      count: n,
+      areaM2: Math.round(A),
+      walkableM2: walk,
+      perM2: +(n / A).toFixed(4),
+      perWalkableM2: walk > 0 ? +(n / walk).toFixed(4) : 0,
+    };
   };
   return {
     total: instances.length,
@@ -294,8 +317,8 @@ if (result.after) {
   const a = result.after;
   const moorFree = a.sets.moor.freeMiddle_count0to10;
   const ruinsFree = a.sets.ruins.freeMiddle_count0to10;
-  const moorGrad = a.sets.moor.ring30to40.perM2 > a.sets.moor.ring10to20.perM2;
-  const ruinsGrad = a.sets.ruins.ring30to40.perM2 > a.sets.ruins.ring10to20.perM2;
+  const moorGrad = a.sets.moor.ring30to40.perWalkableM2 > a.sets.moor.ring10to20.perWalkableM2;
+  const ruinsGrad = a.sets.ruins.ring30to40.perWalkableM2 > a.sets.ruins.ring10to20.perWalkableM2;
   const caps = a.sets.moor.maxPerChunk <= 128 && a.sets.ruins.maxPerChunk <= 128;
   result.checks = {
     freeMiddle: moorFree === 0 && ruinsFree === 0,
