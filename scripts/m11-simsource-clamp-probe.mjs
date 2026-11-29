@@ -88,20 +88,33 @@ const MIN = 10;
 const MAX = 4086;
 const oob = (x, y) => x < MIN || x > MAX || y < MIN || y > MAX;
 
-// 1) Spawn-Monitor: jede materialisierte OOB-Spawn-Position (Gegner + Boss).
+// 1) Spawn-Monitor: JEDE materialisierte OOB-Spawn-Position (Gegner + Boss)
+//    ist ein Loch. Zusätzlich gezählt: Calls, deren Rohposition über der
+//    Grenze lag (die Clamp-Stelle hat sie materialisiert in-bounds geklemmt).
 const spawnOob = { enemies: [], bosses: [] };
+const spawnClampedCalls = { enemies: 0, bosses: 0 };
 const origSpawnAt = src.spawnAt.bind(src);
 src.spawnAt = (id, x, y, elite = false) => {
-  if (oob(x, y)) spawnOob.enemies.push({ tick: src.tick.value, id, x: +x.toFixed(1), y: +y.toFixed(1) });
-  return origSpawnAt(id, x, y, elite);
+  const before = src.entities.length;
+  if (oob(x, y)) spawnClampedCalls.enemies++;
+  const r = origSpawnAt(id, x, y, elite);
+  if (src.entities.length > before) {
+    const e = src.entities[src.entities.length - 1];
+    if (oob(e.x, e.y)) {
+      spawnOob.enemies.push({ tick: src.tick.value, id, x: +e.x.toFixed(1), y: +e.y.toFixed(1) });
+    }
+  }
+  return r;
 };
 const origSpawnBossAt = src.spawnBossAt.bind(src);
 src.spawnBossAt = (index) => {
-  const before = src.bossState[index] === null;
+  const had = src.bossState[index] !== null;
   const r = origSpawnBossAt(index);
-  if (before && src.bossState[index]) {
+  if (!had && src.bossState[index]) {
     const b = src.bossState[index];
-    if (oob(b.x, b.y)) spawnOob.bosses.push({ tick: src.tick.value, index, x: +b.x.toFixed(1), y: +b.y.toFixed(1) });
+    if (oob(b.x, b.y)) {
+      spawnOob.bosses.push({ tick: src.tick.value, index, x: +b.x.toFixed(1), y: +b.y.toFixed(1) });
+    }
   }
   return r;
 };
@@ -157,7 +170,7 @@ window.__lf3d = {
     }
     return sample();
   },
-  state: () => ({ sample: sample(), spawnOob }),
+  state: () => ({ sample: sample(), spawnOob, spawnClampedCalls }),
 };
 </script></body></html>`;
 
@@ -208,24 +221,22 @@ try {
     }
   }
   result.spawnOob = (await page.evaluate("window.__lf3d.state()")).spawnOob;
+  result.spawnClampedCalls = (await page.evaluate("window.__lf3d.state()")).spawnClampedCalls;
 
   const last = result.perMinute.at(-1);
   result.summary = {
     spawnOobEnemies: result.spawnOob.enemies.length,
     spawnOobBosses: result.spawnOob.bosses.length,
+    spawnClampedCalls: result.spawnClampedCalls,
     sampledOobEnemyMinutes: result.perMinute.filter((r) => r.enemiesOob > 0).length,
     sampledOobBossMinutes: result.perMinute.filter((r) => r.bossesOob > 0).length,
     maxEnemyDistPx: Math.max(...result.perMinute.map((r) => r.maxEnemyDistPx)),
     maxBossDistPx: Math.max(...result.perMinute.map((r) => r.maxBossDistPx)),
     bossSpawnsSeen: Math.max(...result.perMinute.map((r) => r.bosses)),
   };
-  result.pass =
-    result.jsErrors.length === 0 &&
-    (result.summary.spawnOobEnemies > 0 ||
-      result.summary.spawnOobBosses > 0 ||
-      result.summary.sampledOobEnemyMinutes > 0 ||
-      result.summary.sampledOobBossMinutes > 0 ||
-      "0/0 — belegt kein OOB an der Quelle (Begründung in Lane-Doku nötig)");
+  // Gültigkeit des Laufs: keine JS-Fehler und Bosse haben stattgefunden —
+  // das Urteil (OOB>0 vor / OOB=0 nach) steht in summary.
+  result.pass = result.jsErrors.length === 0 && result.summary.bossSpawnsSeen > 0;
 
   await browser.close();
 } finally {
