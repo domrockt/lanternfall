@@ -79,8 +79,23 @@ Mit der proportionalen Band-Regel liegen ALLE > 1,3-m-Klassen (scarecrow 1,3 /
 gargoyle 1,3 / voidcaller 1,35 / horror 1,35 / lich 1,4 / abom 1,5 / golem 1,6 /
 treant 2,1) im Band (Nachher-Messung oben, ±0,3 pp) — die alte 0,2–1,7-pp-
 Abweichung aus dem 6–8-%-Festband ist mit der Regel Wünsche 12:15Z aufgelöst.
-Verbleibender Befund: **moor_queen 1,75 m → 10,72 %** (Band ≥ 15 % braucht
-h ≥ 2,47 m; 2,5 m → 15,69 % gemessen an der Referenzebene). Fix = eine Zeile
-`WORLD_HEIGHT_M.moor_queen` in `src/render3d/bosses.ts` (fremd geclaimed —
-Bedarf in `~/games/.dispatch/requests.md` eingetragen, Karte wartet auf
-Freigabe; Kamera-Distanz wird NICHT geändert).
+
+**moor_queen-Fix:** `src/render3d/bosses.ts` ist laut claims.json nicht
+beansprucht; Bedarf war vor der Änderung in `~/games/.dispatch/requests.md`
+gemeldet (13:5xZ, Karte #20776, Begründung + genauer Wert). Fix = eine Zeile:
+`WORLD_HEIGHT_M.moor_queen 1.75 → 2.5` (Referenz bell_golem; Kommentar mit
+Band-Regel). Kamera-Distanz NICHT geändert.
+
+**Nachher (`after-k2.json`, Probe PASS, 0 fails):**
+- moor_queen 2,5 m → **15,69 %** @ Referenzebene (≥ 15 ✓), roh 15,66 % @ 25,3 m
+- alle 6 Bosse: Höhe im Fenster 2,4–3,0 ✓, pct ≥ 15 ✓
+- alle 30 Gegner-Klassen unverändert im proportionalen Band ✓
+- Sichtfeld 19,71 m (18–22 ✓)
+
+**Folge-Änderung (fremd, minimal, begründet):** der Regressions-Wächter in
+`tests/render3d-kamera-zielbild.test.ts` pinnte moor_queen 1,75 m → 10,63 %
+(„GEMELDETE Abweichung, kein stiller Fix“). Mit der Band-Entscheidung Wünsche
+12:15Z ist der Wächter abgelöst: Pin jetzt `WORLD_HEIGHT_M.moor_queen === 2.5`
++ fracPct 15,2 (Dateikommentar aktualisiert). Datei laut claims.json
+claim-frei; Test 9/9 grün.
+

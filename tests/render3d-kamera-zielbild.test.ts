@@ -25,9 +25,14 @@
  * moor_queen 11,19 % — die Messwerte sind als Clamp im Test verankert.
  *
  * Boss-Messung NACH K2-Fix (soll.json, ~/games/.evidence/m11-render3d-boss-
- * hoehen/, Mesa Intel RPL-S, dist ~25): moor_queen 2,6 m → 16,37 %,
- * bell_golem 2,7 m → 16,41 %, coven 2,8 m → 15,71 %, pale_shepherd 2,9 m →
- * 18,44 %, bone_lord/hollow_king 3,0 m → 19,14 % — alle im Band 15-25 %.
+ * hoehen/, Mesa Intel RPL-S, dist ~25): bell_golem 2,7 m → 16,41 %,
+ * coven 2,8 m → 15,71 %, pale_shepherd 2,9 m → 18,44 %, bone_lord/
+ * hollow_king 3,0 m → 19,14 % — alle im Band 15-25 %.
+ * Update (Lane m11-render3d-zielgroesse-klassen #20776, Merge-Freigabe Lead
+ * 2026-11-29T14:46Z, Band-Regel Dom/Wünsche 12:15Z — Bosse 2,4-3,0 m,
+ * ≥ 15 %): moor_queen 2,5 m (Band-Fenster, Kamera unverändert); der alte
+ * GEMELDET-Wächter (10,63 %) ist dadurch abgelöst, s. Test unten. Gemessen
+ * nach K2 (after-k2.json): 15,69 % @ Referenzebene.
  */
 import { describe, expect, it } from "vitest";
 import { CAM_SETUP } from "../src/render3d/main";
@@ -128,13 +133,18 @@ describe("m11-render3d-kamera-zielbild: Kamera-Bänder (Dom 09:45Z, verbindlich)
     }
   });
 
-  it("moor_queen (2,6 m, kleinstes Boss): ≥ 15 % — Regressions-Wächter nach K2 (vorher 1,75 m → 11,2 %, gemeldet in kamera-zielbild K3)", () => {
-    // Vorher (after.json): 1,75 m → 10,72 % gemessen / 10,63 % Modell —
-    // Abbruchkriterium der kamera-zielbild-Lane. Entscheidung Claude 12:15Z
-    // hob moor_queen auf ≥ 2,44 m (hier 2,6 m). Gemessen (soll.json):
-    // 16,37 % bei dist 25,01; Modell trifft auf 15,8 % (CAL-Kalibration).
-    expect(fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt)).toBeCloseTo(15.8, 1);
-    expect(fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt)).toBeGreaterThanOrEqual(15);
+  it("moor_queen (K2-Fix zielgroesse-klassen): 2,5 m → 15,2 % — Band-Regel Wünsche 12:15Z erfüllt", () => {
+    // Dom/Wünsche 12:15Z: Bosse 2,4-3,0 m, ≥ 15 % Bildhöhe @ dist 25. Der
+    // alte Regressions-Wächter (1,75 m → 10,63 %, GEMELDETE Abweichung) ist
+    // mit der Band-Fenster-Entscheidung hinfällig: Lane m11-render3d-
+    // zielgroesse-klassen #20776 hebt moor_queen auf 2,5 m (Referenz
+    // bell_golem; gemessen in after-k2.json: 15,69 % @ Referenzebene,
+    // Kamera-Distanz unverändert; Merge-Freigabe Lead 2026-11-29T14:46Z).
+    // Wächter pinnt die neue Entscheidung.
+    expect(WORLD_HEIGHT_M.moor_queen).toBe(2.5);
+    const frac = fracPct(WORLD_HEIGHT_M.moor_queen, dist, game.fov, tilt);
+    expect(frac).toBeCloseTo(15.2, 1);
+    expect(frac).toBeGreaterThanOrEqual(15);
   });
 
   it('Band „Gegner > 1,3 m“ (voidcaller/lich/abom/golem): proportional 6-8 % × heightM/1,1 — > 8 % ist GEWOLLT (Claude 12:15Z)', () => {
