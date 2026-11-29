@@ -25,6 +25,7 @@ import {
   AtlasClassInput,
   BillboardAtlas,
   buildBillboardAtlas,
+  CELL,
   EnemyBakeRecipe,
   makeEnemyAtlas,
   makeShadowTexture,
@@ -136,6 +137,98 @@ export const BILLBOARD_MIN_SCREEN_PX = 3;
  * aktiv (dort ist der Faktor 1).
  */
 export const BILLBOARD_MINSCREEN_MAX_FACTOR = 4;
+
+// ───────────────────────────────────────────────────────────────────────────
+// Billboard-Licht (Lane m11-render3d-billboard-licht-zielbild, K2):
+// Billboards nehmen dieselben Lichter an wie Boden/Requisiten —
+//   Laternen-Bodenkreis (boden-licht-Lane, worldfield.ts nur GELESEN):
+//   R = 2.45 m quadratischer Ease-out × Gain 1.75; Mond kühl über Wrap-Licht
+//   (Muster bosses.ts — nur gelesen); Alpha-Bevel-Normale statt fehlender
+//   Normal-Map (keine /v2/enemies/<id>/atlas_normal.png — Befund K2);
+//   kühles Rand-Rim nur AUSSERHALB des Laternenkreises (Nicht-Elites;
+//   Elite-Rim bleibt eliteRim.ts — unangetastet).
+// ───────────────────────────────────────────────────────────────────────────
+
+/** Laternen-Bodenkreis-Radius in Metern (Pin: gleiches Terrain-Reaktions-Mass). */
+export const BILLBOARD_LANTERN_RADIUS = 2.45;
+/** Laternen-Gain am Kreis-Zentrum (quadratischer Ease-out, wie Boden-Pool). */
+export const BILLBOARD_LANTERN_GAIN = 1.75;
+/** Rim-Übergangsbreite am Kreisrand (Meter) — sanft, kein Hartes Ein/Aus. */
+export const BILLBOARD_RIM_EDGE_M = 0.6;
+/** Rim-Stärke (linearer Zusatz an der Silhouetten-Kante) — dezent. */
+export const BILLBOARD_RIM_STRENGTH = 0.12;
+/** Kühle Rim-Farbe (paleMist-Mond, PAL 9 — nur gelesen aus lights.ts). */
+export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.68, 1.0];
+/** Toon-Stufen (§6.2, hart gepinnt — Test-K3). */
+export const BILLBOARD_TOON_STEPS = 3;
+/** Mond-Richtung (Spiegel von lights.ts MOON_DIR −0.8/0.3/−0.52, fremd gelesen). */
+export const BILLBOARD_MOON_DIR: Readonly<[number, number, number]> = (() => {
+  const [x, y, z] = [-0.8, 0.3, -0.52];
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l] as const;
+})();
+
+/**
+ * Rein (Test K3): Laternen-Term 0..Gain am Boden-Lichtkreis — quadratischer
+ * Ease-out (0 am Rand, Gain im Zentrum), horizontaler Distanz-Metrik wie der
+ * Terrain-Pool (boden-licht-Lane K2).
+ */
+export function billboardLanternTerm(distHM: number): number {
+  if (!(distHM >= 0) || distHM >= BILLBOARD_LANTERN_RADIUS) return 0;
+  const t = 1 - distHM / BILLBOARD_LANTERN_RADIUS;
+  return t * t * BILLBOARD_LANTERN_GAIN;
+}
+
+/**
+ * Rein (Test K3): Rim-Faktor 0..1 — nur AUSSERHALB des Laternen-Radius aktiv
+ * (am/über dem Kreisrand sanft hoch über BILLBOARD_RIM_EDGE_M).
+ */
+export function billboardRimFactor(distHM: number): number {
+  if (!(distHM > BILLBOARD_LANTERN_RADIUS)) return 0;
+  return Math.min(1, (distHM - BILLBOARD_LANTERN_RADIUS) / BILLBOARD_RIM_EDGE_M);
+}
+
+/**
+ * Rein (Test K3): Kontaktschatten-Skalierung aus der EFFEKTIVEN Billboard-
+ * Höhe (nach min-Screen-Faktor) — EINE Umrechnung (Regression gegen Doppel-
+ * Umrechnung: der Schatten folgt demselben Faktor wie das Billboard).
+ */
+export function contactShadowScale(heightMEff: number): { sx: number; sz: number } {
+  return { sx: heightMEff * 1.1, sz: heightMEff * 0.55 };
+}
+
+/**
+ * Rein (Test K3): Schatten-Anhebung über der Terrain-Interpolation — der
+ * Boden-Mesh interpoliert zwischen heightNearest-Grid-Punkten; auf konvexem
+ * Boden (Laternen-Hügel) versinkt die flache Ellipse bis auf einen Streifen
+ * (K1-Befund: 84×6 px bei 113 px Körperhöhe). Anhebung = Konvexität
+ * (Zentrum minus TIEFSTE Sample-Ecke, Sample am Ellipsenrand) + Basis-Offset;
+ * an konkaven Stellen bleibt es beim Basis-Offset (nie unter dem Zentrum).
+ */
+export function contactShadowLift(
+  hC: number, hNE: number, hSE: number, hSW: number, hNW: number,
+): number {
+  const hMin = Math.min(hNE, hSE, hSW, hNW);
+  return 0.03 + Math.max(0, hC - hMin);
+}
+
+/**
+ * Rein (Test K3): Alpha-Bevel-Normale kodieren (Tangentenraum, Textur-y =
+ * unten): n ∝ (−dA/dx, +dA/dy, 1) — Kanten-Fragmente kippen zur Silhouetten-
+ * Außenseite,Laterne/Mond trifft die zugewandte Seite. Bytes RGBA.
+ */
+export const BILLBOARD_BEVEL_STRENGTH = 2.5;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export function bevelNormalRGBA(
+  gx: number, gy: number, strength: number = BILLBOARD_BEVEL_STRENGTH,
+): [number, number, number, number] {
+  return [
+    Math.round(clamp01(0.5 - gx * strength * 0.5) * 255),
+    Math.round(clamp01(0.5 + gy * strength * 0.5) * 255),
+    255,
+    255,
+  ];
+}
 
 /**
  * Rein (Test-Pin je Distanzband): Aufskalierungs-Faktor ≥ 1 für ein Billboard
@@ -271,44 +364,148 @@ void main() {
 }
 `;
 
-const BILLBOARD_FRAG = /* glsl */ `
+export const BILLBOARD_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
+uniform sampler2D uNormal; // Alpha-Bevel-Normale (gebacken, gleiche Layout-UV)
+uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)
 uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)
 uniform vec3 uLantern; // Welt-Position der Laterne
+uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)
 uniform float uTime;
 varying vec2 vUv;
 varying vec3 vData; // block, frame, facing
+// vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern).
 
 void main() {
   float block = vData.x;
   float frame = vData.y;
   float facing = vData.z;
 
-  // Kombinierter Atlas: Klassen-Block 512² (4 Frames × 4 Richtungen), Zellen
-  // 128². Reihe im Block = facing mod 4 (0 vorne, 1 Seite, 2 hinten, 3 Seite
-  // gespiegelt); facing >= 4 flippt horizontal wie im Mock-Atlas. Das
-  // Richtungs-Mapping ist Näherung bis m11-render3d-sim-bind die Facings
-  // final definiert.
+  // Kombinierter Atlas: Klassen-Block (4 Frames × 4 Richtungen), Zellen
+  // ${CELL}². Reihe im Block = facing mod 4 (0 vorne, 1 Seite, 2 hinten, 3
+  // Seite gespiegelt); facing >= 4 flippt horizontal wie im Mock-Atlas.
   float dir = mod(facing, ${ATLAS_DIRS}.0);
   vec2 blockXY = vec2(mod(block, uBlocks), floor(block / uBlocks));
   vec2 cellPx = blockXY * ${ATLAS_COLS}.0 + vec2(frame, dir);
-  float edge = uBlocks * ${ATLAS_COLS}.0;
+  float edge = uBlocks * ${ATLAS_COLS}.0; // Atlas-Kante in ZELLEN (UV-Mathematik wie bisher)
   float mx = facing >= 4.0 ? (1.0 - vUv.x) : vUv.x;
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
-  vec4 c = texture2D(uAtlas, cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge);
+  vec2 uvCell = cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge;
+  vec4 c = texture2D(uAtlas, uvCell);
   if (c.a < 0.5) discard; // Alpha-Test, kein Blending
 
-  // Toon-Licht 3 Stufen: Mond-Basis + Laterne nach Distanz (Fake-Normale: Front).
+  // Bevel-Normale (K2): Silhouetten-Kanten kippen zur Außenseite → Laterne/
+  // Mond treffen die zugewandte Seite (Zielbild: Licht-Seite + Schattenseite).
+  vec3 n = normalize(texture2D(uNormal, uvCell).xyz * 2.0 - 1.0);
+
+  // Mond: kühle Wrap-Basis (half-lambert, Muster bosses.ts — nur gelesen),
+  // ${BILLBOARD_TOON_STEPS} Toon-Stufen (hart gepinnt, §6.2).
+  float ndl = clamp(dot(n, uMoonDir) * 0.5 + 0.5, 0.0, 1.0);
+  float light = 0.3 + 0.4 * ndl;
+  light = floor(light * ${BILLBOARD_TOON_STEPS}.0 + 0.5) / ${BILLBOARD_TOON_STEPS}.0;
+
+  // Laterne (K2): derselbe Boden-Lichtkreis wie das Terrain — R
+  // ${BILLBOARD_LANTERN_RADIUS} m quadratischer Ease-out × Gain ${BILLBOARD_LANTERN_GAIN}
+  // (boden-licht-Lane; Figuren am Kreisrand bekommen nur Mondlicht). Horizontale
+  // Distanz (Pool-Metrik), die Bevel-Normale kippt die Lichtseite.
   vec3 d = uLantern - vWorld;
-  float dist = length(d);
-  float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
-  float light = 0.55 + lantern; // 0.55 = Mond-Basis (0.45: Stufe 1/3 kollabiert Navy zu Schwarz, art-director FAIL 3/5)
-  light = floor(light * 3.0 + 0.5) / 3.0; // 3 Stufen
+  float distH = length(d.xz);
+  float t = max(0.0, 1.0 - distH / ${BILLBOARD_LANTERN_RADIUS});
+  float lndl = clamp(dot(n, normalize(d + vec3(0.0, 0.001, 0.0))) * 0.6 + 0.4, 0.0, 1.0);
+  float lantern = t * t * ${BILLBOARD_LANTERN_GAIN} * lndl;
+  float lightAll = clamp(light + lantern, 0.0, 1.3);
+
   // warm nahe Laterne, kühl in der Ferne
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
-  gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0); // Palette → linear (Post macht 1/2.2)
+  vec3 col = pow(c.rgb, vec3(2.2)) * lightAll * tint; // Palette → linear (Post macht 1/2.2)
+
+  // Kühles Rand-Rim NUR außerhalb des Laternenkreises (K2, Nicht-Elites —
+  // Elite-Rim bleibt eliteRim.ts): Alpha-Kante (4 Nachbarn), dezenter Zusatz,
+  // kein Glow-Rahmen (Zielbild zeigt Silhouetten).
+  float rimF = smoothstep(${BILLBOARD_LANTERN_RADIUS}, ${(BILLBOARD_LANTERN_RADIUS + BILLBOARD_RIM_EDGE_M).toFixed(2)}, distH);
+  float texel = 1.0 / (uBlocks * ${(CELL * ATLAS_COLS)}.0); // EIN Atlas-Texel in UV
+  float aL = texture2D(uAtlas, uvCell + vec2(-texel, 0.0)).a;
+  float aR = texture2D(uAtlas, uvCell + vec2(texel, 0.0)).a;
+  float aU = texture2D(uAtlas, uvCell + vec2(0.0, texel)).a;
+  float aD = texture2D(uAtlas, uvCell + vec2(0.0, -texel)).a;
+  float isEdge = (aL < 0.5 || aR < 0.5 || aU < 0.5 || aD < 0.5) ? 1.0 : 0.0;
+  col += rimF * isEdge * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
+  gl_FragColor = vec4(col, 1.0);
 }
 `;
+
+/**
+ * K2: Bevel-Normal-Atlas aus dem Albedo-Atlas backen (gleiche Kanten-Größe,
+ * gleiche Zellen): Alpha-Sobel je Zelle (an Zellgrenzen geklemmt, kein Blutens
+ * in Nachbarzellen) → bevelNormalRGBA. Keine /v2/enemies/<id>/atlas_normal.png
+ * (Befund K2) — das Alpha selbst liefert die Silhouetten-Bevels; Interior
+ * bleibt flach (Front-Normale). Fehlbräuchlicher Quell-Zugriff → null (Shader-
+ * Fallback über uHasNormal … hier stattdessen: 1×1 flache Normale).
+ */
+export function buildBevelNormalTexture(albedo: THREE.Texture): THREE.Texture {
+  const img = albedo.image as
+    | { data?: Uint8Array; width?: number; height?: number }
+    | HTMLCanvasElement
+    | undefined;
+  let w = 0;
+  let h = 0;
+  let src: Uint8Array | null = null;
+  if (img && "data" in img && img.data) {
+    src = img.data;
+    w = img.width ?? 0;
+    h = img.height ?? 0;
+  } else if (img && "getContext" in img) {
+    const ctx2d = img.getContext("2d");
+    if (ctx2d) {
+      const id = ctx2d.getImageData(0, 0, img.width, img.height);
+      src = new Uint8Array(id.data.buffer, id.data.byteOffset, id.data.byteLength);
+      w = img.width;
+      h = img.height;
+    }
+  }
+  if (!src || w <= 0 || h <= 0) {
+    const flat = new Uint8Array([128, 128, 255, 255]); // Front-Normale
+    const tex = new THREE.DataTexture(flat, 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.flipY = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  const cell = CELL; // Zellen-Kante px (Zellgrenzen sauber halten)
+  const out = new Uint8Array(w * h * 4);
+  for (let cy = 0; cy < h; cy++) {
+    for (let cx = 0; cx < w; cx++) {
+      const cellX = cx % cell;
+      const cellY = cy % cell;
+      const a = (x: number, y: number): number => {
+        const cl = Math.min(cell - 1, Math.max(0, x));
+        const rw = Math.min(cell - 1, Math.max(0, y));
+        return src![((cy - cellY + rw) * w + (cx - cellX + cl)) * 4 + 3] / 255;
+      };
+      // Sobel 3×3 über Alpha (Zelle geklemmt): gx → rechts positiv
+      const gx =
+        (a(cellX + 1, cellY - 1) + 2 * a(cellX + 1, cellY) + a(cellX + 1, cellY + 1) -
+          a(cellX - 1, cellY - 1) - 2 * a(cellX - 1, cellY) - a(cellX - 1, cellY + 1)) / 8;
+      // gy → unten positiv (Textur-y = Canvas-y)
+      const gy =
+        (a(cellX - 1, cellY + 1) + 2 * a(cellX, cellY + 1) + a(cellX + 1, cellY + 1) -
+          a(cellX - 1, cellY - 1) - 2 * a(cellX, cellY - 1) - a(cellX + 1, cellY - 1)) / 8;
+      const [r, g, b, al] = bevelNormalRGBA(gx, gy);
+      const o = (cy * w + cx) * 4;
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+      out[o + 3] = al;
+    }
+  }
+  const tex = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.flipY = false; // gleicher Vertrag wie Albedo (Reihe 0 = oben)
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter; // Normale nie glätten (Toon-Stufen)
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export class BillboardLayer {
   readonly mesh: THREE.InstancedMesh;
@@ -359,8 +556,10 @@ export class BillboardLayer {
       fragmentShader: BILLBOARD_FRAG,
       uniforms: {
         uAtlas: { value: this.atlas.texture },
+        uNormal: { value: buildBevelNormalTexture(this.atlas.texture) },
         uBlocks: { value: this.atlas.status.blocks },
         uLantern: { value: new THREE.Vector3() },
+        uMoonDir: { value: new THREE.Vector3(...BILLBOARD_MOON_DIR) },
         uTime: { value: 0 },
       },
     });
@@ -459,6 +658,8 @@ export class BillboardLayer {
     const mat = this.mesh.material as THREE.ShaderMaterial;
     old.texture.dispose();
     mat.uniforms.uAtlas.value = this.atlas.texture;
+    (mat.uniforms.uNormal.value as THREE.Texture).dispose(); // alte Bevel-Normale frei (kein GPU-Leak)
+    mat.uniforms.uNormal.value = buildBevelNormalTexture(this.atlas.texture);
     mat.uniforms.uBlocks.value = this.atlas.status.blocks;
     this.publishAtlasHook();
   }
@@ -519,9 +720,18 @@ export class BillboardLayer {
       d[i * 3 + 1] = sim.frame[i];
       d[i * 3 + 2] = this.facingOverride ?? sim.facing[i];
 
-      // Kontakt-Ellipse: breiter als hoch, knapp über dem Boden
-      this.pos.set(sim.x[i], gy + 0.03, sim.z[i]);
-      this.scale.set(h * 1.1, 1, h * 0.55);
+      // Kontakt-Ellipse (K2): EINE Skalierungs-Umrechnung aus der effektiven
+      // Höhe (min-Screen-Faktor bereits in h) — Regression gegen Doppel-
+      // Umrechnung ist gepinnt (tests/render3d-billboard-licht.test.ts);
+      // Anhebung über Konvexität, Sample am Ellipsenrand (±0.6 m, K1:
+      // Ellipse versank auf dem Laternen-Hügel).
+      const s = contactShadowScale(h);
+      const hNE = heightNearest(sim.x[i] + 0.6, sim.z[i] + 0.6);
+      const hSE = heightNearest(sim.x[i] + 0.6, sim.z[i] - 0.6);
+      const hSW = heightNearest(sim.x[i] - 0.6, sim.z[i] - 0.6);
+      const hNW = heightNearest(sim.x[i] - 0.6, sim.z[i] + 0.6);
+      this.pos.set(sim.x[i], gy + contactShadowLift(gy, hNE, hSE, hSW, hNW), sim.z[i]);
+      this.scale.set(s.sx, 1, s.sz);
       this.mat4.compose(this.pos, this.q, this.scale);
       this.shadows.setMatrixAt(i, this.mat4);
     }
