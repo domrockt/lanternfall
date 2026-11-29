@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20351,
+  "next": 20412,
   "cards": [
     {
       "id": 1,
@@ -32571,6 +32571,21 @@
       ],
       "created": "2026-11-29T11:24:52Z",
       "updated": "2026-11-29T11:37:02Z"
+    },
+    {
+      "id": 20411,
+      "title": "m11-tests-toad-budget-fix: Verifikation toad-Budget-Test + Befund-Doku",
+      "description": "tests/bog-rat-toad-proc.test.ts war auf main rot (Part-Summe 180 > Budget 156). Verifikation auf aktuellem main: Fix-Lane m11-toad-triangle-budget (#18905-#18908, Merge f8ab12aa) hat Budget 156->180 bereits behoben. AK: Test 3x gruen stabil, Gesamt-Suite gruen, Befund (Ursache + Hebel + Zahl) in docs/lanes/m11-tests-toad-budget-fix.md, keine Code-Aenderung ohne belegte Notwendigkeit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T13:09:27Z",
+          "by": "build",
+          "text": "todo → doing: Verifikation gestartet: Fix-Lane m11-toad-triangle-budget (#18905-#18908, Merge f8ab12aa) hat den Test bereits auf main gruen. Eigene Verifikation + Befund-Doku, keine Doppel-Fixes."
+        }
+      ],
+      "created": "2026-11-29T13:09:16Z",
+      "updated": "2026-11-29T13:09:27Z"
     }
   ]
 }
