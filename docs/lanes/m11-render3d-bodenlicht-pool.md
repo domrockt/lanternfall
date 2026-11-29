@@ -71,7 +71,55 @@ Effekt des Fixes verstärkt sich mit dem Merge.)
   „Lantern-Pool-Verstärkung“ unverändert (Präzedenz: boss-atlas-rerender Fremd-Pin-Anpassung,
   Begründung hier + requests.md).
 
-## K2 Kern-Fix — (offen)
+## K2 Kern-Fix — ERLEDIGT (mit ehrlichem Teilergebnis)
+
+**Umgebaut:** `applyToonRamp` schreibt jetzt `light = ramp * mix(1.0, LANTERN_MULT,
+pow(lant, LANTERN_SHAPE))` (MULT 2,1, SHAPE 0,75) statt `ramp + lant·GAIN 1,75`.
+Der additive Peak (linear 1,36) clipte den R-Kanal an der 8-bit-RT; der
+multiplikative Peak liegt bei linear 0,745 — kein RT-Clip mehr, unlit-Pfad
+bitgleich (lant = 0 → Faktor 1). Radius bleibt beim gate-kalibrierten 2,45 m
+(3,4-m-Reskalierung eines WIP-Modells maß 22,3 % Bildbreite und wurde über die
+Linear-Kalibrierung 22,3·(2,45/3,4) ≈ 16,1 % zurückgenommen; gemessen 14,1 %).
+
+**Gate-Stand (Probe, Basis m11-world-boden-detail + groundtex-struktur, mock=1, iGPU RPL-S):**
+lit-luma ✓ (40,7–43,7 %, Band 33–55), lit-warm ✓ (R−B 188–212), unlit-bitgleich ✓
+(25,7/24,6 → 25,7/24,6), circle-kontur ✓ (14,1 % vs. 14,7 %, Abfall 0,6 pp),
+**highpass-gain ✗** (inside 4,80 vs. before 4,87 — Ziel ≥ 1,15× = 5,60).
+
+**Falsifikation der Fix-These (verbindlicher Sweep, festes Limit 6 Punkte,
+Belege ~/tmp/m11-bodenlicht-sweep/):** Die These „additiver R-Clip löscht die
+Textur im Kreis; multiplikativ/less-flat stellt sie wieder her" ist auf der
+aktuellen Basis **empirisch widerlegt**:
+
+| MULT / SHAPE | inside-Std | outside | Kontur % |
+|---|---|---|---|
+| 1,6 / 0,6 | 4,47 | 5,23 | 2,6 |
+| 1,6 / 0,75 | 4,50 | 5,56 | 2,6 |
+| 1,8 / 0,6 | 4,72 | 5,67 | 11,1 |
+| 1,8 / 0,75 | 4,61 | 5,52 | 10,7 |
+| 2,0 / 0,6 | 4,85 | 5,51 | 13,8 |
+| 2,0 / 0,75 | 4,71 | 5,29 | 13,0 |
+
+Kein Punkt erreicht 5,60. Beobachtungen:
+- **R-Klemme im Kern:** im After-Render sitzt der R-Kanal bei p50 = p95 = 217
+  (≈ 95 % der inside-Pixel an der Klemme) — aber selbst bei MULT 1,6 (R p50 190,
+  UNTER der Klemme) bleibt inside-Std bei 4,50. Die absolute Textur-Varianz
+  skaliert mit der Kern-Helligkeit; weniger Licht kauft keine Struktur.
+- **Albedo ist NICHT die Ursache:** dbg=albedo-Render (kein Licht, keine Post)
+  misst inside 18,58 / outside 15,77 — die Textur ist im Kreis VOLL vorhanden.
+  Der Verlust (18,6 → 4,8) passiert proportional in der Licht-/Post-Kette
+  (post.ts Grade-/Chroma-Knee, Glow-Composite, Mist-Mix) — **Dateien außerhalb
+  des Lane-Scopes** (Disponent: NUR worldfield.ts).
+- **Chroma stirbt im Kern:** 90,4 % der inside-Pixel haben B ≤ 2 (before:
+  62,5 %) — die warme Färbung + Post-Kette crushen den B-Kanal; chromatische
+  Textur-Variation (Moos-Grün vs. Torf-Braun) ist im Lichtkreis nicht mehr
+ darstellbar, unabhängig vom Licht-Term.
+
+**Konsequenz:** der geforderte Strukturgewinn (≥ 1,15×) ist mit dem
+Bodenlicht-Term in worldfield.ts nicht erreichbar — der echte Hebel liegt in
+post.ts/Glow (Bedarf siehe requests.md, UPDATE dieser Lane). Der umgebaute
+multiplikative Term bleibt als Stand: keine Regression (alle anderen Gates ✓),
+kein RT-Clip (macht den Post-Hebel sauber messbar), unlit bitgleich.
 
 ## K3 Test — (offen)
 
