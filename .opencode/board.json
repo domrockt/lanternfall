@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19000,
+  "next": 19163,
   "cards": [
     {
       "id": 1,
@@ -30157,6 +30157,64 @@
       ],
       "created": "2026-11-29T09:34:49Z",
       "updated": "2026-11-29T09:34:52Z"
+    },
+    {
+      "id": 19159,
+      "title": "m11-assets-mira-bind K1: Bestandsaufnahme Bind-Pfad + Probe-Skript",
+      "description": "Lane #18622 (m11-assets-mira-bind). Bind-Pfad Spieler via hero.ts-Probe-Entry, public/v2/figures/mira ungebunden; Baseline 187 Salmon-px row6 f4-6, 17 px row7 Ausnahme; Probe rc=0 (Baseline --no-patch, Sim-Shots front/side). Abnahme: Merge nach main.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T09:46:40Z",
+          "by": "build",
+          "text": "review → done: lane #18622/#18623/#18624, Merge 9b0e241d (Rebase + build rc=0, Suite 3581/3582, Kontroll-Shots sauber)"
+        }
+      ],
+      "created": "2026-11-29T09:46:04Z",
+      "updated": "2026-11-29T09:46:40Z"
+    },
+    {
+      "id": 19160,
+      "title": "m11-assets-mira-bind K2: Bindung mira.json/mira_albedo.png + Restpunkte 1-3",
+      "description": "Lane #18623. FIGURE_SHEET_SOURCES-SSOT + Referenz-Patch patchMiraBootSalmon (187 Salmon-px row6 -> Cream/Hellton wie row7 f0, Rezept v5 unangetastet), Restpunkt 2 Normal-Map-Risiko dokumentiert, Restpunkt 3 17 Salmon-px row7 legitime Ausnahme. Abnahme: Merge nach main.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T09:46:40Z",
+          "by": "build",
+          "text": "review → done: lane #18622/#18623/#18624, Merge 9b0e241d (Rebase + build rc=0, Suite 3581/3582, Kontroll-Shots sauber)"
+        }
+      ],
+      "created": "2026-11-29T09:46:04Z",
+      "updated": "2026-11-29T09:46:40Z"
+    },
+    {
+      "id": 19161,
+      "title": "m11-assets-mira-bind K3: Tests + Sim-Shots (56px, View front/side)",
+      "description": "Lane #18624. tests/mira-figures-bind.test.ts (11 Pins: gebundener Pfad + md5, 278-px-Sheet unveraendert, 187->0 nur ersetzte px, Alpha byte-identisch, kollateralfrei) + Abnahme-Shots. Suite 3520/3520 gruen, build rc=0. Im Lane-Board stale 'todo', Commit d1d6f504 zeigt done.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-29T09:46:40Z",
+          "by": "build",
+          "text": "review → done: lane #18622/#18623/#18624, Merge 9b0e241d (Rebase + build rc=0, Suite 3581/3582, Kontroll-Shots sauber)"
+        }
+      ],
+      "created": "2026-11-29T09:46:04Z",
+      "updated": "2026-11-29T09:46:40Z"
+    },
+    {
+      "id": 19162,
+      "title": "m11-assets-mira-bind K4: art-director-Abnahme >= 4/5 + Doku + .lane-done",
+      "description": "Lane #18625. art-director Runde 2 PASS 4/5 (Runde 1 FAIL nur Test-Zwischenstand), Lane-Doku docs/lanes/m11-assets-mira-bind.md, .lane-done.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-29T09:46:04Z",
+      "updated": "2026-11-29T09:46:04Z"
     }
   ]
 }
