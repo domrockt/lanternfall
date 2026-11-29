@@ -46,7 +46,14 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
 golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
-imp, skeleton, ghoul, wraith.
+imp, skeleton, ghoul, wraith, banshee.
+
+**Duplikat-Abstimmung 02:27Z (witchling):** Parallel-Session hat witchling-3502 (02:27:09Z) 23 s vor meinem
+witchling-a417 (02:27:32Z) submitted; mein Duplikat ist bereits aus der Queue entfernt (Beleg: `assetforge.py status`
+02:34Z, queue leer, running nur witchling-3502). Abstimmungs-Regel greift: der frühere gewinnt, ich übernehme
+witchling-3502 in die Tabelle. banshee-Abnahme (K3) lief währenddessen: FAIL 2/5 → banshee-Rezept für 2. Pass
+korrigiert. Hinweis Identität: art-director forderte Pale-Blue (meine Prompt-Vorgabe) — K1-Tabelle sagt „fahles Grün";
+Korrektur hält an Grün fest und adressiert den echten Defekt (Render kam creme/entsättigt statt sattgrün).
 
 Duplikat-Abstimmung 02:02Z: Versuch 2 lebt und hat wraith-3304 19 s vor Versuch 1 submitted. Versuch 1 hat das eigene
 Duplikat wraith-9044 aus der Queue entfernt; wraith-3304 läuft. **Abstimmung ab hier:** Vor jedem Submit frisch Queue-Check
@@ -99,7 +106,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | skeleton | FAIL 3/5 (Speckles Knochen, Profil, Rippen mottelig) | offen | — |
 | ghoul | FAIL 3/5 (Stipple, Patch-Kanten, Ausläufer) | offen | — |
 | wraith | FAIL 2/5 (Profil-Auge fehlt, Speckle, Farbe entstättigt, Schweif-Finne, Fuß) | offen | — |
-| banshee | done 02:26Z (393 s, Ist-px 278, Belege `~/games/.evidence/m11-enemies-humanoid-16/banshee/`) | Abnahme läuft | — |
+| banshee | FAIL 2/5 (Profil-Auge fehlt R3/R4, Speckle, creme statt grün, Fuß-Ausläufer, Silhouetten-Sprünge) | Rezept korrigiert (Grün bleibt K1-Identität, Sättigung Hue~150, Augen frontal/solid, Robe-Tail konstant) | — |
 | witchling | geplant | — | — |
 | lich | geplant | — | — |
 | voidcaller | geplant | — | — |
