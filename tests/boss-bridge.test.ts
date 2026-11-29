@@ -39,7 +39,7 @@ describe("v1-Brücke (Status quo nach Befund B1/B3)", () => {
       expect(m.cols).toBe(3); // 3 v1-Frames nebeneinander
       expect(m.rows).toBe(1);
       expect(m.framesPerDir).toBe(1);
-      expect(m.cellPx).toBe(m.cols * m.cellPx <= 1024 ? m.cellPx : m.cellPx); // int
+      expect(Number.isInteger(m.cellPx)).toBe(true);
       expect(m.hasNormal).toBe(false);
       expect(m.hasEmissive).toBe(false);
       expect(m.worldHeightM).toBeGreaterThan(0);

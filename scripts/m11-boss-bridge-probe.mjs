@@ -298,16 +298,26 @@ async function probe() {
     cwd: REPO,
     stdio: ["ignore", "ignore", "inherit"],
   });
+  let browser = null;
+  try {
+    return await probeInner();
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    vite.kill();
+  }
+
+  async function probeInner() {
   for (let i = 0; i < 120; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${PORT}/src/render3d/bosses.ts`);
       if (r.ok) break;
     } catch { /* warten */ }
+    if (i === 119) throw new Error(`Vite auf :${PORT} nicht erreichbar (120 × 250 ms)`);
     await new Promise((r) => setTimeout(r, 250));
   }
   log(`Vite auf :${PORT}`);
 
-  const browser = await chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
+  browser = await chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
   await ctx.route("**/src/render3d/index.html*", (route) => route.fulfill({ status: 200, contentType: "text/html", body: PROBE_HTML }));
@@ -354,11 +364,10 @@ async function probe() {
   writeFileSync(join(EVIDENCE, "probe-summary.json"), JSON.stringify(result, null, 2) + "\n");
   log(`Probe fertig: ${result.textureMB} MB (Manifest-Summe aus bosses.ts, unverändert)`);
 
-  await browser.close();
-  vite.kill();
   if (errors.length) {
     log(`JS-FEHLER: ${errors.join(" | ")}`);
     process.exitCode = 1;
+  }
   }
 }
 
