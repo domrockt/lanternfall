@@ -152,6 +152,52 @@ dann Fix → grün.
 
 <!-- K4 trägt hier Zahlen + Belegpfade nach. -->
 
+### K4 (Karte #19612, Commit s. git log)
+
+**Probe `scripts/m11-simsource-humanoid-spawn-probe.mjs --phase both --minutes 30
+--wait-minutes 7 --tag after` → rc=0.** Belege:
+`~/games/.evidence/m11-render3d-simsource-humanoid-spawn/spawn-probe-after.json`
+(+ `spawn-probe-vorher.json`, `test-vorher-red.txt`, Screenshots
+`simsource-humanoid-mid-after.png`, `simsource-humanoid-contact-after-1280x720.png`).
+
+- **Phase A (deterministisch, 30 Sim-Minuten, Seed 90210):** alive-Kurve folgt
+  `maxActiveEnemies` (158 @ Min 5 → 228 @ 10 → 290 @ 15 → Late-Deckel 200 ab
+  Min 20; `capLed=true`), **alle Humanoid-defIndex 4-29 materialisiert**
+  (`humanoidAll=true`), **Passthrough 0 Verstöße** (`view.type == defIndex` am
+  lebenden Slot). `typeHist` am Laufende enthält Humanoid-Blocks inkl. Tier-4:
+  `{18:21, 19:3, 20:24, 24:31, 25:16, 26:41, 27:57, 28:1, …}` — Vorher:
+  `{0:637, 1:302, 2:85}` und Tier-4 = 0 Spawns. Kurve/Verteilung bitgleich zur
+  After-Tabelle der Referenz-Lane (m11-sim-humanoid-spawn K1).
+- **Phase B (echter main.ts-Renderpfad, dist, `?sim=bind`, Echtzeit Minute 7):**
+  - WebGL-Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES
+    3.2)` — rendererValid=true, **kein SwiftShader** (Renderer-Pflicht).
+  - Atlas: Status `blocks=6` (Blöcke je Kante, Grid 6×6), sheetsReady=true;
+    aData-Block-Histogramm der LEBENDEN Instanzen: **Blocks 14, 18, 19, 20, 21**
+    (Humanoid-Sheet-Blocks aus 14-29, identisch zum Kontakt-Beleg der
+    Referenz-Lane).
+  - **Sichtbar im Frustum: 103 Instanzen**, Sheet-Blocks 14/18/19/20 darunter
+    (`visibleInstances > 0`, humanoid sichtbar).
+  - Overlay lf3d-status: `„sim REAL (bound, seed=90210) | 1024 enemies | calls
+    36 tris 200053“` — die 1024 ist der Kapazitäts-Vertrag (alle Slots
+    gezeichnet, geparkte geclippt; `billboardInstanceCount`): Overlay-Zahl ≥
+    sichtbare Instanzen, plausibel; das Bild zeigt den lebenden Schwarm.
+  - 0 JS-Fehler (abzüglich bekannter 404-Asset-Fetches).
+- **Abnahme-Sichtprüfung:** `shots/abnahme/m11-simsource-humanoid-spawn-1280x720.png`
+  (in git) — Feld voller lebender Humanoider aus den gebundenen Sheets
+  (Skeleton/Bogzombie/Ghul/Wolf/Golem/Imp), kein leeres Bild trotz Overlay-Zahl
+  (das war der gemeldete Bug).
+- `npm run build` rc=0 (Artefakt für Phase B); `npm test`-Ausschnitt je Karte
+  siehe K2/K3; Full-Suite im Abschlusslauf.
+
+### Abschluss
+
+- Alle 4 Karten (#19609-#19612) erfüllt und committet (eine Karte = ein Commit).
+- Kontrolleure: reviewer-Befund siehe unten. Kein Edit außerhalb der area
+  außer der begründeten Fremd-Datei `tests/render3d-simsource-elite.test.ts`
+  (Anfrage-Regel, `~/games/.dispatch/requests.md` 11:3xZ, exakte Referenz-Übernahme).
+- **Review-Befund (reviewer, 2026-11-29):** PASS — kein FAIL; Belege in der
+  Karten-Notiz (#19612).
+
 ## Offene Punkte / Bekannte Kreuz-Lane-Effekte
 
 - `tests/render3d-simsource-elite.test.ts` (fremde Datei): der K2-Fix ändert
