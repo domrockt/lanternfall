@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20719,
+  "next": 20722,
   "cards": [
     {
       "id": 1,
@@ -33564,6 +33564,54 @@
       ],
       "created": "2026-11-29T13:17:59Z",
       "updated": "2026-11-29T13:38:53Z"
+    },
+    {
+      "id": 20719,
+      "title": "m11-arttodo-lina-erstpflege K1: Grafik-Todo Stand + Abgleich Zielbild-Lanes",
+      "description": "Grafik-Todo (coding-brain/Wissen/Grafik-Todo.md): Stand-Zeile 'Stand <Zeit>: x ✅ / y 🟡 / z ❌' ergänzen; Statuswechsel nur mit Beleg (Job-ID/Commit/Shot). Abgleich gegen docs/lanes/: post-zielbild, water-zielbild, boden-licht, mond-rim, tuerkis-irrlichter, kamera-zielbild. Abnahme: art-director prüft ✅-Wechsel, kein Repo-Code außer Lane-Doku.",
+      "column": "done",
+      "assignee": "@art-producer",
+      "notes": [
+        {
+          "at": "2026-11-29T13:35:52Z",
+          "by": "build",
+          "text": "doing → done: Grafik-Todo gepflegt: Stand-Zeile 4✅/30🟡/4❌ (gezählt), Wechsel 1.1 ✅ (Merge 33a4fe67 + art-director R2 PASS) + 1.11 🟡 (Merge 6047347f, Korridor-FAIL) belegt; art-director PASS (✅-Prüfung)."
+        }
+      ],
+      "created": "2026-11-29T13:30:25Z",
+      "updated": "2026-11-29T13:35:52Z"
+    },
+    {
+      "id": 20720,
+      "title": "m11-arttodo-lina-erstpflege K2: Lücken melden (escalations + assetforge requests)",
+      "description": "P0/P1-Zeilen ohne laufende Karte als EINE zusammengefasste Meldung in ~/lf-runs/ops/escalations.md ('Grafik-Todo: Karte nötig für …', Owner-Vorschlag + Abnahmekriterium). Schmiede-Werkzeugbedarf + fehlende Referenzbilder (P3) nach ~/games/.assetforge/requests.md mit Dup-Check.",
+      "column": "done",
+      "assignee": "@art-producer",
+      "notes": [
+        {
+          "at": "2026-11-29T13:35:52Z",
+          "by": "build",
+          "text": "backlog → done: Sammel-Eskalation (10 P0/P1-Lücken, Owner+AK) in ~/lf-runs/ops/escalations.md 13:45Z; Referenzbild-Bedarf 4x in ~/games/.assetforge/requests.md 13:45Z (Dup-Check ok); Werkzeugbedarf nichts Neues."
+        }
+      ],
+      "created": "2026-11-29T13:30:25Z",
+      "updated": "2026-11-29T13:35:52Z"
+    },
+    {
+      "id": 20721,
+      "title": "m11-arttodo-lina-erstpflege K3: Abschluss Doku + .lane-done + Vault-Commit",
+      "description": "docs/lanes/m11-arttodo-lina-erstpflege.md (geänderte Zeilen, Meldungspfade) + .lane-done committen (Präfix M6-m11-arttodo-lina-erstpflege). Grafik-Todo per git -C ~/games/coding-brain commit 'Lina: Grafik-Todo Stand <Zeit>' einchecken (nur Wissen/Grafik-Todo.md).",
+      "column": "done",
+      "assignee": "@art-producer",
+      "notes": [
+        {
+          "at": "2026-11-29T13:35:52Z",
+          "by": "build",
+          "text": "backlog → done: Lane-Doku + .lane-done committed (1729ee5e, 8f1b775c); Vault-Änderung via Auto-Vault-Commit 7f7eb89 im Repo (belegt per git show)."
+        }
+      ],
+      "created": "2026-11-29T13:30:25Z",
+      "updated": "2026-11-29T13:35:52Z"
     }
   ]
 }
