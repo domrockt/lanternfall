@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19462,
+  "next": 19509,
   "cards": [
     {
       "id": 1,
@@ -31414,6 +31414,112 @@
       ],
       "created": "2026-11-29T10:00:31Z",
       "updated": "2026-11-29T10:28:35Z"
+    },
+    {
+      "id": 19502,
+      "title": "merge-hud-icons-bind K0: Lane rebase auf main, build+tsc+test gruen",
+      "description": "Lane m11-render3d-hud-icons-bind (lane-done 2026-11-29T09:40) auf main e6861f75 rebasen (board.json-Konflikt: main-Board behalten). AK: Rebase rc=0, npx tsc --noEmit rc=0, npm test gruen, npm run build rc=0 im Lane-Worktree.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:03Z",
+          "by": "build",
+          "text": "review → done: Rebase rc=0 (nur board.json-Konflikte -> main-Board behalten), tsc rc=0, npm test 3699/3699, build rc=0; Lane-Commits rebased, Merge 4b0c51d0"
+        }
+      ],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:50:03Z"
+    },
+    {
+      "id": 19503,
+      "title": "merge-hud-icons-bind K1: Merge --no-ff + Kontroll-Shot auf main",
+      "description": "git merge --no-ff in main. Danach Probe scripts/m11-hud-icons-probe.mjs auf main: WebGL-Renderer Mesa Intel iGPU (kein SwiftShader), pass=true, Abbruch-Kriterium: schwarze Flaechen oder Platzhalter-Rest in der Icon-Reihe. AK: Merge-Commit + ancestor-Check rc=0, Kontroll-Shot gesehen, echte 16x16-Icons sichtbar.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:03Z",
+          "by": "build",
+          "text": "review → done: Merge --no-ff 4b0c51d0; Kontroll-Shot commit 4ca39d58: Probe pass=true, Renderer 'ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)', 4 Icon-Ops, placeholderOnly=false, Sichtprüfung iconrow/topline/vitals: echte 16x16-Icons, keine schwarzen Flächen"
+        }
+      ],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:50:03Z"
+    },
+    {
+      "id": 19504,
+      "title": "merge-hud-icons-bind K2: .lane-done aufraeumen, Board synchronisieren",
+      "description": ".lane-done nach Merge von main entfernen (Praezedenz 00746715). Lane-Karten #18930-#18933 mit Notiz 'lane #<alt>' auf main-Board ergaenzen und nach Merge 4b0c51d0 auf done schliessen. AK: Commit nennt Karte, board.json synchron, .lane-done weg.",
+      "column": "doing",
+      "assignee": "lead",
+      "notes": [],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:49:57Z"
+    },
+    {
+      "id": 19505,
+      "title": "lane m11-render3d-hud-icons-bind #18930 K1: Icon-Atlas-Verdrahtung",
+      "description": "SSOT-Grids (gen-icons) in deterministischen HUD-Atlas gebacken, phaser-frei. Lane-Commit b08f73d0.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:03Z",
+          "by": "build",
+          "text": "review → done: lane #18930, Merge 4b0c51d0 (main), ancestor-Check rc=0"
+        }
+      ],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:50:03Z"
+    },
+    {
+      "id": 19506,
+      "title": "lane m11-render3d-hud-icons-bind #18931 K2: Icon-Quads ueber Atlas-Zellen",
+      "description": "Platzhalter-Rahmen entfernt, Op kind 'icon' ganzzahlig, auditHudOps/applyHudOps erweitert; opRect-Minimalfix in 2 Bestands-Tests. Lane-Commit 56cc128f.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:03Z",
+          "by": "build",
+          "text": "review → done: lane #18931, Merge 4b0c51d0 (main), ancestor-Check rc=0"
+        }
+      ],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:50:03Z"
+    },
+    {
+      "id": 19507,
+      "title": "lane m11-render3d-hud-icons-bind #18932 K3: Tests render3d-hud-icons",
+      "description": "18 Atlas-Zellen + Pixel-Vergleich gegen SSOT-Grids, Determinismus-Pin, kein Platzhalter-Rest; Demo-Passiv-Id magnet->tome. Lane-Commit b41dbfc8.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:03Z",
+          "by": "build",
+          "text": "review → done: lane #18932, Merge 4b0c51d0 (main), ancestor-Check rc=0"
+        }
+      ],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:50:03Z"
+    },
+    {
+      "id": 19508,
+      "title": "lane m11-render3d-hud-icons-bind #18933 K4: Probe + Doku",
+      "description": "Probe m11-hud-icons-probe.mjs (rc=0, 0 JS-Fehler, Mesa-iGPU-Renderer, Icon-Ops nonInt 0, kein Platzhalter-Rest) + Abnahme-Shots/Krops + Lane-Doku. Lane-Commit 8d3a24f5.",
+      "column": "done",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T10:50:03Z",
+          "by": "build",
+          "text": "review → done: lane #18933, Merge 4b0c51d0 (main), ancestor-Check rc=0"
+        }
+      ],
+      "created": "2026-11-29T10:49:57Z",
+      "updated": "2026-11-29T10:50:03Z"
     }
   ]
 }
