@@ -340,6 +340,12 @@ export function createRenderer(options: RendererOptions = {}): void {
   let lastHudState: ReturnType<HudStateSource> | null = null;
   /** K2-Beleg: Boss-Banner-ViewModel des letzten HUD-Frames (null = kein Banner). */
   let lastHudBanner: BossBannerViewModel | null = null;
+  /** K3 (post.render-tSec): Sim-Sekunden (tSec) zum post.render-Aufruf des
+   * letzten Frames + Dauer des Post-Passes (ms) — MESSWERTE, kein Verhalten-
+   * Change; Probe/Verify liest sie über __lf3d.post. */
+  let postTSec = 0;
+  let postRenderMsAvg = 0;
+  let postRenderMsMax = 0;
 
   function camRightVector(out: THREE.Vector3): THREE.Vector3 {
     return out.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -431,12 +437,23 @@ export function createRenderer(options: RendererOptions = {}): void {
     world.update(camera.position, lights.lantern.position, tSec);
     details.update(camera.position, camRightVector(camRight), tSec);
 
+    // K3 (post.render-tSec, Lane m11-render3d-main-bossmirror-live): tSec des
+    // Frames + Dauer des Post-Passes je Frame erfassen (Messwert, KEIN
+    // Verhalten-Change — die Pipeline rendert unverändert). Die eigentliche
+    // tSec-Übergabe an post.render (dawn-cycle-Bedarf: uTime/Exposure aus der
+    // Sim-Zeit statt Wanduhr) braucht einen post.ts-Export
+    // (`render(scene, camera, tSec?)`) — fremde Datei, Bedarf in requests.md.
+    const tPost = performance.now();
     if (usePost) {
       post.render(scene, camera);
     } else {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     }
+    postTSec = tSec;
+    const postJs = performance.now() - tPost;
+    postRenderMsAvg = postRenderMsAvg * 0.95 + postJs * 0.05;
+    if (postJs > postRenderMsMax) postRenderMsMax = postJs;
 
     // K2: HUD-Update pro Frame aus der Zustandsquelle (ViewModel -> Ops ->
     // Canvas). Glyphen kommen aus dem Cache — bei stehendem HUD kein Re-Render
@@ -569,6 +586,12 @@ export function createRenderer(options: RendererOptions = {}): void {
       rasters: () => hudOverlay.cache().rasterCount(),
       lastState: () => lastHudState,
       banner: () => lastHudBanner,
+    },
+    // K3 (post.render-tSec): Sim-Sekunden zum post.render-Aufruf des letzten
+    // Frames + Post-Pass-Dauer (ms, avg/max) — Messwerte, kein Verhalten-Change.
+    post: {
+      tSec: () => postTSec,
+      renderMs: () => ({ avg: postRenderMsAvg, max: postRenderMsMax }),
     },
     // Biom-Tint (K2, m11-world-biome): Position + Zonen-Gewichte für Probe/Verify.
     probePos: () => ({
