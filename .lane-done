@@ -1,0 +1,22 @@
+Lane m11-render3d-kartenrand-kulisse — Abschluss (2026-11-29, Supervisor-Budget).
+
+Ergebnis: 3D-Welt deckt exakt die 128-m-Sim-Fläche ab (vorher 96 m = 75 %, Offset 0); am
+Kartenrand sichtbare, unüberwindbare Barriere — N/E/W blockige Felsmauer 3,2–5,5 m (Innenkante
+exakt auf der Kartengrenze, Abstand zur äußersten erreichbaren Sim-Position = WORLD_MARGIN_PX
+0,3125 m), Südklippe (Spiel-Kamera steht südlich des Helden, aufgehende Südwand würde verdecken),
+dahinter Totwald-Silhouette 7–12 m + Außenboden ±600 m im vollen Distanznebel — nie Leere.
+Shader: flachenabhängige UV im TERRAIN_FRAG (Boden bitgleich, Vertikalflächen ohne Streifen).
+Tests: tests/render3d-kartenrand.test.ts 6/6 grün; Kern-Regressionen grün; build grün.
+
+Belege: shots/abnahme/m11-kartenrand-{overview,kante-nord,kante-ost,kante-sued,kante-west,game}.png
+(git) + ~/games/.evidence/m11-render3d-kartenrand-kulisse/{vorher,nachher}/ (Vorher-Shots mit
+sichtbarer Quadrat-Kante + Leere, Probe-JSONs, iGPU „Mesa Intel(R) Graphics (RPL-S)" beidseitig,
+kein SwiftShader). Mess-Skript: ~/tmp/m11-render3d-kartenrand-kulisse/probe-kartenrand.mjs.
+
+Offen (dokumentiert in docs/lanes/m11-render3d-kartenrand-kulisse.md):
+1. art-director-Abnahme (K4c, ≥4 gegen ZIELBILD + Latte 21:50Z) — Zeitbudget; Shots bereit.
+2. Chunk-Paritäts-Test (9 alte Chunks bitgleich) nachziehen.
+3. main.ts-Übersicht-Kamera (eye [117.8,138.6,123.2], target [64,0,64], fov 42) liegt uncommitted
+   im Branch — Datei-Claim m11-render3d-hero-gameentry-bind; Bedarf in .dispatch/requests.md.
+4. Vorheriger Fragment-Shader-Fehler in src/render3d/lights.ts (lfFireflyOrigMain: vWorld
+   undeclared) existiert auf main VOR dieser Lane — an lights/props-Lanes melden.
