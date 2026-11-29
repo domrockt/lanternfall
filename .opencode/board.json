@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22731,
+  "next": 22735,
   "cards": [
     {
       "id": 1,
@@ -38365,6 +38365,48 @@
       "notes": [],
       "created": "2026-11-29T20:44:01Z",
       "updated": "2026-11-29T20:44:01Z"
+    },
+    {
+      "id": 22731,
+      "title": "m11-tests-render3d-lastflakes K1: Repro-Probe (3x Lastlauf, Baseline)",
+      "description": "Probe scripts/m11-render3d-lastflakes-probe.mjs läuft die 3 betroffenen Testdateien 3x unter simulierter Lane-Last (parallele CPU-Jobs), protokolliert je Test Datei/Dauer/Timeout. Abnahme: Baseline-JSON in ~/games/.evidence/m11-tests-render3d-lastflakes/ belegt, welche Datei(en) wirklich flakes (Timeout-Rate > 0). AK: Probe committet, Baseline-Messung existiert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T22:13:09Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-tests-render3d-lastflakes übernommen: Probe-Skript + Baseline-Lastlauf (3x) wird gebaut."
+        }
+      ],
+      "created": "2026-11-29T22:12:43Z",
+      "updated": "2026-11-29T22:13:09Z"
+    },
+    {
+      "id": 22732,
+      "title": "m11-tests-render3d-lastflakes K2: Root-Cause + Fix (Timeout-Fenster lastunabhängig)",
+      "description": "Root-Cause je flaky Datei: hartkodiertes 5000-ms-Vitest-Limit lastunabhängig machen (Messfenster skalieren, z. B. per-Test-Timeout passend zum Testaufwand). KEINE Assertions lockern; echte Fehler → Bedarf in requests.md statt Fix. AK: nur die 3 Testdateien geändert, Assertions bytegleich, tsc rc=0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T22:12:43Z",
+      "updated": "2026-11-29T22:12:43Z"
+    },
+    {
+      "id": 22733,
+      "title": "m11-tests-render3d-lastflakes K3: Negativ-Check (3x Lastlauf nach Fix, N->0)",
+      "description": "Nach Fix: Probe erneut 3x unter Last. AK: Timeout-Rate N->0, Tests grün, Assertions unverändert (git diff zeigt nur Timeout-Zeilen). Bei weiterhin echten Fehlern: Bedarf melden, Karte nicht fälschlich grün melden.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T22:12:43Z",
+      "updated": "2026-11-29T22:12:43Z"
+    },
+    {
+      "id": 22734,
+      "title": "m11-tests-render3d-lastflakes K4: Doku + Übergabe",
+      "description": "docs/lanes/m11-tests-render3d-lastflakes.md mit Vorher-Nachher (Timeout-Rate 3x vor/nach), betroffenen Merge-Gates, Belegpfaden (.evidence). AK: Doku committet, .lane-done angelegt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T22:12:43Z",
+      "updated": "2026-11-29T22:12:43Z"
     }
   ]
 }
