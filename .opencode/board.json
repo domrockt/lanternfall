@@ -36904,19 +36904,30 @@
           "at": "2026-11-29T17:13:24Z",
           "by": "build",
           "text": "todo → doing: Beginn Bindung in bosses.ts."
+        },
+        {
+          "at": "2026-11-29T17:21:24Z",
+          "by": "build",
+          "text": "Supervisor-Steuerung geprüft: Edit-Shot-Schleife war bereits terminiert — Karte 2 ist committed (4559711d) nach genau 2 Hebel-Iterationen (Probe 1: Klöppel-Stange am Scheitel sichtbar → ROD_TOP_FRAC 0.82; Probe 2: Klöppel unlesbar → Stahlfarbe/Ball/z-Offset). Latte in den 3 Phasen-Shots erfüllt: Glocke massiv/starr, schwingt als Ganzes ±4°, Klöppel-Akzent sichtbar. Weiter mit #21987 (Tests)."
         }
       ],
       "created": "2026-11-29T17:12:25Z",
-      "updated": "2026-11-29T17:13:24Z"
+      "updated": "2026-11-29T17:21:24Z"
     },
     {
       "id": 21987,
       "title": "m11-render3d-bell-golem-procanim: K3 Gepinnte Tests",
       "description": "tests/render3d-bell-golem-procanim.test.ts: Determinismus (gleicher Tick → gleiche Pose), keine Per-Frame-Allokation (Pose-Objekt wird wiederverwendet), Phasen-Samples, Fallback-Pin. Akzeptanz: vitest grün, Full-Suite grün, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T17:19:47Z",
+          "by": "build",
+          "text": "todo → doing: Beginn gepinnte Tests."
+        }
+      ],
       "created": "2026-11-29T17:12:25Z",
-      "updated": "2026-11-29T17:12:25Z"
+      "updated": "2026-11-29T17:19:47Z"
     },
     {
       "id": 21988,
