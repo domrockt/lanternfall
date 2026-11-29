@@ -96,7 +96,7 @@ function makeGroundTexture(rng: () => number): THREE.Texture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.NearestFilter; // 32 Texel/m, kein Bilinears — §6.1
-  tex.minFilter = THREE.NearestMipmapLinearFilter; // Mipmaps nur auf Gelände (Fernflimmern)
+  tex.minFilter = THREE.LinearMipmapLinearFilter; // trilinear: lineares Verkleinern (Dom OK) — kein Nearest-Rauschen in fern
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = true;
   return tex;
