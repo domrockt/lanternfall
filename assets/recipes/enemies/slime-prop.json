@@ -4,15 +4,16 @@
   "source": "src/data/enemies.ts#slime (splitter, tier 1, fogBlue)",
   "class": "blob",
   "rig": "none — Koerper als Prop-Parts, Bewegung prozedural als Squash/Stretch (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
-  "triangleBudget": 48,
-  "heightM": 0.72,
+  "triangleBudget": 72,
+  "heightM": 0.74,
   "castsShadow": true,
   "texelDensity": 32,
   "parts": [
-    { "shape": "box", "sizeM": [0.52, 0.56, 0.52], "offsetM": [0, 0.28, 0], "colorRole": "fogBlue (Schleimkoerper, halbtransparent wirkend via helle Toon-Stufe)" },
-    { "shape": "box", "sizeM": [0.36, 0.2, 0.36], "offsetM": [0, 0.62, 0], "colorRole": "blueGrey (Schleimkuppe, 1 Stufe dunkler)" },
-    { "shape": "box", "sizeM": [0.04, 0.05, 0.02], "offsetM": [-0.09, 0.52, 0.25], "colorRole": "glow (Auge links, emissive)" },
-    { "shape": "box", "sizeM": [0.04, 0.05, 0.02], "offsetM": [0.09, 0.52, 0.25], "colorRole": "glow (Auge rechts, emissive)" }
+    { "shape": "box", "sizeM": [0.66, 0.3, 0.66], "offsetM": [0, 0.15, 0], "colorRole": "fogBlue (Schleimsockel, breit)" },
+    { "shape": "box", "sizeM": [0.5, 0.26, 0.5], "offsetM": [0, 0.43, 0], "colorRole": "fogBlue (Schleimmitte)" },
+    { "shape": "box", "sizeM": [0.34, 0.18, 0.34], "offsetM": [0, 0.65, 0], "colorRole": "blueGrey (Schleimkuppe, 1 Stufe dunkler)" },
+    { "shape": "box", "sizeM": [0.06, 0.07, 0.03], "offsetM": [-0.12, 0.5, 0.26], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.06, 0.07, 0.03], "offsetM": [0.12, 0.5, 0.26], "colorRole": "glow (Auge rechts, emissive)" }
   ],
   "animation": {
     "kind": "procSquashStretch",
@@ -28,5 +29,5 @@
       { "x": 1.05, "y": 0.95 }
     ]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 4 Boxen x 12 Tri = 48 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (fogBlue/blueGrey/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.72 > SHADOW_HEIGHT_M 0.7). Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes. Squash/Stretch wirkt prop-weit um die Basis — kein Renderer-Sonderwissen, alles aus der Spec."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 5 Boxen x 12 Tri = 60 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (fogBlue/blueGrey/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.74 > SHADOW_HEIGHT_M 0.7). Gestufte Kuppel-Silhouette (3 Stufen, breiter als hoch) statt Kiste — Augen treten aus der Front heraus (z 0.26 > Front 0.25). Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes. Squash/Stretch wirkt prop-weit um die Basis — kein Renderer-Sonderwissen, alles aus der Spec."
 }
