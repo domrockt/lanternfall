@@ -303,6 +303,7 @@ export interface BannerFrame {
  */
 export function bannerFrame(msSinceShow: number): BannerFrame {
   const t = Math.max(0, msSinceShow);
+  if (t <= 0) return { alpha: 0, y: -6, visible: false };
   if (t < BANNER_FADE_IN_MS) {
     const p = t / BANNER_FADE_IN_MS;
     const eased = 1 - (1 - p) * (1 - p); // Quad.Out
