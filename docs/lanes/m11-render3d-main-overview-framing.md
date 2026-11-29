@@ -108,3 +108,49 @@ identisch; die dunklen Flächen sind die dunkel getönten Totwald-Silhouetten
 helleren Nebellücken verschmelzen. Gleiches Lehrexperiment wie kulisse-Lane
 K4 („das Metric kann Void nicht isolieren") — die 0-px-Abnahme bleibt
 Geometrie-Test (borderLeere) + Sichtprüfung (K4).
+
+## K3 — Test (#22542)
+
+`tests/render3d-overview-framing.test.ts` (6 Tests, grün): pinnt eye [136,100,64],
+target [78,0,64], fov 55; alle 4 Feldkanten als 8-Punkt-Ring im Frustum
+(NDC-Margin ≥ 0,04); Kronen-/Klippenring drin; 0-px-Leere als Rechenprobe —
+8 Bildrand-Strahlen treffen Boden y∈{0, −6,5} bei t < Far-Plane 300 und
+innerhalb VOID_FLOOR_EXTENT_M ±600. Gegenprobe pinnt das Vorher-Versagen
+(5/8 draußen mit den alten Werten) — unabhängig von main.ts nachgerechnet,
+nicht tautologisch. test-auditor/reviewer: PASS (Sitz 2026-11-29).
+
+## K4 — Nachher-Beleg + Abnahme (#22543)
+
+**Belege:** `shots/abnahme/m11-overview-framing-{1280,960,kontaktbogen}.png`
+(im git) + `~/games/.evidence/m11-render3d-main-overview-framing/after-overview-{1280,960}.{png,json}`.
+Nachher (echter Frame, iGPU RPL-S, 0 JS-Fehler): hardMin **+0,07 NDC** (8/8
+Feldpunkte drin, min ≈ 25 px Randabstand @720p), bandIn 5/8 (3 Nahband-Punkte
+gewollt unter dem Frame, Barriere im Bild), borderLeere ok (8/8 Randstrahlen
+Boden < 300 m) → geometrisch kann kein Hintergrundpixel sichtbar sein.
+
+**Kontaktbogen:** 1280er + 960er vertikal gestapelt; art-director prüfte
+framingleichheit (1280→960 runtergerechnet vs. 960er: nur ~4 % Pixel >30
+Diff = animierte Gegner/Wasserfunkeln) und die Void-Zonen per Boost-Crop:
+organische Blob-Struktur (Jenseits-Backdrop), keine flache ClearColor-Fläche.
+
+**art-director: PASS** (Sitz 2026-11-29) — alle 4 Kriterien erfüllt:
+(1) alle 4 Feldkanten im Bild (Klippenband links, Wasser/Ufer rechts,
+Barriere+Pfosten unten, Nebelübergang oben), (2) 0 px echte Leere,
+(3) Feld liest sich als geschlossene Welt, (4) keine Kamera-Verzerrung.
+Hinweise (kein FAIL): Barrierenband unten grenzwertig dunkel; künftige
+Void-Belege sollten die Maske mitspeichern (voidPct 4,44 % @1280 allein
+wäre roter Flag).
+
+**reviewer: PASS** (Sitz 2026-11-29) — main.ts-Diff ausschließlich overview-
+Eintrag + Kommentar (Game-Pfad bitgleich, `git diff 189fb715..HEAD --
+src/render3d/main.ts` = 1 Hunk); Probe liest CAM_SETUP aus main.ts und
+schreibt nur nach ~/games/.evidence/; Test echt und grün (6/6); kein Scope-/
+Secret-Verstoß; tsc rc=0. Soll-Befunde adressiert: **S1** Sweep-Best fov 65
+nicht gewählt — Begründung (hfov ~97° Randstreckung vs. fog-Gewinn) in K1
+nachgetragen; **S2** Probe-Skript entfestigt (REPO = process.cwd(), Port
+über LF_PROBE_PORT konfigurierbar) + Nits N1 (Deklaration vor Nutzung)
+und N3 (toter Code entfernt). Build rc=0.
+
+**ABNAHME erfüllt:** Test grün (6/6) ✓ Probe belegt alle 4 Kanten im
+Frustum + borderLeere (0 px Leere geometrisch) ✓ Shots im Beleg (git +
+evidence) ✓ Spielverhalten außerhalb der Overview bitgleich (Diff-Check) ✓.

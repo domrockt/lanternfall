@@ -1,0 +1,30 @@
+# Lane m11-render3d-main-overview-framing — beendet (Versuch 2, 2026-11-29)
+
+Ziel: Übersicht-Kamera (CAM_SETUP.overview in src/render3d/main.ts) rahmt das
+128-m-Feld vollständig (Feld 96 → 128 m durch Kulisse-Merge 956ba54b; alte
+Framing fov 26 fasste nur ~69 m Feldtiefe).
+
+Ergebnis: **PASS** — overview jetzt eye [136,100,64], target [78,0,64], fov 55.
+Belegte Abweichung vom Kulisse-Lane-Patch (fov 42, eye über der Feldecke):
+dessen Frame schneidet die Nah-Feldecke weiterhin ab (hardMin −0,79). Der
+Sweep-Sieger fov 65 wurde zugunsten von fov 55 begründet abgewählt (Rand-
+streckung hfov ~97°, fogCenter 0,616 statt 0,555 — immer noch besser als die
+alte akzeptierte Übersicht 0,74).
+
+Karten #22540–#22543 (K1 Vorher-Beleg/Sweep, K2 Kern-Fix, K3 Test, K4
+Nachher-Beleg), Commits 24b5de7b, c465bdae, ac28c632, 5d1ae59f + K4/Follow-up.
+Messwerte: Vorher hardMin −4,13 NDC (5/8 Feldpunkte draußen), Void 1,48 % →
+Nachher hardMin **+0,07**, borderLeere 8/8 (0 px Leere geometrisch, alle
+Randstrahlen Boden < 300 m), D 123,2 m. Test tests/render3d-overview-framing.
+test.ts 6/6 grün, tsc rc=0, Build rc=0, main.ts-Diff bitgleich außer
+overview-Eintrag (Game-Entry-Bindung unberührt).
+
+Abnahme: reviewer PASS (S1/S2/N1/N3 adressiert), art-director PASS (alle 4
+Kriterien, Kontaktbogen framingleich, Void-Metrik = Backdrop-Struktur, nicht
+Leere). Hinweise für Folgelanes: Barrierenband unten dunkel/low-contrast;
+künftige Void-Belege Void-Maske mitspeichern.
+
+Belege: ~/games/.evidence/m11-render3d-main-overview-framing/ (before/after/
+sweep), shots/abnahme/m11-overview-framing-*.png. Doku:
+docs/lanes/m11-render3d-main-overview-framing.md. Team-Kanal: nichts an die
+Lane adressiert, keine offenen Antworten.
