@@ -27269,16 +27269,21 @@
       "id": 17810,
       "title": "m11-render3d-ground-detail K4: Test Determinismus + Registrierung",
       "description": "tests/render3d-ground-detail.test.ts: gleicher Seed → identische Instanzlisten (auch mit Clustering), alle neuen Rezept-IDs im Detail-Set, Mindestanzahl je Typ, Cluster-Varianz vorhanden (nicht gleichverteilt). Abnahme: npx vitest run grün.",
-      "column": "todo",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:37:40Z",
           "by": "build",
           "text": "lane #17183, Merge c6b215c8 — Determinismus-Tests (8) gemergt, Suite 3229 grün"
+        },
+        {
+          "at": "2026-11-29T05:37:43Z",
+          "by": "build",
+          "text": "todo → done: lane #17183, Merge c6b215c8 — Determinismus-Tests (8) gemergt, Suite 3229 grün"
         }
       ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:40Z"
+      "updated": "2026-11-29T05:37:43Z"
     },
     {
       "id": 17811,
