@@ -33,6 +33,7 @@
  */
 import * as THREE from "three";
 import { PAL, C } from "../palette";
+import { applyLanternReaction, type LanternUniforms } from "./materials";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
@@ -70,6 +71,10 @@ const LANTERN_FLICKER_AMP = 0.16;
  *  Near-White-Tor ≤ 4,16 % bleibt). */
 const GLOW_SIZE = 1.35;
 const GLOW_OPACITY = 0.85;
+/** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —
+ *  Deckel: hellste Reaktion = +50 % auf dem Fleck, Falloff → 0 am Radius
+ *  (kein Fullbright, lumaMean außerhalb des Radius unberührt). */
+const LANTERN_REACTION_GAIN = 0.5;
 
 /** Rein/testbar: Falloff der Laterne — 1 am Zentrum, linear bis 0 am Radius,
  *  0 außerhalb („keine Konstante wenn Quelle fehlt", Test K4). */
@@ -158,6 +163,13 @@ export class LightsRig {
   private readonly quat = new THREE.Quaternion();
   private readonly scale = new THREE.Vector3();
   private readonly fog: THREE.Fog;
+  /** K3: geteilte Laterne-Uniforms für gepatchte Welt-Materialien (Boden-Detail). */
+  private readonly lanternUniforms: LanternUniforms = {
+    uLanternPos: { value: new THREE.Vector3(0, LANTERN_HEIGHT, 0) },
+    uLanternParams: { value: new THREE.Vector2(LANTERN_REACTION_GAIN, LANTERN_RADIUS) },
+  };
+  /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
+  lanternReactionCount = 0;
 
   constructor(scene: THREE.Scene) {
     this.sceneRef = scene;
@@ -271,6 +283,11 @@ export class LightsRig {
 
     this.bindAccents();
 
+    // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
+    // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
+    this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
+    this.lanternUniforms.uLanternParams.value.x = LANTERN_REACTION_GAIN * (1 + flicker);
+
     // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
     for (let i = 0; i < this.accents.length; i++) {
       const a = this.accents[i];
@@ -296,6 +313,10 @@ export class LightsRig {
       // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (mat && mat.uniforms) {
+        // K3: Materialien OHNE eigene Laterne (Boden-Detail) auf die geteilten
+        // Laterne-Uniforms patchen — Terrain/Wasser/Billboards überspringen
+        // sich selbst (Eigener-Term-Erkennung in applyLanternReaction).
+        if (applyLanternReaction(mat, this.lanternUniforms)) this.lanternReactionCount++;
         const set = (name: string, c: number) => {
           const u = mat.uniforms[name]?.value as THREE.Vector3 | undefined;
           if (u && (u as unknown as { isVector3?: boolean }).isVector3) {

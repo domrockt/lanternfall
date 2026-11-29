@@ -78,6 +78,32 @@ Umsetzung (K2-Commit, nur lights.ts):
    `LANTERN_RADIUS = 12` (konsistent zum Terrain-lanternTerm) und `LANTERN_HEIGHT = 1,7`;
    Falloff ist 0 am/über dem Radius („keine Konstante wenn Quelle fehlt" — Test K4).
 
+## K3 Material-Reaktion (materials.ts)
+
+`src/render3d/materials.ts` (K3-Commit) exportiert:
+
+- `LanternUniforms` + geteilte Uniform-Objekte (`uLanternPos`, `uLanternParams`
+  = x Gain / y Radius): von `LightsRig` referenz-geteilt befüllt — ein `update()`
+  erreicht alle gepatchten Materialien, 0 Allokationen im Frame.
+- `lanternReaction(dist, gain, radius)` — reine/testbare Falloff-Mathematik:
+  `lant = gain · max(0, 1 − d/radius)`, `brighten = 1 + lant` (Deckel 1 + gain,
+  **kein Fullbright**), `warm = min(1, lant·1,4)`.
+- `applyLanternReaction(mat, lu)` — patcht ein ShaderMaterial EINMALIG
+  (idempotent, Flag `mat.userData.lfLanternApplied`) mit einem Warm-Falloff-Term
+  um die Laterne. Voraussetzungen: eigenes `void main()`, `varying vec3 vWorld`,
+  KEIN eigener Laterne-Term (`uLantern` im Source → Terrain/Wasser/Billboards
+  überspringen sich selbst). Der Warm-Tint nutzt dieselben Konstanten wie
+  Terrain (worldfield.ts) und Billboards: kühle Nacht-Basis (0,85/0,95/1,1) →
+  warme Laterne (1,2/1,05/0,8) — Palette/Wetter-Pflicht unangetastet, nur im
+  Licht-Radius wirksam (Falloff → 0 am Radius, außerhalb EXAKT unverändert).
+
+Angewendet wird der Patch vom `LightsRig` (lights.ts, bestehender Mood-Traverse)
+auf die Welt-Materialien ohne eigene Laterne — im Ist-Stand das **Boden-Detail**
+(Grasbüschel/Kiesel/Laub/Schilf, details.ts — Datei selbst NICHT angefasst).
+Requisiten (MeshToonMaterial) reagieren über das kräftigere PointLight (K2);
+Terrain/Billboards haben eigene Laterne-Terme (bleiben unangetastet).
+Gain 0,5 flackerfolgend (±0,16) — hellste Reaktion +50 % auf dem Fleck.
+
 ## Zielkorridor (VOR der After-Messung festgelegt, bei K2-Commit)
 
 Übernommen/abgeleitet aus den verbindlichen Korridoren der Nachbar-Lanes
