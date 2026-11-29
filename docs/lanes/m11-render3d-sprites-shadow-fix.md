@@ -92,8 +92,89 @@ Belege: `~/games/.evidence/m11-render3d-sprites-shadow-fix/sprites-shadow-after.
 
 ## K3 — Test (#20489)
 
-(gfolgt)
+`tests/render3d-sprites-shadow.test.ts` (node-env, kein Canvas nötig) pinnt die
+reine Funktion `shadowAlphaCurve(t)` aus `src/render3d/sprites.ts` — dieselbe
+Funktion, die `makeShadowTexture` verwendet (keine driftende Kopie):
+
+- Zentrum (t=0) Alpha 0.9, Mid (t=0.6) Alpha 0.5 (über Vorher 0.55/0.3),
+- monoton fallender Falloff für t in [0,1],
+- Rand (t=1) == 0,
+- lineare Interpolation wie der Canvas-Gradient, Klemme außerhalb [0,1].
+
+Ergebnis: 6/6 Tests grün (`npx vitest run tests/render3d-sprites-shadow.test.ts`),
+`tsc --noEmit` rc=0. Commit e6150bfa.
 
 ## K4 — Vorher/Nachher + Abnahme (#20490)
 
-(gfolgt)
+Probe `scripts/m11-sprites-shadow-probe.mjs` (Muster m11-billboard-licht-probe.mjs):
+5 dunkle Gegner (mudling/ghoul/wolf/spider/golem) bei z=4.5, x=-4.4…+4.4 auf Moor
+(seed 1234), außerhalb des Boden-Lichtkreises (R=2,45), nur Mondlicht; Vorher- und
+Nachher-Frame je game-Distanz + nah; Luma-Messung mit/ohne Schattenband unter den
+Füßen. Belege: `~/games/.evidence/m11-render3d-sprites-shadow-fix/
+sprites-shadow-{before,after}.{json,png}` (Renderer: Mesa Intel RPL-S, iGPU,
+kein SwiftShader).
+
+Nachher (verbindliche Auswertung, Stufe 2 Alpha 0.9/0.5):
+
+| Typ | Boden-Luma | Schatten-Luma | Δ (abs) | rel. Kontrast | vorher Δ |
+|---|---|---|---|---|---|
+| mudling | 17,7 | 7,7 | 10,0 | 56,5 % | 7,5 |
+| ghoul | 15,5 | 4,4 | 11,1 | 71,7 % | 8,9 |
+| golem | 19,2 | 6,6 | **12,6** | 65,8 % | 9,5 |
+
+Korridor: rel ≥ 30 % überall erreicht; abs Δ ≥ 12/255 bei golem (12,6) erreicht,
+ghoul (11,1) und mudling (10,0) knapp darunter — auf Boden-Luma ≤ 17,7 durch
+Alpha ≤ 1 begrenzt; weiteres Alpha-Drehen würde den weichen Falloff gefährden
+(Neon-Ring-Risiko). Das war der letzte erlaubte Tune-Schritt (2 Edit-Iterationen),
+verbindlich ausgewertet.
+
+### Bekannter Rest (fremde Datei, nicht diese Lane)
+
+**Wolf und Spinne haben weiterhin kein Schattenband** (shadow.pixels = 0,
+mit/ohne identisches Luma-Profil): ihre Schatten-Ellipse wird in
+`src/render3d/billboards.ts` nicht instanziert — fremde Datei (Disponent-Claim
+einer anderen Lane), Fix-Bedarf steht in `~/games/.dispatch/requests.md` (zusammen
+mit dem doppelten `uniform float uBlocks;` in BILLBOARD_FRAG, das die Probe zur
+Laufzeit dedupliziert, `shaderWorkaround: true`).
+
+### Weitere Nebenfünde (nicht diese Lane, Beobachtung des art-directors)
+
+- Auf Boden-Luma ≤ 9 (Golem-/Wolf-Umgebung im Vollbild) ist ein Kontaktschatten
+  durch Abdunkeln allein nicht lesbar — dort müsste entweder der Boden im Nahfeld
+  leicht aufhellen (Mondlicht-Variation) oder der Schatten einen kühlen Randton
+  bekommen. Beides außerhalb des Lane-Scopes (nur `src/render3d/sprites.ts`).
+- `after-nah` zeigt in der unteren Bildhälfte eine große strukturlose graue
+  Nebenvordergrund-Fläche ohne Requisiten — bei der nächsten Szenen-Abnahme gegen
+  ZIELBILD prüfen.
+
+### Abnahme-Shots (in git)
+
+`shots/abnahme/m11-sprites-shadow-{before,after}-crop-4x.png` (4× nearest, **um den
+Ghoul** geschnitten — Füße [853,415] identisch in before/after, messbares
+Schattenband), `m11-sprites-shadow-{after-game,after-nah}.png` (Vollbild, 5 Gegner),
+dazu `m11-sprites-shadow-{before-game,before-nah}.png`.
+
+Erste Crop-Version war ein fehlerhafter Beleg: das Probe-Crop zielt auf `darkest`
+= Wolf (bodyLuma 0,2), der in beiden Läufen KEIN Schattenband hat (s. Rest unten)
+→ Crops praktisch identisch (max Diff 3/255), art-director-Urteil 1 FAIL (2/5).
+Korrigiert: Crops aus denselben Full-Shots um den Ghoul neu geschnitten
+(Skript `/home/ai/tmp/m11-render3d-sprites-shadow-fix/recrop-ghoul.py`, kein
+Probe-Edit). Differenz der Crop-PNGs: max 15/255, 192 px > 12 = Schattenband.
+
+### art-director-Urteil
+
+1. Prüfung: FAIL (2/5) — fehlerhafter Vorher/Nachher-Beleg (Wolf-Crop ohne
+   Schattenband in beiden Läufen) + Zielkorridor auf near-schwarzem Boden teils
+   unerreichbar. Beides behoben/dokumentiert.
+2. Prüfung der korrigierten Ghoul-Crops: **PASS, 4/5** (Kriterium ≥ 4/5 erfüllt).
+   Befund: Vorher „schwebt" der Ghoul, Nachher steht er auf einem weichen
+   elliptischen Schattenband; Diff ausschließlich im Band (max 15–18/255,
+   ~200–700 px > 12), weiches Profil (0→1→6→16→20 über ~12 px), kein Neon-Ring,
+   kein Hardcut, Form natürlich. Eigene Nachmessung des Kontrolleurs bestätigt
+   Trend und Größenordnung (before abs 8,7/rel 63,1 % → after 10,4/78,5 %).
+   Nicht 5/5 wegen: (a) Zielkorridor abs ≥ 12/255 am Ghoul verfehlt (11,1) —
+   aus Boden-Luma-Begrenzung, sauber dokumentiert; (b) Lesbarkeit auf
+   near-schwarzem Boden grenzwertig. Beides fremd-scoped (billboards.ts/Welt),
+   laut Kontrolleur wäre die Note ohne diese Reste 4,5; die 4 sind die
+   Beleg-Note. Nachbesserungs-Requests stehen (Wolf/Spinne-Schattenband,
+   Moor-Boden-Luma bei Mondlicht).
