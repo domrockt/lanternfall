@@ -129,6 +129,85 @@ export function waterRippleAt(wx: number, wz: number, t: number): number {
   return (r1 * 0.6 + r2 * 0.4) * WATER_RIPPLE_M + WATER_RIPPLE_LIFT_M;
 }
 
+// ---------- Mondpfad / Licht-Streak (Lane m11-render3d-water-mondpfad) --------
+
+/**
+ * Laterale Halbbreite des Pfads an der Kamera (m) — das Band wächst mit der
+ * Entfernung um MOON_PATH_WIDTH_PER_M je Meter (klassischer Mondpfad: ferner
+ * Streifen breiter als der nahe). Werte EINMAL festgelegt (Analyse-Regel 3).
+ */
+export const MOON_PATH_WIDTH_NEAR_M = 1.6;
+/** Breitenzuwachs pro Meter Entfernung (m/m). */
+export const MOON_PATH_WIDTH_PER_M = 0.06;
+/** Entfernungs-Dämpfung: exp(−dist/MOON_PATH_FADE_M) — sanft, kein Cliff. */
+export const MOON_PATH_FADE_M = 90;
+/** Grundstärke des Pfad-Trägers (Addition auf uGlintCol). */
+export const MOON_PATH_STRENGTH = 0.5;
+/** Pfad-Intensität, die bei Dawn (dawnK = 1) übrig bleibt (K3). */
+export const MOON_PATH_DAWN_KEEP = 0.35;
+
+/**
+ * Deterministische Glanzmitte: Spiegelung der Licht-Richtung an der Wasser-
+ * ebene (y = 0). Der Strahl von der Kamera zum gespiegelten Mond schneidet die
+ * Ebene bei cam + (camY / L.y) · L — reine Funktion, gleiche Eingaben ⇒
+ * bitgleich gleiche Mitte (Test-Pin K3).
+ */
+export function moonPathCenterXZ(
+  camX: number,
+  camY: number,
+  camZ: number,
+  lx: number,
+  ly: number,
+  lz: number,
+): { x: number; z: number } {
+  const s = camY / Math.max(ly, 0.05);
+  return { x: camX + s * lx, z: camZ + s * lz };
+}
+
+/**
+ * Pfad-Gewicht [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum Shader-Term:
+ * laterale Gauss-Ausklingung zur Spiegellinie (Kamera → Glanzmitte, Richtung =
+ * Licht-Azimut), Bandbreite wächst mit der Entfernung, längs zur Achse Gauß um
+ * die Glanzmitte, Dämpfung mit Entfernung (exp). Interaktionsfrei zum Schaum:
+ * liest KEINE Schaum-/Masken-Eingaben, die Schaum-Abschaltung passiert im
+ * Shader multiplikativ (Pfad × (1 − foam)).
+ */
+export function moonPathWeightAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  lx: number,
+  ly: number,
+  lz: number,
+): number {
+  const azLen = Math.hypot(lx, lz) || 1e-5;
+  const azx = lx / azLen;
+  const azz = lz / azLen;
+  const dx = wx - camX;
+  const dz = wz - camZ;
+  const pDist = Math.hypot(dx, dz) + 1e-4;
+  const pAlong = dx * azx + dz * azz;
+  const pLat = Math.abs(dx * azz - dz * azx);
+  const tC = (camY / Math.max(ly, 0.05)) * azLen;
+  const width = MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_PER_M * pDist;
+  const latK = Math.exp(-(pLat * pLat) / (width * width));
+  const sig = Math.max(tC * 0.45, 2.0);
+  const alongK = Math.exp(-((pAlong - tC) * (pAlong - tC)) / (sig * sig));
+  const distFade = Math.exp(-pDist / MOON_PATH_FADE_M);
+  return clamp01(latK * alongK * distFade);
+}
+
+/**
+ * Pfad-Intensität aus der Tageszeit-Rampe (K3): Nacht (dawnK = 0) bitgleich 1,
+ * Dawn (dawnK = 1) auf MOON_PATH_DAWN_KEEP abgeschwächt — der warme Dawn-Wash
+ * überstrahlt den kühlen Mondpfad, er bleibt schwach lesbar.
+ */
+export function moonPathIntensityAt(dawnK: number): number {
+  return 1 + (MOON_PATH_DAWN_KEEP - 1) * dawnK;
+}
+
 /**
  * Backt die Wasser-Maske in eine RGBA-Byte-Textur (1 Zelle = 1 px):
  *  R = waterBlend (Ufer-Band, geglättet), G = Tiefenfaktor (nur Wasser),
@@ -404,6 +483,7 @@ uniform vec3 uDeepCol;
 uniform vec3 uFoamCol;
 uniform vec3 uGlintCol;
 uniform vec3 uLightDir;
+uniform float uPathIntensity;
 uniform vec3 uLanternPos;
 uniform float uTime;
 float cellHash(vec2 cell) {
@@ -449,10 +529,28 @@ void main() {
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
-  // Mond-Glanzstreifen (K3): ECHTER Mondpfad — Glanz nur entlang der Kamera→Mond-
-  // Achse (horizontaler Azimut-Align) plus schmale Spec-Sparkles der Wellen-Normale.
-  // (Lehrbuch Probe-Runde 4: purer Half-Vektor-Spec washet bei hochstehendem Mond
-  // den ganzen See hell — der Pfad muss an der Azimut-Achse liegen.)
+  // Mondpfad/Licht-Streak (Lane m11-render3d-water-mondpfad, K2): Glanzmitte =
+  // Spiegelung der Licht-Richtung an der Wasserebene. Die Pfad-Achse läuft von
+  // der Kamera in Licht-Azimut; die Mitte liegt bei tC = camY·|L.xz|/L.y
+  // (deterministisch, JS-Spiegel moonPathCenterXZ/moonPathWeightAt). Sanfte
+  // laterale Gauss-Ausklingung (Band wächst mit der Entfernung), Gauß längs zur
+  // Achse um die Glanzmitte, Dämpfung mit Entfernung (exp). Interaktionsfrei
+  // zum Schaum: der Schaum-Term oben bleibt unangetastet, der Pfad addiert nur
+  // und wird multiplikativ mit (1 − foam) abgeschaltet.
+  vec2 azn = normalize(vec2(uLightDir.x, uLightDir.z) + vec2(1e-5));
+  vec2 toFrag = vWorld.xz - uCamPos.xz;
+  float pDist = length(toFrag) + 1e-4;
+  float pAlong = dot(toFrag, azn);
+  float pLat = abs(toFrag.x * azn.y - toFrag.y * azn.x);
+  float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
+  float width = ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_PER_M.toFixed(4)} * pDist;
+  float latK = exp(-(pLat * pLat) / (width * width));
+  float sig = max(tC * 0.45, 2.0);
+  float alongK = exp(-((pAlong - tC) * (pAlong - tC)) / (sig * sig));
+  float distFade = exp(-pDist / ${MOON_PATH_FADE_M.toFixed(1)});
+  float path = latK * alongK * distFade * uPathIntensity;
+  // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
+  // alte enge Azimut-Fenster — Funkeln nur innerhalb der Glanzspur.
   vec3 nrm = normalize(vec3(
     sin(vWorld.x * 0.9 + uTime * 0.7) * 0.08,
     1.0,
@@ -461,12 +559,9 @@ void main() {
   vec3 h = normalize(normalize(uLightDir) + vdir);
   float spec = dot(nrm, h);
   float spark = spec > 0.97 ? 0.45 : (spec > 0.945 ? 0.22 : 0.0);
-  vec2 toFrag = vWorld.xz - uCamPos.xz;
-  vec2 moonAz = normalize(vec2(uLightDir.x, uLightDir.z) + vec2(1e-5));
-  float along = dot(normalize(toFrag + vec2(1e-5)), moonAz);
-  float path = smoothstep(0.99, 0.999, along); // SCHMAL: ~3–8° um die Mond-Achse
-  col += uGlintCol * spark * path * smoothstep(0.15, 0.5, depth) * (1.0 - clamp(foamQ, 0.0, 1.0));
-  col += uGlintCol * 0.05 * path * smoothstep(0.5, 0.9, depth); // Grund-Schimmer im Pfad
+  float foamFree = 1.0 - clamp(foamQ, 0.0, 1.0);
+  col += uGlintCol * path * ${MOON_PATH_STRENGTH.toFixed(2)} * (0.8 + 0.2 * band) * foamFree;
+  col += uGlintCol * spark * path * 2.2 * foamFree;
 
   // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher;
   // warmer Lichtfleck auf der Wasserfläche, bewusst zurückhaltend (kein
@@ -524,6 +619,8 @@ export class WaterSurface {
   /** Licht-Uniforms (K3): Werte kommen vom Verbraucher (LightsRig nur gelesen). */
   readonly uLightDir: { value: THREE.Vector3 };
   readonly uLanternPos: { value: THREE.Vector3 };
+  /** Pfad-Intensität (Tageszeit-Kopplung, K3) — Default 1 = Nacht-voll. */
+  readonly uPathIntensity = { value: 1 };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
@@ -551,6 +648,7 @@ export class WaterSurface {
         uFoamCol: { value: palVec(WATER_LOOK_COLORS.foam) },
         uGlintCol: { value: palVec(WATER_LOOK_COLORS.glint) },
         uLightDir: this.uLightDir,
+        uPathIntensity: this.uPathIntensity,
         uLanternPos: this.uLanternPos,
       },
     });

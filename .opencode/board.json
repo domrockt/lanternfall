@@ -30180,9 +30180,20 @@
       "id": 19059
     },
     {
-      "column": "backlog",
+      "column": "review",
       "assignee": "m11-render3d-water-mondpfad",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "backlog → doing: K2 Streak-Term gestartet"
+        },
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "doing → review: Streak-Term (Glanzmitte=Spiegelung, laterale Gauss-Band, exp-Entfernungs-Daempfung, (1-foam)-Kopplung) + JS-Spiegel; tsc sauber, water-look 9/9 gruen"
+        }
+      ],
       "created": "2026-11-29T00:00:00Z",
       "updated": "2026-11-29T00:00:00Z",
       "title": "m11-render3d-water-mondpfad K2: Streak-Term (Glanzmitte + Entfernungs-Daempfung)",
@@ -30190,9 +30201,15 @@
       "id": 19060
     },
     {
-      "column": "backlog",
+      "column": "doing",
       "assignee": "m11-render3d-water-mondpfad",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "backlog → doing: K3 Tageszeit-Kopplung + Test-Pins gestartet"
+        }
+      ],
       "created": "2026-11-29T00:00:00Z",
       "updated": "2026-11-29T00:00:00Z",
       "title": "m11-render3d-water-mondpfad K3: Tageszeit-Kopplung + Test-Pins",

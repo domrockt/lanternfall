@@ -77,7 +77,7 @@ const PAGE = `<!doctype html>
 import * as THREE from "three";
 import { TerrainRing, terrainHeight, WORLD_SEED } from "/src/render3d/terrain.ts";
 import { LightsRig } from "/src/render3d/lights.ts";
-import { moonDirOf } from "/src/render3d/water.ts";
+import { moonDirOf, moonPathCenterXZ } from "/src/render3d/water.ts";
 import { CELL_WATER } from "/src/worldgen/terrain.ts";
 
 const canvas = document.createElement("canvas");
@@ -157,9 +157,9 @@ const png2 = frameAt(${T});
 // Streak-Term implementiert ist, liest die JS-Spiegel-Funktion die Mitte).
 const L = water.uLightDir.value;
 let pathCenter = null;
-if (window.__moonPathCenterXZ) {
-  pathCenter = window.__moonPathCenterXZ(
-    camera.position.x, camera.position.y, camera.position.z, L.x, L.y, L.z);
+{
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  pathCenter = moonPathCenterXZ(cx, cy, cz, L.x, L.y, L.z);
 }
 
 window.__probe = {
