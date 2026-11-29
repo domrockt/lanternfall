@@ -316,6 +316,36 @@ function recipeOf(raw: string): AtlasClassInput {
 }
 
 /**
+ * K1 (Lane m11-render3d-zielgroesse-klassen): erwartete Welthöhe je Klassen-Id
+ * — SSOT aus SHEET_CLASSES + Rezept-heightM (REAL_CLASSES). Der Klassen-
+ * Mapping-Bug: vor dem Sheet-Bind (und im Mock-Fallback) lief die Höhe über
+ * die hartkodierte Typ-Tabelle MOCK_HEIGHT[type] (0.75/1.1/1.7 bzw. 1 für
+ * Typ ≥ 3) statt über die heightM DER KLASSE — alle 16 Humanoid-Klassen
+ * renderten pre-bind mit 1,0 m (Beleg before.json preBindMappingFails).
+ * Fix: Klasse → erwartete Bildhöhe aus heightM (billboardClassHeightM).
+ */
+export const HEIGHT_BY_CLASS: ReadonlyMap<string, number> = new Map([
+  ...SHEET_CLASSES.map((s) => [s.classId, s.heightM] as const),
+  ...REAL_CLASSES.map((c) => [c.classId, c.heightM ?? c.recipe?.heightM ?? 1] as const),
+]);
+
+/**
+ * Rein (Test K4): erwartete Billboard-Welthöhe für Sim-Typ `type` — die
+ * heightM der Klasse (HEIGHT_BY_CLASS), nicht die hartkodierte Mock-Tabelle.
+ * Nur wenn die Klasse unbekannt ist (null), fällt sie auf `fallbackH` zurück.
+ */
+export function billboardClassHeightM(
+  type: number,
+  fallbackH: number,
+  typeClassIds: (string | null)[] = TYPE_CLASS_IDS,
+  heights: ReadonlyMap<string, number> = HEIGHT_BY_CLASS,
+): number {
+  const cls = typeClassIds[type];
+  const h = cls ? heights.get(cls) : undefined;
+  return h ?? fallbackH;
+}
+
+/**
  * Kombinierten Atlas bauen; schlägt der Bake fehl (z. B. kein WebGL2 im
  * Kontext), fällt ALLES auf den Mock-Atlas zurück — Status-Flag `baked:false`,
  * kein Crash (Vertrag K2).
@@ -329,7 +359,9 @@ function buildAtlasOrMock(classes: AtlasClassInput[]): BillboardAtlas {
       texture: makeEnemyAtlas(),
       status: { real: [], fallback: TYPE_CLASS_IDS.map((_, t) => `type${t}`), blocks: 1, baked: false },
       blockForType: (type) => Math.min(type, 3),
-      worldHeightForType: (type) => MOCK_TYPE_HEIGHT[type] ?? 1,
+      // K1 (zielgroesse-klassen): Höhe aus der Klassen-heightM, nicht aus der
+      // hartkodierten Typ-Tabelle (Klassen-Mapping-Bug).
+      worldHeightForType: (type) => billboardClassHeightM(type, MOCK_TYPE_HEIGHT[type] ?? 1),
       isRealType: () => false,
     };
   }
@@ -693,7 +725,15 @@ export class BillboardLayer {
     const bufferH = this.lastBufferH;
     for (let i = 0; i < n; i++) {
       const type = sim.type[i];
-      let h = this.atlas.worldHeightForType(type);
+      // K1 (zielgroesse-klassen): Klasse → erwartete Bildhöhe aus heightM.
+      // Vor dem Sheet-Bind (oder bei Fallback) liefert der Atlas die hart-
+      // kodierte Mock-Tabelle — für bekannte Klassen gilt stattdessen deren
+      // heightM (SSOT HEIGHT_BY_CLASS), damit Größe nie von der Klasse
+      // abweicht (Direktmessung/Kontaktbogen zeigen dieselbe Größe).
+      const hAtlas = this.atlas.worldHeightForType(type);
+      let h = this.atlas.isRealType(type)
+        ? hAtlas
+        : billboardClassHeightM(type, hAtlas);
       const gy = heightNearest(sim.x[i], sim.z[i]);
       // Schweben nur für Mock-Fallback-Typ 1 (Irrlicht); echte Klassen haben
       // ihre Schwebe-Höhe in den gebackenen Frames.

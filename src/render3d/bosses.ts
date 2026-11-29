@@ -69,12 +69,17 @@ export const FORGE_FRAMES = 8;
  *  Beleg ~/games/.evidence/m11-render3d-boss-hoehen/ist.json). Mesh-Scale
  *  (Z. ~1083) und Kontaktschatten (0,55 × heightM, Z. ~1088) folgen
  *  automatisch; Schatten bleibt mit 55 % innerhalb der quadraten
- *  Billboard-Breite (PlaneGeometry 1×1, Breite = heightM). */
+ *  Billboard-Breite (PlaneGeometry 1×1, Breite = heightM).
+ *  K2 (Lane m11-render3d-zielgroesse-klassen, Karte #20776, Merge-Freigabe
+ *  Lead 2026-11-29T14:46Z): moor_queen 2,5 m — Band-Regel Dom/Wünsche
+ *  12:15Z (Bosse 2,4–3,0 m, ≥ 15 % Bildhöhe @ dist 25; nach K2 gemessen
+ *  15,69 %, Beleg after-k2.json), Referenz bell_golem. Kamera-Distanz
+ *  unverändert; Wächter in tests/render3d-kamera-zielbild.test.ts gepinnt. */
 export const WORLD_HEIGHT_M = {
   bone_lord: 3,
   pale_shepherd: 2.9,
   hollow_king: 3,
-  moor_queen: 2.6,
+  moor_queen: 2.5,
   bell_golem: 2.7,
   coven: 2.8,
 } as const;
