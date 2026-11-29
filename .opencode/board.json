@@ -23483,10 +23483,15 @@
           "at": "2026-11-29T07:07:15Z",
           "by": "build",
           "text": "[Supervisor bestätigt] 4 Retouch-Punkte (Wange/Stiefel/Handrücken/Side-Auge) abgearbeitet, Probe rc=0, Deliverable committed cd5e8698. Keine weitere Selbst-Iteration — art-director-Abnahme (K3) läuft. Danach K4 + .lane-done."
+        },
+        {
+          "at": "2026-11-29T07:10:00Z",
+          "by": "build",
+          "text": "K3 Runde 1: FAIL 3/5 (3a/3c PASS; 3b-Reste, 2b Side-Auge @56px, Regression Front-Mund/Braue). Nach-Iteration (letzte erlaubte) an asset-smith übergeben mit exakten Koordinaten + 56px-Sampling-Verifikation."
         }
       ],
       "created": "2026-11-29T00:08:56Z",
-      "updated": "2026-11-29T07:07:15Z"
+      "updated": "2026-11-29T07:10:00Z"
     },
     {
       "id": 15977,

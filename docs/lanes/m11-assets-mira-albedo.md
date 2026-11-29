@@ -72,7 +72,29 @@ Belege Vorher/Nachher: `~/games/.evidence/m11-assets-mira-albedo/before-*.png` /
 
 ## K3 — art-director-Abnahme
 
-(Platzhalter.)
+**Runde 1: FAIL — Note 3/5** (art-director, 2026-11-29; Prüfmaterial inkl. Zooms in
+`~/games/.evidence/m11-assets-mira-albedo/k3check/`).
+
+| Kriterium | Urteil | Befund |
+|---|---|---|
+| 3a Wangenfleck diag | **PASS** | Salmon im Gesicht 88 → ~3 px/Frame |
+| 3b Stiefel front + letzte Reihe | **FAIL (teilw.)** | Row 0 117→5 px, aber Reste: row 7 f0 ~98 px (Zehen-Cluster), row 6 f0 63 px, row 1 46 px (Schienbein, gar nicht angefasst) |
+| 3c Hand-Kontamination Side | **PASS** | braune Streifen weg, Hautpartie sauber |
+| 2b Side-Auge @56 px | **FAIL** | 4×5-px-Auge stirbt im 56-px-Downsample (f≈4,964) — „kann das Kriterium rechnerisch nie erfüllen" |
+| 1/2a/3d/4 unverändert | **PASS** | rows 3–5 Diff 0–5 px, Konturen/Palette/Stipple intakt |
+| Keine neuen Defekte | **FAIL** | **Regression:** Front-Mundlinie + Brauen-Akzent (original Salmon-Farbe) wurden mit-geinpaintet |
+
+Lehren aus Runde 1: Salmon (255,138,107) ist im Sheet zugleich legitime Haar-/Umhang-/Schnallen-
+Highlight-Farbe → lagebasierte Ersetzung ist Pflicht; Gesichts-Akzente (Mund/Braue) wurden in
+dieser Farbe gezeichnet und müssen in der Lippen-Familie (122,31,46) statt Salmon zurückkommen.
+Side-Auge: für das 56-px-Zielfenster entwerfen (Verifikation gegen die exakte Probe-Sampling-Logik),
+nicht nur auf Sheet-Ebene zeichnen.
+
+**Nach-Iteration (Runde 2, letzte erlaubte):** läuft — Fix 1 Mund/Braue (Lippen-Familie, Formvorlage
+v5-Basis), Fix 2 Stiefel-Reste (art-director-Koordinaten rows 0/1/6/7), Fix 3 Side-Auge mit
+56-px-Sampling-Verifikation. Ergebnis + ggf. Runde-2-Urteil folgen unten.
+
+(Runde 2: Platzhalter.)
 
 ## K4 — Fazit
 
