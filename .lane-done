@@ -1,0 +1,23 @@
+# Lane m11-render3d-nah-fog — ABGESCHLOSSEN (2026-11-29)
+
+Befund (Argus 06:34Z „Nahbereich wirkt tags — Nacht-Fog erst auf Distanz") behoben:
+Nah-Nacht-Fog-Band in src/render3d/worldfield.ts (Terrain + Wasser): nearFogBand
+(Smoothstep-Band 0/10/40 m, Peak-Dichte 0,38) × uNightFog = PAL 4 nightSlate.
+Nur Farb-Ton/Dichte — kein Helligkeits-/Exposure-Hebel; Distanz-Kurve dist/200
+byte-identisch, Band ab 40 m exakt 0 → Fern-Pfad (overview > 100 m) unangetastet.
+
+Karten: #18232 Befund-Schnitt + scene-abnahme-Check (einmalig, aktiv, kein Doppelbau)
+→ #18233 Kurve → #18234 Probe+Tests → #18235 art-director-Abnahme. Alle done.
+
+Messwerte (scripts/m11-render3d-nahfog-probe.mjs, 640×360, iGPU RPL-S, 0 JS-Fehler,
+Belege ~/games/.evidence/m11-render3d-nah-fog/):
+- game: 68,44 → 57,78 lumaMean (−15,6 %, nicht heller PASS)
+- fern: 43,76 → 43,76 (exakt unverändert PASS)
+- nah: 74,62 → 61,60; Near-White 0,06 % (≤ 4,16 PASS)
+- tests/render3d-nah-fog.test.ts 7/7 grün, tsc grün
+
+Abnahme: art-director PASS „nachtlich" 4/5 am shots/abnahme/m11-render3d-nah-fog-game-2x.png
+(kein Tag-Grün, Silhouetten lesbar, keine Band-Kante sichtbar).
+Offener nicht-blockierender Bedarf (in docs/lanes/m11-render3d-nah-fog.md): Midfield-
+Grünstich 10–20 m später/stärker Richtung nightSlate (Ton/Dichte); sim-parity-Guard ist
+Fremd-Flaky (bekannt, main grün).

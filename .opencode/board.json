@@ -27942,17 +27942,22 @@
       "id": 18235,
       "title": "m11-render3d-nah-fog K4: art-director-Shots game/fern",
       "description": "Abnahme-Shots game/fern (shots/abnahme/m11-render3d-nah-fog-*) + art-director-Urteil: 'nachtlich' >= 4/5 am game-Nah-Shot. Relativ-Korridore per Probe-JSON belegt. Ergebnis in Lane-Doku, Karte review mit Belegen.",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-render3d-nah-fog",
       "notes": [
         {
           "at": "2026-11-29T07:02:02Z",
           "by": "build",
           "text": "todo → doing: K4 startet: Abnahme-Shots game/fern + art-director-Urteil"
+        },
+        {
+          "at": "2026-11-29T07:06:11Z",
+          "by": "build",
+          "text": "doing → done: K4: art-director PASS 'nachtlich' 4/5 (Tor >= 4 erfuellt), Shots in shots/abnahme/m11-render3d-nah-fog-{game,fern}-2x.png, Nachbesserungs-Bedarf (Midfield-Gruenstich) dokumentiert. Lane #18232-#18235 vollstaendig, .lane-done folgt im Abschluss-Commit"
         }
       ],
       "created": "2026-11-29T06:51:13Z",
-      "updated": "2026-11-29T07:02:02Z"
+      "updated": "2026-11-29T07:06:11Z"
     }
   ]
 }
