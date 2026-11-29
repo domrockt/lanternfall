@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22204,
+  "next": 22269,
   "cards": [
     {
       "id": 1,
@@ -37285,6 +37285,48 @@
       ],
       "created": "2026-11-29T18:26:04Z",
       "updated": "2026-11-29T18:26:12Z"
+    },
+    {
+      "id": 22265,
+      "title": "m11-render3d-post-dim-glow K1 — Vorher belegen (Probe Kern-Chroma + Grauachse)",
+      "description": "Probe scripts/m11-render3d-post-dim-glow-probe.mjs misst auf aktuellem main die KERN-Farbe (hellste 25 % Diff) + Grauachse-Abstand (Chroma) für frost/eternal_winter/soul_beacon + Kontrollen ember/lantern/phoenix. iGPU (Renderer-String), 0 JS-Fehler, Frame-Zeit p95. JSON nach ~/games/.evidence/m11-render3d-post-dim-glow/. Abnahme: JSON committed, Renderer gültig, Befund in Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T19:03:16Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe angelegt nach Muster m11-glow-tonung-probe (gefrorene Szene), Kern-Chroma + Grauachse-Abstand, 3 schwach + 3 stark (lantern zusätzlich)."
+        }
+      ],
+      "created": "2026-11-29T19:03:09Z",
+      "updated": "2026-11-29T19:03:16Z"
+    },
+    {
+      "id": 22266,
+      "title": "m11-render3d-post-dim-glow K2 — Fix post.ts: dim-additive Chroma-Kompression",
+      "description": "In src/render3d/post.ts die Komprimierung dim-additiver Beiträge zur Neutralton-Achse beheben (an Luminanz gekoppelt / Chroma-Floor). frost kühl-blau, soul_beacon kalt-türkis, eternal_winter eisig lesbar. Kein Helligkeits-/Grade-Hebel an der Szene, Near-White ≤ 4,16 %, lumaMean-Band Nacht unverändert, starke Glows (ember/lantern/phoenix) ≤ ±0,02. Abnahme: npx tsc grün, gepinnte Unit-Logik, gemessene Nachher-Probe zeigt Tore.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T19:03:09Z",
+      "updated": "2026-11-29T19:03:09Z"
+    },
+    {
+      "id": 22267,
+      "title": "m11-render3d-post-dim-glow K3 — Nachher-Probe + gepinnter Test",
+      "description": "Nachher-Probe: je schwachem Glow Kern-Chroma über Pin-Schwelle und Kern-RGB im Plan-Band; starke Glows innerhalb ±0,02. Test tests/render3d-post-dim-glow.test.ts (Vorher-Fixture + Band-Check), ganze Suite grün. Ein Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T19:03:09Z",
+      "updated": "2026-11-29T19:03:09Z"
+    },
+    {
+      "id": 22268,
+      "title": "m11-render3d-post-dim-glow K4 — Abnahme Kontaktbogen + art-director",
+      "description": "Kontaktbogen vor/nach + ZIELBILD (Wissen/zielbild/ZIELBILD.png) in shots/abnahme/, art-director bewertet Element-Identität (frost = Eis ohne Beschriftung), Ziel Note ≥ 4. FAIL → nachbessern, max 2 Anläufe.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T19:03:09Z",
+      "updated": "2026-11-29T19:03:09Z"
     }
   ]
 }
