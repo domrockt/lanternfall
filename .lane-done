@@ -1,0 +1,14 @@
+Lane m11-loading-warmup-repoint — abgeschlossen (Doku-only, 2026-11-29)
+
+Bedarf aus requests.md: Guard-String in tests/loading-warmup.test.ts gegen gemergten
+m11-loading-progress-real-Stand repointen.
+
+Befund: Repoint bereits über Merge gelandet — Commit ea8cf81c (K3 #16168) änderte den Guard
+exakt wie gefordert: "buildWarmupTasks(this)" -> "buildWarmupTasks(this," + createProgressTracker.
+Verdrahtung 1-Task-pro-Frame unverändert (Loading.ts:135/140, warmup.ts:305 onProgress optional).
+
+Ergebnis: K1 = Repoint nötig? NEIN; K2 entfällt (keine Code-Änderung, keine src-Änderung).
+K3: tsc rc=0; tests/loading-warmup.test.ts 10/10 passed; volle Suite 2981/2982 (1 Flaky im
+sim-parity Browser-Harness, Retry 1/1 passed, nicht lane-relevant).
+Belege: ~/games/.evidence/m11-loading-warmup-repoint/ (vitest-loading-warmup.json, k1-befund.json).
+Doku: docs/lanes/m11-loading-warmup-repoint.md. Board: #16555.

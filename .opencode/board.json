@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16435,
+  "next": 16556,
   "cards": [
     {
       "id": 1,
@@ -24954,6 +24954,16 @@
       ],
       "created": "2026-11-29T00:45:31Z",
       "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16555,
+      "title": "m11-loading-warmup-repoint K1-K3: Guard-String gegen gemergten m11-loading-progress-real-Stand prüfen",
+      "description": "K1: Prüfen, ob Guard in tests/loading-warmup.test.ts zum gemergten Stand passt (buildWarmupTasks(this, [onProgress-Callback]), 1-Task-pro-Frame unverändert). K2: Falls nötig minimal repointen. K3: Suite+tsc grün, Beleg nach ~/games/.evidence/m11-loading-warmup-repoint/, Lane-Doku, .lane-done. Abnahme: Befund mit Diff-Zitat, Beleg-Pfad.",
+      "column": "doing",
+      "assignee": "@lead",
+      "notes": [],
+      "created": "2026-11-29T02:01:11Z",
+      "updated": "2026-11-29T02:01:11Z"
     }
   ]
 }
