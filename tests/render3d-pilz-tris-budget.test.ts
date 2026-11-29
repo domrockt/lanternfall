@@ -162,6 +162,39 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
     }
   });
 
+  it("Diagonal-Chunks: kein Kontingent, aber Singleton-Reservierung verdrängt dort faire Pilz-Slots (gepinnt, Review #22209)", () => {
+    const candidates = fieldCandidates();
+    const withPriority = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+    const without = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK, {
+      priorityTypes: {},
+    });
+    // Diagonal-Chunk = Chunk-Mitte > Nahband-Radius zum Default-Anker (48/48):
+    // dort greift KEIN Kontingent (keine Prioritäts-Slots).
+    const isDiagonal = (key: string) => {
+      const [cx, cy] = key.split(",").map((v) => (Number(v) + 0.5) * CHUNK_M);
+      return (cx - 48) ** 2 + (cy - 48) ** 2 > PROP_GLB_PRIORITY_NAHBAND_RADIUS_M ** 2;
+    };
+    const diagPilzCounts = (chosen: typeof withPriority.chosen) => {
+      const counts = new Map<string, number>();
+      for (const c of chosen) {
+        if (c.typeId !== "moor_mushroom") continue;
+        const key = chunkKeyOf(c);
+        if (isDiagonal(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return JSON.stringify([...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])));
+    };
+    // GEPINNT (Ist-Verhalten, deterministic): ohne Priorität gewinnt Pilz in
+    // den Diagonal-Chunks 0,0 und 2,2 je einen fairen Slot; MIT aktivem
+    // Kontingent läuft zuerst die Singleton-Reservierung (nur dann aktiv),
+    // deren Reservierung im Diagonal-Chunk 2,2 das Chunk-Budget VOR dem
+    // fairen Pilz-Slot bindet. Das ist der dokumentierte Preis der
+    // Strukturfairness (K2/K5) — kein Kontingent im Diagonal-Chunk, aber
+    // auch nicht bitgleich. Verändert sich diese Verteilung, ist das ein
+    // bewusster Verhaltenswechsel und muss in der Lane-Doku begründet werden.
+    expect(diagPilzCounts(withPriority.chosen)).toBe(JSON.stringify([["0,0", 1]]));
+    expect(diagPilzCounts(without.chosen)).toBe(JSON.stringify([["0,0", 1], ["2,2", 1]]));
+  });
+
   it("Tris-Gesamt je Chunk ≤ 5000 (hartes Chunk-Budget bleibt)", () => {
     const { chosen } = selectInstancesWithinBudget(fieldCandidates(), PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
     const tris = new Map<string, number>();
@@ -172,7 +205,7 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
     }
   });
 
-  it("Nicht-Pilz-Auswahl bitgleich zum Vorher-Stand (Golden-Regression)", () => {
+  it("Nicht-Pilz-Auswahl bitgleich zum Vorher-Stand (Golden-Regression; Positionen gerundet 1e-3)", () => {
     const candidates = fieldCandidates().filter((c) => c.typeId !== "moor_mushroom");
     const result = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
     expect(result.skipped).toBe(GOLDEN_NONPILZ_VORHER.skipped);

@@ -150,8 +150,11 @@ export const PROP_GLB_PRIORITY_CORE_EXTRA_RADIUS_M = 16;
  * Typen (ruin_well/-stairs/-fallen_arch nur in Chunk (0,2), ruin_statue nur
  * in (2,0)) sonst hinten überholt werden. Ohne Prioritätstypen im
  * Kandidatensatz inaktiv (bitgleich, siehe selectInstancesWithinBudget).
+ *
+ * Die Reservierung ist fester Bestandteil der Kontingent-Phase (kein
+ * Schalter — Review-Nachschärfung #22209: der frühere Dead-Flag
+ * PROP_GLB_PRIORITY_SINGLETON_RESERVE wurde entfernt, ohne Verhalten).
  */
-export const PROP_GLB_PRIORITY_SINGLETON_RESERVE = true;
 
 /** Prioritätstypen mit Basis-Dreiecks-Kontingent je Chunk (typeId → Tris). */
 export const PROP_GLB_PRIORITY_TYPES: Record<string, number> = {
@@ -310,7 +313,8 @@ export function selectInstancesWithinBudget(
       // Typen, deren sämtliche Kandidaten in DIESEM Chunk liegen, erhalten
       // zuerst ihren nächsten Kandidaten — struktureller Schutz der Zusage
       // „jeder gebundene Typ ≥ 1“ gegen die wins-Verschiebung durch das
-      // Kontingent (siehe PROP_GLB_PRIORITY_SINGLETON_RESERVE).
+      // Kontingent (Doku: Singleton-Reservierung oben bei
+      // PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK).
       for (const [typeId, q] of [...queues.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
         if (!singletonTypeIds.has(typeId)) continue;
         const c = q[0];

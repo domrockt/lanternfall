@@ -47,9 +47,9 @@ Kandidaten, davon **140 Pilz in 9/9 Chunks**, je Chunk 5–24):
 | **3 000 (2 Slots)** | **18** | **9** | 4 500 |
 | 4 500 (3 Slots) | 27 | 0 | 4 500 |
 
-**Wahl: 3 000 Tris (= 2 Pilz-Slots je Chunk).** Begründung: kleinstes
-Kontingent, das das Lane-Ziel „Pilz ≥ 12 feldweit“ erreicht (1 500 → 9 < 12);
-das Chunk-Gesamtbudget 5 000 bleibt hart. Bekannter Preis: die Nicht-Pilz-
+**Wahl (Sweep): 3 000 Tris (= 2 Pilz-Slots je Chunk)** — *später revidiert,
+siehe K2: die gepinnten Ruinen-Zusagen erlauben nur 1 500 Nahband +
+1 500 Kernband-Bonus; die 3 000-gleichmäßig-Variante verletzt die Pins.* Bekannter Preis: die Nicht-Pilz-
 Instanzen sinken feldweit 27 → 9 (je Chunk 1 statt 3) — die faire
 Rundenwahl-Logik der Nicht-Pilz-Typen ist unverändert, sie konkurrieren nur
 um weniger Restbudget. Der Gegenhebel (billigere Pilz-GLB-Geometrie) bleibt
@@ -66,8 +66,11 @@ und altes Verhalten bleiben kompatibel:
   (Leuchtpilz) belegt sein Kontingent ZUERST, nächstgelegene Kandidaten zuerst
   (Queue = bestehende Distanzsortierung zur Chunk-Mitte ⇒ „nahband“).
   Staffelung: Nahband (Chunk-Mitte ≤ 40 m zum Anker) 1 Slot (1 500 Tris),
-  Kernband (Chunk mit dem Anker, ≤ 16 m) +1 Bonus-Slot; **Diagonal-Chunks ohne
-  Nahband bleiben komplett im unveränderten Fairness-Pfad.**
+  Kernband (Chunk mit dem Anker, ≤ 16 m) +1 Bonus-Slot; **Diagonal-Chunks
+  ohne Nahband bekommen kein Kontingent** — sie bleiben im Fairness-Pfad,
+  ABER die nur mit aktivem Kontingent laufende Singleton-Reservierung kann
+  dort faire Pilz-Slots verdrängen (Chunk 2,2: Pilz 1 → 0; in K5 als
+  Ist-Verhalten gepinnt — dokumentierter Preis der Strukturfairness).
 - **Singleton-Reservierung:** ist das Kontingent aktiv (Prioritätstyp im
   Kandidatensatz), erhält jeder Typ, dessen sämtliche Kandidaten in genau
   einem Chunk liegen, dort zuerst seinen nächsten Kandidaten — struktureller
@@ -105,7 +108,7 @@ würde bei gleichem Budget 2× die Instanzen erlauben und das Zielband ≥ 12
 
 ## K3 — Unit-Test (#22207)
 
-`tests/render3d-pilz-tris-budget.test.ts` (7 Tests):
+`tests/render3d-pilz-tris-budget.test.ts` (8 Tests, Suite nach K5: 4 191):
 1. Kontingent-Konstanten gepinnt (Basis 1500, Bonus 1500, Radien 40/16 m).
 2. Pilz ≥ 7 feldweit (maximaler unter den Pins erreichbarer Stand, vorher 4;
    Zielband-Lücke ehrlich kommentiert).
@@ -162,6 +165,25 @@ Shot-Erzeugung verschoben; Schlusslauf belegt errors 0 / preExisting 2.
 (5 000) und bitgleicher Nicht-Pilz-Auswahl für pilzfreie Inputs; das Kontingent
 (1 500 Nahband + 1 500 Kernband-Bonus) ist das Maximum unter den gepinnten
 Zusagen der Vorgänger-Lanen. Zielband ≥ 12 braucht Hebel (a).
+
+## K5 — Review-Nachschärfungen (#22209)
+
+Reviewer-PASS (Lane-Review) mit 3 sollte/2 nit — alle umgesetzt:
+
+1. **Diagonal-Chunk-Verhalten gepinnt** (neuer Test 9): der erste Versuch
+   („Diagonal-Pilz bitgleich zum Lauf ohne Priorität“) FLOPpte und deckte
+   einen echten Befund auf — die nur mit aktivem Kontingent laufende
+   Singleton-Reservierung verdrängt im Diagonal-Chunk 2,2 den fair
+   gewonnenen Pilz-Slot (1 → 0). K2-Claim korrigiert; das Ist-Verhalten ist
+   jetzt in Test 9 gepinnt (mit Begründung), eine Änderung daran erzwingt
+   eine dokumentierte Verhaltensentscheidung.
+2. **Dead-Flag entfernt:** `PROP_GLB_PRIORITY_SINGLETON_RESERVE` wurde nie
+   gelesen; die Singleton-Reservierung ist fester Teil der Kontingent-Phase.
+   Doku-Block bleibt (ohne Export), Verweis in Phase A korrigiert.
+3. **Doku-Drift bereinigt:** Sweep-„Wahl 3 000“ als später revidiert
+   markiert (implementiert: 1 500 Nahband + 1 500 Kernband-Bonus),
+   Test-Zählung korrigiert.
+4. **Golden-Test-Titel** präzisiert (Positionen gerundet 1e-3).
 
 ## Offene Punkte
 
