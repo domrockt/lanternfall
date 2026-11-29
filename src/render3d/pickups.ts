@@ -374,22 +374,32 @@ export class PickupsLayer {
   }
 
   /**
-   * DEATH-Ereignisse → Gem-Drops an der Todesposition (Sim-Referenz-Reihenfolge:
-   * `gemSizesForDeath` zuerst, dann `drop` je Größe — ein Wurf je Drop, Elites
-   * zusätzlich 2 große, sobald der Ring ein Elite-Bit führt, K1 offener Punkt).
+   * Ereignisse → Pickups an der Ereignis-SSOT (v1-Pixel):
+   * - DEATH → Gem-Drops (Sim-Referenz-Reihenfolge: `gemSizesForDeath` zuerst,
+   *   dann `drop` je Größe — ein Wurf je Drop, Elites zusätzlich 2 große,
+   *   sobald der Ring ein Elite-Bit führt, K1 offener Punkt der gems-bind-Lane).
+   * - CHEST (Truhe geöffnet, Position = Truhen-Mitte) → genau 1 Herz
+   *   (m11-render3d-pickups-herz-producer K2, v1: Herz-Spawn über Truhe/Boss).
+   * - BOSS (Boss gespawnt, Position = Spawnposition) → genau 1 Herz (kein
+   *   BOSS-TOD-Event im Vertrag: DEATH führt kein Boss-/Elite-aux — siehe
+   *   Lane-Doku K1). dropHeart konsumiert KEIN RNG → Gem-Reihenfolge und
+   *   Determinismus bleiben bitgleich; Kapazitäts-Grenze wie beim Direktaufruf.
    */
   drainEvents(ring: SimEventRing): void {
     const n = ring.count;
     for (let i = 0; i < n; i++) {
       const e = ring.peek(i);
-      if (e.kind !== SIM_EVENT.DEATH) continue;
-      const sizes = gemSizesForDeath(this.rng, false);
-      for (const size of sizes) this.director.drop(e.x, e.y, size, this.rng);
+      if (e.kind === SIM_EVENT.DEATH) {
+        const sizes = gemSizesForDeath(this.rng, false);
+        for (const size of sizes) this.director.drop(e.x, e.y, size, this.rng);
+      } else if (e.kind === SIM_EVENT.CHEST || e.kind === SIM_EVENT.BOSS) {
+        this.dropHeart(e.x, e.y);
+      }
     }
     ring.drain(NOOP_HANDLER);
   }
 
-  /** Herz ablegen (v1-Pixel) — Produzent (Truhe/Boss) folgt, siehe K1. */
+  /** Herz ablegen (v1-Pixel) — Produzent: CHEST-/BOSS-Ereignisse (drainEvents). */
   dropHeart(x: number, y: number): void {
     if (this.director.gems.length + this.hearts.length >= PICKUP_INSTANCE_CAPACITY) return;
     this.hearts.push({ x, y, age: 0 });
