@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18469,
+  "next": 18370,
   "cards": [
     {
       "id": 1,
@@ -28948,49 +28948,64 @@
       "updated": "2026-11-29T07:06:11Z"
     },
     {
-      "id": 18464,
-      "title": "m11-render3d-atlas-humanoid-classes K1: Billboard-Block-0-Bug fixen (Slime/Crow unsichtbar)",
-      "description": "AC: Billboard-Shader rendert Block>0-Inhalte zuverlässig; Repro + Fix + Belege (Sichtbarkeits-Shots je Block) in ~/games/.evidence/m11-render3d-atlas-humanoid-classes/; tsc grün; Bestandsaufnahme Vorgänger-Lane in docs/lanes/m11-render3d-atlas-humanoid-classes.md. (lane #17643)",
-      "column": "todo",
-      "notes": [],
-      "created": "2026-11-29T07:35:53Z",
-      "updated": "2026-11-29T07:35:53Z"
+      "id": 18364,
+      "title": "m11-render3d-lantern-detail K1: Vorher-Baseline (Probe, Unverändert-Stand) + Lane-Doku-Gerüst",
+      "description": "Abnahme: Probe-Lauf (Seed 90210, 640x360, 90 Frames settle, unveränderter Code, RPL-S iGPU) label 'before' nach ~/games/.evidence/m11-render3d-lantern-detail/; Renderer-String im JSON; Baseline-Zahlen in docs/lanes/m11-render3d-lantern-detail.md referenzieren.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T07:22:53Z",
+          "by": "build",
+          "text": "todo → doing: Übernommen (Auftrag #17791/#18281-Folge). Baseline-Probe auf unverändertem Stand."
+        }
+      ],
+      "created": "2026-11-29T07:22:50Z",
+      "updated": "2026-11-29T07:22:53Z"
     },
     {
-      "id": 18465,
-      "title": "m11-render3d-atlas-humanoid-classes K2: 4+ Humanoid-Repräsentanten binden (undead/cult/wardens/bestiary)",
-      "description": "AC: Mind. 4 Typen aus den 16 Humanoid-Rezepten als 8-Richtungs-Sheets in BillboardLayer (Familienvertreter); Fallback für ungebundene Typen bleibt; tsc + Tests grün. (lane #17644)",
+      "id": 18365,
+      "title": "m11-render3d-lantern-detail K2: Laternen-Körper asymmetrisch (Bügel/Deckel 1-2 px) + mittleres Glow-Band R +1 Stufe",
+      "description": "Änderungen NUR an makeLanternBodyTexture/makeLanternGlowTexture in src/render3d/lights.ts; materials.ts unangetastet. Abnahme messbar: Probe-after — Near-White worst <= 4,16 %, lumaMeanFern (fern-Ring) <= 49,5, warmFleckNah (game) >= 21,77, michelsonNah (game) >= 0,40; tests/render3d-player-light.test.ts 8/8, tsc rc=0, npm test grün.",
       "column": "todo",
       "notes": [],
-      "created": "2026-11-29T07:35:53Z",
-      "updated": "2026-11-29T07:35:53Z"
+      "created": "2026-11-29T07:22:50Z",
+      "updated": "2026-11-29T07:22:50Z"
     },
     {
-      "id": 18466,
-      "title": "m11-render3d-atlas-humanoid-classes K3: Proc-Anim-Klassen auf Rezept-Atlanten umstellen",
-      "description": "AC: Restliche gebundene Klassen (quadrupede/schweber/sonderformen/flieger-w2) auf Rezept-Atlanten umgestellt, Bewegungszyklen aus Proc-Anim-Specs respektiert; tsc + Tests grün. (lane #17645)",
+      "id": 18366,
+      "title": "m11-render3d-lantern-detail K3: art-director-Abnahme Nachher-Shots >= 4/5 (Reticle-Fix geprüft)",
+      "description": "art-director prüft die Nachher-Shots (game/nah/fern) gegen das konkrete Prüfkriterium: perfekter Konzentrik-/Reticle-Eindruck gebrochen, Glow-Look bewahrt PASS-Stand (kein 'Muss neu'). FAIL = max. 1 Nachbesserungs-Runde.",
       "column": "todo",
       "notes": [],
-      "created": "2026-11-29T07:35:53Z",
-      "updated": "2026-11-29T07:35:53Z"
+      "created": "2026-11-29T07:22:50Z",
+      "updated": "2026-11-29T07:22:50Z"
     },
     {
-      "id": 18467,
-      "title": "m11-render3d-atlas-humanoid-classes K4: Test render3d-atlas-humanoid.test.ts",
-      "description": "AC: Rezept-Atlas-Zuordnung deterministisch (Typ → Sheet), Fallback-Verhalten gepinnt, ENEMY_SOA_CAPACITY unverändert; vitest grün, tsc rc=0. (lane #17646)",
+      "id": 18367,
+      "title": "m11-render3d-lantern-detail K4: Härtung (a) applyLanternReaction vom bindAccents-Retry-Fenster entkoppeln",
+      "description": "Material-Patch-Lauf in lights.ts unabhängig vom Akzente-Bind/Retry-Ende machen (Materialien, die NACH dem Binden erscheinen, bekommen die Laterne-Reaktion). materials.ts bleibt fremd. Abnahme: Unit-Test (Material nach Bindung wird noch gepatcht), tsc rc=0, tests 8/8+neu grün.",
       "column": "todo",
       "notes": [],
-      "created": "2026-11-29T07:35:53Z",
-      "updated": "2026-11-29T07:35:53Z"
+      "created": "2026-11-29T07:22:50Z",
+      "updated": "2026-11-29T07:22:50Z"
     },
     {
-      "id": 18468,
-      "title": "m11-render3d-atlas-humanoid-classes K5: Probe + art-director-Abnahme + Lane-Doku + .lane-done",
-      "description": "AC: Je gebundenem Typ ein Kontakt-Shot (art-director >= 4/5, Silhouette lesbar) + Zuordnungs-JSON in ~/games/.evidence/m11-render3d-atlas-humanoid-classes/; Lane-Doku fertig; .lane-done committet. (lane #17647)",
+      "id": 18368,
+      "title": "m11-render3d-lantern-detail K5: Härtung (b) Replace-Verifikation beim Shader-Wrap",
+      "description": "Verifikation, dass der 'void main()'-Replace gegriffen hat (lfLanternOrigMain vorhanden, kein doppeltes main), am Call-Site in lights.ts; saubere Fix-Stelle wäre materials.ts (fremd) → Bedarf dokumentieren. Nicht machbar ohne materials.ts-Claim = dokumentieren, nicht erzwingen.",
       "column": "todo",
       "notes": [],
-      "created": "2026-11-29T07:35:53Z",
-      "updated": "2026-11-29T07:35:53Z"
+      "created": "2026-11-29T07:22:50Z",
+      "updated": "2026-11-29T07:22:50Z"
+    },
+    {
+      "id": 18369,
+      "title": "m11-render3d-lantern-detail K6: Lane-Doku Endstand + Rebase auf main + .lane-done",
+      "description": "docs/lanes/m11-render3d-lantern-detail.md Endtabelle vor/after + Kontrolleur-Urteile; git status --ignored prüfen (keine eigenen Reste); Rebase auf main (Pflicht, Dom 04:00Z); .lane-done mit Zusammenfassung+Messwerten committen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T07:22:50Z",
+      "updated": "2026-11-29T07:22:50Z"
     }
   ]
 }
