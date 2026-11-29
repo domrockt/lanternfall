@@ -35045,37 +35045,61 @@
       "id": 21083,
       "title": "lane m11-render3d-zielgroesse-klassen #20775 K1: Klassen-Mapping-Bug fixen + Vorher-Messung",
       "description": "Abnahme: Klasse → Bildhöhe aus heightM statt hartkodierter Mock-Tabelle (HEIGHT_BY_CLASS + billboardClassHeightM); Zielgrößen-Probe alle 30 Klassen + 6 Bosse @25 m (RPL-S). Lane-Diff gemergt, Merge 10d4fa72.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:57:33Z",
+          "by": "build",
+          "text": "doing → done: lane #20775, Merge 10d4fa72"
+        }
+      ],
       "created": "2026-11-29T14:57:25Z",
-      "updated": "2026-11-29T14:57:25Z"
+      "updated": "2026-11-29T14:57:33Z"
     },
     {
       "id": 21084,
       "title": "lane m11-render3d-zielgroesse-klassen #20776 K2: Klassen > 1,3 m + moor_queen auf proportionales Band",
       "description": "Abnahme: moor_queen 2,5 m nach Band-Regel Dom/Wünsche 12:15Z (Bosse 2,4–3,0 m, ≥ 15 % Bildhöhe @ dist 25; after-k2.json: 15,69 %), Referenz bell_golem; Kamera-Distanz unverändert; Wächter tests/render3d-kamera-zielbild.test.ts umgepinnt (2,5 m → 15,2 %). Merge-Freigabe Lead 2026-11-29T14:46Z, Merge 10d4fa72.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:57:33Z",
+          "by": "build",
+          "text": "doing → done: lane #20776, Merge 10d4fa72"
+        }
+      ],
       "created": "2026-11-29T14:57:25Z",
-      "updated": "2026-11-29T14:57:25Z"
+      "updated": "2026-11-29T14:57:33Z"
     },
     {
       "id": 21085,
       "title": "lane m11-render3d-zielgroesse-klassen #20777 K3: Tier-/Sonder-Klassen binden + Probe auf alle 30 Klassen",
       "description": "Abnahme: alle 30 Klassen im Band (mappingOk + inBand 30/30, after-k2.json), keine Höhen-Änderung nötig. Merge 10d4fa72.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:57:33Z",
+          "by": "build",
+          "text": "doing → done: lane #20777, Merge 10d4fa72"
+        }
+      ],
       "created": "2026-11-29T14:57:25Z",
-      "updated": "2026-11-29T14:57:25Z"
+      "updated": "2026-11-29T14:57:33Z"
     },
     {
       "id": 21086,
       "title": "lane m11-render3d-zielgroesse-klassen #20778 K4: Test mit Band-Assertionen + Lane-Doku + Abnahme-Shots",
       "description": "Abnahme: tests/render3d-zielgroesse-klassen.test.ts (proportionales Band ±0,3 pp für 30 Klassen, Boss-Band 2,4–3,0 m/≥15 %) GRÜN zusammen mit umgepinntem Wächter in tests/render3d-kamera-zielbild.test.ts; 2 Abnahme-Shots (art-director 4/5 + 4,5/5), 960+1280 ohne Schwarz-Feld, 0 JS-Fehler, Renderer RPL-S. Merge 10d4fa72.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:57:33Z",
+          "by": "build",
+          "text": "doing → done: lane #20778, Merge 10d4fa72"
+        }
+      ],
       "created": "2026-11-29T14:57:25Z",
-      "updated": "2026-11-29T14:57:25Z"
+      "updated": "2026-11-29T14:57:33Z"
     }
   ]
 }
