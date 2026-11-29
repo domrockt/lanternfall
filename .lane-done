@@ -1,0 +1,28 @@
+# Lane m11-render3d-tuerkis-korridor — abgeschlossen (2026-11-29)
+
+Türkis-Korridor F6/F10 geschlossen: türkis-Anteil der Nacht-Szene auf dem welt-festen
+ground-Mess-Frame (CAM_SETUP.ground, Konvention der tuerkis-Lane) von Baseline **4,04 %**
+in den Zielkorridor **3–12 %** gebracht — final **8,23 %** (ZIELBILD misst 8,39 %).
+Gate PASS (corridor-3-12 + near-white-chaos-worst 2,40 % < 4 % + Renderer
+Mesa Intel RPL-S + 0 JS-Fehler).
+
+- K1 (#21039, 323310c6): Pilz-Emissive türkis — PROP_PILZ_EMISSIVE 0x3fd0c9 → 0x59ffe6
+  (flache wispTint-AN-Familie, Hue 171°, Produkt-Falle vermieden), Intensität 0,5 → 0,9
+  (< verworfener 1,2-Kleckswert); details.ts/water.ts/sprites.ts unangetastet.
+- K2 (#21040, 345b05a4): 4 türkis Punktlichter in lights.ts (2 Spieler-nah, 2 frame-nah
+  am ground-Frame), Muster selectFireflyLights, Nacht-Tor wispNightK, deterministisch,
+  allokationsfrei (reviewer-Fund Closures entfernt), WISP_GLSL-Wrap mit Replace-Verify.
+- K3 (#21041, dieser Commit): Nachmessen + 2 begründete Korrekturen (1. Messung 24,02 %
+  überschossen → r 7→3,5 m + Stärke halbiert; art-director-Runde 1 → Smoothstep-Falloff
+  für weiche Pool-Kanten), Abnahme-Shots shots/abnahme/m11-tuerkis-korridor-after-*.png,
+  Kontaktbogen ~/games/coding-brain/Wissen/zielbild/m11-tuerkis-korridor-kontaktbogen.png,
+  Lane-Doku docs/lanes/m11-render3d-tuerkis-korridor.md.
+
+Kontrolleure: art-director Runde 2 PASS Note 4/5 (Lane-Beitrag; details.ts-Stand Note 3
+= eingefrorene Basis, Folge-Karten-Bedarf dokumentiert) · reviewer PASS (Befunde
+umgesetzt). Tests: 376 Files / 3955 grün, tsc rc=0, build rc=0. Belege:
+~/games/.evidence/m11-render3d-tuerkis-korridor/ (before/after-JSON + Probe-Logs).
+
+Offen (Doku „Offen“): Teich-Glow-Empfehlung an water-glint-Lane; WISP-Kerne/-Halos/
+Verteilung (details.ts-Lane); Billboard-Beleuchtung (billboards.ts); garantierte
+Türkis-Sicht aus jeder Spielerposition (spieler-relativer Spawn).

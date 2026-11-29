@@ -248,7 +248,7 @@ export const PROP_ZIEL_PILZ_HUT = 0x62d6cc; // türkis Hut-Multiplikator
  * irrlichter „Umsetzung" Punkt 3): die Farbe wird NICHT mit einem warmen
  * Glow-Sprite-RGB multipliziert — der Emissive-Term ist eine flache
  * Ersatzfarbe, der türkis Hue bleibt erhalten. Licht-Ausnahme der Palette-
- * Regel (Vorgänger: textures.ts „Licht-Ausnahme").)
+ * Regel (Vorgänger: textures.ts „Licht-Ausnahme").
  */
 export const PROP_PILZ_EMISSIVE = 0x59ffe6;
 /**

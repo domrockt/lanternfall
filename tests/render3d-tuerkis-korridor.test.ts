@@ -105,6 +105,7 @@ describe("K2 — Irrlicht-Punktlichter (lights.ts, Muster selectFireflyLights)",
     expect(WISP_LIGHT_FRAME_COUNT).toBe(2);
     expect(WISP_LIGHT_PLAYER_COUNT + WISP_LIGHT_FRAME_COUNT).toBe(WISP_LIGHT_COUNT);
     expect(WISP_LIGHT_RADIUS).toBeLessThan(15);
+    expect(WISP_LIGHT_RADIUS).toBe(3.5); // Korrektur 1: 7 überschossen den Korridor (24,0 %) — Fläche ∝ r²
     expect(WISP_LIGHT_SELECT_RADIUS).toBe(16); // wie FIREFLY_LIGHT_SELECT_RADIUS
     const { h, s, v } = hsv(WISP_LIGHT_COLOR);
     expect(h).toBeGreaterThanOrEqual(165); // gepinnter türkis-Farbraum
@@ -122,6 +123,9 @@ describe("K2 — Irrlicht-Punktlichter (lights.ts, Muster selectFireflyLights)",
     // Produkt-Falle: Tint flach türkis (0.35, 1.00, 0.90), kein warmes Glow-RGB
     expect(WISP_GLSL).toContain("vec3(0.35, 1.00, 0.90)");
     expect(WISP_GLSL).not.toContain("1.15, 0.95, 0.72"); // Firefly-Warm-Tint
+    // Korrektur 1 (K3-Gate): halbe Stärke statt Flutlicht
+    expect(WISP_GLSL).toContain("1.0 + 0.40 * lfWf");
+    expect(WISP_GLSL).toContain("* lfWf * 0.06");
   });
 
   it("Rig: 4 Lichter, kein Schatten, vor dem ersten update aus", () => {

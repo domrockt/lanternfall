@@ -863,34 +863,37 @@ export class LightsRig {
     // Doppel-Belegung vermeiden: eine Basis bekommt höchstens EIN Licht —
     // Frame-Picks, die bereits von einem Spieler-Pick belegt sind, werden
     // übersprungen (nachrangig: der Spieler steht im Vordergrund).
-    // Allokationsfrei: Beleg-Markierung in vorallokiertem Puffer (leere Slots = -1).
+    // Allokationsfrei: Beleg-Markierung in vorallokiertem Puffer (leere Slots
+    // = -1), KEINE Closures im Frame-Pfad (reviewer-Fund, Muster
+    // updateFireflyLights: inline arbeiten).
     const used = this.wispUsedBuf;
     for (let i = 0; i < WISP_LIGHT_COUNT; i++) used[i] = -1;
-    const isUsed = (bi: number): boolean => {
-      for (let i = 0; i < WISP_LIGHT_COUNT; i++) if (used[i] === bi) return true;
-      return false;
-    };
-    const place = (i: number, bi: number): boolean => {
-      if (isUsed(bi)) return false;
-      used[i] = bi;
-      const base = bases[bi];
-      const drift = wispDrift(t, this.wispPhases[bi]);
-      const glow = wispGlow(t, this.wispPhases[bi]) * night;
-      const x = base.x + drift[0];
-      const y = this.wispBaseYs[bi] + drift[1];
-      const z = base.y + drift[2];
-      const light = this.wispLights[i];
-      light.position.set(x, y, z);
-      light.intensity = WISP_LIGHT_INTENSITY * glow;
-      uniforms[i].set(x, y, z, glow);
-      return true;
-    };
     let li = 0;
-    for (let i = 0; i < nP && li < WISP_LIGHT_COUNT; i++) {
-      if (place(li, this.wispSelectPlayer[i])) li++;
-    }
-    for (let i = 0; i < nF && li < WISP_LIGHT_COUNT; i++) {
-      if (place(li, this.wispSelectFrame[i])) li++;
+    for (let s = 0; s < 2 && li < WISP_LIGHT_COUNT; s++) {
+      const sel = s === 0 ? this.wispSelectPlayer : this.wispSelectFrame;
+      const n = s === 0 ? nP : nF;
+      for (let i = 0; i < n && li < WISP_LIGHT_COUNT; i++) {
+        const bi = sel[i];
+        let dup = false;
+        for (let k = 0; k < WISP_LIGHT_COUNT; k++) {
+          if (used[k] === bi) {
+            dup = true;
+            break;
+          }
+        }
+        if (dup) continue;
+        used[li] = bi;
+        const base = bases[bi];
+        const drift = wispDrift(t, this.wispPhases[bi]);
+        const glow = wispGlow(t, this.wispPhases[bi]) * night;
+        const x = base.x + drift[0];
+        const y = this.wispBaseYs[bi] + drift[1];
+        const z = base.y + drift[2];
+        this.wispLights[li].position.set(x, y, z);
+        this.wispLights[li].intensity = WISP_LIGHT_INTENSITY * glow;
+        uniforms[li].set(x, y, z, glow);
+        li++;
+      }
     }
     for (; li < WISP_LIGHT_COUNT; li++) {
       this.wispLights[li].intensity = 0; // außerhalb der Auswahl aus
