@@ -1,0 +1,32 @@
+Lane m11-render3d-elite-rim-3d — Chaos-Rim-Light für Elites im HD-2D-Proto (A10-Restpunkt)
+Stand: 2026-11-29, 5/5 Karten committet (#17503-#17507), Branch m11-render3d-elite-rim-3d.
+
+Ergebnis
+- src/render3d/eliteRim.ts (NEU): EliteRimLayer liest die SoA-Flags (ENEMY_FLAGS.alive|elite,
+  K1-Vertrag) und zeichnet je lebender Elite eine Atlas-Silhouetten-Kopie (gleiche Zelle/
+  Frame/Facing wie das Billboard, 1.3× skaliert, flach Orange PAL 19 flameBright 0xef9130
+  linear, Alpha-Min 0.15, ADD + Clamp, 2-Stufen-Puls, TTL 0.30 s nach Tod — keine Leichen).
+  Band-Fallback ohne Atlas. Keine Edits an billboards/sprites/fx/main/simSource/hud/bosses/props.
+- Parameter per Sweep gewählt (12 Varianten, Supervisor-Vorgabe): Best intensity 1.0,
+  gain 1.3, alphaMin 0.35 → 1289 orange px, 6/13 Elites freisichtig bei Minute-25-Dichte
+  (1024 Gegner, echte Sim-Kette seed 90210).
+- Korridor PASS: Near-White 0 % (≤ 4,16 %), Clip-Delta 0 (≤ 1 %), Elite-Zentrum-Luma 17,3
+  (Vorher 3,3; Silhouette nicht überstrahlt), +1 Draw-Call, 0,7 ms rim-JS, Mesa RPL-S
+  (Belege ~/games/.evidence/m11-render3d-elite-rim-3d/eliterim-probe.json + PNGs).
+- Tests: tests/render3d-elite-rim.test.ts 11/11 grün (Erkennung, Farbton, TTL-Vertrag,
+  Chaos-Dichte 347/20, Determinismus bitgleich, 0-Alloc). Build grün.
+- Abnahme-Shots: shots/abnahme/m11-render3d-elite-rim-{before-m25,with-m25,crop-big-before,
+  crop-big-with,helper}.png.
+
+Offene Restpunkte (ehrlich)
+1. art-director nach 3 Runden bei 3/5 (Ziel ≥ 4 nicht erreicht; 3-FAIL-Regel stoppt R4):
+   R1/R2-Diagnosen (weiche Wolken, Braun-Farbe, Alpha-Fragmentierung) sind umgesetzt und
+   wirksam; offen bleibt das GESCHLOSSENE Band bei verdeckten Elites — in der Dichte verdeckt
+   Vordergrund das Band tiefe-korrekt. Entscheidungsvorschläge in
+   docs/lanes/m11-render3d-elite-rim-3d.md (Screen-Space-Outline / Verdeckungs-Ausnahme /
+   „freisichtig markiert" als Kriterium).
+2. Lücke (Bedarfsmeldung in ~/games/.dispatch/requests.md): src/render3d/simSource.ts
+   spawnAt() setzt elite:false hart — Elite-Pakete werden gespawnt, aber NICHT markiert;
+   bis dahin meldet ?sim=bind 0 Elites (Probe nutzt dokumentiertes synthetisches SoA).
+3. Anschluss (Folge-Karte): main.ts instanziiert EliteRimLayer mit Billboard-Atlas +
+   Render-Sicht frame/facing; main.ts blieb in dieser Lane unberührt (fremder Claim).
