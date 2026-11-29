@@ -32100,10 +32100,16 @@
       "id": 20270,
       "title": "Merge-Fix m11-render3d-vignetten-platzierung: Präsenz-Garantie worldgen/props.ts",
       "description": "Rebase auf main machte 5 main-Tests rot (ruin_well/stairs/fallen_arch feldweit = 0, Fairness-Guard 'Requisiten verschwinden nie'). Fix: placePresenceGuarantee im Default-Pfad (1 deterministische Position im Vignetten-Band, alle Caps hart, Displacement nur tri-reichste Streu-Instanz über halber Soll-Dichte) + Konsistenz-Tests Legacy-vs-Legacy. Abnahme: tsc rc=0, Suite 352 Dateien/3750 Tests grün, build rc=0, Kontroll-Shots 960/1280 sauber.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T12:42:53Z",
+          "by": "build",
+          "text": "doing → done: Merge-Fix m11-render3d-vignetten-platzierung: tsc rc=0, Suite 352 Dateien/3750 Tests grün, build rc=0, Kontroll-Shots 960/1280 sauber (kein Schwarz, 0 JS-Fehler). Commit f9d769bb; lane #<lane>, Merge 9f54e4ad."
+        }
+      ],
       "created": "2026-11-29T12:40:46Z",
-      "updated": "2026-11-29T12:40:46Z"
+      "updated": "2026-11-29T12:42:53Z"
     }
   ]
 }
