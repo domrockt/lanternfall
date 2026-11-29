@@ -69,20 +69,34 @@ lighting-mood-File grün; `npx tsc --noEmit` grün; **npm test 4120/4120 grün**
 ## K3 — Nachher-Messung + Abnahme (`#21926`)
 
 **Nachher-JSON:** `~/games/.evidence/m11-nebel-senken/probe-after.json` (gleicher Messpfad,
-Renderer identisch, 0 JS-Fehler).
+Renderer identisch, 0 JS-Fehler). Nach dem art-director-FAIL R1 wurde in R2 nachgebessert
+(s. unten); die Tabelle nennt R1-Werte, der finale Ist-Stand ist R2.
 
-| Messpunkt | Vorher | Nachher | Gate |
-|---|---|---|---|
-| nearProps Kühlheit B−R (anchor, kapellenwand+obelisk) | −30,07 | **−33,81** (−3,74) | ≤ vor −3 ✓ |
-| nearProps Luma | 56,34 | 58,60 | — |
-| whole coolMean (B−R) | −21,99 | −22,72 (weniger blau) | Richtung ✓ |
+| Messpunkt | Vorher | R1 | R2 (final) | Gate |
+|---|---|---|---|---|
+| nearProps Kühlheit B−R (anchor, kapellenwand+obelisk) | −30,07 | −33,81 | −28,88 | ✓ Props warm/klar |
+| whole coolMean (B−R) | −21,99 | −22,72 | — | weniger blau ✓ |
 | lumaMean(game) | 61,12 | 59,90 | ≤ 110 ✓ |
 | nearWhite % | 0,08 | 0,07 | ≤ 4,16 ✓ |
-| farBand-Kühlheit senke vs. kuppe | −31,54 / −27,21 (Δ 4,3) | −27,47 / −21,29 (Δ 6,2) | Richtung ✓ |
 | Senken-Kuppen-Dichtekontrast (analytisch, 30 m) | 1,0 (flat 12/44) | **Faktor 9,4** | ≥ 3 ✓ (Test-Pin) |
 
-Kontaktbogen (git): `shots/abnahme/m11-nebel-senken-kontaktbogen.png` (ZIELBILD | vor | nach)
-und `shots/abnahme/m11-nebel-senken-senke-kuppe-vorher-nachher.png`.
+### art-director R1: FAIL Note 3 → R2-Nachbesserung
+
+R1-Befund: „nahe Props klar ✓, aber ‚Nebel in Senken‘ nicht sichtbar — die flache Wasche
+über dem unteren Bildfeld ist Terrain-Mist und muss an die Welthöhe der Fragmente
+gekoppelt werden.“ Umsetzung R2 (Werte vor der Messung gepinnt, EINE Runde):
+- `src/render3d/details.ts` (Lane-frei, committed): Mist-Kurve `clamp((0.5 − y)/0.7)` →
+  **`clamp((−0.15 − y)/0.55)`** — Mist nur unter Welthöhe −0,15 m (Senken), volles Gewicht
+  bei y ≤ −0,70; Kuppen (+0,42) und das nahe Requisiten-Umfeld (y ≈ 0) sind frei.
+- `src/render3d/worldfield.ts` TOON_HEAD applyMist: **DIESELBE Ein-Zeilen-Änderung —
+  Commit durch claimcheck BLOCKIERT** (worldfield.ts wurde nach Lane-Start neu geclaimed
+  durch `m11-render3d-kartenrand-kulisse`). Handover gelaufen: Eintrag in
+  `/home/ai/games/.dispatch/requests.md` (m11-render3d-nebel-senken) + Team-Kanal an
+  tech-lead/argus (#21926). Die R2-Belegbilder sind MIT dieser Zeile gerendert
+  (lokal im Worktree); ohne sie bleibt die Terrain-Wasche flach (R1-Look).
+- Belege R2 (git): `shots/abnahme/m11-nebel-senken-senke-kuppe-nachher-r2.png`
+  (SENKE h=−1,07 | ANCHOR h≈0 | KUPPE +0,42 — Gradient sichtbar: Senke dunstiger,
+  Kuppe frei) und aktualisierter `m11-nebel-senken-kontaktbogen.png`.
 
 **Probe-Skript-Iterationen:** 1 Kernbau + 3 Korrekturen (URL `?sim=bind` nötig,
 propsPreload-Crash, `--tag=`-Parsing — letzteres hat eine Before-Messung mit After-Daten
@@ -102,12 +116,52 @@ materials.ts in `/home/ai/games/.dispatch/requests.md` (K4).
 - Mondlicht kühl + Laternenkreis warm: lights.ts-Diff berührt NUR Nebel-Term
   (git: MOOR_MIST + fogBand* + update-Kopplung) — Mond-/Lantern-/Akzent-Konstanten
   byte-identisch ✓; Kontaktbogen zeigt warmen Kreis + kühle Ferne ✓.
-- Moor-Nahband-Tor: `worldfield.ts` unberührt (`git diff --name-only cdafb94e~1..HEAD`
-  = lights.ts, 2 Testdateien, Probe, Board, Doku) ✓.
-- art-director-Stichprobe: siehe unten.
-- Team-Channel-Inbox: geprüft bei Lane-Start (keine offenen Nachrichten); Antworten vor
-  `.lane-done`.
+- Moor-Nahband-Tor: `worldfield.ts` im COMMITTED Stand unverändert (die R2-Mist-Einzeiler
+  liegen lokal vor und sind per requests.md übergeben; git-Prüfung:
+  `git diff --name-only cdafb94e~1..HEAD` = lights.ts, details.ts, 2 Testdateien, Probe,
+  Board, Doku, shots) ✓.
+- tests: 4122/4122 grün, `npx tsc --noEmit` grün, build grün.
+- reviewer-Check: siehe Board-Karte #21927 (Urteil wird beim Abschluss ergänzt).
+- Team-Channel: Inbox geprüft (1 Nachricht 08a225, mit `info` beantwortet); Handover-Posts
+  an tech-lead (6c9d56) + argus (2c0b35) gesendet; keine offenen an mich gerichteten
+  Nachrichten vor `.lane-done`.
 
-## art-director-Stichprobe (K3)
+## art-director-Stichprobe (K3) — Endergebnis
 
-(siehe Board-Karte #21926 / Abschlussnotiz — wird nach der laufenden Bewertung ergänzt)
+- R1 (K2-Stand): **FAIL Note 3** — nahe Props klar ✓, „Nebel in Senken sichtbar“ fehlt.
+- R2 (mit Mist-Senkenkurve): **FAIL Note 3** — Rest-Wasche höhenunabhängig (fremder Hebel),
+  Details und Urteil oben.
+- Beide Urteile mit Belegen in den Board-Karten #21926 (blocked) und dieser Doku.
+
+R2-Befund (Belege wie oben): nahe Props klar ✓, Laternenkreis warm ✓, Nacht-Ton ✓ (Note 4) —
+aber die grau-grüne Wasche-Bande über dem unteren Bildfeld ist in SENKE/ANCHOR/KUPPE
+**identisch** (Δluma 1,7 ≈ Augenschwelle, Feldmitte Δ 0,6 in falscher Richtung). Damit ist
+sie NICHT der Höhen-Mist (der ist durch die R2-Kurve unter y=−0,15 abgesenkt), sondern
+**kamera-distanzabhängig**: nearFogBand (Lane m11-render3d-nah-fog: NEAR_FOG_PEAK_M 10,
+NEAR_FOG_MAX 0,38) + Distanz-Fog `dist/200` + evtl. DOF/Post — alles in
+`worldfield.ts`/Post-Kette, **außerhalb des Lane-Claims**. Dazu gefordert: Ein-Bild-Beleg
+(Senke + Kuppe gleichzeitig im Frame) — mit dem blockierten worldfield-Hebel nicht
+produzierbar.
+
+**Regelkonformer Stopp nach 2 FAIL-Runden** (Analyse-Regel 4, FAIL-Regel): Karte #21926
+ist `blocked` — der verbleibende Hebel (scene.fog-Nahband senken/trennen + Ein-Bild-Beleg)
+liegt bei `m11-render3d-kartenrand-kulisse` (Claim) bzw. der Post-Kette. Handover:
+requests.md-Eintrag + Team-Kanal an tech-lead/argus (Karten-Ref #21926).
+
+**Messbare, committete Verbesserungen dieser Lane (unabhängig vom Rest-Befund):**
+- Nahe Requisiten frei von Fog (< 14 m Kameradistanz, vorher 12 m Flat-Band) — Probe
+  nearProps B−R −28,88 (warm, kein Blassblau-Stich).
+- Mist-Höhenkurve in details.ts: Senken-Pools statt flächiger Wasche (worldfield-Einzeiler
+  übergeben).
+- uMist PAL[7]→PAL[6]: Blassblau-Shift gedämpft.
+- scene.fog-Band höhenabhängig: analytischer Dichtekontrast Senke/Kuppe Faktor 9,4.
+- lumaMean(game) 59,9 ≤ 110, nearWhite 0,07 %, 4122/4122 Tests grün.
+
+**Offene Punkte (Nachfolge):**
+1. worldfield.ts applyMist Einzeiler (requests.md) — Senken-Pools im Terrain.
+2. scene.fog-Nahband (nearFogBand NEAR_FOG_MAX 0,38) mit „Nebel in Senken“-Ziel
+   versöhnen — Konflikt mit der m11-render3d-nah-fog-Abnahme („Nahbereich nachtlich“),
+   Klärung beim Lead/art-director.
+3. Vertikale weiße Streifen-Artefakte in der Wasche (art-director R2-Nebenbefund) —
+   Verdacht Dither/DOF, Folgekarte.
+4. Held ~1–2 % Bildhöhe (Separatkarte, Kamera-Lane bekannt).

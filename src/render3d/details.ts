@@ -448,7 +448,10 @@ void main() {
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 260.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
-  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
+  // Lane m11-render3d-nebel-senken K3-R2 (Grafik-Todo 1.12): Höhenkurve wie
+  // worldfield.ts applyMist geschärft — Details (Gras/Schilf) nur noch in
+  // Senken (y < −0.15, voll ≤ −0.70) angemistet, Kuppen/nahes Umfeld frei.
+  float mist = clamp((-0.15 - vWorld.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;
   // Pilzlicht als Emissive (ambient-life K4): der Glühkern leuchtet eigen-
   // ständig — Nachtaufhellung/Mist-Glaze wirken NICHT auf ihn (sonst pulst
   // das Licht mit dem Nebel). Kein Washout: Boost klein (1.1), Distanz-Nebel

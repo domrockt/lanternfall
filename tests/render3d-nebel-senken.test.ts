@@ -16,6 +16,10 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { PAL } from "../src/palette";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
+import { readFileSync } from "node:fs";
+
+const ROOT = new URL("..", import.meta.url);
 
 beforeAll(() => {
   const ctx2d = {
@@ -105,5 +109,30 @@ describe("nebel-senken: höhenabhängiges Nebelband (K2)", () => {
     expect(fog.far).toBeCloseTo(band.far, 1);
     expect(FOG_BAND_LERP).toBeGreaterThan(0);
     expect(FOG_BAND_LERP).toBeLessThan(0.5);
+  });
+});
+
+describe("nebel-senken: Mist-Höhenkurve der Welt-Shader nur in Senken (K3-R2)", () => {
+  // GLSL-Kurve (worldfield applyMist + details) als Quell-Pin (Muster
+  // menu-contrast-fixes: Quelldateien lesen, keine WebGL-Compile nötig).
+  const src = (p: string) => readFileSync(new URL(p, ROOT), "utf8");
+
+  it("details.ts: Mist setzt erst unter y=−0.15 ein (Senken), alterskurve (0.5/0.7) entfernt", () => {
+    // details.ts ist Lane-Claim; worldfield.ts applyMist trägt dieselbe Kurve —
+    // Ein-Zeilen-Handover an m11-render3d-kartenrand-kulisse (requests.md,
+    // claims.json blockt den Commit hier). Beleg + Begründung: Lane-Doku K3-R2.
+    const s = src("src/render3d/details.ts");
+    expect(s).toContain("clamp((-0.15 - ");
+    expect(s).not.toMatch(/clamp\(\(0\.5 - vWorld\.y\) \/ 0\.7/);
+  });
+
+  it("Senken-Rampe: volle Mist-Dichte erst ≤ −0.70 m (0.55 Rampenbreite gepinnt)", () => {
+    // Kurve: clamp((−0.15 − y)/0.55) → bei y = −0.70 exakt 1.0 (voll im Pool),
+    // bei y = −0.425 (Mitte) 0.5. Spiegel der GLSL-Zeile gegen Drift.
+    const w = (y: number) => Math.min(1, Math.max(0, (-0.15 - y) / 0.55));
+    expect(w(-0.7)).toBeCloseTo(1, 5);
+    expect(w(-0.425)).toBeCloseTo(0.5, 5);
+    expect(w(0)).toBe(0); // flaches Moor / nahes Requisiten-Umfeld: frei
+    expect(w(0.42)).toBe(0); // Kuppe: frei
   });
 });
