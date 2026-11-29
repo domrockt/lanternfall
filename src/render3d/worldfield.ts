@@ -764,6 +764,254 @@ export function nearFogWeight(distM: number): number {
 
 // ---------- Aufbau ------------------------------------------------------------
 
+// ---------- Kartenrand-Barriere + Jenseits-Kulisse (Lane m11-render3d-kartenrand-kulisse)
+//
+// Dom 2026-11-29 17:05Z (P0): „da wo die Karte aufhört muss auch eine Wand sein
+// oder Klippe oder Unüberwindbares … aktuell läuft der Testheld auch out of
+// bounds." Vorher endete das Renderfeld bei 96 m (3×3 Chunks), die Sim läuft
+// bis 128 m − WORLD_MARGIN_PX — dahinter Leere/Hintergrundfarbe.
+//
+// Geometrie (eine BufferGeometry, dasselbe Terrain-Material → 1 Draw-Call):
+//  - N/E/W: Felsmauer, Innenkante EXAKT auf der Kartengrenze (128 m), blockig
+//    gezackte Krone 3,2–5,5 m (Dom-Latte: Höhe ≥ 3–6 m, nicht unsichtbar),
+//    Krone 2,6 m nach außen, Außenseite bis unter den Außenboden.
+//  - S: Felsklippe als Abbruchkante (Dom-Option „Klippe/tiefes Moorwasser"):
+//    die Spiel-Kamera steht immer SÜDLICH des Helden — eine aufgehende Südwand
+//    würde den Helden am Südrand VERDECKEN (Blickstrahl kreuzt z=0 bei y≈0,95 m
+//    < Kronenhöhe). Deshalb fällt der Südrand als Steilklippe auf den
+//    Außenboden (−6,5 m, liest als tiefes schwarzes Moorwasser) ab — vom
+//    Spiel-Standpunkt (Kamera außerhalb) sichtbar als Kante mit dunklem
+//    Wasser-/Nebelgründ dahinter, von innen nie verdeckend.
+//  - Jenseits (alle 4 Seiten): dunkle Totwald-Silhouette (7–12 m, Moos/Wurzeln-
+//    Splat, dunkel getönt) + Außenboden ±600 m — Distanznebel ist ab 200 m
+//    voll, daher NIE Leere/Hintergrundfarbe hinter der Karte.
+// Verdrahtung (K3): die Sim klemmt auf [WORLD_MARGIN_PX, WORLD_SIZE−WORLD_MARGIN_PX]
+// (px) = [0,3125; 127,6875] m. Die Barriere-Innenkante liegt exakt auf der
+// Kartengrenze (SIM_SIZE_M) — der Abstand zur äußersten erreichbaren
+// Sim-Position ist damit exakt WORLD_MARGIN_PX (10 px = 0,3125 m). Der Held
+// kann die Barriere also nie durchdringen (Sim-Grenze = v1-Vertrag, unverändert).
+
+/** Innenkante der Barriere = Kartengrenze (m). */
+export const BARRIER_FACE_M = SIM_SIZE_M;
+/** Kronenhöhe der Felsmauer (m) — Dom-Latte: sichtbare Barriere ≥ 3–6 m. */
+export const BARRIER_H_MIN_M = 3.2;
+export const BARRIER_H_MAX_M = 5.5;
+/** Kronen-Tiefe nach außen (m) — Felsmasse, kein Papier-Rand. */
+export const BARRIER_CROWN_M = 2.6;
+/** Außenboden (m) — Niveau des „tiefen Moorwassers" hinter der Karte. */
+export const BARRIER_FLOOR_Y_M = -6.5;
+/** Saum zwischen Barrieren-Außenkante und Totwald-Silhouette (m). */
+export const BACKDROP_GAP_M = 5;
+/** Totwald-Silhouette (m) — dunkle Baumkrone über dem Horizont. */
+export const BACKDROP_H_MIN_M = 7;
+export const BACKDROP_H_MAX_M = 12;
+export const BACKDROP_CROWN_M = 4;
+/** Außenboden reicht ±600 m — Distanznebel (applyMist) ist ab 200 m voll,
+ *  der Außenboden endet also IM Nebel: nie Leere/Hintergrundfarbe. */
+export const VOID_FLOOR_EXTENT_M = 600;
+/** Kante der Barriere − äußerste erreichbare Sim-Position = WORLD_MARGIN_PX (m). */
+export const BARRIER_REACH_GAP_M = BARRIER_FACE_M - (WORLD_SIZE - WORLD_MARGIN_PX) / PX_PER_METER;
+
+/** Blockige Kronenhöhe je 2-m-Segment (deterministisch, hashR aus dem Feld). */
+export function barrierTopM(seg: number, salt: number): number {
+  const t = hashR(seg, salt, SEED ^ 0xba12a);
+  return BARRIER_H_MIN_M + (BARRIER_H_MAX_M - BARRIER_H_MIN_M) * t;
+}
+/** Blockige Totwald-Höhe je 2-m-Segment (deterministisch). */
+export function backdropTopM(seg: number, salt: number): number {
+  const t = hashR(seg, salt, SEED ^ 0x7a11e);
+  return BACKDROP_H_MIN_M + (BACKDROP_H_MAX_M - BACKDROP_H_MIN_M) * t;
+}
+
+interface BarrierBuf {
+  pos: number[];
+  w0: number[];
+  w1: number[];
+  tint: number[];
+}
+
+/** Fügt ein Rechteck (2 Dreiecke) hinzu; Windung so, dass die Fläche von der
+ *  Seite der `view`-Richtung sichtbar ist (FrontSide-Culling des Terrains). */
+function barrierQuad(
+  buf: BarrierBuf,
+  a: [number, number, number],
+  b: [number, number, number],
+  c: [number, number, number],
+  d: [number, number, number],
+  view: [number, number, number],
+  tint: number,
+): void {
+  // Normalen-Check: n = (b−a)×(d−a) muss Richtung view zeigen, sonst Windung
+  // tauschen (deterministisch, kein Blick zur Laufzeit).
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+  const nx = uy * vz - uz * vy;
+  const ny = uz * vx - ux * vz;
+  const nz = ux * vy - uy * vx;
+  const facing = nx * view[0] + ny * view[1] + nz * view[2];
+  const quad = facing >= 0 ? [a, b, c, d] : [a, d, c, b];
+  for (const i of [0, 1, 2, 0, 2, 3]) {
+    const p = quad[i];
+    buf.pos.push(p[0], p[1], p[2]);
+    // Splat-Gewichte setzt der Aufrufer über buf (Stein/Moos/Schlamm).
+    buf.w0.push(0, 0, 0, 0);
+    buf.w1.push(0, 0);
+    buf.tint.push(tint);
+  }
+}
+
+/** Überschreibt die Splat-Gewichte der zuletzt gepushten n Vertices. */
+function barrierWeights(buf: BarrierBuf, from: number, w: [number, number, number, number, number, number]): void {
+  for (let i = from; i < buf.pos.length / 3; i++) {
+    buf.w0[i * 4] = w[0]; buf.w0[i * 4 + 1] = w[1]; buf.w0[i * 4 + 2] = w[2]; buf.w0[i * 4 + 3] = w[3];
+    buf.w1[i * 2] = w[4]; buf.w1[i * 2 + 1] = w[5];
+  }
+}
+
+/** Segment-Länge der blockigen Kronen (m) — Pixel-art-konforme Stufen. */
+const BARRIER_SEG_M = 2;
+
+/**
+ * Kartenrand-Barriere + Jenseits-Kulisse als EIN Geometry im Terrain-Material
+ * (gleiche Attribute aW0/aW1/aPath/aTint → Splat/Toon/Nebel 1:1 wie der Boden).
+ */
+function buildBarrierGeometry(): THREE.BufferGeometry {
+  const buf: BarrierBuf = { pos: [], w0: [], w1: [], tint: [] };
+  const F = BARRIER_FACE_M;
+  const CROWN = BARRIER_CROWN_M;
+  const floorY = BARRIER_FLOOR_Y_M;
+  const deepY = floorY - 0.5; // Wände tauchen unter den Außenboden
+
+  // Stein-Splat der Felsmauern / dunkle Totwald-Silhouette / Außenboden.
+  const ROCK: [number, number, number, number, number, number] = [0, 0, 0, 0, 1, 0];
+  const WOOD: [number, number, number, number, number, number] = [0, 0, 0.5, 0, 0, 0.5];
+  const GULF: [number, number, number, number, number, number] = [1, 0, 0, 0, 0, 0];
+
+  const segs = Math.ceil(F / BARRIER_SEG_M);
+
+  /** Aufgehende Felswand entlang einer Kante: Innenfläche + Krone + Außenfläche.
+   *  axis: "x" (Wand bei x=wall, verläuft entlang z) | "z" (Wand bei z=wall). */
+  const wall = (axis: "x" | "z", at: number, from: number, to: number, salt: number, outward: 1 | -1) => {
+    for (let s = 0; s < segs; s++) {
+      const t0 = from + ((to - from) * s) / segs;
+      const t1 = from + ((to - from) * (s + 1)) / segs;
+      const h = barrierTopM(s, salt);
+      const hOut = h * 0.92;
+      const tint = 0.85 + 0.3 * hashR(s, salt, SEED ^ 0x51ab);
+      if (axis === "x") {
+        const x = at;
+        const mark = buf.pos.length / 3;
+        // Innenfläche (Normale −outward·x → zur Karte)
+        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], tint);
+        barrierWeights(buf, mark, ROCK);
+        const mark2 = buf.pos.length / 3;
+        // Krone (nach außen, leicht abfallend) + Außenfläche
+        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * CROWN, hOut, t1], [x + outward * CROWN, hOut, t0], [0, 1, 0], tint);
+        barrierWeights(buf, mark2, ROCK);
+        const xo = x + outward * CROWN;
+        const mark3 = buf.pos.length / 3;
+        barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
+        barrierWeights(buf, mark3, ROCK);
+      } else {
+        const z = at;
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], tint);
+        barrierWeights(buf, mark, ROCK);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1 + outward * CROWN, hOut, z], [t0 + outward * CROWN, hOut, z], [0, 1, 0], tint);
+        barrierWeights(buf, mark2, ROCK);
+        const zo = z + outward * CROWN;
+        const mark3 = buf.pos.length / 3;
+        barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
+        barrierWeights(buf, mark3, ROCK);
+      }
+    }
+  };
+
+  // Felsmauern N (z=128, Krone nach +z), E (x=128, +x), W (x=0, −x).
+  // Jede Wand überragt die Ecken um die Kronentiefe → geschlossener Ring.
+  wall("z", F, -CROWN, F + CROWN, 0x11e1, 1);
+  wall("x", F, -CROWN, F + CROWN, 0x22e2, 1);
+  wall("x", 0, -CROWN, F + CROWN, 0x33e3, -1);
+
+  // Südklippe: Steilface bei z=0 (von oben bis auf den Außenboden), Normale
+  // nach −z (sichtbar von außen — der Spiel-Kamera-Standpunkt am Südrand).
+  for (let s = 0; s < segs; s++) {
+    const x0 = (F * s) / segs;
+    const x1 = (F * (s + 1)) / segs;
+    const tint = 0.8 + 0.25 * hashR(s, 0x44e4, SEED ^ 0x9a77c);
+    const mark = buf.pos.length / 3;
+    barrierQuad(buf, [x0, deepY, 0], [x1, deepY, 0], [x1, 0.6, 0], [x0, 0.6, 0], [0, 0, -1], tint);
+    barrierWeights(buf, mark, ROCK);
+  }
+
+  // Totwald-Silhouette (alle 4 Seiten, inkl. Süden — hinter dem Außenboden).
+  const bgIn = F + CROWN + BACKDROP_GAP_M;
+  const bgOut = bgIn + BACKDROP_CROWN_M;
+  const bgSegs = Math.ceil((F + 2 * (CROWN + BACKDROP_CROWN_M)) / BARRIER_SEG_M);
+  const backdrop = (axis: "x" | "z", at: number, outward: 1 | -1) => {
+    const span0 = -(CROWN + BACKDROP_CROWN_M);
+    const span1 = F + CROWN + BACKDROP_CROWN_M;
+    for (let s = 0; s < bgSegs; s++) {
+      const t0 = span0 + ((span1 - span0) * s) / bgSegs;
+      const t1 = span0 + ((span1 - span0) * (s + 1)) / bgSegs;
+      const h = backdropTopM(s, axis === "x" ? 0x55e5 : 0x66e6);
+      const hOut = h * 0.94;
+      const tint = 0.38 + 0.14 * hashR(s, axis === "x" ? 0x77e7 : 0x88e8, SEED ^ 0x3ec01);
+      if (axis === "x") {
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [at, deepY, t0], [at, deepY, t1], [at, h, t1], [at, h, t0], [-outward, 0, 0], tint);
+        barrierWeights(buf, mark, WOOD);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(buf, [at, h, t0], [at, h, t1], [at + outward * BACKDROP_CROWN_M, hOut, t1], [at + outward * BACKDROP_CROWN_M, hOut, t0], [0, 1, 0], tint);
+        barrierWeights(buf, mark2, WOOD);
+        const xo = at + outward * BACKDROP_CROWN_M;
+        const mark3 = buf.pos.length / 3;
+        barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
+        barrierWeights(buf, mark3, WOOD);
+      } else {
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [t0, deepY, at], [t1, deepY, at], [t1, h, at], [t0, h, at], [0, 0, -outward], tint);
+        barrierWeights(buf, mark, WOOD);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], tint);
+        barrierWeights(buf, mark2, WOOD);
+        const zo = at + outward * BACKDROP_CROWN_M;
+        const mark3 = buf.pos.length / 3;
+        barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
+        barrierWeights(buf, mark3, WOOD);
+      }
+    }
+  };
+  backdrop("x", bgIn, 1);
+  backdrop("x", -bgIn, -1);
+  backdrop("z", bgIn, 1);
+  backdrop("z", -bgIn, -1);
+
+  // Außenboden: 4 Streifen ab der Kartengrenze nach außen (±600 m, y = −6,5 m).
+  // Liegt UNTER den Wänden (Außenflächen tauchen bis deepY) → keine Schlitze.
+  const E = VOID_FLOOR_EXTENT_M;
+  const floors: Array<[number, number, number, number]> = [
+    [F, -E, F + E, F + E], // Ost: x ∈ [128, 728], z ∈ [−600, 728]
+    [-E, -E, 0, F + E], // West
+    [0, F, F, F + E], // Nord (zwischen Ost/West-Streifen)
+    [0, -E, F, 0], // Süd (tiefes Moorwasser vor der Südklippe)
+  ];
+  for (const [x0, z0, x1, z1] of floors) {
+    const mark = buf.pos.length / 3;
+    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], 0.45);
+    barrierWeights(buf, mark, GULF);
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(buf.pos, 3));
+  g.setAttribute("aW0", new THREE.Float32BufferAttribute(buf.w0, 4));
+  g.setAttribute("aW1", new THREE.Float32BufferAttribute(buf.w1, 2));
+  g.setAttribute("aPath", new THREE.Float32BufferAttribute(new Float32Array(buf.pos.length / 3), 1));
+  g.setAttribute("aTint", new THREE.Float32BufferAttribute(buf.tint, 1));
+  return g;
+}
+
 function buildTerrainGeometry(): THREE.BufferGeometry {
   const cells = FIELD_CHUNKS * FIELD_CHUNKS * CHUNK_SIZE * CHUNK_SIZE;
   const pos = new Float32Array(cells * 6 * 3);
