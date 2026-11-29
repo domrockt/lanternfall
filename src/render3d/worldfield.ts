@@ -14,6 +14,12 @@
  */
 import * as THREE from "three";
 import { C, PAL } from "../palette";
+import { WORLD_SIZE } from "../config";
+// Lane m11-render3d-kartenrand-kulisse (K3): die Render-Welt deckt EXAKT die
+// Sim-Fläche ab — Umrechnung nur über die SSOT src/sim/units.ts (32 px/m) und
+// die Sim-Grenze aus systems-movement (WORLD_MARGIN_PX), keine lokalen Kopien.
+import { PX_PER_METER } from "../sim/units";
+import { WORLD_MARGIN_PX } from "../sim/systems-movement";
 import { fbm } from "../worldgen/noise";
 import {
   CELL_CLIFF,
@@ -39,8 +45,13 @@ import { pathWeight } from "../worldgen/worldfield";
 import { FOAM_BREATH, FOAM_BREATH_BASE } from "./water";
 
 const SEED = 1234;
-export const FIELD_CHUNKS = 3;
-export const FIELD_M = FIELD_CHUNKS * CHUNK_SIZE; // 96 m
+// Lane m11-render3d-kartenrand-kulisse (K1/K3): Vorher deckte das Renderfeld nur
+// 96 m (3×3 Chunks) der 128-m-Sim-Fläche ab (WORLD_SIZE 4096 px / 32 px/m) —
+// der Sim-Held lief bis 127,69 m und stand optisch im Leeraum hinter der
+// Feldkante. Jetzt: Feld = exakt die Sim-Fläche (4×4 Chunks = 128 m).
+export const SIM_SIZE_M = WORLD_SIZE / PX_PER_METER; // 128 — Sim-Karte in Metern
+export const FIELD_CHUNKS = SIM_SIZE_M / CHUNK_SIZE; // 4
+export const FIELD_M = FIELD_CHUNKS * CHUNK_SIZE; // 128 m = SIM_SIZE_M
 const HEIGHT_ENC = 4.6; // Höhe = r*4.6 − 2 (wie Preview)
 
 const field: ChunkTerrain[] = generateChunks(0, 0, FIELD_CHUNKS, FIELD_CHUNKS, SEED);
