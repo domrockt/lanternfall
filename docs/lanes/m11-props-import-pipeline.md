@@ -53,3 +53,18 @@ Eigenschaften: idempotent (SHA-256-Vergleich, Ziel unverändert → kein Schreib
 Summe, Warnung je > 8 MB (alle 14 unter der Grenze), fehlende GLBs → Exit 1 + Liste (aktuell: keine).
 Lauf: dry-run rc=0 → Import 14/14 kopiert (27,1 MB) → Wiederholung 14/14 idempotent unverändert, rc=0.
 
+## K2 Build-Pfad (Karte #20657)
+
+Beleg per Probe (nicht angenommen): `npm run build` rc=0 (Log: `~/tmp/m11-props-import-pipeline/k2-build.log`,
+„15 Prop-GLBs nach dist/v2/props kopiert“ = Kopierliste der 404-Lane für die gebundenen Rezepte).
+
+- **14/14 importierte GLBs bytegleich (cmp -s) in `dist/v2/props/`** — Pfad publicDir der Phaser-Entry
+  (`public/v2/props/**` → `dist/v2/props/**`, Server-Root = `PROP_BASE_URL="/v2/props"`). Keine Änderung an
+  `vite.config.ts` nötig.
+- `dist/v2/props/` enthält zusätzlich 5 GLBs, die NICHT aus meiner Importliste stammen (moor-leuchtpilz,
+  moor-mooskiesel, ruinen-bogen-gestuerzt, ruinen-brunnen, ruinen-obelisk): das sind die gebundenen Rezepte der
+  404-Lane (Prop-Glb-Kopierliste im zweiten Build-Pass, Quelle = jeweils neueste Schmiede-Ausgabe). Das bleibt
+  deren Design (gebundene Rezepte müssen etwas servieren, auch FAIL-Fassungen); bei den 4 Überschneidungen
+  (mooskissen, grab, baum-totholz, laternenpfahl) sind beide Quellen bytegleich, es gibt keinen ÜberSchreib-Konflikt.
+
+
