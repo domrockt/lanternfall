@@ -949,7 +949,30 @@ export function createAtlasLookup(
   };
 }
 
-/** Weiche Kontakt-Ellipse (Bodenschatten der Billboards, §6.3). */
+/** Weiche Kontakt-Ellipse (Bodenschatten der Billboards, §6.3).
+ *
+ * Lane m11-render3d-sprites-shadow-fix (K2): Zentral-Alpha 0.55 → 0.9 und
+ * Mid-Alpha 0.3 → 0.5 (bei t = 0.6) — auf near-schwarzem Moorgrund war das
+ * sichtbare Schattenband nur 7,5–9,5/255 absolut (Boden-Luma 16–25, Vorher-
+ * Messung K1) und damit unlesbar. Erste Stufe (0.75/0.4) brach nach
+ * Post-Pipeline-Kompression nur 9,3–10,9/255 (Nachmessung); zweite Stufe
+ * (dieselbe Messung, 1 Wiederholung laut Lane-Regel) skaliert das effektive
+ * Band-Alpha ×1,3 auf die Zielkorridor-Grenze. Weicher Falloff bleibt
+ * (monoton, Rand == 0). Rein (Test K3): lineare Interpolation wie der
+ * Canvas-Gradient.
+ */
+export const SHADOW_ALPHA_CENTER = 0.9;
+export const SHADOW_ALPHA_MID = 0.5;
+export const SHADOW_ALPHA_MID_T = 0.6;
+
+export function shadowAlphaCurve(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  if (x <= SHADOW_ALPHA_MID_T) {
+    return SHADOW_ALPHA_CENTER + ((SHADOW_ALPHA_MID - SHADOW_ALPHA_CENTER) * x) / SHADOW_ALPHA_MID_T;
+  }
+  return (SHADOW_ALPHA_MID * (1 - x)) / (1 - SHADOW_ALPHA_MID_T);
+}
+
 export function makeShadowTexture(): THREE.Texture {
   const s = 32;
   const cv = document.createElement("canvas");
@@ -957,8 +980,8 @@ export function makeShadowTexture(): THREE.Texture {
   cv.height = s;
   const ctx = cv.getContext("2d")!;
   const g = ctx.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
-  g.addColorStop(0, "rgba(0,0,0,0.55)");
-  g.addColorStop(0.6, "rgba(0,0,0,0.3)");
+  g.addColorStop(0, `rgba(0,0,0,${SHADOW_ALPHA_CENTER})`);
+  g.addColorStop(SHADOW_ALPHA_MID_T, `rgba(0,0,0,${SHADOW_ALPHA_MID})`);
   g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);

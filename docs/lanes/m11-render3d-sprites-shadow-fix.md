@@ -65,7 +65,30 @@ Sichtbares Schattenband auf Moorgrund, Mondlicht:
 
 ## K2 — Fix Zentral-Alpha (#20488)
 
-(gfolgt)
+`makeShadowTexture` (nur src/render3d/sprites.ts geändert): Alpha-Kurve als reine
+Funktion `shadowAlphaCurve(t)` extrahiert (testbar, node-env hat kein Canvas) und
+zweistufig angehoben:
+
+| Stufe | Zentrum | Mid (t=0,6) | Ergebnis (Post-Pipeline, Moor/Mondlicht) |
+|---|---|---|---|
+| vorher | 0,55 | 0,3 | abs 7,5–9,5 / rel 42–54 % |
+| 1 (0,75/0,4) | 0,75 | 0,4 | abs 9,3–10,9 / rel 51–60 % |
+| 2 (0,9/0,5, verbindlich) | 0,9 | 0,5 | abs 10–12,6 / rel 56–72 % |
+
+Begründung Stufe 2: der Post-Pipeline komprimiert Dunkelwerte — die 1,35×-Alpha-
+Anhebung der Stufe 1 kam post-pipeline nur als ~1,1× an. Stufe 2 skaliert das
+effektive Band-Alpha ×1,3 (letzte erlaubte Wiederholung laut Lane-Regel, danach
+verbindlich ausgewertet — kein weiteres Drehen).
+
+Verbindliche Auswertung gegen den in K1 festgelegten Korridor:
+- **rel. Kontrast ≥ 30 %: erreicht** — mudling 56,5 %, ghoul 71,7 %, golem 65,8 %.
+- **abs Δ ≥ 12/255: golem 12,6 erreicht**; ghoul 11,1 und mudling 10,0 knapp
+  verfehlt (−1 bis −2/255). Beide liegen bei Boden-Luma ≤ 17,7 — mit Alpha ≤ 1
+  ist dort das Max-Delta begrenzt; weitere Alpha-Anhebung würde den weichen
+  Falloff/Bildlook gefährden (Neon-Ring-Risiko). Abnahme-Urteil → K4 art-director.
+- Falloff weich erhalten: Kurve monoton fallend, Rand == 0 (gepinnt in K3).
+
+Belege: `~/games/.evidence/m11-render3d-sprites-shadow-fix/sprites-shadow-after.{json,png}`.
 
 ## K3 — Test (#20489)
 
