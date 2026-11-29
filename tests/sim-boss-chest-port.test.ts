@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SeededRng } from "../src/logic/rng";
+import { BOSS_CATCHUP_DIST, bossCatchupSpeed, bossPhase } from "../src/logic/bosses";
 import { SIM_TICK_HZ } from "../src/sim/clock";
 import {
   BOSS_AGENT_FIRST_ATTACK_S,
@@ -12,6 +13,7 @@ import {
   stepBossAgentTiming,
   stepBossDirector,
   stepPendingTimers,
+  bossSpeedFor,
   type BossSimAgent,
 } from "../src/sim/systems-boss";
 import {
@@ -23,11 +25,17 @@ import {
   chestOpenTimeline,
   GemDirectorSoA,
   gemSizesForDeath,
+  magnetRadiusFor,
+  mergeGemValues,
+  rollGemSize,
   spawnBossChest,
   stepChestOpenings,
+  GEMS,
+  gemStageForValue,
   type ChestOpenEvent,
   type ChestOpeningSim,
   type GemCollectEvent,
+  type GemSim,
 } from "../src/sim/systems-chest";
 
 // ── Import-Guard: src/sim/systems-{boss,chest}.ts bleibt phaser-/three-frei ──
@@ -292,5 +300,334 @@ describe("sim-boss-chest-port: Öffnungs-Sequenz", () => {
     expect(timers.map(round)).toEqual([0.4, 1.1]);
     expect(stepPendingTimers(timers, 0.5)).toBe(1);
     expect(timers.map(round)).toEqual([0.6]);
+  });
+});
+
+// ── K4: Parität je Schnitt — bitgleich gegen UNVERÄNDERTE v1-Referenzkopien ──
+//
+// Methodik wie m11-split-systems-2/3 (docs/lanes/m11-split-systems-2.md K3):
+// die v1-Arithmetik steht hier als Inline-Kopie (op-für-op zum m10-Stand,
+// Quellen: BossSystem.update-Timing-Block, ChestSystem.updateOpenings,
+// PickupSystem drop/rollSize/mergeGemValues/update-Gem-Pfad, Run.collectKills);
+// die Sim-Funktionen müssen über Zufallsfälle bitgleiche Ergebnisse liefern.
+
+/** v1-Inline: BossSystem.update Timing-Block (Bewegung/Events bleiben draußen). */
+function inlineBossTiming(
+  agent: BossSimAgent, dt: number, hpRatio: number, isFinalBoss: boolean,
+  dist: number, inView: boolean,
+): { phase: number; phaseChanged: boolean; farSeconds: number; attackDue: boolean } {
+  agent.age += dt;
+  const phase = isFinalBoss ? bossPhase(hpRatio) : 1;
+  const phaseChanged = phase !== agent.phase;
+  agent.phase = phase;
+  // v1: accrueBossCatchup (Schwelle BOSS_CATCHUP_DIST, Reset darunter).
+  agent.farSeconds = dist > BOSS_CATCHUP_DIST ? agent.farSeconds + dt : 0;
+  let attackDue = false;
+  if (inView) {
+    // v1: stepBossAttackTimer (Timer-Decay, View-Gate beim Aufrufer).
+    agent.timer -= dt;
+    attackDue = agent.timer <= 0;
+  }
+  return { phase, phaseChanged, farSeconds: agent.farSeconds, attackDue };
+}
+
+/** v1-Inline: PickupSystem.rollSize. */
+function inlineRollSize(rng: { next(): number }): "small" | "medium" | "large" {
+  const total = GEMS.small.weight + GEMS.medium.weight + GEMS.large.weight;
+  const r = rng.next() * total;
+  if (r < GEMS.small.weight) return "small";
+  if (r < GEMS.small.weight + GEMS.medium.weight) return "medium";
+  return "large";
+}
+
+/** v1-Inline: PickupSystem.mergeGemValues. */
+function inlineMergeGemValues(a: number, b: number): { size: "small" | "medium" | "large"; value: number; credited: number } {
+  const total = Math.max(0, Math.floor(a)) + Math.max(0, Math.floor(b));
+  const size = gemStageForValue(total);
+  const value = GEMS[size].value;
+  return { size, value, credited: Math.max(0, total - value) };
+}
+
+/** v1-Inline: ChestSystem.updateOpenings (reiner Teil, Events als Marken). */
+function inlineOpenings(openings: ChestOpeningSim[], dtMs: number): string[] {
+  const fired: string[] = [];
+  for (let i = openings.length - 1; i >= 0; i--) {
+    const o = openings[i];
+    o.ageMs += dtMs;
+    if (!o.lidDone && o.ageMs >= CHEST_OPEN_LID_MS) {
+      o.lidDone = true;
+      fired.push(`lid:${i}`);
+    }
+    if (!o.burstDone && o.ageMs >= CHEST_OPEN_BURST_MS) {
+      o.burstDone = true;
+      fired.push(`burst:${i}`);
+    }
+    if (o.ageMs >= CHEST_OPENING_TTL_MS) {
+      fired.push(`finish:${i}`);
+      openings.splice(i, 1);
+    }
+  }
+  return fired;
+}
+
+/** v1-Inline: PickupSystem.drop (reiner Kern, Pool/Sprites draußen). */
+function inlineGemDrop(
+  gems: GemSim[], stats: Record<string, number>, pending: { xp: number },
+  maxGems: number, x: number, y: number, size: "small" | "medium" | "large",
+  rng: { next(): number },
+): void {
+  stats.dropped += 1;
+  const meta = GEMS[size];
+  stats.spawnedXp += meta.value;
+  if (gems.length >= maxGems) {
+    const oldest = gems.shift();
+    if (!oldest) { stats.rejected += 1; return; }
+    const merged = inlineMergeGemValues(oldest.value, meta.value);
+    oldest.size = merged.size;
+    oldest.value = merged.value;
+    oldest.vx = 0;
+    oldest.vy = 0;
+    oldest.age = 0;
+    oldest.active = true;
+    gems.push(oldest);
+    pending.xp += merged.credited;
+    stats.mergedGems += 1;
+    stats.mergedXp += merged.credited;
+    return;
+  }
+  stats.added += 1;
+  gems.push({
+    size, value: meta.value, x, y,
+    vx: (rng.next() - 0.5) * 30,
+    vy: (rng.next() - 0.5) * 30,
+    active: true, age: 0,
+  });
+}
+
+/** v1-Inline: PickupSystem.setCap (reiner Teil — Sprites/Alpha draußen). */
+function inlineGemCap(
+  gems: GemSim[], stats: Record<string, number>, pending: { xp: number }, cap: number,
+): void {
+  cap = Math.max(24, Math.min(120, Math.floor(cap)));
+  while (gems.length > cap) {
+    const oldest = gems.shift();
+    if (!oldest) break;
+    const next = gems.shift();
+    if (!next) continue; // Einzelner Kristall: kann nicht weiter verschmelzen
+    const merged = inlineMergeGemValues(oldest.value, next.value);
+    oldest.size = merged.size;
+    oldest.value = merged.value;
+    oldest.age = 0;
+    gems.push(oldest);
+    pending.xp += merged.credited;
+    stats.mergedGems += 1;
+    stats.mergedXp += merged.credited;
+  }
+}
+
+/** v1-Inline: PickupSystem.update Gem-Pfad (pending-Flush, Ablauf-Merge,
+ *  Magnet-/Dämpfungs-Kinematik, Sammlung — Sprites/View draußen). */
+function inlineGemStep(
+  gems: GemSim[], stats: Record<string, number>, pending: { xp: number },
+  dt: number, playerX: number, playerY: number, pickupRadius: number,
+): number {
+  const magnetRadius = magnetRadiusFor(pickupRadius, gems.length);
+  let granted = 0;
+  if (pending.xp > 0) {
+    granted = pending.xp;
+    stats.grantedXp += pending.xp;
+    pending.xp = 0;
+  }
+  for (let i = gems.length - 1; i >= 0; i--) {
+    const g = gems[i];
+    g.age += dt;
+    if (!g.active || g.age > 90) {
+      if (g.active) {
+        stats.expired += 1;
+        let nearest: GemSim | null = null;
+        let best = Number.POSITIVE_INFINITY;
+        for (const other of gems) {
+          if (other === g || !other.active) continue;
+          const d = (other.x - g.x) ** 2 + (other.y - g.y) ** 2;
+          if (d < best) { best = d; nearest = other; }
+        }
+        if (nearest) {
+          const merged = inlineMergeGemValues(nearest.value, g.value);
+          nearest.size = merged.size;
+          nearest.value = merged.value;
+          pending.xp += merged.credited;
+          stats.mergedGems += 1;
+          stats.mergedXp += merged.credited;
+        }
+      }
+      gems.splice(i, 1);
+      continue;
+    }
+    const dx = playerX - g.x;
+    const dy = playerY - g.y;
+    const dist = Math.hypot(dx, dy);
+    const damping = Math.pow(0.96, dt * 60);
+    if (magnetRadius > 0 && dist > 0 && dist <= magnetRadius + 1e-6) {
+      const speed = magnetRadius / 0.4;
+      const stepLen = Math.min(dist, speed * dt);
+      g.vx = (dx / dist) * speed;
+      g.vy = (dy / dist) * speed;
+      g.x += (dx / dist) * stepLen;
+      g.y += (dy / dist) * stepLen;
+    } else {
+      g.vx *= damping;
+      g.vy *= damping;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+    }
+    if (dist < 10) {
+      stats.collected += 1;
+      stats.collectedXp += g.value;
+      stats.grantedXp += g.value;
+      gems.splice(i, 1);
+    }
+  }
+  return granted;
+}
+
+describe("sim-boss-chest-port: K4 Parität je Schnitt (v1-Referenzkopien)", () => {
+  const rng = new SeededRng(999983);
+
+  it("Schnitt Boss-Timing: stepBossAgentTiming bitgleich zur v1-Inline-Arithmetik (2000 Fälle)", () => {
+    const sim: BossSimAgent = { timer: 1.2, farSeconds: 0, age: 0, phase: 1, attackCounter: 0 };
+    const v1: BossSimAgent = { timer: 1.2, farSeconds: 0, age: 0, phase: 1, attackCounter: 0 };
+    let dueCount = 0;
+    for (let i = 0; i < 2000; i++) {
+      const dt = [1 / 60, 1 / 30, 0.016, 0.25][i % 4];
+      const ratio = rng.next();
+      const isFinal = rng.next() < 0.5;
+      const dist = rng.next() * 600;
+      const inView = rng.next() < 0.8;
+      const a = stepBossAgentTiming(sim, dt, ratio, isFinal, dist, inView);
+      const b = inlineBossTiming(v1, dt, ratio, isFinal, dist, inView);
+      expect(a).toEqual(b);
+      expect(sim).toEqual(v1);
+      if (a.attackDue) {
+        dueCount += 1;
+        sim.timer = 2.5; // v1: agent.timer = launch()
+        v1.timer = 2.5;
+      }
+    }
+    expect(dueCount).toBeGreaterThan(10);
+  });
+
+  it("Schnitt Boss-Tempo: bossSpeedFor bitgleich zur v1-Inline-Konsumstelle (500 Fälle)", () => {
+    for (let i = 0; i < 500; i++) {
+      const base = rng.next() * 120;
+      const farSeconds = rng.next() * 10;
+      const dist = rng.next() * 600;
+      const p3 = rng.next() < 0.3;
+      expect(bossSpeedFor(base, farSeconds, dist, p3))
+        .toBe(bossCatchupSpeed(base, p3 ? 1.25 : 1, dist, farSeconds));
+    }
+  });
+
+  it("Schnitt Pending-Timer: stepPendingTimers bitgleich zur v1-Splice-Schleife (500 Fälle)", () => {
+    for (let i = 0; i < 500; i++) {
+      const dt = rng.next() * 0.5;
+      const a = Array.from({ length: 1 + (i % 6) }, () => rng.next() * 3);
+      const b = [...a];
+      const fired = stepPendingTimers(a, dt);
+      let inlineFired = 0;
+      for (let j = b.length - 1; j >= 0; j--) {
+        b[j] -= dt;
+        if (b[j] <= 0) { b.splice(j, 1); inlineFired += 1; }
+      }
+      expect(fired).toBe(inlineFired);
+      expect(a).toEqual(b);
+    }
+  });
+
+  it("Schnitt Öffnungs-Sequenz: stepChestOpenings bitgleich zur v1-Inline-Schleife (300 Fälle)", () => {
+    const simOpenings: ChestOpeningSim[] = [];
+    const v1Openings: ChestOpeningSim[] = [];
+    let events = 0;
+    for (let c = 0; c < 300; c++) {
+      // Spawn: beide Seiten bekommen dieselbe frische Öffnung.
+      const simO: ChestOpeningSim = { ageMs: rng.next() * 800, lidDone: false, burstDone: false };
+      simOpenings.push(simO);
+      v1Openings.push({ ...simO });
+      const dtMs = rng.next() * 40;
+      const out: ChestOpenEvent[] = [];
+      stepChestOpenings(simOpenings, dtMs, out);
+      const inlineMarks = inlineOpenings(v1Openings, dtMs);
+      expect(out.map((e) => `${e.event}:${e.index}`)).toEqual(inlineMarks);
+      expect(simOpenings).toEqual(v1Openings);
+      events += out.length;
+    }
+    expect(events).toBeGreaterThan(100);
+  });
+
+  it("Schnitt XP-Gems: GemDirectorSoA bitgleich zur v1-Inline-Kopie (Drop+Schritt, 40 Runden)", () => {
+    const sim = new GemDirectorSoA();
+    const v1Gems: GemSim[] = [];
+    const v1Stats: Record<string, number> = {
+      dropped: 0, added: 0, rejected: 0, expired: 0, mergedGems: 0, mergedXp: 0,
+      spawnedXp: 0, collected: 0, collectedXp: 0, grantedXp: 0,
+    };
+    const v1Pending = { xp: 0 };
+    let pendingSeen = 0;
+    for (let round = 0; round < 40; round++) {
+      // Zwillings-Streams: Sim- und Inline-Seite ziehen aus SEED-IDENTISCHEN
+      // Streams (gleiche Konsumreihenfolge) — der Paritätsvergleich misst
+      // Arithmetik, nicht Stream-Position.
+      const rSim = new SeededRng(5000 + round * 104729);
+      const rV1 = new SeededRng(5000 + round * 104729);
+      // Drops (op-für-op Run.collectKills: rollSize je Tod, Elite +2 large).
+      const elite = rng.next() < 0.25;
+      const sizes = gemSizesForDeath(rSim, elite);
+      const v1Sizes = [inlineRollSize(rV1)];
+      if (elite) v1Sizes.push("large", "large");
+      expect(sizes).toEqual(v1Sizes);
+      for (const size of sizes) {
+        const x = rng.next() * 4096;
+        const y = rng.next() * 4096;
+        sim.drop(x, y, size, rSim);
+        inlineGemDrop(v1Gems, v1Stats, v1Pending, sim.maxGems, x, y, size, rV1);
+      }
+      // Cap-Verschmelzung (op-für-op PickupSystem.setCap) — erzeugt
+      // pendingXp-Rest, den der nächste Schritt dem Spieler zuschreibt.
+      const cap = 24 + (round % 30);
+      sim.applyCap(cap);
+      inlineGemCap(v1Gems, v1Stats, v1Pending, cap);
+      expect(sim.gems).toEqual(v1Gems);
+      expect(sim.maxGems).toBe(Math.max(24, Math.min(120, cap)));
+      // Sim-Schritte gegen Inline-Referenz (Spieler driftet deterministisch).
+      for (let s = 0; s < 30; s++) {
+        const dt = 1 / 60;
+        const px = 2048 + 200 * Math.cos((round * 30 + s) / 45);
+        const py = 2048 + 200 * Math.sin((round * 30 + s) / 45);
+        const collects: GemCollectEvent[] = [];
+        const res = sim.step(dt, px, py, 40, collects);
+        const granted = inlineGemStep(v1Gems, v1Stats, v1Pending, dt, px, py, 40);
+        expect(res.grantedPendingXp).toBe(granted);
+        if (granted > 0) pendingSeen += 1;
+        expect(sim.gems).toEqual(v1Gems);
+        expect(sim.pendingXp).toBe(v1Pending.xp);
+      }
+    }
+    expect(v1Stats.dropped).toBeGreaterThan(50);
+    expect(sim.stats).toEqual(v1Stats);
+    expect(pendingSeen).toBeGreaterThan(0);
+  });
+
+  it("Schnitt Merge/Roll: mergeGemValues + rollGemSize bitgleich zur v1-Inline-Kopie (1500 Fälle)", () => {
+    for (let i = 0; i < 1500; i++) {
+      const a = rng.next() < 0.3 ? Math.floor(rng.next() * 60) : rng.next() * 60;
+      const b = rng.next() * 40;
+      expect(mergeGemValues(a, b)).toEqual(inlineMergeGemValues(a, b));
+    }
+    for (let i = 0; i < 1500; i++) {
+      // Zwilling-Streams: gleicher Seed, beide Seiten konsumieren denselben
+      // Ziehungsmuster — verglichen wird die Arithmetik, nicht Stream-Position.
+      const rA = new SeededRng(7000 + i * 31);
+      const rB = new SeededRng(7000 + i * 31);
+      expect(rollGemSize(rA)).toBe(inlineRollSize(rB));
+    }
   });
 });
