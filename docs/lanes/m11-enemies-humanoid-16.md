@@ -117,7 +117,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | banshee | FAIL 2/5 (Profil-Auge fehlt R3/R4, Speckle, creme statt grün, Fuß-Ausläufer, Silhouetten-Sprünge) | Rezept korrigiert (Grün bleibt K1-Identität, Sättigung Hue~150, Augen frontal/solid, Robe-Tail konstant) | — |
 | witchling | FAIL 2/5 (Profil-Auge R2/R6, Stipple, Palettenbruch: grün statt Violett/Amber) | Rezept korrigiert (3 Violettstufen, amber-Brosche, Kapuzenöffnung in 90°, Flat-Fills) | — |
 | lich | FAIL 2/5 (Profil-Auge R2 nur Punkt, Stipple, 15.9k grüne Fremd-Pixel, 0 Violett — Rezept forderte ivory statt K1-Violett) | Rezept korrigiert (deep royal violet + navy Schatten, gold/amber Trim, glowendes amber-Auge an Profil-Vorderkante, Farben auf violet/navy/ivory/amber/gold begrenzt) | — |
-| voidcaller | geplant | — | — |
+| voidcaller | done 02:56Z (218 s, Ist-px 280, Belege `~/games/.evidence/m11-enemies-humanoid-16/voidcaller/`) | Abnahme läuft | — |
 | scarecrow | geplant | — | — |
 | golem | geplant | — | — |
 | gargoyle | geplant | — | — |
