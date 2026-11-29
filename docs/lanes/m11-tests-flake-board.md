@@ -78,4 +78,43 @@ calls) sind zeichengleich — nur Ressourcen-Isolation, keine Assertion-Schwäch
 Gezielt: 1/1 grün (11,8 s), `npx tsc --noEmit` rc=0, kein
 `~/tmp/m11-sim-parity-guard-*`-Leftover nach dem Lauf.
 
+## K4 (#20209): Abschluss — Probe nach Fix, Suite, Doku
+
+**Probe nach Fix** (`probe-after-fix.json`,
+`/home/ai/games/.evidence/m11-tests-flake-board/probe-after-fix.json`,
+Log `~/tmp/m11-tests-flake-board-k4-after.log`):
+
+| Phase | Läufe | PASS | FAIL |
+|---|---|---|---|
+| isolated-sep | 12 | 12 | 0 |
+| isolated-parity | 12 | 12 | 0 |
+| mixed (5 Dateien) | 12 | 12 | 0 |
+
+**Timing-Assertion nach Fix** (`timing-min-of-7-after-fix.txt`, 12 direkte
+Läufe): min-of-7 zwischen **0,120 und 0,204 ms** gegen die harte 5-ms-Grenze —
+25x Puffer, lastunabhängig (Warmup + Minimum). Vorher-Werte (Median-of-3,
+Baseline): 0,63–1,19 ms; der beobachtete Fail (5,08 ms) war eine Last-Spitze.
+
+**Abnahme:**
+- 12x-Wiederholung beider Tests isoliert UND gemischt: 36/36 PASS ✓
+- Keine Assertion-Schwächung: separations-crowd Grenze 5 ms hart, nur
+  Statistik (Median-of-3 → min-of-7 + Warmup); sim-parity alle
+  Marken-/Event-Assertions zeichengleich, nur Ressourcen-Isolation ✓
+  (Diff-Erläuterung in K2/K3 oben)
+- Suite grün: 351 Dateien, **3741/3741** Tests (72,5 s) ✓
+- `npm run build` rc=0 ✓
+- Produktionscode (`src/`) nicht angefasst — beide Flakes waren
+  Test-Code-Ursachen (Timing-Statistik bzw. Ressourcen-Isolation), kein
+  Produktionsbefund.
+- Probe-Skript-Hinweis: K1-Baseline parse das alte `Median:`-Format; nach dem
+  K2-Umbau loggt der Test `min-of-7` — die 12 min-of-7-Werte wurden direkt
+  erfasst (`timing-min-of-7-after-fix.txt`), PASS/FAIL-Zählung des Probes ist
+  formatunabhängig.
+
+Belege (außerhalb des Repos, überlebt den Worktree-Abbau):
+`/home/ai/games/.evidence/m11-tests-flake-board/{probe-baseline,probe-after-fix}.json`,
+`timing-min-of-7-after-fix.txt`; Logs `~/tmp/m11-tests-flake-board-k1-baseline.log`,
+`-k4-after.log`, `-k4-suite.log`, `-k4-build.log`.
+
+
 
