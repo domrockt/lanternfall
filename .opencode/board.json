@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16435,
+  "next": 16460,
   "cards": [
     {
       "id": 1,
@@ -24954,6 +24954,126 @@
       ],
       "created": "2026-11-29T00:45:31Z",
       "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16455,
+      "title": "m11-proc-anim-sonderformen K1: Rezept bomber-prop.json (Zünder-Läufer, Stummelbeine, Zünder-Puls)",
+      "description": "AK: assets/recipes/enemies/bomber-prop.json NEU — Explosions-Läufer OHNE Rig (Parts: Rumpf, kurze Stummelbeine, Zünder-Kern), Farbrollen nur aus src/palette.ts, Tri-Schätzung ≤ 1500; Animationsspec (hastiger 4-Frame-Schritt + Zünder-Puls: legPhase/pulseM) vollständig im Rezept.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:43:55Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Rezept bomber-prop.json (Prop ohne Rig, Zünder-Puls-Spec)"
+        },
+        {
+          "at": "2026-11-29T01:45:25Z",
+          "by": "build",
+          "text": "doing → review: #16455 Commit eb5c06be: bomber-prop.json (12 Parts, Tri 156/1500, Roles geprueft, JSON valide). Abnahme gesamt in K5."
+        },
+        {
+          "at": "2026-11-29T02:07:34Z",
+          "by": "build",
+          "text": "review → done: #16455 Commit eb5c06be. art-director 2. Runde: PASS 4,5. Lane abgeschlossen (.lane-done 67887589)."
+        }
+      ],
+      "created": "2026-11-29T01:42:42Z",
+      "updated": "2026-11-29T02:07:34Z"
+    },
+    {
+      "id": 16456,
+      "title": "m11-proc-anim-sonderformen K2: Rezept treant-prop.json (Baum-Wächter, Wurzel-Füße, Ast-Schwingen)",
+      "description": "AK: assets/recipes/enemies/treant-prop.json NEU — Stamm + Äste + Wurzel-Füße OHNE Rig, Farbrollen aus src/palette.ts, Tri-Schätzung ≤ 1500; Animationsspec (schwerer Wank-Schritt 4 Frames + Ast-Schwingen swayM) im Rezept dokumentiert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:45:25Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Rezept treant-prop.json"
+        },
+        {
+          "at": "2026-11-29T01:45:34Z",
+          "by": "build",
+          "text": "doing → review: #16456 Commit cfbafcc7: treant-prop.json (13 Parts, Tri 204/1500, Roles geprueft, JSON valide). Abnahme gesamt in K5."
+        },
+        {
+          "at": "2026-11-29T02:07:34Z",
+          "by": "build",
+          "text": "review → done: #16456 Commits cfbafcc7+3983fad8. art-director 2. Runde: PASS 4,3. Lane abgeschlossen (.lane-done 67887589)."
+        }
+      ],
+      "created": "2026-11-29T01:42:42Z",
+      "updated": "2026-11-29T02:07:34Z"
+    },
+    {
+      "id": 16457,
+      "title": "m11-proc-anim-sonderformen K3: Probe-Skript scripts/m11-proc-anim-sonder-probe.mjs (NEU)",
+      "description": "AK: Probe-Skript NEU (keine fremden Probe-Skripte anfassen): beide Typen roh WebGL2 gerendert, Frames aus der Rezept-Spec, headless iGPU-Beleg (kein SwiftShader), 0 JS-Fehler, keine FPS-Messung → kein flock. Evidence nach ~/games/.evidence/m11-proc-anim-sonderformen/, Abnahme nach shots/abnahme/m11-proc-anim-sonder-*.png (explizit git add).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:45:34Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Probe-Skript m11-proc-anim-sonder-probe.mjs"
+        },
+        {
+          "at": "2026-11-29T01:51:27Z",
+          "by": "build",
+          "text": "doing → review: #16457 Commit e86a95ac: Probe-Skript + Abnahme-Frames/GIFs. iGPU belegt (RPL-S), 0 JS-Fehler, Palette-Snap. Sichtpruefung Kontaktbogen: bomber liest sich als Pilz-Laeufer mit Zuender-Puls, treant als Baum-Waechter mit schwingenden Aesten."
+        },
+        {
+          "at": "2026-11-29T02:07:34Z",
+          "by": "build",
+          "text": "review → done: #16457 Commit e86a95ac. iGPU-Beleg + 0 JS-Fehler geprueft, Belege in Evidence + shots/abnahme. Lane abgeschlossen."
+        }
+      ],
+      "created": "2026-11-29T01:42:42Z",
+      "updated": "2026-11-29T02:07:34Z"
+    },
+    {
+      "id": 16458,
+      "title": "m11-proc-anim-sonderformen K4: Tests tests/bomber-treant-proc.test.ts",
+      "description": "AK: Tests NEU — Rezepte laden, Tri-Budget, 4-Frame-Semantik je Anim-Spec (legPhase gegenphasig, pulseM, swayM), Palettenrollen erlaubt; grün neben tsc --noEmit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:51:27Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Tests bomber-treant-proc.test.ts"
+        },
+        {
+          "at": "2026-11-29T01:53:21Z",
+          "by": "build",
+          "text": "doing → review: #16458 Commit 7932a538: 12/12 Tests gruen, tsc gruen, build gruen, Full-Suite 278 Dateien/2994 Tests gruen."
+        },
+        {
+          "at": "2026-11-29T02:07:34Z",
+          "by": "build",
+          "text": "review → done: #16458 Commit 7932a538. 12/12 Tests, Full-Suite 2994 gruen. Lane abgeschlossen."
+        }
+      ],
+      "created": "2026-11-29T01:42:42Z",
+      "updated": "2026-11-29T02:07:34Z"
+    },
+    {
+      "id": 16459,
+      "title": "m11-proc-anim-sonderformen K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "AK: art-director Note ≥ 4/5 je Typ (Beleg-Pfad + Note in docs/lanes/m11-proc-anim-sonderformen.md), Korrekturrunde bei FAIL, Lane-Doku, .lane-done erst nach Abnahme.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:53:19Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: art-director-Abnahme (subagent) + Lane-Doku + .lane-done"
+        },
+        {
+          "at": "2026-11-29T02:07:34Z",
+          "by": "build",
+          "text": "doing → done: #16459 Commits d2d7923d+1d25731b+67887589. art-director: PASS bomber 4,5 / treant 4,3 (2. Runde nach Korrektur). Lane-Doku + .lane-done committed."
+        }
+      ],
+      "created": "2026-11-29T01:42:42Z",
+      "updated": "2026-11-29T02:07:34Z"
     }
   ]
 }
