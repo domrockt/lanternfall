@@ -164,12 +164,6 @@ try {
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
 
-  // Bekannter VORHANDENER main-Fehler (Muster Import-Probe): THREE-Shader-
-  // Kompilierfehler "uBlocks: redefinition" — preExisting, nicht diese Lane.
-  const PRE_EXISTING = /uBlocks.*redefinition|redefinition[\s\S]*uBlocks/s;
-  result.preExistingErrors = result.errors.filter((e) => PRE_EXISTING.test(e));
-  result.errors = result.errors.filter((e) => !PRE_EXISTING.test(e));
-
   // --- Nah-Shot an einer echten Pilz-Instanz (Sichtbeleg) ---
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
@@ -197,6 +191,17 @@ try {
 }
 
 // --- Auswertung (Acceptanzgrenzen vor dem Lauf festgelegt) ---
+// Filter der bekannten VORHANDENEN main-Fehler (Muster Import-Probe) — erst
+// NACH den Shots: die Laternen-Hook-Shader kompilieren lazy beim ersten
+// Shot-Render, ihre Kompilierfehler ("uBlocks redefinition" alt / "vWorld
+// undeclared" seit m11-render3d-props-matband K2) treffen verspätet ein.
+// K1-Baseline belegt dieselben 2 Fehler im Vorher-Lauf — preExisting, nicht
+// diese Lane.
+const PRE_EXISTING =
+  /uBlocks.*redefinition|redefinition[\s\S]*uBlocks|vWorld.{0,40}undeclared|undeclared identifier[\s\S]{0,200}vWorld/s;
+result.preExistingErrors = result.errors.filter((e) => PRE_EXISTING.test(e));
+result.errors = result.errors.filter((e) => !PRE_EXISTING.test(e));
+
 const chunksOverBudget = Object.entries(result.chunkTris).filter(([, t]) => t > BUDGET_PER_CHUNK);
 result.verdict = {
   booted: result.booted && result.errors.length === 0,

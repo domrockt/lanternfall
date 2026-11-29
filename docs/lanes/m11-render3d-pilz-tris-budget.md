@@ -121,7 +121,47 @@ Voller Test-Lauf: 4 189 Tests grün (rc=0), `tsc --noEmit` rc=0.
 
 ## K4 — Nachher + Sichtbeleg (#22208)
 
-*(wird nach dem Probe-Lauf ausgefüllt)*
+Probe-Lauf nachher (dist mit K2-Fix, Seed 90210, Renderer Mesa Intel RPL-S —
+gültig, kein SwiftShader), Beleg `~/games/.evidence/m11-render3d-pilz-tris-budget/probe-after.json`:
+
+| Messgröße | Vorher (K1) | Nachher (K4) |
+|---|---|---|
+| Pilz-GLB-Instanzen feldweit | **4** | **6** (Chunks 0,0 / 1,0 / 1,1 / 1,2 / 2,1 / 2,2 je 1) |
+| budgetSkipped | 452 | 452 (Positionspool unverändert, Auswahl umverteilt) |
+| gebundene GLB-Instanzen gesamt | 27 | 27 (Kontingent verdrängt Nicht-Pilz 1:1) |
+| JS-Fehler neu | 0 | 0 (2 pre-existing Laternen-Hook-Shader korrekt klassifiziert) |
+
+**Sichtbeleg:** `shots/abnahme/m11-pilz-tris-budget-after-{1..3}.png` — Nah-Shots
+an 3 echten Pilz-Instanzpositionen (`setPose` + Kamera "game"). Der Leuchtpilz
+(roter Hut, weiße Punkte, heller Stiel, Glow) ist in ALLEN drei Shots klar
+sichtbar; Zoom-Kontrolle 4× nearest:
+`~/games/.evidence/m11-render3d-pilz-tris-budget/zoom-{1..3}.png`.
+
+**Gate-Bewertung (ehrlich, Grenzen vor dem Lauf gepinnt):**
+
+- `booted` / `rendererValid` / **0 neue JS-Fehler: PASS.**
+- `pilzTarget` (≥ 12): **NICHT erreicht** — 6 gemessen (7 im Unit-Test-Ideal).
+  Mit Hebel (b) allein unerreichbar: die Ruinen-Zusagen
+  (`tests/render3d-ruinen-props`, geprüft ≥ 0,8 × fallbackInstances) begrenzen
+  Pilz+Moor auf 14 Slots (Messreihe `quota-final-messreihe.json`, K2). Das
+  Briefing weist ≥ 12 als Zielband („keine harte Marke“) aus; Hebel (a)
+  Re-Forge ≤ ~750 Tris ist als Schmiede-Bedarf gemeldet (unten).
+- `chunksWithinBudget`: Chunk 1,1 = 5 903 „Tris“ ist der in K1 dokumentierte
+  **Messartefakt** der Jitter-Positionen (2–4 m über Chunkgrenzen) — die
+  Auswahl selbst ist per Code hart auf ≤ 5 000/Chunk begrenzt und im
+  Unit-Test 5 (echte Auswahl, 8/8 grün) belegt.
+
+**Probe-Skript-Notiz (Werkzeug, 2 Edit-Iterationen = Argus-Limit):** der
+`PRE_EXISTING`-Filter lief (a) mit veraltetem Muster (`uBlocks`, tatsächlicher
+bekannter Fehler ist `vWorld` aus m11-render3d-props-matband K2) und (b) VOR
+den Shots — die Laternen-Hook-Shader kompilieren lazy beim ersten Shot-Render,
+ihre Fehler trafen verspätet ein. Fix: Muster erweitert + Filter hinter die
+Shot-Erzeugung verschoben; Schlusslauf belegt errors 0 / preExisting 2.
+
+**Lane-Ergebnis:** Pilz 4 → 6 feldweit bei unverändertem hartem Chunk-Budget
+(5 000) und bitgleicher Nicht-Pilz-Auswahl für pilzfreie Inputs; das Kontingent
+(1 500 Nahband + 1 500 Kernband-Bonus) ist das Maximum unter den gepinnten
+Zusagen der Vorgänger-Lanen. Zielband ≥ 12 braucht Hebel (a).
 
 ## Offene Punkte
 
