@@ -30197,25 +30197,36 @@
       "id": 19041,
       "title": "m11-render3d-mocksim-exit K3: Test-Pins gegen stille Mock-Nutzung",
       "description": "tests/render3d-mocksim-exit.test.ts: >= 3 Pins (kein Default-Export, Deprecated-Marker + Debug-Parität, Import-Scan: main.ts einzige Restnutzung, simSource.ts nur import type). scripts/m11-mocksim-exit-probe.mjs statisch, rc=0. Abnahme: Probe rc=0, npx vitest run tests/render3d-mocksim-exit.test.ts PASS.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T09:46:55Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-mocksim-exit K3: Test-Pins + Probe gestartet."
+        },
+        {
+          "at": "2026-11-29T09:51:09Z",
+          "by": "build",
+          "text": "doing → review: K3 commit cf271f64: tests/render3d-mocksim-exit.test.ts mit 10 Pins (kein Default-Export, Deprecated+Warn+Debug-Parität bitgleich, Import-Scan nur main.ts, simSource nur import type, toter Code weg, SimBindSource unberührt). Probe scripts/m11-mocksim-exit-probe.mjs rc=0. Build grün; toad-Test pre-existing rot (auch auf sauberem Stand, fremde Area)."
         }
       ],
       "created": "2026-11-29T09:44:29Z",
-      "updated": "2026-11-29T09:46:55Z"
+      "updated": "2026-11-29T09:51:09Z"
     },
     {
       "id": 19042,
       "title": "m11-render3d-mocksim-exit K4: Doku + Folge-Job-Vorschläge",
       "description": "docs/lanes/m11-render3d-mocksim-exit.md: Befund, Änderungen, Rest-Verweise (main.ts-Fallback, terrain/props mulberry32-Import) als disjunkte Folge-Job-Vorschläge. .lane-done am Ende. Abnahme: Doku vollständig, git diff nur in der Area.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:51:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-mocksim-exit K4: Doku + .lane-done."
+        }
+      ],
       "created": "2026-11-29T09:44:29Z",
-      "updated": "2026-11-29T09:44:29Z"
+      "updated": "2026-11-29T09:51:37Z"
     }
   ]
 }

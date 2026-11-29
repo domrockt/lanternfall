@@ -1,0 +1,20 @@
+Lane m11-render3d-mocksim-exit — 2026-11-29, abgeschlossen (K1–K4, Commits 9a545f0b, cdd22c9d, cf271f64 + K4).
+
+Ergebnis: Der Mock (src/render3d/mockSim.ts) ist Debug-only. Neue Debug-API
+debugCreateMockSource(); createMockSource() ist @deprecated und warnt einmalig laut
+(Restpfad nur für den belegten main.ts-Fallback). Toter Code (MOCK_PROP_COUNT,
+MOCK_ENEMY_TYPES) entfernt. 10 Test-Pins in tests/render3d-mocksim-exit.test.ts +
+statische Probe scripts/m11-mocksim-exit-probe.mjs (rc=0) verhindern stille Mock-Nutzung:
+kein Default-Export, Import-Scan (nur main.ts:161 erzeugt Mocks, genau eine Stelle),
+simSource.ts nur import type, SimBindSource-Pfad unberührt (kind=sim, Tick bitgleich).
+
+Belege: Probe rc=0, npm run build grün, 42/42 Tests in den render3d-relevanten Dateien PASS.
+Vollsuite: 3579 PASS, 1 pre-existing FAIL (tests/bog-rat-toad-proc.test.ts, auch auf
+sauberem Stand rot — fremde Area m11-proc-anim). Diff nur in der Area (mockSim.ts, tests/,
+scripts/m11-mocksim-exit-probe.mjs, docs/lanes/, .lane-done).
+
+Offen (Folge-Jobs, disjunkt — siehe docs/lanes/m11-render3d-mocksim-exit.md, K4):
+1. main.ts-Fallback entfernen (Datei war belegt; ?mock=1-Debug-Flag oder throw), Pins in
+   render3d-sim-bind.test.ts:57-60 + Pin-3-Whitelist mitziehen.
+2. terrain.ts/props.ts: mulberry32 auf ../logic/rng umstellen, Export aus mockSim löschen.
+3. Label "MOCK (fallback)" → "MOCK (debug)" zusammen mit 1.
