@@ -24979,14 +24979,15 @@
    "id": 16596,
    "title": "m11-props-redo K2: ruinen-obelisk Bedarf + Ersatzobjekt",
    "description": "Abnahmekriterium: (a) Export-Bedarf (Kippung + Bodenebene, Job-IDs 23e9/c3b4) mit Beleg in ~/games/.dispatch/requests.md eingetragen; (b) Ersatzobjekt Kategorie Ruinen (ruinen-mauer-fragment, kind: prop) submitted und art-director Note >= 4/5, Dreiecke <= 1500. Kein Warten auf Infra-Fix.",
-   "column": "review",
+   "column": "blocked",
    "notes": [
     {
      "at": "2026-11-29T02:01:19Z",
      "by": "build",
      "text": "todo → doing: Theo übernommen: requests.md-Bedarf + Ersatzobjekt ruinen-mauer-fragment."
     },
-    "ruinen-mauer-fragment (c7e7) art-director 4/5 PASS — auslieferbar; Bedarf obelisk-GLB-Export mit Beleg in requests.md; Commits 58848963/126d3dc8"
+    "ruinen-mauer-fragment (c7e7) art-director 4/5 PASS — auslieferbar; Bedarf obelisk-GLB-Export mit Beleg in requests.md; Commits 58848963/126d3dc8",
+    "[Supervisor] 2026-11-29: blocked gesetzt mit Verweis auf Escalation (Vera/Infra: GLB-Export-Fix obelisk — Mesh-Ausrichtung + Ground-Plane, Bedarf mit Job-IDs 23e9/c3b4 in requests.md, Escalation ops/escalations.md 2026-11-28T23:5xZ). Teil (b) Ersatzobjekt ist ABGESCHLOSSEN und wartet nicht auf den Fix: ruinen-mauer-fragment R1 5d3f (1/5 FAIL) → R2 c7e7 art-director 4/5 PASS, Belege in docs/lanes/m11-props-redo.md + ~/games/.evidence/m11-props-redo/. Kein weiterer submit nötig (1 submit je Objekt/Runde)."
    ],
    "created": "2026-11-29T02:01:13Z",
    "updated": "2026-11-29T02:01:19Z"
