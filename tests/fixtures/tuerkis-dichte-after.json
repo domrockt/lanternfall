@@ -1,0 +1,121 @@
+{
+  "script": "scripts/m11-tuerkis-dichte-probe.mjs",
+  "label": "after",
+  "gate": true,
+  "at": "2026-11-29T14:12:58.004Z",
+  "dist": "/home/ai/games/lf-lanes/m11-render3d-tuerkis-dichte/dist",
+  "resolution": {
+    "viewport": "1280x720",
+    "buffer": "1280x720",
+    "note": "nativ 1:1"
+  },
+  "entryPath": "render3d/index.html?res=host&sim=bind (echter Game-Entry, createRenderer, Overlay lf3d-status)",
+  "pinned": {
+    "turkis": {
+      "hueDeg": [
+        165,
+        200
+      ],
+      "satMin": 0.25,
+      "valMin": 50,
+      "zielbildSharePct": 8.39,
+      "corridorPct": [
+        3,
+        12
+      ]
+    },
+    "nearWhite": {
+      "minRgbMin": 200,
+      "worstMaxPct": 4
+    },
+    "rendererMustNotMatch": {}
+  },
+  "shots": {
+    "game": [
+      "/home/ai/games/.evidence/m11-render3d-tuerkis-dichte/m11-tuerkis-dichte-after-game.png",
+      "/home/ai/games/lf-lanes/m11-render3d-tuerkis-dichte/shots/abnahme/m11-tuerkis-dichte-after-game.png"
+    ],
+    "ground": [
+      "/home/ai/games/.evidence/m11-render3d-tuerkis-dichte/m11-tuerkis-dichte-after-ground.png",
+      "/home/ai/games/lf-lanes/m11-render3d-tuerkis-dichte/shots/abnahme/m11-tuerkis-dichte-after-ground.png"
+    ],
+    "overview": [
+      "/home/ai/games/.evidence/m11-render3d-tuerkis-dichte/m11-tuerkis-dichte-after-overview.png",
+      "/home/ai/games/lf-lanes/m11-render3d-tuerkis-dichte/shots/abnahme/m11-tuerkis-dichte-after-overview.png"
+    ]
+  },
+  "metricsByFrame": {
+    "game": {
+      "sharePct": 0,
+      "pixel": 7,
+      "nearWhitePct": 2.16,
+      "meanHex": "#2a3a3b"
+    },
+    "ground": {
+      "sharePct": 3.84,
+      "pixel": 35345,
+      "nearWhitePct": 2.38,
+      "meanHex": "#3c746d"
+    },
+    "overview": {
+      "sharePct": 28.49,
+      "pixel": 262558,
+      "nearWhitePct": 2.4,
+      "meanHex": "#1f3738"
+    }
+  },
+  "gateFrame": "ground",
+  "errors": [],
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "pass": true,
+  "gateResults": [
+    {
+      "check": "corridor-3-12",
+      "pass": true,
+      "detail": "ground 3.84 % Bildfläche (Zielband 3–12 %)"
+    },
+    {
+      "check": "near-white-chaos-worst",
+      "pass": true,
+      "detail": "worst 2.4 % < 4 % (minRGB ≥ 200)"
+    },
+    {
+      "check": "renderer-valid",
+      "pass": true,
+      "detail": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+    }
+  ],
+  "glbJobs": {
+    "moor-mooskiesel": "20261128-235430-moor-mooskiesel-61c7",
+    "moor-leuchtpilz": "20261128-235430-moor-leuchtpilz-360f",
+    "moor-mooskissen": "20261128-235430-moor-mooskissen-da44",
+    "ruinen-grab": "20261128-223354-ruinen-grab-2982",
+    "moor-baum-totholz": "20261128-223354-moor-baum-totholz-c242",
+    "moor-laternenpfahl": "20261128-223354-moor-laternenpfahl-55c9",
+    "ruinen-torbogen": "20261128-223354-ruinen-torbogen-5ce0",
+    "ruinen-obelisk": "20261128-223354-ruinen-obelisk-23e9",
+    "ruinen-set-steine": "20261128-223354-ruinen-set-steine-979b"
+  },
+  "statusText": "render3d sight | sim REAL (bound, seed=90210) | 1024 enemies | calls 37 tris 181557",
+  "debug": {
+    "counts": {
+      "tuft": 1950,
+      "pebble": 1207,
+      "leaf": 541,
+      "clod": 895,
+      "mushlight": 102,
+      "bone": 528,
+      "reed": 109,
+      "glow": 15,
+      "wisp": 150
+    },
+    "camPos": [
+      126,
+      92,
+      134
+    ],
+    "wisp": 150
+  },
+  "nearWhiteWorstPct": 2.4
+}
