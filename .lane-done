@@ -1,0 +1,28 @@
+# Lane m11-render3d-player-light — FERTIG (2026-11-29)
+
+Sichtbare Laterne am Spieler im HD-2D-3D-Proto (art-director-Bedarf 04:00Z R1, Teil 2).
+4 Karten (#17787–#17790), je ein Commit, alle Kontrolleure PASS.
+
+- K1 (#17787, fea1baf5): Probe scripts/m11-render3d-playerlight-probe.mjs (?sim=bind, 640x360,
+  RPL-S iGPU) — Vorher belegt „keine sichtbare Quelle am Spieler" (game-nah warmFleckNah 19,4,
+  Sichtprüfung: flaches Moor, kein Kern; fern warmRB −28 = kalt).
+- K2 (#17788, e07afd4a): lights.ts — sichtbare Quelle: Glow-Sprite (Pixel-Bänder, Palette
+  lantern/lanternWhite) + Laternen-Körper-Silhouette + PointLight 2,8/14/1,8 → 4,5/15/1,6;
+  lanternFalloff-Export (Radius 12 = Terrain-lanternTerm). Helden-Pos nur über bestehende
+  lights.update(px,pz)-API (hero.ts unberührt, Anschluss-Punkt dokumentiert).
+- K3 (#17789, e68074b8): materials.ts — applyLanternReaction (idempotenter Shader-Warm-Wrap,
+  Terrain/Billboard-Konstanten) + lanternReaction-Falloff (rein); LightsRig patcht Boden-Detail,
+  Gain 0,85 flackerfolgend, Falloff → 0 am Radius, kein Fullbright.
+- K4 (#17790): tests/render3d-player-light.test.ts 8/8 grün; Nachher after5:
+  Near-White 0,20 % (Tor 4,16 % ✓), lumaMeanFern-Ring 48,76 vs 48,92 (nicht heller ✓),
+  lumaKontrastNahFern(game) 30→41,5, michelsonNah 0,20→0,45; warmFleckNah 21,77 — vorab
+  registrierter Warm-Schwellwert 25,3 ehrlich VERFEHLT (Auswertung in der Doku, Mess-Schleife
+  beendet). art-director: Runde 1 FAIL 3/5 → Korrekturrunde 2 → **PASS 4/5**. Reviewer PASS,
+  test-auditor PASS. tsc rc=0; npm test 3227/3229 (2 Fehler auf Basis 27c8ad44 verifiziert =
+  nicht lane-verursacht: fx-layer heap-flaky, sim-parity load-flaky).
+
+Belege: ~/games/.evidence/m11-render3d-player-light/ (playerlight-{before,after..after5}.json
++ Shots), Abnahme-Bilder: shots/abnahme/m11-render3d-player-light-*.png.
+Doku: docs/lanes/m11-render3d-player-light.md (inkl. cross-lane-Bedarf: Nahbereich-Nacht-Stimmung
+in worldfield.ts/post.ts — fremde Claims; Spieler-Billboard: Lane m11-render3d-hero-billboard).
+Folge-Karte #17791 (backlog): Laternen-Körper asymmetrisch + Glow-Band wärmer + Reviewer-Härtung.

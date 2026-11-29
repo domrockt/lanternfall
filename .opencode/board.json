@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17791,
+  "next": 17792,
   "cards": [
     {
       "id": 1,
@@ -27284,6 +27284,15 @@
       ],
       "created": "2026-11-29T05:36:48Z",
       "updated": "2026-11-29T05:50:30Z"
+    },
+    {
+      "id": 17791,
+      "title": "m11-render3d-player-light Nachfolge: Laternen-Körper asymmetrisch + Glow-Band wärmer",
+      "description": "art-director Runde 2 (PASS 4/5, Lane m11-render3d-player-light): 1-2 px asymmetrisches Detail am Laternen-Körper (Bügel/Deckel) gegen den Reticle-Eindruck; mittleres Glow-Band minimal wärmer (R-Anteil +1 Stufe), ohne Near-White-Tor (<= 4,16 %) oder lumaMean(fern)-Korridor (fern-Ring <= 49,5). Dateien: src/render3d/lights.ts, scripts/m11-render3d-playerlight-probe.mjs, tests/render3d-player-light.test.ts. Belegbasis: ~/games/.evidence/m11-render3d-player-light/playerlight-after5.json.\n\nReviewer-Härtung (PASS, nicht blockierend): (a) applyLanternReaction ist an das bindAccents-Retry-Fenster gekoppelt — Materialien, die NACH dem Binden/Cap in die Szene kommen, werden nie gepatcht; einmal-pro-Frame idempotenter Patch-Pfad wäre robuster. (b) src.replace('void main()',...) ersetzt nur das erste Vorkommen — nach dem Replace prüfen, dass genau ein lfLanternOrigMain übrig bleibt (Count-Verifikation).",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T06:05:34Z",
+      "updated": "2026-11-29T06:09:39Z"
     }
   ]
 }

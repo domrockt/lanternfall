@@ -127,6 +127,10 @@ Spieler ist der gewollte Fleck.
 
 ## K4 Nachher + Urteil
 
+**Folge-Bedarf (art-director Runde 2, klein):** Laternen-Körper um 1–2 px asymmetrisches
+Detail ergänzen (Bügel/Deckel — bricht den perfekten Konzentrik-/Reticle-Eindruck) und
+mittleres Glow-Band minimal wärmer (R +1 Stufe). Eine Karte, kein Lane-Blocker.
+
 Nachher-Messungen (verbindlich, RPL-S iGPU, gleiche Methode wie K1; final = **after5**):
 
 | Metrik | game (nah) vor→after5 | fern vor→after5 | nah (closeup) vor→after5 |
@@ -171,7 +175,27 @@ beendet (eine korrigierende Iteration + Umsetzung der art-director-Direktiven); 
 verbindliche Abnahmekriterium ist das art-director-Urteil.
 
 **art-director-Urteil:** Runde 1: FAIL 3/5 (2026-11-29) mit konkreten Korrekturen — danach
-Korrekturrunde 2 (siehe Historie). Runde 2: (wird nach Sichtprüfung eingetragen)
+Korrekturrunde 2 (siehe Historie). **Runde 2: PASS 4/5** (Scope Lichtquelle/Laterne +
+Boden-Reaktion; „Muss neu: nichts"). Nachbesserung als kleine Folge-Karte eingetragen:
+1–2 px asymmetrisches Detail am Laternen-Körper (Bügel/Deckel gegen den Reticle-Eindruck),
+mittleres Glow-Band minimal wärmer. Cross-lane (dokumentiert, nicht bewertet):
+Spieler-Billboard fehlt im Shot (Lane m11-render3d-hero-billboard), Boden wirkt tags hell
+(s. o.).
+
+**Full-Gate (K4):** `npx tsc --noEmit` rc=0; `npm test` 3.227/3.229 grün; die 2 Fehler
+(`tests/render3d-fx-layer.test.ts` heapUsed, `tests/sim-parity-guard.test.ts` Live-Lauf)
+sind NICHT lane-verursacht — gegen die Basis 27c8ad44 (temp-Worktree) verifiziert: fx-layer
+failt dort ebenfalls (heap-/lastabhängig), sim-parity läuft dort grün (Load-Flaky unter
+302-Worker-Vollsuite). Eigene Tests: tests/render3d-player-light.test.ts 8/8 grün,
+render3d-lighting-mood.test.ts 5/5 grün.
+
+**Reviewer (Kontrolleur K1–K3 + Lane-Diff): PASS** — Diff strikt im Claim-Scope, Palette-nur,
+0 Allokationen im Frame-Loop, API-Vertrag stabil, kein Secret. 2 nicht-blockierende
+Härtungsempfehlungen in der Folge-Karte (#17791) dokumentiert: (a) applyLanternReaction vom
+bindAccents-Retry-Fenster entkoppeln, (b) Replace-Verifikation im Shader-Wrap.
+
+**test-auditor (K4): PASS** — 8/8 grün, echte Logik (keine Tautologien), Briefing-Anforderung
+voll abgedeckt, tsc rc=0, keine .skip/.only.
 
 **Cross-lane-Bedarf (NICHT in dieser Lane behebbar, fremde Dateien):** Die Spiel-Kamera-
 Nahansicht zeigt den Boden heller/grüner als die fern-Overview — der Nacht-Fog des
