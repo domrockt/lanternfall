@@ -87,8 +87,12 @@ try {
     await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
     result.rendererString = await page.evaluate("window.__lf3d.rendererString");
     result.atlas = await page.evaluate(() => {
-      const { meshes: _m, ...rest } = (window).__lf3dBillboardAtlas; // meshes: zirkulär, nicht serialisierbar
-      return { ...rest, data: (window).__lf3dBillboardAtlas.getData(), counts: (window).__lf3dBillboardAtlas.counts() };
+      const A = (window).__lf3dBillboardAtlas;
+      return {
+        ...A,
+        data: typeof A.getData === "function" ? A.getData() : null,
+        counts: typeof A.counts === "function" ? A.counts() : null,
+      };
     });
     result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
 

@@ -135,3 +135,34 @@ Atlas (DataTexture).
     treant = sonder; wisp/horror/spider/centipede-Rezepte liegen auf main, nicht im Lane-Worktree).
   - Humanoide 16 bewusst NICHT (Rezepte belegt, m11-enemies-humanoid-16).
   - Facings/Directions-Finalisierung + Gutter bei Bedarf (siehe K1/K2).
+
+## K5 — Abschlussstand (Supervisor-Budget, 2026-11-29)
+
+**Erreicht und commitiert:**
+- Shader-Fix aus art-director Runde 1 (FAIL 3/5, Punkt 1): `colorSpace = NoColorSpace`
+  (SRGB8-Upload + `pow(c,2.2)` im Shader = Doppelkonvertierung → Billboard schwarz)
+  + Mond-Basis 0.45 → 0.55. Sichtcheck Szene-A/B: Figuren lesbar, Navy-Töne erhalten.
+- Probe iGPU PASS (`probe-k5-final.json` in `~/games/.evidence/m11-render3d-billboard-atlas/`),
+  Renderer `Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader). Wolfe (Front/Side) korrekt.
+- 14 Atlas-Tests grün.
+
+**Offener Bug (Folge-Karte nötig): nur Block-0-Inhalte sichtbar im Spiel.**
+Slime/Crow werden gebacken und sind im Atlas-Dump + GPU-Truth-Beleg korrekt
+(`gpu-tex.png`, `blk0..3.png` in Evidence), erscheinen aber im Spiel nicht:
+- Ein Draw mit `aData.block` als Instanz-Attribut → nur Block 0.
+- Umbau auf Ein-Draw-je-Klasse mit `uBlock`-Uniform (Gruppen, Muster details.ts,
+  `defines`, `customProgramCacheKey` getestet) → Gruppen 1/2 zeichnen nichts
+  sichtbares; Gruppe 0 ausgeblendet = leere Szene (`group12.png`), counts aber
+  [100,100,100] und aData korrekt. Verdacht: Instanz-Attribut-Upload bzw.
+  Block-Y-Flip zwischen Atlas-Komposition und Shader-Sampling — Debug-Reihe
+  (dbg-iso2/dbg-status, Abgleich Kachel-Flops) im Evidence-Ordner dokumentiert.
+- Bis zur Klärung: `src/render3d/billboards.ts` auf K3-Stand (07a6fe97) + Mond-0.55
+  zurückgesetzt; Experiment-Umbau in Stash/Snapshots 9643629f/acc29e2b nachlesbar.
+- Wolf-Sichtbarkeit + Shading sind damit korrekt; Slime/Crow-Bake-Inhalte liegen
+  korrekt im kombinierten Atlas vor und warten nur auf die Sampling-Klärung.
+
+**Bedarf (fremde Dateien, siehe `/home/ai/games/.dispatch/requests.md`):**
+- Rezept-Silhouetten (art-director Runde 1, Punkte 2/3/4/6): Wolf-Front/Back-Beine,
+  Slime-Form (grüne gerahmte Paneele statt Blob-Pyramide), Crow-Seitenreihen —
+  Dateien `assets/recipes/enemies/*-prop.json` gehören m11-wolf-proc-pilot bzw.
+  den proc-anim-Lanes.
