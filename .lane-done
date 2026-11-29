@@ -1,0 +1,40 @@
+# Lane m11-render3d-leuchtpilz-glow — abgeschlossen
+
+Leuchtpilz-Glow (Grafik-Todo 1.4) als Baseline-/Befund-Lane beendet — der Briefing-Befund
+war überholt und der vermutete Hebel lag an der falschen Stelle.
+
+## Ergebnis
+- **Briefing-Basis überholt:** tuerkis 0,71 %/Gate FAIL stammt aus der irrlichter-Lane
+  (vor Merge). Die gemergte tuerkis-korridor-Lane steht auf dem dokumentierten Mess-Frame
+  (ground) bei **6,39 % — Korridor 3–12 % PASS** (Cross-Check mit ihrer eingefrorenen Probe,
+  Beleg im Evidence-Dir).
+- **Baseline dieser Lane (Probe frozen, deterministische Zielszene nativ 1280×720):**
+  ziel-Frame türkis **2,08 %** (corridor-3-12 FAIL), game **0,01 %**, lumaMean(game) 62,6 ≤ 110,
+  warm 21,4 %, near-white 0,02 %, Renderer RPL-S, 0 JS-Fehler (bekannter Defekt gefiltert).
+- **Root-Causes (alle fremd, mit Belegen):** ① Dreiecksbudget: leuchtpilz 1500 Tris/GLB,
+  Budget 5000/Chunk → nur 4 GLB-Pilze feldweit (glbInstances 56, budgetSkipped 452);
+  ② nächstes Cluster 13,1–21 m außerhalb jedes Kamerabandes (gepinnt); ③ die sichtbaren
+  „Pilze" sind 102 Legacy-Giftpilz-Sprites (rot/gelb, paintMushlight) statt ZIELBILD-türkis;
+  ④ vWorldW-Präfix-Match-Defekt (materials.ts/lights.ts) bricht MOON_SIL-Fragment (eliteRim)
+  — 2 Shader-Errors je Boot.
+- **props.ts bewusst nicht geändert:** Gruppierung/Cluster-Dichte existiert dort nicht;
+  Emissive-Anhebung ohne sichtbaren Pilz im Frame = Blind-Tuning (Werte-Regel) — stattdessen
+  Befund-Pin-Test.
+
+## Commits
+- `eb1ba4c3` Probe (Runner-Checkpoint) · `25df7efd` K1 Lane-Doku/Baseline · K2-Commit Befund-Pins
+  · Final-Commit: reviewer-Nits + `.lane-done`.
+
+## Kontrolleure
+- reviewer **PASS** (Lane-Grenzen, 3/3 Pins, Doku-Zahlen 7/7 gegen Evidence verifiziert);
+  „sollte": Probe-Defekt-Filter-Regex verschärfen — als Folge-Bedarf notiert.
+- art-director-Stichprobe entfällt (kein sichtbarer Pilz-Cluster zum Beurteilen).
+
+## Follow-up (Fremd-Bedarfe, requests.md Z. 36–38 + teamchat an argus)
+1. propsGltf.ts/asset-smith: leuchtpilz ≤ ~300 Tris oder Pilz-Teilbudget — sonst bleiben
+   Gruppen unerreichbar. 2. preview/textures.ts paintMushlight: türkis Glow statt rot/gelb.
+3. materials.ts/lights.ts: vWorld-Deklarationsgrenze (`/\bvarying\s+vec3\s+vWorld\s*;/`).
+4. Probe-Kopien: Defekt-Filter-Regex verschärfen.
+
+Belege: ~/games/.evidence/m11-render3d-leuchtpilz-glow/ · Doku: docs/lanes/m11-render3d-leuchtpilz-glow.md
+Build rc=0 · 391 Files / 4119 Tests grün.

@@ -36404,10 +36404,16 @@
       "id": 21864,
       "title": "m11-render3d-leuchtpilz-glow #21864 K1 Vorher-Beleg",
       "description": "Probe scripts/m11-leuchtpilz-glow-probe.mjs (deterministische Zielszene, nativ 1280x720): türkis-Anteil + Emissive-Leuchtdichte der Pilz-Cluster messen; Kontaktbogen gegen ZIELBILD.png. Abnahme: JSON+PNG in ~/games/.evidence/m11-render3d-leuchtpilz-glow/, Baseline-Zahl in Lane-Doku, bevor K2 anfängt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T17:21:30Z",
+          "by": "build",
+          "text": "todo → doing: K1 in Arbeit: Probe gebaut (frozen), Baseline gemessen — ziel 2,08 %, game 0 %, ground 6,39 % (cross-check korridor-Probe). Root-Cause-Befunde: Budget frisst Pilz-Gruppen (4 GLB-Pilze feldweit), sichtbare Pilze = rote Legacy-Sprites, vWorldW-Shader-Defekt (fremd)."
+        }
+      ],
       "created": "2026-11-29T16:59:25Z",
-      "updated": "2026-11-29T16:59:25Z"
+      "updated": "2026-11-29T17:21:30Z"
     },
     {
       "id": 21865,

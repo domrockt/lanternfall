@@ -10,10 +10,10 @@ mit Belegen, drei davon in fremden Claims (gemeldet, siehe „Fremd-Bedarfe").
 
 | Karte | Commit | Inhalt |
 |---|---|---|
-| K1 #21864 | (dieser) | Probe `scripts/m11-leuchtpilz-glow-probe.mjs` (eingefroren) + Vorher-Baseline (ziel/game) + Cross-Check korridor-Probe + Befundlage |
-| K2 #21865 | — | props.ts-Fix: **teils unerreichbar** (Gruppierung/Cluster-Dichte existiert nicht in props.ts — Platzierung = worldgen + Budget in propsGltf.ts, beides fremd); Emissive-Änderung ohne sichtbaren Beleg verworfen (Werte-Regel: 4 GLB-Pilze feldweit, keines in Standard-Frames sichtbar) → Befund-Pin-Test statt Blind-Tuning |
-| K3 #21866 | — | Nachher-Gate auf ziel-Frame unveränderlich FAIL (2,08 %) — Root-Cause fremd; ground-Frame (dokumentierter Mess-Frame der FAIL-Basis) ist mit 6,39 % **bereits im Korridor** (gemergte tuerkis-korridor-Lane) |
-| K4 #21867 | — | Regression verankert (game-Mode: lumaMean 62,6 ≤ 110, warm 21,4 %, near-white 0,02 %, 0 JS-Fehler) + Doku + `.lane-done` |
+| K1 #21864 | `25df7efd` (+ Runner-Checkpoint `eb1ba4c3` mit Probe) | Probe `scripts/m11-leuchtpilz-glow-probe.mjs` (eingefroren) + Vorher-Baseline (ziel/game) + Cross-Check korridor-Probe + Befundlage |
+| K2 #21865 | (Test-Commit) | Befund-Pins `tests/render3d-leuchtpilz-glow.test.ts` statt props.ts-Blind-Tuning: **teils unerreichbar** (Gruppierung/Cluster-Dichte existiert nicht in props.ts — Platzierung = worldgen + Budget in propsGltf.ts, beides fremd); Emissive-Änderung ohne sichtbaren Beleg verworfen (Werte-Regel: 4 GLB-Pilze feldweit, keines in Standard-Frames sichtbar) |
+| K3 #21866 | (after-Lauf) | after-Messung bitgleich vor (2,08 % ziel / 0,01 % game — kein Produktions-Change, Determinismus bestätigt); ground-Frame (dokumentierter Mess-Frame der FAIL-Basis) steht mit 6,39 % **im Korridor** (gemergte tuerkis-korridor-Lane); AD-Stichprobe entfällt (kein sichtbarer Pilz-Cluster zum Beurteilen) |
+| K4 #21867 | (finaler Commit) | Regression verankert (game: lumaMean 62,6 ≤ 110, warm 21,4 %, near-white 0,02 %, 0 JS-Fehler) + Full-Suite 391 Files/4119 Tests grün + build rc=0 + Doku + `.lane-done` |
 
 ## Messung (K1, Probe eingefroren nach 2 Edit-Iterationen)
 
@@ -86,6 +86,10 @@ Deklarations-Check mit Grenze (z. B. `/\bvarying\s+vec3\s+vWorld\s*;/`) — mate
    umfärben (oder detail-set.ts-Rezept an ZIELBILD anpassen) — 102 Instanzen, größte
    sichtbare Pilz-Fläche im Spiel.
 3. **materials.ts/lights.ts (vWorldW-Defekt):** s. oben.
+4. **Probe-Muster (reviewer-„sollte"):** kopiert eine Folge-Lane dieses Probe-Skelett,
+   den knownDefect-Console-Filter auf `/'vWorld'\s*:\s*undeclared identifier/`
+   verschärfen — `/Shader Error/` allein würde jeden künftigen, unbekannten
+   Shader-Defekt stillschweigend zählen (Probe hier eingefroren, 2-Iter-Regel).
 
 ## Regression (K4-Anker, Probe game-Mode, vor/nach identisch da keine Produktions-Änderung)
 
@@ -94,8 +98,22 @@ Deklarations-Check mit Grenze (z. B. `/\bvarying\s+vec3\s+vWorld\s*;/`) — mate
 
 ## Kontrolleure
 
-(keine — Lane endet als Baseline-/Befund-Lane; reviewer-Check des Commits folgt im
-Kartenverlauf, art-director-Stichprobe entfällt: kein sichtbarer Pilz-Cluster zum Beurteilen.)
+- **reviewer (K1+K2): PASS** — Lane-Grenzen (`git diff main...HEAD --name-only` = genau
+  Probe/Test/Doku/Board), 3/3 Pins deterministisch (Seed 90211) und begründet,
+  Probe-Definitionen konsistent, Doku-Zahlen gegen die Evidence-JSONs verifiziert
+  (7/7 Match). „Sollte"-Anmerkung (kein Blocker, Probe bleibt eingefroren): der
+  knownDefect-Filter `/vWorld.*undeclared|Shader Error/` ist breiter als der bekannte
+  Defekt — ehrlicher wäre `/'vWorld'\s*:\s*undeclared identifier/`; **Folge-Lane soll
+  das beim Kopieren des Probe-Musters verschärfen** (notiert in „Fremd-Bedarfe").
+  Nits (Kommentar-Typo/Formulierung im Test) im Final-Commit behoben.
+- art-director-Stichprobe **entfällt mit Begründung**: kein sichtbarer Pilz-Cluster im
+  Frame (Root-Cause 1+2) — es gibt nichts Sichtbares zum Beurteilen; Nah-Shots der
+  4 Budget-Instanzen zeigen keinen Pilz (`pilz-glb-glb-{1..4}-ist.png`).
+- **after-Lauf (K3):** ziel 2,08 % / game 0,01 % — bitgleich zur Baseline
+  (`leuchtpilz-glow-after-{ziel,game}.json`), Regression-Anker unverändert
+  (lumaMean 62,62, warm 21,37 %, near-white 0,02 %, 0 JS-Fehler).
+- Full-Suite: `npm run build` rc=0, `npm test` **391 Files / 4119 Tests grün**
+  (`~/tmp/m11-leuchtpilz-glow-build.log`, `-tests.log`).
 
 ## Offen / ehrlich
 

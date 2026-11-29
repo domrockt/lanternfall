@@ -2,10 +2,10 @@
  * Gepinnter Befund-Test der Lane m11-render3d-leuchtpilz-glow (K2).
  *
  * Die Lane hat den Leuchtpilz-Befund der Grafik-Todo 1.4 gemessen (docs/lanes/
- * m11-render3d-leuchtpilz-glow.md) und drei Root-Causes belegt, die ALLE außerhalb
- * von props.ts liegen (Dreiecksbudget propsGltf.ts, Legacy-Giftpilz-Sprite
+ * m11-render3d-leuchtpilz-glow.md) und drei Root-Causes belegt, die NICHT in
+ * props.ts liegen (Dreiecksbudget propsGltf.ts, Legacy-Giftpilz-Sprite
  * preview/textures.ts, vWorldW-Präfix-Defekt materials.ts/lights.ts). Dieser Test
- * pinnt die zwei props.ts-seitigen Fakten, an die Folge-Lanes anknüpfen:
+ * pinnt dazu die Lane-Fakten, an die Folge-Lanes anknüpfen:
  *
  *  1. Pilz-Cluster liegen außerhalb des Zielszene-Kamerabandes — deterministisch
  *     (Seed 90211). Regression-Schutz: verschiebt worldgen/PropFieldGltf Pilze in
@@ -46,7 +46,7 @@ describe("leuchtpilz-glow — Befund-Pins (Lane m11-render3d-leuchtpilz-glow)", 
     // tilt 50°, fov 25 → sichtbares Bodenantband um den Held (dirZ = +1):
     // Tiefe z ∈ [hero.z − 4, hero.z + 6] (Strahl-Boden-Intersektionen 5,55/13,9 m
     // vor der Kamera bei 9,0 m Kamera-Abstand), Breite |dx| ≤ 7 m (halber
-    // horizontaler FOV-Aufspann am Boden + Puffer;Cluster-Mitglieder liegen im
+    // horizontaler FOV-Aufspann am Boden + Puffer; Cluster-Mitglieder liegen im
     // Radius ZIELSZENE_MUSHROOM_RADIUS_M um ihr Zentrum).
     const band = { dx: 7, dzMin: -4, dzMax: 6 };
     const hero = layout.hero;
