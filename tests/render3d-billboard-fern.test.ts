@@ -63,8 +63,9 @@ describe("Referenz-Weit-Kameras (Vorher-Befund: Floor greift dort nicht)", () =>
   it("overview (~148 m zum Anker, fov 26, buffer 720): Faktor 1", () => {
     expect(billboardMinScreenFactor(148, 1.1, 720, 26)).toBe(1);
     expect(billboardMinScreenFactor(148, 0.72, 720, 26)).toBe(1);
-    // kleinste Klasse dort ≈ 5 px — deckungsgleich mit dem Vorher-Messwert
-    // (fern-probe-before.json: alle on-screen-Instanzen im 5–12-px-Bucket)
+    // kleinste Klasse (bog_rat 0.72 m) dort ≈ 7.6 px (Projektion bei exakt
+    // 148 m) — deckungsgleich mit dem Vorher-Messwert (fern-probe-before.json:
+    // alle on-screen-Instanzen im 5–12-px-Bucket)
     expect(projPx(0.72, 148, 720, 26)).toBeGreaterThanOrEqual(4.5);
   });
 

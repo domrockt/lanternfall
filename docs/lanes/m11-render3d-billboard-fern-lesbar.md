@@ -34,7 +34,8 @@ details.ts) — erweitert, nicht neu gebaut.
 
 - **Ehrlicher Vorher-Befund (wichtig für die Folgeabnahme):** In der Übersicht
   sind ALLE on-screen-Gegner bereits **5–12 px** hoch (Bucket 5–10/über 10 —
-  kein einziger unter 5 px). Der Muss-4-Befund „< 10 erkennbar“ lag an dieser
+  kein einziger unter 5 px; kleinste Klasse 0.72 m bei exakt 148 m rechnet
+  sich zu 7.6 px). Der Muss-4-Befund „< 10 erkennbar“ lag an dieser
   Kamera NICHT an der Größe, sondern an (a) Kontrast/Licht (Muss 1/3-Lanes) und
   (b) **Framing am Ufer**: das Gegner-Cluster konvergiert auf den Sim-Spieler,
   der im Shore-Shot geometrisch AUSSERHALB des Frustums liegt — über ~4 min

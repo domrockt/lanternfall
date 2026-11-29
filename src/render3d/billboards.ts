@@ -481,8 +481,8 @@ export class BillboardLayer {
     // Kameradistanz koppeln. Kamera/Buffer-Höhe stammen aus onBeforeRender
     // (ein Frame veraltet — Sicht-/Weit-Kameras sind statisch, die Spiel-
     // Kamera folgt weich). Ohne Kamera (erster Frame) Faktor 1 = alter Stand.
-    // Allokationsfrei: tanHalf einmal je Frame, Distanz über dx²+dz² (XZ-
-    // Ebene; Höhenanteil ≈ konstant pro Band, Näherung wie Probe).
+    // Allokationsfrei: tanHalf einmal je Frame, Distanz als euclid. dx²+dy²+dz²-
+    // Summe (Näherung wie Probe).
     const cam = this.lastCamera as { position?: THREE.Vector3; fov?: number } | null;
     const camX = cam?.position?.x ?? 0;
     const camZ = cam?.position?.z ?? 0;
@@ -504,7 +504,7 @@ export class BillboardLayer {
         const dx = sim.x[i] - camX;
         const dz = sim.z[i] - camZ;
         const dy = gy + lift - camY;
-        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz); // euclid. Distanz (Näherung wie Probe)
         const projPx = (h * (bufferH * 0.5)) / (tanHalf * dist);
         if (projPx > 0 && projPx < BILLBOARD_MIN_SCREEN_PX) {
           h *= Math.min(BILLBOARD_MINSCREEN_MAX_FACTOR, BILLBOARD_MIN_SCREEN_PX / projPx);
