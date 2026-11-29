@@ -87,7 +87,29 @@ gelaufen: 33/33 grün. fx-layer-heap ist eigene Lane (m11-render3d-fx-layer-heap
   durch das geteilte Chunk-Budget gewählt (1453 Tris konkurrieren mit 3× 1500er
   Moors) — deterministisch, dokumentiert; mehr Mauern würden Budget-Erhöhung
   (fremde Karte, K3-Tor „≤ Baseline + 25 %“) brauchen.
-- art-director-Abnahme: läuft (Urteil wird hier ergänzt).
+- art-director-Abnahme: R1 FAIL 2,5/5 (siehe unten); **Versuch 2 (R3/R4, 2026-11-29):**
+  Zwei der vier Befunde waren im eigenen Claim fixbar — neue Diagnose:
+  - **Befund 3 (Obelisk beschnitten):** Ursache NICHT fehlende Kamera-API, sondern der
+    weiterlaufende `closeup`-Cam (dist 7.5, fov 25 → ~3,3 m Bildhöhe am Ziel — der
+    3,2-m-Obelisk passt dort nie). R3: Nah-Shots je Objektgröße (game-Cam für
+    obelisk/torbogen), R4: EINE Kamera (game, dist 14 → ~6,2 m) für alle vier
+    Nah-Shots + zentrierende Offsets. Obelisk-Spitze + Basis voll im Bild
+    (`shots/abnahme/m11-render3d-propsgltf-ruinen-ruinen-r4-ruinen-obelisk-960x540.png`).
+  - **Befund 1 (Beleuchtungs-Bruch):** Stimmung (Fog/Biome) wird an der
+    Spielerpose gewichtet (`main.ts` lights.setBiome, K2 m11-world-biome) — kein
+    Pipeline-Bug. Die R1-Nah-Cams standen auf Sample-Instanzen in einer ANDEREN
+    Biome-Zone als der Anchor. Fix: `propsGltf.ts` Status nennt jetzt alle
+    Instanz-Positionen je Rezept (`instances`, max. 24), das Probe-Skript wählt
+    die Instanz nahe dem Anchor → game/nah/grab/mauer/obelisk/torbogen zeigen
+    konsistent dieselbe Zone. Die `overview`-Cam bleibt eine feste Welt-Position
+    (dunkle Zone ~90 m entfernt) — das ist Produktverhalten, kein Bug; request
+    Z.506 (1) insoweit zurückgenommen.
+  - **Befund 2 (Grab-Albedo orange/terrakotta):** bleibt Schmiede-Bedarf
+    (requests.md Z.506 (3)) — im GLB gebacken, hier nicht fixbar.
+  - **Befund 4 (Zaun-Fallback dunkle Balken/Boxen):** bleibt props.ts-Bedarf
+    (requests.md Z.506 Nebensatz) — in r4-Shots sichtbar (dunkle Boxen/Balken).
+  - Belege R4: `~/games/.evidence/m11-render3d-propsgltf-ruinen/ruinen-r4*.png|json`
+    (Renderer RPL-S iGPU, 4/4 Typen, 195 819 Tris ≤ 206 060 Gate, 0 JS-Fehler).
 
 ### art-director-Urteil (R1): FAIL — Note 2,5/5 (Ziel ≥ 4/5 nicht erreicht)
 

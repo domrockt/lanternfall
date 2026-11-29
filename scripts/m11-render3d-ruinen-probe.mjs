@@ -156,19 +156,44 @@ try {
   await shoot("overview", "fern", true);
   await shoot("closeup", "nah");
 
-  // Nahaufnahmen an den Sample-Positionen der Ruinen-Rezepte (Status.samples
-  // nennt je geladenem Rezept die erste Instanz) — GLB-Formen groß im Bild.
-  // Offset je Objektgröße (art-director K5 R1: Obelisk-Shot muss Spitze + Basis
-  // zeigen → Kamera zurück; Grab/Mauer nah, Tor etwas weiter).
-  const OFFS = { "ruinen-grab": [0.9, 0.6], "ruinen-mauer-fragment": [0.9, 0.6], "ruinen-torbogen": [1.4, 0.95], "ruinen-obelisk": [1.8, 1.2] };
-  for (const s of result.propsStatus?.samples ?? []) {
-    if (!RUINEN_RECIPES.includes(s.name)) continue;
-    const [dx, dz] = OFFS[s.name] ?? [0.9, 0.6];
+  // Nahaufnahmen an den Ruinen-Instanzen (Status.instances, K5 Versuch 2):
+  // - Pro Rezept die Instanz NAHE dem Anchor wählen — Stimmung (Fog/Biome) wird
+  //   an der Spielerpose gewichtet (main.ts lights.setBiome), Sample-Instanzen in
+  //   fremder Zone erzeugten den Beleuchtungs-Bruch (AD-FAIL R1 Befund 1).
+  // - Kamera je Objektgröße: closeup (dist 7.5, ~3.3 m Bildhöhe) reicht für
+  //   Grab/Mauer; Obelisk (3.2 m) + Torbogen (2.6 m) brauchen die game-Cam
+  //   (dist 14, ~6.2 m) — AD-FAIL R1 Befund 3 (Spitze beschnitten) hatte die
+  //   Ursache im weiterlaufenden closeup-Cam, nicht in der Pose.
+  // R4: EINE Kamera für alle Nah-Shots (game, dist 14, ~6.2 m Bildhöhe) —
+  // einheitliche Stimmung/Perspektive, Obelisk/Torbogen passen komplett,
+  // Grab/Mauer mit kleineren Offszenen-Offsets zentriert.
+  const NEAR_CAM = { "ruinen-grab": "game", "ruinen-mauer-fragment": "game", "ruinen-torbogen": "game", "ruinen-obelisk": "game" };
+  const OFFS = { "ruinen-grab": [0.5, 0.35], "ruinen-mauer-fragment": [0.5, 0.35], "ruinen-torbogen": [1.2, 0.8], "ruinen-obelisk": [1.2, 0.8] };
+  const dist2 = (p) => (p.x - windowAnchor.x) ** 2 + (p.z - windowAnchor.z) ** 2;
+  const nearInstance = (name) => {
+    const list = result.propsStatus?.instances?.[name] ?? [];
+    if (list.length === 0) return null;
+    return list.reduce((a, b) => (dist2(b) < dist2(a) ? b : a));
+  };
+  for (const name of RUINEN_RECIPES) {
+    const s = nearInstance(name) ?? (result.propsStatus?.samples ?? []).find((x) => x.name === name);
+    if (!s) { result.errors.push(`Keine Instanz für ${name} (weder instances noch samples)`); continue; }
+    const [dx, dz] = OFFS[name] ?? [0.9, 0.6];
+    await page.evaluate((cam) => { window.__lf3d.sight.setCamera(cam); }, NEAR_CAM[name] ?? "game");
+    await settle(30);
     await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [s.x + dx, s.z + dz]);
     await settle(60);
-    const p = resolve(OUT, `ruinen-${LABEL}-${s.name}.png`);
+    const p = resolve(OUT, `ruinen-${LABEL}-${name}.png`);
     await page.screenshot({ path: p });
-    result.shots[s.name] = p;
+    result.shots[name] = p;
+    // Abnahme-Auflösung: große Variante je Ruinen-Nahaufnahme (Beleg shots/abnahme).
+    await page.evaluate((size) => { window.__lf3d.setResolution(size[0], size[1]); }, [960, 540]);
+    await settle(45);
+    const pb = resolve(OUT, `ruinen-${LABEL}-${name}-960x540.png`);
+    await page.screenshot({ path: pb });
+    result.shots[`${name}-960x540`] = pb;
+    await page.evaluate((size) => { window.__lf3d.setResolution(size[0], size[1]); }, [640, 360]);
+    await settle(45);
   }
   await page.evaluate((a) => { window.__lf3d.sight.setPose(a[0], a[1]); }, [windowAnchor.x, windowAnchor.z]);
 

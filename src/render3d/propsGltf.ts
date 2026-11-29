@@ -143,6 +143,9 @@ export interface PropsStatus {
   budgetSkipped: number;
   /** Je Rezept eine Beispiel-Instanz (für Nahaufnahmen des Shot-Skripts). */
   samples: { name: string; x: number; z: number }[];
+  /** K5 Versuch 2: Instanz-Positionen je Rezept (max. 24) — das Shot-Skript
+   *  wählt daraus die Instanz nahe dem Anchor (Biome-Konsistenz der Shots). */
+  instances: Record<string, { x: number; z: number }[]>;
 }
 
 /** Die Proto-Extras außerhalb der Worldgen-Sets (Baum 2799 Tris ≤ 3000, Laternenpfahl).
@@ -233,7 +236,7 @@ function placeInstances(count: number, rMin: number, rMax: number, seed: number,
 
 export class PropFieldGltf {
   readonly group = new THREE.Group();
-  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [] };
+  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [], instances: {} };
   readonly ready: Promise<PropsStatus>;
 
   constructor(centerX: number, centerZ: number) {
@@ -342,6 +345,8 @@ export class PropFieldGltf {
       this.group.add(mesh);
       this.status.glbInstances += list.length;
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
+      const insts = (this.status.instances[binding.recipe] ??= []);
+      for (const inst of list.slice(0, 24)) insts.push({ x: inst.x, z: inst.y });
       if (list[0]) this.status.samples.push({ name: binding.recipe, x: list[0].x, z: list[0].y });
     }
 
@@ -382,6 +387,8 @@ export class PropFieldGltf {
         this.group.add(mesh);
         this.status.glbInstances += spots.length;
         this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
+        const insts = (this.status.instances[extra.name] ??= []);
+        for (const sp of spots.slice(0, 24)) insts.push({ x: sp.x, z: sp.z });
         if (spots[0]) this.status.samples.push({ name: extra.name, x: spots[0].x, z: spots[0].z });
       } catch (e) {
         this.status.failed.push(`${extra.name}: ${String(e)}`);
