@@ -50,7 +50,31 @@ Karten: #21725 K1 Vorher-Beleg · #21726 K2 Hook · #21727 K3 Nachher-Beleg · #
 CAM_SETUP.closeup als Konstante; Tippfehler `imKader`/`inFrame`. (2) Framing-Kriterium
 `framed` ergänzt (VOR der Nachher-Messung fixiert, oben dokumentiert). Eingefroren.
 
+## K3 — Nachher-Beleg (#21727)
+
+- Probe: `scripts/m11-sight-lookat-probe.mjs --tag nachher --hook 1` — dieselben
+  5 Nahband-Shots, je Shot `sight.setLookAt(recipe)` (K2-Hook).
+- **Ergebnis Nachher: 5/5 geframt** (imKader 5/5) — alle Prop-Zentren im mittleren
+  Kader-Band, ndcY ≈ 0 (Hook zielt auf die vertikale Prop-Mitte). Vorher 3/5 →
+  art-director-Forderung (≥ 4/5) erfüllt.
+
+| Prop | framed | ndcX | ndcY | heightFrac |
+|---|---|---|---|---|
+| moor-mooskissen | ✓ | 0.0002 | 0.012 | 0.29 |
+| moor-leuchtpilz | ✓ | -0.0004 | 0.001 | 0.09 |
+| moor-mooskiesel | ✓ | 0.0000 | 0.009 | 0.23 |
+| ruinen-kapellenwand | ✓ | 0.0001 | 0.123 | 1.14 |
+| ruinen-saeule-geborsten | ✓ | -0.0009 | 0.111 | 1.07 |
+
+- heightFrac ≥ ~25 % für 4/5 (kapellenwand/saeule > 100 % — Props höher als das
+  Kader, vollständig geframt); leuchtpilz 9 % (kleines Rezept) ist konsistent mit
+  den übrigen Nahband-Belegshots (vorher 8 %, nun zentriert statt am Rand).
+- Belege: `~/games/.evidence/m11-render3d-sight-lookat-hook/sight-lookat-nachher.json`
+  + 5 Shot-PNGs. Abnahme-Shots (git): `shots/abnahme/m11-sight-lookat-mooskissen-nachher.png`
+  (Prop vollständig im Kader, sichtprüfung OK) und
+  `shots/abnahme/m11-sight-lookat-kapellenwand-nachher.png` (der vorher-FAIL-Fall,
+  jetzt zentriert). RPL-S, 0 JS-Fehler.
+
 ## Offene Punkte
 
-- K2 Hook, K3 Nachher (Ziel 5/5 framed, heightFrac prop-abhängig — „>= ~25 % oder
-  konsistent mit den anderen Nahband-Shots“), K4 Test-Pins + Bitgleichheits-Pin.
+- K4 Test-Pins (Pose/Bitgleichheit) + .lane-done.
