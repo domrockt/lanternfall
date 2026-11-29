@@ -1,0 +1,28 @@
+Lane m11-render3d-simsource-humanoid-spawn abgeschlossen (2026-11-29, Versuch 1, Fortsetzung).
+
+Ziel: Bedarf m11-sim-humanoid-spawn – K2-Fix in src/render3d/simSource.ts:
+(1) view.type = defIndex-Passthrough (Atlas-Blocks 14-29 statt atlasRowForDef 0/1/2),
+(2) Cap-Recycling (maxActiveEnemies + pickRecycleIndex, minDistance 0, Grace 45 s,
+Elite/Boss geschont), (3) Roam-Bot (BOT_TURN 0.004 -> 0.0008).
+
+Karten #19609-#19612, eine Karte = ein Commit:
+- #19609 10fbdc46: Fix NICHT in main belegt (merge-base acdd5383 rc=1) + Vorher-Baseline:
+  Tier-4-Humanoide materialisieren nie (0 Spawns), typeHist {0:637,1:302,2:85},
+  965 Passthrough-Verstoesse (spawn-probe-vorher.json, pass=false erwartungsgemaess).
+- #19610 356346ff: Fix in simSource.ts (semantisch wie Referenz acdd5383), tsc rc=0.
+- #19611 f5274038: gepinnter Test (3 Faelle: defIndex-Passthrough, Cap-Recycling,
+  bitgleiche Spawn-Sequenz), 3/3 ROT auf Vorher belegt, nach Fix 3/3 gruen.
+- #19612 2ef4cd62: Probe rc=0 (Phase A deterministisch: humanoidAll=true,
+  passthrough 0 Verstoesse, capLed=true, Tier-4-Types 24-28 lebend; Phase B echter
+  Renderpfad: 103 Instanzen sichtbar, Overlay 1024 = Kapazitaetsvertrag, 0 JS-Fehler)
+  + Abnahme-Shot + Lane-Doku.
+
+Abnahme (Fortsetzung, 11:52Z): npx tsc --noEmit rc=0; npm test 348 Dateien /
+3708 Tests gruen; Probe-JSON pass=true, rendererString = "ANGLE (Intel, Mesa
+Intel(R) Graphics (RPL-S), OpenGL ES 3.2)", rendererValid=true (kein SwiftShader);
+Abnahme-Sichtprüfung shots/abnahme/m11-simsource-humanoid-spawn-1280x720.png:
+Feld voller gebundener Humanoide (Skeleton/Bogzombie/Ghul/Wolf/Golem/Imp).
+Board #19609-#19612 alle done. Belege: ~/games/.evidence/m11-render3d-simsource-humanoid-spawn/.
+
+Offener Punkt: tests/render3d-simsource-elite.test.ts (fremd) – Drift-Pin wird
+durch Merge der Referenz-Lane bd76d1db nachgezogen (Befund in K3/Lane-Doku).
