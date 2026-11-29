@@ -49,16 +49,42 @@ Note ≥ 3,5; Kugel/Leuchtkugel = FAIL). Textur ruhig grob/klumpig (Moos-Textur)
 
 - Konzept-Job (Dom-Standard „Konzept zuerst“): `20261129-154750-moor-mooskissen-konzept-b47d`
   (kind: picture, 4 Varianten, 33 s). Belege: `~/games/.evidence/m11-assets-mooskissen-ersetzen/konzept-b47d/`
-- Varianten-Wahl: art-director (Urteil hier eingetragen, sobald abgeschlossen)
-- 3D-Bake: Rezept mit `image`-Verweis auf die gewählte Variante (kommt)
+- Varianten-Wahl (art-director): **Gewinner `moor-mooskissen-konzept_v1.png`, Note 4** — stärkste klumpige
+  Moos-Silhouette, Stein sichtbar, gedeckte Palette; v3 3,5 (Reserve), v2 3, v4 2 (Material-Glanz, „muss neu“
+  als Vorlage). Keine Variante FAIL (Kugel/Neon). Hinweis übernommen: 3D bewusst flach anlegen (~30 % Höhe/Breite).
+- Rezept `assets/recipes/props/moor-mooskissen.json` umgeschrieben: kind prop, px 512, finish 1500,
+  `image` = gewählte Konzept-Variante, `pin_colors` = `#3d5a38/#22382a/#7a331a` (SCHILF_RAMP-Auszug),
+  Beschreibung mit Y-Flachheit + Neon-/Glanz-Verboten.
+- Bake `20261129-161510-moor-mooskissen-4b4f`: **done in 300 s**, 1308 Tris (≤ 1500 Budget), GLB 3,5 MB
+  (≤ 8 MB Hygiene). Belege: `~/games/.evidence/m11-assets-mooskissen-ersetzen/` (result.json, Kontaktbogen).
 
 ## K3 — GLB + Kontaktbogen + art-director
 
-(kommt)
+- `.glb` → `public/v2/props/moor-mooskissen.glb` (3,5 MB, ersetzt das alte 1,2 MB-Leuchtkugel-GLB).
+- Kontaktbogen (FARBE/LICHT, 4 Ansichten): `shots/abnahme/m11-assets-mooskissen-contact.png`
+  + `~/games/.evidence/m11-assets-mooskissen-ersetzen/` (Kopie des Schmiede-Originals).
+- **art-director-Abnahme: PASS 3,5/5** (Schwelle ≥ 3,5 erfüllt; Kugel-FAIL nicht ausgelöst — alte Leuchtkugel
+  klar abgelöst):
+  - Lesbarkeit „Moospolster auf Stein“: Ansichten 1/4 klar erfüllt (flache Mooskappe, Stein sichtbar)
+  - Neon-Check numerisch: max(G−R) = 16-25, 0 Pixel mit G>170 && G−R>60 → **kein Neon/Leuchtgrün**
+  - Mängel (nicht blockierend): Moos in Seitenansicht 2 zu hoch (~100 % h/w statt ~40 %), Draufsicht-Footprint
+    kreisrund (Top-View-Artefakt), Stein-Stich violett-grau statt Moor-Grünbraun
+  - Empfehlung für später: Rezept-Anpassung (flacher skalieren, Stein in allen Rotationen sichtbar,
+    Ausläufer/Buchten, Steinton Richtung #16261e-#1e2a22) — **kein Re-Render nötig, kein zweiter Bake**
 
 ## K4 — Welt-Beleg
 
-(kommt)
+- Befund K1: Rezeptname/GLB-Dateiname unverändert `moor-mooskissen`, Bindung `PROP_GLB_BINDINGS.moor_bush`
+  (src/render3d/propsGltf.ts Z. 62, tris 1500 ≥ 1308 Ist) bleibt → **kein Code-Patch nötig**; das neue GLB
+  ersetzt das alte an allen 3-5 Platzierungen je Totholz-Gruppe (src/worldgen/props.ts Z. 289).
+- Weltprobe (eigener Probe nach Muster `scripts/m11-render3d-props-probe.mjs`, Werkzeug in
+  `~/tmp/m11-assets-mooskissen-ersetzen/m11-mooskissen-weltprobe.mjs`, Dev-Server liefert `public/v2/props`
+  direkt aus): **pass: true** — Renderer `Mesa Intel(R) Graphics (RPL-S)` (echte iGPU, kein SwiftShader),
+  propsReady ready, **0 JS-Fehler**, `calls 34 / tris 174437`.
+- Belege (`~/games/.evidence/m11-assets-mooskissen-ersetzen/`): `mooskissen-nach.json`,
+  `mooskissen-nach-moor-mooskissen-nah.png` (Nahaufnahme: flaches, dunkles, unregelmäßiges Polster —
+  **kein leuchtendes Kugel-Mooskissen mehr**), `mooskissen-nach-*.png` (game/fern/nah je 640+960).
+- propsGltf.ts ist fremd-claimed (Disponent-Claim listet nur detail-set.ts) — nicht angefasst, auch nicht nötig.
 
 ## K5 — Bremse (Briefing)
 
