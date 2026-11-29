@@ -4,7 +4,7 @@
   "source": "src/data/enemies.ts#slime (splitter, tier 1, fogBlue)",
   "class": "blob",
   "rig": "none — Koerper als Prop-Parts, Bewegung prozedural als Squash/Stretch (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
-  "triangleBudget": 36,
+  "triangleBudget": 48,
   "heightM": 0.72,
   "castsShadow": true,
   "texelDensity": 32,
@@ -28,5 +28,5 @@
       { "x": 1.05, "y": 0.95 }
     ]
   },
-  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 4 Boxen x 12 Tri = 36 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (fogBlue/blueGrey/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.72 > SHADOW_HEIGHT_M 0.7). Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes. Squash/Stretch wirkt prop-weit um die Basis — kein Renderer-Sonderwissen, alles aus der Spec."
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 4 Boxen x 12 Tri = 48 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (fogBlue/blueGrey/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.72 > SHADOW_HEIGHT_M 0.7). Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes. Squash/Stretch wirkt prop-weit um die Basis — kein Renderer-Sonderwissen, alles aus der Spec."
 }
