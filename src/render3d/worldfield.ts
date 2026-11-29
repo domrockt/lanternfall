@@ -30,6 +30,10 @@ import {
   GROUND_TILE_PX,
   makeGroundTiles,
 } from "../worldgen/preview/textures";
+// Lane m11-render3d-worldfield-water-anim (K2): atmende Schaum-Kante — Konstanten
+// aus water.ts IMPORTIERT (kein Drift-gefährdetes Duplikat), 1:1 in WATER_FRAG
+// injiziert (foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave)).
+import { FOAM_BREATH, FOAM_BREATH_BASE } from "./water";
 
 const SEED = 1234;
 export const FIELD_CHUNKS = 3;
@@ -310,26 +314,38 @@ ${NEAR_FOG_GLSL}
 void main() {
   float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * 4.60 - 2.0;
   float depth = clamp(-h / 1.2, 0.0, 1.0);
-  // Wellenzüge mit Domain-Warp (wie Preview K2).
-  float s1 = vWorld.x * 0.6 + vWorld.z * 0.8;
-  s1 += sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
-  float w1 = sin(s1 * 1.4 + uTime * 1.6);
-  float w2 = sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 1.1 + 1.3);
-  float wave = w1 * 0.7 + w2 * 0.3;
-  float band = wave > 0.4 ? 1.16 : (wave > -0.25 ? 1.0 : 0.86);
-  vec3 col = uWaterCol * band * 0.72; // dunkler + kälter als Land (K3 Hebel 2)
+  // Wellen (Lane m11-render3d-worldfield-water-anim, K1): Terme 1:1 aus der
+  // WaterSurface-Lane übernommen (src/render3d/water.ts WATER_FRAG, water-anim
+  // K2) — w1–w3 Interferenz mit Domain-Warp + w4 langsame Swell-Lage, Gewichte
+  // 0.45/0.27/0.18/0.25 → die Toon-Bänder wandern sichtbar über die Fläche.
+  // JS-Spiegel: waveRawAt/waveBand in water.ts (KEIN Duplikat hier) — Test pinnt
+  // die Frequenzen beider Seiten und die worldfield↔water-Parität.
+  float s1 = vWorld.x * 1.1 + vWorld.z * 1.6 + sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
+  float w1 = sin(s1 + uTime * 1.4);
+  float w2 = sin(vWorld.x * 1.9 - vWorld.z * 1.5 + uTime * 1.0 + 1.7);
+  float w3 = sin(vWorld.x * 0.7 + vWorld.z * 0.5 - uTime * 0.6 + 4.2);
+  float w4 = sin(vWorld.x * 0.23 + vWorld.z * 0.31 - uTime * 0.35);
+  float wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
+  float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
+  vec3 col = uWaterCol * band * 0.72; // Basis-Tonung worldfield unverändert (dunkler + kälter als Land, K3 Hebel 2)
   col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.8);
   col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
-  // Schaumbänder entlang der Uferkontur mit Lücken.
+  // Schaumbänder entlang der Uferkontur mit Lücken. K2 dieser Lane: die Kante
+  // ATMET mit der Wellenphase (water-anim K3, foamDynamicAt) — Kamm (wave > 0)
+  // drückt das Band übers Wasser, Tal zieht es zum Ufer zurück; Konstanten aus
+  // water.ts importiert. Ufer-Saum (rim) bleibt lesbar (Schaum 4-Kriterien
+  // water-look Re-Abnahme): shoreEdge-Band (−0.12…−0.015) unangetastet, nur der
+  // Atem-Faktor moduliert.
   float shoreEdge = smoothstep(-0.12, -0.015, h);
+  float foamDyn = clamp(shoreEdge * (${FOAM_BREATH_BASE.toFixed(2)} + ${FOAM_BREATH.toFixed(2)} * wave), 0.0, 1.0);
   float arc = step(0.55, fract(h * 15.0 + uTime * 0.25));
   float gaps = step(0.3, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 2.0) * 7.31));
-  float foam = shoreEdge * arc * gaps * step(h, -0.005); // Schaum nur auf Wasserzellen
+  float foam = foamDyn * arc * gaps * step(h, -0.005); // Schaum nur auf Wasserzellen
   col = mix(col, uFoamCol, foam * 0.9);
-  float rim = smoothstep(-0.10, -0.01, h); // helle Uferlinie (Wasserseite, K3 Hebel 2)
+  float rim = smoothstep(-0.10, -0.01, h) * foamDyn; // helle Uferlinie atmet mit, Saum bleibt lesbar
   col += uFoamCol * rim * 0.22;
   float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
-  col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
+  col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9 * (0.5 + 0.5 * foamDyn); // Blobs koppeln mit (K3)
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
   col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX); // Nah-Nacht-Fog (Lane m11-render3d-nah-fog)
