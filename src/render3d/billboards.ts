@@ -12,7 +12,7 @@
  */
 import * as THREE from "three";
 import { SimView } from "./mockSim";
-import { terrainHeight } from "./terrain";
+import { heightNearest } from "./worldfield";
 import { ATLAS_COLS, ATLAS_ROWS, CELL, makeEnemyAtlas, makeShadowTexture } from "./sprites";
 
 /** Weltgröße der Billboards pro Typ (Meter, 32 Texel/m → 0.5 m = 16 px Sprite). */
@@ -59,7 +59,7 @@ void main() {
   light = floor(light * 3.0 + 0.5) / 3.0; // 3 Stufen
   // warm nahe Laterne, kühl in der Ferne
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
-  gl_FragColor = vec4(c.rgb * light * tint, 1.0);
+  gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0); // Palette → linear (Post macht 1/2.2)
 }
 `;
 
@@ -129,7 +129,7 @@ export class BillboardLayer {
     for (let i = 0; i < sim.count; i++) {
       const type = sim.type[i];
       const h = TYPE_HEIGHT[type];
-      const gy = terrainHeight(sim.x[i], sim.z[i]);
+      const gy = heightNearest(sim.x[i], sim.z[i]);
       // Irrlicht schwebt (Typ 1), andere stehen auf dem Boden
       const lift = type === 1 ? 0.25 + Math.sin(time * 3 + i) * 0.1 : 0;
       this.pos.set(sim.x[i], gy + lift, sim.z[i]);
