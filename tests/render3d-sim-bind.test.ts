@@ -17,13 +17,14 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { createMockSource, type SimSource } from "../src/render3d/mockSim";
 import {
   createSimBindSource,
+  PARK_M,
   SIM_BIND_SEED,
   SimBindSource,
 } from "../src/render3d/simSource";
 import { SIM_TICK_STEP, SIM_TICK_HZ } from "../src/sim/clock";
 import { ENEMY_SOA_CAPACITY } from "../src/sim/state";
 import { GAME_HEIGHT, GAME_WIDTH } from "../src/config";
-import { pxToM } from "../src/sim/units";
+import { mToPx } from "../src/sim/units";
 
 // @ts-expect-error – import.meta.glob existiert ohne vite/client-Typen nicht
 const srcFiles = import.meta.glob("../src/render3d/{main,simSource}.ts", {
@@ -85,22 +86,38 @@ describe("K3 Echte SimView-Bindung: Render-Sicht liest NUR aus dem Sim-Vertrag",
     const anchor = src.simView.view;
     expect(anchor.width).toBe(GAME_WIDTH);
     expect(anchor.height).toBe(GAME_HEIGHT);
-    expect(anchor.x).toBeCloseTo(pxToM(1) === 0 ? 0 : src.view.playerX * 32 - GAME_WIDTH / 2, 6);
-    expect(anchor.y).toBeCloseTo(src.view.playerZ * 32 - GAME_HEIGHT / 2, 6);
+    expect(anchor.x).toBeCloseTo(mToPx(src.view.playerX) - GAME_WIDTH / 2, 6);
+    expect(anchor.y).toBeCloseTo(mToPx(src.view.playerZ) - GAME_HEIGHT / 2, 6);
   });
 
-  it("enemyCount der SimView == Render-Sicht count; Kapazität respektiert", () => {
+  it("enemyCount der SimView == lebende Render-Sicht; Kapazität konstant geführt", () => {
     const src = createSimBindSource();
     for (let i = 0; i < 120; i++) src.stepTick(); // 2 Sim-Sekunden
-    expect(src.simView.enemyCount).toBe(src.view.count);
-    expect(src.view.count).toBeLessThanOrEqual(ENEMY_SOA_CAPACITY);
+    expect(src.simView.enemyCount).toBe(src.enemyCount());
+    // Kapazitäts-Contract (Review-FAIL K1): BillboardLayer friert sim.count
+    // beim Bau ein → die Render-Sicht führt IMMER die volle SoA-Kapazität.
+    expect(src.view.count).toBe(ENEMY_SOA_CAPACITY);
     expect(src.view.x.length).toBe(ENEMY_SOA_CAPACITY);
+  });
+
+  it("ungenutzte Slots sind geparkt (kein Geister-Render am Weltpunkt 0/0)", () => {
+    const src = createSimBindSource();
+    for (let i = 0; i < 600; i++) src.stepTick();
+    const n = src.enemyCount();
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThan(ENEMY_SOA_CAPACITY);
+    for (let i = n; i < ENEMY_SOA_CAPACITY; i++) {
+      expect(src.view.x[i]).toBe(PARK_M);
+      expect(src.view.z[i]).toBe(PARK_M);
+    }
+    // Lebende Slots sind NICHT geparkt
+    expect(src.view.x[0]).not.toBe(PARK_M);
   });
 
   it("Gegner bewegen sich Richtung Spieler (Meter-Konversion über pxToM)", () => {
     const src = createSimBindSource();
     for (let i = 0; i < 600; i++) src.stepTick(); // 10 Sim-Sekunden (Rate 0,38/s → erste Spawns ab ~2,6 s)
-    expect(src.view.count).toBeGreaterThan(0);
+    expect(src.enemyCount()).toBeGreaterThan(0);
     const before = src.view.x[0];
     for (let i = 0; i < 60; i++) src.stepTick(); // weitere Sekunde Bewegung
     const v = src.view;
@@ -125,14 +142,14 @@ describe("K3 Determinismus: gleicher Seed → bitgleicher Verlauf (Renderer-Pfad
     const counts: number[] = [];
     for (let i = 0; i < 600; i++) {
       viaRenderer.advance(SIM_TICK_STEP);
-      counts.push(viaRenderer.view.count);
+      counts.push(viaRenderer.enemyCount());
     }
 
     // Sim allein: exakt 600 feste Ticks, je Tick Zähler
     const countsAlone: number[] = [];
     while (simAlone.tick.value < 600) {
       simAlone.stepTick();
-      countsAlone.push(simAlone.view.count);
+      countsAlone.push(simAlone.enemyCount());
     }
 
     expect(counts.length).toBe(600);
@@ -180,8 +197,8 @@ describe("K3 Determinismus: gleicher Seed → bitgleicher Verlauf (Renderer-Pfad
       r1.advance(SIM_TICK_STEP);
       r2.advance(SIM_TICK_STEP);
     }
-    expect(r1.view.count).toBe(r2.view.count);
-    for (let i = 0; i < r1.view.count; i++) {
+    expect(r1.enemyCount()).toBe(r2.enemyCount());
+    for (let i = 0; i < r1.enemyCount(); i++) {
       expect(r1.view.x[i]).toBe(r2.view.x[i]);
       expect(r1.view.z[i]).toBe(r2.view.z[i]);
     }
@@ -191,7 +208,7 @@ describe("K3 Determinismus: gleicher Seed → bitgleicher Verlauf (Renderer-Pfad
     const src = createSimBindSource();
     for (let i = 0; i < SIM_TICK_HZ * 60; i++) src.stepTick(); // 60 Sim-Sekunden
     // 0,38/s · 60 s ≈ 22,8 → Korridor (Bitgleich-zum-Verlauf ist im Test oben)
-    expect(src.view.count).toBeGreaterThanOrEqual(18);
-    expect(src.view.count).toBeLessThanOrEqual(28);
+    expect(src.enemyCount()).toBeGreaterThanOrEqual(18);
+    expect(src.enemyCount()).toBeLessThanOrEqual(28);
   });
 });

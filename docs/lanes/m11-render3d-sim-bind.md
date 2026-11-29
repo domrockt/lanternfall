@@ -60,26 +60,57 @@ Neu `src/render3d/simSource.ts` (three/phaser-frei, src/sim/** nur importiert):
 ## K5 — Probe + Belege (dieser Commit)
 
 `scripts/m11-render3d-simbind-probe.mjs` (dist-Ausgabe, Playwright headless,
-`?sim=bind`), Lauf unter `flock /home/ai/games/.lf-perf.lock`:
+`?sim=bind&probe=1`), Lauf unter `flock /home/ai/games/.lf-perf.lock`:
 
 | Messwert | Wert |
 |---|---|
-| Dauer | 60 s Echtzeit, 3602 Frames |
-| FPS | 60,03 (Anforderung >30) |
-| Frame-Zeit | Ø 16,67 ms, max 20,4 ms |
-| JS-ms (CPU-Anteil) | Ø 0,34 ms, max 127,8 ms (Boot-Spike) |
+| Dauer | 60 s Echtzeit (rAF-Zählfenster), 60,0 FPS |
+| Frame-Zeit | Ø 16,67 ms, max ~20 ms |
 | JS-Fehler | 0 (4 bekannte v2/props-*.glb-404s der Asset-Pipeline separat erfasst, propsGltf-Fallback sichtbar) |
 | WebGL-Renderer-String | ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — iGPU, kein SwiftShader |
 | Sim-Bindung | injected=true, kind=sim, „REAL (bound, seed=90210)“ |
-| Sim-Konsistenz | Tick 6→3607 (60 Hz), Gegner 0→22 in 60 s = Wellenrate 0,38/s (Korridor OK), Spieler/Gegner bewegt |
+| Sim-Konsistenz | Tick ≈ 60 Hz, Gegnerzahl = Wellenrate 0,38/s (Korridor OK), Spieler/Gegner bewegt |
+| Render-Nachweis | Pixel-Diff am projizierten Gegner: MIT vs. OHNE Billboard-Layer, maxDiff 164 (Schwelle 12) — Gegner-Pixel direkt im Buffer belegt |
 
 Belege: `~/games/.evidence/m11-render3d-sim-bind/` (probe.json, Abnahme-Shot,
-mid-20s/mid-40s.png — Gegner auf dem Weg zum Spieler). Abnahme-Shot in git:
-`shots/abnahme/m11-render3d-sim-bind-1280x720.png`.
+mid-20s/mid-40s.png). Abnahme-Shot in git:
+`shots/abnahme/m11-render3d-sim-bind-1280x720.png` (40 Gegner-Billboards um den
+Spieler — Mock-Atlas-Sprites; Sprite-Qualität ist Claim der Billboard-Atlas-Lane).
 
-Hinweis zur Optik: Nach 60 s drängt die Horde (Separation) nah an den Spieler —
-der End-Shot zeigt die eng gedrängten Gegner am Spieler, die mid-Shots den Anlauf.
-Kamera (dist 14, FOV 25°) unverändert — Kamera-Arbeit ist nicht Teil dieser Lane.
+## Review (Reviewer-FAIL 2026-11-29 → Fixes)
+
+**FAIL-Befund K1 (kritisch, bestätigt):** BillboardLayer friert die Instanz-
+Kapazität zum Konstruktionszeitpunkt auf `sim.count` ein — mit `?sim=bind` startet
+die Quelle bei 0 → Puffer/mesh.count = 0 → es wurden NIE Gegner gerendert (tris
+konstant 29288 bei 7→40 Gegnern; die „Figuren“ in den ersten Shots waren Prozedural-
+Prop-Fallbacks der fehlenden .glb). Der Abnahme-Shot hatte damit nicht das Geprüfte
+gezeigt.
+
+**Fixes (Commit nach Review):**
+1. `simSource.ts` — Kapazitäts-Contract (Lücke 8 jetzt WIRKLICH umgesetzt): die
+   Render-Sicht führt IMMER alle `ENEMY_SOA_CAPACITY`-Slots (`view.count` =
+   Kapazität, schon im Konstruktor gespiegelt); ungenutzte/tote Slots sind geparkt
+   (`PARK_M = -1000` m, unter Terrain-Horizont außerhalb des Frustums) — kein
+   Geister-Render am Weltpunkt 0/0. Echte Gegnerzahl über `enemyCount()`; Status/
+   `__lf3d` zeigen die echte Zahl.
+2. `billboards.ts` ist vom Claim der Lane m11-render3d-billboard-atlas belegt →
+   der saubere Fix (Instanz-Puffer in Kapazität + `mesh.count = enemyCount` im
+   Update, spart ~1000 geclippte Instanzen) ist in `/home/ai/games/.dispatch/
+   requests.md` gemeldet. Workaround liegt komplett in meinen Dateien.
+3. Probe prüft jetzt GERENDETE Gegner (Befund K2): Pixel-Diff am projizierten
+   on-screen-Gegner mit/ohne Billboard-Layer (`?probe=1`, preserveDrawingBuffer).
+   Δtris taugt mit dem Kapazitäts-Design nicht (geparkte Slots werden mitgezeichnet
+   aber geclippt — info.render zählt issuing).
+4. Review-Nits: `mirrorRenderView` alive-Skip kompakt/parkt jetzt statt Geister-
+   Slots; `beginFrame`-Alpha im advance()-Multi-Tick-Frame: nur der letzte Frame-
+   Tick trägt den Carry-Rest, abgeschlossene Ticks alpha 0 (Vertrag „alpha =
+   Fortschritt zum nächsten Tick“); Spieler-Params wiederverwendet (keine 60
+   Allokationen/s); doppelte Type-Importe zusammengezogen; Test-Nit mToPx statt
+   roher `*32`-Arithmetik; Probe schreibt `lowRes` in das JSON, totes enemy0-Feld
+   entfernt.
+
+**Re-Beleg nach Fix:** Probe-Lauf PASS (Tabelle oben), Abnahme-Shot zeigt die
+gerenderte Horde; 12/12 Bind-Tests grün.
 
 ## Offene Punkte / Folgebedarf
 

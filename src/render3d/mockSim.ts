@@ -109,6 +109,8 @@ export interface SimSource {
   animTime(): number;
   /** Aktueller Sim-Tick (sim-Quellen; Mock-Fallback ohne Tick-Konzept). */
   readonly tickNow?: () => number;
+  /** Echte (lebende) Gegnerzahl — nötig, wenn view.count die Kapazität führt. */
+  readonly enemyCount?: () => number;
 }
 
 /** Mock-Quelle (Default-Fallback des Renderers). */
@@ -120,6 +122,7 @@ export function createMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): Si
     view,
     advance: (dt) => advanceMockSim(view, dt),
     animTime: () => view.time,
+    enemyCount: () => view.count,
   };
 }
 

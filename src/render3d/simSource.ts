@@ -43,14 +43,16 @@ import {
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
 import { waveForMinute } from "../data/waves";
 import { ENEMIES, ENEMY_LIST } from "../data/enemies";
-import type { EnemyDef } from "../data/types";
-import type { EnemyId } from "../data/types";
+import type { EnemyDef, EnemyId } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
 import type { SimSource } from "./mockSim";
 
 /** Fixer Seed der Bind-Quelle (Determinismus-Tor, Test + Probe). */
 export const SIM_BIND_SEED = 90210;
+
+/** Park-Position (Meter) für ungenutzte/tote Slots — weit außerhalb des Felds. */
+export const PARK_M = -1000;
 
 /** Spawn-Ring um den Spieler (außerhalb des logischen Screens 640×360). */
 const SPAWN_RING_RADIUS_PX = 380;
@@ -154,12 +156,21 @@ export class SimBindSource implements SimSource {
   };
   private readonly rng: SeededRng;
   private readonly seed: number;
+  private readonly playerParams = {
+    dx: 0,
+    dy: 0,
+    speed: BOT_SPEED_PX,
+    terrainFactor: 1,
+    dt: SIM_TICK_STEP,
+  };
 
   private px = WORLD_SIZE / 2;
   private py = WORLD_SIZE / 2;
   private spawnBudget = 0;
   private lastMinute = -1;
   private nextUid = 1;
+  /** Anzahl LEBENDER Slots (Status/Probe — view.count ist die Kapazität). */
+  private aliveCount = 0;
 
   constructor(seed = SIM_BIND_SEED) {
     this.seed = seed;
@@ -167,6 +178,10 @@ export class SimBindSource implements SimSource {
     this.simView = new RealSimView(this.soa);
     this.label = `REAL (bound, seed=${seed})`;
     this.syncPlayer(0, 0, 0, 1);
+    // Kapazitäts-Contract: BillboardLayer liest sim.count beim Bau — die
+    // Render-Sicht muss also schon VOR dem ersten Tick die volle Kapazität
+    // melden (alle Slots geparkt, aliveCount = 0).
+    this.mirrorRenderView();
   }
 
   // ── SimSource-Vertrag (K2) ────────────────────────────────────────────────
@@ -178,34 +193,38 @@ export class SimBindSource implements SimSource {
 
   readonly tickNow = (): number => this.tick.value;
 
+  /** Echte (lebende) Gegnerzahl — view.count ist die KAPAZITÄT, siehe unten. */
+  readonly enemyCount = (): number => this.aliveCount;
+
   /**
    * Nimmt Echtzeit-dt auf und spielt die fälligen festen Ticks (SimClock-
    * Akkumulator). Frame-raten-unabhängig: gleiche dt-Summe → gleiche Ticks.
    */
   advance(dtSeconds: number): void {
     const ticks = this.clock.advance(dtSeconds);
-    for (let t = 0; t < ticks; t++) this.stepTick();
+    for (let t = 0; t < ticks; t++) {
+      // Alpha-Vertrag (Review Befund 4): nur der LETZTE Tick des Frames hat
+      // einen echten Interpolations-Rest (clock.alpha = Carry); abgeschlossene
+      // Ticks des selben Frames sind voll konsumiert (alpha 0).
+      const last = t === ticks - 1;
+      this.stepTick(last ? undefined : 0);
+    }
   }
 
   /** Genau EINEN festen Tick spielen (Test-/Probe-Zugriff, Determinismus). */
-  stepTick(): void {
+  stepTick(alphaOverride?: number): void {
     this.tick.value++;
     const t = this.tick.value;
 
     // 1) Spieler-Bot (deterministisch, kein Input) — Schritt über den echten
     //    Sim-Kern (stepPlayerMovement, op-für-op v1-Arithmetik).
-    const dx = Math.cos(t * BOT_TURN) * 0.6;
-    const dy = Math.sin(t * BOT_TURN) * 0.6;
-    const res = stepPlayerMovement(this.px, this.py, {
-      dx,
-      dy,
-      speed: BOT_SPEED_PX,
-      terrainFactor: 1,
-      dt: SIM_TICK_STEP,
-    });
+    const p = this.playerParams;
+    p.dx = Math.cos(t * BOT_TURN) * 0.6;
+    p.dy = Math.sin(t * BOT_TURN) * 0.6;
+    const res = stepPlayerMovement(this.px, this.py, p);
     this.px = res.x;
     this.py = res.y;
-    this.syncPlayer(res.lookX, res.lookY, dx, dy);
+    this.syncPlayer(res.lookX, res.lookY, p.dx, p.dy);
 
     // 2) Wellen-Director: Budget + Spezialwellen/Elite-Pakete am Minutenrand
     //    (Semantik wie simulateEnemyCoverage/Spawner — Lückenliste Nr. „counts“).
@@ -268,10 +287,11 @@ export class SimBindSource implements SimSource {
     }
 
     // 4) Echten SimView-Vertrag bedienen (Lücke 10): Anker = logischer Screen
-    //    um den Spieler, Tick/Alpha aus dem 60-Hz-Takt.
+    //    um den Spieler, Tick/Alpha aus dem 60-Hz-Takt (advance(): nur der
+    //    letzte Frame-Tick trägt den Carry-Rest, siehe oben).
     this.simView.beginFrame(
       t,
-      this.clock.alpha,
+      alphaOverride ?? this.clock.alpha,
       this.px - GAME_WIDTH / 2,
       this.py - GAME_HEIGHT / 2,
       GAME_WIDTH,
@@ -326,30 +346,60 @@ export class SimBindSource implements SimSource {
     this.soa.refreshFrom(this.entities.length - 1, e, e.defIndex);
   }
 
-  /** Spiegelt den SoA-Kern in die Renderer-SoA-Sicht (Meter, Lücken 1/5/6/7/8). */
+  /**
+   * Spiegelt den SoA-Kern in die Renderer-SoA-Sicht (Meter, Lücken 1/5/6/7/8).
+   *
+   * Kapazitäts-Contract (Review-FAIL K1): BillboardLayer friert die Instanz-
+   * Kapazität zum KONSTRUKTIONSzeitpunkt auf `sim.count` ein — die Render-Sicht
+   * führt daher IMMER alle ENEMY_SOA_CAPACITY Slots (`count` = Kapazität,
+   * konstant). Ungenutzte/tote Slots sind geparkt (PARK_M weit außerhalb des
+   * Weltfelds, unter dem Terrain-Horizont) — sie werden geclippt/verdeckt, nie
+   * als Geister gerendert. Der echte Fix (Instanz-Puffer in Kapazität +
+   * `mesh.count = enemyCount` im Update) gehört in den Claim der Lane
+   * m11-render3d-billboard-atlas (requests.md).
+   */
   private mirrorRenderView(): void {
     const v = this.view;
     const soa = this.soa;
     const n = this.simView.enemyCount;
-    v.count = n;
-    v.time = this.animTime();
+    let alive = 0;
+    const frame = Math.floor(this.tick.value / FRAME_TICKS) % 4;
     for (let i = 0; i < n; i++) {
-      // Nur lebende Slots rendern (Lücke 11) — ohne Tod im Bind-Pfad sind das
-      // alle; der alive-Filter hält die Quelle korrekt, wenn Combat folgt.
-      if ((soa.flags[i] & ENEMY_FLAGS.alive) === 0) continue;
-      v.x[i] = pxToM(soa.x[i]);
-      v.z[i] = pxToM(soa.y[i]);
-      v.vx[i] = pxToM(soa.vx[i]);
-      v.vz[i] = pxToM(soa.vy[i]);
-      const defIndex = soa.type[i];
-      v.type[i] = defIndex === ENEMY_TYPE_NONE
-        ? 0
-        : atlasRowForDef(ENEMY_LIST[defIndex]);
-      // Interims frame/facing (Lücken 6/7): Tick-Zyklus + Bewegungsrichtung.
-      v.frame[i] = Math.floor(this.tick.value / FRAME_TICKS) % 4;
-      const e = this.entities[i];
-      v.facing[i] = facingOctant(e.dirX, e.dirY);
+      if ((soa.flags[i] & ENEMY_FLAGS.alive) !== 0) {
+        alive++;
+        v.x[i] = pxToM(soa.x[i]);
+        v.z[i] = pxToM(soa.y[i]);
+        v.vx[i] = pxToM(soa.vx[i]);
+        v.vz[i] = pxToM(soa.vy[i]);
+        const defIndex = soa.type[i];
+        v.type[i] = defIndex === ENEMY_TYPE_NONE
+          ? 0
+          : atlasRowForDef(ENEMY_LIST[defIndex]);
+        // Interims frame/facing (Lücken 6/7): Tick-Zyklus + Bewegungsrichtung.
+        v.frame[i] = frame;
+        const e = this.entities[i];
+        v.facing[i] = facingOctant(e.dirX, e.dirY);
+      } else {
+        // Toter Slot: parken (kein Geister-Render, Review-FAIL K1.3)
+        this.parkSlot(i);
+      }
     }
+    for (let i = n; i < ENEMY_SOA_CAPACITY; i++) this.parkSlot(i);
+    v.count = ENEMY_SOA_CAPACITY;
+    v.time = this.animTime();
+    this.aliveCount = alive;
+  }
+
+  /** Parkt Slot i weit außerhalb des Weltfelds (unsichtbar, deterministisch). */
+  private parkSlot(i: number): void {
+    const v = this.view;
+    v.x[i] = PARK_M;
+    v.z[i] = PARK_M;
+    v.vx[i] = 0;
+    v.vz[i] = 0;
+    v.type[i] = 0;
+    v.frame[i] = 0;
+    v.facing[i] = 0;
   }
 }
 

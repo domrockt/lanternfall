@@ -58,7 +58,8 @@ const result = {
   rendererString: null,
   rendererValid: false,
   render3d: { booted: false, frames: 0, fps: null, lowRes: null, jsMs: null },
-  simCheck: { tickStart: null, tickEnd: null, countStart: null, countEnd: null, playerStart: null, playerEnd: null, enemy0Start: null, enemy0End: null, countInWaveCorridor: false, moved: false },
+  simCheck: { tickStart: null, tickEnd: null, countStart: null, countEnd: null, playerStart: null, playerEnd: null, countInWaveCorridor: false, moved: false },
+  renderCheck: { trisStart: null, trisEnd: null, distToPlayer: null, pixelMaxDiff: null, rendered: false },
   props: { missingGlb: [] },
   shot: null,
   pass: false,
@@ -112,7 +113,7 @@ try {
   page.on("response", (r) => {
     if (r.status() >= 400) lastFailedUrl = r.url();
   });
-  await page.goto(`${base}/render3d/index.html?sim=bind`, { waitUntil: "load" });
+  await page.goto(`${base}/render3d/index.html?sim=bind&probe=1`, { waitUntil: "load" });
   const t0 = Date.now();
 
   // Boot belegt: Status-Zeile zeigt die GEBUNDENE Quelle („REAL (bound“).
@@ -136,8 +137,11 @@ try {
       tick: h.simSource.tick?.() ?? null,
       count: h.simSource.count(),
       player: h.sight.player(),
+      tris: h.info.render.triangles,
     };
   });
+  result.render3d.lowRes = start.lowRes;
+  result.renderCheck.trisStart = start.tris;
   result.simBind.injected = start.sim.injected;
   result.simBind.kind = start.sim.kind;
   result.simBind.label = start.sim.label;
@@ -187,10 +191,12 @@ try {
       player: h.sight.player(),
       jsMs: h.jsMs?.() ?? null,
       frameMs: h.__frameMs ?? null,
+      tris: h.info.render.triangles,
     };
   });
   result.render3d.midShots = midShots;
   result.render3d.fps = Number((result.render3d.frames / SECONDS).toFixed(2));
+  result.renderCheck.trisEnd = end.tris;
   result.render3d.jsMs = end.jsMs;
   result.render3d.frameMs = end.frameMs ?? null;
   result.simCheck.tickEnd = end.tick;
@@ -228,6 +234,68 @@ try {
     result.errors.push("Sim-Tick ist nicht fortgelaufen");
   }
 
+  // Render-Nachweis (Review-FAIL K2): Gegner müssen WIRKLICH gerendert sein.
+  // Pixel-Diff am projizierten Gegner: gleiche Pixel einmal MIT, einmal OHNE
+  // Billboard-Layer lesen (probe=1 → preserveDrawingBuffer) — Differenz > 0
+  // beweist gerenderte Gegner-Pixel direkt im Buffer. (Δtris taugt nicht:
+  // die Kapazitäts-Sicht zeichnet alle Slots, geparkte werden geclippt.)
+  const nearest = await page.evaluate(() => {
+    const h = window.__lf3d;
+    const p = h.sight.player();
+    let best = null;
+    let bestD = Infinity;
+    for (let i = 0; i < 256; i++) {
+      const e = h.enemyWorld(i);
+      if (!e || e.x === -1000) continue; // geparkter Slot
+      const c = h.project(e.x, e.z);
+      if (!c) continue; // hinter der Kamera
+      const [W, H] = h.lowRes ? [h.lowRes.w, h.lowRes.h] : [1280, 720];
+      if (c[0] < 30 || c[0] > W - 30 || c[1] < 30 || c[1] > H - 30) continue; // off-screen
+      const d = Math.hypot(e.x - p.x, e.z - p.z);
+      if (d < bestD) { bestD = d; best = { e, c }; }
+    }
+    if (!best) return { pts: null, dist: null };
+    const [cx, cy] = best.c;
+    const pts = [];
+    for (let dx = -8; dx <= 8; dx += 4) {
+      for (let dy = -8; dy <= 8; dy += 4) pts.push([cx + dx, cy + dy]);
+    }
+    return { pts, dist: Number(bestD.toFixed(2)) };
+  });
+  result.renderCheck.distToPlayer = nearest.dist;
+  if (!nearest.pts) {
+    result.errors.push("Kein Gegner im Kamera-Frustum projizierbar — Render-Nachweis nicht möglich");
+  } else {
+    const sample = await page.evaluate(async (pts) => {
+      const h = window.__lf3d;
+      async function grab(visible) {
+        h.billboards.mesh.visible = visible;
+        h.billboards.shadows.visible = visible;
+        h.pending = pts;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const out = h.last;
+        h.pending = null;
+        return out;
+      }
+      const withBb = await grab(true);
+      const withoutBb = await grab(false);
+      h.billboards.mesh.visible = true;
+      h.billboards.shadows.visible = true;
+      let maxDiff = 0;
+      for (let i = 0; i < withBb.length; i++) {
+        for (let c = 0; c < 3; c++) {
+          maxDiff = Math.max(maxDiff, Math.abs(withBb[i][c] - withoutBb[i][c]));
+        }
+      }
+      return { maxDiff };
+    }, nearest.pts);
+    result.renderCheck.pixelMaxDiff = sample.maxDiff;
+    result.renderCheck.rendered = sample.maxDiff > 12;
+    if (!result.renderCheck.rendered) {
+      result.errors.push(`Gegner-Pixel nicht nachweisbar: maxDiff=${sample.maxDiff} am projizierten Gegner (dist=${nearest.dist} m)`);
+    }
+  }
+
   result.shot = SHOT;
   mkdirSync(resolve(SHOT, ".."), { recursive: true });
   await page.screenshot({ path: resolve(SHOT) });
@@ -243,7 +311,8 @@ result.pass =
   result.errors.length === 0 &&
   result.render3d.booted &&
   result.render3d.frames >= SECONDS * 30 && // >30 FPS über den Zeitraum = rendert live
-  result.rendererValid;
+  result.rendererValid &&
+  result.renderCheck.rendered === true;
 
 writeFileSync(OUT, JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));
