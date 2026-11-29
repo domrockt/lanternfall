@@ -146,4 +146,35 @@ Test-Pins (tests/render3d-water-zielbild.test.ts, ≥ 3 gefordert):
 
 ## K5 — Abnahme
 
-…folgt
+Belege in git (`shots/abnahme/`):
+- `m11-water-zielbild-before-{shore,overview}.png` — Vorher (K1-Stand)
+- `m11-water-zielbild-after-{shore,overview}.png` — Nachher (K4-Stand)
+- `m11-water-zielbild-zielbild-ref.png` — Referenz (ZIELBILD, 960×960)
+- `m11-water-zielbild-kontaktbogen.png` — Spiel-Shot NEBEN ZIELBILD
+  (links ZIELBILD, rechts after-overview, je 960×960)
+
+Messbelege (außerhalb git): `~/games/.evidence/m11-render3d-water-zielbild/`
+— before/after-probe.json (iGPU „Mesa Intel(R) Graphics (RPL-S)“, kein
+SwiftShader; Determinismus 2× bitgleich), dawn-Lauf (pathIntensity 0.35).
+
+Vorher/Nachher (Bildmessung, overview/shore-Kameras identisch):
+
+| Metrik | before (K1) | after (K4) | ZIELBILD |
+|---|---|---|---|
+| deep meanLum | 0.153 (rgb 31,40,53) | **0.108 (rgb 23,29,40)** | 0.087 (rgb 16,22,28) |
+| shoreBand meanLum | 0.378, lückig | **0.522**, geschlossener Saal | Rim 0.55–0.7 |
+| brightFrac (> 0.55) | 0.0077 | 0.0436 | 0.0144 (Rim-Proxy, Teich-Box) |
+| Pfad-Intensität night/dawn | 1 / 0.35 | 1 / 0.35 (Kopplung erhalten) | Spiegelung nachts dominant |
+
+Probe rc=0, `npm run build` rc=0, 0 JS-Fehler (Probe errors: []),
+Full-Suite 343 Dateien / 3675 Tests rc=0.
+
+art-director-Abnahme (Kontaktbogen gegen ZIELBILD): …folgt
+
+Offene Punkte (außerhalb des Lane-Scops, für die Merge-Notiz):
+- Gesamt-Szene (Laternen-Glow, Props, Boden) gehört zu m11-render3d-boden-licht-zielbild
+  und m11-render3d-requisiten-farben-zielbild; der Probe-Anker stellt die
+  Laterne bewusst hinter die Kamera (Mondpfad-Staging der Vorgänger-Lane).
+- Reviewer-Hinweis K1: 2 Test-Flakes auf main beobachtet (separation-crowd
+  Timing 5.08 vs 5 ms; sim-parity Dump-Verzeichnis-Race) — im K5-Lauf nicht
+  reproduziert (3675 grün), aber dem Board-Hygiene-Job melden.

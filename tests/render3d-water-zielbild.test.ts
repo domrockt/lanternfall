@@ -25,21 +25,27 @@ import {
   DEEP_MIX_HI,
   DEEP_MIX_LO,
   DEEP_SCALE_M,
-  FOAM_BAND_M,
   MOON_PATH_ALONG_BASE,
   MOON_PATH_DAWN_KEEP,
   MOON_PATH_FADE_M,
-  RIM_BAND_M,
+  MOON_PATH_ROW_FILL_CENTER,
+  MOON_PATH_ROW_FILL_FAR,
+  MOON_PATH_ROW_M,
+  RIM_BLEND_THRESHOLD,
   RIM_MIX,
+  RIM_WET_MIX,
+  RIM_WET_THRESHOLD,
   WATER_BASE_LUM,
   WATER_LOOK_COLORS,
   deepMixAt,
   depthAt,
   moonPathCenterXZ,
   moonPathIntensityAt,
+  moonPathRowFillAt,
   moonPathWeightAt,
   rimThreshold,
   shoreRimAt,
+  shoreWetAt,
   waterBaseLumAt,
 } from "../src/render3d/water";
 import { PAL } from "../src/palette";
@@ -100,25 +106,33 @@ describe("render3d water zielbild — dunkle Teiche (K2, #19391)", () => {
   });
 });
 
-describe("render3d water zielbild — helle Uferkante (K3, #19392)", () => {
-  it("rimThreshold: RIM_BAND_M Streifen Wasserseite aus der Schaum-Basis-Geometrie", () => {
-    // foamBase = 1 + shoreDistance / FOAM_BAND_M → Schwelle entspricht genau
-    // RIM_BAND_M m Wasserseite; die Beziehung wird bitgleich gepinnt.
-    expect(rimThreshold()).toBeCloseTo(1 - RIM_BAND_M / FOAM_BAND_M, 12);
+describe("render3d water zielbild — helle Uferkante (K3/K5, #19392)", () => {
+  it("rimThreshold: Wasserlinie der geglätteten Maske (waterBlend 0.5) — gepinnt", () => {
+    // worldgen/water.ts: waterBlend 0 = trocken, 1 = tief, 0.5 exakt am Ufer.
+    // Die 0.5-Linie folgt lückenlos dem organischen Teichverlauf (keine
+    // Punktkette — art-director Muss 2).
+    expect(rimThreshold()).toBe(0.5);
+    expect(RIM_BLEND_THRESHOLD).toBe(0.5);
   });
 
-  it("shoreRimAt: hart 1 im Saal, 0 außerhalb, deterministisch (gleiche Eingaben bitgleich)", () => {
-    const thr = rimThreshold();
-    expect(shoreRimAt(1)).toBe(1); // Uferzelle
-    expect(shoreRimAt(thr + 1e-9)).toBe(1);
-    expect(shoreRimAt(thr - 1e-9)).toBe(0); // hart, kein Gradient-Saum
-    expect(shoreRimAt(0)).toBe(0); // offenes Wasser
-    expect(shoreRimAt(0.4)).toBe(shoreRimAt(0.4));
+  it("shoreRimAt: hart 1 ab der Wasserlinie, 0 davor; Vorband zweite Stufe", () => {
+    expect(shoreRimAt(1)).toBe(0); // tiefes Wasser: KEIN Saal (Linie, kein Band)
+    expect(shoreRimAt(0.5)).toBe(1); // exakt Wasserlinie (>=)
+    expect(shoreRimAt(0.61)).toBe(1);
+    expect(shoreRimAt(0.63)).toBe(0); // hart, kein Gradient-Saum
+    expect(shoreRimAt(0)).toBe(0); // trocken
+    expect(shoreRimAt(0.3)).toBe(shoreRimAt(0.3));
+    // Feuchtes Vorband: zweite Stufe (schwächer), direkt hinter der Linie.
+    expect(shoreWetAt(0.63)).toBe(1);
+    expect(shoreWetAt(0.79)).toBe(1);
+    expect(shoreWetAt(0.81)).toBe(0);
+    expect(shoreWetAt(0.5)).toBe(0);
+    expect(RIM_WET_MIX).toBeLessThan(RIM_MIX);
   });
 
   it("Uferhelligkeit: erwarteter Saal-Output im ZIELBILD-Rim-Korridor [0.5, 0.72] meanLum", () => {
     // ZIELBILD-Rim (Threshold-Sweep): Rim-Luminanz 0.55–0.7. Erwarteter Output
-    // an der Uferzelle (foamBase = 1, band ≈ 1, Tiefe ≈ 0):
+    // an der Wasserlinie (band ≈ 1, Tiefe ≈ 0):
     // col = mix(Grund-Term, paleMist, RIM_MIX) — Luminanz-Rechnung wie oben.
     const foam = palLum(WATER_LOOK_COLORS.foam); // paleMist
     const water = palLum(WATER_LOOK_COLORS.water);
@@ -207,5 +221,23 @@ describe("render3d water zielbild — Spiegelung/Mondpfad-Kopplung (K4, #19393)"
     const rimMax = rimLum * (1 - 0.55 * 0.2) + glint * (0.55 * 0.2);
     expect(rimMax).toBeLessThan(0.72);
     expect(rimLum).toBeGreaterThan(0.5);
+  });
+
+  it("Pin 5 — gebrochene Schimmerstreifen: 3 harte Stufen, mehr Füllung an der Glanzmitte, deterministisch", () => {
+    // Fern der Glanzmitte: fillBase = MOON_PATH_ROW_FILL_FAR → Zeilen-Hash
+    // darüber = voll, darunter = aus.
+    expect(moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR + 0.1)).toBe(1);
+    expect(moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR - 0.35)).toBe(0);
+    // Mittlere Stufe (0.55) zwischen fillBase und fillBase/2 (fern fillBase ≈ 0.52).
+    expect(moonPathRowFillAt(3, MOON_PATH_ROW_FILL_FAR * 0.75)).toBe(0.55);
+    // An der Glanzmitte (dc = 0): fillBase = MOON_PATH_ROW_FILL_CENTER —
+    // mehr Zeilen beleuchtet (Spiegelung konzentriert sich zur Mitte).
+    expect(moonPathRowFillAt(0, MOON_PATH_ROW_FILL_CENTER + 0.1)).toBe(1);
+    expect(moonPathRowFillAt(0, MOON_PATH_ROW_FILL_CENTER - 0.2)).toBe(0);
+    // Rein funktional.
+    expect(moonPathRowFillAt(1.2, 0.4)).toBe(moonPathRowFillAt(1.2, 0.4));
+    // Zeilenhöhe gepinnt (Muss 1: Bänder, keine Keil-Fläche).
+    expect(MOON_PATH_ROW_M).toBeGreaterThan(1);
+    expect(MOON_PATH_ROW_M).toBeLessThan(4);
   });
 });
