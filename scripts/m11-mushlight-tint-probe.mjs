@@ -207,6 +207,8 @@ scene.add(details.group);
 const anchor = findWalkableAnchor();
 const mushrooms = placeDetails(FIELD, 1234, MOOR_DETAILS).filter((d) => d.sprite === 6);
 const mush = mushrooms[0] ?? null;
+// Laterne (Fokus) bleibt beim Spieler-Anker — im Spiel folgt sie dem Spieler;
+// FLUTET man den Pilz direkt (focus = Pilz), liest der Zoom als Orange-Flut.
 const focus = { x: anchor.x, z: anchor.z };
 
 // Kamera-Mathematik 1:1 aus main.ts (game/closeup-Zweig, texel-snap inklusive).
@@ -265,12 +267,11 @@ window.__probeRun = async () => {
   const shots = {};
   const tx = mush ? mush.x : anchor.x;
   const tz = mush ? mush.y : anchor.z;
-  // nah: Spieldistanz (Kontext), zoom: Pilz-Nahaufnahme (dist 3.2).
+  // nah: Spieldistanz (Kontext), zoom: Pilz-Nahaufnahme (dist 2.5).
   playerCam(tx, tz, 14, 50, 25, 0.6);
-  focus.x = tx; focus.z = tz;
   shots.nah = { cam: { dist: 14 }, png: frameAt(${T}), counts: await countPx(frameAt(${T})) };
-  playerCam(tx, tz, 3.2, 50, 25, 0.15);
-  shots.zoom = { cam: { dist: 3.2 }, png: frameAt(${T}), counts: await countPx(frameAt(${T})) };
+  playerCam(tx, tz, 2.5, 50, 25, 0.12);
+  shots.zoom = { cam: { dist: 2.5 }, png: frameAt(${T}), counts: await countPx(frameAt(${T})) };
   return {
     shots,
     counts: details.countsByKind,
