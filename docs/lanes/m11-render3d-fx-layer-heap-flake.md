@@ -28,10 +28,24 @@ Kandidaten laut Briefing: (a) min-of-N-Sampling, (b) Siedlungs-/GC-Puffer, (c) S
 - (b) ist implizit enthalten: der erste der 5 Läufe wirkt als Siedlungs-/Tiering-Lauf; sein Rauschen verwirft `min` automatisch. (c) ist aufwendiger (Regressions-/Steigungslogik) und ändert mehr Teststruktur.
 - Festes N=5, kein adaptives Nachwürfeln (Lehre 2026-11-29T03:35: hartes Iterationslimit, verbindliche Auswertung).
 
-## K2 Robuste Messung
+## K2 Robuste Messung (min-of-N=5, Grenze unverändert 4 MB)
 
-*(folgt)*
+**Änderung:** nur `tests/render3d-fx-layer.test.ts` (Messmethodik, Z. ~283–320). Das Einzeldelta wurde durch 5 unabhängige Messläufe über je 5000 updates ersetzt; der kleinste der Betrags-Deltas zählt gegen die unveränderte 4-MB-Grenze. Produktionsdateien unberührt (`git diff src/` leer).
+
+**Ursachenbild präzisiert (Befunde der Gegenproben):**
+- `globalThis.gc` ist im Vitest-Worker **nicht verfügbar** — das `runGc()` im Test wirkt als No-op; die Messung ist reines GC-/JIT-Timing-Rauschen.
+- `heapUsed` zählt nur den JS-Heap: TypedArray-Backings (external memory) und lazy-materialisierte V8-Strings erscheinen NICHT im Delta (Beleg: `~/tmp/m11-render3d-fx-layer-heap-flake/heap-probe*.mjs`, 40 MB Float64Array → Delta 0,9 MB).
+- Das Rauschen schwankt um 0 (Deltas von −2,2 MB bis +5,4 MB beobachtet); ein echter Leak addiert einen konstanten positiven Anteil auf **jedes** Delta — min-of-N ist daher nicht entschärfend.
+
+**Gegenprobe (Empfindlichkeit, im Lane-Branch, danach reverted):**
+temporär in `src/render3d/fx.ts` `update()` ein retained Leak ohne `new`-Keyword eingebaut (`Array(1024).fill(...)` je update, ~40 MB über 5000 Frames):
+
+- Ergebnis: alle 5 Deltas 40.294.192 – 41.564.504 B, `minDelta` 40,3 MB → **Guard FAILet** (`AssertionError: expected 40294192 to be less than 4194304`), Suite 1 failed. Danach `git checkout -- src/render3d/fx.ts` (revertet, `git status src/` sauber).
+- Zwei Vorproben waren (erwartbar) unsichtbar für die Messung und werden als Erkenntnis dokumentiert: Garbage-Allokation `{dt}` (wird vom GC-Rauschen absorbiert — der Guard misst retained Wachstum, kein Churn) und `"x".repeat()`-Strings (lazy Materialisierung).
+
+**Schnellverifikation:** `npx tsc --noEmit` rc=0, 5× Einzellauf 19/19 grün.
 
 ## K3 Stabilität + Abschluss
 
 *(folgt)*
+
