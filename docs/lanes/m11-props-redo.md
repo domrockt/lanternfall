@@ -101,3 +101,28 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
 - #16596 auf `blocked` gesetzt (Supervisor-Anweisung): blockierender Teil = obelisk-GLB-Export-Fix bei
   Vera/Infra (Escalation ops/escalations.md 2026-11-28T23:5xZ, Bedarf in requests.md mit Job-IDs 23e9/c3b4).
   Teil (b) Ersatzobjekt ist abgeschlossen (c7e7, 4/5 PASS) — kein weiterer submit nötig.
+
+## Abnahme-Diskrepanz moor-findling nomoss-v2 (Gegenprobe, 03:3xZ)
+
+Zweiter Run dieser Lane war aktiv (Runden R2–R4 + Textur-Edits v1/v2, Abschluss 03:19Z); dieser Run hat
+parallel die R1-Abnahme und eine unabhängige Gegenprobe gefahren. Ergebnis der Gegenprobe (art-director,
+unabhängig, Bogen `~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss-v2_contact.png` wirklich
+angesehen): **3/5 FAIL — grenzwertig, aber gegen das Abnahmekriterium (>= 4/5) blockierend**:
+
+1. Ansicht 2: großes Oliv-Feld (~10–15 %) direkt auf der OBERSEITE — der ausgeschlossene Fall; der
+   Entsaettigungs-Clamp `g := min(g, max(r,b)))` erwischt braunolive Reste nicht.
+2. Wertstruktur in 3/4 Ansichten invers: Oberseiten sind die DUNKELSTEN Flächen, die hellste Fläche ist
+   eine Seitenfläche (Ansicht 4) — der R2-Defekt („dunkle Kappe“) ist im Textur-Edit nicht behoben.
+3. Material-Bruch: Anthrazit-Kappe + Creme-Seiten lesen sich als zwei Materialien (Kohle/Gips), nicht als
+   ein Findling; Ansicht 3 enthält einen unmotivierten hellen Inpainting-Rest auf der Kappe.
+
+Der im Abschluss dokumentierte PASS 4/5 (mit Messbeleg hard-Residuum 0,0003 %) und diese Gegenprobe
+3/5 stehen sich gegenüber; die Diskrepanz ist hier festgehalten, damit der Merge-Review (und ggf. Dom)
+entscheiden kann. Machbare Nachbesserung ohne neuen Render (Geometrie unangetastet): Erfassungsregel der
+Moos-Maske erweitern (Hue-Band 60–90°, g > r·0,9 ∧ g > b·0,9), Top-Facetten (Normale.y > 0,6) um
++25–35 % aufhellen und Richtung warm grey-brown ziehen, Seitenflächen −20 %, Inpainting-Rest in Ansicht 3
+integrieren. Rezept-Runden bleiben beendet (Stopp-Regel); nomoss-v2 bleibt bis zur Entscheidung Vorschau.
+
+Prozessnotiz: Die Abschluss-Commits 604311e7/f8086c14 enthalten je zwei Karten (#16595/#16597) — gegen die
+Commit-Gate-Regel „ein Commit = eine Karte“; hier nur dokumentiert, nicht zurückgerollt.
+
