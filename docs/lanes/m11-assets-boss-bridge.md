@@ -33,11 +33,25 @@ laut requests.md 06:1xZ):
 
 ## K2 — Schmiede-Submit moor_queen
 
-(offen)
+- Rezept (gehärtet, advanced `cleanup:"rebuild"` + `surface_maps:false`): submit 05:33Z →
+  **Job `20261129-053303-boss-moor-queen-887c`, status done in 260 s** (rigged 65 s — der
+  Vierbeiner hat geriggt, B1-Risiko trat nicht ein). Kein Run-Error, kein zweiter Submit.
+- Gestaffelt: Queue hinter banshee (humanoid-r2-Lane), EIN eigener Job aktiv.
+- Belege: `~/games/.evidence/m11-assets-boss-bridge/` (concept, contact, preview, result,
+  v1-Ref 4×: `v1-ref-moor_queen-4x.png`).
+- Eigene Sichtprüfung (Kontakt 4×, v1-Ref daneben): ① plumper breiter Kröten-Körper ✔
+  (Vierbeiner-Silhouette trotz Biped-Sorge), ② goldene Krone ✔, ③ Grinser-Maul mit Zähnen +
+  Stummelbeine ✔. 8/8 Richtungen konsistent; der blassere seitliche Anhang in Dir 0/7 ist der
+  Arm des Walk-Cycles (Detail-Crop geprüft), kein Fremdobjekt. Weiße Marmorierung/Speckle auf
+  dem Rücken = bekannter Finish-Pass-Defekt → deterministische Debt-Pixel-Stufe (despeckle) +
+  96²-Downscale in K4.
+- art-director: (läuft)
 
 ## K3 — Schmiede-Submit bell_golem
 
-(offen)
+- Rezept (a4787aae-Fassung + advanced `cleanup:"rebuild"` + `arms_away:15` + `surface_maps:false`
+  — die Knobs zielen exakt auf B3: „sealed surface, thin parts (bell shells) do not tear“):
+  submit 05:39Z → **Job `20261129-053928-boss-bell-golem-5597`** (läuft).
 
 ## K4 — bridge.json + Atlas nach bosses.ts-Vertrag
 
