@@ -48,7 +48,7 @@ import {
   zielMaterialColor,
 } from "./props";
 import { fallbackPropFor, fillMoonRimFromGroup } from "./props";
-import { createMoonRim, type MoonRimLayer } from "./eliteRim";
+import { createMoonRim, createMoonRimSil, type MoonRimLayer, type MoonRimSilLayer } from "./eliteRim";
 
 /** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
 export interface PropGlbBinding {
@@ -384,8 +384,17 @@ export class PropFieldGltf {
    * Bedarf in requests.md gemeldet).
    */
   moonRim: MoonRimLayer | null = null;
+  /**
+   * K7 (#21217): Silhouetten-Rim (Inverted-Hull) — hängt 1:1 an ALLEN
+   * Requisiten-InstancedMeshes (GLBs UND Fallbacks) und zeichnet die kühle
+   * Kante entlang der ECHTEN Silhouette (kein AABB/Slab-Proxy mehr; Befund
+   * art-director Note 2). Frame-Update gemeinsam über `updateMoonRim`.
+   */
+  moonRimSil: MoonRimSilLayer | null = null;
   /** Metrik der Befüllung (K1): gefundene vs. gebundene Sub-Boxen/Requisiten. */
   moonRimBind = { total: 0, bound: 0, props: 0 };
+  /** Alle Requisiten-InstancedMeshes (K7: Attach-Liste des Sil-Layers). */
+  private readonly propMeshes: THREE.InstancedMesh[] = [];
 
   constructor(centerX: number, centerZ: number) {
     this.ready = this.build(centerX, centerZ).catch((e) => {
@@ -436,6 +445,7 @@ export class PropFieldGltf {
       this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
       this.group.add(mesh);
+    this.propMeshes.push(mesh);
       this.status.fallback.push(typeId);
       this.status.fallbackInstances += list.length;
     }
@@ -483,6 +493,7 @@ export class PropFieldGltf {
           this.setInstanceMatrices(mesh, list, 1);
           mesh.instanceMatrix.needsUpdate = true;
           this.group.add(mesh);
+    this.propMeshes.push(mesh);
           this.status.fallback.push(typeId);
           this.status.fallbackInstances += list.length;
         }
@@ -515,6 +526,7 @@ export class PropFieldGltf {
       this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
       this.group.add(mesh);
+    this.propMeshes.push(mesh);
       this.status.glbInstances += list.length;
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
       const insts = (this.status.instances[binding.recipe] ??= []);
@@ -569,6 +581,7 @@ export class PropFieldGltf {
         }
         mesh.instanceMatrix.needsUpdate = true;
         this.group.add(mesh);
+    this.propMeshes.push(mesh);
         this.status.glbInstances += spots.length;
         this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
         const insts = (this.status.instances[extra.name] ??= []);
@@ -587,11 +600,22 @@ export class PropFieldGltf {
     // Eigen-Anschluss (rim.update(camera) je Frame nach dem Kamera-Update)
     // geschieht über updateMoonRim() — Aufrufer main.ts (fremder Claim,
     // Bedarf in requests.md gemeldet).
+    //
+    // K7 (#21217, art-director-FAIL Note 2): der AABB/Slab-Proxy rendert NICHT
+    // mehr (visual:false — der Layer bleibt Instanz-Registry: Kapazitäts-Vertrag
+    // anker-nah, Fenster-/Metrik-Daten des Probes). Die KANTE zeichnet der
+    // Sil-Layer (Inverted-Hull entlang der echten Silhouette, 1:1 an allen
+    // Requisiten-Meshes — auch > 256 Instanzen, kein Capacity-Limit).
     this.moonRim = createMoonRim(this.group, {
       distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
       capacity: MOON_RIM_BIND_CAPACITY,
+      visual: false,
     });
     this.moonRimBind = fillMoonRimFromGroup(this.moonRim, this.group, cx, cz);
+    this.moonRimSil = createMoonRimSil(this.group, {
+      distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
+    });
+    for (const mesh of this.propMeshes) this.moonRimSil.attach(mesh);
 
     return this.status;
   }
@@ -602,6 +626,7 @@ export class PropFieldGltf {
    */
   updateMoonRim(camera: THREE.Camera): void {
     if (this.moonRim) this.moonRim.update(camera);
+    if (this.moonRimSil) this.moonRimSil.update(camera);
   }
 
   /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung.

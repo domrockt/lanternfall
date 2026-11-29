@@ -23,7 +23,7 @@ import * as THREE from "three";
 import { readFileSync } from "node:fs";
 // @ts-ignore — dito
 import { fileURLToPath } from "node:url";
-import { createMoonRim, moonRimBandWeight, MOON_RIM_EDGE_BAND_M, MOON_RIM_GAIN } from "../src/render3d/eliteRim";
+import { createMoonRim, createMoonRimSil, moonRimBandWeight, MOON_RIM_EDGE_BAND_M, MOON_RIM_GAIN, MOON_RIM_SIL_BAND_M } from "../src/render3d/eliteRim";
 import {
   MOON_RIM_BIND_DISTANCE_FADE,
   MOON_RIM_BIND_CAPACITY,
@@ -224,6 +224,13 @@ describe("mond-rim-bind: Feld-Bindung PropFieldGltf (K1/K2)", () => {
     expect(field.moonRim!.instanceCount).toBe(field.moonRimBind.bound);
     // Rim hängt an der Feld-Gruppe (rendert mit dem Feld)
     expect(field.group.children).toContain(field.moonRim!.group);
+    // K7: Registry rendert NICHT (visual:false — nur Daten), die Kante zeichnet
+    // der Sil-Layer an ALLEN Requisiten-Meshes (Fallback-Pfad in node).
+    expect(field.moonRim!.group.children).toHaveLength(0); // Box-Layer: keine Box-Meshes in der Szene
+    expect(field.moonRimSil).not.toBeNull();
+    expect(field.moonRimSil!.metrics.meshes).toBe(status.fallback.length);
+    expect(field.moonRimSil!.metrics.instances).toBe(status.fallbackInstances);
+    expect(field.group.children).toContain(field.moonRimSil!.group);
   });
 
   it("Distanz-Gewichtung = kalibrierte K2-Werte (gepinnt, aus dem Sweep)", async () => {
@@ -278,6 +285,63 @@ describe("mond-rim-bind: Dirty-Flag (K4 — kein ~6 KB/Frame-Upload ohne Änderu
   });
 });
 
+describe("mond-rim-bind: Silhouetten-Layer (K7/#21217 — Inverted-Hull an der echten Silhouette)", () => {
+  it("MOON_RIM_SIL_BAND_M gepinnt: 0.035 m ≈ 2–4 px Kante + Falloff ≤ 4 px @ 14 m (FOV 25°, 720 p)", () => {
+    expect(MOON_RIM_SIL_BAND_M).toBe(0.035);
+  });
+
+  it("attach: Rim-Zwilling teilt Geometrie UND instanceMatrix-Referenz (kein Doppel-Upload), BackSide-Hull, renderOrder 1.5", () => {
+    const scene = new THREE.Scene();
+    const sil = createMoonRimSil(scene);
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 3);
+    sil.attach(mesh);
+    expect(sil.metrics.meshes).toBe(1);
+    expect(sil.metrics.instances).toBe(3);
+    const rim = sil.group.children[0] as THREE.InstancedMesh;
+    expect(rim.geometry).toBe(mesh.geometry);
+    expect(rim.instanceMatrix).toBe(mesh.instanceMatrix); // REFERENZ, nicht Kopie
+    expect(rim.count).toBe(3);
+    expect(rim.frustumCulled).toBe(false);
+    expect(rim.renderOrder).toBe(1.5); // NACH den opaken Requisiten (verdecken den Hull-Innenraum)
+    const mat = rim.material as THREE.ShaderMaterial;
+    expect(mat.side).toBe(THREE.BackSide);
+    expect(mat.blending).toBe(THREE.AdditiveBlending);
+    expect(mat.depthWrite).toBe(false);
+    expect(mat.depthTest).toBe(true);
+    expect(mat.uniforms.uBand.value).toBe(MOON_RIM_SIL_BAND_M);
+    scene.clear();
+  });
+
+  it("attach mehrerer Meshes: Instanzen akkumulieren; update(camera) schreibt uCamPos allokationsfrei, ohne Kamera → Ursprung", () => {
+    const scene = new THREE.Scene();
+    const sil = createMoonRimSil(scene);
+    sil.attach(new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 2));
+    sil.attach(new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 5));
+    expect(sil.metrics).toEqual({ meshes: 2, instances: 7 });
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(1, 2, 3);
+    cam.updateMatrixWorld();
+    sil.update(cam);
+    expect((sil.material.uniforms.uCamPos.value as THREE.Vector3).toArray()).toEqual([1, 2, 3]);
+    sil.update();
+    expect((sil.material.uniforms.uCamPos.value as THREE.Vector3).toArray()).toEqual([0, 0, 0]);
+    scene.clear();
+  });
+
+  it("createMoonRim visual:false: Registry ohne GPU-Mesh (K7 — Slab rendert nicht mehr), Datenvertrag unverändert", () => {
+    const scene = new THREE.Scene();
+    const rim = createMoonRim(scene, { capacity: 4, visual: false });
+    expect(rim.group.children).toHaveLength(0);
+    rim.writeInstance(0, 1, 2, 3, 1, 1, 1);
+    rim.instanceCount = 1;
+    expect(rim.instanceCount).toBe(1);
+    expect(rim.box[2]).toBe(3);
+    expect(rim.boxSize[2]).toBe(1);
+    expect(() => rim.update()).not.toThrow();
+    scene.clear();
+  });
+});
+
 describe("mond-rim-bind: Probe-Vertrag (K4-Umbenennung + K5-Tore im Skript fixiert)", () => {
   const probe = readFileSync(
     fileURLToPath(new URL("../scripts/m11-mond-rim-bind-probe.mjs", import.meta.url)),
@@ -299,5 +363,9 @@ describe("mond-rim-bind: Probe-Vertrag (K4-Umbenennung + K5-Tore im Skript fixie
   it("K7-Tore VOR der Messung fixiert (Bandbreite + Flächenanteil statt rimPx gesamt)", () => {
     expect(probe).toContain("bandWidthMaxPx <= 8");
     expect(probe).toContain("areaFractionMax <= 0.10");
+  });
+
+  it("K7: Vorher-Shot versteckt auch die Sil-Ebene (Registry + Hull gerendert nur im After)", () => {
+    expect(probe).toContain("props.moonRimSil.group.visible = false");
   });
 });

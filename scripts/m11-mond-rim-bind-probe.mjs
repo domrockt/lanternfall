@@ -18,11 +18,13 @@
  * - WebGL-Renderer = iGPU             (kein SwiftShader/llvmpipe).
  *
  * K7 (#21217, Silhouetten-Proxy — Kennzahl statt rimPx gesamt): JE sichtbarem
- * Rim-Fenster (Slab-Box) werden Bandbreite und Flächenanteil gemessen:
+ * Rim-Fenster (Instanz-Registry-Hull) werden Bandbreite und Flächenanteil
+ * gemessen; GERENDERT wird seit K7 der Sil-Layer (Inverted-Hull an der echten
+ * Silhouette, propsGltf.ts) — die Registry-Slabs sind nur noch Messfenster:
  * - bandWidthPx = Rim-Pixel im Fenster / projizierte Slab-Umfangs-Pixel
  *   (Bandfläche / Perimeter ≈ mittlere Bandbreite @1x),
  * - areaFraction = Rim-Pixel im Fenster / projizierte Slab-BBox-Pixel
- *   (Rest-AABB-Flächenanteil).
+ *   (Rest-Flächenanteil).
  * Tore (VOR der Messung fixiert, art-director-Kennzahl: 2–4 px harte Kante +
  * ≤ 4 px Falloff; Flächenanteil ≤ ~10 %):
  * - bandWidthMaxPx ≤ 8 (2–4 px Kante + Falloff ≤ 4 px, AA-Toleranz),
@@ -470,13 +472,15 @@ window.__rimBindProbe = {
     } catch { return "unknown"; }
   })(),
   status,
-  bind: { ...props.moonRimBind, capacity: rim.capacity },
+  bind: { ...props.moonRimBind, capacity: rim.capacity, sil: props.moonRimSil ? { ...props.moonRimSil.metrics } : null },
   async run() {
     rim.group.visible = false;
+    if (props.moonRimSil) props.moonRimSil.group.visible = false; // K7: Sil-Ebene aus (Vorher-Shot)
     renderFrame();
     const before = readFrame();
     const beforePng = png(before);
     rim.group.visible = true;
+    if (props.moonRimSil) props.moonRimSil.group.visible = true;
     renderFrame();
     const after = readFrame();
     const afterPng = png(after);
