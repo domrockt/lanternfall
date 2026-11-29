@@ -114,3 +114,37 @@ before/after-stabil). Metriken je Seed (128×128 Zellen):
   — im Nah-Render liest sich das Rim jetzt schmal und variierend; die Restbreite im
   gerenderten Bild (Toon-Stufen, Skalierung) ist renderer-seitige Feinschrift der
   m11-render3d-water-glint-Lane.
+
+## K4 Test + Abnahme
+
+- `tests/worldgen-shore-variation.test.ts` (14 Tests): API-Pinning
+  (WATER_MASK_CELL_M/SHORE_BAND_M/SHORE_DISTANCE_MAX_M + neue Defaults),
+  Determinismus/Seed-Stabilität (Default-Variation byte-identisch; seed-abhängige
+  Kante via Höhen-Override), amp=0 == Basis-Schwellwert-Semantik bitgleich,
+  synthetische Stufen-Ufer bitgleich, Begehbarkeits-Diff-Korridor (100 % der
+  Diff-Zellen ≤ 2,5 m, < 5 % Umfang, je 3 Seeds), walkable-Komplement,
+  distanzbasiertes waterBlend (0.5 an Uferzellen, Band |d| ≤ SHORE_BAND_M).
+- Bestehende Suite: **3755 Tests / 352 Dateien grün**, `npm run build` grün.
+- Abnahme-Bilder (git): `shots/abnahme/m11-shore-var-{before,after}-seed{11,2345,90210}.png`
+  (Masken-Render 3× nearest; Land grün, Uferband gelb, Wasser blau — die Uferlinie
+  liest sich nachher organisch ausgefranst statt glatt-flächig). Mess-JSONs/PNGs
+  (Belege): `~/games/.evidence/m11-worldgen-shore-variation/`.
+
+### Offene Punkte (für Merge-Notiz / Folgelanen)
+
+1. **Restlücke Geradheit:** axisLongFrac −45…−63 % statt AK −60 % je Seed; die
+   langen geraden Segmente in sehr flachen Moor-Regionen (Höhen-Gradient ≈ 0)
+   sind im Höhen-Domain nicht weiter brechbar, ohne die Distanz-Domain-Notch-
+   Artefakte zurückzuholen (Messbeleg search-probe.json). Falls die Glint-Lane im
+   Nah-Render noch Geraden sieht: renderer-seitige Rim-Glättung ist dort der
+   richtige Hebel.
+2. **Notch-Metrik 1–3 Zellen/16k** (AK ~0): Magnitude visuell vernachlässigbar;
+   das Vorher-Niveau (0–1) war bereits Rauschen.
+3. **waterBlend-Semantik geändert** (höhenbasiert → distanzbasiert, 0.5 exakt an
+   der finalem Uferlinie, Bandbreite in Metern konstant): die Rim-/Schaum-Schwellen
+   der Glint-/Zielbild-Lane (RIM_BLEND_THRESHOLD 0.5 etc.) sind semantisch stabil,
+   die Bandbreite im gerenderten Bild wird schmaler — dort ggf. Toon-Stufen nachziehen.
+4. Begehbarkeit ändert sich um 1,7–2,3 % der Kartenfläche ausschließlich im
+   ≤ 2,0-m-Streifen um das alte Ufer — Sim-/Spawn-Konsistenz nutzt dieselbe
+   Default-Maske (konsistent per Konstruktion).
+

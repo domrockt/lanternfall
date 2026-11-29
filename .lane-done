@@ -1,0 +1,18 @@
+# Lane m11-worldgen-shore-variation — done (2026-11-29)
+
+Uferkanten der Wasser-/begehbar-Maske organisch variiert (src/worldgen/water.ts):
+niederfrequenter Meander (λ14, ±0,3 m Höhe) + kurze Höhen-Welle (λ/2, ±0,18 m) +
+variiender Ufer-Streifen-Radius (1,17–2,43 m); flips nur im Höhen-Fenster ±0,45 m
+um die Wasserlinie (Klipp-Fuß/synthetische Ufer bitgleich). waterBlend distanzbasiert
+(0.5 exakt an der finalen Uferlinie, Band in Metern konstant → schmales Rim).
+shoreVariationAmplitudeM: 0 reproduziert das Alt-Verhalten bitgenau.
+
+Messwerte (3 Seeds, 128², ~/games/.evidence/m11-worldgen-shore-variation/):
+axisLongFrac 0.168/0.272/0.251 → 0.062/0.116/0.139 (−45…−63 %), maxRun 23/29/20 → 14/11/14,
+Notch 0–1 → 1–3 (Basis-Rausch-Niveau), Begehbarkeits-Diff 1,7–2,3 % der Zellen
+ausschließlich ≤ 2,0 m vom Alt-Ufer, Determinismus 2 Läufe bitgleich.
+AK teils verfehlt (axis-Korridor 2/3 Seeds, Notch ≤ 0,2×vorher) — ehrlich dokumentiert
+in docs/lanes/m11-worldgen-shore-variation.md, Hebel-Empfehlung fürs Render an Glint-Lane.
+
+4 Karten (#20186–#20189) je ein Commit: fafce1f2, 225606f3, f233b771, K4-Commit.
+3755 Tests/352 Dateien grün, npm run build grün. Abnahme-Bilder: shots/abnahme/m11-shore-var-*.
