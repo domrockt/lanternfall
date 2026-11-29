@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21965,
+  "next": 21990,
   "cards": [
     {
       "id": 1,
@@ -36873,6 +36873,57 @@
       ],
       "created": "2026-11-29T16:53:55Z",
       "updated": "2026-11-29T16:59:08Z"
+    },
+    {
+      "id": 21985,
+      "title": "m11-render3d-bell-golem-procanim: K1 Vorher-Probe-Shots Ist-Stand",
+      "description": "Probe-Shots des Ist-Stands (v1-Sprite-Billboard bell_golem) nach ~/games/.evidence/m11-render3d-bell-golem-procanim/. Akzeptanz: ≥1 Vorher-Shot + JSON-Beleg im Evidence-Dir, Commit mit Karten-Präfix.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T17:12:30Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Karten gebucht (#21985-#21989), inbox leer. Beginn Vorher-Probe."
+        }
+      ],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:12:30Z"
+    },
+    {
+      "id": 21986,
+      "title": "m11-render3d-bell-golem-procanim: K2 Prop-GLB-Bindung + Prozedural-Pose",
+      "description": "bosses.ts: bell_golem-Prop-GLB (/v2/bosses/bell_golem/model.glb) als Boss-Darstellung binden; Stampfen/Wippen (Body-Bob), Glocke schwingt als Ganzes um Aufhängepunkt, Klöppel-Akzent — deterministisch aus Sim-Tick, allokationsfrei im Frame-Pfad, v1-Sprite-Fallback. Akzeptanz: tsc rc=0, gezielte Tests grün, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:12:25Z"
+    },
+    {
+      "id": 21987,
+      "title": "m11-render3d-bell-golem-procanim: K3 Gepinnte Tests",
+      "description": "tests/render3d-bell-golem-procanim.test.ts: Determinismus (gleicher Tick → gleiche Pose), keine Per-Frame-Allokation (Pose-Objekt wird wiederverwendet), Phasen-Samples, Fallback-Pin. Akzeptanz: vitest grün, Full-Suite grün, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:12:25Z"
+    },
+    {
+      "id": 21988,
+      "title": "m11-render3d-bell-golem-procanim: K4 Probe-Shots 3 Phasen + art-director",
+      "description": "Probe-Shots ≥3 Bewegungsphasen (shots/abnahme/m11-bell-golem-procanim-*.png) + art-director gegen Dom-Latte 16:35Z (massiv/starr, KEIN Textil) — Note ≥ 4. Akzeptanz: Note ≥4, 0 JS-Fehler, build rc=0, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:12:25Z"
+    },
+    {
+      "id": 21989,
+      "title": "m11-render3d-bell-golem-procanim: K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-bell-golem-procanim.md (Vorher/Nachher + Hebel) + .lane-done. Akzeptanz: Doku referenziert Belege, git status sauber, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:12:25Z"
     }
   ]
 }
