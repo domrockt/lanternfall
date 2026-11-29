@@ -100,6 +100,23 @@ describe("K3 Echte SimView-Bindung: Render-Sicht liest NUR aus dem Sim-Vertrag",
     expect(src.view.x.length).toBe(ENEMY_SOA_CAPACITY);
   });
 
+  it("Alpha-Vertrag: nur der letzte Frame-Tick trägt den Carry-Rest", () => {
+    const src = createSimBindSource();
+    // 3 Ticks in EINEM advance(): Ticks 1+2 sind voll konsumiert (alpha 0),
+    // Tick 3 trägt den Rest-Akkumulator der SimClock.
+    src.advance(3 * SIM_TICK_STEP + 0.005);
+    expect(src.tick.value).toBe(3);
+    expect(src.simView.alpha).toBeGreaterThan(0);
+    expect(src.simView.alpha).toBeLessThan(1);
+    // Direkter stepTick ohne Override: alpha = aktueller Carry (0.005/step ≈ 0.3)
+    const carry = src.simView.alpha;
+    src.stepTick();
+    expect(src.simView.alpha).toBe(carry);
+    // Explizites Override 0 (abgeschlossener Tick) führt zu alpha 0
+    src.stepTick(0);
+    expect(src.simView.alpha).toBe(0);
+  });
+
   it("ungenutzte Slots sind geparkt (kein Geister-Render am Weltpunkt 0/0)", () => {
     const src = createSimBindSource();
     for (let i = 0; i < 600; i++) src.stepTick();

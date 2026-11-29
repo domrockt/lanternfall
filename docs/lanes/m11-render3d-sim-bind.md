@@ -77,7 +77,24 @@ mid-20s/mid-40s.png). Abnahme-Shot in git:
 `shots/abnahme/m11-render3d-sim-bind-1280x720.png` (40 Gegner-Billboards um den
 Spieler — Mock-Atlas-Sprites; Sprite-Qualität ist Claim der Billboard-Atlas-Lane).
 
-## Review (Reviewer-FAIL 2026-11-29 → Fixes)
+## Review (Reviewer-FAIL 2026-11-29 → Fixes; Re-Review PASS)
+
+Re-Review: **PASS** (K1/K2 als behoben bestätigt, 12/12 Bind-Tests, tsc rc=0,
+billboards.ts unverändert, requests.md-Meldungen vorhanden). Nits aus dem
+Re-Review:
+
+1. Probe-Drift-Baseline (Pixel-Diff: withBb zweimal samplen, PASS erst ab
+   `pixelMaxDiff > driftMax + 12`) — als Regression-Wächter wertvoll, aber
+   Agent-Steuerung stoppte weitere Probe-Edits → **Folgepunkt** für die
+   Billboard-Atlas-Lane (die eh den mesh.count-Fix übernimmt).
+2. Alpha-Vertrag-Test NACHGETRAGEN (13. Test: advance(3 Ticks) → Carry nur am
+   letzten Tick, stepTick(0) → alpha 0).
+3. **Merge-Checkliste (zwingend):** Der Merge muss `~/tmp/m11-render3d-sim-bind/
+   main-ts-review-fixes.patch` auf src/render3d/main.ts einspielen (oder hud-bind
+   liefert die Hooks) — sonst zeigt die Statuszeile am gemergten Stand „1024
+   enemies“ (Kapazität statt echte Zahl) und die Probe scheitert an fehlenden
+   `__lf3d`-Hooks. Belege (probe.json, Abnahme-Shot) sind am Worktree MIT Patch
+   entstanden. Zweitens: billboards.ts-Fix aus requests.md (Atlas-Lane).
 
 **FAIL-Befund K1 (kritisch, bestätigt):** BillboardLayer friert die Instanz-
 Kapazität zum Konstruktionszeitpunkt auf `sim.count` ein — mit `?sim=bind` startet
