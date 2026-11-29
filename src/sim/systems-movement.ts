@@ -61,6 +61,16 @@ const WORLD_MIN = WORLD_MARGIN_PX;
 const WORLD_MAX = WORLD_SIZE - WORLD_MARGIN_PX;
 
 /**
+ * SSOT-Konstanten der Kartenrand-Geometrie (m11-sim-kartenrand-kollision):
+ * die Sim-Grenze in v1-Pixeln — dieselbe Geometrie, die die 3D-Barriere zeigt
+ * (Folge-Karte m11-render3d-kartenrand-kulisse, Leitfaden §7.1). Konsumenten
+ * (Spawner, BossSystem, Barriere-Kulisse) nehmen DIESE Konstanten, keine
+ * hardcodierten 20/30/4096-Literale und keinen zweiten Margin.
+ */
+export const WORLD_CLAMP_MIN_PX = WORLD_MIN;
+export const WORLD_CLAMP_MAX_PX = WORLD_MAX;
+
+/**
  * Strukturell = S1 `EnemySoA` (src/sim/state.ts, Feldform): Position (v1-Pixel)
  * und Knockback-Geschwindigkeit in flachen Arrays; `count` = belegte Slots des
  * aktuellen Stage-Durchlaufs, `capacity` = Pool-Deckel.
@@ -117,6 +127,20 @@ export function clampWorld(v: number): number {
   if (v < WORLD_MIN) return WORLD_MIN;
   if (v > WORLD_MAX) return WORLD_MAX;
   return v;
+}
+
+/**
+ * SSOT-Grenzgeometrie (m11-sim-kartenrand-kollision, Dom 2026-11-29 17:05Z):
+ * clampWorld für beide Achsen EINER Spawn-Position. Die Sim-Grenze
+ * [WORLD_MARGIN_PX, WORLD_SIZE − WORLD_MARGIN_PX] IST die Kartenrand-Geometrie,
+ * die die 3D-Barriere zeigt (Folge-Karte m11-render3d-kartenrand-kulisse,
+ * Leitfaden §7.1 „ein Generator, zwei Ausgaben“) — keine zweite Wahrheitsquelle.
+ * Alle Spawn-Trichter (Gegner-Ring, Elite-Pakete, Bosse, Wellen-Sonderformen)
+ * laufen über diese Funktion; Bewegung selbst clampt in stepPlayerMovement/
+ * stepEnemyMovement.
+ */
+export function clampSpawnPoint(x: number, y: number): { x: number; y: number } {
+  return { x: clampWorld(x), y: clampWorld(y) };
 }
 
 /**
