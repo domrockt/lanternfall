@@ -1,0 +1,18 @@
+Lane m11-props-moor-recover — Moor-Deko-Ersatz als Einzel-Props (Abschluss 2026-11-29)
+
+Ziel: 9 fehlende Moor-Deko-Objekte (gescheiterter Set-Job 20261128-223354-moor-set-deko-3194)
+als Einzel-Props (kind:"prop") nachproduzieren — kein Set-Submit, kein src/tests-Griff.
+
+Ergebnis:
+- 9/9 Einzel-Rezepte in assets/recipes/props/ (moor-mooskiesel, moor-schilf, moor-torfhuegel,
+  moor-wurzel, moor-totholzast, moor-knochen, moor-mooskissen, moor-leuchtpilz, moor-steinhaufen),
+  20 Produktionen in 20 Jobs (R1 9x, R2 6x, R3 5x), alle done, Dreieck-Budget 1491-1500/1500 je Objekt.
+- Gegenprobe 24/24: alle Pflicht-Objekte der Moor-/Ruinen-Deko belegt (15 Vorgänger-Lane + 9 hier,
+  0 Überschneidungen). K5 in docs/lanes/m11-props-moor-recover.md.
+- Optische Abnahme art-director: 4/9 bei Note >= 4 (torfhuegel, wurzel, mooskissen, totholzast);
+  5/9 nach 3 Runden FAIL (R1 3/9 -> R2 1/6 -> R3 0/5). K4 (#15815) blocked mit begründetem Bedarf
+  an den Asset-Schmied: Speckle/Stipple im Render-/Finish-Pass, Kontaktbogen-Ansichtswinkel,
+  Mesh-Artefakt mooskiesel. Bedarf auch in ~/games/.dispatch/requests.md eingetragen.
+- Belege: /home/ai/games/.assetforge/done/<job-id>/ (glb + contact + result.json),
+  ~/games/.evidence/m11-props-moor-recover/ (Dreieck-JSONs), ~/tmp/m11-props-moor-recover/ (Vergrößerungen).
+- Kein kind:"set"-Submit; Reviewer-PASS für #15813/#15814; Board: #15812-#15814 done, #15815 blocked, #15816 done.
