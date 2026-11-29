@@ -50,10 +50,18 @@ export const WEAPON_FX_KIND = {
  */
 export const WEAPON_VFX_TTL_SHOT = 0.14;
 
-/** Gedämpfte Intensitäten (Near-White-Hebel, nie > 1.0). */
+/**
+ * Gedämpfte Intensitäten (Near-White-Hebel, nie > 1.0). K1-Befund dieser Lane
+ * (docs/lanes/m11-render3d-weapon-fx-zielbild.md): die Glows sind im Nacht-Moor
+ * zu blass (Peak-Kanal 228 bei Near-White 0 %) — angehoben auf den höchsten
+ * Wert, den der Near-White-Korridor erlaubt: effektiver Max-Kanal
+ * max(plan.r,g,b) × Intensität ≤ 0.76 (Pin render3d-weapon-vfx.test.ts).
+ * Shots: lantern-Kern amber hat max 1.0 → ≈ 0.74. Signaturen:
+ * phoenix/wrath (amber/lantern) max 1.0 → 0.76.
+ */
 export const WEAPON_VFX_INTENSITY = {
-  shot: 0.7,
-  signature: 0.75,
+  shot: 0.74,
+  signature: 0.76,
 } as const;
 
 /**
@@ -80,12 +88,16 @@ export const WEAPON_VFX_SHOT_BASE_PX = 24;
  * treu konvertiert (128 px = 4 m in der 32-Texel/m-Welt).
  */
 export const WEAPON_VFX_EVO_SIZE_PX: Readonly<Record<string, number>> = {
-  phoenix: 128,
-  wrath_pendulum: 96,
-  eternal_winter: 128,
-  thorn_storm: 128,
-  thunder_seal: 96,
-  soul_beacon: 96,
+  // K4-FAIL-Runde 1 (art-director): 4-m-Lichtwäschen fluteten Crop UND
+  // Diorama ("Brei" in der Evo-Gruppe). Glow-Größe auf lesebare 2,4–3 m
+  // reduziert — die 2D-Signatur-Sprites bleiben SSOT (128/96 px), hier steht
+  // die GLOW-Kantenlänge, nicht die Sprite-Größe.
+  phoenix: 96,
+  wrath_pendulum: 80,
+  eternal_winter: 96,
+  thorn_storm: 96,
+  thunder_seal: 80,
+  soul_beacon: 56, // Geist-Wisch — kleiner (K2), Identität über Form
 };
 
 /** Ein Waffen-FX-Plan (Konstruktor-Zeit-Objekt — nie im Frame neu gebaut). */
@@ -121,14 +133,46 @@ export interface WeaponVfxPlan {
 }
 
 /**
- * Kern-Farbton-Mischung je Id (art-director-Nachbesserung K5): einzelne
- * 2D-Kerne sind im 3D-Glow nicht trennbar — frost (paleMist 9) und storm
- * (fog 7) liegen beide im entsättigten Blaugrau. frost mischt deshalb 50 %
- * boneLight (11) in den Kern (helleres, wärmeres Eis — klar trennbar von
- * storm); alle anderen Ids bleiben beim reinen SSOT-Kern.
+ * Kern-Farbton-Mischung je Id (Element-Identitäts-Regel, Lane
+ * m11-render3d-weapon-fx-zielbild K2 — Vorher-Befunde in der Lane-Doku):
+ * einzelne 2D-Kerne sind im 3D-Glow nicht trennbar bzw. verlieren ihre
+ * Element-Identität auf dem Standbild (K1: frost/flail/soul_beacon grau,
+ * thunder_seal ohne Gelb). Mischungen (nur PAL-Indizes, Vertrag: `core`
+ * bleibt der 2D-SSOT-Kern, die Mischung ist der art-director-Hebel):
+ * - frost 5→11 t 0.4: EISBLAU (K1 t 0.5 ergab neutralgrau; 0.4 hält Blau-
+ *   dominanz und die Pins r−storm.r > 0.1 / g−storm.g > 0.05).
+ * - flail 11→20 t 0.35: warmes Ketten-Metall (Gold-Anklang zur Evo
+ *   wrath_pendulum) — vorher boneLight-grau, nicht von frost trennbar.
+ * - ember 17→26 t 0.3: tieferes Feuer (hotRed-Anteil) — K4-FAIL-Runde: ember
+ *   und lantern lagen im selben Hue-Band; glow bleibt warm-orange, dunkler.
+ * - thunder_seal 12→22 t 0.75: GELB-WEISS (Blitz, glow) — candleWhite allein
+ *   renderte neutralweiss; K2-nachher: t 0.5 noch zu weiss.
+ * - soul_beacon 11→9 t 0.75: kühles Cyan (Geist-Familie, g≈b deutlich über
+ *   r — nahe den türkisen Irrlichter-Akzenten des ZIELBILDs) — vorher
+ *   boneLight-grau. PAL hat kein echtes Teal und der Test pinnt die PAL-Mix-
+ *   Formel, deshalb trägt soul_beacon seine Identität zusätzlich über FORM:
+ *   kleinerer, höher schwebender Geist-Wisch (WEAPON_VFX_EVO_SIZE_PX 96→64,
+ *   Höhen-Override 1.2 m) — klar unterscheidbar von der großen bodennahen
+ *   eternal_winter-Wolke (paleMist, dunkler).
+ * storm bleibt absichtlich OHNE Mischung: der 2D-SSOT macht das Gewitter
+ * kalt (gen-fx.ts-Kommentar) — die Blitz-Identität „gelb-weiß“ trägt
+ * thunder_seal (Entscheidung in der Lane-Doku, K1).
  */
 export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: number }>> = {
-  frost: { with: 11, t: 0.5 },
+  frost: { with: 11, t: 0.4 },
+  ember: { with: 26, t: 0.3 }, // K4-FAIL: tieferes Feuer (hotRed-Anteil) — trennt ember von lantern (beide warm)
+  flail: { with: 20, t: 0.35 },
+  thunder_seal: { with: 22, t: 0.75 },
+  soul_beacon: { with: 9, t: 0.75 },
+};
+
+/**
+ * Höhen-Overrides je Id (m über dem Boden; K2 Element-Identität: soul_beacon
+ * schwebt als Geist-Wisch — alle anderen Evo-Signaturen bleiben bodennah).
+ * Vertrag: nur Overrides, Basis bleibt WEAPON_VFX_HEIGHT.
+ */
+export const WEAPON_VFX_HEIGHT_OVERRIDE_M: Readonly<Record<string, number>> = {
+  soul_beacon: 1.4,
 };
 
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
@@ -172,7 +216,10 @@ function buildShotPlan(id: string): WeaponVfxPlan {
 function buildSignaturePlan(id: string): WeaponVfxPlan {
   const sig = EVOLUTION_SIGNATURES[id];
   if (!sig) throw new Error(`weaponsVfx: unbekannte Evo-Id ${id}`);
-  const [r, g, b] = palTriple(sig.palette[0]);
+  // K2 (Element-Identität): der Kern-Mix gilt für BEIDE Plan-Arten — die
+  // Mischung ist der art-director-Hebel, `core` bleibt der 2D-SSOT-Kern.
+  const [r, g, b] = planColor(sig.palette[0], id);
+  const mix = WEAPON_VFX_CORE_MIX[id];
   const sizePx = WEAPON_VFX_EVO_SIZE_PX[id] ?? 96;
   return {
     id,
@@ -180,13 +227,15 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     baseWeapon: sig.baseWeapon,
     kind: WEAPON_FX_KIND.signature,
     core: sig.palette[0],
+    mixCore: mix?.with,
+    mixT: mix?.t,
     r,
     g,
     b,
     ttl: sig.deathLifetime,
     size: pxToM(sizePx),
     intensity: WEAPON_VFX_INTENSITY.signature,
-    height: WEAPON_VFX_HEIGHT.signature,
+    height: WEAPON_VFX_HEIGHT_OVERRIDE_M[id] ?? WEAPON_VFX_HEIGHT.signature,
     shape: sig.shape,
   };
 }
