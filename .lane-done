@@ -1,0 +1,14 @@
+# Lane m11-render3d-billboard-atlas — DONE (2026-11-29)
+
+K1–K4 committet (Ist-Analyse, Runtime-Bake kombinierter Atlas, wolf/slime/crow
+angeschlossen, 14 Contract-Tests). K5-Abschluss 4b769456: Shader-Fix
+NoColorSpace + Mond 0.55 (art-director FAIL-Punkt 1), Probe iGPU PASS
+(Mesa RPL-S, kein SwiftShader), Abnahme-Shots in shots/abnahme/.
+
+Offen (Folge-Karte): Billboard-Shader rendert nur Block-0-Inhalte — Slime/Crow
+im Spiel unsichtbar trotz korrektem Atlas-Dump/GPU-Beleg; Debug-Reihe in
+~/games/.evidence/m11-render3d-billboard-atlas/. Bedarf: Rezept-Silhouetten
+(wolf/slime/crow-prop.json) bei proc-anim-Lanes (dispatch requests.md).
+
+Belege: probe-k5-final.json (rendererString Mesa Intel RPL-S), Szene-A/B,
+atlas-block-Dumps; Tests 283 Dateien / 3054 grün.
