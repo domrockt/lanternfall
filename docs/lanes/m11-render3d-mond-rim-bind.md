@@ -128,18 +128,39 @@ die Metrik. Fenster-Metrik: nur sichtbare Instanzen (Zentrum im Bild, Radius
   (Y-Drehung), fill-Vertrag (anker-nah, Kapazität, Bande), Feld-Bindung
   (node: GLB-404 → Fallback-Pfad), K2-Werte, Dirty-Flag (Buffer-Versionen),
   Probe-Vertrag (mondseitigerAnteil, Tore im Skript).
-- `npx tsc --noEmit` rc=0; bind 12/12, mond-rim 12/12, elite-rim 18/18,
-  elite-rim-chaos grün (42/42 in den vier Suiten).
-- art-director-Sichtabnahme gegen ZIELBILD + Laien-Note: **Urteil in den
-  Karten-Notizen** (K3-Farbfrage mitentschieden).
+- `npx tsc --noEmit` rc=0; Full-Build rc=0; komplette Test-Suite rc=0;
+  bind 12/12, mond-rim 12/12, elite-rim 18/18, elite-rim-chaos grün.
+
+### art-director-Sichtabnahme (2026-11-29): **FAIL, Note 2**
+
+Beleg: Abnahme gegen `~/games/coding-brain/Wissen/zielbild/ZIELBILD.png` an
+`shots/abnahme/m11-mond-rim-bind-vorher-nachher.png` (4x nearest). Befund:
+harte AABB-Kanten/Flächen um Krone, Laterne, Zaun („blaue Glasscheiben“,
+Platten ÜBER dem Requisit, Laterne kalt überdeckt), statt schmaler kühler
+Kante wie im ZIELBILD. Positiv: Farbe korrekt, Basis-Szene sauber, kompakte
+Props (Stein) umarmt die AABB korrekt.
+
+**K3-Entscheidung (art-director): 0xa8bfff BEIBEHALTEN** — der gemessene Rim
+(Median b−r 64) liegt bildlich direkt neben dem Zielbild-Swatch; mist/
+paleMist lesen sich graulich, kein Palette-Treffer trifft den Ton. Als
+sanktionierte Abweichung dokumentiert („scene-light color, not sprite
+palette“ — Sprite-Palette-SSOT unberührt). Modul-Default bleibt 0xa8bfff,
+Override via Option `color` bleibt.
+
+**AABB-Entscheidung (art-director): (b) FAIL → Folge-Karte #21217
+„Silhouetten-Proxy für Mond-Rim“** (backlog, mit 5 Abnahme-Anforderungen:
+silhouettennaher Proxy, nur Kante/kein Fill, Bandbreiten-Kennzahl 2–4 px pro
+Requisit, Occlusion der Laterne, Vorher/Nachher + 4x-Crops). Kein weiterer
+Sub-Box-Versuch im selben Loop (Regel-4 + art-director).
 
 ## Offene Punkte (Folge-Bedarf)
 
-1. **main.ts-Anschluss** (fremder Claim, requests.md gemeldet): nach dem
+1. **K7/#21217 Silhouetten-Proxy** — die Lane bleibt geöffnet bis zur
+   Neuaufage (kein .lane-done: K6-Abnahme steht auf FAIL, Note 2).
+2. **main.ts-Anschluss** (fremder Claim, requests.md gemeldet): nach dem
    Kamera-Update `props.updateMoonRim(camera)` — eine Zeile.
-2. **AABB-Flächen-Befund** (s. oben): Entscheidung art-director/Dom; falls
-   (b): Folge-Karte Silhouetten-Proxy.
 3. **404-GLBs** (Import-Pipeline P0): 5 Rezepte fehlen — Probe läuft mit
    vorhandenen Meshes + Fallback (Briefing-Klausel), Tore unverändert.
 4. Grafik-Todo 1.13 Statuswechsel nur mit Spielbild-Beleg — **Meldung an
-   Lina (escalations.md), keine fremden Todo-Edits** (Briefing K6).
+   Lina (escalations.md), keine fremden Todo-Edits** (Briefing K6); das
+   Spielbild-Budget wartet auf K7.

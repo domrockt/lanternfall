@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21217,
+  "next": 21218,
   "cards": [
     {
       "id": 1,
@@ -35212,10 +35212,15 @@
           "at": "2026-11-29T15:32:07Z",
           "by": "build",
           "text": "Supervisor-Steer 15:32Z beachtet: keine weiteren Test-/Edit-Loops. K1 in EINEM Schritt abgeschlossen: Befüllung für beide Dateien (props.ts + propsGltf.ts), tsc rc=0, Tests grün (bind 12/12, elite-rim 18/18), Commit 3aae09be→neu. Abweichung dokumentiert: AABB-Proxy allein produziert blaue AABB-Flächen an dünnen Requisiten (Probe-Befund 1, Beleg .evidence/m11-render3d-mond-rim-bind/mond-rim-bind-after.png) → Sub-Box-Proxy (Oberflächen-Sampling) als korrigierte Instanzform; AABB-Pfad bleibt als Fallback im Code. >capacity: anker-nah zuerst, einzeilig im Code dokumentiert (fillMoonRimFromGroup)."
+        },
+        {
+          "at": "2026-11-29T15:39:18Z",
+          "by": "build",
+          "text": "K1 fertig: fillMoonRimFromGroup (AABB je Requisit, anker-nah zuerst bei >256 dokumentiert, feste Welt-Bande 0.04 m), PropFieldGltf.moonRim + updateMoonRim (Frame-Anschluss main.ts = fremder Claim, requests.md + teamchat an ui-dev gemeldet). Probe-Läufe 1–3: AABB-Flächen-Befund dokumentiert, Bewertung art-director."
         }
       ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:32:07Z"
+      "updated": "2026-11-29T15:39:18Z"
     },
     {
       "id": 21212,
@@ -35223,9 +35228,15 @@
       "description": "distanceFade (Erstwahl near 4 / far 46 m) gegen tatsächliche Spiel-Distanzen (14–80 m) per Suchskript mit festem Iterationsbudget kalibrieren (Lehre 12:50 Suchskript statt Hand-Tuning); Sockel-Wash (Lane-Doku Modul 'Offene Punkte') per gain beurteilen und Entscheidung in Lane-Doku dokumentieren. Abnahme: Suchskript-Ergebnis + Tabelle in Lane-Doku, gewählte Werte begründet.",
       "column": "todo",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T15:39:18Z",
+          "by": "build",
+          "text": "K2 fertig: Suchskript (Budget 49 Kandidaten, Kriterium vorab fixiert lit50Frac×0.5+meanW×0.5, far≤80) → near 14/far 80 (Score 0.9898 vs. Erstwahl 4/46: 0.8717). Volltabelle .evidence/m11-render3d-mond-rim-bind/mond-rim-bind-sweep.json, Entscheidung + Caveat (2 sichtbare Instanzen als Basis) in Lane-Doku."
+        }
+      ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:09:31Z"
+      "updated": "2026-11-29T15:39:18Z"
     },
     {
       "id": 21213,
@@ -35233,9 +35244,15 @@
       "description": "Zielbild-Tönung 0xa8bfff hat keinen PICO-8-Treffer (kühlste: mist 0x6b7c86, paleMist 0x8fa0a6). Palette vs. Zielbild-Farbe im Abnahme-Shot als Farbfeld-Kontaktbogen belegen; art-director entscheidet mit (Urteil in Lane-Doku). Abnahme: Kontaktbogen-Shot shots/abnahme/, art-director-Urteil dokumentiert.",
       "column": "todo",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T15:41:52Z",
+          "by": "build",
+          "text": "K3 entschieden (art-director, Farbfeld-Kontaktbogen shots/abnahme/m11-mond-rim-bind-farbfeld.png): 0xa8bfff BEIBEHALTEN — gemessener Rim (Median b−r 64) liegt bildlich neben dem Zielbild-Swatch; mist/paleMist lesen sich graulich (kein Palette-Treffer). Sanktionierte Abweichung 'scene-light color, not sprite palette' dokumentiert (Lane-Doku K3/K6)."
+        }
+      ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:09:31Z"
+      "updated": "2026-11-29T15:41:52Z"
     },
     {
       "id": 21214,
@@ -35243,9 +35260,15 @@
       "description": "Gate-Schlüssel directionalityCos → mondseitigerAnteil umbenennen (im Bindungs-Probe); dirty-Flag für boxAttr/sizeAttr.needsUpdate mitdenken (sonst ~6 KB/Frame Upload ohne Änderung) — Implementierung + Test/Beleg. Abnahme: Probe nutzt neuen Schlüssel, dirty-Flag belegt (kein Upload ohne Änderung), Tests grün.",
       "column": "todo",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T15:39:18Z",
+          "by": "build",
+          "text": "K4 fertig: mondseitigerAnteil umbenannt (Probe + gepinnter Test verbietet Alt-Schlüssel), Dirty-Flag im MoonRimLayer (eliteRim.ts unclaimed, Briefing K4) mit markInstancesDirty()-Vertrag, gepinnt über attr.version; elite-rim 18/18 bleibt grün."
+        }
+      ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:09:31Z"
+      "updated": "2026-11-29T15:39:18Z"
     },
     {
       "id": 21215,
@@ -35253,19 +35276,41 @@
       "description": "Eigenständige Szene mit ECHTEN Requisiten (public/v2/props bzw. Props-Pfad), Muster scripts/m11-mond-rim-probe.mjs. Tore VOR der Messung fixiert: rimPx ≥ 150, Kühlheit b−r ≥ 8, Richtungsbelegung ≥ 0.30, nearWhiteDelta ≤ 0.005, Renderer = iGPU (kein SwiftShader). Falls Props-404: Probe mit vorhandenen Meshes, 404-Befund separat dokumentieren, Tore unverändert. Abnahme: Probe-JSON mit allen Toren PASS, Belege nach ~/games/.evidence/m11-render3d-mond-rim-bind/.",
       "column": "todo",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T15:39:18Z",
+          "by": "build",
+          "text": "K5 fertig: Probe-Lauf 3 mit echten Requisiten (10 GLB-Rezepte/44 Instanzen + 51 Fallback, 5 Rezepte 404 separat dokumentiert). Tore 5/5 PASS: rimPx 128787, coolnessMean 61.5, mondseitigerAnteil 0.46, nearWhiteDelta 0, Renderer RPL-S iGPU. AABB-Flächen-Befund (dünne/ruunde Requisiten) für art-director dokumentiert — Regel-4-Stopp nach 3 Läufen."
+        }
+      ],
       "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:09:31Z"
+      "updated": "2026-11-29T15:39:18Z"
     },
     {
       "id": 21216,
       "title": "m11-render3d-mond-rim-bind K6: gepinnte Tests + art-director-Abnahme + lane-done",
       "description": "Gepinnte Tests (API-Vertrag, Elite bitgleich — elite-rim Suite 18/18 bleibt grün), art-director-Sichtabnahme gegen ZIELBILD.png (Kontaktbogen + Laien-Note ≥ 4), Lane-Doku docs/lanes/m11-render3d-mond-rim-bind.md + .lane-done. Grafik-Todo 1.13 Statuswechsel nur als Meldung an Lina (escalations.md), keine fremden Todo-Edits. Abnahme: build rc=0, Test-Suite grün, 0 JS-Fehler, Vorher/Nachher-Shots shots/abnahme/m11-mond-rim-bind-*.",
-      "column": "todo",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T15:41:52Z",
+          "by": "build",
+          "text": "todo → blocked: Blocked: art-director-Sichtabnahme FAIL, Note 2 (2026-11-29) — AABB-Proxy zeigt an dünnen/ruunden Requisiten Flächen statt Kante; Tests/Build/Suite grün (12/12, elite 18/18, Full-Build rc=0). Folge-Karte #21217 'Silhouetten-Proxy' in backlog mit den 5 Abnahme-Anforderungen des art-directors angelegt. Kein .lane-done: Lane bleibt bis K7 offen."
+        }
+      ],
+      "created": "2026-11-29T15:09:31Z",
+      "updated": "2026-11-29T15:41:52Z"
+    },
+    {
+      "id": 21217,
+      "title": "m11-render3d-mond-rim-bind K7 (Folge): Silhouetten-Proxy für Mond-Rim",
+      "description": "Aus art-director-FAIL (Note 2, 2026-11-29) der Abnahme m11-mond-rim-bind-vorher-nachher.png: der AABB-Box-Proxy zeigt an dünnen/ruunden Requisiten (Krone, Laterne, Zaun) harte blaue AABB-FLÄCHEN statt einer schmalen Mondkante — nicht auslieferbar. Neuer Ansatz (kein Sub-Box-Konsolidierungs-Loop — Regel-4-Stopp gilt dort), Vorschläge art-director: (1) silhouettennaher Proxy (semantische Teil-Boxen Krone/Stamm/Laterne-Kopf/Zaun-Pfähle, convex hull ODER depth-buffer-basierte Rim-Extraktion), (2) NUR Kante, kein Fill: Gewicht fällt innerhalb der AABB auf 0 ab, bevor die Boxkante erreicht ist (Kandidat: |vOff| nahe Box-Silhouetten-Radius), (3) Mondrichtung respektieren — Kennzahl: max. Rim-Bandbreite pro Requisit in px @1x (Ziel 2–4 px + Falloff ≤ 4 px, Flächenanteil ≤ ~10 % der Prop-BBox) statt rimPx gesamt, (4) Warm/kalt-Kontrast: Laterne + warmer Bodenschein dürfen nicht überdeckt werden (Occlusion), (5) Abnahme: Vorher/Nachher derselben Kamera wie Probe-Lauf 3 + 4x-Crops Baum/Laterne/Zaun/Stein + ZIELBILD-Crop zur Kantenbreite. Abnahme: art-director PASS ≥ 4/5, Tore der Probe weiter grün, elite-rim 18/18, build+tests grün. Belege nach ~/games/.evidence/m11-render3d-mond-rim-bind/.",
+      "column": "backlog",
       "assignee": "engine-dev",
       "notes": [],
-      "created": "2026-11-29T15:09:31Z",
-      "updated": "2026-11-29T15:09:31Z"
+      "created": "2026-11-29T15:41:12Z",
+      "updated": "2026-11-29T15:41:12Z"
     }
   ]
 }
