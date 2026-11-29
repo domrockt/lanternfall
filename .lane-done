@@ -1,0 +1,23 @@
+Lane m11-tests-elite-rim-flake — abgeschlossen 2026-11-29 (Karten #22418-#22421)
+
+Auftrag: Flake des Heap-Guards tests/render3d-elite-rim.test.ts Z. ~284
+(Toleranz 4 MB, Meldewert 7,1 MB unter Volllast/394 Workern) — messen UND
+beheben, Negativ-Check bleibt rot-Pflicht.
+
+K1 Repro (#22418): 0/35 Guard-Fails unter kuenstlicher Volllast (5+5+25 Laeufe,
+2x volle Suite als Hintergrundlast) — Flake selten; Einzeldelta-Messung statisch
+als schwach belegt. K2 Root-Cause (#22419): Bundle-Probe in reinem Node — mit
+--expose-gc kollabiert das Delta auf +/-88 B => KEIN echtes Wachstum; ohne gc
+(Vitest-Worker) misst das Einzeldelta GC-Zyklus-Timing (eigene Last-Messung:
+-3,6 MB Sprung durch eine GC-Grenze im Fenster). K3 Fix (#22420): min-of-N=5
+ueber je 5000 updates + Band 12 MB + eingebauter Negativ-Check-Test
+(kuenstlicher retained Leak ~4,6 KB/update => ~20,7 MB je Fenster muss das Band
+reissen). K4 Nachher (#22421): 20/20 Volllast-Laeufe gruen, Negativ-Check rot
+wie gefordert ("Tor bleibt scharf"); npm run build rc=0, eigene Datei 12/12
+gruen. Nur Testdatei + Doku geaendert, keine Produkt-Edits.
+
+Belege: ~/games/.evidence/m11-tests-elite-rim-flake/ (repro*/after-*.log,
+probe-*.json, vollast-*.log); Doku: docs/lanes/m11-tests-elite-rim-flake.md.
+Offen (nicht diese Lane): 5 Fremd-Fails am Branch-Stand d4aaacff
+(glb-parallel-load, ruinen-bind, kartenrand-sim T4, props-bind, ambient-life) —
+im neueren Basis-Stand 189fb715 teils bereits gruen.
