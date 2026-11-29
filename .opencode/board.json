@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21700,
+  "next": 21704,
   "cards": [
     {
       "id": 1,
@@ -35838,6 +35838,86 @@
       "notes": [],
       "created": "2026-11-29T16:27:12Z",
       "updated": "2026-11-29T16:27:12Z"
+    },
+    {
+      "id": 21700,
+      "title": "m11-render3d-ladezeit-v2 K1: Vorher-Messung 3 Kaltstarts (device-bridge)",
+      "description": "3 Kaltstarts der aktuellen APK über device-bridge (172.17.0.1:5181, Spieler-Sperre respektieren, Warm-up-Muster aus m10-apk-splash-window-beleg). Ladezeit Boot -> Spiel bereit in s, je Start die 3 größten Lade-Posten (Atlas-GLBs, Texturen, KTX2). Beleg ~/games/.evidence/m11-render3d-ladezeit-v2/vorher.json. Eigenes Skript scripts/m11-ladezeit-v2-probe.mjs; Kaltstart-Baseline von m11-ladezeit-geraet K1 bevorzugt wiederverwenden statt doppelt remessen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:21:46Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start (Versuch 2, Versuch 1 ohne Spuren): K1 Vorher-Messung 3 Kaltstarts über device-bridge."
+        },
+        {
+          "at": "2026-11-29T16:02:27Z",
+          "by": "build",
+          "text": "doing → done: K1 abgeschlossen: Geraet schlief (Wake-Anfrage c5bad1), Host-iGPU-Vorher als Ergaenzung: 3 Kaltstarts, Median assets settled 2847 ms, props-glb dominant (15 GLBs ~30 MB). Beleg ~/games/.evidence/m11-render3d-ladezeit-v2/vorher-host.json. Commit a0a8a387."
+        }
+      ],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T16:02:27Z"
+    },
+    {
+      "id": 21701,
+      "title": "m11-render3d-ladezeit-v2 K2: Hebel-Analyse aus Vorher-Daten + konservativer Fix in src/render3d/main.ts",
+      "description": "Welcher Posten dominiert (aus K1-Daten, nicht spekulativ); ein konservativer Fix im Lade-Pfad von src/render3d/main.ts (Preload-Reihenfolge/Parallelität, Echte-Fortschritt-Kopplung, erst sichtbare Assets, Rest lazy) — minimal-invasiv, Szenen-Reihenfolge unverändert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:02:27Z",
+          "by": "build",
+          "text": "todo → done: K2 abgeschlossen: GLB-Parallel-Vorwaermen in src/render3d/main.ts (2 Batches a 8), Cache-Treffer belegt (transferSize=0), Host-Median 2847->2632 ms (-7,5%). Commit 36cd1c7d."
+        }
+      ],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T16:02:27Z"
+    },
+    {
+      "id": 21702,
+      "title": "m11-render3d-ladezeit-v2 K3: tests/ladezeit-v2.test.ts (gepinnt)",
+      "description": "Test für die geänderte Lade-Logik: Reihenfolge/Parallelität deterministisch, Fortschritts-Werte monoton 0..1, keine doppelten Loads.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:02:27Z",
+          "by": "build",
+          "text": "todo → done: K3 abgeschlossen: tests/ladezeit-v2.test.ts, 5 gepinnte Tests. Commit 74810b56."
+        }
+      ],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T16:02:27Z"
+    },
+    {
+      "id": 21703,
+      "title": "m11-render3d-ladezeit-v2 K4: Nachher-Messung (3 Kaltstarts) + Host-iGPU-Smoke",
+      "description": "Gleiche Methode wie K1, 3 Kaltstarts + Host-Smoke (0 JS-Fehler, Mesa Intel iGPU). Ziel: Ladezeit < 15 s ODER messbarer Gewinn; Rest-Hebel als Folge-Karten-Vorschlag im Lane-Doc. Wenn Gerät dauerhaft blockiert: dokumentierter Warm-up-Pfad, sonst ehrlich offen in docs/lanes/m11-render3d-ladezeit-v2.md.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:02:22Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet (Versuch 3): Geraete-Nachher-Messung (Probe Wake+423-Handling erweitert) + Host-Smoke (nachher-host.json liegt vor)."
+        },
+        {
+          "at": "2026-11-29T16:15:05Z",
+          "by": "build",
+          "text": "Resume 16:15Z (Fortsetzung Versuch 1): Gate frisch gruen (tsc rc=0, ladezeit-v2 5/5). Alte Retry-Automations entfernt (16:34Z targetierte tote Session, 16:57Z alte Erzeuger-Session); finaler Einmal-Geraete-Check 16:57:30Z neu aus aktiver Session gebucht (aut_22816778f001qvSQlLzp7Tn56d). Status 16:14Z: dom_playing=true (user_idle_s 584) — Sperre respektiert, kein Messversuch."
+        },
+        {
+          "at": "2026-11-29T16:22:03Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: Geraete-Nachher-Messung 3/3 Kaltstarts, readyAssets Median 8427 ms (< 15 s Ziel), Renderer Adreno 710 im JSON; Host-Smoke 0 JS-Fehler; 404-Befund = 5 fehlende Prop-GLBs im APK (pre-existing, Supplement-JSON in ~/games/.evidence/m11-render3d-ladezeit-v2/nachher-device-resources.json). Gate: tsc rc=0, ladezeit-v2 5/5, npm test 4020/4020, build gruen. Commit-Gate PASS, Commit 40b7f63f."
+        },
+        {
+          "at": "2026-11-29T16:24:36Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (Belege: 4 Evidence-JSONs je 3 Starts, Renderer-Strings Mesa iGPU/Adreno 710, Doku-Konsistenz, Gates tsc rc=0 + 4020/4020 + build gruen, offene Punkte ehrlich gefuehrt). Commits 40b7f63f + 2f13eb7b. 2 Nits nicht abnahmehemmend, im Doc adressiert. Lane fertig (.lane-done 2f13eb7b)."
+        }
+      ],
+      "created": "2026-11-29T15:21:43Z",
+      "updated": "2026-11-29T16:24:36Z"
     }
   ]
 }
