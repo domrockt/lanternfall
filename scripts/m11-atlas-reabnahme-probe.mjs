@@ -119,8 +119,10 @@ try {
     result.pass = result.shots.length === BLOCKS.length && result.rendererValid;
 
     // --- Zell-Truth je Block: CPU-Atlas-Canvas (DataTexture-Image) croppen.
-    // Die 512²-Blöcke (4×4 Zellen à 128 px) in voller Auflösung, nearest 2× —
-    // Urteils-Beleg für Framing/Silhouette unabhängig von der Spielkamera.
+    // Die Blöcke (4×4 Zellen à CELL px; cell96-FIX: Block 384²) in voller
+    // Auflösung, nearest 2× — Urteils-Beleg für Framing/Silhouette unabhängig
+    // von der Spielkamera. Blockgröße aus der GEMESSENEN Textur ableiten
+    // (img.width / blocks) statt 512 zu pinnen.
     await page.goto(`${base}/render3d/index.html`, { waitUntil: "load", timeout: 30000 });
     await page
       .waitForFunction("window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true", null, { timeout: 8000 })
@@ -135,20 +137,21 @@ try {
       full.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
       const status = (window).__lf3dBillboardAtlas;
       const n = status.blocks;
+      const bpx = img.width / n; // Block-Kante px (cell96: 384)
       const out = [];
       for (const b of blocks) {
-        const bx = (b % n) * 512;
-        const by = Math.floor(b / n) * 512;
+        const bx = (b % n) * bpx;
+        const by = Math.floor(b / n) * bpx;
         const cell = document.createElement("canvas");
-        cell.width = 512;
-        cell.height = 512;
-        cell.getContext("2d").drawImage(full, bx, by, 512, 512, 0, 0, 512, 512);
+        cell.width = bpx;
+        cell.height = bpx;
+        cell.getContext("2d").drawImage(full, bx, by, bpx, bpx, 0, 0, bpx, bpx);
         const zoom = document.createElement("canvas");
-        zoom.width = 1024;
-        zoom.height = 1024;
+        zoom.width = bpx * 2;
+        zoom.height = bpx * 2;
         const zctx = zoom.getContext("2d");
         zctx.imageSmoothingEnabled = false; // nearest, nie verzerren
-        zctx.drawImage(cell, 0, 0, 1024, 1024);
+        zctx.drawImage(cell, 0, 0, bpx * 2, bpx * 2);
         out.push({ block: b, png: zoom.toDataURL("image/png") });
       }
       return out;

@@ -231,31 +231,31 @@ describe("K3 crow: Seitenreihen / Links-Rechts-Flügel", () => {
 describe("Atlas-Zuschnitt (Block-Gitter + Zell-Ursprünge, 3 Klassen + 1 Mock)", () => {
   const plan = planAtlasBlocks(3, 1); // wolf/slime/crow real + 1 Mock-Fallback
 
-  it("2 Blöcke pro Kante = 1024² Atlas, Mock-Block 3", () => {
+  it("2 Blöcke pro Kante, Kante 768² (cell96-FIX, war 1024²), Mock-Block 3", () => {
     expect(plan.blocks).toBe(2);
     expect(plan.blockOf).toEqual([0, 1, 2]);
     expect(plan.mockBlock).toBe(3);
-    expect(plan.blocks * CELL * ATLAS_COLS).toBe(1024);
+    expect(plan.blocks * CELL * ATLAS_COLS).toBe(768);
   });
 
-  it("Zell-Ursprünge bitgleich: px = (blockX*4+frame)*128, py = (blockY*4+dir)*128", () => {
+  it("Zell-Ursprünge bitgleich: px = (blockX*4+frame)*96, py = (blockY*4+dir)*96 (cell96-FIX, war *128)", () => {
     // Exakte Erwartungswerte (bitgleich zum Muster der proc-anim-Lane-Bögen):
     expect(atlasCellOrigin(0, 0, 0, 2)).toEqual({ px: 0, py: 0 });
-    expect(atlasCellOrigin(0, 3, 0, 2)).toEqual({ px: 384, py: 0 });
-    expect(atlasCellOrigin(1, 0, 1, 2)).toEqual({ px: 512, py: 128 });
-    expect(atlasCellOrigin(2, 2, 2, 2)).toEqual({ px: 256, py: 768 });
-    expect(atlasCellOrigin(3, 3, 3, 2)).toEqual({ px: 896, py: 896 });
+    expect(atlasCellOrigin(0, 3, 0, 2)).toEqual({ px: 288, py: 0 });
+    expect(atlasCellOrigin(1, 0, 1, 2)).toEqual({ px: 384, py: 96 });
+    expect(atlasCellOrigin(2, 2, 2, 2)).toEqual({ px: 192, py: 576 });
+    expect(atlasCellOrigin(3, 3, 3, 2)).toEqual({ px: 672, py: 672 });
   });
 
-  it("Kontakt-Bogen-Zuschnitt: 4 dirs × 4 frames je Block, alle Ursprünge im 1024²-Atlas", () => {
+  it("Kontakt-Bogen-Zuschnitt: 4 dirs × 4 frames je Block, alle Ursprünge im 768²-Atlas", () => {
     for (let block = 0; block < 4; block++) {
       for (let dir = 0; dir < ATLAS_ROWS; dir++) {
         for (let frame = 0; frame < ATLAS_COLS; frame++) {
           const o = atlasCellOrigin(block, frame, dir, plan.blocks);
           expect(o.px).toBeGreaterThanOrEqual(0);
-          expect(o.px).toBeLessThan(1024);
+          expect(o.px).toBeLessThan(768);
           expect(o.py).toBeGreaterThanOrEqual(0);
-          expect(o.py).toBeLessThan(1024);
+          expect(o.py).toBeLessThan(768);
         }
       }
     }
