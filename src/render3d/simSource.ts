@@ -53,10 +53,19 @@ import {
 import type { EnemyDef, EnemyId } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
+import { SimEventRing } from "../sim/events";
+import { applyXp, type XpState } from "../sim/systems-waves";
 import type { SimSource } from "./mockSim";
 
 /** Fixer Seed der Bind-Quelle (Determinismus-Tor, Test + Probe). */
 export const SIM_BIND_SEED = 90210;
+
+/**
+ * Kapazität des Level-Up-Rings (K1 m11-render3d-simsource-levelup): Level-Ups
+ * sind selten (einzelne Ereignisse, keine Treffer-Flut) — kleiner fester Ring;
+ * Überlauf würde `ring.dropped` zählen (Messsignal, Muster events.ts).
+ */
+export const SIM_LEVELUP_EVENT_CAPACITY = 16;
 
 /** Park-Position (Meter) für ungenutzte/tote Slots — weit außerhalb des Felds. */
 export const PARK_M = -1000;
@@ -198,6 +207,32 @@ export class SimBindSource implements SimSource {
 
   /** Echter SimView-Vertrag (src/sim/view.ts) über den SoA-Kern. */
   readonly simView: RealSimView;
+
+  /**
+   * Eigener Ereignisring der Bind-Quelle (K1 m11-render3d-simsource-levelup):
+   * die Quelle emittiert LEVEL_UP tick-genau in einen fest vorallokierten Ring
+   * (Vertrag src/sim/events.ts); Consumer (Powerup-Ebene) drainiert je Frame
+   * mit `events.drain(handler)`. Bewusst GETRENNT vom Fx-Ring in main.ts:
+   * dessen Brücke (simEventsBridge.ts) leitet SPAWN/DEATH als Delta-Detektor
+   * aus der SoA-Sicht ab — Level-Ups sind Quellen-Zustand (XP/Level), kein
+   * Delta, und ihr Ring-Vertrag verbietet Push während des Drains.
+   */
+  readonly events = new SimEventRing(SIM_LEVELUP_EVENT_CAPACITY);
+
+  /** XP/Level-Stand der Bind-Welt — geändert NUR über die echte applyXp-SSOT. */
+  private readonly xpState: XpState = { level: 1, xp: 0, pendingLevelUps: 0 };
+  /** Telemetrie: emittierte LEVEL_UP-Ereignisse (seit Konstruktion). */
+  levelUpsEmitted = 0;
+
+  /** Aktuelles Level der Bind-Welt (XP-SSOT, Test/Probe). */
+  get level(): number {
+    return this.xpState.level;
+  }
+
+  /** Gesammelte XP im aktuellen Level (XP-SSOT, Test/Probe). */
+  get xp(): number {
+    return this.xpState.xp;
+  }
 
   readonly clock = new SimClock();
   readonly tick = { value: 0 };
@@ -503,6 +538,33 @@ export class SimBindSource implements SimSource {
       b.alive = false;
     }
     this.mirrorBosses();
+  }
+
+  /**
+   * Deterministischer XP-Hook (K1 m11-render3d-simsource-levelup): wendet
+   * `amount` über die ECHTE `applyXp`-SSOT an (src/sim/systems-waves, op-für-op
+   * zum Run-Pfad) und emittiert JE gewonnene Stufe GENAU EIN LEVEL_UP-Ereignis
+   * in `events` — Tick-Stempel = aktueller Sim-Tick (tick-genau, keine Wanduhr),
+   * aux = neues Level (Vertrag `SimEventRing.pushLevelUp`). Kein RNG-Verbrauch:
+   * der Wellen-Strom bleibt bitgleich. Interim bis der Kampf an den Bind-Pfad
+   * geht (offener Punkt m11-render3d-powerups-bind): dann füttert der Kampf-
+   * Adapter diesen Emit-Pfad aus stepTick heraus (Gem-/Kill-Momente) — der
+   * Vertrag (Ring, Tick-Stempel, ein Event je Stufe) bleibt derselbe.
+   *
+   * pendingLevelUps bleibt 0: die Bind-Quelle legt Level-Ups SOFORT als Events
+   * ab (nichts wartet auf einen UI-Moment) — die Powerup-Ebene zieht ihre
+   * Grants ereignis-getrieben, je Event genau ein Grant.
+   */
+  grantXp(amount: number): void {
+    const before = this.xpState.level;
+    const res = applyXp(this.xpState, amount);
+    this.xpState.level = res.level;
+    this.xpState.xp = res.xp;
+    this.xpState.pendingLevelUps = 0;
+    for (let l = before + 1; l <= res.level; l++) {
+      this.events.pushLevelUp(this.tick.value, l);
+      this.levelUpsEmitted++;
+    }
   }
 
   /** Anzahl lebender Bosse (Status/Probe, wie enemyCount für die Gegner). */

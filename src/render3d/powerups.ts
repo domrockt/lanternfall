@@ -31,10 +31,22 @@ import {
   applyOfferToBuild,
   type Offer,
   type ProgressionBuild,
-} from "../sim/systems-progression";import { PASSIVES } from "../data/passives";
+} from "../sim/systems-progression";
+import { generateOffers } from "../logic/levelup";
+import { SeededRng } from "../logic/rng";
+import { SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
+import { PASSIVES } from "../data/passives";
 import type { PassiveId } from "../data/types";
 import { heightNearest } from "./worldfield";
 import { C, css } from "../palette";
+
+/**
+ * Seed des Angebots-RNG für ereignis-getriebene Grants (K2
+ * m11-render3d-simsource-levelup): Default des Layers, injizierbar über
+ * `PowerupsLayerOptions.offerSeed`. Gleicher Seed + gleiche Event-Folge =
+ * bitgleiche Grants wie der bisherige direkte Pfad (applyOneLevelUp).
+ */
+export const POWERUP_OFFER_SEED = 4711;
 
 /** Instanz-Kapazität: 6 Powerup-Slots + Pop-Ring-Puffer. */
 export const POWERUP_SLOT_CAPACITY = 6;
@@ -359,6 +371,12 @@ export interface PowerupsLayerOptions {
   texture?: THREE.Texture;
   /** Boden-Höhe (Meter) — Default heightNearest (worldfield). */
   heightAt?: (x: number, z: number) => number;
+  /**
+   * Seed des Angebots-RNG für ereignis-getriebene Grants (K2
+   * m11-render3d-simsource-levelup) — Default POWERUP_OFFER_SEED. Determinismus:
+   * gleicher Seed + gleiche LEVEL_UP-Event-Folge = bitgleiche Grants.
+   */
+  offerSeed?: number;
 }
 
 /** Ein Aufnahme-Pop (K4): Position (Meter) + Alter. */
@@ -373,11 +391,16 @@ export interface PowerupPop {
  * NUR über die Progressions-API) und spiegelt ihn in EIN InstancedMesh
  * (1 Draw Call, 6 Slots + Pop-Puffer). Update-Pfad:
  * 1. `grantPowerup(id, level)` / `applyOffer(offer)` — echte API, Pop spawnt,
- * 2. `stepSim(dt)` — Pop-Alter (deterministisch, kein RNG),
- * 3. `render(playerXM, playerZM, lantern, time)` — Mirror in Instanzen,
+ * 2. `onSimEvent`/`consumeLevelUp()` (K2 m11-render3d-simsource-levelup) —
+ *    ereignis-getriebener Pfad: LEVEL_UP-Ereignisse aus dem Quellen-Ring
+ *    (`SimBindSource.events`) ziehen den Grant SELBST über die echte
+ *    Progressions-Kette (generateOffers + erstes Angebot, op-für-op zu
+ *    `applyOneLevelUp`) — Probe/Entry müssen keine Grants mehr aufrufen,
+ * 3. `stepSim(dt)` — Pop-Alter (deterministisch, kein RNG),
+ * 4. `render(playerXM, playerZM, lantern, time)` — Mirror in Instanzen,
  *    `mesh.count` = aktiv, Slots ≥ aktiv geparkt.
  */
-export class PowerupsLayer {
+export class PowerupsLayer implements SimEventHandler {
   /**
    * Echter Build-Zustand (die Wahrheit dieser Ebene) — NUR über
    * `grantPowerup`/`applyOffer` ändern; beide konsumieren die
@@ -400,9 +423,14 @@ export class PowerupsLayer {
   private playerZM = 0;
   /** Aufnahmen-Telemetrie (Probe/tests). */
   grantsTotal = 0;
+  /** Telemetrie: konsumierte LEVEL_UP-Ereignisse (K2, seit Konstruktion). */
+  levelUpsConsumed = 0;
+  /** Angebots-RNG der ereignis-getriebenen Grants (K2, Seed injizierbar). */
+  private readonly rng: SeededRng;
 
   constructor(scene: THREE.Scene, opts: PowerupsLayerOptions = {}) {
     this.heightAt = opts.heightAt ?? heightNearest;
+    this.rng = new SeededRng(opts.offerSeed ?? POWERUP_OFFER_SEED);
 
     const texture = opts.texture ?? (typeof document !== "undefined" ? makePowerupAtlasTexture() : new THREE.Texture());
     const geo = new THREE.PlaneGeometry(1, 1);
@@ -484,6 +512,45 @@ export class PowerupsLayer {
       }
     }
     return false;
+  }
+
+  // ── Ereignis-getriebene Grants (K2 m11-render3d-simsource-levelup) ────────
+
+  /**
+   * SimEventHandler (Vertrag src/sim/events.ts) — wird von
+   * `SimEventRing.drain` aufgerufen (Ring: oldest→newest, Consumer darf die
+   * Slot-Objekte nur im Aufruf behalten). Nur LEVEL_UP zieht einen Grant;
+   * alle anderen Arten (SPAWN/DEATH/HIT/CHEST/BOSS) werden ignoriert — die
+   * Effekt-Ebene (fx.ts) ist der Consumer jener Ereignisse, keine Doppel-
+   * Konsumierung: dieser Layer drainiert NUR den Quellen-Ring der
+   * SimBindSource (`events`), nie den Fx-Ring.
+   */
+  onSimEvent(event: Readonly<SimEvent>): void {
+    if (event.kind !== SIM_EVENT.LEVEL_UP) return;
+    this.consumeLevelUp();
+  }
+
+  /**
+   * Ein Level-Up → GENAU EIN Grant über die echte Progressions-Kette:
+   * `generateOffers` (echte Angebotslogik, 3 Optionen) + das ERSTE Angebot
+   * via `applyOffer` — op-für-op zu `applyOneLevelUp` (systems-progression,
+   * Bot-/autoplay-Referenzpfad „wähle das erste Angebot“).
+   *
+   * KEIN DOPPEL-GRANT: je LEVEL_UP-Ereignis läuft genau EIN Grant-Versuch
+   * (der Ring liefert jedes Event genau einmal, `drain` leert ihn); eine
+   * leere Angebotsmenge (alles maxed) ist ein stiller No-op wie in
+   * `applyOneLevelUp`. REIHENFOLGE STABIL: der Angebots-RNG zieht in
+   * Event-Reihenfolge — gleicher Seed + gleiche Event-Folge = bitgleiche
+   * Grants wie der bisherige direkte Pfad (Test: tests/simsource-levelup.test.ts).
+   *
+   * Rückgabe: true, wenn das Angebot einen Powerup-Grant stand (neues/
+   * erhöhtes Powerup → Pop); Waffen-Angebote ändern nur den Build.
+   */
+  consumeLevelUp(): boolean {
+    this.levelUpsConsumed++;
+    const offers = generateOffers(this.build.weapons, this.build.passives, this.rng, 3);
+    if (offers.length === 0) return false;
+    return this.applyOffer(offers[0]);
   }
 
   /** Genau EIN Sim-Schritt (60 Hz): Pop-Alter, älteste zuerst entfernen. */
