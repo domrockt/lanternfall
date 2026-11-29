@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18602,
+  "next": 18671,
   "cards": [
     {
       "id": 1,
@@ -29635,6 +29635,37 @@
       ],
       "created": "2026-11-29T07:59:01Z",
       "updated": "2026-11-29T08:05:38Z"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K1: Duplikat-/Stand-Check Bindungen",
+      "description": "Prueft auf main + r2-Lane-Branch, welche der 6 neuen Ruinen-Rezepte (saeule-geborsten, kapellenwand, statue, brunnen, treppe, bogen-gestuerzt) bereits an Worldgen-TypeIds gebunden sind. Befund in docs/lanes/m11-render3d-ruinen-bind.md. AK: Befund dokumentiert, keine Doppel-Bindung.",
+      "id": 18666,
+      "column": "doing",
+      "note": "K1 ausgefuehrt: r2-Lane nicht gemerged, keine Eigen-Bindung; Spec auf Branch m11-assets-ruinen-props-r2 (K5-Abschnitt)."
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K2: 6 Ruinen-TypeIds an GLBs binden",
+      "description": "RUINS_SET (assets/world/ruins-set.ts) um ruin_column/ruin_chapel_wall/ruin_statue/ruin_well/ruin_stairs/ruin_fallen_arch erweitern (Spec r2-Lane-Doku K5: heights 3.4/3.6/2.6/1.4/1.6/1.2); PROP_GLB_BINDINGS (propsGltf.ts) je TypeId -> Rezept + Tris (1476/1450/1195/1434/1470/1453); PROP_GLB_RECIPES (vite.config.ts, claim-frei, Muster Merge-Fix #18586) um 6 Rezepte ergaenzen. AK: tsc rc=0, keine Rezept-JSON-Edits.",
+      "id": 18667,
+      "column": "backlog"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K3: gepinnte Bindungs-Tests + Budget-Guard",
+      "description": "tests/render3d-props-bind.test.ts: Pins um die 6 neuen Bindungen + failed-Anzahl erweitern. Neu tests/render3d-ruinen-bind.test.ts: je Typ gepinnte Bindung, tris<=1500 je Rezept, Chunk-Budget 5000 eingefroren, alle 6 Rezepte in PROP_GLB_RECIPES. AK: npx vitest run beide Dateien gruen.",
+      "id": 18668,
+      "column": "backlog"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K4: Probe dist-Shot alle 6 Typen >=1 Instanz",
+      "description": "scripts/m11-ruinen-bind-probe.mjs (Muster m11-render3d-ruinen-probe.mjs): dist-Lauf bauen, propsStatus/instances je neuem Typ pruefen — jeder der 6 Typen >=1 GLB-Instanz im Worldgen. Belege ~/games/.evidence/m11-render3d-ruinen-bind/. AK: JSON-Beleg mit counts >=1 je Typ.",
+      "id": 18669,
+      "column": "backlog"
+    },
+    {
+      "title": "m11-render3d-ruinen-bind K5: art-director Bindungs-Shot >=4/5",
+      "description": "Abnahme-Shot (game/fern) mit den neuen Ruinen-Requisiten im Bild; art-director-Kontaktbogen/Shot: Note >=4/5, Requisiten erkennbar, kein Low-Poly-Platzhalter im Abnahme-Shot. Beleg shots/abnahme + ~/games/.evidence/.",
+      "id": 18670,
+      "column": "backlog"
     }
   ]
 }
