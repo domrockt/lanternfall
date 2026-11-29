@@ -171,3 +171,56 @@ Sub-Box-Versuch im selben Loop (Regel-4 + art-director).
 4. Grafik-Todo 1.13 Statuswechsel nur mit Spielbild-Beleg — **Meldung an
    Lina (escalations.md), keine fremden Todo-Edits** (Briefing K6); das
    Spielbild-Budget wartet auf K7.
+
+## K7 — Silhouetten-Proxy (#21217): Inverted-Hull an der ECHTEN Silhouette
+
+**Ansatzwechsel (kein 4. AABB-Sub-Versuch — Regel-4-Stopp + art-director):**
+der Achsen-Box-Proxy (auch als Y-Slab-Dekomposition) kann die Silhouette
+runder/dünner Requisiten nicht umarmen (Probe-Läufe 4–6: bandWidth 14.2 px,
+areaFraction 0.50 — „blaue Glasscheiben“). K7 rendert stattdessen einen
+**Inverted-Hull** (`MoonRimSilLayer` in eliteRim.ts, Vorschlag (1)+(2) des
+art-directors): dieselbe Geometrie + dieselbe `instanceMatrix`-REFERENZ wie das
+Requisiten-Mesh, im Vertex-Shader um `MOON_RIM_SIL_BAND_M = 0.035 m` entlang der
+Welt-Normale verschoben, BackSide gerendert. Die opake Requisiten-Fläche
+verdeckt den Hull-Innenraum (Depth-Test, renderOrder 1.5) — sichtbar bleibt NUR
+die Bande an der echten Silhouette: „nur Kante, kein Fill“ by construction.
+Richtung über die Welt-Normale des Fragments (Schattseite exakt 0, diskardiert).
+
+**Architektur (propsGltf.ts):**
+- `MoonRimLayer` bleibt Instanz-REGISTRY (Kapazitäts-Vertrag anker-nah,
+  Fenster-/Metrik-Daten), rendert aber NICHT mehr: neue Option
+  `visual: false` (eliteRim.ts, unclaimed — Begründung wie K4-Dirty-Flag).
+- `moonRimSil: MoonRimSilLayer` hängt 1:1 an ALLEN Requisiten-Meshes
+  (`propMeshes`, GLBs UND Fallbacks — kein Capacity-Limit); Frame-Update
+  gemeinsam über `updateMoonRim(camera)`.
+- Elite-Pfad unverändert (elite-rim 18/18 grün, gepinnte Konstanten).
+
+**Probe-Lauf (Lauf 7, Skript-Iterationen: 2/2 — kennzahlenbasis umgestellt,
+Tore UNVERÄNDERT seit Vorab-Fixierung):** 95/95 Requisiten gebunden
+(15 Meshes: 10 GLB-Rezepte/44 Instanzen + 51 Fallback; 5 GLB-Rezepte 404 —
+Befund wie K5 dokumentiert). **ALLE 7 Tore PASS:**
+
+| Tor | Wert | Grenze | |
+|---|---|---|---|
+| rimPx | 4 328 | ≥ 150 | PASS |
+| coolnessMean (b−r am Rim) | 52.72 | ≥ 8 | PASS |
+| mondseitigerAnteil | 0.652 | ≥ 0.30 | PASS |
+| nearWhiteDelta | 0 | ≤ 0.005 | PASS |
+| bandWidthMaxPx | **1.37** (vorher 14.2) | ≤ 8 | PASS |
+| areaFractionMax | **0.043** (vorher 0.50) | ≤ 0.10 | PASS |
+| WebGL-Renderer | Mesa Intel(R) Graphics (RPL-S) | kein SwiftShader | PASS |
+
+JSON: ~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-probe.json;
+Vorher/Nachher: shots/abnahme/m11-mond-rim-bind-vorher-nachher.png (Kante umarmt
+Krone/Laterne/Zaun, kein Fill, Laterne nicht mehr kalt überdeckt).
+
+**Tests:** 5 neue gepinnte Sil-Tests (BAND_M 0.035, Referenz-Teilung von
+Geometrie+instanceMatrix, BackSide/Additive/depthWrite-false/renderOrder 1.5,
+uCamPos-Vertrag, Registry visual:false ohne GPU-Mesh) + Feld-Bindung erweitert
+(Sil an allen Fallback-Meshes, Registry-Gruppe leer). Suite 4013/4013 grün,
+tsc rc=0, Full-Build rc=0, 0 JS-Fehler im Probe.
+
+**Caveat:** die Registry-Kapazität (MOON_RIM_BIND_CAPACITY 2048) begrenzt nur
+noch die Mess-Fenster/Registry, nicht die Sichtbarkeit — das Sil-Rim folgt
+ALLEN Requisiten-Instanzen. bandWidthPx je Fenster misst gegen die Registry-
+Hull-Perimeter (Konservativ-Schätzung: Silhouette ⊆ Hull → reale Kante ≤ Wert).
