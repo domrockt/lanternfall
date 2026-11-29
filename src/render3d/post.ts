@@ -80,6 +80,20 @@ import { clampSimSeconds, dayNightInto, NIGHT_EXPOSURE, type DayNightSample } fr
 const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
 const EXPOSURE_GATE_HI = 0.33;
 
+/**
+ * uTime-Quelle für die animierte Körnung (m11-render3d-post-tsec K1):
+ * explizit übergebene Sim-Sekunden (tSec) gewinnen — 0 bleibt 0 (`??`, nicht
+ * `||`); ohne Argument (oder NaN/∞) gilt die bisherige Wanduhr, damit der
+ * Aufruf `post.render(scene, camera)` bitgleich zum Stand WITHOUT tSec bleibt
+ * (kein Verhalten-Change ohne Argument). Rein testbar (K3).
+ */
+export function resolvePostTimeSeconds(
+  tSec: number | undefined,
+  wallClock: () => number = () => performance.now() / 1000,
+): number {
+  return tSec !== undefined && Number.isFinite(tSec) ? tSec : wallClock();
+}
+
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
 function readDayNightOverride(): number | null {
   try {
@@ -364,7 +378,7 @@ export class PostPipeline {
     (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uTexel.value.set(1 / width, 1 / height);
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera): void {
+  render(scene: THREE.Scene, camera: THREE.Camera, tSec?: number): void {
     const r = this.renderer;
 
     r.setRenderTarget(this.sceneRT);
@@ -419,7 +433,9 @@ export class PostPipeline {
     const dn = dayNightInto(resolveDayNightSeconds(), this.dayNight);
     cm.uniforms.uExposure.value = dn.exposure;
     (cm.uniforms.uTint.value as THREE.Vector3).set(dn.tintR, dn.tintG, dn.tintB);
-    cm.uniforms.uTime.value = performance.now() / 1000; // animierte Körnung
+    // uTime (m11-render3d-post-tsec K1): tSec (Sim-Sekunden) wenn übergeben,
+    // sonst bisherige Wanduhr — animierte Körnung.
+    cm.uniforms.uTime.value = resolvePostTimeSeconds(tSec);
     r.setRenderTarget(null);
     this.compositeQuad.render(r);
   }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18865,
+  "next": 18954,
   "cards": [
     {
       "id": 1,
@@ -30031,6 +30031,48 @@
       ],
       "created": "2026-11-29T08:56:40Z",
       "updated": "2026-11-29T08:56:56Z"
+    },
+    {
+      "id": 18950,
+      "title": "m11-render3d-post-tsec K1: post.ts-Signatur render(scene, camera, tSec?) + Wanduhr-Fallback",
+      "description": "Optionaler Parameter tSec im Composite-Uniform uTime. AK: tsc rc=0; ohne Argument exakt bisherige Wanduhr (kein Verhalten-Change); tSec=0 bleibt 0 (kein Fallback).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:18:42Z",
+          "by": "build",
+          "text": "todo → doing: m11-render3d-post-tsec: K1 angenommen (Lane-Briefing, Block #18950-#18969). Start mit post.ts-Signatur."
+        }
+      ],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:18:42Z"
+    },
+    {
+      "id": 18951,
+      "title": "m11-render3d-post-tsec K2: Uniform-Feed über __lf3d.post.tSec (nur lesen, main.ts unberührt)",
+      "description": "Feed legt uTime an den main-Lane-Messwert __lf3d.post.tSec (K3 #18843), gelesen in post.ts. AK: kein main.ts-Edit; ohne Messwert = Wanduhr-Fallback; falls doch main.ts-Edit nötig → requests.md + post.ts-Teil abschließen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:18:39Z"
+    },
+    {
+      "id": 18952,
+      "title": "m11-render3d-post-tsec K3: tests/render3d-post-tsec.test.ts",
+      "description": "Unit-Test Auflösungslogik. AK: gleiche tSec → gleiche uTime; fehlendes Argument → Wanduhr-Fallback; tSec=0 bleibt 0; nicht-finite Messwerte → Fallback. npm test grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:18:39Z"
+    },
+    {
+      "id": 18953,
+      "title": "m11-render3d-post-tsec K4: Probe + Shots + Lane-Doku + .lane-done",
+      "description": "scripts/m11-post-tsec-probe.mjs: deterministische Sequenz tSec 0/10/600, Screenshot je Step, __lf3d.post.tSec vs. uTime im Log. AK: Probe rc=0, 0 JS-Fehler, uTime folgt exakt tSec, Shots shots/m11-post-tsec-*, docs/lanes/m11-render3d-post-tsec.md mit Vorher/Nachher.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:18:39Z"
     }
   ]
 }
