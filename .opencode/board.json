@@ -36446,27 +36446,38 @@
       "id": 21806,
       "title": "m11-render3d-glb-parallel-load K3: gepinnte Tests tests/render3d-glb-parallel-load.test.ts",
       "description": "Dedup (je URL genau 1 fetch), Inflight-Wiederverwendung (parallele Verbraucher teilen), Fehlerverhalten (404 → Fallback, failedLoads-Zähler, kein Wurf), Determinismus (gleicher Stub ⇒ bitgleicher Status). Abnahme: npx vitest run tests/render3d-glb-parallel-load.test.ts grün + bestehende gepinnte Props-Bindungs-Tests (u. a. mond-rim) grün, Karte-Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "jonas",
       "notes": [
         {
           "at": "2026-11-29T16:55:25Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: gepinnte Tests"
+        },
+        {
+          "at": "2026-11-29T16:57:07Z",
+          "by": "build",
+          "text": "doing → review: K3: tests/render3d-glb-parallel-load.test.ts — 4 gepinnte Tests (Dedup je URL genau 1 fetch bei parallelen Verbrauchern, Overlap: alle 15 Fetches gestartet vor erstem Parse-Abschluss, 404 geschluckt+gezählt failedLoads==15, bitgleicher Status). Full-Suite 391/391 Dateien, 4120/4120 grün, tsc rc=0, build rc=0. Commit aafa49b1."
         }
       ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:55:25Z"
+      "updated": "2026-11-29T16:57:07Z"
     },
     {
       "id": 21807,
       "title": "m11-render3d-glb-parallel-load K4: Nachher-Messung Host + Vergleich (Ziel ≥ 5 % unter ladezeit-v2 2632 ms oder Begründung); Gerät nur wenn frei",
       "description": "Gleiche Methode wie K1: nachher-host.json mit Renderer-String nach ~/games/.evidence/m11-render3d-glb-parallel-load/. Ziel: Median assets settled messbar unter ladezeit-v2-Stand (≥ 5 % oder dokumentierte Begründung). Geraet via device-bridge NUR wenn frei (dom_playing respektieren, max. 3 Versuche, sonst ehrlich 'blocked'). Abnahme: Vergleichszahlen + 0 JS-Fehler, Karte-Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "jonas",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:57:07Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Nachher-Messung"
+        }
+      ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:53:55Z"
+      "updated": "2026-11-29T16:57:07Z"
     },
     {
       "id": 21808,
