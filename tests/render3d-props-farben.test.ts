@@ -86,9 +86,9 @@ describe("ZIELBILD-Band-Pins (K1-Messung, finale Werte der Lane)", () => {
     expect(Math.abs(g - b)).toBeLessThanOrEqual(24); // türkis, nicht grün/blau verkippt
   });
 
-  it("Emissive Leuchtpilz: exakt Briefing-Farbe #3fd0c9, additiv gedimmt (Plastizität bleibt — art-director Muss-Fix)", () => {
-    expect(PROP_PILZ_EMISSIVE).toBe(0x3fd0c9);
-    expect(PROP_PILZ_EMISSIVE_INTENSITY).toBe(0.5); // 1,2 flattete die Toon-Stufen (FAIL, Korrektur 2)
+  it("Emissive Leuchtpilz: exakt wispTint-AN-Familie (0x59ffe6, Hue 171° — tuerkis-korridor K1), additiv gedimmt (Plastizität bleibt — art-director Muss-Fix)", () => {
+    expect(PROP_PILZ_EMISSIVE).toBe(0x59ffe6); // tuerkis-korridor K1: war 0x3fd0c9 (Briefing, Hue 177°)
+    expect(PROP_PILZ_EMISSIVE_INTENSITY).toBe(0.9); // tuerkis-korridor K1: war 0.5; 1,2 flattete die Toon-Stufen (FAIL, Korrektur 2) — 0,9 bleibt darunter
     expect(PROP_PILZ_EMISSIVE_INTENSITY).toBeGreaterThan(0);
   });
 });
