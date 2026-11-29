@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15916,
+  "next": 15981,
   "cards": [
     {
       "id": 1,
@@ -23421,9 +23421,15 @@
       "description": "EIN Submit (assetforge.py submit assets/recipes/mira.json), kein Parallel-Submit. Belege nach ~/games/.evidence/m11-assets-figures-r3/ (result.json, contact, preview, albedo, normal, mira.json). Abnahmekriterium: Job done, alle 6 Belegdateien vorhanden, Sheet-px im Lane-Doku dokumentiert.",
       "column": "todo",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:08:31Z",
+          "by": "build",
+          "text": "lane #15552: Arbeit bereits in main — Commit 6a9efeb9 (#15552, Job mira-83ec done, 272 s, Sheet-px 278, Belege in ~/games/.evidence/m11-assets-figures-r3/), gemergt via ccfa647d (merge-base rc=0). Karte ist erledigt; board_move verweigert da Merge-Commits die alte ID nennen. Bitte Board-Hygiene: → done."
+        }
+      ],
       "created": "2026-11-28T23:22:15Z",
-      "updated": "2026-11-28T23:22:15Z"
+      "updated": "2026-11-29T00:08:31Z"
     },
     {
       "id": 15914,
@@ -23431,9 +23437,15 @@
       "description": "Abnahme gegen Leitfaden §6.4: Kopf-Gewand-Proportion (kein Kegel, nichts über Kopfhöhe), Gesicht im 56-px-Downscale-Test auch seitlich lesbar, Dichte/Palette vs kael-v2-contact.png. PASS >= 4 noetig. Abnahmekriterium: PASS/FAIL-Urteil mit Belegen in der Lane-Doku.",
       "column": "todo",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:08:31Z",
+          "by": "build",
+          "text": "lane #15553: art-director-Abnahme bereits in main — Commit 0610d763 (#15553, FAIL 3/5: Kapuzen-Kriterium PASS, Albedo-Hautflecken/Sprenkel FAIL, kein Re-Render nötig), gemergt via ccfa647d. Erledigt; bitte Board-Hygiene: → done."
+        }
+      ],
       "created": "2026-11-28T23:22:15Z",
-      "updated": "2026-11-28T23:22:15Z"
+      "updated": "2026-11-29T00:08:31Z"
     },
     {
       "id": 15915,
@@ -23441,9 +23453,94 @@
       "description": "docs/lanes/m11-assets-figures-r3.md K1-K3 + .lane-done. Bei FAIL: kein weiterer Render in der Lane — Bedarf + Lehre dokumentieren und Lane beenden. Abnahmekriterium: Doku committed, .lane-done vorhanden.",
       "column": "todo",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:08:31Z",
+          "by": "build",
+          "text": "lane #15554: Lane-Abschluss bereits in main — Commit 3bce6dbf (#15554, K4 Doku + .lane-done; Lane beendet nach FAIL gemäß Briefing, Bedarf: Mira-Albedo-Haut-Patch als Folge-Karte), gemergt via ccfa647d. Erledigt; bitte Board-Hygiene: → done."
+        }
+      ],
       "created": "2026-11-28T23:22:15Z",
-      "updated": "2026-11-28T23:22:15Z"
+      "updated": "2026-11-29T00:08:31Z"
+    },
+    {
+      "id": 15916,
+      "title": "m11-mira-albedo-skin-patch: Hautflecken + Sprenkel im Albedo retouchieren (Folge aus m11-assets-figures-r3)",
+      "description": "Aus art-director-FAIL 3/5 der Lane m11-assets-figures-r3 (docs/lanes/m11-assets-figures-r3.md K3, Merge ccfa647d): Der Kapuzen-Defekt ist behoben (PASS), aber die Albedo-Textur von Mira v4 (Job 20261128-232249-mira-83ec, Sheet 278 px, ~/games/.evidence/m11-assets-figures-r3/mira_albedo.png) hat Hautfehler: (1) lachsrote/salmonfarbene Flecken auf weißer Haut — Handrücken Zeile 4 F1-3, Hand Zeile 8 F2, Hand/Unterarm Zeile 8 F3, Hüftkante Zeile 8 F7, roter Wangen-Fleck Zeile 2, rote Sprenkel am Kiefer Zeile 3; (2) graue Einzelpixel-Sprenkel auf Händen/Armen und im Haar-Glanzband. KEIN Re-Render — nur Albedo-Patch: Hautflecken durch Hautgrundton mit dessen 2-3 Schattierungsstufen ersetzen, graue Einzelpixel entfernen, Kael-konsistenten Cloth-Stipple auf dem gelben Kleid behalten. Abnahme: Zoom-Check der betroffenen Zellen + 56-px-Downscale-Test front+side, art-director PASS >= 4/5, Belege nach ~/games/.evidence/. Rezept-Vokabel-Lehre: Verbote überstimmen den Bild-Prior nicht — positive Alternativen statt 'no ...'.",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-11-29T00:09:08Z",
+          "by": "build",
+          "text": "todo → backlog: Follow-up-Bedarf aus Lane m11-assets-figures-r3 K3/K4 (art-director FAIL 3/5, Albedo-Haut-Patch, kein Re-Render). Nicht Teil dieser Lane — Backlog für Lead-Planung."
+        }
+      ],
+      "created": "2026-11-29T00:08:56Z",
+      "updated": "2026-11-29T00:09:08Z"
+    },
+    {
+      "id": 15977,
+      "title": "m11-split-systems-3 K1: systems-waves.ts (Wellen/Spawn/XP → Sim, SSOT) [lane #15764]",
+      "description": "src/sim/systems-waves.ts (phaser-frei): Wellen-/Spawn-Funktionen + XP-Logik op-für-op aus logic/waves.ts + logic/xp.ts; logic/* re-exportieren (Import-Stabilität für Spawner/Run ohne Run-Edit). Abnahme: npx tsc --noEmit rc=0, gezielte vitest grün.",
+      "column": "done",
+      "assignee": "m11-split-systems-3",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:55Z",
+          "by": "build",
+          "text": "review → done: lane #15764, Merge 114c114f"
+        }
+      ],
+      "created": "2026-11-29T00:13:11Z",
+      "updated": "2026-11-29T00:13:55Z"
+    },
+    {
+      "id": 15978,
+      "title": "m11-split-systems-3 K2: BossSystem/ChestSystem als Adapter (Sim-Aufrufe + Events) [lane #15765]",
+      "description": "v1-Seite delegiert an Sim (Fair-Spawn/Timing/Zählung bitgleich), Events sim-seitig gespiegelt. Abnahme: kein Verhaltens-Change, Timing/Truhen-Zählung bitgleich (Test).",
+      "column": "done",
+      "assignee": "m11-split-systems-3",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:55Z",
+          "by": "build",
+          "text": "review → done: lane #15765, Merge 114c114f"
+        }
+      ],
+      "created": "2026-11-29T00:13:11Z",
+      "updated": "2026-11-29T00:13:55Z"
+    },
+    {
+      "id": 15979,
+      "title": "m11-split-systems-3 K3: Tore (Suite/Determinismus/Golden/Imports) [lane #15766]",
+      "description": "npm test 0 fail (Zahl notieren), Determinismus vs. Baseline m11-split K1 (gleicher Seed → bitgleiche Statistik), Golden Frames unverändert, acceptance-count 30/6/6/6/6/2 unverändert, Import-Guard grün.",
+      "column": "done",
+      "assignee": "m11-split-systems-3",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:55Z",
+          "by": "build",
+          "text": "review → done: lane #15766, Merge 114c114f"
+        }
+      ],
+      "created": "2026-11-29T00:13:11Z",
+      "updated": "2026-11-29T00:13:55Z"
+    },
+    {
+      "id": 15980,
+      "title": "m11-split-systems-3 K4: Doku + .lane-done [lane #15767]",
+      "description": "docs/lanes/m11-split-systems-3.md komplett (sim-Inventar units/events/systems-*), next: P1-Anbindung/Adapter-Endstand; .lane-done committet.",
+      "column": "done",
+      "assignee": "m11-split-systems-3",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:55Z",
+          "by": "build",
+          "text": "review → done: lane #15767, Merge 114c114f"
+        }
+      ],
+      "created": "2026-11-29T00:13:11Z",
+      "updated": "2026-11-29T00:13:55Z"
     }
   ]
 }
