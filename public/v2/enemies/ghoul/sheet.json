@@ -1,0 +1,13 @@
+{
+  "id": "ghoul",
+  "familie": "undead-Familie",
+  "cellPx": 128,
+  "cols": 4,
+  "rows": 4,
+  "worldHeightM": 1.1,
+  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+  "framesSource": [0, 2, 4, 6],
+  "dirsSource": [0, 2, 4, "mirror(2)"],
+  "herleitung": "8x8-Kontaktbogen der Humanoid-16-Schmiede (840px-Zellen, ~/games/.evidence/m11-enemies-humanoid-16-r2/ghoul/ghoul_contact.png bzw. m11-enemies-humanoid-16/), Zelle mit 48px-Inset gecroppt (gegen Zellüberlauf des Nachbarn, Knight-Schild), Mitchell auf 128px verkleinert",
+  "worldHeightHinweis": "Heuristik (keine Höhen-Tabelle in assets/recipes): Chibi-Standard 1.1 m, Ritter 1.25 m, Imp 0.85 m — art-director-Abnahme K5 validiert Lesbarkeit/relative Größe"
+}

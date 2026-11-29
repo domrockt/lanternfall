@@ -207,6 +207,68 @@ try {
       process.exit(result.pass ? 0 : 1);
     }
 
+    if (hasFlag("canvas")) {
+      // --- CPU-Canvas-Truth je Block: Orientierung + Inhalt + Mapping.
+      await page.waitForFunction(
+        "window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true",
+        null,
+        { timeout: 20000 },
+      ).catch(() => result.jsErrors.push("console: sheetsReady timeout"));
+      const cvInfo = await page.evaluate(() => {
+        const A = (window).__lf3dBillboardAtlas;
+        const img = A.texture.image; // DataTexture: {data, width, height} — Reihe 0 = Canvas-oben
+        const size = img.width;
+        const data = img.data;
+        const blocks = A.blocks;
+        const BLOCK = size / blocks;
+        const rep = [];
+        for (let b = 0; b < blocks * blocks; b++) {
+          const bx = b % blocks;
+          const by = Math.floor(b / blocks);
+          let opaque = 0, topMass = 0, botMass = 0, topC = [0, 0, 0], botC = [0, 0, 0];
+          for (let y = 0; y < BLOCK; y += 2) {
+            for (let x = 0; x < BLOCK; x += 2) {
+              const i = ((by * BLOCK + y) * size + bx * BLOCK + x) * 4;
+              if (data[i + 3] > 128) {
+                opaque++;
+                const half = y < BLOCK / 2 ? 0 : 1;
+                if (half === 0) { topMass++; topC = [topC[0]+data[i], topC[1]+data[i+1], topC[2]+data[i+2]]; }
+                else { botMass++; botC = [botC[0]+data[i], botC[1]+data[i+1], botC[2]+data[i+2]]; }
+              }
+            }
+          }
+          const f = (c, n) => n ? c.map((v) => Math.round(v / n)) : [0, 0, 0];
+          rep.push({
+            block: b, bx, by,
+            opaquePct: Math.round((opaque / ((BLOCK / 2) * (BLOCK / 2))) * 1000) / 10,
+            topMean: f(topC, topMass), botMean: f(botC, botMass),
+            topMass, botMass,
+          });
+        }
+        return { size, blocks, rep };
+      });
+      // CPU-Canvas direkt als PNG dumpen (Truth ohne GPU/RT-Flip)
+      const cvPng = await page.evaluate(() => {
+        const img = (window).__lf3dBillboardAtlas.texture.image;
+        const cv = document.createElement("canvas");
+        cv.width = img.width;
+        cv.height = img.height;
+        cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+        return cv.toDataURL("image/png");
+      });
+      const fs = await import("node:fs");
+      fs.writeFileSync(`${PREFIX}-cpu-canvas.png`, Buffer.from(cvPng.split(",")[1], "base64"));
+      result.shots.push(`${PREFIX}-cpu-canvas.png`);
+      result.canvasInfo = cvInfo;
+      result.pass = result.rendererValid;
+      writeFileSync(OUT, JSON.stringify(result, null, 2));
+      console.log(`[atlas-humanoid-probe] size=${cvInfo.size} blocks=${cvInfo.blocks} uvBlock1=${JSON.stringify(cvInfo.uvBlock1)}`);
+      for (const r of cvInfo.rep) {
+        if (r.opaquePct > 1) console.log(`  block ${r.block} (${r.bx},${r.by}) opaque=${r.opaquePct}% topRGB=${JSON.stringify(r.topMean)} botRGB=${JSON.stringify(r.botMean)} topMass=${r.topMass} botMass=${r.botMass}`);
+      }
+      process.exit(result.pass ? 0 : 1);
+    }
+
     if (hasFlag("force-block")) {
       // --- K1-Entscheidungstest: ALLE Instanzen auf Block N zwingen.
       // Zeigt die Szene Block-N-Inhalte (Slime=1: grüne Paneele, Crow=2,
