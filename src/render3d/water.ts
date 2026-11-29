@@ -630,6 +630,102 @@ export function mushroomMirrorAt(
   return Math.exp(-d2 / (MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M));
 }
 
+// ---------- Schilf-Spiegel (Lane m11-render3d-water-ufer-w2, K2) ---------------
+
+/**
+ * Schilf-Spiegel-Flecken im Wasser (art-director-FAIL 3.3/5: „keine
+ * Schilf-Spiegelungen“): die Positionen der Schilf-Hörste (placeShoreReeds,
+ * dieselbe SSOT wie der Billboard-Layer) werden als Uniform uReeds an den
+ * Wasser-Shader gereicht (gleicher Weg wie setMushroomLights — hier intern im
+ * Constructor gefüllt, keine Verbraucher-Verkabelung nötig).
+ *
+ * Die Spiegelung eines Horsts liest sich als SCHMALER dunkler Strich (die
+ * Silhouette der Halme, von der Wasserlinie zur Kamera gezogen — die Spiegelung
+ * des Halm-Tops liegt bei t = camY/(camY+h) auf der Linie Kamera→Horst) mit
+ * einzelnen hellen Glint-Flecken (Mond-Kante der Spitzen, deterministischer
+ * Zell-Hash). Bewusst SPARSAM: nur ein Teilsatz der Horste spiegelt
+ * (REED_MIRROR_MAX), die Akzente bleiben schmal (REED_MIRROR_WIDTH_FACTOR).
+ */
+export const REED_MIRROR_MAX = 16;
+/** Strich-Breite als Anteil der Horst-Breite (schmal, art-director-Punkt). */
+export const REED_MIRROR_WIDTH_FACTOR = 0.35;
+/** Mix-Gain der Silhouette Richtung uReedCol (dunkel). */
+export const REED_MIRROR_MIX = 0.5;
+/** Mix-Gain der Glint-Flecken Richtung uGlintCol. */
+export const REED_MIRROR_GLEAM = 0.28;
+/** Fleck-Zellgröße entlang des Strichs (m). */
+export const REED_MIRROR_FLECK_M = 0.14;
+/** Fleck-Schwelle des Zell-Hashs (Anteil der Zellen mit Glint). */
+export const REED_MIRROR_FLECK_THR = 0.72;
+
+/**
+ * Schilf-Spiegel-Strich [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
+ * Shader-Term (Silhouette): 1 innerhalb des schmalen Strichs von der Horst-
+ * Basis zur gespiegelten Halm-Spitze, 0 außerhalb. Rein funktional,
+ * deterministisch.
+ */
+export function reedMirrorSilhouetteAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  rx: number,
+  rz: number,
+  reedHeight: number,
+  reedWidth: number,
+): number {
+  const h = Math.max(reedHeight, 0.05);
+  const t = camY / (camY + h);
+  const tx = camX + t * (rx - camX);
+  const tz = camZ + t * (rz - camZ);
+  // Segment Basis (rx,rz) → gespiegelte Spitze (tx,tz).
+  const segx = tx - rx;
+  const segz = tz - rz;
+  const L2 = segx * segx + segz * segz;
+  const px = wx - rx;
+  const pz = wz - rz;
+  const s = L2 > 1e-9 ? Math.max(0, Math.min(1, (px * segx + pz * segz) / L2)) : 0;
+  const cx = rx + segx * s;
+  const cz = rz + segz * s;
+  const halfW = Math.max(reedWidth * REED_MIRROR_WIDTH_FACTOR, 0.02);
+  const d = Math.hypot(wx - cx, wz - cz);
+  return d <= halfW ? 1 : 0;
+}
+
+/**
+ * Glint-Flecken im Schilf-Spiegel-Strich [0..1] — JS-Spiegel zum Shader-Term:
+ * deterministischer Zell-Hash entlang des Strichs (Zellen à
+ * REED_MIRROR_FLECK_M), ein Anteil der Zellen trägt einen hellen Fleck
+ * (Mond-Kante der Spitzen). Nur innerhalb der Silhouette aktiv (Aufrufer).
+ */
+export function reedMirrorFleckAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  rx: number,
+  rz: number,
+  reedHeight: number,
+  reedWidth: number,
+  reedIndex: number,
+): number {
+  const sil = reedMirrorSilhouetteAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth);
+  if (sil === 0) return 0;
+  const h = Math.max(reedHeight, 0.05);
+  const t = camY / (camY + h);
+  const tx = camX + t * (rx - camX);
+  const tz = camZ + t * (rz - camZ);
+  const segx = tx - rx;
+  const segz = tz - rz;
+  const L = Math.hypot(segx, segz) || 1e-5;
+  const s = ((wx - rx) * segx + (wz - rz) * segz) / (L * L);
+  const cell = Math.floor((s * L) / REED_MIRROR_FLECK_M);
+  const hash = reedHash(cell + reedIndex * 131, reedIndex, 555);
+  return hash >= REED_MIRROR_FLECK_THR ? 1 : 0;
+}
+
 /**
  * Backt die Wasser-Maske in eine RGBA-Byte-Textur (1 Zelle = 1 px):
  *  R = waterBlend (Ufer-Band, geglättet), G = Tiefenfaktor (nur Wasser),
@@ -914,6 +1010,12 @@ uniform float uTime;
 uniform vec4 uMushrooms[${MUSHROOM_MIRROR_MAX}];
 uniform float uMushroomCount;
 uniform vec3 uMushroomCol;
+// Schilf-Spiegel (Lane m11-render3d-water-ufer-w2, K2): uReeds = vec4
+// (x, z, Höhe, Breite) je Horst — gleiche SSOT wie der Billboard-Layer
+// (placeShoreReeds, intern gefüllt), gleicher Weg wie uMushrooms.
+uniform vec4 uReeds[${REED_MIRROR_MAX}];
+uniform float uReedCount;
+uniform vec3 uReedCol;
 // Glint-Parameter (Lane m11-render3d-water-glint) — gepackt aus GLINT_PARAMS:
 // uGlintA = (gain, mixMax, haloGain, haloMax)
 // uGlintB = (shimmerAmp, coreSuppress, patchContrast, coreExp)
@@ -1135,6 +1237,37 @@ void main() {
   }
   mushGlow = min(mushGlow, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
   col = mix(col, uMushroomCol, mushGlow * ${MUSHROOM_MIRROR_MIX.toFixed(2)});
+
+  // Schilf-Spiegel (K2 dieser Lane): schmale dunkle Striche (Halm-Silhouetten)
+  // von der Wasserlinie zur Kamera gezogen, mit einzelnen hellen Glint-Flecken
+  // (Mond-Kante der Spitzen, deterministischer Zell-Hash). Nur auf offenem
+  // Wasser (blend ≥ 0.5). JS-Spiegel: reedMirrorSilhouetteAt / reedMirrorFleckAt.
+  float reedSil = 0.0;
+  float reedFleck = 0.0;
+  for (int ri = 0; ri < ${REED_MIRROR_MAX}; ri++) {
+    if (float(ri) >= uReedCount) break;
+    vec4 rp = uReeds[ri];
+    float rh = max(rp.z, 0.05);
+    float rt = uCamPos.y / (uCamPos.y + rh);
+    vec2 rTop = uCamPos.xz + rt * (rp.xy - uCamPos.xz);
+    vec2 rSeg = rTop - rp.xy;
+    float rL2 = max(dot(rSeg, rSeg), 1e-9);
+    vec2 rD = vWorld.xz - rp.xy;
+    float rS = clamp(dot(rD, rSeg) / rL2, 0.0, 1.0);
+    vec2 rC = rp.xy + rSeg * rS;
+    float rHalfW = max(rp.w * ${REED_MIRROR_WIDTH_FACTOR.toFixed(2)}, 0.02);
+    if (distance(vWorld.xz, rC) <= rHalfW) {
+      reedSil = 1.0;
+      float rL = sqrt(rL2);
+      float rCell = floor((dot(rD, rSeg) / rL2) * rL / ${REED_MIRROR_FLECK_M.toFixed(4)});
+      if (cellHash(vec2(rCell + float(ri) * 131.0, float(ri) * 0.731 + 555.0)) >= ${REED_MIRROR_FLECK_THR.toFixed(2)}) {
+        reedFleck = 1.0;
+      }
+    }
+  }
+  float reedOn = step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
+  col = mix(col, uReedCol, reedSil * reedOn * ${REED_MIRROR_MIX.toFixed(2)});
+  col += uGlintCol * reedFleck * reedOn * ${REED_MIRROR_GLEAM.toFixed(2)};
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -1188,6 +1321,12 @@ export class WaterSurface {
   };
   readonly uMushroomCount = { value: 0 };
   readonly uMushroomCol = { value: new THREE.Color(MUSHROOM_MIRROR_COLOR) };
+  /** Schilf-Spiegel (K2 dieser Lane): Horst-Positionen, intern gefüllt. */
+  readonly uReeds = {
+    value: Array.from({ length: REED_MIRROR_MAX }, () => new THREE.Vector4(0, 0, 0, 0)),
+  };
+  readonly uReedCount = { value: 0 };
+  readonly uReedCol = { value: new THREE.Vector3() };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
@@ -1220,6 +1359,9 @@ export class WaterSurface {
         uMushrooms: this.uMushrooms,
         uMushroomCount: this.uMushroomCount,
         uMushroomCol: this.uMushroomCol,
+        uReeds: this.uReeds,
+        uReedCount: this.uReedCount,
+        uReedCol: this.uReedCol,
         uLightDir: this.uLightDir,
         uPathIntensity: this.uPathIntensity,
         uLanternPos: this.uLanternPos,
@@ -1237,6 +1379,21 @@ export class WaterSurface {
     } else {
       this.reedTex = null;
       this.reedMesh = null;
+    }
+
+    // Schilf-Spiegel (K2 dieser Lane): Teilsatz der Horste deterministisch an
+    // den Shader reichen (gleiche SSOT wie der Billboard-Layer). Stride-Auswahl
+    // hält den Uniform-Vektor auf REED_MIRROR_MAX — sparsame, schmale Akzente.
+    this.uReedCol.value.copy(palVec(REED_COLORS.stalk));
+    if (reeds.length > 0) {
+      const stride = Math.max(1, Math.ceil(reeds.length / REED_MIRROR_MAX));
+      let n = 0;
+      for (let i = 0; i < reeds.length && n < REED_MIRROR_MAX; i += stride) {
+        const r = reeds[i];
+        this.uReeds.value[n].set(r.x, r.z, r.height, r.width);
+        n++;
+      }
+      this.uReedCount.value = n;
     }
   }
 
