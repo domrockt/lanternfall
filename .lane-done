@@ -1,0 +1,15 @@
+Lane m11-render3d-sprites-shadow-fix — abgeschlossen 2026-11-29 (Versuch 1, fortgesetzt nach Pause-Snapshot de1e01da).
+
+Bedarf: makeShadowTexture (src/render3d/sprites.ts) Zentral-Alpha 0,55 — Kontaktschatten unter dunklen Gegnern auf near-schwarzem Moorgrund unlesbar (Bedarf aus m11-billboard-licht-zielbild K2).
+
+Ergebnis:
+- K1 (#20487): Befund + Vorher-Messung. Schattenband abs 7,5–9,5/255, rel 42–54 %; Wolf + Spinne GAR KEIN Schattenband (billboards.ts, fremde Datei — Request gestellt). Commit 4a8d137f.
+- K2 (#20488): Zentral-Alpha 0,55→0,9, Mid 0,3→0,5 (t=0,6); shadowAlphaCurve als reine Funktion extrahiert. Nachher rel 56,5–71,7 % (Ziel ≥ 30 % überall erreicht), abs 10–12,6 (golem ≥ 12; ghoul/mudling durch Boden-Luma ≤ 17,7 und Alpha ≤ 1 begrenzt). Commit 716d6cb8.
+- K3 (#20489): tests/render3d-sprites-shadow.test.ts pinnt Kurve (Zentrum 0,9, Mid 0,5, monoton, Rand 0); 6/6 grün. Commit e6150bfa.
+- K4 (#20490): Probe scripts/m11-sprites-shadow-probe.mjs, Vorher/Nachher-Shots. Erster Beleg fehlerhaft (Crop auf Wolf ohne Schattenband) → art-director FAIL 2/5 → korrigiert auf Ghoul-Crop (Diff max 15/255, 192 px > 12) → art-director PASS 4/5. Commit 45b71fcd.
+
+Kontrolleure: test-auditor PASS, reviewer PASS, art-director PASS 4/5, commit-gate PASS. Full-Suite 359 Dateien / 3820 Tests grün, build rc=0, tsc rc=0.
+
+Fremd-scoped Reste (Requests in ~/games/.dispatch/requests.md): billboards.ts Schattenband fehlt für Wolf/Spinne; doppeltes uBlocks in BILLBOARD_FRAG (Shader-Fehler auf main, Probe dedupliziert zur Laufzeit); Moor-Boden-Luma bei Mondlicht so niedrig, dass abs Δ ≥ 12/255 dort mit Abdunkeln allein unerreichbar bleibt.
+
+Belege: ~/games/.evidence/m11-render3d-sprites-shadow-fix/ (before/after JSON+PNG), Abnahme-Shots in git shots/abnahme/m11-sprites-shadow-*. Lane-Doku: docs/lanes/m11-render3d-sprites-shadow-fix.md.
