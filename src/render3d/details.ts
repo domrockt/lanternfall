@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { CELL_WATER, CELL_WALKABLE, CHUNK_SIZE } from "../worldgen/terrain";
 import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/world/detail-set";
-import { makeSpriteAtlas, SPRITE_REED } from "../worldgen/preview/textures";
+import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_REED } from "../worldgen/preview/textures";
 import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
 
 /** Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). */
@@ -100,7 +100,7 @@ void main() {
     p = base + uCamRight * (cx * w + sway) + vec3(0.0, uv.y * h, 0.0);
   }
   vWorld = p;
-  vUv = vec2((iMeta.y + cx + 0.5) / 5.0, 1.0 - uv.y);
+  vUv = vec2((iMeta.y + cx + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
