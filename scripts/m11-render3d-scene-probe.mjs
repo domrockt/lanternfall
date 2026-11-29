@@ -150,8 +150,8 @@ async function waitReady() {
 
 let browser = null;
 try {
+  mkdirSync(OUT, { recursive: true }); // FRÜH: JSON-Write im finally-Pfad darf nicht scheitern (Reviewer-Befund 5)
   await waitReady();
-  mkdirSync(OUT, { recursive: true });
   const pw = await loadPlaywright();
   browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
   const context = await browser.newContext({ viewport: { width: VW, height: VH } });
@@ -240,7 +240,7 @@ try {
     result.metrics[name] = await page.evaluate(`(${METRIC_FN})(${JSON.stringify(dataUrl)})`);
   }
 
-  const abnahmePaths = LABEL === "after" && SHOTS ? [SHOTS] : [];
+  const abnahmePaths = LABEL === "after" && SHOTS ? [SHOTS] : []; // Abnahme-Shots nur bei --label after UND --shots
 
   // (0) gameAnchor — Game-Kamera am Sim-Spieler (identischer Rendepfad/Framing
   //     zu den Alt-Shots „after-game*"), Vergleichsbasis; geht als

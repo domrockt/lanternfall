@@ -15,7 +15,7 @@
  *       Datei-Existenz ist der Pin dafür, dass loadBossTextures im Spiel-Entry
  *       liefern kann (Fetch-Pfad = Austausch-SSOT, keine Rezept-Claims).
  */
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync, existsSync } from "node:fs";
@@ -34,6 +34,10 @@ beforeAll(() => {
   vi.stubGlobal("document", {
     createElement: (tag: string) => (tag === "canvas" ? fakeCanvas() : {}),
   });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals(); // Reviewer-Befund 7: Stub-Sauberkeit über den Worker hinaus
 });
 
 describe("Nacht-Lichter an (K2: Moor-Nacht, keine Tag-Szene)", () => {

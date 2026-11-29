@@ -161,9 +161,19 @@ Grab/Mooskissen/Mooskiesel als GLB, Wasser-/Ufer-Stimmung.
   (three-Fog 12–44 m) vs. Terrain (dist/200) — lights.ts bei pending-merge player-light;
   diesmal nicht geändert, als offener Punkt gemeldet.
 
-**art-director Runde 2:** (Urteil folgt)
+**art-director Runde 2: PASS (qualifiziert)** — gameentry 2 → **3,5**, nah 2 → **3**,
+uebersicht 3, ufer 3 → **3,5**. Urteil: „Muss 1 (Lane-eigen) = erledigt und belegt. Muss
+2/3/4/5 sauber auf die vier pending Merges delegiert. Kein Doppelbau." Zuordnung der
+Rest-Mängel: Gegner-Lesbarkeit → m11-render3d-bone-minsize + atlas-humanoid-classes;
+Spieler im Nah-Shot → m11-render3d-hero-billboard; Laterne am Spieler/Nah-Fog/weiße
+Baum-Silhouetten/Torbogen-Auswaschung → m11-render3d-player-light (lights.ts, Fog 12–44 m
+auf Props vs. Terrain dist/200). NIGHT_EXPOSURE-SSOT korrekt respektiert.
+**Folgeabnahme-Pflicht:** finale Szenen-Abnahme (Noten ≥ 4 je Shot) wiederholen, sobald
+hero-billboard + player-light + bone-minsize + atlas-humanoid-classes gemerged sind.
+Übergabe-Idee (nicht Muss, mit player-light abstimmen — Doppelbau-Gefahr): per-Billboard-
+Fog-Dämpfung in billboards.ts (Prop-/Gegner-Atlanten weniger Fog als Terrain).
 
-
+## K6 — Boss-Billboards im Spiel-Entry (main.ts)
 
 Verkabelung wie vom bosses.ts-Header versprochen: `loadBossTextures("/v2/bosses")` +
 `BossBillboardLayer` beim Boot (nur bei gebundener Sim — Mock-Fallback hat keinen
@@ -173,3 +183,47 @@ Laterne, tick)`. Probe-Beleg (scene-after.json bossHook): **loaded alle 6
 gespawnt (Slots 0/1/3) → alive 3, visible 3** — im uebersicht-Shot sichtbar (warm glühender
 Boss nahe dem Spieler-Zentrum). Keine Rezept-Claims: Austausch nur über public/v2/bosses/.
 
+
+## Bilanz / Belege / offene Punkte
+
+**Kontrolleure (K5, alle Urteile in den Karten-Notizen):**
+- perf-check: **PASS** — Renderer-String iGPU RPL-S gültig; Draw-Calls 22–26/120, Tris
+  185 329–185 347/250 000 (§10); K6-Worst-Case +6 Calls = 28 ≤ 120; keine Frame-Allokationen;
+  Boss-Beleg mit Calls im Frustum (uebersicht-Shot `calls 26 tris 185347`).
+- art-director: Runde 1 FAIL (2/2/3/3) → Korrekturrunde → **Runde 2 PASS (qualifiziert)**:
+  gameentry 3,5 / nah 3 / uebersicht 3 / ufer 3,5. Lane-eigene Mängel erledigt und belegt;
+  Rest auf pending Merges delegiert (bone-minsize, atlas-humanoid-classes, hero-billboard,
+  player-light). **Folgeabnahme nach deren Merge = Pflicht** (Noten ≥ 4 je Shot).
+- reviewer: **PASS** — Befunde umgesetzt (bossLoad-.catch gegen Crash bei defektem Atlas,
+  Probe-mkdirSync in den Fehlerpfad, unstubAllGlobals, Kommentar präzisiert). Dispose-Lücke
+  bossLayer = bewusste Proto-Entscheidung (wie props/billboards/details, Renderer-Lifetime =
+  Page-Lifetime). Pre-existing, nicht lane-verursacht: fx-layer-Heap-Flake
+  (tests/render3d-fx-layer.test.ts:298, isoliert grün, Datei zuletzt cb4c078 auf main).
+- commit-gate: **PASS** — Scope je Karte, worldfield.ts-Anfrage belegt, tsc rc=0, Guard-Test
+  6/6, Board in keinem Lane-Commit, Secret-Scan leer. Anmerkung: künftig Doku-Commits einer
+  einzelnen Karte zuordnen.
+
+**Belege:** `~/games/.evidence/m11-render3d-scene-abnahme/` (scene-before.json,
+scene-after.json — iGPU „Mesa Intel(R) Graphics (RPL-S)“, lumaMean/Michelson/Near-White je
+Shot, Atlas-/Props-/Boss-/Szenen-Status). Abnahme-Shots in git:
+`shots/abnahme/m11-render3d-scene-abnahme-after-{gameentry,nah,uebersicht,ufer}.png`
+(1280×720 nativ, Overlay lf3d-status, Game-Entry `?res=host&sim=bind`).
+
+**Korridor-Tabelle (final, nach Korrektur):**
+
+| Shot | lumaMean (Alt / Vorher → nach) | Michelson | Tor |
+|---|---|---|---|
+| gameentry (Pflicht Game-Entry) | 111,7 (Alt-FAIL) / 80,07 → **63,65** | 0,5987 | ≤ 110 ✓ ≥ 0,2198 ✓ |
+| uebersicht | 45,08 → 45,11 | 0,4912 | nicht heller ✓ |
+| nah | 76,04 → 64,86 | 0,4989 | — |
+| ufer | 34,67 → 34,50 | 0,7391 | nicht heller ✓ |
+
+**Offene Punkte / Folgeabnahmen (kein Doppelbau, alle gemeldet):**
+1. Nach Merge von hero-billboard + player-light + bone-minsize + atlas-humanoid-classes:
+   Szenen-Abnahme wiederholen (art-director ≥ 4 je Shot) — neue Karte im Board backlog.
+2. Fog-Reichweiten-Inkonsistenz (Props three-Fog 12–44 m vs. Terrain dist/200) — lights.ts
+   bei player-light; Idee per-Billboard-Fog-Dämpfung nur nach Abstimmung (Doppelbau-Gefahr).
+3. NIGHT_EXPOSURE-SSOT 0,85 unverändert; verbleibender Grün-Rest = Gras-Albedo (uT3) im
+   Splat + fehlender Nah-Fog im Terrain-Shader — Bedarf nur mit Begründung melden.
+4. `syncMirror`-`entries.find` je Slot/Frame (bosses.ts, fremde Lane) — index-map-Idee an
+   m11-bosses-v2-integrate übergeben (perf-check-Hinweis).

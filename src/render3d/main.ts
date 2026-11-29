@@ -199,10 +199,17 @@ export function createRenderer(options: RendererOptions = {}): void {
   // aus public/v2/bosses/<id>/ (Austausch NUR dort — keine Rezept-Claims).
   let bossLayer: BossBillboardLayer | null = null;
   const bossLoad = bindSource
-    ? loadBossTextures("/v2/bosses").then(({ sets }) => {
-        bossLayer = new BossBillboardLayer(sets, scene);
-        return { loaded: sets.map((s) => s.manifest.id), failed: [] as string[] };
-      })
+    ? loadBossTextures("/v2/bosses")
+        .then(({ sets }) => {
+          bossLayer = new BossBillboardLayer(sets, scene);
+          return { loaded: sets.map((s) => s.manifest.id), failed: [] as string[] };
+        })
+        .catch((e) => {
+          // Defekter Atlas darf den Spiel-Entry nicht crashen (Muster Mock-Fallback).
+          console.warn("[main] Boss-Layer nicht geladen:", e);
+          bossLayer = null;
+          return { loaded: [], failed: ["bossLayer"] };
+        })
     : null;
   const fxProducer = bindSource?.simView
     ? new SimEventsBridge(bindSource.simView.enemies, fxRing)
