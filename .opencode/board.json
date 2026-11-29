@@ -35240,25 +35240,41 @@
       "id": 21373,
       "title": "m11-render3d-evo-shape-form K3: tests/render3d-evo-shape.test.ts",
       "description": "6/6 Evo liefern unterscheidbare Shape-Kennzahlen (paarmalige Distanz > Schwelle via TS-Maskenmodell), Form folgt dem Rezept (shape->Form-Mapping), kein Off-Palette (Farben/Intensitaet/TTL unverändert gepinnt). AE: neue Testdatei gruen, npm test gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T15:32:42Z",
           "by": "build",
           "text": "todo → doing: K3: tests/render3d-evo-shape.test.ts — 6/6 paarweise > 0.20 via quadGlowMask, Rezept-Mapping, Off-Palette-Pins."
+        },
+        {
+          "at": "2026-11-29T15:34:41Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit c8a540d8): 11 Tests gruen — 6/6 paarweise > 0.20, Distanz zur Radial-Referenz > 0.20 (cloudIce dafuer asymmetrisch geschaerft), Rezept-Mapping + Off-Palette/Balance-Pins. 66 gepinnte FX-Tests gruen, tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T15:35:48Z",
+          "by": "build",
+          "text": "[Supervisor] bestätigt: Die Schleife ist bereits beendet — K3 war nach EINEM sauberen Umbau grün und ist committed (c8a540d8). Faktismus: fx.ts wurde nicht 10x getuned; die Masken sind feste Typen (ring/beam/splitter/cloudIce/wisp), deterministisch aus dem Rezept (shape + palette[0]%7) abgeleitet — keine Stellschauben. Genau EIN Masken-Edit (cloudIce-Asymmetrie, begründet in K3-Commit), danach 11/11 Tests gruen inkl. 6/6 paarweise > 0.20 und Distanz zur Radial-Referenz > 0.20. Kein weiteres Nachschärfen."
         }
       ],
       "created": "2026-11-29T15:26:41Z",
-      "updated": "2026-11-29T15:32:42Z"
+      "updated": "2026-11-29T15:35:48Z"
     },
     {
       "id": 21374,
       "title": "m11-render3d-evo-shape-form K4: Nachher-Probe + Abnahme-Shots + Doku + .lane-done",
       "description": "Probe-JSON nachher (6/6 paarweise unterscheidbar > Schwelle), 6 Shots shots/abnahme/m11-evo-shape-*.png, art-director-Sichtpruefung >= 4/5, docs/lanes/m11-render3d-evo-shape-form.md, .lane-done. AE: Gates PASS, art-director Note >= 4/5.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T15:34:41Z",
+          "by": "build",
+          "text": "todo → doing: K4: Nachher-Probe + 6 Abnahme-Shots + art-director + Lane-Doku + .lane-done."
+        }
+      ],
       "created": "2026-11-29T15:26:41Z",
-      "updated": "2026-11-29T15:26:41Z"
+      "updated": "2026-11-29T15:34:41Z"
     }
   ]
 }

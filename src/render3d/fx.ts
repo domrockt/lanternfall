@@ -318,6 +318,14 @@ float maskSmoothstep(float e0, float e1, float x) {
   float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
   return t * t * (3.0 - 2.0 * t);
 }
+float maskLobe(vec2 p, vec2 c, float br, float amp) {
+  float bd = distance(p, c);
+  float solid = 1.0 - maskSmoothstep(0.70 * br, br, bd);        // Lappen-Silhouette
+  float coreB = 1.0 - maskSmoothstep(0.0, 0.45 * br, bd);       // helle Kernzone
+  float rim = maskSmoothstep(0.62 * br, 0.78 * br, bd)
+    * (1.0 - maskSmoothstep(0.80 * br, 0.95 * br, bd));         // dunklerer Rand
+  return max(0.0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
+}
 `;
 
 /**
@@ -358,38 +366,51 @@ float glowMask(vec2 p, float form, float variant) {
     return band * 1.15 + inner * 0.30;
   }
   if (form < 2.5) {
-    // Vertikaler Zickzack-Blitz: wobbelnder Kern über die volle Höhe.
-    float wob = 0.10 * sin(p.y * 4.5 + variant * 0.9);
-    float xoff = abs(p.x + wob);
+    // Vertikaler Blitz: Zickzack aus GERADEN Segmenten (Dreieckswelle, ~3
+    // harte Knickpunkte, ~45 Grad Richtungswechsel) — KEIN geglätteter Bogen
+    // (art-director K4 Runde 1: S-Kurve las nicht als Blitz).
+    float t = p.y * 1.6 + variant * 0.37;
+    float tri = abs(mod(t, 2.0) - 1.0) * 2.0 - 1.0; // -1..1, stueckweise linear
+    float xoff = abs(p.x - 0.30 * tri);
     float yfade = 1.0 - maskSmoothstep(0.55, 0.95, abs(p.y));
-    float core = (1.0 - maskSmoothstep(0.08, 0.26, xoff)) * yfade;
+    float core = (1.0 - maskSmoothstep(0.03, 0.15, xoff)) * yfade;
     float glow = max(0.0, 1.0 - d); glow *= glow;
-    return core * 1.05 + glow * 0.35;
+    return core * 1.05 + glow * 0.25;
   }
   if (form < 3.5) {
-    // Splitter-Speichen (2D: längliche Diamanten entlang der Radialachse).
+    // Splitter-Familien aus der Variante (deterministisch, wie die 2D-
+    // Signatur palette[0]%7 nutzt): kleine Variante = Dornen-Kranz (schmal,
+    // lang, gebogen, Spitzen-Ausbuchtung — thorn_storm, variant 2), grosse =
+    // Keil-Splitter (kompakt, gerade — phoenix, variant 6).
     float shards = 4.0 + mod(variant, 3.0);
     float rot = variant * 0.37;
     float stepA = 6.2831853 / shards;
     float am = mod(mod(ang - rot, 6.2831853), stepA);
-    float da = min(am, stepA - am);            // Winkelabstand zur Speiche
-    float len = 1.0 - maskSmoothstep(0.55, 0.95, d);
-    float spoke = max(0.0, 1.0 - da * (2.2 + d * 5.0)) * len * maskSmoothstep(0.04, 0.16, d);
+    float sd = am - stepA * 0.5;                  // signiert
+    float fam = variant / 6.0;                    // 0 = Dorn, 1 = Keil
+    float bend = 0.34 * (1.0 - fam);              // gebogene Doernen
+    float daC = abs(sd - bend * d);
+    float e0 = mix(0.75, 0.45, fam);              // Doernen laufen weiter aus
+    float e1 = mix(1.00, 0.85, fam);
+    float len = 1.0 - maskSmoothstep(e0, e1, d);
+    float w = mix(0.62, 1.35, fam);               // Doernen schmal, Keile breit
+    float tip = maskSmoothstep(0.55, 0.75, d) * (1.0 - maskSmoothstep(0.78, 0.95, d)) * (1.0 - fam);
+    float k = (2.6 + d * 5.5) / w - tip * 1.4;
+    float spoke = max(0.0, 1.0 - daC * k) * len * maskSmoothstep(0.04, 0.16, d);
     float core = max(0.0, 1.0 - d); core *= core;
-    return spoke * 0.95 + core * 0.45;
+    return spoke + core * 0.22;                   // Keil-X dominant (K4 Runde 1)
   }
   if (form < 4.5) {
-    // Asymmetrische Eiswolke: Cluster aus 5 ungleichen Blobs (2D-Signatur,
-    // gen-fx.ts — der kleine Kern-Blob dominiert bewusst NICHT, sonst liest
-    // die Wolke wieder radial; Vorher-Befund K1).
+    // Asymmetrische Eiswolke: Lappen mit Kern-/Rand-STRUKTUR (helle Kernzone,
+    // dunklerer Rand = Eis-Stufen, art-director K4 Runde 1) — nicht diffus.
     float m = 0.0;
-    m += 1.0 - maskSmoothstep(0.100, 0.400, distance(p, vec2(-0.38, -0.22)));
-    m += 1.0 - maskSmoothstep(0.090, 0.360, distance(p, vec2(0.32, -0.30)));
-    m += 1.0 - maskSmoothstep(0.100, 0.400, distance(p, vec2(0.44, 0.24)));
-    m += 1.0 - maskSmoothstep(0.085, 0.340, distance(p, vec2(-0.20, 0.38)));
-    m += 1.0 - maskSmoothstep(0.075, 0.300, distance(p, vec2(0.02, 0.02)));
+    m += maskLobe(p, vec2(-0.38, -0.22), 0.40, 1.00);
+    m += maskLobe(p, vec2(0.32, -0.30), 0.36, 0.85);
+    m += maskLobe(p, vec2(0.44, 0.24), 0.40, 1.25); // akzentuierter Lappen
+    m += maskLobe(p, vec2(-0.20, 0.38), 0.34, 0.80);
+    m += maskLobe(p, vec2(0.02, 0.02), 0.30, 0.90);
     float glow = max(0.0, 1.0 - d); glow *= glow;
-    return min(1.15, m * 0.42 + glow * 0.12);
+    return min(1.15, m * 0.55 + glow * 0.10);
   }
   // Aufsteigender Geist-Wisp: schmaler Kern (Sway), Schweif nach unten.
   float wob = 0.08 * sin(p.y * 5.0 + variant * 1.1);
@@ -471,38 +492,59 @@ export function quadGlowMask(u: number, v: number, form: number, variant: number
     return band * 1.15 + inner * 0.3;
   }
   if (form < 2.5) {
-    const wob = 0.1 * Math.sin(v * 4.5 + variant * 0.9);
-    const xoff = Math.abs(u + wob);
+    // Blitz-Zickzack: Dreieckswelle (gerade Segmente, harte Knickpunkte) —
+    // KEIN geglätteter Bogen (art-director K4 Runde 1: S-Kurve las nicht als
+    // Blitz). Spiegel der GLSL-Formel.
+    const t = v * 1.6 + variant * 0.37;
+    const tri = Math.abs((((t % 2) + 2) % 2) - 1) * 2 - 1;
+    const xoff = Math.abs(u - 0.3 * tri);
     const yfade = 1 - maskSstep(0.55, 0.95, Math.abs(v));
-    const core = (1 - maskSstep(0.08, 0.26, xoff)) * yfade;
+    const core = (1 - maskSstep(0.03, 0.15, xoff)) * yfade;
     const glow = Math.max(0, 1 - d) ** 2;
-    return core * 1.05 + glow * 0.35;
+    return core * 1.05 + glow * 0.25;
   }
   if (form < 3.5) {
+    // Splitter-Familien aus der Variante (deterministisch): kleine Variante =
+    // Dornen-Kranz (schmal, lang, gebogen, Spitzen — thorn_storm, variant 2),
+    // grosse = Keil-Splitter (kompakt, gerade — phoenix, variant 6).
     const shards = 4 + (variant % 3);
     const rot = variant * 0.37;
     const stepA = (Math.PI * 2) / shards;
     let am = (ang - rot) % (Math.PI * 2);
     if (am < 0) am += Math.PI * 2;
     am %= stepA;
-    const da = Math.min(am, stepA - am);
-    const len = 1 - maskSstep(0.55, 0.95, d);
-    const spoke = Math.max(0, 1 - da * (2.2 + d * 5)) * len * maskSstep(0.04, 0.16, d);
+    const sd = am - stepA * 0.5;
+    const fam = variant / 6;
+    const bend = 0.34 * (1 - fam);
+    const daC = Math.abs(sd - bend * d);
+    const e0 = 0.75 - 0.3 * fam;
+    const e1 = 1.0 - 0.15 * fam;
+    const len = 1 - maskSstep(e0, e1, d);
+    const w = 0.62 + 0.73 * fam;
+    const tip = maskSstep(0.55, 0.75, d) * (1 - maskSstep(0.78, 0.95, d)) * (1 - fam);
+    const k = (2.6 + d * 5.5) / w - tip * 1.4;
+    const spoke = Math.max(0, 1 - daC * k) * len * maskSstep(0.04, 0.16, d);
     const core = Math.max(0, 1 - d) ** 2;
-    return spoke * 0.95 + core * 0.45;
+    return spoke + core * 0.22; // Keil-X dominant (K4 Runde 1)
   }
   if (form < 4.5) {
-    // Asymmetrische Eiswolke: Cluster aus 5 ungleichen Blobs (2D-Signatur,
-    // gen-fx.ts — der kleine Kern-Blob dominiert bewusst NICHT, sonst liest
-    // die Wolke wieder radial; Vorher-Befund K1).
-    const blobs: ReadonlyArray<readonly [number, number, number]> = [
-      [-0.38, -0.22, 0.4], [0.32, -0.3, 0.36], [0.44, 0.24, 0.4],
-      [-0.2, 0.38, 0.34], [0.02, 0.02, 0.3],
-    ];
-    let m = 0;
-    for (const [bx, by, br] of blobs) m += 1 - maskSstep(br * 0.25, br, Math.hypot(u - bx, v - by));
+    // Asymmetrische Eiswolke mit Lappen-STRUKTUR (helle Kernzone, dunklerer
+    // Rand — art-director K4 Runde 1: nicht diffus). Spiegel von maskLobe.
+    const lobe = (cx: number, cy: number, br: number, amp: number): number => {
+      const bd = Math.hypot(u - cx, v - cy);
+      const solid = 1 - maskSstep(0.7 * br, br, bd);
+      const coreB = 1 - maskSstep(0, 0.45 * br, bd);
+      const rim = maskSstep(0.62 * br, 0.78 * br, bd) * (1 - maskSstep(0.8 * br, 0.95 * br, bd));
+      return Math.max(0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
+    };
+    const m =
+      lobe(-0.38, -0.22, 0.4, 1.0) +
+      lobe(0.32, -0.3, 0.36, 0.85) +
+      lobe(0.44, 0.24, 0.4, 1.25) + // akzentuierter Lappen
+      lobe(-0.2, 0.38, 0.34, 0.8) +
+      lobe(0.02, 0.02, 0.3, 0.9);
     const glow = Math.max(0, 1 - d) ** 2;
-    return Math.min(1.15, m * 0.42 + glow * 0.12);
+    return Math.min(1.15, m * 0.55 + glow * 0.1);
   }
   const wob = 0.08 * Math.sin(v * 5 + variant * 1.1);
   const core = (1 - maskSstep(0.06, 0.28, Math.abs(u + wob * v)))
