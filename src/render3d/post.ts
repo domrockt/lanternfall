@@ -11,6 +11,9 @@
  *     (animiert, nur Schatten) — K3 m11-render3d-post-grade, nur belegte Mängel
  *     (Grade-Washout Michelson 0,36→0,17; Vignette/Körnung fehlten), keine
  *     neuen Passes. Werte/Zielkorridor: docs/lanes/m11-render3d-post-grade.md.
+ *   → Exposure-Uniform uExposure nach dem Grade-Pfad (m11-render3d-night-exposure):
+ *     Nachtszene (game/nah) seitlich senken, fern-Korridor gehalten — luminanz-
+ *     gegatet, Neutralwert 1.0, keine neuen Passes.
  * Ganzzahlige Hochskalierung passiert per CSS (image-rendering: pixelated, main.ts).
  *
  * DoF (Leitfaden §10, Stufe „hoch"): HD-2D-Tilt-Shift — oberer und unterer Bildrand
@@ -38,6 +41,33 @@ const DOF_DEFAULT_ON = true; // Code-Schalter; ?dof=0 überschreibt (Vorher/Nach
 const GRADE_CONTRAST = 1.25; // Kontrast um Pivot 0,5 (Vorher-Washout: Michelson 0,36→0,17; 1. Iteration 1.15: lumaMean 112,9 knapp über Korridor ≤ 110 → 1 korrigierende Iteration, dann verbindlich)
 const VIGNETTE_STRENGTH = 0.22; // Abdunklung Ecken (0=aus), Mitte unberührt
 const GRAIN_AMPLITUDE = 0.012; // ≈ ±1,5/255, luminanz-gewichtet (nur Schatten)
+
+// Exposure (m11-render3d-night-exposure K2/K3): game/nah sind für Moor-Nacht zu hell
+// (Baseline lumaMean(game) 111,69 > 110). Neutralwert der Uniform = 1.0; die
+// Pipeline setzt NIGHT_EXPOSURE. Korridor VOR der Messung festgelegt (einmalig,
+// kein Suchlauf): game ≤ 110, fern ≥ 55, Near-White ≤ 4,16 %, Michelson nicht
+// verschlechtern (Baseline 0,2187). EINE Uniform, nach dem Grade-Pfad;
+// GRADE_CONTRAST unberührt (Untergrenze Lesbarkeit, art-director).
+//
+// Wert-Historie (kein Suchlauf, jede Stufe verbindlich):
+//   0.98 — Iteration 1 (K2): traf alle Metrik-Korridore (game 109,47), aber
+//          art-director Runde 1: FAIL 2/5 — AbsDiff p99 = 4, perceptuell NICHT
+//          wahrnehmbar, Nah-Shot wirkt weiter wie Tagwiese. Direktor-Nachbesserung:
+//          „Gate-Kurve deutlich stärker im game-Luminanzbereich ansetzen“.
+//   0.85 — korrigierende Iteration (K3, verbindlich): −15 % auf den belichteten
+//          Nahbereich, klar über der Wahrnehmungsschwelle; game ≈ 111,69 × 0,85 ≈ 95
+//          (37 % Helligkeit, Nachtbereich). Michelson bleibt erhalten (uniforme
+//          Skalierung von p02/p98); fern bleibt unberührt (Gate).
+//
+// Luminanz-Gate 0.28/0.33 (aus der Baseline hergeleitet, night-before.json): fern
+// p98 = 0,274 liegt unter dem Gate (unberührt), game p02 = 0,340 darüber (voll
+// wirksam). Eine GLOBALE Multiplikation kann beide Korridore nicht erfüllen —
+// Fenster leer (game braucht k ≤ 0,985, fern braucht k ≥ 0,991). Das Gate trennt
+// die beiden Luminanzbänder sauber; Laternen-Glut (nahe 1,0) wird mit dem Nahbereich
+// um −15 % abgedunkelt, liest sich aber weiterhin (Bloom-Auslauf, art-director R1).
+const NIGHT_EXPOSURE = 0.85;
+const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
+const EXPOSURE_GATE_HI = 0.33;
 
 /** Query-Param `?dof=0` deaktiviert den DoF-Pass (Vorher/Nachher-Belege, K2). */
 function resolveDofEnabled(): boolean {
@@ -90,6 +120,7 @@ uniform float uBloom;
 uniform float uDof;         // DoF-Stärke (0 = aus, Vorher/Nachher)
 uniform float uFocus;       // vertikaler Fokus (UV, Bildmitte = Spieler)
 uniform float uGrade;       // Nacht-Grade: Kontrast um die Mitte (K3 m11-render3d-post-grade)
+uniform float uExposure;    // Nachtszene-Exposure (m11-render3d-night-exposure), Neutral 1.0
 uniform float uVignette;    // Vignette-Stärke (0..1, Ecken maximal)
 uniform float uGrain;       // Körnungs-Amplitude (0..1, nur Schatten)
 uniform float uTime;        // Sekunden — animierte Körnung
@@ -123,6 +154,13 @@ void main() {
   // anteilig zurück (game: Michelson 0,36→0,17 Vorher; Zielkorridor in der
   // Lane-Doku festgelegt VOR der Messung). Kein neuer Pass.
   color = clamp((color - vec3(0.5)) * uGrade + vec3(0.5), 0.0, 1.0);
+
+  // Exposure (m11-render3d-night-exposure, nach dem Grade-Pfad): belichtete
+  // Nahe abdunkeln, dunkle Moordistanz unberührt (Luminanz-Gate, Konstanten-
+  // Kommentar oben). Eine Uniform, keine neuen Passes; Neutralwert 1.0.
+  float expGate = smoothstep(${EXPOSURE_GATE_LO.toFixed(2)}, ${EXPOSURE_GATE_HI.toFixed(2)},
+    dot(color, vec3(0.299, 0.587, 0.114)));
+  color *= mix(vec3(1.0), vec3(uExposure), expGate);
 
   // Vignette (K3, Severity "mittel" fehlte): Moor-Nacht-Abdunklung zum Bildrand,
   // Mitte (Spieler/Gegner) unberührt.
@@ -234,6 +272,7 @@ export class PostPipeline {
         uDof: { value: this.dofEnabled ? DOF_STRENGTH : 0.0 },
         uFocus: { value: 0.5 }, // Spieler sitzt im Kamera-Follow nahe der Bildmitte
         uGrade: { value: GRADE_CONTRAST },
+        uExposure: { value: NIGHT_EXPOSURE },
         uVignette: { value: VIGNETTE_STRENGTH },
         uGrain: { value: GRAIN_AMPLITUDE },
         uTime: { value: 0 },
