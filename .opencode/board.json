@@ -27154,10 +27154,16 @@
       "id": 17763,
       "title": "m11-coven-single-recipes K1: 3 Einzel-Rezepte (A1-Stil, px 96, Biped)",
       "description": "Lane m11-coven-single-recipes, Karte K1 (Owner: asset-smith/Lead). assets/recipes/bosses/coven_priesterin.json (gross, dominant) + coven_akolyth1.json + coven_akolyth2.json (klein, Varianten Roben-Falten/Hut-Neigung, keine Zwillinge). Muss-Merkmale K1-Tabelle Boss-Lane: 3 rote Robengestalten (je 1 Subjekt), spitze Hueten, schwebende Feuer-Orbs — Orbs NICHT im Rezept (separate-objects-Versagensmuster, B2); gewaehlter Weg dokumentiert (Emissive-Orbs am Billboard/Atlas-Bake). Explizite Farbwoerter, 'three distinct shading tones, no speckles', kein 'witch', Gesicht unbeschattet, hellgrauer Hintergrund. Akzeptanz: 3 Rezept-JSONs committed, kein separate-object-Wording, Stil = A1-Lehren.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:31:27Z",
+          "by": "build",
+          "text": "todo → done: lane #17118, Merge 7c2e1368 (rebased auf main; K1 war in der Lane done, Commit 2e84bb2e)"
+        }
+      ],
       "created": "2026-11-29T05:30:34Z",
-      "updated": "2026-11-29T05:30:34Z"
+      "updated": "2026-11-29T05:31:27Z"
     },
     {
       "id": 17764,
