@@ -24,16 +24,19 @@ iGPU-Renderer-String im JSON, Mediane über 90 Frames, Standbild-Szenen determin
 falsche Instrument — der 3D-Boden wird über die Probe belegt. Keine flock-Sperre: die Probe ist
 eine Standbild-Messung ohne Sim-Last (Regel: flock nur für FPS-/Echtzeit-Langläufe).
 
-## Architektur-Befund (warum der Boden einfarbig ist)
+## Architektur-Befund (KORREKTUR nach K3, belegt)
 
-- `src/render3d/terrain.ts::makeGroundTexture` (fremd-claimed, stale): NEUTRALE Rauschtextur
-  128 px / 4 m = **32 Texel/m** (Leitfaden §6.1: 128 T/m Ziel, 64 T/m Minimum) — nur Helligkeits-
-  rausch, keine Struktur (Risse/Pfützen/Makro).
-- `assets/world/detail-set.ts` + `src/worldgen/preview/textures.ts` (mein Bereich): Detail-Sprites
-  über `placeDetails` — **datengesteuert**, neue Rezepte/Sprites rendern automatisch
-  (details.ts konsumiert MOOR_DETAILS + makeSpriteAtlas generisch).
-- Atlas-Zellen sind 32 px (`SPRITE_CELL`) → große flache Decals wären < 64 T/m → K3 hebt die
-  Atlas-Auflösung.
+- **Der echte Spiel-Boden ist `src/render3d/worldfield.ts`** (prozeduraler
+  Splat-Shader: moss/grass/roots, Matschpfad, Gloss — main.ts Z. 376
+  `new WorldField`), **nicht** `TerrainRing`/`terrain.ts` (CanvasTexture-Pfad
+  im Live-Scene ungenutzt). K1-Fehlannahhe früh erkannt (Highpass-Messung:
+  Textur-Kontraständerung in terrain.ts hatte 0 Effect im Frame).
+- `src/render3d/terrain.ts::makeGroundTexture` (war claim-belegt, Claim
+  zwischenzeitlich vom Disponenten geräumt): NEUTRALE Rauschtextur
+  128 px / 4 m = 32 Texel/m — auf 128 T/m umgestellt via `groundtex.ts`.
+- `assets/world/detail-set.ts` + `src/worldgen/preview/textures.ts` (mein
+  Bereich): Detail-Sprites über `placeDetails` — datengesteuert, neue
+  Rezepte/Sprites rendern automatisch (details.ts konsumiert generisch).
 
 ## Karten-Log
 
@@ -41,12 +44,43 @@ eine Standbild-Messung ohne Sim-Last (Regel: flock nur für FPS-/Echtzeit-Langl�
 Probe gebaut (2 Edit-Iterationen: Frame-Render nachgeschärft, benign-Console-Filter), Vorher-Lauf
 grün (pass=true, 0 JS-Fehler), Belege siehe oben. Baseline VOR erstem Boden-Code-Change.
 
-## Offene Punkte / Fremd-Dateien
+### #22094 K2 Boden-Decals — ERLEDIGT (Commit d3a264f7 + Maler-Fix)
+7 neue flache Sprites + Rezepte (detail_crack/puddle/tritte/rinne/moss_isle/moss_fleck/root),
+Flatness-Gate `footprintSlopeM` (nur Groß-Decals), Atlas SPRITE_COUNT 15. Sichtprüfung R1→R2:
+Moos gedämpft/integriert (Löcher, dunkler Rand), Pfütze schlammig statt blau-schwarz. Fremd-Test-
+Pins minimal angepasst (tests/render3d-ambient-life.test.ts Atlas-Breite, tests/render3d-ground-detail.test.ts
+MIN_PER_TYPE-Default — beide claim-frei, Präzedenz boss-atlas-rerender).
 
-- `src/render3d/terrain.ts` (Basis-Bodentextur 32 T/m + UV-Skala) ist claim-belegt
-  (m11-render3d-kartenrand-kulisse; Branch ist laut `git merge-base --is-ancestor` bereits in
-  main gemergt = **stale Claim**, aber claimcheck-wirksam). K3-Wiring (Basis-Textur 128 T/m aus
-  `src/worldgen/groundtex.ts`) → requests.md-Eintrag; Wiring nur nach Claim-Freigabe.
-- `tests/render3d-ambient-life.test.ts` pinnt Atlas-Breite `SPRITE_CELL(32) × SPRITE_COUNT(8) = 256`
-  — K3 (Atlas-Auflösung/Erweiterung) erfordert Pin-Update; Datei ist claim-frei, Begründung hier +
-  requests.md (Präzedenz: boss-atlas-rerender hat fremde Test-Pins mit Begründung angepasst).
+### #22095 K3 Texeldichte 128 T/m — ERLEDIGT (dieser Commit)
+- Atlas-Zellen 32→128 px (`SPRITE_CELL`): 1-m-Decal = **128 T/m**, 2-m-Decal = 64 T/m (Minimum);
+  alle Legacy-Maler u-skaliert (identische Formen, höher aufgelöst); Atlas 1920×128.
+- **Basis-Textur 128 T/m**: neuer Generator `src/worldgen/groundtex.ts` (512 px/4 m, kachelbar,
+  Makro-Nass-/Trocken-Patches 2 Skalen, Torfriss-Netz, Feinkorn 2-px-Gruppen, spärlicher Mond-
+  Schimmer, neutral r=g=b) — Tests: Determinismus, Struktur, Wrap-Naht ≤ Kontrollniveau.
+- **Wiring `src/render3d/terrain.ts`**: makeGroundTexture → Import aus groundtex.ts (UV-Skala /4
+  unverändert, Biom-Tints/Toon unverändert). Nach Claim-Räumung durch den Disponenten selbst
+  umgesetzt (Vorher: requests.md + teamchat an argus, 19:08Z).
+- iGPU vor/nach (Probe, Mesa Intel RPL-S, gleicher Harness): **16,7 ms Median (59,9 fps) in
+  beiden Läufen** — 5332 → 6934 Detail-Instanzen, KEINE Frame-Zeit-Verschlechterung.
+- Highpass-Struktur-Sichtbarkeit (cam0, Luma-Std nach 8-px-Box-Tiefpass): Laternen-Pool-Zone
+  1,11 (vor) → 2,41 (nach); Rand 1,55 → 1,63 — Struktur im Lit-Zentrum mehr als verdoppelt.
+
+### #22096 K4 Abnahme — TEILWEISE (Rest offen, siehe unten)
+- Vorher/Nachher-Nah-Shots nativer Auflösung: erledigt (evidence + shots/abnahme/m11-boden-detail-{vor,nach}-cam0..3.png,
+  Zoom 2× nearest je ein Paar).
+- Suite grün: `npm run build` + `npm test` rc=0 (395 Testdateien, Log ~/tmp/m11-boden-detail-{build,test}.log).
+- iGPU vor/nach im Beleg: erledigt (16,7 ms / 16,7 ms, s. o.).
+- art-director ≥ 4 gegen ZIELBILD-Nahbereich: **angestoßen** (Subagent), Urteil in der Karten-Notiz.
+
+## Offene Punkte (NICHT von dieser Lane nachgebaut)
+
+1. **Lantern-Pool-Waschung (fremder Hebel `src/render3d/worldfield.ts`)**: die additive
+   Laternenfläche komprimiert Bodenstruktur im Zentrum (Highpass: Pool-Rand 2,0–4,5 vs.
+   Pool-Zentrum 1,1 vor der Lane). ZIELBILD zeigt im Lichtkreis volle Struktur — Hebel wäre,
+   den Bodenlicht-Pool multiplikativ statt additiv-flach wirken zu lassen oder seine Deckkraft
+   zu senken. worldfield.ts war zum Lane-Start stale-claimed; jetzt frei → Folge-Karte empfohlen.
+2. **Pfützen-Glanz**: aktuell 4–6 helle px im Decal; ein echter Spiegel-Glanz braucht either
+   den WorldField-Gloss-Pfad oder eine additive Glanz-Quelle (fremd).
+3. **art-director-Urteil** #22096: läuft; FAIL-Korrekturen als Folge-Karte.
+4. Probe-Skript frozen (2 Iterationen, Messregel); „einforge Flächen“-Entscheidung ist
+   visuell (art-director) — die Highpass-Messung ist nur Begleitmetrik.
