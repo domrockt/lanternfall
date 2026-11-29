@@ -1,0 +1,41 @@
+# Lane m11-render3d-fx-layer — abgeschlossen (2026-11-29)
+
+Plan v2 T1-Schnitt (m11-port-fx): Effekt-Licht-Ebene für den HD-2D-Renderer.
+Verbraucher-Seite des S2-Ereignisvertrags — `src/render3d/fx.ts` konsumiert
+den gemergten SimEventRing (src/sim/events.ts) per drain und erzeugt additive
+Licht-Effekte; der 3D-Proto hatte bisher KEINE Effekte.
+
+## Ergebnisse
+
+- K1+K2 (#17220, 7279d3b9 + e8a4ed43): FxLayer — Mapping HIT→Treffer-Blitz
+  (aux = Schaden skaliert Intensität, Deckel 1.0), DEATH→Verlösch-Funken,
+  CHEST→Glow-Puls (chestGlowPhase aus systems-chest.ts nur importiert),
+  BOSS/LEVEL_UP→expandierende Bodenringe. 2 instanzierte additive
+  Attribut-Gruppen = 2 Draw-Calls, 0 Allokation im Hot Path, fixed capacity
+  (128 Quads + 16 Ringe), Überlauf verwirft das älteste Licht und zählt.
+  main.ts NICHT angefasst (fremder Claim) — Anschluss als Folge-Karte
+  dokumentiert in docs/lanes/m11-render3d-fx-layer.md.
+- K3 (#17221, 43f969a8): Probe scripts/m11-render3d-fx-probe.mjs — Szenario
+  10 HIT/5 DEATH/1 CHEST_OPEN/1 BOSS; Budget §10: fx-Draw-Call-Delta 2 (Limit
+  2), Dreiecke 34 (Peak), fx-JS max 0.2 ms (Limit 0.5), Frame-JS max 0.7 ms
+  (Limit 5), Vorher-Referenz „0 Effekte“ sauber. Belege:
+  ~/games/.evidence/m11-render3d-fx-layer/ (fx-probe.json + 3 PNG),
+  Abnahme-Bilder: shots/abnahme/m11-render3d-fx-layer-{peak,late,before}.png.
+- K4 (#17222, 21b5e2c4): tests/render3d-fx-layer.test.ts 14/14 grün —
+  deterministisch Ereignis→Licht-Parameter, drain-Vertrag (inkl.
+  Vertragswächter-Negativbezug), Fixed-Capacity/Überlauf, 0-Alloc-Beleg
+  (Struktur-Guard + Array-Identität).
+- K5 (#17223): art-director PASS 4/5 (0 Near-White-Pixel gemessen; Vorbehalt:
+  Re-Beleg über echtem Moor-Terrain mit der Anschluss-Karte), reviewer PASS
+  (Sollte/Nit-Fixes in e8a4ed43).
+
+## Verifikation
+
+npx tsc --noEmit grün; npm test 3154/3155 (1 Flaky sim-parity-guard unter
+Volllast, isoliert grün — Lane berührt die Sim nicht); npm run build grün.
+
+## Offen (Folge-Karten, nicht diese Lane)
+
+- Anschluss in src/render3d/main.ts (Claim merge-m11-render3d-hud-bind):
+  FxLayer instanziieren, fx.update(dt, camera) im Frame, levelUpAnchor je
+  Frame aktuell halten; Re-Beleg der Effekt-Trennbarkeit über echtem Terrain.
