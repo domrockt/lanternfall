@@ -68,3 +68,9 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 ## K4 — Bilanz (Karte #15940)
 
 (offen)
+
+**Rückzug Versuch 2 (01:33Z):** Nach dem Supervisor-Steer (Koordination 01:23Z) zieht sich Versuch 2 aus K2/K3 zurück.
+Eigenes Duplikat imp-3d4d aus der Queue entfernt; Versuch 1 fährt fort (imp-fdec läuft). Hinterlassen: art-director-Urteil
+knight (wird nach Eingang nach `~/games/.evidence/m11-enemies-humanoid-16/knight/art-director-urteil.md` geschrieben,
+ohne Repo-Berührung) + Prophylaxe-Commit ce83d39e (Profil-Klausel in 14 Rezepte) und cultist-Korrektur b3f3d4de.
+
