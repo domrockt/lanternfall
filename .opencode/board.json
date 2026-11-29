@@ -30036,27 +30036,38 @@
       "id": 18970,
       "title": "m11-render3d-worldfield-water-anim K1: Wellen-Terme in WorldField-Wasser-Shader",
       "description": "Interferenz-Wellen (w1–w3 + Domain-Warp) und w4-Swell aus water.ts (water-anim K2) 1:1 in WATER_FRAG von src/render3d/worldfield.ts übernehmen; JS-Spiegel bleibt waveRawAt/waveBand in water.ts (KEIN Duplikat — Konstanten importieren/quellenlesen). waveBand-Vertrag: JS und GLSL müssen beide Seiten treffen. Abnahme: npx tsc --noEmit rc=0, water-anim-Suite weiter grün, water-look 4-Kriterien: Bänder wandern sichtbar.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-29T09:23:24Z",
           "by": "build",
           "text": "todo → doing: Übernommen: Wellen-Terme water.ts → worldfield.ts WATER_FRAG (Baseline-Probe zuerst)"
+        },
+        {
+          "at": "2026-11-29T09:26:41Z",
+          "by": "build",
+          "text": "doing → review: Wellen-Terme 1:1 aus water.ts (w1-w3 Interferenz + w4 Swell), Tonung unangetastet; tsc rc=0, water-Suiten 31/31, Probe rc=0 (Commit 4f3a4681)"
         }
       ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:23:24Z"
+      "updated": "2026-11-29T09:26:41Z"
     },
     {
       "id": 18971,
       "title": "m11-render3d-worldfield-water-anim K2: atmende Schaum-Kante im WorldField-Wasser",
       "description": "foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave) wie water-anim K3 — Konstanten aus water.ts importieren (nicht kopieren). Ufer-Saum (rim) bleibt lesbar (Schaum 4-Kriterien water-look Re-Abnahme als Referenz). Abnahme: tsc rc=0, Sichtprüfung Uferkante am Shore-Shot.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T09:26:41Z",
+          "by": "build",
+          "text": "todo → doing: Atmende Schaum-Kante: foamDyn aus shoreEdge + FOAM_BREATH-Konstanten (Import aus water.ts)"
+        }
+      ],
       "created": "2026-11-29T09:23:11Z",
-      "updated": "2026-11-29T09:23:11Z"
+      "updated": "2026-11-29T09:26:41Z"
     },
     {
       "id": 18972,

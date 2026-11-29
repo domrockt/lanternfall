@@ -30,6 +30,10 @@ import {
   GROUND_TILE_PX,
   makeGroundTiles,
 } from "../worldgen/preview/textures";
+// Lane m11-render3d-worldfield-water-anim (K2): atmende Schaum-Kante — Konstanten
+// aus water.ts IMPORTIERT (kein Drift-gefährdetes Duplikat), 1:1 in WATER_FRAG
+// injiziert (foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave)).
+import { FOAM_BREATH, FOAM_BREATH_BASE } from "./water";
 
 const SEED = 1234;
 export const FIELD_CHUNKS = 3;
@@ -326,16 +330,22 @@ void main() {
   vec3 col = uWaterCol * band * 0.72; // Basis-Tonung worldfield unverändert (dunkler + kälter als Land, K3 Hebel 2)
   col = mix(col, uDeepCol, smoothstep(0.15, 0.7, depth) * 0.8);
   col = mix(col, uDeepCol * 1.6, (1.0 - smoothstep(0.0, 0.25, depth)) * 0.1);
-  // Schaumbänder entlang der Uferkontur mit Lücken.
+  // Schaumbänder entlang der Uferkontur mit Lücken. K2 dieser Lane: die Kante
+  // ATMET mit der Wellenphase (water-anim K3, foamDynamicAt) — Kamm (wave > 0)
+  // drückt das Band übers Wasser, Tal zieht es zum Ufer zurück; Konstanten aus
+  // water.ts importiert. Ufer-Saum (rim) bleibt lesbar (Schaum 4-Kriterien
+  // water-look Re-Abnahme): shoreEdge-Band (−0.12…−0.015) unangetastet, nur der
+  // Atem-Faktor moduliert.
   float shoreEdge = smoothstep(-0.12, -0.015, h);
+  float foamDyn = clamp(shoreEdge * (${FOAM_BREATH_BASE.toFixed(2)} + ${FOAM_BREATH.toFixed(2)} * wave), 0.0, 1.0);
   float arc = step(0.55, fract(h * 15.0 + uTime * 0.25));
   float gaps = step(0.3, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 2.0) * 7.31));
-  float foam = shoreEdge * arc * gaps * step(h, -0.005); // Schaum nur auf Wasserzellen
+  float foam = foamDyn * arc * gaps * step(h, -0.005); // Schaum nur auf Wasserzellen
   col = mix(col, uFoamCol, foam * 0.9);
-  float rim = smoothstep(-0.10, -0.01, h); // helle Uferlinie (Wasserseite, K3 Hebel 2)
+  float rim = smoothstep(-0.10, -0.01, h) * foamDyn; // helle Uferlinie atmet mit, Saum bleibt lesbar
   col += uFoamCol * rim * 0.22;
   float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
-  col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
+  col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9 * (0.5 + 0.5 * foamDyn); // Blobs koppeln mit (K3)
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
   col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX); // Nah-Nacht-Fog (Lane m11-render3d-nah-fog)
