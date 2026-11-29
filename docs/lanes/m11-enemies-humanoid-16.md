@@ -82,10 +82,19 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 
 (offen)
 
-**Übernahme Versuch 3 (01:48Z):** Versuch-1-Session ist tot (kein opencode-Prozess); nur nachlaufende Shell-Prozesse
-committeten b5d5652f/697d8618 (imp done + imp/knight-Urteile, skeleton-Submit). Versuch 3 übernimmt verbindlich:
-K2-Submit-Disziplin (Queue-Check vor jedem Submit, EIN eigener Job aktiv) + K3-Reviews + K4. imp-Rezept-Korrektur
-(9a0f5c99 knight, imp-Edit) committet. skeleton-4930 wartet in der Queue hinter moor-Jobs.
+**Übernahme Versuch 3 (01:48Z) → Rückzug Versuch 3 (02:10Z):** Versuch-1-Session ist LEBEND (andere Sandbox, daher nicht in
+dieser Prozessliste): Commit-Kadenz 697d8618 (01:44) → 1475c364 (01:59) → bf73700e (02:04) → banshee-5696 submit (02:06)
+mit echten Renderdaten; sie behandelt Versuch-3-Submits als „Versuch 2" und entfernt Duplikate sauber (9044 entfernt,
+3304 behalten). Nach dem Supervisor-Steer 01:23Z („Versuch 1 übernimmt verbindlich weiter") zieht sich Versuch 3 zurück,
+um Kollisionen zu vermeiden (Muster wie Versuch-2-Rückzug ab44bc84). **Beiträge Versuch 3, committet und für Versuch 1
+nutzbar:** knight-Rezept-Korrektur nach art-director-FAIL 2/5 (9a0f5c99: closed great-helm + blauer Augspalt visible from
+every angle, Tabard clearly visible from the front, Kite-Shield als vertikaler Streifen in Seitenansichten); imp-Rezept-
+Korrektur nach 2. art-director-Urteil FAIL 2/5 (21fb4bd8: Speckles-Null-Klausel, dunkles Auge pro Seite + Highlight,
+Flügel gefaltet in ALLEN Frames + konsistente Membranfarbe, glatte Stirn, Stummelschwanz nahtlos); skeleton-Urteil
+art-director FAIL 3/5 (Speckles auf Knochen, Profil-Gesicht unlesbar, Rippenbänder mottelig — Korrektur-Empfehlung:
+„solid flat fill + skull keeps strong carved face features in profile: large dark round eye socket + protruding jaw",
+Belege inkl. Zooms in `~/games/.evidence/m11-enemies-humanoid-16/skeleton/`). Kein GLB im Repo. #15939 bleibt in `doing`
+bei Versuch 1.
 
 **Rückzug Versuch 2 (01:33Z):** Nach dem Supervisor-Steer (Koordination 01:23Z) zieht sich Versuch 2 aus K2/K3 zurück.
 Eigenes Duplikat imp-3d4d aus der Queue entfernt; Versuch 1 fährt fort (imp-fdec läuft). Hinterlassen: art-director-Urteil
