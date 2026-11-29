@@ -39,7 +39,7 @@ import {
   FX_RING_CAPACITY,
   glowChroma,
 } from "../src/render3d/fx";
-import { WEAPON_VFX_FORM, WEAPON_VFX_IDS, weaponVfxPlan } from "../src/render3d/weaponsVfx";
+import { WEAPON_VFX_FORM, WEAPON_VFX_IDS, WEAPON_VFX_INTENSITY, weaponVfxPlan } from "../src/render3d/weaponsVfx";
 import { SimEventRing } from "../src/sim/events";
 
 const FX_SOURCE = readFileSync(
@@ -172,6 +172,8 @@ describe("fx-shapes: Kern-Chroma gegen Neutralton-Konvergenz (K3)", () => {
   it("Boost-Formel gepinnt (FX_GLOW_CHROMA) und im Quad-Shader verdrahtet", () => {
     expect(FX_GLOW_CHROMA).toEqual({ boostMax: 2.0, fullChroma: 0.15 });
     expect(FX_SOURCE).toMatch(/vec3 c = glowChroma\(vCol\.rgb\) \* vCol\.a \* m \* flick/);
+    // Spiegel-Vertrag komplett: dieselben Luma-Gewichte in GLSL und TS-Spiegel.
+    expect(FX_SOURCE).toContain("vec3(0.299, 0.587, 0.114)");
   });
 
   it("chromatische Farben (chroma ≥ 0.15 — alle Sim-Event-Farben) bleiben bitgleich", () => {
@@ -221,11 +223,14 @@ describe("fx-shapes: Kern-Chroma gegen Neutralton-Konvergenz (K3)", () => {
 
 describe("fx-shapes: Near-White-Korridor nach Boost (K3)", () => {
   it("max(geboosteter Kanal) × Intensität ≤ 0.76, nie > 1.0 (alle 12)", () => {
+    // Korridor-Pin: 0.76 = effektiver Max-Kanal der Vorgänger-Lane
+    // (WEAPON_VFX_INTENSITY.signature; shots 0.74 liegen darunter).
+    const CORRIDOR = WEAPON_VFX_INTENSITY.signature;
     for (const id of WEAPON_VFX_IDS) {
       const plan = weaponVfxPlan(id)!;
       const [br, bg, bb] = glowChroma(plan.r, plan.g, plan.b);
       const maxBoosted = Math.max(br, bg, bb);
-      expect(maxBoosted * plan.intensity, `${id} effektiver Max-Kanal`).toBeLessThanOrEqual(0.76);
+      expect(maxBoosted * plan.intensity, `${id} effektiver Max-Kanal`).toBeLessThanOrEqual(CORRIDOR);
       expect(maxBoosted).toBeLessThanOrEqual(1.0);
     }
   });

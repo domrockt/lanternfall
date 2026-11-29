@@ -194,6 +194,8 @@ export const FX_SEED = {
   auxWeight: 0.011,
   flickerFreq: 24.0,
   flickerScale: 37.0,
+  /** Satelliten-Beimischung je Form-Baustein (Mehr-Quad-Pfad, K2 fx-shapes). */
+  satelliteWeight: 0.101,
 } as const;
 
 /**
@@ -883,7 +885,7 @@ export class FxLayer implements SimEventHandler {
           slot, plan.kind, xMeters + q.dx, zMeters + q.dz,
           plan.height + q.dHeight, plan.size * q.sizeMul, plan.ttl,
           this.weaponColor, plan.intensity * q.intensityMul,
-          seedSalt * FX_SEED.indexWeight + i * 0.101, q.form, q.variant,
+          seedSalt * FX_SEED.indexWeight + i * FX_SEED.satelliteWeight, q.form, q.variant,
         );
       }
       return;
