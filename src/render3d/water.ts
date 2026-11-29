@@ -25,6 +25,7 @@ import { PAL } from "../palette";
 import type { WaterMask } from "../worldgen/water";
 import { WATER_LEVEL_M } from "../worldgen/terrain";
 import type { LightsRig } from "./lights"; // nur Typ-Konsum — lights.ts bleibt unangetastet
+import { dayNightAt } from "./daynight"; // Konsum — daynight.ts bleibt unangetastet
 
 /** Wasserlinie-Offset (Fläche liegt minimal über dem Terrain). */
 export const WATER_Y_OFFSET = 0.02;
@@ -675,6 +676,16 @@ export class WaterSurface {
   setLights(moonDir: THREE.Vector3, lanternPos?: THREE.Vector3): void {
     this.uLightDir.value.copy(moonDir).normalize();
     if (lanternPos) this.uLanternPos.value.copy(lanternPos);
+  }
+
+  /**
+   * Tageszeit-Kopplung (K3): Pfad-Intensität aus der daynight-Kurve (NUR Konsum —
+   * daynight.ts bleibt unangetastet). Nacht (dawnK = 0) → 1 (bitgleich Default),
+   * Dawn (dawnK = 1) → MOON_PATH_DAWN_KEEP. Pro Frame aufrufbar (allokationsfrei
+   * ist dayNightInto; hier genügt die bequeme Form, 1 Sample/Frame).
+   */
+  setDayNight(simSeconds: number): void {
+    this.uPathIntensity.value = moonPathIntensityAt(dayNightAt(simSeconds).dawnK);
   }
 
   /** Pro Frame: Zeit + Kamera (Nebel, Billboard-Ausrichtung) — Licht folgt in K3. */

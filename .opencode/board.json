@@ -30201,13 +30201,18 @@
       "id": 19060
     },
     {
-      "column": "doing",
+      "column": "review",
       "assignee": "m11-render3d-water-mondpfad",
       "notes": [
         {
           "at": "2026-11-29T00:00:00Z",
           "by": "m11-render3d-water-mondpfad",
           "text": "backlog → doing: K3 Tageszeit-Kopplung + Test-Pins gestartet"
+        },
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "doing → review: setDayNight konsumiert dayNightAt (dawnK); Tests render3d-water-mondpfad 5/5 (Glanzmitte pinnt Zahlen, Gewichte monoton, Nacht bitgleich 1 / Dawn 0.35), tsc sauber"
         }
       ],
       "created": "2026-11-29T00:00:00Z",
@@ -30217,9 +30222,15 @@
       "id": 19061
     },
     {
-      "column": "backlog",
+      "column": "doing",
       "assignee": "m11-render3d-water-mondpfad",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "backlog → doing: K4 after-Shots + art-director gestartet"
+        }
+      ],
       "created": "2026-11-29T00:00:00Z",
       "updated": "2026-11-29T00:00:00Z",
       "title": "m11-render3d-water-mondpfad K4: Vorher/Nachher-Shots + art-director >= 4/5",
