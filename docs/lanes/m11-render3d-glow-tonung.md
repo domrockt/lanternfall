@@ -1,0 +1,101 @@
+# Lane m11-render3d-glow-tonung — dim-additive Glows: Neutralton-Konvergenz im Post-Pfad
+
+**Ziel (Briefing):** Schwache Waffen-/Evo-Glows (frost, eternal_winter, soul_beacon) konvergieren im
+3D-Pfad zu Neutralton (~0.33/0.33/0.33 statt Element-Farbe). Gemeldete Ursachen: (1) Post-Tonung
+(post.ts) komprimiert dim-additive Werte, (2) PAL-Chroma-Deckel (fx.ts/Palette — NICHT diese Lane).
+Diese Lane fixt ausschließlich die post.ts-Seite. Scope: src/render3d/post.ts, Probe, Test, Doku.
+
+**Bereich (Disponent):** src/render3d/post.ts · scripts/m11-glow-tonung-probe.mjs ·
+tests/render3d-glow-tonung.test.ts · docs/lanes/m11-render3d-glow-tonung.md ·
+shots/abnahme/m11-glow-tonung-*.png. Karten: #21844–#21847.
+
+## K1 — Vorher-Beleg (#21844)
+
+Probe `scripts/m11-glow-tonung-probe.mjs` (eigene Datei, Muster m11-fx-shapes-probe):
+ZIELSZENE-Harness (seed 90211, deterministisch), 3 schwache + 2 starke Signaturen (Kontrolle),
+Kern-Metrik wie Vorgänger-Lanes (hellste 25 % des Diff-Beitrags) plus absolute Kern-Größe und
+Abstände zur Plan-Farbe. **Strengere Methodik als die Vorgänger-Lanes:**
+
+- Szene während der Messung EINGEFROREN (`source.advance(0)`, alle Zeit-Argumente 0) → Baseline und
+  Effekt-Still unterscheiden sich AUSSER den FX-Quads in nichts (keine Lantern-Flacker-/Sim-
+  Kontamination — fx-shapes-K5-Lektion).
+- `fx.update` mit fixem dt = 1/60 → Effekt-Alter/flick beim Capture deterministisch.
+- `post.render(…, 0)` → Körnung (uTime) identisch in beiden Captures, hebt sich im Diff exakt auf.
+- Re-Baseline je Effekt UND je Isolations-Konfiguration.
+
+**Akzeptanz-Operationalisierung (VOR der Nachher-Messung festgelegt):** Kern trägt die geclaimte
+Plan-Farbe, wenn (a) Richtung `dirDistPlan` = Euklid(core_norm, plan_norm) ≤ 0.05 UND (b) chromatische
+Stärke `chromaAbstandPlan` = |coreChroma − planChromaNorm| ≤ 0.05 (beide max−min auf normalisiertem
+RGB). Hinweis zur Briefing-Metrik: „Chroma-Abstand zur Plan-Farbe ≤ 0,05 (vorher ~0,28+)" ist nur als
+normalisierter Farbvergleich erfüllbar — die Kern-Messung ist ein Diff (normiert), die Plan-Farbe ist
+eine Absolutfarbe; ein Diff-Kern kann die Plan-Magnitude nie erreichen (der Briefing-Vergleich ~0,28+
+vergleicht normierten Kern mit roher Plan-Farbe). Beide readbare Metriken stehen im Probe-JSON.
+
+### Vorher-Zahlen (glow-tonung-probe-vorher.json, ~/games/.evidence/m11-render3d-glow-tonung/)
+
+| Signatur | Kern (normiert) | Kern-Chroma | Plan-Chroma (norm) | Abstand | Richtung | Kern-Abs (0–255) |
+|---|---|---|---|---|---|---|
+| frost | 0.319/0.332/0.349 | 0.0306 | 0.0357 | **0.0051** | 0.0070 | 60/63/66 |
+| eternal_winter | 0.318/0.339/0.344 | 0.0257 | 0.0489 | **0.0232** | 0.0165 | 86/92/93 |
+| soul_beacon | 0.334/0.341/0.325 | 0.0166 | 0.0279 | **0.0113** | 0.0261 | 103/106/100 |
+| ember (Ktrl.) | 0.593/0.264/0.143 | 0.4504 | 0.4510 | 0.0006 | 0.0159 | 84/38/20 |
+| phoenix (Ktrl.) | 0.481/0.352/0.168 | 0.3130 | 0.3449 | 0.0319 | 0.0234 | 147/108/51 |
+
+Renderer: Mesa Intel iGPU (RPL-S) — gültig. Near-White 0 % überall. fx.update p95 0.10 ms.
+**Der Zustand „Kern ≈ 0.33/0.33/0.33Neutralton" aus dem K4-Nachtrag ist auf dem aktuellen Stand
+(nach Merge m11-render3d-fx-shapes: Glow-Chroma-Boost + Mehr-Quad-Pfad) so nicht mehr messbar** —
+die Richtungen tragen die Plan-Farbe, ew hat den größten Chroma-Abstand (0.023).
+
+### Isolations-Matrix (wer komprimiert?)
+
+Kern-Chroma je Konfiguration (Composite-Uniforms probe-seitig übersteuert, post.ts uneditiert):
+
+| Konfiguration | frost | eternal_winter | soul_beacon |
+|---|---|---|---|
+| full (Ist) | 0.0306 | 0.0257 | 0.0166 |
+| grade1 (Nacht-Kontrast neutral) | 0.0357 | 0.0284 | 0.0121 |
+| split0 (Split-Toning neutral) | 0.0541 | 0.0423 | 0.0304 |
+| allNeutral (Grade/Exposure/Tint/Split/Bloom/DoF neutral) | 0.0567 | 0.0411 | 0.0328 |
+| **encodeLinear (pow 1/2.2 → Identität)** | **0.1411** | **0.1299** | **0.0826** |
+| allLinear (allNeutral + encodeLinear) | 0.0820 | 0.0881 | 0.0630 |
+
+**Befund:** Die Post-Seite komprimiert die Kern-Chroma real um ~50–80 % — dominant der
+Gamma-Encode `pow(color, 1/2.2)` (ohne Encode käme die fx-seitige Chroma-Überhöhung aus
+FX_GLOW_CHROMA nahezu an), danach Split-Toning-Differential (Luma-Key verschiebt sich durch den
+Glow → Kühl-Ton-Anteil sinkt → nette Ent-Sättigung kühler Glows) und Nacht-Grade. Die fx-Seite
+überkompensiert das aktuell (Chroma 0.108–0.16 beim Quad vs. Plan 0.036–0.049) — das Ist-Ergebnis
+ist ein Gleichgewicht aus beidem und trifft die Akzeptanz bereits.
+
+### Kern-Pixel-Luma (entscheidend für die Fix-Form)
+
+Median-Luma der Kern-Pixel im fertigen Frame: frost 0.451 · eternal_winter 0.503 · soul_beacon
+0.614 · **ember 0.399 (p90 0.426)** · phoenix 0.634. Ein monotone Luma-Knee kann schwache Glows
+nicht schonen ohne ember (dunkler als frost!) mit zu boosten — ember verlässt bei ×1.2 Chroma
+bereits den Plan-Ton (Abstand 0.089).
+
+## K2 — Fix post.ts: Band-Knee Chroma-Erhalt (#21845)
+
+**Form:** Chroma-Erhalt als BAND um die Kern-Luma der dim-additiven Glows (nicht monotone Schwelle):
+Anhebung des Chroma (um die Luma-Achse, luma-erhaltend) in `smoothstep(0.42, 0.50, luma) ·
+(1 − smoothstep(0.55, 0.72, luma))`, Stärke `GLOW_CHROMA_RESTORE = 0.5`. Begründung aus dem
+Vorher-JSON: untere Kante 0.42 schützt ember (Kern 0.399/p90 0.426 → Faktor ≤ 1.02), obere Kante
+0.72 schützt Highlights/Near-White-Cap und lässt phoenix (0.634) ausklingen; 0.5 Stärke hebt
+eternal_winter von Abstand 0.023 auf ~0.010 und hält alle 5 Signaturen in Plan-Nähe (rechnerisch
+verifiziert vor der Implementierung, kein Werteloop). Luma-erhaltend → lumaMean(game)-Tor
+(b ≤ 110) unberührt; Einfach-Encode, Grade-, Split-, Exposure-Ketten und deren Test-Pins bleiben
+unangetastet (Einfügung zwischen Encode und Grade). TS-Spiegel als Pure-Funktion für den
+gepinnten Test (Muster FX_GLOW_CHROMA TS-Spiegel).
+
+*(Nach der Messung: Ergebnis + Zahlen hier ergänzen.)*
+
+## K3 — Nachher-Beleg (#21846) — *(offen)*
+## K4 — Regression + Abschluss (#21847) — *(offen)*
+
+## Nebenfunde (nicht Lane-Scope)
+
+- **4 konsistente Shader-Kompilierfehler im Harness** (`vWorld : undeclared identifier` im
+  FIREFLY/LANTERN-Wrap, src/render3d/lights.ts patchFireflyReaction ~Z. 1160): betrifft ein
+  Welt-Shader-Material, dessen gepatchtes Fragment nicht kompiliert → Material rendert nicht.
+  Tritt mit unverändertem post.ts auf, konsistent zwischen Baseline und Still (Messung nicht
+  verzerrt), aber vermutlich live auf main. Gehört zu glow-punktlicht/props-matband (fremder
+  Claim) → Meldung in ~/games/.dispatch/requests.md.
