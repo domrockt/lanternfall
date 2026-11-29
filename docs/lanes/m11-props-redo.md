@@ -43,4 +43,10 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
   Lachs-Flecken, Moos auf der Oberseite), mauer 1/5 FAIL (Trümmerhaufen mit Schwebeteilen statt EIN Wandstück,
   durchbohrende schwarze Löcher als „fehlende Steine", Moos überall, entsättigte Farbe). Urteil art-director
   2026-11-29, mit einsetzbaren Prompt-Korrekturen → in beide Rezepte übernommen (Commit 58848963).
-- Runde 2 (0b99 findling / c7e7 mauer): läuft — Dreiecke je 1393/1453 ✓.
+- Runde 2 (0b99 findling / c7e7 mauer): **mauer-fragment 4/5 PASS** (auslieferbar; optionale Nachbesserung:
+  Naht-Übergang, mehr fehlende-Stein-Sockets). findling 3/5 FAIL — Form ✓ und Farbe ✓ behoben, aber
+  Wertstruktur invertiert (Oberseite fast schwarz statt hellste Fläche, Silhouettenverlust auf dunklem Grund),
+  Kerben nur dünne Risse, Moosstreifen bis obere Kante. Korrektur übernommen → Runde 3: Job e2af
+- Runde 3 (e2af findling): Rezept-Korrektur 1:1 übernommen; Job 20261129-023719-moor-findling-e2af,
+  1429 Dreiecke ✓. Vor-Sichtcheck: Oberseite weiterhin dunkel — eigentliches Muster („dunkle Kappe") bleibt
+  trotz expliziter „LIGHTEST surface"-Formulierung. Kontrolleur-Urteil steht aus.
