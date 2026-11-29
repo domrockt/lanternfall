@@ -25889,16 +25889,21 @@
       "id": 16996,
       "title": "m11-render3d-worldgen-bind K3: Wasser-Maske in TerrainRing",
       "description": "Abnahmekriterium: computeWaterMask im TerrainRing genutzt; Wasserzellen flach/vertieft, Ufer-Band respektiert; CELL_WALKABLE/CELL_ROCK durchgereicht; tsc + tests grün.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:05:12Z",
           "by": "build",
           "text": "lane #16786, Merge 64ffb006 (Lane m11-render3d-worldgen-bind in main gemergt, Rebase auf main)"
+        },
+        {
+          "at": "2026-11-29T03:05:35Z",
+          "by": "build",
+          "text": "doing → done: lane #16786, Merge 64ffb006 — Lane-K3 war stale doing (Lane-Doku: 5/5 done, reviewer PASS); nach Merge geschlossen"
         }
       ],
       "created": "2026-11-29T03:05:06Z",
-      "updated": "2026-11-29T03:05:12Z"
+      "updated": "2026-11-29T03:05:35Z"
     },
     {
       "id": 16997,
