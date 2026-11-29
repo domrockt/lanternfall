@@ -83,14 +83,43 @@ und bei gleicher Tickfolge (fixer Seed).
 `scripts/m11-render3d-dawn-probe.mjs` (Muster `m11-render3d-night-probe.mjs`, gelesen
 nicht geändert): 640×360 Viewport 1:1, Kamera game/fern/nah, Spieler eingefroren,
 Bedingungen `?daynight=1680` (Minute 28, Nacht) vs `?daynight=1800` (Dawn-Moment);
-Luminanz/Michelson/Near-White wie night-probe, zusätzlich Differenz-Nacht↔Dawn.
-Belege: `~/games/.evidence/m11-render3d-dawn-cycle/dawn-{night,dawn}.json` + PNGs;
+Luminanz/Michelson/Near-White wie night-probe, zusätzlich `warmRB` (mittlere R−B-
+Differenz, Wärme der Leuchtfarbe). Belege:
+`~/games/.evidence/m11-render3d-dawn-cycle/dawn-probe.json` + `dawn-{night,dawn}-{game,fern,nah}.png`;
 Abnahme-Bilder nach `shots/abnahme/m11-render3d-dawn-*`.
+
+Renderer-String (Regel 6): `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+— echte iGPU, kein SwiftShader. 0 echte JS-Fehler (nur fehlende GLB-Assets, messneutral).
+
+### Messwerte
+
+**Iteration 1** (DAWN_EXPOSURE 1,20, gleicher Build, beide Bedingungen in EINEM Lauf):
+
+| Metrik (game) | Nacht (1680 s) | Dawn (1800 s) | Δ |
+|---|---|---|---|
+| lumaMean | 68,08 | 71,52 | +3,44 |
+| lumaP98 | 99,39 | 106,70 | +7,31 |
+| Michelson | 0,9139 | 0,9272 | +0,0133 |
+| warmRB (R−B) | 8,80 | 43,53 | **+34,73** |
+| Near-White worst | 0,06 % | 0,06 % | — |
+| frameAvg (Timing, 120 rAF) | 16,61 ms | 16,43 ms | −0,18 ms |
+
+fern bleibt konstruktiv unberührt (24,55 → 24,54 — Gate-Ende 0,33 < fern-p98 0,274·255/255-Band),
+nah nimmt mit (74,36 → 78,88, warmRB 13,32 → 55,32).
+
+**Korridor-Befund (ehrlich):** der vor der Messung registrierte Dawn-Korridor
+[105, 125] war FALSCH GEANKERT — an die alte night-exposure-Baseline (95,09) statt an
+die aktuelle main-Baseline (realer Nacht-Ist im selben Build: 68,08; genau der im
+Briefing gewarnte moor-palette-04:3xZ-Effekt „mess relativ"). Zudem dämpft die amber-
+Leuchtfarbe die Luminanz des belichteten Bands (Luma-Gewicht des Tints ≈ 0,785), sodass
+der Netto-Luma-Anstieg klein bleibt, während die WÄRME (warmRB +34,7) und P98 (+7,3)
+klar anspringen. Zwei Checks der Iteration 1 sind deshalb FAIL (Δluma ≥ 10, Korridor
+[105, 125]) — die restlichen 5 Checks (Nacht-Korridor ≤ 110, Near-White, Michelson,
+Wärme, Frame-neutral) sind PASS.
+
+**Korrigierende Iteration (EINE, dann verbindlich — Muster night-exposure 0,98→0,85):**
+ausstehend nach art-director-Sicht (siehe unten).
 
 ### art-director-Sichtnotiz
 
-(offen — nach K5-Probe)
-
-## Messwerte
-
-(offen — nach K5-Probe)
+(offen — Prüfung läuft)
