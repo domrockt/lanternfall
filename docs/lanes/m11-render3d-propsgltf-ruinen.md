@@ -39,3 +39,21 @@ arbeitet K2–K4 mit Bindung + Extras, Abnahmeziel „≥ 3 Ruinen-GLB-Typen sic
   auserwählten Positionen auf Fallback, daher `fallbackInstances` 90 statt >100.
 - `npx tsc --noEmit` grün; `npx vitest run tests/render3d-props-bind.test.ts` 8/8 grün.
 
+## K3 — Variation rot/scale deterministisch (#18194)
+
+Neu: `tests/render3d-ruinen-props.test.ts` (4 Tests, grün):
+1. Jitter innerhalb der Set-Platzierung (scaleJitter/rotJitterDeg je Ruinen-Typ).
+2. Variation über das Set belegt (≥ 4 verschiedene Rotationen/Scales). **Befund:**
+   rotDeg/scale sind in `worldgen/props.ts` an die Gitterzelle gebunden — gleiche
+   Zellkoordinate über Chunks ⇒ gleicher Wert (z. B. ruin_wall: 15 Instanzen aus
+   2 überlebenden Zellen, Rot-Spread ~21°). Deterministisch gewollt; eine Änderung
+   (z. B. Chunk-Koordinate in den Hash) wäre ein Eingriff in fremde Datei → nur notiert.
+3. Gleicher Seed (1234) ⇒ byteidentische Ruinen-Instanzen.
+4. Instanz-Matrizen tragen den Jitter: Position/Rotation/Scale der Fallback-Meshes
+   == placeProps (Float32-Rundung über Toleranzen abgedeckt).
+
+`npm test`: 3309/3310 grün; 3 Flakes unter 20-Kernen-Parallel-Last in fremden Dateien
+(render3d-fx-layer heap, separation-crowd Timing, sim-parity-guard) — alle 3 einzeln
+gelaufen: 33/33 grün. fx-layer-heap ist eigene Lane (m11-render3d-fx-layer-heap-flake).
+
+
