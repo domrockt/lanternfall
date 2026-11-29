@@ -113,7 +113,29 @@ Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes ü
   5. Toon-Licht frontal: `L = (-0.15, 1.0, 0.95)` — Front-Flächen zeigen die
      Rezept-Farbe (nightSlate) in der hellsten Stufe.
   - Probe-Skript nach dieser 2. Iteration **eingefroren** (Mess-Skript-Regel).
-- **art-director-Urteil (2. Runde / Re-Review, 2026-11-29):** wird nach Eingang ergänzt.
+- **art-director-Urteil (2. Runde / Re-Review, 2026-11-29): FAIL (knapp) — wisp 3,67/5,
+  horror 3,67/5** (beide +0,37 bzw. −0,03). **Nur noch der Schatten war offen:**
+  - Bestätigt ✓: wisp-Augen (2 getrennte Glow-Cluster in allen 4 Frames, y folgt dem
+    Bob), Grün-Saum/Streupixel weg (Histogramm: null marsh/emberDark-Pixel,
+    antialias:false wirkt), horror-Front samplet nightSlate 30,42,58 (Rezept-Farbe in
+    hellster Toon-Stufe), Ranken 0.09 sichtbar dicker mit Wellenbewegung, Schatten
+    sichtbar mit 2–3 Stufen Kontrast + Bob-Folge messbar (wisp 1184 Diff-Pixel,
+    horror Schatten-Pixelzahl 2694 → 2423 zwischen Frame 0/2).
+  - Offen (beide Typen): Schattenform = **hartkantige Raute** (rotiertes 4-Vertex-Quad,
+    gerade Kanten + Vertex-Spitze) statt „weiche kleine Ellipse" der eigenen Spec;
+    horror: Schatten an der Frame-Unterkante abgeschnitten (Beleg unauditierbar);
+    Größenplausibilität wisp (Rauten-Diagonale ~0,6 m vs. Spec ⌀ 0,36 m).
+    K1/K2 je 4/5, K3 3/5.
+- **Korrekturrunde 2 (Commit d04ebaa4 — der eine offene Fix, beide Typen):**
+  Schatten als **14-Segmente-Ellipse** mit gekrümmten Konturen gerendert
+  (ink-Kern 0..0.62·r + nightDeep-Ring 0.62..1.0·r — 3-Stufen-Abstufung gegen den
+  blueGrey-Boden), Kamera tiefer gestellt (Ellipse bei beiden Typen komplett im
+  Frame). Radien unverändert aus der Spec-Kopplung (wisp 0.18/0.22, horror 0.36/0.44,
+  ×(1 − bob/hoverM·0.6)). Transparent notiert: das Probe-Skript brauchte damit eine
+  **dritte, gezielt von der Abnahme geforderte Edit-Iteration** (Abnahme-Kriterium
+  Note ≥ 4 hat Vorrang) — danach ist die Probe **endgültig eingefroren**.
+- **art-director-Urteil (3. Runde / punktuelle Schatten-Re-Abnahme, 2026-11-29):**
+  wird nach Eingang ergänzt.
 
 ## Offene Punkte
 - Platzhalter-Primitive wie beim Pilot/Blobs: Texturierung/Detail (32 Texel/m) ist
