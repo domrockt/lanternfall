@@ -1039,18 +1039,24 @@ export function parseHudTimerSeconds(text: string): number {
 export type LevelupPanelSource = (vm: HudViewModel) => LevelupPanelFields | null;
 
 /**
- * Demo-Quelle: deterministisch aus dem Demo-HUD-Zustand (Level-Raster 20 s,
- * Sichtfenster LEVELUP_PANEL_DEMO_VISIBLE_S). Liest NUR die Top-Zeilen-Texte
- * des ViewModels — bis zur main.ts-Verkabelung (EINE Zeile:
- * setLevelupPanelSource(Ring-Feed)) zeigt der Live-Einstieg das Panel so.
+ * Demo-Fenster (rein): Panel im ersten LEVELUP_PANEL_DEMO_VISIBLE_S des
+ * 20-s-Level-Rasters ab Level 2 — deterministisch, vom Test gepinnt.
  */
-const demoLevelupPanelSource: LevelupPanelSource = (vm) => {
-  const level = parseHudTopLevel(vm.top.level.text);
+export function demoLevelupPanelFields(level: number, timerSeconds: number): LevelupPanelFields | null {
   if (level < 2) return null;
-  const elapsed = parseHudTimerSeconds(vm.top.timer.text) % 20;
+  const elapsed = timerSeconds % 20;
   if (elapsed >= LEVELUP_PANEL_DEMO_VISIBLE_S) return null;
   return { level, offers: demoLevelupOffers(level), elapsed_s: elapsed };
-};
+}
+
+/**
+ * Demo-Quelle: deterministisch aus dem Demo-HUD-Zustand (Level-Raster 20 s).
+ * Liest NUR die Top-Zeilen-Texte des ViewModels — bis zur main.ts-Verkabelung
+ * (EINE Zeile: setLevelupPanelSource(Ring-Feed)) zeigt der Live-Einstieg das
+ * Panel so.
+ */
+const demoLevelupPanelSource: LevelupPanelSource = (vm) =>
+  demoLevelupPanelFields(parseHudTopLevel(vm.top.level.text), parseHudTimerSeconds(vm.top.timer.text));
 
 let levelupPanelSource: LevelupPanelSource | null = null;
 
