@@ -164,3 +164,21 @@ dunkel (0x1e2a3a, 0.14×0.34), hourglass → helle Glasfolie (glow/
 lanternWhite) mit karmesinem Sand + nightSlate-Rahmen, boots mit
 Schaftrand/Sohle/Trennlücke (ink), whetstone als Stein-auf-Ständer mit Griff.
 Probe erneut PASS (alle Tore), 14/14 Tests.
+
+### art-director Runde 2 — PASS (Gesamt ≈ 4,0)
+
+K1 6/6 solo sichtbar+unterscheidbar: 4 · K2 Orbit-Gruppe: 4 · K3 Palette/
+Grid/Toon: 4 · K4 Lesbarkeit klein auf dunklem Grund: 4 · K5 Aufnahme-Pop: 4.
+Alle Runde-1-FAIL-Punkte nachweislich behoben, Freigabe erteilt. Optional,
+nicht blockierend: pop-mid-Framing (Sprite oben angeschnitten — Probe-Beleg,
+im Spiel unkritisch), whetstone langfristig 1–2 px mehr Kontrast Stein/Ständer.
+
+## Lane-Bilanz
+
+- 5 Karten (#18384–#18388), 7 Commits (0fdf0973, d12c0039, ac1d2bd8, 227d6ac4,
+  ad307297, da9aba41 + .lane-done), je Karte ein Commit.
+- Tests: 14 eigene (tests/render3d-powerups.test.ts), Build grün; 2 fremde
+  Flakes unter Parallel-Last (separation-crowd Timing, elite-rim Heap-Toleranz)
+  solo je grün — keine Berührung meinerseits.
+- Zielkern-Beitrag: 6/6 Powerups im HD-3D-Proto gebunden (Dom-Zielkern
+  „6 Waffen und 6 Powerups") — größte offene Bindungs-Lücke geschlossen.
