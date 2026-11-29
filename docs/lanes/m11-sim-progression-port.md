@@ -87,20 +87,69 @@ God-XP ~55k → ≤40, No-God 6,3k–10,2k → ≥25).
 bereits von der Sim-Kette konsumiert (systems-waves Muster). Sim-Progression konsumiert
 dasselbe Interface — kein eigener RNG.
 
-## K2 (#16268) — `src/sim/systems-progression.ts` (NEU)
+## K2 (#16268) — `src/sim/systems-progression.ts` (NEU, Commit f718293c)
 
-Siehe Commit. Op-für-op-Porte der reinen Kerne (phaser-/three-frei, keine
-Verhaltensänderung): Angebote (Slot-Auswahl), Build-Anwendung (Waffen-/Powerup-Slots),
-Evolutions-Gates + Slot-Ersetzung, Truhen-Belohnungen; XP-Kurve per Re-Export aus
-`./systems-waves` (SSOT, kein Duplikat — Begründung K1-Abschnitt 1).
+Op-für-op-Porte, phaser-/three-frei (tsc rc=0), kein Verhaltens-/Balance-Change:
 
-## K3 (#16269) — `tests/sim-progression.test.ts` (NEU)
+| Sim-Funktion | v1-Vorlage |
+|---|---|
+| `evolvableList` / `canEvolve` / `evolutionReadyList` | `logic/evolution.ts` (Basis Stufe 8, Powerup ≥ 1, nicht im Slot, implementiert; Tabellenreihenfolge) |
+| `eligibleEvolutions` + `generateOffers` | `logic/levelup.ts` (Gewichte 20/3/4/1/2, Evolution ohne RNG-Konsum vorweg, genau ein `rng.next()` je gezogenem Kandidat) |
+| `addWeaponSlot` / `addPowerupSlot` / `applyOfferToBuild` | `LevelUpSystem.addWeapon/addPassive/applyOffer` (Clamp 1..maxLevel, Slot-Voll = stiller No-op, Evo ersetzt Basis-Slot, gleiche Fehlermeldungen) |
+| `applyEvolution` | `LevelUpSystem.evolve` (Gates, Stufe = maxLevel = 8, timer = 0) |
+| `chestUpgradeCount` / `chestRewards` / `applyChestRewardToBuild` | `logic/evolution.ts` + `LevelUpSystem.applyChestReward` |
+| XP-Kurve (`applyXp`, `xpToNext`, `levelForXp`, …) | **SSOT-Re-Export aus `./systems-waves`** — bewusst KEIN Duplikat (K1-Abschnitt 1, S5-Präzedenz `logic/xp.ts`) |
+| `applyOneLevelUp` | Level-Up-Dispatch über der SSOT: Angebote ziehen (`generateOffers`) und erstes anwenden (autoplay-Referenzpfad) |
 
-Determinismus (gleicher Seed + Tick-Folge → identische Level-/Slot-/Evolutions-Ereignisse),
-Import-Guard (kein phaser/three in src/sim/systems-progression.ts), Korridor-Tor gegen
-`docs/baselines/m11-v1-balance-corridor.json` (endLevel 25-40).
+Entscheidungen:
+1. **XP-Kurve nicht kopiert:** sie ist seit m11-split-systems-3 SSOT in
+   `systems-waves.ts`; ein Duplikat wäre eine zweite Wahrheit mit
+   Divergenz-Risiko. `systems-progression.ts` re-exportiert und baut die
+   Progression (`applyOneLevelUp`) darauf auf.
+2. **Reine Funktionen statt Klasse:** der Build ist ein expliziter
+   `ProgressionBuild`-Wert (`{ weapons, passives }`); Funktionen geben neue
+   Kopien zurück. `timer` wird mitgetragen (Neuerwerb/Evolution = 0, wie v1),
+   dekrementiert wird er im Kampf-System. `aggregateMods` bleibt in
+   `src/logic/stats.ts` (phaser-frei, kein Port nötig).
+3. **Kein px/meter-Bezug:** Progression ist Wert-/Zähllogik — keine
+   `/32`-Arithmetik, kein `units`-Import (Guard-Test pinnt das).
 
-## K4 (#16270) — Paritaet je Schnitt + Abschluss
+## K3 (#16269) — `tests/sim-progression.test.ts` (NEU, Commit 1752da35; 18/18 grün)
 
-Paritaet sim vs. v1-Referenz je Schnitt (Angebote, Truhen, Build/Evolution) —
-Belege nach `~/games/.evidence/m11-sim-progression-port/`.
+- **Determinismus (60-Hz-Tick-Folge):** Harness mit 1800 s × 60 Ticks, festem
+  XP-Strom (~10 XP/s, Welt-RNG `seed+1`), Level-Ups via `applyXp` (SSOT) +
+  `applyOneLevelUp` (Progressions-RNG `seed`), Truhen an den Baseline-Boss-Tode-
+  sekunden [331, 640, 928, 1230, 1530, 1830]. Seeds 101/202/404 × 2 Reps:
+  Ereignislisten (level/slot-weapon/slot-powerup/evolution/chest/offer) +
+  Endzustand **toEqual bitgleich**; Sensitivität: Seed 101 ≠ 202.
+- **Korridor-Tor** gegen `docs/baselines/m11-v1-balance-corridor.json`:
+  `corridor.endLevel = [25, 40]`, Baseline-Endlevels [33,34,34,32,35,35]
+  gehalten; die 3 Sim-Läufe enden auf Level 33 (Korridor erfüllt); Endgame-
+  Dämpfung: `levelForXp(55k) ≤ 40`, `levelForXp(10.2k)/levelForXp(6.3k) ≥ 25`
+  (dokumentierte God-/No-God-Grenzen).
+- **Import-Guard:** kein phaser/three (auch nicht type-only/dynamisch), kein
+  `src/scenes`-Import, keine `*32`/`/32`-Arithmetik im Modul.
+- **Parität je Schnitt** (Details K4): XP-Kurve, Angebote, Evolutions-Gates,
+  Truhen, Build-Anwendung, Slot-Kapseln 6/6.
+
+## K4 (#16270) — Gesamtsuite, Belege, Abschluss
+
+| Tor | Ergebnis | Beleg |
+|---|---|---|
+| `npx vitest run tests/sim-progression.test.ts` | **18/18 grün** | Suite |
+| `npx vitest run` (Gesamtsuite) | **272 Dateien / 2915 Tests, 0 fail** (2. Lauf; 1. Lauf Flake in tests/sim-parity-guard.test.ts — Live-Browser-Lauf unter 272-Worker-Last, einzeln und im 2. Gesamtlauf grün; Vorher-Nachher-Befund: Test existiert unverändert auf main, die Änderungen dieser Lane sind additiv) | `~/tmp/m11-sim-progression-port-k4-suite.log` |
+| `npx tsc --noEmit` / `npm run build` | rc=0 / rc=0 | K4-Konsole |
+| Determinismus | 3 Seeds × 2 Reps bitgleich (siehe K3) | `~/games/.evidence/m11-sim-progression-port/sim-progression-parity-verdict.json` |
+| Parität je Schnitt | XP-Kurve L1–45 bitgleich; generateOffers 100 Builds × 5 Seeds × {1,3} × Evo an/aus bitgleich; Evolutions-Gates 500 Builds bitgleich; Truhen 50 Builds × 4 Zeitpunkte bitgleich; Build-Anwendung 300 × 30 Schritte ≙ LevelUpSystem; applyEvolution ≙ evolve (6 Paare + Negativ-Gates); Truhen-Anwendung 120 Läufe ≙ applyChestReward; Slots 6/6 hart | dito |
+| Import-Guard | phaser/three/scenes/px-Arithmetik: 0 Treffer | tests/sim-progression.test.ts |
+
+Commits: `b861fe87` (K1) → `f718293c` (K2) → `1752da35` (K3) → K4 (diese Doku + `.lane-done`).
+
+## Offene Punkte (für den Merge/Lead)
+
+- Der Paritäts-Test nutzt die v1-Referenzmodule (`logic/levelup`, `logic/evolution`,
+  `systems/LevelUpSystem`) als Gegenpart — beim Zusammenziehen der Duplikat-Kerne
+  (Ausblick m11-split-systems-2) sollten die Verbraucher auf die Sim-SSOT umstellen
+  und die Referenzimporte dann entfallen.
+- Anschluss des Runtime-Pfads (Run/LevelUpSystem → Sim-Funktionen, P1-Anbindung)
+  ist NICHT Teil dieser Lane (LevelUpSystem.ts/Run.ts nicht im Claim).
