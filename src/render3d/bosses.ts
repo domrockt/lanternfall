@@ -1,0 +1,1029 @@
+/**
+ * Boss-Billboards v2 (Lane m11-bosses-v2-integrate, Dom-Freigabe 02:45Z).
+ *
+ * Integriert die 6 Bosse nach public/v2/bosses/<id>/ (Leitfaden §6.3):
+ * - 3 Schmiede-Bosse (bone_lord, pale_shepherd, hollow_king): 8 Richtungen ×
+ *   8 Frames, px 96, Atlas 768² ≤ 1024², Albedo + Normal + Emissive-Maske.
+ *   Debt-Postprozess (K2) als deterministische Pixel-Stufe, kein Re-Roll:
+ *   Grün-Sprenkel raus (bone_lord/hollow_king), Einzelpixel-Rauschen raus,
+ *   dünne dunkle Shard-Spikes raus (pale_shepherd), helle Rot-Fragmente auf
+ *   Knochen-Kontext raus (hollow_king Brust).
+ * - 3 Übergangs-Bosse (moor_queen B1, bell_golem B3, coven B2): v1-Silhouetten
+ *   aus src/gfx/gen-bosses.ts als Billboard (ganzzahlig ×2 nearest hochskaliert,
+ *   eine Pixelgröße), Austausch später NUR über bridge.json + Atlas-Datei —
+ *   kein Code-Edit. coven: falls composition.json existiert, werden die Teile
+ *   nach Config gerendert (Pfad im Probe testbar), sonst Einzel-Sprite.
+ *
+ * Diese Datei ist isoliert: sie ändert NICHTS an main.ts/billboards.ts/
+ * sprites.ts. Gerendert wird über das Probe-Skript
+ * scripts/m11-bosses-integrate-probe.mjs (Entry bootBossesProbe); die
+ * Verkabelung in main.ts folgt als Follow-up nach den render3d-Bind-Lanes.
+ *
+ * Rein logische Funktionen (Atlas-Mathematik, Postprozess, Manifest) sind
+ * von three entkoppelt und werden von Tests (tests/bosses-v2-integrate.test.ts)
+ * und vom Build-Modus des Probe-Skripts direkt benutzt.
+ */
+import * as THREE from "three";
+import { PAL } from "../palette";
+import { MOON_LIGHT_DIR, WorldField, findWalkableAnchor, heightNearest } from "./worldfield";
+import { LightsRig } from "./lights";
+import { makeShadowTexture } from "./sprites";
+
+// ---------------------------------------------------------------------------
+// Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
+// ---------------------------------------------------------------------------
+
+/** Schmiede-Job-IDs der 3 PASS-Bosse (Belege in ~/games/.evidence/m11-assets-bosses/). */
+export const FORGE_JOBS = {
+  bone_lord: "20261128-231032-boss-bone-lord-06f9",
+  pale_shepherd: "20261128-231033-boss-pale-shepherd-6711",
+  hollow_king: "20261128-231033-boss-hollow-king-554b",
+} as const;
+
+/** Übergangs-Bosse (v1-Sprite) mit Befund-Grund. */
+export const BRIDGE_REASONS = {
+  moor_queen: "B1",
+  bell_golem: "B3",
+  coven: "B2",
+} as const;
+
+/** v1-Silhouettengrößen aus src/gfx/gen-bosses.ts. */
+export const V1_SRC_SIZE = { moor_queen: 56, bell_golem: 80, coven: 96 } as const;
+export const V1_FRAMES = 3;
+/** Ganzzahlige Nearest-Hochskalierung der v1-Sprites (keine Interpolation, K3). */
+export const V1_UPSCALE = 2;
+
+/** Forge-Atlas: 8 Richtungen × 8 Frames, Zelle 96 px → 768² (≤ 1024², K1). */
+export const CELL_PX = 96;
+export const FORGE_DIRS = 8;
+export const FORGE_FRAMES = 8;
+
+/** Welthöhe der Billboards (Meter). Forge-Bosse: 96 px @ 32 Texel/m = 3 m;
+ *  Brücken-Bosse behalten die v1-Relativgrößen (56/80/96 px → 1,75/2,5/3 m). */
+export const WORLD_HEIGHT_M = {
+  bone_lord: 3,
+  pale_shepherd: 3,
+  hollow_king: 3,
+  moor_queen: 1.75,
+  bell_golem: 2.5,
+  coven: 3,
+} as const;
+
+export const BOSS_IDS = [
+  "moor_queen",
+  "bone_lord",
+  "pale_shepherd",
+  "bell_golem",
+  "coven",
+  "hollow_king",
+] as const;
+export type BossId = (typeof BOSS_IDS)[number];
+
+// ---------------------------------------------------------------------------
+// Rein logischer Kern: Bilder, Atlas-Mathematik, Postprozess
+// ---------------------------------------------------------------------------
+
+/** Einfaches RGBA-Bild (0–255, Alpha binär nach Palette-Snap). */
+export interface Img {
+  w: number;
+  h: number;
+  data: Uint8ClampedArray;
+}
+
+export function makeImg(w: number, h: number): Img {
+  return { w, h, data: new Uint8ClampedArray(w * h * 4) };
+}
+
+export function imgGet(img: Img, x: number, y: number): [number, number, number, number] {
+  const i = (y * img.w + x) * 4;
+  return [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]];
+}
+
+export function imgSet(img: Img, x: number, y: number, r: number, g: number, b: number, a: number): void {
+  const i = (y * img.w + x) * 4;
+  img.data[i] = r;
+  img.data[i + 1] = g;
+  img.data[i + 2] = b;
+  img.data[i + 3] = a;
+}
+
+const PAL_RGB: [number, number, number][] = PAL.map((p) => [(p >> 16) & 255, (p >> 8) & 255, p & 255]);
+
+/** Nächster Palettenindex (euklidisch im sRGB-Raum). */
+export function paletteIndexOf(r: number, g: number, b: number): number {
+  let best = 0;
+  let bd = Infinity;
+  for (let i = 0; i < PAL_RGB.length; i++) {
+    const [pr, pg, pb] = PAL_RGB[i];
+    const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+function paletteIndexOfExcluding(r: number, g: number, b: number, exclude: ReadonlySet<number>): number {
+  let best = 0;
+  let bd = Infinity;
+  for (let i = 0; i < PAL_RGB.length; i++) {
+    if (exclude.has(i)) continue;
+    const [pr, pg, pb] = PAL_RGB[i];
+    const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** Box-Filter-Downscale (Verkleinerung linear erlaubt, Leitfaden §6.1 21:45Z). */
+export function boxDownscale(src: Img, dw: number, dh: number): Img {
+  const out = makeImg(dw, dh);
+  for (let y = 0; y < dh; y++) {
+    const y0 = (y * src.h) / dh;
+    const y1 = ((y + 1) * src.h) / dh;
+    for (let x = 0; x < dw; x++) {
+      const x0 = (x * src.w) / dw;
+      const x1 = ((x + 1) * src.w) / dw;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      let n = 0;
+      for (let sy = Math.floor(y0); sy < Math.ceil(y1); sy++) {
+        const wy = Math.min(y1, sy + 1) - Math.max(y0, sy);
+        for (let sx = Math.floor(x0); sx < Math.ceil(x1); sx++) {
+          const wx = Math.min(x1, sx + 1) - Math.max(x0, sx);
+          const w = wx * wy;
+          const i = (sy * src.w + sx) * 4;
+          r += src.data[i] * w;
+          g += src.data[i + 1] * w;
+          b += src.data[i + 2] * w;
+          a += src.data[i + 3] * w;
+          n += w;
+        }
+      }
+      const o = (y * dw + x) * 4;
+      out.data[o] = r / n;
+      out.data[o + 1] = g / n;
+      out.data[o + 2] = b / n;
+      out.data[o + 3] = a / n;
+    }
+  }
+  return out;
+}
+
+/** Palette-Snap: opake Pixel (a ≥ 128) auf PAL, Alpha binär; RGB transparenter
+ *  Texel wird genullt (Palette-Hygiene: nur ≤ 32 Farbwerte bleiben im Atlas). */
+export function snapPalette(img: Img): void {
+  for (let i = 0; i < img.data.length; i += 4) {
+    const a = img.data[i + 3];
+    if (a < 128) {
+      img.data[i] = 0;
+      img.data[i + 1] = 0;
+      img.data[i + 2] = 0;
+      img.data[i + 3] = 0;
+      continue;
+    }
+    const idx = paletteIndexOf(img.data[i], img.data[i + 1], img.data[i + 2]);
+    const [pr, pg, pb] = PAL_RGB[idx];
+    img.data[i] = pr;
+    img.data[i + 1] = pg;
+    img.data[i + 2] = pb;
+    img.data[i + 3] = 255;
+  }
+}
+
+/** Nearest-Hochskalierung um ganzzahligen Faktor (Brücken-Atlas, K3). */
+export function nearestUpscale(src: Img, factor: number): Img {
+  const out = makeImg(src.w * factor, src.h * factor);
+  for (let y = 0; y < out.h; y++) {
+    for (let x = 0; x < out.w; x++) {
+      const si = (Math.floor(y / factor) * src.w + Math.floor(x / factor)) * 4;
+      const di = (y * out.w + x) * 4;
+      out.data[di] = src.data[si];
+      out.data[di + 1] = src.data[si + 1];
+      out.data[di + 2] = src.data[si + 2];
+      out.data[di + 3] = src.data[si + 3];
+    }
+  }
+  return out;
+}
+
+/**
+ * K2a — Grün-Sprenkel entfernen (bone_lord + hollow_king, likely material/prompt
+ * leak): alle Pixel in der Moos/Moor-Familie (PAL 28–31) werden auf die nächste
+ * Nicht-Grün-Palettenfarbe umgefärbt. Moor-Grün ist nur als bewusster Moos-
+ * Akzent erlaubt (bell_golem-Bridge, kein Forge-Boss). Rückgabe: Anzahl Pixel.
+ */
+export function removeGreen(img: Img): number {
+  const green = new Set([28, 29, 30, 31]);
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) {
+    if (img.data[i + 3] === 0) continue;
+    const idx = paletteIndexOf(img.data[i], img.data[i + 1], img.data[i + 2]);
+    if (green.has(idx)) {
+      const rep = paletteIndexOfExcluding(img.data[i], img.data[i + 1], img.data[i + 2], green);
+      const [pr, pg, pb] = PAL_RGB[rep];
+      img.data[i] = pr;
+      img.data[i + 1] = pg;
+      img.data[i + 2] = pb;
+      n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * K2b — Einzelpixel-Rauschen (Speckle) glätten: ein opaker Pixel, dessen
+ * Farbe unter keinem der 4 direkten Nachbarn vorkommt und dessen 8-Nachbar-
+ * Umgebung mehrheitlich EINE Farbe teilt, nimmt diese Mehrheitsfarbe an.
+ * Deterministisch und idempotent (Repeat bis stabil, max. `passes`).
+ * Rückgabe: Anzahl geänderter Pixel.
+ */
+export function despeckle(img: Img, passes = 4): number {
+  let total = 0;
+  for (let p = 0; p < passes; p++) {
+    const src = new Uint8ClampedArray(img.data);
+    let changed = 0;
+    for (let y = 0; y < img.h; y++) {
+      for (let x = 0; x < img.w; x++) {
+        const i = (y * img.w + x) * 4;
+        if (src[i + 3] === 0) continue;
+        const same4 = countSameNeighbors(src, img, x, y, src[i], src[i + 1], src[i + 2], true);
+        if (same4 > 0) continue;
+        const majority = majorityNeighborColor(src, img, x, y);
+        if (majority) {
+          img.data[i] = majority[0];
+          img.data[i + 1] = majority[1];
+          img.data[i + 2] = majority[2];
+          changed++;
+        }
+      }
+    }
+    total += changed;
+    if (changed === 0) break;
+  }
+  return total;
+}
+
+function countSameNeighbors(
+  src: Uint8ClampedArray,
+  img: Img,
+  x: number,
+  y: number,
+  r: number,
+  g: number,
+  b: number,
+  onlyDirect: boolean,
+): number {
+  let n = 0;
+  const dirs: [number, number][] = onlyDirect
+    ? [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (const [dx, dy] of dirs) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= img.w || ny >= img.h) continue;
+    const j = (ny * img.w + nx) * 4;
+    if (src[j + 3] === 0) continue;
+    if (src[j] === r && src[j + 1] === g && src[j + 2] === b) n++;
+  }
+  return n;
+}
+
+/** Mehrheitsfarbe der 8 Nachbarn (nur wenn ≥ 5 dieselbe Palettenfarbe teilen). */
+function majorityNeighborColor(src: Uint8ClampedArray, img: Img, x: number, y: number): [number, number, number] | null {
+  const counts = new Map<string, [number, number, number, number]>();
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= img.w || ny >= img.h) continue;
+      const j = (ny * img.w + nx) * 4;
+      if (src[j + 3] === 0) continue;
+      const key = `${src[j]},${src[j + 1]},${src[j + 2]}`;
+      const e = counts.get(key) ?? [src[j], src[j + 1], src[j + 2], 0];
+      e[3]++;
+      counts.set(key, e);
+    }
+  }
+  let best: [number, number, number, number] | null = null;
+  for (const e of counts.values()) if (!best || e[3] > best[3]) best = e;
+  return best && best[3] >= 5 ? [best[0], best[1], best[2]] : null;
+}
+
+interface Component {
+  pixels: number[];
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+/** 4-fach zusammenhängende Komponenten von Pixeln, die `match` erfüllen. */
+function findComponents(img: Img, match: (r: number, g: number, b: number) => boolean): Component[] {
+  const seen = new Uint8Array(img.w * img.h);
+  const comps: Component[] = [];
+  const stack: number[] = [];
+  for (let start = 0; start < img.w * img.h; start++) {
+    const i4 = start * 4;
+    if (seen[start] || img.data[i4 + 3] === 0 || !match(img.data[i4], img.data[i4 + 1], img.data[i4 + 2])) continue;
+    const comp: Component = { pixels: [], minX: img.w, maxX: 0, minY: img.h, maxY: 0 };
+    stack.push(start);
+    seen[start] = 1;
+    while (stack.length) {
+      const p = stack.pop()!;
+      const px = p % img.w;
+      const py = (p / img.w) | 0;
+      comp.pixels.push(p);
+      if (px < comp.minX) comp.minX = px;
+      if (px > comp.maxX) comp.maxX = px;
+      if (py < comp.minY) comp.minY = py;
+      if (py > comp.maxY) comp.maxY = py;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = px + dx;
+        const ny = py + dy;
+        if (nx < 0 || ny < 0 || nx >= img.w || ny >= img.h) continue;
+        const np = ny * img.w + nx;
+        if (seen[np]) continue;
+        const j = np * 4;
+        if (img.data[j + 3] !== 0 && match(img.data[j], img.data[j + 1], img.data[j + 2])) {
+          seen[np] = 1;
+          stack.push(np);
+        }
+      }
+    }
+    comps.push(comp);
+  }
+  return comps;
+}
+
+/** Mehrheitsfarbe (Nicht-Treffer) der Randnachbarn einer Komponente. */
+function boundaryMajority(img: Img, comp: Component, match: (r: number, g: number, b: number) => boolean): [number, number, number, number] | null {
+  // "transparent" zählt als eigene Mehrheit
+  const counts = new Map<string, [number, number, number, number]>();
+  const inComp = new Set(comp.pixels);
+  for (const p of comp.pixels) {
+    const x = p % img.w;
+    const y = (p / img.w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= img.w || ny >= img.h) continue;
+      const np = ny * img.w + nx;
+      if (inComp.has(np)) continue;
+      const j = np * 4;
+      if (img.data[j + 3] === 0 || match(img.data[j], img.data[j + 1], img.data[j + 2])) continue;
+      const key = `${img.data[j]},${img.data[j + 1]},${img.data[j + 2]}`;
+      const e = counts.get(key) ?? [img.data[j], img.data[j + 1], img.data[j + 2], 0];
+      e[3]++;
+      counts.set(key, e);
+    }
+  }
+  let best: [number, number, number, number] | null = null;
+  for (const e of counts.values()) if (!best || e[3] > best[3]) best = e;
+  return best;
+}
+
+const isDarkFamily = (r: number, g: number, b: number) => paletteIndexOf(r, g, b) <= 7;
+const isBrightRed = (r: number, g: number, b: number) => {
+  const i = paletteIndexOf(r, g, b);
+  return i === 25 || i === 26 || i === 27;
+};
+const isBoneFamily = (r: number, g: number, b: number) => {
+  const i = paletteIndexOf(r, g, b);
+  return i >= 8 && i <= 12;
+};
+
+/**
+ * K2c — dünne dunkle Shard-Spikes entfernen (pale_shepherd Robe, Dir 4):
+ * dunkle Komponenten (Nacht/Blaugrau-Familie) mit Fläche ≤ maxArea, Durchmesser
+ * ≤ 2 px in einer Dimension UND Länge ≥ 4 px in der anderen sind Schmiede-Splitter
+ * (1-px-Linien sind keine gezeichnete Form; die Wolle-Schattierung besteht aus
+ * runden Kleinpunkten, die Kontur hängt zusammen). Ersetzt durch Mehrheitsfarbe
+ * der Randnachbarn (meist transparent → Spike am Silhouettenrand verschwindet).
+ * Rückgabe: Anzahl entfernter Komponenten.
+ */
+export function removeThinSpikes(img: Img, maxArea = 16, maxThickness = 2, minLength = 4): number {
+  let n = 0;
+  for (const comp of findComponents(img, isDarkFamily)) {
+    if (comp.pixels.length > maxArea) continue;
+    const w = comp.maxX - comp.minX + 1;
+    const h = comp.maxY - comp.minY + 1;
+    const thinLong = (w <= maxThickness && h >= minLength) || (h <= maxThickness && w >= minLength);
+    if (!thinLong) continue;
+    const rep = boundaryMajority(img, comp, isDarkFamily);
+    if (!rep) continue;
+    for (const p of comp.pixels) {
+      const i = p * 4;
+      img.data[i] = rep[0];
+      img.data[i + 1] = rep[1];
+      img.data[i + 2] = rep[2];
+      img.data[i + 3] = rep[3];
+    }
+    n++;
+  }
+  return n;
+}
+
+/**
+ * K2d — helle Rot-Fragmente auf Knochen-Kontext entfernen (hollow_king Brust,
+ * "rotes Glüh-Fragment"): kleine Komponenten aus crimson/hotRed/fleshWarm
+ * (≤ maxArea), deren Randnachbarn mehrheitlich Knochen/Dunst (PAL 8–12) sind,
+ * werden auf diese Mehrheitsfarbe umgefärbt. Der dunkelrote Umhang (PAL 23/24)
+ * bleibt unberührt. Rückgabe: Anzahl entfernter Komponenten.
+ */
+export function removeBrightRedFragments(img: Img, maxArea = 16): number {
+  let n = 0;
+  for (const comp of findComponents(img, isBrightRed)) {
+    if (comp.pixels.length > maxArea) continue;
+    const rep = boundaryMajority(img, comp, isBrightRed);
+    if (!rep || !isBoneFamily(rep[0], rep[1], rep[2])) continue;
+    for (const p of comp.pixels) {
+      const i = p * 4;
+      img.data[i] = rep[0];
+      img.data[i + 1] = rep[1];
+      img.data[i + 2] = rep[2];
+      img.data[i + 3] = rep[3];
+    }
+    n++;
+  }
+  return n;
+}
+
+/** K2-Statistik je Boss (Beleg in der Lane-Doku / Evidenz-JSON). */
+export interface PostprocessStats {
+  greenRemoved: number;
+  speckleFixed: number;
+  thinSpikesRemoved: number;
+  redFragmentsRemoved: number;
+}
+
+/** Deterministische K2-Stufe je Boss (idempotent; Reihenfolge fix). */
+export function postprocessBoss(bossId: string, img: Img): PostprocessStats {
+  const stats: PostprocessStats = {
+    greenRemoved: 0,
+    speckleFixed: 0,
+    thinSpikesRemoved: 0,
+    redFragmentsRemoved: 0,
+  };
+  if (bossId === "bone_lord" || bossId === "hollow_king" || bossId === "pale_shepherd") {
+    // Grün-Sprenkel: bei bone_lord/hollow_king Krone/Schädel (material leak);
+    // am pale_shepherd Einzelpixel-Grün = Fremdrauschen (v1 hat kein Grün).
+    stats.greenRemoved = removeGreen(img);
+  }
+  if (bossId === "pale_shepherd") {
+    stats.thinSpikesRemoved = removeThinSpikes(img);
+  }
+  if (bossId === "hollow_king") {
+    stats.redFragmentsRemoved = removeBrightRedFragments(img);
+  }
+  stats.speckleFixed = despeckle(img);
+  if (bossId === "pale_shepherd") {
+    // Nach dem Speckle-Passen können wieder isolierte Spikes sichtbar sein.
+    stats.thinSpikesRemoved += removeThinSpikes(img);
+  }
+  if (bossId === "hollow_king") {
+    stats.redFragmentsRemoved += removeBrightRedFragments(img);
+  }
+  return stats;
+}
+
+/**
+ * Emissive (K1, budgetfrei): Glut-/Flammenfarben (PAL 16–18) leuchten — die
+ * Maske ist farbbasiert im Shader (Albedo ist paletten-gesnappt), keine
+ * Extra-Textur. Gold der Kronen (PAL 20–22) leuchtet bewusst NICHT mit.
+ */
+
+/** v1-Frame-Raster (Zeichen aus gen-bosses) → Palette-Indizes / -1 = transparent.
+ *  gleiche Logik wie gridFromRows in src/gfx/enemySprites.ts (dort fremder Claim). */
+export function gridFromRows(rows: readonly string[]): number[][] {
+  const g: number[][] = [];
+  for (let y = 0; y < rows.length; y++) {
+    g[y] = [];
+    for (let x = 0; x < rows[y].length; x++) {
+      const ch = rows[y][x];
+      g[y][x] = ch === "." ? -1 : ch >= "0" && ch <= "9" ? ch.charCodeAt(0) - 48 : ch.charCodeAt(0) - 97 + 10;
+    }
+  }
+  return g;
+}
+
+/** Brücken-Atlas aus v1-Frames: Frames nebeneinander, nearest ×V1_UPSCALE (K3). */
+export function buildBridgeAtlas(frames: readonly string[][], upscale = V1_UPSCALE): Img {
+  const fw = frames[0][0].length;
+  const fh = frames[0].length;
+  const img = makeImg(fw * frames.length, fh);
+  for (let f = 0; f < frames.length; f++) {
+    const cells = gridFromRows(frames[f]);
+    for (let y = 0; y < cells.length; y++) {
+      for (let x = 0; x < cells[y].length; x++) {
+        const idx = cells[y][x];
+        if (idx < 0) continue;
+        const [r, g, b] = PAL_RGB[idx];
+        imgSet(img, f * fw + x, y, r, g, b, 255);
+      }
+    }
+  }
+  return nearestUpscale(img, upscale);
+}
+
+// ---------------------------------------------------------------------------
+// Manifeste + bridge.json (K3: Austausch ohne Code-Edit)
+// ---------------------------------------------------------------------------
+
+export interface BridgeInfo {
+  source: "v1-sprite";
+  reason: "B1" | "B2" | "B3";
+  /** Womit der Übergang später ersetzt wird (Austausch nur via bridge.json + Atlas). */
+  replaceWith: string;
+  note: string;
+}
+
+export interface BossManifest {
+  id: string;
+  source: "forge" | "v1-sprite";
+  cellPx: number;
+  cols: number;
+  rows: number;
+  framesPerDir: number;
+  worldHeightM: number;
+  hasNormal: boolean;
+  hasEmissive: boolean;
+  /** Nur bei source "forge": Schmiede-Job-ID. */
+  job?: string;
+  /** Nur bei Übergangs-Bossen (K3). */
+  bridge?: BridgeInfo;
+}
+
+export function forgeManifest(id: keyof typeof FORGE_JOBS): BossManifest {
+  return {
+    id,
+    source: "forge",
+    cellPx: CELL_PX,
+    cols: FORGE_DIRS,
+    rows: FORGE_DIRS,
+    framesPerDir: FORGE_FRAMES,
+    worldHeightM: WORLD_HEIGHT_M[id],
+    hasNormal: true,
+    hasEmissive: true,
+    job: FORGE_JOBS[id],
+  };
+}
+
+export function bridgeManifest(id: keyof typeof BRIDGE_REASONS): BossManifest {
+  return {
+    id,
+    source: "v1-sprite",
+    cellPx: V1_SRC_SIZE[id] * V1_UPSCALE,
+    cols: V1_FRAMES,
+    rows: 1,
+    framesPerDir: 1,
+    worldHeightM: WORLD_HEIGHT_M[id],
+    hasNormal: false,
+    hasEmissive: false,
+    bridge: {
+      source: "v1-sprite",
+      reason: BRIDGE_REASONS[id],
+      replaceWith: "asset-forge",
+      note:
+        id === "moor_queen"
+          ? "B1: Kröte = breiter Vierbeiner, kein Biped-Rig. Neuschmieden sobald Tier-Rig in der Schmiede verfügbar — Austausch nur hier + Atlas-Datei."
+          : id === "bell_golem"
+            ? "B3: harte Glocken-Ummantelung kollabiert zur Cloth-Sim (3 Versuche FAIL). Neuschmieden sobald Hard-Surface-Modus verfügbar — Austausch nur hier + Atlas-Datei."
+            : "B2: 3 Subjekte verletzen one-subject-Regel. Ablösung durch Komposition aus Einzel-Rezepten (Job m11-coven-single-recipes) — Austausch nur hier + composition.json + Atlas-Datei.",
+    },
+  };
+}
+
+/** Schema-Prüfung für Tests/Probe (K4): Liste von Fehlern (leer = ok). */
+export function validateManifest(m: unknown): string[] {
+  const errors: string[] = [];
+  const M = m as BossManifest;
+  if (!M || typeof M !== "object") return ["manifest fehlt"];
+  if (!BOSS_IDS.includes(M.id as BossId)) errors.push(`unbekannte id: ${M.id}`);
+  if (M.source !== "forge" && M.source !== "v1-sprite") errors.push(`source ungültig: ${M.source}`);
+  if (!(M.cellPx > 0) || M.cellPx % 1 !== 0) errors.push(`cellPx ungültig: ${M.cellPx}`);
+  if (!(M.cols > 0) || !(M.rows > 0)) errors.push("cols/rows müssen > 0 sein");
+  if (!(M.worldHeightM > 0)) errors.push("worldHeightM muss > 0 sein");
+  if (M.cols * M.cellPx > 1024 || M.rows * M.cellPx > 1024) errors.push("Atlas > 1024²");
+  if (M.source === "forge") {
+    if (M.cellPx !== CELL_PX || M.cols !== FORGE_DIRS || M.rows !== FORGE_DIRS) errors.push("forge-Manifest weicht von 96px/8×8 ab");
+    if (M.framesPerDir !== FORGE_FRAMES) errors.push(`framesPerDir != ${FORGE_FRAMES}`);
+    if (!M.job || !Object.values(FORGE_JOBS).includes(M.job as never)) errors.push(`job fehlt/unbekannt: ${M.job}`);
+    if (M.bridge) errors.push("forge-Boss darf kein bridge haben");
+  }
+  if (M.source === "v1-sprite") {
+    if (!M.bridge) errors.push("bridge.json fehlt beim v1-Sprite-Übergang");
+    else {
+      if (M.bridge.source !== "v1-sprite") errors.push("bridge.source muss v1-sprite sein");
+      if (!["B1", "B2", "B3"].includes(M.bridge.reason)) errors.push(`bridge.reason ungültig: ${M.bridge.reason}`);
+      if (M.bridge.reason !== BRIDGE_REASONS[M.id as keyof typeof BRIDGE_REASONS]) errors.push("bridge.reason passt nicht zur Spez");
+    }
+    if (M.hasNormal || M.hasEmissive) errors.push("v1-Sprite-Übergang hat kein Normal/Emissive");
+  }
+  return errors;
+}
+
+/** Coven-Komposition (B2-Pfad): Format von m11-coven-single-recipes (expected).
+ *  existsProbe: das Probe-Skript kann eine Test-Komposition einspielen. */
+export interface CovenComposition {
+  parts: {
+    /** Rechteck in Zell-Pixeln [x, y, w, h] innerhalb des Atlas. */
+    rect: [number, number, number, number];
+    /** Welt-Offset in Metern relativ zum Boss-Fußpunkt. */
+    offset: [number, number];
+    heightM: number;
+  }[];
+}
+
+export function parseCovenComposition(json: unknown): CovenComposition | null {
+  const c = json as CovenComposition;
+  if (!c || !Array.isArray(c.parts) || c.parts.length === 0) return null;
+  for (const p of c.parts) {
+    if (!Array.isArray(p.rect) || p.rect.length !== 4) return null;
+    if (!Array.isArray(p.offset) || p.offset.length !== 2) return null;
+    if (!(p.heightM > 0)) return null;
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------------------
+// three.js: Ladepfad + Billboard-Layer (Leitfaden §6.3)
+// ---------------------------------------------------------------------------
+
+const BOSS_VERT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vUv = uv;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorld = world.xyz;
+  // viewMatrix (ohne modelMatrix — die steckt in modelViewMatrix bereits drin)
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+const BOSS_FRAG = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform sampler2D uNormal;
+uniform float uHasNormal;
+uniform vec2 uUvBase; // Zellursprung [0..1]
+uniform vec2 uUvCell; // Zellgröße [0..1]
+uniform vec3 uLanternPos;
+uniform vec3 uMoonDir;
+varying vec2 vUv;
+varying vec3 vWorld;
+
+// Glut-Familie (PAL 16/17/18) = Emissive-Maske (farbbasiert, kein Extra-Sampler)
+// PAL 16 0x7a331a, PAL 17 0xa84a21, PAL 18 0xcf6b26 (GLSL ES: keine Hex-Literale)
+const vec3 GLOW0 = vec3(122.0, 51.0, 26.0) / 255.0;
+const vec3 GLOW1 = vec3(168.0, 74.0, 33.0) / 255.0;
+const vec3 GLOW2 = vec3(207.0, 107.0, 38.0) / 255.0;
+
+void main() {
+  // flipY=false → Canvas-Zeile 0 = v=0; Plane-v=0 ist UNTEN → v kippen.
+  vec2 uv = uUvBase + vec2(vUv.x, 1.0 - vUv.y) * uUvCell;
+  vec4 c = texture2D(uAtlas, uv);
+  if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3), Tiefe schreiben
+
+  vec3 n = uHasNormal > 0.5
+    ? normalize(texture2D(uNormal, uv).xyz * 2.0 - 1.0)
+    : vec3(0.35, 0.75, 0.55); // flache Front-Normale (Brücken-Sprites)
+  // Wrap-Licht (half-lambert): Billboard-Front bleibt lesbar, auch wenn der
+  // Mond von hinten kommt (§6.4 Lesbarkeit vor Schönheit); 3 Toon-Stufen.
+  float ndl = clamp(dot(n, uMoonDir) * 0.5 + 0.5, 0.0, 1.0);
+  float light = 0.25 + 0.55 * ndl;
+  light = floor(light * 3.0 + 0.5) / 3.0; // Toon 3 Stufen (§6.2)
+
+  vec3 d = uLanternPos - vWorld;
+  float dist = length(d);
+  float lantern = max(0.0, 1.0 - dist / 10.0) * 0.9;
+  vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
+
+  vec3 col = pow(c.rgb, vec3(2.2)) * clamp(light + lantern, 0.0, 1.2) * tint;
+  // glühende Augen/Augpunkte: Glut-Farben heben sich über die Toon-Stufen
+  float glow = step(distance(c.rgb, GLOW0) + distance(c.rgb, GLOW1) + distance(c.rgb, GLOW2), 0.06);
+  col = max(col, pow(c.rgb, vec3(2.2)) * glow * 1.3);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export interface BossTextureSet {
+  manifest: BossManifest;
+  atlas: THREE.Texture;
+  normal: THREE.Texture | null;
+  /** Nur coven (B2-Pfad): Komposition aus Einzel-Teilen nach composition.json. */
+  composition?: CovenComposition;
+}
+
+function texFromImage(img: Img, linear: boolean): THREE.Texture {
+  const data = new Uint8Array(img.data.buffer.slice(0));
+  const tex = new THREE.DataTexture(data, img.w, img.h, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.flipY = false;
+  tex.magFilter = THREE.NearestFilter;
+  // §6.1 21:45Z: Verkleinerung linear (Mipmap), Vergrößerung Nearest.
+  tex.minFilter = linear ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter;
+  tex.generateMipmaps = linear && (img.w & (img.w - 1)) === 0 && (img.h & (img.h - 1)) === 0;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function texFromUrl(url: string, linear: boolean): THREE.Texture {
+  const tex = new THREE.TextureLoader().load(url);
+  tex.flipY = false;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = linear ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter;
+  tex.generateMipmaps = linear;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Lädt die Boss-Atlanten aus public/v2/bosses/<id>/ (Austausch nur dort, K3).
+ *  coven: existiert composition.json, werden die Einzel-Teile nach Config
+ *  geladen (B2-Pfad); sonst bleibt der v1-Sprite-Übergang aktiv. */
+export async function loadBossTextures(
+  baseUrl = "/v2/bosses",
+): Promise<{ sets: BossTextureSet[]; failed: string[] }> {
+  const sets: BossTextureSet[] = [];
+  const failed: string[] = [];
+  for (const id of BOSS_IDS) {
+    try {
+      const res = await fetch(`${baseUrl}/${id}/boss.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); // fehlender Boss killt nicht die anderen 5
+      const manifest = (await res.json()) as BossManifest;
+      const atlas = texFromUrl(`${baseUrl}/${id}/atlas.png`, true);
+      const normal = manifest.hasNormal ? texFromUrl(`${baseUrl}/${id}/atlas_normal.png`, false) : null;
+      let composition: CovenComposition | undefined;
+      if (id === "coven") {
+        try {
+          const cres = await fetch(`${baseUrl}/${id}/composition.json`);
+          if (cres.ok) composition = parseCovenComposition(await cres.json()) ?? undefined;
+        } catch {
+          composition = undefined; // kein composition.json → v1-Sprite-Übergang
+        }
+      }
+      sets.push({ manifest, atlas, normal, composition });
+    } catch {
+      failed.push(id); // Diagnose-Hook: failed bleibt nicht immer [] (Reviewer-Befund)
+    }
+  }
+  return { sets, failed };
+}
+
+/** Ein Draw Call je Boss-Teil; Füße auf Geländehöhe (§6.3). Bei coven-
+ *  Komposition entsteht ein Teil je Config-Eintrag (nach offset/heightM). */
+export interface BossEntry {
+  set: BossTextureSet;
+  boss: string;
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  offset: [number, number];
+  heightM: number;
+  shadowIndex: number; // Instanz im Schatten-InstancedMesh (folgt dem Boss, Reviewer-Fix)
+}
+
+export class BossBillboardLayer {
+  readonly group = new THREE.Group();
+  readonly shadows: THREE.InstancedMesh;
+  readonly entries: BossEntry[] = [];
+  readonly bossNames: string[] = [];
+  private scratch4 = new THREE.Matrix4();
+  private scratch3 = new THREE.Vector3();
+
+  constructor(sets: readonly BossTextureSet[], scene: THREE.Scene) {
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(
+      shadowGeo,
+      new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }),
+      sets.length,
+    );
+    this.shadows.renderOrder = 1;
+    scene.add(this.shadows);
+
+    sets.forEach((set, i) => {
+      this.bossNames.push(set.manifest.id);
+      const atlasW = set.manifest.cols * set.manifest.cellPx;
+      const atlasH = set.manifest.rows * set.manifest.cellPx;
+      const parts = set.composition
+        ? set.composition.parts.map((p) => ({
+            uvBase: [p.rect[0] / atlasW, p.rect[1] / atlasH] as [number, number],
+            uvCell: [p.rect[2] / atlasW, p.rect[3] / atlasH] as [number, number],
+            offset: p.offset,
+            heightM: p.heightM,
+          }))
+        : [
+            {
+              uvBase: [0, 0] as [number, number],
+              uvCell: [1 / set.manifest.cols, 1 / set.manifest.rows] as [number, number],
+              offset: [0, 0] as [number, number],
+              heightM: set.manifest.worldHeightM,
+            },
+          ];
+      for (const part of parts) {
+        const geo = new THREE.PlaneGeometry(1, 1);
+        geo.translate(0, 0.5, 0); // Ursprung an den Füßen
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: BOSS_VERT,
+          fragmentShader: BOSS_FRAG,
+          uniforms: {
+            uAtlas: { value: set.atlas },
+            uNormal: { value: set.normal ?? texWhite() },
+            uHasNormal: { value: set.normal ? 1 : 0 },
+            uUvBase: { value: new THREE.Vector2(...part.uvBase) },
+            uUvCell: { value: new THREE.Vector2(...part.uvCell) },
+            uLanternPos: { value: new THREE.Vector3() },
+            uMoonDir: { value: MOON_LIGHT_DIR.clone() },
+          },
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.renderOrder = 2;
+        this.group.add(mesh);
+        this.entries.push({ set, boss: set.manifest.id, mesh, mat, offset: part.offset, heightM: part.heightM, shadowIndex: i });
+      }
+
+      // Schatten-Instanz startet skaliert 0 (sichtbar erst nach place(), folgt dann dem Boss)
+      const m4 = new THREE.Matrix4();
+      m4.compose(new THREE.Vector3(0, 0.03, 0), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0));
+      this.shadows.setMatrixAt(i, m4);
+    });
+    scene.add(this.group);
+  }
+
+  /** Schatten-Instanz i auf (x, z) mit Kantenlänge s setzen (Reviewer-Fix: Schatten
+   *  previously stapelten sich am Ursprung, weil place() nur die Billboards bewegte). */
+  private shadowAt(i: number, x: number, z: number, s: number): void {
+    const y = s === 0 ? 0 : heightNearest(x, z) + 0.03;
+    this.scratch4.compose(this.scratch3.set(x, y, z), new THREE.Quaternion(), new THREE.Vector3(s, 1, s));
+    this.shadows.setMatrixAt(i, this.scratch4);
+    this.shadows.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Platziert Boss `boss` an (x, z) mit Richtung dir (0–7) und Frame. */
+  place(boss: string, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3): void {
+    const m = this.entries.find((e) => e.boss === boss)?.set.manifest;
+    if (!m) return;
+    let shadowDone = false;
+    for (const e of this.entries) {
+      if (e.boss !== boss) continue;
+      const col = (dir * m.framesPerDir + frame) % m.cols;
+      const row = dir % m.rows;
+      e.mesh.position.set(x + e.offset[0], heightNearest(x + e.offset[0], z + e.offset[1]), z + e.offset[1]);
+      e.mesh.scale.set(e.heightM, e.heightM, e.heightM);
+      e.mesh.rotation.y = 0; // Billboard-Front zur Kamera; im Probe statisch
+      (e.mat.uniforms.uUvBase.value as THREE.Vector2).set(col / m.cols, row / m.rows);
+      (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
+      if (!shadowDone) {
+        this.shadowAt(e.shadowIndex, x, z, e.heightM * 0.55); // ein Schatten je Boss
+        shadowDone = true;
+      }
+    }
+  }
+
+  setVisible(boss: string, v: boolean): void {
+    for (const e of this.entries) {
+      if (e.boss !== boss) continue;
+      e.mesh.visible = v;
+      this.shadowAt(e.shadowIndex, e.mesh.position.x, e.mesh.position.z, v ? e.heightM * 0.55 : 0);
+    }
+  }
+
+  setLantern(pos: THREE.Vector3): void {
+    for (const e of this.entries) (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(pos);
+  }
+}
+
+let whiteTex: THREE.Texture | null = null;
+function texWhite(): THREE.Texture {
+  if (whiteTex) return whiteTex;
+  whiteTex = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+  whiteTex.needsUpdate = true;
+  return whiteTex;
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry (nur für scripts/m11-bosses-integrate-probe.mjs, kein main.ts-Edit)
+// ---------------------------------------------------------------------------
+
+export interface ProbeHook {
+  rendererString: string;
+  info: THREE.WebGLRenderer["info"];
+  textureBytes: number;
+  bossReady: Promise<{ loaded: string[]; failed: string[] }>;
+  setView: (name: string) => string;
+  setBossFrame: (dir: number, frame: number) => void;
+  covenComposition: boolean;
+}
+
+export function bootBossesProbe(): void {
+  const canvas = document.createElement("canvas");
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 1, 0.5, 300);
+  const anchor = findWalkableAnchor();
+  const groundY = heightNearest(anchor.x, anchor.z);
+
+  function resize(): void {
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  const textureBytes = BOSS_IDS.reduce((sum, id) => {
+    const m = id in FORGE_JOBS ? forgeManifest(id as keyof typeof FORGE_JOBS) : bridgeManifest(id as keyof typeof BRIDGE_REASONS);
+    const px = m.cols * m.cellPx * (m.rows * m.cellPx);
+    // Normal-Atlas läuft mit halber Kantenlänge (px/4 Texel × 4 Byte = px Byte).
+    return sum + px * 4 + (m.hasNormal ? px : 0);
+  }, 0);
+
+  const bossReady = loadBossTextures("/v2/bosses/").then(({ sets, failed }) => {
+    layer = new BossBillboardLayer(sets, scene);
+    // 6 Bosse im Kreis um den Anker; coven ggf. als Komposition (Pfad-Test).
+    sets.forEach((s, i) => {
+      const a = (i / sets.length) * Math.PI * 2;
+      positions.push([anchor.x + Math.cos(a) * 4.5, anchor.z + Math.sin(a) * 4.5]);
+    });
+    return { loaded: sets.map((s) => s.manifest.id), failed };
+  });
+
+  let layer: BossBillboardLayer | null = null;
+  const positions: [number, number][] = [];
+  let view = "overview";
+  let frame = [0, 0]; // dir, frame
+
+  function tick(now: number): void {
+    const t = now / 1000;
+    lights.update(anchor.x, anchor.z, t);
+    if (layer) {
+      layer.setLantern(lights.lantern.position);
+      layer.bossNames.forEach((name, i) => {
+        if (!positions[i]) return;
+        layer!.setVisible(name, view === "overview" || view === name);
+        if (view !== "overview" && view !== name) return;
+        const isBridge = name === "moor_queen" || name === "bell_golem" || name === "coven";
+        const dir = isBridge ? 0 : frame[0];
+        const fr = isBridge ? 0 : frame[1];
+        layer!.place(name, positions[i][0], positions[i][1], dir, fr, lights.lantern.position);
+      });
+      if (view === "overview") {
+        camera.position.set(anchor.x + 9, groundY + 5.2, anchor.z + 9);
+        camera.lookAt(anchor.x, groundY + 1.2, anchor.z);
+      } else {
+        const i = BOSS_IDS.indexOf(view as BossId);
+        const [x, z] = positions[i] ?? [anchor.x, anchor.z];
+        const h = layer.entries.find((e) => e.boss === view)?.heightM ?? 3;
+        // Abstand so, dass der Boss komplett ins 25°-FOV passt (~2,6× h)
+        camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
+        camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
+      }
+    }
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+  resize();
+
+  const covenComposition = new URLSearchParams(location.search).get("coven") === "comp";
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString: (() => {
+      try {
+        const gl = renderer.getContext();
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+      } catch {
+        return "unknown";
+      }
+    })(),
+    info: renderer.info,
+    textureBytes,
+    bossReady,
+    setView: (name: string) => {
+      view = name;
+      return view;
+    },
+    setBossFrame: (dir: number, f: number) => {
+      frame = [dir, f];
+    },
+    covenComposition,
+    views: ["overview", ...BOSS_IDS],
+    layer: () => layer, // Diagnose im Probe
+    positions: () => positions, // Diagnose
+    anchor: () => anchor, // Diagnose
+  } satisfies ProbeHook & { views: string[]; layer: () => BossBillboardLayer | null; positions: () => [number, number][]; anchor: () => { x: number; z: number } };
+}
