@@ -124,3 +124,45 @@ siehe K2 OFFEN).
   an src/render3d/props.ts / propsGltf.ts — die Lane kam ohne Konsum-Edit aus
   (Default-Optionen in placeProps), kein Dispatch-Bedarf für render3d-Dateien.
 - art-director-Ersturteil zum Nebeneinander-Bild → Abschnitt unten.
+
+### art-director-Ersturteil (K4, 2026-11-29) — PASS, 4/5
+
+Beleg: Overlay 4x nearest (rechts/NACHHER) + Mittelzoom 6x, dazu `k4-both.json`.
+1. **Freie Mitte:** ja — leerer Bereich ~10–12 m um das Spawn-Kreuz; nächste Props
+   bei ~45–50 px Abstand; JSON `freeMiddle_count0to10 = 0` beider Sets (vorher 12/7).
+2. **Rahmung/Cluster:** türkise Vignetten-Member (103 moor + 75 ruins) bilden klar
+   abgegrenzte Gruppen von ~5–12 Props (oben links/Mitte/rechts, zwei rechts Mitte,
+   drei unten, zwei an der Wasserkante); Gradient belegt (Ring 30–40 m: 0,0675/m²
+   vs. Ring 10–20 m: 0,0412/m²). Abzug: Cluster teils noch im Mittelfeld statt
+   konsequent randbildend, orange Basistreuung bleibt daneben sichtbar → „nur
+   moderat gerahmt“.
+3. **Vergleich links/rechts:** deutlich und zielführend (uniforme Streuung bis an
+   den Spawn vs. Cluster + freie Mitte).
+4. **Brüche:** keine — keine Dots im Wasser, keine Löcher außerhalb der Mitte.
+
+**Urteil: PASS, 4/5** (Ziel ≥3/5 Ersturteil erfüllt). Abzugsgründe: (a) Rahmungs-
+wirkung durch weiterhin gleichmäßig verteilte Streu-Props abgeschwächt; (b) Dot-
+Planview belegt die Vignetten-Identität (Ruinen-Ecke, Totholz, Teich+Pilze,
+Kapelle) nicht — das zeigt die finale Zielbild-Abnahme am 3D-/ZIELBILD-Vergleich.
+
+## K4-Abschluss
+
+- Probe `node scripts/m11-vignetten-probe.mjs --mode both` → rc=0, pass:true.
+- Kontrolleure: art-director PASS 4/5 (oben); reviewer PASS (K1–K3, s. Board-Notiz).
+- tsc --noEmit rc=0; `tests/worldgen-props-vignetten.test.ts` 9/9 grün.
+- Offen bleibt NUR der gemeldete Fremd-Edit `src/worldgen/props.test.ts`
+  (requests.md 2026-11-29T11:29:07Z, Legacy-vs-Vignetten-Vergleich) — kein
+  Lane-Deliverable, Test-Pin der Vignetten-Konsistenz liegt in K3.
+
+## Lane-Abschluss (2026-11-29)
+
+4 Karten (#19569–#19572) umgesetzt, je ein Commit mit `M6-m11-render3d-vignetten-
+platzierung:`-Präfix. Deliverables: Vignetten-Rezepte in `src/worldgen/props.ts`
+(4 Typen, freie Mitte 10 m, Band 12–40 m, Gradient 0,6→1,6, Caps hart, Legacy-Pfad
+byte-identisch), gepinnter Test `tests/worldgen-props-vignetten.test.ts` (9 Fälle),
+Probe `scripts/m11-vignetten-probe.mjs` (Vorher/Nachher, Konsum-Nachweis über
+placeProps-Default — kein Edit an render3d). Kennzahlen Seed 1234: freie Mitte
+12+7 → 0 Props < 10 m; Dichte außen > innen (0,0675 vs. 0,0412 /m²); Totale moor
+247→342, ruins 171→192; Caps MAX_PROPS_PER_CHUNK/Typ-Cap/Tri-Budget unverändert
+hart. Belege in `~/games/.evidence/m11-render3d-vignetten-platzierung/`.
+Offener Fremd-Bedarf: 2-Zeilen-Edit `src/worldgen/props.test.ts` (requests.md).
