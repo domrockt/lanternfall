@@ -44,7 +44,7 @@ import {
   magnetRadiusFor,
   type GemSize,
 } from "../sim/systems-chest";
-import { SIM_EVENT, type SimEventRing } from "../sim/events";
+import { SIM_EVENT, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
 import { SeededRng } from "../logic/rng";
 import { PLAYER_BASE_PICKUP_RADIUS } from "../config";
 import { mToPx, pxToM } from "../sim/units";
@@ -75,16 +75,34 @@ export const PICKUP_BIND_SEED = 0x67e11;
 /** Park-Position (Meter) für ungenutzte Slots — Muster simSource.ts. */
 export const PARK_M = -1000;
 
-/** Atlas-Zellen: 1 Reihe, 4 Zellen (klein/medium/large/Herz), je 32². */
+/** Atlas-Zellen: 1 Reihe, 5 Zellen (klein/medium/large/Herz/Elite), je 32². */
 export const PICKUP_CELL = 32;
-export const PICKUP_CELLS = 4;
+export const PICKUP_CELLS = 5;
 
 /** Atlas-Zelle je Pickup (Index = Reihenfolge im Atlas). */
 export const PICKUP_CELL_GEM: Record<GemSize, number> = { small: 0, medium: 1, large: 2 };
 export const PICKUP_CELL_HEART = 3;
 
+/**
+ * Elite-Bonus-Kristall (K2, Lane m11-render3d-pickups-elite-bonus): eigene
+ * Atlas-Zelle + eigener Farb-/Glow-Akzent (Lantern-Gold + Glow-Halo) — klar
+ * vom karmesinen großen Standard-Gem trennbar (Lesbarkeits-Muss wie beim Herz).
+ */
+export const PICKUP_CELL_ELITE = 4;
+
 /** Welthöhe (Meter) je Atlas-Zelle — Rezept heightM · scaleM. */
 const GEM_HEIGHT_M = GEM_RECIPE.stages.map((s) => 0.55 * s.scaleM); // 0.429 / 0.55 / 0.7975
+/**
+ * Elite-Kristall: sichtbarer KÖRPER = 2× der Körper des großen Standard-Gems
+ * (art-director-Abnahme K4: bei Zellhöhe 1.595 m las sich der Kristall
+ * ~4–5× statt 2× — die Elite-Zelle enthält 21 Körper-Texelreihen gegenüber
+ * 11 beim Standard-Gem, 2× Zellhöhe hätte den Körper 3,8× gemacht).
+ * Zellhöhe so, dass gilt: h · 21/32 = 2 · (0.7975 · 11/32)
+ * → h = 2 · 0.7975 · 11/21 ≈ 0.8355 m. Texel-Korn ≈ Standard-Gems
+ * (0.0261 m vs. 0.0249 m Texelhöhe) — einheitliches Bildraster; der Glow-Halo
+ * liegt in derselben Zelle.
+ */
+export const ELITE_GEM_HEIGHT_M = (2 * 0.7975 * 11) / 21; // ≈ 0.8355
 /**
  * Herz: Rezept heightM 0.6, renderseitig auf 0.9 angehoben (art-director
  * Muss, Runde 2: Herz muss im Chaos-Feld 1,5× das große Gem erreichen bzw.
@@ -93,7 +111,9 @@ const GEM_HEIGHT_M = GEM_RECIPE.stages.map((s) => 0.55 * s.scaleM); // 0.429 / 0
  */
 const HEART_HEIGHT_M = 0.9;
 export function pickupHeightM(cell: number): number {
-  return cell <= PICKUP_CELL_GEM.large ? GEM_HEIGHT_M[cell] : HEART_HEIGHT_M;
+  if (cell <= PICKUP_CELL_GEM.large) return GEM_HEIGHT_M[cell];
+  if (cell === PICKUP_CELL_ELITE) return ELITE_GEM_HEIGHT_M;
+  return HEART_HEIGHT_M;
 }
 
 /** Herz-Pickup (einfacher Zustand — Sog über dieselbe Logik wie Gems, K3). */
@@ -143,6 +163,57 @@ function drawGem(
   // Sparkle (emissive Sliver on the front, Rezept Muss): GENAU 1 px nahe der
   // Achse; Blinken steuert der Shader (uTime, ~30 % duty, phase-versetzt).
   P(8, 5, sparkle);
+}
+
+/**
+ * Elite-Bonus-Kristall (K2): dieselbe Octahedron-Silhouette wie drawGem, aber
+ * ~2× Körperhöhe im 32²-Fenster (21 Texel, doppelt so viel Pixeldetail) und
+ * EIGENE Farbwelt — Lantern-Gold-Körper (vom karmesinen Standard-Gem trennbar),
+ * Glow-Licht, Flame-Schatten. Glow-Halo (C.glow, emissive → im Shader
+ * ungedimmt) als eigener Glow-Akzent, Sparkle candleWhite (blinkt phase-
+ * versetzt wie bei den Standard-Gems).
+ */
+function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
+  const body = C.lantern; // Lantern-Gold (0xffd77a) — Elite-Akzent
+  const light = C.glow; // Glow (0xffeeb0, emissive)
+  const shade = C.flame; // Flamme (0xcf6b26) — nur untere rechte Kante
+  const deep = C.emberOrange; // untere Spitze (0xa84a21)
+  const sparkle = C.candleWhite; // blinkender Glanz (Shader-Duty)
+  const P = (x: number, y: number, c: number, w = 1) => {
+    ctx.fillStyle = css(c);
+    ctx.fillRect(ox + x, y, w, 1);
+  };
+  // Breitenprofil der Doppel-Pyramide, 21 Texel Körperhöhe (y 0..20, Mitte 10).
+  const widths = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1];
+  const top = 5;
+  for (let y = 0; y < widths.length; y++) {
+    const w = widths[y];
+    const x0 = Math.floor((16 - w) / 2) + 8; // Zelle 32²: Mitte bei x=16
+    const mid = y <= 10;
+    for (let x = 0; x < w; x++) {
+      // Gold-dominant (Sichtbefund 1. Runde: eine flächige Schattenhälfte
+      // las den Kristall wie ZWEI Gems wirken): Glow-Facette oben links,
+      // Flame nur als schmale untere rechte Kante, Spitze emberOrange.
+      let c: number = body;
+      if (mid && x < w * 0.35) c = light;
+      if (!mid && x >= w * 0.65) c = shade;
+      if (y >= widths.length - 2) c = deep;
+      P(x0 + x, top + y, c);
+    }
+  }
+  // Sparkle: genau 1 px nahe der Achse (Blinken im Shader, ~30 % duty).
+  P(16, 9, sparkle);
+  // Glow-Halo: ENGER Ring, 1-px-Elemente DIREKT anliegend am Kern
+  // (art-director K4: losgelöste Blöcke wirkten klebrig/blockig) — Kappe über
+  // der Spitze, seitliche Glints an der breitesten Stelle, Glut unter der
+  // Spitze. Körperachse x=15, breiteste Reihe y=10 spannt 5..25.
+  P(15, top - 2, C.glow, 1);
+  P(14, top - 1, C.glow, 3);
+  P(4, top + 10, C.glow, 1); // linke Kante, anliegend
+  P(26, top + 10, C.glow, 1); // rechte Kante, anliegend
+  P(9, top + 15, C.glow, 1); // anliegend (Körper 10..20)
+  P(21, top + 15, C.glow, 1);
+  P(14, top + 21, C.glow, 2); // Glut direkt unter der Spitze
 }
 
 /** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
@@ -224,6 +295,8 @@ export function makePickupAtlasTexture(): THREE.Texture {
   // large: crimson + hotRed-Kante + candleWhite-Sparkle (Stufe 3)
   drawGem(ctx, 64, C.crimson, C.hotRed, C.blood, C.candleWhite);
   drawHeart(ctx, 96);
+  // Elite-Bonus (K2): Lantern-Gold + Glow-Halo, ~2× Körperdetail der Gems.
+  drawEliteGem(ctx, 128);
   const tex = new THREE.CanvasTexture(canvas);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -285,6 +358,20 @@ void main() {
 /** Allokationsfreier No-Op-Handler (Ring leeren ohne Verbrauch). */
 const NOOP_HANDLER = { onSimEvent: () => {} };
 
+/**
+ * Minimale Ereignis-Quelle (K1, Lane m11-render3d-pickups-elite-bonus): die
+ * Leseseite des SimEventRing-Vertrags (src/sim/events.ts) — count/peek/drain.
+ * `SimEventRing` erfüllt sie strukturell; Tests/Probe können DEATH-aux-Szenarien
+ * (Elite-Bit, Merge von m11-render3d-elite-death-aux) direkt über den Vertrag
+ * füttern, ohne `pushDeath` (Fremd-Claim) zu erweitern. NUR LESEN: diese Ebene
+ * schreibt nie in die Sim.
+ */
+export interface PickupEventSource {
+  readonly count: number;
+  peek(i: number): Readonly<SimEvent>;
+  drain(handler: SimEventHandler): void;
+}
+
 // ── Layer ──────────────────────────────────────────────────────────────────
 
 export interface PickupsLayerOptions {
@@ -310,6 +397,14 @@ export class PickupsLayer {
   /** Herz-Pickups (Sog über dieselbe Logik wie Gems, Sammeln auf Distanz). */
   readonly hearts: HeartSim[] = [];
 
+  /**
+   * Elite-Kennzeichnung (K1/K2, nur Render-Dekoration): Gem-Objekte, die als
+   * Elite-Bonus (DEATH aux === 1) gedroppt wurden → eigene Atlas-Zelle + Skala.
+   * WeakSet: collected/merge entfernte Objekte verfallen automatisch; der
+   * Merge-Pfad von `dropGem` löscht die Markierung beim Slot-Recycling.
+   */
+  private readonly eliteGems = new WeakSet<GemSim>();
+
   private readonly rng: SeededRng;
   private readonly heightAt: (x: number, z: number) => number;
   private readonly data: THREE.InstancedBufferAttribute;
@@ -326,6 +421,11 @@ export class PickupsLayer {
    * bei vollem Feld). Reine Lesegröße — kein Verhaltens-Hebel.
    */
   lastMagnetRadiusPx = 0;
+  /**
+   * Elite-Telemetrie (Probe/Tests): Anzahl gemappter Elite-Kristalle im
+   * LETZTEN render() (Sicht-Dekoration, kein Verhaltens-Hebel).
+   */
+  lastEliteRendered = 0;
 
   constructor(scene: THREE.Scene, opts: PickupsLayerOptions = {}) {
     this.rng = new SeededRng(opts.seed ?? PICKUP_BIND_SEED);
@@ -376,27 +476,57 @@ export class PickupsLayer {
   /**
    * Ereignisse → Pickups an der Ereignis-SSOT (v1-Pixel):
    * - DEATH → Gem-Drops (Sim-Referenz-Reihenfolge: `gemSizesForDeath` zuerst,
-   *   dann `drop` je Größe — ein Wurf je Drop, Elites zusätzlich 2 große,
-   *   sobald der Ring ein Elite-Bit führt, K1 offener Punkt der gems-bind-Lane).
+   *   dann `drop` je Größe — ein Wurf je Drop). K1 (diese Lane): das DEATH-aux
+   *   (Merge m11-render3d-elite-death-aux) wird NUR LESEND konsumiert —
+   *   aux === 1 → Elite → `gemSizesForDeath(rng, true)` = 1 gewürfelter
+   *   Kristall + 2 große Elite-Kristalle. Ohne aux-Bit (vor dem Merge):
+   *   Verhalten bitgleich zur gems-bind-Lane (`elite = false`).
    * - CHEST (Truhe geöffnet, Position = Truhen-Mitte) → genau 1 Herz
    *   (m11-render3d-pickups-herz-producer K2, v1: Herz-Spawn über Truhe/Boss).
    * - BOSS (Boss gespawnt, Position = Spawnposition) → genau 1 Herz (kein
-   *   BOSS-TOD-Event im Vertrag: DEATH führt kein Boss-/Elite-aux — siehe
-   *   Lane-Doku K1). dropHeart konsumiert KEIN RNG → Gem-Reihenfolge und
-   *   Determinismus bleiben bitgleich; Kapazitäts-Grenze wie beim Direktaufruf.
+   *   BOSS-TOD-Event im Vertrag). dropHeart konsumiert KEIN RNG → Gem-
+   *   Reihenfolge und Determinismus bleiben bitgleich; Kapazitäts-Grenze wie
+   *   beim Direktaufruf.
    */
-  drainEvents(ring: SimEventRing): void {
+  drainEvents(ring: PickupEventSource): void {
     const n = ring.count;
     for (let i = 0; i < n; i++) {
       const e = ring.peek(i);
       if (e.kind === SIM_EVENT.DEATH) {
-        const sizes = gemSizesForDeath(this.rng, false);
-        for (const size of sizes) this.director.drop(e.x, e.y, size, this.rng);
+        const elite = e.aux === 1;
+        const sizes = gemSizesForDeath(this.rng, elite);
+        // Nur die 2 GARANTIERTEN großen Kristalle tragen den Elite-Look
+        // (K2); der gewürfelte Kristall bleibt ein Standard-Gem.
+        for (let s = 0; s < sizes.length; s++) {
+          this.dropGem(e.x, e.y, sizes[s], elite && s > 0);
+        }
       } else if (e.kind === SIM_EVENT.CHEST || e.kind === SIM_EVENT.BOSS) {
         this.dropHeart(e.x, e.y);
       }
     }
     ring.drain(NOOP_HANDLER);
+  }
+
+  /**
+   * EIN Gem-Drop über den ECHTEN Sim-Kern (K2): `director.drop` bleibt
+   * unverändert (Sog/Merge/Sammel bitgleich, gem-sog-Serie). Zusätzlich wird
+   * der Drop für die RENDER-Ebene als Elite-Kristall markiert (eigene Atlas-
+   * Zelle + Skala) — reine Sicht-Dekoration, keine Sim-Semantik:
+   * - Neuer Slot → Elite-Markierung am neuen Gem-Objekt.
+   * - Merge-Pfad (volles Feld) → der wiederverwendete älteste Slot trägt nun
+   *   den neuen Drop: eine evtl. alte Elite-Markierung verfällt (XP bleibt
+   *   über `pendingXp`/Merge VOLL erhalten — nur der Elite-Look geht verloren,
+   *   dokumentiert in der Lane-Doku).
+   */
+  private dropGem(x: number, y: number, size: GemSize, elite: boolean): void {
+    const gems = this.director.gems;
+    const before = gems.length;
+    this.director.drop(x, y, size, this.rng);
+    if (gems.length > before) {
+      if (elite) this.eliteGems.add(gems[gems.length - 1]);
+    } else if (gems.length > 0) {
+      this.eliteGems.delete(gems[gems.length - 1]);
+    }
   }
 
   /** Herz ablegen (v1-Pixel) — Produzent: CHEST-/BOSS-Ereignisse (drainEvents). */
@@ -467,12 +597,22 @@ export class PickupsLayer {
     const hearts = this.hearts;
     const total = Math.min(gems.length + hearts.length, PICKUP_INSTANCE_CAPACITY);
     const d = this.data.array as Float32Array;
+    let eliteRendered = 0;
 
     for (let i = 0; i < total; i++) {
       const heart = i < hearts.length;
-      const gx = heart ? hearts[i].x : gems[i - hearts.length].x;
-      const gy = heart ? hearts[i].y : gems[i - hearts.length].y;
-      const cell = heart ? PICKUP_CELL_HEART : PICKUP_CELL_GEM[gems[i - hearts.length].size];
+      const gemIdx = i - hearts.length;
+      const gx = heart ? hearts[i].x : gems[gemIdx].x;
+      const gy = heart ? hearts[i].y : gems[gemIdx].y;
+      // Elite-Bonus-Kristall (K2): eigene Zelle + 2× Skala — Sicht-Dekoration,
+      // Sog/Sammel bleiben der Sim-Kern (bitgleich, gem-sog-Serie).
+      const elite = !heart && this.eliteGems.has(gems[gemIdx]);
+      if (elite) eliteRendered++;
+      const cell = heart
+        ? PICKUP_CELL_HEART
+        : elite
+          ? PICKUP_CELL_ELITE
+          : PICKUP_CELL_GEM[gems[gemIdx].size];
       const bobY = heart ? heartBob[heartBobFrame] : bob[gemBobFrame];
       const wx = pxToM(gx);
       const wz = pxToM(gy);
@@ -486,6 +626,7 @@ export class PickupsLayer {
       d[i * 3 + 1] = 0;
       d[i * 3 + 2] = 0;
     }
+    this.lastEliteRendered = eliteRendered;
 
     // Slots ≥ total neu parken (auch nach Schrumpfen: keine Leichen-Matrizen).
     this.pos.set(PARK_M, PARK_M, PARK_M);

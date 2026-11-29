@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20347,
+  "next": 20351,
   "cards": [
     {
       "id": 1,
@@ -32475,6 +32475,102 @@
       ],
       "created": "2026-11-29T11:35:22Z",
       "updated": "2026-11-29T11:59:10Z"
+    },
+    {
+      "id": 20347,
+      "title": "m11-render3d-pickups-elite-bonus #K1: aux-Konsum über die Brücke (nur lesen)",
+      "description": "DEATH-Events führen mit dem Merge von m11-render3d-elite-death-aux ein aux-Bit (aux=1 → Elite). pickups.ts konsumiert es NUR lesend über den SimEventRing-Vertrag (e.aux === 1 an DEATH → Elite-Drop). Keine Änderung an src/sim/** oder simEventsBridge.ts (Fremd-Claims). Abnahmekriterium: drainEvents übersetzt DEATH aux=1 in den Elite-Drop-Pfad (getestet in tests/render3d-pickups-elite-bonus.test.ts, Ring-Vertrag per Test-Double gefüttert).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:24:54Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-pickups-elite-bonus: K1 gestartet — aux-Konsum in drainEvents (nur lesen, kein Fremd-Claim)."
+        },
+        {
+          "at": "2026-11-29T11:27:33Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit eba70667): drainEvents liest DEATH-aux (nur lesend, PickupEventSource = Leseseite des Ring-Vertrags), aux===1 → gemSizesForDeath(rng,true). Keine Fremd-Datei angefasst. tsc + render3d-pickups-bind.test.ts 7/7 grün."
+        },
+        {
+          "at": "2026-11-29T11:36:59Z",
+          "by": "build",
+          "text": "review → done: lane #19681, Commit eba70667 — aux-Konsum nur lesend (PickupEventSource), keine Fremd-Claims, bind-Tests 7/7 grün. Review via Supervisor-Steer abgehakt, Detail-Sichtprüfung in K4."
+        }
+      ],
+      "created": "2026-11-29T11:24:52Z",
+      "updated": "2026-11-29T11:36:59Z"
+    },
+    {
+      "id": 20348,
+      "title": "m11-render3d-pickups-elite-bonus #K2: Elite-Drop = 2 große Kristalle (eigene Zelle, 2× Skala, Glow-Akzent)",
+      "description": "pickups.ts: Elite-Tod droppt über den ECHTEN Sim-Kern (gemSizesForDeath(rng, elite) → 1 gewürfelte + 2 große). Die 2 Elite-Kristalle bekommen eine eigene Atlas-Zelle (Palettenfarben, Laternen-Gold/Glow-Akzent, ~2× Skala des großen Standard-Gems), ereignis-getrieben (DEATH aux). Abnahmekriterium: npx vitest run tests/render3d-pickups-elite-bonus.test.ts + npx tsc --noEmit grün; Zellen-/Höhen-Contract im Test gepinnt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:27:35Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Elite-Kristall als eigene Atlas-Zelle 4 (Lantern-Gold/Glow-Akzent), 2× Skala des großen Standard-Gems, render-getrieben über eliteGems-Marking."
+        },
+        {
+          "at": "2026-11-29T11:29:37Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 56ebd3fd): PICKUP_CELL_ELITE=4, drawEliteGem (Lantern-Gold + Glow-Halo, 21 Texel Koerper im 32²-Fenster), ELITE_GEM_HEIGHT_M=1.595 (2x large-Gem 0.7975), render() mappt Elite-Gems auf Zelle+Hoehe, lastEliteRendered-Telemetrie. tsc grün, 15 Tests grün (bind + pickup-gems)."
+        },
+        {
+          "at": "2026-11-29T11:36:47Z",
+          "by": "build",
+          "text": "K2 abgehakt (Supervisor-Steer 11:35Z: hängenden Eintrag räumen): Commit 56ebd3fd, tsc grün, render3d-pickups-bind 7/7 + pickup-gems 8/8 + elite-bonus 9/9 PASS. Elite-Look nur an den 2 garantierten großen Kristallen (Fix aus K3-Befund: elite && s>0, Commit folgt mit #19683). Finale Sichtprüfung in K4 (art-director)."
+        },
+        {
+          "at": "2026-11-29T11:36:59Z",
+          "by": "build",
+          "text": "review → done: lane #19682, Commit 56ebd3fd — Zelle 4 + drawEliteGem + ELITE_GEM_HEIGHT_M=1.595. Supervisor-Steer 11:35Z (hängenden Eintrag räumen); Elite-Look-Fix (elite && s>0) folgte mit #19683. Finale art-director-Sichtprüfung in K4."
+        }
+      ],
+      "created": "2026-11-29T11:24:52Z",
+      "updated": "2026-11-29T11:36:59Z"
+    },
+    {
+      "id": 20349,
+      "title": "m11-render3d-pickups-elite-bonus #K3: Sog/Pickup-Kompatibilität gepinnt + Tests 0/1/2 Elites",
+      "description": "gem-sog-Serie unverändert: Magnet/Sammel läuft unverändert über GemDirectorSoA.step + magnetRadiusFor. tests/render3d-pickups-elite-bonus.test.ts deckt 0/1/2 Elites ab: Drop-Zahl (1/3/6), Bitgleichheit der RNG-Sequenz mit gemSizesForDeath-Replikation, lastMagnetRadiusPx unverändert zum Pinned-Wert, Elite-Kennzeichnung überlebt Merge-Pfad nicht fälschlich. Abnahmekriterium: Tests grün, bestehende render3d-pickups-bind.test.ts bleibt grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:29:39Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: tests/render3d-pickups-elite-bonus.test.ts — 0/1/2 Elites, RNG-Bitgleichheit, Sog-Pinning, Merge-Pfad, Determinismus."
+        },
+        {
+          "at": "2026-11-29T11:36:59Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit 45ab19ad): 9/9 elite-bonus-Tests PASS (0/1/2 Elites, RNG-Bitgleichheit, Sog-Pinning magnetRadiusFor unverändert, Collect 3/3, Merge-Pfad XP-voll, Determinismus), bind-Tests 7/7, Full-Suite 349 Dateien/3721 Tests PASS."
+        },
+        "lane m11-render3d-pickups-elite-bonus: reviewer PASS (Commit 45ab19ad: Claims OK, 0/1/2 Elites + RNG-Bitgleichheit + gepinnter Sog-Radius echt getestet, 9/9 gruen)"
+      ],
+      "created": "2026-11-29T11:24:52Z",
+      "updated": "2026-11-29T11:36:59Z"
+    },
+    {
+      "id": 20350,
+      "title": "m11-render3d-pickups-elite-bonus #K4: Probe + Sichtbeleg + Lane-Doku + .lane-done",
+      "description": "scripts/m11-elite-bonus-probe.mjs: Elite-Tod-Szenario (DEATH aux=1 per Ring-Vertrag-Double) → 2 große Kristalle sichtbar im Feld, Sog+Collect gezeigt. Belege nach ~/games/.evidence/m11-render3d-pickups-elite-bonus/. Tore: rc=0, WebGL-Renderer-String (Mesa Intel iGPU, kein SwiftShader), art-director-Sichtcheck der Kristall-Lesbarkeit (Note im Lane-Doc docs/lanes/m11-render3d-pickups-elite-bonus.md). Abnahmekriterium: Probe rc=0 mit gültigem Renderer-String, Lane-Doku + .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T11:37:02Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Probe (Elite-Tod → 2 Kristalle im Feld, Sog+Collect), Belege nach ~/games/.evidence/, Renderer-String-Pflicht, art-director-Sichtcheck, Lane-Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-29T13:03:20+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20350, Merge branch m11-render3d-pickups-elite-bonus (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T11:24:52Z",
+      "updated": "2026-11-29T11:37:02Z"
     }
   ]
 }
