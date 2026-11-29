@@ -47,8 +47,16 @@ export function terrainHeight(x: number, z: number): number {
 
 // ---------- Biom-Tints (nur Palette-Farben) ----------
 
-/** Tint-Farbe je Zone [moor, heide, stein] — exakte Palette-Farben. */
-export const BIOME_TINTS = [PAL[30], PAL[31], PAL[6]] as const; // marsh / marshLight / fogBlue
+/**
+ * Tint-Farbe je Zone [moor, heide, stein] — exakte Palette-Farben.
+ * Muss 1 (Lane m11-render3d-scene-nacht-ton, Folgeabnahme FAIL R2 „Boden
+ * Taggrün“): die marsh-Farben PAL 30/31 (Luma 79/133) lasen die Zonen als
+ * Tag-Moor. Jetzt Moor-NACHT-Tints: PAL 29 mossDark (#22382a, Luma 50 ≈
+ * 0,63 × PAL 30 — die geforderte ~×0,6-Helligkeit) + PAL 28 mossNight
+ * (#16261e) — dunkler, entsättigt, kühl; kein Taggrün. Stein bleibt kühl
+ * (fogBlue). Biom-Splat (buildChunk) konsumiert die Tints unverändert.
+ */
+export const BIOME_TINTS = [PAL[29], PAL[28], PAL[6]] as const; // mossDark / mossNight / fogBlue
 
 // ---------- Boden-Textur (neutrale Helligkeitsrampe, 32 Texel/m) ----------
 

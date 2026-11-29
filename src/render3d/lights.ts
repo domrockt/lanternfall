@@ -290,10 +290,23 @@ function palFHex(hex: number): [number, number, number] {
 
 /** Distanznebel-Farbe je Biom [moor, heide, stein]. */
 export const BIOME_FOG = [PAL[3], PAL[4], PAL[2]] as const; // nightMid / nightSlate / night
-/** Hemisphere-Sky-Tint je Biom [moor, heide, stein]. */
-export const BIOME_SKY = [PAL[4], PAL[5], PAL[3]] as const; // nightSlate / blueGrey / nightMid
-/** Hemisphere-Boden-Tint je Biom [moor, heide, stein]. */
-export const BIOME_GROUND = [PAL[2], PAL[2], PAL[1]] as const; // night / night / nightDeep
+/** Hemisphere-Sky-Tint je Biom [moor, heide, stein].
+ *  Muss 1 (Lane m11-render3d-scene-nacht-ton): einen Schritt dunkler gezogen
+ *  (nightSlate→nightMid, blueGrey→nightSlate, nightMid→night) — angeglichen
+ *  an den Moor-Nacht-Boden (BIOME_TINTS in terrain.ts); hemi.intensity 0,55
+ *  unverändert. Props (Toon/Standard) lesen sich als Nacht-Objekte. */
+export const BIOME_SKY = [PAL[3], PAL[4], PAL[2]] as const; // nightMid / nightSlate / night
+/** Hemisphere-Boden-Tint je Biom [moor, heide, stein] — moor-Zone mit Moor-
+ *  Bounce (mossNight statt night), angeglichen an die Moor-Nacht-Tints. */
+export const BIOME_GROUND = [PAL[28], PAL[2], PAL[1]] as const; // mossNight / night / nightDeep
+
+/** Muss 1: Moor-Nacht-Tint für den SPIEL-Boden. Das Spiel rendert den Boden
+ *  über WorldField (ShaderMaterial, eigener Claim) — dessen Bandrand-Tint
+ *  uMoorMarsh steht dort auf PAL 30 marsh (Taggrün-Erbe). WorldField wird
+ *  hier NICHT editiert: der Tint wird über die bestehende Mood-Bind
+ *  (bindAccents, wie uFog/uMist) auf PAL 29 mossDark gezogen — Luma 50 ≈
+ *  0,63 × PAL 30, entsättigt-kühl, exakte Palette-Farbe. (Test-Pin.) */
+export const MOOR_MARSH_NIGHT = PAL[29]; // mossDark
 
 export class LightsRig {
   readonly moon: THREE.DirectionalLight;
@@ -577,6 +590,14 @@ export class LightsRig {
         }
         if (mat.uniforms.uFog) set("uFog", MOOR_FOG);
         if (mat.uniforms.uMist) set("uMist", MOOR_MIST);
+        // Muss 1: Boden-Bandrand-Tint des WorldField-Terrains (uMoorMarsh,
+        // number[3] statt Vector3) auf Moor-Nacht ziehen — MOOR_MARSH_NIGHT.
+        const marsh = mat.uniforms.uMoorMarsh;
+        if (marsh && Array.isArray(marsh.value)) {
+          const mf = palFHex(MOOR_MARSH_NIGHT);
+          marsh.value = [mf[0], mf[1], mf[2]];
+          this.moodBound = true;
+        }
       }
     });
 
