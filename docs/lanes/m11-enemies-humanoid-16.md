@@ -123,7 +123,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | lich | FAIL 2/5 (Profil-Auge R2 nur Punkt, Stipple, 15.9k grüne Fremd-Pixel, 0 Violett — Rezept forderte ivory statt K1-Violett) | Rezept korrigiert (deep royal violet + navy Schatten, gold/amber Trim, glowendes amber-Auge an Profil-Vorderkante, Farben auf violet/navy/ivory/amber/gold begrenzt) | — |
 | voidcaller | FAIL 2/5 (Profil-Auge dirs 2/6 fehlt, Palette navy/slate statt Violett+Amber, Checker-Dither, grüngraue Fremd-Pixel, Sigil ohne Leuchten) | Rezept korrigiert (rich violet + navy, 3 Stoffstufen, amber void-Sigil mit Eigenleuchten, Kapuzenöffnung in 90°, Dither nur Bänder) | — |
 | scarecrow | FAIL 2/5 (Profil-Knopfauge kontrarm, flächiges Speckle durch Misch-Pixeldichte, rote Fremd-Pixel am Kiefer, franzende Stroh-Fäden, Stroh-Gelb nur Mini-Büschel) | Rezept korrigiert (golden straw-yellow dominant, Knopfaugen tief/leistark in allen Views, chunky Strohbündel, 3 Töne je Material) | — |
-| golem | geplant | — | — |
+| golem | done 03:07Z (332 s, Ist-px 316, Belege `~/games/.evidence/m11-enemies-humanoid-16/golem/`) | Abnahme läuft | — |
 | gargoyle | geplant | — | — |
 | harpy | geplant | — | — |
 | abom | geplant | — | — |
