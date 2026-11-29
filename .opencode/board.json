@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19637,
+  "next": 19641,
   "cards": [
     {
       "id": 1,
@@ -31674,6 +31674,66 @@
       ],
       "created": "2026-11-29T10:30:58Z",
       "updated": "2026-11-29T11:09:13Z"
+    },
+    {
+      "id": 19637,
+      "title": "m11-render3d-props-nacht-tint K1: Probe + Vorher-Shots",
+      "description": "AK: scripts/m11-props-nacht-tint-probe.mjs angelegt (Shots uebersicht/ufer 1280x720 nativ); Vorher-Lauf rc=0 mit WebGL-Renderer-String Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler, Props-Status 56 GLB-Instanzen failed:[] gepinnt; Vorher-Shots in shots/abnahme/m11-props-nacht-tint-vorher-*.png committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:34:33Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-props-nacht-tint (Muss 3 aus Folgeabnahme-K2): Probe + Vorher-Shots."
+        },
+        {
+          "at": "2026-11-29T10:36:48Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe-Skript angelegt, Vorher-Lauf rc=0 (Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), 0 JS-Fehler, propsStatus 56 GLB-Instanzen/failed:[]), Vorher-Shots committet (fedf6793). Belege ~/games/.evidence/m11-render3d-props-nacht-tint/props-nacht-tint-vorher.json."
+        },
+        "lane #19330, Commit fedf6793, Probe+Vorher (RPL-S, 0 Fehler) — done"
+      ],
+      "created": "2026-11-29T10:34:31Z",
+      "updated": "2026-11-29T10:36:48Z"
+    },
+    {
+      "id": 19638,
+      "title": "m11-render3d-props-nacht-tint K2: Nacht-Tönung GLB-Props",
+      "description": "AK: In src/render3d/props.ts/propsGltf.ts Ambient-/Nebel-Anteil der Prop-Materialien so getont, dass dunkle Grundtönung erhalten bleibt (kein blassgrau) und warme Laterne-Akzente auf der Lichtseite wirken; Sichtvergleich Vorher/Nachher in shots/abnahme/ zeigt Props als Nacht-Objekte.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T10:36:48Z",
+          "by": "build",
+          "text": "todo → doing: K2: Nacht-Tönung der Prop-Materialien in props.ts/propsGltf.ts."
+        },
+        "lane #19331, Commit b853b148, Art-Director PASS 2->4/2->4 (Muss-3 erfuellt) — done"
+      ],
+      "created": "2026-11-29T10:34:31Z",
+      "updated": "2026-11-29T10:36:48Z"
+    },
+    {
+      "id": 19639,
+      "title": "m11-render3d-props-nacht-tint K3: Tests + Nachweise",
+      "description": "AK: tests/render3d-props-nacht-tint.test.ts pinnt Ambient-/Tint-Werte; Nachher-Shots committet; Regression-Pin: Props-Bindung 56 GLB-Instanzen, failed:[] (aus Folgeabnahme-K1); tsc + vitest grün.",
+      "column": "done",
+      "notes": [
+        "lane #19332, Commit 60996237, Reviewer PASS (3671 Tests gruen, Tests pinnen echte Werte) — done"
+      ],
+      "created": "2026-11-29T10:34:31Z",
+      "updated": "2026-11-29T10:34:31Z"
+    },
+    {
+      "id": 19640,
+      "title": "m11-render3d-props-nacht-tint K4: Doku + lane-done",
+      "description": "AK: docs/lanes/m11-render3d-props-nacht-tint.md mit Belegen (Renderer-String, 0 JS-Fehler, p95 JS-Frame-Zeit Vorher/Nachher auf iGPU) und .lane-done committet.",
+      "column": "done",
+      "notes": [
+        "K4 gestartet: Lane-Doku + p95-Beleg + .lane-done",
+        "lane #19333, Commit siehe .lane-done, Doku+Abnahmen in docs/lanes/m11-render3d-props-nacht-tint.md — done"
+      ],
+      "created": "2026-11-29T10:34:31Z",
+      "updated": "2026-11-29T10:34:31Z"
     }
   ]
 }
