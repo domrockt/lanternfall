@@ -19,12 +19,24 @@
  * - Glyph-Maße: 5×7, Advance 6 (Werte aus src/gfx/font.ts; jene Datei importiert
  *   Phaser und kann daher hier nicht importiert werden — die Tabelle GLYPHS ist
  *   phaser-frei).
+ *
+ * Lane m11-render3d-hud-boss-banner (K1/K2): Boss-Banner-Felder
+ * (BossBannerFields/HudCoreStateWithBoss), Boss-Banner-ViewModel (Platte +
+ * Name + HP-Block-Glyphen + Countdown) und Integration in planHudOverlay.
+ * Die ECHTE Quelle ist der BossMirror aus m11-render3d-boss-sim-bind; die
+ * Verkabelung in main.ts ist NICHT Teil dieser Lane.
  */
 import { C, css } from "../palette";
 import { GLYPHS } from "../gfx/glyphs";
-import type { HudCoreState } from "../ui/hud-core";
-import { HUD_ICON_PITCH } from "../ui/hud-core";
+import type { AnchorBox, HudCoreState } from "../ui/hud-core";
+import {
+  BOSS_NAME_PLATE_ALPHA,
+  HUD_ICON_PITCH,
+  bossBarGeometry,
+  bossNamePlateRect,
+} from "../ui/hud-core";
 import type { HudViewModel } from "../ui/hud";
+import { hudViewModel } from "../ui/hud";
 
 /** Glyph-Maße (Spiegel src/gfx/font.ts, siehe Header). Advance 6 = hud-core glyph(). */
 export const GLYPH_W = 5;
@@ -42,13 +54,54 @@ export const GLYPH_ADVANCE = 6;
  * einfach durch einen eigenen `HudStateSource` — der Rest des Draw-Pfads
  * bleibt unverändert.
  */
-export type HudStateSource = () => HudCoreState;
+export type HudStateSource = () => HudCoreStateWithBoss;
 
-/** Deterministischer Demo-Zustand (gleiche Zeit → gleicher Zustand). */
-export function demoHudCoreState(time: number): HudCoreState {
+// ---------------------------------------------------------------------------
+// Boss-Banner-Felder (Lane m11-render3d-hud-boss-banner K1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Boss-Phase im HUD: "none" = kein Boss (evtl. Countdown), "announce" =
+ * Ankündigungs-Banner + Countdown, "active" = Boss-HP-Leiste + Name.
+ */
+export type BossBannerPhase = "none" | "announce" | "active";
+
+/**
+ * Boss-Felder als ViewModel-Erweiterung von HudCoreState. Die ECHTE Quelle
+ * ist der BossMirror aus m11-render3d-boss-sim-bind (Verkabelung in main.ts —
+ * NICHT Teil dieser Lane); bis dahin liefert demoHudCoreState Test-Daten.
+ * Alle Felder optional (bis auf bossPhase), damit Teilverkabelung nicht kracht.
+ */
+export interface BossBannerFields {
+  bossPhase: BossBannerPhase;
+  bossName?: string;
+  /** 0..1 (nur aktiv) — wird auf ganzzahlige Block-Glyphen quantisiert (K2). */
+  bossHpRatio?: number;
+  /** Sekunden bis zum nächsten Boss (Countdown in none/announce). */
+  nextBossIn_s?: number;
+}
+
+/** HudCoreState + Boss-Felder (K1): das ViewModel, das planHudOverlay konsumiert. */
+export type HudCoreStateWithBoss = HudCoreState & BossBannerFields;
+
+/** Demo-Bossname (Test-Daten; echte Namen kommen aus der Sim). */
+export const DEMO_BOSS_NAME = "KAEL";
+
+/**
+ * Deterministischer Demo-Zustand (gleiche Zeit → gleicher Zustand).
+ *
+ * Zwei Modi:
+ * - `demoHudCoreState(t)` (Legacy, ohne Phase): op-identisch zum Stand vor
+ *   K1 — keine Boss-Draw-Daten (nextBossIn_s bleibt unset), damit die
+ *   Bestands-Tests (render3d-hud-bind) unverändert grün bleiben.
+ * - `demoHudCoreState(t, phase)`: Test-Daten für ALLE 3 Phasen — none/announce
+ *   mit Countdown (300-s-Zyklus), announce/active mit Demo-Bossname, active
+ *   mit deterministischer HP-Welle.
+ */
+export function demoHudCoreState(time: number, bossPhase?: BossBannerPhase): HudCoreStateWithBoss {
   const t = Math.max(0, time);
   const hpWave = 0.5 + 0.5 * Math.sin(t * 0.35);
-  return {
+  const state: HudCoreStateWithBoss = {
     time: t,
     level: 1 + Math.floor(t / 20),
     kills: Math.floor(t * 3.7),
@@ -63,6 +116,140 @@ export function demoHudCoreState(time: number): HudCoreState {
       { id: "boots", level: 1 },
       { id: "magnet", level: 3 },
     ],
+    bossPhase: bossPhase ?? "none",
+  };
+  if (bossPhase === undefined) return state;
+  if (bossPhase !== "active") {
+    state.nextBossIn_s = Math.max(0, Math.ceil(300 - (t % 300)));
+  }
+  if (bossPhase === "announce" || bossPhase === "active") {
+    state.bossName = DEMO_BOSS_NAME;
+  }
+  if (bossPhase === "active") {
+    state.bossHpRatio = 0.5 + 0.5 * Math.sin(t * 0.2);
+  }
+  return state;
+}
+
+// ---------------------------------------------------------------------------
+// Boss-Banner: ViewModel + Ops (Lane m11-render3d-hud-boss-banner K2)
+// ---------------------------------------------------------------------------
+
+/**
+ * Block-Glyphen der Boss-HP-Füllung: Feste 4-px-Blöcke mit 1-px-Lücke — die
+ * Füllbreite wird auf Blockanzahl quantisiert (kein fraktionaler Kanten-Neubau,
+ * auditHudOps bleibt 0 fraktionale Kanten). Anker: bossBarGeometry (hud-core,
+ * nur gelesen).
+ */
+export const BOSS_BLOCK_W = 4;
+export const BOSS_BLOCK_GAP = 1;
+
+/**
+ * Banner-Anker (Lane K2/K3). Bewusst UNTER den v1-Ankern (hud-core: Platte 28,
+ * Bar-Oberkante 40): dort kollidiert die Platte (y 28..40) mit der Evo-Hint-
+ * Zone (y 15..30) im 640-Referenz-HUD — AC K3 verlangt 0 Überlappungen mit
+ * allen Kern-HUD-Zonen. Neu: Platte 30..42, Bar 44..56 (2 px Padding unter der
+ * Namensplatte, art-director R1: „KAEL"-Baseline verschmolz mit dem Stroke),
+ * Countdown 58..65.
+ * X-Geometrie (barW/left/fillX) bleibt exakt bossBarGeometry (nur gelesen).
+ */
+export const BOSS_PLATE_Y = 30;
+export const BOSS_BAR_Y = 44;
+export const BOSS_COUNTDOWN_Y = 58;
+
+/** Banner-Maße (Reviewer-Befund: keine Inline-Offsets). */
+export const BOSS_PLATE_H = 12;
+/** Titel-Oberkante relativ zur Platte (Platte 12 hoch, Glyph 7 → 5 + 7 = 12). */
+export const BOSS_TITLE_DY = 5;
+export const BOSS_BAR_H = 12;
+/** Block-Oberkante relativ zur Bar (Bar-Innenraum 1..11, Block 4 hoch). */
+export const BOSS_BLOCK_DY = 6;
+export const BOSS_COUNTDOWN_H = 7;
+
+export interface BossBannerViewModel {
+  phase: BossBannerPhase;
+  /** Textband-Platte hinter dem Titel (null in Phase none). */
+  plate: AnchorBox | null;
+  plateAlpha: number;
+  /** Boss-Name, zentriert in der Platte (null in Phase none). */
+  title: { text: string; box: AnchorBox; y: number; colorIndex: number } | null;
+  /** HP-Leiste (nur active): Stroke-Rahmen + Ink-Innenfläche. */
+  bar: { box: AnchorBox; strokeIndex: number; colorIndex: number } | null;
+  /** Block-Glyphen der Füllung (ganzzahlig, nur active; [] wenn leer). */
+  blocks: { x: number; y: number; w: number; h: number; colorIndex: number }[];
+  /** Countdown-Text (none/announce), zentriert über der Bar-Breite. */
+  countdown: { text: string; box: AnchorBox; y: number; colorIndex: number } | null;
+}
+
+/** Countdown-Sekunden: ganzzahlig aufrunden, nie negativ. */
+export function bossCountdownSeconds(nextBossIn_s: number | undefined): number {
+  return Math.max(0, Math.ceil(nextBossIn_s ?? 0));
+}
+
+/**
+ * Boss-Felder -> Banner-ViewModel (rein, deterministisch). Anker kommen
+ * ausschließlich aus hud-core (bossBarGeometry/bossNamePlateRect); null, wenn
+ * nichts zu zeigen ist (Phase none ohne Countdown-Feld). Der Countdown wird
+ * nur gezeigt, wenn nextBossIn_s gesetzt ist — nie „IN 0S" erfinden.
+ */
+export function bossBannerViewModel(
+  width: number,
+  boss: BossBannerFields | undefined,
+): BossBannerViewModel | null {
+  if (!boss) return null;
+  if (boss.bossPhase === "none" && boss.nextBossIn_s === undefined) return null;
+  const g = bossBarGeometry(width);
+  const plate: AnchorBox = { ...bossNamePlateRect(width), y: BOSS_PLATE_Y, h: BOSS_PLATE_H };
+  const barBox: AnchorBox = { x: g.left, y: BOSS_BAR_Y, w: g.barW, h: BOSS_BAR_H };
+  const name = (boss.bossName ?? "BOSS").toUpperCase();
+  const count = bossCountdownSeconds(boss.nextBossIn_s);
+
+  if (boss.bossPhase === "active") {
+    // Block-Glyphen: Füllbreite auf Blockanzahl quantisieren (ganzzahlig).
+    const maxBlocks = Math.floor((g.fillW + BOSS_BLOCK_GAP) / (BOSS_BLOCK_W + BOSS_BLOCK_GAP));
+    const ratio = Math.max(0, Math.min(1, boss.bossHpRatio ?? 0));
+    const filled = Math.round(ratio * maxBlocks);
+    const blocks = Array.from({ length: Math.max(0, Math.min(maxBlocks, filled)) }, (_, i) => ({
+      x: g.fillX + i * (BOSS_BLOCK_W + BOSS_BLOCK_GAP),
+      y: BOSS_BAR_Y + BOSS_BLOCK_DY,
+      w: BOSS_BLOCK_W,
+      h: 4,
+      colorIndex: C.crimson,
+    }));
+    return {
+      phase: "active",
+      plate,
+      plateAlpha: BOSS_NAME_PLATE_ALPHA,
+      title: { text: name, box: plate, y: plate.y + BOSS_TITLE_DY, colorIndex: C.amber },
+      bar: { box: barBox, strokeIndex: C.amber, colorIndex: C.ink },
+      blocks,
+      countdown: null,
+    };
+  }
+
+  // Countdown nur mit echter Quelle (nextBossIn_s) — nie „IN 0S" erfinden
+  // (Reviewer-Befund 4: announce/active ohne Feld fielen stumm auf 0).
+  const showCountdown = boss.nextBossIn_s !== undefined;
+  const countText = boss.bossPhase === "announce"
+    ? `EIN BOSS ERWACHT IN ${count}S`
+    : `BOSS IN ${count}S`;
+  return {
+    phase: boss.bossPhase,
+    plate: boss.bossPhase === "announce" ? plate : null,
+    plateAlpha: BOSS_NAME_PLATE_ALPHA,
+    title: boss.bossPhase === "announce"
+      ? { text: name, box: plate, y: plate.y + BOSS_TITLE_DY, colorIndex: C.amber }
+      : null,
+    bar: null,
+    blocks: [],
+    countdown: showCountdown
+      ? {
+          text: countText,
+          box: { x: g.left, y: BOSS_COUNTDOWN_Y, w: g.barW, h: BOSS_COUNTDOWN_H },
+          y: BOSS_COUNTDOWN_Y,
+          colorIndex: C.bone,
+        }
+      : null,
   };
 }
 
@@ -159,8 +346,17 @@ export function textDrawX(text: string, box: { x: number; w: number }, origin: H
  * ViewModel -> Ops in v1-Draw-Reihenfolge (Spiegel des UI.ts create/refreshHud-
  * Pfads; Farben für die nicht im ViewModel getragenen Hintergründe sind die
  * gespiegelten v1-Werte — siehe Header). Rein und deterministisch.
+ *
+ * K2 (m11-render3d-hud-boss-banner): optionaler Boss-Banner-Zusatz —
+ * Ankündigungs-Banner, Boss-HP-Leiste (Block-Glyphen) und Countdown werden
+ * NACH den Kern-Ops geplant. Quelle: `boss`-Parameter ODER `vm.boss`
+ * (hudViewModelWithBoss). Ohne Boss-Daten bleibt der Plan op-identisch.
  */
-export function planHudOverlay(vm: HudViewModel, cache: HudTextCache): HudOp[] {
+export function planHudOverlay(
+  vm: HudViewModel,
+  cache: HudTextCache,
+  boss?: BossBannerViewModel | null,
+): HudOp[] {
   const ops: HudOp[] = [];
   const rect = (
     x: number, y: number, w: number, h: number, colorIndex: number, alpha = 1,
@@ -213,7 +409,56 @@ export function planHudOverlay(vm: HudViewModel, cache: HudTextCache): HudOp[] {
   text(top.kills.text, top.kills.colorIndex, textDrawX(top.kills.text, top.kills.box, "right"),
     top.kills.box.y, "right");
 
+  // Boss-Banner (K2): Platte + Name + HP-Block-Glyphen + Countdown, alles
+  // ganzzahlig über den hud-core-Ankern (bossBarGeometry/bossNamePlateRect).
+  const bossVm = boss === undefined
+    ? ((vm as Partial<HudViewModelWithBoss>).boss ?? null)
+    : boss;
+  if (bossVm) {
+    if (bossVm.plate) {
+      // nightSlate (Palette idx 4): ink-Platte war auf dunkler Welt nicht
+      // trennbar (art-director R1) — nightSlate = HUD-Strip-Familie.
+      rect(bossVm.plate.x, bossVm.plate.y, bossVm.plate.w, bossVm.plate.h,
+        C.nightSlate, bossVm.plateAlpha);
+    }
+    if (bossVm.title) {
+      text(bossVm.title.text, bossVm.title.colorIndex,
+        textDrawX(bossVm.title.text, bossVm.title.box, "center"), bossVm.title.y, "center");
+    }
+    if (bossVm.bar) {
+      rect(bossVm.bar.box.x, bossVm.bar.box.y, bossVm.bar.box.w, bossVm.bar.box.h,
+        bossVm.bar.strokeIndex);
+      rect(bossVm.bar.box.x + 1, bossVm.bar.box.y + 1, bossVm.bar.box.w - 2, bossVm.bar.box.h - 2,
+        bossVm.bar.colorIndex);
+    }
+    for (const b of bossVm.blocks) rect(b.x, b.y, b.w, b.h, b.colorIndex);
+    if (bossVm.countdown) {
+      text(bossVm.countdown.text, bossVm.countdown.colorIndex,
+        textDrawX(bossVm.countdown.text, bossVm.countdown.box, "center"),
+        bossVm.countdown.y, "center");
+    }
+  }
+
   return ops;
+}
+
+/**
+ * ViewModel + Boss-Felder (K1): hudViewModel (src/ui/hud.ts, nur gelesen)
+ * plus Boss-Banner-Zusatz — der Einstiegspunkt für die spätere main.ts-
+ * Verkabelung (BossMirror aus m11-render3d-boss-sim-bind; NICHT Teil dieser
+ * Lane). planHudOverlay liest vm.boss automatisch mit.
+ */
+export interface HudViewModelWithBoss extends HudViewModel {
+  boss: BossBannerViewModel | null;
+}
+
+export function hudViewModelWithBoss(
+  width: number,
+  height: number,
+  state: HudCoreStateWithBoss,
+  safe?: Parameters<typeof hudViewModel>[3],
+): HudViewModelWithBoss {
+  return { ...hudViewModel(width, height, state, safe), boss: bossBannerViewModel(width, state) };
 }
 
 /** Zeichnet Ops in einen 2D-Kontext (dünner Canvas-Executor, keine Logik). */

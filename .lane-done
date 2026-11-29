@@ -1,0 +1,29 @@
+# Lane m11-render3d-hud-boss-banner — FERTIG (2026-11-29)
+
+Alle 4 Karten des Briefings erledigt, abgenommen und committet (Branch m11-render3d-hud-boss-banner):
+
+- **K1 #17343** (b90b85ba, Basis Pause-WIP f27f7fea): Boss-Felder im HudStateSource-ViewModel
+  (BossBannerPhase none|announce|active, bossName/bossHpRatio/nextBossIn_s),
+  demoHudCoreState(t, phase) für alle 3 Phasen, Legacy-Aufruf op-identisch.
+- **K2 #17344** (2b9020f3): bossBannerViewModel (Platte + Name + HP-Block-Glyphen + Countdown)
+  + Integration in planHudOverlay; Countdown nur mit nextBossIn_s (nie „IN 0S" erfinden).
+- **K3 #17345** (556cc075): 3 Formate crisp + 0 Überlappung (robuste Boss-Op-Differenz,
+  Safe-Area-Vertrag gepinnt); Anker-Abweichung zu v1 dokumentiert (Platte 30 / Bar 44 /
+  Countdown 58 — v1-Anker kollidierten mit der Evo-Hint-Zone).
+- **K4 #17346** (332222f1/75a6b184/54d73fed): Probe über echter 3D-Welt + 12 Abnahme-Shots
+  (4 Phasen × 3 Formate) + Lane-Doku.
+
+Kontrolleure: test-auditor PASS (26/26, tsc rc=0), reviewer PASS (Befunde 1-4 umgesetzt),
+art-director R1 FAIL 3,8/5 → Korrekturen → **R2 PASS 4,3/5**.
+
+Belege:
+- Probe: pass=true 12/12, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (kein SwiftShader), 0 fraktionale Kanten (auditHudOps), 0 Überlappungen Boss-Ops vs. Kern-Zonen.
+  JSON: ~/games/.evidence/m11-render3d-hud-boss-banner/hudboss-probe.json
+- Shots: shots/abnahme/m11-render3d-hud-boss-banner-{none,announce,active,activeFull}-{640x360,780x360x3,1080p}.png
+- build rc=0, Full-Suite 3196/3196 grün.
+
+Grenzen (ehrlich): Live-Spiel zeigt das Banner noch NICHT — die Verkabelung
+(hudSource liefert demoHudCoreState(sim.time) ohne Phase) ist absichtlich NICHT Teil dieser Lane
+(BossMirror-Lane m11-render3d-boss-sim-bind). Offene Punkte + Empfehlungen:
+docs/lanes/m11-render3d-hud-boss-banner.md (Safe-Area-Vertrag, Verkabelungs-Signatur, Countdown-Quelle).
