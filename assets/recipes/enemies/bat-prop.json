@@ -16,8 +16,8 @@
     { "shape": "box", "sizeM": [0.72, 0.03, 0.22], "offsetM": [-0.46, 0.66, 0], "colorRole": "night (Flughaut links, breiter als Kraehe)" },
     { "shape": "box", "sizeM": [0.72, 0.03, 0.22], "offsetM": [0.46, 0.66, 0], "colorRole": "night (Flughaut rechts)" },
     { "shape": "box", "sizeM": [0.06, 0.03, 0.1], "offsetM": [0, 0.6, -0.17], "colorRole": "night (Schwanzstummel)" },
-    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [-0.05, 0.74, 0.18], "colorRole": "glow (Auge links, emissive)" },
-    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [0.05, 0.74, 0.18], "colorRole": "glow (Auge rechts, emissive)" }
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [-0.05, 0.74, 0.195], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [0.05, 0.74, 0.195], "colorRole": "glow (Auge rechts, emissive)" }
   ],
   "animation": {
     "kind": "procFlyFlap",
@@ -35,7 +35,7 @@
       { "wingLeft": -34, "wingRight": 34 },
       { "wingLeft": -12, "wingRight": 12 }
     ],
-    "bodyBobM": [0.045, 0.0, -0.045, 0.0]
+    "bodyBobM": [-0.045, 0.0, 0.045, 0.0]
   },
   "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 7 Boxen x 12 Tri = 84, 2 Kegel (6 Seg) x 12 = 24 → 108 <= Budget 132 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightMid/night/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM = Hover-Flughoehe (1.0 m), castsShadow daran gekoppelt; Schatten-Ellipse kleiner/mittiger als Pilot (uebernommener Offenpunkt). Silhouette vs. Kraehe: Fluegelspanne 0.83 m vs. 0.77 m bei deutlich rundlicherem Rumpf + Ohren statt Schnabel/Schwanzfedern; Schwinge 34 vs. 28 Grad."
 }
