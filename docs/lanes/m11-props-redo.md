@@ -72,6 +72,16 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
   weiterhin die Zielsetzung für künftige Rezepte — die Pipeline-Lücke (Moos-Spatialität in der Texture-Bake)
   ist als Bedarf gemeldet.
 
+### Textur-Edit v2 (nach nomoss-v1-FAIL 3/5)
+
+- Kontrolleur-Messung gegen v1: 0,69 % moosgrün geblieben (Maske zu streng), dunkel-olive Klumpen auf
+  Facetten-Inseln sichtbar → Fix exakt nach Vorschrift: relaxierte Maske (g>r·1,05 ∧ g>b·1,15 ∧ g>35,
+  189.880 px + 3-px-Dilatation), Nachbar-Inpainting, Restpixel (214) deterministisch geklemmt
+  (g := min(g, max(r,b))). In-Skript-Verifikation: hard-Residuum 0 px, soft-Residuum 0 px (0,0000 %).
+- Belege: `~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss-v2.glb` (1430 Dreiecke ✓, k3-tris.json),
+  `…-nomoss-v2_contact.png` (frischer three.js-Render mit Cache-Buster; Strip-Messung hard-green = 0 px).
+- Abnahme v2 läuft beim Kontrolleur (Eigenmessung + Bogen).
+
 ## Board-Status (Supervisor 2026-11-29)
 
 - #16596 auf `blocked` gesetzt (Supervisor-Anweisung): blockierender Teil = obelisk-GLB-Export-Fix bei
