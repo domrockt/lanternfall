@@ -29654,13 +29654,14 @@
       "title": "m11-render3d-ruinen-bind K3: gepinnte Bindungs-Tests + Budget-Guard",
       "description": "tests/render3d-props-bind.test.ts: Pins um die 6 neuen Bindungen + failed-Anzahl erweitern. Neu tests/render3d-ruinen-bind.test.ts: je Typ gepinnte Bindung, tris<=1500 je Rezept, Chunk-Budget 5000 eingefroren, alle 6 Rezepte in PROP_GLB_RECIPES. AK: npx vitest run beide Dateien gruen.",
       "id": 18668,
-      "column": "doing"
+      "column": "done",
+      "note": "K3 commit: Guard render3d-ruinen-bind.test.ts 7/7 (gepinnte Bindungen, Budget 5000, Kopierliste-Deckung, Fairness-Beleg), Suite gruen"
     },
     {
       "title": "m11-render3d-ruinen-bind K4: Probe dist-Shot alle 6 Typen >=1 Instanz",
       "description": "scripts/m11-ruinen-bind-probe.mjs (Muster m11-render3d-ruinen-probe.mjs): dist-Lauf bauen, propsStatus/instances je neuem Typ pruefen — jeder der 6 Typen >=1 GLB-Instanz im Worldgen. Belege ~/games/.evidence/m11-render3d-ruinen-bind/. AK: JSON-Beleg mit counts >=1 je Typ.",
       "id": 18669,
-      "column": "backlog"
+      "column": "doing"
     },
     {
       "title": "m11-render3d-ruinen-bind K5: art-director Bindungs-Shot >=4/5",
