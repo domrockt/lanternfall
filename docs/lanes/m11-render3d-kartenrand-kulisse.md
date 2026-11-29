@@ -99,3 +99,27 @@ in `shots/abnahme/m11-kartenrand-*.png`):
 - Pfad-Korridore (`pathCorridors`) hängen am Feldmaß: Zentrum wandert 48→64 m (Kartenmitte = Sim-
   Mitte). matschpfad-Tests pinnen ihr eigenes 96 und bleiben grün; die akzeptierte Pfad-Lage im
   inneren Feld verschiebt sich damit konstruktiv (dokumentiert, kein Regressions-Gate verletzt).
+
+## Merge (2026-11-29, Merge-Job)
+
+- **Merge 956ba54b** auf main nach Rebase (Rebase-Konflikt nur board.json — main behalten,
+  Lane-Karten #22065-#22068 als #22458-#22461 neu angelegt, danach done; AD-Abnahme als #22485 backlog).
+- **Kontroll-Shots:** shots/merge-m11-render3d-kartenrand-kulisse-check-{960,1280}.png (+ Sidecars) —
+  nicht schwarz, Spielfeld voll gerendert; Zusatzbeleg 3D-Entry `render3d/index.html?sim=bind`
+  (sim REAL, seed 90210, 1024 enemies, tris 401804). Merge bleibt stehen.
+- **Merge-Fix 1 (#22462, 775de21b):** Feld 96→128 m (4×4 Chunks) stapelte die Garantie-Prop-Instanzen
+  (ruin_well/ruin_fallen_arch/ruin_stairs) im selben dichten Chunk; die distanzsensitive faire
+  GLB-Budget-Auswahl (selectInstancesWithinBudget, 5000 Tris/Chunk) wählte sie nicht mehr → Rezepte
+  verschwanden als GLB (7 Test-Fails). Fix in src/worldgen/props.ts (claim-frei): Garantie-Raster
+  nach Abstand zur Chunk-Mitte + Rotation über die leichtesten Chunks. Nachher: 11/11 gebundene
+  Typen ≥ 1 gewählte Instanz, 15/15 Rezept-Fetches. Offener Bedarf: robuste Hebel liegen in
+  selectInstancesWithinBudget (propsGltf.ts, Claim pilz-tris-budget) — siehe requests.md.
+- **Merge-Fix 2 (#22463, e4e894cb):** Wind-Phasen-Pin (ambient-life) vergleicht modulo 6.283 —
+  f32-Argument-Rundung bei 128-m-Koordinaten kann über den %6.283-Wrap heben (Diff ~2π bei gleicher Phase).
+- **Merge-Fix 3 (#22464, 6a926808):** kartenrand-sim T4 Pin fieldOobEventsBeyond96m > 0 → = 0
+  (Alt-Pin belegte den 96-m-Missstand, den diese Lane behebt; Renderfeld 128 m = Sim-Clamp 127,69 m).
+- Suite nach Merge: 400/400 Dateien, 4192/4192 Tests grün; build grün.
+- **Nicht gemergt:** Overview-Kamera-Framing (src/render3d/main.ts, Claim hero-gameentry-bind,
+  Patch gesichert ~/tmp/m11-render3d-kartenrand-kulisse/overview-camera-uncommitted.patch, requests.md #42).
+- Vorheriger `vWorld`-Shader-Fehler (lights.ts, lfFireflyOrigMain) auf main VOR dieser Lane
+  bestätigt (3D-Entry-Shot 29.11.) — bleibt an lights/props-Lanes gemeldet.
