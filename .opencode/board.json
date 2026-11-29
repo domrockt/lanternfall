@@ -27714,6 +27714,96 @@
       "notes": [],
       "created": "2026-11-29T06:16:23Z",
       "updated": "2026-11-29T06:16:23Z"
+    },
+    {
+      "id": 17743,
+      "title": "m11-render3d-fx-main-anschluss K1: FxLayer im Game-Entry instanziieren (Import + Boot + Dispose-Pfad)",
+      "description": "AK: src/render3d/main.ts importiert { FxLayer } aus ./fx und instantiiert sie im Renderer-Boot; Dispose-Pfad (Geo/Material disposen, Gruppe aus Szene) vorhanden; tsc rc=0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:36:30Z",
+          "by": "build",
+          "text": "doing → done: K1 committet 66ec10a6: FxLayer-Import/Instanziierung, fx.update im Frame-Loop, disposeFx + __lf3d.fx-Hook; tsc rc=0."
+        }
+      ],
+      "created": "2026-11-29T05:35:25Z",
+      "updated": "2026-11-29T05:36:30Z"
+    },
+    {
+      "id": 17744,
+      "title": "m11-render3d-fx-main-anschluss K2: Ring-Quelle — FxLayer an SimEventRing der Sim-Bindung",
+      "description": "AK: SimEventsBridge (Produzent, SPAWN/DEATH-Delta) hängt an der SoA-Sicht der gebundenen Quelle, ihr Ring geht an new FxLayer(scene, ring); fx.update(dt, camera) im Frame-Loop vor world.update; tsc rc=0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:36:30Z",
+          "by": "build",
+          "text": "todo → doing: K2 startet: SimEventsBridge an der SoA-Sicht der Bind-Quelle."
+        },
+        {
+          "at": "2026-11-29T05:36:58Z",
+          "by": "build",
+          "text": "doing → done: K2 committet 68d2c83a: Bridge an simView.enemies der Bind-Quelle, markBaseline, observeTick je Frame; Ring = FxLayer-Quelle."
+        }
+      ],
+      "created": "2026-11-29T05:35:25Z",
+      "updated": "2026-11-29T05:36:58Z"
+    },
+    {
+      "id": 17745,
+      "title": "m11-render3d-fx-main-anschluss K3: LEVEL_UP-Anchor verdrahten",
+      "description": "AK: levelUpAnchor {x,z} wird FxLayer übergeben und je Frame auf sim.playerX/playerZ gehalten (dokumentierter Ursprung-Fallback entfällt); Anschluss-Wächter testet es.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:36:58Z",
+          "by": "build",
+          "text": "todo → doing: K3 startet: levelUpAnchor."
+        },
+        {
+          "at": "2026-11-29T05:37:11Z",
+          "by": "build",
+          "text": "doing → done: K3 committet ab28f89d: levelUpAnchor-Option + Frame-Update auf sim.playerX/playerZ."
+        }
+      ],
+      "created": "2026-11-29T05:35:25Z",
+      "updated": "2026-11-29T05:37:11Z"
+    },
+    {
+      "id": 17746,
+      "title": "m11-render3d-fx-main-anschluss K4: Probe scripts/m11-render3d-fxmain-probe.mjs + Belege",
+      "description": "AK: ≥1 Shot über den echten Game-Entry-Pfad (dist, ?sim=bind) mit ≥2 sichtbaren Effekttypen; Tore DC-Delta ≤2, fx-JS <0,5 ms; Renderer-String iGPU (kein SwiftShader) im JSON; Belege in ~/games/.evidence/m11-render3d-fx-main-anschluss/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:37:11Z",
+          "by": "build",
+          "text": "todo → doing: K4 startet: Probe fxmain (dist + ?sim=bind, Shot mit ≥2 Effekttypen)."
+        },
+        {
+          "at": "2026-11-29T05:39:24Z",
+          "by": "build",
+          "text": "doing → done: K4 committet c4495c90: Probe PASS (DC-Delta 2, fx-JS 0.3 ms, 4 Effektarten, iGPU, 0 Fehler); Shot gesichtet — Effekte klar über Moor-Terrain."
+        }
+      ],
+      "created": "2026-11-29T05:35:25Z",
+      "updated": "2026-11-29T05:39:24Z"
+    },
+    {
+      "id": 17747,
+      "title": "m11-render3d-fx-main-anschluss K5: Anschluss-Wächter-Test + Lane-Doku + .lane-done",
+      "description": "AK: tests/render3d-fx-layer.test.ts erweitert (main.ts importiert/instantiiert FxLayer, Anchor, Bridge, Dispose), 14/14 bestehende grün + neue grün; tsc rc=0; npm run build + npm test grün; docs/lanes/m11-render3d-fx-main-anschluss.md final; .lane-done committed.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T05:39:24Z",
+          "by": "build",
+          "text": "todo → doing: K5 startet: Anschluss-Wächter-Test + Lane-Doku + .lane-done."
+        }
+      ],
+      "created": "2026-11-29T05:35:25Z",
+      "updated": "2026-11-29T05:39:24Z"
     }
   ]
 }
