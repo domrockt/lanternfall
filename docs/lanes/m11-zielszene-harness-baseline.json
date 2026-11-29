@@ -1,0 +1,119 @@
+{
+  "_comment": "Baseline der festen Ziel-Szene (Seed 90211) — Referenz für die Folge-Karten billboard-scale-fix, boden/licht/wasser-Abnahmen. Gemessen mit npm run zielszene (scripts/m11-zielszene-probe.mjs); Korridore aus Wissen/Zielbild-Umsetzung.md F10. Alle Werte = Ist-Stand, NICHT im Korridor (außer Sättigung).",
+  "datum": "2026-11-29",
+  "seed": 90211,
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "inventory": {
+    "enemyCount": 15,
+    "enemyClassIds": [
+      "skeleton",
+      "bat",
+      "ghoul",
+      "skeleton",
+      "bat",
+      "ghoul",
+      "skeleton",
+      "bat",
+      "ghoul",
+      "skeleton",
+      "bat",
+      "ghoul",
+      "skeleton",
+      "bat",
+      "ghoul"
+    ],
+    "vignetteMembers": 4,
+    "vignetteCenter": {
+      "x": 46.25457095464717,
+      "z": 47.34802298923731
+    },
+    "pond": {
+      "x": 27.901980255154875,
+      "z": 52.265584846185206,
+      "isWater": true
+    },
+    "mushroomCount": 5,
+    "hero": {
+      "x": 48,
+      "z": 48
+    },
+    "seed": 90211
+  },
+  "korridore": [
+    {
+      "key": "lumaMean",
+      "value": 44.11971683795653,
+      "min": 50,
+      "max": 75,
+      "pass": false
+    },
+    {
+      "key": "greenPct",
+      "value": 54.06481481481481,
+      "max": 8,
+      "pass": false
+    },
+    {
+      "key": "warmPct",
+      "value": 0.8557098765432098,
+      "min": 3,
+      "max": 8,
+      "pass": false
+    },
+    {
+      "key": "turkisPct",
+      "value": 79.66666666666666,
+      "min": 3,
+      "max": 12,
+      "pass": false
+    },
+    {
+      "key": "saturationMean",
+      "value": 0.419021910787465,
+      "min": 0.3,
+      "pass": true
+    }
+  ],
+  "metrics_960x540": {
+    "run1": {
+      "lumaMean": 44.124493,
+      "greenPct": 53.959105,
+      "warmPct": 0.854938,
+      "turkisPct": 79.645833,
+      "saturationMean": 0.418981
+    },
+    "run2": {
+      "lumaMean": 44.119717,
+      "greenPct": 54.064815,
+      "warmPct": 0.85571,
+      "turkisPct": 79.666667,
+      "saturationMean": 0.419022
+    }
+  },
+  "metrics_1280x720": {
+    "run1": {
+      "lumaMean": 44.131868,
+      "greenPct": 53.930122,
+      "warmPct": 0.859809,
+      "turkisPct": 79.9375,
+      "saturationMean": 0.421359
+    },
+    "run2": {
+      "lumaMean": 44.128666,
+      "greenPct": 53.978733,
+      "warmPct": 0.857639,
+      "turkisPct": 79.868924,
+      "saturationMean": 0.421393
+    }
+  },
+  "reproduzierbarkeit": {
+    "layout": "bit-identisch (2 Läufe, gleicher Seed; gepinnt in tests/render3d-zielszene.test.ts)",
+    "metrics": "identisch innerhalb Körnungs-Jitter ±0,15 pp (post.ts uTime = performance.now(), animierte Körnung — Freeze-Option angefragt, siehe .dispatch/requests.md); maximale Differenzen: lumaMean 0,005, greenPct 0,106, warmPct 0,001, turkisPct 0,029, saturationMean 0,00004",
+    "belege": [
+      "~/games/.evidence/m11-zielszene-harness/zielszene-run1.json",
+      "~/games/.evidence/m11-zielszene-harness/zielszene-run2.json"
+    ]
+  },
+  "metricDefinition": "Eigene kleine Messung (scene-vs-target.mjs existiert im Repo nicht): computeZielszeneMetrics in src/render3d/zielszene.ts — eine Definition mit dem gepinnten Test; Luma Rec.709 0-255; Grün g>1,15r ∧ g>1,15b ∧ g>30; warm r>g≥b ∧ r-b≥40 ∧ r≥60; türkis g>1,2r ∧ b>1,2r ∧ min(g,b)>30; Sättigung Mittelwert (max-min)/max."
+}
