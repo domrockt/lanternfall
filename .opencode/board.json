@@ -25089,16 +25089,21 @@
       "id": 16479,
       "title": "m11-render3d-terrain-filter K5: art-director-Abnahme + Lane-Doku + .lane-done",
       "description": "art-director auf Stufe-A-Beleg (Note >= 4/5, kein Rausch-Flirren in fern). Lane-Doku docs/lanes/m11-render3d-terrain-filter.md, .lane-done nach Note >= 4/5.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T01:52:10Z",
           "by": "build",
           "text": "todo → doing: K5: art-director-Abnahme auf Stufe-A-Bildpaar."
+        },
+        {
+          "at": "2026-11-29T01:54:49Z",
+          "by": "build",
+          "text": "doing → done: K5 fertig (Commit 446ca100): art-director PASS Note 4 (>= 4-Schwelle), Lane-Doku K5 ergänzt, .lane-done committet. Lane m11-render3d-terrain-filter abgeschlossen — 5/5 Karten done, Belege in ~/games/.evidence/m11-render3d-terrain-filter/."
         }
       ],
       "created": "2026-11-29T01:41:21Z",
-      "updated": "2026-11-29T01:52:10Z"
+      "updated": "2026-11-29T01:54:49Z"
     }
   ]
 }
