@@ -37,7 +37,8 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 1 | bogzombie | 20261129-001551-bogzombie-4530 | done | 262 s | 281 |
 | 2 | cultist | 20261129-004210-cultist-7fd6 | done | 277 s | 277 |
 | 3 | knight | 20261129-010532-knight-3698 | done | 283 s | 290 |
-| 4 | imp | 20261129-012900-imp-fdec | submitted | — | — |
+| 4 | imp | 20261129-012900-imp-fdec | done | 255 s | 281 |
+| 5 | skeleton | 20261129-013422-skeleton-4930 | submitted | — | — |
 
 Koordination 01:10Z: Versuch-1-Session war als Zombie noch aktiv und hatte cultist abgearbeitet + knight-3698 submitted
 (Commit 579f1d7e, 01:05:56Z), dann mid-turn abgebrochen (Runner weg, finish=None). Versuch 2 hat übernommen;
@@ -63,6 +64,7 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 | Typ | Note | Urteil | Befund/Beleg |
 |---|---|---|---|
 | bogzombie | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Silhouette/Licht ok, ABER: 1-px-Speckles im Stoff, Familienfarbe olivbraun fehlt (Grau-Blau-Histogramm), Gesichter in Seitenansicht verschmiert. Rezept-Korrektur: olivbraune Haut, Augen in Profil lesbar, Speckles-Klausel positiv ersetzt („large smooth flat shaded areas, dither only as transition bands"). Belege: `~/games/.evidence/m11-enemies-humanoid-16/bogzombie/` |
+| knight | 2/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur dann) | Silhouette/Licht/Walk/Schild-ok, ABER: offener Helm mit Gesicht statt geschlossenem Visor + blauer Augspalt (R1/2/8), Speckles im Gesicht/Schild, seitliche Visor-Spitze + freischwebendes Händchen (R3 F1–F2). Urteil art-director 01:3xZ, Belege: `~/games/.evidence/m11-enemies-humanoid-16/knight/` |
 | cultist | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Render 00:42Z nutzte noch das ALTE Rezept (Korrektur 8f6d86ff kam danach). Gut: Silhouette, Kapuze ohne Kegel, Sigil-Stickerei, Walk 8×8, Normal-Map. Muss: (1) Gesicht in W-Reihe unlesbar (Hood verschluckt Profil, kein Auge) — bogzombie-Fehlerklasse; (2) grüne Fremdfarben-Pixel (Reihe 2/7, Palettenbruch); (3) Speckle auf Robenflächen + gestippte Borte; (4) Gesichts-Stipple. Nachbessern: Violettanteil zu schwach (liest sich grau-navy). Rezept-Korrektur (r3-konform, positiv): Profil-Klausel („cowl opening turns with the head, eye + nose profile clearly visible"), Palette strikt violett-navy/amber/blaugrau, Violett in Mid-/Schattenton angehoben. Belege: `~/games/.evidence/m11-enemies-humanoid-16/cultist/`, Urteil art-director 01:1xZ. |
 
 ## K4 — Bilanz (Karte #15940)
