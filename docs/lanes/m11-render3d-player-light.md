@@ -60,12 +60,40 @@ Sichtprüfung (2× nearest vergrößert, `~/tmp/m11-render3d-player-light/player
 Anschluss-Punkt Heldenposition: Der Held kommt mit der Lane m11-render3d-hero-billboard
 (`src/render3d/hero.ts` — durch die laufende Lane belegt, NICHT editiert). Bis deren Export
 existiert, konsumiert `LightsRig.update(px, pz, t)` die Position über den BESTEHENDEN Pfad
-(`sim.playerX/Z` in `src/render3d/main.ts` → `lights.update(...)`); `src/render3d/main.ts`
-ruft `lights.update(sim.playerX, sim.playerZ, tSec)` — der Anschluss an eine künftige
-`hero.ts`-Position ist genau diese eine Stelle (Dokumentation, kein Code-Änderungsbedarf in
-main.ts: die Laterne folgt bereits dem Helden-World-Pos über die bestehende API).
+(`sim.playerX/Z` in `src/render3d/main.ts` → `lights.update(...)`); der Anschluss an eine
+künftige `hero.ts`-Position ist genau diese eine Aufrufstelle in main.ts — kein
+Änderungsbedarf, lights.ts kennt nur „Position der Laterne".
 
-(Stand K2 — wird bei Umsetzung aktualisiert.)
+Umsetzung (K2-Commit, nur lights.ts):
+
+1. **Sichtbarer Lantern-Kern:** neuer `lanternGlow` (THREE.Sprite, additiv,
+   depthWrite off, renderOrder 3 — nie von Billboards verdeckt) an der Laterne-Position.
+   Textur: radiale 64²-DataTexture (node-/test-sicher, kein Canvas), Kern `C.lanternWhite`
+   (PAL 13) → Rand `C.lantern` (PAL 21), Alpha linear → 0. Größe 1,35 m, Opacity 0,85
+   (Deckel — kein Fullbright, Near-White-Tor bleibt).
+2. **Kräftigeres PointLight:** 2,8/14/1,8 → 4,5/15/1,6 (Intensität/Distance/Decay). Grund K1:
+   der bestehende Pool ging im Nacht-Exposure-Stand (NIGHT_EXPOSURE 0,85) unter.
+3. **Flacker-Sync:** Glow atmet mit dem Licht (`sin(t·7)·0,16`, Größe ±50 % des Flackers).
+4. **Test-Anker:** exportierte reine Falloff-Funktion `lanternFalloff(dist, radius)` mit
+   `LANTERN_RADIUS = 12` (konsistent zum Terrain-lanternTerm) und `LANTERN_HEIGHT = 1,7`;
+   Falloff ist 0 am/über dem Radius („keine Konstante wenn Quelle fehlt" — Test K4).
+
+## Zielkorridor (VOR der After-Messung festgelegt, bei K2-Commit)
+
+Übernommen/abgeleitet aus den verbindlichen Korridoren der Nachbar-Lanes
+(post-grade/night-exposure: Near-White ≤ 4,16 %, lumaMean(game) ≤ 110, lumaMean(fern) ≥ 55)
+plus K1-Baseline dieser Lane:
+
+| Kriterium | Grenze | K1-Vorher |
+|---|---|---|
+| Near-White worst (alle Shots) | ≤ 4,16 % | 0,07 % |
+| lumaMeanFern im fern-Shot (äußerer Ring, „weiteres Umfeld") | ≤ 49,5 (K1 48,92 + 0,6 Messrauschen) | 48,92 |
+| warmFleckNah im game-Shot (R−B nah − fern) | ≥ 25,3 (K1 19,43 + 30 % — die Quelle muss MESSBAR wärmer werden) | 19,43 |
+| art-director-Sichtprüfung Nachher-Shots | ≥ 4/5 | R1 „muss neu" |
+
+Helligkeitsspielraum ist NUR im Licht-Radius: der äußere Ring im fern-Shot (weit jenseits
+der 12-m-Radius-Grenze) darf sich nicht aufhellen; der leichte Anstieg im Disk um den
+Spieler ist der gewollte Fleck.
 
 ## K3 Material-Reaktion (materials.ts)
 

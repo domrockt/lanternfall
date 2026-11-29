@@ -15,6 +15,16 @@
  *   (Leuchtpilz existiert im aktuellen Prop-Set noch nicht — documented gap,
  *   siehe docs/lanes/m11-render3d-lighting-mood.md.)
  * - Laterne am Spieler: warm, Radius = Gameplay-Lesbarkeit.
+ * - Lane m11-render3d-player-light (K2): die Laterne ist jetzt SICHTBAR —
+ *   Glow-Sprite (Lantern-Kern, additiv, Palette lanternWhite/lantern) an der
+ *   Laterne-Position + kräftigeres PointLight (Requisiten reagieren). Grund:
+ *   art-director-Bedarf 2026-11-29T04:00Z R1 — Vorher-Shots (K1 dieser Lane)
+ *   zeigen flaches Moor OHNE ablesbare Quelle, der bestehende PointLight-Pool
+ *   ging im Nacht-Exposure-Stand unter.
+ *   Helden-World-Pos: konsumiert NUR die bestehende API — `update(px, pz, t)`
+ *   wird in src/render3d/main.ts mit `sim.playerX/Z` gefüttert; sobald die
+ *   Lane m11-render3d-hero-billboard ihre Hero-Position exportiert, ist der
+ *   Anschluss genau diese eine Aufrufstelle (hero.ts wird NICHT angefasst).
  * - Biom-Tint (K2, Lane m11-world-biome): Nebel-/Hintergrund-/Hemisphere-Farben
  *   werden PRO Zone überlagert (Basis-Mood: Senken-Nebel/Effekt-Lichter/Wind
  *   bleibt bei m11-world-ground-mood) — weiche Lerp nach Spielerposition,
@@ -22,7 +32,7 @@
  * Alle Farben aus src/palette.ts. API stabil: constructor(scene), update(px,pz,t).
  */
 import * as THREE from "three";
-import { PAL } from "../palette";
+import { PAL, C } from "../palette";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
@@ -40,6 +50,61 @@ const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
 
 /** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
 const MAX_ACCENTS = 6;
+
+// --- Laterne am Spieler (Lane m11-render3d-player-light, K2) ----------------
+/** Licht-Radius der Spieler-Laterne (m) — konsistent zum lanternTerm des
+ *  Terrain-Shaders (worldfield.ts: max(0, 1 - d/12)). */
+export const LANTERN_RADIUS = 12;
+/** Laterne-Höhe über dem Boden (m): Handhöhe des Helden. */
+export const LANTERN_HEIGHT = 1.7;
+/** Basis-Intensität des PointLights (vorher 2,8 — ging im Nacht-Exposure-Stand
+ *  unter, K1-Vorher dieser Lane). Decay 1,8 → 1,6: der Pool erreicht den Boden
+ *  unter dem Held noch klar (Requisiten-Reaktion). */
+const LANTERN_INTENSITY = 4.5;
+const LANTERN_DIST = 15;
+const LANTERN_DECAY = 1.6;
+/** Flacker-Frequency der Laterne (vorher 7 Hz @ ±0,14). */
+const LANTERN_FLICKER_HZ = 7;
+const LANTERN_FLICKER_AMP = 0.16;
+/** Glow-Sprite: Kerngröße (m) und Deckel der Additiv-Deckkraft (kein Fullbright,
+ *  Near-White-Tor ≤ 4,16 % bleibt). */
+const GLOW_SIZE = 1.35;
+const GLOW_OPACITY = 0.85;
+
+/** Rein/testbar: Falloff der Laterne — 1 am Zentrum, linear bis 0 am Radius,
+ *  0 außerhalb („keine Konstante wenn Quelle fehlt", Test K4). */
+export function lanternFalloff(dist: number, radius: number = LANTERN_RADIUS): number {
+  if (dist >= radius) return 0;
+  return Math.max(0, 1 - dist / radius);
+}
+
+/** Radialer Glow als DataTexture (kein Canvas — node-/test-sicher): Kern
+ *  lanternWhite (PAL[13]), Rand lantern (PAL[21]), Alpha fällt linear auf 0.
+ *  64² genügt — der Sprite wird additiv geblendet und linear gefiltert. */
+function makeLanternGlowTexture(): THREE.DataTexture {
+  const S = 64;
+  const core = PAL[C.lanternWhite];
+  const edge = PAL[C.lantern];
+  const data = new Uint8Array(S * S * 4);
+  const c = (S - 1) / 2;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - c, y - c) / c; // 0 Zentrum … 1 Ecke
+      const t = Math.max(0, Math.min(1, (d - 0.15) / 0.85)); // Kern bis r=0,15
+      const a = Math.max(0, 1 - t);
+      const i = (y * S + x) * 4;
+      data[i] = ((core >> 16) & 255) + (((edge >> 16) & 255) - ((core >> 16) & 255)) * t;
+      data[i + 1] = ((core >> 8) & 255) + (((edge >> 8) & 255) - ((core >> 8) & 255)) * t;
+      data[i + 2] = (core & 255) + ((edge & 255) - (core & 255)) * t;
+      data[i + 3] = Math.round(a * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
 /** K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/Radius
  *  angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist. */
 const ACCENT_INTENSITY = 3.4;
@@ -81,6 +146,8 @@ export class LightsRig {
   readonly moon: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
   readonly lantern: THREE.PointLight;
+  /** K2 (m11-render3d-player-light): sichtbarer Lantern-Kern am Spieler. */
+  readonly lanternGlow: THREE.Sprite;
   /** Warme Akzent-Lichter an Laternenpfählen (nach dem Lazy-Bind gefüllt). */
   readonly accents: THREE.PointLight[] = [];
   private readonly moonTarget = new THREE.Object3D();
@@ -118,10 +185,25 @@ export class LightsRig {
     scene.add(this.moonTarget);
     this.moon.target = this.moonTarget;
 
-    // Laterne am Spieler: warm (lantern), kein Schatten (Budget §10)
-    this.lantern = new THREE.PointLight(PAL[21], 2.8, 14, 1.8);
+    // Laterne am Spieler: warm (lantern), kein Schatten (Budget §10).
+    // K2 m11-render3d-player-light: kräftiger (4,5/15/1,6 statt 2,8/14/1,8) —
+    // Vorher-K1 dieser Lane: der Pool war im Nacht-Exposure-Stand unlesbar.
+    this.lantern = new THREE.PointLight(PAL[21], LANTERN_INTENSITY, LANTERN_DIST, LANTERN_DECAY);
     this.lantern.castShadow = false;
     scene.add(this.lantern);
+
+    // K2: sichtbarer Lantern-Kern (additiver Glow-Sprite an der Lichtposition) —
+    // die Quelle selbst muss im Nah-Shot ablesbar sein (art-director R1).
+    this.lanternGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeLanternGlowTexture(),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      opacity: GLOW_OPACITY,
+    }));
+    this.lanternGlow.scale.set(GLOW_SIZE, GLOW_SIZE, 1);
+    this.lanternGlow.renderOrder = 3; // über Billboards (2) — Quelle nie verdeckt
+    scene.add(this.lanternGlow);
 
     // Distanznebel: dunkles Moor (dichter gezogen, Range lighting-mood K2),
     // Hintergrund bleibt Nacht — FARBE wird per setBiome() auf die Zone gemischt.
@@ -172,8 +254,14 @@ export class LightsRig {
 
   /** Folgt dem Spieler (Laterne exakt, Mond-Frame mitverschieben gegen Shadow-Swimming). */
   update(px: number, pz: number, t: number): void {
-    this.lantern.position.set(px, 1.7, pz);
-    this.lantern.intensity = 2.8 + Math.sin(t * 7) * 0.14; // Flacker-Frequency der Laterne
+    this.lantern.position.set(px, LANTERN_HEIGHT, pz);
+    const flicker = Math.sin(t * LANTERN_FLICKER_HZ) * LANTERN_FLICKER_AMP;
+    this.lantern.intensity = LANTERN_INTENSITY * (1 + flicker); // Flacker-Frequency der Laterne
+    // K2: Glow-Sprite klebt an der Lichtquelle (gleiche Position, Flacker-
+    // syncrone Größe — Kern atmet mit, kein Pulsieren der Fläche).
+    this.lanternGlow.position.copy(this.lantern.position);
+    const breathe = 1 + flicker * 0.5;
+    this.lanternGlow.scale.set(GLOW_SIZE * breathe, GLOW_SIZE * breathe, 1);
 
     this.moonTarget.position.set(px, 0, pz);
     // Mond entlang MOON_DIR (flacher NW-Mond); Frame wandert mit (±28 m Umfeld)
