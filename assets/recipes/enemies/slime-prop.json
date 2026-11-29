@@ -1,0 +1,32 @@
+{
+  "id": "slime",
+  "label": "Moorschleim — Prop-Rezept OHNE Rig (Blob/Splitter-Klasse, 1. Klasse nach dem Wolf-Pilot)",
+  "source": "src/data/enemies.ts#slime (splitter, tier 1, fogBlue)",
+  "class": "blob",
+  "rig": "none — Koerper als Prop-Parts, Bewegung prozedural als Squash/Stretch (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
+  "triangleBudget": 36,
+  "heightM": 0.72,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.52, 0.56, 0.52], "offsetM": [0, 0.28, 0], "colorRole": "fogBlue (Schleimkoerper, halbtransparent wirkend via helle Toon-Stufe)" },
+    { "shape": "box", "sizeM": [0.36, 0.2, 0.36], "offsetM": [0, 0.62, 0], "colorRole": "blueGrey (Schleimkuppe, 1 Stufe dunkler)" },
+    { "shape": "box", "sizeM": [0.04, 0.05, 0.02], "offsetM": [-0.09, 0.52, 0.25], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.04, 0.05, 0.02], "offsetM": [0.09, 0.52, 0.25], "colorRole": "glow (Auge rechts, emissive)" }
+  ],
+  "animation": {
+    "kind": "procSquashStretch",
+    "note": "Blob-Hopping: 4-Frames-Zyklus Kontakt (squash) -> Absprung (stretch) -> Scheitel (neutral) -> Landung (leicht squash). scalePulse skaliert das GANZE Prop (alle Parts) um scalePivotM (Bodenkontakt-Basis), bodyBobM hebt alle Parts. Volumen approx. erhalten: x*y je Frame ≈ 1 (siehe scalePulse-Werte). 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "fps": 8,
+    "scalePivotM": [0, 0, 0],
+    "bodyBobM": [0.0, 0.07, 0.1, 0.02],
+    "scalePulse": [
+      { "x": 1.18, "y": 0.85 },
+      { "x": 0.88, "y": 1.14 },
+      { "x": 1.0, "y": 1.0 },
+      { "x": 1.05, "y": 0.95 }
+    ]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 4 Boxen x 12 Tri = 36 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (fogBlue/blueGrey/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.72 > SHADOW_HEIGHT_M 0.7). Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes. Squash/Stretch wirkt prop-weit um die Basis — kein Renderer-Sonderwissen, alles aus der Spec."
+}
