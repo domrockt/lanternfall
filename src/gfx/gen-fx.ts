@@ -10,7 +10,7 @@ import { PAL } from "../palette";
 // K3 m11-gfx-ladezeit-bake: Build-Time-Bake der FX-Frames (generiert von
 // scripts/m11-gfx-ladezeit-bake-bake.mjs aus fxFrameSpecs — Guard-Test
 // tests/gfx-ladezeit-bake.test.ts pinnt Gleichheit mit der Spec).
-import { FX_BAKE } from "./fx-bake-data";
+import { FX_BAKE, type FxBakedDef } from "./fx-bake-data";
 
 interface FxDef {
   w: number;
@@ -28,16 +28,43 @@ function addFrame(scene: Phaser.Scene, key: string, rows: string[], w: number, h
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
-  for (let y = 0; y < h; y++) {
-    const row = rows[y] ?? "";
-    for (let x = 0; x < w; x++) {
-      const ch = row[x];
-      if (!ch || ch === ".") continue;
-      // 0 ist in FX-Frames echte Tinte (Palette 0); Transparenz ist "."
-      const idx = charCode(ch);
-      if (!Number.isFinite(idx)) continue;
-      ctx.fillStyle = hex(idx);
-      ctx.fillRect(x, y, 1, 1);
+  if (typeof ctx.createImageData === "function" && typeof ctx.putImageData === "function") {
+    // Schneller Pfad (echter Browser, K3 m11-gfx-ladezeit-bake): EIN
+    // putImageData statt ~2,1 Mio 1x1-fillRects (~1,9 s auf dem Redmi Pad).
+    // Pixelidentisch: Deckfarben alpha 255 wie fillRect("#rrggbb"), "."
+    // bleibt transparentes Schwarz (0,0,0,0) wie der leere Canvas.
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const row = rows[y] ?? "";
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        if (!ch || ch === ".") continue;
+        // 0 ist in FX-Frames echte Tinte (Palette 0); Transparenz ist "."
+        const idx = charCode(ch);
+        if (!Number.isFinite(idx)) continue;
+        const c = PAL[idx];
+        const o = (y * w + x) * 4;
+        img.data[o] = (c >> 16) & 255;
+        img.data[o + 1] = (c >> 8) & 255;
+        img.data[o + 2] = c & 255;
+        img.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  } else {
+    // Fallback (Fake-Canvas des Palette-Guards): 1x1-fillRect wie bisher,
+    // damit die Palette-Pruefung die echten Farben weiter einfangen kann.
+    for (let y = 0; y < h; y++) {
+      const row = rows[y] ?? "";
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        if (!ch || ch === ".") continue;
+        // 0 ist in FX-Frames echte Tinte (Palette 0); Transparenz ist "."
+        const idx = charCode(ch);
+        if (!Number.isFinite(idx)) continue;
+        ctx.fillStyle = hex(idx);
+        ctx.fillRect(x, y, 1, 1);
+      }
     }
   }
   scene.textures.addCanvas(key, canvas);
@@ -2277,14 +2304,6 @@ export function evolutionSignatureTextureDef(id: string, kind: "hit" | "death"):
       };
 }
 
-function addEvolutionSignatures(scene: Phaser.Scene): void {
-  for (const id of EVOLUTION_SIGNATURE_IDS) {
-    for (const kind of ["hit", "death"] as const) {
-      addFrames(scene, signatureTextureKey(id, kind), evolutionSignatureTextureDef(id, kind));
-    }
-  }
-}
-
 // ── M10-weapon-shot-readability: Waffen-Projektil-Signaturen ─────────
 // Je Spieler-Waffe eine eigene Shot-Signatur: eindeutige Kernfarbe (Kern-Index),
 // geschlossene 1-px-Inktenkontur (Index 0) und Groessenstufe in Sprite-Pixeln
@@ -2417,15 +2436,6 @@ export const WEAPON_SHOT_SIGNATURES: Readonly<Record<string, WeaponShotSignature
  */
 const SHOT_TEXTURE_OVERRIDES = new Set(["projectile_ember", "projectile_ice", "flail_ball", "orb_lantern"]);
 
-function applyWeaponShotSignatureTextures(scene: Phaser.Scene): void {
-  if (!weaponShotSignaturesEnabled(scene.registry)) return;
-  for (const sig of Object.values(WEAPON_SHOT_SIGNATURES)) {
-    if (!SHOT_TEXTURE_OVERRIDES.has(sig.texture)) continue;
-    if (scene.textures.exists(sig.texture)) scene.textures.remove(sig.texture);
-    addFrame(scene, sig.texture, sig.rows, sig.w, sig.h);
-  }
-}
-
 export function createFxTextures(scene: Phaser.Scene): void {
   const baked = FX_BAKE;
   if (baked) {
@@ -2441,7 +2451,7 @@ export function createFxTextures(scene: Phaser.Scene): void {
         if (SHOT_TEXTURE_OVERRIDES.has(key)) continue;
         const legacy = baked.sigFalse[key];
         if (legacy) {
-          addFrames(scene, key, legacy);
+          addFrames(scene, key, unpackBakedDef(legacy));
           continue;
         }
       } else if (SHOT_TEXTURE_OVERRIDES.has(key) && scene.textures.exists(key)) {
@@ -2449,7 +2459,7 @@ export function createFxTextures(scene: Phaser.Scene): void {
         // (remove+add wie bisher — addFrame hat einen exists-Guard).
         scene.textures.remove(key);
       }
-      addFrames(scene, key, def);
+      addFrames(scene, key, unpackBakedDef(def));
     }
     return;
   }
@@ -2458,6 +2468,11 @@ export function createFxTextures(scene: Phaser.Scene): void {
   for (const [key, def] of Object.entries(fxFrameSpecs(sig))) {
     addFrames(scene, key, def);
   }
+}
+
+/** Gebackene Frame-Zeilen ("|" = Zeilentrenner) zurueck zu Zeilen-Arrays. */
+function unpackBakedDef(def: FxBakedDef): FxDef {
+  return { w: def.w, h: def.h, frames: def.rows.map((r) => r.split("|")) };
 }
 
 /**
