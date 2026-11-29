@@ -50,9 +50,25 @@ Job-IDs (submitted 20261128-235430Z):
 | moor-leuchtpilz | 20261128-235430-moor-leuchtpilz-360f |
 | moor-steinhaufen | 20261128-235431-moor-steinhaufen-6014 |
 
-## K3 — Jobs done + Belege
+## K3 — Jobs done + Belege (00:1xZ)
 
-(wird ergänzt)
+**9/9 Jobs done** (kein Fehler, kein Resubmit nötig; Supervisor-Steer 00:0xZ geprüft — wait-Loop endete regulär mit 9/9 done). Je Job: `concept.png`, `<name>.glb`, `<name>_contact.png`, `result.json` in `/home/ai/games/.assetforge/done/<id>/`.
+
+| Rezept | Job-ID (Suffix) | Sek. | Dreiecke (Soll ≤1500) |
+|--------|-----------------|------|------------------------|
+| moor-mooskiesel | 61c7 | 245 | 1491/1500 OK |
+| moor-schilf | 82ca | 221 | 1496/1500 OK |
+| moor-torfhuegel | e481 | 209 | 1496/1500 OK |
+| moor-wurzel | 982d | 153 | 1500/1500 OK |
+| moor-totholzast | e633 | 151 | 1492/1500 OK |
+| moor-knochen | 885e | 108 | 1500/1500 OK |
+| moor-mooskissen | da44 | 235 | 1500/1500 OK |
+| moor-leuchtpilz | 360f | 165 | 1500/1500 OK |
+| moor-steinhaufen | 6014 | 235 | 1495/1500 OK |
+
+- Dreieck-Beleg: `~/games/.evidence/m11-props-moor-recover/k3-tris-moor-recover.json` (GLB-Accessor-Auszählung).
+- **§7.2-Budget hält auf dem Einzel-Prop-Pfad exakt** (1491–1500/1500) — der Set-Pfad (967k) ist damit als Ursache klar worker-seitig.
+- Kein GLB ins Repo kopiert (Ergebnisse bleiben Vorschau, Muster Vorgänger-Lane).
 
 ## K4 — art-director-Abnahme
 
