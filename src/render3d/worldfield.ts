@@ -133,6 +133,91 @@ export function findShore(px: number, pz: number): { x: number; z: number } {
 
 export const FIELD = field;
 
+// ---------- Laternenkreis auf dem Boden + Torf-Tönung --------------------------
+// (Lane m11-render3d-boden-licht-zielbild — MUSS vor TOON_HEAD stehen, das die
+// Werte per Template in den Shader injiziert.)
+//
+// Dom 2026-11-29T09:45Z Punkt 3 + ZIELBILD: warmer orange Lichtkreis ~15–20 %
+// Bildbreite auf dem Boden, weicher radialer Abfall (keine harte Kante, kein
+// Flutlicht). Vorher: lanternTerm mit Radius 12 m linear × 0,85 — der Pool
+// deckte das GESAMTE Sichtfeld (Flutlicht), messbar: lit-Rechtecke nur 16–28 %
+// Luma, Kreis 8,9 %. K1-ZIELBILD-Verifikation: unbelichteter torfiger Boden
+// Luma 15–25 % (#2d3326–#4e392b), im Kreis 33–55 % (#824c22–#bd7c41),
+// Kreis-Durchmesser dort 21,1 % Bildbreite. Game-Sichtfeld (Kamera „game“,
+// dist 14, fov 25) ≈ 11 m → Ziel-Durchmesser 1,7–2,2 m ⇒ R = 1,6 m.
+
+/** Sichtbarer Radius des warmen Laternen-Lichtkreises AUF DEM BODEN (m).
+ *  Hergeleitet (K2, 2. Iteration aus Gate-Messung): Post-Pipeline dimmt die
+ *  Kette um ~35 % ⇒ Terrain-Mid 0,9 → 1,35 und LANTERN_GROUND_GAIN 1,2. Das
+ *  Gate misst Spalten mit luma ≥ 40 %; bei Falloff 1−(rho/R)², Gain 1,75 und
+ *  unbelichtet ~19,5 % liegt die 40-%-Grenze bei rho ≈ 0,436·R (s ≥ 0,81)
+ *  ⇒ Ziel-Durchmesser 1,65–2,2 m (15–20 % von ~11 m Sichtfeld) ⇒ R = 2,45 m
+ *  (K2-Iteration 3, Gate: 12,3 % bei R = 2,0 — 15 % ⇒ rho = 1,05 m ⇒ R = 2,42).
+ *  Kern ≈ 2,1 m ≈ 19 %, weicher Halo bis 2,45 m. */
+export const LANTERN_GROUND_RADIUS_M = 2.45;
+
+/** Verstärkung des Laternen-Terms im Terrain-Licht (ramp + lant·GAIN) —
+ *  lit/unlit-Luminanz-Verhältnis ≈ ZIELBILD (47 % / 21 % ≈ 2,2). K2-Iteration 3
+ *  (Gate-Messung): Kern-Luminanz muss 40–55 % erreichen, lit/unlit 1,85 → 2,3
+ *  ⇒ (1,35 + G)/1,35 = 2,3 ⇒ G = 1,75. */
+export const LANTERN_GROUND_GAIN = 1.75;
+
+/**
+ * 1:1-Spiegel von lanternTerm() in TERRAIN_FRAG: horizontaler Abstand zur
+ * Laternen-Achse (uLanternPos.xz — der Kreis liegt auf dem Boden, die Laterne
+ * hängt 1,7 m darüber), quadratischer Ease-out 1−(rho/R)² → 0 am Radius
+ * (breiter heller Kern + weicher Halo, keine harte Kante — K2-Messung: der
+ * smoothstep-Kern war zu schmal, Kreis 5,9 % statt 15–20 %).
+ */
+export function lanternGroundFalloff(distM: number): number {
+  const x = Math.min(1, Math.max(0, distM / LANTERN_GROUND_RADIUS_M));
+  return 1 - x * x;
+}
+
+/** Torf-Tönung des Bodens (ZIELBILD-Band, siehe oben).
+ *  tone: Nahband-TONZIEL direkt aus der ZIELBILD-Messung (K1, an der Datei
+ *  verifiziert) — unbelichteter torfiger Boden #4f392b (luma 23,8 %) und
+ *  oliv-torfige Patches #2f3326 (19,3 %); ersetzt im NAHBAND die grünen
+ *  PAL-28/29-Ziele („Grün-Frosch“-Erbstück), Luminanz-Kompressionsmechanismus
+ *  unverändert. tint: Multiplikator für den FERN-Pfad (moorW → 0); im Nahkern
+ *  mischt der Shader den Multiplikator mit moorW auf neutral (das Tonziel trägt
+ *  dort die ganze Farbe). moss: Moos-Inseln bleiben grünliche Ausnahme. */
+export const TORF_TINT = {
+  tone: {
+    night: [0.31, 0.224, 0.169] as const, // #4f392b — torfig-warm (ZIELBILD-Messung)
+    dark: [0.184, 0.2, 0.149] as const, // #2f3326 — oliv-torfig (ZIELBILD-Messung)
+  },
+  base: [1.06, 0.95, 0.78] as const, // torfig-dunkel (Fern-Pfad-Multiplikator)
+  baseLight: [1.14, 1.02, 0.8] as const, // torfig-hell (Patch-Varianz moorPatch)
+  moss: [0.88, 1.02, 0.9] as const, // Moos-Inseln: grünliche Ausnahme
+  mossMinWeight: 0.32, // Splat-Moos-Gewicht ab dem eine Insel liest
+  mossMaxWeight: 0.62,
+  mossMix: 0.7, // Insel-Tint-Anteil (0,3 Rest = torfiger Grund schimmert durch)
+  mossGrassWeight: 0.3, // Gras-Anteil (vW0.w) im Insel-Erkennungsterm
+} as const;
+
+/** Warm-Mix der Laterne im Toon-Ramp (ZIELBILD lit #a96e3b–#c48041, R/B ≈ 2,7):
+ *  R-Stange hoch, B-Kanal abgesetzt — Unbelichtet-Seite ist MOON_GROUND_TINT. */
+export const LANTERN_WARM_TINT = [1.35, 1.0, 0.58] as const;
+
+/** Mond-Anteil im Toon-Ramp-Warm-Mix (unbelichteter Grund): NEUTRAL-leicht-warm
+ *  statt blau (0.85/0.95/1.1) — das Torf-Tonziel trägt die Farbe, der Mond darf
+ *  sie nicht ins Blaue kippen (K2-Messung: vorher R29/B32). */
+export const MOON_GROUND_TINT = [1.02, 1.0, 0.93] as const;
+
+const TORF_BASE_GLSL = TORF_TINT.base.map((v) => v.toFixed(2)).join(", ");
+const TORF_BASE_LIGHT_GLSL = TORF_TINT.baseLight.map((v) => v.toFixed(2)).join(", ");
+const TORF_MOSS_GLSL = TORF_TINT.moss.map((v) => v.toFixed(2)).join(", ");
+const TORF_TONE_NIGHT_GLSL = TORF_TINT.tone.night.map((v) => v.toFixed(3)).join(", ");
+const TORF_TONE_DARK_GLSL = TORF_TINT.tone.dark.map((v) => v.toFixed(3)).join(", ");
+const MOON_GROUND_TINT_GLSL = MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ");
+const LANTERN_WARM_GLSL = LANTERN_WARM_TINT.map((v) => v.toFixed(2)).join(", ");
+
+/** Weiche Terrain-Ramp (Toon-Stufen mid/low des Bodens, K2-Gate-Messung:
+ *  Post-Kette dimmt ~35 % → 0.9/0.78 übernommen ×1,5 = 1.35/1.05, damit der
+ *  unbelichtete Boden ins ZIELBILD-Band 15–25 % Luminanz fällt). */
+export const TERRAIN_RAMP = { mid: 1.35, low: 1.05 } as const;
+
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
 const NEAR_FOG_GLSL = /* glsl */ `
@@ -165,16 +250,29 @@ vec3 applyMist(vec3 col, vec3 world) {
   float mist = clamp((0.5 - world.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
+const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
+const float LANTERN_GAIN = ${LANTERN_GROUND_GAIN.toFixed(2)};
+// Lane m11-render3d-boden-licht-zielbild: Laternenkreis auf dem BODEN —
+// horizontaler Abstand zur Laternen-Achse, quadratischer Ease-out 1−(rho/R)²
+// → 0 am Radius (breiter heller Kern + weicher Halo, keine harte Kante, kein
+// Flutlicht; vorher 12 m linear × 0,85 über das ganze Feld — smoothstep-Kern
+// war in der K2-Messung zu schmal, Kreis 5,9 %). TS-Spiegel:
+// lanternGroundFalloff() (Test-Pin).
 float lanternTerm(vec3 world) {
-  float d = distance(world, uLanternPos);
-  return max(0.0, 1.0 - d / 12.0) * 0.85;
+  float rho = distance(world.xz, uLanternPos.xz);
+  float x = min(1.0, rho / LANTERN_GROUND_R);
+  return 1.0 - x * x;
 }
 vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
   float d = dot(n, normalize(uLightDir));
   float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
   float lant = lanternTerm(world);
-  float light = ramp + lant;
-  vec3 warm = mix(vec3(0.85, 0.95, 1.1), vec3(1.2, 1.05, 0.8), clamp(lant * 1.4, 0.0, 1.0));
+  float light = ramp + lant * LANTERN_GAIN;
+  // Wärme im Kreis kräftiger orange (ZIELBILD: #a96e3b–#c48041, R/B ≈ 2,7):
+  // B-Kanal stärker abgesetzt als vorher (0,8 → 0,58), R-Stange hoch (1,2 → 1,35).
+  // Unbelichteter Grund NEUTRAL-leicht-kühl (MOON_GROUND_TINT — vorher blau
+  // 0.85/0.95/1.1, K2-Korrektur: torfiges Tonziel sonst ins Blaue gekippt).
+  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
   return applyMist(albedo * light * warm, world);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
@@ -249,12 +347,15 @@ void main() {
   float moorW = 1.0 - smoothstep(uMoorNear, uMoorFar, moorDist);
   if (moorW > 0.001) {
     float patchT = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
-    // Lane m11-render3d-moor-nahband: Nahband-TONZIEL = die dunklen Moor-Töne
-    // (PAL 28 mossNight / 29 mossDark, Patch-Varianz über patchT). Der helle
-    // marsh-Ton (PAL 30) ist nur noch Bandrand-Tint (Anteil ⇥ 0 im Nahkern,
-    // MOOR_MARSH_BAND am Bandende — dort geht der Beitrag ohnehin gegen 0),
-    // damit das Tonziel luminanznachtbleibt. Konstante aus TS gespiegelt.
-    vec3 moorTarget = mix(mix(uMoorNight, uMoorDark, patchT), uMoorMarsh, ${MOOR_MARSH_BAND} * (1.0 - moorW));
+    // Lane m11-render3d-boden-licht-zielbild: Tonziel im Nahband = TORF_TINT.tone
+    // (ZIELBILD-Messung #4f392b/#2f3326, per Template injiziert) statt der
+    // grünen PAL-28/29-Uniforms — die Uniforms bleiben für den Uniform-
+    // Verdrahtungs-Pin der moor-palette-Lane auf PAL (dort ungenutzt), der
+    // Luminanz-Kompressionsmechanismus ist unverändert. uMoorMarsh (PAL 30)
+    // bleibt Bandrand-Tint. moorToneNearCompress() spiegelt den Mechanismus
+    // mit den ALTEN Zielen (Merged-Lane-Pin); das Torf-Ziel ist im Test-Pin
+    // dieser Lane über TORF_TINT.tone + Injektion abgedeckt.
+    vec3 moorTarget = mix(mix(vec3(${TORF_TONE_NIGHT_GLSL}), vec3(${TORF_TONE_DARK_GLSL}), patchT), uMoorMarsh, ${MOOR_MARSH_BAND} * (1.0 - moorW));
     float lumaSrc = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
     float lumaTgt = max(dot(moorTarget, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
     // Luminanz-Kompression im Nahband (Wert-Historie, jede Stufe verbindlich,
@@ -275,15 +376,26 @@ void main() {
   }
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
-  // Moor-Tint-Patches: 2 großskalige Wertezonen (kühl-grünlich vs. warm-torfig),
-  // damit Übersichtsfarbe nicht in einer Blaugrau-Fläche verschmilzt (K3 Hebel 1).
+  // Lane m11-render3d-boden-licht-zielbild: Boden torfig-warm (ZIELBILD-Band
+  // #2d3326–#4e392b, luma 15–25 %, R > B — vorher kühl-grünlich 0.80/1.02/0.88,
+  // „Grün-Frosch-Look“), Moos-Inseln (Splat-Gewicht Moos + Gras-Anteil) bleiben
+  // als grüne Ausnahme lesbar. Konstanten 1:1 aus TORF_TINT injiziert (Test-Pin).
   float moorPatch = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
-  vec3 moor = mix(vec3(0.80, 1.02, 0.88), vec3(1.10, 1.00, 0.84), moorPatch);
-  // Weicher Terrain-Ramp (0.9/0.78): der harte 3-Stufen-Ramp (0.72/0.45) schneidet
-  // auf Höhenhängen große Konturbänder (Chevron-Wandpapier, K3 Hebel 1).
-  gl_FragColor = vec4(toLinear(applyToonRamp(albedo * vTint * moor, n, vWorld, 0.9, 0.78)), 1.0);
+  vec3 moor = mix(mix(vec3(${TORF_BASE_GLSL}), vec3(${TORF_BASE_LIGHT_GLSL}), moorPatch), vec3(1.0), moorW);
+  float mossIsl = smoothstep(${TORF_TINT.mossMinWeight.toFixed(2)}, ${TORF_TINT.mossMaxWeight.toFixed(2)}, vW0.z + ${TORF_TINT.mossGrassWeight.toFixed(2)} * vW0.w);
+  moor = mix(moor, vec3(${TORF_MOSS_GLSL}), mossIsl * ${TORF_TINT.mossMix.toFixed(2)});
+  // Weicher Terrain-Ramp (TERRAIN_RAMP 1.35/1.05, Lane m11-render3d-boden-
+  // licht-zielbild): die Post-Kette dimmt die Werte um ~35 % (K2-Gate-Messung) —
+  // die Anhebung bringt den unbelichteten Boden ins Zielband 15–25 % Luminanz.
+  // Die alte 0.9/0.78-Ramp (Chevron-Fix) bleibt weich, nur heller.
+  gl_FragColor = vec4(toLinear(applyToonRamp(albedo * vTint * moor, n, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)})), 1.0);
 }
 `;
+
+/** Für Test-Pins (Lane m11-render3d-boden-licht-zielbild): der gebaute Fragment-
+ *  Shader mit injizierten Konstanten — Pinnt 1:1-Injektion von Torf-Tonziel,
+ *  Laternen-Falloff und Ramp. */
+export const TERRAIN_FRAG_SRC = TERRAIN_FRAG;
 
 const WATER_VERT = /* glsl */ `
 varying vec3 vWorld;
@@ -647,8 +759,8 @@ export class WorldField {
         uT4: { value: buildGroundTileTexture(4) },
         uT5: { value: buildGroundTileTexture(5) },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : 0 },
-        uMoorNight: { value: [...MOOR_TONE.mossNight] },
-        uMoorDark: { value: [...MOOR_TONE.mossDark] },
+        uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
+        uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },
         uMoorNear: { value: MOOR_NEAR_M },
         uMoorFar: { value: MOOR_FAR_M },
