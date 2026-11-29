@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15981,
+  "next": 15988,
   "cards": [
     {
       "id": 1,
@@ -23561,6 +23561,129 @@
       ],
       "created": "2026-11-29T00:13:11Z",
       "updated": "2026-11-29T00:14:08Z"
+    },
+    {
+      "id": 15981,
+      "title": "m11-proto-atlas-512 K1: Atlas/Sampler auf 512² + Mipmaps (sprites.ts)",
+      "description": "src/render3d/sprites.ts: Atlaszellen 128×128 (Sprite-Auflösung 128 Texel/m, Atlas 512², Dom-„512px Look“ 21:45Z), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter bleibt NearestFilter. Kein Umbau anderer Render-Teile (main.ts/post.ts gehören NICHT in diese Lane). AK: tsc rc=0, nur sprites.ts geändert, Sprite-Weltgrößen unverändert (TYPE_HEIGHT in billboards.ts unverändert).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:00:07Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet; Baseline (Vorher-Dist) wird zuerst gebaut, bevor sprites.ts geändert wird."
+        },
+        {
+          "at": "2026-11-29T00:04:18Z",
+          "by": "build",
+          "text": "doing → review: sprites.ts: Atlas 512² (4×4 Zellen à 128², 128 Texel/m), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter=Nearest; 32²-Zeichnung nearest ×4 geblittet; kein anderer Render-Teil angefasst. tsc rc=0. Commit 1047cd37."
+        },
+        {
+          "at": "2026-11-29T00:09:17Z",
+          "by": "build",
+          "text": "review → review: sprites.ts: Atlas 512² (4×4 Zellen à 128², 128 Texel/m), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter=Nearest; 32²-Zeichnung nearest ×4 geblittet (Fix 2300c01a: x*UPSCALE); kein anderer Render-Teil angefasst; tsc rc=0. Commits 1047cd37 + 2300c01a."
+        },
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "review → done: Kontrolleur-PASS: reviewer PASS (Blit-Indizes korrekt, UV-Mathematik deckungsgleich, Scope sauber, tsc+build+2818 Tests grün). Commits 1047cd37 + 2300c01a. Follow-up Blit-Test: #15837."
+        }
+      ],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-29T00:13:53Z"
+    },
+    {
+      "id": 15982,
+      "title": "m11-proto-atlas-512 K2: Build + dist-Smoke (3 Stufen, 0 JS-Fehler)",
+      "description": "npm run build rc=0, dist/render3d entsteht; dist-Smoke (Probe aus ~/tmp, kein scripts/**-Edit) schaltet alle 3 Stufen (A native/B 0.75/C 0.5) via __lf3d.setResolution ohne JS-Fehler; WebGL-Renderer-String mitgeschrieben. AK: JSON-Beleg in ~/games/.evidence/m11-proto-atlas-512/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:04:18Z",
+          "by": "build",
+          "text": "todo → doing: Build + dist-Smoke starten (Nachher-Build)."
+        },
+        {
+          "at": "2026-11-29T00:09:17Z",
+          "by": "build",
+          "text": "doing → review: Build rc=0, dist/render3d entsteht; dist-Smoke: Stufen A/B/C, 0 JS-Fehler, 60,7 FPS Host, iGPU-Renderer-String (Mesa Intel RPL-S). Beleg ~/games/.evidence/m11-proto-atlas-512/after-512-mipmaps.json. Commit 4d4670fb."
+        },
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "review → done: Kontrolleur-PASS: reviewer PASS (Beleg-JSON deckungsgleich, 0 JS-Fehler alle 3 Stufen, iGPU-Renderer). Commit 4d4670fb."
+        }
+      ],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-29T00:13:53Z"
+    },
+    {
+      "id": 15983,
+      "title": "m11-proto-atlas-512 K3: Vorher/Nachher-Belege Host (iGPU) + art-director",
+      "description": "Vorher (128²/Nearest) und Nachher (512²/Mipmaps) je Host-Shot + Pixel-Rausch-Metrik + WebGL-Renderer-String; Belege nach ~/games/.evidence/m11-proto-atlas-512/. art-director vergleicht beide Shots (Ziel Note ≥ 4, Maßstab kommerziell auslieferbar). Hinweis: echte 512-px-Sprite-Inhalte kommen später aus m11-assets-*; diese Lane liefert Atlas-/Sampler-Infrastruktur.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:09:33Z",
+          "by": "build",
+          "text": "todo → doing: Vorher/Nachher-Belege stehen (~/games/.evidence/m11-proto-atlas-512/); art-director + reviewer laufen. Terrain-Rauschen unverändert (fremder Sampler) — Bedarf in requests.md gemeldet."
+        },
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "doing → done: Kontrolleur-PASS: art-director PASS (Note 3→4, Kanten/Minification/kein Zell-Bleeding) + reviewer PASS (Zahlen mit Belegen deckungsgleich). Terrain-Befund ehrlich dokumentiert, Hebel als #15838 + requests.md. Commit 8c2c7f37."
+        }
+      ],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-29T00:13:53Z"
+    },
+    {
+      "id": 15984,
+      "title": "m11-proto-atlas-512 K4: Absicherungs-Remessung Stufe A am Gerät (Redmi Pad, 10 min)",
+      "description": "Spieler-Sperre prüfen (/status dom_playing=false), flock /home/ai/games/.lf-perf.lock, GENAU EIN /install?lane=m11-proto-atlas-512 + bounded Verifikation, gfxinfo-Diff wie m11-proto-device-r2. Mess-Skript scripts/m11-proto-device.mjs UNVERÄNDERT bzw. als Kopie unter ~/games/.evidence/m11-proto-atlas-512/ fahren — KEINE Änderung an scripts/**. Gerät belegt → geordnet blocked, kein Warten/Looping.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T00:08:55Z",
+          "by": "build",
+          "text": "todo → blocked: Gerät belegt: /status dom_playing=true (Spieler-Sperre, idle_s=169, Thermal 0, Akku 33,0 °C). Briefing: geordnet blocked, kein Warten/Looping. KEIN /install verbraucht, kein Messlauf. Vorgehen bei Freigabe in docs/lanes/m11-proto-atlas-512.md K4 beschrieben (Skript-Kopie unter .evidence, flock, Stufe A 10 min)."
+        }
+      ],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-29T00:08:55Z"
+    },
+    {
+      "id": 15985,
+      "title": "m11-proto-atlas-512 K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-proto-atlas-512.md (Ziel, Vorher/Nachher, Befunde, offene Punkte, Belegpfade) + .lane-done (5–10 Zeilen Summary + Messwerte) committen. git status --ignored vorher prüfen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:53Z",
+          "by": "build",
+          "text": "todo → done: Kontrolleur-PASS: Lane-Doku final + .lane-done (5184f265). Lane abgeschlossen, K4 bleibt blocked (#15835)."
+        }
+      ],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-29T00:13:53Z"
+    },
+    {
+      "id": 15986,
+      "title": "m11-proto-atlas-512 Follow-up: Unit-Test für Atlas-Blit-Logik (sprites.ts)",
+      "description": "Aus Reviewer-Sollte (Lane m11-proto-atlas-512, 2026-11-29): makeEnemyAtlas-Blit (32²-Quelle nearest ×4 in 128²-Zellen, sprites.ts) ist fehleranfällige neue Logik ohne Unit-Test (K1-Bug saß genau dort: floor(x/UPSCALE)). Blit als reine Funktion (ImageData→ImageData) extrahieren und in tests/ (jsdom/vitest, ohne WebGL) testen: Block-Positionen, letzte Spalte/Zeile, Alpha-0-Skip, Reserve-Reihe transparent. Kontrolleur: test-auditor.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T00:13:30Z",
+      "updated": "2026-11-29T00:13:30Z"
+    },
+    {
+      "id": 15987,
+      "title": "m11-proto-atlas-512 Follow-up: terrain.ts-Sampler trilinear (Terrain-Minification-Rauschen)",
+      "description": "Aus Lane m11-proto-atlas-512 (Messbefund 2026-11-29): Nearest-Minification-Rauschen im Stufe-A-Terrain stammt aus src/render3d/terrain.ts Z.99 (minFilter=NearestMipmapLinearFilter, Nearest INNERHALB der Mip-Stufe), NICHT aus dem Gegner-Atlas — Atlas-Umstellung änderte die Metrik nicht (mean|Lap| fern 2,607→2,654, Belege ~/games/.evidence/m11-proto-atlas-512/). Hebel: minFilter→LinearMipmapLinearFilter (trilinear; Dom 21:45Z erlaubt lineares Verkleinern). Auch in /home/ai/games/.dispatch/requests.md gemeldet; Abnahme: Vorher/Nachher-Shot Stufe A + Metrik, art-director ≥ 4.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T00:13:30Z",
+      "updated": "2026-11-29T00:13:30Z"
     }
   ]
 }
