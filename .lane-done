@@ -1,0 +1,28 @@
+# Lane m11-render3d-hero-billboard — done (2026-11-29)
+
+Der SPIELER ist im HD-2D-Proto sichtbar: Kael/Mira als 8-Richtungs-Billboards
+(8 Richtungen × 8 Walk-Frames aus den gemergten Schmiede-Sheets), tick-genau
+an die echte Sim-Kette (SimBindSource, Seed 90210) gebunden — Position bitgleich
+aus view.playerX/Z, Facing aus playerDirX/Z (Octant-Spiegel +4), Idle/Walk nach
+tick-gebundener animTime, Boden-Verankerung über sheet-gemessenes Kontakt-Polster.
+
+Karten: #17723 K1 Befund (Spieler-Exporte reichen, kein simSource-Edit) ·
+#17724 K2 hero.ts (isoliert, Rezept-Konsum ?raw) · #17725 K3 Bindung + Test ·
+#17726 K4 Determinismus + Charakter-Wahl · #17727 K5 Probe/Abnahme.
+
+Belege/Messwerte:
+- tests/render3d-hero-bind.test.ts 16/16 grün (Position bitgleich über 990 Ticks,
+  Determinismus advance-vs-advance bitgleich über ~750 Ticks, beide Charaktere).
+- Probe scripts/m11-render3d-hero-probe.mjs: PASS=true, renderer ANGLE (Intel,
+  Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), 0 JS-Fehler, beide Helden ok.
+- Boden-Kriterium (Supervisor): Kontakt-Polster je Richtung aus Sheet gemessen
+  (Kael max 9 px, Mira max 11 px) und in setPose kompensiert → effektives
+  Kontakt-Offset ~0 px; Protokoll ~/games/.evidence/m11-render3d-hero-billboard/.
+- art-director: PASS, Kael 4,0/5, Mira 4,5/5 (Silhouette vor Horde klar).
+- reviewer: PASS (3 Punkte vor Merge behoben: Renderer-Gate "unknown", Kommentar-
+  Widerspruch Facing, Renderer-Beleg je Held).
+- Abnahme-Shots: shots/abnahme/m11-render3d-hero-{kael,mira}.png.
+
+Grenzen: Hero-Layer nicht in main.ts verdrahtet (Claim, Muster bosses.ts-Follow-up);
+Kael-Kettenhemd im Sprite nicht ablesbar (Asset-Bedarf Schmiede-Lane); Idle friert
+Walk-Frame 0 (kein separates Idle-Sheet). Details: docs/lanes/m11-render3d-hero-billboard.md.

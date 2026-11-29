@@ -49,8 +49,8 @@ const result = {
   at: new Date().toISOString(),
   viewport: `${VW}x${VH}`,
   renderSeconds: SECONDS,
-  rendererString: null,
-  rendererValid: false,
+  rendererString: null, // Summary: rendererString des letzten Helden
+  rendererValid: null,
   errors: [],
   heroes: {},
   sheets: SHEETS,
@@ -142,6 +142,7 @@ try {
       tickAdvanced: end.tick > start.tick,
     };
     entry.ok =
+      rendererValid &&
       ready.loaded.length === 1 &&
       ready.failed.length === 0 &&
       entry.start.posBitEqual &&
@@ -158,9 +159,11 @@ try {
   }
 
   result.pass =
-    result.rendererValid &&
     result.errors.length === 0 &&
     Object.values(result.heroes).every((h) => h.ok);
+  const last = Object.values(result.heroes).at(-1);
+  result.rendererString = last?.rendererString ?? null;
+  result.rendererValid = last?.rendererValid ?? null;
 } finally {
   await browser.close();
   await server.close();

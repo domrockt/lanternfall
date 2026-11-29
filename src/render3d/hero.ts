@@ -55,8 +55,9 @@ export const HERO_MOVE_EPS = 0.05;
 
 /**
  * Sim-Octant aus einem Richtungsvektor — SPIEGEL des Modul-privaten
- * `facingOctant` in simSource.ts (0 = +z = zur Kamera, 45°-Schritte gegen den
- * Uhrzeigersinn um +y). Bitgleiche Referenz für Test K4.
+ * `facingOctant` in simSource.ts (0 = +z als BLICKRICHTUNG des Spielers;
+ * die Spiel-Kamera steht bei -z, Oktant 0 zeigt also von ihr WEG — Muster:
+ * main.ts "game". Bitgleiche Referenz für Test K4.)
  */
 export function heroFacingOctantOf(dx: number, dz: number): number {
   if (dx === 0 && dz === 0) return 0;
@@ -364,7 +365,7 @@ export class HeroBillboard {
    *  Kontakt-Frames auf heightNearest stehen (Kriterium ≤ 2 px Rest-Offset). */
   setPose(x: number, z: number, row: number, frame: number, lantern: THREE.Vector3): void {
     const gy = heightNearest(x, z);
-    const pad = this.sheet.feetPadPx[row % this.sheet.rows] ?? 0;
+    const pad = this.sheet.feetPadPx[row % this.sheet.rows];
     const sink = (pad / this.sheet.cellPx) * this.heightM;
     this.mesh.position.set(x, gy - sink, z);
     this.mesh.scale.set(this.heightM, this.heightM, this.heightM);
