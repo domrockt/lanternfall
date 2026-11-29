@@ -8,6 +8,7 @@
  */
 
 import { PAL } from "../../palette";
+import { schilfTintFor } from "../../../assets/world/detail-set";
 
 /** Kachelkante in Pixeln. Eine Kachel deckt genau 1 × 1 m ab → 128 Texel/m. */
 export const GROUND_TILE_PX = 128;
@@ -240,7 +241,16 @@ class SpriteCanvas {
   }
 }
 
-/** Grasbüschel: 6–8 Halme aus einer dunklen Basis, Ankerpunkt = unten Mitte. */
+/** Fester Atlas-Seed für die Schilf-Tönung → deterministisch, 2 Läufe identisch. */
+export const SCHILF_ATLAS_SEED = 0x5eed1;
+
+/**
+ * Grasbüschel: 6–8 Halme aus einer dunklen Basis, Ankerpunkt = unten Mitte.
+ * Halmfarbe JE HALM (= Instanz) aus der gepinnten oliv/braun-Rampe
+ * (schilfTintFor, Lane m11-worldgen-schilf-farbe) — ersetzt die alten
+ * hellgrünen Halmfarben (Vorher: 55,2 % hellgrün, Grafik-Todo 1.3). Die
+ * dunkle Basis PAL[28] mossNight 0x16261e ist Bestandteil der Rampe.
+ */
 function paintTuft(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0x7e57);
   const baseX = ox + 16;
@@ -248,7 +258,7 @@ function paintTuft(c: SpriteCanvas, ox: number): void {
   for (let i = 0; i < 8; i++) {
     const x = baseX + ((rand() * 13) | 0) - 6;
     const h = 8 + ((rand() * 9) | 0);
-    const col = [rgb(PAL[31]), rgb(PAL[30]), rgb(PAL[29]), rgb(PAL[16])][(rand() * 4) | 0];
+    const col = rgb(schilfTintFor("detail_tuft", (x - baseX) / 16, 0, SCHILF_ATLAS_SEED));
     let bend = rand() < 0.5 ? -1 : 1;
     for (let s = 0; s < h; s++) {
       c.set(x + (s > h * 0.55 ? bend : 0), baseY - s, col);
@@ -290,13 +300,16 @@ function paintLeaf(c: SpriteCanvas, ox: number): void {
   c.set(cx + 7, cy, rgb(PAL[14]));
 }
 
-/** Schilf: 3 hohe Halme mit Samenkolben (K2-Ufer). */function paintReed(c: SpriteCanvas, ox: number): void {
+/** Schilf: 3 hohe Halme mit Samenkolben (K2-Ufer). */
+function paintReed(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0x5eed);
   const baseY = 31;
   for (let i = 0; i < 3; i++) {
     const x = ox + 10 + i * 5 + ((rand() * 3) | 0);
     const h = 20 + ((rand() * 9) | 0);
-    const col = rgb(PAL[29]); // mossDark
+    // Halmfarbe aus der gepinnten oliv/braun-Rampe je Halm (= Instanz,
+    // deterministisch via schilfTintFor) statt festem mossDark.
+    const col = rgb(schilfTintFor("detail_reed", (x - ox) / 32, 0, SCHILF_ATLAS_SEED));
     for (let s = 0; s < h; s++) {
       c.set(x + (s > h * 0.7 && rand() < 0.25 ? 1 : 0), baseY - s, col);
     }
