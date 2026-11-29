@@ -9,7 +9,7 @@ art-director-Abnahme bereits geliefert. Diese Lane hat nichts dupliziert,
 sondern verifiziert:
 
 - terrain.ts Z.107-108: magFilter=NearestFilter, minFilter=LinearMipmapLinearFilter — vorhanden.
-- npx tsc --noEmit rc=0; npx vitest run tests/terrain-filter.test.ts → 1/1 passed.
+- npx tsc --noEmit rc=0; npx vitest run tests/terrain-filter.test.ts → 1/1 passed (#18048/#18049-Verifikation im Commit-Verlauf).
 - Metrik fern: Nachher 4,5889 vs. Vorher 4,5826 (±0,006 = Rauschen); terrain.ts
   ist toter Code im render3d-Entry, live-Gelände worldfield.ts sampelt bereits
   trilinear (Z.364/366). art-director PASS Note 4 (Filter-Lane K5).

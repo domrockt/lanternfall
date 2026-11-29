@@ -48,6 +48,19 @@ Verifikation in diesem Worktree (2026-11-29):
 - Keine eigenen `shots/abnahme/`-Bilder: die Abnahme gilt dem Ist-Zustand von
   main (identischer Build), Belege siehe Evidence-Pfad oben.
 
+## K2-Verifikation (#18048)
+
+`src/render3d/terrain.ts` Z.107-108 in diesem Worktree: `magFilter =
+THREE.NearestFilter` (unverändert), `minFilter = THREE.LinearMipmapLinearFilter`
+(trilinear) — der 1-Zeilen-Fix stammt von m11-render3d-terrain-filter
+(Commit b5062e10, Merge 9f90a969); `npx tsc --noEmit` rc=0.
+
+## K3-Verifikation (#18049)
+
+Guard-Test `tests/terrain-filter.test.ts` (von der Filter-Lane erstellt, kein
+Duplikat angelegt): `npx vitest run tests/terrain-filter.test.ts` → 1/1 passed
+— pinnt min=LinearMipmapLinearFilter, mag=NearestFilter, generateMipmaps=true.
+
 ## Offene Punkte für Folgelanen
 
 - Rest-Rauschen im Stufe-A-Shot kommt von woanders: Kandidaten laut
