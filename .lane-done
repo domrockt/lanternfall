@@ -1,0 +1,35 @@
+# Lane m11-render3d-ground-detail — abgeschlossen 2026-11-29 (~05:00Z)
+
+Bedarf (art-director R1, m11-render3d-night-exposure): Boden-Strukturvariation +
+2-3 Requisiten-/Detail-Typen im Nahbereich des game-Nah-Shots.
+
+Ergebnis:
+- 3 neue Detail-Typen in Moor-Palette: detail_clod (Lehmklumpen 0.55 m, Dichte 200),
+  detail_mushlight (Pilzlichter mit 3-Stufen-Glüh-Halo), detail_bone (Knochen 0.5 m,
+  Dichte 110) — assets/world/detail-set.ts + Atlas-Sprites in
+  src/worldgen/preview/textures.ts (SPRITE_COUNT 5→8).
+- Cluster-/Dichte-Variation: EIN geteiltes Cluster-Feld über alle Rezepte
+  (hash3-deterministisch, 22 % kahl, bis ~2.7× dicht, Zellen ≤ 8 m) → echte
+  Mud-Flecken und reiche Flecken statt Gleichverteilung.
+- details.ts: UV-Denominator an SPRITE_COUNT gekoppelt (war /5.0 hardcodiert),
+  Nah-Ring +35 % für r < 9 m (Lesbarkeit an game-Distanz).
+- Test tests/render3d-ground-detail.test.ts: 8 Tests (Determinismus mit Clustering,
+  Registrierung + Atlas-Bounds, Mindestanzahl je Typ, Cluster-Variation max/min > 3,
+  Mindestabstand, nur begehbare Zellen). Suite: 293 Dateien / 3149 Tests grün,
+  tsc + npm run build grün.
+- Probe scripts/m11-render3d-detail-probe.mjs (game/closeup-Shots + Instanz-JSON
+  je Typ, --focus-Koordinatenverifikation). Belege: ~/games/.evidence/m11-render3d-ground-detail/
+  (before/after JSON + PNGs, Renderer Mesa Intel RPL-S gültig). After: 5223 Instanzen
+  in 6 Typen (tuft 1950 / pebble 1207 / leaf 541 / clod 895 / mushlight 102 / bone 528).
+- art-director: R1 FAIL 2/5 → R2 FAIL 3/5 → **R3 PASS Note 4** (alle 3 Kriterien mit
+  Bildbeleg; „muss neu: nichts“).
+
+Fremd-Datei-Berührung (beim Merge beachten): src/worldgen/preview/preview.ts — 2 Zeilen,
+UV-Denominator float(5) → float(${SPRITE_COUNT}) (nötig, weil Atlas-Breite mit
+SPRITE_COUNT wächst; nur Dev-Tool preview.html betroffen, Spielcode importiert
+preview.ts nicht). preview.ts war unclaimed.
+
+Follow-ups (nicht blockierend, in docs/lanes/m11-render3d-ground-detail.md):
+1. Mud-Tint für kahle Cluster-Zellen → Lane m11-render3d-moor-palette (worldfield.ts).
+2. Klumpen-Farbton nach Moor-Palette-Merge erneut sichten (Merge-Gate).
+3. Knochen-Mindest-Screensize an dist 14 (Ziel ≥ 4 px heller Kern) — Folgekarte.
