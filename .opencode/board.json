@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22865,
+  "next": 22894,
   "cards": [
     {
       "id": 1,
@@ -38589,6 +38589,46 @@
       "notes": [],
       "created": "2026-11-29T21:40:02Z",
       "updated": "2026-11-29T21:40:02Z"
+    },
+    {
+      "id": 22890,
+      "title": "m11-worldgen-groundtex-feinschliff K1: Riss-Verzweigung ausdünnen",
+      "description": "AK: Verzweigungsgrad der Torfrisse deterministisch je Seed begrenzt (Abzug AD: 'rechtes Netzwerk dicht verworfen'); Risskerne 2-3 px + Saum erhalten (Hebel 1 der Struktur-Lane); Netzwerk-Verbund bleibt (größte Komponente >= 50 %, Vorher 0,903); Riss-Dichte-Metrik vor/nach in Probe-JSON (~/games/.evidence/m11-worldgen-groundtex-feinschliff/); Tests grün, 1 Commit.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T23:23:50Z",
+      "updated": "2026-11-29T23:23:50Z"
+    },
+    {
+      "id": 22891,
+      "title": "m11-worldgen-groundtex-feinschliff K2: Pfützenränder weicher (AA 1-2 px)",
+      "description": "AK: Nass-/Trocken-Grenze antialiasing (Abzug AD: 'Ränder teils hart/vektorhaft'), Pfützen-Formen (Debug-Maske) bytegleich, Pfützen-Anteil weiter 2-20 %, Rand-Gradient-Metrik sinkt messbar (Probe-JSON), erhaltene Kriterien (Neutralität/Kachelung/Feinkorn) grün, Tests, 1 Commit.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T23:23:50Z",
+      "updated": "2026-11-29T23:23:50Z"
+    },
+    {
+      "id": 22892,
+      "title": "m11-worldgen-groundtex-feinschliff K3: 2. Tile-Variante/Rotation je Chunk-Position",
+      "description": "AK: Kachel-Wiederholung im Nah-Cam mindern — Varianten-API in src/worldgen/groundtex.ts (deterministisch je Chunk-Position, Variante 0 bytegleich zum Ist), Kachel-Diff je Versatz gemessen (Probe), Naht <= Kontrolle für jede Variante;terrain.ts-Wiring bleibt auf main (kein Edit, Anfrage vermerkt); Tests, 1 Commit.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T23:23:50Z",
+      "updated": "2026-11-29T23:23:50Z"
+    },
+    {
+      "id": 22893,
+      "title": "m11-worldgen-groundtex-feinschliff K4: Probe + Nah-Cam vor/nach + Doku + .lane-done",
+      "description": "AK: scripts/m11-groundtex-feinschliff-probe.mjs (Riss-Dichte, Rand-Gradient, Kachel-Diff je Versatz) committed; Nah-Cam-Shots (game-Distanz, Moor-Nacht) + 4x-Zoom vor/nach in ~/games/.evidence/m11-worldgen-groundtex-feinschliff/ + Abnahme-Kopien shots/abnahme/m11-groundtex-feinschliff-*.png; tests/render3d-groundtex-feinschliff.test.ts grün; docs/lanes/m11-worldgen-groundtex-feinschliff.md; .lane-done.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T23:23:50Z",
+      "updated": "2026-11-29T23:23:50Z"
     }
   ]
 }
