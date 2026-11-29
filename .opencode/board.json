@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18865,
+  "next": 18990,
   "cards": [
     {
       "id": 1,
@@ -30031,6 +30031,57 @@
       ],
       "created": "2026-11-29T08:56:40Z",
       "updated": "2026-11-29T08:56:56Z"
+    },
+    {
+      "id": 18925,
+      "title": "m11-render3d-lantern-replace-verify K1: Befund sichern (Vorher-Verhalten als JSON-Beleg)",
+      "description": "Unit-fähige Fälle sammeln: Kommentar-'void main()' vor echtem Entry, '// void main()'/String-Fall, doppeltes main, bereits gepatchter Shader. Vorher-Verhalten (2-main-Ergebnis bzw. Replace im Kommentar) per Vitest-Befundlauf belegen, JSON nach ~/games/.evidence/m11-render3d-lantern-replace-verify/. Abnahme: Beleg-JSON existiert und zeigt die Fälle mit Ist-Ergebnis.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T09:12:45Z",
+      "updated": "2026-11-29T09:12:45Z"
+    },
+    {
+      "id": 18926,
+      "title": "m11-render3d-lantern-replace-verify K2: Fix in applyLanternReaction (echten Entry treffen)",
+      "description": "src/render3d/materials.ts: kommentar-/string-bewusste Suche nach dem ersten ECHTEN 'void main()' (Rezept des Behelfs-Checks lights.ts Z.460-492 eingezogen); kein Verhaltenstuning am Wrap-Ergebnis (eigener Term uLantern, Idempotenz-Flag, Uniforms unverändert). lights.ts bleibt UNVERÄNDERT. Abnahme: npx tsc rc=0, bestehende render3d-player-light-Tests grün.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T09:12:45Z",
+      "updated": "2026-11-29T09:12:45Z"
+    },
+    {
+      "id": 18927,
+      "title": "m11-render3d-lantern-replace-verify K3: tests/render3d-lantern-replace.test.ts (Tabellentests + Idempotenz + Bitgleich)",
+      "description": "NEU: Tabellentests je K1-Fall + Idempotenz + bitgleiches Verhalten für die bestehenden Laternen-Materialien (gepatchter Output kommentar-freier Shaders exakt wie Vorher-Implementierung, als Fixture gepinnt). Abnahme: alle K1-Fälle grün, bestehende lantern/lantern-detail-Tests unverändert grün.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T09:12:45Z",
+      "updated": "2026-11-29T09:12:45Z"
+    },
+    {
+      "id": 18928,
+      "title": "m11-render3d-lantern-replace-verify K4: Probe + Abnahme (0 Kompilierfehler, pixelgleich, Doku)",
+      "description": "scripts/m11-lantern-replace-probe.mjs: rendert Laternen-Szenen wie Vorgänger-Probe; 0 Shader-Kompilierfehler; 2-main-Fall (Wrap-Output) kompiliert in WebGL, Vorher-Output nicht; Before/After pixelgleich auf den Shots. After-Shots nach shots/abnahme/m11-lantern-replace-*.png. Doku docs/lanes/m11-render3d-lantern-replace-verify.md mit Vorher/Nachher-Belegen; lights.ts-Diff-Check = leer. Abnahme: npm run build rc=0, Full-Tests grün, Probe pass.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T09:12:45Z",
+      "updated": "2026-11-29T09:12:45Z"
+    },
+    {
+      "id": 18929,
+      "title": "Merge-Fix: toad triangleBudget 156 → 180 (Parts-Summe nach Rezept-Bake)",
+      "description": "tests/bog-rat-toad-proc.test.ts 'Dreiecksbudget' rot auf main (seit Merge 36b06309, atlas-rezeptbakes Fix-Pass 2): toad-prop.json hat jetzt 15 Box-Parts = 180 Dreiecke (Schätzung), aber triangleBudget steht noch auf 156. Fix: Budget in assets/recipes/enemies/toad-prop.json auf 180 anheben (≤ MAX_PROP_TRIANGLES 1500). Abnahme: npx vitest run tests/bog-rat-toad-proc.test.ts grün.",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-11-29T09:20:19Z",
+          "by": "build",
+          "text": "todo → backlog: zurückgezogen: assets/recipes/enemies/toad-prop.json ist vom Job m11-toad-triangle-budget geclaimt (claims.json) — derselbe Budget-Fix (156 < Parts-Summe 180) liegt dort in Arbeit; kein Doppelfix vom Merge-Job. Test bleibt bis zu deren Lane rot (pre-existing seit 36b06309, nicht durch Merge d9b61789 verursacht — auf pre-Merge main ebenfalls rot)."
+        }
+      ],
+      "created": "2026-11-29T09:12:51Z",
+      "updated": "2026-11-29T09:20:19Z"
     }
   ]
 }
