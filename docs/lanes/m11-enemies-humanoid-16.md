@@ -127,7 +127,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | scarecrow | FAIL 2/5 (Profil-Knopfauge kontrarm, flächiges Speckle durch Misch-Pixeldichte, rote Fremd-Pixel am Kiefer, franzende Stroh-Fäden, Stroh-Gelb nur Mini-Büschel) | Rezept korrigiert (golden straw-yellow dominant, Knopfaugen tief/leistark in allen Views, chunky Strohbündel, 3 Töne je Material) | — |
 | golem | FAIL 2/5 (Profil-Auge R2 fehlt, Stipple + rote Einzelpixel, sattgrüne Moos-Klingen schweben, Torf als Schiefer-Grau statt Braun) | Rezept korrigiert (dark warm peat brown 3 Töne, Moos als breite Polster, amber-Auge in dunkler Höhle, keine dünnen Klingen) | — |
 | gargoyle | geplant | — | — |
-| harpy | 5d2f **failed** (NOT_ANIMATED: Rig erkennt Harpyie nicht als humanoid — Beine verdeckt + doppelte Flügelstruktur) → b2c3 läuft (Live-Session, altes Rezept) | Rezept korrigiert (2 klare Beine mit Vogel-Füßen, Arme = größere Flügel eng anliegend, kein zweites Flügel-Paar am Rücken) | — |
+| harpy | 5d2f **failed** (NOT_ANIMATED) → **b2c3 done** 03:22Z (229 s, Ist-px 274, Belege `~/games/.evidence/m11-enemies-humanoid-16/harpy/`, altes Rezept) | Abnahme läuft | — |
 | abom | geplant | — | — |
 
 (offen: Bilanz + offene Punkte nach Lane-Abschluss)
