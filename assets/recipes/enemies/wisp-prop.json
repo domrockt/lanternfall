@@ -9,11 +9,11 @@
   "castsShadow": true,
   "texelDensity": 32,
   "parts": [
-    { "name": "kern", "shape": "cylinder", "sizeM": [0.26, 0.26, 0.26], "offsetM": [0, 0.6, 0], "colorRole": "lantern (Glutkern — warmes Irrlicht, C.lantern wie src/data/enemies.ts)" },
-    { "name": "herz", "shape": "box", "sizeM": [0.1, 0.1, 0.08], "offsetM": [0, 0.62, 0.14], "colorRole": "lanternWhite (heller Glut-Herz, tritt aus der Kern-Front heraus)" },
-    { "name": "schleier", "shape": "box", "sizeM": [0.34, 0.34, 0.2], "offsetM": [0, 0.6, -0.14], "colorRole": "nightMid (dunkler Rauch-Schleier HINTER dem Kern — Irrlicht-Look: Licht vorn, Rauch hinten)" },
-    { "name": "augeLinks", "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [-0.05, 0.64, 0.13], "colorRole": "glow (Auge links, emissive)" },
-    { "name": "augeRechts", "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [0.05, 0.64, 0.13], "colorRole": "glow (Auge rechts, emissive)" },
+    { "name": "kern", "shape": "cylinder", "sizeM": [0.3, 0.26, 0.3], "offsetM": [0, 0.6, 0], "colorRole": "lantern (Glutkern — warmes Irrlicht, C.lantern wie src/data/enemies.ts; emissive — der Kern IST die Lichtquelle, kein Toon-Shading)" },
+    { "name": "herz", "shape": "box", "sizeM": [0.1, 0.1, 0.08], "offsetM": [0, 0.62, 0.15], "colorRole": "lanternWhite (heller Glut-Herz, emissive — tritt aus der Kern-Front heraus)" },
+    { "name": "schleier", "shape": "box", "sizeM": [0.28, 0.28, 0.18], "offsetM": [0, 0.6, -0.16], "colorRole": "nightMid (dunkler Rauch-Schleier HINTER dem Kern — Irrlicht-Look: Licht vorn, Rauch hinten)" },
+    { "name": "augeLinks", "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [-0.05, 0.64, 0.14], "colorRole": "glow (Auge links, emissive)" },
+    { "name": "augeRechts", "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [0.05, 0.64, 0.14], "colorRole": "glow (Auge rechts, emissive)" },
     { "name": "schweifNear", "shape": "box", "sizeM": [0.08, 0.08, 0.16], "offsetM": [0, 0.5, -0.32], "colorRole": "mist (Schweif-Wisp nahe, verblasst nach hinten)" },
     { "name": "schweifFar", "shape": "box", "sizeM": [0.05, 0.05, 0.12], "offsetM": [0, 0.42, -0.46], "colorRole": "mist (Schweif-Wisp fern, klein + tiefer — verweht)" }
   ],
