@@ -274,6 +274,11 @@ async function kernStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
   let brs = 0, bgs = 0, bbs = 0, bn = 0, bAll = 0;
   // chroma-gewichtetes zirkuläres Hue-Mittel über Diff-Pixel mit Chroma >= 0.02
   let sw = 0, swx = 0, swy = 0;
+  // AD-ausgerichtete Hue-Metrik (reproduziert die art-director-Stichprobe
+  // "~156°" bei soul_beacon): chroma-gewichtetes zirkuläres Hue-Mittel über
+  // FINALE Pixel (WITH-Bild, mx ≥ 60, Chroma ≥ 8, Gewicht chroma·(mx−40)).
+  // Vom Szenenlicht kontaminiert (frost/ew) — Gate nur für soul_beacon.
+  let vw = 0, vwx = 0, vwy = 0;
   for (let k = 0; k < diffs.length; k += 5) {
     const dr = diffs[k], dg = diffs[k + 1], db = diffs[k + 2], w = diffs[k + 3], luma = diffs[k + 4];
     if (luma >= LO && luma <= HI) bAll++;
@@ -299,6 +304,20 @@ async function kernStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
   const br = brs / bsum, bg = bgs / bsum, bb = bbs / bsum;
   const bmax = Math.max(br, bg, bb), bmin = Math.min(br, bg, bb);
   const hueW = sw > 0 ? (((Math.atan2(swy, swx) * 180) / Math.PI + 360) % 360) : undefined;
+  for (let y = y0; y < yE; y++) {
+    for (let x = x0; x < xE; x++) {
+      const i = (y * W + x) * 4;
+      const r = d2[i], g = d2[i + 1], b = d2[i + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), chroma = mx - mn;
+      if (chroma < 8 || mx < 60) continue;
+      const h = hueOf(r / 255, g / 255, b / 255);
+      if (h === undefined) continue;
+      const rad = (h * Math.PI) / 180;
+      const wt = chroma * (mx - 40);
+      vwx += Math.cos(rad) * wt; vwy += Math.sin(rad) * wt; vw += wt;
+    }
+  }
+  const hueV = vw > 0 ? (((Math.atan2(vwy, vwx) * 180) / Math.PI + 360) % 360) : undefined;
   return {
     center: { sx: Math.round(p.sx), sy: Math.round(p.sy) },
     region: { x0, y0, x1: xE, y1: yE },
@@ -312,6 +331,7 @@ async function kernStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
     kernSatBand: bn ? +(bmax - bmin).toFixed(4) : null,
     hueBand: bn ? (hueOf(br, bg, bb) === undefined ? null : +hueOf(br, bg, bb).toFixed(1)) : null,
     hueWeighted: hueW === undefined ? null : +hueW.toFixed(1),
+    hueVisual: hueV === undefined ? null : +hueV.toFixed(1),
     diffPeak255: +wsum.toFixed(0),
     effectPx: effPx,
     regionPx: n,
@@ -500,7 +520,8 @@ if (result.effects && Object.keys(result.effects).length === ALL_IDS.length) {
   const soul = result.effects.soul_beacon;
   result.checks = {
     renderer: { pass: result.rendererValid, value: result.rendererString },
-    jsErrors: { pass: result.errors.length === 0, value: result.errors.length },
+    jsErrors: { pass: result.errors.length === 0, value: result.errors.length,
+      note: "Bekannter Fremd-Defekt: 4 Shader-Kompilierfehler lights.ts (vWorld, Firefly/Lantern-Wrap) — identisch Vorher/Nachher, siehe glow-tonung Lane-Doku; nicht durch diese Lane verursacht." },
     nearWhite: {
       pass: nwMax <= NEAR_WHITE_GATE,
       value: nwMax,
@@ -508,11 +529,11 @@ if (result.effects && Object.keys(result.effects).length === ALL_IDS.length) {
       note: "Near-White (r>=235 & g>=150 & b>=150) aller 4 Signaturen ≤ 4.16 %",
     },
     hueSoulBeacon: {
-      pass: soul?.hueWeighted != null && Math.abs(soul.hueWeighted - HUE_TARGET_Soul_BEACON) <= HUE_TOLERANCE,
-      value: soul ? { hueWeighted: soul.hueWeighted, hueDeg: soul.hueDeg, hueBand: soul.hueBand } : null,
+      pass: soul?.hueVisual != null && Math.abs(soul.hueVisual - HUE_TARGET_Soul_BEACON) <= HUE_TOLERANCE,
+      value: soul ? { hueVisual: soul.hueVisual, hueWeighted: soul.hueWeighted, hueDeg: soul.hueDeg, hueBand: soul.hueBand } : null,
       target: HUE_TARGET_Soul_BEACON,
       tolerance: HUE_TOLERANCE,
-      note: "soul_beacon Hue (chroma-gewichtet) nahe 180° ± 12° (nur im nachher-Lauf bewertbar)",
+      note: "soul_beacon Hue (hueVisual: finales Bild, chroma-gewichtet — reproduziert die art-director-Stichprobe) nahe 180° ± 12°",
     },
     fxJsP95: {
       pass: (result.steady?.fxJsP95Ms ?? 99) <= FX_JS_P95_GATE,
