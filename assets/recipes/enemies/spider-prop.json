@@ -1,0 +1,62 @@
+{
+  "id": "spider",
+  "label": "Grabspinne — Prop-Rezept OHNE Rig (Quadrupeden-Klasse, 8-Bein-Silhouette als 4 Beinpaare; Folgelane W2 nach bog_rat/toad)",
+  "source": "src/data/enemies.ts#spider (swarm, tier 2, nightSlate)",
+  "class": "quadruped",
+  "rig": "none — Koerper als Prop-Parts, Gangart prozedural (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
+  "triangleBudget": 180,
+  "heightM": 0.59,
+  "castsShadow": false,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.34, 0.3, 0.42], "offsetM": [0, 0.44, -0.26], "colorRole": "nightSlate (Hinterleib, erhoeht getragen)" },
+    { "shape": "box", "sizeM": [0.3, 0.22, 0.3], "offsetM": [0, 0.42, 0.1], "colorRole": "nightSlate (Kopf-/Bruststueck)" },
+    { "shape": "box", "sizeM": [0.12, 0.12, 0.1], "offsetM": [0, 0.36, 0.3], "colorRole": "nightMid (Cheliceren/Kiefer, 1 Stufe dunkler)" },
+    { "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [-0.06, 0.5, 0.27], "colorRole": "glow (Auge vor links, emissive, ragt vor die Kopf-Front)" },
+    { "shape": "box", "sizeM": [0.04, 0.04, 0.04], "offsetM": [0.06, 0.5, 0.27], "colorRole": "glow (Auge vor rechts, emissive, ragt vor die Kopf-Front)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.03], "offsetM": [-0.03, 0.53, 0.235], "colorRole": "glow (Auge hinten links, emissive, hintere Augenreihe ueber der vorderen)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.03], "offsetM": [0.03, 0.53, 0.235], "colorRole": "glow (Auge hinten rechts, emissive, hintere Augenreihe ueber der vorderen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [-0.19, 0.18, 0.24], "tiltZDeg": -22, "colorRole": "nightSlate (Beinpaar 1 links, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [0.19, 0.18, 0.24], "tiltZDeg": 22, "colorRole": "nightSlate (Beinpaar 1 rechts, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [-0.19, 0.18, 0.08], "tiltZDeg": -22, "colorRole": "nightSlate (Beinpaar 2 links, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [0.19, 0.18, 0.08], "tiltZDeg": 22, "colorRole": "nightSlate (Beinpaar 2 rechts, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [-0.19, 0.18, -0.08], "tiltZDeg": -22, "colorRole": "nightSlate (Beinpaar 3 links, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [0.19, 0.18, -0.08], "tiltZDeg": 22, "colorRole": "nightSlate (Beinpaar 3 rechts, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [-0.19, 0.18, -0.24], "tiltZDeg": -22, "colorRole": "nightSlate (Beinpaar 4 links, Splay nach aussen)" },
+    { "shape": "box", "sizeM": [0.045, 0.36, 0.045], "offsetM": [0.19, 0.18, -0.24], "tiltZDeg": 22, "colorRole": "nightSlate (Beinpaar 4 rechts, Splay nach aussen)" }
+  ],
+  "animation": {
+    "kind": "procWalkQuadruped",
+    "note": "8 Beine fahren als 4 Beinpaare (je Segment links+rechts) den 4-Bein-Walk-Zyklus: Alternierender Tetrupod wie bei echten Spinnen — Beinpaar 1+3 links gemeinsam mit Beinpaar 2+4 rechts (Phase 0), die gespiegelte Menge in Phase 1, Beinpaare also gegenphasig. Beine rotieren um Hueft-Pivot (x-Achse) und stehen in Ruhe um tiltZDeg nach aussen gespreizt (Silhouette: hoch/beinig). Koerper bobbt auf den Stance-Frames. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "walkM": {
+      "fps": 9,
+      "swingDeg": 20,
+      "passingDeg": 7,
+      "bodyBobM": [0.02, 0.0, 0.02, 0.0],
+      "legAnglesDeg": [
+        { "legSeg1Left": 20, "legSeg1Right": -20, "legSeg2Left": -20, "legSeg2Right": 20, "legSeg3Left": 20, "legSeg3Right": -20, "legSeg4Left": -20, "legSeg4Right": 20 },
+        { "legSeg1Left": 7, "legSeg1Right": -7, "legSeg2Left": -7, "legSeg2Right": 7, "legSeg3Left": 7, "legSeg3Right": -7, "legSeg4Left": -7, "legSeg4Right": 7 },
+        { "legSeg1Left": -20, "legSeg1Right": 20, "legSeg2Left": 20, "legSeg2Right": -20, "legSeg3Left": -20, "legSeg3Right": 20, "legSeg4Left": 20, "legSeg4Right": -20 },
+        { "legSeg1Left": -7, "legSeg1Right": 7, "legSeg2Left": 7, "legSeg2Right": -7, "legSeg3Left": -7, "legSeg3Right": 7, "legSeg4Left": 7, "legSeg4Right": -7 }
+      ]
+    },
+    "legPhase": {
+      "legSeg1Left": 0, "legSeg1Right": 1,
+      "legSeg2Left": 1, "legSeg2Right": 0,
+      "legSeg3Left": 0, "legSeg3Right": 1,
+      "legSeg4Left": 1, "legSeg4Right": 0
+    },
+    "pivotsM": {
+      "legSeg1Left": [-0.19, 0.4, 0.24],
+      "legSeg1Right": [0.19, 0.4, 0.24],
+      "legSeg2Left": [-0.19, 0.4, 0.08],
+      "legSeg2Right": [0.19, 0.4, 0.08],
+      "legSeg3Left": [-0.19, 0.4, -0.08],
+      "legSeg3Right": [0.19, 0.4, -0.08],
+      "legSeg4Left": [-0.19, 0.4, -0.24],
+      "legSeg4Right": [0.19, 0.4, -0.24]
+    }
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie bog-rat-prop.json): 15 Boxen x 12 Tri = 180 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightSlate/nightMid/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. castsShadow FALSE passend: heightM 0.59 ≤ SHADOW_HEIGHT_M 0.7 (Grabspinne bleibt flach genug fuer swarm/tier 2, radius 6) — Regel castsShadow == (heightM > 0.7) wie in prop-set.ts. Pilot-Rollout-Punkte uebernommen: Beine ≥ 2 Palettenstufen ueber Boden (nightSlate idx 4 vs night idx 2), Augen NICHT in der Cheliceren-Box verschnitten (vordere Augen y 0.5, hintere Reihe y 0.53 ueber Kiefer-Top 0.42, ragt vor Kopf-Front z 0.25; hintere Reihe hoeher/seitlich versetzt, damit 4 Augen als zwei Reihen lesbar bleiben), Frames 1/3 differenzieren (±7° Passing-Pose), Bob auf Stance-Frames 0/2. Neu gegenueber bog_rat: 8 duenne Splay-Beine (tiltZDeg ±22) statt 4 senkrechte, 4 Glow-Augen in zwei Reihen, kein Schwanz, hohe Beinstellung (Huefte y 0.4) fuer die hoch/beinige Silhouette. Klassen-Konsistenz: 4-Frame-Zyklus + Diagonal-/Tetrupod-Phasen aus derselben Spec-Familie wie wolf/bog_rat/toad."
+}
