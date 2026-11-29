@@ -1,0 +1,25 @@
+# Lane m11-worldgen-schilf-ramp-bind — done (2026-11-29)
+
+Auftrag: In-Game-Schilf-/Gras-Farben an die gepinnte Rampe verdrahten (Karten #22005–#22008).
+
+Ergebnis: Die Verdrahtung war bereits mit Merge 9fbeb561 (m11-worldgen-schilf-preview,
+16:03Z) im Base — der In-Game-Verbraucher (DetailLayer, src/render3d/details.ts:921)
+nutzt denselben Atlas wie die Preview; paintTuft (textures.ts:254) / paintReed (:304)
+holen je Halm schilfTintFor aus der gepinnten SCHILF_RAMP (assets/world/detail-set.ts:113,
+Import Z. 11, keine Duplikat-Rampe, keine neuen Farben). Kein gebackenes Rezept nötig
+(moor-schilf.glb existiert nicht, kein Verbraucher) — 0 von 2 Bake-Anläufen verbraucht.
+
+Messung (Methode docs/lanes/m11-worldgen-schilf-farbe.md, echte Szene, Renderer
+Mesa Intel RPL-S, kein SwiftShader): Büschel hellgrün 55,17 % → 0 %, Schilf 0 % → 0 %;
+oliv/braun nachher 42,17 % / 55,95 %. Vorher-Stand = Parent von 9fbeb561, temporär
+eingesetzt und wiederhergestellt.
+
+Belege: shots/abnahme/m11-schilf-ramp-bind-{before,after}-uebersicht.png + -kontakt.png
+(git), JSON in ~/games/.evidence/m11-worldgen-schilf-ramp-bind/.
+
+Qualität: 13/13 Schilf-Tests, npx tsc --noEmit, npm run build, npm test 393/4146 grün.
+art-director: PASS, Note 4 gegen die Preview-Rampe (oliv/braunes Moor-Schilf, kein
+Grasgrün; optionaler Hinweis emberBrown-Gewicht in der Lane-Doku).
+
+Doku: docs/lanes/m11-worldgen-schilf-ramp-bind.md. Keine offenen Blocker; Rezept
+moor-schilf bleibt ungebacken (Hinweis in Offene Punkte).
