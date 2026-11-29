@@ -281,7 +281,9 @@ window.__wvfxz = {
     let guard = 0;
     while (fx.metrics.liveQuads > 0 && guard++ < 400) await new Promise((r) => setTimeout(r, 16));
     const plan = weaponVfxPlan(id);
-    fx.spawnWeaponFx(plan, heroX + 1.6, heroZ + 0.6, 7);
+    // 3.0 m seitlich des Helden (K2-Korrektur): außerhalb des warmen
+    // Laternen-Pools — sonst färbt der Untergrund den Diff-Schwerpunkt.
+    fx.spawnWeaponFx(plan, heroX + 3.0, heroZ + 1.8, 7);
     for (let i = 0; i < frames; i++) await new Promise((r) => requestAnimationFrame(() => r()));
     return canvas.toDataURL("image/png");
   },
@@ -400,7 +402,7 @@ try {
     saveDataUrl(url, join(OUT, `still-${id}.png`));
     const stats = await page.evaluate(
       ([b, w, x, z, s, h]) => window.__wvfxz.effectStats(b, w, x, z, s, h),
-      [baselineUrl, url, hero.x + 1.6, hero.z + 0.6, plan.size, plan.height],
+      [baselineUrl, url, hero.x + 3.0, hero.z + 1.8, plan.size, plan.height],
     );
     result.effects[id] = stats;
   }
@@ -431,8 +433,9 @@ try {
     metrics: await page.evaluate(() => window.__wvfxz.metrics()),
   };
 
-  // Kontaktbogen-Sheets: je 6 Stills als 3x2 (ohne Beschriftung — Identität
-  // muss ohne Label erkennbar sein; Zuordnung über die Dateinamen der Stills).
+  // Kontaktbogen-Sheets: je 6 CROPS (Volllösung 300x300 um den Effekt) als
+  // 3x2 — Identität muss ohne Label erkennbar sein; Zuordnung über die
+  // Dateinamen der Stills. Plus ein zweites Sheet aus den vollen Stills.
   for (const which of ["waffen", "evo"]) {
     const ids = allIds.filter((k) => (which === "evo") === result.plans[k].evolution);
     const cw = 426, ch = 240;
@@ -448,6 +451,24 @@ try {
       return c.toDataURL("image/png");
     }, { cw, ch, ids, stills });
     saveDataUrl(sheet, join(OUT, `sheet-${which}.png`));
+
+    // Crop-Sheet: 300x300 um das je-Effect-Zentrum (K1-Messung), 3x2 Volllösung.
+    const CS = 300;
+    const cropSheet = await page.evaluate(async (cfg) => {
+      const c = document.createElement("canvas");
+      c.width = cfg.cs * 3; c.height = cfg.cs * 2;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, c.width, c.height);
+      for (let i = 0; i < cfg.ids.length; i++) {
+        const img = await (new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = cfg.stills[cfg.ids[i]]; }));
+        const st = cfg.centers[cfg.ids[i]];
+        const sx = Math.max(0, Math.min(1280 - cfg.cs, st.center.sx - cfg.cs / 2));
+        const sy = Math.max(0, Math.min(720 - cfg.cs, st.center.sy - cfg.cs / 2));
+        ctx.drawImage(img, sx, sy, cfg.cs, cfg.cs, (i % 3) * cfg.cs, Math.floor(i / 3) * cfg.cs, cfg.cs, cfg.cs);
+      }
+      return c.toDataURL("image/png");
+    }, { cs: CS, ids, stills, centers: result.effects });
+    saveDataUrl(cropSheet, join(OUT, `sheet-crop-${which}.png`));
   }
 } catch (err) {
   result.errors.push(String(err));
