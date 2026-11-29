@@ -26338,41 +26338,65 @@
       "id": 17261,
       "title": "m11-render3d-props-gltf-bind K2: Bindung — PropFieldGLTF nutzt Worldgen-Prop-Positionen",
       "description": "src/render3d/props.ts + src/render3d/propsGltf.ts: PropFieldGltf platziert echte Rezept-GLBs (propsGltf-Loader) an den deterministischen Worldgen-Prop-Positionen (placeProps aus src/worldgen/props.ts, FIELD aus worldfield, gleicher Seed = gleiche Props, nur LESEN). Rezept->GLB-Auflösung je typeId, Fallback auf Low-Poly-Geometrie (props.ts) für fehlende GLBs. main.ts bleibt unberührt (API PropFieldGltf(anchor.x, anchor.z) + propsReady). AK: tsc rc=0, gezielte Prüfung (propsReady zeigt geladene Rezepte + Instanzzahlen), Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:10:43Z",
+          "by": "build",
+          "text": "review → done: lane #16975, Merge 04a3ce87"
+        }
+      ],
       "created": "2026-11-29T04:09:58Z",
-      "updated": "2026-11-29T04:09:58Z"
+      "updated": "2026-11-29T04:10:43Z"
     },
     {
       "id": 17262,
       "title": "m11-render3d-props-gltf-bind K3: Robustheit — GLB-Laden/Timing/Caching",
       "description": "src/render3d/propsGltf.ts: kein Doppel-Laden (statischer Cache je GLB-Name), fehlschlagende GLBs -> Fallback + Status-Flag (failed[]), frustumCulled=false bleibt (v1-Lektion). Poly-Budget §7.2: gemessene Dreiecke je sichtbarem Chunk dokumentiert (Lane-Doku). AK: tsc rc=0, Verhalten bei fehlender Route = sauberer Fallback ohne JS-Fehler, Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:10:43Z",
+          "by": "build",
+          "text": "review → done: lane #16976, Merge 04a3ce87"
+        }
+      ],
       "created": "2026-11-29T04:09:58Z",
-      "updated": "2026-11-29T04:09:58Z"
+      "updated": "2026-11-29T04:10:43Z"
     },
     {
       "id": 17263,
       "title": "m11-render3d-props-gltf-bind K4: Test tests/render3d-props-bind.test.ts",
       "description": "Canvas-Stub statt DOM (Muster tests/render3d-details-filter.test.ts): Pins auf Rezept->GLB-Auflösung (je typeId das erwartete Rezept/Fallback), deterministische Platzierung (gleicher Seed -> gleiche Prop-Liste via placeProps), Fallback-Verhalten (fehlender/budget-überschreitender GLB -> Low-Poly-Ersatz, Status-Flag). AK: npx tsc --noEmit rc=0, Full-Suite grün, npm run build rc=0, Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:10:43Z",
+          "by": "build",
+          "text": "review → done: lane #16977, Merge 04a3ce87"
+        }
+      ],
       "created": "2026-11-29T04:09:58Z",
-      "updated": "2026-11-29T04:09:58Z"
+      "updated": "2026-11-29T04:10:43Z"
     },
     {
       "id": 17264,
       "title": "m11-render3d-props-gltf-bind K5: Abnahme — before/after, art-director, Budget, Lane-Doku",
       "description": "before/after-Shots fern + nah (Evidence + Abnahme nach shots/abnahme/), art-director >= 4/5 (echte Props lesbar, kein Z-Fighting/Floaten), Draw-Calls/Dreiecke <= Baseline + 25 % (JSON in Evidence, Renderer-String). Lane-Doku nennt Anzahl echter Props, Fallback-Anteil, art-director-Note. .lane-done erst nach K5. AK: Doku + .lane-done committed.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T04:10:43Z",
+          "by": "build",
+          "text": "review → done: lane #16978, Merge 04a3ce87"
+        }
+      ],
       "created": "2026-11-29T04:09:58Z",
-      "updated": "2026-11-29T04:09:58Z"
+      "updated": "2026-11-29T04:10:43Z"
     }
   ]
 }
