@@ -67,6 +67,76 @@ function shadowRadii(recipe) {
   return [span * 0.425, len * 0.425]; // (halbe Ausdehnung) * 0.85
 }
 
+// --- Emissive-Kanten-Fix (Lane m11-proc-anim-palette-snap-fix, K1) -------------
+// Der Palette-Snap (+dither -remap) quantisiert emissive-adjazente Anti-Aliasing-
+// Kantenpixel (Glow × dunkle Kopffläche) ins Moor-Grün statt auf die Warm-Rampe —
+// der belegte 1-px-Olivrand an den Glow-Augen (flieger-Lane "Offene Punkte",
+// blobs-Lane "Glow-AA-Rand"). Deterministische Regel:
+//   gesnapptes Pixel ∈ Grün-Familie (mossNight/mossDark/marsh/marshLight)
+//   UND 8-nachbarschaftlich an ein Glow-Pixel (#ffeeb0)
+//   UND Vor-Snap-Wert warm-dominant (r >= g: Glow × dunkle Nachtfläche statt
+//       Glow × grüner Körper — z. B. mudling-Marsh bleibt Grün)
+//   → nächste Warm-Rampe-Farbe (emberShadow..glow) zum Vor-Snap-Wert.
+// Alle übrigen Pixel bleiben bitgleich mit dem reinen Remap (Silhouetten-Regel).
+function readP6(buf) {
+  const s = buf.toString("latin1");
+  if (!s.startsWith("P6")) throw new Error("kein P6");
+  let i = 2; const f = [];
+  while (f.length < 3) {
+    while (i < s.length && /\s/.test(s[i])) i++;
+    if (s[i] === "#") { while (s[i] !== "\n") i++; continue; }
+    const st = i; while (i < s.length && !/\s/.test(s[i])) i++;
+    f.push(parseInt(s.slice(st, i), 10));
+  }
+  i++;
+  return { w: f[0], h: f[1], d: buf.subarray(i, i + f[0] * f[1] * 3) };
+}
+function pngP6(p) {
+  return readP6(execSync(`convert "${p}" -depth 8 ppm:-`, { maxBuffer: 1 << 28 }));
+}
+function writeP6PNG(img, p) {
+  execSync(`convert ppm:- -depth 8 "png:${p}"`, {
+    input: Buffer.concat([Buffer.from(`P6\n${img.w} ${img.h}\n255\n`, "latin1"), img.d]),
+  });
+}
+const rgb255 = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const GLOW_RGB = rgb255(palette["glow"]);
+const GREEN_RGBS = ["mossNight", "mossDark", "marsh", "marshLight"].map((n) => rgb255(palette[n]));
+const WARM_RGBS = ["emberShadow", "emberDark", "emberBrown", "emberOrange", "flame", "flameBright", "amber", "lantern", "glow"].map((n) => rgb255(palette[n]));
+function fixEmissiveEdgePixels(pre, postPath) {
+  const post = pngP6(postPath);
+  if (post.w !== pre.w || post.h !== pre.h) throw new Error("pre/post-Größe differiert");
+  const d = Buffer.from(post.d);
+  const eq = (rgb, i) => d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2];
+  let fixed = 0;
+  for (let y = 0; y < post.h; y++) {
+    for (let x = 0; x < post.w; x++) {
+      const i = (y * post.w + x) * 3;
+      if (!GREEN_RGBS.some((g) => eq(g, i))) continue;
+      let adj = false;
+      for (let dy = -1; dy <= 1 && !adj; dy++) {
+        for (let dx = -1; dx <= 1 && !adj; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < post.w && ny < post.h && eq(GLOW_RGB, (ny * post.w + nx) * 3)) adj = true;
+        }
+      }
+      if (!adj) continue;
+      if (pre.d[i] < pre.d[i + 1]) continue; // nicht warm-dominant (z. B. Glow × grüner Körper)
+      let best = -1, bd = Infinity;
+      for (let k = 0; k < WARM_RGBS.length; k++) {
+        const c = WARM_RGBS[k];
+        const dr = pre.d[i] - c[0], dg = pre.d[i + 1] - c[1], db = pre.d[i + 2] - c[2];
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bd) { bd = dist; best = k; }
+      }
+      d[i] = WARM_RGBS[best][0]; d[i + 1] = WARM_RGBS[best][1]; d[i + 2] = WARM_RGBS[best][2];
+      fixed++;
+    }
+  }
+  writeP6PNG({ w: post.w, h: post.h, d }, postPath);
+  return fixed;
+}
+
 // --- Playwright ----------------------------------------------------------------
 
 const { createRequire } = await import("node:module");
@@ -147,9 +217,15 @@ try {
     const palettePpm = join(EVIDENCE, "palette-32.ppm");
     const hexes = Object.values(palette);
     writeFileSync(palettePpm, `P3\n32 1\n255\n${hexes.map((h) => `${parseInt(h.slice(1, 3), 16)} ${parseInt(h.slice(3, 5), 16)} ${parseInt(h.slice(5, 7), 16)}`).join("\n")}\n`);
+    // K1 Lane m11-proc-anim-palette-snap-fix: Vor-Snap-Pixel sichern, nach dem Remap
+    // emissive-adjazente, ins Grün gesnappte Kantenpixel auf die Warm-Rampe umbetten.
+    const preSnap = new Map();
+    for (const fp of framePaths) for (const p of [fp.evidencePath, fp.abnahmePath]) preSnap.set(p, pngP6(p));
+    const edgeFix = [];
     for (const fp of framePaths) {
       for (const p of [fp.evidencePath, fp.abnahmePath]) {
         execSync(`convert "${p}" +dither -remap "${palettePpm}" "${p}.tmp.png" && mv "${p}.tmp.png" "${p}"`);
+        edgeFix.push({ file: p, fixedPixels: fixEmissiveEdgePixels(preSnap.get(p), p) });
       }
     }
     // -delay ist Zentisekunden: 12 cs ≈ 8,3 fps (125 waeren 12,5 s/Frame — art-director-Fund).
@@ -176,6 +252,10 @@ try {
     what: "Flieger-Lane: crow + bat als Prop-Rezepte (ohne Biped-Rig), prozeduraler Fluegelschlag (procFlyFlap, 4 Frames, wingAnglesDeg spiegelverkehrt), Frames 0-3 je Typ aus der Animationsspec im Rezept gerendert (rohes WebGL2, Toon-Licht 3 Stufen, Palette src/palette.ts). GIFs als Vollframes, Schatten-Ellipse ~15 % kleiner/mittiger als Pilot (uebernommene Offenpunkte).",
     renderer: { vendor: rendererInfo.vendor, renderer: rendererInfo.renderer },
     triEstimate: tri,
+    emissiveEdgeFix: {
+      rule: "Grün-gesnappte Pixel (mossNight/mossDark/marsh/marshLight) 8-nachbarschaftlich an Glow (#ffeeb0) mit warm-dominantem Vor-Snap-Wert (r>=g) → nächste Warm-Rampe-Farbe; alle übrigen Pixel bitgleich mit dem reinen Remap.",
+      fixedPerFile: edgeFix,
+    },
     shots,
     jsErrors,
     jsErrorCount: jsErrors.length,
