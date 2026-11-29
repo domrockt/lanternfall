@@ -1,0 +1,17 @@
+Lane m11-render3d-bone-minsize — abgeschlossen 2026-11-29.
+
+Bedarf (ground-detail Offenpunkt 3, art-director R3): Knochen-Detail an game-Distanz
+(dist 14) nur 3-px-Sprenkel; Ziel ≥ 4 px heller Kern.
+
+Ergebnis:
+- Kern an dist 14: 3 px → 5 px (brightCount 7 → 17), Probe
+  scripts/m11-render3d-boneminsize-probe.mjs (before/after, Renderer Mesa Intel RPL-S).
+- Fix: BONE_MINSCREEN_FACTOR 1.5 nur für detail_bone in src/render3d/details.ts
+  (detailDisplaySize) — Platzierung/Seed/Instanzen bitgleich (bone 528 @ Seed 1234/3×3).
+- Guard-Test tests/render3d-bone-minsize.test.ts 5/5; Suite 3277/3277; build rc=0.
+- art-director: PASS, Note 4 („borderline-klein, aber identifizierbar“), Nebeneffekt-Check
+  PASS. Klumpen-Farbton (Offenpunkt 2 ground-detail) beurteilt: kein FAIL, worldfield.ts
+  unberührt.
+- Belege: ~/games/.evidence/m11-render3d-bone-minsize/ (before/after-JSON + Shots),
+  Abnahme: shots/abnahme/m11-render3d-bone-minsize-abnahme-4x.png.
+- Commits: 2fe0eaec K1 · a0f2482c K2 · e43511f8 K3 · 1ad682e4 K4 · K5 (dieser Commit).

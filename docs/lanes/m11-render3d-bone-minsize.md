@@ -25,15 +25,9 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
   (pass, Renderer `Mesa Intel(R) Graphics (RPL-S)` — gültig, kein SwiftShader) +
   `boneminsize-before-{game,nah}-s{0,1,2}.png`.
   **Messwert: Kern-Größe an game-Distanz (dist 14) = 3 px** (`corePx: 3, brightCount: 7`,
-  bestes Sample s2, Pose 46.36/46.32) — deckungsgleich mit dem art-director-Befund
+  bestes Sample s2, Pose 45.00/44.95) — deckungsgleich mit dem art-director-Befund
   „3-px-Sprenkel“. Nah-Shots (s0–s2) waren durch Fallback-Props verdeckt (corePx 0),
   für das Kriterium (game-Distanz) irrelevant; Sample s2 zeigt den Knochen sichtbar.
-
-## K2 — Fix (#TBD)
-
-- `src/render3d/details.ts`: Mindest-Screensize des Knochen-Kerns — nur Darstellungsgröße
-  (Größen-Faktor im Instanzdaten-Bau/Shader für `detail_bone`), Instanzenzahl/Positionen
-  bitgleich.
 
 ## K2 — Fix (#17892)
 
@@ -56,11 +50,9 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
   SPRITE_BONE) · Kern-Größe aus Konstanten (fov 25°, Buffer 360 px, dist 14,
   Kern = 11/32 Sprite) über Ziel UND über der Mip/Fog-Baseline ·
   Walkable-Einschränkung unverändert.
-- `npx vitest run tests/render3d-bone-minsize.test.ts` 5/5 grün; Full-Suite +
-  `npm run build` vor dem Commit grün (Beleg im Commit).
-
-- `tests/render3d-bone-minsize.test.ts`: Kern-Größe ≥ 4 px an game-Distanz (Berechnung aus
-  Konstanten, Canvas-Stub-Muster); Nachbar-Details (clod, mushlight) unverändert.
+- `npx vitest run tests/render3d-bone-minsize.test.ts` 5/5 grün; Full-Suite 3277/3277
+  + `npm run build` rc=0 vor dem Commit (zwei Erst-Failures = Last-Flakes des
+  fx-layer-Heap- und des 30-s-Parity-Tests unter 307 Workern, einzeln grün).
 
 ## K4 — art-director-Sichtung (#17894)
 
@@ -91,10 +83,23 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
     Fallback-Props die Nah-Posen verdecken (Sample-Mismatch, s. K1) — das geforderte
     Kriterium „game-Distanz“ ist belegt.
 
-## K5 — Doku + Abschluss (#TBD)
+## K5 — Doku + Abschluss (#17895)
 
-- Lane-Doku final, `.lane-done`.
+- Lane-Doku final, Hygiene-Check `git status --ignored` (keine eigenen Reste im
+  Worktree — Probe-Bundles/Logs liegen in `~/tmp/m11-render3d-bone-minsize/`,
+  Belege in `~/games/.evidence/m11-render3d-bone-minsize/`), `.lane-done` committet.
 
-## Belege
+## Ergebnis
 
-(siehe `~/games/.evidence/m11-render3d-bone-minsize/`, Renderer-String je JSON)
+- **Knochen-Kern an game-Distanz (dist 14): 3 px → 5 px** (Ziel ≥ 4 px ✓) —
+  art-director PASS, Note 4 („borderline-klein, aber identifizierbar“).
+- Fix: `BONE_MINSCREEN_FACTOR = 1.5` nur für `detail_bone` in src/render3d/details.ts
+  (`detailDisplaySize`, reine Funktion) — Instanzenzahl/Positionen bitgleich
+  (tuft 1950 / pebble 1207 / leaf 541 / clod 895 / mushlight 102 / bone 528, Seed 1234).
+- Guard-Test 5/5, Suite 3277/3277, build rc=0, tsc rc=0.
+- Klumpen-Farbton (Offenpunkt 2 ground-detail): beurteilt, kein FAIL, worldfield.ts
+  unberührt; Empfehlung Kontroll-Sicht beim ersten Moor-Nacht-Shot.
+- Belege: `~/games/.evidence/m11-render3d-bone-minsize/` (boneminsize-{before,after}.json
+  mit Renderer-String Mesa Intel RPL-S, Shots), Abnahme-Bild
+  `shots/abnahme/m11-render3d-bone-minsize-abnahme-4x.png`.
+- Commits: 2fe0eaec (K1) · a0f2482c (K2) · e43511f8 (K3) · 1ad682e4 (K4) · K5 (dieser).
