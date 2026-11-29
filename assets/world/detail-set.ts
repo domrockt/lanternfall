@@ -145,6 +145,9 @@ export function schilfRampMeanRgb(): [number, number, number] {
   return [Math.round(r), Math.round(g), Math.round(b)];
 }
 
+/** Instanz-Quantisierung: 8 Zellen pro Meter (Instanz ≈ Büschelgröße 0.55 m). */
+const SCHILF_TINT_CELLS_PER_M = 8;
+
 /**
  * Tönung eines Detail-Instanz-Pixels aus der oliv/braun-Rampe — rein
  * berechenbar: gleicher (Rezept, Position, Seed) ⇒ gleicher Ton. Instanzen
@@ -154,7 +157,11 @@ export function schilfRampMeanRgb(): [number, number, number] {
  */
 export function schilfTintFor(recipeId: string, x: number, y: number, seed: number): number {
   if (!SCHILF_TINT_RECIPES.includes(recipeId)) return 0;
-  const u = hash3(Math.floor(x * 8) | 0, Math.floor(y * 8) | 0, (seed ^ SCHILF_TINT_SALT) | 0);
+  const u = hash3(
+    Math.floor(x * SCHILF_TINT_CELLS_PER_M) | 0,
+    Math.floor(y * SCHILF_TINT_CELLS_PER_M) | 0,
+    (seed ^ SCHILF_TINT_SALT) | 0,
+  );
   for (let i = 0; i < SCHILF_RAMP.length; i++) {
     if (u < SCHILF_RAMP_CDF[i]) return SCHILF_RAMP[i].hex;
   }
