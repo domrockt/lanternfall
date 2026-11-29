@@ -1,0 +1,31 @@
+Lane m11-render3d-ruinen-bind — abgeschlossen 2026-11-29 (Versuch 2, alle 5 Karten done)
+
+Ziel: die 6 neuen Ruinen-Rezepte der Schmiede-Lane m11-assets-ruinen-props-r2 an
+Worldgen-TypeIds binden (Bedarfsmeldung aus requests.md).
+
+Ergebnis:
+- K1 (#18666): r2-Lane hat nichts selbst gebunden; Spec aus deren Lane-Doku K5 übernommen
+  (TypeIds ruin_column/chapel_wall/statue/well/stairs/fallen_arch, Höhen 3.4/3.6/2.6/1.4/1.6/1.2 m,
+  Tris 1476/1450/1195/1434/1470/1453 — belege.json).
+- K2 (#18667): PROP_GLB_BINDINGS + RUINS_SET (Dichte-Sweep 729 Kombis: 3/3/3/4/3/3) +
+  Kopierliste vite.config.ts; konsequenzbedingt faire Budget-Auswahl (Distanz-Sortierung
+  liess 4 neue Typen leer: 0 chosen) + Fallback-Silhouetten in props.ts (v1-Lektion).
+- K3 (#18668): Guard tests/render3d-ruinen-bind.test.ts (7/7) + gepinnte Tests erweitert.
+- K4 (#18669): dist-Probe PASS — alle 6 Typen >=1 geladene GLB-Instanz im Worldgen
+  (3/2/1/1/1), Renderer Mesa RPL-S (gueltig), 0 Ladefehler.
+- K5 (#18670): art-director R1 FAIL 3.5/5 (Treppe 0,5 m an Kapellenwand, unlesbar) ->
+  deterministischer Placement-Jitter bindingOffsetPosition (2-4 m) -> R2 PASS 4/5.
+
+Qualitaet: npm run build rc=0 (15 Prop-GLBs im dist), Suite 328 Dateien / 3516 Tests gruen,
+tsc rc=0, art-director PASS 4/5. Abnahme-Shots: shots/abnahme/m11-ruinen-bind-*.png.
+Belege: ~/games/.evidence/m11-render3d-ruinen-bind/ (Probe-JSONs, Kontaktbogen, Crops).
+
+Offene Punkte (nicht diese Lane):
+- Mesh-Repair-Folgejob: brunnen (Dither) + bogen-gestuerzt (Unterseiten-Loecher), optional
+  Treppe-Rotation Richtung Licht (AD: wuerde 4.5 geben).
+- Claim-Nachtraege in requests.md: props.ts, vite.config.ts, src/worldgen/props.test.ts,
+  tests/render3d-ruinen-props.test.ts, tests/render3d-dist-assets.test.ts (alle claim-frei
+  geprueft, begruendet in docs/lanes/m11-render3d-ruinen-bind.md).
+
+Commits: 595b66fe #18666, a66251b1 #18667, 49bd0d4d #18668, 0d58b558 #18669,
+d8d7e9b5 Supervisor-Board-Abgleich, f321e21c #18670.
