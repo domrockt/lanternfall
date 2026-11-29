@@ -49,6 +49,11 @@ describe("ladezeit-v2: GLB-Parallel-Vorwärmen (Lade-Pfad-Hebel)", () => {
     expect(new Set(urls.map((u) => u.split("/").pop() ?? u).map((f) => f.replace(/\.glb$/, ""))))
       .toEqual(expected);
     expect(urls.every((u) => u.endsWith(".glb"))).toBe(true);
+    // Regression-Warnung: Vorher-Messung (K1) hatte genau 15 GLBs — eine
+    // neue/entfallene Binding soll auffallen, bevor die Ladezeit driftet.
+    expect(urls.length).toBe(15);
+    // Dedup-Vertrag auch bei doppelten Rezeptnamen (synthetischer Fall).
+    expect(propGlbPreloadUrls({ a: { recipe: "x" }, b: { recipe: "x" } }, [], "/v2")).toEqual(["/v2/x.glb"]);
     // Stabile Reihenfolge über Aufrufe (kein Würfeln, kein Map-Order-Drift).
     expect(propGlbPreloadUrls(PROP_GLB_BINDINGS, PROP_GLB_EXTRAS)).toEqual(urls);
   });
@@ -102,13 +107,18 @@ describe("ladezeit-v2: GLB-Parallel-Vorwärmen (Lade-Pfad-Hebel)", () => {
     // Keine doppelten Loads: jede URL genau 1× gefetcht.
     expect(calls.length).toBe(urls.length);
     expect(new Set(calls).size).toBe(urls.length);
-    // Parallelität = Batchgröße (deterministisch, nicht ungebremst).
-    expect(maxInflight).toBeLessThanOrEqual(4);
+    // Parallelität: Batchgröße wird deterministisch ausgereizt (alle 4 pushes
+    // erfolgen vor dem ersten pop) UND nicht überschritten.
+    expect(maxInflight).toBe(4);
     expect(PROP_GLB_PRELOAD_CONCURRENCY).toBeGreaterThan(1); // Fix nutzt echte Parallelität
     // Fortschritt: Start 0, Ende 1, dazwischen streng monotone Folge.
     expect(progress[0]).toBe(0);
     expect(progress[progress.length - 1]).toBe(1);
     for (let i = 1; i < progress.length; i++) expect(progress[i]).toBeGreaterThanOrEqual(progress[i - 1]);
+    // Batch-Reihenfolge: Batch 1 (erste 4) ist KOMPLETT vor Batch 2 (nächste 4)
+    // gefetcht — deterministische Abarbeitung, kein Überlappen der Batches.
+    const idx = (u: string) => calls.indexOf(u);
+    expect(Math.max(...urls.slice(0, 4).map(idx))).toBeLessThan(Math.min(...urls.slice(4, 8).map(idx)));
     // Diagnostik: alles geladen, nichts gescheitert.
     expect(result).toEqual({ loaded: urls.length, failed: 0 });
   });
