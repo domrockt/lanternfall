@@ -1,0 +1,17 @@
+# Lane m11-tests-toad-budget-fix — abgeschlossen (2026-11-29)
+
+**Ergebnis:** Kein eigener Fix nötig — der rote Toad-Budget-Test war bereits behoben. Lane
+m11-toad-triangle-budget (#18905–#18908, Commit f8ab12aa, 2026-11-29 09:15Z) hat auf main gefixt:
+`assets/recipes/enemies/toad-prop.json` triangleBudget 156→180 (15 Parts × box 12 = 180),
+Parts/Optik unangetastet, art-director-Re-Abnahme PASS 14/14.
+
+**Verifikation (diese Lane, Karte #20411, Commits 1b235173 + 25f57cc1):**
+- `tests/bog-rat-toad-proc.test.ts`: 3× 21/21 passed, kein Flake.
+- Gesamtsuite: 355 Files / 3782 Tests passed.
+- Probe `scripts/m11-toad-budget-probe.mjs`: toad 180/180 OK (Differenz 0); Schwester-Rezepte
+  bog-rat 168, spider 180, centipede 300 — Budget-Hebel im Familienband richtig gewählt.
+- Reviewer: PASS. Befund in docs/lanes/m11-tests-toad-budget-fix.md.
+
+**Hinweis für Merge:** Die „Offene Punkte"-Verweise in docs/lanes/m11-render3d-fx-cap-500.md und
+m11-render3d-hud-icons-bind.md (toad-Budget) sind damit erledigt. Keine Silhouetten-Re-Abnahme:
+Rezept in dieser Lane unverändert, Abnahme der Fix-Lane (7d24f0a8) bleibt gültig.

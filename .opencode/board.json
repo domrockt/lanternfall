@@ -32576,16 +32576,26 @@
       "id": 20411,
       "title": "m11-tests-toad-budget-fix: Verifikation toad-Budget-Test + Befund-Doku",
       "description": "tests/bog-rat-toad-proc.test.ts war auf main rot (Part-Summe 180 > Budget 156). Verifikation auf aktuellem main: Fix-Lane m11-toad-triangle-budget (#18905-#18908, Merge f8ab12aa) hat Budget 156->180 bereits behoben. AK: Test 3x gruen stabil, Gesamt-Suite gruen, Befund (Ursache + Hebel + Zahl) in docs/lanes/m11-tests-toad-budget-fix.md, keine Code-Aenderung ohne belegte Notwendigkeit.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T13:09:27Z",
           "by": "build",
           "text": "todo → doing: Verifikation gestartet: Fix-Lane m11-toad-triangle-budget (#18905-#18908, Merge f8ab12aa) hat den Test bereits auf main gruen. Eigene Verifikation + Befund-Doku, keine Doppel-Fixes."
+        },
+        {
+          "at": "2026-11-29T13:09:53Z",
+          "by": "build",
+          "text": "doing → review: Commit 1b235173: Test 3x 21/21 gruen, Suite 3782 gruen, Probe toad 180/180 OK, Hebel-Bewertung im Lane-Dok. Kein eigener Fix noetig — f8ab12aa (m11-toad-triangle-budget) ist auf main und gruen."
+        },
+        {
+          "at": "2026-11-29T13:10:57Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (ses_dd892b516ffeTfGqzYIJBJdRYJ): Scope ok, alle Zahlen gegengeprueft, f8ab12aa nachweislich auf main. Commits 1b235173 + 25f57cc1. Befund: Test war durch Lane m11-toad-triangle-budget bereits gefixt — Lane liefert nur Verifikation + Doku."
         }
       ],
       "created": "2026-11-29T13:09:16Z",
-      "updated": "2026-11-29T13:09:27Z"
+      "updated": "2026-11-29T13:10:57Z"
     }
   ]
 }
