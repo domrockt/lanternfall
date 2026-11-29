@@ -133,14 +133,14 @@ export function waterRippleAt(wx: number, wz: number, t: number): number {
 // ---------- Mondpfad / Licht-Streak (Lane m11-render3d-water-mondpfad) --------
 
 /**
- * Laterale Halbbreite des Pfads an der Kamera (m) — die Breite wächst nur noch
- * minimal mit der Entfernung (MOON_PATH_WIDTH_PER_M), damit der Pfad in der
- * Perspektive vorne breit und hinten schmal liest (art-director FAIL Runde 1:
- * 0.06/m machte den fern Ende breiter als das nahe → runder Fleck).
+ * Laterale Halbbreite des Pfads an der Kamera (m) — die Breite NIMMT mit der
+ * Entfernung ab (MOON_PATH_WIDTH_TAPER_M < 0): der Pfad konvergiert zum
+ * Fluchtpunkt (art-director FAIL Runde 2: divergierender Keil las sich als
+ * Lichtkegel aus dem Himmel, nicht als Spiegelung). Mindestbreite 0.4 m.
  */
 export const MOON_PATH_WIDTH_NEAR_M = 1.6;
-/** Breitenzuwachs pro Meter Entfernung (m/m) — minimal, Perspektive trägt. */
-export const MOON_PATH_WIDTH_PER_M = 0.012;
+/** Breiten-Taper pro Meter Entfernung (m/m, negativ = konvergierend). */
+export const MOON_PATH_WIDTH_TAPER_M = -0.028;
 /** Entfernungs-Dämpfung: exp(−dist/MOON_PATH_FADE_M) — sanft, kein Cliff. */
 export const MOON_PATH_FADE_M = 90;
 /** Anlauf des Pfads: ab MOON_PATH_RISE_M m vor der Kamera auf volle Stärke. */
@@ -200,7 +200,7 @@ export function moonPathWeightAt(
   const pAlong = dx * azx + dz * azz;
   const pLat = Math.abs(dx * azz - dz * azx);
   const tC = (camY / Math.max(ly, 0.05)) * azLen;
-  const width = MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_PER_M * pDist;
+  const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
   const latK = Math.exp(-(pLat * pLat) / (width * width));
   const latQ = latK > 0.66 ? 1 : latK > 0.33 ? 0.55 : 0; // 3 harte Toon-Stufen
   const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
@@ -555,7 +555,7 @@ void main() {
   float pAlong = dot(toFrag, azn);
   float pLat = abs(toFrag.x * azn.y - toFrag.y * azn.x);
   float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
-  float width = ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_PER_M.toFixed(4)} * pDist;
+  float width = max(0.4, ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_TAPER_M.toFixed(4)} * pDist);
   float latK = exp(-(pLat * pLat) / (width * width));
   float latQ = latK > 0.66 ? 1.0 : (latK > 0.33 ? 0.55 : 0.0); // 3 harte Toon-Stufen
   float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);

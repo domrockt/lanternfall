@@ -30234,10 +30234,15 @@
           "at": "2026-11-29T00:10:00Z",
           "by": "m11-render3d-water-mondpfad",
           "text": "art-director R1 FAIL(3/5) → Korrektur A: elongierter Verlauf + Toon-Stufen + Wellenbaender; Shots+Doku committet, R2 laeuft"
+        },
+        {
+          "at": "2026-11-29T00:20:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "art-director R2 FAIL 3.5 (1 Blocker: Keil divergiert) → Korrektur B: Konvergenz-Taper (Breite 1.6m - 0.028/m, min 0.4m); 14/14 Tests gruen, Shots erneuert, R3 angefragt"
         }
       ],
       "created": "2026-11-29T00:00:00Z",
-      "updated": "2026-11-29T00:10:00Z",
+      "updated": "2026-11-29T00:20:00Z",
       "title": "m11-render3d-water-mondpfad K4: Vorher/Nachher-Shots + art-director >= 4/5",
       "description": "Probe --tag=after (gleicher Seed/Winkel wie before) + Nacht-und-Dawn-Shots nach shots/abnahme/m11-water-mondpfad-*.png (explizit git add). art-director (streng) prueft nach-Shots: Mondpfad lesbar in Licht-Richtung, kein Wash ueber den See, Ufer/Schaum unversehrt. Urteil in Lane-Doku. AK: 2+ Shots in git, art-director >= 4/5 oder FAIL behoben, Commit.",
       "id": 19062
