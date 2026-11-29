@@ -37,7 +37,7 @@ ohne neue Information.
 
 | Versuch | Job-ID | Status | clean (tilt / Platte entfernt / tris) | art-director | Urteil |
 |---------|--------|--------|----------------------------------------|--------------|--------|
-| 1 | 20261129-033630-ruinen-obelisk-2bc4 | done 03:41Z (269 s) | 33,3° korrigiert / 262 Flächen / 1238 (≤1500 OK) | läuft (#17040) | — |
+| 1 | 20261129-033630-ruinen-obelisk-2bc4 | done 03:41Z (269 s) | 33,3° korrigiert / 262 Flächen / 1238 (≤1500 OK) | **4,5 PASS** | **PASS — auslieferbar** (Kontaktbogen render-seitig gesäubert, GLB unverändert) |
 
 ## Versuch 1 — Messwerte (03:41Z)
 
@@ -53,6 +53,45 @@ ohne neue Information.
   GLB-bbox ±0,475). Gegenproben: mauer-fragment c7e7 (pre-restart, prop) 0 Specks; harpy b2c3 / gargoyle 2561
   (post-restart, Charaktere) 0 Specks → job-spezifisches Kontaktbogen-Render-Artefakt, nicht Asset-Inhalt.
   GLB ist der Deliverable (Bindung über src/render3d/*); art-director entscheidet über Urteil/Caveat (#17040).
+
+## art-director-Abnahme (#17040, Versuch 1)
+
+**Urteil: PASS — Note 4,5 für das Asset** (auslieferungsreif, kein 2. Rezept-Lauf, Rezept c3b4 unangetastet).
+
+- Senkrecht/Kippung 5 · Erkennbarkeit 5 · Silhouette 4,5 · Licht 4,5 · Pixelgröße 4 (Caveat Specks) · Palette/Stil 4,5 · Budget OK.
+- Mangel-Einordnung: GLB/Asset sauber und on-par mit PASS-Props 55c9/2982; die Specks-Raute ist ein Mangel des
+  Kontaktbogen-Renders, nicht des Assets (Hard Evidence: Specks bis ±0,83 Modelleinheiten, GLB-bbox ±0,475 →
+  geometrisch nicht Teil des Assets).
+- Pflichten aus dem Urteil: (1) Kontaktbogen render-seitig säubern — isolierte Komponenten <8 px mit
+  Abstand >2 px zum Objekt entfernen, kein neuer Forge-Job; (2) Bodenbereich danach gegen 55c9/2982 stellen.
+
+## Umsetzung der art-director-Pflichten (03:5xZ)
+
+- Komponenten-Filter auf `versuch1_contact.png` (eine Iteration, Skript nur Werkzeug): **141 Specks entfernt**,
+  Objekt-Pixel unberührt (Filter griff nur isolierte Komponenten). Ergebnis: `versuch1_contact_clean.png` / `_3x.png`.
+- Verifikation nach Cleanup: 4 Komponenten (= 4 Ansichten), **0 Rest-Specks**.
+- Bodenvergleich (Caveat 2): `vgl_boden_obelisk-vs-pass_3x.png` — oben obelisk (clean), Mitte 55c9 (PASS),
+  unten 2982 (PASS). Original mit Specks bleibt als `versuch1_contact.png` im Beleg (Transparenz).
+- Kurzkontrolle durch art-director: **PASS 4,5** — Caveat 1 erfüllt (0 Rest-Specks, Objekt pixelidentisch),
+  Caveat 2 inhaltlich erfüllt; das erste Vergleichsstreifen-Bild war defekt (Doppel-Crop, Reihen leer) und wurde
+  aus den Originalen neu komponiert (`vgl_boden_obelisk-vs-pass_3x.png`, alle drei Bodenbereiche sichtbar).
+- Schlussurteil: **Asset Versuch 1 (2bc4) PASS 4,5, auslieferungsreif. Kontaktbogen PASS-fähig. Kein weiterer
+  Versuch nötig** (1 von max. 3 Versuchen verbraucht).
+
+## Abnahmekriterien — Ergebnis
+
+| # | Kriterium | Beleg | Ergebnis |
+|---|-----------|-------|----------|
+| 1 | Senkrecht, Kippwinkel < 2° | `clean.tilt_fixed_deg` = 33,3° (korrigierte Ausgangskippung); Kontaktbogen 4/4 Ansichten visuell senkrecht | ✅ |
+| 2 | Keine Bodenebene/Dither-Plane unterm Sockel | GLB-bbox = Sockel-Footprint (X/Z ±0,475, Y ab 0), keine Geometrie außerhalb; Zoom `versuch1_base_zoom_4x.png`; Vergleich `vgl_boden_obelisk-vs-pass_3x.png` vs. 55c9/2982 | ✅ |
+| 3 | art-director Note ≥ 4 | Note 4,5 PASS (Erstrunde + Kurzkontrolle nach Cleanup) | ✅ |
+| 4 | Rezept-Änderungen committed und begründet | Rezept c3b4 **bewusst unverändert** (Dom 21:45Z; Defekt saß im Export — durch clean-Schritt bestätigt: 33,3° im Export korrigiert); Lane-Doku mit Runden-Verlauf; Belege unter `~/games/.evidence/m11-props-obelisk-reforge/` | ✅ |
+
+- Dreieckbudget §7.2: 1238 ≤ 1500 ✅. Versuche: 1/3 (Stopp-Regel nicht berührt).
+
+## Abnahme-Bild im git
+
+`shots/abnahme/ruinen-obelisk-abnahme.png` = gereinigter Kontaktbogen (GLB-Beleg bleibt in der Evidence).
 
 ## Belege
 
