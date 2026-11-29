@@ -1,5 +1,9 @@
 {
  "name": "ghoul",
- "description": "A chibi-like gaunt marsh ghoul with a large head, short sturdy body and chunky feet, sickly grey hide stretched over a strongly hunched body with one shoulder visibly much higher from a permanent deep stoop, long thin arms reaching low with hands open and long curved claw fingers as part of the hands, wide mouth with blunt teeth, deep-set dark eyes, darker grey mottled hide patches on the back and shoulders, clean flat skin colors with three distinct shading tones, no speckles, no noise pixels, thick solid muscle shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, face fully visible and evenly lit without shadows, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
- "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+ "description": "A chibi-like gaunt marsh ghoul with a large head, short sturdy body and chunky feet, sickly grey hide stretched over a strongly hunched body with one shoulder visibly much higher from a permanent deep stoop, long thin arms reaching low with hands open and long curved claw fingers as part of the hands, wide mouth with blunt teeth, deep-set dark eyes, darker grey mottled hide patches on the back and shoulders, clean flat skin colors with three distinct shading tones, large smooth flat shaded areas, dither only as small transition bands at color edges, thick solid muscle shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, face fully visible and evenly lit without shadows, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
 }

@@ -1,5 +1,9 @@
 {
  "name": "cultist",
- "description": "A chibi-like hooded ritualist with a large head, short sturdy body and chunky boots, wearing a close-fitting rounded deep purple-navy cowl hugging the skull, the fabric ends at the neck, nothing of the hood extends more than 20 percent of head width away from the skull, absolutely no cone, no pointed tip, no hat, a long heavy robe in deep purple with warm amber trim woven into the chest fabric as part of the dress, glowing amber sigil embroidered flat on the chest fabric, pale bluish-grey skin, calm stern face fully visible and evenly lit without shadows, clean flat fabric colors with three distinct shading tones, no speckles, no noise pixels, thick solid fabric folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, no staff, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
- "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+ "description": "A chibi-like hooded ritualist with a large head, short sturdy body and chunky boots, wearing a close-fitting rounded deep purple-navy cowl hugging the skull, the fabric ends at the neck, nothing of the hood extends more than 20 percent of head width away from the skull, absolutely no cone, no pointed tip, no hat, a long heavy robe in deep purple with warm amber trim woven into the chest fabric as part of the dress, glowing amber sigil embroidered flat on the chest fabric, pale bluish-grey skin, calm stern face fully visible and evenly lit without shadows, clean flat fabric colors with three distinct shading tones, large smooth flat shaded areas, dither only as small transition bands at color edges, thick solid fabric folds, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, no staff, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
 }

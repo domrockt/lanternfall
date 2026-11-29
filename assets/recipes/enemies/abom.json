@@ -1,5 +1,9 @@
 {
  "name": "abom",
- "description": "A chibi-like hulking flesh abomination, twice as large as a normal imp with a large head, broad sturdy body and chunky feet, raw pinkish-red stitched flesh with thick dark suture seams running across the chest and shoulders, patchwork skin of flesh red and pale pink stitched together, one bigger and one smaller mismatched eye, a wide stitched mouth, broad flat hands, clean flat flesh colors with three distinct shading tones, no speckles, no noise pixels, thick solid muscle shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
- "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35
+ "description": "A chibi-like hulking flesh abomination, twice as large as a normal imp with a large head, broad sturdy body and chunky feet, raw pinkish-red stitched flesh with thick dark suture seams running across the chest and shoulders, patchwork skin of flesh red and pale pink stitched together, one bigger and one smaller mismatched eye, a wide stitched mouth, broad flat hands, clean flat flesh colors with three distinct shading tones, large smooth flat shaded areas, dither only as small transition bands at color edges, thick solid muscle shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
 }

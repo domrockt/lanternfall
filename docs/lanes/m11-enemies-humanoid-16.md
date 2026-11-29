@@ -44,7 +44,7 @@ Kriterien: Leitfaden §6.4 (Note 1–5, PASS ab 4) gegen v1-Referenz (`~/games/.
 
 | Typ | Note | Urteil | Befund/Beleg |
 |---|---|---|---|
-| — | — | — | — |
+| bogzombie | 3/5 | **FAIL** → 1 Re-Render (2. Pass) | Silhouette/Licht ok, ABER: 1-px-Speckles im Stoff, Familienfarbe olivbraun fehlt (Grau-Blau-Histogramm), Gesichter in Seitenansicht verschmiert. Rezept-Korrektur: olivbraune Haut, Augen in Profil lesbar, Speckles-Klausel positiv ersetzt („large smooth flat shaded areas, dither only as transition bands"). Belege: `~/games/.evidence/m11-enemies-humanoid-16/bogzombie/` |
 
 ## K4 — Bilanz (Karte #15940)
 
