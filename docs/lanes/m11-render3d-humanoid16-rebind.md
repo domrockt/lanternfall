@@ -52,3 +52,56 @@ Zwischenableitung, 512²→384²) reproduziert das aktuelle `atlas.png` mit RGB-
 Spalten (`[0,2,4,6]`), identisch zu `sheet.json` dirsSource/framesSource.
 Hinweis: Pillow 13 kennt keinen Mitchell-Resampler; der Smooth-Downscale nutzt LANCZOS
 (gegenprobe gegen das bestehende Bake liegt im RMSE-Rauschen, s. o.).
+
+## K2 Bake (Commit 6c13556b)
+
+Bake-Skript `~/tmp/m11-humanoid16-rebind/bake.py` (Werkzeug, kein Deliverable): je Typ aus
+`<t>_albedo.png` des repost-done-Dirs die 12 Atlas-Zellen abgeleitet (Quellzeilen [0,2,4] →
+Reihen S/W/N; Reihe 3 = gespiegelte W-Zeile — am Alt-Bake verifiziert: row3 == mirror(row1),
+RMSE 0,2/255), 128px-Zwischenableitung, 512²→384². sheet.json: `herleitung` um REBIND-Hinweis
+ergänzt, neues Feld `quelle` {doneDir, albedo, sha256_16, mtime, repost}.
+Ergebnis: 15/15 atlas.png + sheet.json neu (MTime 12:44Z > 09:44Z), voidcaller unberührt.
+Beleg: `~/games/.evidence/m11-render3d-humanoid16-rebind/k2-bake.json` (Hash/MTime je Datei).
+`npm run build` rc=0, `npm test` 3741/3741 grün.
+
+Beobachtung (inhaltlich, nicht bewertungsrelevant fürs Rebind): die adaptive Palette reduziert
+Akzente ggü. dem Alt-Bake (knight: blauer Kaltradius + blaßgesicht → grau; imp: gesättigtes
+Orange → weicher; gargoyle: blaugrau → beige-grau). Das ist genau der von der Urteils-Lane
+abgenommene repost-Stand (knight 4, imp 5, gargoyle 4) — der Rebind trägt nur den Stand über.
+
+## K3 Probe + Sichtbeleg
+
+`scripts/m11-humanoid16-rebind-probe.mjs` (Playwright-Chromium, `--use-angle=gles-egl`):
+- **Renderer-String:** `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein
+  SwiftShader/llvmpipe (Beleg `~/games/.evidence/m11-render3d-humanoid16-rebind/probe.json`).
+- **15/15 Typen gebunden**, je Typ 16/16 Zellen nicht-leer (Kriterium ≥ 1 Zelle mit ≥ 2/24
+  Alpha-Samples > 0,5), kombiniertes Atlas 2304², 6 Blöcke à 384², 0 JS-Fehler, **rc=0**.
+- Sichtbelege: `shots/abnahme/m11-humanoid16-rebind-kontakt-alt-neu.png` (Vergleichsbogen
+  knight/imp/gargoyle alt/neu, 2× nearest) + `shots/abnahme/m11-humanoid16-rebind-szene-{knight,imp,gargoyle}.png`
+  (alle Instanzen auf den Klassen-Block gezwungen — humanoides Billboard in der Szene sichtbar).
+- Raw-Belege (Atlas-CPU-Dump 2304², Szene-Shots): `~/games/.evidence/m11-render3d-humanoid16-rebind/`.
+
+art-director-Kurzurteil Stichprobe (3 PASS-Typen, Session ses_dd8a4b79): **PASS — knight 4,
+imp 4, gargoyle 4** (alle ≥ 4). Befund: alle 16 Zellen je Typ gefüllt, keine leeren/verschobenen
+Zellen, Richtungskonvention intakt (Reihe 0 = Front, Reihe 2 = Rückansicht, Reihe 1/3 = Seite/
+gespiegelt, zellkonsistent mit ALT); In-Game knight/imp/gargoyle als Billboards lesbar, keine
+Kachel-Fehler. Nachbesserungswunsch (Folgekarte, kein Blocker): knight Kontrast/Schild-Zelle
+könnte +1 Stufe bekommen. „Rebind-Abnahme damit bestanden."
+
+## Bilanz
+
+- 15/15 humanoiden Atlas-Dateien aus den repost-done-Dirs neu abgeleitet und gebunden
+  (Abnahme: sheet.json `quelle.doneDir` je Typ, MTime > 2026-11-29T09:44Z, Probe rc=0).
+- Probe rc=0, 0 JS-Fehler, Renderer Mesa Intel iGPU (RPL-S), build + 3741 Tests grün.
+- voidcaller ausdrücklich NICHT angefasst (fremd-claimed: m11-render3d-voidcaller-atlas-fix).
+
+### Offene Punkte
+
+1. **Rebind-Nachlauf nach Schmiede-Fixes:** 7 Typen bleiben urteilsmäßig FAIL
+   ((a)×6: cultist, wraith, banshee, witchling, lich; (c)×2: ghoul, voidcaller — Schmiede-
+   Requests 11:13Z laufen parallel). Sobald deren repost-done-Dirs neu entstehen, müssen die
+   Atlas-Dateien mit DEMSELBEN Bake-Skript nachgezogen werden (kleiner Nachlauf, ~10 min).
+2. Der erste Scan-Anlauf der Urteils-Lane (`status=="repost"`) trifft hier nicht zu: das
+   Job-`status`-Feld bleibt `"done"`, das `repost`-Unterobjekt ist das Kriterium.
+
+
