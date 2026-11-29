@@ -1,0 +1,50 @@
+{
+  "id": "bomber",
+  "label": "Pilzbomber — Prop-Rezept OHNE Rig (Sonderform 1/2 der 13 Nicht-Humanoide, Lane m11-proc-anim-sonderformen)",
+  "source": "src/data/enemies.ts#bomber (exploder, tier 2, flame)",
+  "class": "walker-stubby",
+  "rig": "none — Explosions-Laeufer als Prop-Parts ohne Humanoid-Rig: Rumpf (Pilzstiel + Hut), kurze Stummelbeine, Zueender-Kern; Gangart + Zueender-Puls prozedural (Animationsspec unten). Weg nach Wolf-Pilot (docs/lanes/m11-wolf-proc-pilot.md, art-director-Freigabe PASS 4/5).",
+  "triangleBudget": 156,
+  "heightM": 0.72,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "shadowM": { "rx": 0.3, "rz": 0.34, "cx": 0, "cz": 0.02 },
+  "parts": [
+    { "shape": "cylinder", "sizeM": [0.16, 0.3, 0.16], "offsetM": [0, 0.12, 0], "colorRole": "emberBrown (Pilzstiel = Rumpf)", "group": "torso" },
+    { "shape": "cone", "sizeM": [0.5, 0.2, 0.5], "offsetM": [0, 0.4, 0], "colorRole": "flame (Pilzhut, Explosionsladung)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.44, 0.06, 0.44], "offsetM": [0, 0.4, 0], "colorRole": "emberOrange (Hut-Unterseite/Rand, 1 Stufe dunkler)", "group": "torso" },
+    { "shape": "cone", "sizeM": [0.12, 0.1, 0.12], "offsetM": [0, 0.6, 0], "colorRole": "flameBright (Sporen-Pustel auf dem Hut)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.1, 0.12, 0.05], "offsetM": [0, 0.2, 0.075], "colorRole": "night (Spalt im Stiel, Ausschnitt)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.07, 0.07, 0.05], "offsetM": [0, 0.22, 0.1], "colorRole": "glow (Zueender-Kern, emissive — tritt aus dem Spalt)", "group": "fuseCore" },
+    { "shape": "box", "sizeM": [0.08, 0.14, 0.08], "offsetM": [-0.13, 0.07, 0.09], "colorRole": "emberShadow (Stummelbein vor links)", "group": "legFrontLeft" },
+    { "shape": "box", "sizeM": [0.08, 0.14, 0.08], "offsetM": [0.13, 0.07, 0.09], "colorRole": "emberShadow (Stummelbein vor rechts)", "group": "legFrontRight" },
+    { "shape": "box", "sizeM": [0.08, 0.14, 0.08], "offsetM": [-0.13, 0.07, -0.09], "colorRole": "emberShadow (Stummelbein hinten links)", "group": "legHindLeft" },
+    { "shape": "box", "sizeM": [0.08, 0.14, 0.08], "offsetM": [0.13, 0.07, -0.09], "colorRole": "emberShadow (Stummelbein hinten rechts)", "group": "legHindRight" },
+    { "shape": "box", "sizeM": [0.04, 0.04, 0.03], "offsetM": [-0.09, 0.32, 0.08], "colorRole": "glow (Auge links, emissive — unter dem Hutrand)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.04, 0.04, 0.03], "offsetM": [0.09, 0.32, 0.08], "colorRole": "glow (Auge rechts, emissive)", "group": "torso" }
+  ],
+  "animation": {
+    "kind": "procWalkStubby",
+    "note": "Hastiger 4-Frame-Schritt der Stummelbeine (Diagonal-Gang wie Wolf-Pilot, aber schnell: fps 10, grosse Winkel — trippelnd) + Zueender-Puls: der Part mit group=fuseCore wird pro Frame um pulsePivotM mit pulseM[f] gleichmaessig skaliert (Atem/Tick vor der Explosion). Beine rotieren um ihre Hueft-Pivots (x-Achse), Koerper bobbt auf den Stance-Frames. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "fps": 10,
+    "legPivotsM": {
+      "legFrontLeft": [-0.13, 0.14, 0.09],
+      "legFrontRight": [0.13, 0.14, 0.09],
+      "legHindLeft": [-0.13, 0.14, -0.09],
+      "legHindRight": [0.13, 0.14, -0.09]
+    },
+    "legGroups": { "legFrontLeft": "legFrontLeft", "legFrontRight": "legFrontRight", "legHindLeft": "legHindLeft", "legHindRight": "legHindRight" },
+    "legPhase": [
+      { "legFrontLeft": 26, "legFrontRight": -26, "legHindLeft": -26, "legHindRight": 26 },
+      { "legFrontLeft": 8, "legFrontRight": -8, "legHindLeft": -8, "legHindRight": 8 },
+      { "legFrontLeft": -26, "legFrontRight": 26, "legHindLeft": 26, "legHindRight": -26 },
+      { "legFrontLeft": -8, "legFrontRight": 8, "legHindLeft": 8, "legHindRight": -8 }
+    ],
+    "bodyBobM": [0.015, 0.0, 0.015, 0.0],
+    "pulseGroup": "fuseCore",
+    "pulsePivotM": [0, 0.255, 0.1],
+    "pulseM": [1.0, 1.18, 1.0, 0.84]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz): 1 Zylinder (6 Seg) = 24, 2 Kegel (6 Seg) x 12 = 24, 9 Boxen x 12 = 108 → 156 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (flame = C.flame des Typs); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. Pilot-Rollout übernommen: Kontaktschatten opak (ink) + weicher Aussenring (nightDeep), Ellipse kleiner/mittig (shadowM), Beine emberShadow ≥ 2 Stufen über Boden night — vor Lauf-Messung prüfen, sonst im Probe-Skript anheben. Frames 1/3 differenzieren (±8° Passing-Pose), Zueender-Puls asynchron zum Schritt (Peak in Frame 1, Absenkung in Frame 3)."
+}
