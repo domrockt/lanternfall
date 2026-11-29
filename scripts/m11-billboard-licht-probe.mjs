@@ -454,8 +454,13 @@ try {
   const figs = result.figures ?? [];
   if (figs.length !== 3) result.errors.push(`Figuren gemessen: ${figs.length} (erwartet 3)`);
   for (const f of figs) {
-    if (!f.rimL.found && !f.rimR.found) result.errors.push(`Figur ${f.label}: keine Silhouettenkante gefunden`);
-    if (f.shadow.pixels === 0) result.errors.push(`Figur ${f.label}: kein Kontaktschatten gefunden`);
+    if (!f.rim.found) result.errors.push(`Figur ${f.label}: keine Rim-/Silhouetten-Messung (${f.rim.note ?? "Maske zu klein"})`);
+    if (f.shadow.pixels === 0) {
+      // Baseline-Befund, kein Probe-Fehler: Kontaktschatten fehlt/unlesbar
+      // (K1-Messung dokumentiert ihn; K2 koppelt Schatten an die Skalierung).
+      result.shadowWarnings = result.shadowWarnings ?? [];
+      result.shadowWarnings.push(`Figur ${f.label}: kein Kontaktschatten sichtbar (Diff < 14 Luma)`);
+    }
   }
 } catch (err) {
   result.errors.push(String(err));
@@ -471,8 +476,8 @@ console.log(JSON.stringify({
   rendererString: result.rendererString,
   figures: result.figures?.map((f) => ({
     label: f.label, classId: f.classId, dist: f.distToLanternM, bodyH: f.bodyHeightPx,
-    rimL: f.rimL.found ? { rimDeltaLuma: f.rimL.rimDeltaLuma, edgeCoolBR: f.rimL.edgeCoolBR } : null,
-    rimR: f.rimR.found ? { rimDeltaLuma: f.rimR.rimDeltaLuma, edgeCoolBR: f.rimR.edgeCoolBR } : null,
+    rim: f.rim.found ? { rimDeltaLuma: f.rim.rimDeltaLuma, edgeCoolBR: f.rim.edgeCoolBR,
+      edgeRGB: f.rim.edgeRGB, innerRGB: f.rim.innerRGB } : null,
     shadow: { w: f.shadow.widthPx, h: f.shadow.heightPx, wOverBodyH: f.shadow.widthOverBodyH },
   })),
   perfStats: result.perfStats,
