@@ -106,7 +106,17 @@ weg — Full-Suite komplett grün).
 
 ## K3 art-director
 
-(tbd — Subagent läuft)
+**PASS 4/5** (Subagent-Abnahme 2026-11-29, Beleg-Shots: `~/games/.evidence/m11-render3d-lantern-detail/
+playerlight-after-rep-{nah,game,fern}.png`, ASCII-Pixel-Map-Diff gegen before im Report):
+
+| Kriterium | Ergebnis |
+|---|---|
+| 1. Konzentrik-/Reticle-Eindruck gebrochen | erfüllt — Körper nicht mehr spiegelsymmetrisch (2-px-Brown-Tab + verdickte untere Kante, 21 geänderte Pixel im Body-Bereich); **Vorbehalt:** Detail sitzt im Render unten statt oben-links → Spiegelungsverdacht, siehe Offene Punkte |
+| 2. Mittleres Glow-Band minimal wärmer | erfüllt — Ring-Mittelwerte G −2,3/−3,3/−3,2/−2,2 (r16–46), R/B konstant, Bänderstruktur erhalten, kein Burst/Gradient |
+| 3. „Muss neu: nichts" | erfüllt — heißer Kern, Cage-Rahmen, geditherte Boden-Reaktion, Bänder-Stufung alle bewahrt |
+| 4. Lesbarkeit als Laterne | erfüllt — Rahmen + Kern + Tab lesen sich als Laterne mit Henkel-/Riegel-Detail, keine Fehlerpixel |
+
+„muss neu: nichts" · „nachbessern: keins für diese Karte".
 
 ## K4 Härtung (a) — applyLanternReaction vom Retry-Fenster entkoppelt
 
@@ -136,5 +146,13 @@ Aufrufstellen (bindAccents + patchMaterialsTick) ab.
 
 ## Offene Punkte
 
+- **Spiegelungsverdacht Lantern-Billboard (art-director-Beobachtung, Folge-Karte):** das
+  Sprite-Detail (Bügel texture-oben-links) erscheint im Render unten-mittig-links —
+  Verdacht: THREE.Sprite rendert die Textur vertikal gespiegelt (UV-Flip). Für die
+  Symmetrie-Brechung folgenlos (PASS 4/5), aber künftige Sprite-Detail-Arbeit sollte die
+  Render-Orientierung prüfen (Hebel wäre in materials/billboards, nicht lights.ts).
 - Absolute after5-Anker (v. a. warmFleckNah ≥ 21,77) gelten auf der aktuellen Basis nicht
   mehr — für Folge-Lanes: Anker immer auf dem Stand des eigenen Rebase-Commits registrieren.
+- Härtung (b): saubere Fix-Stelle `applyLanternReaction` in `materials.ts` (fremd) —
+  Bedarf in `/home/ai/games/.dispatch/requests.md`; der Call-Site-Schutz in lights.ts
+  deckt beide Aufrufstellen ab.
