@@ -163,21 +163,6 @@ try {
     return a ? { baked: a.baked, real: a.real, fallback: a.fallback, blocks: a.blocks } : null;
   });
   result.billboardCount = await page.evaluate(() => window.__lf3dBillboards?.mesh?.count ?? -1);
-  result.bossHook = await page.evaluate(async () => {
-    const b = window.__lf3d?.bosses;
-    if (!b) return "nicht verkabelt";
-    const ready = typeof b.ready === "function" ? await b.ready() : String(b);
-    if (typeof b.spawn === "function") {
-      const spawned = [0, 1, 3].map((i) => b.spawn(i));
-      let ok = false;
-      for (let t = 0; t < 50 && !ok; t++) {
-        await new Promise((res) => requestAnimationFrame(() => res(null)));
-        ok = typeof b.alive === "function" && b.alive() >= 3;
-      }
-      return { ready, spawned, alive: b.alive?.() ?? -1, visible: b.visible?.() ?? -1, spawnConfirmed: ok };
-    }
-    return ready;
-  });
 
   async function settle(frames = 90) {
     await page.evaluate((f) => new Promise((res) => {
@@ -204,7 +189,24 @@ try {
   }, [VW, VH]);
   await shoot("gameentry", "m11-scene-folgeabnahme-gameentry.png");
 
-  // (i) uebersicht — Welt-Kamera, Szene + Requisiten + Bosse.
+  // (i) uebersicht — Welt-Kamera, Szene + Requisiten + Bosse. Boss-Inszenierung
+  //     (3 Debug-Spawns, wie Vorabnahme R2) HIER — nach nah, damit der Nah-Shot
+  //     Spieler + Requisiten frei liest (art-director Runde 1, Muss 5).
+  await page.evaluate(async () => {
+    const b = window.__lf3d?.bosses;
+    if (b && typeof b.spawn === "function") [0, 1, 3].map((i) => b.spawn(i));
+  });
+  result.bossHook = await page.evaluate(async () => {
+    const b = window.__lf3d?.bosses;
+    if (!b) return "nicht verkabelt";
+    const ready = typeof b.ready === "function" ? await b.ready() : String(b);
+    let ok = false;
+    for (let t = 0; t < 50 && !ok; t++) {
+      await new Promise((res) => requestAnimationFrame(() => res(null)));
+      ok = typeof b.alive === "function" && b.alive() >= 3;
+    }
+    return { ready, alive: b.alive?.() ?? -1, visible: b.visible?.() ?? -1, spawnConfirmed: ok };
+  });
   await page.evaluate(() => { window.__lf3d.sight.setCamera("overview"); });
   await shoot("uebersicht", "m11-scene-folgeabnahme-uebersicht.png");
 
