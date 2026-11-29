@@ -80,6 +80,24 @@ export function detailDisplaySize(recipeId: string, sizeM: [number, number], sca
   return [sizeM[0] * scale * f, sizeM[1] * scale * f];
 }
 
+/**
+ * Wind-Phase aus der Welt-Position (Lane m11-render3d-ambient-life K2): reine
+ * Funktion aus (x, z) — gleiche Stelle ⇒ gleiche Phase, deterministisch pro
+ * Sim-Zeit (der Shader mischt sie mit uTime). Kein Zufall, keine Sprünge.
+ */
+export function detailSwayPhase(x: number, z: number): number {
+  return (x * 12.9898 + z * 78.233) % 6.283;
+}
+
+/**
+ * Sway-Amplitude je Sprite (K2): Schilf (Sprite 3) schwingt spürbar, Grasbüschel
+ * und Pilze nur dezent — alles klein gegen die Halmhöhe (kein Positionssprung,
+ * Anker am Boden bleibt fix: Offset ∝ uv.y). Schilf = Sprite 3.
+ */
+export function swayAmplitude(sprite: number): number {
+  return sprite === 3 ? 0.055 : 0.02;
+}
+
 /** Instanzdaten: x, Bodenhöhe, z, Breite, Höhe, Sprite, rotRad, Wind-Phase (Stride 8). */
 function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array {
   const rows = list.filter((d) => d.upright === upright);
@@ -101,7 +119,7 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     data[p++] = hM;
     data[p++] = d.sprite;
     data[p++] = (d.rotDeg * Math.PI) / 180;
-    data[p++] = (d.x * 12.9898 + d.y * 78.233) % 6.283;
+    data[p++] = detailSwayPhase(d.x, d.y);
   }
   return data;
 }
@@ -134,8 +152,15 @@ void main() {
     vec3 b = vec3(-sn, 0.0, c);
     p = base + (t * cx + b * (uv.y - 0.5)) * w;
   } else {
-    float sway = sin(uTime * 1.7 + iMeta.w) * 0.05 * uv.y; // Wind oben (K3)
-    p = base + uCamRight * (cx * w + sway) + vec3(0.0, uv.y * h, 0.0);
+    // Wind (ambient-life K2): weicher Sway mit Phase aus dem Welt-Hash
+    // (iMeta.w = detailSwayPhase) + Sim-Zeit — rein berechenbar, gleicher
+    // Tick ⇒ gleiches Bild. Zwei überlagerte Sinus für organisches Schwingen,
+    // kleine Amplitude, Anker am Boden fix (Offset ∝ uv.y, keine Sprünge).
+    // Weltfeste Windrichtung (alle Halme lehnen gleich, kamerunabhängig).
+    float isReed = step(2.5, iMeta.y) * step(iMeta.y, 3.5); // Sprite 3 = Schilf
+    float swayAmp = 0.02 + 0.035 * isReed;
+    float sway = (sin(uTime * 1.7 + iMeta.w) + 0.4 * sin(uTime * 2.9 + iMeta.w * 1.7 + 1.3)) * swayAmp * uv.y;
+    p = base + uCamRight * (cx * w) + vec3(0.94, 0.0, 0.34) * sway + vec3(0.0, uv.y * h, 0.0);
   }
   vWorld = p;
   vUv = vec2((iMeta.y + cx + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);

@@ -147,34 +147,39 @@ function frameAt(t) {
   return glCanvas.toDataURL("image/png");
 }
 
-// Pixel-Diff gegen Referenzframe, je Bildband (Band 0 = oben/fern … 2 = unten/nah).
-function bandsVs(refDataUrl) {
-  const ref = new Image();
-  ref.src = refDataUrl;
-  return new Promise((res) => {
-    ref.decode().then(() => {
-      mctx.drawImage(glCanvas, 0, 0, ${VW}, ${VH});
-      const d = mctx.getImageData(0, 0, ${VW}, ${VH}).data;
-      const rc = document.createElement("canvas");
-      rc.width = ${VW}; rc.height = ${VH};
-      const rx = rc.getContext("2d");
-      rx.drawImage(ref, 0, 0);
-      const rd = rx.getImageData(0, 0, ${VW}, ${VH}).data;
-      const bandH = ${Math.ceil(VH / 3)};
-      const out = [0, 1, 2].map((b) => {
-        let sum = 0, n = 0, diffPx = 0;
-        const y0 = b * bandH, y1 = Math.min(${VH}, y0 + bandH);
-        for (let y = y0; y < y1; y++) {
-          for (let x = 0; x < ${VW}; x++) {
-            const i = (y * ${VW} + x) * 4;
-            const m = Math.abs(d[i] - rd[i]) + Math.abs(d[i + 1] - rd[i + 1]) + Math.abs(d[i + 2] - rd[i + 2]);
-            sum += m; n++;
-            if (m > 12) diffPx++;
-          }
+// Pixel-Diff zwischen zwei Frames (als PNG-Data-URLs — der WebGL-Buffer wird
+// nach dem Compositing geleert, daher NIE direkt vom Canvas lesen), je
+// Bildband (Band 0 = oben/fern … 2 = unten/nah).
+function bandsVs(refUrl, curUrl) {
+  const load = (src) => new Promise((res) => {
+    const img = new Image();
+    img.src = src;
+    img.decode().then(() => res(img));
+  });
+  return Promise.all([load(refUrl), load(curUrl)]).then(([ref, cur]) => {
+    const rc = document.createElement("canvas");
+    rc.width = ${VW}; rc.height = ${VH};
+    const rx = rc.getContext("2d");
+    rx.drawImage(ref, 0, 0);
+    const rd = rx.getImageData(0, 0, ${VW}, ${VH}).data;
+    const cc = document.createElement("canvas");
+    cc.width = ${VW}; cc.height = ${VH};
+    const cx2 = cc.getContext("2d");
+    cx2.drawImage(cur, 0, 0);
+    const d = cx2.getImageData(0, 0, ${VW}, ${VH}).data;
+    const bandH = ${Math.ceil(VH / 3)};
+    return [0, 1, 2].map((b) => {
+      let sum = 0, n = 0, diffPx = 0;
+      const y0 = b * bandH, y1 = Math.min(${VH}, y0 + bandH);
+      for (let y = y0; y < y1; y++) {
+        for (let x = 0; x < ${VW}; x++) {
+          const i = (y * ${VW} + x) * 4;
+          const m = Math.abs(d[i] - rd[i]) + Math.abs(d[i + 1] - rd[i + 1]) + Math.abs(d[i + 2] - rd[i + 2]);
+          sum += m; n++;
+          if (m > 12) diffPx++;
         }
-        return { band: b, diffMean: +(sum / n).toFixed(3), diffPixels: diffPx };
-      });
-      res(out);
+      }
+      return { band: b, diffMean: +(sum / n).toFixed(3), diffPixels: diffPx };
     });
   });
 }
@@ -195,16 +200,16 @@ window.__probeRun = async () => {
 
   shootNah();
   const nahRef = frameAt(7.25);
-  const nahBands = await bandsVs(nahRef);
+  const nahBands = await bandsVs(nahRef, nahRef); // Selbst-Vergleich = 0 (Soll)
   const nahDt = frameAt(7.65);
-  const nahBandsDt = await bandsVs(nahRef);
+  const nahBandsDt = await bandsVs(nahRef, nahDt);
   shots.nah = { ref: nahRef, dt: nahDt, bandsRef: nahBands, bandsDt: nahBandsDt, cam: mushPos ? { x: mushPos.x, z: mushPos.z } : { x: anchor.x, z: anchor.z }, target: "mushlight+reed" };
 
   shootUfer();
   const uferRef = frameAt(7.25);
-  const uferBands = await bandsVs(uferRef);
+  const uferBands = await bandsVs(uferRef, uferRef);
   const uferDt = frameAt(7.65);
-  const uferBandsDt = await bandsVs(uferRef);
+  const uferBandsDt = await bandsVs(uferRef, uferDt);
   shots.ufer = { ref: uferRef, dt: uferDt, bandsRef: uferBands, bandsDt: uferBandsDt, cam: { x: shore.x, z: shore.z }, target: "shore+reed" };
 
   // Determinismus: gleiche Zeit ⇒ bitgleich (je Kamera).
