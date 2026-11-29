@@ -53,4 +53,13 @@ Jobs selbst eingereicht per `assetforge.py submit` (Freigabe durch Claude in req
 
 ## K3 (#20613, doing): Bewertung je Objekt (art-director) + Status an Lina
 
-(Abhängig von done/ der Schmiede — wird unten ergänzt.)
+**Lane-Status: wartend auf Schmiede-Ergebnisse in `.assetforge/done/`** (Supervisor 13:5xZ: kein Polling,
+Bewertung startet erst bei erneutem Anstoß oder gemeldeten Ergebnissen; der `assetforge.py wait` läuft
+als Hintergrundbefehl).
+
+Status an art-producer (Lina) gemeldet: **escalations.md, EIN Eintrag 2026-11-29T13:55Z**
+(`~/lf-runs/ops/escalations.md` — Pfad laut Supervisor; Datei angelegt, da nicht vorhanden):
+Grafik-Todo 1.8/1.9 mit Rezept-/Job-Belegen gemeldet, 1.9 bleibt ❌ bis art-director-PASS + Import.
+Beleg: requests.md 13:45Z (2× „13:45Z" im File), Job-IDs ed78/b808/0f30/ddb0.
+
+(Abhängig von done/ der Schmiede — Bewertung wird unten ergänzt.)
