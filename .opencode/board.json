@@ -35424,12 +35424,17 @@
       "id": 21479,
       "title": "m11-tests-apk-gate-fix K1: sim-parity-guard Fixture-Basis kontext-unabhängig (os.tmpdir + SKIP-Marker)",
       "description": "build.log 12:01:18Z: ENOENT mkdtemp '/tmp/tmp/m11-sim-parity-guard-XXXXXX' — Fixture via homedir()/tmp schlägt fehl, wenn HOME nicht /home/ai ist. Fix: os.tmpdir(), Parent sicher anlegen, bei Nicht-beschreibbar klarer SKIP-Marker mit Grund statt Absturz. Parity-Pin (bitgleiche Quelle bei gleichem Seed) inhaltlich UNVERÄNDERT. Abnahme: npx vitest run tests/sim-parity-guard.test.ts rc=0 unter HOME=/tmp TMPDIR=/tmp.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T15:43:20Z",
           "by": "build",
           "text": "todo → doing: Lane m11-tests-apk-gate-fix (Versuch 2, Worktree lf-lanes/m11-tests-apk-gate-fix): Karte übernommen."
+        },
+        {
+          "at": "2026-11-29T15:54:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #21479, Merge branch m11-tests-apk-gate-fix (doing-Karte der gemergten Lane)"
         }
       ],
       "created": "2026-11-29T15:43:18Z",
@@ -35439,12 +35444,17 @@
       "id": 21480,
       "title": "m11-tests-apk-gate-fix K2: tuerkis-dichte gepinnter Band-Check an Repo-Beleg binden",
       "description": "build.log 15:00:44Z: 'Probe-Beleg fehlt: /tmp/games/.evidence/.../tuerkis-dichte-after.json' — Test hängt an Beleg außerhalb des Repos → auf frischem Checkout rot. Fix: tuerkis-dichte-after.json als Fixture ins Repo, Test liest Repo-Pfad (Fallback Skip mit eindeutiger Meldung). Kriterien (türkis 3–12 %, Near-White < 4 %, Renderer-Pin) inhaltlich NICHT gelockert; Änderungsgrund je Zeile in Lane-Doku.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T15:44:33Z",
           "by": "build",
           "text": "todo → doing"
+        },
+        {
+          "at": "2026-11-29T15:54:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #21480, Merge branch m11-tests-apk-gate-fix (doing-Karte der gemergten Lane)"
         }
       ],
       "created": "2026-11-29T15:43:18Z",
@@ -35454,8 +35464,14 @@
       "id": 21481,
       "title": "m11-tests-apk-gate-fix K3: Abnahme verschärfter Kontext + Suite + Build",
       "description": "Abnahme messbar: vitest run tests/sim-parity-guard.test.ts tests/render3d-tuerkis-dichte.test.ts rc=0 unter HOME=/tmp TMPDIR=/tmp; npm test vollständig grün (Suite-Zahl notieren); npm run build rc=0; tsc rc=0. Grüner Stunden-Build kommt nicht aus der Lane (lf-apk meldet für Merge-Commit build/tests PASSED — prüft Argus).",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:54:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #21481, Merge branch m11-tests-apk-gate-fix"
+        }
+      ],
       "created": "2026-11-29T15:43:18Z",
       "updated": "2026-11-29T15:43:18Z"
     },
@@ -35463,8 +35479,14 @@
       "id": 21482,
       "title": "m11-tests-apk-gate-fix K4: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-tests-apk-gate-fix.md mit Vorher/Nachher (rote build.log-Zeilen wörtlich aus Briefing — Log im Container nicht lesbar — vs. neuer Lauf) und Entscheidung je Test; build.log 10:01:27Z (1/3592 rot, e7221aa): Log nicht verfügbar, Modus-Analyse nach bester Kenntnis dokumentieren. Danach .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:54:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #21482, Merge branch m11-tests-apk-gate-fix"
+        }
+      ],
       "created": "2026-11-29T15:43:18Z",
       "updated": "2026-11-29T15:43:18Z"
     },
