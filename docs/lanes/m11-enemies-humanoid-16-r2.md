@@ -66,7 +66,7 @@ entfallen (Limit erreicht, s. K1). EIN Job aktiv — nächster Submit erst nach 
 | 11 | golem | 20261129-061757-golem-32af | done 06:23Z | 334 s | — | **FAIL 2/5** (`golem/art-director-urteil.md`): Blaugrau bleibt Hauptflächenton (~35 % kühle Töne statt Braun-Dominanz, HK1), Amber-Auge fehlt bzw. zwei Augen dir0/1, keins in dir2/dir6 (HK3), Stipple + dunkelrote Einzelpixel + Off-Palette-Rosa-Patches (HK4). Ok: Silhouette, Walk. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
 | 12 | gargoyle | 20261129-062350-gargoyle-2994 | done 06:28Z | 291 s | — | **FAIL 2/5** (`gargoyle/art-director-urteil.md`): Körper-Rampe WIEDER pixelidentisch mit verbotener Golem-Blaugrau-Rampe (107,124,134/78,95,110/58,74,92/42,53,71 — HK1/F3-Abgrenzung), Einzelpixel-Rauschfelder (r6f0-f2, r0f2, r7f0-f3, r4), ausgebreitete Flügel über Schulterlinie + fast abgetrennter Streifen r7f3. **Behoben:** Auge in r2/r6 alle Frames, durchgehender dicker Schweif. Nachbesserung: offen (Budget-Entscheid nach Sammellauf) |
 | 13 | harpy | 20261129-062910-harpy-7d8c | done 06:33Z | 251 s | — | Abnahme läuft |
-| 14 | abom | 20261129-063406-abom-0047 | running (06:35Z) | — | — | — |
+| 14 | abom | 20261129-063406-abom-0047 **FAILED NOT_ANIMATED** — Ursache gefunden: Art-Korrektur 1f77514a hatte das Rig-Wording des Vorgänger-Fixes c0e0735d regressiert („flesh abomination, twice as large as a normal imp" statt „humanoid ogre") → begründeter Rezept-Fix (Rig-Wording wiederhergestellt, sonst unverändert) → 20261129-063810-abom-71e4 | running (06:39Z) | — | — | — |
 
 (offen: Zeilen je Submit ergänzt)
 
