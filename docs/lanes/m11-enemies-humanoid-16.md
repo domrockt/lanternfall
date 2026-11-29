@@ -42,7 +42,7 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 6 | ghoul | 20261129-015604-ghoul-e0b1 | done | 237 s | 276 |
 | 7 | wraith | 20261129-020040-wraith-3304 (Versuch 2) | done | 294 s | 278 |
 | 8 | banshee | 20261129-020628-banshee-5696 → Re-Submit 20261129-021939-banshee-0a80 | done | 393 s | 278 |
-| 9 | witchling | 20261129-022709-witchling-3502 (Live-Session submitted 02:27Z) | submitted | — | — |
+| 9 | witchling | 20261129-022709-witchling-3502 (Live-Session submitted 02:27Z; Duplikat witchling-a417 02:30Z aus Queue entfernt) | submitted | — | — |
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
 golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
