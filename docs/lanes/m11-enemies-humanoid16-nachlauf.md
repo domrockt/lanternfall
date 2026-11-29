@@ -68,3 +68,9 @@ Studios-Limit bemerkt: Beschreibung max 1700 Zeichen — witchling/lich/voidcall
 (redundante Auge-Klauseln entfernt, Fixes unangetastet), Re-Submit ok. K2-Regel „GENAU EINE
 zweite Einreichung je Typ" eingehalten; nach Runde 2 wird ehrlich dokumentiert, kein dritter Versuch.
 
+Runde 2a cultist/banshee (141609-cultist-36a3 / banshee-cc5d): **failed** am Studio-Limit
+(prompt > 2000 Zeichen nach Studio-Anhang; assetforge.py prüft 1700, das hängt aber eigene
+Wörter an — Praxis: Beschreibung ≤ ~1550 Zeichen halten). Beleg: `failed/20261129-141609-*.json`.
+Kein inhaltlicher FAIL — die gekürzte Fassung (Fixes unangetastet, Redundanzen raus) ist die
+eigentlich beabsichtigte zweite Einreichung: 144432-cultist-6489 / 144432-banshee-aa81.
+
