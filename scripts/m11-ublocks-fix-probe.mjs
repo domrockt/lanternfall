@@ -37,6 +37,7 @@ const DIST = resolve(arg("dist", "dist"));
 const TAG = arg("tag", "after");
 const WAIT_MS = Number(arg("wait-ms", "55000"));
 const OUT = resolve(arg("out", `shots/abnahme/m11-ublocks-${TAG}.json`));
+const SHOT = arg("shot", null); // natürlicher Lauf (Gegner nahe am Spieler) als PNG-Beleg
 
 async function loadPlaywright() {
   try {
@@ -60,6 +61,7 @@ const result = {
   instanceCount: null,
   visibleBillboardPixels: null,
   manualRenderError: null,
+  shot: null,
   pass: false,
 };
 
@@ -158,6 +160,15 @@ try {
     });
     result.visibleBillboardPixels = px.diff;
     result.manualRenderError = px.error;
+
+    // Natürlicher Lauf als Bild-Beleg (rAF-Loop rendert live; mesh.visible
+    // ist wieder true). Vergrößern mit nearest, nie verzerren.
+    if (SHOT) {
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: SHOT });
+      result.shot = SHOT;
+      console.log(`[ublocks-probe] shot: ${SHOT}`);
+    }
 
     result.pass =
       result.rendererValid &&
