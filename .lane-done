@@ -1,0 +1,30 @@
+Lane m11-render3d-evo-shape-form — abgeschlossen 2026-11-29.
+
+Ziel: Die 6 Evo-Signaturen im 3D-Proto haben jetzt je eine erkennbare, unterscheidbare
+SignaturFORM (statt 6x derselbe radialer Glow mit anderer Farbe). Umsetzung: Form-Codes
+deterministisch aus dem Evo-Rezept (EVOLUTION_SIGNATURES.shape + palette[0]%7) über
+WEAPON_VFX_FORM/evoForm (weaponsVfx.ts) in die form-abhängige Quad-Shader-Maske (fx.ts,
+iMeta vec4 +fom/+variant): Zackenring (wrath_pendulum), Zickzack-Blitz (thunder_seal),
+Dornen-Kranz (thorn_storm) vs Keil-Splitter (phoenix), asymmetrische Eiswolke mit
+Kern/Rand-Struktur (eternal_winter), aufsteigender Geist-Wisp (soul_beacon). Radial-Pfad
+(Shots + Sim-Events) bitgleich — alle Pins grün, TTL-/Balance-Zahlen unverändert.
+
+Messwerte: Shape-Kennzahl (normierte Radial-/Azimutprofile) pairMinDist 0.0137 (Vorher,
+alle radial) → 0.3185 (nachher) bei Gate 0.20 (fixiert vor dem Vorher-Lauf) — 6/6
+paarweise unterscheidbar. art-director: R1 FAIL 3.3 (Zickzack fehlte, Eiswolke diffus,
+thorn~phoenix) → Fix-Runde 1 (feste Masken-Typen, kein Wertetuning) → R2 PASS Note 4.0.
+
+Verifikation: npx tsc --noEmit rc=0 · npm run build rc=0 · npm test 382 Dateien / 4026
+Tests GRUEN · Probe: Mesa Intel iGPU (RPL-S), 0 JS-Fehler.
+
+Belege: ~/games/.evidence/m11-render3d-evo-shape-form/ (evo-shape-probe-{vorher,nachher}.json,
+stills, crops) · Abnahme-Shots in git: shots/abnahme/m11-evo-shape-<id>.png (6) ·
+Doku: docs/lanes/m11-render3d-evo-shape-form.md.
+
+Commits: d01e49ec (K1) · 179efa37 (K2) · c8a540d8 (K3) · de9489b2 (K4 Fix-Runde) ·
+5304cfac (K4 Abschluss). Board: #21371–#21374 alle done. Teamchat-Inbox beantwortet.
+
+Offene Punkte (keine Lane-Blockierung): optionale Nachbesserung Dorn-Spitzen/Rand-Kontrast
+(art-director: keine Abnahme-Relevanz); PAL-Chroma-Deckel + Post-Tonung dim-additiver
+Glows bleiben eigene Themen; Terrain-Nahtkante im Boden (Welt-Ebene, von der Vorher-Lane
+gemeldet) in den Crops sichtbar.
