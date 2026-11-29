@@ -200,6 +200,8 @@ describe("Herz-Pickup (lantern-heart)", () => {
     expect(PICKUP_CELL_HEART).toBe(3);
     expect(pickupHeightM(0)).toBeLessThan(pickupHeightM(1));
     expect(pickupHeightM(1)).toBeLessThan(pickupHeightM(2));
-    expect(pickupHeightM(3)).toBeCloseTo(0.6, 6);
+    // art-director R2: Herz renderseitig auf 0.9 m angehoben (Lesbarkeit),
+    // Rezept heightM 0.6 — Abweichung dokumentiert (siehe pickups.ts).
+    expect(pickupHeightM(3)).toBeCloseTo(0.9, 6);
   });
 });

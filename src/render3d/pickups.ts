@@ -83,7 +83,13 @@ export const PICKUP_CELL_HEART = 3;
 
 /** Welthöhe (Meter) je Atlas-Zelle — Rezept heightM · scaleM. */
 const GEM_HEIGHT_M = GEM_RECIPE.stages.map((s) => 0.55 * s.scaleM); // 0.429 / 0.55 / 0.7975
-const HEART_HEIGHT_M = HEART_RECIPE.heightM;
+/**
+ * Herz: Rezept heightM 0.6, renderseitig auf 0.9 angehoben (art-director
+ * Muss, Runde 2: Herz muss im Chaos-Feld 1,5× das große Gem erreichen bzw.
+ * vom karmesinen Gem trennbar sein — Abweichung dokumentiert, Rezept-Anpassung
+ * als Bedarf bei m11-pickups-recipes gemeldet).
+ */
+const HEART_HEIGHT_M = 0.9;
 export function pickupHeightM(cell: number): number {
   return cell <= PICKUP_CELL_GEM.large ? GEM_HEIGHT_M[cell] : HEART_HEIGHT_M;
 }
@@ -122,17 +128,19 @@ function drawGem(
     const x0 = Math.floor((16 - w) / 2);
     const mid = y <= 5;
     for (let x = 0; x < w; x++) {
-      // Toon 3 Stufen: obere linke Hälfte hell, rechte Kante Schatten, Rest Körper.
+      // Toon 3 Stufen: obere linke Hälfte hell, unterer rechter Keil Schatten,
+      // untere Spitze dunkel — kleine Stufe liest sich so dreistufig, nicht flach.
       let c = body;
       if (mid && x < w * 0.4) c = light;
-      if (!mid && x > w * 0.55) c = shade;
-      if (y === 0 || y === widths.length - 1) c = shade;
+      if (!mid && x >= w * 0.45) c = shade;
+      if (y >= widths.length - 3 && x >= w * 0.2) c = shade;
+      if (y === widths.length - 1) c = shade;
       P(x0 + x, top + y, c);
     }
   }
-  // Sparkle (emissive Sliver on the front, Rezept Muss: 1–2 px nahe der Achse).
-  P(7, 5, sparkle);
-  P(8, 4, sparkle);
+  // Sparkle (emissive Sliver on the front, Rezept Muss): GENAU 1 px nahe der
+  // Achse; Blinken steuert der Shader (uTime, ~30 % duty, phase-versetzt).
+  P(8, 5, sparkle);
 }
 
 /** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
@@ -162,14 +170,26 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
       P(x0 + x, top + y, c);
     }
   }
-  // Laternen-Fassung: Glasring (glow, emissive Fenster) + Deckel + Bodenring.
+  // Laternen-Fassung: glow-Ring VOLL um den Körper (emissive Fenster in allen
+  // Richtungen, art-director Muss) + Deckel-Flamme groß + Boden-Ring.
   P(5, top + 4, glow, 6); // Glasring quer über der Mitte (emissive)
+  P(3, top + 5, glow, 2); // Ring links
+  P(11, top + 5, glow, 2); // Ring rechts
   P(4, top + 2, flame, 8); // Deckel (flameBright)
+  P(5, top + 1, flame, 6); // Deckel-Kuppe (große Flamme, 1–2 px höher)
+  P(6, top, hot, 4); // Flammenspitze
   P(6, top + 12, flame, 4); // Boden-Ring an der Spitze
   // Kern (glow) unter dem Deckel + Rim-Glints (lanternWhite).
   P(7, top + 3, glow, 2);
   P(2, top + 3, white);
   P(13, top + 3, white);
+  // Glow-Halo: sparsame glow-Pixel um die Silhouette (additiv wirkender Hof,
+  // art-director R2 — hebt das Herz von karmesinen Gems ab).
+  P(6, top - 1, glow, 4);
+  P(1, top + 4, glow);
+  P(14, top + 4, glow);
+  P(2, top + 8, glow);
+  P(13, top + 8, glow);
 }
 
 /**
@@ -218,6 +238,7 @@ void main() {
 const PICKUP_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform vec3 uLantern;
+uniform float uTime;
 varying vec2 vUv;
 varying vec3 vData;
 varying vec3 vWorld;
@@ -226,16 +247,22 @@ void main() {
   float cell = vData.x;
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec4 c = texture2D(uAtlas, vec2((cell + vUv.x) / ${PICKUP_CELLS}.0, 1.0 - vUv.y));
+  // Sparkle-Disziplin (art-director R2): Weiß-Sparkles blinken phase-versetzt,
+  // ~30 % duty — das Feld wirkt nicht wie Einzelpixel-Konfetti.
+  float sparkle = step(0.94, c.r) * step(0.8, c.b);
+  float blink = step(0.7, fract(uTime * 1.5 + vWorld.x * 3.7 + vWorld.z * 2.9));
+  if (sparkle > 0.5 && blink < 0.5) discard;
   if (c.a < 0.5) discard; // Alpha-Test, kein Blending
 
-  // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie billboards.ts).
+  // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie billboards.ts:
+  // Mond-Basis 0.55, damit Stufe 1/3 Navy nicht zu Schwarz kollabiert).
   vec3 d = uLantern - vWorld;
   float dist = length(d);
   float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
   float light = 0.55 + lantern;
   light = floor(light * 3.0 + 0.5) / 3.0;
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
-  // Emissive Anteile (Sparkle/Glasring: helle Pixel) bleiben ungedimmt.
+  // Emissive Anteile (Glasring/Glow-Halo: helle Nicht-Weiß-Pixel) ungedimmt.
   float emis = step(0.9, max(c.r, max(c.g, c.b)));
   light = max(light, emis);
   gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0);
@@ -297,6 +324,7 @@ export class PickupsLayer {
       uniforms: {
         uAtlas: { value: texture },
         uLantern: { value: new THREE.Vector3() },
+        uTime: { value: 0 },
       },
     });
 
@@ -373,31 +401,39 @@ export class PickupsLayer {
   /**
    * Pro Frame: aktive Pickups in Instanz-Attribute spiegeln (Meter, Boden
    * via heightAt, Rezept-Bob 8 Frames à 8 fps), mesh.count = aktive Pickups.
+   * Herzen VOR den Gems (Review-Sollte 1: bei vollem Feld bleiben Herzen
+   * sichtbar, Gems werden geclippt). Slots ≥ total werden neu geparkt
+   * (Review-Sollte 2: auch nach Schrumpfen keine Leichen-Matrizen).
    * Keine Allokation im Hot Path (Matrix-/Vec-Scratch, aData in-place).
    */
   render(lantern: THREE.Vector3, time: number): void {
     const mat = this.mesh.material as THREE.ShaderMaterial;
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
+    mat.uniforms.uTime.value = time;
 
     const bob = GEM_RECIPE.animation.bodyBobM;
+    const heartBob = HEART_RECIPE.animation.bodyBobM;
     const fps = GEM_RECIPE.animation.fps;
-    const bobFrame = Math.floor(time * fps) % bob.length;
     const hover = GEM_RECIPE.animation.hoverBaseM;
+    const gemBobFrame = Math.floor(time * fps) % bob.length;
+    const heartBobFrame = Math.floor(time * fps) % heartBob.length;
 
     const gems: readonly GemSim[] = this.director.gems;
-    const total = Math.min(this.activeCount, PICKUP_INSTANCE_CAPACITY);
+    const hearts = this.hearts;
+    const total = Math.min(gems.length + hearts.length, PICKUP_INSTANCE_CAPACITY);
     const d = this.data.array as Float32Array;
 
     for (let i = 0; i < total; i++) {
-      const heart = i >= gems.length;
-      const gx = heart ? this.hearts[i - gems.length].x : gems[i].x;
-      const gy = heart ? this.hearts[i - gems.length].y : gems[i].y;
-      const cell = heart ? PICKUP_CELL_HEART : PICKUP_CELL_GEM[gems[i].size];
+      const heart = i < hearts.length;
+      const gx = heart ? hearts[i].x : gems[i - hearts.length].x;
+      const gy = heart ? hearts[i].y : gems[i - hearts.length].y;
+      const cell = heart ? PICKUP_CELL_HEART : PICKUP_CELL_GEM[gems[i - hearts.length].size];
+      const bobY = heart ? heartBob[heartBobFrame] : bob[gemBobFrame];
       const wx = pxToM(gx);
       const wz = pxToM(gy);
       const gy0 = this.heightAt(wx, wz);
       const h = pickupHeightM(cell);
-      this.pos.set(wx, gy0 + hover + bob[bobFrame], wz);
+      this.pos.set(wx, gy0 + hover + bobY, wz);
       this.scale.set(h, h, h);
       this.mat4.compose(this.pos, this.q, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
@@ -405,6 +441,11 @@ export class PickupsLayer {
       d[i * 3 + 1] = 0;
       d[i * 3 + 2] = 0;
     }
+
+    // Slots ≥ total neu parken (auch nach Schrumpfen: keine Leichen-Matrizen).
+    this.pos.set(PARK_M, PARK_M, PARK_M);
+    this.mat4.compose(this.pos, this.q, this.scale.set(0.001, 0.001, 0.001));
+    for (let i = total; i < PICKUP_INSTANCE_CAPACITY; i++) this.mesh.setMatrixAt(i, this.mat4);
 
     this.mesh.count = total;
     this.mesh.instanceMatrix.needsUpdate = true;
