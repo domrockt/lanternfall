@@ -1,0 +1,17 @@
+{
+  "id": "coven",
+  "source": "v1-sprite",
+  "cellPx": 192,
+  "cols": 3,
+  "rows": 1,
+  "framesPerDir": 1,
+  "worldHeightM": 3,
+  "hasNormal": false,
+  "hasEmissive": false,
+  "bridge": {
+    "source": "v1-sprite",
+    "reason": "B2",
+    "replaceWith": "asset-forge",
+    "note": "B2: 3 Subjekte verletzen one-subject-Regel. Ablösung durch Komposition aus Einzel-Rezepten (Job m11-coven-single-recipes) — Austausch nur hier + composition.json + Atlas-Datei."
+  }
+}

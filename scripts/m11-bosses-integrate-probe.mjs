@@ -65,7 +65,7 @@ function pngChunks(type, data) {
   len.writeUInt32BE(data.length);
   const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
   const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32.unsigned(body) >>> 0);
+  crc.writeUInt32BE(crc32(body) >>> 0);
   return Buffer.concat([len, body, crc]);
 }
 
@@ -211,14 +211,15 @@ async function build() {
     const albedo = decodePNG(readFileSync(join(EVIDENCE_IN, job, `${file}_albedo.png`)));
     const normal = decodePNG(readFileSync(join(EVIDENCE_IN, job, `${file}_normal.png`)));
     const atlas = { w: 8 * CELL, h: 8 * CELL, data: new Uint8ClampedArray(8 * CELL * 8 * CELL * 4) };
-    const atlasN = { w: 8 * CELL, h: 8 * CELL, data: new Uint8ClampedArray(8 * CELL * 8 * CELL * 4) };
-    const atlasE = { w: 8 * CELL, h: 8 * CELL, data: new Uint8ClampedArray(8 * CELL * 8 * CELL * 4) };
+    // Normal-Atlas halbe Auflösung (Budget K1: 6 Bosse ≤ 10 MB Textur)
+    const NC = CELL / 2; // 48
+    const atlasN = { w: 8 * NC, h: 8 * NC, data: new Uint8ClampedArray(8 * NC * 8 * NC * 4) };
     const stats = { greenRemoved: 0, speckleFixed: 0, thinSpikesRemoved: 0, redFragmentsRemoved: 0 };
     for (let d = 0; d < 8; d++) {
       for (let f = 0; f < 8; f++) {
         // Quelle ist dir-major (Zeile = Richtung, Spalte = Frame, Kontaktbogen-Layout)
         const cellA = bosses.boxDownscale(crop(albedo, f * CELL_SRC, d * CELL_SRC, CELL_SRC, CELL_SRC), CELL, CELL);
-        const cellN = bosses.boxDownscale(crop(normal, f * CELL_SRC, d * CELL_SRC, CELL_SRC, CELL_SRC), CELL, CELL);
+        const cellN = bosses.boxDownscale(crop(normal, f * CELL_SRC, d * CELL_SRC, CELL_SRC, CELL_SRC), NC, NC);
         bosses.snapPalette(cellA);
         // K2: Vorher-Crop der Debt-Stellen (nur repräsentative Zellen)
         const debtCell =
@@ -231,19 +232,18 @@ async function build() {
         stats.speckleFixed += s.speckleFixed;
         stats.thinSpikesRemoved += s.thinSpikesRemoved;
         stats.redFragmentsRemoved += s.redFragmentsRemoved;
-        // Normal/Alpha an den Postprozess koppeln
-        for (let i = 3; i < cellA.data.length; i += 4) {
-          cellN.data[i] = cellA.data[i];
-          if (cellA.data[i] === 0) {
-            cellN.data[i - 3] = 128;
-            cellN.data[i - 2] = 128;
-            cellN.data[i - 1] = 255;
+        // Normal/Alpha an den Postprozess koppeln (Alpha-Downscale 96→48)
+        const alphaLo = bosses.boxDownscale(cellA, NC, NC);
+        for (let i = 0; i < cellN.data.length; i += 4) {
+          cellN.data[i + 3] = alphaLo.data[i + 3] >= 128 ? 255 : 0;
+          if (cellN.data[i + 3] === 0) {
+            cellN.data[i] = 128;
+            cellN.data[i + 1] = 128;
+            cellN.data[i + 2] = 255;
           }
         }
-        const cellE = bosses.buildEmissiveMask(cellA);
         paste(atlas, cellA, f * CELL, d * CELL);
-        paste(atlasN, cellN, f * CELL, d * CELL);
-        paste(atlasE, cellE, f * CELL, d * CELL);
+        paste(atlasN, cellN, f * NC, d * NC);
         if (debtCell) {
           writeFileSync(join(EVIDENCE_OUT, `debt-${id}-d${d}f${f}-before.png`), encodePNG(nearest4x({ w: CELL, h: CELL, data: before })));
           writeFileSync(join(EVIDENCE_OUT, `debt-${id}-d${d}f${f}-after.png`), encodePNG(nearest4x(cellA)));
@@ -254,10 +254,9 @@ async function build() {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "atlas.png"), encodePNG(atlas));
     writeFileSync(join(dir, "atlas_normal.png"), encodePNG(atlasN));
-    writeFileSync(join(dir, "atlas_emissive.png"), encodePNG(atlasE));
     const manifest = bosses.forgeManifest(id);
     writeFileSync(join(dir, "boss.json"), JSON.stringify(manifest, null, 2) + "\n");
-    const bytes = atlas.w * atlas.h * 4 * 3;
+    const bytes = atlas.w * atlas.h * 4 + atlasN.w * atlasN.h * 4;
     summary.textureBytes += bytes;
     summary.bosses[id] = { source: "forge", job, atlas: `${atlas.w}x${atlas.h}`, textureBytes: bytes, stats };
     log(`${id}: atlas ${atlas.w}², ${JSON.stringify(stats)}`);

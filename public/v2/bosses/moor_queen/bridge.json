@@ -1,0 +1,6 @@
+{
+  "source": "v1-sprite",
+  "reason": "B1",
+  "replaceWith": "asset-forge",
+  "note": "B1: Kröte = breiter Vierbeiner, kein Biped-Rig. Neuschmieden sobald Tier-Rig in der Schmiede verfügbar — Austausch nur hier + Atlas-Datei."
+}

@@ -1,0 +1,6 @@
+{
+  "source": "v1-sprite",
+  "reason": "B2",
+  "replaceWith": "asset-forge",
+  "note": "B2: 3 Subjekte verletzen one-subject-Regel. Ablösung durch Komposition aus Einzel-Rezepten (Job m11-coven-single-recipes) — Austausch nur hier + composition.json + Atlas-Datei."
+}

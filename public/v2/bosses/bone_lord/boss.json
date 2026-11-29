@@ -1,0 +1,12 @@
+{
+  "id": "bone_lord",
+  "source": "forge",
+  "cellPx": 96,
+  "cols": 8,
+  "rows": 8,
+  "framesPerDir": 8,
+  "worldHeightM": 3,
+  "hasNormal": true,
+  "hasEmissive": true,
+  "job": "20261128-231032-boss-bone-lord-06f9"
+}

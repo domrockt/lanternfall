@@ -398,19 +398,21 @@ const isBoneFamily = (r: number, g: number, b: number) => {
 
 /**
  * K2c — dünne dunkle Shard-Spikes entfernen (pale_shepherd Robe, Dir 4):
- * dunkle Komponenten (Nacht/Blaugrau-Familie) mit Fläche ≤ maxArea und
- * Durchmesser ≤ 2 px in einer Dimension sind Schmiede-Splitter, keine gezeichnete
- * Form (Konturen sind zusammenhängend, Robe hat keine 1-px-Linien). Ersetzt
- * durch Mehrheitsfarbe der Randnachbarn (meist transparent → Spike am Silhouetten-
- * rand verschwindet). Rückgabe: Anzahl entfernter Komponenten.
+ * dunkle Komponenten (Nacht/Blaugrau-Familie) mit Fläche ≤ maxArea, Durchmesser
+ * ≤ 2 px in einer Dimension UND Länge ≥ 4 px in der anderen sind Schmiede-Splitter
+ * (1-px-Linien sind keine gezeichnete Form; die Wolle-Schattierung besteht aus
+ * runden Kleinpunkten, die Kontur hängt zusammen). Ersetzt durch Mehrheitsfarbe
+ * der Randnachbarn (meist transparent → Spike am Silhouettenrand verschwindet).
+ * Rückgabe: Anzahl entfernter Komponenten.
  */
-export function removeThinSpikes(img: Img, maxArea = 12, maxThickness = 2): number {
+export function removeThinSpikes(img: Img, maxArea = 16, maxThickness = 2, minLength = 4): number {
   let n = 0;
   for (const comp of findComponents(img, isDarkFamily)) {
     if (comp.pixels.length > maxArea) continue;
     const w = comp.maxX - comp.minX + 1;
     const h = comp.maxY - comp.minY + 1;
-    if (w > maxThickness && h > maxThickness) continue;
+    const thinLong = (w <= maxThickness && h >= minLength) || (h <= maxThickness && w >= minLength);
+    if (!thinLong) continue;
     const rep = boundaryMajority(img, comp, isDarkFamily);
     if (!rep) continue;
     for (const p of comp.pixels) {
@@ -489,27 +491,10 @@ export function postprocessBoss(bossId: string, img: Img): PostprocessStats {
 }
 
 /**
- * Emissive-Maske (K1): Glut-/Flammenfarben (PAL 16–18) leuchten (Augpunkte,
- * Glutaugen) — Gold der Kronen (PAL 20–22) leuchtet bewusst NICHT mit.
- * Ergebnis: Glow-Pixel behalten ihre Farbe, alles andere schwarz/opak.
+ * Emissive (K1, budgetfrei): Glut-/Flammenfarben (PAL 16–18) leuchten — die
+ * Maske ist farbbasiert im Shader (Albedo ist paletten-gesnappt), keine
+ * Extra-Textur. Gold der Kronen (PAL 20–22) leuchtet bewusst NICHT mit.
  */
-export function buildEmissiveMask(img: Img): Img {
-  const out = makeImg(img.w, img.h);
-  for (let i = 0; i < img.data.length; i += 4) {
-    if (img.data[i + 3] === 0) continue;
-    const idx = paletteIndexOf(img.data[i], img.data[i + 1], img.data[i + 2]);
-    const o = i;
-    if (idx === 16 || idx === 17 || idx === 18) {
-      out.data[o] = img.data[i];
-      out.data[o + 1] = img.data[i + 1];
-      out.data[o + 2] = img.data[i + 2];
-      out.data[o + 3] = 255;
-    } else {
-      out.data[o + 3] = 255;
-    }
-  }
-  return out;
-}
 
 /** v1-Frame-Raster (Zeichen aus gen-bosses) → Palette-Indizes / -1 = transparent.
  *  gleiche Logik wie gridFromRows in src/gfx/enemySprites.ts (dort fremder Claim). */
@@ -527,7 +512,9 @@ export function gridFromRows(rows: readonly string[]): number[][] {
 
 /** Brücken-Atlas aus v1-Frames: Frames nebeneinander, nearest ×V1_UPSCALE (K3). */
 export function buildBridgeAtlas(frames: readonly string[][], upscale = V1_UPSCALE): Img {
-  const img = makeImg(frames[0][0].length, frames.length);
+  const fw = frames[0][0].length;
+  const fh = frames[0].length;
+  const img = makeImg(fw * frames.length, fh);
   for (let f = 0; f < frames.length; f++) {
     const cells = gridFromRows(frames[f]);
     for (let y = 0; y < cells.length; y++) {
@@ -535,7 +522,7 @@ export function buildBridgeAtlas(frames: readonly string[][], upscale = V1_UPSCA
         const idx = cells[y][x];
         if (idx < 0) continue;
         const [r, g, b] = PAL_RGB[idx];
-        imgSet(img, x, y, r, g, b, 255);
+        imgSet(img, f * fw + x, y, r, g, b, 255);
       }
     }
   }
@@ -680,15 +667,18 @@ void main() {
 const BOSS_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform sampler2D uNormal;
-uniform sampler2D uEmissive;
 uniform float uHasNormal;
-uniform float uHasEmissive;
 uniform vec2 uUvBase; // Zellursprung [0..1]
 uniform vec2 uUvCell; // Zellgröße [0..1]
 uniform vec3 uLanternPos;
 uniform vec3 uMoonDir;
 varying vec2 vUv;
 varying vec3 vWorld;
+
+// Glut-Familie (PAL 16/17/18) = Emissive-Maske (farbbasiert, kein Extra-Sampler)
+const vec3 GLOW0 = vec3(0x7a, 0x33, 0x1a) / 255.0; // emberBrown
+const vec3 GLOW1 = vec3(0xa8, 0x4a, 0x21) / 255.0; // emberOrange
+const vec3 GLOW2 = vec3(0xcf, 0x6b, 0x26) / 255.0; // flame
 
 void main() {
   // flipY=false → Canvas-Zeile 0 = v=0; Plane-v=0 ist UNTEN → v kippen.
@@ -709,10 +699,9 @@ void main() {
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
 
   vec3 col = pow(c.rgb, vec3(2.2)) * clamp(light + lantern, 0.0, 1.2) * tint;
-  if (uHasEmissive > 0.5) {
-    vec3 em = texture2D(uEmissive, uv).rgb;
-    col = max(col, pow(em, vec3(2.2)) * 1.3); // glühende Augen/Augpunkte
-  }
+  // glühende Augen/Augpunkte: Glut-Farben heben sich über die Toon-Stufen
+  float glow = step(distance(c.rgb, GLOW0) + distance(c.rgb, GLOW1) + distance(c.rgb, GLOW2), 0.06);
+  col = max(col, pow(c.rgb, vec3(2.2)) * glow * 1.3);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -721,7 +710,8 @@ export interface BossTextureSet {
   manifest: BossManifest;
   atlas: THREE.Texture;
   normal: THREE.Texture | null;
-  emissive: THREE.Texture | null;
+  /** Nur coven (B2-Pfad): Komposition aus Einzel-Teilen nach composition.json. */
+  composition?: CovenComposition;
 }
 
 function texFromImage(img: Img, linear: boolean): THREE.Texture {
@@ -747,7 +737,9 @@ function texFromUrl(url: string, linear: boolean): THREE.Texture {
   return tex;
 }
 
-/** Lädt die Boss-Atlanten aus public/v2/bosses/<id>/ (Austausch nur dort, K3). */
+/** Lädt die Boss-Atlanten aus public/v2/bosses/<id>/ (Austausch nur dort, K3).
+ *  coven: existiert composition.json, werden die Einzel-Teile nach Config
+ *  geladen (B2-Pfad); sonst bleibt der v1-Sprite-Übergang aktiv. */
 export async function loadBossTextures(baseUrl = "/v2/bosses"): Promise<BossTextureSet[]> {
   const sets: BossTextureSet[] = [];
   for (const id of BOSS_IDS) {
@@ -755,21 +747,36 @@ export async function loadBossTextures(baseUrl = "/v2/bosses"): Promise<BossText
     const manifest = (await res.json()) as BossManifest;
     const atlas = texFromUrl(`${baseUrl}/${id}/atlas.png`, true);
     const normal = manifest.hasNormal ? texFromUrl(`${baseUrl}/${id}/atlas_normal.png`, false) : null;
-    const emissive = manifest.hasEmissive ? texFromUrl(`${baseUrl}/${id}/atlas_emissive.png`, false) : null;
-    sets.push({ manifest, atlas, normal, emissive });
+    let composition: CovenComposition | undefined;
+    if (id === "coven") {
+      try {
+        const cres = await fetch(`${baseUrl}/${id}/composition.json`);
+        if (cres.ok) composition = parseCovenComposition(await cres.json()) ?? undefined;
+      } catch {
+        composition = undefined; // kein composition.json → v1-Sprite-Übergang
+      }
+    }
+    sets.push({ manifest, atlas, normal, composition });
   }
   return sets;
 }
 
-/** Ein Quad je Boss (1 Draw Call je Boss); Füße auf Geländehöhe (§6.3). */
+/** Ein Draw Call je Boss-Teil; Füße auf Geländehöhe (§6.3). Bei coven-
+ *  Komposition entsteht ein Teil je Config-Eintrag (nach offset/heightM). */
+export interface BossEntry {
+  set: BossTextureSet;
+  boss: string;
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  offset: [number, number];
+  heightM: number;
+}
+
 export class BossBillboardLayer {
   readonly group = new THREE.Group();
   readonly shadows: THREE.InstancedMesh;
-  readonly entries: {
-    set: BossTextureSet;
-    mesh: THREE.Mesh;
-    mat: THREE.ShaderMaterial;
-  }[] = [];
+  readonly entries: BossEntry[] = [];
+  readonly bossNames: string[] = [];
 
   constructor(sets: readonly BossTextureSet[], scene: THREE.Scene) {
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
@@ -783,58 +790,71 @@ export class BossBillboardLayer {
     scene.add(this.shadows);
 
     sets.forEach((set, i) => {
-      const geo = new THREE.PlaneGeometry(1, 1);
-      geo.translate(0, 0.5, 0); // Ursprung an den Füßen
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: BOSS_VERT,
-        fragmentShader: BOSS_FRAG,
-        uniforms: {
-          uAtlas: { value: set.atlas },
-          uNormal: { value: set.normal ?? texWhite() },
-          uEmissive: { value: set.emissive ?? texWhite() },
-          uHasNormal: { value: set.normal ? 1 : 0 },
-          uHasEmissive: { value: set.emissive ? 1 : 0 },
-          uUvBase: { value: new THREE.Vector2(0, 0) },
-          uUvCell: { value: new THREE.Vector2(1 / set.manifest.cols, 1 / set.manifest.rows) },
-          uLanternPos: { value: new THREE.Vector3() },
-          uMoonDir: { value: MOON_LIGHT_DIR.clone() },
-        },
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.renderOrder = 2;
-      this.group.add(mesh);
-      this.entries.push({ set, mesh, mat });
+      this.bossNames.push(set.manifest.id);
+      const atlasW = set.manifest.cols * set.manifest.cellPx;
+      const atlasH = set.manifest.rows * set.manifest.cellPx;
+      const parts = set.composition
+        ? set.composition.parts.map((p) => ({
+            uvBase: [p.rect[0] / atlasW, p.rect[1] / atlasH] as [number, number],
+            uvCell: [p.rect[2] / atlasW, p.rect[3] / atlasH] as [number, number],
+            offset: p.offset,
+            heightM: p.heightM,
+          }))
+        : [
+            {
+              uvBase: [0, 0] as [number, number],
+              uvCell: [1 / set.manifest.cols, 1 / set.manifest.rows] as [number, number],
+              offset: [0, 0] as [number, number],
+              heightM: set.manifest.worldHeightM,
+            },
+          ];
+      for (const part of parts) {
+        const geo = new THREE.PlaneGeometry(1, 1);
+        geo.translate(0, 0.5, 0); // Ursprung an den Füßen
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: BOSS_VERT,
+          fragmentShader: BOSS_FRAG,
+          uniforms: {
+            uAtlas: { value: set.atlas },
+            uNormal: { value: set.normal ?? texWhite() },
+            uHasNormal: { value: set.normal ? 1 : 0 },
+            uUvBase: { value: new THREE.Vector2(...part.uvBase) },
+            uUvCell: { value: new THREE.Vector2(...part.uvCell) },
+            uLanternPos: { value: new THREE.Vector3() },
+            uMoonDir: { value: MOON_LIGHT_DIR.clone() },
+          },
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.renderOrder = 2;
+        this.group.add(mesh);
+        this.entries.push({ set, boss: set.manifest.id, mesh, mat, offset: part.offset, heightM: part.heightM });
+      }
 
       const m4 = new THREE.Matrix4();
-      m4.compose(
-        new THREE.Vector3(0, 0.03, 0),
-        new THREE.Quaternion(),
-        new THREE.Vector3(1, 1, 1),
-      );
+      m4.compose(new THREE.Vector3(0, 0.03, 0), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
       this.shadows.setMatrixAt(i, m4);
     });
     scene.add(this.group);
   }
 
-  /** Platziert Boss i an (x, z) mit Richtung dir (0–7) und Frame. */
-  place(i: number, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3): void {
-    const { set, mesh, mat } = this.entries[i];
-    const h = set.manifest.worldHeightM;
-    mesh.position.set(x, heightNearest(x, z), z);
-    mesh.scale.set(h, h, h);
-    mesh.rotation.y = 0; // Kamera-Orbit-Billboard: Front zur Kamera (Probe: fest)
-    const col = (dir * set.manifest.framesPerDir + frame) % set.manifest.cols;
-    const row = dir % set.manifest.rows;
-    (mat.uniforms.uUvBase.value as THREE.Vector2).set(col / set.manifest.cols, row / set.manifest.rows);
-    (mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
+  /** Platziert Boss `boss` an (x, z) mit Richtung dir (0–7) und Frame. */
+  place(boss: string, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3): void {
+    const m = this.entries.find((e) => e.boss === boss)?.set.manifest;
+    if (!m) return;
+    for (const e of this.entries) {
+      if (e.boss !== boss) continue;
+      const col = (dir * m.framesPerDir + frame) % m.cols;
+      const row = dir % m.rows;
+      e.mesh.position.set(x + e.offset[0], heightNearest(x + e.offset[0], z + e.offset[1]), z + e.offset[1]);
+      e.mesh.scale.set(e.heightM, e.heightM, e.heightM);
+      e.mesh.rotation.y = 0; // Billboard-Front zur Kamera; im Probe statisch
+      (e.mat.uniforms.uUvBase.value as THREE.Vector2).set(col / m.cols, row / m.rows);
+      (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
+    }
   }
 
-  visibleCount(): number {
-    return this.entries.filter((e) => e.mesh.visible !== false).length;
-  }
-
-  setVisible(i: number, v: boolean): void {
-    this.entries[i].mesh.visible = v;
+  setVisible(boss: string, v: boolean): void {
+    for (const e of this.entries) if (e.boss === boss) e.mesh.visible = v;
   }
 
   setLantern(pos: THREE.Vector3): void {
@@ -889,7 +909,8 @@ export function bootBossesProbe(): void {
   const textureBytes = BOSS_IDS.reduce((sum, id) => {
     const m = id in FORGE_JOBS ? forgeManifest(id as keyof typeof FORGE_JOBS) : bridgeManifest(id as keyof typeof BRIDGE_REASONS);
     const px = m.cols * m.cellPx * (m.rows * m.cellPx);
-    return sum + px * 4 * (m.hasNormal ? 2 : 1);
+    // Normal-Atlas läuft mit halber Kantenlänge (px/4 Texel × 4 Byte = px Byte).
+    return sum + px * 4 + (m.hasNormal ? px : 0);
   }, 0);
 
   const bossReady = loadBossTextures("/v2/bosses/").then((sets) => {
@@ -912,14 +933,14 @@ export function bootBossesProbe(): void {
     lights.update(anchor.x, anchor.z, t);
     if (layer) {
       layer.setLantern(lights.lantern.position);
-      layer.entries.forEach((_, i) => {
+      layer.bossNames.forEach((name, i) => {
         if (!positions[i]) return;
-        const showAll = view === "overview";
-        layer!.setVisible(i, showAll || view === BOSS_IDS[i] || (view === "coven-comp" && i === 4));
-        if (!layer!.entries[i].mesh.visible) return;
-        const dir = BOSS_IDS[i] === "coven" ? 0 : frame[0];
-        const fr = BOSS_IDS[i] === "coven" ? 0 : frame[1];
-        layer!.place(i, positions[i][0], positions[i][1], dir, fr, lights.lantern.position);
+        layer!.setVisible(name, view === "overview" || view === name);
+        if (view !== "overview" && view !== name) return;
+        const isBridge = name === "moor_queen" || name === "bell_golem" || name === "coven";
+        const dir = isBridge ? 0 : frame[0];
+        const fr = isBridge ? 0 : frame[1];
+        layer!.place(name, positions[i][0], positions[i][1], dir, fr, lights.lantern.position);
       });
       if (view === "overview") {
         camera.position.set(anchor.x + 9, groundY + 5.2, anchor.z + 9);
@@ -927,7 +948,7 @@ export function bootBossesProbe(): void {
       } else {
         const i = BOSS_IDS.indexOf(view as BossId);
         const [x, z] = positions[i] ?? [anchor.x, anchor.z];
-        const h = layer.entries[i].set.manifest.worldHeightM;
+        const h = layer.entries.find((e) => e.boss === view)?.heightM ?? 3;
         camera.position.set(x + h * 0.9, heightNearest(x, z) + h * 0.75, z + h * 1.1);
         camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
       }
