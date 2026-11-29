@@ -99,8 +99,85 @@ gleicher URL + gleicher Region werden weiterhin erkannt (strenger als vorher).
 
 ## K3 — gen-fx.ts: FX-Frames nur einmal rechnen (Karte #22135)
 
-(tbd)
+`createFxTextures` rechnete alle FX-Frames prozedural bei jedem Kaltstart
+(1929 ms Median auf dem Redmi Pad, K1): Frame-Strings (2,14 Mio Zellen) plus
+1x1-`fillRect` je Tint-Pixel.
+
+### Änderung (Commit 1a124001)
+
+- **`fxFrameSpecs(shotSignatures)`** (gen-fx.ts): reine SSOT aller FX-Keys
+  (73 Sets / 264 Frames / 2,14 Mio Zellen) — der bisherige createFxTextures-
+  Rumpf 1:1 als Spec; createFxTextures registriert aus Spec bzw. Bake-Daten.
+- **Build-Time-Bake:** `scripts/m11-gfx-ladezeit-bake-bake.mjs` rechnet die
+  Spec einmal und schreibt `public/gen/fx-bake.json` (2,16 MB,
+  version a001c6f42866aa58). Bewusst **JSON-Asset statt JS-Modul**: ein
+  2,5-MB-JS-Chunk verletzte den Bundle-Guard E-3 (< 500 kB,
+  tests/bundle-chunks.test.ts); als Asset landet es nicht im JS-Chunk-Budget
+  (sprites-Chunk wieder 424 kB).
+- **Laufzeit:** gen-fx.ts startet den Fetch beim Modul-Start (Boot-Chunk);
+  der fx-Warmup-Task läuft frühestens ~50 Frames später (53 Tasks à 1 Frame),
+  lokal ist das Asset dann geladen. `createFxTextures` registriert die
+  gebackenen Zeilen per **putImageData** (ein Aufruf je Frame) statt
+  ~2,1 Mio fillRects. Fehlt das Asset (oder Node-Tests): synchroner
+  prozeduraler Fallback — pixelidentisch, gleiche Spec.
+- **putImageData-Fast-Pfad** in `addFrame`: Deckfarben alpha 255 wie
+  `fillRect("#rrggbb")`, "." bleibt 0,0,0,0 — der Fake-Canvas des
+  Palette-Guards (tests/palette-compliance.test.ts) hat kein putImageData und
+  nimmt automatisch den alten fillRect-Pfad (Guard bleibt wirksam).
+- Registry-Abhängigkeit gewahrt: `fx_bolt` Legacy-Rampe als sigFalse-Diff im
+  Bake; die 4 Shot-Override-Keys nur bei aktiven Signaturen.
+
+### Frame-Diff = 0 — Beleg
+
+Probe `scripts/m11-gfx-ladezeit-bake-probe.mjs` vor/nach K3 (K2-Stand
+2e1ee934 vs. K3-Stand 1a124001, Desktop-Chrome, je 494 hot keys):
+**pxHash-Diffs 0/494, Größen-Diffs 0, Atlas-Layout-Diffs 0** (1024x2894
+unverändert). Belege: `~/games/.evidence/m11-gfx-ladezeit-bake/k3-vorher-atlas.json`
+und `k3-nachher-atlas.json`. Guard-Tests pinnen zusätzlich Bake == Spec +
+Versions-Hash (Neubake-Pflicht bei jeder FX-Änderung).
+
+### Effekt (Gerät, K4-Nachher-Messung)
+
+fx-Task: **1929 → 336 ms Median** (−1593 ms; Rest = JSON-Parse + Textur-
+Registrierung).
 
 ## K4 — Nachher-Messung + Abnahme (Karte #22136)
 
-(tbd)
+Lane-APK installiert (`POST /install?lane=m11-gfx-ladezeit-bake`, rc=200
+„Success", gebaut aus 1a124001), frozen Probe 3 Läufe. Beleg:
+`~/games/.evidence/m11-gfx-ladezeit-bake/nachher-gfx-bake.json`
+(renderer=Adreno (TM) 710, Thermal Status 0, 0 JS-Fehler in allen Läufen).
+
+| Stufe | Vorher (K1-Median) | Nachher (Median) | Delta |
+|---|---|---|---|
+| 2 vortext_wav | 523,0 ms | 495,7 ms | −5 % |
+| 3 ladescreen | 5157,6 ms | **3010,6 ms** | **−42 %** |
+| 2+3 kumulativ | 5680,6 ms | **3506,3 ms** | **−38 %** |
+| TOTAL (titel interaktiv) | 7909 ms | **5576 ms** | **−30 %** |
+
+Task-Nachher (Median): runtime-atlas **1604 ms**, fx **336 ms**, enemies 160 ms,
+bosses 63 ms, static-atlas 61 ms.
+
+### Abnahme-Bewertung (Kriterien vor der Messung fixiert, K1)
+
+- ✅ **Gesamt-Kaltstart <= 6,5 s:** 5576 ms (Ziel ~5,5 s fast erreicht).
+- ✅ 0 JS-Fehler, tsc rc=0, build rc=0, Full-Suite 395 Files / 4161 Tests grün.
+- ❌ **Stufe 2+3 < 50 % des Vorherwerts:** 61,7 % (3506 vs. 5681 ms) —
+  verfehlt um ~700 ms. Die Messung ist verbindlich (3 Läufe, Streuung
+  ±35 ms, keine Wiederholung).
+
+### Ursache + offener Punkt (Folge-Karte #22137, backlog)
+
+fx ist gefixt (336 ms). **runtime-atlas bleibt der Dominator mit ~1,6 s** —
+K2 (Inventar-Hash statt getImageData) brachte dort nur −410 ms statt der
+erhofften ~2 s. Der Pixel-Hash war also NICHT der Hauptkostentreiber des
+Tasks; der Rest (~1,6 s) steckt im Packen/Zeichnen/Registrieren selbst
+(494 drawImage + addCanvas + GPU-Upload 1024x2894 ≈ 11,5 MB + Atlas-Frame-
+Registration + Late-Append). Das ist eine eigene Untersuchung (Instruments:
+Task-Zerlegung buildRuntimeAtlas intern), nicht Teil dieser Lane.
+
+### Lane-Ergebnis in einem Satz
+
+Kaltstart (Redmi Pad, Median) 7909 → **5576 ms (−30 %)**; Ladescreen-Stufe
+5158 → **3011 ms (−42 %)**; FX-Optik bitidentisch belegt (Frame-Diff 0/494);
+Tests/TSC/Build grün; Rest-Potential ~1,6 s runtime-atlas als #22137.

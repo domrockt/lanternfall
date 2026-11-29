@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22137,
+  "next": 22138,
   "cards": [
     {
       "id": 1,
@@ -37039,25 +37039,45 @@
       "id": 22135,
       "title": "m11-gfx-ladezeit-bake K3: gen-fx.ts FX-Frames nur einmal rechnen",
       "description": "createFxTextures (1751 ms pro Kaltstart) — Frames nur einmal rechnen: Build-Time-Bake (bevorzugt) oder Modul-Cache mit Versions-Hash über die FX-Spezifikation. FX-Optik unverändert: Frame-Diff gegen Vorher-Render = 0. Abnahme: tsc rc=0, Tests grün, Frame-Diff-Beleg.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T18:32:15Z",
           "by": "build",
           "text": "todo → doing: K3 Start: FX-Frames nur einmal rechnen — Build-Time-Bake (bevorzugter Pfad), Frame-Diff-Beleg gegen Vorher-Render."
+        },
+        {
+          "at": "2026-11-29T19:27:00Z",
+          "by": "build",
+          "text": "doing → review: K3 done (Commit 1a124001): Build-Time-Bake via public/gen/fx-bake.json (fetch beim Modul-Start, prozeduraler Fallback pixelidentisch), putImageData statt 2,1 Mio fillRects. Frame-Diff=0 belegt (494/494 pxHash-identisch). 4161 Tests gruen, Bundle-Guard OK."
         }
       ],
       "created": "2026-11-29T18:06:17Z",
-      "updated": "2026-11-29T18:32:15Z"
+      "updated": "2026-11-29T19:27:00Z"
     },
     {
       "id": 22136,
       "title": "m11-gfx-ladezeit-bake K4: Nachher-Messung + Abnahme",
       "description": "Lane-APK installieren (POST /install?lane=m11-gfx-ladezeit-bake), frozen Probe erneut (3 Läufe). Abnahme: Ladescreen-Stufe 2+3 kumulativ < 50 % des Vorherwerts (Ziel <= 2,4 s; Gesamt-Kaltstart <= 6,5 s), 0 JS-Fehler, Tests grün, tsc rc=0, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T19:27:00Z",
+          "by": "build",
+          "text": "todo → doing: K4 Start: Lane-APK installieren + frozen Probe (3 Laeufe)."
+        }
+      ],
       "created": "2026-11-29T18:06:17Z",
-      "updated": "2026-11-29T18:06:17Z"
+      "updated": "2026-11-29T19:27:00Z"
+    },
+    {
+      "id": 22137,
+      "title": "m11-gfx-ladezeit-bake Folge: runtime-atlas Rest ~1,6 s untersuchen",
+      "description": "K2 (Inventar-Hash) brachte im runtime-atlas-Task nur −410 ms (2014→1604 ms Median, K4-Nachher-Messung ~/games/.evidence/m11-gfx-ladezeit-bake/nachher-gfx-bake.json). Der Pixel-Hash war nicht der Hauptkostentreiber: Rest steckt vermutlich in 494 drawImage + addCanvas + GPU-Upload (1024x2894 ≈ 11,5 MB) + Frame-Registration. Abnahme: Task-Zerlegung von buildRuntimeAtlas (interne Messpunkte), danach gezielter Hebel; Ziel ladescreen <= 2,4 s.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T19:32:34Z",
+      "updated": "2026-11-29T19:32:34Z"
     }
   ]
 }
