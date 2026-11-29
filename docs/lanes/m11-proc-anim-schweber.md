@@ -1,0 +1,127 @@
+# Lane m11-proc-anim-schweber — Schweber-Klasse: wisp + horror als Prop-Rezepte mit prozeduraler Hover-Animation
+
+**Auftrag:** Klasse 5/6 der 13 Nicht-Humanoide (nach Wolf-Pilot m11-wolf-proc-pilot und
+Blob-Klasse m11-proc-anim-blobs): die Schweber wisp (Irrlicht, chaser, tier 0, lantern)
+und horror (Augenhorror, ranged, tier 4, hotRed) werden ohne Rig als Prop-Rezepte
+gefertigt und prozedural per Hover-Bob animiert (`procHover`) — Schweber-Zeile der
+Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes übernommen.
+
+**Board-Karten:** #16515 K1 (Rezept wisp) · #16516 K2 (Rezept horror) · #16517 K3
+(Probe-Skript) · #16518 K4 (Tests) · #16519 K5 (Abnahme + Doku).
+
+## Ergebnisse je Karte
+
+### K1 — Rezept `assets/recipes/enemies/wisp-prop.json` (Commit 363d7435)
+- Muster: bat-prop.json/slime-prop.json (nur als Templates gelesen), Konstanten aus
+  `assets/world/prop-set.ts`.
+- 7 Parts (1 Zylinder + 6 Boxen): Glutkern `kern` (lantern, **emissive** — der Kern IST
+  die Lichtquelle, kein Toon-Shading), Glut-Herz `herz` (lanternWhite, emissive, tritt
+  aus der Kern-Front), dunkler Rauch-Schleier `schleier` (nightMid, hinter dem Kern),
+  2 Glow-Augen (glow), 2 verwehende Schweif-Wisps (mist, gestuft kleiner/tiefer).
+- `triangleBudget 110`, Tri-Schätzung **96** (Zylinder 24 + 6 Boxen × 12) ≤ 1500.
+- `heightM 0.95` (Hover-Flughöhe, wie bat-prop.json) → `castsShadow: true`
+  (> `SHADOW_HEIGHT_M` 0.7), `texelDensity 32`.
+- Farbrollen nur aus `src/palette.ts`: lantern/lanternWhite/nightMid/glow/mist.
+- **Animationsspec** `procHover` (vollständig im Rezept): 4 Frames, `hoverM 0.6`
+  (Basis-Schwebehöhe des Kerns), `bodyBobM [-0.05, 0, 0.05, 0]` (Amplitude 0.05 m,
+  phasensymmetrisch), **`bobPhaseDeg`** je Named Part (schleier 90°, schweifNear 180°,
+  schweifFar 270°) — Phase im Rezept, kein Renderer-Sonderwissen. Kein `scalePulse`
+  (kein Bodenkontakt → kein Squash).
+- Tiefste Part-Unterkante 0.395 m — kein Bodenkontakt.
+
+### K2 — Rezept `assets/recipes/enemies/horror-prop.json` (Commit 802a4b79)
+- Gleiche Spec-Klasse (`procHover`), aber erkennbar unterschiedlich: 10 Parts
+  (6 Boxen + 4 Zylinder), `heightM 1.35` (+42 %; tier 4, radius 10 vs. 6),
+  fps 4 (unheimlich-träg), kleinere Amplitude 0.04 m.
+- **Umriss unklar (Silhouette statt Detail):** zwei versetzte dunkle Massen
+  (nightSlate/nightMid) + 4 ungleiche hängende Ranken (Zylinder, Längen 0.34/0.38/0.42/0.46,
+  Unterende ≥ 0.73 m — schwebt), KEINE Details — nur 4 rot-glühende Augen lesen
+  (2 × hotRed groß, 2 × crimson klein/versetzt — asymmetrisch = unheimlich).
+- `triangleBudget 200`, Tri-Schätzung **168** ≤ 1500, castsShadow, texelDensity 32.
+- Farbrollen nur aus `src/palette.ts`: nightSlate/nightMid/night/hotRed/crimson.
+- Anim: `hoverM 1.3`, `bodyBobM [-0.04, 0, 0.04, 0]`, `bobPhaseDeg` für stirn + alle
+  4 Ranken (0/90/180/270 — Ranken treiben wellenförmig gegeneinander).
+
+### K3 — Probe-Skript `scripts/m11-proc-anim-schweber-probe.mjs` (Commit c1c1fea7)
+- **NEU angelegt** (fremde Probe-Skripte unangetastet — Claims
+  m11-proc-anim-palette-snap-fix); Muster `scripts/m11-proc-anim-blob-probe.mjs`
+  (nur gelesen); kein Griff in `src/render3d/**`. Beide Typen aus den Rezept-Parts
+  direkt als rohes WebGL2 gebaut (Box/Kegel/Zylinder-Meshes), Frames aus der
+  Rezept-Spec: `hoverM`/`bodyBobM` + Part-Bob zeitversetzt um `bobPhaseDeg`
+  (90°-Schritte = 0..3 Frames). Emissive Parts per Vertex-Flag (Stride 10).
+- Headless-Chrome `--use-angle=gles-egl` → **iGPU belegt**: `ANGLE (Intel, Mesa
+  Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader/llvmpipe.
+  **0 JS-Fehler.** Keine FPS-Messung → kein `flock`.
+- **Rollout-Offenpunkte übernommen** (Pilot-Re-Review + Blob-Lane): Schatten-Ellipse
+  **deutlich kleiner als Blob/Wolf** (schwebend: wisp rx 0.16/rz 0.20, horror
+  rx 0.34/rz 0.42 — Masse größer als Wisp-Kern) + weicher Außenring (nightDeep),
+  Schattengröße folgt dem Bob aus der Spec (Körper hoch → Schatten kleiner);
+  GIFs als **Vollframes** (640×480), Tempo aus der Spec (6 bzw. 4 fps); exakter
+  Palette-Snap (`convert +dither -remap`, 32 Farben) in Node nach dem Screenshot.
+- **1 Edit-Iteration** (von max. 2, gefroren danach): (a) Wisp-Kern/-Herz auf
+  `emissive` gestellt — Toon-Abstufungen machten das warme lantern beim Palette-Snap
+  grün (0.55-Stufe snapt auf marshLight); als Lichtquelle leuchtet der Kern ungeschwächt.
+  (b) Kamera an Schwebehöhe gekoppelt (`target h*0.78`) — Stirn-Masse des Horror war
+  beschnitten.
+- Belege:
+  - Abnahme (im Commit): `shots/abnahme/m11-proc-anim-schweber-{wisp,horror}-frame-{0..3}.png`
+    + `...-{wisp,horror}.gif` (explizit git add; Palette-Snap, Vollframes).
+  - Evidence (außerhalb des Repos): `~/games/.evidence/m11-proc-anim-schweber/`
+    (PNGs, GIFs, `m11-proc-anim-schweber-probe-evidence.json` mit Renderer-String,
+    Tri-Schätzungen 96/168, Anim-Specs, Schatten-Ellipsen).
+
+### K4 — `tests/wisp-horror-proc.test.ts` (Commit 2acce05b, 11 Tests)
+- Rezepte laden: floater/rig none, keine Bein-/Kontakt-Parts, **kein Bodenkontakt**
+  (tiefste Part-Unterkante > 0.25 m).
+- Tri-Budget: ≤ `MAX_PROP_TRIANGLES`/`MAX_TREE_TRIANGLES`/1500, Part-Schätzung
+  (wisp exakt 96, horror exakt 168) ≤ Budget.
+- prop-set-Regeln: Schatten ab Höhe, 32 Texel/m, jede Farbrolle in `src/palette.ts`.
+- wisp ≠ horror: Höhe, fps, Farbrollen (lantern vs. hotRed), Augenzahl (2 vs. 4),
+  Ranken nur beim Horror (4 ungleiche Längen).
+- Hover-Semantik: 4 Frames, `hoverM` > 0 und = Höhe des volumen-größten Parts (Kern),
+  phasensymmetrischer Bob (−a/0/+a/0), Amplitude = Spec-Wert, `bobPhaseDeg` nur für
+  existierende Named Parts in 90er-Schritten, mindestens ein gegenphasiges Part,
+  ≥ 3 verschiedene Bob-Phasen.
+- Ergebnis: **11/11 grün**; `npx tsc --noEmit` grün; `npm run build` grün;
+  Full-Suite **278 Dateien / 2993 Tests grün**.
+
+### K5 — Abnahme
+- **art-director-Urteil (1. Runde, 2026-11-29): FAIL — wisp 3,3/5, horror 3,7/5**
+  (Ziel ≥ 4 je Typ; "muss neu": nichts — Defekte sind Rezept-/Render-Fixes).
+  Positiv: Palette-Snap 0 Off-Palette-Farben (19/13 Farben, alle exakt PAL),
+  alle 4 Frames je Typ unterscheidbar (Diffs 1,06–3,23 %), Emissive-Augen horror,
+  Tri 96/168 ≤ 1500, Renderer gültig (RPL-S-iGPU), 0 JS-Fehler, GIFs als Vollframes.
+  - wisp 3,3: Silhouette 3 — **Glow-Augen in keinem Frame sichtbar** (vom `herz`
+    verdeckt, kein "Gesicht"), Kern liest sich frontal als flache Karte, Schleier-
+    Front rendert near-black; Animation 4 (Frames klar differenzierbar, gegenphasiges
+    Treiben — Abzug: Schweif-Würfel in Frame 1 wirkt wie Debris); Palette/Licht 3 —
+    **Schatten nicht verifizierbar** (dunkel-auf-dunkel: night-Boden vs. ink-Ellipse),
+    1–2 px grüner Saum an der Kern-Unterkante (MSAA-Blendpixel snappen auf marshLight).
+  - horror 3,7: Silhouette 4 (Masse/Augen/Ranken klar, Ranken etwas "beinig");
+    Animation 4 (wellenförmiges Ranken-Treiben, träges 4 fps); Palette/Licht 3 —
+    **derselbe Schatten-Defekt**, nightSlate-Front rendert in nightMid-Tönung
+    (Toon-Licht zu wenig frontal).
+- **Korrekturrunde (Commits 459de070, 1dd5b39c, 6884a97b — alle Punkte umgesetzt):**
+  1. wisp-Augen aus der Verdeckung: x ±0.08 / y 0.66 / z 0.15 (waren voll vom
+     `herz` überdeckt).
+  2. Schatten sichtbar: Probe-Boden night → **blueGrey 0x2a3547** (Kontrast ≥ 2
+     Stufen), Ellipse leicht größer (wisp 0.18/0.22, horror 0.36/0.44), Bob-Folge
+     aus der Spec bleibt.
+  3. Grün-Saum/Streupixel: WebGL2-Kontext **antialias: false** — keine MSAA-Blend-
+     pixel mehr, die beim Palette-Snap auf marshLight/emberDark gehen.
+  4. horror-Ranken 0.07 → **0.09 m** verbreitert (hängend statt beinig).
+  5. Toon-Licht frontal: `L = (-0.15, 1.0, 0.95)` — Front-Flächen zeigen die
+     Rezept-Farbe (nightSlate) in der hellsten Stufe.
+  - Probe-Skript nach dieser 2. Iteration **eingefroren** (Mess-Skript-Regel).
+- **art-director-Urteil (2. Runde / Re-Review, 2026-11-29):** wird nach Eingang ergänzt.
+
+## Offene Punkte
+- Platzhalter-Primitive wie beim Pilot/Blobs: Texturierung/Detail (32 Texel/m) ist
+  eine spätere Asset-Karte, kein Rezept-Problem.
+- Wisp-Schweif-Wisps (mist) sind im Vollframe dezent (kleine, helle Stufen hinter dem
+  Kern) — falls die spätere Asset-Karte mehr Schweif wünscht: Part-Größen im Rezept
+  anheben, Spec unverändert.
+- Schatten-"Softness" bleibt als weicher Außenring (nightDeep) gelöst, nicht als
+  Alpha-Gradient — opak bleibt Bedingung des Screenshot-Pfads (Pilot-Lehre).
+- Nächste Klasse der Empfehlungstabelle: Flieger (crow/bat als Rezepte vorhanden) bzw.
+  Multi-Bein (spider/centipede) — Flieger-Spec `procFlyFlap` analog zum Wolf-Muster.
