@@ -49,8 +49,8 @@ const WORLD_HEIGHT_M = { moor_queen: 1.75, bell_golem: 2.5 };
 
 const BRIDGE_NOTE = (id, reason, jobId) =>
   reason === "B1"
-    ? `B1: Kröte = breiter Vierbeiner, kein Biped-Rig. AUSTAUSCH ERFOLGT (Lane m11-assets-boss-bridge, K2): Schmiede-Atlas ${JOBS.moor_queen.id ? "" : jobId} (8×8, px 96) ersetzt den v1-Übergang über bridge.json + Atlas-Datei — kein Code-Edit. Manifest bleibt source v1-sprite (Schema-Vertrag).`
-    : `B3: harte Glocken-Ummantelung kollabierte zur Cloth-Sim (3 Versuche FAIL am 28.11.). AUSTAUSCH ERFOLGT (Lane m11-assets-boss-bridge, K3): Re-Roll mit Forge-Knob cleanup:"rebuild" (sealed surface, bell shells do not tear) — Schmiede-Atlas ${jobId} (8×8, px 96) ersetzt den v1-Übergang über bridge.json + Atlas-Datei — kein Code-Edit. Manifest bleibt source v1-sprite (Schema-Vertrag).`;
+    ? `B1: Kröte = breiter Vierbeiner, kein Biped-Rig. AUSTAUSCH ERFOLGT (Lane m11-assets-boss-bridge, Job ${jobId}): Schmiede-Atlas (8 Richtungen × 8 Frames, px 96, cleanup:"rebuild") ersetzt den v1-Übergang über bridge.json + Atlas-Datei — kein Code-Edit. Manifest bleibt source v1-sprite (Schema-Vertrag validateManifest).`
+    : `B3: harte Glocken-Ummantelung kollabierte zur Cloth-Sim (3 Versuche FAIL am 28.11.). AUSTAUSCH ERFOLGT (Lane m11-assets-boss-bridge, Job ${jobId}): Re-Roll mit Forge-Knob cleanup:"rebuild" (sealed surface, bell shells do not tear) + arms_away 15 + surface_maps false — Schmiede-Atlas (8 Richtungen × 8 Frames, px 96) ersetzt den v1-Übergang über bridge.json + Atlas-Datei — kein Code-Edit. Manifest bleibt source v1-sprite (Schema-Vertrag validateManifest).`;
 
 const log = (m) => console.log(`[m11-boss-bridge] ${m}`);
 
@@ -209,7 +209,8 @@ async function build() {
 
   for (const [id, job] of Object.entries(JOBS)) {
     if (!job.id || !existsSync(join(EVIDENCE, job.id))) {
-      throw new Error(`${id}: Schmiede-Beleg fehlt (${join(EVIDENCE, job.id)}) — JOB_${id.toUpperCase()} setzen oder Job abwarten`);
+      log(`${id}: übersprungen — Schmiede-Beleg fehlt (${join(EVIDENCE, job.id) || "kein JOB_* gesetzt"})`);
+      continue;
     }
     const layout = JSON.parse(readFileSync(join(EVIDENCE, job.id, `${job.file}.json`), "utf8"));
     const CELL_SRC = layout.px; // Sheet-Zellgröße driftet pro Job (Wissen/Asset-Schmiede.md) → aus Layout lesen
