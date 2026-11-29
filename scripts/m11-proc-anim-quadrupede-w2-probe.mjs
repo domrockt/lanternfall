@@ -103,7 +103,7 @@ try {
   await page.setContent(pageHtml(), { waitUntil: "load" });
 
   const info = await page.evaluate(() => {
-    const gl = document.getElementById("gl").getContext("webgl2");
+    const gl = document.getElementById("gl").getContext("webgl2", { antialias: false });
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
     return {
       renderer: String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),
@@ -315,7 +315,7 @@ function rotZ(v, pivot, a) {
   return [nx, ny, v[2], rnx, rny, v[5], v[6], v[7], v[8]];
 }
 
-var gl = document.getElementById("gl").getContext("webgl2", { preserveDrawingBuffer: true });
+var gl = document.getElementById("gl").getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }); // MSAA aus: AA-Fringe (art-director-Defekt beider Typen) an Glow-/Kanten
 function compile(type, src) {
   var sh = gl.createShader(type);
   gl.shaderSource(sh, src); gl.compileShader(sh);
