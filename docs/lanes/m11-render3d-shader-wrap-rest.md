@@ -40,3 +40,33 @@ erst mit Merge **4c0856e4 (20:32Z)** auf main. Die Abschluss-Angabe der kern-sat
 „Basis d4aaacff = NACH dem vWorld-Grenz-Regex-Merge" ist damit **falsch** — ihre 4
 jsErrors waren der Prä-Fix-Stand. Auch die Meldung von claude 19:02Z („mond-rim
 ohne sichtbare Wirkung, Requisiten schwarz") lag vor dem Merge.
+
+## K2 — Root-Cause je Fehlerstelle (#22794)
+
+Ursprüngliche 4 Fehler (Beleg: `~/games/.evidence/m11-render3d-fx-kern-sat/kern-sat-probe-nachher2.json`,
+console.error-Dump):
+
+1. **Fehlerursache:** der alte Guard `includes("varying vec3 vWorld")` matchte das
+   Präfix von `varying vec3 vWorldW;` (MOON_SIL_FRAG, `src/render3d/eliteRim.ts:1155`
+   — deklariert KEIN vWorld). Dadurch hängten alle 4 Wrap-Sites (Lantern via
+   `applyLanternReaction` in materials.ts + Firefly/Pilz/Wisp in lights.ts) ihre
+   GLSL-Wraps an ein Fragment **ohne** `vWorld`-Deklaration.
+2. **Fehlerbild:** `ERROR: 0:98: 'vWorld' : undeclared identifier` — Zeile 98 ist
+   LANTERN_GLSL (`float lfD = length(vWorld - uLanternPos);`), das angehängte
+   Wrapper-Fragment kompiliert nicht → Material rendert schwarz/tot; 2
+   Kompilier-Stufen (Shader Error 0 nach Lantern-Wrap, 1282 nach
+   Firefly/Pilz/Wisp-Wraps, Zeilen 98–140 weitere vWorld-Errors) = 4 console-Errors.
+3. **Fix (bereits auf main, Merge 4c0856e4):** Grenz-Regex
+   `LF_VWORLD_DECL_RE = /\bvarying\s+vec3\s+vWorld\s*;/` (materials.ts:175) an allen
+   4 Sites (materials.ts:187, lights.ts:1219/1253/1280); `vWorldW` matcht nicht mehr
+   (`\s*;` scheitert am `W`), exaktes `varying vec3 vWorld;` matcht.
+4. **Grep über ALLE Wrap-Sites (Probe `wrapGuard`, Beleg im Vorher-JSON):** keine
+   Code-Stelle matcht noch vWorldW-Präfix oder ist ungeschützt; der einzige
+   `includes("varying vec3 vWorld")`-Treffer ist der Dok-Kommentar
+   materials.ts:170-174, der den alten Bug beschreibt (Kommentarzeilen sind keine
+   Wrap-Site). Es gab keine neue/ungenügend abgesicherte Wrap-Stelle — der Defekt
+   war vollständig der Prä-Merge-Stand.
+5. **Falsche Betroffenheits-Annahme des Briefings korrigiert:** „eine Site matcht
+   weiter vWorldW-Präfix" trifft auf dem aktuellen Stand NICHT zu (Probe:
+   wrapGuard pass:true, 0 Kompilierfehler, 0 jsErrors in beiden Harnessen).
+
