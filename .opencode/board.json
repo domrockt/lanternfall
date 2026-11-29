@@ -30803,23 +30803,28 @@
       "id": 19233,
       "title": "merge-block0 K0: Lane rebase auf main, build+tsc+test gruen",
       "description": "Lane m11-render3d-billboard-block0 (lane-done 2026-11-29T09:40) auf aktuellen main rebase (board.json-Konflikt: main-Board behalten). Danach npx tsc --noEmit, npm run build, npm test im Lane-Worktree gruen; Status des bekannten Fremd-Fails toad-Budget (Fix-Lane m11-toad-triangle-budget, Merge 029b9422) pruefen und dokumentieren. AK: Rebase rc=0, Build+tsc+Suite gruen, toad-Status notiert.",
-      "column": "review",
+      "column": "done",
       "assignee": "lead",
       "notes": [
         {
           "at": "2026-11-29T10:23:08Z",
           "by": "build",
           "text": "doing → review: Rebase + Verifikation im Merge-Commit 97255c64 (#19233) dokumentiert: tsc rc=0, build rc=0, Suite 3648/3648, toad-Fail behoben."
+        },
+        {
+          "at": "2026-11-29T10:24:17Z",
+          "by": "build",
+          "text": "review → done: commit-gate PASS (Belege: Diff-Scope 13 Pfade ohne src/assets, eigener tsc/build-Lauf rc=0, Suite 3648/3648, ancestor rc=0, Secrets 0). Merge-Commit 97255c64 (#19233)."
         }
       ],
       "created": "2026-11-29T10:16:21Z",
-      "updated": "2026-11-29T10:23:08Z"
+      "updated": "2026-11-29T10:24:17Z"
     },
     {
       "id": 19234,
       "title": "merge-block0 K1: Merge --no-ff auf main + Kontroll-Shots",
       "description": "git merge --no-ff m11-render3d-billboard-block0 auf main; danach npm run build + npm test gruen und Kontroll-Shot(s) via scripts/m11-billboard-block0-probe.mjs: keine schwarzen Flaechen im Canvas (Abbruch-Kriterium), Billboard-Block0/Block1/Block2-Lesbarkeit im Shot. Renderer-String-Pflicht (Mesa Intel iGPU, kein SwiftShader). AK: Merge-Commit auf main, merge-base --is-ancestor rc=0, Shot(s) gesichert und angesehen.",
-      "column": "review",
+      "column": "done",
       "assignee": "lead",
       "notes": [
         {
@@ -30831,26 +30836,36 @@
           "at": "2026-11-29T10:23:08Z",
           "by": "build",
           "text": "doing → review: Merge 97255c64 auf main, Kontroll-Shots committed (Karte #19234): keine schwarzen Flaechen, Block1/Block2 lesbar, Renderer Mesa RPL-S, main tsc/build/Suite 3648/3648 gruen."
+        },
+        {
+          "at": "2026-11-29T10:24:17Z",
+          "by": "build",
+          "text": "review → done: commit-gate PASS. Kontroll-Shots (Karte #19234, Commit 2dfdb6c7): Renderer Mesa Intel RPL-S, keine schwarzen Flaechen, Block1/Block2 lesbar, Probe PASS=true."
         }
       ],
       "created": "2026-11-29T10:16:21Z",
-      "updated": "2026-11-29T10:23:08Z"
+      "updated": "2026-11-29T10:24:17Z"
     },
     {
       "id": 19235,
       "title": "merge-block0 K2: .lane-done aufraeumen, board.json synchronisieren",
       "description": "Nach Merge: .lane-done von main entfernen, Lane-Karten #18821-#18824 per board_add mit Notiz \"lane #<alt>\" auf main-Board ergaenzen (#18822/#18823 entfallen), review/done-Status setzen. Commit nennt Lane und Belege (Merge-SHA, Shot-Pfade, Renderer-String). AK: Ein Commit mit Shots+Board+Cleanup, git log zeigt Merge + Folge-Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "lead",
       "notes": [
         {
           "at": "2026-11-29T10:23:08Z",
           "by": "build",
           "text": "backlog → review: .lane-done entfernt, Lane-Karten #19236-#19239 mit lane #<alt> synchronisiert; Commit mit #19235 liegt."
+        },
+        {
+          "at": "2026-11-29T10:24:17Z",
+          "by": "build",
+          "text": "review → done: commit-gate PASS. Commit 00746715 (#19235): .lane-done entfernt, Lane-Karten #19236-#19239 mit lane #<alt> synchronisiert."
         }
       ],
       "created": "2026-11-29T10:16:21Z",
-      "updated": "2026-11-29T10:23:08Z"
+      "updated": "2026-11-29T10:24:17Z"
     },
     {
       "id": 19236,
