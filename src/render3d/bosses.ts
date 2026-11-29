@@ -31,6 +31,8 @@ import { MOON_LIGHT_DIR, WorldField, findWalkableAnchor, heightNearest } from ".
 import { LightsRig } from "./lights";
 import { makeShadowTexture } from "./sprites";
 import { createSimBindSource } from "./simSource";
+import { applyPropsNightAmbient } from "./props";
+import { toonGradientMap } from "./materials";
 
 // ---------------------------------------------------------------------------
 // Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
@@ -1849,8 +1851,9 @@ export const BELL_GOLEM_BOB_TICKS = 30;
 export const BELL_GOLEM_BOB_M = BOSS_PRESENZ_BOB_M;
 /** Wippen: maximale Vor-/Zurück-Kippe (≈ 1,1°), Anti-Phase zum Bob. */
 export const BELL_GOLEM_WIPPE_RAD = 0.02;
-/** Klöppel-Akzent: maximale Auslenkung (≈ 10°) — deutlich mehr als die Glocke. */
-export const BELL_GOLEM_CLAPPER_RAD = 0.18;
+/** Klöppel-Akzent: maximale Auslenkung (≈ 12,6°) — deutlich mehr als die Glocke,
+ *  damit die Gegenbewegung im Shot lesbar ist (art-director-Befund Note 3). */
+export const BELL_GOLEM_CLAPPER_RAD = 0.22;
 /** Klöppel-Nachlauf gegenüber dem Glocken-Schwung (Ticks, ≈ 1/10 Periode). */
 export const BELL_GOLEM_CLAPPER_LAG_TICKS = 12;
 
@@ -1945,23 +1948,26 @@ export async function loadBellGolemProp(url: string = BELL_GOLEM_PROP_URL): Prom
   return { geo, map, sizeY: Math.max(0.001, size.y) };
 }
 
-/** Höhe des Klöppel-Balls über dem Boden (Anteil der Boss-Höhe): der Ball
- *  lugt unter dem breiten Mundsaum hervor — Akzent, kein Dompteusen-Element. */
-export const BELL_GOLEM_CLAPPER_BALL_FRAC = 0.34;
-/** Obere Ende der Klöppel-Stange (Anteil der Boss-Höhe): REUNTERHALB des
- *  Glockenkranzes — die Stange darf nirgends aus dem Prop herausschauen
- *  (Befund Probe 1: Stange am Scheitel sichtbar). */
-export const BELL_GOLEM_CLAPPER_ROD_TOP_FRAC = 0.82;
-/** Ball-Radius in Metern (Akzent-Skala). */
-export const BELL_GOLEM_CLAPPER_BALL_R = 0.11;
+/** Höhe des Klöppel-Balls über dem Boden (Anteil der Boss-Höhe): DEUTLICH
+ *  unter dem Mundsaum, zwischen Ober- und Unterschenkel — art-director-Befund
+ *  (Note 3): Ball bei 0,34 war in der Mundöffnung verschwunden. */
+export const BELL_GOLEM_CLAPPER_BALL_FRAC = 0.2;
+/** Obere Ende der Klöppel-Stange (Anteil der Boss-Höhe): am Mundsaum — die
+ *  sichtbare Stange tritt aus der Mundöffnung aus (art-director: „Stange + Ball
+ *  vollständig unter dem Glockenmund sichtbar"); früher Befund „Stange am
+ *  Scheitel sichtbar" bleibt ausgeschlossen (0.5 << 1.0). */
+export const BELL_GOLEM_CLAPPER_ROD_TOP_FRAC = 0.5;
+/** Ball-Radius in Metern (Akzent-Skala, Note-3-Befund: lesbar vergrößert). */
+export const BELL_GOLEM_CLAPPER_BALL_R = 0.13;
 /** Klöppel-Stangen-Radius in Metern. */
-export const BELL_GOLEM_CLAPPER_ROD_R = 0.03;
+export const BELL_GOLEM_CLAPPER_ROD_R = 0.035;
 /** Vorverlagerung des Klöppels (Meter, Richtung Glockenfront): der Ball liegt
  *  sichtbar in der Mundsaum-Ebene statt zwischen den Beinen im Schatten. */
 export const BELL_GOLEM_CLAPPER_Z_M = 0.12;
-/** Klöppel-Stahl-Farbe: hell genug für Lesbarkeit im Nachtlicht (Befund Probe 2:
- *  dunkles Eisen 0x4a3f38 verschwindet vor dem dunklen Boden). */
-export const BELL_GOLEM_CLAPPER_COLOR = 0x8d939c;
+/** Klöppel-Stahl-Farbe: dunkelgrau-metallisch (art-director-Befund Note 3:
+ *  helles 0x8d939c liest sich im warmen Glockenlicht als „cremeweiß", nicht
+ *  als Stahl). Toon-Gradient + Night-Ambient halten ihn dunkel lesbar. */
+export const BELL_GOLEM_CLAPPER_COLOR = 0x565c66;
 
 /**
  * Boss-Darstellung des bell_golem als Prop-GLB (ohne Rig): das GANZE Prop
@@ -1983,8 +1989,13 @@ export class BellGolemPropLayer {
     const h = BELL_GOLEM_PROP_HEIGHT_M;
     const scale = h / asset.sizeY;
 
-    // Prop-Mesh: auf Boss-Höhe normiert, Füße bei y=0, in den Scheitel-Pivot gehängt
-    const mat = new THREE.MeshToonMaterial({ map: asset.map ?? undefined });
+    // Prop-Mesh: auf Boss-Höhe normiert, Füße bei y=0, in den Scheitel-Pivot gehängt.
+    // Material = exaktes Muster der GLB-Prop-Bindung (propsGltf): Toon mit
+    // gradientMap + Night-Ambient — art-director-Befund (Note 3): nacktes Toon
+    // ohne Gradient überstrahlt die Glocke zu „leuchtender Laterne" mit
+    // Weiß-Streak am Schulterübergang.
+    const mat = new THREE.MeshToonMaterial({ map: asset.map ?? undefined, gradientMap: toonGradientMap() });
+    applyPropsNightAmbient(mat);
     const mesh = new THREE.Mesh(asset.geo, mat);
     mesh.scale.setScalar(scale);
     this.pivot = new THREE.Group();
@@ -1997,7 +2008,8 @@ export class BellGolemPropLayer {
     const hLoc = (frac: number): number => -(1 - frac) * h; // Welt-y frac → Pivot-lokal
     const ballY = hLoc(BELL_GOLEM_CLAPPER_BALL_FRAC);
     const rodTopY = hLoc(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC);
-    const iron = new THREE.MeshToonMaterial({ color: BELL_GOLEM_CLAPPER_COLOR });
+    const iron = new THREE.MeshToonMaterial({ color: BELL_GOLEM_CLAPPER_COLOR, gradientMap: toonGradientMap() });
+    applyPropsNightAmbient(iron);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(BELL_GOLEM_CLAPPER_ROD_R, BELL_GOLEM_CLAPPER_ROD_R, rodTopY - ballY, 8), iron);
     rod.position.y = (rodTopY + ballY) / 2;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(BELL_GOLEM_CLAPPER_BALL_R, 10, 8), iron);

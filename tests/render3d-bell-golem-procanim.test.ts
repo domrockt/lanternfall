@@ -99,7 +99,8 @@ describe("bellGolemPose: Phasen-Samples", () => {
     expect(Math.sign(p1.swayRad)).toBe(1);
     expect(Math.sign(p1.clapperRad)).toBe(-1);
     expect(Math.abs(p1.clapperRad)).toBeGreaterThan(Math.abs(p1.swayRad));
-    expect(BELL_GOLEM_CLAPPER_RAD).toBeCloseTo((10 * Math.PI) / 180, 1);
+    // Note-3-Befund: Gegenbewegung muss im Shot lesbar sein → 12,6° (0,22 rad)
+    expect(BELL_GOLEM_CLAPPER_RAD).toBeCloseTo(0.22, 12);
   });
 
   it("Bob (Stampfen): Lift bleibt im Band [0, BELL_GOLEM_BOB_M], Periode 30 Ticks", () => {
@@ -126,18 +127,18 @@ describe("bellGolemRenderSource: v1-Sprite-Fallback (Bestandsvertrag)", () => {
 });
 
 describe("Klöppel-Geometrie-Pins (Befunde aus den Probe-Iterationen)", () => {
-  it("Stangen-Top bleibt unterm Glockenkranz (kein Herausschauen am Scheitel)", () => {
-    // Frac = Anteil der Boss-Höhe über dem Boden: das Top der Stange sitzt
-    // WESENTLICH höher als der Ball, aber deutlich unter dem Scheitel — der
-    // Probe-Befund „Stange am Scheitel sichtbar" (0.82 als Fix-Pin) ist hier
-    // verankert; 1.0 wäre der Scheitel (Pivot).
+  it("Stangen-Top tritt am Mundsaum aus (sichtbar UND unter dem Scheitel)", () => {
+    // Frac = Anteil der Boss-Höhe über dem Boden: Top der Stange AM Mundsaum
+    // (art-director Note 3: „Stange + Ball vollständig unter dem Glockenmund
+    // sichtbar"), Ball deutlich darunter; der frühere Befund „Stange am
+    // Scheitel sichtbar" bleibt ausgeschlossen (0.5 << 1.0 = Scheitel).
     expect(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC).toBeGreaterThan(BELL_GOLEM_CLAPPER_BALL_FRAC);
     expect(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC).toBeLessThan(0.9);
-    expect(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC).toBe(0.82);
+    expect(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC).toBe(0.5);
   });
 
-  it("Ball hängt unterm Mundsaum (unter 40 % der Boss-Höhe)", () => {
-    expect(BELL_GOLEM_CLAPPER_BALL_FRAC).toBe(0.34);
+  it("Ball hängt deutlich unterm Mundsaum (bei 20 % der Boss-Höhe)", () => {
+    expect(BELL_GOLEM_CLAPPER_BALL_FRAC).toBe(0.2);
   });
 
   it("Boss-Höhe bleibt beim Bestandsvertrag (Boss-Band 2,4–3,0 m)", () => {
