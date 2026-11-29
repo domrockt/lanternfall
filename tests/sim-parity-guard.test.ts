@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { execFileSync } from "node:child_process";
 // @ts-ignore
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 // @ts-ignore
 import { homedir } from "node:os";
 
@@ -25,7 +25,15 @@ import { homedir } from "node:os";
  * Rep-Dumps (Marks + Boss-Events) mit toEqual bitgleich.
  */
 
-const OUT_DIR = `${homedir()}/tmp/m11-sim-parity-guard`;
+// K2 (#19411, Lane m11-tests-sim-parity-guard-stabil): JEDE Testinstanz bekommt ein
+// EIGENES Fixture-Verzeichnis (mkdtemp, zufälliges Suffix). Vorher war es ein fester,
+// prozess-/worktreeübergreifend geteilter Pfad (`~/tmp/m11-sim-parity-guard`) mit
+// rmSync am Testanfang — parallel laufende Suiten (andere Lanes) haben sich
+// gegenseitig die Dump-Files gelöst: ENOENT beim Lesen bzw. gemischte Dumps
+// unterschiedlicher Worktrees => fälschliche "Divergenz". Beleg: Lane-Doc K1
+// (Vorher 9/10, 1x ENOENT; Kontrollrepro 2 Läufe mit 8 s Versatz -> FAIL).
+// Die Assertions selbst (bitgleiche Marken + Events) sind unverändert.
+const OUT_DIR = mkdtempSync(`${homedir()}/tmp/m11-sim-parity-guard-`);
 const OUT_JSON = `${OUT_DIR}/guard-test.json`;
 const DUMP_DIR = `${OUT_DIR}/guard-dump`;
 const SECONDS = 30;
@@ -62,8 +70,10 @@ describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Se
         // Kaltstart (frischer Worktree): EINMAL bauen — das Skript selbst laeuft mit --nobuild.
         execFileSync("npm", ["run", "build"], { stdio: "inherit" });
       }
-      rmSync(OUT_JSON, { force: true });
-      rmSync(DUMP_DIR, { recursive: true, force: true });
+      // Kein rmSync mehr: OUT_DIR ist per mkdtemp einzigartig (K2-Flake-Fix) —
+      // ein paralleler Suite-Lauf kann diese Fixtures nicht mehr anfassen.
+      // Bei FAIL bleibt das Verzeichnis zur Debugging zurück; erst nach bestandenen
+      // Assertions wird es aufgeräumt.
 
       // Der Guard-Skript-Exitcode IST das Urteil: 0 = deterministisch, 2 = Divergenz.
       // --retries=2: NUR die Boot-Phase (Seite/Szenen, vor dem Marken-Fenster) wird
@@ -113,6 +123,10 @@ describe("m11-sim-parity-guard: Sim-Ketten-Determinismus (kurzer Live-Lauf, 1 Se
       expect(a.marks[SECONDS - 1].calls).toBeGreaterThan(0);
       expect(firstSpawns).not.toBeNull();
       expect(firstSpawns![0]).toMatch(/^\d+,-?\d+,-?\d+$/);
+
+      // Erst nach ALLEN Assertions aufräumen — bei einem FAIL bleibt der Dump
+      // zur Analyse liegen (Pfad steht in OUT_DIR oben).
+      rmSync(OUT_DIR, { recursive: true, force: true });
     },
   );
 });

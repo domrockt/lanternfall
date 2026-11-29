@@ -1,0 +1,21 @@
+# Lane m11-tests-sim-parity-guard-stabil — DONE (2026-11-29)
+
+Ziel erreicht: tests/sim-parity-guard.test.ts ist deterministisch grün ohne
+Abschwächung der Guard-Kriterien.
+
+- **Ursache (K1):** fester, prozess-/worktreeübergreifend geteilter Fixture-Pfad
+  `~/tmp/m11-sim-parity-guard` + `rmSync` am Testanfang. Parallele Suiten (andere
+  Lanes) löschten sich gegenseitig die Dump-Files → ENOENT bzw. gemischte Dumps
+  unterschiedlicher Worktrees → fälschliche „Divergenz". Vorher: 9/10 grün,
+  1× ENOENT (loadavg bis 14.5); Kontrollrepro (2 Läufe, 8 s Versatz) → FAIL.
+- **Fix (K2, nur der Test, Commit d41672e9):** `mkdtempSync` je Testlauf,
+  Cleanup erst nach allen Assertions. Alle harten Assertions (bitgleiche Marken +
+  Events, seeds=[101], reps=2, marksPerRep=[30,30], diffs=[]) UNVERÄNDERT —
+  Reviewer PASS. Keine src-Änderung, keine Bedarfsmeldung nötig.
+- **Tor-Schärfe (K3):** künstliche Regression (1 Tick in einer Marke) → rc=1,
+  AssertionError an toEqual. Guard bleibt scharf.
+- **Nachher (K4):** 10/10 Suite-Läufe grün bei loadavg 11.8–19.6 (höher als
+  Vorher-Fenster); Kollisionsrepro 2/2 grün; volle Suite 3664/3664 in 84 s.
+- Belege: ~/games/.evidence/m11-tests-sim-parity-guard-stabil/ (k1-*, k2-*, k3-*,
+  k4-*), Details + Vorher/Nachher-Tabelle: docs/lanes/m11-tests-sim-parity-guard-stabil.md
+- Board: #19410–#19413 alle done. Renderer-Pflicht nicht berührt (kein FPS-/Sicht-Beleg).
