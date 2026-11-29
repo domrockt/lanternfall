@@ -114,7 +114,7 @@ export function makeEnemyAtlas(): THREE.Texture {
       const si = (y * srcW + x) * 4;
       if (src.data[si + 3] === 0) continue;
       const c = (src.data[si] << 16) | (src.data[si + 1] << 8) | src.data[si + 2];
-      const bx = Math.floor(x / UPSCALE), by = Math.floor(y / UPSCALE);
+      const bx = x * UPSCALE, by = y * UPSCALE; // 32²-Quellpixel → 4×4-Block
       for (let dy = 0; dy < UPSCALE; dy++) {
         for (let dx = 0; dx < UPSCALE; dx++) {
           const px = bx + dx, py = by + dy;
