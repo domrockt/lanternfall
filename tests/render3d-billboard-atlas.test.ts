@@ -25,18 +25,18 @@ describe("planAtlasBlocks (Atlas-Dims)", () => {
     expect(plan.blocks).toBe(2);
     expect(plan.blockOf).toEqual([0, 1, 2]);
     expect(plan.mockBlock).toBe(3);
-    // Kante = blocks * 512 px (Klassen-Block 512² = 4 Zellen à 128²)
-    expect(plan.blocks * CELL * ATLAS_COLS).toBe(1024);
+    // Kante = blocks * 384 px (Klassen-Block 384² = 4 Zellen à 96², cell96-FIX)
+    expect(plan.blocks * CELL * ATLAS_COLS).toBe(768);
   });
 
-  it("0 Klassen (nur Mock-Fallback) → 1 Block pro Kante = 512²", () => {
+  it("0 Klassen (nur Mock-Fallback) → Blöcke pro Kante = ceil(sqrt(3)) = 2 (Kante 768²)", () => {
     const plan = planAtlasBlocks(0, 3);
     expect(plan.blocks).toBe(2); // ceil(sqrt(0 + 3))
     expect(plan.mockBlock).toBe(0);
     expect(plan.mockBlocks).toBe(3);
   });
 
-  it("13 Klassen + 1 Mock → 4 Blöcke pro Kante = 2048²", () => {
+  it("13 Klassen + 1 Mock → 4 Blöcke pro Kante (Zelle 96: Kante 1536², war 2048²)", () => {
     expect(planAtlasBlocks(13, 1).blocks).toBe(4);
   });
 });
@@ -138,11 +138,11 @@ describe("createAtlasLookup (Fallback-Pfad + 0 Mock-Rest)", () => {
 });
 
 describe("Contract-Konstanten", () => {
-  it("Zelle 128², Block 512², 4 Richtungen, 4 Frames", () => {
-    expect(CELL).toBe(128);
+  it("Zelle 96², Block 384², 4 Richtungen, 4 Frames (cell96-FIX, war 128/512)", () => {
+    expect(CELL).toBe(96);
     expect(ATLAS_COLS).toBe(4);
     expect(ATLAS_ROWS).toBe(4);
     expect(ATLAS_DIRS).toBe(4);
-    expect(CELL * ATLAS_COLS).toBe(512);
+    expect(CELL * ATLAS_COLS).toBe(384);
   });
 });

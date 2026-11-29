@@ -1,6 +1,7 @@
-// m11-atlas-vram-probe.mjs — Lane m11-atlas-vram-perfcheck (K2).
+// m11-atlas-vram-probe.mjs — Lane m11-atlas-vram-perfcheck (K2), nachträglich
+// parameterisiert für den cell96-FIX (Lane m11-atlas-cell96: EDGE 2304).
 //
-// iGPU-Beleglauf des kombinierten 3072²-Billboard-Atlanten gegen
+// iGPU-Beleglauf des kombinierten Billboard-Atlanten gegen
 // `dist/render3d/index.html?sim=bind` (Muster scripts/m11-render3d-atlascap-probe.mjs).
 //
 // Misst/belegt:
@@ -31,6 +32,7 @@ function arg(name, fallback) {
 
 const DIST = resolve(arg("dist", "dist"));
 const TAG = String(arg("tag", "messung"));
+const EDGE = Number(arg("edge", "2304")); // erwartete Atlas-Kante px (cell96-FIX; Vorher-Lauf: --edge 3072)
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-atlas-vram-perfcheck");
 const OUT = arg("out", resolve(EVIDENCE, `probe-${TAG}.json`));
 
@@ -103,9 +105,9 @@ try {
 
     // Atlas-Status + gemessene Texturgröße + Mipmap-Vertrag.
     // Humanoid-Sheets binden ASYNCHRON nach Konstruktion (bindSheets) — Atlas-
-    // Kante muss auf 3072 (6×6-Grid) anwachsen. Timeline-Poll: Status je 1 s
+    // Kante muss auf EDGE (Zellgröße × 6×6-Grid) anwachsen. Timeline-Poll: Status je 1 s
     // bis 30 s; danach ehrlich der Endstand (auch wenn Bind nicht greift).
-    let sheetsReadyWait = "timeout-30s (Textur nie 3072² — Humanoid-Bind NICHT sichtbar)";
+    let sheetsReadyWait = `timeout-30s (Textur nie ${EDGE}² — Humanoid-Bind NICHT sichtbar)`;
     result.timeline = [];
     for (let s = 0; s < 30; s++) {
       const snap = await page.evaluate(() => {
@@ -121,7 +123,7 @@ try {
         };
       });
       result.timeline.push(snap);
-      if (snap && snap.texW === 3072 && snap.sheetsReady) {
+      if (snap && snap.texW === EDGE && snap.sheetsReady) {
         sheetsReadyWait = `ok (t=${snap.t} ms)`;
         break;
       }
@@ -171,7 +173,7 @@ try {
         totalMiB: +((baseBytes + mipBytes) / 1048576).toFixed(2),
         totalMB: +((baseBytes + mipBytes) / 1e6).toFixed(2),
         blocksGrid: result.atlas.blocks,
-        edgePx: result.atlas.blocks ? result.atlas.blocks * 512 : null,
+        edgePx: result.atlas.textureImageW ?? null, // gemessen (kein Hardpin — Reviewer Sollte #1)
         blocksOccupied: (result.atlas.classCount ?? 0) + Math.min(3, Math.max(1, result.atlas.mockTypes ?? 0)),
         formula: "base = w*h*4 (RGBA8); mipmap-Kette = +1/3; total = base*4/3",
       };
@@ -221,7 +223,7 @@ try {
 
     // Abnahme-Screenshot (Atlas in Nutzung, GAME-Kamera).
     const shot = await page.screenshot();
-    writeFileSync(resolve(EVIDENCE, `atlas-3072-simbind-${TAG}.png`), shot);
+    writeFileSync(resolve(EVIDENCE, `atlas-${EDGE}-simbind-${TAG}.png`), shot);
 
     const realErrors = result.jsErrors.filter((e) => !e.includes("Failed to load resource")); // 404s: bekannte propsGltf-/v2-Fetches (vorbestehend, auch im atlascap-Probe gefiltert)
     result.pass =
@@ -231,7 +233,7 @@ try {
       !!result.atlas &&
       result.atlas.baked === true &&
       result.atlas.sheetsReady === true &&
-      result.atlas.textureImageW === 3072;
+      result.atlas.textureImageW === EDGE;
   } finally {
     await browser.close();
   }

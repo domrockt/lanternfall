@@ -1,11 +1,16 @@
 /**
  * Prozedurale Mock-Sprite-Texturen für den HD-2D-Spike (K3).
  *
- * 3 Test-Gegner (128×128-Zellen = 128 Texel/m, 4 Lauf-Frames) im 512²-Atlas,
- * Palettenfarben, 1-px-Kontur (×4 hochskaliert), Lichtkante oben-links
- * (Grafik-Bibel v2 §6.1). Echte 8-Richtungs-Sheets kommen später aus der
- * Asset-Schmiede (m11-assets-*, px:512) — hier nur Spiegel-Logik.
- * Final-Gegner: ~1,5–2 m → 192–256 px Sprite bei 128 Texel/m.
+ * 3 Test-Gegner (96×96-Zellen, 4 Lauf-Frames) im 384²-Mock-Atlas,
+ * Palettenfarben, 1-px-Kontur (×3 hochskaliert), Lichtkante oben-links
+ * (Grafik-Bibel v2 §6.1). Echte 8-Richtungs-Sheets kommen aus der
+ * Asset-Schmiede (m11-assets-*) — hier nur Spiegel-Logik.
+ *
+ * Zellgröße 96 (Lane m11-render3d-atlas-cell96, VRAM-FIX): 128er-Zellen
+ * machten den kombinierten Atlas 3072² = 50,33 MB; 96px-Zellen (BASE 32,
+ * UPSCALE 3× ganzzahlig) → 2304² = 28,31 MB (−43,7 %). Grenze (b)
+ * „Atlas ≤ 2048²" des V2-HD2D-Leitfadens bleibt um 12,5 % überschritten —
+ * dokumentierte Lead-Abweichung 2026-11-29T08:47Z (siehe Lane-Doku).
  *
  * Dom-„512px Look“ (21:45Z): 512-px-Atlas, Mipmaps + lineares Verkleinern,
  * Vergrößerung bleibt Nearest (magFilter). Gezeichnet wird weiterhin in 32²
@@ -16,9 +21,9 @@ import * as THREE from "three";
 import { C, PAL } from "../palette";
 
 export const ATLAS_COLS = 4; // Frames
-export const ATLAS_ROWS = 4; // 3 Typen + 1 Reserve-Reihe → Atlas exakt 512²
-export const CELL = 128; // 128 Texel/m (Dom „512px Look“)
-const BASE = 32; // Zeichnung in 32², nearest ×4 in die 128er-Zelle
+export const ATLAS_ROWS = 4; // 3 Typen + 1 Reserve-Reihe → Mock-Atlas exakt 384²
+export const CELL = 96; // 96px-Zellen (VRAM-FIX cell96; UPSCALE 3× ganzzahlig)
+const BASE = 32; // Zeichnung in 32², nearest ×3 in die 96er-Zelle
 const UPSCALE = CELL / BASE;
 
 /** Legacy-PNG-freie Canvas-Zeichnung: Pixel direkt setzen (32²-Quellzelle). */
@@ -93,13 +98,13 @@ function drawSprite(
   }
 }
 
-/** Atlas-Textur: 512², Zellen 128×128 (128 Texel/m). Mipmaps + trilinear
+/** Atlas-Textur: Mock 384², Zellen 96×96. Mipmaps + trilinear
  *  beim Verkleinern (Dom 21:45Z), Vergrößerung bleibt Nearest (§6.1). */
-/** Mock-Atlas-Canvas (512², Zellen 128²): 3 Typen in Reihen, 4 Frames in Spalten. */
+/** Mock-Atlas-Canvas (384², Zellen 96²): 3 Typen in Reihen, 4 Frames in Spalten. */
 export function createMockAtlasCanvas(): HTMLCanvasElement {
   const cv = document.createElement("canvas");
-  cv.width = CELL * ATLAS_COLS; // 512
-  cv.height = CELL * ATLAS_ROWS; // 512
+  cv.width = CELL * ATLAS_COLS; // CELL*4
+  cv.height = CELL * ATLAS_ROWS; // CELL*4
   const ctx = cv.getContext("2d")!;
   // Zeichnung in 32²-Quellzellen, nearest ×4 in die 128er-Zellen blitten
   const src = ctx.createImageData(BASE * ATLAS_COLS, BASE * ATLAS_ROWS);
@@ -115,7 +120,7 @@ export function createMockAtlasCanvas(): HTMLCanvasElement {
       const si = (y * srcW + x) * 4;
       if (src.data[si + 3] === 0) continue;
       const c = (src.data[si] << 16) | (src.data[si + 1] << 8) | src.data[si + 2];
-      const bx = x * UPSCALE, by = y * UPSCALE; // 32²-Quellpixel → 4×4-Block
+      const bx = x * UPSCALE, by = y * UPSCALE; // 32²-Quellpixel → 3×3-Block
       for (let dy = 0; dy < UPSCALE; dy++) {
         for (let dx = 0; dx < UPSCALE; dx++) {
           const px = bx + dx, py = by + dy;
@@ -147,9 +152,9 @@ export function makeEnemyAtlas(): THREE.Texture {
 //
 // Vertrag (docs/lanes/m11-render3d-billboard-atlas.md, K1): Rezepte aus
 // assets/recipes/enemies/<id>-prop.json werden zur Laufzeit in einen
-// KOMBINIERTEN Atlas gebacken: Klassen-Block = 512² (4 Spalten Frames ×
+// KOMBINIERTEN Atlas gebacken: Klassen-Block = 384² (4 Spalten Frames ×
 // 4 Reihen Richtungen: 0 vorne/S, 1 Seite/W, 2 hinten/N, 3 Seite gespiegelt),
-// Zellen 128². Blöcke pro Kante = ceil(sqrt(Klassen + 1 Mock-Block)).
+// Zellen 96². Blöcke pro Kante = ceil(sqrt(Klassen + 1 Mock-Block)).
 // Sampler wie Mock: mag Nearest, min LinearMipmapLinear, flipY=false.
 // ---------------------------------------------------------------------------
 
@@ -176,13 +181,14 @@ export interface EnemyBakeRecipe {
 /**
  * Klassen-Eingabe für den kombinierten Atlas: ENTWEDER Rezept (Runtime-Bake
  * aus Parts, m11-render3d-billboard-atlas K2) ODER vorgerendertes Sheet
- * (512² PNG, 4×4 Zellen à 128px; Reihen S/W/N/gespiegeltes-W — abgeleitet
+ * (PNG, 4×4 Zellen à 96px = 384²-Block; Reihen S/W/N/gespiegeltes-W — abgeleitet
  * aus den 8×8-Kontaktbögen der Humanoid-16-Schmiede, Frames 0/2/4/6).
  */
 export interface AtlasClassInput {
   classId: string;
   recipe?: EnemyBakeRecipe;
-  /** 512²-Canvas (4×4 Zellen à 128px), Reihe 0 = oben = Richtung S. */
+  /** Sheet-Canvas (4×4 Zellen à 96px, Block 384²; loadSheetCanvas liefert
+   *  einen oversized 512²-Container → Block wird bereichsgecropt). Reihe 0 = oben = Richtung S. */
   sheet?: HTMLCanvasElement;
   /** Welt-Höhe der Billboard-Plane (Meter). Rezept-Eingaben nehmen
    * recipe.heightM (Fallback), Sheets brauchen heightM explizit. */
@@ -191,7 +197,7 @@ export interface AtlasClassInput {
 
 /** Rein: Block-Plan für N Klassen + M Mock-Blöcke (je Mock-Typ einer, Test K4). */
 export interface AtlasBlockPlan {
-  /** Blöcke pro Kante (Kante = blocks * 512 px). */
+  /** Blöcke pro Kante (Kante = blocks * CELL * ATLAS_COLS px). */
   blocks: number;
   /** Block-Index der Klasse, Reihenfolge = Eingabe. */
   blockOf: number[];
@@ -457,13 +463,13 @@ interface ViewPixels {
 const BAKE_DIRS = [0, 1, 2]; // Reihe 3 = gespiegelte Reihe 1
 
 /**
- * Bake-Cache: classId → 512²-Canvas (4×4 Zellen à 128px). Der Atlas-Rebuild
+ * Bake-Cache: classId → 384²-Canvas (4×4 Zellen à 96px). Der Atlas-Rebuild
  * nach dem Sheet-Load (K2) komponiert daraus, ohne die Rezept-Klassen ein
  * zweites Mal durch den Offscreen-Renderer zu schicken.
  */
 const bakeCache = new Map<string, HTMLCanvasElement>();
 
-/** Backt eine Rezept-Klasse in ein 512²-Canvas (Spalten = Frames, Reihen = dirs). */
+/** Backt eine Rezept-Klasse in ein 384²-Canvas (Spalten = Frames, Reihen = dirs). */
 function bakeClassCanvas(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer): HTMLCanvasElement {
   const cv = document.createElement("canvas");
   cv.width = CELL * ATLAS_COLS;
@@ -593,9 +599,14 @@ export function buildBillboardAtlas(
       const input = inputs[b];
       const o = atlasCellOrigin(b, 0, 0, plan.blocks);
       if (input.sheet) {
-        // Vorgerendertes Sheet (Humanoid-16-Schmiede): 512²-Block direkt
-        // übernehmen (Reihenfolge S/W/N/W* = Shader-Vertrag, Reihe 0 oben).
-        ctx.drawImage(input.sheet, o.px, o.py);
+        // Vorgerendertes Sheet (Humanoid-16-Schmiede): Block aus dem Sheet-
+        // Canvas BEREICHSGECROPT übernehmen (Reihenfolge S/W/N/W* =
+        // Shader-Vertrag, Reihe 0 oben). Crop mit Blockgröße (CELL×ATLAS_COLS):
+        // loadSheetCanvas (billboards.ts) legt den Canvas OVERSIZED an (512²)
+        // und zeichnet das Sheet (384² bei 96px-Zellen) natural-size oben
+        // links — drawImage ohne Source-Rect würde in Nachbarblöcke übermalen.
+        const blockPx = CELL * ATLAS_COLS;
+        ctx.drawImage(input.sheet, 0, 0, blockPx, blockPx, o.px, o.py, blockPx, blockPx);
         continue;
       }
       let baked = bakeCache.get(input.classId);

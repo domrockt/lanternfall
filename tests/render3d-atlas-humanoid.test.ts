@@ -73,7 +73,7 @@ describe("K4 Typ → Klasse/Sheet-Zuordnung (deterministisch)", () => {
       expect(existsSync(png), `fehlt: ${png}`).toBe(true);
       const meta = JSON.parse(readFileSync(`${ROOT}public/v2/enemies/${s.classId}/sheet.json`, "utf8"));
       expect(meta.id).toBe(s.classId);
-      expect(meta.cellPx).toBe(128); // 128 Texel/m-Vertrag
+      expect(meta.cellPx).toBe(96); // 96px-Zellen (VRAM-FIX cell96, 2304²-Atlas)
       expect(meta.cols).toBe(4);
       expect(meta.rows).toBe(4);
       expect(meta.worldHeightM).toBeCloseTo(s.heightM); // SSOT-Höhe == Renderer
@@ -124,18 +124,18 @@ describe("K4 Fallback-Verhalten für ungebundene Typen (createAtlasLookup)", () 
 });
 
 describe("K4 Atlas-Layout + UV-Spiegel (Shader-Vertrag)", () => {
-  it("31 Blöcke (30 Klassen + 1 Mock-Reserve) → 6/Kante → 3072²", () => {
+  it("31 Blöcke (30 Klassen + 1 Mock-Reserve) → 6/Kante → 2304² (cell96-FIX, war 128/3072²)", () => {
     const plan = planAtlasBlocks(30, 1);
     expect(plan.blocks).toBe(6);
-    expect(plan.blocks * 128 * ATLAS_COLS).toBe(3072); // Atlas-Kante px
+    expect(plan.blocks * 96 * ATLAS_COLS).toBe(2304); // Atlas-Kante px
     expect(plan.mockBlock).toBe(30);
   });
 
   it("Zell-Ursprung: Block-Gitter 2D (Regression, kein Linear-Clamp)", () => {
     // Block 14 (erster Sheet-Block in Reihe 3 des 6er-Gitters bei 30 Klassen)
     const o = atlasCellOrigin(14, 2, 1, 6);
-    expect(o.px).toBe((2 * ATLAS_COLS + 2) * 128);
-    expect(o.py).toBe((2 * ATLAS_ROWS + 1) * 128);
+    expect(o.px).toBe((2 * ATLAS_COLS + 2) * 96);
+    expect(o.py).toBe((2 * ATLAS_ROWS + 1) * 96);
   });
 
   it("billboardCellUv ist der BILLBOARD_FRAG-Spiegel (Block/Flip/Row-0-oben)", () => {
