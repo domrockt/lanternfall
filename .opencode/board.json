@@ -35714,37 +35714,61 @@
       "id": 21611,
       "title": "m11-worldgen-schilf-preview #1 Vorher-Messung Schilf-Farbe (Preview-Atlas)",
       "description": "Probe-Skript scripts/m11-schilf-preview-probe.mjs misst hellgrün-Anteil (hue 80–160, sat≥0.25, val≥0.5) in Tuft-/Reed-Sprite des Preview-Atlas, gleiche Metrik wie schilf-farbe-before.json. JSON+Kontaktbild nach ~/games/.evidence/m11-worldgen-schilf-preview/. AK: JSON committed (Vorher-Zahlen), Grundlage für Zielband <15 %.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:06:21Z",
+          "by": "build",
+          "text": "review → done: lane #21531, Merge c1b0994d"
+        }
+      ],
       "created": "2026-11-29T16:05:08Z",
-      "updated": "2026-11-29T16:05:08Z"
+      "updated": "2026-11-29T16:06:21Z"
     },
     {
       "id": 21612,
       "title": "m11-worldgen-schilf-preview #2 paintTuft+paintReed auf SCHILF_RAMP",
       "description": "src/worldgen/preview/textures.ts: paintTuft/paintReed importieren SCHILF_RAMP/schilfTintFor aus assets/world/detail-set.ts, keine Duplikat-Rampe, deterministisch je Kachel/Seed. AK: hellgrün-Anteil im Sprite <15 % (Vorher 55,2 %), tsc grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:06:21Z",
+          "by": "build",
+          "text": "review → done: lane #21532, Merge c1b0994d"
+        }
+      ],
       "created": "2026-11-29T16:05:08Z",
-      "updated": "2026-11-29T16:05:08Z"
+      "updated": "2026-11-29T16:06:21Z"
     },
     {
       "id": 21613,
       "title": "m11-worldgen-schilf-preview #3 Test schilf-preview-farbe",
       "description": "tests/schilf-preview-farbe.test.ts: deterministische Tint-Abhängigkeit (gleiche Kachel/Seed → gleiche Farbe), keine hellgrünen Halmfarben mehr im Atlas. AK: tsc --noEmit + vitest + npm run build grün.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:06:21Z",
+          "by": "build",
+          "text": "review → done: lane #21533, Merge c1b0994d"
+        }
+      ],
       "created": "2026-11-29T16:05:08Z",
-      "updated": "2026-11-29T16:05:08Z"
+      "updated": "2026-11-29T16:06:21Z"
     },
     {
       "id": 21614,
       "title": "m11-worldgen-schilf-preview #4 Nachher-Belege + Lane-Doku",
       "description": "Kontaktbild+Übersicht nach ~/games/.evidence/m11-worldgen-schilf-preview/, after-JSON committed, docs/lanes/m11-worldgen-schilf-preview.md mit Vorher/Nachher-Zahlen + Evidence-Pfad. AK: Belege vorhanden, Doku referenziert Pfad, .lane-done.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:06:21Z",
+          "by": "build",
+          "text": "review → done: lane #21534, Merge c1b0994d"
+        }
+      ],
       "created": "2026-11-29T16:05:08Z",
-      "updated": "2026-11-29T16:05:08Z"
+      "updated": "2026-11-29T16:06:21Z"
     }
   ]
 }
