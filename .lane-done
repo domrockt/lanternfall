@@ -1,0 +1,24 @@
+Lane m11-tests-render3d-lastflakes — fertig (Karten #22731–#22734).
+
+ZIEL: Dokumentierte Test-Flakiness unter Last (render3d-boss-sim-bind/terrain,
+5000-ms-Limit, docs/lanes/m11-render3d-post-dim-glow.md "Offene Punkte") fixen.
+
+ERGEBNIS:
+- Root-Cause belegt: die 18k-Tick-Tests in tests/render3d-boss-sim-bind.test.ts
+  laufen unter vollem npm test + Lane-Last in 3,2–4,1 s (< 0,9 s Toleranz zum
+  lastunabhängigen Vitest-Default 5000 ms) → Timeout-Risiko der Merge-Gates.
+  terrain-coverage/-filter: max 210 ms unter Last → unkritisch, nicht geändert.
+- Fix (#22732): vi.setConfig({ testTimeout: 30000, hookTimeout: 15000 }) in
+  render3d-boss-sim-bind.test.ts. Messfenster an deterministischen Testaufwand
+  gekoppelt (~7x Worst-Case), Assertions bytegleich (0 geänderte expect-Zeilen),
+  kein src/**-Change, Tor bleibt rot-Pflicht.
+- Negativ-Check (#22733): 3x volles npm test (4289 Tests) unter simulierter
+  Last (10 CPU-Worker + 3 parallele npm run build): 0 failed, 0 timeouts.
+- Probe: scripts/m11-render3d-lastflakes-probe.mjs (FULL=1 = Merge-Gate-Scope).
+- Belege: ~/games/.evidence/m11-tests-render3d-lastflakes/{before,after}.json
+  (vor: Worst 4080 ms vs 5-s-Limit; nach: Worst 4220 ms bei 30-s-Fenster).
+- Doku: docs/lanes/m11-tests-render3d-lastflakes.md (Vorher-Nachher, Gates,
+  ehrliche Einordnung: Timeout reproduzierte in den 3 Baseline-Läufen nicht
+  mehr; Fix adressiert den belegten Toleranz-Abstand).
+- Verifikation: npx tsc --noEmit rc=0, npm run build rc=0, npm test rc=0
+  (4289/4289), Board #22731–#22734 done, Teamchat-Inbox beantwortet.

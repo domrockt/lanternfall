@@ -38390,34 +38390,51 @@
       "id": 22732,
       "title": "m11-tests-render3d-lastflakes K2: Root-Cause + Fix (Timeout-Fenster lastunabhängig)",
       "description": "Root-Cause je flaky Datei: hartkodiertes 5000-ms-Vitest-Limit lastunabhängig machen (Messfenster skalieren, z. B. per-Test-Timeout passend zum Testaufwand). KEINE Assertions lockern; echte Fehler → Bedarf in requests.md statt Fix. AK: nur die 3 Testdateien geändert, Assertions bytegleich, tsc rc=0.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T22:26:07Z",
           "by": "build",
           "text": "todo → doing: Fix: Timeout-Fenster in render3d-boss-sim-bind.test.ts lastunabhängig machen (vi.setConfig), Assertions bytegleich."
+        },
+        {
+          "at": "2026-11-29T22:34:42Z",
+          "by": "build",
+          "text": "doing → done: 94a66fa5: vi.setConfig({testTimeout:30000, hookTimeout:15000}) in render3d-boss-sim-bind.test.ts; 0 geänderte expect-Zeilen (git diff), tsc rc=0, 11/11 grün. Terrain-Dateien laut Messung unkritisch -> nicht geändert."
         }
       ],
       "created": "2026-11-29T22:12:43Z",
-      "updated": "2026-11-29T22:26:07Z"
+      "updated": "2026-11-29T22:34:42Z"
     },
     {
       "id": 22733,
       "title": "m11-tests-render3d-lastflakes K3: Negativ-Check (3x Lastlauf nach Fix, N->0)",
       "description": "Nach Fix: Probe erneut 3x unter Last. AK: Timeout-Rate N->0, Tests grün, Assertions unverändert (git diff zeigt nur Timeout-Zeilen). Bei weiterhin echten Fehlern: Bedarf melden, Karte nicht fälschlich grün melden.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T22:34:42Z",
+          "by": "build",
+          "text": "todo → done: after.json: 3x volles npm test unter Last (10 Worker + 3 Builds), 4289 Tests x3, 0 failed, 0 timeouts; Worst boss-sim-bind 4220 ms bei 30-s-Fenster (7x Toleranz). Beleg ~/games/.evidence/m11-tests-render3d-lastflakes/after.json"
+        }
+      ],
       "created": "2026-11-29T22:12:43Z",
-      "updated": "2026-11-29T22:12:43Z"
+      "updated": "2026-11-29T22:34:42Z"
     },
     {
       "id": 22734,
       "title": "m11-tests-render3d-lastflakes K4: Doku + Übergabe",
       "description": "docs/lanes/m11-tests-render3d-lastflakes.md mit Vorher-Nachher (Timeout-Rate 3x vor/nach), betroffenen Merge-Gates, Belegpfaden (.evidence). AK: Doku committet, .lane-done angelegt.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T22:34:42Z",
+          "by": "build",
+          "text": "todo → done: 5be57e81: docs/lanes/m11-tests-render3d-lastflakes.md mit Vorher/Nachher-Tabellen, Gate-Liste, ehrlicher Einordnung. npm run build rc=0, npm test rc=0."
+        }
+      ],
       "created": "2026-11-29T22:12:43Z",
-      "updated": "2026-11-29T22:12:43Z"
+      "updated": "2026-11-29T22:34:42Z"
     }
   ]
 }
