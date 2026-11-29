@@ -1,0 +1,28 @@
+# Lane m11-scene-folgeabnahme — Folgeabnahme 3D-Szene auf gemergtem main (2026-11-29)
+
+Ergebnis: **Abnahme FAIL (art-director R2 verbindlich: gameentry 2 / nah 3 /
+uebersicht 3 / ufer 3 / kontakt 3 — Kriterium ≥ 4 je Shot nicht erreicht; 2 Runden
+verbraucht, 3-FAIL-Regel).** Lane-eigener Muss 5 (Probe: Boss-Spawn nach nah-Shot)
+umgesetzt und verifiziert (nah 2 → 3).
+
+Harte Kriterien (messbar, Beleg ~/games/.evidence/m11-scene-folgeabnahme/folgeabnahme.json):
+- Renderer iGPU „Mesa Intel(R) Graphics (RPL-S)", kein SwiftShader ✓
+- 0 JS-Fehler (pageerror/console) in beiden Probe-Läufen (rc=0) ✓
+- lumaMean gameentry 53,37 ≤ 110 (Bezug Vorabnahme R2: 63,65 — dunkler) ✓
+- nearBlackPct ≤ 3,89 % (keine schwarzen Flächen messbar), HUD-Timer sichtbar ✓
+- Kontakt-Shot: ≥ 3 Gegnertypen lesbar (bone-minsize nah wirkt) ✓
+- Atlas 30 echte Typen (fallback []), Props 56 GLB-Instanzen 0 failed, Bosse 3/3 sichtbar ✓
+
+K3 Regression: tsc rc=0; Suite 327 Dateien / 3509 Tests grün (ein Lauf, keine Flakes);
+tests/render3d-scene-abnahme.test.ts 6/6.
+
+Übergabe an Lead/Dora (separate Fix-Jobs, Muss 1–4, Spielcode — Details mit Datei/
+Hebel/erwartetem Gewinn in docs/lanes/m11-scene-folgeabnahme.md):
+1. Bodenton Taggrün → Moor-Nacht (terrain.ts BIOME_TINTS + lights.ts Hemisphere-Tints)
+2. Held vs. Lichtpool (lights.ts Pool-Radius/Alpha/Dither + Render-Order hero.ts)
+3. Prop-Entfärbung (props.ts/propsGltf.ts Ambient/Nebel)
+4. bone-minsize an Kameradistanz koppeln (billboards.ts min-px)
+Danach erneute Folgeabnahme mit frischen Shots (Bedarf beim Lead gemeldet).
+
+Karten: #18642–#18645 (aus reserviertem Block #18602–#18621; Board-Vergabe faktisch
+#18642–#18645). Kein Spielcode geändert — nur Probe-Skript, Shots, Doku.

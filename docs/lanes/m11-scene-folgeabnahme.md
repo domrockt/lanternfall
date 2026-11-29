@@ -101,6 +101,33 @@ Nach Umsetzung der Fix-Jobs: erneute Folgeabnahme mit frischen Shots (Kriterium
 - `~/games/.evidence/m11-scene-folgeabnahme/probe-run1.log`
 - `shots/abnahme/m11-scene-folgeabnahme-*.png` (in git, explizit added)
 
-## Offene Punkte
+## Bilanz
 
-- (wird nach art-director-Urteil ergänzt)
+**K1 (#18642):** Probe-Skript + 5 Shots geliefert, Probe rc=0 in beiden Runden,
+harte Messkriterien erfüllt (siehe K1-Tabelle). Commits a737ad61, 201c7a0a.
+**K2 (#18643):** art-director Runde 1 FAIL (2/2/3/3/3), lane-eigener Muss 5 umgesetzt
+(Boss-Spawn nach nah), Runde 2 verbindlich FAIL (2/3/3/3/3). Befunde + Fix-Empfehlungen
+siehe K2 — die Fix-Jobs (Muss 1–4, Spielcode) werden von Lead/Dora separat angelegt;
+danach erneute Folgeabnahme mit frischen Shots. Commits 6fc1bbc8, 5ed13dc7.
+**K3 (#18644):** tsc rc=0, Suite 327/3509 grün (ein Lauf, keine Flakes),
+render3d-scene-abnahme-Test 6/6. Commit 1b774314.
+**K4 (#18645):** diese Doku + .lane-done.
+
+**Regel Messen→sofort Fixen angewandt:** Abnahme endet FAIL < 4 an allen 5 Shots →
+konkrete Fix-Empfehlungen (Datei, Hebel, erwarteter Gewinn) in K2 dokumentiert;
+KEIN zweiter Abnahme-/Mess-Job durch diese Lane. Diese Lane hat keinen Spielcode
+geändert (nur Probe-Skript, Shots, Doku).
+
+## Offene Punkte / Übergaben
+
+1. Fix-Job Muss 1 (Bodenton Moor-Nacht, terrain.ts/lights.ts) — schwerster Mangel,
+   begrenzt gameentry/nah/kontakt.
+2. Fix-Job Muss 2 (Held vs. Lichtpool, lights.ts/hero.ts Render-Order) — Pflicht-Shot
+   gameentry bleibt ohne lesbaren Held unbestanden.
+3. Fix-Job Muss 3 (Prop-Entfärbung, props.ts/propsGltf.ts) — uebersicht/ufer.
+4. Fix-Job Muss 4 (bone-minsize an Kameradistanz, billboards.ts) — uebersicht/ufer.
+5. Nach den Fix-Jobs: erneute Folgeabnahme (≥ 4 je Shot, frische Shots) — als
+   Bedarf beim Lead gemeldet, NICHT von dieser Lane (3-FAIL-Regel/kein Doppelbau).
+6. Positiv verifiziert auf gemergtem main: Torbogen sichtbar (ufer), Laterne +
+   Lichtpool am Spieler, bone-minsize wirkt nah (kontakt: ≥ 3 Typen lesbar),
+   Atlas 30 echte Typen / Props 56 GLB-Instanzen 0 failed, HUD-Timer sichtbar.
