@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19000,
+  "next": 19043,
   "cards": [
     {
       "id": 1,
@@ -30157,6 +30157,48 @@
       ],
       "created": "2026-11-29T09:34:49Z",
       "updated": "2026-11-29T09:34:52Z"
+    },
+    {
+      "id": 19039,
+      "title": "m11-render3d-mocksim-exit K1: Befund Mock-Pfade",
+      "description": "Code-Lese + git log: Welche Pfade füllen den 3D-Renderer heute noch aus mockSim? Erwartung: main.ts-Fallback (injected ?? createMockSource()), Tests (sim-bind), Kommentare. Ergebnis in docs/lanes/m11-render3d-mocksim-exit.md. Abnahme: Befund mit Datei:Zeile-Belegen in der Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T09:44:32Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-mocksim-exit: Befund gestartet (grep über src/tests/scripts)."
+        }
+      ],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:44:32Z"
+    },
+    {
+      "id": 19040,
+      "title": "m11-render3d-mocksim-exit K2: Mock nur via Debug-API",
+      "description": "mockSim.ts: Mock-Erzeugung nur über expliziten Debug-Export (debugCreateMockSource); createMockSource als @deprecated Debug-Restpfad markiert (main.ts ist belegt und darf nicht angefasst werden); toter Code (MOCK_PROP_COUNT/MOCK_ENEMY_TYPES) entfernt. Abnahme: npx tsc --noEmit grün, SimBindSource-Pfad unberührt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:44:29Z"
+    },
+    {
+      "id": 19041,
+      "title": "m11-render3d-mocksim-exit K3: Test-Pins gegen stille Mock-Nutzung",
+      "description": "tests/render3d-mocksim-exit.test.ts: >= 3 Pins (kein Default-Export, Deprecated-Marker + Debug-Parität, Import-Scan: main.ts einzige Restnutzung, simSource.ts nur import type). scripts/m11-mocksim-exit-probe.mjs statisch, rc=0. Abnahme: Probe rc=0, npx vitest run tests/render3d-mocksim-exit.test.ts PASS.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:44:29Z"
+    },
+    {
+      "id": 19042,
+      "title": "m11-render3d-mocksim-exit K4: Doku + Folge-Job-Vorschläge",
+      "description": "docs/lanes/m11-render3d-mocksim-exit.md: Befund, Änderungen, Rest-Verweise (main.ts-Fallback, terrain/props mulberry32-Import) als disjunkte Folge-Job-Vorschläge. .lane-done am Ende. Abnahme: Doku vollständig, git diff nur in der Area.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:44:29Z",
+      "updated": "2026-11-29T09:44:29Z"
     }
   ]
 }
