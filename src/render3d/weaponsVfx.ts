@@ -238,6 +238,78 @@ export const WEAPON_VFX_HEIGHT_OVERRIDE_M: Readonly<Record<string, number>> = {
 };
 
 /**
+ * Kern-Tint je Id (Lane m11-render3d-fx-kern-sat K2): luma-erhaltende
+ * Kern-Sättigung (+ optionale Hue-Rotation, K3) als NACHBESSERUNG der
+ * glow-tonung-Lane (art-director-Stichprobe je Note 3): frost/ew
+ * Kern-Sat +8–10 %, soul_beacon Hue ~156° → ~180° (AD-Lesung).
+ *
+ * PIN-Vertrag (fremde Tests, NOT MY FILES): `WEAPON_VFX_CORE_MIX`
+ * (render3d-weapon-fx-zielbild Z. 65, `toEqual`), die Plan-Farbe
+ * `plan.r/g/b` (render3d-weapon-vfx Z. 97, `toBeCloseTo(…, 12)`) und die
+ * SLOT-Farbe (render3d-weapon-vfx Z. 148) sowie `FX_GLOW_CHROMA`
+ * (render3d-fx-shapes Z. 173) bleiben UNBERÜHRT. Der Tint sitzt deshalb
+ * NICHT auf der Plan-/Slot-Farbe, sondern wird beim Schreiben der
+ * INSTANZ-Farbe angewandt (fx.ts `updateQuads` Pass 3, Formel
+ * `coreTintTriple` unten) — post.ts bleibt ebenfalls unberührt (K2/K3-
+ * Begründung der Vorgänger-Lane: eine post-seitige Anhebung würde ember
+ * mit verletzen).
+ *
+ * Werte: sat 1.09/1.10 = +9 %/+10 % luma-erhaltende Kern-Sättigung (AD-
+ * Empfehlung „+8–10 % im Luma-Band“, bezogen auf die Vorher-Kern-Sat der
+ * Probe: frost 0.0803 → ~0.0875, eternal_winter 0.0780 → ~0.0858). Alle
+ * anderen Ids (auch ember) fehlen hier absichtlich → Tint-Identität
+ * (bitgleich, ember-Guard). Sim-Events nutzen den Default 1/0 ebenfalls.
+ */
+export const WEAPON_VFX_CORE_TINT: Readonly<Record<string, { sat: number; hueDeg?: number }>> = {
+  frost: { sat: 1.09 },
+  eternal_winter: { sat: 1.1 },
+};
+
+/** Tint-Zugriff mit Identitäts-Default (Konstruktor-Zeit, kein Hot-Path). */
+export function weaponVfxCoreTint(id: string): { sat: number; hueDeg: number } {
+  const t = WEAPON_VFX_CORE_TINT[id];
+  return { sat: t?.sat ?? 1, hueDeg: t?.hueDeg ?? 0 };
+}
+
+/**
+ * Kern-Tint-Formel (TS-Spiegel, Test/Probe): optionale Hue-Rotation
+ * (SVG feColorMatrix hueRotate — luma-erhaltend über die Standard-
+ * Leuchtdichte-Matrix 0.213/0.715/0.072) und anschließend luma-erhaltende
+ * Sättigung um die Rec.601-Luma-Achse (wie glowChroma). hueDeg 0 + sat 1
+ * → IDENTISCHES Triple (Sim-Events/ember bitgleich). Gleiche Mathematik
+ * wie die Probe (scripts/m11-fx-kern-sat-probe.mjs) misst.
+ */
+export function coreTintTriple(
+  r: number, g: number, b: number, sat: number, hueDeg: number,
+): [number, number, number] {
+  let cr = r, cg = g, cb = b;
+  if (hueDeg !== 0) {
+    const a = (hueDeg * Math.PI) / 180;
+    const c = Math.cos(a), s = Math.sin(a);
+    // SVG feColorMatrix hueRotate-Matrix (luma-Gewichte 0.213/0.715/0.072).
+    const m00 = 0.213 + c * 0.787 - s * 0.213;
+    const m01 = 0.715 - c * 0.715 - s * 0.715;
+    const m02 = 0.072 - c * 0.072 + s * 0.928;
+    const m10 = 0.213 - c * 0.213 + s * 0.143;
+    const m11 = 0.715 + c * 0.285 + s * 0.14;
+    const m12 = 0.072 - c * 0.072 - s * 0.283;
+    const m20 = 0.213 - c * 0.213 - s * 0.787;
+    const m21 = 0.715 - c * 0.715 + s * 0.715;
+    const m22 = 0.072 + c * 0.928 + s * 0.072;
+    cr = m00 * r + m01 * g + m02 * b;
+    cg = m10 * r + m11 * g + m12 * b;
+    cb = m20 * r + m21 * g + m22 * b;
+  }
+  if (sat === 1) return [cr, cg, cb];
+  const luma = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+  return [
+    luma + (cr - luma) * sat,
+    luma + (cg - luma) * sat,
+    luma + (cb - luma) * sat,
+  ];
+}
+
+/**
  * Quad-Baustein einer Waffen-/Evo-Signatur (Lane m11-render3d-fx-shapes K2):
  * jede Signatur besteht aus MEHREREN Billboard-Quads (Mehr-Quad-Pfad,
  * fx.ts spawnWeaponFx hinter Feature-Flag FX_MULTI_QUAD). Konstruktor-Zeit-
