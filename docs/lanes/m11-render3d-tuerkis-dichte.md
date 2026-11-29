@@ -45,8 +45,46 @@ deterministischer Mess-Frame, Gate)** → overview. Belege:
 |---|---|---|
 | K1 #20815 Vorher-Messung | `f5af28cb` | Probe + Baseline ground 1,56 % |
 | K2 #20816 Dichte/Größe | `100ebd40` | WISP_COUNT 60→150, Near-Spacing 1.5→1.0, Kante 0.8→1.0·scale, Senken 0.1→0.22, Pilz-Anker (detail_mushlight), alter 30–60-Pin → 100–200 (begründet, requests.md) |
-| K3 #20817 Farb-/Helligkeits-Stufen | — | Kern (c.a ≥ 0.75) flächig hell (AN-Stufe, keine Puls-Dimnung), Dither-Hash nur im Übergangsband c.a ∈ [0.50; 0.75), äußerer Halo additiv weich |
-| K4 #20818 Test/Doku/Abnahme | — | — |
+| K3 #20817 Farb-/Helligkeits-Stufen | `fda66f94` | Kern (c.a ≥ 0.75) flächig hell (AN-Stufe, keine Puls-Dimnung), Dither-Hash nur im Übergangsband c.a ∈ [0.50; 0.75), äußerer Halo additiv weich |
+| K4 #20818 Test/Doku/Abnahme | (dieser Commit) | tests/render3d-tuerkis-dichte.test.ts (12 Pins) + Abnahme-Shots + `.lane-done` |
+
+## K4 — Abnahme (#20818)
+
+**Finale Gate-Messung** (`--label after --gate`, Renderer **Mesa Intel(R) Graphics (RPL-S)**,
+0 JS-Fehler, Beleg `~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-after.json`):
+
+| Frame | Vorher (K1) | Nachher (K4) | Zielband |
+|---|---|---|---|
+| game | 0,00 % | 3,84 %¹ | Zusatz-Blick |
+| **ground (Gate-Frame)** | **1,56 %** | **3,84 %** ✓ | **Korridor 3–12 % PASS** |
+| overview | 28,27 % | 28,49 % | Zusatz-Blick |
+| Near-White-Chaos-worst | 2,32 % | **2,40 %** ✓ | < 4 % PASS |
+
+¹ game-Frame (Sim-Kamera am wandernden Spieler) trifft die welt-festen Cluster nicht —
+bekannter Befund der Vorgänger-Lane; gelöst erst durch die dynamischen Punktlichter
+(Folge-Karte m11-render3d-pilz-punktlicht).
+
+**Abnahme-Shots (git):** `shots/abnahme/m11-tuerkis-dichte-after-{ground,overview,game}.png`
+(ground = Nahaufnahme/Gate-Frame, overview = Übersicht; Kopien + JSON unter
+`~/games/.evidence/m11-render3d-tuerkis-dichte/`).
+
+**Tests:** tests/render3d-tuerkis-dichte.test.ts — 12 Pins (Dichte-Korridor 100–200 +
+WISP_COUNT 150 exakt, strukturelle Wasser-Pool-Garantie 105, ≥ 65 % Wasser-Cluster,
+Pilz-Anker, Determinismus/Spacing/Kantenfaktor, WISP_FRAG-Source-Pins Kern/Band/Dither,
+wispDither-Eigenschaften, Near-White-Sicherheit ≤ 7 Kern-Überlagerungen, Hue-Familie,
+gepinnter Band-Check gegen das Probe-JSON inkl. Renderer-String-Pflicht).
+render3d-tuerkis-akzente.test.ts 9/9 grün (2 Pins an die neue Spezifikation angehoben —
+Begründung oben + requests.md), `npx tsc --noEmit` rc=0, `npm run build` rc=0,
+`npm test` 369 Files / 3896 Tests grün.
+
+**Kontrolleure (K4):**
+- **art-director: PASS, Note 4,0** (Kriterium „Element im Standbild als Irrlicht erkennbar“
+  im Gate-Frame erfüllt; Palette/Hue 5/5, Kern-vs-Halo 4, Platzierung 4, Pixel-Disziplin 4).
+  Nicht-blockierende Nachbesser-Empfehlungen vor M11-gate: (1) Halo-Dither-Band auf
+  1–2 px Übergang verengen (aktuell ~⅓ Halo-Radius als Flächendither), (2) Spieler-Sicht —
+  in after-game.png kein Irrlicht sichtbar; schon abgedeckt durch die dokumentierte
+  Folge-Karte m11-render3d-pilz-punktlicht (dynamische Punktlichter am Spieler).
+- **reviewer:** siehe Karten-Notiz im Board.
 
 ## K2 — Nachher-Messung (#20816)
 

@@ -33829,34 +33829,56 @@
       "id": 20816,
       "title": "m11-render3d-tuerkis-dichte K2: Irrlichter-Dichte und -Größe erhöhen",
       "description": "Firefly-Muster in src/render3d/details.ts: WISP_COUNT/Dichte erhöhen (mehr Instanzen in Senken + Nähe Leuchtpilze/Wasser), Near-Spacing enger, Größe (buildWispData Kantenfaktor) Richtung einer Pixelgröße-Regel (keine Mixel, nearest). Abnahme: Probe-Messung türkis-Anteil steigt messbar (Ziel ≥ 3 % auf ground-Frame), deterministische Platzierung bleibt, alte 30–60-Pins des Vorgänger-Tests minimal angepasst (begründet in Lane-Doku + requests.md). tsc rc=0, gezielte Tests grün, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T14:06:12Z",
           "by": "build",
           "text": "todo → doing: Dichte (WISP_COUNT/Near-Spacing) + Größe (Kantenfaktor) erhöhen, Ziel ground-Korridor 3–12 %."
+        },
+        {
+          "at": "2026-11-29T14:07:55Z",
+          "by": "build",
+          "text": "doing → review: Committet 100ebd40: WISP_COUNT 150, Spacing 1.0, Kante 1.0·scale, Senken+Pilz-Anker. Gate ground 4,47 % (3–12 % PASS), Near-White-worst 2,4 %, RPL-S. Beleg ~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-k2.json"
         }
       ],
       "created": "2026-11-29T14:04:51Z",
-      "updated": "2026-11-29T14:06:12Z"
+      "updated": "2026-11-29T14:07:55Z"
     },
     {
       "id": 20817,
       "title": "m11-render3d-tuerkis-dichte K3: Farb-/Helligkeits-Stufen — Kern hell, Dither nur an Kanten",
       "description": "WISP_FRAG: Kerne flächig hell türkis (keine Gradient-Auswaschung im Kern), Dither nur an Übergangskanten (Halo-Rand), Near-White-Grenze respektieren (Chaos-worst minRGB ≥ 200 < 4 % der Bildfläche). Abnahme: Probe misst Near-White-worst < 4 % UND türkis-Anteil im Korridor 3–12 %, Renderer-String Mesa Intel RPL-S. Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T14:07:55Z",
+          "by": "build",
+          "text": "todo → doing: Kern flächig hell türkis, Dither nur an Übergangskanten, Near-White-Grenze halten (Chaos-worst < 4 %)."
+        },
+        {
+          "at": "2026-11-29T14:11:28Z",
+          "by": "build",
+          "text": "doing → review: Committet fda66f94: Kern flaechig hell, Dither nur im Band [0.50;0.75). 1. Verifikation FAIL (2,35 %) dokumentiert, Korrektur begruendet. Gate: ground 3,71 % PASS, Near-White-worst 2,40 %, RPL-S. Beleg ~/games/.evidence/m11-render3d-tuerkis-dichte/tuerkis-dichte-k3.json"
+        }
+      ],
       "created": "2026-11-29T14:04:51Z",
-      "updated": "2026-11-29T14:04:51Z"
+      "updated": "2026-11-29T14:11:28Z"
     },
     {
       "id": 20818,
       "title": "m11-render3d-tuerkis-dichte K4: Test + Lane-Doku + Abnahme-Shots",
       "description": "tests/render3d-dichte.test.ts (neu): gepinnter Korridor türkis-Anteil 3–12 % (Render-Beleg via Probe-JSON referenziert) + Unit-Pins (Dichte-Korridor, Dither/Core im Source, Hue-Familie 165–200°, Near-White-Sicherheit der Tint-Farbe, Determinismus). Lane-Doku docs/lanes/m11-render3d-tuerkis-dichte.md fertig, 2+ Abnahme-Shots nach shots/abnahme/m11-tuerkis-dichte-*.png (Übersicht + Nahaufnahme), art-director-Note ≥ 4 ('Element im Standbild als Irrlicht erkennbar'). npm run build rc=0, npm test grün, Commit, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T14:11:28Z",
+          "by": "build",
+          "text": "todo → doing: Test tests/render3d-tuerkis-dichte.test.ts + Lane-Doku + Abnahme-Shots + .lane-done."
+        }
+      ],
       "created": "2026-11-29T14:04:51Z",
-      "updated": "2026-11-29T14:04:51Z"
+      "updated": "2026-11-29T14:11:28Z"
     }
   ]
 }

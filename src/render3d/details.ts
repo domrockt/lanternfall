@@ -120,7 +120,10 @@ export function makeFireflies(): DetailInstance[] {
 export const WISP_COUNT = 150; // Dichte-Korridor (Briefing tuerkis-dichte K2): 60
 // (Vorgänger-Lane) reichte nicht für den Zielkorridor 3–12 % — Baseline
 // ground 1,56 % (#20815). Mehr Instanzen, strukturell gesichert: allein der
-// Wasser-Pool liefert nWater = round(150·0.7) = 105 Punkte.
+// Wasser-Pool liefert nWater = round(150·0.7) = 105 Punkte. Hinweis (reviewer
+// K4): der türkis-Korridor ist NUR auf dem welt-festen ground-Frame garantiert
+// — wandernde Spieler-Sichten treffen die Cluster nicht verlässlich (Evidence
+// game-Frame 0 %); gelöst erst durch die Punktlichter (lights.ts-Folge-Karte).
 export const WISP_WATER_SHARE = 0.7; // ~70 % der Punkte auf Wasserzellen
 export const WISP_SINK_H = 0.22; // Senken-Schwelle (m) über heightNearest
 /** Anteil „Frame-nah“ (Lesbarkeit im Mess-/Referenz-Frame): die welt-feste
@@ -142,9 +145,10 @@ export const WISP_NEAR_SPACING = 1.0;
 
 /** Türkis-Tönung (ZIELBILD-Familie, Hue 165–200°): AUS = tieferes Teal,
  *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG).
- *  K3: flache Farbe (Sprite = nur Form/Alpha) — Hue-Anteil, siehe oben. */
-const WISP_TINT_OFF: [number, number, number] = [0.12, 0.55, 0.5];
-const WISP_TINT_ON: [number, number, number] = [0.35, 1.0, 0.9];
+ *  K3: flache Farbe (Sprite = nur Form/Alpha) — Hue-Anteil, siehe oben.
+ *  Exportiert für den Near-White-/Hue-Familie-Pin (tuerkis-dichte-Test). */
+export const WISP_TINT_OFF: [number, number, number] = [0.12, 0.55, 0.5];
+export const WISP_TINT_ON: [number, number, number] = [0.35, 1.0, 0.9];
 
 /** Puls-Boden der Irrlichter (Muster GLOW_FLOOR 0.45): die Punkte atmen, bleiben
  *  aber auch im Tief als lesbare türkise Punkte stehen (K3-Befund: 0.3 las
@@ -184,7 +188,7 @@ export function wispToonK(k: number): number {
  *  flächig hellen Kern (AN-Stufe, keine Puls-Dimnung, kein Dither). */
 export const WISP_CORE_ALPHA = 0.75;
 
-/** Unterkante des Dither-Bands (tuerkis-dache K3): NUR zwischen Kern und Halo
+/** Unterkante des Dither-Bands (tuerkis-dichte K3): NUR zwischen Kern und Halo
  *  (WISP_BAND_ALPHA ≤ c.a < WISP_CORE_ALPHA) ersetzt der Hash-Stipple den
  *  weichen Gradienten. Begründung (#20817, 1. Verifikation): ganzflächiges
  *  Dither killte die dimmen Halo-Pixel (ground 4,47 % → 2,35 % — gepinnte
