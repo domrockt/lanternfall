@@ -131,11 +131,12 @@ export function debugCreateMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED
 let mockDeprecationWarned = false;
 
 /**
- * @deprecated STILLER Mock-Pfad (K2 m11-render3d-mocksim-exit): Nur noch als
- * Restpfad für den belegten main.ts-Fallback (`injected ?? createMockSource()`,
- * Folge-Job siehe docs/lanes/m11-render3d-mocksim-exit.md). Neu nutzen bitte
- * `debugCreateMockSource()` (Debug) bzw. `createSimBindSource()` (echte Sim).
- * Warnt einmalig laut, damit stille Mock-Nutzung im Log sichtbar ist.
+ * @deprecated STILLER Mock-Pfad (K2 m11-render3d-mocksim-exit): Seit K1
+ * m11-render3d-mocksim-entry-fallback erzeugt main.ts den Mock nur noch über
+ * `debugCreateMockSource()` hinter ?mock=1 — dieser deprecated Pfad bleibt
+ * NUR für Bestands-Tests. Neu nutzen bitte `debugCreateMockSource()` (Debug)
+ * bzw. `createSimBindSource()` (echte Sim). Warnt einmalig laut, damit
+ * stille Mock-Nutzung im Log sichtbar ist.
  */
 export function createMockSource(count = MOCK_ENEMY_COUNT, seed = MOCK_SEED): SimSource {
   if (!mockDeprecationWarned) {
