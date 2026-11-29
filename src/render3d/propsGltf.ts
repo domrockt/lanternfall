@@ -43,7 +43,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FIELD, hashR, heightNearest, walkableAt } from "./worldfield";
+import { FIELD, FIELD_M, hashR, heightNearest, walkableAt } from "./worldfield";
 import { comparePropInstances, placeProps, type PropInstance } from "../worldgen/props";
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
@@ -94,6 +94,69 @@ export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
  * die reale GLB-Dreieckszahl statt des Rezept-Sollwerts.
  */
 export const PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000;
+
+/**
+ * Kategorie-Kontingent je Chunk (Lane m11-render3d-pilz-tris-budget, K2):
+ * das gemeinsame Dreiecksbudget lässt dichte Typen fair konkurrieren — der
+ * Leuchtpilz (Grafik-Todo 1.4, 1500 Tris/GLB) verlor dabei feldweit gegen
+ * Stein/Busch/Ruinen und blieb auf 4 sichtbare GLB-Instanzen gedrückt
+ * (budgetSkipped 452, Probe probe-before.json). Gebundene PRIORITÄTSTYPEN
+ * belegen daher zuerst ein kleines Kontingent im NAHBAND (nächstgelegenes
+ * Cluster zuerst = nahband-priorisiert), das Restbudget läuft unverändert
+ * durch die faire Rundenwahl (geteilter wins-Zähler).
+ *
+ * Kontingent bewusst KLEIN und gestaffelt — Nahband (Chunk-Mitte ≤ 40 m zum
+ * Anker, Default Feldmitte) 1 Slot (= 1500 Tris), Kernband (Chunk MIT dem
+ * Anker) +1 Bonus-Slot; Diagonal-Chunks ohne Nahband bleiben KOMPLETT im
+ * unveränderten Fairness-Pfad. Begründung (Messreihe, Belege
+ * ~/games/.evidence/m11-render3d-pilz-tris-budget/quota-sweep*.json): jedes
+ * Kontingent-Slot außerhalb des Nahbands verschiebt die feldweite Verteilung
+ * zu Lasten der Ruinen-Typen und verletzt die gepinnten Zusagen der
+ * Vorgänger-Lanes („jeder gebundene Typ ≥ 1 gewählte Instanz“,
+ * tests/render3d-ruinen-bind; Sample-Floor im Jitter-Contract,
+ * tests/render3d-ruinen-props: geprüft ≥ 0,8 × fallbackInstances — jede
+ * Pilz-Instanz erhöht den Zähler, ihre Positionen zählen aber nicht als
+ * Match). Gemessene Varianten (Feld Seed 1234, T = 27 Slots je Feld):
+ *   gleichmäßig 3000 je Chunk → 18 Pilz, 9 Nicht-Pilz  → beide Pins FAIL
+ *   3000 nur Nahband           → 11 Pilz, 11 Ruinen   → Pins FAIL (53 < 55)
+ *   1500 Nahband + Kernband-Bonus → 7 Pilz, 14 Ruinen → Pins PASS (56 ≥ 55)
+ *   1500 nur Nahband           →  6 Pilz, 15 Ruinen   → Pins PASS (57 ≥ 55)
+ * Das Lane-Zielband „≥ 12 Pilz feldweit“ ist mit Hebel (b) ALLEIN unter den
+ * gepinnten Zusagen NICHT erreichbar (obige Messreihe) — dafür ist Hebel (a)
+ * nötig (Pilz-GLB mit < 1500 Tris, Re-Forge, bewusst NICHT diese Lane;
+ * Bedarf in der Lane-Doku + requests.md gemeldet). Ohne Prioritätstypen im
+ * Kandidatensatz ist das Verhalten BITGLEICH zum Stand ohne Kontingent
+ * (Prioritäts- und Singleton-Phase bleiben aus).
+ */
+export const PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK = 1500;
+
+/** Kernband-Bonus: zusätzlicher Kontingent-Slot im Chunk mit dem Anker. */
+export const PROP_GLB_PRIORITY_NAHBAND_EXTRA_TRIS = 1500;
+
+/** Chunk-Mitte ≤ diesem Radius (m) zum Anker gilt als Nahband (1 Kontingent-Slot). */
+export const PROP_GLB_PRIORITY_NAHBAND_RADIUS_M = 40;
+
+/** Chunk MIT dem Anker (Kernband) erhält den Bonus-Slot (2. Kontingent-Slot). */
+export const PROP_GLB_PRIORITY_CORE_EXTRA_RADIUS_M = 16;
+
+/**
+ * Singleton-Reservierung (Teil der Kontingent-Regel): Ist das Kontingent
+ * aktiv (Prioritätstyp im Kandidatensatz), erhält jeder Typ, dessen EINZIGE
+ * Kandidaten in genau einem Chunk liegen („Chunk-Singleton“), dort ZUERST
+ * seinen nächsten Kandidaten reserviert — die feldweite Fairness-Zusage
+ * „jeder gebundene Typ ≥ 1 gewählte Instanz“ (tests/render3d-ruinen-bind)
+ * wird damit strukturell geschützt statt nur über die Rundenordnung
+ * erhofft: das Kontingent verschiebt die wins-Ordnung, wodurch seltene
+ * Typen (ruin_well/-stairs/-fallen_arch nur in Chunk (0,2), ruin_statue nur
+ * in (2,0)) sonst hinten überholt werden. Ohne Prioritätstypen im
+ * Kandidatensatz inaktiv (bitgleich, siehe selectInstancesWithinBudget).
+ */
+export const PROP_GLB_PRIORITY_SINGLETON_RESERVE = true;
+
+/** Prioritätstypen mit Basis-Dreiecks-Kontingent je Chunk (typeId → Tris). */
+export const PROP_GLB_PRIORITY_TYPES: Record<string, number> = {
+  moor_mushroom: PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK,
+};
 
 /** Platzierungs-Seed (wie Weltfeld SEED 1234 → gleicher Seed, gleiche Props). */
 export const PROP_WORLDGEN_SEED = 1234;
@@ -154,9 +217,25 @@ export function resolvePropBinding(typeId: string): { kind: "glb"; recipe: strin
  * rundeweise fair vergeben — jeder Typ erhält zuerst seinen nächsten
  * Kandidaten zur Chunk-Mitte, erst in der nächsten Runde zieht ein Typ
  * nach (siehe Kommentar im Rumpf, Lane m11-render3d-ruinen-bind K2).
+ * Vor der fairen Rundenwahl belegen Prioritätstypen ihr Kategorie-Kontingent
+ * (opts.priorityTypes, Default moor_mushroom — Lane
+ * m11-render3d-pilz-tris-budget): nächstgelegene Kandidaten zuerst, Abbruch
+ * wenn Kontingent oder Chunk-Budget voll; Chunks nah am Anker (opts.anchor*)
+ * erhalten den Nahband-Bonus. Ohne Prioritätstypen bitgleich zum Verhalten
+ * ohne Kontingent.
  * Rückgabe: angenommene Instanzen + Anzahl Überslauf-Positionen
  * (statische Dichte-Cap, kein Laufzeit-LOD).
  */
+
+/** Optionen der Budget-Auswahl (alle optional — Default = Feldmitte als Anker). */
+export interface BudgetSelectOptions {
+  /** Anker (Kamera-/Spielerposition beim Build) für den Nahband-Bonus. Default: Feldmitte. */
+  anchorX?: number;
+  anchorZ?: number;
+  /** Prioritätstypen mit Basis-Kontingent. Default: PROP_GLB_PRIORITY_TYPES; {} = aus. */
+  priorityTypes?: Record<string, number>;
+}
+
 export interface BudgetCandidate {
   typeId: string;
   inst: PropInstance;
@@ -166,6 +245,7 @@ export interface BudgetCandidate {
 export function selectInstancesWithinBudget(
   candidates: BudgetCandidate[],
   budgetPerChunk: number,
+  opts: BudgetSelectOptions = {},
 ): { chosen: BudgetCandidate[]; skipped: number } {
   const byChunk = new Map<string, BudgetCandidate[]>();
   for (const c of candidates) {
@@ -177,6 +257,29 @@ export function selectInstancesWithinBudget(
   const chosen: BudgetCandidate[] = [];
   let skipped = 0;
   const wins = new Map<string, number>(); // feldweite Fairness: gewonnene Slots je Typ
+  // Kontingent nur aktiv, wenn Prioritätstypen überhaupt vorkommen — ohne sie
+  // ist das VERHALTEN BITGLEICH zum Stand ohne Kontingent (Prioritäts- UND
+  // Singleton-Reservierungsphase bleiben aus). priorityTypes ist der
+  // Typ→Basis-Kontingent-Map (Default PROP_GLB_PRIORITY_TYPES).
+  const priorityTypes = opts.priorityTypes ?? PROP_GLB_PRIORITY_TYPES;
+  const hasPriorityCandidate =
+    Object.keys(priorityTypes).length > 0 && candidates.some((c) => priorityTypes[c.typeId]);
+  // Singleton-Typen (alle Kandidaten in genau einem Chunk) für die
+  // Reservierungsphase — nur Nicht-Prioritätstypen.
+  const singletonTypeIds = new Set<string>();
+  if (hasPriorityCandidate) {
+    const chunksOfNonPriorityType = new Map<string, Set<string>>();
+    for (const c of candidates) {
+      if (priorityTypes[c.typeId]) continue;
+      const key = `${Math.floor(c.inst.x / CHUNK_SIZE)},${Math.floor(c.inst.y / CHUNK_SIZE)}`;
+      const set = chunksOfNonPriorityType.get(c.typeId);
+      if (set) set.add(key);
+      else chunksOfNonPriorityType.set(c.typeId, new Set([key]));
+    }
+    for (const [typeId, chunkSet] of chunksOfNonPriorityType) {
+      if (chunkSet.size === 1) singletonTypeIds.add(typeId);
+    }
+  }
   for (const [, list] of byChunk) {
     const cx = (Math.floor(list[0].inst.x / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
     const cy = (Math.floor(list[0].inst.y / CHUNK_SIZE) + 0.5) * CHUNK_SIZE;
@@ -202,6 +305,61 @@ export function selectInstancesWithinBudget(
     }
     let used = 0;
     let remaining = sorted.length;
+    if (hasPriorityCandidate) {
+      // Phase A — Singleton-Reservierung (Lane m11-render3d-pilz-tris-budget):
+      // Typen, deren sämtliche Kandidaten in DIESEM Chunk liegen, erhalten
+      // zuerst ihren nächsten Kandidaten — struktureller Schutz der Zusage
+      // „jeder gebundene Typ ≥ 1“ gegen die wins-Verschiebung durch das
+      // Kontingent (siehe PROP_GLB_PRIORITY_SINGLETON_RESERVE).
+      for (const [typeId, q] of [...queues.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+        if (!singletonTypeIds.has(typeId)) continue;
+        const c = q[0];
+        if (c && used + c.tris <= budgetPerChunk) {
+          q.shift();
+          remaining--;
+          used += c.tris;
+          chosen.push(c);
+          wins.set(typeId, (wins.get(typeId) ?? 0) + 1);
+        }
+      }
+    }
+    // Phase B — Prioritätsphase (Kategorie-Kontingent, Lane
+    // m11-render3d-pilz-tris-budget): gebundene Prioritätstypen (Leuchtpilz)
+    // belegen ihre Kontingent-Slots ZUERST — die Queue ist bereits nach
+    // Distanz zur Chunk-Mitte sortiert, also gewinnt das NAHGELEGENE Cluster
+    // (nahband-priorisiert). Chunks mit Mitte ≤
+    // PROP_GLB_PRIORITY_NAHBAND_RADIUS_M zum Anker (Default Feldmitte)
+    // erhalten den Nahband-Bonus (2. Slot). Abbruch, sobald Kontingent ODER
+    // Chunk-Budget ausgeschöpft ist. Ohne Prioritätstypen im Chunk/Map: No-op.
+    const anchorX = opts.anchorX ?? FIELD_M / 2;
+    const anchorZ = opts.anchorZ ?? FIELD_M / 2;
+    const nahbandMaxSq = PROP_GLB_PRIORITY_NAHBAND_RADIUS_M ** 2;
+    const coreMaxSq = PROP_GLB_PRIORITY_CORE_EXTRA_RADIUS_M ** 2;
+    for (const [typeId, q] of [...queues.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const baseQuota = priorityTypes[typeId];
+      if (!baseQuota || !hasPriorityCandidate) continue;
+      // Kontingent NUR im Nahband (Lane-Entscheidung, sweep-belegt): die
+      // Diagonal-Chunks ohne Nahband bleiben komplett im unveränderten
+      // Fairness-Pfad — jedes Kontingent-Slot dort würde die feldweite
+      // Ruinen-Verteilung drücken (gepinnte Zusagen der Vorgänger-Lanes).
+      // Kernband-Staffelung: der Chunk mit dem Anker (Kameranähe) erhält den
+      // Bonus-Slot, die übrigen Nahband-Chunks 1 Slot.
+      const distSq = (cx - anchorX) ** 2 + (cy - anchorZ) ** 2;
+      if (distSq > nahbandMaxSq) continue;
+      const quota = baseQuota + (distSq <= coreMaxSq ? PROP_GLB_PRIORITY_NAHBAND_EXTRA_TRIS : 0);
+      let quotaUsed = 0;
+      while (q.length > 0) {
+        const c = q[0];
+        if (quotaUsed + c.tris > quota) break; // Kontingent voll
+        if (used + c.tris > budgetPerChunk) break; // Chunk-Budget hart
+        q.shift();
+        remaining--;
+        used += c.tris;
+        quotaUsed += c.tris;
+        chosen.push(c);
+        wins.set(typeId, (wins.get(typeId) ?? 0) + 1);
+      }
+    }
     while (remaining > 0) {
       const round = [...queues.entries()]
         .filter(([, q]) => q.length > 0)
@@ -494,7 +652,10 @@ export class PropFieldGltf {
       if (binding.kind !== "glb") continue;
       for (const inst of list) candidates.push({ typeId, inst, tris: binding.tris });
     }
-    const { chosen, skipped } = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+    // Lane m11-render3d-pilz-tris-budget: Anker (Kamera-/Spielerposition des
+    // Builds) an die Budget-Auswahl durchreichen — Nahband-Bonus des Pilz-
+    // Kontingents richtet sich nach dem Sichtband, nicht pauschal Feldmitte.
+    const { chosen, skipped } = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK, { anchorX: cx, anchorZ: cz });
     this.status.budgetSkipped += skipped;
     const chosenByType = new Map<string, PropInstance[]>();
     for (const c of chosen) {
