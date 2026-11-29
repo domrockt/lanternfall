@@ -1,0 +1,22 @@
+# Lane m11-render3d-res-query — done (2026-11-29)
+
+FIX 2 aus m11-proto-device-r2 umgesetzt: Stufen-Schaltung per Query-Param
+`?res=native|75|50` in src/render3d/main.ts (K1, #15892) — dieselben Puffergrößen
+wie `__lf3d.setResolution`: native=2560×1600 (Default ohne Param), 75=1920×1200,
+50=1280×800; unbekannter Wert → native + console.warn; `resStage` im `__lf3d`-Hook.
+
+LF_3D_PX-Build-Transform aus vite.config.ts entfernt (K2, #15893) — ersetzt durch
+den Query-Param, damit sind Messläufe ohne CDP-Hook reproduzierbar.
+
+Belege (K3, #15894, docs/lanes/m11-render3d-res-query.md):
+- npm run build rc=0; npm test rc=0 (2818 Tests grün).
+- Phaser-Chunks bytegleich vs. Build mit Transform: 14/17 bitgleich, Run/debug/index
+  nur Stamp/HashRef-normiert (k2-phaser-bitgleich.json).
+- dist-Smoke: alle 3 Query-Werte schalten lowRes korrekt, 0 JS-Fehler
+  (k2-dist-smoke.json); 3 Host-Shots je Stufe, Renderer-String im Bild:
+  ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — kein SwiftShader.
+- Belege unter ~/games/.evidence/m11-render3d-res-query/.
+
+Keine Geräte-Remessung nötig: exakt dieselben Puffer wie setResolution, device-r2-
+Tore bleiben gültig. sprites.ts unberührt (separater Job m11-proto-atlas-512).
+Commits: 25d83952 (#15892), 30b7b74d (#15893), a08aaa52 (#15894), lane-done (#15895).
