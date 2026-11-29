@@ -36404,27 +36404,38 @@
       "id": 21804,
       "title": "m11-render3d-glb-parallel-load K1: Vorher-Baseline — Probe-Skript + Host-Messung (Median assets settled, Renderer-String)",
       "description": "Probe-Skript scripts/m11-glb-parallel-load-probe.mjs (Muster m11-ladezeit-v2-probe.mjs, Host-Modus). Vorher-Messung 3 Kaltstarts dist/render3d?sim=bind&res=host; JSON nach ~/games/.evidence/m11-render3d-glb-parallel-load/vorher-host.json (Renderer-String je Start). Referenz: ladezeit-v2 Vorher 2847 ms / Nachher mit Preload 2632 ms. Abnahme: JSON existiert, Median + Renderer-String drin, Karte-Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "jonas",
       "notes": [
         {
           "at": "2026-11-29T16:53:56Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Probe-Skript + Vorher-Messung"
+        },
+        {
+          "at": "2026-11-29T16:54:45Z",
+          "by": "build",
+          "text": "doing → review: K1: Probe-Skript m11-glb-parallel-load-probe.mjs + Vorher-Host-Messung (3 Kaltstarts, Median assets settled 2518 ms, Renderer Mesa Intel RPL-S im JSON, 2 pre-existing Shader-Konsolenfehler dokumentiert). Geprüft: build rc=0, JSON in ~/games/.evidence/m11-render3d-glb-parallel-load/vorher-host.json, Commit 9806e78a."
         }
       ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:53:56Z"
+      "updated": "2026-11-29T16:54:45Z"
     },
     {
       "id": 21805,
       "title": "m11-render3d-glb-parallel-load K2: Overlap-Verbrauch in propsGltf.ts — alle loadGlb-Inflight-Promises vor dem Build-Loop starten, Fehler gezählt",
       "description": "build(): alle loadGlb(recipe)-Aufrufe (Bindings + Extras) sofort starten (bestehender glbCache = Inflight-Dedup teilt Fetch+Parse), der deterministische Build-Loop awaited nur die geteilten Promises. Fehler geschluckt aber GEZÄHLT (status.failedLoads, deterministisch). KEIN main.ts/props.ts-Diff; kein Render-/Verhaltens-Change (gleiche Meshes/Reihenfolge). Abnahme: npx tsc --noEmit rc=0, bestehende Props-Tests grün, Karte-Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "jonas",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T16:54:45Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Overlap-Verbrauch in propsGltf.ts"
+        }
+      ],
       "created": "2026-11-29T16:53:55Z",
-      "updated": "2026-11-29T16:53:55Z"
+      "updated": "2026-11-29T16:54:45Z"
     },
     {
       "id": 21806,
