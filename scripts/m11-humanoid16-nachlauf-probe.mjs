@@ -74,7 +74,7 @@ const result = {
   types: {},
   sceneShots: [],
   atlasPng: null,
-  qaGate,
+  qaGate: null,
   pass: false,
 };
 
