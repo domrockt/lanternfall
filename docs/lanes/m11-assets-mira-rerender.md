@@ -46,3 +46,18 @@ Begründung:
    px: 512, 8 dirs × 8 frames, move walk, elev 35.
 
 Beleg: Rezept-Diff im Commit `#17543`.
+
+## K2 — EIN Submit + Belege (#17544)
+
+| Job | Status | Dauer | Schritte | Output |
+|---|---|---|---|---|
+| 20261129-050212-mira-cd18 | **done** | 256 s | picture 6,0 s · model 104,8 s · finished 40,5 s · rigged 68,6 s · animated 6,1 s | `~/games/.assetforge/done/20261129-050212-mira-cd18/` |
+
+- Worker-Status vorher EINMAL geprüft (05:00Z): Worker lief, Queue leer, ein Cultist-Job (Restposten
+  humanoid-16) in Arbeit → Schmiede kapazitätsfrei für einen Submit hinter diesem Job (EIN-Schmiede-Job-Regel
+  erfüllt: coven-Lane done, `.lane-done` + Commit c8e26c44).
+- Genau **ein** Submit, kein Doppel, kein forge_worker-Fail („hanging"-freies Rezept + feste Gürtelschnalle).
+- Belege: `~/games/.evidence/m11-assets-mira-rerender/` (result.json, mira_albedo.png, mira_normal.png,
+  mira_preview.gif, mira_contact.png, concept.png).
+- Vor-Sicht (Lane-Runner): siehe K3 — Probe-Shots `shots/m11-assets-mira-*`.
+
