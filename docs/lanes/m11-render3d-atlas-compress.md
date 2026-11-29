@@ -115,4 +115,64 @@ Loader).
 
 ## K2 — Implementierung (#19999)
 
-*(folgt unten)*
+**Bake (Deliverable im Repo):** `scripts/m11-atlas-ktx2-bake.mjs` (Werkzeug, 4 Edit-
+Iterationen bis Grün — Supervisor-Steer 12:2xZ umgesetzt: isolierter Klein-Kachel-
+Roundtrip 9×9 per CLI als Beweis, maxDiff 16, **0 Alpha-Test-Schwellwert-Flips**) —
+App headless (RPL-S-iGPU) `?sim=bind` → RGBA-Bytes des Runtime-Bakes extrahiert →
+Mip-Kette box-gefiltert (12 Level bis 1×1) → ASTC via `astcenc-avx2` 4.3.1 encodiert →
+KTX2-v20-Container geschrieben. **Blockgrößen-Entscheidung nach vorab festgelegtem Gate**
+(6×6 wenn maxDiff ≤ 16 ∧ pctDiffOver8 ≤ 0,1 % ∧ PSNR ≥ 50 dB, sonst 4×4):
+
+| Kandidat (Level 0) | maxDiff | pctDiffOver8 | PSNR |
+|---|---:|---:|---:|
+| ASTC 6×6 (−88,9 %) | 115 | 2,14 % | 39,8 dB ❌ |
+| **ASTC 4×4 (−75,0 %)** | 52 | 0,38 % | **47,05 dB** |
+
+Kein Kandidat erfüllt das numerische Gate streng — gewählt: **4×4** (qualitätsnächster;
+Budget-Spielraum vorhanden, Gate nicht aufgebessert, Entscheidung an den art-director
+weitergegeben). Fehlerkonzentration in den Mitchell-antialiasten Humanoid-Blöcken
+(16–29), Rezept-Blöcke 0–13 flach.
+
+**Deliverables:** `public/v2/enemies/atlas-combined.ktx2` (7 078 528 B, vkFormat 158,
+12 Level) + `atlas-combined.json` (Manifest: FNV-1a-32-Checksumme des Runtime-Bakes
+2517245987, edge 2304, blocks 6 — Stale-Schutz: Rezept-/Sheet-Drift → Fallback).
+
+**Loader (`src/render3d/sprites.ts`, einziger src-Touch):** `buildBillboardAtlas` bleibt
+QUELLE DER WAHRHEIT + Fallback; nach dem Bind läuft das Capability-Gated Upgrade:
+1. Fetch Manifest+KTX2 parallel zum Sheet-Bind (einmalig, gecacht);
+2. `WEBGL_compressed_texture_astc`-Check (K1b: real auf iGPU, Android ES-3.2-Kern);
+3. Manifest-Validierung edge/blocks/**Checksumme des aktuellen Bakes** (Stale-Schutz);
+4. Tausch via dieselben Publish-Hooks wie `bindSheets` (billboards.ts ist fremd-claimt,
+   NICHT angefasst — `uniforms.uAtlas.value` + `window.__lf3dBillboardAtlas.texture`,
+   alter Textur disposed). `?noastc=1` erzwingt den RGBA8-Pfad (Bake-Extraktion, A/B).
+Sampler-Verträge unverändert (mag Nearest, min LinearMipmapLinear, flipY=false,
+NoColorSpace, generateMipmaps=false — Mip-Kette gebacken).
+
+## K3 — Vorher/Nachher-Messung (#20000)
+
+EIN Probe-Skript (`scripts/m11-atlas-vram-probe.mjs`, 2 Edit-Iterationen), je Lauf
+`flock -w 600 /home/ai/games/.lf-perf.lock node scripts/m11-atlas-vram-probe.mjs …`
+(rc=0, 2026-11-29 ~12:3xZ, Renderer-String-Pflicht erfüllt):
+
+| Messwert | Vorher (`?noastc=1`, RGBA8-Pfad) | Nachher (ASTC gebunden) | Anforderung |
+|---|---|---|---|
+| WebGL-Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | identisch | ✅ iGPU, kein SwiftShader |
+| Atlas-Textur | 2304² DataTexture (RGBA8) | 2304² **CompressedTexture** (ASTC 4×4) | ✅ |
+| **Atlas-VRAM** | **28 311 552 B = 28,31 MB** | **7 078 048 B = 7,08 MB** | ✅ **−21,23 MB (−75,0 %)** |
+| Texturanzahl (`renderer.info.memory`) | 30 Texturen / 22 Geometrien | 30 Texturen / 22 Geometrien (alte DataTexture disposed) | ✅ unverändert |
+| JS-Fehler (pageerror + console.error) | 0 | **0** | ✅ |
+| JS pro Frame (avg) | 1,07 ms | 1,19 ms (Kontext; max-Spike = Bake/Bind einmalig) | ✅ im Rahmen |
+| Draw Calls / Tris | 35 / 200 051 | 35 / 200 051 | ✅ identisch |
+| FPS (5-s-Fenster, Kontextwert) | median 59,88 | median 59,88 | Kontext, kein Urteil |
+
+Belege: `~/games/.evidence/m11-render3d-atlas-compress/probe-vorher.json` (pass:true) +
+`probe-nachher.json` (pass:true, `--expect-compressed`), Screenshots
+`~/games/.evidence/m11-atlas-vram-perfcheck/atlas-2304-simbind-{vorher,nachher}.png`
+(gleicher Seed 90210, 1024 Gegner — sichtbar identisch), Bake-Report
+`ktx2-bake-report.json`. Die Messwerte sind die KOMPRIMIERTEN Level-Bytes des
+gebundenen KTX2 (kein Fake-Gewinn: der RGBA8-Pfad bleibt voll funktionsfähig als
+Fallback und ist als Vorher-Lauf gemessen).
+
+Budget nach K2/K3: Atlas-Anteil 7,08 MB = **3,7 % von 192 MB** (Leitfaden §10);
+unter dem Preis eines echten 2048²-RGBA-Atlas (21,33 MB) — die K1-Abweichung
+(+12,5 % Kantenfläche gegen 2048²) ist funktional kompensiert.
