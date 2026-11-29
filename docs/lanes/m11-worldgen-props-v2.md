@@ -71,6 +71,11 @@ Caps greifen bei echten Sets nie (max. Load 7,5k ≪ 128 Instanzen bzw. neuem Tr
 - Beleg: `npx tsc --noEmit` rc=0; `npx vitest run src/worldgen/props.test.ts
   src/worldgen/terrain.test.ts` → 22/22 grün (bestehende Dichte-/Cap-Erwartungen erfüllt);
   `git status src/worldgen/preview assets/recipes` → leer (fremde Claims unberührt).
+- Review-Fix (reviewer-FAIL Befund 1, berechtigt): `triLoad` lag innerhalb der Rezept-
+  Schleife → Budget wirkte je Rezept statt je Chunk. Fix: Zähler über alle Rezepte des
+  Chunks (eine Zeile, deterministisch unverändert); Regression in K3-Test ergänzt
+  (zwei Baum-Rezepte à MAX_TREE_TRIANGLES → zweites Rezept erhält kein Budget mehr,
+  Σ ≤ 10 000).
 
 ## K3 — tests/worldgen-props-v2.test.ts (#16209)
 

@@ -91,6 +91,8 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
   const ox = chunk.cx * CHUNK_SIZE;
   const oy = chunk.cy * CHUNK_SIZE;
 
+  let triLoad = 0; // Dreiecksload des gesamten Chunks über alle Rezepte (K2: PROP_TRIANGLE_BUDGET_PER_CHUNK).
+
   for (const recipe of set.props) {
     const cellSize = Math.max(recipe.placement.minSpacingM, Math.sqrt((CHUNK_SIZE * CHUNK_SIZE) / Math.max(1, recipe.densityPerChunk)));
     const gridN = Math.ceil(CHUNK_SIZE / cellSize);
@@ -99,7 +101,6 @@ export function placePropsForChunk(chunk: ChunkTerrain, seed: number, set: PropS
     // Dichte-Cap je Rezept/Chunk (K2): hartes, deterministisches Limit.
     const cap = Math.max(1, Math.ceil(recipe.densityPerChunk * PROP_DENSITY_CAP_FAKTOR));
     let accepted = 0;
-    let triLoad = 0; // Dreiecksload dieses Rezepts im Chunk (K2: PROP_TRIANGLE_BUDGET_PER_CHUNK).
     const seedT = (seed ^ Math.imul(hashStr(recipe.id), 0x85ebca6b)) | 0;
 
     for (let j = 0; j < gridN && accepted < cap && out.length < MAX_PROPS_PER_CHUNK; j++) {
