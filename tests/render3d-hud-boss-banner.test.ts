@@ -179,6 +179,10 @@ describe("m11-render3d-hud-boss-banner K2: Boss-Banner + HP-Leiste + Countdown",
   it("ohne Boss-Felder (undefined) -> null; Phase none ohne Countdown-Feld -> null", () => {
     expect(bossBannerViewModel(W, undefined)).toBeNull();
     expect(bossBannerViewModel(W, { bossPhase: "none" })).toBeNull();
+    // Countdown nie erfinden: announce ohne nextBossIn_s zeigt nur Banner.
+    const bvm = bossBannerViewModel(W, { bossPhase: "announce", bossName: "KAEL" })!;
+    expect(bvm.plate).not.toBeNull();
+    expect(bvm.countdown).toBeNull();
   });
 
   it("planHudOverlay mit Boss: Banner-Texte im Plan, deterministisch; Legacy-Plan unverändert", () => {

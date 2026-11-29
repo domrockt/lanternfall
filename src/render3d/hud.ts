@@ -155,6 +155,15 @@ export const BOSS_PLATE_Y = 30;
 export const BOSS_BAR_Y = 42;
 export const BOSS_COUNTDOWN_Y = 56;
 
+/** Banner-Maße (Reviewer-Befund: keine Inline-Offsets). */
+export const BOSS_PLATE_H = 12;
+/** Titel-Oberkante relativ zur Platte (Platte 12 hoch, Glyph 7 → 5 + 7 = 12). */
+export const BOSS_TITLE_DY = 5;
+export const BOSS_BAR_H = 12;
+/** Block-Oberkante relativ zur Bar (Bar-Innenraum 1..11, Block 4 hoch). */
+export const BOSS_BLOCK_DY = 6;
+export const BOSS_COUNTDOWN_H = 7;
+
 export interface BossBannerViewModel {
   phase: BossBannerPhase;
   /** Textband-Platte hinter dem Titel (null in Phase none). */
@@ -178,7 +187,8 @@ export function bossCountdownSeconds(nextBossIn_s: number | undefined): number {
 /**
  * Boss-Felder -> Banner-ViewModel (rein, deterministisch). Anker kommen
  * ausschließlich aus hud-core (bossBarGeometry/bossNamePlateRect); null, wenn
- * nichts zu zeigen ist (Phase none ohne Countdown-Feld).
+ * nichts zu zeigen ist (Phase none ohne Countdown-Feld). Der Countdown wird
+ * nur gezeigt, wenn nextBossIn_s gesetzt ist — nie „IN 0S" erfinden.
  */
 export function bossBannerViewModel(
   width: number,
@@ -187,8 +197,8 @@ export function bossBannerViewModel(
   if (!boss) return null;
   if (boss.bossPhase === "none" && boss.nextBossIn_s === undefined) return null;
   const g = bossBarGeometry(width);
-  const plate: AnchorBox = { ...bossNamePlateRect(width), y: BOSS_PLATE_Y };
-  const barBox: AnchorBox = { x: g.left, y: BOSS_BAR_Y, w: g.barW, h: 12 };
+  const plate: AnchorBox = { ...bossNamePlateRect(width), y: BOSS_PLATE_Y, h: BOSS_PLATE_H };
+  const barBox: AnchorBox = { x: g.left, y: BOSS_BAR_Y, w: g.barW, h: BOSS_BAR_H };
   const name = (boss.bossName ?? "BOSS").toUpperCase();
   const count = bossCountdownSeconds(boss.nextBossIn_s);
 
@@ -199,7 +209,7 @@ export function bossBannerViewModel(
     const filled = Math.round(ratio * maxBlocks);
     const blocks = Array.from({ length: Math.max(0, Math.min(maxBlocks, filled)) }, (_, i) => ({
       x: g.fillX + i * (BOSS_BLOCK_W + BOSS_BLOCK_GAP),
-      y: BOSS_BAR_Y + 6,
+      y: BOSS_BAR_Y + BOSS_BLOCK_DY,
       w: BOSS_BLOCK_W,
       h: 4,
       colorIndex: C.crimson,
@@ -208,13 +218,16 @@ export function bossBannerViewModel(
       phase: "active",
       plate,
       plateAlpha: BOSS_NAME_PLATE_ALPHA,
-      title: { text: name, box: plate, y: plate.y + 5, colorIndex: C.amber },
+      title: { text: name, box: plate, y: plate.y + BOSS_TITLE_DY, colorIndex: C.amber },
       bar: { box: barBox, strokeIndex: C.amber, colorIndex: C.ink },
       blocks,
       countdown: null,
     };
   }
 
+  // Countdown nur mit echter Quelle (nextBossIn_s) — nie „IN 0S" erfinden
+  // (Reviewer-Befund 4: announce/active ohne Feld fielen stumm auf 0).
+  const showCountdown = boss.nextBossIn_s !== undefined;
   const countText = boss.bossPhase === "announce"
     ? `EIN BOSS ERWACHT IN ${count}S`
     : `BOSS IN ${count}S`;
@@ -223,16 +236,18 @@ export function bossBannerViewModel(
     plate: boss.bossPhase === "announce" ? plate : null,
     plateAlpha: BOSS_NAME_PLATE_ALPHA,
     title: boss.bossPhase === "announce"
-      ? { text: name, box: plate, y: plate.y + 5, colorIndex: C.amber }
+      ? { text: name, box: plate, y: plate.y + BOSS_TITLE_DY, colorIndex: C.amber }
       : null,
     bar: null,
     blocks: [],
-    countdown: {
-      text: countText,
-      box: { x: g.left, y: BOSS_COUNTDOWN_Y, w: g.barW, h: 7 },
-      y: BOSS_COUNTDOWN_Y,
-      colorIndex: C.bone,
-    },
+    countdown: showCountdown
+      ? {
+          text: countText,
+          box: { x: g.left, y: BOSS_COUNTDOWN_Y, w: g.barW, h: BOSS_COUNTDOWN_H },
+          y: BOSS_COUNTDOWN_Y,
+          colorIndex: C.bone,
+        }
+      : null,
   };
 }
 
