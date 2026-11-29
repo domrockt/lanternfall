@@ -172,7 +172,7 @@ function drawGem(
 function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
   const body = C.lantern; // Lantern-Gold (0xffd77a) — Elite-Akzent
   const light = C.glow; // Glow (0xffeeb0, emissive)
-  const shade = C.flame; // Flamme dunkler (0xcf6b26)
+  const shade = C.flame; // Flamme (0xcf6b26) — nur untere rechte Kante
   const deep = C.emberOrange; // untere Spitze (0xa84a21)
   const sparkle = C.candleWhite; // blinkender Glanz (Shader-Duty)
   const P = (x: number, y: number, c: number, w = 1) => {
@@ -187,28 +187,29 @@ function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
     const x0 = Math.floor((16 - w) / 2) + 8; // Zelle 32²: Mitte bei x=16
     const mid = y <= 10;
     for (let x = 0; x < w; x++) {
+      // Gold-dominant (Sichtbefund 1. Runde: eine flächige Schattenhälfte
+      // las den Kristall wie ZWEI Gems wirken): Glow-Facette oben links,
+      // Flame nur als schmale untere rechte Kante, Spitze emberOrange.
       let c: number = body;
-      if (mid && x < w * 0.4) c = light;
-      if (!mid && x >= w * 0.45) c = shade;
-      if (y >= widths.length - 4 && x >= w * 0.2) c = shade;
+      if (mid && x < w * 0.35) c = light;
+      if (!mid && x >= w * 0.65) c = shade;
       if (y >= widths.length - 2) c = deep;
       P(x0 + x, top + y, c);
     }
   }
   // Sparkle: genau 1 px nahe der Achse (Blinken im Shader, ~30 % duty).
   P(16, 9, sparkle);
-  // Glow-Halo: gleichmäßiger Glow-Ring um die Silhouette (emissive, wie beim
-  // Herz — kein Abreißen unten/rechts).
-  P(14, top - 2, C.glow, 4);
-  P(12, top - 1, C.glow, 8);
-  P(10, top + 0, C.glow, 2);
-  P(20, top + 0, C.glow, 2);
-  P(9, top + 5, C.glow, 1);
-  P(22, top + 5, C.glow, 1);
-  P(10, top + 12, C.glow, 2);
-  P(20, top + 12, C.glow, 2);
-  P(12, top + 19, C.glow, 8);
-  P(14, top + 21, C.glow, 4);
+  // Glow-Halo: ENGER Ring um die Silhouette (Sichtbefund 1. Runde: die breite
+  // Halo-Bar oben/unten las sich wie Hut/Füße) — Kappe, seitliche Glints,
+  // kleine Glut unter der Spitze.
+  P(15, top - 2, C.glow, 2);
+  P(13, top - 1, C.glow, 6);
+  P(3, top + 10, C.glow, 2); // linke Kante (breiteste Stelle y=10)
+  P(27, top + 10, C.glow, 2); // rechte Kante
+  P(8, top + 15, C.glow, 1);
+  P(23, top + 15, C.glow, 1);
+  P(14, top + 21, C.glow, 4); // Glut unter der Spitze
+  P(15, top + 22, C.glow, 2);
 }
 
 /** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
