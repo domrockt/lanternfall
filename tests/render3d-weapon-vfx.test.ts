@@ -82,14 +82,33 @@ describe("weaponsVfx: Plan-Vertrag (K2)", () => {
         expect(plan!.ttl).toBe(WEAPON_VFX_TTL_SHOT);
         expect(plan!.kind).toBe(WEAPON_FX_KIND.shot);
       }
-      // Farbe = normalisierter Palettenindex (keine zweite Farbtabelle).
+      // Farbe = normalisierter Palettenindex (optionale Mischung, sonst SSOT-Kern).
       const p = PAL[plan!.core];
-      expect(plan!.r).toBeCloseTo(((p >> 16) & 255) / 255, 12);
-      expect(plan!.g).toBeCloseTo(((p >> 8) & 255) / 255, 12);
-      expect(plan!.b).toBeCloseTo((p & 255) / 255, 12);
+      let base = [((p >> 16) & 255) / 255, ((p >> 8) & 255) / 255, (p & 255) / 255];
+      if (plan!.mixCore !== undefined) {
+        const m = PAL[plan!.mixCore];
+        const t = plan!.mixT ?? 0;
+        base = [
+          base[0] + (((m >> 16) & 255) / 255 - base[0]) * t,
+          base[1] + (((m >> 8) & 255) / 255 - base[1]) * t,
+          base[2] + ((m & 255) / 255 - base[2]) * t,
+        ];
+      }
+      expect(plan!.r).toBeCloseTo(base[0], 12);
+      expect(plan!.g).toBeCloseTo(base[1], 12);
+      expect(plan!.b).toBeCloseTo(base[2], 12);
       expect(plan!.size).toBeGreaterThan(0);
       expect(plan!.height).toBeGreaterThan(0);
     }
+  });
+
+  it("frost und storm sind im Farbton trennbar (art-director K5: nicht beide blaugrau)", () => {
+    const frost = weaponVfxPlan("frost")!;
+    const storm = weaponVfxPlan("storm")!;
+    // Mischung frost×boneLight hebt v. a. den Rotkanal über den storm-Kern.
+    expect(frost.mixCore).toBe(11);
+    expect(frost.r - storm.r).toBeGreaterThan(0.1);
+    expect(frost.g - storm.g).toBeGreaterThan(0.05);
   });
 
   it("Near-White-Korridor: Intensität gedämpft, effektiver Max-Kanal ≤ 0.76, nie > 1.0", () => {

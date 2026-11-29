@@ -100,6 +100,10 @@ export interface WeaponVfxPlan {
   readonly kind: number;
   /** Kern-Palettenindex — der Identitätston der Waffe (2D-SSOT). */
   readonly core: number;
+  /** Optionaler Mischpartner (WEAPON_VFX_CORE_MIX, art-director-Trennbarkeit). */
+  readonly mixCore?: number;
+  /** Mischanteil (0..1) — 0 = reiner SSOT-Kern. */
+  readonly mixT?: number;
   /** Kernfarbe normalisiert (aus PAL[core]). */
   readonly r: number;
   readonly g: number;
@@ -116,21 +120,44 @@ export interface WeaponVfxPlan {
   readonly shape: string;
 }
 
+/**
+ * Kern-Farbton-Mischung je Id (art-director-Nachbesserung K5): einzelne
+ * 2D-Kerne sind im 3D-Glow nicht trennbar — frost (paleMist 9) und storm
+ * (fog 7) liegen beide im entsättigten Blaugrau. frost mischt deshalb 50 %
+ * boneLight (11) in den Kern (helleres, wärmeres Eis — klar trennbar von
+ * storm); alle anderen Ids bleiben beim reinen SSOT-Kern.
+ */
+export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: number }>> = {
+  frost: { with: 11, t: 0.5 },
+};
+
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
 function palTriple(index: number): [number, number, number] {
   return [((PAL[index] >> 16) & 255) / 255, ((PAL[index] >> 8) & 255) / 255, (PAL[index] & 255) / 255];
 }
 
+/** Kernfarbe (optionale Mischung, sonst der reine SSOT-Kern). */
+function planColor(core: number, id: string): [number, number, number] {
+  const [r, g, b] = palTriple(core);
+  const mix = WEAPON_VFX_CORE_MIX[id];
+  if (!mix) return [r, g, b];
+  const [mr, mg, mb] = palTriple(mix.with);
+  return [r + (mr - r) * mix.t, g + (mg - g) * mix.t, b + (mb - b) * mix.t];
+}
+
 function buildShotPlan(id: string): WeaponVfxPlan {
   const sig = WEAPON_SHOT_SIGNATURES[id];
   if (!sig) throw new Error(`weaponsVfx: unbekannte Waffen-Id ${id}`);
-  const [r, g, b] = palTriple(sig.core);
+  const [r, g, b] = planColor(sig.core, id);
+  const mix = WEAPON_VFX_CORE_MIX[id];
   return {
     id,
     evolution: false,
     baseWeapon: id,
     kind: WEAPON_FX_KIND.shot,
     core: sig.core,
+    mixCore: mix?.with,
+    mixT: mix?.t,
     r,
     g,
     b,

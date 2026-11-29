@@ -610,7 +610,9 @@ export class FxLayer implements SimEventHandler {
       } else if (s.kind === SIM_EVENT.DEATH) {
         intensity *= 1.0 - age01; // Verlöschen
       } else if (s.kind === WEAPON_FX_KIND.signature) {
-        intensity *= 1.0 - age01; // Evo-Signatur: lineares Nachglühen (deathLifetime)
+        // Evo-Signatur: nichtlineares Verlöschen (art-director K5) — sqrt hält
+        // den Kern länger auf Signaturhelligkeit, das Ende fällt schneller.
+        intensity *= Math.sqrt(1.0 - age01);
       } else {
         intensity *= 1.0 - age01 * age01; // Treffer: blitzhaft, kurzer Nachglow
       }
