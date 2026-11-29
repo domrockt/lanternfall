@@ -63,6 +63,18 @@ Verifikation per Probe (gleicher Lauf wie K1, Maskenraster + Identitäts-Gitter)
   Maskenformen sind unverändert (Briefing-Kriterium erfüllt).
 - **Form-5-Kern** (|v| <= 0.78): maxDiff **0** über 117 Punkte — innerhalb des Bands
   bitgleich zur alten Formel (Kern-Form/-Farbe unberührt), nur der Randband-Falloff ist neu.
+Verifikat (`wisp-kante-probe.json`, gatesResult):
+
+| Gate | Grenze | Ist | PASS |
+|---|---|---|---|
+| edgeAlphaBottomMax | <= 0.16 | 0.1159 | PASS |
+| edgeAlphaBottom | <= 0.16 | 0.0457 | PASS |
+| edgeAlphaTopMax | <= 0.16 | 0.0679 | PASS |
+| maskIdentity (Formen 0..4) | bitgleich (1e-12) | maxDiff 0 | PASS |
+| maskIdentity (Form-5-Kern) | bitgleich (1e-12) | maxDiff 0 | PASS |
+| Renderer | != SwiftShader | Mesa Intel RPL-S | PASS |
+| JS-Fehler | 0 | 0 | PASS |
+
 - ew-Kristallmaske (Form 4, ~1:2.5): **unverändert** — Teil der bitgleichen Formen 0..4.
   Die optionale Verschmaelerung (~1:4, Folge-Empfehlung fx-kern-sat K4) wird NICHT
   angefasst: das Briefing erlaubt sie nur bei belegtem Bewegtbild-Urteil EINER eigenen
