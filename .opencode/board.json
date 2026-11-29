@@ -30231,10 +30231,15 @@
           "at": "2026-11-29T10:23:06Z",
           "by": "build",
           "text": "doing → review: K1 erledigt (a27749d4): Probe + Vorher-Baseline. uebersicht alive 26/onScreen 26/recognizable 20 (5–12 px); ufer alive 31/onScreen 0 (Framing-Befund). RPL-S, 0 JS-Fehler. Beleg: ~/games/.evidence/m11-render3d-billboard-fern-lesbar/fern-probe-before.json."
+        },
+        {
+          "at": "2026-11-29T10:25:26Z",
+          "by": "build",
+          "text": "review → review: K1 erledigt (a27749d4): Probe + Vorher-Baseline — uebersicht 26 alive/26 onScreen/20 recognizable (5–12 px); ufer 0 im Frustum (Framing-Befund). RPL-S + 0 JS-Fehler. Beleg: fern-probe-before.json."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:23:06Z"
+      "updated": "2026-11-29T10:25:26Z"
     },
     {
       "id": 19188,
@@ -30251,10 +30256,15 @@
           "at": "2026-11-29T10:23:06Z",
           "by": "build",
           "text": "doing → review: K2 erledigt (b65d935c): billboardMinScreenFactor (rein, Muss-4-Hebel) + Kopplung in BillboardLayer.update; Nahband bitgleich; tsc/build rc=0, Test 13/13."
+        },
+        {
+          "at": "2026-11-29T10:25:26Z",
+          "by": "build",
+          "text": "review → review: K2 erledigt (b65d935c): billboardMinScreenFactor (rein) + Kopplung in BillboardLayer.update, Nahband bitgleich, tsc/build rc=0."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:23:06Z"
+      "updated": "2026-11-29T10:25:26Z"
     },
     {
       "id": 19189,
@@ -30266,19 +30276,30 @@
           "at": "2026-11-29T10:23:06Z",
           "by": "build",
           "text": "todo → review: K3 erledigt (fb1c3ec1): 13/13 Tests + After-Shots. Probe after: uebersicht recognizable 19 (>= 10 AK erfüllt); ufer 0 (Framing-Befund dokumentiert). RPL-S, 0 JS-Fehler. Beleg: fern-probe-after.json."
+        },
+        {
+          "at": "2026-11-29T10:25:26Z",
+          "by": "build",
+          "text": "review → review: K3 erledigt (fb1c3ec1): 13/13 Tests + After-Shots — uebersicht 19 recognizable (AK >= 10 ✓); ufer 0/0 (Framing). RPL-S + 0 JS-Fehler."
         }
       ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:23:06Z"
+      "updated": "2026-11-29T10:25:26Z"
     },
     {
       "id": 19190,
       "title": "m11-render3d-billboard-fern-lesbar K4: Doku + .lane-done (p95 Frame-Zeit Vorher/Nachher)",
       "description": "AK: docs/lanes/m11-render3d-billboard-fern-lesbar.md dokumentiert p95 JS-Frame-Zeit Vorher/Nachher auf iGPU (keine Verschlechter > 5 % ohne Begründung), Instanzzahl/Budget unverändert (1024), Belegpfade; .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T10:25:26Z",
+          "by": "build",
+          "text": "todo → review: K4 erledigt (14bca4c7): Lane-Doku + .lane-done; p95 1.2→1.1 ms (keine Verschlechter), Budget/Instanzen unverändert (1024), Full-Suite 3594/3595 (1 pre-existing main-FAIL: toad-Dreiecksbudget)."
+        }
+      ],
       "created": "2026-11-29T10:00:31Z",
-      "updated": "2026-11-29T10:00:31Z"
+      "updated": "2026-11-29T10:25:26Z"
     }
   ]
 }
