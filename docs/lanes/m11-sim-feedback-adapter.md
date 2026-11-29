@@ -131,3 +131,32 @@ anderen Suite-Tests offen — die letzten Test-Editierungen an `sim-feedback-ada
 Korrekturen MEINER falschen Soll-Erwartungen (Aufrufzahlen/Reihenfolge), keine Maskierung von
 Adapter-Fehlern. Konsequenz: keine weitere Test-Iteration; falls der Flake erneut auftritt, Fehler-
 ausgabe 1:1 sichern und als eigene Beobachtung melden.
+
+## K4 (#16015): Tore + Abschluss
+
+| Tor | Ergebnis | Beleg |
+|---|---|---|
+| `npx tsc --noEmit` | rc=0 (je Karte geprüft) | Konsole |
+| `npm test` | **2854 Tests / 267 Dateien, 0 fail** (3 aufeinanderfolgende Läufe) | `~/tmp/m11-sim-feedback-adapter-k3-suite.log` |
+| `npm run build` | rc=0 (392 ms) | Konsole |
+| **sim-parity-guard-Suite-Fixture** (`tests/sim-parity-guard.test.ts`) | **exit 0**, 1/1 grün (11,6 s) | `~/tmp/m11-sim-feedback-adapter-k4-parity.log` |
+| **Determinismus-Harness** (`scripts/m10-run-determinism.mjs --tag=m11-sim-feedback-adapter`, 3 Seeds × 2 Reps, 120 s @30x, OHNE flock) | **DETERMINISTISCH — alle Marken bitgleich**, Finals exakt wie Baseline (101: kills 57/level 6 · 202: 67/7 · 404: 73/8); Verdict-JSON ohne `generatedAt` **identisch** zur m11-split-Baseline (python-Vergleich rc=True) | `~/tmp/m11-sim-feedback-adapter-k4-det.log`, Verdict → `/home/ai/games/.evidence/m11-sim-feedback-adapter/m10-run-det-verdict-m11-sim-feedback-adapter.json` |
+| **Auditiver Doppeltest** (Muster K3 der split-events-Lane, erweitert) | grün — derselbe Strom → identische Host-Aufruffolgen gegen zwei Fake-Host-Interfaces (Text-Recorder vs. Struct), stabil nach Ring-Überlauf; Kette 1:1; Drain-Vertrag | `tests/sim-feedback-adapter.test.ts` (11 Tests), `npx vitest run tests/sim-feedback-adapter.test.ts tests/sim-events.test.ts` → 38/38 |
+
+Commits: K1 `fa750a1a` · K2 `0eb2ab12` · K3 `62f6e021` · K4 (dieser Commit).
+
+## Ergebnis (Zusammenfassung)
+
+Phase 1 des Feedbacks (Audio + Banner + Run-seitige Event-FX) konsumiert jetzt den SimEventRing:
+`SimEventRing → SimEventAdapter → GameRendererChain(SimEventTelemetry, SimFeedbackRenderer(SimFeedbackHost=Run))`.
+Direkte Audio-/Banner-/FX-Aufrufe an HIT/DEATH/CHEST/BOSS/LEVEL_UP entfernt; Producer-Lücke
+`pickLevelUp` geschlossen; XP-/Evolution-/Victory-/Defeat-Audio und Dialoge bewusst direkt
+(K1-Befund). Sim-Marken bitgleich zur Baseline, Feedback-Zeitpunkte unverändert (Sofort-Drain an
+Pausier-/UI-Push-Stellen, Frame-Drain als vertraglicher Je-Frame-Konsum). Kein neues Ring-Kind,
+kein Balance-Change, FxSystem/CombatSystem unberührt.
+
+## Belegpfade
+
+- Außerhalb des Repos: `/home/ai/games/.evidence/m11-sim-feedback-adapter/` (Determinismus-Verdict + Det-Log).
+- Logs: `~/tmp/m11-sim-feedback-adapter-k3-suite.log`, `~/tmp/m11-sim-feedback-adapter-k4-parity.log`,
+  `~/tmp/m11-sim-feedback-adapter-k4-det.log`.

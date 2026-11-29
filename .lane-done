@@ -1,0 +1,14 @@
+Lane m11-sim-feedback-adapter — Phase 1 der Feedback-Migration (Audio + FX + Banner) auf den SimEventRing. ABGESCHLOSSEN.
+
+Karten: #16012 K1 Befund · #16013 K2 Audio+Banner · #16014 K3 FX · #16015 K4 Tore. Commits: fa750a1a, 0eb2ab12, 62f6e021, (K4).
+
+Ergebnis:
+- Konsum-Kette: SimEventRing → SimEventAdapter → GameRendererChain(SimEventTelemetry, SimFeedbackRenderer(SimFeedbackHost=Run)) in src/scenes/sim-event-adapter.ts (phaser-frei, testbar).
+- Direkte Audio-/Banner-/FX-Aufrufe an HIT/DEATH/CHEST/BOSS/LEVEL_UP in Run.ts entfernt (HIT→"hit", DEATH→"kill", CHEST→"chest"+FX, BOSS→Intro-FX+bossWarn+Boss-Musik+Banner-Trigger, LEVEL_UP→"levelup").
+- Producer-Lücke geschlossen: pickLevelUp-Folge-LevelUps pushen jetzt LEVEL_UP (numerisch stabil, kein Balance-Change). Kein neues Ring-Kind nötig.
+- XP-/Evolution-/Victory-/Defeat-Audio und Dialoge bewusst direkt (K1-Befund: heißer Pfad / sim-wirksame Zeitlupe / Run-Ende). FxSystem/CombatSystem unberührt.
+- Feedback-Zeitpunkte bitgleich: Sofort-Drain an den Pausier-/UI-Push-Stellen (openChest, maybeOpenLevelUp, pickLevelUp, spawnBossAt), Frame-Drain in update() als vertraglicher Je-Frame-Konsum, Abschluss-Drain vor finished.
+
+Tore: tsc rc=0 · npm test 2854/2854 (3×, 0 fail) · build rc=0 · sim-parity-guard-Fixture exit 0 · Determinismus-Harness (3 Seeds × 2 Reps, 120 s @30x) DETERMINISTISCH, Verdict bitgleich zur m11-split-Baseline (Finals 57/6, 67/7, 73/8) · auditiver Doppeltest erweitert und grün (11 Tests).
+
+Belege: /home/ai/games/.evidence/m11-sim-feedback-adapter/ · Logs ~/tmp/m11-sim-feedback-adapter-k*.log · Doku docs/lanes/m11-sim-feedback-adapter.md (inkl. Bedarfsmeldungen an Dora: DEATH-Boss-Kennzeichnung, spawnEvolution-FX, PLAYER_HIT, Dialoge S5).
