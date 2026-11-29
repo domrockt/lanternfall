@@ -71,20 +71,29 @@ export const PARK_M = -1000;
 
 // ── Sprite-Atlas (prozedural, Palette; Muster pickups.ts) ──────────────────
 
-/** Farbtripel einer 3-Stufen-Toon-Zelle. */
+/** Toon-3-Stufen-Tripel. */
 interface Toon3 {
   body: number;
   light: number;
   shade: number;
 }
 
-/** Basisfarbe = PASSIVES.iconColor (v1-UI-Icons, SSOT) + helle/dunkle Stufe. */
+/**
+ * Toon-3-Stufen je Typ. WICHTIG (Befund K5, diag-Beleg): die
+ * rohe `PASSIVES.iconColor`-Töne boots/tome/whetstone liegen in der dunklen
+ * Fog-Familie (blueGrey 0x2a3547 … fogBlue 0x3a4a5c) — `pow(c.rgb, 2.2)` im
+ * Toon-Shader (Muster billboards/pickups) kollabiert diese zu Near-Black, das
+ * Billboard verschwindet vor dem Nachthimmel. Die Welt-Billboards nutzen
+ * daher je Typ die nächsthellere Palette-Rampe mit derselben Farbidentität
+ * (hue-Familie erhalten, Silhouette trägt die Unterscheidung); `iconColor`
+ * bleibt die SSOT des HUD-Icons (fremder Claim, unverändert).
+ */
 const TOON_FOR_ID: Record<PassiveId, Toon3> = {
-  boots: { body: PASSIVES.boots.iconColor, light: C.paleMist, shade: C.nightSlate },
-  tome: { body: PASSIVES.tome.iconColor, light: C.fogBlue, shade: C.night },
+  boots: { body: C.paleMist, light: C.candleWhite, shade: C.fog },
+  tome: { body: C.bone, light: C.boneLight, shade: C.nightSlate },
   heart: { body: PASSIVES.heart.iconColor, light: C.hotRed, shade: C.blood },
   charm: { body: PASSIVES.charm.iconColor, light: C.lantern, shade: C.flame },
-  whetstone: { body: PASSIVES.whetstone.iconColor, light: C.paleMist, shade: C.blueGrey },
+  whetstone: { body: C.marshLight, light: C.paleMist, shade: C.mossDark },
   hourglass: { body: PASSIVES.hourglass.iconColor, light: C.glow, shade: C.flame },
 };
 
@@ -303,11 +312,14 @@ void main() {
   // Pop-Verlöschen quantisiert (3 Toon-Stufen, kein fraktales Alpha).
   if (instAlpha < 0.34) discard;
 
-  // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie pickups.ts).
+  // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz. Basis 0.8 (Abweichung
+  // zu billboards/pickups 0.55, Beleg K5): die Powerup-Billboards sind kleine
+  // Sammel-Objekte — mit 0.55 kollabiert pow(c.rgb, 2.2) auch die mittlere
+  // Rampe (mist/bone) zu unlesbarem Near-Black vor dem Nachthimmel.
   vec3 d = uLantern - vWorld;
   float dist = length(d);
   float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
-  float light = 0.55 + lantern;
+  float light = 0.8 + lantern;
   light = floor(light * 3.0 + 0.5) / 3.0;
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
   // Pop-Ring leuchtet (emissive, K4): candleWhite ungedimmt.

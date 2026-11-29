@@ -74,3 +74,80 @@ PowerupLayer (src/render3d/powerups.ts, NEU, eigene Dateien)
   emittieren; die Ebene könnte ihre Grants dann Ereignis-getrieben ziehen
   (heute: Probe/Entry ruft die echten Grants).
 - Evo-Hint/Darstellung im HUD (hud.ts, fremder Claim) bleibt unberührt.
+
+## K2 — Instanz-Layer (#18385)
+
+`src/render3d/powerups.ts` (NEU): ein InstancedMesh (1 Draw Call, Kapazität
+6 Slots), prozeduraler Atlas 1 Reihe × 6 Zellen à 32² (Nearest, nur
+Palette-Farben): boots (Stiefelpaar), tome (Buch mit Runenband), heart
+(Eisenherz mit Knochen-Rand — bewusst OHNE Glow-Ring, damit es nicht mit dem
+Lanternen-Herz-Pickup verwechselt wird), charm (Amulett mit Kette/Öse),
+whetstone (schräge Platte + Funke), hourglass (Sanduhr mit Sandkern).
+Orbit: Radius 1.1 m um den Spieler, Slot-Reihenfolge = Build-Reihenfolge,
+Bob 8 Frames à 8 fps (Pickups-Muster), PARK-Slots, `mesh.count` = aktiv.
+
+## K3 — Bindung an die echte Quelle (#18386)
+
+Die Ebene besitzt einen eigenen `ProgressionBuild` und ändert ihn NUR über
+die echten Progressions-Exporte: `grantPowerup(id, level)` konsumiert
+`addPowerupSlot` (unbekannte Id wirft die API-Meldung, Level-Clamp
+1..maxLevel, stiller No-op bei vollem 6er-Satz für NEUE Powerups; Erhöhen
+eines gehaltenen Powerups geht), `applyOffer(offer)` konsumiert
+`applyOfferToBuild` (nur passive Angebote = Grant; Waffenangebote ändern nur
+den Build). Telemetrie `grantsTotal`. Fremde Dateien (simSource.ts,
+pickups.ts, main.ts, fx.ts) NICHT angerührt. Tests: 14
+(tests/render3d-powerups.test.ts — API-Verträge, Orbit-Geometrie, Park-Slots,
+6/6-Zellen-Unterscheidbarkeit).
+
+## K4 — Aufnahme-Feedback (#18387)
+
+Aufnahme spawnt einen Expanding-Ring (Atlas-Zelle 6, candleWhite, emissive)
+am Aufnahmeort im EIGENEN Layer: wächst 0.25 → ~0.9 m über 0.4 s, Verlöschen
+quantisiert über 3 Toon-Stufen (`instAlpha`, kein fraktales Alpha —
+Pixel-Disziplin), Pop-Puffer Kapazität 8 (ältester wird verschoben),
+`stepSim(dt)` deterministisch ohne RNG, keine Allokation im Hot Path.
+
+## K5 — Probe + Shots + Befunde (#18388)
+
+`scripts/m11-render3d-powerups-probe.mjs` (eigener rolldown-Entry, Chrome
+headless, iGPU): Grants über die echte API, Solo-Shot je Typ (6/6), Gruppen-
+Orbit, Pop-Momente. Tore (probe.json, alle PASS): 0 JS-Fehler, gültiger
+Renderer (`Mesa Intel(R) Graphics (RPL-S)` — kein SwiftShader), je Typ 1
+Instanz mit korrekter Atlas-Zelle, Orbit 6 Instanzen/6 Zellen/0 Pops, Pop
+sichtbar + läuft ab, ≤ 3 Draw-Calls (Layer = 1 Draw Call, 2 im Solo).
+
+Belege: `~/games/.evidence/m11-render3d-powerups-bind/` (probe.json + PNGs),
+Abnahme-Bilder auch in `shots/abnahme/powerups-probe-*.png` (9 Stück).
+
+### Befunde beim Probe (dokumentiert, nicht verschwiegen)
+
+1. **Toon-Helligkeit:** `pow(c.rgb, 2.2)` kollabiert die dunkle Fog-Familie
+   (blueGrey/fogBlue, die iconColor von boots/tome) zu Near-Black — die
+   Billboards waren vor dem Nachthimmel unsichtbar. Fix: je Typ die
+   nächsthellere Palette-Rampe (boots paleMist/candleWhite/fog, tome bone/
+   boneLight/nightSlate, whetstone marshLight/paleMist/mossDark) + Toon-Basis
+   0.8 statt 0.55 (kleine Sammel-Objekte, Beleg diag-Pixel-Messung). Die
+   Silhouetten tragen die Unterscheidung; `iconColor` bleibt SSOT des
+   HUD-Icons (fremder Claim, unverändert). art-director-Prüfung folgt.
+2. **Terrain-Höhe:** `heightNearest` liefert am Spawn ~1.5 m — die Billboards
+   hängen korrekt über dem Terrain; ein höhenblinder Probe-Kamera-Blick
+   filmt sie vorbei. Probe filmt jetzt höhenbewusst (heightNearest-Import).
+3. **Port-Kollision:** der Probe-Port-Bereich 5900–6100 kollidiert mit
+   Parallel-Lanes (m11-render3d-atlas-humanoid-classes) → Port 7400+
+   gewählt. Probe-Iterationen über dem 2er-Soll: 4 Root-cause-Fixes
+   (Port, Pop-Timing, Pop-Reset, Kamerahöhe) + 1 Farb-Fix — jeder mit
+   Beleg, kein Werte-Tuning-Loop.
+
+### Burst-FPS
+
+Keine FPS-Messung nötig/freiwillig verzichtet (Mess-Sperre unberührt): die
+Ebene fügt GENAU 1 Draw Call hinzu (InstancedMesh, ≤ 14 Instanzen, ein
+128-px-Atlas) — draw-Calls-Tor im Probe: ≤ 3 total. Kein allokiertes Objekt
+im Frame-Pfad (Scratch-Matrizen, in-place aData).
+
+### Offene Punkte
+
+- Grants sind probe-/entry-getrieben (Bind-Lauf hat kein XP); Anbindung an
+  LEVEL_UP-Ereignisse folgt, wenn SimBindSource sie emittiert (K1).
+- Pop-Ring ist ein Billboard (+z) — beim seitlichen Vorbeilauf dünner
+  sichtbar; ggf. später Boden-Ribbon (eigene Karte, kein Blocker).
