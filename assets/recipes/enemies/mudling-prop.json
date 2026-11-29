@@ -1,0 +1,33 @@
+{
+  "id": "mudling",
+  "label": "Schlammling — Prop-Rezept OHNE Rig (Blob/Splitter-Klasse, größer und erdiger als slime)",
+  "source": "src/data/enemies.ts#mudling (splitter, tier 0, marsh)",
+  "class": "blob",
+  "rig": "none — Koerper als Prop-Parts, Bewegung prozedural als Squash/Stretch (Animationsspec unten); Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5) fuer die 13 Nicht-Humanoide",
+  "triangleBudget": 60,
+  "heightM": 0.92,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.56, 0.5, 0.56], "offsetM": [0, 0.25, 0], "colorRole": "marsh (Schlammsockel, breiter als slime)" },
+    { "shape": "box", "sizeM": [0.4, 0.3, 0.4], "offsetM": [0, 0.62, 0], "colorRole": "mossDark (Moor-Kuppe)" },
+    { "shape": "box", "sizeM": [0.26, 0.22, 0.26], "offsetM": [0, 0.48, 0.1], "colorRole": "nightSlate (Steinkern, erdig — slime hat keinen Kern)" },
+    { "shape": "box", "sizeM": [0.05, 0.06, 0.02], "offsetM": [-0.1, 0.7, 0.19], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.05, 0.06, 0.02], "offsetM": [0.1, 0.7, 0.19], "colorRole": "glow (Auge rechts, emissive)" }
+  ],
+  "animation": {
+    "kind": "procSquashStretch",
+    "note": "Wie slime (gleiche Spec-Klasse), aber schwerer/traeger: fps 6 statt 8, kleinere Bob-Amplitude, kuerzerer Squash — Masse liest sich erdiger. scalePulse skaliert das GANZE Prop (alle Parts) um scalePivotM (Bodenkontakt-Basis), bodyBobM hebt alle Parts. Volumen approx. erhalten: x*y je Frame ≈ 1. 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG.",
+    "frames": 4,
+    "fps": 6,
+    "scalePivotM": [0, 0, 0],
+    "bodyBobM": [0.0, 0.05, 0.07, 0.01],
+    "scalePulse": [
+      { "x": 1.14, "y": 0.88 },
+      { "x": 0.92, "y": 1.09 },
+      { "x": 1.0, "y": 1.0 },
+      { "x": 1.04, "y": 0.96 }
+    ]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 5 Boxen x 12 Tri = 60 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (marsh/mossDark/nightSlate/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m, castsShadow (heightM 0.92 > SHADOW_HEIGHT_M 0.7). Erkennbar unterschiedlich zum slime: +20 % Hoehe (0.92 vs 0.72), breiterer Sockel, Kuppe in moosigen Tiefen statt fogBlue, sichtbarer Steinkern, traegeres Tempo. Rollout-Punkte aus dem Pilot uebernommen: Kontaktschatten-Ellipse ~15 % kleiner/mittiger, GIF-Belege als Vollframes."
+}
