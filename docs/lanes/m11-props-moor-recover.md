@@ -117,4 +117,31 @@ Bei erneutem FAIL: K4 `blocked` mit begründetem Bedarf an den Asset-Schmied (Re
 
 ## K5 — Gegenprobe 24/24
 
-(wird ergänzt)
+Pflichtliste = Objektliste der Vorgänger-Lane (`docs/lanes/m11-props-recipes.md`, 24 Objekte: 12 Moor + 12 Ruinen, §7.2).
+
+### Zählung
+
+**Moor (12/12 belegt):**
+| # | Objekt | Quelle | Job-Beleg |
+|---|--------|--------|-----------|
+| 1 | Moos-Kiesel | diese Lane (v3 ff44) | done/<id>/glb + contact |
+| 2 | Schilfbüschel | diese Lane (v3 8030) | done/<id>/glb + contact |
+| 3 | Torfhügel | diese Lane (e481) | done/<id>/glb + contact |
+| 4 | knorrige Wurzel | diese Lane (982d) | done/<id>/glb + contact |
+| 5 | Totholz-Ast | diese Lane (e633/v2 4fb5) | done/<id>/glb + contact |
+| 6 | alter Knochen | diese Lane (v3 62b0) | done/<id>/glb + contact |
+| 7 | Mooskissen | diese Lane (da44) | done/<id>/glb + contact |
+| 8 | Leuchtpilz | diese Lane (v3 c80f) | done/<id>/glb + contact |
+| 9 | Steinhaufen | diese Lane (v3 282c) | done/<id>/glb + contact |
+| 10 | moor-baum-totholz | Vorgänger (v2 c242) | done/<id>/glb + contact |
+| 11 | moor-laternenpfahl | Vorgänger (55c9) | done/<id>/glb + contact |
+| 12 | moor-findling | Vorgänger (5876/d2b6) | done/<id>/glb + contact |
+
+**Ruinen (12/12 belegt, alles Vorgänger):** 9× ruinen-set-steine v2 (1261): Säulenschaft, Quaderstein, Bogenfragment, Wandstück, Säulenteil, Postament, Bodenplatte, Schutthaufen, Ziegelhaufen + ruinen-torbogen v2 (dd1a), ruinen-grab (2982), ruinen-obelisk v2 (c3b4).
+
+**Ergebnis: 24/24 Pflicht-Objekte produziert und belegt** (15 aus der Vorgänger-Lane + 9 aus dieser Lane; Abgleich K1: 0 Überschneidungen, kein Doppel-Submit). Belege je Objekt in `/home/ai/games/.assetforge/done/<job-id>/` (`<name>.glb` + `<name>_contact.png` + `result.json`); Job-IDs in K2/K3/K4 dieser Doku und in `docs/lanes/m11-props-recipes.md`. Dreieck-Budget: 1491–1500/1500 je Einzel-Prop (Belege `~/games/.evidence/m11-props-moor-recover/k3-tris-moor-recover.json` + `k4-r2-tris-moor-recover.json`).
+
+### Abgrenzung
+- „Belegt" = produziert (GLB + Kontaktbogen), nicht = art-director-PASS — die optische Abnahme ist in K4 dokumentiert.
+- Kein `kind:"set"`-Submit in dieser Lane; `moor-set-deko.json` bleibt unsubmitted (Rezept-Ablage).
+- Keine src-/tests-Änderungen; `assets/recipes/enemies/**`, `mira.json`, `kael.json` unangetastet (Reviewer-PASS #15813/#15814).
