@@ -38307,27 +38307,38 @@
       "id": 22665,
       "title": "m11-worldgen-groundtex-struktur K4: Unit-Tests tests/worldgen-groundtex-struktur.test.ts auf die 4 Hebel",
       "description": "Pins: Riss-Kernbreite, Schimmer-Cluster 2-4 px in Nass-Patches, Pfützen-Anteil, Makro-Kontrast; Kachelbarkeit/Naht <= Kontrolle und Neutralität weiterhin gepinnt. Alte Pins der groundtex-wiring-Tests NICHT brechen (falls doch: Grund in Lane-Doku). AC: npx vitest run tests/worldgen-groundtex-struktur.test.ts grün, wiring-Tests grün.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-29T21:58:39Z",
           "by": "build",
           "text": "todo → doing: Unit-Tests tests/worldgen-groundtex-struktur.test.ts auf die 4 Hebel + Gegen-Pins"
+        },
+        {
+          "at": "2026-11-29T22:08:57Z",
+          "by": "build",
+          "text": "doing → review: Tests #22665 (Commit 02c495d4): 17/17 grün — Hebel 1 Kernbreite (>=95% mit >=3 Nachbarn) + Netzwerk (>=50%), Hebel 2 Cluster-Median 2-4/Einzelpixel <=10%/in Nass, Hebel 3 Spread >=65, Hebel 4 >=3 Regionen/Anteil 2-20%/innen glatt; Gegen-Pins neutral/deterministisch/kachelbar/UV-Zeile bytegleich. Mess-Definitionsnote: Debug-Masken statt Heuristik, Pfützen-Anteil-Band 2-20%."
         }
       ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:58:39Z"
+      "updated": "2026-11-29T22:08:57Z"
     },
     {
       "id": 22666,
       "title": "m11-worldgen-groundtex-struktur K5: Nachher-Probe + Abnahme (4x-Zoom + Nah-Cam, art-director >= 4/5, build rc=0)",
       "description": "Probe-JSON nachher, 4x-Zoom-Struktur-Shot + Nah-Cam-Shot nach shots/abnahme/m11-groundtex-struktur-*.png, art-director-Urteil >= 4/5 gegen tex4x-Referenz, npm run build + Tests rc=0, Lane-Doku, .lane-done. AC: alle Belege vorhanden, Urteil >= 4/5.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T22:08:57Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe + Abnahme: 4x-Zoom + Nah-Cam shots/abnahme/, art-director >= 4/5, build rc=0"
+        }
+      ],
       "created": "2026-11-29T21:20:44Z",
-      "updated": "2026-11-29T21:20:44Z"
+      "updated": "2026-11-29T22:08:57Z"
     }
   ]
 }
