@@ -47,7 +47,7 @@ import {
   generateChunks,
   terrainHeight as worldgenHeight,
 } from "../src/worldgen/terrain";
-import { computeWaterMaskForChunks } from "../src/worldgen/water";
+import { computeWaterMask, computeWaterMaskForChunks } from "../src/worldgen/water";
 
 describe("render3d ↔ worldgen bind (m11-render3d-worldgen-bind)", () => {
   it("API stabil: CHUNK_SIZE=32, HEIGHT_GRID=33 == worldgen GRID, Seed == WorldField-Seed", () => {
@@ -95,7 +95,21 @@ describe("render3d ↔ worldgen bind (m11-render3d-worldgen-bind)", () => {
   });
 
   it("Wasser-/Ufer-Maske: water == Höhe < WATER_LEVEL, walkable = Komplement, Ufer-Band am Rand", () => {
-    const mask = computeWaterMaskForChunks(0, 0, 3, 3, WORLD_SEED);
+    // shoreVariationAmplitudeM: 0 → Basis-Schwellwert-Semantik pinnen. Die
+    // organische Uferlinien-Variation (Default, m11-worldgen-shore-variation)
+    // verschiebt die Kante nur im schmalen Uferstreifen und ist in
+    // tests/worldgen-shore-variation.test.ts abgedeckt; der TerrainRing nutzt
+    // dieselbe Default-Maske wie die Vergleichs-Assertions weiter unten.
+    // (computeWaterMask over 96×96 == computeWaterMaskForChunks(0,0,3,3) — nur
+    // syntaktischer Zucker; hier direkt mit amp 0.)
+    const mask = computeWaterMask({
+      originX: 0,
+      originY: 0,
+      width: 96,
+      height: 96,
+      seed: WORLD_SEED,
+      shoreVariationAmplitudeM: 0,
+    });
     expect(mask.width).toBe(96);
     expect(mask.height).toBe(96);
     let waterCount = 0;

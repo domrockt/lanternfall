@@ -40,6 +40,10 @@ const SHORE_BAND_PROXIMITY_M = 1.5; // Uferband-Proxy: |shoreDistance| <= X
 const WALK_DIFF_MAX_SHORE_M = 2.5; // AK: Diff-Zellen nur im schmalen Uferstreifen
 
 const tag = (process.argv.find((a) => a.startsWith("--tag=")) ?? "--tag=run").slice(6);
+// Optionaler Suchlauf (EINmalig, festes Limit): --amp=0.18,0.22,0.3 misst die
+// Metrik für diese Amplituden und hängt sie als sweep[] an den Report.
+const ampArg = process.argv.find((a) => a.startsWith("--amp="));
+const sweepAmps = ampArg ? ampArg.slice(6).split(",").map(Number) : null;
 const outDir = resolve(homedir(), "games/.evidence/m11-worldgen-shore-variation");
 mkdirSync(outDir, { recursive: true });
 
@@ -253,6 +257,64 @@ function renderPng(mask, path) {
   writePng(path, w, h, rgb);
 }
 
+// --- Parametersuche (--search, hartes Iterationslimit 20) --------------------
+// Supervisor-Steer 29.11.: kein Hand-Tuning. Feste Raster über die Wobble-Knobs,
+// Metrik je Kandidat über die 3 festen Seeds, bestes Set nach Score; AKs wie
+// oben. Erreicht kein Kandidat die AKs: bester Kandidat gewinnt, Lücke dokumentiert.
+const SEARCH_LIMIT = 20;
+const BEFORE = { 11: 0.1684, 2345: 0.2716, 90210: 0.2508 };
+const NOTCH_BEFORE = { 11: 1, 2345: 0, 90210: 0 };
+
+if (process.argv.includes("--search")) {
+  const grid = [];
+  for (const amp of [0.3, 0.4, 0.5])
+    for (const shortHeightM of [0, 0.1, 0.18])
+      for (const bandVar of [0.15, 0.35])
+        grid.push({ amp, shortHeightM, bandVar });
+  const combos = grid.slice(0, SEARCH_LIMIT);
+
+  // Origin je Seed EINMAL bestimmen (amp=0-basiert → before/after-stabil).
+  const origins = new Map(SEEDS.map((s) => [s, pickOrigin(s)]));
+
+  const rows = [];
+  for (const combo of combos) {
+    const per = SEEDS.map((seed) => {
+      const o = origins.get(seed);
+      const base = { originX: o.ox, originY: o.oy, width: WIN, height: WIN, seed };
+      const mask = computeWaterMask({
+        ...base,
+        shoreVariationAmplitudeM: combo.amp,
+        shortHeightM: combo.shortHeightM,
+        bandVar: combo.bandVar,
+      });
+      const maskOld = computeWaterMask({ ...base, shoreVariationAmplitudeM: 0 });
+      const st = straightness(mask);
+      const diff = walkDiff(mask, maskOld);
+      return {
+        seed,
+        axisLongFrac: +st.axisLongFrac.toFixed(4),
+        maxRun: st.maxRun,
+        notch: notches(mask),
+        diffCells: diff.cells,
+        diffMaxShoreM: +diff.maxShoreDistOfDiffM.toFixed(2),
+      };
+    });
+    const akAxis = per.every((p) => p.axisLongFrac <= 0.4 * BEFORE[p.seed]);
+    const akNotch = per.every((p) => p.notch <= 0.2 * NOTCH_BEFORE[p.seed]);
+    const akBand = per.every((p) => p.diffMaxShoreM <= WALK_DIFF_MAX_SHORE_M);
+    const score =
+      (per.reduce((a, p) => a + p.axisLongFrac / (0.4 * BEFORE[p.seed]), 0) / per.length) * 100 +
+      per.reduce((a, p) => a + p.notch, 0) * 10 +
+      per.reduce((a, p) => a + p.maxRun, 0) / 100;
+    rows.push({ combo, per, akAxis, akNotch, akBand, ok: akAxis && akNotch && akBand, score: +score.toFixed(2) });
+  }
+  rows.sort((a, b) => (b.ok ? 0 : 1) - (a.ok ? 0 : 1) || a.score - b.score);
+  writeFileSync(resolve(outDir, "search-probe.json"), JSON.stringify({ limit: SEARCH_LIMIT, rows }, null, 2));
+  console.log(JSON.stringify({ best: rows.slice(0, 6) }, null, 2));
+  await viteServer.close();
+  process.exit(0);
+}
+
 // --- Hauptlauf ----------------------------------------------------------------
 
 function bytesOf(m) {
@@ -299,6 +361,28 @@ const acceptance = {
 };
 
 const report = { tag, seeds: SEEDS, window: WIN, results, acceptance, generatedAt: new Date().toISOString() };
+
+// Optionaler Sweep (einer pro Lane, festes Limit — kein Hand-Loop):
+if (sweepAmps) {
+  report.sweep = sweepAmps.map((amp) => ({
+    amp,
+    seeds: SEEDS.map((seed) => {
+      const origin = pickOrigin(seed);
+      const m = computeWaterMask({
+        originX: origin.ox,
+        originY: origin.oy,
+        width: WIN,
+        height: WIN,
+        seed,
+        shoreVariationAmplitudeM: amp,
+      });
+      const st = straightness(m);
+      const diff = walkDiff(m, computeWaterMask({ ...{ originX: origin.ox, originY: origin.oy, width: WIN, height: WIN, seed }, shoreVariationAmplitudeM: 0 }));
+      return { seed, axisLongFrac: +st.axisLongFrac.toFixed(4), maxRunCells: st.maxRun, notchCount: notches(m), walkDiffCells: diff.cells, walkDiffMaxShoreM: +diff.maxShoreDistOfDiffM.toFixed(2) };
+    }),
+  }));
+}
+
 const jsonPath = resolve(outDir, `${tag}-probe.json`);
 writeFileSync(jsonPath, JSON.stringify(report, null, 2));
 console.log(JSON.stringify({ jsonPath, results }, null, 2));

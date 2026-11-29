@@ -74,6 +74,7 @@ describe("worldgen-water Konsistenz an Chunk-Grenzen", () => {
   });
 
   it("shoreDistance ist fensterkonsistent, wenn das Ufer in beiden Fenstern liegt", () => {
+    // Variation aus (amp 0): gerades Rampen-Ufer, reine Chamfer-Geometrie.
     const m = computeWaterMask({
       originX: 0,
       originY: 0,
@@ -81,6 +82,7 @@ describe("worldgen-water Konsistenz an Chunk-Grenzen", () => {
       height: 8,
       seed: 1,
       heightAt: heightAtRampShore(32),
+      shoreVariationAmplitudeM: 0,
     });
     // Kleines Fenster vollständig im großen Feld, Ufer (x = 32) liegt in beiden.
     const win = computeWaterMask({
@@ -90,6 +92,7 @@ describe("worldgen-water Konsistenz an Chunk-Grenzen", () => {
       height: 8,
       seed: 1,
       heightAt: heightAtRampShore(32),
+      shoreVariationAmplitudeM: 0,
     });
     for (let y = 0; y < win.height; y++) {
       for (let x = 0; x < win.width; x++) {
@@ -111,7 +114,17 @@ describe("worldgen-water Konsistenz an Chunk-Grenzen", () => {
 
   it("Wasser-Maske stimmt mit der Höhen-Schwelle überein (WATER_LEVEL_M)", () => {
     const seed = 555;
-    const m = computeWaterMask({ originX: 0, originY: 0, width: 128, height: 128, seed });
+    // shoreVariationAmplitudeM: 0 → alter Schwellwert-Semantik (Basis-Maske).
+    // Die Uferlinien-Variation (Default) ist in tests/worldgen-shore-variation.test.ts
+    // abgedeckt (Diff nur im schmalen Uferstreifen).
+    const m = computeWaterMask({
+      originX: 0,
+      originY: 0,
+      width: 128,
+      height: 128,
+      seed,
+      shoreVariationAmplitudeM: 0,
+    });
     let waterCells = 0;
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
@@ -136,6 +149,7 @@ describe("worldgen-water Konsistenz an Chunk-Grenzen", () => {
 describe("worldgen-water Ufer-Distanz", () => {
   it("monoton über ein gerades Ufer: |Distanz| wächst mit der Entfernung zur Wasserlinie", () => {
     const shoreline = 32;
+    // Variation aus (amp 0): gerades Rampen-Ufer, reine Chamfer-Geometrie.
     const m = computeWaterMask({
       originX: 0,
       originY: 0,
@@ -143,6 +157,7 @@ describe("worldgen-water Ufer-Distanz", () => {
       height: 8,
       seed: 1,
       heightAt: heightAtRampShore(shoreline),
+      shoreVariationAmplitudeM: 0,
     });
     const row = 4; // beliebige Zeile
     for (let x = 1; x < shoreline; x++) {
@@ -199,6 +214,7 @@ describe("worldgen-water Ufer-Distanz", () => {
 
   it("waterBlend ist geglättet: 0/1 fern vom Ufer, Übergang im Ufer-Band", () => {
     const shoreline = 32;
+    // Variation aus (amp 0): gerades Rampen-Ufer, reine Blend-Geometrie.
     const m = computeWaterMask({
       originX: 0,
       originY: 0,
@@ -206,6 +222,7 @@ describe("worldgen-water Ufer-Distanz", () => {
       height: 8,
       seed: 1,
       heightAt: heightAtRampShore(shoreline),
+      shoreVariationAmplitudeM: 0,
     });
     const row = 4;
     // tief im Wasser: Blend 1, weit an Land: Blend 0 (Bandbreite 2·SHORE_BAND_M).
