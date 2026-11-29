@@ -122,9 +122,9 @@ describe("render3d water zielbild — helle Uferkante (K3/K5, #19392)", () => {
     expect(shoreRimAt(0.63)).toBe(0); // hart, kein Gradient-Saum
     expect(shoreRimAt(0)).toBe(0); // trocken
     expect(shoreRimAt(0.3)).toBe(shoreRimAt(0.3));
-    // Feuchtes Vorband: zweite Stufe (schwächer), direkt hinter der Linie.
-    expect(shoreWetAt(0.63)).toBe(1);
-    expect(shoreWetAt(0.79)).toBe(1);
+    // Feuchtes Vorband: 2 Toon-Stufen (1/0.45), schmaler (0.66–0.8).
+    expect(shoreWetAt(0.67)).toBe(1);
+    expect(shoreWetAt(0.75)).toBe(0.45);
     expect(shoreWetAt(0.81)).toBe(0);
     expect(shoreWetAt(0.5)).toBe(0);
     expect(RIM_WET_MIX).toBeLessThan(RIM_MIX);

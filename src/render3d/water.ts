@@ -213,6 +213,11 @@ export const MOON_PATH_ROW_M = 2.2;
 export const MOON_PATH_ROW_DRIFT = 0.35;
 export const MOON_PATH_ROW_FILL_FAR = 0.55;
 export const MOON_PATH_ROW_FILL_CENTER = 0.25;
+/**
+ * Streifen-Gain-Deckel (Runde 3, art-director: „Alpha pro Streifen < ~0.15 —
+ * Schimmer, keine Platten“): multiplikativer Cap auf dem Pfad-Träger.
+ */
+export const MOON_PATH_SHIMMER_GAIN = 0.5;
 
 /**
  * Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): nahe der Glanzmitte (dc ≈ 0)
@@ -308,7 +313,9 @@ export const RIM_BLEND_THRESHOLD = 0.5;
 /** Obergrenze der Highlight-Linie (danach beginnt das feuchte Vorband). */
 export const RIM_LINE_HI = 0.62;
 /** Feuchtes Vorband (zweite Stufe, schwächer als die Highlight-Linie). */
-export const RIM_WET_THRESHOLD = 0.62;
+export const RIM_WET_THRESHOLD = 0.66;
+/** Mittelkante des Vorbands (2 Toon-Stufen Richtung Wasser). */
+export const RIM_WET_MID = 0.73;
 /** Obergrenze des feuchten Vorbands. */
 export const RIM_WET_HI = 0.8;
 /** Mix-Gain des Saals Richtung uFoamCol (unter 1: Grundfarbe schimmert durch). */
@@ -331,9 +338,10 @@ export function shoreRimAt(waterBlend: number): number {
   return waterBlend >= RIM_BLEND_THRESHOLD && waterBlend < RIM_LINE_HI ? 1 : 0;
 }
 
-/** Feuchtes Vorband (JS-Spiegel): zweite, schwächere Stufe hinter der Linie. */
+/** Feuchtes Vorband (JS-Spiegel): 2 Toon-Stufen hinter der Linie (1/0.45/0). */
 export function shoreWetAt(waterBlend: number): number {
-  return waterBlend >= RIM_WET_THRESHOLD && waterBlend < RIM_WET_HI ? 1 : 0;
+  if (waterBlend < RIM_WET_THRESHOLD || waterBlend >= RIM_WET_HI) return 0;
+  return waterBlend < RIM_WET_MID ? 1 : 0.45;
 }
 
 /**
@@ -637,7 +645,10 @@ void main() {
   // Makro-Variation (K5, art-director Muss 4: kein Wiederhol-Raster gleicher
   // Ellipsen): Band-Amplitude je 2-m-Zelle leicht variiert.
   float macro2 = cellHash(floor(vWorld.xz * 0.5) + 17.31);
-  float band = (wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87)) * (0.92 + 0.16 * macro2);
+  // Band-Amplitude: Toon-Stufen halbiert (Runde 3: Ellipsen-Kontrast senken —
+  // halbreguläres Raster bleibt so nicht übrig) × Makro-Hash-Variation.
+  float bandRaw = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
+  float band = (1.0 + (bandRaw - 1.0) * 0.55) * (0.92 + 0.16 * macro2);
   // Grund-Term (K2 water-zielbild): mit der Tiefe von WATER_BASE_LUM nach
   // DEEP_BASE_LUM abdunkeln (JS-Spiegel waterBaseLumAt).
   vec3 col = mix(
@@ -675,8 +686,11 @@ void main() {
   // (zweite Stufe, schwächer). Der Schilf-Layer bleibt unangetastet.
   // JS-Spiegel: shoreRimAt/shoreWetAt (rimThreshold).
   float rim = blend >= ${RIM_BLEND_THRESHOLD.toFixed(2)} && blend < ${RIM_LINE_HI.toFixed(2)} ? 1.0 : 0.0;
-  float wet = blend >= ${RIM_WET_THRESHOLD.toFixed(2)} && blend < ${RIM_WET_HI.toFixed(2)} ? 1.0 : 0.0;
-  col = mix(col, uFoamCol, wet * ${RIM_WET_MIX.toFixed(2)});
+  // Feuchtes Vorband (Runde 3: schmaler, 2 Toon-Stufen Richtung Wasser —
+  // keine flache Beton-Kante).
+  float wetNear = blend >= ${RIM_WET_THRESHOLD.toFixed(2)} && blend < ${RIM_WET_MID.toFixed(2)} ? 1.0 : 0.0;
+  float wetFar = blend >= ${RIM_WET_MID.toFixed(2)} && blend < ${RIM_WET_HI.toFixed(2)} ? 0.45 : 0.0;
+  col = mix(col, uFoamCol, (wetNear + wetFar) * ${RIM_WET_MIX.toFixed(2)});
   col = mix(col, uFoamCol, rim * ${RIM_MIX.toFixed(2)});
 
   // Mondpfad/Licht-Streak (Lane m11-render3d-water-mondpfad, K2): Glanzmitte =
@@ -711,7 +725,14 @@ void main() {
   float rowH = cellHash(vec2(rowF, 7.31));
   float fillBase = ${MOON_PATH_ROW_FILL_FAR.toFixed(2)} - ${(MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER).toFixed(2)} * exp(-dc * dc);
   float rowQ = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
-  float path = latQ * alongMask * distFade * rowQ;
+  // Horizontales Ende-Fade je Zeile (Runde 3: keine Platten mit harten
+  // Kanten — Streifen laufen an beiden Enden toon-stufig aus).
+  float rowPhase = fract((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
+  float rowEnd = rowPhase > 0.85 ? 0.0 : (rowPhase > 0.7 ? 0.55 : 1.0);
+  // Streifen strikt auf die Wasser-Maske geclippt (blend >= 0.5) und der
+  // Streifen-Gain gedeckelt — Schimmer, nie eine Fläche (art-director R2).
+  float path = latQ * alongMask * distFade * rowQ * rowEnd
+    * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend) * ${MOON_PATH_SHIMMER_GAIN.toFixed(2)};
   // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
   // alte enge Azimut-Fenster — Funkeln nur innerhalb der Glanzspur.
   vec3 nrm = normalize(vec3(
