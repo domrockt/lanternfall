@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17333,
+  "next": 17338,
   "cards": [
     {
       "id": 1,
@@ -26868,6 +26868,96 @@
       ],
       "created": "2026-11-29T04:11:36Z",
       "updated": "2026-11-29T04:11:36Z"
+    },
+    {
+      "id": 17333,
+      "title": "m11-render3d-sim-events-bridge K1: Delta-Detektor simEventsBridge.ts",
+      "description": "Abnahmekriterium: src/render3d/simEventsBridge.ts neu — SPAWN (neuer aktiver Slot, aux=Elite-Flag) und DEATH (aktiv→inaktiv) per Tick-zu-Tick-Vergleich über EnemyCoreArrays (src/sim/view.ts); keine Allokation im Hot Path; Push nie während drain; Ereignisse drain-fertig im SimEventRing. tsc grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:26:04Z",
+          "by": "build",
+          "text": "done — Commit 20f1a110; Anmerkung: Commit-Nachricht nennt alte ID #17240 (Board-Warp vor Recovery, siehe requests.md)"
+        }
+      ],
+      "created": "2026-11-29T04:17:06Z",
+      "updated": "2026-11-29T04:26:04Z"
+    },
+    {
+      "id": 17334,
+      "title": "m11-render3d-sim-events-bridge K2: Ring-Accounting (dropped, Tick-Stempel)",
+      "description": "Abnahmekriterium: Überlauf zählt dropped (Messsignal, kein Stillstand), Tick-Stempel = Sim-Tick (keine Wanduhr); Bridge legt dropped/pushed/lastTick als Messgrößen offen. Test belegt Überlauf→dropped++.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:17:37Z",
+          "by": "build",
+          "text": "doing → review: K2 committed f98350e9: dropped/pushed-Getter, lastTick=SIM-Tick (observeTick-Parameter, nie Wanduhr), Emit-Zähler je Art. Überlauf-Nachweis in K4-Test."
+        },
+        {
+          "at": "2026-11-29T04:26:04Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS: dropped/pushed/lastTick=SIM-Tick, Emit-Zähler; Überlauf via Ring-Accounting (D7). Commit f98350e9"
+        }
+      ],
+      "created": "2026-11-29T04:17:06Z",
+      "updated": "2026-11-29T04:26:04Z"
+    },
+    {
+      "id": 17335,
+      "title": "m11-render3d-sim-events-bridge K3: Probe scripts/m11-render3d-bridge-probe.mjs",
+      "description": "Abnahmekriterium: Probe fährt SimBindSource (src/render3d/simSource.ts nur instanziiert) an, vergleicht Ereignisliste gegen erwartete Spawn/Tod-Folge (aliveCount-Deltas je Tick), misst JS-Zeit; JSON nach ~/games/.evidence/m11-render3d-sim-events-bridge/. mockSim.ts/simSource.ts unangetastet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:19:41Z",
+          "by": "build",
+          "text": "todo → doing: K3 Probe: SimBindSource anfahren, Ereignisfolge vs. aliveCount-Deltas, JS-Zeit, JSON-Evidenz"
+        },
+        {
+          "at": "2026-11-29T04:26:04Z",
+          "by": "build",
+          "text": "doing → done: reviewer PASS: Probe mockSim/simSource/main unangetastet, JS-Zeit, Evidenz außerhalb Repo. Commit 55dc8e5a; Nit 1 (Ground-Truth-Grenze) in Lane-Doku dokumentiert"
+        }
+      ],
+      "created": "2026-11-29T04:17:06Z",
+      "updated": "2026-11-29T04:26:04Z"
+    },
+    {
+      "id": 17336,
+      "title": "m11-render3d-sim-events-bridge K4: tests/render3d-sim-events-bridge.test.ts",
+      "description": "Abnahmekriterium: deterministisch (gleiche SoA-Folge → gleiche Ereignisfolge), Grenzfälle Spawn+Tod im selben Tick (verschiedene Slots), Ring-Überlauf→dropped++, Baseline (keine Spawn-Events für Anfangsbestand), Import-Guard: Datei importiert nie phaser/three. vitest grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:17:37Z",
+          "by": "build",
+          "text": "todo → doing: K4 Test + Import-Guard (vor K3-Probe, Failsafe-Reihenfolge nach Supervisor-Steer)"
+        },
+        {
+          "at": "2026-11-29T04:26:04Z",
+          "by": "build",
+          "text": "doing → done: reviewer PASS: 9/9 grün, deterministisch, Guard über ?raw-Glob. Commit cb532d85"
+        }
+      ],
+      "created": "2026-11-29T04:17:06Z",
+      "updated": "2026-11-29T04:26:04Z"
+    },
+    {
+      "id": 17337,
+      "title": "m11-render3d-sim-events-bridge K5: Lane-Doku + Anschluss-Punkt main.ts + .lane-done",
+      "description": "Abnahmekriterium: docs/lanes/m11-render3d-sim-events-bridge.md mit Ergebnissen/Messwerten und Anschluss-Punkt an die echte Sim-Quelle in main.ts (dort bewusst NICHT angefasst — Claim merge-m11-render3d-hud-bind läuft); .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:26:04Z",
+          "by": "build",
+          "text": "todo → done: reviewer PASS (Nit 2 = Debt Kapazitäts-Loop dokumentiert), .lane-done committed 5e6a841e"
+        }
+      ],
+      "created": "2026-11-29T04:17:06Z",
+      "updated": "2026-11-29T04:26:04Z"
     }
   ]
 }
