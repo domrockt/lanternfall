@@ -18,11 +18,12 @@ Ziel: Elite-Bonus (2 grosse Kristalle nach Elite-Tod) braucht ein aux-Kennzeiche
 
 ## Abnahme
 
-- [ ] `npx tsc --noEmit` grün
-- [ ] `npx vitest run tests/sim-death-aux.test.ts` grün (rot auf Vorher-Stand, siehe K3-Notiz)
-- [ ] `npm test` grün
-- [ ] `node scripts/m11-death-aux-probe.mjs` rc=0, Elite-DEATH aux=1, Normal-DEATH aux=0
-- [ ] Keine Edits an `src/render3d/pickups.ts` oder pickups-bezogenen Dateien (Konsum folgt in eigener Karte)
+- [x] `npx tsc --noEmit` grün (je Karte, final nach K3)
+- [x] `npx vitest run tests/sim-death-aux.test.ts` grün (rot auf Vorher-Stand belegt: 2 FAILs — Elite-DEATH aux=0 — vor dem Bridge-Fix)
+- [x] `npm test` grün (3670/3670, 2026-11-29)
+- [x] `node scripts/m11-death-aux-probe.mjs` rc=0: Elite-DEATH (index 0) aux=1, Normal-DEATH (index 1) aux=0
+- [x] `npm run build` grün (2026-11-29, vor .lane-done)
+- [x] Keine Edits an `src/render3d/pickups.ts` oder pickups-bezogenen Dateien (Konsum folgt in eigener Karte)
 
 ## Offene Punkte
 
