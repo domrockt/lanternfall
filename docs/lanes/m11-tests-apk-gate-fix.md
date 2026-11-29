@@ -96,6 +96,16 @@ testen und bei Bedarf als Folge-Karte zurückgeben.
 - `npm test` vollständig grün: **383 Dateien / 4030 Tests** (Suite-Zahl zum
   Zeitpunkt des Laufs).
 - `npm run build` rc=0, `npx tsc --noEmit` rc=0.
+- **Kontrolleure (beide PASS):**
+  - `reviewer`: Umfang nur tests/ + Fixture (kein src/scripts), Parity-
+    Assertions und Türkis-Kriterien unverändert, Fixture byteidentisch
+    (`cmp` rc=0), kein Bug (Null-Pfad von OUT_DIR sauber, keine toten Imports).
+    Nit 1 (ctx.skip im tuerkis-Fehlzweig) umgesetzt — Commit 6001c0cd;
+    Nit 2 (kein Test für den SKIP-Pfad) vertretbar, Test-Infrastruktur-Code;
+    Nit 3 (Fixture ohne Newline) gewollt (byteidentisch).
+  - `test-auditor`: Logs vorhanden und konsistent; Kontroll-Repro unter
+    HOME=/tmp TMPDIR=/tmp: 2 Dateien / 13 Tests passed, kein SKIP (Parity-Test
+    lief echt); SKIP-Zweig greift nur bei nicht beschreibbarem tmpdir.
 - Grüner Stunden-Build kommt NICHT aus der Lane (Skript außerhalb der Area):
   Argus prüft im Folgelauf, dass lf-apk für den Merge-Commit
   `build/tests PASSED` meldet.
