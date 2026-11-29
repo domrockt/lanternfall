@@ -27905,27 +27905,38 @@
       "id": 18153,
       "title": "m11-assets-proc-silhouettes K2: Slime-Rezept Blob-Lesbarkeit (Schmiede-Prompt ohne Panel-Rahmen)",
       "description": "Abnahme: assets/recipes/enemies/slime-prop.json — Schmiede-Prompt (description) so gefasst, dass der Render ein runder Blob mit gestufter Kuppel wird und kein gerahmtes Paneel entsteht (Befund-Wording aus m11-render3d-billboard-atlas art-director Runde 1). Keine Code-Änderung, nur Rezept-JSON.",
-      "column": "doing",
+      "column": "review",
       "assignee": "asset-smith",
       "notes": [
         {
           "at": "2026-11-29T07:01:51Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Slime-Schmiede-Prompt ohne Panel-Rahmen"
+        },
+        {
+          "at": "2026-11-29T07:02:24Z",
+          "by": "build",
+          "text": "doing → review: K2 committed d711b6d6: slime-prop.json um forge-Felder ergaenzt (name/description/move:walk/px:512/dirs:8/frames:8/elev:35). Prompt positiv als EIN gerundeter Blob (3 Kuppel-Stufen, fogBlue/blueGrey explizit, Glow-Augen Mittel-Tier) + Panel/Rahmen-Verbots-Klauseln gegen den Befund 'gruene gerahmte Paneele'. Keine Code-Aenderung. Geprüft: slime-mudling-proc 10/10, render3d-billboard-atlas 14/14, tsc, build."
         }
       ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T07:01:51Z"
+      "updated": "2026-11-29T07:02:24Z"
     },
     {
       "id": 18154,
       "title": "m11-assets-proc-silhouettes K3: Crow-Rezept Seitenansicht-Reihenfolge (Links/Rechts-Fluegel)",
       "description": "Abnahme: assets/recipes/enemies/crow-prop.json — Seitenansicht-Reihenfolge korrigiert: Fluegel-Phasen/Pivots so, dass Seitenreihen (links/rechts) konsistent lesen und die gespiegelte Reihe der Gegenseite entspricht; Flügel-Spiegel-Konvention im Rezept dokumentiert (Renderer wendet gleiche Signatur an).",
-      "column": "todo",
+      "column": "doing",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T07:04:50Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Crow-Seitenreihen/Fluegel-Konvention (Befund art-director Runde 1)"
+        }
+      ],
       "created": "2026-11-29T06:57:44Z",
-      "updated": "2026-11-29T06:57:44Z"
+      "updated": "2026-11-29T07:04:50Z"
     },
     {
       "id": 18155,
