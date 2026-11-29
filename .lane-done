@@ -1,0 +1,26 @@
+Lane m11-render3d-fx-cap-500 — abgeschlossen 2026-11-29
+
+Ziel: Effekt-Ebene im 500er-Chaos bezahlbar UND lesbar (Entfernungs-LOD +
+Nutzungs-Cap in src/render3d/fx.ts, keine Balance-Aenderung).
+
+Ergebnis:
+- K1 (#19079): Chaos-Probe scripts/m11-fx-cap-probe.mjs am echten Game-Entry
+  (?sim=bind&probe=1) — Vorher: liveQuads 128/128 gesaettigt, consumed 2408/s,
+  FX-Delta 2 DC / 258 Tris. Commit 55db80e6.
+- K2 (#19080): LOD (9..18 m Abblenden, >18 m Drop) + harte Caps 64/128 Quads,
+  12/16 Ringe; deterministisch (Distanzbaender + Slot-Index, kein RNG/Alloc);
+  konfigurierbar via FxLayerOptions. 11 Pins tests/render3d-fx-cap.test.ts,
+  fx-layer/weapon-vfx-Vertraege gruen. Commit 023c2b03.
+- K3 (#19081): Nachher — gerenderte Quads 64/64 IM CAP (vorher 128),
+  FX-Triangles −49,6 % (258→130), DC-Delta konstant 2, fx.update avg
+  0,019→0,033 ms. Freeze-Burst-Vor/Nach-Shots (identischer 128-Glow-Satz):
+  ferne Haelfte genuened, Szene wieder lesbar. Commit 5e670bc6.
+- K4 (#19082): art-director PASS (4/4/4/4, muss-neu: nichts) — nahe Effekte
+  voll erhalten, keine Pop-Kante im dynamischen Chaos. Lane-Doku + .lane-done.
+
+Belege: shots/abnahme/m11-fx-cap-{chaos,freeze}-{before,after}.png (in git),
+Rohdaten ~/games/.evidence/m11-render3d-fx-cap-500/ (ausserhalb des Repos).
+
+Offen/fremd: tests/bog-rat-toad-proc.test.ts war vorexistent rot (fremder
+Bereich, stash-verifiziert); 2 nicht-blockierende art-director-Empfehlungen
+(LOD-Ramp ab ~7 m, optionales Ueberlappendaempfen) als Backlog-Kandidaten.

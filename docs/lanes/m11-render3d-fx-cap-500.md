@@ -115,4 +115,53 @@ ausgelagert, danach Fix + Test restauriert, neu gebaut, 11/11 Pins gruen).
 
 ## K4 — Belege / art-director
 
-*(folgt)*
+Abnahme-Shots (in git, `shots/abnahme/`):
+- `m11-fx-cap-freeze-before.png` / `-after.png` — Freeze-Burst (128 fixe
+  CHEST-Glows, identischer Satz in beiden Builds): Vorher Glow-Teppich (Szene
+  unlesbar), Nachher ferne Haelfte genuened (Szene lesbar, nahe Glows voll).
+- `m11-fx-cap-chaos-before.png` / `-after.png` — dynamische Minute-25-Chaos-
+ last vor/nach.
+- Rohdaten: `~/games/.evidence/m11-render3d-fx-cap-500/` (fx-cap-before.json,
+  fx-cap-after.json, chaos-*.png).
+
+art-director-Urteil (Subagent, 2026-11-29): **PASS** — Notentabelle A 4 /
+B 4 / C 4 / D 4 (Ziel ≥ 4/5 erreicht), "muss neu: nichts".
+
+Befund (belegbasiert, mit Helligkeitsmessung der Bänder):
+- freeze-before: 128 Glows waschen die obere Bildhaelfte flächig aus
+  (Oberband 109/255), Szene kaum lesbar.
+- freeze-after: obere ~45 % wieder mit echtem Inhalt (Oberband 38,6/255),
+  Nahband unverändert dicht (102,8) — **nahe Glows voll erhalten, keine
+  verlorene Wirkung**; harte wellige Grenze bei y≈290 zeigt die Cap-Wirkung.
+- chaos before/after: ferne Glows sichtbar abgedunkelt (49,3→45,6), nahe
+  unverändert (50,7→49,8), Gegner/Zaun/Spieler-Glow identisch präsent,
+  **keine Pop-Kante im dynamischen Chaos** — fernes Abblenden wirkt als Fade.
+
+Nicht-blockierende Nachesser-Empfehlungen (für spätere Karten, nicht diese
+Lane): 1) LOD-Ramp großzügiger beginnen (ab ~7 m), damit der Freeze-Schnitt
+weicher liest; 2) optionales Überlappendämpfen (Additiv-Alpha pro Pixel
+begrenzen) falls der 64er-Sättigungsfall im echten Spiel häufiger auftritt.
+
+## Fazit
+
+Die Lane hat das Lane-Ziel erreicht: Die Effekt-Ebene ist im 500er-Chaos
+**bezahlbar UND lesbar** —
+- Nutzung im Cap: gerenderte Quads 64/64 (vorher 128/128 am harten Cap),
+- Kosten: FX-Triangles-Delta −49,6 % (258→130), Draw-Calls-Delta unverändert
+  2 (Vertrag §10), fx.update avg +0,014 ms (0,019→0,033 ms),
+- Determinismus: kein RNG, keine Hot-Path-Allokation; Reihenfolge stabil
+  (11 Pins in tests/render3d-fx-cap.test.ts, fx-layer/weapon-vfx-Verträge
+  unverändert grün),
+- Lesbarkeit: art-director PASS (4/4/4/4), nahe Effekte voll erhalten,
+- keine Balance-Aenderung; nur src/render3d/fx.ts (+ neue Tests/Probe/Doku).
+
+Offene Punkte (fremd/nicht blockierend):
+- `tests/bog-rat-toad-proc.test.ts` (Toad-Dreiecksbudget) war VOR dieser
+  Lane bereits rot (stash-verifiziert auf dem Ausgangs-Commit) — fremder
+  Bereich proc-anim/Assets, hier nicht angefasst.
+- Die beiden art-director-Empfehlungen oben als Backlog-Kandidaten.
+- Bind-Sim hat keinen Kampf — die Chaos-Last wird am Vertragsrand des echten
+  Rings erzeugt (Methoden-Notiz K1/K3); sobald Kampf-/Boss-Systeme in den
+  3D-Entry pushen, misst dieselbe Probe die echte Last.
+
+.lane-done ist gesetzt (Signal für den Scheduler).

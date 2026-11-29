@@ -30197,25 +30197,36 @@
       "id": 19081,
       "title": "m11-render3d-fx-cap-500 K3: Nachher-Messung + Lesbarkeit-Shots (-30% oder Nutzung im Cap)",
       "description": "Gleiche Probe gegen den Fix-Build: Nutzung im Cap bzw. >= 30% Senkung der Proxy-Kosten (liveQuads/Triangles/Overdraw-Proxy). 2 Chaos-Shots (vor/nach, gleiche Szenario-Last) nach shots/abnahme/ und ~/games/.evidence/. 0 JS-Fehler.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T10:00:54Z",
           "by": "build",
           "text": "backlog → doing: Nachher-Messung mit gleicher Probe gegen den Fix-Build + Chaos-Shots."
+        },
+        {
+          "at": "2026-11-29T10:11:44Z",
+          "by": "build",
+          "text": "doing → review: K3: Nachher-Messung — gerenderte Quads 64/64 im Cap (vorher 128), FX-Triangles -49,6% (258→130), DC-Delta 2 konstant, fx.update avg +0,014 ms. Freeze-Burst-Vor/Nach-Shots belegen Cap-Wirkung sichtbar (ferne Haelfte genuened). Commit 5e670bc6."
         }
       ],
       "created": "2026-11-29T09:46:44Z",
-      "updated": "2026-11-29T10:00:54Z"
+      "updated": "2026-11-29T10:11:44Z"
     },
     {
       "id": 19082,
       "title": "m11-render3d-fx-cap-500 K4: Belege + art-director-Urteil + Lane-Doku + .lane-done",
       "description": "Vor/Nach-JSON + Shots in docs/lanes/m11-render3d-fx-cap-500.md referenzieren; art-director bewertet Lesbarkeit im Chaos (Ziel >= 4/5). GAME.md unberuehrt. .lane-done mit Zusammenfassung + Messwerten.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T10:11:44Z",
+          "by": "build",
+          "text": "backlog → doing: art-director-Urteil + Doku + .lane-done."
+        }
+      ],
       "created": "2026-11-29T09:46:44Z",
-      "updated": "2026-11-29T09:46:44Z"
+      "updated": "2026-11-29T10:11:44Z"
     }
   ]
 }
