@@ -1,0 +1,19 @@
+# .lane-done — m11-render3d-props-nacht-tint (Versuch 3, 2026-11-29)
+
+Muss 3 der Folgeabnahme umgesetzt: GLB-Props lesen sich in Übersicht/Ufer wieder als Nacht-Objekte (kein
+blassgrau-Auswaschen), warme Laterne-Akzente bleiben.
+
+- K1 #19330: Probe scripts/m11-props-nacht-tint-probe.mjs + Vorher-Shots (Commit fedf6793).
+- K2 #19331: Nacht-Tönung in src/render3d/props.ts + propsGltf.ts (Commit b853b148). Root cause: Fog(#607183, 12, 44)
+  fegte Props der Übersicht-Kamera (~148 m >> fogFar) zu 100 % in die helle Nebelfarbe. Hebel: Nacht-Rampe [46,92,205]
+  (Top<255), Tint 0x7e8899, Ambient ×0.45, Fog-Faktor ×0.4 (onBeforeCompile, idempotent, eigener Program-Cache-Key).
+- K3 #19332: tests/render3d-props-nacht-tint.test.ts 7/7 grün, Full-Suite 3671 Tests grün (Commit 60996237).
+  Regression-Pins: 56 GLB-Instanzen, failed [] ; p95 JS-Frame-Zeit Vorher=Nachher=16,70 ms (iGPU RPL-S,
+  ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)), 0 JS-Fehler, 1280×720 nativ.
+- K4 #19333: docs/lanes/m11-render3d-props-nacht-tint.md (Messwerte, Root cause, Werte-Rationale) + .lane-done.
+
+Abnahmen: Art-Director PASS (2→4 / 2→4; Nachbesserung: Zäune + großer Ufer-Baum bleiben blassgrau — offener Punkt).
+Reviewer PASS (2 „sollte“-Folgekarten: FogExp2-Ast im Patch, Program-Cache-Key-Assert; nach three-Upgrade Probe
+erneut laufen lassen).
+
+Belege (Screenshots/Mess-JSONs): ~/games/.evidence/m11-render3d-props-nacht-tint/ — Abnahme-Bilder: shots/abnahme/.
