@@ -169,7 +169,10 @@ describe("SimEventsBridge (m11-render3d-sim-events-bridge)", () => {
       [SIM_EVENT.SPAWN, 2, 1, 2, 2, 1],
       [SIM_EVENT.DEATH, 3, 0, 1, 1, 0],
       [SIM_EVENT.SPAWN, 4, 3, 7, 8, 0],
-      [SIM_EVENT.DEATH, 5, 1, 2, 2, 0],
+      // K3 (m11-render3d-elite-death-aux): Elite-Tode tragen jetzt aux = 1
+      // (Slot 1 wurde als Elite gespawnt); der Passthrough ist bitgleich
+      // deterministisch.
+      [SIM_EVENT.DEATH, 5, 1, 2, 2, 1],
       [SIM_EVENT.DEATH, 5, 3, 7, 8, 0],
     ]);
   });
