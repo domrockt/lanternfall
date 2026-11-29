@@ -162,7 +162,7 @@ function boot(): void {
     advanceMockSim(sim, dt);
     if (walk) {
       const wt = (now - walk.t0) / 1000;
-      const leg = Math.floor(wt / (walk.seconds / 4)) % 4;
+      const leg = ((Math.floor(wt / (walk.seconds / 4)) % 4) + 4) % 4; // +4: JS-% bleibt bei Negativwerten negativ (Timing-Randfall wt<0)
       const frac = (wt / (walk.seconds / 4)) % 1;
       const dirs: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
       const [dx, dz] = dirs[leg];
