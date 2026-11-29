@@ -116,3 +116,38 @@ Wörter an — Praxis: Beschreibung ≤ ~1550 Zeichen halten). Beleg: `failed/20
 Kein inhaltlicher FAIL — die gekürzte Fassung (Fixes unangetastet, Redundanzen raus) ist die
 eigentlich beabsichtigte zweite Einreichung: 144432-cultist-6489 / 144432-banshee-aa81.
 
+
+## K4 — Kurzurteile + Lane-Bilanz (Karte #20758)
+
+Kurzurteile (strenge Kalibrierung 2026-11-29 03:40Z, Zielbild `~/games/coding-brain/Wissen/zielbild/ZIELBILD.png`):
+ghoul + lich durch art-director je **FAIL 3/5** (Belege: Kontaktbögen in `~/games/.assetforge/done/<job>/`, Befunde in der Runde-2-Tabelle).
+Die übrigen 5 Typen scheiterten bereits am QA-/Vision-Gate → ehrliche FAILs mit benanntem Hebel
+(Akzeptanzkriterium „Note ≥ 4 ODER ehrlicher FAIL" erfüllt — kein Typ gebunden, also kein In-Game-Kurzurteil nötig).
+
+**Vorher/Nachher je Typ (Urteil alt → neu):**
+
+| Typ | alt (repost-Urteil 9/16) | neu (Runde 2) | Grenze |
+|---|---|---|---|
+| cultist | FAIL 2/5 | FAIL (Vision: R2 zu, R6 Fragment ohne Auge) | Geometrie: Kapuzenöffnung beidseitig + Augenhöhe (smithy) |
+| ghoul | FAIL 2/5 | FAIL 3/5 (Farbe ok 86,97 % Pin, Auge lesbar; Robe fehlt, Speckle, Beine-Blob) | Rezeptwort Robe / sheet_post |
+| wraith | FAIL 2/5 | FAIL (beide Profile 0/0; Auge unterhalb QA-Messbereich) | QA-Messwert Augenzone erweitern (smithy) |
+| banshee | FAIL 1/5 | FAIL (Vision: beide Seiten ohne Auge; Haar ok) | Gesichtsfenster in Haube (smithy) |
+| witchling | FAIL 2/5 | FAIL (Vision: Seiten ohne Auge; **Farbe endlich ok** Violett+Cream) | Gesichtsfenster 90° (smithy) |
+| lich | FAIL 2/5 | FAIL 3/5 (Violett ok, Krone ok; Profil-Auge unlesbar trotz QA, Stipple) | Rezeptwort Schädel/Auge / sheet_post |
+| voidcaller | FAIL 2/5 | FAIL (Auge top 680/535; Sigil-Orange 0,44 % Pin) | emissives Material / Pin-Größen-Gate (smithy) |
+
+**Bilanz:** 7/7 zweite Einreichungen evaluiert, 7 ehrliche FAILs mit benanntem Werkzeug-Hebel,
+keine dritten Einreichungen. Fortschritt vs. alt: Familienfarben 4× gelöst (ghoul/witchling/lich/cultist),
+Profil-Auge 1× auf Top-Niveau (voidcaller). Die verbliebenen Defekte sind Geometrie-/Pipeline-Klassen —
+Rezept-Wortlaut ist ausgereizt (2 Runden belegt). Bittzeilen + Hebel: `~/games/.assetforge/requests.md`
+(15:1xZ, 15:2xZ, 15:4xZ, 15:5xZ).
+
+**Abnahme-Belege** (`~/games/.evidence/m11-enemies-humanoid16-nachlauf/`):
+- `probe.json` + `probe-szene-*.png` — Probe rc=0, PASS=true, Renderer `Mesa Intel(R) Graphics (RPL-S)` (gültig, nicht SwiftShader), 7/7 gebunden, je 16/16 Zellen gefüllt, 0 JS-Fehler.
+- `k3-gate-alt.json` — Hartgate-Verweigerung rc=2 am Alt-Job (Gate aktiv).
+- `result-*.json` / `k2-qa.json` — qa-Messwerte je Runde-1/2-Job.
+- Vorher-Vergleich: Urteile der Vorgänger-Lanes in `~/games/.evidence/m11-enemies-humanoid-16-r2/urteile.json` (pass 0, fail 16) und `m11-enemies-humanoid-16-repost-urteil` Doku (9/16).
+
+**Mess-/Teststand:** `npm run build` rc=0, `npx vitest run` 3880/3880 grün (1 Reparatur: lich-Klausel
+„three distinct shading tones" war durch die Runde-2-Kürzung verloren gegangen — zurück, Rezept ≤ 1700),
+`npx tsc --noEmit` rc=0, Probe rc=0. 9 PASS-Typen + ghoul/lich-Rebinding: `git diff 9dbfa90e HEAD -- public/v2/enemies/` leer.
