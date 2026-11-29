@@ -1,0 +1,23 @@
+Lane m11-render3d-mocksim-label — fertig (2026-11-29)
+
+Bedarf: mockSim-Quelle meldete sich als 'MOCK (fallback)', korrekt/ehrlich ist 'MOCK (debug)'.
+Umfang: 1 Label + 2 Kommentarzeilen in src/render3d/mockSim.ts; kein Verhaltens-/Seeding-Change.
+
+Karten (alle done, je ein Commit):
+- #20166 K1 (b9fd3db6): Befund — 3 Vorkommen (Z. 151 Label, Z. 106/Z. 114 Kommentar),
+  Probe-Skript scripts/m11-mocksim-label-probe.mjs + Baseline-JSON.
+- #20167 K2 (903d29dc): Label-Fix 'MOCK (fallback)' -> 'MOCK (debug) seed=<seed>' + 2 Kommentarzeilen;
+  git diff zeigt ausschließlich die 3 Zeilen (Beleg diff-K2-label-only.txt).
+- #20168 K3 (41f66033): tests/render3d-mocksim-label.test.ts (4 Tests, pinned
+  'MOCK (debug) seed=1337'), reviewer PASS, Doku + Belege.
+
+Messwerte/Belege: ~/games/.evidence/m11-render3d-mocksim-label/
+- probe-before-K1.json: label 'MOCK (fallback) seed=1337', parity beider Pfade
+- probe-after-K2.json: label 'MOCK (debug) seed=1337', labelStartsWithDebug=true, parity=true
+- diff-K2-label-only.txt: exakt 3 geänderte Zeilen in mockSim.ts
+
+Checks: npx tsc --noEmit grün; npm run build grün; npm test 3744/3745 —
+1 rot: tests/render3d-sim-bind.test.ts Z. 41 pinnt das ALTE Label 'fallback'
+(Fremd-Area m11-render3d-mocksim-entry-fallback, Disponent-Claim; Bedarf am 29.11. 12:37Z
+in /home/ai/games/.dispatch/requests.md gemeldet). main.ts und alle entry-fallback-Dateien
+wurden NICHT berührt. MOCK_SEED unverändert 1337, Probe-Parität belegt.
