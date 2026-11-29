@@ -88,7 +88,9 @@ Neu (Datei war nicht vorhanden), 7 Fälle:
    (2 Seeds × 9 Chunks × beide Sets).
 4. Triangle-Budget: Σ `triangleBudget` je Chunk ≤ PROP_TRIANGLE_BUDGET_PER_CHUNK;
    pathologisches Rezept (Dichte 4000 × 1500 Dreiecke) → Cap bindet hart
-   (Akzeptanz bis dicht am Budget, kein Zufalls-Leerlauf).
+   (Akzeptanz bis dicht am Budget, kein Zufalls-Leerlauf); **Regression nach Reviewer-Fix:**
+   zwei Baum-Rezepte à MAX_TREE_TRIANGLES im selben Chunk → Chunk-weite Σ bleibt ≤ Cap,
+   das zweite Rezept erhält kein Budget mehr (früherer Bug: Budget galt je Rezept).
 5. Wasser-Ausschluss: nur-Wasser-Maske → leere Liste; gemischt → nie auf Nicht-begehbar.
 6. castsShadow je Instanz: `heightM · scale > SHADOW_HEIGHT_M` exakt reproduziert; beide
    Grenzseiten (true und false) kommen in echten Sets vor.
@@ -108,5 +110,13 @@ für moor und ruins bei Seed 4242 und Seed 9001 — im Testfall 2 hart gepinnt.
   (grep-Leerlauf) → kein Determinismus-Bezug.
 - `scripts/terrain-coverage.mjs` ist ein Library-Modul (nur Exporte, rc=0); PASS über
   `tests/terrain-coverage.test.ts` in der Gesamtsuite (enthalten, grün).
-- Kontrolleure: reviewer + test-auditor (Urteile in den Board-Karten-Notizen).
-- Ein Commit je Karte: #16207 (86c84c46), #16208 (74e3567d), #16209 (dieser Commit).
+- Kontrolleure: reviewer + test-auditor.
+  - test-auditor: **PASS** (7/7 grün, keine Tautologien/skip/only, tsc rc=0; Hinweis zur
+    Totalordnungs-Assertion war kein FAIL, durch Sortierung in props.ts kompensiert).
+  - reviewer: zunächst **FAIL** (Befund 1: Triangle-Budget wirkte je Rezept statt je Chunk —
+    berechtigt), daneben Belege für Claims/CastsShadow/Determinismus ok; Fix siehe K2
+    (e3925550) + Regression im Testfall 4; Redundanz (MAX_TREE_TRIANGLES subsumiert) und
+    Nit (`?? 0` → strenge `toBeDefined`-Suche) umgesetzt. Nachfix: 20/20 grün
+    (worldgen-props-v2 + props.test.ts), tsc rc=0.
+- Ein Commit je Karte: #16207 (86c84c46), #16208 (74e3567d + Review-Fix e3925550),
+  #16209 (ef49f75c + dieser Commit).

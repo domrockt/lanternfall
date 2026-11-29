@@ -36,7 +36,6 @@ describe("v2-Rezept-Anbindung (K3, m11-worldgen-props-v2)", () => {
     for (const set of SETS) {
       for (const r of set.props) {
         expect(r.triangleBudget).toBeLessThanOrEqual(MAX_PROP_TRIANGLES);
-        expect(r.triangleBudget).toBeLessThanOrEqual(MAX_TREE_TRIANGLES);
         expect(r.castsShadow).toBe(r.heightM > SHADOW_HEIGHT_M);
         expect(r.texelDensity).toBe(TEXEL_DENSITY);
       }
@@ -80,10 +79,11 @@ describe("v2-Rezept-Anbindung (K3, m11-worldgen-props-v2)", () => {
       for (const set of SETS) {
         for (const chunk of field) {
           const perChunk = placePropsForChunk(chunk, seed, set);
-          const tris = perChunk.reduce(
-            (sum, i) => sum + (set.props.find((r) => r.id === i.typeId)?.triangleBudget ?? 0),
-            0,
-          );
+          const tris = perChunk.reduce((sum, i) => {
+            const r = set.props.find((p) => p.id === i.typeId);
+            expect(r).toBeDefined();
+            return sum + r!.triangleBudget;
+          }, 0);
           expect(tris).toBeLessThanOrEqual(PROP_TRIANGLE_BUDGET_PER_CHUNK);
         }
       }
@@ -109,6 +109,28 @@ describe("v2-Rezept-Anbindung (K3, m11-worldgen-props-v2)", () => {
     // Cap bindet wirklich (nicht nur zufällig leer): bis dicht am Budget akzeptiert.
     expect(list.length).toBeGreaterThan(0);
     expect(list.length * MAX_PROP_TRIANGLES).toBeGreaterThan(PROP_TRIANGLE_BUDGET_PER_CHUNK - MAX_PROP_TRIANGLES);
+
+    // Chunk-weit über REZEPT-GRENZEN hinweg: zwei fette (Baum-)Rezepte à MAX_TREE_TRIANGLES —
+    // das zweite Rezept bekommt kein Budget mehr, Σ bleibt ≤ Cap (Regression: Budget galt je Rezept).
+    const twoFat = {
+      props: [0, 1].map((k) => ({
+        id: `fattree${k}`,
+        triangleBudget: MAX_TREE_TRIANGLES,
+        heightM: 2,
+        castsShadow: true,
+        texelDensity: TEXEL_DENSITY,
+        densityPerChunk: 4000,
+        placement: { maskOnly: "walkable", minSpacingM: 0.25, scaleJitter: [1, 1], rotJitterDeg: 0 },
+      })),
+    } as unknown as PropSet;
+    const list2 = placePropsForChunk(walk, 42, twoFat);
+    const tris2 = list2.reduce((sum, i) => {
+      const r = twoFat.props.find((p) => p.id === i.typeId);
+      expect(r).toBeDefined();
+      return sum + r!.triangleBudget;
+    }, 0);
+    expect(tris2).toBeLessThanOrEqual(PROP_TRIANGLE_BUDGET_PER_CHUNK);
+    expect(tris2).toBeGreaterThan(PROP_TRIANGLE_BUDGET_PER_CHUNK - MAX_TREE_TRIANGLES);
   });
 
   it("Wasser-Ausschluss: nur-Wasser-Maske → leer; gemischt → nie auf Nicht-begehbar", () => {
