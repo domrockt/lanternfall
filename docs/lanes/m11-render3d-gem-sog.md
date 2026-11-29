@@ -105,7 +105,34 @@ Reihenfolge Herzen-vor-Gems bleibt.
 
 ## Messwerte
 
-(gesammelt in K4, Belege unter `~/games/.evidence/m11-render3d-gem-sog/`)
+Belege: `~/games/.evidence/m11-render3d-gem-sog/` (baseline.json, probe.json,
+series.json, Shots). Abnahme-Shots auch in `shots/abnahme/`.
+
+| Tor | Baseline (df0b8033, vor Herz-Sog) | Nachher (K3-Stand) |
+|---|---|---|
+| WebGL-Renderer | Mesa Intel RPL-S (gültig, kein SwiftShader) | dito |
+| JS-Fehler | 0 | 0 |
+| Gem-Sog (Tracks, Held still, Distanz streng fallend) | 8/21 — **Sog im Sim-Kern auch vor dieser Lane aktiv** | 8/21 |
+| Collects in Phase B (Held still) | 14 | 14 |
+| Herz-Sog | entfällt (Herz statisch, v1-Verhalten) | **pulled=1, collected=2** |
+| PARK intakt (mesh.count = aktiv, ≤ 120) | PASS | PASS |
+| Pickup-Pfad Vollfeld (120 Gems), p95 ms/Tick | 0,100 | 0,100 (Korridor +10 %: PASS, unverändert) |
+
+Messmethode: feste 60-Hz-Substeps im Probe-Entry, ms/Tick von `stepSim`+
+`render` — lastunabhängig, keine FPS-/Echtzeit-Messung → ohne flock
+(Mess-Sperre nur für FPS). Phase C misst bei 120 Gems (Cap) fern abseits.
+
+Shot-Reihe: `m11-render3d-gem-sog-1-anflug.png` (Cluster liegt, Held im
+Anflug), `…-2-sog-im-feld.png` (Held still IM Cluster, Collect-Puls-Ring,
+Herz + Gems im Anflug). Shot 3 (Collect-Puls am Ende) entfällt ehrlich: nach
+Phase B bleiben Gems außerhalb des Magnetradius liegen (harte Grenze
+`dist <= radius`, wie im 2D-Referenzverhalten m10-gem-magnet) — Endstand als
+Negativ-Kontrolle im probe.json (21 Tracks, davon 8 gezogen).
+
+Probe-Skript-Notiz (Tempo-Regel): das Skript wurde über die geplante
+Edit-Iteration hinaus angepasst (Index-Tracking über SoA-splice war unsound →
+echte Objekt-Tracks per Nächster-Nachbar-Matching; Szenario Phase A endet vor
+dem Cluster). FINALE Version, keine weitere Iteration.
 
 ## Offene Punkte (Bedarf, nicht blockierend)
 
