@@ -70,9 +70,9 @@ describe("SimBindSource — LEVEL_UP-Emission (K1)", () => {
       const out: { tick: number; aux: number }[] = [];
       for (let round = 0; round < 4; round++) {
         for (let t = 0; t < 7; t++) src.stepTick();
-        src.grantXp(xpForOneLevel(src) + round * 3); // Rundenweise variierend
-        // Runden mit 3 XP drauf können eine Stufe überspringen? Nein —
-        // xpToNext wächst monoton; still halten: nur Stufen Events zählen.
+        // Rundenweise variierende XP-Beträge (Rest-XP kumuliert, bleibt aber
+        // unter der nächsten Stufenschwelle — max. 1 Stufe je Runde hier).
+        src.grantXp(xpForOneLevel(src) + round * 3);
         while (src.events.count > 0) {
           const ev = src.events.peek(0);
           out.push({ tick: ev.tick, aux: ev.aux });
@@ -184,6 +184,22 @@ describe("Kein Doppel-Grant (K3)", () => {
     src.events.drain(layer);
     expect(layer.levelUpsConsumed).toBe(2);
     expect(layer.build).toBe(before);
+  });
+
+  it("Default-Seed: ohne offerSeed zieht der Layer mit POWERUP_OFFER_SEED (bitgleich zum Direktpfad)", () => {
+    const src = createSimBindSource(SIM_BIND_SEED);
+    const layer = newLayer(undefined as unknown as number); // ctor-Default (4711), nicht injiziert
+    let direct: ProgressionBuild = { weapons: [], passives: [] };
+    const directRng = new SeededRng(POWERUP_OFFER_SEED);
+    for (let round = 0; round < 3; round++) {
+      src.stepTick();
+      src.grantXp(xpForOneLevel(src));
+      const n = src.events.count;
+      src.events.drain(layer);
+      for (let i = 0; i < n; i++) direct = applyOneLevelUp(direct, 1, directRng);
+    }
+    expect(layer.build.passives).toEqual(direct.passives);
+    expect(layer.build.weapons).toEqual(direct.weapons);
   });
 
   it("Nicht-LEVEL_UP-Ereignisse ziehen keinen Grant (keine Doppel-Konsumierung)", () => {
