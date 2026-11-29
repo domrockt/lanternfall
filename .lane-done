@@ -1,0 +1,30 @@
+Lane m11-render3d-groundtex-wiring — Bodentextur-Wiring (Dom 17:05Z P1.3 Punkt 3)
+
+ERGEBNIS: Der gebriefte ~10-Zeilen-Fix (makeGroundTexture → Import aus src/worldgen/groundtex.ts)
+ist BEREITS im Branch der Vorgänger-Lane m11-world-boden-detail umgesetzt (Commit b5e701a7,
+Karte #22095) und kommt mit deren Merge auf main — kein Doppelschritt dieser Lane
+(groundtex.ts fehlt im Lane-Stand, src/worldgen/** fremd geclaimed). Diese Lane liefert die
+unabhängigen Abnahme-Belege (Karten #22318–#22321, Commit 414d5fbb/409c1495/104f1446/f666846c):
+
+- K1 Vorher: Basis-Textur 128 px = 32 Texel/m, neutral, NICHT kachelbar (Naht 48,7/49,6),
+  Live-Nah-Shot iGPU (Mesa Intel RPL-S, kein SwiftShader), 0 JS-Fehler.
+- K2 Wiring-Verifikation: UV-Zeile + BIOME_TINTS bytegleich (Diff + Probe-Kreuzcheck true/true);
+  after-Probe des groundtex-Generators (rein lesend, Seed 1234): 512 px = 128 Texel/m, neutral,
+  kachelbar (Naht 22,36/24,45 <= Kontrolle 25,75 — Definition wie Vorgänger-Pin).
+- K3 Test-Pins tests/render3d-groundtex-wiring.test.ts: UV 4 m/Kachel + Tints + Seed immer aktiv;
+  groundtex-Pins (Import-Quelle, 128 T/m, neutral, kachelbar, Determinismus) aktiv ab Merge
+  (import.meta.glob) — Lane-Stand 3 grün/3 skip, Post-Merge-Abbild (~/tmp-Checkout) 6/6 grün;
+  Suite 4189 grün. Reviewer: PASS.
+- K4 Struktur-Beleg + art-director: FAIL 3,5 (Ziel >= 4) — Risse 1 px/isoliert, Schimmer-
+  Einzelpixel, Makro-Kontrast niedrig, Pfützen fehlen; Korrekturliste nach requests.md
+  (Fix-Ort groundtex.ts = fremder Claim). Kontaktbogen: shots/abnahme/m11-groundtex-wiring-
+  {vorher-nah-cam0,nachher-struktur-tex4x}.png.
+
+VORBEHALT (wichtig): Live-Boden läuft über worldfield.ts (Splat-Shader); terrain.ts-Pfad im
+Live-Scene ungenutzt — groundtex wirkt im Live-Bild erst mit worldfield-Anbindung (Folge-Bedarf
+requests.md 19:35Z „Bodenlicht multiplikativ“ + Textur-Konsum). NACH-SPULEIT: Dom 17:05Z Punkt 3
+ist mit dem Merge von m11-world-boden-detail auf main strukturell belegt (128 T/m, Quelle
+gepinnt), optisch noch nicht auf ZIELBILD-Niveau (FAIL 3,5 + Korrekturliste).
+
+Belege: ~/games/.evidence/m11-render3d-groundtex-wiring/ (Probe-JSONs before/after + PNGs),
+Doku: docs/lanes/m11-render3d-groundtex-wiring.md.
