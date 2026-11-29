@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16999,
+  "next": 17084,
   "cards": [
     {
       "id": 1,
@@ -25934,6 +25934,81 @@
       ],
       "created": "2026-11-29T03:05:06Z",
       "updated": "2026-11-29T03:05:12Z"
+    },
+    {
+      "id": 17079,
+      "title": "m11-render3d-lighting-mood K1 Vorher-Probe",
+      "description": "[lane #16934] Probe-Skript scripts/m11-render3d-light-probe.mjs (NEU, Muster m11-render3d-details-probe.mjs, GLB-Route-Interception wie m11-proto-sight-shots.mjs) rendert die Standard-Szene: fern 960x540 + nah 1280x720, Baseline-JSON/PNG nach ~/games/.evidence/m11-render3d-lighting-mood/. AKZEPTANZ: light-before.json + 2 PNGs existieren, rendererString gültig (iGPU, kein SwiftShader), pass=true.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:38:34Z",
+          "by": "build",
+          "text": "lane #16930, Merge 688582c2 (m11-render3d-lighting-mood, rebased auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:38:20Z",
+      "updated": "2026-11-29T03:38:34Z"
+    },
+    {
+      "id": 17080,
+      "title": "m11-render3d-lighting-mood K2 Licht-Rig",
+      "description": "[lane #16935] NUR src/render3d/lights.ts: Mond-Lichtrichtung an worldfield-MOON_LIGHT_DIR koppeln, Nebel-Farbe/Dichte dunkles Moor (kühle Basis aus Palette), warme Akzent-Lichter an Laternenpfahl-Positionen (lazy Szene-Traverse, InstancedMesh-Signatur). API stabil (constructor(scene), update(px,pz,t)); main.ts nur lesen. AKZEPTANZ: tsc rc=0, gezielte Tests grün, sichtbar kühler/wärmer im after-Shot.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:38:34Z",
+          "by": "build",
+          "text": "lane #16931, Merge 688582c2 (m11-render3d-lighting-mood, rebased auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:38:20Z",
+      "updated": "2026-11-29T03:38:34Z"
+    },
+    {
+      "id": 17081,
+      "title": "m11-render3d-lighting-mood K3 Material-Grade",
+      "description": "[lane #16936] NUR src/render3d/materials.ts: toonGradientMap-Grade-Schritte prüfen und minimal an die neue Licht-Stimmung angleichen (dunklerer Schatten-Schritt, Near-White-Tor 255 bleibt). AKZEPTANZ: tsc rc=0, Full-Suite grün, keine Neuen Dateien.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:38:34Z",
+          "by": "build",
+          "text": "lane #16932, Merge 688582c2 (m11-render3d-lighting-mood, rebased auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:38:20Z",
+      "updated": "2026-11-29T03:38:34Z"
+    },
+    {
+      "id": 17082,
+      "title": "m11-render3d-lighting-mood K4 Test",
+      "description": "[lane #16937] tests/render3d-lighting-mood.test.ts (Canvas-Stub, Muster render3d-details-filter.test.ts): Pins auf Lichtrichtung/Nebel-Uniform-Quellen (uFog/uMist-Pfad) + materials-Grade-Registry. AKZEPTANZ: npx vitest run grün, Full-Suite grün, tsc rc=0, npm run build rc=0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:38:34Z",
+          "by": "build",
+          "text": "lane #16933, Merge 688582c2 (m11-render3d-lighting-mood, rebased auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:38:20Z",
+      "updated": "2026-11-29T03:38:34Z"
+    },
+    {
+      "id": 17083,
+      "title": "m11-render3d-lighting-mood K5 art-director-Abnahme",
+      "description": "[lane #16938] before/after (fern 960x540 + nah 1280x720) durch art-director sichten, Note >= 4/5, Lesbarkeit Terrain/Props erhalten (kein Washout, Near-White-Tor). Danach Lane-Doku docs/lanes/m11-render3d-lighting-mood.md + .lane-done. AKZEPTANZ: art-director PASS/Note>=4, before/after-Paare in Evidence, Renderer-String im JSON.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T03:38:34Z",
+          "by": "build",
+          "text": "lane #16934, Merge 688582c2 (m11-render3d-lighting-mood, rebased auf main)"
+        }
+      ],
+      "created": "2026-11-29T03:38:20Z",
+      "updated": "2026-11-29T03:38:34Z"
     }
   ]
 }
