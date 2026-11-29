@@ -1,0 +1,23 @@
+Lane m11-assets-ruinen-props-r2 — abgeschlossen 2026-11-29.
+
+Ziel: Dom-Qualitätslatte 21:50Z Punkt 2 — Biom Ruinen auf ≥ 12 erkennbare Objekte. Geliefert: 6
+neue Rezepte (geborstene Säule, Kapellenwand mit Fenster, Heiligenstatue, Brunnen, Treppe,
+gestürzter Bogen; je kind=prop, px 512, finish 1500) komplett über die Asset-Schmiede → Biom
+Ruinen jetzt 19 erkennbare Objekte (10 Einzelprops + 9 set-steine).
+
+Ergebnis: 4/6 Objekte art-director-PASS (Note 4–4.5, kommerzieller Maßstab). Brunnen + gestürzter
+Bogen FAIL (Note 2) nach 2 Nachbesserungs-Iterationen je Objekt — Befund: Dither-/Sprenkel-Rauschen
+und Mesh-Löcher sind rezept-resistent (Renderer-/Mesh-Repair nötig, Vault-Wissen ergänzt); R2-GLBs
+als beste patchbare Basis dokumentiert. Abnahme-Kontaktbogen gesamt: shots/abnahme/
+m11-ruinen-props-kontaktbogen-gesamt.png; Belege: ~/games/.evidence/m11-assets-ruinen-props-r2/.
+
+Jobs (alle status=done, Tris je ≤ 1500 = MAX_PROP_TRIANGLES): 073449-{saeule-5ba0, kapellenwand-dfe7,
+statue-2311, treppe-b898} + R2 080617-{brunnen-bbe5 (1434 Tris), bogen-gestuerzt-2427 (1453)}.
+
+Qualität: tests/ruinen-props-r2.test.ts 5/5 (Schema px 512, finish ≤ 1500, dom-latten-Merkmale),
+gesamte Suite 317 Dateien / 3418 Tests grün, npx tsc --noEmit rc=0.
+
+Offen (Folge-Jobs, in docs/lanes/m11-assets-ruinen-props-r2.md spezifiziert): (1) Worldgen-Bindung
+der 6 Props — propsGltf.ts claim-frei, aber RUINS_SET + gepinnte Bindungs-Tests sind fremde Claims
+(Anfrage in .dispatch/requests.md); (2) Mesh-/Textur-Patch brunnen + bogen; (3) Schmiede-Renderer-
+Befund an Lead/Worker-Lane.

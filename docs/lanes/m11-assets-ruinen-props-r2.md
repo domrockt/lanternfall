@@ -75,7 +75,22 @@ Gesamtnote R1: 3.7. Beide FAILs betreffen Textur-/Mesh-Sauberkeit, nicht Form/Si
 **Runde 2** (brunnen `bbe5`, bogen `2427`): Kontaktbögen + Gesamt-Abnahmebogen aktualisiert;
 Urteil folgt unten.
 
-**Runde-2-Urteil art-director:** (wird ergänzt)
+**Runde-2-Urteil art-director (4x nearest, Pixelanalyse-Belege):**
+
+| Objekt | Urteil | Note | Beleg |
+|---|---|---|---|
+| ruinen-brunnen (bbe5) | FAIL | 2 | R1-Defekt nicht behoben, umverteilt: dunkle Einzelpixel-Ausreißer R2=406 vs. R1=326; Ansicht 2 Kranzoberkante + Schachtwand, Ansicht 3/4 Sprenkel-Cluster. Ansicht 1/4 allein 4−-fähig |
+| ruinen-bogen-gestuerzt (2427) | FAIL | 2 | Durchsicht-Löcher im Mesh (Flood-Fill-Hintergrund: Ansicht 2 = 326 px, exakt Hintergrundfarbe 28,32,44); Sprenkel auf Innenfläche. Positiv: Fäden/Fragmente von R1 weg, Bogen-Lesbarkeit 1/3 besser |
+
+**Befund (Nachbesserungs-Budget 2/2 erschöpft):** Beide Defektklassen sind **rezept-resistent** —
+die Verbot-Klauseln („no dithering/speckle dots", „sealed underside") wurden vom Renderer nicht
+umgesetzt; das Rauschen wurde nur umverteilt (406 vs. 326 Ausreißer). Das Muster passt zum
+bekannten Mira-Sprenkel-Befund: Fix gehört in Renderer/Mesh-Repair (Pixel-Patch der GLB-Textur,
+Unterseite schließen), nicht ins Rezept — eingetragen in `coding-brain/Wissen/Asset-Schmiede.md`.
+
+**Lieferstatus:** 4/6 Objekte auslieferungsreif (Säule 4.5, Kapellenwand 4, Statue 4, Treppe 4).
+Brunnen + gestürzter Bogen: R2-GLBs als beste Basis dokumentiert (brunnen: massiveres/wärmeres
+Inneres; bogen: bessere Form, Fäden weg), gezielt patchbar — Folge-Job unten.
 
 ## K5 — Worldgen-Bindung: FOLGE-JOB dokumentiert
 
@@ -100,6 +115,21 @@ Nach Anfrage-Regel Bedarf in `/home/ai/games/.dispatch/requests.md` eingetragen.
   `PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK = 5000` bleibt (1500-Tris-Rezepte ⇒ max 3 GLB-Instanzen
   je Chunk wie gehabt).
 
-## Sonstiges / offene Punkte
+## Folge-Jobs / offene Punkte
 
-- (wird beim Abschluss ergänzt: Urteile K4, Messwerte, .lane-done)
+1. **Worldgen-Bindung der 6 neuen Props** (Spez oben bei K5) — benötigt `assets/world/ruins-set.ts`
+   + `tests/render3d-props-bind.test.ts` (Anfrage in `.dispatch/requests.md`).
+2. **Mesh-/Textur-Patch für brunnen + bogen-gestuerzt**: GLB-Textur-Pixel-Patch (Schwarzpunkt-Felder
+   → 2-3 flächige Dunkeltöne; Schachtinneres abdunkeln) bzw. Unterseite des Bogens schließen
+   (Ansicht-2-Loch 43×21 @ x372–414, y161–182; 23/14 px in Ansicht 1/3) + Sprenkel beruhigen.
+   Basis: `.assetforge/done/20261129-080617-ruinen-brunnen-bbe5` / `…-bogen-gestuerzt-2427`.
+   Gehört in eine Renderer-/Mesh-Repair-Lane (siehe Vault `Wissen/Asset-Schmiede.md`).
+3. **Schmiede-Renderer-Befund** an Lead/Worker-Lane weiterleiten: Dither/Sprenkel und Mesh-Löcher
+   sind rezept-resistent (2 Iterationen belegt, Prop + Figuren-Fälle kongruent).
+
+## Fazit
+
+K1–K4 abgeschlossen: 6 neue Ruinen-Rezepte (px 512, finish 1500) produziert, Kontaktbögen + Abnahme
+durch art-director (4/6 PASS 4–4.5, 2 FAIL dokumentiert mit Pixel-Belegen). Biom Ruinen damit
+19 erkennbare Objekte (≥ 12, Qualitätslatte Punkt 2 erfüllt). Suite 317 Dateien / 3418 Tests grün,
+`npx tsc --noEmit` rc=0. Worldgen-Bindung als Folge-Job spezifiziert (fremde Claims).
