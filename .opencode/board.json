@@ -27884,41 +27884,75 @@
       "id": 18232,
       "title": "m11-render3d-nah-fog K1: Befund-Schnitt + scene-abnahme-Check",
       "description": "Lane m11-render3d-nah-fog. Abnahmekriterium: Lane-Doku docs/lanes/m11-render3d-nah-fog.md existiert mit Befund-Schnitt (Argus 06:34Z: Nahbereich wirkt tags, Nacht-Fog erst auf Distanz) + einmaligem Check der laufenden scene-abnahme-Lane-Doku auf denselben Befund (kein Blockier-Wait > 600 s). Commit mit #<Karte>.",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-render3d-nah-fog",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T06:57:12Z",
+          "by": "build",
+          "text": "doing → done: K1: Befund-Schnitt in docs/lanes/m11-render3d-nah-fog.md + scene-abnahme-Check einmalig (aktiv, kein Doppelbau) + Probe-Skript + Vorher-Baseline (game 68,44/fern 43,76/nah 74,62, Near-White 0,06 %, iGPU). Commit: siehe git log #18232"
+        }
+      ],
       "created": "2026-11-29T06:51:13Z",
-      "updated": "2026-11-29T06:51:13Z"
+      "updated": "2026-11-29T06:57:12Z"
     },
     {
       "id": 18233,
       "title": "m11-render3d-nah-fog K2: Nah-Fog-Kurve in worldfield.ts",
       "description": "Fog-/Nebel-Kurve in src/render3d/worldfield.ts: Nahbereich (game ~14 m) bekommt Nacht-Ton/Dichte im applyMist-Pfad (Terrain+Wasser), Fern-Pfad (dist/200 → uFog) exakt unangetastet (fern nicht dunkler). Nur Farb-Ton/Dichte, KEINE Helligkeit/Exposure. Relativer Korridor: game nicht heller, fern nicht dunkler, Near-White <= 4,16 %.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-render3d-nah-fog",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T06:57:12Z",
+          "by": "build",
+          "text": "todo → doing: K2 startet: Nah-Fog-Kurve in worldfield.ts (nightSlate-Ton + Band-Kurve 10/40 m, Fern-Pfad byte-identisch)"
+        },
+        {
+          "at": "2026-11-29T06:59:21Z",
+          "by": "build",
+          "text": "doing → review: K2: Nah-Fog-Kurve committed 3a9a5dfc. Probe after: game 68,44->57,75 (nicht heller PASS), fern 43,76->43,75 (exakt unveraendert PASS), nah 74,62->61,67, Near-White 0,06 % PASS, 0 JS-Fehler, iGPU-Renderer. Sicht-Delta before/after in ~/games/.evidence/m11-render3d-nah-fog/ deutlich nachtlich."
+        }
+      ],
       "created": "2026-11-29T06:51:13Z",
-      "updated": "2026-11-29T06:51:13Z"
+      "updated": "2026-11-29T06:59:21Z"
     },
     {
       "id": 18234,
       "title": "m11-render3d-nah-fog K3: Probe + Tests",
       "description": "scripts/m11-render3d-nahfog-probe.mjs (Muster palette-probe, ohne flock) misst before/after game/fern/nah: lumaMean, Near-White-%, Renderer-String nach ~/games/.evidence/m11-render3d-nah-fog/. tests/render3d-nah-fog.test.ts pinnt Nah-Fog-Kurve (Gewicht 1 nah → 0 fern, Fern-Pfad unverändert, Farbe = PAL-Quelle). Tests gruen.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-render3d-nah-fog",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T06:59:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 startet: Guard-Test + Nachher-Messung ist gelaufen, Test schreiben"
+        },
+        {
+          "at": "2026-11-29T07:02:02Z",
+          "by": "build",
+          "text": "doing → review: K3: 7/7 Test-Pins gruen, tsc gruen, Nachher-Messung reproduziert (game -15,6 %, fern ±0,00, Near-White 0,06 %). Commit siehe git log #18234"
+        }
+      ],
       "created": "2026-11-29T06:51:13Z",
-      "updated": "2026-11-29T06:51:13Z"
+      "updated": "2026-11-29T07:02:02Z"
     },
     {
       "id": 18235,
       "title": "m11-render3d-nah-fog K4: art-director-Shots game/fern",
       "description": "Abnahme-Shots game/fern (shots/abnahme/m11-render3d-nah-fog-*) + art-director-Urteil: 'nachtlich' >= 4/5 am game-Nah-Shot. Relativ-Korridore per Probe-JSON belegt. Ergebnis in Lane-Doku, Karte review mit Belegen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "m11-render3d-nah-fog",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T07:02:02Z",
+          "by": "build",
+          "text": "todo → doing: K4 startet: Abnahme-Shots game/fern + art-director-Urteil"
+        }
+      ],
       "created": "2026-11-29T06:51:13Z",
-      "updated": "2026-11-29T06:51:13Z"
+      "updated": "2026-11-29T07:02:02Z"
     }
   ]
 }

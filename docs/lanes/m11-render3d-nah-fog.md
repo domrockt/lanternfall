@@ -90,4 +90,29 @@ shader-identisch, Werte reproduziert):
 
 ## K4 — art-director-Shots (`#18235`)
 
-Shots game/fern + art-director-Urteil: siehe unten.
+Abnahme-Shots in git: `shots/abnahme/m11-render3d-nah-fog-game-2x.png` (game-Nah-Shot,
+ABNAHME-BILD) und `shots/abnahme/m11-render3d-nah-fog-fern-2x.png` (Kontroll-Bild fern),
+2× nearest skaliert, Quellen in `~/games/.evidence/m11-render3d-nah-fog/`.
+
+**art-director-Urteil: PASS — „nachtlich" 4/5** (Tor ≥ 4/5 erfüllt), Belege:
+- game-Nah-Shot: Boden liest als dunkles entsättigtes Graugrün/Schiefer, kein Tag-Grün
+  mehr; Gegner- (~25+ Vierbein-Silhouetten), Prop-/Boss-Lesbarkeit erhalten, keine
+  Vignette/kein Brei.
+- fern: nächtlich dunkel, **keine Band-Kante** am ~40-m-Übergang sichtbar, konsistent
+  mit lumaMean 43,76 (exakt Vorher).
+- Near-White 0,06 % visuell bestätigt (nur Prop-/XP-Akzente).
+
+**Nicht-blockierende Nachbesserung (Bedarf für ein späteres Fog-Tuning, kein Loop
+nach PASS):** Midfield (~10–25 m) behält noch einen Grün-Stich — der AD schlägt vor,
+im 10–20-m-Bereich früher/etwas stärker Richtung nightSlate zu mischen (Ton/Dichte,
+weiterhin KEIN Exposure). Optional an andere Lane: sichtbare Laterne/Lichtwirkung am
+Spieler (gehört in m11-render3d-player-light / scene-abnahme).
+
+## Lane-Abschluss
+
+- Alle 4 Karten committet (#18232–#18235), Korridore relativ erfüllt (game −15,6 %,
+  fern ±0,00, Near-White 0,06 %), Tests 7/7 + tsc grün, art-director PASS 4/5.
+- **Fremder Befund (nicht lane-bedingt):** `tests/sim-parity-guard.test.ts` ist
+  timing-flaky (8-s-Boot-Timeout im Harness bei Last; in m11-render3d-lighting-mood
+  bereits dokumentiert, auf main grün). Gehört in die Sim-Lane/Flaky-Hygiene.
+- Belege: `~/games/.evidence/m11-render3d-nah-fog/` (nahfog-before/after.json + PNGs).
