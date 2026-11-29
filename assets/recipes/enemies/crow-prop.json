@@ -1,0 +1,41 @@
+{
+  "id": "crow",
+  "label": "Sumpfkraehe — Flieger-Prop-Rezept OHNE Biped-Rig (Muster wolf-prop.json, Lane m11-proc-anim-flieger)",
+  "source": "src/data/enemies.ts#crow (Bestiarium; Flieger-Zeile aus docs/lanes/m11-wolf-proc-pilot.md)",
+  "class": "flyer",
+  "rig": "none — Koerper als Prop-Parts, Fluegelschlag prozedural (wingAnglesDeg analog legAnglesDeg); KEIN Bodenkontakt-Gang: Schwebeflug mit Koerper-Bob, Kontaktschatten als kleine Ellipse am Boden",
+  "triangleBudget": 132,
+  "heightM": 0.85,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.18, 0.15, 0.36], "offsetM": [0, 0.55, 0], "colorRole": "nightMid (Gefieder, Ruecken)" },
+    { "shape": "box", "sizeM": [0.14, 0.13, 0.16], "offsetM": [0, 0.53, 0.19], "colorRole": "night (Brust, 1 Stufe dunkler)" },
+    { "shape": "box", "sizeM": [0.14, 0.12, 0.12], "offsetM": [0, 0.66, 0.2], "colorRole": "nightMid (Kopf)" },
+    { "shape": "box", "sizeM": [0.05, 0.05, 0.14], "offsetM": [0, 0.65, 0.32], "colorRole": "ink (Schnabel)" },
+    { "shape": "box", "sizeM": [0.11, 0.03, 0.18], "offsetM": [0, 0.56, -0.25], "colorRole": "night (Schwanzfedern)" },
+    { "name": "wingLeft", "shape": "box", "sizeM": [0.5, 0.03, 0.16], "offsetM": [-0.34, 0.62, 0.02], "colorRole": "nightMid (Fluegel links)" },
+    { "name": "wingRight", "shape": "box", "sizeM": [0.5, 0.03, 0.16], "offsetM": [0.34, 0.62, 0.02], "colorRole": "nightMid (Fluegel rechts)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [-0.05, 0.68, 0.26], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [0.05, 0.68, 0.26], "colorRole": "glow (Auge rechts, emissive)" }
+  ],
+  "animation": {
+    "kind": "procFlyFlap",
+    "note": "Fluegelschlag: beide Fluegel rotieren um Schulter-Pivots um die z-Achse (Roll-Achse = Flugrichtung +z). wingAnglesDeg sind SPIEGEL-verfaengt (wingLeft = -wingRight): positiv = Aufschlag fuer beide Seiten (Renderer negiert links). 4 Frames: oben, Abschlag, unten, Aufschlag. Koerper bobbt im Hover; kein Bein-Kontakt. Pivots sitzen am Rumpf, Fluegel-Parts sind von Pivot nach aussen versetzt.",
+    "frames": 4,
+    "fps": 8,
+    "pivotsM": {
+      "wingLeft": [-0.09, 0.62, 0.02],
+      "wingRight": [0.09, 0.62, 0.02]
+    },
+    "swingDeg": 28,
+    "wingAnglesDeg": [
+      { "wingLeft": 28, "wingRight": -28 },
+      { "wingLeft": 10, "wingRight": -10 },
+      { "wingLeft": -28, "wingRight": 28 },
+      { "wingLeft": -10, "wingRight": 10 }
+    ],
+    "bodyBobM": [-0.03, 0.0, 0.03, 0.0]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 9 Boxen x 12 Tri = 108 <= Budget 132 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightMid/night/ink/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM ist hier HOEHE UEBER GRUND (Hover-Flughoehe), da castsShadow an heightM > SHADOW_HEIGHT_M gekoppelt ist; Schatten-Ellipse am Boden entsprechend kleiner/mittiger als beim Pilot (uebernommener Offenpunkt). Kraehe: schlanke Silhouette, kurze breite Fluegel (Spanne spitze-zu-spitze 1.18 m), Schnabel + Schwanzfedern — unterscheidet sich von bat-prop.json (Spanne 1.64 m, Ohren, rundlicher Rumpf)."
+}

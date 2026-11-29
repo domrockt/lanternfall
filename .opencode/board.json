@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16199,
+  "next": 16204,
   "cards": [
     {
       "id": 1,
@@ -24314,6 +24314,84 @@
       ],
       "created": "2026-11-29T00:03:24Z",
       "updated": "2026-11-29T00:13:59Z"
+    },
+    {
+      "id": 16199,
+      "title": "m11-proc-anim-flieger K1: Rezept crow-prop.json",
+      "description": "AK: assets/recipes/enemies/crow-prop.json nach Muster wolf-prop.json (nur gelesen): Koerper+2 Fluegel-Parts+Glow-Augen, Fluegel-Pivots; Tri-Schatzung <=1500, Farbrollen nur aus src/palette.ts, castsShadow+texelDensity 32 wie Pilot. Anim-Spec procFlyFlap: 4 Frames, gegenphasige wingAnglesDeg, Koerper-Bob, kein Bodenkontakt-Gang.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:19:21Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-proc-anim-flieger angenommen: crow-Prop-Rezept nach wolf-prop-Muster (Flieger-Zeile, m11-wolf-proc-pilot.md)."
+        },
+        {
+          "at": "2026-11-29T00:54:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16199, Merge branch m11-proc-anim-flieger (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T00:19:18Z",
+      "updated": "2026-11-29T00:19:21Z"
+    },
+    {
+      "id": 16200,
+      "title": "m11-proc-anim-flieger K2: Rezept bat-prop.json",
+      "description": "AK: bat-prop.json in gleicher Spec-Klasse (procFlyFlap), aber Silhouette/Proportion erkennbar anders als Kraehe (Fluegelspanne vs. Koerper, Ohren). Tri-Schatzung <=1500, Palettenrollen, castsShadow+texelDensity 32.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:20:04Z",
+          "by": "build",
+          "text": "todo → doing: bat-prop.json geschrieben, Commit folgt als eigene Karte."
+        },
+        {
+          "at": "2026-11-29T00:54:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16200, Merge branch m11-proc-anim-flieger (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T00:19:18Z",
+      "updated": "2026-11-29T00:20:04Z"
+    },
+    {
+      "id": 16201,
+      "title": "m11-proc-anim-flieger K3: Probe-Skript + Belege",
+      "description": "AK: scripts/m11-proc-anim-flyer-probe.mjs nach Muster m11-wolf-proc-probe.mjs: beide Typen roh-WebGL2 aus Rezept-Parts, Fluegelwinkel je Frame aus Rezept-Spec, iGPU-Beleg (Renderer-String, kein SwiftShader), 0 JS-Fehler. KEIN Griff in src/render3d/**, keine FPS-Messung (kein flock). Belege: Frames+GIF nach ~/games/.evidence/m11-proc-anim-flieger/ + Abnahme nach shots/abnahme/. Pilot-Offenpunkte uebernommen (Schatten-Ellipse ~15% kleiner/mittiger, GIFs als Vollframes).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T00:19:18Z",
+      "updated": "2026-11-29T00:19:18Z"
+    },
+    {
+      "id": 16202,
+      "title": "m11-proc-anim-flieger K4: Tests crow-bat-proc.test.ts",
+      "description": "AK: tests/crow-bat-proc.test.ts nach Muster tests/wolf-proc.test.ts: beide Rezepte laden, Tri-Schatzung <= Budget (<= MAX_PROP_TRIANGLES), Anim-Spec 4 Frames mit gegenphasigen Fluegel-Paaren (Frames 0/2 volle Schwinge), Koerper-Bob, Palettenrollen erlaubt, prop-set-Regeln. npx vitest run tests/crow-bat-proc.test.ts gruen + tsc --noEmit gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:27:14Z",
+          "by": "build",
+          "text": "todo → review: Committet f8ab161d: 21/21 Tests gruen (crow+bat je 8 + 5 Silhouetten-Differenz-Tests), Full-Suite 267 Dateien/2862 Tests gruen, build gruen, tsc gruen. Rezept-Bob geflippt (Abwaertsschlag hebt Koerper) und Frames regeneriert."
+        },
+        {
+          "at": "2026-11-29T00:54:22+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16055, Merge branch m11-proc-anim-flieger"
+        }
+      ],
+      "created": "2026-11-29T00:19:18Z",
+      "updated": "2026-11-29T00:27:14Z"
+    },
+    {
+      "id": 16203,
+      "title": "m11-proc-anim-flieger K5: art-director-Abnahme + Lane-Doku",
+      "description": "AK: art-director Note >= 4/5 je Typ (Beleg-Pfad+Note in docs/lanes/m11-proc-anim-flieger.md), Korrekturrunde bei FAIL; Lane-Doku komplett (Ergebnisse je Karte, Messwerte, offene Punkte); .lane-done erst nach Abnahme.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T00:19:18Z",
+      "updated": "2026-11-29T00:19:18Z"
     }
   ]
 }
