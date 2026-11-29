@@ -192,3 +192,24 @@ Reviewer-PASS (Lane-Review) mit 3 sollte/2 nit — alle umgesetzt:
 - Android-Grenze: 140 Pilz-Instanzen × 1 500 Tris passen NICHT in das
   Chunk-Budget-System; das Kontingent ist bewusst klein (2 Slots je Chunk)
   und nahband-priorisiert (nächstgelegenes Cluster zuerst).
+
+## Rebase auf main (2026-11-29, Merge-Job)
+
+Vor dem Merge wurde die Lane per Pflicht-Rebase auf main gebracht. Der
+Merge-Fix **m11-render3d-kartenrand-kulisse** hat `placePresenceGuarantee`
+in `src/worldgen/props.ts` geändert (Garantie-Rezepte rotieren über Chunks,
+Zellsuche nach Abstand zur Chunk-Mitte) — die realen Feld-Kandidaten
+(Seed 1234, 3×3 Chunks) sind dadurch anders. Die in K3/K5 gepinnten
+Messwerte wurden auf der neuen Basis **neu gemessen und re-gepinnt**
+(Lane-Absichten unverändert: Kontingent wirkt, alle 11 Typen ≥ 1, hartes
+Chunk-Budget 5000, Nicht-Pilz bitgleich, Determinismus):
+
+- Pilz feldweit: 7 (alt, Ideal) → **6** — entspricht jetzt auch der K4-Probe.
+- Diagonal-Chunks: mit UND ohne Kontingent je 1 Pilz in 0,0 / 0,2 / 2,2 —
+  die Singleton-Verdrängung in 2,2 (Review #22209) tritt bei der neuen
+  Kandidatenmenge nicht mehr auf; gepinnt als Regressionsschutz
+  „Kontingent darf faire Diagonal-Slots nicht verdrängen".
+- Golden Nicht-Pilz: skipped 312 → **313**, 27 gewählte Instanzen neu
+  gemessen (Default-Quota für Nicht-Pilz bitgleich zu leerem Quota).
+- Beleg: ~/games/.evidence/m11-render3d-pilz-tris-budget/
+  rebase-golden-rebaseline.json (Probe-Ausgabe auf rebase-tem Branch).

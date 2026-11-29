@@ -10,6 +10,11 @@
  *     dem Ist-Stand VOR dem Fix, belegt
  *     ~/games/.evidence/m11-render3d-pilz-tris-budget/golden-nonpilz-vorher.txt
  *     (Kandidaten = reale Feld-Placement ohne moor_mushroom, Budget 5000).
+ *     Rebase 2026-11-29: nach dem Merge-Fix m11-render3d-kartenrand-kulisse
+ *     (placePresenceGuarantee rotiert über Chunks, Zellsuche nach Chunk-Mitte)
+ *     sind die Feld-Kandidaten anders — Golden wurde auf der neuen Worldgen-
+ *     Basis NEU gemessen (Beleg rebase-golden-rebaseline.json im Evidence-
+ *     Verzeichnis, Default-Quota für Nicht-Pilz bitgleich zu leerem Quota).
  *  4. Explizit leeres Quota {} ⇒ bitgleiches Gesamtverhalten zur Prioritäts-
  *     phase-Aus (No-op-Garantie der Implementierung).
  *  5. Determinismus: gleiche Kandidaten ⇒ identisches Ergebnis.
@@ -50,14 +55,16 @@ function fieldCandidates(): BudgetCandidate[] {
 
 const chunkKeyOf = (c: BudgetCandidate) => `${Math.floor(c.inst.x / CHUNK_M)},${Math.floor(c.inst.y / CHUNK_M)}`;
 
-/** Golden aus dem VORHER-Stand (siehe Dateikopf, Beleg im Evidence-Verzeichnis). */
+/** Golden aus dem Ist-Stand (siehe Dateikopf, Belege im Evidence-Verzeichnis).
+ *  Rebase 2026-11-29: auf der Worldgen-Basis NACH dem Merge-Fix
+ *  m11-render3d-kartenrand-kulisse neu gemessen (Default-Quota, Nicht-Pilz). */
 const GOLDEN_NONPILZ_VORHER = {
-  skipped: 312,
+  skipped: 313,
   chosen: [
     ["moor_bush", 15.262, 13.157, 1.0836761007783935, 44.320966601371765],
+    ["moor_bush", 36.902, 14.461, 0.9083613886730746, 301.87847474589944],
     ["moor_bush", 47.262, 77.157, 1.0836761007783935, 44.320966601371765],
     ["moor_bush", 77.392, 77.061, 0.8058330410392955, 241.26194206997752],
-    ["moor_bush", 85.482, 50.675, 1.2905203700764105, 130.3808904066682],
     ["moor_stone", 19.892, 14.346, 1.3399080044589935, 99.55476234667003],
     ["moor_stone", 45.36, 76.244, 1.3644819735316558, 294.97853077948093],
     ["moor_stone", 46.339, 37.022, 1.3622220233548432, 7.482515154406428],
@@ -66,21 +73,21 @@ const GOLDEN_NONPILZ_VORHER = {
     ["ruin_chapel_wall", 39.579, 40.599, 0.9283917614957318, 319.78310722857714],
     ["ruin_chapel_wall", 91.011, 26.791, 1.0960328464629128, 76.42395062372088],
     ["ruin_column", 26.928, 43.606, 0.9198700096225365, 129.72813586704433],
-    ["ruin_column", 36.927, 14.347, 1.0417910248739644, 160.32358020544052],
     ["ruin_column", 38.023, 43.119, 0.9798201592871919, 252.7327296976],
-    ["ruin_column", 70.353, 27.74, 1.0335209403419867, 101.41700757667422],
-    ["ruin_fallen_arch", 30.461, 64.254, 1.0192287244368345, 296.4355979952961],
+    ["ruin_column", 42.149, 76.526, 1.0014838920440523, 257.98931647092104],
+    ["ruin_column", 75.669, 49.422, 0.9385003851260989, 280.1982519496232],
+    ["ruin_fallen_arch", 38.244, 16.022, 1.0894373841583729, 243.96529736928642],
+    ["ruin_grave", 16.945, 80.55, 0.9264555377420037, 13.63400119007565],
     ["ruin_grave", 25.381, 43.933, 0.8824844758259133, 17.086854891385883],
     ["ruin_grave", 37.584, 13.292, 1.0410527744330464, 7.081028720131144],
-    ["ruin_grave", 48.945, 80.55, 0.9264555377420037, 13.63400119007565],
     ["ruin_grave", 76.553, 76.168, 0.874424685142003, 20.95402386621572],
-    ["ruin_stairs", 28.425, 64.484, 0.9248671416193247, 180.935222748667],
+    ["ruin_stairs", 79.975, 26.769, 0.9625307142268866, 234.58303635008633],
     ["ruin_statue", 71.966, 31.131, 0.9812352470820769, 276.5217888727784],
     ["ruin_wall", 17.683, 20.097, 1.0255147128365933, 54.15714246220887],
-    ["ruin_wall", 52.749, 28.937, 1.0118010100908577, 5.214477265253663],
+    ["ruin_wall", 17.791, 83.193, 1.1035344766452908, 189.10705380141735],
     ["ruin_wall", 76.659, 51.385, 0.9935487270355224, 213.24873050674796],
     ["ruin_wall", 81.791, 83.193, 1.1035344766452908, 189.10705380141735],
-    ["ruin_well", 25.743, 64.296, 1.0804988212883473, 0.9779390227049589],
+    ["ruin_well", 19.85, 75.888, 1.039321431098506, 323.5896102525294],
   ] as [string, number, number, number, number][],
 };
 
@@ -100,15 +107,19 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
     expect(PROP_GLB_PRIORITY_TYPES).toEqual({ moor_mushroom: 1500 });
   });
 
-  it("Pilz-Instanzen im Budget-Ergebnis ≥ 7 feldweit (vorher 4) — Zielband ≥ 12 nur mit Hebel (a)", () => {
+  it("Pilz-Instanzen im Budget-Ergebnis ≥ 6 feldweit (vorher 4) — Zielband ≥ 12 nur mit Hebel (a)", () => {
     // Zielband des Briefings (≥ 12) ist mit Hebel (b) allein unter den gepinnten
     // Zusagen der Vorgänger-Lanes nicht erreichbar (Messreihe im Kopf dieses
     // Moduls + Lane-Doku): jede weitere Pilz-Instanz drückt die Ruinen-Verteilung
     // unter den Sample-Floor von tests/render3d-ruinen-props. Gepinnt wird der
-    // maximal erreichbare Stand (Messung 7) — Hebel (a): billigere Pilz-GLBs.
+    // maximal erreichbare Stand — Hebel (a): billigere Pilz-GLBs.
+    // Rebase 2026-11-29: nach dem Worldgen-Merge-Fix m11-render3d-kartenrand-
+    // kulisse (Garantie-Rotation, Zellsuche nach Chunk-Mitte) sind die
+    // Kandidaten anders; gemessener Maximalstand ist 6 (Beleg
+    // rebase-golden-rebaseline.json) — er entspricht jetzt auch der K4-Probe.
     const { chosen } = selectInstancesWithinBudget(fieldCandidates(), PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
     const pilz = chosen.filter((c) => c.typeId === "moor_mushroom");
-    expect(pilz.length).toBeGreaterThanOrEqual(7);
+    expect(pilz.length).toBeGreaterThanOrEqual(6);
   });
 
   it("Fairness-Pins: alle 11 gebundenen Typen ≥ 1 gewählte Instanz (Strukturschutz durch Singleton-Reservierung)", () => {
@@ -183,16 +194,18 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
       }
       return JSON.stringify([...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])));
     };
-    // GEPINNT (Ist-Verhalten, deterministic): ohne Priorität gewinnt Pilz in
-    // den Diagonal-Chunks 0,0 und 2,2 je einen fairen Slot; MIT aktivem
-    // Kontingent läuft zuerst die Singleton-Reservierung (nur dann aktiv),
-    // deren Reservierung im Diagonal-Chunk 2,2 das Chunk-Budget VOR dem
-    // fairen Pilz-Slot bindet. Das ist der dokumentierte Preis der
-    // Strukturfairness (K2/K5) — kein Kontingent im Diagonal-Chunk, aber
-    // auch nicht bitgleich. Verändert sich diese Verteilung, ist das ein
-    // bewusster Verhaltenswechsel und muss in der Lane-Doku begründet werden.
-    expect(diagPilzCounts(withPriority.chosen)).toBe(JSON.stringify([["0,0", 1]]));
-    expect(diagPilzCounts(without.chosen)).toBe(JSON.stringify([["0,0", 1], ["2,2", 1]]));
+    // GEPINNT (Ist-Verhalten, deterministisch; Rebase 2026-11-29 auf der
+    // Worldgen-Basis nach dem Merge-Fix m11-render3d-kartenrand-kulisse neu
+    // gemessen): die Diagonal-Chunks 0,0 / 0,2 / 2,2 behalten in BEIDEN Läufen
+    // je 1 fair gewonnenen Pilz-Slot — das Kontingent verdrängt dort KEINEN
+    // fairen Slot mehr (die Singleton-Verdrängung aus Review #22209 trat bei
+    // der alten Kandidatenmenge auf, bei der neuen nicht; Beleg
+    // rebase-golden-rebaseline.json). Regressionsschutz: MIT Kontingent darf
+    // in keinem Diagonal-Chunk ein fairer Pilz-Slot verloren gehen.
+    const diagWith = diagPilzCounts(withPriority.chosen);
+    const diagWithout = diagPilzCounts(without.chosen);
+    expect(diagWith).toBe(JSON.stringify([["0,0", 1], ["0,2", 1], ["2,2", 1]]));
+    expect(diagWithout).toBe(JSON.stringify([["0,0", 1], ["0,2", 1], ["2,2", 1]]));
   });
 
   it("Tris-Gesamt je Chunk ≤ 5000 (hartes Chunk-Budget bleibt)", () => {
@@ -236,7 +249,7 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
       expect(t, `chunk ${key}`).toBeLessThanOrEqual(PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
     }
     const pilzDefault = withDefault.chosen.filter((c) => c.typeId === "moor_mushroom").length;
-    expect(pilzDefault).toBeGreaterThanOrEqual(7); // Kontingent wirkt (vorher 4)
+    expect(pilzDefault).toBeGreaterThanOrEqual(6); // Kontingent wirkt (vorher 4; Rebase 2026-11-29: 6)
     expect(fingerprint(withDefault)).not.toBe(fingerprint(withEmpty)); // Fix wirkt
   });
 
