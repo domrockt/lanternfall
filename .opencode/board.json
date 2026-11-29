@@ -38370,25 +38370,36 @@
       "id": 22731,
       "title": "m11-tests-render3d-lastflakes K1: Repro-Probe (3x Lastlauf, Baseline)",
       "description": "Probe scripts/m11-render3d-lastflakes-probe.mjs läuft die 3 betroffenen Testdateien 3x unter simulierter Lane-Last (parallele CPU-Jobs), protokolliert je Test Datei/Dauer/Timeout. Abnahme: Baseline-JSON in ~/games/.evidence/m11-tests-render3d-lastflakes/ belegt, welche Datei(en) wirklich flakes (Timeout-Rate > 0). AK: Probe committet, Baseline-Messung existiert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T22:13:09Z",
           "by": "build",
           "text": "todo → doing: Lane m11-tests-render3d-lastflakes übernommen: Probe-Skript + Baseline-Lastlauf (3x) wird gebaut."
+        },
+        {
+          "at": "2026-11-29T22:26:07Z",
+          "by": "build",
+          "text": "doing → review: Probe committet (c4be71d0). Baseline FULL=1 3x unter Last (10 Busy-Worker + 3x npm run build): 0/12867 Timeouts, aber render3d-boss-sim-bind Heavy-Tests 3,2-4,1 s (Spawntick 18000 Ticks, K5-Vergleiche 600 Ticks x2 Quellen) — < 1 s Toleranz zum 5-s-Vitest-Default. terrain-coverage/-filter max 210 ms, nie am Limit. Beleg: ~/games/.evidence/m11-tests-render3d-lastflakes/before.json"
         }
       ],
       "created": "2026-11-29T22:12:43Z",
-      "updated": "2026-11-29T22:13:09Z"
+      "updated": "2026-11-29T22:26:07Z"
     },
     {
       "id": 22732,
       "title": "m11-tests-render3d-lastflakes K2: Root-Cause + Fix (Timeout-Fenster lastunabhängig)",
       "description": "Root-Cause je flaky Datei: hartkodiertes 5000-ms-Vitest-Limit lastunabhängig machen (Messfenster skalieren, z. B. per-Test-Timeout passend zum Testaufwand). KEINE Assertions lockern; echte Fehler → Bedarf in requests.md statt Fix. AK: nur die 3 Testdateien geändert, Assertions bytegleich, tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T22:26:07Z",
+          "by": "build",
+          "text": "todo → doing: Fix: Timeout-Fenster in render3d-boss-sim-bind.test.ts lastunabhängig machen (vi.setConfig), Assertions bytegleich."
+        }
+      ],
       "created": "2026-11-29T22:12:43Z",
-      "updated": "2026-11-29T22:12:43Z"
+      "updated": "2026-11-29T22:26:07Z"
     },
     {
       "id": 22733,
