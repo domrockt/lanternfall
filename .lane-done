@@ -1,0 +1,32 @@
+# Lane m11-render3d-pickups-elite-bonus — fertig (2026-11-29)
+
+Visueller Abschluss des Elite-Bonus: Bei Elite-Tod (DEATH aux=1) droppen 2 große
+Kristalle — sichtbar, sogbar, sammelbar wie Gems.
+
+- K1 #19681 (eba70667): aux-Konsum nur-lesend über die Brücke; PickupEventSource
+  als Leseseite des Ring-Vertrags; Merge-Pfad verfällt Elite-Marking, XP bleibt.
+- K2 #19682 (56ebd3fd): eigene Atlas-Zelle 4, drawEliteGem (Lantern-Gold + Glow),
+  2× Skala, Elite-Look nur an den 2 garantierten großen Kristallen.
+- K3 #19683 (45ab19ad, reviewer PASS): gem-sog-Serie unverändert; Tests 0/1/2
+  Elites, RNG-Bitgleichheit, gepinnter Sog-Radius, Merge-Pfad, Determinismus.
+- K4 #19684 (4aa1a5df, art-director 2. Abnahme PASS Note 4,5): Probe rc=0
+  (6/6 Tore), Renderer Mesa Intel RPL-S (iGPU, kein SwiftShader), 0 JS-Fehler;
+  Fixes aus 1. Abnahme: Elite-Skala Körper-basiert 2×
+  (ELITE_GEM_HEIGHT_M=(2·0.7975·11)/21≈0.8355 m statt 1.595 m — 21 Körperreihen
+  vs. 11), Halo-Glints 1 px direkt anliegend, Sog-Frame-Serie (5 Frames + GIF)
+  WÄHREND des Zugs statt Shots nach dem Collect.
+
+Messwerte (Probe, ohne flock — feste Substeps, keine FPS-Messung):
+Feld elite=2 gems=33 mesh=33 active=33; Sog-Zentroid ~29 px/Frame Richtung
+Laterne; Collect collected=13 xp=66 an der Serie, am Laufende gesammelt.
+Belege: ~/games/.evidence/m11-render3d-pickups-elite-bonus/ (probe.json, PNGs,
+GIF) + shots/abnahme/m11-elite-bonus-{field.png,sog.gif}; Lane-Doku:
+docs/lanes/m11-render3d-pickups-elite-bonus.md (Urteile + offene Nicht-Blocker:
+Probe künftig mit 1–2 karmesinen LARGE-Gems im Feld; ideal ein Collect-Frame
+mit Masse am Laternenrand).
+
+Dokumentierte Sim-Treue: das Kristall-Paar droppt am selben Punkt (v1-Pop-Streuung
+±wenige px) → liest sich am Drop-Punkt als eine große Goldmasse; die „2" ist über
+Telemetrie/Tests belegt. Eine Trennung hieße Sim-Änderung (Fremd-Claim src/sim/**).
+
+Alle 4 Karten done, Lane damit abgeschlossen.
