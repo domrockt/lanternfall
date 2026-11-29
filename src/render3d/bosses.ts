@@ -24,11 +24,15 @@
  * und vom Build-Modus des Probe-Skripts direkt benutzt.
  */
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PAL } from "../palette";
 import { MOON_LIGHT_DIR, WorldField, findWalkableAnchor, heightNearest } from "./worldfield";
 import { LightsRig } from "./lights";
 import { makeShadowTexture } from "./sprites";
 import { createSimBindSource } from "./simSource";
+import { applyPropsNightAmbient } from "./props";
+import { toonGradientMap } from "./materials";
 
 // ---------------------------------------------------------------------------
 // Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
@@ -1817,5 +1821,321 @@ export function bootBossStageProbe(): void {
       layer.spawnAnchorSideM = sideM;
       return { frontM: layer.spawnAnchorFrontM, sideM: layer.spawnAnchorSideM };
     },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Lane m11-render3d-bell-golem-procanim: bell_golem als Prop-GLB (OHNE Rig)
+// + prozedurale Boss-Animation.
+// Dom 16:35Z (Wünsche von Dom.md): das geriggte Modell „sieht aus wie ein
+// Kleid" — verbindlicher Weg ist der Prop aus Konzept 53f7 (Lane
+// m11-assets-bell-golem-prop, GLB public/v2/bosses/bell_golem/model.glb,
+// 1 Mesh, 0 Skins/0 Animationen) plus prozedurale Animation:
+// - Stampfen/Wippen: Body-Bob + kleines Vor-/Zurück-Kippen aus dem Sim-Tick
+// - Glocke schwingt als GANZES: kleine Rotation um den Aufhängepunkt (Scheitel)
+// - Klöppel-Akzent: prozeduraler Klöppel (Stange + Kugel), schwingt dem Glocken-
+//   Schwung mit leichtem Nachlauf entgegen
+// Kein Skinning, kein Rig, deterministisch (gleicher Sim-Tick ⇒ gleiche Pose,
+// KEINE Wanduhr), allokationsfrei im Frame-Pfad (Pose + Scratch-Vektoren sind
+// vorab allokiert und werden nur beschrieben). Fehlt das GLB, läuft die
+// Darstellung auf den v1-Sprite-Billboard-Pfad zurück (Bestandsvertrag).
+// ---------------------------------------------------------------------------
+
+/** Periode des Glocken-Schwungs: 120 Ticks = 2,0 s bei 60 Hz (Pendel-Lesung). */
+export const BELL_GOLEM_SWAY_TICKS = 120;
+/** Maximaler Schwung um den Aufhängepunkt — KLEIN (≈ 4°): massiv, kein Wackeln. */
+export const BELL_GOLEM_SWAY_RAD = 0.07;
+/** Periode des Stampfens/Wippens: 30 Ticks = 0,5 s bei 60 Hz (wie Präsenz-Bob). */
+export const BELL_GOLEM_BOB_TICKS = 30;
+/** Bob-Lift in Metern (2 Weltpixel à 32 Texel/m — sichtbar, subtil). */
+export const BELL_GOLEM_BOB_M = BOSS_PRESENZ_BOB_M;
+/** Wippen: maximale Vor-/Zurück-Kippe (≈ 1,1°), Anti-Phase zum Bob. */
+export const BELL_GOLEM_WIPPE_RAD = 0.02;
+/** Klöppel-Akzent: maximale Auslenkung (≈ 12,6°) — deutlich mehr als die Glocke,
+ *  damit die Gegenbewegung im Shot lesbar ist (art-director-Befund Note 3). */
+export const BELL_GOLEM_CLAPPER_RAD = 0.22;
+/** Klöppel-Nachlauf gegenüber dem Glocken-Schwung (Ticks, ≈ 1/10 Periode). */
+export const BELL_GOLEM_CLAPPER_LAG_TICKS = 12;
+
+/** Pose des bell_golem zu einem Sim-Tick (alle Winkel rad, lift in Metern). */
+export interface BellGolemPose {
+  /** Body-Bob (Stampfen): Anhebung des Fußpunkts. */
+  liftM: number;
+  /** Schwung des GANZEN Prop um den Aufhängepunkt (Seitwärts, z-Achse). */
+  swayRad: number;
+  /** Wippen (Vor-/Zurück-Kippen, x-Achse). */
+  wippeRad: number;
+  /** Klöppel-Auslenkung (entgegen dem Schwung, mit Nachlauf). */
+  clapperRad: number;
+}
+
+/** Vorab allokiertes Pose-Objekt — bellGolemPose beschreibt es nur (kein
+ *  Per-Frame-Allokat). GILT NUR BIS ZUM NÄCHSTEN Aufruf (vertraglich dokumen-
+ *  tiert, wie die Scratch-Matrizen der Layer). */
+const bellGolemPoseScratch: BellGolemPose = { liftM: 0, swayRad: 0, wippeRad: 0, clapperRad: 0 };
+
+/**
+ * Prozedurale Pose, deterministisch an den Sim-Tick gebunden (keine Wanduhr —
+ * FPS-schwankende Geräte zeigen denselben Zyklus, Muster bossPresenzPose).
+ * - Schwung: Sinus über BELL_GOLEM_SWAY_TICKS, Amplitude BELL_GOLEM_SWAY_RAD
+ * - Stampfen/Wippen: Kosinus-Lift (0 → BOB_M → 0) über BELL_GOLEM_BOB_TICKS,
+ *   Wippen als Sinus in Anti-Phase (Körper kippt zurück, während er steigt)
+ * - Klöppel: Sinus mit Nachlauf (BELL_GOLEM_CLAPPER_LAG_TICKS) und größerer
+ *   Amplitude, ENTGEGENSETZT zum Schwung (Trägheit des Klöppels)
+ */
+export function bellGolemPose(tick: number): BellGolemPose {
+  const swayT = (2 * Math.PI * tick) / BELL_GOLEM_SWAY_TICKS;
+  const bobT = (2 * Math.PI * tick) / BELL_GOLEM_BOB_TICKS;
+  const clapT = (2 * Math.PI * (tick - BELL_GOLEM_CLAPPER_LAG_TICKS)) / BELL_GOLEM_SWAY_TICKS;
+  bellGolemPoseScratch.liftM = (0.5 - 0.5 * Math.cos(bobT)) * BELL_GOLEM_BOB_M;
+  bellGolemPoseScratch.swayRad = Math.sin(swayT) * BELL_GOLEM_SWAY_RAD;
+  bellGolemPoseScratch.wippeRad = Math.sin(bobT + Math.PI / 2) * BELL_GOLEM_WIPPE_RAD;
+  bellGolemPoseScratch.clapperRad = -Math.sin(clapT) * BELL_GOLEM_CLAPPER_RAD;
+  return bellGolemPoseScratch;
+}
+
+/** Render-Quelle des bell_golem: Prop-GLB wenn geladen, sonst v1-Sprite-
+ *  Billboard (Bestandsvertrag, Fallback). Rein logisch (Test-Pin). */
+export function bellGolemRenderSource(glbLoaded: boolean): "prop" | "v1-sprite" {
+  return glbLoaded ? "prop" : "v1-sprite";
+}
+
+/** Prop-GLB des bell_golem (Lane m11-assets-bell-golem-prop, Job
+ *  20261129-165302-boss-bell-golem-9406): 1 Mesh, Basis-Höhe 2,8 m,
+ *  BasisColor-Textur eingebettet. */
+export const BELL_GOLEM_PROP_URL = "/v2/bosses/bell_golem/model.glb";
+/** Ziel-Welthöhe = Bestandsvertrag WORLD_HEIGHT_M.bell_golem (Boss-Band 2,4–3,0 m). */
+export const BELL_GOLEM_PROP_HEIGHT_M = WORLD_HEIGHT_M.bell_golem;
+
+export interface BellGolemPropAsset {
+  geo: THREE.BufferGeometry;
+  map: THREE.Texture | null;
+  /** Native Höhe des GLB (Bounding-Box y) — Normierungsbasis. */
+  sizeY: number;
+}
+
+/** Lädt das Prop-GLB (Fetch + GLTFLoader.parseAsync), mergt alle Meshes auf
+ *  Weltposition und entpackt die BasisColor-Map. Fehler fliegen — der Aufrufer
+ *  entscheidet über den Fallback (bellGolemRenderSource). */
+export async function loadBellGolemProp(url: string = BELL_GOLEM_PROP_URL): Promise<BellGolemPropAsset> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} für ${url}`);
+  const buf = await res.arrayBuffer();
+  const gltf = await new GLTFLoader().parseAsync(buf, "");
+  const geos: THREE.BufferGeometry[] = [];
+  let map: THREE.Texture | null = null;
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const g = mesh.geometry.clone();
+    g.applyMatrix4(mesh.matrixWorld);
+    geos.push(g);
+    const mat0 = mesh.material as THREE.MeshStandardMaterial;
+    if (mat0 && mat0.map) {
+      // GLB-Texturen sind sRGB — ohne colorSpace-Markierung rendert der Toon-
+      // Shader sie linear und die Glocke überstrahlt zu Weiß-Gelb.
+      mat0.map.colorSpace = THREE.SRGBColorSpace;
+      mat0.map.flipY = false; // glTF-Konvention: texCoord y nach unten
+      if (!map) map = mat0.map;
+    }
+  });
+  if (geos.length === 0) throw new Error("kein Mesh im GLB");
+  const geo = geos.length === 1 ? geos[0] : (mergeGeometries(geos, false) ?? geos[0]);
+  geo.computeBoundingBox();
+  const size = new THREE.Vector3();
+  geo.boundingBox?.getSize(size);
+  return { geo, map, sizeY: Math.max(0.001, size.y) };
+}
+
+/** Höhe des Klöppel-Balls über dem Boden (Anteil der Boss-Höhe): DEUTLICH
+ *  unter dem Mundsaum, zwischen Ober- und Unterschenkel — art-director-Befund
+ *  (Note 3): Ball bei 0,34 war in der Mundöffnung verschwunden. */
+export const BELL_GOLEM_CLAPPER_BALL_FRAC = 0.2;
+/** Obere Ende der Klöppel-Stange (Anteil der Boss-Höhe): am Mundsaum — die
+ *  sichtbare Stange tritt aus der Mundöffnung aus (art-director: „Stange + Ball
+ *  vollständig unter dem Glockenmund sichtbar"); früher Befund „Stange am
+ *  Scheitel sichtbar" bleibt ausgeschlossen (0.5 << 1.0). */
+export const BELL_GOLEM_CLAPPER_ROD_TOP_FRAC = 0.5;
+/** Ball-Radius in Metern (Akzent-Skala, Note-3-Befund: lesbar vergrößert). */
+export const BELL_GOLEM_CLAPPER_BALL_R = 0.13;
+/** Klöppel-Stangen-Radius in Metern. */
+export const BELL_GOLEM_CLAPPER_ROD_R = 0.035;
+/** Vorverlagerung des Klöppels (Meter, Richtung Glockenfront): der Ball liegt
+ *  sichtbar in der Mundsaum-Ebene statt zwischen den Beinen im Schatten. */
+export const BELL_GOLEM_CLAPPER_Z_M = 0.12;
+/** Klöppel-Stahl-Farbe: dunkelgrau-metallisch (art-director-Befund Note 3:
+ *  helles 0x8d939c liest sich im warmen Glockenlicht als „cremeweiß", nicht
+ *  als Stahl). Toon-Gradient + Night-Ambient halten ihn dunkel lesbar. */
+export const BELL_GOLEM_CLAPPER_COLOR = 0x565c66;
+
+/**
+ * Boss-Darstellung des bell_golem als Prop-GLB (ohne Rig): das GANZE Prop
+ * schwingt um den Aufhängepunkt am Scheitel (Pivot-Gruppe auf Boss-Höhe,
+ * Mesh hängt darunter), Stampfen/Wippen hebt/neigt den Körper, der prozedurale
+ * Klöppel schwingt mit Nachlauf entgegen. Allokationsfrei im Frame-Pfad:
+ * update() beschreibt nur vorab allokierte Scratch-Objekte.
+ */
+export class BellGolemPropLayer {
+  readonly group = new THREE.Group();
+  readonly pivot: THREE.Group;
+  readonly clapper: THREE.Group;
+  readonly shadow: THREE.Mesh;
+  readonly asset: BellGolemPropAsset;
+  private readonly scratch3 = new THREE.Vector3();
+
+  constructor(asset: BellGolemPropAsset, scene: THREE.Scene) {
+    this.asset = asset;
+    const h = BELL_GOLEM_PROP_HEIGHT_M;
+    const scale = h / asset.sizeY;
+
+    // Prop-Mesh: auf Boss-Höhe normiert, Füße bei y=0, in den Scheitel-Pivot gehängt.
+    // Material = exaktes Muster der GLB-Prop-Bindung (propsGltf): Toon mit
+    // gradientMap + Night-Ambient — art-director-Befund (Note 3): nacktes Toon
+    // ohne Gradient überstrahlt die Glocke zu „leuchtender Laterne" mit
+    // Weiß-Streak am Schulterübergang.
+    const mat = new THREE.MeshToonMaterial({ map: asset.map ?? undefined, gradientMap: toonGradientMap() });
+    applyPropsNightAmbient(mat);
+    const mesh = new THREE.Mesh(asset.geo, mat);
+    mesh.scale.setScalar(scale);
+    this.pivot = new THREE.Group();
+    this.pivot.position.y = h;
+    mesh.position.y = -h; // Füße am Boden, Pivot am Scheitel
+    this.pivot.add(mesh);
+
+    // Klöppel-Akzent: Stange (oberhalb des Kranzes VERDECKT im Glockenkörper)
+    // + Kugel, die unter dem Mundsaum hervorlugt; eigenes Pivot ⇒ eigener Schwung
+    const hLoc = (frac: number): number => -(1 - frac) * h; // Welt-y frac → Pivot-lokal
+    const ballY = hLoc(BELL_GOLEM_CLAPPER_BALL_FRAC);
+    const rodTopY = hLoc(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC);
+    const iron = new THREE.MeshToonMaterial({ color: BELL_GOLEM_CLAPPER_COLOR, gradientMap: toonGradientMap() });
+    applyPropsNightAmbient(iron);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(BELL_GOLEM_CLAPPER_ROD_R, BELL_GOLEM_CLAPPER_ROD_R, rodTopY - ballY, 8), iron);
+    rod.position.y = (rodTopY + ballY) / 2;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(BELL_GOLEM_CLAPPER_BALL_R, 10, 8), iron);
+    ball.position.y = ballY;
+    this.clapper = new THREE.Group();
+    this.clapper.add(rod, ball);
+    this.clapper.position.z = BELL_GOLEM_CLAPPER_Z_M;
+    this.pivot.add(this.clapper);
+
+    // Kontaktschatten (Muster BossBillboardLayer: 0,55 × heightM, Textur aus sprites.ts)
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }));
+    this.shadow.renderOrder = 1;
+
+    this.group.add(this.pivot, this.shadow);
+    scene.add(this.group);
+  }
+
+  /** Platziert + stellt den Boss für Sim-Tick `tick` an (x, z). Deterministisch:
+   *  gleicher Tick ⇒ gleiche Pose. Allokationsfrei (nur Scratch schreiben). */
+  update(x: number, z: number, tick: number): void {
+    const pose = bellGolemPose(tick);
+    const groundY = heightNearest(x, z);
+    this.pivot.position.set(x, groundY + BELL_GOLEM_PROP_HEIGHT_M + pose.liftM, z);
+    this.pivot.rotation.set(pose.wippeRad, 0, pose.swayRad);
+    this.clapper.rotation.z = pose.clapperRad;
+    const s = BELL_GOLEM_PROP_HEIGHT_M * 0.55;
+    this.shadow.position.set(x, groundY + 0.03, z);
+    this.shadow.scale.set(s, 1, s);
+    this.scratch3.set(x, groundY, z);
+  }
+
+  get visible(): boolean {
+    return this.group.visible;
+  }
+  set visible(v: boolean) {
+    this.group.visible = v;
+    this.shadow.visible = v;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry bell_golem Prop (nur für scripts/m11-bell-golem-procanim-probe.mjs,
+// KEIN main.ts-Edit — Verkabelung bleibt bei der main-Lane)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bindet das Prop-GLB im Probe: Welt + Licht wie bootBossesProbe, Kamera-
+ * Frontansicht wie die Boss-Closeups (Boss komplett im 25°-FOV). Die Pose
+ * kommt AUSSCHLIESSLICH aus dem über setPoseTick gesetzten Sim-Tick — der
+ * Probe fährt die Phasen deterministisch (keine Wanduhr im Frame-Pfad).
+ * __lf3d.propReady: { source, fallback, heightM } — source "v1-sprite"
+ * signalisiert den Fallback (GLB fehlt), der Probe bricht dann mit Fehler ab.
+ */
+export function bootBellGolemPropProbe(): void {
+  const canvas = document.createElement("canvas");
+  canvas.style.width = "1280px";
+  canvas.style.height = "720px";
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true, // Headless-Shot: Frame-Lesbarkeit (wie main.ts ?probe=1)
+  });
+  renderer.setSize(1280, 720, false);
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 1280 / 720, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  let layer: BellGolemPropLayer | null = null;
+  let source: "prop" | "v1-sprite" = "v1-sprite";
+  let poseTick = 0;
+  const propReady = loadBellGolemProp()
+    .then((asset) => {
+      layer = new BellGolemPropLayer(asset, scene);
+      source = bellGolemRenderSource(true);
+      return { source, fallback: false, heightM: BELL_GOLEM_PROP_HEIGHT_M };
+    })
+    .catch((e) => {
+      // Fallback-Bindung (Bestandsvertrag): v1-Sprite-Billboard-Pfad, kein Crash.
+      console.warn("[probe] bell_golem Prop nicht geladen, v1-Sprite-Fallback:", e);
+      source = bellGolemRenderSource(false);
+      return { source, fallback: true, heightM: WORLD_HEIGHT_M.bell_golem };
+    });
+
+  function tick(now: number): void {
+    const t = now / 1000;
+    lights.update(anchor.x, anchor.z, t);
+    if (layer) layer.update(anchor.x, anchor.z, poseTick);
+    // Frontansicht wie die Boss-Closeups (bootBossesProbe, auf Prop-Höhe normiert)
+    const h = BELL_GOLEM_PROP_HEIGHT_M;
+    const x = anchor.x;
+    const z = anchor.z;
+    camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
+    camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString: (() => {
+      try {
+        const gl = renderer.getContext();
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+      } catch {
+        return "unknown";
+      }
+    })(),
+    info: renderer.info,
+    propReady,
+    setPoseTick: (t: number) => {
+      poseTick = t;
+      return poseTick;
+    },
+    pose: () => JSON.parse(JSON.stringify(bellGolemPose(poseTick))),
+    layer: () => layer,
+    anchor: () => anchor,
   };
 }

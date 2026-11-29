@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22160,
+  "next": 22165,
   "cards": [
     {
       "id": 1,
@@ -37115,6 +37115,116 @@
       ],
       "created": "2026-11-29T16:57:45Z",
       "updated": "2026-11-29T18:11:27Z"
+    },
+    {
+      "id": 22160,
+      "title": "m11-render3d-bell-golem-procanim: K1 Vorher-Probe-Shots Ist-Stand",
+      "description": "Probe-Shots des Ist-Stands (v1-Sprite-Billboard bell_golem) nach ~/games/.evidence/m11-render3d-bell-golem-procanim/. Akzeptanz: ≥1 Vorher-Shot + JSON-Beleg im Evidence-Dir, Commit mit Karten-Präfix.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:12:30Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Karten gebucht (#21985-#21989), inbox leer. Beginn Vorher-Probe."
+        },
+        {
+          "at": "2026-11-29T17:13:24Z",
+          "by": "build",
+          "text": "doing → done: Vorher-Probe PASS: scripts/m11-bell-golem-procanim-probe.mjs --before → ~/games/.evidence/m11-render3d-bell-golem-procanim/before-v1-sprite.png (v1-Sprite-Billboard, statisch) + procanim-probe-before.json. Renderer Mesa Intel RPL-S (gültig). Commit 613d643f."
+        }
+      ],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:13:24Z"
+    },
+    {
+      "id": 22161,
+      "title": "m11-render3d-bell-golem-procanim: K2 Prop-GLB-Bindung + Prozedural-Pose",
+      "description": "bosses.ts: bell_golem-Prop-GLB (/v2/bosses/bell_golem/model.glb) als Boss-Darstellung binden; Stampfen/Wippen (Body-Bob), Glocke schwingt als Ganzes um Aufhängepunkt, Klöppel-Akzent — deterministisch aus Sim-Tick, allokationsfrei im Frame-Pfad, v1-Sprite-Fallback. Akzeptanz: tsc rc=0, gezielte Tests grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:13:24Z",
+          "by": "build",
+          "text": "todo → doing: Beginn Bindung in bosses.ts."
+        },
+        {
+          "at": "2026-11-29T17:21:24Z",
+          "by": "build",
+          "text": "Supervisor-Steuerung geprüft: Edit-Shot-Schleife war bereits terminiert — Karte 2 ist committed (4559711d) nach genau 2 Hebel-Iterationen (Probe 1: Klöppel-Stange am Scheitel sichtbar → ROD_TOP_FRAC 0.82; Probe 2: Klöppel unlesbar → Stahlfarbe/Ball/z-Offset). Latte in den 3 Phasen-Shots erfüllt: Glocke massiv/starr, schwingt als Ganzes ±4°, Klöppel-Akzent sichtbar. Weiter mit #21987 (Tests)."
+        },
+        {
+          "at": "2026-11-29T17:24:21Z",
+          "by": "build",
+          "text": "doing → review: Bindung in bosses.ts (Pose, Layer, Loader, Probe-Entry), tsc rc=0, build rc=0, Commit 4559711d. 2 Hebel-Iterationen belegt (Probe 1: Klöppel-Stange am Scheitel sichtbar; Probe 2: Klöppel unlesbar). Latte in Phasen-Shots erfüllt."
+        },
+        {
+          "at": "2026-11-29T17:54:58Z",
+          "by": "build",
+          "text": "review → done: Enthalten in Lane-Acceptance: tsc rc=0, build rc=0, 13 gepinnte Tests grün, art-director PASS Note 4 (Commit 4559711d + Fixes e6100c9d)."
+        }
+      ],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:54:58Z"
+    },
+    {
+      "id": 22162,
+      "title": "m11-render3d-bell-golem-procanim: K3 Gepinnte Tests",
+      "description": "tests/render3d-bell-golem-procanim.test.ts: Determinismus (gleicher Tick → gleiche Pose), keine Per-Frame-Allokation (Pose-Objekt wird wiederverwendet), Phasen-Samples, Fallback-Pin. Akzeptanz: vitest grün, Full-Suite grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:19:47Z",
+          "by": "build",
+          "text": "todo → doing: Beginn gepinnte Tests."
+        },
+        {
+          "at": "2026-11-29T17:24:25Z",
+          "by": "build",
+          "text": "doing → review: 13 Tests gepinnt (Determinismus, Scratch-Vertrag, Phasen, Klöppel-Pins, Fallback). Full-Suite 394 Files/4159 Tests grün, build rc=0. Commit fcb81b1a."
+        },
+        {
+          "at": "2026-11-29T17:55:10Z",
+          "by": "build",
+          "text": "review → done: 13 Tests gepinnt, Full-Suite 4159 grün (Commit fcb81b1a)."
+        }
+      ],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:55:10Z"
+    },
+    {
+      "id": 22163,
+      "title": "m11-render3d-bell-golem-procanim: K4 Probe-Shots 3 Phasen + art-director",
+      "description": "Probe-Shots ≥3 Bewegungsphasen (shots/abnahme/m11-bell-golem-procanim-*.png) + art-director gegen Dom-Latte 16:35Z (massiv/starr, KEIN Textil) — Note ≥ 4. Akzeptanz: Note ≥4, 0 JS-Fehler, build rc=0, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:24:33Z",
+          "by": "build",
+          "text": "todo → doing: Phasen-Shots committed (0bed69f3); art-director-Prüfung gegen Dom-Latte 16:35Z läuft jetzt."
+        },
+        {
+          "at": "2026-11-29T17:54:53Z",
+          "by": "build",
+          "text": "doing → done: art-director-Runde 2: PASS, Note 4/5 (Commit e6100c9d). Weiß-Streak weg, Kernkriterium 'kein Kleid' erfüllt, Klöppel animiert (3/4 Phasen sichtbar). Nicht-blockende Nachbesserungen in der Lane-Doku dokumentiert. 4 Phasen-Shots git-tracked, 0 JS-Fehler, build rc=0."
+        }
+      ],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:54:53Z"
+    },
+    {
+      "id": 22164,
+      "title": "m11-render3d-bell-golem-procanim: K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-bell-golem-procanim.md (Vorher/Nachher + Hebel) + .lane-done. Akzeptanz: Doku referenziert Belege, git status sauber, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T17:55:10Z",
+          "by": "build",
+          "text": "todo → done: Lane-Doku + .lane-done committed (7785721e). Belege in ~/games/.evidence/m11-render3d-bell-golem-procanim/. Team-Kanal-Inbox beantwortet (212449 later)."
+        }
+      ],
+      "created": "2026-11-29T17:12:25Z",
+      "updated": "2026-11-29T17:55:10Z"
     }
   ]
 }
