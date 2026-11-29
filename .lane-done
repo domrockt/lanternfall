@@ -1,0 +1,33 @@
+Lane m11-render3d-props-matband — ABGESCHLOSSEN (2026-11-29)
+
+Ziel: Material-Reaktion der Prop-/Detail-Materialien auf die Laterne folgt dem
+Laternenkreis (~5–6 m, quadratischer Abfall, Zielbild F6) statt flächig im 12-m-Radius.
+Mond-/Ambient-Anteile unangetastet; lights.ts/worldfield.ts/props.ts/propsGltf.ts/details.ts
+nicht angerfasst (Claims respektiert).
+
+Fix (src/render3d/materials.ts): PROP_LANTERN_REACTION_RADIUS_M = 5.5 exportiert; LANTERN_GLSL
+klemmt den Uniform-Radius (min(uLanternParams.y, 5.50)) und fällt quadratisch ab
+(1−(lfD/lfR)², wie Boden-Kreis worldfield); propLanternReaction = geklemmter TS-Spiegel.
+Der 12-m-Pin bleibt in lights.ts (fremd, L71/L319) — dort nicht geändert.
+
+Messung (scripts/m11-props-matband-probe.mjs, v3 = 16-Frame-Mittel gegen 7-Hz-Laterne-Flackern,
+vorher aus K1-Build vs. nachher aus K2-Build, identisches Skript):
+- 6–12 m: detailRb 24.6 → 8.4 (−66 %, Reaktions-Wärme weg → Mond-Niveau), detailLuma −12,7 %
+  (Grenze −15 % um 2,3 Punkte verfehlt; Rest = fremde Quellen: PointLight LANTERN_DIST 15 auf
+  GLB-Props, Firefly-Radius 7, beide lights.ts — Fix-Empfehlung Folge-Karte: LANTERN_DIST 15→~6).
+- 0–6 m: warm bleibt (detailRb-Δ −0,2/−8,8/−5,1 %), Terrain-Mix |Δ| ≤ 6 % (Mond unberührt).
+- warm % 3,21 (Korridor 3–8 % ✓), p95 16,8 ms (+0,6 % ✓), Mesa Intel RPL-S (kein SwiftShader),
+  0 JS-Fehler.
+Belege: ~/games/.evidence/m11-render3d-props-matband/ (+ art-director/), Lane-Doku
+docs/lanes/m11-render3d-props-matband.md (Befund, Mess-Stufen v1→v3 mit Diagnosen).
+
+Kontrolleure: reviewer PASS (Fix minimal, Verträge ungebrochen, Grenzen eingehalten),
+art-director PASS Note 4 (kein harter 5,5-m-Ring, Warm/Kalt im Frame ablesbar).
+Tests: tests/render3d-props-matband.test.ts (9 Tests) + Voll-Suite 3711 grün, tsc grün.
+Commits: 30a86b3a #20226, 62b91a38 #20227, 900393b0 #20228, b7decd37 #20229.
+
+Offene Punkte (außerhalb des Lane-Scopes, zur Folge-Karte):
+- lights.ts LANTERN_DIST 15 → ~6 m, damit GLB-Requisiten dem Laternenkreis folgen.
+- Nah-Shot-Beobachtung: halbtransparente Doppelbilder über Grasbüscheln (vermutlich
+  Frame-Blend beim Capture) — vom details.ts-Owner verifizieren.
+- worldfield: Kreis-Innenfläche fast texturlos orange (Boden-Struktur, Boden-Lane).

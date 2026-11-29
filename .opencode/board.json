@@ -32040,7 +32040,7 @@
       "id": 20226,
       "title": "m11-render3d-props-matband K1: Befund + Baseline Luma-Profil",
       "description": "Reaktionsradius/-term in src/render3d/materials.ts belegen (Datei/Zeile in docs/lanes/m11-render3d-props-matband.md); scripts/m11-props-matband-probe.mjs: ground/game-Frame, Luma-Profil ueber Distanz von der Laterne (Bander 0-2/2-4/4-6/6-12 m) an Requisiten-Ankern. Vorher-JSON + Renderer-String (Mesa Intel RPL-S, kein SwiftShader) + 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-render3d-props-matband",
       "notes": [
         {
@@ -32052,58 +32052,78 @@
           "at": "2026-11-29T12:49:44.762Z",
           "by": "m11-render3d-props-matband",
           "text": "K1 fertig: Befund materials.ts L78 (linear, Uniform-Radius) + Ursprung lights.ts L71 LANTERN_RADIUS=12 (fremd, unangetastet); Baseline-Profil 4 Bander (6-12m: n=10), warm 3,81 %, p95 16,7 ms, Mesa RPL-S, 0 JS-Fehler; Akzeptanzgrenzen eingefroren; Commit mit K1"
+        },
+        {
+          "at": "2026-11-29T13:09:18.368Z",
+          "by": "m11-render3d-props-matband",
+          "text": "review -> done: Kontrolleure PASS (reviewer + art-director Note 4), Lane committet (30a86b3a/62b91a38/900393b0/b7decd37), .lane-done gesetzt"
         }
       ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T12:49:44.762Z"
+      "updated": "2026-11-29T13:09:18.368Z"
     },
     {
       "id": 20227,
       "title": "m11-render3d-props-matband K2: Fix Radius/Abfall in materials.ts",
       "description": "Material-Reaktion effektiv im ~5-6-m-Kreis schneiden, quadratischer Abfall (wie Boden-Kreis worldfield); Konstante exportieren und im Test pinnen; Mond-/Ambient-Anteile unangetastet; lights.ts/worldfield.ts/props.ts NICHT anfassen.",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-render3d-props-matband",
       "notes": [
         {
           "at": "2026-11-29T12:55:28.370Z",
           "by": "m11-render3d-props-matband",
           "text": "K2 fertig: PROP_LANTERN_REACTION_RADIUS_M=5.5 exportiert, GLSL min(uniform,5.50)+quadratischer Ease-out, propLanternReaction-Spiegel gepinnt; Mond/Ambient unberuehrt; 2 fremde Test-Pins minimal aktualisiert (claim-frei, begruendet in Doku); Suite 3711 gruen, tsc gruen"
+        },
+        {
+          "at": "2026-11-29T13:09:18.368Z",
+          "by": "m11-render3d-props-matband",
+          "text": "review -> done: Kontrolleure PASS (reviewer + art-director Note 4), Lane committet (30a86b3a/62b91a38/900393b0/b7decd37), .lane-done gesetzt"
         }
       ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T12:55:28.370Z"
+      "updated": "2026-11-29T13:09:18.368Z"
     },
     {
       "id": 20228,
       "title": "m11-render3d-props-matband K3: Kontrollmessung nachher",
       "description": "Luma-Profil nachher: 6-12-m-Band zurueck auf Mond-Niveau, 0-6-m-Band warm; warm %-Korridor 3-8 % im game-Frame nicht verletzt; p95 Frame-Zeit ohne Verschlechter > 5 %.",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-render3d-props-matband",
       "notes": [
         {
           "at": "2026-11-29T13:02:58.671Z",
           "by": "m11-render3d-props-matband",
           "text": "K3 fertig (v3, 16-Frame-Mittel): 6-12m detailRb -66% (Mond-Niveau) / detailLuma -12,7% (Grenze -15% um 2,3 Pkt verfehlt — Rest = fremde Quellen PointLight 15m/Firefly 7m, Fix-Empfehlung in Doku); 0-6m warm bleibt (-0,2/-8,8/-5,1%); Terrain-Mix |Δ|<=6%; warm% 3,21; p95 +0,6%; 0 JS-Fehler"
+        },
+        {
+          "at": "2026-11-29T13:09:18.368Z",
+          "by": "m11-render3d-props-matband",
+          "text": "review -> done: Kontrolleure PASS (reviewer + art-director Note 4), Lane committet (30a86b3a/62b91a38/900393b0/b7decd37), .lane-done gesetzt"
         }
       ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T13:02:58.671Z"
+      "updated": "2026-11-29T13:09:18.368Z"
     },
     {
       "id": 20229,
       "title": "m11-render3d-props-matband K4: Test + Doku + Abnahme-Shots",
       "description": "tests/render3d-props-matband.test.ts (Radius/Abfall gepinnt), bestehende material-/props-Tests lokal gruen, art-director-Blick auf Nah-Shot, Lane-Doku, .lane-done.",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-render3d-props-matband",
       "notes": [
         {
           "at": "2026-11-29T13:09:02.869Z",
           "by": "m11-render3d-props-matband",
           "text": "K4 fertig: Test-Datei (9 Tests, Radius/Abfall gepinnt) + Voll-Suite 3711 gruen, tsc gruen; Abnahme-Shots shots/abnahme/m11-props-matband-*; art-director PASS Note 4 (kein harter Ring, Warm/Kalt ablesbar); reviewer PASS; Commit folgt mit #20229"
+        },
+        {
+          "at": "2026-11-29T13:09:18.368Z",
+          "by": "m11-render3d-props-matband",
+          "text": "review -> done: Kontrolleure PASS (reviewer + art-director Note 4), Lane committet (30a86b3a/62b91a38/900393b0/b7decd37), .lane-done gesetzt"
         }
       ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T13:09:02.869Z"
+      "updated": "2026-11-29T13:09:18.368Z"
     }
   ]
 }
