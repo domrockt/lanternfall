@@ -1,0 +1,23 @@
+Lane m11-assets-bell-golem-prop — done (2026-11-29)
+
+bell_golem als Prop OHNE Rig aus Konzept 53f7 neu gebaut (Dom-Wunsch 16:35Z: geriggtes
+Modell las sich als "Kleid" — nicht abnahmefähig). Alle 4 Karten #21784-#21787 done,
+Commit-Gate PASS.
+
+- Rezept assets/recipes/bosses/bell_golem.json: kind "prop", image = Konzept-Quelle
+  done/20261129-160348-boss-bell-golem-53f7/concept.png, finish 20000, px 512,
+  matte Gold-Palette (#ffd77a/#ef9130, 3 warme Goldtöne, keine Weiß-Streaks),
+  Anti-Kleid-Profil-Regel. Commit 59162513.
+- Bake 20261129-165302-boss-bell-golem-9406: done in 210 s, 1 Versuch, 19566 Tris,
+  GLB 3,6 MB + 4-Ansichten-Kontaktbogen. Commit cd3ab967.
+- art-director K1: PASS 4/5 — Glocke massiv/starr, gleichmäßiges Profil + flared
+  Gusshaut-Saum, KEINE Kleid-/Textil-Lesung, Augen sichtbar, keine Shards. Commit cbe4406c.
+- GLB unter public/v2/bosses/bell_golem/model.glb (Import-Probe: dist/.../model.glb
+  nach Build vorhanden, 0 404); Abnahme-Shots shots/abnahme/m11-bell-golem-prop-{front,back}.png
+  (native Crops). tsc/build/test rc=0. Commit ae1afadb.
+
+Offen/ausdrücklich NICHT hier: prozedurale Boss-Animation (Stampfen/Wippen, Glocke
+schwingt als Ganzes, Klöppel-Akzent) = separate Bindungs-Karte in einer Render-Lane
+(bosses.ts, after-Kette). v1-Sprite bleibt bis dahin im Spiel.
+
+Belege: ~/games/.evidence/m11-assets-bell-golem-prop/ · Doku: docs/lanes/m11-assets-bell-golem-prop.md
