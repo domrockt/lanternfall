@@ -728,16 +728,72 @@ export function applyHudOps(
  * iteriert): Overlay- und WebGL-Canvas teilen EINE ganzzahlige Skala. Anzeige-
  * Größe = Render-Auflösung × Skala (ganzzahliges Vielfaches, crisp-Regel);
  * kürzerer Seitenverhältnis-Fit, Rest als Rand, minimum 1 (Leitfaden §5.3).
+ *
+ * Lane m11-render3d-hud-dpr-stufen (K2): die Skala ist seitdem die
+ * **Geräte**-Stufe (device px je Backing-px), nicht mehr die CSS-Stufe —
+ * bei fraktionalen DPRs war CSS-Stufe × dpr fraktional und das Nearest-
+ * Sampling (`image-rendering: pixelated`) mischte 1/2-px-Konturen
+ * (Befund K1, siehe docs/lanes/m11-render3d-hud-dpr-stufen.md). viewport-
+ * CSS-px vs. device-px sind sauber getrennt: der Fit wird in device-px
+ * gerechnet (viewport-CSS-px × dpr), die zurückgegebene Skala ist CSS-px
+ * pro Backing-px (= Geräte-Stufe / dpr), sodass CSS-Größe × dpr = Stufe ×
+ * Backing exakt aufgeht. Bei DPR 1 ist das Verhalten bitgleich zum Stand
+ * vor der Lane (Bestands-Pins in tests/render3d-hud-bind.test.ts und
+ * tests/render3d-hud-boss-banner.test.ts greift unverändert).
  */
-export function hudDisplayScale(viewW: number, viewH: number, resW: number, resH: number): number {
-  return Math.max(1, Math.floor(Math.min(viewW / resW, viewH / resH)));
+/**
+ * Stufenfunktion — Kern (rein): kontinuierlicher Geräte-Fit (device px je
+ * HUD-Backing-px) → ganzzahlige Geräte-Stufe. **floor** (Wahl mit Begründung):
+ * floor garantiert, dass die Stufe NIE in den Viewport hineinragt (K3-Vertrag
+ * „kürzerer Fit, Rest als Rand“); `round` hätte bei Fits wie 2,9 → Stufe 3
+ * bis zu ~3 % Überlauf (abgeschnittene HUD-Kante). Stufe 0 (Fit < 1, z. B.
+ * DPR 0,75 oder Mini-Viewport) bleibt als 0 sichtbar — der Aufrufer entscheidet
+ * (Legacy CSS-Stufe 1 statt Überlauf zu erzwingen).
+ */
+export function hudScaleStep(deviceFit: number): number {
+  return Math.max(0, Math.floor(deviceFit));
 }
 
-/** Anzeige-Größe (ganzzahliges Vielfaches der Render-Auflösung). */
-export function hudDisplaySize(viewW: number, viewH: number, resW: number, resH: number): {
+/**
+ * Stufenfunktion (Lane m11-render3d-hud-dpr-stufen): DPR → ganzzahlige
+ * Geräte-Stufe für die gegebene Viewport-/Backing-Geometrie. Rein (dpr kommt
+ * als Argument) — der Test pinnt die 5 DPR-Werte + Grenzfall 0,75.
+ */
+export function hudDprStep(
+  viewW: number, viewH: number, resW: number, resH: number, dpr: number,
+): number {
+  return hudScaleStep(Math.min(viewW / resW, viewH / resH) * dpr);
+}
+
+/** Aktives DPR. Browser: window.devicePixelRatio; Tests/node: 1 (rein bleiben). */
+function activeDpr(): number {
+  return typeof devicePixelRatio === "undefined" ? 1 : devicePixelRatio;
+}
+
+/**
+ * CSS-Stufe (CSS px je Backing-px) aus dem viewport-CSS-px-Fit UND dem DPR:
+ * Geräte-Stufe = floor(min(viewport-device-px / Backing-px)) — ganzzahlig
+ * (crisp-Regel, hudScaleStep) — und darauf die CSS-Stufe = Stufe / dpr
+ * (fraktionale CSS-px sind ok: CSS-Größe × dpr = Stufe × Backing exakt).
+ * Stufe 0 (dpr < 1 oder Mini-Viewport): Legacy CSS-Stufe 1 — bitgleich zum
+ * Stand vor der Lane (`max(1, floor(min-fit))`), kein erzwungener Überlauf.
+ * `dpr` defaultet auf das aktive devicePixelRatio — main.ts bleibt NICHT
+ * geändert (Kepler-Pfad dieser Lane): die Stufen-Logik liegt lokal hier.
+ * Tests reichen dpr explizit (rein, deterministisch).
+ */
+export function hudDisplayScale(
+  viewW: number, viewH: number, resW: number, resH: number,
+  dpr: number = activeDpr(),
+): number {
+  const step = hudDprStep(viewW, viewH, resW, resH, dpr);
+  return step >= 1 ? step / dpr : 1;
+}
+
+/** Anzeige-Größe: CSS-px (Stufe/dpr × Backing) — device-exakt ganzzahlig. */
+export function hudDisplaySize(viewW: number, viewH: number, resW: number, resH: number, dpr: number = activeDpr()): {
   w: number; h: number; scale: number;
 } {
-  const scale = hudDisplayScale(viewW, viewH, resW, resH);
+  const scale = hudDisplayScale(viewW, viewH, resW, resH, dpr);
   return { w: resW * scale, h: resH * scale, scale };
 }
 
@@ -774,7 +830,8 @@ export interface HudOverlay {
   canvas: HTMLCanvasElement;
   /** Ein Frame: ViewModel -> Ops -> Canvas. Rückgabe: Op-Anzahl (Beleg-Hook). */
   draw(vm: HudViewModel): number;
-  /** Backing-Store + ganzzahlige CSS-Skalierung (crisp-Regel, wie WebGL-Canvas). */
+  /** Backing-Store + CSS-Skalierung (device-exakt: CSS-Stufe × dpr = ganzzahlige
+   * Geräte-Stufe, Lane m11-render3d-hud-dpr-stufen — wie WebGL-Canvas). */
   resize(width: number, height: number, scale: number): void;
   ops(): HudOp[];
   cache(): HudTextCache;
