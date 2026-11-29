@@ -1,6 +1,10 @@
 {
- "name": "boss-coven",
- "description": "A chibi-like group of three red-robed ritualists, one tall priestess in the center with a large head and a pointed red hat, flanked by two small red-robed acolytes in pointed hats, dark crimson robes with thick solid fabric folds, small floating amber fire orbs around them as glowing lights, clean flat red and amber colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, stylised 3D game character render, bright even lighting, plain light grey background",
- "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35,
- "_lane-note": "NICHT produziert (Befund B2): 3 Subjekte verletzen die Schmiede-Regel 'one subject' + Biped-Rig. Option für später: nur die große Priesterin als Einzel-Biped (Identitäts-Entscheidung bei Dom/Lead)."
+ "name": "boss-coven-priesterin",
+ "description": "A chibi-like tall ritual priestess with a large head and a short sturdy body, one single connected body, no separate or dangling objects, wearing a deep crimson red ritual robe reaching down to mid-shin with thick solid fabric folds and a bright ember orange hem trim, a short wide golden amber collar scarf around the neck, a moderate pointed crimson red hat with a gently bent tip fused as part of the head, warm pale skin, calm dark eyes, face fully visible and evenly lit without shadows, clean flat crimson, ivory and ember colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "_lane-note": "m11-render3d-boss-atlas-rerender K2: Priesterin-Einzelrezept (Inhalt wie coven_priesterin.json aus m11-coven-single-recipes, nur px 512) auf coven.json — die 3 coven-ForgeParts (Priesterin + 2 Akolythen) werden auf 128-px-Zellen neu geschmiedet (Bedarf 13:05Z). Orbs wie gehabt nicht im Rezept (Emissive-Bake am Atlas)."
 }
