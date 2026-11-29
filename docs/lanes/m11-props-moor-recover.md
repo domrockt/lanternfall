@@ -88,9 +88,18 @@ Job-IDs (submitted 20261128-235430Z):
 
 **Runde 1: 3/9 PASS, 6/9 FAIL.** Kernprobleme: (a) Stein-/Mineralfarben blass grau-lila (mooskiesel, steinhaufen), (b) Textur-Speckle statt Toon-Schattierung (schilf, leuchtpilz, steinhaufen), (c) naturwidrige Lage/Hänge-Lappen (knochen, totholzast). Korrektur-Formulierungen des art-director in die 6 Rezepte übernommen (v2, gleiche Dateien in `assets/recipes/props/`), Resubmit = je Objekt der 1 vorgesehene Korrekturversuch.
 
-### Runde 2 (v2-Resubmit der 6 FAIL-Objekte)
+### Runde 2 (v2-Resubmit der 6 FAIL-Objekte, submitted 20261129-010115Z)
 
-(wird ergänzt)
+| Rezept | Job-ID | Sek. | Dreiecke | Urteil R2 | Befund |
+|--------|--------|------|----------|-----------|--------|
+| moor-mooskiesel | 20261129-010115-moor-mooskiesel-2269 | | | | |
+| moor-schilf | 20261129-010115-moor-schilf-43ed | | | | |
+| moor-totholzast | 20261129-010115-moor-totholzast-4fb5 | | | | |
+| moor-knochen | 20261129-010115-moor-knochen-17af | | | | |
+| moor-leuchtpilz | 20261129-010116-moor-leuchtpilz-075b | | | | |
+| moor-steinhaufen | 20261129-010116-moor-steinhaufen-43aa | | | | |
+
+(1 vorgesehener Korrekturversuch je Objekt, art-director R2 = finale Abnahme.)
 
 ## K5 — Gegenprobe 24/24
 
