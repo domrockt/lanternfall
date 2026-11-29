@@ -488,8 +488,13 @@ export class PickupsLayer {
     for (let i = 0; i < n; i++) {
       const e = ring.peek(i);
       if (e.kind === SIM_EVENT.DEATH) {
-        const sizes = gemSizesForDeath(this.rng, e.aux === 1);
-        for (const size of sizes) this.dropGem(e.x, e.y, size, e.aux === 1);
+        const elite = e.aux === 1;
+        const sizes = gemSizesForDeath(this.rng, elite);
+        // Nur die 2 GARANTIERTEN großen Kristalle tragen den Elite-Look
+        // (K2); der gewürfelte Kristall bleibt ein Standard-Gem.
+        for (let s = 0; s < sizes.length; s++) {
+          this.dropGem(e.x, e.y, sizes[s], elite && s > 0);
+        }
       } else if (e.kind === SIM_EVENT.CHEST || e.kind === SIM_EVENT.BOSS) {
         this.dropHeart(e.x, e.y);
       }
