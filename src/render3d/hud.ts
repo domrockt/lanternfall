@@ -23,6 +23,7 @@
 import { C, css } from "../palette";
 import { GLYPHS } from "../gfx/glyphs";
 import type { HudCoreState } from "../ui/hud-core";
+import { HUD_ICON_PITCH } from "../ui/hud-core";
 import type { HudViewModel } from "../ui/hud";
 
 /** Glyph-Maße (Spiegel src/gfx/font.ts, siehe Header). Advance 6 = hud-core glyph(). */
@@ -192,7 +193,7 @@ export function planHudOverlay(vm: HudViewModel, cache: HudTextCache): HudOp[] {
   // die Icon-Atlas-Textur angebunden ist — Geometrie exakt wie v1 hudIcons).
   rect(vm.iconRow.bg.x, vm.iconRow.bg.y, vm.iconRow.bg.w, vm.iconRow.bg.h, C.nightDeep, 0.6);
   for (let i = 0; i < vm.slots.length; i++) {
-    const x = vm.iconRow.icons.x + i * 17;
+    const x = vm.iconRow.icons.x + i * HUD_ICON_PITCH;
     rect(x, vm.iconRow.icons.y, 16, 16, C.ink);
     rect(x + 1, vm.iconRow.icons.y + 1, 14, 14, C.nightSlate);
   }

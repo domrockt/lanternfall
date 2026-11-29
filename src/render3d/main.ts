@@ -28,7 +28,7 @@ import { BillboardLayer } from "./billboards";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
-import { createHudOverlay, demoHudCoreState, hudDisplayScale, hudDisplaySize, type HudStateSource } from "./hud";
+import { createHudOverlay, demoHudCoreState, hudDisplaySize, type HudStateSource } from "./hud";
 import { hudViewModel } from "../ui/hud";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
@@ -128,19 +128,22 @@ export function createRenderer(options: RendererOptions = {}): void {
 
   /** Ganzzahlige Hochskalierung: kurze Seite füllen, Rest als Rand (Leitfaden §5.3). */
   const canvas2 = canvas;
+  // Aktuelle Render-Auflösung (setResolution stellt um — Reviewer-Befund 2:
+  // resize() und setResolution dürfen NICHT unterschiedliche Auflösungen
+  // für WebGL-CSS und HUD-Backing verwenden; daher EIN resize() für alles).
+  const lowRes: { w: number; h: number } = { w: LOW_RES_W, h: LOW_RES_H };
   // K2: HUD-Overlay (ViewModel aus src/ui/hud.ts — framework-frei, nur gelesen)
   // über dem WebGL-Canvas; gleiche Low-Res-Auflösung, gleiche ganzzahlige Skala.
   const hudOverlay = createHudOverlay();
   stage.appendChild(hudOverlay.canvas);
   function resize(): void {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const scale = hudDisplayScale(vw, vh, LOW_RES_W, LOW_RES_H);
-    canvas2.style.width = `${LOW_RES_W * scale}px`;
-    canvas2.style.height = `${LOW_RES_H * scale}px`;
+    const { w: rw, h: rh } = lowRes;
+    const { scale } = hudDisplaySize(window.innerWidth, window.innerHeight, rw, rh);
+    canvas2.style.width = `${rw * scale}px`;
+    canvas2.style.height = `${rh * scale}px`;
     stage.style.width = canvas2.style.width;
     stage.style.height = canvas2.style.height;
-    hudOverlay.resize(LOW_RES_W, LOW_RES_H, scale);
+    hudOverlay.resize(rw, rh, scale);
   }
   window.addEventListener("resize", resize);
   resize();
@@ -292,14 +295,10 @@ export function createRenderer(options: RendererOptions = {}): void {
     camera.updateProjectionMatrix();
     lowRes.w = w;
     lowRes.h = h;
-    // K2/K3: HUD-Overlay folgt der Render-Auflösung; EINE Skala für beide
-    // Canvases, Formel aus hud.ts (getestet, kein Hand-Drehen).
-    const { scale } = hudDisplaySize(window.innerWidth, window.innerHeight, w, h);
-    hudOverlay.resize(w, h, scale);
-    stage.style.width = `${w * scale}px`;
-    stage.style.height = `${h * scale}px`;
+    // Reviewer-Befund 2: EIN resize() für WebGL-CSS, Stage und HUD-Backing —
+    // kein Desync mehr zwischen setResolution und späterem window-resize.
+    resize();
   }
-  const lowRes: { w: number; h: number } = { w: LOW_RES_W, h: LOW_RES_H };
 
   // Beleg-Hook für scripts/verify-3d.mjs (K4) + Sicht-Belege (K2).
   (window as unknown as Record<string, unknown>).__lf3d = {
