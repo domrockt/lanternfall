@@ -29,9 +29,17 @@ Prozedurale Boss-Animation ist eine separate Bindungs-Karte in einer Render-Lane
 - BRAMSE-Regel: nach 2 fehlgeschlagenen Bakes Stopp + Fehlerbild hier dokumentiert, kein dritter
   Anlauf ohne Nora-Rückmeldung (Team-Kanal an asset-smith/claude).
 
-## Karte 3 — art-director-Prüfung K1 (#21786)
-- _offen_ — K1: Glocke massiv/starr lesbar, Note >= 4/5; Textil-/Kleid-Lesung oder wabbelige Form = FAIL;
-  max. 1 gezielte Rezept-Nachbesserung, dann Doku.
+## Karte 3 — art-director-Prüfung K1 (#21786) ✅
+- **PASS, Note 4/5** (art-director-Subagent, 2026-11-29). Belege im Subagent-Bericht; zusammengefasst:
+  - K1-Kern erfüllt: Glockenprofil verbreitert sich in allen Seitenansichten gleichmäßig nach unten,
+    Mundsaum als dickes abgerundetes Gusshaut-Band (kein Stoffsaum), harte Highlight-/Schattenkanten
+    = massives Gussvolumen. **Keine Textil-/Kleid-/Rock-Lesung.**
+  - FARBE-Zeile: warmes Gold durchgehend (Cluster #b09050/#a08040/#c0a060/#c0a050), Weiß-Pixel
+    (r>230,g>230, 181 px) ausschließlich auf Steinkopf/Augen/Stein-Highlights — **keine Weiß-Streaks auf der Glocke**.
+  - Silhouette klar, keine Shards/dünnen Teile, Amber-Augen sichtbar (Ansicht 1).
+  - Optionale Nachbesserung (nicht blockend, falls GLB je erneut gebacken wird): Beinstärke ~1,3×
+    + breitere Füße für das 2,8-m-Boss-Band. Nicht nachgebacken — 1 Bake, PASS reicht.
+- Kein Rezept-Nachbesserungszyklus nötig.
 
 ## Karte 4 — GLB + Abnahme (#21787)
 - _offen_ — Ziel: `public/v2/bosses/bell_golem/` (Claim dieser Lane), ZIP/Größe <= 8 MB,
