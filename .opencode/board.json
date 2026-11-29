@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17332,
+  "next": 17333,
   "cards": [
     {
       "id": 1,
@@ -26852,6 +26852,22 @@
       ],
       "created": "2026-11-29T04:25:59Z",
       "updated": "2026-11-29T04:27:33Z"
+    },
+    {
+      "id": 17332,
+      "title": "m11-render3d-res-param: Doku-only Abschluss — Ziel bereits von m11-render3d-res-query geliefert",
+      "description": "Abnahmekriterium: docs/lanes/m11-render3d-res-param.md existiert und belegt mit Commits/Pfaden, dass das Ziel (?res=native|75|50 in src/render3d/main.ts, Entfall LF_3D_PX-Transform) bereits durch Lane m11-render3d-res-query (#15892-#15895, Commit 25d83952, Merge 08d7718b, in main) geliefert ist; K1-Abhängigkeiten (sim-bind in main rc=0, hud-bind NICHT in main) dokumentiert; keine src-Änderung; .lane-done committet.",
+      "column": "done",
+      "assignee": "@coder",
+      "notes": [
+        {
+          "at": "2026-11-29T04:31:50+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17332, Merge branch m11-render3d-res-param (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T04:11:36Z",
+      "updated": "2026-11-29T04:11:36Z"
     }
   ]
 }
