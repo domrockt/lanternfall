@@ -102,3 +102,50 @@ eine 1-Tick-Divergenz in einer einzigen Marke FAILet den Guard. Der Flake-Fix ha
 nur die Fixture-Isolation geändert, nicht das Tor.
 
 ---
+
+## K4 (#19413): Nachher — 10/10 grün unter gleicher Last
+
+10× `npx vitest run tests/sim-parity-guard.test.ts` direkt hintereinander, ohne
+flock, Lastkontext je Lauf (andere Lanes aktiv). Belege: `k4-run{1..10}.log`,
+`k4-summary.txt`.
+
+| Lauf | Start (UTC) | loadavg (1/5/15, 20 Kerne) | rc | Fehlerbild |
+|---|---|---|---|---|
+| 1 | 10:42:01Z | 13.08 / 11.80 / 10.71 | 0 | – |
+| 2 | 10:42:21Z | 17.01 / 12.79 / 11.07 | 0 | – |
+| 3 | 10:42:42Z | 19.61 / 13.67 / 11.40 | 0 | – |
+| 4 | 10:42:54Z | 18.30 / 13.58 / 11.39 | 0 | – |
+| 5 | 10:43:07Z | 16.54 / 13.42 / 11.38 | 0 | – |
+| 6 | 10:43:20Z | 15.30 / 13.26 / 11.34 | 0 | – |
+| 7 | 10:43:32Z | 14.40 / 13.17 / 11.34 | 0 | – |
+| 8 | 10:43:44Z | 13.26 / 12.96 / 11.30 | 0 | – |
+| 9 | 10:43:56Z | 12.38 / 12.78 / 11.26 | 0 | – |
+| 10 | 10:44:08Z | 11.81 / 12.63 / 11.23 | 0 | – |
+
+**Nachher-Bilanz: 10/10 grün — bei HÖHERER Last als der Vorher-Lauf** (Spitzen
+19.6 vs. 14.5 im Vorher-Fenster, in dem 1/10 FAILte).
+
+## Vorher/Nachher-Gesamttabelle
+
+| | Vorher (HEAD c62b3652) | Nachher (d41672e9) |
+|---|---|---|
+| Suite-Läufe | 10 | 10 |
+| grün | 9 | **10** |
+| FAIL-Muster | 1× ENOENT `guard-dump/m11-sim-parity-101-r0.json` (Skript-Exit 0) | – |
+| loadavg-Range (1 min) | 6.95–14.49 | 11.81–19.61 |
+| Kollisionsrepro (2 Läufe, 8 s Versatz) | FAIL (ENOENT) | grün (2×) |
+| künstliche Regression (1 Tick) | n/a | FAIL (Tor scharf, K3) |
+| Volle Suite | – | 342 Dateien / **3664 Tests grün** (84 s, `k4-suite.log`) |
+| `npx tsc --noEmit` | – | rc=0 |
+
+## Offene Punkte / Bedarf
+
+- Kein src-Bedarf, keine Bedarfsmeldung in `/home/ai/games/.dispatch/requests.md`
+  (Fix bleibt bewusst auf den Test beschränkt).
+- Hinweis für GAME.md-Übernahme: Der Guard-Test ist nun parallel-Suite-sicher;
+  die Boot-Robustheit (30 s Boot-Timeout + `--retries=2`, nur Boot-Phase) aus
+  `m11-render3d-sim-parity-stabilize` bleibt unverändert Teil des Skripts.
+- Belege: `~/games/.evidence/m11-tests-sim-parity-guard-stabil/` (k1-*, k2-*, k3-*,
+  k4-* Logs + Summaries). Keine Screenshots/FPS — Renderer-Pflicht nicht berührt
+  (kein Sicht-/FPS-Beleg in dieser Lane; der Guard-Skript-Renderer-String steht
+  je Lauf in den Verdict-JSONs).
