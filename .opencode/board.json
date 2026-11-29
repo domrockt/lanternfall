@@ -23424,27 +23424,38 @@
       "id": 15873,
       "title": "m11-sim-movement-bind K2: Bitgleichheits-Nachweis (Suite + Parity-Guard)",
       "description": "tests/sim-movement.test.ts (v1-Referenz-Parität) bleibt grün; tests/sim-parity-guard.test.ts (kurzer echter Parity-Lauf) exit 0; falls ein Pin die alte Datei pinnt, Repoint mit Begründung in der Lane-Doku. Abnahme: beide Test-Dateien 0 fail, Urteil + Belegpfad notiert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T00:05:50Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Bitgleichheits-Nachweis (v1-Parität + Parity-Guard-Fixture)."
+        },
+        {
+          "at": "2026-11-29T00:07:06Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: sim-movement 20/20 grün, sim-parity-guard 1/1 exit 0 (echter Kurzlauf), Pin repointet + begründet. Belege ~/tmp/m11-sim-movement-bind-k2-*.log. Commit 462b8ce1 (#15873)."
         }
       ],
       "created": "2026-11-29T00:03:24Z",
-      "updated": "2026-11-29T00:05:50Z"
+      "updated": "2026-11-29T00:07:06Z"
     },
     {
       "id": 15874,
       "title": "m11-sim-movement-bind K3: Tore tsc/test/build + Determinismus-Harness + Golden-Frame",
       "description": "Tore: tsc rc=0, npm test 0 fail, npm run build rc=0, Determinismus-Harness 3 Seeds × 2 Reps bitgleich zur Baseline (Skript scripts/m11-sim-parity.mjs, Pfade docs/lanes/m11-sim-parity-guard.md), Golden-Frame matchesBaseline=true. Jegliche Abweichung = STOPP: Befund + Bedarfsmeldung statt Umbau.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T00:07:06Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Tore tsc/test/build + Determinismus-Harness 3 Seeds × 2 Reps + Golden-Frame."
+        }
+      ],
       "created": "2026-11-29T00:03:24Z",
-      "updated": "2026-11-29T00:03:24Z"
+      "updated": "2026-11-29T00:07:06Z"
     },
     {
       "id": 15875,

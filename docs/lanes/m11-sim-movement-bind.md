@@ -38,3 +38,13 @@ Bitgleichheit ist das Tor. Karten: #15872 K1 Bindung · #15873 K2 Bitgleichheit 
 | `tests/sim-movement.test.ts` (v1-Referenz-Parität, `toBe` bitgleich je x/y/vx/vy) | **20/20 grün** (rc=0) | `~/tmp/m11-sim-movement-bind-k2-simmovement.log` |
 | `tests/sim-parity-guard.test.ts` (Suite-Fixture, kurzer ECHTER Parity-Lauf 1 Seed × 2 Reps) | **1/1 grün, exit 0**, `deterministic: true` | `~/tmp/m11-sim-movement-bind-k2-parity.log` |
 | Pin `tests/sim-enemy-movement.test.ts` | repointet (s. K1), **grün in der K1-Suite** (264 Dateien/2818 Tests 0 fail) | K1-Commit a28622b1 |
+
+## K3 (#15874) — Tore: Determinismus-Harness + Golden-Frame
+
+| Tor | Ergebnis | Beleg |
+|---|---|---|
+| Determinismus-Harness `node scripts/m11-sim-parity.mjs --tag=movement-bind` (3 Seeds × 2 Reps × 700 s sim-time, kein flock — sim-exakt, 0 JS-Fehler) | **DETERMINISTISCH (0 Abweichung)**; **Marken bitgleich zur Baseline** (`~/games/.evidence/m11-sim-parity-guard/m11-sim-parity.json`): `marksPerRep`, Spawn-Buckets, `spawnCallsAtLimitPerRep`, `bossDurationsPerRep` je Seed identisch. Einzige Differenz: der volatile NACH-Fenster-Zähler `spawnCallsPerRep` (1373→1366/1345 u. a.) — bekanntes Timing-Artefakt des Seitenauslesens (Aufrufe nach dem 700-s-Fenster, wanduhrabhängig; siehe Anmerkung K1 in docs/lanes/m11-sim-parity-guard.md; Vergleichsbasis sind die Fenster-Marken + Buckets, die bitgleich sind) | `~/games/.evidence/m11-sim-parity-guard/m11-sim-parity-movement-bind.json`, Log `~/tmp/m11-sim-movement-bind-k3-parity.log` |
+| Golden-Frame `node scripts/m10-golden-frame.mjs` | **PASS — deterministic=true, matchesBaseline=true, jsErrors=0**, Renderer `Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader) | `shots/m10-golden-frame-verdict.json` (gitignored Transient), Rohe Marken `~/games/.evidence/m10-golden-frame-guard/`, Log `~/tmp/m11-sim-movement-bind-k3-golden.log` |
+| tsc / Suite / Build | **tsc rc=0 · npm test 264 Dateien/2818 Tests 0 fail · build rc=0** | Logs `~/tmp/m11-sim-movement-bind-k3-{build,test}.log` |
+
+Jegliche Abweichung wäre STOPP gewesen (Befund + Bedarfsmeldung) — eingetreten: keine.
