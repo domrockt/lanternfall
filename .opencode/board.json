@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20731,
+  "next": 20879,
   "cards": [
     {
       "id": 1,
@@ -33804,6 +33804,66 @@
       ],
       "created": "2026-11-29T11:18:54.112Z",
       "updated": "2026-11-29T12:12:38Z"
+    },
+    {
+      "id": 20875,
+      "title": "m11-sim-humanoid-spawn K1: Baseline-Probe + Ursache (Spawn-Abdeckung defIndex 4-29 + view.type-Mapping)",
+      "description": "Abnahmekriterium: scripts/m11-sim-humanoid-probe.mjs misst je defIndex die Real-Spawns im Bind-Lauf (Seed 90210) + view.type-Histogramm; Ursache belegt (Cap/Recycle, Typ-Passthrough); Baseline-JSON in ~/games/.evidence/m11-sim-humanoid-spawn/ committet-Referenz in Lane-Doku.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T14:02:45Z",
+          "by": "build",
+          "text": "lane #18546, Merge 4db49fd4 (Rebase auf main, 3884/3884 Tests gruen)"
+        }
+      ],
+      "created": "2026-11-29T14:02:42Z",
+      "updated": "2026-11-29T14:02:45Z"
+    },
+    {
+      "id": 20876,
+      "title": "m11-sim-humanoid-spawn K2: Fix simSource (defIndex-Passthrough + Cap/Recycle wie Spawner) + Tests",
+      "description": "Abnahmekriterium: view.type traegt defIndex (Kontrakt TYPE_CLASS_IDS); Spawn laeuft ueber Cap hinaus via pickRecycleIndex/recycleDistance (Op-fuer-op wie Spawner); tests/sim-humanoid-spawn.test.ts pinnt Abdeckung defIndex 4-29, render3d-sim-bind Pins aktualisiert; npx tsc --noEmit rc=0, gezielte Tests gruen.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T14:02:45Z",
+          "by": "build",
+          "text": "lane #18547, Merge 4db49fd4 (Rebase auf main, 3884/3884 Tests gruen)"
+        }
+      ],
+      "created": "2026-11-29T14:02:42Z",
+      "updated": "2026-11-29T14:02:45Z"
+    },
+    {
+      "id": 20877,
+      "title": "m11-sim-humanoid-spawn K3: Kontakt-Shots 3D-Szene (>=3 Humanoid-Typen aus Atlas-Blocks 14-29)",
+      "description": "Abnahmekriterium: Probe rendert Bind-Lauf ab Minute 20+; >=3 Humanoid-Typen sichtbar und aus Atlas-Bloecken 14-29 gerendert (kein Mock-Fallback); rendererValid true, Renderer-String enthaelt 'Mesa Intel(R) Graphics (RPL-S)', 0 JS-Fehler; Shots in ~/games/.evidence/m11-sim-humanoid-spawn/ + Abnahme-Shot shots/abnahme/.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T14:02:45Z",
+          "by": "build",
+          "text": "lane #18548, Merge 4db49fd4 (Rebase auf main, 3884/3884 Tests gruen)"
+        }
+      ],
+      "created": "2026-11-29T14:02:42Z",
+      "updated": "2026-11-29T14:02:45Z"
+    },
+    {
+      "id": 20878,
+      "title": "m11-sim-humanoid-spawn K4: Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: docs/lanes/m11-sim-humanoid-spawn.md mit Ursache/Fix/K1-Tabelle/Belegpfaden; .lane-done committet; npm run build + Test-Suite einmal gruen (bekannte Last-Flakes in Isolation nachgefahren).",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T14:02:45Z",
+          "by": "build",
+          "text": "lane #18549, Merge 4db49fd4 (Rebase auf main, 3884/3884 Tests gruen)"
+        }
+      ],
+      "created": "2026-11-29T14:02:42Z",
+      "updated": "2026-11-29T14:02:45Z"
     }
   ]
 }
