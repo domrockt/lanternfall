@@ -84,7 +84,7 @@ describe("Torf-Boden (ZIELBILD-Band unbelichtet 15–25 %, warm)", () => {
 
 describe("Laternenkreis (ZIELBILD: warm, 15–20 % Bildbreite, weicher Abfall)", () => {
   it("Radius/Modulator auf Gate-Messung gepinnt (K2: 15,1 % Bildbreite; K2 bodenlicht-pool: multiplikativ statt additiv — R-Clip-Headroom)", () => {
-    expect(LANTERN_GROUND_RADIUS_M).toBe(3.4); // bodenlicht-pool K2: Reskalierung 2,45→3,4 — Kontur-Ehalt unter No-Clip-Peak (Kontur-Modell rho* 0,73×, Begründung worldfield.ts/Lane-Doku)
+    expect(LANTERN_GROUND_RADIUS_M).toBe(2.45); // bodenlicht-pool K2: gate-kalibrierter Radius bleibt — 3,4-m-Reskalierung maß überschreitend (gemessen 22,3 %, Band 15–20 %); Linear-Kalibrierung 22,3·(2,45/3,4) ≈ 16,1 % (Lane-Doku)
     // Lane m11-render3d-bodenlicht-pool: der additive GAIN 1,75 clipte den
     // R-Kanal an der 8-bit-RT (linear (0.31·2.75·1.35)^2.2 ≈ 1.36 > 1) — der
     // Kern las als strukturlose Waschung (art-director FAIL 3,5 #22096).
@@ -119,44 +119,32 @@ describe("Laternenkreis (ZIELBILD: warm, 15–20 % Bildbreite, weicher Abfall)",
     expect(f(LANTERN_GROUND_RADIUS_M * 0.75)).toBeCloseTo(1 - 0.5625, 12);
   });
 
-  it("40-%-Luminanz-Kontur bleibt erhalten (multiplikativ vs. additiv, Kettenspiegel)", () => {
-    // Modell: Post-Kettenspiegel (encode 1/2.2, Glow-Chroma-Knee, Grade 1.25,
-    // NIGHT_EXPOSURE 0.85, Split-Warm) — bodenlicht-pool K2. Der multiplikative
-    // Modulator (MULT 2.1, kein R-Clip) hat einen kleineren Peak als der
-    // additiv-geclippte Term (2.75 + RT-Clip); der Radius ist entsprechend
-    // reskaliert (2.45 → 3.4). Gepinnt: die 40-%-Luma-Kontur (luma ∝ Boden-
-    // fläche des sichtbaren Kreises) bleibt in der Modelltiefe erhalten.
-    const TONE = [0.31, 0.224, 0.169]; // TORF_TINT.tone.night
-    const lumaN = (c: number[]) => { const l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; return c.map((v) => v / l); };
-    const SW = lumaN([1.14, 1.02, 0.86]);
-    const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const mixv = (a: number, b: number, t: number) => a + (b - a) * t;
-    const chain = (light: number, lant: number) => {
-      const warm = [1.02, 1.0, 0.93].map((m, i) => m + ([1.35, 1.0, 0.58][i] - m) * Math.min(1, lant * 1.4));
-      let c = TONE.map((a, i) => Math.pow(Math.min(1, Math.pow(a * light * warm[i], 2.2)), 1 / 2.2));
-      let l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-      const knee = ss(0.42, 0.5, l) * (1 - ss(0.55, 0.72, l));
-      c = c.map((v) => l + (v - l) * (1 + 0.45 * knee));
-      c = c.map((v) => Math.min(1, Math.max(0, (v - 0.5) * 1.25 + 0.5)));
-      l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-      c = c.map((v) => v * mixv(1, 0.85, ss(0.28, 0.33, l)));
-      l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-      c = c.map((v, i) => v * mixv(1, SW[i], ss(0.5, 0.78, l) * 0.5));
-      return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-    };
-    const contourRho = (lightAt: (s: number) => number, R: number) => {
-      for (let s = 0; s <= 1.0001; s += 0.002) {
-        if (chain(lightAt(s), s) * 100 >= 40) return R * Math.sqrt(1 - s);
-      }
-      return 0;
-    };
-    const rhoOld = contourRho((s) => 1 + 1.75 * s, 2.45); // additiv (alt, geclippt)
-    const rhoNew = contourRho((s) => lanternGroundLightTerm(1, s), LANTERN_GROUND_RADIUS_M);
-    expect(rhoOld).toBeGreaterThan(0);
-    // Kontur-Ehalt: neue Kontur ± 15 % um die alte (Modelltiefe; die absolute
-    // Bildbreite misst die Probe --gate, K1-Gate „circle-kontur“).
-    expect(rhoNew).toBeGreaterThanOrEqual(rhoOld * 0.85);
-    expect(rhoNew).toBeLessThanOrEqual(rhoOld * 1.15);
+  it("40-%-Luminanz-Kontur bleibt erhalten (Mess-Kalibrierung Probe, bodenlicht-pool K2)", () => {
+    // Mess-Kalibrierung (Probe m11-render3d-bodenlicht-pool-probe.mjs, iGPU,
+    // Basis m11-world-boden-detail, mock=1): die 40 %-Luma-Kontur skaliert
+    // näherungsweise linear mit R —
+    //   additiv (GAIN 1,75):        gemessen 14,6 % Bildbreite bei R = 2,45
+    //   multiplikativ (MULT 2,1):   gemessen 22,3 % Bildbreite bei R = 3,4
+    // Die frühere Modellkette (Post-Kettenspiegel) überzeichnete die absolute
+    // Kontur ~1,8x (26,6 % für additiv modelliert vs. 14,6 % gemessen) und wird
+    // deshalb NICHT als Konturmodell verwendet; die Probe --gate misst
+    // verbindlich (Kontur-Ehalt after >= before − 1,0 pp, Band 15–20 %).
+    const K_ADD = 14.6 / 2.45; // % Bildbreite pro m Radius (additiv, gemessen)
+    const K_MULT = 22.3 / 3.4; // % Bildbreite pro m Radius (multiplikativ, gemessen)
+    const pctOld = K_ADD * LANTERN_GROUND_RADIUS_M;
+    const pctNew = K_MULT * LANTERN_GROUND_RADIUS_M;
+    // Kontur-Ehalt: multiplikativ bleibt im Band und ± 15 % um additiv.
+    expect(pctNew).toBeGreaterThanOrEqual(pctOld * 0.85);
+    expect(pctNew).toBeLessThanOrEqual(pctOld * 1.15);
+    expect(pctNew).toBeGreaterThanOrEqual(15);
+    expect(pctNew).toBeLessThanOrEqual(20);
+    // Modulator-Form gepinnt (Peak/Headroom siehe Konstanten-Kommentar):
+    expect(lanternGroundLightTerm(1, 0)).toBe(1); // unlit bitgleich
+    expect(lanternGroundLightTerm(1, 1)).toBeCloseTo(LANTERN_GROUND_MULT, 12);
+    expect(lanternGroundLightTerm(1, 0.5)).toBeCloseTo(
+      1 + (LANTERN_GROUND_MULT - 1) * Math.pow(0.5, LANTERN_SHAPE),
+      12,
+    );
   });
 
   it("lit/unlit-Luminanz-Verhältnis ≈ ZIELBILD (47 % / 21 % ≈ 2,2; Post-Kompression misst kleiner)", () => {

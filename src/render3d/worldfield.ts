@@ -172,15 +172,15 @@ export const FIELD = field;
  *  Hergeleitet (K2 boden-licht-zielbild): Gate-Messung → R = 2,45 m beim
  *  ADDITIVEN Peak (licht 1 + 1,75·lant, Kern clipte an der 8-bit-RT).
  *
- *  Lane m11-render3d-bodenlicht-pool (K2): mit dem multiplikativen Modulator
- *  (LANTERN_GROUND_MULT 2,1 — kein R-Clip mehr) liegt die 40 %-Luma-Kontur
- *  enger am Peak (Post-Kette komprimiert ohne Clip stärker): Kontur-Modell
- *  rho* = 0,73·alt (2,45·√(1−0,644) = 1,46 m vs. 2,01 m additiv). Der Radius
- *  wird deshalb auf 3,4 m RESKALIERT (2,45/0,727), damit der SICHTBARE Kreis
- *  (luma ≥ 40 %, Dom-Vorgabe 15–20 % Bildbreite, K2-Gate-Messung 15,1–15,6 %)
- *  erhalten bleibt — Farben/Peak/Falloff-Form unverändert, weicher Halo bis
- *  3,4 m. Verbindliche Messung: Probe --gate (Kontur-Ehalt before−1,0 pp). */
-export const LANTERN_GROUND_RADIUS_M = 3.4;
+ *  Lane m11-render3d-bodenlicht-pool (K2): Radius bleibt beim gate-kalibrierten
+ *  2,45 m. Mess-Kalibrierung (Probe, Basis m11-world-boden-detail): der
+ *  Versuch, den Radius für den multiplikativen Modulator auf 3,4 m zu
+ *  reskalieren (Kontur-Modell rho* 0,73×), MAß DIESE überschreit — gemessene
+ *  Kontur 22,3 % Bildbreite (Band 15–20 %). Kalibrierung aus derselben Messung:
+ *  die 40 %-Kontur skaliert näherungsweise linear mit R → 22,3 %·(2,45/3,4)
+ *  ≈ 16,1 % (Band-Mitte). Verbindliche Messung: Probe --gate
+ *  (Kontur-Ehalt before−1,0 pp). */
+export const LANTERN_GROUND_RADIUS_M = 2.45;
 
 /** Verstärkung des Laternen-Terms im Terrain-Licht — MULTIPLIKATIVER Modulator
  *  (Lane m11-render3d-bodenlicht-pool K2, Bedarf m11-world-boden-detail 19:35Z:
