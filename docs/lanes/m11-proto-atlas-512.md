@@ -82,8 +82,17 @@ Crops), im Placeholder-Inhalt (32² ×4) aber begrenzt sichtbar.
 „lineares Verkleinern erlaubt“ gedeckt) — 1-Zeilen-Hebel außerhalb meines
 Claims, für `m11-render3d-res-query` bzw. Folgelane.
 
-art-director-Vergleich beider Shots: Urteil siehe Board-Notiz zu #15834 /
-Abschnitt unten.
+art-director-Vergleich beider Shots (Abnahme 2026-11-29, Maßstab „kommerziell
+auslieferbar“): **PASS** — Vorher **Note 3** → Nachher **Note 4** (Schwelle ≥ 4
+erreicht). Belege: Treppenstufen an rotierten Kanten deutlich reduziert,
+trilineares Minification ohne Zerbröseln/Mip-Popping, `magFilter Nearest` hält
+den Pixel-Look beim Vergrößern, kein Atlas-Zell-Bleeding; Draw-Calls/Tris
+identisch (HUD: `calls 18 tris 17448`, `sim 500 enemies` in BEIDEN Shots —
+sauber vergleichbar). Nachbesser-Hinweis (eigene Karte, nicht diese Lane): beim
+ersten echten 128²-Asset-Lieferstopp (`m11-assets-*`) verifizieren, dass
+Trilinear 1-px-Outlines bei Spielzoom-Distanz nicht zu weich zeichnet (ggf.
+mipBias/LOD-Clamp). Out-of-Scope bestätigt: Terrain-Rauschen in beiden Shots
+identisch.
 
 ## K4 — Absicherungs-Remessung Stufe A am Gerät (#15835) — **BLOCKED**
 

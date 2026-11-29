@@ -23414,34 +23414,50 @@
           "at": "2026-11-29T00:04:18Z",
           "by": "build",
           "text": "doing → review: sprites.ts: Atlas 512² (4×4 Zellen à 128², 128 Texel/m), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter=Nearest; 32²-Zeichnung nearest ×4 geblittet; kein anderer Render-Teil angefasst. tsc rc=0. Commit 1047cd37."
+        },
+        {
+          "at": "2026-11-29T00:09:17Z",
+          "by": "build",
+          "text": "review → review: sprites.ts: Atlas 512² (4×4 Zellen à 128², 128 Texel/m), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter=Nearest; 32²-Zeichnung nearest ×4 geblittet (Fix 2300c01a: x*UPSCALE); kein anderer Render-Teil angefasst; tsc rc=0. Commits 1047cd37 + 2300c01a."
         }
       ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-29T00:04:18Z"
+      "updated": "2026-11-29T00:09:17Z"
     },
     {
       "id": 15833,
       "title": "m11-proto-atlas-512 K2: Build + dist-Smoke (3 Stufen, 0 JS-Fehler)",
       "description": "npm run build rc=0, dist/render3d entsteht; dist-Smoke (Probe aus ~/tmp, kein scripts/**-Edit) schaltet alle 3 Stufen (A native/B 0.75/C 0.5) via __lf3d.setResolution ohne JS-Fehler; WebGL-Renderer-String mitgeschrieben. AK: JSON-Beleg in ~/games/.evidence/m11-proto-atlas-512/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T00:04:18Z",
           "by": "build",
           "text": "todo → doing: Build + dist-Smoke starten (Nachher-Build)."
+        },
+        {
+          "at": "2026-11-29T00:09:17Z",
+          "by": "build",
+          "text": "doing → review: Build rc=0, dist/render3d entsteht; dist-Smoke: Stufen A/B/C, 0 JS-Fehler, 60,7 FPS Host, iGPU-Renderer-String (Mesa Intel RPL-S). Beleg ~/games/.evidence/m11-proto-atlas-512/after-512-mipmaps.json. Commit 4d4670fb."
         }
       ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-29T00:04:18Z"
+      "updated": "2026-11-29T00:09:17Z"
     },
     {
       "id": 15834,
       "title": "m11-proto-atlas-512 K3: Vorher/Nachher-Belege Host (iGPU) + art-director",
       "description": "Vorher (128²/Nearest) und Nachher (512²/Mipmaps) je Host-Shot + Pixel-Rausch-Metrik + WebGL-Renderer-String; Belege nach ~/games/.evidence/m11-proto-atlas-512/. art-director vergleicht beide Shots (Ziel Note ≥ 4, Maßstab kommerziell auslieferbar). Hinweis: echte 512-px-Sprite-Inhalte kommen später aus m11-assets-*; diese Lane liefert Atlas-/Sampler-Infrastruktur.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T00:09:33Z",
+          "by": "build",
+          "text": "todo → doing: Vorher/Nachher-Belege stehen (~/games/.evidence/m11-proto-atlas-512/); art-director + reviewer laufen. Terrain-Rauschen unverändert (fremder Sampler) — Bedarf in requests.md gemeldet."
+        }
+      ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-28T23:59:59Z"
+      "updated": "2026-11-29T00:09:33Z"
     },
     {
       "id": 15835,
