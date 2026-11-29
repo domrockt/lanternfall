@@ -33,3 +33,38 @@ Konzeptbild-Belege (K1-Pflicht, gesichtet):
 
 Vorder+Rück-Modus: automatisch (kein Rezept-Feld, Claude 11:20Z). pin_colors: nur zusätzlich
 (ghoul, voidcaller), nie statt der Rezeptfarbe.
+
+## K2 Re-Forge (Karte #20756)
+
+Erst-Submits 13:59:59Z (Job-IDs `20261129-135959-<t>-…`), Vorder+Rück-Modus automatisch an.
+qa-Messwerte aus `done/<id>/result.json → qa` (Belege: `~/games/.evidence/m11-enemies-humanoid16-nachlauf/result-*.json`,
+Sammlung `k2-qa.json`):
+
+| Typ | Job (Runde 1) | profile_eye_ok (dir2/dir6 median) | pin_share_pct | Gate | Aktion |
+|---|---|---|---|---|---|
+| cultist | 20261129-135959-cultist-5eb9 | false (3 / 35) | — | FAIL | Runde 2: 141609-cultist-36a3 |
+| ghoul | 20261129-135959-ghoul-a96c | false (0 / 0) | **83.8** | FAIL (Auge) | Runde 2: 143945-ghoul-b130 |
+| wraith | 20261129-135959-wraith-b7ab | false (0 / 0) | — | FAIL | Runde 2: 143945-wraith-b06f |
+| banshee | 20261129-135959-banshee-a243 | false (0 / 0) | — | FAIL | Runde 2: 141609-banshee-cc5d |
+| witchling | 20261129-135959-witchling-6c53 | false (3 / 0) | — | FAIL | Runde 2: 144003-witchling-034c |
+| lich | 20261129-135959-lich-5aaf | false (65 / 3) | — | FAIL | Runde 2: 144003-lich-341a |
+| voidcaller | 20261129-135959-voidcaller-9e55 | **true** (146 / 1217) | 0.26 | FAIL (Pin) | Runde 2: 144003-voidcaller-4e14 |
+
+Befunde Runde 1 (Kontaktbögen gesichtet):
+
+- **ghoul: Färbung greift vollständig** — Sumpfgrün-Rampe mit Schattierungen, pin_share 83,8 %
+  (vorher 0,0 %). Einziges Restproblem: tiefgesetzte Augen im Profil nicht dark genug → Runde 2
+  „very large round bulging near-black eyes … both side profiles show a big pitch-black eye circle".
+- **voidcaller: Profil-Auge gelöst** (146/1217 dunkle Pixel — bester Wert aller 7) — der
+  Vorder+Rück-Modus wirkt. Sigil-Orange trotzdem wieder weg (0,26 % trotz Rezeptfarbe) → Runde 2:
+  „LARGE sigil covering a quarter of the chest, stays pure orange after palette snapping".
+- **cultist/lich/witchling: einseitige Kapuze** — ein Profil (dir6 bzw. dir2) zeigt das Auge
+  (35/65/3 median), das andere ist zu → Runde 2: „cowl opening wraps fully around BOTH sides,
+  cowl edge never crosses in front of the cheek on either side".
+- **wraith/banshee: beide Profile zu** (0/0) → Runde 2: wraith Auge an der Vorderkante der
+  Gesichtsöffnung; banshee Kapuze zurück wie offene Haube, Haar nur hintere Kopfhälfte.
+
+Studios-Limit bemerkt: Beschreibung max 1700 Zeichen — witchling/lich/voidcaller gekürzt
+(redundante Auge-Klauseln entfernt, Fixes unangetastet), Re-Submit ok. K2-Regel „GENAU EINE
+zweite Einreichung je Typ" eingehalten; nach Runde 2 wird ehrlich dokumentiert, kein dritter Versuch.
+
