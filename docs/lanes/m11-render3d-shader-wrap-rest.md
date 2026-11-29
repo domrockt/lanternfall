@@ -70,3 +70,15 @@ console.error-Dump):
    weiter vWorldW-Präfix" trifft auf dem aktuellen Stand NICHT zu (Probe:
    wrapGuard pass:true, 0 Kompilierfehler, 0 jsErrors in beiden Harnessen).
 
+## K3 — Guard-Fix / Nebenfund (#22795)
+
+Guard/Regex: bereits auf main (Merge 4c0856e4, Fix 384b84f5), durch K1/K2 belegt —
+kein Codeeingriff in die Wrap-Logik nötig; Verhalten der funktionierenden Wraps
+bleibt bytegleich (kein Tuning an Lichtfarben/Intensitäten, nur Kommentar geändert).
+Nebenfund lt. Briefing erledigt: Kommentar `src/render3d/lights.ts:370`
+`PROP_PILZ_EMISSIVE (0x3fd0c9)` → `(0x59ffe6, props.ts)` — SSOT ist
+`props.ts:254` (`export const PROP_PILZ_EMISSIVE = 0x59ffe6;`). Reiner
+Kommentar-Fix, kein Verhaltensunterschied (`isPilzMesh` vergleicht gegen
+`PILZ_LIGHT_COLOR`, nicht gegen den Kommentar).
+
+
