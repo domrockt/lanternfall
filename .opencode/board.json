@@ -25699,7 +25699,7 @@
       "id": 16889,
       "title": "m11-render3d-hud-bind K1: src/render3d/hud.ts — ViewModel->2D-Overlay-Adapter",
       "description": "Adapter hudViewModel (src/ui/hud.ts, nur lesen) -> 2D-Canvas-Overlay über dem WebGL-Canvas. HP, XP-Leiste, Timer, Kills, Level, Icons-Slot. Layout-Konstanten aus hud-core.ts konsumieren (nicht kopieren). Glyphen-Cache (kein Re-Render pro Frame, Muster m10-ui-text-cost). Abnahme: npx tsc --noEmit grün, pure Ops deterministisch.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:00:37Z",
@@ -25710,31 +25710,41 @@
           "at": "2026-11-29T03:07:55Z",
           "by": "build",
           "text": "doing → review: K1 fertig: src/render3d/hud.ts (planHudOverlay rein/deterministisch, createHudTextCache, applyHudOps, createHudOverlay). Commit d9f59fe3, tsc+build grün."
+        },
+        {
+          "at": "2026-11-29T03:38:01Z",
+          "by": "build",
+          "text": "review → done: done: K1 Adapter src/render3d/hud.ts (planHudOverlay rein, Glyph-Cache m10-ui-text-cost, HudStateSource-Seam). Commit d9f59fe3. Reviewer: PASS nach Lane-Fix (HUD_ICON_PITCH-Konsum)."
         }
       ],
       "created": "2026-11-29T03:00:35Z",
-      "updated": "2026-11-29T03:07:55Z"
+      "updated": "2026-11-29T03:38:01Z"
     },
     {
       "id": 16890,
       "title": "m11-render3d-hud-bind K2: main.ts — Overlay-Layer + SimView-Zustand",
       "description": "Overlay hinter dem lf3d-Status anbinden (Container div, ganzzahlige Skalierung wie WebGL-Canvas); Zustands-Updates pro Frame aus der SimView (mock; Seam HudStateSource für sim-bind-Injection); kein Glyph-Rebuild bei stehendem HUD. Abnahme: tsc + build grün, HUD im Entry sichtbar.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:07:55Z",
           "by": "build",
           "text": "todo → review: K2 fertig: main.ts stage-Wrapper + HUD-Frame-Update über HudStateSource-Seam (sim-bind ersetzt 1 Zeile), __lf3d.hud-Hook. Commit 2057aa97, tsc+build grün."
+        },
+        {
+          "at": "2026-11-29T03:38:01Z",
+          "by": "build",
+          "text": "review → done: done: K2 main.ts-Bindung (stage-Wrapper, Frame-Update, __lf3d.hud-Hooks). Commit 2057aa97; Desync-Fix mit a3c262dd."
         }
       ],
       "created": "2026-11-29T03:00:35Z",
-      "updated": "2026-11-29T03:07:55Z"
+      "updated": "2026-11-29T03:38:01Z"
     },
     {
       "id": 16891,
       "title": "m11-render3d-hud-bind K3: Pixel-Genauigkeit (crisp)",
       "description": "Overlay skaliert ganzzahlig zur Render-Auflösung, 0 fraktionale Kanten (crisp-Regel), Anker identisch zur v1-HUD-Geometrie (hudAnchorBoxes). Abnahme: Test/Probe-Beleg — alle Anker-Rechtecke ganzzahlig, Overlay-CSS-Skala ganzzahlig.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:07:55Z",
@@ -25745,16 +25755,21 @@
           "at": "2026-11-29T03:10:08Z",
           "by": "build",
           "text": "Supervisor-Stopp bestätigt: K1/K2-Commits sind sauber getrennt (d9f59fe3 = nur hud.ts, 2057aa97 = nur main.ts, git show --stat belegt). K3 umgestellt: Skalierungsformel als reine Funktion hudDisplayScale(vw,vh,w,h) in hud.ts, deterministische Assertion im Test (Overlay-Größe = ganzzahliges Vielfaches der Render-Auflösung, Anker == hud-core), main.ts konsumiert sie — kein iteratives main.ts-Editing."
+        },
+        {
+          "at": "2026-11-29T03:38:01Z",
+          "by": "build",
+          "text": "doing → done: done: K3 crisp (hudDisplayScale/hudDisplaySize getestet, auditHudOps leer, Overlay = ganzzahliges Vielfaches der Render-Auflösung). Commit d4c50966."
         }
       ],
       "created": "2026-11-29T03:00:35Z",
-      "updated": "2026-11-29T03:10:08Z"
+      "updated": "2026-11-29T03:38:01Z"
     },
     {
       "id": 16892,
       "title": "m11-render3d-hud-bind K4: tests/render3d-hud-bind.test.ts",
       "description": "ViewModel -> Overlay-Zustand deterministisch; Anker-Rechtecke identisch mit hud-core-Konstanten; kein Glyph-Rebuild bei stehendem HUD (Raster-Zähler konstant), Re-Render nur bei Textänderung. Abnahme: npx vitest run tests/render3d-hud-bind.test.ts grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:11:30Z",
@@ -25765,25 +25780,35 @@
           "at": "2026-11-29T03:12:03Z",
           "by": "build",
           "text": "doing → review: K4 fertig: 13/13 grün, volle Suite 285 Files / 3089 Tests grün. Commit dc29fcd4."
+        },
+        {
+          "at": "2026-11-29T03:38:01Z",
+          "by": "build",
+          "text": "review → done: done: K4 tests/render3d-hud-bind.test.ts — 13 Tests grün, Vollauf 285/3089 grün. Commit dc29fcd4."
         }
       ],
       "created": "2026-11-29T03:00:35Z",
-      "updated": "2026-11-29T03:12:03Z"
+      "updated": "2026-11-29T03:38:01Z"
     },
     {
       "id": 16893,
       "title": "m11-render3d-hud-bind K5: Probe + Screenshots 3 Formate + art-director + Lane-Doku",
       "description": "scripts/m11-render3d-hud-probe.mjs: Headless-iGPU-Render mit HUD (Sim läuft), Screenshots 640×360 / 780×360@3 / 960×540, Renderer-String-Beleg (kein SwiftShader), Belege nach ~/games/.evidence/m11-render3d-hud-bind/, Abnahme-Shots nach shots/abnahme/. art-director-Urteil >= 4/5. docs/lanes/m11-render3d-hud-bind.md + .lane-done.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:12:03Z",
           "by": "build",
           "text": "todo → doing: K5 angenommen: scripts/m11-render3d-hud-probe.mjs (Headless-iGPU, HUD an, Sim läuft), Screenshots 640×360 / 780×360@3 / 960×540, Belege nach ~/games/.evidence/m11-render3d-hud-bind/, Abnahme nach shots/abnahme/, art-director >= 4/5, Lane-Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-29T03:38:01Z",
+          "by": "build",
+          "text": "doing → done: done: K5 Probe PASS (RPL-S iGPU, 3 Formate, 20 Ops, 0 fraktional, 0 Überlappungen, live Updates; JSON ~/games/.evidence/m11-render3d-hud-bind/) + art-director PASS Note 4,5 + reviewer-FAIL behoben (a3c262dd) + Lane-Doku + .lane-done. Abschluss-Commit c075cd55 (Shots = finaler Zustand nach Fix). Lane abgeschlossen."
         }
       ],
       "created": "2026-11-29T03:00:35Z",
-      "updated": "2026-11-29T03:12:03Z"
+      "updated": "2026-11-29T03:38:01Z"
     }
   ]
 }
