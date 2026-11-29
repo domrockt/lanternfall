@@ -27906,19 +27906,21 @@
    "id": 18254,
    "title": "m11-render3d-boss-stage K3: Intro-Moment 0,8-1,2 s (Ankommen/Aufstehen)",
    "description": "[lane] Abnahmekriterium: deterministische Rise-Kurve ueber ~60 Ticks (1,0 s), Boss voll im Bild waehrend Intro, Uebergang (Glide) zur Mirror-Position ohne Harte Pop, Tests in tests/render3d-boss-stage.test.ts.",
-   "column": "doing",
-   "notes": [],
+   "column": "done",
+   "notes": [
+    "K3 PASS: bossSpawnRise (0,35 -> Overshoot ~1,057 -> exakt 1, 60 Ticks = 1,0 s) + Intro/Glide opt-in in syncMirror (spawnIntro, Default aus = Bestandsvertrag); Glide auf Mirror-Position ab 2 m Spieler-Distanz; 6/6 Tests + sim-boss-Bindung gruen."
+   ],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:10:30Z"
+   "updated": "2026-11-29T07:11:03Z"
   },
   {
    "id": 18255,
    "title": "m11-render3d-boss-stage K4: Groesse/Bodenkontakt/Schatten am game-Viewport",
    "description": "[lane] Abnahmekriterium: Probe misst Boss-Screen-Rect vs. Banner-Rect (hud.ts plan-Pfad) und Bodenkontakt (Fuss = heightNearest), Schatten folgt Rise; 0 Banner-Ueberlappung im game-Viewport, Beleg-JSON in ~/games/.evidence/.",
-   "column": "backlog",
+   "column": "doing",
    "notes": [],
    "created": "2026-11-29T07:01:14Z",
-   "updated": "2026-11-29T07:01:14Z"
+   "updated": "2026-11-29T07:11:03Z"
   },
   {
    "id": 18256,
