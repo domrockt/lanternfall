@@ -27214,10 +27214,16 @@
       "id": 17807,
       "title": "m11-render3d-ground-detail K1: Probe-Skript + Vorher-Belege",
       "description": "scripts/m11-render3d-detail-probe.mjs (NEU, Muster terrain-probe): Nah-Shot game-Kamera + closeup rendern, Instanzzahl je Detail-Typ als JSON. Abnahme: before-JSON + before-Shots in ~/games/.evidence/m11-render3d-ground-detail/ committet (JSON als Beleg referenziert, Script in git).",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:37:14Z",
+          "by": "build",
+          "text": "todo → done: lane #17180, Merge c6b215c8 — Probe-Skript + before-Belege gemergt"
+        }
+      ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:02Z"
+      "updated": "2026-11-29T05:37:14Z"
     },
     {
       "id": 17808,
@@ -27250,10 +27256,16 @@
       "id": 17811,
       "title": "m11-render3d-ground-detail K5: art-director-Abnahme + Lane-Doku",
       "description": "after-Shots (game-Kamera nah, 2x nearest vergrößert) → art-director Note >= 4/5 (Boden strukturiert, neue Typen lesbar, keine Scheren-Optik). Lane-Doku docs/lanes/m11-render3d-ground-detail.md, Belege in ~/games/.evidence/m11-render3d-ground-detail/, .lane-done am Ende.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T05:37:14Z",
+          "by": "build",
+          "text": "todo → done: lane #17184, Merge c6b215c8 — art-director R3 PASS 4/5, Lane-Doku, Merge-Kontrolle folgt"
+        }
+      ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:02Z"
+      "updated": "2026-11-29T05:37:14Z"
     }
   ]
 }
