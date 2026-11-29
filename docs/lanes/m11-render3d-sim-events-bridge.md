@@ -80,6 +80,16 @@ gehört in den Claim der fx-layer-/HUD-bind-Lane.
 - `mockSim.ts`, `simSource.ts`, `main.ts` unangetastet (git diff gegen Merge-Basis: nur
   die 4 Lane-Dateien + board.json).
 
+## Review (Kontrolleur)
+
+- reviewer: **PASS** (2026-11-29, Diff 04a3ce87..HEAD). Nit 1 (dokumentierte Grenze):
+  der Probe-Ground-Truth über aliveCount-Deltas kann Spawn+Tod im selben Tick
+  (Netto-Delta 0) nicht auflösen — würde dort false FAIL (nie false PASS)
+  produzieren; aktuell irrelevant (Quelle stirbt nicht). Nit 2 (Debt): `observeTick`
+  iteriert die volle Kapazität statt eines High-Water-Marks über `count` — korrekt,
+  auf Android Potenzial für eine spätere Karte (fx-layer-Claim berührt dieselbe
+  Datei nicht; Debt hier notiert).
+
 ## Vorkommnis (Disponent informieren)
 
 Ein `git reset --hard` während der K1-Recovery (Amend auf falschen Commit) hat den

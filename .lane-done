@@ -1,0 +1,26 @@
+Lane m11-render3d-sim-events-bridge (M11-S2, Paar-Job zu m11-render3d-fx-layer) — 2026-11-29
+
+Ergebnis: Produzenten-Seite des S2-Ereignisvertrags für den 3D-Entry fertig.
+- src/render3d/simEventsBridge.ts (neu): Delta-Detektor über EnemyCoreArrays —
+  SPAWN (neuer aktiver Slot, aux=Elite-Flag) + DEATH (aktiv→inaktiv, Position =
+  letzter aktiver Snapshot), tick-genau in einen SimEventRing (SIM_EVENTS_TICK_HZ),
+  allokationsfrei im Hot Path, Push nie während drain, Überlauf zählt dropped,
+  Tick-Stempel = SIM-Tick. Anschluss an main.ts ist in docs/lanes/… beschrieben
+  (main.ts bewusst NICHT angefasst — Claim merge-m11-render3d-hud-bind läuft).
+- scripts/m11-render3d-bridge-probe.mjs (neu): Vite-SSR-Probe (kein flock) über
+  SimBindSource, 3600 Ticks: 22 SPAWN tick-genau vs. aliveCount-Deltas (0
+  Mismatches), dropped=0, deterministisch, 0.022 ms/Tick JS (Brücke 0.0025 ms).
+  Evidenz: ~/games/.evidence/m11-render3d-sim-events-bridge/bridge-probe.json.
+  DEATH ist in der Live-Quelle nicht erzeugbar (kein Damage-System) — Nachweis
+  synthetisch über Tests (D3/D4/D6), dokumentiert.
+- tests/render3d-sim-events-bridge.test.ts (neu): 9 Tests (Baseline, Elite-aux,
+  Spawn+Tod im selben Tick, SIM-Tick-Stempel, Determinismus, Überlauf→dropped++,
+  Drain-Vertrag, phaser/three-Import-Guard).
+Verifikation: tsc grün, npm run build grün, vitest 3150/3150 (1 flaky browser-
+Timeout in sim-parity-guard, isoliert grün — nicht lane-verursacht); mockSim.ts/
+simSource.ts/main.ts unangetastet (git diff leer).
+Karten: #17140 K1, #17141 K2, #17142 K3, #17143 K4, #17144 K5 (Reservierungsblock
+#17240–#17259 ging durch einen git-reset-Board-Warp verloren, neu angelegt als
+#17140ff — Zeile in ~/.dispatch/requests.md, siehe Lane-Doku).
+Review: reviewer PASS (2 Nits dokumentiert: Probe-Ground-Truth-Grenze, Kapazitäts-
+Loop als Debt).
