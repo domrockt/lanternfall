@@ -49,7 +49,25 @@ zugedeckt hat. Unit-Stand vor dem Fix: `npx vitest run tests/render3d-hud*.test.
 (28/28, Stand b90b85ba..321ae34e unverändert).
 
 ## K2 — Fix: `bossBannerViewModel` safe-aware (#17912)
-(folgt)
+Umsetzung in `src/render3d/hud.ts`:
+- Neu `bossBannerTopOffset(safe)` = `hudTopMargin(HUD_TOP_Y, safe?.top ?? 0) - HUD_TOP_Y`
+  (derselbe topOff, um den hud-core ALLE oberen Zonen verschiebt).
+- `bossBannerViewModel(width, boss, safe?)`: Platte/Bar/Countdown/Block-Glyphen wandern um
+  diesen topOff — die Relativgeometrie zur Evo-Hint-Zone bleibt exakt wie bei top=0, damit
+  ist der 0-Überlappungs-AC je Inset-Kombination strukturell erhalten (Guard-Test K4).
+  Seiten-/Boden-Insets ändern die Y-Trennung nicht (x-Überlappung Platte/Evo-Hint existiert
+  schon bei top=0 bündellos und ist harmlos — der AC trennt über y; belegt in K1 top=0-Zeile).
+- **Vertraglicher Fallback:** `safe = undefined` (oder top=0) → topOff 0 → BITGLEICH.
+  Beleg byte-genau: Legacy-VM + Ops (3 Phasen + Legacy-Demo) vor/nach dem Fix via
+  `git stash`-Lauf verglichen — `diff` leer
+  (`~/games/.evidence/m11-render3d-hud-safe-banner/k2-legacy-before.json` ==
+  `k2-legacy-after.json`).
+- **`hudViewModelWithBoss` leitet `safe` bewusst NICHT an den Banner weiter:** der
+  bestehende Vertrag „3D-HUD rendert `safe=undefined`" bleibt gepinnt
+  (tests/render3d-hud-boss-banner.test.ts, unverändert grün — 27/27 mit hud-bind).
+  Safe-aware Pfad für die Verkabelungs-Lane: `bossBannerViewModel(w, state, safe)` direkt
+  rufen und als 3. Arg an `planHudOverlay` geben (K4 testet genau diesen Pfad).
+- `npx tsc --noEmit` rc=0.
 
 ## K3 — Optik: „KAEL"-Zentrierung + Kerning (#17913)
 (folgt)
