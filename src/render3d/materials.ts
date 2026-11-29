@@ -10,10 +10,13 @@ import * as THREE from "three";
 let gradient: THREE.DataTexture | null = null;
 
 /** 3-stufige Toon-Rampe (Schatten / Basis / Licht), NearestFilter.
- *  RGBA mit replizierten Kanälen — RedFormat würde .gb=0 liefern (rot-only Licht). */
+ *  RGBA mit replizierten Kanälen — RedFormat würde .gb=0 liefern (rot-only Licht).
+ *  Lane m11-render3d-lighting-mood K3: an das dunklere Moor-Licht-Rig angeglichen —
+ *  Schatten-Stufe 90→70, Basis 160→145 (Requisiten sinken in die Nacht-Stimmung),
+ *  Licht-Stufe bleibt 255 (Near-White-Tor, art-director-Kriterium §6.4). */
 export function toonGradientMap(): THREE.DataTexture {
   if (gradient) return gradient;
-  const steps = [90, 160, 255];
+  const steps = [70, 145, 255];
   const data = new Uint8Array(steps.length * 4);
   steps.forEach((v, i) => {
     data[i * 4] = v;

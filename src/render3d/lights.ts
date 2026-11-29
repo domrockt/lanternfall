@@ -1,29 +1,93 @@
 /**
- * Lichter + Nebel für den HD-2D-Spike (Leitfaden §6.2).
+ * Lichter + Nebel für den HD-2D-Port (Leitfaden §6.2) — Lane m11-render3d-lighting-mood.
  *
- * - Mond: gerichtet, kühl, wirft Schatten (nur Requisiten/Gelände, 1024²-Map, §10)
- * - Laterne am Spieler: Punktlicht, warm, Radius = Gameplay-Lesbarkeit
- * - Nebel: Distanznebel im Material (billig), Farbe aus der Palette
- * Alle Farben aus src/palette.ts.
+ * K2: Stimmung an die echte Terrain-/Worldgen-Welt koppeln (vorher: Mock-Zeitalter):
+ * - Mond: Lichtrichtung = flacher NW-Mond (dieselbe Richtung wird zur Laufzeit in
+ *   mood.uLightDir der Welt-Shader geschrieben — Terrain/Billboards/Requisiten
+ *   werden also VON DEMSELBEN MOND beleuchtet, §6.4 Nr. 2). Flaches Moor liegt
+ *   dadurch in der MITTLEREN Toon-Stufe, Hänge kippen auf hell/low → Kontrast.
+ * - Nebel: dunkles Moor — kühle Basisfarben aus der Palette (nightSlate/Nacht),
+ *   dichter gezogen; geschrieben in scene.fog UND in die geteilten
+ *   mood.uFog/uMist-Uniforms (Terrain/Wasser/Details, Referenz-geteilt).
+ * - Warme Akzent-Lichter an den Laternenpfahl-Positionen aus dem Prop-Feld
+ *   (propsGltf, InstancedMesh "moor-laternenpfahl", 10×, h≈2.8 m): bis 6
+ *   flackernde Punktlichter (Leitfaden: ≤ 8 Effekt-Lichter, Laterne nie gestrichen).
+ *   (Leuchtpilz existiert im aktuellen Prop-Set noch nicht — documented gap,
+ *   siehe docs/lanes/m11-render3d-lighting-mood.md.)
+ * - Laterne am Spieler: warm, Radius = Gameplay-Lesbarkeit.
+ * Alle Farben aus src/palette.ts. API stabil: constructor(scene), update(px,pz,t).
  */
 import * as THREE from "three";
 import { PAL } from "../palette";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
+const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
+
+/** Flacher NW-Mond: flaches Moor (Normal ≈ up) → dot ≈ 0.30 → mittlere Toon-Stufe.
+ *  Ersetzt die steile Mock-Richtung (-14,34,-10), die alles voll beleuchtete. */
+const MOON_DIR = new THREE.Vector3(-0.8, 0.3, -0.52).normalize();
+
+/** Fog/Mist-Farben des dunklen Moors (kühle Palette-Basis, §6.2 "Farbe pro Biom").
+ *  K5-Abstimmung (1 Iteration, Lesbarkeit): uFog blueGrey statt nightSlate —
+ *  Ferne bleibt lesbar; uMist fog (hell) statt dunkel — Nebelschwaden sind
+ *  blasse Wisps, keine dunklen Flecken. */
+const MOOR_FOG = PAL[5]; // blueGrey — kühle Grundfarbe
+const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
+
+/** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
+const MAX_ACCENTS = 6;
+/** K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/Radius
+ *  angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist. */
+const ACCENT_INTENSITY = 3.4;
+const ACCENT_DIST = 11;
+/** Lazy-Bind: Retry alle 30 Frames, max. 40 Versuche (~20 s @ 60 FPS, bei
+ *  niedrigerer FPS proportional länger — akzeptiert, Props laden sonst nie). */
+const RETRY_INTERVAL_FRAMES = 30;
+const RETRY_MAX_ATTEMPTS = 40;
+
+/** Identifikation des Laternenpfahl-InstancedMesh ohne propsGltf-Import:
+ *  Geometrie ist auf targetHeight normiert (2.8 m) → BBox-Höhe 2.4–3.2 m,
+ *  Instanzanzahl 10 (Rezept) → 8–12. Baum 5 m/14×, Grab 1.3 m/12×,
+ *  Torbogen 3.6 m/3× fallen raus. */
+function isLanternPostMesh(o: THREE.Object3D): o is THREE.InstancedMesh {
+  if (!(o as THREE.InstancedMesh).isInstancedMesh) return false;
+  const mesh = o as THREE.InstancedMesh;
+  const bb = mesh.geometry.boundingBox;
+  if (!bb) return false;
+  const size = IS_LANTERN_TMP;
+  bb.getSize(size);
+  return size.y >= 2.4 && size.y <= 3.2 && mesh.count >= 8 && mesh.count <= 12;
+}
+const IS_LANTERN_TMP = new THREE.Vector3();
+
+/** Palette-Hex-Wert → Float-Triple (Welt-Shader arbeiten mit Hex, nicht Index —
+ *  Achtung: worldfield.palF nimmt einen Index, hier kommt der Hex-Wert an). */
+function palFHex(hex: number): [number, number, number] {
+  return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+}
 
 export class LightsRig {
   readonly moon: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
   readonly lantern: THREE.PointLight;
+  /** Warme Akzent-Lichter an Laternenpfählen (nach dem Lazy-Bind gefüllt). */
+  readonly accents: THREE.PointLight[] = [];
   private readonly moonTarget = new THREE.Object3D();
+  private readonly sceneRef: THREE.Scene;
+  private bindAttempts = 0;
+  private moodBound = false;
+  private readonly matrix = new THREE.Matrix4();
+  private readonly quat = new THREE.Quaternion();
+  private readonly scale = new THREE.Vector3();
 
   constructor(scene: THREE.Scene) {
-    // Umgebungslicht: kühle Nachthimmel-/Boden-Basis
-    this.hemi = new THREE.HemisphereLight(PAL[4], PAL[2], 0.8); // nightSlate / night
+    this.sceneRef = scene;
+    // Umgebungslicht: dunkle Nacht-Basis (vorher nightSlate/night @ 0.8 — zu hell)
+    this.hemi = new THREE.HemisphereLight(PAL[2], PAL[1], 0.55); // night / nightDeep
     scene.add(this.hemi);
 
-    // Mond: kühl (paleMist), Schatten 1024², nur Requisiten/Gelände casten
-    this.moon = new THREE.DirectionalLight(PAL[9], 1.2);
+    // Mond: kühl (paleMist), flacher Winkel, Schatten 1024², nur Requisiten/Gelände casten
+    this.moon = new THREE.DirectionalLight(PAL[9], 0.9);
     this.moon.castShadow = true;
     this.moon.shadow.mapSize.set(1024, 1024);
     this.moon.shadow.camera.left = -MOON_BOUNDS;
@@ -42,22 +106,89 @@ export class LightsRig {
     this.moon.target = this.moonTarget;
 
     // Laterne am Spieler: warm (lantern), kein Schatten (Budget §10)
-    this.lantern = new THREE.PointLight(PAL[21], 2.4, 14, 1.8);
+    this.lantern = new THREE.PointLight(PAL[21], 2.8, 14, 1.8);
     this.lantern.castShadow = false;
     scene.add(this.lantern);
 
-    // Distanznebel im Material + Hintergrund aus derselben Palettenfarbe
-    scene.fog = new THREE.Fog(PAL[3], 16, 52); // nightMid
+    // Distanznebel: dunkles Moor (dichter gezogen), Hintergrund bleibt Nacht
+    scene.fog = new THREE.Fog(MOOR_FOG, 12, 44);
     scene.background = new THREE.Color(PAL[1]); // nightDeep (über dem Nebel-Horizont)
   }
 
   /** Folgt dem Spieler (Laterne exakt, Mond-Frame mitverschieben gegen Shadow-Swimming). */
   update(px: number, pz: number, t: number): void {
     this.lantern.position.set(px, 1.7, pz);
-    this.lantern.intensity = 2.4 + Math.sin(t * 7) * 0.12; // Flacker-Frequency der Laterne
+    this.lantern.intensity = 2.8 + Math.sin(t * 7) * 0.14; // Flacker-Frequency der Laterne
 
     this.moonTarget.position.set(px, 0, pz);
-    // Mond steht fest nordwestlich hoch; Frame wandert mit (±28 m Umfeld)
-    this.moon.position.set(px - 14, 34, pz - 10);
+    // Mond entlang MOON_DIR (flacher NW-Mond); Frame wandert mit (±28 m Umfeld)
+    this.moon.position
+      .set(px, 0, pz)
+      .addScaledVector(MOON_DIR, MOON_DIST);
+
+    this.bindAccents();
+
+    // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
+    for (let i = 0; i < this.accents.length; i++) {
+      const a = this.accents[i];
+      a.intensity = ACCENT_INTENSITY + Math.sin(t * 6.3 + i * 2.1) * 0.5 + Math.sin(t * 11.7 + i) * 0.2;
+    }
+  }
+
+  /**
+   * Lazy-Bind: Welt-Uniforms (uLightDir/uFog/uMist, referenzgeteilt mit
+   * Terrain/Wasser/Details) einmalig auf die Moor-Stimmung setzen und die
+   * Laternenpfahl-Instanzen suchen. Props laden async (GLB-Fetch) → Retry
+   * alle 30 Frames, max. 40 Versuche (~20 s), danach akzeptierter Zustand.
+   */
+  private bindAccents(): void {
+    if (this.accents.length > 0) return; // gebunden
+    this.bindAttempts++;
+    if (this.bindAttempts > RETRY_MAX_ATTEMPTS * RETRY_INTERVAL_FRAMES) return;
+    if (this.bindAttempts % RETRY_INTERVAL_FRAMES !== 1) return; // sparsam traversieren
+
+    const postMeshes: THREE.InstancedMesh[] = [];
+    this.sceneRef.traverse((o) => {
+      if (isLanternPostMesh(o)) postMeshes.push(o as THREE.InstancedMesh);
+      // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
+      const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      if (mat && mat.uniforms) {
+        const set = (name: string, c: number) => {
+          const u = mat.uniforms[name]?.value as THREE.Vector3 | undefined;
+          if (u && (u as unknown as { isVector3?: boolean }).isVector3) {
+            const f = palFHex(c);
+            u.set(f[0], f[1], f[2]);
+          }
+        };
+        if (mat.uniforms.uLightDir) {
+          (mat.uniforms.uLightDir.value as THREE.Vector3).copy(MOON_DIR);
+          this.moodBound = true;
+        }
+        if (mat.uniforms.uFog) set("uFog", MOOR_FOG);
+        if (mat.uniforms.uMist) set("uMist", MOOR_MIST);
+      }
+    });
+
+    // Laternenpfahl-Positionen → warme Akzent-Lichter (Kopf ≈ 2.3 m).
+    // K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/
+    // Radius angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist.
+    for (const mesh of postMeshes) {
+      for (let i = 0; i < mesh.count && this.accents.length < MAX_ACCENTS; i++) {
+        mesh.getMatrixAt(i, this.matrix);
+        this.matrix.decompose(this.pos, this.quat, this.scale);
+        const light = new THREE.PointLight(PAL[21], 3.4, 11, 2);
+        light.position.set(this.pos.x, this.pos.y + 2.3, this.pos.z);
+        light.castShadow = false;
+        this.sceneRef.add(light);
+        this.accents.push(light);
+      }
+    }
+  }
+
+  private readonly pos = new THREE.Vector3();
+
+  /** Für den Test-Pin: wurde die Welt-Stimmung gebunden? */
+  get moodBoundToTerrain(): boolean {
+    return this.moodBound;
   }
 }
