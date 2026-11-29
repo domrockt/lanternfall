@@ -163,7 +163,18 @@ Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes ü
   Blickachse** (Kamera von Ziel wegschieben) — Stirn-Dach UND Schatten-Unterkante
   gemeinsam im Frame. Rezept-/Asset-Teile weiterhin unverändert seit Runde 2.
 - **art-director-Urteil (5. Runde / finale Framing-Prüfung horror + wisp-Sanity,
-  2026-11-29):** wird nach Eingang ergänzt.
+  2026-11-29): horror FAIL (ein Punkt) — wisp PASS 4,17 bestätigt (framing-stabil).**
+  - Schatten-Punkt (3 Runden Blocker) endgültig geschlossen: Ellipse y379–459,
+    letzte Zeilenbreite 6 px (Bogen schließt, 20 px Luft); Bob-Folge ✓ (10 258 >
+    9 513 px); 3-Stufen-Ring ✓. Stirn-Dachkante sichtbar (erster Körperpixel y ≈ 17,
+    Dach als Trapez) ✓. K3 damit 4,5/5 — rechnerisch 4,17.
+  - Neu: die steile Kamera (Runde 4/5) verdeckte die 4 Ranken (0 dunkle Pixel
+    zwischen Masse und Schatten) → Beleg zeigte die Kern-Silhouetten-Kennung nicht.
+- **Korrekturrunde 5 (Commit 3883f970 — AD-Vorschrift, nur Probe-Kamera): Pitch
+  Richtung Runde 3 reduziert** (target h·0.75, eye 0.75+h·0.35, ≈ 3,5°) bei Zoom-out
+  ×1,18 — Ranken unter der Masse sichtbar, Stirn + Schatten im Frame.
+- **art-director-Urteil (6. Runde / horror Framing+Ranken, 2026-11-29):**
+  wird nach Eingang ergänzt.
 
 ## Offene Punkte
 - Platzhalter-Primitive wie beim Pilot/Blobs: Texturierung/Detail (32 Texel/m) ist
