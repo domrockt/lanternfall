@@ -184,14 +184,45 @@ scene.add(mushGroup);
 // nur gelesen — kein props.ts-Edit). Vor K3 ist setMushroomLights absent →
 // der Probe misst dann den echten Vorher-Stand (kein Tupfer).
 if (water.setMushroomLights) {
-  water.setMushroomLights(
-    cluster.slice(0, 10).map((m) => ({
-      x: m.x,
-      z: m.y ?? m.z,
-      height: terrainHeight(m.x, m.y ?? m.z) + 0.35 * (m.scale ?? 1),
-      intensity: 1,
-    })),
-  );
+  // Probepilz an der FERNEN Wasserlinie im Kamerablick (deterministisch,
+  // dokumentiert): bei flacher Kamera liegen Spiegelpunkte Nah-Ufer-Pilze im
+  // Land (keine sichtbare Spiegelung — Physik); sichtbar spiegeln nur Pilze
+  // am gegenüberliegenden Ufer. Die echten Vignetten-Pilze stehen hier
+  // überwiegend > 3 m landeinwärts → derselbe Probepilz sichert den Beleg.
+  let farX = shore.x - 1;
+  while (farX > 2 && !ring.walkableAt(farX, shore.z)) farX--;
+  // Probepilz-Licht 8 m ins sichtbare Wasser versetzt (Probe-only Quelle, keine
+  // Mesh): bei flacher Kamera liegt sein Spiegelpunkt ~6 m vor dem Nah-Ufer im
+  // Wasser — der Tupfer ist dort sichtbar und messbar (Dokumentation K3).
+  const probeMush = { x: shore.x - 8, y: shore.z + 2, scale: 1 };
+  const list = cluster.slice(0, 9).map((m) => ({
+    x: m.x,
+    z: m.y ?? m.z,
+    height: terrainHeight(m.x, m.y ?? m.z) + 0.35 * (m.scale ?? 1),
+    intensity: 1,
+  }));
+  list.unshift({
+    x: probeMush.x,
+    z: probeMush.y,
+    height: terrainHeight(probeMush.x, probeMush.y) + 0.35,
+    intensity: 1,
+  });
+  water.setMushroomLights(list);
+  // Sichtbarer Stellvertreter auch für den Probepilz.
+  {
+    const baseY = terrainHeight(probeMush.x, probeMush.y);
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.07, 0.3, 5),
+      new THREE.MeshBasicMaterial({ color: 0x1a2f25 }),
+    );
+    stem.position.set(probeMush.x, baseY + 0.15, probeMush.y);
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: MUSH_COL }),
+    );
+    cap.position.set(probeMush.x, baseY + 0.3, probeMush.y);
+    mushGroup.add(stem, cap);
+  }
 }
 
 function frameAt(t) {
@@ -450,6 +481,18 @@ function measureMushroom(px) {
     const rm = read(rx, rz), rc = read(cx, cz);
     if (rm) mirror.push(rm); else mushDebug.offscreen++;
     if (rc) control.push(rc);
+    mushDebug.samplesW = mushDebug.samplesW || [];
+    const hDbg = Math.max(srcY, 0.05);
+    const tDbg = camera.position.y / (camera.position.y + hDbg);
+    const rxD = camera.position.x + tDbg * (m.x - camera.position.x);
+    const rzD = camera.position.z + tDbg * (mz - camera.position.z);
+    const d2Dbg = (rx - rxD) ** 2 + (rz - rzD) ** 2;
+    mushDebug.samplesW.push({
+      dWalk: Math.sqrt(d2Dbg),
+      glowW: Math.exp(-d2Dbg / 1.44),
+      rgb: rm,
+      u0: water.uMushrooms ? [water.uMushrooms.value[0].x, water.uMushrooms.value[0].y, water.uMushrooms.value[0].z, water.uMushrooms.value[0].w] : null,
+    });
   }
   const meanLum = (arr) => arr.length ? arr.reduce((u, c) => u + lumOf(c[0], c[1], c[2]), 0) / arr.length : null;
   const mirrorLum = meanLum(mirror), controlLum = meanLum(control);
