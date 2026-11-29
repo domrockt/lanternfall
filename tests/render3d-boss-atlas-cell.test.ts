@@ -179,6 +179,8 @@ describe("VRAM vorher/nachher (K3-Dokumentation, Budget 512 MB)", () => {
   });
 
   it("alle 6 Boss-Root-Manifeste bleiben valide (K1 der Vorher-Lane unverändert)", () => {
+    // Bekannt rot, solange pale_shepherd auf dem Fallback-Job 6711 steht (Retry 8e6a in der
+    // Forge-Queue, Lane-Doku K4 „Offen"): validateManifest verlangt FORGE_JOBS-Mitgliedschaft.
     for (const id of BOSS_IDS) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       expect(validateManifest(m), `${id}: ${validateManifest(m).join("; ")}`).toEqual([]);

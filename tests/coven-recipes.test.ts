@@ -209,7 +209,7 @@ describe("composition.json (K3, Schema der Integrate-Lane)", () => {
       const n = pngSize(new URL(`${id}/atlas_normal.png`, COVEN_DIR).pathname);
       bytes += a.w * a.h * 4 + n.w * n.h * 4;
     }
-    // 3 Subjekte à ~2,95 MB ≈ 8,85 MB — gegen das Geräte-Budget (192 MB) locker im Rahmen
+    // 3 Subjekte à ~5,0 MB (128 px, m11-render3d-boss-atlas-rerender) ≈ 8,85 MB — gegen das Geräte-Budget (192 MB) locker im Rahmen
     expect(bytes).toBeGreaterThan(6 * 1024 * 1024);
     expect(bytes).toBeLessThan(192 * 1024 * 1024);
   });

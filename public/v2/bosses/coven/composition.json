@@ -1,7 +1,7 @@
 {
   "id": "coven",
   "lane": "m11-render3d-boss-atlas-rerender",
-  "semantics": "parts = Übergang für den AKTUELLEN Renderer: 1 Part = volles v1-Frame (identisch zum Brücken-Pfad, rect [x,y,w,h] in Atlas-Pixeln des Root-Atlas, dir0/frame0). forgeParts = ZIEL (B2 = a): 3 Subjekt-Billboards, rect = volles 8x8-Sheet des Subjekts in seinem EIGENEN Atlas (<id>/atlas.png, cellPx 96, dir-major: Zeile = Richtung, Spalte = Frame); uv(frame,dir) = rect.xy + (frame*cellPx, dir*cellPx); offset = [x,z] in Metern relativ zum Boss-Fußpunkt; heightM = Billboard-Höhe (Priesterin dominant). orbs = gebackene Emissive-Orb-Felder (Glut-Palette PAL 16/17/18, Glow über die farbbasierte Maske des Boss-Shaders): u/v = Zell-Fraktion (x von links, y von oben), rM = Radius in Metern. Der Root-Atlas/Manifest wird erst beim Aktivieren von forgeParts getauscht (m11-bosses-v2-integrate, Befund B-C1).",
+  "semantics": "parts = Übergang für den AKTUELLEN Renderer: 1 Part = volles v1-Frame (identisch zum Brücken-Pfad, rect [x,y,w,h] in Atlas-Pixeln des Root-Atlas, dir0/frame0). forgeParts = ZIEL (B2 = a): 3 Subjekt-Billboards, rect = volles 8x8-Sheet des Subjekts in seinem EIGENEN Atlas (<id>/atlas.png, cellPx 128, dir-major: Zeile = Richtung, Spalte = Frame); uv(frame,dir) = rect.xy + (frame*cellPx, dir*cellPx); offset = [x,z] in Metern relativ zum Boss-Fußpunkt; heightM = Billboard-Höhe (Priesterin dominant). orbs = gebackene Emissive-Orb-Felder (Glut-Palette PAL 16/17/18, Glow über die farbbasierte Maske des Boss-Shaders): u/v = Zell-Fraktion (x von links, y von oben), rM = Radius in Metern. Der Root-Atlas/Manifest wird erst beim Aktivieren von forgeParts getauscht (m11-bosses-v2-integrate, Befund B-C1).",
   "parts": [
     {
       "rect": [

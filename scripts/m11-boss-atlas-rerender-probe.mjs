@@ -229,14 +229,14 @@ async function build() {
   }
 
   for (const [id, entry] of Object.entries(JOBS)) {
-    let { job, file } = entry;
-    let jobDir = join(FORGE_DONE, job);
+    let { job, file } = entry;    let jobDir = join(FORGE_DONE, job);
     let src = join(jobDir, `${file}_albedo.png`);
     let sourceKind = "forge-512";
     if (!existsSync(src) && entry.fallback) {
       jobDir = entry.fallback.dir;
       src = join(jobDir, `${entry.fallback.file}_albedo.png`);
       job = entry.fallback.job;
+      file = entry.fallback.file; // Normal-Decode nutzt `file` ebenfalls (Review-Befund 1)
       sourceKind = "fallback-vorher-lane";
       log(`${id}: Hauptjob fehlt — Fallback ${job}`);
     }
