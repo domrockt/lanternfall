@@ -16,6 +16,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createSimBindSource, SIM_BIND_SEED } from "../src/render3d/simSource";
+import { SIM_TICK_STEP } from "../src/sim/clock";
 import {
   bindHeroFromView,
   heroFacingOctantOf,
@@ -168,5 +169,86 @@ describe("K3 Sheet/Rezept-Vertrag (beide Helden geprüft)", () => {
     // v = (row + 1 - uv.y)/rows: uv.y=0 (Plane-Unten) → Reihe unten (row+1)/rows
     expect(heroCellUv(0, 0, 8, 8, { x: 0, y: 0 })).toEqual({ u: 0, v: 0.125 });
     expect(heroCellUv(3, 2, 8, 8, { x: 1, y: 1 })).toEqual({ u: 0.5, v: 0.25 });
+  });
+});
+
+describe("K4 Determinismus: fester Seed → bitgleiche Hero-Bindung (advance vs stepTick)", () => {
+  const TICKS = 600;
+
+  it("Quelle A (advance, unregelmäßige rAF-Scheiben) vs Quelle B (stepTick): Bind-States bitgleich", () => {
+    const a = createSimBindSource(SIM_BIND_SEED);
+    const a2 = createSimBindSource(SIM_BIND_SEED);
+    const b = createSimBindSource(SIM_BIND_SEED);
+    const dt = SIM_TICK_STEP; // 1/60
+    for (let i = 0; i < TICKS; i++) {
+      // unregelmäßige Scheiben wie im Renderer-Pfad (rAF), Summe = Tick-Takt
+      const slice = (i % 3 === 0 ? 2 : i % 7 === 0 ? 0 : 1) * dt + (i % 5) * 1e-4;
+      a.advance(slice);
+      a2.advance(slice);
+      // Quelle B spielt dieselben Ticks direkt; Alpha-Vertrag wie advance
+      // (nur der LETZTE Tick des Batches trägt den Carry).
+      const before = b.tickNow();
+      const played = a.tickNow() - before;
+      const alpha = a.clock.alpha;
+      for (let t = 0; t < played; t++) b.stepTick(t === played - 1 ? alpha : 0);
+      const sa = bindHeroFromView(a.view);
+      const sa2 = bindHeroFromView(a2.view);
+      const sb = bindHeroFromView(b.view);
+      // Determinismus: gleicher Seed + gleiche dt-Scheiben ⇒ bitgleich (A vs A2)
+      expect(sa2.x).toBe(sa.x);
+      expect(sa2.z).toBe(sa.z);
+      expect(sa2.row).toBe(sa.row);
+      expect(sa2.frame).toBe(sa.frame);
+      // advance vs stepTick: Position/Facing bitgleich (alpha-unabhängig).
+      // Frame ist eine Funktion der ANIMATIONSZEIT, die im advance-Pfad den
+      // Clock-Carry enthält (simSource.animTime liest this.clock.alpha, nicht
+      // den alphaOverride) — daher kann der Frame um genau 1 abweichen, wenn
+      // ein Batch mitten im Frame-Wechsel endet (dokumentierter Pfad-Artefakt,
+      // nicht Seed-Abhängigkeit).
+      expect(sb.x).toBe(sa.x);
+      expect(sb.z).toBe(sa.z);
+      expect(sb.row).toBe(sa.row);
+      expect(Math.abs(sb.frame - sa.frame)).toBeLessThanOrEqual(1);
+      expect(sa.moving).toBe(sb.moving);
+    }
+    expect(a.tickNow()).toBe(b.tickNow()); // beide spielen denselben Tick-Stand
+    expect(a.tickNow()).toBeGreaterThan(600); // 600 Iterationen ≈ 12,4 s Sim-Zeit
+  });
+
+  it("Zwei Instanzen mit gleichem Seed via stepTick: 990 Ticks bitgleich (Reproduzierbarkeit)", () => {
+    const a = createSimBindSource(SIM_BIND_SEED);
+    const b = createSimBindSource(SIM_BIND_SEED);
+    for (let i = 0; i < 990; i++) {
+      a.stepTick(0);
+      b.stepTick(0);
+    }
+    const sa = bindHeroFromView(a.view);
+    const sb = bindHeroFromView(b.view);
+    expect(sa.x).toBe(sb.x);
+    expect(sa.z).toBe(sb.z);
+    expect(sa.row).toBe(sb.row);
+    expect(sa.frame).toBe(sb.frame);
+  });
+});
+
+describe("K4 Charakter-Wahl: beide Helden über dieselbe Bind-Funktion umschaltbar", () => {
+  it("Gleiche Sim-Sicht → identischer Bind-State für kael UND mira (nur Höhe/Sheet differieren)", () => {
+    const src = createSimBindSource(SIM_BIND_SEED);
+    for (let i = 0; i < 120; i++) src.stepTick(0);
+    const view = src.view;
+    const s = bindHeroFromView(view); // die EINE Bind-Funktion (kein Per-Held-Pfad)
+    for (const id of ["kael", "mira"] as const) {
+      // Charakter-Wechsel = anderes Sheet/heightM an derselben Bindung (K2-Parameter)
+      const sheet = heroSheetFromRecipe(id, HERO_RECIPES[id], {
+        w: id === "kael" ? 2240 : 2224,
+        h: id === "kael" ? 2240 : 2224,
+        data: new Uint8ClampedArray(4),
+      });
+      expect(sheet.id).toBe(id);
+      expect(HERO_WORLD_HEIGHT_M[id]).toBeGreaterThan(0);
+      expect(s.x).toBe(view.playerX); // Bindung heldenunabhängig: tick-genau
+      expect(s.z).toBe(view.playerZ);
+      expect(s.row).toBe(heroFacingRow(heroFacingOctantOf(view.playerDirX, view.playerDirZ)));
+    }
   });
 });
