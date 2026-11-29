@@ -1,0 +1,22 @@
+Lane m11-render3d-ufer-saum-terrain — abgeschlossen 2026-11-29.
+
+Ergebnis: Die Auftrag-Prämisse (art-director-FAIL 3.3/5, Punkt 1 requests.md 2026-11-29:
+„heller Ufer-Saum ~90 px überwiegend LANDSEITIG Terrain, Hebel terrain.ts/groundtex")
+ist messseitig WIDERLEGT. An 6 Ufern (N/O/S/W + RNG + exakter mondpfad-Viewpoint,
+Seed fix 1234) ist die Landseite 0 px hell (Luma 0,05–0,24, ohne Wasser-Mesh max. 0,32),
+das ~96-px-Band liegt komplett auf Wasserzellen und verschwindet ohne Wasser-Mesh.
+
+Tatsächlicher Hebel (Übergabe an m11-render3d-water-ufer-w2, water.ts): waterBaseLumAt —
+Rampe WATER_BASE_LUM 0,78 (Ufer) → DEEP_BASE_LUM 0,42 über DEEP_SCALE_M 3 m; bei
+d = −1,5 m noch 0,60 = die gemessene 0,6-Plattform (~90 px). Zielkorridor-Vorschlag:
+heller Saum ≤ 25–60 px beidseitig, 1–3-px-Kontur; Probe wiederverwendbar (--tag=nachher).
+
+Deliverables: scripts/m11-ufer-saum-terrain-probe.mjs (beidseitige Saumbreite in px,
+Determinismus bitgleich, Renderer Mesa Intel RPL-S); Belege shots/abnahme/
+m11-ufer-saum-terrain-vorher-* (Kontaktbogen + Zooms) + ~/games/.evidence/
+m11-render3d-ufer-saum-terrain/vorher-probe.json; Doku docs/lanes/
+m11-render3d-ufer-saum-terrain.md. Reviewer-PASS zu K1 (#22682, Commit cb30cd25).
+
+Board: #22682 done, #22683/#22684 blocked (Hebel fremd-claimt: water.ts, aktive Lane
+m11-render3d-water-ufer-w2), #22685 done (Abschluss, Test entfällt — kein terrain-Change,
+Spielverhalten/Worldgen bitgleich). water.ts und groundtex.ts wurden NICHT angefasst.

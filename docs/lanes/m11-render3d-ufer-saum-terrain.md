@@ -39,9 +39,9 @@ JSON zeigen das helle Band jeweils im Wasser.
 **Befund — die Prämisse „überwiegend LANDSEITIG Terrain“ ist FALSCH:**
 
 1. Das helle Saum-Band liegt an **allen gemessenen Ufern auf Wasserzellen** (Luma-Profil
-   mp: 0,60–0,63 bei s = +0,75…+1,25 m, alles `water=true`; Landseite 0,13–0,24 = dunkel).
-2. **Ohne Wasser-Mesh** verschwindet das Band komplett (Diagnose im Probe: Terrain
-   beidseitig ≤ 0,2 Luma — Beleg `m11-ufer-saum-terrain-vorher-O-ohnewasser.png`).
+   mp: 0,60–0,63 bei s = +0,75…+1,25 m, alles `water=true`; Landseite 0,13–0,24 = dunkel).2. **Ohne Wasser-Mesh** verschwindet das Band komplett (Diagnose im Probe: Terrain
+   beidseitig weit unter den Hell-Schwellen 0,35/0,5 — Maxima je Punkt 0,07–0,24,
+   mp 0,317; Beleg `m11-ufer-saum-terrain-vorher-O-ohnewasser.png`).
    → Das Band kommt aus dem **Wasser-Shader**, nicht aus beleuchtetem Terrain.
 3. Zoom (`…-vorher-mp-zoom3x.png`): die „Platten“ sind die 1×1-m-Quads des
    Wasser-Oberflächen-Meshes (hard-edged RIM-/Basis-Highlights je Quad).
@@ -79,6 +79,10 @@ zwangsläufig bitgleich — es gab keinen Render-Hebel auf der Terrain-Seite.
 2. groundtex.ts wurde nicht angefasst (Kein-Bedarf: kein landseitiger Hebel).
 3. Tests: K4-Test entfällt mit Verweis auf Befund (kein terrain.ts-Change → nichts zu
    pinnen; die Probe JSON ist der Beleg).
+4. Probe-Wiederverwendung (w2-Nachher): das Skript-eigene `pass` verlangt `land.n ≥ 4`
+   UND `water.n ≥ 4` messbare Punkte — auf dem Vorher-Befund (Landseite dunkel) liefert
+   es `pass: false` ohne Messfehler; beim Nachher-Lauf die JSON-Werte direkt lesen
+   (Determinismus/Renderer/Profile), Kriterium ggf. dort anpassen.
 
 Belege: `~/games/.evidence/m11-render3d-ufer-saum-terrain/` (JSON + alle Shots),
 Kontaktbogen in git: `shots/abnahme/m11-ufer-saum-terrain-vorher-kontaktbogen.png`.
