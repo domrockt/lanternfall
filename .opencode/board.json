@@ -33840,10 +33840,15 @@
           "at": "2026-11-29T14:05:38Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Submit"
+        },
+        {
+          "at": "2026-11-29T15:21:22Z",
+          "by": "build",
+          "text": "K2 Fortschritt: Job 70fc done (301 s, px-Zelle 282 wie bisherige Kael-Jobs). Struktur ok (Hose+Tunika, Beine sichtbar), Farben satt — ABER 4x-Nahsicht: dünne Tunika-Schale reißt in Spitzen an Hüfte/Rücken (Beleg ~/games/.evidence/m11-assets-kael-tunika/kael-70fc-zack-verdacht-4x.png). Hebel geändert → Re-Forge 20261129-152114-kael-81eb mit advanced cleanup:rebuild läuft."
         }
       ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T14:05:38Z"
+      "updated": "2026-11-29T15:21:22Z"
     },
     {
       "id": 20837,
