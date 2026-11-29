@@ -47,7 +47,17 @@ K4 art-director-Sichtung + Klumpen-Farbton-Befund · K5 Doku + .lane-done.
   Shader-Nah-Ring-Logik bleibt unangetastet.
 - tsc rc=0.
 
-## K3 — Guard-Test (#TBD)
+## K3 — Guard-Test (#17893)
+
+- `tests/render3d-bone-minsize.test.ts` (5 Tests, Canvas-Stub-Muster des
+  details-filter-Tests): Faktor-Magnitude ≥ 4/3 + Kern-Pin 3 px × 1.5 ≥ 4 px ·
+  nur `detail_bone` skaliert (clod/mushlight/tuft/pebble/leaf bitgleich) ·
+  Platzierung bitgleich (bone 528 @ Seed 1234/3×3, Positionen identisch, Sprite
+  SPRITE_BONE) · Kern-Größe aus Konstanten (fov 25°, Buffer 360 px, dist 14,
+  Kern = 11/32 Sprite) über Ziel UND über der Mip/Fog-Baseline ·
+  Walkable-Einschränkung unverändert.
+- `npx vitest run tests/render3d-bone-minsize.test.ts` 5/5 grün; Full-Suite +
+  `npm run build` vor dem Commit grün (Beleg im Commit).
 
 - `tests/render3d-bone-minsize.test.ts`: Kern-Größe ≥ 4 px an game-Distanz (Berechnung aus
   Konstanten, Canvas-Stub-Muster); Nachbar-Details (clod, mushlight) unverändert.
