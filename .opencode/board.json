@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19771,
+  "next": 19791,
   "cards": [
     {
       "id": 1,
@@ -31799,46 +31799,61 @@
       "id": 19767,
       "title": "m11-render3d-boden-licht-zielbild K1: Baseline-Probe (Vorher-Messung)",
       "description": "Abnahmekriterium: Probe-Skript scripts/m11-boden-licht-probe.mjs liefert JSON mit (a) Mittel-RGB fixer Boden-Rechtecke (unbelichtet + im Lichtkreis), (b) Laternenkreis-Durchmesser in % Bildbreite, (c) WebGL-Renderer-String; Vorher-Shots 1280x720 nativ + JSON nach ~/games/.evidence/m11-render3d-boden-licht-zielbild/. ZIELBILD-Referenzbänder an der Datei selbst verifiziert und in docs/ notiert.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T11:35:25Z",
           "by": "build",
           "text": "lane #19310, Merge 33a4fe67 (Rebase auf c45437a7)"
+        },
+        {
+          "at": "2026-11-29T11:43:49Z",
+          "by": "build",
+          "text": "review → done: lane #19310, Merge 33a4fe67 — rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests grün"
         }
       ],
       "created": "2026-11-29T11:35:16Z",
-      "updated": "2026-11-29T11:35:25Z"
+      "updated": "2026-11-29T11:43:49Z"
     },
     {
       "id": 19768,
       "title": "m11-render3d-boden-licht-zielbild K2: Bodentönung Torfbraun + Laternenkreis",
       "description": "Abnahmekriterium: Boden in worldfield.ts/terrain.ts Richtung dunkles Torfbraun mit Moos-Inseln (nicht grün-flächig), Laternenkreis in lights.ts: Radius 15-20 % Bildbreite, weicher radialer Abfall, warm orange; keine globale Nebel-/Himmel-Änderung; water.ts unangetastet.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T11:35:25Z",
           "by": "build",
           "text": "lane #19311, Merge 33a4fe67 (Rebase auf c45437a7)"
+        },
+        {
+          "at": "2026-11-29T11:43:49Z",
+          "by": "build",
+          "text": "review → done: lane #19311, Merge 33a4fe67 — rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests grün"
         }
       ],
       "created": "2026-11-29T11:35:16Z",
-      "updated": "2026-11-29T11:35:25Z"
+      "updated": "2026-11-29T11:43:49Z"
     },
     {
       "id": 19769,
       "title": "m11-render3d-boden-licht-zielbild K3: Tests + Nachweis (Nachher-Messung, Kontaktbogen)",
       "description": "Abnahmekriterium: tests/render3d-boden-licht.test.ts gepinnt (Farb-/Uniform-Werte, Kreis-Radius); Nachher-Messung gegen Zielband rc=0; Kontaktbogen neben ZIELBILD.png in shots/abnahme/m11-render3d-boden-licht-zielbild*.png; tsc rc=0, npm test grün, 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T11:35:25Z",
           "by": "build",
           "text": "lane #19312, Merge 33a4fe67 (Rebase auf c45437a7)"
+        },
+        {
+          "at": "2026-11-29T11:43:49Z",
+          "by": "build",
+          "text": "review → done: lane #19312, Merge 33a4fe67 — rc=0 (ancestor), Kontroll-Shots 960/1280 sauber, Probe-Gate PASS, 3726/3726 Tests grün"
         }
       ],
       "created": "2026-11-29T11:35:16Z",
-      "updated": "2026-11-29T11:35:25Z"
+      "updated": "2026-11-29T11:43:49Z"
     },
     {
       "id": 19770,
