@@ -223,7 +223,7 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     // Held je Tick am Perimeter entlangführen (alle 4 Kanten, wie T1) — so
     // spawnen Ring-/Elite-Waves und Bosse an den Kanten (worst case).
     let heroOobEvents = 0;
-    let heroFieldOobEvents = 0; // außerhalb des 96-m-Renderfelds (Doku-Beweis)
+    let heroFieldOobEvents = 0; // außerhalb des Renderfelds FIELD_M (128 m seit kartenrand-kulisse)
     let heroMaxM = 0;
     const MIN_M = pxToM(MIN);
     const MAX_M = pxToM(MAX);
@@ -306,7 +306,12 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
 
     // Gepinnt: der Sim-Kern hält den (per Test geführten) Held im Intervall.
     expect(heroOobEvents).toBe(0);
-    // Dokumentierter Ist-Stand (siehe JSON + Lane-Doku):
-    expect(evidence.hero.fieldOobEventsBeyond96m).toBeGreaterThan(0);
+    // Dokumentierter Ist-Stand (Merge-Fix m11-render3d-kartenrand-kulisse):
+    // das Renderfeld ist seit der Lane 128 m = Sim-Fläche (Sim-Clamp
+    // 127,69 m, SSOT [10, 4086] px) — der Held ist designbedingt NIE
+    // außerhalb des Renderfelds. Der Alt-Pin (> 0, Beleg des 96-m-Missstands)
+    // dokumentierte genau den Zustand, den die Kartenrand-Kulisse-Lane
+    // behebt; Beleg-JSON bleibt unverändert ablegbar.
+    expect(evidence.hero.fieldOobEventsBeyond96m).toBe(0);
   }, 120_000);
 });
