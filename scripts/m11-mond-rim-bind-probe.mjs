@@ -232,6 +232,7 @@ function metric(before, after) {
     if (s.x < 0 || s.x >= W || s.y < 0 || s.y >= H) continue;
     inst.push({ c: [rim.box[o], rim.box[o + 1], rim.box[o + 2]], s: [rim.boxSize[o], rim.boxSize[o + 1], rim.boxSize[o + 2]] });
   }
+  if (inst.length === 0) throw new Error("keine sichtbaren Rim-Instanzen im Bild — Kamera/Tore nicht auswertbar");
 
   const rimPxList = [];
   let nearWhiteB = 0, nearWhiteA = 0;
@@ -405,6 +406,7 @@ try {
   result.errors.push(`vite build fehlgeschlagen: ${err}`);
 }
 if (!built) {
+  server.kill();
   writeFileSync(join(OUT, "mond-rim-bind-probe.json"), JSON.stringify(result, null, 2));
   process.exit(1);
 }

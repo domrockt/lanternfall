@@ -133,7 +133,9 @@ describe("mond-rim-bind: Feld-Bindung PropFieldGltf (K1/K2)", () => {
   });
 
   it("Distanz-Gewichtung = kalibrierte K2-Werte (gepinnt, aus dem Sweep)", async () => {
-    expect(MOON_RIM_BIND_DISTANCE_FADE).not.toBeNull();
+    // Reviewer-Nit: buchstabengetreue Pins (nicht Uniform-vs-eigene-Konstante).
+    expect(MOON_RIM_BIND_DISTANCE_FADE!.near).toBe(14);
+    expect(MOON_RIM_BIND_DISTANCE_FADE!.far).toBe(80);
     const field = new PropFieldGltf(48, 48);
     await field.ready;
     const rim = field.moonRim!;

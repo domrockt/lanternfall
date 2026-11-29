@@ -153,6 +153,13 @@ silhouettennaher Proxy, nur Kante/kein Fill, Bandbreiten-Kennzahl 2–4 px pro
 Requisit, Occlusion der Laterne, Vorher/Nachher + 4x-Crops). Kein weiterer
 Sub-Box-Versuch im selben Loop (Regel-4 + art-director).
 
+- Kontrolleure: **reviewer PASS** (2026-11-29: Elite-Pfad bitgleich belegt,
+  Hot-Path-Vertrag, Determinismus, Props-Verhalten unverändert, 32/32 Suite-
+  Tests + tsc rc=0); Review-Fixes übernommen: buchstabengetreue K2-Pins
+  (near 14/far 80), server.kill-Reihenfolge im Probe, Selbstbindungs-Hinweis
+  im fill-Traverse, harte Fehlermeldung bei 0 sichtbaren Fenstern.
+  **art-director FAIL, Note 2** (s. oben) → K6 blocked, K7/#21217 offen.
+
 ## Offene Punkte (Folge-Bedarf)
 
 1. **K7/#21217 Silhouetten-Proxy** — die Lane bleibt geöffnet bis zur

@@ -552,7 +552,7 @@ export function fillMoonRimFromGroup(
   const boxes: (MoonRimPropBox & { d2: number; idx: number })[] = [];
   let idx = 0;
   group.traverse((o) => {
-    if (!(o as THREE.InstancedMesh).isInstancedMesh) return;
+    if (!(o as THREE.InstancedMesh).isInstancedMesh) return; // Rim-Mesh ist plain Mesh → nie Selbstbindung
     const mesh = o as THREE.InstancedMesh;
     const first = boxes.length;
     collectPropBoxesFromInstancedMesh(mesh, boxes as MoonRimPropBox[]);
