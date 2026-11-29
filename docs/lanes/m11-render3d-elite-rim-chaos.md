@@ -83,3 +83,77 @@ Dichte schmaler + Puls dämpfen — per Dichte-Kurve in `eliteRim.ts`, nicht per
 2. 6 Waisen (158–849 px) sind noch nicht einzeln verifiziert (rand-/verdeckungskritisch?).
    K3 prüft nach dem Fix, ob sie verschwinden oder als Metrik-Grenze dokumentiert werden.
 3. Kein FPS-Tor (feste Substeps, JS-Zeiten in-page) — FPS nur beobachten, kein flock nötig.
+
+## #19140 K2 — Dichte-Skalierung in eliteRim.ts (Commit c34d7b99)
+
+Neu (rein, deterministisch, allokationsfrei via Out-Param — Android-Regel):
+
+- `eliteRimDensityScale(enemyCount, out?)`: linear zwischen `ELITE_RIM_DENSITY_START = 120`
+  (mul 1) und `ELITE_RIM_DENSITY_FULL = 320` (Konstanten), darüber geklemmt.
+- `ELITE_RIM_DENSITY_GAIN_MUL = 0.85` — Band je Seite 7.5 % → 3.9 % der Sprite-Höhe
+  (K1-Befund: Verschmieren ist Band-Geometrie → Hebel Bandbreite).
+- `ELITE_RIM_DENSITY_PULSE_AMP_MUL = 0.4` — wirksames Puls-Minimum 0.85 → 0.94
+  („KEIN Flackern“ gilt erst recht im Getümmel).
+- **Intensität bewusst NICHT skaliert** — K1-Sweep: Intensität ↑ verschlechtert die Zuordnung
+  (isOrange-Schwelle trifft breiter → mehr Waisen), Kontrast-Gewinn rechtfertigt
+  keinen Zuordnungs-Verlust.
+- Anwendung in `update()`: Silhouetten-Größe = h · gain · gainMul (nur Silhouetten-Modus =
+  Produktionspfad; Band-Fallback unverändert), `uPulseMin = 1 − (1 − params.pulseMin) · ampMul`.
+  Layer-Schalter `densityEnabled` (false = exaktes Legacy-Verhalten, Probe VOR-Phase).
+- Keine Hot-Path-Allokation: `this.dens` Out-Param im Konstruktor; tsc grün, bestehende
+  `tests/render3d-elite-rim.test.ts` 11/11 grün (Legacy-Pfad unverändert).
+
+## #19141 K3 — Nachher-Messung (verbindliche Auswertung, Tor NICHT vollständig erreicht)
+
+Zweiter Lauf des EINGEFRORENEN Probe-Skripts (keine Edits; Dichte-Kurve jetzt im NACH-Pfad aktiv):
+
+| Metrik | VOR (Legacy) | NACH (K2-Kurve) | Tor |
+|---|---|---|---|
+| Fehlzuordnungen | 10 (3 m + 7 o) | **9 (3 m + 6 o)** | 0 → **FAIL** |
+| Orange-Rim-px (Diff) | 18 200 | **15 330** (−16 %) | Beobachtung |
+| Rim-Kontrast Mittel / min | 55.5 / 25.7 | **58.6 / 29.5** | ≥ 20 ✅ |
+| Near-White / Clip-Delta | 0 / 0 | 0 / 0 | ✅ / ✅ |
+| Elite-Zentrum-Luma | 60.0 | 60.1 | ≤ 245 ✅ |
+| rim-JS / Frame-JS | 0 ms / 0.6 ms | 0 ms / 0.7 ms | ✅ / ✅ |
+| Freisichtige Elites | 13/18 | 13/18 | Beobachtung |
+
+Probe rc=1 — **einziges rotes Tor bleibt Zuordnung (9 ≠ 0)**. Verbindliche Auswertung
+(statt weiterer Mess-Loops, max. 2 Probe-Edits erreicht):
+
+1. **Die 3 Verschmier-Paare sind proximité-getrieben, nicht band-getrieben:** Bandbreite
+   −16 % (Rim-px 18 200 → 15 330) ändert an denselben 3 Paaren NICHTS — die Sprite-Konturen
+   der Paare berühren sich bei 458 Gegnern direkt; solange die Konturen Kontakt haben,
+   berühren sich auch korrekt gezeichnete Rims. „0 Verschmier-Paare“ ist unter dieser
+   Dichte mit Kontur-Rims physikalisch nicht erreichbar; die Alternativen (Screen-Space-
+   Outline mit Entity-ID oder Verdeckungs-Ausnahme) stehen bereits als Folge-Entscheidung
+   in der Vorgänger-Doku (m11-render3d-elite-rim-3d.md, Offene Punkte 1).
+2. **Die 6 Waisen (158–849 px) sind aus dem Framebuffer nicht weiter diagnosierbar:**
+   Playwright-`page.screenshot()` ist farbverschoben (Compositor; meanR 55.3 vs. 123.2 im
+   selben Crop — ^2.2-Muster, siehe Grenzen K1) → Offline-Analyse der PNGs sieht nur
+   Fragmente (max 7 px). Diagnose bräuchte in-page-Orphan-Liste im Probe — Skript ist
+   eingefroren (2 Edits), Bedarf nicht via requests.md gemeldet (Skript ist Lane-eigen).
+3. **Was die Kurve GEWANN:** Kontrast +3.1 (Mittel) / +3.8 (min) bei −16 % Rim-Fläche,
+   Puls gedämpft, Near-White/Clip unverändert 0 — die Abstimmung ist unter Dichte also
+   besser lesbar UND sparsamer; nur das 0-Ziel der Zuordnung ist nicht erreichbar.
+
+Ehrliches Fazit: K2-Lieferung (Kurve) wirksam und korrekt getestet; das Akzeptanzziel
+„0 Fehlzuordnungen im Probe“ wurde mit dem fixierten Zuordnungs-Maß NICHT erreicht —
+die 9 sind stabil (10 vor, 9 nach, 2 Läufe je Phase). Keine Zahl schöngeredet.
+
+## #19142 K4 — Shots, Test-Pins, art-director
+
+- `tests/render3d-elite-rim-chaos.test.ts`: **7/7 grün** (tsc grün) — Pins:
+  (1) Dichte-Kurve rein/deterministisch/geklemmt + Bitgleichheit zweier Serien,
+  (2) Kurve wirkt im Layer bei 458 Gegnern: iPos.w = 0.85 × Legacy, uPulseMin = 0.94,
+  Intensitäts-Uniform unberührt, (3) 500 Slots/13 Elites → genau 13 Instanzen,
+  (4) TTL bei Masse: 3 Tode → 13→10 Instanzen, Slots SLOT_FREE (keine Leichen),
+  (5) Determinismus bei Masse: zwei Layer, feste dt-Folge inkl. Todesereignis →
+  fade/pos/state byte-gleich.
+- Abnahme-Shots (readPixels-Pfad, true-color; `shots/abnahme/`):
+  `m11-elite-rim-chaos-vor-crop4x.png` (Rim AUS, Baseline), 
+  `m11-elite-rim-chaos-nach-crop4x.png` (Rim AN, K2-Kurve), 
+  `m11-elite-rim-chaos-helper-full.png` (Volldbild mit Elite-Fenstern).
+  ACHTUNG Interpretation: „vor/nach“ hier = ohne/mit Markierung; der Tuning-Vergleich
+  Legacy-Konstanten ↔ K2-Kurve ist NUMERISCH belegt (Tabelle K3), weil die
+  Vollbild-Screenshots farbverschoben sind (Grenzen K1).
+- art-director-Urteil: siehe unten.

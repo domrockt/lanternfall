@@ -30211,10 +30211,15 @@
           "at": "2026-11-29T10:02:24Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: zweiter Lauf des eingefrorenen Probe-Skripts (Dichte-Kurve jetzt aktiv im NACH-Pfad)."
+        },
+        {
+          "at": "2026-11-29T10:08:46Z",
+          "by": "build",
+          "text": "K3 verbindlich ausgewertet (2. Lauf, eingefrorenes Skript): Kurve wirkt (Rim-px 18200→15330, Kontrast 55.5→58.6/min 25.7→29.5, Puls gedämpft, Near-White/Clip 0) ABER Zuordnungs-Tor NICHT erreicht: stabil 9 Fehlzuordnungen (3 Verschmier-Paare + 6 Waisen). Analyse: Verschmier-Paare sind proximité-getrieben (Sprite-Konturen berühren sich bei 458 Gegnern — Bandbreite −16 % ändert nichts an denselben 3 Paaren); Waisen im Framebuffer nicht diagnosierbar (page.screenshot farbverschoben, Probe eingefroren). Ehrliches FAIL auf dem 0-Tor, dokumentiert in docs/lanes/m11-render3d-elite-rim-chaos.md (Abschnitt K3). Commit folgt → review."
         }
       ],
       "created": "2026-11-29T09:46:02Z",
-      "updated": "2026-11-29T10:02:24Z"
+      "updated": "2026-11-29T10:08:46Z"
     },
     {
       "id": 19142,
