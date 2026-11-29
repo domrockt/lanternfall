@@ -23403,25 +23403,36 @@
       "id": 15832,
       "title": "m11-proto-atlas-512 K1: Atlas/Sampler auf 512² + Mipmaps (sprites.ts)",
       "description": "src/render3d/sprites.ts: Atlaszellen 128×128 (Sprite-Auflösung 128 Texel/m, Atlas 512², Dom-„512px Look“ 21:45Z), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter bleibt NearestFilter. Kein Umbau anderer Render-Teile (main.ts/post.ts gehören NICHT in diese Lane). AK: tsc rc=0, nur sprites.ts geändert, Sprite-Weltgrößen unverändert (TYPE_HEIGHT in billboards.ts unverändert).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T00:00:07Z",
           "by": "build",
           "text": "todo → doing: Lane gestartet; Baseline (Vorher-Dist) wird zuerst gebaut, bevor sprites.ts geändert wird."
+        },
+        {
+          "at": "2026-11-29T00:04:18Z",
+          "by": "build",
+          "text": "doing → review: sprites.ts: Atlas 512² (4×4 Zellen à 128², 128 Texel/m), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter=Nearest; 32²-Zeichnung nearest ×4 geblittet; kein anderer Render-Teil angefasst. tsc rc=0. Commit 1047cd37."
         }
       ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-29T00:00:07Z"
+      "updated": "2026-11-29T00:04:18Z"
     },
     {
       "id": 15833,
       "title": "m11-proto-atlas-512 K2: Build + dist-Smoke (3 Stufen, 0 JS-Fehler)",
       "description": "npm run build rc=0, dist/render3d entsteht; dist-Smoke (Probe aus ~/tmp, kein scripts/**-Edit) schaltet alle 3 Stufen (A native/B 0.75/C 0.5) via __lf3d.setResolution ohne JS-Fehler; WebGL-Renderer-String mitgeschrieben. AK: JSON-Beleg in ~/games/.evidence/m11-proto-atlas-512/.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T00:04:18Z",
+          "by": "build",
+          "text": "todo → doing: Build + dist-Smoke starten (Nachher-Build)."
+        }
+      ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-28T23:59:59Z"
+      "updated": "2026-11-29T00:04:18Z"
     },
     {
       "id": 15834,
@@ -23436,10 +23447,16 @@
       "id": 15835,
       "title": "m11-proto-atlas-512 K4: Absicherungs-Remessung Stufe A am Gerät (Redmi Pad, 10 min)",
       "description": "Spieler-Sperre prüfen (/status dom_playing=false), flock /home/ai/games/.lf-perf.lock, GENAU EIN /install?lane=m11-proto-atlas-512 + bounded Verifikation, gfxinfo-Diff wie m11-proto-device-r2. Mess-Skript scripts/m11-proto-device.mjs UNVERÄNDERT bzw. als Kopie unter ~/games/.evidence/m11-proto-atlas-512/ fahren — KEINE Änderung an scripts/**. Gerät belegt → geordnet blocked, kein Warten/Looping.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-29T00:08:55Z",
+          "by": "build",
+          "text": "todo → blocked: Gerät belegt: /status dom_playing=true (Spieler-Sperre, idle_s=169, Thermal 0, Akku 33,0 °C). Briefing: geordnet blocked, kein Warten/Looping. KEIN /install verbraucht, kein Messlauf. Vorgehen bei Freigabe in docs/lanes/m11-proto-atlas-512.md K4 beschrieben (Skript-Kopie unter .evidence, flock, Stufe A 10 min)."
+        }
+      ],
       "created": "2026-11-28T23:59:59Z",
-      "updated": "2026-11-28T23:59:59Z"
+      "updated": "2026-11-29T00:08:55Z"
     },
     {
       "id": 15836,
