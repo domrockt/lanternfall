@@ -45,7 +45,59 @@ Begründung:
    fabric" + kein „hanging"), „no speckles, no noise pixels" im Stoff-Satz (Kael-v2-Beweis),
    px: 512, 8 dirs × 8 frames, move walk, elev 35.
 
-Beleg: Rezept-Diff im Commit `#17543`.
+## K3 — art-director-Abnahme (#17545)
+
+**Urteil: FAIL — Note 3/5** (Kontrolleur art-director, 2026-11-29 ~05:2xZ; Prüfmaterial
+`shots/m11-assets-mira-contact.png`, `shots/m11-assets-mira-56px-sim@3x.png`, View-Shots
+`shots/m11-assets-mira-view-*@3x.png`, 1:1-Albedo; Abnahme-Kopien in `shots/abnahme/`).
+
+| Kriterium | Urteil | Befund |
+|---|---|---|
+| 1. Kopf: kein Hexenhut/Kegel, auburner Bob unbedeckt | **PASS** | Alle 8 Reihen sauber — **zentraler FAIL der Runden 1–3 (~55–60 %-Kegel) widerlegt** |
+| 2a. Gesicht 56-px front | **PASS** | Zwei dunkle Augen + helle Fläche lesbar, clean |
+| 2b. Gesicht 56-px side | grenzwertig | Haarmasse dominiert, kein Auge lesbar; blaugraue Einzelpixel im Haar |
+| 3a. keine Salmon-Haut-Patches | **FAIL** | Rosa Wangenfleck (diag-Reihe, alle Frames), roter Wangenpunkt an der Haar-/Wangenkante |
+| 3b. keine Salmon-Patches Beine | **FAIL** | Lachsfarbener Streifen über dem Stiefschaft (front + row 8) |
+| 3c. keine grauen/braunen Einzelpixel auf Händen | **FAIL** | Braune Kontaminationspixel + graue Rand-Sprenkel auf Handrücken (Side-Reihe) |
+| 3d. Cloth-Stipple gelbes Kleid | **PASS** | Kael-konsistent, kein Haut-Rauschen |
+| 4. Dichte/Palette vs. Kael, 64/64 Zellen, Walk, Laterne fest | **PASS** | Gleiche Konturfarbe/Schattierung, Schnalle fest, kein hängendes Objekt |
+
+Bewertung des Lane-Runners:
+- **Abnahme-Kriterium des Briefings „FAIL-Punkte (Hexenhut, Kegel, Sprenkel) explizit widerlegt" ist nur
+  teilweise erreicht:** Hexenhut/Kegel (Rezept-Korrektur 1+2 aus `m11-assets-figures.md` K3) sind widerlegt,
+  die Sprenkel/Patches nicht. Note 3/5 < 4/5 → Abnahme nicht bestanden.
+- **Lehre (4. Datenpunkt): der Haut-Sprenkel-/Salmon-Prior ist prompt-resistent.** Vier Rezept-Varianten
+  (v1 „witch", v3 geometrische Kapuze, v4 „few freckles" + Verbote, v5 positive uniform-tone Vokabeln ohne
+  jeden Trigger) erzeugen alle Haut-Sprenkel/Salmon-Patches. Der Defekt sitzt im Render-/Finish-Pass, nicht
+  im Prompt — dieselbe Klasse wie der Props-Befund „Speckle sitzt im Render-/Finish-Pass, nicht im Prompt"
+  (Asset-Schmiede-Lehren, m11-props-moor-recover). Ein 5. Re-Render wäre Regelverstoß (gleicher Fehlversuch 3×
+  = Stopp; hier: 4× Prompt-Variation, gleiches Ergebnis) und vom Kontrolleur explizit ausgeschlossen
+  („Muss neu: nichts — kein Komplett-Rerender nötig").
+- **Korrekturweg laut Kontrolleur: gezielte Albedo-Retouch** (Wangenfleck → Hautbasiston, Salmon-Streifen
+  überm Stiefschaft → Hautbasiston, Handrücken-Kontamination entfernen, Side-Auge 1–2 px nachzeichnen) —
+  genau der scope der existierenden Backlog-Karte **#15916 (m11-mira-albedo-skin-patch)**. Diese Lane
+  fasst die fremde Karte nicht an; Hinweis für den Disponenten: #15916 sollte als Basis das **v5-Sheet
+  (Job 20261129-050212-mira-cd18, `~/games/.evidence/m11-assets-mira-rerender/mira_albedo.png`)** nutzen
+  statt des v4-Sheets — v5 ist in allen übrigen Kriterien PASS und neuester Stand. Die Retouch-Korrekturen
+  sind im art-director-Urteil oben konkret benannt (1–4).
+- Sheet-px erneut 278 statt Request 512 (bekannte Drift-Klasse v4/278, Kael/280) — unverändert Lead-Hebel
+  `sheet_post.py`/`blender_pixel_sheet.py`.
+
+## K4 — Fazit + Tests (#17546)
+
+- `tests/mira-figures.test.ts` 5/5 grün: pinn ohne Hexenhut-Trigger (`witch|hat|cone|pointed|hood|cowl`),
+  ohne Sprenkel-Trigger (`freckl`), positive Haut-Vokabeln, Worker-Sicherheit („as part of her dress
+  fabric", kein „hanging"), Sheet-Vertrag (8 dirs × 8 frames, px 512, walk, elev 35), Kael-v2-Beweis-Vokabeln.
+- `scripts/m11-mira-figures-probe.mjs`: Kontaktbogen/View/56-px-Sim aus einem Job-Dir (Kael-Muster).
+- **Lane endet hier** (Präzedenz r3: FAIL → kein weiterer Render in der Lane). Offen bleibt nur der
+  Albedo-Patch (#15916, fremde Karte) gegen das cd18-Sheet.
+- Rezept-Ergebnis: `assets/recipes/mira.json` v5 bleibt stehen — Rezept-Seite vollständig korrigiert
+  (kein Trigger-Wort), v5-Sheet ist in 5 von 7 Kriterien PASS und damit das beste Mira-Renderings
+  (v1–v4: Kapuzen-/Kegel-FAIL bzw. gleiche Haut-FAILs).
+
+Belege: `~/games/.evidence/m11-assets-mira-rerender/` (result.json, mira_albedo.png, mira_normal.png,
+mira_preview.gif, mira_contact.png, concept.png); Abnahme-Shots `shots/abnahme/m11-assets-mira-*`.
+
 
 ## K2 — EIN Submit + Belege (#17544)
 
