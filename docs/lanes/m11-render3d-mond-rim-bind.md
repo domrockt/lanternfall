@@ -224,3 +224,27 @@ tsc rc=0, Full-Build rc=0, 0 JS-Fehler im Probe.
 noch die Mess-Fenster/Registry, nicht die Sichtbarkeit — das Sil-Rim folgt
 ALLEN Requisiten-Instanzen. bandWidthPx je Fenster misst gegen die Registry-
 Hull-Perimeter (Konservativ-Schätzung: Silhouette ⊆ Hull → reale Kante ≤ Wert).
+
+### K7-Abnahme Runde 1: art-director FAIL, Note 3 (2026-11-29)
+
+Befunde: (a) kalte Linien ÜBER der Laterne (Diagonale im warmen Glas, Zacken-
+linie über Lamellen, Hull-Nähte Stamm/Krone), (b) verwaschene weiße Blobs am
+Laternenfuß, (c) Zaun-Reihe des Kontaktbogens unlesbar. Kernmechanik PASS
+(runde Kante, kein Fill, Zaun-Rim im SBS gut).
+
+**Fix (Runde 2):** `polygonOffset` (2/2) wirkte NICHT — der Hull-Übergriff ist
+GEOMETRISCH (Normal-Offset ≠ Blickstrahl-Offset: an gekippten/vertieften Parts
+ist der along-view-Excursion bis Bande/cos θ ≈ 0.18 m). Stattdessen welt-
+räumlicher Tiefen-Bias `MOON_RIM_SIL_BIAS_M = 0.25 m`
+(`moonRimSilBiasNdc`, Uniform `uDepthBias`, update(camera) liest echtes
+near/far): das GESAMTE Hull liegt 0.25 m weiter hinten — Prop-Oberflächen
+verdecken Übergriffe, die echte Silhouetten-Kante gegen den fern liegenden
+Hintergrund bleibt. Gepinnt: Bias > 5× Bande (worst-case Excursion), NDC-
+Konvertierung, update liest near/far. Kontaktbogen neu: Zaun voll im Frame,
+vorher-Spalte 2.2× aufgehellt (nur Beleg-Lesbarkeit).
+
+**Probe R10 (Tore unverändert): ALLE 7 PASS** — rimPx 3545, coolnessMean 55.65,
+mondseitigerAnteil 0.679, nearWhiteDelta 0, bandWidthMaxPx 1.09,
+areaFractionMax 0.0372, Renderer RPL-S iGPU, 0 errors. Eigene Sichtprüfung
+Laterne 4x: Glas-Paneel sauber (Diagonale weg), Fuß-Blobs entfernt, Stammlinie
+= echte Silhouetten-Kante. Suite 4014/4014, tsc rc=0, Full-Build rc=0.
