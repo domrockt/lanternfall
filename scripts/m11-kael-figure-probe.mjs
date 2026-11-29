@@ -167,3 +167,121 @@ for (const c of cells) {
 }
 save("m11-kael-figures-56px-sim@3x.png", W, H, canvas);
 console.log(`OK: ${views.length + 1} View-Shots + Kontakt-Bogen in shots/`);
+
+// ---------------------------------------------------------------------------
+// Retouch-Modus (K4): `node scripts/m11-kael-figure-probe.mjs <jobdir> retouch`
+// Deterministische Korrektur der vom art-director belegten Mängel (Urteil Note 3,5,
+// Kriterium 4) direkt auf dem Albedo-Sheet — KEIN Neu-Render:
+//   M1 rote Patches im Gesicht (#FF8A6B-Salmon, #7A331A-Rotbraun) → warme Haut-Rampe
+//      (Ersatzfarbe = Median der warmen Haut-Pixel im 15x15-Fenster, Helligkeitsrampe erhalten)
+//   M2 isolierte helle Speckle-Einzelpixel auf Mittelflächen → Median der Nachbarn
+// Ausgabe: shots/m11-kael-figures-retouch-*.png + Albedo-Kopie in ~/games/.evidence/.
+if (process.argv[3] === "retouch") {
+  const px = (x, y) => { const o = (y * sheet.w + x) * 4; return [sheet.rgba[o], sheet.rgba[o + 1], sheet.rgba[o + 2]]; };
+  const setPx = (x, y, c) => { const o = (y * sheet.w + x) * 4; sheet.rgba[o] = c[0]; sheet.rgba[o + 1] = c[1]; sheet.rgba[o + 2] = c[2]; };
+  const isRed = ([r, g, b]) => (r - g >= 50 && r - b >= 40) || (r >= 90 && g <= 110 && b <= 75 && r - g >= 40);
+  const isSkin = ([r, g, b]) => r > g && g > b && r - g >= 15 && r - g <= 60 && r >= 160 && b >= 60;
+  const isBrightSpeckle = ([r, g, b]) => Math.min(r, g, b) >= 200 && b >= 180; // #FFF8E6-artig, nicht Haut
+  const med = (arr) => { const s = [...arr].sort((a, b) => a - b); return s[s.length >> 1] ?? 0; };
+
+  let fixRed = 0, fixSpeckle = 0;
+  const mark = new Uint8Array(sheet.w * sheet.h); // 1 = roter Patch, 2 = Speckle
+  for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) {
+    const c = px(x, y);
+    if (c[3] === undefined) { /* RGBA_decoder liefert immer 4 Kanaele */ }
+    if (isRed(c)) mark[y * sheet.w + x] = 1;
+  }
+  // M2: Speckle nur wenn isoliert (kein heller Nachbar in 3x3) und Umgebung Mittelton
+  for (let y = 1; y < sheet.h - 1; y++) for (let x = 1; x < sheet.w - 1; x++) {
+    if (mark[y * sheet.w + x]) continue;
+    const c = px(x, y);
+    if (!isBrightSpeckle(c)) continue;
+    let brightNb = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      if (isBrightSpeckle(px(x + dx, y + dy))) brightNb++;
+    }
+    if (brightNb === 0) mark[y * sheet.w + x] = 2;
+  }
+  // M1: rote Patches durch Haut-Median im Fenster ersetzen (Helligkeitsrampe erhalten).
+  // 4 Erosions-Pässe: dichte Fleck-Innenräume haben im 1. Pass keine Ersatz-Quelle,
+  // da ist nach den Rand-Pässen der ersetzte Nachbar die Quelle (deterministisch begrenzt).
+  for (let pass = 0; pass < 4; pass++) {
+    const m1 = [];
+    for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) {
+      if (!mark[y * sheet.w + x] && isRed(px(x, y))) { mark[y * sheet.w + x] = 1; }
+      if (mark[y * sheet.w + x] === 1) m1.push([x, y]);
+    }
+    for (const [x, y] of m1) {
+      const win = [];
+      for (let dy = -7; dy <= 7 && win.length < 40; dy++) for (let dx = -7; dx <= 7; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= sheet.w || ny >= sheet.h) continue;
+        if (mark[ny * sheet.w + nx]) continue;
+        const c = px(nx, ny);
+        if (isSkin(c)) win.push(c);
+      }
+      if (!win.length) {
+        // Fallback (z. B. Knöchel): Median aller nicht-roten Pixel im Fenster
+        for (let dy = -7; dy <= 7 && win.length < 40; dy++) for (let dx = -7; dx <= 7; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= sheet.w || ny >= sheet.h) continue;
+          if (mark[ny * sheet.w + nx] || isRed(px(nx, ny))) continue;
+          win.push(px(nx, ny));
+        }
+      }
+      if (!win.length) continue; // Interior: nächster Pass hat ersetzte Nachbarn als Quelle
+      const mr = med(win.map((c) => c[0])), mg = med(win.map((c) => c[1])), mb = med(win.map((c) => c[2]));
+      const [r, g, b] = px(x, y);
+      const lum = Math.max(0.55, Math.min(1.25, (r + g + b) / (3 * (mr + mg + mb) || 1)));
+      setPx(x, y, [Math.min(255, mr * lum) | 0, Math.min(255, mg * lum) | 0, Math.min(255, mb * lum) | 0]);
+      mark[y * sheet.w + x] = 0; // ersetzt → ab jetzt selbst Quelle
+      fixRed++;
+    }
+  }
+  // M2: Speckle durch Nachbar-Median ersetzen
+  for (let y = 1; y < sheet.h - 1; y++) for (let x = 1; x < sheet.w - 1; x++) {
+    if (mark[y * sheet.w + x] !== 2) continue;
+    const nb = [];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= sheet.w || ny >= sheet.h || mark[ny * sheet.w + nx]) continue;
+      nb.push(px(nx, ny));
+    }
+    if (!nb.length) continue;
+    setPx(x, y, [med(nb.map((c) => c[0])), med(nb.map((c) => c[1])), med(nb.map((c) => c[2]))]);
+    fixSpeckle++;
+  }
+  console.log(`Retouch: ${fixRed} rote Patch-Pixel, ${fixSpeckle} Speckle-Pixel ersetzt`);
+
+  // Retouchierte Shots mit eigenem Prefix ausgeben (Kontakt-Bogen + Views + 56px-Sim)
+  const saveR = (name, w, h, rgba) => { const p = join(shotsDir, name); writeFileSync(p, encodePng(w, h, rgba)); console.log(p); };
+  copyFileSync(sheetPath, join(shotsDir, "m11-kael-figures-retouch-before-albedo.png"));
+  saveR("m11-kael-figures-retouch-albedo.png", sheet.w, sheet.h, sheet.rgba);
+  const frameR = (row, col) => {
+    const rgba = Buffer.alloc(fw * fh * 4);
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      const s = ((row * fh + y) * sheet.w + col * fw + x) * 4, d = (y * fw + x) * 4;
+      rgba[d] = sheet.rgba[s]; rgba[d + 1] = sheet.rgba[s + 1]; rgba[d + 2] = sheet.rgba[s + 2]; rgba[d + 3] = 255;
+    }
+    return { w: fw, h: fh, rgba };
+  };
+  for (const [name, row] of views) {
+    const img = upscale(frameR(row, 0), 3);
+    saveR(`m11-kael-figures-retouch-view-${name}@3x.png`, img.w, img.h, img.rgba);
+  }
+  const cellsR = views.map(([, row]) => upscale(downscaleNearestToHeight(frameR(row, 0), GAME_H), 3));
+  const WR = cellsR.reduce((a, c) => a + c.w + gap, gap);
+  const canvasR = Buffer.alloc(WR * H * 4);
+  for (let i = 0; i < WR * H; i++) { canvasR[i * 4] = 190; canvasR[i * 4 + 1] = 190; canvasR[i * 4 + 2] = 190; canvasR[i * 4 + 3] = 255; }
+  let xr = gap;
+  for (const c of cellsR) {
+    for (let yy = 0; yy < c.h; yy++) for (let xx = 0; xx < c.w; xx++) {
+      const d = ((gap + yy) * WR + xr + xx) * 4, s = (yy * c.w + xx) * 4;
+      canvasR[d] = c.rgba[s]; canvasR[d + 1] = c.rgba[s + 1]; canvasR[d + 2] = c.rgba[s + 2];
+    }
+    xr += c.w + gap;
+  }
+  saveR("m11-kael-figures-retouch-56px-sim@3x.png", WR, H, canvasR);
+  process.exit(0);
+}
