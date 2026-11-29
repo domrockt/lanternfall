@@ -52,7 +52,10 @@ Prüft je Phase × Format: Renderer-String des Spiels (**kein** SwiftShader), Op
   PICO-8-16-Projekt.
 - **Umgesetzt:** Belege über laufender 3D-Welt; 2 px Padding (Platte 30..42, Bar 44..56);
   Platte nightSlate (#1E2A3A, idx 4); activeFull-Shots; Platte/Leiste beide 236 px (bossBarGeometry).
-- **R2: PASS** — Scores siehe Karten-Notiz #17346.
+- **R2: PASS 4,3/5** (pixel-verifiziert: 2 px Padding exakt, Platte/Leiste je 236 px, 45/3 Blöcke
+  korrekt, Palette-Treue belegt). Nicht-blockierende Kleinigkeiten für später: „KAEL" bodenbündig
+  in der Platte (1 px Vertikalzentrierung), Font-Kerning „KA|EL" — als optionaler Nachtrag notiert,
+  keine Abnahme-Pflicht.
 
 ## Tests
 `tests/render3d-hud-boss-banner.test.ts` — 14 Tests: K1 (Legacy op-identisch, 3 Phasen
@@ -73,3 +76,5 @@ Full-Suite (reviewer-Lauf): 3195/3195.
    `hudViewModelWithBoss(w, h, { ...state, ...bossMirrorFields })`.
 3. Countdown-Wert: Demo nutzt 300-s-Zyklus; echter Wert kommt aus der Sim (BossSpawn-Intervall
    5 min = 300 s, Dom).
+4. Optik-Nachtrag (optional, art-director R2 4,3/5): „KAEL" 1 px in der Platte zentrieren;
+   Font-Kerning „KA|EL" prüfen.
