@@ -7,10 +7,16 @@
  *   node --experimental-strip-types scripts/m11-mocksim-label-probe.mjs
  *
  * Erwartung nach K2 (Fix): label.startsWith("MOCK (debug)").
+ * tests/render3d-mocksim-label.test.ts importiert `mockLabelProbe()` direkt
+ * (dort läuft TS nativ — kein Spawn nötig).
  */
 import { spawnSync } from "node:child_process";
 
-if (!process.execArgv.some((a) => a.includes("experimental-strip-types"))) {
+const isMain =
+  !!process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop() ?? "");
+
+// Standalone: Selbst-Neustart mit --experimental-strip-types (mockSim.ts ist TS).
+if (isMain && !process.execArgv.some((a) => a.includes("experimental-strip-types"))) {
   const r = spawnSync(process.execPath, ["--experimental-strip-types", ...process.argv.slice(1)], {
     stdio: "inherit",
   });
@@ -18,28 +24,35 @@ if (!process.execArgv.some((a) => a.includes("experimental-strip-types"))) {
 }
 
 const mockSim = await import(new URL("../src/render3d/mockSim.ts", import.meta.url).href);
-const { createMockSource, debugCreateMockSource, MOCK_SEED } = mockSim;
 
-// createMockSource warnt einmalig (deprecated) — Warnung schlucken, nicht stumm schalten.
-const warnings = [];
-const origWarn = console.warn;
-console.warn = (...a) => warnings.push(a.join(" "));
+/** Erzeugt beide Quellen und liefert das Label-JSON (auch für den Test importierbar). */
+export function mockLabelProbe() {
+  const { createMockSource, debugCreateMockSource, MOCK_SEED } = mockSim;
 
-const deprecated = createMockSource();
-const debug = debugCreateMockSource();
+  // createMockSource warnt einmalig (deprecated) — Warnung abgreifen, nicht stumm schalten.
+  const warnings = [];
+  const origWarn = console.warn;
+  console.warn = (...a) => warnings.push(a.join(" "));
 
-console.warn = origWarn;
+  const deprecated = createMockSource();
+  const debug = debugCreateMockSource();
 
-const out = {
-  probe: "m11-mocksim-label-probe",
-  seed: MOCK_SEED,
-  kindDeprecated: deprecated.kind,
-  kindDebug: debug.kind,
-  label: deprecated.label,
-  labelDebug: debug.label,
-  labelStartsWithDebug: deprecated.label.startsWith("MOCK (debug)"),
-  deprecationWarning: warnings[0] ?? null,
-  paritySameLabel: deprecated.label === debug.label,
-};
+  console.warn = origWarn;
 
-console.log(JSON.stringify(out, null, 2));
+  return {
+    probe: "m11-mocksim-label-probe",
+    seed: MOCK_SEED,
+    kindDeprecated: deprecated.kind,
+    kindDebug: debug.kind,
+    label: deprecated.label,
+    labelDebug: debug.label,
+    labelStartsWithDebug: deprecated.label.startsWith("MOCK (debug)"),
+    deprecationWarning: warnings[0] ?? null,
+    paritySameLabel: deprecated.label === debug.label,
+  };
+}
+
+// Main-Guard: nur als Skript aufgerufen wird JSON ausgegeben (Test importiert die Funktion).
+if (isMain) {
+  console.log(JSON.stringify(mockLabelProbe(), null, 2));
+}
