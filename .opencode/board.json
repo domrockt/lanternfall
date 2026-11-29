@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16869,
+  "next": 16909,
   "cards": [
     {
       "id": 1,
@@ -25694,6 +25694,56 @@
       "notes": [],
       "created": "2026-11-29T02:19:41Z",
       "updated": "2026-11-29T02:19:41Z"
+    },
+    {
+      "id": 16869,
+      "title": "m11-proc-anim-schweber K1: Rezept wisp-prop.json (Schweber, Hover-Bob-Spec)",
+      "description": "Abnahmekriterium: assets/recipes/enemies/wisp-prop.json nach Muster bat-prop.json/slime-prop.json (nur als Templates gelesen) \u2014 schwebender Kern + Glow-Rollen, class floater/rig none, Farbrollen nur aus src/palette.ts, heightM > SHADOW_HEIGHT_M mit castsShadow (weiche kleine Ellipse passend schwebend), Tri-Sch\u00e4tzung <= 1500, Anim-Spec procHover mit 4 Frames (hoverM/bodyBobM, Amplitude + Phase im Rezept).\n\nErledigt in Lane m11-proc-anim-schweber (lane #16515, Merge 54efe8ab) \u2014 Karte auf done \u00fcbertragen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T02:54:04Z",
+      "updated": "2026-11-29T02:54:04Z"
+    },
+    {
+      "id": 16870,
+      "title": "m11-proc-anim-schweber K2: Rezept horror-prop.json (Schweber, groesser/unheimlich)",
+      "description": "Abnahmekriterium: assets/recipes/enemies/horror-prop.json \u2014 gleiche Spec-Klasse wie wisp, aber groesser/unheimlicher, Umriss unklar (Silhouette statt Detail: dunkle Masse + ungleiche h\u00e4ngende Ranken), erkennbar unterschiedlich zum wisp (H\u00f6he, Farbrollen, Augenzahl), Tri-Sch\u00e4tzung <= 1500, Hover-Spec 4 Frames.\n\nErledigt in Lane m11-proc-anim-schweber (lane #16516, Merge 54efe8ab) \u2014 Karte auf done \u00fcbertragen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T02:54:04Z",
+      "updated": "2026-11-29T02:54:04Z"
+    },
+    {
+      "id": 16871,
+      "title": "m11-proc-anim-schweber K3: Probe-Skript scripts/m11-proc-anim-schweber-probe.mjs",
+      "description": "Abnahmekriterium: NEU angelegtes Probe-Skript (keine fremden Probe-Skripte angefasst \u2014 Claims m11-proc-anim-palette-snap-fix): beide Typen roh WebGL2 gerendert, Frames aus der Rezept-Spec (hoverM/bodyBobM/Phase), headless iGPU-Beleg (Renderer-String, kein SwiftShader), 0 JS-Fehler, keine FPS-Messung -> kein flock. Belege nach ~/games/.evidence/m11-proc-anim-schweber/, Abnahme-Bilder shots/abnahme/m11-proc-anim-schweber-*.png (explizit git add).\n\nErledigt in Lane m11-proc-anim-schweber (lane #16517, Merge 54efe8ab) \u2014 Karte auf done \u00fcbertragen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T02:54:04Z",
+      "updated": "2026-11-29T02:54:04Z"
+    },
+    {
+      "id": 16872,
+      "title": "m11-proc-anim-schweber K4: Tests tests/wisp-horror-proc.test.ts",
+      "description": "Abnahmekriterium: Rezept l\u00e4dt (floater/rig none, kein Bodenkontakt-Part), Tri-Budget <= MAX_PROP_TRIANGLES, Hover-4-Frame-Semantik (hoverM > 0, Bob-Amplitude, Phase, Frames differenzieren), Palettenrollen erlaubt, wisp != horror. tsc gr\u00fcn, Tests gr\u00fcn.\n\nErledigt in Lane m11-proc-anim-schweber (lane #16518, Merge 54efe8ab) \u2014 Karte auf done \u00fcbertragen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T02:54:04Z",
+      "updated": "2026-11-29T02:54:04Z"
+    },
+    {
+      "id": 16873,
+      "title": "m11-proc-anim-schweber K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: art-director Note >= 4/5 je Typ (Beleg-Pfad + Note in docs/lanes/m11-proc-anim-schweber.md), Korrekturrunde bei FAIL, Lane-Doku mit Ergebnissen + Offenpunkten aus den Muster-Lanes, .lane-done erst nach bestandener Abnahme.\n\nErledigt in Lane m11-proc-anim-schweber (lane #16519, Merge 54efe8ab) \u2014 Karte auf done \u00fcbertragen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T02:54:04Z",
+      "updated": "2026-11-29T02:54:04Z"
     }
   ]
 }
