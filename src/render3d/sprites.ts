@@ -103,8 +103,8 @@ function drawSprite(
 /** Mock-Atlas-Canvas (384², Zellen 96²): 3 Typen in Reihen, 4 Frames in Spalten. */
 export function createMockAtlasCanvas(): HTMLCanvasElement {
   const cv = document.createElement("canvas");
-  cv.width = CELL * ATLAS_COLS; // 512
-  cv.height = CELL * ATLAS_ROWS; // 512
+  cv.width = CELL * ATLAS_COLS; // CELL*4
+  cv.height = CELL * ATLAS_ROWS; // CELL*4
   const ctx = cv.getContext("2d")!;
   // Zeichnung in 32²-Quellzellen, nearest ×4 in die 128er-Zellen blitten
   const src = ctx.createImageData(BASE * ATLAS_COLS, BASE * ATLAS_ROWS);
@@ -197,7 +197,7 @@ export interface AtlasClassInput {
 
 /** Rein: Block-Plan für N Klassen + M Mock-Blöcke (je Mock-Typ einer, Test K4). */
 export interface AtlasBlockPlan {
-  /** Blöcke pro Kante (Kante = blocks * 512 px). */
+  /** Blöcke pro Kante (Kante = blocks * CELL * ATLAS_COLS px). */
   blocks: number;
   /** Block-Index der Klasse, Reihenfolge = Eingabe. */
   blockOf: number[];

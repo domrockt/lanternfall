@@ -1,0 +1,30 @@
+# Lane m11-render3d-atlas-cell96 — FERTIG (2026-11-29)
+
+VRAM-FIX des Atlas-Befunds aus m11-atlas-vram-perfcheck (K3 Urteil FIX): Atlas-Zellen
+128→96 px in src/render3d/sprites.ts (BASE 32 bleibt, UPSCALE 3× ganzzahlig),
+16 Humanoid-Sheets auf 384² (4×4 Zellen à 96px) per Mitchell-Downscale abgeleitet,
+Sheet-Block in buildBillboardAtlas bereichsgecropt (billboards.ts-Fremdclaim unberührt),
+Test-Pins in 3 Testdateien nachgezogen, Probe-Skripte --edge-parametrisiert.
+
+Messwerte (scripts/m11-atlas-vram-probe.mjs, Mesa Intel RPL-S, je 1 Beleglauf, 0 JS-Fehler):
+- Vorher:  3072², 50 331 648 B = 50,33 MB (Basis+Mipmaps)  — ~/games/.evidence/m11-atlas-cell96/probe-vorher.json
+- Nachher: 2304², 28 311 552 B = 28,31 MB → Δ −22 020 096 B = −22,02 MB (−43,7 %), K1 erfüllt (≤ 28,4 MB, Δ ≥ −20 MB)
+
+Abnahme:
+- K2: tsc rc=0, build rc=0, Suite 3543/3544 in EINEM Lauf (einziger FAIL = toad-Dreiecksbudget,
+  Vorher-FAIL fremder Lane m11-toad-triangle-budget, Stash-Gegenprobe belegt).
+- K3: art-director PASS — Weltgröße = heightM (nicht CELL), on-screen unverändert vs 128px-Referenz,
+  30 Kontakt-Shots shots/abnahme/m11-atlas-cell96-* + Zell-Truth 30 Blöcke.
+- K4: Grenze (b) 2304² = +12,5 % über 2048² als dokumentierte Lead-Abweichung (Entscheidung
+  2026-11-29T08:47Z); Re-Trigger: Geräte-Gegenprobe TCL/Android.
+
+Karten: #18865 (Baseline, done), #18866 (Fix, review→done), #18867 (K1, review→done),
+#18868 (K3, review→done), #18869 (K4, dieser Commit), #18870 backlog (Reserve/TCL-Hinweis
+in Lane-Doku K4 gepflegt).
+
+Nebenbefund (fremde Lane, gemeldet in /home/ai/games/.dispatch/requests.md):
+voidcaller/atlas.png Reihe 3 (gespiegeltes W) leer — Erbfehler voidcaller-r2 aus
+m11-atlas-rezeptbakes-reabnahme, Voidcaller bei facing 3/7 unsichtbar.
+
+Commits: fc61ed08 (#18866), cee31fa1 (#18867), d92c38e0 (#18868), dieser (#18869).
+Doku: docs/lanes/m11-render3d-atlas-cell96.md

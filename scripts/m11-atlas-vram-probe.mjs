@@ -105,7 +105,7 @@ try {
 
     // Atlas-Status + gemessene Texturgröße + Mipmap-Vertrag.
     // Humanoid-Sheets binden ASYNCHRON nach Konstruktion (bindSheets) — Atlas-
-    // Kante muss auf 3072 (6×6-Grid) anwachsen. Timeline-Poll: Status je 1 s
+    // Kante muss auf EDGE (Zellgröße × 6×6-Grid) anwachsen. Timeline-Poll: Status je 1 s
     // bis 30 s; danach ehrlich der Endstand (auch wenn Bind nicht greift).
     let sheetsReadyWait = `timeout-30s (Textur nie ${EDGE}² — Humanoid-Bind NICHT sichtbar)`;
     result.timeline = [];
@@ -173,7 +173,7 @@ try {
         totalMiB: +((baseBytes + mipBytes) / 1048576).toFixed(2),
         totalMB: +((baseBytes + mipBytes) / 1e6).toFixed(2),
         blocksGrid: result.atlas.blocks,
-        edgePx: result.atlas.blocks ? result.atlas.blocks * 384 : null,
+        edgePx: result.atlas.textureImageW ?? null, // gemessen (kein Hardpin — Reviewer Sollte #1)
         blocksOccupied: (result.atlas.classCount ?? 0) + Math.min(3, Math.max(1, result.atlas.mockTypes ?? 0)),
         formula: "base = w*h*4 (RGBA8); mipmap-Kette = +1/3; total = base*4/3",
       };
