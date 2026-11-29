@@ -93,7 +93,7 @@ export function propLanternReaction(
   return lanternReaction(dist, gain, Math.min(uniformRadius, PROP_LANTERN_REACTION_RADIUS_M));
 }
 
-const LANTERN_GLSL = `
+export const LANTERN_GLSL = `
 uniform vec3 uLanternPos;
 uniform vec2 uLanternParams; // x gain, y radius
 void main() {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22975,
+  "next": 22994,
   "cards": [
     {
       "id": 1,
@@ -38664,6 +38664,136 @@
       ],
       "created": "2026-11-29T23:44:27Z",
       "updated": "2026-11-29T23:46:47Z"
+    },
+    {
+      "id": 22990,
+      "title": "m11-render3d-shader-wrap-rest K1: Vorher-Probe + Wrap-Site-Inventar",
+      "description": "Probe-Harness (Muster m11-fx-kern-sat-probe) laufen lassen, jsErrors zählen + Shader-Fehler-Liste (Shader-Name, fehlende Deklaration) als JSON nach ~/games/.evidence/m11-render3d-shader-wrap-rest/. grep über ALLE Wrap-Sites (materials.ts + lights.ts): welche Stelle(n) ungeschützt/falsch geschützt (vWorldW-Substring-Match oder fehlender Guard). Abnahme: Vorher-JSON + grep-Beleg in docs/lanes/m11-render3d-shader-wrap-rest.md.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        },
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Vorher-Probe + Wrap-Site-grep"
+        },
+        {
+          "at": "2026-11-29T23:22:50Z",
+          "by": "build",
+          "text": "Supervisor-Steer bestätigt: Probe nicht weiter angefasst (final ab Commit 149f0d4f, --tag vorher-final ist der belastbare Vorher-Befund). JSON in ~/games/.evidence/m11-render3d-shader-wrap-rest/shader-wrap-vorher.json: jsErrors=0, Shader-Kompilierfehler=0, kaputte Materialien=0/24 — die 4 jsErrors der Vorgänger-Lane sind der Prä-Fix-Stand (d4aaacff enthält Fix 384b84f5 nicht, Merge 4c0856e4 erst 20:32Z; crosscheck auf HEAD: 0 errors). Grep über ALLE Wrap-Sites ausgeführt (probe.wrapGuard + Probe-Lauf): 4/4 Sites nutzen LF_VWORLD_DECL_RE (materials.ts:187, lights.ts:1219/1253/1280), KEINE Site matcht noch vWorldW-Präfix oder ist ungeschützt (einziger includes()-Treffer ist der Dok-Kommentar materials.ts:170-174, der den alten Bug beschreibt). Befund in docs/lanes/m11-render3d-shader-wrap-rest.md. Kein weiteres Löschen in .evidence."
+        },
+        {
+          "at": "2026-11-29T23:22:50Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 149f0d4f (Vorher-JSON + grep-Beleg + Probe). Abnahmekriterium erfüllt: jsErrors gezählt + Materialliste im JSON; da 0 Fehler auf HEAD, ist die Liste leer und der Befund über Zeitlinie + Crosscheck belegt."
+        },
+        {
+          "at": "2026-11-29T23:42:57Z",
+          "by": "build",
+          "text": "review → done: lane #22793, Reviewer PASS (Commit 149f0d4f): Probe sound, Vorher-JSON belastbar, grep-Beleg 4/4 Sites über geteilten Guard."
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T23:42:57Z"
+    },
+    {
+      "id": 22991,
+      "title": "m11-render3d-shader-wrap-rest K2: Root-Cause je Fehlerstelle",
+      "description": "Je Fehlerstelle exakte Ursache benennen (Deklarationsgrenze, fehlender Guard, falsches Material-Betroffenheits-Set). Kein Blind-Patch: Befund steht in Lane-Doku bevor K3 anfängt. Abnahme: Befund-Abschnitt mit Datei+Zeile+Beleg.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        },
+        {
+          "at": "2026-11-29T23:23:09Z",
+          "by": "build",
+          "text": "todo → doing: Root-Cause-Abschnitt in Lane-Doku, Commit folgt"
+        },
+        {
+          "at": "2026-11-29T23:25:04Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 208bf6aa — Root-Cause je Fehlerstelle in docs/lanes/m11-render3d-shader-wrap-rest.md (Belege: kern-sat-nachher2-Dump, Zeitlinie git merge-base, grep wrapGuard)."
+        },
+        {
+          "at": "2026-11-29T23:42:57Z",
+          "by": "build",
+          "text": "review → done: lane #22794, Reviewer PASS (Commit 208bf6aa): Root-Cause-Doku stimmt mit Code überein (materials.ts:175/187, lights.ts:1219/1253/1280)."
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T23:42:57Z"
+    },
+    {
+      "id": 22992,
+      "title": "m11-render3d-shader-wrap-rest K3: Guard-Fix an betroffenen Wrap-Sites",
+      "description": "Guard/Regex in src/render3d/materials.ts + src/render3d/lights.ts schließen; funktionierende Wraps bytegleich halten (kein Licht-Tuning). Nebenfund: lights.ts ~Z.370 Kommentar PROP_PILZ_EMISSIVE 0x3fd0c9 → real 0x59ffe6 (props.ts Z.254). Abnahme: tsc grün, gezielte Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        },
+        {
+          "at": "2026-11-29T23:25:04Z",
+          "by": "build",
+          "text": "todo → doing: Nebenfund lights.ts:370 Kommentar-Fix (0x3fd0c9 → 0x59ffe6, SSOT props.ts:254); Wrap-Logik unverändert (bereits auf main, kein Tuning)"
+        },
+        {
+          "at": "2026-11-29T23:25:59Z",
+          "by": "build",
+          "text": "doing → review: K3 committed c6833f91 — Kommentar-Fix lights.ts:370 (0x3fd0c9 → 0x59ffe6), Wrap-Logik unangetastet (bereits auf main belegt)."
+        },
+        {
+          "at": "2026-11-29T23:33:54Z",
+          "by": "build",
+          "text": "K3 Amend: lights.ts:31 (zweite Kommentarstelle) im Nebenfund korrigiert — Commit jetzt cdfd07f8."
+        },
+        {
+          "at": "2026-11-29T23:42:57Z",
+          "by": "build",
+          "text": "review → done: lane #22795, Reviewer PASS (Commit cdfd07f8): nur 2 Kommentarzeilen geändert, kein Verhaltens-Eingriff, PILZ_LIGHT_COLOR 0x3fd0c9 als legitime SSOT gepinnt."
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T23:42:57Z"
+    },
+    {
+      "id": 22993,
+      "title": "m11-render3d-shader-wrap-rest K4: Tests + Nachher-Probe + Abnahme",
+      "description": "tests/render3d-shader-wrap-rest.test.ts mit Grenz-Regex-Pins je Wrap-Site (vWorldW matcht NIE, vWorld exakt muss matchen) + grep-Beleg geteilter Guard; Nachher-Probe 0 jsErrors, pass:true; 1 Kontroll-Shot shots/abnahme/m11-shader-wrap-rest-*.png. build+Tests grün, Commit je Karte.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T22:45:13Z",
+          "by": "build",
+          "text": "todo → todo"
+        },
+        {
+          "at": "2026-11-29T23:25:59Z",
+          "by": "build",
+          "text": "todo → doing: Grenz-Regex-Pins je Wrap-Site + Nachher-Probe + Kontroll-Shot"
+        },
+        {
+          "at": "2026-11-29T23:35:47Z",
+          "by": "build",
+          "text": "doing → review: K4 committed f226342c — 9 Tests grün, Nachher-Probe pass:true (0 jsErrors / 0 Shader-Fehler / 0 kaputte Materialien / Guard 4/4 / Props nicht schwarz), Shots shots/abnahme/, build rc=0, 4310 Tests grün."
+        },
+        {
+          "at": "2026-11-29T23:42:58Z",
+          "by": "build",
+          "text": "review → done: lane #22796, Reviewer PASS (Commit f226342c): 9/9 Tests, voll 413/4310 grün, Nachher-Probe pass:true, Shots in shots/abnahme/. Nicht-blockierende Anmerkungen (Gate OR statt UND, propsReady-await zeitbasiert) in Lane-Doku/Karten-Notiz — kein Handlungsbedarf dieser Lane."
+        }
+      ],
+      "created": "2026-11-29T22:45:06Z",
+      "updated": "2026-11-29T23:42:58Z"
     }
   ]
 }

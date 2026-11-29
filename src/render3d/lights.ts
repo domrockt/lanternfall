@@ -28,7 +28,7 @@
  * - Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1): bis 3
  *   kühltürkise Punktlichter an deterministischen Leuchtpilz-CLUSTERN —
  *   Positionen aus dem Prop-Layer (InstancedMesh mit Emissive = PROP_PILZ_EMISSIVE
- *   0x3fd0c9, Fallback- UND GLB-Pfad), Zell-Clustering 2,5 m, Auswahl der dem
+ *   0x59ffe6, Fallback- UND GLB-Pfad), Zell-Clustering 2,5 m, Auswahl der dem
  *   Spieler nächsten Cluster (selectFireflyLights-Muster), kleiner Radius.
  *   Kein Überstrahlen der nahen Requisiten: Radius 4,5 m, Decay 2, Intensität
  *   moduliert. Der Laternenkreis des Helden bleibt der dominante warme Akzent.
@@ -367,7 +367,7 @@ export const PILZ_CLUSTER_CELL_M = 2.5;
 
 /** Identifikation eines Leuchtpilz-InstancedMesh OHNE props-Import: beide
  *  Pfade des echten Prop-Layers (propsGltf Fallback UND GLB) setzen Emissive
- *  exakt auf PROP_PILZ_EMISSIVE (0x3fd0c9) — kein anderer Typ leuchtet. */
+ *  exakt auf PROP_PILZ_EMISSIVE (0x59ffe6, props.ts) — kein anderer Typ leuchtet. */
 export function isPilzMesh(o: THREE.Object3D): o is THREE.InstancedMesh {
   if (!(o as THREE.InstancedMesh).isInstancedMesh) return false;
   const mat = (o as THREE.InstancedMesh).material as THREE.MeshToonMaterial | undefined;
