@@ -1,0 +1,19 @@
+# Lane m11-worldgen-schilf-preview — fertig 2026-11-29
+
+Schilf-Farbe im Preview-Atlas an die gepinnte oliv/braun-Rampe gebunden (Grafik-Todo 1.3,
+Folge-Lane zu m11-worldgen-schilf-farbe).
+
+- paintTuft/paintReed (src/worldgen/preview/textures.ts) nutzen jetzt schilfTintFor aus
+  assets/world/detail-set.ts (Import, keine Duplikat-Rampe), Halmfarbe je Halm deterministisch
+  via festem SCHILF_ATLAS_SEED = 0x5eed1. DetailLayer/Preview teilen denselben Atlas →
+  Preview-Atlas und Spielwelt zeigen dieselbe Schilf-Farbe.
+- Messwerte (identische Metrik wie schilf-farbe-before.json, Tuft-Wert exakt reproduziert):
+  hellgrün-Anteil Tuft 55,17 % → 0 %, Reed 0 % → 0 %; Gate < 15 %: pass.
+- Determinismus: makeSpriteAtlas 2 Läufe byte-identisch (Test gepinnt).
+- Qualitäts-Tore grün: tsc --noEmit, vitest (5 neue Tests; Suite 386 Dateien / 4062 Tests),
+  npm run build; Sichtprüfung Kontaktbild + Szene-Übersicht.
+- Belege: ~/games/.evidence/m11-worldgen-schilf-preview/ (before/after-JSON, Kontaktbilder,
+  Übersicht, Renderer Mesa Intel RPL-S). Abnahme-Bilder: shots/abnahme/m11-schilf-preview-*.
+- Lane-Doku: docs/lanes/m11-worldgen-schilf-preview.md.
+- Commits: 9521fcca (#21531), cc429514 (#21532), 91a8833b (#21533), 6e09c33e (#21534).
+- Offene Punkte: keine.
