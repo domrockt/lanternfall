@@ -26651,6 +26651,56 @@
       ],
       "created": "2026-11-29T02:01:13Z",
       "updated": "2026-11-29T02:01:13Z"
+    },
+    {
+      "id": 17200,
+      "title": "m11-render3d-moor-palette K1: Vorher-Probe (Splat-Farben)",
+      "description": "Probe-Skript scripts/m11-render3d-palette-probe.mjs (NEU, Muster post-probe): rendert game/fern/nah @640x360, misst lumaMean je Kamera + Near-White-%. Vorher-JSON + Shots nach ~/games/.evidence/m11-render3d-moor-palette/. AKZEPTANZ: JSON+PNGs existieren, Baseline-Werte in Lane-Doku notiert.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:13:51Z"
+    },
+    {
+      "id": 17201,
+      "title": "m11-render3d-moor-palette K2: Moor-Ton der Splat-Mischung (worldfield.ts)",
+      "description": "Farb-TON der Splat-Mischung in src/render3d/worldfield.ts Richtung Moor-Palette (PAL 28/29/30, luminanzehaltend, keine neuen Fremdfarben). KEINE Helligkeitsänderung (post.ts Exposure). Nur worldfield.ts in src/render3d. AKZEPTANZ: tsc grün, gezielte Tests grün.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:13:51Z"
+    },
+    {
+      "id": 17202,
+      "title": "m11-render3d-moor-palette K3: Nachher-Messung im Korridor",
+      "description": "Probe nachher: lumaMean(game) <= 110 und nicht heller als Vorher, lumaMean(fern) >= 55, Near-White <= 4,16 %. Vorher/Nachher-JSON in ~/games/.evidence/m11-render3d-moor-palette/. HINWEIS: post.ts-Exposure (m11-render3d-night-exposure) ist noch nicht gemergt — absolute Korridore werden relativ zum Vorher + Merge-Zustand bewertet (Lane-Doku). AKZEPTANZ: after-JSON mit pass=true.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:13:51Z"
+    },
+    {
+      "id": 17203,
+      "title": "m11-render3d-moor-palette K4: Guard-Test Splat-Farben-Pins",
+      "description": "tests/render3d-moor-palette.test.ts: MOOR-Ton-Farben als Pins gegen PAL-Quellen (semantisch, kein Pixel-Snapshot), Nah-Gewicht 0 fern (Fern-Pfad unverändert hell genug), Luminanz-Ehalt der Ton-Mischung. AKZEPTANZ: npx vitest run tests/render3d-moor-palette.test.ts grün.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:13:51Z"
+    },
+    {
+      "id": 17204,
+      "title": "m11-render3d-moor-palette K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "art-director-Abnahme Note >= 4/5 (Nahbereich liest als Moor, kein Grün-Frosch-Look, fern nicht abgesenkt). Abnahme-Shots nach shots/abnahme/, Lane-Doku docs/lanes/m11-render3d-moor-palette.md, .lane-done. AKZEPTANZ: art-director PASS >= 4/5, build+test grün, ein Commit je Karte.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:13:51Z"
     }
   ]
 }
