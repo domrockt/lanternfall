@@ -453,6 +453,14 @@ export interface MoonRimPropBox {
 }
 
 /**
+ * Feste Welt-Bande je Seite (m), die fillMoonRimFromGroup beim Schreiben auf
+ * die AABB-Ausdehnung schlägt: der Modul-Gain (1.06) ist RELATIV zur Box —
+ * bei kleinen Requisiten wäre der Saum sonst sub-pixel. 0.04 m ≈ 5 px @ 14 m
+ * (FOV 25°, 720 p); der Gain wirkt zusätzlich (K2-Hebel bleibt).
+ */
+export const MOON_RIM_BIND_BAND_M = 0.04;
+
+/**
  * Welt-Achsen-BBox je Instanz eines InstancedMesh (Build-Zeit, kein Hot-Path):
  * Geometrie-BBox × Instanz-Matrix (Position/Drehung/Skalierung) — die 8
  * BBox-Ecken werden durch die volle Matrix transformiert, min/max je Achse.
@@ -508,233 +516,32 @@ export function collectPropBoxesFromInstancedMesh(
   return written;
 }
 
-/* --- Sub-Box-Proxy (K1, Korrektur nach Probe-Lauf 1) ---------------------- */
-
-/**
- * PROBE-BEFUND 1 (Beleg ~/games/.evidence/m11-render3d-mond-rim-bind/
- * mond-rim-bind-after.png): EINE Achsen-BBox je Requisit produziert bei
- * dünnen/ruunden Requisiten (Zaun, Laternenpfahl, Baumkrone) leuchtende
- * blaue AABB-FLÄCHEN statt Silhouetten-Kanten — der Slab liegt auf
- * Zentrumstiefe, die dünne Geometrie verdeckt ihn nicht, der Rest der
- * AABB-Fläche bleibt sichtbar (mondseitigerAnteil −0,266 statt ≥ 0,30).
- * Der Modul-Box-Proxy ist je Instanz richtig, aber die INSTANZFORM braucht
- * die echte Silhouette.
- *
- * Lösung: Proxy aus BELEGTEN SUB-BOXEN — die Geometrie wird (lokal) voxelisiert
- * (Ziel-Zellkante ~0,35 m Welt, max. 8 Zellen je Achse), belegte Zellen werden
- * gierig entlang x → y → z zu maximalen Boxen konsolidiert (feste Reihenfolge,
- * deterministisch) und je Instanz-Matrix in den Welt-Raum transformiert. Die
- * Vereinigung der Sub-Box-Slabs umarmt die Silhouette (Krone → Ring von Boxen,
- * Zaun → dünne Balken, Findling → EINE Box). Rein + build-time (kein Hot-Path).
- */
-
-/** Ziel-Zellkante in Welt-Metern (Kompromiss: Band-Detail vs. Instanz-Zahl). */
-export const MOON_RIM_PROXY_CELL_M = 0.35;
-/** Max. Zellen je Achse (Instanz-Budget: konsolidiert ohnehin). */
-export const MOON_RIM_PROXY_MAX_CELLS = 8;
-/** Max. konsolidierte Boxen je Requisit-Instanz (Rest: nach Volumen abwerfen). */
-export const MOON_RIM_PROXY_MAX_BOXES = 24;
-/**
- * Feste Welt-Bande je Seite (m), die fillMoonRimFromGroup beim Schreiben auf
- * die Sub-Box-Ausdehnung schlägt: der Modul-Gain (1.06) ist RELATIV zur Box —
- * bei 0,35-m-Zellen wäre der Saum ~5 mm (sub-pixel, unsichtbar). Die feste
- * Bande hält das Rim in Spiel-Nähe bei ~4–8 Screen-px (0.04 m ≈ 5 px @ 14 m,
- * FOV 25°, 720 p); der Gain wirkt zusätzlich (K2-Hebel bleibt).
- */
-export const MOON_RIM_PROXY_BAND_M = 0.04;
-
-interface LocalBox {
-  x0: number; y0: number; z0: number;
-  x1: number; y1: number; z1: number;
-  marks: number;
-}
-
-/**
- * Rein: Geometrie voxelisieren + belegte Zellen zu maximalen Boxen konsolidieren
- * (Lokalraum). 3 Gier-Pässe (x-Läufe → y-Stacks → z-Säulen) mit fester
- * Reihenfolge — gleiche Geometrie, gleiche Boxen. Zellbelegung über Dreiecks-
- * AABBs (Überschätzung pro Zelle ≤ Zellkante — für den Band-Rand unsichtbar).
- */
-export function moonRimProxyLocalBoxes(geo: THREE.BufferGeometry): LocalBox[] {
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox;
-  if (!bb) return [];
-  const sxW = bb.max.x - bb.min.x, syW = bb.max.y - bb.min.y, szW = bb.max.z - bb.min.z;
-  const nx = Math.max(1, Math.min(MOON_RIM_PROXY_MAX_CELLS, Math.round(sxW / MOON_RIM_PROXY_CELL_M)));
-  const ny = Math.max(1, Math.min(MOON_RIM_PROXY_MAX_CELLS, Math.round(syW / MOON_RIM_PROXY_CELL_M)));
-  const nz = Math.max(1, Math.min(MOON_RIM_PROXY_MAX_CELLS, Math.round(szW / MOON_RIM_PROXY_CELL_M)));
-  const dx = sxW / nx || 1e-6, dy = syW / ny || 1e-6, dz = szW / nz || 1e-6;
-  const marks = new Map<number, number>(); // (z*ny + y)*nx + x → Sample-Treffer
-  const pos = geo.getAttribute("position") as THREE.BufferAttribute | undefined;
-  if (!pos) return [];
-  const idx = geo.getIndex();
-  const triCount = idx ? idx.count / 3 : pos.count / 3;
-  // OBERFLÄCHEN-Markierung (Probe-Befund 3): Dreiecks-AABBs markieren bei
-  // großen Low-Poly-Dreiecken ganze Zellbalken inkl. Interior → konsolidierte
-  // Riesen-Boxen (blaue Flächen). Stattdessen werden die Dreiecke baryzentrisch
-  // GESAMPTE (Raster über das Dreieck, Schrittweite ≈ Zellkante) — markiert
-  // wird nur, wo wirklich Geometrie ist: Zellen an der Oberfläche.
-  const mark = (x: number, y: number, z: number) => {
-    const cx = Math.max(0, Math.min(nx - 1, Math.floor((x - bb.min.x) / dx)));
-    const cy = Math.max(0, Math.min(ny - 1, Math.floor((y - bb.min.y) / dy)));
-    const cz = Math.max(0, Math.min(nz - 1, Math.floor((z - bb.min.z) / dz)));
-    const k = (cz * ny + cy) * nx + cx;
-    marks.set(k, (marks.get(k) ?? 0) + 1);
-  };
-  const ax = new Array<number>(3), ay = new Array<number>(3), az = new Array<number>(3);
-  for (let t = 0; t < triCount; t++) {
-    for (let v = 0; v < 3; v++) {
-      const vi = idx ? idx.getX(t * 3 + v) : t * 3 + v;
-      ax[v] = pos.getX(vi); ay[v] = pos.getY(vi); az[v] = pos.getZ(vi);
-    }
-    const e01 = Math.hypot(ax[1] - ax[0], ay[1] - ay[0], az[1] - az[0]);
-    const e02 = Math.hypot(ax[2] - ax[0], ay[2] - ay[0], az[2] - az[0]);
-    const cellLocal = Math.min(dx, dy, dz);
-    // Schrittweite ≈ Zellkante → mindestens 2 Samples je Kante, max 6 (Budget).
-    const n01 = Math.max(2, Math.min(6, Math.ceil(e01 / cellLocal) + 1));
-    const n02 = Math.max(2, Math.min(6, Math.ceil(e02 / cellLocal) + 1));
-    for (let i = 0; i <= n01; i++) {
-      for (let j = 0; j <= n02; j++) {
-        if (i / n01 + j / n02 > 1) continue;
-        const u = i / n01, v = j / n02, w = 1 - u - v;
-        mark(ax[0] * w + ax[1] * u + ax[2] * v, ay[0] * w + ay[1] * u + ay[2] * v, az[0] * w + az[1] * u + az[2] * v);
-      }
-    }
-  }
-  if (marks.size === 0) return [];
-  // 1) x-Läufe je (y,z)
-  const runs: LocalBox[] = [];
-  const occupied = (x: number, y: number, z: number) => marks.has((z * ny + y) * nx + x);
-  for (let z = 0; z < nz; z++)
-    for (let y = 0; y < ny; y++) {
-      let x = 0;
-      while (x < nx) {
-        if (!occupied(x, y, z)) { x++; continue; }
-        let x1 = x;
-        while (x1 + 1 < nx && occupied(x1 + 1, y, z)) x1++;
-        runs.push({
-          x0: bb.min.x + x * dx, x1: bb.min.x + (x1 + 1) * dx,
-          y0: bb.min.y + y * dy, y1: bb.min.y + (y + 1) * dy,
-          z0: bb.min.z + z * dz, z1: bb.min.z + (z + 1) * dz,
-          marks: 0,
-        });
-        for (let xi = x; xi <= x1; xi++) runs[runs.length - 1].marks += marks.get((z * ny + y) * nx + xi)!;
-        x = x1 + 1;
-      }
-    }
-  // 2) y-Stacks: gleiche (x0,x1,z0,z1), y direkt anschließend
-  const key3 = (b: LocalBox) => `${b.x0}|${b.x1}|${b.z0}|${b.z1}`;
-  const yMerged: LocalBox[] = [];
-  const byKey = new Map<string, LocalBox[]>();
-  for (const b of runs) {
-    const list = byKey.get(key3(b));
-    if (list) list.push(b); else byKey.set(key3(b), [b]);
-  }
-  for (const [, list] of byKey) {
-    list.sort((a, b) => a.y0 - b.y0);
-    let cur: LocalBox | null = null;
-    for (const b of list) {
-      if (cur && Math.abs(cur.y1 - b.y0) < 1e-9) {
-        cur.y1 = b.y1;
-        cur.marks += b.marks;
-      } else {
-        cur = { ...b };
-        yMerged.push(cur);
-      }
-    }
-  }
-  // 3) z-Säulen: gleiche (x0,x1,y0,y1), z direkt anschließend
-  const key4 = (b: LocalBox) => `${b.x0}|${b.x1}|${b.y0}|${b.y1}`;
-  const zMerged: LocalBox[] = [];
-  const byKey4 = new Map<string, LocalBox[]>();
-  for (const b of yMerged) {
-    const list = byKey4.get(key4(b));
-    if (list) list.push(b); else byKey4.set(key4(b), [b]);
-  }
-  for (const [, list] of byKey4) {
-    list.sort((a, b) => a.z0 - b.z0);
-    let cur: LocalBox | null = null;
-    for (const b of list) {
-      if (cur && Math.abs(cur.z1 - b.z0) < 1e-9) {
-        cur.z1 = b.z1;
-        cur.marks += b.marks;
-      } else {
-        cur = { ...b };
-        zMerged.push(cur);
-      }
-    }
-  }
-  // Cap: größte Boxen zuerst (Volumen, dann feste Lage) — deterministisch.
-  zMerged.sort((a, b) =>
-    (b.x1 - b.x0) * (b.y1 - b.y0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.y1 - a.y0) * (a.z1 - a.z0) ||
-    a.x0 - b.x0 || a.y0 - b.y0 || a.z0 - b.z0);
-  return zMerged.length > MOON_RIM_PROXY_MAX_BOXES ? zMerged.slice(0, MOON_RIM_PROXY_MAX_BOXES) : zMerged;
-}
-
-/**
- * Sub-Box-Proxy je Instanz eines InstancedMesh (Build-Zeit): Voxel-Boxen der
- * Geometrie × Instanz-Matrix → Welt-Achsen-Boxen (8 Ecken je Box durch die
- * volle Matrix). Wird von fillMoonRimFromGroup über den Inline-Pfad genutzt;
- * die Funktion bleibt als reine Test-/Diagnose-Sicht auf EINE Instanz.
- */
-export function collectPropProxyBoxesFromInstancedMesh(
-  mesh: THREE.InstancedMesh,
-  out: MoonRimPropBox[],
-  onlyIndex?: number,
-): number {
-  const local = moonRimProxyLocalBoxes(mesh.geometry);
-  if (local.length === 0) return 0;
-  let written = 0;
-  const n = onlyIndex === undefined ? mesh.count : onlyIndex + 1;
-  for (let i = onlyIndex === undefined ? 0 : onlyIndex; i < n; i++) {
-    mesh.getMatrixAt(i, _m4);
-    _m4.decompose(_pos, _quat, _scl);
-    for (const b of local) {
-      let minX = Infinity, minY = Infinity, minZ = Infinity;
-      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-      for (let c = 0; c < 8; c++) {
-        _corner.set(c & 1 ? b.x1 : b.x0, c & 2 ? b.y1 : b.y0, c & 4 ? b.z1 : b.z0);
-        _corner.multiply(_scl).applyQuaternion(_quat).add(_pos);
-        if (_corner.x < minX) minX = _corner.x;
-        if (_corner.y < minY) minY = _corner.y;
-        if (_corner.z < minZ) minZ = _corner.z;
-        if (_corner.x > maxX) maxX = _corner.x;
-        if (_corner.y > maxY) maxY = _corner.y;
-        if (_corner.z > maxZ) maxZ = _corner.z;
-      }
-      out.push({
-        cx: (minX + maxX) / 2,
-        cy: (minY + maxY) / 2,
-        cz: (minZ + maxZ) / 2,
-        sx: maxX - minX,
-        sy: maxY - minY,
-        sz: maxZ - minZ,
-      });
-      written++;
-    }
-  }
-  return written;
-}
-
 /**
  * Befüllt ein MoonRimLayer aus ALLEN InstancedMeshes einer Gruppe (props.ts-
- * Fallbacks UND propsGltf.ts-GLBs/Extras — dieselbe Sub-Box-Regel).
+ * Fallbacks UND propsGltf.ts-GLBs/Extras — dieselbe AABB-Regel).
  *
- * Instanzform (K1, Korrektur nach Probe-Lauf 1 — s. Sub-Box-Proxy oben): je
- * Requisit-Instanz mehrere konsolidierte Sub-Boxen der ECHTEN Geometrie statt
- * einer AABB (die produzierte blaue Flächen an dünnen/ruunden Requisiten).
+ * Instanzform (K1-Vertrag): EINE Welt-Achsen-BBox je Requisit-Instanz
+ * (Geometrie-BBox × Instanz-Matrix), Schreibweise um die feste Welt-Bande
+ * MOON_RIM_BIND_BAND_M erweitert — der Modul-Gain (1.06) ist relativ zur Box,
+ * bei kleinen Requisiten wäre der Saum sonst sub-pixel.
+ *
+ * BEFUND (Probe-Läufe 1–3, Belege ~/games/.evidence/m11-render3d-mond-rim-bind/):
+ * bei dünnen/ruunden Requisiten (Zaun, Laternenpfahl, Baumkrone) ist die AABB
+ * deutlich GRÖSSER als die Silhouette — der Slab wird dort als Fläche sichtbar
+ * (Konsolidierungs-Sub-Box-Versuche: 2 Läufe, gleiche Flächen-Artefakte →
+ * Regel-4-Stopp). Folge: Tor mondseitigerAnteil kann darunter leiden; die
+ * Bewertung (AABB-Glow akzeptabel vs. Silhouetten-Proxy nötig) liegt bei
+ * art-director/Dom — s. Lane-Doku „Offene Punkte“.
  *
  * > capacity (dokumentiertes Verhalten, K1): die dem Anker (`anchorX/anchorZ`
- * = Spieler-/Feld-Anker) NÄCHSTGELEGENEN REQUISITEN zuerst (Distanz² der
- * Instanz-Position, Gleichstand über Index), deren Sub-Boxen lückenlos; ab
- * Kapazität received der Rest kein Rim — die Distanz-Gewichtung
- * (`distanceFade`) würde ihm in Spiel-Distanzen ohnehin das Gewicht nehmen.
- * Sortierung + Schreiben sind Build-Zeit (kein Hot-Path); das Frame-Update
- * bleibt `rim.update(camera)`.
+ * = Spieler-/Feld-Anker) NÄCHSTGELEGENEN Requisiten zuerst (Distanz² der
+ * Instanz-Position, Gleichstand über Index); ab Kapazität bekommt der Rest
+ * kein Rim — die Distanz-Gewichtung (`distanceFade`) würde ihm in Spiel-
+ * Distanzen ohnehin das Gewicht nehmen. Sortierung + Schreiben sind Build-
+ * Zeit (kein Hot-Path); das Frame-Update bleibt `rim.update(camera)`.
  *
- * Rückgabe: { total, bound, props } — total = Sub-Boxen aller Requisiten,
- * bound = gebundene (≤ rim.capacity), props = Requisiten-Instanzen. In der
- * Lane-Doku/Metrik.
+ * Rückgabe: { total, bound, props } — total = gefundene Requisiten, bound =
+ * gebundene (≤ rim.capacity), props = Requisiten-Instanzen (= total hier).
  */
 export function fillMoonRimFromGroup(
   rim: import("./eliteRim").MoonRimLayer,
@@ -742,72 +549,35 @@ export function fillMoonRimFromGroup(
   anchorX: number,
   anchorZ: number,
 ): { total: number; bound: number; props: number } {
-  const items: (MoonRimPropBox & { d2: number; prop: number })[] = [];
-  let prop = 0;
+  const boxes: (MoonRimPropBox & { d2: number; idx: number })[] = [];
+  let idx = 0;
   group.traverse((o) => {
     if (!(o as THREE.InstancedMesh).isInstancedMesh) return;
     const mesh = o as THREE.InstancedMesh;
-    const local = moonRimProxyLocalBoxes(mesh.geometry);
-    mesh.geometry.computeBoundingBox();
-    for (let i = 0; i < mesh.count; i++, prop++) {
-      mesh.getMatrixAt(i, _m4);
-      _m4.decompose(_pos, _quat, _scl);
-      const d2 = (_pos.x - anchorX) ** 2 + (_pos.z - anchorZ) ** 2;
-      // Degenerierte Geometrie (keine/belegte Zellen): einzelne AABB (v1-Verhalten).
-      const boxes: MoonRimPropBox[] = [];
-      if (local.length === 0) collectPropBoxesFromInstancedMesh(mesh, boxes, i);
-      else {
-        for (const b of local) {
-          let minX = Infinity, minY = Infinity, minZ = Infinity;
-          let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-          for (let c = 0; c < 8; c++) {
-            _corner.set(c & 1 ? b.x1 : b.x0, c & 2 ? b.y1 : b.y0, c & 4 ? b.z1 : b.z0);
-            _corner.multiply(_scl).applyQuaternion(_quat).add(_pos);
-            if (_corner.x < minX) minX = _corner.x;
-            if (_corner.y < minY) minY = _corner.y;
-            if (_corner.z < minZ) minZ = _corner.z;
-            if (_corner.x > maxX) maxX = _corner.x;
-            if (_corner.y > maxY) maxY = _corner.y;
-            if (_corner.z > maxZ) maxZ = _corner.z;
-          }
-          boxes.push({
-            cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, cz: (minZ + maxZ) / 2,
-            sx: maxX - minX, sy: maxY - minY, sz: maxZ - minZ,
-          });
-        }
-      }
-      for (const b of boxes) {
-        items.push({ ...b, d2, prop });
-      }
+    const first = boxes.length;
+    collectPropBoxesFromInstancedMesh(mesh, boxes as MoonRimPropBox[]);
+    for (let k = first; k < boxes.length; k++, idx++) {
+      const b = boxes[k];
+      b.idx = idx;
+      b.d2 = (b.cx - anchorX) ** 2 + (b.cz - anchorZ) ** 2;
     }
   });
-  const propD2 = new Map<number, number>();
-  for (const it of items) {
-    const cur = propD2.get(it.prop);
-    if (cur === undefined || it.d2 < cur) propD2.set(it.prop, it.d2);
-  }
-  const order = [...propD2.entries()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const rank = new Map<number, number>();
-  order.forEach(([p], r) => rank.set(p, r));
-  // Requisiten anker-nah zuerst, deren Sub-Boxen lückenlos (deterministisch:
-  // Anker-Distanz² des Requisits, dann Requisit-Index, dann Box-Lage).
-  items.sort((a, b) =>
-    rank.get(a.prop)! - rank.get(b.prop)! ||
-    a.prop - b.prop || a.cx - b.cx || a.cy - b.cy || a.cz - b.cz);
-  const bound = Math.min(items.length, rim.capacity);
+  // Anker-nah zuerst (deterministisch: Distanz², dann Requisit-Index).
+  boxes.sort((a, b) => (a.d2 !== b.d2 ? a.d2 - b.d2 : a.idx - b.idx));
+  const bound = Math.min(boxes.length, rim.capacity);
   for (let i = 0; i < bound; i++) {
-    const b = items[i];
-    // Feste Welt-Bande je Seite (s. MOON_RIM_PROXY_BAND_M): Ausdehnung + 2·band.
+    const b = boxes[i];
+    // Feste Welt-Bande je Seite (s. MOON_RIM_BIND_BAND_M): Ausdehnung + 2·band.
     rim.writeInstance(
       i,
       b.cx, b.cy, b.cz,
-      b.sx + 2 * MOON_RIM_PROXY_BAND_M,
-      b.sy + 2 * MOON_RIM_PROXY_BAND_M,
-      b.sz + 2 * MOON_RIM_PROXY_BAND_M,
+      b.sx + 2 * MOON_RIM_BIND_BAND_M,
+      b.sy + 2 * MOON_RIM_BIND_BAND_M,
+      b.sz + 2 * MOON_RIM_BIND_BAND_M,
     );
   }
   rim.instanceCount = bound;
-  return { total: items.length, bound, props: propD2.size };
+  return { total: boxes.length, bound, props: boxes.length };
 }
 
 export class PropField {

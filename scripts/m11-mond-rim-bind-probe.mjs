@@ -220,15 +220,15 @@ function metric(before, after) {
   }
   order.sort((a, b) => a[0] - b[0]);
   const allDistances = order.map(([d2]) => Math.sqrt(d2));
-  const WIN_CAND = Math.min(8, n);
+  // Fenster: nur SICHTBARE Instanzen (Zentrum im Bild) — unter den kameranächsten
+  // sind Boxen hinter/unter der Kamera, die nichts beitragen (Probe-Lauf 2/3:
+  // leere Fenster → Tor nicht auswertbar). Erst sichtbar filtern, dann die 8
+  // nächsten nehmen.
   const inst = [];
-  for (let k = 0; k < WIN_CAND; k++) {
-    const i = order[k][1];
+  for (const [, i] of order) {
+    if (inst.length >= 8) break;
     const o = i * 3;
     const s = toScreen(rim.box[o], rim.box[o + 1], rim.box[o + 2]);
-    // Fenster nur für SICHTBARE Instanzen (Zentrum im Bild) — Off-Screen-Boxen
-    // projizieren Riesen-Fenster über den ganzen Screen (Probe-Befund 2) und
-    // fressen fremde Rim-Pixel; deren Rime zählen als 'outside'.
     if (s.x < 0 || s.x >= W || s.y < 0 || s.y >= H) continue;
     inst.push({ c: [rim.box[o], rim.box[o + 1], rim.box[o + 2]], s: [rim.boxSize[o], rim.boxSize[o + 1], rim.boxSize[o + 2]] });
   }

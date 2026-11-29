@@ -264,16 +264,6 @@ export const PROP_BASE_URL = "/v2/props";
 // --- Mond-Rim-Bindung (Lane m11-render3d-mond-rim-bind, K1/K2) --------------
 
 /**
- * Instanz-Kapazität der Requisiten-Bindung (K1): der Sub-Box-Proxy braucht
- * mehrere Boxen je Requisit (Silhouetten-Nähe, s. moonRimProxyLocalBoxes) —
- * bei ~95 Feld-Instanzen liegt die Sub-Box-Zahl im Bereich 400–900. 2048
- * deckt das Feld mit ~12 k Zusatz-Dreiecken (1 Draw-Call, ein Upload beim
- * Build — Dirty-Flag K4). Das dokumentierte >capacity-Verhalten
- * (anker-nah zuerst) greift nur, falls ein künftiges Feld größer wird.
- */
-export const MOON_RIM_BIND_CAPACITY = 2048;
-
-/**
  * Distanz-Gewichtung der Requisiten-Bindung (K2, per Suchskript kalibriert —
  * fixed Budget 36 Kandidaten über die REALen Kamera→Requisit-Distanzen der
  * Probe-Szene, Tabelle in docs/lanes/m11-render3d-mond-rim-bind.md + JSON in
@@ -281,16 +271,20 @@ export const MOON_RIM_BIND_CAPACITY = 2048;
  *
  * Ausgangslage (Lehre 12:55 — quantitatives Kriterium VOR dem Tuning-Edit):
  * Modul-Erstwahl near 4 / far 46 m war auf Zielbild-Nähe geeicht; die
- * Spiel-Distanzen liegen bei 14–80 m (Kontext Lehre 11:55), d. h. die
- * nächsten sichtbaren Requisiten (~14 m) bekamen schon nur w ≈ 0,76 und der
- * Vollband-Anteil war 0. Zielkriterium: maximiere den Anteil der Requisiten
- * im VOLLBAND (w = 1) bei gehaltenem Mittelgewicht (Score =
- * 0.7·litFrac + 0.3·meanW über die gemessenen Distanzen). Gewinner:
- * PLACEHOLDER-SWEEP (wird nach dem Sweep-Lauf mit den Messwerten ersetzt).
+ * Spiel-Distanzen liegen bei 14–80 m (Kontext Lehre 11:55). Sweep-Ergebnis
+ * (festes Budget 49 Kandidaten, Kriterium vorab fixiert: lit50Frac × 0.5 +
+ * meanW × 0.5 über die REALen sichtbaren Kamera→Requisit-Distanzen der Probe,
+ * far ≤ 80 = Sichtrelevanz; Tabelle + JSON:
+ * ~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-sweep.json):
+ * near 14 / far 80 → Score 0.9929 (lit50Frac 1.0, meanW 0.986) gegen
+ * near 4 / far 46 → Score 0.8822 (meanW 0.764). Gewählt: near 14 / far 80.
+ * Caveat (dokumentiert): Basis = 10 sichtbare Instanzen der Probe-Kamera
+ * (Distanzen 11.4–16.6 m) — die Nahband-Entscheidung „ab 14 m voll“ folgt
+ * der Spiel-Distanz-Kontextangabe, nicht nur der Probe.
  */
 export const MOON_RIM_BIND_DISTANCE_FADE: { near: number; far: number } | null = {
-  near: 4,
-  far: 46,
+  near: 14,
+  far: 80,
 };
 
 /** Rezept-Höhen aus den Worldgen-Sets (SSOT) — typeId → Zielhöhe in Metern. */
@@ -582,10 +576,7 @@ export class PropFieldGltf {
     // Eigen-Anschluss (rim.update(camera) je Frame nach dem Kamera-Update)
     // geschieht über updateMoonRim() — Aufrufer main.ts (fremder Claim,
     // Bedarf in requests.md gemeldet).
-    this.moonRim = createMoonRim(this.group, {
-      distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
-      capacity: MOON_RIM_BIND_CAPACITY,
-    });
+    this.moonRim = createMoonRim(this.group, { distanceFade: MOON_RIM_BIND_DISTANCE_FADE });
     this.moonRimBind = fillMoonRimFromGroup(this.moonRim, this.group, cx, cz);
 
     return this.status;
