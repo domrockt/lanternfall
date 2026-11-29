@@ -143,6 +143,33 @@ describe("tuerkis K2: Irrlichter (additive türkise Leuchtpunkte)", () => {
   });
 });
 
+describe("tuerkis K3: Toon-Abstufung + Größenordnung", () => {
+  it("wispToonK liefert genau 3 harte Stufen {0, 0.5, 1} (kein weiches Streulicht)", async () => {
+    const { wispToonK, WISP_TOON_STEPS } = await import("../src/render3d/details");
+    expect(WISP_TOON_STEPS).toBeGreaterThanOrEqual(2);
+    expect(WISP_TOON_STEPS).toBeLessThanOrEqual(3);
+    expect(wispToonK(0)).toBe(0);
+    expect(wispToonK(0.26)).toBe(0.5); // rundet auf die mittlere Stufe
+    expect(wispToonK(0.74)).toBe(0.5);
+    expect(wispToonK(0.76)).toBe(1);
+    expect(wispToonK(1)).toBe(1);
+    expect(wispToonK(-0.5)).toBe(0); // geclampt
+    expect(wispToonK(2)).toBe(1);
+  });
+
+  it("WISP_FRAG quantisiert k im Source gepinnt; Intensität im sRGB-Raum (K3-Korrektur)", async () => {
+    const { WISP_FRAG } = await import("../src/render3d/details");
+    expect(WISP_FRAG).toContain("round(k * 2.0) / 2.0");
+    // Muster GLOW_FRAG K2-Korrektur: toLinear NUR auf das Produkt — sonst wird
+    // der Puls-Boden 0.3 perceptuell zu 0.07 (Streusel-Dimmen).
+    expect(WISP_FRAG).toContain("toLinear(teal * vGlow * vNight)");
+    // K3: Sprite-Alpha moduliert additiv (Halo), kein 0.5-Cutoff; flache
+    // türkis-Farbe (c.rgb des Sprites tritt nicht ein — Hue-Drift ins Grün).
+    expect(WISP_FRAG).toContain("c.a < 0.02");
+    expect(WISP_FRAG).toContain("* sqrt(c.a);");
+  });
+});
+
 describe("tuerkis K1-Pin: Farbton-Familie Hue 165–200°", () => {
   it("wispTint (AUS und AN) liegt in der gepinnten türkis-Familie", async () => {
     const { wispTint, WISP_FLOOR } = await import("../src/render3d/details");

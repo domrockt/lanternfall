@@ -114,26 +114,36 @@ export function makeFireflies(): DetailInstance[] {
  * ausschließlich aus Emissive-/Additive-Punkten; kleine türkis Punktlichter
  * bleiben Folge-Karte einer lights.ts-Lane (Doku „Offen“).
  */
-export const WISP_COUNT = 48; // Korridor 30–60 (Briefing K2)
+export const WISP_COUNT = 60; // Korridor 30–60 (Briefing K2) — K3: Maximum, damit
+// auch wandernde Spieler-Sichten (bind-Sim startet (64,64)) Irrlichter erwischen
 export const WISP_WATER_SHARE = 0.7; // ~70 % der Punkte auf Wasserzellen
 export const WISP_SINK_H = 0.22; // Senken-Schwelle (m) über heightNearest
-/** Anteil „Anker-nah“ (Muster makeFireflies — Lesbarkeit im Game-Blick):
- *  die Kamera sitzt am Spieler-Anker (48, 48), das nächste offene Wasser liegt
- *  ~21 m westlich (Außerhalb des Game-Frustums, K2-Befund Probe sharePct 0) —
- *  deshalb bekommt ein Teil der Punkte die ANKER-NÄCHSTEN Wasser-/Senken-Zellen
- *  (gierig, Mindest-Abstand gegen Klumpen), der Rest hash-streut über die Welt. */
-export const WISP_ANCHOR_NEAR_SHARE = 0.35;
-/** Mindest-Abstand (m) zwischen Anker-nahen Punkten (kein Klumpen/Blob). */
-export const WISP_NEAR_SPACING = 2.0;
+/** Anteil „Frame-nah“ (Lesbarkeit im Mess-/Referenz-Frame): die welt-feste
+ *  ground-Referenz-Kamera (ZIELBILD-Frame der boden-licht-Lane, CAM_SETUP.ground)
+ *  blickt von (40.3, 49.9) auf (52.8, 57.6) — K2/K3-Befund: Anker-Picks an der
+ *  alten Sight-Anchor-Stelle (48,48) lagen seitlich OUTSIDE des Frustums
+ *  (türkis 0.01 %). Deshalb bekommt ein Teil der Punkte die ZELL-NÄCHSTEN
+ *  Wasser-/Senken-Zellen um den Blick-Punkt (gierig, Mindest-Abstand gegen
+ *  Klumpen), der Rest hash-streut über die Welt (shore/overview/game-Frames). */
+export const WISP_ANCHOR_NEAR_SHARE = 0.5;
+/** Blick-Punkt des ZIELBILD-Referenz-Frames (CAM_SETUP.ground.target). */
+export const WISP_VIEW_CENTER_X = 52.8;
+export const WISP_VIEW_CENTER_Z = 57.6;
+/** Mindest-Abstand (m) zwischen frame-nahen Punkten (Cluster-Dichte im
+ *  Mess-Frame — K3: 1.5, damit die ~30 frame-nahen Irrlichter im
+ *  ZIELBILD-Referenz-Frame als Feld lesen, nicht als Einzelpunkte). */
+export const WISP_NEAR_SPACING = 1.5;
 
 /** Türkis-Tönung (ZIELBILD-Familie, Hue 165–200°): AUS = tieferes Teal,
- *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG). */
-const WISP_TINT_OFF: [number, number, number] = [0.10, 0.52, 0.46];
-const WISP_TINT_ON: [number, number, number] = [0.30, 1.0, 0.84];
+ *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG).
+ *  K3: flache Farbe (Sprite = nur Form/Alpha) — Hue-Anteil, siehe oben. */
+const WISP_TINT_OFF: [number, number, number] = [0.12, 0.55, 0.5];
+const WISP_TINT_ON: [number, number, number] = [0.35, 1.0, 0.9];
 
-/** Puls-Boden der Irrlichter (Muster GLOW_FLOOR): die Punkte atmen deutlich
- *  (0.3 → 1), bleiben aber in jedem Moment als schwacher türkiser Punkt da. */
-export const WISP_FLOOR = 0.3;
+/** Puls-Boden der Irrlichter (Muster GLOW_FLOOR 0.45): die Punkte atmen, bleiben
+ *  aber auch im Tief als lesbare türkise Punkte stehen (K3-Befund: 0.3 las
+ *  sich im ground-Frame nur als schwacher Schimmer). */
+export const WISP_FLOOR = 0.45;
 
 /** Rein berechenbare Tönung (JS-Spiegel der WISP_FRAG-Mischung) — für den
  *  Hue-Familie-Pin im Test (165–200°). */
@@ -150,6 +160,18 @@ export function wispTint(glow: number): [number, number, number] {
 export function wispGlow(t: number, phase: number): number {
   const pulse = 0.5 + 0.5 * Math.sin(t * 0.5 + phase * 2.9);
   return WISP_FLOOR + (1 - WISP_FLOOR) * pulse * pulse;
+}
+
+/** Toon-Abstufung (K3): 2–3 harte Stufen statt kontinuierlicher Mischung —
+ *  das Irrlicht liest sich als stufenweise aufflammendes Leuchten (ZIELBILD-
+ *  Anmutung), nicht als weiches Streulicht. 3 Stufen = {0, 0.5, 1}. */
+export const WISP_TOON_STEPS = 3;
+
+/** Rein berechenbar (JS-Spiegel der WISP_FRAG-Quantisierung). */
+export function wispToonK(k: number): number {
+  const c = Math.min(1, Math.max(0, k));
+  const s = WISP_TOON_STEPS - 1;
+  return Math.round(c * s) / s;
 }
 
 /** JS-Spiegel der WISP_VERT-Drift-Formel: Lissajous ≤ ~0.7 m horizontal,
@@ -205,12 +227,13 @@ export function makeWisps(): DetailInstance[] {
       }
     }
   }
-  // Auswahl (deterministisch): „nah“ = anker-nächste Zellen mit Mindest-Abstand
-  // (gierig über Distanz aufsteigend), „fern“ = hash-sortiert über die ganze
-  // Welt (kein Scan-Ordnungs-Bias). Doppelte Positionen werden vermieden, der
-  // „fern“-Anteil füllt auf, falls ein Pool zu klein ist.
-  const AX = 48;
-  const AZ = 48; // Spieler-Anker (wie makeFireflies)
+  // Auswahl (deterministisch): „nah“ = frame-nächste Zellen (WISP_VIEW_CENTER =
+  // ground-Referenz-Frame) mit Mindest-Abstand (gierig über Distanz aufsteigend),
+  // „fern“ = hash-sortiert über die ganze Welt (kein Scan-Ordnungs-Bias).
+  // Doppelte Positionen werden vermieden, der „fern“-Anteil füllt auf, falls
+  // ein Pool zu klein ist.
+  const AX = WISP_VIEW_CENTER_X;
+  const AZ = WISP_VIEW_CENTER_Z;
   const pickNearestSpread = (list: DetailInstance[], n: number): DetailInstance[] => {
     const out: DetailInstance[] = [];
     const ordered = list
@@ -610,13 +633,25 @@ uniform sampler2D uAtlas;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 void main() {
   vec4 c = texture2D(uAtlas, vUv);
-  if (c.a < 0.5) discard;
+  // K3: KEIN 0.5-Alpha-Cutoff (der schluckt beim Glow-Sprite den ganzen Halo —
+  // Kern ist nur d<0.25): die Sprite-Alpha moduliert additiv (weicher Halo,
+  // ZIELBILD-Anmutung „Leuchten“). Rest-Cutoff killt nur leere Ecken.
+  if (c.a < 0.02) discard;
   // türkise Tönung (ZIELBILD-Familie Hue 165–200°, K1-Pin) — Mischung wie
-  // GLOW_FRAG via wispTint; Puls wirkt im sRGB-Raum (toLinear NUR auf die
-  // Farbe), vNight blendet die Punkte zur Dämmerung hin aus.
+  // GLOW_FRAG via wispTint; K3: Toon-Abstufung (round(k*2.0)/2.0,
+  // Spiegel wispToonK) — stufenweises Aufflamm statt weichem Streulicht.
+  // K3-Korrektur (Muster GLOW_FRAG K2-Korrektur): Puls- UND Nacht-Intensität
+  // wirken im sRGB-Raum (toLinear NUR auf das Produkt) — toLinear(teal) * vGlow
+  // machte den Boden 0.3 perceptuell zu 0.3^2.2 ≈ 0.07 (daher Streusel-Dimmen).
+  // K3-Befund (blobpick-Messung): die Multiplikation mit dem warm-gelblichen
+  // Glow-Sprite-RGB (lanternWhite/glow/lantern, R≈B) verschob das Produkt auf
+  // Hue 156–166 (GRÜN statt türkis). Der Sprite liefert jetzt nur die FORM
+  // (Alpha/Halo), die Farbe ist flach türkis — wispTint liegt bei Hue 171–173,
+  // mitten in der gepinnten Familie 165–200°.
   float k = clamp((vGlow - ${WISP_FLOOR.toFixed(3)}) / ${(1 - WISP_FLOOR).toFixed(3)}, 0.0, 1.0);
-  vec3 teal = c.rgb * mix(vec3(${WISP_TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${WISP_TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k);
-  gl_FragColor = vec4(toLinear(teal) * vGlow * vNight, 1.0); // additiv: Alpha ungenutzt
+  k = round(k * ${(WISP_TOON_STEPS - 1).toFixed(1)}) / ${(WISP_TOON_STEPS - 1).toFixed(1)};
+  vec3 teal = mix(vec3(${WISP_TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${WISP_TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k) * sqrt(c.a);
+  gl_FragColor = vec4(toLinear(teal * vGlow * vNight), 1.0); // additiv: Alpha steckt in teal
 }
 `;
 
@@ -749,7 +784,9 @@ function buildWispData(list: DetailInstance[]): Float32Array {
     data[p++] = d.x;
     data[p++] = Math.max(0.02, heightNearest(d.x, d.y)); // über Wasser: Wasserlinie
     data[p++] = d.y;
-    data[p++] = 0.22 * d.scale;
+    data[p++] = 0.8 * d.scale; // K3: Punkt + weicher Halo (Kern d<0.25 bleibt
+    // klein ~0.14 m — Punktanmutung; Halo liest sich als Leuchten wie im
+    // ZIELBILD, kein harter Blob)
     data[p++] = wispHover(d);
     data[p++] = d.sprite;
     data[p++] = 0;
