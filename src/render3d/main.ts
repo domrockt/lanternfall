@@ -29,11 +29,11 @@ import { biomeWeights } from "../worldgen/biome";
 import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
-import { BillboardLayer } from "./billboards";
+import { BillboardLayer, TYPE_CLASS_IDS } from "./billboards";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
-import { BossBillboardLayer, loadBossTextures } from "./bosses";
+import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, loadBossTextures } from "./bosses";
 import {
   createHudOverlay,
   demoHudCoreState,
@@ -575,6 +575,91 @@ export function createRenderer(options: RendererOptions = {}): void {
         walk = { t0: performance.now(), seconds };
       },
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
+    },
+    // Lane m11-render3d-kamera-zielbild (K1/K3): reines Mess-Hook — projiziert
+    // die GERENDERTEN Billboard-Quadrate (Instanz-Matrizen; Position = Füße,
+    // Y-Skalierung = Welthöhe aus dem Atlas) in NDC → Anteil an der Bildhöhe.
+    // Nur LESEN (billboards/bosses unangetastet), kein Verhalten-Change.
+    kamera: {
+      spec: () => {
+        const dist = CAM_SETUP.game.dist ?? 0;
+        const halfExtentM = dist * Math.tan((CAM_SETUP.game.fov * Math.PI) / 360);
+        return {
+          camName,
+          fovDeg: CAM_SETUP.game.fov,
+          tiltDeg: CAM_SETUP.game.tiltDeg ?? 50,
+          distM: dist,
+          lowResW: LOW_RES_W,
+          lowResH: LOW_RES_H,
+          // Sichtfeld in Metern an der Spieler-Ebene (§5.3-Ziel: 18-22 m breit):
+          widthM: 2 * halfExtentM * (LOW_RES_W / LOW_RES_H),
+          heightM: 2 * halfExtentM,
+        };
+      },
+      figures: () => {
+        const v = new THREE.Vector3();
+        // .clone(): project() wird zweimal je Figur gerufen — sonst würden
+        // feet/head dasselbe Vektor-Objekt teilen (NDC-Delta = 0).
+        const project = (x: number, y: number, z: number) => v.set(x, y, z).project(camera).clone();
+        interface Fig {
+          kind: "enemy" | "boss";
+          classId: string;
+          heightM: number;
+          heightFrac: number;
+          ndcX: number;
+          ndcY: number;
+          camDistM: number;
+        }
+        const out: Fig[] = [];
+        // Gegner: Instanz-Matrizen des echten Renders (Kompakt-Slots 0..count-1).
+        const mesh = billboards.mesh;
+        const mat = new THREE.Matrix4();
+        const pos = new THREE.Vector3();
+        const quat = new THREE.Quaternion();
+        const scl = new THREE.Vector3();
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, mat);
+          mat.decompose(pos, quat, scl);
+          const h = Math.abs(scl.y);
+          if (!(h > 0)) continue;
+          const feet = project(pos.x, pos.y, pos.z);
+          const head = project(pos.x, pos.y + h, pos.z);
+          out.push({
+            kind: "enemy",
+            classId: TYPE_CLASS_IDS[sim.type[i]] ?? `type${sim.type[i]}`,
+            heightM: h,
+            heightFrac: Math.abs(head.y - feet.y) / 2,
+            ndcX: feet.x,
+            ndcY: feet.y,
+            camDistM: camera.position.distanceTo(pos),
+          });
+        }
+        // Bosse: BossMirror-Slots (x/z Meter, PARK_M wenn inaktiv) + Welthöhe.
+        if (bindSource) {
+          const bv = bindSource.bossView;
+          for (let i = 0; i < bv.count; i++) {
+            if (!bv.alive[i]) continue;
+            const h = (WORLD_HEIGHT_M as Record<string, number>)[bv.bossIds[i]] ?? 2;
+            const gy = heightNearest(bv.x[i], bv.z[i]);
+            const feet = project(bv.x[i], gy, bv.z[i]);
+            const head = project(bv.x[i], gy + h, bv.z[i]);
+            out.push({
+              kind: "boss",
+              classId: bv.bossIds[i],
+              heightM: h,
+              heightFrac: Math.abs(head.y - feet.y) / 2,
+              ndcX: feet.x,
+              ndcY: feet.y,
+              camDistM: camera.position.distanceTo(v.set(bv.x[i], gy, bv.z[i])),
+            });
+          }
+        }
+        return out;
+      },
+      // Ehrlicher Ist-Stand: der Held ist im Game-Entry noch NICHT verkabelt
+      // (offener Punkt m11-assets-mira-bind — hero.ts fremd geclaimed, nur
+      // Probe-Entry). Das Held-Band (8-10 %) ist erst nach der Bindung messbar.
+      hero: () => ({ rendered: false, heightM: null, heightFrac: null }),
     },
     // K2/K3-Beleg: HUD-Overlay-Zustand für Probe/Verify (Ops ganzzahlig,
     // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant). lastState/

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19266,
+  "next": 19294,
   "cards": [
     {
       "id": 1,
@@ -31145,6 +31145,48 @@
       ],
       "created": "2026-11-29T09:46:44Z",
       "updated": "2026-11-29T10:11:44Z"
+    },
+    {
+      "id": 19290,
+      "title": "m11-render3d-kamera-zielbild K1 Baseline: IST-Größen + ZIELBILD-SOLL",
+      "description": "Probe scripts/m11-kamera-zielbild-probe.mjs misst Pixel-Bounding je Figurentyp/Bildhöhe in Screenshots 960x540 und 1280x720 (?sim=bind, WebGL-Renderer-String Pflicht, Mesa Intel RPL-S). ZIELBILD-Referenz (Wissen/zielbild/ZIELBILD.png) nachmessen: Held/Gegner/klein/Boss in % Bildhöhe. JSON nach ~/games/.evidence/m11-render3d-kamera-zielbild/, Abweichung IST vs SOLL in docs/lanes/. AC: Probe rc=0, 0 JS-Fehler, beide Auflösungen belegt.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T10:36:32Z",
+          "by": "build",
+          "text": "todo → doing: Baseline-Probe: IST-Größen (960x540 + 1280x720) + ZIELBILD-Referenzmessung. Lane m11-render3d-kamera-zielbild."
+        }
+      ],
+      "created": "2026-11-29T10:36:29Z",
+      "updated": "2026-11-29T10:36:32Z"
+    },
+    {
+      "id": 19291,
+      "title": "m11-render3d-kamera-zielbild K2 Hebel: EINE Kamera-Änderung",
+      "description": "Genau EINE Änderung in src/render3d/main.ts (CAM_SETUP.game Distanz/Zoom bzw. Sichtfeld-Breite Richtung 18-22 m), Texel-Raster-Snap (Leitfaden §5.3) erhalten, keine Kamera-Rotation, tiltDeg ~50 bleibt. Kein Umbau anderer Systeme; Atlas-CELL NICHT hier. AC: npx tsc --noEmit rc=0; ein Commit; Änderung begründet aus K1-Messung.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T10:36:29Z",
+      "updated": "2026-11-29T10:36:29Z"
+    },
+    {
+      "id": 19292,
+      "title": "m11-render3d-kamera-zielbild K3 Verifikation: Bänder + Test + Kontaktbogen",
+      "description": "Nachher-Messung aller 4 Größenbänder (Held 8-10 %, Gegner 6-8 %, klein ≥ 4 %, Boss 15-25 %) + Sichtfeld 18-22 m. tests/render3d-kamera-zielbild.test.ts mit gepinnten Band-Grenzen. Kontaktbogen shots/abnahme/m11-kamera-zielbild-*: Spiel-Shot neben ZIELBILD.png. AC: npm test grün inkl. neuer Testdatei, Renderer-String in jedem JSON, Band-Konflikt sonst als Befund gemeldet (kein Eigenmächtig-Entscheiden).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T10:36:29Z",
+      "updated": "2026-11-29T10:36:29Z"
+    },
+    {
+      "id": 19293,
+      "title": "m11-render3d-kamera-zielbild K4 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-kamera-zielbild.md: Vorher/Nachher-Tabellen, ZIELBILD-Abweichung, offene Punkte (falls Band/Sichtfeld-Konflikt: Befund + gemessene Grenze + Verweis in requests.md). git status --ignored prüfen, eigene Reste löschen. .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerte. AC: Build+Tests grün, ein Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T10:36:29Z",
+      "updated": "2026-11-29T10:36:29Z"
     }
   ]
 }
