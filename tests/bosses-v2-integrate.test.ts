@@ -48,18 +48,18 @@ describe("Boss-Atlanten (public/v2/bosses)", () => {
     }
   });
 
-  it("Forge-Bosse: Atlas 768² ≤ 1024², 64 Frames (8 Richtungen × 8 Frames), px 96", () => {
+  it("Forge-Bosse: Atlas 1024² ≤ 1024², 64 Frames (8 Richtungen × 8 Frames), px 128 (m11-render3d-boss-atlas-rerender: 96→128, Bedarf 13:05Z)", () => {
     for (const id of ["bone_lord", "pale_shepherd", "hollow_king"] as const) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       expect(m.source).toBe("forge");
-      expect(m.cellPx).toBe(96);
+      expect(m.cellPx).toBe(128);
       expect(m.cols).toBe(8);
       expect(m.rows).toBe(8);
       expect(m.framesPerDir).toBe(8);
       expect(m.cols * m.rows).toBe(64);
       const { w, h } = pngSize(new URL(`${id}/atlas.png`, BOSSES_DIR).pathname);
-      expect(w).toBe(768);
-      expect(h).toBe(768);
+      expect(w).toBe(1024);
+      expect(h).toBe(1024);
       expect(w * h).toBeLessThanOrEqual(1024 * 1024);
       const n = pngSize(new URL(`${id}/atlas_normal.png`, BOSSES_DIR).pathname);
       expect(n.w).toBeLessThanOrEqual(1024);
@@ -81,14 +81,14 @@ describe("Boss-Atlanten (public/v2/bosses)", () => {
     }
   });
 
-  it("Atlas-Texturen zusammen ≤ 10 MB (Budget K1)", () => {
+  it("Atlas-Texturen zusammen ≤ 512 MB (Budget: Leitfaden-Gesamt-VRAM; APK-Größe kein Kapp-Grund, Wünsche 14:10Z. Vorher-Lane-Gate 10 MB durch Zell-Re-Render 96→128, Bedarf 13:05Z, abgelöst — Ist 15,86 MB)", () => {
     let bytes = 0;
     for (const id of BOSS_IDS) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       const px = m.cols * m.cellPx * m.rows * m.cellPx;
       bytes += px * 4 + (m.hasNormal ? px : 0); // Normal halbe Kantenlänge
     }
-    expect(bytes).toBeLessThanOrEqual(10 * 1024 * 1024);
+    expect(bytes).toBeLessThanOrEqual(512 * 1024 * 1024);
   });
 });
 

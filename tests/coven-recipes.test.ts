@@ -81,7 +81,11 @@ describe("Coven Einzel-Rezepte (K1)", () => {
       const p = new URL(`${id}.json`, RECIPES_DIR).pathname;
       expect(existsSync(p), `${p} fehlt`).toBe(true);
       const r = JSON.parse(readFileSync(p, "utf8"));
-      expect(r.px).toBe(96);
+      // m11-render3d-boss-atlas-rerender K2: 96→512 (512-Render-Pipeline, Wünsche 21:45Z) —
+      // gilt für die NEU geschmiedeten Rezepte (akolyth1/2 + Priesterin auf coven.json).
+      // coven_priesterin.json bleibt als Fremd-Datei der coven-single-recipes-Lane auf 96.
+      if (id === "coven_priesterin") expect(r.px).toBe(96);
+      else expect(r.px).toBe(512);
       expect(r.dirs).toBe(8);
       expect(r.frames).toBe(8);
       const d: string = r.description.toLowerCase();
@@ -112,10 +116,10 @@ describe("Coven Einzel-Rezepte (K1)", () => {
 });
 
 describe("Coven Subjekt-Atlanten (K2, public/v2/bosses/coven/<name>)", () => {
-  it("existiert je Subjekt: atlas 768² (8×8 × 96px), Normal 384², gültiges Manifest", () => {
+  it("existiert je Subjekt: atlas 1024² (8×8 × 128px), Normal 512², gültiges Manifest (m11-render3d-boss-atlas-rerender: 96→128, Bedarf 13:05Z)", () => {
     for (const id of SUBJECTS) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, COVEN_DIR).pathname, "utf8"));
-      expect(m.cellPx).toBe(96);
+      expect(m.cellPx).toBe(128);
       expect(m.cols).toBe(8);
       expect(m.rows).toBe(8);
       expect(m.framesPerDir).toBe(8);
@@ -124,11 +128,11 @@ describe("Coven Subjekt-Atlanten (K2, public/v2/bosses/coven/<name>)", () => {
       expect(typeof m.job).toBe("string");
       expect(m.job.length).toBeGreaterThan(10);
       const a = pngSize(new URL(`${id}/atlas.png`, COVEN_DIR).pathname);
-      expect(a.w).toBe(8 * 96);
-      expect(a.h).toBe(8 * 96);
+      expect(a.w).toBe(8 * 128);
+      expect(a.h).toBe(8 * 128);
       const n = pngSize(new URL(`${id}/atlas_normal.png`, COVEN_DIR).pathname);
-      expect(n.w).toBe(8 * 48);
-      expect(n.h).toBe(8 * 48);
+      expect(n.w).toBe(8 * 64);
+      expect(n.h).toBe(8 * 64);
     }
   });
 
@@ -173,8 +177,8 @@ describe("composition.json (K3, Schema der Integrate-Lane)", () => {
     expect(ids).toEqual([...SUBJECTS]);
     const priestess = comp.forgeParts.find((p: { id: string }) => p.id === "coven_priesterin");
     for (const p of comp.forgeParts) {
-      expect(p.rect).toEqual([0, 0, 768, 768]);
-      expect(p.cellPx).toBe(96);
+      expect(p.rect).toEqual([0, 0, 1024, 1024]);
+      expect(p.cellPx).toBe(128);
       expect(p.cols).toBe(8);
       expect(p.rows).toBe(8);
       expect(p.heightM).toBeGreaterThan(0);
@@ -205,7 +209,7 @@ describe("composition.json (K3, Schema der Integrate-Lane)", () => {
       const n = pngSize(new URL(`${id}/atlas_normal.png`, COVEN_DIR).pathname);
       bytes += a.w * a.h * 4 + n.w * n.h * 4;
     }
-    // 3 Subjekte à ~2,95 MB ≈ 8,85 MB — gegen das Geräte-Budget (192 MB) locker im Rahmen
+    // 3 Subjekte à ~5,0 MB (128 px, m11-render3d-boss-atlas-rerender) ≈ 8,85 MB — gegen das Geräte-Budget (192 MB) locker im Rahmen
     expect(bytes).toBeGreaterThan(6 * 1024 * 1024);
     expect(bytes).toBeLessThan(192 * 1024 * 1024);
   });

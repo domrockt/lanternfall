@@ -1,12 +1,12 @@
 {
   "id": "pale_shepherd",
   "source": "forge",
-  "cellPx": 96,
+  "cellPx": 128,
   "cols": 8,
   "rows": 8,
   "framesPerDir": 8,
-  "worldHeightM": 3,
+  "worldHeightM": 2.9,
   "hasNormal": true,
   "hasEmissive": true,
-  "job": "20261128-231033-boss-pale-shepherd-6711"
+  "job": "20261129-162557-boss-pale-shepherd-417e"
 }

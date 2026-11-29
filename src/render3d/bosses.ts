@@ -34,11 +34,12 @@ import { createSimBindSource } from "./simSource";
 // Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
 // ---------------------------------------------------------------------------
 
-/** Schmiede-Job-IDs der 3 PASS-Bosse (Belege in ~/games/.evidence/m11-assets-bosses/). */
+/** Schmiede-Job-IDs der 3 PASS-Bosse (Belege in ~/games/.evidence/m11-render3d-boss-atlas-rerender/).
+ *  K2 m11-render3d-boss-atlas-rerender: Re-Render über die 512-Render-Pipeline (Wünsche 21:45Z). */
 export const FORGE_JOBS = {
-  bone_lord: "20261128-231032-boss-bone-lord-06f9",
-  pale_shepherd: "20261128-231033-boss-pale-shepherd-6711",
-  hollow_king: "20261128-231033-boss-hollow-king-554b",
+  bone_lord: "20261129-153819-boss-bone-lord-0992",
+  pale_shepherd: "20261129-162557-boss-pale-shepherd-417e", // Versuch 3 — Hebel „Beine sichtbar" (91fb/8e6a NOT_ANIMATED, Robe-Rig)
+  hollow_king: "20261129-153819-boss-hollow-king-dfc2",
 } as const;
 
 /** Übergangs-Bosse (v1-Sprite) mit Befund-Grund. */
@@ -54,8 +55,12 @@ export const V1_FRAMES = 3;
 /** Ganzzahlige Nearest-Hochskalierung der v1-Sprites (keine Interpolation, K3). */
 export const V1_UPSCALE = 2;
 
-/** Forge-Atlas: 8 Richtungen × 8 Frames, Zelle 96 px → 768² (≤ 1024², K1). */
-export const CELL_PX = 96;
+/** Forge-Atlas: 8 Richtungen × 8 Frames, Zelle 128 px → 1024² (= 1024²-Grenze, K1).
+ *  K3 m11-render3d-boss-atlas-rerender: 96 → 128 — Bedarf 13:05Z (Boss-Quads 97–138 px im
+ *  1280x720-Framebuffer = 1,0–1,4× nicht-ganzzahlig; mit native-Auflösung 21:45Z wächst der
+ *  Faktor auf 2,55–3,19× bei 2560x1600, Beleg ~/games/.evidence/m11-render3d-boss-atlas-rerender/
+ *  k1-faktoren.json). Mit 128: Faktor 0,86–1,08× (720p) bzw. 1,91–2,39× (1600p). */
+export const CELL_PX = 128;
 export const FORGE_DIRS = 8;
 export const FORGE_FRAMES = 8;
 
@@ -479,6 +484,73 @@ export interface PostprocessStats {
   redFragmentsRemoved: number;
 }
 
+// ---------------------------------------------------------------------------
+// K2c — Identitätsfarben-Pull (gedeckte Marron-Familie → Karmesin).
+// Fallback für die offenen Re-Post-Bitten (requests.md 16:2xZ): die 512-Jobs
+// liefern gedeckte Töne (#72464c/#965e62-Familie), die der 32-Farben-Snap auf
+// Slate-Grau zieht statt auf die Karmesin-Identität (v1-Referenz 06f9) —
+// ghoul-d0a6-Lehre: ein Pin kann keine Farbe erzeugen, die die Textur nicht
+// hat. Der Pull projiziert die gedeckte Familie VOR dem Snap auf die
+// Karmesin-Rampe (Luminanzstufe erhalten). Schon gesättigte Farben (z. B.
+// nach einem Re-Post mit pin_colors) liegen außerhalb der Familien-Schwellen
+// und bleiben unverändert — der Pull ist dann ein No-Op.
+// ---------------------------------------------------------------------------
+
+/** Ziel-Rampe = Paletten-Identität: idx23 dunkel, idx24 Karmesin, idx25 hell. */
+export const IDENTITY_CRIMSON_RAMP = [
+  [0x3d, 0x12, 0x20],
+  [0x7a, 0x1f, 0x2e],
+  [0xb8, 0x30, 0x3f],
+] as const;
+
+/** Bosse mit gedeckter Marron-Familie (Beleg farbanteile-neue-jobs.json:
+ *  bone_lord 13,4 %, hollow_king 18,6 %, priesterin 70,6 %, akolythen 57–64 %
+ *  Rot-Familie in gedeckten Tönen). pale_shepherd (grau/wollweiß) und die
+ *  Brücken (moor_queen, bell_golem) sind ausgeschlossen. */
+export const IDENTITY_PULL_BOSSES = new Set([
+  "bone_lord",
+  "hollow_king",
+  "coven_priesterin",
+  "coven_akolyth1",
+  "coven_akolyth2",
+]);
+
+/** Gedeckte Marron-Familie: rot-dominant, Blau-Stich (|g-b| klein), Schwellen
+ *  über g/r-Verhältnis (muted ≈ 0,61–0,63 bei #72464c/#965e62; sattes Karmesin
+ *  ≈ 0,25 → ausgeschlossen), nicht zu hell (Haut-Töne r > 200 / L > 140
+ *  bleiben unverändert), keine Schatten-Schwarzen. */
+function isMutedMaroon(r: number, g: number, b: number, a: number): boolean {
+  if (a < 128) return false;
+  if (r < 60 || r > 200) return false;
+  const excess = r - Math.max(g, b);
+  if (excess < 24) return false;
+  if (g < r * 0.55) return false; // schon sattes Karmesin → Pull soll No-Op bleiben
+  if (Math.abs(g - b) > 30) return false;
+  const l = (r + g + b) / 3;
+  return l <= 140;
+}
+
+/** Zieht gedeckte Marron-Töne vor dem 32-Farben-Snap auf die Karmesin-Rampe.
+ *  Rampenstufe über relative Luminanz: < 60 dunkel (idx23), < 105 Karmesin
+ *  (idx24), sonst hell (idx25). Rückgabe: Anzahl gezogener Pixel. */
+export function pullIdentityColors(bossId: string, img: Img): number {
+  if (!IDENTITY_PULL_BOSSES.has(bossId)) return 0;
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) {
+    const r = img.data[i];
+    const g = img.data[i + 1];
+    const b = img.data[i + 2];
+    if (!isMutedMaroon(r, g, b, img.data[i + 3])) continue;
+    const l = (r + g + b) / 3;
+    const [tr, tg, tb] = IDENTITY_CRIMSON_RAMP[l < 60 ? 0 : l < 105 ? 1 : 2];
+    img.data[i] = tr;
+    img.data[i + 1] = tg;
+    img.data[i + 2] = tb;
+    n++;
+  }
+  return n;
+}
+
 /** Deterministische K2-Stufe je Boss (idempotent; Reihenfolge fix). */
 export function postprocessBoss(bossId: string, img: Img): PostprocessStats {
   const stats: PostprocessStats = {
@@ -628,7 +700,7 @@ export function validateManifest(m: unknown): string[] {
   if (!(M.worldHeightM > 0)) errors.push("worldHeightM muss > 0 sein");
   if (M.cols * M.cellPx > 1024 || M.rows * M.cellPx > 1024) errors.push("Atlas > 1024²");
   if (M.source === "forge") {
-    if (M.cellPx !== CELL_PX || M.cols !== FORGE_DIRS || M.rows !== FORGE_DIRS) errors.push("forge-Manifest weicht von 96px/8×8 ab");
+    if (M.cellPx !== CELL_PX || M.cols !== FORGE_DIRS || M.rows !== FORGE_DIRS) errors.push("forge-Manifest weicht von 128px/8×8 ab");
     if (M.framesPerDir !== FORGE_FRAMES) errors.push(`framesPerDir != ${FORGE_FRAMES}`);
     if (!M.job || !Object.values(FORGE_JOBS).includes(M.job as never)) errors.push(`job fehlt/unbekannt: ${M.job}`);
     if (M.bridge) errors.push("forge-Boss darf kein bridge haben");

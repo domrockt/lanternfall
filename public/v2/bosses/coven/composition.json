@@ -1,7 +1,7 @@
 {
   "id": "coven",
-  "lane": "m11-coven-single-recipes",
-  "semantics": "parts = Übergang für den AKTUELLEN Renderer: 1 Part = volles v1-Frame (identisch zum Brücken-Pfad, rect [x,y,w,h] in Atlas-Pixeln des Root-Atlas, dir0/frame0). forgeParts = ZIEL (B2 = a): 3 Subjekt-Billboards, rect = volles 8x8-Sheet des Subjekts in seinem EIGENEN Atlas (<id>/atlas.png, cellPx 96, dir-major: Zeile = Richtung, Spalte = Frame); uv(frame,dir) = rect.xy + (frame*cellPx, dir*cellPx); offset = [x,z] in Metern relativ zum Boss-Fußpunkt; heightM = Billboard-Höhe (Priesterin dominant). orbs = gebackene Emissive-Orb-Felder (Glut-Palette PAL 16/17/18, Glow über die farbbasierte Maske des Boss-Shaders): u/v = Zell-Fraktion (x von links, y von oben), rM = Radius in Metern. Der Root-Atlas/Manifest wird erst beim Aktivieren von forgeParts getauscht (m11-bosses-v2-integrate, Befund B-C1).",
+  "lane": "m11-render3d-boss-atlas-rerender",
+  "semantics": "parts = Übergang für den AKTUELLEN Renderer: 1 Part = volles v1-Frame (identisch zum Brücken-Pfad, rect [x,y,w,h] in Atlas-Pixeln des Root-Atlas, dir0/frame0). forgeParts = ZIEL (B2 = a): 3 Subjekt-Billboards, rect = volles 8x8-Sheet des Subjekts in seinem EIGENEN Atlas (<id>/atlas.png, cellPx 128, dir-major: Zeile = Richtung, Spalte = Frame); uv(frame,dir) = rect.xy + (frame*cellPx, dir*cellPx); offset = [x,z] in Metern relativ zum Boss-Fußpunkt; heightM = Billboard-Höhe (Priesterin dominant). orbs = gebackene Emissive-Orb-Felder (Glut-Palette PAL 16/17/18, Glow über die farbbasierte Maske des Boss-Shaders): u/v = Zell-Fraktion (x von links, y von oben), rM = Radius in Metern. Der Root-Atlas/Manifest wird erst beim Aktivieren von forgeParts getauscht (m11-bosses-v2-integrate, Befund B-C1).",
   "parts": [
     {
       "rect": [
@@ -25,10 +25,10 @@
       "rect": [
         0,
         0,
-        768,
-        768
+        1024,
+        1024
       ],
-      "cellPx": 96,
+      "cellPx": 128,
       "cols": 8,
       "rows": 8,
       "framesPerDir": 8,
@@ -43,7 +43,10 @@
           "v": 0.4,
           "rM": 0.2
         }
-      ]
+      ],
+      "jobs": {
+        "new": "20261129-153819-boss-coven-priesterin-26b0"
+      }
     },
     {
       "id": "coven_akolyth1",
@@ -52,10 +55,10 @@
       "rect": [
         0,
         0,
-        768,
-        768
+        1024,
+        1024
       ],
-      "cellPx": 96,
+      "cellPx": 128,
       "cols": 8,
       "rows": 8,
       "framesPerDir": 8,
@@ -70,7 +73,10 @@
           "v": 0.42,
           "rM": 0.12
         }
-      ]
+      ],
+      "jobs": {
+        "new": "20261129-153819-boss-coven-akolyth1-bf9a"
+      }
     },
     {
       "id": "coven_akolyth2",
@@ -79,10 +85,10 @@
       "rect": [
         0,
         0,
-        768,
-        768
+        1024,
+        1024
       ],
-      "cellPx": 96,
+      "cellPx": 128,
       "cols": 8,
       "rows": 8,
       "framesPerDir": 8,
@@ -97,12 +103,15 @@
           "v": 0.42,
           "rM": 0.12
         }
-      ]
+      ],
+      "jobs": {
+        "new": "20261129-153819-boss-coven-akolyth2-3b04"
+      }
     }
   ],
   "jobs": {
-    "coven_priesterin": "20261129-040442-boss-coven-priestess-5a25",
-    "coven_akolyth1": "20261129-041519-boss-coven-akolyth1-32e2",
-    "coven_akolyth2": "20261129-042137-boss-coven-akolyth2-f667"
+    "coven_priesterin": "20261129-153819-boss-coven-priesterin-26b0",
+    "coven_akolyth1": "20261129-153819-boss-coven-akolyth1-bf9a",
+    "coven_akolyth2": "20261129-153819-boss-coven-akolyth2-3b04"
   }
 }

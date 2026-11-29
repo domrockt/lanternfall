@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21948,
+  "next": 21952,
   "cards": [
     {
       "id": 1,
@@ -36439,6 +36439,91 @@
       "notes": [],
       "created": "2026-11-29T17:01:05Z",
       "updated": "2026-11-29T17:01:05Z"
+    },
+    {
+      "id": 21948,
+      "title": "m11-render3d-boss-atlas-rerender: K1 Bedarfsbeleg Zell-Faktor",
+      "description": "Abnahmekriterium: Faktor quadHpx/CELL_PX je Boss gerechnet aus ~/games/.evidence/m11-render3d-boss-hoehen/soll.json (pixelScan/heightM%) für 720p / 1080p / 2560x1600; Tor erfüllt, wenn bei 2560x1600 Faktor > 1,5x für >= 1 Boss (Re-Render Pflicht). Beleg nach ~/games/.evidence/m11-render3d-boss-atlas-rerender/k1-faktoren.json + Eintrag Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:32:02Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-boss-atlas-rerender startet: Bedarfsbeleg aus soll.json rechnen."
+        },
+        {
+          "at": "2026-11-29T15:33:20Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Faktoren aus soll.json gerechnet (~/games/.evidence/m11-render3d-boss-atlas-rerender/k1-faktoren.json), Tor 2560x1600 max 3,19x > 1,5x -> Re-Render Pflicht. Commit 1ec4c665 (#21395)."
+        },
+        {
+          "at": "2026-11-29T16:27:19Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (ses_dd7dea47): Commit 1ec4c665 nur Lane-Doku, Rechnung unabhaengig nachgerechnet (bone_lord 720p 1,436 / 1600p 3,19), Tor >1,5x fuer alle 6 Bosse korrekt, Mesa iGPU-Beleg, keine Secrets. lane #21395, Commit 1ec4c665"
+        }
+      ],
+      "created": "2026-11-29T15:32:01Z",
+      "updated": "2026-11-29T16:27:19Z"
+    },
+    {
+      "id": 21949,
+      "title": "m11-render3d-boss-atlas-rerender: K2 Forge-Re-Render 128 px",
+      "description": "Abnahmekriterium: Forge-Jobs für bone_lord, pale_shepherd, hollow_king, coven (Priesterin + 2 Akolythen), moor_queen mit Rezepten assets/recipes/bosses/<name>.json (px 512-Render-Pipeline), Ausgabe-Atlanten nach public/v2/bosses/ in 128 px/8x8-Zellen; bell_golem AUSGESCHLOSSEN (m11-assets-bell-golem-advanced). Belege ~/games/.evidence/m11-render3d-boss-atlas-rerender/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:33:23Z",
+          "by": "build",
+          "text": "todo → doing: K2 startet: Forge-Jobs fuer 5 Bosse (bell_golem ausgeschlossen)."
+        },
+        {
+          "at": "2026-11-29T16:09:14Z",
+          "by": "build",
+          "text": "Supervisor-Steer 16:0xZ befolgt: kein blockierendes wait mehr; Status-Checks nur noch einmalig/direkt. Alle 6 Forge-Jobs done (153819-*). Build der 128-px-Atlanten läuft jetzt."
+        },
+        {
+          "at": "2026-11-29T16:46:30Z",
+          "by": "build",
+          "text": "doing → done: lane #21396, Commit 8aaa2e80 (+WIP-Kette). Forge-Re-Render 128px final: 6 Jobs (bone_lord 0992, pale_shepherd 417e Versuch 3, hollow_king dfc2, coven 26b0/bf9a/3b04) + Re-Posts pin_colors/matt wirksam (306k gesaettigte Rot-Pixel). Reviewer PASS (tsc rc=0, 14/14, Manifeste/IHDR geprueft, bell_golem-Ausschluss bestaetigt). art-director PASS 4-4,5."
+        }
+      ],
+      "created": "2026-11-29T15:32:01Z",
+      "updated": "2026-11-29T16:46:30Z"
+    },
+    {
+      "id": 21950,
+      "title": "m11-render3d-boss-atlas-rerender: K3 CELL_PX 128 + VRAM-Delta",
+      "description": "Abnahmekriterium: src/render3d/bosses.ts CELL_PX 96 -> 128 (nach merge-m11-render3d-boss-hoehen), Textur-MB je Boss-Atlas vorher/nachher dokumentiert (Budget <= 512 MB referenziert), Band-Regel Bosse 2,4-3,0 m / >= 15 % Bildhöhe unverändert (WORLD_HEIGHT_M unangetastet).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:21:48Z",
+          "by": "build",
+          "text": "todo → doing: K3-Code (CELL_PX 128, FORGE_JOBS, Validierungstext) committed fafaa8a3; VRAM-Doku 16,88→30 MB. Finaler Rebuild nach pale_shepherd-Retry, dann review."
+        },
+        {
+          "at": "2026-11-29T16:46:30Z",
+          "by": "build",
+          "text": "doing → done: lane #21397, Commit 8aaa2e80 (+WIP fafaa8a3/261811cc). CELL_PX 96->128, WORLD_HEIGHT_M unangetastet, VRAM 16,88->30 MB dokumentiert (512-MB-Budget ~5,9%). Reviewer PASS: Rampen-Pin = PAL 23/24/25 verifiziert, Bruecken unangetastet (moor_queen 112, bell_golem 160)."
+        }
+      ],
+      "created": "2026-11-29T15:32:01Z",
+      "updated": "2026-11-29T16:46:30Z"
+    },
+    {
+      "id": 21951,
+      "title": "m11-render3d-boss-atlas-rerender: K4 Test + Probe-Shots",
+      "description": "Abnahmekriterium: tests/render3d-boss-atlas-cell.test.ts (Zell-Maß 128, Zell-Ursprünge, nearest-ganzzahlige Anzeige 720p/1600p) grün; Vorher/Nachher-Kontaktbogen der Bosse, art-director-Stichprobe >= 4 'kein Flimmern, Pixelgrößenvarianz weg'; Renderer Mesa Intel iGPU; npm test + tsc grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:46:30Z",
+          "by": "build",
+          "text": "todo → done: lane #21398, Commits fbb76ef9/64cc3be2/8aaa2e80. Test 14/14, Suite 4044/4044, Probe 720p+1600p Mesa iGPU (RPL-S, kein SwiftShader), 0 JS-Fehler, DC 4-6. art-director PASS (6/6 Kontaktboegen + Shots, Note 4-4,5, kein Flimmern/Pixelgroessenvarianz weg). Reviewer PASS."
+        }
+      ],
+      "created": "2026-11-29T15:32:01Z",
+      "updated": "2026-11-29T16:46:30Z"
     }
   ]
 }
