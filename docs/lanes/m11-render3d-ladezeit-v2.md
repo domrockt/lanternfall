@@ -61,13 +61,20 @@ Regel „Messen → sofort Fixen“ (Argus 14:12Z), keine separate Mess-Lane.
 - **Geraet (Nachher, Versuch 16:00Z):** blockiert — `/status`: `dom_playing: true` (Dom spielt).
   Probe-Run ehrlich ausgeführt: 3/3 Starts ohne Launch-Versuch abgebrochen
   (`nachher.json` im Evidence-Ordner dokumentiert die Sperre). Sperre respektiert, kein Retry-Loop,
-  kein Umgehen (Skill `device-probe-messung`). Retry ist per Automation 16:33Z angesetzt;
-  die Bridge weckt das Gerät seit Claude-Fix (00373d) selbst — Restrisiko nur die Spieler-Sperre.
+  kein Umgehen (Skill `device-probe-messung`). Die Bridge weckt das Gerät seit Claude-Fix
+  (00373d) selbst — Restrisiko nur die Spieler-Sperre.
+- **Versuch 3 (16:11Z, neuer Job):** Status erneut `dom_playing: true` (user_idle_s 535) — kein
+  Messversuch. Alter Session-Automation-Retry war mit der alten Session entfernt; neuer
+  Einmal-Retry gebucht (`aut_2281449a00018dyABV1kFDdBPb`, Feuer 16:57Z): bei `dom_playing=false`
+  Geraete-Nachher-Messung mit diesem Probe-Skript, sonst geordneter Lane-Abschluss
+  (Nur-Host-Beleg) ohne weiteren Retry.
 - **Kontext:** Parallel-Lane `m11-ladezeit-geraet` hält den Geraete-Slot (#21455 K1 Baseline läuft,
   Evidence-Ordner noch leer) — eine gepinnte Geraete-Baseline liegt bisher von keiner Lane vor;
   unsere K1-Geraete-Messung wurde durch Schlaf-Blockade ebenfalls nur host-seitig ersetzt.
 - **Test-Gate (K4-Zwischenstand):** npx tsc --noEmit rc=0, tests/ladezeit-v2.test.ts 5/5 gruen,
   npm test 4020/4020 gruen, npm run build gruen (15 Prop-GLBs nach dist/v2/props kopiert).
+- **Versuch-3-Check (16:12Z):** npx tsc --noEmit rc=0, tests/ladezeit-v2.test.ts 5/5 gruen —
+  Stand unverändert grün.
 
 ## Offene Punkte / Rest-Hebel (Folge-Karten-Vorschlag)
 
