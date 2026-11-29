@@ -29,6 +29,7 @@ import {
   type RasterTarget,
 } from "../src/render3d/hud";
 import type { HudViewModel } from "../src/ui/hud";
+import { hudViewModel } from "../src/ui/hud";
 import { hudAnchorBoxes, bossBarGeometry, bossNamePlateRect } from "../src/ui/hud-core";
 import { C } from "../src/palette";
 
@@ -56,21 +57,19 @@ function opRect(op: HudOp): Rect | null {
   return { x: op.x, y: op.y, w: op.text.length * GLYPH_ADVANCE, h: GLYPH_H };
 }
 
-/** Die Boss-Ops eines Plans (alles nach den Kern-Ops — hier: ab Platte/Bar/Countdown). */
-function bossRects(ops: HudOp[]): Rect[] {
-  // Boss-Ops erkennen: Platte (ink @0.95), Bar-Stroke (amber, barW breit @ y>=BOSS_BAR_Y),
-  // Blöcke (crimson 4×4) und Countdown/Banner-Texte (y >= 28).
-  const plate = bossNamePlateRect(W);
+/**
+ * Die Boss-Ops eines Plans — ROBUST per Diff gegen den Kern-Plan (Reviewer-
+ * Befund 1, keine Heuristik über Alpha/Farben): Boss-Ops sind genau die Ops,
+ * die der Boss-Plan zusätzlich zum Kern-Plan (gleiches State, vm ohne boss)
+ * enthält.
+ */
+function bossRects(ops: HudOp[], coreOps: HudOp[]): Rect[] {
+  const coreKeys = new Set(coreOps.map((o) => JSON.stringify(o)));
   const out: Rect[] = [];
   for (const op of ops) {
+    if (coreKeys.has(JSON.stringify(op))) continue;
     const r = opRect(op);
-    if (!r) continue;
-    const isPlate = op.kind === "rect" && op.alpha === 0.95;
-    const isBar = op.kind === "rect" && op.y >= BOSS_BAR_Y && op.colorIndex !== C.nightDeep;
-    const isBlock = op.kind === "rect" && op.w === BOSS_BLOCK_W && op.h === 4
-      && op.colorIndex === C.crimson;
-    const isBossText = op.kind === "text" && op.y >= plate.y;
-    if (isPlate || isBar || isBlock || isBossText) out.push(r);
+    if (r) out.push(r);
   }
   return out;
 }
@@ -229,9 +228,12 @@ describe("m11-render3d-hud-boss-banner K3: 3 Phasen × 3 Formate — crisp + 0 �
     let checked = 0;
     for (const phase of PHASES) {
       for (const fmt of FORMATS) {
-        const vm = hudViewModelWithBoss(fmt.width, H, demoHudCoreState(120.5, phase));
+        const state = demoHudCoreState(120.5, phase);
+        const vm = hudViewModelWithBoss(fmt.width, H, state);
         const ops = planHudOverlay(vm, cache);
-        const boss = bossRects(ops);
+        // Kern-Plan = gleiche Zeit ohne Boss-Felder (robuste Boss-Op-Differenz).
+        const coreOps = planHudOverlay(hudViewModel(fmt.width, H, demoHudCoreState(120.5)), cache);
+        const boss = bossRects(ops, coreOps);
         expect(boss.length).toBeGreaterThan(0);
         for (const b of boss) {
           for (const z of coreHudZones(fmt.width)) {
@@ -242,6 +244,32 @@ describe("m11-render3d-hud-boss-banner K3: 3 Phasen × 3 Formate — crisp + 0 �
       }
     }
     expect(checked).toBe(9);
+  });
+
+  it("Safe-Area-Vertrag: 3D-HUD rendert safe=undefined (main.ts-Verkabelung) — Seit-/Boden-Insets verschieben keine Zone in den Banner", () => {
+    const { cache } = fakeCache();
+    // Laufzeit-Vertrag der Bind-Lane: hudViewModel wird ohne safe gerufen.
+    // Seit-/Boden-Insets (top=0) dürfen den 0-Überlappungs-AC nicht brechen.
+    const safeSideBottom = { left: 12, right: 12, bottom: 8, top: 0 };
+    for (const phase of PHASES) {
+      const state = demoHudCoreState(120.5, phase);
+      const vm = hudViewModelWithBoss(W, H, state, safeSideBottom);
+      const ops = planHudOverlay(vm, cache);
+      const coreOps = planHudOverlay(
+        hudViewModel(W, H, demoHudCoreState(120.5), safeSideBottom), cache);
+      const boss = bossRects(ops, coreOps);
+      for (const b of boss) {
+        for (const z of coreHudZones(W)) {
+          expect(intersects(b, z)).toBe(false);
+        }
+      }
+    }
+    // Banner selbst ist safe-blind (bossBarGeometry/bossNamePlateRect sind
+    // hud-core-API ohne safe): Platte bleibt bei y=30 — dokumentierter offener
+    // Punkt für die BossMirror-Verkabelung (top-Inset > 0 muss dann im
+    // ViewModel berücksichtigt werden), siehe docs/lanes/m11-render3d-hud-boss-banner.md.
+    const vmTop = hudViewModelWithBoss(W, H, demoHudCoreState(120.5, "announce"), { top: 4 });
+    expect(vmTop.boss?.plate?.y).toBe(BOSS_PLATE_Y);
   });
 
   it("Display-Skalierung der 3 Formate ist ganzzahlig (pixel-crisp via hudDisplayScale)", () => {
