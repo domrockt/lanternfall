@@ -8,6 +8,60 @@
 import type Phaser from "phaser";
 import { PAL } from "../palette";
 
+/**
+ * K3 m11-gfx-ladezeit-bake: Build-Time-Bake der FX-Frames.
+ *
+ * scripts/m11-gfx-ladezeit-bake-bake.mjs rechnet fxFrameSpecs() EINMAL zur
+ * Build-Zeit und schreibt `public/gen/fx-bake.json` (Guard-Test
+ * tests/gfx-ladezeit-bake.test.ts pinnt Inhaltsgleichheit + Versions-Hash).
+ * Der Kaltstart rechnet dadurch KEINE Frames mehr prozedural.
+ *
+ * Die Daten sind ein statisches Asset (kein JS-Chunk — Bundle-Guard E-3:
+ * Spielcode-Chunks < 500 kB) und werden beim Modul-Start asynchron geladen:
+ * Der Fetch startet beim JS-Boot (gen-fx ist im Boot-Chunk), der fx-Warmup-
+ * Task laeuft fruehestens ~50 Frames spaeter — lokal ist das Asset dort lange
+ * geladen. Falls nicht (oder Asset fehlt): synchroner prozeduraler Fallback,
+ * pixelidentisch (gleiche Spec) — nur langsamer.
+ */
+export interface FxBakedDef {
+  w: number;
+  h: number;
+  /** Ein String je Frame; "|" trennt Zeilen, "." = transparent. */
+  rows: string[];
+}
+
+export interface FxBakeData {
+  version: string;
+  specs: Record<string, FxBakedDef>;
+  /** Keys, deren Frames sich ohne Shot-Signaturen unterscheiden (fx_bolt). */
+  sigFalse: Record<string, FxBakedDef>;
+}
+
+let fxBakeSnapshot: FxBakeData | null = null;
+if (typeof window !== "undefined" && typeof fetch === "function") {
+  try {
+    void fetch("gen/fx-bake.json")
+      .then((r) => (r.ok ? (r.json() as Promise<FxBakeData>) : null))
+      .then((data) => {
+        if (data && typeof data.version === "string" && data.specs) fxBakeSnapshot = data;
+      })
+      .catch(() => { /* Fallback: prozedurale Generierung */ });
+  } catch { /* kein fetch (z. B. Node-Tests) */ }
+}
+
+/** djb2-artiger Hash ueber die stabile Spec-JSON-Seriierung (Bake-Version). */
+export function fxSpecsVersionJson(specs: unknown, sigFalse: unknown): string {
+  let h1 = 5381;
+  let h2 = 52711;
+  const json = JSON.stringify({ specs, sigFalse });
+  for (let i = 0; i < json.length; i++) {
+    const c = json.charCodeAt(i);
+    h1 = ((h1 << 5) + h1 + c) | 0;
+    h2 = ((h2 << 5) + h2 + c * 31) | 0;
+  }
+  return `${(h1 >>> 0).toString(16)}${(h2 >>> 0).toString(16)}`;
+}
+
 interface FxDef {
   w: number;
   h: number;
@@ -24,16 +78,43 @@ function addFrame(scene: Phaser.Scene, key: string, rows: string[], w: number, h
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
-  for (let y = 0; y < h; y++) {
-    const row = rows[y] ?? "";
-    for (let x = 0; x < w; x++) {
-      const ch = row[x];
-      if (!ch || ch === ".") continue;
-      // 0 ist in FX-Frames echte Tinte (Palette 0); Transparenz ist "."
-      const idx = charCode(ch);
-      if (!Number.isFinite(idx)) continue;
-      ctx.fillStyle = hex(idx);
-      ctx.fillRect(x, y, 1, 1);
+  if (typeof ctx.createImageData === "function" && typeof ctx.putImageData === "function") {
+    // Schneller Pfad (echter Browser, K3 m11-gfx-ladezeit-bake): EIN
+    // putImageData statt ~2,1 Mio 1x1-fillRects (~1,9 s auf dem Redmi Pad).
+    // Pixelidentisch: Deckfarben alpha 255 wie fillRect("#rrggbb"), "."
+    // bleibt transparentes Schwarz (0,0,0,0) wie der leere Canvas.
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const row = rows[y] ?? "";
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        if (!ch || ch === ".") continue;
+        // 0 ist in FX-Frames echte Tinte (Palette 0); Transparenz ist "."
+        const idx = charCode(ch);
+        if (!Number.isFinite(idx)) continue;
+        const c = PAL[idx];
+        const o = (y * w + x) * 4;
+        img.data[o] = (c >> 16) & 255;
+        img.data[o + 1] = (c >> 8) & 255;
+        img.data[o + 2] = c & 255;
+        img.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  } else {
+    // Fallback (Fake-Canvas des Palette-Guards): 1x1-fillRect wie bisher,
+    // damit die Palette-Pruefung die echten Farben weiter einfangen kann.
+    for (let y = 0; y < h; y++) {
+      const row = rows[y] ?? "";
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        if (!ch || ch === ".") continue;
+        // 0 ist in FX-Frames echte Tinte (Palette 0); Transparenz ist "."
+        const idx = charCode(ch);
+        if (!Number.isFinite(idx)) continue;
+        ctx.fillStyle = hex(idx);
+        ctx.fillRect(x, y, 1, 1);
+      }
     }
   }
   scene.textures.addCanvas(key, canvas);
@@ -2273,14 +2354,6 @@ export function evolutionSignatureTextureDef(id: string, kind: "hit" | "death"):
       };
 }
 
-function addEvolutionSignatures(scene: Phaser.Scene): void {
-  for (const id of EVOLUTION_SIGNATURE_IDS) {
-    for (const kind of ["hit", "death"] as const) {
-      addFrames(scene, signatureTextureKey(id, kind), evolutionSignatureTextureDef(id, kind));
-    }
-  }
-}
-
 // ── M10-weapon-shot-readability: Waffen-Projektil-Signaturen ─────────
 // Je Spieler-Waffe eine eigene Shot-Signatur: eindeutige Kernfarbe (Kern-Index),
 // geschlossene 1-px-Inktenkontur (Index 0) und Groessenstufe in Sprite-Pixeln
@@ -2413,23 +2486,65 @@ export const WEAPON_SHOT_SIGNATURES: Readonly<Record<string, WeaponShotSignature
  */
 const SHOT_TEXTURE_OVERRIDES = new Set(["projectile_ember", "projectile_ice", "flail_ball", "orb_lantern"]);
 
-function applyWeaponShotSignatureTextures(scene: Phaser.Scene): void {
-  if (!weaponShotSignaturesEnabled(scene.registry)) return;
-  for (const sig of Object.values(WEAPON_SHOT_SIGNATURES)) {
-    if (!SHOT_TEXTURE_OVERRIDES.has(sig.texture)) continue;
-    if (scene.textures.exists(sig.texture)) scene.textures.remove(sig.texture);
-    addFrame(scene, sig.texture, sig.rows, sig.w, sig.h);
+export function createFxTextures(scene: Phaser.Scene): void {
+  const baked = fxBakeSnapshot;
+  if (baked) {
+    // Bake-Pfad (K3 m11-gfx-ladezeit-bake): Frame-Daten sind zur Build-Zeit
+    // gerechnet worden (fx-bake-data.ts, generiert von
+    // scripts/m11-gfx-ladezeit-bake-bake.mjs) — der Kaltstart rechnet KEINE
+    // Frames mehr prozedural, sondern dekodiert nur die gebackenen Zeilen.
+    const sig = weaponShotSignaturesEnabled(scene.registry);
+    for (const [key, def] of Object.entries(baked.specs)) {
+      if (!sig) {
+        // Signaturen aus: die 4 Basis-Grid-Overrides bleiben unangetastet,
+        // fx_bolt faellt auf die Legacy-Rampe zurueck (wie im Prozedural-Pfad).
+        if (SHOT_TEXTURE_OVERRIDES.has(key)) continue;
+        const legacy = baked.sigFalse[key];
+        if (legacy) {
+          addFrames(scene, key, unpackBakedDef(legacy));
+          continue;
+        }
+      } else if (SHOT_TEXTURE_OVERRIDES.has(key) && scene.textures.exists(key)) {
+        // Shot-Signatur ueberschreibt das Basis-Grid aus SPRITE_GRIDS
+        // (remove+add wie bisher — addFrame hat einen exists-Guard).
+        scene.textures.remove(key);
+      }
+      addFrames(scene, key, unpackBakedDef(def));
+    }
+    return;
+  }
+  // Fallback ohne Bake-Daten: prozedurale Generierung (altes Verhalten).
+  const sig = weaponShotSignaturesEnabled(scene.registry);
+  for (const [key, def] of Object.entries(fxFrameSpecs(sig))) {
+    addFrames(scene, key, def);
   }
 }
 
-export function createFxTextures(scene: Phaser.Scene): void {
+/** Gebackene Frame-Zeilen ("|" = Zeilentrenner) zurueck zu Zeilen-Arrays. */
+function unpackBakedDef(def: FxBakedDef): FxDef {
+  return { w: def.w, h: def.h, frames: def.rows.map((r) => r.split("|")) };
+}
+
+/**
+ * Reine FX-Spezifikation (K3 m11-gfx-ladezeit-bake): ALLE Keys, die
+ * createFxTextures registriert, mit Groesse und Frames als Zeilen-Arrays.
+ * Single Source of Truth fuer (a) den prozeduralen Fallback, (b) den
+ * Build-Time-Bake (scripts/m11-gfx-ladezeit-bake-bake.mjs) und (c) den
+ * Guard-Test tests/gfx-ladezeit-bake.test.ts (Bake-Daten == Spec).
+ * `shotSignatures` entspricht weaponShotSignaturesEnabled (Registry/URL).
+ */
+export function fxFrameSpecs(shotSignatures: boolean): Record<string, FxDef> {
+  const out: Record<string, FxDef> = {};
+  const add = (base: string, def: FxDef) => {
+    out[base] = def;
+  };
   // Glut: weiß → gelb → orange → rot → dunkelrot
-  addFrames(scene, "fx_fire", {
+  add("fx_fire", {
     w: 14, h: 14,
     frames: [0, 1, 2, 3, 4, 5].map((i) => blob(14, 14, [21, 20, 18, 17, 16, 15], { core: 0.18 + i * 0.045, seed: i * 1.3 })),
   });
   // Treffer-Spark mit Kern und Kreuzstrahl
-  addFrames(scene, "fx_star", {
+  add("fx_star", {
     w: 9, h: 9,
     frames: [
       ["....d....", "...dcd...", "..dcccd..", "dcccc g d", "..dcccd..", "...dcd...", "....d....", ".........", "........."],
@@ -2437,63 +2552,72 @@ export function createFxTextures(scene: Phaser.Scene): void {
       [".........", ".........", "....d....", "....d....", "....d....", ".........", ".........", ".........", "........."],
     ].map((rows) => rows.map((r) => r.replace(/ /g, "."))),
   });
-  addFrames(scene, "fx_halo", { w: 24, h: 24, frames: [0, 1].map((i) => ring(24, 24, [20, 18, 17], 0.3 + i * 0.16, i)) });
-  addFrames(scene, "fx_ice", { w: 15, h: 21, frames: [0, 1, 2, 3].map(iceFrame) });
-  addFrames(scene, "fx_smear", { w: 44, h: 16, frames: [0, 1, 2, 3, 4].map((i) => smearFrame(i)) });
-  const boltSig = weaponShotSignaturesEnabled(scene.registry);
-  addFrames(scene, "fx_bolt", {
+  add("fx_halo", { w: 24, h: 24, frames: [0, 1].map((i) => ring(24, 24, [20, 18, 17], 0.3 + i * 0.16, i)) });
+  add("fx_ice", { w: 15, h: 21, frames: [0, 1, 2, 3].map(iceFrame) });
+  add("fx_smear", { w: 44, h: 16, frames: [0, 1, 2, 3, 4].map((i) => smearFrame(i)) });
+  add("fx_bolt", {
     w: 12, h: 16,
     frames: [0, 1, 2, 3, 4, 5].map((i) =>
-      boltFrame(i, 16, 12, boltSig ? BOLT_RAMP_SIGNATURE : BOLT_RAMP_LEGACY, boltSig)),
+      boltFrame(i, 16, 12, shotSignatures ? BOLT_RAMP_SIGNATURE : BOLT_RAMP_LEGACY, shotSignatures)),
   });
-  addFrames(scene, "fx_seal", { w: 32, h: 32, frames: [0, 1, 2, 3, 4].map((i) => sealFrame(i)) });
+  add("fx_seal", { w: 32, h: 32, frames: [0, 1, 2, 3, 4].map((i) => sealFrame(i)) });
   // M10-evo-fx-gewittersiegel: Boden-Siegel in Zielgroesse (Draw-Scale 1, 4 Phasen).
-  addFrames(scene, "fx_seal_thunder", { w: 64, h: 64, frames: [0, 1, 2, 3].map((i) => thunderSealFrame(i)) });
-  addFrames(scene, "fx_thorn", { w: THORN_TRAIL_SIZE, h: THORN_TRAIL_SIZE, frames: [0, 1, 2].map((i) => thornTrailFrame(i)) });
-  addFrames(scene, "fx_orb", { w: 11, h: 11, frames: [0, 1, 2, 3].map(orbFrame) });
-  addFrames(scene, "fx_pillar", { w: 26, h: 72, frames: [0, 1, 2, 3, 4].map((i) => pillarFrame(i)) });
-  addFrames(scene, "fx_shock", { w: 48, h: 48, frames: [0, 1, 2, 3, 4, 5].map((i) => shockFrame(i)) });
+  add("fx_seal_thunder", { w: 64, h: 64, frames: [0, 1, 2, 3].map((i) => thunderSealFrame(i)) });
+  add("fx_thorn", { w: THORN_TRAIL_SIZE, h: THORN_TRAIL_SIZE, frames: [0, 1, 2].map((i) => thornTrailFrame(i)) });
+  add("fx_orb", { w: 11, h: 11, frames: [0, 1, 2, 3].map(orbFrame) });
+  add("fx_pillar", { w: 26, h: 72, frames: [0, 1, 2, 3, 4].map((i) => pillarFrame(i)) });
+  add("fx_shock", { w: 48, h: 48, frames: [0, 1, 2, 3, 4, 5].map((i) => shockFrame(i)) });
   // M10-evo-fx-winter: Frost-Aura-Siegel Level 1 (Mixel-Basis, siehe frostRingFrame);
   // Bake-Stufen >= 2 kommen aus mixelBakes() unten. Ersetzt die Canvas-Textur
   // aus textures.ts (gleiche Geometrie, jetzt als Row-Generator testbar).
-  addFrames(scene, "ring_frost", { w: 96, h: 96, frames: [frostRingFrame(96, 1)] });
+  add("ring_frost", { w: 96, h: 96, frames: [frostRingFrame(96, 1)] });
   // Todes-/Boss-Frames: eine Quelle fuer Texturen, Tests und Beleg-Skripte.
-  for (const [key, def] of Object.entries(deathFrameSets())) addFrames(scene, key, def);
+  for (const [key, def] of Object.entries(deathFrameSets())) add(key, def);
   // Dunkler Rauchring für Zerfall
-  addFrames(scene, "fx_dusk", { w: 20, h: 20, frames: [0, 1, 2].map((i) => ring(20, 20, [5, 4, 3], 0.55 - i * 0.1, i)) });
+  add("fx_dusk", { w: 20, h: 20, frames: [0, 1, 2].map((i) => ring(20, 20, [5, 4, 3], 0.55 - i * 0.1, i)) });
   // Staub/Asche für Tod-Klassen (klein, normal blend)
-  addFrames(scene, "fx_ash", { w: 5, h: 5, frames: [0, 1].map(() => [".ccc.", "c555c", "c505c", "c555c", ".ccc."]) });
+  add("fx_ash", { w: 5, h: 5, frames: [0, 1].map(() => [".ccc.", "c555c", "c505c", "c555c", ".ccc."]) });
   // Seelenflamme fuer das Seelenleuchtfeuer (3 Flacker-Frames, 22x32, Draw-Scale 1).
-  addFrames(scene, "orb_soul", { w: 22, h: 32, frames: [0, 1, 2].map(orbSoulFrame) });
+  add("orb_soul", { w: 22, h: 32, frames: [0, 1, 2].map(orbSoulFrame) });
   // Kalter Halo fuer Seelen (blau-grau statt warmem Amber-Ring).
-  addFrames(scene, "fx_halo_cold", { w: 24, h: 24, frames: [0, 1].map((i) => coldHaloFrame(i)) });
+  add("fx_halo_cold", { w: 24, h: 24, frames: [0, 1].map((i) => coldHaloFrame(i)) });
   // Mixel-Fix: Bake-Stufen der vier weichen Glow-Effekte (Level 1 = obige Keys,
   // unverändert). Jede Stufe rendert dieselbe Geometrie in L-facher Pixelgröße,
   // damit das FxSystem mit Draw-Scale <= 1 zeichnen kann (siehe FxSystem.spawn).
   for (const bake of mixelBakes()) {
-    addFrames(scene, mixelTextureKey(bake.base, bake.level), {
+    add(mixelTextureKey(bake.base, bake.level), {
       w: bake.w, h: bake.h, frames: bake.frames,
     });
   }
   // M10-evo-fx-phoenix: Phönixschwarm in Zielgrößen (alle Draw-Scale 1).
-  addFrames(scene, "projectile_phoenix", { w: 15, h: 11, frames: [0, 1, 2].map((i) => phoenixBirdFrame(i)) });
-  addFrames(scene, "fx_phoenix_launch", { w: 14, h: 14, frames: [0, 1, 2].map((i) => phoenixLaunchFrame(i)) });
-  addFrames(scene, "fx_boom_phoenix", { w: 64, h: 64, frames: [0, 1, 2, 3].map((i) => phoenixBoomFrame(i)) });
-  addFrames(scene, "fx_burn_phoenix", { w: 64, h: 64, frames: [0, 1, 2].map((i) => phoenixBurnFrame(i)) });
+  add("projectile_phoenix", { w: 15, h: 11, frames: [0, 1, 2].map((i) => phoenixBirdFrame(i)) });
+  add("fx_phoenix_launch", { w: 14, h: 14, frames: [0, 1, 2].map((i) => phoenixLaunchFrame(i)) });
+  add("fx_boom_phoenix", { w: 64, h: 64, frames: [0, 1, 2, 3].map((i) => phoenixBoomFrame(i)) });
+  add("fx_burn_phoenix", { w: 64, h: 64, frames: [0, 1, 2].map((i) => phoenixBurnFrame(i)) });
   // M10-evo-fx-zornpendel: Pendel-Ring/Glow in Zielgrößen (alle Draw-Scale 1).
-  addFrames(scene, "fx_wrath_ring", { w: WRATH_RING_SIZE, h: WRATH_RING_SIZE, frames: [0, 1, 2].map((i) => pendulumRingFrame(i)) });
-  addFrames(scene, "fx_wrath_glow", { w: 17, h: 17, frames: [wrathGlowFrame()] });
+  add("fx_wrath_ring", { w: WRATH_RING_SIZE, h: WRATH_RING_SIZE, frames: [0, 1, 2].map((i) => pendulumRingFrame(i)) });
+  add("fx_wrath_glow", { w: 17, h: 17, frames: [wrathGlowFrame()] });
   // M10-evo-fx-dornensturm: Dornen-Salve in Zielgrößen (alle Draw-Scale 1);
   // projectile_thorn ist aus SPRITE_GRIDS hierher gezogen (12x12 statt 7x7 @ 1,7x).
-  addFrames(scene, "projectile_thorn", { w: THORN_PROJECTILE_SIZE, h: THORN_PROJECTILE_SIZE, frames: [thornProjectileFrame()] });
-  addFrames(scene, "fx_thorn_streak", { w: THORN_STREAK_SIZE, h: THORN_STREAK_SIZE, frames: [0, 1, 2].map((i) => thornStreakFrame(i)) });
-  addFrames(scene, "fx_thorn_crown", { w: THORN_CROWN_SIZE, h: THORN_CROWN_SIZE, frames: [0, 1, 2].map((i) => thornCrownFrame(i)) });
+  add("projectile_thorn", { w: THORN_PROJECTILE_SIZE, h: THORN_PROJECTILE_SIZE, frames: [thornProjectileFrame()] });
+  add("fx_thorn_streak", { w: THORN_STREAK_SIZE, h: THORN_STREAK_SIZE, frames: [0, 1, 2].map((i) => thornStreakFrame(i)) });
+  add("fx_thorn_crown", { w: THORN_CROWN_SIZE, h: THORN_CROWN_SIZE, frames: [0, 1, 2].map((i) => thornCrownFrame(i)) });
   // M10: eigene Treffer-/Todes-Signatur je Evolution (Form + Palette + Timing).
-  addEvolutionSignatures(scene);
-  // M10-weapon-shot-readability: Waffen-Shot-Signaturen aus dieser Datei
-  // ueberschreiben die Basis-Grids (projectile_ember/ice, flail_ball,
-  // orb_lantern) — Keys und Treffer-Logik bleiben identisch, nur Optik.
-  applyWeaponShotSignatureTextures(scene);
+  for (const id of EVOLUTION_SIGNATURE_IDS) {
+    for (const kind of ["hit", "death"] as const) {
+      add(signatureTextureKey(id, kind), evolutionSignatureTextureDef(id, kind));
+    }
+  }
+  // M10-weapon-shot-readability: Waffen-Shot-Signaturen ueberschreiben die
+  // Basis-Grids (projectile_ember/ice, flail_ball, orb_lantern) — Keys und
+  // Treffer-Logik bleiben identisch, nur Optik. Nur bei aktiven Signaturen.
+  if (shotSignatures) {
+    for (const sigDef of Object.values(WEAPON_SHOT_SIGNATURES)) {
+      if (!SHOT_TEXTURE_OVERRIDES.has(sigDef.texture)) continue;
+      add(sigDef.texture, { w: sigDef.w, h: sigDef.h, frames: [sigDef.rows] });
+    }
+  }
+  return out;
 }
 
 /** Alle Frame-Keys eines Effekts (für FxSystem-Animationen). */

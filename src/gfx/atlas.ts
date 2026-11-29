@@ -109,9 +109,42 @@ export function packAtlas(
 }
 
 /**
- * Inhalts-Hash einer Frame-Region (Duplikat-Erkennung). `null`, wenn die
- * Quelle keine Pixel liefert (z. B. HTMLImageElement) — solche Keys werden
- * nie als Duplikat behandelt.
+ * Quell-Identitaet fuer den Inventar-Hash (K2 m11-gfx-ladezeit-bake).
+ * Canvas-Quellen bekommen eine stabile Instanz-Nummer (WeakMap — identische
+ * INHALTE auf verschiedenen Canvases werden NICHT als Duplikat erkannt),
+ * Bild-Quellen ihre URL. `null`, wenn die Quelle weder Canvas noch Bild ist —
+ * solche Keys werden nie als Duplikat behandelt.
+ */
+let canvasSeq = 0;
+const canvasIds = new WeakMap<HTMLCanvasElement, number>();
+
+function sourceIdentity(source: CanvasImageSource): string | null {
+  if (source instanceof HTMLCanvasElement) {
+    let id = canvasIds.get(source);
+    if (id === undefined) {
+      id = ++canvasSeq;
+      canvasIds.set(source, id);
+    }
+    return `c${id}`;
+  }
+  if (source instanceof HTMLImageElement) {
+    return `i:${source.currentSrc || source.src || ""}`;
+  }
+  return null;
+}
+
+/**
+ * Inventar-Hash einer Frame-Region (Duplikat-Erkennung, K2 m11-gfx-ladezeit-bake):
+ * Hash ueber (Quell-Identitaet, cutX, cutY, w, h) — ERSETZT den alten
+ * Pixel-Hash (getImageData ueber die ganze Frame-Region je Key, gemessen
+ * ~2,0 s pro Kaltstart auf dem Redmi Pad, = groesster Einzel-Task).
+ *
+ * Bewusste Einschraenkung (dokumentiert in docs/lanes/m11-gfx-ladezeit-bake.md):
+ * Die Pixel-Duplikat-Erkennung (`byHash`-Alias-Pfad) greift jetzt nur noch,
+ * wenn ZWEI Keys dieselbe Quell-Instanz mit derselben Cut-Region teilen.
+ * Pixel-identische Frames auf VERSCHIEDENEN Canvases (gemessen: 9 Paare, alle
+ * FX-Folgeframes wie fx_orb_1/2) teilen sich keine Zelle mehr — Kosten:
+ * 9 Zellen mehr im 1024er-Atlas (< 1 % Hoehe), Gewinn: ~2 s Kaltstart.
  */
 function sourceHash(
   source: CanvasImageSource,
@@ -120,21 +153,34 @@ function sourceHash(
   fw: number,
   fh: number,
 ): string | null {
-  const ctx = source instanceof HTMLCanvasElement ? source.getContext("2d") : null;
-  if (!ctx) return null;
-  let data: Uint8ClampedArray;
-  try {
-    data = ctx.getImageData(fx, fy, fw, fh).data;
-  } catch {
-    return null;
-  }
-  let h1 = 5381;
-  let h2 = 52711;
-  for (const v of data) {
-    h1 = ((h1 << 5) + h1 + v) | 0;
-    h2 = ((h2 << 5) + h2 + v * 31) | 0;
-  }
-  return `${fw}x${fh}:${h1 >>> 0}:${h2 >>> 0}`;
+  const id = sourceIdentity(source);
+  if (!id) return null;
+  return `${id}|${fx},${fy},${fw}x${fh}`;
+}
+
+/**
+ * Reine Duplikat-Auswahl (K2 m11-gfx-ladezeit-bake): der ERSTE Key eines
+ * Hash-Werts bleibt kanonisch, alle weiteren werden zu Aliassen (packen kein
+ * eigenes Rect, teilen sich das des kanonischen Frames). Keys mit `null`-Hash
+ * (lesbare Quell-Identitaet fehlt) werden nie dedupliziert. Deterministisch
+ * bei sortierter Eingabe (buildRuntimeAtlas sortiert vor dem Aufruf).
+ */
+export function dedupeBySourceHash(
+  sizes: readonly { key: string; w: number; h: number }[],
+  hashOf: (key: string) => string | null,
+): { packSizes: { key: string; w: number; h: number }[]; aliasOf: Map<string, string> } {
+  const aliasOf = new Map<string, string>();
+  const byHash = new Map<string, string>();
+  const packSizes = sizes.filter((s) => {
+    const h = hashOf(s.key);
+    if (h && byHash.has(h)) {
+      aliasOf.set(s.key, byHash.get(h)!);
+      return false;
+    }
+    if (h) byHash.set(h, s.key);
+    return true;
+  });
+  return { packSizes, aliasOf };
 }
 
 /** Packt alle passenden Canvas-Texturen in einen 1024er-Shelf-Atlas. */
@@ -155,19 +201,13 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     sizes.push({ key, w: frame.width, h: frame.height });
     hashes.set(key, sourceHash(source, frame.cutX, frame.cutY, frame.width, frame.height));
   }
-  // Duplikate: pixel-identische Quellen teilen sich eine Zelle (Aliase werden
-  // nach dem Packen auf das Rect ihres kanonischen Frames registriert).
-  const aliasOf = new Map<string, string>();
-  const byHash = new Map<string, string>();
-  const packSizes = sizes.filter((s) => {
-    const h = hashes.get(s.key) ?? null;
-    if (h && byHash.has(h)) {
-      aliasOf.set(s.key, byHash.get(h)!);
-      return false;
-    }
-    if (h) byHash.set(h, s.key);
-    return true;
-  });
+  // Duplikate: Keys mit identischem Inventar-Hash teilen sich eine Zelle
+  // (Aliase werden nach dem Packen auf das Rect ihres kanonischen Frames
+  // registriert). Reine Auswahl in dedupeBySourceHash (unit-getestet).
+  const { packSizes, aliasOf } = dedupeBySourceHash(
+    sizes,
+    (key) => hashes.get(key) ?? null,
+  );
   const packed = packAtlas(packSizes);
   const canvas = document.createElement("canvas");
   canvas.width = packed.width;
