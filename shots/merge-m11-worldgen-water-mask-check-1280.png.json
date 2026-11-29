@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5755/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-worldgen-water-mask-check-1280.png",
+  "gif": null,
+  "jsErrors": []
+}
