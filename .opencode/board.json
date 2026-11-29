@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20470,
+  "next": 20571,
   "cards": [
     {
       "id": 1,
@@ -32806,17 +32806,22 @@
       "id": 20467,
       "title": "m11-props-ruinen-gltf-404 K0: Repro auf aktuellem main — 404-Liste + Fallback-Zähler (JSON)",
       "description": "Abnahmekriterium: scripts/m11-ruinen-gltf404-probe.mjs gegen aktuellen main (--label ruinen-gltf404) läuft, JSON in ~/games/.evidence/m11-props-ruinen-gltf-404/ mit 404-Liste je Rezept + Fallback-Instanzzähler. Verschwinden die 404s auf aktuellem main: Karte schließen mit JSON-Pfad, Lane FERTIG.",
-      "column": "doing",
+      "column": "review",
       "assignee": "lead",
       "notes": [
         {
           "at": "2026-11-29T13:17:03Z",
           "by": "build",
           "text": "todo → doing: Lane m11-props-ruinen-gltf-404 gestartet; K0-Repro läuft."
+        },
+        {
+          "at": "2026-11-29T13:35:37Z",
+          "by": "build",
+          "text": "doing → review: K0 Repro PASS: 0×404 + 0 Fallback für alle 7 Ruinen-GLBs (Beleg ~/games/.evidence/m11-props-ruinen-gltf-404/ruinen404-ruinen-gltf404-k0-main.json, Zweitlauf -k0-shots identisch). Commit 7bbe85d5. K1/K2 entfallen gemäß Briefing (K0: 404s weg → FERTIG)."
         }
       ],
       "created": "2026-11-29T13:17:01Z",
-      "updated": "2026-11-29T13:17:03Z"
+      "updated": "2026-11-29T13:35:37Z"
     },
     {
       "id": 20468,

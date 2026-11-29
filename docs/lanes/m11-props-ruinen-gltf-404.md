@@ -52,12 +52,24 @@ Reproduzierbarkeit belegt. Nahband-Shots je Rezept im selben Evidence-Verzeichni
 
 ## Abweichungen / Befunde
 
+- **art-director-Stichprobe FAIL 3/5 (Belegqualität, nicht Produktverhalten):** geprüft wurden
+  `ruinen404-ruinen-gltf404-k0-shots-ruinen-statue.png` und `…-brunnen.png`. Beobachtung: ein
+  mehrteiliges, schattiertes 3D-Requisit (Zaun/Gatter) ist klar erkennbar — kein
+  Fallback-Klotz, GLB-Rendering also plausibel — aber das namensgebende Prop (Statue
+  bzw. Brunnen) ist in keinem der beiden Shots identifizierbar. Konsequenz des Kontrolleurs:
+  Nachschuss mit direkt aufs Prop zielender Kamera. **Drei Ziel-Varianten (+0,7/+0,4 m,
+  +1,6 m, exakte Instanz-Pose) zeigen das Ziel-Prop jeweils nicht eindeutig** (Kamera folgt
+  der Spieler-Pose, Ziel-Prop teils verdeckt/außerhalb) — nach 2 Probe-Iterationen und der
+  3×-Regel gestoppt. Der K0-Nachweis trägt daher auf den Zählern (HTTP-Status,
+  `propsReady.instances`, Fallback-Flags), die die Briefing-Abnahme für K0 auch so vorsieht
+  („404-Liste + Fallback-Zähler in JSON"); die art-director-Stichprobe ist im Briefing Teil
+  der K2-Abnahme und damit entfallen. Offener Rest: prop-faithful Sichtbeleg je Rezept —
+  Hebel wäre ein Look-at-Hook an der Sight-Kamera (fremde Area src/render3d/main.ts,
+  Bedarfsmeldung, nicht hier fixbar).
 - **Nahband-Shots nicht zielsicher:** die Closeup-Kamera steht über `setPose` auf der
   Spieler-Pose (+offset); im Bild landen teils Nachbar-Props (u. a. der
   ruin_fence-Bestand bzw. -Fallback, 42 Instanzen — fremde Lane m11-render3d-zaun-fallback,
-  nicht angefasst) statt des Ziel-Props. Der K0-Nachweis trägt auf den Zählern
-  (HTTP-Status, `propsReady.instances`, Fallback-Flags), nicht auf den Shots. 1 von 2
-  erlaubten Probe-Iterationen genutzt, dann gestoppt (Kriterium metrisch erfüllt).
+  nicht angefasst) statt des Ziel-Props.
 - **Bekannter FREMD-Bug gefiltert:** `uBlocks`-Redefinition im Billboard-Shader
   (billboards.ts, Merge-Kollision billboard-licht × atlas-compress) — betrifft nicht die
   Prop-GLBs dieser Lane; als Bedarf gehört er zu billboard-lanes, nicht hier.
@@ -72,6 +84,9 @@ Reproduzierbarkeit belegt. Nahband-Shots je Rezept im selben Evidence-Verzeichni
 - **#20469 (K2):** ENTFÄLLT — K2-Abnahme (2 Shots in git + art-director) ist nur bei
   bestehenden 404s vorgesehen; Briefing K0: „Verschwinden die 404s: Karte schließen, FERTIG".
   Shots bleiben als Belege in `~/games/.evidence/` (Belegregel), nicht in git.
+  Freiwillige art-director-Stichprobe: FAIL 3/5 — Ziel-Prop in den Nahband-Shots nicht
+  identifizierbar (Belegqualität des Probe-Skripts, nicht Produktverhalten; Details oben).
+  Offener Rest: prop-faithful Sichtbeleg je Rezept (Look-at-Hook, fremde Area → Bedarfsmeldung).
 
 ## Verifikation
 

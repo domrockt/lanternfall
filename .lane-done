@@ -1,0 +1,29 @@
+Lane m11-props-ruinen-gltf-404 — abgeschlossen 2026-11-29 (Commit-Kette ab 7bbe85d5)
+
+Ergebnis: K0 PASS. Der gemeldete 404-Befund (7 Ruinen-GLBs, APK-Build bb995f7c, 75
+Fallback-Instanzen) ist auf dem aktuellen Stand NICHT reproduzierbar: Probe
+(scripts/m11-ruinen-gltf404-probe.mjs, dist APK-faithful roh bedient, Entry
+render3d/index.html?res=host&sim=bind, Seed 90210) meldet 0×404, GLB-Instanzen 1-4 je
+Rezept, 0 Fallback für alle 7 Rezepte, Renderer RPL-S-iGPU, 0 JS-Fehler. Zweitlauf
+identisch. Messwerte: Beleg ~/games/.evidence/m11-props-ruinen-gltf-404/
+ruinen404-ruinen-gltf404-k0-main.json (+ -k0-shots.json/-Shots).
+
+Ursache (historisch): die 7 GLBs kamen 02:33-08:12Z in die Schmiede; der APK-Build
+12:09Z hatte die Kopierliste (a66251b1) zwar im Baum, verpackte aber vermutlich einen
+älteren dist-Stand bzw. ein Forge-Verzeichnis ohne die neuen 7 (stiller Skip ist Design).
+Empfehlung in docs/lanes/m11-props-ruinen-gltf-404.md: Check beim nächsten APK-Build
+wiederholen (Muster dieses Probe-Skripts, ohne Interception).
+
+Karten: #20467 K0 PASS (done). #20468 K1 ENTFÄLLT (kein Fix nötig). #20469 K2 ENTFÄLLT
+(Briefing: 404s weg → FERTIG; Shots bleiben als Belege in ~/games/.evidence/).
+
+Verifikation: build+tsc rc=0, npm test rc=0 (~3,7k Tests). art-director-Stichprobe
+1 Nahband-Shot: FAIL 3/5 — GLB-Rendering plausibel belegt (mehrteiliges, schattiertes
+Requisit erkennbar, kein Fallback-Klotz), aber das namensgebende Prop nicht
+identifizierbar; 3 Kamera-Zielvarianten probiert (2 Probe-Iterationen + 3x-Regel),
+danach gestoppt. K0-Abnahme laut Briefing ist der JSON-Beleg (404-Liste +
+Fallback-Zaehler), der liegt vor. Offener Rest: prop-faithful Sichtbeleg je Rezept
+(Look-at-Hook an der Sight-Kamera, fremde Area src/render3d/main.ts -> Bedarfsmeldung).
+
+Keine Src-Aenderung; geaendert: Probe-Skript (Nahband-Zielvarianten, 2 Iterationen),
+Lane-Doku, Board.

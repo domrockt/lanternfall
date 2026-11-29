@@ -186,7 +186,7 @@ try {
       await page.evaluate(([x, z]) => {
         window.__lf3d.sight.setCamera("closeup");
         window.__lf3d.sight.setPose(x, z);
-      }, [s.x + 1.6, s.z + 1.6]);
+      }, [s.x, s.z]);
       await settle(90);
       const p = resolve(OUT, `ruinen404-${LABEL}-${r}.png`);
       await page.screenshot({ path: p });
