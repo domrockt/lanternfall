@@ -101,7 +101,10 @@ describe("lights rig mood coupling (m11-render3d-lighting-mood #16935)", () => {
       ((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255,
     ];
     expect([fogV.x, fogV.y, fogV.z]).toEqual(hexF(PAL[5]));
-    expect([mistV.x, mistV.y, mistV.z]).toEqual(hexF(PAL[7]));
+    // K2 (Lane m11-render3d-nebel-senken): uMist PAL[7]→PAL[6] gedämpft — der
+    // blasse Blassblau-Shift auf nahen Requisiten (Grafik-Todo 1.12) sinkt,
+    // Wisp-Lektüre bleibt. Alter Pin: hexF(PAL[7]).
+    expect([mistV.x, mistV.y, mistV.z]).toEqual(hexF(PAL[6]));
   });
 
   it("Akzent-Lichter: warme Punktlichter an Laternenpfählen (h≈2.8 m, 10×), Deckel 6", async () => {
