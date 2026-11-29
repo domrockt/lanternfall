@@ -538,7 +538,8 @@ const mushMeasure = measureMushroom(px);
 function tryDash(v) {
   if (!water.uDashA) return { variant: v, skipped: "uDashA absent (before-Stand)" };
   water.uDashA.value.set(v.lenK, v.stepK, v.jitter, v.soft);
-  water.uDashB.value.set(v.fillCenter, v.fillFar, v.drift, window.__dashDefaults ? window.__dashDefaults[7] : 0);
+  const d = window.__dashDefaults;
+  water.uDashB.value.set(v.fillCenter, v.fillFar, v.drift, v.gain ?? (d ? d[7] : 0));
   const p2 = renderAndRead(${T});
   return { variant: v, path: measurePath(p2), dashes: measurePathDashes(p2) };
 }
@@ -549,7 +550,7 @@ function resetDash() {
 }
 window.__dashDefaults = water.uDashA ? [
   water.uDashA.value.x, water.uDashA.value.y, water.uDashA.value.z, water.uDashA.value.w,
-  water.uDashB.value.x, water.uDashB.value.y, water.uDashB.value.z,
+  water.uDashB.value.x, water.uDashB.value.y, water.uDashB.value.z, water.uDashB.value.w,
 ] : null;
 
 window.__probe = {
@@ -663,8 +664,10 @@ try {
       { id: "len5", lenK: 0.0051, stepK: 0.0085, jitter: 0.35, soft: 0.0012, fillCenter: 0.8, fillFar: 0.45, drift: 0.3 },
       { id: "len6", lenK: 0.006, stepK: 0.01, jitter: 0.35, soft: 0.0012, fillCenter: 0.8, fillFar: 0.45, drift: 0.3 },
       { id: "step6", lenK: 0.0034, stepK: 0.006, jitter: 0.35, soft: 0.0012, fillCenter: 0.8, fillFar: 0.45, drift: 0.3 },
-      { id: "jit2", lenK: 0.0034, stepK: 0.0085, jitter: 0.2, soft: 0.0012, fillCenter: 0.8, fillFar: 0.45, drift: 0.3 },
-      { id: "jit5", lenK: 0.0034, stepK: 0.0085, jitter: 0.5, soft: 0.0012, fillCenter: 0.8, fillFar: 0.45, drift: 0.3 },
+      { id: "cur-g25", lenK: 0.0034, stepK: 0.005, jitter: 0.35, soft: 0.0012, fillCenter: 1.0, fillFar: 0.7, drift: 0.3, gain: 2.5 },
+      { id: "gain35", lenK: 0.0034, stepK: 0.005, jitter: 0.35, soft: 0.0012, fillCenter: 1.0, fillFar: 0.7, drift: 0.3, gain: 3.5 },
+      { id: "gain5", lenK: 0.0034, stepK: 0.005, jitter: 0.35, soft: 0.0012, fillCenter: 1.0, fillFar: 0.7, drift: 0.3, gain: 5 },
+      { id: "gain65", lenK: 0.0034, stepK: 0.005, jitter: 0.35, soft: 0.0012, fillCenter: 1.0, fillFar: 0.7, drift: 0.3, gain: 6.5 },
       { id: "mix-lg", lenK: 0.0051, stepK: 0.007, jitter: 0.35, soft: 0.0012, fillCenter: 0.95, fillFar: 0.6, drift: 0.3 },
       { id: "mix-lg2", lenK: 0.006, stepK: 0.0075, jitter: 0.35, soft: 0.0012, fillCenter: 1.0, fillFar: 0.7, drift: 0.3 },
       { id: "dense", lenK: 0.004, stepK: 0.005, jitter: 0.35, soft: 0.0012, fillCenter: 1.0, fillFar: 0.8, drift: 0.3 },

@@ -811,15 +811,15 @@ export const MOON_DASH_PARAMS = {
   /** Laterale Dash-Länge pro Meter Entfernung (m/m) — 2–6 px auf dem Schirm. */
   lenK: 0.0034,
   /** Ketten-Abstand entlang der Achse pro Meter Entfernung (m/m). */
-  stepK: 0.005,
+  stepK: 0.0085,
   /** Lateraler Versatz je Dash (Anteil der Korridor-Breite, ±0.5·jitter·2). */
   jitter: 0.35,
   /** Weiche Kante (Anteil pro Meter Entfernung ≈ 1 px Anti-Alias). */
   soft: 0.0012,
   /** Dash-Dichte an der Glanzmitte (Anteil der Kettenglieder beleuchtet). */
-  fillCenter: 1.0,
+  fillCenter: 0.95,
   /** Dash-Dichte fern der Glanzmitte. */
-  fillFar: 0.7,
+  fillFar: 0.6,
   /** Drift der Kette entlang der Achse (m/s, uTime). */
   drift: 0.3,
   /**
@@ -828,6 +828,10 @@ export const MOON_DASH_PARAMS = {
    * ~0.09 (Produkt alongMask·SHIMMER_GAIN·MIX) und die Kette las sich als
    * Lückenreihe (Probe k3check/after). Gilt NUR innerhalb der Dash-Maske;
    * der Mix-Cap MOON_PATH_MIX_MAX bleibt absolut.
+   * Sweep-K5 (after2, 13 Varianten): ab gain 2.5 gesättigt — die Dash-Pixel
+   * erreichen den Cap, 3.5/5/6.5 liefern bitgleiche Metriken. Der Peak-Lift
+   * kommt aus stepK 0.0085/fillCenter 0.95/fillFar 0.6 (dashPeakContrast
+   * 0.122 → 0.157 ≥ Gate 0.154).
    */
   gain: 2.5,
 } as const;

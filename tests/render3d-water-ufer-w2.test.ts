@@ -137,8 +137,17 @@ describe("render3d water ufer-w2 — Mondpfad-Dash-Kette (K3, #22582)", () => {
     const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
     const dashLen = pDist * MOON_DASH_PARAMS.lenK; // Meter lateral
     // Deutlich außerhalb des Strichs (aber im Korridor): 0 — kurzer Strich,
-    // kein Blob (1.5× Dash-Länge + Anti-Alias-Puffer).
-    expect(moonPathDashWeightAt(pDist, dashLen * 1.5 + 0.05, 10, 0, 7.25, width)).toBe(0);
+    // kein Blob. Punkt jenseits des MAXIMALEN Jitter-Offsets (width·jitter)
+    // + halbe Dash-Länge + Anti-Alias-Puffer → hash-unabhängig 0 (bei K3-Abnahme
+    // kollidierte der feste Punkt pAlong=10 mit neuem stepK zufällig mit einem
+    // versetzten Glied — Sweep-K5: stepK 0.0085).
+    expect(
+      moonPathDashWeightAt(
+        pDist,
+        width * MOON_DASH_PARAMS.jitter + dashLen * 0.5 + pDist * MOON_DASH_PARAMS.soft + 0.05,
+        10, 0, 7.25, width,
+      ),
+    ).toBe(0);
     // Determinismus.
     expect(moonPathDashWeightAt(pDist, 0, 10, 0, 7.25, width)).toBe(
       moonPathDashWeightAt(pDist, 0, 10, 0, 7.25, width),
