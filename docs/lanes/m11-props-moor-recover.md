@@ -72,6 +72,24 @@ Job-IDs (submitted 20261128-235430Z):
 
 ## K4 — art-director-Abnahme
 
+### Runde 1 (00:3xZ, alle 9 Bögen 3x nearest vergrößert geprüft)
+
+| # | Rezept | Note | Urteil | Befund (Kurzform) |
+|---|--------|------|--------|-------------------|
+| 1 | moor-mooskiesel | 3 | FAIL | Stein blass grau-lila, kaum Schattierungsstufen; Mooskappe gut |
+| 2 | moor-schilf | 3 | FAIL | dünne einzeln abstehende Halme, gelbgrünes Speckle, graue Blätter |
+| 3 | moor-torfhuegel | 4 | **PASS** | Kuppel klar, 3 Stufen, etwas dunkel aber materialgetreu |
+| 4 | moor-wurzel | 4 | **PASS** | klar lesbar, gute Lichtführung, minimales Rauschen verschmerzbar |
+| 5 | moor-totholzast | 3 | FAIL | Moos wie flache Platte mit hängenden Lappen statt massivem Deckel |
+| 6 | moor-knochen | 3 | FAIL | 2/4 Ansichten senkrecht statt flach liegend; Fläche fast schattierungslos |
+| 7 | moor-mooskissen | 4 | **PASS** | chunky, hell, klare Silhouette, liegt natürlich |
+| 8 | moor-leuchtpilz | 3 | FAIL | Stiel/Hutunterseite mit dichtem grauem Speckle |
+| 9 | moor-steinhaufen | 2 | FAIL | Steine grau-lila, weiße Glanz-Flecken, dunkles Speckle in Fugen |
+
+**Runde 1: 3/9 PASS, 6/9 FAIL.** Kernprobleme: (a) Stein-/Mineralfarben blass grau-lila (mooskiesel, steinhaufen), (b) Textur-Speckle statt Toon-Schattierung (schilf, leuchtpilz, steinhaufen), (c) naturwidrige Lage/Hänge-Lappen (knochen, totholzast). Korrektur-Formulierungen des art-director in die 6 Rezepte übernommen (v2, gleiche Dateien in `assets/recipes/props/`), Resubmit = je Objekt der 1 vorgesehene Korrekturversuch.
+
+### Runde 2 (v2-Resubmit der 6 FAIL-Objekte)
+
 (wird ergänzt)
 
 ## K5 — Gegenprobe 24/24
