@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18598,
+  "next": 18602,
   "cards": [
     {
       "id": 1,
@@ -29536,6 +29536,105 @@
       ],
       "created": "2026-11-29T07:01:14Z",
       "updated": "2026-11-29T08:05:27Z"
+    },
+    {
+      "id": 18598,
+      "title": "m11-render3d-zaun-fallback K1: Vorher-Beleg Zaun-Fallback (Probe + Befund)",
+      "description": "Probe scripts/m11-zaun-fallback-probe.mjs: Nah-Shot des ruin_fence-Fallbacks (Label 'before') nach ~/games/.evidence/m11-render3d-zaun-fallback/, Befund (warum unlesbar) in docs/lanes/m11-render3d-zaun-fallback.md. AK: Vorher-Shot existiert, Befund dokumentiert, Commit.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T07:59:03Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-zaun-fallback angenommen: K1 Vorher-Beleg gestartet (Probe + Befund)."
+        },
+        {
+          "at": "2026-11-29T08:01:37Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe vor/nach-fähig, Vorher-Shot ~/games/.evidence/m11-render3d-zaun-fallback/zaun-before-nah.png (pass), Befund in docs/lanes/m11-render3d-zaun-fallback.md. Commit 8e25603a."
+        },
+        {
+          "at": "2026-11-29T08:05:38Z",
+          "by": "build",
+          "text": "review → done: lane #18526, Commit 8e25603a. Vorher-Beleg + Befund (Torrahmen-Silhouette, emberBrown zu dunkel), Probe pass."
+        }
+      ],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T08:05:38Z"
+    },
+    {
+      "id": 18599,
+      "title": "m11-render3d-zaun-fallback K2: Fix fence()-Geometrie + Farbe",
+      "description": "Nur Fallback-Zweig in src/render3d/props.ts: Zaun mit Stäben + Querlatten, Palette-Ton mit Lesbarkeits-Kontrast zum Untergrund, tris ≤ 1500 je Objekt. propsGltf.ts/PropField unberührt. AK: tsc grün, Nah-Shot zeigt Stäbe+Latte, Commit.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T08:01:37Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix fence()-Geometrie + Farbe gestartet."
+        },
+        {
+          "at": "2026-11-29T08:03:33Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: fence() = 3 Pfosten (±0.85/0, außen schief) + 2 Querlatten (0.48/0.82 m), Farbe PAL[17] emberOrange; 84 Tris <= 1500. After-Nah-Shot zeigt klare Zaun-Silhouette. Commit 8bbda10d."
+        },
+        {
+          "at": "2026-11-29T08:05:38Z",
+          "by": "build",
+          "text": "review → done: lane #18527, Commit 8bbda10d. fence() = 3 Pfosten + 2 Querlatten, PAL[17] emberOrange, 84 Tris; art-director PASS 4/5."
+        }
+      ],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T08:05:38Z"
+    },
+    {
+      "id": 18600,
+      "title": "m11-render3d-zaun-fallback K3: Guard-Test render3d-zaun-fallback.test.ts",
+      "description": "tests/render3d-zaun-fallback.test.ts: Fallback-Key ruin_fence unverändert (fallbackPropFor-Einbindung), tris-Grenze ≤ 1500, Farbton ∈ PAL. AK: npx vitest run tests/render3d-zaun-fallback.test.ts grün, Commit.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T08:03:33Z",
+          "by": "build",
+          "text": "todo → doing: K3 Guard-Test committet (bce8528c), 5/5 grün + props-bind-Regression 8/8 grün."
+        },
+        {
+          "at": "2026-11-29T08:03:35Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: tests/render3d-zaun-fallback.test.ts 5/5 grün (Key/Einbindung, Silhouette 3+2, Tris 84<=1500, Farbe PAL[17] in PAL), props-bind 8/8 ohne Regression. Commit bce8528c."
+        },
+        {
+          "at": "2026-11-29T08:05:38Z",
+          "by": "build",
+          "text": "review → done: lane #18528, Commit bce8528c. Guard-Test 5/5 gruen (Key, Silhouette, 84<=1500 Tris, PAL-Compliance), props-bind 8/8."
+        }
+      ],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T08:05:38Z"
+    },
+    {
+      "id": 18601,
+      "title": "m11-render3d-zaun-fallback K4: Nachher-Shot + Sichturteil (art-director >= 4/5)",
+      "description": "Probe mit Label 'after' + 960x540-Abnahme-Shot shots/abnahme/m11-zaun-fallback-after.png, art-director-Sichturteil (Zaun auf einen Blick erkennbar, Note >= 4/5) dokumentiert in Lane-Doku. AK: PASS >= 4/5 oder belegter Vorher/Nachher-Vergleich, .lane-done.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T08:03:35Z",
+          "by": "build",
+          "text": "todo → doing: K4 Nachher-Shot + art-director-Sichturteil gestartet."
+        },
+        {
+          "at": "2026-11-29T08:05:38Z",
+          "by": "build",
+          "text": "doing → done: lane #18529, Commit 1b49a79d. Nachher-Shot shots/abnahme/m11-zaun-fallback-after-960x540.png, art-director PASS 4/5, Lane-Doku vollstaendig."
+        }
+      ],
+      "created": "2026-11-29T07:59:01Z",
+      "updated": "2026-11-29T08:05:38Z"
     }
   ]
 }
