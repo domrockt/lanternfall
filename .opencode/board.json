@@ -31176,7 +31176,7 @@
       "id": 19431,
       "title": "m11-enemies-humanoid-16-repost-urteil #K2 Urteil je Typ",
       "description": "art-director-Urteil je Typ gegen Hartkriterien 07:19Z (a Profil-Auge dirs 2/6, c Identitätsfarben, d Rig-Geometrie). AK: ~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json mit 16/16 judged, Struktur wie r2.",
-      "column": "review",
+      "column": "done",
       "assignee": "urteil-lane",
       "notes": [
         {
@@ -31188,16 +31188,21 @@
           "at": "2026-11-29T11:00:42Z",
           "by": "build",
           "text": "doing → review: K2 fertig: urteile.json 16/16 judged, 9 PASS / 7 FAIL ((a) x6, (c) x2), Probe rc=0, Commit 30fe66bf. Belege: ~/games/.evidence/m11-enemies-humanoid-16-repost/urteile.json + urteil-batch1-4.md"
+        },
+        {
+          "at": "2026-11-29T11:09:13Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
         }
       ],
       "created": "2026-11-29T10:30:58Z",
-      "updated": "2026-11-29T11:00:42Z"
+      "updated": "2026-11-29T11:09:13Z"
     },
     {
       "id": 19432,
       "title": "m11-enemies-humanoid-16-repost-urteil #K3 Fix-Empfehlungen",
       "description": "Je verbleibender FAIL-Klasse Datei/Hebel/erwarteter Gewinn; (a)/(d) Rezept-Wording als Textvorschlag in Doku, (c) Familienfarben per Pixelmessung belegt. AK: Empfehlungen in Lane-Doku.",
-      "column": "review",
+      "column": "done",
       "assignee": "urteil-lane",
       "notes": [
         {
@@ -31209,20 +31214,31 @@
           "at": "2026-11-29T11:01:49Z",
           "by": "build",
           "text": "doing → review: K3 fertig: (c) per Pixelmessung belegt (k3-family-colors.json), (a) Wording je Typ + Empfehlung smithy-QA-Gate + Vorder+Rueck-Vergleich, (d) 0 FAIL. Commit 2c12cb17"
+        },
+        {
+          "at": "2026-11-29T11:09:13Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
         }
       ],
       "created": "2026-11-29T10:30:58Z",
-      "updated": "2026-11-29T11:01:49Z"
+      "updated": "2026-11-29T11:09:13Z"
     },
     {
       "id": 19433,
       "title": "m11-enemies-humanoid-16-repost-urteil #K4 Repo-Sync-Status",
       "description": "Tabelle je Typ: enthält public/v2/enemies/<t>/ noch die alte Version (Hash-Vergleich gegen done/<id>/). AK: Tabelle in Lane-Doku, kein Sync.",
-      "column": "todo",
+      "column": "done",
       "assignee": "urteil-lane",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:09:13Z",
+          "by": "build",
+          "text": "todo → done: Reviewer PASS (ses_dd907f4ccffe): Scope sauber, Doku deckungsgleich mit urteile.json, Probe rc=0, Tests rc=0. Lane-Abschluss-Commit 5fb1eca4."
+        }
+      ],
       "created": "2026-11-29T10:30:58Z",
-      "updated": "2026-11-29T10:30:58Z"
+      "updated": "2026-11-29T11:09:13Z"
     }
   ]
 }
