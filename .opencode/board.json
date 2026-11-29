@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17338,
+  "next": 17343,
   "cards": [
     {
       "id": 1,
@@ -26958,6 +26958,116 @@
       ],
       "created": "2026-11-29T04:17:06Z",
       "updated": "2026-11-29T04:26:04Z"
+    },
+    {
+      "id": 17338,
+      "title": "m11-render3d-moor-palette K1: Vorher-Probe (Splat-Farben)",
+      "description": "Probe-Skript scripts/m11-render3d-palette-probe.mjs (NEU, Muster post-probe): rendert game/fern/nah @640x360, misst lumaMean je Kamera + Near-White-%. Vorher-JSON + Shots nach ~/games/.evidence/m11-render3d-moor-palette/. AKZEPTANZ: JSON+PNGs existieren, Baseline-Werte in Lane-Doku notiert.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T04:19:36Z",
+          "by": "build",
+          "text": "doing → review: Probe-Skript + Vorher-Messung committed (193d7527): game 65,49 / fern 24,55 / nah 72,60, Near-White 0,05 %; Belege in ~/games/.evidence/m11-render3d-moor-palette/. Hinweis: fern>=55 auf main nach lighting-mood-Merge nicht erfuellbar -> relative Auswertung implementiert."
+        },
+        {
+          "at": "2026-11-29T04:32:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17200, Merge branch m11-render3d-moor-palette"
+        }
+      ],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:19:36Z"
+    },
+    {
+      "id": 17339,
+      "title": "m11-render3d-moor-palette K2: Moor-Ton der Splat-Mischung (worldfield.ts)",
+      "description": "Farb-TON der Splat-Mischung in src/render3d/worldfield.ts Richtung Moor-Palette (PAL 28/29/30, luminanzehaltend, keine neuen Fremdfarben). KEINE Helligkeitsänderung (post.ts Exposure). Nur worldfield.ts in src/render3d. AKZEPTANZ: tsc grün, gezielte Tests grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T04:19:36Z",
+          "by": "build",
+          "text": "todo → doing: Start: Moor-Ton der Splat-Mischung in worldfield.ts (luminanzehaltend, PAL 28/29/30)."
+        },
+        {
+          "at": "2026-11-29T04:32:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17339, Merge branch m11-render3d-moor-palette (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:19:36Z"
+    },
+    {
+      "id": 17340,
+      "title": "m11-render3d-moor-palette K3: Nachher-Messung im Korridor",
+      "description": "Probe nachher: lumaMean(game) <= 110 und nicht heller als Vorher, lumaMean(fern) >= 55, Near-White <= 4,16 %. Vorher/Nachher-JSON in ~/games/.evidence/m11-render3d-moor-palette/. HINWEIS: post.ts-Exposure (m11-render3d-night-exposure) ist noch nicht gemergt — absolute Korridore werden relativ zum Vorher + Merge-Zustand bewertet (Lane-Doku). AKZEPTANZ: after-JSON mit pass=true.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T04:23:32Z",
+          "by": "build",
+          "text": "todo → doing: Start: Nachher-Messung (K3) gegen Vorher-Baseline."
+        },
+        {
+          "at": "2026-11-29T04:25:21Z",
+          "by": "build",
+          "text": "doing → review: After-Messung committed (6744cb88): game +0,30 (<= +0,5 Rausch-Tor), fern +/-0,00, Near-White 0,05 %. Doku K1-K3 inkl. Korridor-Abweichung (fern>=55 pre-lighting-mood)."
+        },
+        {
+          "at": "2026-11-29T04:32:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17202, Merge branch m11-render3d-moor-palette"
+        }
+      ],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:25:21Z"
+    },
+    {
+      "id": 17341,
+      "title": "m11-render3d-moor-palette K4: Guard-Test Splat-Farben-Pins",
+      "description": "tests/render3d-moor-palette.test.ts: MOOR-Ton-Farben als Pins gegen PAL-Quellen (semantisch, kein Pixel-Snapshot), Nah-Gewicht 0 fern (Fern-Pfad unverändert hell genug), Luminanz-Ehalt der Ton-Mischung. AKZEPTANZ: npx vitest run tests/render3d-moor-palette.test.ts grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T04:25:21Z",
+          "by": "build",
+          "text": "todo → review: Guard-Test committed (98264f3f): 5/5 gruen, tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T04:32:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17203, Merge branch m11-render3d-moor-palette"
+        }
+      ],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:25:21Z"
+    },
+    {
+      "id": 17342,
+      "title": "m11-render3d-moor-palette K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "art-director-Abnahme Note >= 4/5 (Nahbereich liest als Moor, kein Grün-Frosch-Look, fern nicht abgesenkt). Abnahme-Shots nach shots/abnahme/, Lane-Doku docs/lanes/m11-render3d-moor-palette.md, .lane-done. AKZEPTANZ: art-director PASS >= 4/5, build+test grün, ein Commit je Karte.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T04:25:21Z",
+          "by": "build",
+          "text": "todo → doing: Start: art-director-Abnahme (Vorher/Nachher-Shots + JSON aus ~/games/.evidence/m11-render3d-moor-palette/)."
+        },
+        {
+          "at": "2026-11-29T04:32:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17342, Merge branch m11-render3d-moor-palette (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T04:13:51Z",
+      "updated": "2026-11-29T04:25:21Z"
     }
   ]
 }

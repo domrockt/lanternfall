@@ -13,7 +13,7 @@
  * heightNearest() aus demselben Höhenraster.
  */
 import * as THREE from "three";
-import { PAL } from "../palette";
+import { C, PAL } from "../palette";
 import { fbm } from "../worldgen/noise";
 import {
   CELL_CLIFF,
@@ -199,6 +199,11 @@ uniform sampler2D uT3; // Gras
 uniform sampler2D uT4; // Stein
 uniform sampler2D uT5; // Wurzeln
 uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
+uniform vec3 uMoorNight; // K2 Moor-Ton: PAL 28
+uniform vec3 uMoorDark; // K2 Moor-Ton: PAL 29
+uniform vec3 uMoorMarsh; // K2 Moor-Ton: PAL 30
+uniform float uMoorNear; // volles Gewicht bis hierher (m)
+uniform float uMoorFar; // 0 Gewicht ab hier (m) — Fern-Pfad unangetastet
 ${TOON_HEAD}
 void main() {
   vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m (Wrap REPEAT je Kachel)
@@ -213,6 +218,22 @@ void main() {
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
   albedo *= 1.0 - wet;
+  // K2 Moor-Ton (Lane m11-render3d-moor-palette): Splat-Mischung im Nahbereich
+  // in die gedämpfte Moor-Palette (PAL 28/29/30) heben — luminanzehaltend
+  // (Formel wie moorToneLumaPreserve in TS), die Helligkeit bleibt post.ts.
+  // Gewicht fällt ab uMoorNear auf 0 bei uMoorFar → Fern-Pfad unangetastet.
+  float moorDist = length(vWorld - uCamPos);
+  float moorW = 1.0 - smoothstep(uMoorNear, uMoorFar, moorDist);
+  if (moorW > 0.001) {
+    float patchT = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
+    vec3 moorTarget = mix(mix(uMoorNight, uMoorDark, patchT), uMoorMarsh, 0.35);
+    float lumaSrc = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+    float lumaTgt = max(dot(moorTarget, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+    // Luminanzehaltend: Ziel auf Quell-Luminanz normiert, Chroma auf 65 %
+    // reduziert (Mischung Richtung Luminanz-Grau — kein sattes Tagesgrün).
+    vec3 moorToned = clamp(moorTarget * (lumaSrc / lumaTgt), 0.0, 1.0);
+    albedo = mix(albedo, clamp(vec3(lumaSrc) + (moorToned - vec3(lumaSrc)) * 0.65, 0.0, 1.0), moorW);
+  }
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
   // Moor-Tint-Patches: 2 großskalige Wertezonen (kühl-grünlich vs. warm-torfig),
@@ -282,6 +303,65 @@ void main() {
 
 function palF(i: number): [number, number, number] {
   return [((PAL[i] >> 16) & 255) / 255, ((PAL[i] >> 8) & 255) / 255, (PAL[i] & 255) / 255];
+}
+
+// ---------- K2 Moor-Ton der Splat-Mischung (Lane m11-render3d-moor-palette) ----
+//
+// Bedarf art-director R1 (m11-render3d-night-exposure, 2026-11-29T04:00Z): der
+// Nahbereich liest als sattes Tagesgrün ("Grün-Frosch-Look"), soll aber als
+// gedämpftes Moor lesen. Hebel ist NUR der Farb-TON der Splat-Mischung — die
+// Luminanz bleibt erhalten (globale Helligkeit macht NIGHT_EXPOSURE in post.ts,
+// hier bewusst nicht angefasst). Fern-Pfad bleibt unangetastet: das Nah-Gewicht
+// fällt ab MOOR_NEAR_M weich auf 0 bei MOOR_FAR_M (overview-Kamera ist > 100 m
+// entfernt, misst also exakt den alten Pfad).
+
+/** Moor-Ziel-Farben — exakt PAL-Quellen, keine neuen Fremdfarben. */
+export const MOOR_TONE = {
+  mossNight: palF(C.mossNight), // PAL 28 — Torf/Tiefen
+  mossDark: palF(C.mossDark), // PAL 29 — gedämpfter Grundton
+  marsh: palF(C.marsh), // PAL 30 — helle Moor-Kissen
+} as const;
+
+/** Volles Moor-Ton-Gewicht bis hierher (m). Nah-Kameras: game 14 m, closeup 7,5 m. */
+export const MOOR_NEAR_M = 16;
+/** 0 Gewicht ab hier (m) — Fern-Pfad (overview) unangetastet. */
+export const MOOR_FAR_M = 44;
+
+/** Nah-Gewicht des Moor-Tons: 1 bis MOOR_NEAR_M, weich → 0 bis MOOR_FAR_M. */
+export function moorNearWeight(distM: number): number {
+  const t = Math.min(1, Math.max(0, (distM - MOOR_NEAR_M) / (MOOR_FAR_M - MOOR_NEAR_M)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** Rec.709-Luminanz eines sRGB-Tripels (wie im Shader/Mess-Skript). */
+export function luma709(c: readonly [number, number, number]): number {
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+/**
+ * Luminanzehaltende Ton-Mischung: Ziel-Farbe auf die Luminanz der Quelle
+ * normiert (Formel 1:1 wie im TERRAIN_FRAG) und die Chroma auf MOOR_CHROMA_KEEP
+ * reduziert — Farb-TON wandert in die gedämpfte Moor-Palette, die Helligkeit
+ * der Quelle bleibt (Luminanz ist linear, die Grau-Mischung erhält sie exakt).
+ */
+export const MOOR_CHROMA_KEEP = 0.65;
+
+export function moorToneLumaPreserve(
+  src: readonly [number, number, number],
+  target: readonly [number, number, number],
+): [number, number, number] {
+  const ls = luma709(src);
+  const k = ls / Math.max(luma709(target), 1e-4);
+  const toned: [number, number, number] = [
+    Math.min(1, Math.max(0, target[0] * k)),
+    Math.min(1, Math.max(0, target[1] * k)),
+    Math.min(1, Math.max(0, target[2] * k)),
+  ];
+  return [
+    Math.min(1, Math.max(0, ls + (toned[0] - ls) * MOOR_CHROMA_KEEP)),
+    Math.min(1, Math.max(0, ls + (toned[1] - ls) * MOOR_CHROMA_KEEP)),
+    Math.min(1, Math.max(0, ls + (toned[2] - ls) * MOOR_CHROMA_KEEP)),
+  ];
 }
 
 // ---------- Aufbau ------------------------------------------------------------
@@ -414,6 +494,11 @@ export class WorldField {
         uT4: { value: buildGroundTileTexture(4) },
         uT5: { value: buildGroundTileTexture(5) },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : 0 },
+        uMoorNight: { value: [...MOOR_TONE.mossNight] },
+        uMoorDark: { value: [...MOOR_TONE.mossDark] },
+        uMoorMarsh: { value: [...MOOR_TONE.marsh] },
+        uMoorNear: { value: MOOR_NEAR_M },
+        uMoorFar: { value: MOOR_FAR_M },
         ...this.mood,
       },
     });
