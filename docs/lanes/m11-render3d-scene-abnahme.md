@@ -66,4 +66,68 @@ Szene), nicht der Billboard-Pfad.
 
 ## K2 — Szene Moor-Nacht (Dom-Latte 21:50Z, Wuensche von Dom.md Punkte 1/3/5)
 
-(Zeilen hier werden je Karten-Fortschritt ergänzt.)
+**Befund (Vorher-Messung, `~/games/.evidence/m11-render3d-scene-abnahme/scene-before.json`,
+iGPU „Mesa Intel(R) Graphics (RPL-S)"):** Die Szene ist auf dem Stand nach moor-palette
+bereits Moor-Nacht — der Game-Entry-Shot misst lumaMean 80,07 (≤ 110) / Michelson 0,7147.
+Die Alt-Shots (111,7) entstanden VOR dem moor-palette-Merge: deren „Tageswiese" ist auf
+aktuellem main behoben (Farbton-Hebel moor-palette, Helligkeits-Hebel blieben unangetastet).
+
+**Umsetzung ohne Doppelbau:**
+- **Requisiten** (Pilz = Pilz, Stein = Stein, Grab = Grab, Torbogen, Baum, Laternenpfahl):
+  die Schmiede-GLBs existieren, wurden in den Alt-Shot-Läufen aber nie serviert (404 →
+  Fallback-Klötze, Befund K1). Das Probe-Skript serviert sie per Route-Interception
+  (Muster m11-render3d-light-probe.mjs). Ergebnis propsStatus: **51 GLB-Instanzen, 0 failed**
+  (moor-mooskissen 6×, moor-leuchtpilz 9×, moor-mooskiesel 5×, ruinen-grab 7×, baum 14×,
+  laternenpfahl 10×) + Fallback nur für ruin_fence/ruin_wall (kein Einzel-GLB im Budget).
+- **Dunkler Boden / Material-Reaktion**: materials.ts NICHT angefasst (Claim
+  m11-render3d-player-light). Die Boden-Reaktion auf die Laterne (`applyLanternReaction`)
+  und die sichtbare Laternen-Quelle am SPIELER kommen mit deren Merge — bis dahin ist die
+  warme Lichtwirkung im Bild über die Terrain-lanternTerm-Beleuchtung und die 6 flackernden
+  Laternenpfahl-Akzentlichter sichtbar (im gameentry-/ufer-Shot klar erkennbar).
+  **Offener Punkt:** Nach Merge von player-light erneut im Game-Entry prüfen (Folgeabnahme).
+- **Kühles Mondlicht + Nebel**: LightsRig (moon paleMist 0,9, Schatten an; Nebel fog/mist)
+  wirkt — im uebersicht-/ufer-Shot mit Nebelschwaden und dunklem Wasser erkennbar.
+
+**Korridor-Bewertung fern (relativ):** ufer 34,67 (before) → 34,92 (after), uebersicht
+45,08 → 45,09 — nicht heller als die Vorher-Baseline auf diesem Pin (Kriterium erfüllt;
+der absolute Alt-Korridor fern ≥ 55 stammt aus dem Stand vor lighting-mood und bleibt
+unerreichbar ohne Helligkeits-Hebel — Befund moor-palette 04:3xZ, Neubaseline angemeldet).
+
+## K3 — Gegner-Billboards aus den Schmiede-Atlanten
+
+**Kein Code-Edit nötig** (und billboards.ts/sprites.ts blieben unberührt — Claim
+atlas-humanoid-classes, Merge steht aus): der Ladepfad ist verkabelt, der Probe-Beleg fehlte
+bislang nur. Beleg scene-after.json: Atlas-Status **baked: true, real: [wolf, slime, crow],
+fallback: []** (kein Farbquadrat-Platzhalter im Shot), Billboard-Instanzen 1024 (Sim-Zahl,
+Kamera-Ausschnitt zeigt die sichtbare Teilmenge). Sichtbare Gegner in nah/gameentry/uebersicht.
+Humanoide/coven: KEIN Blocker (Folgeabnahme nach Merge atlas-humanoid-classes).
+
+## K4 — Probe + Nacht-Korridor (Vorher/Nachher)
+
+Skript `scripts/m11-render3d-scene-probe.mjs` (Muster light-probe/night-probe — gelesen,
+nicht geändert): ECHTER Game-Entry-Pfad `render3d/index.html?res=host&sim=bind`
+(createRenderer, Overlay `render3d sight | sim REAL (bound, seed=90210) | 1024 enemies |
+calls 23 tris 185331`), native Auflösung 1280×720 1:1, 4 Shots (gameentry/nah/uebersicht/ufer)
++ lumaMean/Michelson/Near-White je Shot + Atlas-/Props-/Boss-/Renderer-Status.
+
+| Shot | lumaMean vor→nach | Michelson nach | Tor |
+|---|---|---|---|
+| gameentry (Game-Entry, Pflicht) | 80,07 → **80,10** | **0,7129** | ≤ 110 ✓ / ≥ 0,2198 ✓ |
+| uebersicht | 45,08 → 45,09 | 0,4914 | nicht heller ✓ |
+| nah (closeup) | 76,04 → 80,11 | 0,6800 | — |
+| ufer | 34,67 → 34,92 | 0,7871 | nicht heller ✓ |
+
+Near-White 0,02 % (≤ 4,16) überall. Renderer-String im JSON (iGPU RPL-S, kein SwiftShader).
+Guard-Test `tests/render3d-scene-abnahme.test.ts` 6/6: Nacht-Lichter an, Gegner-Instanzen
+> 0, Requisiten-Instanzen > 0, GLB-Bindungen, Boss-Atlanten im Repo.
+
+## K6 — Boss-Billboards im Spiel-Entry (main.ts)
+
+Verkabelung wie vom bosses.ts-Header versprochen: `loadBossTextures("/v2/bosses")` +
+`BossBillboardLayer` beim Boot (nur bei gebundener Sim — Mock-Fallback hat keinen
+BossMirror, kein Demo-Doppelbau), je Frame `setLantern` + `syncMirror(bindSource.bossView,
+Laterne, tick)`. Probe-Beleg (scene-after.json bossHook): **loaded alle 6
+(moor_queen/bone_lord/pale_shepherd/bell_golem/coven/hollow_king), failed [], 3 Bosse
+gespawnt (Slots 0/1/3) → alive 3, visible 3** — im uebersicht-Shot sichtbar (warm glühender
+Boss nahe dem Spieler-Zentrum). Keine Rezept-Claims: Austausch nur über public/v2/bosses/.
+
