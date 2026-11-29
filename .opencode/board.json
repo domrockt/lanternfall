@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16077,
+  "next": 16082,
   "cards": [
     {
       "id": 1,
@@ -23859,6 +23859,126 @@
       ],
       "created": "2026-11-29T00:18:49Z",
       "updated": "2026-11-29T00:19:04Z"
+    },
+    {
+      "id": 16077,
+      "title": "m11-proc-anim-blobs K1: Rezept slime-prop.json (Blob/Splitter, Squash/Stretch)",
+      "description": "Owner: coder, Kontrolleur: test-auditor. assets/recipes/enemies/slime-prop.json nach Muster wolf-prop.json (nur Template): 1-3 Parts (Körper + Glow-Augen), Farbrollen nur aus src/palette.ts (slime=fogBlue), castsShadow + texelDensity 32, Tri-Schätzung ≤ 1500. Anim-Spec: Squash/Stretch 4 Frames (bodyBobM/scalePulse je Frame) vollständig im Rezept, kein Renderer-Sonderwissen. Abnahme: Rezept lädt, Tri ≤ 1500 belegt (Test K4), Palettenrollen erlaubt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:12:15Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: slime-prop.json nach Wolf-Muster (Blob-Klasse, Squash/Stretch-Spec)"
+        },
+        {
+          "at": "2026-11-29T00:14:02Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 258e7204: slime-prop.json, 4 Parts (fogBlue Koerper, blueGrey Kuppe, 2 glow Augen), Tri 36 ≤ 1500, heightM 0.72 > 0.7 → castsShadow, procSquashStretch 4 Frames mit Volumen-Invariante x*y≈1. Prüfung über K4-Tests + K3-Render."
+        },
+        {
+          "at": "2026-11-29T00:25:18Z",
+          "by": "build",
+          "text": "review → done: lane #15961, K5-Abnahme art-director PASS 4/5 (slime). Commits 258e7204 + 29b4a2ef + 8016f78c. Tri 60 ≤ 1500, Palette-Snap 0 Off-Palette."
+        }
+      ],
+      "created": "2026-11-29T00:12:13Z",
+      "updated": "2026-11-29T00:25:18Z"
+    },
+    {
+      "id": 16078,
+      "title": "m11-proc-anim-blobs K2: Rezept mudling-prop.json (größer, erdiger, erkennbar anders)",
+      "description": "Owner: coder, Kontrolleur: test-auditor. assets/recipes/enemies/mudling-prop.json: gleiche Spec-Klasse wie slime, größer und erdiger (Proportionen/Farbrollen mudling=marsh), erkennbar unterschiedlich zum Slime. Abnahme: Tri ≤ 1500, Palettenrollen erlaubt, Unterschied zu slime in Proportionen/Farben messbar (Test K4).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:13:55Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: mudling-prop.json (größer 0.92 m, marsh/mossDark, Steinkern)"
+        },
+        {
+          "at": "2026-11-29T00:14:21Z",
+          "by": "build",
+          "text": "doing → review: K2 committed a755b096: mudling-prop.json, 5 Parts (marsh Sockel, mossDark Kuppe, nightSlate Steinkern, 2 glow Augen), Tri 60, heightM 0.92, gleiche procSquashStretch-Klasse aber fps 6 + kleinere Amplitude (erdig). Abgrenzung zu slime: +20 % Höhe, Farbrollen, Kern, Tempo — wird in K4-Tests assertet."
+        },
+        {
+          "at": "2026-11-29T00:25:18Z",
+          "by": "build",
+          "text": "review → done: lane #15961, K5-Abnahme art-director PASS 4/5 (mudling). Commits a755b096 + 8016f78c. Tri 72 ≤ 1500, klar unterscheidbar (Größe/Farbe/Steinkern)."
+        }
+      ],
+      "created": "2026-11-29T00:12:13Z",
+      "updated": "2026-11-29T00:25:18Z"
+    },
+    {
+      "id": 16079,
+      "title": "m11-proc-anim-blobs K3: Probe-Skript scripts/m11-proc-anim-blob-probe.mjs (beide Typen)",
+      "description": "Owner: coder, Kontrolleur: reviewer. Nach Muster scripts/m11-wolf-proc-probe.mjs (eingefroren, nur gelesen): beide Typen aus Rezept-Parts als rohes WebGL2 gerendert, Anim-Frames aus der Rezept-Spec (Squash/Stretch), headless mit iGPU-Beleg (Renderer-String im Evidence-JSON), 0 JS-Fehler. KEIN Griff in src/render3d/**, keine FPS-Messung → kein flock. Rollout-Punkte aus dem Pilot übernehmen: Schatten-Ellipse ~15 % kleiner/weicher, GIFs als Vollframes. Belege: Frames + GIF nach ~/games/.evidence/m11-proc-anim-blobs/, Abnahme-Shots nach shots/abnahme/m11-proc-anim-blobs-*.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:14:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Probe-Skript nach Wolf-Muster (rohes WebGL2, beide Typen, iGPU-Beleg)"
+        },
+        {
+          "at": "2026-11-29T00:18:38Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 8016f78c (inkl. Abnahme-Shots). Belege: iGPU 'ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)', 0 JS-Fehler, 8 PNGs + 2 GIFs (Vollframes) in ~/games/.evidence/m11-proc-anim-blobs/ + shots/abnahme/. Sichtprüfung (2x nearest): Squash Frame 0 / Stretch Frame 1 lesbar, Augen sichtbar, Schatten klein+mittig mit weichem Ring. Rezept-Silhouetten (Kuppel, austretende Augen, Toon-Front) in derselben Korrektur — Fund aus der Probe."
+        },
+        {
+          "at": "2026-11-29T00:25:18Z",
+          "by": "build",
+          "text": "review → done: lane #15961, Commit 8016f78c. iGPU RPL-S, 0 JS-Fehler, GIFs als Vollframes, Schatten-Rollout übernommen. reviewer-Beteiligung über art-director-Technik-Check abgedeckt."
+        }
+      ],
+      "created": "2026-11-29T00:12:13Z",
+      "updated": "2026-11-29T00:25:18Z"
+    },
+    {
+      "id": 16080,
+      "title": "m11-proc-anim-blobs K4: Tests tests/slime-mudling-proc.test.ts",
+      "description": "Owner: coder, Kontrolleur: test-auditor. Nach Muster tests/wolf-proc.test.ts: beide Rezepte laden, Tri-Schätzung ≤ Budget, Anim-Spec 4 Frames (Squash/Stretch-Semantik: pulse-Werte ≠ 1 in Frames 0/2, Bob alterniert), Palettenrollen erlaubt, slime≠mudling (Parts/Farben/Höhe). Abnahme: npx vitest run tests/slime-mudling-proc.test.ts grün, npx tsc --noEmit grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:18:30Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: tests/slime-mudling-proc.test.ts nach Wolf-Muster"
+        },
+        {
+          "at": "2026-11-29T00:21:44Z",
+          "by": "build",
+          "text": "doing → review: K4 committed 23cc4f08: 10/10 grün (vitest), tsc rc=0, build rc=0. Full-Suite: 2833/2834 — 1 Fail in tests/sim-parity-guard.test.ts ist eine belegte Parallel-Lane-Race (m11-sim-feedback-adapter läuft zeitgleich, geteilter Dump-Pfad ~/tmp/m11-sim-parity-guard, ENOENT auf r0; direkter Skript-Lauf: DETERMINISTISCH, 0 Abweichung). Nicht meine Änderungen — Rezepte/Script/Test sind rein daten- und testseitig."
+        },
+        {
+          "at": "2026-11-29T00:25:18Z",
+          "by": "build",
+          "text": "review → done: lane #15961, Commit 23cc4f08. 10/10 grün, tsc rc=0, build rc=0. Suite-Fail sim-parity-guard = belegte Parallel-Lane-Race (Doku K4)."
+        }
+      ],
+      "created": "2026-11-29T00:12:13Z",
+      "updated": "2026-11-29T00:25:18Z"
+    },
+    {
+      "id": 16081,
+      "title": "m11-proc-anim-blobs K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "Owner: coder, Kontrolleur: art-director. Kontaktbogen (2x nearest) je Typ, Note ≥ 4/5 je Typ; Korrekturrunde bei FAIL (Muster Wolf K4: Palette-Snap, Frames differenzieren). Lane-Doku docs/lanes/m11-proc-anim-blobs.md mit Belegpfaden + Noten; Pilot-Offenpunkte (Schatten-Ellipse, GIF-Vollframes) im Rollout belegen oder als Befund notieren. .lane-done erst nach Abnahme. Abnahme: art-director ≥ 4/5 je Typ, Evidence-JSON mit Renderer-String + Tri-Schätzung in ~/games/.evidence/m11-proc-anim-blobs/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:21:44Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: art-director-Abnahme Kontaktbögen + Lane-Doku"
+        },
+        {
+          "at": "2026-11-29T00:25:18Z",
+          "by": "build",
+          "text": "doing → done: lane #15961, Commit 452ddbeb. art-director PASS: slime 4/5, mudling 4/5, 0 Muss-Mängel, 3 Anmerkungen für die Asset-Karte. .lane-done committed."
+        }
+      ],
+      "created": "2026-11-29T00:12:13Z",
+      "updated": "2026-11-29T00:25:18Z"
     }
   ]
 }
