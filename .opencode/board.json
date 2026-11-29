@@ -33909,10 +33909,16 @@
       "id": 20838,
       "title": "m11-assets-kael-tunika K4: Lane-Doku Vorher/Nachher + .lane-done",
       "description": "AC: docs/lanes/m11-assets-kael-tunika.md mit Vorher/Nachher + Urteil + offene Punkten; git status --ignored geprüft, eigene Reste entfernt; .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:48:15Z",
+          "by": "build",
+          "text": "todo → done: Reviewer-PASS (Doku ehrlich/vollständig, .lane-done deckt sich mit Historie, Worktree sauber, ein Karten-Commit je Karte; Nit: 14 Zeilen statt 5-10). Lane beendet: K1/K2 done, K3 backlog (3 FAIL-Runden), K4 done."
+        }
+      ],
       "created": "2026-11-29T14:05:21Z",
-      "updated": "2026-11-29T14:05:21Z"
+      "updated": "2026-11-29T16:48:15Z"
     }
   ]
 }
