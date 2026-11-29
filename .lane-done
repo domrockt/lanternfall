@@ -1,0 +1,28 @@
+# Lane m11-sim-boss-chest-bind — abgeschlossen (2026-11-29)
+
+Die in m11-sim-boss-chest-port portierten, bis dahin toten SSOT-Module sind an den Live-Lauf
+gebunden und werden im 60-Hz-Substep-Loop ausgeführt. Kein Verhaltens-/Balance-Change.
+
+- Run.trySpawnScheduledBosses → stepBossDirector (src/sim/systems-boss).
+- BossSystem.update → stepBossAgentTiming (age/Phase/Catch-up) + bossSpeedFor + stepPendingTimers;
+  Angriffs-Timer post-Bewegung über stepBossAttackTimer (v1-View-Gate, m10-boss-lure-fair) —
+  bitgleich begründet, Quelltext-Guard in tests/sim-boss-chest-bind.test.ts.
+- ChestSystem.spawn → spawnBossChest; updateOpenings → stepChestOpenings + chestGlowPhase
+  (Ereignis-Indizes via Vor-Schritt-Snapshot, Burst-Pool-Reihenfolge bitgleich).
+- PickupSystem → GemDirectorSoA als Sim-SSOT (drop/applyCap/step) mit Sprite-Spiegel syncGems;
+  öffentliche API (stats/gems/totalXp/cap/count/rollSize/mergeGemValues/magnetRadiusFor) unverändert.
+- SSOT-Dateien unangetastet: src/sim/systems-{boss,chest,waves}.ts, src/logic/chest-reveal.ts;
+  tests/sim-boss-chest-port.test.ts 0 Zeilen Diff.
+
+Messwerte: Suite 273 Dateien / 2927 Tests 0 fail; tsc + build rc=0 (je Karte); Fullrun-Guard PASS
+bitgleich zur Baseline docs/baselines/m11-v1-fullrun-guard.json (Boss-Sekunden
+[300,600,900,1200,1500,1800], chestsDropped 6 == bossesDefeated 6, Sieg dawn, 0 JS-Fehler);
+m11-sim-parity.mjs DETERMINISTISCH 0 Abweichung, je Seed bitgleich zur eigenen Basis (Base-Check
+ohne Bindung; alte Parity-Baselines @724c6479/@462b8ce1 sind für Branch-Point 8fa2b3b9 stale —
+weapons.ts/systems-3-Merges dazwischen, siehe Lane-Doku K4). Import-Guard phaser/three grün.
+
+Karten: #16351 K1, #16352 K2, #16353 K3, #16354 K4 (je ein Commit, Prefix
+M6-m11-sim-boss-chest-bind:). Reviewer PASS (Op-für-op-Verifikation, Tore eigenständig
+nachgemessen; 1 Nit umgesetzt, 2 nicht-blockierend dokumentiert). Belege:
+~/games/.evidence/m11-sim-boss-chest-bind/ — Lane-Doku: docs/lanes/m11-sim-boss-chest-bind.md.
+Offene Punkte: keine aus dieser Lane.

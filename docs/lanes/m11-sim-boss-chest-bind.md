@@ -234,3 +234,18 @@ Scratch-Felder), src/systems/ChestSystem.ts (Imports + spawn-Ausschnitt + update
 2 Scratch-Felder), src/systems/PickupSystem.ts (Imports, Klasse weitgehend umgebaut auf
 Director-Delegation), tests/sim-boss-chest-bind.test.ts (NEU). Bei Konflikt: Sim-Bindung behalten,
 v1-Inline-Reste fallen lassen.
+
+## Review (reviewer, 2026-11-29)
+
+**PASS** (git diff 8fa2b3b9..HEAD, Commits 41eac6de/06d2ab5d/9c48e749/069e9ea4): genau die 7
+geclaimten Dateien, SSOT-Diff leer, Port-Test 0 Zeilen Diff. Op-für-op verifiziert:
+`stepBossAgentTiming(…, false)` ruft `stepBossAttackTimer` darin NIE (short-circuit in
+systems-waves.ts:433) → kein Doppel-Decay, einziger Decay post-move hinter `isPointInView`;
+`decayPending`-Spiegelbedingung `t - dt > 0` ist das exakte Komplement zur Sim-Bedingung inkl. FP;
+`stepBossDirector` = v1-Schleife inkl. dawn/Flags; Chest-Events via Pre-Step-Snapshot korrekt,
+Burst-Pool-Reihenfolge bitgleich; Pickup-Spiegel läuft nicht auseinander (alle Mutatoren syncen,
+XP-Erhaltung gepinnt). Tests nicht tautologisch. Tore eigenständig nachgeprüft: tsc rc=0,
+bind+port 30/30, volle Suite 273 Dateien / 2927 Tests 0 fail. 3 nicht-blockierende Nits:
+(1) Inline-Type-Import in PickupSystem (umgesetzt im Abschluss-Commit), (2) syncGems setzt
+Sprite-Alpha je Frame (werteidentisch, mikro-kosmetisch), (3) string-basierte Quelltext-Guards
+refactor-brittle (bewusste Bind-Guard-Konvention). Merge frei.

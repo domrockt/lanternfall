@@ -10,6 +10,7 @@ import {
   MAX_VISIBLE_GEMS as MAX_VISIBLE_GEMS_SIM,
   mergeGemValues as mergeGemValuesSim,
   rollGemSize,
+  type GemCollectEvent,
 } from "../sim/systems-chest";
 import { DEPTH } from "../gfx/depth";
 import { applyTexture, makeImage } from "../gfx/atlas";
@@ -230,7 +231,7 @@ export class PickupSystem {
   lastPickupRadius = 0;
   private readonly free: GemRuntime[] = [];
   /** K3: Sammlungs-Ereignisse eines Sim-Schritts (wiederverwendet, kein Allokat). */
-  private readonly collectScratch: import("../sim/systems-chest").GemCollectEvent[] = [];
+  private readonly collectScratch: GemCollectEvent[] = [];
   /** LOD: Kristalle abdunkeln, damit Gegner-Silhouetten lesbar bleiben. */
   private dim = false;
   private readonly scene: Phaser.Scene;
