@@ -130,6 +130,57 @@ export interface WeaponVfxPlan {
   readonly height: number;
   /** Signaturform (2D-`shape`; "shot" bei Basis-Waffen). */
   readonly shape: string;
+  /** 3D-Form-Code (WEAPON_VFX_FORM) — steuert die Quad-Glow-Maske (fx.ts). */
+  readonly form: number;
+  /** Form-Variante (2D `palette[0] % 7` — trennt Evo mit gleicher Grundform). */
+  readonly variant: number;
+}
+
+/**
+ * 3D-Form-Codes der Quad-Glow-Maske (Lane m11-render3d-evo-shape-form K2).
+ * Die 2D-SignaturFORM (`EVOLUTION_SIGNATURES.shape`, gen-fx.ts) steuerte bisher
+ * nur die TTL-Rampe — alle 6 Evo-Signaturen renderten denselben radialen
+ * Billboard-Glow (Vorher-Befund K1: pairMinDist 0.0137, Gate 0.20). Diese
+ * Codes wählen die form-abhängige Maske im Quad-Shader (fx.ts QUAD_FRAG):
+ * radial = unveränderter Falloff (Schüsse + Sim-Events, Pin-Kompatibilität).
+ */
+export const WEAPON_VFX_FORM = {
+  radial: 0,
+  ring: 1,
+  beam: 2,
+  splitter: 3,
+  cloudIce: 4,
+  wisp: 5,
+} as const;
+
+/**
+ * Rezept → 3D-Form (KEIN neuer Rezept-Pfad: liest nur `shape` + `palette[0]`
+ * der BESTEHENDEN EVOLUTION_SIGNATURES). Das Mapping folgt der 2D-SSOT:
+ * - "ring" → Zackenring (wrath_pendulum),
+ * - "beam" → vertikaler Zickzack-Blitz (thunder_seal),
+ * - "splitter" → Speichen-Splitter (phoenix + thorn_storm — die Variante
+ *   `palette[0] % 7` trennt beide: Speichenzahl 4 + variant % 3, Rotation),
+ * - "cloud" mit Hauptindex 9 → asymmetrische Eiswolke (eternal_winter, wie
+ *   der 2D-Zweig palette[0] === 9 in signatureFrame),
+ * - "cloud" sonst → aufsteigender Geist-Wisp (soul_beacon — der 2D-Kommentar
+ *   "aufsteigender Wisp"; passt zur Höhen-Override 1.4 m aus K2/Zielbild-Lane).
+ */
+export function evoForm(shape: string, palette0: number): { form: number; variant: number } {
+  const variant = palette0 % 7;
+  switch (shape) {
+    case "ring":
+      return { form: WEAPON_VFX_FORM.ring, variant };
+    case "beam":
+      return { form: WEAPON_VFX_FORM.beam, variant };
+    case "splitter":
+      return { form: WEAPON_VFX_FORM.splitter, variant };
+    case "cloud":
+      return palette0 === 9
+        ? { form: WEAPON_VFX_FORM.cloudIce, variant }
+        : { form: WEAPON_VFX_FORM.wisp, variant };
+    default:
+      return { form: WEAPON_VFX_FORM.radial, variant };
+  }
 }
 
 /**
@@ -210,6 +261,8 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     intensity: WEAPON_VFX_INTENSITY.shot,
     height: WEAPON_VFX_HEIGHT.shot,
     shape: "shot",
+    form: WEAPON_VFX_FORM.radial,
+    variant: 0,
   };
 }
 
@@ -221,6 +274,10 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
   const [r, g, b] = planColor(sig.palette[0], id);
   const mix = WEAPON_VFX_CORE_MIX[id];
   const sizePx = WEAPON_VFX_EVO_SIZE_PX[id] ?? 96;
+  // K2 (diese Lane): die SignaturFORM aus dem Rezept steuert jetzt die 3D-
+  // Quad-Maske (form-abhängige Geometrie im fx.ts-Shader) — TTL/Balance
+  // bleiben unverändert.
+  const { form, variant } = evoForm(sig.shape, sig.palette[0]);
   return {
     id,
     evolution: true,
@@ -237,6 +294,8 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     intensity: WEAPON_VFX_INTENSITY.signature,
     height: WEAPON_VFX_HEIGHT_OVERRIDE_M[id] ?? WEAPON_VFX_HEIGHT.signature,
     shape: sig.shape,
+    form,
+    variant,
   };
 }
 

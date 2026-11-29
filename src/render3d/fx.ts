@@ -220,6 +220,10 @@ export interface FxQuadSlot {
   effIntensity: number;
   /** Deterministischer Phasen-Seed (aus dem Ereignis-Slot abgeleitet). */
   seed: number;
+  /** 3D-Form-Code (WEAPON_VFX_FORM; 0 = radialer Falloff, Sim-Events). */
+  form: number;
+  /** Form-Variante (trennt Evo-Signaturen mit gleicher Grundform). */
+  variant: number;
   /** Quadratische XZ-Distanz zur Kamera im letzten update (Cap/LOD, K2). */
   dist2: number;
 }
@@ -286,36 +290,143 @@ export interface FxMetrics {
 const QUAD_VERT = /* glsl */ `
 attribute vec4 iPos;   // x, Boden-Y, z, Kantenlaenge (m)
 attribute vec4 iCol;   // r, g, b, Intensitaet
-attribute vec2 iMeta;  // age01, seed
+attribute vec4 iMeta;  // age01, seed, form, variant
 uniform vec3 uCamRight;
 uniform vec3 uCamUp;
 varying vec2 vP;
 varying vec4 vCol;
 varying float vSeed;
+varying float vForm;
+varying float vVariant;
 void main() {
   vP = vec2(position.x, position.y) * 2.0; // -1..1 ueber das Quad
   vCol = iCol;
   vSeed = iMeta.y;
+  vForm = iMeta.z;
+  vVariant = iMeta.w;
   vec3 p = iPos.xyz + uCamRight * position.x * iPos.w + uCamUp * position.y * iPos.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
+/**
+ * GLSL-smoothstep (nur STEIGENDE Kanten — GLSL definiert edge0 > edge1 nicht).
+ * Identische Formel in quadGlowMask (TS-Spiegel, tests/render3d-evo-shape).
+ */
+const MASK_SSTEP = /* glsl */ `
+float maskSmoothstep(float e0, float e1, float x) {
+  float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+float maskLobe(vec2 p, vec2 c, float br, float amp) {
+  float bd = distance(p, c);
+  float solid = 1.0 - maskSmoothstep(0.70 * br, br, bd);        // Lappen-Silhouette
+  float coreB = 1.0 - maskSmoothstep(0.0, 0.45 * br, bd);       // helle Kernzone
+  float rim = maskSmoothstep(0.62 * br, 0.78 * br, bd)
+    * (1.0 - maskSmoothstep(0.80 * br, 0.95 * br, bd));         // dunklerer Rand
+  return max(0.0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
+}
+`;
+
+/**
+ * Form-abhängige Glow-Maske (Lane m11-render3d-evo-shape-form K2): das Rezept
+ * (EVOLUTION_SIGNATURES.shape + palette[0], vermittelt über WeaponVfxPlan.form/
+ * .variant in weaponsVfx.ts) wählt die Signaturform — statt 6x desselben
+ * radialen Falloff:
+ *  0 radial   — UNVERÄNDERTER Falloff ((1-d)²; Schüsse + Sim-Events, Pins)
+ *  1 ring     — Zackenring (wrath_pendulum, 2D "ring")
+ *  2 beam     — vertikaler Zickzack-Blitz (thunder_seal, 2D "beam")
+ *  3 splitter — Speichen-Splitter (phoenix/thorn_storm, 2D "splitter";
+ *               Speichenzahl 4 + variant%3, Rotation variant*0.37)
+ *  4 cloudIce — asymmetrische Eiswolke (eternal_winter, 2D cloud/palette 9)
+ *  5 wisp     — aufsteigender Geist-Wisp (soul_beacon, 2D cloud/Wisp-Zweig)
+ * Spiegel in TS: quadGlowMask (fx.ts) — Kennzahl-Tests rechnen dieselbe Formel.
+ */
 const QUAD_FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
 varying vec2 vP;
 varying vec4 vCol;
 varying float vSeed;
+varying float vForm;
+varying float vVariant;
+${MASK_SSTEP}
+float glowMask(vec2 p, float form, float variant) {
+  float d = length(p);
+  if (form < 0.5) {
+    float a = max(0.0, 1.0 - d);
+    return a * a;                  // sanfter radialer Falloff, kein harter Rand
+  }
+  float ang = atan(p.y, p.x);
+  if (form < 1.5) {
+    // Geschlossener 2-px-Zackenring: Band nahe r=0.62, Zacken wie 2D (8-fold).
+    float rr = d + 0.07 * sin(ang * 8.0 + variant * 0.4);
+    float band = maskSmoothstep(0.40, 0.56, rr) * (1.0 - maskSmoothstep(0.62, 0.80, rr));
+    float inner = max(0.0, 1.0 - d); inner *= inner;
+    return band * 1.15 + inner * 0.30;
+  }
+  if (form < 2.5) {
+    // Vertikaler Blitz: Zickzack aus GERADEN Segmenten (Dreieckswelle, ~3
+    // harte Knickpunkte, ~45 Grad Richtungswechsel) — KEIN geglätteter Bogen
+    // (art-director K4 Runde 1: S-Kurve las nicht als Blitz).
+    float t = p.y * 1.6 + variant * 0.37;
+    float tri = abs(mod(t, 2.0) - 1.0) * 2.0 - 1.0; // -1..1, stueckweise linear
+    float xoff = abs(p.x - 0.30 * tri);
+    float yfade = 1.0 - maskSmoothstep(0.55, 0.95, abs(p.y));
+    float core = (1.0 - maskSmoothstep(0.03, 0.15, xoff)) * yfade;
+    float glow = max(0.0, 1.0 - d); glow *= glow;
+    return core * 1.05 + glow * 0.25;
+  }
+  if (form < 3.5) {
+    // Splitter-Familien aus der Variante (deterministisch, wie die 2D-
+    // Signatur palette[0]%7 nutzt): kleine Variante = Dornen-Kranz (schmal,
+    // lang, gebogen, Spitzen-Ausbuchtung — thorn_storm, variant 2), grosse =
+    // Keil-Splitter (kompakt, gerade — phoenix, variant 6).
+    float shards = 4.0 + mod(variant, 3.0);
+    float rot = variant * 0.37;
+    float stepA = 6.2831853 / shards;
+    float am = mod(mod(ang - rot, 6.2831853), stepA);
+    float sd = am - stepA * 0.5;                  // signiert
+    float fam = variant / 6.0;                    // 0 = Dorn, 1 = Keil
+    float bend = 0.34 * (1.0 - fam);              // gebogene Doernen
+    float daC = abs(sd - bend * d);
+    float e0 = mix(0.75, 0.45, fam);              // Doernen laufen weiter aus
+    float e1 = mix(1.00, 0.85, fam);
+    float len = 1.0 - maskSmoothstep(e0, e1, d);
+    float w = mix(0.62, 1.35, fam);               // Doernen schmal, Keile breit
+    float tip = maskSmoothstep(0.55, 0.75, d) * (1.0 - maskSmoothstep(0.78, 0.95, d)) * (1.0 - fam);
+    float k = (2.6 + d * 5.5) / w - tip * 1.4;
+    float spoke = max(0.0, 1.0 - daC * k) * len * maskSmoothstep(0.04, 0.16, d);
+    float core = max(0.0, 1.0 - d); core *= core;
+    return spoke + core * 0.22;                   // Keil-X dominant (K4 Runde 1)
+  }
+  if (form < 4.5) {
+    // Asymmetrische Eiswolke: Lappen mit Kern-/Rand-STRUKTUR (helle Kernzone,
+    // dunklerer Rand = Eis-Stufen, art-director K4 Runde 1) — nicht diffus.
+    float m = 0.0;
+    m += maskLobe(p, vec2(-0.38, -0.22), 0.40, 1.00);
+    m += maskLobe(p, vec2(0.32, -0.30), 0.36, 0.85);
+    m += maskLobe(p, vec2(0.44, 0.24), 0.40, 1.25); // akzentuierter Lappen
+    m += maskLobe(p, vec2(-0.20, 0.38), 0.34, 0.80);
+    m += maskLobe(p, vec2(0.02, 0.02), 0.30, 0.90);
+    float glow = max(0.0, 1.0 - d); glow *= glow;
+    return min(1.15, m * 0.55 + glow * 0.10);
+  }
+  // Aufsteigender Geist-Wisp: schmaler Kern (Sway), Schweif nach unten.
+  float wob = 0.08 * sin(p.y * 5.0 + variant * 1.1);
+  float core = (1.0 - maskSmoothstep(0.06, 0.28, abs(p.x + wob * p.y)))
+    * (1.0 - maskSmoothstep(0.30, 0.95, abs(p.y - 0.15)));
+  float tail = (1.0 - maskSmoothstep(0.02, 0.24, abs(p.x - wob))) * max(0.0, -p.y) * 0.55;
+  float glow = max(0.0, 1.0 - d); glow *= glow;
+  return core + tail + glow * 0.20;
+}
 void main() {
-  float d = length(vP);            // 0 Mitte .. 1 Kante
-  float a = max(0.0, 1.0 - d);
-  a *= a;                          // sanfter radialer Falloff, kein harter Rand
+  float m = glowMask(vP, vForm, vVariant);
   // Deterministisches Flackern über ALLE Billboard-Arten (HIT/DEATH/CHEST;
   // Phase via seed aus dem Ereignis-Slot — kein RNG, uTime + seed·Scale):
   // bei DEATH liest es als Verlösch-Glut, bei HIT/CHEST als Glut-Zittern.
   float flick = 0.85 + 0.15 * sin(uTime * 24.0 + vSeed * 37.0);
-  vec3 c = vCol.rgb * vCol.a * a * flick;
+  vec3 c = vCol.rgb * vCol.a * m * flick;
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
 }
 `;
@@ -354,6 +465,95 @@ void main() {
 }
 `;
 
+/**
+ * Reine TS-Spiegel der QUAD_FRAG-Maske (gleiche Formel wie glowMask im
+ * Shader): Normierte Quad-Koordinaten u/v in [-1,1] → Maskenwert 0..~1.2.
+ * Kennzahl-Tests (tests/render3d-evo-shape.test.ts) rechnen damit Radial-/
+ * Azimutprofile und paarweise Distanzen, OHNE WebGL — der Probe (Browser)
+ * belegt, dass das GERENDERTE Bild derselben Kennzahl folgt.
+ */
+function maskSstep(e0: number, e1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+export function quadGlowMask(u: number, v: number, form: number, variant: number): number {
+  const d = Math.hypot(u, v);
+  if (form < 0.5) {
+    // radial: exakt die bisherige Formel ((1-d)², Pin-Kompatibilität).
+    const a = Math.max(0, 1 - d);
+    return a * a;
+  }
+  const ang = Math.atan2(v, u);
+  if (form < 1.5) {
+    const rr = d + 0.07 * Math.sin(ang * 8 + variant * 0.4);
+    const band = maskSstep(0.4, 0.56, rr) * (1 - maskSstep(0.62, 0.8, rr));
+    const inner = Math.max(0, 1 - d) ** 2;
+    return band * 1.15 + inner * 0.3;
+  }
+  if (form < 2.5) {
+    // Blitz-Zickzack: Dreieckswelle (gerade Segmente, harte Knickpunkte) —
+    // KEIN geglätteter Bogen (art-director K4 Runde 1: S-Kurve las nicht als
+    // Blitz). Spiegel der GLSL-Formel.
+    const t = v * 1.6 + variant * 0.37;
+    const tri = Math.abs((((t % 2) + 2) % 2) - 1) * 2 - 1;
+    const xoff = Math.abs(u - 0.3 * tri);
+    const yfade = 1 - maskSstep(0.55, 0.95, Math.abs(v));
+    const core = (1 - maskSstep(0.03, 0.15, xoff)) * yfade;
+    const glow = Math.max(0, 1 - d) ** 2;
+    return core * 1.05 + glow * 0.25;
+  }
+  if (form < 3.5) {
+    // Splitter-Familien aus der Variante (deterministisch): kleine Variante =
+    // Dornen-Kranz (schmal, lang, gebogen, Spitzen — thorn_storm, variant 2),
+    // grosse = Keil-Splitter (kompakt, gerade — phoenix, variant 6).
+    const shards = 4 + (variant % 3);
+    const rot = variant * 0.37;
+    const stepA = (Math.PI * 2) / shards;
+    let am = (ang - rot) % (Math.PI * 2);
+    if (am < 0) am += Math.PI * 2;
+    am %= stepA;
+    const sd = am - stepA * 0.5;
+    const fam = variant / 6;
+    const bend = 0.34 * (1 - fam);
+    const daC = Math.abs(sd - bend * d);
+    const e0 = 0.75 - 0.3 * fam;
+    const e1 = 1.0 - 0.15 * fam;
+    const len = 1 - maskSstep(e0, e1, d);
+    const w = 0.62 + 0.73 * fam;
+    const tip = maskSstep(0.55, 0.75, d) * (1 - maskSstep(0.78, 0.95, d)) * (1 - fam);
+    const k = (2.6 + d * 5.5) / w - tip * 1.4;
+    const spoke = Math.max(0, 1 - daC * k) * len * maskSstep(0.04, 0.16, d);
+    const core = Math.max(0, 1 - d) ** 2;
+    return spoke + core * 0.22; // Keil-X dominant (K4 Runde 1)
+  }
+  if (form < 4.5) {
+    // Asymmetrische Eiswolke mit Lappen-STRUKTUR (helle Kernzone, dunklerer
+    // Rand — art-director K4 Runde 1: nicht diffus). Spiegel von maskLobe.
+    const lobe = (cx: number, cy: number, br: number, amp: number): number => {
+      const bd = Math.hypot(u - cx, v - cy);
+      const solid = 1 - maskSstep(0.7 * br, br, bd);
+      const coreB = 1 - maskSstep(0, 0.45 * br, bd);
+      const rim = maskSstep(0.62 * br, 0.78 * br, bd) * (1 - maskSstep(0.8 * br, 0.95 * br, bd));
+      return Math.max(0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
+    };
+    const m =
+      lobe(-0.38, -0.22, 0.4, 1.0) +
+      lobe(0.32, -0.3, 0.36, 0.85) +
+      lobe(0.44, 0.24, 0.4, 1.25) + // akzentuierter Lappen
+      lobe(-0.2, 0.38, 0.34, 0.8) +
+      lobe(0.02, 0.02, 0.3, 0.9);
+    const glow = Math.max(0, 1 - d) ** 2;
+    return Math.min(1.15, m * 0.55 + glow * 0.1);
+  }
+  const wob = 0.08 * Math.sin(v * 5 + variant * 1.1);
+  const core = (1 - maskSstep(0.06, 0.28, Math.abs(u + wob * v)))
+    * (1 - maskSstep(0.3, 0.95, Math.abs(v - 0.15)));
+  const tail = (1 - maskSstep(0.02, 0.24, Math.abs(u - wob))) * Math.max(0, -v) * 0.55;
+  const glow = Math.max(0, 1 - d) ** 2;
+  return core + tail + glow * 0.2;
+}
+
 /** Billboard-Gruppe bauen (Konstruktor — alles vorallokiert). */
 function buildQuadMesh(capacity: number): {
   mesh: THREE.Mesh;
@@ -370,7 +570,7 @@ function buildQuadMesh(capacity: number): {
   geo.setAttribute("uv", base.getAttribute("uv"));
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-  const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   geo.setAttribute("iPos", pos);
   geo.setAttribute("iCol", col);
   geo.setAttribute("iMeta", meta);
@@ -502,7 +702,8 @@ export class FxLayer implements SimEventHandler {
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
       quads[i] = {
         active: false, kind: -1, x: 0, groundY: 0, z: 0, height: 0,
-        size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0, dist2: 0,
+        size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
+        form: 0, variant: 0, dist2: 0,
       };
     }
     this.quads = quads;
@@ -601,6 +802,7 @@ export class FxLayer implements SimEventHandler {
     this.writeQuad(
       slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
       this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,
+      plan.form, plan.variant,
     );
   }
 
@@ -608,6 +810,7 @@ export class FxLayer implements SimEventHandler {
   private writeQuad(
     slot: FxQuadSlot, kind: number, x: number, z: number, height: number,
     size: number, ttl: number, color: [number, number, number], intensity: number, seed: number,
+    form = 0, variant = 0,
   ): void {
     slot.active = true;
     slot.kind = kind;
@@ -623,6 +826,8 @@ export class FxLayer implements SimEventHandler {
     slot.b = color[2];
     slot.intensity = intensity;
     slot.seed = seed;
+    slot.form = form;
+    slot.variant = variant;
   }
 
   /** Feste Instanz-Arrays (Identität für den Allokations-Test K4). */
@@ -786,8 +991,10 @@ export class FxLayer implements SimEventHandler {
       colArr[o + 1] = s.g;
       colArr[o + 2] = s.b;
       colArr[o + 3] = intensity;
-      metaArr[live * 2] = age01;
-      metaArr[live * 2 + 1] = s.seed;
+      metaArr[live * 4] = age01;
+      metaArr[live * 4 + 1] = s.seed;
+      metaArr[live * 4 + 2] = s.form;
+      metaArr[live * 4 + 3] = s.variant;
       live++;
     }
     geo.instanceCount = live;

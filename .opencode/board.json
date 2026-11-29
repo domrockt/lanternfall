@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21512,
+  "next": 21531,
   "cards": [
     {
       "id": 1,
@@ -35587,6 +35587,106 @@
       ],
       "created": "2026-11-29T15:51:32Z",
       "updated": "2026-11-29T15:53:03Z"
+    },
+    {
+      "id": 21527,
+      "title": "m11-render3d-evo-shape-form K1: Vorher-Probe — Shape-Kennzahl, 6 Evo radial (Baseline)",
+      "description": "Probe scripts/m11-evo-shape-probe.mjs rendert alle 6 Evo-Signaturen im Zielszene-Harness; Shape-Kennzahl je Evo (radial/azimutal, normalisiert, paarmalige Distanz). Abnahme: alle 6 zeigen dieselbe radiale Grundform (paarmalige Distanz < Schwelle 0.20 ausser Farbe). JSON nach ~/games/.evidence/m11-render3d-evo-shape-form/. AE: vorher-JSON committed, Schwelle fixiert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:27:06Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Vorher-Probe scripts/m11-evo-shape-probe.mjs (Shape-Kennzahl radial/azimutal), Baseline-Beweis 'alle 6 radial'."
+        },
+        {
+          "at": "2026-11-29T15:28:59Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit d01e49ec): Probe gebaut, Vorher-JSON+Stills/Crops in ~/games/.evidence/m11-render3d-evo-shape-form/. Befund: alle 6 Evo radiale Grundform (pairMinDist 0.0137, anisotropy 1.10-1.40), Gate 0.20 klar verfehlt = Ausgangslage belegt. Renderer Mesa Intel iGPU (RPL-S), 0 JS-Fehler."
+        },
+        {
+          "at": "2026-11-29T15:42:26Z",
+          "by": "build",
+          "text": "review → done: done: Commit d01e49ec — Vorher belegt (pairMinDist 0.0137, alle radial), JSON in ~/games/.evidence/m11-render3d-evo-shape-form/evo-shape-probe-vorher.json."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:42:26Z"
+    },
+    {
+      "id": 21528,
+      "title": "m11-render3d-evo-shape-form K2: Form-Darstellung — Rezept-Shape ins 3D-Quad (weaponsVfx.ts + fx.ts)",
+      "description": "Signaturform aus dem Evo-Rezept konsumieren (kein neuer Rezept-Pfad): Form-Code + Variante je Evo in weaponsVfx.ts (aus shape/palette[0] von EVOLUTION_SIGNATURES), Quad-Glow-Pfad um form-abhaengige Shader-Maske erweitert (fx.ts: ring/beam/splitter/cloud/wisp). TTL/Balance-Zahlen unveraendert. AE: tsc gruens, gepinnte FX-Tests gruen, 6 Form-Codes je Evo unterschiedlich.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:28:59Z",
+          "by": "build",
+          "text": "todo → doing: K2: Form-Codes aus Evo-Rezept (weaponsVfx.ts) + form-abhaengige Shader-Maske (fx.ts Quad-Frag)."
+        },
+        {
+          "at": "2026-11-29T15:32:42Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 179efa37): weaponsVfx.ts WEAPON_VFX_FORM/evoForm (Rezept-Konsum ohne neuen Pfad) + fx.ts form-abhaengige Shader-Maske (6 Formen, radial bitgleich fuer Pins), iMeta vec4. tsc rc=0; 45 Tests (weapon-vfx/fx-cap/zielbild/ambient-life) + 17 (m25/glow-punktlicht) gruen."
+        },
+        {
+          "at": "2026-11-29T15:42:26Z",
+          "by": "build",
+          "text": "review → done: done: Commit 179efa37 — Rezept-Form-Codes (weaponsVfx.ts) + form-abhaengige Quad-Maske (fx.ts), radial bitgleich, Pins gruen."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:42:26Z"
+    },
+    {
+      "id": 21529,
+      "title": "m11-render3d-evo-shape-form K3: tests/render3d-evo-shape.test.ts",
+      "description": "6/6 Evo liefern unterscheidbare Shape-Kennzahlen (paarmalige Distanz > Schwelle via TS-Maskenmodell), Form folgt dem Rezept (shape->Form-Mapping), kein Off-Palette (Farben/Intensitaet/TTL unverändert gepinnt). AE: neue Testdatei gruen, npm test gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:32:42Z",
+          "by": "build",
+          "text": "todo → doing: K3: tests/render3d-evo-shape.test.ts — 6/6 paarweise > 0.20 via quadGlowMask, Rezept-Mapping, Off-Palette-Pins."
+        },
+        {
+          "at": "2026-11-29T15:34:41Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit c8a540d8): 11 Tests gruen — 6/6 paarweise > 0.20, Distanz zur Radial-Referenz > 0.20 (cloudIce dafuer asymmetrisch geschaerft), Rezept-Mapping + Off-Palette/Balance-Pins. 66 gepinnte FX-Tests gruen, tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T15:35:48Z",
+          "by": "build",
+          "text": "[Supervisor] bestätigt: Die Schleife ist bereits beendet — K3 war nach EINEM sauberen Umbau grün und ist committed (c8a540d8). Faktismus: fx.ts wurde nicht 10x getuned; die Masken sind feste Typen (ring/beam/splitter/cloudIce/wisp), deterministisch aus dem Rezept (shape + palette[0]%7) abgeleitet — keine Stellschauben. Genau EIN Masken-Edit (cloudIce-Asymmetrie, begründet in K3-Commit), danach 11/11 Tests gruen inkl. 6/6 paarweise > 0.20 und Distanz zur Radial-Referenz > 0.20. Kein weiteres Nachschärfen."
+        },
+        {
+          "at": "2026-11-29T15:42:26Z",
+          "by": "build",
+          "text": "review → done: done: Commit c8a540d8 (+ de9489b2 Synchronisierung) — 11 Tests: 6/6 paarweise > 0.20, Distanz zur Radial-Referenz > 0.20, Rezept-/Off-Palette-Pins. Full-Suite 382/4026 gruen."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:42:26Z"
+    },
+    {
+      "id": 21530,
+      "title": "m11-render3d-evo-shape-form K4: Nachher-Probe + Abnahme-Shots + Doku + .lane-done",
+      "description": "Probe-JSON nachher (6/6 paarweise unterscheidbar > Schwelle), 6 Shots shots/abnahme/m11-evo-shape-*.png, art-director-Sichtpruefung >= 4/5, docs/lanes/m11-render3d-evo-shape-form.md, .lane-done. AE: Gates PASS, art-director Note >= 4/5.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T15:34:41Z",
+          "by": "build",
+          "text": "todo → doing: K4: Nachher-Probe + 6 Abnahme-Shots + art-director + Lane-Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-29T15:42:26Z",
+          "by": "build",
+          "text": "doing → done: done: Commits de9489b2 + 5304cfac — Nachher 0.3185 > Gate 0.20 (Vorher 0.0137), art-director R1 FAIL 3.3 -> Fix-Runde (feste Masken-Typen, kein Tuning) -> R2 PASS Note 4.0. 6 Shots shots/abnahme/m11-evo-shape-*.png, Lane-Doku, npm test 382/4026, build rc=0, tsc rc=0."
+        }
+      ],
+      "created": "2026-11-29T15:26:41Z",
+      "updated": "2026-11-29T15:42:26Z"
     }
   ]
 }
