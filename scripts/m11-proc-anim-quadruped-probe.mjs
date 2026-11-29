@@ -183,7 +183,7 @@ try {
   const evidence = {
     when: new Date().toISOString(),
     what: "Quadrupeden-Klasse 3+4 nach dem Wolf-Pilot: bog_rat (Moorratte) + toad (Giftkröte) als Prop-Rezepte OHNE Rig, prozeduraler 4-Bein-Walk (procWalkQuadruped, Diagonalpaare; toad als dokumentierter Hopp-Bob) — 4 Frames je Typ direkt aus der Animationsspec im Rezept gerendert (rohes WebGL2, Toon-Licht 3 Stufen, Palette src/palette.ts). Rollout-Punkte aus dem Pilot übernommen: Kontaktschatten kleiner/mittiger mit weichem Außenring, GIFs als Vollframes. (Dieser Lauf: " + run.map((t) => t.id).join(" + ") + (ONLY ? ` — PROBE_ONLY=${ONLY}` : "") + ", toad mit den Restpunkt-Fixes aus Lane m11-proc-anim-toad-polish: Passing ±7°, Sprungfuesserei mossDark.)",
-    recipes: loaded.map((t) => ({
+    recipes: run.map((t) => ({
       id: t.id,
       class: t.recipe.class,
       rig: t.recipe.rig,
