@@ -1,0 +1,12 @@
+{
+  "id": "coven_akolyth2",
+  "source": "forge",
+  "cellPx": 96,
+  "cols": 8,
+  "rows": 8,
+  "framesPerDir": 8,
+  "worldHeightM": 1.8,
+  "hasNormal": true,
+  "hasEmissive": true,
+  "job": "20261129-042137-boss-coven-akolyth2-f667"
+}
