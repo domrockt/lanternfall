@@ -25,6 +25,7 @@ import { PAL } from "../palette";
 import type { WaterMask } from "../worldgen/water";
 import { WATER_LEVEL_M } from "../worldgen/terrain";
 import type { LightsRig } from "./lights"; // nur Typ-Konsum — lights.ts bleibt unangetastet
+import { dayNightAt } from "./daynight"; // Konsum — daynight.ts bleibt unangetastet
 
 /** Wasserlinie-Offset (Fläche liegt minimal über dem Terrain). */
 export const WATER_Y_OFFSET = 0.02;
@@ -127,6 +128,96 @@ export function waterRippleAt(wx: number, wz: number, t: number): number {
   const r1 = Math.sin(wx * 0.55 + wz * 0.4 + t * 0.9);
   const r2 = Math.sin(wx * 0.31 - wz * 0.47 - t * 0.6 + 2.1);
   return (r1 * 0.6 + r2 * 0.4) * WATER_RIPPLE_M + WATER_RIPPLE_LIFT_M;
+}
+
+// ---------- Mondpfad / Licht-Streak (Lane m11-render3d-water-mondpfad) --------
+
+/**
+ * Laterale Halbbreite des Pfads an der Kamera (m) — die Breite NIMMT mit der
+ * Entfernung ab (MOON_PATH_WIDTH_TAPER_M < 0): der Pfad konvergiert zum
+ * Fluchtpunkt (art-director FAIL Runde 2: divergierender Keil las sich als
+ * Lichtkegel aus dem Himmel, nicht als Spiegelung). Mindestbreite 0.4 m.
+ */
+export const MOON_PATH_WIDTH_NEAR_M = 1.6;
+/** Breiten-Taper pro Meter Entfernung (m/m, negativ = konvergierend). */
+export const MOON_PATH_WIDTH_TAPER_M = -0.028;
+/** Entfernungs-Dämpfung: exp(−dist/MOON_PATH_FADE_M) — sanft, kein Cliff. */
+export const MOON_PATH_FADE_M = 90;
+/** Anlauf des Pfads: ab MOON_PATH_RISE_M m vor der Kamera auf volle Stärke. */
+export const MOON_PATH_RISE_M = 1.5;
+/** Länge des Anlaufs (m) — weiches Einsetzen am Vordergrund-Ufer. */
+export const MOON_PATH_RISE_LEN_M = 3;
+/** Grundstärke des Pfad-Trägers: Mix-Gain Richtung uGlintCol (Toon-Mix). */
+export const MOON_PATH_MIX = 0.5;
+/** Obergrenze des Mix-Anteils — der Pfad hebt die Fläche nie auf Weiß. */
+export const MOON_PATH_MIX_MAX = 0.55;
+/** Pfad-Intensität, die bei Dawn (dawnK = 1) übrig bleibt (K3). */
+export const MOON_PATH_DAWN_KEEP = 0.35;
+
+/**
+ * Deterministische Glanzmitte: Spiegelung der Licht-Richtung an der Wasser-
+ * ebene (y = 0). Der Strahl von der Kamera zum gespiegelten Mond schneidet die
+ * Ebene bei cam + (camY / L.y) · L — reine Funktion, gleiche Eingaben ⇒
+ * bitgleich gleiche Mitte (Test-Pin K3).
+ */
+export function moonPathCenterXZ(
+  camX: number,
+  camY: number,
+  camZ: number,
+  lx: number,
+  ly: number,
+  lz: number,
+): { x: number; z: number } {
+  const s = camY / Math.max(ly, 0.05);
+  return { x: camX + s * lx, z: camZ + s * lz };
+}
+
+/**
+ * Pfad-Gewicht [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum Shader-Term:
+ * laterale Toon-Stufen (3 harte Stufen, kein Gradient-Auslauf) zur Spiegellinie
+ * (Kamera → Glanzmitte, Richtung = Licht-Azimut), längs ein weicher Anlauf ab
+ * dem Vordergrund und ein Glanzmitte-Boost bei der Spiegelung, Dämpfung mit
+ * Entfernung (exp). Interaktionsfrei zum Schaum: liest KEINE Schaum-/Masken-
+ * Eingaben, die Schaum-Abschaltung passiert im Shader multiplikativ
+ * (Pfad × (1 − foam)).
+ */
+export function moonPathWeightAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  lx: number,
+  ly: number,
+  lz: number,
+): number {
+  const azLen = Math.hypot(lx, lz) || 1e-5;
+  const azx = lx / azLen;
+  const azz = lz / azLen;
+  const dx = wx - camX;
+  const dz = wz - camZ;
+  const pDist = Math.hypot(dx, dz) + 1e-4;
+  const pAlong = dx * azx + dz * azz;
+  const pLat = Math.abs(dx * azz - dz * azx);
+  const tC = (camY / Math.max(ly, 0.05)) * azLen;
+  const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
+  const latK = Math.exp(-(pLat * pLat) / (width * width));
+  const latQ = latK > 0.66 ? 1 : latK > 0.33 ? 0.55 : 0; // 3 harte Toon-Stufen
+  const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
+  const sig = Math.max(tC * 0.45, 2.0);
+  const dc = (pAlong - tC) / sig;
+  const alongMask = rise * (0.7 + 0.3 * Math.exp(-dc * dc));
+  const distFade = Math.exp(-pDist / MOON_PATH_FADE_M);
+  return clamp01(latQ * alongMask * distFade);
+}
+
+/**
+ * Pfad-Intensität aus der Tageszeit-Rampe (K3): Nacht (dawnK = 0) bitgleich 1,
+ * Dawn (dawnK = 1) auf MOON_PATH_DAWN_KEEP abgeschwächt — der warme Dawn-Wash
+ * überstrahlt den kühlen Mondpfad, er bleibt schwach lesbar.
+ */
+export function moonPathIntensityAt(dawnK: number): number {
+  return 1 + (MOON_PATH_DAWN_KEEP - 1) * dawnK;
 }
 
 /**
@@ -404,6 +495,7 @@ uniform vec3 uDeepCol;
 uniform vec3 uFoamCol;
 uniform vec3 uGlintCol;
 uniform vec3 uLightDir;
+uniform float uPathIntensity;
 uniform vec3 uLanternPos;
 uniform float uTime;
 float cellHash(vec2 cell) {
@@ -449,10 +541,31 @@ void main() {
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
-  // Mond-Glanzstreifen (K3): ECHTER Mondpfad — Glanz nur entlang der Kamera→Mond-
-  // Achse (horizontaler Azimut-Align) plus schmale Spec-Sparkles der Wellen-Normale.
-  // (Lehrbuch Probe-Runde 4: purer Half-Vektor-Spec washet bei hochstehendem Mond
-  // den ganzen See hell — der Pfad muss an der Azimut-Achse liegen.)
+  // Mondpfad/Licht-Streak (Lane m11-render3d-water-mondpfad, K2): Glanzmitte =
+  // Spiegelung der Licht-Richtung an der Wasserebene. Die Pfad-Achse läuft von
+  // der Kamera in Licht-Azimut; die Mitte liegt bei tC = camY·|L.xz|/L.y
+  // (deterministisch, JS-Spiegel moonPathCenterXZ/moonPathWeightAt). Sanfte
+  // laterale Gauss-Ausklingung (Band wächst mit der Entfernung), Gauß längs zur
+  // Achse um die Glanzmitte, Dämpfung mit Entfernung (exp). Interaktionsfrei
+  // zum Schaum: der Schaum-Term oben bleibt unangetastet, der Pfad addiert nur
+  // und wird multiplikativ mit (1 − foam) abgeschaltet.
+  vec2 azn = normalize(vec2(uLightDir.x, uLightDir.z) + vec2(1e-5));
+  vec2 toFrag = vWorld.xz - uCamPos.xz;
+  float pDist = length(toFrag) + 1e-4;
+  float pAlong = dot(toFrag, azn);
+  float pLat = abs(toFrag.x * azn.y - toFrag.y * azn.x);
+  float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
+  float width = max(0.4, ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_TAPER_M.toFixed(4)} * pDist);
+  float latK = exp(-(pLat * pLat) / (width * width));
+  float latQ = latK > 0.66 ? 1.0 : (latK > 0.33 ? 0.55 : 0.0); // 3 harte Toon-Stufen
+  float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);
+  float sig = max(tC * 0.45, 2.0);
+  float dc = (pAlong - tC) / sig;
+  float alongMask = rise * (0.7 + 0.3 * exp(-dc * dc)); // Glanzmitte-Boost
+  float distFade = exp(-pDist / ${MOON_PATH_FADE_M.toFixed(1)});
+  float path = latQ * alongMask * distFade;
+  // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
+  // alte enge Azimut-Fenster — Funkeln nur innerhalb der Glanzspur.
   vec3 nrm = normalize(vec3(
     sin(vWorld.x * 0.9 + uTime * 0.7) * 0.08,
     1.0,
@@ -461,12 +574,9 @@ void main() {
   vec3 h = normalize(normalize(uLightDir) + vdir);
   float spec = dot(nrm, h);
   float spark = spec > 0.97 ? 0.45 : (spec > 0.945 ? 0.22 : 0.0);
-  vec2 toFrag = vWorld.xz - uCamPos.xz;
-  vec2 moonAz = normalize(vec2(uLightDir.x, uLightDir.z) + vec2(1e-5));
-  float along = dot(normalize(toFrag + vec2(1e-5)), moonAz);
-  float path = smoothstep(0.99, 0.999, along); // SCHMAL: ~3–8° um die Mond-Achse
-  col += uGlintCol * spark * path * smoothstep(0.15, 0.5, depth) * (1.0 - clamp(foamQ, 0.0, 1.0));
-  col += uGlintCol * 0.05 * path * smoothstep(0.5, 0.9, depth); // Grund-Schimmer im Pfad
+  float foamFree = 1.0 - clamp(foamQ, 0.0, 1.0);
+  // (Anwendung NACH dem Nebel-Mix, siehe unten — der Pfad ist Mondlicht auf dem
+  // Wasser und wird nicht vom Distanznebel aufgehoben.)
 
   // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher;
   // warmer Lichtfleck auf der Wasserfläche, bewusst zurückhaltend (kein
@@ -485,6 +595,17 @@ void main() {
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.06;
   col = mix(mix(col, uMist, mist), uFog, fog);
+
+  // Mondpfad-ANWENDUNG (nach dem Nebel-Mix — der Pfad ist Mondlicht auf dem
+  // Wasser, der Distanznebel hebt ihn nicht auf). Toon-Quantisierung statt
+  // Gradient: quer zum Pfad laufen 3 harte Wellen-Lichtbänder (die bestehenden
+  // Band-Stufen des Wellenfelds), der Pfad kippt die Fläche Richtung Glanzfarbe
+  // (Obergrenze MOON_PATH_MIX_MAX) — kein additiver Wash und keine weiche
+  // Gradient-Hülle (art-director FAIL Runde 1).
+  float toonBand = band > 1.05 ? 1.0 : (band > 0.95 ? 0.6 : 0.35);
+  float pathI = path * uPathIntensity * foamFree;
+  col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)}, 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
+  col += uGlintCol * spark * pathI * 0.5;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -524,6 +645,8 @@ export class WaterSurface {
   /** Licht-Uniforms (K3): Werte kommen vom Verbraucher (LightsRig nur gelesen). */
   readonly uLightDir: { value: THREE.Vector3 };
   readonly uLanternPos: { value: THREE.Vector3 };
+  /** Pfad-Intensität (Tageszeit-Kopplung, K3) — Default 1 = Nacht-voll. */
+  readonly uPathIntensity = { value: 1 };
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
@@ -551,6 +674,7 @@ export class WaterSurface {
         uFoamCol: { value: palVec(WATER_LOOK_COLORS.foam) },
         uGlintCol: { value: palVec(WATER_LOOK_COLORS.glint) },
         uLightDir: this.uLightDir,
+        uPathIntensity: this.uPathIntensity,
         uLanternPos: this.uLanternPos,
       },
     });
@@ -577,6 +701,16 @@ export class WaterSurface {
   setLights(moonDir: THREE.Vector3, lanternPos?: THREE.Vector3): void {
     this.uLightDir.value.copy(moonDir).normalize();
     if (lanternPos) this.uLanternPos.value.copy(lanternPos);
+  }
+
+  /**
+   * Tageszeit-Kopplung (K3): Pfad-Intensität aus der daynight-Kurve (NUR Konsum —
+   * daynight.ts bleibt unangetastet). Nacht (dawnK = 0) → 1 (bitgleich Default),
+   * Dawn (dawnK = 1) → MOON_PATH_DAWN_KEEP. Pro Frame aufrufbar (allokationsfrei
+   * ist dayNightInto; hier genügt die bequeme Form, 1 Sample/Frame).
+   */
+  setDayNight(simSeconds: number): void {
+    this.uPathIntensity.value = moonPathIntensityAt(dayNightAt(simSeconds).dawnK);
   }
 
   /** Pro Frame: Zeit + Kamera (Nebel, Billboard-Ausrichtung) — Licht folgt in K3. */
