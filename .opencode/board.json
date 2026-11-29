@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19641,
+  "next": 19645,
   "cards": [
     {
       "id": 1,
@@ -31734,6 +31734,57 @@
       ],
       "created": "2026-11-29T10:34:31Z",
       "updated": "2026-11-29T10:34:31Z"
+    },
+    {
+      "id": 19641,
+      "title": "m11-render3d-requisiten-farben-zielbild K1: Baseline Vorher-Shots + Farb-Messung",
+      "description": "Vorher-Screenshots der Render3d-Szene + Pixel-Messung je Requisitentyp (Stein/Holz/Pilze, Mittel je Typ-Region). Abnahme: JSON-Messwerte existieren in ~/games/.evidence/m11-render3d-requisiten-farben-zielbild/ und sind in der Lane-Doku referenziert.",
+      "column": "review",
+      "assignee": "lane-agent",
+      "notes": [
+        {
+          "at": "2026-11-29T11:19:01.310Z",
+          "by": "lane-agent",
+          "text": "todo → doing: K1 Baseline gestartet (Vorher-Shots + Farb-Messung je Typ)"
+        },
+        {
+          "at": "2026-11-29T11:33:38.069Z",
+          "by": "lane-agent",
+          "text": "doing → review: K1 Baseline — vorher-Shots (6, shots/abnahme/), Typ-Region-Messung in ~/games/.evidence/…/typ-regionen-vorher.json, ZIELBILD-Band-Messung, Props-Pin 56 GLB/failed:[], Renderer Mesa RPL-S. Commit folgt."
+        }
+      ],
+      "created": "2026-11-29T11:18:54.112Z",
+      "updated": "2026-11-29T11:33:38.069Z"
+    },
+    {
+      "id": 19642,
+      "title": "m11-render3d-requisiten-farben-zielbild K2: Farben + Emissive nach ZIELBILD",
+      "description": "Material-/Tint-Werte je Typ in props.ts/propsGltf.ts Richtung Zielband (Stein #7d7a72/#8a8f94, Holz ~#4a4038, Pilze emissive ~#3fd0c9); Emissive-Maske/Effekt-Licht für Leuchtpilze; props-seitige Nebel-Auswaschung reduziert. Abnahme: tsc rc=0, gezielte Tests grün, Werte in Doku dokumentiert.",
+      "column": "todo",
+      "assignee": "lane-agent",
+      "notes": [],
+      "created": "2026-11-29T11:18:54.112Z",
+      "updated": "2026-11-29T11:18:54.112Z"
+    },
+    {
+      "id": 19643,
+      "title": "m11-render3d-requisiten-farben-zielbild K3: Tests + Nachweis",
+      "description": "Gepinnte Farb-/Tint-Band-Tests + Props-Bindung als Regression-Pin (GLB-Instanz-Zahl + failed: []); Nachher-Shots + Kontaktbogen neben ZIELBILD.png in shots/abnahme/. Abnahme: npm test grün, Probe rc=0, 0 JS-Fehler, WebGL-Renderer-String Mesa Intel RPL-S.",
+      "column": "todo",
+      "assignee": "lane-agent",
+      "notes": [],
+      "created": "2026-11-29T11:18:54.112Z",
+      "updated": "2026-11-29T11:18:54.112Z"
+    },
+    {
+      "id": 19644,
+      "title": "m11-render3d-requisiten-farben-zielbild K4: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-requisiten-farben-zielbild.md finalisieren (finale Werte, Beleg-Pfade), .lane-done anlegen. Abnahme: Doku vorhanden, git status --ignored sauber, .lane-done committed.",
+      "column": "todo",
+      "assignee": "lane-agent",
+      "notes": [],
+      "created": "2026-11-29T11:18:54.112Z",
+      "updated": "2026-11-29T11:18:54.112Z"
     }
   ]
 }
