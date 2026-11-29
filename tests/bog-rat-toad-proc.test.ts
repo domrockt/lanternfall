@@ -64,7 +64,7 @@ function expectQuadrupedRules(r: PropRecipe) {
     expect(legs.length).toBe(4);
     // mindestens ein Kopf-Part und Glow-Augen (Klassenkennung)
     expect(r.parts.some((p) => /Kopf/.test(p.colorRole))).toBe(true);
-    expect(r.parts.filter((p) => /Auge/.test(p.colorRole)).length).toBe(2);
+    expect(r.parts.filter((p) => /glow \(Auge/.test(p.colorRole)).length).toBe(2);
   });
 
   it(`${r.id}: hält das Dreiecksbudget (≤ 1500, Schätzung aus den Parts)`, () => {
