@@ -638,7 +638,242 @@ export function buildBillboardAtlas(
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   const lookup = createAtlasLookup(inputs, typeClassIds, plan);
+  // KTX2/ASTC-Upgrade (Lane m11-render3d-atlas-compress K2): Capability-Gate,
+  // Stale-Schutz über Manifest-Checksumme; Fallback = diese RGBA8-DataTexture.
+  if (typeof window !== "undefined" && typeof fetch === "function") {
+    // ?noastc=1: RGBA8-Pfad erzwingen (Bake-Extraktion + A/B-Probe).
+    const noastc = new URLSearchParams(window.location.search).get("noastc") === "1";
+    if (!noastc) void upgradeAtlasToAstc(tex, data, plan);
+  }
   return { texture: tex, ...lookup };
+}
+
+// ---------------------------------------------------------------------------
+// KTX2/ASTC-Kompression des kombinierten Atlas (Lane m11-render3d-atlas-compress, K2)
+//
+// Der Runtime-Bake (buildBillboardAtlas) bleibt QUELLE DER WAHRHEIT und
+// Fallback. Vor dem Commit gebackener ASTC-Atlas (public/v2/enemies/
+// atlas-combined.ktx2 + -json, Bake: scripts/m11-atlas-ktx2-bake.mjs) ersetzt
+// die RGBA8-DataTexture nach dem Bind — nur wenn:
+//   1. der Kontext WEBGL_compressed_texture_astc anbietet (K1b: RPL-S-iGPU
+//      real, Android GLES 3.2 Kern-Garantie),
+//   2. Manifest + KTX2 ladbar sind und edge/blocks zur Laufzeit-Planung
+//      passen, und
+//   3. die Manifest-Checksumme (FNV-1a-32 über die gebackenen RGBA-Bytes)
+//      den AKTUELLEN Bake bestätigt — sonst Rezept/Sheet-Drift → RGBA8 bleibt.
+//
+// Wird ASTC gebunden, ist der Atlas-VRAM von 28,31 MB (RGBA8 + Mipmaps) auf
+// die komprimierte Größe gefallen (ASTC 4×4: 7,08 MB / 6×6: 3,15 MB) — der
+// Stale-Fallback ist der unkomprimierte Pfad (kein Fake-Gewinn). Der Tausch
+// nutzt dieselben Publish-Hooks wie bindSheets (billboards.ts, fremd-claimt):
+// uniforms.uAtlas.value + window.__lf3dBillboardAtlas.texture (Probe-Vertrag).
+// ---------------------------------------------------------------------------
+
+/** KTX2-Assets (gebacken, im Repo; Bake: scripts/m11-atlas-ktx2-bake.mjs). */
+export const ATLAS_KTX2_MANIFEST_URL = "/v2/enemies/atlas-combined.json";
+export const ATLAS_KTX2_URL = "/v2/enemies/atlas-combined.ktx2";
+
+/** Vulkan-VkFormat-Werte (KTX2-vkFormat-Feld) der gebackenen ASTC-Varianten. */
+export const VK_FORMAT_ASTC_4X4_UNORM_BLOCK = 158;
+export const VK_FORMAT_ASTC_6X6_UNORM_BLOCK = 162;
+
+/** VkFormat → three-Formatkonstante (GL-Enum 0x93B0/0x93B4). */
+const THREE_ASTC_FORMAT: Record<
+  number,
+  typeof THREE.RGBA_ASTC_4x4_Format | typeof THREE.RGBA_ASTC_6x6_Format
+> = {
+  [VK_FORMAT_ASTC_4X4_UNORM_BLOCK]: THREE.RGBA_ASTC_4x4_Format,
+  [VK_FORMAT_ASTC_6X6_UNORM_BLOCK]: THREE.RGBA_ASTC_6x6_Format,
+};
+
+/** Manifest des gebackenen ASTC-Atlas (public/v2/enemies/atlas-combined.json). */
+export interface AtlasKtx2Manifest {
+  vkFormat: number;
+  /** ASTC-Block-Dimensionen (Qualitätswahl des Bakes). */
+  blockW: number;
+  blockH: number;
+  /** Atlas-Kante px + Blockzahl (Kanten = blocks × 384). */
+  edge: number;
+  blocks: number;
+  levelCount: number;
+  /** Summe der Level-ByteLengths (tatsächlicher komprimierter VRAM). */
+  compressedBytes: number;
+  /** FNV-1a-32 über die gebackenen RGBA-Bytes (Basis-Mip) — Stale-Schutz. */
+  checksum: number;
+  bakedAt: string;
+  /** Qualitätsbericht des Bakes (astcenc-Rückdekodierung, level 0). */
+  quality: { maxDiff: number; pctDiffOver8: number; psnrDb: number; candidates: Record<string, { maxDiff: number; pctDiffOver8: number; psnrDb: number }> };
+}
+
+/** Rein: FNV-1a 32-Bit über Bytes (Test-Pin: Stale-Schutz-Checksumme). */
+export function fnv1a32(data: Uint8Array): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < data.length; i++) {
+    h ^= data[i];
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Ein KTX2-Level (komprimierte Blöcke + Mip-Dimensionen). */
+export interface AtlasKtx2Level {
+  data: Uint8Array;
+  width: number;
+  height: number;
+}
+
+/** Rein: minimaler KTX2-v20-Container-Parser (supercompressionScheme 0, kein
+ *  DFD-Parsen nötig — vkFormat + Level-Indizes reichen für den Direct-Upload).
+ *  Test-Pin: Header-Magic + Level-Geometrie. */
+export function parseKtx2Astc(
+  buf: ArrayBuffer,
+): { vkFormat: number; width: number; height: number; levels: AtlasKtx2Level[] } | null {
+  const b = new Uint8Array(buf);
+  const magic = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb]; // «KTX 20»
+  for (let i = 0; i < 8; i++) if (b[i] !== magic[i]) return null;
+  const dv = new DataView(buf);
+  const vkFormat = dv.getUint32(8, true);
+  const width = dv.getUint32(16, true);
+  const height = dv.getUint32(20, true);
+  const levelCount = dv.getUint32(36, true);
+  if (dv.getUint32(40, true) !== 0) return null; // supercompressionScheme 0
+  const levels: AtlasKtx2Level[] = [];
+  for (let l = 0; l < levelCount; l++) {
+    const off = 68 + l * 32; // 68-Byte-Header, dann 32 B je Level (4×u64)
+    const byteOffset = Number(dv.getBigUint64(off, true));
+    const byteLength = Number(dv.getBigUint64(off + 8, true));
+    let w = width;
+    let h = height;
+    for (let s = 0; s < l; s++) {
+      w = Math.max(1, w >> 1);
+      h = Math.max(1, h >> 1);
+    }
+    levels.push({ data: b.slice(byteOffset, byteOffset + byteLength), width: w, height: h });
+  }
+  return { vkFormat, width, height, levels };
+}
+
+/** ASTC-Upload-Capability (frischer webgl2-Kontext = gleiche GPU/Treiber-
+ *  Realität im selben Browser; K1b funktional belegt). Modul-gecacht. */
+let astcUploadSupport: boolean | null = null;
+function astcUploadSupported(): boolean {
+  if (astcUploadSupport !== null) return astcUploadSupport;
+  try {
+    const cv = document.createElement("canvas");
+    const gl = cv.getContext("webgl2");
+    astcUploadSupport = !!gl?.getExtension("WEBGL_compressed_texture_astc");
+  } catch {
+    astcUploadSupport = false;
+  }
+  return astcUploadSupport;
+}
+
+let astcPrefetch: Promise<{ manifest: AtlasKtx2Manifest; buf: ArrayBuffer } | null> | null = null;
+function prefetchAstcAtlas(): Promise<{ manifest: AtlasKtx2Manifest; buf: ArrayBuffer } | null> {
+  if (!astcPrefetch) {
+    astcPrefetch = (async () => {
+      try {
+        const mRes = await fetch(ATLAS_KTX2_MANIFEST_URL);
+        if (!mRes.ok) return null;
+        const manifest = (await mRes.json()) as AtlasKtx2Manifest;
+        const tRes = await fetch(ATLAS_KTX2_URL);
+        if (!tRes.ok) return null;
+        return { manifest, buf: await tRes.arrayBuffer() };
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return astcPrefetch;
+}
+
+/**
+ * Ersetzt die gebaute RGBA8-Atlas-DataTexture durch den gebackenen ASTC-KTX2-
+ * Atlas (Capability-Gate + Stale-Schutz, siehe Abschnittskommentar). Schlägt
+ * irgendein Schritt fehl, bleibt der unkomprimierte Pfad aktiv (console.info,
+ * KEIN console.error — JS-Fehler-Budget der Probe).
+ */
+async function upgradeAtlasToAstc(
+  tex: THREE.Texture,
+  data: Uint8Array,
+  plan: AtlasBlockPlan,
+): Promise<void> {
+  const w = window as unknown as {
+    __lf3dBillboards?: { mesh?: THREE.InstancedMesh };
+    __lf3dBillboardAtlas?: { texture?: THREE.Texture; sheetsReady?: boolean } & Record<string, unknown>;
+  };
+  // Auf den FINALEN Atlas warten (Sheet-Bind → Rebuild); Identity-Guard:
+  // nur das Texture-Objekt wird ersetzt, das dieser Bake gebaut hat.
+  for (let i = 0; i < 40; i++) {
+    const hook = w.__lf3dBillboardAtlas;
+    if (hook?.sheetsReady === true && hook?.texture === tex) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  const hook = w.__lf3dBillboardAtlas;
+  if (!hook || hook.texture !== tex) return; // Rebuild-Zwischenstand veraltet
+
+  const pack = await prefetchAstcAtlas();
+  if (!pack) {
+    console.info("[sprites] ASTC-Atlas nicht verfügbar (Manifest/KTX2 fehlt) — RGBA8-Fallback bleibt.");
+    return;
+  }
+  const { manifest, buf } = pack;
+  const edge = plan.blocks * CELL * ATLAS_COLS;
+  if (
+    manifest.edge !== edge ||
+    manifest.blocks !== plan.blocks ||
+    manifest.checksum !== fnv1a32(data)
+  ) {
+    console.info(
+      "[sprites] ASTC-Atlas veraltet (edge/blocks/checksum ≠ Runtime-Bake) — RGBA8-Fallback bleibt; Re-Bake: scripts/m11-atlas-ktx2-bake.mjs",
+    );
+    return;
+  }
+  if (!astcUploadSupported()) {
+    console.info("[sprites] WEBGL_compressed_texture_astc nicht angeboten — RGBA8-Fallback bleibt.");
+    return;
+  }
+  const threeFormat = THREE_ASTC_FORMAT[manifest.vkFormat];
+  if (!threeFormat) {
+    console.info("[sprites] ASTC-vkFormat unbekannt — RGBA8-Fallback bleibt.");
+    return;
+  }
+  const parsed = parseKtx2Astc(buf);
+  if (!parsed || parsed.width !== edge || parsed.height !== edge) {
+    console.info("[sprites] KTX2-Container passt nicht — RGBA8-Fallback bleibt.");
+    return;
+  }
+  const astcTex = new THREE.CompressedTexture(
+    parsed.levels as unknown as { data: Uint8Array; width: number; height: number }[],
+    edge,
+    edge,
+    threeFormat,
+    THREE.UnsignedByteType,
+  );
+  astcTex.magFilter = THREE.NearestFilter; // Vertrag wie RGBA8-Pfad
+  astcTex.minFilter = THREE.LinearMipmapLinearFilter;
+  astcTex.generateMipmaps = false; // Mip-Kette gebacken (12 Level bis 1×1)
+  astcTex.colorSpace = THREE.NoColorSpace;
+  astcTex.needsUpdate = true;
+
+  const mat = w.__lf3dBillboards?.mesh?.material as THREE.ShaderMaterial | undefined;
+  if (!mat || mat.uniforms.uAtlas.value !== tex) {
+    astcTex.dispose(); // Rebuild-Rennen verloren — der aktive Bake ruft erneut
+    return;
+  }
+  tex.dispose();
+  mat.uniforms.uAtlas.value = astcTex;
+  hook.texture = astcTex;
+  hook.compressed = {
+    format: "ASTC",
+    block: `${manifest.blockW}x${manifest.blockH}`,
+    bytes: manifest.compressedBytes,
+    levels: manifest.levelCount,
+    rgba8Bytes: data.length + Math.floor(data.length / 3),
+  };
+  console.info(
+    `[sprites] ASTC-Atlas gebunden (${manifest.blockW}x${manifest.blockH}): ${manifest.compressedBytes} B komprimiert statt ${data.length + Math.floor(data.length / 3)} B RGBA8+Mipmaps`,
+  );
 }
 
 /** Mock-Atlas-Textur (Fallback-Pfad) — gleiche Sampling-Regeln wie kombiniert. */
