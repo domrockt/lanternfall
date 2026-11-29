@@ -678,8 +678,15 @@ uniform vec2 uUvBase; // Zellursprung [0..1]
 uniform vec2 uUvCell; // Zellgröße [0..1]
 uniform vec3 uLanternPos;
 uniform vec3 uMoonDir;
+uniform float uAlpha; // Spawn-Einblendung 0..1 (K3 presenz) — Dither, kein Blending
 varying vec2 vUv;
 varying vec3 vWorld;
+
+// 4x4-Bayer-Raster (kompakt, deterministisch, periodisch 4 px): Screen-Door-
+// Einblendung im Pixel-Raster — alpha-test-semantik und Tiefenschreiben bleiben
+// intakt (kein transparent-Blending, keine Sortier-Artefakte).
+float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
 // Glut-Familie (PAL 16/17/18) = Emissive-Maske (farbbasiert, kein Extra-Sampler)
 // PAL 16 0x7a331a, PAL 17 0xa84a21, PAL 18 0xcf6b26 (GLSL ES: keine Hex-Literale)
@@ -692,6 +699,7 @@ void main() {
   vec2 uv = uUvBase + vec2(vUv.x, 1.0 - vUv.y) * uUvCell;
   vec4 c = texture2D(uAtlas, uv);
   if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3), Tiefe schreiben
+  if (uAlpha < 1.0 && uAlpha <= bayer4(gl_FragCoord.xy)) discard; // Einblend-Dither
 
   vec3 n = uHasNormal > 0.5
     ? normalize(texture2D(uNormal, uv).xyz * 2.0 - 1.0)
@@ -927,6 +935,24 @@ export function bossSpawnRise(elapsedTicks: number): number {
   return BOSS_SPAWN_RISE_START + (1 - BOSS_SPAWN_RISE_START) * back;
 }
 
+// K3 m11-render3d-boss-presenz: Alpha-Anteil der Spawn-Einblend-Kurve. Die
+// Scale-Ramp ist bossSpawnRise (Bestand, oben); hier die Alpha-Ramp als
+// Screen-Door-Dither (uAlpha im Shader). Rein logisch, tick-gebunden.
+
+/** Start-Alpha: Boss im Spawn-Moment schon als sparsame Piksel-Gestalt da. */
+export const BOSS_SPAWN_ALPHA_START = 0.15;
+
+/**
+ * Alpha-Ramp (easeOutQuad 0,15 → exakt 1 ab Intro-Ende): deterministisch,
+ * tick-gebunden, keine Wanduhr. Werte > Intro enden bei exakt 1.
+ */
+export function bossSpawnAlpha(elapsedTicks: number): number {
+  if (elapsedTicks <= 0) return BOSS_SPAWN_ALPHA_START;
+  if (elapsedTicks >= BOSS_SPAWN_INTRO_TICKS) return 1;
+  const t = elapsedTicks / BOSS_SPAWN_INTRO_TICKS;
+  return BOSS_SPAWN_ALPHA_START + (1 - BOSS_SPAWN_ALPHA_START) * (1 - (1 - t) ** 2);
+}
+
 export class BossBillboardLayer {
   readonly group = new THREE.Group();
   readonly shadows: THREE.InstancedMesh;
@@ -989,6 +1015,7 @@ export class BossBillboardLayer {
             uUvCell: { value: new THREE.Vector2(...part.uvCell) },
             uLanternPos: { value: new THREE.Vector3() },
             uMoonDir: { value: MOON_LIGHT_DIR.clone() },
+            uAlpha: { value: 1 }, // Ruhelage: voll sichtbar (Bestandsvertrag)
           },
         });
         const mesh = new THREE.Mesh(geo, mat);
@@ -1059,6 +1086,14 @@ export class BossBillboardLayer {
     }
   }
 
+  /** Spawn-Einblend-Alpha (K3) je Boss setzen; 1 = voll sichtbar (Ruhelage). */
+  private setAlpha(boss: string, a: number): void {
+    for (const e of this.entries) {
+      if (e.boss !== boss) continue;
+      e.mat.uniforms.uAlpha.value = a;
+    }
+  }
+
   /**
    * Bindet einen BossMirror (K3 m11-render3d-boss-sim-bind): Spawn/Update/
    * Despawn je Slot, 8-Richtungs-Auswahl aus `facing` (Forge-Bosse,
@@ -1096,6 +1131,7 @@ export class BossBillboardLayer {
       let x = mirror.x[i];
       let z = mirror.z[i];
       let grow = 1;
+      let alpha = 1; // K3: Ruhelage voll sichtbar
       if (this.spawnIntro) {
         if (!this.seen.has(id)) {
           this.seen.add(id);
@@ -1112,11 +1148,13 @@ export class BossBillboardLayer {
           x = ax + (mirror.x[i] - ax) * w;
           z = az + (mirror.z[i] - az) * w;
           grow = bossSpawnRise(tick - st.spawnTick);
+          alpha = bossSpawnAlpha(tick - st.spawnTick); // K3 Scale+Alpha-Ramp
           if (w >= 1 && grow >= 1) this.intro.delete(id);
         }
       } else {
         this.seen.add(id);
       }
+      this.setAlpha(id, alpha);
       this.place(id, x, z, dir, frame, lantern, grow, bossPresenzPose(tick));
       if (!entry.mesh.visible) this.setVisible(id, true);
       shown++;
@@ -1376,6 +1414,29 @@ export function bootBossPresenzProbe(): void {
             uvBaseX: +e.mat.uniforms.uUvBase.value.x.toFixed(5),
           });
         }
+      }
+      return out;
+    },
+    spawnCurveSample: () => {
+      if (!layer) return null;
+      src.debugSpawnBoss(2); // pale_shepherd, frisch → Intro ab jetzt
+      const e = layer!.entries.find((en) => en.boss === "pale_shepherd")!;
+      const spawnTick = src.tick.value;
+      const out: unknown[] = [];
+      const sample = (elapsed: number) => {
+        out.push({
+          elapsed,
+          alpha: +(e.mat.uniforms.uAlpha.value as number).toFixed(5),
+          grow: +(e.mesh.scale.x / e.heightM).toFixed(5),
+          visible: e.mesh.visible,
+        });
+      };
+      layer!.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+      sample(0);
+      for (let t = 15; t <= BOSS_SPAWN_INTRO_TICKS; t += 15) {
+        while (src.tick.value < spawnTick + t) src.stepTick();
+        layer!.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+        sample(t);
       }
       return out;
     },

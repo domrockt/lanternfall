@@ -19,10 +19,13 @@ import {
   BOSS_PRESENZ_BOB_M,
   BOSS_PRESENZ_SCALE_STEP,
   BOSS_PRESENZ_TICKS,
+  BOSS_SPAWN_ALPHA_START,
+  BOSS_SPAWN_INTRO_TICKS,
   BOSS_IDS,
   BossBillboardLayer,
   bossPresenzFrame,
   bossPresenzPose,
+  bossSpawnAlpha,
   bridgeManifest,
   forgeManifest,
   type BossTextureSet,
@@ -151,5 +154,73 @@ describe("K2 Layer: Bridge-Bosse atmen, Forge-Vertrag unangetastet", () => {
     expect(entry.mesh.position.y).toBeCloseTo(
       heightNearest(entry.mesh.position.x, entry.mesh.position.z) + lift, 10);
     expect(entry.mesh.scale.x).toBeCloseTo(m.worldHeightM, 10);
+  });
+});
+
+describe("K3 Spawn-Einblend-Kurve: Alpha-Ramp (Dither) + Scale-Ramp, Mirror unberührt", () => {
+  it("Alpha-Kurve deterministisch: startet sichtbar, monotone Ramp, endet EXAKT bei 1", () => {
+    expect(bossSpawnAlpha(0)).toBe(BOSS_SPAWN_ALPHA_START);
+    expect(BOSS_SPAWN_ALPHA_START).toBeGreaterThan(0);
+    let prev = 0;
+    for (let t = 0; t <= BOSS_SPAWN_INTRO_TICKS; t++) {
+      const a = bossSpawnAlpha(t);
+      expect(a).toBeGreaterThanOrEqual(prev);
+      expect(a).toBeLessThanOrEqual(1);
+      prev = a;
+    }
+    expect(bossSpawnAlpha(BOSS_SPAWN_INTRO_TICKS)).toBe(1);
+    expect(bossSpawnAlpha(BOSS_SPAWN_INTRO_TICKS + 500)).toBe(1); // Ruhelage exakt
+  });
+
+  it("Layer opt-in: Intro startet bei uAlpha=Start, endet bei exakt 1; ohne spawnIntro bleibt 1", () => {
+    const make = (intro: boolean): BossBillboardLayer => {
+      const l = makeLayer();
+      l.spawnIntro = intro;
+      return l;
+    };
+    const src = createSimBindSource();
+    const layer = make(true);
+    src.debugSpawnBoss(1);
+    const lantern = new THREE.Vector3();
+    layer.syncMirror(src.bossView, lantern, src.tick.value);
+    const entry = layer.entries.find((e) => e.boss === "bone_lord")!;
+    expect(entry.mat.uniforms.uAlpha.value).toBe(BOSS_SPAWN_ALPHA_START);
+    // Intro-Mitte: Alpha gestiegen, Scale gestiegen (Scale+Alpha-Ramp gemeinsam)
+    for (let i = 0; i < 30; i++) src.stepTick();
+    layer.syncMirror(src.bossView, lantern, src.tick.value);
+    const midAlpha = entry.mat.uniforms.uAlpha.value as number;
+    expect(midAlpha).toBeGreaterThan(BOSS_SPAWN_ALPHA_START);
+    expect(midAlpha).toBeLessThan(1);
+    // Intro-Ende: exakt Ruhelage
+    for (let i = 0; i < BOSS_SPAWN_INTRO_TICKS; i++) src.stepTick();
+    layer.syncMirror(src.bossView, lantern, src.tick.value);
+    expect(entry.mat.uniforms.uAlpha.value).toBe(1);
+    expect(entry.mesh.scale.x).toBeCloseTo(entry.set.manifest.worldHeightM, 10);
+    // Bestandsvertrag: ohne spawnIntro bleibt uAlpha 1 (kein Dither)
+    const src2 = createSimBindSource();
+    const layer2 = make(false);
+    src2.debugSpawnBoss(1);
+    layer2.syncMirror(src2.bossView, lantern, src2.tick.value);
+    const e2 = layer2.entries.find((en) => en.boss === "bone_lord")!;
+    expect(e2.mat.uniforms.uAlpha.value).toBe(1);
+  });
+
+  it("BossMirror-Daten unberührt: syncMirror schreibt NICHT in die SoA-Sicht", () => {
+    const src = createSimBindSource();
+    const layer = makeLayer();
+    layer.spawnIntro = true;
+    src.debugSpawnBoss(2);
+    const snap = () => ({
+      x: [...src.bossView.x], z: [...src.bossView.z], hp: [...src.bossView.hpRatio],
+      facing: [...src.bossView.facing], alive: [...src.bossView.alive],
+    });
+    src.stepTick();
+    // Intro aktiv: mehrfach syncen (mitten im Intro + am Ende), Vergleich je Schritt
+    for (let i = 0; i < BOSS_SPAWN_INTRO_TICKS + 10; i++) {
+      const before = snap();
+      layer.syncMirror(src.bossView, new THREE.Vector3(), src.tick.value);
+      expect(snap()).toEqual(before);
+      src.stepTick();
+    }
   });
 });
