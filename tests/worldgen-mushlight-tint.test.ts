@@ -116,9 +116,13 @@ describe("m11-worldgen-mushlight-tint: Sprite auf türkis wispTint-Familie gepin
 
   it("Halo-Region (r ≤ 5 um die Hut-Spitze) liegt GANZ im Hue-Fenster 165–200° (kein Gelb-Anteil)", () => {
     const atlas = makeSpriteAtlas();
-    const tip = { x: 16, y: 19 }; // Hut-Spitze (paintMushlight)
+    // K3 (m11-world-boden-detail, Rebase-Integrationsfix): Atlas-Zelle ist jetzt
+    // SPRITE_CELL (128) statt 32 px — Pin in Zell-Koordinaten skalieren
+    // (32-px-Referenz × SPRITE_CELL/32), Region geometrisch identisch.
+    const SCALE = SPRITE_CELL / 32;
+    const tip = { x: Math.round(16 * SCALE), y: Math.round(19 * SCALE) }; // Hut-Spitze (paintMushlight)
     const halo = cellPixels(atlas, SPRITE_MUSHLIGHT).filter(
-      ({ x, y }) => Math.hypot(x - tip.x, y - tip.y) <= 5,
+      ({ x, y }) => Math.hypot(x - tip.x, y - tip.y) <= Math.round(5 * SCALE),
     );
     expect(halo.length).toBeGreaterThan(50); // Halo ist da (r2: 3-Stufen-Halo liest als Lichtquelle)
     for (const { px } of halo) {
