@@ -26,12 +26,13 @@ und Runde, Ergebnisse bleiben Vorschau in `~/games/.assetforge/done/`, nichts in
   dieser Lane, Fix kommt als Export-Fix).
 - (b) Ersatzobjekt Kategorie Ruinen (§7.2): **ruinen-mauer-fragment** (Ruinenmauer-Fragment, geborstene Mauer
   mit ausgebrochener Ecke), `kind: "prop"`, px 512, finish 1500 → assets/recipes/props/ruinen-mauer-fragment.json.
+- Bedarfsmeldung belegt in `~/games/.dispatch/requests.md` (Zeile `[m11-props-redo]`), Ersatzobjekt läuft parallel.
 
 ## Ergebnisse
 
 | Objekt | Job-ID | .glb | Kontaktbogen | Dreiecke (≤ 1500) | art-director Note |
 |--------|--------|------|--------------|-------------------|-------------------|
-| moor-findling v3 | 7b80 (20261129-020209-moor-findling-7b80) | laufend | laufend | laufend | laufend |
-| ruinen-mauer-fragment | 5d3f (20261129-020209-ruinen-mauer-fragment-5d3f) | laufend | laufend | laufend | laufend |
+| moor-findling v3 | 7b80 (20261129-020209-moor-findling-7b80) | `~/games/.assetforge/done/20261129-020209-moor-findling-7b80/moor-findling.glb` | `…/moor-findling_contact.png` | 1500 ✓ (`~/games/.evidence/m11-props-redo/k3-tris.json`) | läuft |
+| ruinen-mauer-fragment | 5d3f (20261129-020209-ruinen-mauer-fragment-5d3f) | `~/games/.assetforge/done/20261129-020209-ruinen-mauer-fragment-5d3f/ruinen-mauer-fragment.glb` | `…/ruinen-mauer-fragment_contact.png` | 1481 ✓ (dito) | läuft |
 
 Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
