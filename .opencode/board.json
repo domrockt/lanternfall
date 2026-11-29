@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22612,
+  "next": 22615,
   "cards": [
     {
       "id": 1,
@@ -38040,6 +38040,69 @@
       ],
       "created": "2026-11-29T19:52:47Z",
       "updated": "2026-11-29T20:37:45Z"
+    },
+    {
+      "id": 22612,
+      "title": "m11-worldgen-chunk-paritaet: Chunk-Paritätstest 4x4 vs 3x3 bitgleich",
+      "description": "tests/worldgen-chunk-paritaet.test.ts: Für alle Chunks des 3x3-Schnitts müssen generateChunks(0,0,4,4) und generateChunks(0,0,3,3) je Chunk bitgleiche Höhen (Float32Array) und Masken (Uint8Array) liefern. Abnahme: npx vitest run tests/worldgen-chunk-paritaet.test.ts grün, tsc grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T20:15:32Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Paritätstest 4x4 vs 3x3 (Worktree m11-worldgen-chunk-paritaet)"
+        },
+        {
+          "at": "2026-11-29T20:34:03Z",
+          "by": "build",
+          "text": "doing → review: Commit ee5b3164: Paritaetstest 4x4 vs 3x3 byteweise, 9/9 Schnitt-Chunks bitgleich, Zusatz-Seeds/Feldgroessen. tsc gruen, Zieltest 3/3; Full-Suite 4190/4198, 7 Vorab-Fehler ohne meine Datei identisch reproduziert (Baseline-Check)."
+        },
+        {
+          "at": "2026-11-29T20:38:29Z",
+          "by": "build",
+          "text": "review → done: lane #22438, Commit ee5b3164. Commit-Gate PASS (ses_dd6fa4f3): Scope sauber, keine Produkt-Edits, tsc OK, 5/5 Tests gruen."
+        }
+      ],
+      "created": "2026-11-29T20:15:27Z",
+      "updated": "2026-11-29T20:38:29Z"
+    },
+    {
+      "id": 22613,
+      "title": "m11-worldgen-chunk-paritaet: Negativ-Check (Drift wird gefangen)",
+      "description": "In einem lokalen Spiel-Clone des Generators (im Test, kein Produkt-Edit) eine Expectation-Verzerrung einbauen (Höhen rot färben/verschieben) und beweisen, dass der Paritätstest FAIL liefert; danach Zurücknahme. Beleg im Commit-Text + Lane-Doku.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T20:34:03Z",
+          "by": "build",
+          "text": "todo → review: Commit 05284235: Negativ-Check — roter Lauf mit Verzerrung im Test-Clone rc=1 (hoe-hen-byte-Mismatch, 1e-5 m Versatz), zurueckgenommen, Clone-ohne-Verzerrung dauerhaft mitgetestet 5/5. Beleg ~/games/.evidence/m11-worldgen-chunk-paritaet/negativ-check.log."
+        },
+        {
+          "at": "2026-11-29T20:38:29Z",
+          "by": "build",
+          "text": "review → done: lane #22439, Commit 05284235. Commit-Gate PASS. Negativ-Check-Beleg: ~/games/.evidence/m11-worldgen-chunk-paritaet/negativ-check.log (roter Lauf rc=1)."
+        }
+      ],
+      "created": "2026-11-29T20:15:27Z",
+      "updated": "2026-11-29T20:38:29Z"
+    },
+    {
+      "id": 22614,
+      "title": "m11-worldgen-chunk-paritaet: Lane-Doku (Gepinnt + Merge-Gate-Wirkung)",
+      "description": "docs/lanes/m11-worldgen-chunk-paritaet.md: Was gepinnt ist (terrain.ts-Signatur, Bitgleichheit), wie der Test im Merge-Gate wirkt (npm test), Negativ-Check-Beleg.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T20:38:29Z",
+          "by": "build",
+          "text": "todo → done: lane #22440, Commit 0da4f402. Commit-Gate PASS. Doku: docs/lanes/m11-worldgen-chunk-paritaet.md."
+        }
+      ],
+      "created": "2026-11-29T20:15:27Z",
+      "updated": "2026-11-29T20:38:29Z"
     }
   ]
 }
