@@ -203,14 +203,16 @@ describe("tuerkis-dichte K3 (#20817): Kern flächig hell, Dither nur an der Kant
 });
 
 describe("tuerkis-dichte: gepinnter Render-Band-Check (türkis 3–12 %, Probe-Beleg)", () => {
-  it("letztes Probe-JSON (ground-Frame) liegt im gepinnten Korridor, Near-White-worst < 4 %", () => {
+  it("letztes Probe-JSON (ground-Frame) liegt im gepinnten Korridor, Near-White-worst < 4 %", (ctx) => {
     // Lane m11-tests-apk-gate-fix (#21480): Beleg liegt jetzt im Repo — dieser
-    // Zweig sollte nie greifen; falls doch: klarer SKIP mit eindeutiger Meldung
-    // statt roter ENOENT-Absturz im stündlichen APK-Build.
+    // Zweig sollte nie greifen; falls doch: klarer SKIP (im Reporter sichtbar)
+    // mit eindeutiger Meldung statt rotem ENOENT-Absturz im stündlichen
+    // APK-Build. (Reviewer-Nit: ctx.skip() statt nur warn+return.)
     if (!existsSync(EVIDENCE)) {
       console.warn(
         `[m11-tests-apk-gate-fix] SKIP: Repo-Fixture fehlt: ${EVIDENCE} — Band-Check nicht ausgefuehrt (Fixture tests/fixtures/tuerkis-dichte-after.json ergaenzen).`,
       );
+      ctx.skip();
       return;
     }
     const data = JSON.parse(readFileSync(EVIDENCE, "utf8")) as {
