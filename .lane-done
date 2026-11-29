@@ -1,0 +1,30 @@
+# Lane m11-render3d-fx-shapes — Abschluss (2026-11-29)
+
+Alle 5 Karten (#21591–#21595) done, Commits b8b1fa7b → c6ffdd0d → 5efb824b → 70636a50 →
+a969c43b → 018e86ea auf `m11-render3d-fx-shapes`. Doku: docs/lanes/m11-render3d-fx-shapes.md.
+
+## Ergebnis
+- **Mehr-Quad-Pfad** (fx.ts, FX_MULTI_QUAD-Flag): 12/12 Signaturen mit 2–4 Form-Bausteinen
+  (Haupt-Quad pins-kompatibel + Satelliten: Glut-Funken, Eiskristalle, Blitz-Zickzack, Dornen,
+  Laternen-Ring, Ketten-Pendel, Kristall-Ring, Wisp-Echos). Sim-Events unberührt, kein Alloc,
+  deterministisch.
+- **Kern-RGB gegen Neutralton**: FX_GLOW_CHROMA (boostMax 2.0 / fullChroma 0.15) im Quad-Shader —
+  geboostetes Kern-Chroma frost 0.108 / eternal_winter 0.160 / soul_beacon 0.126 (> 0.05, gepinnt);
+  chromatische Farben (Chroma ≥ 0.15, alle Sim-Event-Farben) bitgleich. Mix-Tabelle der
+  Vorgänger-Lane exakt respektiert (Fremd-Pins).
+- **Kennzahlen**: pairMinDist 12er-Set 0.0156 → 0.1371; Evo-Gate 0.2939 ≥ 0.20 PASS; gerendertes
+  Kern-Chroma frost 0.0225 → 0.0303, eternal_winter 0.0053 → 0.0288, soul_beacon 0.0102 → 0.0178;
+  Near-White 0 % ≤ 4.16 %; Caps 64/12 unverändert; p95 Update ≤ 0.2 ms bei 128 live Quads.
+- **Abnahme**: art-director R1 knapp FAIL (3.83, 3 Muss-Punkte) → Fix-Runde → R2 PASS
+  (flail 4, phoenix 4, soul_beacon 4, Ø 3.88). 12 Shots in shots/abnahme/m11-fx-shapes-*.png.
+- **Verifikation**: tsc rc=0, build rc=0, Full-Suite 4068/4069 (elite-rim Heap-Flake in Isolation
+  grün, fremde Datei), Reviewer PASS, post.ts/main.ts unberührt.
+
+## Restpunkte (Übergabe)
+1. Gerendertes Kern-Chroma der 3 kühlen Signaturen < 0.05 (PAL-Chroma-Deckel + Post-Schattenband
+   dim-additiver Werte — braucht post.ts- oder palette.ts-Anpassung, beides fremd).
+2. 12er-Formraum-Pair 0.137 < 0.20: kleinste Paare sind Farb-Paare (ember~frost); Evo-Set erfüllt
+   das 0.20-Gate.
+3. Optionale Nachbesser (art-director, ins Grafik-Todo): flail Kopf- vs. Aufschlag-Ball,
+   phoenix Trafolger-Splitter stärken, soul_beacon weiche Unterkante, thorn_storm Dorn-Kerne.
+4. Terrain-Nahtkante im Boden (Bestandsfund, Welt-Ebene).
