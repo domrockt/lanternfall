@@ -51,14 +51,47 @@ mira_preview.gif, mira_albedo.png, mira_normal.png, mira.json).
 
 ## K3 — art-director-Abnahme (Leitfaden §6.4)
 
-*(Urteil folgt nach Submit.)*
+**Urteil: FAIL — Note 3/5** (Kontrolleur art-director, 2026-11-28 ~00:00Z; Prüf-Skripte/Bilder in
+`/home/ai/tmp/m11-assets-figures-r3/`: `t56_alb_back.png`, `t56_alb_side_back.png`, `zooms.png`,
+`zooms2.png`, `norm_check.png`, `gif_seq012.png`, `compare_kael_mira_front.png`).
 
-Kriterien: Kopf-Gewand-Proportion (kein Kegel, nichts über Kopfhöhe), Gesicht im 56-px-
-Downscale-Test auch seitlich lesbar, Dichte/Palette vs kael-v2-contact.png. PASS >= 4 nötig.
+| Kriterium | Urteil | Beleg |
+|---|---|---|
+| Kopf-Gewand-Proportion (kein Kegel, nichts über Kopfhöhe) | **PASS** | Alle 8 Reihen flach, auburner Bob; Normal-Map sauber — **v3-Kapuzen-Defekt behoben**, kein Re-Render nötig |
+| Gesicht 56-px-Downscale front+side | **grenzwertig PASS** | Front: Augen dunkel lesbar; Side: haar-dominiert, Wangen-Streifen (Zeile 3 F2–6) ist Haar-Rimlight, kein Defekt |
+| Dichte/Palette vs kael-v2 | **FAIL** | 29 vs 28 Unique Colors, Outline/Cloth-Stipple konsistent — ABER Hautfehler (siehe unten) |
+| A-Pose/Typ, Animation | **PASS** | 64/64 Zellen vollständig, Walk-Frames konsistent, kein Floating |
+
+**FAIL-Befunde (Albedo-Textur, nicht Mesh):**
+1. Lachsrote/salmonfarbene Flecken auf weißer Haut — Handrücken Zeile 4 F1–3, Hand Zeile 8 F2,
+   Hand/Unterarm Zeile 8 F3, Hüftkante Zeile 8 F7, roter Wangen-Fleck Zeile 2 (alle Frames),
+   rote Sprenkel am Kiefer Zeile 3. Rezept sagt explizit „no red patches on skin" — der
+   Bild-Prior hat trotzdem Hautfehler erzeugt (gleiche Lehre wie Kael-Kapuze: Verbote wirken nicht).
+2. Graue Einzelpixel-Sprenkel auf Händen/Armen und im Haar-Glanzband (Rezept: „no noise pixels").
+   Cloth-Stipple auf gelbem Kleid ist Kael-konsistent und ok.
+
+**Korrekturweg laut Kontrolleur (kein Re-Render!):** Albedo-Textur-Patch — Hautflecken durch
+Hautgrundton mit dessen 2–3 Schattierungsstufen ersetzen, graue Einzelpixel auf Haut/Haar-Glanz
+entfernen, Cloth-Stipple behalten. Danach Zoom-Check der betroffenen Zellen + 56-px-Test, keine
+volle Neuerzeugung.
 
 ## K4 — Fazit
 
-*(folgt)*
+Lane endet hier gemäß Briefing (FAIL → kein weiterer Render in der Lane).
+
+**Ergebnis:** Mira v4-Rezept (Ansatz a) hat den Kernauftrag erfüllt — der Kapuzen-Defekt aus v3
+(Note 2/5) ist weg: Kopf unbedeckt, kein Kegel, nichts über Kopfhöhe, Normal-Map sauber, in allen
+8 Richtungen. Die Rezept-Strategie „Kapuzen-Vokabeln inkl. Verbote komplett entfernen, Haar als
+Silhouette" funktioniert und ist die Lehre für künftige Figuren-Rezepte: **Verbots-Klauseln
+überstimmen den Bild-Prior nicht — defekte Konzepte (Kapuze, Hautflecken) durch positive
+Alternative ersetzen, nicht verbieten.**
+
+**Offener Bedarf (nächste Lane / Lead-Hebel):**
+- **Mira-Albedo-Haut-Patch:** lachsrote Hautflecken + graue Sprenkel gemäß K3-Liste retouchieren
+  (exakte Zellen oben), danach Zoom-Check + 56-px-Test. Kein Re-Render nötig — Patch auf
+  `mira_albedo.png` (2224×2224, Zellen 278 px, Contact-Koordinaten × 1/3).
+- **INFRA unverändert:** Schmiede-px-Drift (Request 512 → Sheet 278) in `sheet_post.py`/
+  `blender_pixel_sheet.py`, Lead-Hebel.
 
 ## Bekannte INFRA-Punkte (nicht in dieser Lane fixbar, Lead-Hebel)
 
