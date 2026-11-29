@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5535/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-render3d-pilz-emissive-check-1280.png",
+  "gif": null,
+  "jsErrors": []
+}

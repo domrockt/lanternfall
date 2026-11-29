@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22778,
+  "next": 22857,
   "cards": [
     {
       "id": 1,
@@ -38410,6 +38410,46 @@
       "notes": [],
       "created": "2026-11-29T22:39:51Z",
       "updated": "2026-11-29T22:39:51Z"
+    },
+    {
+      "id": 22853,
+      "title": "m11-render3d-pilz-emissive K1: Vorher-Probe — türkis-Anteil Zielszene-Frame (korridor-Probe eingefroren)",
+      "description": "K1 done: Commit 600a16b6 — Baseline game 0,03 % / ground 10,11 % (Korridor) / overview 31,54 %; Emissive-Snapshot PROP_PILZ_EMISSIVE #59ffe6, Intensität 0,9 bereits auf Pin-Stand. | lane #22642-#22645, Merge f1f180fc",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T22:56:03Z",
+      "updated": "2026-11-29T22:56:03Z"
+    },
+    {
+      "id": 22854,
+      "title": "m11-render3d-pilz-emissive K2: Emissive der Pilz-Props gegen gepinnte tuerkis-Familie — Entscheidung KEINE Anhebung",
+      "description": "K2 done: Commit 476c7eb6 — Werte exakt auf Pin-Stand (Hue 170,96, Intensität 0,9); Emissive sichtbar belegt (Nah-Shot rgb(1,209,177) → Hue ~169); props.ts 0 Zeilen Diff, kein Blind-Tuning. | lane #22642-#22645, Merge f1f180fc",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T22:56:03Z",
+      "updated": "2026-11-29T22:56:03Z"
+    },
+    {
+      "id": 22855,
+      "title": "m11-render3d-pilz-emissive K3: Unit-Test tests/render3d-pilz-emissive.test.ts — 7 Pins (Familie, Intensität, Key-Mapping, GLB-Wiring, Fallback)",
+      "description": "K3 done: Commits fa27428d + 09a1dbb8 — 7 Pins grün, leuchtpilz-glow-Pins unverändert; node:fs-Import mit @ts-ignore kompilierbar. | lane #22642-#22645, Merge f1f180fc",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T22:56:03Z",
+      "updated": "2026-11-29T22:56:03Z"
+    },
+    {
+      "id": 22856,
+      "title": "m11-render3d-pilz-emissive K4: Nachher-Probe + Nah-Shot Abnahme — ground 9,92 % Gate corridor-3-12 PASS, art-director PASS 4,0",
+      "description": "K4 done: Commit 69542d13 — Nah-Shots shots/abnahme/m11-pilz-emissive-nah-{1..3}.png (+zoom4x) zeigen türkis Emissive-Spot am GLB-Pilz; near-white-worst 2,32 % < 4 %, RPL-S, 0 JS-Fehler; tsc/build/grüne Suite; Lane-Doku + .lane-done. | lane #22642-#22645, Merge f1f180fc",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T22:56:03Z",
+      "updated": "2026-11-29T22:56:03Z"
     }
   ]
 }
