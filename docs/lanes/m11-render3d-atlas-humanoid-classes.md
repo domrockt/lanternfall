@@ -103,3 +103,35 @@ skaliert, Schild-Fragmente nach Inset-Fix weg. Zusätzlich `shots/abnahme/` (K5-
 **Abgrenzung:** Sim-seitiges Spawnen der Humanoid-Typen (defIndex 4–29 im Bind-Lauf) gehört
 m11-render3d-boss-sim-bind/m11-enemies-humanoid-16-r2 — diese Lane stellt Zuordnung +
 Fallback bereit und belegt sie über force-block + Unit-Tests (K4).
+
+## K3 — Proc-Anim-Klassen + restliche Humanoiden: 30/30 gebunden (#17645)
+
+**Rezept-Bake erweitert** (`src/render3d/sprites.ts`, `buildBakedClass`): Die 11 neuen
+Proc-Rezepte nutzen zwei Spec-Familien, die der Bake noch nicht kannte. Semantik 1:1 aus
+den validierten Probe-Skripten der Proc-Anim-Lanes übernommen (kein neues Renderer-Wissen):
+
+| Anim-Kind | Klassen | Transform (Probe-Muster) |
+|---|---|---|
+| procWalkQuadruped / procFlyFlap / procSquashStretch (Alt-Spec) | wolf, bog_rat, toad, spider, centipede / crow, **bat, reaper_bat** / slime, mudling | Pivot-Match über Part-Offset; Flügel jetzt zusätzlich über Pivot-NAMEN erkannt (`wingLeft/wingRight` in pivotsM — bat/reaper-bat haben keine `Fluegel`-colorRole, vorher statische Flügel) |
+| procHover (schweber) | wisp, horror | JEDES Part bobbt um `bodyBobM[(f + round(bobPhaseDeg/90)) % 4]` (partBob aus schweber-Probe), Root-Bob 0 |
+| procWalkStubby / procSwayStep (sonderformen, Group-Spec) | bomber, treant | `legGroups`→`legPhase[f][key]` um x an `legPivotsM`, `swayGroups`→`swayM` um z, `pulseGroup`→`pulseM[f]` (Skalierung um `pulsePivotM`), `bodyRollDeg[f]` um z (sonder-Probe) |
+
+**Bake-Cache** (`bakeCache`): Der Atlas-Rebuild nach dem Sheet-Load backt nicht mehr ein
+zweites Mal — Rezept-Klassen werden einmal in 512²-Canvases gebacken (ein Offscreen-Renderer
+für alle Fehlenden), der kombinierte Atlas komponiert daraus (Canvases + Sheets) in ms.
+
+**Voll-Bindung:** 14 Rezept-Klassen (Runtime-Bake) + 16 Humanoid-Sheets (`public/v2/enemies/`,
+gleicher Ableitungspfad wie K2, Höhen-Heuristik je sheet.json) = 30/30 von ENEMY_LIST.
+Kombinierter Atlas: 31 Blöcke → 6/Kante = **3072²** (RGBA+Mipmaps ≈ 57 MB VRAM — für den
+Proto akzeptiert, Redmi-Pad-Budget als offener Punkt an perf-check dokumentiert). Mock-Fallback
+klemmt an 1 Block (Resilienz, falls ein Sheet-Load zur Laufzeit scheitert).
+
+**Belege** (Evidence, Probe iGPU Mesa Intel RPL-S): `k3-gpu-atlas-cpu-truth-3072.png` +
+`k3-canvas-truth.json` (31/36 Blöcke belegt, Größe 3072²), Kontakt-Shots der neuen Anim-Kinds:
+`k3-kontakt-{wisp,bomber,treant,bat}-block*.png` — procHover bobbt, Zünder-Puls/Wank-Schritt/
+Flügel-Pivots sichtbar, Silhouetten lesbar. Restliche Typ-Shots folgen in K5 (alle 30 gebunden).
+
+**Offene Punkte:** (1) Normal-map-Kanäle der Humanoid-Sheets (`*_normal.png` in Evidence)
+nutzt der Billboard-Shader noch nicht — späterer Licht-Upgrade, bewusst nicht in dieser Lane.
+(2) Sim-Seite muss für die Humanoid-Typen spawnen (defIndex 4–29), sonst zeigen sie sich nur
+im Mock/Probe — Bedarf bei m11-render3d-boss-sim-bind gemeldet (siehe K2-Abgrenzung).

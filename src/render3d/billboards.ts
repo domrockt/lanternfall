@@ -35,20 +35,43 @@ import {
  * spiegelt `defIndex = ENEMY_LIST.indexOf(def)` in soa.type — simSource.ts;
  * Mock-Sim nutzt die Typen 0..2 = bog_rat/wisp/mudling). null → Mock-Fallback.
  *
- * Gebundene Klassen (diese Lane):
- * - Proc-Anim-Rezepte (Runtime-Bake): wolf/slime/crow (Atlas-Lane K3) — K3
- *   erweitert auf alle 14 `-prop`-Rezepte.
- * - Humanoid-Sheets (Schmiede-8×8-Kontaktbögen → 512²-Blöcke, K2):
- *   ghoul (undead-Familie), cultist (cult), knight (wardens), imp (bestiary).
- *   Alle übrigen 30er-Ids → Mock-Fallback (Vertrag: kein Crash).
+ * Gebundene Klassen (diese Lane, K2+K3): ALLE 30 von ENEMY_LIST —
+ * - Proc-Anim-Rezepte (Runtime-Bake, K3): alle 14 `-prop`-Rezepte (wolf,
+ *   slime, crow, bog_rat, toad, spider, centipede, mudling = quadrupede/
+ *   Blobs; wisp, horror = schweber; bomber, treant = sonderformen; bat,
+ *   reaper_bat = flieger-w2). Anim-Kinds procWalkQuadruped/procFlyFlap/
+ *   procSquashStretch (Alt-Spec) + procHover/procWalkStubby/procSwayStep
+ *   (Group-Spec) — Semantik 1:1 aus den validierten m11-proc-anim-Probes.
+ * - Humanoid-Sheets (Schmiede-8×8-Kontaktbögen → 512²-Blöcke): alle 16.
+ * Fehlschlagender Einzel-Sheet → Mock-Fallback (Vertrag: kein Crash).
  */
 const SHEET_CLASSES: { classId: string; heightM: number }[] = [
+  // K2: Familien-Vertreter
   { classId: "ghoul", heightM: 1.1 },
   { classId: "cultist", heightM: 1.1 },
   { classId: "knight", heightM: 1.25 },
   { classId: "imp", heightM: 0.85 },
+  // K3: restliche Humanoid-16-Klassen (gleicher Ableitungspfad)
+  { classId: "skeleton", heightM: 1.1 },
+  { classId: "bogzombie", heightM: 1.05 },
+  { classId: "witchling", heightM: 0.9 },
+  { classId: "scarecrow", heightM: 1.3 },
+  { classId: "banshee", heightM: 1.2 },
+  { classId: "golem", heightM: 1.6 },
+  { classId: "harpy", heightM: 1.1 },
+  { classId: "lich", heightM: 1.4 },
+  { classId: "wraith", heightM: 1.2 },
+  { classId: "gargoyle", heightM: 1.3 },
+  { classId: "abom", heightM: 1.5 },
+  { classId: "voidcaller", heightM: 1.35 },
 ];
-const RECIPE_CLASS_IDS = ["wolf", "slime", "crow"];
+const RECIPE_CLASS_IDS = [
+  "wolf", "slime", "crow", // K3-Vorgänger (Atlas-Lane)
+  "bog_rat", "toad", "spider", "centipede", "mudling", // quadrupede + Blobs
+  "wisp", "horror", // schweber
+  "bomber", "treant", // sonderformen
+  "bat", "reaper_bat", // flieger-w2
+];
 
 const TYPE_CLASS_IDS: (string | null)[] = ENEMY_LIST.map((e) =>
   SHEET_CLASSES.some((s) => s.classId === e.id) || RECIPE_CLASS_IDS.includes(e.id)
@@ -95,6 +118,17 @@ const REAL_CLASSES: AtlasClassInput[] = [
   recipeOf(wolfRaw),
   recipeOf(slimeRaw),
   recipeOf(crowRaw),
+  recipeOf(bogRatRaw),
+  recipeOf(toadRaw),
+  recipeOf(spiderRaw),
+  recipeOf(centipedeRaw),
+  recipeOf(mudlingRaw),
+  recipeOf(wispRaw),
+  recipeOf(horrorRaw),
+  recipeOf(bomberRaw),
+  recipeOf(treantRaw),
+  recipeOf(batRaw),
+  recipeOf(reaperBatRaw),
 ];
 
 // Rezept-Rohimporte (Vite ?raw): die JSON-Dateien liegen bewusst außerhalb
@@ -106,6 +140,28 @@ import wolfRaw from "../../assets/recipes/enemies/wolf-prop.json?raw";
 import slimeRaw from "../../assets/recipes/enemies/slime-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import crowRaw from "../../assets/recipes/enemies/crow-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import bogRatRaw from "../../assets/recipes/enemies/bog-rat-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import toadRaw from "../../assets/recipes/enemies/toad-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import spiderRaw from "../../assets/recipes/enemies/spider-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import centipedeRaw from "../../assets/recipes/enemies/centipede-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import mudlingRaw from "../../assets/recipes/enemies/mudling-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import wispRaw from "../../assets/recipes/enemies/wisp-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import horrorRaw from "../../assets/recipes/enemies/horror-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import bomberRaw from "../../assets/recipes/enemies/bomber-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import treantRaw from "../../assets/recipes/enemies/treant-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import batRaw from "../../assets/recipes/enemies/bat-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import reaperBatRaw from "../../assets/recipes/enemies/reaper-bat-prop.json?raw";
 
 /** Rezept-JSON → Bake-Eingabe (Restfelder der Animation nutzt buildBakedClass). */
 function recipeOf(raw: string): AtlasClassInput {

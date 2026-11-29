@@ -1,0 +1,13 @@
+{
+  "id": "witchling",
+  "familie": "bestiary-Familie",
+  "cellPx": 128,
+  "cols": 4,
+  "rows": 4,
+  "worldHeightM": 0.9,
+  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+  "framesSource": [0, 2, 4, 6],
+  "dirsSource": [0, 2, 4, "mirror(2)"],
+  "herleitung": "8x8-Kontaktbogen der Humanoid-16-Schmiede (840px-Zellen, ~/games/.evidence/m11-enemies-humanoid-16-r2/witchling/witchling_contact.png bzw. m11-enemies-humanoid-16/), Zelle mit 48px-Inset gecroppt (gegen Zellüberlauf), Mitchell auf 128px verkleinert",
+  "worldHeightHinweis": "Heuristik (keine Höhen-Tabelle in assets/recipes) — art-director-Abnahme K5 validiert Lesbarkeit/relative Größe"
+}
