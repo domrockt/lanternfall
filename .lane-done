@@ -1,0 +1,28 @@
+# Lane m11-render3d-post-dim-glow — abgeschlossen 2026-11-29
+
+Schwache dim-additive Waffen-/Evo-Glows konvergierten in der Post-Tonung zur Neutralton-Grauachse
+(Kern-Messbefund der weapon-fx-zielbild-Abnahme). Fix NUR in src/render3d/post.ts (Basis: gemergte
+Glow-Tonung ee7659d3, kein Rückbau): **Chroma-Floor als Lift-to-Floor** nach dem Split-Toning —
+Pixel im Glow-Band (GLOW_CHROMA_BAND) unter `GLOW_CHROMA_FLOOR_TARGET=0.18 · knee` werden
+luma-erhaltend an der eigenen Hue-Richtung auf die Schwelle angehoben (Cap 3.5). Selbstbegrenzend:
+starke Glows (Kern-Chroma 0.32–0.59) und der warme Laternen-Pool bleiben bitgleich/±0.02, Grau
+bleibt exakt grau, lumaMean-Band unberührt (alle fremden Pins grün).
+
+Messwerte (Kern-Chroma = Grauachse-Abstand, iGPU Mesa RPL-S, gefrorene Szene, deterministisch):
+- Vorher: frost 0.0505 · eternal_winter 0.0588 · soul_beacon **0.0179 (Grauachse, Defekt)**
+- Nach Iteration 1 (Floor 0.18): frost 0.0589 · eternal_winter 0.0737 · soul_beacon **0.0990**
+- Kontrolle ember bitgleich · lantern Δ ≤ 0.008 · phoenix Δ ≤ 0.003 (Gate ±0.02)
+
+Abnahme: art-director Runde 1 FAIL (3.2) → Korrektur-Iteration → **Runde 2 PASS, Note 4.0**
+(soul_beacon 4.5 kalt-türkis, Stimmung/ZIELBILD 5). Kontaktbogen:
+shots/abnahme/m11-post-dim-glow-kontaktbogen-vorher-nachher-zielbild.png.
+
+Tests: gepinnter Test tests/render3d-post-dim-glow.test.ts (K1-Vorher-Fixture + Band-Check +
+Shader-Integration); Full-Suite 4197 grün (K3) bzw. 4195 + 2 Load-Flakes in Isolation grün (K4);
+build rc=0. Belege: ~/games/.evidence/m11-render3d-post-dim-glow/ (Probe-JSONs vorher/
+vorher-k4/nachher/nachher2), Lane-Doku docs/lanes/m11-render3d-post-dim-glow.md.
+
+Offene Punkte (fremde Claims, in der Lane-Doku detailliert): PAL-Chroma-Deckel fx-Seite
+(m11-render3d-fx-shapes) limitiert die Plan-Sättigung; lights.ts vWorld-Shader-Fehler (4×,
+bekannt); Billboard-Quad-Kanten am soul_beacon-Wisp; Test-Timeouts unter Last
+(boss-sim-bind/terrain, in Isolation grün). Board #22265–#22268 done.
