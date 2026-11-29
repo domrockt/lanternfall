@@ -29,6 +29,15 @@
  * Lane m11-render3d-hud-safe-banner (K2): bossBannerViewModel ist
  * safe-aware (bossBannerTopOffset, vertraglicher Legacy-Fallback bitgleich).
  *
+ * Lane m11-render3d-hud-levelup-panel (K1): Level-up-Panel im Pixelstil als
+ * HUD-Overlay (Grafik-Todo v2 3.6 🟡): Zustand aus dem Levelup-Ereignisring
+ * (SIM_EVENT.LEVEL_UP, LevelupPanelFeed), Angebote wie im v1-Vertrag
+ * (generateOffers, deterministisch), Geometrie/Texte 1:1 aus dem v1-Panel
+ * gespiegelt (UI.ts, nur gelesen), Draw über das bestehende Glyph-System
+ * (GLYPH_W/GLYPH_H/GLYPH_ADVANCE + textScaled-Op mit ganzzahliger Skala).
+ * Verkabelung in main.ts bleibt EINE Zeile (setLevelupPanelSource); bis dahin
+ * liefert die Demo-Quelle ein deterministisches Panel.
+ *
  * Lane m11-render3d-hud-icons-bind (K1/K2): Die 18 echten 16×16-UI-Icons
  * (SSOT: src/gfx/icons.ts ICON_GRIDS, generiert von src/gfx/gen-icons.ts —
  * AUTO-GENERIERT) werden in einen deterministischen HUD-Icon-Atlas gebacken
@@ -43,6 +52,10 @@
 import { C, css } from "../palette";
 import { GEN_ICONS } from "../gfx/gen-icons";
 import { GLYPHS } from "../gfx/glyphs";
+import { generateOffers, type Offer } from "../logic/levelup";
+import { SeededRng } from "../logic/rng";
+import { isEvolutionWeapon } from "../data/weaponIds";
+import { SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
 import type { AnchorBox, HudCoreState } from "../ui/hud-core";
 import {
   BOSS_NAME_PLATE_ALPHA,
@@ -546,7 +559,8 @@ export type HudTextOrigin = "left" | "center" | "right";
 export type HudOp =
   | { kind: "rect"; x: number; y: number; w: number; h: number; colorIndex: number; alpha: number }
   | { kind: "icon"; key: string; x: number; y: number; w: number; h: number }
-  | { kind: "text"; key: string; colorIndex: number; text: string; x: number; y: number; origin: HudTextOrigin };
+  | { kind: "text"; key: string; colorIndex: number; text: string; x: number; y: number; origin: HudTextOrigin }
+  | { kind: "textScaled"; key: string; colorIndex: number; text: string; x: number; y: number; origin: HudTextOrigin; scale: number };
 
 /** Text-Draw-x je Origin, ganzzahlig (keine fraktionale Kante). */
 export function textDrawX(text: string, box: { x: number; w: number }, origin: HudTextOrigin): number {
@@ -565,11 +579,16 @@ export function textDrawX(text: string, box: { x: number; w: number }, origin: H
  * Ankündigungs-Banner, Boss-HP-Leiste (Block-Glyphen) und Countdown werden
  * NACH den Kern-Ops geplant. Quelle: `boss`-Parameter ODER `vm.boss`
  * (hudViewModelWithBoss). Ohne Boss-Daten bleibt der Plan op-identisch.
+ *
+ * K1 (m11-render3d-hud-levelup-panel): optionales Level-up-Panel als 4. Arg —
+ * wird NACH den Boss-Ops geplant (v1: levelGroup depth 100, über dem HUD).
+ * Ohne 4. Arg bleibt der Plan op-identisch (Legacy-Pins unverändert).
  */
 export function planHudOverlay(
   vm: HudViewModel,
   cache: HudTextCache,
   boss?: BossBannerViewModel | null,
+  levelup?: LevelupPanelViewModel | null,
 ): HudOp[] {
   const ops: HudOp[] = [];
   const rect = (
@@ -661,6 +680,12 @@ export function planHudOverlay(
     }
   }
 
+  // Level-up-Panel (K1): als eigene Op-Gruppe NACH dem Boss-Banner — die
+  // Probe/Tests trennen die Gruppen am Dim-Op (alpha < 1, volle Canvas-Fläche).
+  if (levelup) {
+    for (const op of planLevelupPanelOps(levelup, cache)) ops.push(op);
+  }
+
   return ops;
 }
 
@@ -711,6 +736,15 @@ export function applyHudOps(
       const canvas = src?.target.canvas;
       if (!canvas) continue;
       ctx.drawImage(canvas, src.sx, src.sy, src.w, src.h, op.x, op.y, op.w, op.h);
+    } else if (op.kind === "textScaled") {
+      // K1: Glyphenband ganzzahlig hochskaliert (Nearest — imageSmoothingEnabled
+      // ist oben bereits false), wie v1 PixelText.setScale(n).
+      const target = cache.canvas(op.key) as HTMLCanvasElement | null;
+      if (!target) continue;
+      ctx.drawImage(
+        target as CanvasImageSource, op.x, op.y,
+        op.text.length * GLYPH_ADVANCE * op.scale, GLYPH_H * op.scale,
+      );
     } else {
       const target = cache.canvas(op.key) as HTMLCanvasElement | null;
       if (!target) continue;
@@ -814,12 +848,455 @@ export function auditHudOps(ops: HudOp[], width: number, height: number): string
     } else if (op.kind === "icon") {
       if (!int(op.x) || !int(op.y) || !int(op.w) || !int(op.h)) bad.push(`${where}: fraktional`);
       if (op.x < 0 || op.y < 0 || op.x + op.w > width || op.y + op.h > height) bad.push(`${where}: außerhalb`);
+    } else if (op.kind === "textScaled") {
+      // K1: ganzzahlige Glyph-Skala (Mixel-Regel) + Bounds über die skalierte
+      // Glyphenfläche (Advance×Skala breit, GLYPH_H×Skala hoch).
+      if (!int(op.x) || !int(op.y) || !int(op.scale) || op.scale < 1) bad.push(`${where}: fraktional`);
+      const w = op.text.length * GLYPH_ADVANCE * op.scale;
+      const h = GLYPH_H * op.scale;
+      if (op.x < 0 || op.y < 0 || op.x + w > width || op.y + h > height) bad.push(`${where}: außerhalb`);
     } else {
       if (!int(op.x) || !int(op.y)) bad.push(`${where}: fraktional`);
       if (op.x < 0 || op.y < 0 || op.x > width || op.y + GLYPH_H > height) bad.push(`${where}: außerhalb`);
     }
   });
   return bad;
+}
+
+// ---------------------------------------------------------------------------
+// Level-up-Panel (Lane m11-render3d-hud-levelup-panel K1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Grafik-Todo v2 3.6 🟡: das Level-up-Panel im Pixelstil als HUD-Overlay.
+ *
+ * Draw-Details sind 1:1 aus dem v1-Panel gespiegelt (src/scenes/UI.ts
+ * createLevelUpUI/showOffers/levelUpPanelBoxes — nur gelesen, fremder Bereich):
+ * Dim ink @0.86 über allem (v1 levelGroup depth 100), Titel "LEVEL UP"
+ * (lantern, Glyph-Skala 2), Untertitel "STUFE n - WÄHLE EINE BELOHNUNG"
+ * (mist), Karten nightMid + 2-px-nightSlate-Stroke, Icon-Slot nightDeep +
+ * ink-Stroke (Icon 16×16 @ Skala 3 = 48 px), Trennlinie nightSlate,
+ * Nummer (lantern), Name (candleWhite), "NEU|STUFE n" (amber), 3
+ * Beschreibungszeilen (mist, Wortumbruch wie v1 wrapText), Fußzeile (fog).
+ *
+ * Zustandsquelle: der Levelup-Ereignisring (SIM_EVENT.LEVEL_UP, aux = neues
+ * Level — Vertrag src/sim/events.ts pushLevelUp; Kapazität
+ * SIM_LEVELUP_EVENT_CAPACITY aus src/render3d/simSource.ts). `LevelupPanelFeed`
+ * konsumiert den Ring (SimEventHandler) und hält den Panel-Zustand mit
+ * CACHES (keine Angebot-Neuberechnung im Frame-Pfad). Angebote = v1-Vertrag
+ * generateOffers (src/logic/levelup.ts), deterministisch aus dem Level
+ * (levelupOfferSeed → SeededRng).
+ *
+ * Timeout-Vertrag: v1 pausiert die Welt, bis gewählt wurde. Der HUD-Overlay-
+ * Pfad hat keine Eingangsverkabelung (main.ts bleibt unangetastet — belegter
+ * Bereich), daher schließt das Panel nach LEVELUP_PANEL_TIMEOUT_S ohne Auswahl
+ * und sofort nach `pick()`. Die Demo-Quelle (demoLevelupPanelSource, Default
+ * bis zur main.ts-Verkabelung — dort EINE Zeile: setLevelupPanelSource
+ * (Ring-Feed)) blendet im Fenster LEVELUP_PANEL_DEMO_VISIBLE_S je Level-
+ * Grenze deterministisch ein.
+ */
+
+/** Panel-Konstanten (Spiegel UI.ts LEVELUP_*; 270er-Proportionen, mittig). */
+export const LEVELUP_PANEL_BAND_H = 270;
+export const LEVELUP_PANEL_TITLE_Y = 36;
+export const LEVELUP_PANEL_TITLE_TEXT = "LEVEL UP";
+export const LEVELUP_PANEL_TITLE_SCALE = 2;
+export const LEVELUP_PANEL_SUBTITLE_Y = 56;
+export const LEVELUP_PANEL_CARD_GAP = 18;
+export const LEVELUP_PANEL_CARD_CY = 158;
+export const LEVELUP_PANEL_CARD_H = 150;
+export const LEVELUP_PANEL_SLOT_CY = 112;
+export const LEVELUP_PANEL_SLOT_SIZE = 60;
+export const LEVELUP_PANEL_ICON_SCALE = 3;
+export const LEVELUP_PANEL_DIVIDER_Y = 148;
+export const LEVELUP_PANEL_NUMBER_Y = 88;
+export const LEVELUP_PANEL_NAME_Y = 154;
+export const LEVELUP_PANEL_LEVEL_Y = 166;
+export const LEVELUP_PANEL_DESC_Y = 180;
+export const LEVELUP_PANEL_DESC_PITCH = 12;
+export const LEVELUP_PANEL_FOOT_TEXT = "1-3, PFEILE + ENTER ODER MAUS";
+/** Dim über allem (v1: rectangle ink @ 0.86, levelGroup depth 100). */
+export const LEVELUP_PANEL_DIM_ALPHA = 0.86;
+
+/** Timeout-Vertrag (s): Panel schließt ohne Auswahl — v2-Overlay-Pfad. */
+export const LEVELUP_PANEL_TIMEOUT_S = 20;
+/** Demo-Quelle: Sichtfenster je Level-Grenze (demoHudCoreState: 20-s-Raster). */
+export const LEVELUP_PANEL_DEMO_VISIBLE_S = 12;
+
+/** Level-up-Panel-Zustand (aus dem Ereignisring, caching-freundlich). */
+export interface LevelupPanelFields {
+  /** Neues Level (aux des LEVEL_UP-Ereignisses). */
+  level: number;
+  /** Bis zu 3 Angebote (v1-Vertrag generateOffers, deterministisch). */
+  offers: Offer[];
+  /** Sekunden seit Level-Up (Timeout-Vertrag). */
+  elapsed_s: number;
+  /** Fokussierte Karte (v1: selected, Start 0) — goldene Kartenfassung. */
+  focusIndex?: number;
+}
+
+/**
+ * Deterministischer Angebots-Seed: gleiche Level-Stufe → gleicher Seed →
+ * gleiche 3 Optionen (K3-Pin). Reine Funktion.
+ */
+export function levelupOfferSeed(level: number): number {
+  return ((level * 7919 + 0x5f37) >>> 0);
+}
+
+/** Demo-Besitz (Spiegel demoHudCoreState — dieselben Items, dokumentiert). */
+const LEVELUP_DEMO_WEAPONS: { id: string; level: number }[] = [
+  { id: "ember", level: 2 },
+  { id: "frost", level: 1 },
+];
+const LEVELUP_DEMO_PASSIVES: { id: string; level: number }[] = [
+  { id: "boots", level: 1 },
+  { id: "tome", level: 3 },
+];
+
+/**
+ * Demo-Angebote je Level, memoisiert (Muster Glyph-Cache: gleiche Level-Stufe
+ * → DASSELBE Array-Objekt, keine Neuberechnung/Allokation im Frame-Pfad).
+ */
+const demoLevelupOfferCache = new Map<number, Offer[]>();
+
+function demoLevelupOffers(level: number): Offer[] {
+  let offers = demoLevelupOfferCache.get(level);
+  if (!offers) {
+    offers = generateOffers(
+      LEVELUP_DEMO_WEAPONS, LEVELUP_DEMO_PASSIVES, new SeededRng(levelupOfferSeed(level)),
+    );
+    demoLevelupOfferCache.set(level, offers);
+  }
+  return offers;
+}
+
+/**
+ * Levelup-Ereignisring → Panel-Zustand (K1). Implementiert SimEventHandler
+ * (Konsum via SimEventRing.drain) und hält GEN EIN aktives Level-Up; ein
+ * weiteres LEVEL_UP-Ereignis ersetzt das Pending (v1: pendingLevelUps-Kette
+ * — die HUD-Seite zeigt je Ereignis ein Panel). Angebot wird EINMAL beim
+ * ersten `fields`-Aufruf erzeugt und im Slot gehalten (keine Frame-Allokation).
+ */
+export class LevelupPanelFeed implements SimEventHandler {
+  private pending: { level: number; at: number; offers: Offer[] | null } | null = null;
+
+  onSimEvent(event: Readonly<SimEvent>): void {
+    if (event.kind !== SIM_EVENT.LEVEL_UP) return;
+    this.pending = { level: event.aux, at: -1, offers: null };
+  }
+
+  /** Panel-Zustand zur Zeit `time` (null = geschlossen). Rein lesend. */
+  fields(
+    time: number,
+    weapons: readonly { id: string; level: number }[],
+    passives: readonly { id: string; level: number }[],
+  ): LevelupPanelFields | null {
+    const p = this.pending;
+    if (!p) return null;
+    if (p.at < 0) {
+      // Erste Abfrage nach dem Ereignis: Fenster starten, Angebot EINMAL bauen.
+      p.at = time;
+      p.offers = generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(p.level)));
+    }
+    const elapsed = time - p.at;
+    if (elapsed >= LEVELUP_PANEL_TIMEOUT_S) {
+      this.pending = null;
+      return null;
+    }
+    return { level: p.level, offers: p.offers!, elapsed_s: elapsed };
+  }
+
+  /** Auswahl-Vertrag (v1 pickLevelUp): Panel schließt sofort. */
+  pick(_index = 0): void {
+    this.pending = null;
+  }
+
+  /** Szenen-Reset (Pause-Ende, Run-Neustart) — wie SimEventRing.reset. */
+  reset(): void {
+    this.pending = null;
+  }
+
+  /** Panel offen (unabhängig vom Timeout-Fenster)? */
+  get open(): boolean {
+    return this.pending !== null;
+  }
+}
+
+// --- Demo-Quelle (Default bis zur main.ts-Verkabelung) ----------------------
+
+/** Top-Zeile "LV n" → Level (rein; Quelle demoHudCoreState/hudTopLineTexts). */
+export function parseHudTopLevel(text: string): number {
+  const n = Number.parseInt(text.replace(/[^0-9]/g, ""), 10);
+  return Number.isNaN(n) ? 1 : n;
+}
+
+/** Timer-Zeile "MM:SS" → Sekunden (rein; Quelle hudTopLineTexts). */
+export function parseHudTimerSeconds(text: string): number {
+  const m = /^(\d+):(\d+)$/.exec(text.trim());
+  if (!m) return 0;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+/** Panel-Zustandsquelle für die Browser-Verkabelung (Seam, Muster HudStateSource). */
+export type LevelupPanelSource = (vm: HudViewModel) => LevelupPanelFields | null;
+
+/**
+ * Demo-Fenster (rein): Panel im ersten LEVELUP_PANEL_DEMO_VISIBLE_S des
+ * 20-s-Level-Rasters ab Level 2 — deterministisch, vom Test gepinnt.
+ */
+export function demoLevelupPanelFields(level: number, timerSeconds: number): LevelupPanelFields | null {
+  if (level < 2) return null;
+  const elapsed = timerSeconds % 20;
+  if (elapsed >= LEVELUP_PANEL_DEMO_VISIBLE_S) return null;
+  return { level, offers: demoLevelupOffers(level), elapsed_s: elapsed };
+}
+
+/**
+ * Demo-Quelle: deterministisch aus dem Demo-HUD-Zustand (Level-Raster 20 s).
+ * Liest NUR die Top-Zeilen-Texte des ViewModels — bis zur main.ts-Verkabelung
+ * (EINE Zeile: setLevelupPanelSource(Ring-Feed)) zeigt der Live-Einstieg das
+ * Panel so.
+ */
+const demoLevelupPanelSource: LevelupPanelSource = (vm) =>
+  demoLevelupPanelFields(parseHudTopLevel(vm.top.level.text), parseHudTimerSeconds(vm.top.timer.text));
+
+let levelupPanelSource: LevelupPanelSource | null = null;
+
+/** Verkabelung (später in main.ts, EINE Zeile): Quelle setzen (null → Demo). */
+export function setLevelupPanelSource(source: LevelupPanelSource | null): void {
+  levelupPanelSource = source;
+}
+
+// --- Panel-Geometrie (Spiegel levelUpPanelBoxes, UI.ts nur gelesen) ---------
+
+/** Icon-Grid-Key eines Angebots (Spiegel iconKeyForOffer, src/gfx/icons.ts). */
+export function levelupOfferGridKey(kind: "weapon" | "passive", id: string): string {
+  const prefix = kind === "weapon" && isEvolutionWeapon(id) ? "evo" : kind;
+  return `${prefix}_${id}`;
+}
+
+/** Wortumbruch (Spiegel wrapText, UI.ts nur gelesen — max. 3 Zeilen). */
+function levelupWrapText(text: string, maxChars: number): string[] {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    if ((current + " " + word).trim().length > maxChars && current.length > 0) {
+      lines.push(current.trim());
+      current = word;
+    } else {
+      current = (current + " " + word).trim();
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 3);
+}
+
+/** Eine Panel-Karte (Angebot) im ViewModel. */
+export interface LevelupPanelCard {
+  index: number;
+  card: AnchorBox;
+  slot: AnchorBox;
+  icon: AnchorBox;
+  divider: AnchorBox;
+  /** Karte fokussiert (v1 highlight: goldene Fassung, Start Karte 0). */
+  focused: boolean;
+  number: { text: string; x: number; y: number };
+  name: { text: string; x: number; y: number };
+  level: { text: string; x: number; y: number };
+  desc: { text: string; x: number; y: number }[];
+  gridKey: string;
+}
+
+/** Panel-ViewModel (alle Boxen ganzzahlig, Spiegel der v1-Proportionen). */
+export interface LevelupPanelViewModel {
+  dim: AnchorBox;
+  frame: AnchorBox;
+  title: { text: string; x: number; y: number; scale: number };
+  subtitle: { text: string; x: number; y: number };
+  foot: { text: string; x: number; y: number };
+  cards: LevelupPanelCard[];
+  /** Flache Box-Liste (ohne Dim) für Überlappungs-/Bounds-Prüfungen. */
+  boxes: Record<string, AnchorBox>;
+}
+
+/**
+ * Level-up-Panel-Zustand → ViewModel (rein, deterministisch). Geometrie wie
+ * v1 levelUpPanelBoxes: 270er-Band mittig in der Höhe, Karten nightMid,
+ * Text-Anker auf den v1-Koordinaten. `width`/`height` = HUD-Backing (Spielpixel).
+ */
+export function levelupPanelViewModel(
+  width: number,
+  height: number,
+  fields: LevelupPanelFields,
+): LevelupPanelViewModel {
+  const oy = Math.round((height - LEVELUP_PANEL_BAND_H) / 2);
+  const cx = Math.round(width / 2);
+  const gap = LEVELUP_PANEL_CARD_GAP;
+  const cardW = Math.max(120, Math.min(160, Math.floor((width - 32 - 2 * gap) / 3)));
+  const frameW = Math.min(width - 24, cardW * 3 + gap * 2 + 28);
+  const frame: AnchorBox = { x: cx - Math.floor(frameW / 2), y: 24 + oy, w: frameW, h: 220 };
+  const titleChars = LEVELUP_PANEL_TITLE_TEXT.length;
+  const titleW = titleChars * GLYPH_ADVANCE * LEVELUP_PANEL_TITLE_SCALE;
+  const title = {
+    text: LEVELUP_PANEL_TITLE_TEXT,
+    x: cx - Math.floor(titleW / 2),
+    y: LEVELUP_PANEL_TITLE_Y + oy,
+    scale: LEVELUP_PANEL_TITLE_SCALE,
+  };
+  const subtitleText = `STUFE ${fields.level} - WÄHLE EINE BELOHNUNG`;
+  const subtitle = {
+    text: subtitleText,
+    x: cx - Math.floor((subtitleText.length * GLYPH_ADVANCE) / 2),
+    y: LEVELUP_PANEL_SUBTITLE_Y + oy,
+  };
+  const foot = {
+    text: LEVELUP_PANEL_FOOT_TEXT,
+    x: cx - Math.floor((LEVELUP_PANEL_FOOT_TEXT.length * GLYPH_ADVANCE) / 2),
+    y: height - 14,
+  };
+  const wrapChars = Math.max(16, Math.floor((cardW - 10) / 6));
+  const focusIndex = Math.max(0, Math.min(fields.offers.length - 1, fields.focusIndex ?? 0));
+  const cards: LevelupPanelCard[] = [];
+  const boxes: Record<string, AnchorBox> = {
+    frame,
+    title: { x: title.x, y: title.y, w: titleW, h: GLYPH_H * title.scale },
+    subtitle: { x: subtitle.x, y: subtitle.y, w: subtitleText.length * GLYPH_ADVANCE, h: GLYPH_H },
+    foot: { x: foot.x, y: foot.y, w: LEVELUP_PANEL_FOOT_TEXT.length * GLYPH_ADVANCE, h: GLYPH_H },
+  };
+  for (let i = 0; i < fields.offers.length; i++) {
+    const offer = fields.offers[i];
+    const cardX = cx + (i - 1) * (cardW + gap);
+    const textX = cardX - Math.floor(cardW / 2) + 4;
+    const card: AnchorBox = {
+      x: cardX - Math.floor(cardW / 2), y: LEVELUP_PANEL_CARD_CY + oy - Math.floor(LEVELUP_PANEL_CARD_H / 2),
+      w: cardW, h: LEVELUP_PANEL_CARD_H,
+    };
+    const slot: AnchorBox = {
+      x: cardX - Math.floor(LEVELUP_PANEL_SLOT_SIZE / 2),
+      y: LEVELUP_PANEL_SLOT_CY + oy - Math.floor(LEVELUP_PANEL_SLOT_SIZE / 2),
+      w: LEVELUP_PANEL_SLOT_SIZE, h: LEVELUP_PANEL_SLOT_SIZE,
+    };
+    const iconHalf = (HUD_ICON_CELL * LEVELUP_PANEL_ICON_SCALE) / 2;
+    const icon: AnchorBox = {
+      x: cardX - iconHalf, y: LEVELUP_PANEL_SLOT_CY + oy - iconHalf,
+      w: iconHalf * 2, h: iconHalf * 2,
+    };
+    const divider: AnchorBox = { x: textX, y: LEVELUP_PANEL_DIVIDER_Y + oy, w: cardW - 8, h: 1 };
+    const num = { text: `${i + 1}`, x: textX + 2, y: LEVELUP_PANEL_NUMBER_Y + oy };
+    const nameText = offer.name.toUpperCase();
+    const name = { text: nameText, x: textX, y: LEVELUP_PANEL_NAME_Y + oy };
+    const levelText = `${offer.isNew ? "NEU" : "STUFE"} ${offer.level}`;
+    const level = { text: levelText, x: textX, y: LEVELUP_PANEL_LEVEL_Y + oy };
+    const desc = levelupWrapText(offer.description, wrapChars).map((line, li) => ({
+      text: line, x: textX, y: LEVELUP_PANEL_DESC_Y + li * LEVELUP_PANEL_DESC_PITCH + oy,
+    }));
+    cards.push({ index: i, card, slot, icon, divider, focused: i === focusIndex, number: num, name, level, desc, gridKey: levelupOfferGridKey(offer.kind, offer.id) });
+    boxes[`card-${i}`] = card;
+    boxes[`slot-${i}`] = slot;
+    boxes[`icon-${i}`] = icon;
+    boxes[`divider-${i}`] = divider;
+    boxes[`number-${i}`] = { x: num.x, y: num.y, w: num.text.length * GLYPH_ADVANCE, h: GLYPH_H };
+    boxes[`name-${i}`] = { x: name.x, y: name.y, w: name.text.length * GLYPH_ADVANCE, h: GLYPH_H };
+    boxes[`level-${i}`] = { x: level.x, y: level.y, w: level.text.length * GLYPH_ADVANCE, h: GLYPH_H };
+    desc.forEach((d, li) => {
+      boxes[`desc-${i}-${li}`] = { x: d.x, y: d.y, w: d.text.length * GLYPH_ADVANCE, h: GLYPH_H };
+    });
+  }
+  return { dim: { x: 0, y: 0, w: width, h: height }, frame, title, subtitle, foot, cards, boxes };
+}
+
+// --- Panel-Ops (rein; konsumiert das bestehende Glyph-System) ---------------
+
+/**
+ * Panel-ViewModel → Ops in v1-Zeichenreihenfolge (Dim → Rahmen → Titel →
+ * Untertitel → Karten → Fußzeile). Konsumiert NUR das bestehende HUD-Glyph-
+ * System (GLYPH_W/GLYPH_H/GLYPH_ADVANCE über textDrawX/cache.key — kein
+ * eigener Font-Pfad); der Titel nutzt den textScaled-Op (ganzzahlige Skala 2,
+ * wie v1 PixelText.setScale(2)).
+ */
+export function planLevelupPanelOps(vm: LevelupPanelViewModel, cache: HudTextCache): HudOp[] {
+  const ops: HudOp[] = [];
+  const rect = (x: number, y: number, w: number, h: number, colorIndex: number, alpha = 1): void => {
+    if (w <= 0 || h <= 0) return;
+    ops.push({ kind: "rect", x, y, w, h, colorIndex, alpha });
+  };
+  // Dim über allem (v1-Vertrag). Vom 0-Überlappungs-Check AUSGENOMMEN
+  // (alpha < 1) — der Scrim liegt by design über dem kompletten HUD.
+  rect(vm.dim.x, vm.dim.y, vm.dim.w, vm.dim.h, C.ink, LEVELUP_PANEL_DIM_ALPHA);
+  // Rahmen: nightSlate-Stroke + nightDeep-Platte (HUD-Platten-Familie wie
+  // boss-banner Platte; v1 nutzt ui_frame-Nineslice — hier 2 Ops, ganzzahlig).
+  rect(vm.frame.x, vm.frame.y, vm.frame.w, vm.frame.h, C.nightSlate);
+  rect(vm.frame.x + 1, vm.frame.y + 1, vm.frame.w - 2, vm.frame.h - 2, C.nightDeep);
+  // Titel (Glyph-Skala 2) + Untertitel.
+  ops.push({
+    kind: "textScaled", key: cache.key(C.lantern, vm.title.text), colorIndex: C.lantern,
+    text: vm.title.text, x: vm.title.x, y: vm.title.y, origin: "left", scale: vm.title.scale,
+  });
+  ops.push({
+    kind: "text", key: cache.key(C.mist, vm.subtitle.text), colorIndex: C.mist,
+    text: vm.subtitle.text, x: vm.subtitle.x, y: vm.subtitle.y, origin: "left",
+  });
+  // Karten: nightMid + 2-px-nightSlate-Stroke, Slot nightDeep + ink-Stroke,
+  // Icon über die SSOT-Atlas-Zelle, Trennlinie, Nummer/Name/Stufe/Beschreibung.
+  for (const card of vm.cards) {
+    // Fokus (v1 highlight): fokussierte Karte goldene Fassung (amber),
+    // sonst nightSlate — art-director Nachbesserung 1 (Selektionszustand).
+    rect(card.card.x, card.card.y, card.card.w, card.card.h,
+      card.focused ? C.amber : C.nightSlate);
+    rect(card.card.x + 2, card.card.y + 2, card.card.w - 4, card.card.h - 4, C.nightMid);
+    rect(card.slot.x, card.slot.y, card.slot.w, card.slot.h, C.ink);
+    rect(card.slot.x + 2, card.slot.y + 2, card.slot.w - 4, card.slot.h - 4, C.nightDeep);
+    ops.push({
+      kind: "icon", key: card.gridKey, x: card.icon.x, y: card.icon.y,
+      w: card.icon.w, h: card.icon.h,
+    });
+    rect(card.divider.x, card.divider.y, card.divider.w, card.divider.h, C.nightSlate);
+    ops.push({
+      kind: "text", key: cache.key(C.lantern, card.number.text), colorIndex: C.lantern,
+      text: card.number.text, x: card.number.x, y: card.number.y, origin: "left",
+    });
+    ops.push({
+      kind: "text", key: cache.key(C.candleWhite, card.name.text), colorIndex: C.candleWhite,
+      text: card.name.text, x: card.name.x, y: card.name.y, origin: "left",
+    });
+    ops.push({
+      kind: "text", key: cache.key(C.amber, card.level.text), colorIndex: C.amber,
+      text: card.level.text, x: card.level.x, y: card.level.y, origin: "left",
+    });
+    for (const line of card.desc) {
+      ops.push({
+        kind: "text", key: cache.key(C.mist, line.text), colorIndex: C.mist,
+        text: line.text, x: line.x, y: line.y, origin: "left",
+      });
+    }
+  }
+  // Fußzeile am unteren Rand (wie v1 levelup-foot).
+  ops.push({
+    kind: "text", key: cache.key(C.fog, vm.foot.text), colorIndex: C.fog,
+    text: vm.foot.text, x: vm.foot.x, y: vm.foot.y, origin: "left",
+  });
+  return ops;
+}
+
+/**
+ * K1-Einstieg (Auftrag): rendert das Level-up-Panel in einen 2D-Kontext
+ * (Canvas/Buffer). Rein im Sinne der Trennung: Planung (levelupPanelViewModel
+ * + planLevelupPanelOps) ist rein, der Executor ist der dünne applyHudOps.
+ * Rückgabe: Op-Anzahl (Beleg-Hook, Muster HudOverlay.draw).
+ */
+export function renderLevelupPanel(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  fields: LevelupPanelFields,
+  cache: HudTextCache,
+  icons?: HudIconAtlas,
+): number {
+  const vm = levelupPanelViewModel(width, height, fields);
+  const ops = planLevelupPanelOps(vm, cache);
+  applyHudOps(ctx, ops, cache, icons);
+  return ops.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -835,6 +1312,8 @@ export interface HudOverlay {
   resize(width: number, height: number, scale: number): void;
   ops(): HudOp[];
   cache(): HudTextCache;
+  /** Aktuelles Panel-ViewModel (null = geschlossen) — Beleg-Hook K1. */
+  levelup(): LevelupPanelViewModel | null;
 }
 
 export function createHudOverlay(cache: HudTextCache = createHudTextCache()): HudOverlay {
@@ -848,10 +1327,18 @@ export function createHudOverlay(cache: HudTextCache = createHudTextCache()): Hu
   // beim ersten Icon-Op) — main.ts bleibt unverändert.
   const icons = createHudIconAtlas();
   let lastOps: HudOp[] = [];
+  let lastLevelup: LevelupPanelViewModel | null = null;
   return {
     canvas,
     draw(vm) {
-      const ops = planHudOverlay(vm, cache);
+      // K1 (m11-render3d-hud-levelup-panel): Panel-Zustand je Frame über die
+      // gesetzte Quelle (später main.ts: setLevelupPanelSource(Ring-Feed) —
+      // EINE Zeile); ohne Quelle deterministische Demo (Level-Raster 20 s).
+      const fields = (levelupPanelSource ?? demoLevelupPanelSource)(vm);
+      lastLevelup = fields
+        ? levelupPanelViewModel(canvas.width, canvas.height, fields)
+        : null;
+      const ops = planHudOverlay(vm, cache, undefined, lastLevelup);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       applyHudOps(ctx, ops, cache, icons);
       lastOps = ops;
@@ -868,5 +1355,6 @@ export function createHudOverlay(cache: HudTextCache = createHudTextCache()): Hu
     },
     ops: () => lastOps,
     cache: () => cache,
+    levelup: () => lastLevelup,
   };
 }

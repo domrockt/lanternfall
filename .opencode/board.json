@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21087,
+  "next": 21107,
   "cards": [
     {
       "id": 1,
@@ -35100,6 +35100,101 @@
       ],
       "created": "2026-11-29T14:57:25Z",
       "updated": "2026-11-29T14:57:33Z"
+    },
+    {
+      "id": 21103,
+      "title": "m11-render3d-hud-levelup-panel K1: Level-up-Panel im HUD-Glyph-System (Feed + ViewModel + renderLevelupPanel)",
+      "description": "Grafik-Todo v2 3.6 🟡 — Panel im Pixelstil. AC: Levelup-Panel-Zustand aus dem Levelup-Ereignisring speisen (SIM_LEVELUP_EVENT_CAPACITY/SimEventRing aus simSource.ts, K1 m11-render3d-simsource-levelup); Angebote = Waffen-/Powerup-Optionen wie im v1-Vertrag (generateOffers, deterministisch); reine renderLevelupPanel(state, canvas/Buffer) im bestehenden GLYPH_W/GLYPH_H/GLYPH_ADVANCE-System (kein eigener Font-Pfad); KEINE Edits an main.ts/billboards.ts/simSource.ts — Verkabelungsbedarf nach ~/games/.dispatch/requests.md, Ein-Zeile-Änderung vorbereiten. Owner: ui-dev.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:33:50Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen (ui-dev): Level-up-Panel in src/render3d/hud.ts — Feed (SimEventRing-LEVEL_UP), v1-Vertrag generateOffers deterministisch, renderLevelupPanel im GLYPH-System."
+        },
+        {
+          "at": "2026-11-29T14:40:18Z",
+          "by": "build",
+          "text": "Supervisor-Steer befolgt: kein weiteres HUD-Feintuning. tsc grün + Bestands-Pins 39/39 bereits verifiziert (Commit 7368d563). Nächster Schritt: gepinnter Test render3d-hud-levelup-panel.test.ts grün machen → sofort WIP-Commit #20934. wrapText ist lokal gespiegelt (levelupWrapText), kein weiterer UI.ts-Blick; Icons laufen über den bestehenden Atlas."
+        },
+        {
+          "at": "2026-11-29T14:42:56Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit 2c02abac: LevelupPanelFeed (SimEventHandler, LEVEL_UP-Ring-Konsum, Cache), levelupPanelViewModel (v1-Geometrie gespiegelt), planLevelupPanelOps + renderLevelupPanel im Glyph-System (textScaled-Op, Skala 2), Demo-Quelle default bis main.ts-Einzeiler (setLevelupPanelSource). Geprüft: npx tsc grün, npm test 372/3923 grün, Bestands-Pins (bind/boss-banner/safe-banner/icons) unverändert."
+        },
+        {
+          "at": "2026-11-29T15:03:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20934, Merge branch m11-render3d-hud-levelup-panel"
+        }
+      ],
+      "created": "2026-11-29T14:33:40Z",
+      "updated": "2026-11-29T14:42:56Z"
+    },
+    {
+      "id": 21104,
+      "title": "m11-render3d-hud-levelup-panel K2: Probe scripts/m11-hud-levelup-probe.mjs (1280x720 + 2560x1600)",
+      "description": "Muster scripts/m11-hud-icons-probe.mjs: headless iGPU-Render (Mesa Intel, kein SwiftShader), Panel-Shots bei 1280x720 und 2560x1600, 0 JS-Fehler, JSON mit Glyph-Messung (Glyphgröße px == Ganzzahl × GLYPH_H, 0 Subpixel), Überlappungs-Check Panel vs. HUD-Block (0 überschneidende Rechtecke). Belege nach ~/games/.evidence/m11-render3d-hud-levelup-panel/, Abnahme-Shots nach shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:43:05Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Probe nach Muster m11-hud-icons-probe.mjs, Formate 1280x720 + 2560x1600, Panel-Marker = textScaled-Op, Renderer-Pflicht Mesa iGPU."
+        },
+        {
+          "at": "2026-11-29T14:45:06Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig, Commit a7fdc425: Probe rc=0 (1. Lauf, keine Edit-Iteration). Renderer ANGLE Mesa Intel(RPL-S) — kein SwiftShader; 0 JS-Fehler je Format; Panel-Marker textScaled 'LEVEL UP' Skala 2, 22 Glyph-Ops alle ganzzahlige GLYPH_H-Vielfache (glyphPx 14 @ Skala 2); 0 Panel-/HUD-Überlappungen in 1280x720 UND 2560x1600. Shots: shots/abnahme/m11-hud-levelup-{1280x720,2560x1600}{,-panel-4x}.png; JSON+1x-Krops: ~/games/.evidence/m11-render3d-hud-levelup-panel/hud-levelup-probe.json. Sichtprüfung: Panel im v1-Stil (Titel, Untertitel, 3 Karten mit SSOT-Icons, NEU/STUFE, Umbruch, Fußzeile)."
+        },
+        {
+          "at": "2026-11-29T15:03:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20935, Merge branch m11-render3d-hud-levelup-panel"
+        }
+      ],
+      "created": "2026-11-29T14:33:40Z",
+      "updated": "2026-11-29T14:45:06Z"
+    },
+    {
+      "id": 21105,
+      "title": "m11-render3d-hud-levelup-panel K3: Gepinnter Test tests/render3d-hud-levelup-panel.test.ts",
+      "description": "Angebots-Feed deterministisch (gleicher Seed → gleiche 3 Optionen), Glyphen ganzzahlig, Panel verschwindet nach Auswahl/Timeout-Vertrag, keine Alloc im Frame-Pfad (Muster hud.ts: Cache, rasterCount konstant).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:42:56Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig, Commit 175c40f2: tests/render3d-hud-levelup-panel.test.ts 20/20 grün — gleicher Seed → gleiche 3 Optionen, Ring-Konsum (SIM_LEVELUP_EVENT_CAPACITY), pick()/Timeout-Vertrag, auditHudOps [] in 640x360/1280x720/2560x1600, 0 Überlappungen Panel vs. Kern-HUD + hud-core-Anker, Memo-Referenz-Pins (keine Frame-Alloc), Legacy-Plan op-identisch."
+        },
+        {
+          "at": "2026-11-29T15:03:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20936, Merge branch m11-render3d-hud-levelup-panel"
+        }
+      ],
+      "created": "2026-11-29T14:33:40Z",
+      "updated": "2026-11-29T14:42:56Z"
+    },
+    {
+      "id": 21106,
+      "title": "m11-render3d-hud-levelup-panel K4: Lane-Doku docs/lanes/m11-render3d-hud-levelup-panel.md + Abnahme-Shots",
+      "description": "Doku mit Belegen (Renderer-String Mesa iGPU, JSON-Pfade), Abnahme-Shots in shots/abnahme/m11-hud-levelup-*.png, art-director-Sicht gegen v1-Level-up-Panel (Note >= 4), .lane-done am Ende.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T14:45:11Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Lane-Doku + art-director-Sicht (Referenz: v1-Panel ~/games/.evidence/m10-levelup-panel-crisp/m10-levelup-panel-after-*.png) + .lane-done."
+        },
+        {
+          "at": "2026-11-29T15:03:30+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #21106, Merge branch m11-render3d-hud-levelup-panel (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T14:33:40Z",
+      "updated": "2026-11-29T14:45:11Z"
     }
   ]
 }
