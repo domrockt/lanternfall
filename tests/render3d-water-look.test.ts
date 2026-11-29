@@ -233,9 +233,13 @@ describe("render3d water look (m11-render3d-water-look)", () => {
     const rig = new LightsRig(new THREE.Scene());
     rig.update(48, 48, 0);
     const dir = moonDirOf(rig);
-    expect(dir.x).toBeCloseTo(-14 / Math.hypot(14, 34, 10), 6);
-    expect(dir.y).toBeCloseTo(34 / Math.hypot(14, 34, 10), 6);
-    expect(dir.z).toBeCloseTo(-10 / Math.hypot(14, 34, 10), 6);
+    // Merge-Fix m11-render3d-water-look #17331: lights-mood hat den steilen
+    // Mock-Mond (-14,34,-10) durch den flachen NW-Mond ersetzt (MOON_DIR in
+    // lights.ts, dort nicht exportiert) — Pin auf die aktuelle Richtung.
+    const flatNwMoon = new THREE.Vector3(-0.8, 0.3, -0.52).normalize();
+    expect(dir.x).toBeCloseTo(flatNwMoon.x, 6);
+    expect(dir.y).toBeCloseTo(flatNwMoon.y, 6);
+    expect(dir.z).toBeCloseTo(flatNwMoon.z, 6);
     expect(dir.length()).toBeCloseTo(1, 6);
   });
 });
