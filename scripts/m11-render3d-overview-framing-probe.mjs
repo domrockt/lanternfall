@@ -28,10 +28,10 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const REPO = "/home/ai/games/lf-lanes/m11-render3d-main-overview-framing";
+const REPO = process.cwd(); // Skript aus dem Worktree-Wurzelverzeichnis starten
 const EVIDENCE = join(process.env.HOME, "games/.evidence/m11-render3d-main-overview-framing");
 const MAIN_TS = join(REPO, "src/render3d/main.ts");
-const PORT = 5377;
+const PORT = Number(process.env.LF_PROBE_PORT ?? 5377);
 
 // --- Geometrie-Konstanten (Belege: src/render3d/worldfield.ts) --------------
 const FIELD = 128; // SIM_SIZE_M = WORLD_SIZE/PX_PER_METER (worldfield.ts Z. 52)
@@ -81,6 +81,8 @@ function project(p, eye, basis, fovDeg, aspect) {
  *  treffen und innerhalb der Außenboden-Ausdehnung (±600 m) liegen — sonst
  *  zeigt der Pixel Hintergrund. Alle Frame-Strahlen sind abwärtsgerichtet
  *  (oberster RandstrahlPitch > 0, da Blickpitch > vertikales halbes fov). */
+const VOID_FLOOR_EXTENT_M = 600; // worldfield.ts Z. 818
+
 function borderCoverage(eye, target, fov, aspect) {
   const basis = camBasis(eye, target);
   const tv = Math.tan((fov * Math.PI) / 360);
@@ -110,8 +112,6 @@ function borderCoverage(eye, target, fov, aspect) {
   }
   return { ok, rays: out };
 }
-
-const VOID_FLOOR_EXTENT_M = 600; // worldfield.ts Z. 818
 
 /** Prüfpunkte: Feld-Ring (harte Abnahme), Kronen-/Klippenring (harte Abnahme —
  *  Rand-Kulisse muss lesbar bleiben), Kulisse-Band +12 m (weich: so viel wie
@@ -188,9 +188,8 @@ function sweep() {
             // dirH ist fix — Achse/Diagonale bleiben symmetrisch zur Feldachse.
             const r = evaluate(eye, target, fov, ASPECT);
             if (r.hardMin < MARGIN_MIN) continue;
-            const key = (x) => x;
             if (!best || r.D < best.r.D - 1e-9 || (Math.abs(r.D - best.r.D) < 0.5 && r.bandIn > best.r.bandIn)) {
-              best = { key, eye, target, fov, yawDeg, off, H, th, r };
+              best = { eye, target, fov, yawDeg, off, H, th, r };
             }
           }
         }

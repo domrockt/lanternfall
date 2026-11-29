@@ -58,7 +58,15 @@ Ursache: das breite 16:9-Sichtfeld trägt bei Achsen-Blick die Feldbreite
 (128 m) über die Horizontalachse, die enge Vertikalachse nur die 152-m-Tiefe.
 
 **Wahl: fov 55, eye [136,100,64], target [78,0,64]** (Begründung je Abweichung
-vom Kulisse-Patch in K2). Alle 8 Feldpunkte drin (min Margin 0,087), Krone/
+vom Kulisse-Patch in K2). **Abweichung vom Sweep-Besten:** Rang 1 der Sweep-
+Tabelle ist fov 65 (D 110,9, fogCenter 0,555, hardMin 0,071); gewählt wurde
+Rang 3 (fov 55). Grund: fov 65 vertikal entspricht bei 16:9 einem
+Horizontalwinkel von ~97° (2·atan(tan 32,5°·16/9)) — die Feldkanten liegen
+dann nahe am Bildrand im stärksten Randstreckungsbereich, die Übersicht
+liest sich verzerrt und das Feld wirkt kleiner; fov 55 (hfov ~88°) hält das
+im Zaum und liegt mit fogCenter 0,616 noch deutlich unter dem alten
+akzeptierten 0,74. Der Nachher-Beleg (hardMin +0,07, borderLeere ok,
+Sichtprüfung K4) bestätigt die Wahl am echten Frame. Alle 8 Feldpunkte drin (min Margin 0,087), Krone/
 Klippe drin, 5/8 Bandpunkte (die 3 fehlenden sind die 2 Nah-Band-Ecken + Mitte
 — unmittelbar unter dem Auge; die Barriere an der Nahkante selbst ist im Bild),
 Feldzentrum auf NDC (0, 0,19) — gut zentriert. D 123 m → fogCenter 0,616,
