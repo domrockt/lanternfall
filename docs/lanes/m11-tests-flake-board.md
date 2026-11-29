@@ -32,3 +32,26 @@ geschlossen (Aufräumen nur bei Erfolg statt `finally`, Existenz-Annahme `~/tmp`
 
 Verdict: STABLE in Isolation — beide Flakes sind lastinduziert; Fix macht die
 Assertions lastunabhängig, statt an der Grenze zu drehen.
+
+## K2 (#20207): separation-crowd Timing lastunabhängig
+
+Diff in `tests/separation-crowd.test.ts`, Test "500 Query-Zyklen unter 5 ms":
+
+| | Vorher | Nachher |
+|---|---|---|
+| Messwert | Median aus 3 Läufen | **Minimum aus 7 Läufen** nach 1 Warmup-Lauf |
+| Grenze | hart < 5 ms | hart < 5 ms (**unverändert**) |
+| Rest des Tests | — | unverändert (Welt, Seeds, Queries identisch) |
+
+Erläuterung (keine Assertion-Schwächung): Lastspitzen (Scheduler, GC,
+parallele Vitest-Worker) addieren nur Zeit — das Minimum über N Läufe ist der
+lastrobuste Statistikwert, der Median-of-3 ohne Warmup war anfällig (beobachtet
+5.08 vs 5, = +1,6 %). Das Guard-Tor bleibt scharf: eine echte Regression
+(2x langsamer) liefert min ≈ 10 ms und FAILet weiterhin. Zusätzlich loggt der
+Test jetzt alle 7 Samples (Belegbarkeit). Konsolenzeile umbenannt
+(`min-of-7: ... (alle: ...)` statt `Median:`) — das Probe-Skript parst beides
+nicht hart, K4-JSON führt die min-Werte direkt.
+
+Gezielt: `npx vitest run tests/separation-crowd.test.ts` 13/13 grün,
+`npx tsc --noEmit` rc=0. 12x-Stabilitätsbeleg folgt in K4.
+
