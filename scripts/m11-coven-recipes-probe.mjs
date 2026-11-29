@@ -47,7 +47,7 @@ const SUBJECTS = [
     id: "coven_akolyth1",
     file: "boss-coven-akolyth1",
     job: "20261129-041519-boss-coven-akolyth1-32e2",
-    offset: [-0.9, 0.3],
+    offset: [-1.6, 0.3],
     heightM: 1.8,
     orb: { u: 0.8, v: 0.42, rM: 0.12 },
   },
@@ -55,7 +55,7 @@ const SUBJECTS = [
     id: "coven_akolyth2",
     file: "boss-coven-akolyth2",
     job: "20261129-042137-boss-coven-akolyth2-f667",
-    offset: [0.9, 0.3],
+    offset: [1.6, 0.3],
     heightM: 1.8,
     orb: { u: 0.8, v: 0.42, rM: 0.12 },
   },
@@ -392,10 +392,13 @@ gl.viewport(0, 0, 640, 360);
 gl.clearColor(0.063, 0.075, 0.094, 1);
 gl.clear(gl.COLOR_BUFFER_BIT);
 const u = (n) => gl.getUniformLocation(prog, n);
-// Priesterin dominant in der Mitte; Scaling: 3 m = 65 % der Viewport-Höhe
+// Priesterin dominant in der Mitte; Scaling: 3 m = 65 % der 360er-Höhe (k = px/m)
 const k = 0.65 * 360 / 3.0;
-for (const p of comp.forgeParts) {
-  const img = await (await fetch("/v2/bosses/coven/" + p.atlas)).bitmap ?? await createImageBitmap(await (await fetch("/v2/bosses/coven/" + p.atlas)).blob());
+// Zeichnen fern→nah (offset[1] = z; größeres z steht weiter hinten) — die dominante
+// Priesterin (z 0) überdeckt ihre Akolythen wie in der v1-Gruppe.
+const drawOrder = [...comp.forgeParts].sort((a, b) => b.offset[1] - a.offset[1]);
+for (const p of drawOrder) {
+  const img = await createImageBitmap(await (await fetch("/v2/bosses/coven/" + p.atlas)).blob());
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -409,13 +412,22 @@ for (const p of comp.forgeParts) {
   const row = dir % p.rows;
   gl.uniform2f(u("uUvOrigin"), (p.rect[0] + col * p.cellPx) / img.width, (p.rect[1] + row * p.cellPx) / img.height);
   gl.uniform2f(u("uUvCell"), p.cellPx / img.width, p.cellPx / img.height);
-  const w = (p.heightM * k) / 640, h = (p.heightM * k) / 360; // quadratisch in Welt-Metern
-  const cx = 0.5 + p.offset[0] * k / 640;
-  const cy = 0.12 + p.offset[1] * k / 360 * 0.35; // z-Offset als leichte Tiefen-Verschiebung
+  // NDC: 1 Einheit = 320 px (x) bzw. 180 px (y) bei 640×360
+  const w = (p.heightM * k) / 320, h = (p.heightM * k) / 180;
+  const cx = (p.offset[0] * k) / 320; // zentriert: offset 0 → Bildmitte
+  const cy = -0.78 + (p.offset[1] * k * 0.35) / 180; // Füße unten, z-Offset als Tiefen-Verschiebung
   gl.uniform2f(u("uPos"), cx - w / 2, cy);
   gl.uniform2f(u("uSize"), w, h);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
-  window.__probe.parts.push({ id: p.id, heightM: p.heightM, offset: p.offset, dir, frame, texW: img.width, texH: img.height });
+  const px = new Uint8Array(64 * 360 * 4);
+  for (let band = 0; band < 10; band++) {
+    gl.readPixels(band * 64, 0, 64, 360, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let lit = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 60) lit++;
+    p.__lit = p.__lit || [];
+    p.__lit.push(lit);
+  }
+  window.__probe.parts.push({ id: p.id, heightM: p.heightM, offset: p.offset, dir, frame, texW: img.width, texH: img.height, uPos: [cx - w / 2, cy], uSize: [w, h], litBands: p.__lit });
 }
 window.__probe.ready = true;
 </script></body></html>`;
@@ -423,16 +435,18 @@ window.__probe.ready = true;
 async function probe() {
   const t0 = Date.now();
   if (!existsSync(join(OUT, "composition.json"))) throw new Error("erst build ausführen");
-  const server = await createServer({ root: REPO, server: { port: PORT, strictPort: false }, logLevel: "silent" });
+  const server = await createServer({ root: REPO, server: { port: PORT, strictPort: true, host: "127.0.0.1" }, logLevel: "silent" });
   await server.listen();
-  const url = `http://127.0.0.1:${server.config.server.port ?? PORT}`;
+  const actualPort = server.httpServer?.address()?.port ?? PORT;
+  const url = `http://127.0.0.1:${actualPort}`;
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
   const errors = [];
-  await ctx.route("**/coven-probe.html", (route) =>
+  await ctx.route("**/coven-probe.html*", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: PROBE_HTML }),
   );
   const page = await ctx.newPage();
+  await page.setViewportSize({ width: 640, height: 360 });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   await page.goto(`${url}/coven-probe.html?dir=0&frame=0`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__probe && window.__probe.ready, null, { timeout: 30000 });

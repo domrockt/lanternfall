@@ -35,11 +35,22 @@ function pngSize(p: string): { w: number; h: number } {
 }
 
 /** Minimaler PNG-Decoder für die eigenen Build-Ausgaben (Filter-None, RGBA8). */
+function concat(parts: Uint8Array[]): Uint8Array {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
 function decodeOwnPNG(p: string): { w: number; h: number; px: Uint8ClampedArray } {
   const b = readFileSync(p);
   if (b.readUInt32BE(0) !== 0x89504e47) throw new Error(`${p} ist kein PNG`);
   let off = 8;
-  const chunks: Buffer[] = [];
+  const chunks: Uint8Array[] = [];
   let w = 0;
   let h = 0;
   while (off < b.length) {
@@ -54,8 +65,7 @@ function decodeOwnPNG(p: string): { w: number; h: number; px: Uint8ClampedArray 
       break;
     }
     off += 12 + len;
-  }
-  const raw = inflateSync(Buffer.concat(chunks));
+  }  const raw = inflateSync(concat(chunks));
   // Filter-None: je Zeile 1 Stride-Byte (0), danach w*4 RGBA-Bytes
   const px = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) {
