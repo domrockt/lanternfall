@@ -76,9 +76,10 @@ export function foamBaseAt(shoreDistance: number, waterCell: boolean): number {
   return clamp01(1 + shoreDistance / FOAM_BAND_M);
 }
 
-/** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader). */
+/** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader, 0 bleibt +0). */
 export function depthAt(shoreDistance: number): number {
-  return clamp01(-shoreDistance / DEEP_SCALE_M);
+  const v = clamp01(-shoreDistance / DEEP_SCALE_M);
+  return v === 0 ? 0 : v;
 }
 
 /**
