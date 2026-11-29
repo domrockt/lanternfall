@@ -687,6 +687,13 @@ export function createRenderer(options: RendererOptions = {}): void {
       camera.lookAt(sx, groundY + sightLookAtY(lookProp?.heightM, setup.lift ?? 0.6), sz);
     }
 
+    // K2 (m11-render3d-mond-rim-anbindung): Mond-Rim an Requisiten NACH dem
+    // Kamera-Update (Vertrag propsGltf.ts/updateMoonRim, Lane-Doku
+    // m11-render3d-mond-rim-bind) — uCamPos der Rim-Ebenen folgt sonst nicht
+    // der echten Kamera (Vorher-Probe K1: Abweichung 0.191, Beleg in
+    // docs/lanes/m11-render3d-mond-rim-anbindung.md).
+    props.updateMoonRim(camera);
+
     // K1: Effekt-Ebene nach der Kamera, VOR world.update (Kamera-Uniforms
     // stimmen — Anschluss-Punkt fx-layer-Doku Punkt 3); EIN drain je Frame
     // (Vertrag events.ts) geschieht in fx.update.
