@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19996,
+  "next": 20002,
   "cards": [
     {
       "id": 1,
@@ -31875,6 +31875,63 @@
       ],
       "created": "2026-11-29T11:35:16Z",
       "updated": "2026-11-29T11:35:25Z"
+    },
+    {
+      "id": 19997,
+      "title": "m11-render3d-atlas-compress K1: Bedarfsrechnung Zellpixel je Klasse (ZIELBILD-Bänder)",
+      "description": "Zielbild-Bänder (Gegner 6–8 %, kleine ≥ 4 %, Bosse 15–25 %, Held 8–10 % Bildhöhe) → benötigte Zellpixel je Klasse bei Basis-Viewport 1280×720; IST nach cell96: CELL 96 / Atlas 2304² (~28 MB). Grenzen: Gesamt-Texturspeicher ≤ 192 MB, Atlas ≤ 2048² (Lead: nicht hart). Rechenweg + Ergebnis in docs/lanes/m11-render3d-atlas-compress.md. AK: Tabelle je Klasse mit benötigten Zellpixeln + PASS/STOPP-Empfehlung.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T12:04:43Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: K1 Bedarfsrechnung"
+        }
+      ],
+      "created": "2026-11-29T12:04:40Z",
+      "updated": "2026-11-29T12:04:43Z"
+    },
+    {
+      "id": 19998,
+      "title": "m11-render3d-atlas-compress K1b: Capability-Probe ASTC/KTX2 (iGPU, Renderer-String)",
+      "description": "Im Harness (--use-angle=gles-egl, iGPU-Pflicht, Renderer-String mitschreiben): gl.getExtension('WEBGL_compressed_texture_astc') etc. prüfen. Kein ASTC → dokumentieren, Kompression nur dort implementieren, wo sie wirkt; Fallback unkomprimiert. AK: JSON-Beleg in ~/games/.evidence/m11-render3d-atlas-compress/ mit Extensions-Liste + Renderer-String.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T12:04:43Z",
+          "by": "build",
+          "text": "todo → doing: K1b Capability-Probe"
+        }
+      ],
+      "created": "2026-11-29T12:04:40Z",
+      "updated": "2026-11-29T12:04:43Z"
+    },
+    {
+      "id": 19999,
+      "title": "m11-render3d-atlas-compress K2: KTX2/ASTC-Bake + Loader-Anbindung (qualitätsneutral)",
+      "description": "Bake in die Atlas-Pipeline (public/v2/enemies/**) + Loader in src/render3d/sprites.ts, Capability-Gate, Fallback unkomprimiert. art-director-Sichtprüfung Block 0–29 gegen zelltruth-Belege der cell96-Lane (~/games/.evidence/m11-atlas-cell96/), Note ≥ 4. AK: Implementation committed + art-director-Urteil.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T12:04:40Z",
+      "updated": "2026-11-29T12:04:40Z"
+    },
+    {
+      "id": 20000,
+      "title": "m11-render3d-atlas-compress K3: Vorher/Nachher-Messung (eigene Belege)",
+      "description": "Atlas-VRAM MB vorher/nachher, Texturanzahl, JS-Frame-Zeit, 0 JS-Fehler; iGPU-Beleg (Renderer-String). AK: Probe-JSON + Screenshot in ~/games/.evidence/ + Tabelle in der Lane-Doku.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T12:04:40Z",
+      "updated": "2026-11-29T12:04:40Z"
+    },
+    {
+      "id": 20001,
+      "title": "m11-render3d-atlas-compress K4: Pins/Tests nachziehen + Suite grün + .lane-done",
+      "description": "Muster: cell96-Tests in tests/proc-silhouette.test.ts, tests/render3d-billboard-atlas.test.ts. Suite grün, Lane-Doku Endtabelle, .lane-done committet. AK: vitest grün, tsc rc=0, build rc=0, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T12:04:40Z",
+      "updated": "2026-11-29T12:04:40Z"
     }
   ]
 }
