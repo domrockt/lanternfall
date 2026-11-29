@@ -114,3 +114,24 @@ Umsetzung in `src/render3d/hud.ts`:
 2. **Demo-Countdown (300-s-Zyklus) bleibt:** echter Wert kommt aus der Sim
    (BossSpawn-Intervall 5 min = 300 s, Dom) — gleiche Verkabelungs-Lane.
 3. Countdown-Wert/Phase-Hysterese: siehe m11-render3d-hud-boss-banner.md Offener Punkt 2.
+## K4 — Guard-Test (#17914)
+`tests/render3d-hud-safe-banner.test.ts` — 5 Tests:
+1. **0 Überlappungen je safe-Tripel:** 6 Tripel (top 0/47/20 × Seiten-Inset 0/12) × 3 Phasen ×
+   3 Breiten (640/960/1280) = 54 Kombinationen — Boss-Op-Differenz gegen ALLE Kern-HUD-Zonen
+   (mit demselben safe gerechnet), `auditHudOps` leer, Banner-Kanten exakt am
+   hud-core-topOff.
+2. **Legacy-Bitgleich:** `bossBannerViewModel(w, state)` === explizite Null-Insets (struktur-
+   und op-identisch); `hudViewModelWithBoss` leitet safe NICHT weiter (Platte bleibt bei
+   BOSS_PLATE_Y auch bei top=47, Kern-Strip wandert — Vertrag gepinnt).
+3. **Platten-Zentrierung:** Titel oben 3/unten 2 (topPad ≥ (12−7)/2, bottomPad ≤ topPad),
+   horizontal Textmitte ±0,5 px um die Plattenmitte.
+4. **bossBannerTopOffset:** undefined/0/1 → 0 (Legacy bitgleich), 2 → 1, 20 → 19, 47 → 46.
+5. **Kerning-Pin „KAEL":** min. 1 leere Spalte zwischen je zwei Nachbar-Glyphen (K|A, A|E, E|L).
+
+Ergebnis: tsc rc=0; 5/5 grün; `tests/render3d-hud-boss-banner.test.ts` unverändert (14/14 grün).
+Full-Suite unter Parallel-Last (load avg 38, 43 fremde Prozesse): 3275–3276/3277 grün, 1–2
+Last-Flakes pro Lauf (wechselnd: `render3d-fx-layer` Heap-Budget 5,76 MB > 4 MB,
+`sim-parity-guard` 30-s-Live-Lauf) — **beide einzeln grün** (fx-layer 14/14, sim-parity 1/1),
+beide berühren `hud.ts` nicht (fx-layer.ts/Sim-Kette); kein Hinweis auf Regression durch diese
+Lane. Bei ruhiger Maschine (Merge-Gate) erneut zu prüfen.
+
