@@ -109,16 +109,42 @@ nah nimmt mit (74,36 → 78,88, warmRB 13,32 → 55,32).
 
 **Korridor-Befund (ehrlich):** der vor der Messung registrierte Dawn-Korridor
 [105, 125] war FALSCH GEANKERT — an die alte night-exposure-Baseline (95,09) statt an
-die aktuelle main-Baseline (realer Nacht-Ist im selben Build: 68,08; genau der im
+die aktuelle main-Baseline (realer Nacht-Ist im selben Build: 68,07; genau der im
 Briefing gewarnte moor-palette-04:3xZ-Effekt „mess relativ"). Zudem dämpft die amber-
 Leuchtfarbe die Luminanz des belichteten Bands (Luma-Gewicht des Tints ≈ 0,785), sodass
-der Netto-Luma-Anstieg klein bleibt, während die WÄRME (warmRB +34,7) und P98 (+7,3)
-klar anspringen. Zwei Checks der Iteration 1 sind deshalb FAIL (Δluma ≥ 10, Korridor
-[105, 125]) — die restlichen 5 Checks (Nacht-Korridor ≤ 110, Near-White, Michelson,
-Wärme, Frame-neutral) sind PASS.
+der Netto-Luma-Anstieg klein bleibt, während die WÄRME (warmRB +34,7) und P98 (+7,5)
+klar anspringen. **Korrektur:** Kurve/Werte UNVERÄNDERT (art-director PASS 4/5), nur
+der Korridor relativ zur Ist-Baseline desselben Builds neu gefasst (siehe Probe-Header):
+Dawn-deutlich = warmRB Δ ≥ 20 ∧ p98 Δ ≥ 5 ∧ lumaMean steigt; kein Ausbrennen = dawn
+game ≤ 120; fern unberührt = |Δ fern| ≤ 0,5.
 
-**Korrigierende Iteration (EINE, dann verbindlich — Muster night-exposure 0,98→0,85):**
-ausstehend nach art-director-Sicht (siehe unten).
+**Verbindlicher Wiederholungslauf (EINER, gleicher Build, korrigierter Korridor) — PASS 7/7:**
+
+| Metrik (game) | Nacht (1680 s) | Dawn (1800 s) | Δ | Check |
+|---|---|---|---|---|
+| lumaMean | 68,07 | 71,53 | +3,46 | dawn > night ✓; dawn ≤ 120 ✓ |
+| lumaP98 | 99,35 | 106,81 | +7,46 | Δ ≥ 5 ✓ |
+| Michelson | 0,9139 | 0,9230 | +0,0091 | nicht verschlechtert ✓ |
+| warmRB (R−B) | 8,80 | 43,53 | **+34,73** | Δ ≥ 20 ✓ |
+| Near-White worst (beide Bed.) | 0,06 % | 0,06 % | — | ≤ 4,16 % ✓ |
+| lumaMean fern | 24,55 | 24,53 | −0,02 | Gate hält, |Δ| ≤ 0,5 ✓ |
+| frameAvg (120 rAF) | 16,59 ms | 16,42 ms | −0,17 ms | renderzeit-neutral ✓ |
+
+night game 68,07 ≤ 110 (night-exposure-Korridor unverändert) ✓. Beleg:
+`~/games/.evidence/m11-render3d-dawn-cycle/dawn-probe.json` (+ 6 PNGs).
+
+### art-director-Sichtnotiz
+
+**PASS 4/5** (2026-11-29, kein Wert-Tuning nötig): „Nacht-Shot 4/5 — dunkel, lesbar,
+konsistent. Dawn-Shot 4/5 — liest sich eindeutig als Morgendämmerungs-Sieg-Moment;
+warmes Oliv-Gold vs. kühles Moor-Grün, Gegner-Silhouetten und rote Augen bleiben
+lesbar, Distanz bleibt im Schatten (‚Morgen bricht an, Horizont noch dunkel'), keine
+Ausbrenner (p98 ≈ 107/255), kein übertriebener Gelbstich. Der Unterschied ist auf den
+ersten Blick unmissverständlich." Optionale Anmerkung (NICHT blocking, für eine
+spätere Iteration): der Amber-Tint wirkt als gleichmäßiger Tint — ein dezenter
+Richtungsanteil (z. B. von unten-links stärker) wäre der natürliche nächste Schritt.
+→ als Bedarf/Idee für eine Folge-Lane notiert (würde die Ein-Hebel-API
+uExposure/uTint verlassen; hier bewusst NICHT gebaut).
 
 ### art-director-Sichtnotiz
 

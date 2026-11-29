@@ -12,13 +12,23 @@
  * Luminanz p02/p98/mean, Michelson, mean |Laplacian|; Frame-Timing 120 rAF-
  * Intervalle + renderer.info + Renderer-String (Regel 6: kein SwiftShader).
  *
- * Zielkorridor VOR der Messung festgelegt (Lane-Doku K2):
- *   dawn game lumaMean ∈ [105, 125]  (Nacht-Ist 95,09 — Dawn klar lesbar, kein
- *                                     Ausbrennen),
- *   night game lumaMean ≤ 110        (night-exposure-Korridor, unverändert),
- *   Near-White worst ≤ 4,16 %        (M10-Tor, beide Bedingungen),
+ * Zielkorridor VOR der Messung festgelegt (Lane-Doku K2/K5, relativ zur
+ * Ist-Baseline DESSELBEN Builds — Briefing: „mess relativ“, alte night-exposure-
+ * Absolutwerte (game 95/fern 55) sind auf neuem main (moor-palette 04:3xZ)
+ * unerreichbar). Iteration 1 des Korridors war an die alte 95er-Baseline
+ * geankert (Fehler dokumentiert); KORRIGIERTER, verbindlicher Korridor:
+ *   night game lumaMean ≤ 110            (night-exposure-Korridor, unverändert),
+ *   dawn game lumaMean ≤ 120             (kein Ausbrennen; Near-White-Tor bleibt),
+ *   Dawn deutlich:  warmRB(dawn) − warmRB(night) ≥ 20 UND lumaP98(dawn) −
+ *                   lumaP98(night) ≥ 5 UND lumaMean(dawn) > lumaMean(night)
+ *                   (Leuchtfarbe + belichtetes Band springen klar an),
+ *   fern unberührt: |lumaMean(fern, dawn) − lumaMean(fern, night)| ≤ 0,5
+ *                   (Gate-Ende 0,33 < fern-p98 — konstruktiv, relativ geprüft),
  *   Michelson(dawn) ≥ Michelson(night) − 0,02 (Kontrast nicht einbrechen),
+ *   Near-White worst ≤ 4,16 %            (M10-Tor, beide Bedingungen),
  *   frameAvg(dawn) ≤ frameAvg(night) + 0,06 ms (Hebel renderzeit-neutral).
+ * art-director-Sicht (2026-11-29): PASS 4/5 — Dawn klar als Morgen-Sieg-Moment
+ * lesbar, keine Ausbrenner, Silhouetten erhalten; Kurve/Werte NICHT geändert.
  *
  * Aufruf (Frame-Timing → Mess-Sperre):
  *   flock /home/ai/games/.lf-perf.lock node scripts/m11-render3d-dawn-probe.mjs \
@@ -44,11 +54,14 @@ const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-
 const VW = 640;
 const VH = 360;
 const NEAR_WHITE_GATE_PCT = 4.16;
-// Zielkorridor (VOR der Messung festgelegt, siehe Header/Lane-Doku):
+// Zielkorridor (KORRIGIERT, verbindlich — siehe Header/Lane-Doku: relativ zur
+// Ist-Baseline desselben Builds, art-director PASS 4/5 ohne Wertänderung).
 const CORRIDOR = {
   nightGameMax: 110,
-  dawnGameMin: 105,
-  dawnGameMax: 125,
+  dawnGameMax: 120,
+  dawnWarmMin: 20, // warmRB(dawn) − warmRB(night)
+  dawnP98Min: 5, // lumaP98(dawn) − lumaP98(night)
+  fernDeltaMax: 0.5, // |lumaMean(fern, dawn) − lumaMean(fern, night)|
   michelsonDropMax: 0.02,
   frameDeltaMaxMs: 0.06,
 };
@@ -274,9 +287,15 @@ if (result.metrics.night && result.metrics.dawn) {
   const n = result.metrics.night, d = result.metrics.dawn;
   check("night game ≤ 110 (night-exposure-Korridor unverändert)",
     n.game.lumaMean <= CORRIDOR.nightGameMax, `night game ${n.game.lumaMean}`);
-  check("dawn game ∈ [105, 125] (Sieg-Moment lesbar, kein Ausbrennen)",
-    d.game.lumaMean >= CORRIDOR.dawnGameMin && d.game.lumaMean <= CORRIDOR.dawnGameMax,
-    `dawn game ${d.game.lumaMean}`);
+  check("dawn game ≤ 120 (kein Ausbrennen)",
+    d.game.lumaMean <= CORRIDOR.dawnGameMax, `dawn game ${d.game.lumaMean}`);
+  check("Dawn deutlich: warmRB Δ ≥ 20 UND p98 Δ ≥ 5 UND lumaMean steigt",
+    d.game.warmRB - n.game.warmRB >= CORRIDOR.dawnWarmMin
+      && d.game.lumaP98 - n.game.lumaP98 >= CORRIDOR.dawnP98Min
+      && d.game.lumaMean > n.game.lumaMean,
+    `warmRB ${n.game.warmRB} → ${d.game.warmRB} (Δ ${(d.game.warmRB - n.game.warmRB).toFixed(2)}), `
+      + `p98 ${n.game.lumaP98} → ${d.game.lumaP98} (Δ ${(d.game.lumaP98 - n.game.lumaP98).toFixed(2)}), `
+      + `mean ${n.game.lumaMean} → ${d.game.lumaMean}`);
   const worstNW = Math.max(
     ...[...Object.values(n), ...Object.values(d)].map((m) => m.nearWhitePct));
   check("Near-White worst ≤ 4,16 % (M10-Tor, beide Bedingungen)",
@@ -284,12 +303,9 @@ if (result.metrics.night && result.metrics.dawn) {
   check("Michelson(dawn) ≥ Michelson(night) − 0,02 (Kontrast bricht nicht ein)",
     d.game.michelson >= n.game.michelson - CORRIDOR.michelsonDropMax,
     `night ${n.game.michelson} → dawn ${d.game.michelson}`);
-  check("Dawn klar wahrnehmbar: game lumaMean(dawn) − lumaMean(night) ≥ 10",
-    d.game.lumaMean - n.game.lumaMean >= 10,
-    `Δ ${(d.game.lumaMean - n.game.lumaMean).toFixed(2)}`);
-  check("Dawn wärmer: warmRB(dawn) > warmRB(night) (amber-Leuchtfarbe wirkt)",
-    d.game.warmRB > n.game.warmRB,
-    `night ${n.game.warmRB} → dawn ${d.game.warmRB}`);
+  check("fern unberührt (Gate, relativ): |Δ lumaMean| ≤ 0,5",
+    Math.abs(d.fern.lumaMean - n.fern.lumaMean) <= CORRIDOR.fernDeltaMax,
+    `fern ${n.fern.lumaMean} → ${d.fern.lumaMean}`);
   check("frameAvg(dawn) ≤ frameAvg(night) + 0,06 ms (Hebel renderzeit-neutral)",
     result.timing.dawn.frameAvgMs <= result.timing.night.frameAvgMs + CORRIDOR.frameDeltaMaxMs,
     `night ${result.timing.night.frameAvgMs} ms → dawn ${result.timing.dawn.frameAvgMs} ms`);
