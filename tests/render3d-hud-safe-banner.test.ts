@@ -54,7 +54,9 @@ const intersects = (a: Rect, b: Rect): boolean =>
 const opRect = (op: HudOp): Rect | null =>
   op.kind === "rect"
     ? { x: op.x, y: op.y, w: op.w, h: op.h }
-    : { x: op.x, y: op.y, w: op.text.length * GLYPH_ADVANCE, h: GLYPH_H };
+    : op.kind === "icon"
+      ? { x: op.x, y: op.y, w: op.w, h: op.h }
+      : { x: op.x, y: op.y, w: op.text.length * GLYPH_ADVANCE, h: GLYPH_H };
 
 /** Boss-Ops robust per Diff gegen den Kern-Plan (Muster m11-render3d-hud-boss-banner). */
 function bossRects(ops: HudOp[], coreOps: HudOp[]): Rect[] {

@@ -71,9 +71,12 @@ describe("render3d-hud-bind: ViewModel -> Overlay-Zustand", () => {
     const rects = ops.filter((o) => o.kind === "rect") as Extract<HudOp, { kind: "rect" }>[];
     // Streifen (nightDeep, Alpha 0.82) vorhanden
     expect(rects.some((r) => r.w === W && r.h === 12 && r.alpha === 0.82)).toBe(true);
-    // 4 Icon-Slots (2 Waffen + 2 Passives) mit 16×16-Platzhaltern
-    const slotFrames = rects.filter((r) => r.w === 16 && r.h === 16 && r.colorIndex === C.ink);
-    expect(slotFrames).toHaveLength(4);
+    // 4 Icon-Slots (2 Waffen + 2 Passives) als Icon-Quads über die Atlas-Zellen
+    // (m11-render3d-hud-icons-bind K2: Platzhalter-Rahmen ersetzt)
+    const iconOps = ops.filter((o) => o.kind === "icon") as Extract<HudOp, { kind: "icon" }>[];
+    expect(iconOps).toHaveLength(4);
+    expect(iconOps.every((o) => o.w === 16 && o.h === 16)).toBe(true);
+    expect(new Set(iconOps.map((o) => o.key)).size).toBe(4);
   });
 
   it("ist nicht identisch bei anderem Zustand (Timer/HP ändern sich)", () => {

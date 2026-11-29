@@ -545,6 +545,7 @@ export type HudTextOrigin = "left" | "center" | "right";
 
 export type HudOp =
   | { kind: "rect"; x: number; y: number; w: number; h: number; colorIndex: number; alpha: number }
+  | { kind: "icon"; key: string; x: number; y: number; w: number; h: number }
   | { kind: "text"; key: string; colorIndex: number; text: string; x: number; y: number; origin: HudTextOrigin };
 
 /** Text-Draw-x je Origin, ganzzahlig (keine fraktionale Kante). */
@@ -598,13 +599,21 @@ export function planHudOverlay(
   text("HP", C.bone, vm.hp.label.x, vm.hp.label.y, "left");
   rect(vm.hp.fill.x, vm.hp.fill.y, vm.hp.fill.fillW, 4, vm.hp.fill.colorIndex);
 
-  // Icon-Reihe: BG nightDeep @0.6, je Slot ein 16×16-Rahmen (Platzhalter bis
-  // die Icon-Atlas-Textur angebunden ist — Geometrie exakt wie v1 hudIcons).
+  // Icon-Reihe: BG nightDeep @0.6, je Slot ein Icon-Quad über die Atlas-Zelle
+  // (K2 m11-render3d-hud-icons-bind): echte 16×16-Icons aus der SSOT-Pipeline,
+  // ganzzahlig platziert (HUD_ICON_PITCH, iconRow-Anker aus hud-core) — die
+  // Platzhalter-Rahmen (ink/nightSlate) sind entfernt. Lesbarkeit über die
+  // dunkle 1-px-Kontur der Grids gegen den HUD-Hintergrund.
   rect(vm.iconRow.bg.x, vm.iconRow.bg.y, vm.iconRow.bg.w, vm.iconRow.bg.h, C.nightDeep, 0.6);
   for (let i = 0; i < vm.slots.length; i++) {
-    const x = vm.iconRow.icons.x + i * HUD_ICON_PITCH;
-    rect(x, vm.iconRow.icons.y, 16, 16, C.ink);
-    rect(x + 1, vm.iconRow.icons.y + 1, 14, 14, C.nightSlate);
+    ops.push({
+      kind: "icon",
+      key: hudIconGridKey(vm.slots[i].textureKey),
+      x: vm.iconRow.icons.x + i * HUD_ICON_PITCH,
+      y: vm.iconRow.icons.y,
+      w: HUD_ICON_CELL,
+      h: HUD_ICON_CELL,
+    });
   }
 
   // Evo-Hinweis (max. 2 Zeilen, 8 px Zeilenabstand — wie v1 hudEvoHint).
@@ -681,11 +690,14 @@ export function hudViewModelWithBoss(
   return { ...hudViewModel(width, height, state, safe), boss: bossBannerViewModel(width, state) };
 }
 
-/** Zeichnet Ops in einen 2D-Kontext (dünner Canvas-Executor, keine Logik). */
+/** Zeichnet Ops in einen 2D-Kontext (dünner Canvas-Executor, keine Logik).
+ * Icon-Quads werden aus dem HUD-Icon-Atlas geblittet (K2) — ohne Atlas oder
+ * mit unbekanntem Key wird übersprungen (wie Text ohne Raster). */
 export function applyHudOps(
   ctx: CanvasRenderingContext2D,
   ops: HudOp[],
   cache: HudTextCache,
+  icons?: HudIconAtlas,
 ): void {
   ctx.imageSmoothingEnabled = false;
   for (const op of ops) {
@@ -694,6 +706,11 @@ export function applyHudOps(
       ctx.fillStyle = css(op.colorIndex);
       ctx.fillRect(op.x, op.y, op.w, op.h);
       ctx.globalAlpha = 1;
+    } else if (op.kind === "icon") {
+      const src = icons?.cell(op.key);
+      const canvas = src?.target.canvas;
+      if (!canvas) continue;
+      ctx.drawImage(canvas, src.sx, src.sy, src.w, src.h, op.x, op.y, op.w, op.h);
     } else {
       const target = cache.canvas(op.key) as HTMLCanvasElement | null;
       if (!target) continue;
@@ -738,6 +755,9 @@ export function auditHudOps(ops: HudOp[], width: number, height: number): string
       if (!int(op.x) || !int(op.y) || !int(op.w) || !int(op.h)) bad.push(`${where}: fraktional`);
       if (op.x < 0 || op.y < 0 || op.x + op.w > width || op.y + op.h > height) bad.push(`${where}: außerhalb`);
       if (!int(op.alpha * 100)) bad.push(`${where}: fraktales Alpha`);
+    } else if (op.kind === "icon") {
+      if (!int(op.x) || !int(op.y) || !int(op.w) || !int(op.h)) bad.push(`${where}: fraktional`);
+      if (op.x < 0 || op.y < 0 || op.x + op.w > width || op.y + op.h > height) bad.push(`${where}: außerhalb`);
     } else {
       if (!int(op.x) || !int(op.y)) bad.push(`${where}: fraktional`);
       if (op.x < 0 || op.y < 0 || op.x > width || op.y + GLYPH_H > height) bad.push(`${where}: außerhalb`);
@@ -767,13 +787,16 @@ export function createHudOverlay(cache: HudTextCache = createHudTextCache()): Hu
   canvas.style.top = "0";
   canvas.style.pointerEvents = "none";
   let ctx = canvas.getContext("2d")!;
+  // K2 m11-render3d-hud-icons-bind: HUD-Icon-Atlas (alle 18 Icons, lazy bake
+  // beim ersten Icon-Op) — main.ts bleibt unverändert.
+  const icons = createHudIconAtlas();
   let lastOps: HudOp[] = [];
   return {
     canvas,
     draw(vm) {
       const ops = planHudOverlay(vm, cache);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      applyHudOps(ctx, ops, cache);
+      applyHudOps(ctx, ops, cache, icons);
       lastOps = ops;
       return ops.length;
     },
