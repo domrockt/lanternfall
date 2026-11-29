@@ -148,12 +148,14 @@ export const BOSS_BLOCK_GAP = 1;
  * Banner-Anker (Lane K2/K3). Bewusst UNTER den v1-Ankern (hud-core: Platte 28,
  * Bar-Oberkante 40): dort kollidiert die Platte (y 28..40) mit der Evo-Hint-
  * Zone (y 15..30) im 640-Referenz-HUD — AC K3 verlangt 0 Überlappungen mit
- * allen Kern-HUD-Zonen. Neu: Platte 30..42, Bar 42..54, Countdown 56..63.
+ * allen Kern-HUD-Zonen. Neu: Platte 30..42, Bar 44..56 (2 px Padding unter der
+ * Namensplatte, art-director R1: „KAEL"-Baseline verschmolz mit dem Stroke),
+ * Countdown 58..65.
  * X-Geometrie (barW/left/fillX) bleibt exakt bossBarGeometry (nur gelesen).
  */
 export const BOSS_PLATE_Y = 30;
-export const BOSS_BAR_Y = 42;
-export const BOSS_COUNTDOWN_Y = 56;
+export const BOSS_BAR_Y = 44;
+export const BOSS_COUNTDOWN_Y = 58;
 
 /** Banner-Maße (Reviewer-Befund: keine Inline-Offsets). */
 export const BOSS_PLATE_H = 12;
@@ -414,7 +416,10 @@ export function planHudOverlay(
     : boss;
   if (bossVm) {
     if (bossVm.plate) {
-      rect(bossVm.plate.x, bossVm.plate.y, bossVm.plate.w, bossVm.plate.h, C.ink, bossVm.plateAlpha);
+      // nightSlate (Palette idx 4): ink-Platte war auf dunkler Welt nicht
+      // trennbar (art-director R1) — nightSlate = HUD-Strip-Familie.
+      rect(bossVm.plate.x, bossVm.plate.y, bossVm.plate.w, bossVm.plate.h,
+        C.nightSlate, bossVm.plateAlpha);
     }
     if (bossVm.title) {
       text(bossVm.title.text, bossVm.title.colorIndex,
