@@ -5,6 +5,8 @@ shots/*
 !shots/abnahme/
 !shots/merge-*-check-*
 !shots/m11-render3d-hud-safe-banner-*
+# m11-render3d-post-tsec K4: Abnahme-Shots der tSec-Signatur (fallback/0/10/600) sind commit-Pflicht
+!shots/m11-post-tsec-*
 # m11-audio-decouple K1/K4: Abnahme-Belege (Audit before/after) sind commit-Pflicht
 !shots/m11-audio-decouple-*.json
 !shots/m4-fx.gif

@@ -16,6 +16,10 @@
  *     gegatet, Neutralwert 1.0, keine neuen Passes. Tageszeit (m11-render3d-dawn-
  *     cycle): uExposure/uTint je Frame aus der Kurve Nacht → Dawn an der Sim-Uhr
  *     (src/render3d/daynight.ts), Nacht bitgleich zum Stand dieser Lane.
+ *   → uTime (m11-render3d-post-tsec): die animierte Körnung hängt an der SIM-Zeit
+ *     statt der Wanduhr — post.render(scene, camera, tSec?) oder, ohne Argument,
+ *     der main-Lane-Messwert `__lf3d.post.tSec` (K3 #18843, NUR gelesen); fehlt
+ *     beides → bisherige Wanduhr (kein Verhalten-Change ohne Sim-Zeit).
  * Ganzzahlige Hochskalierung passiert per CSS (image-rendering: pixelated, main.ts).
  *
  * DoF (Leitfaden §10, Stufe „hoch"): HD-2D-Tilt-Shift — oberer und unterer Bildrand
@@ -79,6 +83,61 @@ import { clampSimSeconds, dayNightInto, NIGHT_EXPOSURE, type DayNightSample } fr
 
 const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
 const EXPOSURE_GATE_HI = 0.33;
+
+/**
+ * uTime-Quelle für die animierte Körnung (m11-render3d-post-tsec K1):
+ * Quell-Rangfolge je Stufe: explizites tSec-Argument > main-Lane-Messwert
+ * (hostTSec, K2) > Wanduhr. Ein Stufenwert zählt nur, wenn er eine endliche
+ * Zahl ist — 0 bleibt 0 (`??`-Semantik), NaN/∞ überspringen die Stufe (ein
+ * NaN-Argument bei gültigem Messwert liefert also den Messwert, nicht die
+ * Wanduhr). Ohne irgendeinen Sim-Zeit-Wert gilt die bisherige Wanduhr, damit
+ * der Aufruf `post.render(scene, camera)` bitgleich zum Stand ohne tSec
+ * bleibt (kein Verhalten-Change ohne Argument). Rein testbar (K3).
+ */
+export function resolvePostTimeSeconds(
+  tSec: number | undefined,
+  hostTSec: number | undefined,
+  wallClock: () => number = () => performance.now() / 1000,
+): number {
+  if (tSec !== undefined && Number.isFinite(tSec)) return tSec;
+  if (hostTSec !== undefined && Number.isFinite(hostTSec)) return hostTSec;
+  return wallClock();
+}
+
+/**
+ * Haupt-Lane-Messwert lesen (m11-render3d-post-tsec K2): main.ts (Lane
+ * m11-render3d-main-bossmirror-live, K3 #18843) exponiert die Sim-Sekunden am
+ * post.render-Aufruf je Frame als `__lf3d.post.tSec` (als Funktion `() =>
+ * postTSec`; eine schlichte Zahl wird ebenfalls akzeptiert). Diese Lane liest
+ * den Messwert NUR — main.ts bleibt unberührt. Fehlt der Messwert (alter
+ * Stand, Tests, kein window) → undefined = Wanduhr-Fallback.
+ */
+export function readPostTSecFromHost(host?: unknown): number | undefined {
+  let lf3d: unknown = host;
+  if (lf3d === undefined) {
+    try {
+      lf3d = (window as unknown as { __lf3d?: unknown }).__lf3d;
+    } catch {
+      return undefined; // kein window (Tests/Node) → Fallback
+    }
+  }
+  const post = (lf3d as { post?: { tSec?: unknown } } | undefined)?.post;
+  const v = typeof post?.tSec === "function" ? (post.tSec as () => unknown)() : post?.tSec;
+  return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+}
+
+/**
+ * Beleg-Hook (Muster __lf3dHero/__lf3dDetails): uTime-Feed des letzten
+ * Composite-Frames — Probe scripts/m11-post-tsec-probe.mjs vergleicht
+ * `__lf3d.post.tSec` gegen das tatsächlich an uTime übergebene Wert. Nur
+ * Feldzugriffe je Frame, keine Allokation. Wird im Konstruktor als
+ * `window.__lf3dPost` exponiert (dieselbe Objektidentität).
+ */
+export const postTimeHook = {
+  lastTSecArg: null as number | null, // explizites Argument (null = keins)
+  lastHostTSec: null as number | null, // aus __lf3d.post.tSec gelesen
+  lastUTime: 0, // an das Uniform übergebener Wert
+};
 
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
 function readDayNightOverride(): number | null {
@@ -272,6 +331,13 @@ export class PostPipeline {
     this.width = width;
     this.height = height;
     this.dofEnabled = resolveDofEnabled();
+    // Beleg-Hook exponieren (m11-render3d-post-tsec K2, Muster __lf3dHero):
+    // dieselbe Objektidentität wie postTimeHook → Live-Feldzugriffe der Probe.
+    try {
+      (window as unknown as Record<string, unknown>).__lf3dPost = postTimeHook;
+    } catch {
+      /* kein window (Tests/Node) */
+    }
 
     const opts: THREE.RenderTargetOptions = {
       minFilter: THREE.NearestFilter,
@@ -364,7 +430,7 @@ export class PostPipeline {
     (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uTexel.value.set(1 / width, 1 / height);
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera): void {
+  render(scene: THREE.Scene, camera: THREE.Camera, tSec?: number): void {
     const r = this.renderer;
 
     r.setRenderTarget(this.sceneRT);
@@ -419,7 +485,15 @@ export class PostPipeline {
     const dn = dayNightInto(resolveDayNightSeconds(), this.dayNight);
     cm.uniforms.uExposure.value = dn.exposure;
     (cm.uniforms.uTint.value as THREE.Vector3).set(dn.tintR, dn.tintG, dn.tintB);
-    cm.uniforms.uTime.value = performance.now() / 1000; // animierte Körnung
+    // uTime (m11-render3d-post-tsec K1/K2): explizites tSec-Argument > main-
+    // Lane-Messwert __lf3d.post.tSec (nur gelesen) > bisherige Wanduhr.
+    // tSec = 0 bleibt 0 (`??`-Semantik im Resolver). Kein Verhalten-Change,
+    // solange weder Argument noch Messwert vorliegen.
+    const hostTSec = readPostTSecFromHost();
+    cm.uniforms.uTime.value = resolvePostTimeSeconds(tSec, hostTSec);
+    postTimeHook.lastTSecArg = tSec !== undefined && Number.isFinite(tSec) ? tSec : null;
+    postTimeHook.lastHostTSec = hostTSec ?? null;
+    postTimeHook.lastUTime = cm.uniforms.uTime.value as number;
     r.setRenderTarget(null);
     this.compositeQuad.render(r);
   }

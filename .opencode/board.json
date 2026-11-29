@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20271,
+  "next": 20275,
   "cards": [
     {
       "id": 1,
@@ -32110,6 +32110,85 @@
       ],
       "created": "2026-11-29T12:40:46Z",
       "updated": "2026-11-29T12:42:53Z"
+    },
+    {
+      "id": 20271,
+      "title": "m11-render3d-post-tsec K1: post.ts-Signatur render(scene, camera, tSec?) + Wanduhr-Fallback",
+      "description": "Optionaler Parameter tSec im Composite-Uniform uTime. AK: tsc rc=0; ohne Argument exakt bisherige Wanduhr (kein Verhalten-Change); tSec=0 bleibt 0 (kein Fallback).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:18:42Z",
+          "by": "build",
+          "text": "todo → doing: m11-render3d-post-tsec: K1 angenommen (Lane-Briefing, Block #18950-#18969). Start mit post.ts-Signatur."
+        },
+        {
+          "at": "2026-11-29T09:19:58Z",
+          "by": "build",
+          "text": "doing → review: K1 commit 6c03c70e: Signatur render(scene, camera, tSec?) + resolvePostTimeSeconds (tSec ?? Wanduhr, 0 bleibt 0). tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T09:34:55Z",
+          "by": "build",
+          "text": "review → done: done: reviewer PASS (alle 4 Karten, ein Review über 288bf062..HEAD). K1 commit 6c03c70e + Fix 1ed65123. Belege: tsc rc=0, 14/14 Tests, Probe rc=0."
+        }
+      ],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:34:55Z"
+    },
+    {
+      "id": 20272,
+      "title": "m11-render3d-post-tsec K2: Uniform-Feed über __lf3d.post.tSec (nur lesen, main.ts unberührt)",
+      "description": "Feed legt uTime an den main-Lane-Messwert __lf3d.post.tSec (K3 #18843), gelesen in post.ts. AK: kein main.ts-Edit; ohne Messwert = Wanduhr-Fallback; falls doch main.ts-Edit nötig → requests.md + post.ts-Teil abschließen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:19:58Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Feed über __lf3d.post.tSec (main-Lane K3 #18843, nur lesen — main.ts bleibt unberührt)."
+        },
+        {
+          "at": "2026-11-29T09:21:22Z",
+          "by": "build",
+          "text": "K2 commit 346e4a59: readPostTSecFromHost liest __lf3d.post.tSec (Funktion oder Zahl), Reihenfolge Argument > Messwert > Wanduhr; Hook __lf3dPost. main.ts NICHT angerührt, tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T12:46:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20272, Merge branch m11-render3d-post-tsec (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:21:22Z"
+    },
+    {
+      "id": 20273,
+      "title": "m11-render3d-post-tsec K3: tests/render3d-post-tsec.test.ts",
+      "description": "Unit-Test Auflösungslogik. AK: gleiche tSec → gleiche uTime; fehlendes Argument → Wanduhr-Fallback; tSec=0 bleibt 0; nicht-finite Messwerte → Fallback. npm test grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T09:21:01Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: tests/render3d-post-tsec.test.ts (reine Resolver-Logik)."
+        },
+        {
+          "at": "2026-11-29T12:46:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #20273, Merge branch m11-render3d-post-tsec (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:21:01Z"
+    },
+    {
+      "id": 20274,
+      "title": "m11-render3d-post-tsec K4: Probe + Shots + Lane-Doku + .lane-done",
+      "description": "scripts/m11-post-tsec-probe.mjs: deterministische Sequenz tSec 0/10/600, Screenshot je Step, __lf3d.post.tSec vs. uTime im Log. AK: Probe rc=0, 0 JS-Fehler, uTime folgt exakt tSec, Shots shots/m11-post-tsec-*, docs/lanes/m11-render3d-post-tsec.md mit Vorher/Nachher.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T09:18:39Z",
+      "updated": "2026-11-29T09:18:39Z"
     }
   ]
 }
