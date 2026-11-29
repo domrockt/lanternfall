@@ -25600,16 +25600,21 @@
       "id": 16768,
       "title": "m11-render3d-sim-bind K5: Probe + Belege + Lane-Abschluss",
       "description": "AE: scripts/m11-render3d-simbind-probe.mjs rendert ≥ 60 s auf echter Sim headless (iGPU, 0 JS-Fehler, FPS + Frame-Zeit im JSON nach ~/games/.evidence/m11-render3d-sim-bind/), Gegnerzahl/Bewegung stimmt mit Sim-Ausgabe überein; Belege + Doku in docs/lanes, .lane-done, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T02:41:47Z",
           "by": "build",
           "text": "todo → doing: K5 gestartet: Probe-Skript + 60-s-iGPU-Lauf + Belege + Abschluss"
+        },
+        {
+          "at": "2026-11-29T02:54:46Z",
+          "by": "build",
+          "text": "doing → review: Probe PASS (60s, 60.03 FPS, 0 JS-Fehler, iGPU, Gegnerzahl=Sim-Wellenrate), Commit b1822b60, .lane-done"
         }
       ],
       "created": "2026-11-29T02:28:40Z",
-      "updated": "2026-11-29T02:41:47Z"
+      "updated": "2026-11-29T02:54:46Z"
     }
   ]
 }

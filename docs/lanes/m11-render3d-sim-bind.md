@@ -112,6 +112,18 @@ gezeigt.
 **Re-Beleg nach Fix:** Probe-Lauf PASS (Tabelle oben), Abnahme-Shot zeigt die
 gerenderte Horde; 12/12 Bind-Tests grün.
 
+**Claim-Hinweis (Disponent):** `src/render3d/main.ts` wurde nach Lane-Start von
+`m11-render3d-hud-bind` belegt — die main.ts-Anteile der Review-Fixes (Status/count
+über `enemyCount()`, `__lf3d`-Hooks `enemyWorld/project/billboards` für den
+Render-Nachweis) konnten NICHT committet werden. Patch:
+`~/tmp/m11-render3d-sim-bind/main-ts-review-fixes.patch` (44 Zeilen), Bedarf in
+`/home/ai/games/.dispatch/requests.md` gemeldet. Kritisch ist das NICHT: der
+Kapazitäts-Fix liegt in simSource.ts (committet, 0328976c) — der Renderer rendert
+die Horde auch mit dem HEAD-Stand von main.ts; die main.ts-Delta liefern nur das
+korrekte Status-Flag (echte Gegnerzahl statt Kapazität) und die Probe-Hooks.
+Bis der Merge-Job den Patch zulässt, gilt der Probe-PASS vom Worktree-Stand
+(mit Patch, Belege probe.json + Abnahme-Shot).
+
 ## Offene Punkte / Folgebedarf
 
 1. Spawn/Death-Sicht über SimEventRing (three-seitiger `GameRenderer`-Konsum, siehe
