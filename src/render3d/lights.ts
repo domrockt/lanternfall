@@ -457,6 +457,84 @@ export interface PilzUniforms {
   uPilzLights: { value: THREE.Vector4[] };
   uPilzRadius: { value: number };
 }
+// --- türkis Irrlicht-Punktlichter (Lane m11-render3d-tuerkis-korridor, K2) ---
+/** Kleine echte Punktlichter an den Irrlichtern (Muster selectFireflyLights):
+ *  der türkis-Anteil des ZIELBILDs (8,39 %) liest sich auch als LICHT auf
+ *  Boden/Wasser — die additiven WISP-Punkte (details.ts, unverändert) leuchten
+ *  selbst, hier kommt die Umgebung-Reaktion dazu.
+ *
+ *  Verteilung (2+2): die Hälfte folgt dem SPIELER (Spielersicht — Offen-Punkt 3
+ *  der tuerkis-irrlichter-Lane: die welt-festen Cluster garantieren keine Sicht
+ *  aus jeder Spielerposition, dynamische Punktlichter lösen das spielerseitig),
+ *  die andere Hälfte sitzt frame-nah am welt-festen ground-Referenz-Frame
+ *  (WISP_VIEW_CENTER = CAM_SETUP.ground.target — Mess-/Abnahme-Frame). Auswahl
+ *  je Zentrum deterministisch über selectFireflyLights (Distanz aufsteigend,
+ *  Gleichstand per Index — kein Zufall), Doppel-Belegung zwischen beiden
+ *  Zentren wird vermieden.
+ *
+ *  Licht-Budget (§10, ehrlich notiert): 4 Lichter, NUR nachts aktiv
+ *  (wispNightK ⇒ Intensität 0 bei Dämmerung — dort sind auch die WISP-Punkte
+ *  aus). Klein gegen Laterne (15 m) und Akzente (11 m). */
+export const WISP_LIGHT_COUNT = 4;
+export const WISP_LIGHT_PLAYER_COUNT = 2; // nah am Spieler (Spielersicht)
+export const WISP_LIGHT_FRAME_COUNT = 2; // frame-nah am ground-Referenz-Frame
+export const WISP_LIGHT_SELECT_RADIUS = 16; // wie FIREFLY_LIGHT_SELECT_RADIUS
+/** Licht-Reichweite je Punktlicht (m) — KORREKTUR 1 (K3-Gate): 7 m tönte ganze
+ *  Bodenflächen (ground 24,0 % > Korridor 12 % — Pool-Fläche ∝ r²). 3,5 m
+ *  halbiert die Reichweite UND viertelt die Pool-Fläche: Ziel ~8 % (ZIELBILD
+ *  8,39 %), „kleine echte Punktlichter im Nahbereich". */
+export const WISP_LIGHT_RADIUS = 3.5;
+/** Basis-Intensität (moduliert mit wispGlow(t) · wispNightK(t) — Puls und
+ *  Nacht-Tor der Irrlichter treiben auch ihr Streulicht, deterministisch). */
+export const WISP_LIGHT_INTENSITY = 2.2;
+/** Lichtfarbe: FLACHE türkis-Farbe (wispTint-AN-Familie, Hue 171°) — dieselbe
+ *  Licht-Ausnahme der Palette-Regel wie WISP_TINT_ON (details.ts). Bewusst
+ *  NICHT aus dem warmen Glow-Sprite-RGB abgeleitet (Produkt-Falle, Lane-Doku
+ *  tuerkis-irrlichter „Umsetzung" Punkt 3). */
+export const WISP_LIGHT_COLOR = 0x59ffe6;
+/** Flacher türkis Tint im sRGB-Raum (Spiegel WISP_TINT_ON) für den Fragment-Wrap:
+ *  multiplikativer Cool-Tint + flacher additiver Rest — Neutral bei wF = 0. */
+export const WISP_LIGHT_TINT: [number, number, number] = [0.35, 1.0, 0.9];
+/** Wrap-Stärke (KORREKTUR 1, K3-Gate 24,0 % > 12 %): Multiplikator 0,7 → 0,4,
+ *  additiver Rest 0,12 → 0,06 — halbe Tönungsstärke; zusammen mit r 3,5
+ *  (Fläche ∝ r²) ~⅙ der türkis Fläche pro Pool. Begründete Wahl gegen
+ *  ZIELBILD 8,39 % (Mitte des Korridors), keine Hand-Loop-Dreherei. */
+export const WISP_LIGHT_GAIN = 0.4;
+export const WISP_LIGHT_ADD = 0.06;
+
+/** Fragment-Wrap (Muster FIREFLY_GLSL): summiert die ≤ 4 türkis Lichter
+ *  (xyz Position, w Intensität 0..1) mit SMOOTHSTEP-Falloff bis uWispRadius
+ *  (art-director-Abnahme: linearer Falloff las harte Pool-Kanten lesen —
+ *  smoothstep geht weich auf 0, Kante frei; GLSL-ES-1.00-Builtin) und tönt
+ *  auf türkis (flache Farbe, Produkt-Falle siehe oben). */
+export const WISP_GLSL = `
+uniform vec4 uWispLights[${WISP_LIGHT_COUNT}]; // xyz Position, w Intensität (0..1)
+uniform float uWispRadius;
+void lfWispOrigMain();
+void main() {
+  lfWispOrigMain();
+  float lfWf = 0.0;
+  ${Array.from({ length: WISP_LIGHT_COUNT }, (_, i) => `
+  lfWf += uWispLights[${i}].w * (1.0 - smoothstep(0.0, uWispRadius, length(vWorld - uWispLights[${i}].xyz)));`).join("\n")}
+  lfWf = min(lfWf, 1.0);
+  // Neutral bei lfWf = 0 (außerhalb jeder Reichweite: Material UNVERÄNDERT):
+  // Cool-Tint Richtung türkis + flacher additiver türkis Rest (auch sehr
+  // dunkler Boden/Wasser zeigt den Abfall). Stärke WISP_LIGHT_GAIN/ADD
+  // (Korrektur 1, K3-Gate: 7 m/0,7/0,12 überschossen den Korridor — 24,0 %).
+  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 + ${WISP_LIGHT_GAIN.toFixed(2)} * lfWf) * mix(vec3(1.0), vec3(${WISP_LIGHT_TINT.map((v) => v.toFixed(2)).join(", ")}), lfWf)
+    + vec3(${WISP_LIGHT_TINT.map((v) => v.toFixed(2)).join(", ")}) * lfWf * ${WISP_LIGHT_ADD.toFixed(2)};
+}`;
+
+/** Uniforms der Irrlicht-Lichter (Referenz-geteilt in gepatchte Welt-Materialien
+ *  — ein update() erreicht alle, 0 Allokationen im Frame). */
+export interface WispUniforms {
+  uWispLights: { value: THREE.Vector4[] };
+  uWispRadius: { value: number };
+}
+
+/** Licht-Snapshot je aktives Irrlicht-Punktlicht (Probe/Beleg, reine Werte). */
+export interface WispLightInfo { x: number; y: number; z: number; intensity: number }
+
 /** Lazy-Bind: Retry alle 30 Frames, max. 40 Versuche (~20 s @ 60 FPS, bei
  *  niedrigerer FPS proportional länger — akzeptiert, Props laden sonst nie). */
 const RETRY_INTERVAL_FRAMES = 30;
@@ -563,6 +641,26 @@ export class LightsRig {
   pilzClusterCount = 0;
   pilzReactionCount = 0;
 
+  /** K2 (tuerkis-korridor): ≤ 4 türkis Punktlichter — 2 spieler-nah, 2
+   *  frame-nah am ground-Referenz-Frame (Verteilung s. WISP_LIGHT_* oben). */
+  readonly wispLights: THREE.PointLight[] = [];
+  private readonly wispUniforms: WispUniforms = {
+    uWispLights: {
+      value: Array.from({ length: WISP_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
+    },
+    uWispRadius: { value: WISP_LIGHT_RADIUS },
+  };
+  /** Irrlicht-Basen (Build-Zeit, deterministisch — makeWisps, details.ts). */
+  private wispBases: ReadonlyArray<{ x: number; y: number }> | null = null;
+  private wispBaseYs: number[] = [];
+  private wispPhases: number[] = [];
+  /** Auswahl-Puffer je Zentrum (vorallokiert — 0 Allokation im Frame). */
+  private wispSelectPlayer: number[] = [];
+  private wispSelectFrame: number[] = [];
+  private wispUsedBuf: number[] = new Array<number>(WISP_LIGHT_COUNT).fill(-1);
+  /** K2-Beleg: wie viele Irrlicht-Lichter im letzten update aktiv waren. */
+  wispActiveCount = 0;
+
   constructor(scene: THREE.Scene) {
     this.sceneRef = scene;
     // Umgebungslicht: dunkle Nacht-Basis (vorher nightSlate/night @ 0.8 — zu hell);
@@ -614,6 +712,16 @@ export class LightsRig {
       l.castShadow = false;
       scene.add(l);
       this.pilzLights.push(l);
+    }
+
+    // K2 (tuerkis-korridor): 4 türkis Punktlichter an den Irrlichtern —
+    // Positionen/Intensität kommen deterministisch aus t + Welt-Hash (update),
+    // Nacht-Tor über wispNightK (SSOT daynight.ts, Spiegel der WISP-Punkte).
+    for (let i = 0; i < WISP_LIGHT_COUNT; i++) {
+      const l = new THREE.PointLight(WISP_LIGHT_COLOR, 0, WISP_LIGHT_RADIUS, 2);
+      l.castShadow = false;
+      scene.add(l);
+      this.wispLights.push(l);
     }
 
     // K2/K4: sichtbare Quelle = Laternen-KÖRPER (Silhouette, Pixel-Bänder) +
@@ -1035,6 +1143,9 @@ export class LightsRig {
         // K1 (pilz-punktlicht): türkise Pilz-Streuung in dieselben Welt-Shader
         // (komponiert Laterne → Glühwürmchen → Pilz → orig, genau EIN main).
         if (this.patchPilzReaction(mat)) this.pilzReactionCount++;
+        // K2 (tuerkis-korridor): türkis Streulicht der Irrlicht-Punktlichter —
+        // komponiert NACH dem Firefly-Wrap (immer der letzte void main()).
+        this.patchWispReaction(mat);
       }
     });
   }
@@ -1104,6 +1215,33 @@ export class LightsRig {
     mat.userData.lfPilzApplied = true;
     sm.uniforms.uPilzLights = this.pilzUniforms.uPilzLights;
     sm.uniforms.uPilzRadius = this.pilzUniforms.uPilzRadius;
+    sm.fragmentShader = patched;
+    sm.needsUpdate = true;
+    return true;
+  }
+
+  private patchWispReaction(mat: THREE.Material): boolean {
+    if (mat.userData.lfWispRejected) return false;
+    const sm = mat as THREE.ShaderMaterial;
+    if (!sm.isShaderMaterial || !sm.fragmentShader) return false;
+    if (mat.userData.lfWispApplied) return false;
+    const src = sm.fragmentShader;
+    if (src.includes("uWispLights")) return false; // schon gepatcht
+    if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+    const ENTRY = "void main()";
+    const idx = src.lastIndexOf(ENTRY);
+    if (idx < 0) return false;
+    let patched = src.slice(0, idx) + "void lfWispOrigMain()" + src.slice(idx + ENTRY.length);
+    patched += WISP_GLSL;
+    const ok = patched.split(ENTRY).length - 1 === 1
+      && patched.includes("lfWispOrigMain();");
+    if (!ok) {
+      mat.userData.lfWispRejected = true;
+      return false;
+    }
+    mat.userData.lfWispApplied = true;
+    sm.uniforms.uWispLights = this.wispUniforms.uWispLights;
+    sm.uniforms.uWispRadius = this.wispUniforms.uWispRadius;
     sm.fragmentShader = patched;
     sm.needsUpdate = true;
     return true;

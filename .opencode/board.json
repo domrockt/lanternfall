@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21705,
+  "next": 21749,
   "cards": [
     {
       "id": 1,
@@ -35944,6 +35944,61 @@
       ],
       "created": "2026-11-29T15:08:28Z",
       "updated": "2026-11-29T15:16:52Z"
+    },
+    {
+      "id": 21745,
+      "title": "m11-render3d-tuerkis-korridor K1: Pilzlicht-Emissive türkis tönen (props.ts/propsGltf.ts)",
+      "description": "AK: Pilzlicht-Emissive (DETAIL_MUSHLIGHT, ambient-life K4, Commit d1ed56a7) bekommt türkis-Tönung nach gepinntem Farbraum (Hue 165–200°, wispTint 171–173°), flache sRGB-Farbe, KEIN Produkt mit Glow-Sprite-RGB. Nur Farbwerte/Intensität — keine Geometrie/GLB/Rezept-Änderungen. tsc rc=0, gezielte Tests grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:36:02Z",
+          "by": "build",
+          "text": "review → done: lane #21039, Merge 053b161e"
+        }
+      ],
+      "created": "2026-11-29T16:36:01Z",
+      "updated": "2026-11-29T16:36:02Z"
+    },
+    {
+      "id": 21746,
+      "title": "m11-render3d-tuerkis-korridor K2: Irrlicht als Punktlichter (lights.ts)",
+      "description": "AK: kleine echte Punktlichter im Nahbereich nach Muster selectFireflyLights; Nacht-Tor respektiert (SSOT daynight.ts, Spiegel wispNightK); deterministisch, allokationsfrei, frame-nah am ground-Referenz-Frame. tsc rc=0, Tests, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:36:02Z",
+          "by": "build",
+          "text": "review → done: lane #21040, Merge 053b161e"
+        }
+      ],
+      "created": "2026-11-29T16:36:01Z",
+      "updated": "2026-11-29T16:36:02Z"
+    },
+    {
+      "id": 21747,
+      "title": "m11-render3d-tuerkis-korridor K3: Nachmessen + Doku + lane-done",
+      "description": "AK: Probe --label after --gate auf CAM_SETUP.ground (Zielband 3–12 %, ZIELBILD 8,39 %); Abnahme-Shots (Übersicht+Nah) + Kontaktbogen neben ZIELBILD, art-director Note ≥ 4; Tests + tsc + build rc=0; JSON nach ~/games/.evidence/m11-render3d-tuerkis-korridor/; Lane-Doku + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T16:36:02Z",
+          "by": "build",
+          "text": "review → done: lane #21041, Merge 053b161e"
+        }
+      ],
+      "created": "2026-11-29T16:36:01Z",
+      "updated": "2026-11-29T16:36:02Z"
+    },
+    {
+      "id": 21748,
+      "title": "Merge m11-render3d-tuerkis-korridor Fix: WISP-K2-Blöcke in lights.ts rekonstruieren",
+      "description": "AK: Der Merge (053b161e) + Rebase (-X ours) hatten die WISP-Definitionen (Konstanten, GLSL-Wrap finaler K3-Stand, Rig-Felder, Konstruktor-Lichter, patchWispReaction + Call-Site) aus lights.ts verworfen — Referenzen ohne Definitionen. AK: tsc rc=0, gepinnte Tests tests/render3d-tuerkis-korridor.test.ts + tests/render3d-props-farben.test.ts grün (0x59ffe6 / Intensität 0,9), Full-Suite + Build rc=0.",
+      "column": "doing",
+      "assignee": "merge",
+      "notes": [],
+      "created": "2026-11-29T16:40:09Z",
+      "updated": "2026-11-29T16:40:09Z"
     }
   ]
 }
