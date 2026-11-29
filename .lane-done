@@ -1,0 +1,39 @@
+# Lane m11-gfx-ladezeit-bake — done (2026-11-29)
+
+Kaltstart-Fixes für die dominanten Ladescreen-Tasks auf dem Redmi Pad
+(K1-Befund: runtime-atlas 2014 ms + fx 1929 ms = 76 % des Ladescreens).
+
+## Ergebnis (frozen Probe, Median je 3 Läufe, Adreno 710)
+
+- Gesamt-Kaltstart: 7909 → **5576 ms (−30 %)** — Abnahme-Kriterium
+  „Gesamt <= 6,5 s" ERFÜLLT.
+- Ladescreen-Stufe: 5158 → **3011 ms (−42 %)**.
+- fx-Task: 1929 → **336 ms** (Build-Time-Bake + putImageData).
+- runtime-atlas-Task: 2014 → 1604 ms (Inventar-Hash statt Pixel-Hash).
+- **Teilerfolg, ehrlich notiert:** Stufe 2+3 = 61,7 % des Vorherwerts —
+  das <50 %-Kriterium wurde verfehlt (~700 ms). Ursache lokalisiert:
+  runtime-atlas-Rest ~1,6 s (Pixel-Hash war nicht der Haupttreiber).
+  Folge-Karte **#22137** (backlog).
+
+## Commits
+
+- b7b17b81 #22133 K1 Vorher-Beleg (Probe, Tabelle in docs/lanes/…)
+- 2e1ee934 #22134 K2 atlas.ts Inventar-Hash (Dedup-Entscheidung belegt,
+  Gutter-Audit: Coverage 100 %, Bleed 0, Inhalt 0)
+- 1a124001 #22135 K3 gen-fx.ts Build-Time-Bake (public/gen/fx-bake.json,
+  Frame-Diff 0/494 pxHash-identisch, Bundle-Guard E-3 erfüllt)
+- 7a30ff6c #22136 K4 Nachher-Messung + Abnahme
+
+## Belege
+
+- ~/games/.evidence/m11-gfx-ladezeit-bake/ (vorher/nachher-JSONs, Atlas-
+  Analysen, Gutter-Audit)
+- Lane-Doku: docs/lanes/m11-gfx-ladezeit-bake.md
+- Qualitativ: tsc rc=0, build rc=0, 395 Files / 4161 Tests grün,
+  0 JS-Fehler in allen Probeläufen.
+
+## Offene Punkte
+
+- #22137: runtime-atlas-Rest ~1,6 s (Task-Zerlegung von buildRuntimeAtlas,
+  Verdacht GPU-Upload/Draw/Registration statt Hash).
+- fx-Rest 336 ms (JSON-Parse + Registrierung) — klein, kein Hebel nötig.
