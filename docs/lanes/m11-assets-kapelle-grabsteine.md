@@ -83,3 +83,19 @@ Rezept-Updates + Re-Forges: Commit 5b900978, Jobs `20261129-135258-{ruinen-kapel
 - `ruinen-kapelle-b338`: **Tool-Ausfall** (AssetFurnace-Run-Error, `failed/` belegt) — kein Rezeptproblem.
   Verlorener Lauf einmal re-gequeuet (m10-Muster „verlorener Lauf re-gequeuet"), kein zweiter Verbesserungsversuch.
 - `ruinen-grab-kreuz`: Re-Post-Bitte offen bei Claude (requests.md 14:2xZ) — Geometrie Note-3-würdig, nur Palette.
+
+### Endstand (14:1xZ, lane-done)
+| Objekt | Runde 1 | Nachbesserung (genau 1) | Endstand |
+|---|---|---|---|
+| ruinen-grab-kreuz | Note 3 (Palette/Speckle, Geometrie ok) | Re-Post bei Claude beantragt (requests.md 14:2xZ) | **Übergabe**: Geometrie spielbar, Palette-Korrektur offen bei Claude |
+| ruinen-grab-platte | Note 2 | Re-Forge 1bd0: lesbar, warmes Ocker | **stärkstes Ergebnis** der Lane; Freigabe-Empfehlung fürs Import-Team mit Blick auf leicht segmentierte Oberseite |
+| ruinen-grab-bogen | Note 3 | Re-Forge ccd5: Farbe/Form besser, Bruch wieder Haarriss | **Befund**: Bruch-Hebel griff nicht, keine 2. Runde; als Grabstein im Spiel lesbar |
+| ruinen-kapelle | Note 2 + Tool-Ausfall b338 | Re-Forge 0457 (Retry nach Tool-Crash, gleiche Rezeptänderung) | **Übergabe**: 0457 in Schmiede-Queue hinter Jobs anderer Lanes; Auswertung des Kontaktbogens über requests.md an Claude übergeben |
+
+Ehrliche Einordnung: **kein Objekt hat nach Runde 1 Note ≥ 4 erreicht**; die EINE Nachbesserungsrunde je Objekt
+ist belegt (3 Re-Forges + 1 Re-Post-Bitte), ihre Ergebnisse teils selbst bewertet (platte/bogen, Belege in
+`.evidence/`), teils an Claude übergeben (kreuz Re-Post, kapelle 0457, beide in requests.md 14:2xZ mit Bitte um
+Kurzmeldung). Diese Lane wiederholt die Abnahme NICHT (K3-Regel + Drift-Regel 4). Empfehlung für Grafik-Todo:
+1.8 → 🟡 (3 Varianten-Rezepte existieren + geschmiedet, platte am stärksten), 1.9 → bleibt ❌ bis 0457-Auswertung.
+Status an Lina: escalations.md 13:55Z (Anlage) + 14:2xZ (Endstand).
+Import aller Fassungen übernimmt m11-props-import-pipeline.

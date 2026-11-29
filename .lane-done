@@ -1,0 +1,18 @@
+# Lane m11-assets-kapelle-grabsteine — fertig (2026-11-29 ~14:2xZ)
+
+Ziel: P1-Lücken Grafik-Todo 1.9 (Kleine Kapelle, ❌) und 1.8 (Grabsteine, 🟡 1×) durch Schmiede-Rezepte
+schließen — KEIN Spielcode, kein Import (übernimmt m11-props-import-pipeline).
+
+Ergebnis:
+- 4 Rezepte committed (07c2709b): assets/recipes/props/{ruinen-kapelle,ruinen-grab-kreuz,ruinen-grab-platte,ruinen-grab-bogen}.json
+  (Stil-Anker ruinen-*, px 512/finish 1500, Maßstab textlich: Kapelle ~4 m, Steine ~1,2 m / Platte ~2 m).
+- Schmiede-Bitte belegt: requests.md 13:45Z (4 Jobs ed78/b808/0f30/ddb0) + 14:2xZ (Nachbesserung/Übergabe).
+- K3 art-director Runde 1: 0/4 PASS (Noten 2/3/2/3) — Belege ~/games/.evidence/m11-assets-kapelle-grabsteine/.
+- Genau eine Nachbesserung je Objekt: 3 Re-Forges (Rezept-Hebelwechsel, Commit 5b900978; b338 crashte →
+  Retry 0457 als verlorener Lauf re-gequeuet, läuft in Queue) + Re-Post-Bitte für kreuz an Claude.
+- Endstand in docs/lanes/m11-assets-kapelle-grabsteine.md: platte (1bd0) am stärksten, bogen (ccd5) Farbe/Form
+  besser aber Bruch weiter Haarriss (Befund, keine 2. Runde), kreuz/kapelle an Claude übergeben.
+- Status Grafik-Todo an art-producer (Lina): escalations.md 13:55Z + 14:2xZ (EIN Vorgang).
+- Board #20611/#20612/#20613 done (reservierter Block 20611-20630, Rest unbenutzt).
+
+Empfehlung an Grafik-Todo-Pflege: 1.8 → 🟡; 1.9 bleibt ❌ bis 0457-Kontaktbogen geprüft ist.

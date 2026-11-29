@@ -32881,7 +32881,7 @@
    "id": 20611,
    "title": "m11-assets-kapelle-grabsteine K1: 4 Schmiede-Rezepte (Kapelle + 3 Grabvarianten)",
    "description": "AC: 4 Rezepte in assets/recipes/props/ committed — ruinen-kapelle (kind prop, px 512, 128 T/m-Ziel), ruinen-grab-kreuz, ruinen-grab-platte, ruinen-grab-bogen. Stil-Anker: bestehende ruinen-* Rezepte (ruinen-kapellenwand, ruinen-grab, ruinen-obelisk, ruinen-statue) + Kontaktboegen. KEIN Spielcode.",
-   "column": "review",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T13:30:39Z",
@@ -32892,16 +32892,21 @@
      "at": "2026-11-29T13:33:17Z",
      "by": "lead",
      "text": "doing → review: 4 Rezepte committed (07c2709b), Stil-Anker ruinen-* + Kontaktbögen; objektive Bewertung folgt in K3 über die geschmiedeten Kontaktbögen"
+    },
+    {
+     "at": "2026-11-29T14:21:36Z",
+     "by": "lead",
+     "text": "review → done: 4 Rezepte committed (07c2709b), Qualität in K3 gegen Kontaktbögen geprüft"
     }
    ],
    "created": "2026-11-29T13:30:39Z",
-   "updated": "2026-11-29T13:33:17Z"
+   "updated": "2026-11-29T14:21:36Z"
   },
   {
    "id": 20612,
    "title": "m11-assets-kapelle-grabsteine K2: Schmiede-Bitte in ~/games/.assetforge/requests.md eintragen",
    "description": "AC: Eintrag in ~/games/.assetforge/requests.md (NEICHT an Vera) mit Rezeptpfaden + gewuenschter Anzahl; Vorder+Rueck nicht noetig (statische Props). Dup-Check: keine zweite Bitte fuer Rezepte, die schon in done/ gemeldet sind.",
-   "column": "review",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T13:30:39Z",
@@ -32912,25 +32917,35 @@
      "at": "2026-11-29T13:33:17Z",
      "by": "lead",
      "text": "backlog → review: requests.md 13:45Z, 4 Job-IDs (ed78/b808/0f30/ddb0), Dup-Check belegt (ff26cd51)"
+    },
+    {
+     "at": "2026-11-29T14:21:36Z",
+     "by": "lead",
+     "text": "review → done: requests.md 13:45Z + Nachbesserungs-/Übergabe-Einträge 14:2xZ, 7 Job-IDs belegt"
     }
    ],
    "created": "2026-11-29T13:30:39Z",
-   "updated": "2026-11-29T13:33:17Z"
+   "updated": "2026-11-29T14:21:36Z"
   },
   {
    "id": 20613,
    "title": "m11-assets-kapelle-grabsteine K3: Bewertung je Objekt + Lane-Doku + Status an Lina",
    "description": "AC: sobald Ergebnisse in ~/games/.assetforge/done/: Kontaktbogen je Objekt (4 Ansichten) mit art-director bewertet (Note >= 4, Latte 21:50Z). Note < 4 → genau EINE Nachbesserung. Befunde + Belegpfade in docs/lanes/m11-assets-kapelle-grabsteine.md; Status Grafik-Todo 1.8/1.9 an art-producer gemeldet (escalations.md, EIN Eintrag). Import uebernimmt m11-props-import-pipeline.",
-   "column": "backlog",
+   "column": "done",
    "notes": [
     {
      "at": "2026-11-29T13:30:39Z",
      "by": "lead",
      "text": "angelegt aus reserviertem Block #20611-#20630, backlog"
+    },
+    {
+     "at": "2026-11-29T14:21:36Z",
+     "by": "lead",
+     "text": "doing → done: art-director Runde 1 (0/4 PASS, Noten 2/3/2/3) + genau eine Nachbesserung je Objekt + Endstand in docs/lanes; escalations.md 13:55Z + 14:2xZ an Lina; Restpunkte (kreuz-Palette, kapelle 0457-Auswertung) an Claude übergeben"
     }
    ],
    "created": "2026-11-29T13:30:39Z",
-   "updated": "2026-11-29T13:30:39Z"
+   "updated": "2026-11-29T14:21:36Z"
   }
  ]
 }
