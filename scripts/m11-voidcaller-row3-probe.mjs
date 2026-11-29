@@ -46,8 +46,8 @@ function pngWrite(file, w, h, px) {
   fs.writeFileSync(tmp, `
 import sys, json
 from PIL import Image
-w,h = json.load(open(${JSON.stringify(path.join(os.tmpdir(), `row3probe-${process.pid}.json`))}))
-im = Image.frombytes('RGBA',(w,h),open(${JSON.stringify(raw)},'rb').read())
+j = json.load(open(${JSON.stringify(path.join(os.tmpdir(), `row3probe-${process.pid}.json`))}))
+im = Image.frombytes('RGBA', (j['w'], j['h']), open(${JSON.stringify(raw)}, 'rb').read())
 im.save(sys.argv[1])`);
   fs.writeFileSync(path.join(os.tmpdir(), `row3probe-${process.pid}.json`), JSON.stringify({ w, h }));
   execFileSync('python3', [tmp, file]);
