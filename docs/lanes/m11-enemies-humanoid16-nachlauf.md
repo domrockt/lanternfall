@@ -46,6 +46,15 @@ Gebaket bislang: **ghoul** (aus 143945-ghoul-b130, Gate PASS 86,97 % Pin / Auge 
 atlas.png + sheet.json (`quelle.reforge=true`), Sichtprüfung: 16/16 Zellen gefüllt, große
 schwarze Augen in S/W/Spiegel-Reihe, Rückreihe korrekt ohne Auge.
 
+**K3-Endstand (nach K4-Kurzurteil, kalibriert 2026-11-29 03:40Z):** ghoul **FAIL 3/5**, lich **FAIL 3/5**
+(Befunde unten bei K4) → Regel „Re-Derivation NUR für neu PASS-Typen" greift: das Rebinding von
+ghoul + lich wurde **zurückgenommen** (Commit fda144ad, Dateien identisch zum Basis-Stand 9dbfa90e;
+Beleg `git diff 9dbfa90e -- public/v2/enemies/ghoul public/v2/enemies/lich` = leer). Lehre: das
+QA-Hartgate (Claude 11:30Z) ist notwendig, aber nicht ausreichend — gute QA-Zahlen (lich Auge 72/38,
+„skull splitter" gemessen) können ein visuell unlesbares Profil verbergen. Kurzurteil VOR Bindung
+durchführen, binden nur, was QA UND Kurzurteil besteht. Verbleibende Typen werden so behandelt.
+Der Bake-Workflow (Skript + Gate + bitidentische Gegenprobe) bleibt getestet und steht bereit.
+
 
 ## K2 Re-Forge (Karte #20756)
 
@@ -67,12 +76,12 @@ Runde 2 (laufend, Belege je done-Job):
 
 | Typ | Job (Runde 2) | profile_eye_ok | pin_share_pct | Gate |
 |---|---|---|---|---|
-| ghoul | 20261129-143945-ghoul-b130 | **true** (116 / 14) | **86.97** | **PASS** → gebaket (K3) |
-| wraith | 20261129-143945-wraith-b06f | false (0 / 0) | — | **FAIL** — zweite Einreichung erreicht, kein weiterer Versuch. Befund: Auge bleibt unsichtbar; benannter Werkzeug-Hebel: QA-Messwert prüft „oberes Kopfdrittel" — beim wraith sitzt das Auge in der Kapuzenöffnung unterhalb davon; ein Hebel „Augenhöhe/Öffnung im oberen Kopfdrittel erzwingen" wäre smithy-seitig zu prüfen. Bittzeile in ~/games/.assetforge/requests.md folgt mit K4. |
+| ghoul | 20261129-143945-ghoul-b130 | **true** (116 / 14) | **86.97** | QA-PASS, **Kurzurteil FAIL 3/5** → ehrlicher FAIL, kein Rebinding (K3). Befunde: Rezept-Robe „tattered olive robe" fehlt komplett (Konzept zeigt Nackten — FLUX ignoriert das Wort, Klasse „identity missing although recipe names it"); Einzelpixel-Speckle um Augen/Arme; Beine verschmelzen teils zum Blob. Hebel: (1) Rezept — Robe konkret+früh benennen („ragged olive-green robe, tattered hem"), (2) sheet_post-Entrauschung (Re-Post, kein Re-Forge). Bittzeile in requests.md 15:1xZ. |
+| wraith | 20261129-143945-wraith-b06f | false (0 / 0) | — | **FAIL** — zweite Einreichung erreicht, kein weiterer Versuch. Befund: Auge bleibt unsichtbar; benannter Werkzeug-Hebel: QA-Messwert prüft „oberes Kopfdrittel" — beim wraith sitzt das Auge in der Kapuzenöffnung unterhalb davon; ein Hebel „Augenhöhe/Öffnung im oberen Kopfdrittel erzwingen" wäre smithy-seitig zu prüfen. Bittzeile in ~/games/.assetforge/requests.md 15:1xZ erledigt. |
 | cultist | 20261129-144432-cultist-6489 | — | — | in Queue |
 | banshee | 20261129-144432-banshee-aa81 | — | — | in Queue |
 | witchling | 20261129-144003-witchling-034c | — | — | in Queue |
-| lich | 20261129-144003-lich-341a | **true** (72 / 38) | — | **PASS** → gebaket (K3) |
+| lich | 20261129-144003-lich-341a | **true** (72 / 38) | — | QA-PASS, **Kurzurteil FAIL 3/5** → ehrlicher FAIL, kein Rebinding (K3). Befunde: Profil-Auge in reinen Seitenreihen visuell unlesbar (dir2 nur Schädel-Splitter mit dunklem Randpunkt — die QA-38px messen vermutlich nur ihn; dir6 f0 gar kein Auge); Stipple-Punkte auf Kapuze/Robe/Krone. Ok: Violett-Rampe, chunky goldene Krone, Silhouette+Walk. Hebel: (1) Rezept — „skull protrudes prominently from hood, one large glowing eye visible from the side", (2) sheet_post-Entrauschung. Bittzeile in requests.md 15:1xZ. |
 | voidcaller | 20261129-144003-voidcaller-4e14 | — | — | läuft |
 
 Befunde Runde 1 (Kontaktbögen gesichtet):
