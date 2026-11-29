@@ -78,3 +78,78 @@ während der Messung, nicht aus echtem Wachstum**:
 3. Negativ-Gegenprobe: ein echter retained Leak (~4,1 KB/update) addiert sich
    auf **jedes** Delta (~20,7 MB) — er ist vom GC-Rauschen klar trennbar.
 
+## K3 Fix — min-of-N=5 + Band 12 MB + eingebauter Negativ-Check (#22420, 2026-11-29)
+
+**Änderung:** nur `tests/render3d-elite-rim.test.ts` (K5-Block). Produktdateien
+unberührt (`git diff` der Commits: Doku + Testdatei).
+
+1. **Messung GC-robust:** statt EINEM Delta über 5000 updates jetzt N=5
+   unabhängige Messfenster über je 5000 updates; der kleinste Betrags-Delta
+   zählt (Muster der Schwester-Lane m11-render3d-fx-layer-heap-flake). Das
+   Rauschen schwankt um 0 (eigene Beobachtung: −3,6 MB … +7,1 MB), ein echter
+   Leak addiert auf JEDES Fenster.
+2. **Band 4 MB → 12 MB** (Briefing-Vorschlag belegt): das forced-gc-Ist von
+   ±88 B liegt ~5 Größenordnungen unter dem Band; das beobachtete Rauschen
+   (Melder 7,1 MB bei 394 Workern, eigene GC-Grenze −3,6 MB im Idle-Node)
+   reißt das 4-MB-Einzeldelta dagegen nachweislich. min-of-5 UND 12 MB
+   zusammen decken beide Rauschformen (einseitiger Müllanfall + GC-Grenze im
+   Fenster).
+3. **Negativ-Check als eingebauter Test:** neuer Test „Negativ-Check: der
+   Messverband meldet echtes retained Wachstum rot" — gleiches Messmuster,
+   aber mit künstlichem retained Leak (~4,6 KB je update, über alle 5 Fenster
+   gehalten); Pflicht: minDelta ≥ 12 MB (sonst FAIL des Negativ-Checks). Der
+   Guard kann damit nicht still entschärft werden.
+
+**Verifikation:** `npx tsc --noEmit` rc=0; `npx vitest run
+tests/render3d-elite-rim.test.ts` 12/12 grün in 524 ms (11 alt + 1 Negativ-Check).
+
+## K4 Nachher — „Tor bleibt scharf" (#22421, 2026-11-29)
+
+**Stabilität unter Volllast** (Skript `~/tmp/m11-tests-elite-rim-flake/after.sh`,
+2× volle Suite als Hintergrundlast):
+
+| Messung | Läufe | Guard-Fails |
+|---|---|---|
+| Nachher: 5 formale Volllast-Läufe | 5 | **0** |
+| Nachher: erweiterte Stichprobe | 15 | **0** |
+| Vorher (K1, gleiche Last) | 35 | 0 (Einzeldelta-Messung, schwach belegt) |
+
+Belege: `~/games/.evidence/m11-tests-elite-rim-flake/after-{1..20}.log`,
+`vollast-{5,6}.log`.
+
+**Tor bleibt scharf (belegt auf beiden Seiten):**
+
+- **Positivseite (Rauschen kein Fail mehr):** min-of-5 + 12-MB-Band schluckt
+  den beobachteten Rauschbereich (GC-Grenze im Fenster −3,6 MB; Meldewert
+  +7,1 MB liegt unter dem Band); das forced-gc-Ist ±88 B belegt, dass das Band
+  ~5 Größenordnungen über dem echten Retentionsverhalten liegt.
+- **Negativseite (echtes Wachstum bleibt rot):** der eingebaute Negativ-Check
+  misst mit künstlichem Leak (~4,6 KB/update → ~20,7 MB je Fenster) minDelta
+  ≈ 20,7 MB ≥ 12 MB → der Guard würde FAILen; die Probe `probe-leak.json`
+  belegt dasselbe unabhängig vom Vitest-Worker (Urteil 4 MB **und** 12 MB:
+  FAIL). Wäre der Guard still entschärft worden, müsste der Negativ-Check im
+  Test rot schlagen.
+- Abschließend: `npm run build` rc=0 (nur bekannte Chunk-Warnung);
+  `npm test` am Branch-Stand: meine Datei 12/12 grün.
+
+**Fremd-Fails in der vollen Suite (klassifiziert, nicht diese Lane):** 5 Dateien/
+7 Tests rot am Stand d4aaacff + meine 3 Commits — `render3d-glb-parallel-load`
+(3), `render3d-ruinen-bind`, `kartenrand-sim` (T4 10-min-Kantenlauf),
+`render3d-props-bind`, `render3d-ambient-life`. Meine Commits fassen nur
+`docs/lanes/m11-tests-elite-rim-flake.md` und
+`tests/render3d-elite-rim.test.ts` an; Gegenprobe im Basis-Worktree
+`/home/ai/games/lanternfall` @ 189fb715 (neuerer Merge-Stand):
+`render3d-glb-parallel-load` + `render3d-ambient-life` grün dort →
+Unterschied kommt vom Branch-Stand, nicht von dieser Lane. Bedarf für den Lead.
+
+## Bilanz
+
+- Ursache: GC-Zyklus-Timing im Vitest-Worker (`globalThis.gc` nicht verfügbar),
+  kein echtes Wachstum (forced-gc-Delta ±88 B).
+- Fix: min-of-N=5-Messung + Band 12 MB + eingebauter Negativ-Check; Guard
+  bleibt hart für echtes retained Wachstum (≥ ~12 MB je 5×5000-Fenster).
+- Volllast nach Fix: 20/20 grün; Negativseite rot wie gefordert.
+- Produktcode: nicht angefasst. Offener Punkt (nicht diese Lane): 5 Fremd-Fails
+  am Branch-Stand d4aaacff (GLB-Load, Ruinen, Kartenrand-Sim T4, Props-Bind,
+  Ambient-Life) — im neueren Basis-Stand teils bereits grün.
+
