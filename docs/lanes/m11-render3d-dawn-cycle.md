@@ -1,0 +1,96 @@
+# Lane m11-render3d-dawn-cycle — Nacht → Morgendämmerung an der Sim-Uhr (M11)
+
+Ziel (Dom): „Eine Spielrunde soll 30 min lang sein, Sieg = Morgendämmerung." Im HD-2D-Proto
+ist die Tageszeit statisch Nacht. Die Exposure-Uniform aus m11-render3d-night-exposure
+(gemergt) ist NICHT an die Sim-Uhr gebunden. Diese Lane bindet Nacht → Morgendämmerung an
+die echte Sim-Zeit — **ohne** main.ts/lights.ts/materials.ts/billboards.ts/sprites.ts/
+props.ts/hud.ts/bosses.ts/simSource.ts anzufassen.
+
+**Dateien (Disponent):** `src/render3d/post.ts`, `src/render3d/daynight.ts` (NEU),
+`scripts/m11-render3d-dawn-probe.mjs`, `tests/render3d-dawn-cycle.test.ts`, diese Doku,
+`shots/m11-render3d-dawn-*` (Abnahme-Bilder nach `shots/abnahme/`, Kopien nach
+`~/games/.evidence/m11-render3d-dawn-cycle/`), `.lane-done`.
+
+## K1 — Befund: Was exponiert die Sim-Kette für die Sim-Uhr?
+
+Gelesen (nur-lesend, KEIN Claim-Zugriff auf `src/sim/**` oder `main.ts`):
+
+| Quelle | Export | Bedeutung |
+|---|---|---|
+| `src/sim/view.ts` (SimView) | `tick` (Zähler fester Ticks), `alpha` (Interpolations-Rest 0..1), `beginFrame(tick, alpha, …)` | SimView exponiert KEINE Sekunden und KEINEN dawn-Flag — Sekunden sind abgeleitet: `tick · SIM_TICK_STEP`. Es gibt KEINEN Tageszeit-/Dawn-Zustand in der Sim → die Phase muss renderer-seitig aus der Sim-Zeit KURVIERT werden (rein, deterministisch). |
+| `src/sim/clock.ts` | `SIM_TICK_HZ = 60`, `SIM_TICK_STEP = 1/60`, `SimClock.advance(dt)` → Tickzahl | Fester 60-Hz-Takt; gleiche dt-Summe → gleiche Tickfolge (Determinismus-Tor). |
+| `src/render3d/simSource.ts` (SimBindSource) | `tick = { value }`, `clock = new SimClock()`, `animTime(): tick/SIM_TICK_HZ + alpha·SIM_TICK_STEP`, `view.time = animTime()` (je Tick via `syncPlayer`), `tickNow()` | `animTime()` ist die tick-gebundene, deterministische Sim-Zeit in Sekunden (fixer Seed 90210 → bitgleiche Folge). |
+| `src/render3d/mockSim.ts` (SimSource-Interface) | `animTime(): number` — „Mock: Wanduhr-Sim-Zeit; sim: tick-gebunden", `view.time`, `tickNow?` | Der Vertrag, den BEIDE Quellen erfüllen. Anbindung darüber = wirkt für Mock-Fallback UND echte Sim-Bindung. |
+| `src/render3d/main.ts` (Frame-Loop) | `const tSec = source.animTime()` je Frame; weitergereicht an `lights.update/billboards.update/world.update/details.update` — **NICHT** an `post.render(scene, camera)` | main.ts erhält die Sim-Zeit bereits je Frame, aber der Post erhält sie nicht. main.ts ist UNBERÜHRT → Bindung über den bestehenden Beleg-Export `window.__lf3d.simSource.animTime()` (main.ts exportiert exakt diese Quelle, „Beleg-Hook für scripts/verify-3d.mjs"). Saubere Nachfolge-Verdrahtung (z. B. `post.render(scene, camera, tSec)`) ist Bedarfsmeldung, siehe unten. |
+| `src/render3d/post.ts` (Exposure-API aus m11-render3d-night-exposure) | Uniform `uExposure` (float, Neutral 1.0, Pipeline-Wert `NIGHT_EXPOSURE = 0.85`), Wirkpfad NACH dem Grade-Pfad, vor Vignette/Körnung; Luminanz-Gate `smoothstep(0.28, 0.33, luma)` | Korridore (night-exposure, relativ zur main-Baseline night-before.json): lumaMean(game) ≤ 110 (Baseline 111,69; mit 0,85 → 95,09), lumaMean(fern) ≥ 55 (Gate-Ende 0,33 > fern-p98 0,274 → fern unberührt, Baseline 55,48), Michelson ≥ 0,2187, Near-White ≤ 4,16 %. **Achtung (Briefing):** „fern ≥ 55,48 − ε" ist auf neuem main mit der moor-palette 04:3xZ-Korrektur unerreichbar — Korridore werden RELATIV zur aktuellen main-Baseline gemessen (Probe vor/nach, gleicher Build). |
+
+**Entscheidungen aus dem Befund (K2/K3):**
+
+1. **Quelle der Sim-Sekunden:** `window.__lf3d.simSource.animTime()` — der bestehende
+   Export von main.ts (UNBERÜHRT). Optional-chained, mit Fallback auf Nacht (Exposure
+   0,85 = exakt main-Verhalten), falls der Hook fehlt (Tests, andere Hosts). Damit ist
+   „kein Hook" nie heller als main — fehlgeschlagene Bindung kann die Nachtkorridore
+   nicht verletzen.
+2. **Probe-Override:** Query-Param `?daynight=<simSeconds>` (Muster `?dof=0` in post.ts)
+   friert die Kurve für Vorher/Nachher-Belege — Minute 28 Nacht = 1680 s, Dawn-Moment =
+   1800 s (Rundenende). Damit sind Belege ohne 28 min Echtzeit-Lauf reproduzierbar.
+3. **Kein dawn-Flag in der Sim** → Phase = reine Funktion der Sim-Sekunden (`daynight.ts`),
+   keine Sim-Änderung, keine neue Quelle.
+4. **Warme Leuchtfarbe (Dawn):** aus der Projekt-Palette (`src/palette.ts`, Index 20
+   `amber 0xffb84d`) — dokumentiert, EIN Wert ohne Suchlauf. Nacht-Tint = neutral (1,1,1)
+   → Nacht-Pfad bleibt bitgleich zur main-Baseline.
+
+**Bedarfsmeldung (Anfrage, nicht blockierend):** Sauberere Verdrahtung wäre
+`post.render(scene, camera, simSeconds)` aus main.ts (eine Zeile, dort je Frame vorhanden:
+`tSec`). main.ts ist hier UNBERÜHRT; Anfrage in `/home/ai/games/.dispatch/requests.md`
+eingetragen, Übernahme kann eine Folge-Lane über den bestehenden __lf3d-Fallback legen.
+
+## K2 — daynight.ts: Tageszeit-Kurve (rein, three-frei)
+
+`src/render3d/daynight.ts` — reine Funktion `simSeconds → { exposure, tint }`:
+
+- `ROUND_SECONDS = 1800` (30 min Runde), Nacht bis `DAWN_START_SECONDS = 1740` (29:00),
+  Dämmerungsrampe 1740 → 1800 (smoothstep, C1-stetig, Ableitung 0 an beiden Phasenrändern
+  → kein Flackern am Übergang, K4), ab 1800 Dawn-Haltewert.
+- Nacht: `exposure = NIGHT_EXPOSURE (0,85)`, Tint neutral (1,1,1) — **bitgleich** zur
+  main-Baseline (night-exposure-Korridore unverändert).
+- Dawn: `exposure → 1,20`, Tint → amber (1,0; 0,722; 0,302 aus Palette 0xffb84d).
+- Korridor (VOR der Dawn-Messung festgelegt): Dawn lumaMean(game) ≥ 105 (Deutlichkeit
+  gegenüber Nacht 95,09) und ≤ 125 (kein Ausbrennen, Near-White ≤ 4,16 % bleibt Tor).
+- Tests ohne Renderer (`tests/render3d-dawn-cycle.test.ts`): Endwerte, Monotonie,
+  Stetigkeit/Glattheit, Bitgleichheit bei fixem Seed (tick/60-Bindung).
+
+## K3 — post.ts-Nutzung über die bestehende Exposure-Uniform-API
+
+- `uExposure` wird je Frame aus der Kurve gesetzt (statt konstant): Nacht bitgleich 0,85,
+  Dawn bis 1,20. KEINE neuen Passes, keine Pipeline-Umbauten.
+- EINE zusätzliche Uniform `uTint` (vec3, neutral 1,1,1) in derselben Exposure-Zeile des
+  Composite-Shaders: `color *= mix(vec3(1.0), uTint * uExposure, expGate);` — bei Tint
+  neutral arithmetisch identisch zur main-Zeile `vec3(uExposure)`.
+- Sim-Uhr: `?daynight=`-Override, sonst `__lf3d.simSource.animTime()` (bestehender Export),
+  sonst 0 → Nacht.
+
+## K4 — Determinismus / Stetigkeit
+
+`tests/render3d-dawn-cycle.test.ts`: (a) Nacht konstant bitgleich 0,85; (b) Rampe monoton
+nicht-fallend; (c) stetig am Übergang (Grenzwert = Kurvenwert, Sprung 0) und glatt
+(Neigung 0 an den Rändern); (d) Sim-Uhr-Bindung bitgleich: `tick/SIM_TICK_HZ +
+alpha·SIM_TICK_STEP` (exakt die simSource-Formel) → gleiche Uniformwerte bei Wiederholung
+und bei gleicher Tickfolge (fixer Seed).
+
+## K5 — Probe + Belege
+
+`scripts/m11-render3d-dawn-probe.mjs` (Muster `m11-render3d-night-probe.mjs`, gelesen
+nicht geändert): 640×360 Viewport 1:1, Kamera game/fern/nah, Spieler eingefroren,
+Bedingungen `?daynight=1680` (Minute 28, Nacht) vs `?daynight=1800` (Dawn-Moment);
+Luminanz/Michelson/Near-White wie night-probe, zusätzlich Differenz-Nacht↔Dawn.
+Belege: `~/games/.evidence/m11-render3d-dawn-cycle/dawn-{night,dawn}.json` + PNGs;
+Abnahme-Bilder nach `shots/abnahme/m11-render3d-dawn-*`.
+
+### art-director-Sichtnotiz
+
+(offen — nach K5-Probe)
+
+## Messwerte
+
+(offen — nach K5-Probe)
