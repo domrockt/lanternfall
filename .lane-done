@@ -1,0 +1,10 @@
+# Lane m11-render3d-fx-layer-heap-flake — DONE
+
+Der flaky heapUsed-Delta-Guard in `tests/render3d-fx-layer.test.ts` (K4 „0 Allokation im update") wurde robuster gemacht, ohne ihn zu entschärfen.
+
+- **Fix:** min-of-N=5 statt Einzeldelta (Variante (a), kleinste Änderung): 5 unabhängige Messläufe über je 5000 updates, der kleinste Betrags-Delta zählt gegen die **unveränderte** 4-MB-Grenze. Erster Lauf wirkt als Siedlungs-/Tiering-Lauf (Kandidat (b) implizit). Festes N, kein Nachwürfeln. Einzige geänderte Datei: `tests/render3d-fx-layer.test.ts` (Produktion unberührt).
+- **Stabilität:** Guard-Fehl-Fails vor 2/20 Einzelläufen (Deltas 5,35–5,37 MB), nach **0/20 Einzellauf + 0/3 volle Suite** unter realer Parallel-Last. Belege `~/games/.evidence/m11-render3d-fx-layer-heap-flake/`.
+- **Gegenprobe (Empfindlichkeit):** temporärer retained Leak in `update()` (~40 MB über 5000 Frames) → alle 5 Deltas 40,3–41,6 MB → Guard FAILet hart; danach reverted. Wichtige Nebenbefunde: `globalThis.gc` im Vitest-Worker nicht verfügbar (runGc = No-op); heapUsed zählt keine TypedArray-Backings; V8-repeat-Strings materialisieren lazy — Garbage-/String-Allokationen waren auch vor dem Fix nicht messbar (der Guard misst retained JS-Heap-Wachstum).
+- **Fremd-Fails klassifiziert:** `sim-parity-guard` FAIL auch am Basis-Worktree (main @ b86aa9b7, Bedarf gemeldet); `separation-crowd` lastinduziert (isoliert grün in beiden Worktrees).
+- **Checks:** tsc rc=0, build rc=0, Suite bis auf klassifizierte Fremd-Fails grün; Rebase auf main (FETCH_HEAD) erledigt, post-rebase 19/19 grün.
+- Doku: `docs/lanes/m11-render3d-fx-layer-heap-flake.md`. Karten #18172–#18174 done.
