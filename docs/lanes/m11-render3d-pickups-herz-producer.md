@@ -50,6 +50,11 @@ auch CHEST → `dropHeart(e.x, e.y)` und BOSS → `dropHeart(e.x, e.y)`.
 Positionsquelle = Ereignis-SSOT (v1-Pixel), Aufruf bitgleich zum Direktaufruf
 (kein RNG, gleiche Kapazitäts-Grenze wie der Direktaufruf).
 
+**Rot-auf-Vorher-Beweis:** neue Tests (K3-Datei) vor der Implementierung
+gelaufen — `npx vitest run tests/render3d-pickups-herz-producer.test.ts` auf
+Vorher-Stand: **5 failed / 1 passed (6)**. Nach der Ein-Zweig-Änderung in
+`drainEvents`: grün. GESEHEN-Abnahme folgt in K4 (Probe).
+
 ## K3 — Herz-Sog-Kompatibilität (#19372)
 
 Pinned-Tests der gem-sog-Serie (tests/render3d-gem-sog.test.ts) UNVERÄNDERT
@@ -57,6 +62,23 @@ und grün. Neuer Test tests/render3d-pickups-herz-producer.test.ts:
 produziertes Herz (über CHEST-Event) läuft über dieselbe Sog-/Sammel-Kinematik
 wie ein Direkt-Drop — bitgleiche Positionen über Ticks, Sammlung erhöht
 `heartsCollected`.
+
+**Ergebnis (grün):** `npx vitest run tests/render3d-pickups-herz-producer.test.ts
+tests/render3d-gem-sog.test.ts tests/render3d-pickups-bind.test.ts` →
+**21 passed / 0 failed** (3 Dateien: 6 Producer-Tests + 9 gepinnte Sog-Tests +
+6 Bind-Tests). Abgedeckt:
+- CHEST → genau 1 Herz an der Truhe-Position (kein RNG-Konsum).
+- BOSS → genau 1 Herz an der Boss-Spawnposition.
+- DEATH+CHEST im selben Ring: Gem-Felder bitgleich zum DEATH-only-Layer
+  (Determinismus-Tor unberührt).
+- Kapazitäts-Grenze wie beim Direktaufruf (PICKUP_INSTANCE_CAPACITY).
+- Herz aus CHEST-Event bitgleich zum Direktaufruf `dropHeart` über 90 Ticks
+  (alle Herz-Felder je Tick `toEqual`).
+- Produziertes Herz wird gesogen und gesammelt (`heartsCollected = 1`).
+
+Testnotiz: der SimEventRing ist eine Queue ohne Tick-Planer — das Ereignis
+wird beim ersten `drain` verbraucht; der Bitgleichheits-Vergleich legt das
+Direkt-Herz deshalb im selben Tick ab (drain vor stepSim, wie im Ereignispfad).
 
 ## K4 — Probe + Sichtbeleg (#19373)
 
