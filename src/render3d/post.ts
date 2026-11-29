@@ -7,6 +7,7 @@
  *   → DoF-Pass (m11-render3d-dof): Szene → Blur H → Blur V in eigenes RT mit halber Höhe
  *     (FIX 3 aus m11-proto-device-r2: DoF-Target auf halbe Höhe spart Fill + Speicher)
  *   → Composite auf den Canvas: Szene + Bloom + Tiefenunschärfe
+ *     + Chroma-Erhalt dim-additiver Glows (Band-Knee, m11-render3d-glow-tonung)
  *     + Nacht-Grade (Kontrast 1.15 um Pivot 0,5) + Vignette (0.22) + Körnung
  *     (animiert, nur Schatten) — K3 m11-render3d-post-grade, nur belegte Mängel
  *     (Grade-Washout Michelson 0,36→0,17; Vignette/Körnung fehlten), keine
@@ -68,6 +69,54 @@ const SPLIT_SHADOW_TINT_BASE: [number, number, number] = [0.88, 1.0, 1.14]; // k
 const SPLIT_WARM_TINT_BASE: [number, number, number] = [1.14, 1.02, 0.86]; // warm (R > B)
 const SPLIT_SHADOW_STRENGTH = 0.6; // 0..1 — Tiefe der Kühlverschiebung in Schatten
 const SPLIT_WARM_STRENGTH = 0.5; // 0..1 — Tiefe der Wärmeverchiebung in Lichtern
+
+// Chroma-Erhalt dim-additiver Glows (Lane m11-render3d-glow-tonung K2).
+//
+// Befund (Isolations-Matrix, Probe scripts/m11-glow-tonung-probe.mjs, JSON
+// glow-tonung-probe-vorher.json in ~/games/.evidence/m11-render3d-glow-tonung/):
+// der Einfach-Encode pow(color, 1/2.2) staucht die Kanaldifferenzen dim-
+// additiver Beiträge (für a >> Basis gilt (b+a)^γ ≈ a^γ — Kanal-Verhältnisse
+// werden komprimiert); Kern-Chroma ohne Encode 3–5× höher (frost 0.141 vs
+// 0.031 Ist). Split-Toning-Differential und Nacht-Grade komprimieren weitere
+// ~30–50 %. Die fx-Seite überkompensiert das aktuell (FX_GLOW_CHROMA, Kern-
+// Chroma 0.108–0.16 beim Quad) — der Erhalt hier macht die Post-Seite selbst
+// chroma-neutraler, damit dim-additive Glows nicht Richtung Neutralton fallen,
+// wenn die fx-Seite ihr Gleichgewicht ändert (PAL-Chroma-Deckel, Folge-Lanes).
+//
+// Form: BAND-Knee um die Kern-Luma der schwachen Glows (gemessen: frost 0.451,
+// eternal_winter 0.503, soul_beacon 0.614) — KEIN monotone Knee, denn ember
+// (starker Glow, Kontrolle) sitzt mit Kern-Luma 0.399 (p90 0.426) DUNKLER als
+// frost und dürfte nicht mit angehoben werden (×1.2 Chroma → Abstand 0.089
+// zum Plan-Ton). Untere Kante 0.42 schützt ember, obere Kante 0.72 hält
+// Highlights/Near-White-Cap unberührt und lässt phoenix (0.634) ausklingen.
+// Stärke 0.45 (rechnerisch aus dem Vorher-JSON hergeleitet, kein Werteloop):
+// eternal_winter-Abstand 0.023 → ~0.015, frost/soul_beacon ≤ 0.006, phoenix
+// bleibt ≤ 0.04, ember unverändert. LUMA-erhaltend (Rotation um die
+// Luma-Achse) → lumaMean(game)-Tor (≤ 110) und Michelson unberührt.
+// Werte EINMAL hergeleitet und festgelegt; Probe vor/nach als Beleg.
+export const GLOW_CHROMA_RESTORE = 0.45;
+export const GLOW_CHROMA_BAND = { lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 } as const;
+
+function smoothstep01(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Band-Knee 0..1: 1 im Kern-Band der dim-additiven Glows, 0 außerhalb. */
+export function glowChromaKnee(luma: number): number {
+  return (
+    smoothstep01(GLOW_CHROMA_BAND.lo, GLOW_CHROMA_BAND.peakLo, luma) *
+    (1 - smoothstep01(GLOW_CHROMA_BAND.peakHi, GLOW_CHROMA_BAND.hi, luma))
+  );
+}
+
+/** TS-Spiegel des Shader-Pfads (Muster FX_GLOW_CHROMA): luma-erhaltende
+ * Chroma-Anhebung im Band — gepinnt in tests/render3d-glow-tonung.test.ts. */
+export function glowChromaRestore(color: [number, number, number]): [number, number, number] {
+  const l = 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2];
+  const k = 1 + GLOW_CHROMA_RESTORE * glowChromaKnee(l);
+  return [l + (color[0] - l) * k, l + (color[1] - l) * k, l + (color[2] - l) * k];
+}
 
 function lumaOf(c: [number, number, number]): number {
   return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
@@ -288,6 +337,16 @@ void main() {
   // linear → sRGB (Szene wurde linear in die RT gerendert; Einfach-Encode belegt:
   // ohne-Post 47 → mit-Post 115 lumaMean ≈ pow(47/255, 1/2.2)·255, Probe before-JSON)
   color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+
+  // Chroma-Erhalt dim-additiver Glows (Lane m11-render3d-glow-tonung K2,
+  // Konstanten-/Befund-Kommentar oben): Band-Knee um die Kern-Luma der
+  // schwachen Glows, luma-erhaltende Chroma-Anhebung — gleicht die vom
+  // Einfach-Encode/Grade/Split verursachte Neutralton-Kompression aus, ohne
+  // starke dunkle Glows (ember) oder Highlights/Near-White zu berühren.
+  float gcLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  float gcKnee = smoothstep(${GLOW_CHROMA_BAND.lo.toFixed(2)}, ${GLOW_CHROMA_BAND.peakLo.toFixed(2)}, gcLuma)
+    * (1.0 - smoothstep(${GLOW_CHROMA_BAND.peakHi.toFixed(2)}, ${GLOW_CHROMA_BAND.hi.toFixed(2)}, gcLuma));
+  color = vec3(gcLuma) + (color - vec3(gcLuma)) * (1.0 + ${GLOW_CHROMA_RESTORE.toFixed(2)} * gcKnee);
 
   // Nacht-Grade (K3 m11-render3d-post-grade, Severity "hoch" Washout): sanfter
   // Kontrast um die Bildmitte gibt die durch den Encode angehobenen Schatten
