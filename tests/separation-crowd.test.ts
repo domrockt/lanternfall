@@ -239,25 +239,37 @@ describe("SpatialHash: Nachbar-Query fuer 500 Gegner", () => {
     }
   });
 
-  it("500 Query-Zyklen unter 5 ms (Median aus 3 Laeufen)", () => {
+  // Lane m11-tests-flake-board (#20207): Flake-Fix — auf main wurde einmal
+  // 5.08 vs 5 ms beobachtet (Merge-Gate-Last), Probe-Baseline (K1) zeigte
+  // 0,63–1,19 ms. Lastspitzen (Scheduler/GC/parallele Workers) addieren nur
+  // Zeit: Der Worst-Case-robuste Statistikwert ist das MINIMUM ueber mehrere
+  // Laeufe, nicht der Median aus 3. Dazu ein Warmup-Lauf (JIT/GC-Dealisierung). Die Assertion bleibt gleich hart: 500 Query-Zyklen muessen
+  // unter 5 ms bleiben — ein echter Performance-Regression (2x langsamer)
+  // wuerde min ~ 10 ms liefern und FAILen. Nur die Statistik ist
+  // lastunabhaengig, die Grenze unveraendert.
+  it("500 Query-Zyklen unter 5 ms (Minimum aus 7 Laeufen nach Warmup)", () => {
     const items = makeWorld(7);
     const random = rng(7007);
     const maxRadius = Math.max(...items.map((it) => it.radius));
     const hash = new SpatialHash<Item>(SpatialHash.recommendedCellSize(maxRadius + 10));
     hash.rebuild(items);
     const out: Item[] = [];
-    const samples: number[] = [];
-    for (let run = 0; run < 3; run++) {
+    const measure = () => {
       const start = performance.now();
       for (let q = 0; q < 500; q++) {
         const cx = items[Math.floor(random() * items.length)];
         hash.queryNeighbors(cx.x, cx.y, cx.radius + 10, out);
       }
-      samples.push(performance.now() - start);
-    }
-    samples.sort((a, b) => a - b);
-    const median = samples[1];
-    console.log(`[m10-separation-crowd] 500 Query-Zyklen Median: ${median.toFixed(3)} ms`);
-    expect(median).toBeLessThan(5);
+      return performance.now() - start;
+    };
+    measure(); // Warmup (JIT, Inline-Caches) — geht nicht in die Wertung ein.
+    const samples: number[] = [];
+    for (let run = 0; run < 7; run++) samples.push(measure());
+    const min = Math.min(...samples);
+    console.log(
+      `[m10-separation-crowd] 500 Query-Zyklen min-of-7: ${min.toFixed(3)} ms ` +
+        `(alle: ${samples.map((s) => s.toFixed(2)).join(", ")})`,
+    );
+    expect(min).toBeLessThan(5);
   });
 });
