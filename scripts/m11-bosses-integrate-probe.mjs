@@ -315,7 +315,7 @@ async function probe() {
   const browser = await chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
-  await ctx.route("**/src/render3d/index.html", (route) => route.fulfill({ status: 200, contentType: "text/html", body: PROBE_HTML }));
+  await ctx.route("**/src/render3d/index.html*", (route) => route.fulfill({ status: 200, contentType: "text/html", body: PROBE_HTML }));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("console", (msg) => {

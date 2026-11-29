@@ -8,8 +8,8 @@
  * - Brücken-Atlas: ganzzahlige ×2-Nearest-Hochskalierung, 3 Frames nebeneinander
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
 import {
   BOSS_IDS,
   BRIDGE_REASONS,
@@ -28,8 +28,7 @@ import {
   validateManifest,
 } from "../src/render3d/bosses";
 
-const REPO = join(__dirname, "..");
-const BOSSES_DIR = join(REPO, "public/v2/bosses");
+const BOSSES_DIR = new URL("../public/v2/bosses/", import.meta.url);
 
 /** PNG-IHDR-Kurzleser (Breite/Höhe ohne Voll-Decodierung). */
 function pngSize(p: string): { w: number; h: number } {
@@ -41,7 +40,7 @@ function pngSize(p: string): { w: number; h: number } {
 describe("Boss-Atlanten (public/v2/bosses)", () => {
   it("existiert für alle 6 Bosse mit gültigem Manifest", () => {
     for (const id of BOSS_IDS) {
-      const p = join(BOSSES_DIR, id, "boss.json");
+      const p = new URL(`${id}/boss.json`, BOSSES_DIR).pathname;
       expect(existsSync(p), `${p} fehlt`).toBe(true);
       const m = JSON.parse(readFileSync(p, "utf8"));
       expect(validateManifest(m), `${id}: ${validateManifest(m).join("; ")}`).toEqual([]);
@@ -51,18 +50,18 @@ describe("Boss-Atlanten (public/v2/bosses)", () => {
 
   it("Forge-Bosse: Atlas 768² ≤ 1024², 64 Frames (8 Richtungen × 8 Frames), px 96", () => {
     for (const id of ["bone_lord", "pale_shepherd", "hollow_king"] as const) {
-      const m = JSON.parse(readFileSync(join(BOSSES_DIR, id, "boss.json"), "utf8"));
+      const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       expect(m.source).toBe("forge");
       expect(m.cellPx).toBe(96);
       expect(m.cols).toBe(8);
       expect(m.rows).toBe(8);
       expect(m.framesPerDir).toBe(8);
       expect(m.cols * m.rows).toBe(64);
-      const { w, h } = pngSize(join(BOSSES_DIR, id, "atlas.png"));
+      const { w, h } = pngSize(new URL(`${id}/atlas.png`, BOSSES_DIR).pathname);
       expect(w).toBe(768);
       expect(h).toBe(768);
       expect(w * h).toBeLessThanOrEqual(1024 * 1024);
-      const n = pngSize(join(BOSSES_DIR, id, "atlas_normal.png"));
+      const n = pngSize(new URL(`${id}/atlas_normal.png`, BOSSES_DIR).pathname);
       expect(n.w).toBeLessThanOrEqual(1024);
       expect(n.h).toBeLessThanOrEqual(1024);
     }
@@ -70,14 +69,14 @@ describe("Boss-Atlanten (public/v2/bosses)", () => {
 
   it("Übergangs-Bosse: bridge.json (v1-sprite, B1/B3/B2) und Atlas ≤ 1024²", () => {
     for (const [id, reason] of Object.entries(BRIDGE_REASONS)) {
-      const bp = join(BOSSES_DIR, id, "bridge.json");
+      const bp = new URL(`${id}/bridge.json`, BOSSES_DIR).pathname;
       expect(existsSync(bp), `${bp} fehlt`).toBe(true);
       const bridge = JSON.parse(readFileSync(bp, "utf8"));
       expect(bridge.source).toBe("v1-sprite");
       expect(bridge.reason).toBe(reason);
       expect(bridge.replaceWith.length).toBeGreaterThan(0);
       expect(bridge.note.length).toBeGreaterThan(10);
-      const { w, h } = pngSize(join(BOSSES_DIR, id, "atlas.png"));
+      const { w, h } = pngSize(new URL(`${id}/atlas.png`, BOSSES_DIR).pathname);
       expect(Math.max(w, h)).toBeLessThanOrEqual(1024);
     }
   });
@@ -85,7 +84,7 @@ describe("Boss-Atlanten (public/v2/bosses)", () => {
   it("Atlas-Texturen zusammen ≤ 10 MB (Budget K1)", () => {
     let bytes = 0;
     for (const id of BOSS_IDS) {
-      const m = JSON.parse(readFileSync(join(BOSSES_DIR, id, "boss.json"), "utf8"));
+      const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       const px = m.cols * m.cellPx * m.rows * m.cellPx;
       bytes += px * 4 + (m.hasNormal ? px : 0); // Normal halbe Kantenlänge
     }
@@ -188,7 +187,7 @@ describe("Manifeste", () => {
     expect(validateManifest({ ...forgeManifest("bone_lord"), source: "v1-sprite" }).length).toBeGreaterThan(0);
     expect(validateManifest({ ...forgeManifest("bone_lord"), bridge: { source: "v1-sprite", reason: "B1", replaceWith: "x", note: "x" } }).length).toBeGreaterThan(0);
     for (const id of ["moor_queen", "bell_golem", "coven"] as const) {
-      const m = JSON.parse(readFileSync(join(BOSSES_DIR, id, "boss.json"), "utf8"));
+      const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       expect(validateManifest(m)).toEqual([]);
     }
   });

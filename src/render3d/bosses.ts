@@ -660,7 +660,8 @@ void main() {
   vUv = uv;
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorld = world.xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * world;
+  // viewMatrix (ohne modelMatrix — die steckt in modelViewMatrix bereits drin)
+  gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 
@@ -676,9 +677,10 @@ varying vec2 vUv;
 varying vec3 vWorld;
 
 // Glut-Familie (PAL 16/17/18) = Emissive-Maske (farbbasiert, kein Extra-Sampler)
-const vec3 GLOW0 = vec3(0x7a, 0x33, 0x1a) / 255.0; // emberBrown
-const vec3 GLOW1 = vec3(0xa8, 0x4a, 0x21) / 255.0; // emberOrange
-const vec3 GLOW2 = vec3(0xcf, 0x6b, 0x26) / 255.0; // flame
+// PAL 16 0x7a331a, PAL 17 0xa84a21, PAL 18 0xcf6b26 (GLSL ES: keine Hex-Literale)
+const vec3 GLOW0 = vec3(122.0, 51.0, 26.0) / 255.0;
+const vec3 GLOW1 = vec3(168.0, 74.0, 33.0) / 255.0;
+const vec3 GLOW2 = vec3(207.0, 107.0, 38.0) / 255.0;
 
 void main() {
   // flipY=false → Canvas-Zeile 0 = v=0; Plane-v=0 ist UNTEN → v kippen.
@@ -689,8 +691,10 @@ void main() {
   vec3 n = uHasNormal > 0.5
     ? normalize(texture2D(uNormal, uv).xyz * 2.0 - 1.0)
     : vec3(0.35, 0.75, 0.55); // flache Front-Normale (Brücken-Sprites)
-  float ndl = max(dot(n, uMoonDir), 0.0);
-  float light = 0.35 + 0.5 * ndl;
+  // Wrap-Licht (half-lambert): Billboard-Front bleibt lesbar, auch wenn der
+  // Mond von hinten kommt (§6.4 Lesbarkeit vor Schönheit); 3 Toon-Stufen.
+  float ndl = clamp(dot(n, uMoonDir) * 0.5 + 0.5, 0.0, 1.0);
+  float light = 0.25 + 0.55 * ndl;
   light = floor(light * 3.0 + 0.5) / 3.0; // Toon 3 Stufen (§6.2)
 
   vec3 d = uLanternPos - vWorld;
@@ -949,7 +953,8 @@ export function bootBossesProbe(): void {
         const i = BOSS_IDS.indexOf(view as BossId);
         const [x, z] = positions[i] ?? [anchor.x, anchor.z];
         const h = layer.entries.find((e) => e.boss === view)?.heightM ?? 3;
-        camera.position.set(x + h * 0.9, heightNearest(x, z) + h * 0.75, z + h * 1.1);
+        // Abstand so, dass der Boss komplett ins 25°-FOV passt (~2,6× h)
+        camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
         camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
       }
     }
@@ -983,5 +988,8 @@ export function bootBossesProbe(): void {
     },
     covenComposition,
     views: ["overview", ...BOSS_IDS],
-  } satisfies ProbeHook & { views: string[] };
+    layer: () => layer, // Diagnose im Probe
+    positions: () => positions, // Diagnose
+    anchor: () => anchor, // Diagnose
+  } satisfies ProbeHook & { views: string[]; layer: () => BossBillboardLayer | null; positions: () => [number, number][]; anchor: () => { x: number; z: number } };
 }
