@@ -1,57 +1,54 @@
 /**
- * Gelände-Chunk-Ring für den HD-2D-Spike (M11-proto).
+ * Gelände-Chunk-Ring für den HD-2D-Proto (M11-proto, Lane m11-render3d-worldgen-bind).
+ *
+ * Höhen-/Wasser-Quelle ist der ECHTE v2-Worldgen-Generator (src/worldgen/terrain.ts
+ * + src/worldgen/water.ts) — nicht mehr ein interner Test-Seed. Damit gilt:
+ * Proto-Welt == Spiel-Welt (WorldField in worldfield.ts nutzt denselben Generator
+ * mit demselben Seed 1234; auch props.ts erbt die Korrektur über terrainHeight).
+ * Die Wasser-Maske (computeWaterMaskForChunks) steuert die Wasserfläche; die
+ * Zell-Maske (WALKABLE/ROCK/WATER/CLIFF) wird über cellAt/walkableAt durchgereicht.
  *
  * Leitfaden §7.1: Chunks 32 × 32 m, Höhenraster 1 m (33×33 Höhen pro Chunk),
- * Ring um den Spieler, Höhe nur als Kulisse (begehbar nahezu eben ≤ 0,5 m).
- * Höhen kommen aus einem Test-Seed (deterministisch, gleicher Seed → gleiche Welt).
+ * Ring 3×3 um den Spieler, Höhe als Kulisse (begehbar nahezu eben ≤ 0,5 m).
+ * Chunk-Ursprung = worldgen-Konvention: Chunk (cx, cz) deckt Welt [cx*32, cx*32+32) ab.
  * Boden: Pixel-Textur 32 Texel/m (Nearest, Mipmaps nur hier — §6.1), Toon-Lambert 3 Stufen.
+ *
+ * Export-API stabil (K2): CHUNK_SIZE, HEIGHT_GRID, terrainHeight(x, z) [2-Arg,
+ * so ruft props.ts auf], TerrainRing. Seed: WORLD_SEED = 1234 = worldfield.ts SEED.
  */
 import * as THREE from "three";
 import { PAL } from "../palette";
 import { mulberry32 } from "./mockSim";
 import { toonGradientMap } from "./materials";
+import {
+  CELL_WALKABLE,
+  CHUNK_SIZE as GEN_CHUNK_SIZE,
+  GRID as GEN_GRID,
+  WATER_LEVEL_M,
+  generateChunk,
+  terrainHeight as worldgenTerrainHeight,
+  type CellClass,
+  type ChunkTerrain,
+} from "../worldgen/terrain";
+import { computeWaterMaskForChunks, type WaterMask } from "../worldgen/water";
+import { valueNoise } from "../worldgen/noise";
 
-export const CHUNK_SIZE = 32; // Meter
-export const HEIGHT_GRID = 33; // 33×33 Höhen pro Chunk (1 m Raster)
+export const CHUNK_SIZE: number = GEN_CHUNK_SIZE; // 32 Meter (worldgen-Konvention)
+export const HEIGHT_GRID: number = GEN_GRID; // 33×33 Höhen pro Chunk (1 m Raster)
 
-const TERRAIN_SEED = 4242;
+/** Welt-Seed — identisch zu src/render3d/worldfield.ts (Proto == Spiel). */
+export const WORLD_SEED = 1234;
+
 /** Sichtbarer Ring: 3×3 Chunks um den Spieler (Leitfaden: sichtbar + 1). */
 const RADIUS = 1;
 
-// ---------- deterministische Höhenfunktion (Test-Seed) ----------
-
-function hash2(ix: number, iz: number, seed: number): number {
-  let h = (ix * 374761393 + iz * 668265263 + seed * 69069) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
-
-function smooth(t: number): number {
-  return t * t * (3 - 2 * t);
-}
-
-/** Value-Noise, bilinear mit Smoothstep — zwei Oktaven. */
-function valueNoise(x: number, z: number, seed: number): number {
-  const ix = Math.floor(x);
-  const iz = Math.floor(z);
-  const fx = smooth(x - ix);
-  const fz = smooth(z - iz);
-  const a = hash2(ix, iz, seed);
-  const b = hash2(ix + 1, iz, seed);
-  const c = hash2(ix, iz + 1, seed);
-  const d = hash2(ix + 1, iz + 1, seed);
-  return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
-}
-
 /**
- * Geländehöhe in Metern. Sanfte Wellen ≤ 0,5 m (begehbare Fläche bleibt eben,
- * Leitfaden §7.1) + eine größere, langwellige Fern-Form als Kulisse.
+ * Geländehöhe in Metern an Weltposition — delegiert an den echten Worldgen-
+ * Generator (Wasser-Carve −1,6 m, Fels-Plateau +2,6 m, Grundwelle ≤ 0,5 m).
+ * Bitgleich zu generateChunk().heights am 1-m-Raster.
  */
 export function terrainHeight(x: number, z: number): number {
-  const fine = valueNoise(x / 22, z / 22, TERRAIN_SEED) * 0.9;
-  const broad = valueNoise(x / 60, z / 60, TERRAIN_SEED + 7) * 1.6;
-  return (fine - 0.45) * 0.3 + (broad - 0.5) * 0.6;
+  return worldgenTerrainHeight(x, z, WORLD_SEED);
 }
 
 // ---------- Boden-Textur (32 Texel/m, aus src/palette.ts) ----------
@@ -107,11 +104,19 @@ function makeGroundTexture(rng: () => number): THREE.Texture {
 export class TerrainRing {
   readonly group = new THREE.Group();
   private readonly chunks = new Map<string, THREE.Mesh>();
+  /** worldgen-Chunk-Daten (33×33 Höhen + 32×32 Zell-Maske) je geladenem Chunk. */
+  private readonly chunkData = new Map<string, ChunkTerrain>();
   private material: THREE.MeshToonMaterial | THREE.MeshBasicMaterial;
   private readonly geoCache: THREE.PlaneGeometry;
+  /** Wasserfläche (nur über Wasserzellen der Wasser-Maske), y = WATER_LEVEL + Offset. */
+  private waterMesh: THREE.Mesh | null = null;
+  private readonly waterMaterial: THREE.MeshBasicMaterial;
+  private readonly WATER_LIFT = 0.02;
+  /** Cache der zuletzt gebauten Wasser-Chunk-Koordinate (kein Rebuild bei gleichem Ring). */
+  private waterBuiltAt: string | null = null;
 
   constructor() {
-    const rng = mulberry32(TERRAIN_SEED + 1);
+    const rng = mulberry32(WORLD_SEED + 1);
     const tex = makeGroundTexture(rng);
     // 32 Texel/m: Textur deckt 4 m ab → UV-Skala 1/4 pro Meter
     // MeshToonMaterial = Toon-Lambert (3 Stufen) in three 0.187 (gradientMap nur dort).
@@ -120,21 +125,23 @@ export class TerrainRing {
       gradientMap: toonGradientMap(),
     });
     // Einmalige Geometrie: 32×32 m, 32 Segmente (1-m-Raster → 33×33 Verts).
-    // Höhen werden pro Chunk per Vertex-Setzung aus terrainHeight() befüllt.
+    // Höhen werden pro Chunk per Vertex-Setzung aus dem worldgen-Chunk befüllt.
     this.geoCache = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, HEIGHT_GRID - 1, HEIGHT_GRID - 1);
     this.geoCache.rotateX(-Math.PI / 2); // XZ-Ebene, +y = oben
+    this.waterMaterial = new THREE.MeshBasicMaterial({ color: PAL[6] }); // Wasser-Farbe wie worldfield
   }
 
-  /** Erzeugt/aktualisiert den Ring um (cx, cz) in Chunk-Koordinaten. */
+  /** Erzeugt/aktualisiert den Ring um (centerX, centerZ) in Weltmetern. */
   update(centerX: number, centerZ: number): void {
-    const ccx = Math.round(centerX / CHUNK_SIZE);
-    const ccz = Math.round(centerZ / CHUNK_SIZE);
+    // worldgen-Chunk-Konvention: Chunk (cx, cz) deckt [cx*32, cx*32+32) ab.
+    const ccx = Math.floor(centerX / CHUNK_SIZE);
+    const ccz = Math.floor(centerZ / CHUNK_SIZE);
     const wanted = new Set<string>();
     for (let dz = -RADIUS; dz <= RADIUS; dz++) {
       for (let dx = -RADIUS; dx <= RADIUS; dx++) {
         const key = `${ccx + dx},${ccz + dz}`;
         wanted.add(key);
-        if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(ccx + dx, ccz + dz));
+        if (!this.chunks.has(key)) this.buildChunk(ccx + dx, ccz + dz);
       }
     }
     for (const [key, mesh] of this.chunks) {
@@ -142,8 +149,30 @@ export class TerrainRing {
         this.group.remove(mesh);
         mesh.geometry.dispose(); // Geo-Cache-Klone freigeben (kein GPU-Leak bei Chunk-Churn)
         this.chunks.delete(key);
+        this.chunkData.delete(key);
       }
     }
+    this.updateWater(ccx, ccz);
+  }
+
+  /**
+   * Zellklasse an Weltposition (WALKABLE/ROCK/WATER/CLIFF) aus der worldgen-
+   * Chunk-Maske. Zellen außerhalb des geladenen Rings gelten als begehbar
+   * (Ring ist Kulisse; die Sim-Quelle bleibt die WorldField-Maske).
+   */
+  cellAt(x: number, z: number): CellClass {
+    const cx = Math.floor(x / CHUNK_SIZE);
+    const cz = Math.floor(z / CHUNK_SIZE);
+    const chunk = this.chunkData.get(`${cx},${cz}`);
+    if (!chunk) return CELL_WALKABLE;
+    const gx = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(x) - cx * CHUNK_SIZE));
+    const gy = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(z) - cz * CHUNK_SIZE));
+    return chunk.mask[gy * CHUNK_SIZE + gx] as CellClass;
+  }
+
+  /** Begehbar? (Wasser/Klippe/Fels sind blockiert — §7.1, wie worldgen cellIsBlocked.) */
+  walkableAt(x: number, z: number): boolean {
+    return this.cellAt(x, z) === CELL_WALKABLE;
   }
 
   /** Probe: Toon durch Basic ersetzen (Isolation von Licht/Toon-Fehlern). */
@@ -153,23 +182,32 @@ export class TerrainRing {
     for (const mesh of this.chunks.values()) mesh.material = this.material;
   }
 
-  private buildChunk(cx: number, cz: number): THREE.Mesh {
+  private buildChunk(cx: number, cz: number): void {
+    const key = `${cx},${cz}`;
+    // EIN Generator, eine Quelle: Höhen + Zell-Maske aus dem worldgen-Chunk.
+    const data = generateChunk(cx, cz, WORLD_SEED);
+    this.chunkData.set(key, data);
+
     const geo = this.geoCache.clone();
     const pos = geo.attributes.position as THREE.BufferAttribute;
     const ox = cx * CHUNK_SIZE;
     const oz = cz * CHUNK_SIZE;
+    const half = CHUNK_SIZE / 2;
     for (let i = 0; i < pos.count; i++) {
-      const wx = pos.getX(i) + ox;
-      const wz = pos.getZ(i) + oz;
-      pos.setY(i, terrainHeight(wx, wz));
+      // PlaneGeometry ist zentriert: lokal [-16, 16] → Rasterindex 0..32.
+      const gx = Math.round(pos.getX(i)) + half;
+      const gy = Math.round(pos.getZ(i)) + half;
+      // Höhe direkt aus dem Chunk-Raster (identische Quelle wie der Generator;
+      // Float32-gerundet — Abweichung zur float64-Funktion ~1e-7 m, irrelevant).
+      pos.setY(i, data.heights[gy * HEIGHT_GRID + gx]);
     }
     pos.needsUpdate = true;
     // Analytische Normalen über terrainHeight() (zentrale Differenz): identisch an
     // Chunk-Nähten → keine hellen Normal-Kanten zwischen Chunks.
     const nrm = geo.attributes.normal as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
-      const wx = pos.getX(i) + ox;
-      const wz = pos.getZ(i) + oz;
+      const wx = pos.getX(i) + ox + half;
+      const wz = pos.getZ(i) + oz + half;
       const dhdx = terrainHeight(wx + 0.5, wz) - terrainHeight(wx - 0.5, wz);
       const dhdz = terrainHeight(wx, wz + 0.5) - terrainHeight(wx, wz - 0.5);
       const inv = 1 / Math.hypot(dhdx, 1, dhdz);
@@ -179,15 +217,62 @@ export class TerrainRing {
     // UV über Weltkoordinaten: 1 UV-Einheit = 4 m (Textur deckt 4 m ab)
     const uv = geo.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, (pos.getX(i) + ox) / 4, -(pos.getZ(i) + oz) / 4);
+      uv.setXY(i, (pos.getX(i) + ox + half) / 4, -(pos.getZ(i) + oz + half) / 4);
     }
     uv.needsUpdate = true;
 
     const mesh = new THREE.Mesh(geo, this.material);
-    mesh.position.set(ox, 0, oz);
+    // Chunk-Ursprung ist die Weltecke [ox, oz); die zentrierte Geometrie sitzt
+    // in der Chunk-Mitte.
+    mesh.position.set(ox + half, 0, oz + half);
     mesh.receiveShadow = true; // Mond-Schatten auf Gelände — §10
     mesh.castShadow = false;
     this.group.add(mesh);
-    return mesh;
+    this.chunks.set(key, mesh);
+  }
+
+  /**
+   * Wasserfläche aus der echten Wasser-Maske (K3, computeWaterMaskForChunks):
+   * 1×1-m-Quads genau über den Wasserzellen des 3×3-Rings, y = WATER_LEVEL + 0,02.
+   * Wasserzellen sind im Terrain selbst vertieft (Generator-Carve −1,6 m) — die
+   * Höhen bleiben BITGLEICH zum Generator, kein Doppel-Carve; das Ufer-Band
+   * (waterBlend, smoothstep über 0,5 m) kommt ebenso aus dem Generator und wird
+   * hier nicht angetastet.
+   */
+  private updateWater(ccx: number, ccz: number): void {
+    const key = `${ccx},${ccz}`;
+    if (this.waterBuiltAt === key) return; // gleicher Ring → Maske unverändert
+    this.waterBuiltAt = key;
+    if (this.waterMesh) {
+      this.group.remove(this.waterMesh);
+      this.waterMesh.geometry.dispose();
+      this.waterMesh = null;
+    }
+    const mask: WaterMask = computeWaterMaskForChunks(ccx - RADIUS, ccz - RADIUS, 3, 3, WORLD_SEED);
+    const cells: number[] = [];
+    for (let y = 0; y < mask.height; y++) {
+      for (let x = 0; x < mask.width; x++) {
+        if (mask.water[y * mask.width + x]) cells.push(x, y);
+      }
+    }
+    if (cells.length === 0) return;
+    const nCells = cells.length / 2;
+    const pos = new Float32Array(nCells * 6 * 3);
+    let p = 0;
+    const put = (x: number, z: number) => {
+      pos[p++] = x; pos[p++] = WATER_LEVEL_M + this.WATER_LIFT; pos[p++] = z;
+    };
+    // CCW von oben (Normal +Y).
+    for (let c = 0; c < cells.length; c += 2) {
+      const wx = mask.originX + cells[c];
+      const wz = mask.originY + cells[c + 1];
+      put(wx, wz); put(wx, wz + 1); put(wx + 1, wz);
+      put(wx + 1, wz); put(wx, wz + 1); put(wx + 1, wz + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mesh = new THREE.Mesh(geo, this.waterMaterial);
+    this.group.add(mesh);
+    this.waterMesh = mesh;
   }
 }
