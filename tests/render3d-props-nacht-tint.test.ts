@@ -73,7 +73,10 @@ describe("PROP_NIGHT_* Pins (Muss 3 Folgeabnahme)", () => {
 
   it("Ambient-/Fog-Skalare: Ambient gedimmt, Fog gedimmt aber > 0 (Tiefenstaffelung bleibt)", () => {
     expect(PROP_NIGHT_AMBIENT_SCALE).toBeCloseTo(0.45, 5);
-    expect(PROP_NIGHT_FOG_SCALE).toBeCloseTo(0.4, 5);
+    // 0,4 → 0,25 (Lane m11-render3d-requisiten-farben-zielbild, Dom
+    // 2026-11-29 Punkt 4 „Requisiten … nicht entfärbt durch Nebel“):
+    // props-seitiger Fog-Anteil weiter reduziert, Rest-Dunst bleibt.
+    expect(PROP_NIGHT_FOG_SCALE).toBeCloseTo(0.25, 5);
     expect(PROP_NIGHT_FOG_SCALE).toBeGreaterThan(0); // kein harter Fog-Abschalter
     expect(PROP_NIGHT_FOG_SCALE).toBeLessThan(1);
   });
@@ -131,7 +134,7 @@ describe("applyPropsNightAmbient", () => {
     mat.onBeforeCompile!(shader as never, {} as never);
     // Uniforms mit den gepinnten Werten
     expect(shader.uniforms.uLfPropNightAmbient.value).toBeCloseTo(0.45, 5);
-    expect(shader.uniforms.uLfPropFogScale.value).toBeCloseTo(0.4, 5);
+    expect(shader.uniforms.uLfPropFogScale.value).toBeCloseTo(0.25, 5);
     // Ambient-Patch: Irradiance-Dimmung nur indirekt (RE_IndirectDiffuse)
     expect(shader.fragmentShader).toContain("uniform float uLfPropNightAmbient;");
     expect(shader.fragmentShader).toContain("irradiance *= uLfPropNightAmbient;");
