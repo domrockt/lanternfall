@@ -237,11 +237,17 @@ export function applyPropsNightAmbient(mat: THREE.Material): void {
  * (dunkel blauviolett, keine Emissive) → Multiplikatoren bewusst heller
  * als der alte Nacht-Tint, da die GLB-Texturen dunkel sind.
  */
-export const PROP_ZIEL_STEIN = 0x9c968a; // grau-beige (heller+wärmer als Nacht-Tint)
+export const PROP_ZIEL_STEIN = 0x8a948e; // grau-beige, Korrektur 2 (art-director FAIL: 0x9c968a liest sich auf bräunlicher GLB-Albedo als „Schokobraun" — kühler Multiplikator je ZIELBILD-Region #323a3b, g≥r)
 export const PROP_ZIEL_HOLZ = 0xb08868; // warmes Braun, Korrektur 1 (nachher-Messung: 0x8a6f58 blieb in Rampen-Schatten fast schwarz)
 export const PROP_ZIEL_PILZ_HUT = 0x62d6cc; // türkis Hut-Multiplikator
 export const PROP_PILZ_EMISSIVE = 0x3fd0c9; // Leuchtfarbe (Briefing ~#3fd0c9)
-export const PROP_PILZ_EMISSIVE_INTENSITY = 1.2;
+/**
+ * 0,5 statt 1,2 — Korrektur 2 (art-director FAIL): bei 1,2 dominiert der
+ * Emissive-Term die Toon-Rampe → flache Einfarbtürkis-Silhouette ohne
+ * Schattierung („Kleckseffekt"). Additiv gedimmt bleibt die 3-stufige
+ * Toon-Plastizität sichtbar, der Leuchtakzent bleibt erhalten.
+ */
+export const PROP_PILZ_EMISSIVE_INTENSITY = 0.5;
 
 /** Requisitentyp für die Zielbild-Farben. */
 export type PropZielTyp = "stein" | "holz" | "pilz";

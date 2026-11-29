@@ -15,7 +15,8 @@ Messung: `scripts/m11-zielbild-farbband.mjs` (PIL, Mittel + Median je Region) �
 Regionen: Stein = Kapelle (530,55,610,150), Grabstein (575,295,640,375), Mauern (35,440,120,510);
 Holz = Stamm rechts (870,240,915,340) + links (108,250,160,340) mit Warmfilter (r ≥ b+10, r > 35 —
 ohne Filter dominiert Nebel-Hintergrund); Pilze = 4 Hüte (55,515,105,555 / 255,875,310,930 /
-490,845,540,900 / 820,755,870,805).
+490,845,540,900 / 820,755,870,805); Hut d (820,755) misst #0d141a (dunkel — verdeckt/abgeschattet) und wird
+nicht gewertet, gewertet werden Hütte a–c.
 
 | Typ | Messung (Median) | Briefing (Argus 09:4xZ) | Finales Zielband (Lane-Entscheid) |
 |---|---|---|---|
@@ -50,3 +51,42 @@ Die Bänder gelten im SRGB-Raum des ZIELBILD (rendern mit Toon-Rampe → getonte
 - Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig (nicht SwiftShader).
 - Zusatz-Skript `scripts/m11-zielbild-farbband.mjs` (über die Disponent-Liste hinaus, Begründung: K1 verlangt
   die Band-Verifikation an der ZIELBILD-Datei; reines Messwerkzeug, ändert kein Spielverhalten).
+- Reviewer-Abnahme K1: **PASS** (2026-11-29) — kein Spielverhalten im Commit (`git diff … -- src/ tests/` = 0 Zeilen),
+  alle Belege vorhanden, Doku ↔ JSON spot-gecheckt. Nits: Pilz-Hut-Region d (#0d141a, verdeckt) nicht gewertet — in Tabelle
+  ergänzt; board.json ohne Zeilenumbruch (kosmetisch).
+
+## K2 Farben + Emissive (Karte #19642) — 2026-11-29
+
+**Umsetzung** (src/render3d/props.ts + propsGltf.ts, nur Material-/Tint-/Emissive-Werte, keine GLB-/Rezept-Änderung):
+- Ziel-Typ-Map `PROP_ZIEL_TYP` (TypeId + GLB-Rezeptname → stein/holz/pilz), `zielMaterialColor()`:
+  GLB mit Textur = Multiplikator direkt (Zielton), ohne Textur = `nightTintedColor(Zielton)` (Nacht-Grundtönung bleibt).
+  Werte: Stein `0x9c968a` (grau-beige, r≈b+18), Holz `0xb08868`, Pilz-Hut `0x62d6cc`.
+- Emissive Leuchtpilze: `PROP_PILZ_EMISSIVE = 0x3fd0c9` (Briefing-Wert), Intensität 1,2 — Material-Emissive +
+  Fallback-Prop-Feld, kein Bloom-Tuning.
+- Props-seitige Nebel-Auswaschung: `PROP_NIGHT_FOG_SCALE` 0,4 → **0,25** (globaler Nebel unverändert, gehört nicht
+  in diese Lane). Pin in `tests/render3d-props-nacht-tint.test.ts` 0,4 → 0,25 angepasst — **fremde Datei, unvermeidbar:
+  der Fog-Pin testet genau diese Konstante; Minimaleingriff nur die erwartete Zahl.**
+- Korrektur 1 (Holz): erster Wert 0x8a6f58 blieb in der Nacht-Toon-Rampe fast schwarz (Messung unten) → 0xb08868.
+- Korrektur 2 (art-director FAIL R1): (a) Pilz-Emissive 1,2 → **0,5** — bei 1,2 dominierte der Emissive-Term die
+  Toon-Rampe → flache Cyan-Silhouette ohne Schattierung; additiv gedimmt bleibt die 3-stufige Plastizität.
+  (b) Stein 0x9c968a → **0x8a948e** (kühler grau-beige je ZIELBILD-Region #323a3b). Zwei Iterationen, dann
+  verbindlich übernommen (Analyse-Regel 3/5).
+
+**Nachher-Messung** (Probe nach Korrektur 2, `typ-regionen-nachher.json`, gleiche Rects wie vorher;
+Dekoder ffmpeg/Pur-Python, Validierung: vorher-Werte exakt reproduziert):
+
+| Typ-Region | vorher mean | nachher mean | Zielband (Lane-Entscheid K1) |
+|---|---|---|---|
+| holz (Stamm) | #1b1812 | **#251c14** | warm-braun rgb(72,58,50) ±10 — Richtung stimmt, Nacht-Rampe dominiert Absolutwert |
+| pilz (Hut) | #192924 | **#1e584e** | türkis ~#2a9d88/Hut-Glanz #3fd0c9 — türkis + Toon-Plastizität (Korrektur 2) |
+| stein (Kiesel) | #17140a | **#1b1609** | grau-beige — heller, GLB-Albedo bräunlich (Multiplikator kann Hue nicht kippen) |
+| stein2 (Mauer) | #2d2c21 | **#323022** | grau-beige — deutliche Plastizität, warme Steintöne |
+
+Props-Bindung unverändert: glbInstances **56**, fallbackInstances 63, **failed: []**, budgetSkipped 328.
+Renderer: Mesa Intel RPL-S (gültig, nicht SwiftShader). Probe rc=0, 0 JS-Fehler.
+
+**Art-Director-Abnahme:** R1 **FAIL** (Pilz flache Einfarb-Silhouette = Muss-Fix; Stein zu braun) → Korrektur 2 →
+R2 **PASS** (2026-11-29): Pilz 4 (Rampe/Tupfen/Stiel), Stein2 4, Holz 4, Stein 3,5 — Rest-Hue des Kiesels ist
+GLB-Textur-limitiert und als **separater Bedarf „Stein-Rezept/Textur entsättigen"** gemeldet (GLB-Änderung ist
+Abnahme-Ausschluss). Ufer 4, Nacht bleibt Nacht (Luma 45/35, kein Washout), Nebel nur Ferne/oben. Hinweis R2:
+Laternen-Glow-Sprite verdeckt Nah-Shot-Zentrum (Dither-Muster im Glow = separater Bedarf, nicht K2).
