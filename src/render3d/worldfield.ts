@@ -131,17 +131,32 @@ export const FIELD = field;
 
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
+const NEAR_FOG_GLSL = /* glsl */ `
+// Nah-Nacht-Fog-Band (Lane m11-render3d-nah-fog, Argus 06:34Z „Nahbereich wirkt
+// tags"): Band-Kurve — 0 am Objektiv, Peak im game-Sichtfeld (~10–15 m), 0 ab
+// NEAR_FOG_FAR_M. Konstanten 1:1 mit nearFogWeight() in TS gespiegelt.
+const float NEAR_FOG_PEAK_M = 10.0;
+const float NEAR_FOG_FAR_M = 40.0;
+const float NEAR_FOG_MAX = 0.38; // Nebel-Dichte am Peak (kein Exposure-Hebel)
+float nearFogBand(float d) {
+  return smoothstep(0.0, NEAR_FOG_PEAK_M, d) * (1.0 - smoothstep(NEAR_FOG_PEAK_M, NEAR_FOG_FAR_M, d));
+}
+`;
+
 const TOON_HEAD = /* glsl */ `
 uniform vec3 uLightDir;
 uniform vec3 uCamPos;
 uniform vec3 uLanternPos;
 uniform vec3 uFog;
 uniform vec3 uMist;
+uniform vec3 uNightFog; // Lane m11-render3d-nah-fog: Nacht-Nebel-Ton (PAL 4 nightSlate)
 uniform float uTime;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+${NEAR_FOG_GLSL}
 vec3 applyMist(vec3 col, vec3 world) {
   float dist = length(world - uCamPos);
-  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3)
+  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
   float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - world.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
@@ -259,6 +274,7 @@ precision highp float;
 varying vec3 vWorld;
 uniform vec3 uCamPos;
 uniform vec3 uFog;
+uniform vec3 uNightFog; // Lane m11-render3d-nah-fog: Nacht-Nebel-Ton (PAL 4 nightSlate)
 uniform vec3 uWaterCol;
 uniform vec3 uDeepCol;
 uniform vec3 uFoamCol;
@@ -270,6 +286,7 @@ vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 float cellHash(vec2 cell) {
   return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
 }
+${NEAR_FOG_GLSL}
 void main() {
   float h = texture(uHeightTex, vWorld.xz / uFieldSize).r * 4.60 - 2.0;
   float depth = clamp(-h / 1.2, 0.0, 1.0);
@@ -294,7 +311,8 @@ void main() {
   float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
   col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
   float dist = length(vWorld - uCamPos);
-  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3)
+  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX); // Nah-Nacht-Fog (Lane m11-render3d-nah-fog)
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = mistPatch * 0.2; // gedämpft ggü. Preview (three/Post-Kette heller)
   gl_FragColor = vec4(toLinear(mix(mix(col, uMist, mist), uFog, fog)), 1.0);
@@ -362,6 +380,39 @@ export function moorToneLumaPreserve(
     Math.min(1, Math.max(0, ls + (toned[1] - ls) * MOOR_CHROMA_KEEP)),
     Math.min(1, Math.max(0, ls + (toned[2] - ls) * MOOR_CHROMA_KEEP)),
   ];
+}
+
+// ---------- Nah-Nacht-Fog (Lane m11-render3d-nah-fog) --------------------------
+//
+// Bedarf (Argus-Lagebericht 2026-11-29 06:34Z): „Nahbereich wirkt tags — Nacht-Fog
+// erst auf Distanz." Die Distanz-Kurve `dist / 200` startet bei 0 (game-Kamera
+// 14 m → fog ≈ 0,07), der nächtliche Look existiert nur fern. Hebel ist NUR
+// Farb-Ton + Dichte eines Nah-Bands — Helligkeit/Exposure macht NIGHT_EXPOSURE in
+// post.ts (hier bewusst nicht angefasst), der Fern-Pfad (overview > 100 m) bleibt
+// byte-identisch: das Band ist ab NEAR_FOG_FAR_M exakt 0.
+
+/** Nacht-Nebel-Ton — PAL 4 nightSlate (dunkler/kühler als Fern-Fog PAL 6 fogBlue). */
+export const NIGHT_FOG_TONE: readonly [number, number, number] = palF(C.nightSlate);
+
+/** Band-Peak (m): game-Sichtfeld liegt voll im Band. */
+export const NEAR_FOG_PEAK_M = 10;
+/** 0 Gewicht ab hier (m) — Fern-Pfad (overview > 100 m) unangetastet. */
+export const NEAR_FOG_FAR_M = 40;
+/** Nebel-Dichte am Band-Peak (kein Exposure-Hebel). */
+export const NEAR_FOG_MAX = 0.38;
+
+function smoothstepTs(e0: number, e1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Nah-Fog-Gewicht (1:1-Spiegel von nearFogBand() * NEAR_FOG_MAX im Shader). */
+export function nearFogWeight(distM: number): number {
+  return (
+    smoothstepTs(0, NEAR_FOG_PEAK_M, distM) *
+    (1 - smoothstepTs(NEAR_FOG_PEAK_M, NEAR_FOG_FAR_M, distM)) *
+    NEAR_FOG_MAX
+  );
 }
 
 // ---------- Aufbau ------------------------------------------------------------
@@ -459,6 +510,7 @@ export interface MoodUniforms {
   uCamPos: { value: THREE.Vector3 };
   uLanternPos: { value: THREE.Vector3 };
   uFog: { value: THREE.Vector3 };
+  uNightFog: { value: THREE.Vector3 };
   uMist: { value: THREE.Vector3 };
   uTime: { value: number };
 }
@@ -469,6 +521,7 @@ export function makeMoodUniforms(): MoodUniforms {
     uCamPos: { value: new THREE.Vector3() },
     uLanternPos: { value: new THREE.Vector3() },
     uFog: { value: new THREE.Vector3(...palF(6)) },
+    uNightFog: { value: new THREE.Vector3(...NIGHT_FOG_TONE) },
     uMist: { value: new THREE.Vector3(...palF(8)) },
     uTime: { value: 0 },
   };
@@ -512,6 +565,7 @@ export class WorldField {
       uniforms: {
         uCamPos: this.mood.uCamPos,
         uFog: this.mood.uFog,
+        uNightFog: this.mood.uNightFog,
         uMist: this.mood.uMist,
         uTime: this.mood.uTime,
         uWaterCol: { value: new THREE.Vector3(...palF(6)) },
