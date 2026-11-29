@@ -37009,11 +37009,17 @@
       "id": 22154,
       "title": "m11-render3d-mond-rim-anbindung K2: main.ts — props.updateMoonRim(camera) nach Kamera-Update",
       "description": "lane #21966. AK: Genau EINE Zeile im Frame-Update direkt nach dem Kamera-Block (vor fx.update), Signatur updateMoonRim(camera: THREE.Camera) laut Lane-Doku m11-render3d-mond-rim-bind. Keine weiteren main.ts-Änderungen. npx tsc --noEmit + gezielte Tests grün, npm run build einmal. Karte-Commit.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T18:06:31Z",
+          "by": "build",
+          "text": "doing → done: lane #21966, Merge 9ef8d592 — K2 nachgereicht (props.updateMoonRim(camera) in src/render3d/main.ts, Merge-Commit), Rebase auf main, tsc+build+Suite grün"
+        }
+      ],
       "created": "2026-11-29T18:05:37Z",
-      "updated": "2026-11-29T18:05:37Z"
+      "updated": "2026-11-29T18:06:31Z"
     },
     {
       "id": 22155,
