@@ -13,8 +13,10 @@
  * Wraps (Lantern/Firefly/Pilz/Wisp) landen auf dem Elite-Mondrand-Material,
  * dessen Fragment vWorld NICHT deklariert.
  *
- * Erwartung (K1, vor dem Fix): 4/Boot (glow-tonung-Zählung; leuchtpilz zählte
- * 2 je Boot — die Probe misst den Ist-Stand, das Nachher-Tor ist 0).
+ * Erwartung (K1, vor dem Fix): gemessen 2 Shader-Error-Konsolenmeldungen je Boot
+ * (8+ Compiler-ERROR-Zeilen; glow-tonung fasste die jsErrors als 4, leuchtpilz
+ * zählte 2 je Boot — gleiche Fehlerfamilie, Präzisierung in der Lane-Doku).
+ * Das Nachher-Tor ist die ZÄHLUNG 0.
  * Je Error werden klassifiziert: Shader-Stufe, Fehlerzeilen (ERROR: 0:NN),
  * beteiligte Wrap-Marker (lfLantern/lfFirefly/lfPilz/lfWisp-OrigMain).
  *

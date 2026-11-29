@@ -1,0 +1,25 @@
+Lane m11-render3d-vworld-shader-fehler — abgeschlossen 2026-11-29.
+
+Auftrag: konsistente GLSL-Kompilierfehler im Harness beheben (0-JS-Fehler-Tor).
+Root Cause: includes("varying vec3 vWorld") matchte das Präfix von `varying vec3
+vWorldW` (MOON_SIL_FRAG, eliteRim.ts) → alle 4 Shader-Wraps (Lantern/Firefly/Pilz/
+Wisp) landeten fälschlich auf dem Elite-Mondrand-Material → `'vWorld' : undeclared
+identifier` je Boot, Elite-Rim tot. Fix (Commit 384b84f5): Grenz-Regex
+LF_VWORLD_DECL_RE = /\bvarying\s+vec3\s+vWorld\s*;/ an 4 Stellen (materials.ts
+applyLanternReaction + lights.ts patch{Firefly,Pilz,Wisp}Reaction). Keine
+Fog-/Mist-/Nebel-Logik oder Werte geändert.
+
+Messwerte (Probe scripts/m11-vworld-shader-probe.mjs, deterministisch, Renderer
+Mesa Intel RPL-S): Vorher 2 Shader-Error-Meldungen/Boot (8+ ERROR-Zeilen), Nachher
+0/0 — Tor „Zählung 0" erreicht. JSONs: ~/games/.evidence/m11-render3d-vworld-shader-
+fehler/shader-probe-{vorher,nachher}.json. Regressionstest NEU:
+tests/render3d-shader-compile.test.ts (9 Tests, pinnt Grenz-Regex + MOON_SIL-Skip +
+Wrap-Verträge). Full-Suite grün: 399 Dateien / 4191 Tests. build rc=0, tsc rc=0.
+Optik (Shots 960/1280, shots/abnahme/m11-vworld-shader-*.png): Szene pixelgleich,
+einziger Unterschied = wiederhergestellter Mondrand-Rim an der Laterne (MOON_SIL
+kompiliert wieder — gewünschte Funktion).
+
+Reviewer PASS (Findings: veralteter Probe-Header → korrigiert; 8-Zeilen-Angabe war
+Cap → kenntlich gemacht; Komma-Listen-Deklarationen theoretisch unentdeckt, im
+Codebase nicht vorhanden). Doku: docs/lanes/m11-vworld-shader-fehler.md.
+Karten #22225-#22228.

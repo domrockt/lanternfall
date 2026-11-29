@@ -62,11 +62,13 @@ damit das Vorher-JSON committet ist — Briefing K1).
 ```
 
 **Präzisierung der Erwartung:** Probe misst **2 Shader-Error-Konsolenmeldungen je Boot**
-(8 Compiler-ERROR-Zeilen): je eine Meldung für die Programmversion nur-Lantern-Wrap
-(Zeile 98, `lfLanternOrigMain` im Source) und Lantern+Firefly-Wrap (Zeilen 116–140,
-beide Marker). Die 4/Boot-Zählung von glow-tonung K4 fasste Compiler-Zeilen/Engine-Fehler
-zusammen; leuchtpilz zählte 2 je Boot — beide stimmen mit dieser Messung zusammen.
-Das Abnahmekriterium bleibt eine **ZÄHLUNG: 0 Konsolen-Shader-Errors je Boot (K3)**.
+(Compiler-ERROR-Zeilen im Cap `errorLines.slice(0,8)`: 8 je Meldung; die zweite Meldung
+hat real ≥9 Zeilen — head des JSONs zeigt zusätzlich 0:143/0:158): je eine Meldung für
+die Programmversion nur-Lantern-Wrap (Zeile 98, `lfLanternOrigMain` im Source) und
+Lantern+Firefly-Wrap (Zeilen 116 ff., beide Marker). Die 4/Boot-Zählung von glow-tonung
+K4 fasste Compiler-Zeilen/Engine-Fehler zusammen; leuchtpilz zählte 2 je Boot — beide
+stimmen mit dieser Messung zusammen. Das Abnahmekriterium bleibt eine **ZÄHLUNG: 0
+Konsolen-Shader-Errors je Boot (K3)**.
 
 Vorher-Shots: `~/games/.evidence/m11-render3d-vworld-shader-fehler/vworld-vorher-{960,1280}.png`
 
@@ -127,5 +129,17 @@ Tuning, kein Wert-Change.
 - Full-Suite grün (oben, K3-Beleg), `tsc --noEmit` rc=0.
 - Abnahmekriterium = ZÄHLUNG: **0** Shader-Kompilierfehler je Boot (erreicht).
 - Fehlerliste Vorher: `'vWorld' : undeclared identifier` an 0:98 (nur-Lantern-Wrap)
-  und 0:116/0:118/0:120/0:122/0:137/0:140 (Lantern+Firefly-Wrap) im MOON_SIL-Fragment.
+  und 0:116/0:118/0:120/0:122/0:137/0:140 (Lantern+Firefly-Wrap, Cap 8; real ≥9 Zeilen,
+  head des JSONs zeigt zusätzlich 0:143/0:158) im MOON_SIL-Fragment.
+
+**Reviewer PASS** (2026-11-29, Belege im Board): Regex-Fix verifiziert (alle 23 realen
+`varying vec3 vWorld;`-Deklarationen in der Codebase weiterhin gepatcht, eliteRim
+vWorldW-only korrekt ausgespart), keine Fog/Mist/Nebel-Nebenwirkung (diff geprüft),
+Test pinnt den Defekt echt (alter Code würde rot machen), Probe deterministisch,
+Doku konsistent. Findings behoben: Header-Kommentar der Probe auf die gemessene
+2-Meldungen-Zählung korrigiert (sollte), Doku-Zahl 8 als Cap kenntlich gemacht (nit).
+Bekannte Grenze (nit, rein theoretisch): Komma-Listen-Deklarationen
+(`varying vec3 vWorld, vNormalW;`) matcht der Grenz-Regex nicht — im Codebase nicht
+vorhanden (alle 23 Deklarationen Single-Form, grep-Beleg Reviewer), Folge wäre ein
+Patch-Skip, nie ein kaputter Shader.
 
