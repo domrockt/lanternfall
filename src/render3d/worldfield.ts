@@ -299,12 +299,13 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
           const h11 = heightAt(cx, cy, x + 1, y + 1);
           const wx = cx * CHUNK_SIZE + x;
           const wz = cy * CHUNK_SIZE + y;
+          // CCW von oben (Normal +Y) — sonst cullt three die Fläche von oben.
           put(wx, h00, wz, cls);
-          put(wx + 1, h10, wz, cls);
           put(wx, h01, wz + 1, cls);
           put(wx + 1, h10, wz, cls);
+          put(wx + 1, h10, wz, cls);
+          put(wx, h01, wz + 1, cls);
           put(wx + 1, h11, wz + 1, cls);
-          put(wx, h01, wz + 1, cls);
         }
       }
     }

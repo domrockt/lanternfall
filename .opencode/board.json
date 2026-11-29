@@ -23784,27 +23784,38 @@
       "id": 15992,
       "title": "m11-proto-sight K1: Schmiede-Requisiten + Boden/Wasser/Stimmung in die Proto-Szene",
       "description": "Echte Schmiede-GLBs (m11-props-recipes done: baum-totholz v2 1779, laternenpfahl 55c9, grab 2982, torbogen v2 dd1a) als InstancedMesh je Typ in src/render3d statt Platzhalter-Klötze; Boden/Wasser/Stimmung (Splat-Textur, Wellen, Nebelschwaden) aus m11-world-ground-mood (src/worldgen/preview) übernehmen. Fehlende Props (moor-set-deko FAILED, moor-findling 2/5, ruinen-obelisk 2/5, ruinen-set-steine Budget-FAIL) als Liste im Befund dokumentieren — kein Ersatz bauen. Keine Sim-/Logik-Änderung, keine Leistungsoptimierung. Abnahme: tsc grün, Szene lädt mit GLB-Props, 0 JS-Fehler im Harness.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-29T00:20:54Z",
           "by": "build",
           "text": "todo → doing: Lane m11-proto-sight übernommen (Worktree /home/ai/games/lf-lanes/m11-proto-sight, Branch m11-proto-sight). Start: Weltfeld (worldgen) + GLB-Props integrieren."
+        },
+        {
+          "at": "2026-11-29T01:05:52Z",
+          "by": "build",
+          "text": "doing → review: K1 Integration committed: 7f627382 — Weltfeld (Boden/Wasser/Stimmung aus m11-world-ground-mood) + 4 Schmiede-GLB-Typen als InstancedMesh (14x baum-totholz, 10x laternenpfahl, 12x grab, 3x torbogen). Abnahme: tsc rc=0, Szene lädt alle GLBs, 0 JS-Fehler im Harness. Belege: shots/abnahme/m11-proto-sight-*.png"
         }
       ],
       "created": "2026-11-29T00:20:52Z",
-      "updated": "2026-11-29T00:20:54Z"
+      "updated": "2026-11-29T01:05:52Z"
     },
     {
       "id": 15993,
       "title": "m11-proto-sight K2: Belege — 3 native Screenshots + 10-s-Video",
       "description": "3 Screenshots in NATIVER Auflösung (Übersicht, Nahaufnahme Spieler+Requisiten, Ufer) + 10-s-Video (Kamera läuft in alle Richtungen, Flimmern-Check §6.4 Nr. 4) → shots/abnahme/m11-proto-sight-* bzw. ~/games/.evidence/m11-proto-sight/. 0 JS-Fehler, Renderer-String im Beleg. Abnahme: 3 PNG + Webm existieren, iGPU (kein SwiftShader), Pfade in Lane-Doku.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:05:52Z",
+          "by": "build",
+          "text": "todo → review: K2 Belege committed: b49b29dd + f81c3efa — 5 native Shots (1280x720) + 10-s-Video (4 Richtungen), Renderer Mesa Intel RPL-S iGPU, 0 JS-Fehler. Evidence: ~/games/.evidence/m11-proto-sight/sight-evidence.json"
+        }
+      ],
       "created": "2026-11-29T00:20:52Z",
-      "updated": "2026-11-29T00:20:52Z"
+      "updated": "2026-11-29T01:05:52Z"
     },
     {
       "id": 15994,
