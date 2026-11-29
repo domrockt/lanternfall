@@ -35250,7 +35250,7 @@
       "id": 21334,
       "title": "m11-render3d-ladezeit-v2 K4: Nachher-Messung (3 Kaltstarts) + Host-iGPU-Smoke",
       "description": "Gleiche Methode wie K1, 3 Kaltstarts + Host-Smoke (0 JS-Fehler, Mesa Intel iGPU). Ziel: Ladezeit < 15 s ODER messbarer Gewinn; Rest-Hebel als Folge-Karten-Vorschlag im Lane-Doc. Wenn Gerät dauerhaft blockiert: dokumentierter Warm-up-Pfad, sonst ehrlich offen in docs/lanes/m11-render3d-ladezeit-v2.md.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T16:02:22Z",
@@ -35261,10 +35261,15 @@
           "at": "2026-11-29T16:15:05Z",
           "by": "build",
           "text": "Resume 16:15Z (Fortsetzung Versuch 1): Gate frisch gruen (tsc rc=0, ladezeit-v2 5/5). Alte Retry-Automations entfernt (16:34Z targetierte tote Session, 16:57Z alte Erzeuger-Session); finaler Einmal-Geraete-Check 16:57:30Z neu aus aktiver Session gebucht (aut_22816778f001qvSQlLzp7Tn56d). Status 16:14Z: dom_playing=true (user_idle_s 584) — Sperre respektiert, kein Messversuch."
+        },
+        {
+          "at": "2026-11-29T16:22:03Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: Geraete-Nachher-Messung 3/3 Kaltstarts, readyAssets Median 8427 ms (< 15 s Ziel), Renderer Adreno 710 im JSON; Host-Smoke 0 JS-Fehler; 404-Befund = 5 fehlende Prop-GLBs im APK (pre-existing, Supplement-JSON in ~/games/.evidence/m11-render3d-ladezeit-v2/nachher-device-resources.json). Gate: tsc rc=0, ladezeit-v2 5/5, npm test 4020/4020, build gruen. Commit-Gate PASS, Commit 40b7f63f."
         }
       ],
       "created": "2026-11-29T15:21:43Z",
-      "updated": "2026-11-29T16:15:05Z"
+      "updated": "2026-11-29T16:22:03Z"
     }
   ]
 }

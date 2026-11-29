@@ -85,6 +85,8 @@ Regel „Messen → sofort Fixen“ (Argus 14:12Z), keine separate Mess-Lane.
   - readyRendererMs: 8074 / 6700 / 6141 ms (Median 6700) — `window.__lf3d` vorhanden
   - **readyAssetsMs: 10250 / 8427 / 7819 ms (Median 8427) — ZIEL < 15 s KALTSTART ERREICHT**
   - jsErrors je Start: nur 2 Console-404-Meldungen (siehe Supplement-Befund), 0 JS-Exceptions
+    (Erklaerung 2 vs. 6 Resource-Fails im Supplement: der Console-Listener fing pro Start nur die
+    ersten Meldungen bis zum Ready-Mark; 404-Identifikation vollstaendig via Resource-Entries)
 - **Supplement (`nachher-device-resources.json`, Einmal-Sammelskript ueber CDP, weil das Probe-Skript
   im evaluate-Kontext einen classifyResource-Referenzfehler hat — Probe-Edit-Limit erreicht, daher
   kein Skript-Edit):** Resource-Timing Start 3: props-glb 15 Eintraege, 806,5 ms gesamt, 21,9 MB;

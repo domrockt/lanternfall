@@ -1,0 +1,19 @@
+# Lane m11-render3d-ladezeit-v2 — fertig (2026-11-29 ~16:30Z)
+
+Ziel: Kaltstart-Ladezeit der render3d-APK messen (Ziel < 15 s auf Redmi Pad Pro) und EINEN
+Hebel im Lade-Pfad fixen (Messen -> sofort Fixen).
+
+- K1 (#21331): Vorher-Messung Host-iGPU (Geraet schlieff/blockiert): 3 Kaltstarts, assets settled
+  Median 2847 ms; dominanter Posten props-glb (15 GLBs, ~30 MB, sequenziell konsumiert).
+- K2 (#21332): Fix in src/render3d/main.ts: GLB-Parallel-Vorwaermen (15 GLBs, 2 Batches a 8)
+  vor dem sequenziellen Verbrauch — loadGlb-Fetches werden Cache-Treffer (transferSize=0, 1–33 ms).
+- K3 (#21333): tests/ladezeit-v2.test.ts, 5 gepinnte Tests (dedup/Batch-Reihenfolge/monotoner
+  Fortschritt/keine Doppel-Loads/Fehler geschluckt).
+- K4 (#21334): Nachher Host Median 2632 ms (-7,5 %, 0 JS-Fehler, Mesa Intel iGPU); Geraet
+  (Adreno 710, 3/3 Kaltstarts): readyAssets 10250/8427/7819 ms, **Median 8427 ms — Ziel < 15 s ERREICHT**.
+- Befunde: 5 Prop-GLBs fehlen im Geraete-APK (404, pre-existing, Folge-Karte); Probe-Skript-Bug
+  (classifyResource im evaluate-Kontext, Supplement via ~/tmp-Skript umgangen); Geraete-Vorher-Baseline
+  fehlt (K1 geraeteseitig blockiert) — Vergleich durch Folge-Lane m11-ladezeit-geraet.
+- Belege: ~/games/.evidence/m11-render3d-ladezeit-v2/ (vorher-host, nachher-host, nachher-device,
+  nachher-device-resources). Doku: docs/lanes/m11-render3d-ladezeit-v2.md.
+- Gate: tsc rc=0, ladezeit-v2 5/5, npm test 4020/4020, build gruen; Commit-Gate + Reviewer PASS.
