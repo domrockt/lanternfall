@@ -1,0 +1,188 @@
+/**
+ * Waffen-/Evo-FX-Plan für den HD-2D-Renderer (Lane m11-render3d-weapon-vfx-bind K2).
+ *
+ * PROBLEM (K1-Befund, docs/lanes/m11-render3d-weapon-vfx-bind.md): Der
+ * SimEventRing trägt KEINE Waffen-Id (SimEvent = kind/tick/index/x/y/aux,
+ * src/sim/events.ts) und die 3D-Bind-Quelle emittiert keine HIT-Events —
+ * per-Event Waffen-Farbton kann aus dem Ring nicht kommen. Diese Datei
+ * leitet den 3D-FX-Plan deshalb über die BESTEHENDEN Exporte der
+ * 2D-Signaturdaten ab (SSOT, kein Daten-Klon):
+ * - `WEAPON_SHOT_SIGNATURES` (src/gfx/gen-fx.ts): 6 Basis-Waffen, Kern-Paletten-
+ *   index (`core`) + Sprite-Größe (w/h).
+ * - `EVOLUTION_SIGNATURES` (src/gfx/gen-fx.ts): 6 Evo-Signaturen, Identitätston
+ *   `palette[0]` (wie `lodSignatureView`), `hitLifetime`/`deathLifetime` und
+ *   Signaturform (`shape`).
+ * `gen-fx.ts` importiert Phaser nur als Typ (gen-fx.ts:8) — der Import hier ist
+ * bundle-sicher und zieht keinen Phaser-Laufzeitcode.
+ *
+ * Plan → Ebene: `FxLayer.spawnWeaponFx(plan, x, z)` (fx.ts, K3) schreibt über
+ * die BESTEHENDE QUAD-Instanz-API (writeQuad-Pfad, kein Umbau der Pipeline).
+ * Die Signaturform bleibt hier planar beschrieben (Farbe/Größe/Dauer/Shape) —
+ * der 3D-Glow ist ein additives Billboard wie fx-layer; die Form steuert nur
+ * TTL-Rampe (Shot = blitzhaft, Signatur = lineares Verlöschen) und Probe/Test.
+ *
+ * NEAR-WHITE-KORRIDOR (wie fx-layer): Intensität ≤ 1.0, gedämpfte Basiswerte
+ * (Shot 0.7 / Signatur 0.75). Kein Kern liegt auf A7/candleWhite/lanternWhite
+ * als Sendertoneinstellung — der hellste Kanal im Quad ist core × intensity ≤
+ * 0.75 · 1.0; der Shader dämpft zusätzlich über radialen Falloff + Flackern.
+ *
+ * KEINE Allokation im Hot Path: `weaponVfxPlan` liefert Zeiger auf
+ * Konstruktor-Zeit-Objekte (Pläne werden einmal gebaut, nie im Frame).
+ */
+import { PAL } from "../palette";
+import { pxToM } from "../sim/units";
+import {
+  EVOLUTION_SIGNATURES,
+  WEAPON_SHOT_SIGNATURES,
+} from "../gfx/gen-fx";
+
+/** Ereignis-Arten der Waffen-Ebene in den Quad-Slots (außerhalb SIM_EVENT-Bereich). */
+export const WEAPON_FX_KIND = {
+  /** Basis-Waffen-Schuss (blitzhaft, kurze TTL). */
+  shot: 100,
+  /** Evo-Signatur (langes Nachglühen, lineares Verlöschen). */
+  signature: 101,
+} as const;
+
+/**
+ * TTL der Basis-Waffen-Schüsse (s, Vertragswert — die 2D-Signaturdaten tragen
+ * keine Projektil-Laufzeit; blitzhaft zwischen FX_TTL.hit 0.12 und Evo-Hits).
+ */
+export const WEAPON_VFX_TTL_SHOT = 0.14;
+
+/** Gedämpfte Intensitäten (Near-White-Hebel, nie > 1.0). */
+export const WEAPON_VFX_INTENSITY = {
+  shot: 0.7,
+  signature: 0.75,
+} as const;
+
+/**
+ * Höhen des Effekt-Zentrums über dem Boden (m) — wie fx-layer FX_HEIGHT:
+ * Schüsse fliegen auf Brusthöhe, Evo-Signaturen stehen näher am Boden.
+ */
+export const WEAPON_VFX_HEIGHT = {
+  shot: 0.9,
+  signature: 0.7,
+} as const;
+
+/**
+ * Schuss-Größe: Glow um die 2D-Sprite-Größe — 24 px Glow-Grundfläche +
+ * Sprite-Maximum, via pxToM (32 Texel/m, bit-exakt). ember (7 px) → 31 px
+ * ≈ 0.97 m, flail (11 px) → 35 px ≈ 1.09 m.
+ */
+export const WEAPON_VFX_SHOT_BASE_PX = 24;
+
+/**
+ * Gebackene Evo-Signatur-Zielgrößen in px (SSOT: Kommentare in
+ * EVOLUTION_SIGNATURES / BAKED_SIGNATURES, gen-fx.ts — phoenix 128,
+ * wrath_pendulum 96, eternal_winter 128, thorn_storm 128, soul_beacon 96;
+ * thunder_seal 32×32 @ 3.2–4.6 ≈ 96 px effektive Zielgröße). Via pxToM
+ * treu konvertiert (128 px = 4 m in der 32-Texel/m-Welt).
+ */
+export const WEAPON_VFX_EVO_SIZE_PX: Readonly<Record<string, number>> = {
+  phoenix: 128,
+  wrath_pendulum: 96,
+  eternal_winter: 128,
+  thorn_storm: 128,
+  thunder_seal: 96,
+  soul_beacon: 96,
+};
+
+/** Ein Waffen-FX-Plan (Konstruktor-Zeit-Objekt — nie im Frame neu gebaut). */
+export interface WeaponVfxPlan {
+  /** Waffen-/Evo-Id (Schlüssel der 2D-Signaturdaten). */
+  readonly id: string;
+  /** true = Evo-Signatur, false = Basis-Waffen-Schuss. */
+  readonly evolution: boolean;
+  /** Basis-Waffe der Ableitung (Evo: `baseWeapon`, sonst id). */
+  readonly baseWeapon: string;
+  /** Quad-Art in der FX-Ebene (WEAPON_FX_KIND). */
+  readonly kind: number;
+  /** Kern-Palettenindex — der Identitätston der Waffe (2D-SSOT). */
+  readonly core: number;
+  /** Kernfarbe normalisiert (aus PAL[core]). */
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+  /** Lebensdauer (s) — Evo: `deathLifetime` (Nachglühen ist die Signatur). */
+  readonly ttl: number;
+  /** Kantenlänge des Glows (m). */
+  readonly size: number;
+  /** Basisintensität (0..1, gedämpft — Near-White-Korridor). */
+  readonly intensity: number;
+  /** Effekt-Zentrum über dem Boden (m). */
+  readonly height: number;
+  /** Signaturform (2D-`shape`; "shot" bei Basis-Waffen). */
+  readonly shape: string;
+}
+
+/** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */
+function palTriple(index: number): [number, number, number] {
+  return [((PAL[index] >> 16) & 255) / 255, ((PAL[index] >> 8) & 255) / 255, (PAL[index] & 255) / 255];
+}
+
+function buildShotPlan(id: string): WeaponVfxPlan {
+  const sig = WEAPON_SHOT_SIGNATURES[id];
+  if (!sig) throw new Error(`weaponsVfx: unbekannte Waffen-Id ${id}`);
+  const [r, g, b] = palTriple(sig.core);
+  return {
+    id,
+    evolution: false,
+    baseWeapon: id,
+    kind: WEAPON_FX_KIND.shot,
+    core: sig.core,
+    r,
+    g,
+    b,
+    ttl: WEAPON_VFX_TTL_SHOT,
+    size: pxToM(WEAPON_VFX_SHOT_BASE_PX + Math.max(sig.w, sig.h)),
+    intensity: WEAPON_VFX_INTENSITY.shot,
+    height: WEAPON_VFX_HEIGHT.shot,
+    shape: "shot",
+  };
+}
+
+function buildSignaturePlan(id: string): WeaponVfxPlan {
+  const sig = EVOLUTION_SIGNATURES[id];
+  if (!sig) throw new Error(`weaponsVfx: unbekannte Evo-Id ${id}`);
+  const [r, g, b] = palTriple(sig.palette[0]);
+  const sizePx = WEAPON_VFX_EVO_SIZE_PX[id] ?? 96;
+  return {
+    id,
+    evolution: true,
+    baseWeapon: sig.baseWeapon,
+    kind: WEAPON_FX_KIND.signature,
+    core: sig.palette[0],
+    r,
+    g,
+    b,
+    ttl: sig.deathLifetime,
+    size: pxToM(sizePx),
+    intensity: WEAPON_VFX_INTENSITY.signature,
+    height: WEAPON_VFX_HEIGHT.signature,
+    shape: sig.shape,
+  };
+}
+
+/** Alle geplanten Ids: 6 Basis-Waffen + 6 Evolutionen (Reihenfolge stabil). */
+export const WEAPON_VFX_IDS: readonly string[] = [
+  ...Object.keys(WEAPON_SHOT_SIGNATURES),
+  ...Object.keys(EVOLUTION_SIGNATURES),
+];
+
+/** Alle Pläne (Konstruktor-Zeit, einmal gebaut). */
+const PLANS: Readonly<Record<string, WeaponVfxPlan>> = Object.fromEntries(
+  WEAPON_VFX_IDS.map((id) => [
+    id,
+    EVOLUTION_SIGNATURES[id] ? buildSignaturePlan(id) : buildShotPlan(id),
+  ]),
+);
+
+/**
+ * Reiner Plan-Zugriff: Waffen-/Evo-Id → 3D-FX-Plan (Farbe, Größe, Dauer,
+ * Signaturform). `null` für unbekannte Ids — die Ebene erzeugt dann keinen
+ * Effekt (keine harte Abhängigkeit an Daten-Erweiterungen).
+ */
+export function weaponVfxPlan(id: string): WeaponVfxPlan | null {
+  return PLANS[id] ?? null;
+}

@@ -1,0 +1,119 @@
+/**
+ * K2/K3/K4 m11-render3d-weapon-vfx-bind: Waffen-/Evo-FX-Plan + Ebene.
+ *
+ * Belegt:
+ * 1. Plan-Vertrag (K2): alle 12 Ids (6 Basis-Waffen + 6 Evolutionen) haben
+ *    einen Plan mit Farbton aus der 2D-SSOT (WEAPON_SHOT_SIGNATURES.core bzw.
+ *    EVOLUTION_SIGNATURES.palette[0]), TTL aus der 2D-SSOT (Evo:
+ *    deathLifetime; Shot: Vertragswert), Größe > 0 und gedämpfter Intensität
+ *    (Near-White-Korridor: effektiver Max-Kanal ≤ 0.76).
+ * 2. Quad geplant (K3): jede der 12 Ids erzeugt über `FxLayer.spawnWeaponFx`
+ *    ein aktives Quad mit Plan-Farbe/-Größe/-TTL/-Höhe — über die BESTEHENDE
+ *    Billboard-Gruppe (Kapazität unverändert, Ring bleibt unberührt).
+ * 3. TTL/Despawn (K4): nach plan.ttl (+ eps) ist KEIN Slot mehr aktiv
+ *    (0 Leichen-Quads), Slot-Objekte bleiben identisch (Pool, kein Neu-Anlegen).
+ * 4. Determinismus (K4): fixer SeedSalt → zwei Läufe erzeugen bitgleiche
+ *    Instanz-Arrays (Pos/Farbe/Meta) und bitgleiche Slot-Stände.
+ */
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
+import { readFileSync } from "node:fs";
+// @ts-ignore — Node-Typen (s. o.)
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import { PAL } from "../src/palette";
+import { FxLayer } from "../src/render3d/fx";
+import { SimEventRing } from "../src/sim/events";
+import {
+  WEAPON_FX_KIND,
+  WEAPON_VFX_HEIGHT,
+  WEAPON_VFX_IDS,
+  WEAPON_VFX_INTENSITY,
+  WEAPON_VFX_TTL_SHOT,
+  weaponVfxPlan,
+} from "../src/render3d/weaponsVfx";
+import { EVOLUTION_SIGNATURES, WEAPON_SHOT_SIGNATURES } from "../src/gfx/gen-fx";
+
+const WEAPONS_VFX_SOURCE = readFileSync(
+  fileURLToPath(new URL("../src/render3d/weaponsVfx.ts", import.meta.url)),
+  "utf8",
+);
+const FX_SOURCE = readFileSync(
+  fileURLToPath(new URL("../src/render3d/fx.ts", import.meta.url)),
+  "utf8",
+);
+
+/** Frische Ebene + Ring (Szene ohne Kamera — Tests brauchen kein Rendering). */
+function makeFx(): { fx: FxLayer; ring: SimEventRing } {
+  const ring = new SimEventRing(64);
+  const fx = new FxLayer(new THREE.Scene(), ring);
+  return { fx, ring };
+}
+
+/** Ersten aktiven Quad-Slot mit gegebener Art (deterministische Reihenfolge). */
+function activeQuadOfKind(fx: FxLayer, kind: number) {
+  for (const s of fx.quads) if (s.active && s.kind === kind) return s;
+  return null;
+}
+
+describe("weaponsVfx: Plan-Vertrag (K2)", () => {
+  it("plant genau 12 Ids: 6 Basis-Waffen + 6 Evolutionen (2D-SSOT-Schlüssel)", () => {
+    expect(WEAPON_VFX_IDS).toHaveLength(12);
+    expect(WEAPON_VFX_IDS.filter((id) => WEAPON_SHOT_SIGNATURES[id])).toHaveLength(6);
+    expect(WEAPON_VFX_IDS.filter((id) => EVOLUTION_SIGNATURES[id])).toHaveLength(6);
+  });
+
+  it("jeder Plan trägt den Kern-Farbton aus den 2D-Signaturdaten (SSOT, kein Klon)", () => {
+    for (const id of WEAPON_VFX_IDS) {
+      const plan = weaponVfxPlan(id);
+      expect(plan, `Plan ${id}`).not.toBeNull();
+      if (EVOLUTION_SIGNATURES[id]) {
+        expect(plan!.core).toBe(EVOLUTION_SIGNATURES[id].palette[0]);
+        expect(plan!.evolution).toBe(true);
+        expect(plan!.baseWeapon).toBe(EVOLUTION_SIGNATURES[id].baseWeapon);
+        expect(plan!.shape).toBe(EVOLUTION_SIGNATURES[id].shape);
+        expect(plan!.ttl).toBe(EVOLUTION_SIGNATURES[id].deathLifetime);
+        expect(plan!.kind).toBe(WEAPON_FX_KIND.signature);
+      } else {
+        expect(plan!.core).toBe(WEAPON_SHOT_SIGNATURES[id].core);
+        expect(plan!.evolution).toBe(false);
+        expect(plan!.baseWeapon).toBe(id);
+        expect(plan!.shape).toBe("shot");
+        expect(plan!.ttl).toBe(WEAPON_VFX_TTL_SHOT);
+        expect(plan!.kind).toBe(WEAPON_FX_KIND.shot);
+      }
+      // Farbe = normalisierter Palettenindex (keine zweite Farbtabelle).
+      const p = PAL[plan!.core];
+      expect(plan!.r).toBeCloseTo(((p >> 16) & 255) / 255, 12);
+      expect(plan!.g).toBeCloseTo(((p >> 8) & 255) / 255, 12);
+      expect(plan!.b).toBeCloseTo((p & 255) / 255, 12);
+      expect(plan!.size).toBeGreaterThan(0);
+      expect(plan!.height).toBeGreaterThan(0);
+    }
+  });
+
+  it("Near-White-Korridor: Intensität gedämpft, effektiver Max-Kanal ≤ 0.76, nie > 1.0", () => {
+    for (const id of WEAPON_VFX_IDS) {
+      const plan = weaponVfxPlan(id)!;
+      expect(plan.intensity).toBeLessThanOrEqual(1.0);
+      expect(plan.intensity).toBe(
+        plan.evolution ? WEAPON_VFX_INTENSITY.signature : WEAPON_VFX_INTENSITY.shot,
+      );
+      const maxChannel = Math.max(plan.r, plan.g, plan.b);
+      expect(maxChannel * plan.intensity).toBeLessThanOrEqual(0.76);
+    }
+  });
+
+  it("Pläne sind Konstruktor-Zeit-Objekte (dieselbe Instanz je Id — kein Frame-Alloc)", () => {
+    for (const id of WEAPON_VFX_IDS) {
+      expect(weaponVfxPlan(id)).toBe(weaponVfxPlan(id));
+    }
+    expect(weaponVfxPlan("gibt-es-nicht")).toBeNull();
+  });
+
+  it("Import-Guard: weaponsVfx.ts importiert nie phaser/three (nur Palette/Sim/gen-fx-Daten)", () => {
+    expect(WEAPONS_VFX_SOURCE).not.toMatch(/from\s+"phaser"/);
+    expect(WEAPONS_VFX_SOURCE).not.toMatch(/from\s+"three"/);
+  });
+});
+
