@@ -22,7 +22,9 @@
  *     Bis der Fix (fremde Datei, requests.md) landet, pinnt der Test den
  *     Bruch als erwarteten Throw (Suite grün; Vorher-Rot belegt in
  *     ~/games/.evidence/m11-render3d-billboard-scale-fix/test-vorher-rot.log)
- *     — mit dem K2-Fix auf positive Pins (toBe) umstellen.
+ *     — geschärft auf den AssertionError-Typ (Regex /expected .* to be/,
+ *     Reviewer-Anmerkung 2026-11-29: ein beliebiger Crash darf nicht grün
+ *     zählen) — mit dem K2-Fix auf positive Pins (toBe) umstellen.
  *  3. Nicht-vakuum: nach 90 s Sim (Seed 90210) leben Gegner mit defIndex ≥ 3
  *     (Klassen ab Index 3 sind im Mock-Mapping nie darstellbar).
  */
@@ -86,7 +88,9 @@ describe("Sim-Sicht-Vertrag: view.type = defIndex (K2-Fix-Pin, Vorher ROT)", () 
       // waren (Probe-Vorher: alle 1024 Instanzen Block 3).
       expect(Math.max(...aliveTypes)).toBeGreaterThanOrEqual(3);
     };
-    // Vorher-Stand: der Vertrag ist verletzt → die Assertion-Kette wirft.
-    expect(assertDefIndexContract).toThrowError();
+    // Vorher-Stand: der Vertrag ist verletzt → die Z.81-Assertion wirft
+    // "expected <type> to be <defIndex>". Geschärft (Reviewer 2026-11-29):
+    // nur dieser AssertionError zählt als Vorher-Rot, kein beliebiger Crash.
+    expect(assertDefIndexContract).toThrowError(/expected .* to be/);
   });
 });

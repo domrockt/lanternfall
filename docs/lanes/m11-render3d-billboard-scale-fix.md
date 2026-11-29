@@ -53,6 +53,14 @@ ist **nicht in meinem Claim** (`simSource.ts` fremd) → Bedarf in
 Grund s. o. Fix-Vorschlag mit Zeilenbeleg dokumentiert; nach_freigabe durch
 Disponenten oder den sim-bind-Owner umsetzbar.
 
+**Update Versuch 2 (2026-11-29):** Fix-Owner steht fest — Lane
+`m11-render3d-simsource-humanoid-spawn` (Dora) hat `src/render3d/simSource.ts`
+geclaimt und denselben Befund in deren K1 bestätigt (Commit `10fbdc46`,
+Vorher-Baseline-Probe). Auf main ist der Einzeiler-Fix noch nicht gelandet
+(`origin/main` Z.639–641 unverändert). K2 bleibt `blocked` bis deren Merge;
+dann: gepinnten Test auf positive Pins umstellen (K4-Nachher) und
+Vorher/Nachher-Pixelhöhen belegen.
+
 ## K3 — Gepinnter Test (#19531)
 
 `tests/render3d-billboard-scale.test.ts` pinnt die PURE Teile der Kette:
@@ -73,6 +81,16 @@ Zielbild-Größen — deren endgültige Prüfung Held 8–10 % / Gegner 6–8 % 
 NACH diesem Fix belegen).
 
 ## Hinweise
+
+- **Abnahme Versuch 2 (2026-11-29):** Kontrolleure über K1+K3: test-auditor
+  PASS (Suite 3/3 + Full-Suite 347 Dateien / 3702 Tests grün, tsc rc=0,
+  kein Vakuum — Vorher-Rot-Log `AssertionError: expected +0 to be 3`,
+  Claim-Liste geprüft) und reviewer PASS (Scope sauber — nur Lane-Dateien,
+  Zeilenbelege simSource.ts Z.638–641 exakt, keine Geheimnisse/Temp-Dateien).
+  Reviewer-Anmerkung umgesetzt: Test-Pin geschärft
+  `toThrowError(/expected .* to be/)` statt bare `toThrowError()` — ein
+  beliebiger Crash zählt nicht mehr als Vorher-Rot. Offen bleiben K2/K4
+  (blockiert, Fix-Owner-Lane s. o.).
 
 - An fremden Karten wurde nichts geändert. Karte #19504 (merge-hud-icons-bind,
   `doing`) gehört nicht zu dieser Lane — dem Board gemeldet (Notiz), nicht
