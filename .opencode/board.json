@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21019,
+  "next": 21023,
   "cards": [
     {
       "id": 1,
@@ -34871,6 +34871,95 @@
       ],
       "created": "2026-11-29T14:04:51Z",
       "updated": "2026-11-29T14:11:28Z"
+    },
+    {
+      "id": 21019,
+      "title": "m11-render3d-hero-figures-bind K1: hero.ts lädt Figure-Sheets über FIGURE_SHEET_SOURCES (SSOT)",
+      "description": "Abnahmekriterium: bootHeroProbe (src/render3d/hero.ts Z. 478) lädt über FIGURE_SHEET_SOURCES[id].albedoUrl (Import aus billboards.ts, nur konsumieren) statt Route-Hardcode /hero-sheets/<id>.png; npx tsc --noEmit grün; kein /hero-sheets/-Vorkommen mehr im Lade-Pfad. Owner: Lead. Kontrolleur: reviewer.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T14:43:43Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: hero.ts Lade-Pfad auf FIGURE_SHEET_SOURCES umstellen (billboards.ts nur importieren)."
+        },
+        {
+          "at": "2026-11-29T14:44:00Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: hero.ts Z. 478-480 lädt über FIGURE_SHEET_SOURCES[id].albedoUrl (Import-Zeile 33, billboards.ts unangetastet). Geprüft: grep 'hero-sheets' src/render3d/hero.ts = 0 Treffer, npx tsc --noEmit rc=0. Commit 7897ecb9. Kontrolleur: reviewer."
+        },
+        {
+          "at": "2026-11-29T14:47:20Z",
+          "by": "build",
+          "text": "Reviewer: PASS — git show 7897ecb9 minimal (4+/2−), billboards.ts unangetastet, kein Zirkelimport, /hero-sheets/ 0× in hero.ts, tsc rc=0, Nachbar-Tests 27/27. Hinweise (Folgekarten): Record<string>-Typing der SSOT, kael bleibt Probe-Route."
+        }
+      ],
+      "created": "2026-11-29T14:43:42Z",
+      "updated": "2026-11-29T14:47:20Z"
+    },
+    {
+      "id": 21020,
+      "title": "m11-render3d-hero-figures-bind K2: Test Quellen-Auflösung über SSOT",
+      "description": "Abnahmekriterium: tests/hero-figures-bind.test.ts pinnt (1) String-Scan src/render3d/hero.ts auf /hero-sheets/ = 0 Treffer, (2) FIGURE_SHEET_SOURCES deckt alle HERO_IDS ab (mira = /v2/figures/mira/mira_albedo.png), (3) Test grün. Kontrolleur: test-auditor.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T14:44:17Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: tests/hero-figures-bind.test.ts mit String-Scan + SSOT-Pins."
+        },
+        {
+          "at": "2026-11-29T14:44:42Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: tests/hero-figures-bind.test.ts, 4/4 grün (Scan=0, Verdrahtung, SSOT-Deckung, Mira-Pin). Nachbar-Tests render3d-hero-bind + mira-figures-bind ebenfalls grün (31/31). tsc rc=0. Commit 448a4640. Kontrolleur: test-auditor."
+        }
+      ],
+      "created": "2026-11-29T14:43:42Z",
+      "updated": "2026-11-29T14:44:42Z"
+    },
+    {
+      "id": 21021,
+      "title": "m11-render3d-hero-figures-bind K3: Probe + Lane-Doku",
+      "description": "Abnahmekriterium: scripts/m11-hero-figures-bind-probe.mjs lädt Mira über die SSOT (keine Route-Interception), rc=0, 0 JS-Fehler, Quelle im probe.json verzeichnet (Request-URLs); docs/lanes/m11-render3d-hero-figures-bind.md dokumentiert, dass m11-mira-bind-probe.mjs den Route-Umweg abbauen kann + offene Punkte. Belege nach ~/games/.evidence/m11-render3d-hero-figures-bind/. Kontrolleur: playtester.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T14:45:14Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Probe über SSOT (ohne Route-Interception) + Lane-Doku."
+        },
+        {
+          "at": "2026-11-29T14:46:23Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: Probe rc=0 — Quelle http://…/v2/figures/mira/mira_albedo.png verzeichnet (einziger Sheet-Request), hardcodeRequests=[], cellPx 278/2224², Renderer Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-hero-figures-bind/ (probe.json, sim-front.png). Lane-Doku dokumentiert Route-Umweg-Abbau + offene Punkte. Commit 935fa6e1. Kontrolleur: playtester."
+        },
+        {
+          "at": "2026-11-29T14:47:20Z",
+          "by": "build",
+          "text": "Playtester: PASS — Probe rc=0 (eigener Lauf), probe.json albedoRequests nur /v2/figures/mira/mira_albedo.png, hardcodeRequests [], errors [], Renderer Mesa Intel RPL-S; sim-front.png sichtbar lesbar (Haar, Schal, Laterne, Schatten). Commit 935fa6e1."
+        }
+      ],
+      "created": "2026-11-29T14:43:42Z",
+      "updated": "2026-11-29T14:47:20Z"
+    },
+    {
+      "id": 21022,
+      "title": "m11-render3d-hero-figures-bind K4: .lane-done",
+      "description": "Abnahmekriterium: Alle Karten committet, git status sauber (keine eigenen Reste), .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerten im Worktree-Wurzelverzeichnis committet.",
+      "column": "doing",
+      "assignee": "lead",
+      "notes": [
+        {
+          "at": "2026-11-29T14:47:20Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Lane-Abschluss. Kontrolleure K1 (reviewer PASS) und K3 (playtester PASS) liegen; test-auditor prüft K2."
+        }
+      ],
+      "created": "2026-11-29T14:43:42Z",
+      "updated": "2026-11-29T14:47:20Z"
     }
   ]
 }

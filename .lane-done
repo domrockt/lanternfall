@@ -1,0 +1,35 @@
+# .lane-done — m11-render3d-hero-figures-bind
+
+Lane abgeschlossen 2026-11-29. Ziel erreicht: Der Hero-Lade-Pfad
+(src/render3d/hero.ts bootHeroProbe) lädt die Figure-Sheets über die SSOT
+`FIGURE_SHEET_SOURCES` (src/render3d/billboards.ts) statt über den Route-
+Hardcode `/hero-sheets/<id>.png` — der Mira-Umweg (Probe serviert die gebundene
+Textur an die Hardcode-Route) ist überflüssig. billboards.ts wurde NUR
+importiert (fremd-claimed, unangetastet).
+
+Karten (eine Karte = ein Commit):
+- #21019 K1: SSOT-Umstellung, Commit 7897ecb9 — reviewer PASS.
+- #21020 K2: tests/hero-figures-bind.test.ts (4 Tests grün: String-Scan
+  /hero-sheets/ = 0 in hero.ts, SSOT-Deckung HERO_IDS, Mira-Pin
+  /v2/figures/mira/), Commit 448a4640 — test-auditor PASS.
+- #21021 K3: scripts/m11-hero-figures-bind-probe.mjs + Lane-Doku, Commit
+  935fa6e1 — playtester PASS.
+- #21022 K4: .lane-done (dieser Commit).
+
+Messwerte/Belege (Probe rc=0, ~/games/.evidence/m11-render3d-hero-figures-bind/):
+- Quelle verzeichnet: /v2/figures/mira/mira_albedo.png (einziger Sheet-Request),
+  hardcodeRequests = [] — kein Vorkommen von /hero-sheets/ im Lade-Pfad
+  (Test + Probe belegen es unabhängig).
+- hero.loaded = ["mira"], failed []; gebundenes Sheet cellPx 278, 2224² (8×8).
+- Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — kein
+  SwiftShader. 0 JS-Fehler (pageerror/console.error).
+- Tests: hero-figures-bind 4/4, render3d-hero-bind + mira-figures-bind 31/31;
+  npx tsc --noEmit rc=0.
+
+Offene Punkte (in docs/lanes/m11-render3d-hero-figures-bind.md dokumentiert,
+Bedarf für Punkt 1 in /home/ai/games/.dispatch/requests.md gemeldet):
+1. Restpunkt-1-Patch (187 Salmon-px Stiefelspitze, patchMiraBootSalmon) ist
+   NICHT Teil des SSOT-Lade-Pfads — Folgelane needed, sobald billboards.ts
+   wieder claim-frei ist.
+2. kael bleibt auf der Probe-Route /hero-sheets/kael.png (kein /v2-Deliverable).
+3. main.ts rendert den Spieler weiterhin nur als Anker (Hero-Bind-Lane offen).

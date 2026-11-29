@@ -47,7 +47,7 @@ der Mira-Umweg (Probe serviert die gebundene Textur an die Hardcode-Route) wird
 `npx vitest run tests/render3d-hero-bind.test.ts tests/mira-figures-bind.test.ts
 tests/hero-figures-bind.test.ts` → 31/31 grün; tsc rc=0.
 
-## K3 — Probe + Doku (Commit <K3-SHA>)
+## K3 — Probe + Doku (Commit 935fa6e1)
 
 `scripts/m11-hero-figures-bind-probe.mjs` (Muster m11-mira-bind-probe.mjs): lädt
 `?hero=mira` über den echten Hero-Renderpfad **ohne jegliche Sheet-Route-
