@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20343,
+  "next": 20347,
   "cards": [
     {
       "id": 1,
@@ -32376,6 +32376,105 @@
       ],
       "created": "2026-11-29T12:59:34Z",
       "updated": "2026-11-29T12:59:37Z"
+    },
+    {
+      "id": 20343,
+      "title": "m11-render3d-voidcaller-atlas-fix K1: Befund verifizieren (Alpha-Probe Reihe 3)",
+      "description": "Abnahmekriterium: Probe-Skript scripts/m11-voidcaller-row3-probe.mjs misst Alpha (Anteil alpha>32 bzw. >0.5) je Zelle aller 4 Reihen von public/v2/enemies/voidcaller/atlas.png + Quelle done-Dir 20261129-081012-voidcaller-8c6b/voidcaller_albedo.png; Vorher-JSON nach ~/games/.evidence/m11-render3d-voidcaller-atlas-fix/probe-vorher.json; Reihe 3 = 0 px belegt, Reihen 0-2 gesund. Ein Commit.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T11:37:38Z",
+          "by": "build",
+          "text": "doing → review: K1 PASS: ~/games/.evidence/m11-render3d-voidcaller-atlas-fix/probe-vorher.json — Reihe 3 = 0 px alpha>32 (alle 4 Zellen), Reihen 0-2 gesund (3113-3949 px), repost-Quelle 8c6b alle 8 Zeilen bevölkert => Erbfehler im Bake-Spiegel-Schritt. Commit c7094735."
+        },
+        {
+          "at": "2026-11-29T11:40:13Z",
+          "by": "build",
+          "text": "review → done: review bestanden: Befund belegt (probe-vorher.json, Reihe 3 = 0 px, Quelle 8c6b gesund). Commit c7094735. lane #19707"
+        }
+      ],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:40:13Z"
+    },
+    {
+      "id": 20344,
+      "title": "m11-render3d-voidcaller-atlas-fix K2: Reihe 3 aus Reihe 1 spiegeln",
+      "description": "Abnahmekriterium: atlas.png Reihe 3 := horizontal gespiegelte Reihe 1 (96px-Zellen, pixelgenau, ohne Resampling, keine anderen Reihen veraendert); sheet.json-Herleitung nachgezogen (Erbfehler dokumentiert, Quelle = repost done-Dir 8c6b als Bezugsstand, keine Vor-Repost-512²-Kopie zurueckgebrennt). Build+Tests gruen. Ein Commit.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-29T11:37:38Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Reihe 3 := flip(Reihe 1) am cell96-Stand (96px), sheet.json-Herleitung nachziehen."
+        },
+        {
+          "at": "2026-11-29T11:40:13Z",
+          "by": "build",
+          "text": "doing → review: K2 Commit e250cca4: Reihe 3 := flip(Reihe 1) pixelgenau (96px), Reihen 0-2 sha1-unverändert, sheet.json nachgezogen; tsc rc=0, build rc=0, 3712/3712 Tests grün."
+        },
+        {
+          "at": "2026-11-29T11:41:54Z",
+          "by": "build",
+          "text": "review → done: review bestanden: Fix pixelgenau, Reihen 0-2 unangetastet, Build+Tests grün (3712/3712). Commit e250cca4. lane #19708"
+        }
+      ],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:41:54Z"
+    },
+    {
+      "id": 20345,
+      "title": "m11-render3d-voidcaller-atlas-fix K3: Probe nachher (facing 3/7 sichtbar)",
+      "description": "Abnahmekriterium: Probe rc=0 — Reihe 3 alle 4 Zellen alpha>0.5-Anteil > 0 und Reihe 3 bitgleich zu horizontally gespiegelter Reihe 1; Reihen 0-2 hash-identisch zu Vorher. Nachher-JSON + Kontaktbeleg (in-game Block-Shot mit WebGL-Renderer-String Mesa Intel RPL-S, kein SwiftShader) nach ~/games/.evidence/. Ein Commit.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T11:41:54Z",
+          "by": "build",
+          "text": "todo → review: K3 Commit b1c88109: probe-nachher.json rc=0 (3 Checks PASS), in-game Block-29-Shot mit Renderer-String Mesa Intel RPL-S, pass=true, 0 JS-Fehler."
+        },
+        {
+          "at": "2026-11-29T11:53:48Z",
+          "by": "build",
+          "text": "Review läuft: reviewer prüft K3-Commit b1c88109 (probe-nachher.json rc=0, Renderer-Beleg)."
+        },
+        {
+          "at": "2026-11-29T11:54:59Z",
+          "by": "build",
+          "text": "review → done: review bestanden (reviewer-PASS): probe-nachher.json allPass=true (Reihe 3 sichtbar 4/4 Zellen, bitgleich zu flip(Reihe 1), Reihen 0-2 sha1-unverändert), Sichtbeleg pass=true mit Renderer Mesa Intel RPL-S (kein SwiftShader), Lane-Doku deckungsgleich. Commit b1c88109. Nit (nicht blockierend): checkSource zeigt auf probe-vorher statt probe-fix-vorher. lane #19709"
+        }
+      ],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:54:59Z"
+    },
+    {
+      "id": 20346,
+      "title": "m11-render3d-voidcaller-atlas-fix K4: art-director-Sichtcheck + leer-Block-Sammelscan",
+      "description": "Abnahmekriterium: art-director-Subagent prueft Kontaktbogen voidcaller facing 0/3/7 (PASS/FAIL im Lane-Doc); Probe-Skript --scan-all prueft alle 30 Atlas-Bloecke auf komplett leere Reihen — Sammelbefund in ~/games/.dispatch/requests.md falls weitere leer; Lane-Doku mit Vorher/Nachher-Zahlen, .lane-done. Ein Commit.",
+      "column": "done",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-29T11:53:48Z",
+          "by": "build",
+          "text": "todo → doing: K4 Start: Sammelscan lief bereits (Pause-Snapshot, 0 Funde), art-director-Sichtcheck Kontaktbogen ausstehend. lane #19710"
+        },
+        {
+          "at": "2026-11-29T11:59:10Z",
+          "by": "build",
+          "text": "doing → review: K4 Commit 62304c44: art-director-PASS (Note 4,5) in Lane-Doku + Sammelscan 0 Funde. lane #19710"
+        },
+        {
+          "at": "2026-11-29T11:59:10Z",
+          "by": "build",
+          "text": "review → done: review bestanden (art-director-PASS, Note 4,5; Sammelscan 0 Funde, kein Sammelbefund). Commit 62304c44. lane #19710"
+        }
+      ],
+      "created": "2026-11-29T11:35:22Z",
+      "updated": "2026-11-29T11:59:10Z"
     }
   ]
 }
