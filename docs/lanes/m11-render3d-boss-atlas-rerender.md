@@ -38,3 +38,37 @@ Entscheidung 21:45Z klar über der Re-Render-Schwelle. Re-Render 128 px/8×8 = P
 Ziel-Faktoren mit CELL_PX 128: 720p 0,86–1,08×, 2560×1600 1,91–2,39× (die 1600p-Vergrößerung
 bleibt nicht-ganzzahlig, ist aber eine reine nearest-Hochskalierung des 128-px-Sheets —
 Pixelgrößenvarianz halbiert sich gegenüber 96 px und die Zelle ist kein Flimmern-Engpass mehr).
+
+## K2 — Forge-Re-Render 128 px/8×8 (#21396)
+
+**Jobs (submitted 2026-11-29T15:38Z, `assetforge.py submit`, 512-Render-Pipeline px 512):**
+
+| Ziel | Job | Rezept |
+|---|---|---|
+| bone_lord | `20261129-153819-boss-bone-lord-0992` | `assets/recipes/bosses/bone_lord.json` (px 96→512, Beschreibung unangetastet = art-director-PASS) |
+| pale_shepherd | `20261129-153819-boss-pale-shepherd-91fb` | `assets/recipes/bosses/pale_shepherd.json` (px→512) |
+| hollow_king | `20261129-153819-boss-hollow-king-dfc2` | `assets/recipes/bosses/hollow_king.json` (px→512) |
+| coven_priesterin | `20261129-153819-boss-coven-priesterin-26b0` | `assets/recipes/bosses/coven.json` — ersetzt das alte 3-Subjekt-Gruppenrezept durch das Priesterin-Einzelrezept (Inhalt wie `coven_priesterin.json` aus m11-coven-single-recipes, nur px 512; Fremd-Datei `coven_priesterin.json` nicht angefasst) |
+| coven_akolyth1 | `20261129-153819-boss-coven-akolyth1-bf9a` | `assets/recipes/bosses/coven_akolyth1.json` (px→512) |
+| coven_akolyth2 | `20261129-153819-boss-coven-akolyth2-3b04` | `assets/recipes/bosses/coven_akolyth2.json` (px→512) |
+
+**bell_golem AUSGESCHLOSSEN** (`assets/recipes/bosses/bell_golem.json` nicht berührt — belegt durch
+m11-assets-bell-golem-advanced; Folge-Karte nach dessen Merge).
+
+Befunde bisher:
+- bone_lord done in 249 s, Albedo 2248² (Zellquelle 281 px — Sheet-px driftet weiter pro Job,
+  bekannte Klasse; mein Build liest die Zellgröße als `albedo.w / 8` statt sie zu raten).
+- coven-ForgeParts: die Feuer-Orbs werden im Build gebacken (Glut-Palette PAL 16/17/18,
+  Orb-Config aus `composition.json` forgeParts, gleiche BOB-Kurve wie
+  `scripts/m11-coven-recipes-probe.mjs`, rPx mit CELL 128 skaliert).
+
+**moor_queen — Abweichung vom Briefing, belegt:** K2 listet moor_queen, aber die Schmiede kann
+die Kröte nicht animieren: Befund B1 (2 Versuche, `docs/lanes/m11-assets-bosses.md` K4 +
+`_lane-note` im Rezept) — Job 887c (Biped stellt Kröte auf, art-director FAIL 2/5) und Job 4765
+(Run-Error `NOT_ANIMATED: four-legged can be rigged, not animated`). Regel „gleicher Fehlversuch
+3× = Stopp": ein dritter Rezept-Versuch ohne neuen Hebel wäre Verstoß; die neuen Hebel
+(Vorder+Rück 11:20Z, image-Input, px 512) ändern nichts am Rig-Problem. Die REF-Bilder
+(`ref-boss-moorkoenigin-a/b`, 13:35Z) sind Linas Zielbild-Szenen-Referenzen, keine Forge-Inputs.
+→ moor_queen bleibt v1-Bridge (cellPx 112, WORLD_HEIGHT_M 2,5 unangetastet); Frage mit neuem
+Hebel-Angebot an claude (Team-Kanal 15:4xZ, Karte #21396) gestellt. Nicht-ganzzahlige
+Anzeige bei 1600p bleibt für moor_queen quellenbedingt (56-px-v1-Sprite) — dokumentiert.
