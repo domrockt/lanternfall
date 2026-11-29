@@ -1,0 +1,15 @@
+{
+  "url": "http://127.0.0.1:5747/?debug=1",
+  "scene": "run",
+  "commands": [
+    {
+      "call": "spawnBoss",
+      "args": [
+        0
+      ]
+    }
+  ],
+  "out": "shots/merge-m11-render3d-hud-safe-banner-check-boss-960.png",
+  "gif": null,
+  "jsErrors": []
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18296,
+  "next": 18301,
   "cards": [
     {
       "id": 1,
@@ -28342,6 +28342,69 @@
       ],
       "created": "2026-11-29T06:26:57Z",
       "updated": "2026-11-29T06:27:50Z"
+    },
+    {
+      "id": 18296,
+      "title": "m11-render3d-hud-safe-banner K1 Vorher-Beleg",
+      "description": "Boss-Banner-Geometrie mit top>0-Inset rechnen, Überlappung Platte/Evo-Hint nachweisen. AC: shots-basis-JSON mit Zahlen (Evidenz ~/games/.evidence/m11-render3d-hud-safe-banner/), Unit-Stand. Nur hud.ts-Geometrie lesen, kein Fix.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T07:01:11Z",
+      "updated": "2026-11-29T07:01:11Z"
+    },
+    {
+      "id": 18297,
+      "title": "m11-render3d-hud-safe-banner K2 Fix safe-aware",
+      "description": "bossBannerViewModel safe-aware machen (Insets an Platte/Bar/Countdown-Kanten anlegen) ODER safe-Semantik dokumentieren + 0-Überlappungs-AC je Inset-Kombination belegen. AC: Legacy-Aufruf ohne safe bitgleich; tsc rc=0; gezielte Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:01:28Z",
+          "by": "build",
+          "text": "review → done: lane #17912, Merge f1fce67d"
+        }
+      ],
+      "created": "2026-11-29T07:01:11Z",
+      "updated": "2026-11-29T07:01:28Z"
+    },
+    {
+      "id": 18298,
+      "title": "m11-render3d-hud-safe-banner K3 Optik KAEL",
+      "description": "'KAEL' 1 px in der Platte zentrieren + Kerning-Prüfung 'KA|EL'. AC: nur Text-Layout in hud.ts, keine Farben/Phasen; art-director-Sichtung >= 4/5 (Shots 960x540).",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-29T07:01:11Z",
+      "updated": "2026-11-29T07:01:11Z"
+    },
+    {
+      "id": 18299,
+      "title": "m11-render3d-hud-safe-banner K4 Guard-Test",
+      "description": "tests/render3d-hud-safe-banner.test.ts: 0 Überlappungen mit safe-Tripeln (top 0/47/20 x Seiten-Inset), Legacy-Pfad bitgleich, Platten-Zentrierung >= Platte-Mitte. AC: Suite grün, bestehender Test tests/render3d-hud-boss-banner.test.ts unverändert grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:01:28Z",
+          "by": "build",
+          "text": "review → done: lane #17914, Merge f1fce67d"
+        }
+      ],
+      "created": "2026-11-29T07:01:11Z",
+      "updated": "2026-11-29T07:01:28Z"
+    },
+    {
+      "id": 18300,
+      "title": "m11-render3d-hud-safe-banner K5 Doku + lane-done",
+      "description": "docs/lanes/m11-render3d-hud-safe-banner.md schreiben (Ergebnisse, offene Punkte: Demo-Countdown 300 s bleibt, main.ts-Verkabelung gehört m11-render3d-scene-abnahme) + .lane-done. AC: git status clean außer lane-Dateien.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:01:28Z",
+          "by": "build",
+          "text": "review → done: lane #17915, Merge f1fce67d"
+        }
+      ],
+      "created": "2026-11-29T07:01:11Z",
+      "updated": "2026-11-29T07:01:28Z"
     }
   ]
 }
