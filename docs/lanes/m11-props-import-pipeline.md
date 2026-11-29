@@ -67,4 +67,36 @@ Beleg per Probe (nicht angenommen): `npm run build` rc=0 (Log: `~/tmp/m11-props-
   deren Design (gebundene Rezepte müssen etwas servieren, auch FAIL-Fassungen); bei den 4 Überschneidungen
   (mooskissen, grab, baum-totholz, laternenpfahl) sind beide Quellen bytegleich, es gibt keinen ÜberSchreib-Konflikt.
 
+## K3 Probe (Karte #20658)
+
+`scripts/m11-props-import-probe.mjs` (Muster dist-Probe der 404-Lane): bedient `dist/` per HTTP, direkter Abruf aller
+14 importierten GLBs + render3d-Lauf (Playwright, `--use-angle=gles-egl`).
+
+Ergebnis (Beleg: `~/games/.evidence/m11-props-import-pipeline/probe.json`, pass=true):
+
+| Kennzahl | Ist |
+|---|---|
+| HTTP-Status je importiertem GLB (14/14) | alle 200 → **0× 404** |
+| Asset-Responses >= 400 im render3d-Lauf | **0** |
+| `propsStatus.failed` | **[]** |
+| Gebundene importierte Rezepte (10) alle in `loaded` | **ja** → Fallback-Instanzen für importierte Rezepte = **0** |
+| Fallback verbleibend | nur `ruin_fence` (ungebunden by design, gepinnt in tests/render3d-props-bind.test.ts), 42 Instanzen |
+| `glbInstances` | 56 |
+| Renderer-String | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — iGPU, kein SwiftShader |
+| Nahband-Shots (art-director-Stichprobe) | `shots/abnahme/m11-props-import-nah-ruinen-statue.png`, `…-nah-moor-mooskissen.png` |
+
+**APK-Pfad:** kein APK-Asset-Verzeichnis im Sandbox-Build verfügbar → dist-Beleg (14/14 bytegleich in
+`dist/v2/props/`, K2) + Vermerk. Die APK-Pipeline bedient dieselbe dist-Struktur (Server-Root), Vermerk in Offene Punkte.
+
+**Befund (nicht diese Lane, src unberührt):** auf aktuellem main wirft der render3d-Entry einen
+THREE-Shader-Kompilierfehler (`uBlocks: redefinition`, Fragment-Shader, Billboard-Material). Vorexistenz belegt mit
+`scripts/m11-render3d-dist-probe.mjs` (404-Lane) auf derselben dist: identischer Fehler
+(`~/games/.evidence/m11-props-import-pipeline/404lane-probe-check.json`). → Bedarf für eine render3d-Lane;
+Kandidat: `src/render3d/sprites.ts` Uniform-Prepend (Review-Notiz in #18281 (b) „src.replace nur erstes Vorkommen“).
+Meine Probe klassifiziert ihn als `preExistingErrors` (zählt nicht als FAIL dieser Lane).
+
+Abnahme-Befehle: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` **3818/3818 grün** ·
+gezielt `tests/render3d-props-bind.test.ts` + `tests/render3d-dist-assets.test.ts` 13/13.
+
+
 
