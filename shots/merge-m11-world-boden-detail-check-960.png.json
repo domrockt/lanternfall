@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5471/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-world-boden-detail-check-960.png",
+  "gif": null,
+  "jsErrors": []
+}
