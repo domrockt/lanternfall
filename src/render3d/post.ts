@@ -120,16 +120,19 @@ export const GLOW_CHROMA_BAND = { lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 
 // phoenix 0.32), der warme Laternen-Pool (≈ 0.8) und frost/eternal_winter
 // (Endbild-Kern-Chroma ≈ 0.09–0.10 ≥ Schwelle) werden nie berührt; neutrales
 // Grau (Chroma 0) bleibt exakt grau (keine Richtung, kein künstlicher Stich).
-// Der Floor sitzt NACH dem Split-Toning (kompenziert ALLE Desaturierungs-
-// terme inkl. Split/Grade/Exposure-Differential) und VOR der Körnung (Dither
-// bleibt unberührt). Schwelle 0.10: Band-Szenenpixel sind zu 95 % ≥ 0.098
-// Chroma (Baseline-Messung, K1) → nur dim-additive Kern-/Falloff-Pixel und
-// echte Graupixel (< 0.2 % des Bandes) werden angehoben. Cap 2.5 begrenzt den
-// Lift für rauschnahe Graupixel (Körnung ±1.5/255 → bleibt unsichtbar).
-// PROGNOSE K2: soul_beacon 0.0179 → ≈ 0.031 (Gate ≥ 0.03, Plan 0.0279),
-// frost ≈ 0.055, ew ≈ 0.062 — GEMESSEN in K3 (Doku dieser Lane).
-export const GLOW_CHROMA_FLOOR_TARGET = 0.10;
-export const GLOW_CHROMA_FLOOR_KMAX = 2.5;
+// Schwelle 0.18 (korrigierende Iteration 1 nach art-director FAIL Note 3.2 auf
+// TARGET 0.10: Kerne lasen sich noch als Schiefergrau — gefordert Kern-Chroma
+// ≥ 0.08 am hellsten-25-%-Diff-Kern und eisblau/türkis ohne Beschriftung; die
+// geforderte Sättigung liegt ÜBER dem Plan-Chroma der Pläne (PAL-Chroma-Deckel,
+// fx-Seite, fremde Lane) — der Floor nähert post-seitig so weit an, wie es die
+// Stimmung zulässt; Szene: nur Band-Pixel unter 0.18 werden angehoben, der
+// warme Laternen-Pool (Chroma ≈ 0.8) bleibt unberührt, kühl-mittlere Töne
+// bewegen sich RICHTUNG ZIELBILD (gesättigte türkise Akzente)).
+// Cap 3.5 begrenzt den Lift für rauschnahe Graupixel (Körnung ±1.5/255).
+// PROGNOSE K4-Iteration 1: soul_beacon 0.0432 → ≈ 0.08-0.10, frost ≈ 0.09-0.11,
+// ew ≈ 0.10-0.12 — GEMESSEN (Probe --tag nachher2, Doku dieser Lane).
+export const GLOW_CHROMA_FLOOR_TARGET = 0.18;
+export const GLOW_CHROMA_FLOOR_KMAX = 3.5;
 
 function smoothstep01(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));

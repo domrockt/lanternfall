@@ -109,8 +109,8 @@ describe("render3d-post-dim-glow: K1-Vorher-Fixture gegen die fixierten Gates", 
 
 describe("render3d-post-dim-glow: Floor-Konstanten (aus K1 hergeleitet, kein Werteloop)", () => {
   it("Floor-Schwelle und Cap sind gepinnt; Basis glow-tonung unverändert", () => {
-    expect(GLOW_CHROMA_FLOOR_TARGET).toBe(0.1); // 95 % der Band-Szenenpixel ≥ 0.098 Chroma
-    expect(GLOW_CHROMA_FLOOR_KMAX).toBe(2.5); // Lift-Cap für rauschnahe Graupixel
+    expect(GLOW_CHROMA_FLOOR_TARGET).toBe(0.18); // korrigierende Iteration 1 (art-director FAIL 3.2 auf 0.10)
+    expect(GLOW_CHROMA_FLOOR_KMAX).toBe(3.5); // Lift-Cap für rauschnahe Graupixel
     // Basis (m11-render3d-glow-tonung, ee7659d3) bleibt erhalten — kein Rückbau:
     expect(GLOW_CHROMA_RESTORE).toBe(0.45);
     expect(GLOW_CHROMA_BAND).toEqual({ lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 });
@@ -207,7 +207,7 @@ describe("render3d-post-dim-glow: Shader-Integration", () => {
     const { fake } = makeFakeRenderer();
     const post = new PostPipeline(fake as unknown as THREE.WebGLRenderer, 64, 48);
     const frag = fragOf(post);
-    expect(frag).toContain("min(0.10 * flKnee / max(flChroma, 0.0001), 2.5)");
+    expect(frag).toContain("min(0.18 * flKnee / max(flChroma, 0.0001), 3.5)");
     expect(frag).toContain("smoothstep(0.42, 0.50, flLuma)");
     expect(frag).toContain("1.0 - smoothstep(0.55, 0.72, flLuma)");
     post.dispose();
