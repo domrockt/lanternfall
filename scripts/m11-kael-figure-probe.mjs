@@ -252,6 +252,49 @@ if (process.argv[3] === "retouch") {
     setPx(x, y, [med(nb.map((c) => c[0])), med(nb.map((c) => c[1])), med(nb.map((c) => c[2]))]);
     fixSpeckle++;
   }
+  // M3: Paintover nach art-director-Re-Check (Note 3,7): exakter Farbschlüssel, kein Hue-Threshold.
+  //   - #4D2214/#512A19/#59301C im Kopf-ROI der Side-Zeilen (rows 2+6, y 20..150) → Gesichtsschatten-
+  //     Rampe (2 haeufigste Töne aus den sauberen Diag-Faces, row 1, gemappt nach Helligkeit)
+  //   - dieselben Keys im Koerper-ROI der Side-Zeilen (y 150..280) → 2-Ton-Leder-Rampe der Stiefel
+  const KEYS = new Set([[0x4d, 0x22, 0x14], [0x51, 0x2a, 0x19], [0x59, 0x30, 0x1c]]);
+  const isKey = (c) => KEYS.has(c[0] * 65536 + c[1] * 256 + c[2]) || KEYS.has([c[0], c[1], c[2]]);
+  const keyEq = (c) => { for (const k of KEYS) if (k[0] === c[0] && k[1] === c[1] && k[2] === c[2]) return true; return false; };
+  // Quell-Rampen sammeln (h aeufigste Farben, deterministisch)
+  const freq = (x0, x1, y0, y1, pred) => {
+    const f = new Map();
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const c = px(x, y);
+      if (pred(c)) { const k = c[0] * 65536 + c[1] * 256 + c[2]; f.set(k, (f.get(k) ?? 0) + 1); }
+    }
+    return [...f.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => [k >> 16 & 255, k >> 8 & 255, k & 255]);
+  };
+  const isWarmSkinTone = (c) => c[0] > c[1] && c[1] >= c[2] - 10 && c[0] >= 140 && c[0] <= 235;
+  const faceShades = freq(0, sheet.w, 1 * fh + 30, 1 * fh + 150, isWarmSkinTone).slice(0, 2); // Diag-Face: tief+mittel
+  const isLeather = (c) => c[0] > c[2] && c[0] >= 40 && c[0] <= 120 && Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) <= 40;
+  const leather = freq(0, sheet.w, 2 * fh + 235, 2 * fh + 278, isLeather).slice(0, 2); // Stiefel-Leder
+  if (!faceShades.length || !leather.length) { console.log("M3 übersprungen (Rampen leer)"); }
+  else {
+    let fixFace = 0, fixHand = 0;
+    for (const row of [2, 6]) {
+      for (let fy = 0; fy < fh; fy++) for (let fx = 0; fx < fw; fx++) {
+        const x = 0 * fw + fx, y = row * fh + fy; // Side-Zellen: col 0 (Frame 0 der Walk-Anim)
+        for (let col = 0; col < cols; col++) {
+          const cx = col * fw + fx;
+          const c = px(cx, y);
+          if (!keyEq(c)) continue;
+          const lum = c[0] + c[1] + c[2];
+          if (fy < 150) { // Kopf-ROI → Gesichtsschatten-Rampe
+            const t = lum < 160 ? faceShades[0] : faceShades[faceShades.length - 1];
+            setPx(cx, y, t); fixFace++;
+          } else { // Koerper-ROI → Leder-Rampe
+            const t = lum < 150 ? leather[0] : leather[leather.length - 1];
+            setPx(cx, y, t); fixHand++;
+          }
+        }
+      }
+    }
+    console.log(`M3 Paintover: ${fixFace} Gesichts-px, ${fixHand} Koerper/Leder-px ersetzt (Keys #4D2214/#512A19/#59301C, rows 2+6)`);
+  }
   console.log(`Retouch: ${fixRed} rote Patch-Pixel, ${fixSpeckle} Speckle-Pixel ersetzt`);
 
   // Retouchierte Shots mit eigenem Prefix ausgeben (Kontakt-Bogen + Views + 56px-Sim)
