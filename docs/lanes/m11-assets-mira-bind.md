@@ -94,7 +94,44 @@ Rezept px 512 → geliefert 278; sheet-intern konsistent).
 
 ## K3 — Verifikation
 
-(folgt)
+**Tests:** `tests/mira-figures-bind.test.ts` (9 Tests) mit festen Pins gegen die
+GEBUNDENE (gepatchte) Textur:
+
+1. Gebundener Pfad: `FIGURE_SHEET_SOURCES.mira` = `/v2/figures/mira/mira_albedo.png`
+   + `mira.json`; md5 des Deliverables = `c0b298253777b8a0d4ded6591dc87604`
+   (byte-identisch zum art-director-verifizierten R2-PASS-Stand).
+2. **Textur-Pixelgröße unverändert:** 278-px-Sheet (2224², 8 dirs × 8 frames) —
+   der Sheet-px-Drift (angefragt 512) bleibt separater Lead-/Infra-Hebel.
+3. Restpunkt 1: Fenster-Pin (row 6, f4–6, x87–106/y229–263) = 187 Salmon-px
+   (54/68/65 je Frame); `patchMiraBootSalmon` → 187 ersetzt, 0 Salmon restlich,
+   alle ersetzten Farben aus der gemessenen Stiefel-Familie (Kontur 6,7,12 /
+   Leder 77,34,20 + 122,51,26 / Cream 242,237,216 + 217,221,205 / Grautöne),
+   Alpha im Fenster byte-identisch, idempotent (2. Lauf 0), außerhalb des
+   Fensters byte-identisch (Stichproben-Raster rows 0–7).
+4. Restpunkt 3: row 7 y200–208 = 17 Salmon-px vor UND nach dem Patch (Ausnahme
+   unangetastet).
+5. Lippen-/Brauen-Familie + Augen: Mund-Box row 0 (x102–120/y98–106) enthält
+   (122,31,46); Brauen-Box (x104–142/y72–80) enthält (122,51,26) — Sheet-Ebene
+   UND im 56-px-Downsample; Augen row 0 dunkel + Glanzpunkt, Seitenauge row 2
+   und row 6 im 56-px-Downsample lesbar (Dunkelpixel in den Boxen). Der Mund
+   selbst ist im 56-px-Downsample dokumentiert 0 px („dünn/v5-treu“, Retouch-
+   Lane R2) — Familien-Pin deshalb auf Sheet-Ebene.
+6. Kein Salmon auf Wangen/Hand: 0 Salmon-px innerhalb von Haut-Inseln (alle
+   8 Nachbarn Hautfamilie 255,248,230 / 255,238,176 / 242,237,216) in rows
+   0/2/6 × alle 8 Frames (24 Frames geprüft).
+
+**Shots (git, `shots/abnahme/m11-assets-mira-bind-*`, kopiert aus
+`~/games/.evidence/m11-assets-mira-bind/`):**
+- `56px-sim@3x.png` — front/diag/side/back @56 px, 3× nearest (gebundene Textur).
+- `view-front@3x.png` / `view-side@3x.png` — 278-px-Zellen @3× nearest.
+- `sim-front.png` / `sim-side.png` — **aus dem Spiel** (Hero-Renderpfad, echte
+  Sim-Kette, gebundene gepatchte Textur via Probe-Route; Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein
+  SwiftShader).
+- `patch-row6-f4@4x.png` — Restpunkt-1-Fenster nach dem Patch (Stiefelspitze
+  in Cream/Hellton, kein Salmon).
+Rohdaten/alle Belege: `~/games/.evidence/m11-assets-mira-bind/` (probe.json mit
+md5, Salmon-Zensus, sheetInfo cellPx 278/2224², rowsSeen 0–6, 0 JS-Fehler).
 
 ## K4 — art-director-Abnahme
 
