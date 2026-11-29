@@ -24528,9 +24528,15 @@
       "description": "Lese src/worldgen/* (terrain, noise, props) NUR lesend. Dokumentiere Ist-Verhalten (Höhenfeld, Maske, Wasser-Carve, Chunk-Grenzen) in docs/lanes/m11-worldgen-water-mask.md. AK: Doku existiert, beschreibt Ist-Verhalten, kein Code geändert.",
       "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:25:59Z",
+          "by": "build",
+          "text": "lane #16227, Merge 33b9bdef (m11-worldgen-water-mask nach main)"
+        }
+      ],
       "created": "2026-11-29T01:25:35Z",
-      "updated": "2026-11-29T01:25:35Z"
+      "updated": "2026-11-29T01:25:59Z"
     },
     {
       "id": 16392,
@@ -24538,9 +24544,15 @@
       "description": "NEU: computeWaterMask(...) leitet aus Höhenfeld Wasser-/begehbar-Maske + Ufer-Distanz ab (Schwellen + Glättung, deterministisch je Seed). Importiert nichts aus src/render3d. AK: Modul existiert, reine Funktionen, deterministisch, tsc grün.",
       "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:25:59Z",
+          "by": "build",
+          "text": "lane #16228, Merge 33b9bdef (m11-worldgen-water-mask nach main)"
+        }
+      ],
       "created": "2026-11-29T01:25:35Z",
-      "updated": "2026-11-29T01:25:35Z"
+      "updated": "2026-11-29T01:25:59Z"
     },
     {
       "id": 16393,
@@ -24548,9 +24560,15 @@
       "description": "NEU: gleicher Seed → identische Maske (Byte-Vergleich), Konsistenz an Chunk-Grenzen, Ufer-Distanz monoton. AK: npx vitest run tests/worldgen-water.test.ts + Gesamtsuite grün, Determinismus-Beleg (2 Seeds) in Lane-Doku.",
       "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T01:25:59Z",
+          "by": "build",
+          "text": "lane #16229, Merge 33b9bdef (m11-worldgen-water-mask nach main)"
+        }
+      ],
       "created": "2026-11-29T01:25:35Z",
-      "updated": "2026-11-29T01:25:35Z"
+      "updated": "2026-11-29T01:25:59Z"
     }
   ]
 }
