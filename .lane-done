@@ -1,0 +1,23 @@
+# Lane m11-proc-anim-blobs — fertig (2026-11-29)
+
+Blob-/Splitter-Klasse nach dem Wolf-Pilot: slime + mudling als Prop-Rezepte OHNE Rig
+mit prozeduraler Squash/Stretch-Animation (procSquashStretch, 4 Frames, vollständig
+im Rezept — kein Renderer-Sonderwissen).
+
+- Rezepte: assets/recipes/enemies/slime-prop.json (60 Tri, fogBlue-Kuppel, heightM 0.74),
+  mudling-prop.json (72 Tri, marsh/mossDark + Steinkern, heightM 0.94, fps 6) — beide
+  castsShadow + texelDensity 32, Farbrollen nur aus src/palette.ts.
+- Probe: scripts/m11-proc-anim-blob-probe.mjs — rohes WebGL2 aus Rezept-Parts,
+  iGPU belegt: ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), 0
+  JS-Fehler, keine FPS-Messung → kein flock. Belege: ~/games/.evidence/m11-proc-anim-blobs/
+  (+ Abnahme-Shots/GIFs in shots/abnahme/, Vollframes).
+- Tests: tests/slime-mudling-proc.test.ts 10/10 grün, tsc rc=0, build rc=0.
+  (Full-Suite 2833/2834: 1 Fail = belegte Parallel-Lane-Race auf dem geteilten
+  ~/tmp/m11-sim-parity-guard der zeitgleich laufenden Lane m11-sim-feedback-adapter;
+  direkter Skript-Lauf: DETERMINISTISCH, 0 Abweichung.)
+- art-director-Abnahme: PASS — slime 4/5, mudling 4/5 (Kontaktbögen + GIFs, Palette-Snap
+  0 Off-Palette-Farben). 3 nicht-blockierende Anmerkungen für die spätere Asset-Karte.
+- Pilot-Offenpunkte im Rollout übernommen: Schatten-Ellipse ~15 % kleiner/mittiger +
+  weicher Außenring, GIFs als Vollframes.
+- Commits: 258e7204 (#15957), a755b096 (#15958), 8016f78c (#15959), 23cc4f08 (#15960),
+  9ac16084 + finaler Commit (#15961). Doku: docs/lanes/m11-proc-anim-blobs.md.

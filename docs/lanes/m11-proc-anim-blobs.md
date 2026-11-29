@@ -77,13 +77,27 @@ Rig als Prop-Rezepte gefertigt und prozedural per Squash/Stretch animiert
   1 Test) kann Sim-Parität beeinflussen.
 
 ### K5 — Abnahme
-- art-director-Urteil: siehe unten (Ergebnis wird nach der Prüfung ergänzt).
+- **art-director-Urteil (1. Runde, 2026-11-29): PASS — slime 4/5, mudling 4/5**
+  (Ziel ≥ 4 je Typ erreicht, "muss neu": nichts, Korrekturrunde nicht nötig).
+  - slime: Silhouette 4 (gestufte Kuppel liest sich als Blob), Animation 4 (alle 4
+    Frames unterscheidbar, Squash/Stretch klar lesbar, Luftraum unter dem Körper
+    sichtbar), Palette/Licht 4 (Toon 3 Stufen, Glow-Augen deutlich, Schatten
+    kleiner/mittig mit weichem Außenring — Pilot-Rollout umgesetzt).
+  - mudling: Silhouette 4 ("klar von slime unterscheidbar" über Farbe/Größe/Kern),
+    Animation 4 (sichtbar schwerer: kleinere Amplitude, kürzerer Squash), Palette/Licht 4.
+  - Technische Vorprüfung: Renderer gültig (RPL-S-iGPU), 0 JS-Fehler, Palette-Snap
+    0 Off-Palette-Farben (slime 11, mudling 14 Farben, alle exakt Palettenwerte),
+    Tri 60/72 ≤ 1500.
+- **Anmerkungen an die zukünftige Asset-Karte (nicht blocking, 3 Stück):**
+  1. Glow-Augen zeigen im 4×-Zoom Anti-Alias-Randpixel (hellblaue Interpolations-
+     stufen) — bei Nearest-Integer-Skalierung im Spiel bewusst entscheiden
+     (entschärfen oder als Glow-Bleed dokumentieren).
+  2. mudling: mossDark-Kopf-Front und nightSlate-Steinkern liegen farblich nah —
+     beim Texturieren differenzieren.
+  3. Steinkern liest sich eher als "Maul/Fenster" als als eingelassener Stein —
+     Platzhalter-tolerabel, Detail-Karte.
 - Kontaktbögen: `~/games/.evidence/m11-proc-anim-blobs/kontaktbogen-{slime,mudling}.png`
   (Frames 0-3, 2× nearest, Palette-Snap).
-
-## art-director-Abnahme (K5)
-
-*(wird nach der Prüfung ergänzt)*
 
 ## Offene Punkte
 - Platzhalter-Primitive (Boxen) wie beim Wolf-Pilot: Texturierung/Detail
