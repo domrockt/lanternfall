@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22093,
+  "next": 22156,
   "cards": [
     {
       "id": 1,
@@ -36994,6 +36994,36 @@
       ],
       "created": "2026-11-29T16:59:25Z",
       "updated": "2026-11-29T17:46:14Z"
+    },
+    {
+      "id": 22153,
+      "title": "m11-render3d-mond-rim-anbindung K1: Vorher-Probe — Rim-Abweichung ohne Bindung messen",
+      "description": "lane #21965. AK: Probe (scripts/m11-mond-rim-anbindung-probe.mjs, eigenständige Szene wie bind-Probe) rendert Kamera-Positionen A/B: frisches update(camera) vs. VERALTETES camPos (kein update je Frame = Ist-Stand in main.ts). Abweichungs-JSON (Winkel, camPos, Rim-Metriken stale vs. fresh) nach ~/games/.evidence/m11-render3d-mond-rim-anbindung/ + Beleg-PNGs. Kein main.ts-Edit. tsc grün. Karte-Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T18:05:37Z",
+      "updated": "2026-11-29T18:05:37Z"
+    },
+    {
+      "id": 22154,
+      "title": "m11-render3d-mond-rim-anbindung K2: main.ts — props.updateMoonRim(camera) nach Kamera-Update",
+      "description": "lane #21966. AK: Genau EINE Zeile im Frame-Update direkt nach dem Kamera-Block (vor fx.update), Signatur updateMoonRim(camera: THREE.Camera) laut Lane-Doku m11-render3d-mond-rim-bind. Keine weiteren main.ts-Änderungen. npx tsc --noEmit + gezielte Tests grün, npm run build einmal. Karte-Commit.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T18:05:37Z",
+      "updated": "2026-11-29T18:05:37Z"
+    },
+    {
+      "id": 22155,
+      "title": "m11-render3d-mond-rim-anbindung K3: Test + Abnahme-Shot + Lane-Doku + .lane-done",
+      "description": "lane #21967. AK: tests/render3d-mond-rim-anbindung.test.ts pinnt Aufruf + Reihenfolge (nach Kamera-Update, vor Render, Raw-Source-Muster fx-layer K5). Probe-Shot shots/abnahme/m11-mond-rim-anbindung-*.png zeigt Rim an Requisiten kamera-konsistent. Doku docs/lanes/m11-render3d-mond-rim-anbindung.md mit Vorher/Nachher-JSON-Pfaden. 0 JS-Fehler im Shot. .lane-done committet.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-29T18:05:37Z",
+      "updated": "2026-11-29T18:05:37Z"
     }
   ]
 }
