@@ -44,8 +44,8 @@ deterministischer Mess-Frame, Gate)** → overview. Belege:
 | Karte | Commit | Inhalt |
 |---|---|---|
 | K1 #20815 Vorher-Messung | `f5af28cb` | Probe + Baseline ground 1,56 % |
-| K2 #20816 Dichte/Größe | — | WISP_COUNT 60→150, Near-Spacing 1.5→1.0, Kante 0.8→1.0·scale, Senken 0.1→0.22, Pilz-Anker (detail_mushlight), alter 30–60-Pin → 100–200 (begründet, requests.md) |
-| K3 #20817 Farb-/Helligkeits-Stufen | — | — |
+| K2 #20816 Dichte/Größe | `100ebd40` | WISP_COUNT 60→150, Near-Spacing 1.5→1.0, Kante 0.8→1.0·scale, Senken 0.1→0.22, Pilz-Anker (detail_mushlight), alter 30–60-Pin → 100–200 (begründet, requests.md) |
+| K3 #20817 Farb-/Helligkeits-Stufen | — | Kern (c.a ≥ 0.75) flächig hell (AN-Stufe, keine Puls-Dimnung), Dither-Hash nur im Übergangsband c.a ∈ [0.50; 0.75), äußerer Halo additiv weich |
 | K4 #20818 Test/Doku/Abnahme | — | — |
 
 ## K2 — Nachher-Messung (#20816)
@@ -65,3 +65,30 @@ die dynamischen Punktlichter (Folge-Karte m11-render3d-pilz-punktlicht).
 - Near-White-Chaos-worst: **2,40 %** < 4 % ✓ — Dichte/Größe allein erzeugen kein Ausbrennen.
 - Hebel begründet statt Hand-Loop: Zielkorridor vor der Messung fix (3–12 %), EINE
   Verifikationsmessung, kein weiteres Drehen (Mess-Regel Argus).
+
+## K3 — Nachher-Messung (#20817)
+
+**1. Verifikation: Gate FAIL** — ground **2,35 %** < 3 %. Ursache quantifiziert: das
+ganzflächige Kanten-Dither killte genau die dimmen Halo-Pixel, die den türkis-Anteil
+tragen (gepinnte Zählschwelle: Pixel zählen erst ab `sqrt(a)·vGlow ≥ 0,47` ⇒
+a ≥ ~0,22 bei vollem Puls; Keep-Wahrscheinlichkeit = a ⇒ erwarteter Verlust ~50 %).
+
+**Korrektur (letzte Iteration, begründet statt Hand-Loop):** Dither nur noch im
+Übergangsband `c.a ∈ [0.50; 0.75)` (unterm Band liegt die Zählschwelle — dort bleibt
+der additive Halo weich), Kern unverändert flächig hell. Beide Bandgrenzen sind aus
+der Zählschwelle abgeleitet (0.75 = Kern, 0.50 = Mitte des gezählten Bereichs), nicht
+gedrehte Stellräder.
+
+**2. Verifikation: Gate PASS** (`--label k3 --gate`, Renderer RPL-S, 0 JS-Fehler):
+
+| Frame | K2 | K3 (nach Fix) | Near-White |
+|---|---|---|---|
+| game | 0,00 % | 3,71 %¹ | 2,16 % |
+| **ground (Gate-Frame)** | 4,47 % | **3,71 %** ✓ (Korridor 3–12 %) | 2,39 % |
+| overview | 28,50 % | 28,49 % | 2,40 % |
+
+¹ siehe K2-Fußnote (game-Frame trifft die welt-festen Cluster nicht).
+- Near-White-Chaos-worst: **2,40 %** < 4 % ✓ — hellere Kerne (minRGB = 25 bei
+  `WISP_TINT_ON`, R-Kanal) erzeugen kein Ausbrennen, auch bei Additiv-Überlagerung.
+- K2→K3-Abgabe 4,47 % → 3,71 %: das Übergangsband dithert bewusst einen Teil der
+  Halo-Fläche weg (Stufen statt Gradient) und bleibt dennoch sicher über der 3-%-Grenze.

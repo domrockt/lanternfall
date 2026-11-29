@@ -180,6 +180,25 @@ export function wispToonK(k: number): number {
   return Math.round(c * s) / s;
 }
 
+/** Kern-Schwelle (tuerkis-dichte K3): Sprite-Alpha ≥ dieser Schwelle zählt zum
+ *  flächig hellen Kern (AN-Stufe, keine Puls-Dimnung, kein Dither). */
+export const WISP_CORE_ALPHA = 0.75;
+
+/** Unterkante des Dither-Bands (tuerkis-dache K3): NUR zwischen Kern und Halo
+ *  (WISP_BAND_ALPHA ≤ c.a < WISP_CORE_ALPHA) ersetzt der Hash-Stipple den
+ *  weichen Gradienten. Begründung (#20817, 1. Verifikation): ganzflächiges
+ *  Dither killte die dimmen Halo-Pixel (ground 4,47 % → 2,35 % — gepinnte
+ *  Zählschwelle sqrt(a)·vGlow ≥ 0,47 ⇒ a ≥ ~0,22 bei vollem Puls); das Band
+ *  sitzt bewusst im gezählten Bereich nahe des Kerns. */
+export const WISP_BAND_ALPHA = 0.5;
+
+/** JS-Spiegel des WISP_FRAG-Dither-Hashes (Übergangskante): fract(sin(dot(p,
+ *  vec2(12.9898, 78.233))) * 43758.5453) — deterministisch pro Bildpixel. */
+export function wispDither(x: number, y: number): number {
+  const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
 /** JS-Spiegel der WISP_VERT-Drift-Formel: Lissajous ≤ ~0.7 m horizontal,
  *  ±0.15 m Auf/Ab — langsamer/ruhiger als die Glühwürmchen (Irrlicht schwebt). */
 export function wispDrift(t: number, phase: number): [number, number, number] {
@@ -658,8 +677,8 @@ void main() {
   // ZIELBILD-Anmutung „Leuchten“). Rest-Cutoff killt nur leere Ecken.
   if (c.a < 0.02) discard;
   // türkise Tönung (ZIELBILD-Familie Hue 165–200°, K1-Pin) — Mischung wie
-  // GLOW_FRAG via wispTint; K3: Toon-Abstufung (round(k*2.0)/2.0,
-  // Spiegel wispToonK) — stufenweises Aufflamm statt weichem Streulicht.
+  // GLOW_FRAG via wispTint; Toon-Abstufung (floor(k*2+0.5)/2, Spiegel
+  // wispToonK) — stufenweises Aufflamm statt weichem Streulicht.
   // K3-Korrektur (Muster GLOW_FRAG K2-Korrektur): Puls- UND Nacht-Intensität
   // wirken im sRGB-Raum (toLinear NUR auf das Produkt) — toLinear(teal) * vGlow
   // machte den Boden 0.3 perceptuell zu 0.3^2.2 ≈ 0.07 (daher Streusel-Dimmen).
@@ -669,11 +688,22 @@ void main() {
   // (Alpha/Halo), die Farbe ist flach türkis — wispTint liegt bei Hue 171–173,
   // mitten in der gepinnten Familie 165–200°.
   float k = clamp((vGlow - ${WISP_FLOOR.toFixed(3)}) / ${(1 - WISP_FLOOR).toFixed(3)}, 0.0, 1.0);
-  // K3: Toon-Quantisierung via floor(+0.5) — round() ist erst GLSL ES 3.00
+  // Toon-Quantisierung via floor(+0.5) — round() ist erst GLSL ES 3.00
   // (ShaderMaterial kompiliert ES 1.00; reviewer-Fund #19750, Android-Ziel).
   k = floor(k * ${(WISP_TOON_STEPS - 1).toFixed(1)} + 0.5) / ${(WISP_TOON_STEPS - 1).toFixed(1)};
-  vec3 teal = mix(vec3(${WISP_TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${WISP_TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k) * sqrt(c.a);
-  gl_FragColor = vec4(toLinear(teal * vGlow * vNight), 1.0); // additiv: Alpha steckt in teal
+  // tuerkis-dichte K3: Kern flächig hell türkis (WISP_CORE_ALPHA) — AN-Stufe
+  // (kein Gradient) und KEINE Puls-Dimnung im Kern. Dither NUR an der
+  // Übergangskante Kern→Halo (WISP_BAND_ALPHA ≤ c.a < WISP_CORE_ALPHA):
+  // Hash-Stipple (Spiegel wispDither) ersetzt dort den weichen Alpha-Gradienten
+  // — gestuft statt gegrinst, eine Pixelgröße (nearest, keine Mixel). Der
+  // äußere Halo bleibt additiv weich (Anmutung „Leuchten“).
+  float core = step(${WISP_CORE_ALPHA.toFixed(2)}, c.a);
+  float band = step(${WISP_BAND_ALPHA.toFixed(2)}, c.a) - core;
+  float dith = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  float edge = max(core, max(1.0 - band, step(dith, c.a)));
+  k = max(k, core);
+  vec3 teal = mix(vec3(${WISP_TINT_OFF.map((v) => v.toFixed(2)).join(", ")}), vec3(${WISP_TINT_ON.map((v) => v.toFixed(2)).join(", ")}), k) * sqrt(c.a) * edge * mix(vGlow, 1.0, core);
+  gl_FragColor = vec4(toLinear(teal * vNight), 1.0); // additiv: Alpha steckt in teal
 }
 `;
 

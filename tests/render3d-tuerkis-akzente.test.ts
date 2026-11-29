@@ -161,16 +161,20 @@ describe("tuerkis K3: Toon-Abstufung + Größenordnung", () => {
     expect(wispToonK(2)).toBe(1);
   });
 
-  it("WISP_FRAG quantisiert k im Source gepinnt; Intensität im sRGB-Raum (K3-Korrektur)", async () => {
+  it("WISP_FRAG quantisiert k im Source gepinnt; Kern hell + Dither nur an Kante (tuerkis-dichte K3)", async () => {
     const { WISP_FRAG } = await import("../src/render3d/details");
     expect(WISP_FRAG).toContain("floor(k * 2.0 + 0.5) / 2.0"); // round() = erst ES 3.00 (reviewer)
-    // Muster GLOW_FRAG K2-Korrektur: toLinear NUR auf das Produkt — sonst wird
-    // der Puls-Boden 0.3 perceptuell zu 0.07 (Streusel-Dimmen).
-    expect(WISP_FRAG).toContain("toLinear(teal * vGlow * vNight)");
-    // K3: Sprite-Alpha moduliert additiv (Halo), kein 0.5-Cutoff; flache
-    // türkis-Farbe (c.rgb des Sprites tritt nicht ein — Hue-Drift ins Grün).
+    // tuerkis-dichte K3 (#20817): Kern (step(WISP_CORE_ALPHA, c.a)) ist flächig
+    // hell — AN-Stufe + keine Puls-Dimnung; Dither (Hash-Stipple) NUR an der
+    // Übergangskante, Intensitäts-Produkt wirkt im sRGB-Raum (toLinear).
+    expect(WISP_FRAG).toContain("float core = step(0.75, c.a);");
+    expect(WISP_FRAG).toContain("float band = step(0.50, c.a) - core;");
+    expect(WISP_FRAG).toContain("float edge = max(core, max(1.0 - band, step(dith, c.a)));");
+    expect(WISP_FRAG).toContain("k = max(k, core);");
+    expect(WISP_FRAG).toContain("* sqrt(c.a) * edge * mix(vGlow, 1.0, core);");
+    expect(WISP_FRAG).toContain("toLinear(teal * vNight)");
+    // K3 (Vorgänger): Sprite-Alpha moduliert additiv (Halo), kein 0.5-Cutoff.
     expect(WISP_FRAG).toContain("c.a < 0.02");
-    expect(WISP_FRAG).toContain("* sqrt(c.a);");
   });
 });
 
