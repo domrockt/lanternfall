@@ -27073,25 +27073,36 @@
       "id": 17363,
       "title": "m11-render3d-boss-sim-bind K1: Befund Sim-Boss-Exporte",
       "description": "AC: Befund in docs/lanes/m11-render3d-boss-sim-bind.md: SimView (src/sim/view.ts) liefert KEINE Boss-Felder (nur EnemyCoreArrays). Bindung löst sich an bestehenden Exporten: stepBossDirector (systems-waves), bossSpawnSecond/FINAL_BOSS_AT/BOSS_COUNT (systems-boss), BOSSES-Defs (data/bosses.ts: hp/speed/atSecond), bossSpeedFor/accrueBossCatchup. Kein Claim auf src/sim/**.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T04:37:46Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: Quellen gelesen (sim/view.ts, systems-boss.ts, systems-waves.ts, data/bosses.ts). Befund wird in docs/lanes/m11-render3d-boss-sim-bind.md geschrieben."
+        },
+        {
+          "at": "2026-11-29T04:38:14Z",
+          "by": "build",
+          "text": "doing → review: Befund committed (2ceb65ca): SimView liefert KEINE Boss-Felder (nur EnemyCoreArrays/ENEMY_FLAGS.boss vom Adapter gesetzt). Bindung an bestehende Exporte: stepBossDirector, bossSpawnSecond/FINAL_BOSS_AT, BOSS_COUNT, BOSSES-Defs, bossSpeedFor. Kein src/sim-Claim. Beleg: docs/lanes/m11-render3d-boss-sim-bind.md."
         }
       ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:37:46Z"
+      "updated": "2026-11-29T04:38:14Z"
     },
     {
       "id": 17364,
       "title": "m11-render3d-boss-sim-bind K2: BossMirror in SimBindSource",
       "description": "AC: SimBindSource exponiert BossMirror (6 Slots: index, bossId, pos_m, hp_ratio, facing, alive), tick-genau wie Enemy-Mirrors; PARK_M-Parken nur für inaktive Slots; Spawn über stepBossDirector (dawn=false, dokumentiert), Bewegung Richtung Spieler mit bossSpeedFor-Catch-up; Death-Pfad deterministisch (hp<=0 → alive=false + Parken). npx tsc --noEmit grün, gezielte Tests grün, 1 Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T04:38:37Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: BossMirror in simSource.ts (eigene Datei). Spawn via stepBossDirector (dawn=false, dokumentiert), Bewegung mit bossSpeedFor, PARK_M-Parken, hurtBoss/debugSpawnBoss als deterministische Hooks."
+        }
+      ],
       "created": "2026-11-29T04:37:40Z",
-      "updated": "2026-11-29T04:37:40Z"
+      "updated": "2026-11-29T04:38:37Z"
     },
     {
       "id": 17365,

@@ -43,6 +43,13 @@ import {
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
 import { waveForMinute } from "../data/waves";
 import { ENEMIES, ENEMY_LIST } from "../data/enemies";
+import { BOSSES } from "../data/bosses";
+import {
+  accrueBossCatchup,
+  BOSS_COUNT,
+  bossSpeedFor,
+  stepBossDirector,
+} from "../sim/systems-boss";
 import type { EnemyDef, EnemyId } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
@@ -92,11 +99,52 @@ interface BindEnemy {
   uid: number;
 }
 
+/**
+ * Interner Boss-Zustand je Slot (K2): Spawn über den echten Boss-Director,
+ * Bewegung renderer-seitig (Interim — siehe Lane-Doku K1/K2), Catch-up über
+ * den Sim-Export `bossSpeedFor` (Agent-Form strukturell: nur `farSeconds`).
+ */
+interface BindBoss {
+  x: number;
+  y: number;
+  hp: number;
+  alive: boolean;
+  /** Bewegungsrichtung des letzten Schritts (→ facing-Oktant). */
+  dirX: number;
+  dirY: number;
+  /** Sekunden in Folge jenseits der Catch-up-Distanz (accrueBossCatchup). */
+  farSeconds: number;
+  /** Angriffs-Pause (BossAgentTiming-Form, hier ungenutzt — keine Angriffe). */
+  timer: number;
+}
+
 /** Mock-typ -> Atlas-Zeile (0 Ratte / 1 Irrlicht / 2 Moorleiche): nach Größe. */
 function atlasRowForDef(def: EnemyDef): number {
   if (def.radius >= 10) return 2;
   if (def.radius >= 8) return 1;
   return 0;
+}
+
+/**
+ * BossMirror-Slot (K2 m11-render3d-boss-sim-bind): tick-genauer Zustand EINES
+ * der 6 Boss-Slots, gepflegt in `mirrorBosses()` (Meter, wie die Enemy-Mirrors).
+ * Strukturell konsumiert von `BossBillboardLayer.syncMirror` (bosses.ts) —
+ * kein Import der Render-Seite hier (diese Datei bleibt three/phaser-frei).
+ */
+export interface BossMirrorSlot {
+  /** Slot-/Boss-Index 0..BOSS_COUNT-1 (≈ BOSSES[i], BOSS_IDS[i]). */
+  readonly index: number;
+  /** Boss-Id aus src/data/bosses.ts (z. B. "moor_queen"). */
+  readonly bossId: string;
+  /** Position in Metern; PARK_M, wenn der Slot inaktiv ist. */
+  readonly x: number;
+  readonly z: number;
+  /** HP-Anteil 0..1 (0 für inaktive/tote Slots). */
+  readonly hpRatio: number;
+  /** 8-Richtungen-Oktant aus Bewegungsrichtung (0 = +z, wie die Gegner). */
+  readonly facing: number;
+  /** false = ungespawnt/gestorben → Slot geparkt, kein Render. */
+  readonly alive: boolean;
 }
 
 /** 8-Richtungen-Octant aus einem Richtungsvektor (0 = +z, wie advanceMockSim). */
@@ -128,6 +176,24 @@ export class SimBindSource implements SimSource {
     frame: new Uint8Array(ENEMY_SOA_CAPACITY),
     facing: new Uint8Array(ENEMY_SOA_CAPACITY),
     time: 0,
+  };
+
+  /**
+   * BossMirror (K2 m11-render3d-boss-sim-bind): SoA-Sicht der 6 Boss-Slots,
+   * tick-genau wie die Enemy-Mirrors gepflegt (`mirrorBosses()` in stepTick).
+   * Inaktive/verstorbene Slots sind geparkt (x/z = PARK_M, hpRatio 0, alive 0)
+   * — kein Geister-Render (gleiche Linie wie die geparkten Enemy-Slots).
+   */
+  readonly bossView = {
+    /** Slot-Anzahl = BOSS_COUNT (konstant, Slot i ≙ BOSSES[i]). */
+    count: BOSS_COUNT,
+    /** Boss-Id je Slot (BOSSES[i].id, statisch). */
+    bossIds: BOSSES.map((b) => b.id) as readonly string[],
+    x: new Float32Array(BOSS_COUNT),
+    z: new Float32Array(BOSS_COUNT),
+    hpRatio: new Float32Array(BOSS_COUNT),
+    facing: new Uint8Array(BOSS_COUNT),
+    alive: new Uint8Array(BOSS_COUNT),
   };
 
   /** Echter SimView-Vertrag (src/sim/view.ts) über den SoA-Kern. */
@@ -172,6 +238,13 @@ export class SimBindSource implements SimSource {
   /** Anzahl LEBENDER Slots (Status/Probe — view.count ist die Kapazität). */
   private aliveCount = 0;
 
+  /** Boss-Director-Flags (K2, Vertrag stepBossDirector): Slot i gespawnt. */
+  private readonly bossFlags: boolean[] = new Array(BOSS_COUNT).fill(false);
+  /** Boss-Director-Scratch (kein Hot-Path-Allokat, wie Run.bossDueScratch). */
+  private readonly bossDue: number[] = [];
+  /** Interner Boss-Zustand je Slot (null = nie gespawnt). */
+  private readonly bossState: (BindBoss | null)[] = new Array(BOSS_COUNT).fill(null);
+
   constructor(seed = SIM_BIND_SEED) {
     this.seed = seed;
     this.rng = new SeededRng(seed);
@@ -182,6 +255,7 @@ export class SimBindSource implements SimSource {
     // Render-Sicht muss also schon VOR dem ersten Tick die volle Kapazität
     // melden (alle Slots geparkt, aliveCount = 0).
     this.mirrorRenderView();
+    this.mirrorBosses();
   }
 
   // ── SimSource-Vertrag (K2) ────────────────────────────────────────────────
@@ -258,6 +332,13 @@ export class SimBindSource implements SimSource {
       if (id) this.spawnOnRing(id);
     }
 
+    // 2b) Boss-Director (K2 m11-render3d-boss-sim-bind): fällige Bosse spawnen,
+    //     op-für-op zu Run.trySpawnScheduledBosses. dawn=false — die Bind-Quelle
+    //     führt kein Dämmerungs-Endspiel (Endboss spawnt bei FINAL_BOSS_AT).
+    const due = this.bossDue;
+    const dueCount = stepBossDirector(this.bossFlags, elapsed, false, due);
+    for (let i = 0; i < dueCount; i++) this.spawnBossAt(due[i]);
+
     // 3) Bewegung: Hash neu befüllen, je Slot spiegeln → Sim-Kern-Schritt →
     //    Rückschrieb in die Entity (Reihenfolge wie Run.updateEnemies).
     this.hash.rebuild(this.entities);
@@ -286,6 +367,26 @@ export class SimBindSource implements SimSource {
       e.vy = this.soa.vy[i];
     }
 
+    // 3b) Boss-Bewegung (K2, Interim — siehe Lane-Doku): Annäherung an den
+    //     Spieler-Bot mit BOSSES[i].speed px/s, Catch-up über den Sim-Export
+    //     bossSpeedFor (accrueBossCatchup als Agent-Form, px-Raum wie v1).
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive) continue;
+      const ddx = this.px - b.x;
+      const ddy = this.py - b.y;
+      const dist = Math.hypot(ddx, ddy);
+      if (dist > 0.0001) {
+        b.dirX = ddx / dist;
+        b.dirY = ddy / dist;
+      }
+      b.farSeconds = accrueBossCatchup(b, SIM_TICK_STEP, dist);
+      const def = BOSSES[i];
+      const speed = bossSpeedFor(def.speed, b.farSeconds, dist, false);
+      b.x += b.dirX * speed * SIM_TICK_STEP;
+      b.y += b.dirY * speed * SIM_TICK_STEP;
+    }
+
     // 4) Echten SimView-Vertrag bedienen (Lücke 10): Anker = logischer Screen
     //    um den Spieler, Tick/Alpha aus dem 60-Hz-Takt (advance(): nur der
     //    letzte Frame-Tick trägt den Carry-Rest, siehe oben).
@@ -300,6 +401,7 @@ export class SimBindSource implements SimSource {
 
     // 5) Render-Sicht spiegeln (Meter, Float32) — NUR aus dem SoA/SimView.
     this.mirrorRenderView();
+    this.mirrorBosses();
   }
 
   // ── Intern ────────────────────────────────────────────────────────────────
@@ -344,6 +446,102 @@ export class SimBindSource implements SimSource {
     };
     this.entities.push(e);
     this.soa.refreshFrom(this.entities.length - 1, e, e.defIndex);
+  }
+
+  // ── Bosse (K2 m11-render3d-boss-sim-bind) ─────────────────────────────────
+
+  /**
+   * Spawnt Boss `index` am Gegner-Ring (deterministisch: fester Winkel je
+   * Index — KEIN Verbrauch des Wellen-RNG, die Gegner-Spawns bleiben bitgleich
+   * zum bisherigen Verlauf). Flags wie v1: `spawnBossAt` setzt den Director-
+   * Flag (debugSpawnBoss/bossIntro flaggen ebenfalls, siehe systems-waves).
+   */
+  private spawnBossAt(index: number): void {
+    if (this.bossFlags[index] || this.bossState[index]?.alive) return;
+    const def = BOSSES[index];
+    const a = (index / BOSS_COUNT) * Math.PI * 2;
+    this.bossFlags[index] = true;
+    this.bossState[index] = {
+      x: this.px + Math.cos(a) * SPAWN_RING_RADIUS_PX,
+      y: this.py + Math.sin(a) * SPAWN_RING_RADIUS_PX,
+      hp: def.hp,
+      alive: true,
+      dirX: 0,
+      dirY: 0,
+      farSeconds: 0,
+      timer: 0,
+    };
+    this.mirrorBosses();
+  }
+
+  /**
+   * Debug-/Test-Hook (v1: Run.debugSpawnBoss): spawnt Boss `index` sofort
+   * unabhängig vom Schedule, deterministisch und ohne RNG-Verbrauch. Der
+   * Spawntick bleibt der aktuelle (`this.tick.value`).
+   */
+  debugSpawnBoss(index: number): void {
+    if (index < 0 || index >= BOSS_COUNT) throw new Error(`Boss-Index außerhalb: ${index}`);
+    this.spawnBossAt(index);
+  }
+
+  /**
+   * Deterministischer Schadens-Hook (Test-/Probe-Pfad, siehe Lane-Doku K1):
+   * die Bind-Quelle führt KEINE Kampfsimulation — Tod/Despawn wird über
+   * `hp <= 0` exakt so gepflegt wie im Sim-Vertrag (alive=false, Slot geparkt).
+   */
+  hurtBoss(index: number, dmg: number): void {
+    if (index < 0 || index >= BOSS_COUNT) throw new Error(`Boss-Index außerhalb: ${index}`);
+    const b = this.bossState[index];
+    if (!b || !b.alive || dmg <= 0) return;
+    b.hp -= dmg;
+    if (b.hp <= 0) {
+      b.hp = 0;
+      b.alive = false;
+    }
+    this.mirrorBosses();
+  }
+
+  /** Anzahl lebender Bosse (Status/Probe, wie enemyCount für die Gegner). */
+  readonly bossAliveCount = (): number => {
+    let n = 0;
+    for (let i = 0; i < BOSS_COUNT; i++) n += this.bossView.alive[i];
+    return n;
+  };
+
+  /** Lesender Slot-Zugriff (Test/Probe; der Hot-Pfad liest die SoA-Arrays). */
+  bossSlot(i: number): BossMirrorSlot {
+    const v = this.bossView;
+    return {
+      index: i,
+      bossId: v.bossIds[i],
+      x: v.x[i],
+      z: v.z[i],
+      hpRatio: v.hpRatio[i],
+      facing: v.facing[i],
+      alive: v.alive[i] === 1,
+    };
+  }
+
+  /** Tick-genauer Mirror der 6 Boss-Slots (Meter, PARK_M für inaktive Slots). */
+  private mirrorBosses(): void {
+    const v = this.bossView;
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (b && b.alive) {
+        v.x[i] = pxToM(b.x);
+        v.z[i] = pxToM(b.y);
+        v.hpRatio[i] = b.hp / BOSSES[i].hp;
+        v.facing[i] = facingOctant(b.dirX, b.dirY);
+        v.alive[i] = 1;
+      } else {
+        // Inaktiver/verstorbener Slot: parken (kein Geister-Render, wie K1.3).
+        v.x[i] = PARK_M;
+        v.z[i] = PARK_M;
+        v.hpRatio[i] = 0;
+        v.facing[i] = 0;
+        v.alive[i] = 0;
+      }
+    }
   }
 
   /**
