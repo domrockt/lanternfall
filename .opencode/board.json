@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21784,
+  "next": 21848,
   "cards": [
     {
       "id": 1,
@@ -36399,6 +36399,48 @@
       ],
       "created": "2026-11-29T15:41:12Z",
       "updated": "2026-11-29T15:41:12Z"
+    },
+    {
+      "id": 21844,
+      "title": "m11-render3d-glow-tonung K1: Vorher-Beleg — Probe misst Kern-Farbe frost/eternal_winter/soul_beacon",
+      "description": "Probe (scripts/m11-glow-tonung-probe.mjs) rendert die Zielszene deterministisch und misst je schwacher Signatur die Kern-Farbe (hellste 25 % des Diff-Beitrags, Muster weapon-fx-zielbild-probe.json 'core'). Erwartung: Kern ≈ 0,33/0,33/0,33 (Neutralton), Chroma-Abstand zur Plan-Farbe > 0,2. Beleg: JSON nach ~/games/.evidence/m11-render3d-glow-tonung/, Zahlen in docs/lanes/m11-render3d-glow-tonung.md. Abnahme: Vorher-JSON committed und Werte dokumentiert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:57:53Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Vorher-Probe bauen und messen."
+        }
+      ],
+      "created": "2026-11-29T16:57:45Z",
+      "updated": "2026-11-29T16:57:53Z"
+    },
+    {
+      "id": 21845,
+      "title": "m11-render3d-glow-tonung K2: Fix post.ts — dim-additive Glows nicht in Richtung Neutralton komprimieren",
+      "description": "src/render3d/post.ts: dim-additive Beiträge unterhalb einer Luma-Schwelle vom Desaturierungs-/Kompressionspfad ausnehmen (Knee/Chroma-Erhalt). Eine gezielte Änderung, kein Umbau der Post-Pipeline. Nur post.ts — fx.ts/weaponsVfx.ts/Palette bleiben draußen. Abnahme: npx tsc --noEmit grün, gepinnter Test tests/render3d-glow-tonung.test.ts verdeutlicht Verhalten.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:57:45Z",
+      "updated": "2026-11-29T16:57:45Z"
+    },
+    {
+      "id": 21846,
+      "title": "m11-render3d-glow-tonung K3: Nachher-Beleg — Kern-Farbe nähert sich Plan-Farbe",
+      "description": "Derselbe Probe-Lauf nach dem Fix: Kern-RGB der 3 schwachen Signaturen, Chroma-Abstand zur Plan-Farbe ≤ 0,05 (vorher ~0,28+). Beleg: JSON nach ~/games/.evidence/m11-render3d-glow-tonung/, Abnahme-Screenshots (vor/nach je Signatur) nach shots/abnahme/m11-glow-tonung-*.png, art-director-Stichprobe der 3 Signaturen ≥ 3/5.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:57:45Z",
+      "updated": "2026-11-29T16:57:45Z"
+    },
+    {
+      "id": 21847,
+      "title": "m11-render3d-glow-tonung K4: Regression + Lane-Abschluss",
+      "description": "Near-White-Cap ≤ 4,16 % unverändert, lumaMean(game) ≤ 110 (Moor-Nacht-Tor) unverändert, JS-Frame-Zeit p95 ±5 %. Full-Suite grün (build+test einmal), Lane-Doku fertig, offene teamchat-Nachrichten beantwortet, .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T16:57:45Z",
+      "updated": "2026-11-29T16:57:45Z"
     }
   ]
 }
