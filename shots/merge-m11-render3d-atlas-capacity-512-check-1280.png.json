@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5444/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-render3d-atlas-capacity-512-check-1280.png",
+  "gif": null,
+  "jsErrors": []
+}
