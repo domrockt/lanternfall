@@ -38,11 +38,12 @@ import {
   createHudOverlay,
   demoHudCoreState,
   hudDisplaySize,
+  hudViewModelWithBoss,
   type BossBannerFields,
+  type BossBannerViewModel,
   type HudStateSource,
 } from "./hud";
 import { BOSSES } from "../data/bosses";
-import { hudViewModel } from "../ui/hud";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
 // per Query-Param `?res=native|75|50|host` — native ist der Gerät-Standard
@@ -337,6 +338,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   let hudOpsCount = 0;
   /** K1-Beleg: letzter HUD-Zustand (Probe/Abnahme — Live-Felder ≠ Demo-Felder). */
   let lastHudState: ReturnType<HudStateSource> | null = null;
+  /** K2-Beleg: Boss-Banner-ViewModel des letzten HUD-Frames (null = kein Banner). */
+  let lastHudBanner: BossBannerViewModel | null = null;
 
   function camRightVector(out: THREE.Vector3): THREE.Vector3 {
     return out.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -437,11 +440,15 @@ export function createRenderer(options: RendererOptions = {}): void {
 
     // K2: HUD-Update pro Frame aus der Zustandsquelle (ViewModel -> Ops ->
     // Canvas). Glyphen kommen aus dem Cache — bei stehendem HUD kein Re-Render
-    // (Muster m10-ui-text-cost); nur fillRect/drawImage je Frame.
-    // K1 (Lane m11-render3d-main-bossmirror-live): Draw-Pfad UNVERÄNDERT —
-    // nur die Quelle dahinter ist jetzt live (hudSource, siehe oben).
+    // (Muster m10-ui-text-cost); nur fillRect/drawImage je Frame. Der Einstieg
+    // ist seit K2 (Lane m11-render3d-main-bossmirror-live) hudViewModelWithBoss
+    // (Vertrag hud-boss-banner „Offene Punkte" Nr. 2): planHudOverlay liest
+    // vm.boss automatisch mit — ohne Boss-Felder bleibt der Plan op-identisch,
+    // mit Live-Feldern (K1) zeichnet das Banner echten Namen/HP/Countdown.
     lastHudState = hudSource();
-    hudOpsCount = hudOverlay.draw(hudViewModel(lowRes.w, lowRes.h, lastHudState));
+    const hudVm = hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState);
+    lastHudBanner = hudVm.boss;
+    hudOpsCount = hudOverlay.draw(hudVm);
 
     // ?probe=1: Pixel-Samples INNERHALB des Frames lesen (Buffer bleibt sonst nicht erhalten).
     const hook = (window as unknown as { __lf3d?: { pending?: [number, number][] | null; last?: number[][] } }).__lf3d;
@@ -553,14 +560,15 @@ export function createRenderer(options: RendererOptions = {}): void {
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
     },
     // K2/K3-Beleg: HUD-Overlay-Zustand für Probe/Verify (Ops ganzzahlig,
-    // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant). lastState
-    // (K1, Lane m11-render3d-main-bossmirror-live): letzter HUD-Zustand —
-    // Beleg Live-Felder ≠ Demo-Felder im Probe.
+    // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant). lastState/
+    // banner (K1/K2, Lane m11-render3d-main-bossmirror-live): letzter HUD-
+    // Zustand + Boss-Banner-ViewModel — Beleg Live-Felder ≠ Demo-Felder.
     hud: {
       opsCount: () => hudOpsCount,
       ops: () => hudOverlay.ops(),
       rasters: () => hudOverlay.cache().rasterCount(),
       lastState: () => lastHudState,
+      banner: () => lastHudBanner,
     },
     // Biom-Tint (K2, m11-world-biome): Position + Zonen-Gewichte für Probe/Verify.
     probePos: () => ({
