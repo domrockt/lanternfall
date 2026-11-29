@@ -59,7 +59,7 @@ for (const [name, job] of Object.entries(JOBS)) {
   let tris = null;
   try {
     const res = JSON.parse(readFileSync(join(dir, "result.json"), "utf8"));
-    tris = res?.clean?.triangles ?? res?.triangles ?? null;
+    tris = Array.isArray(res?.clean) ? res.clean[0]?.tris ?? null : res?.clean?.tris ?? res?.triangles ?? null;
   } catch { /* result.json optional für den Bogen */ }
   const evidencePng = join(EVIDENCE, `${name}-kontaktbogen.png`);
   copyFileSync(contact, evidencePng);
