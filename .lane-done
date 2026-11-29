@@ -1,0 +1,26 @@
+Lane m11-render3d-tuerkis-dichte — abgeschlossen (2026-11-29).
+
+Ziel: türkis-Leuchtakzente (Irrlichter) von 0,71 % (belegter Gate-FAIL corridor-3-12,
+Merge 6047347f) in den Zielkorridor 3–12 % bringen — nur Dichte/Größe/Farbe im
+Details-Layer (src/render3d/details.ts); türkis Punktlichter (lights.ts) bleiben
+Folge-Karte m11-render3d-pilz-punktlicht.
+
+Ergebnis (Gate-Frame = welt-fester ground-Shot, Renderer Mesa Intel RPL-S):
+- Vorher (current-Worktree-Baseline, K1): ground 1,56 % (Near-White-worst 2,32 %)
+- Nachher (K4): ground 3,84 % — Korridor 3–12 % PASS, Near-White-worst 2,40 % < 4 % PASS
+- Hebel K2: WISP_COUNT 60→150, Near-Spacing 1.5→1.0, Kante 0.8→1.0·scale,
+  Senken-Akzeptanz 0.1→0.22 + Pilz-Anker (detail_mushlight, deterministisch)
+- Hebel K3: Kern (c.a ≥ 0.75) flächig hell türkis (AN-Stufe, keine Puls-Dimnung),
+  Dither-Hash nur im Übergangsband c.a ∈ [0.50; 0.75) — 1. Verifikation (ganzflächiges
+  Dither) FAIL 2,35 % quantifiziert + begründet korrigiert, kein Hand-Tuning-Loop
+
+Karten: #20815 (f5af28cb), #20816 (100ebd40), #20817 (fda66f94), #20818 (K4-Commit).
+Kontrolleure: reviewer PASS (Lane-Grenzen/Determinismus/GLSL 1.00/Pins), art-director
+PASS Note 4,0 (Irrlicht im Standbild erkennbar; Empfehlung Halo-Dither-Rand vor M11-gate
+verengen). tests/render3d-tuerkis-dichte.test.ts 12 Pins + akzente 9/9, tsc rc=0,
+npm test 369 Files / 3896 Tests grün. Abnahme-Shots: shots/abnahme/m11-tuerkis-dichte-after-{ground,overview,game}.png.
+Belege: ~/games/.evidence/m11-render3d-tuerkis-dichte/ (tuerkis-dichte-{before,k2,k3,after}.json).
+Fremd-Berührung tests/render3d-tuerkis-akzente.test.ts (Pins an neue Spezifikation angehoben)
+— begründet in docs/lanes/m11-render3d-tuerkis-dichte.md + /home/ai/games/.dispatch/requests.md.
+Bekannt, offen: game-Frame (Spieler-Sicht) 0 % türkis — Cluster sind welt-fest am Wasser/
+Senken; Lösung über dynamische Punktlichter (Folge-Karte m11-render3d-pilz-punktlicht).
