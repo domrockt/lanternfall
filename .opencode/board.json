@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16435,
+  "next": 16500,
   "cards": [
     {
       "id": 1,
@@ -24954,6 +24954,116 @@
       ],
       "created": "2026-11-29T00:45:31Z",
       "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16495,
+      "title": "m11-proc-anim-quadrupede K1: Rezept bog-rat-prop.json",
+      "description": "Prop-Rezept ohne Rig nach Muster wolf-prop.json: 4 Bein-Parts + Koerper + Kopf/Schwanz, Farbrollen nur aus src/palette.ts, castsShadow, texelDensity 32, Tri-Schätzung ≤ 1500. Anim-Spec procWalkQuadruped (4 Frames, Diagonalpaare, legPhase/bodyBobM) vollständig im Rezept. Abnahme: Rezept lädt, Part-Schätzung ≤ Budget.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:43:58Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Rezept bog-rat-prop.json nach Muster wolf-prop.json"
+        },
+        {
+          "at": "2026-11-29T01:51:40Z",
+          "by": "build",
+          "text": "K1 fertig: Rezept bog-rat-prop.json (13 Parts: Torso/Brust/Kopf/Schnauze/2 Ohren/Schwanz/4 Beine/2 Glow-Augen, emberBrown/nightSlate/glow, Tri 168 ≤ 1500, castsShadow, 32 Texel/m, procWalkQuadruped 4 Frames Diagonalpaare + Passing-Pose + Schwanz-Yaw). Commit 660ef203. Sichtprüfung strip: liest sich als Ratte."
+        },
+        {
+          "at": "2026-11-29T01:51:51Z",
+          "by": "build",
+          "text": "doing → review: K1 → review: Rezept bog-rat-prop.json (13 Parts, Tri 168 ≤ 1500, procWalkQuadruped 4 Frames Diagonalpaare + Passing-Pose + Schwanz-Yaw). Commit 660ef203. Tests 19/19 grün, Sichtprüfung OK."
+        },
+        {
+          "at": "2026-11-29T02:02:23Z",
+          "by": "build",
+          "text": "review → done: lane #16495, Reviewer-PASS + art-director-PASS (4.7/5); Commit 660ef203, Fix 6b23d76c"
+        }
+      ],
+      "created": "2026-11-29T01:42:47Z",
+      "updated": "2026-11-29T02:02:23Z"
+    },
+    {
+      "id": 16496,
+      "title": "m11-proc-anim-quadrupede K2: Rezept toad-prop.json",
+      "description": "Gleiche Klasse wie K1, aber gedrungener (Hopp-Bob statt Lauf-Rhythmus erlaubt, Anim-Spec im Rezept dokumentiert), erkennbar unterschiedlich zum bog_rat (Proportionen/Farbrollen/fps). Abnahme: Rezept lädt, Tri ≤ Budget, Unterschied dokumentiert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:51:51Z",
+          "by": "build",
+          "text": "todo → review: K2 → review: Rezept toad-prop.json (13 Box-Parts, Tri 156 ≤ 1500, Hopp-Bob dokumentiert: 12° Schwinge/0.05 Bob/fps 5, Warzen + Maul-Band, kein Schwanz). Commit 11ed3e1f."
+        },
+        {
+          "at": "2026-11-29T02:02:23Z",
+          "by": "build",
+          "text": "review → done: lane #16496, Reviewer-PASS + art-director-PASS (4.3/5); Commit 11ed3e1f"
+        }
+      ],
+      "created": "2026-11-29T01:42:47Z",
+      "updated": "2026-11-29T02:02:23Z"
+    },
+    {
+      "id": 16497,
+      "title": "m11-proc-anim-quadrupede K3: Probe-Skript m11-proc-anim-quadruped-probe.mjs",
+      "description": "NEU (blob/flyer-probe nicht anfassen). Beide Typen aus Rezept-Parts roh WebGL2 gerendert, Anim-Frames aus Rezept-Spec, headless iGPU-Beleg (Renderer-String im Evidence-JSON), 0 JS-Fehler, keine FPS-Messung (kein flock). Belege ~/games/.evidence/m11-proc-anim-quadrupede/, Abnahme shots/abnahme/m11-proc-anim-quadruped-*.png (git add explizit).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:51:51Z",
+          "by": "build",
+          "text": "todo → review: K3 → review: Probe-Skript m11-proc-anim-quadruped-probe.mjs + Abnahme-Shots. iGPU belegt: ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), 0 JS-Fehler, Palette-Snap 32 Farben, GIFs als Vollframes. Evidence: ~/games/.evidence/m11-proc-anim-quadrupede/. Commits ba3e62c8."
+        },
+        {
+          "at": "2026-11-29T02:02:23Z",
+          "by": "build",
+          "text": "review → done: lane #16497, Reviewer-PASS; iGPU-Beleg RPL-S, 0 JS-Fehler, Evidence ~/games/.evidence/m11-proc-anim-quadrupede/; Commit ba3e62c8"
+        }
+      ],
+      "created": "2026-11-29T01:42:47Z",
+      "updated": "2026-11-29T02:02:23Z"
+    },
+    {
+      "id": 16498,
+      "title": "m11-proc-anim-quadrupede K4: tests/bog-rat-toad-proc.test.ts",
+      "description": "Nach Muster tests/wolf-proc.test.ts: Rezept lädt, Tri-Schätzung ≤ Budget, 4-Frame-Beinzyklus-Semantik (Diagonalpaare gegenphasig), Palettenrollen erlaubt, bog_rat ≠ toad. tsc + vitest grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:51:51Z",
+          "by": "build",
+          "text": "todo → review: K4 → review: tests/bog-rat-toad-proc.test.ts, 19 Tests grün (Commits eee723e0, 8060ebdb); Full-Suite 3000/3001, der 1 Fail war eigener Auge-Filter-Test — gefixt, Suite danach lokal grün in der Datei; tsc + build grün."
+        },
+        {
+          "at": "2026-11-29T02:02:23Z",
+          "by": "build",
+          "text": "review → done: lane #16498, Reviewer-PASS; 19/19 grün, Full-Suite 3001/3001; Commits eee723e0, 8060ebdb"
+        }
+      ],
+      "created": "2026-11-29T01:42:47Z",
+      "updated": "2026-11-29T02:02:23Z"
+    },
+    {
+      "id": 16499,
+      "title": "m11-proc-anim-quadrupede K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "art-director-Abnahme Note ≥ 4/5 je Typ (Beleg-Pfad + Note in Lane-Doku), Korrekturrunde bei FAIL (Muster Wolf). Lane-Doku docs/lanes/m11-proc-anim-quadrupede.md, .lane-done erst nach Abnahme. Restklassen (spider, centipede, …) NICHT in dieser Lane.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T01:51:51Z",
+          "by": "build",
+          "text": "todo → doing: K5 gestartet: art-director-Abnahme + Lane-Doku + .lane-done"
+        },
+        {
+          "at": "2026-11-29T02:02:23Z",
+          "by": "build",
+          "text": "doing → done: lane #16499, art-director PASS rat 4.7/toad 4.3 + harte Auflage (Augen-Fix, 6b23d76c) + Reviewer-PASS; Lane-Doku 33d12dda; .lane-done folgt"
+        }
+      ],
+      "created": "2026-11-29T01:42:47Z",
+      "updated": "2026-11-29T02:02:23Z"
     }
   ]
 }

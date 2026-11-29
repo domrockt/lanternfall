@@ -1,0 +1,24 @@
+# Lane m11-proc-anim-quadrupede — FERTIG (2026-11-29)
+
+Quadrupeden-Klasse 3+4 der 13 Nicht-Humanoide: bog_rat (Moorratte) + toad
+(Giftkröte) als Prop-Rezepte OHNE Rig (Muster wolf-prop.json) mit prozeduralem
+4-Bein-Walk (procWalkQuadruped, Diagonalpaare FL+HR gegen FR+HL; toad als
+dokumentierter Hopp-Bob: 12° Schwinge, 0.05 m Bob, fps 5 vs Ratte 24°/0.02/fps 10).
+
+- Rezepte: assets/recipes/enemies/bog-rat-prop.json (13 Parts, Tri 168),
+  toad-prop.json (13 Box-Parts, Tri 156) — beide ≤ 1500, castsShadow, 32 Texel/m,
+  Farbrollen nur aus src/palette.ts. Anim-Spec vollständig im Rezept.
+- Probe: scripts/m11-proc-anim-quadruped-probe.mjs (NEU, blob/flyer unberührt) —
+  rohes WebGL2 aus Rezept-Parts, iGPU-Beleg ANGLE (Intel, Mesa Intel(R) Graphics
+  (RPL-S), OpenGL ES 3.2), 0 JS-Fehler, Palette-Snap 32 Farben, GIFs Vollframes.
+  Evidence: ~/games/.evidence/m11-proc-anim-quadrupede/; Abnahme:
+  shots/abnahme/m11-proc-anim-quadruped-{bog_rat,toad}-frame-{0..3}.png + GIFs.
+- Tests: tests/bog-rat-toad-proc.test.ts — 19/19 grün; Full-Suite 3001/3001;
+  tsc + npm run build grün.
+- Abnahme: art-director PASS — bog_rat 4.7/5, toad 4.3/5; harte Auflage umgesetzt
+  (Glow-Augen aus der Schnauzen-Box, x ±0.07/z 0.52, Neu-Render + Kontroll-Zoom
+  kopf-zoom-bog_rat-f0-nach-fix.png). Reviewer-PASS (Rezepte/Probe/Test/Doku).
+- Board: #16495–#16499 alle done. Commits 660ef203..33d12dda (7 Lane-Commits).
+- Offen/nicht-blockierend: toad Passing-Posen ±4°→±6–7° (f1≠f3 sichtbarer),
+  toad Schattenseite nah am Bodenton; Restklassen (spider, centipede, reaper_bat,
+  wisp, horror, bomber, treant) in Folgelanes.
