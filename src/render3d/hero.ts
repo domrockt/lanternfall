@@ -453,6 +453,105 @@ export async function loadHeroSheetFromUrl(id: HeroId, url: string): Promise<Her
 }
 
 // ---------------------------------------------------------------------------
+// Game-Entry-Anschluss (Lane m11-render3d-hero-gameentry-bind, K1)
+// ---------------------------------------------------------------------------
+
+/** Sicht-Subset der Sim — exakt die Felder, die bindHeroFromView liest
+ *  (SimSource.view in mockSim.ts bzw. SimBindSource.view in simSource.ts). */
+export interface HeroLayerSimView {
+  playerX: number;
+  playerZ: number;
+  playerDirX: number;
+  playerDirZ: number;
+  time: number;
+}
+
+/** Ergebnis des Lade-Pfads (Probe-/Verify-Beleg, Muster propsPreloadState). */
+export interface HeroLayerReady {
+  loaded: HeroId[];
+  failed: string[];
+}
+
+/**
+ * Game-Entry-taugliche Hero-Quelle: lädt die gebundenen Sheets über den
+ * SSOT-Lade-Pfad (FIGURE_SHEET_SOURCES → loadHeroSheetFromUrl, inklusive der
+ * Quellen-Patches HERO_SOURCE_PATCHES — der Mira-Stiefel-Patch ist Teil des
+ * Bindens, nicht der Datei) und bindet den AKTIVEN Helden je Frame aus der
+ * Sim-Sicht (bindHeroFromView: Pose/Facing/Frame).
+ *
+ * - Konsumiert nur bestehende APIs dieser Datei; mockSim/simSource.ts bleiben
+ *   außerhalb (Disponent-Claim, kein Doppelbooking).
+ * - Ohne geladenen Held ist ALLES ein No-Op (update/id/heightM — defekte
+ *   Sheets dürfen den Spiel-Entry nicht crashen, Muster Boss-Layer in main.ts).
+ * - 0 Allokation im Frame-Pfad: HeroBindState-Scratch wird wiederverwendet.
+ * - Der Billboard ist erst ab der ERSTEN Bindung sichtbar (kein Origin-Ghost
+ *   zwischen Mesh-Konstruktion und erstem update).
+ */
+export class HeroLayer {
+  private readonly heroes = new Map<HeroId, HeroBillboard>();
+  private activeId: HeroId | null = null;
+  private readonly bind: HeroBindState = { x: 0, z: 0, row: 0, frame: 0, moving: false };
+  readonly ready: Promise<HeroLayerReady>;
+
+  constructor(scene: THREE.Scene, ids: readonly HeroId[] = HERO_IDS) {
+    this.ready = (async (): Promise<HeroLayerReady> => {
+      const loaded: HeroId[] = [];
+      const failed: string[] = [];
+      for (const id of ids) {
+        try {
+          const sheet = await loadHeroSheetFromUrl(id, FIGURE_SHEET_SOURCES[id].albedoUrl);
+          const bb = new HeroBillboard(sheet, scene);
+          bb.mesh.visible = false; // erst ab der ersten Bindung (update)
+          bb.shadow.visible = false;
+          this.heroes.set(id, bb);
+          if (this.activeId === null) this.activeId = id;
+          loaded.push(id);
+        } catch (e) {
+          failed.push(`${id}: ${(e as Error).message}`);
+        }
+      }
+      return { loaded, failed };
+    })();
+    // Defensiv: ready darf nie als unhandled rejection enden (Muster
+    // propsPreloadJob in main.ts); Fehler stehen in ready.failed.
+    void this.ready.catch(() => { /* unvermeidlicher Doppel-Sicherheitsnetz */ });
+  }
+
+  /** Aktiver Held (null, bis der erste Sheet geladen ist). */
+  get active(): HeroBillboard | null {
+    return this.activeId === null ? null : this.heroes.get(this.activeId) ?? null;
+  }
+
+  /** ID des aktiven Helden (Probe-Abgleich Kael/Mira). */
+  get id(): HeroId | null {
+    return this.activeId;
+  }
+
+  /** Welt-Höhe des aktiven Helden (null ohne Held). */
+  get heightM(): number | null {
+    return this.active?.heightM ?? null;
+  }
+
+  /** Aktiven Held wechseln (Probe-API). Unbekannt/ungenaden → false, kein
+   *  Zustandswechsel (kein stiller Fallback auf ein anderes Rezept). */
+  setHero(id: HeroId): boolean {
+    if (!this.heroes.has(id)) return false;
+    this.activeId = id;
+    return true;
+  }
+
+  /** Je Frame: aktiven Helden aus der Sim-Sicht binden (No-Op ohne Held). */
+  update(view: HeroLayerSimView, lantern: THREE.Vector3): void {
+    const hb = this.active;
+    if (!hb) return;
+    bindHeroFromView(view, this.bind);
+    hb.applyBind(this.bind, lantern);
+    hb.mesh.visible = true;
+    hb.shadow.visible = true;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Probe-Entry (nur für scripts/m11-render3d-hero-probe.mjs, kein main.ts-Edit)
 // ---------------------------------------------------------------------------
 
