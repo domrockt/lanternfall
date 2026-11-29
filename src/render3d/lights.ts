@@ -88,12 +88,20 @@ export function lanternFalloff(dist: number, radius: number = LANTERN_RADIUS): n
   return Math.min(1, Math.max(0, 1 - dist / radius));
 }
 
+/** Folge-Karte #17791 (art-director R2, „mittleres Glow-Band minimal wärmer,
+ *  R +1 Stufe"): die Rampen-Endpunkte haben beide R = 255 (lantern UND
+ *  lanternWhite) — „R +1" ist dort nicht darstellbar. Implementiert als die
+ *  paletten-äquivalente Warm-Stufe auf den MITTLEREN Bändern (1 und 2):
+ *  G −1 Stufe (−8 ≈ 255/32), B unverändert → (R−G) wächst um eine Stufe =
+ *  sichtbar wärmer, Endpunkte bleiben exakt auf den Palette-Farben. */
+const MID_BAND_WARM_STEP = 8;
+
 /** Radialer Glow als DataTexture — PIXEL-STUFEN (art-director K4-Runde 2):
  *  4 Helligkeitsbänder mit Bayer-Dither an den Kanten, NearestFilter — Stil
  *  konsistent zum Billboard-Look, kein glatter Gradient. Kern lantern
  *  (C.lantern, PAL 21), äußerste Zone Richtung lanternWhite (C.lanternWhite,
- *  PAL 13). Kein Canvas → node-/test-sicher. */
-function makeLanternGlowTexture(): THREE.DataTexture {
+ *  PAL 13). Kein Canvas → node-/test-sicher. (Export nur für den Test-Pin.) */
+export function makeLanternGlowTexture(): THREE.DataTexture {
   const S = 32;
   const core = PAL[C.lantern];
   const halo = PAL[C.lanternWhite];
@@ -116,8 +124,10 @@ function makeLanternGlowTexture(): THREE.DataTexture {
       if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
       const alpha = (band + 1) / BANDS; // 0,25 / 0,5 / 0,75 / 1
       const t = band / (BANDS - 1); // 0 = warmer Kern … 1 = helle Außenzone
+      const gBase = ((core >> 8) & 255) + (((halo >> 8) & 255) - ((core >> 8) & 255)) * t;
       data[i] = ((core >> 16) & 255) + (((halo >> 16) & 255) - ((core >> 16) & 255)) * t;
-      data[i + 1] = ((core >> 8) & 255) + (((halo >> 8) & 255) - ((core >> 8) & 255)) * t;
+      // #17791: mittlere Bänder um eine Warm-Stufe wärmer (R gesättigt → G −1 Stufe)
+      data[i + 1] = band === 1 || band === 2 ? gBase - MID_BAND_WARM_STEP : gBase;
       data[i + 2] = (core & 255) + ((halo & 255) - (core & 255)) * t;
       data[i + 3] = Math.round(alpha * 255);
     }
@@ -129,11 +139,15 @@ function makeLanternGlowTexture(): THREE.DataTexture {
   return tex;
 }
 
-/** Laternen-KÖRPER (art-director K4-Runde 2: „Laternen-Silhouette unter dem
+/** Laternen-KÖRPER (art-director K4-Runde 2: „Lanternen-Silhouette unter dem
  *  Glow"): 16² DataTexture — heißer Kern lanternWhite, Cage-Ring lantern,
  *  DÜNNER warmer Rand emberBrown (Runde-2-Korrektur: kein Ink-Schwarz-Rahmen —
- *  las sich als dunkles Loch; warm-dunkel liest sich als Körbchen). Nearest. */
-function makeLanternBodyTexture(): THREE.DataTexture {
+ *  las sich als dunkles Loch; warm-dunkel liest sich als Körbchen). Nearest.
+ *  Folge-Karte #17791 (R2-Nachbesserung): 1–2 px asymmetrisches Detail —
+ *  Deckel (links-lastige Cage-Kante) + Bügel (2 px Haken oben-links),
+ *  bricht den perfekten Konzentrik-/Reticle-Eindruck des Glow-Sprites.
+ *  (Export nur für den Test-Pin.) */
+export function makeLanternBodyTexture(): THREE.DataTexture {
   const S = 16;
   const hot = PAL[C.lanternWhite];
   const cage = PAL[C.lantern];
@@ -144,7 +158,14 @@ function makeLanternBodyTexture(): THREE.DataTexture {
     for (let x = 0; x < S; x++) {
       const d = Math.hypot(x - c, y - c) / c;
       const i = (y * S + x) * 4;
-      if (d >= 0.85) {
+      // #17791: asymmetrisches Detail (Mitte c = 7,5):
+      //  - Deckel: 1 px Kante in cage, bewusst links-lastig (x 4–8, 4 px links
+      //    / 1 px rechts der Mitte) — liest sich als schräg sitzender Deckel,
+      //  - Bügel: 2 px Haken oben-links in emberBrown, knapp AUSSERHALB des
+      //    Körpers — Silhouette vor dem Glow, kein zweiter Symmetrie-Ring.
+      const isLid = y === 3 && x >= 4 && x <= 8;
+      const isHandle = (x === 5 && y === 1) || (x === 4 && y === 2);
+      if (d >= 0.85 && !isHandle) {
         data[i] = 0;
         data[i + 1] = 0;
         data[i + 2] = 0;
@@ -152,9 +173,10 @@ function makeLanternBodyTexture(): THREE.DataTexture {
         continue;
       }
       const col = d < 0.4 ? hot : d < 0.72 ? cage : rim; // Kern / Leuchtkörper / warmer Rand
-      data[i] = (col >> 16) & 255;
-      data[i + 1] = (col >> 8) & 255;
-      data[i + 2] = col & 255;
+      const out = isLid ? cage : isHandle ? rim : col;
+      data[i] = (out >> 16) & 255;
+      data[i + 1] = (out >> 8) & 255;
+      data[i + 2] = out & 255;
       data[i + 3] = 255;
     }
   }

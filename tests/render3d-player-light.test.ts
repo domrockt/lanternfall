@@ -25,7 +25,15 @@
  */
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { LightsRig, LANTERN_RADIUS, LANTERN_HEIGHT, lanternFalloff } from "../src/render3d/lights";
+import {
+  LightsRig,
+  LANTERN_RADIUS,
+  LANTERN_HEIGHT,
+  lanternFalloff,
+  makeLanternBodyTexture,
+  makeLanternGlowTexture,
+} from "../src/render3d/lights";
+import { PAL, C } from "../src/palette";
 import {
   applyLanternReaction,
   lanternReaction,
@@ -164,5 +172,70 @@ describe("render3d-player-light: Licht folgt Spieler-Pos (K2)", () => {
     expect(rig.lantern.position.x).toBe(5);
     expect(rig.lantern.position.z).toBe(6);
     expect(rig.lanternReactionCount).toBe(0); // keine Materialien im leeren Szenen-Graph
+  });
+});
+
+// --- Folge-Karte #17791 (m11-render3d-lantern-detail): Körper-Asymmetrie ----
+// (bricht den Reticle-/Konzentrik-Eindruck) + mittleres Glow-Band wärmer.
+describe("render3d-lantern-detail: Körper-Detail + Glow-Wärme (#17791)", () => {
+  it("Laternen-Körper: Deckel + Bügel brechen die horizontale Symmetrie", () => {
+    const tex = makeLanternBodyTexture();
+    const d = tex.image.data as Uint8Array;
+    const at = (x: number, y: number) => (y * 16 + x) * 4;
+    const ember = PAL[C.emberBrown];
+    const cage = PAL[C.lantern];
+    // Bügel: 2 px Haken oben-links (außerhalb des Körpers), Spiegelpixel leer
+    expect(d[at(5, 1)]).toBe((ember >> 16) & 255);
+    expect(d[at(5, 1) + 3]).toBe(255);
+    expect(d[at(4, 2) + 3]).toBe(255);
+    expect(d[at(10, 1) + 3]).toBe(0);
+    expect(d[at(11, 2) + 3]).toBe(0);
+    // Deckel: links-lastige Kante in cage; rechts der Mitte bleibt der Rand
+    expect(d[at(4, 3)]).toBe((cage >> 16) & 255);
+    expect(d[at(8, 3)]).toBe((cage >> 16) & 255);
+    expect(d[at(11, 3)]).toBe((ember >> 16) & 255); // Spiegelpixel NICHT Deckel
+    // Ganzkörper-Spiegelcheck: gespiegelte Textur ist NICHT identisch
+    let mirrorEqual = true;
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 8; x++) {
+        const a = at(x, y);
+        const b = at(15 - x, y);
+        if (
+          d[a] !== d[b] || d[a + 1] !== d[b + 1]
+          || d[a + 2] !== d[b + 2] || d[a + 3] !== d[b + 3]
+        ) mirrorEqual = false;
+      }
+    }
+    expect(mirrorEqual).toBe(false);
+  });
+
+  it("Glow: mittlere Bänder um eine Warm-Stufe wärmer (R gesättigt → G −1 Stufe)", () => {
+    const tex = makeLanternGlowTexture();
+    const d = tex.image.data as Uint8Array;
+    const S = 32;
+    const c = (S - 1) / 2;
+    const core = PAL[C.lantern];
+    const halo = PAL[C.lanternWhite];
+    const cg = (core >> 8) & 255;
+    const hg = (halo >> 8) & 255;
+    let seen = [0, 0, 0, 0];
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const i = (y * S + x) * 4;
+        const a = 1 - Math.hypot(x - c, y - c) / c;
+        if (a <= 0) continue;
+        const q = a * 4;
+        let band = Math.min(3, Math.floor(q));
+        if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(3, band + 1);
+        seen[band]++;
+        const t = band / 3;
+        const gBase = Math.trunc(cg + (hg - cg) * t);
+        // Endbänder (0, 3) unverändert; mittlere Bänder (1, 2) −1 Warm-Stufe
+        const expectedG = band === 1 || band === 2 ? gBase - 8 : gBase;
+        expect(d[i + 1]).toBe(expectedG);
+      }
+    }
+    // alle 4 Bänder kommen in der Textur vor (Pin gegen Degeneration)
+    expect(seen.every((n) => n > 0)).toBe(true);
   });
 });
