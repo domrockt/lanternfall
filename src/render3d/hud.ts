@@ -53,6 +53,7 @@ import { C, css } from "../palette";
 import { GEN_ICONS } from "../gfx/gen-icons";
 import { GLYPHS } from "../gfx/glyphs";
 import { generateOffers, type Offer } from "../logic/levelup";
+import { slotNameLines } from "../logic/text";
 import { SeededRng } from "../logic/rng";
 import { isEvolutionWeapon } from "../data/weaponIds";
 import { SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
@@ -914,6 +915,11 @@ export const LEVELUP_PANEL_NAME_Y = 154;
 export const LEVELUP_PANEL_LEVEL_Y = 166;
 export const LEVELUP_PANEL_DESC_Y = 180;
 export const LEVELUP_PANEL_DESC_PITCH = 12;
+// K2 (m11-render3d-main-levelup-anschluss): Evolutionspfad-Zeilen zwischen
+// Untertitel und Karten — Spiegel UI.ts LEVELUP_HINT_Y/LEVELUP_HINT_PITCH
+// (v1-Positionen, PixelText center @ 66/74 + oy).
+export const LEVELUP_PANEL_HINT_Y = 66;
+export const LEVELUP_PANEL_HINT_PITCH = 8;
 export const LEVELUP_PANEL_FOOT_TEXT = "1-3, PFEILE + ENTER ODER MAUS";
 /** Dim über allem (v1: rectangle ink @ 0.86, levelGroup depth 100). */
 export const LEVELUP_PANEL_DIM_ALPHA = 0.86;
@@ -933,6 +939,12 @@ export interface LevelupPanelFields {
   elapsed_s: number;
   /** Fokussierte Karte (v1: selected, Start 0) — goldene Kartenfassung. */
   focusIndex?: number;
+  /**
+   * K2 (m11-render3d-main-levelup-anschluss): bereite Evolutionen als Namen
+   * (evolutionReadyList über den ECHTEN Besitz, Quelle main.ts/PowerupsLayer-
+   * build). Fehlt/leer → keine hint-Zeilen (wie v1: leer = kein Pfad bereit).
+   */
+  evoReady?: string[];
 }
 
 /**
@@ -1076,6 +1088,21 @@ export function levelupOfferGridKey(kind: "weapon" | "passive", id: string): str
 }
 
 /** Wortumbruch (Spiegel wrapText, UI.ts nur gelesen — max. 3 Zeilen). */
+/**
+ * K2 (m11-render3d-main-levelup-anschluss): Evolutionspfad-Zeilen für das
+ * Panel (Spiegel levelUpEvolutionHint, UI.ts nur gelesen — verlustfrei auf
+ * max. 2 Zeilen). Quelle sind die NAMEN der bereiten Evolutionen aus dem
+ * echten Besitz (fields.evoReady, main.ts/PowerupsLayer-build); leer = keine
+ * Zeilen (wie v1: leer = kein Pfad bereit).
+ */
+function levelupHintLines(names: readonly string[] | undefined, maxChars: number): string[] {
+  if (!names || names.length === 0) return [];
+  if (names.length === 1) {
+    return slotNameLines(`EVOLUTION BEREIT: ${names[0].toUpperCase()}`, maxChars).slice(0, 2);
+  }
+  return [`EVOLUTION BEREIT (${names.length})`, `U.A. ${names[0].toUpperCase()}`];
+}
+
 function levelupWrapText(text: string, maxChars: number): string[] {
   const words = text.split(" ");
   const lines: string[] = [];
@@ -1115,6 +1142,8 @@ export interface LevelupPanelViewModel {
   title: { text: string; x: number; y: number; scale: number };
   subtitle: { text: string; x: number; y: number };
   foot: { text: string; x: number; y: number };
+  /** K2: Evolutionspfad-Zeilen (max. 2, leer = kein Pfad bereit — wie v1). */
+  hints: { text: string; x: number; y: number }[];
   cards: LevelupPanelCard[];
   /** Flache Box-Liste (ohne Dim) für Überlappungs-/Bounds-Prüfungen. */
   boxes: Record<string, AnchorBox>;
@@ -1155,6 +1184,14 @@ export function levelupPanelViewModel(
     x: cx - Math.floor((LEVELUP_PANEL_FOOT_TEXT.length * GLYPH_ADVANCE) / 2),
     y: height - 14,
   };
+  // K2 (m11-render3d-main-levelup-anschluss): Evolutionspfad-Zeilen zwischen
+  // Untertitel und Karten — v1-Positionen (66/74 + oy), zentriert, max. 2.
+  const hints = levelupHintLines(fields.evoReady, Math.max(20, Math.floor((frameW - 20) / 6)))
+    .map((text, i) => ({
+      text,
+      x: cx - Math.floor((text.length * GLYPH_ADVANCE) / 2),
+      y: LEVELUP_PANEL_HINT_Y + i * LEVELUP_PANEL_HINT_PITCH + oy,
+    }));
   const wrapChars = Math.max(16, Math.floor((cardW - 10) / 6));
   const focusIndex = Math.max(0, Math.min(fields.offers.length - 1, fields.focusIndex ?? 0));
   const cards: LevelupPanelCard[] = [];
@@ -1203,7 +1240,10 @@ export function levelupPanelViewModel(
       boxes[`desc-${i}-${li}`] = { x: d.x, y: d.y, w: d.text.length * GLYPH_ADVANCE, h: GLYPH_H };
     });
   }
-  return { dim: { x: 0, y: 0, w: width, h: height }, frame, title, subtitle, foot, cards, boxes };
+  hints.forEach((h, hi) => {
+    boxes[`hint-${hi}`] = { x: h.x, y: h.y, w: h.text.length * GLYPH_ADVANCE, h: GLYPH_H };
+  });
+  return { dim: { x: 0, y: 0, w: width, h: height }, frame, title, subtitle, foot, hints, cards, boxes };
 }
 
 // --- Panel-Ops (rein; konsumiert das bestehende Glyph-System) ---------------
@@ -1237,6 +1277,14 @@ export function planLevelupPanelOps(vm: LevelupPanelViewModel, cache: HudTextCac
     kind: "text", key: cache.key(C.mist, vm.subtitle.text), colorIndex: C.mist,
     text: vm.subtitle.text, x: vm.subtitle.x, y: vm.subtitle.y, origin: "left",
   });
+  // K2 (m11-render3d-main-levelup-anschluss): Evolutionspfad-Zeilen (lantern,
+  // zentriert, max. 2) — wie v1 levelup-hint-0/1 (PixelText lantern center).
+  for (const hint of vm.hints) {
+    ops.push({
+      kind: "text", key: cache.key(C.lantern, hint.text), colorIndex: C.lantern,
+      text: hint.text, x: hint.x, y: hint.y, origin: "left",
+    });
+  }
   // Karten: nightMid + 2-px-nightSlate-Stroke, Slot nightDeep + ink-Stroke,
   // Icon über die SSOT-Atlas-Zelle, Trennlinie, Nummer/Name/Stufe/Beschreibung.
   for (const card of vm.cards) {

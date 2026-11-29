@@ -49,6 +49,7 @@ import {
   type HudStateSource,
 } from "./hud";
 import { BOSSES } from "../data/bosses";
+import { evolutionReadyList } from "../logic/evolution";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
 // per Query-Param `?res=native|75|50|host` — native ist der Gerät-Standard
@@ -406,6 +407,35 @@ export function createRenderer(options: RendererOptions = {}): void {
   window.addEventListener("resize", resize);
   resize();
 
+  // K2 (m11-render3d-main-levelup-anschluss): Eingangsverkabelung des Level-up-
+  // Panels — Tastatur (1-3 = Angebot wählen, Pfeile = Fokus, Enter/Leer =
+  // fokussiertes Angebot) über den pick()-Vertrag des Feeds (v1 pickLevelUp:
+  // Panel schließt sofort). Griffe NUR bei offenem Panel (levelupFeed.open) —
+  // sonst null Verhalten-Change für Debug/Mock-Pfade. Maus folgt als eigene
+  // Karte (offener Punkt Lane-Doku).
+  window.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (!levelupFeed.open) return;
+    const n = lastLevelupFields?.offers.length ?? 0;
+    if (n === 0) return;
+    if (e.key >= "1" && e.key <= "3") {
+      const index = Number(e.key) - 1;
+      if (index < n) {
+        levelupFocus = index;
+        levelupFeed.pick(index);
+        e.preventDefault();
+      }
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      levelupFocus = (levelupFocus + n - 1) % n;
+      e.preventDefault();
+    } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      levelupFocus = (levelupFocus + 1) % n;
+      e.preventDefault();
+    } else if (e.key === "Enter" || e.key === " ") {
+      levelupFeed.pick(Math.min(levelupFocus, n - 1));
+      e.preventDefault();
+    }
+  });
+
   // Quelle (K2): injizierte SimSource. K1 (m11-render3d-mocksim-entry-fallback):
   // KEIN stiller Mock-Fallback mehr — ohne Injektion läuft der Entry nur noch
   // mit ausdrücklichem Debug-Flag (?mock=1) auf debugCreateMockSource; sonst
@@ -459,6 +489,11 @@ export function createRenderer(options: RendererOptions = {}): void {
   const powerupsLayer = new PowerupsLayer(scene, { offerSeed: POWERUP_OFFER_SEED });
   /** K3-Beleg: letzter Panel-Zustand (von der Quelle je Frame geschrieben). */
   let lastLevelupFields: LevelupPanelFields | null = null;
+  // K2 (Eingangsverkabelung): Fokus (v1 selected, Start 0) + Evolutionspfad-
+  // Namen je Ereignis EINMAL (Cache je Level — Level streng steigend).
+  let levelupFocus = 0;
+  let levelupHintsFor: number | null = null;
+  let levelupHints: string[] = [];
   // EIN drain je Frame (Ring-Vertrag: drain leert den Ring), ZWEI Consumer —
   // Fan-out in Grant-Panel-Reihenfolge: der Layer zieht den Grant (consumeLevelUp
   // → Build-Änderung), der Feed registriert dasselbe Ereignis für das Panel.
@@ -470,11 +505,26 @@ export function createRenderer(options: RendererOptions = {}): void {
   };
   if (bindSource) {
     // Felder je Frame EINMAL erzeugen und für den Beleg-Hook (K3-Probe)
-    // mitschreiben — ein Call je Frame, keine Dopplung.
+    // mitschreiben — ein Call je Frame, keine Dopplung. K2: Fokus (v1 selected,
+    // Start 0) + Evolutionspfad-Namen hängt die Quelle an — Namen werden PRO
+    // Ereignis EINMAL berechnet (Cache je Level; evolutionReadyList über den
+    // echten Build, keine Frame-Allokation im Offen-Zustand).
     setLevelupPanelSource(() => {
       const f = levelupFeed.fields(sim.time, powerupsLayer.build.weapons, powerupsLayer.build.passives);
-      lastLevelupFields = f;
-      return f;
+      if (!f) {
+        levelupHintsFor = null;
+        return null;
+      }
+      if (levelupHintsFor !== f.level) {
+        levelupHintsFor = f.level;
+        levelupFocus = 0; // neues Ereignis → Fokus Start 0 (v1 selected)
+        levelupHints = evolutionReadyList(
+          powerupsLayer.build.weapons, powerupsLayer.build.passives,
+        ).map((e) => e.name);
+      }
+      const out = { ...f, focusIndex: levelupFocus, evoReady: levelupHints };
+      lastLevelupFields = out;
+      return out;
     });
   }
   if (isMockSource) {
