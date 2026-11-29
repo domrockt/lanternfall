@@ -1,0 +1,27 @@
+# Lane m11-render3d-sight-lookat-hook — FERTIG (2026-11-29)
+
+Bedarf requests.md [m11-props-ruinen-gltf-404]: Nahband-Belegshots der Sight-Kamera
+sollten das ZIEL-Prop gezielt framed zeigen (art-director FAIL 3/5). Lösung: Look-at-
+Hook an der closeup-Kamera in src/render3d/main.ts — ?sightLookAt=<rezept> /
+Probe-API sight.setLookAt(name)/lookAt(); Anker rückt auf das Ziel-Prop (texel-
+gerastet), lookAt auf die vertikale Prop-Mitte (Zielhöhe aus props.status.loaded,
+Fallback setup.lift); Distanz/Neigung/FOV unverändert. NUR Render-/Probe-Hook,
+KEIN Spielverhalten (sim.playerX/Z + Spiel-Kamera unberührt).
+
+Karten #21725-#21728, je ein Commit (332f78e9, 54fe1974, 8471e4fd, 4f31fc77).
+Messwerte: Vorher 3/5 geframt (= art-director FAIL 3/5; kapellenwand ndcY 0.967,
+saeule 0.892 am oberen Rand) -> Nachher MIT Hook 5/5 geframt, ndcY ≈ 0 (Prop-Mitte),
+heightFrac >= 25 % für 4/5 (kapellenwand 1.14, saeule 1.07 — Props höher als Kader;
+leuchtpilz 9 % konsistent zentriert). Default-Pfad bitgleich: Test-Pin (12 Pins,
+tests/render3d-sight-lookat.test.ts) + Laufzeitbeleg (Probe --hook 0 auf neuem Build:
+alle Metriksätze identisch zum Vorher-Lauf). tsc rc=0, build rc=0, RPL-S, 0 JS-Fehler.
+
+Belege: ~/games/.evidence/m11-render3d-sight-lookat-hook/ (sight-lookat-vorher.json,
+sight-lookat-nachher.json, sight-lookat-default-check*.json + 10 Shot-PNGs).
+Abnahme: shots/abnahme/m11-sight-lookat-mooskissen-nachher.png,
+m11-sight-lookat-kapellenwand-nachher.png (sichtgeprüft, Prop zentriert im Kader).
+
+Hinweise: lights.ts war im Worktree-Snapshot defekt (Merge #21748 verlor WISP-Blöcke)
+— lokal auf main-Fix 89d6db39 gesetzt, claim-belegt, NICHT committet (Merge übernimmt
+main-Stand). Offener Nit: setLookAt vor props.ready liefert null (Probe-API, harmlos).
+Doku: docs/lanes/m11-render3d-sight-lookat-hook.md.
