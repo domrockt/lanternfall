@@ -1,0 +1,26 @@
+# Lane m11-render3d-water-look — done (2026-11-29)
+
+Wasser-Sicht-Inszenierung im HD-2D-Renderer (21:50Z-Latte Punkt 4) abgeschlossen:
+src/render3d/water.ts (neu) liefert die WaterSurface für den TerrainRing — Ufer-Band
+aus der echten computeWaterMask (waterBlend/shoreDistance), deterministische Wellen
+(Domain-Warp + 3 Lagen, 3 Toon-Stufen), Schaum-Schale mit variabler Breite/harten
+Stufen/Lücken/Blobs, dunkle Tiefe mit Ufer-Distanz, Mondpfad-Glanz + Laternen-Fleck,
+prozedurales Schilf am Ufer (212 Horste, Palettenfarben, kein neues Asset).
+terrain.ts bindet sie statt der flachen Basic-Fläche; lights.ts/src/worldgen/* nur
+gelesen (Diff-geprüft).
+
+Abnahme: art-director Re-Abnahme PASS 4,0/5 (1. Abnahme FAIL 2,7/5 → 6 Korrekturen
+mit Wurzel-Diagnose: Mondpfad-Azimut statt Flächen-Spec, Fog-Cap, Laterne gedämpft,
+Domain-Warp-Wellen, Schaum-Struktur). reviewer PASS (Area, Lifecycle, Determinismus,
+GLSL). iGPU-Beleg: ANGLE Mesa Intel(R) Graphics (RPL-S), kein SwiftShader;
+Determinismus 2× frameAt(7.25) bitgleich; 287 Testfiles/3092 Tests grün, build+tsc grün.
+
+Commits: #16999 0d2a5d58, #17000 e8c9bd50, #17001 3544e2ea→3544ea13, #17002 fb810f33,
+#17003 8998e27f (amend-Verlauf in git reflog). Belege: ~/games/.evidence/m11-render3d-water-look/
+(probe.json + PNGs), Abnahme-Bilder: shots/abnahme/m11-render3d-water-look-{shore,overview}.png.
+
+Offen (Folge-Karten, nicht blockierend): WorldField-Spielwasser nutzt weiterhin den
+eigenen Shader (TerrainRing.water wird in src/ nicht konsumiert — worldfield.ts fremder
+Claim); Mondpfad streak-artig strecken + Laternen-Fleck warm trennen; größte Foam-Platten
+mit Rissen brechen; R-Kanal waterBlend ungenutzt; dispose()-Pfad ungetestet. Requisiten/
+Details in der TerrainRing-Probe-Szene: Bedarf bei World-/Props-Lane melden.

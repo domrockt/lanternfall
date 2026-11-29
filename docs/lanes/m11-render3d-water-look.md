@@ -132,6 +132,23 @@ kommerziellen Pixel-Art-Spiel auslieferbar."
    World-/Props-Lane melden (bewusst aus der Wasser-Probe entfernt, Runde-4-
    Lehrbuch: fremde Layer-Artefakte).
 
+## Reviewer-Urteil (letzter Kontrolleur, über git diff main...HEAD)
+
+**PASS** — Build/Tests/tsc grün (287 Files/3092 Tests), Area-Disziplin belegt
+(`git diff main...HEAD -- src/render3d/lights.ts src/worldgen/` leer), Lifecycle
+sauber (Rebuild disposet Mesh+Reed+Texturen, kein Leak), Mondpfad-Azimut mit
+±1e-5-Guard entartet nicht. Nicht-blockierende Befunde = Folge-Karten:
+1. water.ts R-Kanal (waterBlend) gebacken, aber im Shader ungenutzt — Header-
+   Claim anpassen oder Ufer-Saum als eigene Karte.
+2. `reedTex`-Feld-Typ sollte `DataTexture | null` sein (aktuell Typ-Lüge).
+3. Testlücken: `dispose()`-Pfad ungetestet; Determinismus-Assert trivial
+   (gleicher Aufruf 2×) — Frequenzen nicht gepinnt (Drift-Risiko, bekannt).
+4. **Merge-Notiz:** `TerrainRing.water` wird in src/ nirgends konsumiert — im
+   sichtbaren Spiel rendert weiterhin der WorldField-Wasser-Shader; die
+   WaterSurface ist Proto/Probe-Seite (worldfield.ts = fremder Claim).
+5. Nit: Shader-Magic-Numbers unbenannt (in dieser Doku begründet);
+   uMaskSize impliziert quadratische Maske (immer 96×96).
+
 ## Ergebnisse / offene Punkte
 
 - K1–K5 done, jeweils ein Commit (#16999–#17003). build + test grün (287 Files /
