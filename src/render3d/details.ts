@@ -10,11 +10,14 @@
 import * as THREE from "three";
 import { CELL_WATER, CELL_WALKABLE, CHUNK_SIZE } from "../worldgen/terrain";
 import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/world/detail-set";
-import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_REED } from "../worldgen/preview/textures";
+import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
 import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
 
-/** Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). */
-function makeReeds(): DetailInstance[] {
+/**
+ * Schilf an Ufer-Wasserzellen (1:1 aus preview.ts). Exportiert für die
+ * ambient-life-Probe (Kamera-Zielwahl Schilf/Pilz, Lane m11-render3d-ambient-life).
+ */
+export function makeReeds(): DetailInstance[] {
   const out: DetailInstance[] = [];
   for (const c of FIELD) {
     for (let y = 0; y < CHUNK_SIZE; y++) {
@@ -50,8 +53,42 @@ function makeReeds(): DetailInstance[] {
 }
 
 /**
- * Mindest-Screensize des Knochen-Kerns (Lane m11-render3d-bone-minsize, K2 —
- * art-director R3, ground-detail Offener Punkt 3): der helle candleWhite/boneLight-
+ * Glühwürmchen (Lane m11-render3d-ambient-life K3, Platzierung R1): 15 aktive
+ * Punkte (Korridor 8–15), gekoppelt an die Schilf-Hälme (makeReeds): jede
+ * k-te Uferzelle des Reed-Scans bekommt ein Tier, 0.5–1.5 m versetzt —
+ * deterministisch, thematisch (Licht an Schilf) und in JEDEM Ufer-Blick
+ * lesbar, weil Schilf die ganze Uferlinie säumt (art-director R1: vorher
+ * Hash-Streuung → Korridor leer).
+ */
+export const FIREFLY_COUNT = 15;
+
+function makeFireflies(): DetailInstance[] {
+  const reeds = makeReeds();
+  const out: DetailInstance[] = [];
+  if (reeds.length === 0) return out;
+  // Die 15 dem Spieler-Anker nächsten Halme (deterministisch) — die Laterne
+  // des Spielers ist dort, und jeder Ufer-Blick in Anker-Nähe trifft Halme.
+  const withD = reeds.map((r, i) => ({ r, i, d: (r.x - 48) ** 2 + (r.y - 48) ** 2 }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .slice(0, FIREFLY_COUNT);
+  for (const { r, i } of withD) {
+    const ox = hashR(i * 7 + 1, i * 13 + 3, 818) * 2.0 - 1.0; // −1..1 m
+    const oz = hashR(i * 11 + 5, i * 3 + 9, 819) * 2.0 - 1.0;
+    out.push({
+      recipeId: "firefly",
+      sprite: SPRITE_GLOW,
+      upright: true,
+      x: r.x + ox,
+      y: r.y + oz,
+      scale: 0.55 + 0.25 * hashR(i, i * 17 + 2, 515),
+      rotDeg: 0,
+    });
+  }
+  return out;
+}
+
+/**
+ * Mindest-Screensize des Knochen-Kerns (Lane m11-render3d-bone-minsize, K2 — * art-director R3, ground-detail Offener Punkt 3): der helle candleWhite/boneLight-
  * Kern (11/32 des Sprite) liest sich an game-Distanz (dist 14) nur als 3-px-Sprenkel
  * (Vorher-Beleg: boneminsize-before.json, Kern-Größe 3 px). Der Faktor 1.5 hebt den
  * Kern auf ≥ 4 px (3 px × 1.5 = 4.5 px) — NUR Darstellungsgröße: Platzierung/Seed/
@@ -59,10 +96,41 @@ function makeReeds(): DetailInstance[] {
  */
 export const BONE_MINSCREEN_FACTOR = 1.5;
 
+/** Art-Name je Sprite-Index (Probe-Zähler, Lane m11-render3d-ambient-life K1). */
+const KIND_BY_SPRITE: Record<number, string> = {
+  0: "tuft",
+  1: "pebble",
+  2: "leaf",
+  3: "reed",
+  4: "glow",
+  5: "clod",
+  6: "mushlight",
+  7: "bone",
+};
+
 /** Reine Darstellungs-Größe je Detail-Typ (m): nur detail_bone skaliert. */
 export function detailDisplaySize(recipeId: string, sizeM: [number, number], scale: number): [number, number] {
   const f = recipeId === "detail_bone" ? BONE_MINSCREEN_FACTOR : 1.0;
   return [sizeM[0] * scale * f, sizeM[1] * scale * f];
+}
+
+/**
+ * Wind-Phase aus der Welt-Position (Lane m11-render3d-ambient-life K2): reine
+ * Funktion aus (x, z) — gleiche Stelle ⇒ gleiche Phase, deterministisch pro
+ * Sim-Zeit (der Shader mischt sie mit uTime). Kein Zufall, keine Sprünge.
+ */
+export function detailSwayPhase(x: number, z: number): number {
+  return (x * 12.9898 + z * 78.233) % 6.283;
+}
+
+/**
+ * Sway-Amplitude je Sprite (K2, art-director R1: +1–2 px Spitzenauslenkung,
+ * ruhig halten): Schilf (Sprite 3) schwingt spürbar, Grasbüschel
+ * und Pilze nur dezent — alles klein gegen die Halmhöhe (kein Positionssprung,
+ * Anker am Boden bleibt fix: Offset ∝ uv.y). Schilf = Sprite 3.
+ */
+export function swayAmplitude(sprite: number): number {
+  return sprite === 3 ? 0.075 : 0.02;
 }
 
 /** Instanzdaten: x, Bodenhöhe, z, Breite, Höhe, Sprite, rotRad, Wind-Phase (Stride 8). */
@@ -86,7 +154,7 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     data[p++] = hM;
     data[p++] = d.sprite;
     data[p++] = (d.rotDeg * Math.PI) / 180;
-    data[p++] = (d.x * 12.9898 + d.y * 78.233) % 6.283;
+    data[p++] = detailSwayPhase(d.x, d.y);
   }
   return data;
 }
@@ -100,6 +168,7 @@ uniform float uFlat;
 uniform float uTime;
 varying vec2 vUv;
 varying vec3 vWorld;
+varying float vSprite;
 void main() {
   float w = iPos.w;
   float h = iMeta.x;
@@ -119,19 +188,28 @@ void main() {
     vec3 b = vec3(-sn, 0.0, c);
     p = base + (t * cx + b * (uv.y - 0.5)) * w;
   } else {
-    float sway = sin(uTime * 1.7 + iMeta.w) * 0.05 * uv.y; // Wind oben (K3)
-    p = base + uCamRight * (cx * w + sway) + vec3(0.0, uv.y * h, 0.0);
+    // Wind (ambient-life K2): weicher Sway mit Phase aus dem Welt-Hash
+    // (iMeta.w = detailSwayPhase) + Sim-Zeit — rein berechenbar, gleicher
+    // Tick ⇒ gleiches Bild. Zwei überlagerte Sinus für organisches Schwingen,
+    // kleine Amplitude, Anker am Boden fix (Offset ∝ uv.y, keine Sprünge).
+    // Weltfeste Windrichtung (alle Halme lehnen gleich, kamerunabhängig).
+    float isReed = step(2.5, iMeta.y) * step(iMeta.y, 3.5); // Sprite 3 = Schilf
+    float swayAmp = 0.02 + 0.055 * isReed; // = swayAmplitude (K2, R1: 0.075)
+    float sway = (sin(uTime * 1.7 + iMeta.w) + 0.4 * sin(uTime * 2.9 + iMeta.w * 1.7 + 1.3)) * swayAmp * uv.y;
+    p = base + uCamRight * (cx * w) + vec3(0.94, 0.0, 0.34) * sway + vec3(0.0, uv.y * h, 0.0);
   }
   vWorld = p;
+  vSprite = iMeta.y;
   vUv = vec2((iMeta.y + cx + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
-const DETAIL_FRAG = /* glsl */ `
+export const DETAIL_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 varying vec3 vWorld;
+varying float vSprite;
 uniform sampler2D uAtlas;
 uniform vec3 uCamPos;
 uniform vec3 uFog;
@@ -145,7 +223,69 @@ void main() {
   float fog = clamp(dist / 260.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
-  gl_FragColor = vec4(toLinear(mix(mix(c.rgb, uMist, mist), uFog, fog)), 1.0);
+  // Pilzlicht als Emissive (ambient-life K4): der Glühkern leuchtet eigen-
+  // ständig — Nachtaufhellung/Mist-Glaze wirken NICHT auf ihn (sonst pulst
+  // das Licht mit dem Nebel). Kein Washout: Boost klein (1.1), Distanz-Nebel
+  // bleibt zu 30 % (ferne Pilze verblassten sonst als falsche Punkte am
+  // Horizont). Mixel-Regel unberührt: eine Pixelgröße, magFilter Nearest.
+  float isMush = step(5.5, vSprite) * step(vSprite, 6.5); // Sprite 6 = Pilzlicht
+  mist *= 1.0 - isMush;
+  fog *= 1.0 - isMush * 0.7;
+  vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
+  col = mix(col, col * 1.1, isMush);
+  gl_FragColor = vec4(toLinear(col), 1.0);
+}
+`;
+
+/**
+ * Glühwürmchen-Shader (ambient-life K3): additive Leuchtpunkte. Drift und
+ * Blinken sind reine Funktionen aus uTime + Welt-Hash-Phase (iMeta.w) —
+ * deterministisch pro Sim-Zeit, keine CPU-Arbeit im Frame.
+ */
+const GLOW_VERT = /* glsl */ `
+attribute vec4 iPos;  // x, Grundhöhe (Boden), z, Kantenlänge
+attribute vec4 iMeta; // Schwebehöhe über Boden, Sprite, unbenutzt, Phase
+uniform vec3 uCamRight;
+uniform vec3 uCamPos;
+uniform float uTime;
+varying vec2 vUv;
+varying float vGlow;
+void main() {
+  float ph = iMeta.w;
+  float t = uTime;
+  // Langsame Drift nahe Boden: überlagerte Lissajous-Kreise (r ≤ ~1.4 m)
+  // + sanftes Auf/Ab (±0.25 m) um die Schwebehöhe.
+  vec3 drift = vec3(
+    sin(t * 0.31 + ph) * 0.9 + sin(t * 0.13 + ph * 2.1) * 0.5,
+    sin(t * 0.23 + ph * 1.3) * 0.25,
+    cos(t * 0.27 + ph * 0.7) * 0.9 + cos(t * 0.17 + ph) * 0.5
+  );
+  vec3 base = vec3(iPos.x, iPos.y + iMeta.x, iPos.z) + drift;
+  vec3 p = base
+    + uCamRight * position.x * iPos.w
+    + vec3(0.0, uv.y * iPos.w, 0.0);
+  // Sanftes Blinken (art-director R1: nie tiefer als 0.3 — in jedem 1-s-Fenster
+  // sind ≥ 3–5 der 15 Punkte klar AN): Puls 0..1, quadratisch geglättet.
+  float pulse = 0.5 + 0.5 * sin(t * 0.9 + ph * 3.7);
+  vGlow = 0.3 + 0.7 * pulse * pulse;
+  vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const GLOW_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying float vGlow;
+uniform sampler2D uAtlas;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+void main() {
+  vec4 c = texture2D(uAtlas, vUv);
+  if (c.a < 0.5) discard;
+  // art-director R1: warme Paletten-Tönung (emberOrange-Richtung) — additive
+  // Punkte lasen sonst neutralgrau-weiß auf dem dunklen Wasser.
+  vec3 warm = c.rgb * vec3(1.0, 0.85, 0.55);
+  gl_FragColor = vec4(toLinear(warm * vGlow), 1.0); // additiv: Alpha ungenutzt
 }
 `;
 
@@ -194,8 +334,71 @@ function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.T
   return mesh;
 }
 
+/** Additive Glühwürmchen-Ebene (ambient-life K3): eigene Mesh-Ebene, Blend additiv. */
+function buildGlowMesh(data: Float32Array, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
+  const instCount = data.length / 8;
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  base.translate(0, 0.5, 0);
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const posArr = new Float32Array(instCount * 4);
+  const metaArr = new Float32Array(instCount * 4);
+  for (let i = 0; i < instCount; i++) {
+    posArr[i * 4] = data[i * 8];
+    posArr[i * 4 + 1] = data[i * 8 + 1];
+    posArr[i * 4 + 2] = data[i * 8 + 2];
+    posArr[i * 4 + 3] = data[i * 8 + 3];
+    metaArr[i * 4] = data[i * 8 + 4];
+    metaArr[i * 4 + 1] = data[i * 8 + 5];
+    metaArr[i * 4 + 2] = data[i * 8 + 6];
+    metaArr[i * 4 + 3] = data[i * 8 + 7];
+  }
+  geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(posArr, 4));
+  geo.setAttribute("iMeta", new THREE.InstancedBufferAttribute(metaArr, 4));
+  geo.instanceCount = instCount;
+  base.dispose();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: GLOW_VERT,
+    fragmentShader: GLOW_FRAG,
+    uniforms: {
+      uAtlas: { value: atlasTex },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamPos: mood.uCamPos,
+      uTime: mood.uTime,
+    },
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false, // Leuchtpunkte: kein Tiefen-Schreiben (additiv)
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 /** Eine Stufe der manuellen Mip-Kette (DataTexture.mipmaps: [0] = Basis). */
 interface MipLevel { data: Uint8Array; width: number; height: number; }
+
+/** Glühwürmchen-Instanzdaten (Stride 8): x, Bodenhöhe, z, Kante, Schwebehöhe, Sprite, 0, Phase. */
+function buildGlowData(list: DetailInstance[]): Float32Array {
+  const data = new Float32Array(list.length * 8);
+  let p = 0;
+  for (const d of list) {
+    data[p++] = d.x;
+    // Über Wasser (R1) an der Wasserlinie ansetzen, nicht im Seegrund.
+    data[p++] = Math.max(0.02, heightNearest(d.x, d.y));
+    data[p++] = d.y;
+    data[p++] = 0.25 * d.scale; // art-director R1: 2-px-Kern + 1-px-Halo (bei
+    // Spieldistanz 8–14 m; 1.0·scale waren ~68-px-Blobs — zu groß)
+    data[p++] = 0.35 + 0.75 * hashR(d.x | 0, d.y | 0, 616); // Schwebehöhe
+    data[p++] = d.sprite;
+    data[p++] = 0;
+    data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)
+  }
+  return data;
+}
 
 /**
  * Alpha-gewichtete Mip-Kette für den Detail-Atlas (art-director-Abnahme K5,
@@ -258,6 +461,8 @@ export class DetailLayer {
   readonly group = new THREE.Group();
   readonly mood: MoodUniforms;
   readonly count: number;
+  /** Instanzen je Detail-Art (Probe-Zähler, ambient-life K1 — rein beobachtend). */
+  readonly countsByKind: Record<string, number>;
 
   constructor() {
     this.mood = makeMoodUniforms();
@@ -278,11 +483,25 @@ export class DetailLayer {
       ...makeReeds(),
     ];
     this.count = details.length;
+    const countsByKind: Record<string, number> = {};
+    for (const d of details) {
+      const kind = KIND_BY_SPRITE[d.sprite] ?? `sprite${d.sprite}`;
+      countsByKind[kind] = (countsByKind[kind] ?? 0) + 1;
+    }
+    const fireflies = makeFireflies();
+    countsByKind["glow"] = fireflies.length; // K3: aktive Glühwürmchen (8–15)
+    this.countsByKind = countsByKind;
+    // Beleg-Hook (Muster __lf3dHero/__lf3dBillboards): Probe greift über die
+    // echte App-Seite auf Zähler/Instanzdaten zu, ohne main.ts anzufassen.
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__lf3dDetails = this;
+    }
 
     const flat = buildDetailData(details, false);
     const upright = buildDetailData(details, true);
     if (flat.length > 0) this.group.add(buildDetailMesh(flat, false, atlasTex, this.mood));
     if (upright.length > 0) this.group.add(buildDetailMesh(upright, true, atlasTex, this.mood));
+    if (fireflies.length > 0) this.group.add(buildGlowMesh(buildGlowData(fireflies), atlasTex, this.mood));
   }
 
   update(camPos: THREE.Vector3, camRight: THREE.Vector3, time: number): void {
