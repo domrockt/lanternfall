@@ -119,7 +119,9 @@ describe("Loading-Szenen-Verdrahtung (Quelltext-Check)", () => {
   });
 
   it("Loading fuehrt genau einen Task pro Frame aus und startet den Titel erst am Ende", () => {
-    expect(LOADING_TS).toContain("buildWarmupTasks(this)");
+    expect(LOADING_TS).toContain("buildWarmupTasks(this,");
+    // m11-loading-progress-real K3: gewichteter Fortschritts-Tracker angeschlossen.
+    expect(LOADING_TS).toContain("createProgressTracker");
     expect(LOADING_TS).toContain('loop: true');
     expect(LOADING_TS.indexOf("scene.start(\"title\"")).toBeGreaterThan(
       LOADING_TS.indexOf("startTitleOnce"),

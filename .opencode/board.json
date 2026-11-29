@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16430,
+  "next": 16435,
   "cards": [
     {
       "id": 1,
@@ -24839,6 +24839,121 @@
       ],
       "created": "2026-11-29T00:20:52Z",
       "updated": "2026-11-29T01:29:49Z"
+    },
+    {
+      "id": 16430,
+      "title": "m11-loading-progress-real K1: Bestand-Analyse Lade-Fortschritt",
+      "description": "Loading.ts/Boot.ts/warmup.ts analysieren: wo/wie wird Fortschritt heute gesetzt (idx/tasks uniform, Boot-Phase 0%). Befund + Ziel-Aufteilung der Tasks (Gewichte aus Texturen-Inventar) in docs/lanes/m11-loading-progress-real.md. Lane m11-loading-progress-real (Worktree lf-lanes/m11-loading-progress-real). Abnahme: Tests gruen (neue Datei + Gesamtsuite), ein Commit je Karte (Praefix M6-m11-loading-progress-real:), Belege nach ~/games/.evidence/ bzw. shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:47:28Z",
+          "by": "build",
+          "text": "doing → review: Befund + Ziel-Aufteilung in docs/lanes/m11-loading-progress-real.md; Inventar via Inventar-Skript gezählt (53 Tasks, 32 Glyphen-Chunks); Commit 4fd9fc7b"
+        },
+        {
+          "at": "2026-11-29T01:27:34Z",
+          "by": "build",
+          "text": "review → done: review → done: Bestandsanalyse in docs/lanes/m11-loading-progress-real.md, Commit 4fd9fc7b, Reviewer-Check R2 PASS"
+        }
+      ],
+      "created": "2026-11-29T00:45:31Z",
+      "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16431,
+      "title": "m11-loading-progress-real K2: WarmupTask-Gewichte + Progress-Callback",
+      "description": "src/gfx/warmup.ts rein additiv: WarmupTask bekommt optionales weight + Progress-Quelle; Gewichte aus Texturen-Inventar abgeleitet, Summe = 1, reine Funktion (testbar ohne Phaser). Lane m11-loading-progress-real (Worktree lf-lanes/m11-loading-progress-real). Abnahme: Tests gruen (neue Datei + Gesamtsuite), ein Commit je Karte (Praefix M6-m11-loading-progress-real:), Belege nach ~/games/.evidence/ bzw. shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:47:28Z",
+          "by": "build",
+          "text": "backlog → doing: K1 committed, K2 startet"
+        },
+        {
+          "at": "2026-11-29T00:49:37Z",
+          "by": "build",
+          "text": "doing → review: weight/progress/computeTaskWeights/createProgressTracker in warmup.ts (rein additiv), tsc gruen, warmup-Tests 24/24; Commit c66b65d1"
+        },
+        {
+          "at": "2026-11-29T01:27:34Z",
+          "by": "build",
+          "text": "review → done: review → done: warmup.ts weight/progress/computeTaskWeights/createProgressTracker, Commit c66b65d1, Reviewer-Check R2 PASS (Additivität bestätigt)"
+        }
+      ],
+      "created": "2026-11-29T00:45:31Z",
+      "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16432,
+      "title": "m11-loading-progress-real K3: Loading/Boot an echten Fortschritt anbinden",
+      "description": "src/scenes/Loading.ts + Boot.ts: Balken folgt gewichtetem task.isDone-Fortschritt statt uniformem idx/tasks; Ladescreen zeigt echten Init-Fortschritt. Lane m11-loading-progress-real (Worktree lf-lanes/m11-loading-progress-real). Abnahme: Tests gruen (neue Datei + Gesamtsuite), ein Commit je Karte (Praefix M6-m11-loading-progress-real:), Belege nach ~/games/.evidence/ bzw. shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:49:37Z",
+          "by": "build",
+          "text": "backlog → doing: K3 startet: Loading/Boot an gewichteten Fortschritt"
+        },
+        {
+          "at": "2026-11-29T00:51:06Z",
+          "by": "build",
+          "text": "doing → review: Balken folgt createProgressTracker (Task done => frac 1; gpu-warmup meldet pro Textur); Boot-Vor-Phase folgt Phaser-Loader-Progress. tsc+build+27 Tests gruen; Commit ea8cf81c. Fremd-Touch (dokumentiert): tests/loading-warmup.test.ts Guard-String 'buildWarmupTasks(this)' -> 'buildWarmupTasks(this,' (Verdrahtung unveraendert)"
+        },
+        {
+          "at": "2026-11-29T01:27:34Z",
+          "by": "build",
+          "text": "review → done: review → done: Loading/Boot-Verdrahtung ea8cf81c + Reviewer-FAIL R1 gefixt (done-Bericht VOR idx++, barFill.clear(), Regressionstest) in cd9113a5, Reviewer-Re-Check PASS"
+        }
+      ],
+      "created": "2026-11-29T00:45:31Z",
+      "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16433,
+      "title": "m11-loading-progress-real K4: tests/loading-progress.test.ts (NEU)",
+      "description": "Progress monoton, erreicht 1.0 erst wenn alle Tasks done, Task-Gewichte summieren zu 1. Lane m11-loading-progress-real (Worktree lf-lanes/m11-loading-progress-real). Abnahme: Tests gruen (neue Datei + Gesamtsuite), ein Commit je Karte (Praefix M6-m11-loading-progress-real:), Belege nach ~/games/.evidence/ bzw. shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:51:06Z",
+          "by": "build",
+          "text": "backlog → doing: K4 startet: loading-progress.test.ts"
+        },
+        {
+          "at": "2026-11-29T00:52:20Z",
+          "by": "build",
+          "text": "doing → review: 9 Tests in tests/loading-progress.test.ts: Gewichtssumme exakt 1, Monotonie, 1.0 erst wenn alle done (auch out-of-order), gpu-warmup-Progress-Verdrahtung; Tracker auf per-Task-Frac umgestellt; 36/36 gruen; Commit d2463b1f"
+        },
+        {
+          "at": "2026-11-29T01:27:34Z",
+          "by": "build",
+          "text": "review → done: review → done: tests/loading-progress.test.ts 11 Tests inkl. runChunk-Muster-Regression + Gegenprobe, Commits d2463b1f/cd9113a5, Reviewer-Re-Check PASS"
+        }
+      ],
+      "created": "2026-11-29T00:45:31Z",
+      "updated": "2026-11-29T01:27:34Z"
+    },
+    {
+      "id": 16434,
+      "title": "m11-loading-progress-real K5: Screenshot-Beleg + Boot-Pfad sauber",
+      "description": "Ladescreen frueh/mittel/fertig in shots/abnahme/m11-loading-progress-real-*; Boot-Pfad 0 JS-Fehler; Lane-Doku + .lane-done. Lane m11-loading-progress-real (Worktree lf-lanes/m11-loading-progress-real). Abnahme: Tests gruen (neue Datei + Gesamtsuite), ein Commit je Karte (Praefix M6-m11-loading-progress-real:), Belege nach ~/games/.evidence/ bzw. shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T00:52:20Z",
+          "by": "build",
+          "text": "backlog → doing: K5 startet: Screenshot-Beleg Ladescreen 3 Phasen + Boot-Pfad"
+        },
+        {
+          "at": "2026-11-29T01:27:34Z",
+          "by": "build",
+          "text": "doing → done: doing → done: Belege 65/85/100% in shots/abnahme/m11-loading-progress-real-*, 0 JS-Fehler, Lane-Doku K2-K5, .lane-done (Commits 4a2e16d3, 07dcbf07), Reviewer-Re-Check PASS"
+        }
+      ],
+      "created": "2026-11-29T00:45:31Z",
+      "updated": "2026-11-29T01:27:34Z"
     }
   ]
 }
