@@ -478,6 +478,41 @@ export function buildBillboardAtlas(
   tex.generateMipmaps = true;
   tex.colorSpace = THREE.SRGBColorSpace;
 
+  const lookup = createAtlasLookup(inputs, typeClassIds, plan);
+  return { texture: tex, ...lookup };
+}
+
+/** Rein: UV einer Billboard-Zelle — SPIEGEL von BILLBOARD_FRAG in billboards.ts
+ * (dort GLSL; beide müssen synchron gehalten werden, Test K4). */
+export function billboardCellUv(
+  block: number,
+  frame: number,
+  facing: number,
+  blocks: number,
+  uv: { x: number; y: number },
+): { u: number; v: number } {
+  const dir = facing % ATLAS_DIRS;
+  const blockX = block % blocks;
+  const blockY = Math.floor(block / blocks);
+  const edge = blocks * ATLAS_COLS;
+  const mx = facing >= 4 ? 1 - uv.x : uv.x;
+  return {
+    u: (blockX * ATLAS_COLS + frame) / edge + mx / edge,
+    v: (blockY * ATLAS_ROWS + dir) / edge + (1 - uv.y) / edge,
+  };
+}
+
+/** Reiner Typ→Block/-Höhe-Lookup (testbar ohne WebGL, Vertrag K2/K4). */
+export function createAtlasLookup(
+  inputs: { classId: string; recipe: { heightM: number } }[],
+  typeClassIds: (string | null)[],
+  plan: AtlasBlockPlan,
+): {
+  status: BillboardAtlasStatus;
+  blockForType(type: number): number;
+  worldHeightForType(type: number): number;
+  isRealType(type: number): boolean;
+} {
   const blockOfClass = new Map(inputs.map((inp, i) => [inp.classId, plan.blockOf[i]]));
   const heightOfClass = new Map(inputs.map((inp) => [inp.classId, inp.recipe.heightM]));
   const status: BillboardAtlasStatus = {
@@ -491,7 +526,6 @@ export function buildBillboardAtlas(
   const MOCK_HEIGHT = [0.75, 1.1, 1.7]; // TYPE_HEIGHT der Mock-Sprites
 
   return {
-    texture: tex,
     status,
     blockForType(type) {
       const cls = typeClassIds[type];
