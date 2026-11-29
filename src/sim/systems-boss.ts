@@ -102,6 +102,9 @@ export interface BossTimingStep {
  * 1. `boss.age += dt`.
  * 2. Phase: Endboss (Index 5) aus HP-Ratio via `bossPhase`, sonst 1;
  *    Wechsel als `phaseChanged` melden (v1 emittiert dann "bossPhase").
+ * 2b. Wartelisten-Timer: in v1 läuft der `PendingAction`-Decay zwischen
+ *    Phase und Catch-up (`stepPendingTimers` hier als getrennte Funktion —
+ *    unabhängige Zustände, Verhalten identisch).
  * 3. Catch-up-Akkumulation (`accrueBossCatchup`, Schwelle
  *    `BOSS_CATCHUP_DIST` 360 px, Reset darunter) — läuft UNABHÄNGIG vom
  *    View (v1: Bewegung außerhalb des View-Gates).

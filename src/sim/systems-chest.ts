@@ -136,10 +136,10 @@ export function chestGlowPhase(ageMs: number): number {
  * 2. Beendete Öffnungen werden entfernt (v1: splice im Reverse-Loop —
  *    Reihenfolge der verbleibenden Öffnungen bleibt erhalten).
  *
- * Schreibt die Übergänge in `out` (Kapazität nach Bedarf, kein Hot-Path-
- * Allokat wenn der Aufrufer wiederverwendet) und liefert deren Anzahl. Der
- * Adapter führt die Übergänge aus (Textur, Burst-Pool, Destroy) — die
- * REIHENFOLGE ist hier festgelegt und deterministisch.
+ * Schreibt die Übergänge in `out` (Objekte je Übergang; für Null-Allokat im
+ * Hot-Path kann der Aufrufer das Array wiederverwenden) und liefert deren
+ * Anzahl. Der Adapter führt die Übergänge aus (Textur, Burst-Pool, Destroy) —
+ * die REIHENFOLGE ist hier festgelegt und deterministisch.
  */
 export function stepChestOpenings(
   openings: ChestOpeningSim[],
@@ -358,7 +358,8 @@ export class GemDirectorSoA {
       const oldest = this.gems.shift();
       if (!oldest) break;
       const next = this.gems.shift();
-      if (!next) continue; // Einzelner Kristall: kann nicht weiter verschmelzen
+      if (!next) continue; // v1-Parität: ein Einzelner wird verworfen (auch
+                           // sein XP — op-für-op PickupSystem.setCap).
       const merged = mergeGemValues(oldest.value, next.value);
       oldest.size = merged.size;
       oldest.value = merged.value;

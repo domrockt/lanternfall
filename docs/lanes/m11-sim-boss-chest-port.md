@@ -97,3 +97,10 @@ Logs: `~/tmp/m11-sim-boss-chest-port-k{1,2,3}-{build,test}*.log`.
 5. Test-Datei-Lernkurve: 2 Fehlschläge waren Test-Seitig (geteilter RNG-Stream im
    Roll-Vergleich; Szenario ohne Cap-Overflow berührte `pendingXp` nie) — Paritäts-Code in
    `src/sim/**` war zu keinem Zeitpunkt abweichend.
+6. **Flake-Vorkommnis** (Review-Note): `npm test` mit 269 parallelen Workern zeigte 1 Fail in
+   `tests/sim-parity-guard.test.ts` (Browser-E2E, `waitForFunction` 30 s unter Worker-Last);
+   isoliert und per `scripts/m11-sim-parity.mjs` direkt grün („DETERMINISTISCH, 0 Abweichung“).
+   Ressourcen-Flake, nicht lane-bedingt — 2 von 3 Gesamtsuite-Läufen dieser Lane 0 fail.
+7. Reviewer-Notes umgesetzt (Kommentar-Genauigkeit): v1-Pending-Decay-Reihenfolge im
+   `stepBossAgentTiming`-Docstring ergänzt, Allokat-Claim bei `stepChestOpenings` präzisiert,
+   XP-Verlust-Einzelfall in `applyCap` kommentiert (v1-paritätisch).
