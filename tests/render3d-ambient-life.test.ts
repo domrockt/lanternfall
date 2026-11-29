@@ -38,6 +38,83 @@ function swayOffset(t: number, phase: number, amp: number, uvY = 1): number {
   return (Math.sin(t * 1.7 + phase) + 0.4 * Math.sin(t * 2.9 + phase * 1.7 + 1.3)) * amp * uvY;
 }
 
+/** JS-Spiegel der Glühwürmchen-Drift (GLOW_VERT, K3). */
+function glowDrift(t: number, ph: number): [number, number, number] {
+  return [
+    Math.sin(t * 0.31 + ph) * 0.9 + Math.sin(t * 0.13 + ph * 2.1) * 0.5,
+    Math.sin(t * 0.23 + ph * 1.3) * 0.25,
+    Math.cos(t * 0.27 + ph * 0.7) * 0.9 + Math.cos(t * 0.17 + ph) * 0.5,
+  ];
+}
+
+describe("ambient-life K3: Glühwürmchen (additive Detail-Sprites)", () => {
+  it("8–15 aktive Instanzen, Additive-Blend, gemeinsamer Atlas (keine Zusatz-Textur)", async () => {
+    const { DetailLayer, FIREFLY_COUNT } = await import("../src/render3d/details");
+    const layer = new DetailLayer();
+    expect(FIREFLY_COUNT).toBeGreaterThanOrEqual(8);
+    expect(FIREFLY_COUNT).toBeLessThanOrEqual(15);
+    const glow = layer.countsByKind["glow"] ?? 0;
+    expect(glow).toBeGreaterThanOrEqual(8);
+    expect(glow).toBeLessThanOrEqual(15);
+    const meshes = layer.group.children as unknown as THREE.Mesh[];
+    const glowMesh = meshes.find((m) => (m.material as THREE.ShaderMaterial).blending === THREE.AdditiveBlending);
+    expect(glowMesh).toBeTruthy();
+    const gm = glowMesh!.material as THREE.ShaderMaterial;
+    expect(gm.depthWrite).toBe(false); // additiv: kein Tiefen-Schreiben
+    // Keine Zusatz-Textur > Zielgröße: derselbe 256×32-Atlas wie die Details.
+    const detailTex = ((meshes[0].material as THREE.ShaderMaterial).uniforms.uAtlas.value) as THREE.Texture;
+    const glowTex = gm.uniforms.uAtlas.value as THREE.Texture;
+    expect(glowTex).toBe(detailTex);
+    expect((glowTex.image as { width: number }).width).toBe(256); // SPRITE_CELL(32) × SPRITE_COUNT(8)
+    expect((glowTex.image as { height: number }).height).toBe(32);
+    const gGeo = glowMesh!.geometry as THREE.InstancedBufferGeometry;
+    expect(gGeo.instanceCount).toBe(glow);
+  });
+
+  it("Drift deterministisch pro Sim-Zeit, langsam und bodennah", async () => {
+    const { DetailLayer, detailSwayPhase } = await import("../src/render3d/details");
+    const layer = new DetailLayer();
+    const glowMesh = (layer.group.children as unknown as THREE.Mesh[]).find(
+      (m) => (m.material as THREE.ShaderMaterial).blending === THREE.AdditiveBlending,
+    )!;
+    const pos = glowMesh.geometry.getAttribute("iPos") as THREE.InstancedBufferAttribute;
+    const meta = glowMesh.geometry.getAttribute("iMeta") as THREE.InstancedBufferAttribute;
+    // Determinismus + Grenzen: gleicher Tick ⇒ gleicher Punkt; Drift ≤ 1.4 m,
+    // Auf/Ab ≤ 0.25 m; Phase = Welt-Hash (wie Wind).
+    for (let i = 0; i < meta.count; i++) {
+      const ph = meta.getComponent(i, 3);
+      expect(ph).toBeCloseTo(detailSwayPhase(pos.getComponent(i, 0), pos.getComponent(i, 2)), 2);
+      const a = glowDrift(7.25, ph);
+      const b = glowDrift(7.25, ph);
+      expect(a).toEqual(b);
+      const d = glowDrift(7.25 + 0.4, ph);
+      // langsame Drift: ≤ 0.35 m in 0.4 s
+      expect(Math.hypot(d[0] - a[0], d[2] - a[2])).toBeLessThan(0.35);
+      expect(Math.max(Math.abs(a[0]), Math.abs(a[2]))).toBeLessThanOrEqual(1.4 + 1e-9);
+      expect(Math.abs(a[1])).toBeLessThanOrEqual(0.25 + 1e-9);
+      // bodennah: Schwebehöhe 0.35..1.1 m über Grund
+      const hover = meta.getComponent(i, 0);
+      expect(hover).toBeGreaterThanOrEqual(0.35);
+      expect(hover).toBeLessThanOrEqual(1.1);
+    }
+    expect(meta.count).toBeGreaterThanOrEqual(8);
+  });
+
+  it("Platzierung deterministisch: zwei Layer ⇒ identische Glüh-Instanzdaten", async () => {
+    const { DetailLayer } = await import("../src/render3d/details");
+    type HasGroup = { group: THREE.Group };
+    const a = new DetailLayer() as unknown as HasGroup;
+    const b = new DetailLayer() as unknown as HasGroup;
+    const meshOf = (l: HasGroup) =>
+      (l.group.children as unknown as THREE.Mesh[]).find(
+        (m) => (m.material as THREE.ShaderMaterial).blending === THREE.AdditiveBlending,
+      )!;
+    const pa = meshOf(a).geometry.getAttribute("iPos") as THREE.InstancedBufferAttribute;
+    const pb = meshOf(b).geometry.getAttribute("iPos") as THREE.InstancedBufferAttribute;
+    expect(Array.from(pa.array as Float32Array)).toEqual(Array.from(pb.array as Float32Array));
+  });
+});
+
 describe("ambient-life K2: Wind (Schilf/Gras-Sway)", () => {
   it("detailSwayPhase: reine Funktion aus (x, z), Wertebereich [0, 2π)", async () => {
     const { detailSwayPhase } = await import("../src/render3d/details");
@@ -82,6 +159,9 @@ describe("ambient-life K2: Wind (Schilf/Gras-Sway)", () => {
     const layer = new DetailLayer();
     let checked = 0;
     for (const child of layer.group.children as unknown as THREE.Mesh[]) {
+      // Nur die Detail-Meshes (nicht die additive Glüh-Ebene, die eigene
+      // Instanzdaten mit eigener Phase trägt und in K3 geprüft wird).
+      if ((child.material as THREE.ShaderMaterial).blending === THREE.AdditiveBlending) continue;
       const geo = child.geometry as THREE.InstancedBufferGeometry;
       const pos = geo.getAttribute("iPos") as THREE.InstancedBufferAttribute;
       const meta = geo.getAttribute("iMeta") as THREE.InstancedBufferAttribute;

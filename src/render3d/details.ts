@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { CELL_WATER, CELL_WALKABLE, CHUNK_SIZE } from "../worldgen/terrain";
 import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/world/detail-set";
-import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_REED } from "../worldgen/preview/textures";
+import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
 import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
 
 /**
@@ -53,8 +53,56 @@ export function makeReeds(): DetailInstance[] {
 }
 
 /**
- * Mindest-Screensize des Knochen-Kerns (Lane m11-render3d-bone-minsize, K2 —
- * art-director R3, ground-detail Offener Punkt 3): der helle candleWhite/boneLight-
+ * Glühwürmchen (Lane m11-render3d-ambient-life K3): 12 aktive Punkte (Korridor
+ * 8–15) an Senken/Ufer — begehbare Zellen, die an Wasser liegen ODER tief
+ * liegen. Deterministisch: Kandidatenliste + Sortierung nach Welt-Hash, keine
+ * Zufallsquelle. Drift/Blinken macht der Shader aus uTime + Phase (Build-Zeit
+ * Daten, kein Frame-Pfad).
+ */
+export const FIREFLY_COUNT = 12;
+
+function makeFireflies(): DetailInstance[] {
+  const cand: { x: number; z: number; h: number; r: number }[] = [];
+  for (const c of FIELD) {
+    for (let y = 0; y < CHUNK_SIZE; y++) {
+      for (let x = 0; x < CHUNK_SIZE; x++) {
+        const cell = c.mask[y * CHUNK_SIZE + x];
+        if (cell !== CELL_WALKABLE) continue;
+        const wx = c.cx * CHUNK_SIZE + x + 0.5;
+        const wz = c.cy * CHUNK_SIZE + y + 0.5;
+        let nearWater = false;
+        for (let dy = -1; dy <= 1 && !nearWater; dy++) {
+          for (let dx = -1; dx <= 1 && !nearWater; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= CHUNK_SIZE || ny >= CHUNK_SIZE) continue;
+            if (c.mask[ny * CHUNK_SIZE + nx] === CELL_WATER) nearWater = true;
+          }
+        }
+        const h = heightNearest(wx, wz);
+        if (!nearWater && h >= 0.2) continue; // Senken: Ufer oder tiefer Boden
+        cand.push({ x: wx, z: wz, h, r: hashR(x, y, 4242) });
+      }
+    }
+  }
+  cand.sort((a, b) => a.r - b.r); // deterministische Auswahl
+  const out: DetailInstance[] = [];
+  for (const c of cand.slice(0, FIREFLY_COUNT)) {
+    out.push({
+      recipeId: "firefly",
+      sprite: SPRITE_GLOW,
+      upright: true,
+      x: c.x,
+      y: c.z,
+      scale: 0.55 + 0.25 * hashR(c.x * 3 | 0, c.z * 3 | 0, 515),
+      rotDeg: 0,
+    });
+  }
+  return out;
+}
+
+/**
+ * Mindest-Screensize des Knochen-Kerns (Lane m11-render3d-bone-minsize, K2 — * art-director R3, ground-detail Offener Punkt 3): der helle candleWhite/boneLight-
  * Kern (11/32 des Sprite) liest sich an game-Distanz (dist 14) nur als 3-px-Sprenkel
  * (Vorher-Beleg: boneminsize-before.json, Kern-Größe 3 px). Der Faktor 1.5 hebt den
  * Kern auf ≥ 4 px (3 px × 1.5 = 4.5 px) — NUR Darstellungsgröße: Platzierung/Seed/
@@ -189,6 +237,54 @@ void main() {
 }
 `;
 
+/**
+ * Glühwürmchen-Shader (ambient-life K3): additive Leuchtpunkte. Drift und
+ * Blinken sind reine Funktionen aus uTime + Welt-Hash-Phase (iMeta.w) —
+ * deterministisch pro Sim-Zeit, keine CPU-Arbeit im Frame.
+ */
+const GLOW_VERT = /* glsl */ `
+attribute vec4 iPos;  // x, Grundhöhe (Boden), z, Kantenlänge
+attribute vec4 iMeta; // Schwebehöhe über Boden, Sprite, unbenutzt, Phase
+uniform vec3 uCamRight;
+uniform vec3 uCamPos;
+uniform float uTime;
+varying vec2 vUv;
+varying float vGlow;
+void main() {
+  float ph = iMeta.w;
+  float t = uTime;
+  // Langsame Drift nahe Boden: überlagerte Lissajous-Kreise (r ≤ ~1.4 m)
+  // + sanftes Auf/Ab (±0.25 m) um die Schwebehöhe.
+  vec3 drift = vec3(
+    sin(t * 0.31 + ph) * 0.9 + sin(t * 0.13 + ph * 2.1) * 0.5,
+    sin(t * 0.23 + ph * 1.3) * 0.25,
+    cos(t * 0.27 + ph * 0.7) * 0.9 + cos(t * 0.17 + ph) * 0.5
+  );
+  vec3 base = vec3(iPos.x, iPos.y + iMeta.x, iPos.z) + drift;
+  vec3 p = base
+    + uCamRight * position.x * iPos.w
+    + vec3(0.0, uv.y * iPos.w, 0.0);
+  // Sanftes Blinken: Puls 0..1, quadratisch geglättet, Boden 0.15 (nie ganz aus).
+  float pulse = 0.5 + 0.5 * sin(t * 1.1 + ph * 3.7);
+  vGlow = 0.15 + 0.85 * pulse * pulse;
+  vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const GLOW_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying float vGlow;
+uniform sampler2D uAtlas;
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+void main() {
+  vec4 c = texture2D(uAtlas, vUv);
+  if (c.a < 0.5) discard;
+  gl_FragColor = vec4(toLinear(c.rgb * vGlow), 1.0); // additiv: Alpha ungenutzt
+}
+`;
+
 /** Ebenes Einheits-Quad (x −0.5..0.5, y 0..1) als InstancedBufferGeometry. */
 function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
   const instCount = data.length / 8;
@@ -234,8 +330,69 @@ function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.T
   return mesh;
 }
 
+/** Additive Glühwürmchen-Ebene (ambient-life K3): eigene Mesh-Ebene, Blend additiv. */
+function buildGlowMesh(data: Float32Array, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
+  const instCount = data.length / 8;
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  base.translate(0, 0.5, 0);
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const posArr = new Float32Array(instCount * 4);
+  const metaArr = new Float32Array(instCount * 4);
+  for (let i = 0; i < instCount; i++) {
+    posArr[i * 4] = data[i * 8];
+    posArr[i * 4 + 1] = data[i * 8 + 1];
+    posArr[i * 4 + 2] = data[i * 8 + 2];
+    posArr[i * 4 + 3] = data[i * 8 + 3];
+    metaArr[i * 4] = data[i * 8 + 4];
+    metaArr[i * 4 + 1] = data[i * 8 + 5];
+    metaArr[i * 4 + 2] = data[i * 8 + 6];
+    metaArr[i * 4 + 3] = data[i * 8 + 7];
+  }
+  geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(posArr, 4));
+  geo.setAttribute("iMeta", new THREE.InstancedBufferAttribute(metaArr, 4));
+  geo.instanceCount = instCount;
+  base.dispose();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: GLOW_VERT,
+    fragmentShader: GLOW_FRAG,
+    uniforms: {
+      uAtlas: { value: atlasTex },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamPos: mood.uCamPos,
+      uTime: mood.uTime,
+    },
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false, // Leuchtpunkte: kein Tiefen-Schreiben (additiv)
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 /** Eine Stufe der manuellen Mip-Kette (DataTexture.mipmaps: [0] = Basis). */
 interface MipLevel { data: Uint8Array; width: number; height: number; }
+
+/** Glühwürmchen-Instanzdaten (Stride 8): x, Bodenhöhe, z, Kante, Schwebehöhe, Sprite, 0, Phase. */
+function buildGlowData(list: DetailInstance[]): Float32Array {
+  const data = new Float32Array(list.length * 8);
+  let p = 0;
+  for (const d of list) {
+    data[p++] = d.x;
+    data[p++] = heightNearest(d.x, d.y);
+    data[p++] = d.y;
+    data[p++] = 0.55 * d.scale;
+    data[p++] = 0.35 + 0.75 * hashR(d.x | 0, d.y | 0, 616); // Schwebehöhe
+    data[p++] = d.sprite;
+    data[p++] = 0;
+    data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)
+  }
+  return data;
+}
 
 /**
  * Alpha-gewichtete Mip-Kette für den Detail-Atlas (art-director-Abnahme K5,
@@ -325,6 +482,8 @@ export class DetailLayer {
       const kind = KIND_BY_SPRITE[d.sprite] ?? `sprite${d.sprite}`;
       countsByKind[kind] = (countsByKind[kind] ?? 0) + 1;
     }
+    const fireflies = makeFireflies();
+    countsByKind["glow"] = fireflies.length; // K3: aktive Glühwürmchen (8–15)
     this.countsByKind = countsByKind;
     // Beleg-Hook (Muster __lf3dHero/__lf3dBillboards): Probe greift über die
     // echte App-Seite auf Zähler/Instanzdaten zu, ohne main.ts anzufassen.
@@ -336,6 +495,7 @@ export class DetailLayer {
     const upright = buildDetailData(details, true);
     if (flat.length > 0) this.group.add(buildDetailMesh(flat, false, atlasTex, this.mood));
     if (upright.length > 0) this.group.add(buildDetailMesh(upright, true, atlasTex, this.mood));
+    if (fireflies.length > 0) this.group.add(buildGlowMesh(buildGlowData(fireflies), atlasTex, this.mood));
   }
 
   update(camPos: THREE.Vector3, camRight: THREE.Vector3, time: number): void {
