@@ -5,6 +5,11 @@
  * - Vite dev:  http://<host>:<port>/src/render3d/index.html
  * - Das echte Szenen-Schalten (?r=three) kommt in der Anbindungs-Karte NACH m11-split.
  *
+ * K2 (m11-render3d-sim-bind): Quellen-Injektion — `createRenderer({ simSource })`
+ * nimmt eine SimSource; ohne Injektion bleibt die Mock-Quelle Fallback mit
+ * deutlichem Status-Flag („sim MOCK (fallback)“ im lf3d-status + __lf3d.simSource).
+ * K3 bindet die echte Sim-Kette (src/sim/*) über src/render3d/simSource.ts an.
+ *
  * K1 (m11-proto-sight): Weltfeld + Boden/Wasser/Stimmung aus m11-world-ground-mood
  * (src/render3d/worldfield.ts + details.ts) und echte Schmiede-Requisiten
  * (propsGltf.ts) statt Platzhalter-Klötzen. Leitfaden §5.3/§10: WebGLRenderer
@@ -15,7 +20,7 @@
  * Gerätemessung liegt bei m11-proto-device.
  */
 import * as THREE from "three";
-import { createMockEnemies, advanceMockSim } from "./mockSim";
+import { createMockSource, type SimSource } from "./mockSim";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { BillboardLayer } from "./billboards";
@@ -69,7 +74,14 @@ const CAM_SETUP: Record<CamName, CamSpec> = {
   ground: { eye: [40.3, 3.2, 49.9], target: [52.8, 0.6, 57.6], fov: 26 },
 };
 
-function boot(): void {
+/** K2 m11-render3d-sim-bind: Quellen-Injektion — `createRenderer` nimmt eine
+ * SimSource (echte Sim-Kette, src/render3d/simSource.ts); ohne Injektion läuft
+ * die Mock-Quelle als DEUTLICH markierter Fallback (Status „MOCK (fallback)“). */
+export interface RendererOptions {
+  simSource?: SimSource;
+}
+
+export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
   const canvas = document.createElement("canvas");
@@ -117,16 +129,22 @@ function boot(): void {
   window.addEventListener("resize", resize);
   resize();
 
-  // Mock-SimView: feste Testdaten, echte Simulation kommt nach m11-split.
-  const sim = createMockEnemies();
-  // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)).
-  sim.playerX = anchor.x;
-  sim.playerZ = anchor.z;
-  for (let i = 0; i < sim.count; i++) {
-    sim.x[i] += anchor.x;
-    sim.z[i] += anchor.z;
+  // Quelle (K2): injizierte SimSource ODER Mock-Fallback. Bei Injektion treibt
+  // die Quelle Spieler UND Gegner selbst (echter Takt aus der Sim-Kette) — die
+  // Sicht-Hooks (walk/pose) sind Mock-Fallback-Verhalten und greifen dann nicht.
+  const injected = options.simSource ?? null;
+  const source: SimSource = injected ?? createMockSource();
+  const sim = source.view;
+  if (!injected) {
+    // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)).
+    sim.playerX = anchor.x;
+    sim.playerZ = anchor.z;
+    for (let i = 0; i < sim.count; i++) {
+      sim.x[i] += anchor.x;
+      sim.z[i] += anchor.z;
+    }
   }
-  const props = new PropFieldGltf(anchor.x, anchor.z);
+  const props = new PropFieldGltf(injected ? sim.playerX : anchor.x, injected ? sim.playerZ : anchor.z);
   scene.add(props.group);
   const billboards = new BillboardLayer(sim, scene);
 
@@ -157,10 +175,13 @@ function boot(): void {
     last = now;
     renderer.info.reset();
 
-    const tSec = now / 1000;
-    // Spike: der Mock-Spieler wandert langsam (oder Sicht-Pose/Spaziergang).
-    advanceMockSim(sim, dt);
-    if (walk) {
+    const tSec = source.animTime();
+    // Quelle weiterspielen (K2): bei Injektion gehört der Spieler der Quelle
+    // (echter Sim-Takt), der Mock-Fallback behält die Sicht-Hooks.
+    source.advance(dt);
+    if (injected) {
+      // Spielerposition/-richtung kommt aus der Sim — nichts überschreiben.
+    } else if (walk) {
       const wt = (now - walk.t0) / 1000;
       const leg = ((Math.floor(wt / (walk.seconds / 4)) % 4) + 4) % 4; // +4: JS-% bleibt bei Negativwerten negativ (Timing-Randfall wt<0)
       const frac = (wt / (walk.seconds / 4)) % 1;
@@ -226,7 +247,7 @@ function boot(): void {
     if (status) {
       const info = renderer.info;
       status.textContent =
-        `render3d sight | sim ${sim.count} enemies | calls ${info.render.calls} tris ${info.render.triangles}`;
+        `render3d sight | sim ${source.label} | ${sim.count} enemies | calls ${info.render.calls} tris ${info.render.triangles}`;
     }
     // JS-ms je Frame (Budget §10 ≤ 5 ms): CPU-Anteil des Frames (ohne GPU-Wait).
     const js = performance.now() - t0;
@@ -261,6 +282,7 @@ function boot(): void {
     info: renderer.info,
     lowRes,
     resStage: RES_STAGE,
+    simSource: { kind: source.kind, label: source.label, injected: injected !== null },
     setResolution,
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
     pending: null as [number, number][] | null,
@@ -287,4 +309,4 @@ function boot(): void {
   };
 }
 
-boot();
+createRenderer();
