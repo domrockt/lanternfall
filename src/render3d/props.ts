@@ -93,11 +93,14 @@ interface PropType {
 /**
  * Low-Poly-Fallback für Worldgen-Prop-Positionen ohne (belastbares) GLB
  * (K2/K3, Lane m11-render3d-props-gltf-bind). Zwei Zwecke:
- *  - TypeIds ohne gebundenes Rezept (ruin_wall, ruin_fence) dauerhaft als
+ *  - TypeIds ohne gebundenes Rezept (ruin_fence) dauerhaft als
  *    Low-Poly-Ersatz (Budget: GLB-Draw-Calls/Dreiecke, siehe Lane-Doku).
  *  - Fehlgeschlagene GLB-Ladungen (Route fehlt) ersetzen die Positionen
  *    synchron, damit Requisiten nie komplett verschwinden (v1-Lektion).
  * Höhen = heightM der Worldgen-Rezepte (assets/world/*-set.ts, SSOT).
+ * Farben: Paletton mit Lesbarkeits-Kontrast zum Moor-Untergrund
+ * (Lane m11-render3d-zaun-fallback — fence in emberOrange statt emberBrown,
+ * Silhouette 3 Pfosten + 2 Querlatten statt „Torrahmen“).
  */
 export interface FallbackProp {
   geo: THREE.BufferGeometry;
@@ -128,12 +131,24 @@ function wallSlab(): THREE.BufferGeometry {
 }
 
 function fence(): THREE.BufferGeometry {
-  const postA = new THREE.CylinderGeometry(0.04, 0.05, 1.0, 5, 1);
-  postA.translate(-0.45, 0.5, 0);
-  const postB = postA.clone().translate(0.9, 0, 0);
-  const rail = new THREE.BoxGeometry(1.0, 0.07, 0.06);
-  rail.translate(0, 0.8, 0);
-  return mergeGeoms([postA, postB, rail]);
+  // Lesbar als Zaun (Lane m11-render3d-zaun-fallback, K1-Befund „Torrahmen“):
+  // 3 Pfosten (±0.85/0, wie Worldgen-Rezept 1,8 m Breite) + 2 Querlatten in
+  // mittlerer Höhe, Pfostenköpfe sichtbar über der oberen Latte. Außenpfosten
+  // leicht schief (Rezept „schief“, Ruinen-Charakter). 84 Tris ≤ 1500.
+  const post = () => new THREE.CylinderGeometry(0.04, 0.055, 1.0, 5, 1);
+  const postL = post();
+  postL.translate(-0.85, 0.5, 0);
+  postL.rotateZ(0.05);
+  const postM = post();
+  postM.translate(0, 0.5, 0);
+  const postR = post();
+  postR.translate(0.85, 0.5, 0);
+  postR.rotateZ(-0.05);
+  const railHi = new THREE.BoxGeometry(1.8, 0.06, 0.05);
+  railHi.translate(0, 0.82, 0);
+  const railLo = new THREE.BoxGeometry(1.8, 0.06, 0.05);
+  railLo.translate(0, 0.48, 0);
+  return mergeGeoms([postL, postM, postR, railHi, railLo]);
 }
 
 const FALLBACK_PROPS: Record<string, FallbackProp> = {
@@ -142,7 +157,7 @@ const FALLBACK_PROPS: Record<string, FallbackProp> = {
   moor_bush: { geo: bush(), color: PAL[29], height: 1.1 },
   ruin_grave: { geo: gravestone(), color: PAL[6], height: 0.8 },
   ruin_wall: { geo: wallSlab(), color: PAL[7], height: 1.8 },
-  ruin_fence: { geo: fence(), color: PAL[16], height: 1.0 },
+  ruin_fence: { geo: fence(), color: PAL[17], height: 1.0 },
 };
 
 export function fallbackPropFor(typeId: string): FallbackProp | null {
