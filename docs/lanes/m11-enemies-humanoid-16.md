@@ -48,7 +48,11 @@ EIN Schmiede-Job aktiv; nächster Submit erst nach done-Beleg. Queue geteilt mit
 | 12 | scarecrow | 20261129-025353-scarecrow-1162 (Live-Session) | done | 301 s | 277 |
 | 13 | golem | 20261129-025909-golem-8bc3 (Live-Session) | done | 332 s | 316 |
 | 14 | gargoyle | 20261129-030525-gargoyle-2561 (Live-Session) | done | 357 s | 282 |
-| 15 | harpy | 20261129-031142-harpy-5d2f (Live-Session) | submitted | — | — |
+| 15 | harpy | 20261129-031142-harpy-5d2f → Retry 20261129-031550-harpy-b2c3 | done | 229 s | 274 |
+
+harpy-5d2f FAILED (NOT_ANIMATED: Auto-Rig hat die gefiederte Figur nicht animiert, Schritte bis 'rigged' fertig) —
+ein Retry mit unverändertem Rezept (Submit-Disziplin) lief erfolgreich: b2c3. Lehre: Harpyie-artige Rezepte haben
+Rig-Risiko; falls wiederholt, Rezept-Korrektur (Flügel näher am Körper) als 2.-Pass-Fix melden.
 
 K2-Realstand 02:26Z: **8/16 done-Belege** (F1 undead komplett). Rest 1. Pass: witchling, lich, voidcaller, scarecrow,
 golem, gargoyle, harpy, abom (Queue-Check vor jedem Submit). Danach 2. Pass (Re-Render): bogzombie, cultist, knight,
@@ -127,7 +131,7 @@ Noten-Tabelle 16/16 (Stand: laufend ergänzt):
 | voidcaller | FAIL 2/5 (Profil-Auge dirs 2/6 fehlt, Palette navy/slate statt Violett+Amber, Checker-Dither, grüngraue Fremd-Pixel, Sigil ohne Leuchten) | Rezept korrigiert (rich violet + navy, 3 Stoffstufen, amber void-Sigil mit Eigenleuchten, Kapuzenöffnung in 90°, Dither nur Bänder) | — |
 | scarecrow | FAIL 2/5 (Profil-Knopfauge kontrarm, flächiges Speckle durch Misch-Pixeldichte, rote Fremd-Pixel am Kiefer, franzende Stroh-Fäden, Stroh-Gelb nur Mini-Büschel) | Rezept korrigiert (golden straw-yellow dominant, Knopfaugen tief/leistark in allen Views, chunky Strohbündel, 3 Töne je Material) | — |
 | golem | FAIL 2/5 (Profil-Auge R2 fehlt, Stipple + rote Einzelpixel, sattgrüne Moos-Klingen schweben, Torf als Schiefer-Grau statt Braun) | Rezept korrigiert (dark warm peat brown 3 Töne, Moos als breite Polster, amber-Auge in dunkler Höhle, keine dünnen Klingen) | — |
-| gargoyle | geplant | — | — |
+| gargoyle | 3/5 | **FAIL** → 1 Re-Render (2. Pass, Rezept-Korrektur committet) | Urteil 03:2xZ (`.../gargoyle/art-director-urteil.md`): (1) Einzelpixel-Speckles über Großflächen (Rumpf/Arme/Flügel/Schwanz/Kopfseiten, R5C3-4, R6C2, R1C1) — „Verwitterungs-Streu"; (2) schwebende Schwanzspitze als isolierte Raute über dem Kopf + Schwanz löst sich in Einzelbrocken (R6C2, R3C1); (3) Flügel ragen über die Schultern und lesen sich am Kopf als Fledermaus-„Ohren". Positiv: Chibi-Proportionen, Silhouette, Gesicht auch in Profil lesbar, 3 Stufen, konsistenter Walk. Rezept-Korrektur: Speckle-Null-Klausel (keine Verwitterungs-Streu), kurzer dicker Schwanz als eine bündige Form ohne schwebende Brocken, Flügel straff gefaltet unter der Schulterlinie. Belege: `~/games/.evidence/m11-enemies-humanoid-16/gargoyle/` |
 | harpy | 5d2f **failed** (NOT_ANIMATED) → **b2c3 FAIL 2/5** (salmon Streckstab über Brust/Profil R0/R6/R7, Kopf-Stipple, breiige Füße ohne Zehen, Kopf rost/schnabel salmon statt warm braun/cream) | Rezept vollständig korrigiert (Beine/Vogelfüße fest, Arme = Flügel, Schnabel kurz flach anliegend, glatte Flächen, strikt warm braun-grün/cream + dunkelbraune Kontur) | — |
 | gargoyle | done 03:11Z (357 s, Ist-px 282, Belege `~/games/.evidence/m11-enemies-humanoid-16/gargoyle/`, Live-Session) | Abnahme läuft (dieser Versuch) | — |
 | abom | 20261129-032129-abom-2f67 (dieser Versuch submitted 03:21Z nach Queue-Check; Queue war leer) | läuft | — |
