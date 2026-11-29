@@ -32,15 +32,16 @@ Submission 2026-11-29 07:34Z (alle 6 in einer Batch):
 
 | Rezept | Job-ID | Status |
 |---|---|---|
-| ruinen-saeule-geborsten | `20261129-073449-ruinen-saeule-geborsten-5ba0` | s. u. |
-| ruinen-kapellenwand | `20261129-073449-ruinen-kapellenwand-dfe7` | s. u. |
-| ruinen-statue | `20261129-073449-ruinen-statue-2311` | s. u. |
-| ruinen-brunnen | `20261129-073449-ruinen-brunnen-585e` | s. u. |
-| ruinen-treppe | `20261129-073449-ruinen-treppe-b898` | s. u. |
-| ruinen-bogen-gestuerzt | `20261129-073449-ruinen-bogen-gestuerzt-3ecc` | done |
+| ruinen-saeule-geborsten | `20261129-073449-ruinen-saeule-geborsten-5ba0` | done, 1476 Tris |
+| ruinen-kapellenwand | `20261129-073449-ruinen-kapellenwand-dfe7` | done, 1450 Tris |
+| ruinen-statue | `20261129-073449-ruinen-statue-2311` | done, 1195 Tris |
+| ruinen-brunnen | `20261129-073449-ruinen-brunnen-585e` → `20261129-080617-ruinen-brunnen-bbe5` (K4-R2) | done, 1434 Tris |
+| ruinen-treppe | `20261129-073449-ruinen-treppe-b898` | done, 1470 Tris |
+| ruinen-bogen-gestuerzt | `20261129-073449-ruinen-bogen-gestuerzt-3ecc` → `20261129-080617-ruinen-bogen-gestuerzt-2427` (K4-R2) | done, 1453 Tris |
 
-Warte-Regel eingehalten: kein Blockier-Wait; während des Renderns Probe + Tests geschrieben.
-Erste Sichtprüfung (ruinen-bogen-gestuerzt, 4-Ansichten-Contact): liegender Rundbogen lesbar,
+Alle Dreieckszahlen ≤ MAX_PROP_TRIANGLES (1500). ✔ Warte-Regel eingehalten: kein Blockier-Wait
+> 600 s (sync `assetforge wait --timeout 580`, dazwischen Probe/Tests/Doku).
+Erste Sichtprüfung (ruinen-bogen-gestuerzt R1, 4-Ansichten-Contact): liegender Rundbogen lesbar,
 Stil/Palette konsistent zum abgenommenen ruinen-grab (helles Sandstein + Moosgrün).
 
 ## K3 — Kontaktbögen
@@ -52,7 +53,29 @@ Gesamt-Kontaktbogen nach `shots/abnahme/m11-ruinen-props-kontaktbogen-gesamt.png
 
 ## K4 — art-director-Abnahme
 
-(folgt)
+**Runde 1** (Gesamt-Kontaktbogen + Einzelbögen, 2–3x nearest, Vergleich Grab/Torbogen-Referenz):
+
+| Objekt | Urteil | Note | Beleg |
+|---|---|---|---|
+| ruinen-saeule-geborsten | PASS | 4.5 | Kapitell/Kannelierung/Bruchspalt klar; winzige Schwarzpunkt-Reihen an der Bruchkante (tolerierbar) |
+| ruinen-kapellenwand | PASS | 4 | Spitzbogenfenster mit Laibung/Sims; Rückseiten-Laibung flach aber plausibel, kein Mixel |
+| ruinen-statue | PASS | 4 | Robenfigur mit Draperie auch in Rückansicht; Warm-Kalt-Sprung in Ansicht 3 auffällig |
+| ruinen-brunnen | FAIL | 3 | Silhouette top, ABER regelmäßiges Schwarzpunkt-Dither auf Kranzrand/Schachtwand/Holzpfosten |
+| ruinen-treppe | PASS | 4 | Treppenlauf lesbar, Rückansichten ehrlich aber konsistent; Grau-Orange-Mix etwas muddelig |
+| ruinen-bogen-gestuerzt | FAIL | 3 | Ansicht 2: offene/zerrissene Unterseite (Löcher) + fliegendes Fragment; Ansicht 4 Schwarzpunkt-Rauschen |
+
+Gesamtnote R1: 3.7. Beide FAILs betreffen Textur-/Mesh-Sauberkeit, nicht Form/Silhouette.
+
+**Nachbesserungen** (Rezept-Nachschärfung + Re-Render, committet):
+1. brunnen: Verbot Dither/Sprenkel; Schachtinneres massiv dunkel (Iteration 2/2: zusätzlich
+   „no speckles … inside the shaft").
+2. bogen-gestuerzt: massive geschlossene Unterseite, keine Fragmente; Iteration 2/2 zusätzlich
+   „no thin hanging strings or wire-like tendrils" (R1.5 hatte noch Fäden).
+
+**Runde 2** (brunnen `bbe5`, bogen `2427`): Kontaktbögen + Gesamt-Abnahmebogen aktualisiert;
+Urteil folgt unten.
+
+**Runde-2-Urteil art-director:** (wird ergänzt)
 
 ## K5 — Worldgen-Bindung: FOLGE-JOB dokumentiert
 
