@@ -206,8 +206,22 @@ export const SPRITE_GLOW = 4; // weiches Emissive-Dot (Irrlicht/Glühwürmchen, 
 export const SPRITE_CLOD = 5; // Lehmklumpen (m11-render3d-ground-detail K2)
 export const SPRITE_MUSHLIGHT = 6; // Leuchtpilz (türkis selbstleuchtender Hut, Glow-Halo)
 export const SPRITE_BONE = 7; // Knochen-Rest
+// --- Boden-Decals (m11-world-boden-detail K2, alle flach) -------------------
+export const SPRITE_CRACK = 8; // Torfriss
+export const SPRITE_PUDDLE = 9; // nasse Pfütze mit Mondglanz
+export const SPRITE_TRITTE = 10; // Fußspuren (Trittfolge)
+export const SPRITE_RINNE = 11; // Wasser-Rinne / Lehmfahne
+export const SPRITE_MOSS_ISLE = 12; // Moos-Insel mit Rand
+export const SPRITE_MOSS_FLECK = 13; // kleiner Moos-Fleck
+export const SPRITE_ROOT = 14; // freiliegende Wurzel
 export const SPRITE_CELL = 32;
-export const SPRITE_COUNT = 8;
+export const SPRITE_COUNT = 15;
+
+/** Auflösungsfaktor der Atlas-Zellen relativ zur 32-px-Referenz. Alle Maler
+ *  multiplizieren Koordinaten mit u() — K3 (128 T/m am Boden) hebt nur
+ *  SPRITE_CELL, die Formen bleiben identisch (höher aufgelöst). */
+const U = SPRITE_CELL / 32;
+const u = (v: number): number => Math.round(v * U);
 
 /** Detail-Sprites (Büschel, Kiesel, Laub, Schilf + K2: Klumpen, Pilzlicht, Knochen). */
 export function makeSpriteAtlas(): SpriteAtlas {
@@ -222,6 +236,14 @@ export function makeSpriteAtlas(): SpriteAtlas {
   paintClod(atlas, SPRITE_CLOD * SPRITE_CELL);
   paintMushlight(atlas, SPRITE_MUSHLIGHT * SPRITE_CELL);
   paintBone(atlas, SPRITE_BONE * SPRITE_CELL);
+  // Boden-Decals (m11-world-boden-detail K2, alle flach)
+  paintCrack(atlas, SPRITE_CRACK * SPRITE_CELL);
+  paintPuddle(atlas, SPRITE_PUDDLE * SPRITE_CELL);
+  paintTrails(atlas, SPRITE_TRITTE * SPRITE_CELL);
+  paintRinne(atlas, SPRITE_RINNE * SPRITE_CELL);
+  paintMossIsle(atlas, SPRITE_MOSS_ISLE * SPRITE_CELL);
+  paintMossFleck(atlas, SPRITE_MOSS_FLECK * SPRITE_CELL);
+  paintRoot(atlas, SPRITE_ROOT * SPRITE_CELL);
   return { data: atlas.data, width: w, height: h, cell: SPRITE_CELL, count: SPRITE_COUNT };
 }
 
@@ -434,6 +456,198 @@ function paintBone(c: SpriteCanvas, ox: number): void {
     c.set(cx + ex, cy - 1, rgb(PAL[12]));
     c.set(cx + ex, cy, rgb(PAL[11]));
     c.set(cx + ex, cy + 1, rgb(PAL[4])); // nightSlate — Schattenkante
+  }
+}
+
+// --- Boden-Decals (m11-world-boden-detail K2, alle flach, 32er-Referenz) ----
+
+/** Torfriss: dünne, verzweigte Dunkellinie (ausgetrockneter Torf). Farbe
+ *  emberShadow (warm-dunkel, lieft unter den Moor-Tints), vereinzelt ink für
+ *  Tiefe. Random-Walk mit festem Seed → deterministisch, Kachelunkritisch
+ *  (eigenes Quad, 2-px-Rand im Cell). */
+function paintCrack(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0xc7ac);
+  const cx = ox + u(16);
+  const cy = u(16);
+  let y = 0;
+  for (let x = -u(13); x <= u(13); x++) {
+    y += rand() < 0.35 ? (rand() < 0.5 ? -1 : 1) : 0;
+    y = Math.max(-u(4), Math.min(u(4), y));
+    c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow
+    if (rand() < 0.22) c.set(cx + x, cy + y + 1, rgb(PAL[14]));
+    if (rand() < 0.1) c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenkern
+    // kurze Verzweigung
+    if (rand() < 0.06) {
+      const dir = rand() < 0.5 ? -1 : 1;
+      const len = u(2) + ((rand() * u(3)) | 0);
+      for (let s = 1; s <= len; s++) {
+        c.set(cx + x + s, cy + y + dir * s, rgb(PAL[14]));
+        if (s === len) c.set(cx + x + s, cy + y + dir * s, rgb(PAL[0]));
+      }
+    }
+  }
+}
+
+/** Nasse Pfütze: unregelmäßiger, SCHLAMMIGER Nass-Fleck — warm-dunkel
+ *  (emberShadow/nightMid-Mischung, nicht blau-schwarz), glatte Fläche liest
+ *  sonst als Loch (Vorher-Shot k2-cam0). Kühler Mondglanz-Streich nahe der
+ *  oberen Kante + emberDark-Wurfkante unten. KEIN Glow-Halo. */
+function paintPuddle(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0x9fdd);
+  const cx = ox + u(16);
+  const cy = u(16);
+  // Unregelmäßige Pfützenform: 3 überlagerte Ellipsen mit Rausch-Kante.
+  const blobs = [
+    { ex: -u(4), ey: 0, rx: u(9), ry: u(5) },
+    { ex: u(4), ey: u(1), rx: u(6), ry: u(4) },
+    { ex: u(1), ey: -u(2), rx: u(5), ry: u(3) },
+  ];
+  for (let y = -u(7); y <= u(7); y++) {
+    for (let x = -u(13); x <= u(13); x++) {
+      let inside = false;
+      for (const b of blobs) {
+        const d = ((x - b.ex) / b.rx) ** 2 + ((y - b.ey) / b.ry) ** 2 - (rand() - 0.5) * 0.25;
+        if (d <= 1) inside = true;
+      }
+      if (!inside) continue;
+      // Schlammton: warm-dunkel gemischt mit kühlem nightMid (nass).
+      const wet = rand();
+      c.set(cx + x, cy + y, rgb(wet < 0.4 ? PAL[14] : wet < 0.8 ? PAL[3] : PAL[2])); // emberShadow/nightMid/night
+    }
+  }
+  // Mondglanz: kurzer diagonaler Streich in der oberen Hälfte (kühl, hell).
+  for (let s = 0; s < u(5); s++) {
+    c.set(cx - u(4) + s, cy - u(2) - (s >> 1), rgb(s < u(2) ? PAL[12] : PAL[9])); // candleWhite/paleMist
+  }
+  c.set(cx + u(2), cy - u(1), rgb(PAL[9])); // zweiter Reflex
+  // Wurfkante unten: 1 px emberDark (Licht fängt an der Kante).
+  for (let x = -u(8); x <= u(8); x++) {
+    if (rand() < 0.4) c.set(cx + x, cy + u(4), rgb(PAL[15]));
+  }
+}
+
+/** Fußspuren: 4 kleine Tritt-Ovale in leicht geschwungener Folge (14 mit
+ *  ink-Kern), Abstand ~4 px — liest sich als Pfad im Schlamm. */
+function paintTrails(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0x71a1);
+  const cx = ox + u(16);
+  const cy = u(16);
+  for (let i = 0; i < 4; i++) {
+    const px = -u(10) + i * u(6) + ((rand() * 2) | 0);
+    const py = Math.round(Math.sin(i * 0.9) * u(2));
+    for (let y = -u(1); y <= u(1); y++) {
+      for (let x = -u(2); x <= u(2); x++) {
+        const d = (x / u(2)) ** 2 + (y / u(1)) ** 2;
+        if (d > 1) continue;
+        c.set(cx + px + x, cy + py + y, rgb(d < 0.4 ? PAL[0] : PAL[14])); // ink-Kern / emberShadow
+      }
+    }
+    c.set(cx + px, cy + py + u(1) + 1, rgb(PAL[15])); // emberDark — Wurfkante
+  }
+}
+
+/** Wasser-Rinne: geschwungene Lehmfahne — breiterer dunkler Streich mit
+ *  warmem emberDark-Rand unten (abfließendes Wasser glättet den Schlamm). */
+function paintRinne(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0x51de);
+  const cx = ox + u(16);
+  const cy = u(16);
+  let y = 0;
+  for (let x = -u(13); x <= u(13); x++) {
+    y += rand() < 0.3 ? (rand() < 0.5 ? -1 : 1) : 0;
+    y = Math.max(-u(3), Math.min(u(3), y));
+    c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow
+    c.set(cx + x, cy + y + 1, rgb(PAL[14]));
+    if (rand() < 0.5) c.set(cx + x, cy + y + 2, rgb(PAL[15])); // emberDark — Fahrkante
+    if (rand() < 0.12) c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenpunkte
+  }
+}
+
+/** Moos-Insel: unregelmäßiges Moospolster mit DUNKLEM Rand (mossNight),
+ *  gedecktem Kern (mossDark + marsh-Patches) und spärlichen hellen
+ *  Moos-Flecken (marshLight ≤ ~5 %) — gedecktes Moosgrün aus der
+ *  SCHILF_RAMP-Familie, KEIN Leuchtkern (ZIELBILD: Moos_inseln am Boden). */
+function paintMossBlob(c: SpriteCanvas, ox: number, randSeed: number, scaleRef: number): void {
+  const rand = mulberry32(randSeed);
+  const cx = ox + u(16);
+  const cy = u(16);
+  const s = (v: number): number => Math.round(v * scaleRef);
+  const blobs = [
+    { ex: s(-4), ey: s(1), rx: s(10), ry: s(7) },
+    { ex: s(5), ey: s(-2), rx: s(7), ry: s(5) },
+    { ex: 0, ey: s(2), rx: s(5), ry: s(4) },
+  ];
+  const rx = s(14);
+  const ry = s(9);
+  for (let y = -ry; y <= ry; y++) {
+    for (let x = -rx; x <= rx; x++) {
+      let inside = false;
+      for (const b of blobs) {
+        const d = ((x - b.ex) / b.rx) ** 2 + ((y - b.ey) / b.ry) ** 2 - (rand() - 0.5) * 0.4;
+        if (d <= 1) inside = true;
+      }
+      if (!inside) continue;
+      // Rand = 1-2 px dunkler (mossNight), Kern GEDECKT gescheckt: mossDark
+      // dominiert, marsh nur als Minderheits-Patch, Löcher zeigen den Boden
+      // (integriert sich statt „grüner Teppich“, Vorher-Shot k2-cam0).
+      const edge = !insideEdge(blobs, x, y, rand, 1);
+      if (edge) {
+        c.set(cx + x, cy + y, rgb(PAL[28])); // mossNight — dunkler Rand
+        continue;
+      }
+      const patch = rand();
+      if (patch < 0.08) continue; // Loch — Boden scheint durch (Integration)
+      c.set(cx + x, cy + y, rgb(patch < 0.72 ? PAL[29] : PAL[30])); // mossDark / marsh
+      if (rand() < 0.03) c.set(cx + x, cy + y, rgb(PAL[31])); // marshLight — sehr spärliche Flecken
+    }
+  }
+}
+
+/** True, wenn (x,y) auch nach Erosion um `shrink` Zelldurchmesser noch in
+ *  einem Blob liegt (Rand-Erkennung ohne zweite Kantenliste). */
+function insideEdge(
+  blobs: { ex: number; ey: number; rx: number; ry: number }[],
+  x: number,
+  y: number,
+  rand: () => number,
+  shrink: number,
+): boolean {
+  for (const b of blobs) {
+    const d = ((x - b.ex) / (b.rx - shrink)) ** 2 + ((y - b.ey) / (b.ry - shrink)) ** 2 - (rand() - 0.5) * 0.4;
+    if (d <= 1) return true;
+  }
+  return false;
+}
+
+/** Moos-Insel (groß, ~2,2 m). */
+function paintMossIsle(c: SpriteCanvas, ox: number): void {
+  paintMossBlob(c, ox, 0x3ee5, 1);
+}
+
+/** Moos-Fleck (klein, ~0,8 m). */
+function paintMossFleck(c: SpriteCanvas, ox: number): void {
+  paintMossBlob(c, ox, 0x2711, 0.42);
+}
+
+/** Freiliegende Wurzel: geschwungene dunkle Linie (emberDark) mit
+ *  emberShadow-Schatten unten, 2 kurzen Seitenwurzeln und spärlichen
+ *  emberBrown-Lichtkanten (kein Glow). */
+function paintRoot(c: SpriteCanvas, ox: number): void {
+  const rand = mulberry32(0xbeef1);
+  const cx = ox + u(16);
+  const cy = u(16);
+  let y = 0;
+  for (let x = -u(12); x <= u(12); x++) {
+    y += rand() < 0.3 ? (rand() < 0.5 ? -1 : 1) : 0;
+    y = Math.max(-u(3), Math.min(u(3), y));
+    c.set(cx + x, cy + y, rgb(PAL[15])); // emberDark — Wurzelkörper
+    c.set(cx + x, cy + y + 1, rgb(PAL[14])); // emberShadow — Schatten unten
+    if (rand() < 0.15) c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown — Lichtkante
+    // Seitenwurzel
+    if (rand() < 0.05) {
+      const dir = rand() < 0.5 ? -1 : 1;
+      for (let s = 1; s <= u(3); s++) c.set(cx + x, cy + y + dir * s, rgb(PAL[15]));
+    }
   }
 }
 
