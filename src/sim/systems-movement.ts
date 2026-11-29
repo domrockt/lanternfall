@@ -120,6 +120,20 @@ export function clampWorld(v: number): number {
 }
 
 /**
+ * SSOT-Grenzgeometrie (m11-sim-kartenrand-kollision, Dom 2026-11-29 17:05Z):
+ * clampWorld für beide Achsen EINER Spawn-Position. Die Sim-Grenze
+ * [WORLD_MARGIN_PX, WORLD_SIZE − WORLD_MARGIN_PX] IST die Kartenrand-Geometrie,
+ * die die 3D-Barriere zeigt (Folge-Karte m11-render3d-kartenrand-kulisse,
+ * Leitfaden §7.1 „ein Generator, zwei Ausgaben“) — keine zweite Wahrheitsquelle.
+ * Alle Spawn-Trichter (Gegner-Ring, Elite-Pakete, Bosse, Wellen-Sonderformen)
+ * laufen über diese Funktion; Bewegung selbst clampt in stepPlayerMovement/
+ * stepEnemyMovement.
+ */
+export function clampSpawnPoint(x: number, y: number): { x: number; y: number } {
+  return { x: clampWorld(x), y: clampWorld(y) };
+}
+
+/**
  * Ein Bewegungsschritt für Slot `i`: Separation akkumulieren, Knockback
  * decayen/klemmen, integrieren, an die Weltgrenzen klemmen — alles auf den
  * SoA-Arrays. `self` ist die eigene Entity (für den `n === self`-Vergleich im

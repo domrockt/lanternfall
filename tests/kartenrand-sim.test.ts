@@ -21,6 +21,7 @@
  * hält bei 102,19 m, das Weltfeld endet bei 96 m.
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { WORLD_SIZE } from "../src/config";
 import {
@@ -30,11 +31,17 @@ import {
   stepEnemyMovement,
   stepPlayerMovement,
   type EnemyMoveParams,
-} from "../src/systems-movement";
+} from "../src/sim/systems-movement";
 import { createSimBindSource } from "../src/render3d/simSource";
 import { SIM_TICK_STEP } from "../src/sim/clock";
 import { SpatialHash } from "../src/systems/SpatialHash";
 import { pxToM } from "../src/sim/units";
+
+/** Hilfs-Assert (statt expect.extend — kein Module-Augmentation-Rauschen). */
+function expectWithin(v: number, min: number, max: number): void {
+  expect(v, `OOB: ${v}∉[${min}, ${max}]`).toBeGreaterThanOrEqual(min);
+  expect(v).toBeLessThanOrEqual(max);
+}
 
 const MIN = WORLD_MARGIN_PX;
 const MAX = WORLD_SIZE - WORLD_MARGIN_PX;
@@ -123,8 +130,8 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     };
     for (let i = 0; i < 4; i++) {
       stepEnemyMovement(soa, i, hash, scratch, self, p);
-      expect(soa.x[i]).toBeWithinInterval(MIN, MAX);
-      expect(soa.y[i]).toBeWithinInterval(MIN, MAX);
+      expectWithin(soa.x[i], MIN, MAX);
+      expectWithin(soa.y[i], MIN, MAX);
     }
     // Ecke exakt: weiter nach außen gedrückt bleibt auf [MIN, MAX] geklemmt.
     for (let t = 0; t < 600; t++) {
@@ -143,8 +150,8 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
         const sx = MIN + Math.cos(angle) * r;
         const sy = MIN + Math.sin(angle) * r;
         const c = clampSpawnPoint(sx, sy);
-        expect(c.x).toBeWithinInterval(MIN, MAX);
-        expect(c.y).toBeWithinInterval(MIN, MAX);
+        expectWithin(c.x, MIN, MAX);
+        expectWithin(c.y, MIN, MAX);
       }
     }
     // Normalfall im Innenraum: unverändert (kein unnecessary Snap).
@@ -277,21 +284,4 @@ describe("Kartenrand = Simulationsgrenze (SSOT [10, 4086] px)", () => {
     // Dokumentierter Ist-Stand (siehe JSON + Lane-Doku):
     expect(evidence.hero.fieldOobEventsBeyond96m).toBeGreaterThan(0);
   });
-});
-
-// Vitest-Matcher für das Clamp-Intervall (lesbar statt vieler expect-Gatter).
-declare module "vitest" {
-  interface Assertion<T> {
-    toBeWithinInterval(min: number, max: number): T;
-  }
-}
-expect.extend({
-  toBeWithinInterval(received: number, min: number, max: number) {
-    const pass = received >= min && received <= max;
-    if (pass) return { pass: true, message: () => `${received} in [${min}, ${max}]` };
-    return {
-      pass: false,
-      message: () => `erwartet ${received} in [${min}, ${max}] — OUT OF BOUNDS`,
-    };
-  },
 });
