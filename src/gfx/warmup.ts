@@ -144,7 +144,9 @@ export function computeTaskWeights(labels: readonly string[], inv?: WarmupInvent
  * Lane m11-loading-progress-real K2: gewichteter Fortschritts-Akkumulator
  * (reine Funktion, von Loading.runChunk genutzt). onTaskProgress(taskIndex, frac)
  * meldet den Stand des Tasks taskIndex (frac 0..1) und liefert den Gesamt-
- * fortschritt 0..1. MONOTON: ein Rueckmeldungs-Wert wird nie unterschritten.
+ * fortschritt 0..1. MONOTON: ein Rueckmeldungs-Wert wird nie unterschritten;
+ * 1.0 ist erst erreichbar, wenn ALLE Tasks frac >= 1 gemeldet haben
+ * (unabhaengig von der Reihenfolge — Vertrag K4).
  */
 export interface WarmupProgressTracker {
   onTaskProgress(taskIndex: number, frac: number): number;
@@ -152,14 +154,16 @@ export interface WarmupProgressTracker {
 }
 
 export function createProgressTracker(weights: readonly number[]): WarmupProgressTracker {
+  const fracs = weights.map(() => 0);
   let value = 0;
   return {
     get value(): number { return value; },
     onTaskProgress(taskIndex: number, frac: number): number {
       if (taskIndex < 0 || taskIndex >= weights.length) return value;
       const f = Math.min(1, Math.max(0, frac));
-      const computed = Math.min(1, weights.slice(0, taskIndex).reduce((a, b) => a + b, 0) + f * weights[taskIndex]);
-      value = Math.max(value, computed);
+      if (f <= fracs[taskIndex]) return value; // Monotonie: nur max() merken
+      value = Math.min(1, value + (f - fracs[taskIndex]) * weights[taskIndex]);
+      fracs[taskIndex] = f;
       return value;
     },
   };
