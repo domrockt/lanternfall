@@ -416,6 +416,9 @@ export class PowerupsLayer implements SimEventHandler {
   private readonly data: THREE.InstancedBufferAttribute;
   private readonly mat4 = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
+  /** Kamera-Facing-Quaternion (m11-render3d-powerups-popring K2): Scratch,
+   * je Frame EINMAL aus der übergebenen Kamera kopiert — keine Allokation. */
+  private readonly faceQ = new THREE.Quaternion();
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
   /** Letzte bekannte Spielerposition (Meter) — Pop-Spawnpunkt. */
@@ -566,10 +569,28 @@ export class PowerupsLayer implements SimEventHandler {
    * (Meter, Boden via heightAt, Bob 8 Frames à 8 fps wie Pickups) + Pops als
    * wachsende Ringe. `mesh.count` = Powerups + Pops; Slots ≥ aktiv werden
    * neu geparkt (keine Leichen-Matrizen). Keine Allokation im Hot Path.
+   *
+   * Kamera-Facing (m11-render3d-powerups-popring K2, Vorher-Befund: Seiten-
+   * höhe 0 px bei 90°-Kamera): ist `camera` übergeben, richten sich ALLE
+   * aktiven Instanzen (Powerup-Slots + Pop-Ring — beide hatten denselben
+   * Defekt, Identitäts-Quaternion = feste Normale +z) quaternion-basiert zur
+   * Kamera: Instanz-Quaternion = Kamera-Quaternion ⇒ die Plane-Normale
+   * (lokal +z) zeigt entgegen der Kamera-Blickrichtung (Kamera blickt entlang
+   * lokal −z) — das Billboard steht dem Betrachter frontal, aus JEDEM
+   * Kamerawinkel (Probe-/Boss-Diagonalkameras, Overview). Ohne `camera`
+   * (Legacy-Aufrufe bestehender Tests/Probes) bleibt der alte Stand
+   * (Identität, Normale +z) bitgleich.
    */
-  render(playerXM: number, playerZM: number, lantern: THREE.Vector3, time: number): void {
+  render(
+    playerXM: number,
+    playerZM: number,
+    lantern: THREE.Vector3,
+    time: number,
+    camera?: THREE.Camera,
+  ): void {
     this.playerXM = playerXM;
     this.playerZM = playerZM;
+    const face = camera ? this.faceQ.copy(camera.quaternion) : this.q;
     const mat = this.mesh.material as THREE.ShaderMaterial;
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
@@ -591,7 +612,7 @@ export class PowerupsLayer implements SimEventHandler {
       const gy0 = this.heightAt(wx, wz);
       this.pos.set(wx, gy0 + hover + bobY, wz);
       this.scale.set(POWERUP_HEIGHT_M, POWERUP_HEIGHT_M, POWERUP_HEIGHT_M);
-      this.mat4.compose(this.pos, this.q, this.scale);
+      this.mat4.compose(this.pos, face, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
       d[i * 3] = POWERUP_CELL_FOR_ID[p.id as PassiveId] ?? 0;
       d[i * 3 + 1] = 1;
@@ -607,7 +628,7 @@ export class PowerupsLayer implements SimEventHandler {
       const grow = 0.25 + t01 * POWERUP_POP_RADIUS_M;
       this.pos.set(pop.x, gy0 + 0.06, pop.z);
       this.scale.set(grow, grow, grow); // Billboard-Ring, wachsend
-      this.mat4.compose(this.pos, this.q, this.scale);
+      this.mat4.compose(this.pos, face, this.scale);
       this.mesh.setMatrixAt(pu + k, this.mat4);
       d[(pu + k) * 3] = POWERUP_CELL_RING;
       d[(pu + k) * 3 + 1] = 1 - t01;
