@@ -63,8 +63,11 @@ const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
 const MAX_ACCENTS = 6;
 
 // --- Laterne am Spieler (Lane m11-render3d-player-light, K2) ----------------
-/** Licht-Radius der Spieler-Laterne (m) — konsistent zum lanternTerm des
- *  Terrain-Shaders (worldfield.ts: max(0, 1 - d/12)). */
+/** Licht-Radius der Material-Reaktion (m) für gepatchte Welt-Materialien
+ *  (applyLanternReaction, Boden-Detail/Requisiten-Umfeld — Gameplay-Lesbarkeit).
+ *  NICHT mehr der sichtbare Boden-Kreis: der kommt seit Lane
+ *  m11-render3d-boden-licht-zielbild aus dem Terrain-Shader
+ *  (worldfield.ts LANTERN_GROUND_RADIUS_M = 1,6 m, weicher Falloff). */
 export const LANTERN_RADIUS = 12;
 /** Laterne-Höhe über dem Boden (m): Handhöhe des Helden. */
 export const LANTERN_HEIGHT = 1.7;
@@ -78,11 +81,13 @@ const LANTERN_DECAY = 1.6;
 const LANTERN_FLICKER_HZ = 7;
 const LANTERN_FLICKER_AMP = 0.16;
 /** Glow-Sprite: Kerngröße (m) und Deckel der Additiv-Deckkraft (kein Fullbright,
- *  Near-White-Tor ≤ 4,16 % bleibt). Korrigierende Iteration K4: 1,35 → 0,95 —
- *  kompakter Kern, der Boden-Pool bleibt sichtbar (wirkt als Laterne, nicht
- *  als Burst). */
-const GLOW_SIZE = 0.95;
-const GLOW_OPACITY = 0.9;
+ *  Near-White-Tor ≤ 4,16 % bleibt). Lane m11-render3d-boden-licht-zielbild
+ *  (Dom 09:45Z „Held darin klar sichtbar, nicht überstrahlt“): 0,95 → 0,62 und
+ *  0,9 → 0,8 — ZIELBILD: Laternen-Kern ≈ 4 % Bildbreite; der BODEN-Kreis kommt
+ *  jetzt aus dem Terrain-Shader (worldfield.ts LANTERN_GROUND_RADIUS_M = 1,6 m,
+ *  vorher: 12-m-Term = Flutlicht) — der Sprite ist nur noch die Quelle. */
+const GLOW_SIZE = 0.62;
+const GLOW_OPACITY = 0.8;
 /** Laternen-Körper (Silhouette): Kantenlänge (m) — klein gegen den Glow. */
 const BODY_SIZE = 0.32;
 /** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —

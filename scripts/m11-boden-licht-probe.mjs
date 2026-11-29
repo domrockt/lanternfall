@@ -230,9 +230,9 @@ const GAME_UNLIT_RECTS = [
   [0.62, 0.80, 0.72, 0.88], // unten rechts
 ];
 const GAME_LIT_RECTS = [
-  [0.47, 0.47, 0.53, 0.52], // unter dem Hero (Kreis-Mitte)
-  [0.42, 0.45, 0.46, 0.49], // links unten im Kreis
-  [0.55, 0.45, 0.59, 0.49], // rechts unten im Kreis
+  [0.44, 0.52, 0.49, 0.57], // links im Pool (Pool-Zentrum ~0.49w/0.58h, K2-Messung)
+  [0.52, 0.55, 0.57, 0.6], // rechts im Pool
+  [0.46, 0.6, 0.51, 0.64], // unter dem Pool-Zentrum
 ];
 
 const METRIC_FN_SRC = `
