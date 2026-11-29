@@ -24,12 +24,12 @@ import {
 } from "./sprites";
 
 /**
- * Mock-Typ-IDs (Sim-Typ 0..2 im Proto): die Mock-Sprites stellten Moorratte,
- * Irrlicht und Moorleiche dar — reale Entsprechungen für Status/Fallback-
- * Labels. Rezepte dieser Klassen sind teils noch nicht im Worktree (wisp/
- * horror auf main nachgezogen) → Mock-Fallback mit Status-Flag.
+ * Sim-Typ → Klasse (Index = type im SimView): Rezepte aus
+ * assets/recipes/enemies/<id>-prop.json. null → Mock-Fallback-Block.
+ * K3-Stand: wolf/slime/crow; weitere Klassen folgen, wenn deren Anim-Kinds
+ * (sonder/schweber) gebacken werden. Humanoide bewusst NICHT (belegte Rezepte).
  */
-const MOCK_TYPE_IDS = ["bog_rat", "wisp", "horror"];
+const TYPE_CLASS_IDS: (string | null)[] = ["wolf", "slime", "crow"];
 
 /** Weltgröße der Mock-Billboards (Meter, Fallback wenn kein echter Atlas). */
 const MOCK_TYPE_HEIGHT = [0.75, 1.1, 1.7]; // Ratte / Irrlicht / Moorleiche
@@ -41,7 +41,27 @@ const TYPE_ASPECT = 1.0; // Sprite-Zelle quadratisch
  * K3-Stand: wolf/slime/crow; weitere Klassen folgen, wenn deren Anim-Kinds
  * (sonder/schweber) gebacken werden. Humanoide bewusst NICHT (belegte Rezepte).
  */
-const REAL_CLASSES: { classId: string; recipe: EnemyBakeRecipe }[] = []; // K3 fügt wolf/slime/crow ein
+const REAL_CLASSES: { classId: string; recipe: EnemyBakeRecipe }[] = [
+  recipeOf(wolfRaw),
+  recipeOf(slimeRaw),
+  recipeOf(crowRaw),
+];
+
+// Rezept-Rohimporte (Vite ?raw): die JSON-Dateien liegen bewusst außerhalb
+// src/ (Schmiede-Quelle, assets/recipes/enemies/) — resolveJsonModule ist
+// nicht an, daher ?raw + JSON.parse zur Laufzeit (Bake braucht eh nur Werte).
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import wolfRaw from "../../assets/recipes/enemies/wolf-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import slimeRaw from "../../assets/recipes/enemies/slime-prop.json?raw";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import crowRaw from "../../assets/recipes/enemies/crow-prop.json?raw";
+
+/** Rezept-JSON → Bake-Subset (Restfelder der Animation nutzt buildBakedClass). */
+function recipeOf(raw: string): { classId: string; recipe: EnemyBakeRecipe } {
+  const r = JSON.parse(raw) as EnemyBakeRecipe;
+  return { classId: r.id, recipe: r };
+}
 
 /**
  * Kombinierten Atlas bauen; schlägt der Bake fehl (z. B. kein WebGL2 im
@@ -50,12 +70,12 @@ const REAL_CLASSES: { classId: string; recipe: EnemyBakeRecipe }[] = []; // K3 f
  */
 function buildAtlasOrMock(classes: { classId: string; recipe: EnemyBakeRecipe }[]): BillboardAtlas {
   try {
-    return buildBillboardAtlas(classes, MOCK_TYPE_IDS);
+    return buildBillboardAtlas(classes, TYPE_CLASS_IDS);
   } catch (e) {
     console.warn("[billboards] Atlas-Bake fehlgeschlagen, Mock-Fallback:", e);
     return {
       texture: makeEnemyAtlas(),
-      status: { real: [], fallback: [...MOCK_TYPE_IDS], blocks: 1, baked: false },
+      status: { real: [], fallback: TYPE_CLASS_IDS.map((_, t) => `type${t}`), blocks: 1, baked: false },
       blockForType: (type) => Math.min(type, 3),
       worldHeightForType: (type) => MOCK_TYPE_HEIGHT[type] ?? 1,
       isRealType: () => false,
@@ -131,13 +151,14 @@ export class BillboardLayer {
 
   constructor(sim: SimView, scene: THREE.Scene) {
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
-    this.atlasStatus = {
-      ...this.atlas.status,
-      fallback: [
-        ...this.atlas.status.fallback,
-        ...MOCK_TYPE_IDS.map((id, t) => (this.atlas.isRealType(t) ? "" : id)).filter(Boolean),
-      ],
+    this.atlasStatus = this.atlas.status;
+    // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlas = {
+      ...this.atlasStatus,
+      blocksPerType: [0, 1, 2].map((t) => this.atlas.blockForType(t)),
     };
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasCanvas = // kombinierter Atlas als Canvas (Beleg-Dump)
+      (this.atlas.texture as { image?: HTMLCanvasElement }).image ?? null;
 
     const geo = new THREE.PlaneGeometry(TYPE_ASPECT, 1);
     geo.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)

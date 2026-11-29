@@ -191,16 +191,21 @@ export function planAtlasBlocks(classCount: number, mockBlocks = 3): AtlasBlockP
   };
 }
 
-/** Rein: Pixel-Ursprung einer Atlas-Zelle (Test K4, Frame-Sampling). */
+/** Rein: Pixel-Ursprung einer Atlas-Zelle (Test K4, Frame-Sampling).
+ * Block → (blockX, blockY) im Block-Gitter wie im Shader: blockX = block mod
+ * blocks, blockY = floor(block / blocks); Spalte = blockX*4 + frame,
+ * Reihe = blockY*4 + dir. */
 export function atlasCellOrigin(
   block: number,
   frame: number,
   dir: number,
   blocks: number,
 ): { px: number; py: number } {
-  const col = block * ATLAS_COLS + frame;
-  const row = block * ATLAS_ROWS + dir;
-  return { px: col * CELL, py: row * CELL };
+  const blockX = block % blocks;
+  const blockY = Math.floor(block / blocks);
+  const px = (blockX * ATLAS_COLS + frame) * CELL;
+  const py = (blockY * ATLAS_ROWS + dir) * CELL;
+  return { px, py };
 }
 
 /** Status des kombinierten Atlas (Abnahme: ≥3 Klassen real, Rest Mock-Fallback). */
@@ -387,7 +392,9 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
       cam.position.set(Math.sin(a) * 10, half, Math.cos(a) * 10);
       cam.lookAt(target);
       renderer.render(scene, cam);
-      renderer.getContext().readPixels(0, 0, CELL, CELL, THREE.RGBAFormat, THREE.UnsignedByteType, buf);
+      // three r187-Konstanten sind nicht mehr GL-Enums → rohe GL-Werte nehmen
+      const gl = renderer.getContext();
+      gl.readPixels(0, 0, CELL, CELL, gl.RGBA, gl.UNSIGNED_BYTE, buf);
       // GL liest bottom-up → Vertrag: Reihe 0 = oben
       const img = new ImageData(CELL, CELL);
       for (let y = 0; y < CELL; y++) {
@@ -401,14 +408,16 @@ function bakeClassCells(recipe: EnemyBakeRecipe, renderer: THREE.WebGLRenderer):
 
 /**
  * Kombinierter Gegner-Atlas: echte Klassenblöcke (Runtime-Bake aus Rezepten)
- * + Mock-Block als Fallback. Wirft bei fehlendem WebGL → Aufrufer fängt und
- * fällt komplett auf Mock zurück (Status-Flag, kein Crash).
+ * + Mock-Blöcke als Fallback. `typeClassIds[type]` = Klassen-Id des Sim-Typs
+ * (oder null → Mock-Fallback-Block). Wirft bei fehlendem WebGL → Aufrufer
+ * fängt und fällt komplett auf Mock zurück (Status-Flag, kein Crash).
  */
 export function buildBillboardAtlas(
   inputs: { classId: string; recipe: EnemyBakeRecipe }[],
-  mockTypes: string[],
+  typeClassIds: (string | null)[],
 ): BillboardAtlas {
-  const plan = planAtlasBlocks(inputs.length, mockTypes.length);
+  const fallbackTypeCount = Math.max(1, typeClassIds.filter((c) => c === null).length);
+  const plan = planAtlasBlocks(inputs.length, fallbackTypeCount);
   const edge = plan.blocks * CELL * ATLAS_COLS; // px pro Atlas-Kante
   const cv = document.createElement("canvas");
   cv.width = edge;
@@ -473,7 +482,9 @@ export function buildBillboardAtlas(
   const heightOfClass = new Map(inputs.map((inp) => [inp.classId, inp.recipe.heightM]));
   const status: BillboardAtlasStatus = {
     real: inputs.map((i) => i.classId),
-    fallback: [...mockTypes],
+    fallback: typeClassIds
+      .map((c, t) => (c === null || !blockOfClass.has(c) ? `type${t}` : ""))
+      .filter(Boolean),
     blocks: plan.blocks,
     baked: true,
   };
@@ -483,14 +494,25 @@ export function buildBillboardAtlas(
     texture: tex,
     status,
     blockForType(type) {
-      const cls = mockTypes[type] ?? "";
-      return blockOfClass.get(cls) ?? plan.mockBlock + Math.min(type, plan.mockBlocks - 1);
+      const cls = typeClassIds[type];
+      if (cls && blockOfClass.has(cls)) return blockOfClass.get(cls)!;
+      // Mock-Fallback: pro Fallback-Typ ein eigener Block (andere Fallback-
+      // Typen zeigen verschiedene Mock-Sprites, wie vor der Verdrahtung).
+      let fb = 0;
+      for (let t = 0; t < type; t++) {
+        const c = typeClassIds[t];
+        if (!c || !blockOfClass.has(c)) fb++;
+      }
+      return plan.mockBlock + Math.min(fb, plan.mockBlocks - 1);
     },
     worldHeightForType(type) {
-      return heightOfClass.get(mockTypes[type] ?? "") ?? MOCK_HEIGHT[type] ?? 1;
+      const cls = typeClassIds[type];
+      const h = cls ? heightOfClass.get(cls) : undefined;
+      return h ?? MOCK_HEIGHT[type] ?? 1;
     },
     isRealType(type) {
-      return blockOfClass.has(mockTypes[type] ?? "");
+      const cls = typeClassIds[type];
+      return !!cls && blockOfClass.has(cls);
     },
   };
 }
