@@ -72,6 +72,14 @@ function sha256(buf) {
 function phaserManifest(dir) {
   const files = {};
   const skipTop = new Set(["render3d", "v2"]); // Render3D-Asset-Subtree + Prop-GLB-Kopie sind NICHT Phaser-Output
+  // Asset-Dateinamen tragen den Content-Hash — und der Stempel wandert in den
+  // Content (debug-Chunk) → Dateinamen je Build. Muster "48/48 nach
+  // Stamp-Normierung" (m11-render3d-build-entry): Hash-Segment der Namen UND
+  // Stempel im Inhalt normieren; alles andere muss identisch bleiben.
+  const ASSET_HASH = /-[A-Za-z0-9_-]{8}\.(js|css|png|woff2?|json|html|svg)$/;
+  // Chunk-Referenzen im Inhalt (import "./debug-<hash>.js", preload-Liste im
+  // index.html) kaskadieren aus dem Stempel → ebenfalls normieren.
+  const ASSET_REF = /([A-Za-z0-9_-]+)-[A-Za-z0-9_-]{8}\.(js|css|png|woff2?|json|svg|html)/g;
   const walk = (rel) => {
     const abs = join(dir, rel);
     for (const entry of readdirSync(abs, { withFileTypes: true })) {
@@ -80,8 +88,12 @@ function phaserManifest(dir) {
       if (entry.isDirectory()) walk(r);
       else {
         const buf = readFileSync(abs === dir ? join(dir, entry.name) : join(dir, r));
+        // Stempel IMMER ersetzen (kein /g+test() — lastIndex-Drift lief sonst
+        // unnormierte Hashes): Text-Transform ist deterministisch, also bleiben
+        // Vorher/Nachher vergleichbar (auch für Binärdateien).
         const text = buf.toString("utf8");
-        files[r] = sha256(STAMP_RE.test(text) ? Buffer.from(text.replace(STAMP_RE, "STAMP")) : buf);
+        const key = r.replace(ASSET_HASH, ".$1");
+        files[key] = sha256(Buffer.from(text.replace(ASSET_REF, "$1.$2").replace(STAMP_RE, "STAMP")));
       }
     }
   };
