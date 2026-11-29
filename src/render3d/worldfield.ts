@@ -429,7 +429,14 @@ uniform float uMoorNear; // volles Gewicht bis hierher (m)
 uniform float uMoorFar; // 0 Gewicht ab hier (m) — Fern-Pfad unangetastet
 ${TOON_HEAD}
 void main() {
-  vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m (Wrap REPEAT je Kachel)
+  // Lane m11-render3d-kartenrand-kartenrand: flachenabhängige UV — Vertikal-
+  // flächen (Barriere-Felswände, Klippen) bekommen Seiten-UVs statt der
+  // degenerierten xz-Projektion (Streifen/Slabs). Boden (n.y > 0,5): uv = xz
+  // wie bisher → Feld-Terrain bitgleich.
+  vec3 nFace = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(nFace, vec3(0.0, 1.0, 0.0)) < 0.0) nFace = -nFace;
+  vec2 uv = abs(nFace.y) > 0.5 ? vWorld.xz
+           : (abs(nFace.x) > 0.5 ? vWorld.zy : vWorld.xy); // 1 Kachel = 1 m → 128 Texel/m
   vec3 albedo =
     texture2D(uT0, uv).rgb * vW0.x +
     texture2D(uT1, uv).rgb * vW0.y +
@@ -509,8 +516,7 @@ void main() {
       vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw * glossCore;
     albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
-  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  if (dot(n, vec3(0.0, 1.0, 0.0)) < 0.0) n = -n;
+  vec3 n = nFace; // Flächennormale bereits oben berechnet (UV-Auswahl)
   // Lane m11-render3d-boden-licht-zielbild: Boden torfig-warm (ZIELBILD-Band
   // #2d3326–#4e392b, luma 15–25 %, R > B — vorher kühl-grünlich 0.80/1.02/0.88,
   // „Grün-Frosch-Look“), Moos-Inseln (Splat-Gewicht Moos + Gras-Anteil) bleiben
@@ -939,7 +945,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   for (let s = 0; s < segs; s++) {
     const x0 = (F * s) / segs;
     const x1 = (F * (s + 1)) / segs;
-    const tint = 0.8 + 0.25 * hashR(s, 0x44e4, SEED ^ 0x9a77c);
+    const tint = 0.42 + 0.16 * hashR(s, 0x44e4, SEED ^ 0x9a77c); // Südklippe dunkel (Schattenseite, liest als Fels im Moorwasser-Schatten)
     const mark = buf.pos.length / 3;
     barrierQuad(buf, [x0, deepY, 0], [x1, deepY, 0], [x1, 0.6, 0], [x0, 0.6, 0], [0, 0, -1], tint);
     barrierWeights(buf, mark, ROCK);
@@ -1157,6 +1163,14 @@ export class WorldField {
     const terrain = new THREE.Mesh(buildTerrainGeometry(), terrainMat);
     terrain.receiveShadow = true;
     this.group.add(terrain);
+
+    // Lane m11-render3d-kartenrand-kulisse (K2): Kartenrand-Barriere + Jenseits-
+    // Kulisse — dieselbe Grenzgeometrie wie die Sim (K3: Innenkante auf der
+    // Kartengrenze, Abstand zur äußersten erreichbaren Sim-Position exakt
+    // WORLD_MARGIN_PX). Ein Mesh im Terrain-Material → 1 zusätzlicher Draw-Call.
+    const barrier = new THREE.Mesh(buildBarrierGeometry(), terrainMat);
+    barrier.receiveShadow = true;
+    this.group.add(barrier);
 
     const waterMat = new THREE.ShaderMaterial({
       vertexShader: WATER_VERT,
