@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19791,
+  "next": 19996,
   "cards": [
     {
       "id": 1,
@@ -31451,11 +31451,17 @@
       "id": 19504,
       "title": "merge-hud-icons-bind K2: .lane-done aufraeumen, Board synchronisieren",
       "description": ".lane-done nach Merge von main entfernen (Praezedenz 00746715). Lane-Karten #18930-#18933 mit Notiz 'lane #<alt>' auf main-Board ergaenzen und nach Merge 4b0c51d0 auf done schliessen. AK: Commit nennt Karte, board.json synchron, .lane-done weg.",
-      "column": "doing",
+      "column": "done",
       "assignee": "lead",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:58:14Z",
+          "by": "build",
+          "text": "doing → done: Supervisor: Rebase (14 Commits) auf 769cf855 + board.json-Konfliktlösung (main-Board behalten) committed, Tree clean; Kontrolle: 0 Konflikt-Marker in .opencode/board.json, npx tsc --noEmit rc=0 (Worktree lf-lanes/m11-render3d-water-zielbild, Stand bda5b731)."
+        }
+      ],
       "created": "2026-11-29T10:49:57Z",
-      "updated": "2026-11-29T10:49:57Z"
+      "updated": "2026-11-29T11:58:14Z"
     },
     {
       "id": 19505,
