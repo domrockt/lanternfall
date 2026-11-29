@@ -66,7 +66,78 @@ Frames in Spalten** (verifiziert am knight: Zeile 0 = 8 Walk-Frames dir 0; Spalt
 8 Richtungen) — Atlas-Bake nutzt dieselbe Konvention (sheet.json dirsSource/framesSource).
 
 
-## K3 Fix-Empfehlungen
+## K3 Fix-Empfehlungen (je verbleibender FAIL-Klasse)
+
+Verbleibend: **(a) × 6** (cultist, wraith, banshee, witchling, lich, voidcaller),
+**(c) × 2** (ghoul, voidcaller), **(d) 0**. Keine Re-Render in dieser Lane; Wording-Vorschläge
+sind Text, NICHT committet. Schmiede-Werkzeug-Bitten gehören nach `~/games/.assetforge/requests.md`.
+
+### (c) Familienfarben — Beleg, ob der Paletten-Fix greift (Pixelmessung)
+
+Messung (`~/games/.evidence/m11-enemies-humanoid-16-repost/k3-family-colors.json`, Skript
+`~/tmp/m11-enemies-humanoid-16-repost-urteil/k3-hues.py`, opake Pixel, Grau < 0.12 Sättigung ignoriert):
+
+| Typ | Violett % | Grün % | Orange % | Kernfarben (Top-Hex) | Urteil (c) |
+|---|---|---|---|---|---|
+| cultist | 84.9 | 0 | 0 | #926ABE #674B8F | ✓ dunkelviolett, ≠ witchling |
+| witchling | 87.0 | 0 | 0 | #7A59B0 + cream #FFFEED | ✓ hellviolett + cream |
+| lich | 39.1 | 0 | 14.5 | #6959A7 #CEAE67 (Gold) | ✓ Violett + Gold |
+| ghoul | 0 | **0.0** | 0 | #8F959E #5E636D (nur Grau/Blaugrau) | ✗ KEIN Grün |
+| voidcaller | 0 | 0 | **0.0** | #3E3E46 #2E2F35 | ✗ Sigil weiß, KEIN Ember-Orange |
+| golem (Ref.) | 0 | 17.5 | — | #5B4640 #B7E184 | Referenz-Rampe |
+| gargoyle | 0 | 0 | 0 | #F8DFC3 #AC9481 (Beige-Grau) | ✓ ≠ Golem-Rampe |
+
+**Befund:** Der adaptive-Paletten-Fix GREIFT für Violett-Familien (cultist/witchling/lich) und
+Trennung gargoyle/golem — er HARMONISIERT aber nur; er ERZWINGT keine Identitätsfarben
+(ghoul ohne jeden Grünton, voidcaller-Sigil ohne Orange).
+
+**Fix-Empfehlung (c):** Familienfarben-Pin in `sheet_post.py` (adaptive Palette): pro Familie
+eine verbindliche Ziel-Rampe, die in der 40-Farben-Adaption nicht weggeworfen werden darf —
+ghoul: Sumpfgrün-Rampe (~#7C8A4C/#5E6B3A + Schlammtöne), voidcaller: Ember-Orange fürs Sigil
+(~#E8A33D/#C26E2A als Eigenlicht-Farbe). Alternativ Rezept-Wording mit expliziten Hex-Werten
+(unzuverlässiger, da Render-Ergebnis nicht deterministisch einhält). Erwarteter Gewinn:
+(c)-Fälle 2 → 0. Danach Re-Post ghoul + voidcaller (keine Re-Render, nur sheet_post).
+
+### (a) Profil-Auge — Wording-Vorschläge (Text, nicht committet)
+
+Alle 6 (a)-Fälle sind Kapuzen-/Schleier-Figuren: das Gesicht verschwindet im 90°-Profil.
+voidcaller beweist, dass selbst explizites Wording („one big pale grey eye … stays visible in
+every frame including the 90 degree side views“ steht bereits im Rezept) vom Renderer nicht
+zuverlässig umgesetzt wird. Vorschläge je Rezept (`assets/recipes/enemies/<t>.json`):
+
+- **cultist:** „the hood opening widens toward the side views so one eye with a pixel highlight
+  stays visible in the 90 degree side views; in side views the hood never extends past the cheekbone“
+- **wraith:** „in the side views the hood is pulled back above the brow; one dark eye socket with
+  a pale glow visible in every frame including both 90 degree side views“
+- **banshee:** „the hair veil drapes behind the ear; one dark eye with highlight visible in every
+  frame including both 90 degree side views; no hair strands cross the eye“
+- **witchling:** „the hood brim ends above the eyebrow in the side views so the big eye is never
+  cut off; the eye sits close to the outer edge of the face“
+- **lich:** „the crown sits behind the hairline; both glowing eye sockets visible from every
+  angle including the 90 degree side views“
+- **voidcaller:** Wording bereits maximal explizit und trotzdem FAIL → hier ist Wording-Feinschliff
+  keine sichere Karte mehr.
+
+**Wording vs. Vorder+Rück-Modus (Frage an Dom läuft, Lead/Fragen an Dom.md 10:03Z):**
+Wording ist billig, wirkt aber nur, wenn der Renderer die Kapuze wirklich öffnet — der
+voidcaller-Fall zeigt: nicht verlässlich. Der Vorder+Rück-Modus der Schmiede (Profil gerendert,
+als wäre es Frontalansicht) würde (a) strukturell lösen, kostet aber Renderbudget. Empfehlung:
+1. Wording-Vorschläge oben als billiger Erstoß für die 5 neuen Fälle,
+2. **plus** smithy-seitiges QA-Gate (Befehl nach `~/games/.assetforge/requests.md`, NICHT an Vera):
+   „Auge sichtbar in dirs 2/6“ als Check im sheet_post (min. dunkle Augen-Pixel im Kopfbereich
+   der Profil-Zellen), damit (a)-Fails nie wieder still durchgehen. Erwarteter Gewinn:
+   (a)-Fälle 6 → 0–2, und künftig frühe Erkennung statt Eskalationsrunde.
+
+### (d) Rig-Hilfsgeometrie
+
+0 FAIL — kein Handlungsbedarf. Harpy-Schnabelregel (Dom) hat sich bewährt; gargoyle-Fin
+wurde als geklappter Steinflügel korrekt gelesen.
+
+### Empfohlene Reihenfolge für Folge-Jobs
+1. Bind-Job: alle 16 `public/v2/enemies/<t>/` neu binden (K4: 16/16 ALT).
+2. sheet_post Familienfarben-Pin (c) + Re-Post ghoul/voidcaller.
+3. Kapuzen-Wording (a) + Re-Post der 6 (a)-Fälle; smithy-QA-Gate beantragen.
+
 
 ## K4 Repo-Sync-Status
 
