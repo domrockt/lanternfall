@@ -18,11 +18,15 @@ import process from "node:process";
 
 var PAGE_HTML; // (unten: pageHtml(), Funktions-Deklaration hoistet)
 const WORKDIR = resolve(new URL("..", import.meta.url).pathname);
-const EVIDENCE = join(process.env.HOME, "games/.evidence/m11-proc-anim-quadrupede");
+const EVIDENCE_BASE = join(process.env.HOME, "games/.evidence");
 const ABNAHME = join(WORKDIR, "shots/abnahme");
+// Beleg-Pfade je Typ: bog_rat bleibt auf den Quadrupeden-Pfaden (Lane
+// m11-proc-anim-quadrupede, unverändert als Vergleichsbeleg), toad schreibt in
+// den eigenen Lane-Ordner m11-proc-anim-toad-polish (Lane m11-proc-anim-toad-polish).
+// PROBE_ONLY=toad rendert nur den Toad (Mini-Fix-Lauf, bog_rat-Frames unberührt).
 const TYPES = [
-  { id: "bog_rat", recipe: "assets/recipes/enemies/bog-rat-prop.json" },
-  { id: "toad", recipe: "assets/recipes/enemies/toad-prop.json" },
+  { id: "bog_rat", recipe: "assets/recipes/enemies/bog-rat-prop.json", prefix: "m11-proc-anim-quadruped", evidence: "m11-proc-anim-quadrupede" },
+  { id: "toad", recipe: "assets/recipes/enemies/toad-prop.json", prefix: "m11-proc-anim-toad", evidence: "m11-proc-anim-toad-polish" },
 ];
 
 function log(m) {
@@ -51,6 +55,10 @@ const loaded = TYPES.map((t) => {
   if (triEstimate > recipe.triangleBudget) throw new Error(`${t.id}: Tri-Schätzung ${triEstimate} > Budget ${recipe.triangleBudget}`);
   return { ...t, recipe, triEstimate };
 });
+const ONLY = process.env.PROBE_ONLY;
+const run = ONLY ? loaded.filter((t) => ONLY.split(",").includes(t.id)) : loaded;
+if (run.length === 0) throw new Error(`PROBE_ONLY="${ONLY}" matcht keinen Typ (${loaded.map((t) => t.id).join(", ")})`);
+for (const t of run) mkdirSync(join(EVIDENCE_BASE, t.evidence), { recursive: true });
 
 // Beine = Parts, deren Versatz (x/z) mit einem Pivot aus der Animationsspec überein-
 // stimmt (Wolf-Probe-Muster). Schwanz analog über tailPivotM (toad hat keinen).
@@ -94,7 +102,6 @@ const browser = await chromium.launch({
   ],
 });
 try {
-  mkdirSync(EVIDENCE, { recursive: true });
   mkdirSync(ABNAHME, { recursive: true });
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const jsErrors = [];
@@ -119,7 +126,8 @@ try {
   log(`Renderer: ${info.vendor} — ${info.renderer}`);
 
   const perType = [];
-  for (const t of loaded) {
+  for (const t of run) {
+    const evidenceDir = join(EVIDENCE_BASE, t.evidence);
     const payload = {
       parts: t.recipe.parts.map((p) => ({ ...p, color: rgb(roleColor(p.colorRole)) })),
       legOf: t.recipe.parts.map((p) => legOf(t.recipe, p)),
@@ -135,8 +143,8 @@ try {
     const shots = [];
     for (let f = 0; f < t.recipe.animation.frames; f++) {
       await page.evaluate((frame) => window.__probe.renderFrame(frame), f);
-      const evidencePath = join(EVIDENCE, `m11-proc-anim-quadruped-${t.id}-frame-${f}.png`);
-      const abnahmePath = join(ABNAHME, `m11-proc-anim-quadruped-${t.id}-frame-${f}.png`);
+      const evidencePath = join(evidenceDir, `${t.prefix}-${t.id}-frame-${f}.png`);
+      const abnahmePath = join(ABNAHME, `${t.prefix}-${t.id}-frame-${f}.png`);
       await page.screenshot({ path: evidencePath });
       await page.screenshot({ path: abnahmePath });
       shots.push({ frame: f, evidencePath, abnahmePath });
@@ -147,7 +155,7 @@ try {
 
   // Exakter Palette-Snap (wie Pilot/Blobs, art-director-Korrektur 3): Frames auf die
   // 32 Farben aus src/palette.ts quantisieren — +dither -remap.
-  const palettePpm = join(EVIDENCE, "palette-32.ppm");
+  const palettePpm = join(EVIDENCE_BASE, run[0].evidence, "palette-32.ppm");
   const hexes = Object.values(palette);
   writeFileSync(palettePpm, `P3\n32 1\n255\n${hexes.map((h) => `${parseInt(h.slice(1, 3), 16)} ${parseInt(h.slice(3, 5), 16)} ${parseInt(h.slice(5, 7), 16)}`).join("\n")}\n`);
   for (const t of perType) {
@@ -161,12 +169,12 @@ try {
 
   // GIFs als VOLLFRAMES (Pilot-Offenpunkt): kein Crop, kein Zoom — volle 640x480-
   // Frames, Tempo aus der Rezept-Spec (fps je Typ: rat 10, toad 5).
-  for (const t of loaded) {
+  for (const t of run) {
     const fps = t.recipe.animation.fps;
     const delay = Math.round(1000 / fps / 10) * 10;
     const frames = perType.find((p) => p.id === t.id).shots.map((s) => s.evidencePath);
-    const gifEvidence = join(EVIDENCE, `m11-proc-anim-quadruped-${t.id}.gif`);
-    const gifAbnahme = join(ABNAHME, `m11-proc-anim-quadruped-${t.id}.gif`);
+    const gifEvidence = join(EVIDENCE_BASE, t.evidence, `${t.prefix}-${t.id}.gif`);
+    const gifAbnahme = join(ABNAHME, `${t.prefix}-${t.id}.gif`);
     const cmd = `convert -delay ${delay} -loop 0 ${frames.map((f) => `"${f}"`).join(" ")} "${gifEvidence}" && cp "${gifEvidence}" "${gifAbnahme}"`;
     execSync(cmd);
     log(`${t.id}: GIF (Vollframes, ${fps} fps) → ${gifEvidence}`);
@@ -174,8 +182,8 @@ try {
 
   const evidence = {
     when: new Date().toISOString(),
-    what: "Quadrupeden-Klasse 3+4 nach dem Wolf-Pilot: bog_rat (Moorratte) + toad (Giftkröte) als Prop-Rezepte OHNE Rig, prozeduraler 4-Bein-Walk (procWalkQuadruped, Diagonalpaare; toad als dokumentierter Hopp-Bob) — 4 Frames je Typ direkt aus der Animationsspec im Rezept gerendert (rohes WebGL2, Toon-Licht 3 Stufen, Palette src/palette.ts). Rollout-Punkte aus dem Pilot übernommen: Kontaktschatten kleiner/mittiger mit weichem Außenring, GIFs als Vollframes.",
-    recipes: loaded.map((t) => ({
+    what: "Quadrupeden-Klasse 3+4 nach dem Wolf-Pilot: bog_rat (Moorratte) + toad (Giftkröte) als Prop-Rezepte OHNE Rig, prozeduraler 4-Bein-Walk (procWalkQuadruped, Diagonalpaare; toad als dokumentierter Hopp-Bob) — 4 Frames je Typ direkt aus der Animationsspec im Rezept gerendert (rohes WebGL2, Toon-Licht 3 Stufen, Palette src/palette.ts). Rollout-Punkte aus dem Pilot übernommen: Kontaktschatten kleiner/mittiger mit weichem Außenring, GIFs als Vollframes. (Dieser Lauf: " + run.map((t) => t.id).join(" + ") + (ONLY ? ` — PROBE_ONLY=${ONLY}` : "") + ", toad mit den Restpunkt-Fixes aus Lane m11-proc-anim-toad-polish: Passing ±7°, Sprungfuesserei mossDark.)",
+    recipes: run.map((t) => ({
       id: t.id,
       class: t.recipe.class,
       rig: t.recipe.rig,
@@ -198,7 +206,9 @@ try {
     jsErrors,
     jsErrorCount: jsErrors.length,
   };
-  const jsonPath = join(EVIDENCE, "m11-proc-anim-quadruped-probe-evidence.json");
+  const jsonPath = run.length === 1
+    ? join(EVIDENCE_BASE, run[0].evidence, `${run[0].prefix}-probe-evidence.json`)
+    : join(EVIDENCE_BASE, "m11-proc-anim-quadrupede", "m11-proc-anim-quadruped-probe-evidence.json");
   writeFileSync(jsonPath, JSON.stringify(evidence, null, 2));
   log(`Evidence → ${jsonPath}`);
 

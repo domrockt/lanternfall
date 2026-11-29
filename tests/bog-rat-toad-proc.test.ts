@@ -163,6 +163,17 @@ describe("toad-prop Rezept (Quadruped 4: Giftkröte, ranged/tier 0)", () => {
     expect(toad.parts.some((p) => /Schwanz/.test(p.colorRole))).toBe(false);
     expect(toad.animation.note).toContain("Hopp-Bob");
   });
+  it("Passing-Posen ±7° (Restpunkt 1 aus m11-proc-anim-quadrupede: ±4° waren in f1/f3 fast identisch)", () => {
+    for (const f of [1, 3] as const) {
+      expect(Math.abs(toad.animation.legAnglesDeg[f]!.frontLeft!)).toBe(7);
+      expect(Math.abs(toad.animation.legAnglesDeg[f]!.frontLeft!)).toBeGreaterThanOrEqual(6);
+    }
+  });
+  it("Schattenseite eine Stufe über dem Bodenton: Sprungfüsse mossDark statt mossNight (Restpunkt 2)", () => {
+    const feet = toad.parts.filter((p) => /Sprungfuss/.test(p.colorRole));
+    expect(feet).toHaveLength(2);
+    expect(feet.every((p) => p.colorRole.startsWith("mossDark"))).toBe(true);
+  });
 });
 
 describe("bog_rat ≠ toad (erkennbar unterschiedliche Typen)", () => {

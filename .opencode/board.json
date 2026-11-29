@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16809,
+  "next": 16849,
   "cards": [
     {
       "id": 1,
@@ -25595,6 +25595,105 @@
       ],
       "created": "2026-11-29T02:33:00Z",
       "updated": "2026-11-29T02:35:43Z"
+    },
+    {
+      "id": 16844,
+      "title": "m11-proc-anim-toad-polish K1: Rezept-Fix Passing-Winkel + Schattenseite",
+      "description": "toad-prop.json: legPhase-Passing-Winkel ±4° → ±6–7°; Schattenseiten-Farben klar vom Bodenton trennen. Ziel-Delta + Farbtafel Vorher/Nachher im Lane-Doc. AK: nur toad-prop.json geändert, bog-rat-prop.json bitgleich, Winkel ≥ ±6°.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:19:44Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-proc-anim-toad-polish übernommen (Lead 02:10Z, Restpunkte quadrupede K5)."
+        },
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "doing → review: Commit 3bfe6d5c: legAnglesDeg f1/f3 ±4→±7, Sprungfuesserei mossNight→mossDark. 21/21 Lane-Tests, tsc gruen. Abnahme-Beleg folgt in K4."
+        },
+        {
+          "at": "2026-11-29T02:39:58+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16716, Merge branch m11-proc-anim-toad-polish"
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16845,
+      "title": "m11-proc-anim-toad-polish K2: Probe neu rendern (toad-Frames)",
+      "description": "scripts/m11-proc-anim-quadruped-probe.mjs: Kontroll-Frames + GIF unter shots/m11-proc-anim-toad-*, iGPU-Renderer-String (kein SwiftShader), 0 JS-Fehler; bog-rat-Frames unverändert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:25:27Z",
+          "by": "build",
+          "text": "todo → doing: Probe-Umbau: toad-Belege unter eigenem Prefix m11-proc-anim-toad-* / Evidence-Lane-Ordner; bog_rat-Pfade unveraendert, PROBE_ONLY-Filter."
+        },
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "doing → review: Commits 62ec509f+60d3f25d: Probe toad-only, Nachher-Frames+GIF unter shots/abnahme/m11-proc-anim-toad-*. Renderer Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler. f1/f3-Differenz 1192→1962 px; alte quadruped-Shots bit-identisch."
+        },
+        {
+          "at": "2026-11-29T02:39:58+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16717, Merge branch m11-proc-anim-toad-polish"
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16846,
+      "title": "m11-proc-anim-toad-polish K3: Tests + tsc + build grün",
+      "description": "tests/bog-rat-toad-proc.test.ts an neue Winkel anpassen, 19+ Tests grün; tsc + build + Full-Suite rc=0, 0 neue Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "todo → review: Commit 181c4cd3: Suite 3016/3016 gruen (280 Files), tsc rc=0, build rc=0."
+        },
+        {
+          "at": "2026-11-29T02:39:58+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16718, Merge branch m11-proc-anim-toad-polish"
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16847,
+      "title": "m11-proc-anim-toad-polish K4: art-director Vorher/Nachher",
+      "description": "Ausgangsstand PASS 4,3/5. Ziel Note ≥ 4,5 bzw. PASS ohne 'Muss neu'. Urteil + Belegpfade im Lane-Doc.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T02:31:53Z",
+          "by": "build",
+          "text": "todo → doing: art-director Vorher/Nachher gestartet (Ausgangsstand 4,3/5)."
+        },
+        {
+          "at": "2026-11-29T02:39:58+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #16847, Merge branch m11-proc-anim-toad-polish (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:31:53Z"
+    },
+    {
+      "id": 16848,
+      "title": "m11-proc-anim-toad-polish K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-proc-anim-toad-polish.md: Befund, Änderung, Belege (Renderer-String, RGB-Delta Bodenton). .lane-done committen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:19:41Z",
+      "updated": "2026-11-29T02:19:41Z"
     }
   ]
 }
