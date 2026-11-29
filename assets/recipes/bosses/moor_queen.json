@@ -1,6 +1,14 @@
 {
  "name": "boss-moor-queen",
- "description": "A chibi-like plump moor queen toad creature with a huge round warty green body and a large head, a chunky solid golden crown fused as part of the head, no separate or dangling objects, a very wide grinning mouth with a row of pale teeth, two short stubby legs and small front feet, clean flat green and golden colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, stylised 3D game character render, bright even lighting, plain light grey background",
- "move": "walk", "px": 96, "dirs": 8, "frames": 8, "elev": 35,
- "_lane-note": "NICHT produziert (Befund B1): Kröte = kein Humanoid, Auto-Rig der Schmiede ist biped-only. Rezept dient als Basis für den separaten Vierbeiner-Pfad (offene Frage an Dom)."
+ "description": "A chibi-like plump moor queen toad creature with a huge round warty green body and a large head, a chunky solid golden crown fused as part of the head, no separate or dangling objects, a very wide grinning mouth with a row of pale teeth, two short stubby legs and small front feet, clean flat green and golden colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk",
+ "px": 96,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false
+ },
+ "_lane-note": "Lane m11-assets-boss-bridge (2026-11-29): 2 Versuche — Job 887c (done, art-director FAIL 2/5: Heck-Richtungen als Kegel, Biped-Rig stellte Kraete hoch) und Job 4765 (Run-Error NOT_ANIMATED: 'four-legged can be rigged, not animated'). B1 empirisch bestaetigt und geschaerft: animierbar=>Biped=>Heck-Silhouette zerstoert; echte Vierbeiner-Geometrie=>kein Walk-Preset=>kein Sheet. Keine Auslieferung, v1-Sprite bleibt Billboard. Optionen an Dom: Blender-Hand-Anim, Tier-Rig in AssetFurnace, oder Status quo."
 }
