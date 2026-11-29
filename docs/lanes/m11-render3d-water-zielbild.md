@@ -64,7 +64,33 @@ Soll daraus:
 
 ## K2 — Dunkle Teiche (tag=after, phase=night)
 
-…folgt
+`src/render3d/water.ts` (nur diese Datei): Grund-Term mit der Tiefe von
+`WATER_BASE_LUM` (0.78, Ufer unverändert) nach `DEEP_BASE_LUM` (0.42)
+abdunkeln; Tiefe-Mix auf `PAL[2] night` mit `DEEP_MIX_GAIN` 0.92
+(Smoothstep-Kanten 0.12/0.75 gepinnt, JS-Spiegel `deepMixAt`);
+`DEEP_BAND_LIFT` 0.90 statt 1.15 (Wellen-Band in der Tiefe gedämpft).
+Palettenrechnung: night (16,23,36, Luminanz 0.088) ≈ ZIELBILD-Teich
+(16,22,28, 0.087) — die Tiefe zielt exakt auf die Palette.
+
+Justierung (EIN begründeter Schritt, kein Hand-Loop): Stufe 1 (BASE 0.55,
+LIFT 1.05) maß deep 0.127 → Faktor 0.087/0.127 ≈ 0.69 auf die Tiefenanteile
+→ BASE 0.42, LIFT 0.90.
+
+Probe rc=0 (iGPU RPL-S, 2× bitgleich), `~/games/.evidence/m11-render3d-water-zielbild/after-probe.json`:
+
+| Metrik | before | after | ZIELBILD |
+|---|---|---|---|
+| deep meanLum (deepNear ≤ 40 m) | 0.153 (rgb 31,40,53) | **0.113 (rgb 23,29,40)** | 0.087 (rgb 16,22,28) |
+| mid meanLum | 0.221 | 0.186 | — |
+| shoreBand meanLum | 0.379 | 0.378 | heller Saal (K3) |
+| brightFrac | 0.0077 | 0.0051 | 0.0144 (Rim, K3) |
+
+Restlücke deep ~1.3×: die Samples enthalten Nebel-Mix und Band-Varianz
+(1.14er-Bänder) sowie Laternen-Anteil; der gepinnte Shader-Korridor
+([0.08, 0.115] im Test) ist eingehalten. Sichtprüfung (after-shore, 2×):
+Tiefe liest sich jetzt als dunkler Teich, nicht mehr als flächiges Blau.
+Verträglichkeit: render3d-water-look-Test (13 Tests beider Dateien) grün,
+Schaum-/Schilf-Terme unangetastet, Mondpfad-Term unangetastet (Optik = K4).
 
 ## K3 — Helle Uferkante
 

@@ -98,6 +98,49 @@ export function depthAt(shoreDistance: number): number {
   return v === 0 ? 0 : v;
 }
 
+// ---------- Dunkle Teiche (Lane m11-render3d-water-zielbild, K2) ---------------
+
+/**
+ * Grund-Multiplikator des Wasser-Terms im Flachen (IST-Wert der water-look-
+ * Lane, unverändert) und in der Tiefe (K2: dunklere Teiche). Der Basis-Term
+ * `uWaterCol * band` wird mit der Tiefe von BASE auf DEEP abgedunkelt.
+ * ZIELBILD-Messung: Teich-Innenraum meanLum 0.087 (rgb 16,22,28) gegen IST
+ * deep meanLum 0.153 (rgb 31,40,53, ~1.8× zu hell, zu blau). Justierung
+ * (EIN begründeter Schritt, kein Loop): IST nach Stufe 1 deep 0.127 →
+ * Faktor 0.087/0.127 ≈ 0.69 auf die Tiefenanteile → DEEP_BASE_LUM 0.42
+ * (−24 %) und DEEP_BAND_LIFT 0.90 (−14 %); Prognose deep ≈ 0.088.
+ */
+export const WATER_BASE_LUM = 0.78;
+export const DEEP_BASE_LUM = 0.42;
+/** Tiefe-Mix-Gain (IST 0.8 inline): der night-Term dominiert die Tiefe. */
+export const DEEP_MIX_GAIN = 0.92;
+/** Tiefe-Band-Lift (IST 1.15 inline): Wellen-Band in der Tiefe gedämpft. */
+export const DEEP_BAND_LIFT = 0.9;
+/** Smoothstep-Kanten des Tiefe-Mixes (IST-Werte, jetzt gepinnt). */
+export const DEEP_MIX_LO = 0.12;
+export const DEEP_MIX_HI = 0.75;
+
+const smoothstep = (lo: number, hi: number, x: number): number => {
+  const t = clamp01((x - lo) / (hi - lo));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Tiefe-Mix-Faktor [0..DEEP_MIX_GAIN] (JS-Spiegel zum Shader-Term): 0 im
+ * Flachen, monotone S-Kurve zur Tiefe. Rein funktional, deterministisch.
+ */
+export function deepMixAt(depth: number): number {
+  return smoothstep(DEEP_MIX_LO, DEEP_MIX_HI, depth) * DEEP_MIX_GAIN;
+}
+
+/**
+ * Grund-Multiplikator des Wasser-Terms bei gegebener Tiefe (JS-Spiegel zum
+ * Shader): linear von WATER_BASE_LUM (Ufer) nach DEEP_BASE_LUM (Tiefe).
+ */
+export function waterBaseLumAt(depth: number): number {
+  return WATER_BASE_LUM + (DEEP_BASE_LUM - WATER_BASE_LUM) * clamp01(depth);
+}
+
 /**
  * Wellen-Band-Multiplikator (JS-Spiegel zum Shader, Textur-Puls): vier überlagerte
  * sin-Wellenzüge (w1–w3 Interferenz + w4 langsame Swell-Lage, K2), in 3 harte
@@ -519,13 +562,23 @@ void main() {
   float w4 = sin(vWorld.x * 0.23 + vWorld.z * 0.31 - uTime * 0.35);
   float wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
   float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
-  vec3 col = uWaterCol * band * 0.78;
+  // Grund-Term (K2 water-zielbild): mit der Tiefe von WATER_BASE_LUM nach
+  // DEEP_BASE_LUM abdunkeln (JS-Spiegel waterBaseLumAt).
+  vec3 col = mix(
+    uWaterCol * band * ${WATER_BASE_LUM.toFixed(2)},
+    uWaterCol * band * ${DEEP_BASE_LUM.toFixed(2)},
+    depth);
 
-  // Dunkle Tiefe: mit Ufer-Distanz abdunkeln — aber das Wellen-Band bleibt
-  // auch in der Tiefe erhalten (sonst liest sich fern das Wasser als Fläche).
-  col = mix(col, uDeepCol * band * 1.15, smoothstep(0.12, 0.75, depth) * 0.8);
+  // Dunkle Tiefe: mit Ufer-Distanz in PAL[2] night abmischen (ZIELBILD:
+  // Teich-Innenraum meanLum 0.087, rgb 16,22,28 ≈ night 0.088) — das
+  // Wellen-Band bleibt auch in der Tiefe erhalten (sonst liest sich fern das
+  // Wasser als Fläche), aber gedämpft (DEEP_BAND_LIFT statt 1.15).
+  // JS-Spiegel: deepMixAt (Smoothstep-Kanten + Gain gepinnt).
+  float deepMix = smoothstep(${DEEP_MIX_LO.toFixed(2)}, ${DEEP_MIX_HI.toFixed(2)}, depth) * ${DEEP_MIX_GAIN.toFixed(2)};
+  col = mix(col, uDeepCol * band * ${DEEP_BAND_LIFT.toFixed(2)}, deepMix);
 
   // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
+  // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
   // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
   // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1). K3: die Band-Kante
   // ATMET mit der Wellenphase — Wellenkamm (wave > 0) drückt das Band weiter
