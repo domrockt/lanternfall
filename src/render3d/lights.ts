@@ -27,9 +27,12 @@ const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-
  *  Ersetzt die steile Mock-Richtung (-14,34,-10), die alles voll beleuchtete. */
 const MOON_DIR = new THREE.Vector3(-0.8, 0.3, -0.52).normalize();
 
-/** Fog/Mist-Farben des dunklen Moors (kühle Palette-Basis, §6.2 "Farbe pro Biom"). */
-const MOOR_FOG = PAL[4]; // nightSlate — kühle Grundfarbe, dunkler als fogBlue
-const MOOR_MIST = PAL[6]; // fogBlue — Nebelschwaden sichtbar, aber dunkel
+/** Fog/Mist-Farben des dunklen Moors (kühle Palette-Basis, §6.2 "Farbe pro Biom").
+ *  K5-Abstimmung (1 Iteration, Lesbarkeit): uFog blueGrey statt nightSlate —
+ *  Ferne bleibt lesbar; uMist fog (hell) statt dunkel — Nebelschwaden sind
+ *  blasse Wisps, keine dunklen Flecken. */
+const MOOR_FOG = PAL[5]; // blueGrey — kühle Grundfarbe
+const MOOR_MIST = PAL[7]; // fog — heller Dunst für die Schwaden
 
 /** Akzent-Lichter: Anzahl-Deckel (§10: Mond + Laterne + ≤ 8 Effekt-Lichter). */
 const MAX_ACCENTS = 6;
@@ -48,9 +51,10 @@ function isLanternPostMesh(o: THREE.Object3D): o is THREE.InstancedMesh {
   return size.y >= 2.4 && size.y <= 3.2 && mesh.count >= 8 && mesh.count <= 12;
 }
 
-/** Palette-Hex → Linear-Float-Triple (identisch zu worldfield.palF). */
-function palF(i: number): [number, number, number] {
-  return [((PAL[i] >> 16) & 255) / 255, ((PAL[i] >> 8) & 255) / 255, (PAL[i] & 255) / 255];
+/** Palette-Hex-Wert → Float-Triple (Welt-Shader arbeiten mit Hex, nicht Index —
+ *  Achtung: worldfield.palF nimmt einen Index, hier kommt der Hex-Wert an). */
+function palFHex(hex: number): [number, number, number] {
+  return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 }
 
 export class LightsRig {
@@ -142,7 +146,10 @@ export class LightsRig {
       if (mat && mat.uniforms) {
         const set = (name: string, c: number) => {
           const u = mat.uniforms[name]?.value as THREE.Vector3 | undefined;
-          if (u && (u as unknown as { isVector3?: boolean }).isVector3) u.set(...palF(c));
+          if (u && (u as unknown as { isVector3?: boolean }).isVector3) {
+            const f = palFHex(c);
+            u.set(f[0], f[1], f[2]);
+          }
         };
         if (mat.uniforms.uLightDir) {
           (mat.uniforms.uLightDir.value as THREE.Vector3).copy(MOON_DIR);
