@@ -51,9 +51,10 @@ function intersects(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-/** Bounding-Box einer Op (Text = Glyph-Advance × Glyph-Höhe). */
+/** Bounding-Box einer Op (Text = Glyph-Advance × Glyph-Höhe, Icon = Zellquad). */
 function opRect(op: HudOp): Rect | null {
   if (op.kind === "rect") return op;
+  if (op.kind === "icon") return { x: op.x, y: op.y, w: op.w, h: op.h };
   return { x: op.x, y: op.y, w: op.text.length * GLYPH_ADVANCE, h: GLYPH_H };
 }
 
