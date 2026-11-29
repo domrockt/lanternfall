@@ -35759,25 +35759,36 @@
       "id": 21593,
       "title": "m11-render3d-fx-shapes #3 weaponsVfx: Form-Mapping + Kern-RGB-Pins gegen Neutralton",
       "description": "weaponsVfx.ts: Signatur->Form-Mapping (6 Evo + 6 Shots), Kern-RGB-Pins frost/eternal_winter/soul_beacon mit Chroma > 0.05 (keine Neutralton-Konvergenz). Abnahme: Pins im Test, Chroma-Zahlen im Probe-JSON, post.ts unberuehrt.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T16:17:13Z",
           "by": "build",
           "text": "todo → doing: Kern-RGB-Pins: frost t 0.4→0.36, eternal_winter Mix →fogBlue 6 t 0.35, soul_beacon Mix →fogBlue 6 t 0.7 + Glow-Chroma-Boost im Quad-Shader (fx.ts) gegen Post-Desaturierung."
+        },
+        {
+          "at": "2026-11-29T16:19:06Z",
+          "by": "build",
+          "text": "doing → review: review: Commit 5efb824b — FX_GLOW_CHROMA boostMax 2.0/fullChroma 0.15 (Shader + TS-Spiegel glowChroma), Mix-Tabelle exakt gepinnt gelassen (Fremd-Test toEqual), 65 Nachbartests gruen."
         }
       ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:17:13Z"
+      "updated": "2026-11-29T16:19:06Z"
     },
     {
       "id": 21594,
       "title": "m11-render3d-fx-shapes #4 Test render3d-fx-shapes.test.ts",
       "description": "tests/render3d-fx-shapes.test.ts: je Signatur >=2 Quads/Strukturmetrik ueber Schwelle, Kern-Chroma frost/eternal_winter/soul_beacon > 0.05, Near-White <= 4.16 %, Caps 64/12 unverändert, p95 Frame-Kosten <= 0.2 ms. Abnahme: Test gruen + render3d-evo-shape/weapon-fx-Nachbartests gruen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:19:06Z",
+          "by": "build",
+          "text": "todo → doing: Test tests/render3d-fx-shapes.test.ts: Struktur (>=2 Quads/12), geboostetes Kern-Chroma > 0.05, Near-White <= 4.16 %, Caps 64/12, p95 <= 0.2 ms."
+        }
+      ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:05:39Z"
+      "updated": "2026-11-29T16:19:06Z"
     },
     {
       "id": 21595,

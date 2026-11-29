@@ -402,6 +402,9 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     intensity: WEAPON_VFX_INTENSITY.shot,
     height: WEAPON_VFX_HEIGHT.shot,
     shape: "shot",
+    // Shots bleiben plan-seitig RADIAL (Pin render3d-evo-shape: „Basis-Waffen-
+    // Schüsse bleiben radial"); die Form-Silhouette tragen die Bausteine des
+    // Mehr-Quad-Pfads (quads[0] = Haupt-Quad, Form je Shot-Mapping).
     form: WEAPON_VFX_FORM.radial,
     variant: 0,
     quads: QUAD_SPECS[id] ?? [quadSpec(WEAPON_VFX_FORM.radial, 0)],
