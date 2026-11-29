@@ -166,6 +166,14 @@ export function replaceRealMain(src: string): string | null {
  * überspringen sich selbst). Uniform-Objekte werden REFERENZ-GETEILT übernommen.
  * Rückgabe true = gepatcht (false = ungeeignet oder schon gepatcht).
  */
+/** Deklarations-Check MIT Grenze (Lane vworld-shader-fehler, K2): matcht genau
+ * `varying vec3 vWorld;` — NICHT mehr das Präfix von `varying vec3 vWorldW`
+ * (MOON_SIL_FRAG, eliteRim.ts, deklariert KEIN vWorld). Vorher matchte
+ * includes("varying vec3 vWorld") auch vWorldW → alle 4 Wraps (Lantern/
+ * Firefly/Pilz/Wisp) landeten fälschlich auf dem Elite-Mondrand-Material →
+ * 'vWorld' : undeclared identifier (Shader-Errors je Boot, Elite-Rim broken). */
+export const LF_VWORLD_DECL_RE = /\bvarying\s+vec3\s+vWorld\s*;/;
+
 export function applyLanternReaction(
   mat: THREE.Material,
   lu: LanternUniforms,
@@ -176,7 +184,7 @@ export function applyLanternReaction(
   if (mat.userData.lfLanternApplied) return false; // idempotent
   if (src.includes("uLantern")) return false; // eigener Laterne-Term (Terrain/Billboards)
   if (src.includes(LF_ORIG_MAIN)) return false; // schon gewrappt (ohne Flag, z. B. geteilte Source)
-  if (!src.includes("varying vec3 vWorld")) return false; // braucht Welt-Position
+  if (!LF_VWORLD_DECL_RE.test(src)) return false; // braucht Welt-Position (Grenz-Regex, kein vWorldW-Präfix-Match)
   const patched = replaceRealMain(src);
   if (patched === null) return false; // kein echter Entry (nur Kommentar/String)
   mat.userData.lfLanternApplied = true;
