@@ -326,29 +326,74 @@ export const MOOR_MARSH_BAND = 0.35;
 // Torf-Schlamm, nass glänzender Anteil, weiche Übergänge (1–2 px Dither nur an
 // Kanten). Konstanten 1:1 in TERRAIN_FRAG injiziert (Test-Pins).
 export const PATH_MATERIAL = {
-  /** Albedo-Abdunkelung im Pfadkern: ×(1 − darkening·pw) — nasser Schlamm. */
-  darkening: 0.18,
+  /** Abdunkelung je Kanal: ×(1 − darkening·pw). R2 (FAIL 3,2): Abdunkelung
+   *  allein liest im Distanz-Fog als kühl-bläuliche Narbe (B>G>R) — der Hebel
+   *  ist brownTone (gesättigtes Nass-Torf-Braun, Wärme muss die Gras-Sättigung
+   *  schlagen, sonst gewinnt der blane Distanz-Fog); darkening nur noch als
+   *  leichte B-Dämpfung dahinter. */
+  darkening: [0.0, 0.04, 0.1] as const,
+  /** Nass-Torf-Braun im Kern: R/G ≈ 1,5, R/B ≈ 2,7 (art-director-Kriterium:
+   *  Pfadkern-Messung R ≥ G > B, wärmer als umgebendes Gras; Selbstmessung
+   *  R3: 0,34/0,24/0,15 erreichte nur R=G — R erhöht, Glanz-Blauanteil
+   *  reduziert, der das Kern-Mittel ins Blaue zog). */
+  brownTone: [0.38, 0.25, 0.14] as const,
+  brownMix: 0.9,
   /** Nass-Glanz: Patch-Frequenz (1/m) + Schwelle [innen, außen] + Mischanteil.
-   *  Iteration 2 (K2, Sichtbefund weiße Blobs): Ton dunkler/kühler, Mix 0,5→0,4,
+   *  Iteration 2 (K2, Sichtbefund weiße Blobs): Ton dunkler, Mix 0,5→0,4,
    *  Frequenz 1,9→1,2 (größere, weichere Patches — kein Konfetti). */
   glossFreq: 1.2,
   glossLow: 0.6,
   glossHigh: 0.88,
-  glossMix: 0.4,
-  /** Nass-Spiegel-Ton (kühlgrau-dunkel — liest als Feucht-Schimmer, nicht weiß). */
-  glossTone: [0.36, 0.38, 0.42] as const,
+  /** Nass-Spiegel-Ton: blaugrün-kühl mit B > G (art-director R2 Punkt 3:
+   *  die Toon-Lichtkette neutralisiert weiche Töne — Mond-Tint 1,02/1,0/0,93 —
+   *  daher im Albedo satter ansetzen). R3-Selbstmessung: zu hell/blau im
+   *  Übersicht-Kernmittel → dunkler + Mix 0,5 → 0,35 (liest im Nahlicht,
+   *  trägt im Fernmittel nicht mehr gegen das Braun). */
+  glossTone: [0.28, 0.34, 0.42] as const,
+  /** Glanz-Mix (R2: 0,4; R3: 0,5; final 0,35 — Kern-Wärme hat Vorrang). */
+  glossMix: 0.35,
+  /** Glanz NUR im Pfadkern (art-director R1 Punkt 1: nicht über die
+   *  Schlamm-Kante hinauslaufen) — Kern-Band [innen, außen] des pw. */
+  glossCoreBand: [0.4, 0.85] as const,
+  /** Sparse Schlamm-Eigen-Details (art-director R1 Punkt 3, Dom 21:50Z Punkt 3
+   *  „Detail-Streuung"): dunkle Kiesel-Cluster + helle Wurzel-Striche über
+   *  GLOTTEN Value-Noise (kein Zell-Hash — der erzeugt Lattice-Raster, K4-
+   *  Sichtbefund). R2 (FAIL 3,2): Bänder lagen im Value-Noise-Ausläufer und
+   *  feuerten praktisch nie (Closeup uniform) — auf Sichtbefund der AD
+   *  gesenkt: Kiesel/Wurzel im Closeup zählbar. */
+  detailPebbleFreq: [9, 33] as const, // Niederfrequenz-Mix der Kiesel-Cluster
+  detailPebbleBand: [0.62, 0.78] as const,
+  detailPebbleDark: 0.35, // R3: zählbar im Closeup (0,22 war zu zart)
+  detailRootFreq: 3.1,
+  detailRootBand: [0.72, 0.85] as const,
+  detailRootLight: 0.16,
   /** Kanten-Dither: Korn-Amplitude ±dither/2 auf dem Pfad-Gewicht, nur in der
    *  Übergangs-Band (0 < pw < 1) — Korn-Raster 1 Texel (128 Texel/m). */
   dither: 0.3,
   ditherTexelsPerM: 128,
 } as const;
 
-const PATH_DARK_GLSL = PATH_MATERIAL.darkening.toFixed(2);
+const PATH_DARK_R_GLSL = PATH_MATERIAL.darkening[0].toFixed(2);
+const PATH_DARK_G_GLSL = PATH_MATERIAL.darkening[1].toFixed(2);
+const PATH_DARK_B_GLSL = PATH_MATERIAL.darkening[2].toFixed(2);
+const PATH_BROWN_GLSL = PATH_MATERIAL.brownTone.map((v) => v.toFixed(2)).join(", ");
+const PATH_BROWN_MIX_GLSL = PATH_MATERIAL.brownMix.toFixed(2);
 const PATH_GLOSS_FREQ_GLSL = PATH_MATERIAL.glossFreq.toFixed(2);
 const PATH_GLOSS_LOW_GLSL = PATH_MATERIAL.glossLow.toFixed(2);
 const PATH_GLOSS_HIGH_GLSL = PATH_MATERIAL.glossHigh.toFixed(2);
 const PATH_GLOSS_MIX_GLSL = PATH_MATERIAL.glossMix.toFixed(2);
 const PATH_GLOSS_TONE_GLSL = PATH_MATERIAL.glossTone.map((v) => v.toFixed(2)).join(", ");
+const PATH_GLOSS_CORE0_GLSL = PATH_MATERIAL.glossCoreBand[0].toFixed(2);
+const PATH_GLOSS_CORE1_GLSL = PATH_MATERIAL.glossCoreBand[1].toFixed(2);
+const PATH_PEB_F1_GLSL = PATH_MATERIAL.detailPebbleFreq[0].toFixed(1);
+const PATH_PEB_F2_GLSL = PATH_MATERIAL.detailPebbleFreq[1].toFixed(1);
+const PATH_PEB_B0_GLSL = PATH_MATERIAL.detailPebbleBand[0].toFixed(2);
+const PATH_PEB_B1_GLSL = PATH_MATERIAL.detailPebbleBand[1].toFixed(2);
+const PATH_PEB_DARK_GLSL = PATH_MATERIAL.detailPebbleDark.toFixed(2);
+const PATH_ROOT_F_GLSL = PATH_MATERIAL.detailRootFreq.toFixed(1);
+const PATH_ROOT_B0_GLSL = PATH_MATERIAL.detailRootBand[0].toFixed(2);
+const PATH_ROOT_B1_GLSL = PATH_MATERIAL.detailRootBand[1].toFixed(2);
+const PATH_ROOT_LIGHT_GLSL = PATH_MATERIAL.detailRootLight.toFixed(2);
 const PATH_DITHER_GLSL = PATH_MATERIAL.dither.toFixed(2);
 const PATH_DITHER_TEX_GLSL = String(PATH_MATERIAL.ditherTexelsPerM);
 
@@ -432,12 +477,25 @@ void main() {
     float pwEdge = step(pwRaw, 0.999) * step(0.001, pwRaw);
     float grain = vhash(floor(vWorld.xz * ${PATH_DITHER_TEX_GLSL}.0)) - 0.5;
     float pw = clamp(pwRaw + grain * ${PATH_DITHER_GLSL} * pwEdge, 0.0, 1.0);
-    // dunkler Torf-Schlamm
-    albedo *= 1.0 - ${PATH_DARK_GLSL} * pw;
-    // nass glänzender Anteil: kühlgraue Spiegel-Patches (lesen nur im Licht —
-    // Albedo wird danach mit der Toon-Lichtkette multipliziert).
+    // dunkler Torf-Schlamm: gesättigtes Nass-Braun im Kern (R2-Kriterium
+    // R ≥ G > B — Wärme muss den blanen Distanz-Fog schlagen), dahinter nur
+    // noch leichte kanalweise B-Dämpfung.
+    albedo = mix(albedo, vec3(${PATH_BROWN_GLSL}), ${PATH_BROWN_MIX_GLSL} * pw);
+    albedo *= vec3(1.0 - ${PATH_DARK_R_GLSL} * pw, 1.0 - ${PATH_DARK_G_GLSL} * pw, 1.0 - ${PATH_DARK_B_GLSL} * pw);
+    // sparse Eigen-Details (art-director R1 Punkt 3, Dom 21:50Z Punkt 3):
+    // dunkle Kiesel-Cluster + helle Wurzel-Striche über geglätteten Value-Noise
+    // (KEIN Zell-Hash — Lattice-Raster-Artefakt, K4-Sichtbefund), Dosis gering.
+    float detHi = vnoise(vWorld.xz * ${PATH_PEB_F1_GLSL}) * 0.65 + vnoise(vWorld.xz * ${PATH_PEB_F2_GLSL} + 17.3) * 0.35;
+    float peb = smoothstep(${PATH_PEB_B0_GLSL}, ${PATH_PEB_B1_GLSL}, detHi);
+    float root = smoothstep(${PATH_ROOT_B0_GLSL}, ${PATH_ROOT_B1_GLSL}, vnoise(vWorld.xz * ${PATH_ROOT_F_GLSL} + 41.2));
+    albedo *= 1.0 - ${PATH_PEB_DARK_GLSL} * peb * pw;
+    albedo *= 1.0 + ${PATH_ROOT_LIGHT_GLSL} * root * pw;
+    // nass glänzender Anteil: blaugrün-kühle Spiegel-Patches, NUR im Kern
+    // (art-director R1 Punkt 1: kühler tönen, nicht über die Schlamm-Kante
+    // hinaus — liest als Nässe IM Schlamm, nicht als Nebelschwaden darauf).
+    float glossCore = smoothstep(${PATH_GLOSS_CORE0_GLSL}, ${PATH_GLOSS_CORE1_GLSL}, pwRaw);
     float gloss = smoothstep(${PATH_GLOSS_LOW_GLSL}, ${PATH_GLOSS_HIGH_GLSL},
-      vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw;
+      vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw * glossCore;
     albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));

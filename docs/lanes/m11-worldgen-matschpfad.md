@@ -10,8 +10,8 @@ Dom-Wünsche 21:50Z Punkt 3: Boden mit weichen Übergängen + Detail-Streuung; a
 |---|---|---|
 | #20795 K1 Pfadband-Geometrie | `1620ecdf` | Neues reines Modul `src/worldgen/worldfield.ts` (deterministisch je Seed) + Splat/aPath-Verdrahtung, Vorher-Beleg |
 | #20796 K2 Pfad-Material + Probe-Hook | `3e595cae` | TERRAIN_FRAG: dunkler Torf-Schlamm + Nass-Glanz + Kanten-Dither, dbg=path-Maske; Richtung-Fix +z; Probe-Skript (Werkzeug) |
-| #20797 K3 Probe + Beleg | (mit K4-Commit dokumentiert) | Beleglauf `scripts/m11-matschpfad-probe.mjs` — JSON/PNG in `~/games/.evidence/m11-worldgen-matschpfad/` |
-| #20798 K4 Tests + Abnahme + Doku | (dieser Commit) | `tests/worldgen-matschpfad.test.ts` (14 Tests), Abnahme-Shots, `.lane-done` |
+| #20797 K3 Probe + Beleg | (Werkzeug im K2-Commit `3e595cae`; Beleglauf ohne Commit) | Beleglauf `scripts/m11-matschpfad-probe.mjs` — JSON/PNG in `~/games/.evidence/m11-worldgen-matschpfad/` |
+| #20798 K4 Tests + Abnahme + Doku | `6ef35e84` (WIP) + (dieser Commit) | `tests/worldgen-matschpfad.test.ts` (14 Tests), Abnahme-Shots, art-director R1–R3, `.lane-done` |
 
 ## Pfadband-Geometrie (K1)
 
@@ -117,12 +117,13 @@ Die Lane selbst verbessert das linke Rect ins Band und verändert sonst nichts.
   unabhängige Referenz (weiche Kante).
 - **Sichtbarkeits-Verträge:** Hauptspur dirZ ≥ 0.5 (+z-Halbebene, K2-Befund); Spur startet am
   Feld-Zentrum (= Anker); alle Spurpunkte im Feld (Rand-SAUM ≥ 2 m); pathMainPoint auf der Spur.
-- **Render-Verdrahtung:** TERRAIN_FRAG injiziert PATH_MATERIAL 1:1 (Abdunkelung, Glanz-Patches,
-  Dither-Korn, dbg-Maske), pw = 0 ⇒ Block übersprungen (bitgleich), Material gedeckt
-  (0,1 < darkening < 0,3; Nass-Ton kühler als Grund).
+- **Render-Verdrahtung:** TERRAIN_FRAG injiziert PATH_MATERIAL 1:1 (brownTone-Kern, Abdunkelung,
+  Glanz-Patches, Detail-Cluster, Dither-Korn, dbg-Maske), pw = 0 ⇒ Block übersprungen
+  (bitgleich), Material gedeckt (brownTone R>G>B, R/G ≥ 1,4).
 
-Tore: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · volle Suite `npx vitest run` grün
-(Befund: 2 bekannte Nicht-Lane-Fails, siehe unten) · Probe-Gate PASS.
+Tore: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · volle Suite 3897/3898 grün
+(1 flaky fremder Test render3d-elite-rim Heap-Toleranz — isoliert 11/11 grün, bekannt aus
+boden-licht-Doku; eigene Datei 14/14) · Probe-Gate PASS.
 
 ## Abnahme-Belege
 
@@ -147,8 +148,18 @@ Tore: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · volle Suite `npx vitest
 - **art-director R1: PASS an der Grenze (3,8)** — Kern erfüllt und belegt (Pfad-Rechteck
   [55,74,48]→[40,39,30], weiche Übergänge, Verlauf lesbar, Grundboden bitgleich); 3
   Nachbesserungspunkte (Glanz über Kante hinaus, Kern zu schwarz in Übersicht, Closeup
-  Detaildichte) → in R2 umgesetzt (siehe Iterations-Historie).
-- **art-director R2: siehe unten (Urteil nach Commit-Prüfung ergänzt).**
+  Detaildichte).
+- **art-director R2: FAIL (3,2)** — Punkt 2/3 nicht im Bild abgestellt: Kern las kühl-bläulich
+  (B>G>R, Distanz-Fog überschreibt Abdunkelung), Closeup uniform (Noise-Bänder feuerten nie),
+  Glanz-Ton wurde von der Toon-Kette neutralisiert. Konkrete Hebel-Vorgaben → in R3 umgesetzt.
+- **art-director R3: PASS (4,07)** — alle 3 Punkte im Bild verifiziert (eigene Pixel-Messung):
+  Kiesel Closeup zählbar (137 Cluster dunkler Bereich), Kern klar wärmer als Gras (R−B −2 vs
+  −22), Glanz blaugrün-kühl B>G>R ohne Nebelschwaden-Effekt, kein Lattice, Grundboden
+  bitidentisch zur Basis. Noten: Verlauf 4,2 / Nah 4,0 / Closeup 4,0. Nicht-blockierende
+  Feinheiten für später: (a) Detail-Bänder im Laternenpool lichtunabhängiger mischen, (b) R im
+  dunklen Toon-Stufe-Bereich +3–5 % — visuell bereits lesbar wärmer. → **Abnahme-Kriterium
+  Note ≥ 4 gegen die Boden-Latte erfüllt.**
+- **commit-gate K4: siehe Abschluss-Commit (Urteil vor Push).**
 
 ## Offene Punkte / Grenzen
 
@@ -166,5 +177,8 @@ Tore: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · volle Suite `npx vitest
 
 ## Bekannte Nicht-Lane-Fails (volle Suite)
 
-Keine: volle Suite `npx vitest run` **369 Dateien / 3898 Tests grün, rc=0**
-(`~/tmp/m11-matschpfad-fulltests.log`, Lauf 14:2xZ auf dem K4-Stand).
+- `tests/render3d-elite-rim.test.ts` „Slot-Arrays behalten ihre Identität" (Heap-Toleranz
+  4 MB) floh im Parallellauf, **isoliert 11/11 grün** — bekannter flaky Heap-Test, auch in der
+  boden-licht-Doku erwähnt. Nicht Lane-Scope.
+- Volle Suite im Final-Lauf: 368 Dateien / 3897 Tests grün + eigene `worldgen-matschpfad`
+  14/14 (`~/tmp/m11-matschpfad-fulltests-final.log`).
