@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22093,
+  "next": 22137,
   "cards": [
     {
       "id": 1,
@@ -36994,6 +36994,48 @@
       ],
       "created": "2026-11-29T16:59:25Z",
       "updated": "2026-11-29T17:46:14Z"
+    },
+    {
+      "id": 22133,
+      "title": "m11-gfx-ladezeit-bake K1: Vorher-Beleg Ladescreen-Stufen",
+      "description": "Ladezeit-Probe (scripts/m11-ladezeit-probe.mjs, frozen) auf dem Redmi Pad laufen lassen: Stufe 2+3 (vortext_wav + ladescreen) in ms je Lauf, 3 Läufe, Median. Tabelle in docs/lanes/m11-gfx-ladezeit-bake.md, Beleg-JSON nach ~/games/.evidence/m11-gfx-ladezeit-bake/. Abnahme: 3 Läufe mit renderer=Adreno 710, 0 JS-Fehler, Median-Zahlen in der Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T18:06:27Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Vorher-Probe auf dem Redmi Pad (Build 44020b0d = Baseline-APK, bereits installiert)."
+        }
+      ],
+      "created": "2026-11-29T18:06:17Z",
+      "updated": "2026-11-29T18:06:27Z"
+    },
+    {
+      "id": 22134,
+      "title": "m11-gfx-ladezeit-bake K2: atlas.ts Inventar-Hash statt Pixel-Hash",
+      "description": "buildRuntimeAtlas: sourceHash (getImageData über alle Texturen, 1788 ms) durch Inventar-Hash ersetzen. Entscheidung Duplikat-Erkennung dokumentieren mit Duplikat-Zahl vorher/nachher. Kein sichtbares Verhalten ändern: Frame-Layout-JSON diff = 0 oder begründete Differenz. Abnahme: tsc rc=0, Tests grün, Duplikat-Zahlen + Layout-Diff als Beleg.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T18:06:17Z",
+      "updated": "2026-11-29T18:06:17Z"
+    },
+    {
+      "id": 22135,
+      "title": "m11-gfx-ladezeit-bake K3: gen-fx.ts FX-Frames nur einmal rechnen",
+      "description": "createFxTextures (1751 ms pro Kaltstart) — Frames nur einmal rechnen: Build-Time-Bake (bevorzugt) oder Modul-Cache mit Versions-Hash über die FX-Spezifikation. FX-Optik unverändert: Frame-Diff gegen Vorher-Render = 0. Abnahme: tsc rc=0, Tests grün, Frame-Diff-Beleg.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T18:06:17Z",
+      "updated": "2026-11-29T18:06:17Z"
+    },
+    {
+      "id": 22136,
+      "title": "m11-gfx-ladezeit-bake K4: Nachher-Messung + Abnahme",
+      "description": "Lane-APK installieren (POST /install?lane=m11-gfx-ladezeit-bake), frozen Probe erneut (3 Läufe). Abnahme: Ladescreen-Stufe 2+3 kumulativ < 50 % des Vorherwerts (Ziel <= 2,4 s; Gesamt-Kaltstart <= 6,5 s), 0 JS-Fehler, Tests grün, tsc rc=0, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T18:06:17Z",
+      "updated": "2026-11-29T18:06:17Z"
     }
   ]
 }
