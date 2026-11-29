@@ -1,0 +1,28 @@
+# Lane m11-render3d-gem-sog — abgeschlossen
+
+Gem-Sog/Magnet (Aufnahme-Gefühl) für den 3D-Proto (pickups.ts, gemergte
+pickups-gems-bind): K1-Analyse ergab, dass der Gem-Sog bereits im echten
+Sim-Kern (`GemDirectorSoA.step`, op-für-op zum v1-Magnet aus m10-gem-magnet:
+Radius 2,2×22 px = 48,4 px ≈ 1,51 m, +50 % bei vollem Feld, 0,4-s-Zielzeit,
+Pre-Move-Collect < 10 px) liegt und über den Layer mit der echten
+Spielerposition läuft. Diese Lane hat ihn als Positions-Serie belegt und die
+Lücke geschlossen: **Herzen (lantern-heart) ziehen jetzt über dieselbe
+Logik** (vorher statisch, Collect erst < 10 px).
+
+Karten: #18212 Ist-Analyse · #18213 Sog-Tests (Serie, Grenze am Radius,
+Seed-Stabilität, Telemetrie `lastMagnetRadiusPx`) · #18214 Herz-Sog ·
+#18215 Probe + Shot-Reihe + Doku. Reviewer: PASS (Nits gefixt, 47389bab).
+
+Messwerte (Belege ~/games/.evidence/m11-render3d-gem-sog/):
+- Sog: 8/21 Objekt-Tracks mit streng fallender Distanz bei STILLEM Held,
+  14 Collects in der Stillstands-Phase; Herz-Sog pulled=1, collected=2.
+- Pickup-Pfad (stepSim+render, 120 Gems, feste Substeps): p95 0,100 ms/Tick,
+  identisch zur Baseline vor der Lane (+10 %-Korridor PASS) — kein flock
+  nötig (keine FPS-/Echtzeit-Messung).
+- PARK_M-Parking intakt (mesh.count = aktiv), billboards.ts unangetastet.
+- Renderer Mesa Intel RPL-S (gültig), 0 JS-Fehler; Build + 3314 Tests grün.
+
+Offen (Bedarf, siehe docs/lanes/m11-render3d-gem-sog.md): main.ts-Verkabelung
+des PickupsLayer (fremder Claim scene-abnahme), Elite-aux-Bit am DEATH-Event,
+Merge soll alte m8-Temps scripts/tmp-perf-split.mjs + scripts/tmp_inspect.py
+entfernen.
