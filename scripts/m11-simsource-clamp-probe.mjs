@@ -10,7 +10,12 @@
  * Messaufbau (Phase A, Muster scripts/m11-simsource-humanoid-spawn-probe.mjs):
  * devserver + Playwright, KEIN Render. Die Probe-Seite importiert
  * createSimBindSource() und fast-forwart 30 Sim-Minuten in 60-s-Chunks über
- * stepTick() (deterministisch, keine Realzeit-Fuse). Zwei Zähler:
+ * stepTick() (deterministisch, keine Realzeit-Fuse). Der Spieler ist an der
+ * Clamp-Ecke (4086, 4086) px gepinnt — derselbe Worst Case wie im RED-Beleg
+ * der Vorgänger-Lane (Held max 127,69 m, kartenrand-red-probe.json): nur so
+ * liegen Ring-Spawns (±380 px) und Boss-Chase JENSEITS der Sim-Grenze. Ohne
+ * Pinning bleibt der Bot-Held nahe dem Zentrum → 0/0 wäre kein Beleg. Zwei
+ * Zähler:
  *   1. Spawn-Monitor: spawnAt/spawnBossAt werden umgeziegt und zählen JEDE
  *      materialisierte Position außerhalb [10, 4086] px (Spawn-Löcher).
  *   2. Minuten-Sampling: pro Sim-Minute alle lebenden Gegner- und Boss-
@@ -142,7 +147,14 @@ function sample() {
 
 window.__lf3d = {
   fastForward: (seconds) => {
-    for (let i = 0; i < seconds * 60; i++) src.stepTick();
+    for (let i = 0; i < seconds * 60; i++) {
+      // Spieler an der Clamp-Ecke pinnen (Worst Case, in-bounds: die Sim
+      // clampt den Helden ohnehin) — Ring-Spawns/Boss-Chase laufen dann
+      // gegen/über die Grenze, genau wie im Bind-Bot-Lauf der Vorgänger-Lane.
+      src.px = MAX;
+      src.py = MAX;
+      src.stepTick();
+    }
     return sample();
   },
   state: () => ({ sample: sample(), spawnOob }),
