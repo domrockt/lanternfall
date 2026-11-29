@@ -1,0 +1,33 @@
+# Lane m11-render3d-water-zielbild — DONE (2026-11-29)
+
+Ziel (Dom 09:45Z Punkt 5, ZIELBILD verbindlich): „Wasser: dunkle Teiche mit
+heller Uferkante und Spiegelung."
+
+Karten #19390–#19394, alle committet (Branch m11-render3d-water-zielbild,
+Worktree lf-lanes/m11-render3d-water-zielbild). Grundlage: gemergte
+Mondpfad-Lane (Streak + daynight-Kopplung als Bestandteil übernommen).
+
+Ergebnis (bester Stand = Abnahme-Runde 3, art-director Note 3.5/5):
+- Dunkle Teiche: deep meanLum 0.153 → 0.093 (ZIELBILD 0.087) — Tiefen-Abdunklung
+  auf PAL[2] night, Konstanten gepinnt (WATER_BASE_LUM/DEEP_BASE_LUM/
+  DEEP_MIX_GAIN/DEEP_BAND_LIFT, deepMixAt/waterBaseLumAt).
+- Helle Uferkante: durchgehende Highlight-Linie auf der Wasserlinie der
+  geglätteten Maske (waterBlend 0.5–0.62) + schmales Vorband; shoreBand
+  0.378 → 0.507, brightFrac 0.008 → 0.046.
+- Spiegelung: Mondpfad als gebrochene Schimmerstreifen mit weichem Längen-Cap
+  und daynight-Kopplung (night 1 / dawn 0.35 = MOON_PATH_DAWN_KEEP).
+- tests/render3d-water-zielbild.test.ts: 9 Tests mit Pins (Glanzmitte, Profil,
+  Kopplung, Ufer-/Tiefen-Korridore, Schimmerstreifen).
+
+Abnahme: 4 art-director-Runden (2 → 3 → 3.5 → 2.5). Bester Stand R3 (3.5/5)
+akzeptiert und auf dem Branch (water.ts/Tests/Shots auf e71ba9a9-Stand,
+Probe rc=0, 26 Tests grün). Ziel Note ≥ 4 formal NICHT erreicht — Restlücke
+(Mondpfad-Glint-Helligkeit, organischer Rim, Rechteck-Notches aus der
+Terrain-Maske) ehrlich in docs/lanes/m11-render3d-water-zielbild.md
+dokumentiert; Folgeneedarfe als Scope-Notizen (worldgen/terrain, lights,
+World-Lane).
+
+Belege: shots/abnahme/m11-water-zielbild-* (git), Mess-JSONs/PNGs in
+~/games/.evidence/m11-render3d-water-zielbild/ (iGPU Mesa Intel RPL-S, kein
+SwiftShader, Determinismus 2× bitgleich, Probe rc=0). Full-Suite einmal
+gelaufen: 343 Files / 3675 Tests rc=0. npm run build rc=0.

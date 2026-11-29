@@ -98,6 +98,49 @@ export function depthAt(shoreDistance: number): number {
   return v === 0 ? 0 : v;
 }
 
+// ---------- Dunkle Teiche (Lane m11-render3d-water-zielbild, K2) ---------------
+
+/**
+ * Grund-Multiplikator des Wasser-Terms im Flachen (IST-Wert der water-look-
+ * Lane, unverändert) und in der Tiefe (K2: dunklere Teiche). Der Basis-Term
+ * `uWaterCol * band` wird mit der Tiefe von BASE auf DEEP abgedunkelt.
+ * ZIELBILD-Messung: Teich-Innenraum meanLum 0.087 (rgb 16,22,28) gegen IST
+ * deep meanLum 0.153 (rgb 31,40,53, ~1.8× zu hell, zu blau). Justierung
+ * (EIN begründeter Schritt, kein Loop): IST nach Stufe 1 deep 0.127 →
+ * Faktor 0.087/0.127 ≈ 0.69 auf die Tiefenanteile → DEEP_BASE_LUM 0.42
+ * (−24 %) und DEEP_BAND_LIFT 0.90 (−14 %); Prognose deep ≈ 0.088.
+ */
+export const WATER_BASE_LUM = 0.78;
+export const DEEP_BASE_LUM = 0.42;
+/** Tiefe-Mix-Gain (IST 0.8 inline): der night-Term dominiert die Tiefe. */
+export const DEEP_MIX_GAIN = 0.92;
+/** Tiefe-Band-Lift (IST 1.15 inline): Wellen-Band in der Tiefe gedämpft. */
+export const DEEP_BAND_LIFT = 0.9;
+/** Smoothstep-Kanten des Tiefe-Mixes (IST-Werte, jetzt gepinnt). */
+export const DEEP_MIX_LO = 0.12;
+export const DEEP_MIX_HI = 0.75;
+
+const smoothstep = (lo: number, hi: number, x: number): number => {
+  const t = clamp01((x - lo) / (hi - lo));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Tiefe-Mix-Faktor [0..DEEP_MIX_GAIN] (JS-Spiegel zum Shader-Term): 0 im
+ * Flachen, monotone S-Kurve zur Tiefe. Rein funktional, deterministisch.
+ */
+export function deepMixAt(depth: number): number {
+  return smoothstep(DEEP_MIX_LO, DEEP_MIX_HI, depth) * DEEP_MIX_GAIN;
+}
+
+/**
+ * Grund-Multiplikator des Wasser-Terms bei gegebener Tiefe (JS-Spiegel zum
+ * Shader): linear von WATER_BASE_LUM (Ufer) nach DEEP_BASE_LUM (Tiefe).
+ */
+export function waterBaseLumAt(depth: number): number {
+  return WATER_BASE_LUM + (DEEP_BASE_LUM - WATER_BASE_LUM) * clamp01(depth);
+}
+
 /**
  * Wellen-Band-Multiplikator (JS-Spiegel zum Shader, Textur-Puls): vier überlagerte
  * sin-Wellenzüge (w1–w3 Interferenz + w4 langsame Swell-Lage, K2), in 3 harte
@@ -153,6 +196,38 @@ export const MOON_PATH_MIX = 0.5;
 export const MOON_PATH_MIX_MAX = 0.55;
 /** Pfad-Intensität, die bei Dawn (dawnK = 1) übrig bleibt (K3). */
 export const MOON_PATH_DAWN_KEEP = 0.35;
+/**
+ * Along-Basis des Pfads (K4 water-zielbild, IST 0.7): fern der Glanzmitte
+ * bleibt nur diese Reststärke — der Pfad liest sich als SPIEGELUNG, die zur
+ * Glanzmitte konvergiert, nicht als graues Dreieck (IST-Shot: flache Keil-
+ * Fläche). Glanzmitte-Boost: 1 − MOON_PATH_ALONG_BASE = 0.65.
+ */
+export const MOON_PATH_ALONG_BASE = 0.35;
+/**
+ * Gebrochene Schimmerstreifen (K5, art-director Muss 1: kein flacher Keil —
+ * horizontale Bänder mit wechselnder Stärke): Zeilenhöhe entlang der Pfad-
+ * Achse, Drift mit uTime, Füllgrad steigt zur Glanzmitte (fillBase). Drei
+ * harte Toon-Stufen je Zeile. JS-Spiegel: moonPathRowFillAt.
+ */
+export const MOON_PATH_ROW_M = 2.2;
+export const MOON_PATH_ROW_DRIFT = 0.35;
+export const MOON_PATH_ROW_FILL_FAR = 0.55;
+export const MOON_PATH_ROW_FILL_CENTER = 0.25;
+/**
+ * Streifen-Gain-Deckel (Runde 3, art-director: „Alpha pro Streifen < ~0.15 —
+ * Schimmer, keine Platten“): multiplikativer Cap auf dem Pfad-Träger.
+ */
+export const MOON_PATH_SHIMMER_GAIN = 0.5;
+
+/**
+ * Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): nahe der Glanzmitte (dc ≈ 0)
+ * sind mehr Zeilen beleuchtet als fern; je Zeilen-Hash 3 harte Stufen
+ * (1 / 0.55 / 0). Rein funktional, deterministisch.
+ */
+export function moonPathRowFillAt(dc: number, rowHash: number): number {
+  const fillBase = MOON_PATH_ROW_FILL_FAR - (MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER) * Math.exp(-dc * dc);
+  return rowHash > fillBase ? 1 : rowHash > fillBase * 0.5 ? 0.55 : 0;
+}
 
 /**
  * Deterministische Glanzmitte: Spiegelung der Licht-Richtung an der Wasser-
@@ -206,7 +281,8 @@ export function moonPathWeightAt(
   const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
   const sig = Math.max(tC * 0.45, 2.0);
   const dc = (pAlong - tC) / sig;
-  const alongMask = rise * (0.7 + 0.3 * Math.exp(-dc * dc));
+  const alongMask =
+    rise * (MOON_PATH_ALONG_BASE + (1 - MOON_PATH_ALONG_BASE) * Math.exp(-dc * dc));
   const distFade = Math.exp(-pDist / MOON_PATH_FADE_M);
   return clamp01(latQ * alongMask * distFade);
 }
@@ -218,6 +294,54 @@ export function moonPathWeightAt(
  */
 export function moonPathIntensityAt(dawnK: number): number {
   return 1 + (MOON_PATH_DAWN_KEEP - 1) * dawnK;
+}
+
+// ---------- Helle Uferkante (Lane m11-render3d-water-zielbild, K3) -------------
+
+/**
+ * Heller Ufer-Saal (K3/K5, ZIELBILD: geschlossener heller Saum um jeden Teich):
+ * die Kante liegt auf der Wasserlinie der GEGÄTTETEN Maske — waterBlend 0 =
+ * trocken, 1 = tief, 0.5 exakt am Ufer (worldgen/water.ts). Der Saal ist
+ * GECHLOSSEN (überschreibt die Schaum-Lücken/Arcs), hart toon-stufig und
+ * SCHMAL (eine Linie, kein Band — art-director Muss 3: brightFrac Richtung
+ * Ziel-Proxy). JS-Spiegel: shoreRimAt. Zwei Stufen: nasse Highlight-Linie an
+ * der Wasserlinie (blend 0.5–0.62) + feuchtes Vorband (blend 0.62–0.8,
+ * schwächer); die abgedunkelte Landseite liegt außerhalb des Lane-Scops
+ * (terrain.ts).
+ */
+export const RIM_BLEND_THRESHOLD = 0.5;
+/** Obergrenze der Highlight-Linie (danach beginnt das feuchte Vorband). */
+export const RIM_LINE_HI = 0.62;
+/** Feuchtes Vorband (zweite Stufe, schwächer als die Highlight-Linie). */
+export const RIM_WET_THRESHOLD = 0.66;
+/** Mittelkante des Vorbands (2 Toon-Stufen Richtung Wasser). */
+export const RIM_WET_MID = 0.73;
+/** Obergrenze des feuchten Vorbands. */
+export const RIM_WET_HI = 0.8;
+/** Mix-Gain des Saals Richtung uFoamCol (unter 1: Grundfarbe schimmert durch). */
+export const RIM_MIX = 0.85;
+/** Mix-Gain des feuchten Vorbands. */
+export const RIM_WET_MIX = 0.25;
+
+/** Schwelle der geglätteten Wasser-Maske, ab der ein Fragment zum Saal zählt. */
+export function rimThreshold(): number {
+  return RIM_BLEND_THRESHOLD;
+}
+
+/**
+ * Ufer-Saal-Gewicht (JS-Spiegel zum Shader-Term): 1 ab der Wasserlinie
+ * (waterBlend ≥ 0.5), 0 davor — hart, deterministisch (gleiche Eingaben
+ * bitgleich). Continuity: waterBlend ist ein geglättetes Feld, die 0.5-Linie
+ * folgt lückenlos dem organischen Teichverlauf (keine Punktkette).
+ */
+export function shoreRimAt(waterBlend: number): number {
+  return waterBlend >= RIM_BLEND_THRESHOLD && waterBlend < RIM_LINE_HI ? 1 : 0;
+}
+
+/** Feuchtes Vorband (JS-Spiegel): 2 Toon-Stufen hinter der Linie (1/0.45/0). */
+export function shoreWetAt(waterBlend: number): number {
+  if (waterBlend < RIM_WET_THRESHOLD || waterBlend >= RIM_WET_HI) return 0;
+  return waterBlend < RIM_WET_MID ? 1 : 0.45;
 }
 
 /**
@@ -518,12 +642,27 @@ void main() {
   // die Fläche statt nur zu pulsieren (A8 „bei 1x lebendig“).
   float w4 = sin(vWorld.x * 0.23 + vWorld.z * 0.31 - uTime * 0.35);
   float wave = w1 * 0.45 + w2 * 0.27 + w3 * 0.18 + w4 * 0.25;
-  float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
-  vec3 col = uWaterCol * band * 0.78;
+  // Makro-Variation (K5, art-director Muss 4: kein Wiederhol-Raster gleicher
+  // Ellipsen): Band-Amplitude je 2-m-Zelle leicht variiert.
+  float macro2 = cellHash(floor(vWorld.xz * 0.5) + 17.31);
+  // Band-Amplitude: Toon-Stufen halbiert (Runde 3: Ellipsen-Kontrast senken —
+  // halbreguläres Raster bleibt so nicht übrig) × Makro-Hash-Variation.
+  float bandRaw = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
+  float band = (1.0 + (bandRaw - 1.0) * 0.55) * (0.92 + 0.16 * macro2);
+  // Grund-Term (K2 water-zielbild): mit der Tiefe von WATER_BASE_LUM nach
+  // DEEP_BASE_LUM abdunkeln (JS-Spiegel waterBaseLumAt).
+  vec3 col = mix(
+    uWaterCol * band * ${WATER_BASE_LUM.toFixed(2)},
+    uWaterCol * band * ${DEEP_BASE_LUM.toFixed(2)},
+    depth);
 
-  // Dunkle Tiefe: mit Ufer-Distanz abdunkeln — aber das Wellen-Band bleibt
-  // auch in der Tiefe erhalten (sonst liest sich fern das Wasser als Fläche).
-  col = mix(col, uDeepCol * band * 1.15, smoothstep(0.12, 0.75, depth) * 0.8);
+  // Dunkle Tiefe: mit Ufer-Distanz in PAL[2] night abmischen (ZIELBILD:
+  // Teich-Innenraum meanLum 0.087, rgb 16,22,28 ≈ night 0.088) — das
+  // Wellen-Band bleibt auch in der Tiefe erhalten (sonst liest sich fern das
+  // Wasser als Fläche), aber gedämpft (DEEP_BAND_LIFT statt 1.15).
+  // JS-Spiegel: deepMixAt (Smoothstep-Kanten + Gain gepinnt).
+  float deepMix = smoothstep(${DEEP_MIX_LO.toFixed(2)}, ${DEEP_MIX_HI.toFixed(2)}, depth) * ${DEEP_MIX_GAIN.toFixed(2)};
+  col = mix(col, uDeepCol * band * ${DEEP_BAND_LIFT.toFixed(2)}, deepMix);
 
   // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
   // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
@@ -540,6 +679,19 @@ void main() {
   foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamDyn;
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
+
+  // Heller Ufer-Saal (K3/K5 water-zielbild, ZIELBILD: geschlossener heller
+  // Saum): Highlight-Linie auf der Wasserlinie der geglätteten Maske
+  // (waterBlend 0.5 — lückenlos, keine Punktkette) + feuchtes Vorband
+  // (zweite Stufe, schwächer). Der Schilf-Layer bleibt unangetastet.
+  // JS-Spiegel: shoreRimAt/shoreWetAt (rimThreshold).
+  float rim = blend >= ${RIM_BLEND_THRESHOLD.toFixed(2)} && blend < ${RIM_LINE_HI.toFixed(2)} ? 1.0 : 0.0;
+  // Feuchtes Vorband (Runde 3: schmaler, 2 Toon-Stufen Richtung Wasser —
+  // keine flache Beton-Kante).
+  float wetNear = blend >= ${RIM_WET_THRESHOLD.toFixed(2)} && blend < ${RIM_WET_MID.toFixed(2)} ? 1.0 : 0.0;
+  float wetFar = blend >= ${RIM_WET_MID.toFixed(2)} && blend < ${RIM_WET_HI.toFixed(2)} ? 0.45 : 0.0;
+  col = mix(col, uFoamCol, (wetNear + wetFar) * ${RIM_WET_MIX.toFixed(2)});
+  col = mix(col, uFoamCol, rim * ${RIM_MIX.toFixed(2)});
 
   // Mondpfad/Licht-Streak (Lane m11-render3d-water-mondpfad, K2): Glanzmitte =
   // Spiegelung der Licht-Richtung an der Wasserebene. Die Pfad-Achse läuft von
@@ -561,9 +713,26 @@ void main() {
   float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);
   float sig = max(tC * 0.45, 2.0);
   float dc = (pAlong - tC) / sig;
-  float alongMask = rise * (0.7 + 0.3 * exp(-dc * dc)); // Glanzmitte-Boost
+  // Along-Profil (K4 water-zielbild): fern der Glanzmitte nur Reststärke
+  // MOON_PATH_ALONG_BASE — Spiegelung konvergiert zur Glanzmitte statt
+  // flacher grauer Keil-Fläche. JS-Spiegel: moonPathWeightAt (bitgleich).
+  float alongMask = rise * (${MOON_PATH_ALONG_BASE.toFixed(2)} + ${(1 - MOON_PATH_ALONG_BASE).toFixed(2)} * exp(-dc * dc)); // Glanzmitte-Boost
   float distFade = exp(-pDist / ${MOON_PATH_FADE_M.toFixed(1)});
-  float path = latQ * alongMask * distFade;
+  // Gebrochene Schimmerstreifen (K5): Zeilen entlang der Achse, Drift mit
+  // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
+  // horizontale, wechselnde Schimmerbänder. JS-Spiegel: moonPathRowFillAt.
+  float rowF = floor((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
+  float rowH = cellHash(vec2(rowF, 7.31));
+  float fillBase = ${MOON_PATH_ROW_FILL_FAR.toFixed(2)} - ${(MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER).toFixed(2)} * exp(-dc * dc);
+  float rowQ = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
+  // Horizontales Ende-Fade je Zeile (Runde 3: keine Platten mit harten
+  // Kanten — Streifen laufen an beiden Enden toon-stufig aus).
+  float rowPhase = fract((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
+  float rowEnd = rowPhase > 0.85 ? 0.0 : (rowPhase > 0.7 ? 0.55 : 1.0);
+  // Streifen strikt auf die Wasser-Maske geclippt (blend >= 0.5) und der
+  // Streifen-Gain gedeckelt — Schimmer, nie eine Fläche (art-director R2).
+  float path = latQ * alongMask * distFade * rowQ * rowEnd
+    * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend) * ${MOON_PATH_SHIMMER_GAIN.toFixed(2)};
   // Sparkles bleiben (Wellen-Normale), aber GEKOPPELT an den Pfad statt an das
   // alte enge Azimut-Fenster — Funkeln nur innerhalb der Glanzspur.
   vec3 nrm = normalize(vec3(
@@ -603,7 +772,11 @@ void main() {
   // (Obergrenze MOON_PATH_MIX_MAX) — kein additiver Wash und keine weiche
   // Gradient-Hülle (art-director FAIL Runde 1).
   float toonBand = band > 1.05 ? 1.0 : (band > 0.95 ? 0.6 : 0.35);
-  float pathI = path * uPathIntensity * foamFree;
+  // Saal bleibt hell (ZIELBILD): die Spiegelung überlagert den Ufer-Saal nur
+  // schwach (rimFree — interaktionsfrei im Sinne von „liest nur“, der Rim-Term
+  // selbst bleibt unangetastet).
+  float rimFree = 1.0 - rim * 0.8;
+  float pathI = path * uPathIntensity * foamFree * rimFree;
   col = mix(col, uGlintCol, clamp(pathI * ${MOON_PATH_MIX.toFixed(2)}, 0.0, ${MOON_PATH_MIX_MAX.toFixed(2)}) * toonBand);
   col += uGlintCol * spark * pathI * 0.5;
   gl_FragColor = vec4(col, 1.0);
