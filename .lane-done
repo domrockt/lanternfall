@@ -1,0 +1,13 @@
+# Lane m11-arttodo-lina-erstpflege — fertig (2026-11-29 ~13:55Z)
+
+Lina (art-producer, agents/art-producer.md @1afd702): Erstpflege der Grafik-Todo. Kein Repo-Code geändert; Repo-Diff = Lane-Doku + dieser Marker.
+
+Ergebnis:
+- Grafik-Todo (coding-brain/Wissen/Grafik-Todo.md): Stand-Zeile `Stand 2026-11-29 13:40Z: 4 ✅ / 30 🟡 / 4 ❌` (gezählt, 38 Zeilen).
+- Statuswechsel mit Beleg: 1.1 Boden 🟡→✅ (Merge 33a4fe67, art-director R2 PASS 4/4,5/4,5/4,5, Kontaktbogen shots/abnahme/m11-boden-licht-zielbild-kontaktbogen.png); 1.11 Glühwürmchen ❌→🟡 (Merge 6047347f, türkis 0,71 % < Korridor 3 %, Gate FAIL).
+- Befunde aktualisiert mit Beleg: 0.2, 0.3, 1.4, 1.10, 1.13, 1.14, 1.18. Kein ✅ ohne Spielbild-Beleg + art-director-PASS (1.18 nur reviewer-PASS + nicht gemergt; 1.13 nicht auf main; 1.10 art-director 3,5/5 < Ziel 4).
+- Eskalation: EINE Sammelmeldung (10 P0/P1-Lücken, Owner + Abnahmekriterium) in ~/lf-runs/ops/escalations.md 13:45Z. Referenzbild-Bedarf (4 P3-Bilder) in ~/games/.assetforge/requests.md 13:45Z (Dup-Check ok). Schmiede-Werkzeugbedarf: nichts Neues.
+- Vault-Commit: Auto-Vault-Job war schneller — Commit 7f7eb89 enthält die Änderung (git show belegt 20 Zeilen inkl. Stand-Zeile), Working Tree clean; eigener Commit dadurch hinfällig.
+- Kontrolle: art-director PASS (✅-Wechsel geprüft, Belegkette verifiziert; Vorbehalt Held-Größe = Kamera-Lane-Abhängigkeit, offen).
+
+Karten: #20631 done (K1), #20632 done (K2), #20633 done (K3, Commit 1729ee5e + dieser).

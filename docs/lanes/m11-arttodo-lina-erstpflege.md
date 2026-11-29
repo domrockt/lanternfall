@@ -42,6 +42,4 @@ Bewusst **kein** ✅ für 1.18 (nur reviewer-PASS, nicht gemergt), 1.13 (nicht a
 
 ## Kontrolle
 
-- art-director prüft die ✅-Wechsel (Urteil wird nachgereicht, siehe unten).
-
-## art-director-Urteil
+- **art-director: PASS** (2026-11-29, Kontrolleur des ✅-Wechsels). Belege: Kontaktbogen `shots/abnahme/m11-boden-licht-zielbild-kontaktbogen.png` gesichtet (Torfboden + Laternenkreis sichtbar, kein Washout); Merge 33a4fe67 + 98800c3a als main-Ancestors verifiziert (merge-base rc=0, Renderer Mesa Intel RPL-S, kein SwiftShader); Lane-Doku Z. 67/72/74 (Gate 5/5, R1 FAIL→FIX→R2 PASS). 1.11 korrekt 🟡 (Korridor-FAIL), kein weiteres fälschlich-🟡-✅ gefunden; Zähler 4/30/4 bestätigt. Vorbehalt (nicht blockierend): Held im Spielbild ~2–3 % statt 8–10 % — als Kamera-Lane-Abhängigkeit offengehalten; nach deren Merge ist 1.1 im Nah-Shot-Kontext mitzubewerten.
