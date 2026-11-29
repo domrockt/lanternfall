@@ -136,6 +136,10 @@ dem Cluster). FINALE Version, keine weitere Iteration.
 
 ## Offene Punkte (Bedarf, nicht blockierend)
 
+- **Merge-Notiz (Reviewer-Nit 3, alte Commits d6b7bfe3/99bccce0, nicht diese
+  Lane):** `scripts/tmp-perf-split.mjs` und `scripts/tmp_inspect.py` sind in
+  main getrackt, aber Temp-Dateien aus m8-display — beim Merge nach main
+  entfernen (Merge-Regel „Temp-Dateien sind keine Deliverables“).
 - **main.ts-Verkabelung** (fremder Claim m11-render3d-scene-abnahme):
   `PickupsLayer` in der Proto-Szene bauen + `stepSim` mit `source.view`
   Spielerposition je Tick aufrufen — erst dann ist der Sog im echten

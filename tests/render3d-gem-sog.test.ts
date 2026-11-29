@@ -27,7 +27,6 @@ import { SIM_EVENT, SimEventRing } from "../src/sim/events";
 import { SIM_TICK_STEP } from "../src/sim/clock";
 import { PLAYER_BASE_PICKUP_RADIUS } from "../src/config";
 import { PARK_M, PICKUP_BIND_SEED, PickupsLayer } from "../src/render3d/pickups";
-import { SeededRng } from "../src/logic/rng";
 
 const DT = SIM_TICK_STEP;
 const RADIUS = PLAYER_BASE_PICKUP_RADIUS; // 22 px
@@ -93,6 +92,8 @@ describe("K2: Gem-Sog — Positions-Serie bei Annäherung", () => {
     // Letzter Serienschritt war der Sammelschritt (< GEM_COLLECT_DIST_PX).
     expect(series[series.length - 1].d).toBeLessThan(GEM_COLLECT_DIST_PX);
     expect(layer.lastMagnetRadiusPx).toBeCloseTo(R, 9);
+    // (Gleichheit der Soggeschwindigkeit von Gems/Herzen wird im K3-Test
+    // über die Sog-Tracks selbst belegt, nicht per Tautologie.)
   });
 });
 
@@ -171,7 +172,6 @@ describe("K3: Herzen über dieselbe Sog-Logik", () => {
     expect(layer.hearts[0].x).toBe(196);
 
     // Held läuft aufs Herz zu → Sog setzt ab R ein, gleiche Schrittweite wie Gems.
-    const speed = R / GEM_MAGNET_DURATION_S;
     const series: number[] = [];
     let collected = false;
     for (let t = 0; t <= 1200 && !collected; t++) {
@@ -190,8 +190,6 @@ describe("K3: Herzen über dieselbe Sog-Logik", () => {
     expect(layer.hearts.length).toBe(0);
     // Letzter Schritt war der Sammelschritt (Distanz < 10 px, strikt).
     expect(series[series.length - 1]).toBeLessThan(GEM_COLLECT_DIST_PX);
-    // Gleichgewicht mit Gems: Soggeschwindigkeit identisch (radius/0.4 s).
-    expect(speed * DT).toBeCloseTo((magnetRadiusFor(RADIUS, 0) / GEM_MAGNET_DURATION_S) * DT, 12);
   });
 
   it("Herz-Grenze exakt am Magnetradius (== R fliegt, > R liegt)", () => {
@@ -248,7 +246,5 @@ describe("K2: PARK_M-Parking bleibt intakt (Sog-Pfad fasst render() nicht an)", 
     layer.mesh.getMatrixAt(layer.mesh.count, m);
     expect(m.elements[12]).toBe(PARK_M);
     expect(m.elements[14]).toBe(PARK_M);
-    // Telemetrie-Pfad (separate RNG-Instanz im Test) ungenutzt — Beispiel:
-    expect(new SeededRng(PICKUP_BIND_SEED).next()).toBe(new SeededRng(PICKUP_BIND_SEED).next());
   });
 });
