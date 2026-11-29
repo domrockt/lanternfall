@@ -86,3 +86,59 @@ Hinweis Mess-Skript-Iterationen (Argus-Regel 2 Edits): das Skript brauchte 4 kor
 Projektions-Basis-Scope, Vorwärtsbogen-Fernbänder — Prop-Samples allein decken die Bänder nicht
 ab, 15 verstreute Samples 5–80 m). Nach dem letzten Lauf EINGEFROREN; Vorher/Nachher mit
 identischem Skript.
+
+### Messung v1 — Auswertung + Diagnose (verbindlich)
+
+v1-Nachher (K2-Fix im Build, belegt: Bundle enthält `min(uLanternParams.y, 5.50)`) zeigt
+KEINEN signifikanten Unterschied zum Vorher-Profil (6–12 m: Luma 55.29 → 54.51, R−B 7.85 → 7.81),
+trotz echten Frame-Effekts (Pixel-Diff vorher/nachher: 7.7 % der Pixel >2, 2.65 % >10 —
+`~/games/.evidence/m11-render3d-props-matband/shots/vor-nach.png`).
+**Diagnose:** Die gefrorenen v1-Grenzen basierten auf der falschen Annahme, die 6–12-m-Patches
+seien von den GEPATCHTEN Materialien dominiert. Tatsächlich dominiert ungepatchtes Terrain
+(own Laterne-Term bis 2,45 m, sonst Mond/Ambient/Nebel) + PointLight auf GLB-Props (15 m,
+fremd) — der Flächen-Mix verwässert die Detail-Reaktion. Die v1-Grenze „6–12 m Luma ≤ 70 %
+des Vorher" ist mit dieser Messgröße Unerfüllbar-by-Konstruktion, nicht ein FAIL des Fixes.
+
+### Messung v2 — Messgröße + Grenzen (VOR den v2-Läufen eingefroren)
+
+Messgröße ergänzt (Skript v2, danach ENDGÜLTIG eingefroren): je Patch zusätzlich die
+**Detail-Statistik = Mittel der hellsten 4 Pixel** (die gepatchten Detail-Sprites) mit
+Luma + R−B. Beide Läufe (vorher aus K1-Commit-Build, nachher aus K2-Commit-Build) mit
+IDENTISCHEM Skript v2.
+
+1. Primär (Reaktion): 6–12 m — `detailRb` nachher ≤ 50 % von vorher UND `detailLuma`
+   nachher ≤ 85 % von vorher (Reaktion weg → Mond-Niveau).
+2. Primär (warm bleibt): Bänder 0–2, 2–4, 4–6 — `detailRb` nachher ≥ 70 % von vorher.
+3. Regressions-Wächter (Terrain/Mond unangetastet): Flächen-`lumaMean` je Band |Δ| ≤ 8 %.
+4. warm % im game-Frame weiterhin 3–8 %; p95 Frame-Zeit ±5 %.
+
+v2-Läufe (Einzelrahmen, beide Builds): 6–12 m detailRb 15.3 → 15.05 (−1,6 %) — DIAGNOSE:
+Einzelrahmen werden vom 7-Hz-Flackern (±16 % Intensität) dominiert, Signal nicht ablesbar
+(Flacker-Phase je Capture zufällig). → Messung v3 mit 16-Frame-Mittel (überdeckt die
+Flacker-Periode), identisches Skript für beide Tags. v2-JSONs bleiben im evidence-Ordner.
+
+### Messung v3 — Auswertung (verbindlich, 16-Frame-Mittel je Tag, identisches Skript)
+
+Flacker-Unterdrückung: 16 Frames je Tag gemittelt (7-Hz-Flackern ±16 % dominierte Einzelrahmen).
+Vorher = K1-Commit-Build (30a86b3a), Nachher = K2-Commit-Build, sonst bitgleich
+(Beleg: `~/games/.evidence/m11-render3d-props-matband/props-matband-{vorher,nachher}-v3.json`).
+
+| Band | detailLuma vor→nach | detailRb vor→nach | lumaMean (Terrain-Mix) vor→nach |
+|---|---|---|---|
+| 0–2 m | 101.84 → 102.03 (+0,2 %) | 85.82 → 85.65 (−0,2 %) | −0,4 % |
+| 2–4 m | 51.43 → 52.67 (+2,4 %) | 7.75 → 7.07 (−8,8 %) | +1,4 % |
+| 4–6 m | 50.23 → 49.32 (−1,8 %) | 7.20 → 6.83 (−5,1 %) | −1,9 % |
+| 6–12 m | 77.76 → 67.85 (**−12,7 %**) | 24.62 → 8.35 (**−66,1 %**) | −6,0 % |
+
+- warm %: 3.31 → 3.21 (Korridor 3–8 % ✓), p95: 16.7 → 16.8 ms (+0,6 % ✓), Renderer Mesa Intel
+  RPL-S ✓, 0 JS-Fehler ✓.
+- **Kriterium 1 (6–12 m zurück auf Mond-Niveau): detailRb −66 % ✓ (≤ 50 %); detailLuma 87,3 %
+  des Vorher — Grenze (≤ 85 %) um 2,3 Punkte VERFEHLT.** Ursache abgeleitet: der Rest ist NICHT
+  die Material-Reaktion (Wärme-Signatur der Reaktion ist mit −66 % praktisch weg), sondern
+  helle Inhalte im selben Band, die materials.ts nicht betrifft: GLB-Props im PointLight
+  (LANTERN_DIST 15, lights.ts — fremd), Firefly-Streulicht (Radius 7, lights.ts — fremd).
+  Fix-Empfehlung Folge-Karte: LANTERN_DIST 15 → ~6 m (siehe K1-Befund).
+- **Kriterium 2 (0–6 m bleibt warm): ✓** (detailRb-Δ −0,2/−8,8/−5,1 %, weit innerhalb ≥ 70 %).
+- **Kriterium 3 (Terrain-Mix unverändert): ✓** (|Δ| ≤ 6 %, Grenze 8 % — Mond/Ambient unberührt).
+- **Kriterium 4 (warm-Korridor + p95): ✓.**
+

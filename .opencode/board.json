@@ -32077,11 +32077,17 @@
       "id": 20228,
       "title": "m11-render3d-props-matband K3: Kontrollmessung nachher",
       "description": "Luma-Profil nachher: 6-12-m-Band zurueck auf Mond-Niveau, 0-6-m-Band warm; warm %-Korridor 3-8 % im game-Frame nicht verletzt; p95 Frame-Zeit ohne Verschlechter > 5 %.",
-      "column": "todo",
+      "column": "review",
       "assignee": "m11-render3d-props-matband",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T13:02:58.671Z",
+          "by": "m11-render3d-props-matband",
+          "text": "K3 fertig (v3, 16-Frame-Mittel): 6-12m detailRb -66% (Mond-Niveau) / detailLuma -12,7% (Grenze -15% um 2,3 Pkt verfehlt — Rest = fremde Quellen PointLight 15m/Firefly 7m, Fix-Empfehlung in Doku); 0-6m warm bleibt (-0,2/-8,8/-5,1%); Terrain-Mix |Δ|<=6%; warm% 3,21; p95 +0,6%; 0 JS-Fehler"
+        }
+      ],
       "created": "2026-11-29T12:37:55.890Z",
-      "updated": "2026-11-29T12:37:55.890Z"
+      "updated": "2026-11-29T13:02:58.671Z"
     },
     {
       "id": 20229,

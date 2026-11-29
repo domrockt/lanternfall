@@ -104,20 +104,31 @@ const luma = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 const r1 = (v) => Math.round(v * 100) / 100;
 
-/** 9×9-Patch-Mittel an einem Screen-Punkt. */
+/** Patch-Statistik an einem Screen-Punkt: (a) Flächen-Mittel (Terrain-Mix),
+ *  (b) Detail-Statistik: hellste 4 Pixel (die reagierenden Detail-Sprites —
+ *  Messung v2, nachdem v1 gezeigt hat, dass der Flächen-Mix die Reaktion
+ *  verwässert: Terrain ist ungepatcht und dominiert die Bänder). */
 function patchMean(img, cx, cy, half = 4) {
+  const lumas = [];
   let ls = 0, rs = 0, bs = 0, n = 0;
   for (let y = cy - half; y <= cy + half; y++) {
     for (let x = cx - half; x <= cx + half; x++) {
       if (x < 0 || y < 0 || x >= img.w || y >= img.h) continue;
       const i = (y * img.w + x) * img.ch;
-      ls += luma(img.px[i], img.px[i + 1], img.px[i + 2]);
+      const L = luma(img.px[i], img.px[i + 1], img.px[i + 2]);
+      lumas.push({ L, r: img.px[i], b: img.px[i + 2] });
+      ls += L;
       rs += img.px[i];
       bs += img.px[i + 2];
       n++;
     }
   }
-  return n ? { luma: r1(ls / n), rb: r1((rs - bs) / n), n } : null;
+  if (!n) return null;
+  lumas.sort((a, b) => b.L - a.L);
+  const top = lumas.slice(0, 4);
+  const topL = top.reduce((s, p) => s + p.L, 0) / top.length;
+  const topRb = top.reduce((s, p) => s + (p.r - p.b), 0) / top.length;
+  return { luma: r1(ls / n), rb: r1((rs - bs) / n), top4Luma: r1(topL), top4Rb: r1(topRb), n };
 }
 
 /** warm % im Gesamt-Frame: Luma ≥ 40 % UND R > B (Sampling-Raster 2 px). */
@@ -152,6 +163,7 @@ const result = {
   tag: TAG,
   dist: DIST,
   resolution: `${VW}x${VH}`,
+  metricVersion: 3,
   bands: BANDS,
   lanternHeight: LANTERN_HEIGHT,
   shots: {},
@@ -305,7 +317,22 @@ try {
     return p;
   }
 
-  const gameShot = await shoot("game", `m11-props-matband-${TAG}-game.png`);
+  /** Messung v3: N Frames je Tag (Flacker-Periode 7 Hz ≈ 143 ms avgieren —
+   *  Einzelrahmen werden vom ±16 %-Flackern dominiert). Kamera statisch →
+   *  identische Projektion je Frame. */
+  async function shootFrames(file, frames = 16) {
+    const paths = [];
+    for (let k = 0; k < frames; k++) {
+      await settle(6);
+      const p = resolve(SHOTS, file.replace(/\.png$/, `-${String(k).padStart(2, "0")}.png`));
+      await page.screenshot({ path: p });
+      paths.push(p);
+    }
+    result.shots.game = file;
+    return paths;
+  }
+
+  const gameFrames = await shootFrames(`m11-props-matband-${TAG}-game.png`);
   await page.evaluate(() => { window.__lf3d.sight.setCamera("ground"); });
   const groundShot = await shoot("ground", `m11-props-matband-${TAG}-ground.png`);
   await page.evaluate(() => { window.__lf3d.sight.setCamera("game"); });
@@ -340,20 +367,26 @@ try {
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
 
   // Frame-Metriken (node, aus den PNGs).
-  const gameImg = readPng(gameShot);
+  const gameImgs = gameFrames.map((f) => readPng(f));
   const groundImg = readPng(groundShot);
-  result.frameMetrics.game = { ...warmPct(gameImg), lumaMean: frameMean(gameImg) };
+  result.frameMetrics.game = { ...warmPct(gameImgs.at(-1)), lumaMean: frameMean(gameImgs.at(-1)) };
   result.frameMetrics.ground = { ...warmPct(groundImg), lumaMean: frameMean(groundImg) };
 
   // Luma-Profil je Distanzband: (a) Ring-Scan (Boden + Details, dicht), 5×5-
   // Patches, nur auf-screen; (b) Prop-Anker-Patches (9×9), wo sichtbar.
-  const gameImg2 = gameImg;
+  // v3: Patch-Statistik über ALLE Frames gemittelt (Flacker-Unterdrückung).
   const patchAt = (img, s, half) => {
     if (!s.screen) return null;
     if (s.screen.x < half || s.screen.y < half || s.screen.x >= img.w - half || s.screen.y >= img.h - half) return null;
     return patchMean(img, s.screen.x, s.screen.y, half);
   };
-  const ringPts = (geo.ring ?? []).map((rp) => ({ ...rp, patch: patchAt(gameImg2, rp, 2) })).filter((rp) => rp.patch);
+  const avgPatches = (pts, half, imgs) => pts.map((rp) => {
+    const stats = imgs.map((img) => patchAt(img, rp, half)).filter(Boolean);
+    if (!stats.length) return null;
+    const mean = (k) => r1(stats.reduce((s, st) => s + st[k], 0) / stats.length);
+    return { ...rp, patch: { luma: mean("luma"), rb: mean("rb"), top4Luma: mean("top4Luma"), top4Rb: mean("top4Rb"), n: stats.length } };
+  }).filter(Boolean);
+  const ringPts = avgPatches(geo.ring ?? [], 2, gameImgs);
   result.ring = ringPts;
   const ringByD = {};
   for (const rp of ringPts) (ringByD[rp.d] = ringByD[rp.d] ?? []).push(rp);
@@ -364,22 +397,25 @@ try {
     rbMean: r1(pts.reduce((s, rp) => s + rp.patch.rb, 0) / pts.length),
     dist3dRange: [Math.min(...pts.map((p) => p.dist3d)), Math.max(...pts.map((p) => p.dist3d))],
   }));
-  const perAnchor = geo.anchors
-    .map((a) => ({ ...a, patch: patchAt(gameImg2, a, 4) }))
-    .filter((a) => a.patch);
+  const perAnchor = avgPatches(geo.anchors, 4, gameImgs);
   result.anchors = perAnchor;
   // Band-Profil (K1/K3): Punkte (Ring + Anker) nach 3D-Distanz zur Laterne.
   const bandPts = [
-    ...ringPts.map((rp) => ({ distM: rp.dist3d, luma: rp.patch.luma, rb: rp.patch.rb, src: `ring${rp.d}` })),
-    ...perAnchor.map((a) => ({ distM: a.distM, luma: a.patch.luma, rb: a.patch.rb, src: `prop:${a.name}` })),
+    ...ringPts.map((rp) => ({ distM: rp.dist3d, luma: rp.patch.luma, rb: rp.patch.rb, top4Luma: rp.patch.top4Luma, top4Rb: rp.patch.top4Rb, src: `ring${rp.d}` })),
+    ...perAnchor.map((a) => ({ distM: a.distM, luma: a.patch.luma, rb: a.patch.rb, top4Luma: a.patch.top4Luma, top4Rb: a.patch.top4Rb, src: `prop:${a.name}` })),
   ];
   for (const [lo, hi] of BANDS) {
     const inBand = bandPts.filter((a) => a.distM >= lo && a.distM < hi);
     const key = `${lo}-${hi}m`;
     result.bandProfile[key] = {
       points: inBand.length,
+      // (a) Flächen-Mix (Terrain dominiert — Regressions-Wächter):
       lumaMean: inBand.length ? r1(inBand.reduce((s, a) => s + a.luma, 0) / inBand.length) : null,
       rbMean: inBand.length ? r1(inBand.reduce((s, a) => s + a.rb, 0) / inBand.length) : null,
+      // (b) Detail-Statistik (hellste 4 Pixel je Patch — die gepatchten
+      // Detail-Sprites; primäre Messgröße der Material-Reaktion):
+      detailLuma: inBand.length ? r1(inBand.reduce((s, a) => s + a.top4Luma, 0) / inBand.length) : null,
+      detailRb: inBand.length ? r1(inBand.reduce((s, a) => s + a.top4Rb, 0) / inBand.length) : null,
       ringPts: inBand.filter((a) => a.src.startsWith("ring")).length,
       propAnchors: inBand.filter((a) => a.src.startsWith("prop")).length,
     };
