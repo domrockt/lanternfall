@@ -1,0 +1,19 @@
+# Lane m11-assets-figures-r3 — Mira v4 (Ansatz a, kapuzen-frei) — abgeschlossen 2026-11-29
+
+Ergebnis: K1 Rezept v4 (Kapuzen-Vokabeln inkl. Verbote komplett entfernt, Kopf unbedeckt,
+auburnes Haar + rotes Band, kurzes rotes Cape) committet (8bfc753f). K2: EIN Submit
+20261128-232249-mira-83ec, done in 272 s; Belege in ~/games/.evidence/m11-assets-figures-r3/
+(result.json, contact, preview, albedo, normal, mira.json); Sheet-px 278 (Request 512, INFRA-Drift)
+dokumentiert (6a9efeb9). K3: art-director FAIL 3/5 — Kernziel erreicht: v3-Kapuzen-Defekt weg
+(kein Kegel, nichts über Kopfhöhe, Normal-Map sauber, alle 8 Richtungen; 56-px-Gesichtstest
+grenzwertig PASS). FAIL nur im Albedo: lachsrote Hautflecken + graue Einzelpixel-Sprenkel
+(exakte Zellen in docs/lanes/m11-assets-figures-r3.md K3) (0610d763).
+
+Messwerte: Job 272 s (picture 6 / model 113 / finished 44 / rigged 71 / animated 8);
+Sheet 2224×2224 = 8 dirs × 8 frames × 278 px; 29 Unique Colors vs kael-v2 28.
+
+Offener Bedarf (nächste Lane, kein Re-Render): Mira-Albedo-Haut-Patch (Hautflecken → Hautton
+mit 2–3 Schattierungsstufen, graue Sprenkel auf Haut/Haar-Glanz raus, Cloth-Stipple behalten),
+danach Zoom-Check + 56-px-Test. INFRA: Schmiede-px-Drift (512→278) in sheet_post.py/
+blender_pixel_sheet.py, Lead-Hebel. Lehre: Verbote überstimmen den Bild-Prior nicht — defekte
+Konzepte durch positive Alternative ersetzen.
