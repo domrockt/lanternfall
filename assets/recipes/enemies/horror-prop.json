@@ -1,0 +1,40 @@
+{
+  "id": "horror",
+  "label": "Augenhorror — Prop-Rezept OHNE Rig (Schweber-Klasse 5/6 der 13 Nicht-Humanoide)",
+  "source": "src/data/enemies.ts#horror (ranged, tier 4, hotRed, radius 10)",
+  "class": "floater",
+  "rig": "none — Koerper als Prop-Parts, Schwebe-Animation prozedural (procHover, Animationsspec unten); KEIN Bodenkontakt: unklare dunkle Masse mit hängenden Ranken schwebt, Kontaktschatten als weiche kleine Ellipse am Boden. Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5); Schweber-Zeile der Empfehlungstabelle",
+  "triangleBudget": 200,
+  "heightM": 1.35,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "name": "masse", "shape": "box", "sizeM": [0.62, 0.5, 0.56], "offsetM": [0, 1.3, 0], "colorRole": "nightSlate (Kernmasse — dunkle Masse, Silhouette statt Detail)" },
+    { "name": "stirn", "shape": "box", "sizeM": [0.44, 0.3, 0.4], "offsetM": [0, 1.62, -0.06], "colorRole": "nightMid (Stirn-/Scheitel-Masse, versetzt — unklarer Umriss)" },
+    { "name": "augeGrossLinks", "shape": "box", "sizeM": [0.1, 0.12, 0.06], "offsetM": [-0.16, 1.38, 0.3], "colorRole": "hotRed (Auge gross links, emissive — C.hotRed wie src/data/enemies.ts)" },
+    { "name": "augeGrossRechts", "shape": "box", "sizeM": [0.1, 0.12, 0.06], "offsetM": [0.16, 1.38, 0.3], "colorRole": "hotRed (Auge gross rechts, emissive)" },
+    { "name": "augeKleinLinks", "shape": "box", "sizeM": [0.06, 0.06, 0.05], "offsetM": [-0.27, 1.22, 0.28], "colorRole": "crimson (Auge klein links versetzt, emissive — asymmetrische Augen = unheimlich)" },
+    { "name": "augeKleinRechts", "shape": "box", "sizeM": [0.06, 0.06, 0.05], "offsetM": [0.27, 1.22, 0.28], "colorRole": "crimson (Auge klein rechts versetzt, emissive)" },
+    { "name": "rankeVornLinks", "shape": "cylinder", "sizeM": [0.07, 0.42, 0.07], "offsetM": [-0.2, 1.0, 0.14], "colorRole": "night (Ranke vorn links, haengt — Unterende y 0.79, schwebt)" },
+    { "name": "rankeVornRechts", "shape": "cylinder", "sizeM": [0.07, 0.34, 0.07], "offsetM": [0.2, 1.02, 0.14], "colorRole": "night (Ranke vorn rechts, kuerzer — ungleiche Ranken)" },
+    { "name": "rankeHintenLinks", "shape": "cylinder", "sizeM": [0.07, 0.38, 0.07], "offsetM": [-0.18, 0.98, -0.14], "colorRole": "nightMid (Ranke hinten links)" },
+    { "name": "rankeHintenRechts", "shape": "cylinder", "sizeM": [0.07, 0.46, 0.07], "offsetM": [0.18, 0.96, -0.14], "colorRole": "nightMid (Ranke hinten rechts, laengst — Unterende y 0.73, kein Bodenkontakt)" }
+  ],
+  "animation": {
+    "kind": "procHover",
+    "note": "Gleiche Spec-Klasse wie wisp-prop.json (procHover): koerperweiter Bob ueber hoverM + bodyBobM, Phase je NAMED Part in bobPhaseDeg. Unheimlich-traege: fps 4 (vs. wisp 6), kleinere Amplitude 0.04 — Masse schwebt schwer. Die 4 Ranken hängen mit 4 verschiedenen Phasen (0/90/180/270) → sie treiben wellenfoermig gegeneinander, der Umriss bleibt unklar (Silhouette statt Detail). scalePulse bewusst NICHT vorhanden (kein Bodenkontakt, kein Squash).",
+    "frames": 4,
+    "fps": 4,
+    "hoverM": 1.3,
+    "bodyBobM": [-0.04, 0, 0.04, 0],
+    "bobAmplitudeM": 0.04,
+    "bobPhaseDeg": {
+      "stirn": 90,
+      "rankeVornLinks": 0,
+      "rankeVornRechts": 90,
+      "rankeHintenLinks": 180,
+      "rankeHintenRechts": 270
+    }
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 6 Boxen x 12 = 72, 4 Zylinder (6 Seg) x 24 = 96 → 168 <= Budget 200 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightSlate/nightMid/night/hotRed/crimson); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM 1.35 = Hover-Flughoehe (+42 % vs. wisp 0.95; tier 4, radius 10 vs. 6), castsShadow daran gekoppelt (> SHADOW_HEIGHT_M 0.7): Schatten-Ellipse kleiner als Blob/Wolf aber groesser als wisp (Masse). Kein Part beruehrt den Boden (tiefste Ranke y 0.73 > 0.25). Umriss unklar gehalten: zwei versetzte dunkle Massen + 4 ungleiche hängende Ranken, keine Kanten/Details — nur die 4 rot-glühenden Augen lesen. Unterscheidung zum wisp (gleiche Klasse): groesser, dunkel (keine warme Rolle), 4 statt 2 Augen in hotRed/crimson statt glow, Ranken statt Schweif-Wisps."
+}
