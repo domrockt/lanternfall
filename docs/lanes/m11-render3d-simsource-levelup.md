@@ -91,6 +91,26 @@ Ergebnis (JSON-Beleg: `~/games/.evidence/m11-render3d-simsource-levelup/probe.js
   (addPowerupSlot/applyOfferToBuild/generateOffers), nur der Weg dahin ist
   ereignis-getrieben.
 
+## Reviewer-Runde 1 — PASS (2026-11-29)
+
+Review des Gesamt-Diffs (436bb508..0173b001) durch den Kontrolleur: PASS.
+Eigene Nachmessung bestätigt Lane-Doku-Zahlen (tsc rc=0, 25/25 eigene Tests,
+Probe PASS, Bitgleichheit op-für-op zu applyOneLevelUp belegt, src/sim/**
+unberührt, Import-Guard ok). Review-Fixes (#18803, Commit 06624e7f):
+Default-Seed-Test ergänzt, schiefen Test-Kommentar korrigiert — 12/12 grün.
+
+### Hinweise für Anschluss-Karten (keine Blocker)
+
+1. **Kampf-/XP-Adapter (spätere Lane):** `grantXp` ist der EINZIGE XP-Zulauf —
+   je Stufe genau ein Event; die Ebene zieht je Event genau einen Grant-Versuch
+   (`consumeLevelUp` konsumiert bei jedem Aufruf RNG). Manuelle Zusatz-Aufrufe
+   von `consumeLevelUp()` außerhalb des Event-Pfads entkoppeln den RNG-Strom
+   von den Events — bitte vermeiden (Vertrag: 1 Event ↔ 1 consumeLevelUp).
+2. **Entry-Bind-Karte (main.ts, fremder Claim):** Verdrahtungstor: `events
+   .drain(powerupsLayer)` JE Tick (oder je Frame direkt nach `advance`) +
+   Watch auf `events.dropped` (Ring-Kapazität 16; Überlauf verwirft älteste
+   Level-Up-Events).  .lane-done-Zusammenfassung siehe Worktree-Wurzel.
+
 ## Offene Punkte / Grenzen
 
 - Kampf/XP ist weiter nicht am Bind-Pfad: `grantXp` ist der deterministische
