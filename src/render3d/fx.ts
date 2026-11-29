@@ -155,6 +155,20 @@ export const FX_CAP_DEFAULT = {
 } as const;
 
 /**
+ * Mehr-Quad-Pfad für Waffen-/Evo-Signaturen (Lane m11-render3d-fx-shapes K2,
+ * Feature-Flag): `spawnWeaponFx` schreibt je Plan ALLE Form-Bausteine
+ * (`plan.quads`, Haupt-Quad + Satelliten) in die BESTEHENDE Billboard-Gruppe —
+ * Partikel-Schweife (phoenix), Kristall-Ring (eternal_winter), Ketten-Pendel
+ * (flail/wrath_pendulum), Blitz-Echo (thunder_seal), Wispen (soul_beacon).
+ * Default EIN; `multiQuad: false` stellt den Ein-Quad-Pfad der Vorgänger-Lane
+ * wieder her (Bitgleichheit über plan.form/plan.variant, Probe/Test-Hebel).
+ * Sim-Events (HIT/DEATH/CHEST) nutzen den Pfad NICHT — deren Ein-Quad-Vertrag
+ * bleibt unberührt. Cap: Satelliten zählen als normale Quads gegen
+ * FX_CAP_DEFAULT.quads (64 unverändert, fernste zuerst).
+ */
+export const FX_MULTI_QUAD = true;
+
+/**
  * Hit-Größenwachstum: Größe += min(hitSizeMaxGain, Schaden · hitSizePerDamage)
  * (getrennte Hebel statt gemischter Einheiten — reviewer Nit 6).
  */
@@ -262,6 +276,12 @@ export interface FxLayerOptions {
   capRings?: number;
   lodNearM?: number;
   lodFarM?: number;
+  /**
+   * Mehr-Quad-Pfad für Waffen-/Evo-Signaturen (FX_MULTI_QUAD): false = nur
+   * der Haupt-Quad je Plan (Ein-Quad-Vertrag der Vorgänger-Lane). Default:
+   * FX_MULTI_QUAD (true). Nur Probe/Test-Hebel — die Spiellogik liest sie nie.
+   */
+  multiQuad?: boolean;
 }
 
 /** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
@@ -668,6 +688,7 @@ export class FxLayer implements SimEventHandler {
   private readonly capRings: number;
   private readonly lodNearM: number;
   private readonly lodFarM: number;
+  private readonly multiQuad: boolean;
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
   private readonly bandCounts: Int32Array;
@@ -692,6 +713,7 @@ export class FxLayer implements SimEventHandler {
     this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
     this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
     this.lodFarM = Math.max(this.lodNearM, options.lodFarM ?? FX_LOD.farM);
+    this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
@@ -793,12 +815,32 @@ export class FxLayer implements SimEventHandler {
    * Allokationsfrei (Scratch-Triple, Slot-Objekte aus dem Konstruktor).
    */
   spawnWeaponFx(plan: WeaponVfxPlan, xMeters: number, zMeters: number, seedSalt = 0): void {
-    const slot = this.quads[this.quadCursor];
-    if (slot.active) this.metrics.droppedQuads++;
-    this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
     this.weaponColor[0] = plan.r;
     this.weaponColor[1] = plan.g;
     this.weaponColor[2] = plan.b;
+    // Mehr-Quad-Pfad (K2, FX_MULTI_QUAD): alle Form-Bausteine des Plans in die
+    // BESTEHENDE Billboard-Gruppe (Haupt-Quad zuerst — Probe/Pins lesen ihn).
+    const quads = this.multiQuad ? plan.quads : null;
+    if (quads && quads.length > 0) {
+      for (let i = 0; i < quads.length; i++) {
+        const q = quads[i];
+        const slot = this.quads[this.quadCursor];
+        if (slot.active) this.metrics.droppedQuads++;
+        this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
+        // Phasen-Seed: goldene-Schnitt-Formel + deterministische Beimischung
+        // je Baustein (kein RNG, fixe Reihenfolge → bitgleiches Arrangement).
+        this.writeQuad(
+          slot, plan.kind, xMeters + q.dx, zMeters + q.dz,
+          plan.height + q.dHeight, plan.size * q.sizeMul, plan.ttl,
+          this.weaponColor, plan.intensity * q.intensityMul,
+          seedSalt * FX_SEED.indexWeight + i * 0.101, q.form, q.variant,
+        );
+      }
+      return;
+    }
+    const slot = this.quads[this.quadCursor];
+    if (slot.active) this.metrics.droppedQuads++;
+    this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
     this.writeQuad(
       slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
       this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,

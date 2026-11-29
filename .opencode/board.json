@@ -35714,25 +35714,41 @@
       "id": 21591,
       "title": "m11-render3d-fx-shapes #1 Vorher-Probe: 12 Signaturen Kern-Farbe + Formmetrik",
       "description": "Probe scripts/m11-fx-shapes-probe.mjs misst je Waffen-/Evo-Signatur KERN-RGB (Chroma = max-min Kanal) + Formmetrik (Anisotropie/paarweise Distanz) im 3D-Pfad; JSON nach ~/games/.evidence/m11-render3d-fx-shapes/. Abnahme: JSON mit 12 Eintraegen + Baseline-Zahlen (frost/eternal_winter/soul_beacon Kern-Chroma dokumentiert) committet.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T16:05:41Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-fx-shapes uebernommen: Vorher-Probe 12 Signaturen (Kern-RGB + Formmetrik)."
+        },
+        {
+          "at": "2026-11-29T16:07:59Z",
+          "by": "build",
+          "text": "doing → done: Probe scripts/m11-fx-shapes-probe.mjs gebaut+gelaufen (Mesa Intel RPL-S, 0 JS-Fehler). Baseline committet b8b1fa7b: pairMinDist 0.0156; Kern-Chroma frost 0.0225 / eternal_winter 0.0053 / soul_beacon 0.0102; Quad-Anzahl 1/1 (ember 0 — Shot-TTL). JSON: ~/games/.evidence/m11-render3d-fx-shapes/fx-shapes-probe-vorher.json"
+        },
+        {
+          "at": "2026-11-29T16:08:29Z",
+          "by": "build",
+          "text": "done → review: review: Commit b8b1fa7b (Probe + Baseline-JSON), Renderer Mesa Intel RPL-S belegt."
         }
       ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:05:41Z"
+      "updated": "2026-11-29T16:08:29Z"
     },
     {
       "id": 21592,
       "title": "m11-render3d-fx-shapes #2 fx.ts Mehr-Quad-Pfad hinter Feature-Flag",
       "description": "fx.ts: spawnWeaponFx schreibt je Signatur MEHRERE Quads (Splitter/Ring/Pendel/Beam/Wisch-Bausteine) hinter Feature-Flag; Radial-Pfad bitgleich. Abnahme: 12/12 Signaturen haben einen Form-Baustein (>=2 Quads oder Struktur-Form), tsc gruen, No-Alloc-Vertrag erhalten.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T16:15:52Z",
+          "by": "build",
+          "text": "todo → doing: Mehr-Quad-Pfad fx.ts (Feature-Flag) + Form-Bausteine 12/12 in weaponsVfx.ts."
+        }
+      ],
       "created": "2026-11-29T16:05:39Z",
-      "updated": "2026-11-29T16:05:39Z"
+      "updated": "2026-11-29T16:15:52Z"
     },
     {
       "id": 21593,
