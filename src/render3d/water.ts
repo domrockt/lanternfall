@@ -1,0 +1,553 @@
+/**
+ * Wasser-Inszenierung für den HD-2D-Renderer (Lane m11-render3d-water-look).
+ *
+ * Sicht-Inszenierung des Wassers passend zum TerrainRing (src/render3d/terrain.ts):
+ * statt einer flachen Farbfläche bekommt das Wasser die 21:50Z-Qualitätslatte —
+ *  - Ufer-Band: aus der echten worldgen-Wasser-Maske (computeWaterMask →
+ *    waterBlend/shoreDistance, nur GELESEN — Generator bleibt unangetastet),
+ *    per Mask-Textur pro Fragment abgreifbar (keine Vertex-Quantisierung).
+ *  - dunkle Tiefe: Farbverlauf mit Ufer-Distanz (shoreDistance < 0).
+ *  - Schaum-Schale am Ufer: helles Band im Flachwasser + laufende Böen-Arcs.
+ *  - Wellen: deterministische Textur-Puls-Bänder (sin-Wellenzüge + uTime,
+ *    kein Zufall außer dem festen Zell-Hash — gleiche Zeit ⇒ gleiche Farbe).
+ *
+ * Farben NUR aus src/palette.ts (WATER_LOOK_COLORS, REED_COLORS). Schilf am Ufer:
+ * prozedurale Reed-Textur (DataTexture, Palettenfarben — kein neues Asset),
+ * Platzierung aus shoreDistance (flaches Wasser, deterministischer Zell-Hash,
+ * eine Pixeldichte: max. 1 Horst je Uferzelle). Mond-Glanz/Nebel-Konsum in K3
+ * (lights.ts wird nur gelesen/consumiert).
+ *
+ * Distanznebel/Mist im Shader wie worldfield.ts (§6.2) — die Palette-Werte
+ * uFog/uMist kommen vom Aufrufer (LightsRig-Palette bzw. Defaults).
+ */
+import * as THREE from "three";
+import { PAL } from "../palette";
+import type { WaterMask } from "../worldgen/water";
+import { WATER_LEVEL_M } from "../worldgen/terrain";
+import type { LightsRig } from "./lights"; // nur Typ-Konsum — lights.ts bleibt unangetastet
+
+/** Wasserlinie-Offset (Fläche liegt minimal über dem Terrain). */
+export const WATER_Y_OFFSET = 0.02;
+
+/** Schaum-Band: Flachwasserzone (m Ufer-Distanz) mit Schaum-Schale. */
+export const FOAM_BAND_M = 0.75;
+/** Tiefe-Skala: shoreDistance/DEEP_SCALE_M = Tiefenfaktor [0..1]. */
+export const DEEP_SCALE_M = 3;
+/** Schilf wächst im Flachwasser: |shoreDistance| <= REED_DEPTH_M (Wasserseite). */
+export const REED_DEPTH_M = 1.5;
+/** Schilf-Dichte (eine Pixeldichte): Anteil der geeigneten Uferzellen mit Horst. */
+export const REED_DENSITY = 0.55;
+
+/** Wasserfarben der Lane — ausschließlich Palette-Indizes (Test pinnt das). */
+export const WATER_LOOK_COLORS = {
+  water: 6, // fogBlue — Basis-Wasser (wie worldfield uWaterCol)
+  deep: 2, // night — dunkle Tiefe
+  foam: 9, // paleMist — Schaum/Glanz
+  glint: 12, // candleWhite — Mond-Glanz / Laternen-Schimmer
+} as const;
+
+/** Schilf-Farben — ausschließlich Palette-Indizes (Test pinnt das). */
+export const REED_COLORS = {
+  stalk: 29, // mossDark — Halme (Nacht-Silhouette)
+  mid: 30, // marsh — Blatt-Mitte
+  tip: 31, // marshLight — helle Spitzen (Mond-Kante)
+  head: 15, // emberDark — Rohrkolben-Kopf (dunkel, kein Feuer-Look)
+} as const;
+
+/** Deterministischer 2D-Zell-Hash → [0,1) (gleiche Konstruktion wie worldfield.hashR). */
+export function reedHash(x: number, y: number, s: number): number {
+  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/**
+ * Schaum-Basis an einer Zelle (JS-Spiegel zum Shader): 1 an der Uferzelle,
+ * linear ausklingend über FOAM_BAND_M Flachwasser; an Land 0.
+ */
+export function foamBaseAt(shoreDistance: number, waterCell: boolean): number {
+  if (!waterCell) return 0;
+  return clamp01(1 + shoreDistance / FOAM_BAND_M);
+}
+
+/** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader, 0 bleibt +0). */
+export function depthAt(shoreDistance: number): number {
+  const v = clamp01(-shoreDistance / DEEP_SCALE_M);
+  return v === 0 ? 0 : v;
+}
+
+/**
+ * Wellen-Band-Multiplikator (JS-Spiegel zum Shader, Textur-Puls): zwei überlagerte
+ * sin-Wellenzüge, in 3 harte Toon-Stufen geknipst. Deterministisch: gleiche
+ * Eingaben ⇒ bitgleiches Ergebnis (kein Zufall, uTime ist Eingabe).
+ */
+export function waveBand(wx: number, wz: number, t: number): number {
+  const s1 = wx * 1.1 + wz * 1.6 + Math.sin(wx * 0.13 + wz * 0.09) * 2.2;
+  const w1 = Math.sin(s1 + t * 1.4);
+  const w2 = Math.sin(wx * 1.9 - wz * 1.5 + t * 1.0 + 1.7);
+  const w3 = Math.sin(wx * 0.7 + wz * 0.5 - t * 0.6 + 4.2);
+  const wave = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
+  return wave > 0.45 ? 1.14 : wave > -0.3 ? 1.0 : 0.87;
+}
+
+/**
+ * Backt die Wasser-Maske in eine RGBA-Byte-Textur (1 Zelle = 1 px):
+ *  R = waterBlend (Ufer-Band, geglättet), G = Tiefenfaktor (nur Wasser),
+ *  B = Schaum-Basis (nur Wasser). Linear gefiltert (wie die Höhen-Textur in
+ *  worldfield.ts) — gegen Quantisierungs-Konturen im Ufer-Band.
+ */
+export function bakeWaterMaskTexture(mask: WaterMask): THREE.DataTexture {
+  const n = mask.width * mask.height;
+  const data = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const d = mask.shoreDistance[i];
+    const water = mask.water[i] === 1;
+    data[i * 4] = Math.round(clamp01(mask.waterBlend[i]) * 255);
+    data[i * 4 + 1] = Math.round(depthAt(water ? d : 0) * 255);
+    data[i * 4 + 2] = Math.round(foamBaseAt(d, water) * 255);
+    data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, mask.width, mask.height, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Wasser-Geometrie: 1×1-m-Quads genau über den Wasserzellen der Maske
+ * (CCW von oben, Normal +Y), y = WATER_LEVEL_M + WATER_Y_OFFSET — identische
+ * Konstruktion wie die bisherige Fläche in terrain.ts (Bounding-Box-Test bleibt).
+ */
+export function buildWaterGeometry(mask: WaterMask, y: number): THREE.BufferGeometry {
+  const cells: number[] = [];
+  for (let cy = 0; cy < mask.height; cy++) {
+    for (let cx = 0; cx < mask.width; cx++) {
+      if (mask.water[cy * mask.width + cx]) cells.push(cx, cy);
+    }
+  }
+  const nCells = cells.length / 2;
+  const pos = new Float32Array(nCells * 6 * 3);
+  let p = 0;
+  const put = (x: number, z: number) => {
+    pos[p++] = x; pos[p++] = y; pos[p++] = z;
+  };
+  for (let c = 0; c < cells.length; c += 2) {
+    const wx = mask.originX + cells[c];
+    const wz = mask.originY + cells[c + 1];
+    put(wx, wz); put(wx, wz + 1); put(wx + 1, wz);
+    put(wx + 1, wz); put(wx, wz + 1); put(wx + 1, wz + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  return geo;
+}
+
+// ---------- Schilf am Ufer (K2, prozedural — kein neues Asset) ----------------
+
+/** Ein Schilf-Horst: Position (Welt-m), Größe (m), Wind-Phase (rad). */
+export interface ReedInstance {
+  x: number;
+  z: number;
+  baseY: number;
+  width: number;
+  height: number;
+  phase: number;
+}
+
+/**
+ * Schilf-Platzierung aus der Wasser-Maske: Wasserzellen im Flachwasser
+ * (shoreDistance >= −REED_DEPTH_M), deterministischer Zell-Hash wählt
+ * REED_DENSITY-Anteil, Position im Zellinneren gejittert. Rein funktional:
+ * gleiche Maske ⇒ bitgleich gleiche Liste. Max. 1 Horst je Zelle (eine Dichte).
+ */
+export function placeShoreReeds(mask: WaterMask): ReedInstance[] {
+  const out: ReedInstance[] = [];
+  for (let cy = 0; cy < mask.height; cy++) {
+    for (let cx = 0; cx < mask.width; cx++) {
+      const i = cy * mask.width + cx;
+      const d = mask.shoreDistance[i];
+      if (!mask.water[i]) continue;
+      if (d < -REED_DEPTH_M) continue; // zu tief — Schilf nur im Flachwasser
+      if (reedHash(cx + mask.originX, cy + mask.originY, 777) >= REED_DENSITY) continue;
+      const jx = reedHash(cx + mask.originX, cy + mask.originY, 888);
+      const jz = reedHash(cx + mask.originX, cy + mask.originY, 999);
+      const s = 0.8 + 0.6 * reedHash(cx + mask.originX, cy + mask.originY, 111);
+      out.push({
+        x: mask.originX + cx + 0.2 + 0.6 * jx,
+        z: mask.originY + cy + 0.2 + 0.6 * jz,
+        // Schilf steht auf der Wasserlinie (Seegrund läge zu tief — wie details.ts)
+        baseY: WATER_LEVEL_M - 0.06,
+        width: 0.22 * s,
+        height: (0.7 + 0.35 * reedHash(cx + mask.originX, cy + mask.originY, 222)) * s,
+        phase: reedHash(cx + mask.originX, cy + mask.originY, 333) * Math.PI * 2,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Prozedurale Schilf-Textur (16×24 px, RGBA, Palettenfarben): 3 Halme mit Blättern,
+ * Rohrkolben-Kopf, helle Spitzen. 1 px = 1 Texel (Nearest) — „eine Pixeldichte“.
+ * DataTexture statt Canvas → funktioniert im Node-Test ohne document-Stub.
+ */
+export function makeReedTexture(): THREE.DataTexture {
+  const W = 16;
+  const H = 24;
+  const px = new Uint8Array(W * H * 4);
+  const put = (x: number, y: number, idx: number, a = 255) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const o = (y * W + x) * 4;
+    px[o] = (PAL[idx] >> 16) & 255;
+    px[o + 1] = (PAL[idx] >> 8) & 255;
+    px[o + 2] = PAL[idx] & 255;
+    px[o + 3] = a;
+  };
+  // 3 Halme: Basis x, leichte Neigung oben (dx), Länge.
+  const stalks: [number, number, number][] = [[4, 1, 20], [8, 0, 24], [12, -1, 19]];
+  for (const [bx, dx, len] of stalks) {
+    for (let k = 0; k < len; k++) {
+      const y = H - 1 - k;
+      const x = bx + Math.round((dx * k) / len);
+      put(x, y, REED_COLORS.stalk);
+      // Blätter: kurze diagonale Striche alle paar Pixel (1 px, Mid-Ton).
+      if (k % 5 === 2) {
+        put(x - 1, y, REED_COLORS.mid);
+        put(x + 1, y - 1, REED_COLORS.mid);
+      }
+    }
+    const topY = H - len;
+    const topX = bx + dx;
+    if (bx === 8) {
+      // Rohrkolben-Kopf am mittleren Halm (1×3 px, dunkel).
+      for (let hy = topY + 2; hy < topY + 5; hy++) {
+        put(topX, hy, REED_COLORS.head);
+      }
+    }
+    // Helle Spitze (Mond-Kante).
+    put(topX, topY, REED_COLORS.tip);
+    put(topX, topY + 1, REED_COLORS.tip);
+  }
+  const tex = new THREE.DataTexture(px, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.NearestFilter; // 32-Texel-Regel: Vergrößerung pixelig
+  tex.minFilter = THREE.NearestFilter; // kein Mip-Bluten bei 1-px-Halmen
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const REED_VERT = /* glsl */ `
+attribute vec4 iPos;  // x, Basis-Y, z, Breite
+attribute vec2 iMeta; // Höhe, Wind-Phase
+uniform vec3 uCamRight;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vec3 base = iPos.xyz;
+  float sway = sin(uTime * 1.9 + iMeta.y) * 0.05 * uv.y; // Wind oben (deterministisch)
+  vec3 p = base + uCamRight * (position.x * iPos.w + sway) + vec3(0.0, uv.y * iMeta.x, 0.0);
+  vWorld = p;
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const REED_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying vec3 vWorld;
+uniform sampler2D uReedTex;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+uniform vec3 uMist;
+uniform float uTime;
+void main() {
+  vec4 c = texture2D(uReedTex, vUv);
+  if (c.a < 0.5) discard;
+  // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0);
+  float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.22;
+  vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+/**
+ * Schilf-Layer: instanzierte Kamera-Billboards (Alpha-Test, deterministisches
+ * Schwanken) über die Platzierung aus placeShoreReeds.
+ */
+export function buildReedMesh(
+  reeds: ReedInstance[],
+  tex: THREE.DataTexture,
+  uniforms: WaterUniforms,
+): THREE.Mesh {
+  const instCount = reeds.length;
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  base.translate(0, 0.5, 0); // Basis unten, uv.y 0..1 von unten nach oben
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const posArr = new Float32Array(instCount * 4);
+  const metaArr = new Float32Array(instCount * 2);
+  for (let i = 0; i < instCount; i++) {
+    const r = reeds[i];
+    posArr[i * 4] = r.x;
+    posArr[i * 4 + 1] = r.baseY;
+    posArr[i * 4 + 2] = r.z;
+    posArr[i * 4 + 3] = r.width;
+    metaArr[i * 2] = r.height;
+    metaArr[i * 2 + 1] = r.phase;
+  }
+  geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(posArr, 4));
+  geo.setAttribute("iMeta", new THREE.InstancedBufferAttribute(metaArr, 2));
+  geo.instanceCount = instCount;
+  base.dispose();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: REED_VERT,
+    fragmentShader: REED_FRAG,
+    uniforms: {
+      uReedTex: { value: tex },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamPos: uniforms.uCamPos,
+      uFog: uniforms.uFog,
+      uMist: uniforms.uMist,
+      uTime: uniforms.uTime,
+    },
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// ---------- Shader ------------------------------------------------------------
+
+const WATER_VERT = /* glsl */ `
+varying vec3 vWorld;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+// Farben sind Paletten-Werte (sRGB) und werden 1:1 ausgegeben — die Fläche wird
+// wie MeshBasicMaterial direkt gerendert (Probe ohne Post; Post-Pipeline grade
+// den Frame selbst). Bewusst KEIN toLinear: sonst doppelt heller im Probe-Render.
+const WATER_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vWorld;
+uniform sampler2D uMaskTex;
+uniform vec2 uMaskOrigin;
+uniform float uMaskSize;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+uniform vec3 uMist;
+uniform vec3 uWaterCol;
+uniform vec3 uDeepCol;
+uniform vec3 uFoamCol;
+uniform vec3 uGlintCol;
+uniform vec3 uLightDir;
+uniform vec3 uLanternPos;
+uniform float uTime;
+float cellHash(vec2 cell) {
+  return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void main() {
+  vec2 uv = (vWorld.xz - uMaskOrigin) / uMaskSize;
+  vec4 m = texture2D(uMaskTex, uv);
+  float blend = m.r;
+  float depth = m.g;     // dunkle Tiefe mit Ufer-Distanz
+  float foamBase = m.b;  // Schaum-Schale: Flachwasser am Ufer
+
+  // Wellen: 3 überlagerte Lagen mit Domain-Warp (wie worldfield.ts) — Interferenz
+  // statt Ellipsen-Stempel (art-director FAIL 2.7, Korrektur 2).
+  float s1 = vWorld.x * 1.1 + vWorld.z * 1.6 + sin(vWorld.x * 0.13 + vWorld.z * 0.09) * 2.2;
+  float w1 = sin(s1 + uTime * 1.4);
+  float w2 = sin(vWorld.x * 1.9 - vWorld.z * 1.5 + uTime * 1.0 + 1.7);
+  float w3 = sin(vWorld.x * 0.7 + vWorld.z * 0.5 - uTime * 0.6 + 4.2);
+  float wave = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
+  float band = wave > 0.45 ? 1.14 : (wave > -0.3 ? 1.0 : 0.87);
+  vec3 col = uWaterCol * band * 0.78;
+
+  // Dunkle Tiefe: mit Ufer-Distanz abdunkeln — aber das Wellen-Band bleibt
+  // auch in der Tiefe erhalten (sonst liest sich fern das Wasser als Fläche).
+  col = mix(col, uDeepCol * band * 1.15, smoothstep(0.12, 0.75, depth) * 0.8);
+
+  // Schaum-Schale am Ufer: VARIABLE Breite (Makro-Hash: schmal in Buchten,
+  // breiter an Landspitzen), harte Tonstufen (kein Alpha-Gradient), Lücken und
+  // Einzelpunkt-Blobs (art-director FAIL 2.7, Korrektur 1).
+  float macro = cellHash(floor(vWorld.xz * 0.5));
+  float edge = step(mix(0.45, 0.9, macro), foamBase);
+  float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
+  float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
+  float foam = edge * gaps * (0.5 + 0.5 * arc);
+  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamBase;
+  float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
+  col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
+
+  // Mond-Glanzstreifen (K3): ECHTER Mondpfad — Glanz nur entlang der Kamera→Mond-
+  // Achse (horizontaler Azimut-Align) plus schmale Spec-Sparkles der Wellen-Normale.
+  // (Lehrbuch Probe-Runde 4: purer Half-Vektor-Spec washet bei hochstehendem Mond
+  // den ganzen See hell — der Pfad muss an der Azimut-Achse liegen.)
+  vec3 nrm = normalize(vec3(
+    sin(vWorld.x * 0.9 + uTime * 0.7) * 0.08,
+    1.0,
+    cos(vWorld.z * 0.8 - uTime * 0.6) * 0.08));
+  vec3 vdir = normalize(uCamPos - vWorld);
+  vec3 h = normalize(normalize(uLightDir) + vdir);
+  float spec = dot(nrm, h);
+  float spark = spec > 0.97 ? 0.45 : (spec > 0.945 ? 0.22 : 0.0);
+  vec2 toFrag = vWorld.xz - uCamPos.xz;
+  vec2 moonAz = normalize(vec2(uLightDir.x, uLightDir.z) + vec2(1e-5));
+  float along = dot(normalize(toFrag + vec2(1e-5)), moonAz);
+  float path = smoothstep(0.99, 0.999, along); // SCHMAL: ~3–8° um die Mond-Achse
+  col += uGlintCol * spark * path * smoothstep(0.15, 0.5, depth) * (1.0 - clamp(foamQ, 0.0, 1.0));
+  col += uGlintCol * 0.05 * path * smoothstep(0.5, 0.9, depth); // Grund-Schimmer im Pfad
+
+  // Laterne (warm, K3): flackert mit — Wert kommt vom LightsRig-Verbraucher;
+  // warmer Lichtfleck auf der Wasserfläche, bewusst zurückhaltend (kein
+  // Spotlight-Wash — Lehrbuch aus Probe-Runde 3).
+  float lantD = length(vWorld - uLanternPos);
+  float lant = max(0.0, 1.0 - lantD / 12.0) * 0.85;
+  col *= 1.0 + lant * 0.35;
+  col = mix(col, uGlintCol, lant * 0.12);
+  float fleck = max(0.0, 1.0 - lantD / 2.5);
+  col += uGlintCol * fleck * fleck * 0.2;
+
+  // Distanznebel + Bodennebel: NEBEL-CAP — der Nebel hebt das Wasser nicht auf
+  // Hellgrau, die dunkle Tiefe bleibt in der Distanz lesbar (Korrektur 4).
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0) * 0.5;
+  float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.06;
+  col = mix(mix(col, uMist, mist), uFog, fog);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+// ---------- WaterSurface ------------------------------------------------------
+
+function palVec(i: number): THREE.Vector3 {
+  return new THREE.Vector3(((PAL[i] >> 16) & 255) / 255, ((PAL[i] >> 8) & 255) / 255, (PAL[i] & 255) / 255);
+}
+
+/** Geteilte Uniform-Gruppe (Aufrufer kann LightsRig-Werte durchreichen — K3). */
+export interface WaterUniforms {
+  uTime: { value: number };
+  uCamPos: { value: THREE.Vector3 };
+  uFog: { value: THREE.Vector3 };
+  uMist: { value: THREE.Vector3 };
+}
+
+/**
+ * Mond-Lichtrichtung („zur Lampe hin“) aus dem LightsRig ablesen — lights.ts wird
+ * nur gelesen. Konvention wie worldfield.ts MOON_LIGHT_DIR: position − target.
+ */
+export function moonDirOf(rig: LightsRig): THREE.Vector3 {
+  return rig.moon.position.clone().sub(rig.moon.target.position).normalize();
+}
+
+/**
+ * Wasser-Oberfläche für einen Masken-Ausschnitt (TerrainRing 3×3 = 96×96 m):
+ * Geometrie über den Wasserzellen + Shader-Material (Wellen/Schaum/Tiefe).
+ */
+export class WaterSurface {
+  readonly mesh: THREE.Mesh;
+  /** Schilf-Layer am Ufer (null, wenn die Maske kein Flachwasser hat). */
+  readonly reedMesh: THREE.Mesh | null;
+  readonly reedCount: number;
+  readonly uniforms: WaterUniforms;
+  /** Licht-Uniforms (K3): Werte kommen vom Verbraucher (LightsRig nur gelesen). */
+  readonly uLightDir: { value: THREE.Vector3 };
+  readonly uLanternPos: { value: THREE.Vector3 };
+  private readonly maskTex: THREE.DataTexture;
+  private readonly reedTex: THREE.DataTexture;
+  private readonly material: THREE.ShaderMaterial;
+
+  constructor(mask: WaterMask, mood?: { fog?: THREE.Vector3; mist?: THREE.Vector3 }) {
+    this.maskTex = bakeWaterMaskTexture(mask);
+    this.uLightDir = { value: new THREE.Vector3(-14, 34, -10).normalize() }; // moonDir aus lights.ts-Aufbau
+    this.uLanternPos = { value: new THREE.Vector3(48, 1.7, 48) };
+    this.uniforms = {
+      uTime: { value: 0 },
+      uCamPos: { value: new THREE.Vector3(48, 30, 130) },
+      uFog: { value: mood?.fog ?? palVec(6) }, // fogBlue (lights.ts-Nebel-Palette)
+      uMist: { value: mood?.mist ?? palVec(8) }, // mist (lights.ts-Dunst)
+    };
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: WATER_VERT,
+      fragmentShader: WATER_FRAG,
+      uniforms: {
+        ...this.uniforms,
+        uMaskTex: { value: this.maskTex },
+        uMaskOrigin: { value: new THREE.Vector2(mask.originX, mask.originY) },
+        uMaskSize: { value: mask.width },
+        uWaterCol: { value: palVec(WATER_LOOK_COLORS.water) },
+        uDeepCol: { value: palVec(WATER_LOOK_COLORS.deep) },
+        uFoamCol: { value: palVec(WATER_LOOK_COLORS.foam) },
+        uGlintCol: { value: palVec(WATER_LOOK_COLORS.glint) },
+        uLightDir: this.uLightDir,
+        uLanternPos: this.uLanternPos,
+      },
+    });
+    this.mesh = new THREE.Mesh(buildWaterGeometry(mask, WATER_LEVEL_M + WATER_Y_OFFSET), this.material);
+    this.mesh.frustumCulled = false; // Masken-Ausschnitt deckt den ganzen Ring ab
+
+    // Schilf am Ufer (K2): deterministische Platzierung + Billboard-Layer.
+    const reeds = placeShoreReeds(mask);
+    this.reedCount = reeds.length;
+    if (reeds.length > 0) {
+      this.reedTex = makeReedTexture();
+      this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms);
+    } else {
+      this.reedTex = null as unknown as THREE.DataTexture;
+      this.reedMesh = null;
+    }
+  }
+
+  /**
+   * Licht durchreichen (K3): Mond-Richtung + Laterne — NUR Konsum, lights.ts wird
+   * nicht geändert. moonDir = (moon.position − moon.target.position), normalisiert
+   * (im Probe/Main vom LightsRig abgelesen).
+   */
+  setLights(moonDir: THREE.Vector3, lanternPos?: THREE.Vector3): void {
+    this.uLightDir.value.copy(moonDir).normalize();
+    if (lanternPos) this.uLanternPos.value.copy(lanternPos);
+  }
+
+  /** Pro Frame: Zeit + Kamera (Nebel, Billboard-Ausrichtung) — Licht folgt in K3. */
+  update(time: number, camPos?: THREE.Vector3, camRight?: THREE.Vector3): void {
+    this.uniforms.uTime.value = time;
+    if (camPos) this.uniforms.uCamPos.value.copy(camPos);
+    if (camRight && this.reedMesh) {
+      ((this.reedMesh.material as THREE.ShaderMaterial).uniforms.uCamRight.value as THREE.Vector3)
+        .copy(camRight);
+    }
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.material.dispose();
+    this.maskTex.dispose();
+    if (this.reedMesh) {
+      (this.reedMesh.geometry as THREE.InstancedBufferGeometry).dispose();
+      (this.reedMesh.material as THREE.ShaderMaterial).dispose();
+      this.reedTex.dispose();
+    }
+  }
+}
