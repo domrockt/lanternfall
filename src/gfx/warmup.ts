@@ -16,6 +16,9 @@ import { createFxTextures } from "./gen-fx";
 import { createIconTextures } from "./icons";
 import { GEN_PROPS } from "./gen-props";
 import { GEN_UI } from "./gen-ui";
+// m11-loading-progress-real K2: Inventar-Quelle fuer die Task-Gewichtung
+// (reines Datenmodul, keine Nebenwirkungen).
+import { GEN_TITLE } from "./gen-title";
 import { buildRuntimeAtlas } from "./atlas";
 import { bakeStaticAtlas } from "./bakeAtlas";
 import { createLightTexture, createVignetteTexture } from "./textures";
@@ -45,6 +48,121 @@ import { ensureTitleRuntimeTextures } from "../scenes/Title";
 export interface WarmupTask {
   label: string;
   run: (scene: Phaser.Scene) => void;
+  /**
+   * Lane m11-loading-progress-real K2: relatives Gewicht dieses Tasks
+   * (0..1, normalisiert — ALLE Gewichtungen eines buildWarmupTasks-Laufs
+   * summieren zu genau 1). Wird von computeTaskWeights aus dem Texturen-
+   * Inventar abgeleitet; der Ladescreen-Balken folgt diesem Gewicht statt
+   * dem uniformen idx/tasks.length (frueher: 32 winzige Glyphen-Chunks
+   * = 60 % der Tasks, <5 % der Arbeit).
+   */
+  weight?: number;
+  /**
+   * Lane m11-loading-progress-real K2: optionaler Fortschritts-Callback —
+   * der Task meldet seinen eigenen Zwischenstand (0..1) waehrend dem
+   * run. Synchrone Tasks melden typischerweise nur 0 (Start) und 1 (Ende);
+   * der Chunk gpu-warmup meldet echten Zwischenfortschritt pro Textur. Grundlage
+   * fuer den v2-Renderer-Boot (T3), dessen Tasks asynchron melden.
+   */
+  progress?: (frac: number) => void;
+}
+
+/**
+ * Lane m11-loading-progress-real K2: Texturen-Inventar als Quelle der
+ * Task-Gewichte. Alle Werte sind reine Key-Zaehlungen der data-driven
+ * Module (keine Phaser-/Canvas-Abhaengigkeit — in Node-Tests erzeugbar).
+ */
+export interface WarmupInventory {
+  spriteGrids: number;
+  genUi: number;
+  genProps: number;
+  genTitle: number;
+  glyphs: number;
+  paletteColors: number;
+}
+
+/** Liest das echte Texturen-Inventar (gleiche Module wie buildWarmupTasks nutzt). */
+export function readWarmupInventory(): WarmupInventory {
+  return {
+    spriteGrids: Object.keys(SPRITE_GRIDS).length,
+    genUi: Object.keys(GEN_UI).length,
+    genProps: Object.keys(GEN_PROPS).length,
+    genTitle: Object.keys(GEN_TITLE).length,
+    glyphs: Object.keys(GLYPHS).length,
+    paletteColors: PAL.length,
+  };
+}
+
+/**
+ * Lane m11-loading-progress-real K2: ROH-Gewicht eines Tasks (vor Normalisierung).
+ * Grundgedanke: Basisgewicht 2 fuer jeden Task + Inventaranteil fuer die Tasks,
+ * deren Arbeit direkt aus einem Inventar-Modul kommt (chars ueber SPRITE_GRIDS,
+ * props ueber GEN_PROPS usw.). Die schweren Bloecke (fx/Atlas/GPU-Warmup, die
+ * ALLE Texturen anfassen) bekommen fixe Zuschlaege — einmalig festgelegt,
+ * nicht im Loop getuned (Argus-Regel 27.11.): die Gewichte muessen nur die
+ * Groessenordnung treffen, nicht exakte Kosten sein.
+ * Glyphen-Chunks (glyphs-cN) bewusst auf 1: 32 Chunks à ~67 Glyphen sind
+ * viele kleine, billige Haepplchen.
+ */
+export function computeTaskWeight(label: string, inv: WarmupInventory): number {
+  if (label.startsWith("glyphs-c")) return 1;
+  if (label === "glyphs-loading-ui") return 2;
+  const base = 2;
+  switch (label) {
+    case "title-textures": return base + inv.genTitle;
+    case "chars": return base + inv.spriteGrids;
+    case "ui-frames": return base + inv.genUi;
+    case "props": return base + inv.genProps;
+    case "enemies": return base + 3;
+    case "bosses": return base + 3;
+    case "fx": return base + 4;
+    case "static-atlas": return base + 4;
+    case "runtime-atlas": return base + 3;
+    case "gpu-warmup": return base + 5;
+    default: return base;
+  }
+}
+
+/**
+ * Lane m11-loading-progress-real K2: normalisierte Gewichtungen zu einer Label-
+ * Liste — Rueckgabe hat exakt dieselbe Laenge wie `labels` und SUMMIERT zu
+ * genau 1 (Restkorrektur auf dem letzten Eintrag vermeidet Float-Drift, damit
+ * 1.0 nur erreichbar ist, wenn ALLE Tasks done sind — K4-Assertion).
+ */
+export function computeTaskWeights(labels: readonly string[], inv?: WarmupInventory): number[] {
+  const inventory = inv ?? readWarmupInventory();
+  const raw = labels.map((l) => computeTaskWeight(l, inventory));
+  const total = raw.reduce((a, b) => a + b, 0);
+  if (total <= 0) return labels.map(() => 1 / Math.max(1, labels.length));
+  const weights = raw.map((w) => w / total);
+  const last = weights.length - 1;
+  if (last >= 0) weights[last] += 1 - weights.reduce((a, b) => a + b, 0);
+  return weights;
+}
+
+/**
+ * Lane m11-loading-progress-real K2: gewichteter Fortschritts-Akkumulator
+ * (reine Funktion, von Loading.runChunk genutzt). onTaskProgress(taskIndex, frac)
+ * meldet den Stand des Tasks taskIndex (frac 0..1) und liefert den Gesamt-
+ * fortschritt 0..1. MONOTON: ein Rueckmeldungs-Wert wird nie unterschritten.
+ */
+export interface WarmupProgressTracker {
+  onTaskProgress(taskIndex: number, frac: number): number;
+  readonly value: number;
+}
+
+export function createProgressTracker(weights: readonly number[]): WarmupProgressTracker {
+  let value = 0;
+  return {
+    get value(): number { return value; },
+    onTaskProgress(taskIndex: number, frac: number): number {
+      if (taskIndex < 0 || taskIndex >= weights.length) return value;
+      const f = Math.min(1, Math.max(0, frac));
+      const computed = Math.min(1, weights.slice(0, taskIndex).reduce((a, b) => a + b, 0) + f * weights[taskIndex]);
+      value = Math.max(value, computed);
+      return value;
+    },
+  };
 }
 
 /**
@@ -180,7 +298,10 @@ export function warmHdShotTextures(scene: Phaser.Scene): void {
  * genau einen Task-Frame lang in der Szene (Cleanup-Task entfernt sie), dann
  * hat der Renderer jede Textur hochgeladen.
  */
-export function buildWarmupTasks(scene: Phaser.Scene): WarmupTask[] {
+export function buildWarmupTasks(
+  scene: Phaser.Scene,
+  onProgress?: (frac: number, label: string) => void,
+): WarmupTask[] {
   const tasks: WarmupTask[] = [];
 
   // 0) Glyphen der Loading-UI zuerst — PixelText erzeugt Glyphen zwar synchron im
@@ -287,19 +408,23 @@ export function buildWarmupTasks(scene: Phaser.Scene): WarmupTask[] {
   tasks.push({ label: "hd-shots", run: (s) => warmHdShotTextures(s) });
 
   // GPU-Warmup: add -> (>=1 gerenderter Frame) -> cleanup.
+  // Lane m11-loading-progress-real K2: der Chunk meldet echten Zwischenfortschritt
+  // pro Textur ueber seinen progress-Callback (v2-T3-Vorbild: Tasks melden selbst).
   let warmImages: Phaser.GameObjects.Image[] | null = null;
-  tasks.push({
+  const gpuWarmupTask: WarmupTask = {
     label: "gpu-warmup",
     run: (s) => {
+      const keys = s.textures.getTextureKeys().filter((k) => !k.startsWith("__")); // Phaser-Platzhalter (__DEFAULT/__MISSING)
       warmImages = [];
-      for (const key of s.textures.getTextureKeys()) {
-        if (key.startsWith("__")) continue; // Phaser-Platzhalter (__DEFAULT/__MISSING)
-        warmImages.push(
+      keys.forEach((key, i) => {
+        warmImages!.push(
           s.add.image(0, 0, key).setAlpha(0.0001).setDepth(-1000),
         );
-      }
+        gpuWarmupTask.progress?.((i + 1) / keys.length);
+      });
     },
-  });
+  };
+  tasks.push(gpuWarmupTask);
   tasks.push({
     label: "gpu-warmup-cleanup",
     run: () => {
@@ -307,6 +432,15 @@ export function buildWarmupTasks(scene: Phaser.Scene): WarmupTask[] {
       for (const img of warmImages) img.destroy();
       warmImages = null;
     },
+  });
+
+  // Lane m11-loading-progress-real K2: Gewichte aus dem Texturen-Inventar
+  // ableiten (normalisiert, Summe = 1) und jeden Task mit seinem progress-
+  // Callback verdrahten (an onProgress des Aufrufers, mit Label).
+  const weights = computeTaskWeights(tasks.map((t) => t.label));
+  tasks.forEach((t, i) => {
+    t.weight = weights[i];
+    if (onProgress) t.progress = (frac) => onProgress(frac, t.label);
   });
 
   return tasks;
