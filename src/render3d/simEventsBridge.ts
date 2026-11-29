@@ -37,7 +37,8 @@
  * RING-ACCOUNTING (K2): Kapazität/Überlauf zählt `dropped` im Ring
  * (Messsignal, kein Stillstand — der Consumer verliert nie die aktuellste
  * Sicht). Tick-Stempel ist der übergebene SIM-TICK (`tickNow()` der Quelle),
- * NIEMALS die Wanduhr.
+ * NIEMALS die Wanduhr. Die Brücke legt `dropped`/`pushed`/`lastTick` und die
+ * Emit-Zähler je Art als Messgrößen offen (Probe/Telemetrie).
  *
  * IMPORT-GUARD: diese Datei importiert nie phaser/three (nur src/sim/**),
  * wie src/render3d/simSource.ts (Test: tests/render3d-sim-events-bridge.test.ts).
@@ -69,6 +70,12 @@ export class SimEventsBridge {
   private readonly prevY: Float64Array;
   /** Baseline etabliert? Erster Tick emittiert nicht (siehe Header). */
   private baselineDone = false;
+  /** Messgrößen (K2): letzter gesehener SIM-Tick (keine Wanduhr). */
+  lastTick = -1;
+  /** Emit-Zähler je Art (Telemetrie — seit Brücken-Konstruktion). */
+  spawnsEmitted = 0;
+  deathsEmitted = 0;
+
   constructor(enemies: EnemyCoreArrays, ring: SimEventRing = new SimEventRing(DEFAULT_SIM_EVENT_CAPACITY)) {
     this.enemies = enemies;
     this.ring = ring;
@@ -76,6 +83,16 @@ export class SimEventsBridge {
     this.prevActive = new Uint8Array(cap);
     this.prevX = new Float64Array(cap);
     this.prevY = new Float64Array(cap);
+  }
+
+  /** Überlaufzähler des Rings (Messsignal, seit Ring-Konstruktion). */
+  get dropped(): number {
+    return this.ring.dropped;
+  }
+
+  /** Gesamtzahl gepushter Ereignisse (seit Ring-Konstruktion, Telemetrie). */
+  get pushed(): number {
+    return this.ring.pushed;
   }
 
   /**
@@ -100,6 +117,7 @@ export class SimEventsBridge {
     if (!this.baselineDone) {
       this.snapshot();
       this.baselineDone = true;
+      this.lastTick = tick;
       return 0;
     }
     const e = this.enemies;
@@ -119,11 +137,13 @@ export class SimEventsBridge {
       if (active && !was) {
         // SPAWN: neuer aktiver Slot, aux = Elite-Markierung (Vertrag events.ts).
         ring.pushSpawn(tick, i, x[i], y[i], (flags[i] & ENEMY_FLAGS.elite) !== 0);
+        this.spawnsEmitted++;
         pushed++;
       } else if (!active && was) {
         // DEATH: Position = letzte AKTIVE Position (Snapshot), nicht der
         // möglicherweise bereits geparkte/stale SoA-Stand des toten Slots.
         ring.pushDeath(tick, i, prevX[i], prevY[i]);
+        this.deathsEmitted++;
         pushed++;
       }
       if (active) {
@@ -132,6 +152,7 @@ export class SimEventsBridge {
       }
       prev[i] = active ? 1 : 0;
     }
+    this.lastTick = tick;
     return pushed;
   }
 
