@@ -161,6 +161,15 @@ export interface HudCoreState {
   maxHp: number;
   weapons: HudSlotItem[];
   passives: HudSlotItem[];
+  /** Bereite Evolutionen fuer den HUD-Hinweis (K1.3); fehlt -> keine Zeilen. */
+  evolutionReady?: EvoReadyItem[];
+}
+
+/** Evo-Hinweis-Zeilen (max. 2, Spiegel von hudEvolutionHint in UI.ts, K1.3). */
+export function hudEvoHintLines(ready: EvoReadyItem[] | undefined): string[] {
+  if (!ready || ready.length === 0) return [];
+  if (ready.length === 1) return ["EVOLUTION BEREIT", ready[0].name.toUpperCase()];
+  return [`EVOLUTION BEREIT (${ready.length})`, `U.A. ${ready[0].name.toUpperCase()}`];
 }
 
 /** Ein HUD-Icon-Slot in Reihenfolge der Icon-Reihe (Waffen, dann Powerups). */
@@ -238,6 +247,9 @@ export function hudHpColor(hpRatio: number): HudHpColorName {
 export function hudHpRatio(hp: number, maxHp: number): number {
   return Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
 }
+
+/** Bereite Evolutionen (nur Name benoetigt) als strukturierter Input. */
+export interface EvoReadyItem { name: string }
 
 /** Boss-Leisten-Fuellbreite (ganzzahlig, 0.001-Floor wie refreshBoss). */
 export function bossFillWidth(viewWidth: number, ratio: number): number {

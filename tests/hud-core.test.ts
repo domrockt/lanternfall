@@ -240,3 +240,60 @@ describe("m11-ui-hud-core K3: Slots/Texte/Edge-Cases", () => {
     expect(resolveScale(0, 780, 360, 640, 360)).toBe(1);
   });
 });
+
+describe("m11-ui-hud-core K4: Adapter src/ui/hud.ts", async () => {
+  const { hudViewModel, bossViewModel, bannerViewModel } = await import("../src/ui/hud");
+  const { C, PAL } = await import("../src/palette");
+  const baseState = {
+    time: 125, level: 7, kills: 4212, xpRatio: 0.5, hp: 90, maxHp: 100,
+    weapons: [{ id: "phoenix", level: 8 }, { id: "ember", level: 3 }],
+    passives: [{ id: "boots", level: 2 }],
+    evolutionReady: [{ name: "phoenix" }, { name: "gewittersiegel" }],
+  };
+
+  it("HUD-ViewModel: Palette-Indizes, Fuellbreiten ganzzahlig, Evo-Hinweis", () => {
+    const vm = hudViewModel(640, 360, baseState);
+    expect(vm.strip).toEqual({ x: 0, y: 0, w: 640, h: 12, colorIndex: C.nightDeep, alpha: 0.82 });
+    expect(vm.top.level.text).toBe("LV 7");
+    expect(vm.top.timer.text).toBe("02:05");
+    expect(vm.top.kills.colorIndex).toBe(C.bone);
+    expect(vm.xp.fill.fillW).toBe(Math.round(0.5 * 628));
+    expect(vm.xp.fill.colorIndex).toBe(C.amber);
+    expect(vm.hp.fill.fillW).toBe(Math.round(0.9 * 82));
+    expect(vm.hp.fill.colorIndex).toBe(C.crimson);
+    expect(vm.hp.label).toEqual({ x: 9, y: 16 });
+    expect(vm.slots.map((s) => s.id)).toEqual(["phoenix", "ember", "boots"]);
+    expect(vm.iconRow.icons.w).toBe(2 * 17 + 16);
+    expect(vm.evoHint.lines).toEqual(["EVOLUTION BEREIT (2)", "U.A. PHOENIX"]);
+    // HP-Schwellen im ViewModel: 0.5 -> amber, 0.2 -> hotRed.
+    expect(hudViewModel(640, 360, { ...baseState, hp: 50 }).hp.fill.colorIndex).toBe(C.amber);
+    expect(hudViewModel(640, 360, { ...baseState, hp: 20 }).hp.fill.colorIndex).toBe(C.hotRed);
+  });
+
+  it("Boss-ViewModel: Platte/Leiste/Fill, Phase ab 2, null ohne Boss", () => {
+    expect(bossViewModel(640, null)).toBeNull();
+    const vm = bossViewModel(640, { name: "wolf", phase: 2, ratio: 0.5, color: 26 });
+    expect(vm!.plate).toEqual({ box: { x: 202, y: 28, w: 236, h: 12 }, alpha: 0.95, colorIndex: C.ink });
+    expect(vm!.bar).toEqual({ box: { x: 202, y: 40, w: 236, h: 12 }, colorIndex: C.ink, strokeIndex: C.amber });
+    expect(vm!.fill.fillW).toBe(Math.round(0.5 * 228));
+    expect(vm!.fill.colorIndex).toBe(26);
+    expect(vm!.name).toEqual({ text: "WOLF", x: 320, y: 33, colorIndex: C.amber });
+    expect(vm!.phase.text).toBe("PHASE 2");
+    expect(vm!.segments).toHaveLength(8);
+    const phase1 = bossViewModel(640, { name: "wolf", phase: 1, ratio: 1, color: 999 });
+    expect(phase1!.phase.text).toBe("");
+    expect(phase1!.fill.colorIndex).toBe(C.crimson); // ungueltiger Index -> crimson
+  });
+
+  it("Banner-ViewModel: Texte + Palette + Frame-Kette, rect vom Aufrufer", () => {
+    const rect = { x: 170, y: 52, w: 300, h: 48 };
+    const vm = bannerViewModel({ kind: "evolution", name: "phoenix" }, 60, rect);
+    expect(vm!.title).toBe("EVOLUTION");
+    expect(vm!.colorIndex).toBe(C.lantern);
+    expect(vm!.titleY).toBe(68);
+    expect(vm!.subY).toBe(82);
+    expect(vm!.frame.alpha).toBeCloseTo(0.75, 5);
+    expect(bannerViewModel({ kind: "bossPhase", index: 2, phase: 2 }, 0, rect)).toBeNull();
+    expect(PAL[C.amber]).toBe(0xffb84d);
+  });
+});
