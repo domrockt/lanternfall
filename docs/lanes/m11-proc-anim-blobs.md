@@ -100,6 +100,13 @@ Rig als Prop-Rezepte gefertigt und prozedural per Squash/Stretch animiert
   (Frames 0-3, 2× nearest, Palette-Snap).
 
 ## Offene Punkte
+- ~~Glow-AA-Rand~~ **GELÖST (Lane m11-proc-anim-palette-snap-fix, 2026-11-29):** Der
+  grünlich-olive AA-Rand an den Glow-Augen (an mudlings mossDark-Kuppe deutlich) war ein
+  Palette-Snap-Defekt — emissive-adjazente Blends snappten ins Moor-Grün. Fix: Grün-
+  gesnappte Glow-Nachbarn mit warm-dominantem Vor-Snap-Wert (g−r ≤ 12) werden in den
+  Probe-Skripten auf die Warm-Rampe umgebettet; mudling 28–78 → 0 Grün-Pixel an Glow,
+  art-director PASS 4/5 (mudling) / 5/5 (slime unverändert bitgleich). Details + Belege:
+  docs/lanes/m11-proc-anim-palette-snap-fix.md, ~/games/.evidence/m11-proc-anim-palette-snap-fix/.
 - Platzhalter-Primitive (Boxen) wie beim Wolf-Pilot: Texturierung/Detail
   (32 Texel/m, Halbtransparenz des Schleims) ist eine spätere Asset-Karte.
 - Der Schatten-"Softness" ist als weicher Außenring (nightDeep) gelöst, nicht als
