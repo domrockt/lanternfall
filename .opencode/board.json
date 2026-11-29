@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15792,
+  "next": 15837,
   "cards": [
     {
       "id": 1,
@@ -23398,6 +23398,57 @@
       ],
       "created": "2026-11-28T22:30:26Z",
       "updated": "2026-11-28T22:54:49Z"
+    },
+    {
+      "id": 15832,
+      "title": "m11-proto-atlas-512 K1: Atlas/Sampler auf 512² + Mipmaps (sprites.ts)",
+      "description": "src/render3d/sprites.ts: Atlaszellen 128×128 (Sprite-Auflösung 128 Texel/m, Atlas 512², Dom-„512px Look“ 21:45Z), minFilter=LinearMipmapLinearFilter, generateMipmaps=true, magFilter bleibt NearestFilter. Kein Umbau anderer Render-Teile (main.ts/post.ts gehören NICHT in diese Lane). AK: tsc rc=0, nur sprites.ts geändert, Sprite-Weltgrößen unverändert (TYPE_HEIGHT in billboards.ts unverändert).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T00:00:07Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet; Baseline (Vorher-Dist) wird zuerst gebaut, bevor sprites.ts geändert wird."
+        }
+      ],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-29T00:00:07Z"
+    },
+    {
+      "id": 15833,
+      "title": "m11-proto-atlas-512 K2: Build + dist-Smoke (3 Stufen, 0 JS-Fehler)",
+      "description": "npm run build rc=0, dist/render3d entsteht; dist-Smoke (Probe aus ~/tmp, kein scripts/**-Edit) schaltet alle 3 Stufen (A native/B 0.75/C 0.5) via __lf3d.setResolution ohne JS-Fehler; WebGL-Renderer-String mitgeschrieben. AK: JSON-Beleg in ~/games/.evidence/m11-proto-atlas-512/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-28T23:59:59Z"
+    },
+    {
+      "id": 15834,
+      "title": "m11-proto-atlas-512 K3: Vorher/Nachher-Belege Host (iGPU) + art-director",
+      "description": "Vorher (128²/Nearest) und Nachher (512²/Mipmaps) je Host-Shot + Pixel-Rausch-Metrik + WebGL-Renderer-String; Belege nach ~/games/.evidence/m11-proto-atlas-512/. art-director vergleicht beide Shots (Ziel Note ≥ 4, Maßstab kommerziell auslieferbar). Hinweis: echte 512-px-Sprite-Inhalte kommen später aus m11-assets-*; diese Lane liefert Atlas-/Sampler-Infrastruktur.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-28T23:59:59Z"
+    },
+    {
+      "id": 15835,
+      "title": "m11-proto-atlas-512 K4: Absicherungs-Remessung Stufe A am Gerät (Redmi Pad, 10 min)",
+      "description": "Spieler-Sperre prüfen (/status dom_playing=false), flock /home/ai/games/.lf-perf.lock, GENAU EIN /install?lane=m11-proto-atlas-512 + bounded Verifikation, gfxinfo-Diff wie m11-proto-device-r2. Mess-Skript scripts/m11-proto-device.mjs UNVERÄNDERT bzw. als Kopie unter ~/games/.evidence/m11-proto-atlas-512/ fahren — KEINE Änderung an scripts/**. Gerät belegt → geordnet blocked, kein Warten/Looping.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-28T23:59:59Z"
+    },
+    {
+      "id": 15836,
+      "title": "m11-proto-atlas-512 K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-proto-atlas-512.md (Ziel, Vorher/Nachher, Befunde, offene Punkte, Belegpfade) + .lane-done (5–10 Zeilen Summary + Messwerte) committen. git status --ignored vorher prüfen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-28T23:59:59Z",
+      "updated": "2026-11-28T23:59:59Z"
     }
   ]
 }
