@@ -32806,7 +32806,7 @@
       "id": 20487,
       "title": "m11-render3d-sprites-shadow-fix K1: Befund + Vorher-Messung Schatten-Kontrast (Moor)",
       "description": "makeShadowTexture-Alpha-Kurve (sprites.ts:953) lesen; Probe scripts/m11-sprites-shadow-probe.mjs bauen (dunkle Gegner-Kandidaten auf Moor, Mondlicht) und Vorher-Kontrast Schatten-vs-Boden messen; Zahl + JSON/PNG nach ~/games/.evidence/m11-render3d-sprites-shadow-fix/ und in docs/lanes/m11-render3d-sprites-shadow-fix.md. Abnahme: Vorher-Zahl im Lane-Dokument, Probe committed.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T13:18:01Z",
@@ -32817,43 +32817,65 @@
           "at": "2026-11-29T13:26:25Z",
           "by": "build",
           "text": "K1-Messung fertig: Schattenband rel. 42-54%, abs Delta nur 7,5-9,5/255 auf Boden-Luma 16-25 (near-schwarz) -> unlesbar, Bedarf bestaetigt. Wolf (dunkelster Typ, Luma 0,2) + Spinne: GAR KEIN Schatten (billboards.ts, Request in requests.md). Nebenfund: BILLBOARD_FRAG doppeltes uBlocks (Shader-Fehler auf main). Commit folgt (nur Lane-Doku, Probe-Skript kommt in K4)."
+        },
+        {
+          "at": "2026-11-29T13:28:49Z",
+          "by": "build",
+          "text": "doing → review: K1: Befund + Vorher-Zahlen im Lane-Doku (4a8d137f). Kontrolleur: commit-gate PASS auf K2 deckt Sprite-Teil; Lane-Reviewer folgt in K4."
         }
       ],
       "created": "2026-11-29T13:17:59Z",
-      "updated": "2026-11-29T13:26:25Z"
+      "updated": "2026-11-29T13:28:49Z"
     },
     {
       "id": 20488,
       "title": "m11-render3d-sprites-shadow-fix K2: Zentral-Alpha heben (weiche Falloff-Kurve erhalten)",
       "description": "Nur src/render3d/sprites.ts: Alpha-Kurve als reine Funktion shadowAlphaCurve(t) extrahieren und Zentral-Alpha so heben, dass Mindest-Kontrast auf near-schwarzem Moorgrund erreicht wird (Ziel >= 30% rel. Kontrast im sichtbaren Schattenband, dunkelster Typ); monotoner Falloff, Rand == 0, kein Neon-Ring. Abnahme: tsc grün, Probe after-Kontrast >= Ziel, nur sprites.ts geändert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T13:26:30Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Alpha-Kurve in sprites.ts anheben (Ziel abs >= 12/255, rel >= 30%)"
+        },
+        {
+          "at": "2026-11-29T13:28:49Z",
+          "by": "build",
+          "text": "doing → review: K2: Alpha 0.9/0.5 (716d6cb8), commit-gate PASS, build rc=0, 23/23 Billboard/Atlas-Tests gruen."
         }
       ],
       "created": "2026-11-29T13:17:59Z",
-      "updated": "2026-11-29T13:26:30Z"
+      "updated": "2026-11-29T13:28:49Z"
     },
     {
       "id": 20489,
       "title": "m11-render3d-sprites-shadow-fix K3: Test render3d-sprites-shadow (Alpha-Kurve pinnen)",
       "description": "tests/render3d-sprites-shadow.test.ts: Zentrum >= neuer Mindest-Alpha, monotoner Falloff, Rand == 0; pinnt shadowAlphaCurve gegen Regression. Abnahme: npx vitest run tests/render3d-sprites-shadow.test.ts grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T13:28:51Z",
+          "by": "build",
+          "text": "todo → review: K3: 6/6 Pins gruen (Commit mit #20489), tsc rc=0."
+        }
+      ],
       "created": "2026-11-29T13:17:59Z",
-      "updated": "2026-11-29T13:17:59Z"
+      "updated": "2026-11-29T13:28:51Z"
     },
     {
       "id": 20490,
       "title": "m11-render3d-sprites-shadow-fix K4: Vorher/Nachher-Shots + Abnahme + Doku + .lane-done",
       "description": "Probe after: 2 Shots (nah + game-Distanz, dunkelster Gegner auf Moor) nach shots/abnahme/m11-sprites-shadow-*, Kontrast-Zahl nachher ins Lane-Dokument, art-director-Urteil >= 4/5, Gesamtsuite (build + tests) grün, .lane-done committed.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T13:28:51Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Probe committed (WIP), Vorher/Nachher-Shots + art-director + Doku + .lane-done folgen."
+        }
+      ],
       "created": "2026-11-29T13:17:59Z",
-      "updated": "2026-11-29T13:17:59Z"
+      "updated": "2026-11-29T13:28:51Z"
     }
   ]
 }
