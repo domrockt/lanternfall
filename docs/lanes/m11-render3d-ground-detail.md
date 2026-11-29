@@ -114,3 +114,25 @@ Mindestabstand > 0.15 m auch im Cluster · nur begehbare Zellen.
 
 - `scripts/m11-render3d-detail-probe.mjs --focus detail_bone|detail_clod` (Koordinaten-
   Verifikation) wurde laut art-director als Abnahme-Werkzeug gelobt („behalten“).
+
+## Merge-Ergebnis (main, 2026-11-29)
+
+- **Merge-Commit:** c6b215c8 (Branch rebased auf main 27c8ad44; board.json-Konflikte
+  pro Commit zugunsten des main-Stands gelöst, Lane-Karten als main-Karten #17807–#17811
+  übernommen und auf done geschlossen, `.lane-done` entfernt).
+- **Verifikation vor Merge (Lane-Stand nach Rebase):** tsc rc=0, Suite 3229/3229 grün
+  (302 Dateien), `npm run build` rc=0.
+- **Kontroll-Probe auf main** (`--label merge`, unter flock): pass=true, 0 JS-Fehler,
+  Renderer Mesa Intel RPL-S (gültig, kein SwiftShader). Instanzen 5223 / 6 Typen —
+  clod 895, mushlight 102, bone 528 (identisch zum After-Endstand der Lane, Seed 1234
+  deterministisch). Shots: `~/.evidence/m11-render3d-ground-detail/detail-merge-{game,nah}.png`
+  — Details sichtbar, kein Schwarz im Canvas. Bekannt und unverändert: Props-GLB 404en
+  im Probe-Dist-Build und laufen auf Fallback-Instanzen (Fallback 105), kein Merge-Thema.
+- **Kontroll-Shots 960×540 / 1280×720** (`scripts/shot.mjs`, ?debug=1, Szene run):
+  beide sauber geladen, 0 JS-Fehler, kein Schwarz — `shots/merge-m11-render3d-ground-detail-check-{960,1280}.png`.
+- **Follow-up 2 (Klumpen-Farbton nach Moor-Palette) gesichtet:** im Merge-Probe
+  (main-Stand inkl. Moor-Palette) lesen sich die Klumpen weiterhin leicht „herbstlaub-artig“,
+  aber unverändert identifizierbar; Einstufung wie art-director R3: nicht blockierend,
+  Follow-up-Karte bleibt offen.
+- Abnahmekriterien erfüllt: Merge-Commit in main ✓, tsc+Tests grün ✓, 2 Kontroll-Shots
+  ohne Schwarz/Artefakte ✓, board.json ohne offene Lane-Karten ✓, `.lane-done` entfernt ✓.
