@@ -69,10 +69,10 @@ Runde 2 (laufend, Belege je done-Job):
 |---|---|---|---|---|
 | ghoul | 20261129-143945-ghoul-b130 | **true** (116 / 14) | **86.97** | **PASS** → gebaket (K3) |
 | wraith | 20261129-143945-wraith-b06f | false (0 / 0) | — | **FAIL** — zweite Einreichung erreicht, kein weiterer Versuch. Befund: Auge bleibt unsichtbar; benannter Werkzeug-Hebel: QA-Messwert prüft „oberes Kopfdrittel" — beim wraith sitzt das Auge in der Kapuzenöffnung unterhalb davon; ein Hebel „Augenhöhe/Öffnung im oberen Kopfdrittel erzwingen" wäre smithy-seitig zu prüfen. Bittzeile in ~/games/.assetforge/requests.md folgt mit K4. |
-| cultist | 20261129-144432-cultist-6489 | — | — | läuft |
-| banshee | 20261129-144432-banshee-aa81 | — | — | läuft |
-| witchling | 20261129-144003-witchling-034c | — | — | läuft |
-| lich | 20261129-144003-lich-341a | — | — | läuft |
+| cultist | 20261129-144432-cultist-6489 | — | — | in Queue |
+| banshee | 20261129-144432-banshee-aa81 | — | — | in Queue |
+| witchling | 20261129-144003-witchling-034c | — | — | in Queue |
+| lich | 20261129-144003-lich-341a | **true** (72 / 38) | — | **PASS** → gebaket (K3) |
 | voidcaller | 20261129-144003-voidcaller-4e14 | — | — | läuft |
 
 Befunde Runde 1 (Kontaktbögen gesichtet):
