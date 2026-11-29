@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16744,
+  "next": 16809,
   "cards": [
     {
       "id": 1,
@@ -25520,6 +25520,51 @@
       "notes": [],
       "created": "2026-11-29T02:02:20Z",
       "updated": "2026-11-29T02:02:20Z"
+    },
+    {
+      "id": 16804,
+      "title": "m11-proc-anim-quadrupede-w2 K1: Rezept spider-prop.json (8-Bein-Silhouette, Prop-Blöcke, kein Rig)",
+      "description": "[lane #16620] Abnahme: assets/recipes/enemies/spider-prop.json nach Muster bog-rat-prop.json (nur Template); 8 Beine aus Prop-Blöcken, Körper-Rollen nur aus src/palette.ts, castsShadow passend zu heightM/SHADOW_HEIGHT_M, Tri-Schätzung ≤ 1500; Anim-Spec procWalkQuadruped 4 Frames mit walkM/legPhase, Beinpaare gegenphasig. Rezept lädt als JSON.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:33:00Z",
+      "updated": "2026-11-29T02:33:00Z"
+    },
+    {
+      "id": 16805,
+      "title": "m11-proc-anim-quadrupede-w2 K2: Rezept centipede-prop.json (Segment-Kette 5-7, lang/niedrig)",
+      "description": "[lane #16621] Abnahme: assets/recipes/enemies/centipede-prop.json, gleiche Klasse (quadruped, rig none), 5-7 Segmente, erkennbar unterschiedlich zum spider (lang/niedrig vs. hoch/beinig); Segment-Bob gegenphasig zur Kopf-Phase im Rezept dokumentiert; Tri-Schätzung ≤ 1500, Palettenrollen aus src/palette.ts.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:33:00Z",
+      "updated": "2026-11-29T02:33:00Z"
+    },
+    {
+      "id": 16806,
+      "title": "m11-proc-anim-quadrupede-w2 K3: Probe-Skript scripts/m11-proc-anim-quadrupede-w2-probe.mjs (NEU)",
+      "description": "[lane #16622] Abnahme: neues Skript (keine fremden Probes angefasst); beide Typen roh WebGL2 gerendert, Frames aus der Rezept-Spec, headless iGPU-Beleg (Renderer-String, kein SwiftShader), 0 JS-Fehler, keine FPS-Messung → kein flock. Belege nach ~/games/.evidence/m11-proc-anim-quadrupede-w2/, Abnahme-Bilder nach shots/abnahme/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:33:00Z",
+      "updated": "2026-11-29T02:33:00Z"
+    },
+    {
+      "id": 16807,
+      "title": "m11-proc-anim-quadrupede-w2 K4: Tests tests/spider-centipede-proc.test.ts",
+      "description": "[lane #16623] Abnahme: Vitest-Datei mit Rezept-Laden, Tri-Budget ≤ 1500, 4-Frame-Walk-Semantik (Spider: Beinpaare gegenphasig, volle Schwinge f0/f2, Passing f1/f3; Centipede: Segment-Bob gegenphasig zur Kopf-Phase), Palettenrollen in src/palette.ts; npx tsc --noEmit grün, gezielte vitest-Datei grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:33:00Z",
+      "updated": "2026-11-29T02:33:00Z"
+    },
+    {
+      "id": 16808,
+      "title": "m11-proc-anim-quadrupede-w2 K5: art-director-Abnahme + Lane-Doku + .lane-done",
+      "description": "[lane #16624] Abnahme: art-director Note ≥ 4/5 je Typ (Korrekturrunde bei FAIL), Beleg-Pfad + Note in docs/lanes/m11-proc-anim-quadrupede-w2.md; Evidence-JSON in ~/games/.evidence/m11-proc-anim-quadrupede-w2/; npm run build + Tests grün; .lane-done erst nach Abnahme.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T02:33:00Z",
+      "updated": "2026-11-29T02:33:00Z"
     }
   ]
 }
