@@ -132,7 +132,7 @@ export function demoHudCoreState(time: number, bossPhase?: BossBannerPhase): Hud
     ],
     passives: [
       { id: "boots", level: 1 },
-      { id: "magnet", level: 3 },
+      { id: "tome", level: 3 },
     ],
     bossPhase: bossPhase ?? "none",
   };
