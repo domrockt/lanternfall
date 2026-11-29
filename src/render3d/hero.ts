@@ -30,7 +30,7 @@ import { makeShadowTexture } from "./sprites";
 import { LightsRig } from "./lights";
 import { PostPipeline } from "./post";
 import { createSimBindSource } from "./simSource";
-import { BillboardLayer } from "./billboards";
+import { BillboardLayer, FIGURE_SHEET_SOURCES } from "./billboards";
 
 // ---------------------------------------------------------------------------
 // Rein logischer Kern (three-frei, Test K3/K4)
@@ -475,7 +475,9 @@ export function bootHeroProbe(): void {
     for (const id of HERO_IDS) {
       if (!wanted.includes(id)) continue;
       try {
-        const sheet = await loadHeroSheetFromUrl(id, `/hero-sheets/${id}.png`);
+        // SSOT (billboards.ts, K2 der Mira-Bind-Lane): gebundene Sheet-Quelle je
+        // Held — der alte Probe-Route-Hardcode ist aus dem Lade-Pfad entfernt.
+        const sheet = await loadHeroSheetFromUrl(id, FIGURE_SHEET_SOURCES[id].albedoUrl);
         heroes.set(id, new HeroBillboard(sheet, scene));
         loaded.push(id);
       } catch (e) {
