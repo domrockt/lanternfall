@@ -32806,46 +32806,76 @@
       "id": 20511,
       "title": "m11-tests-flake-board K1: Repro-Probe — beide Flakes 12x isoliert + gemischt messen",
       "description": "Akzeptanz: scripts/m11-flake-board-probe.mjs läuft beide Flaky-Tests (separation-crowd Timing, sim-parity Dump) 12x isoliert und 12x gemischt mit Nachbarschafts-Suite; Flak-Rate + Ursachen-Hypothese (Timer-Toleranz vs. Dump-Race) als JSON unter ~/games/.evidence/m11-tests-flake-board/ belegt und in docs/lanes/m11-tests-flake-board.md referenziert. Baseline VOR Fix. Ergebnis: 36/36 STABLE in Isolation (lastinduziert), Commit d2b9c60e.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:27:08Z",
+          "by": "build",
+          "text": "review → done: lane #20206, Merge efa06098"
+        }
+      ],
       "created": "2026-11-29T13:26:33Z",
-      "updated": "2026-11-29T13:26:33Z"
+      "updated": "2026-11-29T13:27:08Z"
     },
     {
       "id": 20512,
       "title": "m11-tests-flake-board K2: separation-crowd Timing lastunabhängig machen",
       "description": "Akzeptanz: Timing-Assertion in tests/separation-crowd.test.ts ist lastunabhängig (Warmup + min-of-N statt Median-of-3, Grenze 5 ms bleibt hart), Testaussage unverändert gepinnt; gezielter Test grün + Diff in Lane-Doku erläutert (keine Assertion-Schwächung). Ergebnis: min-of-7 0,120-0,204 ms, 13/13 grün, Commit b27640c3.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:27:08Z",
+          "by": "build",
+          "text": "review → done: lane #20207, Merge efa06098"
+        }
+      ],
       "created": "2026-11-29T13:26:33Z",
-      "updated": "2026-11-29T13:26:33Z"
+      "updated": "2026-11-29T13:27:08Z"
     },
     {
       "id": 20513,
       "title": "m11-tests-flake-board K3: sim-parity-guard Dump-Verzeichnis isolieren + finally-Aufräumen",
       "description": "Akzeptanz: tests/sim-parity-guard.test.ts nutzt eindeutiges Temp-Verzeichnis je Lauf (mkdtemp verifiziert/robust, ~/tmp-Existenz gesichert) und räumt im finally auf; Guard-Assertions (bitgleiche Marken+Events) unverändert scharf; 12x-Lauf grün. Ergebnis: Kern-Fix #19411 verifiziert + Rest-Risiken geschlossen, Commit fd6ae523.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:27:08Z",
+          "by": "build",
+          "text": "review → done: lane #20208, Merge efa06098"
+        }
+      ],
       "created": "2026-11-29T13:26:33Z",
-      "updated": "2026-11-29T13:26:33Z"
+      "updated": "2026-11-29T13:27:08Z"
     },
     {
       "id": 20514,
       "title": "m11-tests-flake-board K4: Abschluss — Probe-JSON 12/12, Suite grün, Doku + .lane-done",
       "description": "Akzeptanz: Probe-JSON mit 12/12 PASS je Test (isoliert + gemischt) unter ~/games/.evidence/, bestehende Szenen-Suite grün (npm test), Lane-Doku mit Vorher/Nachher-Diff-Erläuterung, .lane-done committed. Ergebnis: Probe nach Fix 36/36 PASS, Suite 3741/3741, build rc=0, Commit a5bcabee.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:27:08Z",
+          "by": "build",
+          "text": "review → done: lane #20209, Merge efa06098"
+        }
+      ],
       "created": "2026-11-29T13:26:33Z",
-      "updated": "2026-11-29T13:26:33Z"
+      "updated": "2026-11-29T13:27:08Z"
     },
     {
       "id": 20515,
       "title": "Merge-Fix m11-tests-flake-board: stale Mock-Label-Pin in render3d-sim-bind.test.ts aktualisieren",
       "description": "AC: npx vitest run tests/render3d-sim-bind.test.ts grün (13/13). Der mocksim-label-Merge (ceff5757) hat das Label auf 'MOCK (debug) seed=<seed>' umgestellt, aber den Pin in tests/render3d-sim-bind.test.ts Z.41 übersehen (erwartet weiterhin 'fallback'). Fix: Pin an neues Label-Wording anpassen (toContain('debug')), Testaussage 'Label markiert den Fallback deutlich' bleibt erhalten. Kein Edit an src/. Vor Merge-Kontext: 1 failed | 3817 passed auf main (13:25Z) belegt.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T13:28:28Z",
+          "by": "build",
+          "text": "doing → done: Merge-Fix auf main (aef53bfd): Pin 'fallback'→'debug', 17/17 gruen, Full-Suite 3818/3818, build rc=0; lane m11-tests-flake-board, Merge efa06098"
+        }
+      ],
       "created": "2026-11-29T13:26:55Z",
-      "updated": "2026-11-29T13:26:55Z"
+      "updated": "2026-11-29T13:28:28Z"
     }
   ]
 }
