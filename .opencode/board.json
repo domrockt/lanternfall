@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 19000,
+  "next": 19064,
   "cards": [
     {
       "id": 1,
@@ -30157,6 +30157,67 @@
       ],
       "created": "2026-11-29T09:34:49Z",
       "updated": "2026-11-29T09:34:52Z"
+    },
+    {
+      "column": "review",
+      "assignee": "m11-render3d-water-mondpfad",
+      "notes": [
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "backlog → doing: K1 gestartet (Probe + Baseline-Shot)"
+        },
+        {
+          "at": "2026-11-29T00:00:00Z",
+          "by": "m11-render3d-water-mondpfad",
+          "text": "doing → review: Probe --tag=before rc=0 (iGPU, 2× bitgleich), Baseline-Parameter in Lane-Doku; Befund: Pfad im IST nicht ablesbar"
+        }
+      ],
+      "created": "2026-11-29T00:00:00Z",
+      "updated": "2026-11-29T00:00:00Z",
+      "title": "m11-render3d-water-mondpfad K1: Baseline-Shot + Streak-Parameter dokumentieren",
+      "description": "Probe scripts/m11-water-mondpfad-probe.mjs --tag=before: Nacht-Shot (overview+shore) des IST-Mondpfads, JSON mit Renderer-String (iGPU, kein SwiftShader), Glanzrichtung/Breite/Intensitaet dokumentiert in docs/lanes/m11-render3d-water-mondpfad.md (Absatz Baseline). AK: before-Shots in ~/games/.evidence/m11-render3d-water-mondpfad/, JSON pass=true, Parameter-Absatz existiert, Commit.",
+      "id": 19059
+    },
+    {
+      "column": "backlog",
+      "assignee": "m11-render3d-water-mondpfad",
+      "notes": [],
+      "created": "2026-11-29T00:00:00Z",
+      "updated": "2026-11-29T00:00:00Z",
+      "title": "m11-render3d-water-mondpfad K2: Streak-Term (Glanzmitte + Entfernungs-Daempfung)",
+      "description": "src/render3d/water.ts: Streak-Term — Glanzmitte = Spiegelung der Licht-Richtung an der Wasserebene (deterministische Funktion moonPathCenterXZ), sanfte laterale Daempfung, Daempfung mit Entfernung, interaktionsfrei mit Schaum (Pfad-Term * (1-foam)). JS-Spiegel + Shader konsistent. AK: npx tsc --noEmit, bestehende Tests gruen, Commit.",
+      "id": 19060
+    },
+    {
+      "column": "backlog",
+      "assignee": "m11-render3d-water-mondpfad",
+      "notes": [],
+      "created": "2026-11-29T00:00:00Z",
+      "updated": "2026-11-29T00:00:00Z",
+      "title": "m11-render3d-water-mondpfad K3: Tageszeit-Kopplung + Test-Pins",
+      "description": "Intensitaet an daynight-Kurve koppeln (Konsum dayNightAt/dawnK — KEIN Edit an daynight.ts/worldfield.ts): Nacht sichtbar (dawnK=0 → volle Staerke), Dawn abgeschwaecht. WaterSurface.setDayNight(simSeconds). tests/render3d-water-mondpfad.test.ts >= 3 Pins: deterministische Glanzmitte (pinnte Zahlen), Daempfung monoton, Tageszeit-Faktor (Nacht bitgleich 1, Dawn gedämpft). AK: npx vitest run tests/render3d-water-mondpfad.test.ts gruen, Commit.",
+      "id": 19061
+    },
+    {
+      "column": "backlog",
+      "assignee": "m11-render3d-water-mondpfad",
+      "notes": [],
+      "created": "2026-11-29T00:00:00Z",
+      "updated": "2026-11-29T00:00:00Z",
+      "title": "m11-render3d-water-mondpfad K4: Vorher/Nachher-Shots + art-director >= 4/5",
+      "description": "Probe --tag=after (gleicher Seed/Winkel wie before) + Nacht-und-Dawn-Shots nach shots/abnahme/m11-water-mondpfad-*.png (explizit git add). art-director (streng) prueft nach-Shots: Mondpfad lesbar in Licht-Richtung, kein Wash ueber den See, Ufer/Schaum unversehrt. Urteil in Lane-Doku. AK: 2+ Shots in git, art-director >= 4/5 oder FAIL behoben, Commit.",
+      "id": 19062
+    },
+    {
+      "column": "backlog",
+      "assignee": "m11-render3d-water-mondpfad",
+      "notes": [],
+      "created": "2026-11-29T00:00:00Z",
+      "updated": "2026-11-29T00:00:00Z",
+      "title": "m11-render3d-water-mondpfad K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-water-mondpfad.md fertig (Befunde, Parameter, Messwerte, offene Punkte), git status --ignored aufraeumen, .lane-done (5-10 Zeilen Zusammenfassung + Werte) committen. AK: Doku committet, .lane-done im Worktree-Root, nur eigene Dateien geaendert.",
+      "id": 19063
     }
   ]
 }
