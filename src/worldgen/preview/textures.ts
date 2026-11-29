@@ -337,7 +337,7 @@ function paintClod(c: SpriteCanvas, ox: number): void {
       const d = (x / 6) ** 2 + (y / 4) ** 2 - (rand() - 0.5) * 0.5;
       if (d > 1) continue;
       c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown — Kernbraun
-      if (d < 0.6 && x + y < -3) c.set(cx + x, cy + y, rgb(PAL[17])); // emberOrange — Lichtkante oben-links
+      if (d < 0.7 && x + y < -1) c.set(cx + x, cy + y, rgb(PAL[17])); // emberOrange — breite Lichtkante (R3: Kontrast)
       if (y > 1) c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow — Schattenwulst unten
       if (rand() < 0.1) c.set(cx + x, cy + y, rgb(PAL[3])); // nightMid — Sandkorn
     }

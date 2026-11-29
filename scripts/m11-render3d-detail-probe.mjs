@@ -68,7 +68,16 @@ const details = placeDetails(field, 1234, MOOR_DETAILS);
 const byType = {};
 for (const d of details) byType[d.recipeId] = (byType[d.recipeId] ?? 0) + 1;
 const upright = details.filter((d) => d.upright).length;
-console.log(JSON.stringify({ total: details.length, byType, upright, flat: details.length - upright }));
+// art-director R2 (Verifikation vor Optik): deterministische Beispiel-Koordinaten
+// je Typ — für Fokus-Nah-Shots an belegten Instanz-Positionen.
+const sample = {};
+for (const id of ["detail_clod", "detail_bone", "detail_mushlight", "detail_tuft"]) {
+  const hits = details.filter((d) => d.recipeId === id);
+  const anchor = { x: field[4].cx * 32 + 16, y: field[4].cy * 32 + 16 }; // Mitte, nahe der Kamera
+  hits.sort((a, b) => Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y));
+  sample[id] = hits.slice(0, 3).map((d) => ({ x: +d.x.toFixed(2), y: +d.y.toFixed(2), scale: +d.scale.toFixed(2) }));
+}
+console.log(JSON.stringify({ total: details.length, byType, upright, flat: details.length - upright, sample }));
 `);
   const { rolldown } = await import("rolldown");
   const bundle = await rolldown({ input: entry, platform: "neutral" });
@@ -180,6 +189,32 @@ try {
 
   await shoot("game", "game");
   await shoot("closeup", "nah");
+
+  // art-director R2 (Verifikation vor Optik): --focus <recipeId> setzt die Pose
+  // auf eine deterministische Instanz-Koordinate des Typs und schießt einen
+  // Nah-Shot genau dorthin (closeup-Kamera) — Beleg, dass der Typ überhaupt rendert.
+  const focus = arg("focus", null);
+  if (focus) {
+    result.focus = focus;
+    result.focusPose = null;
+    result.detailInstances = result.detailInstances ?? (await countDetailInstances());
+    const samples = result.detailInstances?.sample?.[focus];
+    if (samples && samples.length > 0) {
+      const s0 = samples[0];
+      result.focusPose = s0;
+      await page.evaluate((p) => {
+        window.__lf3d.sight.setPose(p.x, p.y);
+      }, s0);
+      await page.evaluate(() => new Promise((res) => {
+        let n = 0;
+        function tick() { if (++n < 60) requestAnimationFrame(tick); else res(n); }
+        requestAnimationFrame(tick);
+      }));
+      const p = resolve(OUT, `detail-${LABEL}-fokus-${focus}.png`);
+      await page.screenshot({ path: p });
+      result.shots[`fokus-${focus}`] = p;
+    }
+  }
 
   const info = await page.evaluate(() => ({
     rendererString: window.__lf3d.rendererString,

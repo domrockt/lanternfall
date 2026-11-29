@@ -70,10 +70,12 @@ export const MOOR_DETAILS: DetailSet = {
     // --- K2 (m11-render3d-ground-detail): Boden-Struktur im Nahbereich -------
     {
       // Lehmklumpen: dunkle Erd-Brocken, Hebel gegen die flächige Moorfläche.
+      // R3 (art-director): 0.55 m + Dichte 200 — flache Sprites verkürzen stark,
+      // kleiner/ dunkler gehen sie im Tagesgrün unter (Fokus-Shot-Beweis).
       id: "detail_clod",
       sprite: DETAIL_CLOD,
-      sizeM: [0.45, 0.28],
-      densityPerChunk: 130,
+      sizeM: [0.55, 0.34],
+      densityPerChunk: 200,
       scaleJitter: [0.6, 1.5],
       upright: false,
     },
@@ -87,11 +89,12 @@ export const MOOR_DETAILS: DetailSet = {
       upright: true,
     },
     {
-      // Knochen-Reste: Moor-Gerüst-Funde, flach, selten.
+      // Knochen-Reste: Moor-Gerüst-Funde, flach. R3 (art-director): Dichte
+      // 48 → 110 — 198 auf 96×96 m sind zu dünn für ein 640×360-Frustum.
       id: "detail_bone",
       sprite: DETAIL_BONE,
-      sizeM: [0.4, 0.13],
-      densityPerChunk: 48,
+      sizeM: [0.5, 0.16],
+      densityPerChunk: 110,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
@@ -160,9 +163,13 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
     // art-director R2: Kontrast erhöht (kahl 15→22 %, Dichte-Spitze 1.95→2.7)
     // und Cluster-Zellen auf ≤ 8 m begrenzt, damit Kahle Stellen/Dichteflecken
     // im Kamera-Frustum gleichzeitig sichtbar werden.
+    // art-director R3: Feld ÜBER ALLE REZEPCYTE geteilt (geteilter Seed statt
+    // pro Rezept) — sonst hat jeder Typ sein eigenes Feld und eine „kahle“
+    // Zelle des Büschels ist mit Kieseln/Klumpen voll → keine lesbare Kahle
+    // Stelle. Geteilt = echte Mud-Flecken (gar nichts) und reiche Flecken.
     const clusterCell = Math.min(8, Math.max(2, Math.round(cellSize * 3)));
     const clusterN = Math.ceil(CHUNK_SIZE / clusterCell);
-    const seedC = (seedT ^ Math.imul(hashStr(`${recipe.id}/cluster`), 0x9e3779b1)) | 0;
+    const seedC = (seed ^ Math.imul(hashStr("moor-cluster-field"), 0x9e3779b1)) | 0;
     const weights = new Float64Array(clusterN * clusterN);
     for (let cj = 0; cj < clusterN; cj++) {
       for (let ci = 0; ci < clusterN; ci++) {

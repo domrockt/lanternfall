@@ -25,7 +25,7 @@ import { SPRITE_COUNT } from "../src/worldgen/preview/textures";
 const NEW_RECIPES = ["detail_clod", "detail_mushlight", "detail_bone"] as const;
 /** Mindestanzahl je Typ auf dem 3×3-Feld (Erwartung ≈ Dichte · 9 · ~0.9 Cluster-Mittel). */
 const MIN_PER_TYPE: Record<string, number> = {
-  detail_tuft: 2000,
+  detail_tuft: 1800, // R3: geteiltes Cluster-Feld (22 % kahl) senkt den Mittelwert leicht
   detail_pebble: 800,
   detail_leaf: 400,
   detail_clod: 300,
