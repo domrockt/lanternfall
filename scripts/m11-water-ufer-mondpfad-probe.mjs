@@ -285,15 +285,36 @@ function measurePath(px) {
     }
   }
   const steps = [];
+  const stepsRaw = [];
   const inside = [], outside = [];
+  let sparkleN = 0;
   for (const s of samples) {
     (Math.abs(s.l) <= 0.5 ? inside : Math.abs(s.l) >= 3.5 ? outside : []).push(s.lum);
   }
   const map = new Map(samples.map((s) => [s.k, s]));
+  // 3×3-Median je Rasterpunkt: Punkt-Sparkles (1-Raster-Punkt) werden entfernt,
+  // Platten-Kanten (über mehrere Rasterpunkte) bleiben — sonst dominiert das
+  // Funkeln die Sprung-Statistik und verdeckt den Platten-Nachweis.
+  const med = (s) => {
+    const nb = [];
+    for (let da = -STEP_ALONG; da <= STEP_ALONG; da += STEP_ALONG) {
+      for (let dl = -STEP_LAT; dl <= STEP_LAT; dl += STEP_LAT) {
+        const v = map.get(kf(s.a + da, s.l + dl));
+        if (v !== undefined) nb.push(v.lum);
+      }
+    }
+    nb.sort((x, y) => x - y);
+    return nb[Math.floor(nb.length / 2)];
+  };
+  const medMap = new Map(samples.map((s) => [s.k, med(s)]));
   for (const s of samples) {
+    if (s.lum - medMap.get(s.k) > 0.1) sparkleN++;
     for (const [da, dl] of [[STEP_ALONG, 0], [0, STEP_LAT]]) {
       const n = map.get(kf(s.a + da, s.l + dl));
-      if (n) steps.push(Math.abs(n.lum - s.lum));
+      if (n) {
+        stepsRaw.push(Math.abs(n.lum - s.lum));
+        steps.push(Math.abs(medMap.get(kf(s.a + da, s.l + dl)) - medMap.get(s.k)));
+      }
     }
   }
   steps.sort((x, y) => x - y);
@@ -304,6 +325,8 @@ function measurePath(px) {
     pathMaxLumaStep: steps.length ? steps[steps.length - 1] : null,
     pathP95LumaStep: steps.length ? steps[Math.floor(steps.length * 0.95)] : null,
     pathMeanLumaStep: mean(steps),
+    pathMaxLumaStepRaw: stepsRaw.length ? Math.max(...stepsRaw) : null,
+    sparkleFrac: samples.length ? sparkleN / samples.length : null,
     pathInsideLum: mean(inside),
     pathOutsideLum: mean(outside),
     pathContrast: mean(inside) !== null && mean(outside) !== null ? mean(inside) - mean(outside) : null,
@@ -550,7 +573,7 @@ result.pass =
   result.rendererValid &&
   result.determinism?.identical === true &&
   (result.path?.samples ?? 0) > 50 &&
-  (result.shoreWidth?.columns ?? 0) > 10 &&
+  (result.shoreWidth?.shoreCells ?? 0) > 10 &&
   Boolean(result.mushroom) && !result.mushroom?.error;
 
 writeFileSync(resolve(OUT, `${TAG}-probe.json`), JSON.stringify(result, null, 2));

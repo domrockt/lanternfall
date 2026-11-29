@@ -220,6 +220,53 @@ export const MOON_PATH_ROW_FILL_CENTER = 0.25;
 export const MOON_PATH_SHIMMER_GAIN = 0.5;
 
 /**
+ * Weiches horizontales Ende-Fade je Schimmer-Zeile (K2 dieser Lane, ersetzt die
+ * harten Toon-Stufen der Runde 3 — die lasen sich als „Glasplatten-Stapel“):
+ * sanftes Ein-/Auslaufen je Zeilen-Phase, kontinuierlich, keine Kachelkanten.
+ * JS-Spiegel: moonPathRowEndAt.
+ */
+export const MOON_PATH_ROW_END_START = 0.7;
+export const MOON_PATH_ROW_END_STOP = 0.95;
+export const MOON_PATH_ROW_RISE_PHASE = 0.08;
+
+/** Zeilen-Ende-Fade (JS-Spiegel zum Shader-Term): weich, deterministisch. */
+export function moonPathRowEndAt(rowPhase: number): number {
+  return smoothstep(0, MOON_PATH_ROW_RISE_PHASE, rowPhase) *
+    (1 - smoothstep(MOON_PATH_ROW_END_START, MOON_PATH_ROW_END_STOP, rowPhase));
+}
+
+/**
+ * Weicher Wellen-Band-Gain der Pfad-Anwendung (K2 dieser Lane, ersetzt die
+ * harte toonBand-Stufenkette 1/0.6/0.35 — die kippte den Pfad in Platten):
+ * Boden 0.35 (Pfad bleibt auch in Wellentälern lesbar), weicher Anstieg über
+ * die Band-Stufen hinweg auf 1. JS-Spiegel: moonPathBandGainAt.
+ */
+export const MOON_PATH_BAND_GAIN_LO = 0.9;
+export const MOON_PATH_BAND_GAIN_HI = 1.12;
+export const MOON_PATH_BAND_GAIN_FLOOR = 0.35;
+
+export function moonPathBandGainAt(band: number): number {
+  return MOON_PATH_BAND_GAIN_FLOOR +
+    (1 - MOON_PATH_BAND_GAIN_FLOOR) * smoothstep(MOON_PATH_BAND_GAIN_LO, MOON_PATH_BAND_GAIN_HI, band);
+}
+
+/**
+ * Laterale Weichschärfe des Pfads (K2 dieser Lane): der Pfad-Träger nutzt eine
+ * kontinuierliche smoothstep-Hülle über latK (statt der 3 harten Toon-Stufen
+ * latQ 1/0.55/0, die im streifenden Winkel als Platten-Kanten lasen). Unter-
+ * schied zur water-zielbild-Runde 4: NUR die Kanten werden weich — Zeilen-
+ * Füllung (moonPathRowFillAt, harte Stufen = gebrochener Schimmer) und
+ * Glanzmitte bleiben, der Pfad bleibt sichtbar („Schimmer, nie Fläche“).
+ */
+export const MOON_PATH_LAT_SOFT_LO = 0.05;
+export const MOON_PATH_LAT_SOFT_HI = 0.7;
+
+/** Weiche laterale Pfad-Hülle (JS-Spiegel zum Shader-Term): kontinuierlich. */
+export function moonPathLatSoftAt(latK: number): number {
+  return smoothstep(MOON_PATH_LAT_SOFT_LO, MOON_PATH_LAT_SOFT_HI, latK);
+}
+
+/**
  * Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): nahe der Glanzmitte (dc ≈ 0)
  * sind mehr Zeilen beleuchtet als fern; je Zeilen-Hash 3 harte Stufen
  * (1 / 0.55 / 0). Rein funktional, deterministisch.
@@ -227,6 +274,40 @@ export const MOON_PATH_SHIMMER_GAIN = 0.5;
 export function moonPathRowFillAt(dc: number, rowHash: number): number {
   const fillBase = MOON_PATH_ROW_FILL_FAR - (MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER) * Math.exp(-dc * dc);
   return rowHash > fillBase ? 1 : rowHash > fillBase * 0.5 ? 0.55 : 0;
+}
+
+/**
+ * Zeilen-Füll-Weichmischung (K2 dieser Lane, zweiter Hebel nach dem End-Fade):
+ * die Füll-Stufen je Zeile (1/0.55/0, moonPathRowFillAt) schalteten an den
+ * Zeilengrenzen hart — das war der p95-Luma-Sprung („Platten“). Stattdessen
+ * werden an den Rändern je Zeile die Nachbar-Zeilen-Füllgrade über
+ * MOON_PATH_ROW_BLEND (Anteil der Zeilen-Phase) eingeblendet. JS-Spiegel:
+ * moonPathRowFillSoftAt.
+ */
+export const MOON_PATH_ROW_BLEND = 0.35;
+
+function moonPathRowBlendWeights(rowPhase: number): { cur: number; next: number; prev: number } {
+  const bNext = smoothstep(1 - MOON_PATH_ROW_BLEND, 1, rowPhase);
+  const bPrev = 1 - smoothstep(0, MOON_PATH_ROW_BLEND, rowPhase);
+  return { cur: 1 - bNext - bPrev, next: bNext, prev: bPrev };
+}
+
+/**
+ * Weich gemischter Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): kontinuierlich
+ * über die Zeilengrenzen, deterministisch; die Stufen 1/0.55/0 je Zeile bleiben
+ * (gebrochener Schimmer), nur die Übergänge sind weich.
+ */
+export function moonPathRowFillSoftAt(
+  dc: number,
+  rowPhase: number,
+  hashPrev: number,
+  hashCur: number,
+  hashNext: number,
+): number {
+  const w = moonPathRowBlendWeights(rowPhase);
+  return w.cur * moonPathRowFillAt(dc, hashCur) +
+    w.next * moonPathRowFillAt(dc, hashNext) +
+    w.prev * moonPathRowFillAt(dc, hashPrev);
 }
 
 /**
@@ -277,7 +358,9 @@ export function moonPathWeightAt(
   const tC = (camY / Math.max(ly, 0.05)) * azLen;
   const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
   const latK = Math.exp(-(pLat * pLat) / (width * width));
-  const latQ = latK > 0.66 ? 1 : latK > 0.33 ? 0.55 : 0; // 3 harte Toon-Stufen
+  // K2 dieser Lane: weiche laterale Hülle statt 3 harten Toon-Stufen (Platten-
+  // Kanten) — JS-Spiegel moonPathLatSoftAt.
+  const latQ = smoothstep(MOON_PATH_LAT_SOFT_LO, MOON_PATH_LAT_SOFT_HI, latK);
   const rise = clamp01((pAlong - MOON_PATH_RISE_M) / MOON_PATH_RISE_LEN_M);
   const sig = Math.max(tC * 0.45, 2.0);
   const dc = (pAlong - tC) / sig;
@@ -852,7 +935,8 @@ void main() {
   float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
   float width = max(0.4, ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_TAPER_M.toFixed(4)} * pDist);
   float latK = exp(-(pLat * pLat) / (width * width));
-  float latQ = latK > 0.66 ? 1.0 : (latK > 0.33 ? 0.55 : 0.0); // 3 harte Toon-Stufen
+  // K2 dieser Lane: weiche laterale Hülle (kontinuierlich — keine Platten-Kanten).
+  float latQ = smoothstep(${MOON_PATH_LAT_SOFT_LO.toFixed(2)}, ${MOON_PATH_LAT_SOFT_HI.toFixed(2)}, latK);
   float rise = clamp((pAlong - ${MOON_PATH_RISE_M.toFixed(2)}) / ${MOON_PATH_RISE_LEN_M.toFixed(2)}, 0.0, 1.0);
   float sig = max(tC * 0.45, 2.0);
   float dc = (pAlong - tC) / sig;
@@ -865,13 +949,28 @@ void main() {
   // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
   // horizontale, wechselnde Schimmerbänder. JS-Spiegel: moonPathRowFillAt.
   float rowF = floor((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
-  float rowH = cellHash(vec2(rowF, 7.31));
+  // Gebrochene Schimmerstreifen (K5): Zeilen entlang der Achse, Drift mit
+  // uTime, Füllgrad steigt zur Glanzmitte — aus dem flachen Keil werden
+  // horizontale, wechselnde Schimmerbänder. K2 dieser Lane: die Füll-Stufen
+  // werden über die Zeilengrenzen WEICH vermischt (rowPhase-Ränder mischen die
+  // Nachbar-Zeilen ein) — die Schaltkanten waren der p95-Luma-Sprung.
+  // JS-Spiegel: moonPathRowFillSoftAt.
   float fillBase = ${MOON_PATH_ROW_FILL_FAR.toFixed(2)} - ${(MOON_PATH_ROW_FILL_FAR - MOON_PATH_ROW_FILL_CENTER).toFixed(2)} * exp(-dc * dc);
-  float rowQ = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
-  // Horizontales Ende-Fade je Zeile (Runde 3: keine Platten mit harten
-  // Kanten — Streifen laufen an beiden Enden toon-stufig aus).
   float rowPhase = fract((pAlong + uTime * ${MOON_PATH_ROW_DRIFT.toFixed(2)}) / ${MOON_PATH_ROW_M.toFixed(2)});
-  float rowEnd = rowPhase > 0.85 ? 0.0 : (rowPhase > 0.7 ? 0.55 : 1.0);
+  float rowQ = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float rowH = cellHash(vec2(rowF + float(k), 7.31));
+    float fq = rowH > fillBase ? 1.0 : (rowH > fillBase * 0.5 ? 0.55 : 0.0);
+    float wK = (k == 0)
+      ? (1.0 - smoothstep(${(1 - MOON_PATH_ROW_BLEND).toFixed(2)}, 1.0, rowPhase) - (1.0 - smoothstep(0.0, ${MOON_PATH_ROW_BLEND.toFixed(2)}, rowPhase)))
+      : (k == 1 ? smoothstep(${(1 - MOON_PATH_ROW_BLEND).toFixed(2)}, 1.0, rowPhase)
+                : 1.0 - smoothstep(0.0, ${MOON_PATH_ROW_BLEND.toFixed(2)}, rowPhase));
+    rowQ += wK * fq;
+  }
+  // Horizontales Ende-Fade je Zeile (K2 dieser Lane: WEICH statt Toon-Stufen —
+  // keine Platten-Nähte; JS-Spiegel moonPathRowEndAt).
+  float rowEnd = smoothstep(0.0, ${MOON_PATH_ROW_RISE_PHASE.toFixed(2)}, rowPhase)
+    * (1.0 - smoothstep(${MOON_PATH_ROW_END_START.toFixed(2)}, ${MOON_PATH_ROW_END_STOP.toFixed(2)}, rowPhase));
   // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
   // (latK) und längs (exp(−dc²)) um die Glanzmitte — OHNE Toon-Quantisierung
   // und OHNE distFade (die Glanzmitte selbst bleibt hell), gleitender Schimmer
@@ -929,8 +1028,11 @@ void main() {
   // Band-Stufen des Wellenfelds), der Pfad kippt die Fläche Richtung Glanzfarbe
   // (Obergrenze MOON_PATH_MIX_MAX) — kein additiver Wash und keine weiche
   // Gradient-Hülle (art-director FAIL Runde 1).
-  float toonBand = band > 1.05 ? 1.0 : (band > 0.95 ? 0.6 : 0.35);
-  // Saal bleibt hell (ZIELBILD): die Spiegelung überlagert den Ufer-Saal nur
+  // Weicher Wellen-Band-Gain (K2 dieser Lane, ersetzt die harte toonBand-
+  // Stufenkette — die kippte den Pfad in Platten): Boden 0.35, weicher
+  // Anstieg über die Band-Stufen. JS-Spiegel: moonPathBandGainAt.
+  float toonBand = ${MOON_PATH_BAND_GAIN_FLOOR.toFixed(2)} + ${(1 - MOON_PATH_BAND_GAIN_FLOOR).toFixed(2)}
+    * smoothstep(${MOON_PATH_BAND_GAIN_LO.toFixed(2)}, ${MOON_PATH_BAND_GAIN_HI.toFixed(2)}, band);  // Saal bleibt hell (ZIELBILD): die Spiegelung überlagert den Ufer-Saal nur
   // schwach (rimFree — interaktionsfrei im Sinne von „liest nur“, der Rim-Term
   // selbst bleibt unangetastet).
   float rimFree = 1.0 - rim * 0.8;
