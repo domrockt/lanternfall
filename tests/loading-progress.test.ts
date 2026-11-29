@@ -133,6 +133,36 @@ describe("Fortschritts-Tracker (m11-loading-progress-real K4)", () => {
     expect(gpuReports).toEqual([1 / 3, 2 / 3, 1]); // __DEFAULT/__MISSING uebersprungen
     for (let i = 1; i < gpuReports.length; i++) expect(gpuReports[i]).toBeGreaterThan(gpuReports[i - 1]);
   });
+
+  it("runChunk-Berichtsmuster (Regression zu Reviewer-FAIL R1): done-Bericht VOR idx++", () => {
+    const labels = taskLabels();
+    const weights = computeTaskWeights(labels);
+    const gpuIdx = labels.indexOf("gpu-warmup");
+
+    // Gefixtes runChunk-Muster: task.run() meldet ggf. Zwischenfrac (gpu-warmup 0.5),
+    // DANN done-Bericht an Position idx, DANN idx++. Endstand MUSS exakt 1.0 sein und
+    // der gpu-Zwischenfrac MUSS zaehlen (fracs[gpu] ist beim done-Bericht noch 0.5).
+    const fixed = createProgressTracker(weights);
+    for (let idx = 0; idx < labels.length; idx++) {
+      if (idx === gpuIdx) fixed.onTaskProgress(idx, 0.5);
+      fixed.onTaskProgress(idx, 1);
+      if (idx < labels.length - 1) expect(fixed.value).toBeLessThan(1);
+    }
+    expect(fixed.value).toBe(1);
+
+    // Gegenprobe: das BUGIGE alte Muster (Bericht NACH dem Inkrement — Task 0 wird
+    // nie gemeldet, letzter Bericht geht ins Leere) erreicht 1.0 NICHT:
+    const buggy = createProgressTracker(weights);
+    for (let idx = 0; idx < labels.length; idx++) buggy.onTaskProgress(idx + 1, 1);
+    expect(buggy.value).toBeLessThan(1);
+
+    // Quelltext-Reihenfolge abgesichert: Bericht vor dem Inkrement.
+    expect(LOADING_TS).toMatch(/onTaskProgress\(this\.idx, 1\)\);\s*\}\s*this\.idx\+\+;/);
+  });
+
+  it("renderChromeProgress raeumt die Balken-Grafik vor dem Fill (Reviewer-N1)", () => {
+    expect(LOADING_TS).toMatch(/renderChromeProgress[\s\S]*?barFill\.clear\(\)/);
+  });
 });
 
 describe("Szenen-Verdrahtung (Quelltext-Check, Repo-Muster loading-warmup)", () => {

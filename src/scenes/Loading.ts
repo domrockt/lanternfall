@@ -49,6 +49,8 @@ const BAR_H = 5;
  */
 export function renderChromeProgress(chrome: LoadingChrome, pct: number): void {
   const p = Math.min(1, Math.max(0, pct));
+  // Reviewer-N1: Graphics-Kommandos akkumulieren — Fuellung jede Frame neu zeichnen.
+  chrome.barFill.clear();
   chrome.barFill.fillStyle(PAL[C.amber], 1);
   chrome.barFill.fillRect(chrome.barX, chrome.barY, Math.round(BAR_W * p), BAR_H);
   chrome.pctText.setText(`${Math.round(p * 100)}%`);
@@ -151,6 +153,15 @@ export class Loading extends Phaser.Scene {
     if (this.idx === 0) t.warmStart = performance.now();
     if (task.label === "derived-atlas") t.warmTexturesDone = performance.now();
     if (task.label === "runtime-atlas") t.warmDone = performance.now();
+
+    // m11-loading-progress-real K3 (Fix, Reviewer-FAIL Runde 1): done-Bericht VOR
+    // dem Inkrement — sonst wird Task 0 nie gemeldet, der letzte Bericht (idx = N)
+    // geht ins Leere (Endstand < 1, Balken erreicht nie exakt 100 %) und der
+    // gpu-warmup-Task gilt schon als done, BEVOR er seine echten Zwischenfracs
+    // meldet (die der Tracker dann als No-op verschluckt).
+    if (this.tracker && this.chrome) {
+      renderChromeProgress(this.chrome, this.tracker.onTaskProgress(this.idx, 1));
+    }
     this.idx++;
 
     // Pulslicht hinter der Laterne, sobald light_radius existiert (title-textures-Chunk).
@@ -159,12 +170,6 @@ export class Loading extends Phaser.Scene {
       this.glow = this.add.image(cx, GAME_HEIGHT / 2 - 28, "light_radius")
         .setBlendMode(Phaser.BlendModes.ADD).setScale(0.5).setAlpha(0.25).setDepth(-1);
       this.tweens.add({ targets: this.glow, alpha: 0.4, scale: 0.6, duration: 1200, yoyo: true, repeat: -1 });
-    }
-
-    // m11-loading-progress-real K3: Balken folgt dem gewichteten Fortschritt
-    // (Task done => frac 1); Monotonie/1.0-Vertrag liefert der Tracker.
-    if (this.tracker && this.chrome) {
-      renderChromeProgress(this.chrome, this.tracker.onTaskProgress(this.idx, 1));
     }
   }
 
