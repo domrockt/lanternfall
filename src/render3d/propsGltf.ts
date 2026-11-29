@@ -254,6 +254,9 @@ const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boole
   { name: "ruinen-obelisk", targetHeight: 3.2, count: 3, shadow: true, rMin: 8, rMax: 36, seed: 903 },
   { name: "ruinen-torbogen", targetHeight: 2.6, count: 2, shadow: true, rMin: 10, rMax: 34, seed: 904 },
 ];
+/** Export für Regression-Pins (Lane m11-render3d-requisiten-farben-zielbild K3):
+ *  gültige Rezeptnamen außerhalb der Worldgen-Bindungen. */
+export const PROP_GLB_EXTRAS = EXTRAS;
 
 export const PROP_BASE_URL = "/v2/props";
 

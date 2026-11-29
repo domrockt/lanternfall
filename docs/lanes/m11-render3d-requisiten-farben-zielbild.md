@@ -90,3 +90,21 @@ R2 **PASS** (2026-11-29): Pilz 4 (Rampe/Tupfen/Stiel), Stein2 4, Holz 4, Stein 3
 GLB-Textur-limitiert und als **separater Bedarf „Stein-Rezept/Textur entsättigen"** gemeldet (GLB-Änderung ist
 Abnahme-Ausschluss). Ufer 4, Nacht bleibt Nacht (Luma 45/35, kein Washout), Nebel nur Ferne/oben. Hinweis R2:
 Laternen-Glow-Sprite verdeckt Nah-Shot-Zentrum (Dither-Muster im Glow = separater Bedarf, nicht K2).
+
+## K3 Tests + Nachweis (Karte #19643) — 2026-11-29
+
+- **tests/render3d-props-farben.test.ts** (neu, 8 Tests):
+  - Band-Pins: Stein 0x8a948e grau-beige (Kanalbereich 0x6a–0xa8, Spanne ≤ 0x14), Holz 0xb08868 warm (r>g>b,
+    r-b ≥ 24), Pilz-Hut 0x62d6cc türkis (g/b führen), Emissive exakt **0x3fd0c9** (Briefing) bei Intensität **0,5**
+    (Plastizitäts-Pin gegen den art-director-FAIL mit 1,2).
+  - Call-Site-Verhalten: `zielMaterialColor` (mit Textur = direkter Multiplikator, ohne = nightTintedColor),
+    null-Typ = unverändertes Nacht-Tint-Verhalten (Regression nacht-tint-Lane), Emissive nur für pilz.
+  - Typ-Zuordnung: Worldgen-TypeIds UND GLB-Rezeptnamen (Probe misst über Rezeptnamen); moor_bush/ruin_fence/
+    moor-mooskissen bewusst ohne Ziel-Typ; Zaun-Farbe PAL[17] unverändert (Regression).
+  - **Props-Bindung als Regression-Pin:** jeder Ziel-Typ-Key muss eine bekannte GLB-Bindung sein
+    (PROP_GLB_BINDINGS-Rezepte + EXTRAS-Ring-Rezepte, dazu `PROP_GLB_EXTRAS` exportiert) — ein toter Key würde
+    als fehlgeschlagene GLB-Ladung enden (Gegenstück zum Probe-Pin failed: [], glbInstances 56).
+- **Kontaktbogen:** `shots/abnahme/m11-props-farben-kontaktbogen.png` (ZIELBILD neben Nachher-Uebersicht/Ufer/
+  Stein/Holz/Pilz, 160 % point). Nachher-Shots einzeln wie in K1/K2 benannt.
+- Belege außerhalb git: `~/games/.evidence/m11-render3d-requisiten-farben-zielbild/` (props-farben-vorher/nachher.json,
+  typ-regionen-vorher/nachher.json, zielbild-farbband.json).
