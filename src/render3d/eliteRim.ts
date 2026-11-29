@@ -143,11 +143,13 @@ varying vec2 vP;
 varying float vFade;
 void main() {
   float d = length(vP);            // 0 Mitte .. 1 Kante
-  float a = max(0.0, 1.0 - d);
-  a *= a;                          // sanfter radialer Falloff — Mitte wird vom
-                                   // Sprite überdeckt (renderOrder), sichtbar
-                                   // bleibt der Rand = Rim
-  vec3 c = uColor * (a * vFade * uIntensity);
+  // RING-FALLOFF (K3-Korrektur aus Probe-Lauf 1): das Billboard ist opak und
+  // zeichnet VOR dem transparenten Rim — die Glow-Mitte läge AUF dem Sprite
+  // und würde die Silhouette überstrahlen (Probe: Elite-Zentrum Luma 3→236).
+  // Deshalb: Band an der Kante (dort liegt die Silhouette), Mitte ≈ 0 →
+  // sichtbar bleibt der Rand um die Silhouette = Rim-Look.
+  float band = smoothstep(0.40, 0.68, d) * (1.0 - smoothstep(0.88, 0.99, d));
+  vec3 c = uColor * (band * vFade * uIntensity);
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
 }
 `;
@@ -235,9 +237,17 @@ export class EliteRimLayer {
       vertexShader: RIM_VERT,
       fragmentShader: RIM_FRAG,
       uniforms: this.uniforms,
-      transparent: true,
+      // OPAKE Liste (transparent:false): three rendert die opake Liste NACH
+      // renderOrder — das Rim (1.5) liegt damit VOR den alpha-getesteten
+      // Billboards (renderOrder 2, Tiefe schreibend), die die Glow-Mitte
+      // überdecken → sichtbar bleibt nur der Rand um die Silhouette (echter
+      // Rim). Probe-Lauf 2 (transparent:true) zeichnete das Rim ÜBER das
+      // Sprite (transparente Liste kommt zuletzt) und überstrahlte die Mitte.
+      // AdditiveBlending + depthWrite:false funktionieren auch in der
+      // opaken Liste (Blending ist reiner GL-State).
+      transparent: false,
       blending: THREE.AdditiveBlending,
-      depthWrite: false, // Rim schreibt KEINE Tiefe (Sprite deckt die Mitte)
+      depthWrite: false, // Rim schreibt KEINE Tiefe
       depthTest: true,
     });
     this.mesh = new THREE.Mesh(this.geo, mat);
