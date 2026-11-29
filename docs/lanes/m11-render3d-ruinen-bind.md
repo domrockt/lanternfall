@@ -82,3 +82,26 @@ Geprüft: Karte #18298 (doing-Verdacht) ist die fremde Lane `m11-render3d-hud-sa
 nicht meine Karte (Briefing-Regel: fremde/verwaiste Karten nicht anfassen). K3-Umfang dieser
 Lane (Bindungs-Tests + Budget-Guard) ist durch Commit 49bd0d4d (#18668) abgedeckt; K4-Probe
 ist als #18669 angelegt und in `doing`.
+
+## K4 — Probe (Commit #18669)
+
+`scripts/m11-ruinen-bind-probe.mjs` (Muster m11-render3d-dist-probe.mjs): dist-Lauf
+(`npm run build`, zweiter Pass: **15 Prop-GLBs** nach dist/v2/props kopiert, inkl. der 6
+neuen), statischer Server, render3d-Entry, propsReady-Status + Nah-Shots je neuem Typ
+(Instanz nahe dem Anchor, game-Cam, Muster ruinen-probe R4).
+
+Beleg `~/games/.evidence/m11-render3d-ruinen-bind/ruinen-bind-after.json` (pass: true,
+Renderer `Mesa Intel(R) Graphics (RPL-S)` — gültig, kein SwiftShader):
+
+| Rezept | geladene GLB-Instanzen | instances im Status |
+|---|---|---|
+| ruinen-saeule-geborsten | 3× (h=0.88→3.4 m) | 3 |
+| ruinen-kapellenwand | 2× (h=0.88→3.6 m) | 2 |
+| ruinen-statue | 1× (h=0.86→2.6 m) | 1 |
+| ruinen-brunnen | 1× (h=0.65→1.4 m) | 1 |
+| ruinen-treppe | 1× (h=0.77→1.6 m) | 1 |
+| ruinen-bogen-gestuerzt | 1× (h=0.80→1.2 m) | 1 |
+
+Keine GLB-Ladefehler, keine JS-Fehler. Shots: game/fern + 6 Nahaufnahmen (sichtprüfung:
+Säule/Statue/Bogen/Gruppe klar erkennbar; kapellenwand- und treppe-Nahshot haben eine
+Laterne im Vordergrund/Überstrahlung — für die art-director-Abnahme K5 ggf. Offset anpassen).

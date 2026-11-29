@@ -29661,13 +29661,14 @@
       "title": "m11-render3d-ruinen-bind K4: Probe dist-Shot alle 6 Typen >=1 Instanz",
       "description": "scripts/m11-ruinen-bind-probe.mjs (Muster m11-render3d-ruinen-probe.mjs): dist-Lauf bauen, propsStatus/instances je neuem Typ pruefen — jeder der 6 Typen >=1 GLB-Instanz im Worldgen. Belege ~/games/.evidence/m11-render3d-ruinen-bind/. AK: JSON-Beleg mit counts >=1 je Typ.",
       "id": 18669,
-      "column": "doing"
+      "column": "done",
+      "note": "K4 commit: dist-Probe PASS — alle 6 Typen >=1 GLB-Instanz (3/2/1/1/1/1), Renderer RPL-S gueltig, 8 Shots in .evidence"
     },
     {
       "title": "m11-render3d-ruinen-bind K5: art-director Bindungs-Shot >=4/5",
       "description": "Abnahme-Shot (game/fern) mit den neuen Ruinen-Requisiten im Bild; art-director-Kontaktbogen/Shot: Note >=4/5, Requisiten erkennbar, kein Low-Poly-Platzhalter im Abnahme-Shot. Beleg shots/abnahme + ~/games/.evidence/.",
       "id": 18670,
-      "column": "backlog"
+      "column": "doing"
     }
   ]
 }
