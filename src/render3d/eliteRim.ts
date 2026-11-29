@@ -649,15 +649,16 @@ export class EliteRimLayer {
 /* bzw. Billboards (Atlas-Anbindung wie im Elite-Rim) folgt in Folge-Karten;  */
 /* die Exporte hier sind deren Schnittstelle.                                 */
 /*                                                                            */
-/* MECHANIK (Silhouetten-Slab, korrekte Richtung ohne Backside-Spiegelung):   */
-/* je Instanz wird ein `gain`-fach expandierter Einheitswürfel gezeichnet,    */
-/* dessen Offset VOM Instanzzentrum aber KAMERA-AXIAL FLATTENED wird          */
-/* (o − camFwd·dot(o, camFwd)): der Würfel wird zu einer Slab parallel zum    */
-/* Bildschirm durch die Instanz-Mitte. Die Slab liegt AUF ZENTRUMSTIEFE —     */
-/* die (opake, tiefe-schreibende) Requisite verdeckt die Slab-Mitte, sichtbar */
-/* bleibt nur der Rand um die Silhouette. Der FLAT-OFFSET `vOff` zeigt vom    */
-/* Zentrum zur SEHWANTEN-Kante (nicht gespiegelt wie bei BackSide-Würfeln):   */
-/* der Richtungs-Test dot(normalize(vOff), MOON_DIR) trifft damit die        */
+/* MECHANIK (Silhouetten-Slab, bildpositionstreu): je Instanz wird ein        */
+/* `gain`-fach expandierter Einheitswürfel gezeichnet, dessen Vertices auf    */
+/* den Strahl Kamera→Vertex an die ZENTRUMSTIEFE zurückprojiziert werden      */
+/* (P = E + (Q−E)·dc/|Q−E|): P behält den Bildpixel von Q und liegt in der    */
+/* Ebene durch das Instanzzentrum ⊥ zum eigenen Blickstrahl (Fix R2: das      */
+/* zentrale camFwd-Flattening scherte Off-Axis-Slabs um Dutzende Pixel weg).  */
+/* Die opake, tiefe-schreibende Requisite verdeckt die Slab-Mitte, sichtbar   */
+/* bleibt nur der Rand um die Silhouette. Der Offset `vOff` = P − Zentrum     */
+/* zeigt zur SEHKANTEN-Kante (nicht gespiegelt wie bei BackSide-Würfeln):     */
+/* der Richtungs-Test dot(normalize(vOff), MOON_DIR) trifft damit die         */
 /* MONDSEITIGE Kante — oben bleibt oben, links bleibt links.                  */
 /*                                                                            */
 /* FARB-/ENCODING-VERTRAG (Muster Elite-Rim): Farbe wird per palTripleLinear  */
@@ -809,14 +810,22 @@ const MOON_VERT = /* glsl */ `
 attribute vec3 iBox;     // Zentrum (m, Welt)
 attribute vec3 iBoxSize; // VOLLE Ausdehnung (m)
 uniform float uGain;
-uniform vec3 uCamFwd;    // normierte Blickrichtung (Welt)
-varying vec3 vOff;       // Kamera-flattened Offset vom Zentrum (m)
+varying vec3 vOff;       // Offset vom Zentrum am Slab (m, Welt)
 varying vec3 vWorld;
 void main() {
   vec3 o = position * iBoxSize * uGain;
-  o -= uCamFwd * dot(o, uCamFwd); // Kamera-Achse herausprojizieren → Slab
-  vOff = o;
-  vec3 world = iBox + o;
+  // Bildpositionstreuer Slab: der expandierte Box-Vertex Q wird auf den Strahl
+  // Kamera→Q an die ZENTRUMSTIEFE zurückprojiziert (P = E + (Q−E)·dc/|Q−E|).
+  // P teilt sich den Bildpixel mit Q, liegt aber in der Ebene durch das
+  // Instanzzentrum ⊥ zum EIGENEN Blickstrahl — kein globales camFwd-Shearing
+  // mehr (Fix R2: für Off-Axis-Objekte scherte das zentrale Flattening die
+  // Slab um Dutzende Pixel vom Objekt weg). Die Box (opak, Tiefe) verdeckt
+  // die Slab-Mitte; sichtbar bleibt der Rand um die Silhouette.
+  vec3 rq = (iBox + o) - cameraPosition;
+  float dc = length(iBox - cameraPosition);
+  float lq = max(length(rq), 1e-5);
+  vec3 world = cameraPosition + rq * (dc / lq);
+  vOff = world - iBox;
   vWorld = world;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
 }
@@ -883,7 +892,6 @@ export class MoonRimLayer {
   private count = 0;
 
   // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
-  private readonly camFwd = new THREE.Vector3(0, 0, 1);
   private readonly camPos = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, options: MoonRimOptions = {}) {
@@ -909,7 +917,6 @@ export class MoonRimLayer {
       uEdge: { value: this.params.edge },
       uTopBias: { value: this.params.topBias },
       uGain: { value: this.params.gain },
-      uCamFwd: { value: this.camFwd },
       uCamPos: { value: this.camPos },
       uFadeNear: { value: fade.near },
       uFadeFar: { value: fade.far },
@@ -969,7 +976,7 @@ export class MoonRimLayer {
 
   /**
    * Ein Frame: Uniforms aus den Parametern + Kamera schreiben (allokationsfrei).
-   * Ohne Kamera (Test-Pfad): statische Blickachse +Z, Ursprung als Kameraposition.
+   * Ohne Kamera (Test-Pfad): Kameraposition Ursprung.
    */
   update(camera?: THREE.Camera): void {
     const p = this.params;
@@ -978,12 +985,10 @@ export class MoonRimLayer {
     this.uniforms.uTopBias.value = p.topBias;
     this.uniforms.uGain.value = p.gain;
     if (camera) {
-      // Blickrichtung: -Z-Achse der Kamera in Welt (getWorldDirection liefert
-      // genau das); Kameraposition für die Distanz-Gewichtung.
-      camera.getWorldDirection(this.camFwd);
+      // Kameraposition für die Distanz-Gewichtung (Slab-Projektion nutzt das
+      // eingebaute cameraPosition-Uniform im Vertex-Shader).
       this.camPos.setFromMatrixPosition(camera.matrixWorld);
     } else {
-      this.camFwd.set(0, 0, 1);
       this.camPos.set(0, 0, 0);
     }
     this.boxAttr.needsUpdate = true;

@@ -120,13 +120,18 @@ rim.update(camera);      // je Frame, allokationsfrei; ohne Kamera: Test-Pfad
 Klasse `MoonRimLayer`, rohe Arrays `rim.box`/`rim.boxSize` (Float32Array) für
 direkte SoA-Befüllung, `rim.metrics.instances` für Probe/Tests.
 
-**Mechanik (Silhouetten-Slab):** je Instanz wird ein `gain`-fach expandierter
-Einheitswürfel gezeichnet, dessen Offset vom Zentrum KAMERA-AXIAL geflattened wird
-(`o − camFwd·dot(o, camFwd)`) — Slab parallel zum Bildschirm auf Zentrumstiefe.
-Die opake Requisite verdeckt die Slab-Mitte (Tiefe), sichtbar bleibt der Rand um
-die Silhouette; der Offset zeigt zur SEHWANTEN-Kante (nicht gespiegelt wie bei
-BackSide-Würfeln), daher trifft `dot(normalize(vOff), moonDir)` die MONDSEITIGE
-Kante — oben bleibt oben, links bleibt links.
+**Mechanik (Silhouetten-Slab, bildpositionstreu):** je Instanz wird ein `gain`-fach
+expandierter Einheitswürfel gezeichnet; dessen Vertices Q werden auf den Strahl
+Kamera→Q an die ZENTRUMSTIEFE zurückprojiziert (`P = E + (Q−E)·dc/|Q−E|`) — P behält
+den Bildpixel von Q und liegt in der Ebene durch das Instanzzentrum ⊥ zum eigenen
+Blickstrahl. Die opake Requisite verdeckt die Slab-Mitte (Tiefe), sichtbar bleibt
+der Rand um die Silhouette; der Offset `vOff = P − Zentrum` zeigt zur SEHKANTEN-Kante
+(nicht gespiegelt wie bei BackSide-Würfeln), daher trifft `dot(normalize(vOff),
+moonDir)` die MONDSEITIGE Kante — oben bleibt oben, links bleibt links.
+*Korrektur R2 (Probe):* die erste Version flattenede entlang der globalen
+Kamera-Achse — das scherte Off-Axis-Slabs um Dutzende Pixel vom Objekt weg
+(gestreute Glow-Flächen statt Bänder); die bildpositionstreue Strahl-Projektion
+behebt das und ist exakt für alle Objektpositionen.
 
 **Reine Hilfsfunktionen (Spaltbild des Shaders, testbar):**
 - `moonRimNormalize(v)` — Richtung normieren
@@ -138,8 +143,91 @@ zusätzliche Absicherung über gepinnte Elite-Konstanten in K4).
 
 ## K3 — Probe + Kanten-Kontrastmetrik
 
-*(folgt)*
+`scripts/m11-mond-rim-probe.mjs` (Muster m11-render3d-eliterim-probe: vite build →
+statischer Server → Chrome headless, Intel-iGPU `--use-angle=gles-egl`):
+
+**Szene (eigenständig, keine Zielszene-Abhängigkeit):** dunkler Boden + 3
+Requisiten-Boxen (1.2×0.9×1.2 / 0.8×1.6×0.8 / 2.0×0.7×1.0) + Figur-Proxy
+(0.55×1.7×0.35) als Lambert-Meshes, Mond-K.TRUE-Licht (0xbfd0ff, 2.2) entlang der
+Modul-Mondrichtung, Ambient 0.35, Post-Pipeline wie main.ts (Nacht-Grade +
+1/2.2-Encoding), Bloom/DoF AUS für die Metrik. Die Instanzen des Moduls = dieselben
+Boxen (der spätere Bindungspfad von props.ts).
+
+**Tore (VOR der Messung fixiert) — alles PASS:**
+| Tor | Wert | Grenze |
+|---|---|---|
+| rimPx (Diff-Pixel |A−B| > 6) | 34 157 | ≥ 150 |
+| Kühlheit am Rim (b−r, 0-255) | 54.55 | ≥ 8 (kühl-blau, nicht grau/weiß) |
+| Richtungsbelegung (Mondseite−Schattseite)/gesamt | 0.692 (84.6 % mondseitig) | ≥ 0.30 |
+| nearWhiteDelta (Auswaschung) | 0 | ≤ 0.005 |
+| WebGL-Renderer | Mesa Intel(R) Graphics (RPL-S) | kein SwiftShader |
+
+Je Instanz mondseitig dominiert: Truhe 9066/1430, Stele 5967/1062, Ruinen-Block
+7620/2645, Figur 6245/122. JSON: `~/games/.evidence/m11-render3d-mond-rim-modul/
+mond-rim-probe.json`; Vollbilder `mond-rim-before.png`/`mond-rim-after.png` dort.
+Abnahme-Shot (git): `shots/abnahme/m11-mond-rim-vorher-nachher.png` (Side-by-Side,
+einmalige Sichtprüfung: kühle blaue Lichtränder mondseitig, Schattseiten dunkel).
+
+**Befunde während der Probe (in Modul/Metrik gefixt, nicht wegdiskutiert):**
+1. **Modul R2 — Slab-Scherung:** das anfängliche Flattening entlang der globalen
+   Kamera-Achse verschob Off-Axis-Slabs um Dutzende Pixel vom Objekt weg
+   (Glow-Flächen statt Bänder). Fix: bildpositionstreue Strahl-Projektion
+   (`P = E + (Q−E)·dc/|Q−E|`) im Vertex-Shader (s. K2).
+2. **Szene zu dunkel:** die Post-Nacht-Grade (Pivot 0.5 linear, Kontrast 1.25)
+   crusht alles unter ~0.1 linear auf Schwarz — die erste Szene (Lambert
+   0x3a3733, Mondlicht 1.0) war komplett schwarz. Licht/Albedo auf spielähnliche
+   Sichthelligkeit gehoben (0x9a9488, 2.2/0.35).
+3. **Metrik R3/R4:** nearest-center-Zuordnung ließ Fremd-Rims in Instanz-Fenster
+   laufen → Instanz-Fenster (rmax·1.12) mit Mond/Schatt-Split; readPixels-Zeilen
+   laufen von UNTEN nach OBEN — FB/Screen-Koordinaten mussten getrennt werden
+   (y-Flip had die Richtungs-Polarität invertiert).
 
 ## K4 — Test + Abnahme
 
-*(folgt)*
+- `tests/render3d-mond-rim.test.ts` — 12 Tests, gepinnt:
+  - Rein-Funktionen als Shader-Spaltbild: moonRimNormalize (Default =
+    lights.ts-MOON_DIR, normiert; Nullvektor → +Z-Fallback), moonRimEdgeWeight
+    (Schattseite EXAKT 0, Ramp/Sättigung, topBias nur auf +y), moonRimDistanceFade
+    (Nah/Fern/linear/Klemm, degenerates Fenster ohne NaN).
+  - API-Vertrag: Defaults (#a8bfff linear pow 2.2, MOON_DIR, Intensität/Gain/
+    Edge/TopBias), Optionen in Uniforms/Params, renderOrder 1.45, AdditiveBlending,
+    depthWrite false, Kapazitäts-Klemme, writeInstance, allokationsfreies update
+    mit/ohne Kamera (uCamPos).
+  - Elite-Pfad bitgleich: 9 gepinnte Elite-Konstanten (Farbe PAL 19, Sil-Gain,
+    Intensität, AlphaMin, Puls, Dichte-Kurve) — Regression gegen versehentliche
+    Elite-Änderungen.
+- `npx tsc --noEmit` rc=0; `npm run build` rc=0; Suites: mond-rim 12/12,
+  elite-rim 18/18 (Elite-Pfad unverändert).
+- Kontrolleure: reviewer (Code), test-auditor (Tests) — Urteile in den Karten.
+
+## API-Signatur (Ansatzpunkt für die Folge-Bindungen)
+
+```ts
+// Bindung an Requisiten (props.ts/propsGltf.ts, Folge-Karte):
+const rim = createMoonRim(scene, { /* optional: dir, color, intensity, gain,
+  edge, topBias, distanceFade: {near, far}|null, capacity */ });
+// je Requisite (Achsen-Box-Proxy um das Mesh —Bounding-Box genügt):
+rim.writeInstance(i, cx, cy, cz, sx, sy, sz); // Zentrum + VOLLE Ausdehnung (m)
+rim.instanceCount = n;                        // ≤ capacity (Default 256)
+// im Frame (nach dem Kamera-Update):
+rim.update(camera);                           // allokationsfrei
+// Laufzeit-Tuning ohne Recompile: rim.params.{intensity,gain,edge,topBias}
+// Bindung an Billboards/Held (Folge-Karte): Atlas-Anbindung wie EliteRimLayer
+// (Atlas-Zelle als flache Kopie + Richtungs-Gewicht) — der Sil-Modus des
+// Elite-Rims ist das Muster; diese Lane hat bewusst nur den box-basierten
+// Pfad implementiert (Elite-Pfad bitgleich).
+```
+
+## Offene Punkte (für Folge-Karten)
+
+- **Paletten-SSOT:** die Zielbild-Farbe 0xa8bfff hat keinen PICO-8-Treffer
+  (kühlste: mist 0x6b7c86, paleMist 0x8fa0a6). Modul-Default = Zielbild-Farbe
+  (Override via Option `color`); Entscheidung Palette-vs-Zielbild bei der
+  Bindungs-/Abnahme-Karte (art-director).
+- **Sockel-Wash:** an Box-Sockeln wächst der Band-Saum zur Ecke hin (Perspektiv-
+  Gewichtung, ~2-3× Bandbreite) — visuell „Mondlicht am Sockel", kann per
+  `gain` (kleiner) oder späterer Boden-Clip-Karte engestellt werden.
+- **Distanz-Gewichtung** (near 4 / far 46 m) ist eine Erstwahl aus dem Zielbild
+  (Nahband-Vorrang); Bindungs-Karte sollte gegen die Spiel-Distanzen kalibrieren.
+- **Billboard/Held-Anbindung** fehlt bewusst (Elite-Pfad bitgleich halten) —
+  Muster steht im Elite-Rim (Silhouetten-Modus).
