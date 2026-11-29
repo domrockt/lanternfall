@@ -1,0 +1,17 @@
+# Lane m11-split-systems-3 (M11 S5) — DONE
+
+Wellen/Spawn/XP/Boss-Director/Truhen-Fair-Spawn nach src/sim/ migriert (Plan v2 S5, letzter System-Schnitt).
+Kein Verhaltens-/Balance-Change, kein Three.js.
+
+- K1 #15764: src/sim/systems-waves.ts (SSOT, op-für-op aus logic/waves+xp); logic/* re-exportieren 1:1.
+- K2 #15765: ChestSystem (fairChestSpawn-SSOT + ChestDirectorSoA, Zählung/Timing bitgleich) und BossSystem
+  (accrueBossCatchup/stepBossAttackTimer) als Sim-Adapter; stepBossDirector op-für-op zu Run.trySpawnScheduledBosses.
+- K3 #15766: Tore grün — Suite 264 Dateien/2830 Tests 0 fail; Determinismus 3 Seeds × 2 Reps DETERMINISTISCH,
+  Verdict-JSON normalisiert BITGLEICH zur m11-split-Baseline (Finals 57/6·67/7·73/8); Golden Frames 4/4;
+  acceptance-count 30/6/6/6/6/2; Import-Guards (sim-render-guard + sim-waves) grün; tsc/build rc=0.
+  Belege: ~/games/.evidence/m11-split-systems-3/ (Verdict + Marken je Seed/Rep), Logs ~/tmp/m11-split-systems-3-k*.log.
+- K4 #15767: docs/lanes/m11-split-systems-3.md (sim-Inventar S0–S5 komplett, Befunde).
+
+Next: P1-Anbindung — Run-Adapter bindet stepBossDirector (~5 Zeilen, Bedarf in .dispatch/requests.md notiert,
+Run.ts war nicht im Claim); Duplikat-Kern systems/enemyMovement vs. systems-movement zusammenziehen.
+Commits: 29e3a086 (K1), da9ec1db (K2), 95a8af71 (K3), K4 = dieser Commit.
