@@ -62,4 +62,24 @@ Status an art-producer (Lina) gemeldet: **escalations.md, EIN Eintrag 2026-11-29
 Grafik-Todo 1.8/1.9 mit Rezept-/Job-Belegen gemeldet, 1.9 bleibt ❌ bis art-director-PASS + Import.
 Beleg: requests.md 13:45Z (2× „13:45Z" im File), Job-IDs ed78/b808/0f30/ddb0.
 
-(Abhängig von done/ der Schmiede — Bewertung wird unten ergänzt.)
+### Runde 1 (13:45Z-Jobs) — art-director-Urteil: 0/4 PASS
+Belege: `~/games/.evidence/m11-assets-kapelle-grabsteine/20261129-133157-*` (+ Anker-Kontaktbögen).
+
+| Objekt | Job | Note | Befund | Hebel der EINEN Nachbesserung |
+|---|---|---|---|---|
+| ruinen-kapelle | …-ed78 | 2 | Concept sauber, 3D-Schritt: Geröllhaufen, kein Giebel/Nische/Portal lesbar; Stein-für-Stein-Dichte sprengt Mesh | Re-FORGE: glatte Wände, „NO individual stone blocks", wenige große Formen |
+| ruinen-grab-kreuz | …-b808 | 3 | Kreuz+Plinthe klar lesbar, aber Sheet ausgewaschen rosa-grau, Senf-Fleck, Dither-Speckle | Re-POST-Process an Claude (requests.md 14:2xZ): Palette auf Concept-Ocker + Speckle raus, Geometrie bleibt |
+| ruinen-grab-platte | …-0f30 | 2 | Platte in moosige Brocken zerfallen, inset-Rahmen weg, Oberseite grau-blau | Re-FORGE: „one single solid thick slab, flat smooth top face, NO separate stones on top, moss never on top" |
+| ruinen-grab-bogen | …-ddb0 | 3 | Silhouette ok, Bruch nur Haarriss statt fehlendem Bogenteil; Farb-Drift zu blass Lavendel | Re-FORGE: „whole jagged section MISSING, obvious gap", Ocker-Farbwörter nach vorn |
+
+Rezept-Updates + Re-Forges: Commit 5b900978, Jobs `20261129-135258-{ruinen-kapelle-b338,ruinen-grab-platte-1bd0,ruinen-grab-bogen-ccd5}`.
+
+### Runde 2 (135258er Re-Forges) — Ergebnis + endgültiger Befund
+- `ruinen-grab-platte-1bd0`: klar als gefallene Platte auf Sockel lesbar, warmes Ocker zurück, Moos an Kanten.
+- `ruinen-grab-bogen-ccd5`: Form/Farbe verbessert (warmes Creme, Plinthe, inset-Panel), aber Bruch weiterhin
+  nur als Haarriss statt fehlender Bogenteil — Hebel „Gap-Wording" hat nicht gegriffen. K3-Regel: genau EINE
+  Nachbesserung → **Befund dokumentiert, keine weitere Runde** (Aufwand/Nutzen: Asset im Spiel lesbar als
+  Grabstein; der gewünschte Bruch ist ein 3D-Tiefen-Thema, siehe forge-results-review „3D depth is guessed").
+- `ruinen-kapelle-b338`: **Tool-Ausfall** (AssetFurnace-Run-Error, `failed/` belegt) — kein Rezeptproblem.
+  Verlorener Lauf einmal re-gequeuet (m10-Muster „verlorener Lauf re-gequeuet"), kein zweiter Verbesserungsversuch.
+- `ruinen-grab-kreuz`: Re-Post-Bitte offen bei Claude (requests.md 14:2xZ) — Geometrie Note-3-würdig, nur Palette.
