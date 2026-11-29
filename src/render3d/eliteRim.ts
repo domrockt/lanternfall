@@ -717,6 +717,17 @@ export const MOON_RIM_TOP_BIAS = 0.25;
 export const MOON_RIM_DISTANCE_NEAR = 4;
 export const MOON_RIM_DISTANCE_FAR = 46;
 
+/**
+ * Kanten-Falloff (m, Welt — Lane m11-render3d-mond-rim-bind K7/#21217):
+ * das Kantengewicht fällt von der Slab-Grenze (Silhouetten-Radius der
+ * Instanz-Box entlang der Offset-Richtung) um diese Distanz nach INNEN
+ * linear auf 0 — der Slab leuchtet nur noch ALS KANTE, nicht als Fläche
+ * (art-director Note-2-Befund: AABB-„Glasscheiben" an dünnen/ruunden
+ * Requisiten). Kennzahl-Ziel (Abnahme-Karte #21217): Band 2–4 px + Falloff
+ * ≤ 4 px @1x; 0.03 m ≈ 3,5 px @ 14 m (FOV 25°, 720 p).
+ */
+export const MOON_RIM_EDGE_BAND_M = 0.03;
+
 /** Instanz-Kapazität des Moduls (Requisiten-Budget v2 liegt deutlich darunter;
  * Bindungs-Karten können über Option `capacity` erhöhen). */
 export const MOON_RIM_CAPACITY = 256;
@@ -770,6 +781,33 @@ export function moonRimDistanceFade(
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
 
+/**
+ * Rein + deterministisch: Kanten-Falloff-Gewicht b ∈ [0, 1] — SPALTBILD des
+ * Shader-Terms (MOON_FRAG, K7). `o*` = Offset vom Instanzzentrum (m, Welt-
+ * Ebene der Slab-Projektion), `h*` = HALBE Slab-Ausdehnung inkl. Gain (m).
+ * Der stützende Radius der Achsen-Box entlang der Offset-Richtung ist
+ * r(θ) = 1/√((nx/hx)² + (ny/hy)² + (nz/hz)²); b = 1 an der Slab-Grenze
+ * (len ≥ r), linear auf 0 bei len ≤ r − bandM (innere Slab-Fläche → 0 —
+ * „NUR Kante, kein Fill"). Degenerate Eingaben (Null-Offset, winzige
+ * Halb-Ausdehnungen) liefern 0 bzw. volle Kante, kein NaN. Kein RNG, keine
+ * Wanduhr.
+ */
+export function moonRimBandWeight(
+  ox: number, oy: number, oz: number,
+  hx: number, hy: number, hz: number,
+  bandM: number = MOON_RIM_EDGE_BAND_M,
+): number {
+  const len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+  if (len < 1e-5) return 0;
+  const kx = ox / (len * Math.max(hx, 1e-5));
+  const ky = oy / (len * Math.max(hy, 1e-5));
+  const kz = oz / (len * Math.max(hz, 1e-5));
+  const denom = kx * kx + ky * ky + kz * kz;
+  const r = denom < 1e-12 ? len : 1 / Math.sqrt(denom);
+  if (bandM < 1e-6) return len >= r ? 1 : 0;
+  return Math.max(0, Math.min(1, (len - (r - bandM)) / bandM));
+}
+
 /** Optionen von `createMoonRim` (alle optional — Defaults = Konstanten oben). */
 export interface MoonRimOptions {
   /** Mondrichtung (Welt, beliebig lang — wird normiert). DEFAULT: lights.ts-MOON_DIR. */
@@ -784,10 +822,21 @@ export interface MoonRimOptions {
   edge?: number;
   /** Lichtrand-Gewichtung oben (0 = aus). DEFAULT: MOON_RIM_TOP_BIAS. */
   topBias?: number;
+  /**
+   * Kanten-Falloff (m — „nur Kante, kein Fill", K7): Gewicht fällt von der
+   * Slab-Grenze um diese Distanz nach innen auf 0. DEFAULT: MOON_RIM_EDGE_BAND_M.
+   */
+  band?: number;
   /** Distanz-Gewichtung: volle Intensität bis near, 0 ab far; null = aus. */
   distanceFade?: { near: number; far: number } | null;
   /** Instanz-Kapazität. DEFAULT: MOON_RIM_CAPACITY. */
   capacity?: number;
+  /**
+   * `false`: Slab-Mesh wird NICHT der Szene hinzugefügt — der Layer dient dann
+   * nur als Instanz-Registry (box/boxSize/instanceCount, Fenster-Metrik des
+   * Probes, Kapazitäts-Vertrag). Rendern tut der Sil-Layer (K7). DEFAULT: true.
+   */
+  visual?: boolean;
 }
 
 /** Sweepbar zur Laufzeit (kein Shader-Recompile — Uniforms). */
@@ -811,9 +860,11 @@ attribute vec3 iBox;     // Zentrum (m, Welt)
 attribute vec3 iBoxSize; // VOLLE Ausdehnung (m)
 uniform float uGain;
 varying vec3 vOff;       // Offset vom Zentrum am Slab (m, Welt)
+varying vec3 vHalf;      // HALBE Slab-Ausdehnung inkl. Gain (m, K7-Kantenfalloff)
 varying vec3 vWorld;
 void main() {
   vec3 o = position * iBoxSize * uGain;
+  vHalf = iBoxSize * 0.5 * uGain;
   // Bildpositionstreuer Slab: der expandierte Box-Vertex Q wird auf den Strahl
   // Kamera→Q an die ZENTRUMSTIEFE zurückprojiziert (P = E + (Q−E)·dc/|Q−E|).
   // P teilt sich den Bildpixel mit Q, liegt aber in der Ebene durch das
@@ -841,17 +892,28 @@ uniform float uTopBias;
 uniform vec3 uCamPos;
 uniform float uFadeNear;
 uniform float uFadeFar;
+uniform float uBand;     // Kanten-Falloff (m, „nur Kante, kein Fill" — K7)
 varying vec3 vOff;
+varying vec3 vHalf;
 varying vec3 vWorld;
 void main() {
   float len = length(vOff);
   if (len < 1e-5) discard;
   vec3 n = vOff / len;
   // Spaltbild zu moonRimEdgeWeight(): Schattseite (dot ≤ 0) exakt 0 —
-  // „Monster kommen aus der Dunkelheit“, nur der Lichtrand tönt kühl.
+  // „Monster kommen aus der Dunkelheit", nur der Lichtrand tönt kühl.
   float d = dot(n, uMoonDir);
   d += uTopBias * max(0.0, n.y);
   float w = d <= 0.0 ? 0.0 : min(1.0, d / uEdge);
+  // Kanten-Falloff (K7, Spaltbild zu moonRimBandWeight): Gewicht fällt von
+  // der Slab-Grenze (stützender Radius entlang n) um uBand nach Innen auf 0 —
+  // der Slab leuchtet nur als KANTE, nicht als AABB-Fläche (art-director
+  // Note-2-Befund: „Glasscheiben" an dünnen/ruunden Requisiten).
+  {
+    vec3 k = n / max(vHalf, vec3(1e-5));
+    float rB = inversesqrt(max(dot(k, k), 1e-12));
+    w *= clamp((len - (rB - uBand)) / uBand, 0.0, 1.0);
+  }
   // Spaltbild zu moonRimDistanceFade(): Nahband voll, Fernband 0.
   float dist = length(vWorld - uCamPos);
   float fade = uFadeFar - uFadeNear < 1e-5
@@ -890,11 +952,20 @@ export class MoonRimLayer {
   private readonly sizeAttr: THREE.InstancedBufferAttribute;
   private readonly uniforms: Record<string, THREE.IUniform>;
   private count = 0;
+  /**
+   * Dirty-Flag (Lane m11-render3d-mond-rim-bind K4, Kontrolleur-Nit der
+   * Modul-Lane): boxAttr/sizeAttr.needsUpdate nur noch bei tatsächlicher
+   * Instanz-Änderung setzen — vorher wurde je Frame ~6 KB Upload gefahren,
+   * auch ohne jede Änderung. writeInstance/instanceCount-Setter markieren;
+   * DIREkte Roh-Schreibvorgänge in `rim.box`/`rim.boxSize` müssen
+   * `markInstancesDirty()` rufen (Vertrag, im Bindungs-Test gepinnt).
+   */
+  private instancesDirty = true;
 
   // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
   private readonly camPos = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, options: MoonRimOptions = {}) {
+  constructor(scene: THREE.Object3D, options: MoonRimOptions = {}) {
     this.capacity = Math.max(1, options.capacity ?? MOON_RIM_CAPACITY);
     const cap = this.capacity;
     this.box = new Float32Array(cap * 3);
@@ -917,6 +988,7 @@ export class MoonRimLayer {
       uEdge: { value: this.params.edge },
       uTopBias: { value: this.params.topBias },
       uGain: { value: this.params.gain },
+      uBand: { value: options.band ?? MOON_RIM_EDGE_BAND_M },
       uCamPos: { value: this.camPos },
       uFadeNear: { value: fade.near },
       uFadeFar: { value: fade.far },
@@ -950,7 +1022,7 @@ export class MoonRimLayer {
     // VOR den Requisiten/Billboards im Order-Sinn; die opaken Meshes (Tiefe
     // schreibend) verdecken die Slab-Mitte unabhängig von der Draw-Reihenfolge.
     this.mesh.renderOrder = 1.45;
-    this.group.add(this.mesh);
+    if (options.visual !== false) this.group.add(this.mesh);
     scene.add(this.group);
   }
 
@@ -959,8 +1031,18 @@ export class MoonRimLayer {
     return this.count;
   }
   set instanceCount(n: number) {
-    this.count = Math.max(0, Math.min(n, this.capacity));
+    const next = Math.max(0, Math.min(n, this.capacity));
+    if (next !== this.count) this.instancesDirty = true;
+    this.count = next;
     this.geo.instanceCount = this.count;
+  }
+
+  /**
+   * Nach direkten Roh-Schreibvorgängen in `rim.box`/`rim.boxSize` rufen —
+   * erst dann lädt das nächste `update()` die Instanz-Buffer neu hoch.
+   */
+  markInstancesDirty(): void {
+    this.instancesDirty = true;
   }
 
   /**
@@ -972,6 +1054,7 @@ export class MoonRimLayer {
     const o = i * 3;
     this.box[o] = cx; this.box[o + 1] = cy; this.box[o + 2] = cz;
     this.boxSize[o] = sx; this.boxSize[o + 1] = sy; this.boxSize[o + 2] = sz;
+    this.instancesDirty = true;
   }
 
   /**
@@ -991,8 +1074,13 @@ export class MoonRimLayer {
     } else {
       this.camPos.set(0, 0, 0);
     }
-    this.boxAttr.needsUpdate = true;
-    this.sizeAttr.needsUpdate = true;
+    // Dirty-Flag (K4): Instanz-Buffer (~6 KB) nur bei tatsächlicher Änderung
+    // neu hochladen — Uniforms/Kamera bleiben je Frame.
+    if (this.instancesDirty) {
+      this.boxAttr.needsUpdate = true;
+      this.sizeAttr.needsUpdate = true;
+      this.instancesDirty = false;
+    }
     this.metrics.instances = this.count;
   }
 }
@@ -1005,6 +1093,255 @@ export class MoonRimLayer {
  * Intensitäts-Regler (`params.intensity`), optionale Distanz-/Lichtrand-
  * Gewichtung (`distanceFade`/`topBias`).
  */
-export function createMoonRim(scene: THREE.Scene, options: MoonRimOptions = {}): MoonRimLayer {
+export function createMoonRim(scene: THREE.Object3D, options: MoonRimOptions = {}): MoonRimLayer {
   return new MoonRimLayer(scene, options);
+}
+
+/* ========================================================================== */
+/* Mond-Rim SILHOUETTEN-Modus (K7/#21217, Inverted-Hull)                      */
+/*                                                                            */
+/* BEFUND (Probe-Läufe 4–6 + art-director Note 2): der Achsen-Box-Proxy       */
+/* (auch als Y-Slab-Dekomposition) kann die Silhouette runder/dünner          */
+/* Requisiten nicht umarmen — zwischen Boxkante und Silhouette bleibt eine    */
+/* kühle FLÄCHE („blaue Glasscheiben“).                                       */
+/*                                                                            */
+/*Dieser Layer zeichnet stattdessen die ECHTEN Requisiten-Dreiecke (Muster    */
+/* Elite-Rim Sil-Modus): dieselbe Geometrie, dieselbe instanceMatrix, im      */
+/* Vertex-Shader um MOON_RIM_SIL_BAND_M entlang der Vertex-Normale verschoben,*/
+/* BackSide gerendert. Die opake Requisit verdeckt den Hull-Innenraum;        */
+/* sichtbar bleibt NUR die Bande an der echten Silhouette (klassischer        */
+/* Toon-Outline-Inverted-Hull) — „nur Kante, kein Fill“ by construction.      */
+/* Die Bande ist dadurch größen-/distanzunabhängig exakt uBandMeter breit.    */
+/* Richtungs-Gewicht über die WELT-Normale des Fragments (nicht über den      */
+/* Offset vom Zentrum): nur mondseitige Silhouetten-Kanten tönen kühl.        */
+/* Kein Hot-Path-Alloc: Instanz-Matrix wird als Attribut-REFERENZ geteilt.    */
+/* ========================================================================== */
+
+/** Sil-Bande (m, K7-Kennzahl): Verschiebung entlang der Vertex-Normale —
+ * 2–4 px harte Kante + Falloff ≤ 4 px @1x ≈ 0.035 m @ 14 m (FOV 25°, 720 p). */
+export const MOON_RIM_SIL_BAND_M = 0.035;
+
+/** Welt-räumlicher Tiefen-Bias (m, K7-Abnahme Runde 2/3): Hull wird um diese
+ * Distanz nach hinten geschoben — vertiefte/gekippte Prop-Parts (Laterne:
+ * Glas-Paneel, Lamellen, Fuß) verdecken Hull-Übergriffe, die Silhouetten-Kante
+ * gegen den fernem Hintergrund bleibt. Muss GRÖSSER als der worst-case
+ * along-view-Excursion des Hulls sein (Bande/cos θ an streifenden Flächen,
+ * 0.035/cos ≈ bis 0.18 m — Runde 3: 0.06 m war zu klein, Laterne unverändert)
+ * und KLEINER als typische Hintergrund-Abstände an der Silhouetten-Kante
+ * (Boden hinter dem Fuß ≈ meterweit) → 0.5 m (Runde 3: 0.25 m ließ Rest-
+ * Flecken am Sockel — Hull-Excursion an gekippten Sockelflächen ist größer). */
+export const MOON_RIM_SIL_BIAS_M = 0.5;
+
+/** NDC-Bias je w aus dem Welt-Raum-Bias (m) und Kamera-Bereich —
+ * clip.z/w ∈ [-1,1] über [near,far] → Δz_clip = biasM·2/(far−near)·w. */
+export function moonRimSilBiasNdc(biasM: number, near = 0.5, far = 300): number {
+  const span = Math.max(far - near, 1e-6);
+  return (2 * biasM) / span;
+}
+
+/** Sockel-Ausblendung (m, K7-Abnahme Runde 2/3 — art-director „Blobs am Fuß“):
+ * Hull-Beitrag blendet von der eigenen Sockel-Grundlinie (Instanz-Translation-y,
+ * terrainunabhängig) über diese Strecke auf 0 — abgelöste Hull-Flecken am
+ * Bodenkontakt verschwinden, die Kante bleibt an den Seiten vollständig.
+ * 0.12 m (Runde 3): die Rest-Flecken sind Hull-Bänder KNAPP ÜBER der Sockel-
+ * linie (untere Kanten des Sockels), nicht darunter → Fade muss höher reichen.
+ * Mond-Rim ist ein Top-Light-Effekt — Rim am Bodenkontakt darf ausklingen. */
+export const MOON_RIM_SIL_GROUND_FADE_M = 0.12;
+
+const MOON_SIL_VERT = /* glsl */ `
+uniform float uBand;
+uniform float uDepthBias; // NDC-Tiefen-Bias je w (welt-räumlich: uBiasM·2/(far−near))
+varying vec3 vNormalW;
+varying vec3 vWorldW;
+varying float vBaseY; // Sockel-Grundlinie der Instanz (Translation-y der Instanz-Matrix)
+void main() {
+  // Welt-Position der Requisit-Instanz (modelMatrix ist Identität — die
+  // Instanz-Matrix trägt die komplette Transformation), dann Verschiebung
+  // entlang der WELT-Normale (uniforme Skalierung → normalize genügt).
+  mat4 im = modelMatrix * instanceMatrix;
+  vec3 wp = (im * vec4(position, 1.0)).xyz;
+  vec3 n = normalize(mat3(im) * normal);
+  vNormalW = n;
+  vWorldW = wp + n * uBand;
+  vBaseY = im[3].y;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorldW, 1.0);
+  // K7-Abnahme Runde 2 (art-director Note 3): Hull-Nachbar-Parts schwingen an
+  // vertieften Part-Grenzen (Laterne: Glas-Paneel, Lamellen, Fuß) VOR die
+  // dortige Prop-Oberfläche — polygonOffset ist gegen ein geometrisches Delta
+  // (~Bandbreite) zu schwach. Der Bias schiebt das GESAMTE Hull welt-räumlich
+  // um uBiasM nach hinten: Prop-Pixel innerhalb uBiasM vor dem Hull verdecken
+  // es (Gewünschte Occlusion), die echte Silhouetten-Kante liegt gegen den
+  // FERNEN Hintergrund und bleibt unberührt.
+  gl_Position.z += uDepthBias * gl_Position.w;
+}
+`;
+
+const MOON_SIL_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uColor;     // LINEAR (pow 2.2 — Encoding-Vertrag s. Datei-Kopf)
+uniform vec3 uMoonDir;   // normiert, Welt (Richtung ZUM Mond)
+uniform float uIntensity;
+uniform float uEdge;
+uniform float uTopBias;
+uniform vec3 uCamPos;
+uniform float uFadeNear;
+uniform float uFadeFar;
+uniform float uGroundFade; // Ausblend-Strecke über der Sockel-Grundlinie (m)
+varying vec3 vNormalW;
+varying vec3 vWorldW;
+varying float vBaseY;
+void main() {
+  // Spaltbild zu moonRimEdgeWeight(): Schattseite (dot ≤ 0) exakt 0.
+  vec3 n = normalize(vNormalW);
+  float d = dot(n, uMoonDir);
+  d += uTopBias * max(0.0, n.y);
+  float w = d <= 0.0 ? 0.0 : min(1.0, d / uEdge);
+  // Spaltbild zu moonRimDistanceFade(): Nahband voll, Fernband 0.
+  float dist = length(vWorldW - uCamPos);
+  float fade = uFadeFar - uFadeNear < 1e-5
+    ? (dist <= uFadeNear ? 1.0 : 0.0)
+    : clamp((uFadeFar - dist) / (uFadeFar - uFadeNear), 0.0, 1.0);
+  // K7-Abnahme Runde 2 (art-director: „Blobs am Fuß“): Hull-Fragmente UNTER
+  // der eigenen Sockel-Grundlinie (Bodenkontakt, Terrain unabhängig via
+  // Instanz-Matrix) blenden aus — dort ist die Kante physikalisch bedeutungs-
+  // los und der Hull ragt als abgelöste Flecken unter den Sockel.
+  fade *= clamp((vWorldW.y - vBaseY) / max(uGroundFade, 1e-5), 0.0, 1.0);
+  vec3 o = min(uColor * (w * fade * uIntensity), vec3(1.0));
+  if (o.r + o.g + o.b < 0.003) discard; // unsichtbar → kein Blending-Beitrag
+  gl_FragColor = vec4(o, 1.0);          // AdditiveBlending: Beitrag = o
+}
+`;
+
+/** Parameter des Sil-Layers (sweepbar, kein Recompile). */
+export interface MoonRimSilParams {
+  intensity: number;
+  edge: number;
+  topBias: number;
+}
+
+/** Telemetrie (Probe/Tests). */
+export interface MoonRimSilMetrics {
+  /** Angehängte Requisiten-InstancedMeshes. */
+  meshes: number;
+  /** Summe der Instanzen (Rim folgt 1:1 den Requisiten-Instanzen). */
+  instances: number;
+}
+
+/** Optionen von `createMoonRimSil` (Defaults = Modul-Konstanten). */
+export interface MoonRimSilOptions {
+  dir?: readonly [number, number, number];
+  color?: number;
+  intensity?: number;
+  /** Bande (m, Verschiebung entlang der Normale). DEFAULT: MOON_RIM_SIL_BAND_M. */
+  band?: number;
+  edge?: number;
+  topBias?: number;
+  distanceFade?: { near: number; far: number } | null;
+}
+
+/**
+ * Mond-Rim SILHOUETTEN-Ebene (K7): an `attach(mesh)` übergebene
+ * Requisiten-InstancedMeshes bekommen einen Rim-Zwilling (GLEICHE Geometrie +
+ * GLEICHE instanceMatrix-Attribut-Referenz — kein Doppel-Upload, kein
+ * Hot-Path-Alloc), der als BackSide-Inverted-Hull die kühle Silhouetten-Kante
+ * zeichnet. Siehe Sektions-Kommentar oben.
+ */
+export class MoonRimSilLayer {
+  readonly group = new THREE.Group();
+  readonly metrics: MoonRimSilMetrics = { meshes: 0, instances: 0 };
+
+  /** Sweepbare Parameter (Uniforms, kein Recompile). */
+  params: MoonRimSilParams;
+
+  readonly material: THREE.ShaderMaterial;
+  private readonly meshes: THREE.InstancedMesh[] = [];
+
+  // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
+  private readonly camPos = new THREE.Vector3();
+
+  constructor(scene: THREE.Object3D, options: MoonRimSilOptions = {}) {
+    const dir = moonRimNormalize(options.dir ?? MOON_RIM_DIR_SOURCE);
+    const color = palTripleLinear(options.color ?? MOON_RIM_COLOR);
+    const fade = options.distanceFade ?? { near: MOON_RIM_DISTANCE_NEAR, far: MOON_RIM_DISTANCE_FAR };
+    this.params = {
+      intensity: options.intensity ?? MOON_RIM_INTENSITY,
+      edge: options.edge ?? MOON_RIM_EDGE,
+      topBias: options.topBias ?? MOON_RIM_TOP_BIAS,
+    };
+    const uniforms: Record<string, THREE.IUniform> = {
+      uColor: { value: new THREE.Vector3(color[0], color[1], color[2]) },
+      uMoonDir: { value: new THREE.Vector3(dir[0], dir[1], dir[2]) },
+      uIntensity: { value: this.params.intensity },
+      uEdge: { value: this.params.edge },
+      uTopBias: { value: this.params.topBias },
+      uBand: { value: options.band ?? MOON_RIM_SIL_BAND_M },
+      uCamPos: { value: this.camPos },
+      uFadeNear: { value: fade.near },
+      uFadeFar: { value: fade.far },
+      // Welt-räumlicher Tiefen-Bias (K7-Abnahme Runde 2): NDC-Bias je w —
+      // update(camera) setzt ihn aus dem echten near/far der Kamera.
+      uDepthBias: { value: moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M) },
+      // Sockel-Ausblendung (K7-Abnahme Runde 2: „Blobs am Fuß“).
+      uGroundFade: { value: MOON_RIM_SIL_GROUND_FADE_M },
+    };
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: MOON_SIL_VERT,
+      fragmentShader: MOON_SIL_FRAG,
+      uniforms,
+      transparent: false, // Additiv: Beitrag = Fragment-Farbe (kein Alpha-Blend)
+      blending: THREE.AdditiveBlending,
+      depthWrite: false, // Bande schreibt keine Tiefe
+      depthTest: true,
+      side: THREE.BackSide, // Inverted-Hull: nur RÜCKSEITEN des expandierten Hulls
+    });
+    scene.add(this.group);
+  }
+
+  /**
+   * Hängt einen Rim-Zwilling an ein Requisiten-InstancedMesh (Build-Zeit):
+   * gleiche Geometrie, GLEICHE instanceMatrix-Referenz (Änderungen an den
+   * Requisit-Instanzen wirken automatisch — Requisiten stehen fix, K1).
+   */
+  attach(mesh: THREE.InstancedMesh): void {
+    const rim = new THREE.InstancedMesh(mesh.geometry, this.material, mesh.count);
+    rim.instanceMatrix = mesh.instanceMatrix;
+    rim.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
+    // NACH den Requisiten (renderOrder 0, Tiefe schreibend) — die opake
+    // Fläche muss die Hull-Innenseiten verdecken (Depth-Test), bevor der
+    // Rim zeichnet. VOR den Billboards (2).
+    rim.renderOrder = 1.5;
+    this.group.add(rim);
+    this.meshes.push(rim);
+    this.metrics.meshes = this.meshes.length;
+    this.metrics.instances += mesh.count;
+  }
+
+  /**
+   * Ein Frame: Uniforms aus den Parametern + Kamera schreiben (allokationsfrei).
+   * Ohne Kamera (Test-Pfad): Kameraposition Ursprung, Bias aus Default-Bereich
+   * (0.5–300 m). Mit Kamera: Tiefen-Bias aus dem ECHTEN near/far.
+   */
+  update(camera?: THREE.Camera): void {
+    const p = this.params;
+    this.material.uniforms.uIntensity.value = p.intensity;
+    this.material.uniforms.uEdge.value = p.edge;
+    this.material.uniforms.uTopBias.value = p.topBias;
+    if (camera) {
+      this.camPos.setFromMatrixPosition(camera.matrixWorld);
+      const near = (camera as THREE.PerspectiveCamera).near;
+      const far = (camera as THREE.PerspectiveCamera).far;
+      if (typeof near === "number" && typeof far === "number" && far > near) {
+        this.material.uniforms.uDepthBias.value = moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M, near, far);
+      }
+    } else {
+      this.camPos.set(0, 0, 0);
+    }
+  }
+}
+
+/** Fabrik (K7): `const rim = createMoonRimSil(scene, {...})`, dann
+ * `rim.attach(propMesh)` je Requisiten-InstancedMesh und `rim.update(camera)`
+ * im Frame (NACH dem Kamera-Update — Muster `updateMoonRim`). */
+export function createMoonRimSil(scene: THREE.Object3D, options: MoonRimSilOptions = {}): MoonRimSilLayer {
+  return new MoonRimSilLayer(scene, options);
 }

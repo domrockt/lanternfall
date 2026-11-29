@@ -47,7 +47,8 @@ import {
   zielEmissiveIntensity,
   zielMaterialColor,
 } from "./props";
-import { fallbackPropFor } from "./props";
+import { fallbackPropFor, fillMoonRimFromGroup } from "./props";
+import { createMoonRim, createMoonRimSil, type MoonRimLayer, type MoonRimSilLayer } from "./eliteRim";
 
 /** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
 export interface PropGlbBinding {
@@ -260,6 +261,42 @@ export const PROP_GLB_EXTRAS = EXTRAS;
 
 export const PROP_BASE_URL = "/v2/props";
 
+// --- Mond-Rim-Bindung (Lane m11-render3d-mond-rim-bind, K1/K2) --------------
+
+/**
+ * Distanz-Gewichtung der Requisiten-Bindung (K2, per Suchskript kalibriert —
+ * fixed Budget 36 Kandidaten über die REALen Kamera→Requisit-Distanzen der
+ * Probe-Szene, Tabelle in docs/lanes/m11-render3d-mond-rim-bind.md + JSON in
+ * ~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-sweep.json).
+ *
+ * Ausgangslage (Lehre 12:55 — quantitatives Kriterium VOR dem Tuning-Edit):
+ * Modul-Erstwahl near 4 / far 46 m war auf Zielbild-Nähe geeicht; die
+ * Spiel-Distanzen liegen bei 14–80 m (Kontext Lehre 11:55). Sweep-Ergebnis
+ * (festes Budget 49 Kandidaten, Kriterium vorab fixiert: lit50Frac × 0.5 +
+ * meanW × 0.5 über die REALen sichtbaren Kamera→Requisit-Distanzen der Probe,
+ * far ≤ 80 = Sichtrelevanz; Tabelle + JSON:
+ * ~/games/.evidence/m11-render3d-mond-rim-bind/mond-rim-bind-sweep.json):
+ * near 14 / far 80 → Score 0.9929 (lit50Frac 1.0, meanW 0.986) gegen
+ * near 4 / far 46 → Score 0.8822 (meanW 0.764). Gewählt: near 14 / far 80.
+ * Caveat (dokumentiert): Basis = 10 sichtbare Instanzen der Probe-Kamera
+ * (Distanzen 11.4–16.6 m) — die Nahband-Entscheidung „ab 14 m voll“ folgt
+ * der Spiel-Distanz-Kontextangabe, nicht nur der Probe.
+ */
+export const MOON_RIM_BIND_DISTANCE_FADE: { near: number; far: number } | null = {
+  near: 14,
+  far: 80,
+};
+
+/**
+ * Instanz-Kapazität der Mond-Rim-BINDUNG (K7/#21217): seit der Silhouetten-
+ * Proxy-Bindung schreibt `fillMoonRimFromGroup` mehrere Y-Slab-Boxen je
+ * Requisit (≤ MOON_RIM_BIND_SLABS_Y, Lücken-Schichten entfallen) — das Feld
+ * hat ~95 Requisiten, die AABB-Bindung brauchte 95 Instanzen, die Slab-
+ * Bindung typisch ~250–350. 2048 deckt auch dichte Felder; das Modul-Default
+ * (256) würde hier bereits bei mäßiger Dichte klemmen (anker-nah zuerst).
+ */
+export const MOON_RIM_BIND_CAPACITY = 2048;
+
 /** Rezept-Höhen aus den Worldgen-Sets (SSOT) — typeId → Zielhöhe in Metern. */
 const HEIGHT_M: Record<string, number> = {};
 for (const set of [MOOR_SET, RUINS_SET]) {
@@ -336,6 +373,28 @@ export class PropFieldGltf {
   readonly group = new THREE.Group();
   readonly status: PropsStatus = { ready: false, loaded: [], failed: [], fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [], instances: {} };
   readonly ready: Promise<PropsStatus>;
+  /**
+   * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
+   * allen Requisiten-Meshes erzeugt und aus deren silhouettennahen Y-Slab-
+   * Boxen befüllt (`fillMoonRimFromGroup` — Fallbacks UND GLBs/Extras,
+   * anker-nah zuerst, Kapazität MOON_RIM_BIND_CAPACITY). null, falls der Build
+   * früh scheitert. Frame-Update:
+   * `updateMoonRim(camera)` — NACH dem Kamera-Update rufen (Muster Lane-Doku
+   * m11-render3d-mond-rim-modul K2; Anschluss in main.ts = fremder Claim,
+   * Bedarf in requests.md gemeldet).
+   */
+  moonRim: MoonRimLayer | null = null;
+  /**
+   * K7 (#21217): Silhouetten-Rim (Inverted-Hull) — hängt 1:1 an ALLEN
+   * Requisiten-InstancedMeshes (GLBs UND Fallbacks) und zeichnet die kühle
+   * Kante entlang der ECHTEN Silhouette (kein AABB/Slab-Proxy mehr; Befund
+   * art-director Note 2). Frame-Update gemeinsam über `updateMoonRim`.
+   */
+  moonRimSil: MoonRimSilLayer | null = null;
+  /** Metrik der Befüllung (K1): gefundene vs. gebundene Sub-Boxen/Requisiten. */
+  moonRimBind = { total: 0, bound: 0, props: 0 };
+  /** Alle Requisiten-InstancedMeshes (K7: Attach-Liste des Sil-Layers). */
+  private readonly propMeshes: THREE.InstancedMesh[] = [];
 
   constructor(centerX: number, centerZ: number) {
     this.ready = this.build(centerX, centerZ).catch((e) => {
@@ -386,6 +445,7 @@ export class PropFieldGltf {
       this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
       this.group.add(mesh);
+    this.propMeshes.push(mesh);
       this.status.fallback.push(typeId);
       this.status.fallbackInstances += list.length;
     }
@@ -433,6 +493,7 @@ export class PropFieldGltf {
           this.setInstanceMatrices(mesh, list, 1);
           mesh.instanceMatrix.needsUpdate = true;
           this.group.add(mesh);
+    this.propMeshes.push(mesh);
           this.status.fallback.push(typeId);
           this.status.fallbackInstances += list.length;
         }
@@ -465,6 +526,7 @@ export class PropFieldGltf {
       this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
       this.group.add(mesh);
+    this.propMeshes.push(mesh);
       this.status.glbInstances += list.length;
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
       const insts = (this.status.instances[binding.recipe] ??= []);
@@ -519,6 +581,7 @@ export class PropFieldGltf {
         }
         mesh.instanceMatrix.needsUpdate = true;
         this.group.add(mesh);
+    this.propMeshes.push(mesh);
         this.status.glbInstances += spots.length;
         this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
         const insts = (this.status.instances[extra.name] ??= []);
@@ -530,7 +593,40 @@ export class PropFieldGltf {
     }
 
     this.status.ready = true;
+
+    // K1 (Lane m11-render3d-mond-rim-bind): Mond-Rim NACH allen Requisiten-
+    // Meshes erzeugen und befüllen — das Rim hängt an dieser Gruppe (die
+    // Instanz-Boxen sind statisch, Requisiten bewegen sich nicht). Der Rim-
+    // Eigen-Anschluss (rim.update(camera) je Frame nach dem Kamera-Update)
+    // geschieht über updateMoonRim() — Aufrufer main.ts (fremder Claim,
+    // Bedarf in requests.md gemeldet).
+    //
+    // K7 (#21217, art-director-FAIL Note 2): der AABB/Slab-Proxy rendert NICHT
+    // mehr (visual:false — der Layer bleibt Instanz-Registry: Kapazitäts-Vertrag
+    // anker-nah, Fenster-/Metrik-Daten des Probes). Die KANTE zeichnet der
+    // Sil-Layer (Inverted-Hull entlang der echten Silhouette, 1:1 an allen
+    // Requisiten-Meshes — auch > 256 Instanzen, kein Capacity-Limit).
+    this.moonRim = createMoonRim(this.group, {
+      distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
+      capacity: MOON_RIM_BIND_CAPACITY,
+      visual: false,
+    });
+    this.moonRimBind = fillMoonRimFromGroup(this.moonRim, this.group, cx, cz);
+    this.moonRimSil = createMoonRimSil(this.group, {
+      distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
+    });
+    for (const mesh of this.propMeshes) this.moonRimSil.attach(mesh);
+
     return this.status;
+  }
+
+  /**
+   * Frame-Update des Mond-Rims (allokationsfrei, Muster eliteRim.ts): NACH dem
+   * Kamera-Update rufen — uCamPos/distanceFade lesen die Kameraposition.
+   */
+  updateMoonRim(camera: THREE.Camera): void {
+    if (this.moonRim) this.moonRim.update(camera);
+    if (this.moonRimSil) this.moonRimSil.update(camera);
   }
 
   /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung.

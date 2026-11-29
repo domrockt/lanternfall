@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import { PAL } from "../palette";
+import { MOON_RIM_GAIN } from "./eliteRim";
 import { terrainHeight } from "./terrain";
 import { mulberry32 } from "./mockSim";
 import { toonGradientMap } from "./materials";
@@ -445,6 +446,314 @@ const FALLBACK_PROPS: Record<string, FallbackProp> = {
 
 export function fallbackPropFor(typeId: string): FallbackProp | null {
   return FALLBACK_PROPS[typeId] ?? null;
+}
+
+// --- Mond-Rim-Bindung (Lane m11-render3d-mond-rim-bind, K1) -----------------
+
+/**
+ * Eine Mond-Rim-Instanz: Weltraum-Achsen-Box eines geladenen Requisits
+ * (Zentrum + VOLLE Ausdehnung, Meter) — die Instanzform des Mond-Rim-Moduls
+ * (`writeInstance`-Vertrag in eliteRim.ts). Nur Build-Zeit (kein Hot-Path).
+ */
+export interface MoonRimPropBox {
+  cx: number;
+  cy: number;
+  cz: number;
+  sx: number;
+  sy: number;
+  sz: number;
+}
+
+/**
+ * Feste Welt-Bande je Seite (m), die fillMoonRimFromGroup beim Schreiben
+ * verwendet (K7/#21217): die Slab-Expansion ist jetzt EXPLIZIT in Metern —
+ * die geschriebene Ausdehnung `moonRimBindSlabSizeM` NEUTRALISIERT den
+ * proportionalen Modul-Gain (1.06), damit die sichtbare Kantenbreite
+ * größen- und distanzunabhängig bei der ZIELBILD-Kennzahl liegt: 2–4 px
+ * harte Kante + Falloff ≤ 4 px @1x ≈ 0.03–0.05 m @ 14 m (FOV 25°, 720 p;
+ * 0.035 m ≈ 4 px @ 14 m, 4,6 px @ 12 m). Der frühere K1-Stand (Bande 0.04 m
+ * + Gain-Anteil) ergab an großen Requisiten ~15 px — Probe-Lauf 4
+ * (bandWidthMaxPx 29.26 gegen Tor ≤ 8) belegte die Überbreite.
+ */
+export const MOON_RIM_BIND_BAND_M = 0.035;
+
+/**
+ * Wirksame Schreib-Ausdehnung einer Slab-Box (K7): `(size + 2·BAND_M) /
+ * MOON_RIM_GAIN` — nach der Shader-Skalierung mit dem Modul-Gain bleibt
+ * EXAKT `size + 2·BAND_M` zeichnerisch wirksam (Bande je Seite = BAND_M).
+ */
+export function moonRimBindSlabSizeM(sizeM: number): number {
+  return (sizeM + 2 * MOON_RIM_BIND_BAND_M) / MOON_RIM_GAIN;
+}
+
+/**
+ * Y-Slab-Dekomposition je Requisit-GEOMETRIE (K7/#21217, art-director-
+ * Vorschlag „silhouettennaher Proxy"): die Geometrie-BBox wird in diese
+ * Anzahl horizontaler Schichten geteilt; je Schicht wird die reale XZ-
+ * Ausdehnung der DREIECKE in der Schicht genommen (ein Durchlauf, kein
+ * Konsolidierungs-Loop — der Regel-4-Stopp für Sub-Box-Konsolidierung bleibt
+ * unberührt). Dünne/ruunde Requisiten (Zaun, Pfahl, Krone) bekommen so Teil-
+ * Boxen, die knapp an der Silhouette liegen, statt einer AABB-Fläche.
+ * Kompromiss (dokumentiert): innerhalb einer Schicht bleibt es eine Box —
+ * Rest-Flächen an sehr runden Silhouetten werden über den Kanten-Falloff
+ * (`MOON_RIM_EDGE_BAND_M`, Modul K7) auf ~0 gedrückt.
+ */
+export const MOON_RIM_BIND_SLABS_Y = 4;
+
+/**
+ * Welt-Achsen-BBox je Instanz eines InstancedMesh (Build-Zeit, kein Hot-Path):
+ * Geometrie-BBox × Instanz-Matrix (Position/Drehung/Skalierung) — die 8
+ * BBox-Ecken werden durch die volle Matrix transformiert, min/max je Achse.
+ * Y-Drehungen (alle Requisiten rotieren nur um Y) erscheinen so korrekt als
+ * achsenausgerichtete Welt-Box (x/z-Ausdehnungen tauschen bei 90°).
+ * Temporaries sind Modul-lokal — die Funktion läuft EINMAL pro Feld-Build.
+ */
+const _m4 = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scl = new THREE.Vector3();
+const _corner = new THREE.Vector3();
+
+export function collectPropBoxesFromInstancedMesh(
+  mesh: THREE.InstancedMesh,
+  out: MoonRimPropBox[],
+  onlyIndex?: number,
+): number {
+  mesh.geometry.computeBoundingBox();
+  const bb = mesh.geometry.boundingBox;
+  if (!bb) return 0;
+  let written = 0;
+  const n = onlyIndex === undefined ? mesh.count : onlyIndex + 1;
+  for (let i = onlyIndex === undefined ? 0 : onlyIndex; i < n; i++) {
+    mesh.getMatrixAt(i, _m4);
+    _m4.decompose(_pos, _quat, _scl);
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (let c = 0; c < 8; c++) {
+      _corner.set(
+        c & 1 ? bb.max.x : bb.min.x,
+        c & 2 ? bb.max.y : bb.min.y,
+        c & 4 ? bb.max.z : bb.min.z,
+      );
+      _corner.multiply(_scl).applyQuaternion(_quat).add(_pos);
+      if (_corner.x < minX) minX = _corner.x;
+      if (_corner.y < minY) minY = _corner.y;
+      if (_corner.z < minZ) minZ = _corner.z;
+      if (_corner.x > maxX) maxX = _corner.x;
+      if (_corner.y > maxY) maxY = _corner.y;
+      if (_corner.z > maxZ) maxZ = _corner.z;
+    }
+    out.push({
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2,
+      cz: (minZ + maxZ) / 2,
+      sx: maxX - minX,
+      sy: maxY - minY,
+      sz: maxZ - minZ,
+    });
+    written++;
+  }
+  return written;
+}
+
+/**
+ * Y-Slab-Boxen je Instanz eines InstancedMesh (Build-Zeit, K7/#21217 —
+ * silhouettennaher Proxy): die Geometrie wird in `MOON_RIM_BIND_SLABS_Y`
+ * horizontale Schichten geteilt; je Schicht entsteht die Achsen-Box der
+ * DREIECKE, die die Schicht berühren (lokale XZ-Bounds je Schicht, EINMAL pro
+ * GEOMETRIE berechnet und gecacht — alle Instanzen eines Meshes teilen die
+ * Geometrie), transformiert mit der vollen Instanz-Matrix (Y-Drehung korrekt,
+ * 8 Ecken wie in `collectPropBoxesFromInstancedMesh`). Schichten ohne
+ * Geometrie-Inhalt (Lücken, z. B. zwischen Zaunlatte und Krone) erzeugen
+ * KEINE Box. Deterministisch: feste Schicht-Grenzen, feste Dreiecks-Reihen-
+ * folge. KEIN Konsolidierungs-Loop (Regel-4-Stopp unberührt — das ist eine
+ * einmalige, feste Dekomposition, keine Suche nach Box-Zerlegung).
+ */
+interface GeoYSlab {
+  y0: number; y1: number;
+  minX: number; maxX: number; minZ: number; maxZ: number;
+}
+
+const _geoSlabCache = new WeakMap<THREE.BufferGeometry, GeoYSlab[] | null>();
+
+function geometryYSlabs(geo: THREE.BufferGeometry, slabsY: number): GeoYSlab[] | null {
+  const cached = _geoSlabCache.get(geo);
+  if (cached !== undefined) return cached;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (!bb) {
+    _geoSlabCache.set(geo, null);
+    return null;
+  }
+  let out: GeoYSlab[] | null = null;
+  const h = bb.max.y - bb.min.y;
+  if (h < 1e-6) {
+    // Degenerate (planar in Y): EINE Schicht = volle BBox.
+    out = [{ y0: bb.min.y, y1: bb.max.y, minX: bb.min.x, maxX: bb.max.x, minZ: bb.min.z, maxZ: bb.max.z }];
+  } else {
+    const acc: GeoYSlab[] = [];
+    for (let s = 0; s < slabsY; s++) {
+      acc.push({
+        y0: bb.min.y + (h * s) / slabsY,
+        y1: bb.min.y + (h * (s + 1)) / slabsY,
+        minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity,
+      });
+    }
+    const pos = geo.getAttribute("position");
+    const idxA = geo.getIndex();
+    const tris = (idxA ? idxA.count : pos.count) / 3;
+    for (let t = 0; t < tris; t++) {
+      const a = idxA ? idxA.getX(t * 3) : t * 3;
+      const b = idxA ? idxA.getX(t * 3 + 1) : t * 3 + 1;
+      const c = idxA ? idxA.getX(t * 3 + 2) : t * 3 + 2;
+      const lo = Math.min(pos.getY(a), pos.getY(b), pos.getY(c));
+      const hi = Math.max(pos.getY(a), pos.getY(b), pos.getY(c));
+      // Schicht-Indizes, die das Dreieck berührt (geklemmt).
+      let s0 = Math.floor(((lo - bb.min.y) / h) * slabsY);
+      let s1 = Math.floor(((hi - bb.min.y) / h) * slabsY);
+      if (s0 < 0) s0 = 0;
+      if (s1 >= slabsY) s1 = slabsY - 1;
+      const minX = Math.min(pos.getX(a), pos.getX(b), pos.getX(c));
+      const maxX = Math.max(pos.getX(a), pos.getX(b), pos.getX(c));
+      const minZ = Math.min(pos.getZ(a), pos.getZ(b), pos.getZ(c));
+      const maxZ = Math.max(pos.getZ(a), pos.getZ(b), pos.getZ(c));
+      for (let s = s0; s <= s1; s++) {
+        const sl = acc[s];
+        if (minX < sl.minX) sl.minX = minX;
+        if (maxX > sl.maxX) sl.maxX = maxX;
+        if (minZ < sl.minZ) sl.minZ = minZ;
+        if (maxZ > sl.maxZ) sl.maxZ = maxZ;
+      }
+    }
+    out = acc.filter((sl) => sl.minX !== Infinity);
+  }
+  _geoSlabCache.set(geo, out);
+  return out;
+}
+
+/**
+ * Y-Slab-Welt-Boxen je Instanz eines InstancedMesh (K7-Vertrag): schreibt für
+ * JEDE Instanz und JEDE nicht-leere Geometrie-Schicht eine Welt-Achsen-Box in
+ * `out`. Rückgabe: Anzahl geschriebener Boxen. `onlyInstance` begrenzt auf
+ * eine Instanz (Befüllungs-Schleife in `fillMoonRimFromGroup`).
+ */
+export function collectPropSlabsFromInstancedMesh(
+  mesh: THREE.InstancedMesh,
+  out: MoonRimPropBox[],
+  slabsY: number = MOON_RIM_BIND_SLABS_Y,
+  onlyInstance?: number,
+): number {
+  const slabs = geometryYSlabs(mesh.geometry, slabsY);
+  if (!slabs || slabs.length === 0) return 0;
+  const first = onlyInstance === undefined ? 0 : onlyInstance;
+  const n = onlyInstance === undefined ? mesh.count : onlyInstance + 1;
+  let written = 0;
+  for (let i = first; i < n; i++) {
+    mesh.getMatrixAt(i, _m4);
+    for (const sl of slabs) {
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let c = 0; c < 8; c++) {
+        _corner.set(
+          c & 1 ? sl.maxX : sl.minX,
+          c & 2 ? sl.y1 : sl.y0,
+          c & 4 ? sl.maxZ : sl.minZ,
+        );
+        _corner.applyMatrix4(_m4);
+        if (_corner.x < minX) minX = _corner.x;
+        if (_corner.y < minY) minY = _corner.y;
+        if (_corner.z < minZ) minZ = _corner.z;
+        if (_corner.x > maxX) maxX = _corner.x;
+        if (_corner.y > maxY) maxY = _corner.y;
+        if (_corner.z > maxZ) maxZ = _corner.z;
+      }
+      out.push({
+        cx: (minX + maxX) / 2,
+        cy: (minY + maxY) / 2,
+        cz: (minZ + maxZ) / 2,
+        sx: maxX - minX,
+        sy: maxY - minY,
+        sz: maxZ - minZ,
+      });
+      written++;
+    }
+  }
+  return written;
+}
+
+/**
+ * Befüllt ein MoonRimLayer aus ALLEN InstancedMeshes einer Gruppe (props.ts-
+ * Fallbacks UND propsGltf.ts-GLBs/Extras).
+ *
+ * Instanzform (K7-Vertrag, Folge von #21217): SILHOUETTENNAHE Y-Slab-Boxen je
+ * Requisit-Instanz (`collectPropSlabsFromInstancedMesh` — je Geometrie-
+ * Schicht die reale Dreiecks-Ausdehnung), Schreibweise um die feste Welt-
+ * Bande MOON_RIM_BIND_BAND_M erweitert — der Modul-Gain (1.06) ist relativ
+ * zur Box, bei kleinen Requisiten wäre der Saum sonst sub-pixel. Der frühere
+ * K1-AABB-Vertrag (eine Voll-Box je Requisit) erzeugte an dünnen/ruunden
+ * Requisiten sichtbare AABB-FLÄCHEN (art-director Note 2, Belege Probe-Läufe
+ * 1–3 in ~/games/.evidence/m11-render3d-mond-rim-bind/); der Rest-Flächen-
+ * Anteil innerhalb der Slabs wird über den Kanten-Falloff des Moduls
+ * (`MOON_RIM_EDGE_BAND_M`, K7) auf ~0 gedrückt.
+ *
+ * > capacity (dokumentiertes Verhalten, K1/K7): die dem Anker (`anchorX/
+ * anchorZ` = Spieler-/Feld-Anker) NÄCHSTGELEGENEN REQUISITEN zuerst (Distanz²
+ * der Instanz-Position, Gleichstand über Index) — ab Kapazität bekommt der
+ * Rest kein Rim (die Distanz-Gewichtung `distanceFade` würde ihm in Spiel-
+ * Distanzen ohnehin das Gewicht nehmen); ein Requisit, dessen Slabs die
+ * Kapazität überschreiten, wird TEILWEISE gebunden (anker-nah hat Vorrang).
+ * Sortierung + Schreiben sind Build-Zeit (kein Hot-Path); das Frame-Update
+ * bleibt `rim.update(camera)`.
+ *
+ * Rückgabe: { total, bound, props } — total = gefundene Slab-Boxen, bound =
+ * geschriebene (≤ rim.capacity), props = Requisiten-Instanzen.
+ */
+export function fillMoonRimFromGroup(
+  rim: import("./eliteRim").MoonRimLayer,
+  group: THREE.Object3D,
+  anchorX: number,
+  anchorZ: number,
+): { total: number; bound: number; props: number } {
+  const boxes: MoonRimPropBox[] = [];
+  const spans: { start: number; end: number; d2: number; idx: number }[] = [];
+  let idx = 0;
+  group.traverse((o) => {
+    if (!(o as THREE.InstancedMesh).isInstancedMesh) return; // Rim-Mesh ist plain Mesh → nie Selbstbindung
+    const mesh = o as THREE.InstancedMesh;
+    for (let i = 0; i < mesh.count; i++, idx++) {
+      const start = boxes.length;
+      collectPropSlabsFromInstancedMesh(mesh, boxes, MOON_RIM_BIND_SLABS_Y, i);
+      const end = boxes.length;
+      // Anker-Distanz je REQUISIT (Instanz-Position aus der Matrix, Spalten 12/13/14).
+      mesh.getMatrixAt(i, _m4);
+      spans.push({
+        start, end,
+        d2: (_m4.elements[12] - anchorX) ** 2 + (_m4.elements[14] - anchorZ) ** 2,
+        idx,
+      });
+    }
+  });
+  // Anker-nah zuerst (deterministisch: Distanz², dann Requisit-Index).
+  spans.sort((a, b) => (a.d2 !== b.d2 ? a.d2 - b.d2 : a.idx - b.idx));
+  let bound = 0;
+  const cap = rim.capacity;
+  for (const p of spans) {
+    for (let k = p.start; k < p.end && bound < cap; k++) {
+      const b = boxes[k];
+      // K7: Bande + Gain-Anteil, gekappt auf BAND_MAX_M je Seite
+      // (moonRimBindSlabSizeM — Kennzahl 2–4 px + Falloff ≤ 4 px).
+      rim.writeInstance(
+        bound,
+        b.cx, b.cy, b.cz,
+        moonRimBindSlabSizeM(b.sx),
+        moonRimBindSlabSizeM(b.sy),
+        moonRimBindSlabSizeM(b.sz),
+      );
+      bound++;
+    }
+  }
+  rim.instanceCount = bound;
+  return { total: boxes.length, bound, props: spans.length };
 }
 
 export class PropField {
