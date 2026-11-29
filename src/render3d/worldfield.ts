@@ -179,23 +179,27 @@ void main() {
 
 const TERRAIN_FRAG = /* glsl */ `
 precision highp float;
-precision highp sampler2DArray;
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
 varying float vTint;
-uniform sampler2DArray uGround;
+uniform sampler2D uT0; // Silt
+uniform sampler2D uT1; // Schlamm
+uniform sampler2D uT2; // Moos
+uniform sampler2D uT3; // Gras
+uniform sampler2D uT4; // Stein
+uniform sampler2D uT5; // Wurzeln
 uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
 ${TOON_HEAD}
 void main() {
-  vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m
+  vec2 uv = vWorld.xz; // 1 Kachel = 1 m → 128 Texel/m (Wrap REPEAT je Kachel)
   vec3 albedo =
-    texture(uGround, vec3(uv, 0.0)).rgb * vW0.x +
-    texture(uGround, vec3(uv, 1.0)).rgb * vW0.y +
-    texture(uGround, vec3(uv, 2.0)).rgb * vW0.z +
-    texture(uGround, vec3(uv, 3.0)).rgb * vW0.w +
-    texture(uGround, vec3(uv, 4.0)).rgb * vW1.x +
-    texture(uGround, vec3(uv, 5.0)).rgb * vW1.y;
+    texture2D(uT0, uv).rgb * vW0.x +
+    texture2D(uT1, uv).rgb * vW0.y +
+    texture2D(uT2, uv).rgb * vW0.z +
+    texture2D(uT3, uv).rgb * vW0.w +
+    texture2D(uT4, uv).rgb * vW1.x +
+    texture2D(uT5, uv).rgb * vW1.y;
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
@@ -247,14 +251,14 @@ void main() {
   float shoreEdge = smoothstep(-0.12, -0.015, h);
   float arc = step(0.55, fract(h * 15.0 + uTime * 0.25));
   float gaps = step(0.3, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 2.0) * 7.31));
-  float foam = shoreEdge * arc * gaps;
+  float foam = shoreEdge * arc * gaps * step(h, -0.005); // Schaum nur auf Wasserzellen
   col = mix(col, uFoamCol, foam * 0.9);
   float sparkle = step(0.995, cellHash(floor(vWorld.xz * 2.0) + floor(uTime * 2.0) * 13.7));
   col += uFoamCol * sparkle * smoothstep(0.2, 0.6, depth) * 0.9;
   float dist = length(vWorld - uCamPos);
   float fog = clamp(dist / 260.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
-  float mist = mistPatch * 0.38;
+  float mist = mistPatch * 0.2; // gedämpft ggü. Preview (three/Post-Kette heller)
   gl_FragColor = vec4(toLinear(mix(mix(col, uMist, mist), uFog, fog)), 1.0);
 }
 `;
@@ -333,11 +337,12 @@ function buildHeightTexture(): THREE.DataTexture {
   return tex;
 }
 
-function buildGroundArrayTexture(): THREE.DataArrayTexture {
-  const tex = new THREE.DataArrayTexture(
-    makeGroundTiles(), GROUND_TILE_PX, GROUND_TILE_PX, GROUND_LAYERS,
-  );
-  tex.format = THREE.RGBAFormat;
+function buildGroundTileTexture(layer: number): THREE.DataTexture {
+  const all = makeGroundTiles();
+  const px = GROUND_TILE_PX;
+  const tile = new Uint8Array(px * px * 4);
+  tile.set(all.subarray(layer * px * px * 4, (layer + 1) * px * px * 4));
+  const tex = new THREE.DataTexture(tile, px, px, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = THREE.NearestFilter;
   // Lineares Verkleinern erlaubt (Dom 21:45Z); Mipmaps nur auf Gelände (§6.1).
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -378,14 +383,18 @@ export class WorldField {
 
   constructor(dbg?: string | null) {
     this.mood = makeMoodUniforms();
-    const groundTex = buildGroundArrayTexture();
     this.heightTex = buildHeightTexture();
 
     const terrainMat = new THREE.ShaderMaterial({
       vertexShader: TERRAIN_VERT,
       fragmentShader: TERRAIN_FRAG,
       uniforms: {
-        uGround: { value: groundTex },
+        uT0: { value: buildGroundTileTexture(0) },
+        uT1: { value: buildGroundTileTexture(1) },
+        uT2: { value: buildGroundTileTexture(2) },
+        uT3: { value: buildGroundTileTexture(3) },
+        uT4: { value: buildGroundTileTexture(4) },
+        uT5: { value: buildGroundTileTexture(5) },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : 0 },
         ...this.mood,
       },
