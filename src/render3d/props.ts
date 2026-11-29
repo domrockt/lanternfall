@@ -106,6 +106,8 @@ export interface FallbackProp {
   geo: THREE.BufferGeometry;
   color: number;
   height: number;
+  /** Optionaler Emissive-Ton (Leuchtpilze — Lane m11-render3d-requisiten-farben-zielbild). */
+  emissive?: number;
 }
 
 // --- Nacht-Tönung der Prop-Materialien (Lane m11-render3d-props-nacht-tint) --
@@ -143,12 +145,21 @@ export interface FallbackProp {
  * (visuelles Kriterium, art-director) — Entscheidung analog Analyse-Regel 3
  * festgehalten: Ambient ×0,45 ≈ Hemipanel 0,55 → 0,25 effektiv (Moor-Nacht-
  * Richtung der lighting-mood-Lane), Rampe ×~0,8 der geteilten Stufen,
- * Fog ×0,4 (Rest-Dunst hält Tiefe, Nacht-Tönung dominiert).
+ * Fog ×0,25 (Rest-Dunst hält Tiefe, Nacht-Tönung dominiert; Lane
+ * m11-render3d-requisiten-farben-zielbild — Dom Punkt 4 „nicht entfärbt
+ * durch Nebel“ — hat 0,4 auf 0,25 reduziert, Test-Pin angepasst).
  */
 export const PROP_NIGHT_GRADIENT_STEPS = [46, 92, 205] as const;
 export const PROP_NIGHT_TINT = 0x7e8899;
 export const PROP_NIGHT_AMBIENT_SCALE = 0.45;
-export const PROP_NIGHT_FOG_SCALE = 0.4;
+/**
+ * Fog ×0,25 (Lane m11-render3d-requisiten-farben-zielbild, Dom 2026-11-29
+ * Punkt 4 „Requisiten … nicht entfärbt durch Nebel“): die nacht-tint-Lane
+ * hatte 0,4 gesetzt; der props-seitige Anteil wird weiter reduziert —
+ * Props behalten Tiefenstaffelung, der helle Nebel wischt sie aber nur
+ * noch schwach aus (globaler Nebel/Fog-Farben gehören NICHT in diese Lane).
+ */
+export const PROP_NIGHT_FOG_SCALE = 0.25;
 
 let propNightGradient: THREE.DataTexture | null = null;
 
@@ -204,6 +215,98 @@ export function applyPropsNightAmbient(mat: THREE.Material): void {
       );
   };
   mat.customProgramCacheKey = () => "lf-prop-night-ambient";
+}
+
+// --- Zielbild-Farben der Requisiten (Lane m11-render3d-requisiten-farben-zielbild) ---
+
+/**
+ * Dom 2026-11-29T09:45Z Punkt 4: „Requisiten farbig und plastisch — Stein
+ * grau-beige, Holz braun, Leuchtpilze leuchtend türkis (Effekt-Lichter/
+ * Emissive) — nicht entfärbt durch Nebel.“ Referenzbänder aus ZIELBILD
+ * (Bildmessung scripts/m11-zielbild-farbband.mjs, Belege in
+ * ~/games/.evidence/m11-render3d-requisiten-farben-zielbild/):
+ *  - Stein: Lit-Flächen #7d7a72/#8a8f94 (Briefing), warme Grabstein-Flächen
+ *    #8c7159 (eigene Messung) → grau-beige.
+ *  - Holz: #483a33 (eigene Messung, Warmfilter) ≈ Briefing #4a4038.
+ *  - Pilz: Hut-Körper ~#2a9d88, Glanzlicht #3fd0c9 (Briefing) → Emissive.
+ *
+ * Die Werte ersetzen den kühlen PROP_NIGHT_TINT (0x7e8899) an den
+ * Material-Aufrufstellen je Typ — die gepinnte Nacht-Rampe/Ambient der
+ * nacht-tint-Lane bleibt unangetastet. Baseline (K1, typ-regionen-vorher):
+ * Stein median #160b03, Holz #020101 (fast schwarz), Pilz-Hut #1a2f25
+ * (dunkel blauviolett, keine Emissive) → Multiplikatoren bewusst heller
+ * als der alte Nacht-Tint, da die GLB-Texturen dunkel sind.
+ */
+export const PROP_ZIEL_STEIN = 0x9c968a; // grau-beige (heller+wärmer als Nacht-Tint)
+export const PROP_ZIEL_HOLZ = 0xb08868; // warmes Braun, Korrektur 1 (nachher-Messung: 0x8a6f58 blieb in Rampen-Schatten fast schwarz)
+export const PROP_ZIEL_PILZ_HUT = 0x62d6cc; // türkis Hut-Multiplikator
+export const PROP_PILZ_EMISSIVE = 0x3fd0c9; // Leuchtfarbe (Briefing ~#3fd0c9)
+export const PROP_PILZ_EMISSIVE_INTENSITY = 1.2;
+
+/** Requisitentyp für die Zielbild-Farben. */
+export type PropZielTyp = "stein" | "holz" | "pilz";
+
+/**
+ * Key (Worldgen-TypeId ODER GLB-Rezeptname) → Typ. moor_bush (Mooskissen)
+ * und ruin_fence (Zaun, emberOrange — Lane zaun-fallback) bleiben ohne
+ * Ziel-Typ und behalten die Nacht-Tönung.
+ */
+export const PROP_ZIEL_TYP: Record<string, PropZielTyp> = {
+  // Stein
+  moor_stone: "stein",
+  "moor-mooskiesel": "stein",
+  ruin_grave: "stein",
+  ruin_wall: "stein",
+  ruin_column: "stein",
+  ruin_chapel_wall: "stein",
+  ruin_statue: "stein",
+  ruin_well: "stein",
+  ruin_stairs: "stein",
+  ruin_fallen_arch: "stein",
+  "ruinen-grab": "stein",
+  "ruinen-mauer-fragment": "stein",
+  "ruinen-saeule-geborsten": "stein",
+  "ruinen-kapellenwand": "stein",
+  "ruinen-statue": "stein",
+  "ruinen-brunnen": "stein",
+  "ruinen-treppe": "stein",
+  "ruinen-bogen-gestuerzt": "stein",
+  "ruinen-obelisk": "stein",
+  "ruinen-torbogen": "stein",
+  // Holz
+  "moor-baum-totholz": "holz",
+  "moor-laternenpfahl": "holz",
+  // Pilz
+  moor_mushroom: "pilz",
+  "moor-leuchtpilz": "pilz",
+};
+
+/** Typ zu TypeId/Rezeptname (rein; null = kein Ziel-Typ, Verhalten unverändert). */
+export function propZielTyp(key: string): PropZielTyp | null {
+  return PROP_ZIEL_TYP[key] ?? null;
+}
+
+/**
+ * Material-Grundfarbe je Typ: bei GLB mit Textur (map) ist die Farbe der
+ * Multiplikator auf die dunkle Albedo (heller Zielton direkt), ohne Textur
+ * ist sie die Albedo selbst → nightTintedColor (Nacht-Grundtönung bleibt).
+ * Ohne Ziel-Typ: unverändertes Verhalten (Nacht-Tint bzw. 0xb0b0b0-Fallback).
+ */
+export function zielMaterialColor(typ: PropZielTyp | null, hasMap: boolean): number {
+  if (!typ) return hasMap ? PROP_NIGHT_TINT : nightTintedColor(0xb0b0b0).getHex();
+  const base =
+    typ === "stein" ? PROP_ZIEL_STEIN : typ === "holz" ? PROP_ZIEL_HOLZ : PROP_ZIEL_PILZ_HUT;
+  return hasMap ? base : nightTintedColor(base).getHex();
+}
+
+/** Emissive-Farbe je Typ (nur Leuchtpilze leuchten — Dom Punkt 4). */
+export function zielEmissive(typ: PropZielTyp | null): number {
+  return typ === "pilz" ? PROP_PILZ_EMISSIVE : 0x000000;
+}
+
+/** Emissive-Intensität (nur sinnvoll mit zielEmissive > 0). */
+export function zielEmissiveIntensity(typ: PropZielTyp | null): number {
+  return typ === "pilz" ? PROP_PILZ_EMISSIVE_INTENSITY : 1;
 }
 
 function mushroom(): THREE.BufferGeometry {
@@ -300,22 +403,27 @@ function fence(): THREE.BufferGeometry {
 }
 
 const FALLBACK_PROPS: Record<string, FallbackProp> = {
-  moor_stone: { geo: boulder(), color: PAL[5], height: 0.9 },
-  moor_mushroom: { geo: mushroom(), color: PAL[30], height: 0.35 },
+  // Farben je Typ nach ZIELBILD (Lane m11-render3d-requisiten-farben-zielbild):
+  // Stein grau-beige (PROP_ZIEL_STEIN statt blaugraues PAL[5]/PAL[6]/PAL[7]),
+  // Leuchtpilz türkis + Emissive (statt moor-grün PAL[30]). Call-Sites tönen
+  // über nightTintedColor weiter auf Nacht ab. moor_bush/moor-Grün und der
+  // Zaun (emberOrange, Lane zaun-fallback) bleiben unverändert.
+  moor_stone: { geo: boulder(), color: PROP_ZIEL_STEIN, height: 0.9 },
+  moor_mushroom: { geo: mushroom(), color: PROP_ZIEL_PILZ_HUT, emissive: PROP_PILZ_EMISSIVE, height: 0.35 },
   moor_bush: { geo: bush(), color: PAL[29], height: 1.1 },
-  ruin_grave: { geo: gravestone(), color: PAL[6], height: 0.8 },
-  ruin_wall: { geo: wallSlab(), color: PAL[7], height: 1.8 },
+  ruin_grave: { geo: gravestone(), color: PROP_ZIEL_STEIN, height: 0.8 },
+  ruin_wall: { geo: wallSlab(), color: PROP_ZIEL_STEIN, height: 1.8 },
   ruin_fence: { geo: fence(), color: PAL[17], height: 1.0 },
   // Lane m11-render3d-ruinen-bind (K2): die 6 neuen Ruinen-TypeIds brauchen
   // Fallback-Geometrie — ohne Eintrag verschwinden ihre Positionen bei
   // fehlgeschlagener GLB-Ladung (v1-Lektion „Requisiten verschwinden nie“).
   // Einfache Paletten-Silhouetten (Höhe = heightM des Rezepts, SSOT ruins-set.ts).
-  ruin_column: { geo: fallbackColumn(), color: PAL[7], height: 3.4 },
-  ruin_chapel_wall: { geo: fallbackChapelWall(), color: PAL[7], height: 3.6 },
-  ruin_statue: { geo: fallbackStatue(), color: PAL[6], height: 2.6 },
-  ruin_well: { geo: fallbackWell(), color: PAL[7], height: 1.4 },
-  ruin_stairs: { geo: fallbackStairs(), color: PAL[7], height: 1.6 },
-  ruin_fallen_arch: { geo: fallbackFallenArch(), color: PAL[7], height: 1.2 },
+  ruin_column: { geo: fallbackColumn(), color: PROP_ZIEL_STEIN, height: 3.4 },
+  ruin_chapel_wall: { geo: fallbackChapelWall(), color: PROP_ZIEL_STEIN, height: 3.6 },
+  ruin_statue: { geo: fallbackStatue(), color: PROP_ZIEL_STEIN, height: 2.6 },
+  ruin_well: { geo: fallbackWell(), color: PROP_ZIEL_STEIN, height: 1.4 },
+  ruin_stairs: { geo: fallbackStairs(), color: PROP_ZIEL_STEIN, height: 1.6 },
+  ruin_fallen_arch: { geo: fallbackFallenArch(), color: PROP_ZIEL_STEIN, height: 1.2 },
 };
 
 export function fallbackPropFor(typeId: string): FallbackProp | null {

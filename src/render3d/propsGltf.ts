@@ -37,7 +37,16 @@ import { comparePropInstances, placeProps, type PropInstance } from "../worldgen
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
 import { CHUNK_SIZE } from "../worldgen/terrain";
-import { applyPropsNightAmbient, nightTintedColor, propsNightGradientMap, PROP_NIGHT_TINT } from "./props";
+import {
+  applyPropsNightAmbient,
+  nightTintedColor,
+  propsNightGradientMap,
+  PROP_PILZ_EMISSIVE_INTENSITY,
+  propZielTyp,
+  zielEmissive,
+  zielEmissiveIntensity,
+  zielMaterialColor,
+} from "./props";
 import { fallbackPropFor } from "./props";
 
 /** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
@@ -360,7 +369,12 @@ export class PropFieldGltf {
       if (resolvePropBinding(typeId).kind === "glb") continue;
       const fb = fallbackPropFor(typeId);
       if (!fb) continue; // unbekannter Typ: Position entfällt (dokumentiert)
-      const mat = new THREE.MeshToonMaterial({ color: nightTintedColor(fb.color), gradientMap: gradient });
+      const mat = new THREE.MeshToonMaterial({
+        color: nightTintedColor(fb.color),
+        gradientMap: gradient,
+        emissive: fb.emissive ?? 0x000000,
+        emissiveIntensity: fb.emissive ? PROP_PILZ_EMISSIVE_INTENSITY : 1,
+      });
       applyPropsNightAmbient(mat);
       const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
       mesh.castShadow = false; // Draw-Call-Budget (K3) — siehe Lane-Doku
@@ -402,7 +416,12 @@ export class PropFieldGltf {
         // Fehlgeschlagene Ladung → Low-Poly-Ersatz an denselben Positionen.
         const fb = fallbackPropFor(typeId);
         if (fb && list.length > 0) {
-          const mat = new THREE.MeshToonMaterial({ color: nightTintedColor(fb.color), gradientMap: gradient });
+          const mat = new THREE.MeshToonMaterial({
+            color: nightTintedColor(fb.color),
+            gradientMap: gradient,
+            emissive: fb.emissive ?? 0x000000,
+            emissiveIntensity: fb.emissive ? PROP_PILZ_EMISSIVE_INTENSITY : 1,
+          });
           applyPropsNightAmbient(mat);
           const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
           mesh.castShadow = false;
@@ -424,13 +443,16 @@ export class PropFieldGltf {
       geo.computeBoundingBox();
       const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
       geo.translate(0, -minY, 0); // Ursprung am Fuß
+      // Zielbild-Farben je Typ (Lane m11-render3d-requisiten-farben-zielbild):
+      // Stein grau-beige / Holz braun als helle Multiplikatoren auf die dunkle
+      // GLB-Albedo, Leuchtpilze türkis + Emissive (Effekt-Licht, Dom Punkt 4).
+      const typ = propZielTyp(typeId);
       const mat = new THREE.MeshToonMaterial({
         map: asset.map ?? null,
         gradientMap: gradient,
-        // Nacht-Tönung (Lane m11-render3d-props-nacht-tint): dunkler kühler
-        // Multiplikator statt 0xffffff — die Albedo wird nicht mehr zu
-        // blassgrau ausgewaschen (Muss 3 Folgeabnahme).
-        color: asset.map ? PROP_NIGHT_TINT : nightTintedColor(0xb0b0b0).getHex(),
+        color: zielMaterialColor(typ, !!asset.map),
+        emissive: zielEmissive(typ),
+        emissiveIntensity: zielEmissiveIntensity(typ),
       });
       applyPropsNightAmbient(mat);
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
@@ -464,12 +486,15 @@ export class PropFieldGltf {
         geo.computeBoundingBox();
         const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
         geo.translate(0, -minY, 0);
+        const typ = propZielTyp(extra.name); // Extras: Rezeptname als Key
         const mat = new THREE.MeshToonMaterial({
           map: asset.map ?? null,
           gradientMap: gradient,
-          // Nacht-Tönung wie Abschnitt 4 (Muss 3): auch die Proto-Extras
-          // (Baum/Laternenpfahl = dominante GLB-Fläche in Übersicht/Ufer).
-          color: asset.map ? PROP_NIGHT_TINT : nightTintedColor(0xb0b0b0).getHex(),
+          // Zielbild-Farben wie Abschnitt 4 (Lane m11-render3d-requisiten-
+          // farben-zielbild): Baum/Laternenpfahl = holz, Obelisk/Torbogen = stein.
+          color: zielMaterialColor(typ, !!asset.map),
+          emissive: zielEmissive(typ),
+          emissiveIntensity: zielEmissiveIntensity(typ),
         });
         applyPropsNightAmbient(mat);
         const mesh = new THREE.InstancedMesh(geo, mat, spots.length);

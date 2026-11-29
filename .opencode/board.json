@@ -31760,11 +31760,17 @@
       "id": 19642,
       "title": "m11-render3d-requisiten-farben-zielbild K2: Farben + Emissive nach ZIELBILD",
       "description": "Material-/Tint-Werte je Typ in props.ts/propsGltf.ts Richtung Zielband (Stein #7d7a72/#8a8f94, Holz ~#4a4038, Pilze emissive ~#3fd0c9); Emissive-Maske/Effekt-Licht für Leuchtpilze; props-seitige Nebel-Auswaschung reduziert. Abnahme: tsc rc=0, gezielte Tests grün, Werte in Doku dokumentiert.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "lane-agent",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T11:35:53.635Z",
+          "by": "lane-agent",
+          "text": "todo → doing: K2 Material-/Tint-Werte + Emissive Pilze + Fog-Skalierung"
+        }
+      ],
       "created": "2026-11-29T11:18:54.112Z",
-      "updated": "2026-11-29T11:18:54.112Z"
+      "updated": "2026-11-29T11:35:53.635Z"
     },
     {
       "id": 19643,
