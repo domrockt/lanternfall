@@ -27154,7 +27154,7 @@
       "id": 17723,
       "title": "m11-render3d-hero-billboard K1: Befund Spieler-Exponierung (SimBindSource/SimView)",
       "description": "Abnahmekriterium: Lane-Doku dokumentiert, welche Spieler-Felder SimBindSource.view (playerX/playerZ/playerDirX/playerDirZ, Meter) und src/sim/view.ts exponieren; Facing-Quelle (Bewegungsrichtung → Octant, Mirror des facingOctant-Musters) und Alive-Logik benannt; keine Edits an simSource.ts/src/sim/** (fremder Claim).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:29:02Z",
@@ -27165,16 +27165,21 @@
           "at": "2026-11-29T05:31:02Z",
           "by": "build",
           "text": "doing → review: K1 Befund in docs/lanes/m11-render3d-hero-billboard.md: view.playerX/Z (Meter), playerDirX/Z (Bewegungs-Input → Octant-Spiegel), animTime tick-gebunden; Alive per Konstruktion; kein simSource.ts-Edit, kein requests-Bedarf. Commit 0b40b8a0."
+        },
+        {
+          "at": "2026-11-29T06:16:32Z",
+          "by": "build",
+          "text": "review → done: K1 Befund abgeschlossen — Commit 0b40b8a0, reviewer-PASS über Gesamtlane bestätigt."
         }
       ],
       "created": "2026-11-29T05:29:00Z",
-      "updated": "2026-11-29T05:31:02Z"
+      "updated": "2026-11-29T06:16:32Z"
     },
     {
       "id": 17724,
       "title": "m11-render3d-hero-billboard K2: src/render3d/hero.ts Hero-Billboard (Kael/Mira-Sheet)",
       "description": "Abnahmekriterium: hero.ts (NEU) lädt 8-Richtungs-×8-Walk-Frames-Sheet (2240² Kael retouch / 2224² Mira), eigene Billboard-Mesh/Shader-Infra im bosses.ts-Muster, Rezept-Konsum über assets/recipes/{kael,mira}.json (?raw); KEINE Edits an billboards.ts/sprites.ts/main.ts; Charakter-Wechsel über Parameter (beide Helden instanziierbar).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:31:02Z",
@@ -27185,49 +27190,70 @@
           "at": "2026-11-29T05:36:11Z",
           "by": "build",
           "text": "doing → review: hero.ts neu (K2): Sheet-Vertrag 8×8, Rezept-Konsum beider Helden, eigene Billboard-Infra im bosses/billboards-Muster, kein Edit an fremden Dateien. Build rc=0, tsc rc=0, sim-bind-Tests 13/13. Commit 9275912b."
+        },
+        {
+          "at": "2026-11-29T06:16:32Z",
+          "by": "build",
+          "text": "review → done: K2 hero.ts abgeschlossen — Commit 9275912b, reviewer-PASS (keine Claim-Verstöße, Shader-Math synchron)."
         }
       ],
       "created": "2026-11-29T05:29:00Z",
-      "updated": "2026-11-29T05:36:11Z"
+      "updated": "2026-11-29T06:16:32Z"
     },
     {
       "id": 17725,
       "title": "m11-render3d-hero-billboard K3: Bindung an Spieler-Zustand (tick-genau, Boden)",
       "description": "Abnahmekriterium: HeroBillboard.bindFromSim(source) setzt Position (playerX/playerZ) und Facing-Octant aus view.playerDirX/Z tick-genau; Frame-Auswahl Idle (frame 0) vs Walk (8er-Zyklus nach animTime); Boden-Verankerung über heightNearest (kein Schweben).",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:36:11Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Bindung an Spieler-Zustand (bindHeroFromView + bootHeroProbe-Verkabelung)."
+        },
+        {
+          "at": "2026-11-29T06:16:32Z",
+          "by": "build",
+          "text": "doing → done: K3 Bindung abgeschlossen — Commit 73627be5, Test 16/16, reviewer-PASS."
         }
       ],
       "created": "2026-11-29T05:29:00Z",
-      "updated": "2026-11-29T05:36:11Z"
+      "updated": "2026-11-29T06:16:32Z"
     },
     {
       "id": 17726,
       "title": "m11-render3d-hero-billboard K4: Determinismus fixer Seed + Charakter-Wahl",
       "description": "Abnahmekriterium: Gleicher Seed → bitgleiche Hero-Bindung (x/z/Facing/Frame) über N Ticks in zwei unabhängigen Quellen-Instanzen; kael und mira sauber über Parameter umschaltbar ( gleiche Bind-Pfad-Funktion).",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:40:06Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Determinismus fixer Seed + Charakter-Wechsel (Test-Erweiterung)."
+        },
+        {
+          "at": "2026-11-29T06:16:32Z",
+          "by": "build",
+          "text": "doing → done: K4 Determinismus abgeschlossen — Commit d25660d0, reviewer-PASS."
         }
       ],
       "created": "2026-11-29T05:29:00Z",
-      "updated": "2026-11-29T05:40:06Z"
+      "updated": "2026-11-29T06:16:32Z"
     },
     {
       "id": 17727,
       "title": "m11-render3d-hero-billboard K5: Probe-Skript + Vitest-Test + Doku + .lane-done",
       "description": "Abnahmekriterium: scripts/m11-render3d-hero-probe.mjs rendert beide Helden (?hero=kael|mira) über SimBindSource auf echter Welt → Screenshots shots/m11-render3d-hero-*; tests/render3d-hero-bind.test.ts prüft Position/Facing bitgleich gegen Sim-Referenz, beide Charaktere, grün; art-director-Sichtnotiz (≥4/5, Silhouette vor Horde) in Lane-Doku; .lane-done committed.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:16:32Z",
+          "by": "build",
+          "text": "todo → done: K5 abgeschlossen — Commit 063722b2 + Snapshot bcdc137e: Probe PASS (RPL-S, 0 Fehler), art-director PASS 4,0/4,5, reviewer-PASS (3 Punkte behoben), Boden-Kriterium quantitativ erfüllt, .lane-done."
+        }
+      ],
       "created": "2026-11-29T05:29:00Z",
-      "updated": "2026-11-29T05:29:00Z"
+      "updated": "2026-11-29T06:16:32Z"
     }
   ]
 }
