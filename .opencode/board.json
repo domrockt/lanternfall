@@ -24096,25 +24096,36 @@
    "id": 16086,
    "title": "m11-pickups-recipes K1: gem-xp.json (Stufen klein/mittel/gross nach v1-Farben)",
    "description": "Owner: coder, Kontrolleur: art-director. Rezept-Schema aus assets/recipes/enemies/*-prop.json (Parts-/Billboard-Rezept) uebernehmen; assets/recipes/pickups/gem-xp.json mit 3 Stufen (klein=bone/candleWhite, mittel=amber/lantern, gross=crimson/hotRed) wie v1 src/gfx/textures.ts gem_small/medium/large. Abnahme: JSON valide, Tri-Schaetzung <= Budget, Palettenrollen nur aus src/palette.ts.",
-   "column": "doing",
+   "column": "review",
    "notes": [
     {
      "at": "2026-11-29T00:38:41Z",
      "by": "build",
      "text": "todo → doing: K1 gestartet: gem-xp.json nach Wolf-Parts-Muster, 3 Stufen mit v1-Farben"
+    },
+    {
+     "at": "2026-11-29T00:39:36Z",
+     "by": "build",
+     "text": "doing → review: K1 Commit e23afa87 — Rezept schema-valid (Python-Check: JSON ok, Tri 44<=64 je Stufe, Farbrollen alle in src/palette.ts). art-director-Urteil folgt gesammelt in K4."
     }
    ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:38:41Z"
+   "updated": "2026-11-29T00:39:36Z"
   },
   {
    "id": 16087,
    "title": "m11-pickups-recipes K2: chest.json (geschlossen/oeffnbar, m10-chest-reveal-Farbwelt)",
    "description": "Owner: coder, Kontrolleur: art-director. assets/recipes/pickups/chest.json: Truhen-Parts-Rezept mit states closed/open, Farbwelt an m10-chest-reveal-Inszenierung (emberBrown/emberOrange Holz, amber/lantern Gold-Besatz, glow/lanternWhite Strahl-Farben). Abnahme: JSON valide, beide States parts-vollstaendig, Tri <= Budget.",
-   "column": "todo",
-   "notes": [],
+   "column": "doing",
+   "notes": [
+    {
+     "at": "2026-11-29T00:39:36Z",
+     "by": "build",
+     "text": "todo → doing: K2 gestartet: chest.json (states closed/open, m10-chest-reveal-Farbwelt emberBrown/emberOrange + amber/lantern + glow/lanternWhite)"
+    }
+   ],
    "created": "2026-11-29T00:37:24Z",
-   "updated": "2026-11-29T00:37:24Z"
+   "updated": "2026-11-29T00:39:36Z"
   },
   {
    "id": 16088,

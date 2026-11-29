@@ -1,0 +1,66 @@
+{
+  "id": "chest",
+  "label": "Truhe — Pickup-Parts-Rezept, geschlossen/oeffnbar (v2-Billboard)",
+  "source": "src/gfx/textures.ts#chest_closed/chest_open + m10-chest-reveal-Inszenierung (Panel/Strahl-Farbwelt: Holz emberBrown/emberOrange, Gold-Besatz amber/lantern, Metall blueGrey, Schluesselglow glow, Strahl/Glanz lanternWhite)",
+  "class": "pickup",
+  "rig": "none — statische Truhe; Deckel oeffnet als starrer Koerperteil um hinteren Scharnier-Pivot (states unten); Strahl = fester emissive Block aus der Reveal-Inszenierung, kein Partikelsystem im Rezept",
+  "triangleBudget": 224,
+  "heightM": 0.85,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "states": {
+    "closed": {
+      "heightM": 0.49,
+      "parts": [
+        { "shape": "box", "sizeM": [0.56, 0.30, 0.40], "offsetM": [0, 0.15, 0], "colorRole": "emberBrown (Truhen-Koerper, Holz)" },
+        { "shape": "box", "sizeM": [0.44, 0.20, 0.02], "offsetM": [0, 0.14, 0.20], "colorRole": "emberOrange (Front-Panel, 1 Stufe heller)" },
+        { "shape": "box", "sizeM": [0.60, 0.14, 0.44], "offsetM": [0, 0.37, 0], "colorRole": "emberOrange (Deckel)" },
+        { "shape": "box", "sizeM": [0.60, 0.05, 0.44], "offsetM": [0, 0.465, 0], "colorRole": "lantern (Deckel-Krone gold, v1 'l')" },
+        { "shape": "box", "sizeM": [0.60, 0.03, 0.02], "offsetM": [0, 0.315, 0.21], "colorRole": "lantern (Deckel-Frontkante gold)" },
+        { "shape": "box", "sizeM": [0.05, 0.30, 0.42], "offsetM": [-0.22, 0.15, 0], "colorRole": "blueGrey (Metallband links)" },
+        { "shape": "box", "sizeM": [0.05, 0.30, 0.42], "offsetM": [0.22, 0.15, 0], "colorRole": "blueGrey (Metallband rechts)" },
+        { "shape": "box", "sizeM": [0.05, 0.16, 0.46], "offsetM": [-0.22, 0.39, 0], "colorRole": "blueGrey (Deckelband links, fest am Deckel)" },
+        { "shape": "box", "sizeM": [0.05, 0.16, 0.46], "offsetM": [0.22, 0.39, 0], "colorRole": "blueGrey (Deckelband rechts, fest am Deckel)" },
+        { "shape": "box", "sizeM": [0.12, 0.16, 0.04], "offsetM": [0, 0.28, 0.20], "colorRole": "amber (Schloss-Beschlag)" },
+        { "shape": "box", "sizeM": [0.05, 0.07, 0.02], "offsetM": [0, 0.28, 0.23], "colorRole": "glow (Schluesselglow, emissive)" },
+        { "shape": "box", "sizeM": [0.04, 0.04, 0.02], "offsetM": [-0.16, 0.42, 0.22], "colorRole": "lanternWhite (Glanz auf Deckel, emissive)" }
+      ]
+    },
+    "open": {
+      "heightM": 0.85,
+      "note": "Deckel um -70° um den hinteren oberen Scharnier-Pivot gekippt (rotDeg/pivotM je Deckel-Part); Inneres leuchtet, Strahl wie m10-chest-reveal (beam) als fester emissive Block.",
+      "parts": [
+        { "shape": "box", "sizeM": [0.56, 0.30, 0.40], "offsetM": [0, 0.15, 0], "colorRole": "emberBrown (Truhen-Koerper, Holz)" },
+        { "shape": "box", "sizeM": [0.44, 0.20, 0.02], "offsetM": [0, 0.14, 0.20], "colorRole": "emberOrange (Front-Panel)" },
+        { "shape": "box", "sizeM": [0.05, 0.30, 0.42], "offsetM": [-0.22, 0.15, 0], "colorRole": "blueGrey (Metallband links)" },
+        { "shape": "box", "sizeM": [0.05, 0.30, 0.42], "offsetM": [0.22, 0.15, 0], "colorRole": "blueGrey (Metallband rechts)" },
+        { "shape": "box", "sizeM": [0.12, 0.16, 0.04], "offsetM": [0, 0.28, 0.20], "colorRole": "amber (Schloss-Beschlag)" },
+        { "shape": "box", "sizeM": [0.05, 0.07, 0.02], "offsetM": [0, 0.28, 0.23], "colorRole": "glow (Schluesselglow, emissive)" },
+        { "shape": "box", "sizeM": [0.48, 0.05, 0.32], "offsetM": [0, 0.30, 0], "colorRole": "glow (Inneres leuchtet, emissive)" },
+        { "shape": "box", "sizeM": [0.26, 0.52, 0.26], "offsetM": [0, 0.58, 0], "colorRole": "lanternWhite (Lichtstrahl wie m10-chest-reveal beam, emissive)" },
+        { "shape": "box", "sizeM": [0.60, 0.14, 0.44], "offsetM": [0, 0.37, 0], "rotDeg": [-70, 0, 0], "pivotM": [0, 0.37, -0.22], "colorRole": "emberOrange (Deckel geoeffnet)" },
+        { "shape": "box", "sizeM": [0.60, 0.05, 0.44], "offsetM": [0, 0.465, 0], "rotDeg": [-70, 0, 0], "pivotM": [0, 0.37, -0.22], "colorRole": "lantern (Deckel-Krone geoeffnet)" }
+      ]
+    }
+  },
+  "parts": [
+    { "shape": "box", "sizeM": [0.56, 0.30, 0.40], "offsetM": [0, 0.15, 0], "colorRole": "emberBrown (Referenz-Build = state closed)" },
+    { "shape": "box", "sizeM": [0.44, 0.20, 0.02], "offsetM": [0, 0.14, 0.20], "colorRole": "emberOrange (Front-Panel)" },
+    { "shape": "box", "sizeM": [0.60, 0.14, 0.44], "offsetM": [0, 0.37, 0], "colorRole": "emberOrange (Deckel)" },
+    { "shape": "box", "sizeM": [0.60, 0.05, 0.44], "offsetM": [0, 0.465, 0], "colorRole": "lantern (Deckel-Krone)" },
+    { "shape": "box", "sizeM": [0.60, 0.03, 0.02], "offsetM": [0, 0.315, 0.21], "colorRole": "lantern (Deckel-Frontkante)" },
+    { "shape": "box", "sizeM": [0.05, 0.30, 0.42], "offsetM": [-0.22, 0.15, 0], "colorRole": "blueGrey (Metallband links)" },
+    { "shape": "box", "sizeM": [0.05, 0.30, 0.42], "offsetM": [0.22, 0.15, 0], "colorRole": "blueGrey (Metallband rechts)" },
+    { "shape": "box", "sizeM": [0.05, 0.16, 0.46], "offsetM": [-0.22, 0.39, 0], "colorRole": "blueGrey (Deckelband links)" },
+    { "shape": "box", "sizeM": [0.05, 0.16, 0.46], "offsetM": [0.22, 0.39, 0], "colorRole": "blueGrey (Deckelband rechts)" },
+    { "shape": "box", "sizeM": [0.12, 0.16, 0.04], "offsetM": [0, 0.28, 0.20], "colorRole": "amber (Schloss-Beschlag)" },
+    { "shape": "box", "sizeM": [0.05, 0.07, 0.02], "offsetM": [0, 0.28, 0.23], "colorRole": "glow (Schluesselglow, emissive)" },
+    { "shape": "box", "sizeM": [0.04, 0.04, 0.02], "offsetM": [-0.16, 0.42, 0.22], "colorRole": "lanternWhite (Glanz, emissive)" }
+  ],
+  "animation": {
+    "kind": "none",
+    "note": "Truhe ruht (Idle ohne Bob — Bodenobjekt). Richtungen entstehen beim Render als 4 Ansichten (yaw 0/45/90/135°); Oeffnen ist ein State-Wechsel closed → open (Reveal-Sequenz im Spiel, src/logic/chest-reveal.ts), keine Loop-Animation.",
+    "frames": 1
+  },
+  "forgeNotes": "Tri-Schaetzung: closed 12 Parts x 12 = 144, open 10 Parts x 12 = 120 (Budget 224 gilt je State, worst case closed 144 <= 224). rotDeg = X-Rotation um pivotM (nur im open-State, Deckel + Krone gleicher Pivot => Deckel bleibt EIN Koerperteil, kein separates/hängendes Teil). Strahl im open-State bewusst kompakt (26 cm breit), damit die Silhouette geschlossen bleibt; emissive Parts (glow/lanternWhite) ungeschwaecht. Palettenrollen ausschliesslich aus src/palette.ts; Toon-Licht 3 Stufen, 32 Texel/m. Kontaktschatten bodennah (Truhe steht, kein Hover)."
+}
