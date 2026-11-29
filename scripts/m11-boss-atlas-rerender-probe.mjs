@@ -39,6 +39,31 @@ const JOBS = {
 };
 const COVEN_PARTS = ["coven_priesterin", "coven_akolyth1", "coven_akolyth2"];
 const CELL = 128; // Ziel-Zellmaß (Bedarf 13:05Z: 96 → 128)
+const GLUT = {
+  core: [207, 107, 38], // PAL 18
+  mid: [168, 74, 33], // PAL 17
+  edge: [122, 51, 26], // PAL 16
+};
+const BOB = [0, -1, -2, -1]; // Orb-Bob je Frame (px, deterministisch — wie m11-coven-recipes-probe.mjs)
+
+/** Emissive-Orb in exakten Glut-Palettenfarben backen (nach Snap, wie Vorher-Lane). */
+function bakeOrb(cell, orb, heightM, frame) {
+  const rPx = Math.max(2, Math.round((orb.rM * CELL) / heightM));
+  const cx = Math.round(orb.u * CELL);
+  const cy = Math.round(orb.v * CELL) + BOB[frame % 4];
+  for (let y = Math.max(0, cy - rPx); y <= Math.min(CELL - 1, cy + rPx); y++) {
+    for (let x = Math.max(0, cx - rPx); x <= Math.min(CELL - 1, cx + rPx); x++) {
+      const d = Math.hypot(x - cx, y - cy) / rPx;
+      if (d > 1) continue;
+      const c = d < 0.45 ? GLUT.core : d < 0.75 ? GLUT.mid : GLUT.edge;
+      const i = (y * CELL + x) * 4;
+      cell.data[i] = c[0];
+      cell.data[i + 1] = c[1];
+      cell.data[i + 2] = c[2];
+      cell.data[i + 3] = 255;
+    }
+  }
+}
 
 const log = (m) => console.log(`[m11-boss-atlas-rerender] ${m}`);
 
@@ -186,6 +211,14 @@ async function build() {
   mkdirSync(EVIDENCE_OUT, { recursive: true });
   const summary = { startedAt: new Date().toISOString(), cellPx: CELL, bosses: {}, textureBytesAfter: 0, textureBytesBefore: 0 };
 
+  // composition.json VOR dem Bau lesen: Orb-Config der coven-ForgeParts (Quelle der Orbs)
+  const compPath = join(REPO, "public/v2/bosses/coven/composition.json");
+  const comp = JSON.parse(readFileSync(compPath, "utf8"));
+  const orbCfg = {};
+  for (const p of comp.forgeParts) {
+    orbCfg[p.id] = { orb: p.orbs?.[0] ?? null, heightM: p.heightM };
+  }
+
   for (const [id, { job, file }] of Object.entries(JOBS)) {
     const jobDir = join(FORGE_DONE, job);
     if (!existsSync(join(jobDir, `${file}_albedo.png`))) {
@@ -207,6 +240,10 @@ async function build() {
         bosses.snapPalette(cellA);
         const s = bosses.postprocessBoss(id, cellA);
         bosses.snapPalette(cellA);
+        // coven-ForgeParts: Emissive-Orb NACH Snap backen (wie m11-coven-recipes-probe.mjs)
+        const oc = id.startsWith("coven_") ? orbCfg[id] : null;
+        if (oc?.orb) bakeOrb(cellA, oc.orb, oc.heightM, f);
+        if (oc?.orb) bosses.snapPalette(cellA);
         stats.greenRemoved += s.greenRemoved;
         stats.speckleFixed += s.speckleFixed;
         stats.thinSpikesRemoved += s.thinSpikesRemoved;
@@ -255,8 +292,6 @@ async function build() {
   }
 
   // composition.json: forgeParts cellPx/rect/jobs auf 128 heben (parts/orbs unangetastet)
-  const compPath = join(REPO, "public/v2/bosses/coven/composition.json");
-  const comp = JSON.parse(readFileSync(compPath, "utf8"));
   for (const p of comp.forgeParts) {
     if (!JOBS[p.id]) continue;
     p.cellPx = CELL;

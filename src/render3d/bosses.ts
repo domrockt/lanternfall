@@ -34,11 +34,12 @@ import { createSimBindSource } from "./simSource";
 // Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
 // ---------------------------------------------------------------------------
 
-/** Schmiede-Job-IDs der 3 PASS-Bosse (Belege in ~/games/.evidence/m11-assets-bosses/). */
+/** Schmiede-Job-IDs der 3 PASS-Bosse (Belege in ~/games/.evidence/m11-render3d-boss-atlas-rerender/).
+ *  K2 m11-render3d-boss-atlas-rerender: Re-Render über die 512-Render-Pipeline (Wünsche 21:45Z). */
 export const FORGE_JOBS = {
-  bone_lord: "20261128-231032-boss-bone-lord-06f9",
-  pale_shepherd: "20261128-231033-boss-pale-shepherd-6711",
-  hollow_king: "20261128-231033-boss-hollow-king-554b",
+  bone_lord: "20261129-153819-boss-bone-lord-0992",
+  pale_shepherd: "20261129-153819-boss-pale-shepherd-91fb",
+  hollow_king: "20261129-153819-boss-hollow-king-dfc2",
 } as const;
 
 /** Übergangs-Bosse (v1-Sprite) mit Befund-Grund. */
@@ -54,8 +55,12 @@ export const V1_FRAMES = 3;
 /** Ganzzahlige Nearest-Hochskalierung der v1-Sprites (keine Interpolation, K3). */
 export const V1_UPSCALE = 2;
 
-/** Forge-Atlas: 8 Richtungen × 8 Frames, Zelle 96 px → 768² (≤ 1024², K1). */
-export const CELL_PX = 96;
+/** Forge-Atlas: 8 Richtungen × 8 Frames, Zelle 128 px → 1024² (= 1024²-Grenze, K1).
+ *  K3 m11-render3d-boss-atlas-rerender: 96 → 128 — Bedarf 13:05Z (Boss-Quads 97–138 px im
+ *  1280x720-Framebuffer = 1,0–1,4× nicht-ganzzahlig; mit native-Auflösung 21:45Z wächst der
+ *  Faktor auf 2,55–3,19× bei 2560x1600, Beleg ~/games/.evidence/m11-render3d-boss-atlas-rerender/
+ *  k1-faktoren.json). Mit 128: Faktor 0,86–1,08× (720p) bzw. 1,91–2,39× (1600p). */
+export const CELL_PX = 128;
 export const FORGE_DIRS = 8;
 export const FORGE_FRAMES = 8;
 
@@ -628,7 +633,7 @@ export function validateManifest(m: unknown): string[] {
   if (!(M.worldHeightM > 0)) errors.push("worldHeightM muss > 0 sein");
   if (M.cols * M.cellPx > 1024 || M.rows * M.cellPx > 1024) errors.push("Atlas > 1024²");
   if (M.source === "forge") {
-    if (M.cellPx !== CELL_PX || M.cols !== FORGE_DIRS || M.rows !== FORGE_DIRS) errors.push("forge-Manifest weicht von 96px/8×8 ab");
+    if (M.cellPx !== CELL_PX || M.cols !== FORGE_DIRS || M.rows !== FORGE_DIRS) errors.push("forge-Manifest weicht von 128px/8×8 ab");
     if (M.framesPerDir !== FORGE_FRAMES) errors.push(`framesPerDir != ${FORGE_FRAMES}`);
     if (!M.job || !Object.values(FORGE_JOBS).includes(M.job as never)) errors.push(`job fehlt/unbekannt: ${M.job}`);
     if (M.bridge) errors.push("forge-Boss darf kein bridge haben");
