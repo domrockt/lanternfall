@@ -49,7 +49,53 @@ Abnahme-Grenzen (vor der Nachher-Messung festgelegt):
 
 ## K2 — atlas.ts: Inventar-Hash statt Pixel-Hash (Karte #22134)
 
-(tbd)
+`buildRuntimeAtlas` (src/gfx/atlas.ts) hashjte bei jedem Kaltstart jede heiße
+Frame-Region per `getImageData` (Pixel-Hash, Duplikat-Erkennung) — gemessen
+**2014 ms Median** auf dem Redmi Pad (größter Einzel-Task, K1).
+
+### Änderung (Commit K2)
+
+- `sourceHash` rechnet jetzt einen **Inventar-Hash**: `(Quell-Identität, cutX,
+  cutY, w, h)` statt Pixel-Durchlauf. Quell-Identität: Canvas-Instanz (WeakMap,
+  stabile Nummer je Canvas) bzw. Bild-URL. Kein `getImageData` mehr im
+  Pack-Pfad.
+- Duplikat-Auswahl als reine Funktion `dedupeBySourceHash` extrahiert
+  (unit-getestet), Pack-/Alias-Semantik unverändert.
+
+### Entscheidung: Pixel-Duplikat-Erkennung bewusst eingeschränkt
+
+Gemessen im laufenden Spiel (Probe `scripts/m11-gfx-ladezeit-bake-probe.mjs`,
+ein Lauf, beide Schemata auf demselben Inventar, Belege
+`~/games/.evidence/m11-gfx-ladezeit-bake/k2-vorher-atlas.json` / `k2-nachher-atlas.json`):
+
+| | vorher (Pixel-Hash) | nachher (Inventar-Hash) |
+|---|---|---|
+| Atlas | 1024x2799, 494 Frames | 1024x2894, 494 Frames |
+| Alias-Gruppen (geteilte Zellen) | **9** | **0** |
+| JS-Fehler | 0 | 0 |
+
+Die 9 Pixel-Duplikat-Paare sind ausschließlich FX-Folgeframes mit identischem
+Inhalt auf VERSCHIEDENEN Canvases (`fx_ash_2`, `fx_orb_2/4`, `fx_smear_2`,
+4x `fx_evo_death_thunder_seal@N_4`, `fx_evo_death_thunder_seal_4`) — der
+Inventar-Hash erkennt sie nicht mehr. **Begründung:** Kosten der Pixel-Erkennung
+= ~2 s pro Kaltstart; Nutzen = 9 Zellen (< 1 % Atlas-Höhe, +95 px). Bilder mit
+gleicher URL + gleicher Region werden weiterhin erkannt (strenger als vorher).
+
+### Kein sichtbares Verhalten ändern — Belege
+
+- **Frame-Layout-Diff** (vorher/nachher, Probe): gleiche 494 Keys, 0 added/0
+  removed; 9 Ex-Aliase haben jetzt eigene Zellen, 474 Rects durch Repacken
+  verschoben, Höhe +95 px — dokumentierte, begründete Differenz (jeder Key
+  rendert weiter seine eigenen Quell-Pixel, nur die Position in der
+  Atlas-Seite ändert sich).
+- **Hartes Gutter-Audit** `scripts/m11-atlas-gutter-audit.mjs`
+  (`~/games/.evidence/m11-gfx-ladezeit-bake/k2-gutter-audit.json`): Coverage
+  494/494 (100 %), Bleed 0 Pixel, Inhalts-Differenzen 0, Gutter-Verstöße 0,
+  min 4 px. Einziger Befund: „identische Frames 9" — genau die dokumentierte
+  Entscheidung (vorher durch Zell-Teilung verborgen).
+- Tests: `tests/gfx-ladezeit-bake.test.ts` (6 Pins zu `dedupeBySourceHash`),
+  24 Tests in atlas-Dateien grün, tsc rc=0, `npm run build` rc=0, Full-Test-Suite
+  rc=0 (395 Files).
 
 ## K3 — gen-fx.ts: FX-Frames nur einmal rechnen (Karte #22135)
 
