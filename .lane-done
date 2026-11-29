@@ -1,0 +1,23 @@
+# Lane m11-render3d-night-exposure — DONE (2026-11-29)
+
+Exposure-Uniform im Composite (src/render3d/post.ts) senkt die zu helle Nachtszene der
+game/nah-Kameras. Eine Uniform uExposure (Neutral 1.0), Wirkpfad nach dem Grade-Pfad,
+luminanz-gegatet (smoothstep 0.28/0.33 — fern-p98 0,274 bleibt unberührt, game-p02 0,340
+voller Wirkung); GRADE_CONTRAST (1,25) unberührt, lights.ts/materials.ts nicht angefasst.
+
+Karten: #17059 K1 Probe+Baseline, #17060 K2 Uniform, #17061 K3 Abnahme (art-director
+R1 FAIL 2/5 → Korrektur 0.98→0.85, R2 PASS 4/5), #17062 K4 Guard-Test, #17063 K5 Doku.
+Commits: 1c0ed3b8, 884a21be, c1900c7c, 52f87ef7, + K5-Commit (Doku + .lane-done).
+
+Messwerte (Probe m11-render3d-night-probe.mjs, RPL-S iGPU, Belege ~/games/.evidence/
+m11-render3d-night-exposure/night-{before,after,after2}.json):
+- lumaMean(game): 111,69 → 95,09 (Korridor ≤ 110 ✓, sichtbar: AbsDiff p99 = 24)
+- lumaMean(fern): 55,48 → 55,47 (Korridor ≥ 55 ✓, Gate pixelgenau unberührt)
+- Michelson(game): 0,2187 → 0,2193 (nicht verschlechtert ✓)
+- Near-White: 0,04 % (≤ 4,16 % ✓); frameAvg 16,63 → 16,65 ms (+0,02 ≤ +0,06 ✓)
+- npm test 288 Dateien / 3093 Tests grün, tsc rc=0
+
+Offen (Bedarf ~/games/.dispatch/requests.md 04:00Z, an Licht-/Env-Lanes): Moor-Palette
+statt sattes Tagesgrün im Nahbereich, Lichtquelle am Spieler, Requisiten, Bodenvariation —
+Farb-/Inhalts-Mood ist nicht über Exposure lieferbar. Optional-Karte DoF halbe Höhe:
+bereits durch m11-render3d-dof umgesetzt (DOF_HEIGHT_SCALE 0.5), gegenstandslos.
