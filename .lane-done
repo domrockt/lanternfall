@@ -1,0 +1,14 @@
+Lane m11-assets-kael-tunika — Endstand (ehrlich):
+
+- K1 (#20835) done: Rezept assets/recipes/kael.json auf Hose + kurze Tunika + kräftige Farben (deep umber brown /
+  deep forest green), px 512. Reviewer-PASS, Commit 3e54adfb.
+- K2 (#20836) done: Forge-Job 81eb (cleanup:rebuild) beseitigt das Skinning-Zack-Artefakt; Vorher/Nachher belegt
+  (~/games/.evidence/m11-assets-kael-tunika/). Commit 5be93089.
+- K3 (#20837) → backlog nach 3 art-director-FAIL-Runden (2.7 → 2.8 → 3.4, Ziel ≥4): je Runde behoben (Zack,
+  Tunikalänge/Beine via Konzept-zuerst + arms_away, Arm-Trennung), aber stochastische Rest-Mängel (Fremd-Keil am
+  Gürtel, Saum-Dreieck Side 7/8, Grün zu hell). Nächste Hebel benannt (pin_colors, no-strap-Rezept, Mesh-Bind),
+  Bedarf in ~/games/.assetforge/requests.md eingetragen. Bestes Sheet: shots/abnahme/m11-kael-tunika-kontaktbogen.png.
+- K4 (#20838) done: docs/lanes/m11-assets-kael-tunika.md mit Vorher/Nachher, Urteilstabelle, offenen Punkten.
+
+Forge-Jobs: f2cb (fail, prompt>2000), 70fc, 81eb, e173, konzept-8600, 3b84. Neue Dateien im Game-Entry: keine
+(Bindung liegt bei hero-figures-Lane 0.2).
