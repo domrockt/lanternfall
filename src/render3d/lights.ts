@@ -119,10 +119,10 @@ export class LightsRig {
 
     this.bindAccents();
 
-    // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren)
+    // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis 3.4
     for (let i = 0; i < this.accents.length; i++) {
       const a = this.accents[i];
-      a.intensity = 2.0 + Math.sin(t * 6.3 + i * 2.1) * 0.35 + Math.sin(t * 11.7 + i) * 0.12;
+      a.intensity = 3.4 + Math.sin(t * 6.3 + i * 2.1) * 0.5 + Math.sin(t * 11.7 + i) * 0.2;
     }
   }
 
@@ -160,12 +160,14 @@ export class LightsRig {
       }
     });
 
-    // Laternenpfahl-Positionen → warme Akzent-Lichter (Kopf ≈ 2.3 m)
+    // Laternenpfahl-Positionen → warme Akzent-Lichter (Kopf ≈ 2.3 m).
+    // K5-Feedback (art-director 4/5): auf Distanz nur Pisagherzen → Intensität/
+    // Radius angehoben, damit der Warm-Fleck im fern-Shot als Fläche lesbar ist.
     for (const mesh of postMeshes) {
       for (let i = 0; i < mesh.count && this.accents.length < MAX_ACCENTS; i++) {
         mesh.getMatrixAt(i, this.matrix);
         this.matrix.decompose(this.pos, this.quat, this.scale);
-        const light = new THREE.PointLight(PAL[21], 2.0, 8, 2);
+        const light = new THREE.PointLight(PAL[21], 3.4, 11, 2);
         light.position.set(this.pos.x, this.pos.y + 2.3, this.pos.z);
         light.castShadow = false;
         this.sceneRef.add(light);
