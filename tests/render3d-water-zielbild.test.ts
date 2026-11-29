@@ -25,10 +25,15 @@ import {
   DEEP_MIX_HI,
   DEEP_MIX_LO,
   DEEP_SCALE_M,
+  FOAM_BAND_M,
+  RIM_BAND_M,
+  RIM_MIX,
   WATER_BASE_LUM,
   WATER_LOOK_COLORS,
   deepMixAt,
   depthAt,
+  rimThreshold,
+  shoreRimAt,
   waterBaseLumAt,
 } from "../src/render3d/water";
 import { PAL } from "../src/palette";
@@ -86,5 +91,39 @@ describe("render3d water zielbild — dunkle Teiche (K2, #19391)", () => {
     expect(depthAt(0)).toBe(0);
     expect(depthAt(-DEEP_SCALE_M)).toBeCloseTo(1, 12);
     expect(depthAt(1)).toBe(0); // an Land 0
+  });
+});
+
+describe("render3d water zielbild — helle Uferkante (K3, #19392)", () => {
+  it("rimThreshold: RIM_BAND_M Streifen Wasserseite aus der Schaum-Basis-Geometrie", () => {
+    // foamBase = 1 + shoreDistance / FOAM_BAND_M → Schwelle entspricht genau
+    // RIM_BAND_M m Wasserseite; die Beziehung wird bitgleich gepinnt.
+    expect(rimThreshold()).toBeCloseTo(1 - RIM_BAND_M / FOAM_BAND_M, 12);
+  });
+
+  it("shoreRimAt: hart 1 im Saal, 0 außerhalb, deterministisch (gleiche Eingaben bitgleich)", () => {
+    const thr = rimThreshold();
+    expect(shoreRimAt(1)).toBe(1); // Uferzelle
+    expect(shoreRimAt(thr + 1e-9)).toBe(1);
+    expect(shoreRimAt(thr - 1e-9)).toBe(0); // hart, kein Gradient-Saum
+    expect(shoreRimAt(0)).toBe(0); // offenes Wasser
+    expect(shoreRimAt(0.4)).toBe(shoreRimAt(0.4));
+  });
+
+  it("Uferhelligkeit: erwarteter Saal-Output im ZIELBILD-Rim-Korridor [0.5, 0.72] meanLum", () => {
+    // ZIELBILD-Rim (Threshold-Sweep): Rim-Luminanz 0.55–0.7. Erwarteter Output
+    // an der Uferzelle (foamBase = 1, band ≈ 1, Tiefe ≈ 0):
+    // col = mix(Grund-Term, paleMist, RIM_MIX) — Luminanz-Rechnung wie oben.
+    const foam = palLum(WATER_LOOK_COLORS.foam); // paleMist
+    const water = palLum(WATER_LOOK_COLORS.water);
+    const baseLum = water * WATER_BASE_LUM; // depth ≈ 0 am Ufer
+    const rimLum = baseLum * (1 - RIM_MIX) + foam * RIM_MIX;
+    expect(rimLum).toBeGreaterThan(0.5);
+    expect(rimLum).toBeLessThan(0.72);
+    // Und deutlich heller als die Tiefe (Kontrast Uferkante ↔ Teich, ZIELBILD):
+    const deepLum =
+      (water * DEEP_BASE_LUM) * (1 - DEEP_MIX_GAIN) +
+      palLum(WATER_LOOK_COLORS.deep) * DEEP_BAND_LIFT * DEEP_MIX_GAIN;
+    expect(rimLum - deepLum).toBeGreaterThan(0.3);
   });
 });

@@ -263,6 +263,34 @@ export function moonPathIntensityAt(dawnK: number): number {
   return 1 + (MOON_PATH_DAWN_KEEP - 1) * dawnK;
 }
 
+// ---------- Helle Uferkante (Lane m11-render3d-water-zielbild, K3) -------------
+
+/**
+ * Heller Ufer-Saal (K3, ZIELBILD: geschlossener heller Saum um jeden Teich):
+ * die Kante liegt im schmalen Streifen, in dem die Schaum-Basis noch ≥
+ * RIM_THRESHOLD ist. foamBase = 1 + shoreDistance / FOAM_BAND_M → der Streifen
+ * entspricht RIM_BAND_M Meter Wasserseite:
+ *   RIM_THRESHOLD = 1 − RIM_BAND_M / FOAM_BAND_M.
+ * Der Saal ist GECHLOSSEN (überschreibt die Schaum-Lücken/Arcs) und hart
+ * toon-stufig (kein Gradient-Saum). JS-Spiegel: shoreRimAt.
+ */
+export const RIM_BAND_M = 0.15;
+/** Mix-Gain des Saals Richtung uFoamCol (unter 1: Grundfarbe schimmert durch). */
+export const RIM_MIX = 0.85;
+
+/** Schwelle der Schaum-Basis, ab der ein Fragment zum Ufer-Saal zählt. */
+export function rimThreshold(): number {
+  return 1 - RIM_BAND_M / FOAM_BAND_M;
+}
+
+/**
+ * Ufer-Saal-Gewicht (JS-Spiegel zum Shader-Term): 1 im RIM_BAND_M-Streifen
+ * Wasserseite, 0 sonst — hart, deterministisch (gleiche Eingaben bitgleich).
+ */
+export function shoreRimAt(foamBase: number): number {
+  return foamBase >= rimThreshold() ? 1 : 0;
+}
+
 /**
  * Backt die Wasser-Maske in eine RGBA-Byte-Textur (1 Zelle = 1 px):
  *  R = waterBlend (Ufer-Band, geglättet), G = Tiefenfaktor (nur Wasser),
@@ -593,6 +621,14 @@ void main() {
   foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamDyn;
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
+
+  // Heller Ufer-Saal (K3 water-zielbild, ZIELBILD: geschlossener heller Saum
+  // um jeden Teich): schmaler Streifen Wasserseite (RIM_BAND_M), hart toon-
+  // stufig, GECHLOSSEN — überschreibt die Schaum-Lücken/Arcs oben. Der Schilf-
+  // Layer (placeShoreReeds/buildReedMesh) bleibt unangetastet.
+  // JS-Spiegel: shoreRimAt/rimThreshold.
+  float rim = foamBase >= ${((1 - RIM_BAND_M / FOAM_BAND_M)).toFixed(4)} ? 1.0 : 0.0;
+  col = mix(col, uFoamCol, rim * ${RIM_MIX.toFixed(2)});
 
   // Mondpfad/Licht-Streak (Lane m11-render3d-water-mondpfad, K2): Glanzmitte =
   // Spiegelung der Licht-Richtung an der Wasserebene. Die Pfad-Achse läuft von

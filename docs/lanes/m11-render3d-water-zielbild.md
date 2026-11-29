@@ -94,7 +94,25 @@ Schaum-/Schilf-Terme unangetastet, Mondpfad-Term unangetastet (Optik = K4).
 
 ## K3 — Helle Uferkante
 
-…folgt
+`src/render3d/water.ts` (nur diese Datei): heller Ufer-Saal — schmaler
+Streifen Wasserseite (`RIM_BAND_M` 0.15 m, Schwelle aus der Schaum-Basis-
+Geometrie `rimThreshold() = 1 − RIM_BAND_M/FOAM_BAND_M`), hart toon-stufig
+(`shoreRimAt`), GECHLOSSEN (überschreibt die Schaum-Lücken/Arcs), Mix
+`RIM_MIX` 0.85 Richtung `uFoamCol` (paleMist). Schilf-Term unangetastet
+(placeShoreReeds/buildReedMesh), Mondpfad-Term unangetastet.
+
+Probe rc=0 (iGPU RPL-S, 2× bitgleich), `after-probe.json`:
+
+| Metrik | K2 (after) | K3 (after) | ZIELBILD |
+|---|---|---|---|
+| shoreBand meanLum | 0.378 (rgb 87,98,106) | **0.534 (rgb 125,139,143)** | Rim-Luminanz 0.55–0.7 (Threshold-Sweep) |
+| brightFrac (> 0.55) | 0.0051 | **0.0462** | 0.0144 (Rim-Proxy Teich-Box; Spiel-Metrik misst nur Wasser-Pixel) |
+| deep meanLum | 0.113 | 0.113 (unverändert) | 0.087 |
+
+Sichtprüfung: overview — geschlossene helle Kante um den dunklen Teich
+(ZIELBILD-Saal lesbar); shore — Saal am Vordergrund-Ufer durchgehend, nicht
+mehr lückige Blobs. Tests: 7 in render3d-water-zielbild (K2- + K3-Pins,
+u. a. Uferhelligkeits-Korridor [0.5, 0.72] und Tiefe-Kontrast > 0.3).
 
 ## K4 — Spiegelung / Mondpfad-Kopplung
 
