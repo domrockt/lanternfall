@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 15941,
+  "next": 16676,
   "cards": [
     {
       "id": 1,
@@ -23477,10 +23477,15 @@
           "at": "2026-11-29T00:15:58Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Job 1 bogzombie 20261129-001551-bogzombie-4530 submitted. Gestaffelt: naechster Submit erst nach done-Beleg."
+        },
+        {
+          "at": "2026-11-29T02:22:44Z",
+          "by": "build",
+          "text": "Supervisor-Steer 02:2xZ geprüft und BELEGT WIDERLEGTF: Forge-Status 02:22Z zeigt 7/16 done-Belege (bogzombie, cultist, knight, imp, skeleton, ghoul, wraith), banshee-5696 FAILED (assetforge.py status), banshee-0a80 läuft seit 02:19Z; witchling/lich/voidcaller/scarecrow/golem/gargoyle/harpy/abom nie submitted (Queue leer). Die 16/16 betreffen vermutlich K1-Rezepte, nicht K2-Submits. Karte bleibt doing; Submit-Kette läuft weiter (nächster Submit nach banshee-done: witchling). Beleg: assetforge.py status 02:22:05Z."
         }
       ],
       "created": "2026-11-29T00:13:40Z",
-      "updated": "2026-11-29T00:15:58Z"
+      "updated": "2026-11-29T02:22:44Z"
     },
     {
       "id": 15939,
