@@ -1,0 +1,31 @@
+# Lane m11-render3d-water-ufer-mondpfad — beendet (Versuch 3, 2026-11-29)
+
+Folgelane von m11-render3d-water-zielbild: Restlücken (a) Mondpfad-Platten,
+(b) breite Uferkante, (c) fehlende Pilz-Spiegelung. Ziel war art-director ≥ 4/5
+gegen ZIELBILD Punkt 5.
+
+Ergebnis: **art-director FAIL 3.3/5** (Vorher-Stand 3.5) — Lane nach dem Muster
+m11-assets-figures-r3 beendet, Korrekturliste + Bedarf in requests.md gemeldet.
+
+Erreicht (K1–K4, Commits 46d062cb, 8e34268d, f0ac7c3d, 5401e55a):
+- K1 Vorher-Beleg: Probe (Mondpfad-Luma-Stufen, Uferband, Pilz-Spiegel-Check),
+  before-Werte in docs/lanes/…, iGPU RPL-S, Determinismus bitgleich. reviewer PASS.
+- K2 Mondpfad-Streak glätten: 4 weiche Profile in water.ts (laterale Hülle,
+  Zeilen-Ende, Band-Gain, Zeilen-Füll-Blend), 10 Pins + 24 Bestands-Pins grün,
+  Suite 4129/4129, build rc=0. Platten/Keile strukturell weg (Kontinuitäts-Pins),
+  Kontrast 0.154 bleibt, p95 0.07396 vs 0.07366. reviewer PASS.
+- K3 Uferkante + Pilz: Rim-Fenster 0.62 → 0.54±0.04·Notch, Wet 2-Stufen → 1
+  schwache Stufe (Mix 0.25), Blend-Fenster −50 %; Pilz-Emissive-Tupfer über
+  setMushroomLights (kein props.ts-Edit): mirrorLift −0.091 → **+0.052**,
+  tealFrac 0 → 0.33; deep meanLum 0.1046 im Zielband. Gepinnte Welt-Metrik
+  (Blend-Walk) band-enden-blind (0.994 m = before) — Karte blocked mit Defizit,
+  Pixel-Metrik −10 %.
+- K4 Nachher-Beleg + Kontaktbogen (ZIELBILD vs before vs after, gleicher Crop 2×)
+  + Abnahme: FAIL 3.3/5. Haupt-Hebel landseitig Terrain (fremder Claim), dazu
+  Mondpfad-Dash-Kette, Pilz-Kap-Silhouette, Schilf-Spiegelungen → Folge-Karte
+  (Eintrag in /home/ai/games/.dispatch/requests.md).
+
+Belege: ~/games/.evidence/m11-render3d-water-ufer-mondpfad/ (before/after-k2/
+after-k3/sweep JSONs+PNGs), shots/abnahme/m11-water-ufer-mondpfad-*.png.
+Board: #21904/#21905 done, #21906/#21907 blocked (Begründung in Karten-Notizen).
+Team-Kanal: Inbox leer, keine offenen Antworten.
