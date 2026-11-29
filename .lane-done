@@ -1,0 +1,15 @@
+# Lane m11-render3d-tuerkis-irrlichter — FERTIG (2026-11-29)
+
+Ziel: türkis-Leuchtakzente (Irrlichter) als dritte Akzentfarbe — 0 % → 0,71 % Bildfläche (ZIELBILD 8,39 %, Korridor 3–12 %).
+
+- K1 `ebe3f9b1`: Probe + Vorher-Messung 0 % (4 px), türkis-Definition gepinnt (Hue 165–200°, sat ≥ 0.25, val ≥ 50; ZIELBILD 8,39 %).
+- K2 `a79116a8`: `makeWisps()` im Firefly-Muster — 60 additive türkis Punkte (Korridor 30–60), ~50 % Wasser-Cluster + Senken, deterministisch (hashR), Nacht-Tor (`wispNightK`, SSOT daynight.ts); 7 Test-Pins.
+- K3 `a7a075c5`: Toon-3-Stufen, Intensität im sRGB-Raum, weicher Alpha-Halo (kein 0.5-Cutoff), FLACHE Türkis-Farbe (Hue-Falle des warmen Glow-Sprite-RGB: 156–166° grün → 171–173° türkis), Frame-nahe Picks am welt-festen ground-Referenz-Frame; 9 Test-Pins.
+- K4 `d09fb9d8`: reviewer-PASS umgesetzt (GLSL-ES-1.00: `round()` → `floor(k*2+0.5)/2`, Android-Ziel), Nachher-Gate + Lane-Doku + 3 Abnahme-Shots (`shots/abnahme/m11-tuerkis-after-*.png`).
+
+Messwerte (Probe `scripts/m11-tuerkis-akzente-probe.mjs`, welt-fester ground-Frame, 1280×720 nativ):
+- türkis-Anteil: Vorher **0 %** → Nachher **0,71 %** (6557 px) — `clearly-above-zero` (> 0,5 %) PASS.
+- Gate `corridor-3-12`: FAIL (0,71 % < 3 %) — der Rest des ZIELBILD-Anteils ist Leuchtpilz-Glow (props.ts in dieser Lane gesperrt) → Folge-Karten dokumentiert in `docs/lanes/m11-render3d-tuerkis-irrlichter.md` „Offen“ (Leuchtpilz-Glow, türkis Punktlichter lights.ts, Spielersicht).
+- 0 JS-Fehler, Renderer Mesa Intel RPL-S (kein SwiftShader), tsc/build/Tests grün (350 Files, 3735 Tests).
+
+Kontrolleure: vfx-check PASS (K2), reviewer PASS (K4, „sollte“-Fund gefixt). Belege: `~/games/.evidence/m11-render3d-tuerkis-irrlichter/`.
