@@ -88,12 +88,16 @@ export const WEAPON_VFX_SHOT_BASE_PX = 24;
  * treu konvertiert (128 px = 4 m in der 32-Texel/m-Welt).
  */
 export const WEAPON_VFX_EVO_SIZE_PX: Readonly<Record<string, number>> = {
-  phoenix: 128,
-  wrath_pendulum: 96,
-  eternal_winter: 128,
-  thorn_storm: 128,
-  thunder_seal: 96,
-  soul_beacon: 64, // K2: Geist-Wisch — kleiner (war 96), Identität über Form
+  // K4-FAIL-Runde 1 (art-director): 4-m-Lichtwäschen fluteten Crop UND
+  // Diorama ("Brei" in der Evo-Gruppe). Glow-Größe auf lesebare 2,4–3 m
+  // reduziert — die 2D-Signatur-Sprites bleiben SSOT (128/96 px), hier steht
+  // die GLOW-Kantenlänge, nicht die Sprite-Größe.
+  phoenix: 96,
+  wrath_pendulum: 80,
+  eternal_winter: 96,
+  thorn_storm: 96,
+  thunder_seal: 80,
+  soul_beacon: 56, // Geist-Wisch — kleiner (K2), Identität über Form
 };
 
 /** Ein Waffen-FX-Plan (Konstruktor-Zeit-Objekt — nie im Frame neu gebaut). */
@@ -139,6 +143,8 @@ export interface WeaponVfxPlan {
  *   dominanz und die Pins r−storm.r > 0.1 / g−storm.g > 0.05).
  * - flail 11→20 t 0.35: warmes Ketten-Metall (Gold-Anklang zur Evo
  *   wrath_pendulum) — vorher boneLight-grau, nicht von frost trennbar.
+ * - ember 17→26 t 0.3: tieferes Feuer (hotRed-Anteil) — K4-FAIL-Runde: ember
+ *   und lantern lagen im selben Hue-Band; glow bleibt warm-orange, dunkler.
  * - thunder_seal 12→22 t 0.75: GELB-WEISS (Blitz, glow) — candleWhite allein
  *   renderte neutralweiss; K2-nachher: t 0.5 noch zu weiss.
  * - soul_beacon 11→9 t 0.75: kühles Cyan (Geist-Familie, g≈b deutlich über
@@ -154,6 +160,7 @@ export interface WeaponVfxPlan {
  */
 export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: number }>> = {
   frost: { with: 11, t: 0.4 },
+  ember: { with: 26, t: 0.3 }, // K4-FAIL: tieferes Feuer (hotRed-Anteil) — trennt ember von lantern (beide warm)
   flail: { with: 20, t: 0.35 },
   thunder_seal: { with: 22, t: 0.75 },
   soul_beacon: { with: 9, t: 0.75 },
@@ -165,7 +172,7 @@ export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: num
  * Vertrag: nur Overrides, Basis bleibt WEAPON_VFX_HEIGHT.
  */
 export const WEAPON_VFX_HEIGHT_OVERRIDE_M: Readonly<Record<string, number>> = {
-  soul_beacon: 1.2,
+  soul_beacon: 1.4,
 };
 
 /** 0xRRGGBB → normalisiertes Triple (Modul-Init, kein Hot-Path). */

@@ -124,4 +124,44 @@ sheet-crop-{waffen,evo}.png (Volllösungs-Crops 300×300 je Effekt).
 
 ## K4 — Gepinnter Test + Abnahme
 
-*(folgt)*
+**Gepinnter Test** `tests/render3d-weapon-fx-zielbild.test.ts` (12 Tests, grün):
+- Element-Identität im PLAN-Ton: ember/phoenix r≫b (warm-orange) · frost/eternal_winter b>r und
+  frost heller als storm (eisblau) · thorn/thorn_storm g dominant (grün) · thunder_seal r>b mit
+  r>0.9 (gelb-weiß) · soul_beacon g>r ∧ b>r (kühles Cyan) UND Form: size 64px < eternal_winter,
+  height 1.2 m > 0.7 m Basis (schwebender Geist-Wisch) · storm ohne Mix, b dominant (2D-SSOT-
+  Entscheidung K1) · flail r>b (warmes Kettenmetall) · Mix-Vertrag: alle 12 Farben exakt nach der
+  PAL-Mischformel, `core` bleibt der 2D-SSOT-Kern.
+- Budget-Tore: Intensität × Max-Kanal ≤ 0.76 (alle 12), WEAPON_VFX_INTENSITY {0.74, 0.76},
+  FX_CAP_DEFAULT {64,12} / FX_LOD / FX_HIT_SIZE_GAIN unverändert (Pins fx-cap laufen daneben),
+  WEAPON_VFX_TTL_SHOT 0.14, Höhen-Basis {0.9, 0.7}, Evo-Größen inkl. soul_beacon 64.
+
+**Abnahme-Bilder** (`shots/abnahme/`, nur Abnahme in git — Mess-/Probe-Belege in
+`~/games/.evidence/m11-render3d-weapon-fx-zielbild/`):
+- `m11-weapon-fx-zielbild-kontakt-waffen-vorher/nachher.png` (Volllösungs-Crops 3×2 je Effekt)
+- `m11-weapon-fx-zielbild-kontakt-evo-vorher/nachher.png`
+- `m11-weapon-fx-zielbild-gruppe-waffen.png` / `gruppe-evo.png` (6 nebeneinander im Diorama)
+
+Das Vorher wurde für den Vergleich reproduziert (K1-Stand von weaponsVfx.ts, Commit 28448685,
+Probe-Lauf gegen denselben Seed/Kamera — Beleg: `vorher-weapon-fx-zielbild-probe.json` im
+Evidence-Verzeichnis, Plan-Farben frost 0.51/0.54/0.54, flail=soul_beacon identisch boneLight).
+
+**art-director-Sicht, Runde 1: FAIL (Note 2).** Befunde (Protokoll im Board-Karten-Notiz/UX):
+alle 12 Effekte formlose Radial-Blobs ohne Struktur (Partikel/Kristalle/Flammen), frost/storm/
+flail/soul_beacon weiter grau-ähnlich, Evo-Lichtwäschen fluteten Crop und Gruppe, Nahtkante im
+Boden der Evo-Gruppe (Welt-Ebene, nicht FX), Vorher/Nachher-Kontrast zu gering.
+
+**Fix-Runde 1 (nur vertragliche Hebel):** Evo-Glow-Größen 128→96 / 96→80 / soul_beacon 56 px
+(Lichtwäsche-Defekt), soul_beacon-Höhe 1.4 m, ember hotRed-Mix t 0.3 (trennt ember/lantern),
+thunder_seal t 0.75, soul_beacon Cyan t 0.75. Alle Tore weiter PASS (p95 0.10 ms, Near-White 0 %,
+Caps unverändert, iGPU, 0 JS-Fehler). Tests 35/35 der drei FX-Testdateien grün.
+
+**Scope-Grenze (ehrlich):** Der Kernmangel „Radial-Blob ohne geformte FX" ist mit den
+vertraglichen Hebeln (Intensität/Höhe/Größe/Kern-Mix + TTL-Rampe) NICHT behebbar — geformte
+Signaturen (Partikel, Kristall-Ring nach REF-effekt-winter, Ketten-/Dornenformen) erfordern
+eine Erweiterung der fx.ts-Quad-Pipeline (mehrere Quads je Signatur oder Sprite-Billboards),
+was dieses Briefing als Struktur-Umbau ausschließt. → Nachfolge-Bedarf gemeldet (siehe unten).
+
+**Re-Abnahme Runde 1:** *(folgt)*
+
+**Gesamtstand:** npm test 371 Dateien / 3903 Tests grün · npx tsc --noEmit grün · 0 JS-Fehler im
+Probe · Renderer Mesa Intel iGPU (RPL-S) in jedem Lauf belegt.
