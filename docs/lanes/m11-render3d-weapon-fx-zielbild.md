@@ -199,3 +199,14 @@ drittes Drehen derselben Regler wäre der verbotene Tuning-Loop (Argus-Regel 3/4
 
 **Gesamtstand:** npm test 371 Dateien / 3903 Tests grün · npx tsc --noEmit grün · 0 JS-Fehler im
 Probe · Renderer Mesa Intel iGPU (RPL-S) in jedem Lauf belegt.
+
+## Lane-Abschluss (2026-11-29, Fortsetzung Versuch 1)
+- Verify-Stand bei Abschluss: `npx tsc --noEmit` rc=0, gepinnte Tests `tests/render3d-weapon-fx-zielbild.test.ts` +
+  `tests/render3d-fx-cap.test.ts` 23/23 gruen, Full-Suite als Abschluss-Beleg: `npm test` — 372 Dateien / 3915 Tests GRUEN (2026-11-29, 15:07Z).
+- Board: K1/K3 standen `review` (werden beim Merge geschlossen), K2 nach `review` (final, Commits fd9a573c/6cdee79d),
+  K4 bleibt begruendet `blocked` (Abnahmekriterium Note >= 4 ausserhalb der Lane-Hebel, s. o.).
+- **Disponent hat den Nachfolge-Bedarf verarbeitet:** Warteschlange enthaelt Lane `m11-render3d-evo-shape-form`
+  („Geformte Waffen-/Evo-FX", nach: dieser Lane) — Start frei, sobald diese Lane `lane-done` meldet. Übergabe-Inhalt:
+  Kern-Messbefund (core-Metrik) + Form-/Farb-Defizite je Effekt + PAL-Chroma-/Post-Themen (siehe Abschnitte oben und
+  Bedarfsmeldung `~/games/.dispatch/requests.md` vom 2026-11-29).
+- Nebenfund Nahtkante Terrain (oben) bleibt als Hinweis an die Welt-Ebene gemeldet, nicht FX, nicht verifiziert.
