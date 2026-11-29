@@ -27719,25 +27719,36 @@
       "id": 18007,
       "title": "m11-render3d-props-dist-404 K1: Vorher-Probe dist (404-Liste + Fallback>0)",
       "description": "scripts/m11-render3d-dist-probe.mjs (NEU, Muster m11-render3d-build-probe.mjs): bedient dist/render3d per HTTP, sammelt HTTP-404s der Asset-Requests + propsReady-Status (Fallback-Instanzen) + Renderer-String + Phaser-Output-Manifest (Stempel-normiert). Beleg ~/games/.evidence/m11-render3d-props-dist-404/before.json + shots/m11-render3d-props-dist-404-before.json. AK: JSON zeigt 404-Liste (/v2/props/*.glb) und fallbackInstances > 0, Renderer-String = iGPU (kein SwiftShader). Ein Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T06:25:32Z",
           "by": "build",
           "text": "todo → doing: K1 Vorher-Probe angenommen: Probe-Skript nach Muster m11-render3d-build-probe.mjs, Baseline zuerst committen."
+        },
+        {
+          "at": "2026-11-29T06:27:44Z",
+          "by": "build",
+          "text": "doing → review: K1 committed (0a26dc01): scripts/m11-render3d-dist-probe.mjs; Vorher-Beleg ~/games/.evidence/m11-render3d-props-dist-404/before.json — 6x /v2/props/*.glb HTTP 404, fallbackInstances 105, glbInstances 0, Renderer Mesa Intel RPL-S (iGPU, kein SwiftShader), Phaser-Manifest 48 Dateien (Stempel-normiert). Wie geprüft: npm run build rc=0 + Probe-Lauf unter flock, Vorher-Shot gesichtet (Fallback-Kloetze)."
         }
       ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:25:32Z"
+      "updated": "2026-11-29T06:27:44Z"
     },
     {
       "id": 18008,
       "title": "m11-render3d-props-dist-404 K2: Fix vite.config.ts — Prop-GLBs im zweiten Pass nach dist liefern",
       "description": "Zweiter Build-Pass (buildRender3dEntry) kopiert die Schmiede-GLBs (recipes aus PROP_GLB_BINDINGS + Proto-Extras) aus ~/games/.assetforge/done nach dist/v2/props/ (Server-Root; PROP_BASE_URL=/v2/props absolut). Forge fehlt → stiller Skip (Build bleibt rc=0). Grenzen: NUR vite.config.ts; src/** unangetastet; Phaser-Output bleibt unberührt. AK: npx tsc --noEmit rc=0; npm run build rc=0; Dist-Probe danach 0 Asset-404s.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T06:27:44Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix in vite.config.ts: zweiter Pass kopiert die 6 geladenen Prop-GLBs aus ~/games/.assetforge/done nach dist/v2/props (Server-Root, PROP_BASE_URL=/v2/props absolut); Forge fehlt → stiller Skip."
+        }
+      ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:25:29Z"
+      "updated": "2026-11-29T06:27:44Z"
     },
     {
       "id": 18009,
