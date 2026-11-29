@@ -88,9 +88,21 @@ const LANTERN_FLICKER_AMP = 0.16;
  *  12-m-Term = Flutlicht) — der Sprite ist nur noch die Quelle.
  *  Art-director R1 (K3, FAIL „Held = Glow-Blob“): 0,62 → 0,42 und 0,8 → 0,6 —
  *  der Kern darf die Held-Silhouette nicht auffressen (Rest-Lesbarkeit hängt
- *  an der Kamera-Lane m11-render3d-kamera-zielbild, Held ~1,4 % → 8-10 %). */
-const GLOW_SIZE = 0.42;
-const GLOW_OPACITY = 0.6;
+ *  an der Kamera-Lane m11-render3d-kamera-zielbild, Held ~1,4 % → 8-10 %).
+ *  Muss 2 (Lane m11-render3d-scene-nacht-ton, Folgeabnahme FAIL R2 „Held nicht
+ *  lesbar / Dither-Schachbrett am Poolrand“): 0,42 → 0,38 und 0,6 → 0,5 —
+ *  kleiner/weicher; dazu GLOW_INNER_ALPHA (Innenkern deckt max. 72 % statt
+ *  100 %) und Dither-Saum 0,65 → 0,9 in makeLanternGlowTexture (Schachbrett
+ *  nur noch als schmaler Saum). */
+const GLOW_SIZE = 0.38;
+const GLOW_OPACITY = 0.5;
+/** Muss 2: Innen-Alpha des Glow-Kerns (Band 3/3): 1,0 → 0,72 — der additive
+ *  Kern weicht die Silhouette/Deko unterm Glow weniger auf. (Test-Pin.) */
+export const GLOW_INNER_ALPHA = 0.72;
+/** Muss 2: Dither-Saum an den Band-Kanten (Anteil q−band, ab dem +1 Band mit
+ *  Schachbrett dithert): 0,65 → 0,9 — Schachbrett am Poolrand sichtbar
+ *  reduziert (Folgeabnahme FAIL R2). (Test-Pin.) */
+export const GLOW_DITHER_SEAM = 0.9;
 /** Laternen-Körper (Silhouette): Kantenlänge (m) — klein gegen den Glow. */
 const BODY_SIZE = 0.32;
 /** K3: Gain der Material-Reaktion (Boden-Detail/Requisiten-Umfeld) im Radius —
@@ -136,11 +148,15 @@ export function makeLanternGlowTexture(): THREE.DataTexture {
         continue;
       }
       // 4 harte Helligkeitsbänder; Dither NUR in einem schmalen Saum an den
-      // Band-Kanten (art-director: „geditherte Kante") — keine Fleckenteppiche.
+      // Band-Kanten (art-director: „geditherte Kante“) — keine Fleckenteppiche.
+      // Muss 2: Saum 0,65 → 0,9 (Schachbrett am Poolrand sichtbar reduziert,
+      // Folgeabnahme FAIL R2) — Export-Pin GLOW_DITHER_SEAM.
       const q = a * BANDS;
       let band = Math.min(BANDS - 1, Math.floor(q));
-      if (q - band > 0.65 && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
-      const alpha = (band + 1) / BANDS; // 0,25 / 0,5 / 0,75 / 1
+      if (q - band > GLOW_DITHER_SEAM && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
+      // Muss 2: Innen-Alpha gedeckelt (GLOW_INNER_ALPHA) — Kern weicher:
+      // alpha = 0,72 · (band+1)/4 → 0,18 / 0,36 / 0,54 / 0,72 (Kern 0,72 statt 1,0).
+      const alpha = GLOW_INNER_ALPHA * ((band + 1) / BANDS);
       const t = band / (BANDS - 1); // 0 = warmer Kern … 1 = helle Außenzone
       const gBase = ((core >> 8) & 255) + (((halo >> 8) & 255) - ((core >> 8) & 255)) * t;
       data[i] = ((core >> 16) & 255) + (((halo >> 16) & 255) - ((core >> 16) & 255)) * t;
@@ -290,10 +306,23 @@ function palFHex(hex: number): [number, number, number] {
 
 /** Distanznebel-Farbe je Biom [moor, heide, stein]. */
 export const BIOME_FOG = [PAL[3], PAL[4], PAL[2]] as const; // nightMid / nightSlate / night
-/** Hemisphere-Sky-Tint je Biom [moor, heide, stein]. */
-export const BIOME_SKY = [PAL[4], PAL[5], PAL[3]] as const; // nightSlate / blueGrey / nightMid
-/** Hemisphere-Boden-Tint je Biom [moor, heide, stein]. */
-export const BIOME_GROUND = [PAL[2], PAL[2], PAL[1]] as const; // night / night / nightDeep
+/** Hemisphere-Sky-Tint je Biom [moor, heide, stein].
+ *  Muss 1 (Lane m11-render3d-scene-nacht-ton): einen Schritt dunkler gezogen
+ *  (nightSlate→nightMid, blueGrey→nightSlate, nightMid→night) — angeglichen
+ *  an den Moor-Nacht-Boden (BIOME_TINTS in terrain.ts); hemi.intensity 0,55
+ *  unverändert. Props (Toon/Standard) lesen sich als Nacht-Objekte. */
+export const BIOME_SKY = [PAL[3], PAL[4], PAL[2]] as const; // nightMid / nightSlate / night
+/** Hemisphere-Boden-Tint je Biom [moor, heide, stein] — moor-Zone mit Moor-
+ *  Bounce (mossNight statt night), angeglichen an die Moor-Nacht-Tints. */
+export const BIOME_GROUND = [PAL[28], PAL[2], PAL[1]] as const; // mossNight / night / nightDeep
+
+/** Muss 1: Moor-Nacht-Tint für den SPIEL-Boden. Das Spiel rendert den Boden
+ *  über WorldField (ShaderMaterial, eigener Claim) — dessen Bandrand-Tint
+ *  uMoorMarsh steht dort auf PAL 30 marsh (Taggrün-Erbe). WorldField wird
+ *  hier NICHT editiert: der Tint wird über die bestehende Mood-Bind
+ *  (bindAccents, wie uFog/uMist) auf PAL 29 mossDark gezogen — Luma 50 ≈
+ *  0,63 × PAL 30, entsättigt-kühl, exakte Palette-Farbe. (Test-Pin.) */
+export const MOOR_MARSH_NIGHT = PAL[29]; // mossDark
 
 export class LightsRig {
   readonly moon: THREE.DirectionalLight;
@@ -577,6 +606,14 @@ export class LightsRig {
         }
         if (mat.uniforms.uFog) set("uFog", MOOR_FOG);
         if (mat.uniforms.uMist) set("uMist", MOOR_MIST);
+        // Muss 1: Boden-Bandrand-Tint des WorldField-Terrains (uMoorMarsh,
+        // number[3] statt Vector3) auf Moor-Nacht ziehen — MOOR_MARSH_NIGHT.
+        const marsh = mat.uniforms.uMoorMarsh;
+        if (marsh && Array.isArray(marsh.value)) {
+          const mf = palFHex(MOOR_MARSH_NIGHT);
+          marsh.value = [mf[0], mf[1], mf[2]];
+          this.moodBound = true;
+        }
       }
     });
 
