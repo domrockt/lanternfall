@@ -134,7 +134,23 @@ Empfehlungstabelle aus dem Pilot. Rollout-Offenpunkte aus beiden Muster-Lanes ü
   ×(1 − bob/hoverM·0.6)). Transparent notiert: das Probe-Skript brauchte damit eine
   **dritte, gezielt von der Abnahme geforderte Edit-Iteration** (Abnahme-Kriterium
   Note ≥ 4 hat Vorrang) — danach ist die Probe **endgültig eingefroren**.
-- **art-director-Urteil (3. Runde / punktuelle Schatten-Re-Abnahme, 2026-11-29):**
+- **art-director-Urteil (3. Runde / punktuelle Schatten-Re-Abnahme, 2026-11-29):
+  wisp PASS 4,17/5 — horror FAIL (knapp) 3,83/5 mit nur einem Restpunkt.**
+  - Schatten-Fix bestätigt: gekrümmte Ellipsenkontur (Zeilenbreiten wisp Frame 0:
+    10→50→66→77→85→90→94→**95**→93→…→29 px — glatt, keine gerade Kante > 10 px, keine
+    Spitze), weiche 3-Stufen-Abstufung (wisp 1938 px nightDeep-Ring + 1222 px
+    ink-Kern; horror 4650/4337 px), Bob-Folge ✓ (wisp 3160 > 2581 px; horror
+    8987 > 8483 px), Größenplausibilität ✓ (wisp 0,395 m vs. Spec ⌀ 0,36 m (+9 %);
+    horror 0,85 vs. 0,72 m (+18 %) — perspektivisch konsistent, der Runde-2-Wert
+    „~0,6 m" war ein Messartefakt).
+  - wisp: **PASS, Gesamt 4,17** (K1 4 + K2 4 + K3 4,5) — auslieferungsreif.
+  - horror: K3 3,5 — Schatten selbst korrekt, ABER unterer Ellipsenbogen (bis ~y503)
+    weiterhin vom Frame-Unterrand beschnitten (~23 Zeilen) → Beleg unauditierbar.
+- **Korrekturrunde 3 (Commit 56af3977 — einzige von der Abnahme geforderte Änderung):**
+  Blickpunkt/Pitch tiefer (target h·0.72 → h·0.63, ≈ 2,4°) → horror-Schatten-Ellipse
+  komplett im Frame (unterer Bogen bei y ≈ 470). Sonst nichts geändert; Probe bleibt
+  auf Kamera-Framing- Ebene fixiert, Rezept-/Asset-Teile sind seit Runde 2 unverändert.
+- **art-director-Urteil (4. Runde / finale horror-Schatten-Prüfung, 2026-11-29):**
   wird nach Eingang ergänzt.
 
 ## Offene Punkte
