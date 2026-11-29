@@ -231,3 +231,9 @@ rim.update(camera);                           // allokationsfrei
   (Nahband-Vorrang); Bindungs-Karte sollte gegen die Spiel-Distanzen kalibrieren.
 - **Billboard/Held-Anbindung** fehlt bewusst (Elite-Pfad bitgleich halten) —
   Muster steht im Elite-Rim (Silhouetten-Modus).
+- **Kontrolleur-Nits (kein Blocker):** (1) der Gate-Schlüssel `directionalityCos`
+  misst einen Anteil `(moon−anti)/total`, keinen Kosinus — bei der Bindungs-Karte
+  umbenennen; (2) `update()` setzt `boxAttr/sizeAttr.needsUpdate` je Frame
+  (~6 KB Upload) auch ohne Instanz-Änderung — dirty-Flag bei der Bindungs-Karte
+  mitdenken; (3) board.json war durch die Lane-Commits minifiziert — mit
+  47021a4e-Nachfolger wieder pretty-print (indent 2, Format wie main).

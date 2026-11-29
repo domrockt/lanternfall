@@ -1,0 +1,52 @@
+# Lane m11-render3d-mond-rim-modul — DONE (2026-11-29)
+
+Zielbild F7/F8-Vorstufe: aus dem Elite-Rim-Prinzip ein wiederverwendbares,
+parametrierbares Mond-Rim-Modul gebaut (Modul + Probe + Test). Bindung an
+props.ts/propsGltf.ts bzw. billboards.ts/hero.ts folgt in Folge-Karten —
+die Export-API dieser Lane ist deren Schnittstelle.
+
+## Ergebnis
+- K1 (#20086): Ist-Bild eliteRim.ts dokumentiert (Silhouetten-/Band-Modus,
+  Richtungslosigkeit als Zielbild-Lücke, Dichte-Skalierung, Hot-Path-Vertrag);
+  Vorher-Beleg heutiger Elite-Rim (Probe 06:05Z, iGPU, PASS).
+- K2 (#20087): Mond-Rim-Modul in src/render3d/eliteRim.ts — createMoonRim/
+  MoonRimLayer, Konstanten MOON_RIM_* (#a8bfff-Tönung, lights.ts-MOON_DIR
+  „oben links", Intensität 0.55, Gain 1.06, Edge 0.55, TopBias 0.25,
+  Distanz-Gewicht 4/46 m, Kapazität 256); reine Gewichts-Funktionen
+  (moonRimEdgeWeight/moonRimDistanceFade/moonRimNormalize) als Shader-Spaltbild.
+  ELITE-PFAD BITGLEICH (reviewer: bytegenau belegt, 0 gelöschte Zeilen).
+- K3 (#20088): scripts/m11-mond-rim-probe.mjs — eigenständige Szene
+  (3 Requisiten-Boxen + Figur-Proxy), Vorher/Nachher + Kanten-Kontrastmetrik.
+  Alle Tore PASS: rimPx 34 157 (≥150), Kühlheit b−r 54,55 (≥8),
+  Richtungsbelegung 0,692 / 84,6 % mondseitig (≥0,30), nearWhiteDelta 0 (≤0,005),
+  Renderer Mesa Intel(R) RPL-S (iGPU). Abnahme-Shot:
+  shots/abnahme/m11-mond-rim-vorher-nachher.png.
+- K4 (#20089): tests/render3d-mond-rim.test.ts (12 Tests, gepinnt inkl. Elite-
+  Regression), tsc rc=0, build rc=0, mond-rim 12/12 + elite-rim 18/18 grün;
+  Lane-Doku docs/lanes/m11-render3d-mond-rim-modul.md mit API-Signatur.
+
+## Zentrale Befunde (neues Wissen)
+1. Modul-Fix R2: Slab-Flattening entlang der globalen Kamera-Achse schert
+   Off-Axis-Slabs um Dutzende Pixel weg — richtig ist die bildpositionstreue
+   Strahl-Projektion P = E + (Q−E)·dc/|Q−E| (Vertex-Shader, cameraPosition).
+2. Die Post-Nacht-Grade (Pivot 0.5 linear, Kontrast 1.25) crusht alles unter
+   ~0.1 linear auf Schwarz — Probe-/Abnahme-Szenen brauchen spielähnliche
+   Helligkeit (Lambert-Albedo linear, nicht sRGB-Denkweise).
+3. readPixels-Zeilen laufen von UNTEN nach OBEN — Metriken müssen FB- und
+   Screen-Koordinaten getrennt halten (y-Flip invertiert Richtungs-Polarität).
+
+## Kontrolleure
+- reviewer: PASS (Elite bitgleich bytegenau; Modul/Probe/Doku konsistent;
+  iGPU-Tore grün). Nits: Gate-Name directionalityCos = Anteil; boxAttr-
+  needsUpdate je Frame; Board-Format behoben (pretty-print wie main).
+- test-auditor: PASS (12/12 echt getestet, Elite 18/18, tsc rc=0; Deckungslücke
+  GLSL-Ausführung bewusst hinter der Probe).
+
+## Belege
+- ~/games/.evidence/m11-render3d-mond-rim-modul/ (mond-rim-probe.json PASS,
+  before/after-PNGs, K1-Vorher-Beleg, inspect-*; außerhalb des Repos)
+- git: shots/abnahme/m11-mond-rim-vorher-nachher.png (nur Abnahme-Bild)
+- Lane-Doku: docs/lanes/m11-render3d-mond-rim-modul.md
+
+Karten: #20086-#20089 done. Kommits: a9d1e6f0, b17fb09d, 06f6f240 (WIP),
+e52051ac, 47021a4e + Board-Format-Fix.
