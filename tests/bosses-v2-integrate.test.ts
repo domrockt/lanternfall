@@ -197,6 +197,6 @@ describe("Manifeste", () => {
     img.data.set([0xb9, 0xc3, 0xc1, 200, 10, 20, 30, 40]); // nahe bone + halbtransparent
     snapPalette(img);
     expect(Array.from(img.data.slice(0, 4))).toEqual([0xb8, 0xc4, 0xc2, 255]);
-    expect(img.data[7]).toBe(0); // Alpha binär (RGB darunter irrelevant, Shader discardt)
+    expect(Array.from(img.data.slice(4, 8))).toEqual([0, 0, 0, 0]); // Alpha binär + RGB genullt
   });
 });

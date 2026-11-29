@@ -1,0 +1,20 @@
+# Lane m11-bosses-v2-integrate — done (2026-11-29)
+
+6 Bosse nach public/v2/ integriert (Dom-Freigabe 02:45Z): bone_lord, pale_shepherd, hollow_king
+als Schmiede-Billboards (Atlas 768² + Normal 384², px 96, 8 Richtungen × 8 Frames) und
+moor_queen/bell_golem/coven als v1-Sprite-Übergänge (nearest ×2, bridge.json B1/B3/B2,
+Austausch ohne Code-Edit; coven rendert composition.json-Pfad, im Probe getestet).
+
+- K2-Postprozess deterministisch (postprocessBoss in src/render3d/bosses.ts): Grün-Sprenkel
+  bone_lord/hollow_king 1120/1168 px → 0, Speckle geglättet, 286 Shard-Spikes (pale_shepherd)
+  und 32 rote Glüh-Fragmente (hollow_king Brust) entfernt; before/after-Crops in Evidenz.
+- Budget (renderer.info, iGPU Mesa Intel RPL-S, 0 JS-Fehler): 9,3 MB Textur ≤ 10 MB,
+  3 Draw Calls je Boss-Sicht (1 Boss-Quad + 1 Instanced-Schatten + Welt) ≤ 6; Beleg
+  ~/games/.evidence/m11-bosses-v2-integrate/probe-budget.json + build-summary.json.
+- Verifikation: 13 neue Tests (tests/bosses-v2-integrate.test.ts), Full-Suite 284 Dateien /
+  3078 Tests grün, tsc grün, npm run build grün. Screenshots je Boss 640×360 + 1280×720.
+- Abnahme art-director: 6/6 PASS (Forge Note 4 gegen Muss-Merkmale+Debt, Bridges gegen
+  Integritäts-Tor — Tor-Weichstellung steht in docs/lanes/m11-bosses-v2-integrate.md K5).
+- Abnahme-Bilder: shots/abnahme/m11-bosses-v2-integrate-*.png; Evidenz außerhalb des Repos.
+- Offen/Follow-up: Verkabelung in main.ts (5 Zeilen) nach Ende der render3d-Bind-Lanes;
+  Schmiede-Gutter-Blutung an 2–3 Zellen (silhouettenneutral, dokumentiert).

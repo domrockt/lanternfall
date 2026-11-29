@@ -99,11 +99,32 @@ Lehren fürs Team (Kurzform):
 
 ## K5 — Abnahme (art-director)
 
-Siehe Board-Karte #16853; Ergebnis wird nach der Abnahmerunde hier ergänzt.
-**Tor-Weichstellung Bridges (aus dem Briefing, verbindlich):** Für moor_queen/bell_golem/coven ist
-die technische Integrität das Tor (einheitliche Pixeldichte, kein Filter-Flimmern, Lichtlesbarkeit
-im HD-2D-Setup) — NICHT Note ≥ 4 gegen Schmiede-Optik; der v1-Sprite ist bewusster Übergang bis
-Neuschmieden (B1/B3) bzw. Komposition (B2).
+**Urteil: 6/6 PASS** (Subagent art-director, 2026-11-29; Kontaktbögen ×4 nearest aus den
+committeten Atlanten + Probe-Shots):
+
+| Boss | Note | Tor | Beleg |
+|---|---|---|---|
+| bone_lord | 4/5 PASS | Muss-Merkmale ✔, Grün 1120→0 px, Schädelkuppe geglättet; Abzug: Roben-Dunkelrot nach Snap eine Stufe flacher | `debt-bone_lord-d0f0-*`, Kontaktbogen vs. PASS-Erstrunde |
+| pale_shepherd | 4/5 PASS | Wolle liest sich ruhig statt Rauschen, Shard Dir 4 entfernt (96 px gezielte Korrektur) | `debt-pale_shepherd-d4f3-*` |
+| hollow_king | 4/5 PASS | Grün 1168→0 px, Brust-Glüh-Fragment weg; Rest-Emissive nur noch im Kopfbereich (= Augen) | `debt-hollow_king-d6f2-*` |
+| moor_queen (B1) | 4/5 PASS | **Integritäts-Tor** (nicht Schmiede-Optik): 16 Farben, einheitliche Dichte, harte Konturen | `contact-moor_queen`, Probe-Shot |
+| bell_golem (B3) | 4/5 PASS | dichte Pixel, keine Verwaschung; Probe: beste Lesbarkeit aller sechs | `contact-bell_golem` |
+| coven (B2) | 4/5 PASS | 16 Farben, Kontur durchgängig, Flammen-Glühen lesbar | `contact-coven`, `probe-coven-composition-*.png` |
+
+„Muss neu: nichts", keine Fix-Runde. Nicht-blockierende Nachbesserung **umgesetzt**: Palette-Hygiene —
+RGB transparenter Texel genullt + Re-Snap nach Postprozess → 0 Nicht-Palettenfarben, ≤ 29 unikate
+RGBA je Forge-Atlas (vorher bis 965 durch unsichtbare Halb-Alpha-Randtexel). Downscale-Grenzfälle
+dokumentiert: kein Gutter in den Schmiede-Sheets (minimale Zell-Blutung an 2–3 Zellen, silhouetten-
+neutral); Roben-Kontrast −1 Stufe durch Palette-Snap (AD: „could revert if a re-export happens anyway").
+
+**Tor-Weichstellung Bridges (verbindlich aus dem Briefing):** moor_queen/bell_golem/coven wurden NUR
+gegen technische Integrität abgenommen (einheitliche Pixeldichte, kein Filter-Flimmern, Licht-
+lesbarkeit im HD-2D-Setup) — NICHT gegen Note ≥ 4 Schmiede-Optik; der v1-Sprite ist bewusster
+Übergang bis Neuschmieden (B1/B3, sobald Tier-Rig/Hard-Surface in der Schmiede) bzw. Komposition
+(B2, Job m11-coven-single-recipes). Austausch je Boss nur: bridge.json + Atlas-Datei (+ composition.json),
+kein Code-Edit.
+
+Keine Dom-Einzelsicht in dieser Lane (folgt mit dem M11-port-Sichtpaket).
 
 Belege: `~/games/.evidence/m11-bosses-v2-integrate/` (Screenshots/Mess-JSONs, außerhalb des Repos).
 Abnahme-Bilder in git: `shots/abnahme/m11-bosses-v2-integrate-*`.

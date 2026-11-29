@@ -228,6 +228,7 @@ async function build() {
           (id === "hollow_king" && d === 6 && f === 2);
         const before = debtCell ? new Uint8ClampedArray(cellA.data) : null;
         const s = bosses.postprocessBoss(id, cellA);
+        bosses.snapPalette(cellA); // Hygiene: Postprozess darf keine Nicht-Palette-/Halb-Alpha-Texel hinterlassen
         stats.greenRemoved += s.greenRemoved;
         stats.speckleFixed += s.speckleFixed;
         stats.thinSpikesRemoved += s.thinSpikesRemoved;

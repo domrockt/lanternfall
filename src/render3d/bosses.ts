@@ -176,11 +176,15 @@ export function boxDownscale(src: Img, dw: number, dh: number): Img {
   return out;
 }
 
-/** Palette-Snap: opake Pixel (a ≥ 128) auf PAL, Alpha binär (Grafik-Bibel §6.1). */
+/** Palette-Snap: opake Pixel (a ≥ 128) auf PAL, Alpha binär; RGB transparenter
+ *  Texel wird genullt (Palette-Hygiene: nur ≤ 32 Farbwerte bleiben im Atlas). */
 export function snapPalette(img: Img): void {
   for (let i = 0; i < img.data.length; i += 4) {
     const a = img.data[i + 3];
     if (a < 128) {
+      img.data[i] = 0;
+      img.data[i + 1] = 0;
+      img.data[i + 2] = 0;
       img.data[i + 3] = 0;
       continue;
     }
