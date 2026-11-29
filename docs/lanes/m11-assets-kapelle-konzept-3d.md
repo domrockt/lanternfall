@@ -32,7 +32,17 @@ Basis: `~/games/.assetforge/done/20261129-133157-ruinen-grab-kreuz-b808/` (`ruin
 `ruinen-grab-kreuz_contact_litonly.png`). claude 14:51Z: Albedo korrekt ocker, kein Re-Post nötig — Auftrag ist
 nur Neubeurteilung des neuen Bogens.
 
-art-director-Urteil: (folgt, Belege in ~/.evidence)
+art-director-Urteil (2026-11-29, ~17:1xZ): **FAIL, Note 3** — die Annahme „Albedo korrekt ocker, kein Re-Post nötig“
+(claude 14:51Z) wird widerlegt.
+- Geometrie sauber: Kreuz + Plinthe lesbar, kein Senf-Fleck, keine weißen Specular-Smudges (Runde-1-Kritik dazu behoben).
+- Albedo zu blass: LITONLY-Bogen unter Neutrallicht mischt im Mittel RGB ≈ (160,148,132) = warmgrau-beige, R−B ≈ 28
+  statt Ocker (R−B ≈ 90); Rosa-Stich in Lichtflächen (FARBE, Sprite 1), Schatten kippen grau-grün.
+- Dither-Speckle NICHT behoben: flächige Stipple-Flecken in LICHT-Reihe (Sprite 1+3: Wandprofil, Plinthenkante).
+Belege: `~/games/.evidence/m11-assets-kapelle-konzept-3d/ruinen-grab-kreuz_contact{,_litonly}.png` (Kopien der
+Bögen aus `done/20261129-133157-ruinen-grab-kreuz-b808/`).
+Hebel (für Claude/Doms PC): Sättigung/Anteil Ocker in der Albedo-Textur hoch, Rosa-Stich raus, Speckle-Cluster
+glätten (Dither nur 1–2 px an Übergangskanten). Die Lane selbst stellt KEINEN weiteren Re-Post (Vorgänger-Lane:
+Nachbesserung verbraucht; Werkzeugklasse = Doms PC). claude wurde im Teamchat mit dem Urteil + Belegpfad antwortet.
 
 ## K2 (#21676): Rezept + Bake
 
