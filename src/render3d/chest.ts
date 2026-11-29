@@ -1,0 +1,593 @@
+/**
+ * Truhe-Bühne für den HD-2D-Renderer (Lane m11-render3d-chest-stage, K2–K4).
+ *
+ * Isoliert wie bosses.ts: diese Datei ändert NICHTS an main.ts/billboards.ts/
+ * sprites.ts/props.ts/fx.ts — sie KONSUMIERT nur bestehende Export-API:
+ * - Rezept `assets/recipes/pickups/chest.json` (m11-pickups-recipes, States
+ *   closed/open mit Deckel-Rotation rotDeg/pivotM) → Bake in eine DataTexture
+ *   (2 Zellen à CELL px, gleiche Bake-Konvention wie sprites.ts: Ortho-Front,
+ *   Toon 3 Stufen, emissive Parts ungeschwächt).
+ * - Öffnungs-Zustandsmaschine BITGLEICH zur Sim-Referenz, weil die Sim-SSOT
+ *   direkt konsumiert wird: `stepChestOpenings` (src/sim/systems-chest.ts)
+ *   je Tick; Übergänge lid|burst|finish treiben Textur, Glow und Despawn
+ *   (TTL = CHEST_OPENING_TTL_MS, LID/BURST aus der 2D-Öffnungs-Sequenz,
+ *   src/logic/chest-reveal.ts — nur Konsum der Konstanten).
+ * - Glow-Phase je Instanz über `chestGlowPhase` (SSOT); die Helligkeits-
+ *   Rampe liest `FX_CHEST_RAMP` (fx.ts, Export) — derselbe Hebel, den die
+ *   FxLayer für den CHEST-Glow-Puls nutzt. Der Ring-Puls selbst kommt aus
+ *   der FxLayer: bei Deckel-Moment pusht die Bühne (optional) ein
+ *   CHEST-Ereignis (`SimEventRing.pushChest`) → FxLayer rendert den
+ *   FX_CHEST_RAMP-Glow. Kein Edit an fx.ts.
+ * - Kontakt-Ellipse über `makeShadowTexture` (sprites.ts-Export), Boden-
+ *   Höhe über `heightNearest` (worldfield.ts-Export).
+ *
+ * Spawn-Zelle/-Takt liefert der HOST (Probe/Test: feste Ticks; später der
+ * Run-Adapter) — K1-Befund: SimView/SimBindSource exponieren die Truhe
+ * nicht (docs/lanes/m11-render3d-chest-stage.md).
+ *
+ * Rein logischer Kern (`ChestStageLogic`) ist three-frei und node-testbar
+ * (tests/render3d-chest-stage.test.ts, tick-genau bitgleich).
+ */
+import * as THREE from "three";
+// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
+import chestRaw from "../../assets/recipes/pickups/chest.json?raw";
+import { C, PAL } from "../palette";
+import { heightNearest } from "./worldfield";
+import { makeShadowTexture } from "./sprites";
+import {
+  chestGlowPhase,
+  stepChestOpenings,
+  type ChestOpeningSim,
+  type ChestOpenEvent,
+  type ChestOpenEventName,
+} from "../sim/systems-chest";
+import { FX_CHEST_RAMP } from "./fx";
+import { mToPx } from "../sim/units";
+import type { SimEventRing } from "../sim/events";
+
+/** Zell-Pixel der Bake (Konvention Billboard-Atlas, sprites.ts CELL). */
+export const CHEST_CELL_PX = 128;
+/** Instanz-Kapazität der Bühne (Truhen überlappen nur kurz — TTL 1600 ms). */
+export const CHEST_STAGE_CAPACITY = 4;
+
+/** Rezept-Typen (chest.json — States closed/open, Deckel mit rotDeg/pivotM). */
+export interface ChestPartJson {
+  shape: string;
+  sizeM: [number, number, number];
+  offsetM: [number, number, number];
+  colorRole: string;
+  rotDeg?: [number, number, number];
+  pivotM?: [number, number, number];
+}
+export interface ChestStateJson {
+  heightM: number;
+  parts: ChestPartJson[];
+}
+export interface ChestRecipe {
+  id: string;
+  states: { closed: ChestStateJson; open: ChestStateJson };
+}
+
+/** Rezept-JSON (Werte, keine Logik). */
+export function chestRecipe(): ChestRecipe {
+  return JSON.parse(chestRaw) as ChestRecipe;
+}
+
+/** Palettenrolle ("flameBright (Deckel-Krone …)") → Hexwert (Muster sprites.ts). */
+export function chestRoleColorHex(colorRole: string): number {
+  const name = colorRole.split(/[\s(]/)[0];
+  const idx = (C as Record<string, number | undefined>)[name];
+  return PAL[idx ?? 0] ?? PAL[0];
+}
+
+/** Emissive Parts (Rezept-Vertrag: „…, emissive“) leuchten ungeschwächt. */
+export function chestPartEmissive(colorRole: string): boolean {
+  return colorRole.includes("emissive");
+}
+
+/** Framing-Höhe der Bake (Muster sprites.ts bakeClassCells: *1.08 + 0.1). */
+export function chestBakeWorldHeight(recipe: ChestRecipe): number {
+  const h = Math.max(recipe.states.closed.heightM, recipe.states.open.heightM);
+  return h * 1.08 + 0.1;
+}
+
+// ---------------------------------------------------------------------------
+// Rein logischer Kern (three-frei, node-testbar)
+// ---------------------------------------------------------------------------
+
+/** Sichtzustand eines Instanz-Slots (vom Renderer gelesen). */
+export interface ChestSlotState {
+  slot: number;
+  /** Welt-Position in Metern. */
+  x: number;
+  z: number;
+  /** true = Zelle closed, false = Zelle open. */
+  closed: boolean;
+  /** false = geparkt (keine Leichen-Instanz: Skala 0, nicht gerendert). */
+  active: boolean;
+  /** Öffnungs-Alter (SSOT `ageMs`) oder -1 ohne Öffnung. */
+  ageMs: number;
+  /** chestGlowPhase(ageMs) (0 ohne Öffnung). */
+  glowPhase: number;
+  /** true, wenn eine SSOT-Öffnung läuft. */
+  opening: boolean;
+}
+
+/** Übergang eines Schritts mit Slot-Bezug (vom Renderer ausgeführt). */
+export interface ChestStageEvent {
+  slot: number;
+  event: ChestOpenEventName;
+  /** SSOT-Alter zum Ereignis-Zeitpunkt (Finish: Stand vor dem Despawn). */
+  ageMs: number;
+}
+
+export interface ChestStageMetrics {
+  spawned: number;
+  opened: number;
+  despawned: number;
+}
+
+interface ChestSlot extends ChestSlotState {
+  /** SSOT-Öffnung oder null (geschlossen, noch nicht geöffnet). */
+  ssot: ChestOpeningSim | null;
+}
+
+/**
+ * Zustandsmaschine der Bühne: Spawn → Öffnung (SSOT `stepChestOpenings`) →
+ * Despawn. Allokationsfrei im Hot-Path (vorallokierte Snapshot-Arrays,
+ * Muster m11-sim-boss-chest-bind K3/D). Bitgleich zur Sim-Referenz, weil
+ * Alter/Deckel/Burst/TTL AUSSCHLIESSLICH über die Sim-SSOT laufen.
+ */
+export class ChestStageLogic {
+  readonly capacity: number;
+  readonly metrics: ChestStageMetrics = { spawned: 0, opened: 0, despawned: 0 };
+
+  private readonly slots: (ChestSlot | null)[];
+  /** SSOT-Öffnungen (an stepChestOpenings durchgereicht). */
+  private readonly openings: ChestOpeningSim[] = [];
+  /** Slot-Bezug je Öffnung, Stand VOR dem Schritt (Snapshot, wiederverwendet). */
+  private readonly openingSlots: (ChestSlot | null)[];
+  /** SSOT-Übergangs-Ausgabe (vorallokiert, an stepChestOpenings). */
+  private readonly simEvents: ChestOpenEvent[] = [];
+  /** Übergänge des letzten Schritts mit Slot-Bezug (vorallokiert). */
+  private readonly stageEvents: ChestStageEvent[] = [];
+
+  constructor(capacity = CHEST_STAGE_CAPACITY) {
+    this.capacity = capacity;
+    this.slots = new Array<ChestSlot | null>(capacity).fill(null);
+    this.openingSlots = new Array<ChestSlot | null>(capacity).fill(null);
+    for (let i = 0; i < capacity; i++) {
+      this.simEvents.push({ index: -1, event: "lid" });
+      this.stageEvents.push({ slot: -1, event: "lid", ageMs: 0 });
+    }
+  }
+
+  /** Belegt Slot i mit einer geschlossenen Truhe. Rückgabe: Slot oder -1 (voll). */
+  spawn(x: number, z: number): number {
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.slots[i];
+      if (s && s.active) continue;
+      this.slots[i] = { slot: i, x, z, closed: true, active: true, ageMs: -1, glowPhase: 0, opening: false, ssot: null };
+      this.metrics.spawned++;
+      return i;
+    }
+    return -1;
+  }
+
+  /** Öffnet die älteste aktive geschlossene Truhe. Rückgabe: Slot oder -1. */
+  open(): number {
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.slots[i];
+      if (!s || !s.active || !s.closed || s.ssot) continue;
+      s.ssot = { ageMs: 0, lidDone: false, burstDone: false };
+      s.opening = true;
+      this.openings.push(s.ssot);
+      this.metrics.opened++;
+      return i;
+    }
+    return -1;
+  }
+
+  /**
+   * EIN fester Schritt (dtMs = Tick-Festwert): SSOT-Schritt + Übergänge.
+   * Rückgabe: Zahl der Übergänge (in events() — wiederverwendet, gültig bis
+   * zum nächsten step()-Aufruf; vom Renderer auszuführen: Textur/Ring/Despawn).
+   */
+  step(dtMs: number): number {
+    // Snapshot: Öffnungsliste VOR dem Schritt ↔ Slot-Bezug (Index = Stand vor
+    // dem Schritt, wie stepChestOpenings ihn schreibt).
+    const openings = this.openings;
+    for (let i = 0; i < openings.length; i++) {
+      let owner: ChestSlot | null = null;
+      for (let s = 0; s < this.capacity; s++) {
+        const slot = this.slots[s];
+        if (slot && slot.ssot === openings[i]) {
+          owner = slot;
+          break;
+        }
+      }
+      this.openingSlots[i] = owner;
+    }
+    const n = stepChestOpenings(openings, dtMs, this.simEvents);
+    // Übergänge anwenden (Reihenfolge der SSOT) + Slot-Bezug mitschreiben.
+    for (let e = 0; e < n; e++) {
+      const sim = this.simEvents[e];
+      const slot = this.openingSlots[sim.index];
+      this.stageEvents[e].slot = slot ? slot.slot : -1;
+      this.stageEvents[e].event = sim.event;
+      this.stageEvents[e].ageMs = slot ? slot.ssot!.ageMs : -1;
+      if (!slot) continue;
+      if (sim.event === "lid") slot.closed = false;
+      if (sim.event === "finish") {
+        slot.active = false; // Despawn: geparkt, keine Leichen-Instanz
+        slot.ssot = null;
+        slot.opening = false;
+        slot.ageMs = -1;
+        slot.glowPhase = 0;
+        this.metrics.despawned++;
+      }
+    }
+    // Sichtzustand der aktiven Öffnungen nachziehen (Alter/Glow).
+    for (let s = 0; s < this.capacity; s++) {
+      const slot = this.slots[s];
+      if (!slot || !slot.ssot) continue;
+      slot.ageMs = slot.ssot.ageMs;
+      slot.glowPhase = chestGlowPhase(slot.ssot.ageMs);
+    }
+    return n;
+  }
+
+  /** Übergänge des letzten step() (Slot-Bezug, wiederverwendetes Array). */
+  events(): readonly ChestStageEvent[] {
+    return this.stageEvents;
+  }
+
+  /** Sichtzustand Slot i (Kopie-frei: Objekt selbst oder null). */
+  slotState(i: number): Readonly<ChestSlotState> | null {
+    return this.slots[i];
+  }
+
+  /** Zahl aktiver (nicht geparkter) Instanzen. */
+  liveCount(): number {
+    let n = 0;
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.slots[i];
+      if (s && s.active) n++;
+    }
+    return n;
+  }
+}
+
+/** Glow-Boost einer Instanz aus der Phase (FX_CHEST_RAMP-Hebel, wie fx.ts). */
+export function chestGlowBoost(glowPhase: number, timeSec: number, seed: number): number {
+  const ramp = FX_CHEST_RAMP.floor + FX_CHEST_RAMP.span * glowPhase;
+  const pulse = 1 - FX_CHEST_RAMP.pulseDepth + FX_CHEST_RAMP.pulseDepth * Math.sin(timeSec * FX_CHEST_RAMP.pulseFreq + seed);
+  return ramp * pulse;
+}
+
+// ---------------------------------------------------------------------------
+// THREE-Teil: Bake + Bühne (InstancedMesh, Muster BillboardLayer)
+// ---------------------------------------------------------------------------
+
+/** 3-Stufen-Toon-Gradient (Kopie der Konvention sprites.ts toonGradientMap). */
+function chestToonGradient(): THREE.DataTexture {
+  const data = new Uint8Array([115, 115, 115, 255, 179, 179, 179, 255, 255, 255, 255, 255]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const DEG = Math.PI / 180;
+
+/** Part-Baum eines States (Konvention sprites.ts buildBakedClass + rotDeg/pivotM). */
+function buildChestState(recipe: ChestRecipe, state: "closed" | "open"): THREE.Object3D {
+  const s = recipe.states[state];
+  const root = new THREE.Object3D();
+  const gradient = chestToonGradient();
+  for (const p of s.parts) {
+    const hex = chestRoleColorHex(p.colorRole);
+    const emissive = chestPartEmissive(p.colorRole);
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(p.sizeM[0], p.sizeM[1], p.sizeM[2]),
+      emissive ? new THREE.MeshBasicMaterial({ color: hex }) : new THREE.MeshToonMaterial({ color: hex, gradientMap: gradient }),
+    );
+    mesh.position.set(p.offsetM[0], p.offsetM[1], p.offsetM[2]);
+    if (p.rotDeg && p.pivotM) {
+      // Deckel: EIN Koerperteil um hinteren Scharnier-Pivot (Rezept-Vertrag).
+      const pivot = new THREE.Object3D();
+      pivot.position.set(p.pivotM[0], p.pivotM[1], p.pivotM[2]);
+      mesh.position.set(p.offsetM[0] - p.pivotM[0], p.offsetM[1] - p.pivotM[1], p.offsetM[2] - p.pivotM[2]);
+      pivot.rotation.x = p.rotDeg[0] * DEG;
+      pivot.add(mesh);
+      root.add(pivot);
+    } else {
+      root.add(mesh);
+    }
+  }
+  return root;
+}
+
+/** Rendert einen State in CELL²-Pixel (Ortho-Front von +z, flipY=false-Vertrag). */
+function bakeChestCell(recipe: ChestRecipe, state: "closed" | "open", renderer: THREE.WebGLRenderer): ImageData {
+  const scene = new THREE.Scene();
+  scene.add(buildChestState(recipe, state));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+  sun.position.set(-0.5, 1.0, 0.7);
+  scene.add(sun);
+
+  const worldHeight = chestBakeWorldHeight(recipe);
+  const half = worldHeight / 2;
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
+  cam.position.set(0, half, 10);
+  cam.lookAt(0, half, 0);
+
+  const gl = renderer.getContext();
+  const buf = new Uint8Array(CHEST_CELL_PX * CHEST_CELL_PX * 4);
+  renderer.render(scene, cam);
+  gl.readPixels(0, 0, CHEST_CELL_PX, CHEST_CELL_PX, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  // GL liest bottom-up → Vertrag: Reihe 0 = oben (wie sprites.ts).
+  const img = new ImageData(CHEST_CELL_PX, CHEST_CELL_PX);
+  for (let y = 0; y < CHEST_CELL_PX; y++) {
+    img.data.set(buf.subarray(y * CHEST_CELL_PX * 4, (y + 1) * CHEST_CELL_PX * 4), (CHEST_CELL_PX - 1 - y) * CHEST_CELL_PX * 4);
+  }
+  return img;
+}
+
+/** Atlas (2 Zellen: 0 closed, 1 open) — Bake oder Mock-Fallback (kein Crash). */
+function bakeChestAtlas(recipe: ChestRecipe): { texture: THREE.Texture; baked: boolean } {
+  const width = CHEST_CELL_PX * 2;
+  const data = new Uint8Array(width * CHEST_CELL_PX * 4);
+  let baked = true;
+  try {
+    const renderer = new THREE.WebGLRenderer({
+      canvas: document.createElement("canvas"),
+      alpha: true,
+      antialias: false,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setSize(CHEST_CELL_PX, CHEST_CELL_PX, false);
+    try {
+      const cells = [bakeChestCell(recipe, "closed", renderer), bakeChestCell(recipe, "open", renderer)];
+      for (let c = 0; c < 2; c++) {
+        for (let y = 0; y < CHEST_CELL_PX; y++) {
+          data.set(cells[c].data.subarray(y * CHEST_CELL_PX * 4, (y + 1) * CHEST_CELL_PX * 4), (y * width + c * CHEST_CELL_PX) * 4);
+        }
+      }
+    } finally {
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
+  } catch {
+    // Kein WebGL (Test/node): Mock-Zellen aus Palettenfarben (Status-Flag).
+    baked = false;
+    const closed = chestRoleColorHex("emberBrown");
+    const open = chestRoleColorHex("glow");
+    for (let c = 0; c < 2; c++) {
+      const hex = c === 0 ? closed : open;
+      for (let y = 0; y < CHEST_CELL_PX; y++) {
+        for (let x = 0; x < CHEST_CELL_PX; x++) {
+          const i = (y * width + c * CHEST_CELL_PX + x) * 4;
+          data[i] = (hex >> 16) & 255;
+          data[i + 1] = (hex >> 8) & 255;
+          data[i + 2] = hex & 255;
+          data[i + 3] = 255;
+        }
+      }
+    }
+  }
+  const tex = new THREE.DataTexture(data, width, CHEST_CELL_PX, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.flipY = false;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter; // Pixel-Look:nearest auch minifiziert (Truhe ≤ 128 px)
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace; // Shader macht EINE pow(2.2) (sprites.ts-Befund)
+  tex.needsUpdate = true;
+  return { texture: tex, baked };
+}
+
+const CHEST_VERT = /* glsl */ `
+attribute vec2 aData; // cell, glow
+varying vec2 vUv;
+varying vec2 vData;
+void main() {
+  vUv = uv;
+  vData = aData;
+  vec4 world = instanceMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * world;
+}
+`;
+
+const CHEST_FRAG = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform vec3 uLantern;
+varying vec2 vUv;
+varying vec2 vData; // cell, glow
+
+void main() {
+  float cell = vData.x;
+  float glow = vData.y;
+  // 2 Zellen nebeneinander (0 closed, 1 open); flipY=false → v kippen.
+  vec2 uv = vec2((cell + vUv.x) / 2.0, 1.0 - vUv.y);
+  vec4 c = texture2D(uAtlas, uv);
+  if (c.a < 0.5) discard;
+  // Toon-Licht 3 Stufen: Mond-Basis + Laterne nach Distanz (Konvention billboards.ts).
+  vec3 d = uLantern - vWorld;
+  float dist = length(d);
+  float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
+  float light = 0.55 + lantern;
+  light = floor(light * 3.0 + 0.5) / 3.0;
+  vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
+  // Öffnungs-Glow: Ramp+Puls (FX_CHEST_RAMP-Hebel) hebt Richtung Warmweiß ab.
+  vec3 lit = pow(c.rgb, vec3(2.2)) * light * tint;
+  gl_FragColor = vec4(mix(lit, vec3(1.0), glow * 0.5), 1.0);
+}
+`;
+
+export interface ChestStageOptions {
+  /** SimEventRing: bei Deckel-Moment wird ein CHEST-Ereignis gepusht →
+   *  FxLayer rendert den FX_CHEST_RAMP-Glow-Puls. Optional (Test ohne Ring). */
+  ring?: SimEventRing;
+}
+
+/**
+ * Truhe-Bühne: InstancedMesh (Kapazität CHEST_STAGE_CAPACITY) + Kontakt-
+ * Ellipsen, Zustand aus ChestStageLogic (Sim-SSOT). geparkte Slots haben
+ * Skala 0 — keine Leichen-Instanzen (K4).
+ */
+export class ChestStage {
+  readonly mesh: THREE.InstancedMesh;
+  readonly shadows: THREE.InstancedMesh;
+  readonly logic: ChestStageLogic;
+  /** false = WebGL-Bake fehlgeschlagen → Mock-Zellen (Status-Flag, kein Crash). */
+  readonly baked: boolean;
+  readonly atlas: THREE.Texture;
+
+  private readonly mat4 = new THREE.Matrix4();
+  private readonly q = new THREE.Quaternion();
+  private readonly yRot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  private readonly pos = new THREE.Vector3();
+  private readonly scale = new THREE.Vector3();
+  private readonly data: THREE.InstancedBufferAttribute;
+  private readonly ring: SimEventRing | null;
+  private readonly tick: { value: number };
+  private readonly recipe: ChestRecipe;
+
+  constructor(scene: THREE.Scene, options: ChestStageOptions = {}) {
+    this.recipe = chestRecipe();
+    const { texture, baked } = bakeChestAtlas(this.recipe);
+    this.atlas = texture;
+    this.baked = baked;
+    this.logic = new ChestStageLogic();
+    this.ring = options.ring ?? null;
+    this.tick = { value: 0 };
+
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)
+    this.data = new THREE.InstancedBufferAttribute(new Float32Array(CHEST_STAGE_CAPACITY * 2), 2);
+    geo.setAttribute("aData", this.data);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: CHEST_VERT,
+      fragmentShader: CHEST_FRAG,
+      uniforms: {
+        uAtlas: { value: texture },
+        uLantern: { value: new THREE.Vector3() },
+      },
+    });
+    material.vertexShader = `
+      varying vec3 vWorld;
+      ${material.vertexShader.replace("gl_Position = projectionMatrix * modelViewMatrix * world;",
+        "vWorld = (modelMatrix * world).xyz;\n  gl_Position = projectionMatrix * modelViewMatrix * world;")}
+    `;
+    material.fragmentShader = `varying vec3 vWorld;\n${material.fragmentShader}`;
+
+    this.mesh = new THREE.InstancedMesh(geo, material, CHEST_STAGE_CAPACITY);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    this.mesh.count = CHEST_STAGE_CAPACITY; // geparkte Slots: Skala 0 (degeneriert)
+    scene.add(this.mesh);
+
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(
+      shadowGeo,
+      new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }),
+      CHEST_STAGE_CAPACITY,
+    );
+    this.shadows.frustumCulled = false;
+    this.shadows.renderOrder = 1;
+    this.shadows.count = CHEST_STAGE_CAPACITY;
+    scene.add(this.shadows);
+
+    this.parkAll();
+  }
+
+  /** Belegt Slot mit geschlossener Truhe an (xM, zM). Rückgabe: Slot oder -1. */
+  spawn(xM: number, zM: number): number {
+    const slot = this.logic.spawn(xM, zM);
+    if (slot >= 0) this.writeSlot(slot, 0);
+    return slot;
+  }
+
+  /** Öffnet die älteste geschlossene Truhe (Start der SSOT-Sequenz). */
+  open(): number {
+    return this.logic.open();
+  }
+
+  /**
+   * EIN fester Schritt (dtMs = Tick-Festwert * 1000). Übergänge ausführen:
+   * lid → Textur open + CHEST-Ring-Ereignis (FxLayer/FX_CHEST_RAMP-Puls),
+   * finish → Despawn (geparkt). tick = fester Sim-Tick (Ring-Vertrag).
+   */
+  step(dtMs: number, lantern: THREE.Vector3, tick: number, timeSec: number): number {
+    const n = this.logic.step(dtMs);
+    const events = this.logic.events();
+    for (let e = 0; e < n; e++) {
+      const ev = events[e];
+      const s = this.logic.slotState(ev.slot);
+      if (!s) continue;
+      if (ev.event === "lid" && this.ring) {
+        this.ring.pushChest(tick, mToPx(s.x), mToPx(s.z));
+      }
+      this.writeSlot(ev.slot, timeSec);
+    }
+    // Sichtzustand (Glow-Phase) der aktiven Öffnungen je Frame nachziehen.
+    for (let i = 0; i < this.logic.capacity; i++) {
+      const s = this.logic.slotState(i);
+      if (s && s.active) this.writeSlot(i, timeSec);
+    }
+    const mat = this.mesh.material as THREE.ShaderMaterial;
+    (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
+    return n;
+  }
+
+  // ── Intern ────────────────────────────────────────────────────────────────
+
+  /** Parkt ALLE Slots (Skala 0) — Konstruktion, keine Geister-Instanzen. */
+  private parkAll(): void {
+    this.mat4.compose(this.pos.set(0, 0, 0), this.q, this.scale.set(0, 0, 0));
+    for (let i = 0; i < CHEST_STAGE_CAPACITY; i++) {
+      this.mesh.setMatrixAt(i, this.mat4);
+      this.shadows.setMatrixAt(i, this.mat4);
+      (this.data.array as Float32Array)[i * 2] = 0;
+      (this.data.array as Float32Array)[i * 2 + 1] = 0;
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.data.needsUpdate = true;
+  }
+
+  /** Schreibt Instanz-Matrix + Attribut je Sichtzustand (aktiv oder geparkt). */
+  private writeSlot(slot: number, timeSec: number): void {
+    const s = this.logic.slotState(slot);
+    if (!s || !s.active) {
+      this.mat4.compose(this.pos.set(s?.x ?? 0, 0, s?.z ?? 0), this.q, this.scale.set(0, 0, 0));
+      this.mesh.setMatrixAt(slot, this.mat4);
+      this.shadows.setMatrixAt(slot, this.mat4);
+      (this.data.array as Float32Array)[slot * 2] = 0;
+      (this.data.array as Float32Array)[slot * 2 + 1] = 0;
+    } else {
+      const gy = heightNearest(s.x, s.z);
+      const size = chestBakeWorldHeight(this.recipe); // Quadrat-Frame wie die Bake
+      const glow = s.opening && s.ageMs >= 0 ? chestGlowBoost(s.glowPhase, timeSec, slot * 0.618) : 0;
+      this.pos.set(s.x, gy, s.z);
+      this.scale.set(size, size, size);
+      this.mat4.compose(this.pos, this.yRot, this.scale);
+      this.mesh.setMatrixAt(slot, this.mat4);
+      // Kontakt-Ellipse: bodennah, breiter als hoch (Konvention billboards.ts).
+      this.pos.set(s.x, gy + 0.03, s.z);
+      this.scale.set(size * 0.55, 1, size * 0.3);
+      this.mat4.compose(this.pos, this.q, this.scale);
+      this.shadows.setMatrixAt(slot, this.mat4);
+      (this.data.array as Float32Array)[slot * 2] = s.closed ? 0 : 1;
+      (this.data.array as Float32Array)[slot * 2 + 1] = glow;
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.data.needsUpdate = true;
+  }
+}
