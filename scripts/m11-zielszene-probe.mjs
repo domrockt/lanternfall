@@ -165,7 +165,6 @@ try {
       png,
       bytes: dataUrl.length,
       metrics,
-      inventoryMatchesBuffer: true,
     };
   }
 
@@ -173,7 +172,7 @@ try {
   const m = result.shots["960x540"].metrics;
   result.corridors = [
     { key: "lumaMean", value: m.lumaMean, min: 50, max: 75, pass: m.lumaMean >= 50 && m.lumaMean <= 75 },
-    { key: "greenPct", value: m.greenPct, max: 8, pass: m.greenPct < 8 },
+    { key: "greenPct", value: m.greenPct, max: 8, pass: m.greenPct <= 8 },
     { key: "warmPct", value: m.warmPct, min: 3, max: 8, pass: m.warmPct >= 3 && m.warmPct <= 8 },
     { key: "turkisPct", value: m.turkisPct, min: 3, max: 12, pass: m.turkisPct >= 3 && m.turkisPct <= 12 },
     { key: "saturationMean", value: m.saturationMean, min: 0.3, pass: m.saturationMean >= 0.3 },

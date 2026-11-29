@@ -281,7 +281,8 @@ export const ZIELSZENE_KORRIDORE = {
  *  - flächiges Grün: g > 1,15·r UND g > 1,15·b UND g > 30 (moosgrüne Flächen).
  *  - warm: r > g ≥ b UND (r − b) ≥ 40 UND r ≥ 60 (Laternen-Orange).
  *  - türkis: g > 1,2·r UND b > 1,2·r UND min(g, b) > 30 (Pilz-/Mond-Akzente).
- *  - Sättigung: Mittelwert (max−min)/max über px mit max > 0 (0–1).
+ *  - Sättigung: Mittelwert (max−min)/max über ALLE Pixel — Pixel mit max = 0
+ *    (schwarz) zählen 0 (0–1).
  * Alle Werte mit 2-px-Raster (wie die Metrik-Fn des scene-probe).
  */
 export function computeZielszeneMetrics(

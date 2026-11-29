@@ -115,5 +115,5 @@
       "~/games/.evidence/m11-zielszene-harness/zielszene-run2.json"
     ]
   },
-  "metricDefinition": "Eigene kleine Messung (scene-vs-target.mjs existiert im Repo nicht): computeZielszeneMetrics in src/render3d/zielszene.ts — eine Definition mit dem gepinnten Test; Luma Rec.709 0-255; Grün g>1,15r ∧ g>1,15b ∧ g>30; warm r>g≥b ∧ r-b≥40 ∧ r≥60; türkis g>1,2r ∧ b>1,2r ∧ min(g,b)>30; Sättigung Mittelwert (max-min)/max."
+  "metricDefinition": "Eigene kleine Messung (scene-vs-target.mjs existiert im Repo nicht): computeZielszeneMetrics in src/render3d/zielszene.ts — eine Definition mit dem gepinnten Test; Luma Rec.709 0-255; Grün g>1,15r ∧ g>1,15b ∧ g>30; warm r>g≥b ∧ r-b≥40 ∧ r≥60; türkis g>1,2r ∧ b>1,2r ∧ min(g,b)>30; Sättigung Mittelwert (max-min)/max über alle Pixel (max=0/schwarz zählt 0)."
 }
