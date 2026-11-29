@@ -79,6 +79,35 @@ Nebenfund lt. Briefing erledigt: Kommentar `src/render3d/lights.ts:370`
 `PROP_PILZ_EMISSIVE (0x3fd0c9)` → `(0x59ffe6, props.ts)` — SSOT ist
 `props.ts:254` (`export const PROP_PILZ_EMISSIVE = 0x59ffe6;`). Reiner
 Kommentar-Fix, kein Verhaltensunterschied (`isPilzMesh` vergleicht gegen
-`PILZ_LIGHT_COLOR`, nicht gegen den Kommentar).
+`PILZ_LIGHT_COLOR`, nicht gegen den Kommentar). Nachtrag: auch die zweite
+Kommentarstelle lights.ts:31 nennt jetzt 0x59ffe6 (im selben Commit cdfd07f8).
+`PILZ_LIGHT_COLOR = 0x3fd0c9` (Licht-Farbe, lights.ts:343) bleibt legitime SSOT.
+
+## K4 — Tests + Nachher-Probe + Abnahme (#22796)
+
+- `tests/render3d-shader-wrap-rest.test.ts` (9 Tests, grün): Grenz-Regex-Pin
+  (vWorldW/vWorldX/vec4/„avarying" matchen NIE, exaktes vWorld incl.
+  Whitespace-Varianten matcht), Site-Pin (materials.ts 1× + lights.ts 3×
+  LF_VWORLD_DECL_RE.test, geteilter Import aus materials.ts), Quell-grep ohne
+  `includes("varying vec3 vWorld")` in Code-Zeilen, Wrap-GLSL je Site
+  (LANTERN/FIREFLY/PILZ/WISP: referenziert vWorld, kein vWorldW-Leak,
+  Ein-main-Vertrag, ruft umbenannten Orig-Main), Nebenfund-Pin (Kommentare
+  nennen 0x59ffe6, genau ein legitimes 0x3fd0c9 = PILZ_LIGHT_COLOR) und
+  Probe-Tor-Pin (GATE_JS_ERRORS=0, GATE_BROKEN_MATERIALS=0, GATE_PROPS_DIFF_PX=200).
+- Kleinigkeit dafür: `LANTERN_GLSL` in materials.ts exportiert (Test-Bindung,
+  kein Verhaltensunterschied).
+- **Nachher-Probe** (`node scripts/m11-shader-wrap-rest-probe.mjs --tag nachher`,
+  Beleg `~/games/.evidence/m11-render3d-shader-wrap-rest/shader-wrap-nachher.json`):
+  **pass:true** — renderer Mesa Intel RPL-S (gültig), jsErrors 0, Shader-
+  Kompilierfehler 0, kaputte Materialien 0/24, wrapGuard 4/4 Sites, Requisiten-
+  Diff Spieler-View UND Prop-View nicht schwarz.
+- **Kontroll-Shots** (`shots/abnahme/`, explizit added):
+  `m11-shader-wrap-rest-nachher.png` (Spieler-Umfeld) und
+  `m11-shader-wrap-rest-props-nachher.png` (Laternenpfahl-Umfeld: Pfahl mit
+  leuchtender Laterne, Mooskissen/Kiesel, Zaun, Baum, Billboard — nicht schwarz,
+  mittlere Luma 42,6).
+- `npm run build` rc=0; `npm test` **413 Dateien / 4310 Tests grün** (0 Fails —
+  auch die 7 als flaky gemeldeten Fremd-Fails traten nicht auf).
+
 
 
