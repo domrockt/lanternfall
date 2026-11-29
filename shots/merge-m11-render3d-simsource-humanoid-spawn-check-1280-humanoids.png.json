@@ -1,0 +1,79 @@
+{
+  "url": "http://127.0.0.1:5454/?debug=1&sim=bind",
+  "scene": "run",
+  "commands": [
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "skeleton",
+        60
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "skeleton",
+        60
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "ghoul",
+        50
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "bogzombie",
+        55
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "wolf",
+        45
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "cultist",
+        40
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "knight",
+        35
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "skeleton",
+        70
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "ghoul",
+        65
+      ]
+    },
+    {
+      "call": "spawnEnemy",
+      "args": [
+        "cultist",
+        60
+      ]
+    }
+  ],
+  "out": "shots/merge-m11-render3d-simsource-humanoid-spawn-check-1280-humanoids.png",
+  "gif": null,
+  "jsErrors": []
+}
