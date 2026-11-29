@@ -11,10 +11,14 @@
  * 2. Deprecation-Marker + Debug-Parität: `createMockSource` ist als
  *    @deprecated markiert und warnt; `debugCreateMockSource()` erzeugt mit
  *    gleichem Seed eine bitgleiche Mock-Welt (Messwerte vergleichbar).
- * 3. Import-Scan: In src/ erzeugt NUR main.ts (belegter, dokumentierter
- *    Fallback-Restpfad) Mock-Quellen — jeder neue Konsument fällt durch.
- *    src/render3d/simSource.ts (echte Sim-Kette) hängt nur per `import type`
- *    an mockSim — keine Runtime-Abhängigkeit vom Mock.
+ * 3. Import-Scan (K1 m11-render3d-mocksim-entry-fallback): Der deprecated
+ *    Mock-Pfad createMockSource wird in src/ NIRGENDWO mehr erzeugt
+ *    (Whitelist GELEERT — der belegte main.ts-Restpfad ist Geschichte).
+ *    debugCreateMockSource nur in main.ts, genau EINE Stelle, hinter
+ *    ausdrücklichem ?mock=1; Start ohne Quelle wird verweigert. Jeder neue
+ *    Konsument fällt durch. src/render3d/simSource.ts (echte Sim-Kette)
+ *    hängt nur per `import type` an mockSim — keine Runtime-Abhängigkeit
+ *    vom Mock.
  * 4. Toter Code bleibt tot: die in K2 entfernten Exports (MOCK_PROP_COUNT,
  *    MOCK_ENEMY_TYPES) kommen nicht zurück.
  * 5. SimBindSource-Pfad unberührt: kind=sim, REAL-Label, Tick läuft — der
@@ -40,12 +44,6 @@ const render3dFiles = import.meta.glob("../src/render3d/*.ts", {
 const mockSimSrc = render3dFiles["../src/render3d/mockSim.ts"];
 const mainSrc = render3dFiles["../src/render3d/main.ts"];
 const simSourceSrc = render3dFiles["../src/render3d/simSource.ts"];
-
-/** Dateien (relativ), die eine Mock-SimSource ERZEUGEN dürfen. */
-const MOCK_CREATION_CALL = /(?:createMockSource|debugCreateMockSource)\s*\(/;
-const mockCreationFiles = Object.entries(render3dFiles)
-  .filter(([path, src]) => path !== "../src/render3d/mockSim.ts" && MOCK_CREATION_CALL.test(src))
-  .map(([path]) => path);
 
 describe("Pin 1+2: Mock ist Debug-only (kein stiller Default-Pfad)", () => {
   it("mockSim.ts hat KEINEN Default-Export (Mock nie still erreichbar)", () => {
@@ -96,15 +94,23 @@ describe("Pin 1+2: Mock ist Debug-only (kein stiller Default-Pfad)", () => {
   });
 });
 
-describe("Pin 3: Import-Scan — kein neuer stiller Mock-Konsument", () => {
-  it("in src/render3d erzeugt nur main.ts Mock-Quellen (belegter Restpfad, Folge-Job)", () => {
-    expect(mockCreationFiles.sort()).toEqual(["../src/render3d/main.ts"]);
+describe("Pin 3: Import-Scan — kein stiller Mock-Konsument (K1 mocksim-entry-fallback)", () => {
+  const DEPRECATED_CALL = /(?<!debug)createMockSource\s*\(/;
+
+  it("deprecated createMockSource wird in src/render3d NIRGENDWO mehr erzeugt (Whitelist geleert)", () => {
+    const deprecatedUsers = Object.entries(render3dFiles)
+      .filter(([path, src]) => path !== "../src/render3d/mockSim.ts" && DEPRECATED_CALL.test(src))
+      .map(([path]) => path);
+    expect(deprecatedUsers).toEqual([]);
   });
 
-  it("main.ts nutzt NUR den dokumentierten Fallback-Ausdruck (keine zweite Mock-Stelle)", () => {
-    const uses = mainSrc.match(/(?:createMockSource|debugCreateMockSource)\s*\(/g) ?? [];
+  it("main.ts nutzt nur die Debug-Quelle: genau EINE Stelle, hinter ?mock=1, Start ohne Quelle verweigert", () => {
+    const uses = mainSrc.match(/debugCreateMockSource\s*\(/g) ?? [];
     expect(uses.length).toBe(1);
-    expect(mainSrc).toContain("injected ?? createMockSource()");
+    expect(mainSrc).toContain("injected ?? debugCreateMockSource()");
+    expect(mainSrc).toContain('q.get("mock") === "1"');
+    expect(mainSrc).toContain("Entry verweigert den Start");
+    expect(mainSrc).not.toContain("injected ?? createMockSource()");
   });
 
   it("simSource.ts (echte Sim-Kette) hängt nur per import type an mockSim", () => {

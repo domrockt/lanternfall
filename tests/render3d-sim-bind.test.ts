@@ -6,8 +6,10 @@
  *    (SimBindSource) erfüllen denselben SimSource-Vertrag; die Render-Sicht
  *    der echten Quelle ist an den ECHTEN SimView (src/sim/view.ts) gebunden
  *    (beginFrame-Tick/Alpha/Anker, enemyCount = min(count, capacity)).
- * 2. Fallback-Flag (K2): main.ts bleibt ohne Injektion auf der Mock-Quelle
- *    (Fallback-Label „MOCK (fallback)“) — Quell-Guard wie in den Sim-Tests.
+ * 2. Quelle-Gate (K1 m11-render3d-mocksim-entry-fallback): main.ts hat KEINEN
+ *    stillen Mock-Fallback mehr — Mock nur noch hinter ausdrücklichem
+ *    ?mock=1 (Debug-Label „MOCK (debug)“), sonst verweigert der Entry den
+ *    Start (harter throw). Quell-Guard wie in den Sim-Tests.
  * 3. Determinismus (K3): fester Seed → bitgleicher Vergleich. Quelle A läuft
  *    über `advance()` mit unregelmäßigen rAF-dt-Scheiben (Renderer-Pfad,
  *    SimClock-Akkumulator), Quelle B per direktem `stepTick()` — pro Tick
@@ -34,13 +36,14 @@ const srcFiles = import.meta.glob("../src/render3d/{main,simSource}.ts", {
 }) as Record<string, string>;
 
 describe("K2 Quellen-Injektion: Mock-Fallback und echte Quelle erfüllen denselben Vertrag", () => {
-  it("Mock-Quelle: kind=mock, Label markiert den Fallback deutlich", () => {
+  it("Mock-Quelle: kind=mock, Label markiert den Debug-Kontext deutlich", () => {
     const src = createMockSource();
     expect(src.kind).toBe("mock");
     expect(src.label).toContain("MOCK");
     // Label-Wording seit mocksim-label-Merge (ceff5757): Fallback ist explizit
     // debug-only, Label lautet "MOCK (debug) seed=<seed>" (nie "MOCK (fallback)").
     expect(src.label).toContain("debug");
+    expect(src.label).not.toContain("fallback");
     expectTypeOf(src).toExtend<SimSource>();
     // Vertrag: SoA-Sicht + advance/animTime wirken
     expect(src.view.count).toBe(300);
@@ -56,10 +59,15 @@ describe("K2 Quellen-Injektion: Mock-Fallback und echte Quelle erfüllen denselb
     expectTypeOf(src).toExtend<SimSource>();
   });
 
-  it("main.ts: createRenderer nimmt simSource, Fallback bleibt createMockSource", () => {
+  it("main.ts: createRenderer nimmt simSource, Mock NUR via ?mock=1 (kein stiller Fallback)", () => {
     const main = srcFiles["../src/render3d/main.ts"];
     expect(main).toContain("simSource?: SimSource");
-    expect(main).toContain("createMockSource()");
+    // K1 (mocksim-entry-fallback): deprecated Fallback weg, Debug-Quelle nur
+    // hinter ausdrücklichem Flag, Start ohne Quelle wird verweigert.
+    expect(main).not.toMatch(/(?<!debug)createMockSource\s*\(/);
+    expect(main).toContain("debugCreateMockSource()");
+    expect(main).toContain('q.get("mock") === "1"');
+    expect(main).toContain("Entry verweigert den Start");
     // Status-Flag: Label/Kind der Quelle landen im lf3d-status und in __lf3d
     expect(main).toContain("sim ${source.label}");
     expect(main).toContain("simSource: {");
