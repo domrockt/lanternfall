@@ -280,22 +280,44 @@ describe("K4 0 Allokation im update", () => {
     expect(fx.ringColArray).toBe(refs[3]);
     // Und die Slots: identische Objekte (Muster events.ts: Slots im Konstruktor)
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) expect(fx.quads[i]).toBeTruthy();
-    runGc();
-    const before = mem();
-    for (let i = 0; i < 5000; i++) {
-      ring.pushHit(i, i % 8, i % 96, (i * 7) % 96, 5 + (i % 20));
-      if (i % 5 === 0) ring.pushBoss(i, i % 6, i % 96, i % 96);
-      fx.update(1 / 60);
+    // K4-Flake-Fix m11-render3d-fx-layer-heap-flake: Das EINZEL-Delta
+    // heapUsed(vorher)/heapUsed(nachher) ist unter Volllast (parallele
+    // Vitest-Worker, GC-/JIT-Tiering, `globalThis.gc` ist im Worker meist
+    // NICHT verfügbar — runGc wirkt dann als No-op) so weit verrauscht,
+    // dass das Betrags-Delta einseitig zu FAILs driftet (2/20 Fehl-Fails
+    // in der Baseline, Deltas 5,35–5,37 MB > 4 MB).
+    // Robustheit ohne Entschärfung: N=5 unabhängige Messläufe über je 5000
+    // updates, der KLEINSTE der Betrags-Deltas zählt. Das Rauschen (GC-
+    // Timing/JIT) schwankt um 0, ein echter Leak addiert dagegen einen
+    // konstanten positiven Anteil auf JEDES Delta — der erste Lauf wirkt
+    // zugleich als Siedlungs-/Tiering-Lauf (Kandidat (b) implizit
+    // enthalten). Gegenprobe (Lane-Doku): retained Leak ~40 MB über die
+    // 5000 Frames → alle 5 Deltas 40,3–41,6 MB, minDelta FAILet hart.
+    // Festes N, kein adaptives Nachwürfeln; die Grenze bleibt unverändert
+    // hart bei 4 MB. Beachte: heapUsed zählt nur den JS-Heap (keine
+    // TypedArray-Backings), der Struktur-Guard (kein `new`) bleibt die
+    // eigentliche 0-Alloc-Prüfung.
+    const RUNS = 5;
+    let minDelta = Number.POSITIVE_INFINITY;
+    for (let n = 0; n < RUNS; n++) {
+      runGc();
+      const before = mem();
+      for (let i = 0; i < 5000; i++) {
+        ring.pushHit(i, i % 8, i % 96, (i * 7) % 96, 5 + (i % 20));
+        if (i % 5 === 0) ring.pushBoss(i, i % 6, i % 96, i % 96);
+        fx.update(1 / 60);
+      }
+      fx.update(2);
+      runGc();
+      const after = mem();
+      minDelta = Math.min(minDelta, Math.abs(after - before));
     }
-    fx.update(2);
-    runGc();
-    const after = mem();
-    // Toleranz deckt nur GROSSE Leaks (kein forciertes gc, JIT/GC-Rauschen);
-    // kleine Allokationen (z. B. ein Vector3 je Frame ≈ 360 KB über 5000
-    // Frames) leckt hier durch — der Struktur-Guard (kein `new`) ist die
-    // eigentliche 0-Alloc-Prüfung, dieser Lauf belegt "kein Wachstum".
-    const delta = Math.abs(after - before);
-    expect(delta).toBeLessThan(4 * 1024 * 1024);
+    // Toleranz deckt nur GROSSE Leaks (kein forciertes gc, Rest-JIT/GC-
+    // Rauschen im Minimum); kleine Allokationen (z. B. ein Vector3 je
+    // Frame ≈ 360 KB über 5000 Frames) leckt hier durch — der Struktur-
+    // Guard (kein `new`) ist die eigentliche 0-Alloc-Prüfung, dieser Lauf
+    // belegt "kein Wachstum".
+    expect(minDelta).toBeLessThan(4 * 1024 * 1024);
   });
 });
 

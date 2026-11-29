@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18357,
+  "next": 18360,
   "cards": [
     {
       "id": 1,
@@ -28802,6 +28802,61 @@
       ],
       "created": "2026-11-29T06:25:29Z",
       "updated": "2026-11-29T06:39:09Z"
+    },
+    {
+      "id": 18357,
+      "title": "m11-render3d-fx-layer-heap-flake K1: Baseline + Flaky-Repro des Heap-Guards",
+      "description": "Vorher-Messung des heapUsed-Delta-Guards (tests/render3d-fx-layer.test.ts Z.~298, Grenze 4 MB): 20× Einzellauf + 1× volle Suite unter realer Last, Fehl-Fails zählen, Belege nach ~/games/.evidence/m11-render3d-fx-layer-heap-flake/. AK: Baseline-Zahlen + Fail-Anzahl vor dem Fix dokumentiert (docs/lanes/m11-render3d-fx-layer-heap-flake.md), Variantenwahl begründet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:50:18Z",
+          "by": "build",
+          "text": "doing → done: Baseline committet 3f1ca896 (#18172): 2/20 Einzellaeufe FAIL am Heap-Guard (Deltas 5,37/5,35 MB), Suite 0/3. Belege ~/games/.evidence/m11-render3d-fx-layer-heap-flake/."
+        }
+      ],
+      "created": "2026-11-29T06:47:05Z",
+      "updated": "2026-11-29T06:50:18Z"
+    },
+    {
+      "id": 18358,
+      "title": "m11-render3d-fx-layer-heap-flake K2: Messung robust machen (Guard bleibt hart)",
+      "description": "Kleinste belegte Variante (a) min-of-N, (b) GC-Puffer/Siedlung, (c) Steigung — Messung im Test robuster, Grenze 4 MB NICHT entschärfen. AK: Gegenprobe im Lane-Branch — temporär echte Allokation im update-Pfad → Guard MUSS FAILen, dann revert; tsc rc=0, gezielte Tests grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:50:18Z",
+          "by": "build",
+          "text": "todo → doing: K2 Start: Variante (a) min-of-N=5, Grenze bleibt 4 MB."
+        },
+        {
+          "at": "2026-11-29T06:57:57Z",
+          "by": "build",
+          "text": "doing → done: K2 committed 0512a26e (#18173): min-of-N=5, Grenze 4 MB unverändert. Gegenprobe: retained Leak ~40 MB → minDelta 40,3 MB → Guard FAIL (erwartet). src/ unberührt. tsc rc=0."
+        }
+      ],
+      "created": "2026-11-29T06:47:05Z",
+      "updated": "2026-11-29T06:57:57Z"
+    },
+    {
+      "id": 18359,
+      "title": "m11-render3d-fx-layer-heap-flake K3: Stabilität + Doku + Abschluss",
+      "description": "AK: 20× Einzellauf UND 3× npm test unter realer Last = 0 Fehl-Fails des Guards, Logs nach ~/games/.evidence/m11-render3d-fx-layer-heap-flake/; Fremd-Fails klassifizieren; Doku (alt/neu, Fehl-Fails vor/nach, Gegenprobe-Pfad, Variante+Begründung); Rebase auf main; .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T06:57:57Z",
+          "by": "build",
+          "text": "todo → doing: K3 Start: Stabilitätsläufe 20× single + 3× Suite, dann Doku, Rebase, .lane-done."
+        },
+        {
+          "at": "2026-11-29T07:03:17Z",
+          "by": "build",
+          "text": "done → done: K3 committed 161a15a4 + 4ab80466: 0/20 Einzellaeufe + 0/3 Suiten Guard-Fehl-Fails (vorher 2/20). Gegenprobe 40-MB-retained-Leak FAILet. Fremd-Fails klassifiziert (sim-parity auch am Base b86aa9b7 rot -> Bedarf; separation-crowd lastinduziert). Rebase auf main erledigt, tsc/build gruen."
+        }
+      ],
+      "created": "2026-11-29T06:47:05Z",
+      "updated": "2026-11-29T07:03:17Z"
     }
   ]
 }
