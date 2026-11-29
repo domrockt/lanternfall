@@ -18,7 +18,9 @@
 // Kein flock (keine FPS/Echtzeit-Messung). Spieler-Sperre: bei 409 EIN Retry
 // je Start (Regel m10-apk-splash-window-beleg), kein sleep-Polling.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 
 const BRIDGE = "http://172.17.0.1:5181";
 const CDP = "http://172.17.0.1:9333";
@@ -28,14 +30,103 @@ const opt = (name, fallback) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : fallback;
 };
+const HOST_MODE = argv.includes("--host");
 const outPath = opt("out");
 const STARTS = Number(opt("starts", "3"));
-if (!outPath) { console.error("usage: node scripts/m11-ladezeit-v2-probe.mjs --out <pfad.json> [--starts 3]"); process.exit(2); }
+if (!outPath) { console.error("usage: node scripts/m11-ladezeit-v2-probe.mjs --out <pfad.json> [--starts 3] [--host]"); process.exit(2); }
 mkdirSync(dirname(outPath), { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const status = async () => (await (await fetch(`${BRIDGE}/status`)).json());
+
+// ── Host-Modus (K4 Host-iGPU-Smoke + K1-Ergänzung): dist/ statisch serve,
+//    Chromium mit Intel-iGPU (--use-angle=gles-egl, Stolperfallen 27.11.),
+//    Kaltladezeit / goto -> __lf3d -> Assets settled. KEINE device-bridge.
+async function runHost(outPath) {
+  const DIST = resolve("dist");
+  if (!existsSync(`${DIST}/render3d/index.html`)) {
+    console.error(`FEHLER: ${DIST}/render3d/index.html fehlt — erst 'npm run build'.`);
+    process.exit(1);
+  }
+  const port = 6520 + Math.floor(Math.random() * 200);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", DIST], { stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  const { loadPlaywright } = await import("./harness.mjs");
+  const { chromium } = await loadPlaywright();
+  const browser = await chromium.launch({
+    args: ["--use-angle=gles-egl", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"],
+  });
+  const manifest = {
+    lane: "m11-render3d-ladezeit-v2",
+    mode: "host-iGPU",
+    base,
+    entry: "render3d/index.html?sim=bind&res=host",
+    readyDefinition: "readyRendererMs = window.__lf3d; readyAssetsMs = + props.ready + bosses.ready settled",
+    starts: [],
+  };
+  for (let n = 1; n <= STARTS; n++) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await ctx.newPage();
+    const run = { n, jsErrors: [] };
+    page.on("pageerror", (e) => run.jsErrors.push(`pageerror: ${String(e).slice(0, 200)}`));
+    page.on("console", (m) => { if (m.type() === "error") run.jsErrors.push(`console: ${m.text().slice(0, 200)}`); });
+    const t0 = Date.now();
+    await page.goto(`${base}/render3d/index.html?sim=bind&res=host`, { waitUntil: "load", timeout: 60_000 });
+    await page.waitForFunction(() => !!window.__lf3d, null, { timeout: 60_000 });
+    run.readyRendererMs = Date.now() - t0;
+    await page.waitForFunction(async () => {
+      const w = window.__lf3d;
+      if (!w) return false;
+      const settled = async (p) => { if (!p) return true; try { await p; } catch { /* failed = settled */ } return true; };
+      return (await settled(w.propsReady)) && (await settled(w.bosses?.ready?.()));
+    }, null, { timeout: 120_000 });
+    run.readyAssetsMs = Date.now() - t0;
+    await sleep(1000);
+    run.resources = await page.evaluate(() => {
+      const classify = (name) => {
+        const u = name.split("?")[0];
+        if (u.endsWith(".glb")) return "props-glb";
+        if (u.endsWith(".ktx2")) return "ktx2-textur";
+        if (u.includes("/v2/bosses/") && u.endsWith(".png")) return "boss-atlas";
+        if (u.endsWith(".png")) return "atlas-png";
+        if (u.endsWith(".json")) return "json";
+        if (u.endsWith(".js") || u.endsWith(".mjs")) return "js";
+        if (u.endsWith(".wasm")) return "wasm";
+        if (u.endsWith(".css")) return "css";
+        return "other";
+      };
+      const entries = performance.getEntriesByType("resource").map((r) => ({
+        name: r.name.split("/").pop().slice(0, 80),
+        durationMs: Math.round(r.duration * 10) / 10,
+        bytes: r.decodedBodySize ?? r.transferSize ?? null,
+      }));
+      const byCategory = {};
+      for (const e of entries) {
+        const cat = classify(e.name);
+        byCategory[cat] ??= { count: 0, totalDurationMs: 0, totalBytes: 0 };
+        byCategory[cat].count++;
+        byCategory[cat].totalDurationMs += e.durationMs;
+        byCategory[cat].totalBytes += e.bytes ?? 0;
+      }
+      for (const k of Object.keys(byCategory)) {
+        byCategory[k].totalDurationMs = Math.round(byCategory[k].totalDurationMs * 10) / 10;
+        byCategory[k].totalBytes = Math.round(byCategory[k].totalBytes);
+      }
+      return { count: entries.length, byCategory, top3ByDuration: [...entries].sort((a, b) => b.durationMs - a.durationMs).slice(0, 3) };
+    });
+    run.renderer = await page.evaluate(() => window.__lf3d.rendererString);
+    run.jsErrors = run.jsErrors.slice(0, 10);
+    manifest.starts.push(run);
+    console.log(`[host ${n}] renderer=${run.readyRendererMs}ms assets=${run.readyAssetsMs}ms res=${run.resources.count} errs=${run.jsErrors.length} gpu=${run.renderer.slice(0, 40)}`);
+    await ctx.close();
+  }
+  await browser.close();
+  server.kill();
+  manifest.generatedAt = new Date().toISOString();
+  writeFileSync(outPath, JSON.stringify(manifest, null, 2));
+  console.log(`done ${outPath} (host)`);
+}
 
 function classifyResource(name) {
   const u = name.split("?")[0];
@@ -60,6 +151,9 @@ const manifest = {
   starts: [],
 };
 let blockedAll = true;
+
+if (HOST_MODE) { await runHost(outPath); process.exit(0); }
+
 
 for (let n = 1; n <= STARTS; n++) {
   const run = { n, blocked: null, launch: null, pageUrl: null, jsErrors: [], renderer: null };
