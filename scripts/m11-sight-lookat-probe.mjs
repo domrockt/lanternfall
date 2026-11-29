@@ -115,7 +115,10 @@ function projMetrics(pose, spec, groundY, px, pz, pyBase, pyTop) {
   const anchored = spec.hookActive ? snap(px, pz) : s;
   const g = groundY; // am Anker gemessen (fieldProbe)
   const eye = [anchored.x, g + Math.sin(tilt) * dist, anchored.z - Math.cos(tilt) * dist];
-  const target = [anchored.x, g + CLOSEUP.lift, anchored.z];
+  // K2-Hook-Mathematik: mit Ziel auf die vertikale PROP-MITTE (Höhe aus
+  // props.status.loaded, hier pyTop-pyBase); Default → setup.lift (Spieler-Pfad).
+  const lookY = spec.hookActive ? g + (pyTop - pyBase) / 2 : g + CLOSEUP.lift;
+  const target = [anchored.x, lookY, anchored.z];
   const f = norm3(sub3(target, eye));
   const r = norm3(cross3(f, [0, 1, 0]));
   const u = cross3(r, f);
