@@ -11,8 +11,11 @@
  *  - Wellen: deterministische Textur-Puls-Bänder (sin-Wellenzüge + uTime,
  *    kein Zufall außer dem festen Zell-Hash — gleiche Zeit ⇒ gleiche Farbe).
  *
- * Farben NUR aus src/palette.ts (WATER_LOOK_COLORS). Schilf am Ufer folgt in K2,
- * Mond-Glanz/Nebel-Konsum in K3 (lights.ts wird nur gelesen/consumiert).
+ * Farben NUR aus src/palette.ts (WATER_LOOK_COLORS, REED_COLORS). Schilf am Ufer:
+ * prozedurale Reed-Textur (DataTexture, Palettenfarben — kein neues Asset),
+ * Platzierung aus shoreDistance (flaches Wasser, deterministischer Zell-Hash,
+ * eine Pixeldichte: max. 1 Horst je Uferzelle). Mond-Glanz/Nebel-Konsum in K3
+ * (lights.ts wird nur gelesen/consumiert).
  *
  * Distanznebel/Mist im Shader wie worldfield.ts (§6.2) — die Palette-Werte
  * uFog/uMist kommen vom Aufrufer (LightsRig-Palette bzw. Defaults).
@@ -29,12 +32,24 @@ export const WATER_Y_OFFSET = 0.02;
 export const FOAM_BAND_M = 0.75;
 /** Tiefe-Skala: shoreDistance/DEEP_SCALE_M = Tiefenfaktor [0..1]. */
 export const DEEP_SCALE_M = 3;
+/** Schilf wächst im Flachwasser: |shoreDistance| <= REED_DEPTH_M (Wasserseite). */
+export const REED_DEPTH_M = 1.5;
+/** Schilf-Dichte (eine Pixeldichte): Anteil der geeigneten Uferzellen mit Horst. */
+export const REED_DENSITY = 0.55;
 
 /** Wasserfarben der Lane — ausschließlich Palette-Indizes (Test pinnt das). */
 export const WATER_LOOK_COLORS = {
   water: 6, // fogBlue — Basis-Wasser (wie worldfield uWaterCol)
   deep: 2, // night — dunkle Tiefe
   foam: 9, // paleMist — Schaum/Glanz
+} as const;
+
+/** Schilf-Farben — ausschließlich Palette-Indizes (Test pinnt das). */
+export const REED_COLORS = {
+  stalk: 29, // mossDark — Halme (Nacht-Silhouette)
+  mid: 30, // marsh — Blatt-Mitte
+  tip: 31, // marshLight — helle Spitzen (Mond-Kante)
+  head: 16, // emberBrown — Rohrkolben-Kopf
 } as const;
 
 /** Deterministischer 2D-Zell-Hash → [0,1) (gleiche Konstruktion wie worldfield.hashR). */
@@ -131,6 +146,191 @@ export function buildWaterGeometry(mask: WaterMask, y: number): THREE.BufferGeom
   return geo;
 }
 
+// ---------- Schilf am Ufer (K2, prozedural — kein neues Asset) ----------------
+
+/** Ein Schilf-Horst: Position (Welt-m), Größe (m), Wind-Phase (rad). */
+export interface ReedInstance {
+  x: number;
+  z: number;
+  baseY: number;
+  width: number;
+  height: number;
+  phase: number;
+}
+
+/**
+ * Schilf-Platzierung aus der Wasser-Maske: Wasserzellen im Flachwasser
+ * (shoreDistance >= −REED_DEPTH_M), deterministischer Zell-Hash wählt
+ * REED_DENSITY-Anteil, Position im Zellinneren gejittert. Rein funktional:
+ * gleiche Maske ⇒ bitgleich gleiche Liste. Max. 1 Horst je Zelle (eine Dichte).
+ */
+export function placeShoreReeds(mask: WaterMask): ReedInstance[] {
+  const out: ReedInstance[] = [];
+  for (let cy = 0; cy < mask.height; cy++) {
+    for (let cx = 0; cx < mask.width; cx++) {
+      const i = cy * mask.width + cx;
+      const d = mask.shoreDistance[i];
+      if (!mask.water[i]) continue;
+      if (d < -REED_DEPTH_M) continue; // zu tief — Schilf nur im Flachwasser
+      if (reedHash(cx + mask.originX, cy + mask.originY, 777) >= REED_DENSITY) continue;
+      const jx = reedHash(cx + mask.originX, cy + mask.originY, 888);
+      const jz = reedHash(cx + mask.originX, cy + mask.originY, 999);
+      const s = 0.8 + 0.6 * reedHash(cx + mask.originX, cy + mask.originY, 111);
+      out.push({
+        x: mask.originX + cx + 0.2 + 0.6 * jx,
+        z: mask.originY + cy + 0.2 + 0.6 * jz,
+        // Schilf steht auf der Wasserlinie (Seegrund läge zu tief — wie details.ts)
+        baseY: WATER_LEVEL_M - 0.06,
+        width: 0.3 * s,
+        height: (0.9 + 0.5 * reedHash(cx + mask.originX, cy + mask.originY, 222)) * s,
+        phase: reedHash(cx + mask.originX, cy + mask.originY, 333) * Math.PI * 2,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Prozedurale Schilf-Textur (16×24 px, RGBA, Palettenfarben): 3 Halme mit Blättern,
+ * Rohrkolben-Kopf, helle Spitzen. 1 px = 1 Texel (Nearest) — „eine Pixeldichte“.
+ * DataTexture statt Canvas → funktioniert im Node-Test ohne document-Stub.
+ */
+export function makeReedTexture(): THREE.DataTexture {
+  const W = 16;
+  const H = 24;
+  const px = new Uint8Array(W * H * 4);
+  const put = (x: number, y: number, idx: number, a = 255) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const o = (y * W + x) * 4;
+    px[o] = (PAL[idx] >> 16) & 255;
+    px[o + 1] = (PAL[idx] >> 8) & 255;
+    px[o + 2] = PAL[idx] & 255;
+    px[o + 3] = a;
+  };
+  // 3 Halme: Basis x, leichte Neigung oben (dx), Länge.
+  const stalks: [number, number, number][] = [[4, 1, 20], [8, 0, 24], [12, -1, 19]];
+  for (const [bx, dx, len] of stalks) {
+    for (let k = 0; k < len; k++) {
+      const y = H - 1 - k;
+      const x = bx + Math.round((dx * k) / len);
+      put(x, y, REED_COLORS.stalk);
+      // Blätter: kurze diagonale Striche alle paar Pixel (1 px, Mid-Ton).
+      if (k % 5 === 2) {
+        put(x - 1, y, REED_COLORS.mid);
+        put(x + 1, y - 1, REED_COLORS.mid);
+      }
+    }
+    const topY = H - len;
+    const topX = bx + dx;
+    if (bx === 8) {
+      // Rohrkolben-Kopf am mittleren Halm (2×4 px).
+      for (let hy = topY + 2; hy < topY + 6; hy++) {
+        put(topX, hy, REED_COLORS.head);
+        put(topX + 1, hy, REED_COLORS.head);
+      }
+    }
+    // Helle Spitze (Mond-Kante).
+    put(topX, topY, REED_COLORS.tip);
+    put(topX, topY + 1, REED_COLORS.tip);
+  }
+  const tex = new THREE.DataTexture(px, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.NearestFilter; // 32-Texel-Regel: Vergrößerung pixelig
+  tex.minFilter = THREE.NearestFilter; // kein Mip-Bluten bei 1-px-Halmen
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const REED_VERT = /* glsl */ `
+attribute vec4 iPos;  // x, Basis-Y, z, Breite
+attribute vec2 iMeta; // Höhe, Wind-Phase
+uniform vec3 uCamRight;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vec3 base = iPos.xyz;
+  float sway = sin(uTime * 1.9 + iMeta.y) * 0.05 * uv.y; // Wind oben (deterministisch)
+  vec3 p = base + uCamRight * (position.x * iPos.w + sway) + vec3(0.0, uv.y * iMeta.x, 0.0);
+  vWorld = p;
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const REED_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying vec3 vWorld;
+uniform sampler2D uReedTex;
+uniform vec3 uCamPos;
+uniform vec3 uFog;
+uniform vec3 uMist;
+uniform float uTime;
+void main() {
+  vec4 c = texture2D(uReedTex, vUv);
+  if (c.a < 0.5) discard;
+  // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Uniform-Werte.
+  float dist = length(vWorld - uCamPos);
+  float fog = clamp(dist / 120.0, 0.0, 1.0);
+  float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.22;
+  vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+/**
+ * Schilf-Layer: instanzierte Kamera-Billboards (Alpha-Test, deterministisches
+ * Schwanken) über die Platzierung aus placeShoreReeds.
+ */
+export function buildReedMesh(
+  reeds: ReedInstance[],
+  tex: THREE.DataTexture,
+  uniforms: WaterUniforms,
+): THREE.Mesh {
+  const instCount = reeds.length;
+  const geo = new THREE.InstancedBufferGeometry();
+  const base = new THREE.PlaneGeometry(1, 1);
+  base.translate(0, 0.5, 0); // Basis unten, uv.y 0..1 von unten nach oben
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const posArr = new Float32Array(instCount * 4);
+  const metaArr = new Float32Array(instCount * 2);
+  for (let i = 0; i < instCount; i++) {
+    const r = reeds[i];
+    posArr[i * 4] = r.x;
+    posArr[i * 4 + 1] = r.baseY;
+    posArr[i * 4 + 2] = r.z;
+    posArr[i * 4 + 3] = r.width;
+    metaArr[i * 2] = r.height;
+    metaArr[i * 2 + 1] = r.phase;
+  }
+  geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(posArr, 4));
+  geo.setAttribute("iMeta", new THREE.InstancedBufferAttribute(metaArr, 2));
+  geo.instanceCount = instCount;
+  base.dispose();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: REED_VERT,
+    fragmentShader: REED_FRAG,
+    uniforms: {
+      uReedTex: { value: tex },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamPos: uniforms.uCamPos,
+      uFog: uniforms.uFog,
+      uMist: uniforms.uMist,
+      uTime: uniforms.uTime,
+    },
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 // ---------- Shader ------------------------------------------------------------
 
 const WATER_VERT = /* glsl */ `
@@ -213,8 +413,12 @@ export interface WaterUniforms {
  */
 export class WaterSurface {
   readonly mesh: THREE.Mesh;
+  /** Schilf-Layer am Ufer (null, wenn die Maske kein Flachwasser hat). */
+  readonly reedMesh: THREE.Mesh | null;
+  readonly reedCount: number;
   readonly uniforms: WaterUniforms;
   private readonly maskTex: THREE.DataTexture;
+  private readonly reedTex: THREE.DataTexture;
   private readonly material: THREE.ShaderMaterial;
 
   constructor(mask: WaterMask, mood?: { fog?: THREE.Vector3; mist?: THREE.Vector3 }) {
@@ -240,17 +444,37 @@ export class WaterSurface {
     });
     this.mesh = new THREE.Mesh(buildWaterGeometry(mask, WATER_LEVEL_M + WATER_Y_OFFSET), this.material);
     this.mesh.frustumCulled = false; // Masken-Ausschnitt deckt den ganzen Ring ab
+
+    // Schilf am Ufer (K2): deterministische Platzierung + Billboard-Layer.
+    const reeds = placeShoreReeds(mask);
+    this.reedCount = reeds.length;
+    if (reeds.length > 0) {
+      this.reedTex = makeReedTexture();
+      this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms);
+    } else {
+      this.reedTex = null as unknown as THREE.DataTexture;
+      this.reedMesh = null;
+    }
   }
 
-  /** Pro Frame: Zeit + Kamera (Nebel) — Licht folgt in K3. */
-  update(time: number, camPos?: THREE.Vector3): void {
+  /** Pro Frame: Zeit + Kamera (Nebel, Billboard-Ausrichtung) — Licht folgt in K3. */
+  update(time: number, camPos?: THREE.Vector3, camRight?: THREE.Vector3): void {
     this.uniforms.uTime.value = time;
     if (camPos) this.uniforms.uCamPos.value.copy(camPos);
+    if (camRight && this.reedMesh) {
+      ((this.reedMesh.material as THREE.ShaderMaterial).uniforms.uCamRight.value as THREE.Vector3)
+        .copy(camRight);
+    }
   }
 
   dispose(): void {
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.maskTex.dispose();
+    if (this.reedMesh) {
+      (this.reedMesh.geometry as THREE.InstancedBufferGeometry).dispose();
+      (this.reedMesh.material as THREE.ShaderMaterial).dispose();
+      this.reedTex.dispose();
+    }
   }
 }
