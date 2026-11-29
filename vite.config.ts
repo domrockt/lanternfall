@@ -1,6 +1,8 @@
 import { defineConfig, build as viteBuild, type Plugin } from "vite";
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 // Lane m10-device-telemetry (K1): Build-ID (Commit-Hash + Zeit) als globales
 // Define, damit Telemetry-Samples jeden Lauf einem Build zuordnen koennen.
@@ -62,6 +64,79 @@ const render3dActive = existsSync(RENDER3D_HTML);
 // Puffergrößen wie __lf3d.setResolution: 2560×1600 / 1920×1200 / 1280×800).
 // Details + Belege: docs/lanes/m11-render3d-res-query.md.
 
+// Lane m11-render3d-props-dist-404 (K2, Befund im Merge-Abschnitt
+// docs/lanes/m11-render3d-ground-detail.md): der zweite Pass lieferte die
+// Prop-GLBs nicht — im Dist-Lauf 404en alle `/v2/props/*.glb` und ALLE
+// gebundenen Requisiten laufen auf Fallback-Instanzen (Fallback 105).
+// Ursache: `publicDir: false` (bewusst, siehe oben) UND die GLBs liegen ohnehin
+// nicht in public/ (nur public/v2/bosses ist Repo-Bestandteil; die
+// Schmiede-GLBs liegen in ~/.assetforge/done/<job>/<rezept>.glb und werden im
+// Dev-Beleg per Route-Interception serviert, Muster
+// scripts/m11-render3d-props-probe.mjs). Fix: der zweite Pass kopiert die
+// geladenen Rezepte nach dist/v2/props/ — Server-Root der dist-Bedienung, da
+// PROP_BASE_URL="/v2/props" absolut ist (src/render3d/propsGltf.ts bleibt
+// unberührt; der Loader ist korrekt). Forge-Verzeichnis fehlt (z. B.
+// Export-/CI-Maschine) → stiller Skip, Build bleibt rc=0.
+/** Rezepte, die der render3d-Entry via /v2/props/*.glb lädt (K3-Guard-Vertrag). */
+export const PROP_GLB_RECIPES = [  // PROP_GLB_BINDINGS (src/render3d/propsGltf.ts, Worldgen-Bindungen):
+  "moor-mooskiesel",
+  "moor-leuchtpilz",
+  "moor-mooskissen",
+  "ruinen-grab",
+  // Proto-Extras außerhalb der Worldgen-Sets (EXTRAS in propsGltf.ts):
+  "moor-baum-totholz",
+  "moor-laternenpfahl",
+];
+/** Ziel im dist-Baum (Server-Root) — passt zu PROP_BASE_URL = "/v2/props". */
+const PROP_GLB_DIST_DIR = "v2/props";
+const PROP_FORGE_DONE_DIR = process.env.LF_ASSETFORGE_DONE ?? join(homedir(), "games", ".assetforge", "done");
+
+/**
+ * Reiner Kopier-Plan (K3-Guard-Test): findet je Rezept die neueste
+ * Schmiede-Ausgabe (<forgeDir>/<job>/<rezept>.glb) und ordnet das Ziel
+ * <distDir>/v2/props/<rezept>.glb zu. Kein FS-Zugriff auf die Zieldateien,
+ * fehlende Rezepte landen in `missing` (Caller entscheidet über Log/Skip).
+ */
+export function planPropsGlbCopy(
+  forgeDir: string = PROP_FORGE_DONE_DIR,
+  distDir: string = "dist",
+): { copies: { recipe: string; src: string; dest: string }[]; missing: string[] } {
+  const copies: { recipe: string; src: string; dest: string }[] = [];
+  const missing: string[] = [];
+  if (!existsSync(forgeDir)) return { copies, missing: [...PROP_GLB_RECIPES] };
+  // Job-Verzeichnisse absteigend (Zeitstempel-Präfix) → erster Treffer = neueste Ausgabe.
+  const jobs = readdirSync(forgeDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()
+    .reverse();
+  for (const recipe of PROP_GLB_RECIPES) {
+    const job = jobs.find((j) => existsSync(join(forgeDir, j, `${recipe}.glb`)));
+    if (!job) {
+      missing.push(recipe);
+      continue;
+    }
+    copies.push({
+      recipe,
+      src: join(forgeDir, job, `${recipe}.glb`),
+      dest: join(distDir, PROP_GLB_DIST_DIR, `${recipe}.glb`),
+    });
+  }
+  return { copies, missing };
+}
+
+/** Kopiert den Plan (nur im zweiten Build-Pass aufgerufen). */
+function copyPropsGlbsToDist(): void {
+  const { copies, missing } = planPropsGlbCopy();
+  if (copies.length === 0 && missing.length === 0) return;
+  for (const { dest } of copies) mkdirSync(join(dest, ".."), { recursive: true });
+  for (const { src, dest } of copies) copyFileSync(src, dest);
+  console.log(
+    `lf-3d-entry-build: ${copies.length} Prop-GLBs nach dist/${PROP_GLB_DIST_DIR} kopiert` +
+      (missing.length > 0 ? ` (fehlend in der Schmiede: ${missing.join(", ")})` : ""),
+  );
+}
+
 // K1 (zweiter Pass): baut src/render3d/index.html isoliert nach dist/render3d/.
 // Vite spiegelt den HTML-Input 1:1 in den outDir (dist/render3d/src/render3d/
 // index.html) — der Abnahme-Pfad ist dist/render3d/index.html, daher wird das
@@ -98,6 +173,8 @@ async function buildRender3dEntry(): Promise<void> {
   const html = readFileSync(mirrored, "utf8").replaceAll('="../../assets/', '="./assets/');
   writeFileSync(target, html);
   rmSync("dist/render3d/src", { recursive: true, force: true });
+  // Lane m11-render3d-props-dist-404 (K2): Prop-GLBs bedienen (siehe Block oben).
+  copyPropsGlbsToDist();
 }
 
 // K1: hängt den zweiten Pass an den Phaser-Build an. Nur dist/render3d/** wird
