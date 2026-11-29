@@ -1,0 +1,24 @@
+Lane m11-render3d-water-mondpfad — abgeschlossen 2026-11-29.
+
+Ergebnis: Mondpfad/Licht-Streak auf der Wasser-Oberfläche im 3D-Proto
+(src/render3d/water.ts). Glanzmitte = deterministische Spiegelung der
+Licht-Richtung an der Wasserebene (moonPathCenterXZ: cam + (camY/L.y)·L),
+laterale 3 harte Toon-Stufen, Anlauf ab Vordergrund + Glanzmitte-Boost,
+Konvergenz-Taper der Breite (1,6 m → min 0,4 m, −0,028/m), Dämpfung mit
+Entfernung (exp(−d/90)), interaktionsfrei zum Schaum (Pfad × (1−foam)),
+Anwendung nach dem Nebel-Mix als Toon-Mix Richtung PAL[12] (Gain 0,5, Cap 0,55).
+Tageszeit-Kopplung: WaterSurface.setDayNight(simSeconds) konsumiert
+dayNightAt (dawnK) — Nacht bitgleich 1, Dawn 0,35; daynight.ts/worldfield.ts
+unangetastet.
+
+Abnahme: Probe rc=0 (night + dawn, iGPU-Renderer, 2× bitgleich), Tests
+tests/render3d-water-mondpfad.test.ts 5/5 (>= 3 Pins: pinnte Glanzmitte
+(6,667/45,333), Gewichte, Tageszeit), Gesamtsuite grün, build grün.
+Vorher/Nachher-Shots in shots/abnahme/m11-water-mondpfad-*.png (je +2x):
+vorher kein Pfad sichtbar → nachher elongierter, konvergierender Toon-Pfad.
+art-director: R1 FAIL 3/5 (weiße Blase) → R2 FAIL 3,5 (divergierender Keil)
+→ R3 PASS 4,3/5. Belege: ~/games/.evidence/m11-render3d-water-mondpfad/.
+
+Karten: #19059 K1, #19060 K2, #19061 K3, #19062 K4, #19063 K5.
+Offene Punkte (Folgekarten): Pfadkanten-Wellen-Auslenkung, Schilf-Rim-Light,
+finaler ZIELBILD-Shot nach Nebel-Lane-Fix.

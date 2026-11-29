@@ -80,10 +80,29 @@ in die Tiefe), laterale 3 harte Toon-Stufen, Breitenzuwachs 0.06 → 0.012/m
 (Perspektive: vorne breit, hinten schmal), quer verlaufende Wellen-Lichtbänder
 (toonBand aus dem Wellenfeld), Anwendung nach dem Nebel-Mix.
 
-**art-director Runde 2: siehe unten.**
+**art-director Runde 2: FAIL (3,5/5)** — Positiv: Ansatz am Ufer, elongiert,
+3 harte Toon-Stufen mit durchscheinendem Wellenfeld, kein Wash-Ghost, Dawn-
+Kopplung eindeutig (2: 4,5 · 3: 4,5). Ein Blocker: der Pfad-Keil lief zum
+Horizont auseinander (las sich als Lichtkegel aus dem Himmel, nicht als
+Spiegelung). Korrektur (Iteration B): Welt-Breite konvergiert jetzt explizit
+(MOON_PATH_WIDTH_TAPER_M −0.028/m, min 0,4 m — vormals +0,012/m), Projektion
+erzeugt den Fluchtpunkt. 14/14 Tests grün, after/after-dawn-Shots erneuert
+(Commit 9269919c).
+
+**art-director Runde 3: PASS (4,3/5)** — Blocker behoben und verifiziert: der
+Pfad läuft vorne breit (~24 % Bildbreite am Ufer) und hinten schmal (~5 %) auf
+einen Fluchtpunkt zu; Noten 4,5 / 4,5 / 4,5 / 4. Toon-Stufen und Wellenfeld
+lesen sich als Spiegelung, kein Wash, Schilf/Schaum/Tiefe unversehrt, Dawn-
+Kopplung eindeutig. Nicht blockierende Anmerkungen → Folgekarten: (a) Pfad-
+kanten 1–2 px durch das Wellenfeld mitziehen lassen (organischer), (b) Schilf-
+Rim-Light im Pfad, (c) Frischling-Shot gegen das ZIELBILD, sobald die Nebel-
+Lane den Staging-Wash reduziert.
 
 ## Offene Punkte
 
-- Falls Runde 2 < 4/5: Rest-Politur (u. a. Schilf-Rim-Light im Pfad laut
-  art-director) als Folgekarte, nicht in dieser Lane.
+- Pfadkanten organisch (Wellen-Auslenkung 1–2 px) — Folgekarte (art-director
+  R3, nice-to-have).
+- Schilf-Rim-Light auf der mondzugewandten Seite — Folgekarte (art-director R1/R3).
+- Staging: heller Szenen-Nebel rechts der Bildmitte überlagert die Pfadmitte
+  (fremde Lane); finaler Stimmungs-Shot gegen das ZIELBILD nach deren Fix.
 
