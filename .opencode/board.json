@@ -37380,39 +37380,49 @@
       "id": 22339,
       "title": "m11-worldgen-mushlight-tint #2: Fix paintMushlight auf tuerkis wispTint",
       "description": "Abnahmekriterium: paintMushlight (src/worldgen/preview/textures.ts) auf türkis wispTint-Familie (Hue 165-200°, tuerkis-korridor-Palette) umgestellt; alternativ detail-set.ts falls Quelle im Rezept — EIN Fix-Ort, nicht beide. Owner: gameplay-dev, Kontrolleure: reviewer.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T20:03:02Z",
           "by": "build",
           "text": "todo → review: K2 fertig: paintMushlight in src/worldgen/preview/textures.ts auf türkis wispTint-Familie umgestellt (MUSHLIGHT_KERN 0xc8fffa / LEUCHT 0x59ffe6 = WISP_TINT_ON / HALO 0x2fbfae / HUT 0x62d6cc = PROP_ZIEL_PILZ_HUT / HUT_DUNKEL 0x1a5f57 / HUT_PUNKT 0xaee8de). Fix-Ort textures.ts (detail-set.ts = nur Platzierung). Commit 5ebb3d9d."
+        },
+        {
+          "at": "2026-11-29T20:20:10Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Töne gegen SSOT props.ts/details.ts verifiziert, nur paintMushlight geändert). Commit 5ebb3d9d."
         }
       ],
       "created": "2026-11-29T19:39:36Z",
-      "updated": "2026-11-29T20:03:02Z"
+      "updated": "2026-11-29T20:20:10Z"
     },
     {
       "id": 22340,
       "title": "m11-worldgen-mushlight-tint #3: Unit-Test Farb-Pins",
       "description": "Abnahmekriterium: tests/worldgen-mushlight-tint.test.ts mit gepinnten Farb-Pins (Hue-Fenster 165-200°, kein Gelb-Anteil im Halo); Semantik der Nachbar-Pins unverändert, Suite grün. Owner: gameplay-dev, Kontrolleure: test-auditor.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-29T20:03:02Z",
           "by": "build",
           "text": "todo → review: K3 fertig: tests/worldgen-mushlight-tint.test.ts, 8 Tests grün (Halo komplett Hue 165-200°, 0 Gelb, MUSHLIGHT-Töne + Stiel gepinnt, Determinismus, SCHILF_RAMP/Sprite-Indizes unverändert). tsc rc=0. Commit 7f53d5b7."
+        },
+        {
+          "at": "2026-11-29T20:20:10Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS (Pins echt, nicht tautologisch, 8/8 grün). Commit 7f53d5b7."
         }
       ],
       "created": "2026-11-29T19:39:36Z",
-      "updated": "2026-11-29T20:03:02Z"
+      "updated": "2026-11-29T20:20:10Z"
     },
     {
       "id": 22341,
       "title": "m11-worldgen-mushlight-tint #4: Nachher-Probe + Sichtbeleg + Abnahme",
       "description": "Abnahmekriterium: Probe nachher.json (Hue 165-200°, kein Gelb im Halo), Zoom-Shot shots/abnahme/m11-mushlight-tint-*.png türkis-Hüte selbstleuchtend, art-director-Stichprobe ≥4/5, build+tsc rc=0, Suite grün, Lane-Doku + .lane-done. Owner: gameplay-dev, Kontrolleure: art-director + reviewer.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
@@ -37424,10 +37434,15 @@
           "at": "2026-11-29T20:11:49Z",
           "by": "build",
           "text": "doing → review: K4 fertig: Probe after pass=true (0 Gelb-Pixel, türkis 78.2 %, Halo-Region 87.7 %); Zoom-Shot shots/abnahme/m11-mushlight-tint-nachher.png (+3x nearest), Nacht-Frame t=7.25, Renderer Mesa Intel RPL-S (gültig); art-director-Stichprobe PASS (5/5 Kriterien ≥4, Nachbesserungs-Hinweis: hellere Halo-Stufe für Distanz-Lesbarkeit, nicht blockierend); build+tsc rc=0, Suite grün; Lane-Doku docs/lanes/m11-worldgen-mushlight-tint.md. Commit d6740856."
+        },
+        {
+          "at": "2026-11-29T20:20:10Z",
+          "by": "build",
+          "text": "review → done: art-director PASS 5/5 + reviewer PASS; build/tsc rc=0, Suite grün. Commit d6740856 + Abschluss-Commit d194b6fa (Doku, .lane-done)."
         }
       ],
       "created": "2026-11-29T19:39:36Z",
-      "updated": "2026-11-29T20:11:49Z"
+      "updated": "2026-11-29T20:20:10Z"
     }
   ]
 }
