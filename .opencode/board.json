@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18491,
+  "next": 18587,
   "cards": [
     {
       "id": 1,
@@ -29340,6 +29340,21 @@
       ],
       "created": "2026-11-29T07:52:27Z",
       "updated": "2026-11-29T07:52:30Z"
+    },
+    {
+      "id": 18586,
+      "title": "merge-fix m11-render3d-propsgltf-ruinen: dist-Kopierliste um Ruinen-GLBs ergänzen",
+      "description": "Abnahmekriterium: tests/render3d-dist-assets.test.ts grün — PROP_GLB_RECIPES (vite.config.ts) deckt ruin_wall→ruinen-mauer-fragment + Extras obelisk/torbogen ab (sonst Dist-Lauf auf Fallback); npm test grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T07:58:31Z",
+          "by": "build",
+          "text": "doing → done: Merge-Kontrolle: dist-assets-Test 5/5 grün, Full-Suite 3489/3489, Build grün (9 Prop-GLBs kopiert), Kontroll-Shot shots/merge-m11-render3d-propsgltf-ruinen-check-960.png. Commit 42841468."
+        }
+      ],
+      "created": "2026-11-29T07:55:52Z",
+      "updated": "2026-11-29T07:58:31Z"
     }
   ]
 }
