@@ -89,6 +89,14 @@ gegen die Preview-Rampe. Belege:
 Büschel/Schilf im Spiel nutzen exakt die gepinnte `SCHILF_RAMP` (Import, 0 % hellgrün,
 Messung oben); Preview und Spiel zeigen dieselbe Palette (gemeinsamer Atlas).
 
+## Commits
+
+- `9fbeb561` ist das Base (Merge der Preview-Lane: Verdrahtung im Atlas-Maler).
+- WIP: `M6-…: #22005-#22007 K1-K3` — Verbraucher-Beleg, Verdrahtungs-Prüfung, Vorher/Nachher.
+- `2ef778ec` `#22008` — art-director-Abnahme PASS Note 4 + Lane-Doku vervollständigt.
+- Karte #22006 (1:1-Verdrahtung) wird mit diesem Commit dokumentiert: 13/13 Schilf-Tests
+  grün, `npm run build` + `npm test` (393 Dateien / 4146 Tests) grün, Import-Beleg K1 Punkt 3.
+
 ## Offene Punkte
 
 1. Rezept `moor-schilf` ist weiter ungebacken/unplatziert (Beschreibung „bright saturated
