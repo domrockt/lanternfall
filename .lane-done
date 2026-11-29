@@ -1,0 +1,23 @@
+# Lane m11-render3d-worldfield-water-anim — done (2026-11-29)
+
+Ziel: Das sichtbare Spielwasser (WorldField, src/render3d/worldfield.ts) bekommt die
+geprüften Wellen-/Schaum-Terme der WaterSurface-Lanes (offener Punkt water-look und
+water-anim Punkt 7).
+
+4 Karten (#18970–#18973), je ein Commit: 458d963d (Probe+Baseline), 4f3a4681 (K1
+Wellen-Terme), 000e18da (K2 atmende Schaum-Kante), 5c55cd42 (K3 Tests, 17 grün),
+95daf9a2 (K4 Probe+Abnahme). npx tsc --noEmit rc=0; npm run build rc=0; Tests 3575
+grün + 1 fremder Vorher-Failure (bog-rat-toad-proc, per stash auf 288bf062 verifiziert).
+
+- K1: Interferenz-Wellen (w1–w3 + Domain-Warp) + w4-Swell 1:1 aus water.ts in
+  WATER_FRAG; JS-Spiegel bleibt waveRawAt/waveBand in water.ts (kein Duplikat,
+  Parität zeichengleich gepinnt). Basis-Tonung (0.72, Deep-Mix, Nah-Fog) unangetastet.
+- K2: foamDyn = shoreEdge*(FOAM_BREATH_BASE+FOAM_BREATH*wave), Konstanten importiert;
+  rim + Sparkles koppeln mit, Saum bleibt lesbar.
+- K4: Probe rc=0, 12 Festzeit-Frames (Δt 0.25 s), 11/11 Pixel-Diffs > 0, Determinismus
+  bitgleich, Renderer ANGLE Mesa Intel RPL-S (kein SwiftShader).
+- Vorher/Nachher: Luma 46.07 → 45.61 (−1.0 %, Atem-Faktor; moor-nahband unberührt),
+  Near-White 0.0 → 0.0, Burst-FPS 60.56 → 60.51 (inkl. PNG-Encode, gleicher Pfad).
+- Kontrolleure: art-director PASS Note 4 (kosmetische Nachbesserung als offen 4
+  notiert), reviewer PASS. Belege: ~/games/.evidence/m11-render3d-worldfield-water-anim/,
+  Abnahme-Shots in git: shots/abnahme/m11-worldfield-water-{anim.gif,strip.png,shore.png}.
