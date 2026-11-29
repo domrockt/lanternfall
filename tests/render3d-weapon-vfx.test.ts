@@ -151,3 +151,64 @@ describe("FxLayer.spawnWeaponFx: Quad je Waffen-/Evo-Id (K3)", () => {
     expect(slot.effIntensity).toBeLessThanOrEqual(plan.intensity);
   });
 });
+
+describe("TTL/Despawn: 0 Leichen-Quads (K4)", () => {
+  it("nach plan.ttl (+ eps) ist kein Waffen-Quad mehr aktiv; Slots bleiben Pool-Objekte", () => {
+    for (const id of WEAPON_VFX_IDS) {
+      const plan = weaponVfxPlan(id)!;
+      const { fx } = makeFx();
+      fx.spawnWeaponFx(plan, 0.5, 0.5, 1);
+      expect(activeQuadOfKind(fx, plan.kind)).not.toBeNull();
+      // Zwei Schritte: erster kurz vor dem TTL-Ende, einer drüber.
+      fx.update(plan.ttl - 1 / 240);
+      fx.update(1 / 60);
+      const alive = fx.quads.filter((s) => s.active).length;
+      expect(alive, `0 Leichen nach TTL (${id})`).toBe(0);
+      expect(fx.metrics.liveQuads).toBe(0);
+      expect(fx.quads).toHaveLength(FX_QUAD_CAPACITY); // Identität des Pools
+    }
+  });
+});
+
+describe("Determinismus bei fixem Seed (K4)", () => {
+  function runSequence(): { pos: Float32Array; col: Float32Array; meta: Float32Array; slots: string } {
+    const { fx } = makeFx();
+    let salt = 0;
+    for (const id of WEAPON_VFX_IDS) {
+      const plan = weaponVfxPlan(id)!;
+      fx.spawnWeaponFx(plan, (salt % 5) * 0.5, -(salt % 3) * 0.75, salt);
+      salt += 3;
+    }
+    fx.update(1 / 60);
+    fx.update(1 / 60);
+    return {
+      pos: fx.quadPosArray.slice(),
+      col: fx.quadColArray.slice(),
+      meta: fx.quadMetaArray.slice(),
+      slots: fx.quads.map((s) => `${s.active ? 1 : 0}:${s.age.toFixed(9)}:${s.effIntensity.toFixed(9)}`).join("|"),
+    };
+  }
+
+  it("zwei Läufe mit gleichem SeedSalt-Muster → bitgleiche Instanz-Arrays", () => {
+    const a = runSequence();
+    const b = runSequence();
+    expect(Array.from(a.pos)).toEqual(Array.from(b.pos));
+    expect(Array.from(a.col)).toEqual(Array.from(b.col));
+    expect(a.slots).toBe(b.slots);
+  });
+});
+
+describe("Struktur-Guards (fx.ts erweitert, nicht umgebaut)", () => {
+  it("fx.ts behält die BESTEHENDE Pipeline: writeQuad-Pfad, keine zweite Billboard-Gruppe", () => {
+    // spawnWeaponFx schreibt über denselben writeQuad-Pfad (ein Aufruf) und
+    // die Ebene hat weiter GENAU eine Quad- und eine Ring-Gruppe.
+    expect(FX_SOURCE.match(/buildQuadMesh\(/g)?.length).toBe(2); // Definition + Aufruf
+    expect(FX_SOURCE.match(/buildRingMesh\(/g)?.length).toBe(2);
+    expect(FX_SOURCE).toContain("spawnWeaponFx(plan");
+  });
+
+  it("Höhen-Vertrag bleibt wie fx-layer (Shot Brusthöhe, Signatur bodennah)", () => {
+    expect(WEAPON_VFX_HEIGHT.shot).toBe(0.9);
+    expect(WEAPON_VFX_HEIGHT.signature).toBe(0.7);
+  });
+});
