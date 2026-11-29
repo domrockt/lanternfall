@@ -34,6 +34,19 @@ Konzeptbild-Belege (K1-Pflicht, gesichtet):
 Vorder+Rück-Modus: automatisch (kein Rezept-Feld, Claude 11:20Z). pin_colors: nur zusätzlich
 (ghoul, voidcaller), nie statt der Rezeptfarbe.
 
+## K3 Re-Derivation (Karte #20757)
+
+`scripts/m11-humanoid16-nachlauf-bake.py` (Konvention exakt wie REBIND, Gegenprobe bitidentisch:
+RMSE 0,00/255 gegen das committete knight-Atlas aus derselben Quelle). QA-Hartgate aktiv:
+Verweigerung rc=2, wenn `profile_eye_ok=false` oder bei `pin_colors` `pin_share_pct < 3` —
+belegt am Alt-Job (ghoul-d0a6, qa leer → rc=2, keine Ableitung, Protokoll
+`~/games/.evidence/m11-enemies-humanoid16-nachlauf/k3-gate-alt.json`).
+
+Gebaket bislang: **ghoul** (aus 143945-ghoul-b130, Gate PASS 86,97 % Pin / Auge 116/14) —
+atlas.png + sheet.json (`quelle.reforge=true`), Sichtprüfung: 16/16 Zellen gefüllt, große
+schwarze Augen in S/W/Spiegel-Reihe, Rückreihe korrekt ohne Auge.
+
+
 ## K2 Re-Forge (Karte #20756)
 
 Erst-Submits 13:59:59Z (Job-IDs `20261129-135959-<t>-…`), Vorder+Rück-Modus automatisch an.
@@ -49,6 +62,18 @@ Sammlung `k2-qa.json`):
 | witchling | 20261129-135959-witchling-6c53 | false (3 / 0) | — | FAIL | Runde 2: 144003-witchling-034c |
 | lich | 20261129-135959-lich-5aaf | false (65 / 3) | — | FAIL | Runde 2: 144003-lich-341a |
 | voidcaller | 20261129-135959-voidcaller-9e55 | **true** (146 / 1217) | 0.26 | FAIL (Pin) | Runde 2: 144003-voidcaller-4e14 |
+
+Runde 2 (laufend, Belege je done-Job):
+
+| Typ | Job (Runde 2) | profile_eye_ok | pin_share_pct | Gate |
+|---|---|---|---|---|
+| ghoul | 20261129-143945-ghoul-b130 | **true** (116 / 14) | **86.97** | **PASS** → gebaket (K3) |
+| wraith | 20261129-143945-wraith-b06f | false (0 / 0) | — | **FAIL** — zweite Einreichung erreicht, kein weiterer Versuch. Befund: Auge bleibt unsichtbar; benannter Werkzeug-Hebel: QA-Messwert prüft „oberes Kopfdrittel" — beim wraith sitzt das Auge in der Kapuzenöffnung unterhalb davon; ein Hebel „Augenhöhe/Öffnung im oberen Kopfdrittel erzwingen" wäre smithy-seitig zu prüfen. Bittzeile in ~/games/.assetforge/requests.md folgt mit K4. |
+| cultist | 20261129-144432-cultist-6489 | — | — | läuft |
+| banshee | 20261129-144432-banshee-aa81 | — | — | läuft |
+| witchling | 20261129-144003-witchling-034c | — | — | läuft |
+| lich | 20261129-144003-lich-341a | — | — | läuft |
+| voidcaller | 20261129-144003-voidcaller-4e14 | — | — | läuft |
 
 Befunde Runde 1 (Kontaktbögen gesichtet):
 
