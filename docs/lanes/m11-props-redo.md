@@ -32,7 +32,15 @@ und Runde, Ergebnisse bleiben Vorschau in `~/games/.assetforge/done/`, nichts in
 
 | Objekt | Job-ID | .glb | Kontaktbogen | Dreiecke (≤ 1500) | art-director Note |
 |--------|--------|------|--------------|-------------------|-------------------|
-| moor-findling v3 | 7b80 (20261129-020209-moor-findling-7b80) | `~/games/.assetforge/done/20261129-020209-moor-findling-7b80/moor-findling.glb` | `…/moor-findling_contact.png` | 1500 ✓ (`~/games/.evidence/m11-props-redo/k3-tris.json`) | läuft |
-| ruinen-mauer-fragment | 5d3f (20261129-020209-ruinen-mauer-fragment-5d3f) | `~/games/.assetforge/done/20261129-020209-ruinen-mauer-fragment-5d3f/ruinen-mauer-fragment.glb` | `…/ruinen-mauer-fragment_contact.png` | 1481 ✓ (dito) | läuft |
+| moor-findling v3 | R1: 7b80 (2/5 FAIL) · R2: 0b99 (20261129-022225-moor-findling-0b99) | `~/games/.assetforge/done/20261129-022225-moor-findling-0b99/moor-findling.glb` | `…/moor-findling_contact.png` | 1393 ✓ (`~/games/.evidence/m11-props-redo/k3-tris.json`) | läuft (R2) |
+| ruinen-mauer-fragment | R1: 5d3f (1/5 FAIL) · R2: c7e7 (20261129-022225-ruinen-mauer-fragment-c7e7) | `~/games/.assetforge/done/20261129-022225-ruinen-mauer-fragment-c7e7/ruinen-mauer-fragment.glb` | `…/ruinen-mauer-fragment_contact.png` | 1453 ✓ (dito) | läuft (R2) |
 
 Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
+
+## Runden-Verlauf
+
+- Runde 1 (7b80 findling / 5d3f mauer): findling 2/5 FAIL (Silhouette weiter kugelig, kaltes Blaugrau +
+  Lachs-Flecken, Moos auf der Oberseite), mauer 1/5 FAIL (Trümmerhaufen mit Schwebeteilen statt EIN Wandstück,
+  durchbohrende schwarze Löcher als „fehlende Steine", Moos überall, entsättigte Farbe). Urteil art-director
+  2026-11-29, mit einsetzbaren Prompt-Korrekturen → in beide Rezepte übernommen (Commit 58848963).
+- Runde 2 (0b99 findling / c7e7 mauer): läuft — Dreiecke je 1393/1453 ✓.
