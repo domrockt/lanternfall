@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 21965,
+  "next": 22089,
   "cards": [
     {
       "id": 1,
@@ -36873,6 +36873,42 @@
       ],
       "created": "2026-11-29T16:53:55Z",
       "updated": "2026-11-29T16:59:08Z"
+    },
+    {
+      "id": 22085,
+      "title": "m11-render3d-boden-naht K1: Verifikation Boden-/Chunk-Naht (Repro + Grenz-Metrik) — WIDERLEGT",
+      "description": "Abnahmekriterium: Probe scripts/m11-boden-naht-probe.mjs (4 Kamerapositionen, pure/direct/albedo) liefert Grenzlinien-vs-Kontroll-Metrik; bestätigt nur wenn Grenz-Nahtstärke ≥ 2× Kontroll-Max UND ≥ 4/255. Ergebnis: WIDERLEGT (pure ratio 0,19; albedo 1,17) — belegte Quelle: FX-Quad-Kanten. Belege: ~/games/.evidence/m11-render3d-boden-naht/, docs/lanes/m11-render3d-boden-naht.md, Commit ebe42397.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T17:29:42Z",
+      "updated": "2026-11-29T17:29:42Z"
+    },
+    {
+      "id": 22086,
+      "title": "m11-render3d-boden-naht K2: Fix terrain.ts/worldfield.ts (entfallen — keine Naht messbar)",
+      "description": "Abnahmekriterium: nur bei bestätigter K1-Naht. K1 widerlegt die Chunk-Naht → entfällt, terrain.ts + worldfield.ts unangetastet (im Merge ohne Code-Änderung).",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T17:29:42Z",
+      "updated": "2026-11-29T17:29:42Z"
+    },
+    {
+      "id": 22087,
+      "title": "m11-render3d-boden-naht K3: Nachher-Metrik (entfallen — kein Fix)",
+      "description": "Abnahmekriterium: Vorher/Nachher-Kanten-Metrik nur nach K2-Fix. Kein Fix → entfällt (Vor-Messung = K1-Tabelle).",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T17:29:42Z",
+      "updated": "2026-11-29T17:29:42Z"
+    },
+    {
+      "id": 22088,
+      "title": "m11-render3d-boden-naht K4: Farb-Band-Regression (entfallen — kein Fix)",
+      "description": "Abnahmekriterium: Farb-Band-Regression nach K2-Fix. Kein Fix → entfällt; Boden-Palette/Falloff-Themen von der Lane nicht angefasst (keine Regression möglich).",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T17:29:42Z",
+      "updated": "2026-11-29T17:29:42Z"
     }
   ]
 }
