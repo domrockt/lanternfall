@@ -27230,9 +27230,15 @@
       "title": "m11-render3d-ground-detail K2: 2-3 neue Detail-Typen + Clustering",
       "description": "detail-set.ts: neue Rezepte in Moor-Palette (Lehmklumpen/Stein, Pilzlichter, Knochen-Reste) nach MOOR_DETAILS-Muster + Cluster-/Dichte-Variation (hashR-deterministisch, Gitterzellen disjunkt). textures.ts: 3 neue Atlas-Sprites. Abnahme: tsc grün, detail-Tests grün, Rezept-IDs registriert.",
       "column": "todo",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-29T05:37:29Z",
+          "by": "build",
+          "text": "lane #17181, Merge c6b215c8 — 3 Detail-Typen + Clustering + Atlas 5→8 gemergt"
+        }
+      ],
       "created": "2026-11-29T05:37:02Z",
-      "updated": "2026-11-29T05:37:02Z"
+      "updated": "2026-11-29T05:37:29Z"
     },
     {
       "id": 17809,
