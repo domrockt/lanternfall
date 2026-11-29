@@ -67,3 +67,71 @@ Atlas (DataTexture).
   vgl. m11-gfx-atlas-gutter) — für den Proto akzeptiert, Gutter erst bei Bedarf.
 - Facings-Semantik (8 Richtungen → 4 gebackene Reihen) final von m11-render3d-sim-bind klären.
 - Frame-Spalten = `recipe.animation.frames` (alle Rezepte: 4) — Contract „4 Frames“.
+
+## K2 — Loader/Verdrahtung (Commit 38fa082d)
+
+- `src/render3d/sprites.ts`: `buildBillboardAtlas(inputs, typeClassIds)` — Runtime-Bake in einem
+  temporären Offscreen-WebGLRenderer (disposed + forceContextLoss nach dem Bake):
+  - Parts → THREE-Meshes (Box/Kegel/Zylinder; Kegel/Zylinder mit Basis auf `offsetM`), Farben aus
+    Palettenrolle (`C`/`PAL`), Glow-Parts (`glow …, emissive`) unbeleuchtet (MeshBasicMaterial).
+  - Toon 3 Stufen via `MeshToonMaterial` + 3-Stufen-`gradientMap`, Ambient 0.55 + Directional 1.0.
+  - Anim-Transforms je `animation.kind` (Muster der Probe-Skripte): `procWalkQuadruped`
+    (Beine `legAnglesDeg` um Pivot-X, Schweif Rest-Tilt −`tailRestTiltDeg` + Yaw `tailYawDeg`,
+    Reihenfolge YXZ), `procSquashStretch` (`scalePulse` x/y/z um Bodenbasis + `bodyBobM`),
+    `procFlyFlap` (Flügel `rotation.z = −wingAnglesDeg`, „Renderer negiert“).
+  - Ortho-Zelle 128²: `worldHeight = max(1, heightM·1.08 + 0.1)`; Richtungen aus Azimut
+    (0 = +z vorne, 1 = +x Seite, 2 = −z hinten); Reihe 3 = horizontal gespiegelte Reihe 1.
+  - `readPixels` mit ROHEN GL-Konstanten (`gl.RGBA/gl.UNSIGNED_BYTE`) — three r187-Konstanten
+    (RGBAFormat=1023) sind keine GL-Enums mehr (Stolperfalle, Costs: 1 Debug-Runde).
+- Kombinierter Atlas: `planAtlasBlocks(classCount, fallbackTypeCount)` — Blöcke pro Kante =
+  ceil(sqrt(Klassen + Mock-Blöcke)); je Mock-Typ ein eigener Block mit dessen Frames in ALLEN
+  4 Richtungs-Reihen (Shader liest Reihen als Richtungen). 3 Klassen + 1 Fallback → 1024².
+- `BillboardLayer` (billboards.ts): baut den Atlas im Konstruktor, Signaturen unverändert
+  (main.ts unberührt). Bei Bake-Fehlschlag (kein WebGL2 o. ä.) → `makeEnemyAtlas()` als
+  1-Block-Fallback, `status.baked=false`, **kein Crash**. Status-Flag `atlasStatus`
+  `{ real, fallback, blocks, baked }` + Debug-Hook `window.__lf3dBillboardAtlas`
+  (+ `__lf3dBillboardAtlasCanvas` = kombinierter Atlas als Canvas für Beleg-Dumps).
+- Shader `BILLBOARD_FRAG`: `block = aData.x`, `dir = facing mod 4`, `blockXY = (mod(block,uBlocks),
+  floor(block/uBlocks))`, `cellPx = blockXY·4 + (frame, dir)`, `edge = uBlocks·4`; Flip ab
+  `facing ≥ 4` wie Mock. `TYPE_HEIGHT` → `worldHeightForType` (echte Klassen: Rezept-`worldHeight`,
+  Fallback: Mock-Höhen); Schweb-Lift nur noch für Mock-Fallback-Typ 1.
+
+## K3 — Wolf/Slime/Crow real angeschlossen (Commit 07a6fe97)
+
+- `TYPE_CLASS_IDS = ["wolf","slime","crow"]` (Index = Sim-Typ); Rezepte per Vite-`?raw`-Import +
+  `JSON.parse` (`@ts-expect-error`, da `resolveJsonModule` bewusst nicht an — Rezepte liegen
+  außerhalb `src/`, keine Duplikate angelegt).
+- Unterwegs gefixt (je 1 Debug-Runde, belegt über Atlas-Dump + Isolationstest):
+  1. `atlasCellOrigin` musste das 2D-Block-Gitter spiegeln (Block → blockX/blockY), sonst landen
+     Klassen-Blöcke außerhalb des Canvas (leere Zellen).
+  2. Type→Klasse-Mapping war invertiert (Mock-IDs statt Klassen-Ids) → alle Typen zeigten Block 0.
+  3. Isolationstest (~/tmp, InstancedBufferAttribute + Block-Sampling mit three r187): aData-
+     Instancing korrekt (rot/grün/blau) — Instancing selbst ist unschuldig.
+- **Renderer-Beleg:** `scripts/m11-render3d-billboard-probe.mjs` (Muster build-entry-Probe,
+  KEIN flock — keine rAF/FPS-Zählung). PASS: `renderer = ANGLE (Intel, Mesa Intel(R) Graphics
+  (RPL-S), OpenGL ES 3.2)` — iGPU, kein SwiftShader; 0 JS-Fehler (4 bekannte 404-Ressourcen-
+  Meldungen der propsGltf-`/v2/props`-Fetches, vorbestehend).
+  - Evidence: `~/games/.evidence/m11-render3d-billboard-atlas/probe-k3.json`, `probe-akzeptanz.json`,
+    `probe.json` (Verlauf), `zoom-wolf.png`, `zoom-slime.png`, `atlas-dump.png`,
+    `atlas-block-{wolf,slime,crow,mock}.png`.
+  - Abnahme (im Commit): `shots/abnahme/m11-render3d-billboard-atlas-szene-{a,b}.png` — Wolfe
+    (Vierbein, Ohren, Schweif, Lauf-Frames) + Slimes (Blob-Stufen, Glow-Augen) sichtbar; Crow
+    als Block-Beleg im Atlas-Dump (ferner Ring 16 m im Nebel klein).
+
+## K4 — Test (Commit cc73599c)
+
+- `tests/render3d-billboard-atlas.test.ts`, 14 Tests, alle grün; Full-Suite 283 Dateien /
+  3054 Tests grün; `tsc --noEmit` grün.
+- Rein testbar ohne WebGL: `planAtlasBlocks` (Dims: 3+1 → 1024², 13+1 → 2048²), `atlasCellOrigin`
+  (2D-Gitter-Regression), `billboardCellUv` (SPIEGEL von `BILLBOARD_FRAG` — synchron halten!),
+  `createAtlasLookup` (Fallback-Pfad: eigener Mock-Block je Fallback-Typ; 0 Mock-Rest bei voller
+  Abdeckung: `fallback: []`, alle Typen echte Blöcke).
+
+## K5 — Abnahme
+
+- art-director-Urteil: siehe unten (Nachtrag nach Review).
+- Offene Punkte für Folgelanes:
+  - Verdrahtung der restlichen Klassen (bog_rat/toad/mudling/bat = gleiche Anim-Kinds; bomber/
+    treant = sonder; wisp/horror/spider/centipede-Rezepte liegen auf main, nicht im Lane-Worktree).
+  - Humanoide 16 bewusst NICHT (Rezepte belegt, m11-enemies-humanoid-16).
+  - Facings/Directions-Finalisierung + Gutter bei Bedarf (siehe K1/K2).

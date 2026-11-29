@@ -138,7 +138,7 @@ export function makeEnemyAtlas(): THREE.Texture {
   tex.magFilter = THREE.NearestFilter; // Vergrößerung pixelig (Dom 21:45Z)
   tex.minFilter = THREE.LinearMipmapLinearFilter; // trilinear beim Verkleinern
   tex.generateMipmaps = true;
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.colorSpace = THREE.NoColorSpace; // Raw-Bytes — Shader macht DIE EINE pow(2.2)-Konversion
   return tex;
 }
 
@@ -476,11 +476,16 @@ export function buildBillboardAtlas(
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.colorSpace = THREE.SRGBColorSpace;
-
+  // KEIN SRGBColorSpace: WebGL2 lädt SRGB-Texturen als SRGB8_ALPHA8 → Sampling
+  // dekodiert bereits nach linear; der Fragment-Shader pow(c,2.2) würde ZWEIMAL
+  // konvertieren → Billboard kollabiert zu Schwarz (art-director FAIL 3/5,
+  // Beleg Szene A vs. atlas-block-wolf). Raw-Bytes + eine pow(2.2) im Shader.
+  tex.colorSpace = THREE.NoColorSpace;
   const lookup = createAtlasLookup(inputs, typeClassIds, plan);
   return { texture: tex, ...lookup };
 }
+
+/** Mock-Atlas-Textur (Fallback-Pfad) — gleiche Sampling-Regeln wie kombiniert. */
 
 /** Rein: UV einer Billboard-Zelle — SPIEGEL von BILLBOARD_FRAG in billboards.ts
  * (dort GLSL; beide müssen synchron gehalten werden, Test K4). */

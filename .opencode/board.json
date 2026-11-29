@@ -25585,25 +25585,41 @@
       "id": 16747,
       "title": "m11-render3d-billboard-atlas K4: Test tests/render3d-billboard-atlas.test.ts",
       "description": "Abnahme: Test deckt Atlas-Dims, Frame-Sampling, Fallback-Pfad und 0 Mock-Rest bei voller Abdeckung ab; npx vitest run grün.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T03:12:15Z",
           "by": "build",
           "text": "todo → doing: K4: tests/render3d-billboard-atlas.test.ts (Dims, Frame-Sampling, Fallback, 0 Mock-Rest)"
+        },
+        {
+          "at": "2026-11-29T03:14:41Z",
+          "by": "build",
+          "text": "doing → done: K4 commit cc73599c: 14 Tests grün (Full-Suite 283 Dateien / 3054 Tests grün, tsc grün). createAtlasLookup + billboardCellUv als reine Test-Schnittstelle extrahiert."
         }
       ],
       "created": "2026-11-29T02:26:07Z",
-      "updated": "2026-11-29T03:12:15Z"
+      "updated": "2026-11-29T03:14:41Z"
     },
     {
       "id": 16748,
       "title": "m11-render3d-billboard-atlas K5: Probe-Skript + iGPU-Beleg + art-director + Lane-Doku + .lane-done",
       "description": "Abnahme: scripts/m11-render3d-billboard-probe.mjs rendert headless auf iGPU (Renderer-String belegt, kein SwiftShader), >=3 echte Klassen sichtbar in shots/abnahme; art-director >= 4/5; Lane-Doku + .lane-done committed.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T03:14:41Z",
+          "by": "build",
+          "text": "todo → doing: K5: Abnahme-Shots + art-director + Lane-Doku + .lane-done"
+        },
+        {
+          "at": "2026-11-29T03:18:15Z",
+          "by": "build",
+          "text": "K5 in Arbeit: Abnahme-Shots (szene-a/b in shots/abnahme) + Evidence-JSON/PNGs (iGPU-PASS) erzeugt, Lane-Doku K2-K5 aktualisiert, Vault-Stolperfallen ergänzt. art-director-Review läuft (Subagent)."
+        }
+      ],
       "created": "2026-11-29T02:26:07Z",
-      "updated": "2026-11-29T02:26:07Z"
+      "updated": "2026-11-29T03:18:15Z"
     }
   ]
 }

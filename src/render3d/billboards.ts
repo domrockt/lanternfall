@@ -123,10 +123,12 @@ void main() {
   if (c.a < 0.5) discard; // Alpha-Test, kein Blending
 
   // Toon-Licht 3 Stufen: Mond-Basis + Laterne nach Distanz (Fake-Normale: Front).
+  // Mond-Basis 0.55 (statt 0.45): Stufe 1/3 macht die Navy-Töne des Atlas
+  // schwarz (art-director FAIL 3/5) — 2/3 hält Figur + Lichtkante lesbar.
   vec3 d = uLantern - vWorld;
   float dist = length(d);
   float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
-  float light = 0.45 + lantern; // 0.45 = Mond-Basis
+  float light = 0.55 + lantern; // Mond-Basis
   light = floor(light * 3.0 + 0.5) / 3.0; // 3 Stufen
   // warm nahe Laterne, kühl in der Ferne
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
@@ -152,11 +154,6 @@ export class BillboardLayer {
   constructor(sim: SimView, scene: THREE.Scene) {
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
     this.atlasStatus = this.atlas.status;
-    // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
-    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlas = {
-      ...this.atlasStatus,
-      blocksPerType: [0, 1, 2].map((t) => this.atlas.blockForType(t)),
-    };
     (window as unknown as Record<string, unknown>).__lf3dBillboardAtlasCanvas = // kombinierter Atlas als Canvas (Beleg-Dump)
       (this.atlas.texture as { image?: HTMLCanvasElement }).image ?? null;
 
@@ -200,6 +197,14 @@ export class BillboardLayer {
     this.shadows.frustumCulled = false;
     this.shadows.renderOrder = 1;
     scene.add(this.shadows);
+
+    // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest Status + Daten)
+    (window as unknown as Record<string, unknown>).__lf3dBillboardAtlas = {
+      ...this.atlasStatus,
+      blocksPerType: [0, 1, 2].map((t) => this.atlas.blockForType(t)),
+      getData: () => Array.from(this.data.array.slice(0, 15)),
+      uBlocks: (material.uniforms.uBlocks.value as number),
+    };
   }
 
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
