@@ -149,3 +149,8 @@ flock, Lastkontext je Lauf (andere Lanes aktiv). Belege: `k4-run{1..10}.log`,
   k4-* Logs + Summaries). Keine Screenshots/FPS — Renderer-Pflicht nicht berührt
   (kein Sicht-/FPS-Beleg in dieser Lane; der Guard-Skript-Renderer-String steht
   je Lauf in den Verdict-JSONs).
+- Reviewer (K2): **PASS** — Guard-Assertions per `git diff`-Grep unverändert,
+  Cleanup-Reihenfolge korrekt. 2 kosmetische Nits (nicht blockierend):
+  (a) `mkdtempSync` läuft beim Modul-Import auch bei Test-Skip → leeres
+  Verzeichnis; (b) Fail-Dumps sammeln sich in `~/tmp/m11-sim-parity-guard-*`
+  (ggf. `-mtime +7 -delete` im Suite-Teardown).
