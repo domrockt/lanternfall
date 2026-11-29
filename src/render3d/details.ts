@@ -171,6 +171,66 @@ function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.T
   return mesh;
 }
 
+/** Eine Stufe der manuellen Mip-Kette (DataTexture.mipmaps: [0] = Basis). */
+interface MipLevel { data: Uint8Array; width: number; height: number; }
+
+/**
+ * Alpha-gewichtete Mip-Kette für den Detail-Atlas (art-director-Abnahme K5,
+ * FAIL-Behebung: Auto-Mips bluten RGB-Schwarz der Alpha-0-Texel in die
+ * Sprites → matschige Dunkel-Blobs an Spieldistanz; Alpha verdünnt sich →
+ * Fragment-Wust vor dem `c.a < 0.5`-Cutoff).
+ *
+ * Regel je 2×2-Block: RGB = mit Alpha gewichtete Mittelung (Hue der Halme/
+ * Blüten bleibt erhalten, kein Schwarz-Blut). Alpha: Stufen 1–2 = Maximum
+ * (1-px-Halme überleben die Verkleinerung — harter `c.a < 0.5`-Cutoff würde
+ * sie sonst auslöschen; art-director-FAIL „matschige Blobs an Spieldistanz“),
+ * tiefere Stufen = Mittelung (Details blenden mit Distanz aus — fern bleibt
+ * ruhig, K1 wird nicht rückgebaut).
+ */
+function buildAtlasMipChain(base: { data: Uint8Array; width: number; height: number }): MipLevel[] {
+  const chain: MipLevel[] = [{ data: base.data, width: base.width, height: base.height }];
+  let { width: w, height: h } = base;
+  let src = base.data;
+  let level = 0;
+  while (w > 1 || h > 1) {
+    const accentKeep = level < 2; // Stufen 1–2: Alpha max statt Mittelung
+    level++;
+    const nw = Math.max(1, w >> 1);
+    const nh = Math.max(1, h >> 1);
+    const out = new Uint8Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++) {
+      for (let x = 0; x < nw; x++) {
+        let r = 0, g = 0, b = 0, a = 0, aMax = 0;
+        for (let dy = 0; dy < 2; dy++) {
+          for (let dx = 0; dx < 2; dx++) {
+            const sx = Math.min(x * 2 + dx, w - 1);
+            const sy = Math.min(y * 2 + dy, h - 1);
+            const o = (sy * w + sx) * 4;
+            const aw = src[o + 3];
+            r += src[o] * aw;
+            g += src[o + 1] * aw;
+            b += src[o + 2] * aw;
+            a += aw;
+            if (aw > aMax) aMax = aw;
+          }
+        }
+        const o2 = (y * nw + x) * 4;
+        if (a > 0) {
+          out[o2] = Math.round(r / a);
+          out[o2 + 1] = Math.round(g / a);
+          out[o2 + 2] = Math.round(b / a);
+        }
+        out[o2 + 3] = Math.round(accentKeep ? aMax : a / 4);
+      }
+    }
+    chain.push({ data: out, width: nw, height: nh });
+    w = nw;
+    h = nh;
+    src = out;
+  }
+  return chain;
+}
+
 export class DetailLayer {
   readonly group = new THREE.Group();
   readonly mood: MoodUniforms;
@@ -184,7 +244,8 @@ export class DetailLayer {
     );
     atlasTex.magFilter = THREE.NearestFilter; // Vergrößerung pixelig (Dom-Regel 21:45Z)
     atlasTex.minFilter = THREE.LinearMipmapLinearFilter; // trilineare Verkleinerung: kein Minification-Rauschen in fern
-    atlasTex.generateMipmaps = true;
+    atlasTex.mipmaps = buildAtlasMipChain(atlas); // manuell: alpha-gewichtet (art-director K5), mipmaps[0] = Basis
+    atlasTex.generateMipmaps = false;
     atlasTex.wrapS = THREE.ClampToEdgeWrapping;
     atlasTex.wrapT = THREE.ClampToEdgeWrapping;
     atlasTex.needsUpdate = true;

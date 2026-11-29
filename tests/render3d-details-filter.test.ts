@@ -42,7 +42,11 @@ describe("details filter pin (m11-render3d-details-filter #16825)", () => {
     expect(tex).toBeTruthy();
     expect(tex.minFilter).toBe(THREE.LinearMipmapLinearFilter); // Fix #16825 (war NearestFilter)
     expect(tex.magFilter).toBe(THREE.NearestFilter); // unverändert: Pixel-Look beim Vergrößern
-    expect(tex.generateMipmaps).toBe(true);
+    // art-director-FAIL-Behebung (K5): manuelle alpha-gewichtete Mip-Kette —
+    // Auto-Mips bluten RGB-Schwarz der Alpha-0-Texel in die Sprites (matschige
+    // Blobs an Spieldistanz). mipmaps[0] = Basis, Kette vollständig.
+    expect(tex.generateMipmaps).toBe(false);
+    expect(tex.mipmaps.length).toBeGreaterThan(2);
     expect(tex.wrapS).toBe(THREE.ClampToEdgeWrapping);
     expect(tex.wrapT).toBe(THREE.ClampToEdgeWrapping);
   });
