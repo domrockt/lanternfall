@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18347,
+  "next": 18352,
   "cards": [
     {
       "id": 1,
@@ -28610,6 +28610,83 @@
       ],
       "created": "2026-11-29T06:25:54Z",
       "updated": "2026-11-29T06:37:26Z"
+    },
+    {
+      "id": 18347,
+      "title": "m11-enemies-humanoid-16-r2 K1: Bestand übernehmen (Re-Render-Limit, Korrekturstände) + knight.json nach art-director-Empfehlung anpassen",
+      "description": "Abnahme: Korrekturstände aller 16 Typen aus ~/games/.evidence/m11-enemies-humanoid-16/ + Vorgänger-Lane-Doku in der r2-Lane-Doku festgehalten; knight.json enthält Emissive-Augspalt + fixe Schild-Pose (Empfehlung gilt, da Frage an Dom unbeantwortet). Commit mit Beleg.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:57:50Z",
+          "by": "build",
+          "text": "todo → doing: m11-enemies-humanoid-16-r2: K1 gestartet – Bestand intus (Vorgänger-Doku + evidence gelesen), knight.json-Anpassung folgt."
+        },
+        {
+          "at": "2026-11-29T04:59:33Z",
+          "by": "build",
+          "text": "doing → review: m11-enemies-humanoid-16-r2: Bestand 16/16 Korrektur-Commits verifiziert, Re-Render-Limit bogzombie/knight dokumentiert, knight.json Emissive+Schild-Pose. Commit 7427c2a7."
+        },
+        {
+          "at": "2026-11-29T07:12:14+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17563, Merge branch m11-enemies-humanoid-16-r2"
+        }
+      ],
+      "created": "2026-11-29T04:57:43Z",
+      "updated": "2026-11-29T04:59:33Z"
+    },
+    {
+      "id": 18348,
+      "title": "m11-enemies-humanoid-16-r2 K2: Gestaffelte Schmiede-Submits für 14 Re-Render-Typen (EIN Job aktiv)",
+      "description": "Abnahme: je Typ Submit-Job mit done-Beleg in ~/games/.evidence/m11-enemies-humanoid-16-r2/<typ>/; Reihenfolge Familien-Vertreter zuerst (cultist, imp, scarecrow, dann Rest); bogzombie/knight kein Re-Render (Limit erreicht). Kein Blockier-Wait > 600 s.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:57:43Z",
+      "updated": "2026-11-29T04:57:43Z"
+    },
+    {
+      "id": 18349,
+      "title": "m11-enemies-humanoid-16-r2 K3: art-director-Abnahme je Typ (Note >= 4/5), FAILs max. 1 Nachbesserung",
+      "description": "Abnahme: 14/14 Urteile als JSON/MD in ~/games/.evidence/m11-enemies-humanoid-16-r2/; FAIL-Reste explizit benannt, kein Endlos-Re-Render.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:57:43Z",
+      "updated": "2026-11-29T04:57:43Z"
+    },
+    {
+      "id": 18350,
+      "title": "m11-enemies-humanoid-16-r2 K4: tests/humanoid-r2.test.ts (Rezept-Pins) + Probe-Skript scripts/m11-humanoid-r2-probe.mjs",
+      "description": "Abnahme: Test prüft je Typ Hexenhut-Trigger-Wörter abwesend + Stil-Vorgaben anwesend; Probe sammelt art-director-Urteile als JSON. npx vitest run grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T04:59:33Z",
+          "by": "build",
+          "text": "todo → doing: m11-enemies-humanoid-16-r2: K4 Test+Probe parallel zu laufendem Schmiede-Job cultist-f8f1."
+        },
+        {
+          "at": "2026-11-29T05:01:57Z",
+          "by": "build",
+          "text": "doing → review: m11-enemies-humanoid-16-r2: Test 49/49 grün (vitest), tsc sauber, Probe-Baseline urteile.json (16 missing). Commit e5d7729e."
+        },
+        {
+          "at": "2026-11-29T07:12:14+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #17566, Merge branch m11-enemies-humanoid-16-r2"
+        }
+      ],
+      "created": "2026-11-29T04:57:43Z",
+      "updated": "2026-11-29T05:01:57Z"
+    },
+    {
+      "id": 18351,
+      "title": "m11-enemies-humanoid-16-r2 K5: Lane-Doku docs/lanes/m11-enemies-humanoid-16-r2.md Endtabelle + .lane-done",
+      "description": "Abnahme: Endtabelle je Typ (Urteil, Job-ID, Belegpfad), Nachtrag zur Vorgänger-Doku nur per Verweis, .lane-done committed; #15939-Befund dokumentiert (nicht selbst gezogen).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-29T04:57:43Z",
+      "updated": "2026-11-29T04:57:43Z"
     }
   ]
 }
