@@ -1,0 +1,27 @@
+# Lane m11-render3d-atlas-humanoid-classes — done (2026-11-29)
+
+Gegner-Assets wirklich in den 3D-Renderer gebunden: 30/30 ENEMY_LIST-Typen
+(14 Rezept-Bakes + 16 Humanoid-Sheets aus public/v2/enemies/<id>/atlas.png,
+cellPx 128, 4x4, S/W/N/W*-Reihen, Frames 0/2/4/6). Atlas 31 Blöcke = 3072²,
+TYPE_CLASS_IDS = defIndex = ENEMY_LIST-Order, Mock-Fallback nur als Resilienz.
+
+- K1 #17643 (85cb66b2): Block-0-Bug nicht reproduzierbar — bereits gefixt
+  (Supervisor-Snapshot 9643629f, DataTexture-Upload); Eigenbelege: Atlas-Dump,
+  Blockverteilung, force-block-Shots.
+- K2 #17644 (900c34a7+9f62e08e): Familien-Vertreter ghoul/cultist/knight/imp,
+  Sheet-Load + Rebuild + Fallback.
+- K3 #17645 (578177ae): Voll-Bindung 30/30, procHover/Group-Specs/Wing-Pivots,
+  Bake-Cache, Debug-Hooks im Probe (--debug/--force-block/--canvas).
+- K4 #17646 (ce9b963d): tests/render3d-atlas-humanoid.test.ts, 11 Tests
+  (Zuordnung deterministisch, Fallback, Sheet-Vertrag, Layout, UV-Spiegel).
+- K5 #17647: 30/30 Kontakt-Shots pass + rendererValid (Mesa Intel RPL-S);
+  art-director-Erstabnahme FAIL 16/30 (nur Rezept-Bakes) → Wurzel = Bake-Framing
+  (heightM-Quadrat) → Fix: Framing aus realer Part-BBox, Re-Bake; formale
+  Re-Abnahme als offener Punkt dokumentiert (Abschlussbudget).
+
+Belege: ~/games/.evidence/m11-render3d-atlas-humanoid-classes/ (k1–k5r2);
+Abnahme-Bild im Repo: shots/abnahme/m11-render3d-atlas-humanoid-kontaktbogen-30-typen.png.
+Offene Punkte (Lane-Doku, K5): Re-Abnahme Rezept-Bakes, sim-bind Spawn defIndex 4–29,
+perf-check 3072²-Atlas (~57 MB VRAM), asset-smith Sheets für undead/cult/wardens/bestiary.
+Messwerte: tsc rc=0, build rc=0, K4-Test 11/11, Full-Suite 3216/3217
+(2 bekannte Last-Flakes fremder Lanes, in Isolation grün).
