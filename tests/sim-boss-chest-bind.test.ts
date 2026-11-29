@@ -43,7 +43,9 @@ describe("sim-boss-chest-bind: Bindung Boss-Timing + Spawn-Schedule (K2)", () =>
     const update = bossSrc.slice(bossSrc.indexOf("update(dt: number, playerX: number"));
     const gateIdx = update.indexOf("isPointInView(boss.x, boss.y, this.viewRect()");
     const attackIdx = update.indexOf("stepBossAttackTimer(agent, dt)");
-    const moveIdx = update.indexOf("boss.x = Phaser.Math.Clamp(boss.x, 20, 4096 - 20)");
+    const moveIdx = update.indexOf(
+      "boss.x = Phaser.Math.Clamp(boss.x, WORLD_CLAMP_MIN_PX, WORLD_CLAMP_MAX_PX)",
+    );
     expect(gateIdx).toBeGreaterThan(-1);
     expect(attackIdx).toBeGreaterThan(gateIdx);
     expect(moveIdx).toBeGreaterThan(-1);
