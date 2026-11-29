@@ -37788,6 +37788,30 @@
       "updated": "2026-11-29T20:20:10Z"
     },
     {
+      "id": 22520,
+      "title": "m11-render3d-bodenlicht-pool K1: Vorher-Beleg — Probe + Highpass-Metrik im Laternenkreis",
+      "description": "Probe m11-render3d-bodenlicht-pool-probe.mjs: Nah-Shot mock=1 iGPU, Highpass inside/outside im Lichtkreis, Akzeptanzgrenzen vor After-Lauf festgelegt. AK: JSON+2 Shots in ~/games/.evidence/, Grenzen in Lane-Doku.",
+      "column": "review"
+    },
+    {
+      "id": 22521,
+      "title": "m11-render3d-bodenlicht-pool K2: Kern-Fix — Lantern-Pool multiplikativ (worldfield.ts)",
+      "description": "worldfield.ts: additiver LANTERN_GROUND_GAIN -> multiplikativer Modulator mix(1,MULT,pow(lant,SHAPE)). AK: unlit-Pfad bitgleich, lit-Luma im Torf-Gate-Band 33-55%, kein R-Clip (Peak <= 0.7 linear), Probe belegt Struktur im Kreis.",
+      "column": "doing"
+    },
+    {
+      "id": 22522,
+      "title": "m11-render3d-bodenlicht-pool K3: Test tests/render3d-bodenlicht-pool.test.ts",
+      "description": "Vitest: Struktur-Metrik im Kreis >= Schwelle gegenueber before, Luma-Korridor, Rezept-Determinismus (TS-Spiegel lanternGroundLightTerm). AK: npx vitest run gruen.",
+      "column": "todo"
+    },
+    {
+      "id": 22523,
+      "title": "m11-render3d-bodenlicht-pool K4: Nachher-Beleg + Abnahme",
+      "description": "Nachher-Nah-Shot wie K1 + art-director >= 4/5 gegen ZIELBILD-Boden, Kontaktbogen 2 Shots, Lane-Doku + .lane-done. AK: AD-PASS, Belege in ~/games/.evidence/.",
+      "column": "todo"
+    },
+    {
       "id": 22600,
       "title": "m11-world-boden-detail K1: Vorher-Baseline (Nah-Shot + iGPU + Flächen-Statistik)",
       "description": "lane #22093, Merge 3e4cd49b. AK: Probe scripts/m11-boden-detail-probe.mjs liefert Vorher-Belege in ~/games/.evidence/m11-world-boden-detail/ — (a) Nah-Shots Spieler-Umkreis nativer Auflösung (vor-*.png), (b) Renderer-String (Mesa Intel iGPU, kein SwiftShader), (c) Median-Frame-Zeit, (d) Luma-Varianz-Statistik der Bodenregion (Baseline gegen 'einfarbige Flächen', Latte 21:50Z Punkt 3). npm run perf unter flock einmal als Baseline. Kein Code-Change.",
