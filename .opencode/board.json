@@ -27725,10 +27725,15 @@
           "at": "2026-11-29T05:36:30Z",
           "by": "build",
           "text": "doing → done: K1 committet 66ec10a6: FxLayer-Import/Instanziierung, fx.update im Frame-Loop, disposeFx + __lf3d.fx-Hook; tsc rc=0."
+        },
+        {
+          "at": "2026-11-29T05:45:03Z",
+          "by": "build",
+          "text": "done → done: Reviewer-PASS (42736ec0); Commit 66ec10a6 nennt #17743."
         }
       ],
       "created": "2026-11-29T05:35:25Z",
-      "updated": "2026-11-29T05:36:30Z"
+      "updated": "2026-11-29T05:45:03Z"
     },
     {
       "id": 17744,
@@ -27745,10 +27750,15 @@
           "at": "2026-11-29T05:36:58Z",
           "by": "build",
           "text": "doing → done: K2 committet 68d2c83a: Bridge an simView.enemies der Bind-Quelle, markBaseline, observeTick je Frame; Ring = FxLayer-Quelle."
+        },
+        {
+          "at": "2026-11-29T05:45:03Z",
+          "by": "build",
+          "text": "done → done: Reviewer-PASS (42736ec0); Commit 68d2c83a nennt #17744."
         }
       ],
       "created": "2026-11-29T05:35:25Z",
-      "updated": "2026-11-29T05:36:58Z"
+      "updated": "2026-11-29T05:45:03Z"
     },
     {
       "id": 17745,
@@ -27765,10 +27775,15 @@
           "at": "2026-11-29T05:37:11Z",
           "by": "build",
           "text": "doing → done: K3 committet ab28f89d: levelUpAnchor-Option + Frame-Update auf sim.playerX/playerZ."
+        },
+        {
+          "at": "2026-11-29T05:45:03Z",
+          "by": "build",
+          "text": "done → done: Reviewer-PASS (42736ec0); Commit ab28f89d nennt #17745."
         }
       ],
       "created": "2026-11-29T05:35:25Z",
-      "updated": "2026-11-29T05:37:11Z"
+      "updated": "2026-11-29T05:45:03Z"
     },
     {
       "id": 17746,
@@ -27785,25 +27800,40 @@
           "at": "2026-11-29T05:39:24Z",
           "by": "build",
           "text": "doing → done: K4 committet c4495c90: Probe PASS (DC-Delta 2, fx-JS 0.3 ms, 4 Effektarten, iGPU, 0 Fehler); Shot gesichtet — Effekte klar über Moor-Terrain."
+        },
+        {
+          "at": "2026-11-29T05:45:03Z",
+          "by": "build",
+          "text": "done → done: Reviewer-PASS (42736ec0); Commit c4495c90 nennt #17746; Probe PASS + Shot gesichtet."
         }
       ],
       "created": "2026-11-29T05:35:25Z",
-      "updated": "2026-11-29T05:39:24Z"
+      "updated": "2026-11-29T05:45:03Z"
     },
     {
       "id": 17747,
       "title": "m11-render3d-fx-main-anschluss K5: Anschluss-Wächter-Test + Lane-Doku + .lane-done",
       "description": "AK: tests/render3d-fx-layer.test.ts erweitert (main.ts importiert/instantiiert FxLayer, Anchor, Bridge, Dispose), 14/14 bestehende grün + neue grün; tsc rc=0; npm run build + npm test grün; docs/lanes/m11-render3d-fx-main-anschluss.md final; .lane-done committed.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-29T05:39:24Z",
           "by": "build",
           "text": "todo → doing: K5 startet: Anschluss-Wächter-Test + Lane-Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-29T05:41:20Z",
+          "by": "build",
+          "text": "doing → review: K5 committet 058bc109: 19/19 fx-Tests (14 bestehende + 5 Anschluss-Wächter), Full-Suite 3226/3226, tsc+build rc=0, Lane-Doku final + .lane-done. Belege: ~/games/.evidence/m11-render3d-fx-main-anschluss/, Shot shots/abnahme/m11-render3d-fx-main-game-entry.png (gesichtet: 4 Effektarten sichtbar)."
+        },
+        {
+          "at": "2026-11-29T05:45:03Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (42736ec0); Commit 058bc109 nennt #17747; 19/19 + 3226/3226 + build rc=0 + .lane-done."
         }
       ],
       "created": "2026-11-29T05:35:25Z",
-      "updated": "2026-11-29T05:39:24Z"
+      "updated": "2026-11-29T05:45:03Z"
     }
   ]
 }
