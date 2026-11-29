@@ -62,4 +62,43 @@ war das Skript-Urteil selbst korrekt (Exit 0 = deterministisch).
 
 ---
 
-*(K2/K3/K4 folgen)*
+## K2 (#19411): Fix im Test — mkdtemp-Fixture je Testlauf
+
+Änderung (NUR `tests/sim-parity-guard.test.ts`, `git show d41672e9`):
+
+1. `OUT_DIR` jetzt per **`mkdtempSync(~/tmp/m11-sim-parity-guard-…)`** — einzigartiges
+   Verzeichnis je Testinstanz (Prozess + Zufallssuffix). Ein paralleler Suite-Lauf
+   (andere Lane, anderer Worktree, anderer Branch) kann diese Fixtures nicht mehr
+   berühren.
+2. **`rmSync` am Testanfang entfernt** (das war der Flake-Vektor); aufgeräumt wird
+   erst **nach allen bestandenen Assertions** auf das EIGENE Verzeichnis — bei FAIL
+   bleibt der Dump zur Analyse liegen.
+3. **Keine Abschwächung:** Alle harten Assertions unverändert — Skript-Exitcode 0,
+   `deterministic:true`, `seeds=[101]`, `reps=2`, `limitSeconds=30`,
+   `marksPerRep=[30,30]`, `diffs=[]`, beide Rep-Dumps `toEqual` bitgleich (Marken +
+   Boss-Events), fortlaufende Sekunden, monotoner Spawn-Zähler, `calls > 0`,
+   Spawn-Bucket-Format. Keine Toleranz, keine Retries auf Determinismus-Ebene,
+   kein Vitest-Retry. Keine src-Änderung → **keine Bedarfsmeldung** nötig.
+
+Fix-Verifikation: Einzellauf rc=0 (`k2-single.log`); Kollisionsrepro von K1
+(2 Läufe, 8 s Versatz) auf dem Fix-Stand wiederholt → **beide rc=0**
+(`k2-conc-a.log`, `k2-conc-b.log`). `npx tsc --noEmit` rc=0.
+
+---
+
+## K3 (#19412): Tor-Schärfe belegt — künstliche Regression FAILet weiterhin
+
+Methode: temporär (NICHT committed, nach dem Beleg revertiert) eine gewollt
+bit-ungleiche Referenz in den Dump-Vergleich injiziert — `a.marks[5].px += 1`
+(1 Einheit, minimal mögliche Divergenz). Beleg: `k3-regression.log`.
+
+- Ergebnis: **rc=1, `AssertionError: expected [ …(30) ] to deeply equal [ …(30) ]`**
+  an `expect(a.marks).toEqual(b.marks)` (tests/sim-parity-guard.test.ts:114).
+- Danach Injektion revertiert (`git checkout tests/sim-parity-guard.test.ts`),
+  Test wieder grün (rc=0, `k3-reverted.log` analog `k4-run*`).
+
+**Urteil:** Die Bitgleichheits-Schärfe des Guards ist vollständig erhalten — schon
+eine 1-Tick-Divergenz in einer einzigen Marke FAILet den Guard. Der Flake-Fix hat
+nur die Fixture-Isolation geändert, nicht das Tor.
+
+---
