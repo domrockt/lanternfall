@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16207,
+  "next": 16291,
   "cards": [
     {
       "id": 1,
@@ -24457,6 +24457,70 @@
       ],
       "created": "2026-11-29T00:36:24Z",
       "updated": "2026-11-29T00:43:13Z"
+    },
+    {
+      "id": 16287,
+      "title": "m11-sim-boss-chest-port K1: src/sim/systems-boss.ts (NEU)",
+      "description": "Reines Boss-Timing-Modul — Boss-Spawn-Zeitpunkte (alle 5 min) + Angriffs-Timer/Catch-up als reine Funktion, phaser-/three-frei. [lane #16146, done]",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-29T01:16:50Z",
+          "by": "build",
+          "text": "lane #16146, Merge 2a0ada20 (m11-sim-boss-chest-port nach main)"
+        }
+      ],
+      "created": "2026-11-29T01:16:42Z",
+      "updated": "2026-11-29T01:16:50Z"
+    },
+    {
+      "id": 16288,
+      "title": "m11-sim-boss-chest-port K2: src/sim/systems-chest.ts (NEU)",
+      "description": "Reines Truhe/XP-Modul — Öffnungs-Sequenz-Timing + XP-Gem-Vergabe als reine Sim-Schritte, phaser-/three-frei. [lane #16147, done]",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-29T01:16:50Z",
+          "by": "build",
+          "text": "lane #16147, Merge 2a0ada20 (m11-sim-boss-chest-port nach main)"
+        }
+      ],
+      "created": "2026-11-29T01:16:42Z",
+      "updated": "2026-11-29T01:16:50Z"
+    },
+    {
+      "id": 16289,
+      "title": "m11-sim-boss-chest-port K3: tests/sim-boss-chest-port.test.ts (NEU)",
+      "description": "Determinismus-Test (3 Seeds x 2 Reps bitgleich) + Tor gegen docs/baselines/m11-v1-fullrun-guard.json (300..1800 s, chestsDropped 6) + Import-Guard. [lane #16148, done]",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-29T01:16:50Z",
+          "by": "build",
+          "text": "lane #16148, Merge 2a0ada20 (m11-sim-boss-chest-port nach main)"
+        }
+      ],
+      "created": "2026-11-29T01:16:42Z",
+      "updated": "2026-11-29T01:16:50Z"
+    },
+    {
+      "id": 16290,
+      "title": "m11-sim-boss-chest-port K4: Paritäts-Beleg + Lane-Doku",
+      "description": "Parität je Schnitt bitgleich gegen Inline-v1-Referenzkopien; Beleg ~/games/.evidence/m11-sim-boss-chest-port/parity-verdict.json; docs/lanes/m11-sim-boss-chest-port.md. [lane #16149, done]",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-29T01:16:50Z",
+          "by": "build",
+          "text": "lane #16149, Merge 2a0ada20 (m11-sim-boss-chest-port nach main)"
+        }
+      ],
+      "created": "2026-11-29T01:16:42Z",
+      "updated": "2026-11-29T01:16:50Z"
     }
   ]
 }
