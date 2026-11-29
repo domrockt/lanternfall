@@ -126,10 +126,10 @@ export const MOOR_DETAILS: DetailSet = {
       maxSlopeM: 0.035,
     },
     {
-      // Nasse Pfütze: dunkler Nass-Fleck mit kühlem Mondglanz-Streich.
+      // Nasse Pfütze: schlammiger Nass-Fleck mit kühlem Mondglanz-Streich.
       id: "detail_puddle",
       sprite: DETAIL_PUDDLE,
-      sizeM: [1.4, 1.0],
+      sizeM: [1.1, 0.8],
       densityPerChunk: 34,
       scaleJitter: [0.7, 1.5],
       upright: false,
@@ -155,12 +155,13 @@ export const MOOR_DETAILS: DetailSet = {
       maxSlopeM: 0.045,
     },
     {
-      // Moos-Insel: großes Polster mit dunklem Rand — Makro-Layer (K3),
-      // gedecktes Moosgrün aus der SCHILF_RAMP-Familie, kein Leuchtkern.
+      // Moos-Insel: Polster mit dunklem Rand — Makro-Layer (K3), gedecktes
+      // Moosgrün aus der SCHILF_RAMP-Familie, kein Leuchtkern. Größe 1.6 m
+      // (R1-Sichtprüfung: 2,2 m las als „grüner Teppich“).
       id: "detail_moss_isle",
       sprite: DETAIL_MOSS_ISLE,
-      sizeM: [2.2, 1.9],
-      densityPerChunk: 26,
+      sizeM: [1.6, 1.4],
+      densityPerChunk: 34,
       scaleJitter: [0.75, 1.5],
       upright: false,
       maxSlopeM: 0.06,
