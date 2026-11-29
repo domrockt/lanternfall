@@ -1,0 +1,29 @@
+Lane m11-render3d-lighting-mood — abgeschlossen 2026-11-29 (Commits 9a091f4e..b19f6528, Karten #16934–#16938 done).
+
+Was: Licht-/Nebel-Stimmung des HD-2D-Ports (render3d) vom Mock-Zeitalter auf die echte
+Terrain-/Worldgen-Welt gekoppelt. Nur Lane-Dateien: lights.ts, materials.ts, Probe-Skript,
+Test, Lane-Doku. main.ts/worldfield.ts unangetastet (Beleg: Reviewer-Diff-Check).
+
+Hebel: flacher NW-Mond MOON_DIR(-0.8,0.3,-0.52) in Rig UND mood.uLightDir (Terrain/Details/
+Props ein Mond); Moor-Nebel uFog=PAL5 blueGrey / uMist=PAL7 fog (helle Schwaden), scene.fog
+12..44; hemi 0.55 / moon 0.9 / Laterne 2.8; bis 6 warme Akzentlichter (3.4, dist 11) an
+Laternenpfahl-Instanzen (lazy Szene-Traverse, BBox-Höhe 2.8 m + count 10-Signatur);
+Toon-Rampe [90,160,255]→[70,145,255] (Near-White 255 bleibt).
+
+Kontrolleure: art-director PASS Note 4/5 (fern dunkler/kühler Avg RGB 51/67/76→40/53/62,
+0 Near-White-Pixel, Lesbarkeit erhalten, kein Washout); reviewer PASS (Scope/API/Tests/
+Probe-Skript), Anmerkungen umgesetzt (Konstanten, Test-Pins 3 Kanäle, Claim-Korrektur).
+
+Belege: ~/games/.evidence/m11-render3d-lighting-mood/ (before/after JSON + 4 PNGs,
+Renderer "Mesa Intel(R) Graphics (RPL-S)", kein SwiftShader); Abnahme-Paare in
+shots/abnahme/m11-render3d-lighting-mood-*.
+
+Qualität: tsc rc=0, build rc=0, Test-Pins 5/5 grün, Full-Suite 3081/3082 (einziger Fail
+sim-parity-guard = timing-flaky, 30-s-Live-Sim, Fehlerbild wechselt, 4× danach grün —
+Flaky-Hygiene in der Sim-Lane melden).
+
+Offene Reste (Lane-Doku docs/lanes/m11-render3d-lighting-mood.md): (1) Leuchtpilz fehlt im
+Prop-Set → keine Pilz-Lichter; (2) Nah-Einstellung bleibt hell: Laterne-Term im Terrain-
+Shader (worldfield.ts, fremd) — Absprache mit World-Lane; Akzentlichter wirken nur auf
+Requisiten-Materials, nicht auf Terrain; (3) Akzentlicht-Auswahl nach Spieler-Distanz wäre
+schöner (Budget).
