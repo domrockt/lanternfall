@@ -45,7 +45,15 @@ laut requests.md 06:1xZ):
   Arm des Walk-Cycles (Detail-Crop geprüft), kein Fremdobjekt. Weiße Marmorierung/Speckle auf
   dem Rücken = bekannter Finish-Pass-Defekt → deterministische Debt-Pixel-Stufe (despeckle) +
   96²-Downscale in K4.
-- art-director: (läuft)
+- art-director Runde 1 (Job 887c): **FAIL, Note 2/5** — Vorder-Reihen 0–1/6–7 gut (birnenförmiger
+  Körper, Zähneband, Krone, Stummelbeine, 64/64 Zellen gleicher Charakter, keine Fremdobjekte),
+  aber **Rück-Reihen 2–5 als Kegel-/Geist-Silhouette** (spitz zulaufender Körper, keine
+  Hüftpartie/Schenkel, Krone von hinten glatter Kegel) — Rig/Modell-Defekt, überlebt 96 px.
+  Korrekturen laut art-director in Rezept v2 eingearbeitet: hips wider than shoulders ausdrücklich,
+  „no taper-to-a-point body, no cone silhouette from the rear, no tail, no lizard profile“,
+  Kronen-Zacken als von hinten lesbarer Ring, sitzende Kröten-Haltung. Re-Roll als neuer
+  Submit nach K3 (EIN-Job-Regel), kein Run-Error-Fall („kein zweiter Submit“ gilt nur für
+  Run-Errors, Befund wird dokumentiert).
 
 ## K3 — Schmiede-Submit bell_golem
 
