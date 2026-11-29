@@ -38,7 +38,7 @@ import { createSimBindSource } from "./simSource";
  *  K2 m11-render3d-boss-atlas-rerender: Re-Render über die 512-Render-Pipeline (Wünsche 21:45Z). */
 export const FORGE_JOBS = {
   bone_lord: "20261129-153819-boss-bone-lord-0992",
-  pale_shepherd: "20261129-160932-boss-pale-shepherd-8e6a", // Retry 1 — 91fb failed (NOT_ANIMATED, Robe-Rig)
+  pale_shepherd: "20261129-162557-boss-pale-shepherd-417e", // Versuch 3 — Hebel „Beine sichtbar" (91fb/8e6a NOT_ANIMATED, Robe-Rig)
   hollow_king: "20261129-153819-boss-hollow-king-dfc2",
 } as const;
 

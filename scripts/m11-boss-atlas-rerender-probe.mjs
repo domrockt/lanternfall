@@ -32,7 +32,7 @@ const PORT = 5391;
 const JOBS = {
   bone_lord: { job: "20261129-153819-boss-bone-lord-0992", file: "boss-bone-lord" },
   pale_shepherd: {
-    job: "20261129-160932-boss-pale-shepherd-8e6a", // Retry 1 (8e6a) nach NOT_ANIMATED (91fb, Rig-Robben-Fehl)
+    job: "20261129-162557-boss-pale-shepherd-417e", // Versuch 3 (Hebel „Beine sichtbar" nach NOT_ANIMATED 91fb/8e6a)
     file: "boss-pale-shepherd",
     // Fallback: altes PASS-Sheet der Vorher-Lane (281-px-Zellen) — Aufwärtsauflösung 128 ohne Re-Roll
     fallback: {
