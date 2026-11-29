@@ -194,6 +194,51 @@ describe("render3d-chest-stage: Spawn/Öffnen/Despawn tick-genau bitgleich (K2/K
     const b = drive();
     expect(a).toEqual(b);
   });
+
+  it("K4 Pool-Churn: 50 Spawn/Öffnen/Despawn-Zyklen — keine Leichen, Slots wiederverwendet, bitgleich", () => {
+    const CYCLES = 50;
+    const OPEN_AT = 10; // Tick-Offset je Zyklus (Öffnung 10 Ticks nach Spawn)
+    const CYCLE_TICKS = 130; // > TTL 96 Ticks: Zyklus endet immer mit Despawn
+
+    /** Ein voller Churn-Lauf; liefere Ereignis-Ticks + Slot-Zustands-Timeline. */
+    const drive = (): { ticks: number[]; events: string[]; states: string[] } => {
+      const stage = new ChestStageLogic();
+      const ticks: number[] = [];
+      const events: string[] = [];
+      const states: string[] = [];
+      let spawned = 0;
+      for (let t = 1; t <= CYCLES * CYCLE_TICKS; t++) {
+        const cycle = Math.floor((t - 1) / CYCLE_TICKS);
+        const local = ((t - 1) % CYCLE_TICKS) + 1;
+        if (local === 1) {
+          // Der vorige Zyklus hat despawnt → Spawn findet Slot 0 wieder frei
+          // (Scan von vorn, Pool-Verhalten: konstante Instanzzahl).
+          expect(stage.spawn(cycle, cycle * 0.5)).toBe(0);
+        }
+        if (local === OPEN_AT + 1) expect(stage.open()).toBe(0);
+        const n = stage.step(DT_MS);
+        const evs = stage.events();
+        for (let e = 0; e < n; e++) {
+          ticks.push(t);
+          events.push(`${evs[e].event}#${evs[e].slot}`);
+        }
+        // Leichen-Guard: nach jedem Zyklus muss die Bühne leer sein.
+        if (local === CYCLE_TICKS) {
+          expect(stage.liveCount()).toBe(0);
+          states.push(`${stage.metrics.spawned},${stage.metrics.opened},${stage.metrics.despawned}`);
+        }
+      }
+      return { ticks, events, states };
+    };
+
+    const a = drive();
+    const b = drive();
+    expect(a).toEqual(b); // bitgleich bei fixer Tick-Folge
+    expect(a.states[CYCLES - 1]).toBe(`${CYCLES},${CYCLES},${CYCLES}`);
+    // Jeder Zyklus: lid/burst/finish an denselben Ticks (Relativ-Raster).
+    expect(a.ticks.length).toBe(CYCLES * 3);
+    expect(a.events.filter((e) => e.startsWith("finish")).length).toBe(CYCLES);
+  });
 });
 
 describe("render3d-chest-stage: Glow-Hebel (FX_CHEST_RAMP-Konsum)", () => {
