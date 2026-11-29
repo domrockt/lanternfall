@@ -43,3 +43,38 @@ positives GC/JIT-Rauschen von bis 5,4 MB belegt. `heapUsed`-Verlauf → K2
 - `tests/render3d-simsource-elite.test.ts` „Minute-4-Grenze" (5,1 s) FAIL in
   `vollast-1.log` — lastinduziert, nicht von dieser Lane verursacht (diese Lane
   ändert nur `tests/render3d-elite-rim.test.ts`).
+
+## K2 Root-Cause — GC-Timing, kein echtes Wachstum (#22419, 2026-11-29)
+
+**Methode:** Bundle-Probe (rolldown) von `src/render3d/eliteRim.ts` + `src/sim/state.ts`
+nach `~/tmp/m11-tests-elite-rim-flake/probe/eliteRim.bundle.mjs`; `probe.mjs`
+bildet das Messmuster des Guards exakt nach (Warmup 2000 updates mit Chaos
+kill/alive, dann 5× {gc-if-available → heapUsed → 5000 updates → heapUsed}),
+zusätzlich Feinsnapshots alle 250 updates. Läufe in reinem Node — einmal ohne
+und einmal mit `--expose-gc` (im Vitest-Worker ist `globalThis.gc` NICHT
+verfügbar, siehe Schwester-Lane m11-render3d-fx-layer-heap-flake; das `runGc()`
+im Test wirkt dort als No-op). Belege: `~/games/.evidence/m11-tests-elite-rim-flake/probe-{plain,gc,leak,load}-*.json`.
+
+| Szenario | Deltas je 5000 updates (B) | minDelta | Urteil 4 MB |
+|---|---|---|---|
+| plain (gc nicht verfügbar) — 3 Läufe | je 5× ~+320 256 … +320 360 | ~320 KB | PASS |
+| plain **unter CPU-Last** (4 Busy-Loop-Prozesse), Lauf 2 | 4× ~+320 KB, **1× −3 626 640** | 320 KB | PASS |
+| `--expose-gc` (forced gc vor jeder Lesung) | **+48, +16, −16, +88, −16** | **16 B** | PASS |
+| `--expose-gc` + künstlicher retained Leak (~4,1 KB/update) | ~+20,72–20,81 MB | **20,72 MB** | **FAIL** |
+
+**Entscheidung (dokumentiert):** Die 7,1 MB stammen aus **GC-Zyklen/-Timing
+während der Messung, nicht aus echtem Wachstum**:
+
+1. Mit forced GC kollabiert das Delta auf **±88 Bytes** über je 5000 updates —
+   die Slot-Arrays (`state`, `fade`, Instanz-Buffer) retaineren nichts; die
+   Identitäts-Pins (`toBe(stateRef)`/`toBe(fadeRef)`) passen dazu.
+2. Ohne forced GC (Zustand im Vitest-Worker) steigt `heapUsed` monoton um
+   nicht-yet-kolektierten Müll (~64 B/update hier; unter Last deutlich mehr,
+   weil JIT-Tiering/Deopt und andere Worker den GC hinauszögern) — das
+   Einzeldelta misst damit die **Position des GC-Zyklus relativ zu den beiden
+   Lesungen**, nicht Allokationsverhalten. Der Last-Lauf belegt die Schwankung:
+   eine GC-Grenze im Messfenster ergibt −3,6 MB, ohne GC im Fenster +320 KB …
+   +7,1 MB (Melder) je nach Müllanfall. Das Einzeldelta ist GC-Timing-Roulette.
+3. Negativ-Gegenprobe: ein echter retained Leak (~4,1 KB/update) addiert sich
+   auf **jedes** Delta (~20,7 MB) — er ist vom GC-Rauschen klar trennbar.
+
