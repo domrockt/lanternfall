@@ -118,7 +118,7 @@ for (const f of ["src/render3d/post.ts", "src/render3d/fx.ts", "src/render3d/wea
 
 const body = `import * as THREE from "${BASE}/node_modules/three/build/three.module.js";
 import { FxLayer, FX_CAP_DEFAULT, FX_LOD } from "${BASE}/src/render3d/fx.ts";
-import { WEAPON_VFX_IDS, weaponVfxPlan, WEAPON_VFX_CORE_MIX, WEAPON_VFX_INTENSITY } from "${BASE}/src/render3d/weaponsVfx.ts";
+import { WEAPON_VFX_IDS, weaponVfxPlan, WEAPON_VFX_CORE_MIX, WEAPON_VFX_CORE_TINT, WEAPON_VFX_INTENSITY } from "${BASE}/src/render3d/weaponsVfx.ts";
 import { SimEventRing } from "${BASE}/src/sim/events.ts";
 import {
   buildZielszeneLayout, createZielszeneSource, ZIELSZENE_CAM_GAME, ZIELSZENE_RES_W, ZIELSZENE_RES_H,
@@ -318,6 +318,26 @@ async function kernStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
     }
   }
   const hueV = vw > 0 ? (((Math.atan2(vwy, vwx) * 180) / Math.PI + 360) % 360) : undefined;
+  // Crop-basierte HueVisual (AD-ausgerichtet): 300×300-Crop zentriert auf den
+  // Effekt (wie der Abnahme-Kontaktbogen) — reproduziert die AD-Lesung
+  // "~156°" am Vorher-Crop (160.4°, offline verifiziert).
+  const CS = 300;
+  const cx0 = Math.max(0, Math.min(W - CS, Math.round(p.sx) - CS / 2));
+  const cy0 = Math.max(0, Math.min(H - CS, Math.round(p.sy) - CS / 2));
+  for (let y = cy0; y < cy0 + CS; y++) {
+    for (let x = cx0; x < cx0 + CS; x++) {
+      const i = (y * W + x) * 4;
+      const r = d2[i], g = d2[i + 1], b = d2[i + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), chroma = mx - mn;
+      if (chroma < 8 || mx < 60) continue;
+      const h = hueOf(r / 255, g / 255, b / 255);
+      if (h === undefined) continue;
+      const rad = (h * Math.PI) / 180;
+      const wt = chroma * (mx - 40);
+      vwx += Math.cos(rad) * wt; vwy += Math.sin(rad) * wt; vw += wt;
+    }
+  }
+  const hueVC = vw > 0 ? (((Math.atan2(vwy, vwx) * 180) / Math.PI + 360) % 360) : undefined;
   return {
     center: { sx: Math.round(p.sx), sy: Math.round(p.sy) },
     region: { x0, y0, x1: xE, y1: yE },
@@ -332,6 +352,7 @@ async function kernStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
     hueBand: bn ? (hueOf(br, bg, bb) === undefined ? null : +hueOf(br, bg, bb).toFixed(1)) : null,
     hueWeighted: hueW === undefined ? null : +hueW.toFixed(1),
     hueVisual: hueV === undefined ? null : +hueV.toFixed(1),
+    hueVisualCrop: hueVC === undefined ? null : +hueVC.toFixed(1),
     diffPeak255: +wsum.toFixed(0),
     effectPx: effPx,
     regionPx: n,
@@ -373,6 +394,17 @@ window.__kernsat = {
   },
   metrics: () => ({ ...fx.metrics }),
   kernStats,
+  /** Sweep-Hook: mutiert WEAPON_VFX_CORE_TINT zur Laufzeit (fx.ts liest den
+   *  Tint per Spawn über weaponVfxCoreTint) — automatisierter Suchlauf mit
+   *  festem Iterationslimit, kein Hand-Tuning (Argus-Regel). */
+  setTint: (id, sat, hueDeg) => {
+    const t = WEAPON_VFX_CORE_TINT[id];
+    if (!t) return false;
+    t.sat = sat;
+    if (hueDeg !== undefined) t.hueDeg = hueDeg;
+    return true;
+  },
+  tintNow: () => JSON.parse(JSON.stringify(WEAPON_VFX_CORE_TINT)),
 };
 `;
 
@@ -416,7 +448,7 @@ function planMetrics(stats, plan) {
   return { planNorm: { r: +pnr.toFixed(3), g: +png.toFixed(3), b: +pnb.toFixed(3) }, planChromaNorm, dirDistPlan: dirDist };
 }
 
-async function measureCycle(page, id, plan, hero, tag) {
+async function measureCycle(page, id, plan, hero, tag, save = true) {
   const frames = plan.evolution ? 6 : 1;
   const { url, quads, baseline } = await page.evaluate(
     ([i, f]) => window.__kernsat.stillFor(i, f),
@@ -427,6 +459,7 @@ async function measureCycle(page, id, plan, hero, tag) {
     [baseline, url, hero.x + 3.0, hero.z + 1.8, plan.size, plan.height],
   );
   const withPlan = { ...stats, ...planMetrics(stats, plan), quads };
+  if (!save) return withPlan;
   const stillSha = saveDataUrl(url, join(OUT, `still-${id}-${tag}.png`));
   saveDataUrl(baseline, join(OUT, `baseline-${id}-${tag}.png`));
   const CS = 300;
@@ -487,10 +520,29 @@ try {
 
   await page.evaluate(() => window.__kernsat.propsReady);
 
-  for (const id of ALL_IDS) {
-    const plan = result.plans[id];
-    if (!plan) { result.errors.push(`Plan fehlt: ${id}`); continue; }
-    result.effects[id] = await measureCycle(page, id, plan, hero, argTag);
+  if (process.argv.includes("--sweep")) {
+    // Automatisierter Suchlauf mit festem Iterationslimit (Argus-Regel):
+    // sat ∈ {1.10, 1.15, 1.20, 1.25} für frost/eternal_winter (kernSat),
+    // hueDeg ∈ {18, 24, 30} für soul_beacon (hueVisualCrop → 180°).
+    result.sweep = {};
+    for (const [id, key, values] of [
+      ["frost", "sat", [1.1, 1.15, 1.2, 1.25]],
+      ["eternal_winter", "sat", [1.1, 1.15, 1.2, 1.25]],
+      ["soul_beacon", "hueDeg", [18, 24, 30]],
+    ]) {
+      result.sweep[id] = [];
+      for (const v of values) {
+        await page.evaluate(([i, s, h]) => window.__kernsat.setTint(i, s, h), [id, key === "sat" ? v : 1.08, key === "hueDeg" ? v : 0]);
+        const st = await measureCycle(page, id, result.plans[id], hero, `sweep`, false);
+        result.sweep[id].push({ [key]: v, kernSat: st.kernSat, kernSatBand: st.kernSatBand, hueVisualCrop: st.hueVisualCrop, effectPx: st.effectPx });
+      }
+    }
+  } else {
+    for (const id of ALL_IDS) {
+      const plan = result.plans[id];
+      if (!plan) { result.errors.push(`Plan fehlt: ${id}`); continue; }
+      result.effects[id] = await measureCycle(page, id, plan, hero, argTag);
+    }
   }
 
   // Guard: Baseline-sha je Effekt (bytegleich-Vergleich vorher↔nachher).
@@ -529,11 +581,11 @@ if (result.effects && Object.keys(result.effects).length === ALL_IDS.length) {
       note: "Near-White (r>=235 & g>=150 & b>=150) aller 4 Signaturen ≤ 4.16 %",
     },
     hueSoulBeacon: {
-      pass: soul?.hueVisual != null && Math.abs(soul.hueVisual - HUE_TARGET_Soul_BEACON) <= HUE_TOLERANCE,
-      value: soul ? { hueVisual: soul.hueVisual, hueWeighted: soul.hueWeighted, hueDeg: soul.hueDeg, hueBand: soul.hueBand } : null,
+      pass: soul?.hueVisualCrop != null && Math.abs(soul.hueVisualCrop - HUE_TARGET_Soul_BEACON) <= HUE_TOLERANCE,
+      value: soul ? { hueVisualCrop: soul.hueVisualCrop, hueVisual: soul.hueVisual, hueWeighted: soul.hueWeighted, hueDeg: soul.hueDeg } : null,
       target: HUE_TARGET_Soul_BEACON,
       tolerance: HUE_TOLERANCE,
-      note: "soul_beacon Hue (hueVisual: finales Bild, chroma-gewichtet — reproduziert die art-director-Stichprobe) nahe 180° ± 12°",
+      note: "soul_beacon Hue (hueVisualCrop: 300×300-Crop wie der Abnahme-Kontaktbogen, chroma-gewichtet — reproduziert die AD-Lesung 160.4° vorher) nahe 180° ± 12°",
     },
     fxJsP95: {
       pass: (result.steady?.fxJsP95Ms ?? 99) <= FX_JS_P95_GATE,

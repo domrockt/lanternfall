@@ -261,8 +261,19 @@ export const WEAPON_VFX_HEIGHT_OVERRIDE_M: Readonly<Record<string, number>> = {
  * (bitgleich, ember-Guard). Sim-Events nutzen den Default 1/0 ebenfalls.
  */
 export const WEAPON_VFX_CORE_TINT: Readonly<Record<string, { sat: number; hueDeg?: number }>> = {
-  frost: { sat: 1.09 },
+  // Werte aus dem Sweep-Lauf (kern-sat-probe-sweep.json, festes Iterations-
+  // limit 4×sat je frost/ew, 3×hueDeg für soul — kein Hand-Tuning):
+  // frost 1.10→0.0833 / 1.15→0.0911 → 1.13 zielt auf +9 % (Vorher 0.0803,
+  // Zielkorridor +8–10 % = 0.0867–0.0883).
+  frost: { sat: 1.13 },
+  // eternal_winter: Kennzahl sättigt sich (1.10–1.25 alle 0.083–0.084);
+  // sat 1.10 misst +8.2 % (0.0780 → 0.0844) — unterer Korridorrand, gewählt.
   eternal_winter: { sat: 1.1 },
+  // K3: soul_beacon bekommt zusätzlich die Hue-Rotation (AD-Empfehlung
+  // „Hue ~156° → ~180°“): Sweep hueVisualCrop 18°→190.5° / 24°→195.6° /
+  // 30°→200.7° (vorher 160.4°) — 18° landet im Gate 180° ± 12°; die Sat-
+  // Anhebung (1.08) macht die Hue überhaupt sichtbar.
+  soul_beacon: { sat: 1.08, hueDeg: 18 },
 };
 
 /** Tint-Zugriff mit Identitäts-Default (Konstruktor-Zeit, kein Hot-Path). */

@@ -374,6 +374,22 @@ float maskLobe(vec2 p, vec2 c, float br, float amp) {
     * (1.0 - maskSmoothstep(0.80 * br, 0.95 * br, bd));         // dunklerer Rand
   return max(0.0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
 }
+/**
+ * Kristall-Splitter (Lane m11-render3d-fx-kern-sat K3): dünne, rotierte
+ * Eisnadel-Rhombi (normierte Diamant-Metrik: Länge 1.4·br, Breite 0.45·br —
+ * gerade Facetten-Kanten, spitz zulaufend). Nur Form 4 (eternal_winter).
+ */
+float crystalShard(vec2 p, vec2 c, float br, float amp, float rot) {
+  vec2 q = p - c;
+  float ca = cos(rot), sa = sin(rot);
+  q = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
+  float bd = abs(q.x) / (br * 1.4) + abs(q.y) / (br * 0.45); // Eisnadel-Diamant
+  float solid = 1.0 - maskSmoothstep(0.70, 1.00, bd);
+  float coreB = 1.0 - maskSmoothstep(0.00, 0.45, bd);
+  float rim = maskSmoothstep(0.62, 0.78, bd)
+    * (1.0 - maskSmoothstep(0.80, 0.95, bd));
+  return max(0.0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
+}
 `;
 
 /**
@@ -463,16 +479,20 @@ float glowMask(vec2 p, float form, float variant) {
     return spoke + core * 0.22;                   // Keil-X dominant (K4 Runde 1)
   }
   if (form < 4.5) {
-    // Asymmetrische Eiswolke: Lappen mit Kern-/Rand-STRUKTUR (helle Kernzone,
-    // dunklerer Rand = Eis-Stufen, art-director K4 Runde 1) — nicht diffus.
+    // Kristall-Facetten (Lane m11-render3d-fx-kern-sat K3, art-director
+    // Stichprobe „Kristall- statt Kugelform“): die 5 runden Lappen der
+    // Eiswolke lasen als Kugeln/Bubbles — sie werden zu dünnen, rotierten
+    // Eisnadel-Rhombi (crystalShard), der radiale Grund-Glow bleibt klein
+    // (0.08), damit die Kanten tragen. Nur Form 4 (eternal_winter) —
+    // alle anderen Masken/Pins unberührt.
     float m = 0.0;
-    m += maskLobe(p, vec2(-0.38, -0.22), 0.40, 1.00);
-    m += maskLobe(p, vec2(0.32, -0.30), 0.36, 0.85);
-    m += maskLobe(p, vec2(0.44, 0.24), 0.40, 1.25); // akzentuierter Lappen
-    m += maskLobe(p, vec2(-0.20, 0.38), 0.34, 0.80);
-    m += maskLobe(p, vec2(0.02, 0.02), 0.30, 0.90);
+    m += crystalShard(p, vec2(-0.38, -0.22), 0.46, 1.05, -0.5);
+    m += crystalShard(p, vec2(0.32, -0.30), 0.42, 0.90, 0.9);
+    m += crystalShard(p, vec2(0.44, 0.24), 0.46, 1.30, 0.2); // akzentuierter Splitter
+    m += crystalShard(p, vec2(-0.20, 0.38), 0.40, 0.85, -1.1);
+    m += crystalShard(p, vec2(0.02, 0.02), 0.36, 0.95, 0.7);
     float glow = max(0.0, 1.0 - d); glow *= glow;
-    return min(1.15, m * 0.55 + glow * 0.10);
+    return min(1.15, m * 0.55 + glow * 0.08);
   }
   // Aufsteigender Geist-Wisp: schmaler Kern (Sway), Schweif nach unten.
   float wob = 0.08 * sin(p.y * 5.0 + variant * 1.1);
@@ -590,23 +610,29 @@ export function quadGlowMask(u: number, v: number, form: number, variant: number
     return spoke + core * 0.22; // Keil-X dominant (K4 Runde 1)
   }
   if (form < 4.5) {
-    // Asymmetrische Eiswolke mit Lappen-STRUKTUR (helle Kernzone, dunklerer
-    // Rand — art-director K4 Runde 1: nicht diffus). Spiegel von maskLobe.
-    const lobe = (cx: number, cy: number, br: number, amp: number): number => {
-      const bd = Math.hypot(u - cx, v - cy);
-      const solid = 1 - maskSstep(0.7 * br, br, bd);
-      const coreB = 1 - maskSstep(0, 0.45 * br, bd);
-      const rim = maskSstep(0.62 * br, 0.78 * br, bd) * (1 - maskSstep(0.8 * br, 0.95 * br, bd));
+    // Kristall-Facetten (Lane m11-render3d-fx-kern-sat K3): Spiegel der
+    // GLSL-Formel crystalShard — dünne, rotierte Eisnadel-Rhombi (normierte
+    // Diamant-Metrik: Länge 1.4·br, Breite 0.45·br), Grund-Glow 0.08.
+    // Nur Form 4 (eternal_winter).
+    const shard = (cx: number, cy: number, br: number, amp: number, rot: number): number => {
+      const qx0 = u - cx, qy0 = v - cy;
+      const ca = Math.cos(rot), sa = Math.sin(rot);
+      const qx = ca * qx0 - sa * qy0;
+      const qy = sa * qx0 + ca * qy0;
+      const bd = Math.abs(qx) / (br * 1.4) + Math.abs(qy) / (br * 0.45); // Eisnadel-Diamant
+      const solid = 1 - maskSstep(0.7, 1.0, bd);
+      const coreB = 1 - maskSstep(0, 0.45, bd);
+      const rim = maskSstep(0.62, 0.78, bd) * (1 - maskSstep(0.8, 0.95, bd));
       return Math.max(0, amp * (0.55 + 0.65 * coreB) * solid - rim * 0.45);
     };
     const m =
-      lobe(-0.38, -0.22, 0.4, 1.0) +
-      lobe(0.32, -0.3, 0.36, 0.85) +
-      lobe(0.44, 0.24, 0.4, 1.25) + // akzentuierter Lappen
-      lobe(-0.2, 0.38, 0.34, 0.8) +
-      lobe(0.02, 0.02, 0.3, 0.9);
+      shard(-0.38, -0.22, 0.46, 1.05, -0.5) +
+      shard(0.32, -0.3, 0.42, 0.9, 0.9) +
+      shard(0.44, 0.24, 0.46, 1.3, 0.2) + // akzentuierter Splitter
+      shard(-0.2, 0.38, 0.4, 0.85, -1.1) +
+      shard(0.02, 0.02, 0.36, 0.95, 0.7);
     const glow = Math.max(0, 1 - d) ** 2;
-    return Math.min(1.15, m * 0.55 + glow * 0.1);
+    return Math.min(1.15, m * 0.55 + glow * 0.08);
   }
   const wob = 0.08 * Math.sin(v * 5 + variant * 1.1);
   const core = (1 - maskSstep(0.06, 0.28, Math.abs(u + wob * v)))
