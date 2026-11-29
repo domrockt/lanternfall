@@ -635,9 +635,10 @@ export class ChestStage {
       // K3 Akzent: kurzer Scale-Pop am Öffnungs-Punkt (Peak beim Deckel),
       // deterministisch aus der SSOT (ageMs) — außerhalb der Öffnung 0.
       const opening = s.opening && s.ageMs >= 0;
+      const pop = opening ? chestOpenPop(s.ageMs) * CHEST_OPEN_ACCENT.popScale : 0;
       const glow = opening ? chestOpenGlow(s.ageMs, s.glowPhase, timeSec, slot * 0.618) : 0;
       this.pos.set(s.x, gy, s.z);
-      this.scale.set(size, size, size);
+      this.scale.set(size * (1 + pop), size * (1 + pop), size * (1 + pop));
       this.mat4.compose(this.pos, this.yRot, this.scale);
       this.mesh.setMatrixAt(slot, this.mat4);
       // Kontakt-Ellipse: bodennah, breiter als hoch (Konvention billboards.ts).
