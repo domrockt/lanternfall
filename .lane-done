@@ -1,0 +1,37 @@
+# Lane m11-render3d-moor-nahband — DONE (2026-11-29)
+
+Bedarf (scene-abnahme FAIL R1, requests.md 07:2xZ): Game-Entry-Shot liest als
+Tageswiese — Nahband der Splat-Mischung luminanzehaltend/helles Grün. Korrektur:
+Luminanz-Kompression im Moor-Ton-NAHBAND in src/render3d/worldfield.ts, Fern-Pfad
+und alle fremden Dateien unberührt.
+
+Ergebnis:
+- K1 (c237de12): Lane-Baseline gemessen — die 0,75-Stufe der scene-abnahme-Lane
+  (89d0c6ce, gameentry 63,65) war VISUELL nicht genug (weiterhin Wiesen-Eindruck).
+  Vorher: game 53,48 / nah 59,73 / fern 45,03 (Probe nativ 1280x720, iGPU RPL-S).
+- K2 (44d6ca0e): volle moorW-gewichtete Kompression (Nahkern exakt Tonziel-Luminanz,
+  vorher 0,75 mit 25 % Quell-Luminanz-Rest) + Nahband-Tonziel = dunkle Moor-Töne
+  PAL 28/29 (marsh PAL 30 nur Bandrand-Tint, MOOR_MARSH_BAND 0,35 Template-Injektion);
+  Chroma-Basis = komprimierte Luminanz; Fern-Pfad byte-identisch (moorW=0 → Block
+  übersprungen). moorToneNearCompress als 1:1-TS-Spiegel.
+- K3 (1bb6e54b): Guard-Test tests/render3d-moor-nahband.test.ts 6/6 (mossDark-
+  Luma-Kappe, Fern-Pfad bitgleich, Drift-Pins, Palette-Compliance); tsc rc=0;
+  Full-Suite 3494/3495 — 1 VORhersehender FAIL außerhalb der Lane
+  (render3d-dist-assets: ruinen-mauer-fragment Kopierliste = wartender Job
+  m11-render3d-ruinen-bind, propsGltf.ts/vite.config.ts fremd).
+- K4 (1a7deb2b): Nachher — game 35,00 (nicht heller, −18,5), nah 39,35,
+  fern 45,04 (nicht dunkler, Terrain-Pfad konstruktiv bitgleich), Near-White
+  ≤ 0,28 % (≤ 4,16 %). Abnahme-Shots shots/abnahme/m11-moor-nahband-after-*.png.
+- K5 (f06bd471): art-director-Abnahme (gehärtete Kriterien, erst beschreiben dann
+  benoten) — PASS: Game-Entry 4,0 (liest als Moor-Nacht, kein Tageswiese-Befund
+  mehr), Nah 4,0. Kein Muss-Mangel im Nahband-Hebel. Commit-Gate PASS (Scope,
+  Präfixe, 11/11 Tests, Secrets leer).
+
+Belege: ~/games/.evidence/m11-render3d-moor-nahband/ (nahband-before/after.json,
+je 3 PNG, Renderer-String iGPU „Mesa Intel(R) Graphics (RPL-S)"). Doku:
+docs/lanes/m11-render3d-moor-nahband.md.
+
+Offene Punkte (delegiert, nicht diese Lane): Grasbüschel-Hue im Detail-Pfad
+(Kann-Anmerkung AD), Licht-Scheibchen-Kanten + weiße Baum-Silhouetten +
+Laterne am Spieler (player-light/hero-billboard), Gegner-Einzellesbarkeit
+(bone-minsize/atlas-humanoid-classes) → Folgeabnahme #18480 nach den Merges.
