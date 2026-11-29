@@ -1,0 +1,18 @@
+# Lane m11-render3d-billboards-ublocks-fix — done
+
+P9-Blocker behoben: `BILLBOARD_FRAG` (src/render3d/billboards.ts) deklarierte
+`uniform float uBlocks;` doppelt (370/371, 82ff74a2) → Shader kompilierte nicht
+(redefinition), Billboards auf main unsichtbar.
+
+- #20551: Genau 1 der 2 identischen Zeilen entfernt; diff bitgleich sonst; tsc rc=0.
+- #20552: Probe scripts/m11-ublocks-fix-probe.mjs (Pixel-Readback MIT/OHNE Billboard-Mesh).
+  Vorher: shaderErrors 2× "'uBlocks' : redefinition", 0 sichtbare Pixel → PASS=false.
+  Nachher: 0 Shader-Fehler, 1024 Instanzen, 34071 sichtbare Billboard-Pixel → PASS=true.
+  Renderer: ANGLE Intel RPL-S iGPU (kein SwiftShader).
+- #20553: tests/render3d-billboards-compile.test.ts (uBlocks genau 1×, alle Uniforms
+  eindeutig, GLSL-Smoke) — 3/3 grün; npm test 360 Dateien / 3821 Tests grün.
+- #20554: shots/abnahme/m11-ublocks-after-game.png (Gegner-Billboards sichtbar,
+  Sichtprüfung 2× nearest) + docs/lanes/m11-render3d-billboards-ublocks-fix.md.
+
+Reviewer-PASS (Subagent) auf allen 4 Karten; Nit (JSON/Doku-Wert-Reihenfolge) behoben.
+Keine offenen Punkte — humanoid16-rebind / simsource-humanoid-spawn können abnehmen.

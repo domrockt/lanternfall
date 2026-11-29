@@ -28,7 +28,7 @@ Billboard-Mesh → Differenz-Pixel = sichtbare Billboard-Fläche.)
 |---|---|---|
 | Shader-Compile-Fehler | > 0 (redefinition) | **0** |
 | Billboard-Instanzen (mesh.count) | 1024 | 1024 |
-| Sichtbare Billboard-Pixel | **0** | **35 421** (2. Lauf: 34 071) |
+| Sichtbare Billboard-Pixel | **0** | **34 071** (erster Lauf: 35 421) |
 | Probe-PASS | false | **true** |
 
 Belege (im Repo, Abnahme): `shots/abnahme/m11-ublocks-before.json`,
