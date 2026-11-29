@@ -76,13 +76,37 @@ Regel „Messen → sofort Fixen“ (Argus 14:12Z), keine separate Mess-Lane.
 - **Versuch-3-Check (16:12Z):** npx tsc --noEmit rc=0, tests/ladezeit-v2.test.ts 5/5 gruen —
   Stand unverändert grün.
 
+## K4-Geraetemessung — ERFOLGREICH (16:15–16:22Z)
+
+- **Geraet frei:** Resume-Session 16:15Z fand `dom_playing=false` (user_idle 613 s) — Messung direkt
+  ausgefuehrt statt auf die 16:57Z-Automation zu warten; Automation danach entfernt (kein Doppel-Feuer).
+- **Ergebnis (`~/games/.evidence/m11-render3d-ladezeit-v2/nachher-device.json`, 3/3 Kaltstarts,
+  Launch 200, Renderer `Adreno (TM) 710`):**
+  - readyRendererMs: 8074 / 6700 / 6141 ms (Median 6700) — `window.__lf3d` vorhanden
+  - **readyAssetsMs: 10250 / 8427 / 7819 ms (Median 8427) — ZIEL < 15 s KALTSTART ERREICHT**
+  - jsErrors je Start: nur 2 Console-404-Meldungen (siehe Supplement-Befund), 0 JS-Exceptions
+- **Supplement (`nachher-device-resources.json`, Einmal-Sammelskript ueber CDP, weil das Probe-Skript
+  im evaluate-Kontext einen classifyResource-Referenzfehler hat — Probe-Edit-Limit erreicht, daher
+  kein Skript-Edit):** Resource-Timing Start 3: props-glb 15 Eintraege, 806,5 ms gesamt, 21,9 MB;
+  atlas-png 25 / 721 ms; js 1 / 71,8 ms. **404-Befund:** `favicon.ico` (harmlos) + **5 Prop-GLBs fehlen
+  im APK** (moor-leuchtpilz, moor-mooskiesel, ruinen-bogen-gestuerzt, ruinen-brunnen, ruinen-obelisk;
+  je 3–22 ms Fail). Host-dist hat 15/15 GLBs — **das Geraete-APK ist aelter als der aktuelle Stand**,
+  die 404s sind pre-existing Inhaltsluecke, nicht hebel-bedingt.
+- **Einordnung:** Am Geraet ist der Post-Launch-Posten (Renderer/Boot ~6,1–8,1 s) jetzt dominant,
+  die Assets kommen nach Vorwaermung in ~1,7 s dazu. Geraete-Vorher (Baseline ohne Hebel) liegt
+  nicht vor (K1 war geraeteseitig blockiert) — der Geraete-Vorher/Nachher-Vergleich bleibt der
+  Geraete-Slot-Lane (m11-ladezeit-geraet) ueberlassen; unser gepinnter Mechanismus-Nachweis
+  (transferSize=0 je loadGlb) gilt unverändert.
+
 ## Offene Punkte / Rest-Hebel (Folge-Karten-Vorschlag)
 
-- **Geraete-Folgebeleg (offen):** Nachher-Messung am Redmi Pad (3 Kaltstarts), sobald `dom_playing`
-  dauerhaft false ist. Wenn der Geraete-Lauf nachweislich nicht moeglich war: Nur-Host-Beleg gilt
-  als Lane-Beleg, der Geraete-Vergleich Vorher/Nachher bleibt offen und wird in der Folge-Lane
-  `m11-ladezeit-geraet` (Geraete-Slot) mit unserer Probe (`scripts/m11-ladezeit-v2-probe.mjs`)
-  nachgeholt — Skript ist committed und lauffaehig (Wake + 423/409-Behandlung inklusive).
+- **APK-Inhaltsluecke (Folge-Karte):** 5 Prop-GLBs fehlen im Geraete-APK (s. o.) — APK-Refresh
+  (Rebuild + Install ueber den Geraete-Slot) schliesst die 404s; geringe Ladezeit-Wirkung (< 200 ms),
+  aber sauberere Abnahmen und keine Console-Fehler.
+- **Probe-Skript classifyResource-Bug (Folge-Karte oder naechster Edit-Bedarf):** die
+  Resource-Sammelung im Geraetemodus bricht mit `classifyResource is not defined` im
+  evaluate-Kontext; Supplement-Skript in `~/tmp/m11-render3d-ladezeit-v2/collect-resources.mjs`
+  umgeht das einmalig.
 - **Sequenzielle loadGlb-Schleife in propsGltf.ts (Inflight-Cache):** der sauberere Hebel
   (Verbrauch parallelisieren statt nur Vorwaermen), aber Datei fremd-claimed
   (m11-render3d-mond-rim-bind) — Bedarf in `/home/ai/games/.dispatch/requests.md` gemeldet.
