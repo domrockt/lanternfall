@@ -474,7 +474,7 @@ export function postprocessBoss(bossId: string, img: Img): PostprocessStats {
   };
   if (bossId === "bone_lord" || bossId === "hollow_king" || bossId === "pale_shepherd") {
     // Grün-Sprenkel: bei bone_lord/hollow_king Krone/Schädel (material leak);
-    // am pale_shepherd Einzelixel-Grün = Fremdrauschen (v1 hat kein Grün).
+    // am pale_shepherd Einzelpixel-Grün = Fremdrauschen (v1 hat kein Grün).
     stats.greenRemoved = removeGreen(img);
   }
   if (bossId === "pale_shepherd") {
@@ -748,25 +748,33 @@ function texFromUrl(url: string, linear: boolean): THREE.Texture {
 /** Lädt die Boss-Atlanten aus public/v2/bosses/<id>/ (Austausch nur dort, K3).
  *  coven: existiert composition.json, werden die Einzel-Teile nach Config
  *  geladen (B2-Pfad); sonst bleibt der v1-Sprite-Übergang aktiv. */
-export async function loadBossTextures(baseUrl = "/v2/bosses"): Promise<BossTextureSet[]> {
+export async function loadBossTextures(
+  baseUrl = "/v2/bosses",
+): Promise<{ sets: BossTextureSet[]; failed: string[] }> {
   const sets: BossTextureSet[] = [];
+  const failed: string[] = [];
   for (const id of BOSS_IDS) {
-    const res = await fetch(`${baseUrl}/${id}/boss.json`);
-    const manifest = (await res.json()) as BossManifest;
-    const atlas = texFromUrl(`${baseUrl}/${id}/atlas.png`, true);
-    const normal = manifest.hasNormal ? texFromUrl(`${baseUrl}/${id}/atlas_normal.png`, false) : null;
-    let composition: CovenComposition | undefined;
-    if (id === "coven") {
-      try {
-        const cres = await fetch(`${baseUrl}/${id}/composition.json`);
-        if (cres.ok) composition = parseCovenComposition(await cres.json()) ?? undefined;
-      } catch {
-        composition = undefined; // kein composition.json → v1-Sprite-Übergang
+    try {
+      const res = await fetch(`${baseUrl}/${id}/boss.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); // fehlender Boss killt nicht die anderen 5
+      const manifest = (await res.json()) as BossManifest;
+      const atlas = texFromUrl(`${baseUrl}/${id}/atlas.png`, true);
+      const normal = manifest.hasNormal ? texFromUrl(`${baseUrl}/${id}/atlas_normal.png`, false) : null;
+      let composition: CovenComposition | undefined;
+      if (id === "coven") {
+        try {
+          const cres = await fetch(`${baseUrl}/${id}/composition.json`);
+          if (cres.ok) composition = parseCovenComposition(await cres.json()) ?? undefined;
+        } catch {
+          composition = undefined; // kein composition.json → v1-Sprite-Übergang
+        }
       }
+      sets.push({ manifest, atlas, normal, composition });
+    } catch {
+      failed.push(id); // Diagnose-Hook: failed bleibt nicht immer [] (Reviewer-Befund)
     }
-    sets.push({ manifest, atlas, normal, composition });
   }
-  return sets;
+  return { sets, failed };
 }
 
 /** Ein Draw Call je Boss-Teil; Füße auf Geländehöhe (§6.3). Bei coven-
@@ -778,6 +786,7 @@ export interface BossEntry {
   mat: THREE.ShaderMaterial;
   offset: [number, number];
   heightM: number;
+  shadowIndex: number; // Instanz im Schatten-InstancedMesh (folgt dem Boss, Reviewer-Fix)
 }
 
 export class BossBillboardLayer {
@@ -785,6 +794,8 @@ export class BossBillboardLayer {
   readonly shadows: THREE.InstancedMesh;
   readonly entries: BossEntry[] = [];
   readonly bossNames: string[] = [];
+  private scratch4 = new THREE.Matrix4();
+  private scratch3 = new THREE.Vector3();
 
   constructor(sets: readonly BossTextureSet[], scene: THREE.Scene) {
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
@@ -835,20 +846,31 @@ export class BossBillboardLayer {
         const mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = 2;
         this.group.add(mesh);
-        this.entries.push({ set, boss: set.manifest.id, mesh, mat, offset: part.offset, heightM: part.heightM });
+        this.entries.push({ set, boss: set.manifest.id, mesh, mat, offset: part.offset, heightM: part.heightM, shadowIndex: i });
       }
 
+      // Schatten-Instanz startet skaliert 0 (sichtbar erst nach place(), folgt dann dem Boss)
       const m4 = new THREE.Matrix4();
-      m4.compose(new THREE.Vector3(0, 0.03, 0), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+      m4.compose(new THREE.Vector3(0, 0.03, 0), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0));
       this.shadows.setMatrixAt(i, m4);
     });
     scene.add(this.group);
+  }
+
+  /** Schatten-Instanz i auf (x, z) mit Kantenlänge s setzen (Reviewer-Fix: Schatten
+   *  previously stapelten sich am Ursprung, weil place() nur die Billboards bewegte). */
+  private shadowAt(i: number, x: number, z: number, s: number): void {
+    const y = s === 0 ? 0 : heightNearest(x, z) + 0.03;
+    this.scratch4.compose(this.scratch3.set(x, y, z), new THREE.Quaternion(), new THREE.Vector3(s, 1, s));
+    this.shadows.setMatrixAt(i, this.scratch4);
+    this.shadows.instanceMatrix.needsUpdate = true;
   }
 
   /** Platziert Boss `boss` an (x, z) mit Richtung dir (0–7) und Frame. */
   place(boss: string, x: number, z: number, dir: number, frame: number, lantern: THREE.Vector3): void {
     const m = this.entries.find((e) => e.boss === boss)?.set.manifest;
     if (!m) return;
+    let shadowDone = false;
     for (const e of this.entries) {
       if (e.boss !== boss) continue;
       const col = (dir * m.framesPerDir + frame) % m.cols;
@@ -858,11 +880,19 @@ export class BossBillboardLayer {
       e.mesh.rotation.y = 0; // Billboard-Front zur Kamera; im Probe statisch
       (e.mat.uniforms.uUvBase.value as THREE.Vector2).set(col / m.cols, row / m.rows);
       (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
+      if (!shadowDone) {
+        this.shadowAt(e.shadowIndex, x, z, e.heightM * 0.55); // ein Schatten je Boss
+        shadowDone = true;
+      }
     }
   }
 
   setVisible(boss: string, v: boolean): void {
-    for (const e of this.entries) if (e.boss === boss) e.mesh.visible = v;
+    for (const e of this.entries) {
+      if (e.boss !== boss) continue;
+      e.mesh.visible = v;
+      this.shadowAt(e.shadowIndex, e.mesh.position.x, e.mesh.position.z, v ? e.heightM * 0.55 : 0);
+    }
   }
 
   setLantern(pos: THREE.Vector3): void {
@@ -921,14 +951,14 @@ export function bootBossesProbe(): void {
     return sum + px * 4 + (m.hasNormal ? px : 0);
   }, 0);
 
-  const bossReady = loadBossTextures("/v2/bosses/").then((sets) => {
+  const bossReady = loadBossTextures("/v2/bosses/").then(({ sets, failed }) => {
     layer = new BossBillboardLayer(sets, scene);
     // 6 Bosse im Kreis um den Anker; coven ggf. als Komposition (Pfad-Test).
     sets.forEach((s, i) => {
       const a = (i / sets.length) * Math.PI * 2;
       positions.push([anchor.x + Math.cos(a) * 4.5, anchor.z + Math.sin(a) * 4.5]);
     });
-    return { loaded: sets.map((s) => s.manifest.id), failed: [] };
+    return { loaded: sets.map((s) => s.manifest.id), failed };
   });
 
   let layer: BossBillboardLayer | null = null;
