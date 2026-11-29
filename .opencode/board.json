@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22773,
+  "next": 22778,
   "cards": [
     {
       "id": 1,
@@ -38365,6 +38365,51 @@
       "notes": [],
       "created": "2026-11-29T20:44:01Z",
       "updated": "2026-11-29T20:44:01Z"
+    },
+    {
+      "id": 22773,
+      "title": "m11-worldgen-groundtex-struktur K1: Vorher-Probe (Makro-Kontrast, Riss-Breite, Schimmer-Cluster, Pfützen-Anteil) als JSON",
+      "description": "Textur-Statistik aus src/worldgen/groundtex.ts messen: Makro-Kontrast Nass/Trocken, Riss-Pixelbreite, Schimmer-Cluster-Größe, Pfützen-Anteil. Skript scripts/m11-groundtex-struktur-probe.mjs (einmalig bauen + laufen lassen), JSON nach ~/games/.evidence/m11-worldgen-groundtex-struktur/ vorher-probe.json. AC: JSON existiert, 4 Hebel als Zahlen, Skript committed. [lane #22662]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T22:39:51Z",
+      "updated": "2026-11-29T22:39:51Z"
+    },
+    {
+      "id": 22774,
+      "title": "m11-worldgen-groundtex-struktur K2: Fix Riss-Netz — Kerne 2-3 px, hellerer Kantensaum, verbundene Netzwerke",
+      "description": "Torfrisse in groundtex.ts: Risskerne 2-3 px (statt 1 px), hellerer Kantensaum, Risse zu verbundenen Netzwerken verbinden. UV-Zeile in terrain.ts UNVERÄNDERT (bytegleich), Neutralität bleibt. AC: npx tsc --noEmit rc=0, Grund-Pins der wiring-Tests laufen, Riss-Breite im Probe-JSON >= 2 px Median. [lane #22663]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T22:39:51Z",
+      "updated": "2026-11-29T22:39:51Z"
+    },
+    {
+      "id": 22775,
+      "title": "m11-worldgen-groundtex-struktur K3: Fix Nass-Seite — Schimmer-Cluster 2-4 px in Nass-Patches, Makro-Kontrast, Pfützen",
+      "description": "groundtex.ts: Mond-Schimmer als 2-4-px-Cluster INNERHALB der Nass-Patches; Makro-Kontrast Nass/Trocken erhöhen; Pfützen als abgegrenzte Nass-Formen ergänzen. AC: Probe-JSON zeigt Cluster-Größe 2-4 px, Pfützen-Anteil > 0, Kontrast angehoben; 2-Skalen-Patches + Feinkorn + Neutralität erhalten. [lane #22664]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T22:39:51Z",
+      "updated": "2026-11-29T22:39:51Z"
+    },
+    {
+      "id": 22776,
+      "title": "m11-worldgen-groundtex-struktur K4: Unit-Tests tests/worldgen-groundtex-struktur.test.ts auf die 4 Hebel",
+      "description": "Pins: Riss-Kernbreite, Schimmer-Cluster 2-4 px in Nass-Patches, Pfützen-Anteil, Makro-Kontrast; Kachelbarkeit/Naht <= Kontrolle und Neutralität weiterhin gepinnt. Alte Pins der groundtex-wiring-Tests NICHT brechen (falls doch: Grund in Lane-Doku). AC: npx vitest run tests/worldgen-groundtex-struktur.test.ts grün, wiring-Tests grün. [lane #22665]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T22:39:51Z",
+      "updated": "2026-11-29T22:39:51Z"
+    },
+    {
+      "id": 22777,
+      "title": "m11-worldgen-groundtex-struktur K5: Nachher-Probe + Abnahme (4x-Zoom + Nah-Cam, art-director >= 4/5, build rc=0)",
+      "description": "Probe-JSON nachher, 4x-Zoom-Struktur-Shot + Nah-Cam-Shot nach shots/abnahme/m11-groundtex-struktur-*.png, art-director-Urteil >= 4/5 gegen tex4x-Referenz, npm run build + Tests rc=0, Lane-Doku, .lane-done. AC: alle Belege vorhanden, Urteil >= 4/5. [lane #22666]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-29T22:39:51Z",
+      "updated": "2026-11-29T22:39:51Z"
     }
   ]
 }
