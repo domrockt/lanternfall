@@ -31557,22 +31557,14 @@
       "updated": "2026-11-29T10:50:03Z"
     },
     {
-<<<<<<< HEAD
       "id": 19629,
       "title": "m11-tests-sim-parity-guard-stabil #19410 K1: Flake-Ursache messen (10 Läufe vorher)",
       "description": "Abnahmekriterium: 10 Suite-Läufe unter Host-Last auf Vorher-Stand, FAIL-Muster dokumentiert in docs/lanes/m11-tests-sim-parity-guard-stabil.md. Ergebnis: 9/10 grün, 1× ENOENT (geteilter Fixture-Pfad ~/tmp/m11-sim-parity-guard + rmSync); Kontrollrepro 2 Läufe/8 s Versatz → FAIL. Belege ~/games/.evidence/m11-tests-sim-parity-guard-stabil/k1-*. Commit 76d36a80. lane #19410",
       "column": "done",
-=======
-      "id": 19609,
-      "title": "m11-render3d-simsource-humanoid-spawn K1: Prüfung Fix-in-main + Baseline-Befund",
-      "description": "AK: git log -p simSource.ts + merge-base --is-ancestor geprüft, Befund in docs/lanes/m11-render3d-simsource-humanoid-spawn.md dokumentiert (Fix in main ja/nein, Beleg). Falls nein: Baseline-Probe (Vorher) als Beleg.",
-      "column": "review",
->>>>>>> 356346ff (m11-render3d-simsource-humanoid-spawn: #19610 K2 – Fix in src/render3d/simSource.ts (semantisch wie Referenz acdd5383, Base f096013 mit Level-up-Teil): (1) view.type = defIndex-Passthrough (Kontrakt TYPE_CLASS_IDS/Atlas-Blocks 14-29 statt atlasRowForDef 0/1/2, 965 Verstösse in Baseline); (2) Cap-Recycling maxActiveEnemies + pickRecycleIndex (minDistance 0 — Schwarm konvergiert am Roam-Bot, Distanzfilter wuerde Cap unwirksam machen; Recycle uebernimmt die Tode-Rolle, Grace 45 s, Elite/Boss geschont) + room/toSpawn-Limitierung; (3) BOT_TURN 0.004 -> 0.0008 (Roam-Radius 267 -> 1333 px). tsc rc=0; gepinnter Test 3/3 gruen (davor 3/3 ROT auf Vorher, Beleg .evidence/.../test-vorher-red.txt).)
       "notes": [
         {
           "at": "2026-11-29T11:11:56Z",
           "by": "build",
-<<<<<<< HEAD
           "text": "lane #19410, Merge d45e3fd2"
         }
       ],
@@ -31593,33 +31585,6 @@
       ],
       "created": "2026-11-29T11:11:54Z",
       "updated": "2026-11-29T11:11:56Z"
-=======
-          "text": "todo → doing: K1 läuft: merge-base --is-ancestor acdd5383 main = no (Fix NICHT in main), simSource.ts@HEAD enthält keinen Fix (atlasRowForDef aktiv, kein pickRecycleIndex). Neubau-Pfad. Referenz: docs/lanes/m11-sim-humanoid-spawn.md (Branch m11-sim-humanoid-spawn, Commit acdd5383)."
-        },
-        {
-          "at": "2026-11-29T11:25:45Z",
-          "by": "build",
-          "text": "doing → review: K1 erfüllt: merge-base --is-ancestor acdd5383 main = rc=1 (Fix NICHT in main), HEAD-simSource.ts ohne Fix (atlasRowForDef aktiv). Vorher-Baseline: Tier-4 0 materialisierte Spawns, Sättigung 1024 ≈ Min 17,5, typeHist {0:637,1:302,2:85}, 965 Passthrough-Verstösse. Beleg: .evidence/m11-render3d-simsource-humanoid-spawn/spawn-probe-vorher.json. Commit 10fbdc46."
-        }
-      ],
-      "created": "2026-11-29T11:11:24Z",
-      "updated": "2026-11-29T11:25:45Z"
-    },
-    {
-      "id": 19610,
-      "title": "m11-render3d-simsource-humanoid-spawn K2: Fix in src/render3d/simSource.ts",
-      "description": "AK: defIndex-Passthrough in view.type (Atlas-Blocks 14-29 erreichbar), Cap-Recycling (maxActiveEnemies + pickRecycleIndex, minDistance 0), Roam-Bot. Kein Edit außerhalb der area (billboards.ts, sprites.ts, main.ts, src/sim/** nur lesen). tsc rc=0.",
-      "column": "doing",
-      "notes": [
-        {
-          "at": "2026-11-29T11:25:45Z",
-          "by": "build",
-          "text": "todo → doing: K2 läuft: Fix semantisch wie Referenz acdd5383 in aktuellen Stand (Base f096013 ≠ Referenz-Base bf43e1e1, 92 Zeilen Level-up-Teil). Test-first: gepinnter Test läuft zuerst ROT auf Vorher."
-        }
-      ],
-      "created": "2026-11-29T11:11:24Z",
-      "updated": "2026-11-29T11:25:45Z"
->>>>>>> 356346ff (m11-render3d-simsource-humanoid-spawn: #19610 K2 – Fix in src/render3d/simSource.ts (semantisch wie Referenz acdd5383, Base f096013 mit Level-up-Teil): (1) view.type = defIndex-Passthrough (Kontrakt TYPE_CLASS_IDS/Atlas-Blocks 14-29 statt atlasRowForDef 0/1/2, 965 Verstösse in Baseline); (2) Cap-Recycling maxActiveEnemies + pickRecycleIndex (minDistance 0 — Schwarm konvergiert am Roam-Bot, Distanzfilter wuerde Cap unwirksam machen; Recycle uebernimmt die Tode-Rolle, Grace 45 s, Elite/Boss geschont) + room/toSpawn-Limitierung; (3) BOT_TURN 0.004 -> 0.0008 (Roam-Radius 267 -> 1333 px). tsc rc=0; gepinnter Test 3/3 gruen (davor 3/3 ROT auf Vorher, Beleg .evidence/.../test-vorher-red.txt).)
     },
     {
       "id": 19631,
