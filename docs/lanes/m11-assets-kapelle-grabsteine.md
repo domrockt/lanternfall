@@ -1,0 +1,56 @@
+# Lane m11-assets-kapelle-grabsteine — P1-Lücken Grafik-Todo 1.8/1.9 (Kapelle + Grabstein-Varianten)
+
+Ziel: Dom 13:30Z („P0/P1 ohne laufende Karte anlegen"). Grafik-Todo Zeile **1.9 Kleine Kapelle** (❌ — nur
+`ruinen-kapellenwand` vorhanden, ein ganzes Kapellen-Gebäude fehlt) und Zeile **1.8 Grabsteine** (🟡 — nur
+`ruinen-grab` 1×, 2–3 Varianten nötig) durch Schmiede-Rezepte schließen. **KEIN Spielcode** — Import ins Spiel
+übernimmt m11-props-import-pipeline; diese Lane importiert nichts selbst.
+
+Rollen nach V2-HD2D-Leitfaden §12: Rezepte env-artist/asset-smith, Prüfung art-director
+(Note ≥ 4, Maßstab: kommerziell auslieferbar, ZIELBILD-Latte 21:50Z — jedes Requisit auf einen Blick erkennbar).
+
+Bereich (Disponent): `assets/recipes/props/**`, `docs/lanes/m11-assets-kapelle-grabsteine.md`, `.lane-done`.
+Karten: reservierter Block #20611–#20630 (#20611 K1, #20612 K2, #20613 K3).
+
+## K1 (#20611, done): 4 Schmiede-Rezepte — PASS
+
+Rezepte in `assets/recipes/props/`, Stil-Anker: bestehende `ruinen-*` Rezepte gelesen
+(`ruinen-kapellenwand`, `ruinen-grab`, `ruinen-obelisk`, `ruinen-statue`, `ruinen-torbogen`) und deren
+Beschreibungs-Grammatik übernommen (ein zusammenhängender Körper, nichts schwebend, kein Lean/Tilt,
+drei Wertschattierungs-Stufen, warmes graubraunes Sandstein-Schema, Moos gedämpft/grün nur in Schattenrissen,
+„chunky readable shape, bold clear silhouette … plain light grey background"). Kontaktbögen angesehen:
+`~/games/.assetforge/done/20261129-073449-ruinen-kapellenwand-dfe7/ruinen-kapellenwand_contact.png`,
+`~/games/.assetforge/done/20261128-223354-ruinen-grab-2982/ruinen-grab_contact.png`.
+
+| Rezept | Deckt | Maßstab in der Beschreibung |
+|---|---|---|
+| `ruinen-kapelle.json` (kind: prop) | 1.9 — ganzes Kapellen-Gebäude | Giebel ~4 m, Tür mannshoch (Orientierungspunkt) |
+| `ruinen-grab-kreuz.json` | 1.8 — Variante Kreuzform | ~1,2 m (mannsbrusthoch) |
+| `ruinen-grab-platte.json` | 1.8 — umgefallene/liegende Platte | ~2 m lang, Rand ~hüfthoch |
+| `ruinen-grab-bogen.json` | 1.8 — zerbrochener Bogen-Stein | ~1,2 m (mannsbrusthoch) |
+
+Feldschema wie alle Prop-Rezepte (`name/kind/px/finish/description`, px 512, finish 1500) — ein anderes Feld
+gibt es nicht (Rezept-Keys geprüft). 128 T/m-Ziel: px 512 über die ~4 m Kapelle. Maßstab steht textlich in der
+Beschreibung, weil die Schmiede `width_m/height_m` aus dem Konzept ableitet (vgl. result.json der Anker-Jobs).
+Kapelle bewusst **ohne** Glockenturm/Kreuz/Statue und Fenster als leere Nische — Lesbarkeit auf einen Blick
+(ZIELBILD-Latte) und kein Konkurrenz-Silhouetten-Duell mit `ruinen-obelisk`.
+
+Commit 07c2709b (`M11-m11-assets-kapelle-grabsteine: #20611 …`). Board-Karten #20611–#20613 aus dem reservierten
+Block angelegt; #20611 sofort auf `doing` gezogen (Argus-Regel „Kartenstatus zuerst").
+
+## K2 (#20612, done): Schmiede-Anstoß — belegt
+
+Eintrag **2026-11-29T13:45Z** in `~/games/.assetforge/requests.md` (an Claude, NICHT an Vera): 4 Rezeptpfade,
+je 1 Exemplar, Vorder+Rück-Modus nicht nötig (statische Props).
+**Dup-Check 13:44Z:** `done/` enthält nur `ruinen-grab` (20261128-223354, 1×) und `ruinen-kapellenwand`
+(20261129-073449) — keine der 4 Bitten war schon gemeldet; queue/running leer.
+
+Jobs selbst eingereicht per `assetforge.py submit` (Freigabe durch Claude in requests.md, 11:30Z-Eintrag
+„bitte selbst einreichen (assetforge.py submit)"):
+- `20261129-133157-ruinen-kapelle-ed78`
+- `20261129-133157-ruinen-grab-kreuz-b808`
+- `20261129-133157-ruinen-grab-platte-0f30`
+- `20261129-133157-ruinen-grab-bogen-ddb0`
+
+## K3 (#20613, doing): Bewertung je Objekt (art-director) + Status an Lina
+
+(Abhängig von done/ der Schmiede — wird unten ergänzt.)
