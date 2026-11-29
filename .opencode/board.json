@@ -32294,7 +32294,7 @@
       "id": 20299,
       "title": "m11-render3d-boss-hoehen K1: Ist-Messung 6 Bosse",
       "description": "Probe (scripts/m11-boss-hoehen-probe.mjs) misst je Boss Welthöhe (WORLD_HEIGHT_M via figures) und Bildhöhe-% bei dist ~25; JSON nach ~/games/.evidence/m11-render3d-boss-hoehen/. Abnahme: alle 6 Bosse gemessen (moor_queen/bone_lord/pale_shepherd/bell_golem/coven/hollow_king), Renderer Mesa Intel RPL-S, 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-render3d-boss-hoehen",
       "notes": [
         {
@@ -32306,67 +32306,104 @@
           "at": "2026-11-29T12:58:10Z",
           "by": "build",
           "text": "doing → review: K1 fertig: Probe rc=0 PASS, alle 6 Bosse gemessen (moor_queen 10,72% @1,75m bis bone_lord 19,14% @3m, dist ~25), Renderer Mesa Intel RPL-S, 0 JS-Fehler. Beleg ~/games/.evidence/m11-render3d-boss-hoehen/ist.json + 2 Shots. Commit 60d5d4f4 (#20299)."
+        },
+        {
+          "at": "2026-11-29T13:07:10Z",
+          "by": "build",
+          "text": "review → done: lane #20299, K1 reviewer+test-auditor PASS, Commit 60d5d4f4"
         }
       ],
       "created": "2026-11-29T12:54:23Z",
-      "updated": "2026-11-29T12:58:10Z"
+      "updated": "2026-11-29T13:07:10Z"
     },
     {
       "id": 20300,
       "title": "m11-render3d-boss-hoehen K2: WORLD_HEIGHT_M 2,4-3,0 m",
       "description": "src/render3d/bosses.ts WORLD_HEIGHT_M je Boss auf 2,4-3,0 m (moor_queen >= 2,44), Entscheidungsbeleg Claude 12:15Z im Kommentar. Mesh+Kontaktschatten folgen (bosses.ts Z.1083/1088). Abnahme: tsc rc=0, Werte im Korridor, Schatten plausibel (0,55x heightM).",
-      "column": "review",
+      "column": "done",
       "assignee": "m11-render3d-boss-hoehen",
       "notes": [
         {
           "at": "2026-11-29T12:58:10Z",
           "by": "build",
           "text": "todo → review: K2 fertig: WORLD_HEIGHT_M = moor_queen 2,6 / bell_golem 2,7 / coven 2,8 / pale_shepherd 2,9 / bone_lord+hollow_king 3,0 — alle im Korridor 2,4-3,0 m, moor_queen >= 2,44. tsc rc=0; Zielbild-Tests gruen bis auf den bewusst gebrochenen moor_queen-Waechter (K3 ersetzt ihn). Schatten 0,55x heightM < Billboardbreite. Commit 4de3060c (#20300)."
+        },
+        {
+          "at": "2026-11-29T13:07:10Z",
+          "by": "build",
+          "text": "review → done: lane #20300, K2 reviewer+test-auditor PASS, Commit 4de3060c"
         }
       ],
       "created": "2026-11-29T12:54:23Z",
-      "updated": "2026-11-29T12:58:10Z"
+      "updated": "2026-11-29T13:07:10Z"
     },
     {
       "id": 20301,
       "title": "m11-render3d-boss-hoehen K3: Testanpassung mit Beleg",
       "description": "tests/render3d-kamera-zielbild.test.ts: Boss-Band 15-25 % je Boss nach Messung; Nicht-Boss-Baender >1,3 m (voidcaller/lich/abom/golem) auf proportional 6-8 % x heightM/1,1; moor_queen-Waechter ersetzt. Grenzaenderungen mit Beleg Claude 12:15Z (Fragen an Dom.md) in Kommentar + Lane-Doku. Abnahme: npm test grün, kein stiller Fix.",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-render3d-boss-hoehen",
       "notes": [
         {
           "at": "2026-11-29T12:58:14Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Soll-Messung nach K2-Fix, dann Testanpassung mit Beleg Claude 12:15Z"
+        },
+        {
+          "at": "2026-11-29T13:07:10Z",
+          "by": "build",
+          "text": "doing → done: lane #20301, K3 reviewer+test-auditor PASS, Commit 40123be0"
         }
       ],
       "created": "2026-11-29T12:54:23Z",
-      "updated": "2026-11-29T12:58:14Z"
+      "updated": "2026-11-29T13:07:10Z"
     },
     {
       "id": 20302,
       "title": "m11-render3d-boss-hoehen K4: Atlas-Zellen-Check (nur messen)",
       "description": "Boss-Sprite-Pixelgröße im Shot vs CELL_PX 96 (forge-Manifest 96px/8x8): Zahlen + Urteil in Lane-Doku; falls Zelle zu klein: Bedarf in ~/games/.dispatch/requests.md (Folge-Karte Schmiede/Atlas, atlas-compress nicht beanspruchen).",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-render3d-boss-hoehen",
       "notes": [
         {
           "at": "2026-11-29T13:03:09Z",
           "by": "build",
           "text": "todo → doing: K4: Zahlen erhoben (soll.json pixelScan: Boss-Quads ~97-138 px vs CELL_PX 96 -> 1,0-1,4x, Urteil: ausreichend bei 720p; Bedarf >720p in requests.md eingetragen). Doku-Commit folgt."
+        },
+        {
+          "at": "2026-11-29T13:07:10Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: Zahlen + Urteil in docs/lanes/m11-render3d-boss-hoehen.md K4; Bedarf >720p in ~/games/.dispatch/requests.md. Commit 11c5b795 (#20302)"
+        },
+        {
+          "at": "2026-11-29T13:07:13Z",
+          "by": "build",
+          "text": "review → done: lane #20302, K4 reviewer+test-auditor PASS, Commit 11c5b795"
         }
       ],
       "created": "2026-11-29T12:54:23Z",
-      "updated": "2026-11-29T13:03:09Z"
+      "updated": "2026-11-29T13:07:13Z"
     },
     {
       "id": 20303,
       "title": "m11-render3d-boss-hoehen K5: Doku + lane-done",
       "description": "docs/lanes/m11-render3d-boss-hoehen.md mit Messwerten/Entscheidungsbelegen; .lane-done mit Zusammenfassung. Abnahme: tsc rc=0, npm test grün, Probe rc=0, alle 6 Bosse >=15 % bei dist ~25 und 2,4-3,0 m (JSON-Beleg).",
-      "column": "todo",
+      "column": "done",
       "assignee": "m11-render3d-boss-hoehen",
-      "notes": [],
-      "created": "2026-11-29T12:54:23Z"
+      "notes": [
+        {
+          "at": "2026-11-29T13:07:10Z",
+          "by": "build",
+          "text": "todo → review: K5 fertig: Doku + Kontrolleur-PASS (reviewer, test-auditor). Commit cd3f4406 (#20303)"
+        },
+        {
+          "at": "2026-11-29T13:07:14Z",
+          "by": "build",
+          "text": "review → done: lane #20303, K5 reviewer+test-auditor PASS, Commit cd3f4406"
+        }
+      ],
+      "created": "2026-11-29T12:54:23Z",
+      "updated": "2026-11-29T13:07:14Z"
     }
   ]
 }
