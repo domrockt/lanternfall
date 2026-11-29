@@ -77,8 +77,8 @@ const render3dActive = existsSync(RENDER3D_HTML);
 // PROP_BASE_URL="/v2/props" absolut ist (src/render3d/propsGltf.ts bleibt
 // unberührt; der Loader ist korrekt). Forge-Verzeichnis fehlt (z. B.
 // Export-/CI-Maschine) → stiller Skip, Build bleibt rc=0.
-const PROP_GLB_RECIPES = [
-  // PROP_GLB_BINDINGS (src/render3d/propsGltf.ts, Worldgen-Bindungen):
+/** Rezepte, die der render3d-Entry via /v2/props/*.glb lädt (K3-Guard-Vertrag). */
+export const PROP_GLB_RECIPES = [  // PROP_GLB_BINDINGS (src/render3d/propsGltf.ts, Worldgen-Bindungen):
   "moor-mooskiesel",
   "moor-leuchtpilz",
   "moor-mooskissen",

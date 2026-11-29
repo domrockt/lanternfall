@@ -27739,34 +27739,51 @@
       "id": 18008,
       "title": "m11-render3d-props-dist-404 K2: Fix vite.config.ts — Prop-GLBs im zweiten Pass nach dist liefern",
       "description": "Zweiter Build-Pass (buildRender3dEntry) kopiert die Schmiede-GLBs (recipes aus PROP_GLB_BINDINGS + Proto-Extras) aus ~/games/.assetforge/done nach dist/v2/props/ (Server-Root; PROP_BASE_URL=/v2/props absolut). Forge fehlt → stiller Skip (Build bleibt rc=0). Grenzen: NUR vite.config.ts; src/** unangetastet; Phaser-Output bleibt unberührt. AK: npx tsc --noEmit rc=0; npm run build rc=0; Dist-Probe danach 0 Asset-404s.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T06:27:44Z",
           "by": "build",
           "text": "todo → doing: K2 Fix in vite.config.ts: zweiter Pass kopiert die 6 geladenen Prop-GLBs aus ~/games/.assetforge/done nach dist/v2/props (Server-Root, PROP_BASE_URL=/v2/props absolut); Forge fehlt → stiller Skip."
+        },
+        {
+          "at": "2026-11-29T06:28:47Z",
+          "by": "build",
+          "text": "doing → review: K2 committed (302d21b7): vite.config.ts — planPropsGlbCopy (rein, exportiert) + copyPropsGlbsToDist im zweiten Pass. Wie geprüft: tsc rc=0, npm run build rc=0, Build-Log '6 Prop-GLBs nach dist/v2/props kopiert', ls dist/v2/props = 6 GLBs. Nachher-Probe folgt in K4."
         }
       ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:27:44Z"
+      "updated": "2026-11-29T06:28:47Z"
     },
     {
       "id": 18009,
       "title": "m11-render3d-props-dist-404 K3: Guard-Test tests/render3d-dist-assets.test.ts",
       "description": "Dist-Bau/Pfad-Vertrag gepinnt: reine Kopier-Plan-Funktion aus vite.config.ts exportiert + getestet (Fake-Forge in tmp → Plan + Kopie nach dist/v2/props), Vertrags-Test gegen PROP_GLB_BINDINGS-Rezepte und Konfig-Vertrag (zweiter Pass nutzt den Plan). Muster Canvas-Stub-Tests der render3d-Lanes. AK: npx vitest run tests/render3d-dist-assets.test.ts grün, npm test grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T06:28:48Z",
+          "by": "build",
+          "text": "todo → doing: K3 Guard-Test: tests/render3d-dist-assets.test.ts — Kopier-Plan (Fake-Forge im tmp) + Rezept-Vertrag gegen PROP_GLB_BINDINGS/EXTRAS + Konfig-Vertrag."
+        }
+      ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:25:29Z"
+      "updated": "2026-11-29T06:28:48Z"
     },
     {
       "id": 18010,
       "title": "m11-render3d-props-dist-404 K4: Nachher-Probe — 0 Asset-404s, Fallback 0, bitgleicher Phaser-Output",
       "description": "Nachher-Lauf der K1-Probe: 0 HTTP-404s, propsStatus.glbInstances > 0, fallbackInstances = 0, echte Schmiede-Requisiten im Dist-Shot 960x540 (shots/abnahme/m11-render3d-props-dist-404-after-960x540.png, Sichtprüfung). Phaser-Entry bitgleich: Manifest-Vergleich before/after aus den Probe-JSONs (Stempel-Normierung, Dateiliste+Hashes). AK: 0 fehlende Assets, Fallback 0, Manifest identisch, Renderer-String iGPU.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T06:32:03Z",
+          "by": "build",
+          "text": "todo → doing: K4 Nachher-Probe: gleiche K1-Probe nach Fix — erwartet 0 Asset-404s, fallbackInstances 0, glbInstances > 0; Phaser-Manifest bitgleich gegen before.json; Abnahme-Shot 960x540 nach shots/abnahme/."
+        }
+      ],
       "created": "2026-11-29T06:25:29Z",
-      "updated": "2026-11-29T06:25:29Z"
+      "updated": "2026-11-29T06:32:03Z"
     },
     {
       "id": 18011,
