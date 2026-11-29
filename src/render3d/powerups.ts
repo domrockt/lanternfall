@@ -19,7 +19,9 @@
  * Nearest, Palette ausschließlich aus src/palette.ts) — konsistent zur
  * Pickups-Ebene (gleicher Toon-3-Stufen-Shader-Muster, Alpha-Test, Bob).
  *
- * Aufnahme-Feedback (K4) folgt in dieser Lane (Ring-Zelle + Pop-Puffer).
+ * Aufnahme-Feedback (K4): kurzer Expanding-Ring (Zelle 6) am Aufnahmeort im
+ * EIGENEN Layer — 3 Toon-Stufen (Verlöschen quantisiert), keine fremde
+ * Datei, keine Allokation im Hot Path.
  *
  * Diese Datei importiert NIE phaser (Render-Ebene wie billboards.ts).
  */
@@ -36,7 +38,8 @@ import { C, css } from "../palette";
 
 /** Instanz-Kapazität: 6 Powerup-Slots + Pop-Ring-Puffer. */
 export const POWERUP_SLOT_CAPACITY = 6;
-export const POWERUP_INSTANCE_CAPACITY = POWERUP_SLOT_CAPACITY;
+export const POWERUP_POP_CAPACITY = 8;
+export const POWERUP_INSTANCE_CAPACITY = POWERUP_SLOT_CAPACITY + POWERUP_POP_CAPACITY;
 
 /** Atlas-Zelle je Powerup (Index = Reihenfolge im Atlas). */
 export const POWERUP_CELL_FOR_ID: Record<PassiveId, number> = {
@@ -47,8 +50,11 @@ export const POWERUP_CELL_FOR_ID: Record<PassiveId, number> = {
   whetstone: 4,
   hourglass: 5,
 };
+/** Ring-Zelle des Aufnahme-Pops (K4). */
+export const POWERUP_CELL_RING = 6;
+
 export const POWERUP_CELL = 32;
-export const POWERUP_CELLS = 6;
+export const POWERUP_CELLS = 7;
 
 /** Welthöhe (Meter) der Powerup-Billboards (Pickups: 0.55 m · 1.0). */
 export const POWERUP_HEIGHT_M = 0.55;
@@ -56,6 +62,10 @@ export const POWERUP_HEIGHT_M = 0.55;
 export const POWERUP_ORBIT_RADIUS_M = 1.1;
 /** Orbit-Umlauf (rad/s) — langsam, lesbar, deterministisch. */
 export const POWERUP_ORBIT_RAD_S = 0.5;
+/** Pop-Lebenszeit (s) und Ring-Ausgangsgröße (K4). */
+export const POWERUP_POP_LIFETIME_S = 0.4;
+export const POWERUP_POP_RADIUS_M = 0.9;
+
 /** Park-Position (Meter) für ungenutzte Slots — Muster simSource.ts. */
 export const PARK_M = -1000;
 
@@ -220,6 +230,20 @@ function drawHourglass(ctx: CanvasRenderingContext2D, ox: number, t: Toon3): voi
   P(ctx, ox, 7, 10, sand); // Sandstrom
 }
 
+/** Aufnahme-Ring (K4, Zelle 6): 1-px-Ring outline, candleWhite. */
+function drawRing(ctx: CanvasRenderingContext2D, ox: number): void {
+  const r = 7.5;
+  const cy = 15.5;
+  // Einfacher Kreis: je Winkel ein Pixel (deterministisch, geschlossen).
+  const N = 40;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const x = Math.round(7.5 + Math.cos(a) * r);
+    const y = Math.round(cy + Math.sin(a) * r);
+    P(ctx, ox, x, y, C.candleWhite);
+  }
+}
+
 /**
  * Powerup-Atlas: 1 Reihe × 7 Zellen (6 Typen + Ring), 32² je Zelle, Palette
  * ausschließlich aus src/palette.ts. Browser-Pfad (Probe/Entry) — im Node-Test
@@ -237,6 +261,7 @@ export function makePowerupAtlasTexture(): THREE.Texture {
   drawCharm(ctx, 96, TOON_FOR_ID.charm);
   drawWhetstone(ctx, 128, TOON_FOR_ID.whetstone);
   drawHourglass(ctx, 160, TOON_FOR_ID.hourglass);
+  drawRing(ctx, 192);
   const tex = new THREE.CanvasTexture(canvas);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -248,7 +273,7 @@ export function makePowerupAtlasTexture(): THREE.Texture {
 // ── Shader (Muster pickups.ts: Toon 3 Stufen + Alpha-Test) ─────────────────
 
 const POWERUP_VERT = /* glsl */ `
-attribute vec3 aData; // cell, 0, 0
+attribute vec3 aData; // cell, alpha, 0
 varying vec2 vUv;
 varying vec3 vData;
 varying vec3 vWorld;
@@ -271,9 +296,12 @@ varying vec3 vWorld;
 
 void main() {
   float cell = vData.x;
+  float instAlpha = vData.y;
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec4 c = texture2D(uAtlas, vec2((cell + vUv.x) / ${POWERUP_CELLS}.0, 1.0 - vUv.y));
   if (c.a < 0.5) discard; // Alpha-Test, kein Blending
+  // Pop-Verlöschen quantisiert (3 Toon-Stufen, kein fraktales Alpha).
+  if (instAlpha < 0.34) discard;
 
   // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie pickups.ts).
   vec3 d = uLantern - vWorld;
@@ -282,6 +310,9 @@ void main() {
   float light = 0.55 + lantern;
   light = floor(light * 3.0 + 0.5) / 3.0;
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
+  // Pop-Ring leuchtet (emissive, K4): candleWhite ungedimmt.
+  if (cell > ${POWERUP_CELL_RING}.5) light = max(light, 0.9);
+  light *= mix(0.66, 1.0, instAlpha); // Pop-Verlöschen: 3 Stufen über instAlpha
   gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0);
 }
 `;
@@ -295,12 +326,20 @@ export interface PowerupsLayerOptions {
   heightAt?: (x: number, z: number) => number;
 }
 
+/** Ein Aufnahme-Pop (K4): Position (Meter) + Alter. */
+export interface PowerupPop {
+  x: number;
+  z: number;
+  age: number;
+}
+
 /**
  * Powerup-Ebene: besitzt den echten Build-Zustand (`ProgressionBuild`, geändert
  * NUR über die Progressions-API) und spiegelt ihn in EIN InstancedMesh
- * (1 Draw Call). Update-Pfad:
- * 1. `grantPowerup(id, level)` / `applyOffer(offer)` — echte API,
- * 2. `render(playerXM, playerZM, lantern, time)` — Mirror in Instanzen,
+ * (1 Draw Call, 6 Slots + Pop-Puffer). Update-Pfad:
+ * 1. `grantPowerup(id, level)` / `applyOffer(offer)` — echte API, Pop spawnt,
+ * 2. `stepSim(dt)` — Pop-Alter (deterministisch, kein RNG),
+ * 3. `render(playerXM, playerZM, lantern, time)` — Mirror in Instanzen,
  *    `mesh.count` = aktiv, Slots ≥ aktiv geparkt.
  */
 export class PowerupsLayer {
@@ -312,6 +351,9 @@ export class PowerupsLayer {
    */
   build: ProgressionBuild = { weapons: [], passives: [] };
   readonly mesh: THREE.InstancedMesh;
+  /** Aktive Aufnahme-Pops (K4, älteste zuerst). */
+  readonly pops: PowerupPop[] = [];
+
   private readonly heightAt: (x: number, z: number) => number;
   private readonly data: THREE.InstancedBufferAttribute;
   private readonly mat4 = new THREE.Matrix4();
@@ -319,7 +361,6 @@ export class PowerupsLayer {
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
   /** Letzte bekannte Spielerposition (Meter) — Pop-Spawnpunkt. */
-  /** Letzte bekannte Spielerposition (Meter) — Pop-Spawnpunkt (K4). */
   private playerXM = 0;
   private playerZM = 0;
   /** Aufnahmen-Telemetrie (Probe/tests). */
@@ -365,9 +406,9 @@ export class PowerupsLayer {
     }
   }
 
-  /** Anzahl aktiver Instanzen (Powerups) — = mesh.count nach render(). */
+  /** Anzahl aktiver Instanzen (Powerups + Pops) — = mesh.count nach render(). */
   get activeCount(): number {
-    return Math.min(this.build.passives.length, POWERUP_SLOT_CAPACITY);
+    return this.build.passives.length + this.pops.length;
   }
 
   /**
@@ -383,7 +424,10 @@ export class PowerupsLayer {
     const after = next.find((p) => p.id === id);
     this.build = { weapons: this.build.weapons, passives: next };
     const changed = (after?.level ?? 0) > beforeLevel;
-    if (changed) this.grantsTotal++;
+    if (changed) {
+      this.grantsTotal++;
+      this.spawnPop();
+    }
     return changed;
   }
 
@@ -400,10 +444,19 @@ export class PowerupsLayer {
       const after = this.build.passives.find((p) => p.id === offer.id);
       if ((after?.level ?? 0) > (before?.level ?? 0)) {
         this.grantsTotal++;
+        this.spawnPop();
         return true;
       }
     }
     return false;
+  }
+
+  /** Genau EIN Sim-Schritt (60 Hz): Pop-Alter, älteste zuerst entfernen. */
+  stepSim(dt: number): void {
+    for (let i = this.pops.length - 1; i >= 0; i--) {
+      this.pops[i].age += dt;
+      if (this.pops[i].age >= POWERUP_POP_LIFETIME_S) this.pops.splice(i, 1);
+    }
   }
 
   /**
@@ -443,10 +496,26 @@ export class PowerupsLayer {
       d[i * 3 + 2] = 0;
     }
 
-    // 2) Slots ≥ aktiv neu parken (auch nach Schrumpfen: keine Leichen).
+    // 2) Pops (K4): wachsender Ring, Verlöschen über instAlpha (3 Stufen).
+    const popCount = Math.min(this.pops.length, POWERUP_POP_CAPACITY);
+    for (let k = 0; k < popCount; k++) {
+      const pop = this.pops[k];
+      const t01 = Math.min(1, pop.age / POWERUP_POP_LIFETIME_S);
+      const gy0 = this.heightAt(pop.x, pop.z);
+      const grow = 0.25 + t01 * POWERUP_POP_RADIUS_M;
+      this.pos.set(pop.x, gy0 + 0.06, pop.z);
+      this.scale.set(grow, grow, grow); // Billboard-Ring, wachsend
+      this.mat4.compose(this.pos, this.q, this.scale);
+      this.mesh.setMatrixAt(pu + k, this.mat4);
+      d[(pu + k) * 3] = POWERUP_CELL_RING;
+      d[(pu + k) * 3 + 1] = 1 - t01;
+      d[(pu + k) * 3 + 2] = 0;
+    }
+
+    // 3) Slots ≥ aktiv neu parken (auch nach Schrumpfen: keine Leichen).
     this.pos.set(PARK_M, PARK_M, PARK_M);
     this.mat4.compose(this.pos, this.q, this.scale.set(0.001, 0.001, 0.001));
-    const total = pu;
+    const total = pu + popCount;
     for (let i = total; i < POWERUP_INSTANCE_CAPACITY; i++) this.mesh.setMatrixAt(i, this.mat4);
 
     this.mesh.count = total;
@@ -454,4 +523,9 @@ export class PowerupsLayer {
     this.data.needsUpdate = true;
   }
 
+  /** Pop an der letzten Spielerposition spawnen (K4; Kapazitäts-Deckel). */
+  private spawnPop(): void {
+    if (this.pops.length >= POWERUP_POP_CAPACITY) this.pops.shift();
+    this.pops.push({ x: this.playerXM, z: this.playerZM, age: 0 });
+  }
 }
