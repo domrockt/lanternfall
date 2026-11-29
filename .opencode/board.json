@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 22165,
+  "next": 22169,
   "cards": [
     {
       "id": 1,
@@ -37225,6 +37225,105 @@
       ],
       "created": "2026-11-29T17:12:25Z",
       "updated": "2026-11-29T17:55:10Z"
+    },
+    {
+      "id": 22165,
+      "title": "m11-render3d-hero-gameentry-bind K1: Hero-QuelleExport in hero.ts (Game-Entry-tauglich)",
+      "description": "Hero-Layer als konsumierbarer Export in src/render3d/hero.ts: Lade-Pfad via loadHeroSheetFromUrl (FIGURE_SHEET_SOURCES, inkl. HERO_SOURCE_PATCHES für Mira), Pose/Facing via bindHeroFromView aus der Sim-Bind-Sicht (playerX/Z/DirX/DirZ/time). Nur Konsum bestehender APIs; mockSim/simSource.ts unangetastet. Abnahme: npx tsc --noEmit grün + gezielter vitest-Test für den neuen Export, npm run build + npm test einmal grün, Commit `M6-m11-render3d-hero-gameentry-bind: #<id> K1`.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:19:27Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-hero-gameentry-bind angenommen — Hero-Layer-Export in hero.ts"
+        },
+        {
+          "at": "2026-11-29T18:34:21Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 016ee175: HeroLayer-Export (SSOT-Lade-Pfad, bindHeroFromView, No-Op-Vertrag) + tests/render3d-hero-gameentry.test.ts grün (tsc, vitest, build, npm test 398 Dateien grün — 4 flaky im ersten Lauf, Wiederholung grün). Reviewer prüft."
+        },
+        {
+          "at": "2026-11-29T19:38:38Z",
+          "by": "build",
+          "text": "review → done: done: Commit 016ee175 + 75d163fe (Reviewer-FAIL Ghost-Bug behoben, Tests 7/7). Reviewer PASS nach Fix; Suite 4183/4183."
+        }
+      ],
+      "created": "2026-11-29T18:19:23Z",
+      "updated": "2026-11-29T19:38:38Z"
+    },
+    {
+      "id": 22166,
+      "title": "m11-render3d-hero-gameentry-bind K2: main.ts Hero-Stub → echte Hero-Quelle",
+      "description": "src/render3d/main.ts: Stub (hero: () => ({ rendered: false, heightM: null, heightFrac: null })) ersetzen durch die echte Hero-Quelle aus K1: async Laden (fire-and-forget, Fehler geschluckt wie Boss-Layer), Bindung je Frame aus sim, hero()-Hook liefert rendered/heightM/heightFrac (Projektion wie figures()). Kein Umbau des Renderer-Aufbaus. Abnahme: tsc grün, Build+Tests grün, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:34:33Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Karte angenommen — Stub ersetzen durch HeroLayer"
+        },
+        {
+          "at": "2026-11-29T18:40:26Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 4c268266: Stub ersetzt durch HeroLayer (frame-Bindung nach Boss-Sync, kamera.hero-Hook projiziert live, setHero/heroReady Probe-API). tsc + vitest (5/5) + build + npm test grün (1 flaky-Fail im ersten Lauf, Wiederholung 4181/4181 grün). Reviewer prüft."
+        },
+        {
+          "at": "2026-11-29T19:38:38Z",
+          "by": "build",
+          "text": "review → done: done: Commit 4c268266 + 75d163fe. Reviewer: Bitgleichheit Rest-Renderpfad ✔, Vorgänger-Patches intakt ✔, Frame-Pfad 0 Allokationen ✔."
+        }
+      ],
+      "created": "2026-11-29T18:19:23Z",
+      "updated": "2026-11-29T19:38:38Z"
+    },
+    {
+      "id": 22167,
+      "title": "m11-render3d-hero-gameentry-bind K3: Probe — hero.rendered=true + Bildhöhe 8–10 % (Kael/Mira)",
+      "description": "scripts/m11-hero-gameentry-probe.mjs (Playwright, Game-Entry ?sim=bind): belegt hero.rendered=true, heightFrac im Band 8–10 % für Kael UND Mira (JSON nach ~/games/.evidence/m11-render3d-hero-gameentry-bind/), Nacht-Kontaktbogen-Shots nach shots/abnahme/m11-hero-gameentry-*.png. art-director ≥ 4/5 ('Held klar lesbar, nicht überstrahlt'). Einmal bauen → laufen → JSON committen (max 2 Iterationen). Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:41:27Z",
+          "by": "build",
+          "text": "todo → doing: Probe-Skript bauen (einmal), Game-Entry ?sim=bind, Kael+Mira"
+        },
+        {
+          "at": "2026-11-29T18:58:19Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 57522796 + Lane-Doku 77f79f92: Probe PASS — kael rendered=true 8,46 %, mira rendered=true 8,14 % (Band 8-10 %), Renderer Intel iGPU, 0 neue JS-Fehler (2 bekannte Fremdfehler aus matband-Lane, teamchat a4ddf2). Abnahme-Shots shots/abnahme/m11-hero-gameentry-after-*.png; art-director-Abnahme läuft (Subagent)."
+        },
+        {
+          "at": "2026-11-29T19:38:38Z",
+          "by": "build",
+          "text": "review → done: done: Commits 57522796/77f79f92/75d163fe + Shot-Refresh. Probe PASS: kael 8,46 % / mira 8,14 % (Band 8-10 %), rendered=true. art-director: initial PASS 4,5/4/4,5 — Re-Abnahme nach Ghost-Fix PASS 4/5 (ohne Ghost)."
+        }
+      ],
+      "created": "2026-11-29T18:19:23Z",
+      "updated": "2026-11-29T19:38:38Z"
+    },
+    {
+      "id": 22168,
+      "title": "m11-render3d-hero-gameentry-bind K4: Regression + Lane-Abschluss",
+      "description": "FPS/Frame-Zeit p95 ±5 % (flock games/.lf-perf.lock), 0 JS-Fehler im Probe, Vorgänger-Patches per grep belegt (updateMoonRim, setLookAt in main.ts), gepinnter Test grün, Lane-Doku docs/lanes/m11-render3d-hero-gameentry-bind.md, teamchat-Inbox beantwortet, .lane-done + Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-29T18:58:36Z",
+          "by": "build",
+          "text": "todo → doing: Regression: perf-Messung (flock), grep-Pins, Lane-Abschluss"
+        },
+        {
+          "at": "2026-11-29T19:38:38Z",
+          "by": "build",
+          "text": "doing → done: done: Commit 2fd8d03e + 71a0f7ea. Regression: frameMs p95 16,7→16,8 ms (+0,6 %, ±5 % ok), 0 neue JS-Fehler, flock-Belege ~/games/.evidence/m11-render3d-hero-gameentry-bind/hero-gameentry-perf-{base,after}.json. Fremd-Befund matband-Shader gemeldet (a4ddf2)."
+        }
+      ],
+      "created": "2026-11-29T18:19:23Z",
+      "updated": "2026-11-29T19:38:38Z"
     }
   ]
 }

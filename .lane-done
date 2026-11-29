@@ -1,0 +1,38 @@
+Lane m11-render3d-hero-gameentry-bind — DONE (2026-11-29, alle 4 Karten done)
+
+Ziel: Held im Spielbild (Grafik-Todo 0.2, P0) — Stub in main.ts ersetzt durch
+die echte Hero-Quelle aus hero.ts.
+
+Ergebnisse:
+- K1 (#22165): HeroLayer-Export in src/render3d/hero.ts — SSOT-Lade-Pfad
+  (FIGURE_SHEET_SOURCES inkl. HERO_SOURCE_PATCHES/Mira-Stiefel), Bindung via
+  bindHeroFromView aus der Sim-Sicht, No-Op ohne geladenen Held. Commit 016ee175.
+- K2 (#22166): main.ts-Stub entfernt; HeroLayer am Entry, Frame-Bindung nach
+  Boss-Sync, kamera.hero()-Hook projiziert rendered/heightM/heightFrac live,
+  Probe-API setHero/heroReady. Commit 4c268266.
+- K3 (#22167): Probe scripts/m11-hero-gameentry-probe.mjs (echter Game-Entry
+  ?sim=bind, Seed 90210): hero.rendered=true, heightFrac KAEL 8,46 % /
+  MIRA 8,14 % (Zielband 8-10 %), Renderer Intel iGPU (kein SwiftShader),
+  0 NEUE JS-Fehler. Nacht-Kontaktbogen shots/abnahme/m11-hero-gameentry-after-*.png.
+  art-director: PASS (Kael 4,5 / Mira 4 / Kontaktbogen 4,5; Re-Abnahme nach
+  Ghost-Fix 4/5). Commits 57522796/77f79f92/75d163fe.
+- K4 (#22168): Regression (flock games/.lf-perf.lock, Basis = Worktree
+  b7fb3e0c): frameMs p95 16,7 → 16,8 ms (+0,6 %, ±5 % ok), jsMs avg
+  0,74 → 1,16 ms (Budget ≤ 5 ms), 0 neue JS-Fehler, updateMoonRim/Look-at-Hook
+  per Test-Pin intakt. Suite 4183/4183. Commit 2fd8d03e.
+
+Review: reviewer-FAIL (Ghost beim Heldwechsel — alter Held blieb sichtbar)
+behoben: setHero versteckt Vorgänger + attach-Injektion + Tests (7/7), Commit
+75d163fe; Reviewer bestätigt Frame-Pfad 0 Allokationen, Bitgleichheit des
+Rest-Renderpfads, Vorgänger-Patches intakt.
+
+Offene Punkte (nicht diese Lane):
+- Fremder Shader-Bug aus m11-render3d-props-matband (materials.ts/lights.ts):
+  `vWorld` undeclared in Prop-Fragment-Shadern, 2 WebGLProgram-Fehler im
+  Game-Entry seit ≥ b7fb3e0c. Gemeldet im Team-Kanal (a4ddf2).
+- Nicht blockierend (art-director): Mira-Shots ohne Laternen-Verdeckung,
+  Gesicht im Glow konturieren; Kael-Silhouette (Asset-Schmiede).
+
+Belege: ~/games/.evidence/m11-render3d-hero-gameentry-bind/ (Probe-JSON,
+Perf-JSON base/after, Kontaktbogen). Lane-Doku: docs/lanes/
+m11-render3d-hero-gameentry-bind.md. Teamchat-Inbox beantwortet.
