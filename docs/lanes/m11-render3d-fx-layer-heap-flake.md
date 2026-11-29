@@ -47,5 +47,27 @@ temporär in `src/render3d/fx.ts` `update()` ein retained Leak ohne `new`-Keywor
 
 ## K3 Stabilität + Abschluss
 
-*(folgt)*
+**Stabilität nach dem Fix** (Skript `~/tmp/m11-render3d-fx-layer-heap-flake/after.sh`, unter realer Last — parallel Lanes aktiv):
+
+| Lauf | Fehl-Fails des Heap-Guards |
+|---|---|
+| 20× Einzellauf (`vitest run tests/render3d-fx-layer.test.ts`) | **0/20** (Baseline 2/20) |
+| 3× volle Suite (`npm test`) | **0/3** Guard-Fails (Baseline 0/3; 2× komplett grün 3306/3306) |
+
+Belege: `~/games/.evidence/m11-render3d-fx-layer-heap-flake/after-single-{1..20}.log`, `after-suite-{1..3}.log`, `after-*.log`.
+
+**Fremd-Fails (klassifiziert, nicht wegerklärt):**
+1. `after-suite-3`: `tests/sim-parity-guard.test.ts` — Playwright-Timeout (`waitForScene` 8000 ms in `scripts/harness.mjs:115`). Gegenprobe im **Basis-Worktree** `/home/ai/games/lanternfall` @ b86aa9b7 (ohne meine Änderung): **FAIL auch dort** → nicht durch diese Lane verursacht; Test ist aktuell lastunabhängig am Base rot. Bedarf für den Lead gemeldet.
+2. `npm test`-Final-Lauf: `tests/separation-crowd.test.ts` — Timing-Median-Test („500 Query-Zyklen < 5 ms"), lastempfindlich. Isoliert grün in meinem Worktree **und** im Basis-Worktree → Last-induziert unter parallelen Lanes, kein Zusammenhang mit der Testdatei-Änderung dieser Lane (reine Messmethodik in `render3d-fx-layer.test.ts`).
+
+**Abschluss-Checks:** `npx tsc --noEmit` rc=0; `npm run build` rc=0 (125 Module, 395 ms; Chunk-Warnung ist Alt-Bestand, kein Fehler); Suite grün bis auf die zwei klassifizierten Fremd-Fails.
+
+## Bilanz
+
+- Messmethode alt: EIN heapUsed-Delta über 5000 updates, Grenze 4 MB. Neu: min über N=5 unabhängige Deltas, Grenze **unverändert** 4 MB — der Guard ist nicht entschärft, die Empfindlichkeit ist per Gegenprobe belegt (retained Leak ~40 MB → FAIL; Garbage-/String-Allokationen waren auch vorher nicht messbar, da nicht heapUsed-sichtbar bzw. nicht retained).
+- Fehl-Fails des Guards: vor 2/20 Einzelläufen, nach 0/20 + 0/3 Suiten.
+- Gewählte Variante: (a) min-of-N mit festem N=5 (plus impliziter Siedlungslauf, Kandidat (b)); begründet siehe K1.
+- Produktionsdateien: nicht angefasst (`git diff src/` leer); einzige geänderte Datei: `tests/render3d-fx-layer.test.ts`.
+- Offener Punkt (Bedarf, nicht diese Lane): `tests/sim-parity-guard.test.ts` rot am Base b86aa9b7; `separation-crowd` lastempfindlich unter Volllast.
+
 
