@@ -14,8 +14,8 @@
  * Kamera-Konstanten, Familie) bleiben unangetastet und müssen grün bleiben.
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   PROP_PILZ_EMISSIVE,
   PROP_PILZ_EMISSIVE_INTENSITY,
@@ -49,8 +49,8 @@ function satOf(hex: number): number {
   return max === 0 ? 0 : (max - min) / max;
 }
 
-const gltfSrc = readFileSync(join(__dirname, "..", "src", "render3d", "propsGltf.ts"), "utf8");
-const propsSrc = readFileSync(join(__dirname, "..", "src", "render3d", "props.ts"), "utf8");
+const gltfSrc = readFileSync(new URL("../src/render3d/propsGltf.ts", import.meta.url), "utf8");
+const propsSrc = readFileSync(new URL("../src/render3d/props.ts", import.meta.url), "utf8");
 
 describe("m11-render3d-pilz-emissive — Emissive-Pins gegen leuchtpilz-glow-Testziele", () => {
   it("PROP_PILZ_EMISSIVE liegt in der gepinnten türkis-Familie (Hue 165–200°, sat ≥ 0.25)", () => {
