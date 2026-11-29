@@ -28,6 +28,8 @@ import { BillboardLayer } from "./billboards";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer } from "./details";
 import { PropFieldGltf, type PropsStatus } from "./propsGltf";
+import { createHudOverlay, demoHudCoreState, type HudStateSource } from "./hud";
+import { hudViewModel } from "../ui/hud";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
 // per Query-Param `?res=native|75|50|host` — native ist der Gerät-Standard
@@ -86,7 +88,13 @@ export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
   const canvas = document.createElement("canvas");
-  document.body.appendChild(canvas);
+  // K2: Bühne — WebGL-Canvas + HUD-2D-Canvas exakt übereinander (Leitfaden §9:
+  // HUD als Pixel-Overlay in derselben Low-Res-Auflösung), ganzzahlige Skalierung.
+  // #lf3d-status bleibt als fixes Element darüber (z-index 10).
+  const stage = document.createElement("div");
+  stage.style.position = "relative";
+  document.body.appendChild(stage);
+  stage.appendChild(canvas);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -120,12 +128,19 @@ export function createRenderer(options: RendererOptions = {}): void {
 
   /** Ganzzahlige Hochskalierung: kurze Seite füllen, Rest als Rand (Leitfaden §5.3). */
   const canvas2 = canvas;
+  // K2: HUD-Overlay (ViewModel aus src/ui/hud.ts — framework-frei, nur gelesen)
+  // über dem WebGL-Canvas; gleiche Low-Res-Auflösung, gleiche ganzzahlige Skala.
+  const hudOverlay = createHudOverlay();
+  stage.appendChild(hudOverlay.canvas);
   function resize(): void {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const scale = Math.max(1, Math.floor(Math.min(vw / LOW_RES_W, vh / LOW_RES_H)));
     canvas2.style.width = `${LOW_RES_W * scale}px`;
     canvas2.style.height = `${LOW_RES_H * scale}px`;
+    stage.style.width = canvas2.style.width;
+    stage.style.height = canvas2.style.height;
+    hudOverlay.resize(LOW_RES_W, LOW_RES_H, scale);
   }
   window.addEventListener("resize", resize);
   resize();
@@ -136,6 +151,10 @@ export function createRenderer(options: RendererOptions = {}): void {
   const injected = options.simSource ?? null;
   const source: SimSource = injected ?? createMockSource();
   const sim = source.view;
+  // Zustandsquelle (Seam): bis die echte HUD-Sim-Bindung auf main liegt,
+  // deterministischer Demo-Zustand aus der Sim-Zeit. sim-bind ersetzt nur
+  // diese eine Zeile.
+  const hudSource: HudStateSource = () => demoHudCoreState(sim.time);
   if (!injected) {
     // Spieler auf den Weltfeld-Anker setzen (Mock startet um (0,0)).
     sim.playerX = anchor.x;
@@ -164,6 +183,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   let last = performance.now();
   let jsMsAvg = 0;
   let jsMsMax = 0;
+  /** K2-Beleg: Op-Anzahl des letzten HUD-Frames (Hook für Probe/Verify). */
+  let hudOpsCount = 0;
 
   function camRightVector(out: THREE.Vector3): THREE.Vector3 {
     return out.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -233,6 +254,11 @@ export function createRenderer(options: RendererOptions = {}): void {
       renderer.render(scene, camera);
     }
 
+    // K2: HUD-Update pro Frame aus der Zustandsquelle (ViewModel -> Ops ->
+    // Canvas). Glyphen kommen aus dem Cache — bei stehendem HUD kein Re-Render
+    // (Muster m10-ui-text-cost); nur fillRect/drawImage je Frame.
+    hudOpsCount = hudOverlay.draw(hudViewModel(lowRes.w, lowRes.h, hudSource()));
+
     // ?probe=1: Pixel-Samples INNERHALB des Frames lesen (Buffer bleibt sonst nicht erhalten).
     const hook = (window as unknown as { __lf3d?: { pending?: [number, number][] | null; last?: number[][] } }).__lf3d;
     if (probe && hook?.pending) {
@@ -266,6 +292,11 @@ export function createRenderer(options: RendererOptions = {}): void {
     camera.updateProjectionMatrix();
     lowRes.w = w;
     lowRes.h = h;
+    // K2/K3: HUD-Overlay folgt der Render-Auflösung, ganzzahlige CSS-Skala.
+    const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / w, window.innerHeight / h)));
+    hudOverlay.resize(w, h, scale);
+    stage.style.width = `${w * scale}px`;
+    stage.style.height = `${h * scale}px`;
   }
   const lowRes: { w: number; h: number } = { w: LOW_RES_W, h: LOW_RES_H };
 
@@ -314,6 +345,13 @@ export function createRenderer(options: RendererOptions = {}): void {
         walk = { t0: performance.now(), seconds };
       },
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
+    },
+    // K2/K3-Beleg: HUD-Overlay-Zustand für Probe/Verify (Ops ganzzahlig,
+    // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant).
+    hud: {
+      opsCount: () => hudOpsCount,
+      ops: () => hudOverlay.ops(),
+      rasters: () => hudOverlay.cache().rasterCount(),
     },
   };
 }
