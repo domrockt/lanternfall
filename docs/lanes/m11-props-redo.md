@@ -55,4 +55,19 @@ Dreieck-Belege: `~/games/.evidence/m11-props-redo/` (außerhalb des Repos).
   der Render-/Finish-Pipeline (AO/Bake dunkelt Top-Flächen) — dann dort ansetzen statt Rezept erneut drehen.
 - Runde 4 (a228 findling, 20261129-024442): letzter Versuch nach 3x „dunkle Kappe" — zählende Negativ-Formulierung
   des Kontrolleurs übernommen (Hex-Range, 10 %-Grenze, oberes/unteres Drittel), „dark fantasy" aus dem Tail
-  entfernt (Verdacht: zieht die dunkle Palette). Danach Stopp der Rezept-Runden.
+  entfernt (Verdacht: zieht die dunkle Palette). Ergebnis 3/5 FAIL, aber: **schwarze Kappe weg ✓, Farbdrift weg ✓,
+  Kerben ✓** — nur noch Moos-Platzierung als K.O. Kontrolleur-Urteil: Moos-Spatialität ist prompt-resistent
+  (4 Belege über R1–R4), Empfehlung = deterministische Textur-Nachbearbeitung statt Rezept-Runde 5.
+
+## Deterministischer Textur-Edit (moor-findling a228 → „nomoss")
+
+- Albedo (retopo_albedo, 2048² JPEG) aus dem GLB extrahiert; ALLE grün-dominanten Pixel
+  ((g−r>12) ∧ (g−b>12) ∧ g>48) per Nachbar-Median-Inpainting auf Steinfarbe gemappt (Dilatation 6 px gegen
+  JPEG-Halos; 133.078 px ersetzt, Rest: 760 px dunkle Oliv-Töne in Kerben = zulässiges „Moos in Kerben").
+- GLB neu gepackt (Geometrie unangetastet: 1430 Dreiecke ✓, Beleg `~/games/.evidence/m11-props-redo/k3-tris.json`).
+- Editiertes GLB + Albedo + 4-Ansichten-Kontaktbogen (eigener three.js-Render, Licht grau/neutral,
+  http server + Playwright, Skripte in `~/tmp/m11-props-redo/`):
+  `~/games/.evidence/m11-props-redo/moor-findling-a228-nomoss.glb`, `…-nomoss_albedo.jpg`, `…-nomoss_contact.png`.
+- Rezept moor-findling.json bleibt beim R4-Stand (Werte/Farbe/Kerben wirken); Moos-Zeile im Rezept beschreibt
+  weiterhin die Zielsetzung für künftige Rezepte — die Pipeline-Lücke (Moos-Spatialität in der Texture-Bake)
+  ist als Bedarf gemeldet.
