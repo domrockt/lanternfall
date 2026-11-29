@@ -1,0 +1,27 @@
+Lane m11-render3d-post-grade — Post-Pipeline auf Moor-Nacht-Stimmung (M11), 2026-11-29.
+
+Ergebnis: Post-Pipeline (src/render3d/post.ts) minimal auf Moor-Nacht abgestimmt —
+Nacht-Grade (Kontrast 1.25 um Pivot 0,5), Vignette 0.22, animierte Körnung 0.012
+(luminanz-gewichtet, nur Schatten) im bestehenden Composite-Shader, keine neuen Passes.
+art-director-Abnahme: PASS, Note 4 (K1 4 / K2 4 / K3 4-5 / K4 5).
+
+Messwerte (Renderer Mesa Intel(R) Graphics RPL-S iGPU, 640x360 Bufferpixel):
+- Michelson-Kontrast mit Post: game 0,170→0,220 (+29 %), fern 0,149→0,232, nah 0,206→0,263
+  — Washout (Vorher: Luminanz ×2,45, Kontrast halbiert) belegt und merklich zurückgenommen.
+- Near-White-Tor (min RGB >= 200): worst 0,04 % <= 4,16 % (M10-Tor, 3D-Output) ✓
+- fern-Lesbarkeit der Gegner-Punkte bleibt (lumaMean fern 55,5 >= Korridor 55) ✓
+- Post-Renderzeit (Budget §10): Delta frameAvg +0,06 ms, frameP95 ±0,0, JS +0,12 ms,
+  +6 Draw Calls / +12 Dreiecke — vernachlässigbar, vor/nach Fix praktisch identisch.
+- Ehrlich verfehlt: lumaMean(game) 111,7 vs. Korridor ≤ 110 (1 korrigierende Iteration,
+  dann verbindlich — Schleifen-Regel); Rest-Lift aus der linearen Szene-Encode.
+
+Belege: ~/games/.evidence/m11-render3d-post-grade/{post-before,post-after}.json + Shots;
+Abnahme-Bilder shots/abnahme/m11-render3d-post-grade-{before,after}-{fern,game,nah}.png.
+Tests: tests/render3d-post-grade.test.ts 6/6, tsc rc=0, build rc=0, Full-Suite 3082/3083
+(1 load-flakiger sim-parity-guard, isoliert grün an Basis + Lane, lane-fremd).
+
+Folge-Bedarf (lane-fremd, in .dispatch/requests.md gemeldet): game/nah für Nacht-Mood
+seitlich senken (lights.ts Ambient/Intensität ODER Exposure-Uniform); GRADE_CONTRAST
+nicht weiter drehen. DoF/Bloom blieben unverändert (kein belegter Mangel).
+
+Commits: 2ff9ca7e (K1) · d07a62e0 (K2) · c6d96e5c (K3) · 27a527d8 (K4) · dieser (K5).

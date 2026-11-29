@@ -62,7 +62,7 @@ Nur belegte Mängel, keine neuen Passes (alles im bestehenden Composite-Shader):
    (0,361→0,363 Michelson — Kontrolle, Fix greift nur im Post-Pfad).
 2. **Vignette** (mittel): `VIGNETTE_STRENGTH = 0.22`, radial smoothstep, Ecken maximal,
    Mitte (Spieler/Gegner) unberührt — Moor-Nacht-Abdunklung zum Rand.
-3. **Körnung** (niedrig): `GRAIN_AMPLITUDE = 0.010` (≈ 2,5/255), luminanz-gewichtet
+3. **Körnung** (niedrig): `GRAIN_AMPLITUDE = 0.012` (≈ ±1,5/255), luminanz-gewichtet
    (nur Schatten), animiert via `uTime` (Hash-Noise, 0 Allokationen).
 
 Bloom/DoF-Felder unverändert (kein belegter Mangel). Werte als Code-Konstanten
@@ -89,7 +89,17 @@ post.ts ist nicht im Sim-Pfad; failure tritt nur unter Full-Suite-Parallelität 
 
 ## K5 art-director-Abnahme
 
-(offen — Note + Urteil hier nachtragen)
+**PASS — Note 4** (art-director, 2026-11-29, Belege: 6 Shots 2x-nearest + without-post-Referenzen + beide JSONs):
+
+- **K1 Moor-Nacht-Stimmung (4):** fern klar tiefer/dunkler, kein Washout, Laternen-Glut liest sich, Vignette führt zur Mitte. Vorbehalt: game/nah lesen sich noch als helles Tagesgrün (lumaMean 111,7 > Korridor 110; Rest-Lift aus der linearen Encode, Hebel lights/exposure = lane-fremd).
+- **K2 Gegner-Lesbarkeit (4):** fern-Punkte und nah-Figuren mindestens so lesbar wie vorher; Vignette lässt die Bildmitte unberührt, Körnung franst keine Silhouetten.
+- **K3 Artefakte (4–5):** kein Banding, Vignette glatt, kein sichtbares Grain-Raster, keine Mixel-Dichten; Near-White 0,04 %, Post-Kosten +0,06 ms unverändert.
+- **K4 HUD (5):** DOM-Overlay crisp, läuft korrekt nicht durch den Post-Pass.
+- Kein Muss-Manko. Doku-Drift GRAIN_AMPLITUDE 0,010→0,012 in dieser Doku korrigiert.
+
+### Folge-Bedarf (außerhalb des Lane-Scopes, nicht in dieser Lane umgesetzt)
+
+1. **game/nah zu hell für Nacht-Mood:** Nachtszene seitlich senken — Licht-Intensität/Ambient in `src/render3d/lights.ts` bzw. Exposure-Uniform im Composite. Empfehlung des art-directors: NICHT erneut an `GRADE_CONTRAST` drehen (1,25 ist an der Lesbarkeits-Untergrenze, weiteres Drehen drückt Michelson). Als eigene Karte (Owner env-artist/engine-dev, Kontrolleur art-director) melden.
 
 ## Belegpfade
 
