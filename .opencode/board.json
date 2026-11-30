@@ -38594,34 +38594,56 @@
       "id": 22910,
       "title": "m11-render3d-main-levelup-anschluss K1: Ownership-Anschluss — Panel-Quelle aus powerupsLayer.build",
       "description": "LEVELUP_BIND_WEAPONS/PASSIVES (leere Konstanten, main.ts Z.456-457) durch die echten Besitz-Arrays des PowerupsLayer ersetzen: Panel-Offerten kommen aus powerupsLayer.build.weapons/.passives (SSOT ProgressionBuild, src/render3d/powerups.ts). Abnahme: npx tsc --noEmit rc=0, Panel-Quelle greift auf build zu (Code-Beleg), hud-Panel-Pins unverändert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T23:16:12Z",
           "by": "build",
           "text": "todo → doing: Lane gestartet: Ownership-Anschluss K1"
+        },
+        {
+          "at": "2026-11-29T23:31:41Z",
+          "by": "build",
+          "text": "doing → review: K1 committed b21f2451: PowerupsLayer im Entry (SSOT), Panel-Quelle aus build.weapons/.passives, Fan-out-Drain. tsc rc=0, 52/52 (hud-panel/simsource/powerups). Rohtext-Pins der Verkabelungs-Lane 1:1 umgezogen (requests.md-Eintrag)."
         }
       ],
       "created": "2026-11-29T23:16:07Z",
-      "updated": "2026-11-29T23:16:12Z"
+      "updated": "2026-11-29T23:31:41Z"
     },
     {
       "id": 22911,
       "title": "m11-render3d-main-levelup-anschluss K2: hint-Zeilen + feed.pick an echten Ereignisring",
       "description": "hint-0/hint-1 (Evolutionspfad-Zeilen) und Eingangsverkabelung feed.pick an die echte Sim-Quelle binden (Verkabelungs-Lane-Doku, Abschnitt Folge-Karten). Abnahme: tsc rc=0, Pins in Lane-Doku mit Zeilenbeleg.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-29T23:31:41Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: hint-Zeilen (Evolutionspfad) + Eingangsverkabelung feed.pick"
+        },
+        {
+          "at": "2026-11-29T23:41:29Z",
+          "by": "build",
+          "text": "doing → review: K2 committed c959589f: hints (LEVELUP_PANEL_HINT_Y/PITCH, levelupHintLines, vm+ops+boxes hint-0/1, lantern zentriert) aus fields.evoReady (main.ts cached je Level aus evolutionReadyList über build-SSOT); Eingangsverkabelung keydown 1-3/Pfeile/Enter+Space -> feed.pick. hud.ts minimal angefasst (claim-frei, requests.md-Begründung folgt in K4-Doku). tsc rc=0, 52/52."
+        }
+      ],
       "created": "2026-11-29T23:16:07Z",
-      "updated": "2026-11-29T23:16:07Z"
+      "updated": "2026-11-29T23:41:29Z"
     },
     {
       "id": 22912,
       "title": "m11-render3d-main-levelup-anschluss K3: Probe + Tests — echtes LEVEL_UP vs build-SSOT",
       "description": "Probe (scripts/m11-levelup-anschluss-probe.mjs) löst ein echtes LEVEL_UP-Ereignis (grantXp), belegt: Panel-Offerten == powerupsLayer.build-Waffen/Passives, hint-Zeilen aus echtem Pfad. Bestehende hud-Panel-Pins bleiben UNVERÄNDERT. Abnahme: Probe-JSON in ~/games/.evidence/, vitest grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T23:41:29Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Probe + Tests"
+        }
+      ],
       "created": "2026-11-29T23:16:07Z",
-      "updated": "2026-11-29T23:16:07Z"
+      "updated": "2026-11-29T23:41:29Z"
     },
     {
       "id": 22913,
