@@ -84,7 +84,28 @@ Tests angepasst (Mindestabstand ≥ 16, Masken-Komponenten ≥ 36 — Zentren-Ba
 unverändert der Vertrag). Nach Umsetzung: 40–46 Komponenten über 5 Seeds, G1–G5
 allPass, Tests 18/18 grün.
 
-### Runde 2 — Urteil folgt
+### Runde 2 — FAIL 3,5/5 (Basis 3/5, Krone 3,5/5, Fuß 3,5/5) → Hebel umgesetzt
+
+Rückgabeliste Runde 2 (umgesetzt, siehe Commits):
+1. **Oberlicht-Variation statt Uniformität**: nur ~50–60 % der Steine lit
+   (deterministisch, höhengewichtet 0,3 + 0,5·heightFrac), Licht-Lage je Stein
+   über `tone` versetzt. *Einschränkung:* die gewünschte Entsättigung ~#5b7f4d
+   ist mit der 32-Farben-Palette nicht darstellbar (nur #3d5a38/#6f9b58) —
+   stattdessen variieren Lichtmenge/Lage; ggf. Palette-Erweiterung (Folgetruck).
+2. **Cluster-Stapelung**: 1-px-dunkle Innenkontur um jeden Stein (Spalt zwischen
+   überlappenden Steinen), Stapel-Reihenfolge unten→oben (Licht trifft den
+   vordersten Stein).
+3. **Fuß-Silhouette**: Bandkanten-Brechung verstärkt (13-er-Welle + Periode 41
+   ±20 px + Periode 67 ±10 px) — keine glatten Groß-Hügelbögen mehr.
+
+Anmerkung: Der AD nannte durchgehend `src/worldgen/rock-set.ts` — diese Datei ist
+bewusst DRAUSSEN (Rezept-Datei, nicht im Claim); die Hebel sitzen in
+`src/worldgen/rocktex.ts` (dort liegt die Textur-Erzeugung).
+
+Stand nach Umsetzung: 41–45 Masken-Komponenten über 5 Seeds (keine Splitter),
+G1–G5 11/11 PASS, Tests 18/18 grün.
+
+### Runde 3 — abschließend, Urteil folgt
 
 ## ERHALT-PFlicht
 
