@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23097,
+  "next": 23161,
   "cards": [
     {
       "id": 1,
@@ -38824,6 +38824,48 @@
       "notes": [],
       "created": "2026-11-30T00:27:14Z",
       "updated": "2026-11-30T00:27:14Z"
+    },
+    {
+      "id": 23157,
+      "title": "m11-render3d-groundtex-chunkvariant K1: Vorher-Probe + Grenzen fixieren",
+      "description": "Kachel-Wiederholungs-Metrik (Paar-Diff/Korrelation ueber 4x4-Chunks) + Naht-Kontrolle auf main (ohne Varianten). Grenzen VOR der Messung in docs/lanes/m11-render3d-groundtex-chunkvariant.md fixieren. Beleg ~/games/.evidence/m11-render3d-groundtex-chunkvariant/vorher.json. Abnahme: vorher.json committed, Wiederholung = 0 reproduzierbar, Naht <= Kontrolle.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T00:49:56Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Grenzen fixieren -> Vorher-Probe auf main"
+        }
+      ],
+      "created": "2026-11-30T00:49:38Z",
+      "updated": "2026-11-30T00:49:56Z"
+    },
+    {
+      "id": 23158,
+      "title": "m11-render3d-groundtex-chunkvariant K2: Wiring Varianten je Chunk",
+      "description": "terrain.ts: makeGroundTexture je Chunk mit groundTileVariant(cx,cz,seed) + makeGroundTextureData(seed,debug,variant) (>=2 Varianten, Variante 0 bytegleich, Makro-Felder chunkuebergreifend geteilt). ERHALT: UV-Skala /4 + Biom-Tints bytegleich (Muster b5e701a7). groundtex.ts NICHT anfassen. Abnahme: npx tsc --noEmit gruen, Diff UV/Tints = 0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T00:49:38Z",
+      "updated": "2026-11-30T00:49:38Z"
+    },
+    {
+      "id": 23159,
+      "title": "m11-render3d-groundtex-chunkvariant K3: Test-Pins",
+      "description": "tests/render3d-groundtex-chunkvariant.test.ts: Varianten-Verteilung deterministisch je Seed, Variante-0-Bytegleichheit, Naht-Metrik im Band, Negativ-Check (ohne Varianten = Vorher-Wert). Abnahme: npx vitest run tests/render3d-groundtex-chunkvariant.test.ts gruen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T00:49:38Z",
+      "updated": "2026-11-30T00:49:38Z"
+    },
+    {
+      "id": 23160,
+      "title": "m11-render3d-groundtex-chunkvariant K4: Nachher-Probe + Kontaktbogen + AD-Urteil",
+      "description": "Nachher-Probe (Wiederholung messbar gesenkt vs. vorher.json, Naht <= Kontrolle), Kontaktbogen weit/nahe nach shots/abnahme/m11-groundtex-chunkvariant-*.png, art-director-Urteil 'Kachel-Wiederholung sichtbar gemindert, Naht frei' in Lane-Doku. Abnahme: nachher.json + PNGs + AD-Urteil.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T00:49:38Z",
+      "updated": "2026-11-30T00:49:38Z"
     }
   ]
 }
