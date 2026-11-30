@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26698,
+  "next": 26822,
   "cards": [
     {
       "id": 1,
@@ -46666,6 +46666,48 @@
       ],
       "created": "2026-11-30T17:24:32Z",
       "updated": "2026-11-30T17:49:10Z"
+    },
+    {
+      "id": 26818,
+      "title": "m11-build-fxbake-copy K1: Vorher verifizieren — fx-bake.json fehlt in dist/render3d/gen",
+      "description": "Lane m11-build-fxbake-copy. npm run build laufen lassen, pruefen: dist/render3d/gen/fx-bake.json existiert NICHT (Pass 2 publicDir:false kopiert es nicht). Vorher-Beleg der Lane ~/games/.evidence/m11-assets-boot-404-kette/boot404-k{1,2}-kael.json wiederverwendbar, eigene Probe nach ~/games/.evidence/m11-build-fxbake-copy/. Abnahme: JSON-Beleg mit fehlend=true + Build rc=0.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T18:21:38Z",
+          "by": "build",
+          "text": "todo → doing: K1 Vorher-Verifikation gestartet: npm run build, Pruefung dist/render3d/gen/fx-bake.json fehlt (Lane m11-build-fxbake-copy)"
+        }
+      ],
+      "created": "2026-11-30T18:21:30Z",
+      "updated": "2026-11-30T18:21:38Z"
+    },
+    {
+      "id": 26819,
+      "title": "m11-build-fxbake-copy K2: Kopierzeile fx-bake.json in buildRender3dEntry",
+      "description": "Lane m11-build-fxbake-copy. EINE Kopierzeile in vite.config.ts buildRender3dEntry nach dem copyPropsGlbsToDist-Muster: copyFileSync('public/gen/fx-bake.json', 'dist/render3d/gen/fx-bake.json') (mkdir gen). Tabu: src/gfx/gen-fx.ts, scripts/m11-atlas-ktx2-bake.mjs, public/v2/textures/**, public/hero-sheets/**. Abnahme: tsc rc=0, build rc=0, dist/render3d/gen/fx-bake.json existiert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T18:21:30Z",
+      "updated": "2026-11-30T18:21:30Z"
+    },
+    {
+      "id": 26820,
+      "title": "m11-build-fxbake-copy K3: Test pinnt Kopierliste + Nachher-Build-Probe",
+      "description": "Lane m11-build-fxbake-copy. tests/build-fxbake-copy.test.ts: pinnt, dass der Kopierplan fx-bake.json enthaelt (public/gen/fx-bake.json -> dist/render3d/gen/fx-bake.json) + Nachher-Probe: Datei nach npm run build vorhanden und bytegleich mit public/gen/fx-bake.json. Abnahme: npx vitest run tests/build-fxbake-copy.test.ts gruen, Probe-JSON in ~/games/.evidence/m11-build-fxbake-copy/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T18:21:30Z",
+      "updated": "2026-11-30T18:21:30Z"
+    },
+    {
+      "id": 26821,
+      "title": "m11-build-fxbake-copy K4: Doku Kaltstart-Relevanz + 404-Liste kuerzen",
+      "description": "Lane m11-build-fxbake-copy. docs/lanes/m11-build-fxbake-copy.md: Fix dokumentieren, Kaltstart-Relevanz notieren (prozeduraler Fallback entfaellt im dist-/APK-Boot, Fallback bleibt pixelidentisch), 404-Liste der boot-404-Kette um /render3d/gen/fx-bake.json kuergen, Commit-Nachweis.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T18:21:30Z",
+      "updated": "2026-11-30T18:21:30Z"
     }
   ]
 }
