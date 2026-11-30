@@ -2354,6 +2354,95 @@ export async function loadMoorQueenProp(url: string = MOOR_QUEEN_PROP_URL): Prom
  *  Konzept-Rezept pin_colors / props.ts): Krone, Brust, Moos-Sockel. */
 export const MOOR_QUEEN_GLOW_COLOR = 0x59ffe6;
 
+// --- K2: Prozedurale Animation (schwebend/gleitend, KEIN Biped-Gang) -------
+//
+// Die Moorkönigin schwebt: langsamer Hover-Bob, sanftes Kippen um die
+// Körpermitte, eine trägle Gleit-Drehung um die Hochachse. Alles WÜRDE:
+// Perioden 2–6 s, Amplituden klein. Deterministisch aus dem Sim-Tick (keine
+// Wanduhr — FPS-schwankende Geräte zeigen denselben Zyklus, Muster
+// bellGolemPose/bossPresenzPose), allokationsfrei (Scratch-Vertrag).
+
+/** Hover-Periode: 144 Ticks = 2,4 s bei 60 Hz — würdevoll langsam. */
+export const MOOR_QUEEN_HOVER_TICKS = 144;
+/** Hover-Lift (0 → M → 0 über die Periode): wie der Präsenz-Bob, 2 Weltpixel. */
+export const MOOR_QUEEN_HOVER_M = BOSS_PRESENZ_BOB_M;
+/** Sanftes Kippen um die Körpermitte (Seitwärts, z-Achse): 240 Ticks, ~2°. */
+export const MOOR_QUEEN_SWAY_TICKS = 240;
+export const MOOR_QUEEN_SWAY_RAD = 0.035;
+/** Gleit-Drehung um die Hochachse (yaw): 360 Ticks = 6 s, ~6,9° — die Silhouette
+ *  dreht leicht ins Licht, ohne die Front-Lesung zu verlieren (kein Biped-Gang). */
+export const MOOR_QUEEN_YAW_TICKS = 360;
+export const MOOR_QUEEN_YAW_RAD = 0.12;
+/** Türkis-Glow-Puls (adRestpunkt): 96 Ticks = 1,6 s, ruhiges Atmen. */
+export const MOOR_QUEEN_GLOW_TICKS = 96;
+/** Grund-Opazität der Glow-Spots (additiv) + Pulsamplitude drumherum. */
+export const MOOR_QUEEN_GLOW_BASE = 0.55;
+export const MOOR_QUEEN_GLOW_PULSE = 0.25;
+/** Glow-Spot-Positionen als Höhen-Anteile der Boss-Höhe + Front-Offset (m):
+ *  Krone (0,96), Brust/Umhang (0,60), Moos-Sockel (0,08) — ZIELBILD-Merkmale. */
+export const MOOR_QUEEN_GLOW_SPOTS = [
+  { frac: 0.96, z: 0.10, scaleFrac: 0.12 },
+  { frac: 0.6, z: 0.14, scaleFrac: 0.2 },
+  { frac: 0.08, z: 0.16, scaleFrac: 0.26 },
+] as const;
+
+/** Pose der moor_queen zu einem Sim-Tick (Winkel rad, lift in Metern). */
+export interface MoorQueenPose {
+  /** Hover-Lift über dem Boden. */
+  hoverM: number;
+  /** Sanftes Kippen um die Körpermitte (z-Achse). */
+  swayRad: number;
+  /** Gleit-Drehung um die Hochachse (y-Achse). */
+  yawRad: number;
+  /** Türkis-Glow-Puls (0..1, Opazität der additiven Spots). */
+  glowPulse: number;
+}
+
+/** Vorab allokiertes Pose-Objekt — moorQueenPose beschreibt es nur (kein
+ *  Per-Frame-Allok). GILT NUR BIS ZUM NÄCHSTEN Aufruf (Scratch-Vertrag, wie
+ *  bellGolemPoseScratch). */
+const moorQueenPoseScratch: MoorQueenPose = { hoverM: 0, swayRad: 0, yawRad: 0, glowPulse: 0 };
+
+/**
+ * Prozedurale Pose, deterministisch an den Sim-Tick gebunden (keine Wanduhr):
+ * - Hover: Kosinus-Lift (0 → HOVER_M → 0) über MOOR_QUEEN_HOVER_TICKS —
+ *   Ruhelage bei t=0 (Muster bellGolemPose), sanftes Abheben/Landen.
+ * - Kippen: Sinus über SWAY_TICKS um die Körpermitte (Mittel-Pivot, nicht
+ *   Fußspitze — schwebende Lesung).
+ * - Gleiten: Sinus über YAW_TICKS um die Hochachse, langsame Phase-Verschränkung
+ *   gegen das Kippen (Periode 6 s vs. 4 s — wirkt getragen, nicht mechanisch).
+ * - Glow: Sinus über GLOW_TICKS um BASE ± PULSE (türkis Atmen, adRestpunkt).
+ */
+export function moorQueenPose(tick: number): MoorQueenPose {
+  const hoverT = (2 * Math.PI * tick) / MOOR_QUEEN_HOVER_TICKS;
+  const swayT = (2 * Math.PI * tick) / MOOR_QUEEN_SWAY_TICKS;
+  const yawT = (2 * Math.PI * tick) / MOOR_QUEEN_YAW_TICKS;
+  const glowT = (2 * Math.PI * tick) / MOOR_QUEEN_GLOW_TICKS;
+  moorQueenPoseScratch.hoverM = (0.5 - 0.5 * Math.cos(hoverT)) * MOOR_QUEEN_HOVER_M;
+  moorQueenPoseScratch.swayRad = Math.sin(swayT) * MOOR_QUEEN_SWAY_RAD;
+  moorQueenPoseScratch.yawRad = Math.sin(yawT) * MOOR_QUEEN_YAW_RAD;
+  moorQueenPoseScratch.glowPulse = MOOR_QUEEN_GLOW_BASE + MOOR_QUEEN_GLOW_PULSE * Math.sin(glowT);
+  return moorQueenPoseScratch;
+}
+
+/** Radialer Glow-Spot (additiv, türkis): Textur EINMAL pro Layer erzeugt
+ *  (Konstruktion, nicht Frame-Pfad). Weicher Falloff, heller Kern. */
+function makeGlowSpotTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, "rgba(255,255,255,0.9)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 /**
  * Boss-Darstellung der moor_queen als Prop-GLB (ohne Rig). K1 (Bindung):
  * Prop auf Boss-Höhe normiert, Füße am Boden, Kontaktschatten wie
@@ -2369,9 +2458,18 @@ export class MoorQueenPropLayer {
   readonly pivot: THREE.Group;
   /** Körper-Pivot auf halber Höhe (Schwung/Yaw, K2). */
   readonly body: THREE.Group;
+  /** Türkis-Glow-Akzente (adRestpunkt): additive Sprites, Krone/Brust/Sockel. */
+  readonly glow: THREE.Group;
+  readonly glowMats: THREE.SpriteMaterial[] = [];
   readonly shadow: THREE.Mesh;
   readonly asset: MoorQueenPropAsset;
   readonly mat: THREE.MeshToonMaterial;
+  /** K2: Spawn-Inszenierung opt-in (Muster BossBillboardLayer: Default aus =
+   *  Bestandsvertrag; Tests render3d-boss-stage/-presenz bleiben unberührt). */
+  spawnIntro = false;
+  /** Spawn-Tick (Intro-Start); null = kein Intro aktiv. Terminiert exakt nach
+   *  BOSS_SPAWN_INTRO_TICKS (Rise/Alpha-Kurven des Bestands, nur gelesen). */
+  introSpawnTick: number | null = null;
   private readonly scratch3 = new THREE.Vector3();
 
   constructor(asset: MoorQueenPropAsset, scene: THREE.Scene) {
@@ -2381,7 +2479,7 @@ export class MoorQueenPropLayer {
 
     // Material = exaktes Muster der GLB-Prop-Bindung (propsGltf/bell_golem):
     // Toon mit gradientMap + Night-Ambient. transparent + opacity: die Spawn-
-    // Alpha-Ramp (bossSpawnAlpha, K2) fadet das Prop ohne Material-Tausch;
+    // Alpha-Ramp (bossSpawnAlpha, Bestand) fadet das Prop ohne Material-Tausch;
     // in der Ruhelage exakt 1 (visuell identisch zum opaken bell_golem-Pfad).
     this.mat = new THREE.MeshToonMaterial({ map: asset.map ?? undefined, gradientMap: toonGradientMap(), transparent: true });
     applyPropsNightAmbient(this.mat);
@@ -2397,6 +2495,28 @@ export class MoorQueenPropLayer {
     this.body.add(mesh);
     this.pivot.add(this.body);
 
+    // Türkis-Glow-Akzente (adRestpunkt der Asset-Lane): additive Sprites an
+    // der Glow-Gruppe (folgt dem Körper). Texture/Materials EINMAL allokiert;
+    // update() schreibt nur Opazitäten.
+    const glowTex = makeGlowSpotTexture();
+    this.glow = new THREE.Group();
+    for (const spot of MOOR_QUEEN_GLOW_SPOTS) {
+      const m = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: MOOR_QUEEN_GLOW_COLOR,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        opacity: MOOR_QUEEN_GLOW_BASE,
+      });
+      this.glowMats.push(m);
+      const s = new THREE.Sprite(m);
+      s.position.set(0, (spot.frac - 0.55) * h, spot.z);
+      s.scale.setScalar(spot.scaleFrac * h);
+      this.glow.add(s);
+    }
+    this.body.add(this.glow);
+
     // Kontaktschatten (Muster BossBillboardLayer/BellGolemPropLayer:
     // 0,55 × heightM, Textur aus sprites.ts)
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
@@ -2409,12 +2529,29 @@ export class MoorQueenPropLayer {
   }
 
   /** Platziert + stellt den Boss für Sim-Tick `tick` an (x, z). Deterministisch:
-   *  gleicher Tick ⇒ gleiche Pose. Allokationsfrei (nur Scratch schreiben). */
+   *  gleicher Tick ⇒ gleiche Pose. Allokationsfrei (nur Scratch schreiben).
+   *  Spawn-Intro (opt-in, spawnIntro + introSpawnTick): Rise wächst vom Boden
+   *  (Muster Billboard: bossSpawnRise), Alpha-Ramp bossSpawnAlpha fadet Prop +
+   *  Glow-Spots; nach BOSS_SPAWN_INTRO_TICKS exakt Ruhelage (Intro terminiert). */
   update(x: number, z: number, tick: number): void {
+    const pose = moorQueenPose(tick);
     const groundY = heightNearest(x, z);
-    this.pivot.position.set(x, groundY, z); // K2: + Hover-Lift aus der Pose
-    this.pivot.scale.setScalar(1); // K2: Spawn-Intro-Rise
-    this.body.rotation.set(0, 0, 0); // K2: Schwung/Yaw aus der Pose
+    this.pivot.position.set(x, groundY + pose.hoverM, z);
+    this.body.rotation.set(0, pose.yawRad, pose.swayRad);
+    let grow = 1;
+    let alpha = 1;
+    if (this.spawnIntro && this.introSpawnTick !== null) {
+      const elapsed = tick - this.introSpawnTick;
+      if (elapsed >= BOSS_SPAWN_INTRO_TICKS) {
+        this.introSpawnTick = null; // Intro terminiert — exakt Ruhelage
+      } else {
+        grow = bossSpawnRise(elapsed);
+        alpha = bossSpawnAlpha(elapsed);
+      }
+    }
+    this.pivot.scale.setScalar(grow);
+    this.mat.opacity = alpha;
+    for (const m of this.glowMats) m.opacity = pose.glowPulse * alpha;
     const s = MOOR_QUEEN_PROP_HEIGHT_M * 0.55;
     this.shadow.position.set(x, groundY + 0.03, z);
     this.shadow.scale.set(s, 1, s);
@@ -2554,6 +2691,14 @@ export function bootMoorQueenPropProbe(): void {
     setPoseTick: (t: number) => {
       poseTick = t;
       return poseTick;
+    },
+    pose: () => JSON.parse(JSON.stringify(moorQueenPose(poseTick))),
+    /** Spawn-Intro (opt-in): markiert den Spawn-Moment am Layer. */
+    beginSpawn: (spawnTick: number) => {
+      if (!layer) return null;
+      layer.spawnIntro = true;
+      layer.introSpawnTick = spawnTick;
+      return { spawnIntro: layer.spawnIntro, introSpawnTick: layer.introSpawnTick };
     },
     setCam: (mode: string) => {
       camMode = mode === "game25" ? "game25" : "closeup";
