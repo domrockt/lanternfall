@@ -1,0 +1,8 @@
+Lane m11-render3d-pilz-farb-ssot-aufraeumen fertig (2026-11-30, Karten #24688/#24689/#24690).
+K1 #24688: Inventar aller 0x3fd0c9/0x59ffe6-Referenzen (src/+tests/) als Tabelle in docs/lanes/m11-render3d-pilz-farb-ssot-aufraeumen.md (Commit c11f3268).
+  Befund: SSOT = 0x59ffe6 (props.ts:254) durchgehend; der K2-Rest (lights.ts-Kommentar 'behauptet 0x3fd0c9') war durch merge-m11-render3d-pilz-emissive-const (4628154d) bereits behoben.
+K2 #24689: lights.ts-Kommentar gepolstert (doppelte SSOT-Nennung zu einer klaren Aussage; 0 Code-Verhalten, genau 1x 0x3fd0c9 als Historie bleibt) — Commit 443dc21c.
+K3 #24690: tests/render3d-shader-wrap-rest.test.ts Pin auf SSOT-Stand umformuliert: hinfällige Erwartung 'PILZ_LIGHT_COLOR (0x3fd0c9) bleibt legitime Licht-Farbe' entfernt;
+  neu gepinnt: 0x3fd0c9 genau 1x in lights.ts, ausschließlich in einer Kommentarzeile (Historie), 0 in Code-Zeilen — Commit 784a38e3.
+Abnahme: npx tsc --noEmit rc=0; npm test 456 Dateien / 4649 Tests grün (inkl. render3d-pilz-punktlicht + render3d-pilz-dezim, unangetastet = Erhalt-Pflicht); npm run build rc=0.
+Keine Verhaltensänderung (nur Kommentare + Test-Erwartung). Keine Beleg-Shots nötig (rein statischer Aufräum-Job). Offene Punkte: keine.
