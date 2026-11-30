@@ -520,23 +520,30 @@ function measureReedSteps(px) {
       }
       profile.push(lo);
     }
-    // Stufen zählen: Plateau-Stufe-Plateau (geglättet).
+    // Stufen zählen: gesetzte Plateaus (≥ 2 Samples innerhalb tol) und
+    // Vergleich ihrer Level — Plateau-Stufe-Plateau (geglättet).
     const w = profile.map((x, i) => {
       const a = profile[Math.max(0, i - 1)], b = profile[i], c = profile[Math.min(profile.length - 1, i + 1)];
       const vals = [a, b, c].filter((y) => y !== null);
       return vals.length ? vals.reduce((u, y) => u + y, 0) / vals.length : null;
     });
-    let steps = 0, i = 0;
     const tol = (x) => 0.12 * x + 0.006;
-    while (i < w.length - 2) {
+    const segs = [];
+    let i = 0;
+    while (i < w.length) {
       if (w[i] === null) { i++; continue; }
-      let j = i;
-      while (j < w.length - 1 && w[j + 1] !== null && Math.abs(w[j + 1] - w[i]) <= tol(w[i])) j++;
-      if (j >= w.length - 1 || w[j + 1] === null) break;
-      let k = j + 1;
-      while (k < w.length - 1 && w[k + 1] !== null && Math.abs(w[k + 1] - w[j + 1]) <= tol(w[j + 1])) k++;
-      if (Math.abs(w[j + 1] - w[i]) >= 0.02) steps++;
-      i = Math.max(k, j + 1);
+      let j = i, sum = w[i], cnt = 1;
+      while (j + 1 < w.length && w[j + 1] !== null &&
+             Math.abs(w[j + 1] - sum / cnt) <= tol(sum / cnt)) {
+        j++; sum += w[j]; cnt++;
+      }
+      segs.push({ level: sum / cnt, settled: cnt >= 2 });
+      i = j + 1;
+    }
+    const settledLevels = segs.filter((s) => s.settled).map((s) => s.level);
+    let steps = 0;
+    for (let sIdx = 1; sIdx < settledLevels.length; sIdx++) {
+      if (Math.abs(settledLevels[sIdx] - settledLevels[sIdx - 1]) >= 0.02) steps++;
     }
     const valid = profile.filter((x) => x !== null);
     if (valid.length < 8) continue;
