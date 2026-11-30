@@ -162,15 +162,15 @@ try {
     const out = [];
     const silGroup = globalThis.__lf3dProps.moonRimSil?.group ?? null;
     for (const child of group.children) {
-      if (!child.isInstancedMesh) continue;
+      if (!child.isInstancedMesh && !child.isMesh) continue;
       const isSil = silGroup != null && (child.parent === silGroup || child.material.isShaderMaterial === true);
       out.push({
         name: child.name || "(unnamed)",
-        kind: isSil ? "sil" : child.name.startsWith("propfb:") ? "fallback" : child.name.startsWith("propextra:") ? "extra" : "glb",
-        instances: child.count,
+        kind: isSil ? "sil" : !child.isInstancedMesh ? "baked" : child.name.startsWith("propfb:") ? "fallback" : child.name.startsWith("propextra:") ? "extra" : "glb",
+        visible: child.visible,
+        instances: child.isInstancedMesh ? child.count : 1,
         trisPerInstance: Math.round(trisPer(child.geometry)),
         castShadow: child.castShadow,
-        visible: child.visible,
         geometryUuid: child.geometry.uuid,
         material: child.material.type,
       });
@@ -186,16 +186,31 @@ try {
   result.measured = await page.evaluate(async (names) => {
     const raf2 = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
     const read = () => ({ calls: window.__lf3d.info.render.calls, tris: window.__lf3d.info.render.triangles });
+    // Mond-Schattenpass taktaufgelöst (MOON_SHADOW_TAKT=2, lights.ts K2
+    // schatten-budget): je Sample-Frame läuft der Pass zufällig mit/ohne →
+    // Ein-Frame-Deltas wären nicht deterministisch (Beleg w2-K3: propsTrisDelta
+    // 304326 vs 371012 je nach Takt-Phase). MESS-VERTRAG: 3 Samples, MINIMUM
+    // je Messung = der stabile Haupt-Pass ohne Schattenpass — identisch zur
+    // Baseline-Konvention (probe-vorher.json).
+    const readMin = async () => {
+      let best = read();
+      for (let i = 0; i < 2; i++) {
+        await raf2();
+        const s = read();
+        if (s.calls < best.calls || (s.calls === best.calls && s.tris < best.tris)) best = s;
+      }
+      return best;
+    };
     const group = globalThis.__lf3dProps.group;
     const silGroup = globalThis.__lf3dProps.moonRimSil?.group ?? null;
     const out = {};
     await raf2();
-    out.total = read();
+    out.total = await readMin();
     const hide = async (obj, key) => {
       if (!obj) { out[key] = { error: "not found" }; return; }
       const v = obj.visible; obj.visible = false;
       await raf2();
-      out[key] = read();
+      out[key] = await readMin();
       obj.visible = v;
       await raf2();
     };
