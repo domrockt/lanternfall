@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24189,
+  "next": 24213,
   "cards": [
     {
       "id": 1,
@@ -41535,6 +41535,46 @@
       ],
       "created": "2026-11-30T06:07:08Z",
       "updated": "2026-11-30T07:06:42Z"
+    },
+    {
+      "id": 24189,
+      "title": "m11-render3d-propsgltf-instancing K1: Vorher-Probe Draw-Calls/Dreiecke je Prop-Typ",
+      "description": "Probe (Muster m11-proto-device.mjs/zielszene-probe, Host-Chromium iGPU, Renderer-String-Pflicht) misst auf Ger\u00e4testufe A (2560x1600 Buffer): Draw-Calls/Dreiecke der props.group gesamt + je Prop-Typ (GLB-Bindungen, Extras, Fallback, Sil-Layer, Schatten-Pass), propsReady-Status. Baseline-JSON nach ~/games/.evidence/m11-render3d-propsgltf-instancing/. Abnahme: JSON mit calls/tris je Typ + gemessenem props-Delta, 0 JS-Fehler. [lane #23858, K1 done: Baseline 55 Calls gesamt / props.group 36 (18 Meshes + 18 Sil-Rims) / 304326 Tris (80%), Belege .evidence + shots/abnahme; Merge 3f83cfc1]",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T07:27:28Z",
+      "updated": "2026-11-30T07:27:28Z"
+    },
+    {
+      "id": 24190,
+      "title": "m11-render3d-propsgltf-instancing K2: Instancing/Zusammenfassung GLB-Draws (<12 Calls)",
+      "description": "propsGltf.ts: GLB-Draws zusammenfassen (Atlas-Batch/BatchedMesh je Rezeptgruppe), Sichtverhalten im Nahband unveraendert. Pins tris-budget/dezimierung/geroell-bindung bleiben gruen, PROP_GLB_BINDINGS nicht gelockert. Abnahme: npx tsc rc=0, gezielte Tests gruen, Nachher-Probe draw calls < 12. [lane #23859, Merge 3f83cfc1 \u2014 blocked: Runner-Abschlussbudget, Backing-Verdrahtung offen, Ziel <12 Calls NICHT erreicht; additive Infrastruktur committed (eliteRim attachStatic + aBaseY-Shader-Guard, Atlas-Helfer atlasTileRect/remapUvIntoTile); Follow-up via requests.md]",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T07:27:28Z",
+      "updated": "2026-11-30T07:27:28Z"
+    },
+    {
+      "id": 24191,
+      "title": "m11-render3d-propsgltf-instancing K3: Nachher-Probe + Tris-Delta + Nahband-Kontaktbogen",
+      "description": "Nachher-Probe wie K1; Draw-Calls vor/nach im JSON (Ziel < 12), Tris-Delta % dokumentiert. Kontaktbogen Nahband vor/nach als shots/abnahme/m11-propsgltf-instancing-*.png, Urteil >= 4/5 (scene-review-vs-target/art-director). Abnahme: PNG-Paare + AD-Urteil im JSON/Doku. [lane #23860, Merge 3f83cfc1 \u2014 blocked: haengt an K2 (kein Nachher-Stand); Vorher-Shot steht, Probe wiederverwendbar (--label nachher)]",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T07:27:28Z",
+      "updated": "2026-11-30T07:27:28Z"
+    },
+    {
+      "id": 24192,
+      "title": "m11-render3d-propsgltf-instancing K4: Tests + Suite + Lane-Abschluss",
+      "description": "tests/render3d-propsgltf-instancing.test.ts (Draw-Vertrag + Erhalt-Pins: tris-budget, dezimierung, geroell-bindung, bindings unveraendert). npm run build + Suite einmal gruen, Lane-Doku docs/lanes/m11-render3d-propsgltf-instancing.md, .lane-done. [lane #23861, Merge 3f83cfc1 \u2014 blocked: haengt an K2; tsc rc=0 + gezielte Tests gruen, Draw-Vertrag-Test + Suite-Abschluss nach K2-Follow-up]",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T07:27:28Z",
+      "updated": "2026-11-30T07:27:28Z"
     }
   ]
 }
