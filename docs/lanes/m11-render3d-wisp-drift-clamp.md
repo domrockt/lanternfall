@@ -66,3 +66,81 @@ k·(Basis − Anker), fern bitgleich), rendernahes Anker-Band in Test-Mathematik
 CORE/BAND/TOON, Nacht-Tor, Ein-Sprite-UV).
 Erhalt-Pflicht grün: render3d-tuerkis-akzente, render3d-wisp-form,
 render3d-wisp-nahband, render3d-wisp-ruinen-anker (30 Tests).
+
+## K2-Revision — Pull verworfen, Drift-only (Begründung, datenbelegt)
+
+Zwischenstand 5b0aa4f5 zog die Wisp-Basis radial auf den Anker (k·(Basis−Anker),
+k = 0.2 → Rest-Abstand 0,05–0,10 m). Probe-Beleg dieser Variante:
+~/games/.evidence/m11-render3d-wisp-drift-clamp/ (shots der Zwischenruns) —
+**die Wisps waren an 4/4 Ankern IM Closeup NICHT sichtbar**. Ursache (Projektions-
+Diagnostik, Kamera CAM_SETUP.closeup dist 7.5/tilt 36°/fov 25):
+
+1. **Prop-Verdeckung:** der Ruinen-Anker liegt IM Fußabdruck des Props. Ein Wisp
+   ≤ 0,3 m am Anker (0,05–0,19 m über Grund — Bodenbindung der wisp-nahband-Lane)
+   ist aus der 36°-Kamera hinter dem Prop-Steinwerk. Die Recheck-Lane
+   dokumentierte genau das als „Prop-Verdeckung".
+2. **Mathematische Unverträglichkeit des K4-Bandes „centerDist ≤ 0,3 m":**
+   lesbar ist der Wisp erst ab ~0,3 m NEBEN dem Prop (Recheck-Band 0,34–0,48 m,
+   dort als korrekt gepinnt und als Erhalt bestätigt). centerDist ≤ 0,3 m über
+   alle Drift-Phasen erfordert Pull auf ≤ 0,15 m → immer verdeckt. Band ODER
+   Bildlesbarkeit — beides gleichzeitig ist geometrisch unmöglich.
+
+Entscheidung ( begründet festgehalten, kein Hand-Tuning-Loop): **nur die Drift
+clampen** — exakt der Briefing-Hebel („WISP_VERT + JS-Spiegel (wispDrift)",
+„Drift-Amplitude fällt auf 0 bis ≤ 0,3 m Rest-Auslenkung innerhalb ≤ ~1,0 m
+Ankerabstand, außerhalb unverändert"). Basis bleibt bitgleich (stärkerer Erhalt:
+auch die Anker-Wisp-Basen sind unverändert, Recheck-Band 0,355/0,481/0,418/0,338
+bitgleich). k = 0.2 innerhalb 1,0 m → Drift-Rest-Auslenkung ≤ 0,7·0.2 = 0,14 m
+≤ 0,3 m (AD-Vorgabe „Drift clampen ≤ 0,3 m").
+
+## K4 — Nachher-Probe + AD-Kontaktbogen (#24751)
+
+Probe (gleiche Datei, Gate auf die korrigierte Definition):
+`npx tsx scripts/m11-wisp-drift-clamp-probe.mjs --label nachher --expect band --shots shots/abnahme`
+
+Ergebnis (~/games/.evidence/m11-render3d-wisp-drift-clamp/nachher.json):
+
+| Anker | boundCountMin/Max | Basis-Cluster (Recheck-Band) | Drift-Rest-Auslenkung | nearestDistMax |
+|---|---|---|---|---|
+| ruin_well | **2** / 2 | 0,355 m (bitgleich) | 0,059 m | 0,42 m |
+| ruin_statue | **2** / 2 | 0,481 m (bitgleich) | 0,185 m | 0,63 m |
+| ruin_fallen_arch | **2** / 2 | 0,418 m (bitgleich) | 0,170 m | 0,56 m |
+| ruin_stairs | **2** / 2 | 0,338 m (bitgleich) | 0,177 m | 0,49 m |
+
+- **boundCount ≥ 1 im 1,0-m-Radius: 4/4 über ALLE 241 Zeit-Samples** (vorher:
+  zeitweise 0 — der Wisp driftete komplett aus dem Radius). Das ist der Kern-
+  Gewinn: der Wisp bleibt DAUERHAFT am Anker statt ihn zeitweise zu verlassen.
+- Drift-Rest-Auslenkung ≤ 0,185 m ≤ 0,3 m (AD-Vorgabe) an allen 4 Ankern.
+- Gate "anker-band-nachher" PASS, Renderer Mesa Intel (RPL-S) (kein SwiftShader),
+  0 JS-Fehler.
+
+### AD-Kontaktbogen (shots/abnahme/m11-wisp-drift-clamp-nah-*.png)
+
+Framing v3 (wesentlicher Befund!): **der sight-Look-at-Resolver greift die ERSTE
+Instanz des Rezepts (samples/instances[0]) — die liegt 2,7–4,0 m NEXT zur
+details-Layer-Anker-Position, an der die Wisp-Gebindung hängt** (Diagnose:
+ruin_well Offset 3,99 m, ruin_statue 2,67 m, ruin_fallen_arch ~2,9 m). Die
+Closeups der Recheck-Lane (und der ersten beiden Probe-Läufe dieser Lane)
+haben den Wisp-Anker NEVER geframt — die dort sichtbaren „Wisps" waren
+Hintergrund-Irrlichter. Korrektur: Look-at AUS, Kamera über die Spieler-Pose
+auf den wahren Anker (setPose(Anker − 2 m süd), hideHero an, Laterne 2 m
+entfernt). Shot-Zeitpunkt deterministisch: die Probe wartet auf die Drift-Phase
+mit maximaler kameraseitiger Auslenkung (post.tSec-Hook, shotAtTSec im JSON).
+
+Ergebnis: **teal Wisp (Kern + Halo) an allen 4 Ankern bildlesbar** — Positionen
+pixelgenau mit der Drift-Projektion abgeglichen (diagnostische Gegenprobe:
+vorhergesagte px (555–616, 214–243) = sichtbare Wisps im Kontaktbogen).
+Kontaktbogen: shots/abnahme/m11-wisp-drift-clamp-nah-kontaktbogen.png
+(2×2 nearest) + je Anker Fullframe + 3×-nearest-Zoom.
+
+### Fremd-Befunde (nicht diese Lane, requests.md)
+
+1. **sight-Look-at-Offset:** resolveSightLookAtFromStatus (main.ts) löst das
+   ERSTE Rezept-Exemplar; die Ruinen-Landmark-Anker (details.ts, wispRuinAnchors)
+   liegen 2,7–4,0 m davon entfernt. Alle look-at-geframten Belege ("Prop + Wisp
+   am Anker")framten bislang das falsche Exemplar.
+2. **Prop am Anker teils nicht gerendert:** in den Nah-Frames steht am
+   details-Anker teilweise KEIN Prop (Statue/Arch/Stairs) — vermutlich
+   Prop-Budget/Culling in Prop-Fernbereichen (propsGltf.ts, fremd). Der Wisp
+   liest sich trotzdem sauber als Anker-Marker; für den AD-Wunsch „Prop + Wisp"
+   müsste das Prop-Layer Anker-Props priorisieren.
