@@ -120,14 +120,23 @@ Belege liegen unter `~/games/.evidence/m11-render3d-wasser-ufer-saum/`.
 
 ## Offene Punkte / Übergaben
 
+0. **art-director-Abnahme (Kontakt­bogen vor/nach, 30.11.):** Saumbreite **4/5**, Kontur
+   **4/5** („durchgehende helle dünne Linie ~1–2 px real, sauber“), Gesamteindruck
+   **4/5** — Ziel ≥ 4/5 für Saum+Kontur erreicht. FAIL nur Kriterium Platten-Look (3/5):
+   **Rest-Quads** in alter Platten-Farbe bei S (schwebendes Quad im Wasser), mp (2 Quads
+   am Uferfuß), rng (kleines Quad) — vermutlich foamQ-Flächen/Einzelpunkt-Blobs, die
+   nicht an die neue Kontur snappen. AD: „Keine Änderung an Saumbreite/Kontur nötig.“
+   → Nachbesserung NUR nach Rücksprache (Supervisor-Abbruchkriterium), siehe Punkt 1.
 1. **Rest-Saum rng (78 px):** die Uferzelle selbst trägt foamBase = 1 (shoreDistance 0
-   auch 0,5 m tief in der Zelle) — helle Wellenkämme füllen dort die halbe Zelle.
-   Hebel wäre eine dünner aufgelöste foamBase (shoreDistance nicht nur an
-   Uferzellen 0) — liegt in src/worldgen/water.ts (fremd, Claim-Anfrage nötig) oder
-   einer weiteren Rampe im Schaum-Term (water.ts). Entscheidung offen.
+   auch 0,5 m tief in der Zelle) — helle Wellenkämme füllen dort die halbe Zelle;
+   dieselben foamQ-Flächen erklärt die AD-Rest-Quads. Hebel wäre eine dünner
+   aufgelöste foamBase (shoreDistance nicht nur an Uferzellen 0) — liegt in
+   src/worldgen/water.ts (fremd, Claim-Anfrage nötig) oder einer weiteren Rampe im
+   Schaum-Term (water.ts). Entscheidung offen.
 2. **Kontur-Fenster der frozen Probe sucht an der Zellgrenze s = 0,5** — an Punkten
    mit verschobener Wasserlinie (mp: s ≈ 1,4) misst sie 0. Hebel: Übergang aus der
    Maske scannen statt Zellgrenze anzunehmen (Probe-Edit — eingefroren, nur mit
    Rücksprache).
-3. art-director-Abnahme des Kontaktbogens: siehe Karten-Notiz #23987.
+3. art-director-Abnahme des Kontaktbogens: Saum/Kontur/Stimmung je 4/5 ✓; FAIL nur
+   Rest-Platten-Quads (S/mp/rng) → Punkt 1, Nachbesserung nach Rücksprache.
 
