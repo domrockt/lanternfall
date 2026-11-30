@@ -704,6 +704,16 @@ export function createRenderer(options: RendererOptions = {}): void {
   const biomeScratch = new Float32Array(3);
   let jsMsAvg = 0;
   let jsMsMax = 0;
+  // K2 (m11-render3d-main-attribution-hooks, Fix-Empfehlung 4 endurance-guard):
+  // Rolling-ms je System (Muster jsMs/post.renderMs) für billboards/details/
+  // worldfield — schließt die letzte Attribution-Lücke (Rest-JS ≈ gesamt −
+  // sim − fx − post − diese drei ≈ 0). Messwerte, KEIN Verhalten-Change.
+  let billboardsMsAvg = 0;
+  let billboardsMsMax = 0;
+  let detailsMsAvg = 0;
+  let detailsMsMax = 0;
+  let worldMsAvg = 0;
+  let worldMsMax = 0;
   /** K1-Beleg: JS-ms der Effekt-Ebene je Frame (fx.update allein, Probe-Tor < 0.5 ms). */
   let fxJsMsAvg = 0;
   let fxJsMsMax = 0;
@@ -768,7 +778,12 @@ export function createRenderer(options: RendererOptions = {}): void {
     // Grundfarben des Bodens bleiben beim WorldField-Splat (m11-world-ground-mood);
     // die Zonen wirken in der Hauptszene über Fog/Himmel/Hemisphere.
     lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
+    // K2 (Attribution): Rolling-ms billboards (Messhaken, kein Verhalten-Change).
+    const tBillboards = performance.now();
     billboards.update(sim, lights.lantern.position, tSec);
+    const billboardsJs = performance.now() - tBillboards;
+    billboardsMsAvg = billboardsMsAvg * 0.95 + billboardsJs * 0.05;
+    if (billboardsJs > billboardsMsMax) billboardsMsMax = billboardsJs;
     // K1 (m11-render3d-main-levelup-anschluss): Powerup-Ebene im Frame-Pfad —
     // Pop-Alter (stepSim, deterministisch) + Mirror in die Instanzen (render,
     // Spielerposition in Metern via pxToM, dieselbe Laterne wie Gegner/Boss).
@@ -836,8 +851,17 @@ export function createRenderer(options: RendererOptions = {}): void {
     fxJsMsAvg = fxJsMsAvg * 0.95 + fxJs * 0.05;
     if (fxJs > fxJsMsMax) fxJsMsMax = fxJs;
 
+    // K2 (Attribution): Rolling-ms worldfield/details (Messhaken).
+    const tWorld = performance.now();
     world.update(camera.position, lights.lantern.position, tSec);
+    const worldJs = performance.now() - tWorld;
+    worldMsAvg = worldMsAvg * 0.95 + worldJs * 0.05;
+    if (worldJs > worldMsMax) worldMsMax = worldJs;
+    const tDetails = performance.now();
     details.update(camera.position, camRightVector(camRight), tSec);
+    const detailsJs = performance.now() - tDetails;
+    detailsMsAvg = detailsMsAvg * 0.95 + detailsJs * 0.05;
+    if (detailsJs > detailsMsMax) detailsMsMax = detailsJs;
 
     // K3 (post.render-tSec, Lane m11-render3d-main-bossmirror-live): tSec des
     // Frames + Dauer des Post-Passes je Frame erfassen (Messwert, KEIN
@@ -985,6 +1009,14 @@ export function createRenderer(options: RendererOptions = {}): void {
       applyOffer: (offer: Offer) => powerupsLayer.applyOffer(offer),
     },
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
+    // K2 (m11-render3d-main-attribution-hooks): Rolling-ms je System (Fix-
+    // Empfehlung 4 endurance-guard) — Lesung für Probe/Verify. Rest-JS =
+    // jsMs − post.renderMs − fx.jsMs − ms.billboards − ms.details − ms.world.
+    ms: {
+      billboards: () => ({ avg: billboardsMsAvg, max: billboardsMsMax }),
+      details: () => ({ avg: detailsMsAvg, max: detailsMsMax }),
+      world: () => ({ avg: worldMsAvg, max: worldMsMax }),
+    },
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
     anchor,
