@@ -144,3 +144,25 @@ Kontaktbogen: shots/abnahme/m11-wisp-drift-clamp-nah-kontaktbogen.png
    Prop-Budget/Culling in Prop-Fernbereichen (propsGltf.ts, fremd). Der Wisp
    liest sich trotzdem sauber als Anker-Marker; für den AD-Wunsch „Prop + Wisp"
    müsste das Prop-Layer Anker-Props priorisieren.
+
+## AD-Abnahme (#24751)
+
+Subagent art-director (Skill scene-review-vs-target) auf dem Kontaktbogen +
+Zooms. **Urteil: PASS — Note 4** (Muss neu: nichts).
+
+| Anker | bildlesbar | Note |
+|---|---|---|
+| ruin_well | PASS (Kern teils an Laternenkante, teal/orange komplementär) | 4 |
+| ruin_statue | PASS (bester Frame) | 4,5 |
+| ruin_fallen_arch | PASS (auch im 1×-Frame sofort erkennbar) | 4,5 |
+| ruin_stairs | PASS (zusätzlicher zweiter Wisp sichtbar) | 4 |
+
+Datenbeleg von der AD geprüft (nachher.json: boundCountMin 2 an 4/4 Ankern,
+Clamp ≤ 0,186 m, Basis-Band bitgleich). Nicht blockierende Nachbessern:
+1. Punktierte Ring-Kontur um den Kern = **absichtliches Dither-Band**
+   (WISP_BAND_ALPHA 0.5, Hash-Stipple zwischen Kern und Halo, tuerkis-dichte
+   K3, testgepinnt in render3d-tuerkis-akzente) — kein Artefakt, keine Änderung.
+2. „Glimmernd" als GIF belegen (2–3 s Core-Puls) — ergänzender Beweis, Puls/
+   Halo-Atmung existiert (wispGlow, WISP_FLOOR 0.45); als offener Punkt für eine
+   Folge-Karte notiert (die Recheck-Abnahme hatte Muss 2a „glimmernd" bereits
+   bestätigt).
