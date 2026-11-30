@@ -1,0 +1,34 @@
+Lane m11-render3d-groundtex-chunkvariant — ABGESCHLOSSEN (alle 4 Karten K1–K4, Commit 6c218fc0).
+
+Ziel: K3-Wiring der feinschliff-Lane auf src/render3d/terrain.ts — Boden-Textur
+je Chunk über groundTileVariant(cx,cz,WORLD_SEED) + makeGroundTextureData
+(seed,debug,variant), um die sichtbare Kachel-Wiederholung des 128-m-Feldes zu
+mindern. groundtex.ts selbst nicht entwickelt, nur 1:1 aus der feinschliff-Lane
+übernommen (bytegleich zu ce1c04f9, diff-verifiziert); deren Merge kam während
+der Lane auf main.
+
+Messwerte (Seed 1234, Probe scripts/m11-groundtex-chunkvariant-probe.mjs):
+- Vorher  (main, 1 Variante): meanPairDiff über 120 Chunk-Paare = 0 (exakte
+  Wiederholung), Pearson 1,0; Naht 17,05 <= 2×Kontrolle 13,8+4.
+- Nachher (feinschliff-Merge): meanPairDiff 0 → 10,04 (verschiedene Varianten
+  21,91), Pearson 0,8413, benachbarte Chunks 10,96/7,30; Naht 18,25 <= 32,17;
+  Variante 0 bytegleich (0 Differenz-Pixel); 2 Varianten im 4×4-Feld (5/11);
+  Determinismus/Neutralität/Kachelbarkeit ok.
+- Renderer: ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S)) — kein SwiftShader,
+  0 JS-Fehler.
+
+Belege: ~/games/.evidence/m11-render3d-groundtex-chunkvariant/{vorher,nachher}.json
+(+nachher-vormerge.json aus dem parallelen Resume-Prozess), Kontaktbogen
+shots/abnahme/m11-groundtex-chunkvariant-{weit,nahe}.png.
+Tests: tests/render3d-groundtex-chunkvariant.test.ts 10/10; Fremd-Suiten
+wiring/struktur/boden-detail 26/26, terrain 23/23 — tsc fehlerfrei.
+Fremd-Pins (wiring/struktur) ohne Edit an fremden Testdateien erhalten:
+getrennte Import-Zeile + Variante 0 über gepinnten 1-Arg-Aufruf.
+
+Abnahme: art-director PASS 4/5 — „Kachel-Wiederholung sichtbar gemindert,
+Naht frei“, Erhalt bestätigt. Offene Punkte (Lane-Doku): blockige Ton-Blotches
+in Nass-Patches beim weit-Zoom (beobachten), Laternenkreis klein/tight →
+requests.md an Licht-Lane gemeldet.
+
+Board: #23157 (K1) review · #23158 (K2) review · #23159 (K3) review ·
+#23160 (K4) review — alle mit Commit-Belegen.
