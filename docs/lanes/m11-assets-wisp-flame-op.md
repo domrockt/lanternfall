@@ -55,6 +55,10 @@ ist jetzt `5473a86dd6c65049` (flame-Albedo), Zell-Zuordnung unverändert
 4. Detektor-Sanity: die UNBEHANDELTE f83d-Albedo verletzt Pin 3 in 5/8 Zellen der Reihe 0
    (Beleg, dass der Check den Ursprungs-Defekt wirklich erkennt).
 5. Geister-RGB: Flame-Albedo hat unter alpha<8 zu 100 % RGB=0 (4 216 656 Pixel geprüft).
+   Präzisierung (AD-Re-Sichtung): das gilt für die **2232²-Albedo**; der Import-Downsample
+   (LANCZOS) erzeugt im 384²-Atlas einen neuen 1–2 px-Kontur-Fringe (3 337 Sub-Alpha-RGB-Pixel,
+   alle ≤ 3 px an der Silhouette, 0 isolierte Specken) — im Spiel unsichtbar
+   (Alpha-Test discard < 0,5, NearestFilter, billboards.ts).
 
 ## K3 — Probe/Bewegtbild (#26584)
 
@@ -84,5 +88,30 @@ billboards.ts) als eine Zeile in `~/games/.dispatch/requests.md` gemeldet — ke
 Probe-JSON: `~/games/.evidence/m11-assets-wisp-flame-op/probe.json` (Renderer-String,
 flameDiffs, frameDiffs, Gates).
 
-## K4 — AD-Re-Sichtung
-(folgt)
+## K4 — AD-Re-Sichtung (#26585)
+
+art-director-Subagent, Sichtung aller 16 Zellen (2× nearest) + 4 Hover-Frames (4× nearest) +
+8×-Unterseiten-Crops gegen die Vorher-Belege (`m11-gegner-luecken-wisp.png`,
+`m11-gegner-nachbesser-w2-wisp.png`):
+
+**Urteil: PASS — Note 4/5, „muss neu: nichts".** Abnahmekriterium >= 4/5 erfüllt.
+
+| Musspunkt | Urteil |
+|---|---|
+| 1. Kein Bein-/Fuß-Rest (Bewegtbild + alle 16 Zellen) | PASS — keine Laufbeine/Zehen/Fuß-Pixel; Unterseiten-Tuft zentral (kongruent mit K2-Pin 3) |
+| 2. Unterseite = schwebende Flamme (Taper + Zungen), Schwebe-Pose | PASS — Seiten-/Rückansicht eindeutig Flammenenschweif, kein Bodenkontakt |
+| 3. Kontur ohne Specken | PASS — 0 isolierte Specken; Fringe nur 1–2 px an der Silhouette, im Spiel unsichtbar (Alpha-Test) |
+| 4. Identität Irrlicht/Geist (kein erdgebundener Gnom) | PASS — schwebender Teardrop-Geist mit Flammenhaube |
+
+Restpunkte (nicht blockierend, dokumentiert):
+1. **Zell-Framing-Clipping:** 13/16 Zellen berühren mit der Flammenhaube die Zell-Oberkante —
+   Vorher-ATLAS-identisch (13/16 TOP, 10/16 BOT), also KEINE Regression der Flammen-OP, sondern
+   separates Framing-Problem des 96er-Zell-Imports. Als Bedarf in `~/games/.dispatch/requests.md`
+   gemeldet (eigene Karte).
+2. Frontaler Zungen-Tuft klein/symmetrisch — in Nahaufnahme leicht fußverdächtig; optionaler
+   1 px asymmetrischer Zungen-Flick AUF DER ALBEDO (kein Forge-Re-Render), falls eine Folgelane
+   die Lesbarkeit weiter schärfen will.
+3. Erhaltener Arm mit Finger-Nubs liest sich als Schweb-Geste (AD: stilistisch okay).
+
+Fix-Iterationshebel bleibt die Albedo/Import-Kette (kein Forge-Re-Render) — hier nicht nötig
+(„muss neu: nichts"), Lane damit abgeschlossen.

@@ -1,0 +1,27 @@
+# Lane m11-assets-wisp-flame-op — done (2026-11-30)
+
+AD-FAIL-Defekt wisp (2x gleicher Defekt: m11-gegner-luecken-wisp.png + w2-Re-Bake f83d,
+K3 #26165) per Sprite-Backing-OP „Flammen-OP" auf der f83d-Albedo behoben — KEIN dritter
+Blind-Bake, kein Forge-Job, Rezept-Wortwahl-Runde OUT (w2-Verbot eingehalten).
+
+- K1 #26582: Import fixierte Albedo + 384²-Atlas über dokumentiertes import-w2.py
+  (--src-Override, REPO auf Lane-Worktree umgezeigt) — md5 bit-exakt
+  (d403b5f361000e4f19a50f90f63b243d = Evidence-Atlas); f83d-Pfad non-destruktiv ergänzt
+  (wisp_albedo_flame.png/atlas_w2_flame-op.png, Original unangetastet). Commit 897e88a2.
+- K2 #26583: tests/render3d-wisp-flame-op.test.ts — 5 Pins (384²+md5, Zell-Zuordnung
+  unverändert cellPx96/4×4, Fuß-Pixel-Check 0 Verstöße/16 Zellen, Detektor-Sanity auf der
+  Original-Albedo 5/8 Verstöße, Geister-RGB alpha<8 = 100 % genullt). 5/5 grün.
+- K3 #26584: scripts/m11-wisp-flame-op-probe.mjs — Bewegtbild-Beleg
+  shots/abnahme/m11-wisp-flame-op-flame-0..3.png (4 Hover-Frames, nearest 4×, kein
+  Bein-Rest, flameDiffs 27,7/53,6/67,9 animiert) + GIF im Evidence-Dir. Probe pass,
+  Renderer Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler.
+  Befund Binding-Gap: render3d-Billboard backt die Rezept-Klasse wisp prozedural
+  (billboards.ts bindet nur SHEET_CLASSES) — Flame-Atlas = Deliverable/AD-Ebene (gleiche
+  Kette wie Vorgänger-Lanes); Bedarf in ~/games/.dispatch/requests.md.
+- K4 #26585: AD-Re-Sichtung — PASS, Note 4/5, „muss neu: nichts" (alle 4 Musspunkte PASS:
+  kein Bein-/Fuß-Rest, Unterseite Taper+Zungen, Kontur ohne Specken, Irrlicht-Identität).
+  Restpunkte dokumentiert: Zell-Framing-Clipping (Vorher-identisch, als Bedarf gemeldet),
+  optionaler Zungen-Flick auf der Albedo.
+- Finale Qualitäts-Tore: npm run build rc=0, Suite 489 Dateien / 4990 Tests grün.
+- Details + md5/Import-Nachweise: docs/lanes/m11-assets-wisp-flame-op.md
+- Belege: ~/games/.evidence/m11-assets-wisp-flame-op/
