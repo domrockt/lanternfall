@@ -40360,16 +40360,26 @@
       "id": 23661,
       "title": "m11-worldgen-fels-fuss-geroell K3: Re-Abnahme art-director ≥ 4/5 GESAMT-Kacheln",
       "description": "art-director Subagent prüft Kontaktbogen Basis/Krone/Fuß (2× nearest) gegen ZIELBILD. AK: Urteil ≥ 4/5 offen; FAIL → Rückgabeliste (Datei+Hebel) in der Lane-Doku, keine endlose Nachbesserung.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T04:39:46Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: art-director Re-Abnahme GESAMT-Kacheln gegen ZIELBILD"
+        },
+        {
+          "at": "2026-11-30T05:14:26Z",
+          "by": "build",
+          "text": "Supervisor-Snapshot bestätigt (660e4871) = AD-Rückgaben-Runde 1 umgesetzt (Fuß ZIELBILD-Dunkelgrün + Lichtkanten + Anker, Krone ohne Sparkles, Tests 18/18, Gates G1-G5 PASS). Starte Abnahme-Runde 2 mit art-director."
+        },
+        {
+          "at": "2026-11-30T05:36:25Z",
+          "by": "build",
+          "text": "doing → done: K3 abgeschlossen: AD-Re-Abnahme Runde 3 PASS 4/5 (Runde 1: 2,5/5, Runde 2: 3,5/5 — alle Rückgabelisten umgesetzt, Verlauf + Folgetruck-Beobachtungen in docs/lanes/m11-worldgen-fels-fuss-geroell.md); Beleg shots/abnahme/m11-fels-fuss-kontaktbogen.png"
         }
       ],
       "created": "2026-11-30T04:17:50Z",
-      "updated": "2026-11-30T04:39:46Z"
+      "updated": "2026-11-30T05:36:25Z"
     },
     {
       "id": 23662,
