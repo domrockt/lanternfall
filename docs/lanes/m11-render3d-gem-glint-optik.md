@@ -91,3 +91,17 @@ Suite 475 Dateien / 4840 Tests grün, `npm run build` rc=0.
 - PickupsLayer-Wiring in main.ts fehlt weiterhin (fremde Lane, Anbindung steht aus) —
   bis dahin sichtbar nur im Probe-Entry.
 - FX-Strichel-Lesbarkeit: siehe requests.md-Eintrag (nicht diese Lane).
+
+## Merge-Nachtrag (30.11.2026, Merge 87a6c71f)
+
+- Rebase auf main (Pflicht) vor Merge; danach `git merge --no-ff`, `.lane-done` im
+  Merge-Commit entfernt. Merge bringt 0 src-Änderungen (nur Lane-Doku, Probe-Skript, Board).
+- Kontroll-Screenshots (Dom-Wunsch 04:00Z): shots/merge-m11-render3d-gem-glint-optik-check-960.png
+  und -check-1280.png (+ Sidecar-JSON, committet) — Sichtprüfung ok, kein Schwarz im
+  Spielfeld-Canvas, 0 JS-Fehler.
+- Tests #25978: Volllauf zeigte wechselnde FAILs (13 → 4 zwischen Läufen), alle
+  TestTimeoutError 5000 ms unter Last (load average 38/20 Cores, 481 isolate-Worker).
+  Kein Regression des Merges (Diff ohne src/tests). Gegenprobe: die 4 betroffenen Dateien
+  (hazard-tex-cap, main-bossmirror-live, menu-art-crisp, worldgen/terrain) 3x isoliert
+  49/49 PASS; terrain allein 1,17 s. Kein Code-Fix nötig; Empfehlung für die Test-Infra:
+  Suite unter Last mit isolate:false bzw. erhöhtem testTimeout laufen lassen (fremde Dateien).
