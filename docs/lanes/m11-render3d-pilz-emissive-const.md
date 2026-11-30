@@ -30,15 +30,69 @@ Damit ist der Defekt am lebenden Objekt belegt (Erwartung aus dem Briefing exakt
 
 ## K2 — Fix lights.ts (Karte #24262)
 
-(tbd)
+Commit 3589afee: `PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE` (Import aus props.ts,
+props.ts unberührt). Veralteter SSOT-Kommentar (Z. ~355) korrigiert; Header
+(Z. ~30) und isPilzMesh-Kommentar (Z. ~385) waren bereits korrekt. PointLight-
+Farbe (Z. ~776) folgt automatisch über die Konstante. tsc rc=0, build rc=0.
 
 ## K3 — Test-Pins (Karte #24263)
 
-(tbd)
+Commit e4544ea8 (tests/render3d-pilz-punktlicht.test.ts):
+- Farb-Pin Z. 80-81: `PILZ_LIGHT_COLOR toBe(0x59ffe6)` + SSOT-Pin
+  `toBe(PROP_PILZ_EMISSIVE)` — Semantik GEPINNT, nicht gelockert.
+- isPilzMesh-Test: Positiv-Pin (Emissive 0x59ffe6 erkannt) + NEU Negativ-Pin
+  (0x3fd0c9 abgewiesen — genau die Diskrepanz, die den Tint tötete).
+- rig-Helper `pilzMeshAt` nutzt die Runtime-Farbe 0x59ffe6 literal (der Rig-
+  Test fällt künftig bei SSOT-Drift zwischen lights.ts und props.ts an).
+- 33/33 grün inkl. tests/render3d-shader-wrap-rest.test.ts (Pin „genau 1×
+  0x3fd0c9 in lights.ts" bleibt grün über die historische Erwähnung im
+  Korrektur-Kommentar) und tests/render3d-pilz-emissive.test.ts.
 
 ## K4 — Nachher-Probe + Abnahme (Karte #24264)
 
+Probe (frozen, gleiche Skript-Instanz): `--label nachher --lights --lookat` →
+`~/games/.evidence/m11-render3d-pilz-emissive-const/pilz-emissive-nachher.json`:
+- **alle 3 uPilzLights-Slots aktiv** (w = 0.64 / 1.00 / 0.88) — Vorher 0 (belegt)
+- 17 Pilz-Instanzen feldweit (Erhalt 1.4/1.12 ✓), Renderer gültig, 0 JS-Fehler
+- Gates: vorher-Gate PASS (0), nachher-Gate PASS (3)
+
+Harness-Hinweis (wichtig für Vergleichbarkeit): der Vorher-Lauf 1 (commit
+f6c1e0f6, sim=bind) und der finale Vorher-Lauf nutzen denselben frozen Skript-
+Stand mit Mock-Sim (`?mock=1`). Grund: im bind-Modus gehört sim.playerX/Z der
+Sim (main.ts Z. ~763 „nichts überschreiben") — der Pose-Scan wirkt dort nicht
+und die Slot-Anzahl schwankt mit dem wandernden Sim-Spieler (Lauf 1: 3, Lauf 2:
+2 aktiv). Im Mock-Modus setzt sight.setPose sim.playerX/Z deterministisch.
+Vorher-Belege liegen BOTH: pilz-emissive-vorher.json (bind, 12 Poses, 0 aktiv)
+und pilz-emissive-vorher-mockharness.json (mock, 12 Poses, 0 aktiv) — der
+Defekt ist in BEIDEN Harnesses belegt, der Fix in beiden wirksam.
+
+Shots (Nah-Shot + Pool, 1280×720):
+- `shots/abnahme/m11-pilz-emissive-const-pool.png` — Held im warmen
+  Laternen-Pool, zwei türkise Pilz-Effektlichter (uPilzLights) daneben im Moor;
+  türkis-Anteil 6.19 % (57007 px), Zoom-Crop in .evidence (pilz-glow-zoom.png).
+- `shots/abnahme/m11-pilz-emissive-const-nah-closeup.png` — Closeup über den
+  sight-lookat-Hook: **vom Held verdeckt** (bekanntes Framing-Problem
+  m11-render3d-wisp-ruinen-anker — Hebel sightHideHero liegt in main.ts,
+  fremd geclaimed). türkis 0.1 %. Belegmaterial-Limitation, kein Code-Fehler.
+
+Voller Testlauf: 4587/4587 in 449 Dateien grün; build rc=0; 0 JS-Fehler in der Probe.
+
+### Abnahme art-director
+
 (tbd)
+
+## Offene Punkte
+
+1. Nah-Shot-Kontaktbogen „Pilz-Billboard nah im Frame" bleibt hinter dem Held
+   verborgen (sightHideHero-Hebel in main.ts, fremd geclaimed — gleiches
+   Matter wie requests.md [m11-render3d-wisp-ruinen-anker]). Der Pool-Shot
+   zeigt die wirksamen türkis Effektlichter am lebenden Objekt; die Pilz-
+   Billboards sind klein. Bedarf als eine Zeile in requests.md notiert.
+2. tests/render3d-shader-wrap-rest.test.ts: Pin-Erwartung „PILZ_LIGHT_COLOR
+   (0x3fd0c9) bleibt legitime Licht-Farbe" ist nach K2 inhaltlich hinfällig
+   (Pin bleibt grün über die historische Erwähnung); Folge-Aufräumen durch die
+   shader-wrap-rest-Owner, kein Edit in dieser Lane.
+
 
 ## Erhalt-Pflicht / Fremd-Claims
 

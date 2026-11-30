@@ -43,8 +43,14 @@ const hasFlag = (name) => process.argv.includes(`--${name}`);
 const LABEL = arg("label", "before");
 const OUT = resolve(arg("out", join(homedir(), "games/.evidence/m11-render3d-pilz-emissive-const")));
 const SHOTS = arg("shots", null);
+const LOOKAT = hasFlag("lookat");
 const LIGHTS = hasFlag("lights");
 const DIST = resolve(arg("dist", "dist"));
+// sim=bind: Spielerposition gehört der ECHTEN Sim (main.ts: „nichts überschreiben")
+// → uPilzLights folgt dem wandernden Sim-Spieler, Pose-Scan wirkt nicht (Varianz-
+// quelle, Lauf 1 vs 2). Default für --lights daher Mock-Sim: dort setzt
+// sight.setPose sim.playerX/Z (main.ts else-if pose) → deterministisch je Pose.
+const SIM = arg("sim", LIGHTS && !arg("sim", null) ? "mock" : "bind");
 const VW = 1280;
 const VH = 720;
 const PILZ_RECIPE = "moor-leuchtpilz";
@@ -180,9 +186,10 @@ if (SHOTS || LIGHTS) {
       if (/Failed to load resource/.test(m.text())) return;
       result.errors.push(`console: ${m.text()}`);
     });
-    await page.goto(`${base}/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
+    const simQuery = SIM === "mock" ? "mock=1" : "sim=bind";
+    await page.goto(`${base}/render3d/index.html?res=host&${simQuery}`, { waitUntil: "load" });
     await page.waitForFunction(
-      () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
+      () => (document.getElementById("lf3d-status")?.textContent ?? "").length > 0,
       { timeout: 20000 },
     );
     // 90 Frames setzen (Laternen-Hook-Shader kompilieren lazy, Puls-Einschwingen).
@@ -285,7 +292,16 @@ if (SHOTS || LIGHTS) {
           cands.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, a, b });
         }
       }
-      const poseList = cands.slice(0, 12);
+      const poseList = cands
+        .map((c) => ({
+          ...c,
+          inBand: clusters.filter((k) => {
+            const d = Math.hypot(k.x - c.x, k.z - c.z);
+            return d >= 4 && d <= 14;
+          }).length,
+        }))
+        .sort((p, q) => q.inBand - p.inBand || p.a.x - q.a.x || p.a.z - q.a.z)
+        .slice(0, 12);
       let best = { active: 0, pose: null, slots: null };
       for (const c of poseList) {
         await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [c.x, c.z]);
@@ -313,6 +329,40 @@ if (SHOTS || LIGHTS) {
     if (SHOTS) {
     if (instances.length === 0) {
       result.errors.push(`keine ${PILZ_RECIPE}-Instanz im Status — kein Nah-Shot möglich`);
+    } else if (LOOKAT) {
+      // Kontaktbogen (K4, Lane m11-render3d-pilz-emissive-const): Closeup auf
+      // das ZIEL-Rezept (sight-lookat-Hook, Muster m11-props-ruinen-gltf-404),
+      // Pose daneben im Laternen-Pool; zusätzlich Pool-Weitshot auf der besten
+      // Band-Pose (dort sind alle 3 uPilzLights aktiv).
+      await page.evaluate((recipe) => {
+        window.__lf3d.sight.setLookAt(recipe);
+        window.__lf3d.sight.setCamera("closeup");
+      }, PILZ_RECIPE);
+      const p0 = instances[0];
+      await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [p0.x + 1.2, p0.z + 0.8]);
+      await page.waitForTimeout(400);
+      const closeName = "m11-pilz-emissive-const-nah-closeup.png";
+      const closePath = resolve(SHOTS, closeName);
+      await page.screenshot({ path: closePath });
+      result.shots[closeName] = closePath;
+      const closeUrl = `data:image/png;base64,${readFileSync(closePath).toString("base64")}`;
+      result.metricsByShot[closeName] = await page.evaluate(`(${METRIC_FN_SRC})(${JSON.stringify(closeUrl)})`);
+
+      await page.evaluate(() => {
+        window.__lf3d.sight.setLookAt(null);
+        window.__lf3d.sight.setCamera("game");
+      });
+      const bp = result.pilzLightRig?.bestPose;
+      if (bp) {
+        await page.evaluate(([x, z]) => { window.__lf3d.sight.setPose(x, z); }, [bp.x, bp.z]);
+        await page.waitForTimeout(400);
+        const poolName = "m11-pilz-emissive-const-pool.png";
+        const poolPath = resolve(SHOTS, poolName);
+        await page.screenshot({ path: poolPath });
+        result.shots[poolName] = poolPath;
+        const poolUrl = `data:image/png;base64,${readFileSync(poolPath).toString("base64")}`;
+        result.metricsByShot[poolName] = await page.evaluate(`(${METRIC_FN_SRC})(${JSON.stringify(poolUrl)})`);
+      }
     } else {
       for (let i = 0; i < Math.min(instances.length, 3); i++) {
         const p = instances[i];
