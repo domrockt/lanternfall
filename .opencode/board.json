@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23599,
+  "next": 23623,
   "cards": [
     {
       "id": 1,
@@ -40315,6 +40315,46 @@
       "notes": [
         "K5 Commit: AD-Abnahme PASS 5/5 (1. Runde 4/5, K4-Auflage Verteilungsbeleg erledigt via cluster-map + overview-Paar); Full-Suite rc=0, Build rc=0, Gate PASS, Renderer RPL-S, 0 JS-Fehler"
       ]
+    },
+    {
+      "id": 23619,
+      "title": "m11-render3d-main-probe-nan K1: Repro + Root-Cause — Resize-Sturm-Probe, NaN in projectionMatrix[0]",
+      "description": "Neue Probe scripts/m11-main-resize-nan-probe.mjs: Resize-Sturm (Größenwechsel im Takt) + je-Frame-Lese von projectionMatrix[0] am Zielszene-Entry (main.ts). NaN-Fälle + Repro-Fenster belegen (~/games/.evidence/m11-render3d-main-probe-nan/). Root-Cause MIT Datei+Zeile+Mechanik in docs/lanes/m11-render3d-main-probe-nan.md — Pflicht, nicht Verdacht. AK: Evidence-JSON mit NaN-Zahl + Stack/Moment committed, Root-Cause benannt.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T04:38:09Z"
+    },
+    {
+      "id": 23620,
+      "title": "m11-render3d-main-probe-nan K2: Fix in main.ts — Resize-Rennzustand entkräften",
+      "description": "Rennzustand aus K1 in src/render3d/main.ts beheben (koaleszieren/reihenfolge-stabil). Spielverhalten außerhalb des Resize-Falls bytegleich. AK: tsc grün, bestehende render3d-Tests unverändert grün, Fix committed.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T04:38:09Z"
+    },
+    {
+      "id": 23621,
+      "title": "m11-render3d-main-probe-nan K3: Test — tests/render3d-main-resize-race.test.ts pinnt den Fix",
+      "description": "Resize-Sturm → keine NaN, Kamera-Matrizen definiert (projizierbar). Test pinnt den K1-Fix. AK: npx vitest run tests/render3d-main-resize-race.test.ts grün, Suite rc=0.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T04:38:09Z"
+    },
+    {
+      "id": 23622,
+      "title": "m11-render3d-main-probe-nan K4: Abnahme — Probe rc=0 mit 0 NaN + Gegenprobe Zielszene-Harness",
+      "description": "Probe rc=0 mit 0 NaN über den Sturm, 0 JS-Fehler, Suite grün; Gegenprobe im Probe-Moment der billboard-tint-Lane (proj0 finite, meanAbs/dGmR berechenbar). Belege nach ~/games/.evidence/m11-render3d-main-probe-nan/. AK: Probe-JSON 0 NaN + Renderer-String + Lane-Doku K4-Abschnitt.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T04:38:09Z"
     }
   ]
 }
