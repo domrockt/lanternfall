@@ -13,7 +13,6 @@ import * as THREE from "three";
 import {
   KUEHL_LESE_FLOOR_TARGET,
   KUEHL_LESE_BAND,
-  KUEHL_LESE_KMAX,
   kuehlLeseFloor,
   PostPipeline,
 } from "../src/render3d/post";
@@ -31,19 +30,26 @@ describe("Kuehl-Lese-Floor Konstanten (K2 m11-render3d-post-frost-ew-lesbarkeit)
     expect(KUEHL_LESE_BAND.peakLo).toBe(0.36); // kuehle Kerne am Floor-Stellen ≈ 0.41 (K1-Rückrechnung)
     expect(KUEHL_LESE_BAND.peakHi).toBe(0.52);
     expect(KUEHL_LESE_BAND.hi).toBe(0.68); // Near-White/Highlights (Luma ≥ ~0.65) unberührt
-    expect(KUEHL_LESE_KMAX).toBe(3.5); // Gleiche Rausch-Grenze wie GLOW_CHROMA_FLOOR
   });
 });
 
-describe("kuehlLeseFloor (TS-Spiegel des Shader-Terms)", () => {
-  it("luma-erhaltend, hebend auf die Floor-Schwelle im Band (kuehles Dim-Pixel)", () => {
-    // Cyan-Dim-Pixel im Kern-Band (frost-Falloff nach Encode/Grade): Luma ≈ 0.41
-    // (Knee = 1), Chroma 0.08 < Floor, b > r
-    const c: [number, number, number] = [0.38, 0.42, 0.46];
+describe("kuehlLeseFloor (TS-Spiegel des Shader-Terms, AD-Fix Iteration 2)", () => {
+  it("grau-gruenliche Flaeche im Band wird Richtung Mond-Cyan gehoben (ew-Scherben-Fix)", () => {
+    // ew-Scherbenflaeche nach Post (AD Runde 1): chroma ~0.06, grau-gruenlich (r ≈ b)
+    const c: [number, number, number] = [0.40, 0.44, 0.41];
     const r = kuehlLeseFloor(c);
-    expect(chroma(r)).toBeCloseTo(KUEHL_LESE_FLOOR_TARGET, 9); // exakt Lift-to-Floor (No-Clamp)
-    expect(luma(r)).toBeCloseTo(luma(c), 9); // LUMA-erhaltend (Rotation um die Luma-Achse)
-    expect(r[2]).toBeGreaterThan(r[0]); // Hue-Richtung erhalten (b > r)
+    expect(chroma(r)).toBeGreaterThan(chroma(c)); // gehoben Richtung Schwelle
+    expect(r[2]).toBeGreaterThan(r[0]); // Richtung kuehl (b > r nach dem Lift)
+    expect(luma(r)).toBeCloseTo(luma(c), 3); // luma-erhaltend (kühle Richtung dot(Rec.601) ≈ −0.0003)
+  });
+
+  it("kuehles Dim-Pixel bleibt gehoben und luma-erhaltend", () => {
+    const c: [number, number, number] = [0.38, 0.42, 0.46]; // Luma ≈ 0.41 (Knee = 1), Chroma 0.08
+    const r = kuehlLeseFloor(c);
+    expect(chroma(r)).toBeGreaterThan(chroma(c));
+    expect(chroma(r)).toBeLessThanOrEqual(KUEHL_LESE_FLOOR_TARGET + 1e-9); // selbstbegrenzt an der Schwelle
+    expect(luma(r)).toBeCloseTo(luma(c), 3);
+    expect(r[2]).toBeGreaterThan(r[0]);
   });
 
   it("selbstbegrenzend: alles Farbigere als die Schwelle bleibt bitgleich", () => {
@@ -51,9 +57,10 @@ describe("kuehlLeseFloor (TS-Spiegel des Shader-Terms)", () => {
     expect(kuehlLeseFloor(c)).toEqual(c);
   });
 
-  it("exaktes Grau bleibt exakt grau (keine Richtung, kein künstlicher Stich)", () => {
-    const c: [number, number, number] = [0.35, 0.35, 0.35];
-    expect(kuehlLeseFloor(c)).toEqual(c);
+  it("exaktes Grau und rauschnahe Neutrale bleiben grau (keine Richtung, kein Stich)", () => {
+    expect(kuehlLeseFloor([0.35, 0.35, 0.35])).toEqual([0.35, 0.35, 0.35]);
+    const nearGrey: [number, number, number] = [0.346, 0.351, 0.356]; // Chroma 0.01 < 0.02
+    expect(kuehlLeseFloor(nearGrey)).toEqual(nearGrey);
   });
 
   it("warme Pixel (r > b) bleiben bitgleich — ember/Laternen-Pool/litWarm unberührt", () => {
@@ -98,18 +105,20 @@ describe("Shader-Pfad (Composite-Frag, echte Pipeline mit Fake-Renderer)", () =>
   it("Kuehl-Lese-Floor steht NACH dem bestehenden Chroma-Floor und VOR der Körnung", () => {
     const frag = compositeFrag();
     const floorAt = frag.indexOf("color = vec3(flLuma) + (color - vec3(flLuma)) * max(flK, 1.0)");
-    const klAt = frag.indexOf("color = vec3(klLuma) + (color - vec3(klLuma)) * max(klK, 1.0)");
+    const klAt = frag.indexOf("color = vec3(klLuma) + mix(klOwn,");
     const grainAt = frag.indexOf("color += g * (1.0 - luma)");
     expect(klAt).toBeGreaterThan(floorAt);
     expect(grainAt).toBeGreaterThan(klAt);
   });
 
-  it("Band-Werte und Kuehl-Gate im GLSL (Zielwert 0.16 aus dem Sweep, Override ?kuehlfloor)", () => {
+  it("Band-Werte, Warm-Gate und Richtungsneigung im GLSL (Zielwert 0.16, Override ?kuehlfloor)", () => {
     const frag = compositeFrag();
     expect(frag).toContain("smoothstep(0.28, 0.36, klLuma)");
     expect(frag).toContain("1.0 - smoothstep(0.52, 0.68, klLuma)");
-    expect(frag).toContain("smoothstep(0.0, 0.04, color.b - color.r)");
-    expect(frag).toContain("min(0.16 * klKnee * klCool / max(klChroma, 0.0001), 3.5)");
+    expect(frag).toContain("1.0 - smoothstep(0.0, 0.06, color.r - color.b)");
+    expect(frag).toContain("smoothstep(0.02, 0.06, klChroma)");
+    expect(frag).toContain("clamp(1.0 - klChroma / 0.16, 0.0, 1.0)");
+    expect(frag).toContain("mix(klOwn, vec3(-0.43, 0.14, 0.43) * 0.16, klKnee * klCool * klGrey * klNeed)");
   });
 
   it("Vorgaenger-Pins unberuehrt (GLOW_CHROMA_BAND/Floor stehen unverändert im Shader)", () => {
