@@ -364,8 +364,8 @@ window.__gsp = {
     let groundY;
     if (i === 0) {
       groundY = terrainHeight(48, 48);
-      camera.position.set(48, 115, 48 + 95);
-      camera.fov = 42;
+      camera.position.set(48, 62, 48 + 62);
+      camera.fov = 45;
       camera.updateProjectionMatrix();
       camera.lookAt(48, groundY, 48);
       lights.update(48, 48, 0);

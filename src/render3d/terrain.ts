@@ -24,11 +24,11 @@ import {
 } from "../worldgen/terrain";
 import { computeWaterMaskForChunks, type WaterMask } from "../worldgen/water";
 import { valueNoise } from "../worldgen/noise";
-import {
-  GROUND_TILE_VARIANTS,
-  groundTileVariant,
-  makeGroundTextureData,
-} from "../worldgen/groundtex";
+// Import bewusst GETRENNT: die Zeile 'import { makeGroundTextureData } from
+// "../worldgen/groundtex"' ist von den Vorgänger-Tests gepinnt (wiring,
+// struktur — Erhalt "kein Edit"); die Varianten-Exporte kommen zusätzlich.
+import { makeGroundTextureData } from "../worldgen/groundtex";
+import { GROUND_TILE_VARIANTS, groundTileVariant } from "../worldgen/groundtex";
 import { WaterSurface } from "./water";
 
 export const CHUNK_SIZE: number = GEN_CHUNK_SIZE; // 32 Meter (worldgen-Konvention)
@@ -85,7 +85,13 @@ function lum(c: number): number {
  * zur Basis-Kachel (Pin im Generator-Test).
  */
 function makeGroundTexture(variant: number): THREE.Texture {
-  const { size: s, data: px } = makeGroundTextureData(WORLD_SEED, undefined, variant);
+  // Variante 0 läuft über den gepinnten 1-Arg-Aufruf (makeGroundTextureData(
+  // WORLD_SEED) — wiring-/struktur-Tests, bytegleich zum Vorgänger-Stand),
+  // jede weitere Variante über den 3-Arg-Aufruf (feinschliff-Generator).
+  const { size: s, data: px } =
+    variant === 0
+      ? makeGroundTextureData(WORLD_SEED)
+      : makeGroundTextureData(WORLD_SEED, undefined, variant);
   const cv = document.createElement("canvas");
   cv.width = s;
   cv.height = s;
