@@ -1,0 +1,27 @@
+# Lane m11-render3d-sight-lookat-naechste — done
+
+Fremd-Befund der wisp-drift-clamp-Lane bestätigt und behoben: resolveSightLookAtFromStatus
+frammte die ERSTE Rezept-Instanz, 2,67–3,99 m neben dem wispRuinAnchors-Anker (K1-Probe,
+~/games/.evidence/m11-render3d-sight-lookat-naechste/vorher.json: well 3,99 / statue 2,67 /
+arch 3,00 / stairs 2,70 m). Zusatzbefund: je Landmark-Rezept GENAU 1 Instanz (Distanz
+entsteht durch bindingOffsetPosition-Jitter) → Nearest-Wahl allein wäre No-op.
+
+Fix (K2, main.ts): resolveSightLookAtFromStatus mit optionaler Pose (nearest, deterministisch
+bei Gleichstand; ohne Pose Alt-Pfad bitgleich — Erhalt-Pins sight-lookat-Hook-Lane grün) +
+Anker-Übergabe ?sightAnchor=<typeId> / Probe-API sight.setAnchor(id): Look-at-Ziel direkt
+auf den wispRuinAnchors-Anker, Zielhöhe aus dem Rezept (loaded). details.ts/propsGltf.ts/
+worldfield.ts unberührt (wispRuinAnchors nur lesend importiert), kein Spielverhalten außer
+Sight-Closeup-Framing, Default-Pfad bitgleich.
+
+K3: tests/render3d-sight-lookat-naechste.test.ts (11 Tests: Nearest, Determinismus,
+Erhalt-Pin, Anker-Auflösung) — Full-Suite 467 Dateien / 4747 Tests grün, Build grün.
+K4: Nah-Shots der 4 Anker, Framing-Ziel = Anker-Exemplar, Distanz 0,000 m < 0,5 m je Anker
+(Gate PASS, nachher.json); Shots shots/abnahme/m11-sight-lookat-naechste-<typeId>.png —
+gebundenes Wisp-Paar mittig am Anker. Probe-Race behoben (wartet auf propsReady).
+
+Offen (Folgebedarf, nicht diese Lane): Render-GLB liegt 2,7–4,0 m neben dem Wisp-Anker
+(bindingOffsetPosition-Jitter vs. rohe placeProps-Position) — im Closeup (Halbbild ~1,66 m
+bei dist 7,5/fov 25) steht das Wisp-Paar mittig, das Ruinen-GLB teils außerhalb des Frames.
+Hebel wäre der Jitter (deckungsgleich mit dem Hinweis der placeprops-marge-Lane in
+requests.md). Doku: docs/lanes/m11-render3d-sight-lookat-naechste.md.
+Commits: 343f2e7d (#25336) · 84051812 (#25337) · 7b266203 (#25338) · aef48359 (#25339).

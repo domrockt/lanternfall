@@ -43587,17 +43587,22 @@
       "id": 25339,
       "title": "m11-render3d-sight-lookat-naechste K4: Nah-Shots der 4 Anker",
       "description": "Nah-Shots der 4 Ruinen-Anker (?sightAnchor=...), Framing-Ziel = Anker-Exemplar. Gate: Distanz Anker -> Framing-Ziel < 0,5 m je Anker (Probe-JSON + shots/abnahme/m11-sight-lookat-naechste-*.png in git, Mess-JSON nach ~/games/.evidence/).",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T11:51:59Z",
           "by": "build",
           "text": "todo → doing: K4 Start: npm run build, Browser-Probe ?sightAnchor je Anker (closeup+hideHero), Gate Distanz Anker→Framing-Ziel < 0,5 m, Shots nach shots/abnahme/."
+        },
+        {
+          "at": "2026-11-30T11:58:24Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: Commit aef48359 — alle 4 Anker Framing-Ziel = Anker (0,000 m < 0,5 m, Gate PASS), 4 Abnahme-Shots in shots/abnahme/, nachher.json in ~/games/.evidence/. 4747 Tests grün, Build grün."
         }
       ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:51:59Z"
+      "updated": "2026-11-30T11:58:24Z"
     }
   ]
 }
