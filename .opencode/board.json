@@ -45601,27 +45601,38 @@
       "id": 26335,
       "title": "m11-render3d-wasser-hash-fround K1: Vorher-Node-Check (fract-Dekorrelation 15/16)",
       "description": "Node-Check aus der Root-Cause-Meldung reproduzieren: JS-waterCellHash (float64) vs. float32-Emulation (fround) je (ri,cell)-Paar der Schilf-Spiegel-Hashs — Ziel: 15/16 divergent, Zahlen + JSON in Lane-Doku/~/games/.evidence/. Probe des Zählers bleibt frozen/unverändert. Abnahme: JSON-Beleg mit Renderer-String + 15/16-Zahl existiert, Lane-Doku K1 ergänzt.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:21:22Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-wasser-hash-fround gestartet: K1 Vorher-Node-Check (float64 vs fround-Emulation, Ziel 15/16 divergent)."
+        },
+        {
+          "at": "2026-11-30T16:31:18Z",
+          "by": "build",
+          "text": "doing → review: K1 done (Commit da670189): 16/16 Paare divergent, 288/288 über alle Stellen, r ≈ 0. Beleg ~/games/.evidence/m11-render3d-wasser-hash-fround/k1-vorher-node-check.json."
         }
       ],
       "created": "2026-11-30T16:21:13Z",
-      "updated": "2026-11-30T16:21:22Z"
+      "updated": "2026-11-30T16:31:18Z"
     },
     {
       "id": 26336,
       "title": "m11-render3d-wasser-hash-fround K2: waterCellHash fround-konform (Shader bytegleich)",
       "description": "JS-Hash in src/render3d/water.ts float32-konform: dot-Produkte und Produkt mit 43758.5453 per Math.fround runden, sin an GPU-Genauigkeit gekoppelt (fround). Kein GLSL-Edit — Shader-Seite bytegleich; Erhalt-Pflicht der ufer-/mondpfad-Gates der Vorgänger-Lanes. Abnahme: npx tsc --noEmit rc=0, bestehende Wasser-Tests grün oder begründet mitgezogen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T16:31:18Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: waterCellHash fround-konform in src/render3d/water.ts, Shader bytegleich."
+        }
+      ],
       "created": "2026-11-30T16:21:13Z",
-      "updated": "2026-11-30T16:21:13Z"
+      "updated": "2026-11-30T16:31:18Z"
     },
     {
       "id": 26337,

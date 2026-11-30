@@ -1193,10 +1193,27 @@ export const MOON_DASH_EDGE_HI = 0.75;
 /** Kanten-Härte-Anteil: 1 − Fensterbreite (0 = w3-glatte Rampe, hier 0.5). */
 export const MOON_DASH_EDGE_HARDNESS = 1 - (MOON_DASH_EDGE_HI - MOON_DASH_EDGE_LO);
 
-/** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
+/** Konstanten des Shader-Hashs — als float32 geladen (GLSL-Literale, highp f32). */
+const CELL_HASH_KX = Math.fround(12.9898);
+const CELL_HASH_KY = Math.fround(78.233);
+const CELL_HASH_KC = Math.fround(43758.5453);
+
+/**
+ * JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp) —
+ * float32-konform (Lane m11-render3d-wasser-hash-fround, K2): der GPU rechnet
+ * dot/sin/fract in f32; bei Argumenten dot ≈ 7 000–16 000 (ulp ≈ 0.002) dekoriert
+ * fract vollständig gegenüber float64 (K1: 16/16 (ri,cell)-Paare divergent, Profil-
+ * Korrelation r ≈ 0). Zwischenergebnisse werden deshalb je Op per Math.fround auf
+ * f32 gerundet, sin an f32-Genauigkeit gekoppelt (double-sin → fround) — dieselbe
+ * Argument-Bitfolge wie der Shader. Shader-Seite bytegleich (kein GLSL-Edit).
+ */
 export function waterCellHash(x: number, y: number): number {
-  const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return v - Math.floor(v);
+  const dx = Math.fround(Math.fround(x) * CELL_HASH_KX);
+  const dy = Math.fround(Math.fround(y) * CELL_HASH_KY);
+  const s = Math.fround(dx + dy);
+  const sn = Math.fround(Math.sin(s));
+  const p = Math.fround(sn * CELL_HASH_KC);
+  return Math.fround(p - Math.floor(p));
 }
 
 /**
