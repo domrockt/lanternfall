@@ -42715,7 +42715,7 @@
       "id": 24708,
       "title": "m11-render3d-props-feldrand-abstand K1: Vorher-Messung Prop-Randband",
       "description": "Deterministische Probe über placeInstances/PROP_GLB_EXTRAS (fixer Seed, Spieler nah Ost-Kante): Liste aller Instanzen mit x/z < 1.5 oder > FIELD_M − 1.5, inkl. Wand-Overlap-Kandidaten (Ost-Kante x≈127.5–128, z 8–10). JSON nach ~/games/.evidence/m11-render3d-props-feldrand-abstand/vorher.json. Abnahme: JSON existiert, Ost-Kande-Fall reproduziert.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:52:54Z",
@@ -42726,16 +42726,21 @@
           "at": "2026-11-30T09:54:24Z",
           "by": "build",
           "text": "doing → review: K1 done: Probe über reale placeInstances (export). vorher.json: 19505 Verstöße/49920 Instanzen über 6 Extras-Typen; Repro toter Baum Ost-Kante x=128.425, z=9.954 (Spieler 114/25) = Beleg ~/games/.evidence/m11-render3d-props-feldrand-abstand/vorher.json. Commit 05ec6e41."
+        },
+        {
+          "at": "2026-11-30T10:09:56Z",
+          "by": "build",
+          "text": "review → done: lane #24708, Reviewer PASS + Commit 05ec6e41: vorher.json (19505 Verstöße/49920 Instanzen, Repro Baum Ost-Kante 128.425/9.954), placeInstances nur exportiert."
         }
       ],
       "created": "2026-11-30T09:52:54Z",
-      "updated": "2026-11-30T09:54:24Z"
+      "updated": "2026-11-30T10:09:56Z"
     },
     {
       "id": 24709,
       "title": "m11-render3d-props-feldrand-abstand K2: Feldrand-Marge 1,5 m in placeInstances",
       "description": "placeInstances (src/render3d/propsGltf.ts) verwirft Positionen mit x/z < 1.5 bzw. > FIELD_M − 1.5 (Marge 1,5 m, FIELD_M aus worldfield-Konstante, nicht hardcodet). Deterministisch über guard/seed. Kein Verhalten außerhalb des Randes geändert. Abnahme: npx tsc --noEmit grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:54:24Z",
@@ -42746,40 +42751,55 @@
           "at": "2026-11-30T09:55:43Z",
           "by": "build",
           "text": "doing → review: K2 done: Marge 1,5 m in placeInstances (PROP_FELDRAND_MARGE_M, FIELD_M aus worldfield), deterministisch. tsc grün. Commit b8ff5ba1."
+        },
+        {
+          "at": "2026-11-30T10:09:56Z",
+          "by": "build",
+          "text": "review → done: lane #24709, Reviewer PASS + Commit b8ff5ba1: Marge 1,5 m alle 4 Kanten, Verwurf vor walkableAt, deterministisch, FIELD_M aus worldfield, tsc rc=0."
         }
       ],
       "created": "2026-11-30T09:52:54Z",
-      "updated": "2026-11-30T09:55:43Z"
+      "updated": "2026-11-30T10:09:56Z"
     },
     {
       "id": 24710,
       "title": "m11-render3d-props-feldrand-abstand K3: Tests Feldrand-Marge + Erhalt",
       "description": "tests/render3d-props-feldrand.test.ts: Marge greift für alle PROP_GLB_EXTRAS-Typen, Instanzen innerhalb des Felds, Determinismus bei gleichem Seed. Erhalt: render3d-propsgltf-instancing, render3d-pilz-emissive, render3d-props-bind, render3d-ruinen-bind bleiben grün. Abnahme: npm test grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:55:43Z",
           "by": "build",
           "text": "todo → review: K3 done: tests/render3d-props-feldrand.test.ts (5 Tests, Kanten-Raster über alle Extras) + Erhalt 4 Vorgänger-Testdateien grün (39/39). Commit eef8ec89."
+        },
+        {
+          "at": "2026-11-30T10:09:56Z",
+          "by": "build",
+          "text": "review → done: lane #24710, Reviewer PASS + Commit eef8ec89: 5 echte Tests über reale placeInstances + Erhalt 39/39; npm test 4654/4654, build rc=0. 2 optionale Nits in Lane-Doku notiert."
         }
       ],
       "created": "2026-11-30T09:52:54Z",
-      "updated": "2026-11-30T09:55:43Z"
+      "updated": "2026-11-30T10:09:56Z"
     },
     {
       "id": 24711,
       "title": "m11-render3d-props-feldrand-abstand K4: Abnahme Kontaktbogen Kante Ost",
       "description": "shots/abnahme/m11-props-feldrand-nachher-kante-ost.png (+1 weiterer Stand), G5-ost wallTop wieder messbar sichtbar, Vergleich mit Vorher-Beleg ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher3-kante-ost.png. Probe nachher: 0 Instanzen im 1,5-m-Randband. Abnahme: npm test grün + Kontaktbogen in git.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-30T09:55:43Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Kontaktbogen Kante Ost (nachher) + Probe nachher + Lane-Doku."
+        },
+        {
+          "at": "2026-11-30T10:09:56Z",
+          "by": "build",
+          "text": "doing → blocked: K4: Kontaktbogen + Probe nachher OK (Extras 0 Verstöße, Commit 4f7262a4, Reviewer PASS) — aber 'G5-ost frei' im Claim nicht erreichbar: Blocker = Worldgen-ruinen-kapellenwand (128.61/9.03, placeProps/src/worldgen/props.ts, fremde Datei), G5-ost -0.05 = Kulisse-Baseline. Bedarf in requests.md + Team-Kanal argus gemeldet; kein Schein-Done."
         }
       ],
       "created": "2026-11-30T09:52:54Z",
-      "updated": "2026-11-30T09:55:43Z"
+      "updated": "2026-11-30T10:09:56Z"
     }
   ]
 }
