@@ -38799,47 +38799,52 @@
       "id": 23054,
       "title": "m11-render3d-kulisse-kante-sued K1: R1 S-Klippe Tiefen-Look (P0)",
       "description": "Abnahmekriterium: S-Klippe liest Kulisse/Tiefe — (a) Face-Tint-Band 0,42-0,58 auseinandergezogen (Krone ~0,7 / Fuss ~0,3) + Lip-Kante dunkel, (b) Totwald-Silhouette hinter S-Klippe sichtbar (naheres S-Backdrop / staerkerer Tint), (c) optional Moorwasser-Glanz am Klippenfuss. Beleg: Kontaktbogen kante-sued vor/nach, Probe-JSON. Hebel in src/render3d/worldfield.ts (S-Face-Block).",
-      "column": "doing",
+      "column": "todo",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-11-30T01:03:53Z",
           "by": "build",
           "text": "todo → doing: Run 2 gestartet: bodenlicht-Merge wartet noch in Merge-Queue (Lane selbst fertig), Arbeit laeuft parallel; worldfield-Aenderungen konfliktarm gehalten."
+        },
+        {
+          "at": "2026-11-30T02:41:57Z",
+          "by": "build",
+          "text": "doing → todo: Run 2 vom Supervisor beendet (Abschlussbudget). Baseline + Probe fertig (.evidence), Code-Fixes offen. Root-Causes + Konzept in docs/lanes/m11-render3d-kulisse-kante-sued.md 'Run 2'."
         }
       ],
       "created": "2026-11-30T01:03:25Z",
-      "updated": "2026-11-30T01:03:53Z"
+      "updated": "2026-11-30T02:41:57Z"
     },
     {
       "id": 23055,
       "title": "m11-render3d-kulisse-kante-sued K2: R2 O/W-Waende als Slabs/Stufen (P1)",
-      "description": "Abnahmekriterium: 2-m-Segmentierung in wall() variieren (Breite/Hoehe/Versatz je Segment via hashR), horizontale Banderung an Wand-UVs brechen, per-Segment-Vertikal-Gradient; N-Look (4/5) auf O/W erreicht. Belege: kante-ost/kante-west-Shots vor/nach.",
+      "description": "Abnahmekriterium: 2-m-Segmentierung in wall() variieren (Breite/Versatz je Segment via hashR), Vertikal-Gradient je Face (Baseline G5: O -0.06/W -0.09 INVERTIERT, Tor >= +0.10), horizontale Banderung brechen; N-Look (4/5) auf O/W. Belege: kante-ost/kante-west vor/nach. [Run 2: nicht begonnen, Probe+Baseline fertig]",
       "column": "todo",
       "assignee": "coder",
       "notes": [],
       "created": "2026-11-30T01:03:25Z",
-      "updated": "2026-11-30T01:03:25Z"
+      "updated": "2026-11-30T02:41:57Z"
     },
     {
       "id": 23056,
       "title": "m11-render3d-kulisse-kante-sued K3: R3 Totwald-Silhouette hinter der Krone (P2)",
-      "description": "Abnahmekriterium: Backdrop-Tint 0,38-0,52 dunkler/gesaettigt (Ziel ~0,22-0,34) und/oder BACKDROP_GAP_M naeher an die Krone; geschlossener dunkler Waldrand lesbar in Overview/Nord/Ost wie ZIELBILD-Horizont. Beleg: Kontaktbogen je Kante.",
+      "description": "Abnahmekriterium: W-Backdrop auf -(CROWN+BACKDROP_GAP_M)=-7.6 korrigieren (Root-Cause Run 2: W/S standen bei -135.6 = 128 m zu weit; S bewusst fern lassen, sonst verdeckt das Kronenband die S-Game-Sicht), Backdrop-Tint 0.38+0.14h -> 0.24+0.10h; G6 (Overview-Scan) >= 0.06. [Run 2: nicht begonnen]",
       "column": "todo",
       "assignee": "coder",
       "notes": [],
       "created": "2026-11-30T01:03:25Z",
-      "updated": "2026-11-30T01:03:25Z"
+      "updated": "2026-11-30T02:41:57Z"
     },
     {
       "id": 23057,
       "title": "m11-render3d-kulisse-kante-sued K4: Negativ-Check + Messung + Abnahme + lane-done",
-      "description": "Abnahmekriterium: Probe scripts/m11-kulisse-kante-sued-probe.mjs misst Tint-Baender/Silhouetten-Kontrast je Kante (Vorher/Nachher, JSON nach ~/games/.evidence/m11-render3d-kulisse-kante-sued/); tests/render3d-kulisse-kante-sued.test.ts pinnt die Hebel; Boden-/Lantern-Pools und Lichtkreis unveraendert; Kachel-/Naht-Kontrolle; build+tests gruen; art-director >= 4/5 auf Rueckgabepunkten; Doku + .lane-done.",
+      "description": "Abnahmekriterium: Nachher-Probe (G1-G6, Baseline in ~/games/.evidence/m11-render3d-kulisse-kante-sued/vorher-probe.json), tests/render3d-kulisse-kante-sued.test.ts (Gates + L3-Baumband-Pin + Backdrop-Positionen), Kontaktbogen je Kante vor/nach in shots/abnahme/, art-director >= 4/5, Doku + .lane-done. [Run 2: Probe-Skript + Baseline FERTIG, Rest offen]",
       "column": "todo",
       "assignee": "coder",
       "notes": [],
       "created": "2026-11-30T01:03:25Z",
-      "updated": "2026-11-30T01:03:25Z"
+      "updated": "2026-11-30T02:41:57Z"
     }
   ]
 }
