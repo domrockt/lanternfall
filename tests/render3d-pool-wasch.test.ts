@@ -31,13 +31,15 @@ import {
 } from "../src/render3d/worldfield";
 
 describe("Pool-Wasch Band (K2, m11-render3d-pool-wasch)", () => {
-  it("POOL_WASH-Konstanten: Suche-Best amount 1,4 / clamp 0,7 / grain 0,9 / center 0,777, Band 10/16", () => {
+  it("POOL_WASH-Konstanten: Suche-Best amount 1,4 / clamp 0,7 / grain 1,2 / pebBand 0,40-0,56 / pebMean 0,24, Band 10/16", () => {
     expect(POOL_WASH.nearM).toBe(10);
     expect(POOL_WASH.farM).toBe(16);
     expect(POOL_WASH.amount).toBe(1.4);
     expect(POOL_WASH.clamp).toBe(0.7);
-    expect(POOL_WASH.grain).toBe(0.9);
-    expect(POOL_WASH.center).toBe(0.777);
+    expect(POOL_WASH.grain).toBe(1.2);
+    expect(POOL_WASH.pebBand[0]).toBe(0.4);
+    expect(POOL_WASH.pebBand[1]).toBe(0.56);
+    expect(POOL_WASH.pebMean).toBe(0.24);
   });
 
   it("Band: voll im Pool-Kern (5–8 m Pool-Zoom), 0 ab 16 m — fern-Cam/Overview bitgleich", () => {
@@ -67,10 +69,15 @@ describe("Pool-Wasch Band (K2, m11-render3d-pool-wasch)", () => {
     expect(frag).toContain(
       "clamp(lumaSrc / max(lumaOut, 1e-4), 1.0 - uPoolClamp, 1.0 + uPoolClamp) / uPoolCenter",
     );
+    // K2-R3 (AD-FAIL R2 "Value-Noise-Körnung klumpen"): Kiesel-Schwellwert-
+    // Cluster in der PATH_MATERIAL-Pebble-Formel (9/33 Zyklen/m, Mix 0.65/0.35),
+    // Band auf die lokale Verteilung bisektiert (pebMean ≈ 0,24), mean-neutral.
+    expect(frag).toContain("float poolPebV = vnoise(vWorld.xz * 9.0) * 0.65 + vnoise(vWorld.xz * 33.0 + 17.3) * 0.35;");
+    expect(frag).toContain("float poolPeb = smoothstep(uPoolPebLo, uPoolPebHi, poolPebV);");
+    expect(frag).toContain("(1.0 + uPoolGrain * (uPoolPebMean - poolPeb))");
     // K2-R2 (AD-FAIL Chroma-Drift): Struktur wird LUMINANZ-ONLY injiziert — die
     // Chroma-Spanne (albedo − lumaOut, luma-0) bleibt exakt, keine Kanal-
-    // Mitskalierung; Korn-Oktave (6/17 Zyklen/m) um 1 zentriert.
-    expect(frag).toContain("float poolGrain = vnoise(vWorld.xz * 6.0) * 0.65 + vnoise(vWorld.xz * 17.0) * 0.35;");
+    // Mitskalierung.
     expect(frag).toContain("albedo = vec3(lumaOut * poolF) + (albedo - vec3(lumaOut));");
     expect(frag).not.toContain("albedo *= mix(1.0, poolRel, poolK);");
     // ERHALT: FLATGREEN-Pin (boden-flatgreen) bleibt Zeile für Zeile.

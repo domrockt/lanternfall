@@ -190,7 +190,49 @@ konsistent). Gleiche Größenordnung wie R1 (−7,0/−5,4) trotz doppelter Stru
 
 **ERHALT-Suite R2:** 473/473 Dateien, 4811/4811 Tests grün, tsc rc=0, build rc=0.
 
-**AD-Urteil R2:** (offen)## Offene Punkte
+**AD-Urteil R2: FAIL 2/5.** Kernbefund (evidence-cross-check gegen die Abnahme-Bilder
+bestätigt): (a) meine R1-Band-Diff „54–79 % Δ>15" maß den MEAN-SHIFT (Drift) der R1-
+Skalar-Version, nicht Struktur — die hp-std je Band (voll aufgelöst, 9-px-Box) zeigt
+ehrlich: Mitte 5,2→7,3, unten 1,9→3,1 (R2) — Strukturzuwachs klein und unten-bündig;
+(b) die 6/17-Zyklen-Oktave ist INTERPOLIERTER (glatter) Value-Noise — sie erzeugte
+große weichkantige Luminanz-Blobs = neue „Wasch-Fläche", der Hochpass entfernt sie;
+(c) Chroma-Display-Drift blieb (−9,0/−6,1); (d) Band-Naht + uniformes Rascheln statt
+organischer Bodenform.
+
+**R3 (Shader-Variante 2 — letzte vor blocked, Commit 4):**
+- **Klumpen statt Glättung:** die glatte Oktave fliegt raus; stattdessen Kiesel-
+  Schwellwert-Cluster in der akzeptierten PATH_MATERIAL-Pebble-Formel (9/33 Zyklen/m,
+  Mix 0,65/0,35). Band via Bisektion auf die lokale vnoise-Verteilung am Pool-Anker
+  gesetzt (4 feste Messungen: 0,62/0,42/0,32/0,27 → pebMean 0,0275/0,2132/0,3753/
+  0,4758; Interpolation auf Ziel ≈ 0,25 Coverage): **pebBand [0,40, 0,56], pebMean 0,24,
+  grain 1,2** (grain-Stufe aus suche4: 0,6/0,9/1,2 alle im Gate, 1,2 = stärkste mit
+  lit.mean 121,73). Mean-neutral: Faktor += grain·(pebMean − peb) ⇒ E = 1.
+- **Luminanz-ONLY bleibt** (Chroma-Spanne exakt, Test-Pin).
+
+**Verbindliche Nachher-Messung R3 (`pool-wasch-probe-nach4.json`, K1-Messlogik unverändert):**
+
+| Cam | hp-std vor→nach | lit.mean vor→nach | Gate |
+|---|---|---|---|
+| pool | 7,78 → **17,64** | 122,54 → 127,49 (+4,0 %) | **GATE 1 PASS** (≥ 12,0; ±5 % = 116,4–128,7) |
+| nah | 12,68 → 18,08 | 111,72 → 117,48 | im Band (erwartet) |
+| game | 13,86 → 14,07 | 112,23 → 112,57 (+0,34) | Bandrand-Auslauf (s. K2-Korrektur) |
+| fern | 17,56 → **17,58** | 118,31 → **118,31** | **GATE 2 PASS** (bitgleich, Δ ≤ 0,02) |
+
+**Ehrliche Struktur-Bilanz (hp-std je 120-px-Band, 9-px-Box, voll aufgelöst):**
+Mitte y360: 5,16 → **8,97**, y480: 6,38 → **9,87**, y240: 7,86 → 8,83, unten y600:
+1,85 → 3,44 — Strukturzuwachs jetzt über die GANZE Fläche (nicht mehr unten-bündig),
+Sichtprüfung 2×/4×: körniges Boden-Material mit organischen Kiesel-Klumpen.
+lit.mean +4,0 % (Pebs sind im lit-Kern etwas seltener als im Bildmittel —
+kompensationsrest, im Tor, Rand notiert).
+
+**Rest-Chroma (an Dom rückgemeldet):** dG −7,4 / dB −4,5 (R1: −7,0/−5,4, R2: −9,5/−5,5).
+Shader-seitig Chroma EXAKT erhalten (Test-Pin); der Display-Rest ist die Post-Tone-
+Curve-Antwort auf die erhöhte Luminanz-Spanne. Bewusste Entscheidung Dom vorbehalten
+(Ton-Drift warm→wärmer vs. Struktur-Gewinn).
+
+**ERHALT-Suite R3:** 473/473 Dateien, 4811/4811 Tests grün, tsc rc=0, build rc=0.
+
+**AD-Urteil R3:** (offen)## Offene Punkte
 
 - (keine)
 

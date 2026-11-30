@@ -300,12 +300,21 @@ export const POOL_WASH = {
   /** Zentrier-Band des Faktors: lumaSrc/lumaOut wird auf [1±0,7] begrenzt —
    *  Tonziel-Charakter bleibt, Extremspitzen (Riss-Schwarz) werden gekappt. */
   clamp: 0.7,
-  /** Korn-/Patch-Oktave (K2-R2, AD-FAIL: Live-Kacheln im Pool-Nahband fast
-   *  strukturlos, dbg1-Befund — das rel-Korn liest als 1-2-px-Rauschen, nicht
-   *  als Bodentextur): deterministische Value-Noise-Oktave (6/17 Zyklen/m =
-   *  Kies-/Riss-Skala), um 1 zentriert, multiplikativ, bandbegrenzt. Stärke
-   *  aus der Suche R2 (Uniform-Sweep, Tabelle in der Lane-Doku). */
-  grain: 0.9,
+  /** Kiesel-Klumpen-Tiefe (K2-R3, AD-FAIL R2: glatte Value-Noise-Oktave liest
+   *  als weichkantige Wasch-Fläche — Klumpen statt Glättung). Formel wie
+   *  PATH_MATERIAL.detailPebble (9/33 Zyklen/m, Mix 0.65/0.35), Band however
+   *  auf die lokale vnoise-Verteilung am Pool-Anker gesetzt (Bisektion, Ziel
+   *  pebMean ≈ 0,25 Coverage wie die akzeptierte Pfad-Optik; Beleg
+   *  pool-wasch-probe-suche5.json):
+   *   peb = smoothstep(pebBand0, pebBand1, vnoise(9/m)·0.65 + vnoise(33/m+17.3)·0.35)
+   *   Faktor += grain · (pebMean − peb)  ⇒ E[Faktor] = 1 (mean-neutral). */
+  grain: 1.2,
+  /** peb-Band (smoothstep) — Bisektion R3 (4 feste Messungen 0.62/0.42/0.32/0.27,
+   *  pebMean 0.0275/0.2132/0.3753/0.4758, Interpolation auf Ziel ≈ 0,25; Beleg
+   *  pool-wasch-probe-bisec-*.json): Band [0.40, 0.56] ⇒ pebMean ≈ 0,24. */
+  pebBand: [0.4, 0.56] as const,
+  /** E[peb] im Pool-Band (dbg4-G-Kanal, Bisektions-Lauf) — Mean-Neutralisierung. */
+  pebMean: 0.24,
   /** Mean-Neutralisierung: gemessener Mittelwert von clamp(lumaSrc/lumaOut,
    *  1±clamp) im Pool-Band (dbg4-Probe, Anker 64/64, Seed fix; suche2:
    *  0,777 bei clamp 0,7) — der Faktor teilt durch diesen Wert ⇒ E[Faktor] ≈ 1
@@ -696,7 +705,10 @@ uniform float uMoorFar; // 0 Gewicht ab hier (m) — Fern-Pfad unangetastet
 uniform float uPoolAmt; // Lane m11-render3d-pool-wasch: Pool-Wasch-Amount (Default = POOL_WASH.amount, Probe-Sweep)
 uniform float uPoolCenter; // Lane m11-render3d-pool-wasch: Mean-Neutralisierung (Default = POOL_WASH.center)
 uniform float uPoolClamp; // Lane m11-render3d-pool-wasch: Zentrier-Band [1±c] (Default = POOL_WASH.clamp, Suche)
-uniform float uPoolGrain; // Lane m11-render3d-pool-wasch: Korn-Oktave-Stärke (Default = POOL_WASH.grain, Suche)
+uniform float uPoolGrain; // Lane m11-render3d-pool-wasch: Kiesel-Klumpen-Tiefe (Default = POOL_WASH.grain, Suche)
+uniform float uPoolPebMean; // Lane m11-render3d-pool-wasch: E[peb] (Mean-Neutralisierung, Default = POOL_WASH.pebMean)
+uniform float uPoolPebLo; // Lane m11-render3d-pool-wasch: peb-Band untere Kante (Default = POOL_WASH.pebBand[0])
+uniform float uPoolPebHi; // Lane m11-render3d-pool-wasch: peb-Band obere Kante (Default = POOL_WASH.pebBand[1])
 ${TOON_HEAD}
 void main() {
   // Lane m11-render3d-kartenrand-kartenrand: flachenabhängige UV — Vertikal-
@@ -725,7 +737,11 @@ void main() {
     vec3 tgtD = mix(mix(vec3(${TORF_TONE_NIGHT_GLSL}), vec3(${TORF_TONE_DARK_GLSL}), patchTD), uMoorMarsh, ${MOOR_MARSH_BAND.toFixed(2)} * (1.0 - moorWD));
     float lumaSrcD = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
     float lumaTgtD = max(dot(tgtD, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-    gl_FragColor = vec4(clamp(lumaSrcD / lumaTgtD, 1.0 - uPoolClamp, 1.0 + uPoolClamp) * 0.5, 0.0, 0.0, 1.0);
+    // G-Kanal: poolPeb (gleiche Formel wie im Moor-Block, R3) — die Probe misst
+    // daraus POOL_WASH.pebMean (Mean-Neutralisierung der Kiesel-Klumpen).
+    float poolPebVD = vnoise(vWorld.xz * 9.0) * 0.65 + vnoise(vWorld.xz * 33.0 + 17.3) * 0.35;
+    float poolPebD = smoothstep(uPoolPebLo, uPoolPebHi, poolPebVD);
+    gl_FragColor = vec4(clamp(lumaSrcD / lumaTgtD, 1.0 - uPoolClamp, 1.0 + uPoolClamp) * 0.5, poolPebD, 0.0, 1.0);
     return;
   }
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
@@ -866,12 +882,15 @@ void main() {
     float poolK = uPoolAmt * (1.0 - smoothstep(${POOL_NEAR_GLSL}, ${POOL_FAR_GLSL}, moorDist));
     if (poolK > 0.001) {
       float poolRel = clamp(lumaSrc / max(lumaOut, 1e-4), 1.0 - uPoolClamp, 1.0 + uPoolClamp) / uPoolCenter;
-      // Korn-/Patch-Oktave (K2-R2): die Live-Kacheln tragen im Pool-Nahband nur
-      // 1-2-px-Rauschen (dbg1-Befund) — die Oktave liest als Boden-Material
-      // (Kies-/Riss-Skala 6/17 Zyklen/m), um 1 zentriert ⇒ kein Versatz.
-      float poolGrain = vnoise(vWorld.xz * 6.0) * 0.65 + vnoise(vWorld.xz * 17.0) * 0.35;
-      float poolF = mix(1.0, poolRel, poolK) * mix(1.0, 1.0 + (poolGrain - 0.5) * 2.0, uPoolGrain);
-      // Luminanz-ONLY-Injektion (K2-R2, AD-FAIL Chroma-Drift G −7/B −5,4): nur
+      // Kiesel-Klumpen (K2-R3, AD-FAIL R2 "Value-Noise-Körnung klumpen"): die
+      // glatte 6/17-Oktave las als weichkantige Wasch-Fläche — stattdessen
+      // Schwellwert-Cluster in der PATH_MATERIAL-Pebble-Formel (9/33 Zyklen/m,
+      // Mix 0.65/0.35), Band auf die lokale Verteilung bisektiert. Mean-neutral:
+      // Faktor += grain·(pebMean − peb) mit gemessenem pebMean (dbg4-G-Kanal).
+      float poolPebV = vnoise(vWorld.xz * 9.0) * 0.65 + vnoise(vWorld.xz * 33.0 + 17.3) * 0.35;
+      float poolPeb = smoothstep(uPoolPebLo, uPoolPebHi, poolPebV);
+      float poolF = mix(1.0, poolRel, poolK) * (1.0 + uPoolGrain * (uPoolPebMean - poolPeb));
+      // Luminanz-ONLY-Injektion (K2-R2, AD-FAIL Chroma-Drift): nur
       // die Luminanz folgt poolF, die Chroma-Spanne (albedo − lumaOut, luma-0
       // bei moorW = 1) bleibt EXAKT — keine Kanal-Mitskalierung.
       albedo = vec3(lumaOut * poolF) + (albedo - vec3(lumaOut));
@@ -1833,6 +1852,9 @@ export class WorldField {
         uPoolCenter: { value: POOL_WASH.center },
         uPoolClamp: { value: POOL_WASH.clamp },
         uPoolGrain: { value: POOL_WASH.grain },
+        uPoolPebMean: { value: POOL_WASH.pebMean },
+        uPoolPebLo: { value: POOL_WASH.pebBand[0] },
+        uPoolPebHi: { value: POOL_WASH.pebBand[1] },
         ...this.mood,
       },
     });

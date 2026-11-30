@@ -186,8 +186,12 @@ window.__pw = {
   /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von clamp(lumaSrc/lumaTgt, 1±clamp)
    *  im Bild — liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors)
    *  je clamp. Rohes renderer.render OHNE Post-Kette (dbg unverfälscht). */
-  async dbgRel(i, clamp) {
+  /** dbg4-Pass (pool-Cam): R = clamp(lumaSrc/lumaTgt, 1±clamp)/2 (→ center),
+   *  G = poolPeb (→ pebMean). Rohes renderer.render OHNE Post. */
+  async dbgRel(i, clamp, pebLo, pebHi) {
     if (clamp !== undefined) world.terrainMat.uniforms.uPoolClamp.value = clamp;
+    if (pebLo !== undefined) world.terrainMat.uniforms.uPoolPebLo.value = pebLo;
+    if (pebHi !== undefined) world.terrainMat.uniforms.uPoolPebHi.value = pebHi;
     const groundY = setCam(i);
     await frames(2);
     world.terrainMat.uniforms.uDbg.value = 4;
@@ -199,26 +203,32 @@ window.__pw = {
     g.drawImage(canvas, 0, 0);
     const d = g.getImageData(0, 0, W, H).data;
     const rels = [];
+    const pebs = [];
     for (let p = 0; p < W * H; p += 7) {
       const i4 = p * 4;
-      if (d[i4 + 1] > 8 || d[i4 + 2] > 8) continue; // nur Terrain-dbg-Pixel (reinrot)
+      if (d[i4 + 2] > 8) continue; // nur Terrain-dbg-Pixel (B ≈ 0)
       rels.push((d[i4] / 255) * 2);
+      pebs.push(d[i4 + 1] / 255);
     }
     rels.sort((a, b) => a - b);
     const q = (p) => rels[Math.floor(p * (rels.length - 1))];
     let mean = 0;
     for (const v of rels) mean += v;
     mean = rels.length ? mean / rels.length : 0;
-    return { n: rels.length, mean: +mean.toFixed(4), p05: +q(0.05).toFixed(4), p50: +q(0.5).toFixed(4), p95: +q(0.95).toFixed(4), groundY };
+    let pebMean = 0;
+    for (const v of pebs) pebMean += v;
+    pebMean = pebs.length ? pebMean / pebs.length : 0;
+    return { n: rels.length, mean: +mean.toFixed(4), p05: +q(0.05).toFixed(4), p50: +q(0.5).toFixed(4), p95: +q(0.95).toFixed(4), pebMean: +pebMean.toFixed(4), groundY };
   },
   /** Sweep-Pass (pool-Cam): uPoolAmt/uPoolCenter/uPoolClamp/uPoolGrain setzen
    *  (Uniforms, kein Edit), finales Spielbild (post.render) → hp-Struktur +
    *  lit-Mittel je (amount, grain). */
-  async sweepShot(amount, center, clamp, grain) {
+  async sweepShot(amount, center, clamp, grain, pebMean) {
     world.terrainMat.uniforms.uPoolAmt.value = amount;
     world.terrainMat.uniforms.uPoolCenter.value = center;
     world.terrainMat.uniforms.uPoolClamp.value = clamp;
     world.terrainMat.uniforms.uPoolGrain.value = grain;
+    world.terrainMat.uniforms.uPoolPebMean.value = pebMean;
     const groundY = setCam(0);
     await frames(3);
     post.render(scene, camera);
@@ -384,7 +394,13 @@ try {
 
   result.anchor = await page.evaluate(() => window.__pw.anchor);
 
-  if (MODE === "dbg") {
+  if (MODE === "peb") {
+    // Bisektions-Messung: pebMean (dbg4-G) für ein peb-Band aus der CLI.
+    result.peb = await page.evaluate(
+      (p) => window.__pw.dbgRel(p.cam, p.clamp, p.lo, p.hi),
+      { cam: 0, clamp: 0.7, lo: Number(arg("peblo", "0.62")), hi: Number(arg("pebhi", "0.78")) },
+    );
+  } else if (MODE === "dbg") {
     // Diagnostik: rohes dbg-Bild (uDbg via CLI) an der Pool-Cam — Albedo-Struktur
     // (dbg=1) bzw. poolrel-Verteilung (dbg=4) SICHTBAR machen (AD-Befund K3).
     const d = await page.evaluate(
@@ -412,8 +428,8 @@ try {
         iter++;
         if (iter > 20) { result.rows.push({ error: "Iterationslimit 20 erreicht" }); break; }
         const row = await page.evaluate(
-          (p) => window.__pw.sweepShot(p.amt, p.ctr, p.clamp, p.grain),
-          { amt: a, ctr: center.mean || 1, clamp: cl, grain: g },
+          (p) => window.__pw.sweepShot(p.amt, p.ctr, p.clamp, p.grain, p.peb),
+          { amt: a, ctr: center.mean || 1, clamp: cl, grain: g, peb: center.pebMean || 0.25 },
         ).catch((e) => ({ error: String(e) }));
         row.clamp = cl;
         row.grain = g;
@@ -455,8 +471,8 @@ result.pass =
   result.errors.length === 0 &&
   (MODE === "sweep"
     ? Array.isArray(result.rows) && result.rows.length === CLAMPS.length * GRAINS.length * AMOUNTS.length && result.rows.every((r) => r && !r.error)
-    : MODE === "dbg"
-      ? Boolean(result.dbg)
+    : MODE === "dbg" || MODE === "peb"
+      ? Boolean(result.dbg || result.peb)
       : Object.keys(result.shots).length === CAMS.length);
 
 writeFileSync(join(OUT, `pool-wasch-probe-${LABEL}.json`), JSON.stringify(result, null, 2));
