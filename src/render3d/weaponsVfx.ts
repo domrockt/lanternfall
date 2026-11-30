@@ -95,9 +95,13 @@ export const WEAPON_VFX_EVO_SIZE_PX: Readonly<Record<string, number>> = {
   phoenix: 96,
   wrath_pendulum: 80,
   eternal_winter: 96,
-  thorn_storm: 96,
+  // K3-Hebel (Lane m11-render3d-fx-zielbild-abnahme, AD-R2 30.11.): Evo-Glow
+  // „zu klein für den Gegnering" — thorn_storm ×1.3 (96→125), soul_beacon
+  // ×1.5 (56→84, bit-identisch zum AD-geprüften Nachher-Stand). Alte Wert-Pins
+  // der Vor-AD-Runden folgen diesem Urteil (tests/render3d-weapon-fx-zielbild).
+  thorn_storm: 125,
   thunder_seal: 80,
-  soul_beacon: 56, // Geist-Wisch — kleiner (K2), Identität über Form
+  soul_beacon: 84, // Geist-Wisch — K2 kleiner, AD-R2: Gegnering-Lesbarkeit ×1.5
 };
 
 /** Ein Waffen-FX-Plan (Konstruktor-Zeit-Objekt — nie im Frame neu gebaut). */
@@ -475,10 +479,35 @@ export interface WeaponVfxSpriteMod {
 }
 
 export const WEAPON_VFX_SPRITE_MOD: Readonly<Record<string, WeaponVfxSpriteMod>> = {
-  storm: { mixWith: 9, mixT: 0.75, sat: 1.2, gain: 1.15 },
-  flail: { sat: 1.5, gain: 0.85 },
-  thunder_seal: { sat: 1.35, gain: 0.9 },
-  soul_beacon: { sat: 1.6, gain: 0.75 },
+  storm: { mixWith: 9, mixT: 0.75, sat: 1.5, gain: 1.15 },
+  // AD-K4 30.11. (flail 3.5): Konturen dunkler + entminten — sat 1.8->1.1,
+  // gain 0.7->0.55 (khaki/knochig statt blass gelbgrün, Masse-Kontrast).
+  flail: { sat: 1.1, gain: 0.55 },
+  frost: { sat: 1.6, gain: 1.05 },
+  thunder_seal: { sat: 1.6, gain: 0.7 },
+  soul_beacon: { sat: 2.1, gain: 0.75 }, // AD-K4-Hinweis: „türkis satt" — letzter Schliff
+  wrath_pendulum: { sat: 1.3, gain: 1.1 },
+  thorn_storm: { sat: 1.3, gain: 1.1 },
+};
+
+/**
+ * Sprite-Scale je Id (Lane m11-render3d-fx-zielbild-abnahme K3, AD-R2 30.11.):
+ * Multiplikator auf plan.size — die AD-Urteile im m25-Gegnering (5/12 PASS,
+ * 7 FAILs) fordern je FAIL konkrete Scale-Ziele („im Chaos versenkbar",
+ * „zu klein für den Gegnering"). fx.ts bleibt UNBERÜHRT: es liest plan.size,
+ * der Vertrag (Haupt-Quad trägt plan.size × sizeMul) ist unverändert.
+ * Alle anderen Ids fehlen absichtlich → Scale 1 (bitgleich, ember/lantern/
+ * phoenix-Kern-RGB-Bänder = Erhalt-Pflicht).
+ *
+ * Werte = AD-Hebeltabelle (Lane-Doku K3): frost ×1.2 (3.5 FAIL), storm ×1.3
+ * (2.5), flail ×1.1 leicht (3.0). Evo-Größen (soul_beacon, thorn_storm) laufen
+ * über die SSOT-Map WEAPON_VFX_EVO_SIZE_PX — dort ist der vorgesehene Hebel,
+ * der Evo-Shape-Pin (plan↔Map) bleibt konsistent grün.
+ */
+export const WEAPON_VFX_SPRITE_SCALE: Readonly<Record<string, number>> = {
+  frost: 1.2,
+  storm: 1.3,
+  flail: 1.1,
 };
 
 /**
@@ -775,7 +804,10 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     g,
     b,
     ttl: WEAPON_VFX_TTL_SHOT,
-    size: pxToM(WEAPON_VFX_SHOT_BASE_PX + Math.max(sig.w, sig.h)),
+    // Sprite-Scale (Lane m11-render3d-fx-zielbild-abnahme K3, AD-R2): per-Id
+    // Multiplikator, Identität (kein Eintrag) → ×1 bitgleich.
+    size: pxToM(WEAPON_VFX_SHOT_BASE_PX + Math.max(sig.w, sig.h)) *
+      (WEAPON_VFX_SPRITE_SCALE[id] ?? 1),
     intensity: WEAPON_VFX_INTENSITY.shot,
     height: WEAPON_VFX_HEIGHT.shot,
     shape: "shot",

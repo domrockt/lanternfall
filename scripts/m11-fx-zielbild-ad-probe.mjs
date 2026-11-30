@@ -341,7 +341,16 @@ window.__fxza = {
     while (fx.metrics.liveQuads > 0 && guard++ < 400) await new Promise((r) => setTimeout(r, 16));
     const plan = weaponVfxPlan(id);
     fx.spawnWeaponFx(plan, FX_X, FX_Z, 7);
-    for (let i = 0; i < frames; i++) await new Promise((r) => requestAnimationFrame(() => r()));
+    // Capture-Defekt-Fix (AD-K4 30.11., Lane m11-render3d-fx-zielbild-abnahme:
+    // storm-Still zeigte die Signatur nicht — Hotspot meanDiff 7.9 vs 31.9 vorab;
+    // Shot-TTL 0.14 s, unter Headless-FPS-Schwankung lagen 3 rAF hinter dem
+    // Verlöschen). Capture spätestens bei 60 % TTL (Flipbook aktiv, Ramp hoch);
+    // Evo-TTLs (deathLifetime) erreichen alle 3 Frames wie bisher.
+    const deadlineMs = performance.now() + plan.ttl * 1000 * 0.6;
+    for (let i = 0; i < frames; i++) {
+      await new Promise((r) => requestAnimationFrame(() => r()));
+      if (performance.now() >= deadlineMs) break;
+    }
     return canvas.toDataURL("image/png");
   },
   /** Baseline IM ruhigen Zustand (nach Verlöschen) — uTime-Drift minimal. */

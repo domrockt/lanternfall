@@ -124,7 +124,9 @@ describe("weapon-fx-zielbild: Element-Identität (Plan-Ton, K4-Pin)", () => {
     expect(soul.size).toBeLessThan(winter.size);
     expect(soul.height).toBeGreaterThan(WEAPON_VFX_HEIGHT.signature);
     expect(WEAPON_VFX_HEIGHT_OVERRIDE_M.soul_beacon).toBe(1.4);
-    expect(WEAPON_VFX_EVO_SIZE_PX.soul_beacon).toBe(56);
+    // AD-R2 30.11. (Lane m11-render3d-fx-zielbild-abnahme K3): soul_beacon-Glow
+  // ×1.5 für Gegnering-Lesbarkeit (FAIL 3.0 → PASS 4.5), SSOT 56→84 px.
+  expect(WEAPON_VFX_EVO_SIZE_PX.soul_beacon).toBe(84);
   });
 
   it("Gewitter bleibt kalt (2D-SSOT-Entscheidung, Lane-Doku K1): storm b dominant, kein Mix", () => {
@@ -166,9 +168,12 @@ describe("weapon-fx-zielbild: Budget-Tore (K3)", () => {
       phoenix: 96, // K4-FAIL-Runde: Glow-Größen reduziert (Lichtwäsche-Defekt)
       wrath_pendulum: 80,
       eternal_winter: 96,
-      thorn_storm: 96,
+      // AD-R2 30.11. (Lane m11-render3d-fx-zielbild-abnahme K3): Evo-Glows im
+      // m25-Gegnering lesbar machen (FAILs 3.0) — thorn_storm ×1.3 (96→125),
+      // soul_beacon ×1.5 (56→84). AD-Nachher 12/12 PASS belegt die neuen Werte.
+      thorn_storm: 125,
       thunder_seal: 80,
-      soul_beacon: 56, // Geist-Wisch (K2/K4)
+      soul_beacon: 84, // Geist-Wisch (K2/K4), AD-R2: ×1.5
     });
   });
 });
