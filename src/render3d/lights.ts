@@ -353,10 +353,10 @@ export interface FireflyUniforms {
 export interface FireflyLightInfo { x: number; y: number; z: number; intensity: number }
 
 // --- Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1) --------
-/** Leucht-Farbe der Pilze: SSOT ist props.ts PROP_PILZ_EMISSIVE (0x59ffe6) —
- *  direkt IMPORTIERT statt kopiert (SSOT props.ts PROP_PILZ_EMISSIVE,
- *  0x59ffe6 — Karten #24262 Lane m11-render3d-pilz-emissive-const und #24441
- *  Lane m11-render3d-lights-pilz-farb-bind, inhaltlich identisch): der alte
+/** Leucht-Farbe der Pilze: SSOT props.ts PROP_PILZ_EMISSIVE (0x59ffe6) —
+ *  direkt IMPORTIERT statt kopiert (Karten #24262 Lane
+ *  m11-render3d-pilz-emissive-const und #24441 Lane
+ *  m11-render3d-lights-pilz-farb-bind, inhaltlich identisch): der alte
  *  Kopierwert 0x3fd0c9 (Briefing des Pilz-Punktlicht-Briefings) wurde NIE als
  *  Emissive gesetzt — isPilzMesh verglich gegen eine Farbe, die im Laufzeit-
  *  Graph nicht existiert, und alle 3 Pilz-Lichter blieben w=0 (Vorher-Probe,
