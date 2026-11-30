@@ -117,8 +117,8 @@ describe("Shader-Pfad (Composite-Frag, echte Pipeline mit Fake-Renderer)", () =>
     expect(frag).toContain("1.0 - smoothstep(0.52, 0.68, klLuma)");
     expect(frag).toContain("1.0 - smoothstep(0.0, 0.06, color.r - color.b)");
     expect(frag).toContain("smoothstep(0.02, 0.06, klChroma)");
-    expect(frag).toContain("clamp(1.0 - klChroma / 0.16, 0.0, 1.0)");
-    expect(frag).toContain("mix(klOwn, vec3(-0.43, 0.14, 0.43) * 0.16, klKnee * klCool * klGrey * klNeed)");
+    expect(frag).toContain("clamp(1.0 - klChroma / 0.1600, 0.0, 1.0)");
+    expect(frag).toContain("mix(klOwn, vec3(-0.43, 0.135, 0.43) * 0.1600, klKnee * klCool * klGrey * klNeed)");
   });
 
   it("Vorgaenger-Pins unberuehrt (GLOW_CHROMA_BAND/Floor stehen unverändert im Shader)", () => {

@@ -162,7 +162,7 @@ export const GLOW_CHROMA_FLOOR_KMAX = 3.5;
 // unberuehrt, auch wo sie im Bandlaegen liegen. Band 0.28–0.68: untere Kante haelt
 // das tiefe Schatten-Band (Moor-Luma-Korridor 50–75/255 ≈ 0.20–0.29) aussen
 // (crushBShare-Erhalt), obere Kante haelt Near-White/Highlights (Luma ≥ ~0.65)
-// aussen. KMAX 3.5 begrenzt den Lift fuer rauschnahe Graupixel (Körnung ±1.5/255).
+// aussen.
 // AD-Re-Abnahme Runde 1 (Karte #24060, Protokoll in der Lane-Doku): frost 4/5
 // PASS (knapp), soul_beacon 4.5/5 PASS (verbessert), eternal_winter 3.5/5 FAIL —
 // die GROSSEN Scherben-/Flockenflaechen (grau-gruenlich, Hue ~103°, sat 0.063)
@@ -187,12 +187,15 @@ export const KUEHL_LESE_BAND = { lo: 0.28, peakLo: 0.36, peakHi: 0.52, hi: 0.68 
 const KUEHL_LESE_COOL_DIR: [number, number, number] = [-0.43, 0.135, 0.43];
 
 /** Beleg-Override `?kuehlfloor=off|<wert>` (Muster `?encode=pow`): Floor-Schwelle
- * für Vorher/Nachher- und Sweep-Belege; `off` = 0 → Term bitgleich inaktiv. */
+ * für Vorher/Nachher- und Sweep-Belege. `off` und `0` und ungültige Werte: siehe
+ * unten — `off`/`0` schalten den Term bitgleich ab, alles < 0 oder NaN fällt auf
+ * den Default zurück. */
 const KUEHL_LESE_EFFECTIVE = (() => {
   try {
     const raw = new URLSearchParams(location.search).get("kuehlfloor");
-    if (raw === "off") return 0;
-    if (raw !== null && Number(raw) > 0) return Number(raw);
+    if (raw === "off" || raw === "0") return 0;
+    const n = Number(raw);
+    if (raw !== null && !Number.isNaN(n) && n > 0) return n;
   } catch { /* kein location (Vitest/Node) */ }
   return KUEHL_LESE_FLOOR_TARGET;
 })();
@@ -733,9 +736,9 @@ ${ENCODE_GLSL}
   float klChroma = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
   float klCool = 1.0 - smoothstep(0.0, 0.06, color.r - color.b);
   float klGrey = smoothstep(0.02, 0.06, klChroma);
-  float klNeed = clamp(1.0 - klChroma / ${KUEHL_LESE_EFFECTIVE.toFixed(2)}, 0.0, 1.0);
+  float klNeed = clamp(1.0 - klChroma / ${KUEHL_LESE_EFFECTIVE.toFixed(4)}, 0.0, 1.0);
   vec3 klOwn = color - vec3(klLuma);
-  color = vec3(klLuma) + mix(klOwn, vec3(${KUEHL_LESE_COOL_DIR[0].toFixed(2)}, ${KUEHL_LESE_COOL_DIR[1].toFixed(2)}, ${KUEHL_LESE_COOL_DIR[2].toFixed(2)}) * ${KUEHL_LESE_EFFECTIVE.toFixed(2)}, klKnee * klCool * klGrey * klNeed);
+  color = vec3(klLuma) + mix(klOwn, vec3(${KUEHL_LESE_COOL_DIR[0].toFixed(3)}, ${KUEHL_LESE_COOL_DIR[1].toFixed(3)}, ${KUEHL_LESE_COOL_DIR[2].toFixed(3)}) * ${KUEHL_LESE_EFFECTIVE.toFixed(4)}, klKnee * klCool * klGrey * klNeed);
 
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
