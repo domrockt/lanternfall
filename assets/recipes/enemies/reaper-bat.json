@@ -1,12 +1,12 @@
 {
  "name": "reaper-bat",
- "image": "/home/ai/games/.assetforge/done/20261130-130706-reaper-bat-konzept-61b5/reaper-bat-konzept_v1.png",
- "description": "A chibi-like lean night reaper bat standing upright on short legs: large scythe-shaped wing membranes spread wide to both sides in deep night black (#101724) with pale bone-white crescent markings (#D9DDCD) along the wing edges, slim furry body, big pointed ears, small face with two glossy pitch-black eyes set wide so both side profiles show one dark eye, thin tail, clean flat colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "description": "A chibi-like small night bat-person standing upright on two short furry legs: plump body with a large head, short deep night-black fur (#101724), two big round pointed ears, a small pale bone-white crescent marking (#D9DDCD) on the chest, two short arms held out from the body each ending in a small wing-fan hand, two large glossy pitch-black eyes set wide so both side profiles show one dark eye, tiny fangs, clean flat fur colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
  "move": "walk",
  "px": 512,
  "dirs": 8,
  "frames": 8,
  "elev": 35,
  "pin_colors": ["#101724", "#D9DDCD"],
- "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691): Konzept v1 (symmetrische Sichel-Fluegel, Mond-Markierung lesbar); Palette night/boneLight aus src/palette.ts. Tier 4 + Chaos-Minute-25-Typ (LATE_GAME_MIX)."
+ "konzept_bild": "/home/ai/games/.assetforge/done/20261130-130706-reaper-bat-konzept-61b5/reaper-bat-konzept_v1.png",
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691). Anlauf 1 (20261130-131325-reaper-bat-649f, mit Konzeptbild + sichelfoermige Riesen-Fluegel): Bake done, aber AD-Sicht vorab: Schatten-Klumpen mit Staeben, kein Gesicht lesbar (~/tmp/m11-assets-gegner-luecken-rezepte/reaper-bat-row0.png) — kein Import. Anlauf 2 (letzte Bremse): aufrecht-bipeder Chibi mit Fluegel-Fausthaenden, beschreibend ohne Bild."
 }
