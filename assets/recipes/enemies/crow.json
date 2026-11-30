@@ -1,0 +1,12 @@
+{
+ "name": "crow",
+ "image": "/home/ai/games/.assetforge/done/20261129-071541-crow-b030/concept.png",
+ "description": "A chibi-like carrion crow standing upright: big round head and plump egg-shaped body in dark night-slate blue-black feathers (#1E2A3A) with a darker night back (#101724), two large cream-pale eyes with dark pupils (#FFF8E6 iris ring, ink pupil) set wide on the front so both side profiles keep one pale eye visible, small dark beak, tiny folded wing bumps at the sides, two thin dark legs with small clawed feet, a short tail behind, clean flat feather colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": ["#1E2A3A", "#FFF8E6"],
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691): KEIN Re-Bake — Figuren-Bake existiert (20261129-071541-crow-b030, 8 dirs x 8 frames, px 274 Rohzellengroesse); Rezept hier als SSOT-Doku + Import-Quelle (K3)."
+}

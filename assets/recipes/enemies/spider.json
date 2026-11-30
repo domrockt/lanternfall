@@ -1,0 +1,12 @@
+{
+ "name": "spider",
+ "description": "A chibi-like small spider-person standing upright on two stumpy legs: round bulbous abdomen and a large head in dark night-slate blue-black (#1E2A3A), four short arm-like limbs held out to the sides in clear pairs, a bone-white broken marking (#B8C4C2) on the back of the abdomen, a small cluster of pale bead eyes at the front of the head so both side profiles keep at least one pale eye visible, short fangs, clean flat colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": ["#1E2A3A", "#B8C4C2"],
+ "konzept_bild": "/home/ai/games/.assetforge/done/20261130-130706-spider-konzept-ff88/spider-konzept_v1.png",
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691). Anlauf 1 (20261130-131325-spider-c624, mit Konzeptbild + 8 Beine): FAIL Rig-Crash (rig step exit 1). Anlauf 2 (letzte Bremse): aufrecht mit 2 Staummel-Beinen + 4 arm-artigen Gliedern (Erfolgsmuster crow/slime), beschreibend ohne Bild."
+}

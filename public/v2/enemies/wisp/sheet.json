@@ -1,0 +1,30 @@
+{
+ "id": "wisp",
+ "familie": "nicht-humanoid (Schweber/Irrlicht — Bake mit Beinen, Forge hat kein Hover-Preset)",
+ "cellPx": 96,
+ "cols": 4,
+ "rows": 4,
+ "worldHeightM": 0.7,
+ "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+ "framesSource": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "dirsSource": [
+  0,
+  2,
+  4,
+  "mirror(2)"
+ ],
+ "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-133709-wisp-ff9a (Konzept-zuerst, Anlauf 2: aufrecht-bipeder Chibi, beschreibend ohne Bild — Anlauf 1 NOT_ANIMATED bzw. unlesbar, siehe Lane-Doku), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check je Typ bestanden (Profil-Augen lesbar, Belege ~/tmp/m11-assets-gegner-luecken-rezepte/heads-*.png); pin_share_pct im Protokoll. AD-Abnahme K4 steht aus.",
+ "worldHeightHinweis": "Heuristik (keine Hoehe in assets/recipes): Chibi-Standard 1,1 m, Kleintypen darunter — art-director-Abnahme K4 validiert Lesbarkeit/relative Groesse",
+ "quelle": {
+  "doneDir": "20261130-133709-wisp-ff9a",
+  "albedo": "wisp_albedo.png",
+  "rezept": "assets/recipes/enemies/wisp.json",
+  "anlauf": 2,
+  "qaHinweis": "profile_eye_ok=None (Kreatur-Job) — Vision-Check bestanden, siehe herleitung"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "name": "bog-rat",
+ "description": "A chibi-like small rat-person standing upright on two short furry legs: plump rounded body with a large head, wet ember-brown fur (#7A331A), dark night-slate belly (#1E2A3A) one full shade cooler, a long thin naked tail hanging behind, small round ears on top, a pointed snout with a lighter muzzle and tiny whiskers, two tiny beady pitch-black eyes set wide on the head so both side profiles show one dark glossy eye, short arms with small paw hands held away from the body, clean flat fur colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body visible including the tail, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": ["#7A331A", "#1E2A3A"],
+ "konzept_bild": "/home/ai/games/.assetforge/done/20261130-130706-bog-rat-konzept-fd2f/bog-rat-konzept_v1.png",
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691). Anlauf 1 (20261130-131325-bog-rat-ad95, mit Konzeptbild): FAIL NOT_ANIMATED — Vierbeiner, Forge-Move humanoid-limitiert. Anlauf 2 (letzte Bremse): aufrecht-bipeder Chibi (Erfolgsmuster slime/crow), beschreibend ohne Bild, Konzept nur noch als Referenz verlinkt."
+}
