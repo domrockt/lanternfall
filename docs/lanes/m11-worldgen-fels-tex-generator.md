@@ -26,7 +26,8 @@ nicht erlaubt (Argus-Regel: nicht neu würfeln).
 
 ### G1 Naht (Kachelbarkeit) — Luminanz-Delta im Mittel je Zeile/Spalte
 Definition wie `tests/worldgen-groundtex-struktur.test.ts` (Mittel |Δlum| der
-Naht-Spalte/-Zeile gegen Kontroll-Spalten/-Zeilen):
+Naht-Spalte/-Zeile gegen Kontroll-Spalten/-Zeilen; Luminanz-Skala **0–255** wie
+im Vorbild, damit die +4-Toleranz vergleichbar ist):
 - `fels_basis`: Naht-Spalte (0↔511) **und** Naht-Zeile (0↔511) jeweils
   `<= 2 × Kontroll-Mittelwert + 4` (gleiche Definition, gleiche Toleranz wie Boden).
 - `fels_krone` / `fels_fuss`: Naht-Spalte (0↔511) `<= 2 × Kontroll-Mittelwert + 4`.
@@ -45,15 +46,20 @@ Grenzen für alle 3 Kacheln:
 - Farbstich kühlschattig: `b >= r` über die Kachel (ZIELBILD-Stein hat b ≥ r, Grün-/Blaustich).
 - Nur Palettenfarben aus `src/palette.ts` (Ramp, s. K2) — keine Fremdfarben.
 
-### G3 Schicht-Horizontalität (zeilenweise Korrelation)
-Metric: Pearson-Korrelation benachbarter Zeilen-Paare (row y ↔ y+1 als Vektoren)
-minus Pearson-Korrelation benachbarter Spalten-Paare, über die Gesteins-Region
-(ohne Riss-Kerne):
-- `fels_basis`: `rowCorr − colCorr >= 0.15` (Schichten = horizontale Strukturen
-  dominieren; 0.15 fixiert VOR der Messung, hergeleitet aus „Schichten horizontal
-  ausgerichtet" — ein strukturloses Rauschen liefert ~0).
-- Krone/Fuß: Metrik nur über der Nicht-Band-Region informativ; kein Grenzwert
-  (Band dominiert die Korrelation), nur Ausweis in der Probe-JSON.
+### G3 Schicht-Horizontalität
+Metrik-Fixierung (überarbeitet VOR der ersten Messung — die zunächst notierte
+Nachbar-Pearson-Form misst Glättung, nicht Orientierung: benachbarte Spalten
+sind bei Wobble-Rauschen fast so korreliert wie Zeilen, der Grenzwert wäre
+metrisch nicht erfüllbar. Kein Messwert lag vor, keine Grenze wurde verschoben):
+Gradienten-Anisotropie über die Gesteins-Region (ohne Riss-Kerne),
+`H = (mean|dy| − mean|dx|) / (mean|dy| + mean|dx|)` mit |dy|/|dx| = mittlerer
+Luminanz-Gradient senkrecht/horizontal (Schichten stapeln in y, verlaufen in x):
+- `fels_basis`: `H >= 0.20` (isotropes Rauschen liefert ~0; Bauform: Schichtgrenzen
+  alle 34 px mit Tonstufen ≈ 0,11 + Lichtkanten, horizontale Komponente nur
+  Grenz-Wobble → erwarteter Bereich 0,3–0,5, Grenze 0,20 mit Sicherheitsabstand).
+- Krone/Fuß: `H` nur informativ in der Probe-JSON (Design-Band dominiert).
+Zusätzlich weist die Probe die zeilenweise Korrelation aus (Pearson der
+Zeilen-Mittelwerte-Profil vs. Spalten-Mittelwerte-Profil, info ohne Grenzwert).
 
 ### G4 Skalierung
 - `ROCK_TEX_PX = 512`, `ROCK_TILE_M = 4` → 128 Texel/m (≥ 32 Texel/m Leitfaden,
