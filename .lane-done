@@ -1,0 +1,21 @@
+# Lane m11-render3d-mondlicht-schatten-budget — abgeschlossen (Karten #23639-#23642)
+
+Ziel (Fix-Empfehlung 2 der endurance-guard-Lane, K4 Befund B): Mond-DirectionalLight-
+Schattenpass (Vorher: 3 Draw-Calls + 57 176 Dreiecke = 15,7 % JEDES Frames im
+Minute-25-Fenster, native 1280×720) per Update-Takt entlasten.
+
+Ergebnis: Shadow-Map-Update-Takt 2 in src/render3d/lights.ts (autoUpdate=false,
+needsUpdate-Fenster via reiner, deterministischer Funktion moonShadowNeedsUpdate).
+Nachher (Probe, gleiche Messung, --baseline-Vergleich): amortisiert 1,5 Calls /
+28 588 Dreiecke je Frame = −50 % (Gate G3 ≥40 % PASS), Schatten-Frames 48/96.
+Kernlicht-Optik bytegleich (PAL[9]/0.9, 1024², Ortho ±28 unangetastet), Laterne +
+alle Punktlichter castShadow=false erhalten, Suite 4495 grün, Build rc=0,
+Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+
+Abnahme: art-director-Stichprobe PASS 5/5 (Schatten lesbar, keine Takt-Artefakte,
+Kernlicht unverändert); Reviewer PASS (Diff sauber, Erhalt-Pflicht gepinnt,
+Zahlen deckungsgleich). Abnahme-Shots: shots/abnahme/m11-schatten-budget-*.png.
+Belege: ~/games/.evidence/m11-render3d-mondlicht-schatten-budget/ (schatten-budget-
+before/after.json, Vorher/Nachher-Full+Nah).
+Doku: docs/lanes/m11-render3d-mondlicht-schatten-budget.md. Verworfene Hebel
+(Auflösung, Cull-Radius) mit Begründung in der Doku. Offene Punkte: keine.
