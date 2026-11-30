@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24109,
+  "next": 24173,
   "cards": [
     {
       "id": 1,
@@ -41535,6 +41535,48 @@
       ],
       "created": "2026-11-30T06:07:08Z",
       "updated": "2026-11-30T07:06:42Z"
+    },
+    {
+      "id": 24169,
+      "title": "m11-render3d-props-distanz-cull K1: Vorher-Messung fixieren",
+      "description": "Probe scripts/m11-props-distanz-cull-probe.mjs (Muster m11-zielszene-m25-probe.mjs, Seed fix): Calls/Tris für props.group je Distanzband (nah/mittel/fern, Spiel-Kamera), JSON nach ~/games/.evidence/m11-render3d-props-distanz-cull/. Abnahme: vorher-JSON committet (Beleg), props.group-Anteil analytisch je Band, Nahband-Instanz-Multiset dokumentiert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T08:17:00Z",
+          "by": "build",
+          "text": "todo → doing: Versuch 2 (Job-Neustart): K1 Probe + Vorher-Messung. Karten neu angelegt, IDs = reservierter Block."
+        }
+      ],
+      "created": "2026-11-30T08:16:38Z",
+      "updated": "2026-11-30T08:17:00Z"
+    },
+    {
+      "id": 24170,
+      "title": "m11-render3d-props-distanz-cull K2: Distanz-Cull/Hysterese in props.ts",
+      "description": "Distanz-Cull mit Hysterese für ferne Prop-Instanzen (Kompression der InstancedMesh-Counts, Schwellwerte als Konstanten). Mechanismus generisch in props.ts (kein propsGltf.ts/lights.ts/post.ts-Edit). Abnahme: Nahbereich-Instanzmenge bitgleich, kein Verhalten-Change außer Sichtbarkeit ferner Instanzen, tsc rc=0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T08:16:38Z",
+      "updated": "2026-11-30T08:16:38Z"
+    },
+    {
+      "id": 24171,
+      "title": "m11-render3d-props-distanz-cull K3: Unit-Pins + Erhalt-Pins",
+      "description": "tests/render3d-props-distanz-cull.test.ts: Schwellwerte, Hysterese, Nah-bitgleich, Swap-Integrität. Erhalt-Pins: geroell-steine/-platte feldweit 6/4, Pilz 17 feldweit, glbTris-Einträge unverändert. Abnahme: npx vitest run tests/render3d-props-distanz-cull.test.ts grün + Vorgänger-Suiten grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T08:16:38Z",
+      "updated": "2026-11-30T08:16:38Z"
+    },
+    {
+      "id": 24172,
+      "title": "m11-render3d-props-distanz-cull K4: Nachher-Messung + Kontaktbogen + Doku",
+      "description": "Gleiche Probe --tag=nachher, Kontaktbogen (Spiel-Kamera nah/mittel/fern), Lane-Doku docs/lanes/m11-render3d-props-distanz-cull.md. Rebase-Pflicht: vor letztem Commit main ziehen + Paritäts-Probe erneut. Abnahme: messbare Tris-Ersparnis im Minute-25-Fenster, build rc=0, Tests grün, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T08:16:38Z",
+      "updated": "2026-11-30T08:16:38Z"
     }
   ]
 }
