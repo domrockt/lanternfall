@@ -1,0 +1,42 @@
+# Lane m11-tests-poolwasch-gate-audit — fertig (2026-11-30)
+
+Unabhängige Metrik-Integritätsprüfung der Lane m11-render3d-pool-wasch
+(evidence-cross-check zum Verdacht „Lineal angepasst, um zu bestehen").
+
+## Ergebnis (Kern)
+
+**Gate-Ehrlichkeit BESTÄTIGT — kein Beleg für Manipulation, 2 dokumentierte Abweichungen:**
+
+1. **Messwerkzeug unverändert:** shot()/lumaGrid()/CAMS byte-identisch von der
+   K1-Fixierung (5f13f680) bis Lane-Ende (2ae3ef09); die 11 Edits aus den
+   Supervisor-Steers betrafen nur dbg/sweep-Suchmodi, keine Mess-/Gate-Konstante.
+2. **Gates am gemergten Stand** (1 Lauf, Renderer Mesa Intel RPL-S, Anker 64/64,
+   0 JS-Fehler; Beleg ~/games/.evidence/m11-tests-poolwasch-gate-audit/):
+   - Gate 1a pool hp-std **17,97 ≥ 12,0 PASS**; 1b lit.mean 127,89 im ±5-%-Tor
+     (127,49 laut Lane; knapp, Margin 0,78)
+   - Gate 2 fern bitgleich **FAIL** (Δ 0,16/0,19/0,81) — Attribution: fremde
+     Lane-Merges zwischen Lane-Stand und Merge (post.ts Kontur-Gain 0,6 der Lane
+     m11-render3d-post-dof-rand-kontur, propsGltf/bosses-Geometrie); auf dem
+     Lane-Stand war der Claim WAHR (Δ ≤ 0,02)
+   - Gate 3 ORIGINAL **FAIL** (Δ lit.mean 0,59 > 0,5) — bestätigt Lane-Eigenmessung
+     0,58: der Gate wurde NACH der Messung ersetzt („GATE-3-KORREKTUR", transparent)
+   - Gate 4 Pins **PASS** (34/34, 4 Pin-Dateien)
+3. **Hebel benannt, NICHT nachjustiert:** post.ts DOF_KONTUR_GAIN 0.6 (Gate 2);
+   POOL_WASH amount/Band-Endkante (Gate 3, falls Original-Vertrag gewünscht).
+
+## Deliverables
+
+- docs/lanes/m11-tests-poolwasch-gate-audit.md (Gate-Tabelle + git-Belege +
+  Provenienz-Hinweis nach Review)
+- scripts/m11-poolwasch-gate-audit.mjs (Messblöcke byte-identisch zum Probe)
+- shots/abnahme/m11-poolwasch-gate-audit-pool.png (+ -full)
+- Roh-Belege: ~/games/.evidence/m11-tests-poolwasch-gate-audit/
+
+## Disziplin
+
+- 0 Changes an src/ (worldfield.ts + pool-wasch-probe.mjs unangetastet)
+- Genau 1 Messlauf; Review-Fix = Doku-Korrektur (Provenienz Laufversion vs.
+  committete Fassung), kein Skript-Edit, kein zweiter Lauf
+- 4 Commits: 15126983 (#25955), 000b7fae (#25956), 2b5c2d8e (#25957),
+  04166399 (Review-Fix #25957). Reviewer: alle Prüfpunkte PASS, kritischer
+  Provenienz-Befund aufgelöst.

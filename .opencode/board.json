@@ -44998,16 +44998,21 @@
       "id": 25957,
       "title": "m11-tests-poolwasch-gate-audit K3: Audit-Doku + Screenshot + Urteil PASS/FAIL je Gate",
       "description": "docs/lanes/m11-tests-poolwasch-gate-audit.md: Tabelle Gate | K1-Wert | gemessen | PASS/FAIL, git-Belege aus K1, Screenshot shots/abnahme/m11-poolwasch-gate-audit-*.png. Bei FAIL: nicht nachjustieren, nur Hebel benennen. AK: Doku mit Zahlen + Renderer-String + Screenshot, 0 Changes an src/, .lane-done.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T14:08:07Z",
           "by": "build",
           "text": "todo → doing: K3 angenommen: Doku finalisieren + Screenshot-Beleg, EIN Commit, dann .lane-done."
+        },
+        {
+          "at": "2026-11-30T14:18:15Z",
+          "by": "build",
+          "text": "doing → done: K3 done: Commit 2b5c2d8e + Review-Fix 04166399. Reviewer-Runde 1: alle Pruefpunkte PASS (Scope, Gates, Zahlen, Hygiene), 1 kritischer Provenienz-Befund (Laufversion vs committete Fassung) — per Doku-Korrektur aufgeloest, wie vom Reviewer vorgeschlagen. Urteil Kern: Gate-Ehrlichkeit bestaetigt, kein 'Lineal angepasst'."
         }
       ],
       "created": "2026-11-30T13:52:55Z",
-      "updated": "2026-11-30T14:08:07Z"
+      "updated": "2026-11-30T14:18:15Z"
     }
   ]
 }
