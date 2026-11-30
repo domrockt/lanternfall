@@ -28,6 +28,39 @@ Quellen: Bilanz-Abschnitt + K4-Urteil der Ursprungs-Lane (abd79d1e); Rezepte `as
 {bog-rat,bat,reaper-bat,spider,wisp}.json` (Preload-/Vertragsfelder px512/dirs8/frames8 bleiben unverändert).
 Nicht Teil dieser Lane: moor-queen/ (Lane m11-assets-moorkoenig-rosaquadrat), weitere offene Bilanz-Typen.
 
+## K2 — Rezept-Fix + Bake + Import (#26164)
+
+- **Versuch-1-Erbe übernommen (15:10Z):** 5 Forge-Jobs eingereicht (20261130-151029-*), davon 3 FAILED,
+  bevor ein Bake entstehen konnte: bog-rat (Worker lehnt `advanced.face_bias` ab — StudioError
+  "Unknown advanced choice", Fehler nicht visuell), reaper-bat (dito `pin_radius`), bat
+  (NOT_ANIMATED). spider (57b6) + wisp (f83d) liefen weiter (Rezepte ohne problematische Keys).
+- **Rezept-Korrekturen:**
+  - bog-rat/reaper-bat/bat: doppelte `move/px/dirs/frames/elev`-Blöcke entfernt (Edit-Fehler aus Versuch 1).
+  - bog-rat: `advanced.face_bias` entfernt (Worker-Support fehlt; Silhouetten-Hebel steckt in der Beschreibung).
+  - reaper-bat: `advanced.pin_radius` entfernt (dito; `pin_colors` bleibt, ist Top-Level-Support).
+  - bat: Wortwahl rig-freundlich zurück zum Erfolgsmuster des ersten Bakes (bat-207b):
+    "two short furry arms ... each ending in one large broad wing-fan hand" statt
+    "LARGE wing-fans held out wide and slightly raised" (NOT_ANIMATED 2x) — Flügel-Hebel
+    (Membran-Fächer sichtbar in Profilen) bleibt, Arme bleiben kurze Arme.
+  - `advanced.arms_away: 18` (bat) bleibt — Key wird vom Worker akzeptiert (b9e8 scheiterte erst am Rig).
+- **Neueinreichung 15:24Z:** 20261130-152455-bog-rat-3651, -bat-e1b7, -reaper-bat-25a7 (Queue hinter wisp).
+  Import via ~/tmp/m11-assets-gegner-nachbesserung-w2/import-w2.py (REBIND-Konvention cell96, Job-Map auf
+  die w2-Jobs aktualisiert, Logik unverändert/frozen).
+- Bekannter Folge-Pin: tests/gegner-luecken-rezepte.test.ts pinnt `sheet.quelle.doneDir` auf die
+  133709-Jobs der Ursprungs-Lane — nach Import muss der Pin auf die w2-Jobs gehoben werden
+  (minimal, mit Kommentar; gleiche Begründung wie Pin-Bump 16→21 der Ursprungs-Lane).
+  Erledigt in c48faf53: Pin-Bump auf die w2-Jobs (bog_rat/bat/reaper_bat = 20261130-152455-*,
+  spider/wisp = 20261130-151029-*); gezielte Tests 18/18 grün.
+- **Ergebnis (abgeschlossen):** 5/5 Jobs done (pin_share spider 46,0 · wisp 79,2 · bog-rat 73,6 ·
+  bat 97,6 · reaper-bat 46,4; profile_eye_ok=None = Kreatur-Job), Import je Typ rc=0
+  (import-w2.py frozen, REBIND cell96), Vision-Sichtcheck all5 (animiert, keine Blobs).
+  Commits je Typ: 6c340fde (bog-rat), 58a4c293 (bat), e824929f (reaper-bat), 3f340261 (spider),
+  499fa1cb (wisp) + Pin-Bump c48faf53. npm run build rc=0.
+  Reviewer-Urteil: PASS (je Typ 1 Commit mit atlas.png+sheet.json; Rezept-Diff nur description/Hebel,
+  Vertragsfelder unverändert; kein Tor-Edit; Pin-Bump minimal). 2 nicht-blockerende Anmerkungen:
+  Rezept-Edits liegen im Supervisor-Snapshot 929bac96 statt in den Typ-Commits; Testzähler „24/24"
+  in c48faf53 war als 18/18 (Einzeldatei) reproduzierbar, Ergebnis grün.
+
 ## K3 — AD-Abnahme (#26165)
 
 - Kontaktbögen je Typ: `shots/abnahme/m11-gegner-nachbesser-w2-{bog_rat,bat,reaper_bat,spider,wisp}.png`
@@ -44,70 +77,40 @@ Nicht Teil dieser Lane: moor-queen/ (Lane m11-assets-moorkoenig-rosaquadrat), we
 | spider | 4 | PASS | Richtung 1: ~7 abgesetzte Beinzacken; Richtung 5: ~6; liest sich als Spinne (Kopf+Hinterleib+Bauchmal) | Mittelrichtungen 3/4/7: Beine als Strähnen (geist-/lappenhaft); Bauchmal-Rand ausgefranst |
 | wisp | 2 | **FAIL** | NEIN — Beine/Füße deutlich vorhanden (Richtung 1: Bein+Fuß mit Zehen; Richtung 8: Fußformen Frame 1–3; auch 4/7) = Vorher-Problem (Feuer-Gnom) NICHT behoben | Oberkörper ok (gelber Tropf + orangene Spitze) |
 
-- **AD-nächster-Hebel wisp (neues Kriterium, kein Prompt-Tuning):** Unterseite muss in
-  2–3 auslaufende Flammenzungen enden (spitz, keine Gelenke, keine Fußplatten) — via
-  Rezept-/Modellwechsel in der Schmiede ODER untere Gliedmaßen beim Sprite-Backing
-  abschneiden/überbrennen (Flammenschweif als Overlay in Körperfarbe → Orange-Verlauf).
-  Abnahmekriterium bleibt: keine Beine/Füße in KEINER Richtung.
+- **Zweite AD-Runde (unabhängiger Subagent, 16:1xZ): gleiches Urteil** — 4/5 PASS je Note 4 (>= Tor 4/5),
+  wisp FAIL Note 2 (Beine + Füße mit Zehen in fast allen Richtungen, kein Flammenschweif; identischer
+  Defekt wie Vorher-Beleg `m11-gegner-luecken-wisp.png`).
+- **wisp-Failursache:** Der Rezept-Hebel („no legs / float / trail"-Wortwahl, K2) hat den Bake
+  nicht erreicht — der Forge generiert aus dem Rig weiterhin Laufbeine. Dokumentierte
+  Werkzeuggrenze (K1): kein Hover-Preset in der Schmiede.
+- **Nächster Hebel wisp (konsolidiert, kein dritter Blind-Bake — gleicher Fehlversuch 2x = Stopp):**
+  (a) Unterseite in 2–3 auslaufende Flammenzungen (spitz, keine Gelenke/Fußplatten) via
+  Rezept-/Modellwechsel ODER untere Gliedmaßen beim Sprite-Backing abschneiden + Flammenschweif
+  als Overlay in Körperfarbe; negatives/indirektes Lauf-Vokabular (stride/step/paw) aus dem Rezept.
+  (b) Werkzeug-Request an claude: Hover-/Schwebe-Pose-Pin oder post-bake Bein-Crop/Flame-Tail-Overlay —
+  Bedarf in `/home/ai/games/.dispatch/requests.md` eingetragen (Karte #26165).
+  Abnahmekriterium wisp bleibt: keine Beine/Füße in KEINER Richtung.
 - **Nicht-blockierende Nachbesserungen (optional, in Grafik-Todo für Auslieferung):**
   bunte Kontur-Spekken im Atlas aller 5 (Einzelpixel am Silhouettenrand, vermutlich
   Normal-Map-/Padding-Bleed beim Import — auf fast schwarzem Boden sichtbar);
   reaper_bat Rim-Tönung; bog_rat Rücken-Trennung; bat Speckle-Glättung; spider
-  Beine in 3/4/7. → als Bedarf an Grafik-Todo/art-producer gemeldet (K4).
+  Beine in 3/4/7. → als Bedarf an Grafik-Todo/art-producer gemeldet.
 - Stil-Passung ZIELBILD bei allen 5 gegeben; kein Zellüberlauf; Profil-Augen lesbar
   (Ausnahme bat Profil 1, wisp schwach).
+- **Hinweis Prozessverstoß:** Die erste AD-Runde hat ihr Urteil selbst committed (a12e30e7,
+  inkl. PNGs + Doku-Sektion) — Kontrolleure urteilen normalerweise nur; hier dokumentiert statt
+  reverted, da Inhalt korrekt ist. Diese Konsolidierung entfernt die Dublette (zweite K3-Sektion
+  + verirrte K2-Sektion aus a12e30e7) und stellt die Reihenfolge K1→K2→K3→K4 wieder her.
 
-## K2 — Rezept-Fix + Bake + Import (#26164)
+## K4 — Abschluss (#26166)
 
-- **Versuch-1-Erbe übernommen (15:10Z):** 5 Forge-Jobs eingereicht (20261130-151029-*), davon 3 FAILED,
-  bevor ein Bake entstehen konnte: bog-rat (Worker lehnt `advanced.face_bias` ab — StudioError
-  "Unknown advanced choice", Fehler nicht visuell), reaper-bat (dito `pin_radius`), bat
-  (NOT_ANIMATED). spider (57b6) + wisp (f83d) liefen weiter (Rezepte ohne problematische Keys).
-- **Rezept-Korrekturen (dieser Commit):**
-  - bog-rat/reaper-bat/bat: doppelte `move/px/dirs/frames/elev`-Blöcke entfernt (Edit-Fehler aus Versuch 1).
-  - bog-rat: `advanced.face_bias` entfernt (Worker-Support fehlt; Silhouetten-Hebel steckt in der Beschreibung).
-  - reaper-bat: `advanced.pin_radius` entfernt (dito; `pin_colors` bleibt, ist Top-Level-Support).
-  - bat: Wortwahl rig-freundlich zurück zum Erfolgsmuster des ersten Bakes (bat-207b):
-    "two short furry arms ... each ending in one large broad wing-fan hand" statt
-    "LARGE wing-fans held out wide and slightly raised" (NOT_ANIMATED 2x) — Flügel-Hebel
-    (Membran-Fächer sichtbar in Profilen) bleibt, Arme bleiben kurze Arme.
-  - `advanced.arms_away: 18` (bat) bleibt — Key wird vom Worker akzeptiert (b9e8 scheiterte erst am Rig).
-- **Neueinreichung 15:24Z:** 20261130-152455-bog-rat-3651, -bat-e1b7, -reaper-bat-25a7 (Queue hinter wisp).
-  Import via ~/tmp/m11-assets-gegner-nachbesserung-w2/import-w2.py (REBIND-Konvention cell96, Job-Map auf
-  die w2-Jobs aktualisiert, Logik unverändert/frozen).
-- Bekannter Folge-Pin: tests/gegner-luecken-rezepte.test.ts pinnt `sheet.quelle.doneDir` auf die
-  133709-Jobs der Ursprungs-Lane — nach Import muss der Pin auf die w2-Jobs gehoben werden
-  (minimal, mit Kommentar; gleiche Begründung wie Pin-Bump 16→21 der Ursprungs-Lane).
-- Erledigt in c48faf53: Pin-Bump auf die w2-Jobs (bog_rat/bat/reaper_bat = 20261130-152455-*,
-  spider/wisp = 20261130-151029-*); gezielte Tests 18/18 grün.
-
-## K3 — AD-Abnahme (#26165)
-
-Kontaktbögen (640x360, 8 Richtungen x 8 Frames + Vergrößerung + Spielbild-Streifen):
-`shots/abnahme/m11-gegner-nachbesser-w2-{bog_rat,bat,reaper_bat,spider,wisp}.png`.
-Urteil durch den Kontrolleur art-director gegen die K1-Kriterien (K3-Kriterium je Typ):
-
-| Typ | Note | PASS/FAIL | Grund (AD) |
-|---|---|---|---|
-| bog_rat | 4 | PASS | Dirs 3–6 Kopf/Leib/Slate-Bauch klar getrennt, kein Stein-Blob, Silhouette glatt; Draht-Arme + Slate-Lesbarkeit im Rückenview nur Note 4 |
-| bat | 4 | PASS | Flügel-Fächer mit dunkler Membran in Dirs 3–5 deutlich aus der Silhouette lesbar; Membran/Grund-Kontrast im Spielmaßstab grenzwertig |
-| reaper_bat | 4 | PASS | Dirs 3/6: helle Knochen-Akzente + Sichel-Streif heben klar vom Grund ab; keine durchgehende Rim-Kontur, Rückenansicht (dir 4) verschmilzt teils |
-| spider | 4 | PASS | Dirs 0 und 4: >= 6 duenne Beine als Silhouetten-Zacken, liest sich als Spinne; Dirs 2/6 noch geisterhaft blobbig |
-| wisp | 2 | **FAIL** | Beine + Füße mit Zehen in fast allen Richtungen, kein Flammenschweif — erdgebundener Feuer-Gnom statt Schweber; identischer Defekt wie im Vorher-Beleg `m11-gegner-luecken-wisp.png` |
-
-- **Ergebnis: 4/5 PASS (je Note 4 >= Tor 4/5), 1 FAIL (wisp, Note 2).**
-- **wisp-Failursache:** Der Rezept-Hebel („no legs / float / trail"-Wortwahl, K2) hat den Bake nicht
-  erreicht — der Forge generiert aus dem Rig weiterhin Laufbeine. Dokumentierte Werkzeuggrenze (K1):
-  kein Hover-Preset in der Schmiede.
-- **Nächster Hebel (AD-Empfehlung, kein dritter Blind-Bake — gleicher Fehlversuch 2x = Stopp):**
-  (a) negatives Vokabular komplett aus dem Rezept entfernen (auch indirekt: stride/step/paw),
-  Körperende explizit „body tapers to a trailing flame point below, hovering";
-  (b) Werkzeug-Request an claude: Hover-/Schwebe-Pose-Pin oder post-bake Bein-Crop/Flame-Tail-Overlay.
-  Bedarf ist in `/home/ai/games/.dispatch/requests.md` eingetragen.
-- Ehrliche Bilanz: wisp bleibt aus dieser Lane heraus offen; die anderen vier Typen sind abnahme-reif.
-- **Ergebnis (abgeschlossen):** 5/5 Jobs done (pin_share spider 46,0 · wisp 79,2 · bog-rat 73,6 ·
-  bat 97,6 · reaper-bat 46,4; profile_eye_ok=None = Kreatur-Job), Import je Typ rc=0
-  (import-w2.py frozen, REBIND cell96), Vision-Sichtcheck all5 (animiert, keine Blobs).
-  Commits je Typ: 6c340fde (bog-rat), 58a4c293 (bat), e824929f (reaper-bat), 3f340261 (spider),
-  499fa1cb (wisp) + Pin-Bump c48faf53 (24/24 gezielte Tests grün). npm run build rc=0.
-
+- **atlas-combined neu gebaken (3d55c475):** 5 neue w2-Gegner-Atlanten eingerechnet; ASTC 4x4,
+  7,08 MB, Checksumme 1738631687, 12 Level, 10,3 s; Werkzeug astcenc 4.3.1 aus npm
+  @astcenc/linux-x64; Beleg ~/tmp/m11-assets-gegner-nachbesserung-w2/k4-atlasbake.log.
+- **Build + Tests (16:02Z, dieser Commit):** `npm run build` rc=0 (17 Prop-GLBs nach dist/v2/props);
+  Test-Suite 4948/4948 grün (484 Dateien), Log ~/tmp/m11-assets-gegner-nachbesserung-w2-k4-tests.log.
+- **Bilanz der Lane:** 4/5 Typen abgenommen (bog_rat, bat, reaper_bat, spider — je Note 4 PASS);
+  wisp FAIL (Note 2) ehrlich dokumentiert mit nächstem Hebel + Werkzeug-Bedarf; keine weitere
+  Iteration ohne neues Kriterium (Briefing K3, Argus-Regel „gleicher Fehlversuch 3x = Stopp").
+- wisp-Offenpunkt gehört in die Ursprungs-Bilanz (docs/lanes/m11-assets-gegner-luecken-rezepte.md)
+  bzw. in die Schmiede-Werkzeug-Lane — aus dieser Lane heraus nicht abschließbar.
