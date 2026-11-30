@@ -82,7 +82,35 @@ Verifikat (`wisp-kante-probe.json`, gatesResult):
 
 ## K3 — Bewegtbild-Beleg + Kontaktbogen + art-director — #22952
 
-siehe unten (folgt).
+Belege: `shots/abnahme/m11-fx-wisp-kante-kontaktbogen.png` (oben Crop 2x VORHER/NACHHER,
+unten 4x-nearest-Zoom der unteren Quad-Kante; VORHER-Pendants aus der belegenden Probe der
+Quell-Lane, `~/games/.evidence/m11-render3d-billboard-kanten/`), Bewegtbild-Basis
+`~/games/.evidence/m11-render3d-fx-wisp-kante/seq-soul_beacon-{0,1,2}.png` (3 Frames fixer
+fx-Alter-Schritte; AD-Verifikation: Frame-Diffs 6 708 / 9 132 / 2 532 px — Sway/Alter-Animation
+echt vorhanden, kein Standbild).
+
+**art-director-Urteil (Subagent, 2026-11-30): PASS — Note gesamt 4,5/5, Note Bewegtbild
+4,5/5, Muss-Punkte: nichts.** Belege je Teilbild:
+- Kontaktbogen: VORHER endet der Schweif an einer geraden sichtbaren Kante, NACHHER weicher
+  Auslauf in den Boden; die grüne Truhe (VORHER) bzw. das Skelett (NACHHER) sind
+  Szeneninhalte der Festaufnahmen, keine FX-Defekte.
+- 4x-nearest: harte horizontale Schnittlinie im VORHER-Panel, im NACHHER-Panel vollständig
+  verschwunden, gleichmäßiger Gradient.
+- Bewegtbild 3 Frames: keine Schnittkante an Haupt- oder Satelliten-Wispen, kein popping
+  zwischen den Frames.
+- Zoom NACHHER: sauberer Falloff ohne Banding/Dither/Stufen (edgeStepBottom 0.0228).
+- Kern-Identität erhalten (kühles Türkis-Grau, schmaler Kern + Schweif, Sway sichtbar).
+
+AD-Optional-Hinweis (nicht blockierend, keine Karte in dieser Lane): der Frame-zu-Frame-Sway
+ist dezent; eine Lesbarkeitsänderung wäre eine eigene Balance-/FX-Karte — die Identitäts-Gates
+(bitgleicher Kern) erlauben hier bewusst keine Änderung.
+
+**Folge-Bedarf (aus Briefing K3, hier bewusst NICHT angefasst):** optionale Verschmaelerung der
+ew-Kristallmaske (~1:4 statt ~1:2.5, Folge-Empfehlung fx-kern-sat K4). Begründung: das Briefing
+erlaubt sie nur bei belegtem Bewegtbild-Urteil einer eigenen Fix-Runde in dieser Maske; diese
+Lane ist eine Verifikations-Lane ohne eigenen Masken-Eingriff, und die Kristallmaske ist Teil
+der bitgleichen Formen 0..4 (Probe-Identität). Eine Änderung hätte die Identitäts-Gates
+gebrochen. Bedarf als Backlog-Empfehlung an fx-kern-sat-Kontext notiert.
 
 ## K4 — Tests, Doku, Abschluss — #22953
 
