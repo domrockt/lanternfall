@@ -292,3 +292,35 @@ nicht abschließen.
 
 - `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/` (Probe-JSON/PNGs)
 - Abnahme-Bilder: `shots/abnahme/m11-fx-zielbild-ad-*.png`
+
+## Versuch 3, Resume 13:30Z — Triage des Merge-Blockers (stuck-pipeline-triage)
+
+**Neuer Kausaler Befund (Belege):**
+1. `merge-base --is-ancestor eccd6e0a origin/main` = rc 1 → sprites-bind WEITER NICHT in main
+   (origin/main 64c08fcb, letzte weaponsVfx-Änderung = ew-scherben-tint 7c3c52ce). Kein
+   Merge-Job für sprites-bind im Prozess (pgrep: nur gegner-luecken, evo-hint-wiring, geroell-wandfuss-Merge).
+2. **K3 ist ohne den Merge prinzipiert nicht commit-bar:** `WEAPON_VFX_SPRITE_MOD`/
+   `WeaponVfxSpriteMod` existieren NUR am Bind-Tip (`git show origin/main:src/render3d/weaponsVfx.ts`
+   → 0 Treffer; Bind-Tip Zeile 477). Der K3-Patch (gesichert ~/tmp/.../k3-weaponsVfx.patch)
+   ist gegen den Bind-Tip gedifft (Kontextzeilen = Bind-Code). Ein K3-Commit auf meinem
+   Pre-Bind-Branch ist unmöglich, ohne fremden Bind-Code mitzuliefern — also kein Vorab-K3.
+3. **Claim-Deadlock-Ursache gefunden:** `Team/Disposition.md` ist auto-generiert
+   (Header „auto, 2026-11-30T13:29 UTC", ~5-min-Zyklus). r1/r2-Selbsthilfe-Edits an
+   claims.json griffen nur den Regen-Output (12:20Z/13:08Z überschrieben). Buchungs-Quelle
+   = Job-Record: das Versuch-3-Briefing listet fx.ts/weaponsVfx.ts erneut als meine Dateien.
+
+**Aktionen 13:30–13:35Z:**
+- claims.json r3 bereinigt (fx.ts/weaponsVfx.ts aus meinen Globs entfernt, 13:32Z).
+- requests.md Eintrag „Claim-FREIGABE r3" (13:32Z) mit Ursachenanalyse + Auftrag an Dora:
+  (a) Job-Record/Quelle fixen → Merge-Job kann committen; (b) Re-Claim beider Dateien für
+  K3 nach dem Merge (Folgepflicht 12:5xZ).
+- teamchat an dora (c6e8cb, Karte 25313).
+- Temp-Worktree wt-spritesbind steht weiterhin @ eccd6e0a mit uncommitted K3 (quasi
+  einsatzbereit; offizieller `--label=nachher`-Lauf nach main→Lane-Sync).
+
+**Weiteres Vorgehen (kein Polling):** Automation-Checkback +25 min → Merge gelandet?
+- Ja: Re-Claim prüfen → main→Lane-Sync → K3-Patch (gilt 1:1, Patch-Basis = Bind-Tip) →
+  tsc + sprites-bind-Pins + offizieller Lauf `--label=nachher` → K4-AD-Bilanz →
+  npm test + build → Commits #25313/#25314 → .lane-done → Temp-Worktree aufräumen.
+- Nein / Regen überschreibt r3 erneut: Run ordentlich OHNE .lane-done beenden
+  (Blocker-Regel, keine weiteren Selbsthilfe-Versuche ohne neues Wissen).
