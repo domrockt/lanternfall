@@ -1,0 +1,30 @@
+Lane m11-tests-placeprops-baselines — abgeschlossen 2026-11-30
+
+Ziel: Nach dem Merge m11-worldgen-props-placeprops-marge (main e0e11803) waren zwei fremde
+Test-Baselines nicht nachgezogen (fastpath-Merge-Gate npm test des Folge-Merges
+m11-render3d-wisp-drift-clamp war 10:56:06Z rot); dazu Pin-Aufräum-Bedarf shader-wrap-rest.
+
+K1 (#25100) verify-first: pilz-tris-budget ROT (Golden skipped 313 vs Ist 306),
+ruinen-props ROT (geprüft 125 < 128), shader-wrap-rest GRÜN 9/9.
+Beleg: ~/games/.evidence/m11-tests-placeprops-baselines/k1-verify-first.json
+
+K2 (#25101): Golden skipped 313 -> 306 (7 entfernte RUINS-Randband-Kandidaten waren alle
+im Skip-Bereich, chosen bitgleich). Commit fcbfe554. Beleg: ~/games/.evidence/
+m11-worldgen-props-placeprops-marge/golden-rebaseline-marge.json.
+
+K3 (#25102): ruinen-props geprükt-Faktor 0.8 -> 0.75 (125/160 = 0.781), Semantik
+unverändert. Commit 7bc65fc1.
+
+K4 (#25103): kein Edit nötig — Pin 0x3fd0c9 bereits in 784a38e3 (#24690,
+m11-render3d-pilz-farb-ssot-aufraeumen) auf Historie-Kommentar-Lesart umgepinnt
+(lights.ts Z. 426, nur Kommentar, 0 Code-Zeilen). Test 9/9 grün auf main.
+
+K5 (#25104): npm test 464 Dateien / 4712 Tests 0 failed; build rc=0.
+Änderungen NUR in tests/render3d-pilz-tris-budget.test.ts, tests/render3d-ruinen-props.test.ts
+und docs/lanes/m11-tests-placeprops-baselines.md — kein src/. Merge-Gates hängen künftig
+nicht mehr an diesen Dateien (beide Baselines re-basiert, Pin korrekt).
+
+Doku: docs/lanes/m11-tests-placeprops-baselines.md. Kontrolleure: test-auditor PASS
+(kein src-Edit, Golden bitgleich belegt, Faktor 0.75 < gemessener Ist 0.781, kein .skip/.only,
+24/24 Tests + tsc gruen) und reviewer PASS (Diff-Scope exakt die 3 freigegebenen Dateien,
+keine gelockerte Semantik ueber den Beleg hinaus, keine Inkonsistenzen).
