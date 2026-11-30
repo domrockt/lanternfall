@@ -259,6 +259,8 @@ function buildCracks(s: number, seed: number, crack: Uint8Array, value: Float32A
 /** Ein Geröllstein (Ellipsen-Stempel) im Fuß-Band. */
 export interface RockFussStone {
   x: number; y: number; rx: number; ry: number; tone: number;
+  /** AD Hebel (Runde 2): nur ~50-60 % der Steine tragen ein Oberlicht. */
+  lit: boolean;
 }
 /** Ein Geröll-Cluster: Zentrum + 3–6 Steine drumherum (AD-Punkt 3b). */
 export interface RockFussCluster {
@@ -266,8 +268,9 @@ export interface RockFussCluster {
 }
 
 /** Einzelstein stempeln (Wrap horizontal, Fuß-Band wrapt NICHT vertikal, G1).
- *  AD Hebel 1: helle Oberkante oben-links (1–2 px, 1–2 Tonstufen über dem
- *  Kern) — Stapelung lesbar statt flacher Dunkelmasse. */
+ *  AD-Runde-2-Hebel 1+2: dunkle 1-px-Innenkontur um jeden Stein (Spalt zwischen
+ *  überlappenden Steinen → Stapel lesbar), Oberlicht nur wenn `lit`, Position
+ *  je Stein versetzt (tone) statt uniformer Crescente. */
 function stampStone(
   s: number,
   seed: number,
@@ -276,10 +279,28 @@ function stampStone(
   rx: number,
   ry: number,
   tone: number,
+  lit: boolean,
   rubble: Uint8Array,
   data: Uint8Array,
 ): void {
   const R = Math.ceil(Math.max(rx, ry));
+  // 1) dunkle Kontur (rx + ~1 px): schneidet in bereits gestempelte Nachbarn
+  //    → 1-px-Spalt, der Bündel als Haufen aus Einzelsteinen liest.
+  const ROut = R + 1;
+  for (let dy = -ROut; dy <= ROut; dy++) {
+    for (let dx = -ROut; dx <= ROut; dx++) {
+      const ex = dx / (rx + 0.9);
+      const ey = dy / (ry + 0.9);
+      if (ex * ex + ey * ey > 1) continue;
+      const ix = (((Math.floor(x) + dx) % s) + s) % s;
+      const iy = Math.floor(y) + dy;
+      if (iy < 0 || iy > s - 1) continue;
+      const ii = iy * s + ix;
+      rubble[ii] = Math.max(rubble[ii], 1);
+      writePx(data, ii, ROCK_RAMP_FUSS[0]); // Kontaktschatten-Spalt
+    }
+  }
+  // 2) Stein-Kern + optional Oberlicht.
   for (let dy = -R; dy <= R; dy++) {
     for (let dx = -R; dx <= R; dx++) {
       const ex = dx / rx;
@@ -290,8 +311,11 @@ function stampStone(
       if (iy < 0 || iy > s - 1) continue; // Fuß-Band wrapt NICHT vertikal (G1)
       const ii = iy * s + ix;
       rubble[ii] = Math.max(rubble[ii], 1);
-      // Licht oben-links: schmaler Sliver an der Oberkante (1-2 px).
-      const light = ey < -0.72 || (ey < -0.45 && ex < -0.55);
+      // Oberlicht oben-links, je Stein VERSCHOBEN (tone steuert Winkel/Lage);
+      // nur lit-Steine bekommen Licht, unlit = Kern + Korn allein.
+      const topAt = -0.72 + (tone - 0.5) * 0.24;
+      const sideAt = -0.45 + (tone - 0.5) * 0.5;
+      const light = lit && (ey < topAt || (ey < sideAt && ex < -0.45 + (tone - 0.5) * 0.4));
       const v = light ? 0.88 : 0.5 + tone * 0.12 + (hash2(dx, dy, seed ^ 0x0f04) - 0.5) * 0.05;
       const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
       writePx(data, ii, ROCK_RAMP_FUSS[ci]);
@@ -300,13 +324,14 @@ function stampStone(
 }
 
 /** Fuß-Band-Grenze (Abstand vom Boden in px). AD Hebel 1: zur glatten
- *  13-er-Welle kommt eine hochfrequente Brechung (Periode 41) — die Masse
- *  liest sich als aneinandergelegte Steine, nicht als glatter Hügelbogen. */
+ *  13-er-Welle kommen hochfrequente Brechungen (Perioden 41 + 67, Runde 2
+ *  verstärkt: keine glatten Groß-Hügelbögen mehr, auch nicht links/rechts). */
 function fussBound(s: number, seed: number): Int16Array {
   const bound = new Int16Array(s);
   for (let x = 0; x < s; x++) {
     const e = wrapNoise(x / s * 13, 2, 13, seed ^ 0x0f01) * ROCK_FUSS_M * 0.4
-      + (wrapNoise(x / s * 41, 5, 41, seed ^ 0x0f07) - 0.5) * 14;
+      + (wrapNoise(x / s * 41, 5, 41, seed ^ 0x0f07) - 0.5) * 20
+      + (wrapNoise(x / s * 67, 8, 67, seed ^ 0x0f08) - 0.5) * 10;
     bound[x] = Math.round(ROCK_FUSS_M * 0.6 + e);
   }
   return bound;
@@ -357,20 +382,25 @@ export function buildRockFussStones(seed: number): RockFussCluster[] {
     // Kern-Radius) → je Cluster eine zusammenhängende Haufen-Silhouette.
     const coreRx = 6.5 + hash2(ci, 32, seed ^ 0x0f06) * 3.5; // 10-20 px breit
     const coreRy = (5 + hash2(ci, 33, seed ^ 0x0f06) * 2.5) * 0.8;
-    const stones: RockFussStone[] = [{
-      x: cx, y: cy, rx: coreRx, ry: coreRy, tone: hash2(ci, 34, seed ^ 0x0f06),
-    }];
-    for (let k = 1; k < nStones; k++) {
+    const stones: RockFussStone[] = [];
+    for (let k = 0; k < nStones; k++) {
+      const isCore = k === 0;
       const ang = hash2(ci, 40 + k * 2, seed ^ 0x0f06) * Math.PI * 2;
-      const dist = coreRx * 0.6 + 1.5;
-      stones.push({
-        x: cx + Math.cos(ang) * dist,
-        y: cy + Math.sin(ang) * dist * 0.55 - 1.5, // leicht nach oben gestapelt
-        rx: 4.5 + hash2(ci, 60 + k, seed ^ 0x0f06) * 3, // 9-15 px breit
-        ry: (3.5 + hash2(ci, 80 + k, seed ^ 0x0f06) * 2) * 0.8,
-        tone: hash2(ci, 100 + k, seed ^ 0x0f06),
-      });
+      const dist = isCore ? 0 : coreRx * 0.6 + 1.5;
+      const sx = cx + Math.cos(ang) * dist;
+      const sy = cy + Math.sin(ang) * dist * 0.55 - (isCore ? 0 : 1.5); // leicht nach oben gestapelt
+      const rx = isCore ? coreRx : 4.5 + hash2(ci, 60 + k, seed ^ 0x0f06) * 3;
+      const ry = isCore ? coreRy : (3.5 + hash2(ci, 80 + k, seed ^ 0x0f06) * 2) * 0.8;
+      const tone = hash2(ci, 100 + k, seed ^ 0x0f06);
+      // AD-Runde-2-Hebel 1: Oberlicht nur ~50-60 % der Steine, gewichtet nach
+      // Höhe im Band (oben-anliegende Steine öfter lit als tiefe).
+      const heightFrac = Math.max(0, Math.min(1, (s - 1 - sy) / (ROCK_FUSS_M + 16)));
+      const lit = hash2(ci, 120 + k, seed ^ 0x0f06) < 0.3 + 0.5 * heightFrac;
+      stones.push({ x: sx, y: sy, rx, ry, tone, lit });
     }
+    // Stapel-Reihenfolge: untere Steine zuerst, obere/vordere zuletzt
+    // (Licht trifft den vordersten Stein, Innenkonturen fallen nach hinten).
+    stones.sort((a, b) => a.y - b.y);
     clusters.push({ cx, cy, stones });
   }
   return clusters;
@@ -474,7 +504,7 @@ export function makeRockTextureData(
     // buildRockFussStones unten.
     for (const cl of buildRockFussStones(seed)) {
       for (const st of cl.stones) {
-        stampStone(s, seed, st.x, st.y, st.rx, st.ry, st.tone, rubble, data);
+        stampStone(s, seed, st.x, st.y, st.rx, st.ry, st.tone, st.lit, rubble, data);
       }
     }
   }
