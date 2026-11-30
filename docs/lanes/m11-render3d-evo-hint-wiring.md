@@ -53,7 +53,42 @@ Kontrast-Gate ≥ 3.0 gegen gemessene Backdrop-Luminanz (Methodik m10-menu-contr
 Belege: `~/games/.evidence/m11-render3d-evo-hint-wiring/`, Abnahme-Shots: `shots/abnahme/m11-evo-hint-<zustand>-<format>.png`.
 
 ## K4 — Ergebnis
-(nach Umsetzung)
+- `tests/render3d-evo-hint-wiring.test.ts` (6 Tests): Bind-Pfad-Kanal über die echte
+  Progressions-API (applyOffer ember 8 + tome 1 → „EVOLUTION BEREIT / PHÖNIXSCHWARM“),
+  Reset nach Annahme abgeleitet (applyEvolution → Zeilen weg, kein Ghost),
+  Grenzfall 2 bereite Pfade („EVOLUTION BEREIT (2) / U.A. …“), Verkabelungs-Pins auf
+  main.ts (Muster render3d-levelup-anschluss: Rohtext + funktionale Kette).
+- **Bestehende Tests UNVERÄNDERT grün:** Full-Suite `npm test` rc=0 (478 Dateien,
+  4869 Tests) — inkl. hud-bind, hud-levelup-panel, hud-boss-banner, hud-gesamt und
+  dem Wächter tests/main-bossmirror-live.test.ts (dessen Rohtext-Pin
+  „: () => demoHudCoreState(sim.time)“ bleibt unverändert erfüllt: der Demo-Override
+  liegt am EINZIGEN Verbrauchspunkt im Frame-Loop, nicht in der hudSource — kein
+  fremder Test angefasst).
+- `npm run build` rc=0; Probe (Endstand) 2/2 Zustände PASS: renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (gültig, kein
+  SwiftShader), 0 JS-Fehler; evo-aus: Zone leer (0 Texte, ready=[]), evo-an: Band
+  sichtbar/lesbar, WCAG-Kontrast 8,56–8,69 ≥ 3,0 gegen gemessene Backdrop-Luminanz
+  (~0,038), beide Formate (1280×720, 960×540).
+  Belege: `~/games/.evidence/m11-render3d-evo-hint-wiring/m11-evo-hint-probe.json`,
+  Shots `shots/abnahme/m11-evo-hint-{aus,an}-{1280x720,960x540}.png` (Sichtprüfung
+  Crop 4× nearest: „EVOLUTION BEREIT / PHÖNIXSCHWARM“ klar lesbar).
+- AD-Abnahme entbehrlich (Verkabelung, kein visueller Neubau) — K3-Sicht-Shot als Beleg.
+
+## Design-Entscheidungen (K2, begründet)
+- **Ableitung statt Ereignis-Puffer:** Evolution-Bereitschaft ist ein Build-ZUSTAND
+  (Basiswaffe ≥ 8 + Powerup ≥ 1 + nicht evolviert), kein Einzel-Ereignis — je Frame
+  aus `powerupsLayer.build` abgeleitet (Signatur-Cache, Muster UI.ts hudCache.buildSig,
+  0 Allokation im stehenden Frame). Der Reset ist damit vertraglich gratis: nach
+  `applyEvolution` (Annahme) fällt der Pfad aus `evolvableList` heraus. Kein erfundener
+  Timeout, kein „IN 0S“-Ghost (Briefing-Vorgabe).
+- **Demo-Override am Verbrauchspunkt:** `__lf3d.evoHint.set/clear/ready` (Präzedenz
+  grantXp) setzt `demoEvolutionReady`, angewendet nur bei `!bindSource` im Frame-Loop —
+  der Rohtext-Pin des Wächters main-bossmirror-live („Demo-Fallback bleibt getrennt“)
+  bleibt unverändert erfüllt, kein fremder Test/Datei angefasst. Im Bind-Pfad gewinnt
+  die echte Build-SSOT (set() wirkungslos, ready() liefert die echte Liste).
 
 ## Offene Punkte / Blockaden
-(noch keine)
+- Keine. Hinweis (kein Bedarf dieser Lane): im Bind-Pfad ist die Annahme einer Evolution
+  (applyEvolution) über die Truhen-Kette noch nicht an die Sim gebunden (SIM_EVENT.CHEST
+  hat keinen Consumer in render3d) — der Reset-Pfad ist über die Build-Ableitung dennoch
+  vertraglich korrekt und im Test gepinnt.

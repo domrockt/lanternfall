@@ -625,8 +625,10 @@ export function createRenderer(options: RendererOptions = {}): void {
   // K2: Demo-Override NUR für den Demo-Pfad (?mock=1) — Probe-Hook
   // __lf3d.evoHint.set/clear (Präzedenz grantXp: Debug-Inszenierung, kein
   // Spielverhalten). Ohne Setzen bitgleich zum alten Zustand (Zone leer); im
-  // Bind-Pfad gewinnt die echte Build-SSOT — kein Vermischen, keine Ghost-
-  // Zustände.
+  // Bind-Pfad greift der Override NICHT (echte Build-SSOT gewinnt — kein
+  // Vermischen, keine Ghost-Zustände). Anwendung am EINZIGEN Verbrauchspunkt
+  // (Frame-Loop unten), damit der Demo-Fallback der hudSource unverändert
+  // bleibt (Wächter tests/main-bossmirror-live.test.ts).
   let demoEvolutionReady: EvoReadyItem[] | null = null;
   const hudSource: HudStateSource = bindSource
     ? () => ({
@@ -634,9 +636,7 @@ export function createRenderer(options: RendererOptions = {}): void {
         ...liveBossBannerFields(bindSource.bossView, sim.time),
         evolutionReady: liveEvoReadyItems(),
       })
-    : () => demoEvolutionReady
-      ? { ...demoHudCoreState(sim.time), evolutionReady: demoEvolutionReady }
-      : demoHudCoreState(sim.time);
+    : () => demoHudCoreState(sim.time);
   // K1 (m11-render3d-main-levelup-anschluss): Level-up-Panel an die ECHTE
   // Quelle binden — der eigene Ereignisring der Bind-Quelle (bindSource.events,
   // Kapazität SIM_LEVELUP_EVENT_CAPACITY) wird je Frame in den LevelupPanelFeed
@@ -1072,6 +1072,13 @@ export function createRenderer(options: RendererOptions = {}): void {
     // vm.boss automatisch mit — ohne Boss-Felder bleibt der Plan op-identisch,
     // mit Live-Feldern (K1) zeichnet das Banner echten Namen/HP/Countdown.
     lastHudState = hudSource();
+    // K2 (diese Lane): Demo-Override für die Evo-Hint-Zone — NUR Demo-Pfad
+    // (?mock=1, ohne Bindung), nur wenn __lf3d.evoHint.set() gesetzt hat;
+    // ohne Override bitgleich zum alten Zustand (Wächter
+    // tests/main-bossmirror-live.test.ts: Demo-Fallback bleibt getrennt).
+    lastHudState = !bindSource && demoEvolutionReady
+      ? { ...lastHudState, evolutionReady: demoEvolutionReady }
+      : lastHudState;
     const hudVm = hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState);
     lastHudBanner = hudVm.boss;
     // K2-Nachtrag (Attribution): Rolling-ms HUD-Draw (Messhaken).
