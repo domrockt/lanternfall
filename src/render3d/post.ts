@@ -791,6 +791,28 @@ export class PostPipeline {
   /** Tageszeit-Sample (Render-Pfad, allokationsfrei über out — m11-render3d-dawn-cycle). */
   private readonly dayNight: DayNightSample = { exposure: NIGHT_EXPOSURE, tintR: 1, tintG: 1, tintB: 1, dawnK: 0 };
 
+  /**
+   * K2 (m11-render3d-scenert-halffloat): HalfFloat nur, wenn die Runtime
+   * Render-to-HalfFloat anbietet (EXT_color_buffer_float). three 0.187 ist
+   * WebGL2-only — der alte WebGL1-Fallback-Fall existiert nicht mehr; ohne
+   * Extension gilt der alte Ist-Stand (UnsignedByte). Tolerant gegen
+   * Test-Stubs ohne getContext (-> Fallback, keine jsErrors).
+   */
+  static resolveSceneRtType(renderer: THREE.WebGLRenderer): THREE.TextureDataType {
+    // Enger Guard zuerst (Test-Stubs ohne getContext), try/catch nur für
+    // echte WebGL-Fehler im getContext/getExtension-Aufruf:
+    if (typeof (renderer as Partial<THREE.WebGLRenderer>).getContext !== "function") {
+      return THREE.UnsignedByteType;
+    }
+    try {
+      return renderer.getContext().getExtension("EXT_color_buffer_float")
+        ? THREE.HalfFloatType
+        : THREE.UnsignedByteType;
+    } catch {
+      return THREE.UnsignedByteType;
+    }
+  }
+
   constructor(renderer: THREE.WebGLRenderer, width: number, height: number) {
     this.renderer = renderer;
     this.width = width;
@@ -810,7 +832,15 @@ export class PostPipeline {
       depthBuffer: true,
       generateMipmaps: false,
     };
-    this.sceneRT = new THREE.WebGLRenderTarget(width, height, opts);
+    // K2 (m11-render3d-scenert-halffloat): SceneRT in HalfFloat — die
+    // Struktur-Kompression heller Linearwerte (Kompressor ~0,5 bei Luma 0,85)
+    // sitzt im 8-bit-Zwischenstand der Szene-RT, nicht im Post-Tuning
+    // (Falsifikation m11-render3d-post-encode-poolstruktur). Bloom-/DoF-RTs
+    // bleiben bewusst UnsignedByte (Erhalt: BLOOM_SCALE-Blur-Pfad unverändert).
+    // Render-to-HalfFloat braucht EXT_color_buffer_float (WebGL2 — three 0.187
+    // kennt kein WebGL1 mehr); ohne Extension bewusster Fallback auf den
+    // alten Ist-Stand. Kein Allokations-Pfad im Frame (nur Konstruktor/Resize).
+    this.sceneRT = new THREE.WebGLRenderTarget(width, height, { ...opts, type: PostPipeline.resolveSceneRtType(renderer) });
     const bw = Math.max(1, Math.round(width * BLOOM_SCALE));
     const bh = Math.max(1, Math.round(height * BLOOM_SCALE));
     const bloomOpts: THREE.RenderTargetOptions = { ...opts, depthBuffer: false };
