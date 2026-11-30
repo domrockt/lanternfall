@@ -1399,13 +1399,18 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // K3 (kulisse-fix-sued, R3): 0.38+0.14h → 0.24+0.10h — dunklerer,
       // geschlossener Waldrand (Gate G6, Overview-Scan).
       const tint = 0.24 + 0.1 * hashR(s, axis === "x" ? 0x77e7 : 0x88e8, SEED ^ 0x3ec01);
+      // K3-AD-Fix Runde 2 (kulisse-fix-sued): die Kronen-OBERSEITEN (Up-Normale,
+      // Toon mid 1.45, fog-kept) lasen aus dem Norden als weiße Horizontal-
+      // streifen der "Hecke" — das Backdrop ist eine Baumlinie, ihre Olympic-
+      // Fläche muss ebenso dunkel sein wie die Face (×0.5).
+      const crownTint = tint * 0.5;
       if (axis === "x") {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [at, deepY, t0], [at, deepY, t1], [at, h, t1], [at, h, t0], [-outward, 0, 0], tint);
         barrierWeights(buf, mark, WOOD);
         barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [at, h, t0], [at, h, t1], [at + outward * BACKDROP_CROWN_M, hOut, t1], [at + outward * BACKDROP_CROWN_M, hOut, t0], [0, 1, 0], tint);
+        barrierQuad(buf, [at, h, t0], [at, h, t1], [at + outward * BACKDROP_CROWN_M, hOut, t1], [at + outward * BACKDROP_CROWN_M, hOut, t0], [0, 1, 0], crownTint);
         barrierWeights(buf, mark2, WOOD);
         barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
         const xo = at + outward * BACKDROP_CROWN_M;
@@ -1419,7 +1424,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierWeights(buf, mark, WOOD);
         barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], tint);
+        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], crownTint);
         barrierWeights(buf, mark2, WOOD);
         barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
         const zo = at + outward * BACKDROP_CROWN_M;
