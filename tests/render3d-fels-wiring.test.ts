@@ -10,6 +10,7 @@ import {
   TERRAIN_FRAG_SRC,
 } from "../src/render3d/worldfield";
 import { ROCK_SET, ROCK_WALL_BANDS, makeRockTile } from "../assets/world/rock-set";
+import { ROCK_WALL_TEX_TILE_M } from "../src/render3d/worldfield";
 import { SIM_SIZE_M } from "../src/render3d/worldfield";
 import { WORLD_SIZE } from "../src/config";
 import { PX_PER_METER } from "../src/sim/units";
@@ -118,5 +119,33 @@ describe("render3d-fels-wiring-rest K2: Band-Tints + Jitter", () => {
       SIM_SIZE_M - (WORLD_SIZE - WORLD_MARGIN_PX) / PX_PER_METER,
       12,
     );
+  });
+});
+
+// Lane m11-render3d-fels-wiring-rest (K2b, K4-Handover #23833 der Lane
+// m11-assets-fels-wandtextur): Wandtextur triplanar, V = Welthöhe, 32 Texel/m.
+describe("render3d-fels-wiring-rest K2b: Fels-Wandtextur", () => {
+  it("Uniforms + triplanare Projektion mit V-Achse Welthöhe und 32 Texel/m (Tile 16 m)", () => {
+    expect(ROCK_WALL_TEX_TILE_M).toBe(16); // 512 px / 32 Texel pro Meter
+    expect(TERRAIN_FRAG_SRC).toContain("uniform sampler2D uRockWall;");
+    expect(TERRAIN_FRAG_SRC).toContain("uniform float uRockWallMix;");
+    // Projektion nach dominanter Flächennormale, V = vWorld.y (Schichten horizontal)
+    expect(TERRAIN_FRAG_SRC).toContain(
+      "vec2 uvWall = abs(nFace.y) > 0.5 ? vWorld.xz",
+    );
+    expect(TERRAIN_FRAG_SRC).toContain(`uvWall / ${ROCK_WALL_TEX_TILE_M.toFixed(1)}`);
+    // Zwei-Stufen-AO-Band am Fuß (α 0,47/0,55 → Multiplikatoren 0,53/0,45)
+    expect(TERRAIN_FRAG_SRC).toContain("mix(1.0, 0.45, uRockWallMix)");
+    expect(TERRAIN_FRAG_SRC).toContain("mix(1.0, 0.53, uRockWallMix)");
+    // Vor dem Ladungs-Abschluss bitgleich: uRockWallMix startet 0
+    expect(TERRAIN_FRAG_SRC).toContain("if (uRockWallMix > 0.001)");
+  });
+
+  it("Deliverable liegt im Repo (AD-PASS 4/5, v3-aa5b-fix, 512×512)", async () => {
+    // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
+    const { existsSync, statSync } = await import("node:fs");
+    const p = new URL("../public/v2/textures/fels-wandtextur.png", import.meta.url);
+    expect(existsSync(p)).toBe(true);
+    expect(statSync(p).size).toBeGreaterThan(50_000);
   });
 });

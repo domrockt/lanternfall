@@ -342,6 +342,15 @@ const ROCK_FOOT_TINT_GLSL = palVecGLSL(ROCK_FOOT_BAND.tintHex);
 const ROCK_CROWN_TINT_A_GLSL = ROCK_CROWN_BAND.tintAlpha.toFixed(2);
 const ROCK_FOOT_TINT_A_GLSL = ROCK_FOOT_BAND.tintAlpha.toFixed(2);
 
+// K2b: finale Fels-WANDTEXTUR (Lane m11-assets-fels-wandtextur, K4-Handover
+// #23833, AD PASS 4/5) — 512×512 px, kachelbar, 32 Texel/m → Tile = 16 m.
+// ts-expect-error: kein ambient "*.png"-Modul im Repo (bewusst, Vite löst den
+// Import in Dev und Build auf).
+// @ts-expect-error — PNG-Asset-Import ohne ambient Deklaration
+import rockWallTexUrl from "../../public/v2/textures/fels-wandtextur.png";
+export const ROCK_WALL_TEX_TILE_M = 16;
+const ROCK_WALL_TILE_GLSL = ROCK_WALL_TEX_TILE_M.toFixed(1);
+
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
 const NEAR_FOG_GLSL = /* glsl */ `
@@ -553,6 +562,8 @@ uniform sampler2D uT5; // Wurzeln
 uniform sampler2D uRockBase; // Fels-Körper (fels_basis, rock-set)
 uniform sampler2D uRockCrown; // Felskrone (fels_krone, Mooskante oben)
 uniform sampler2D uRockFoot; // Felsfuß (fels_fuss, Geröll/Kontakt unten)
+uniform sampler2D uRockWall; // K2b: Wandtextur (fels-wandtextur, triplanar)
+uniform float uRockWallMix; // K2b: 0 = nicht geladen (bitgleich K2-Stand), 1 = aktiv
 uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
 uniform vec3 uMoorNight; // K2 Moor-Ton: PAL 28
 uniform vec3 uMoorDark; // K2 Moor-Ton: PAL 29
@@ -591,6 +602,16 @@ void main() {
     float uRock = vRock.x > 1.5 ? vWorld.z : vWorld.x;
     vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL});
     vec3 rock = texture2D(uRockBase, uvBase).rgb;
+    // K2b Wandtextur (Lane m11-assets-fels-wandtextur, K4-Handover #23833):
+    // triplanar über achsen-planare Projektion nach dominanter Flächennormale,
+    // V-Achse = Welthöhe → Schichten bleiben HORIZONTAL, 32 Texel/m
+    // (512-px-Tile = ${ROCK_WALL_TILE_GLSL} m). Vor dem Ladungs-Abschluss
+    // (TextureLoader, async) ist uRockWallMix = 0 → bitgleich K2-Stand.
+    if (uRockWallMix > 0.001) {
+      vec2 uvWall = abs(nFace.y) > 0.5 ? vWorld.xz
+                  : (abs(nFace.x) > 0.5 ? vec2(vWorld.z, vWorld.y) : vec2(vWorld.x, vWorld.y));
+      rock = mix(rock, texture2D(uRockWall, uvWall / ${ROCK_WALL_TILE_GLSL}).rgb, uRockWallMix);
+    }
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
     float crownMask = 1.0 - smoothstep(0.55, 0.75, dTop);
@@ -606,6 +627,15 @@ void main() {
     // (dunkler Kontakt, G3). Nur Licht-Stimmung, Struktur bleibt Kachel.
     rock = mix(rock, vec3(${ROCK_CROWN_TINT_GLSL}), crownMask * ${ROCK_CROWN_TINT_A_GLSL});
     rock = mix(rock, vec3(${ROCK_FOOT_TINT_GLSL}), footMask * ${ROCK_FOOT_TINT_A_GLSL});
+    // K2b AO-Band am Wandfuß: unterste ~5 % der Wandhöhe ZWEISTUFIG abdunkeln
+    // (Handover #23833, α 0,47/0,55 Schwarz, stufenhaft wie der Pixel-Art-Mock)
+    // — nur im Wandtextur-Pfad (K2-Stand bleibt bitgleich).
+    if (uRockWallMix > 0.001) {
+      float wallH = max(vRock.y - vRock.z, 0.001);
+      float footFrac = clamp((vWorld.y - vRock.z) / wallH, 0.0, 1.0);
+      rock *= footFrac < 0.025 ? mix(1.0, 0.45, uRockWallMix)
+             : footFrac < 0.05 ? mix(1.0, 0.53, uRockWallMix) : 1.0;
+    }
     // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
     // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
     rock *= mix(1.0 - ${ROCK_AO_S_GLSL} * 0.5, 1.0, smoothstep(0.0, ${ROCK_AO_B_GLSL}, dBot));
@@ -1415,6 +1445,12 @@ export class WorldField {
         uRockBase: { value: buildRockTileTexture("fels_basis") },
         uRockCrown: { value: buildRockTileTexture("fels_krone") },
         uRockFoot: { value: buildRockTileTexture("fels_fuss") },
+        // K2b: Wandtextur — 1×1-Platzhalter bis der Loader fertig ist
+        // (uRockWallMix = 0 → Kachel-Pfad bitgleich), dann Nearest/Repeat.
+        uRockWall: {
+          value: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType),
+        },
+        uRockWallMix: { value: 0 },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
@@ -1427,6 +1463,19 @@ export class WorldField {
     const terrain = new THREE.Mesh(buildTerrainGeometry(), terrainMat);
     terrain.receiveShadow = true;
     this.group.add(terrain);
+
+    // K2b: Wandtextur asynchron laden (TextureLoader) — bis zum Abschluss läuft
+    // der K2-Stand bitgleich weiter (uRockWallMix = 0 → fels_basis-Kachel).
+    new THREE.TextureLoader().load(rockWallTexUrl, (tex) => {
+      tex.magFilter = THREE.NearestFilter; // 32 Texel/m, ganzzahlig — Pixel-Art
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.NoColorSpace; // roher Albedo wie DataTexture-Kacheln
+      terrainMat.uniforms.uRockWall.value = tex;
+      terrainMat.uniforms.uRockWallMix.value = 1;
+    });
 
     // Lane m11-render3d-kartenrand-kulisse (K2): Kartenrand-Barriere + Jenseits-
     // Kulisse — dieselbe Grenzgeometrie wie die Sim (K3: Innenkante auf der
