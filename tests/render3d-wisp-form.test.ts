@@ -103,3 +103,87 @@ describe("wisp-form K3 (#23351): Dither-Band als 1–2-px-Übergangsband", () =>
     expect(WISP_FRAG).toContain("float edge = max(core, max(1.0 - band, step(dith, c.a)));");
   });
 });
+
+describe("wisp-form K4 (#23352): 2–4 welt-feste Cluster an Props/Pilzen", () => {
+  const dist2 = (a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+  it("Cluster-Anker: 1 Blick-Cluster + 3 Pilz-Anker (gesamt 4 ≤ 4, Mindest-Abstand, deterministisch)", async () => {
+    const { makeWisps, WISP_MUSH_CLUSTERS, WISP_MUSH_MIN_DIST } = await import("../src/render3d/details");
+    expect(WISP_MUSH_CLUSTERS).toBeGreaterThanOrEqual(1); // mit Blick-Cluster → 2–4
+    expect(WISP_MUSH_CLUSTERS + 1).toBeLessThanOrEqual(4);
+    const a = makeWisps();
+    const b = makeWisps();
+    expect(a.length).toBe(b.length); // Determinismus (bitgleich geprüft im dichte-Test)
+    for (let i = 0; i < a.length; i++) {
+      expect(a[i].x).toBe(b[i].x);
+      expect(a[i].y).toBe(b[i].y);
+    }
+    expect(WISP_MUSH_MIN_DIST).toBeGreaterThanOrEqual(10); // Cluster trennen
+  });
+
+  it("Jeder Pilz-Anker trägt einen Cluster: ≥ 8 Irrlichter im 9-m-Umfeld jedes Ankers", async () => {
+    const { makeWisps, wispMushAnchors, WISP_MUSH_CLUSTERS, WISP_CLUSTER_WATER_R } =
+      await import("../src/render3d/details");
+    const { MOOR_DETAILS, placeDetails } = await import("../assets/world/detail-set");
+    const { FIELD, hashR } = await import("../src/render3d/worldfield");
+    const { CELL_WATER, CHUNK_SIZE } = await import("../src/worldgen/terrain");
+    // Wasser-Pool wie im makeWisps-Scan (~35 % der Wasserzellen, deterministisch):
+    const water: Array<{ x: number; y: number }> = [];
+    for (const c of FIELD) {
+      for (let y = 0; y < CHUNK_SIZE; y++) {
+        for (let x = 0; x < CHUNK_SIZE; x++) {
+          if (c.mask[y * CHUNK_SIZE + x] !== CELL_WATER) continue;
+          if (hashR(x, y, 4444) >= 0.35) continue;
+          water.push({ x: c.cx * CHUNK_SIZE + x + 0.2 + 0.6 * hashR(x, y, 4242), y: c.cy * CHUNK_SIZE + y + 0.2 + 0.6 * hashR(x, y, 4343) });
+        }
+      }
+    }
+    const mush = placeDetails(FIELD, 1234, MOOR_DETAILS).filter(
+      (d: { recipeId: string }) => d.recipeId === "detail_mushlight",
+    );
+    const anchors = wispMushAnchors(water as never, mush as never);
+    expect(anchors.length).toBe(WISP_MUSH_CLUSTERS);
+    const wisps = makeWisps();
+    const r = WISP_CLUSTER_WATER_R + 1;
+    for (const an of anchors) {
+      const inCluster = wisps.filter((w) => dist2(w, an) <= r * r).length;
+      expect(inCluster).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("Kein Teppich mehr: ≥ 60 % der Irrlichter liegen im Umfeld der Cluster (Blick-Wasser-Cluster + Pilz-Anker)", async () => {
+    const { makeWisps, wispMushAnchors, WISP_VIEW_CENTER_X, WISP_VIEW_CENTER_Z } =
+      await import("../src/render3d/details");
+    const { MOOR_DETAILS, placeDetails } = await import("../assets/world/detail-set");
+    const { FIELD, hashR } = await import("../src/render3d/worldfield");
+    const { CELL_WATER, CHUNK_SIZE } = await import("../src/worldgen/terrain");
+    // Wasser-Pool wie im makeWisps-Scan; Blick-Cluster = Centroid der 52
+    // blick-nächsten Wasserzellen (nWater·ANCHOR_NEAR_SHARE).
+    const water: Array<{ x: number; y: number }> = [];
+    for (const c of FIELD) {
+      for (let y = 0; y < CHUNK_SIZE; y++) {
+        for (let x = 0; x < CHUNK_SIZE; x++) {
+          if (c.mask[y * CHUNK_SIZE + x] !== CELL_WATER) continue;
+          if (hashR(x, y, 4444) >= 0.35) continue;
+          water.push({ x: c.cx * CHUNK_SIZE + x + 0.2 + 0.6 * hashR(x, y, 4242), y: c.cy * CHUNK_SIZE + y + 0.2 + 0.6 * hashR(x, y, 4343) });
+        }
+      }
+    }
+    const view = { x: WISP_VIEW_CENTER_X, y: WISP_VIEW_CENTER_Z };
+    const nearest = [...water]
+      .sort((a, b) => dist2(a, view) - dist2(b, view))
+      .slice(0, 52);
+    const centroid = {
+      x: nearest.reduce((s, w) => s + w.x, 0) / nearest.length,
+      y: nearest.reduce((s, w) => s + w.y, 0) / nearest.length,
+    };
+    const mush = placeDetails(FIELD, 1234, MOOR_DETAILS).filter(
+      (d: { recipeId: string }) => d.recipeId === "detail_mushlight",
+    );
+    const anchors = wispMushAnchors(water as never, mush as never);
+    const wisps = makeWisps();
+    const centers = [centroid, ...anchors];
+    const inCluster = wisps.filter((w) => centers.some((c) => dist2(w, c) <= 256)); // 16 m Cluster-Sphäre
+    expect(inCluster.length / wisps.length).toBeGreaterThanOrEqual(0.65);
+  });
+});

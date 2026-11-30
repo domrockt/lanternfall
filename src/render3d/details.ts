@@ -143,6 +143,14 @@ export const WISP_VIEW_CENTER_Z = 57.6;
  *  Feld lesen, nicht als Einzelpunkte). */
 export const WISP_NEAR_SPACING = 1.0;
 
+/** K4 (#23352): Cluster statt Teppich — 1 Cluster am Referenz-Blick + diese
+ *  Anzahl Pilz-Cluster an detail_mushlight-Props (gesamt 2–4, AD-Briefing). */
+export const WISP_MUSH_CLUSTERS = 3;
+/** Mindest-Abstand der Pilz-Anker (m) — Cluster trennen statt verschmelzen. */
+export const WISP_MUSH_MIN_DIST = 10.0;
+/** Radius (m) des Wasser-Pools um einen Pilz-Anker (bei Bedarf einmal 2r). */
+export const WISP_CLUSTER_WATER_R = 8.0;
+
 /** Türkis-Tönung (ZIELBILD-Familie, Hue 165–200°): AUS = tieferes Teal,
  *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG).
  *  K3: flache Farbe (Sprite = nur Form/Alpha) — Hue-Anteil, siehe oben.
@@ -226,6 +234,27 @@ export function wispHover(f: DetailInstance): number {
   return 0.4 + 0.7 * hashR(f.x | 0, f.y | 0, 636);
 }
 
+/** K4 (#23352): Cluster-Anker an Props — Pilze MIT Wasser-Umfeld bevorzugt
+ *  (Cluster am Teich/Ufer; ein Pilz auf trockenem Land bekäme sonst keinen
+ *  Wasser-Pool), hash-sortiert (deterministisch, kein Scan-Ordnungs-Bias),
+ *  Mindest-Abstand. Fallback: freie Plätze werden mit den übrigen Pilzen
+ *  gefüllt. Exportiert für den Cluster-Test (rein berechenbar). */
+export function wispMushAnchors(water: DetailInstance[], mush: DetailInstance[]): DetailInstance[] {
+  const waterNearMush = (m: DetailInstance): boolean =>
+    water.some((w) => (w.x - m.x) ** 2 + (w.y - m.y) ** 2 <= WISP_CLUSTER_WATER_R ** 2);
+  const byHash = (list: DetailInstance[]) =>
+    list
+      .map((m, i) => ({ m, i, k: hashR(m.x | 0, m.y | 0, 5150) }))
+      .sort((a, b) => a.k - b.k || a.i - b.i);
+  const out: DetailInstance[] = [];
+  for (const { m } of [...byHash(mush.filter(waterNearMush)), ...byHash(mush)]) {
+    if (out.length >= WISP_MUSH_CLUSTERS) break;
+    if (out.some((o) => (o.x - m.x) ** 2 + (o.y - m.y) ** 2 < WISP_MUSH_MIN_DIST ** 2)) continue;
+    out.push(m);
+  }
+  return out;
+}
+
 /** Deterministische Irrlicht-Platzierung (K2, s. Block-Kommentar oben). */
 export function makeWisps(): DetailInstance[] {
   const mk = (x: number, y: number, sx: number, sy: number): DetailInstance => ({
@@ -256,22 +285,27 @@ export function makeWisps(): DetailInstance[] {
       }
     }
   }
-  // Pilz-Nähe (tuerkis-dichte K2): Irrlichter scharen sich auch um die
-  // Leuchtpilz-Akzente (detail_mushlight, dieselbe placeDetails-Streuung wie
-  // im Layer) — deterministische dünne Untermenge als zusätzliche
-  // Senken-Kandidaten (kein Hof-Teppich, ~35 % der Pilzpositionen).
+  // K4 (#23352): Cluster statt Teppich — 1 Cluster am Referenz-Blick (Gate-Frame)
+  // + 3 Pilz-Cluster an detail_mushlight-Props. Anker welt-fest und
+  // deterministisch (hash-sortiert, Mindest-Abstand), keine Ruinen-Positionen
+  // (props.ts liegt außerhalb des Lane-Bereichs — in der Lane-Doku notiert).
   const mush = placeDetails(FIELD, 1234, MOOR_DETAILS).filter((d) => d.recipeId === "detail_mushlight");
-  for (const m of mush) {
-    const mx0 = m.x | 0;
-    const my0 = m.y | 0;
-    if (hashR(mx0, my0, 4646) >= 0.35) continue;
-    sink.push(mk(m.x + 0.2 + 0.6 * hashR(mx0, my0, 4656), m.y + 0.2 + 0.6 * hashR(mx0, my0, 4666), mx0, my0));
-  }
+  const mushAnchors = wispMushAnchors(water, mush);
+  // Direkt am Prop: je 2 Irrlichter in ≤ 0.4 m Abstand (Pilz-Nähe-Pin < 1 m).
+  const atMush = (m: DetailInstance, idx: number): DetailInstance[] =>
+    [0, 1].map((j) =>
+      mk(
+        m.x + 0.15 + 0.25 * hashR((m.x | 0) + idx, (m.y | 0) + j, 5252),
+        m.y + 0.15 + 0.25 * hashR((m.y | 0) + j, (m.x | 0) + idx, 5353),
+        (m.x | 0) + j,
+        (m.y | 0) + idx,
+      ));
   // Auswahl (deterministisch): „nah“ = frame-nächste Zellen (WISP_VIEW_CENTER =
   // ground-Referenz-Frame) mit Mindest-Abstand (gierig über Distanz aufsteigend),
-  // „fern“ = hash-sortiert über die ganze Welt (kein Scan-Ordnungs-Bias).
-  // Doppelte Positionen werden vermieden, der „fern“-Anteil füllt auf, falls
-  // ein Pool zu klein ist.
+  // Cluster = wasser-nahe Zellen um die Pilz-Anker (Radius einmal verdoppelt,
+  // falls der Pool zu klein ist), Rest hash-sortiert über die ganze Welt (kein
+  // Scan-Ordnungs-Bias). Doppelte Positionen werden vermieden, der „fern“-Anteil
+  // füllt auf, falls ein Pool zu klein ist.
   const AX = WISP_VIEW_CENTER_X;
   const AZ = WISP_VIEW_CENTER_Z;
   const pickNearestSpread = (list: DetailInstance[], n: number): DetailInstance[] => {
@@ -286,6 +320,28 @@ export function makeWisps(): DetailInstance[] {
     }
     return out;
   };
+  // Wasser-Cluster um einen Anker: nächstgelegene Zellen (gierig, Mindest-
+  // Abstand gegen Klumpen); Radius r → 2r → 3r, damit die Quote IM Cluster
+  // bleibt (Reserve wandert nicht zurück in den globalen Teppich).
+  const pickAround = (list: DetailInstance[], ax: number, az: number, n: number): DetailInstance[] => {
+    const collect = (r: number): DetailInstance[] => {
+      const out: DetailInstance[] = [];
+      const pool = list
+        .map((d, i) => ({ d, i, d2: (d.x - ax) ** 2 + (d.y - az) ** 2 }))
+        .filter((e) => e.d2 <= r * r)
+        .sort((a, b) => a.d2 - b.d2 || a.i - b.i);
+      for (const { d } of pool) {
+        if (out.length >= n) break;
+        if (out.some((o) => (o.x - d.x) ** 2 + (o.y - d.y) ** 2 < WISP_NEAR_SPACING ** 2)) continue;
+        out.push(d);
+      }
+      return out;
+    };
+    const tight = collect(WISP_CLUSTER_WATER_R);
+    if (tight.length >= n) return tight;
+    const mid = [...tight, ...collect(WISP_CLUSTER_WATER_R * 2)];
+    return mid.length >= n ? mid : [...mid, ...collect(WISP_CLUSTER_WATER_R * 3)];
+  };
   // Hash-sortierte „fern“-Auswahl (deterministisch, kein Scan-Ordnungs-Bias);
   // nutzt Weltkoordinaten — die Platzierungs-Hashes oben nutzen lokale
   // Zellkoordinaten (Muster je Chunk identisch, unauffällig, reviewer-nit).
@@ -294,10 +350,11 @@ export function makeWisps(): DetailInstance[] {
       .map((d, i) => ({ d, i, k: hashR(d.x | 0, d.y | 0, 4747) }))
       .sort((a, b) => a.k - b.k || a.i - b.i)
       .map((e) => e.d);
-  const fill = (pool: DetailInstance[], nearN: number, totalN: number): DetailInstance[] => {
+  // Dedupe + Kapazität (Muster des alten fill, jetzt über explizite Reihenfolge).
+  const fillFrom = (ordered: DetailInstance[], totalN: number): DetailInstance[] => {
     const seen = new Set<string>();
     const out: DetailInstance[] = [];
-    for (const d of [...pickNearestSpread(pool, nearN), ...pickHash(pool)]) {
+    for (const d of ordered) {
       const key = `${d.x},${d.y}`;
       if (seen.has(key) || out.length >= totalN) continue;
       seen.add(key);
@@ -307,9 +364,25 @@ export function makeWisps(): DetailInstance[] {
   };
   const nWater = Math.round(WISP_COUNT * WISP_WATER_SHARE);
   const nNear = Math.round(WISP_COUNT * WISP_ANCHOR_NEAR_SHARE);
+  const nearWater = Math.round(nWater * WISP_ANCHOR_NEAR_SHARE);
+  // Wasser: Blick-Cluster + Pilz-Cluster (Quote je Anker) + globaler Rest.
+  const mushWaterQ = Math.floor((nWater - nearWater) / Math.max(1, mushAnchors.length));
+  const waterOrdered = [
+    ...pickNearestSpread(water, nearWater),
+    ...mushAnchors.flatMap((m) => pickAround(water, m.x, m.y, mushWaterQ)),
+    ...pickHash(water),
+  ];
+  // Senken/Land: Blick-Cluster + 2 Punkte je Pilz-Anker (direkt am Prop) +
+  // Cluster-Reserve um die Anker (8→16→24 m) + globaler Rest.
+  const sinkOrdered = [
+    ...pickNearestSpread(sink, nNear - nearWater),
+    ...mushAnchors.flatMap((m, idx) => atMush(m, idx)),
+    ...mushAnchors.flatMap((m) => pickAround(sink, m.x, m.y, 12)),
+    ...pickHash(sink),
+  ];
   return [
-    ...fill(water, Math.round(nWater * WISP_ANCHOR_NEAR_SHARE), nWater),
-    ...fill(sink, nNear - Math.round(nWater * WISP_ANCHOR_NEAR_SHARE), WISP_COUNT - nWater),
+    ...fillFrom(waterOrdered, nWater),
+    ...fillFrom(sinkOrdered, WISP_COUNT - nWater),
   ];
 }
 
