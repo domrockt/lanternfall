@@ -44318,34 +44318,61 @@
       "id": 25646,
       "title": "m11-render3d-moorkoenig-procanim-bind K2 proc-Anim (#25646)",
       "description": "Prozedurale Animation moorQueenPose(tick): schwebend/gleitend (kein Biped-Gang), Boss-Auftritt-Würde (langsame Periode, kleine Amplituden, deterministisch aus Sim-Tick, allokationsfrei, Scratch-Vertrag). adRestpunkt Asset-Lane: türkis GLOW als procAkzent (Emissive-Maske-Äquivalent, 0x59ffe6, additive Sprites am Prop, Muster Klöppel). Spawn-Intro-Präzedenz bleibt intakt (Rise/Alpha-Kurven nur gelesen). Abnahmekriterium: Pose deterministisch, Phasen-Samples gepinnt, Test-Pins grün. Ein Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T12:53:58Z",
           "by": "build",
           "text": "todo → doing: K2 proc-Anim angenommen: moorQueenPose (hover/gleit, würdevoll), türkis GLOW procAkzent (adRestpunkt Asset-Lane), Spawn-Intro opt-in."
+        },
+        {
+          "at": "2026-11-30T12:57:52Z",
+          "by": "build",
+          "text": "doing → review: K2 proc-Anim committed 0af2b772 (#25646). build rc=0, Suite 473 Files/4809 Tests gruen. Review zusammen mit K1 nach AD-Runde."
         }
       ],
       "created": "2026-11-30T12:48:18Z",
-      "updated": "2026-11-30T12:53:58Z"
+      "updated": "2026-11-30T12:57:52Z"
     },
     {
       "id": 25647,
       "title": "m11-render3d-moorkoenig-procanim-bind K3 Probe + Shots (#25647)",
       "description": "scripts/m11-moorkoenig-procanim-probe.mjs (Muster m11-bell-golem-procanim-probe.mjs): Boss-Höhe im Frame >= 15 % Bildhöhe bei dist ~25, Anim-Phasen sichtbar, Renderer-String (kein SwiftShader), 0 JS-Fehler. shots/abnahme/m11-moorkoenig-procanim-phase-*.png (git-tracked) inkl. Spawn-Intro-Moment t045 wie boss-spawn-intro-Präzedenz. Mess-JSON nach ~/games/.evidence/. Abnahmekriterium: Probe PASS mit Zahlen, Shots committed. Ein Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T12:57:52Z",
+          "by": "build",
+          "text": "todo → doing: K3 Probe + Shots angenommen: probe.mjs (Muster bell-golem), Phasen-Shots + Spawn-Intro t045 + Hoehe @game25."
+        },
+        {
+          "at": "2026-11-30T13:06:06Z",
+          "by": "build",
+          "text": "doing → review: K3 committed fd492e61: probe PASS (iGPU, 0 JS-Fehler, heightFrac 0,2713>=0,15, spawn-t045), 5 Abnahme-Shots git-tracked. 2 Glow-Fix-Iterationen dokumentiert (Argus-Limit)."
+        }
+      ],
       "created": "2026-11-30T12:48:18Z",
-      "updated": "2026-11-30T12:48:18Z"
+      "updated": "2026-11-30T13:06:06Z"
     },
     {
       "id": 25648,
       "title": "m11-render3d-moorkoenig-procanim-bind K4 Abnahme + Tests (#25648)",
       "description": "tests/render3d-moorkoenig-procanim.test.ts (Höhe 2,5 m, Bindung, Anim-Parameter, Determinismus, Scratch, Fallback, GLOW-Akzent). art-director-Subagent: >= 4/5 (klare Bosse-Silhouette, würdevoll, keine Klotz-Lesung, türkis-Glow-Auflage erfüllt). npm test grün (boss-hoehen, boss-spawn-intro intakt), npm run build rc=0. Ein Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T13:06:06Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: tests/render3d-moorkoenig-procanim.test.ts + art-director-Abnahme + Full-Suite/Build."
+        },
+        {
+          "at": "2026-11-30T13:27:23Z",
+          "by": "build",
+          "text": "Supervisor-Steer (Tuning-Loop) befolgt: beide Messkriterien im Band (heightFrac 0,2713>=0,15 @game25; Phasen im Probe-JSON unterscheidbar) -> Stopp, Stand committed cc414b77 (#25648), AD-R3-Bewertung angefragt. Weitere Glow-Iterationen nur noch bei gemessener AD-Abweichung, max. 3 (Steer)."
+        }
+      ],
       "created": "2026-11-30T12:48:18Z",
-      "updated": "2026-11-30T12:48:18Z"
+      "updated": "2026-11-30T13:27:23Z"
     },
     {
       "id": 25649,

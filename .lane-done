@@ -1,0 +1,31 @@
+# Lane m11-render3d-moorkoenig-procanim-bind — FERTIG
+
+Moorkönigin (moor_queen, B1) nach dem bell_golem-Muster (Dom 16:35Z) an den Boss-Render-Pfad
+gebunden: Prop OHNE Rig (public/v2/enemies/moor-queen/model.glb aus Lane
+m11-assets-moorkoenig-prop-anim, Konzept bc29 v1) + prozedurale Schweb-Animation in
+src/render3d/bosses.ts.
+
+Karten #25645–#25649, Commits: f4263089 (K1 Bindung), 0af2b772 (K2 proc-Anim),
+fd492e61 (K3 Probe+Shots), b39ce629 + cc414b77 (K4 AD-Fixrunden), letzer Commit = K5 Doku.
+
+Messwerte:
+- Probe PASS: Renderer Mesa Intel RPL-S (echte iGPU, kein SwiftShader), 0 JS-Fehler,
+  source=prop (kein Fallback).
+- Boss-Höhe im Frame: heightFrac 0,2713 @game25 (dist ~25 m) — Dom-Band >= 0,15 ✓.
+- Anim-Phasen messbar unterscheidbar (Probe-JSON, ~/games/.evidence/
+  m11-render3d-moorkoenig-procanim-bind/probe.json): hoverM 0/0,031/0,0625/0,031 m
+  (0,15 m = 6 % Körperhöhe, AD-Band 5–8 %), driftM 0/+0,12/0/−0,12 m, glowPulse
+  0,55/0,80/0,30/0,80.
+- Spawn-Intro (boss-spawn-intro-Präzedenz) intakt: Bestandskurven bossSpawnRise/bossSpawnAlpha
+  nur gelesen; t015 scale 0,881/alpha 0,522, t045 scale 1,042/alpha 0,743.
+- adRestpunkt der Asset-Lane erfüllt: türkis GLOW procAkzent in bosses.ts (SSOT 0x59ffe6,
+  Krone/Sockel Surface-Raycast, Brust Achsen-Anker depthTest-aus — Parallaxe-Lektion).
+
+Abnahme: art-director R3 PASS 4,2/5 (R1 3,1 FAIL, R2 3,4 FAIL — beide behoben, Urteile in
+docs/lanes/m11-render3d-moorkoenig-procanim-bind.md). Tests: tests/render3d-moorkoenig-procanim.test.ts
+21/21, Full-Suite 474 Files/4830 Tests grün, npm run build rc=0.
+
+Offene Punkte (Owner-Lanes): rosa Quadrat zwischen den Beinen (GLB-Innengeometrie →
+asset-smith, afa85c); dunkles Boden-Rechteck hinter Spawn in game25 (→ env-artist, 8cd093);
+main.ts-Verkabelung bleibt main-Lane. Merge-Reihenfolge: Asset-Lane VOR dieser Lane
+(Assets hier absichtlich nicht committet, fremder Claim).
