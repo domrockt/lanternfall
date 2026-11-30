@@ -44,7 +44,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FIELD, FIELD_M, hashR, heightNearest, walkableAt } from "./worldfield";
-import { comparePropInstances, placeProps, type PropInstance } from "../worldgen/props";
+import { comparePropInstances, placeProps, PROP_FELDRAND_MARGE_M, RUIN_LANDMARK_TYPE_IDS, type PropInstance } from "../worldgen/props";
 import { MOOR_SET } from "../../assets/world/moor-set";
 import { RUINS_SET } from "../../assets/world/ruins-set";
 import { CHUNK_SIZE } from "../worldgen/terrain";
@@ -467,16 +467,46 @@ function bindingHashStr(s: string): number {
   return h >>> 0;
 }
 
-/** Verschobene Position einer Instanz (rein, deterministisch). */
+/** Verschobene Position einer Instanz (rein, deterministisch).
+ *
+ * Lane m11-render3d-propsgltf-anker-jitter (K2/K3), Vorher-Belege
+ * ~/games/.evidence/m11-render3d-propsgltf-anker-jitter/ (probe-vorher.json +
+ * vorher-headless.json):
+ *
+ * K2 — Ruinen-Landmarks OHNE Jitter: der 2–4-m-Jitter verschob die 4 Anker-
+ * Props (RUIN_LANDMARK_TYPE_IDS, details.ts-Anker-Quelle) 2,7–4,0 m vom
+ * details-Anker weg — im Nah-Frame am Anker stand daher teils KEIN Prop
+ * ("Wisp am Anker liest sich ohne Prop nicht", Fremd-Befund 2 der Lane
+ * m11-render3d-wisp-drift-clamp). Der Verdacht Prop-Budget/Culling wurde
+ * datenbelegt WIDERLEGT: die Singleton-Reservierung wählt alle 4 Landmarks
+ * bei 22/22 getesteten Build-Ankern (vorher-headless.json, worstLandmarks
+ * 4/4). Der Landmark-Jitter entfällt daher GANZ (Position = placeProps-Basis,
+ * deterministisch, begehbar per placeProps-Garantie) — das Prop steht genau
+ * am Anker, auf dem die Wisp-Cluster und Nah-Frames aufbauen. Alle anderen
+ * Typen behalten den Jitter unverändert.
+ *
+ * K3 — Feldrand-Clamp: der Jitter konnte Kernband-Basen über die Feldflucht
+ * schießen (vorher: 20 Verstöße feldweit, u. a. ruin_column 126.444/6.353 →
+ * 128.003/2.672 auf der Wandflucht; der Fallback-Pfad renderte ruin_fence bei
+ * z = 1.176 IN der Barrier-Wand). Die gerenderte Position wird deshalb auf
+ * [PROP_FELDRAND_MARGE_M, FIELD_M − PROP_FELDRAND_MARGE_M] geclampt (SSOT-
+ * Import aus worldgen/props, gleiche Kante wie placeProps). Fallback
+ * Originalposition wie beim walkableAt-Fail — Positionen tief im Kernband
+ * bleiben bitgleich (Clamp ist dort ein No-op). */
 export function bindingOffsetPosition(typeId: string, x: number, y: number): { x: number; z: number } {
+  // K2: Landmark-Anker-Props stehen ohne Jitter an der placeProps-Basis.
+  if (RUIN_LANDMARK_TYPE_IDS.includes(typeId)) return { x, z: y };
   const s = bindingHashStr(typeId) | 0;
   const angle = bindingHash(s, x * 100 | 0, y * 100 | 0) * Math.PI * 2;
   const r = PROP_BINDING_JITTER_MIN_M +
     bindingHash(s ^ 0x5bf03635, x * 100 | 0, y * 100 | 0) * (PROP_BINDING_JITTER_MAX_M - PROP_BINDING_JITTER_MIN_M);
   const nx = x + Math.cos(angle) * r;
   const nz = y + Math.sin(angle) * r;
-  if (!walkableAt(nx, nz)) return { x, z: y }; // Offset muss begehbar bleiben
-  return { x: nx, z: nz };
+  // K3: Feldrand-Clamp (1,5-m-Marge, SSOT worldgen/props.ts).
+  const cx = Math.min(Math.max(nx, PROP_FELDRAND_MARGE_M), FIELD_M - PROP_FELDRAND_MARGE_M);
+  const cz = Math.min(Math.max(nz, PROP_FELDRAND_MARGE_M), FIELD_M - PROP_FELDRAND_MARGE_M);
+  if (!walkableAt(cx, cz)) return { x, z: y }; // geclampte Position muss begehbar bleiben
+  return { x: cx, z: cz };
 }
 
 /** Rezept→GLB-Auflösung (rein, für Tests + Loader). */
@@ -702,8 +732,13 @@ export interface PropsStatus {
  *  20261128-231731-…-dd1a). Kleine Stückzahlen (Dreiecksbudget §7.2, K4-Messung). */
 /** Feldrand-Marge (m): Extras-Instanzen bleiben ≥ 1,5 m von allen 4 Feldkanten
  * entfernt (Lane m11-render3d-props-feldrand-abstand K2) — keine Wand-Overlaps
- * mit den Barrier-Wänden. */
-export const PROP_FELDRAND_MARGE_M = 1.5;
+ * mit den Barrier-Wänden.
+ * Lane m11-render3d-propsgltf-anker-jitter (K3): die Marge ist SSOT in
+ * src/worldgen/props.ts (placeProps-Kante) und wird HIER nur noch importiert
+ * und re-exportiert (Richtung worldgen → render3d erlaubt; alter lokaler
+ * Wert 1.5 war identisch — bitgleich). Verbraucher: placeInstances (Extras)
+ * und bindingOffsetPosition (Jitter-Clamp, diese Lane K3). */
+export { PROP_FELDRAND_MARGE_M };
 
 const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number }[] = [
   { name: "moor-baum-totholz", targetHeight: 5.0, count: 14, shadow: true, rMin: 6, rMax: 40, seed: 901 },
