@@ -67,6 +67,8 @@ const result = {
   at: new Date().toISOString(),
   stage: `Wasser schilf-zaehler-v2 Differenzbild-Zaehler (tag=${TAG})`,
   errors: [],
+  shotFiles: {},
+  shots: {},
   rendererString: null,
   rendererValid: false,
   reedUniformCount: null,
@@ -181,7 +183,7 @@ function applyReedsOverride() {
 }
 
 const camRight = new THREE.Vector3();
-function frameAt(t) {
+function renderScene(t) {
   lights.update(shore.x + 16, shore.z + 10, t);
   camera.updateMatrixWorld();
   camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -191,8 +193,23 @@ function frameAt(t) {
     lights.moon.position.clone().sub(lights.moon.target.position).normalize(),
     lights.lantern.position);
   renderer.render(scene, camera);
+}
+function frameAt(t) {
+  renderScene(t);
   return canvas.toDataURL("image/png");
 }
+
+// --- Float-Render-Target: exakte Pixelwerte statt 8-bit-PNG-Roundtrip ---------
+// Lauf 2 zeigte quantisierte Differenz-Dips (exakt 1/2/5/255) — die Kerben-
+// Schwellen-Logik braucht Unter-Einheit-Auflösung für schwache Horste. Render
+// in einen Float-RT (linear), Lesen per readRenderTargetPixels, JS-seitige
+// sRGB-Encodierung → gleiche Skala wie der Canvas-Pfad, aber ohne Quantisie-
+// rung. Fallback: PNG-Pfad (8-bit), falls EXT_color_buffer_float fehlt.
+const glProbe = renderer.getContext();
+const rtOK = !!glProbe.getExtension("EXT_color_buffer_float");
+const rt = rtOK ? new THREE.WebGLRenderTarget(${VW}, ${VH}, { type: THREE.FloatType }) : null;
+const rtBuf = rtOK ? new Float32Array(${VW} * ${VH} * 4) : null;
+const srgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
 
 // Determinismus: 2× frameAt(T) in der NATÜRLICHEN Szene (kein Override).
 overrideList = null; hiddenRi = -1;
@@ -206,15 +223,32 @@ const sctx = sample2d.getContext("2d", { willReadFrequently: true });
 const lumOf = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 // Rendert MIT/OHNE-Frame und liefert Luminanz-Float-Array (VW*VH).
+// Primär: Float-RT-Readback (exakt, Y-Flip, sRGB-Encodierung in JS).
 function renderLum(t, list, hidden) {
   overrideList = list; hiddenRi = hidden;
-  frameAt(t);
+  if (rtOK) {
+    renderer.setRenderTarget(rt);
+    renderScene(t);
+    renderer.readRenderTargetPixels(rt, 0, 0, ${VW}, ${VH}, rtBuf);
+    renderer.setRenderTarget(null);
+    overrideList = null; hiddenRi = -1;
+    const L = new Float32Array(${VW} * ${VH});
+    for (let y = 0; y < ${VH}; y++) {
+      const bufY = ${VH} - 1 - y; // readPixels: Zeile 0 = unten
+      for (let x = 0; x < ${VW}; x++) {
+        const i4 = (bufY * ${VW} + x) * 4;
+        L[y * ${VW} + x] = lumOf(srgb(rtBuf[i4]), srgb(rtBuf[i4 + 1]), srgb(rtBuf[i4 + 2]));
+      }
+    }
+    return L;
+  }
+  renderScene(t);
   overrideList = null; hiddenRi = -1;
   sctx.drawImage(canvas, 0, 0);
   const d = sctx.getImageData(0, 0, ${VW}, ${VH}).data;
-  const L = new Float32Array(${VW} * ${VH});
-  for (let i = 0; i < L.length; i++) L[i] = lumOf(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
-  return L;
+  const L2 = new Float32Array(${VW} * ${VH});
+  for (let i = 0; i < L2.length; i++) L2[i] = lumOf(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+  return L2;
 }
 
 // --- Projektion / Maske (wie Vorgänger-Probe) ---------------------------------
@@ -244,7 +278,11 @@ const proj = (wx, wz) => {
 // Stufe = ΔLevel ≥ 0.02 m). Maske wie gehabt: Shader blendet nur blend ≥ 0.5.
 const PROFILE_DMAX = 0.3;    // Scan-Weite wie JS-Truth-Bisektion
 const PROFILE_DSTEP = 0.004; // laterales Raster
-const CONTRAST_MIN = 0.012;  // min. Kerbtiefe in der Differenz (wie Vorgänger)
+const CONTRAST_MIN = 0.006;  // min. Kerbtiefe in der Differenz. Float-RT-Readback:
+                             // MIT/OHNE-Frames canceln EXAKT (identische Wellen/
+                             // Dashes, gleiche t) ⇒ Rauschboden ≈ 0, jede kohärente
+                             // Kerbe IST Silhouetten-Signal. (Lauf 2: 0.012 mit
+                             // 8-bit-PNG war zu grob für schwache Horste.)
 const EDGE_SAT_MIN = 0.1;    // Crossing darüber = saturated (Shader-Clamp 0.095)
 const S_SAMPLES = [];
 for (let si = 0; si <= 16; si++) S_SAMPLES.push(0.08 + 0.84 * (si / 16));
@@ -262,21 +300,27 @@ function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
   const perpX = -dirz * side, perpZ = dirx * side;
   const nD = Math.round(PROFILE_DMAX / PROFILE_DSTEP) + 1;
   const prof = [];
+  const colStats = [];
   let dipSum = 0, satCount = 0;
   for (let si = 0; si < S_SAMPLES.length; si++) {
     const s = S_SAMPLES[si];
     const cx = reed.x + segx * s, cz = reed.z + segz * s;
     // Differenz-Spalte quer zum Spiegelsegment (positiv = dunkler MIT Horst).
     const D = [];
+    let invalidCols = 0;
     for (let i = 0; i < nD; i++) {
       const wx = cx + perpX * i * PROFILE_DSTEP;
       const wz = cz + perpZ * i * PROFILE_DSTEP;
       const sp = proj(wx, wz);
-      if (!sp || maskBlendAt(wx, wz) < 0.5) { D.push(null); continue; }
+      if (!sp || maskBlendAt(wx, wz) < 0.5) { D.push(null); invalidCols++; continue; }
       const idx = sp[1] * ${VW} + sp[0];
       D.push(Lwithout[idx] - Lwith[idx]);
     }
-    if (D.filter((v) => v !== null).length < nD * 0.6) { prof.push(null); continue; }
+    if (D.filter((v) => v !== null).length < nD * 0.6) {
+      prof.push(null);
+      colStats.push({ s, invalidCols, dip: null, noCross: false });
+      continue;
+    }
     // 3er-Glättung über gültige Nachbarn (wie Vorgänger-Probe)
     const Dsm = D.map((v, i) => {
       if (v === null) return null;
@@ -289,7 +333,7 @@ function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
     for (let i = Math.round(0.01 / PROFILE_DSTEP); i <= Math.round(0.1 / PROFILE_DSTEP); i++) {
       if (Dsm[i] !== null && Dsm[i] > dip) dip = Dsm[i];
     }
-    if (dip < CONTRAST_MIN) { prof.push(null); continue; }
+    if (dip < CONTRAST_MIN) { prof.push(null); colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false }); continue; }
     dipSum += dip;
     // Kante = erstes nachhaltiges Unterschreiten von 0.4 × Kerbtiefe
     const thr = 0.4 * dip;
@@ -303,10 +347,16 @@ function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
       }
       if (cnt >= sustainN - 1 && sum / cnt < thr) { hw = i * PROFILE_DSTEP; break; }
     }
-    if (hw === null) { satCount++; prof.push(null); continue; } // Kerbe endet nicht ≤ 0.3 m
+    if (hw === null) {
+      satCount++;
+      prof.push(null); // Kerbe endet nicht ≤ 0.3 m
+      colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: true });
+      continue;
+    }
+    colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false, hw: +hw.toFixed(4) });
     prof.push(hw);
   }
-  return { prof, dipSum, satCount, validSamples: prof.filter((x) => x !== null).length };
+  return { prof, dipSum, satCount, validSamples: prof.filter((x) => x !== null).length, colStats };
 }
 
 // --- Stufen-Zählung — identische Definition wie im formgleichen JS-Profil -----
@@ -373,8 +423,8 @@ function measureHorstV2(reed, ri, list) {
     camera.updateProjectionMatrix();
     const camPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
     if (k === 0) pose0Cam = camPos;
-    const Lwith = renderLum(${T}, list, ri);   // alle Horste, ri sichtbar
-    const Lwithout = renderLum(${T}, list, -1); // alle Horste, AUCH ri
+    const Lwith = renderLum(${T}, list, -1);    // alle Horste SICHTBAR (auch ri)
+    const Lwithout = renderLum(${T}, list, ri); // ri ausgeblendet
     const plus = diffSideProfile(Lwith, Lwithout, reed, camPos, +1);
     const minus = diffSideProfile(Lwith, Lwithout, reed, camPos, -1);
     if (plus.error || minus.error) {
@@ -384,7 +434,8 @@ function measureHorstV2(reed, ri, list) {
     const pickPlus = plus.dipSum >= minus.dipSum;
     const pick = pickPlus ? plus : minus;
     attempts.push({ pose: k, side: pickPlus ? "+" : "-",
-      validSamples: pick.validSamples, dipSum: +pick.dipSum.toFixed(3), satCount: pick.satCount });
+      validSamples: pick.validSamples, dipSum: +pick.dipSum.toFixed(3), satCount: pick.satCount,
+      colStats: pick.colStats });
     if (pick.validSamples >= 0.7 * S_SAMPLES.length) {
       best = { pose: k, side: pickPlus ? 1 : -1, prof: pick.prof, camPos };
     }
@@ -576,9 +627,11 @@ function buildDiffPanels(sel) {
   const cReed = mkPlaced(sel.clean.seed)[sel.clean.ri];
   return [
     panelFor(wReed, sel.worst.ri, mkPlaced(sel.worst.seed),
-      `Gegenprobe seed ${sel.worst.seed} ri ${sel.worst.ri} (jsMaxHalfW ${sel.worst.p.jsMaxHalfW}) — Differenzbild-Prinzip`),
+      "Gegenprobe seed " + sel.worst.seed + " ri " + sel.worst.ri +
+      " (jsMaxHalfW " + sel.worst.p.jsMaxHalfW + ") — Differenzbild-Prinzip"),
     panelFor(cReed, sel.clean.ri, mkPlaced(sel.clean.seed),
-      `Gegenprobe seed ${sel.clean.seed} ri ${sel.clean.ri} (Referenz) — Differenzbild-Prinzip`),
+      "Gegenprobe seed " + sel.clean.seed + " ri " + sel.clean.ri +
+      " (Referenz) — Differenzbild-Prinzip"),
   ];
 }
 
@@ -594,8 +647,9 @@ window.__probe = {
   png1, png2,
   seedResults,
   mainAgg,
+  rtOK,
   BAND_CELLS: BAND_CELLS.length,
-  setShoreCam, setOverviewCam,
+  setShoreCam, setOverviewCam, buildDiffPanels,
   camPos: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
   renderOnce: () => frameAt(${T}),
 };
@@ -665,6 +719,7 @@ try {
   await page.waitForFunction(() => window.__probeReady === true, { timeout: 30000 });
 
   result.rendererString = await page.evaluate(() => window.__probe.rendererString);
+  result.rtOK = await page.evaluate(() => window.__probe.rtOK);
   result.reedUniformCount = await page.evaluate(() => window.__probe.reedUniformCount);
   result.gegenprobe = await page.evaluate(() => window.__probe.seedResults);
   result.mainStand = await page.evaluate(() => window.__probe.mainAgg);
