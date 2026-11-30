@@ -44633,10 +44633,16 @@
       "id": 25802,
       "title": "m11-render3d-geroell-wandfuss K4 Probe + Tests (Determinismus, Pins)",
       "description": "lane #25555. AC: scripts/m11-geroell-wandfuss-probe.mjs (Instanzen > 0 je Wandseite, Wandfuß-Abstand ≤ 1 m, Marge-/Feld-Check) + tests/render3d-geroell-wandfuss.test.ts (Determinismus 3 Seeds, Pins Instanz-Zahl + Abstand); vorhandene Pins bleiben grün. Kontrolleure: test-auditor + reviewer.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T13:24:11Z",
+          "by": "build",
+          "text": "doing → done: lane #25555, Merge 479564a8"
+        }
+      ],
       "created": "2026-11-30T13:23:40Z",
-      "updated": "2026-11-30T13:23:40Z"
+      "updated": "2026-11-30T13:24:11Z"
     },
     {
       "id": 25803,
