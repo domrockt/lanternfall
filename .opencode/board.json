@@ -47116,11 +47116,17 @@
       "id": 28221,
       "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K2 (lane #25312): AD-Bewertung 12 Signaturen gegen ZIELBILD+REF-effekt-winter, >=4/5, Hebel-Tabelle je FAIL",
       "description": "lane #25312 (auf main als #28159 uebernommen, Merge e884ed8b). Original-Status: done — AD-R1 4/12, R2 5/12, FAIL-Hebel dokumentiert (b02bad6d, d8dcf0cb). AC: Urteil je Signatur + Datei/Hebel je FAIL.",
-      "column": "todo",
+      "column": "done",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T21:39:18Z",
+          "by": "build",
+          "text": "todo → done: lane #25312, Merge e884ed8b"
+        }
+      ],
       "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:34:45Z"
+      "updated": "2026-11-30T21:39:18Z"
     },
     {
       "id": 28222,
