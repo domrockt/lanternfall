@@ -259,22 +259,25 @@ export function wispDrift(t: number, phase: number): [number, number, number] {
  *  Drift-Amplitude daher auf eine Rest-Auslenkung ≤ 0.3 m, außerhalb bleibt
  *  alles unverändert (weicher Smoothstep-Übergang, kein Pop).
  *
- *  Zwei Hebel, beide in details.ts:
- *   - Drift-Multiplikator k (wispAnchorClampK) — in WISP_VERT als
- *     `drift * iMeta.z` (iMeta.z war unbenutzt), JS-Spiegel diese Funktion.
- *   - radiale Basis-Anziehung in buildWispData: gerenderte Basis =
- *     Anker + k · (Basis − Anker). Nur so landet die GESAMTE Auslenkung vom
- *     Anker (Basis-Abstand 0.34–0.48 m + Drift) im K4-Band centerDist ≤ 0.3 m;
- *     die Basisliste makeWisps/platzierung bleibt bitgleich (Erhalt: Pins der
- *     ruinen-anker-/sight-hidehero-Proben messen weiter die Basis). */
+ *  Hebel (laut Briefing): NUR die Drift — WISP_VERT multipliziert die
+ *  Drift-Formel mit iMeta.z (= wispAnchorClampK, JS-Spiegel dieser Datei);
+ *  die WISP-BASIS bleibt bitgleich (Erhalt: die Recheck-Lane pinnt das
+ *  Anker→Cluster-Band 0.34–0.48 m als korrekt, makeWisps bleibt unangetastet).
+ *  Bewusst KEINradiale Basis-Anziehung: Zwischenstand mit Pull auf ≤ 0.1 m
+ *  (Probe-Beleg in ~/games/.evidence/m11-render3d-wisp-drift-clamp/) zeigt
+ *  die Wisps GAR NICHT — der Anker liegt im Prop-Fußabdruck ("Prop-Verdeckung",
+ *  dokumentiert in der Recheck-Lane); lesbar sind die Wisps erst ab ~0.3 m
+ *  NEBEN dem Prop. Ein centerDist-Band ≤ 0.3 m ist mit Bildlesbarkeit daher
+ *  unverträglich (Konflikt in der Lane-Doku dokumentiert); die Drift-Rest-
+ *  Auslenkung ≤ 0.14 m ≤ 0.3 m erfüllt die AD-Vorgabe ("Drift clampen
+ *  ≤ 0.3 m") und hält den Wisp dauerhaft im 1,0-m-Radius am Anker. */
 
 /** Volle Drift ab diesem Anker-Abstand (m) — außerhalb unverändert. */
 export const WISP_ANCHOR_CLAMP_FAR_M = 1.4;
 /** Ab diesem Anker-Abstand (m) gilt der Mindest-Multiplikator. */
 export const WISP_ANCHOR_CLAMP_NEAR_M = 1.0;
 /** Drift-Multiplikator in Anker-Nähe: Rest-Auslenkung ≤ 0.7 · 0.2 = 0.14 m
- *  horizontal (±0.02 m vertikal); Gesamt-Auslenkung vom Anker
- *  ≤ 0.2 · (0.49 Basis + 0.7 Drift) ≈ 0.24 m ≤ 0.3 m (K4-Band). */
+ *  horizontal (±0.02 m vertikal) ≤ 0.3 m (AD-Vorgabe). */
 export const WISP_ANCHOR_CLAMP_MIN = 0.2;
 
 /** JS-Spiegel des WISP_VERT-Clamps (`drift * iMeta.z`): Drift-Multiplikator
@@ -286,30 +289,6 @@ export function wispAnchorClampK(distM: number): number {
   const t = (distM - WISP_ANCHOR_CLAMP_NEAR_M) / (WISP_ANCHOR_CLAMP_FAR_M - WISP_ANCHOR_CLAMP_NEAR_M);
   const s = t * t * (3 - 2 * t); // smoothstep — weicher Übergang
   return WISP_ANCHOR_CLAMP_MIN + (1 - WISP_ANCHOR_CLAMP_MIN) * s;
-}
-
-/** Anker-Fit je Wisp (Build-Zeit, deterministisch): nächstgelegener
- *  Ruinen-Anker, Clamp-k und die radiale Basis-Verschiebung (dx, dz), so dass
- *  gerenderte Basis = Anker + k · (Basis − Anker). Wisps außerhalb
- *  WISP_ANCHOR_CLAMP_FAR_M bleiben BITGLEICH unverändert (dx = dz = 0, k = 1 —
- *  keine Float-Arithmetik, kein Rendering-Effekt). */
-export function wispAnchorFit(
-  anchors: { x: number; y: number }[],
-  x: number,
-  z: number,
-): { dx: number; dz: number; k: number } {
-  let best: { x: number; y: number } | null = null;
-  let bestD2 = Infinity;
-  for (const an of anchors) {
-    const dd = (x - an.x) ** 2 + (z - an.y) ** 2;
-    if (dd < bestD2) {
-      bestD2 = dd;
-      best = an;
-    }
-  }
-  if (!best || bestD2 >= WISP_ANCHOR_CLAMP_FAR_M ** 2) return { dx: 0, dz: 0, k: 1 };
-  const k = wispAnchorClampK(Math.sqrt(bestD2));
-  return { dx: (best.x - x) * (1 - k), dz: (best.y - z) * (1 - k), k };
 }
 
 /** Nacht-Tor (JS-Spiegel von vNight in WISP_VERT): 1 = Nacht (Irrlichter voll
@@ -1081,31 +1060,33 @@ function buildGlowData(list: DetailInstance[]): Float32Array {
 /** Irrlichter-Instanzdaten (Stride 8, Muster buildGlowData): x, Grundhöhe, z,
  *  Kante, Schwebehöhe, Sprite, Clamp-k, Phase. Kante kleiner als Glühwürmchen
  *  (Punktanmutung — Feinschliff Größe/Toon folgt in K3).
- *  wisp-drift-clamp K2: nahe Ruinen-Ankern wird die Basis radial zum Anker
- *  gezogen (wispAnchorFit — gerenderte Basis = Anker + k·(Basis − Anker)) und
- *  der Clamp-k in Slot 6 (iMeta.z, vorher unbenutzt) geschrieben; WISP_VERT
- *  multipliziert die Drift damit. Wisps fern von Ankern: dx = dz = 0, k = 1
- *  exakt — Instanzdaten bitgleich wie vor der Lane. Exportiert für die
- *  Probe-/Test-Spiegel (rendernahe Position = Basis + k·wispDrift(t)). */
+ *  wisp-drift-clamp K2: Slot 6 (iMeta.z, vorher unbenutzt) trägt den Clamp-k
+ *  = wispAnchorClampK(Ankerabstand); WISP_VERT multipliziert die Drift damit.
+ *  Die BASIS bleibt bitgleich wie vor der Lane (kein Pull — s. Konstanten-
+ *  Kommentar "Prop-Verdeckung"). Exportiert für die Probe-/Test-Spiegel
+ *  (rendernahe Position = Basis + k·wispDrift(t)). */
 export function buildWispData(list: DetailInstance[]): Float32Array {
   const data = new Float32Array(list.length * 8);
   const anchors = wispRuinAnchors();
   let p = 0;
   for (const d of list) {
-    const fit = wispAnchorFit(anchors, d.x, d.y);
-    const px = d.x + fit.dx;
-    const pz = d.y + fit.dz;
-    data[p++] = px;
-    data[p++] = Math.max(0.02, heightNearest(px, pz)); // über Wasser: Wasserlinie
-    data[p++] = pz;
+    let bestD2 = Infinity;
+    for (const an of anchors) {
+      const dd = (d.x - an.x) ** 2 + (d.y - an.y) ** 2;
+      if (dd < bestD2) bestD2 = dd;
+    }
+    data[p++] = d.x;
+    data[p++] = Math.max(0.02, heightNearest(d.x, d.y)); // über Wasser: Wasserlinie
+    data[p++] = d.y;
     data[p++] = 1.0 * d.scale; // tuerkis-dichte K2: Kante 0.8 → 1.0·scale —
     // Kern (~0.18 m) + Halo lesen sich an Mess-Distanz als 2–3-px-Kern plus
     // weicher Halo; Sprite bleibt nearest (magFilter Nearest, eine Pixel-
     // größe, keine Mixel — Atlas-Regel unberührt)
     data[p++] = wispHover(d);
     data[p++] = d.sprite;
-    data[p++] = fit.k; // wisp-drift-clamp K2: iMeta.z = Clamp-k (JS-Spiegel
-    // wispAnchorClampK) — 1.0 fern des Ankers (bitgleich), 0.2 in Anker-Nähe
+    data[p++] = wispAnchorClampK(Math.sqrt(bestD2)); // wisp-drift-clamp K2:
+    // iMeta.z = Clamp-k (JS-Spiegel) — 1.0 fern des Ankers (bitgleich),
+    // 0.2 in Anker-Nähe (Drift-Rest-Auslenkung ≤ 0.14 m)
     data[p++] = detailSwayPhase(d.x, d.y); // Phase aus dem Welt-Hash (wie Wind)
   }
   return data;

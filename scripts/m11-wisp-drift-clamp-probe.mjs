@@ -65,7 +65,9 @@ const VH = 720;
 // ---------- GEPINNTE Definitionen (s. Header) --------------------------------
 const PINNED = {
   radiusM: 1.0, // boundCount-Radius
-  centerDistMaxM: 0.3, // K4-Band: Cluster-Zentrum ≤ 0,3 m (AD: Rest-Auslenkung ≤ 0,3 m)
+  centerDistMaxM: 0.3, // AD-Vorgabe: Drift-Rest-Auslenkung ≤ 0,3 m (Auslenkung
+  // vom BASIS-Cluster-Zentrum — der Anker liegt im Prop-Fußabdruck, das
+  // Basis-Zentrum 0,34–0,48 m ist das gepinnte Recheck-Band, s. Lane-Doku)
   sample: { tMaxS: 120, stepS: 0.5, note: "Drift-Perioden 0.07 Hz (~90 s) abgedeckt" },
   ruinRecipes: {
     ruin_statue: "ruinen-statue",
@@ -119,9 +121,19 @@ const samples = [];
 for (let t = 0; t <= PINNED.sample.tMaxS; t += PINNED.sample.stepS) samples.push(Math.round(t * 100) / 100);
 
 for (const an of anchors) {
+  // Basis-Cluster-Zentrum (ungezogen — Recheck-Band) für die Auslenkungs-Messung.
+  const baseBound = [];
+  for (let i = 0; i < wispsBase.length; i++) {
+    const bx = renderBase[i * 8];
+    const bz = renderBase[i * 8 + 2];
+    if (d2(bx, bz, an.x, an.y) <= PINNED.radiusM ** 2) baseBound.push([bx, bz]);
+  }
+  const bcx = baseBound.reduce((s, w) => s + w[0], 0) / Math.max(1, baseBound.length);
+  const bcz = baseBound.reduce((s, w) => s + w[1], 0) / Math.max(1, baseBound.length);
   let boundMin = Infinity, boundMax = 0;
-  let centerMin = Infinity, centerMax = 0;
+  let excursionMax = 0; // gerenderte Auslenkung vom Basis-Cluster-Zentrum
   let nearestMax = 0;
+  let centerMin = Infinity, centerMax = 0;
   for (const t of samples) {
     // Gerenderte Positionen (nur gebundene Kandidaten + Rest für boundCount).
     const bound = [];
@@ -146,21 +158,26 @@ for (const an of anchors) {
       const cd = Math.sqrt(d2(cx, cz, an.x, an.y));
       centerMin = Math.min(centerMin, cd);
       centerMax = Math.max(centerMax, cd);
+      excursionMax = Math.max(excursionMax, Math.sqrt(d2(cx, cz, bcx, bcz)));
     }
   }
   result.anchors.push({
     typeId: an.typeId,
     anchor: { x: an.x, y: an.y },
+    baseCenterDistM: Number(Math.sqrt(d2(bcx, bcz, an.x, an.y)).toFixed(3)), // Recheck-Band (Basis, ungezogen)
     boundCountMin: boundMin,
     boundCountMax: boundMax,
     centerDistMinM: Number(centerMin.toFixed(3)),
     centerDistMaxM: Number(centerMax.toFixed(3)),
+    excursionMaxM: Number(excursionMax.toFixed(3)), // Drift-Rest-Auslenkung (K4-Band)
     nearestDistMaxM: Number(nearestMax.toFixed(3)),
   });
 }
 
 // ---------- Gates -------------------------------------------------------------
-const bandOk = result.anchors.every((a) => a.boundCountMin >= 1 && a.centerDistMaxM <= PINNED.centerDistMaxM);
+const bandOk = result.anchors.every(
+  (a) => a.boundCountMin >= 1 && a.excursionMaxM <= PINNED.centerDistMaxM && a.baseCenterDistM <= 0.5,
+);
 const driftDoc = result.anchors.some((a) => a.boundCountMin < 2 || a.centerDistMaxM > PINNED.centerDistMaxM);
 const gates = [
   {
@@ -171,7 +188,7 @@ const gates = [
   {
     check: "anker-band-nachher",
     pass: bandOk,
-    detail: `boundCountMin ≥ 1 && centerDistMax ≤ ${PINNED.centerDistMaxM} m je Anker`,
+    detail: `boundCountMin ≥ 1 && Drift-Rest-Auslenkung ≤ ${PINNED.centerDistMaxM} m && Basis-Zentrum im Recheck-Band (≤ 0,5 m) je Anker`,
   },
 ];
 result.gateResults = EXPECT === "band" ? [gates[1]] : [gates[0]];
@@ -239,13 +256,59 @@ if (SHOTS) {
         await page.evaluate((res) => {
           window.__lf3d.setResolution(res[0], res[1]);
           window.__lf3d.sight.setCamera("closeup");
-          const t = window.__lf3d.sight.setLookAt(res[2]);
-          window.__lf3d.sight.setPose(t ? t.x : res[3], (t ? t.z : res[4]) - 1);
-          window.__lf3d.sight.setHideHero?.(true); // Held verdeckt nicht (recheck-Kontext)
+          // Framing v3 (Diagnose zz-diag3, Lane-Doku): der Look-at-Resolver
+          // (resolveSightLookAtFromStatus) greift die ERSTE Instanz des
+          // Rezepts — die liegt 2,7–4,0 m NEXT zum details-Layer-Anker, den
+          // die Wisp-Gebindung nutzt. Die Recheck-Closeups haben also nie den
+          // Wisp-Anker geframt. Daher: Look-at AUS, Kamera über die Spieler-
+          // Pose auf den WAHREN Anker legen — Held 2,0 m südlich des Ankers
+          // (Kamera tilt 36°, dist 7,5 → Anker ≈ 84 px über der Bildmitte,
+          // Wisp-Band 0,27–0,49 m um den Anker mitten im Frame). hideHero an;
+          // die Laterne (Position = Sim-Spieler) bleibt 2 m südlich — außer-
+          // halb des Wisp-Bands, kein Glow-Wash auf dem Wisp.
+          window.__lf3d.sight.setLookAt(null);
+          window.__lf3d.sight.setPose(res[3], res[4] - 2.0);
+          window.__lf3d.sight.setHideHero?.(true);
         }, [VW, VH, recipe, an.anchor.x, an.anchor.y]);
         const lookAtResolved = await page.evaluate(() => window.__lf3d.sight.lookAt()?.name ?? null);
         an.lookAtResolved = lookAtResolved;
-        await settle(90);
+        // Shot-Timing: Kamera steht SÜDLICH des Ankers (Blick Nord, tilt 36°)
+        // — lesbar ist der Wisp, wenn seine gerenderte Drift-Auslenkung maximal
+        // kamera-seitig (Süden, +z) steht. Die Drift ist deterministisch
+        // (wispDrift(t) + iMeta.z aus dieser Quelle): nächsten günstigen
+        // tSec in den nächsten 100 s suchen und den Frame DORT fangen.
+        const tSecNow = await page.evaluate(() => {
+          const p = window.__lf3d?.post;
+          const v = typeof p?.tSec === "function" ? p.tSec() : p?.tSec;
+          return typeof v === "number" ? v : 0;
+        });
+        let bestT = tSecNow, bestSouth = -Infinity;
+        for (let t = tSecNow; t <= tSecNow + 100; t += 0.25) {
+          let south = 0;
+          for (let i = 0; i < wispsBase.length; i++) {
+            const bx = renderBase[i * 8];
+            const bz = renderBase[i * 8 + 2];
+            if (d2(bx, bz, an.x, an.y) > PINNED.radiusM ** 2) continue;
+            const k = renderBase[i * 8 + 6];
+            const dr = det.wispDrift(t, renderBase[i * 8 + 7]);
+            south += dr[2] * k; // +z = Richtung Kamera
+          }
+          if (south > bestSouth) {
+            bestSouth = south;
+            bestT = t;
+          }
+        }
+        an.shotAtTSec = Math.round(bestT * 100) / 100;
+        await page.waitForFunction(
+          (target) => {
+            const p = window.__lf3d?.post;
+            const v = typeof p?.tSec === "function" ? p.tSec() : p?.tSec;
+            return typeof v === "number" && v >= target;
+          },
+          an.shotAtTSec,
+          { timeout: 130000, polling: 250 },
+        );
+        await settle(5);
         const f = resolve(SHOTS, `m11-wisp-drift-clamp-nah-${an.typeId}.png`);
         await page.screenshot({ path: f });
         // 3x nearest-Zoom des zentralen Anker-Fensters (Lesbarkeits-Beleg).

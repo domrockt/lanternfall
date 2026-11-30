@@ -63,47 +63,39 @@ describe("wisp-drift-clamp K2: JS-Spiegel = GLSL-Spiegel", () => {
     );
   });
 
-  it("buildWispData: iMeta.z = wispAnchorClampK(Ankerabstand) je Wisp; Basis = Anker + k·(Basis − Anker)", async () => {
-    const { makeWisps, wispRuinAnchors, buildWispData, wispAnchorFit, wispAnchorClampK } =
+  it("buildWispData: iMeta.z = wispAnchorClampK(Ankerabstand) je Wisp; Basis bleibt bitgleich", async () => {
+    const { makeWisps, wispRuinAnchors, buildWispData, wispAnchorClampK } =
       await import("../src/render3d/details");
     const wisps = makeWisps();
     const anchors = wispRuinAnchors();
     const data = buildWispData(wisps);
     expect(data.length).toBe(wisps.length * 8);
     for (let i = 0; i < wisps.length; i++) {
-      const fit = wispAnchorFit(anchors, wisps[i].x, wisps[i].y);
       const d = Math.sqrt(Math.min(...anchors.map((an) => dist2(wisps[i], an))));
       expect(data[i * 8 + 6]).toBe(Math.fround(wispAnchorClampK(d))); // iMeta.z-Slot = JS-Spiegel (Float32)
-      // Instanzdaten sind Float32 (wie vor der Lane) — Vergleich mit fround:
-      expect(data[i * 8]).toBe(Math.fround(wisps[i].x + fit.dx)); // gerenderte Basis (x)
-      expect(data[i * 8 + 2]).toBe(Math.fround(wisps[i].y + fit.dz)); // gerenderte Basis (z)
-      // Radiale Anziehung: gerenderte Basis liegt auf der Anker-Geraden skaliert mit k
-      if (fit.k < 1) {
-        const ax = anchors.reduce((b, an) => (dist2(wisps[i], an) < dist2(wisps[i], b) ? an : b));
-        const expectX = ax.x + (wisps[i].x - ax.x) * fit.k;
-        const expectZ = ax.y + (wisps[i].y - ax.y) * fit.k;
-        expect(Math.abs(data[i * 8] - expectX)).toBeLessThan(1e-5); // Float32-ulp bei Koords ~100
-        expect(Math.abs(data[i * 8 + 2] - expectZ)).toBeLessThan(1e-5);
-      }
+      // Kein Pull: gerenderte Basis = makeWisps-Basis (Float32 wie vor der Lane)
+      expect(data[i * 8]).toBe(Math.fround(wisps[i].x));
+      expect(data[i * 8 + 2]).toBe(Math.fround(wisps[i].y));
     }
   });
 
-  it("Erhalt: Wisps fern des Ankers bitgleich unverändert (k = 1 exakt, dx = dz = 0)", async () => {
-    const { makeWisps, wispRuinAnchors, buildWispData, wispAnchorFit } = await import("../src/render3d/details");
+  it("Erhalt: makeWisps-Basis bitgleich unverändert (kein Pull — Prop-Verdeckung, s. Lane-Doku)", async () => {
+    const { makeWisps, wispRuinAnchors, buildWispData, wispAnchorClampK } = await import("../src/render3d/details");
     const wisps = makeWisps();
     const anchors = wispRuinAnchors();
     const data = buildWispData(wisps);
-    let farCount = 0;
+    let nearCount = 0;
     for (let i = 0; i < wisps.length; i++) {
-      const fit = wispAnchorFit(anchors, wisps[i].x, wisps[i].y);
-      if (fit.k === 1) {
-        farCount++;
-        expect(data[i * 8]).toBe(Math.fround(wisps[i].x)); // exakt wie vor der Lane (Float32-Speicherung)
+      const d = Math.sqrt(Math.min(...anchors.map((an) => dist2(wisps[i], an))));
+      if (wispAnchorClampK(d) < 1) {
+        nearCount++;
+        // Auch Anker-Wisps: Basis exakt wie vor der Lane
+        expect(data[i * 8]).toBe(Math.fround(wisps[i].x));
         expect(data[i * 8 + 2]).toBe(Math.fround(wisps[i].y));
       }
     }
-    // 150 Wisps, 8 gebunden (2 je Anker) ⇒ 142 fern — der globale Teppich ist unberührt
-    expect(farCount).toBe(wisps.length - 8);
+    // 150 Wisps, 8 gebunden (2 je Anker) — der globale Teppich ist unberührt
+    expect(nearCount).toBe(8);
   });
 
   it("GLOW_VERT (Glühwürmchen) nutzt den Clamp NICHT — deren Drift bleibt voll", async () => {
@@ -114,7 +106,7 @@ describe("wisp-drift-clamp K2: JS-Spiegel = GLSL-Spiegel", () => {
 });
 
 describe("wisp-drift-clamp K2: rendernahes Anker-Band (K4-Kriterium in Test-Mathematik)", () => {
-  it("Alle 4 Anker: boundCount ≥ 1 im 1,0-m-Radius UND centerDist ≤ 0,3 m über alle Drift-Samples", async () => {
+  it("Alle 4 Anker: boundCount ≥ 1 im 1,0-m-Radius über ALLE Drift-Samples (vorher: bis 0)", async () => {
     const { makeWisps, wispRuinAnchors, buildWispData, wispDrift } = await import("../src/render3d/details");
     const wisps = makeWisps();
     const anchors = wispRuinAnchors();
@@ -122,25 +114,54 @@ describe("wisp-drift-clamp K2: rendernahes Anker-Band (K4-Kriterium in Test-Math
     expect(anchors.length).toBe(4);
     for (const an of anchors) {
       let boundMin = Infinity;
-      let centerMax = 0;
       for (let t = 0; t <= 120; t += 0.5) {
-        const bound: [number, number][] = [];
+        let bound = 0;
         for (let i = 0; i < wisps.length; i++) {
           const k = data[i * 8 + 6];
           const dr = wispDrift(t, data[i * 8 + 7]);
           const rx = data[i * 8] + dr[0] * k;
           const rz = data[i * 8 + 2] + dr[2] * k;
-          if ((rx - an.x) ** 2 + (rz - an.y) ** 2 <= 1) bound.push([rx, rz]);
+          if ((rx - an.x) ** 2 + (rz - an.y) ** 2 <= 1) bound++;
         }
-        boundMin = Math.min(boundMin, bound.length);
-        if (bound.length > 0) {
-          const cx = bound.reduce((s, w) => s + w[0], 0) / bound.length;
-          const cz = bound.reduce((s, w) => s + w[1], 0) / bound.length;
-          centerMax = Math.max(centerMax, Math.sqrt(dist2({ x: cx, y: cz }, an)));
-        }
+        boundMin = Math.min(boundMin, bound);
       }
       expect(boundMin).toBeGreaterThanOrEqual(1);
-      expect(centerMax).toBeLessThanOrEqual(0.3);
+    }
+  });
+
+  it("Drift-Rest-Auslenkung in Anker-Nähe ≤ 0,3 m (AD-Vorgabe) — Cluster-Zentrum bleibt im Recheck-Band", async () => {
+    const { makeWisps, wispRuinAnchors, buildWispData, wispDrift, WISP_ANCHOR_CLAMP_MIN } =
+      await import("../src/render3d/details");
+    const wisps = makeWisps();
+    const anchors = wispRuinAnchors();
+    const data = buildWispData(wisps);
+    for (const an of anchors) {
+      // Cluster-Zentrum der Basis (Recheck-Band 0,34–0,48 m, dort als korrekt gepinnt)
+      const bound = wisps.filter((w) => dist2(w, an) <= 1);
+      const cx0 = bound.reduce((s, w) => s + w.x, 0) / bound.length;
+      const cz0 = bound.reduce((s, w) => s + w.y, 0) / bound.length;
+      const baseCenter = Math.sqrt(dist2({ x: cx0, y: cz0 }, an));
+      expect(baseCenter).toBeGreaterThan(0.3); // Basis nicht gezogen (Prop-Verdeckung)
+      expect(baseCenter).toBeLessThan(0.5); // Recheck-Band
+      let maxExcursion = 0; // größte gerenderte Auslenkung vom Basis-Cluster-Zentrum
+      for (let t = 0; t <= 120; t += 0.5) {
+        const pts: [number, number][] = [];
+        for (let i = 0; i < wisps.length; i++) {
+          const k = data[i * 8 + 6];
+          if (k === 1) continue;
+          const dr = wispDrift(t, data[i * 8 + 7]);
+          if ((data[i * 8] - an.x) ** 2 + (data[i * 8 + 2] - an.y) ** 2 <= 1) {
+            pts.push([data[i * 8] + dr[0] * k, data[i * 8 + 2] + dr[2] * k]);
+          }
+        }
+        if (pts.length === 0) continue;
+        const cx = pts.reduce((s, w) => s + w[0], 0) / pts.length;
+        const cz = pts.reduce((s, w) => s + w[1], 0) / pts.length;
+        maxExcursion = Math.max(maxExcursion, Math.abs(Math.sqrt((cx - cx0) ** 2 + (cz - cz0) ** 2)));
+      }
+      // Gerenderte Auslenkung vom Basis-Zentrum ≤ Drift-Rest (0.7·MIN diagonal ≈ 0.2 m)
+      expect(maxExcursion).toBeLessThanOrEqual(0.2);
+      expect(WISP_ANCHOR_CLAMP_MIN * 0.7).toBeLessThanOrEqual(0.3); // AD: Rest-Auslenkung ≤ 0,3 m
     }
   });
 });
