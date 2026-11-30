@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23329,
+  "next": 23373,
   "cards": [
     {
       "id": 1,
@@ -39759,6 +39759,52 @@
       ],
       "created": "2026-11-30T01:43:55Z",
       "updated": "2026-11-30T01:54:56Z"
+    },
+    {
+      "id": 23369,
+      "title": "m11-render3d-billboard-punktlicht-tint K1: Vorher-Nah-Shot + Baseline-Pins",
+      "description": "Nah-Shot am türkis Pool (ground-Referenz-Frame) einfrieren + Ist-Zustand der Material-Wraps (lfWispApplied je Material) belegen; Pins der billboard-kanten- und billboards-ublocks-Tests notieren. Abnahme: Beleg-JSON + Shot in ~/games/.evidence/, Pins dokumentiert.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T02:26:43Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-billboard-punktlicht-tint gestartet: K1 Baseline (Build + Material-Wrap-Status + Nah-Shot)."
+        }
+      ],
+      "created": "2026-11-30T02:26:37Z",
+      "updated": "2026-11-30T02:26:43Z"
+    },
+    {
+      "id": 23370,
+      "title": "m11-render3d-billboard-punktlicht-tint K2: WISP-/Pilz-Tint im Billboard-Shader",
+      "description": "billboards.ts: referenzgeteilte uWispLights/uPilzLights-Uniforms + Tint-Term im BILLBOARD_FRAG (Radius/Stärke/Farbe = lights.ts-Pool-Konstanten, kein zweiter Licht-Modellpfad). Abnahme: tsc rc=0, neue Pure-Funktionen getestet.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T02:26:37Z",
+      "updated": "2026-11-30T02:26:37Z"
+    },
+    {
+      "id": 23371,
+      "title": "m11-render3d-billboard-punktlicht-tint K3: Probe + Tests (Tint im Radius, Guard bitgleich)",
+      "description": "Probe misst Luma/Farb-Delta an Billboards im Radius vs. außerhalb (außerhalb bitgleich = Guard); tests/render3d-billboard-tint.test.ts; bestehende kanten/ublocks-Pins grün. Abnahme: Gate JSON pass, npm test grün.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T02:26:37Z",
+      "updated": "2026-11-30T02:26:37Z"
+    },
+    {
+      "id": 23372,
+      "title": "m11-render3d-billboard-punktlicht-tint K4: AD-Abnahme + Doku + lane-done",
+      "description": "art-director gegen Vorher/Nachher-Nah-Shots, Ziel Note >= 4/5; Lane-Doku schreiben, .lane-done anlegen. Abnahme: AD-Urteil >= 4/5 oder ehrliche Restgründe + requests.md-Bedarf.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T02:26:37Z",
+      "updated": "2026-11-30T02:26:37Z"
     }
   ]
 }
