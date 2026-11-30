@@ -42,4 +42,80 @@ zeigt volle Bodentextur-Struktur IM Lichtkreis.
      die entscheidende Nachmessung gegen die endgültige (multiplikative) Weltseite
      der worldfield-Lane passiert im Merge-Job — Probe ist mit `--dist` wiederverwendbar.
 
-## K1 Vorher-Probe — laufend
+## K1 Vorher-Probe — ERLEDIGT (#23074, Commit 6fb62b52)
+
+Belege: `~/games/.evidence/m11-render3d-boden-post-lichtkreis/boden-post-vorher{,-albedo}.json`
++ Shots `m11-boden-post-vorher{,-albedo}-game.png` (keine FPS-Messung → ohne flock,
+Renderer `Mesa Intel(R) Graphics (RPL-S)`, jsErrors 0).
+
+| Metrik (eigener Branch, main-Weltseite: additiver Bodenlicht-Term, R clippt bereits in der 8-bit-RT) | before |
+|---|---|
+| Highpass inside / outside | **7,67 / 5,48** |
+| R p50 / p95 | **217 / 217** (clampRShare 88,9 % — Grade-Klemme, 217 = 1,0 × NIGHT_EXPOSURE 0,85 × 255) |
+| B p50 / p95 | **1 / 16** (crushBShare 64,6 % — Chroma-Crush) |
+| G p50 / p95 | 95 / 112 (Midrange, ungeklemmt) |
+| near-white | 0 % (≤ 4,16 % ✓) |
+| lit/unlit Korridore | 45,4 / 46,2 / 41,9 % bzw. 25,7 / 24,6 % |
+
+albedo-Modus (`?dbg=albedo`, Negativ-Check-Basis): inside-HP 4,31 / outside 11,23 (Maske
+ab 8 statt 55 — der dunkle albedo-Render liegt sonst unter der Bodenband-Maske);
+Kanäle R 24 / G 4 / B 1 (p50) — **albedo durch Post ist selbst crush**: die Grade-
+Schattenklemme (Ausgang < 0 für sRGB < 0,1) cruschst auch die Referenz. Die
+Falsifikations-Zahl „albedo inside 18,58" der pool-Lane wurde OHNE Post gemessen.
+
+**Zusätzlicher Masken-Befund (K1, Beleg neu gerechnet auf den frozen Shots):** ohne die
+Highpass-Maske-Untergrenze 55 misst inside **15,4–16,8** (≈ albedo-Referenz ~18) auf ALLEN
+Ständen (vorher/nachher, beide Weltseiten) — die Bodentextur-Struktur lebt in den dunklen
+Texeln (Riss, Sprenkel, Moos-Flecken), die die 55er-Maske ausklammert. Der gemeldete
+Hebel-Verhältnis 4,74 ↔ 18,58 ist damit überwiegend ein Masken-Artefakt; der sichtbare
+Defekt (AD: strukturloser neon-oranger Kern, B-Kanal tot) bleibt real und wird in K2/K3
+über die Klemmen adressiert.
+
+## K2 Root-Cause + Schulter-Knee — ERLEDIGT (#23075)
+
+**Root-Cause (Datei+Zeile):** `src/render3d/post.ts`, COMPOSITE_FRAG Nacht-Grade
+(vorher Z. ~407): `color = clamp((color - vec3(0.5)) * uGrade + vec3(0.5), 0.0, 1.0)`
+mit GRADE_CONTRAST 1,25. Die Grade-Stufe arbeitet im sRGB-Raum (nach dem Einfach-Encode)
+und klemmt hart: Eingang ≥ sRGB 0,9 → Ausgang ≥ 1,0 → Klemme. Der R-Kanal des
+Lantern-Kerns (linear ≈ 0,88–1,15 je Weltseite) liegt genau darüber → **p50 = p95 = 217**
+(= 1,0 × 0,85 Nacht-Exposure × 255), clampRShare 88,9 % — die R-Varianz der Bodentextur
+ist im Kern weg. Dieselbe Zeile klemmt unten: Eingang < sRGB 0,1 → Ausgang < 0 → 0
+(B p50 = 1, Chroma-Crush → K3).
+
+**Fix (minimal, nur diese Zeile):** Schulter-Knee — der Grade-Overrange
+[0,95, 1,125] wird mit einer monotone, C0-stetigen Quadratik (`1-(1-t)²`, ease-out)
+auf [0,95, 1,0] komprimiert statt auf 1,0 geklemmt; außerhalb der Knie-Region bytegleich.
+TS-Spiegel `gradeKnee()` + Konstanten `GRADE_KNEE_HI/GRADE_XMIN/GRADE_XMAX`.
+Parameter EINMAL festgelegt (kein Suchlauf).
+
+**Nachher (eigener Branch, Probe `boden-post-nachher-k2-schulter.json`):**
+inside-HP 7,69 / outside 5,49 (vorher 7,67/5,48 — varianzneutral, erwartet: auf der
+main-Weltseite clippt R bereits in der 8-bit-RT, die Schulter kann RT-Verlust nicht
+rückholen; die R-Varianz kommt mit der multiplikativen Weltseite), clampRShare 88,9 → 80,8 %,
+**crushBShare 64,8 % (unverändert — Toe folgt in K3)**, unlit bytegleich (25,7/24,6),
+lit im Band (45,3/46,1/41,8 %), near-white 0 %, jsErrors 0.
+
+**Prognose gegen die endgültige Weltseite** (Mess-Kopie `~/tmp/m11-post-prognose`:
+ihr `worldfield.ts` + mein post.ts — kein Write in der fremden Lane, Probe `--dist`):
+Baseline (ihr worldfield + alter post) inside-HP 7,00 / clampRShare 85,2 % → mit Schulter
+6,96 / R p50 216 (statt 217). Die entscheidende Nachmessung läuft im Merge-Job.
+
+**Dokumentierte Abweichung (Zielband inside-HP ≥ 10 nicht erreicht):** der Knee ist
+varianzneutral auf der Highpass-Metrik (7,00 → 6,96), weil die Struktur im Kern in den
+dunklen Texeln lebt (K1-Masken-Befund: ohne Maske 15,4–16,8 ≈ albedo ~18). Die
+verbleibende Kompression sitzt im Einfach-Encode heller Linearwerte + der weichen
+Bloom-Wasche über dem Pool — beides Erhalt-Pflicht anderer Lanes (glow-tonung /
+post-zielbild); ein Struktur-Umbau an der Post-Pipeline ist laut Briefing verboten.
+Bedarf als eine Zeile in requests.md gemeldet. Kein weiteres Werteloop (Drift-Regel 3).
+
+## K3 Chroma-Crush (Toe) — ERLEDIGT (#23076)
+
+Toe-Knee auf derselben Grade-Zeile: Overrange [−0,125, 0,06) wird mit ease-in-Quadratik
+auf [0, 0,06] gespannt statt auf 0 geklemmt (KNEE_LO 0,06 hält den Toe fern der
+unlit-Rechtecke: deren B-Ausgang 0,125 → bytegleich). Messung (eigener Branch,
+`boden-post-nachher-iter1.json`): **crushBShare 64,6 → 6,7 %** (B p50 1 → 6, B p95 16),
+Prognose Weltseite: **87,7 → 16,4 %** — beide deutlich unter der Grenze 30 %. Laternen-Kern-Ton
+erkennbar: lit R−B bleibt ≈ 178–190 (Band ≥ 30 ✓), lit-Luma im Torf-Gate-Band
+(45,3/46,1/42,2 %), near-white 0 %, unlit bytegleich (25,7/24,6 → 25,7/24,6). Kein
+Grauschleier: der Toe hebt nur die geklemmte flache 0 um ≤ 0,028 sRGB, die Richtung
+(R≫G≫B) bleibt.

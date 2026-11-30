@@ -220,25 +220,17 @@ const EXPOSURE_GATE_HI = 0.33;
 
 // Grade-Knee (diese Lane, Fix-Urteil der Lane m11-render3d-bodenlicht-pool,
 // Falsifikation 2026-11-29): die Grade-Stufe klemmt hart — oben ab
-// sRGB 0,9 (Grade-Ausgang 1,0; im Final-Render sitszt der R-Kanal des
+// sRGB 0,9 (Grade-Ausgang 1,0; im Final-Render sitzt der R-Kanal des
 // Lantern-Kerns bei p50 = p95 = 217 = 1,0 × NIGHT_EXPOSURE 0,85 × 255,
-// clampRShare 88,9 % der inside-Pixel) und unten ab sRGB 0,1 (Grade-Ausgang
-// 0; der B-Kanal des Kerns fällt auf p50 = 1, crushBShare 64,6 % —
-// Chroma-Crush). Beide Klemmen löschen die Bodentextur-Struktur IM
-// Lichtkreis (dbg=albedo-Referenz zeigt sie voll; albedo durch Post ist
-// wegen der Schattenklemme ebenfalls crush — dieselbe Zeile ist an beiden
-// Enden der Täter). MINIMALER Hebel: die Overrange-Bereiche des Grade-
-// Ausgangs werden weich komprimiert statt hart geklemmt — monotone, C0-
-// stetige Schulter/Toe-Kurven; außerhalb der Knie-Regionen
-// ([GRADE_XMIN, KNEE_LO] und [KNEE_HI, GRADE_XMAX]) ist der Pfad
-// bytegleich zum Stand ohne Knee (Erhalt-Pflicht: post-grade/night-
-// exposure/glow-tonung/post-dim-glow). Parameter EINMAL festgelegt
+// clampRShare 88,9 % der inside-Pixel). MINIMALER Hebel: der Overrange des
+// Grade-Ausgangs wird weich komprimiert statt hart geklemmt — monotone, C0-
+// stetige Schulterkurve; außerhalb der Knie-Region ([KNEE_HI, GRADE_XMAX])
+// ist der Pfad bytegleich zum Stand ohne Knee (Erhalt-Pflicht: post-grade/
+// night-exposure/glow-tonung/post-dim-glow). Parameter EINMAL festgelegt
 // (kein Suchlauf): KNEE_HI = 0,95 hält die Schulter schmal (nur der
-// geklemmte Kernbereich wird angehoben, Knie-Korrektur ≤ 0,025 sRGB an
-// der Stichstelle), KNEE_LO = 0,06 hält den Toe fern der unlit-Rechtecke
-// (B-Ausgang 0,125 → bytegleich) und hebt geklemmte B-Pixel um ≤ 0,028
-// sRGB — genug, um den B≤2-Anteil zu senken, ohne Grauschleier (die
-// Richtung bleibt, nur die flache 0 bekommt Bodenspanne).
+// geklemmte Kernbereich wird angehoben, Korrektur ≤ 0,025 sRGB an der
+// Stichstelle). Die untere Klemme (Schatten-Toe, Chroma-Crush B p50 = 1)
+// folgt in K3 — dieselbe Grade-Zeile ist an beiden Enden der Täter.
 export const GRADE_KNEE_HI = 0.95; // Schulter-Beginn (Grade-Ausgang, sRGB)
 export const GRADE_KNEE_LO = 0.06; // Toe-Ende (Grade-Ausgang, sRGB)
 // Grade-Ausgangsbereich für Eingang [0,1]: (v - 0.5) * GRADE_CONTRAST + 0.5
