@@ -79,3 +79,71 @@ Da die Probe-Signatur `(cam, wx, wz, reed, index)` fest ist (frozen Probe),
 bekommt die Truth die Maske/Zeit über einen optionalen Sichtbarkeits-Kontext
 (module-level, von `WaterSurface` registriert; ohne Kontext = reine Geometrie =
 altes Verhalten, bestehende Pins bleiben unangetastet).
+
+## K2 — Fix implementiert (#25820), Gate FAIL auf den 4 Fällen — BLOCKER
+
+Implementiert (Commit Supervisor-Snapshot d215418e, src/render3d/water.ts):
+
+- `ReedMirrorVisibilityContext` (depthAt/blendAt/time) + `setReedMirrorVisibility()`;
+  `WaterSurface` registriert den Kontext (Maske + live uTime), `dispose()` räumt ab.
+- `reedMirrorSilhouetteGeomAt` (NEU, exportiert): die binäre Geometrie — von
+  `reedMirrorFleckAt` weitergenutzt (der Glint-Fleck ist im Shader additiv,
+  NICHT amplitude-gegate, WATER_FRAG 1774).
+- `reedMirrorDiffFloorAt` (exportiert): Floor-Modell der Differenz auf der
+  Probe-Skala (sRGB-Luminanz) — Grund-Term + Tiefe-Mix, band formgleich zum
+  Shader (inkl. Makro-Hash), konservativ (Mondpfad/Glint/Schaum hellen nur auf).
+- `reedMirrorSilhouetteAt`: Geometrie UND `blend ≥ RIM_BLEND_THRESHOLD` UND
+  `D_floor > REED_MIRROR_VIS_EPS (0.002)`. Ohne Kontext: altes Verhalten
+  (bestehende Pins unverändert). Shader UNVERÄNDERT. `npx tsc --noEmit` rc=0.
+
+**Verifikation EINMAL mit der unveränderten Probe** (Tag `reed-js-saum-k2`,
+JSON `~/games/.evidence/m11-wasser-schilf-zaehler-v2/reed-js-saum-k2-probe.json`,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+rendererValid=true, Determinismus 2× bitgleich, 0 JS-Fehler, 48/48 erkannt):
+
+- **Gate FAIL:** `gegenprobeDevMax1` = 2 (n 48), `mainStandDevMax1` = 2 (n 15).
+  Die 4 gemeldeten Fälle bleiben dev=2 — 1234 ri 15 (0 vs 2), 5555 ri 8 (3 vs 1),
+  5555 ri 15 (2 vs 0), 90210 ri 2 (3 vs 1); main ri 2 (3 vs 1). Die JS-Steps sind
+  unverändert zu lauf4: das Floor-Gate feuert NIRGENDS (alle Amplituden > EPS).
+
+### Blocker-Analyse (2 Diagnose-Werkzeuge, Daten statt Theorie)
+
+1. **GPU/JS-Hash-Divergenz (numerisch belegt):** der Makro-Hash des Band-Terms
+   (`cellHash(floor(xz·0.5)+17.31)`, Argumente θ ≈ 2 000–9 800) ist chaotic
+   sensitiv — eine Argument-Änderung um 1e-4 (float32-Rundungs-Skala des GPU-
+   `dot/sin`) dreht das `fract` vollständig (Node-Check: h 0.8336 → 0.4775 bei
+   Δθ = 1e-4). Das GPU-Band ist JS-seitig NICHT vorhersagbar.
+2. **Die Tiefe ist der Amplituden-Hebel — und genau dort kollabiert das Modell:**
+   die Horste stehen bei shoreDistance ≤ −0.75 m (depth ≥ 0.75, deepMix ≈ 0.92),
+   d. h. die Amplitude ist `0.5·|0.9·band − 0.85|·L(uDeepCol)` — unsichtbar für
+   band ∈ (0.919, 0.970). Ob band dort liegt, entscheidet der GPU-Hash (Punkt 1).
+   Das JS-Band-Muster korreliert NICHT mit den Render-Nullen (Offline-Replay
+   gegen lauf4-Profile: 0/4 Fälle erreicht; die Render-Nullen liegen an Samples,
+   an denen mein JS-Band „sichtbar“ sagt).
+3. **Weitere Render-seitige Effekte, die die JS-Truth prinzipbedingt nicht
+   abbildet:** Vertex-Ripple (WATER_VERT, ±0.033 m vertikal ⇒ laterale
+   Projektions-Verschiebung der ~0.02–0.095 m schmalen Linie um bis zu ~0.035 m —
+   Vergleichbar mit der Halbbreite selbst), Pixel-Quantisierung des Readbacks
+   (~0.007 m/px) und der helle Glint-Fleck (D wird negativ, die äußerste-d-
+   Regel zählt nur positiv). Das sind Messraster-Physik und echte Shader-Wirkung
+   zugleich — in die Truth zu modellieren hieße, das Messinstrument zu replizieren.
+
+**Konsequenz (Supervisor-Abbruchkriterium gezogen):** Der Saum-Hebel „Sicht-
+barkeit über background-abhängige Amplitude“ ist in der JS-Truth mit der festen
+Probe-Signatur nicht belastbar umsetzbar — die notwendige Größe (GPU-Band am
+Pixel) ist JS nicht deterministisch nachrechenbar (Punkt 1/2). Option (c) der
+Probelane (drittes Messbein: Render-Target-Vergleich gegen Silhouetten-Maske
+statt Luminanz) umgeht genau dieses Problem, indem sie die Amplitude NICHT über
+die Luminanz misst. Option (a) (Tor an Sichtbarkeit koppeln / Tor weichen)
+bleibt beim Lead.
+
+### Status der Karten
+
+- #25819 K1 Ist-Analyse — **fertig** (Commit 1a5dbb1b).
+- #25820 K2 Fix — **blockiert**: Implementierung steht (d215418e), Gate FAIL,
+  Blocker oben; keine weitere Iteration nach Supervisor-Abbruchkriterium.
+- #25821 K3 Pins — nicht begonnen (hätte die 4 Fälle auf dev ≤ 1 pinnen sollen;
+  ohne funktionierenden Fix sinnlos, bestehende Pins sind unangetastet grün).
+- #25822 K4 Abnahme — nicht begonnen (Probe-Lauf `reed-js-saum-k2` ist als
+  Vorab-Verifikation gelaufen: 48/48, Determinismus OK — nur das dev-Tor FAIL).
+
