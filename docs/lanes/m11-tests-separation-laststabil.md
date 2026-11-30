@@ -60,4 +60,31 @@ Fix (Muster `m11-tests-render3d-lastflakes`, lastunabhängiger Rahmen):
 
 ## K3 — Nachweis (#23119)
 
-(siehe unten, wird beim Abschluss ergänzt)
+3× volle Suite in Folge nach dem Fix (Beleg `k3-suite-runs.ndjson` + Logs im
+Evidence-Ordner; Mess-Skript-Bug: Last-Leak — alle 3 Läufe liefen unter
+Busy-Last, Abnahmekriterium „2× unter Last“ damit übertroffen):
+
+| Run | Last | Ergebnis | Wall |
+|---|---|---|---|
+| 1 | 8 Busy-Worker | rc 0, **416 Files / 4332 Tests passed** | 31,7 s |
+| 2 | 16 Busy-Worker | rc 0, **416 Files / 4332 Tests passed** | 29,6 s |
+| 3 | 16 Busy-Worker (Leak) | rc 0, **416 Files / 4332 Tests passed** | 29,8 s |
+
+Timing-Test in der Suite: min-of-1 (Early-Exit) — siehe `suite-k3-*.log`.
+`npm run build` grün vor dem K3-Commit.
+
+## Restflakes / Backlog
+
+Keine beobachteten Restflakes (0 in 18 K1-Last-Läufen + 3 K3-Suite-Läufen).
+Der historische Flake (Reviewer-Note 2026-11-29) konnte nicht reproduziert
+werden; die beiden identifizierten lastabhängigen Fenster (5-s-Timeout,
+7-Sample-Timing-Fenster) sind geschlossen. Falls erneut ein Flake auftritt:
+Mismatch-Log des merge-gate sichern (welche Assertion, welcher Test) — das
+fehlte diesmal und hätte die Root-Cause direkt belegt.
+
+## Betroffene Merge-Gates
+
+`tests/separation-crowd.test.ts` läuft in jedem Merge-Gate mit; der Fix beseitigt
+das lastabhängige Timeout-Fenster (Root-Cause-Klasse wie boss-sim-bind in
+`m11-tests-render3d-lastflakes`) und härtet das Timing-Fenster gegen
+Last-Spikes, ohne die 5-ms-Grenze zu lockern.

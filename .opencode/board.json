@@ -38850,27 +38850,38 @@
       "id": 23118,
       "title": "m11-tests-separation-laststabil K2: Root-Cause (Datei+Zeile) + lastunabhängiger Fix im Test-Rahmen",
       "description": "Abnahmekriterium: Root-Cause des Last-Flakes in tests/separation-crowd.test.ts benannt (Datei+Zeile, Messung); Fix nur im Test/Statistik-Rahmen (Muster m11-tests-render3d-lastflakes: min-of-N statt Median, Warmup) — keine gelockerte Assertion, kein src/sim/**-Edit. Audit-Zeile je geänderter Assertion in der Lane-Doku.",
-      "column": "doing",
+      "column": "review",
       "assignee": "test-auditor",
       "notes": [
         {
           "at": "2026-11-30T00:55:06Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Fix im Test-Rahmen (vi.setConfig + min-of-<=15 Early-Exit, 5-ms-Grenze unveraendert)."
+        },
+        {
+          "at": "2026-11-30T00:56:50Z",
+          "by": "build",
+          "text": "doing → review: K2 done: Fix commit 5fee13a5 — vi.setConfig({testTimeout:30s, hookTimeout:15s}) + Timing-Test min-of-<=15 mit Early-Exit; 5ms-Grenze bytegleich, keine src/**-Aenderung. Audit-Tabelle in docs/lanes/m11-tests-separation-laststabil.md. Gezielte Test: 13/13 gruen, tsc clean."
         }
       ],
       "created": "2026-11-30T00:38:10Z",
-      "updated": "2026-11-30T00:55:06Z"
+      "updated": "2026-11-30T00:56:50Z"
     },
     {
       "id": 23119,
       "title": "m11-tests-separation-laststabil K3: Nachweis 3x grüne Suite (2x unter Last) + Lane-Doku + lane-done",
       "description": "Abnahmekriterium: volle Suite 3x in Folge grün, mind. 2x unter simulierter Last; Beleg-JSONs in ~/games/.evidence/m11-tests-separation-laststabil/; docs/lanes/m11-tests-separation-laststabil.md mit Befund/Fix/Restflakes; .lane-done committet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "test-auditor",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T00:56:50Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: 3x volle Suite (2x unter Last)."
+        }
+      ],
       "created": "2026-11-30T00:38:10Z",
-      "updated": "2026-11-30T00:38:10Z"
+      "updated": "2026-11-30T00:56:50Z"
     }
   ]
 }
