@@ -1,0 +1,21 @@
+Lane m11-worldgen-props-fernband-k4 — geordneter Abschluss der fernband-Lane (K4), 2026-11-30.
+
+Die Lane schließt K4 der fernband-Lane ab (K1–K3: efff9557/fdf82ba1/eb78d26e; Fix gemergt:
+m11-render3d-props-cull-fernband, Merge 51e82ba9, K3-Nachweis 17dc6ecf). Verify-first bestätigte:
+K4 war offen (kein after-Beleg, kein .lane-done) — kein Doppel.
+
+K1 (#26698, Commit b697bd7a): Nachher-Probe, frozen Skript (0 Edits), --label after, Seed 90210:
+  pass=true, Overview 115/115 GLB aktiv, Game-Fernband 60-90 m 114 gerendert (vor 84),
+  Nahband 10/92/79 (unveraendert), culled 2 (> 90 m+Hyst), farM=90/hystM=6,
+  p95 rAF 1,6 ms (game) / 1,3 ms (overview) <= 3,0 ms, 0 JS-Fehler,
+  Renderer ANGLE Mesa Intel RPL-S (gueltig, kein SwiftShader).
+K2 (#26699, Commit 755d16ad): art-director PASS 4/5 (>= 4/5). Kontaktbogen + beide Auflagen
+  nachgeliefert: before-JSON-Repeat (pass=true, Nahband identisch 10/92/79) und
+  3-Frame-Sequenz (kein Flackern/Pop-in am 60-90-m-Rand, 0 JS-Fehler).
+K3 (#26700): Suite 492 Dateien / 5013 Tests gruen, tsc rc=0, build rc=0, KEINE Code-Aenderung
+  an src/. .lane-done gesetzt (dieser Commit).
+
+Belege: ~/games/.evidence/m11-worldgen-props-fernband-k4/ (props-fernband-after.json,
+props-fernband-before.json, threeframes-JSON, Kontaktbogen, Shots f1-f3).
+Abnahme-Bilder in git: shots/abnahme/m11-props-fernband-k4-after-{game,uebersicht}.png.
+Doku: docs/lanes/m11-worldgen-props-fernband-k4.md. Merge-Freigabe erteilt.
