@@ -40484,27 +40484,38 @@
       "id": 23723,
       "title": "m11-render3d-wisp-ruinen-anker K1: props.ts Anker-Quelle (sichtbare Ruinen, lesender Export)",
       "description": "Abnahmekriterium: props.ts exportiert TypeIds+Positionen der sichtbaren Ruinen-Landmarks als reine Funktion; kein Verhalten geaendert, props-Tests bitgleich gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev (Jonas)",
       "notes": [
         {
           "at": "2026-11-30T05:17:30Z",
           "by": "build",
           "text": "todo → doing: Anfang: lesender Ruinen-Anker-Export in props.ts (reine Filterfunktion, kein Verhalten geaendert). Hinweis: Supervisor-Steer bezog sich auf #23424 — das ist eine fremde env-artist-Karte (boden-flatgreen); Lane arbeitet reservierten Block #23723+ ab."
+        },
+        {
+          "at": "2026-11-30T05:24:11Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Commit d622ab9b — RUIN_LANDMARK_TYPE_IDS + ruinLandmarks() in props.ts (rein lesend). Geprueft: npx tsc --noEmit rc=0, npx vitest run src/worldgen/props.test.ts 13/13 bitgleich gruen."
         }
       ],
       "created": "2026-11-30T05:17:21Z",
-      "updated": "2026-11-30T05:17:30Z"
+      "updated": "2026-11-30T05:24:11Z"
     },
     {
       "id": 23724,
       "title": "m11-render3d-wisp-ruinen-anker K2: WISP-Cluster an Ruinen-Anker binden (details.ts)",
       "description": "Abnahmekriterium: min. 1 Cluster je sichtbarer Ruine deterministisch an der Ruinen-Position (Seed-abgeleitet, Stil der bestehenden Cluster-Verteilung); bisherige Cluster (Blick+3 Pilz) unveraendert; WISP-Formen/Halo/Dither bitgleich; wisp-form-Pins gruen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev (Jonas)",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T05:24:17Z",
+          "by": "build",
+          "text": "todo → doing: K1 in review (Commit d622ab9b). Jetzt K2: WISP-Ruinen-Cluster in makeWisps (Stil atMush, 2 Irrlichter je sichtbarer Ruine)."
+        }
+      ],
       "created": "2026-11-30T05:17:21Z",
-      "updated": "2026-11-30T05:17:21Z"
+      "updated": "2026-11-30T05:24:17Z"
     },
     {
       "id": 23725,
