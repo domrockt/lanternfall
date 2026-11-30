@@ -453,3 +453,20 @@ bitte). Checkback 2 (14:15Z) → Merge gelandet? sonst ordentliches Run-Ende ohn
   K3-Patch ~/tmp/.../k3-r3-fixrunde.patch anwenden (SPRITE_MOD-Werte + Testpins +
   Probe-Capture-Fix) → gezielter Test + tsc → Probe --label=nachher2f (oder
   Beiheftung an nachher2, wenn bitgleicher Stand) → .lane-done.
+
+**Run-Ende Versuch 4 (14:26Z, ordentlich OHNE .lane-done):**
+- Merge weiter nicht gebucht (Check 14:23Z,origin/main 4493534c). Merge-Tree-Probe
+  origin/main↔HEAD: rc=1, EINZIGER Konflikt .opencode/board.json (Merge-Job-Brauch:
+  main-Board behalten, Lane-Karten nachtragen) — Quellcode konfliktfrei, Lane ist
+  merge-reif.
+- Board-Stand: #25311/#25312/#25314 review, #25313 doing (wartet nur auf Merge).
+- Eskalationskette extern: argus f9999e (14:10Z an Dora: claims.json clean seit
+  13:5xZ, nur Buchung nötig; Vera-Ticket 13:30Z, Ops-Run rc=1 rate-limited).
+  Lane-seitig nichts mehr offen — kein weiteres Polling/Re-Verify.
+- **Übergabepaket für Versuch 5:** (1) Merge-Check `git log origin/main | grep
+  sprites-bind` bzw. ancestor-Test a760a525; (2) nach Landing: `git merge origin/main`
+  (nur board.json-Konflikt, main-Board behalten + Lane-Karten nachtragen); (3) Patch
+  `git apply ~/tmp/m11-render3d-fx-zielbild-abnahme/k3-r3-fixrunde.patch` (SPRITE_MOD
+  flail sat 1.1/gain 0.55, soul_beacon sat 2.1, Testpins, Probe-Capture 60%-TTL);
+  (4) `npx tsc --noEmit` + gezielte Tests + einmal Probe --label=nachher3; (5)
+  Lane-Doku abschließen, `.lane-done` (AD 12/12 ≥ 4.0 als Beleg zitieren).
