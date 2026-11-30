@@ -112,4 +112,4 @@ Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher{2..5}-probe.json
 - boden-flatgreen K4 litHighpass ≥ 10,0: Test grün (siehe tests-Lauf K4).
 - fels-wiring Fels-Material-Pins (roles 1/2, Texturen, AO): Tests grün; die
   neuen roles 3/4 laufen VOR dem Fels-Zweig und ändern roles 1/2 nicht.
-- applyMist/applyToonRamp sind als K-Varianten mit fogKeep=1 bitgleich erhalten.
+- applyMist/applyToonRamp bleiben bitgleich; die Keep-Hebel liegen in applyMistKeep/applyToonRampKeep (role 3/4).

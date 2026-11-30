@@ -310,9 +310,9 @@ export const ROCK_ROLE_Z = 2;
  * Nassband am Klippenfuß). In der Overview (~140 m Distanz) komprimiert der
  * Distanznebel (dist/200 ≈ 0.7) Albedo-Kontraste auf ~1/3 — Tint-Leven allein
  * können G4/G6 dort nicht erreichen (gemessene Sensitivität vorher/nachher:
- * ±0.011 Luma je ±0.14 Tint). fogKeep reduziert Fern-Fog UND Senken-Mist
+ * ±0.011 Luma je ±0.14 Tint). applyMistKeep dämpft Fern-Fog UND Senken-Mist
  * dieser Quads (Nassband: y=−6.5 → volle Senken-Gewichtung, Mist dominiert —
- * nachher3-Befund); Nah-Fog-Band und Toon-Licht bleiben 1:1 (fogKeep=1 bitgleich).
+ * nachher3-Befund); applyMist bleibt bitgleich (ERHALT-Pin nebel-senken).
  */
 export const BACKDROP_FOG_KEEP = 0.35;
 export const ROCK_ROLE_BACKDROP = 3;
@@ -372,9 +372,9 @@ uniform vec3 uNightFog; // Lane m11-render3d-nah-fog: Nacht-Nebel-Ton (PAL 4 nig
 uniform float uTime;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 ${NEAR_FOG_GLSL}
-vec3 applyMistK(vec3 col, vec3 world, float fogKeep) {
+vec3 applyMist(vec3 col, vec3 world) {
   float dist = length(world - uCamPos);
-  float fog = clamp(dist / 200.0, 0.0, 1.0) * fogKeep; // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
+  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
   col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
   float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
   // Restbedarf m11-render3d-nebel-senken (requests.md, K3-R2): Mist NUR in Senken
@@ -382,16 +382,24 @@ vec3 applyMistK(vec3 col, vec3 world, float fogKeep) {
   // Gewicht ab y ≤ -0.70 (Senken bis -1.35), 0 ab y ≥ -0.15 — Kuppen (+0.42) und
   // nahes Requisiten-Umfeld (y ≈ 0) bleiben frei. Gegenprobe: Probe
   // mist-senke/mist-kuppe/mist-anchor (Kühlheit B−R je groundBand).
-  // kulisse-fix-sued: fogKeep dämpft auch den Senken-Mist der role-3-Quads —
-  // am Nassband (y=−6.5, volle Senken-Gewichtung) ist der MIST der dominierende
-  // Kompressor (nachher3: role-3-Fog-Keep allein → G4 nur 0.01→0.02), nicht
-  // der Fern-Fog. Backdrop (y≈9, mist=0) unverändert.
-  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5 * fogKeep;
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
-// fogKeep = 1.0 ist bitgleich zum alten applyMist (Kulisse-Fix-Lane: nur die
-// fog-reduzierten role-3/4-Quads nutzen den Keep-Hebel).
-vec3 applyMist(vec3 col, vec3 world) { return applyMistK(col, world, 1.0); }
+// kulisse-fix-sued: Keep-Variante für die role-3/4-Quads (Backdrop-Waldrand,
+// Nassband) — reduzieren Fern-Fog UND Senken-Mist dieser Quads um keep (0.35):
+// bei ~140 m Overview-Distanz komprimieren Fog (dist/200 ≈ 0.7) und am
+// Nassband (y=−6.5, volle Senken-Gewichtung) der MIST die Albedo-Kontraste so
+// stark, dass Tint-Leven G4/G6 nicht erreichen können (nachher2–4-Empirie:
+// ±0.011 Luma je ±0.14 Tint). applyMist selbst bleibt BITGLEICH erhalten
+// (ERHALT-Pin boden-flatgreen K3 / nebel-senken).
+vec3 applyMistKeep(vec3 col, vec3 world, float keep) {
+  float dist = length(world - uCamPos);
+  float fog = clamp(dist / 200.0, 0.0, 1.0) * keep;
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
+  float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5 * keep;
+  return mix(mix(col, uMist, mist), uFog, fog);
+}
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
 const float LANTERN_MULT = ${LANTERN_GROUND_MULT.toFixed(2)};
 const float LANTERN_SHAPE = ${LANTERN_SHAPE.toFixed(2)};
@@ -406,7 +414,7 @@ float lanternTerm(vec3 world) {
   float x = min(1.0, rho / LANTERN_GROUND_R);
   return 1.0 - x * x;
 }
-vec3 applyToonRampK(vec3 albedo, vec3 n, vec3 world, float mid, float low, float fogKeep) {
+vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
   float d = dot(n, normalize(uLightDir));
   float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
   float lant = lanternTerm(world);
@@ -423,10 +431,16 @@ vec3 applyToonRampK(vec3 albedo, vec3 n, vec3 world, float mid, float low, float
   // Unbelichteter Grund NEUTRAL-leicht-kühl (MOON_GROUND_TINT — vorher blau
   // 0.85/0.95/1.1, K2-Korrektur: torfiges Tonziel sonst ins Blaue gekippt).
   vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
-  return applyMistK(albedo * light * warm, world, fogKeep);
+  return applyMist(albedo * light * warm, world);
 }
-vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
-  return applyToonRampK(albedo, n, world, mid, low, 1.0);
+// Keep-Variante (kulisse-fix-sued, role 3) — Lichtpfad 1:1, nur Atmo-Keep.
+vec3 applyToonRampKeep(vec3 albedo, vec3 n, vec3 world, float mid, float low, float keep) {
+  float d = dot(n, normalize(uLightDir));
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
+  float lant = lanternTerm(world);
+  float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
+  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
+  return applyMistKeep(albedo * light * warm, world, keep);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
 // Großskaliges Value-Noise (Moor-Tint-Patches, Frequenz ≪ Wellenmuster)
@@ -604,9 +618,9 @@ void main() {
   }
   if (vRock.x > 2.5) {
     // K1/K3 (kulisse-fix-sued): fog-reduzierte Terrain-Flächen (role 3:
-    // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht/Mist 1:1,
-    // nur der Fern-Fog wird mit BACKDROP_FOG_KEEP gedämpft.
-    gl_FragColor = vec4(toLinear(applyToonRampK(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht 1:1,
+    // Fern-Fog + Senken-Mist mit BACKDROP_FOG_KEEP gedämpft (applyMistKeep).
+    gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
     return;
   }
   if (vRock.x > 0.5) {
