@@ -54,10 +54,12 @@ function glbTriangleCount(path) {
   const buf = readFileSync(path);
   if (buf.subarray(0, 4).toString() !== "glTF") throw new Error("kein GLB");
   const jsonLen = buf.readUInt32LE(12);
+  if (buf.subarray(16, 20).toString() !== "JSON") throw new Error("kein JSON-Chunk");
   const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString("utf8"));
   let tris = 0;
   for (const mesh of gltf.meshes ?? []) {
     for (const prim of mesh.primitives ?? []) {
+      if (prim.mode !== undefined && prim.mode !== 4) continue; // nur TRIANGLES
       if (prim.indices !== undefined) {
         tris += Math.floor(gltf.accessors[prim.indices].count / 3);
       }
@@ -225,10 +227,10 @@ result.errors = result.errors.filter((e) => !PRE_EXISTING.test(e));
 
 const chunksOverBudget = Object.entries(result.chunkTris).filter(([, t]) => t > BUDGET_PER_CHUNK);
 // Caveat (dokumentiert, K1 der tris-budget-Lane + Lane-Doku): status.instances
-// speichert Jitter-Positionen (2–4 m) — an Chunk-Grenzen wird bis zu EINE
-// Instanz dem Nachbarchunk zugeordnet. Harte Grenze: max. einzelne Bindung
-// (1500). Der EXAKTE Nachweis „kein Chunk über Budget" läuft über die
-// Unit-Tests (tests/render3d-pilz-dezim.test.ts, echte Kandidaten).
+// speichert Jitter-Positionen (2–4 m) — an Chunk-Grenzen werden Instanzen dem
+// Nachbarchunk zugeordnet (heuristisch, praktisch beobachtet ±1). Harte Grenze:
+// max. einzelne Bindung (1500). Der EXAKTE Nachweis „kein Chunk über Budget"
+// läuft über die Unit-Tests (tests/render3d-pilz-dezim.test.ts, echte Kandidaten).
 const CHUNK_ATTRIBUTION_TOLERANCE = 1500;
 const chunksOverBudgetHard = chunksOverBudget.filter(([, t]) => t > BUDGET_PER_CHUNK + CHUNK_ATTRIBUTION_TOLERANCE);
 result.overBudgetChunks = chunksOverBudget;

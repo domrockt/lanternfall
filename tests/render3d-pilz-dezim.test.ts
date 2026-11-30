@@ -1,10 +1,10 @@
 /**
  * tests/render3d-pilz-dezim.test.ts — Lane m11-props-pilz-dezimierung.
  *
- * Das Live-GLB moor-leuchtpilz ist dezimiert (gltfpack -si 0.45 -se 0.02 gegen
+ * Das Live-GLB moor-leuchtpilz ist dezimiert (gltfpack nahtschonend gegen
  * Forge-Job 20261129-012946-moor-leuchtpilz-c80f, 1500 Tris): GLB-Accessor
- * misst **732 Dreiecke** (Kandidat ~/games/.evidence/m11-render3d-pilz-tris-budget/
- * reforge-dezimiert-732tris.glb, md5 c640848c..., GLB-Accessor verifiziert;
+ * misst **600 Dreiecke** (Kandidat ~/games/.evidence/m11-props-pilz-dezimierung/
+ * m11-pilz-dezim-600tris.glb, md5 8a41f3da..., GLB-Accessor verifiziert;
  * nahtschonend OHNE -sa — die aggressive Variante (673 Tris) zerwackelt die
  * Textur, dokumentierte Falle).
  *
@@ -147,6 +147,24 @@ describe("m11-props-pilz-dezimierung: dezimiertes Live-GLB im Teilbudget-Hebel",
     const tris = new Map<string, number>();
     for (const c of r.chosen) tris.set(chunkKeyOf(c), (tris.get(chunkKeyOf(c)) ?? 0) + c.tris);
     for (const [, t] of tris) expect(t).toBeLessThanOrEqual(PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+  });
+
+  it("Kernband-Bonus greift, wenn der Anker auf einem Chunk-Zentrum liegt (16-m-Kernradius)", () => {
+    // Auf dem 4×4-Feld zündet der Bonus beim Feld-Anker 64,64 nie (gerade
+    // Chunkzahl — Sweep-Befund). Anker = Chunk-Zentrum 48,48 (Chunk 1,1):
+    const anchor = (1 + 0.5) * CHUNK_M; // 48
+    const r = selectInstancesWithinBudget(fieldCandidates(PILZ_TRIS_IST), PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK, {
+      anchorX: anchor, anchorZ: anchor,
+    });
+    const coreKey = "1,1";
+    const corePilzTris = r.chosen
+      .filter((c) => c.typeId === PILZ_TYPE && chunkKeyOf(c) === coreKey)
+      .reduce((s, c) => s + c.tris, 0);
+    // Prioritätsphase im Kernband: Basis + Bonus = 3000 → 5 Pilz-Slots à 600.
+    expect(corePilzTris).toBeGreaterThan(PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK); // Bonus wirklich genutzt
+    expect(corePilzTris).toBeLessThanOrEqual(
+      PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK + PROP_GLB_PRIORITY_NAHBAND_EXTRA_TRIS,
+    );
   });
 
   it("Fairness erhalten: jeder gebundene Typ ≥ 1 gewählte Instanz (Pilz-tris 600)", () => {
