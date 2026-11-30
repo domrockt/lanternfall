@@ -65,14 +65,24 @@ Kontrolleure: test-auditor + reviewer nach K3-Gates.
 
 ## K3 — Belege
 
-- `npx tsc --noEmit` rc=0 — siehe Commit #25187.
-- `npm test` vollständig grün: __GATE_TEST__.
-- `npm run build` rc=0 — siehe Commit #25187.
+- `npx tsc --noEmit` rc=0.
+- `npm test` vollständig: **463/464 Dateien, 4711/4712 Tests grün** (TEST_RC=1 nur
+  wegen tests/render3d-pilz-tris-budget.test.ts — Golden-Re-Baseline nach der
+  Feldrand-Marge, `skipped` 313 → 306; getrackt als Karten #25140/#25141 des
+  merge-fix-Jobs m11-render3d-wisp-drift-clamp, Datei fremd geclaimed → von
+  dieser Lane bewusst NICHT angefasst). Alle übrigen in Vorläufen sichtbaren
+  Abweichungen (terrain, hazard-tex-cap, main-bossmirror-live, menu-art-crisp,
+  simsource-elite) waren Last-Flakes und im Abschlusslauf grün.
+- `npm run build` rc=0.
 - Probe-JSONs: `~/games/.evidence/m11-tests-ruinenprops-jitter/probe-pre.json`,
-  `probe-post.json`, `gates.json`.
+  `probe-post.json`, `gates.json`; Gate-Log `~/tmp/m11-tests-ruinenprops-jitter/k3-gates.log`.
 
 ## Offene Punkte
 
+- **pilz-tris-budget Golden-Re-Baseline** (`tests/render3d-pilz-tris-budget.test.ts`,
+  `skipped` 313 → 306 nach Feldrand-Marge): fremd geclaimed (merge-fix-Job
+  m11-render3d-wisp-drift-clamp), getrackt als **Karten #25140/#25141** — von
+  dieser Lane bewusst nicht angefasst (nicht Briefing, nicht Datei-Claim).
 - main braucht den Merge dieser Lane (bzw. von m11-tests-placeprops-baselines),
   damit der stündliche APK-Build wieder grün baut. Zwei APK-FAILs heute
   (02:00 pilz-dezim, 11:01 placeprops-Marge) — Baselines von Fremd-Merges
