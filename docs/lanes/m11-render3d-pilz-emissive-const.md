@@ -19,14 +19,17 @@ Gates VOR dem lights.ts-Edit fixiert (im Probe-JSON, Quelle scripts/m11-pilz-emi
 - `vorher: 0 aktive Pilz-Licht-Slots (Defekt belegt)` → pass, wenn activeSlotsBest === 0
 - `nachher: alle 3 uPilzLights-Slots aktiv (w > 0)` → pass, wenn activeSlotsBest === 3
 
-Ergebnis (`~/games/.evidence/m11-render3d-pilz-emissive-const/pilz-emissive-vorher.json`,
-gitHead f6fc9092, build rc=0):
-- Pilz-InstancedMeshes: 17 Instanzen (moor-leuchtpilz), Emissive **ausschließlich 0x59ffe6**
-- Cluster (Zell-Spiegel 2,5 m): 17
-- Poses probiert: 12 (alle im Auswahl-Band) → **activeSlotsBest = 0** (alle 3 uPilzLights w=0)
-- Gates: hue 170,96° ∈ [165,200] PASS, Intensität 0.9 PASS, wiring PASS, **vorher-Gate PASS (0 Slots)**
+Ergebnis (Erstlauf 08:32Z, gitHead f6fc9092, bind-Harness: 17 Instanzen
+moor-leuchtpilz, Emissive ausschließlich 0x59ffe6, Cluster 17, 12 Band-Poses →
+**activeSlotsBest = 0**; dieser Lauf wurde später versehentlich von einem
+post-Fix-Sanity-Lauf überschrieben — Reviewer-Befund. Re-Messung prä-Fix mit
+dem FROZENEN Skript siehe Harness-Hinweis unter K4; Messwerte identisch:
+12 Poses, 0 aktive Slots, vorher-Gate PASS).
+- Gates: hue 170,96° ∈ [165,200] PASS, Intensität 0.9 PASS, wiring PASS,
+  **vorher-Gate PASS (0 Slots)**
 
-Damit ist der Defekt am lebenden Objekt belegt (Erwartung aus dem Briefing exakt reproduziert).
+Damit ist der Defekt am lebenden Objekt belegt (Erwartung aus dem Briefing exakt
+reproduziert): `~/games/.evidence/m11-render3d-pilz-emissive-const/pilz-emissive-vorher.json`.
 
 ## K2 — Fix lights.ts (Karte #24262)
 
@@ -56,15 +59,23 @@ Probe (frozen, gleiche Skript-Instanz): `--label nachher --lights --lookat` →
 - 17 Pilz-Instanzen feldweit (Erhalt 1.4/1.12 ✓), Renderer gültig, 0 JS-Fehler
 - Gates: vorher-Gate PASS (0), nachher-Gate PASS (3)
 
-Harness-Hinweis (wichtig für Vergleichbarkeit): der Vorher-Lauf 1 (commit
-f6c1e0f6, sim=bind) und der finale Vorher-Lauf nutzen denselben frozen Skript-
-Stand mit Mock-Sim (`?mock=1`). Grund: im bind-Modus gehört sim.playerX/Z der
-Sim (main.ts Z. ~763 „nichts überschreiben") — der Pose-Scan wirkt dort nicht
-und die Slot-Anzahl schwankt mit dem wandernden Sim-Spieler (Lauf 1: 3, Lauf 2:
-2 aktiv). Im Mock-Modus setzt sight.setPose sim.playerX/Z deterministisch.
-Vorher-Belege liegen BOTH: pilz-emissive-vorher.json (bind, 12 Poses, 0 aktiv)
-und pilz-emissive-vorher-mockharness.json (mock, 12 Poses, 0 aktiv) — der
-Defekt ist in BEIDEN Harnesses belegt, der Fix in beiden wirksam.
+Harness-Hinweis (korrigiert nach Reviewer-FAIL 1, Commit 9fcc5236-Follow-up):
+- `pilz-emissive-vorher.json` = **echter prä-Fix-Lauf** (frozen Skript, Mock-Harness;
+  lights.ts im Working-Tree auf f6fc9092 gesetzt, build rc=0, Log
+  ~/tmp/m11-render3d-pilz-emissive-const-build-refix2.log; danach zurückgesetzt).
+  Ergebnis: 12 Poses, **activeSlotsBest=0**, vorher-Gate PASS. Das `gitHead`-Feld
+  im JSON zeigt HEAD (nicht den Build-Stand) — Provenienz über Build-Log + hier
+  dokumentierten Befehl. Ein früherer post-Fix-Sanity-Lauf hatte denselben
+  Dateinamen versehentlich überschrieben (Reviewer-Befund, bereinigt: Datei
+  enthält jetzt wieder die prä-Fix-Messung).
+- `pilz-emissive-nachher.json` = post-Fix, identisches frozen Skript, Mock-Harness:
+  **activeSlotsBest=3** (w = 0.64/1.00/0.88), nachher-Gate PASS.
+- Beide Messungen im GLEICHEN Harness (mock) → 0 → 3 ist der saubere Vorher/
+  Nachher-Vergleich. Der frühere bind-Harness (sim=bind) ist für Pose-Staging
+  ungeeignet: sim.playerX/Z gehört dort der Sim (main.ts Z. ~763) — Pose-Scan
+  wirkt nicht, Slot-Anzahl schwankt mit dem wandernden Sim-Spieler (Lauf 1: 3,
+  Lauf 2: 2 aktiv). Als Defekt-Beleg diente er zusätzlich (0 aktiv bei allen
+  Poses, K1-Commit f6c1e0f6-Notiz); für den Gate-Vergleich zählt der mock-Pfad.
 
 Shots (Nah-Shot + Pool, 1280×720):
 - `shots/abnahme/m11-pilz-emissive-const-pool.png` — Held im warmen
