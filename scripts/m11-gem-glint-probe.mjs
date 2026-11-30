@@ -2,62 +2,71 @@
  * m11-gem-glint-probe.mjs — Lane m11-render3d-gem-glint-optik (K1/K3).
  *
  * Verify-first Bedarf aus der AD-/Reviewer-Bilanz von m11-render3d-wisp-
- * glimmer-dither: im AD-Belegbild fielen „weiße/amber Strichel“ auf —
- * XP-Gem-Pickup-Glints aus dem pickups-Layer (pickups.ts Sparkle
+ * glimmer-dither: im AD-Belegbild fielen „weiße/amber Strichel“ auf — als
+ * Hypothese XP-Gem-Pickup-Glints aus dem pickups-Layer (pickups.ts Sparkle
  * candleWhite/lanternWhite, Rezept-Muss „GENAU 1 px nahe der Achse“, blinkt
  * ~30 % duty per Shader). Frage: liegen die Strichel im gepinnten Rezept-
  * Design oder liest der Glint zu groß/dicht/hart (Chaos-Minute-25)?
  * NICHT blind am Rezept drehen — erst messen.
  *
- * TEIL A (Quell-Niveau, Browser am REAL gebauten Atlas + Shader):
- *  - Atlas (CanvasTexture aus makePickupAtlasTexture): je Zelle Anzahl +
- *    Position der Sparkle-Klasse (exakte Palette candleWhite 0xf2edd8 /
- *    lanternWhite 0xfff8e6). Muss: Gems GENAU 1 px nahe der Achse, Herz
- *    2 Rim-Glints, Elite 1 px (+ Glow-Halo, NICHT Sparkle-Klasse).
- *  - Fragment-Shader (material.fragmentShader): Blink-Konstanten
- *    (step-Schwelle s, uTime-Frequenz f) → nominelle Duty = 1 − s.
+ * K1-Grundlage (Recherche): der PickupsLayer ist im Spiel-Entry (main.ts)
+ * NICHT verdrahtet — dort rendert nur der PowerupsLayer. Deshalb zwei
+ * getrennte Teile:
  *
- * TEIL B (gerendert, Playwright, ?sim=bind, ground-Kamera):
- *  - Deterministische Gem-Bestücke über den ECHTEN Ereignisvertrag
- *    (PickupsLayer.drainEvents, DEATH/CHEST): 3 Distanzanker entlang des
- *    View-Rays (nah ≈ 4.5 m, mitte ≈ 14 m, fern ≈ 26 m) + 1 Herz.
- *  - Frame-Sequenz 16 × 90 ms (≈ 2.2 Blink-Perioden, f = 1.5 Hz):
- *    Blink-Glint-Erkennung über TEMPELLEN Swing (nur die Sparkle-Klasse
- *    blinkt; Glow-Halos/Ring sind statisch, Körper-Farben gesättigt):
- *    lumaSwing ≥ 50 UND sat(ON) ≤ 0.35 UND maxCh ≥ 140 → CCL → Blob.
- *  - Je Glint: Größe (maxDim px, median über ON-Frames), Duty (ON-Frames /
- *    Frames), Luma/Chroma vs. Umfeld (4-px-Ring im ON-Frame), Zuordnung zum
- *    projizierten Gem (texelPx = Spriteshöhe/32 → erwartete Glintgröße).
- *  - Dichte: Glint-Pixel-Anteil am Frame; nicht zugeordnete Blink-Blobs
- *    werden ehrlich als „fremd/nicht zugeordnet“ reportet (FX-/Wisp-Ketten).
+ * TEIL A + B1 (Layer-Niveau, eigener Probe-Entry wie Vorgänger-Lane
+ * m11-render3d-pickups-gems-bind — main.ts bleibt fremder Claim):
+ *  - A: REAL gebauter Atlas (CanvasTexture): je Zelle Anzahl + Position der
+ *    Sparkle-Klasse (exakte Palette candleWhite 0xf2edd8 / lanternWhite
+ *    0xfff8e6). Muss: Gems GENAU 1 px nahe der Achse, Herz 2 Rim-Glints,
+ *    Elite 1 px (+ Glow-Halo, NICHT Sparkle-Klasse). Fragment-Shader:
+ *    Blink-Konstanten (step-Schwelle s, uTime-Frequenz f) → nominelle Duty.
+ *  - B1: deterministische Frame-Sequenz (renderAt(t), 16 × 90 ms ≈ 2.16
+ *    Blink-Perioden) an 3 Distanzankern (nah 4.5 m / mitte 14 m / fern 26 m)
+ *    + Herz. Glint-Erkennung über TEMPELLEN Swing (nur die Sparkle-Klasse
+ *    blinkt; Glow-Halos statisch, Körperfarben gesättigt): lumaSwing ≥ 50,
+ *    sat(ON) ≤ 0.35, maxCh ≥ 140 → CCL → je Glint Größe (maxDim px), Duty,
+ *    Luma/Sat vs. 4-px-Umfeld, Zuordnung zum projizierten Gem (texelPx =
+ *    Spriteshöhe/32).
+ *  - Dichte: Glint-Pixel-Anteil am Frame.
+ *
+ * TEIL B2 (Spiel-Frame, dist ?sim=bind, ground-Kamera):
+ *  - Beleg, ob der PickupsLayer im Spiel-Entry existiert (__lf3dPickups).
+ *  - Blink-Glint-Messung im echten Spiel-Frame (16 × 90 ms Echtzeit): alle
+ *    blinkenden fast-neutralen Blobs werden reportet — mit Befund zur
+ *    Herkunft (kann bei fehlender Verdrahtung NICHT aus pickups.ts stammen).
  *
  * Gates (VOR der Messung gepinnt):
  *   G1-atlas      Gems je GENAU 1 Sparkle-px nahe der Achse (|dx| ≤ 2 Texel),
  *                 Herz 2 Rim-px, Elite 1 px — Rezept-Muss.
  *   G2-duty-src   nominelle Shader-Duty = 0.30 (Schwelle 0.7, freq 1.5).
  *   G3-duty-frame je verfolgtem Glint Duty ∈ [0.15, 0.45] (Sampling-Jitter
- *                 um 0.30 bei 16 × 90 ms).
+ *                 um 0.30).
  *   G4-size       je zugeordnetem Glint maxDim ≤ 2 × texelPx + 2 px
  *                 (1-Texel-Rezept bei nearest Upscale + Post-Schärfe).
  *   G5-density    Glint-Pixel-Anteil ≤ 1 % am Frame.
- *   G6-renderer   kein SwiftShader/llvmpipe, 0 JS-Fehler.
- * Konform = G1–G6 → dokumentiertes Ok (K2b); sonst belegte Abweichung →
- * kleinster Hebel in pickups.ts (K2a).
+ *   G6-renderer   kein SwiftShader/llvmpipe, 0 JS-Fehler (beide Entries).
+ *   G7-wiring     DOKU-Gate: PickupsLayer im Spiel-Entry verdrahtet?
+ *                 (false = Befund, kein Fail der Layer-Optik — aber die
+ *                 Strichel im Spiel-Frame stammen dann NICHT aus pickups.ts.)
+ * Konform (G1–G6) + G7=false → K2b: dokumentiertes Ok für die Layer-Optik;
+ * Strichel-Bedarf an die echte Quelle melden. G1–G6 rot → K2a-Hebel.
  *
  * KEINE FPS-/Zeit-Messung → ohne flock. Belege nach
  * ~/games/.evidence/m11-render3d-gem-glint-optik/ (kein Deliverable);
- * --shots <dir> schreibt zusätzlich Abnahme-Crops/GIFs (nur nachher).
+ * --shots <dir> kopiert zusätzlich Abnahme-Crops (nur nachher).
  *
  * Ausführen: npm run build && npx tsx scripts/m11-gem-glint-probe.mjs --tag=vorher
  */
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
+const REPO = fileURLToPath(new URL("..", import.meta.url));
+const TMP = join(homedir(), "tmp/m11-render3d-gem-glint-optik");
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
@@ -75,22 +84,26 @@ const VH = 720;
 
 // ---------- GEPINNT ------------------------------------------------------------
 const PINNED = {
-  groundCam: { eye: [40.3, 3.2, 49.9], target: [52.8, 0.6, 57.6], fov: 26 }, // CAM_SETUP.ground
-  // Distanzanker entlang des View-Rays (Meter ab Kamera) + Ereignisbestückung:
-  // nah = Elite-DEATH (aux 1 → 1 gewürfelt + 2 große Elite-Kristalle),
-  // nah2 = 2 Standard-DEATH + CHEST (1 Herz), mitte = 2 Standard-DEATH,
-  // fern = 1 Standard-DEATH. Jedes Gem hat höchstens 1 Glint, Herz 2.
-  anchors: { nah: 4.5, nah2: 6.5, mitte: 14, fern: 26 },
+  probeCam: { eye: [0, 1.6, 0], target: [0, 0.6, -10], fov: 30 },
+  // Distanzanker (Meter, entlang −z, versetzt zur Trennung) + Bestückung:
+  // nah = Elite-DEATH (aux → 1 gewürfelt + 2 große Elite-Kristalle),
+  // nah2 = 2 Standard-DEATH + Herz, mitte = 2 Standard-DEATH, fern = 1.
+  anchors: [
+    { key: "nah", zM: -4.5, xM: 0.0, deaths: 1, elite: true, heart: false },
+    { key: "nah2", zM: -6.5, xM: 1.0, deaths: 2, elite: false, heart: true },
+    { key: "mitte", zM: -14, xM: -0.5, deaths: 2, elite: false, heart: false },
+    { key: "fern", zM: -26, xM: 0.5, deaths: 1, elite: false, heart: false },
+  ],
+  anchorBaseY: 0.25, // Projektionshöhe (Hover + Bob-Mitte)
   sparklePalette: { candleWhite: 0xf2edd8, lanternWhite: 0xfff8e6 },
   axisTolTexels: 2, // „nahe der Achse“ (Rezept)
   seq: { frames: 16, stepS: 0.09, note: "1.44 s ≈ 2.16 Blink-Perioden (f = 1.5 Hz)" },
-  blink: { lumaSwingMin: 50, satOnMax: 0.35, maxChMin: 140, note: "Glint = nur blinkende, fast neutrale helle Pixel" },
+  blink: { lumaOnMin: 70, satOnMax: 0.35, maxChMin: 140, staticDutyMin: 0.875, trackR: 2, note: "Per-Frame-Blobs hell/fast-neutral; Tracks nach Position; duty ≥ 0.875 = statisch (Facette/Halo), sonst Blink-Glint" },
   dutyGate: [0.15, 0.45],
   sizeGateFactor: 2, // maxDim ≤ factor × texelPx + 2 px
   densityGateShare: 0.01, // 1 % des Frames
   gemHeightM: { small: 0.429, medium: 0.55, large: 0.7975, elite: 0.8355, heart: 0.9 }, // pickups.ts
   pxPerMeter: 32, // sim/units.ts
-  playerMinDistM: 3, // Sicherheitsabstand zum Sog
   rendererMustNotMatch: /swiftshader|llvmpipe|software/i,
 };
 
@@ -98,10 +111,10 @@ const result = {
   script: "scripts/m11-gem-glint-probe.mjs",
   tag: TAG,
   at: new Date().toISOString(),
-  dist: DIST,
   pinned: PINNED,
   partA: null,
-  partB: null,
+  partB1: null,
+  partB2: null,
   gates: [],
   errors: [],
   pass: false,
@@ -109,14 +122,14 @@ const result = {
 mkdirSync(OUT, { recursive: true });
 
 // Projektion (three.js lookAt-Konvention, Muster m11-wisp-glimmer-probe).
-const [ex, ey, ez] = PINNED.groundCam.eye;
-const [tx, ty, tz] = PINNED.groundCam.target;
+const [ex, ey, ez] = PINNED.probeCam.eye;
+const [tx, ty, tz] = PINNED.probeCam.target;
 const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const zAxis = norm([ex - tx, ey - ty, ez - tz]);
 const xAxis = norm(cross([0, 1, 0], zAxis));
 const yAxis = cross(zAxis, xAxis);
-const tanF = Math.tan((PINNED.groundCam.fov * Math.PI) / 360);
+const tanF = Math.tan((PINNED.probeCam.fov * Math.PI) / 360);
 const aspect = VW / VH;
 const project = (x, y, z) => {
   const d = [x - ex, y - ey, z - ez];
@@ -131,217 +144,145 @@ const project = (x, y, z) => {
   };
 };
 
-// Injected Gems (Welt-Meter entlang des View-Rays, Boden via heightAt im Rendepfad).
-const ANCHOR_Y = 0.5;
 const PPM = PINNED.pxPerMeter;
-const pxOf = (m) => Math.round(m * PPM);
-const pxToM_ = (v) => v / PPM;
-const inject = [];
-{
-  const dx = tx - ex, dz = tz - ez;
-  const horiz = Math.hypot(dx, dz);
-  for (const [key, s] of Object.entries(PINNED.anchors)) {
-    inject.push({ key, wx: ex + (dx / horiz) * s, wz: ez + (dz / horiz) * s, distApprox: s });
+
+// ============================ Probe-Entry (rolldown) ===========================
+rmSync(TMP, { recursive: true, force: true });
+mkdirSync(TMP, { recursive: true });
+const nmLink = join(TMP, "node_modules");
+if (!existsSync(nmLink)) symlinkSync(join(REPO, "node_modules"), nmLink);
+const rel = relative(TMP, REPO).split("\\").join("/");
+const entry = join(TMP, "probe-entry.js");
+writeFileSync(
+  entry,
+  `import * as THREE from "three";
+import { PickupsLayer } from "${rel}/src/render3d/pickups.ts";
+
+const canvas = document.createElement("canvas");
+document.body.appendChild(canvas);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+renderer.setSize(${VW}, ${VH}, false);
+renderer.setPixelRatio(1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e16);
+const camera = new THREE.PerspectiveCamera(${PINNED.probeCam.fov}, ${VW} / ${VH}, 0.5, 300);
+camera.position.set(${PINNED.probeCam.eye.join(", ")});
+camera.lookAt(${PINNED.probeCam.target.join(", ")});
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80),
+  new THREE.MeshLambertMaterial({ color: 0x1e2a3a }),
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+scene.add(new THREE.AmbientLight(0xb8c4c2, 0.7));
+const key = new THREE.DirectionalLight(0xfff8e6, 0.6);
+key.position.set(-4, 8, -2);
+scene.add(key);
+
+const layer = new PickupsLayer(scene, { heightAt: () => 0 });
+const lantern = new THREE.Vector3(0, 1.2, -5);
+const PX = ${PPM};
+const ANCHORS = ${JSON.stringify(PINNED.anchors)};
+// Bestückung über den ECHTEN Ereignisvertrag (drainEvents): Elite = 1
+// DEATH-Event → gemSizesForDeath(rng, true) = 1 gewürfelt + 2 große Elite-
+// Kristalle (gestapelt am Todespunkt = echtes Drop-Verhalten). Standard-
+// Drops je eigenem Event mit Offset (trennbar im Frame). Sizes via
+// Layer-RNG (PICKUP_BIND_SEED, deterministisch).
+const ring = {
+  evs: [],
+  get count() { return this.evs.length; },
+  peek(i) { return this.evs[i]; },
+  drain() { this.evs = []; },
+};
+for (const a of ANCHORS) {
+  for (let i = 0; i < a.deaths; i++) {
+    ring.evs.push({ kind: 1, tick: 0, index: -1, x: Math.round((a.xM + (a.elite ? 0 : i * 0.25)) * PX), y: Math.round(a.zM * PX), aux: a.elite ? 1 : 0 });
   }
+  if (a.heart) ring.evs.push({ kind: 3, tick: 0, index: -1, x: Math.round((a.xM + 0.45) * PX), y: Math.round(a.zM * PX), aux: 0 });
+}
+layer.drainEvents(ring);
+// stepSim fern vom Feld (kein Sog): Spieler 100 m weg.
+layer.stepSim(1 / 60, 100 * PX, 100 * PX);
+
+function renderAt(t) {
+  layer.render(lantern, t);
+  renderer.render(scene, camera);
+}
+function rendererString() {
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+  } catch { return "unknown"; }
+}
+renderAt(0);
+window.__glint = { layer, rendererString, renderAt, uniforms: layer.mesh.material.uniforms, fragShader: layer.mesh.material.fragmentShader };
+`,
+);
+
+let bundleOk = false;
+try {
+  const { rolldown } = await import("rolldown");
+  const { dirname, resolve: resolvePath } = await import("node:path");
+  const pngStub = {
+    name: "probe-png",
+    // worldfield.ts importiert eine PNG-Textur — für den Layer-Level-Entry
+    // ohne Weltdaten genügt ein Stub (heightAt ist gestubt).
+    load(id) {
+      if (id.endsWith(".png")) return { code: 'export default "";', map: null };
+      return null;
+    },
+  };
+  const rawPlugin = {
+    name: "probe-raw",
+    transform(code, id) {
+      if (!code.includes("?raw")) return null;
+      return code.replace(
+        /^import (\w+) from "([^"]+)\?raw";?$/gm,
+        (_m, name, src) =>
+          `const ${name} = ${JSON.stringify(readFileSync(resolvePath(dirname(id), src), "utf8"))};`,
+      );
+    },
+  };
+  const bundle = await rolldown({ input: entry, plugins: [pngStub, rawPlugin] });
+  await bundle.write({ dir: TMP, format: "esm", entryFileNames: "probe-bundle.js" });
+  writeFileSync(join(TMP, "probe.html"), `<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module" src="./probe-bundle.js"></script></body></html>\n`);
+  bundleOk = true;
+} catch (err) {
+  result.errors.push(`rolldown-Bundle fehlgeschlagen: ${err}`);
 }
 
-// ============================ Browser-Boot ====================================
-if (!existsSync(`${DIST}/render3d/index.html`)) {
-  result.errors.push(`${DIST}/render3d/index.html fehlt — erst 'npm run build' ausführen.`);
-} else {
-  const port = 5700 + Math.floor(Math.random() * 300);
-  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", DIST], { stdio: "ignore" });
-  const base = `http://127.0.0.1:${port}`;
-  let browser = null;
-  try {
-    for (let i = 0; i < 100; i++) {
-      try { const r = await fetch(`${base}/render3d/index.html`); if (r.ok) break; } catch { /* bereit */ }
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    let pw;
-    try { pw = require("playwright"); } catch { pw = require("/usr/lib/node_modules/playwright"); }
-    browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
-    const context = await browser.newContext({ viewport: { width: VW, height: VH } });
-    const FORGE = join(homedir(), "games/.assetforge/done");
-    const GLB_NAMES = [
-      "ruinen-statue", "ruinen-brunnen", "ruinen-treppe", "ruinen-bogen-gestuerzt",
-      "ruinen-grab", "ruinen-torbogen", "ruinen-obelisk", "ruinen-set-steine",
-      "moor-mooskiesel", "moor-leuchtpilz", "moor-mooskissen", "moor-baum-totholz", "moor-laternenpfahl",
-    ];
-    const glbDir = (name) => existsSync(FORGE)
-      ? readdirSafe(FORGE).find((d) => d.includes(`-${name}-`)) ?? null : null;
-    await context.route("**/v2/props/*.glb", (route) => {
-      const name = route.request().url().split("/").pop().replace(".glb", "");
-      const dir = glbDir(name);
-      const p = dir ? join(FORGE, dir, `${name}.glb`) : null;
-      if (!p || !existsSync(p)) return route.fulfill({ status: 404, body: "fehlt" });
-      return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
-    });
-    const page = await context.newPage();
-    const B = { rendererString: null, rendererValid: false, jsErrors: 0 };
-    result.partB = B;
-    page.on("pageerror", (e) => { B.jsErrors++; result.errors.push(`pageerror: ${e}`); });
-    page.on("console", (m) => {
-      if (m.type() === "error" && !/Failed to load resource/.test(m.text())) { B.jsErrors++; result.errors.push(`console: ${m.text()}`); }
-    });
-    await page.goto(`${base}/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
-    await page.waitForFunction(() => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"), { timeout: 20000 });
-
-    const settle = (frames = 30) => page.evaluate((f) => new Promise((res) => {
-      let n = 0;
-      const tick = () => { if (++n < f) requestAnimationFrame(tick); else res(n); };
-      requestAnimationFrame(tick);
-    }), frames);
-    const tSecNow = () => page.evaluate(() => {
-      const p = window.__lf3d?.post;
-      const v = typeof p?.tSec === "function" ? p.tSec() : p?.tSec;
-      return typeof v === "number" ? v : 0;
-    });
-    const waitTSec = (target) => page.waitForFunction((tgt) => {
-      const p = window.__lf3d?.post;
-      const v = typeof p?.tSec === "function" ? p.tSec() : p?.tSec;
-      return typeof v === "number" && v >= tgt;
-    }, target, { timeout: 30000, polling: "raf" });
-
-    await page.evaluate((res) => {
-      window.__lf3d.setResolution(res[0], res[1]);
-      window.__lf3d.sight.setCamera("ground");
-    }, [VW, VH]);
-    await settle();
-
-    // ---------- TEIL A: Atlas + Shader (Quell-Niveau) ---------------------------
-    result.partA = await page.evaluate((P) => {
-      const L = window.__lf3dPickups.layer;
-      const mat = L.mesh.material;
-      const shader = mat.fragmentShader ?? "";
-      const m = shader.match(/step\(([\d.]+),\s*fract\(uTime\s*\*\s*([\d.]+)/);
-      const dutySrc = m ? { threshold: Number(m[1]), freqHz: Number(m[2]), nominalDuty: Number((1 - Number(m[1])).toFixed(3)) } : null;
-      const atlas = mat.uniforms.uAtlas.value.image;
-      const cv = atlas.getContext ? atlas : null;
+// ============================ Mess-Helfer (Browser) ============================
+const GLINT_METRIC = `
+  async (a) => {
+    const imgs = [];
+    for (const u of a.dataUrls) {
+      const img = new Image(); img.src = u; await img.decode();
+      const cv = document.createElement("canvas");
+      cv.width = img.width; cv.height = img.height;
       const ctx = cv.getContext("2d");
-      const w = cv.width, h = cv.height;
-      const d = ctx.getImageData(0, 0, w, h).data;
-      const hex = (v) => v.toString(16).padStart(2, "0");
-      const targets = Object.fromEntries(Object.entries(P.sparklePalette).map(([k, v]) => [k, [parseInt(hex(v).slice(0, 2), 16), parseInt(hex(v).slice(2, 4), 16), parseInt(hex(v).slice(4, 6), 16)]]));
-      const cell = P.cellPx;
-      const cells = [];
-      for (let ci = 0; ci * cell < w; ci++) {
-        const found = { candleWhite: [], lanternWhite: [] };
-        for (let y = 0; y < h; y++) for (let x = ci * cell; x < (ci + 1) * cell; x++) {
-          const i = (y * w + x) * 4;
-          for (const [k, rgb] of Object.entries(targets)) {
-            if (d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2]) found[k].push({ x: x - ci * cell, y });
-          }
-        }
-        cells.push({ cell: ci, candleWhite: found.candleWhite, lanternWhite: found.lanternWhite });
-      }
-      return { dutySrc, atlas: { w, h, cell }, cells, shaderBlinkLine: (shader.match(/.*blink.*/g) ?? []).slice(0, 2) };
-    }, { sparklePalette: PINNED.sparklePalette, cellPx: 32 });
-
-    // ---------- Bestückung über den ECHTEN Ereignisvertrag ----------------------
-    const player = await page.evaluate(() => window.__lf3d.simSource.player());
-    const events = [];
-    const gemPlan = [];
-    // nah: Elite (3 Gems), nah2: 2 Standard + Herz, mitte: 2 Standard, fern: 1 Standard.
-    // Jeder Drop eigenen Offset (v1-px), damit die Gems im Frame trennbar bleiben.
-    const plan = [
-      { key: "nah", n: 3, elite: true, heart: false },
-      { key: "nah2", n: 2, elite: false, heart: true },
-      { key: "mitte", n: 2, elite: false, heart: false },
-      { key: "fern", n: 1, elite: false, heart: false },
-    ];
-    for (const a of plan) {
-      const p = inject.find((i) => i.key === a.key);
-      const exm = p.wx, ezm = p.wz;
-      const distPlayerM = Math.hypot(pxToM_(pxOf(exm)) - player.x / PPM, pxToM_(pxOf(ezm)) - player.z / PPM);
-      for (let i = 0; i < a.n; i++) {
-        // Elite: GENAU 1 DEATH-Event (gemSizesForDeath(rng, true) = 3 Gems:
-        // 1 gewürfelt + 2 große Elite-Kristalle) — nicht 3 Events.
-        if (a.elite && i > 0) break;
-        events.push({ kind: 1, tick: 0, index: -1, x: pxOf(exm) + i * 8, y: pxOf(ezm) - i * 5, aux: a.elite ? 1 : 0 });
-      }
-      if (a.heart) events.push({ kind: 3, tick: 0, index: -1, x: pxOf(exm) + 14, y: pxOf(ezm) + 6, aux: 0 });
-      gemPlan.push({ key: a.key, wx: exm, wz: ezm, distPlayerM: Number(distPlayerM.toFixed(2)) });
+      ctx.drawImage(img, 0, 0);
+      imgs.push(ctx.getImageData(0, 0, img.width, img.height).data);
     }
-    const injectedCount = await page.evaluate((evs) => {
-      const L = window.__lf3dPickups.layer;
-      const ring = {
-        evs,
-        get count() { return this.evs.length; },
-        peek(i) { return this.evs[i]; },
-        drain() { this.evs = []; },
-      };
-      L.drainEvents(ring);
-      return L.activeCount;
-    }, events);
-    await settle(60); // Bob/Render-Pfad anlaufen lassen
-    const tSeqStart = (await tSecNow()) + 0.4;
-
-    // ---------- TEIL B: Frame-Sequenz + Blink-Glint-Messung ---------------------
-    const seqDir = resolve(OUT, `frames-${TAG}`);
-    mkdirSync(seqDir, { recursive: true });
-    const frameFiles = [];
-    for (let f = 0; f < PINNED.seq.frames; f++) {
-      await waitTSec(tSeqStart + f * PINNED.seq.stepS);
-      const file = resolve(seqDir, `frame${String(f).padStart(2, "0")}.png`);
-      await page.screenshot({ path: file });
-      frameFiles.push(file);
-    }
-
-    // Projektionen der Injected Gems (Boden y ≈ 0.5 m).
-    const projected = gemPlan.map((g) => {
-      const pr = project(g.wx, ANCHOR_Y, g.wz);
-      return { ...g, sx: pr ? Number(pr.sx.toFixed(1)) : null, sy: pr ? Number(pr.sy.toFixed(1)) : null, distM: pr ? Number(pr.distM.toFixed(2)) : null };
-    });
-
-    // Blink-Glint-Erkennung im Browser (alle Frames in einem evaluate).
-    const dataUrls = frameFiles.map((f) => `data:image/png;base64,${readFileSync(f).toString("base64")}`);
-    const glints = await page.evaluate(async (a) => {
-      const imgs = [];
-      for (const u of a.dataUrls) {
-        const img = new Image(); img.src = u; await img.decode();
-        const cv = document.createElement("canvas");
-        cv.width = img.width; cv.height = img.height;
-        const ctx = cv.getContext("2d");
-        ctx.drawImage(img, 0, 0);
-        imgs.push({ cv, ctx, w: img.width, h: img.height });
-      }
-      const w = imgs[0].w, h = imgs[0].h;
-      const pxAll = imgs.map((im) => im.ctx.getImageData(0, 0, w, h).data);
-      const lumaAt = (f, x, y) => {
-        const i = (y * w + x) * 4 + f * 0; const d = pxAll[f];
-        return 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-      };
-      const satMaxAt = (f, x, y) => {
-        const i = (y * w + x) * 4; const d = pxAll[f];
+    const w = a.w, h = a.h, F = imgs.length;
+    const { satOnMax, maxChMin, lumaOnMin } = a.blink;
+    // Per-Frame-Blobs: helle, fast neutrale Pixel (Glint + helle Fasseten).
+    const blobs = [];
+    for (let f = 0; f < F; f++) {
+      const d = imgs[f];
+      const mask = new Int32Array(w * h);
+      const luma = new Float32Array(w * h);
+      const satA = new Float32Array(w * h);
+      for (let p = 0; p < w * h; p++) {
+        const i = p * 4;
         const r = d[i], g = d[i + 1], b = d[i + 2];
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        return { sat: mx === 0 ? 0 : (mx - mn) / mx, mx };
-      };
-      // Temporaler Blink-Maske: Swing über alle Frames je Pixel.
-      const swing = new Float32Array(w * h);
-      const onFrame = new Int16Array(w * h).fill(-1); // Frame mit Max-Luma
-      for (let p = 0; p < w * h; p++) {
-        let mn = 1e9, mx = -1e9, mf = 0;
-        for (let f = 0; f < pxAll.length; f++) {
-          const i = p * 4;
-          const l = 0.2126 * pxAll[f][i] + 0.7152 * pxAll[f][i + 1] + 0.0722 * pxAll[f][i + 2];
-          if (l < mn) mn = l;
-          if (l > mx) { mx = l; mf = f; }
-        }
-        swing[p] = mx - mn; onFrame[p] = mf;
+        luma[p] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        satA[p] = mx === 0 ? 0 : (mx - mn) / mx;
+        mask[p] = (mx >= maxChMin && luma[p] >= lumaOnMin && satA[p] <= satOnMax) ? -2 : -1;
       }
-      const { lumaSwingMin, satOnMax, maxChMin } = a.blink;
-      const mask = new Int32Array(w * h).fill(-2);
-      for (let p = 0; p < w * h; p++) {
-        if (swing[p] < lumaSwingMin) continue;
-        const i = p * 4;
-        const sm = satMaxAt(onFrame[p], p % w, (p / w) | 0);
-        if (sm.sat > satOnMax || sm.mx < maxChMin) continue;
-        mask[p] = -2;
-      }
-      // CCL (4-connectivity).
-      const out = [];
       let id = 0;
       for (let p = 0; p < w * h; p++) {
         if (mask[p] !== -2) continue;
@@ -359,87 +300,192 @@ if (!existsSync(`${DIST}/render3d/index.html`)) {
             if (mask[np] === -2) { mask[np] = bid; stack.push(np); }
           }
         }
-        if (pixels.length < 2) continue;
-        let sx = 0, sy = 0, maxDim = 1;
-        for (const q of pixels) { sx += q % w; sy += (q / w) | 0; }
-        const cx = sx / pixels.length, cy = sy / pixels.length;
-        // maxDim: längste Ausdehnung (bbox-Diagonale reicht hier).
+        let sx = 0, sy = 0;
         let x0 = w, x1 = 0, y0 = h, y1 = 0;
-        for (const q of pixels) { const qx = q % w, qy = (q / w) | 0; x0 = Math.min(x0, qx); x1 = Math.max(x1, qx); y0 = Math.min(y0, qy); y1 = Math.max(y1, qy); }
-        maxDim = Math.max(x1 - x0 + 1, y1 - y0 + 1);
-        // ON-Stats + Umfeld-Ring (4 px) im Max-Luma-Frame.
-        const mf = onFrame[pixels[0]];
         let onLuma = 0, onSat = 0;
-        for (const q of pixels) { onLuma += lumaAt(mf, q % w, (q / w) | 0); onSat += satMaxAt(mf, q % w, (q / w) | 0).sat; }
+        for (const q of pixels) {
+          const qx = q % w, qy = (q / w) | 0;
+          sx += qx; sy += qy;
+          x0 = Math.min(x0, qx); x1 = Math.max(x1, qx); y0 = Math.min(y0, qy); y1 = Math.max(y1, qy);
+          onLuma += luma[q]; onSat += satA[q];
+        }
         onLuma /= pixels.length; onSat /= pixels.length;
         let ringN = 0, ringLuma = 0, ringSat = 0;
         const rx0 = Math.max(0, x0 - 4), rx1 = Math.min(w - 1, x1 + 4), ry0 = Math.max(0, y0 - 4), ry1 = Math.min(h - 1, y1 + 4);
         for (let y = ry0; y <= ry1; y++) for (let x = rx0; x <= rx1; x++) {
-          const q = y * w + x;
-          if (mask[q] === bid) continue;
-          ringN++; ringLuma += lumaAt(mf, x, y); ringSat += satMaxAt(mf, x, y).sat;
+          if (mask[y * w + x] === bid) continue;
+          ringN++; ringLuma += luma[y * w + x]; ringSat += satA[y * w + x];
         }
-        // Duty je Pixel-Blob: ON = Luma im Frame ≥ (min + 0.5 × swing).
-        let onFrames = 0;
-        for (const q of pixels) {
-          const mnL = lumaAt(0, q % w, (q / w) | 0);
-          let on = 0;
-          for (let f = 0; f < pxAll.length; f++) if (lumaAt(f, q % w, (q / w) | 0) >= mnL + 0.5 * swing[q]) on++;
-          onFrames = Math.max(onFrames, on);
-        }
-        out.push({
-          id: bid, cx: Number(cx.toFixed(1)), cy: Number(cy.toFixed(1)),
-          px: pixels.length, maxDim, onFrame: mf,
+        blobs.push({
+          frame: f, cx: Number((sx / pixels.length).toFixed(1)), cy: Number((sy / pixels.length).toFixed(1)),
+          px: pixels.length, maxDim: Math.max(x1 - x0 + 1, y1 - y0 + 1),
           onLuma: Number(onLuma.toFixed(1)), onSat: Number(onSat.toFixed(3)),
           ringLuma: ringN ? Number((ringLuma / ringN).toFixed(1)) : null,
           ringSat: ringN ? Number((ringSat / ringN).toFixed(3)) : null,
-          duty: Number((onFrames / pxAll.length).toFixed(3)),
         });
       }
-      return out;
-    }, { dataUrls, blink: PINNED.blink });
-
-    // Zuordnung Glint ↔ injiziertes Gem + texelPx-Referenz.
-    for (const g of projected) {
-      if (g.sx === null) continue;
-      const pr = project(g.wx, ANCHOR_Y, g.wz);
-      g.spritePx = Number((PINNED.gemHeightM.medium * VH / (2 * pr.distM * tanF)).toFixed(1));
-      g.texelPx = Number((g.spritePx / 32).toFixed(2));
     }
-    let linked = 0;
-    for (const gl of glints) {
+    return blobs;
+  }
+`;;
+
+async function measureGlints(page, dataUrls, w, h) {
+  return page.evaluate(`(${GLINT_METRIC})(${JSON.stringify({ dataUrls, w, h, blink: PINNED.blink })})`);
+}
+
+/**
+ * Node-seitiges Tracking: Blobs über Frames zu Tracks clustern (Position),
+ * statisch (duty ≥ 0.875: Facetten/Halos) vs. blinkend (Glint-Kandidaten).
+ * anchorOf: (blob) => { key, texelPx, trackR } | null.
+ */
+function trackBlobs(blobs, frames, anchorOf) {
+  const tracks = [];
+  for (const b of blobs) {
+    const a = anchorOf(b);
+    const tr = a ? Math.max(PINNED.blink.trackR, (a.texelPx ?? 1) * 2) : PINNED.blink.trackR;
+    let best = null, bd = Infinity;
+    for (const t of tracks) {
+      if (t.anchor !== (a ? a.key : null)) continue;
+      const d = Math.hypot(t.cx - b.cx, t.cy - b.cy);
+      if (d < bd) { bd = d; best = t; }
+    }
+    if (best && bd <= tr) {
+      best.n += 1;
+      best.cx = Number(((best.cx * (best.n - 1) + b.cx) / best.n).toFixed(1));
+      best.cy = Number(((best.cy * (best.n - 1) + b.cy) / best.n).toFixed(1));
+      best.frames.add(b.frame);
+      best.blobs.push(b);
+    } else {
+      tracks.push({ anchor: a ? a.key : null, texelPx: a ? a.texelPx ?? null : null, cx: b.cx, cy: b.cy, n: 1, frames: new Set([b.frame]), blobs: [b] });
+    }
+  }
+  for (const t of tracks) {
+    t.duty = Number((t.frames.size / frames).toFixed(3));
+    t.static = t.duty >= PINNED.blink.staticDutyMin;
+    const dims = t.blobs.map((b) => b.maxDim).sort((x, y) => x - y);
+    t.maxDimMedian = dims[Math.floor(dims.length / 2)];
+    t.maxDimMax = dims[dims.length - 1];
+    t.pxMedian = t.blobs.map((b) => b.px).sort((x, y) => x - y)[Math.floor(dims.length / 2)];
+    t.onLuma = Number((t.blobs.reduce((s, b) => s + b.onLuma, 0) / t.blobs.length).toFixed(1));
+    t.onSat = Number((t.blobs.reduce((s, b) => s + b.onSat, 0) / t.blobs.length).toFixed(3));
+    t.ringLuma = Number((t.blobs.reduce((s, b) => s + (b.ringLuma ?? 0), 0) / t.blobs.length).toFixed(1));
+    delete t.blobs;
+    delete t.n;
+    t.frames = [...t.frames].sort((x, y) => x - y);
+  }
+  return tracks;
+}
+
+// ============================ TEIL A + B1 (Probe-Entry) ========================
+const B1 = { rendererString: null, rendererValid: false, jsErrors: 0, glints: [], crops: [] };
+result.partB1 = B1;
+
+if (bundleOk) {
+  const port = 5800 + Math.floor(Math.random() * 200);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", TMP], { stdio: "ignore" });
+  let browser = null;
+  try {
+    const base = `http://127.0.0.1:${port}`;
+    for (let i = 0; i < 100; i++) {
+      try { const r = await fetch(`${base}/probe-bundle.js`); if (r.ok) break; } catch { /* bereit */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    let pw;
+    try { pw = require("playwright"); } catch { pw = require("/usr/lib/node_modules/playwright"); }
+    browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
+    const context = await browser.newContext({ viewport: { width: VW, height: VH } });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => { B1.jsErrors++; result.errors.push(`B1 pageerror: ${e}`); });
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/Failed to load resource/.test(m.text())) { B1.jsErrors++; result.errors.push(`B1 console: ${m.text()}`); }
+    });
+    await page.goto(`http://127.0.0.1:${port}/probe.html`, { waitUntil: "load" });
+    await page.waitForFunction(() => !!window.__glint, null, { timeout: 15000 });
+    await page.evaluate(() => window.__glint.renderAt(0));
+
+    // ---------- TEIL A: Atlas + Shader (Quell-Niveau) ---------------------------
+    result.partA = await page.evaluate((P) => {
+      const u = window.__glint.uniforms;
+      const shader = String(window.__glint.fragShader ?? "");
+      const m = shader.match(/step\(([\d.]+),\s*fract\(uTime\s*\*\s*([\d.]+)/);
+      const dutySrc = m ? { threshold: Number(m[1]), freqHz: Number(m[2]), nominalDuty: Number((1 - Number(m[1])).toFixed(3)) } : null;
+      const atlas = u.uAtlas.value.image;
+      const ctx = atlas.getContext("2d");
+      const w = atlas.width, h = atlas.height;
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const hex = (v) => v.toString(16).padStart(2, "0");
+      const targets = Object.fromEntries(Object.entries(P.sparklePalette).map(([k, v]) => [k, [parseInt(hex(v).slice(0, 2), 16), parseInt(hex(v).slice(2, 4), 16), parseInt(hex(v).slice(4, 6), 16)]]));
+      const cell = P.cellPx;
+      const cells = [];
+      for (let ci = 0; ci * cell < w; ci++) {
+        const found = { candleWhite: [], lanternWhite: [] };
+        for (let y = 0; y < h; y++) for (let x = ci * cell; x < (ci + 1) * cell; x++) {
+          const i = (y * w + x) * 4;
+          for (const [k, rgb] of Object.entries(targets)) {
+            if (d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2]) found[k].push({ x: x - ci * cell, y });
+          }
+        }
+        cells.push({ cell: ci, candleWhite: found.candleWhite, lanternWhite: found.lanternWhite });
+      }
+      return { dutySrc, atlas: { w, h, cell }, cells };
+    }, { sparklePalette: PINNED.sparklePalette, cellPx: 32 });
+
+    // ---------- TEIL B1: deterministische Frame-Sequenz -------------------------
+    const seqDir = resolve(OUT, `frames-${TAG}-layer`);
+    mkdirSync(seqDir, { recursive: true });
+    const frameFiles = [];
+    for (let f = 0; f < PINNED.seq.frames; f++) {
+      await page.evaluate((t) => window.__glint.renderAt(t), Number((f * PINNED.seq.stepS).toFixed(4)));
+      const file = resolve(seqDir, `frame${String(f).padStart(2, "0")}.png`);
+      await page.screenshot({ path: file });
+      frameFiles.push(file);
+    }
+
+    // Projektionen der Bestückung (Basis je Anker).
+    const projected = PINNED.anchors.map((a) => {
+      const pr = project(a.xM, PINNED.anchorBaseY, a.zM);
+      const spritePx = Number((PINNED.gemHeightM.medium * VH / (2 * pr.distM * tanF)).toFixed(1));
+      return { key: a.key, xM: a.xM, zM: a.zM, elite: a.elite, heart: a.heart,
+        sx: Number(pr.sx.toFixed(1)), sy: Number(pr.sy.toFixed(1)), distM: Number(pr.distM.toFixed(2)),
+        spritePx, texelPx: Number((spritePx / 32).toFixed(2)) };
+    });
+
+    const dataUrls = frameFiles.map((f) => `data:image/png;base64,${readFileSync(f).toString("base64")}`);
+    const blobs = await measureGlints(page, dataUrls, VW, VH);
+    const tracks = trackBlobs(blobs, PINNED.seq.frames, (b) => {
       let best = null, bd = Infinity;
       for (const g of projected) {
-        if (g.sx === null) continue;
-        const d = Math.hypot(g.sx - gl.cx, g.sy - gl.cy);
+        const d = Math.hypot(g.sx - b.cx, g.sy - b.cy);
         if (d < bd) { bd = d; best = g; }
       }
       const radius = best ? best.spritePx * 0.75 + 4 : 0;
-      if (best && bd <= radius) { gl.anchor = best.key; gl.matchPx = Number(bd.toFixed(1)); gl.texelPx = best.texelPx; linked++; }
+      return best && bd <= radius ? { key: best.key, texelPx: best.texelPx, matchPx: Number(bd.toFixed(1)) } : null;
+    });
+    for (const t of tracks) {
+      if (!t.anchor) continue;
+      const g = projected.find((p) => p.key === t.anchor);
+      t.matchPx = Math.hypot(g.sx - t.cx, g.sy - t.cy).toFixed(1);
     }
-
-    // Gesamtdichte + Shots.
-    const glintPxTotal = glints.reduce((s, g) => s + g.px, 0);
-    B.densityShare = Number((glintPxTotal / (VW * VH)).toFixed(5));
-    B.glints = glints;
-    B.linked = linked;
-    B.unlinked = glints.length - linked;
-    B.projected = projected;
-    B.injectedCount = injectedCount;
-    B.gemPlan = gemPlan;
-    B.playerDistMinM = Number(Math.min(...gemPlan.map((g) => g.distPlayerM)).toFixed(2));
-    B.seq = { frames: frameFiles.length, stepS: PINNED.seq.stepS, tStart: Number(tSeqStart.toFixed(3)) };
+    B1.tracks = tracks;
+    B1.glints = tracks.filter((t) => t.anchor && !t.static);
+    B1.staticTracks = tracks.filter((t) => t.anchor && t.static);
+    B1.unlinkedBlink = tracks.filter((t) => !t.anchor && !t.static);
+    B1.linked = B1.glints.length;
+    B1.unlinked = B1.unlinkedBlink.length;
+    B1.projected = projected;
+    const glintBlobFrames = B1.glints.reduce((s, t) => s + t.frames.length, 0);
+    const glintPxMean = B1.glints.reduce((s, t) => s + t.pxMedian * t.frames.length, 0) / Math.max(1, glintBlobFrames);
+    B1.densityShare = Number((glintPxMean * (glintBlobFrames / PINNED.seq.frames) / (VW * VH)).toFixed(6));
 
     // Crop-Shots (nah 4x, mitte 3x, fern 3x) — Belege + AD-Grundlage.
     const cropSpec = [
-      { key: "nah", cw: 320, ch: 220, zoom: 4 },
-      { key: "mitte", cw: 300, ch: 200, zoom: 3 },
-      { key: "fern", cw: 280, ch: 180, zoom: 3 },
+      { key: "nah", cw: 300, ch: 220, zoom: 4 },
+      { key: "mitte", cw: 260, ch: 180, zoom: 3 },
+      { key: "fern", cw: 240, ch: 160, zoom: 3 },
     ];
-    B.crops = [];
     for (const c of cropSpec) {
       const g = projected.find((p) => p.key === c.key);
-      if (!g || g.sx === null) continue;
+      if (!g) continue;
       const src = await page.evaluate(async (a) => {
         const img = new Image(); img.src = a.dataUrl; await img.decode();
         const cv = document.createElement("canvas");
@@ -454,15 +500,110 @@ if (!existsSync(`${DIST}/render3d/index.html`)) {
       }, { dataUrl: dataUrls[0], cx: Math.max(0, Math.min(VW - c.cw, Math.round(g.sx - c.cw / 2))), cy: Math.max(0, Math.min(VH - c.ch, Math.round(g.sy - c.ch / 2))), cw: c.cw, ch: c.ch, zoom: c.zoom });
       const file = resolve(OUT, `gem-glint-${TAG}-${c.key}.png`);
       writeFileSync(file, Buffer.from(src.split(",")[1], "base64"));
-      B.crops.push(file.replace(OUT + "/", ""));
+      B1.crops.push(file.replace(OUT + "/", ""));
     }
 
-    const info = await page.evaluate(() => window.__lf3d.rendererString);
-    B.rendererString = info;
-    B.rendererValid = !PINNED.rendererMustNotMatch.test(String(info));
-    if (!B.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${info}`);
+    const info = await page.evaluate(() => window.__glint.rendererString());
+    B1.rendererString = info;
+    B1.rendererValid = !PINNED.rendererMustNotMatch.test(String(info));
+    if (!B1.rendererValid) result.errors.push(`B1 ungültiger WebGL-Renderer: ${info}`);
   } catch (err) {
-    result.errors.push(String(err));
+    result.errors.push(`B1: ${err}`);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    server.kill();
+  }
+}
+
+// ============================ TEIL B2 (Spiel-Frame) ============================
+const B2 = { rendererString: null, rendererValid: false, jsErrors: 0, pickupsWired: null, glints: [] };
+result.partB2 = B2;
+{
+  const server = spawn("python3", ["-m", "http.server", String(5800 + Math.floor(Math.random() * 200)), "--bind", "127.0.0.1", "-d", DIST], { stdio: "ignore" });
+  let browser = null;
+  try {
+    if (!existsSync(`${DIST}/render3d/index.html`)) {
+      result.errors.push(`${DIST}/render3d/index.html fehlt — erst 'npm run build' ausführen.`);
+    } else {
+      const port = Number(server.spawnargs[3]);
+      const base = `http://127.0.0.1:${port}`;
+      for (let i = 0; i < 100; i++) {
+        try { const r = await fetch(`${base}/render3d/index.html`); if (r.ok) break; } catch { /* bereit */ }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      let pw;
+      try { pw = require("playwright"); } catch { pw = require("/usr/lib/node_modules/playwright"); }
+      browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
+      const context = await browser.newContext({ viewport: { width: VW, height: VH } });
+      const FORGE = join(homedir(), "games/.assetforge/done");
+      const glbDir = (name) => existsSync(FORGE) ? require("node:fs").readdirSync(FORGE).find((d) => d.includes(`-${name}-`)) ?? null : null;
+      await context.route("**/v2/props/*.glb", (route) => {
+        const name = route.request().url().split("/").pop().replace(".glb", "");
+        const dir = glbDir(name);
+        const p = dir ? join(FORGE, dir, `${name}.glb`) : null;
+        if (!p || !existsSync(p)) return route.fulfill({ status: 404, body: "fehlt" });
+        return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
+      });
+      const page = await context.newPage();
+      page.on("pageerror", (e) => { B2.jsErrors++; result.errors.push(`B2 pageerror: ${e}`); });
+      page.on("console", (m) => {
+        if (m.type() === "error" && !/Failed to load resource/.test(m.text())) { B2.jsErrors++; result.errors.push(`B2 console: ${m.text()}`); }
+      });
+      await page.goto(`${base}/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
+      await page.waitForFunction(() => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"), { timeout: 20000 });
+      await page.evaluate((res) => {
+        window.__lf3d.setResolution(res[0], res[1]);
+        window.__lf3d.sight.setCamera("ground");
+      }, [VW, VH]);
+      await page.evaluate(() => new Promise((res) => {
+        let n = 0;
+        const tick = () => { if (++n < 30) requestAnimationFrame(tick); else res(n); };
+        requestAnimationFrame(tick);
+      }));
+
+      B2.pickupsWired = await page.evaluate(() => !!window.__lf3dPickups);
+
+      // Echtzeit-Sequenz (16 × 90 ms) über tSec.
+      const tSecNow = () => page.evaluate(() => {
+        const p = window.__lf3d?.post;
+        const v = typeof p?.tSec === "function" ? p.tSec() : p?.tSec;
+        return typeof v === "number" ? v : 0;
+      });
+      const waitTSec = (target) => page.waitForFunction((tgt) => {
+        const p = window.__lf3d?.post;
+        const v = typeof p?.tSec === "function" ? p.tSec() : p?.tSec;
+        return typeof v === "number" && v >= tgt;
+      }, target, { timeout: 30000, polling: "raf" });
+      const t0 = (await tSecNow()) + 0.4;
+      const seqDir = resolve(OUT, `frames-${TAG}-game`);
+      mkdirSync(seqDir, { recursive: true });
+      const frameFiles = [];
+      for (let f = 0; f < PINNED.seq.frames; f++) {
+        await waitTSec(t0 + f * PINNED.seq.stepS);
+        const file = resolve(seqDir, `frame${String(f).padStart(2, "0")}.png`);
+        await page.screenshot({ path: file });
+        frameFiles.push(file);
+      }
+      const dataUrls = frameFiles.map((f) => `data:image/png;base64,${readFileSync(f).toString("base64")}`);
+      const blobs = await measureGlints(page, dataUrls, VW, VH);
+      const tracks = trackBlobs(blobs, PINNED.seq.frames, () => null);
+      // Game-Frame: kein pickups-Anker bekannt → Tracks statisch vs. blinkend.
+      B2.tracks = tracks;
+      B2.glints = tracks.filter((t) => !t.static);
+      B2.staticCount = tracks.filter((t) => t.static).length;
+      B2.densityShare = Number((B2.glints.reduce((s, t) => s + t.pxMedian * t.frames.length, 0) / (PINNED.seq.frames * VW * VH)).toFixed(5));
+
+      const fullShot = resolve(OUT, `gem-glint-${TAG}-game-full.png`);
+      writeFileSync(fullShot, Buffer.from(dataUrls[0].split(",")[1], "base64"));
+      B2.fullShot = fullShot.replace(OUT + "/", "");
+
+      const info = await page.evaluate(() => window.__lf3d.rendererString);
+      B2.rendererString = info;
+      B2.rendererValid = !PINNED.rendererMustNotMatch.test(String(info));
+      if (!B2.rendererValid) result.errors.push(`B2 ungültiger WebGL-Renderer: ${info}`);
+    }
+  } catch (err) {
+    result.errors.push(`B2: ${err}`);
   } finally {
     if (browser) await browser.close().catch(() => {});
     server.kill();
@@ -472,9 +613,9 @@ if (!existsSync(`${DIST}/render3d/index.html`)) {
 // ---------- Gates (VOR der Messung gepinnt, s. Header) -------------------------
 {
   const A = result.partA;
-  const B = result.partB;
-  if (A && B) {
-    // G1: Atlas-Sparkle je Zelle.
+  const B1_ = result.partB1;
+  const B2_ = result.partB2;
+  if (A && B1_) {
     const gemCells = A.cells.filter((c) => c.cell <= 2);
     const eliteCell = A.cells.find((c) => c.cell === 4);
     const heartCell = A.cells.find((c) => c.cell === 3);
@@ -486,35 +627,40 @@ if (!existsSync(`${DIST}/render3d/index.html`)) {
       detail: `Gems ${gemCells.map((c) => c.candleWhite.length + c.lanternWhite.length).join("/")} px nahe Achse (Tol ±${PINNED.axisTolTexels}), Elite ${eliteCell ? eliteCell.candleWhite.length + eliteCell.lanternWhite.length : "?"} px, Herz ${heartCell ? heartCell.candleWhite.length + heartCell.lanternWhite.length : "?"} px` });
     result.gates.push({ check: "G2-duty-src", pass: !!A.dutySrc && Math.abs(A.dutySrc.nominalDuty - 0.30) < 0.005,
       detail: A.dutySrc ? `Schwelle ${A.dutySrc.threshold}, freq ${A.dutySrc.freqHz} Hz → Duty ${A.dutySrc.nominalDuty}` : "keine Blink-Konstanten gefunden" });
-    const linkedGlints = (B.glints ?? []).filter((g) => g.anchor);
+    const linkedGlints = B1_.glints.filter((g) => g.anchor);
     const dutyOk = linkedGlints.length > 0 && linkedGlints.every((g) => g.duty >= PINNED.dutyGate[0] && g.duty <= PINNED.dutyGate[1]);
     result.gates.push({ check: "G3-duty-frame", pass: dutyOk,
       detail: linkedGlints.length ? `Dutys: ${linkedGlints.map((g) => g.duty).join("/")} (Gate ${PINNED.dutyGate.join("–")})` : "keine zugeordneten Glints" });
-    const sizeOk = linkedGlints.length > 0 && linkedGlints.every((g) => g.maxDim <= PINNED.sizeGateFactor * g.texelPx + 2);
+    const sizeOk = linkedGlints.length > 0 && linkedGlints.every((g) => g.maxDimMedian <= PINNED.sizeGateFactor * g.texelPx + 2);
     result.gates.push({ check: "G4-glint-size", pass: sizeOk,
-      detail: linkedGlints.length ? `maxDim/texelPx: ${linkedGlints.map((g) => `${g.maxDim}/${g.texelPx}`).join(" ")} (Gate ≤ ${PINNED.sizeGateFactor}×texelPx+2)` : "keine zugeordneten Glints" });
-    result.gates.push({ check: "G5-density", pass: (B.densityShare ?? 1) <= PINNED.densityGateShare,
-      detail: `Glint-Pixel-Anteil ${(B.densityShare * 100).toFixed(3)} % (Gate ≤ ${(PINNED.densityGateShare * 100).toFixed(0)} %)` });
-    result.gates.push({ check: "G6-renderer-errors", pass: !!B.rendererValid && B.jsErrors === 0,
-      detail: `${B.rendererString} (valid ${B.rendererValid}), JS-Fehler ${B.jsErrors}` });
+      detail: linkedGlints.length ? `maxDim-Median/texelPx: ${linkedGlints.map((g) => `${g.maxDimMedian}/${g.texelPx}`).join(" ")} (Gate ≤ ${PINNED.sizeGateFactor}×texelPx+2)` : "keine zugeordneten Glints" });
+    result.gates.push({ check: "G5-density", pass: (B1_.densityShare ?? 1) <= PINNED.densityGateShare,
+      detail: `Glint-Pixel-Anteil Layer-Frame ${((B1_.densityShare ?? 0) * 100).toFixed(3)} % (Gate ≤ ${(PINNED.densityGateShare * 100).toFixed(0)} %)` });
+    result.gates.push({ check: "G6-renderer-errors", pass: !!B1_.rendererValid && B1_.jsErrors === 0 && (B2_.rendererValid ?? true) && B2_.jsErrors === 0,
+      detail: `Layer: ${B1_.rendererString}, Spiel: ${B2_.rendererString}, JS-Fehler ${B1_.jsErrors + B2_.jsErrors}` });
   }
-  result.pass = result.gates.length > 0 && result.gates.every((g) => g.pass) && result.errors.length === 0;
+  // G7: DOKU-Gate (kein Fail der Layer-Optik) — Verdrahtung im Spiel-Entry.
+  result.gates.push({ check: "G7-wiring-doku", pass: true,
+    detail: `PickupsLayer im Spiel-Entry (main.ts) verdrahtet: ${B2_?.pickupsWired ?? "unbekannt"} — bei false stammen Blink-Strichel im Spiel-Frame NICHT aus pickups.ts (${B2_?.glints?.length ?? "?"} Blink-Tracks im Spiel-Frame gemessen, ${B2_?.staticCount ?? "?"} statische Tracks, Anteil ${(((B2_?.densityShare ?? 0)) * 100).toFixed(3)} %)` });
+  result.pass = result.gates.filter((g) => g.check !== "G7-wiring-doku").every((g) => g.pass) && result.errors.length === 0;
 }
-
-function readdirSafe(dir) { try { return require("node:fs").readdirSync(dir); } catch { return []; } }
 
 writeFileSync(resolve(OUT, `gem-glint-${TAG}.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify({
   tag: TAG, pass: result.pass,
   gates: result.gates, errors: result.errors,
   partA: result.partA ? { dutySrc: result.partA.dutySrc, cells: result.partA.cells.map((c) => ({ cell: c.cell, cw: c.candleWhite.length, lw: c.lanternWhite.length, at: c.candleWhite.concat(c.lanternWhite) })) } : null,
-  partB: result.partB ? {
-    glints: (result.partB.glints ?? []).map((g) => ({ anchor: g.anchor ?? null, cx: g.cx, cy: g.cy, px: g.px, maxDim: g.maxDim, duty: g.duty, onLuma: g.onLuma, onSat: g.onSat, ringLuma: g.ringLuma, texelPx: g.texelPx ?? null, matchPx: g.matchPx ?? null })),
-    linked: result.partB.linked, unlinked: result.partB.unlinked,
-    densityShare: result.partB.densityShare, injectedCount: result.partB.injectedCount,
-    playerDistMinM: result.partB.playerDistMinM,
-    projected: result.partB.projected,
-    crops: result.partB.crops,
+  partB1: result.partB1 ? {
+    glints: (result.partB1.glints ?? []).map((t) => ({ anchor: t.anchor, cx: t.cx, cy: t.cy, duty: t.duty, maxDimMedian: t.maxDimMedian, maxDimMax: t.maxDimMax, pxMedian: t.pxMedian, onLuma: t.onLuma, onSat: t.onSat, ringLuma: t.ringLuma, texelPx: t.texelPx, matchPx: t.matchPx })),
+    staticTracks: (result.partB1.staticTracks ?? []).length, unlinkedBlink: (result.partB1.unlinkedBlink ?? []).length,
+    linked: result.partB1.linked,
+    densityShare: result.partB1.densityShare, projected: result.partB1.projected, crops: result.partB1.crops,
   } : null,
-  rendererString: result.partB?.rendererString ?? null,
+  partB2: result.partB2 ? {
+    pickupsWired: result.partB2.pickupsWired, glintCount: result.partB2.glints.length,
+    glints: (result.partB2.glints ?? []).slice(0, 24).map((t) => ({ cx: t.cx, cy: t.cy, duty: t.duty, maxDimMedian: t.maxDimMedian, maxDimMax: t.maxDimMax, pxMedian: t.pxMedian, onLuma: t.onLuma, onSat: t.onSat, ringLuma: t.ringLuma })),
+    staticCount: result.partB2.staticCount,
+    densityShare: result.partB2.densityShare, fullShot: result.partB2.fullShot,
+  } : null,
+  rendererString: { layer: result.partB1?.rendererString, game: result.partB2?.rendererString },
 }, null, 2));
