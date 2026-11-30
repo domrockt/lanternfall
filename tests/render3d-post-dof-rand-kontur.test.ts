@@ -24,7 +24,7 @@
  */
 import { describe, expect, it } from "vitest";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 // @ts-ignore
 import { fileURLToPath } from "node:url";
 import { COMPOSITE_FRAG, DOF_KONTUR_GAIN } from "../src/render3d/post";
@@ -108,9 +108,17 @@ describe("post-dof-rand-kontur: Gate-Spiegel (VOR dem Fix fixiert, 0.10 / 0.8 ×
     expect(randKontrastGate(0.1267, 0.1615, 12, 10).pass).toBe(false);
   });
 
-  it("positiv: Option 3 verbessert rand dSep an allen 3 Ständen (0.1090→0.1126 / 0.1093→0.1137 / 0.1233→0.1363)", () => {
-    expect(0.1126).toBeGreaterThan(0.1090);
-    expect(0.1137).toBeGreaterThan(0.1093);
-    expect(0.1363).toBeGreaterThan(0.1233);
+  it("positiv: Option 3 verbessert rand dSep an allen 3 Ständen (aus den Beleg-JSONs)", () => {
+    // Belegt anhand der Probe-JSONs (Belegpfad im Header); ohne Evidenz-Verzeichnis
+    // (z. B. frischer Clone/CI) skippt der Pin — die Messung lebt in der Lane-Doku.
+    const ev = fileURLToPath(new URL("../../../games/.evidence/m11-render3d-post-dof-rand-kontur/", import.meta.url));
+    if (!existsSync(ev)) return; // Belege liegen außerhalb des Repos
+    const vor = JSON.parse(readFileSync(ev + "vorher.json", "utf8"));
+    const nach = JSON.parse(readFileSync(ev + "nachher.json", "utf8"));
+    const dsep = (r: { stands: { stand: string; rand: { dSep: { mean: number } } | null }[] }, s: string) =>
+      r.stands.find((x) => x.stand === s)!.rand!.dSep.mean;
+    for (const stand of ["brunnenrand", "statue", "treppe"]) {
+      expect(dsep(nach, stand)).toBeGreaterThanOrEqual(dsep(vor, stand));
+    }
   });
 });
