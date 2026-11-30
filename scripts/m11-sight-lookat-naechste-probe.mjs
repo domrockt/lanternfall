@@ -236,6 +236,7 @@ if (EXPECT === "nah") {
       }), frames);
 
       mkdirSync(SHOTS, { recursive: true });
+      result.anchors = []; // K4-Ergebnisse ersetzen die K1-Vorher-Einträge (Gate prüft nur die K4-Messung)
       for (const an of anchors) {
         // ?sightAnchor=<typeId> — der K2-Fix übergibt den wispRuinAnchors-Anker
         // direkt als Look-at-Ziel (Kamera-Anker rückt auf den Anker).
@@ -245,6 +246,10 @@ if (EXPECT === "nah") {
           { timeout: 20000 },
         );
         await page.waitForFunction(() => window.__lf3d?.kamera?.heroReady, { timeout: 20000 });
+        // Die Anker-Auflösung hängt an props.ready (Boot-Pfad) — explizit
+        // abwarten, sonst liest die Probe lookAt() vor dem Setzen (Race,
+        // Diagnose ~/tmp/m11-sight-lookat-diag.mjs).
+        await page.evaluate(() => window.__lf3d.propsReady);
         const evalRes = await page.evaluate((typeId) => {
           window.__lf3d.setResolution(1280, 720);
           window.__lf3d.sight.setCamera("closeup");

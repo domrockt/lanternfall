@@ -43545,17 +43545,22 @@
       "id": 25337,
       "title": "m11-render3d-sight-lookat-naechste K2: Fix nearest-instance + ?sightAnchor=<id>",
       "description": "resolveSightLookAtFromStatus bevorzugt die Instanz nächst zur Spieler-Pose (deterministisch bei Gleichstand: Listenreihenfolge); Option ?sightAnchor=<typeId> übergibt Anker-Position direkt an die Probe (wispRuinAnchors nur lesend importiert, KEINE Edits an details.ts/propsGltf.ts/worldfield.ts). Kein Spielverhalten außer Framing.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T11:49:44Z",
           "by": "build",
           "text": "todo → doing: K2 Start: resolveSightLookAtFromStatus + optionale Pose (nearest, deterministisch) und ?sightAnchor=<typeId> (Anker-Übergabe, wispRuinAnchors nur lesend importiert)."
+        },
+        {
+          "at": "2026-11-30T11:51:54Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Commit 84051812 — nearest-Pose-Wahl deterministisch, ?sightAnchor=<typeId> + sight.setAnchor; Erhalt-Pins grün (23 Tests sight-lookat+wisp-drift-clamp)."
         }
       ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:49:44Z"
+      "updated": "2026-11-30T11:51:54Z"
     },
     {
       "id": 25338,
@@ -43582,11 +43587,17 @@
       "id": 25339,
       "title": "m11-render3d-sight-lookat-naechste K4: Nah-Shots der 4 Anker",
       "description": "Nah-Shots der 4 Ruinen-Anker (?sightAnchor=...), Framing-Ziel = Anker-Exemplar. Gate: Distanz Anker -> Framing-Ziel < 0,5 m je Anker (Probe-JSON + shots/abnahme/m11-sight-lookat-naechste-*.png in git, Mess-JSON nach ~/games/.evidence/).",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:51:59Z",
+          "by": "build",
+          "text": "todo → doing: K4 Start: npm run build, Browser-Probe ?sightAnchor je Anker (closeup+hideHero), Gate Distanz Anker→Framing-Ziel < 0,5 m, Shots nach shots/abnahme/."
+        }
+      ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:41:24Z"
+      "updated": "2026-11-30T11:51:59Z"
     }
   ]
 }

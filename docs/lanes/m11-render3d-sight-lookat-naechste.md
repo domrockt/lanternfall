@@ -49,10 +49,24 @@ nächste gewinnt), Determinismus bei Gleichstand, Pins: ohne Pose erste Instanz
 
 ## K4 — Abnahme (#25339)
 
-Nah-Shots der 4 Anker über `?sightAnchor=<typeId>` (closeup + hideHero), Gate:
-**Distanz Anker → Framing-Ziel < 0,5 m je Anker** (gemessen in `sight.lookAt()`).
-JSON: `~/games/.evidence/m11-render3d-sight-lookat-naechste/nachher.json`;
-Shots: `shots/abnahme/m11-sight-lookat-naechste-<typeId>.png`.
+Nah-Shots der 4 Anker über `?sightAnchor=<typeId>` (closeup + hideHero, Boot-Pfad),
+Gate: **Distanz Anker → Framing-Ziel < 0,5 m je Anker** — gemessen in `sight.lookAt()`:
+
+| Anker | Framing-Ziel | Distanz zum Anker | PASS |
+|---|---|---|---|
+| ruin_well | anchor:ruin_well (28.805, 47.535), h=1,4 m | 0,000 m | ✓ |
+| ruin_statue | anchor:ruin_statue (71.966, 31.131), h=2,6 m | 0,000 m | ✓ |
+| ruin_fallen_arch | anchor:ruin_fallen_arch (101.011, 48.834), h=1,2 m | 0,000 m | ✓ |
+| ruin_stairs | anchor:ruin_stairs (102.134, 51.992), h=1,6 m | 0,000 m | ✓ |
+
+JSON: `~/games/.evidence/m11-render3d-sight-lookat-naechste/nachher.json` (pass=true,
+0 JS-Fehler); Shots: `shots/abnahme/m11-sight-lookat-naechste-<typeId>.png` (4×, 1280×720,
+2× nearest gesichtet): je Shot steht das gebundene Wisp-Paar mittig am Anker —
+das bisher verfehlte Framing-Ziel.
+
+Probe-Hinweis (Diagnose): die Anker-Auflösung hängt an `props.ready` — die Probe wartet
+jetzt explizit auf `__lf3d.propsReady`, bevor sie `sight.lookAt()` liest (sonst Race:
+bootLookAt null, obwohl die Auflösung kurz darauf greift).
 
 ## Offene Punkte / Hinweise
 
