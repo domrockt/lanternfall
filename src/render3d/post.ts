@@ -795,12 +795,22 @@ export class PostPipeline {
    * K2 (m11-render3d-scenert-halffloat): HalfFloat nur, wenn die Runtime
    * Render-to-HalfFloat anbietet (EXT_color_buffer_float). three 0.187 ist
    * WebGL2-only — der alte WebGL1-Fallback-Fall existiert nicht mehr; ohne
-   * Extension gilt der alte Ist-Stand (UnsignedByte).
+   * Extension gilt der alte Ist-Stand (UnsignedByte). Tolerant gegen
+   * Test-Stubs ohne getContext (-> Fallback, keine jsErrors).
    */
   static resolveSceneRtType(renderer: THREE.WebGLRenderer): THREE.TextureDataType {
-    return renderer.getContext().getExtension("EXT_color_buffer_float")
-      ? THREE.HalfFloatType
-      : THREE.UnsignedByteType;
+    // Enger Guard zuerst (Test-Stubs ohne getContext), try/catch nur für
+    // echte WebGL-Fehler im getContext/getExtension-Aufruf:
+    if (typeof (renderer as Partial<THREE.WebGLRenderer>).getContext !== "function") {
+      return THREE.UnsignedByteType;
+    }
+    try {
+      return renderer.getContext().getExtension("EXT_color_buffer_float")
+        ? THREE.HalfFloatType
+        : THREE.UnsignedByteType;
+    } catch {
+      return THREE.UnsignedByteType;
+    }
   }
 
   constructor(renderer: THREE.WebGLRenderer, width: number, height: number) {

@@ -85,6 +85,43 @@ Textur-Kontrast VOR dem Encode erhöhen) — dort bewusst NICHT editiert
 Profil, B-Kanal leicht entcrushed (crushBShare 3,9 → 2,8 %), kein Kosten-
 Anzeichen (Probe-Laufzeit unverändert),dtype-Konsistenz gepinnt (K4).
 
+**Bewusst akzeptierte Semantik-Änderung (Reviewer-Befund 1):** Mit HalfFloat
+wird der Szene-Zwischenstand nicht mehr implizit auf [0,1] geclamped —
+Werte > 1,0 erreichen Bloom-Schwelle/DoF unverzerrt (vorher 8-bit-Clamp).
+Die Welt ist LDR (Toon-Licht 3 Stufen, kein HDR-Renderweg), und die K3-
+Messung zeigt den sichtbaren Pfad unverändert (lit-Korridore ±0,2 %,
+nearWhite 0 %, kein Bloom-Ausreißer im Pool). Der Fall bleibt beobachtet;
+sollte ein späterer Hebel Werte > 1,0 erzeugen, ist der Bloom-Threshold
+(0,72) der betroffene Leser und dann mit Erhalt-Pin zu prüfen.
+
 ## K4 — Test + Doku (#24608)
 
-*(offen)*
+`tests/render3d-scenert-halffloat.test.ts` (4 Tests):
+- (a) `resolveSceneRtType`: HalfFloat nur mit `EXT_color_buffer_float`, sonst
+  Fallback UnsignedByte; tolerant gegen Test-Stubs ohne `getContext`
+  (Fix im Guard: try/catch → Fallback — ohne ihn brachen 5 fremde Post-Tests,
+  die PostPipeline mit Stub-Renderern bauen; nach Fix 51/51 in den betroffenen
+  Dateien, Gesamtsuite 4638/4638 grün).
+- (b) RT-Vertrag: sceneRT HalfFloat, Bloom/DoF bewusst UnsignedByte,
+  `resize()` (setSize) erhält den dtype.
+- (c) Erhalt-Toleranz-Pin: Ausgabe über HalfFloat-Zwischenstand vs. 8-bit-Ist
+  — Boden-Band (linear >= 0,03) max 2 LSB, ab linear 0,1 max 1 LSB
+  (praktisch bitgleich); nur im Encode-Toe bis 6 LSB (kein Boden-Pixel dort).
+  Encode-Kompressor bei Luma 0,85 unverändert ~0,5 (0,45–0,55 gepinnt).
+- (d) Konstruktor/Resize/Dispose ohne Extension (Fallback-Pfad) werfen nicht.
+
+Fremde Test-Dateien (render3d-palette-kuehl.test.ts, render3d-ew-scherben-tint.test.ts)
+unangetastet (git diff leer). Build rc=0.
+
+**Lane-Ergebnis:** HalfFloat-SceneRT ist sauber verdrahtet und erhalten, erreicht
+aber das Struktur-Zielband nicht (inside-HP 6,71 → 6,88 vs. >= 10). Der Hebel
+für den Pool liegt auf der multiplikativen Weltseite (worldfield.ts, Textur-
+Kontrast VOR dem sRGB-Encode) — dort bewusst nicht editiert (laufende Kette).
+
+Belege (alle außerhalb des Repos):
+- `~/games/.evidence/m11-render3d-scenert-halffloat/boden-post-scenert-vorher.json`
+- `~/games/.evidence/m11-render3d-scenert-halffloat/scenert-halffloat-vorher.json`
+- `~/games/.evidence/m11-render3d-scenert-halffloat/scenert-halffloat-nachher.json`
+- `~/games/.evidence/m11-post-frost-ew-lesbarkeit/m11-post-frost-ew-scenert-nachher.json`
+- PNG-Shots daneben (vorher/nachher game-Stand).
+
