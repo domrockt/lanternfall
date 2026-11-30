@@ -42090,11 +42090,17 @@
       "id": 24443,
       "title": "m11-render3d-lights-pilz-farb-bind K4: Erhalt (tsc/build/Pins render3d-billboard-tint[-abnahme]) + Lane-Doku",
       "description": "Abnahmekriterium: npx tsc --noEmit rc=0, npm run build rc=0, Pins tests/render3d-billboard-tint.test.ts + render3d-billboard-tint-abnahme.test.ts grün; volle Suite mit dokumentiertem bekannten Pin-Bruch (pilz-punktlicht 0x3fd0c9-Pin, fremde Area) + Meldung; Lane-Doku K1-K4 belegt.",
-      "column": "todo",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T09:20:36Z",
+          "by": "build",
+          "text": "todo → done: K4 PASS: tsc rc=0, build rc=0, Ziel-Pins billboard-tint + -abnahme + shader-wrap-rest grün; volle Suite 4609/4610 — 1 FAIL = dokumentierter Fremd-Pin pilz-punktlicht:81 (Re-Pin merge-reif in pilz-emissive-const). .lane-done Commit 0f8214c2. Lane fertig."
+        }
+      ],
       "created": "2026-11-30T09:09:57Z",
-      "updated": "2026-11-30T09:09:57Z"
+      "updated": "2026-11-30T09:20:36Z"
     }
   ]
 }
