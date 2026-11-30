@@ -44630,21 +44630,38 @@
       "id": 25821,
       "title": "m11-wasser-reed-js-saum K3: Pins 4 dev=2-Fälle in 2 Testdateien",
       "description": "Pins in tests/render3d-water-ufer-w2.test.ts und tests/render3d-wasser-schilf-stufen.test.ts für seeds 1234/ri15, 5555/ri8, 5555/ri15, 90210/ri2. Bestehende Pins nur anheben, wenn Semantik es belegt; Begründung je Pin ins Commit. Abnahmekriterium: vitest rc=0, neue Pins decken die 4 Fälle ab.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:33:25Z",
+          "by": "build",
+          "text": "todo → blocked: K3 Pins fuer die 4 dev=2-Faelle nicht schreibbar: K2-Fix hebt die Faelle nicht auf dev<=1 (K4-Lauf reed-js-saum-k4: 8 Faelle dev>=2, Satz zudem probes Versions-abhaengig). Pins auf dev<=1 wären rot — Karte hängt an K2/Lead-Entscheidung (a)/(c)."
+        }
+      ],
       "created": "2026-11-30T13:24:55Z",
-      "updated": "2026-11-30T13:24:55Z"
+      "updated": "2026-11-30T14:33:25Z"
     },
     {
       "id": 25822,
       "title": "m11-wasser-reed-js-saum K4: Abnahme Probe + Screenshots + AD-Stichprobe",
       "description": "scripts/m11-wasser-schilf-zaehler-v2.mjs NUR LESEN/AUSFÜHREN ausführen: 48/48 erkannt bleiben UND die 4 dev=2-Fälle auf dev<=1. Screenshots je Fall shots/abnahme/m11-wasser-reed-js-saum-*.png, art-director-Stichprobe Optik unverändert (>=4/5), Renderer-String im Beleg (kein SwiftShader). Dann lane-done.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:31:14Z",
+          "by": "build",
+          "text": "todo → doing: K4 Abnahme: unveränderte Probe auf Lane-Stand (HEAD adcc66c5 + K2-Fix), Supervisor-Steer befolgt: nur 48/48 + 4 dev=2-Fälle prüfen"
+        },
+        {
+          "at": "2026-11-30T14:33:25Z",
+          "by": "build",
+          "text": "doing → blocked: K4 Abnahme Probe reed-js-saum-k4 (unveraenderte Probe, eigener Stand HEAD adcc66c5): 48/48 erkannt PASS, aber gegenprobeDevMax1=3 (n 48) FAIL, mainStandDevMax1=3 (n 15) FAIL — 8 Faelle dev>=2 (1234 ri4/14/15, 5555 ri11/14/15, 90210 ri12/14; main ri12/14). Determinismus bitgleich, Renderer RPL-S iGPU gueltig, 0 JS-Fehler. Gegencheck (1x, git diff main...HEAD water.ts): nur JS-Truth +157 Zeilen, Shader-Strings unveraendert => Render bitgleich main; FAIL-Satz von Probe-Weiterentwicklung (Leg C = Option c, Probe-Lane eigenstaendig) nicht durch Lane-Stand beeinflussbar. Option (b) belegt gescheitert (K2 + K4); Option (a)/(c)-Entscheidung beim Lead. blocked, kein weiteres Graben (Supervisor-Steer befolgt). Beleg: ~/games/.evidence/m11-wasser-reed-js-saum/reed-js-saum-k4-probe.json"
+        }
+      ],
       "created": "2026-11-30T13:24:55Z",
-      "updated": "2026-11-30T13:24:55Z"
+      "updated": "2026-11-30T14:33:25Z"
     }
   ]
 }
