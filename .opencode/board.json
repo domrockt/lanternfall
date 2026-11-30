@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23097,
+  "next": 23120,
   "cards": [
     {
       "id": 1,
@@ -38824,6 +38824,42 @@
       "notes": [],
       "created": "2026-11-30T00:27:14Z",
       "updated": "2026-11-30T00:27:14Z"
+    },
+    {
+      "id": 23117,
+      "title": "m11-tests-separation-laststabil K1: Repro unter Last — separation-crowd 3x Suite-Parallel-Lauf, JSON nach evidence",
+      "description": "Abnahmekriterium: separation-crowd.test.ts unter simulierter Last (CPU-Busy-Worker + parallele Builds) in 3 Wiederholungen gelaufen; je Run ein JSON in ~/games/.evidence/m11-tests-separation-laststabil/. Befund dokumentiert (flake reproduziert oder nicht, mit Zahlen). Kein Fix in dieser Karte.",
+      "column": "doing",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-11-30T00:38:14Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Repro-Messung unter Last vorbereitet."
+        }
+      ],
+      "created": "2026-11-30T00:38:10Z",
+      "updated": "2026-11-30T00:38:14Z"
+    },
+    {
+      "id": 23118,
+      "title": "m11-tests-separation-laststabil K2: Root-Cause (Datei+Zeile) + lastunabhängiger Fix im Test-Rahmen",
+      "description": "Abnahmekriterium: Root-Cause des Last-Flakes in tests/separation-crowd.test.ts benannt (Datei+Zeile, Messung); Fix nur im Test/Statistik-Rahmen (Muster m11-tests-render3d-lastflakes: min-of-N statt Median, Warmup) — keine gelockerte Assertion, kein src/sim/**-Edit. Audit-Zeile je geänderter Assertion in der Lane-Doku.",
+      "column": "todo",
+      "assignee": "test-auditor",
+      "notes": [],
+      "created": "2026-11-30T00:38:10Z",
+      "updated": "2026-11-30T00:38:10Z"
+    },
+    {
+      "id": 23119,
+      "title": "m11-tests-separation-laststabil K3: Nachweis 3x grüne Suite (2x unter Last) + Lane-Doku + lane-done",
+      "description": "Abnahmekriterium: volle Suite 3x in Folge grün, mind. 2x unter simulierter Last; Beleg-JSONs in ~/games/.evidence/m11-tests-separation-laststabil/; docs/lanes/m11-tests-separation-laststabil.md mit Befund/Fix/Restflakes; .lane-done committet.",
+      "column": "todo",
+      "assignee": "test-auditor",
+      "notes": [],
+      "created": "2026-11-30T00:38:10Z",
+      "updated": "2026-11-30T00:38:10Z"
     }
   ]
 }
