@@ -35,33 +35,38 @@ export const ROCK_TILE_M = 4;
 export type RockTileKind = "fels_basis" | "fels_krone" | "fels_fuss";
 export const ROCK_TILE_KINDS = ["fels_basis", "fels_krone", "fels_fuss"] as const;
 
-/** Kühle Gesteins-Rampe (dunkel → hell), alles aus src/palette.ts. */
+/** Kühle Gesteins-Rampe (dunkel → hell), alles aus src/palette.ts.
+ *  AD-Nachbesserung (Urteil 3/5 → Ziel ≥ 4): Felsstufen Richtung neutrales
+ *  Moor-Gestein (ZIELBILD stein B−R ≈ 9) — die Mittelschritte nutzen die
+ *  neutralen Grün-Grau-Stufen mossNight/mossDark (ZIELBILD stein_mauern
+ *  #1b2823 liegt exakt in dieser Familie), Blautöne nur noch als tiefe Fugen
+ *  und helle Lichtkanten. */
 export const ROCK_RAMP_BASIS = [
-  PAL[2], //      #101724 tiefste Schattenfuge
-  PAL[3], //    #17202e
-  PAL[4], //  #1e2a3a  ← ZIELBILD stein_mauern-Bereich
-  PAL[5], //    #2a3547
-  PAL[6], //     #3a4a5c  ← ZIELBILD stein-Median-Nähe
-  PAL[7], //         #4e5f6e  ← ZIELBILD stein_grabstein-Bereich
-  PAL[8], //        #6b7c86 Kanten-Licht
-  PAL[9], //    #8fa0a6 Schichthighlight
+  PAL[1], //   #0a0e16 Fuge (tief)
+  PAL[2], //   #101724 Schattenfuge
+  PAL[28], //  #16261e neutraler Moor-Schritt (B−R 8)
+  PAL[29], //  #22382a neutraler Moor-Schritt (B−R 8) ← Median-Bereich
+  PAL[6], //   #3a4a5c Lichtkante (kühl)
+  PAL[7], //   #4e5f6e Schichthighlight (kühl)
 ] as const;
 
-/** Moos-/Gras-Rampe für die Krone (dunkel → hell). */
+/** Moos-/Gras-Rampe für die Krone (dunkel → hell). Krone bleibt der einzige
+ *  Farbakzent: sattere Grünstufen, Highlight als blasser Knochen-Glanz
+ *  (marshLight hätte B−R < 0 und würde die Kühl-Grenze G2 brechen). */
 export const ROCK_RAMP_MOSS = [
-  PAL[28], //   #16261e
-  PAL[29], //    #22382a
-  PAL[30], //       #3d5a38
-  PAL[31], //  #6f9b58 Grasbündel
+  PAL[28], //  #16261e
+  PAL[29], //  #22382a
+  PAL[30], //  #3d5a38 Moos
+  PAL[10], //  #b8c4c2 trockener Gras-Glanz
 ] as const;
 
 /** Dunkle Kontakt-/Geröll-Rampe für den Fuß. */
 export const ROCK_RAMP_FUSS = [
-  PAL[0], //         #06070c Kontaktschatten
+  PAL[0], //   #06070c Kontaktschatten
   PAL[1], //   #0a0e16
-  PAL[2], //       #101724
-  PAL[3], //    #17202e
-  PAL[4], //  #1e2a3a Geröllstein-Lichtkante
+  PAL[2], //   #101724
+  PAL[3], //   #17202e
+  PAL[4], //   #1e2a3a Geröllstein-Lichtkante
 ] as const;
 
 /** Krone: Moos-Band-Dicke in px (unregelmäßig ± Krone-Jitter). */
@@ -138,10 +143,10 @@ function rampIndex(lums: readonly number[], v: number): number {
 
 /**
  * Geschichtetes Gestein: Stratum-Wert je Pixel.
- * Schichten liegen HORIZONTAL (Grenze G3): Stratum-Index = (y + Wobble) / Höhe,
- * der Wobble ist nur eine sanfte horizontale Wellen-Verschiebung der
- * Schichtgrenze (keine vertikalen Strukturen). Stratum-Töne wrappen über die
- * Kachelhöhe (Rausch über y mit Periode s/layerH).
+ * Schichten liegen HORIZONTAL (Grenze G3): Stratum-Index = Bänke mit
+ * variabler Höhe (AD-Nachbesserung 2: 26–80 px statt gleichförmige ~34-px-
+ * Periode — bricht den „Jalousien“-Rhythmus). Stratum-Töne wrappen über die
+ * Kachelhöhe (Bänke spannen exakt [0, s), Grenz-Jitter geklemmt).
  */
 function buildStrata(
   s: number,
@@ -149,19 +154,38 @@ function buildStrata(
   strata: Uint8Array,
   value: Float32Array,
 ): void {
-  const layerH = 34; // px → ~15 Schichten je Kachel (ZIELBILD: feine Bänke)
-  const perY = Math.max(2, Math.round(s / layerH));
+  const N = 12; // Bänke je Kachel (variable Höhe)
+  const heights: number[] = [];
+  let sumH = 0;
+  for (let i = 0; i < N; i++) {
+    heights.push(26 + hash2(i, 3, seed ^ 0x57a7) * 54);
+    sumH += heights[i];
+  }
+  const bounds = new Float64Array(N + 1);
+  bounds[0] = 0;
+  for (let i = 0; i < N; i++) bounds[i + 1] = bounds[i] + heights[i] * (s / sumH);
+  bounds[N] = s; // exakt: vertikale Kachelung
+  for (let i = 1; i < N; i++) {
+    const jit = (hash2(i, 9, seed ^ 0x57a8) - 0.5) * 0.7
+      * Math.min(bounds[i] - bounds[i - 1], bounds[i + 1] - bounds[i]);
+    bounds[i] += jit;
+    if (bounds[i] < bounds[i - 1] + 6) bounds[i] = bounds[i - 1] + 6;
+    if (bounds[i] > bounds[i + 1] - 6) bounds[i] = bounds[i + 1] - 6;
+  }
   for (let y = 0; y < s; y++) {
     for (let x = 0; x < s; x++) {
-      // Schichtgrenzen-Wobble: 2 Skalen, beide nur horizontal variierend.
-      const w1 = (wrapNoise(x / s * 8, y / layerH, 8, seed ^ 0x0be5) - 0.5) * 9;
-      const w2 = (wrapNoise(x / s * 23, y / layerH * 2, 23, seed ^ 0x0be6) - 0.5) * 4;
-      const yy = y + w1 + w2;
-      const idx = (((Math.floor(yy / layerH) % perY) + perY) % perY);
+      // Schichtgrenzen-Wobble: 2 Skalen, nur horizontal variierend (x-only →
+      // sauberer vertikaler Wrap; Rhythmus kommt aus den variablen Bankhöhen).
+      const w1 = (wrapNoise(x / s * 8, 0, 8, seed ^ 0x0be5) - 0.5) * 9;
+      const w2 = (wrapNoise(x / s * 23, 1, 23, seed ^ 0x0be6) - 0.5) * 4;
+      const yy = (((y + w1 + w2) % s) + s) % s;
+      let idx = 0;
+      while (idx < N - 1 && yy >= bounds[idx + 1]) idx++;
+      const h = bounds[idx + 1] - bounds[idx];
+      const inLayer = (yy - bounds[idx]) / h;
       strata[y * s + x] = idx & 255;
-      // Stratum-Grundton (wrapt über die Kante) + Verwitterungs-Gradient im Stratum.
+      // Stratum-Grundton (je Bank gehasht → variabler Rhythmus).
       const base = hash2(idx, 7, seed ^ 0x57a7);
-      const inLayer = yy / layerH - Math.floor(yy / layerH);
       // Hellere Lichtkante oben (Abbruchkante), dunkle Fuge unten.
       const edge = inLayer < 0.12 ? 0.18 : inLayer > 0.88 ? -0.16 : 0;
       // Makro-Variation (2 Skalen, schwach — muss die Horizontality nicht brechen).
@@ -169,7 +193,7 @@ function buildStrata(
       const m2 = (wrapNoise(x / 48, y / 48, s / 48, seed ^ 0x0a12) - 0.5) * 0.07;
       // Feines Korn in 2-px-Gruppen (v1-Konvention: keine Einzelpixel-Flecken).
       const g = (hash2(x >> 1, y >> 1, seed ^ 0x6a12) - 0.5) * 0.06;
-      value[y * s + x] = 0.44 + (base - 0.5) * 0.34 + edge + m1 + m2 + g;
+      value[y * s + x] = 0.56 + (base - 0.5) * 0.34 + edge + m1 + m2 + g;
     }
   }
 }
@@ -251,10 +275,10 @@ export function makeRockTextureData(
   // Re-Zentrierung (deterministisch): der Median des Wertfelds soll auf den
   // Rampen-Mittelbereich fallen (G2: Median-Luminanz 0,16–0,34). Die Stratum-
   // Hashes sind nur ~15 Stützstellen — deren Median schwankt je Seed, deshalb
-  // wird das Feld auf 0,44 (→ Rampenindex 3, ZIELBILD-nah) zentriert.
+  // wird das Feld auf 0,56 (→ Rampenindex 3 = mossDark, ZIELBILD-nah) zentriert.
   const sorted = Float32Array.from(value).sort();
   const med = sorted[(s * s) >> 1];
-  const shift = 0.44 - med;
+  const shift = 0.56 - med;
   for (let i = 0; i < s * s; i++) value[i] += shift;
 
   const moss = new Uint8Array(s * s);
@@ -272,8 +296,10 @@ export function makeRockTextureData(
     // Grasbüschel (marshLight, 2-4 px) ragen über die Grenze hinaus.
     const bound = new Int16Array(s);
     for (let x = 0; x < s; x++) {
-      const e = wrapNoise(x / s * 16, 0, 16, seed ^ 0x0be7) * ROCK_KRONE_M * 0.55
-        + wrapNoise(x / s * 41, 1, 41, seed ^ 0x0be8) * ROCK_KRONE_M * 0.22;
+      // AD-Nachbesserung 3: unregelmäßige Oktagrenzen (Perioden 7/23 statt
+      // gleichmäßig 16/41 — keine wiederkehrende Zackenform).
+      const e = wrapNoise(x / s * 7, 0, 7, seed ^ 0x0be7) * ROCK_KRONE_M * 0.45
+        + wrapNoise(x / s * 23, 1, 23, seed ^ 0x0be8) * ROCK_KRONE_M * 0.30;
       bound[x] = Math.round(ROCK_KRONE_M * 0.55 + e);
     }
     for (let y = 0; y < s; y++) {

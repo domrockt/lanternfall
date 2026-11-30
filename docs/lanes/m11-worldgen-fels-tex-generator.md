@@ -78,11 +78,11 @@ Gleicher Seed → byteidentische Pixel je Kachel (Test-Pin).
 
 | Karte | Inhalt | Status |
 |---|---|---|
-| #23257 K1 | Grenzen fixieren (dieser Abschnitt) | doing |
-| #23258 K2 | `src/worldgen/rocktex.ts` + `tests/worldgen-rocktex.test.ts` | backlog |
-| #23259 K3 | Probe `scripts/m11-fels-tex-probe.mjs` + JSON-Beleg | backlog |
-| #23260 K4 | `assets/world/rock-set.ts` Exporte (Wiring-Kontrakt) | backlog |
-| #23261 K5 | Kontakt-Bogen + art-director + Lane-Doku final + `.lane-done` | backlog |
+| #23257 K1 | Grenzen fixieren (dieser Abschnitt) | done — 5bdda7a5 |
+| #23258 K2 | `src/worldgen/rocktex.ts` + `tests/worldgen-rocktex.test.ts` | done — 569053b7 + Reviewer-Fixes de80e6ba, Reviewer PASS (Runde 2) |
+| #23259 K3 | Probe `scripts/m11-fels-tex-probe.mjs` + JSON-Beleg | done — ef5f676a, alle 11 Gates PASS, Reviewer PASS (Runde 2) |
+| #23260 K4 | `assets/world/rock-set.ts` Exporte (Wiring-Kontrakt) | review — 8c7f8b0c |
+| #23261 K5 | Kontakt-Bogen + art-director + Lane-Doku final + `.lane-done` | doing |
 
 ## Verlauf
 
@@ -108,4 +108,48 @@ Gleicher Seed → byteidentische Pixel je Kachel (Test-Pin).
 - Hinweis Probe-Ausführung: `node --experimental-strip-types` löst keine
   extensionlosen relativen TS-Imports auf — Probe schreibt Mini-Resolve-Loader
   nach `~/tmp/fels-tex-loader.mjs` und spawnt sich selbst damit (kein Repo-Rest).
+- Reviewer FAIL Runde 1 (3 kritische Befunde), alle per de80e6ba behoben:
+  G1-Pin war im Commit-Stand wirkungslos (Skala 0–1 statt 0–255 — der Skalen-Fix
+  war uncommittet geblieben), Probe `--shots` crashte (`panelH` undeklariert,
+  ESM Strict Mode), Kontaktbogen-Hintergrund 97 % transparent (`fill` füllte alle
+  4 Kanäle mit einem Wert). Sollte: G2-Gate (bMinusR >= 0) und G4-Gate (enforce
+  128 Texel/m) wörtlich an K1 angeglichen. Nits: Determinismus ohne 2-MB-String,
+  ungenutzte Helper, `--seed` auch ohne `=`. Reviewer PASS Runde 2 (Belege:
+  eigener Probe-Lauf rc=0 mit `--shots`, PNG-Dekodierung Hintergrund = PAL[1],
+  11/11 Tests, tsc rc=0, worldfield.ts unberührt).
+- K4 (8c7f8b0c): `assets/world/rock-set.ts` — Konsum-Kontrakt für den Wiring-Job:
+  `ROCK_TILES` (Identität + 512 px / 4 m / Rampen), `ROCK_WALL_BANDS`
+  (Krone/Körper/Fuß mit Tint-Bändern, nur Palettenfarben), `rockTileFor`,
+  `rockTileSeed` (deterministisch je Welt-Seed, gemeinsamer Basis-Seed gegen
+  Stilbruch), `ROCK_KRONE`/`ROCK_FUSS`-Parameter, `ROCK_SET`-Gesamtobjekt,
+  Re-Exporte (Wiring-Job importiert nur diese Datei). 14/14 Tests grün,
+  `npm run build` rc=0. Disjunkt-Schnitt: worldfield.ts unberührt.
+- K5: Kontaktbogen liegt in `shots/abnahme/m11-fels-tex-kontaktbogen.png`
+  (3 Panels à 2× nearest, 3076×1028, Hintergrund opak nightDeep).
+- K5 art-director (Runde 1): **PASS, Note 3/5** — Abnahmekriterium ≥ 4/5 damit
+  offen. Befund: solide Datenbasis, alle Messgates sichtbar bestätigt; 3
+  Nachbesserungen empfohlen: (1) Blauanteil senken (B−R ~29 → ~9), (2) Bank-
+  Rhythmus variieren, (3) Krone-Zacken entregularisieren + Fuß-Geröll bündeln.
+- K5 Nachbesserung (teilweise, Supervisor-Budget-Abschluss): (1) Felsstufen auf
+  neutrale Moor-Familie umgestellt (mossNight/mossDark als Mittelschritte,
+  B−R 29 → ~14, Aggregate 3,76 Mio ≈ +14/px), (2) variable Bankhöhen 26–80 px
+  mit Grenz-Jitter statt 34-px-Periode, Rezentrierung 0,44 → 0,56, (3a) Krone-
+  Oktagen 7/23 statt 16/41. **NICHT umgesetzt:** (3b) Fuß-Geröll-Cluster
+  (bisher Einzelpunkte-Streuung), weil der Supervisor den Abschlussbefehl
+  erteilte. Suite 14/14 grün, Probe allPass=true (11 Gates, Median-Luminanz
+  0,188, H 0,39), tsc rc=0, Kontaktbogen regeneriert.
+
+## Offene Punkte (an den Folge-Job / Re-Abnahme)
+
+1. **art-director Re-Abnahme ≥ 4/5** der Kacheln nach der Teilen-Nachbesserung
+   (Kontaktbogen in `shots/abnahme/m11-fels-tex-kontaktbogen.png` ist aktuell).
+2. **Fuß-Geröll bündeln** (AD-Punkt 3b): 40–50 Cluster-Zentren mit 3–6 Steinen
+   statt 190 Einzelstreuung in `buildStones` (src/worldgen/rocktex.ts, fels_fuss).
+3. **Wiring-Job `m11-render3d-fels-wiring`** konsumiert `assets/world/rock-set.ts`
+   (ROCK_WALL_BANDS, rockTileFor/rockTileSeed, ROCK_KRONE/ROCK_FUSS) — Wand-
+   Einbindung (triplanar, Licht, Jitter) wird dort beurteilt; worldfield.ts bleibt
+   DRAUSSEN (Disjunkt-Schnitt).
+4. Krone-Median-Luminanz 0,188 liegt nah am oberen G2-Band-Rand-Bereich (Band
+   0,16–0,34) — falls der Wiring-Job hellere Tints nutzt, Grenze im Blick halten.
+
 
