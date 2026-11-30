@@ -1,0 +1,9 @@
+{
+  "name": "fx-soul-beacon-aura",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#2a3547", "#8fa0a6", "#b8c4c2", "#d9ddcd", "#fff8e6"],
+  "description": "Painted pixel-art soul beacon aura effect sprite: a loose ring of three small ghost flames circling an empty center, each flame an upright tongue shape with bone-white core and pale mist rim, connected by a faint cold trail arc, several tiny floating soul dots like drifting embers of light, crisp hand-painted edges, cold moonlight mood, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: soul_beacon aura (kreisende Seelen ziehen XP an, Flipbook 6)."
+}
