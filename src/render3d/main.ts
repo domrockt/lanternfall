@@ -714,6 +714,11 @@ export function createRenderer(options: RendererOptions = {}): void {
   let detailsMsMax = 0;
   let worldMsAvg = 0;
   let worldMsMax = 0;
+  /** K2-Nachtrag (Attribution, Abnahme Rest-JS ≤ 0,2 ms): der HUD-Draw ist
+   * der größte verbleibende unattribuierte Posten — eigener Rolling-ms-Hook
+   * im selben Muster. Messwert, KEIN Verhalten-Change. */
+  let hudMsAvg = 0;
+  let hudMsMax = 0;
   /** K1-Beleg: JS-ms der Effekt-Ebene je Frame (fx.update allein, Probe-Tor < 0.5 ms). */
   let fxJsMsAvg = 0;
   let fxJsMsMax = 0;
@@ -898,7 +903,12 @@ export function createRenderer(options: RendererOptions = {}): void {
     lastHudState = hudSource();
     const hudVm = hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState);
     lastHudBanner = hudVm.boss;
+    // K2-Nachtrag (Attribution): Rolling-ms HUD-Draw (Messhaken).
+    const tHud = performance.now();
     hudOpsCount = hudOverlay.draw(hudVm);
+    const hudJs = performance.now() - tHud;
+    hudMsAvg = hudMsAvg * 0.95 + hudJs * 0.05;
+    if (hudJs > hudMsMax) hudMsMax = hudJs;
 
     // ?probe=1: Pixel-Samples INNERHALB des Frames lesen (Buffer bleibt sonst nicht erhalten).
     const hook = (window as unknown as { __lf3d?: { pending?: [number, number][] | null; last?: number[][] } }).__lf3d;
@@ -1016,6 +1026,7 @@ export function createRenderer(options: RendererOptions = {}): void {
       billboards: () => ({ avg: billboardsMsAvg, max: billboardsMsMax }),
       details: () => ({ avg: detailsMsAvg, max: detailsMsMax }),
       world: () => ({ avg: worldMsAvg, max: worldMsMax }),
+      hud: () => ({ avg: hudMsAvg, max: hudMsMax }),
     },
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
