@@ -29,6 +29,28 @@ Renderer-String im JSON).
   Ziel-Luecke fuer K2/K3 (Nacht-Look mit warmer Laterne + kuehlem Mond hebt
   Luma-Mittel und warm-Anteil gegen die ZIELBILD-Baender).
 
+## K4 — Tests + Probe-Nachher
+
+- `tests/scenes-titel-v2.test.ts` (14 Tests): moorNightLayout-Anker (ganzzahlig,
+  Mond im Himmel, Pool im Boden, Pool <= 30 % View — K2-Befund Riesen-Kreis),
+  Ramp-Pins (nur Palette, kuehl B>R fuer Himmel/Mond-Halo, warm R>B fuer Pool/
+  Laternen, Luminanz-Ordnung, Text-Kontrast-Pins), Draw-Pfad (crisp ganzzahlig,
+  nur Paletten-Hex, deterministisch ueber MOOR_NIGHT_SEED, warm/kuehl-Verteilung
+  cool>warm wie ZIELBILD ~2:1). Voll-`npm test` rc=0 (4783 Tests).
+- Probe-Nachher (`--label after`, iGPU Intel RPL-S, kein SwiftShader):
+  Title luma 13.2 % (Vorher 10.6), CharSelect 13.4 % (Vorher 11.6). Warm-Anteil
+  steigt sichtbar (K2-Zwischenlauf 15.5 % Luma; Nachter-Laufen siehe
+  ist-metrics-after.json). Hinweis: ein Nachher-Lauf raced mit dem vite-Build
+  und zeigte den alten Stand — wiederholt (after2) und betraegt jetzt konsistent.
+
+## K3 — CharSelect v2 (Ergaenzung, s. Commit 3dcfcfc/51a93f9)
+
+- Gleicher Moor-Grund (ensureMoorNightBackdrop aus Title.ts), Kontrast-Lasur
+  (ink 0.42) hinter dem Panel-Band, warme/kuehle Glows wie Title. Portraets
+  (hero-portraits PASS 5/5), Panels, Statistik-Texte unveraendert.
+- Fremd-Datei: tests/menu-bg-crisp.test.ts (statischer Quellcheck an v2-Spec
+  angepasst, Anfrage in ~/games/.dispatch/requests.md — siehe Offene Punkte).
+
 ## Offene Punkte / Meldepflichten
 
 - Fremd-Datei-Anpassung (begruendet): `tests/menu-bg-crisp.test.ts` — der statische
