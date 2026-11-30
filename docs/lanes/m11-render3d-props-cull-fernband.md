@@ -9,11 +9,11 @@ NULL GLB-Props; Game-Frame cullt 62–63/115 (GLB-Kulisse bricht hinter 60 m weg
 
 | Karte | Inhalt | Commit |
 |---|---|---|
-| K1 | Vorher-Messbasis + Akzeptanzgrenzen | (dieser Commit) |
-| K2a | Hebel A: Kamera-Ausnahme vom Prop-Cull (Gate 1) | — |
-| K2b | Hebel B: FAR 60→90 m bandweise mit Tris-Deckel | — |
-| K3 | Nachher-Probe (Overview 115/115, Nah-bitgleich, p95) | — |
-| K4 | Test-Pins, build, Suite, Abnahme-Shots, .lane-done | — |
+| K1 | Vorher-Messbasis + Akzeptanzgrenzen | de254849 / 2306222b |
+| K2a | Hebel A: Kamera-Ausnahme vom Prop-Cull (Gate 1) | a5884e90 |
+| K2b | Hebel B: FAR 60→90 m bandweise mit Tris-Deckel | 9d06d35d |
+| K3 | Nachher-Probe (Overview 115/115, Nah-bitgleich, p95) | 17dc6ecf |
+| K4 | Test-Pins, build, Suite, Abnahme-Shots, .lane-done | (Abschluss-Commit) |
 
 ## K1 Vorher-Messbasis
 
@@ -104,6 +104,18 @@ Parallel-Lane-Regeln stehen vollständig im Briefing und wurden übernommen.
 
 Sichtprüfung: Game-Frame zeigt GLB-Kulisse durchgehend bis in den Fernband-Bereich;
 Overview-Shot enthält die volle GLB-Requisite (Tris 60 974 → 628 400 im Overview-Frame).
+
+## K4 Abschluss
+
+- Suite: **486 Dateien / 4978 Tests grün**, `npx tsc --noEmit` rc=0, `npm run build` rc=0.
+- Abnahme-Shots (git, AD-fähig): `shots/abnahme/m11-props-cull-fernband-vorher-uebersicht.png`
+  (0 GLB-Props) vs. `…-nachher-uebersicht.png` (GLB-Kulisse, Overview-Tris 60 974 → 497 292,
+  Calls 28 → 30) + `…-nachher-game.png` (Kulisse bis in den Fernband-Bereich).
+- Reviewer-Urteil: siehe Board-Note #26379.
+- Rebase: Pflicht-Rebase scheiterte an claimcheck im Rebase-Auto-Commit (detached HEAD, claimed
+  files) — Muster bekannt (3d977e9a, distanz-cull-Lane). Parität stattdessen per
+  `git merge-tree origin/main HEAD` belegt: einzige Konfliktdatei `.opencode/board.json`
+  (Board-Führung = Merge-Job), src/render3d/props.ts, tests, docs konfliktfrei.
 
 ## Belege
 
