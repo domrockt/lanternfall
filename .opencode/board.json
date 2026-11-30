@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 28628,
+  "next": 28632,
   "cards": [
     {
       "id": 1,
@@ -47219,6 +47219,85 @@
       ],
       "created": "2026-11-30T21:57:33Z",
       "updated": "2026-11-30T21:57:54Z"
+    },
+    {
+      "id": 28628,
+      "title": "m11-render3d-cheststage-live-wiring K1: Vorher-Beleg — debugOpenChest feuert echte Kette, Live-Frame ohne Truhen-Mesh (Probe-JSON + Shot)",
+      "description": "Abnahme: Probe (?sim=bind, dist-Build) zeigt chestOpenEvents=1 über __lf3dSimBind.debugOpenChest() und kein ChestStage-Mesh/Hook im Live-Frame. Belege nach ~/games/.evidence/m11-render3d-cheststage-live-wiring/. — lane #26718",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T23:18:52Z",
+          "by": "build",
+          "text": "lane #26718, Merge 7aab9fa6: K1 PASS: Probe --tag=vorher (dist, ?sim=bind), Renderer Mesa Intel RPL-S, chestOpenEvents=1, __lf3d.chest=null, meshPresent=false, 0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-cheststage-live-wiring/."
+        },
+        {
+          "at": "2026-11-30T23:18:56Z",
+          "by": "build",
+          "text": "review → done: lane #26718, Merge 7aab9fa6"
+        }
+      ],
+      "created": "2026-11-30T23:18:30Z",
+      "updated": "2026-11-30T23:18:56Z"
+    },
+    {
+      "id": 28629,
+      "title": "m11-render3d-cheststage-live-wiring K2: Anbindung — ChestStage an Live-Entry (Spawn aus chestSpawnEvents, Öffnung aus chestOpenEvents, openAt), chest.ts nur soweit nötig",
+      "description": "Abnahme: main.ts konsumiert die Beleg-Arrays mit Cursor (0 Allokation), chestRewardTarget-Bindung unangetastet, tsc grün, Bestands-Tests grün. — lane #26719",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T23:18:52Z",
+          "by": "build",
+          "text": "lane #26719, Merge 7aab9fa6: K2 Commit bb9e26b0: ChestStage im Live-Entry (ring: fxRing), wireChestBindEvents (Cursor-Konsum), openAt additiv, __lf3d.chest-Hook; tsc/build 0, Suite grün."
+        },
+        {
+          "at": "2026-11-30T23:18:56Z",
+          "by": "build",
+          "text": "review → done: lane #26719, Merge 7aab9fa6"
+        }
+      ],
+      "created": "2026-11-30T23:18:30Z",
+      "updated": "2026-11-30T23:18:56Z"
+    },
+    {
+      "id": 28630,
+      "title": "m11-render3d-cheststage-live-wiring K3: Test + Probe — render3d-chest-live-wiring.test.ts pinnt Bindung, Probe zeigt Mesh im Live-Frame",
+      "description": "Abnahme: Test (Rohtext-Pin + Consumer-Fixture) grün; Nachher-Probe: Mesh present + Position nahe Sim-Event, 0 JS-Fehler. — lane #26720",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T23:18:53Z",
+          "by": "build",
+          "text": "lane #26720, Merge 7aab9fa6: K3 Commit 09915f66: Test 6/6, Nachher-Probe PASS (meshPresent=true, deltaM 0, 0 JS-Fehler), Shot zeigt Truhe live."
+        },
+        {
+          "at": "2026-11-30T23:18:56Z",
+          "by": "build",
+          "text": "review → done: lane #26720, Merge 7aab9fa6"
+        }
+      ],
+      "created": "2026-11-30T23:18:30Z",
+      "updated": "2026-11-30T23:18:56Z"
+    },
+    {
+      "id": 28631,
+      "title": "m11-render3d-cheststage-live-wiring K4: Sicht-Beleg + AD-Abnahme + Lane-Doku + .lane-done",
+      "description": "Abnahme: Vorher/Nachher-Shot der Truhe im Spielgeschehen, art-director >= 4/5 gegen chest-open-moment-Optik, Doku docs/lanes/m11-render3d-cheststage-live-wiring.md. — lane #26721",
+      "column": "blocked",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T23:18:53Z",
+          "by": "build",
+          "text": "lane #26721, Merge 7aab9fa6: AD-Abnahme 3/5 (Schwelle 4): Truhe live sichtbar/Position korrekt, Wash aus post.ts-Composite/Nacht-Exposure (nicht chest.ts) -> blocked auf Post-/Pool-Hebel; Folge-Job m11-render3d-chest-live-optik."
+        }
+      ],
+      "created": "2026-11-30T23:18:30Z",
+      "updated": "2026-11-30T23:18:53Z"
     }
   ]
 }

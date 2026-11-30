@@ -246,3 +246,15 @@ tests/render3d-chest-stage.test.ts tests/render3d-main-chest-reward.test.ts`
 - chestRewardTarget-Bindung bitgleich (Rohtext-Pin grün), Optik
   (Rezept/Bake/Shader) unberührt, simSource.ts/pickups.ts/worldfield.ts
   nicht angerührt.
+
+## Merge in main (2026-11-30, Versuch 2)
+
+- Rebase auf main (a6ca6c69) vor dem Merge; board.json-Konflikte je Schritt
+  gegen main aufgelöst (Karten danach neu angelegt), build + Suite 5040/5040 grün.
+- Merge-Commit `7aab9fa6` (--no-ff), `.lane-done` in `cfe3535c` entfernt.
+- Lane-Karten neu auf main: #28628-#28630 (K1–K3, done) und #28631 (K4, blocked,
+  Post-/Pool-Hebel, Folge-Job m11-render3d-chest-live-optik).
+- Merge-Kontrolle: `shots/merge-m11-render3d-cheststage-live-wiring-check-960.png`
+  und `-check-1280.png` (Viewport 960x540/1280x720, ?debug=1, Renderer Mesa,
+  0 JS-Fehler) — Spielfeld vollständig gerendert (Terrain, Wasser, Requisiten,
+  Held, HUD), kein schwarzes Spielfeld.
