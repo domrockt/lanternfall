@@ -47067,16 +47067,21 @@
       "id": 27879,
       "title": "m11-render3d-ufer-saum-maskenscan K2: Skript scripts/m11-ufer-saum-maskenscan.mjs (NEU)",
       "description": "Neues Probe-Skript (eigener Dateiname, kein Konflikt mit frozen Probe): misst an denselben 6 Ufern (N/O/S/W + rng + exakter mondpfad-Viewpoint) Saumbreite beidseitig + Konturbreite via Masken-Scan; deterministisch (Seed fix), --tag-Parameter, Ausgabe-JSON mit Renderer-String (iGPU-Pflicht, SwiftShader ungültig). AK: Skript läuft, 2 Läufe gleicher Seed bitgleich, JSON mit Renderer-String, 0 JS-Fehler.",
-      "column": "backlog",
+      "column": "doing",
       "notes": [
         {
           "at": "2026-11-30T21:02:07Z",
           "by": "build",
           "text": "todo → backlog: wartet auf K1"
+        },
+        {
+          "at": "2026-11-30T21:59:24Z",
+          "by": "build",
+          "text": "backlog → doing: Skript scripts/m11-ufer-saum-maskenscan.mjs laeuft deterministisch (lauf1==lauf2), 0 JS-Fehler"
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T21:02:07Z"
+      "updated": "2026-11-30T21:59:24Z"
     },
     {
       "id": 27880,
