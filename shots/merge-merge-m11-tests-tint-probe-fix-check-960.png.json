@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5761/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-merge-m11-tests-tint-probe-fix-check-960.png",
+  "gif": null,
+  "jsErrors": []
+}
