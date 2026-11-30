@@ -78,6 +78,33 @@ Nicht Teil dieser Lane: moor-queen/ (Lane m11-assets-moorkoenig-rosaquadrat), we
 - Bekannter Folge-Pin: tests/gegner-luecken-rezepte.test.ts pinnt `sheet.quelle.doneDir` auf die
   133709-Jobs der Ursprungs-Lane — nach Import muss der Pin auf die w2-Jobs gehoben werden
   (minimal, mit Kommentar; gleiche Begründung wie Pin-Bump 16→21 der Ursprungs-Lane).
+- Erledigt in c48faf53: Pin-Bump auf die w2-Jobs (bog_rat/bat/reaper_bat = 20261130-152455-*,
+  spider/wisp = 20261130-151029-*); gezielte Tests 18/18 grün.
+
+## K3 — AD-Abnahme (#26165)
+
+Kontaktbögen (640x360, 8 Richtungen x 8 Frames + Vergrößerung + Spielbild-Streifen):
+`shots/abnahme/m11-gegner-nachbesser-w2-{bog_rat,bat,reaper_bat,spider,wisp}.png`.
+Urteil durch den Kontrolleur art-director gegen die K1-Kriterien (K3-Kriterium je Typ):
+
+| Typ | Note | PASS/FAIL | Grund (AD) |
+|---|---|---|---|
+| bog_rat | 4 | PASS | Dirs 3–6 Kopf/Leib/Slate-Bauch klar getrennt, kein Stein-Blob, Silhouette glatt; Draht-Arme + Slate-Lesbarkeit im Rückenview nur Note 4 |
+| bat | 4 | PASS | Flügel-Fächer mit dunkler Membran in Dirs 3–5 deutlich aus der Silhouette lesbar; Membran/Grund-Kontrast im Spielmaßstab grenzwertig |
+| reaper_bat | 4 | PASS | Dirs 3/6: helle Knochen-Akzente + Sichel-Streif heben klar vom Grund ab; keine durchgehende Rim-Kontur, Rückenansicht (dir 4) verschmilzt teils |
+| spider | 4 | PASS | Dirs 0 und 4: >= 6 duenne Beine als Silhouetten-Zacken, liest sich als Spinne; Dirs 2/6 noch geisterhaft blobbig |
+| wisp | 2 | **FAIL** | Beine + Füße mit Zehen in fast allen Richtungen, kein Flammenschweif — erdgebundener Feuer-Gnom statt Schweber; identischer Defekt wie im Vorher-Beleg `m11-gegner-luecken-wisp.png` |
+
+- **Ergebnis: 4/5 PASS (je Note 4 >= Tor 4/5), 1 FAIL (wisp, Note 2).**
+- **wisp-Failursache:** Der Rezept-Hebel („no legs / float / trail"-Wortwahl, K2) hat den Bake nicht
+  erreicht — der Forge generiert aus dem Rig weiterhin Laufbeine. Dokumentierte Werkzeuggrenze (K1):
+  kein Hover-Preset in der Schmiede.
+- **Nächster Hebel (AD-Empfehlung, kein dritter Blind-Bake — gleicher Fehlversuch 2x = Stopp):**
+  (a) negatives Vokabular komplett aus dem Rezept entfernen (auch indirekt: stride/step/paw),
+  Körperende explizit „body tapers to a trailing flame point below, hovering";
+  (b) Werkzeug-Request an claude: Hover-/Schwebe-Pose-Pin oder post-bake Bein-Crop/Flame-Tail-Overlay.
+  Bedarf ist in `/home/ai/games/.dispatch/requests.md` eingetragen.
+- Ehrliche Bilanz: wisp bleibt aus dieser Lane heraus offen; die anderen vier Typen sind abnahme-reif.
 - **Ergebnis (abgeschlossen):** 5/5 Jobs done (pin_share spider 46,0 · wisp 79,2 · bog-rat 73,6 ·
   bat 97,6 · reaper-bat 46,4; profile_eye_ok=None = Kreatur-Job), Import je Typ rc=0
   (import-w2.py frozen, REBIND cell96), Vision-Sichtcheck all5 (animiert, keine Blobs).
