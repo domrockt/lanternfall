@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25336,
+  "next": 25359,
   "cards": [
     {
       "id": 1,
@@ -43519,6 +43519,51 @@
       "notes": [],
       "created": "2026-11-30T11:39:03Z",
       "updated": "2026-11-30T11:39:03Z"
+    },
+    {
+      "id": 25356,
+      "title": "m11-wasser-schilf-stufen-zaehler K1: Repro — 12 nicht erkannte Horste + Ufer-Saettigung dokumentieren",
+      "description": "Probe scripts/m11-wasser-schilf-stufen-probe.mjs UNVERAENDERT laufen lassen (Seed fix T=7.25, iGPU-Pflicht, kein flock). Beleg: welche der 16 Horste gemessen/nicht gemessen werden (Maske/segN/offscreen) und wo die Bisektion am 0.14-hi-Rand saettigt. JSON+PNG nach ~/games/.evidence/m11-wasser-schilf-stufen-zaehler/. Abnahme: Repro-JSON mit per-Horst-Status liegt vor, Screenshots referenziert. [lane #24976, Merge 9c27f073 — Neuvergabe nach Merge in main]",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:47:35Z",
+          "by": "build",
+          "text": "lane #24976, Merge 9c27f073 (rebased auf main). Reviewer PASS: Repro 4/16 belegt, Commit b3c47bfa."
+        }
+      ],
+      "created": "2026-11-30T11:47:30Z",
+      "updated": "2026-11-30T11:47:35Z"
+    },
+    {
+      "id": 25357,
+      "title": "m11-wasser-schilf-stufen-zaehler K2: Robuster Pixel-Stufen-Zaehler (Gradient-Kanten, Maske/segN gelockert, Ufer-Band)",
+      "description": "In scripts/m11-wasser-schilf-stufen-probe.mjs: gradient-basierte Kantenfindung statt Bisektion mit fixem Threshold; Maske-/segN-Filter lockern, Ufer-Band abdecken. KEIN water.ts-/Shader-Edit, Gate 0.05 unangetastet. Abnahme: Pixel-Zaehler erkennt >= 12 von 16 Horsten; 2x frameAt bitgleich; iGPU rendererValid. [lane #24977, Merge 9c27f073 — Neuvergabe nach Merge in main]",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:47:35Z",
+          "by": "build",
+          "text": "lane #24977, Merge 9c27f073. Reviewer PASS: Gates bitgleich zur Basis, 12/16 Horste, Commit fce79732."
+        }
+      ],
+      "created": "2026-11-30T11:47:30Z",
+      "updated": "2026-11-30T11:47:35Z"
+    },
+    {
+      "id": 25358,
+      "title": "m11-wasser-schilf-stufen-zaehler K3: Gegenprobe Pixel vs. JS-Profil ueber >= 3 Seeds + Lane-Doku",
+      "description": "Pixel-Zaehler vs. formgleiches JS-Profil (reedMirrorSilhouetteAt, ri = Uniform-Index) ueber >= 3 Seeds; Abweichung pro Horst <= 1 Stufe. Doku docs/lanes/m11-wasser-schilf-stufen-zaehler.md mit Korrelations-Zahlen (JSON). Danach .lane-done. [lane #24978, Merge 9c27f073 — Neuvergabe nach Merge in main]",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:47:35Z",
+          "by": "build",
+          "text": "lane #24978, Merge 9c27f073. Reviewer PASS: 33/40 within1, Fix ae320908, Lane abgeschlossen."
+        }
+      ],
+      "created": "2026-11-30T11:47:30Z",
+      "updated": "2026-11-30T11:47:35Z"
     }
   ]
 }
