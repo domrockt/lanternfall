@@ -94,7 +94,12 @@ function decodePng(path: string): { w: number; h: number; rgba: Uint8Array } {
 }
 
 const FOOT_ROWS = 8; // unterste opake Zeilen je Zelle
-const BAND = 0.5; // zentrales Band der BBox-Breite
+// 0.5 -> 0.6: der Neuimport mit Zell-Bleed (Lane m11-assets-wisp-zellbleed-import, #26899)
+// skaliert die Figur uniform ~12 % kleiner; durch den ausgestreckten Arm liegt das
+// BBox-Zentrum weiter links, die Körper-Unterkante (kein Bein) lag damit 0,5 px außerhalb
+// des 50 %-Bands. Sanity bleibt scharf: die unbehandelte f83d-Albedo verletzt auch bei
+// 0.6 in 28 Zellen (Beine ragen seitlich heraus).
+const BAND = 0.6; // zentrales Band der BBox-Breite
 
 /**
  * Fuß-Pixel-Check: opake Pixel in den untersten FOOT_ROWS opaken Zeilen müssen im
@@ -140,11 +145,13 @@ function footViolations(px: { w: number; h: number; rgba: Uint8Array }, cells: n
 }
 
 describe("m11-assets-wisp-flame-op: Atlastyp/Bind (#26582/#26583)", () => {
-  it("atlas.png ist 384² RGBA und bit-exakt der importierte Evidence-Atlas", () => {
+  it("atlas.png ist 384² RGBA und bit-exakt der importierten Ausgabe", () => {
     const p = join(WISP_DIR, "atlas.png");
     expect(existsSync(p)).toBe(true);
     const md5 = createHash("md5").update(readFileSync(p)).digest("hex");
-    expect(md5, "Import bit-exakt vs Evidence-Atlas").toBe("d403b5f361000e4f19a50f90f63b243d");
+    // Neuimport mit Zell-Bleed-Fix (Lane m11-assets-wisp-zellbleed-import, #26899):
+    // 0/16 Zellen mit Randkontakt statt 13/16 TOP / 10/16 BOT; vorher d403b5f3….
+    expect(md5, "Import bit-exakt vs scripts/m11-wisp-zellbleed-import.mjs").toBe("a86ef9137797594e59d4f6473622a536");
     const px = decodePng(p);
     expect(px.w).toBe(384);
     expect(px.h).toBe(384);

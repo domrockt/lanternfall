@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
-import { inflateSync } from "node:zlib";
+import { inflateSync, deflateSync } from "node:zlib";
 import { createHash } from "node:crypto";
 
 // ---------- Minimaler PNG-Decoder (8-bit RGB/RGBA, non-interlaced) ----------
@@ -112,6 +112,215 @@ export function countCellEdges(img, cellPx) {
   return { cellPx, cols, rows, cells };
 }
 
+// ---------- PNG schreiben (RGBA8, Filter 0) ----------
+function crc32(buf) {
+  let c = ~0;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return ~c >>> 0;
+}
+
+function chunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([len, body, crc]);
+}
+
+export function encodePngRgba(w, h, rgba) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const raw = Buffer.alloc((w * 4 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 4 + 1)] = 0;
+    Buffer.from(rgba.buffer, rgba.byteOffset + y * w * 4, w * 4).copy(raw, y * (w * 4 + 1) + 1);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 6 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+// ---------- K2: Import mit Zell-Bleed ----------
+// Quelle: 8x8-Forge-Kontaktbogen (z. B. 2232² = 8 × 279 px), Atlas 4x4 à 96 px.
+// Zell-Zuordnung (REBIND/m11-atlas-cell96, unverändert):
+//   Atlas-Zeile 0 = Quell-Zeile 0 (S), 1 = Quell-Zeile 2 (W),
+//   2 = Quell-Zeile 4 (N), 3 = Spiegel von Quell-Zeile 2 (W gespiegelt)
+//   Atlas-Spalten = Quell-Spalten [0,2,4,6].
+// Neu: ein GEMEINSAMES quadratisches Crop-Fenster über allen 16 Zellen
+// (Union-Bbox + Rand) statt 16-px-Inset je Zelle. Damit bleibt der
+// Frame-zu-Frame-Versatz (Schwebe-Bob) erhalten, und die Figur bekommt
+// überall denselben Rand. Fenster außerhalb der Quell-Zelle = transparent.
+const SHEET_ROWS = [0, 2, 4, 2];
+const MIRROR_ROW = 3;
+const SHEET_COLS = [0, 2, 4, 6];
+
+export function alphaBbox(rgba, width, ox, oy, cell, th = ALPHA) {
+  let minx = cell, miny = cell, maxx = -1, maxy = -1;
+  for (let y = 0; y < cell; y++) {
+    for (let x = 0; x < cell; x++) {
+      if (rgba[((oy + y) * width + ox + x) * 4 + 3] >= th) {
+        if (x < minx) minx = x;
+        if (x > maxx) maxx = x;
+        if (y < miny) miny = y;
+        if (y > maxy) maxy = y;
+      }
+    }
+  }
+  return maxx < 0 ? null : { minx, miny, maxx, maxy };
+}
+
+export function computeGeometry(src, srcCell, atlasCell, marginPx) {
+  let ux0 = Infinity, uy0 = Infinity, ux1 = -Infinity, uy1 = -Infinity;
+  for (const row of new Set(SHEET_ROWS)) {
+    for (const col of SHEET_COLS) {
+      const b = alphaBbox(src.rgba, src.width, col * srcCell, row * srcCell, srcCell);
+      if (!b) continue;
+      ux0 = Math.min(ux0, b.minx);
+      uy0 = Math.min(uy0, b.miny);
+      ux1 = Math.max(ux1, b.maxx);
+      uy1 = Math.max(uy1, b.maxy);
+    }
+  }
+  const contentW = ux1 - ux0 + 1;
+  const contentH = uy1 - uy0 + 1;
+  let side = Math.max(contentW, contentH);
+  let mSrc = 0;
+  for (let i = 0; i < 3; i++) {
+    mSrc = (marginPx * (side + 2 * mSrc)) / atlasCell;
+  }
+  side = Math.ceil(Math.max(contentW, contentH) + 2 * mSrc);
+  const cx = (ux0 + ux1 + 1) / 2;
+  const cy = (uy0 + uy1 + 1) / 2;
+  return {
+    union: { x0: ux0, y0: uy0, x1: ux1 + 1, y1: uy1 + 1, contentW, contentH },
+    window: { x0: Math.round(cx - side / 2), y0: Math.round(cy - side / 2), side },
+    srcCell,
+    atlasCell,
+    marginPx,
+  };
+}
+
+function lanczos(x) {
+  if (x === 0) return 1;
+  if (Math.abs(x) >= 3) return 0;
+  const px = Math.PI * x;
+  return (3 * Math.sin(px) * Math.sin(px / 3)) / (px * px);
+}
+
+function resamplePremultiplied(premul, w, h, dstW, dstH) {
+  // horizontal
+  const tmp = new Float64Array(dstW * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let i = 0; i < dstW; i++) {
+      const c = (i + 0.5) * (w / dstW) - 0.5;
+      const lo = Math.max(0, Math.floor(c - 3 * (w / dstW)));
+      const hi = Math.min(w - 1, Math.ceil(c + 3 * (w / dstW)));
+      let sum = 0, acc0 = 0, acc1 = 0, acc2 = 0, acc3 = 0;
+      for (let j = lo; j <= hi; j++) {
+        const wt = lanczos((j - c) / (w / dstW));
+        const s = (y * w + j) * 4;
+        acc0 += premul[s] * wt;
+        acc1 += premul[s + 1] * wt;
+        acc2 += premul[s + 2] * wt;
+        acc3 += premul[s + 3] * wt;
+        sum += wt;
+      }
+      const o = (y * dstW + i) * 4;
+      tmp[o] = acc0 / sum;
+      tmp[o + 1] = acc1 / sum;
+      tmp[o + 2] = acc2 / sum;
+      tmp[o + 3] = acc3 / sum;
+    }
+  }
+  // vertical
+  const out = new Float64Array(dstW * dstH * 4);
+  for (let i = 0; i < dstW; i++) {
+    for (let y = 0; y < dstH; y++) {
+      const c = (y + 0.5) * (h / dstH) - 0.5;
+      const lo = Math.max(0, Math.floor(c - 3 * (h / dstH)));
+      const hi = Math.min(h - 1, Math.ceil(c + 3 * (h / dstH)));
+      let sum = 0, acc0 = 0, acc1 = 0, acc2 = 0, acc3 = 0;
+      for (let j = lo; j <= hi; j++) {
+        const wt = lanczos((j - c) / (h / dstH));
+        const s = (j * dstW + i) * 4;
+        acc0 += tmp[s] * wt;
+        acc1 += tmp[s + 1] * wt;
+        acc2 += tmp[s + 2] * wt;
+        acc3 += tmp[s + 3] * wt;
+        sum += wt;
+      }
+      const o = (y * dstW + i) * 4;
+      out[o] = acc0 / sum;
+      out[o + 1] = acc1 / sum;
+      out[o + 2] = acc2 / sum;
+      out[o + 3] = acc3 / sum;
+    }
+  }
+  return out;
+}
+
+export function importAtlas({ src, srcCell, atlasCell = 96, marginPx = 3, window = null }) {
+  const geo = window ? { window, srcCell, atlasCell, marginPx } : computeGeometry(src, srcCell, atlasCell, marginPx);
+  const { side, x0, y0 } = geo.window;
+  const blocks = SHEET_ROWS.length;
+  const atlasW = atlasCell * SHEET_COLS.length;
+  const atlasH = atlasCell * blocks;
+  const out = Buffer.alloc(atlasW * atlasH * 4);
+  for (let bi = 0; bi < blocks; bi++) {
+    const sr = SHEET_ROWS[bi];
+    for (let ci = 0; ci < SHEET_COLS.length; ci++) {
+      const sc = SHEET_COLS[ci];
+      // Fenster in Quell-Zell-Koordinaten; außerhalb der Zelle wird transparent gepolstert.
+      const premul = new Float64Array(side * side * 4);
+      for (let y = 0; y < side; y++) {
+        for (let x = 0; x < side; x++) {
+          const sx = x0 + x;
+          const sy = y0 + y;
+          if (sx < 0 || sy < 0 || sx >= srcCell || sy >= srcCell) continue;
+          const s = ((sr * srcCell + sy) * src.width + sc * srcCell + sx) * 4;
+          const a = src.rgba[s + 3];
+          const o = (y * side + x) * 4;
+          premul[o] = (src.rgba[s] * a) / 255;
+          premul[o + 1] = (src.rgba[s + 1] * a) / 255;
+          premul[o + 2] = (src.rgba[s + 2] * a) / 255;
+          premul[o + 3] = a;
+        }
+      }
+      const cell = resamplePremultiplied(premul, side, side, atlasCell, atlasCell);
+      for (let y = 0; y < atlasCell; y++) {
+        for (let x = 0; x < atlasCell; x++) {
+          const s = (y * atlasCell + x) * 4;
+          const a = Math.round(cell[s + 3]);
+          let r = 0, g = 0, b = 0;
+          if (a >= ALPHA) {
+            r = Math.round((cell[s] / cell[s + 3]) * 255);
+            g = Math.round((cell[s + 1] / cell[s + 3]) * 255);
+            b = Math.round((cell[s + 2] / cell[s + 3]) * 255);
+          }
+          const dstX = bi === MIRROR_ROW ? ci * atlasCell + (atlasCell - 1 - x) : ci * atlasCell + x;
+          const dstY = bi * atlasCell + y;
+          const o = (dstY * atlasW + dstX) * 4;
+          out[o] = Math.max(0, Math.min(255, r));
+          out[o + 1] = Math.max(0, Math.min(255, g));
+          out[o + 2] = Math.max(0, Math.min(255, b));
+          out[o + 3] = Math.max(0, Math.min(255, a));
+        }
+      }
+    }
+  }
+  return { rgba: out, width: atlasW, height: atlasH, geometry: geo };
+}
+
 function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
@@ -128,8 +337,7 @@ function expandHome(p) {
   return p.startsWith("~") ? resolve(homedir(), p.slice(2)) : resolve(p);
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
+function probe(args) {
   const atlasPath = expandHome(String(args.atlas ?? "public/v2/enemies/wisp/atlas.png"));
   const outPath = expandHome(String(args.out ?? "~/games/.evidence/m11-assets-wisp-zellbleed-import/probe-vorher.json"));
   const cellPx = Number(args.cell ?? 96);
@@ -163,6 +371,65 @@ function main() {
     ` (Pixel TOP ${report.ist.topPixelSumme}, BOT ${report.ist.bottomPixelSumme}) -> ${outPath}`;
   console.log(line);
   return report;
+}
+
+function runImport(args) {
+  const srcPath = expandHome(String(args.src ?? "/home/ai/games/.assetforge/done/20261130-151029-wisp-f83d/wisp_albedo_flame.png"));
+  const atlasPath = expandHome(String(args.atlas ?? "public/v2/enemies/wisp/atlas.png"));
+  const outPath = expandHome(String(args.out ?? "~/games/.evidence/m11-assets-wisp-zellbleed-import/probe-nachher.json"));
+  const srcCell = Number(args.srccell ?? 279);
+  const atlasCell = Number(args.cell ?? 96);
+  const marginPx = Number(args.margin ?? 3);
+  const window = args.win ? (() => {
+    const [x0, y0, side] = String(args.win).split(",").map(Number);
+    return { x0, y0, side };
+  })() : null;
+
+  const srcBuf = readFileSync(srcPath);
+  const src = decodePng(srcBuf);
+  const built = importAtlas({ src, srcCell, atlasCell, marginPx, window });
+  const png = encodePngRgba(built.width, built.height, built.rgba);
+  writeFileSync(atlasPath, png);
+
+  // Nachher-Messung direkt am geschriebenen PNG (gleicher Weg wie die Probe)
+  const atlasBuf = readFileSync(atlasPath);
+  const img = decodePng(atlasBuf);
+  const res = countCellEdges(img, atlasCell);
+  const topCells = res.cells.filter((c) => c.top > 0);
+  const bottomCells = res.cells.filter((c) => c.bottom > 0);
+  const report = {
+    script: "scripts/m11-wisp-zellbleed-import.mjs",
+    mode: "import",
+    at: new Date().toISOString(),
+    src: srcPath,
+    src_sha256_16: createHash("sha256").update(srcBuf).digest("hex").slice(0, 16),
+    srcCell,
+    atlas: atlasPath,
+    atlas_sha256_16: createHash("sha256").update(atlasBuf).digest("hex").slice(0, 16),
+    image: { width: img.width, height: img.height, cols: res.cols, rows: res.rows, cellPx: atlasCell },
+    window: built.geometry.window,
+    marginPx,
+    soll: { topMax: 0, bottomMax: 0 },
+    ist: {
+      zellenTopBelegt: topCells.length,
+      zellenBottomBelegt: bottomCells.length,
+      topPixelSumme: res.cells.reduce((s, c) => s + c.top, 0),
+      bottomPixelSumme: res.cells.reduce((s, c) => s + c.bottom, 0),
+    },
+    pass: topCells.length === 0 && bottomCells.length === 0,
+    cells: res.cells,
+  };
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(report, null, 1) + "\n");
+  console.log(`Import: ${report.atlas_sha256_16} Fenster ${JSON.stringify(built.geometry.window)}`);
+  console.log(`Zellen MIT Randkontakt: TOP ${topCells.length}/16, BOT ${bottomCells.length}/16` +
+    ` (Pixel TOP ${report.ist.topPixelSumme}, BOT ${report.ist.bottomPixelSumme}) -> ${outPath}`);
+  return report;
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  return args.probe ? probe(args) : runImport(args);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
