@@ -45598,6 +45598,52 @@
       "updated": "2026-11-30T14:57:31Z"
     },
     {
+      "id": 26307,
+      "title": "m11-render3d-kleindeko-bind K1 Bestand: Tris + AD-Status der 3 Kleindeko-GLBs belegen",
+      "description": "Tris-Zahlen + AD-Status der drei GLBs belegen (GLB-Accessor: moor-totholzast.glb, moor-wurzel.glb in public/v2/props/; moor-knochen in ~/games/.assetforge/done/ 20261128-235430/-20261129-003604 pruefen). Entscheidung knochen rein/raus dokumentiert (AD-PASS-Fassung vorhanden? sonst ausklammern, kein Re-Forge). Vorher-Overview-Shot (Kargheit) als Beleg nach ~/games/.evidence/m11-render3d-kleindeko-bind/. AK: Tris-Zahlen je GLB in Lane-Doku, knochen-Entscheidung mit Beleg, Vorher-Shot existiert.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T15:45:07Z",
+          "by": "build",
+          "text": "backlog → doing: Lane-Start: GLB-Bestand + AD-Status erheben"
+        }
+      ],
+      "created": "2026-11-30T15:44:59Z",
+      "updated": "2026-11-30T15:45:07Z"
+    },
+    {
+      "id": 26308,
+      "title": "m11-render3d-kleindeko-bind K2 Wiring: PROP_GLB_EXTRAS-Eintraege moor_totholzast/moor_wurzel(/moor_knochen)",
+      "description": "PROP_GLB_EXTRAS-Eintraege in src/render3d/propsGltf.ts nach Muster moor-baum-totholz: eigener Ring (rMin/rMax, eigener seed) um Spieler/Anker. Werte-Plausibilitaet: verstreute Kleindeko Richtung ZIELBILD, keine Felder; Instanzen-Zahl feldweit als Messzahl notiert. props.ts NICHT anfassen (fremd geclaimed Fernband-Lane). AK: Eintraege committed, Dichte-Values begruendet, Instanzen-Zahl in Lane-Doku.",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T15:44:59Z",
+      "updated": "2026-11-30T15:44:59Z"
+    },
+    {
+      "id": 26309,
+      "title": "m11-render3d-kleindeko-bind K3 Nachweis: Probe + Shots vorher/nachher, Budget-Ist",
+      "description": "Probe scripts/m11-kleindeko-probe.mjs (max 2 Edit-Iterationen): Instanzen feldweit + Budget-Ist (Tris/Chunk), Overview- + Nah-Shot vorher/nachher nach ~/games/.evidence/m11-render3d-kleindeko-bind/, Renderer-String in jedem Beleg, 0 JS-Fehler. Dreiecksbudget 5000 Tris/Chunk im Band (selectInstancesWithinBudget). AK: JSON-Messung + Shots committet (Belege .evidence), Budget-Drift im Band belegt.",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T15:44:59Z",
+      "updated": "2026-11-30T15:44:59Z"
+    },
+    {
+      "id": 26310,
+      "title": "m11-render3d-kleindeko-bind K4 Tests/Abschluss: Tests, Build, AD-Urteil, lane-done",
+      "description": "tests/render3d-kleindeko-bind.test.ts: Extras-Eintraege, seed-Determinismus, Budget-Erhalt gepinnt. build rc=0, Suite gruen (Zaehler im Commit-Text), AD-Urteil zum Game-Shot in Lane-Doku, .lane-done committet. Pflicht-Rebase auf main vor Commit (common.md nicht auffindbar — Rebase-Regel aus Brief uebernommen). AK: Tests gruen, Commit mit Zaehlern, .lane-done vorhanden.",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T15:44:59Z",
+      "updated": "2026-11-30T15:44:59Z"
+    },
+    {
       "id": 26415,
       "title": "m11-assets-moorkoenig-rosaquadrat #26079 K1 Befund: rosa Quadrat Moork\u00f6nig",
       "description": "Ursache = Gap-Innenfl\u00e4chen im Schrittraum des GLB (Tuch-/Olive-UV-Zellfamilien, warmes Lantern-Toon-Licht liest sie rosa-beige). Beleg: in-page-Probe scripts/m11-moorkoenig-rosaquadrat-probe.mjs + Vorher-Shot shots/abnahme/m11-moorkoenig-rosaquadrat-vorher.png. Abnahme: Befund-JSON mit faceIndex/UV/texRGB je ROI-Pixel. (lane #m11-assets-moorkoenig-rosaquadrat)",
