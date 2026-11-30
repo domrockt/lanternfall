@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24529,
+  "next": 24444,
   "cards": [
     {
       "id": 1,
@@ -41675,7 +41675,7 @@
       "id": 24217,
       "title": "m11-render3d-propsgltf-instancing-w2: K1 Backing bauen: Nicht-Pilz-GLB-Typen in 4 Atlas-BufferGeometries backen (propsGltf.ts)",
       "description": "Abnahmekriterium: build() sammelt 16 Nicht-Pilz-GLB-Typen+Extras und backt je Typ-Instanzen in EINE BufferGeometry (4 Atlanten 4096², 16px Gutter+Kanten-Extension, UV-Remap flipY=false, Vertex-Color Linear aus zielMaterialColor, aBaseY=Sockel-y). Pilz+Fallback alter Pfad; Registry-InstancedMeshes unsichtbar für fillMoonRimFromGroup; props.ts unangetastet. Toon-Meshes je (Atlas, castShadow); Shadow-Split exakt die 5 castenden Extras. tsc rc=0, gezielte Tests grün, Commit #24217.",
-      "column": "done",
+      "column": "doing",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -41687,11 +41687,6 @@
           "at": "2026-11-30T09:05:00Z",
           "by": "engine-dev",
           "text": "[Supervisor-Steer bestätigt] Sammeln+Backen der Nicht-Pilz-GLB-Typen+Extras in EINE BufferGeometry je Typ ist bereits ERFÜLLT und weit über den ersten Teilschritt hinaus: K1 commit 1d776d8d (+Plan-Fix), K2 30727faa, K3 Probe verbindlich (props.group 36→8 Calls, Tris-Delta exakt 304326, gegen probe-vorher.json geprüft), K4 Full-Suite 4585/4585 + AD 4/5 PASS. Keine 2-Anlauf-Grenze berührt (1 Implementation, kein Tuning-Loop). Karten in review; Reviewer läuft."
-        },
-        {
-          "at": "2026-11-30T09:15:00Z",
-          "by": "engine-dev",
-          "text": "review → done: Reviewer PASS (0 kritisch); Review-Fix (console.error bei Merge-Fehlschlag) committet. Commits 1d776d8d, d942b129, Review-Fix."
         }
       ]
     },
@@ -41699,43 +41694,25 @@
       "id": 24218,
       "title": "m11-render3d-propsgltf-instancing-w2: K2 Sil-Rim statisch: 18 Rims → 1 via mergeGeometries + MoonRimSilLayer.attachStatic",
       "description": "Abnahmekriterium: mergeGeometries über alle gebackenen Teile inkl. Pilz → attachStatic (1 statisches Rim, renderOrder 1.5, frustumCulled=false). attach unveraendert; ohne attachStatic-Aufruf bitgleich (Node-Tests grün). Commit #24218.",
-      "column": "done",
+      "column": "todo",
       "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:15:00Z",
-          "by": "engine-dev",
-          "text": "review → done: Reviewer PASS, AD 4/5 PASS (Sil-Rim-Äquivalenz am Kontaktbogen belegt). Commit 30727faa."
-        }
-      ]
+      "notes": []
     },
     {
       "id": 24219,
       "title": "m11-render3d-propsgltf-instancing-w2: K3 Abnahme: Probe --label nachher, props.group ≤ 12 Calls, Tris ±2 %, Kontaktbogen",
       "description": "Abnahmekriterium: Probe scripts/m11-propsgltf-instancing-probe.mjs --label nachher → props.group ≤ 12 Calls (Ziel ~10, GLB ~7); Tris ±2 % vs 304 326; 0 JS-Fehler; 0 failedLoads; Renderer-String Mesa Intel RPL-S (SwiftShader ungültig). Kontaktbogen shots/abnahme/m11-propsgltf-instancing-w2-{vorher,nachher}-nahband.png; art-director ≥ 4/5; moonRimBind-Metriken unverändert.",
-      "column": "done",
+      "column": "todo",
       "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:15:00Z",
-          "by": "engine-dev",
-          "text": "review → done: Probe-Kriterien alle PASS (36→8 Calls, Tris ±0 %, Renderer gültig), AD 4/5 PASS, Reviewer PASS. Commit 54f08988."
-        }
-      ]
+      "notes": []
     },
     {
       "id": 24220,
       "title": "m11-render3d-propsgltf-instancing-w2: K4 Tests + Abschluss: Draw-Vertrag-Test, Erhalt-Pins, Full-Suite, Lane-Doku",
       "description": "Abnahmekriterium: tests/render3d-propsgltf-instancing.test.ts mit Draw-Vertrag (≤12) + Erhalt-Pins (tris-budget, dezimierung, geroell-bindung, PROP_GLB_BINDINGS unverändert; tests/render3d-mond-rim-bind 21/21 grün); Full-Suite grün; Lane-Doku mit Vorher/Nachher-Tabelle; .lane-done.",
-      "column": "done",
+      "column": "todo",
       "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:15:00Z",
-          "by": "engine-dev",
-          "text": "review → done: Full-Suite 4585/4585, build rc=0, Lane-Doku final, Reviewer PASS. Commit 77bfdbec."
-        }
-      ]
+      "notes": []
     },
     {
       "id": 24237,
@@ -42047,169 +42024,50 @@
       "updated": "2026-11-30T08:59:19Z"
     },
     {
-      "id": 24480,
-      "title": "m11-render3d-props-distanz-cull K1: Vorher-Messung fixieren",
-      "description": "Probe scripts/m11-props-distanz-cull-probe.mjs (Muster m11-zielszene-m25-probe.mjs, Seed fix): Calls/Tris für props.group je Distanzband (nah/mittel/fern, Spiel-Kamera), JSON nach ~/games/.evidence/m11-render3d-props-distanz-cull/. Abnahme: vorher-JSON committet (Beleg), props.group-Anteil analytisch je Band, Nahband-Instanz-Multiset dokumentiert.",
-      "column": "done",
+      "id": 24440,
+      "title": "m11-render3d-lights-pilz-farb-bind K1: Ursache verifizieren (Wertepfad 0x59ffe6, Datei+Zeile)",
+      "description": "Abnahmekriterium: Wertepfad Runtime-Emissive 0x59ffe6 (props.ts → zielEmissive → propsGltf beide Pfade) vs. lights.ts-PILZ_LIGHT_COLOR 0x3fd0c9 in docs/lanes/m11-render3d-lights-pilz-farb-bind.md mit Datei+Zeile belegt, BEVOR editiert wird.",
+      "column": "doing",
+      "assignee": "engine-dev",
       "notes": [
         {
-          "at": "2026-11-30T08:17:00Z",
+          "at": "2026-11-30T09:10:34Z",
           "by": "build",
-          "text": "todo → doing: Versuch 2 (Job-Neustart): K1 Probe + Vorher-Messung. Karten neu angelegt, IDs = reservierter Block."
-        },
-        {
-          "at": "2026-11-30T08:39:16Z",
-          "by": "build",
-          "text": "doing → review: K1 done (b305db67): Probe läuft auf echtem Entry (Hook __lf3d, canvas.toDataURL mit ?probe=1). Vorher-JSON: props.group 418 Inst/338978 Tris; game fern>=60m 73734 Tris (22%). Renderer RPL-S gültig, 0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-props-distanz-cull/props-distanz-cull-vorher.json"
-        },
-        {
-          "at": "2026-11-30T09:11:19Z",
-          "by": "build",
-          "text": "review → done: lane #24169, Commit b305db67, Reviewer-PASS (Lane-Review)"
+          "text": "todo → doing: Wertepfad statisch verifiziert (props.ts:254/322, propsGltf.ts:718/822, lights.ts:358/390) — Doku folgt, dann K1-Commit."
         }
       ],
-      "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T09:11:19Z"
+      "created": "2026-11-30T09:09:57Z",
+      "updated": "2026-11-30T09:10:34Z"
     },
     {
-      "id": 24481,
-      "title": "m11-render3d-props-distanz-cull K2: Distanz-Cull/Hysterese in props.ts",
-      "description": "Distanz-Cull mit Hysterese für ferne Prop-Instanzen (Kompression der InstancedMesh-Counts, Schwellwerte als Konstanten). Mechanismus generisch in props.ts (kein propsGltf.ts/lights.ts/post.ts-Edit). Abnahme: Nahbereich-Instanzmenge bitgleich, kein Verhalten-Change außer Sichtbarkeit ferner Instanzen, tsc rc=0.",
-      "column": "done",
-      "notes": [
-        {
-          "at": "2026-11-30T08:39:16Z",
-          "by": "build",
-          "text": "todo → doing: K2: Distanz-Cull/Hysterese in props.ts (Kompression via sortiertem Slot-Rebuild, Rim-Zwillinge über geteilte instanceMatrix erkannt, Anbindung via InstancedMesh.onBeforeRender-Prototyp-Gate — main.ts/propsGltf.ts fremd-Claim)."
-        },
-        {
-          "at": "2026-11-30T09:11:19Z",
-          "by": "build",
-          "text": "doing → done: lane #24170, Commit d30168af, Reviewer-PASS (Lane-Review)"
-        }
-      ],
-      "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T09:11:19Z"
+      "id": 24441,
+      "title": "m11-render3d-lights-pilz-farb-bind K2: isPilzMesh an SSOT PROP_PILZ_EMISSIVE koppeln",
+      "description": "Abnahmekriterium: src/render3d/lights.ts — PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE (Import, identisch zu Merge-Kandidat m11-pilz-emissive-const), Verhaltensgleichheit des Rests; gepinnte Assertions-Berührung (tests/render3d-pilz-punktlicht.test.ts:81) dokumentiert + gemeldet, Area nicht angefasst. npx tsc --noEmit rc=0.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T09:09:57Z",
+      "updated": "2026-11-30T09:09:57Z"
     },
     {
-      "id": 24482,
-      "title": "m11-render3d-props-distanz-cull K3: Unit-Pins + Erhalt-Pins",
-      "description": "tests/render3d-props-distanz-cull.test.ts: Schwellwerte, Hysterese, Nah-bitgleich, Swap-Integrität. Erhalt-Pins: geroell-steine/-platte feldweit 6/4, Pilz 17 feldweit, glbTris-Einträge unverändert. Abnahme: npx vitest run tests/render3d-props-distanz-cull.test.ts grün + Vorgänger-Suiten grün.",
-      "column": "done",
-      "notes": [
-        {
-          "at": "2026-11-30T08:47:28Z",
-          "by": "build",
-          "text": "todo → doing: K3: Unit-Pins tests/render3d-props-distanz-cull.test.ts (Konstanten, Hysterese, Reihenfolge-Invariante, Nah-bitgleich, Twin-Sync) + Erhalt-Pins geroell 6/4, Pilz 17, glbTris."
-        },
-        {
-          "at": "2026-11-30T09:11:21Z",
-          "by": "build",
-          "text": "doing → done: lane #24171, Commit 8519a7f0, Reviewer-PASS (Lane-Review)"
-        }
-      ],
-      "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T09:11:21Z"
+      "id": 24442,
+      "title": "m11-render3d-lights-pilz-farb-bind K3: Lebendbeleg Probe --tag=nachher (Tint am Pilz sichtbar)",
+      "description": "Abnahmekriterium: scripts/m11-billboard-tint-abnahme-probe.mjs --tag=nachher, Seed fix; Renderer-String = Mesa Intel RPL-S (kein SwiftShader); 0 JS-Fehler; aktive Pilz-Lichter > 0 (vorher w=0); Shots shots/abnahme/m11-lights-pilz-farb-*.png; Belege ~/games/.evidence/m11-render3d-lights-pilz-farb-bind/.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T09:09:57Z",
+      "updated": "2026-11-30T09:09:57Z"
     },
     {
-      "id": 24483,
-      "title": "m11-render3d-props-distanz-cull K4: Nachher-Messung + Kontaktbogen + Doku",
-      "description": "Gleiche Probe --tag=nachher, Kontaktbogen (Spiel-Kamera nah/mittel/fern), Lane-Doku docs/lanes/m11-render3d-props-distanz-cull.md. Rebase-Pflicht: vor letztem Commit main ziehen + Paritäts-Probe erneut. Abnahme: messbare Tris-Ersparnis im Minute-25-Fenster, build rc=0, Tests grün, .lane-done.",
-      "column": "done",
-      "notes": [
-        {
-          "at": "2026-11-30T09:11:23Z",
-          "by": "build",
-          "text": "todo → done: lane #24172, Commit 3d977e9a — Reviewer-PASS + Commit-Gate-PASS. Lane abgeschlossen: game -24,6% Props-Tris, shore -50%, Nahbereich bitgleich belegt."
-        }
-      ],
-      "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T09:11:23Z"
-    },
-    {
-      "id": 24484,
-      "title": "m11-tests-tint-probe-fix: Probe-Destructuring Z.254 (setCamera übersprungen, ab.* null)",
-      "description": "AC: scripts/m11-billboard-tint-probe.mjs:255 destrukturiert [res,nearWisp] aus Playwrights EINEM Array-Arg [VW,VH,POSE_NEAR_WISP] → res=1280 (Zahl), nearWisp=720 (truthy) → setCamera(ground) übersprungen, setResolution(undefined,undefined) verworfen (Guard-Warn), ab.in/rand/out null. Fix: Argument als Objekt übergeben; Probe-Lauf liefert ab.in/rand/out non-null, Guard-Warn weg. K2: src/** unberührt. K3: 0 JS-Fehler, Renderer=iGPU RPL-S, JSON-Beleg nach ~/games/.evidence/m11-tests-tint-probe-fix/. Kontrolleure: reviewer + test-auditor.",
-      "column": "done",
-      "assignee": "env-artist",
-      "notes": [
-        {
-          "at": "2026-11-30T09:02:30Z",
-          "by": "build",
-          "text": "todo → doing: m11-tests-tint-probe-fix Versuch 2: Karte angenommen, Fix an scripts/m11-billboard-tint-probe.mjs Z.255 startet. Vorher-Probe (Defekt-Baseline) zuerst."
-        },
-        {
-          "at": "2026-11-30T09:12:23Z",
-          "by": "build",
-          "text": "doing → done: m11-tests-tint-probe-fix: K1-K3 erledigt, Commit 5db415f4 (nennt #24375). Reviewer PASS (Diff minimal, src/** leer, Suite 4603/4603) + Commit-Gate PASS (Scope, Karten-Nr., Worktree sauber). Belege ~/games/.evidence/m11-tests-tint-probe-fix/ (before/after/after2/guard-warn-check). Restbefund dokumentiert: ab.in/rand null = Wisps seit wisp-nahband-Merge nicht im uBlocks-Pool; Mock-Nah-Shot bleibt env-artist. Teamchat-Replies: 4f1f39, 7653cd, c821b3 (done)."
-        }
-      ],
-      "created": "2026-11-30T09:02:22Z",
-      "updated": "2026-11-30T09:12:23Z"
-    },
-    {
-      "id": 24525,
-      "title": "m11-render3d-pilz-emissive-const K1: Vorher-Probe — Pilz-Meshes/Emissive/Cluster/uPilzLights (Erwartung 0/w=0)",
-      "description": "Probe scripts/m11-pilz-emissive-probe.mjs (--lights-Modus, Seed fix): zählt Pilz-InstancedMeshes, deren Emissive, Cluster und uPilzLights-Gewichte im Zielszene-Harness. Erwartung vor Fix: 0 aktive Cluster, alle 3 uPilzLights w=0. JSON nach ~/games/.evidence/m11-render3d-pilz-emissive-const/. Gates vor dem Edit fixiert.",
-      "column": "done",
-      "assignee": "gameplay-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:25:00Z",
-          "by": "build",
-          "text": "lane #24261, Merge 8cfd77de (rebased auf main, board.json von main behalten)"
-        }
-      ],
-      "created": "2026-11-30T09:24:51Z",
-      "updated": "2026-11-30T09:25:00Z"
-    },
-    {
-      "id": 24526,
-      "title": "m11-render3d-pilz-emissive-const K2: Fix lights.ts — PILZ_LIGHT_COLOR = SSOT PROP_PILZ_EMISSIVE (0x59ffe6) + Kommentar-Korrektur",
-      "description": "PILZ_LIGHT_COLOR (0x3fd0c9) ist am lebenden Objekt tot (isPilzMesh vergleicht gegen nie gesetzte Farbe). Fix: SSOT props.ts — Import PROP_PILZ_EMISSIVE, Konstante = 0x59ffe6. Veralteter Kommentar Z.~355 korrigiert. props.ts NICHT editieren. PointLight-Farbe folgt automatisch.",
-      "column": "done",
-      "assignee": "gameplay-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:25:00Z",
-          "by": "build",
-          "text": "lane #24262, Merge 8cfd77de (rebased auf main)"
-        }
-      ],
-      "created": "2026-11-30T09:24:51Z",
-      "updated": "2026-11-30T09:25:00Z"
-    },
-    {
-      "id": 24527,
-      "title": "m11-render3d-pilz-emissive-const K3: Test-Pins 0x3fd0c9→0x59ffe6 (Semantik GEPINNT, nicht gelockert) + isPilzMesh-Positiv/Negativ-Pin",
-      "description": "tests/render3d-pilz-punktlicht.test.ts: Z.~56 Kommentar, Z.~80-81 toBe, Z.~133 auf 0x59ffe6; zusätzlicher Pin: isPilzMesh erkennt Emissive 0x59ffe6, weist 0x3fd0c9 ab. Erhalt: shader-wrap-rest-Pin (1× 0x3fd0c9 in lights.ts) muss grün bleiben.",
-      "column": "done",
-      "assignee": "gameplay-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:25:00Z",
-          "by": "build",
-          "text": "lane #24263, Merge 8cfd77de (rebased auf main)"
-        }
-      ],
-      "created": "2026-11-30T09:24:51Z",
-      "updated": "2026-11-30T09:25:00Z"
-    },
-    {
-      "id": 24528,
-      "title": "m11-render3d-pilz-emissive-const K4: Nachher-Probe (--tag nachher) + Nah-Shot Laternen-Pool + AD-Abnahme >= 4/5 + Lane-Doku + .lane-done",
-      "description": "Gleiche Probe --label nachher: Cluster > 0, uPilzLights w > 0 auf allen 3 Lichtern, Billboard-Pilz-Tint am lebenden Objekt sichtbar. Nah-Shot mit Pilzen im Laternen-Pool nach shots/abnahme/. art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target). Lane-Doku docs/lanes/m11-render3d-pilz-emissive-const.md. Lane blocked: AD-FAIL 2/5, Rest-Hebel fremd (props.ts Intensität, main.ts sightHideHero, post.ts Kompression).",
-      "column": "blocked",
-      "assignee": "gameplay-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T09:25:00Z",
-          "by": "build",
-          "text": "lane #24264, Merge 8cfd77de — bleibt blocked: AD-FAIL 2/5 (Quelle im Glow nicht sichtbar), Rest-Hebel fremd (props.ts Intensität, main.ts sightHideHero, post.ts Kompression); Bedarf in .dispatch/requests.md"
-        }
-      ],
-      "created": "2026-11-30T09:24:51Z",
-      "updated": "2026-11-30T09:25:00Z"
+      "id": 24443,
+      "title": "m11-render3d-lights-pilz-farb-bind K4: Erhalt (tsc/build/Pins render3d-billboard-tint[-abnahme]) + Lane-Doku",
+      "description": "Abnahmekriterium: npx tsc --noEmit rc=0, npm run build rc=0, Pins tests/render3d-billboard-tint.test.ts + render3d-billboard-tint-abnahme.test.ts grün; volle Suite mit dokumentiertem bekannten Pin-Bruch (pilz-punktlicht 0x3fd0c9-Pin, fremde Area) + Meldung; Lane-Doku K1-K4 belegt.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-11-30T09:09:57Z",
+      "updated": "2026-11-30T09:09:57Z"
     }
   ]
 }
