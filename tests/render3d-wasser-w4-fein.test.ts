@@ -35,6 +35,7 @@ import {
   reedMirrorFleckAt,
   reedMirrorSilhouetteAt,
   reedStepFactor,
+  waterCellHash,
 } from "../src/render3d/water";
 
 /** Nacht-Mond von lights.ts / Probe-Kamera (wie die water-Pins). */
@@ -228,8 +229,7 @@ describe("render3d wasser-w4 — Punkt-2: Dash-Kanten-Härte (NUR Kurve, NICHT K
   });
 });
 
-/** Lokaler Hash-Spiegel (wie waterCellHash) — Import nur hier gebündelt. */
-function waterCellHashLocal(x: number, y: number): number {
-  const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-}
+/** Lokaler Hash-Spiegel — seit m11-render3d-wasser-hash-fround (fround-konformer
+ * SSOT-Hash) direkt aus der SSOT importiert statt formel-kopiert: die lokale f64-
+ * Kopie dekorreliert gegenüber dem Shader (K1: 16/16 Paare divergent). */
+const waterCellHashLocal = waterCellHash;
