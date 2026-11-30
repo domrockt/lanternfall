@@ -1,0 +1,38 @@
+Lane m11-wasser-reed-js-saum — Versuch 3, 30.11. 2026 (Abschluss)
+
+Ziel (Option b, Lead c5aeb7): JS-Truth reedMirrorSilhouetteAt um Shader-Saum/
+Sichtbarkeit erweitern; Shader UNVERÄNDERT.
+
+Ergebnis:
+- K1 #25819 Ist-Analyse: Shader-Mix water.ts 1711–1774 (reedOn-Gate 1772,
+  Amplitude 0.5·(L(col_bg)−L(uDeepCol·0.85))); JS-Truth 890–933 binär ohne
+  beides. Korrekturformel dokumentiert. (Commit 1a5dbb1b)
+- K2 #25820 Fix: ReedMirrorVisibilityContext + Floor-Amplituden-Gate
+  (REED_MIRROR_VIS_EPS 0.002) + reedMirrorSilhouetteGeomAt; Shader bytegleich
+  main (diff +157/−3 nur JS-Truth). (Commit d215418e)
+- K3 #25821 Pins: 7 neue deterministische Semantik-Tests (26 in den beiden
+  Briefing-Dateien): EPS-Pin, reedOn-Gate (Grenze 0.5), Kontext-Registrierung,
+  flaches Wasser immer sichtbar, Dunkelwasser-EPS-Grenze (depth 0.92 ⇒ 0, flach
+  ⇒ 1, ohne Kontext = Geometrie), 2× bitgleich. Die 4 GPU-Fälle bewusst NICHT
+  gepinnt (GPU-Band JS nicht nachrechenbar, Fall-Satz Probe-Versions-abhängig).
+- K4 #25822 Abnahme: 2 unveränderte Probe-Läufe (reed-js-saum-k2/-k4, RPL-S,
+  kein SwiftShader, 0 JS-Fehler, Determinismus 2× bitgleich): 48/48 erkannt
+  PASS; dev-Gates FAIL (4 bzw. 8 dev≥2, Satz Probe-Versions-abhängig).
+  Shot: shots/abnahme/m11-wasser-reed-js-saum-k4-shore.png; AD-Stichprobe
+  Schilf-Spiegel: siehe Board #25822.
+
+Messwerte (Kern): 48/48 erkannt (beide Läufe) · gegenprobeDevMax1 2/3, main-
+StandDevMax1 2/3 (FAIL) · water.ts-Diff nur JS-Truth ⇒ Render bitgleich main ·
+GPU/JS-cellHash float32-vs-float64-Divergenz (Node 15/16 dekorreliert, r≈0).
+
+Bewertung: Option (b) ist als Code geliefert; das strenge Tor (0 dev>1) ist an
+diesem Ansatz belegt unerreichbar — die verbleibenden dev≥2 sind systembedingt
+(Dunkelwasser-EPS-Grenze × GPU-Hash-Unvorhersagbarkeit). Zahlen-Dossier +
+konkreter Rest-Hebel (float32-konformer JS-Zell-Hash, neue Folgelane) in
+docs/lanes/m11-wasser-reed-js-saum.md, Abschnitt „Versuch 3". Lead-Neu-
+entscheidung laut c5aeb7 („dann mit Zahlen") — Zahlen liegen vor.
+
+Qualität: npx tsc rc=0 · npm test 4880/4880 rc=0 · npm run build rc=0.
+
+Kein Edit an scripts/m11-wasser-schilf-zaehler-v2.mjs oder Gates der Probe-Lane.
+Belege: ~/games/.evidence/m11-wasser-reed-js-saum/.
