@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25839,
+  "next": 25844,
   "cards": [
     {
       "id": 1,
@@ -44658,6 +44658,115 @@
       ],
       "created": "2026-11-30T13:23:40Z",
       "updated": "2026-11-30T13:23:54Z"
+    },
+    {
+      "id": 25839,
+      "title": "m11-render3d-moorkoenig-procanim-bind K1 Bindung (#25645)",
+      "description": "moor_queen in src/render3d/bosses.ts auf Prop-GLB public/v2/enemies/moor-queen/model.glb umstellen (Muster bell_golem-Bindung): MOOR_QUEEN_PROP_URL, Normierung auf WORLD_HEIGHT_M.moor_queen = 2,5 m (advanced.height_m), MoorQueenPropLayer (Pivot/Mesh/Schatten wie BellGolemPropLayer), v1-Sprite-Fallback moorQueenRenderSource. Abnahmekriterium: Load + Fallback + Höhen-Normierung als Test-Pins grün; Größen-Band >= 15 % Bildhöhe @ dist ~25 m (Probe belegt). Ein Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:48:21Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-moorkoenig-procanim-bind: Karte angenommen. Assets (GLB/Atlas/sheet.json) liegen committed auf Branch m11-assets-moorkoenig-prop-anim (Lane geliefert, noch nicht in main) — lokal untracked kopiert, nicht committet (fremder Claim, Merge bringt sie)."
+        },
+        {
+          "at": "2026-11-30T12:54:46Z",
+          "by": "build",
+          "text": "doing → review: K1 Bindung committed f4263089 (#25645 im Commit). Asset-Dateien bewusst untracked (fremder Claim, siehe Lane-Doku Merge-Hinweis) — Repo-Status clean via .git/info/exclude (nicht committet). tsc rc=0; Full-Build/Tests gebündelt vor dem K2-Commit."
+        },
+        {
+          "at": "2026-11-30T13:34:25+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25645, Merge branch m11-render3d-moorkoenig-procanim-bind"
+        }
+      ],
+      "created": "2026-11-30T12:48:18Z",
+      "updated": "2026-11-30T12:54:46Z"
+    },
+    {
+      "id": 25840,
+      "title": "m11-render3d-moorkoenig-procanim-bind K2 proc-Anim (#25646)",
+      "description": "Prozedurale Animation moorQueenPose(tick): schwebend/gleitend (kein Biped-Gang), Boss-Auftritt-Würde (langsame Periode, kleine Amplituden, deterministisch aus Sim-Tick, allokationsfrei, Scratch-Vertrag). adRestpunkt Asset-Lane: türkis GLOW als procAkzent (Emissive-Maske-Äquivalent, 0x59ffe6, additive Sprites am Prop, Muster Klöppel). Spawn-Intro-Präzedenz bleibt intakt (Rise/Alpha-Kurven nur gelesen). Abnahmekriterium: Pose deterministisch, Phasen-Samples gepinnt, Test-Pins grün. Ein Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:53:58Z",
+          "by": "build",
+          "text": "todo → doing: K2 proc-Anim angenommen: moorQueenPose (hover/gleit, würdevoll), türkis GLOW procAkzent (adRestpunkt Asset-Lane), Spawn-Intro opt-in."
+        },
+        {
+          "at": "2026-11-30T12:57:52Z",
+          "by": "build",
+          "text": "doing → review: K2 proc-Anim committed 0af2b772 (#25646). build rc=0, Suite 473 Files/4809 Tests gruen. Review zusammen mit K1 nach AD-Runde."
+        },
+        {
+          "at": "2026-11-30T13:34:25+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25646, Merge branch m11-render3d-moorkoenig-procanim-bind"
+        }
+      ],
+      "created": "2026-11-30T12:48:18Z",
+      "updated": "2026-11-30T12:57:52Z"
+    },
+    {
+      "id": 25841,
+      "title": "m11-render3d-moorkoenig-procanim-bind K3 Probe + Shots (#25647)",
+      "description": "scripts/m11-moorkoenig-procanim-probe.mjs (Muster m11-bell-golem-procanim-probe.mjs): Boss-Höhe im Frame >= 15 % Bildhöhe bei dist ~25, Anim-Phasen sichtbar, Renderer-String (kein SwiftShader), 0 JS-Fehler. shots/abnahme/m11-moorkoenig-procanim-phase-*.png (git-tracked) inkl. Spawn-Intro-Moment t045 wie boss-spawn-intro-Präzedenz. Mess-JSON nach ~/games/.evidence/. Abnahmekriterium: Probe PASS mit Zahlen, Shots committed. Ein Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:57:52Z",
+          "by": "build",
+          "text": "todo → doing: K3 Probe + Shots angenommen: probe.mjs (Muster bell-golem), Phasen-Shots + Spawn-Intro t045 + Hoehe @game25."
+        },
+        {
+          "at": "2026-11-30T13:06:06Z",
+          "by": "build",
+          "text": "doing → review: K3 committed fd492e61: probe PASS (iGPU, 0 JS-Fehler, heightFrac 0,2713>=0,15, spawn-t045), 5 Abnahme-Shots git-tracked. 2 Glow-Fix-Iterationen dokumentiert (Argus-Limit)."
+        },
+        {
+          "at": "2026-11-30T13:34:25+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25647, Merge branch m11-render3d-moorkoenig-procanim-bind"
+        }
+      ],
+      "created": "2026-11-30T12:48:18Z",
+      "updated": "2026-11-30T13:06:06Z"
+    },
+    {
+      "id": 25842,
+      "title": "m11-render3d-moorkoenig-procanim-bind K4 Abnahme + Tests (#25648)",
+      "description": "tests/render3d-moorkoenig-procanim.test.ts (Höhe 2,5 m, Bindung, Anim-Parameter, Determinismus, Scratch, Fallback, GLOW-Akzent). art-director-Subagent: >= 4/5 (klare Bosse-Silhouette, würdevoll, keine Klotz-Lesung, türkis-Glow-Auflage erfüllt). npm test grün (boss-hoehen, boss-spawn-intro intakt), npm run build rc=0. Ein Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T13:06:06Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: tests/render3d-moorkoenig-procanim.test.ts + art-director-Abnahme + Full-Suite/Build."
+        },
+        {
+          "at": "2026-11-30T13:27:23Z",
+          "by": "build",
+          "text": "Supervisor-Steer (Tuning-Loop) befolgt: beide Messkriterien im Band (heightFrac 0,2713>=0,15 @game25; Phasen im Probe-JSON unterscheidbar) -> Stopp, Stand committed cc414b77 (#25648), AD-R3-Bewertung angefragt. Weitere Glow-Iterationen nur noch bei gemessener AD-Abweichung, max. 3 (Steer)."
+        },
+        {
+          "at": "2026-11-30T13:34:26+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25842, Merge branch m11-render3d-moorkoenig-procanim-bind (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T12:48:18Z",
+      "updated": "2026-11-30T13:27:23Z"
+    },
+    {
+      "id": 25843,
+      "title": "m11-render3d-moorkoenig-procanim-bind K5 Doku + .lane-done (#25649)",
+      "description": "docs/lanes/m11-render3d-moorkoenig-procanim-bind.md: Vorher/Nachher, Werte, offene Punkte (main.ts-Verkabelung bleibt main-Lane), Merge-Hinweis Asset-Dateien liegen auf Branch m11-assets-moorkoenig-prop-anim. Team-Inbox leeren (replies). .lane-done committen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T12:48:18Z",
+      "updated": "2026-11-30T12:48:18Z"
     }
   ]
 }

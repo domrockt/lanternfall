@@ -2297,3 +2297,468 @@ export function bootBellGolemPropProbe(): void {
     anchor: () => anchor,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Lane m11-render3d-moorkoenig-procanim-bind: moor_queen als Prop-GLB (OHNE
+// Rig) + prozedurale Animation — bell_golem-Muster (Dom 16:35Z zu bell_golem;
+// Präzedenz-Lane m11-render3d-bell-golem-procanim, geliefert + gemerged).
+//
+// Prop-Assets: Lane m11-assets-moorkoenig-prop-anim (Konzept bc29 v1, Forge-
+// Job 20261130-115630-moor-queen-85e3): public/v2/enemies/moor-queen/
+// model.glb (1 Mesh, 0 Skins/0 Animationen, native 2,5 m). Werkzeug-Befund
+// dieser Lane: kind:prop liefert NUR GLB + Kontaktbogen (kein Forge-Sheet);
+// der 8x8-Hover-Atlas daneben ist Fallback/Vorrat. AD-Auflage (adRestpunkt,
+// PASS 4,25/5): die türkis-Leuchtakzente des Konzepts (ZIELBILD) backen in
+// der GLB-Textur NICHT — der türkis GLOW kommt prozedural als procAkzent
+// (K2, Muster Klöppel bell_golem, Farbe SSOT 0x59ffe6).
+//
+// Wie bell_golem: kein Rig, kein Skinning, deterministisch aus dem Sim-Tick
+// (KEINE Wanduhr), allokationsfrei im Frame-Pfad (Scratch-Vertrag). Fehlt das
+// GLB, läuft die Darstellung auf den v1-Sprite-Billboard-Pfad zurück
+// (Bestandsvertrag, Fallback). Verkabelung in main.ts bleibt der main-Lane
+// (Probe-Entry statt main.ts-Edit, wie bootBellGolemPropProbe).
+// ---------------------------------------------------------------------------
+
+/** Prop-GLB der Moorkönigin (Lane m11-assets-moorkoenig-prop-anim, Job
+ *  20261130-115630-moor-queen-85e3, Konzept bc29 v1). */
+export const MOOR_QUEEN_PROP_URL = "/v2/enemies/moor-queen/model.glb";
+/** Ziel-Welthöhe = Bestandsvertrag WORLD_HEIGHT_M.moor_queen = 2,5 m
+ *  (Rezept advanced.height_m). Größen-Band Dom 12:15Z: Boss >= 15 % Bildhöhe
+ *  bei dist ~25 m (Probe misst das am Frame, K3). */
+export const MOOR_QUEEN_PROP_HEIGHT_M = WORLD_HEIGHT_M.moor_queen;
+
+/** Render-Quelle der moor_queen: Prop-GLB wenn geladen, sonst v1-Sprite-
+ *  Billboard (Bestandsvertrag, Fallback). Rein logisch (Test-Pin). */
+export function moorQueenRenderSource(glbLoaded: boolean): "prop" | "v1-sprite" {
+  return glbLoaded ? "prop" : "v1-sprite";
+}
+
+export interface MoorQueenPropAsset {
+  geo: THREE.BufferGeometry;
+  map: THREE.Texture | null;
+  /** Native Höhe des GLB (Bounding-Box y) — Normierungsbasis. */
+  sizeY: number;
+}
+
+/** Lädt das Prop-GLB der Moorkönigin. Das Laden selbst ist generisch —
+ *  exakt der bell_golem-Ladepfad (Fetch + GLTFLoader.parseAsync, alle Meshes
+ *  auf Weltposition gemerged, BasisColor-Map entpackt + sRGB-Markierung;
+ *  dort erlernt: ohne colorSpace-Markierung überstrahlt die Textur zu Weiß).
+ *  Fehler fliegen — der Aufrufer entscheidet über den Fallback
+ *  (moorQueenRenderSource). */
+export async function loadMoorQueenProp(url: string = MOOR_QUEEN_PROP_URL): Promise<MoorQueenPropAsset> {
+  return loadBellGolemProp(url);
+}
+
+/** Türkis-Leuchtakzent (adRestpunkt der Asset-Lane, SSOT 0x59ffe6 aus dem
+ *  Konzept-Rezept pin_colors / props.ts): Krone, Brust, Moos-Sockel. */
+export const MOOR_QUEEN_GLOW_COLOR = 0x59ffe6;
+
+// --- K2: Prozedurale Animation (schwebend/gleitend, KEIN Biped-Gang) -------
+//
+// Die Moorkönigin schwebt: langsamer Hover-Bob, sanftes Kippen um die
+// Körpermitte, eine trägle Gleit-Drehung um die Hochachse. Alles WÜRDE:
+// Perioden 2–6 s, Amplituden klein. Deterministisch aus dem Sim-Tick (keine
+// Wanduhr — FPS-schwankende Geräte zeigen denselben Zyklus, Muster
+// bellGolemPose/bossPresenzPose), allokationsfrei (Scratch-Vertrag).
+
+/** Hover-Periode: 144 Ticks = 2,4 s bei 60 Hz — würdevoll langsam. */
+export const MOOR_QUEEN_HOVER_TICKS = 144;
+/** Hover-Lift (0 → M → 0 über die Periode): 0,15 m = 6 % der Körperhöhe —
+ *  art-director-Runde 1 (Note 3 „kein Hub lesbar"): Band 5–8 % Körperhöhe;
+ *  SSOT mit dem Atlas-Bake (sheet.json bobAmplitudeM 0,15, bildlesbar
+ *  ~6 px auf 128-px-Zellen). Das GANZE Prop (inkl. Moos-Sockel) schwebt —
+ *  der Kontaktschatten bleibt am Boden und macht den Hub lesbar. */
+export const MOOR_QUEEN_HOVER_M = 0.15;
+/** Sanftes Kippen um die Körpermitte (Seitwärts, z-Achse): 240 Ticks, ~2°. */
+export const MOOR_QUEEN_SWAY_TICKS = 240;
+export const MOOR_QUEEN_SWAY_RAD = 0.035;
+/** Gleit-Drehung um die Hochachse (yaw): 360 Ticks = 6 s, ~6,9° — die Silhouette
+ *  dreht leicht ins Licht, ohne die Front-Lesung zu verlieren (kein Biped-Gang). */
+export const MOOR_QUEEN_YAW_TICKS = 360;
+export const MOOR_QUEEN_YAW_RAD = 0.12;
+/** Seitliche Gleit-Drift am Körper-Pivot (art-director-Runde 1: „keine Drift
+ *  lesbar"): 288 Ticks = 4,8 s, ±0,12 m ≈ 5 % Körperhöhe. Läuft auf dem
+ *  Körper-Pivot — die Sim-Bindung (pivot.position) bleibt unverändert,
+ *  der Kontaktschatten bleibt am Boden-Punkt. */
+export const MOOR_QUEEN_DRIFT_TICKS = 288;
+export const MOOR_QUEEN_DRIFT_M = 0.12;
+/** Türkis-Glow-Puls (adRestpunkt): 96 Ticks = 1,6 s, ruhiges Atmen. */
+export const MOOR_QUEEN_GLOW_TICKS = 96;
+/** Grund-Opazität der Glow-Spots (additiv) + Pulsamplitude drumherum. */
+export const MOOR_QUEEN_GLOW_BASE = 0.55;
+export const MOOR_QUEEN_GLOW_PULSE = 0.25;
+/** Glow-Spot-Höhen als Anteile der Boss-Höhe: Krone (0,96), Brust/Umhang
+ *  (0,62), Moos-Sockel (0,08) — ZIELBILD-Merkmale. anchor:
+ *  - "surface": Position per Konstruktions-Raycast auf die echte GLB-Oberfläche
+ *    (+2 cm) — Krone/Sockel (breite Flächen, kleine Parallaxe).
+ *  - "axis": auf der Körper-Mittelachse (x=0, depthTest aus) — AD-Runde 2
+ *    (Messbeleg Orb-Zentroid): ein Surface-Anker an der BRUST verschiebt sich
+ *    durch die schräge Closeup-Kamera (x +1,5 h) optisch ~60 px neben den
+ *    Arm (Parallaxe × Front-z). Der Axis-Anker überlappt die Torso-Silhouette
+ *    garantiert und liest sich als Glow AUS dem Körper. z = Fallback, wirksam
+ *    nur ohne Raycast-Treffer. */
+export const MOOR_QUEEN_GLOW_SPOTS = [
+  { frac: 0.96, z: 0.1, scaleFrac: 0.12, anchor: "surface" },
+  { frac: 0.72, z: 0.4, scaleFrac: 0.14, anchor: "axis" },
+  { frac: 0.08, z: 0.6, scaleFrac: 0.26, anchor: "surface" },
+] as const;
+
+/** Pose der moor_queen zu einem Sim-Tick (Winkel rad, lift in Metern). */
+export interface MoorQueenPose {
+  /** Hover-Lift über dem Boden. */
+  hoverM: number;
+  /** Sanftes Kippen um die Körpermitte (z-Achse). */
+  swayRad: number;
+  /** Gleit-Drehung um die Hochachse (y-Achse). */
+  yawRad: number;
+  /** Seitliche Gleit-Drift am Körper-Pivot (x, in Metern). */
+  driftM: number;
+  /** Türkis-Glow-Puls (0..1, Opazität der additiven Spots). */
+  glowPulse: number;
+}
+
+/** Vorab allokiertes Pose-Objekt — moorQueenPose beschreibt es nur (kein
+ *  Per-Frame-Allok). GILT NUR BIS ZUM NÄCHSTEN Aufruf (Scratch-Vertrag, wie
+ *  bellGolemPoseScratch). */
+const moorQueenPoseScratch: MoorQueenPose = { hoverM: 0, swayRad: 0, yawRad: 0, driftM: 0, glowPulse: 0 };
+
+/**
+ * Prozedurale Pose, deterministisch an den Sim-Tick gebunden (keine Wanduhr):
+ * - Hover: Kosinus-Lift (0 → HOVER_M → 0) über MOOR_QUEEN_HOVER_TICKS —
+ *   Ruhelage bei t=0 (Muster bellGolemPose), sanftes Abheben/Landen.
+ * - Kippen: Sinus über SWAY_TICKS um die Körpermitte (Mittel-Pivot, nicht
+ *   Fußspitze — schwebende Lesung).
+ * - Gleiten: Sinus über YAW_TICKS um die Hochachse, langsame Phase-Verschränkung
+ *   gegen das Kippen (Periode 6 s vs. 4 s — wirkt getragen, nicht mechanisch).
+ * - Drift: Sinus über DRIFT_TICKS quer zur Blickachse (Gleit-Lesung, art-director
+ *   Runde 1) — am Körper-Pivot, Sim-Bindung unangetastet.
+ * - Glow: Sinus über GLOW_TICKS um BASE ± PULSE (türkis Atmen, adRestpunkt).
+ */
+export function moorQueenPose(tick: number): MoorQueenPose {
+  const hoverT = (2 * Math.PI * tick) / MOOR_QUEEN_HOVER_TICKS;
+  const swayT = (2 * Math.PI * tick) / MOOR_QUEEN_SWAY_TICKS;
+  const yawT = (2 * Math.PI * tick) / MOOR_QUEEN_YAW_TICKS;
+  const driftT = (2 * Math.PI * tick) / MOOR_QUEEN_DRIFT_TICKS;
+  const glowT = (2 * Math.PI * tick) / MOOR_QUEEN_GLOW_TICKS;
+  moorQueenPoseScratch.hoverM = (0.5 - 0.5 * Math.cos(hoverT)) * MOOR_QUEEN_HOVER_M;
+  moorQueenPoseScratch.swayRad = Math.sin(swayT) * MOOR_QUEEN_SWAY_RAD;
+  moorQueenPoseScratch.yawRad = Math.sin(yawT) * MOOR_QUEEN_YAW_RAD;
+  moorQueenPoseScratch.driftM = Math.sin(driftT) * MOOR_QUEEN_DRIFT_M;
+  moorQueenPoseScratch.glowPulse = MOOR_QUEEN_GLOW_BASE + MOOR_QUEEN_GLOW_PULSE * Math.sin(glowT);
+  return moorQueenPoseScratch;
+}
+
+/** Radialer Glow-Spot (additiv, türkis): Textur EINMAL pro Layer erzeugt
+ *  (Konstruktion, nicht Frame-Pfad). Weicher Falloff, heller Kern. */
+function makeGlowSpotTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, "rgba(255,255,255,0.9)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Boss-Darstellung der moor_queen als Prop-GLB (ohne Rig). K1 (Bindung):
+ * Prop auf Boss-Höhe normiert, Füße am Boden, Kontaktschatten wie
+ * BellGolemPropLayer (0,55 × heightM). Struktur wie die Billboard-Bosse:
+ * Pivot am BODEN (Spawn-Intro-Rise wächst wie beim Billboard nach oben),
+ * Körper hängt an einer Mittel-Pivot-Gruppe — Schwung/Yaw kippen um die
+ * Körpermitte (schwebende Lesung), nicht um die Fußspitze. Allokationsfrei
+ * im Frame-Pfad: update() beschreibt nur vorab allokierte Objekte.
+ */
+export class MoorQueenPropLayer {
+  readonly group = new THREE.Group();
+  /** Boden-Pivot (Position + Rise-Scale). */
+  readonly pivot: THREE.Group;
+  /** Körper-Pivot auf halber Höhe (Schwung/Yaw, K2). */
+  readonly body: THREE.Group;
+  /** Türkis-Glow-Akzente (adRestpunkt): additive Sprites, Krone/Brust/Sockel. */
+  readonly glow: THREE.Group;
+  readonly glowMats: THREE.SpriteMaterial[] = [];
+  readonly shadow: THREE.Mesh;
+  readonly asset: MoorQueenPropAsset;
+  readonly mat: THREE.MeshToonMaterial;
+  /** K2: Spawn-Inszenierung opt-in (Muster BossBillboardLayer: Default aus =
+   *  Bestandsvertrag; Tests render3d-boss-stage/-presenz bleiben unberührt). */
+  spawnIntro = false;
+  /** Spawn-Tick (Intro-Start); null = kein Intro aktiv. Terminiert exakt nach
+   *  BOSS_SPAWN_INTRO_TICKS (Rise/Alpha-Kurven des Bestands, nur gelesen). */
+  introSpawnTick: number | null = null;
+  private readonly scratch3 = new THREE.Vector3();
+
+  constructor(asset: MoorQueenPropAsset, scene: THREE.Scene) {
+    this.asset = asset;
+    const h = MOOR_QUEEN_PROP_HEIGHT_M;
+    const scale = h / asset.sizeY;
+
+    // Material = exaktes Muster der GLB-Prop-Bindung (propsGltf/bell_golem):
+    // Toon mit gradientMap + Night-Ambient. transparent + opacity: die Spawn-
+    // Alpha-Ramp (bossSpawnAlpha, Bestand) fadet das Prop ohne Material-Tausch;
+    // in der Ruhelage exakt 1 (visuell identisch zum opaken bell_golem-Pfad).
+    this.mat = new THREE.MeshToonMaterial({ map: asset.map ?? undefined, gradientMap: toonGradientMap(), transparent: true });
+    applyPropsNightAmbient(this.mat);
+    const mesh = new THREE.Mesh(asset.geo, this.mat);
+    mesh.scale.setScalar(scale);
+    // Bbox-Min auf Pivot-Niveau (robust gegen grounding des GLB): Füße bei
+    // Pivot y=0, Körper-Mitte-Pivot auf 0,55 h.
+    const minY = (asset.geo.boundingBox?.min.y ?? 0) * scale;
+    this.pivot = new THREE.Group();
+    this.body = new THREE.Group();
+    this.body.position.y = h * 0.55;
+    mesh.position.y = -minY - h * 0.55;
+    this.body.add(mesh);
+    this.pivot.add(this.body);
+
+    // Türkis-Glow-Akzente (adRestpunkt der Asset-Lane): additive Sprites an
+    // der Glow-Gruppe (folgt dem Körper). Texture/Materials EINMAL allokiert;
+    // update() schreibt nur Opazitäten. Position: Raycast von vorn auf die
+    // echte GLB-Oberfläche (einmalig, Konstruktion) + 5 % h Abstand — feste
+    // z-Werte lagen im Körper (Probe-Befund, siehe MOOR_QUEEN_GLOW_SPOTS).
+    const glowTex = makeGlowSpotTexture();
+    this.glow = new THREE.Group();
+    this.body.updateMatrixWorld(true);
+    const surfaceRay = new THREE.Raycaster();
+    surfaceRay.far = 8;
+    const rayOrigin = new THREE.Vector3();
+    const rayDir = new THREE.Vector3(0, 0, -1);
+    for (const spot of MOOR_QUEEN_GLOW_SPOTS) {
+      const yLocal = (spot.frac - 0.55) * h;
+      const axis = spot.anchor === "axis";
+      if (!axis) {
+        rayOrigin.set(0, yLocal, 4);
+        surfaceRay.set(rayOrigin, rayDir);
+      }
+      const hits = axis ? [] : surfaceRay.intersectObject(mesh, false);
+      // "surface": exakt auf dem Trefferpunkt (x UND y UND z) + 2 cm vor die
+      // Oberfläche (AD-Runde 1: nur-z-Anker schwebte). "axis": Körper-Mittel-
+      // achse, depthTest aus — AD-Runde 2 (Orb-Zentroid-Messung): ein Surface-
+      // Anker an der Brust verschiebt sich durch die schräge Closeup-Kamera
+      // optisch neben den Arm (Parallaxe × Front-z).
+      const p = hits.length > 0 ? hits[0].point : null;
+      const m = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: MOOR_QUEEN_GLOW_COLOR,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: !axis,
+        opacity: MOOR_QUEEN_GLOW_BASE,
+      });
+      this.glowMats.push(m);
+      const s = new THREE.Sprite(m);
+      if (axis) {
+        s.renderOrder = 3; // nach dem Körper zeichnen (Glow AUS dem Körper)
+        s.position.set(0, yLocal, 0.05);
+      } else if (p) s.position.set(p.x, p.y, p.z + 0.02);
+      else s.position.set(0, yLocal, spot.z);
+      s.scale.setScalar(spot.scaleFrac * h);
+      this.glow.add(s);
+    }
+    this.body.add(this.glow);
+
+    // Kontaktschatten (Muster BossBillboardLayer/BellGolemPropLayer:
+    // 0,55 × heightM, Textur aus sprites.ts)
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }));
+    this.shadow.renderOrder = 1;
+
+    this.group.add(this.pivot, this.shadow);
+    scene.add(this.group);
+  }
+
+  /** Platziert + stellt den Boss für Sim-Tick `tick` an (x, z). Deterministisch:
+   *  gleicher Tick ⇒ gleiche Pose. Allokationsfrei (nur Scratch schreiben).
+   *  Spawn-Intro (opt-in, spawnIntro + introSpawnTick): Rise wächst vom Boden
+   *  (Muster Billboard: bossSpawnRise), Alpha-Ramp bossSpawnAlpha fadet Prop +
+   *  Glow-Spots; nach BOSS_SPAWN_INTRO_TICKS exakt Ruhelage (Intro terminiert). */
+  update(x: number, z: number, tick: number): void {
+    const pose = moorQueenPose(tick);
+    const groundY = heightNearest(x, z);
+    this.pivot.position.set(x, groundY + pose.hoverM, z);
+    // Drift am Körper-Pivot (Gleit-Lesung); y bleibt der Mittel-Pivot-Anker.
+    this.body.position.set(pose.driftM, MOOR_QUEEN_PROP_HEIGHT_M * 0.55, 0);
+    this.body.rotation.set(0, pose.yawRad, pose.swayRad);
+    let grow = 1;
+    let alpha = 1;
+    if (this.spawnIntro && this.introSpawnTick !== null) {
+      const elapsed = tick - this.introSpawnTick;
+      if (elapsed >= BOSS_SPAWN_INTRO_TICKS) {
+        this.introSpawnTick = null; // Intro terminiert — exakt Ruhelage
+      } else {
+        grow = bossSpawnRise(elapsed);
+        alpha = bossSpawnAlpha(elapsed);
+      }
+    }
+    this.pivot.scale.setScalar(grow);
+    this.mat.opacity = alpha;
+    for (const m of this.glowMats) m.opacity = pose.glowPulse * alpha;
+    const s = MOOR_QUEEN_PROP_HEIGHT_M * 0.55;
+    this.shadow.position.set(x, groundY + 0.03, z);
+    this.shadow.scale.set(s, 1, s);
+    this.scratch3.set(x, groundY, z);
+  }
+
+  get visible(): boolean {
+    return this.group.visible;
+  }
+  set visible(v: boolean) {
+    this.group.visible = v;
+    this.shadow.visible = v;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry moor_queen Prop (nur für scripts/m11-moorkoenig-procanim-probe.mjs,
+// KEIN main.ts-Edit — Verkabelung bleibt bei der main-Lane)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bindet das Prop-GLB im Probe: Welt + Licht wie bootBellGolemPropProbe.
+ * Zwei Kamera-Modi (K3):
+ * - "closeup" (Default): Frontansicht wie die Boss-Closeups — Anim-Phasen
+ *   silhouettenlesbar (art-director).
+ * - "game25": game-Kamera dist 25 (main.ts CAM_SETUP.game nur gelesen) —
+ *   hier misst der Probe die Boss-Bildhöhe gegen das Dom-Band (>= 15 %).
+ * Pose/Akzente kommen AUSSCHLIESSLICH aus dem über setPoseTick gesetzten
+ * Sim-Tick — der Probe fährt die Phasen deterministisch (keine Wanduhr).
+ * __lf3d.propReady: { source, fallback, heightM } — source "v1-sprite"
+ * signalisiert den Fallback (GLB fehlt), der Probe bricht dann mit Fehler ab.
+ */
+export function bootMoorQueenPropProbe(): void {
+  const canvas = document.createElement("canvas");
+  canvas.style.width = "1280px";
+  canvas.style.height = "720px";
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true, // Headless-Shot: Frame-Lesbarkeit (wie main.ts ?probe=1)
+  });
+  renderer.setSize(1280, 720, false);
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 1280 / 720, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  // game-Kamera dist 25 (main.ts CAM_SETUP.game nur gelesen — Hebel bleibt
+  // bei der Kamera-Lane; Texel-Snap wie bootBossStageProbe.gameCamera).
+  const GAME = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 } as const;
+  let camMode: "closeup" | "game25" = "closeup";
+
+  let layer: MoorQueenPropLayer | null = null;
+  let source: "prop" | "v1-sprite" = "v1-sprite";
+  let poseTick = 0;
+  const propReady = loadMoorQueenProp()
+    .then((asset) => {
+      layer = new MoorQueenPropLayer(asset, scene);
+      source = moorQueenRenderSource(true);
+      return { source, fallback: false, heightM: MOOR_QUEEN_PROP_HEIGHT_M };
+    })
+    .catch((e) => {
+      // Fallback-Bindung (Bestandsvertrag): v1-Sprite-Billboard-Pfad, kein Crash.
+      console.warn("[probe] moor_queen Prop nicht geladen, v1-Sprite-Fallback:", e);
+      source = moorQueenRenderSource(false);
+      return { source, fallback: true, heightM: WORLD_HEIGHT_M.moor_queen };
+    });
+
+  function tick(now: number): void {
+    const t = now / 1000;
+    lights.update(anchor.x, anchor.z, t);
+    if (layer) layer.update(anchor.x, anchor.z, poseTick);
+    const h = MOOR_QUEEN_PROP_HEIGHT_M;
+    const x = anchor.x;
+    const z = anchor.z;
+    if (camMode === "closeup") {
+      // AD-Runde 2 (Framing): lookAt/Distanz so, dass die Krone auch beim
+      // Hover-Max (+0,15 m) vollständig im Bild bleibt.
+      camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 2.05);
+      camera.lookAt(x, heightNearest(x, z) + h * 0.58, z);
+    } else {
+      const groundY = heightNearest(x, z);
+      const tilt = (GAME.tiltDeg * Math.PI) / 180;
+      camera.position.set(x, groundY + Math.sin(tilt) * GAME.dist, z - Math.cos(tilt) * GAME.dist);
+      camera.fov = GAME.fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(x, groundY + GAME.lift, z);
+    }
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+
+  /** Screen-Rect des Bosses (Canvas-Pixel) aus der Mesh-BBox — misst die
+   *  Boss-Bildhöhe gegen das Dom-Band (>= 15 % bei game25). */
+  function screenRect(): Record<string, number> | null {
+    if (!layer) return null;
+    const box = new THREE.Box3().setFromObject(layer.pivot);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      corner.project(camera);
+      const sxpx = (corner.x * 0.5 + 0.5) * 1280;
+      const sypx = (-corner.y * 0.5 + 0.5) * 720;
+      if (sxpx < x0) x0 = sxpx;
+      if (sypx < y0) y0 = sypx;
+      if (sxpx > x1) x1 = sxpx;
+      if (sypx > y1) y1 = sypx;
+    }
+    const heightPx = y1 - y0;
+    return {
+      x0, y0, x1, y1, heightPx,
+      heightFrac: heightPx / 720,
+      inFrameX: x0 >= 0 && x1 <= 1280 ? 1 : 0,
+      inFrameY: y0 >= 0 && y1 <= 720 ? 1 : 0,
+    };
+  }
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString: (() => {
+      try {
+        const gl = renderer.getContext();
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+      } catch {
+        return "unknown";
+      }
+    })(),
+    info: renderer.info,
+    propReady,
+    setPoseTick: (t: number) => {
+      poseTick = t;
+      return poseTick;
+    },
+    pose: () => JSON.parse(JSON.stringify(moorQueenPose(poseTick))),
+    /** Spawn-Intro (opt-in): markiert den Spawn-Moment am Layer. */
+    beginSpawn: (spawnTick: number) => {
+      if (!layer) return null;
+      layer.spawnIntro = true;
+      layer.introSpawnTick = spawnTick;
+      return { spawnIntro: layer.spawnIntro, introSpawnTick: layer.introSpawnTick };
+    },
+    setCam: (mode: string) => {
+      camMode = mode === "game25" ? "game25" : "closeup";
+      return camMode;
+    },
+    screenRect,
+    layer: () => layer,
+    anchor: () => anchor,
+  };
+}
