@@ -409,3 +409,26 @@ bossmirror, simsource-elite, terrain — kein fx/weaponsVfx-Slice); isoliert 33/
 Targeted-Run 57/57 grün, tsc rc=0. AD-gezielte Re-Abnahme storm/flail/soul_beacon läuft
 (Subagent; versehentlich dreimal identisch gestartet — erstes Urteil wird ausgewertet,
 Dopplung hier dokumentiert).
+
+## Versuch 3, 14:1xZ — AD-Re-Abnahme PASS 12/12 (K4-FAIL abgearbeitet)
+
+Gezielte Re-Abnahme der 3 fixten Signaturen auf still-nachher2-Shots (zwei unabhängige
+AD-Instanzen, beide PASS, Werte konsistent — Doppelstart durch Server-Hänger, als
+Kreuzbeleg gewertet):
+- **storm 4.25/4.2 PASS:** Blitzwirbel klar sichtbar (meanDiff 114/255 gegen frost-Basis,
+  near-white 0.0000), deckungsgleich mit dem Vorab-Stand — Capture-Fix wirkt.
+- **flail 4.0 PASS:** khaki/bronze statt gelbgrün-blass, entmint, dunkle Kettenring-Kontur
+  lesbar, Masse-Kontrast besser (Sättigung ~gleich 24.6 vs 25.7 — Gewinn = Farbstich/Tonwert).
+- **soul_beacon 4.25/4.1 PASS:** türkis satt (mean sat 32.8 vs Vorab), hell aber farbig,
+  kein Washout — „blass-cyan"-Hinweis behoben.
+- Übrige 9 Signaturen behalten ihr Urteil je 4.0 (13:55Z, unveränderte Hebel).
+- **Gesamt: 12/12 ≥ 4.0 = Briefing-Tor erfüllt.** Optionaler Letzt-Schliff (kein Blocker,
+  als Folgebedarf notiert): soul_beacon Kern-Tint weiß→cyan, flail Kern-Blob innere
+  Schattierung, storm Wirbelfahnen-Kante.
+
+**Lage:** Lane inhaltlich ABNAHME-FERTIG. Einzig fehlend: Merge-Landing von
+sprites-bind (K3 ist am Bind-Tip validiert, ohne Bind-Inhalt nicht commit-bar; Beleg-
+kette oben). claims-Blocker geräumt (r3 hält, teamchat 6d85c2 an Dora = Re-Buchungs-
+bitte). Checkback 2 (14:15Z) → Merge gelandet? sonst ordentliches Run-Ende ohne
+.lane-done mit vollständigem Übergabepaket (Patch k3-r3-fixrunde.patch = weaponsVfx.ts
++ 2 Testpins + Probe-Capture-Fix; Re-Claim-Präzisierung requests.md 13:48Z).
