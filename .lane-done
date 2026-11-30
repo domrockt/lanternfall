@@ -1,0 +1,20 @@
+# Lane m11-render3d-boss-spawn-intro — fertig (Versuch 2)
+
+Ziel: spawnIntro-Default AN — Anbindung der gepinnten Boss-Spawn-Komposition
+(m11-render3d-boss-spawn-komposition, Anker front 0,5/side 2,6) an den echten
+Game-Entry. K1-K3 done, Commits 66df9650 (#25205), 29fb9119 (#25206),
+12066e8a (#25207).
+
+- K1: main.ts bossLayer.spawnIntro = true (Klassens-Default/Bestandsvertrag unangetastet,
+  keine Kamera-Hebel, sim-getriebene Position via syncMirror bleibt).
+- K2: tests/render3d-boss-spawn-intro.test.ts 15/15 grün — Intro-Trigger 6/6 Bosse,
+  Banner-Union-Komposition (x 202-438, Boden <=56; m10-HUD-Pins nur gelesen),
+  Teleport-Frame-Korridor (105 px = 3,28 m im 2-4-m-Korridor, kein Anker-Stuck, kein Re-Intro).
+- K3: Kontaktbogen 6/6 Bosse vor/nach am echten Entry (?sim=bind&res=host), Probe
+  scripts/m11-boss-spawn-intro-probe.mjs 12/12 PASS, 0 JS-Fehler, iGPU
+  ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2). AD-Stichprobe PASS 4,17/5.
+  Shots shots/abnahme/m11-boss-spawn-intro-{vor,nach}-*-t045.png; Beleg
+  ~/games/.evidence/m11-boss-spawn-intro/probe.json; Doku docs/lanes/m11-render3d-boss-spawn-intro.md.
+- build rc=0; Suite 4725/4727 grün — 2 FREMDE Failures (render3d-ruinen-props,
+  pilz-tris-budget Golden), per Stash-Gegenprobe als fremd belegt; Meldung
+  gameplay-dev 10:43Z (placeprops-Feldrand-Merge), nicht meine Karten.
