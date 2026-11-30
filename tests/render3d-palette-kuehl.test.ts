@@ -93,9 +93,17 @@ describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", 
     expect(chromaOf(...frost)).toBeCloseTo(0.28, 6); // No-Clamp: chroma(nach) === target
 
     const ew = instanceTriple("eternal_winter");
-    expect(ew[0]).toBeCloseTo(0.4568, 3);
-    expect(ew[1]).toBeCloseTo(0.6638, 3);
-    expect(ew[2]).toBeCloseTo(0.7368, 3);
+    // PIN GEHOBEN (Lane m11-render3d-ew-scherben-tint K1, gepinnt statt
+    // gelockert): der neue EW-Flächen-Tint (WEAPON_VFX_EW_AREA, sat 1.2 ×
+    // CORE_TINT 1.1 = 1.32, hueDeg −12) dreht die ew-Instanz-Farbe Richtung
+    // Türkis-Band-Mitte — AD-Ziel Scherben-Flächen hue 180–200/sat ≥ 0.10 im
+    // Finalbild (post-frost-ew #24060 FAIL 3.5/5, post-Hebel erschöpft).
+    // ALTE Werte (ohne Flächen-Tint): 0.4568 / 0.6638 / 0.7368.
+    // Unverändert: Ziel-Chroma exakt 0.28 (Kuehl-Push trifft weiter exakt),
+    // Luma-Erhalt (Δ 601-Luma −0.0014), Hue im Band 165–210°.
+    expect(ew[0]).toBeCloseTo(0.4288, 3);
+    expect(ew[1]).toBeCloseTo(0.681, 3);
+    expect(ew[2]).toBeCloseTo(0.7088, 3);
     expect(chromaOf(...ew)).toBeCloseTo(0.28, 6);
 
     // soul_beacon: OHNE Push — Kern-Tint-Ergebnis unveraendert (kein grauer Ausgleich).
