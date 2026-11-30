@@ -8,6 +8,10 @@
  * (bandF = 0 → edgeDraw exakt isEdge), Laternenkreis rimF = 0 unberührt.
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
+import { readFileSync } from "node:fs";
+// @ts-ignore
+import { fileURLToPath } from "node:url";
 import {
   BILLBOARD_DOF_BAND_FULL_NDC,
   BILLBOARD_DOF_BAND_FULL_UV,
@@ -104,6 +108,18 @@ describe("dof-rand: Rim-Struktur-Pins (BILLBOARD_FRAG/BILLBOARD_VERT Quell-Pins)
     const floorIdx = BILLBOARD_FRAG.indexOf("lfBaseLuma)");
     const poolIdx = BILLBOARD_FRAG.indexOf("if (lfWf > 0.0 || lfPzF > 0.0)");
     expect(poolIdx).toBeGreaterThan(floorIdx);
+  });
+
+  // Reviewer-Finding K3 (Lane m11-render3d-nachtsilhouette-dof-rand): der
+  // Band-Spiegel ist eine manuelle Kopie der post.ts-DOF-Bande — ohne Cross-
+  // Check driftet sie still, wenn post.ts die Grenzen ändert. Quell-Pin (Muster
+  // BILLBOARD_FRAG-Pin): exakte Band-Zeile + uFocus-SSOT.
+  it("Cross-Check: Band-Gate spiegelt die post.ts-DOF-Bande exakt (0.24/0.46, uFocus 0.5)", () => {
+    const postSrc = readFileSync(fileURLToPath(new URL("../src/render3d/post.ts", import.meta.url)), "utf-8");
+    expect(postSrc).toContain("float band = smoothstep(0.24, 0.46, abs(vUv.y - uFocus));");
+    expect(postSrc).toContain("uFocus: { value: 0.5 }");
+    expect(BILLBOARD_DOF_BAND_SHARP_UV * 2).toBe(BILLBOARD_DOF_BAND_SHARP_NDC);
+    expect(BILLBOARD_DOF_BAND_FULL_UV * 2).toBe(BILLBOARD_DOF_BAND_FULL_NDC);
   });
 });
 
