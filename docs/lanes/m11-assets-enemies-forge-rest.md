@@ -108,10 +108,62 @@ wird nicht einseitig verbraucht. Belege + Urteil in der Lane-Doku/`.evidence`.
 |---|---|---|---|
 | crow | Neuurteil Forge-Figuren-Job b030 (slime/crow waren 2026-11-29 erfolgreich mit `move: walk` animiert) | **4/5 PASS** (AD-Subagent): Seitenreihen korrekt (kein Links/Rechts-Vertausch), Schnabel-Profil lesbar, nightSlate-Familie; nicht-blockende Hinweise: Schnabel-Neigung, Profil-Auge hell, Fußdicke | `public/v2/figures/crow/` (px 274) |
 | slime | Neuurteil Job 4459 | **3/5 FAIL**: Flanken-Klingen in Rück-/Seitenreihen (dünne Shell-Teile), Glow-Augen verwässert (3-4 px Punkte), Familienfarbe driftet ins Weißliche | kein Deliverable |
-| slime Re-Bake | Neuer Hebel (kein identisches Re-Forge): `cleanup: rebuild` + `pin_colors` fogBlue/Amber + „LARGE round glowing amber disc eyes" — Job **20261130-085548-slime-ed76** | läuft | offen |
-| mudling | Konzept-zuerst: Konzept-Job 20261130-084422-392b (v1 gewählt: dunkler Schlammling, blassgrüne Glow-Augen, Kuppel-Stufen, Moos), Character-Job **20261130-085525-mudling-caf7** (Hebel aus slime-FAIL: cleanup rebuild + pin_colors) | läuft | offen |
+| slime Re-Bake | Neuer Hebel (kein identisches Re-Forge): `cleanup: rebuild` + `pin_colors` fogBlue/Amber + „LARGE round glowing amber disc eyes" — Job **20261130-085548-slime-ed76** (done) | **2/5 FAIL** (AD-Subagent): Flanken-Klingen bleiben (cleanup rebuild half nicht), Seiten ohne Glow-Disc, Weiß statt fogBlue; Empfehlung smithy: Flanken-Shell im Bake entfernen/massiv machen, Farbpin auf Materialfarbe | kein Deliverable |
+| mudling | Konzept-zuerst: Konzept-Job 20261130-084422-392b (v1 gewählt: dunkler Schlammling, blassgrüne Glow-Augen, Kuppel-Stufen, Moos); Character-Job **caf7** (image-Pfad) → **failed NOT_ANIMATED**; Retry **4d47** (Beschreibung-Pfad, slime-4459-Muster) → **failed NOT_ANIMATED** | **FAIL an der Rig-Grenze** (2 Versuche, 2 verschiedene Hebel): Auto-Rig riggt den Blob, aber das Walk-Preset animiert nur Menschenähnliche. Slime-4459 bleibt ein glücklicher Ausreißer-Datenpunkt. Kein dritter Versuch (Loop-Bremse) — Mudling bleibt Proc-Prop, bis ein Nicht-Humanoid-Preset existiert (Bedarf steht in requests.md) | kein Deliverable |
 
-## K4 — art-director-Abnahme (Karte #24284) — in Arbeit
+## K4 — art-director-Abnahme (Karte #24284)
+
+**Endstand je geprüfter Kontaktbogen (Note ≥ 4/5 = PASS; Platzhalter-/Klotz-Lesung = FAIL):**
+
+| Typ | Job | Note | Urteil | Kurz-Befund |
+|---|---|---|---|---|
+| ghoul | b130 (despeckle-Repost) | **4/5** | PASS | Profil-Auge beidseitig 8/8, Sumpfgrün korrekt; Rest: Torso-Marmorierung, Rezept-Robe fehlt (Lesung steht trotzdem) |
+| wraith | b06f (despeckle-Repost) | **4/5** | PASS | Auge beidseitig an Kapuzenkante (R2-Fehler behoben); Rest: Sichel dünn — Empfehlung 1 px verstärken |
+| crow | b030 | **4/5** | PASS | Seiten korrekt, Schnabel-Profil lesbar, nightSlate-Familie |
+| witchling | 034c (despeckle-Repost) | **2/5** | FAIL | Seitenreihen ohne Auge (nur Cream-Schlitz); Farbe/Chibi ok |
+| lich | 341a (despeckle-Repost) | **3/5** | FAIL | Profil-Schädel unlesbar; Krone ok; Stipple behoben (0,019 %) |
+| voidcaller | 4e14 (despeckle-Repost) | **2/5** | FAIL (Regression) | Profil-Auge weg (R2: top), Sigil-Orange 0 statt 0,44 % |
+| cultist | 6489 (despeckle-Repost) | FAIL | FAIL | beide Profilreihen geschlossen (Lane-Sicht, ad-k4/cultist_prof_r0/r1_grid.png) |
+| banshee | aa81 (despeckle-Repost) | FAIL | FAIL | beide Profilreihen geschlossen (Lane-Sicht, ad-k4/banshee_prof_r0/r1_grid.png) |
+| moor-queen | 70bf (Konzept-zuerst) | **~2/5** | FAIL | Klotz-/sinnlos-Lesung: Maul/Grinsen/Augen im Moosfels-Klumpen verschwunden; B1-Limitierung erneut belegt |
+| slime | ed76 (Re-Bake, neuer Hebel) | **2/5** | FAIL | Flanken-Klingen bleiben (cleanup rebuild half nicht), Seiten ohne Glow-Disc, Weiß statt fogBlue |
+| mudling | caf7 (image) + 4d47 (Beschreibung) | — | FAIL (NOT_ANIMATED ×2) | Rig-Grenze: Blob wird riggt, aber nicht animiert; kein 3. Versuch |
+
+Prüf-Notiz: cultist/banshee wurden nach Kontext-Tod des ersten AD-Subagents („Request body too
+large", 16-MB-Limit) als Lane-Sicht auf die abgelegten 4x-Profil-Grids beurteilt (Belege in
+`.evidence/ad-k4/`); alle übrigen Urteile durch unabhängige art-director-Subagents.
+
+**Werkzeug-Hebel für die Nachfolge (Bittzeilen requests.md 09:00Z + teamchat fe2341):**
+1. Profil-Auge: Seiten-Render mit Yaw-Offset ~15-20° oder Kapuzen-UV-Fenster (alle 5 Humanoid-FAILs).
+2. voidcaller: Sigil-Pin mit Größen-Gate (≥ 1 % Ember im Albedo).
+3. Repost-Diff-Warnung (Repost hat voidcallers R2-Stärken zerstört).
+4. Blob/Nicht-Humanoid-Animation: NOT_ANIMATED ×2 belegt (mudling) — Nicht-Humanoid-Preset oder
+   Prop-ohne-Rig-Weg (offene Dom/Lead-Entscheid, Bridge-Lane).
+
+## K5 — Coverage-Pin + Lane-Doku (Karte #24285)
+
+`tests/enemies-figures-coverage.test.ts` (6 Tests, grün; tsc rc=0; build rc=0; Full-Suite 4592/4592):
+- **Coverage-Pin: 16/30** (Vorher aus K1: 15/30, Commit 473dd317) — Typen mit Forge-Figur im
+  Bind-Pfad (gebundener Atlas mit dokumentierter Forge-Quelle ODER Figuren-Deliverable dieser Lane).
+  Neu gegenüber K1: crow (+1, Deliverable `public/v2/figures/crow/`); ghoul/wraith waren bereits
+  gezählt, sind jetzt zusätzlich als abgenommene Figuren-Deliverables verfügbar (8 dirs × 8 frames).
+- **Abnahme-Pin: 12 PASS** (9 aus repost-urteil + ghoul, wraith, crow aus dieser Lane).
+- **Rest-offen-Pin: 5 offene Humanoiden** (cultist, banshee, witchling, lich, voidcaller) — alle
+  mit benanntem smithy-seitigem Hebel, Rezept-Wortlaut ausgereizt.
+
+### Offene Punkte (Nachfolge-Bedarf)
+1. **5 Humanoid-FAILs** (cultist, banshee, witchling, lich, voidcaller): smithy-Hebel Profil-Auge +
+   Sigil-Pin-Gate + Repost-Diff-Warnung — Bittzeilen 09:00Z, Re-Forge erst nach Tool-Fix.
+2. **Moorkönigin**: Konzept-zuerst-Character FAIL (Klotz); nächste Stufe = Prop ohne Rig +
+   proc-anim ODER Blender-Hand-Anim — offene Dom/Lead-Entscheid aus m11-assets-boss-bridge.
+3. **slime**: Flanken-Shell im Bake (cleanup rebuild half nicht) + Farbpin auf Materialfarbe —
+   smithy-seitig; bis dahin bleibt das Proc-Prop im Spiel.
+4. **mudling + 12 weitere Proc-Props** (bog_rat, wisp, toad, bat, wolf, spider, bomber, treant,
+   horror, centipede, reaper_bat, mudling): kein Forge-Sheet — Rig-Grenze NOT_ANIMATED für
+   Vierbeiner/Blobs belegt; Bedarf: Nicht-Humanoid-Preset (schmiede-seitig).
+5. **Bindung der 3 neuen Figuren** (ghoul, wraith, crow) in den Render-Pfad: explizit NICHT Teil
+   dieser Lane (billboards.ts fremdgeclaimed) — Bindungs-Job nach Merge.
+6. **wraith-Polish** (kein FAIL): Profil-Auge 1 px verdicken — Albedo-Retouch im Bind-Job möglich.
 
 ### Neuurteil despeckle-Reposts, Teil 1 (2026-11-30, art-director-Subagent)
 
@@ -137,4 +189,11 @@ Fehlversuch 3× = Stopp) → **kein Re-Forge dieser drei in dieser Lane.** Benan
 2. voidcaller: Sigil-Farbe mit Mindest-Anteil (≥ 1 % Ember/Orange im Albedo) pinnen — Pin-Größen-Gate,
    Bittzeile folgt.
 
-## K5 — Coverage-Pin + Doku (Karte #24285) — offen
+## K5 — Coverage-Pin + Doku (Karte #24285) — siehe Endstand oben
+
+## Commit-Liste
+- 473dd317 #24281 K1 Inventar
+- 83779476 #24285 WIP Coverage-Pin-Test
+- 9748a95e #24284 WIP K4-Teilurteil witchling/lich/voidcaller
+- 7a4febaa #24282/#24283 K2+K3 Zwischenstand (ghoul/wraith/crow PASS + Deliverables, moor-queen FAIL)
+- (finaler Commit: K4/K5 Endstand + .lane-done)

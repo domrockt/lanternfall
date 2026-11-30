@@ -57,11 +57,14 @@ const AD_PASS: Record<string, boolean> = {
   abom: true,
   ghoul: true,
   wraith: true,
+  crow: true,
   cultist: false,
   banshee: false,
   witchling: false,
   lich: false,
   voidcaller: false,
+  slime: false,
+  mudling: false,
 };
 /** Offene Humanoiden OHNE abgenommene Forge-Figur nach dieser Lane (Endstand, Lane-Doku K5). */
 const OPEN_REMAINING_PIN = 5;
