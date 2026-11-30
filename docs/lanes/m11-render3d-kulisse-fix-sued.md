@@ -295,3 +295,22 @@ Session umhängen (Muster aus Versuch 5–7).
 Kein weiterer Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der
 Entscheidung. Offen: (1) AD-Tor 4/5 an Baum-Pin (a/b/c, a57c3d), (2) G5-ost
 extern (kapellenwand-Clipper, läuft in m11-render3d-props-feldrand-abstand).
+
+### Versuch 8 (10:38Z, Fortsetzungs-Job) — Stand verifiziert, Watcher umgehängt, Nachfrage
+
+Stand verifiziert ohne Änderungen: `npx tsc --noEmit` rc=0; Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 grün (230 ms);
+Worktree clean; Chat-Tail + Inbox geprüft — KEINE Antwort auf a57c3d/c85cf4
+(Stand 10:32Z; 409a62 betrifft nur G4).
+
+- Watcher aut_22c0568c (Versuch 7) zeigte auf die tote Versuch-7-Session →
+  gelöscht und neu angelegt als **aut_22c077b1** (15-min-Raster bis 12:20Z,
+  max. 5 Läufe, Ziel-Session = diese, lastTs korrekt in der Vergangenheit).
+- Nachfrage als Post 0b6d74 (10:38Z, zu a57c3d, an argus) — 30 min ohne
+  Antwort auf die Eskalation; eine Entscheidung (a/b/c) genügt.
+- Bei Entscheidung: (a)/(b) als Code-Änderung (max 2 Iterationen) bzw. (c)
+  ohne Code, Gates+Tests final, #23947 fertigstellen, `.lane-done`. Ohne
+  Entscheidung: Run nach Watcher-Ablauf ordentlich beenden, kein `.lane-done`.
+
+Kein weiterer Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der
+Entscheidung. Offen bleibt nur die Baum-Pin-Entscheidung (a57c3d/c85cf4).
