@@ -1,36 +1,46 @@
-# Lane m11-render3d-main-moorkoenig-bind — Moorkönig-Prop/ProcAnim im echten Entry verdrahten
+# Lane m11-render3d-main-moorkoenig-bind
 
-Ziel: Folgebedarf Punkt 1 aus `docs/lanes/m11-render3d-moorkoenig-procanim-bind.md` — der
-probe-geprüfte Entry `bootMoorQueenPropProbe` (bosses.ts, gleiche Szene/Licht-Welt wie
-`bootBellGolemPropProbe`) wird in `src/render3d/main.ts` verdrahtet. Beide Vorläufer-Lanes
-gemergt (assets-moorkoenig-prop-anim 12:59Z, procanim-bind 13:35Z) — Merge-Reihenfolge-Pflicht
-(Punkt 4) erfüllt.
+Main-Lane: Moorkönig-Prop/ProcAnim im **echten Entry** verdrahten (Folgebedarf Punkt 1 aus
+`docs/lanes/m11-render3d-moorkoenig-procanim-bind.md`). Beide Vorläufer-Lanes sind gemergt
+(assets-moorkoenig-prop-anim 12:59Z, procanim-bind 13:35Z) — Merge-Reihenfolge-Pflicht (Punkt 4)
+erfüllt.
 
-Karten: #25915 K1 Befund · #25916 K2 Verkabelung · #25917 K3 Nachweis · #25918 K4 Doku+Pins.
+Worktree: `/home/ai/games/lf-lanes/m11-render3d-main-moorkoenig-bind` (Branch gleichlautend).
+Karten: #25915 (K1 Befund), #25916 (K2 Verkabelung), #25917 (K3 Nachweis), #25918 (K4 Doku+Pins).
+Belege: `~/games/.evidence/m11-render3d-main-moorkoenig-bind/` (außerhalb des Repos).
 
-## K1 (#25915): Befund — Ist-Zustand main.ts-Entries (2026-11-30 13:58Z)
+## K1 — Befund: Ist-Zustand main.ts-Entries (#25915)
 
-`grep bootMoorQueenPropProbe|bootBellGolemPropProbe src/render3d/main.ts` → **0 Treffer**
-(rc=1). Auch `moor|queen|golem` taucht in main.ts überhaupt nicht auf. Die Probe-Entries
-werden NUR von den Probe-Skripten über generiertes Temp-HTML aufgerufen, das direkt aus
-`src/render3d/bosses.ts` importiert:
+Grep-Beleg: `~/games/.evidence/m11-render3d-main-moorkoenig-bind/k1-befund-grep.txt`
+und `k1-grep-befund.txt` (2026-11-30T13:58Z):
 
-- `scripts/m11-moorkoenig-procanim-probe.mjs:50`
-- `scripts/m11-bell-golem-procanim-probe.mjs:48`
+- `grep bootMoorQueenPropProbe|bootBellGolemPropProbe src/render3d/main.ts` → **0 Treffer** (rc=1).
+- Auch moor/queen/golem generell: **0 Treffer** in main.ts.
+- Die Probe-Entries werden bislang NUR aus den Probe-Skripten erreicht, die Temp-HTML erzeugen
+  und direkt aus `src/render3d/bosses.ts` importieren:
+  - `scripts/m11-moorkoenig-procanim-probe.mjs:50` → `bootMoorQueenPropProbe()`
+  - `scripts/m11-bell-golem-procanim-probe.mjs:48` → `bootBellGolemPropProbe()`
 
-**Vorher-Beleg** (echter Entry vor der Verkabelung, 960×540, Chromium headless):
+**Befund:** Der verdrahtete Entry (main.ts) bietet keinen URL-Param, um die Moorkönig-
+Prop/ProcAnim-Darstellung zu sehen — der Probe-Zugang läuft am echten Entry vorbei.
 
-- `~/games/.evidence/m11-render3d-main-moorkoenig-bind/k1-vorher.json` — URL
-  `…/src/render3d/index.html?propProbe=moor-queen`: pageerror
-  `[lf3d] Keine Quelle beim Boot: ?sim=bind … oder ?mock=1 erforderlich`, kein `__lf3d`,
-  body „render3d boot…". Der Parameter ist unbekannt, die Moorkönig-Probe ist aus dem
-  echten Entry NICHT erreichbar.
-- Screenshot: `~/games/.evidence/m11-render3d-main-moorkoenig-bind/k1-vorher.png`
-- Grep-Protokoll: `~/games/.evidence/m11-render3d-main-moorkoenig-bind/k1-grep-befund.txt`
-- (Zweitbeleg: `k1-vorher-probe.json`/`k1-vorher-propprobe-960x540.png` — Root-URL `/`
-  ohne Entry, leer. Hauptbeleg ist der index.html-Lauf.)
+**Vorher-Beleg** (echter Entry, `?propProbe=moor-queen` VOR der Verkabelung):
+`~/games/.evidence/m11-render3d-main-moorkoenig-bind/k1-vorher-probe.json` +
+`k1-vorher-propprobe-960x540.png` — Seite bleibt leer („render3d boot…"), `pageerror`:
+`[lf3d] Keine Quelle beim Boot: ?sim=bind … oder ?mock=1 … erforderlich.` (main.ts:1497),
+kein `__lf3d`, keine Moorkönig-Probe. PASS.
 
-Befund-Konsequenz → K2: Verkabelung per URL-Param-Muster wie die bestehenden Entry-Parameter
-(`?sim=bind`, `?mock=1`): `?propProbe=moor-queen` ruft `bootMoorQueenPropProbe()` und beendet
-den Boot-Zweig (sonst bitgleich). `bootBellGolemPropProbe` bleibt bewusst Probe-only
-(kein Auftrag dieser Lane; Erhalt-Pflicht bosses.ts).
+Folgt: K2 verdrahtet `bootMoorQueenPropProbe` in main.ts (URL-Param-Muster wie ?sim/?mock).
+`bootBellGolemPropProbe` bleibt Probe-only — kein Auftrag dieser Lane (Erhalt-Pflicht).
+
+## K2 — Verkabelung (#25916)
+
+(siehe unten)
+
+## K3 — Nachweis (#25917)
+
+(siehe unten)
+
+## K4 — Doku + Pins (#25918)
+
+(siehe unten)
