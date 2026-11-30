@@ -198,3 +198,16 @@ Offene Punkte:
 - Nachprüfung auf main `95a58a17`: `npm run build` grün, `npx vitest run`
   496 Dateien / 5033 Tests grün; Kontroll-Shots beider Viewports gesichtet
   (Spielfeld gefüllt, kein schwarzes Canvas, kein Abbruchkriterium).
+
+## Bestätigung Versuch-1-Re-Run — 2026-11-30 22:3xZ (Stand `a96f8def`)
+
+Erneut geprüft, Ergebnis unverändert: keine Lane-Karte offen (nur die vier
+`done`-Karten #28264-#28267); `git merge-base --is-ancestor 2a5e7d5a main`
+rc=0, nur der Marker-Commit `f7ffb51b` liegt außerhalb (rc=1, gewollt);
+`tsc` rc=0, `npm test` 496/5033 grün, `npm run build` rc=0; Zellrand-Test
+`tests/render3d-wisp-zellbleed.test.ts` 5/5 grün; Atlas-md5 auf main
+`a86ef9137797594e59d4f6473622a536` = dokumentierter Neuimport; Shots
+`-check-960/-1280` gesichtet (Feld gefüllt, kein Schwarz); Worktree entfernt,
+`.lane-done` nicht getrackt. Keine Aktion nötig — künftige Fortsetzungs-Jobs
+sehen rc=1 erst wieder, wenn der Marker-Commit vom Lane-Branch genommen wird
+(Branch-Hygiene, nicht Aufgabe des Merge-Jobs).
