@@ -345,7 +345,10 @@ try {
           n++;
         }
         if (!n || dMin === Infinity) continue;
-        const rec = { d: +dMin.toFixed(2), meanAbs: +(diff / n / 3).toFixed(2), dGmR: +((dG - dR) / n).toFixed(2) };
+        const rec = { d: +dMin.toFixed(2), meanAbs: +(diff / n / 3).toFixed(2), dGmR: +((dG - dR) / n).toFixed(2), px, py };
+        if (cls[rel <= p.pinned.inBandFactor ? "in" : rel <= p.pinned.randBandFactor ? "rand" : "out"].length < 3) {
+          (cls[rel <= p.pinned.inBandFactor ? "in" : rel <= p.pinned.randBandFactor ? "rand" : "out"]).push(rec);
+        }
         const rel = dMin / (R.wisp);
         if (rel <= p.pinned.inBandFactor) cls.in.push(rec);
         else if (rel <= p.pinned.randBandFactor) cls.rand.push(rec);
