@@ -311,6 +311,7 @@ try {
       const q = new T.Quaternion(); const s = new T.Vector3();
       const v = new T.Vector3();
       const cls = { in: [], rand: [], out: [] };
+      const diagRaw = [];
       const R = { wisp: p.pinned.wispRadiusM, pilz: p.pinned.pilzRadiusM };
       const activeLights = [];
       for (const kind of ["wisp", "pilz"]) {
@@ -346,9 +347,7 @@ try {
         }
         if (!n || dMin === Infinity) continue;
         const rec = { d: +dMin.toFixed(2), meanAbs: +(diff / n / 3).toFixed(2), dGmR: +((dG - dR) / n).toFixed(2), px, py };
-        if (cls[rel <= p.pinned.inBandFactor ? "in" : rel <= p.pinned.randBandFactor ? "rand" : "out"].length < 3) {
-          (cls[rel <= p.pinned.inBandFactor ? "in" : rel <= p.pinned.randBandFactor ? "rand" : "out"]).push(rec);
-        }
+        diagRaw.push(rec);
         const rel = dMin / (R.wisp);
         if (rel <= p.pinned.inBandFactor) cls.in.push(rec);
         else if (rel <= p.pinned.randBandFactor) cls.rand.push(rec);
@@ -360,7 +359,18 @@ try {
         maxAbs: +Math.max(...arr.map((r) => r.meanAbs)).toFixed(2),
         meanDGmR: +(arr.reduce((t, r) => t + r.dGmR, 0) / arr.length).toFixed(2),
       };
-      res({ activeLights: activeLights.length, in: agg(cls.in), rand: agg(cls.rand), out: agg(cls.out) });
+      res({
+        activeLights: activeLights.length,
+        in: agg(cls.in), rand: agg(cls.rand), out: agg(cls.out),
+        diag: {
+          camType: cam ? cam.type : String(cam),
+          camPos: cam && cam.position ? [cam.position.x, cam.position.y, cam.position.z] : null,
+          mwi0: cam ? Array.from(cam.matrixWorldInverse.elements.slice(0, 4)) : null,
+          proj0: cam ? Array.from(cam.projectionMatrix.elements.slice(0, 4)) : null,
+          firstRecs: diagRaw.slice(0, 4),
+          count: mesh.count,
+        },
+      });
     });
   }))(${JSON.stringify(abPayload)})`);
 

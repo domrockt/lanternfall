@@ -19,6 +19,17 @@ import { SimView } from "./mockSim";
 import { heightNearest } from "./worldfield";
 import { ENEMY_SOA_CAPACITY } from "../sim/state";
 import { ENEMY_LIST } from "../data";
+// K2 (diese Lane): Pool-SSOT lights.ts nur GELESEN (Konstanten importiert, keine
+// Kopie) — lights.ts importiert billboards.ts nicht (zyklenfrei geprüft).
+import {
+  PILZ_LIGHT_COUNT,
+  PILZ_LIGHT_RADIUS,
+  WISP_LIGHT_ADD,
+  WISP_LIGHT_COUNT,
+  WISP_LIGHT_GAIN,
+  WISP_LIGHT_RADIUS,
+  WISP_LIGHT_TINT,
+} from "./lights";
 import {
   ATLAS_COLS,
   ATLAS_DIRS,
@@ -161,6 +172,81 @@ export const BILLBOARD_RIM_STRENGTH = 0.12;
 export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.68, 1.0];
 /** Toon-Stufen (§6.2, hart gepinnt — Test-K3). */
 export const BILLBOARD_TOON_STEPS = 3;
+
+// ───────────────────────────────────────────────────────────────────────────
+// Türkis Licht-Pools auf Billboards (diese Lane, K2 — Offen-Punkt 5 der
+// tuerkis-korridor-Lane, art-director R2 Note 4): die WISP-/Pilz-Pool-
+// Uniforms des Terrain-Wraps (lights.ts WISP_GLSL/PILZ_GLSL) wirken ab jetzt
+// AUCH im BILLBOARD_FRAG — mit denselben referenzgeteilten Rig-Uniforms
+// (kein zweiter Licht-Modellpfad), demselben Falloff und derselben Stärke.
+//
+// K1-Befund (Lane-Doku): der generische patchWispReaction-Wrap hing zwar
+// bereits am Billboard-Material, (a) war in den Abnahme-Frames aber nie ein
+// Billboard im Pool (ground-Frame: 2 Instanzen, beide > 1,4 r) und (b) liest
+// der multiplikative Tint auf sehr dunklen Billboard-Pixeln kaum. Deshalb:
+// der Tint steht jetzt IM Billboard-Shader (Guard „uWispLights schon im
+// Source" von patchWispReaction/patchPilzReaction hält den Doppel-Patch aus)
+// und bekommt eine Dunkel-Pixel-Kompensation (additiv ∝ (1−Luma), Muster
+// PILZ_GLSL Luma-Gegenkoppelung) — dunkle Silhouetten lesen den Pool, helle
+// werden nicht gewaschen.
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * Dunkel-Pixel-Kompensation (begründete Festlegung, kein Hand-Loop-Tuning):
+ * zusätzlicher additiver türkis-Anteil ∝ (1 − Luma). 0,30 heißt: ein
+ * schwarz Billboard-Pixel im Pool-Zentrum (wf = 1) bekommt +30 % türkis
+ * Flat-Add zusätzlich zum Terrain-Formel-Rest (0,06) — lesbar aber nicht
+ * waschend; volle Stärke nur bei Luma 0, linear aus. Das AD-Urteil (K4)
+ * ist das Konvergenzkriterium.
+ */
+export const BILLBOARD_WISP_DARK_ADD = 0.3;
+
+/** Rein (Test K3): smoothstep-Spiegel (GLSL-ES-Builtin, edge0 < edge1). */
+export function smoothstep01(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Rein (Test K3): WISP-Pool-Falloff eines Lichts — Spiegel WISP_GLSL
+ * `w * (1 - smoothstep(0, uWispRadius, dist))`. 0 außerhalb des Radius
+ * (GUARD: bitgleich, der Shader-Branch greift nicht).
+ */
+export function billboardWispLightTerm(
+  distM: number, intensity: number, radiusM: number = WISP_LIGHT_RADIUS,
+): number {
+  if (!(distM >= 0) || intensity <= 0) return 0;
+  return intensity * (1 - smoothstep01(0, radiusM, distM));
+}
+
+/**
+ * Rein (Test K3): Dunkel-Pixel-Kompensation — additiver türkis Rest ∝
+ * (1 − Luma), 0 bei weißem Pixel (kein Washout).
+ */
+export function billboardWispDarkBoost(luma: number): number {
+  return BILLBOARD_WISP_DARK_ADD * (1 - Math.min(1, Math.max(0, luma)));
+}
+
+/**
+ * Rein (Test K3, GUARD): Anwendung des türkis Tints auf ein LinearrGB-Triple
+ * — Spiegel der Shader-Formel (Terrain-Formel + Dunkel-Kompensation).
+ * Bei wf ≤ 0 wird die EINGABE unverändert zurückgegeben (bytegleich, ===),
+ * wie der Shader-Branch `if (lfWf > 0.0)`.
+ */
+export function applyBillboardWispTint(
+  rgb: Readonly<[number, number, number]>,
+  wf: number,
+): [number, number, number] {
+  if (!(wf > 0)) return [rgb[0], rgb[1], rgb[2]];
+  const luma = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const k = Math.min(1, wf);
+  const out: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < 3; i++) {
+    const mul = (1 + WISP_LIGHT_GAIN * k) * (1 + (WISP_LIGHT_TINT[i] - 1) * k);
+    out[i] = rgb[i] * mul + WISP_LIGHT_TINT[i] * k * (WISP_LIGHT_ADD + billboardWispDarkBoost(luma));
+  }
+  return out;
+}
 /** Mond-Richtung (Spiegel von lights.ts MOON_DIR −0.8/0.3/−0.52, fremd gelesen). */
 export const BILLBOARD_MOON_DIR: Readonly<[number, number, number]> = (() => {
   const [x, y, z] = [-0.8, 0.3, -0.52];
@@ -403,6 +489,10 @@ uniform float uBlocks; // Blöcke pro Atlas-Kante (1 = nur Mock, 2 = 1024² …)
 uniform vec3 uLantern; // Welt-Position der Laterne
 uniform vec3 uMoonDir; // Richtung zum Mond (Spiegel lights.ts MOON_DIR)
 uniform float uTime;
+uniform vec4 uWispLights[${WISP_LIGHT_COUNT}]; // xyz Position, w Intensität (0..1) — referenzgeteilt mit lights.ts
+uniform float uWispRadius;
+uniform vec4 uPilzLights[${PILZ_LIGHT_COUNT}]; // xyz Position, w Faktor (0..1) — referenzgeteilt mit lights.ts
+uniform float uPilzRadius;
 varying vec2 vUv;
 varying vec3 vData; // block, frame, facing
 // vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern).
@@ -461,6 +551,36 @@ void main() {
   float aD = texture2D(uAtlas, uvCell + vec2(0.0, -texel)).a;
   float isEdge = (aL < 0.5 || aR < 0.5 || aU < 0.5 || aD < 0.5) ? 1.0 : 0.0;
   col += rimF * isEdge * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
+
+  // Türkis Licht-Pools (diese Lane K2): dieselben Pool-Uniforms wie der
+  // Terrain-Pool (lights.ts WISP_GLSL/PILZ_GLSL — referenzgeteilt über
+  // bindWispUniforms(), kein zweiter Licht-Modellpfad). Falloff/Stärke 1:1
+  // aus dem Terrain-Wrap; zusätzlich Dunkel-Pixel-Kompensation (additiv ∝
+  // (1−Luma), Muster PILZ-Gegenkoppelung) — K1-Befund: multiplikativer Tint
+  // allein liest auf dunklen Billboard-Pixeln kaum. GUARD: außerhalb beider
+  // Radien (lfWf = 0 UND lfPzF = 0) läuft der Originale-Pfad BYTEGLEICH
+  // weiter (Branch statt Mix-Arithmetik).
+  float lfWf = 0.0;
+  ${Array.from({ length: WISP_LIGHT_COUNT }, (_, i) => `
+  lfWf += uWispLights[${i}].w * (1.0 - smoothstep(0.0, uWispRadius, length(vWorld - uWispLights[${i}].xyz)));`).join("\n")}
+  lfWf = min(lfWf, 1.0);
+  float lfPzF = 0.0;
+  ${Array.from({ length: PILZ_LIGHT_COUNT }, (_, i) => `
+  { float lfQ = max(0.0, 1.0 - length(vWorld - uPilzLights[${i}].xyz) / uPilzRadius);
+  lfPzF += uPilzLights[${i}].w * lfQ * lfQ; }`).join("\n")}
+  lfPzF = min(lfPzF, 1.0);
+  if (lfWf > 0.0 || lfPzF > 0.0) {
+    float lfLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    // WISP-Pool (Formel = WISP_GLSL, Stärke WISP_LIGHT_GAIN/ADD):
+    col = col * (1.0 + ${WISP_LIGHT_GAIN.toFixed(2)} * lfWf)
+        * mix(vec3(1.0), vec3(${WISP_LIGHT_TINT.map((v) => v.toFixed(2)).join(", ")}), lfWf)
+      + vec3(${WISP_LIGHT_TINT.map((v) => v.toFixed(2)).join(", ")}) * lfWf
+        * (${WISP_LIGHT_ADD.toFixed(2)} + ${BILLBOARD_WISP_DARK_ADD.toFixed(2)} * (1.0 - clamp(lfLuma, 0.0, 1.0)));
+    // Pilz-Pool (Formel = PILZ_GLSL, Luma-Gegenkoppelung lfPzK):
+    float lfPzK = lfPzF * (1.0 - clamp(lfLuma * 1.6, 0.0, 1.0));
+    col = col * (1.0 + 0.4 * lfPzK) * mix(vec3(1.0), vec3(0.8, 1.15, 1.1), lfPzK)
+      + vec3(0.25, 0.85, 0.78) * lfPzK * 0.55;
+  }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -563,8 +683,14 @@ export class BillboardLayer {
   private lastCamera: THREE.Camera | null = null;
   private lastBufferH = 0;
   private readonly sizeScratch = new THREE.Vector2();
+  /** K2: Szene-Referenz für die sparsame Uniform-Bind (Pools). */
+  private readonly sceneRef: THREE.Scene;
+  /** K2: Pools-Uniform an die Rig-SSOT gebunden (einmalig, danach fertig). */
+  private wispBound = false;
+  private wispBindAttempts = 0;
 
   constructor(sim: SimView, scene: THREE.Scene) {
+    this.sceneRef = scene;
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
     this.atlasStatus = this.atlas.status;
     // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
@@ -592,6 +718,16 @@ export class BillboardLayer {
         uLantern: { value: new THREE.Vector3() },
         uMoonDir: { value: new THREE.Vector3(...BILLBOARD_MOON_DIR) },
         uTime: { value: 0 },
+        // Türkis Licht-Pools (K2): Nullwert-Defaults = neutral (GUARD); die
+        // echte Quelle kommt referenzgeteilt aus dem Rig (bindWispUniforms).
+        uWispLights: {
+          value: Array.from({ length: WISP_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
+        },
+        uWispRadius: { value: WISP_LIGHT_RADIUS },
+        uPilzLights: {
+          value: Array.from({ length: PILZ_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
+        },
+        uPilzRadius: { value: PILZ_LIGHT_RADIUS },
       },
     });
     // vWorld-Varying für Laterne: über onBeforeCompile nachrüsten
@@ -695,11 +831,53 @@ export class BillboardLayer {
     this.publishAtlasHook();
   }
 
+  /**
+   * K2: Pool-Uniforms an die Rig-SSOT binden — die Szene wird sparsam
+   * traversiert (alle 30 Frames bis zum Fund, Muster RETRY_INTERVAL_FRAMES
+   * lights.ts) bis ein Welt-Material die Rig-Uniforms trägt
+   * (userData.lfWispApplied = von patchWispReaction referenzgeteilt). Wir
+   * teilen die Vector4-LISTE (live) und kopieren die Radius-Zahl (Rig-SSOT,
+   * Konstante). Ohne LightsRig im Szenen-Graph bleiben die Nullwert-Defaults
+   * aktiv = neutral (GUARD).
+   */
+  private bindWispUniforms(): void {
+    let source: THREE.ShaderMaterial | null = null;
+    this.sceneRef.traverse((o) => {
+      if (source) return;
+      const mesh = o as THREE.Mesh;
+      const mats = Array.isArray(mesh.material)
+        ? mesh.material
+        : mesh.material
+          ? [mesh.material]
+          : [];
+      for (const m of mats) {
+        if (m.userData?.lfWispApplied && (m as THREE.ShaderMaterial).uniforms?.uWispLights) {
+          source = m as THREE.ShaderMaterial;
+          return;
+        }
+      }
+    });
+    const src = source as THREE.ShaderMaterial | null;
+    if (!src) return;
+    const mat = this.mesh.material as THREE.ShaderMaterial;
+    // Referenz-teilen (live-Werte des Rigs), NICHT das Uniform-Objekt ersetzen
+    // (Muster patchWispReaction „referenzgeteilt" — ein update() erreicht alle).
+    mat.uniforms.uWispLights.value = src.uniforms.uWispLights.value;
+    mat.uniforms.uWispRadius.value = src.uniforms.uWispRadius?.value ?? WISP_LIGHT_RADIUS;
+    if (src.uniforms.uPilzLights) {
+      mat.uniforms.uPilzLights.value = src.uniforms.uPilzLights.value;
+      mat.uniforms.uPilzRadius.value = src.uniforms.uPilzRadius?.value ?? PILZ_LIGHT_RADIUS;
+    }
+    this.wispBound = true;
+  }
+
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
   update(sim: SimView, lantern: THREE.Vector3, time: number): void {
     const mat = this.mesh.material as THREE.ShaderMaterial;
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
+    // K2: sparsame Pool-Bind (0 Allokation im gebundenen Zustand).
+    if (!this.wispBound && this.wispBindAttempts++ % 30 === 0) this.bindWispUniforms();
 
     // Fix K2 (Reviewer-FAIL K1, m11-render3d-sim-bind): Instanz-Zahl pro Frame
     // aus der Quelle — wachsende Gegnerzahl erhöht mesh.count (Konstruktion ist

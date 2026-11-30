@@ -39764,17 +39764,22 @@
       "id": 23369,
       "title": "m11-render3d-billboard-punktlicht-tint K1: Vorher-Nah-Shot + Baseline-Pins",
       "description": "Nah-Shot am türkis Pool (ground-Referenz-Frame) einfrieren + Ist-Zustand der Material-Wraps (lfWispApplied je Material) belegen; Pins der billboard-kanten- und billboards-ublocks-Tests notieren. Abnahme: Beleg-JSON + Shot in ~/games/.evidence/, Pins dokumentiert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-11-30T02:26:43Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-billboard-punktlicht-tint gestartet: K1 Baseline (Build + Material-Wrap-Status + Nah-Shot)."
+        },
+        {
+          "at": "2026-11-30T03:19:20Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 8ef2c40a: Vorher-Shots + Wrap-Inventar (Befund: WISP-Wrap bereits am Billboard-Material) + Baseline-Pins (kanten 5/5, compile/licht 16/16 gruen). Belege ~/games/.evidence/m11-render3d-billboard-punktlicht-tint/."
         }
       ],
       "created": "2026-11-30T02:26:37Z",
-      "updated": "2026-11-30T02:26:43Z"
+      "updated": "2026-11-30T03:19:20Z"
     },
     {
       "id": 23370,
