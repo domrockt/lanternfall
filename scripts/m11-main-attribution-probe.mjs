@@ -41,10 +41,12 @@ function argOf(name, fallback) {
 /** Tor: Rest-JS (ms, EMA-avg) muss unter der Lücke bleiben (Abnahme ≤ 0,2). */
 export const REST_JS_LIMIT_MS = 0.2;
 
-/** Rein: Rest-JS aus den Rolling-ms-Anteilen (null = Hook fehlt). */
-export function restJsMs({ jsMs, postMs, fxMs, billboardsMs, detailsMs, worldMs }) {
+/** Rein: Rest-JS aus den Rolling-ms-Anteilen (null = Hook fehlt). hudMs wird
+ * abgezogen, wenn der Hook vorhanden ist (K2-Nachtrag); im Baseline-Lauf
+ * (ohne HUD-Hook) bleibt die Formel dadurch formelgleich. */
+export function restJsMs({ jsMs, postMs, fxMs, billboardsMs, detailsMs, worldMs, hudMs }) {
   if (!jsMs || postMs == null) return null;
-  const parts = [postMs, fxMs, billboardsMs, detailsMs, worldMs];
+  const parts = [postMs, fxMs, billboardsMs, detailsMs, worldMs, hudMs != null ? hudMs : 0];
   if (parts.some((p) => p == null)) return null;
   return Math.round((jsMs - parts.reduce((a, b) => a + b, 0)) * 1000) / 1000;
 }
@@ -71,7 +73,11 @@ export function pixelDiff(a, b) {
  * m11-v2-fullrun-guard.mjs. */
 const ATTR_PATCH = `
 if (typeof window !== "undefined") {
-  window.__lfAttr = { frozen: false, stepping: false, stepMs: 1000 / 60 };
+  // frozen=true SCHON BEM MODUL-LOAD: zwischen Seitenaufruf und dem ersten
+  // Probe-evaluate laufen bereits Frames mit Wanduhr-dt — die Mock-Integration
+  // wäre damit nicht reproduzierbar. Ab hier bestimmt AUSSCHLIESSLICH die
+  // Schrittanzahl (1/60) den Weltzustand.
+  window.__lfAttr = { frozen: true, stepping: false, stepMs: 1000 / 60 };
   const __origAdvMock = advanceMockSim;
   advanceMockSim = function (view, dt) {
     const g = window.__lfAttr;
@@ -115,8 +121,30 @@ const ATTRIBUTION_SNIPPET = `
     billboardsMs: window.__lf3d.ms?.billboards ? window.__lf3d.ms.billboards().avg : null,
     detailsMs: window.__lf3d.ms?.details ? window.__lf3d.ms.details().avg : null,
     worldMs: window.__lf3d.ms?.world ? window.__lf3d.ms.world().avg : null,
+    hudMs: window.__lf3d.ms?.hud ? window.__lf3d.ms.hud().avg : null,
   });
-  const baseline = { info: info(), frameMs: await avgFrames(24), hooks: hooks() };
+  // Rest-JS im STEADY STATE: alle Rolling-EMAs am SELBEN Zeitpunkt lesen
+  // (nach 90 beruhigten Frames, Sim läuft), Median über 5 Abstände — die
+  // EMA-Werte sind nur vergleichbar, wenn sie denselben Frame-Zeitraum
+  // zusammenfassen (erste Version las sie zu unterschiedlichen Zeitpunkten).
+  for (let i = 0; i < 90; i++) await raf();
+  const restReads = [];
+  for (let k = 0; k < 5; k++) {
+    const h = hooks();
+    if (h.jsMs && h.postMs != null && h.billboardsMs != null && h.detailsMs != null && h.worldMs != null) {
+      // hudMs nur abziehen, wenn der Hook existiert (Baseline-Lauf ohne K2-
+      // Nachtrag bleibt so formelgleich — Differenz in der Lane-Doku).
+      const extra = (h.hudMs != null ? h.hudMs : 0);
+      restReads.push(
+        Math.round((h.jsMs.avg - h.postMs - h.fxMs - h.billboardsMs - h.detailsMs - h.worldMs - extra) * 1000) / 1000,
+      );
+    }
+    for (let i = 0; i < 30; i++) await raf();
+  }
+  restReads.sort((a, b) => a - b);
+  const restJsSteady = restReads.length ? restReads[Math.floor(restReads.length / 2)] : null;
+  const hooksSteady = hooks();
+  const baseline = { info: info(), frameMs: await avgFrames(24), hooks: hooksSteady, restJsSteady, restReads };
   const layers = scene.children.map((child, index) => ({
     index,
     name: child.name || child.type || child.constructor?.name,
@@ -141,19 +169,25 @@ const ATTRIBUTION_SNIPPET = `
     });
   }
   // Hooks NACH der Attribution lesen (Rolling-EMA über den Messzeitraum).
-  return { baseline, layers: rows, hooks: hooks() };
+  return { baseline, layers: rows, hooks: hooksSteady, restJsSteady, restReads };
 `;
 
-// Bitgleich: einfrieren → 1/60-Schritte bis Zielzeit → Pixel-Raster lesen.
+// Bitgleich: SIM AB BOOT EINFRIEREN → 1/60-Schritte bis Zielzeit → Pixel-
+// Raster lesen. Das Einfrieren muss VOR jedem Wanduhr-Dt passieren, sonst
+// ist der Weltzustand (Integration über echte dt, Rest-Brüche) zwischen
+// Läufen nicht reproduzierbar — erste Version fror erst nach dem Warmup
+// und lieferte deshalb Pixel-Diffs.
 const PIXEL_SNIPPET = `
   const g = window.__lfAttr;
   const raf = () => new Promise((r) => requestAnimationFrame(r));
   const TARGET_S = 10;
-  // in 1/60-Schritten bis TARGET_S (deterministische Mock-Welt: gleiche
-  // Schrittanzahl → bitgleicher Weltzustand, Seed 1337)
+  const STEPS = Math.round(TARGET_S * 60);
+  // ab jetzt nur noch exakte 1/60-Schritte (Weltzustand = f(Schrittanzahl));
+  // Freeze dafür kurz aufheben (stepping überschreibt den Frozen-Zustand
+  // nicht, siehe ATTR_PATCH).
+  g.frozen = false;
   g.stepping = true;
-  let guard = 0;
-  while (window.__lf3d.simSource.animTime() < TARGET_S && guard++ < 2000) await raf();
+  for (let i = 0; i < STEPS; i++) await raf();
   g.stepping = false;
   g.frozen = true;
   for (let i = 0; i < 4; i++) await raf(); // Einfrieren beruhigen
@@ -224,6 +258,10 @@ async function run() {
   try {
     await page.goto(`${BASE}/src/render3d/index.html?mock=1&probe=1&res=host`, { waitUntil: "load" });
     await page.waitForFunction(() => Boolean(window.__lf3d && window.__lf3dBillboardAtlasDebug), null, { timeout: 60000 });
+    // Sim AB BOOT einfrieren (Fix der ersten Version): der Weltzustand wird
+    // dann ausschließlich durch 1/60-Schritte bestimmt → zwischen Läufen
+    // reproduzierbar (Voraussetzung für Pixel-Diff 0).
+    await page.evaluate(() => { if (window.__lfAttr) window.__lfAttr.frozen = true; });
     // Props (GLBs) warm laden lassen — Attribution soll den warmen
     // Beherrschten-Zustand messen, nicht den Ladezustand.
     await page
@@ -241,26 +279,29 @@ async function run() {
   await browser.close();
   await server.close();
 
-  const restJs = attribution ? restJsMs({
+  // Rest-JS: Steady-State-Median (alle EMAs am selben Zeitpunkt, 5 Abstände);
+  // Fallback: EMA-Schnappschuss (nur wenn Steady-Fenster nicht lesbar war).
+  const restJs = attribution?.restJsSteady ?? (attribution ? restJsMs({
     jsMs: attribution.baseline.hooks.jsMs?.avg ?? null,
     postMs: attribution.baseline.hooks.postMs,
     fxMs: attribution.baseline.hooks.fxMs,
     billboardsMs: attribution.baseline.hooks.billboardsMs,
     detailsMs: attribution.baseline.hooks.detailsMs,
     worldMs: attribution.baseline.hooks.worldMs,
-  }) : null;
+  }) : null);
 
   const summary = {
     lane: "m11-render3d-main-attribution-hooks",
     kind: "main-attribution-probe",
     entry: "src/render3d/index.html?mock=1&probe=1&res=host",
-    scenario: "Mock 300 Gegner (Seed 1337), eingefroren auf 1/60-Schritte für die Pixel-Stichprobe",
+    scenario: "Mock 300 Gegner (Seed 1337), ab Boot eingefroren + 1/60-Schritte für die Pixel-Stichprobe",
     fatal,
     rendererString,
     attribution: attribution?.baseline ?? null,
     layers: attribution?.layers ?? [],
     hooks: attribution?.hooks ?? null,
     restJsMs: restJs,
+    restJsReads: attribution?.restReads ?? [],
     restJsLimitMs: REST_JS_LIMIT_MS,
     pixelProbe: pixels
       ? { ok: pixels.ok, count: pixels.count, pixelHash: pixels.pixelHash, targetS: pixels.targetS, samples: pixels.samples ?? null }
