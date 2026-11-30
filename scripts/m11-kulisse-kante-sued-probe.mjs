@@ -52,9 +52,14 @@ const VW = 1280;
 const VH = 720;
 const ASPECT = VW / VH;
 
-/** CAM_SETUP.game / overview (main.ts, nur gelesen — Abnahme-relevant, Dom 09:45Z). */
+/** CAM_SETUP.game / overview (main.ts, nur gelesen — Abnahme-relevant, Dom 09:45Z).
+ *  K1 (kulisse-fix-sued): Overview-Replikat war STALE (eye [126,92,134]/fov 26 aus
+ *  einem alten Stand) gegen main.ts CAM_SETUP.overview (K1 overview-framing #22541:
+ *  eye [136,100,64], target [78,0,64], fov 55) — die Overview-Messpunkte (G4/G6)
+ *  landeten an falschen Stellen (identische Drop-Listen vorher/nachher als Beleg).
+ *  Replikat 1:1 an main.ts angeglichen; Game-Replikat unverändert. */
 const GAME = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 };
-const OVERVIEW = { eye: [126, 92, 134], target: [48, 0, 48], fov: 26 };
+const OVERVIEW = { eye: [136, 100, 64], target: [78, 0, 64], fov: 55 };
 
 /**
  * Mess-Sichten + Weltpunkte. Gates VOR der Messung fixiert (Briefing-Karte 4,
