@@ -246,6 +246,72 @@ export function makeLanternGlowTexture(): THREE.DataTexture {
   return tex;
 }
 
+/** K2 (Lane m11-render3d-lantern-glow-daempfung): Luminanz-Gate des additiven
+ *  Glow-Sprites. Quelle (K1 wisp-nahband, gemessen): der Screen-Space-Beitrag
+ *  des Sprites verschiebt helle Additiva im Nahband (Wisp-Kern mit−ohne
+ *  −23,84° Hue / +15,85 pp warm, Vorher-Basis dieser Lane). Hebel ist NICHT
+ *  der Laternen-Lichtkreis auf dem Terrain (PointLight + worldfield-Bodenkreis
+ *  + applyLanternReaction bleiben unangetastet), sondern NUR die Art, wie der
+ *  Sprite himselft: statt AdditiveBlending (Beitrag = src·a, überstrahlt auch
+ *  helle Pixel uneingeschränkt) ein SCREEN-Blend (Beitrag = src·a·(1−dst)):
+ *  auf dunklem Nacht-Terrain (dst ≈ 0) praktisch identisch zum bisherigen
+ *  additiven Look (Laterne bleibt warm, Lichtkreis unverändert), auf hellen
+ *  Additiv-Quellen (Wisp-/Gegner-Kerne, dst ≈ 1) geht der Beitrag gegen 0 —
+ *  ein deterministisches Luminanz-Gate ohne zweite Textur/Uniform/Seed.
+ *  Das Sprite-Shader-Fragment multipliziert die Textur-Alpha NICHT in RGB
+ *  (das macht sonst der SrcAlpha-Blend-Faktor) — applyGlowScreenBlend
+ *  premultipliziert deshalb `diffuseColor.rgb * diffuseColor.a` via
+ *  onBeforeCompile, damit dst = 0 EXAKT das bisherige additive Ergebnis
+ *  reproduziert (glowScreenComposite). */
+export const GLOW_SCREEN_BLEND = {
+  blendEquation: THREE.AddEquation,
+  blendSrc: THREE.OneMinusDstColorFactor,
+  blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.ZeroFactor, // Framebuffer-Alpha unverändert
+  blendDstAlpha: THREE.OneFactor,
+} as const;
+
+/** Rein/testbar: zusammengesetztes Pixel des Screen-Blends — der Beitrag des
+ *  Glow-Sprites (Quelle `src`, Deckkraft `alpha`) auf Destination `dst`.
+ *  dst = 0 ⇒ identisch zum additiven Blend (src·alpha), dst = 1 ⇒ Beitrag 0
+ *  (helle Additiva werden NICHT warm übermalt). */
+export function glowScreenComposite(src: number, alpha: number, dst: number): number {
+  return dst + src * alpha * (1 - dst);
+}
+
+/** Andockstelle im THREE-Sprite-Fragment-Shader (ShaderLib/sprite.glsl.js). */
+const GLOW_PREMULTIPLY_NEEDLE = "outgoingLight = diffuseColor.rgb;";
+export const GLOW_PREMULTIPLY_SNIPPET =
+  "outgoingLight = diffuseColor.rgb * diffuseColor.a;";
+
+/** Konfiguriert ein Material auf den Glow-Screen-Blend (K2, s. oben). Rein
+ *  bezüglich des Materials (nur Blend-Faktoren + onBeforeCompile-Patch, keine
+ *  Uniforms/Texturen — Test-Pin in tests/render3d-lantern-glow-daempfung.test.ts). */
+export function applyGlowScreenBlend(mat: THREE.Material): void {
+  mat.blending = THREE.CustomBlending;
+  mat.blendEquation = GLOW_SCREEN_BLEND.blendEquation;
+  mat.blendSrc = GLOW_SCREEN_BLEND.blendSrc;
+  mat.blendDst = GLOW_SCREEN_BLEND.blendDst;
+  mat.blendSrcAlpha = GLOW_SCREEN_BLEND.blendSrcAlpha;
+  mat.blendDstAlpha = GLOW_SCREEN_BLEND.blendDstAlpha;
+  mat.onBeforeCompile = (shader) => {
+    if (shader.fragmentShader.includes(GLOW_PREMULTIPLY_SNIPPET)) return; // idempotent
+    if (!shader.fragmentShader.includes(GLOW_PREMULTIPLY_NEEDLE)) {
+      // Reviewer-Härtung: driftet die Andockstelle bei einem THREE-Upgrade weg,
+      // würde der Screen-Blend OHNE Premultiplikation bleiben (Glow bei dst = 0
+      // doppelt so hell). Lieut statt stillschweigend falsch zu rendern.
+      console.error(
+        "lf-lights: Glow-Premultiply-Andockstelle fehlt (THREE-Shader geändert?) — Glow-Screen-Blend ungeschützt.",
+      );
+      return;
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      GLOW_PREMULTIPLY_NEEDLE,
+      GLOW_PREMULTIPLY_SNIPPET,
+    );
+  };
+}
+
 /** Laternen-KÖRPER (art-director K4-Runde 2: „Lanternen-Silhouette unter dem
  *  Glow"): 16² DataTexture — heißer Kern lanternWhite, Cage-Ring lantern,
  *  DÜNNER warmer Rand emberBrown (Runde-2-Korrektur: kein Ink-Schwarz-Rahmen —
@@ -807,6 +873,10 @@ export class LightsRig {
       depthWrite: false,
       opacity: GLOW_OPACITY,
     }));
+    // K2 (lantern-glow-daempfung): Screen-Blend statt reinem Additiv —
+    // Beitrag des Sprites auf hellen Additiva (Wisp-/Gegner-Kerne) dämpfen,
+    // Terrain-Look bei dst ≈ 0 unverändert (Konstanten applyGlowScreenBlend).
+    applyGlowScreenBlend(this.lanternGlow.material);
     this.lanternGlow.scale.set(GLOW_SIZE, GLOW_SIZE, 1);
     this.lanternGlow.renderOrder = 3; // über Billboards (2) — Quelle nie verdeckt
     scene.add(this.lanternGlow);
