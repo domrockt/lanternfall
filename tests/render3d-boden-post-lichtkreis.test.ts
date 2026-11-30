@@ -56,7 +56,7 @@ describe("Grade-Knee Vertrag (m11-render3d-boden-post-lichtkreis #23075/#23076)"
     const { gradeKnee, GRADE_XMIN, GRADE_XMAX } = await import("../src/render3d/post");
     const N = 2000;
     let prev = gradeKnee(GRADE_XMIN - 0.01);
-    expect(prev).toBeLessThanOrEqual(0); // unterhalb des Grade-Bereichs: kein Aufhellungs-Pfad
+    expect(prev).toBe(0); // unterhalb des Toe-Anfangs: Schwarz bleibt Schwarz
     for (let i = 1; i <= N; i++) {
       const x = GRADE_XMIN + ((GRADE_XMAX + 0.01 - GRADE_XMIN) * i) / N;
       const y = gradeKnee(x);
@@ -89,6 +89,9 @@ describe("Grade-Knee Vertrag (m11-render3d-boden-post-lichtkreis #23075/#23076)"
     // Kern, p50 = p95 = 217). Der Knee bildet [KNEE_HI, XMAX] strikt wachsend ab.
     expect(range).toBeGreaterThan(0.02);
     expect(ys[0]).toBeGreaterThan(GRADE_KNEE_HI); // oberhalb der Schulter liegt Ausgang > KNEE_HI
+    // Toe: geklemmte Pixel (x < 0, z. B. B-Kanal) bekommen positive Ausgänge
+    const crushed = [-0.06, -0.03].map(gradeKnee);
+    for (const y of crushed) expect(y).toBeGreaterThan(0);
   });
 
   it("(d) Shader-Injektion 1:1 mit dem TS-Spiegel (Knee-Konstanten im Composite-Shader)", async () => {
@@ -102,6 +105,8 @@ describe("Grade-Knee Vertrag (m11-render3d-boden-post-lichtkreis #23075/#23076)"
     const xmin = post.GRADE_XMIN.toFixed(4);
     expect(frag).toContain(`graded = (color - vec3(0.5)) * uGrade + vec3(0.5)`);
     expect(frag).toContain(`(graded - vec3(${hi}))`);
+    expect(frag).toContain(`vec3(${lo}) * ks * ks`);
+    expect(frag).toContain(`(graded - vec3(${xmin}))`);
     // Kein harter Grade-Clamp mehr:
     expect(frag).not.toContain("uGrade + vec3(0.5), 0.0, 1.0)");
   });

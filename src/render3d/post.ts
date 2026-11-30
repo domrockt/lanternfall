@@ -229,8 +229,10 @@ const EXPOSURE_GATE_HI = 0.33;
 // night-exposure/glow-tonung/post-dim-glow). Parameter EINMAL festgelegt
 // (kein Suchlauf): KNEE_HI = 0,95 hält die Schulter schmal (nur der
 // geklemmte Kernbereich wird angehoben, Korrektur ≤ 0,025 sRGB an der
-// Stichstelle). Die untere Klemme (Schatten-Toe, Chroma-Crush B p50 = 1)
-// folgt in K3 — dieselbe Grade-Zeile ist an beiden Enden der Täter.
+// Stichstelle), KNEE_LO = 0,06 hält den Toe fern der unlit-Rechtecke
+// (deren B-Ausgang 0,125 → bytegleich) und hebt geklemmte B-Pixel um
+// ≤ 0,028 sRGB — genug, um den B≤2-Anteil zu senken, ohne Grauschleier
+// (die Richtung R≫G≫B bleibt, nur die flache 0 bekommt Bodenspanne).
 export const GRADE_KNEE_HI = 0.95; // Schulter-Beginn (Grade-Ausgang, sRGB)
 export const GRADE_KNEE_LO = 0.06; // Toe-Ende (Grade-Ausgang, sRGB)
 // Grade-Ausgangsbereich für Eingang [0,1]: (v - 0.5) * GRADE_CONTRAST + 0.5
@@ -239,13 +241,18 @@ export const GRADE_XMAX = (1.0 - 0.5) * GRADE_CONTRAST + 0.5; // 1.125
 
 /** TS-Spiegel des Grade-Knees (Shader-Pfad unten, gepinnt in
  * tests/render3d-boden-post-lichtkreis.test.ts): monotone, C0-stetige
- * Kompression des Grade-Overranges statt harter Klemme.
+ * Kompression der Grade-Overranges statt harter Klemme.
  *   x > KNEE_HI: Schulter [KNEE_HI, GRADE_XMAX] → [KNEE_HI, 1] (quadr. ease-out)
+ *   x < KNEE_LO: Toe [GRADE_XMIN, KNEE_LO] → [0, KNEE_LO]      (quadr. ease-in)
  *   sonst: identisch (bytegleich zum Stand ohne Knee). */
 export function gradeKnee(x: number): number {
   if (x > GRADE_KNEE_HI) {
     const t = Math.min(1, Math.max(0, (x - GRADE_KNEE_HI) / (GRADE_XMAX - GRADE_KNEE_HI)));
     return GRADE_KNEE_HI + (1 - GRADE_KNEE_HI) * (1 - (1 - t) * (1 - t));
+  }
+  if (x < GRADE_KNEE_LO) {
+    const s = Math.min(1, Math.max(0, (x - GRADE_XMIN) / (GRADE_KNEE_LO - GRADE_XMIN)));
+    return GRADE_KNEE_LO * s * s;
   }
   return x;
 }
@@ -437,13 +444,17 @@ void main() {
   // anteilig zurück (game: Michelson 0,36→0,17 Vorher; Zielkorridor in der
   // Lane-Doku festgelegt VOR der Messung). Kein neuer Pass.
   vec3 graded = (color - vec3(0.5)) * uGrade + vec3(0.5);
-  // Grade-Knee (diese Lane, Kommentar bei GRADE_KNEE_HI): die harte obere
-  // Klemme der Grade-Stufe (ab sRGB 0,9 → R p50=p95=217 im Lantern-Kern)
-  // löscht die Bodentextur-Struktur im Lichtkreis. Overrange wird weich
-  // komprimiert statt geklemmt — außerhalb der Knie-Region bytegleich.
+  // Grade-Knee (diese Lane, Kommentar bei GRADE_KNEE_HI): die harten Klemmen
+  // der Grade-Stufe (oben ab sRGB 0,9 → R p50=p95=217 im Lantern-Kern,
+  // unten ab sRGB 0,1 → B p50=1, Chroma-Crush) löschen die Bodentextur-
+  // Struktur im Lichtkreis. Overrange wird weich komprimiert statt geklemmt —
+  // außerhalb der Knie-Regionen bytegleich zum Stand ohne Knee.
   vec3 kt = clamp((graded - vec3(${GRADE_KNEE_HI.toFixed(2)})) / vec3(${(GRADE_XMAX - GRADE_KNEE_HI).toFixed(4)}), 0.0, 1.0);
   vec3 hiOut = vec3(${GRADE_KNEE_HI.toFixed(2)}) + (vec3(1.0) - vec3(${GRADE_KNEE_HI.toFixed(2)})) * (1.0 - (1.0 - kt) * (1.0 - kt));
-  color = mix(graded, hiOut, step(vec3(${GRADE_KNEE_HI.toFixed(2)}), graded));
+  vec3 ks = clamp((graded - vec3(${GRADE_XMIN.toFixed(4)})) / vec3(${(GRADE_KNEE_LO - GRADE_XMIN).toFixed(4)}), 0.0, 1.0);
+  vec3 loOut = vec3(${GRADE_KNEE_LO.toFixed(2)}) * ks * ks;
+  color = mix(loOut, graded, step(vec3(${GRADE_KNEE_LO.toFixed(2)}), graded));
+  color = mix(color, hiOut, step(vec3(${GRADE_KNEE_HI.toFixed(2)}), graded));
 
   // Exposure (m11-render3d-night-exposure, nach dem Grade-Pfad): belichtete
   // Nahe abdunkeln, dunkle Moordistanz unberührt (Luminanz-Gate, Konstanten-
