@@ -136,6 +136,103 @@ export const GLOW_CHROMA_BAND = { lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 
 export const GLOW_CHROMA_FLOOR_TARGET = 0.18;
 export const GLOW_CHROMA_FLOOR_KMAX = 3.5;
 
+// Kuehl-Lese-Floor (K2 dieser Lane, m11-render3d-post-frost-ew-lesbarkeit).
+//
+// Befund (K1-Vorher, Probe scripts/m11-post-frost-ew-probe.mjs, JSON
+// m11-post-frost-ew-vorher.json in ~/games/.evidence/m11-render3d-post-frost-ew-lesbarkeit/,
+// Renderer Mesa Intel(R) Graphics (RPL-S)): die kuehlen Signaturen kommen mit
+// Instanz-Chroma 0.28 in die Post-Kette und rendern nur frost 0.1996 / ew 0.1598
+// (soul 0.1104, Referenz) — die AD-Lesung beider Vorgaenger-Lanes bleibt FAIL
+// (frost 3.5 / ew 3): der sichtbare Glow bzw. die grossen Scherbenflaechen lesen
+// sich grau-weiss. Ursachen-Kette: (a) die kuehlen Kerne sitzen nach den spaeteren
+// Merges (hybrid-Encode, Nacht-Exposure 0.85, Grade 1.25) am Floor-Stellen bei
+// Luma ≈ 0.41 (final 0.33 nach Grade/Exposure zurueckgerechnet) — UNTERHALB der
+// unteren Kante 0.42 des gepinnten GLOW_CHROMA_BAND (toEquals in
+// tests/render3d-glow-tonung.test.ts, NICHT angetastet): Band-Knee und Chroma-Floor
+// der Vorgaenger-Lanes greifen die heutigen Kern-/Falloff-Pixel kaum noch.
+// (b) Split-Warm-Tint (helles Band) und Encode komprimieren genau die Cyan-Chroma
+// der grossen additiven Flaeche (Isolations-Matrix m11-palette-kuehl-chroma K4).
+//
+// Form: ZWEITER Lift-to-Floor (gleiche bewaehrte Mechanik wie GLOW_CHROMA_FLOOR,
+// eigenes Band, NEUE Konstanten — keine gepinnten Werte veraendert):
+// luma-erhaltend an der eigenen Hue-Richtung, selbstbegrenzend (alles Farbigere
+// bleibt bitgleich, exaktes Grau bleibt grau). Zusätzlich ein KUEHL-Gate
+// (b > r, smooth): nur blue-dominante Pixel werden angehoben — warme Verbraucher
+// (ember Kern-Chroma 0.59, warmer Laternen-Pool ≈ 0.8, litWarm-Rechtecke) bleiben
+// unberuehrt, auch wo sie im Bandlaegen liegen. Band 0.28–0.68: untere Kante haelt
+// das tiefe Schatten-Band (Moor-Luma-Korridor 50–75/255 ≈ 0.20–0.29) aussen
+// (crushBShare-Erhalt), obere Kante haelt Near-White/Highlights (Luma ≥ ~0.65)
+// aussen.
+// AD-Re-Abnahme Runde 1 (Karte #24060, Protokoll in der Lane-Doku): frost 4/5
+// PASS (knapp), soul_beacon 4.5/5 PASS (verbessert), eternal_winter 3.5/5 FAIL —
+// die GROSSEN Scherben-/Flockenflaechen (grau-gruenlich, Hue ~103°, sat 0.063)
+// entkommen dem b>r-Gate: ihre Richtung ist nicht blue-dominant, und ein Lift
+// an der EIGENEN Richtung wuerde sie Gruener machen, nicht eisblauer.
+//
+// Fix (Hebel-Iteration 2, gleicher Term, Richtung korrigiert): Lift-to-Floor mit
+// RICHTUNGSNEIGUNG — je geringer die Eigen-Chroma (klNeed = 1 − chroma/T), desto
+// mehr mischt die luma-neutrale Mond-Cyan-Richtung (−0.43, 0.135, 0.43,
+// dot(Rec.601) ≈ 0) statt der eigenen. Warm-Gate jetzt r > b (ember, Laternen-
+// Pool, litWarm bleiben bitgleich), grau-gruenliche Flaeche (chroma < T) wird
+// Richtung Eisblau gehoben (AD-Ziel sat ≥ ~0.10 bei Hue 180–200), exakte Neutrale
+// (chroma < 0.02) und alles Farbigere als T bleiben bitgleich. Terrain (Luma
+// 0.18–0.20) bleibt unter der Band-Unterkante 0.28 aussen. Beleg-Override
+// ?kuehlfloor=off|<wert> (Muster ?encode=pow) fuer Vorher/Nachher-Belege.
+
+export const KUEHL_LESE_FLOOR_TARGET = 0.16;
+export const KUEHL_LESE_BAND = { lo: 0.28, peakLo: 0.36, peakHi: 0.52, hi: 0.68 } as const;
+/** Luma-neutrale kühle Zielrichtung (dot(Rec.601) ≈ 0, Richtung Mond-Cyan wie
+ *  SPLIT_SHADOW). Interpolation eigener Richtung → kühle Richtung je nach
+ *  Eigen-Chroma (siehe Kommentar oben). */
+const KUEHL_LESE_COOL_DIR: [number, number, number] = [-0.43, 0.135, 0.43];
+
+/** Beleg-Override `?kuehlfloor=off|<wert>` (Muster `?encode=pow`): Floor-Schwelle
+ * für Vorher/Nachher- und Sweep-Belege. `off` und `0` und ungültige Werte: siehe
+ * unten — `off`/`0` schalten den Term bitgleich ab, alles < 0 oder NaN fällt auf
+ * den Default zurück. */
+const KUEHL_LESE_EFFECTIVE = (() => {
+  try {
+    const raw = new URLSearchParams(location.search).get("kuehlfloor");
+    if (raw === "off" || raw === "0") return 0;
+    const n = Number(raw);
+    if (raw !== null && !Number.isNaN(n) && n > 0) return n;
+  } catch { /* kein location (Vitest/Node) */ }
+  return KUEHL_LESE_FLOOR_TARGET;
+})();
+
+/** TS-Spiegel des Kuehl-Lese-Floors (K2 dieser Lane, AD-Fix Iteration 2): Pixel
+ * im Band 0.28–0.68 mit Chroma unter der Schwelle und NICHT warm (r > b) werden
+ * luma-erhaltend gehoben; die Richtung mischt mit sinkender Eigen-Chroma von der
+ * eigenen Hue zur luma-neutralen Mond-Cyan-Richtung — grau-gruenliche Flächen
+ * (eternal_winter-Scherben) werden Richtung Eisblau gehoben, exakte Neutrale
+ * bleiben grau, alles Farbigere als die Schwelle bleibt bitgleich. Gepinnt in
+ * tests/render3d-post-frost-ew.test.ts. */
+export function kuehlLeseFloor(color: [number, number, number]): [number, number, number] {
+  const chroma = Math.max(color[0], color[1], color[2]) - Math.min(color[0], color[1], color[2]);
+  if (chroma === 0) return [color[0], color[1], color[2]]; // exakt grau: keine Richtung → unverändert
+  const l = lumaOf(color);
+  const t = Math.min(1, Math.max(0, (l - KUEHL_LESE_BAND.lo) / (KUEHL_LESE_BAND.peakLo - KUEHL_LESE_BAND.lo)));
+  const knee = t * t * (3 - 2 * t) * (1 - (() => {
+    const u = Math.min(1, Math.max(0, (l - KUEHL_LESE_BAND.peakHi) / (KUEHL_LESE_BAND.hi - KUEHL_LESE_BAND.peakHi)));
+    return u * u * (3 - 2 * u);
+  })());
+  const cool = 1 - smoothstep01(0, 0.06, color[0] - color[2]); // warm (r > b) unberührt
+  const grey = smoothstep01(0.02, 0.06, chroma); // rauschnahe Neutrale bleiben grau
+  const need = Math.min(Math.max(1 - chroma / KUEHL_LESE_EFFECTIVE, 0), 1); // je grauer, desto kühler
+  const w = knee * cool * grey * need;
+  const own: [number, number, number] = [color[0] - l, color[1] - l, color[2] - l];
+  const cv: [number, number, number] = [
+    KUEHL_LESE_COOL_DIR[0] * KUEHL_LESE_EFFECTIVE,
+    KUEHL_LESE_COOL_DIR[1] * KUEHL_LESE_EFFECTIVE,
+    KUEHL_LESE_COOL_DIR[2] * KUEHL_LESE_EFFECTIVE,
+  ];
+  return [
+    l + own[0] * (1 - w) + cv[0] * w,
+    l + own[1] * (1 - w) + cv[1] * w,
+    l + own[2] * (1 - w) + cv[2] * w,
+  ];
+}
+
 function smoothstep01(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -624,6 +721,24 @@ ${ENCODE_GLSL}
     * (1.0 - smoothstep(${GLOW_CHROMA_BAND.peakHi.toFixed(2)}, ${GLOW_CHROMA_BAND.hi.toFixed(2)}, flLuma));
   float flK = min(${GLOW_CHROMA_FLOOR_TARGET.toFixed(2)} * flKnee / max(flChroma, 0.0001), ${GLOW_CHROMA_FLOOR_KMAX.toFixed(1)});
   color = vec3(flLuma) + (color - vec3(flLuma)) * max(flK, 1.0);
+
+  // Kuehl-Lese-Floor (K2 m11-render3d-post-frost-ew-lesbarkeit, Konstanten-/
+  // Befund-Kommentar oben): Lift-to-Floor im Band 0.28–0.68 mit Richtungsneigung
+  // — die kuehlen Kerne sitzen nach den spaeteren Merges UNTER dem gepinnten
+  // GLOW_CHROMA_BAND; grau-gruenliche grosse Flaeche (eternal_winter-Scherben,
+  // AD Runde 1: FAIL 3.5) wird Richtung Mond-Cyan gehoben statt an der eigenen
+  // (gruenlichen) Richtung. Warm-Gate r > b — ember/Laternen-Pool/litWarm
+  // bitgleich; exakte Neutrale bleiben grau; alles Farbigere als T bleibt
+  // bitgleich (klNeed = 0). Vor der Körnung, damit das Dither unberührt bleibt.
+  float klLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  float klKnee = smoothstep(${KUEHL_LESE_BAND.lo.toFixed(2)}, ${KUEHL_LESE_BAND.peakLo.toFixed(2)}, klLuma)
+    * (1.0 - smoothstep(${KUEHL_LESE_BAND.peakHi.toFixed(2)}, ${KUEHL_LESE_BAND.hi.toFixed(2)}, klLuma));
+  float klChroma = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
+  float klCool = 1.0 - smoothstep(0.0, 0.06, color.r - color.b);
+  float klGrey = smoothstep(0.02, 0.06, klChroma);
+  float klNeed = clamp(1.0 - klChroma / ${KUEHL_LESE_EFFECTIVE.toFixed(4)}, 0.0, 1.0);
+  vec3 klOwn = color - vec3(klLuma);
+  color = vec3(klLuma) + mix(klOwn, vec3(${KUEHL_LESE_COOL_DIR[0].toFixed(3)}, ${KUEHL_LESE_COOL_DIR[1].toFixed(3)}, ${KUEHL_LESE_COOL_DIR[2].toFixed(3)}) * ${KUEHL_LESE_EFFECTIVE.toFixed(4)}, klKnee * klCool * klGrey * klNeed);
 
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
