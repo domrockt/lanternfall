@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25851,
+  "next": 25992,
   "cards": [
     {
       "id": 1,
@@ -44028,7 +44028,7 @@
       "id": 25473,
       "title": "m11-wasser-schilf-zaehler-v2 K2: Validierung gegen JS-Truth ueber alle 40 Gegenprobe-Horste",
       "description": "Gegenprobe Pixel-Differenz vs. reedMirrorSilhouetteAt ueber dieselben 3 Seeds (1234/5555/90210, Flachwasser-Band) wie die Vorgaenger-Gegenprobe: Ziel 0 Abweichungen > 1 Stufe INKLUSIVE saturated-Klasse (7/40 dev>1 beim Vorgaenger). Determinismus 2x bitgleich; rendererValid, kein SwiftShader. Max 2 Edit-Iterationen am Skript (Argus-Bremse). AE: Validierungs-JSON mit perHorst dev-Tabelle, pass:true.",
-      "column": "blocked",
+      "column": "doing",
       "notes": [
         {
           "at": "2026-11-30T13:01:19Z",
@@ -44055,10 +44055,15 @@
           "by": "build",
           "text": "blocked → blocked: Resume 30.11. 13:53Z: Folgelane m11-wasser-reed-js-saum noch in Arbeit (K1 review, K2 doing, K3/K4 todo) — Merge steht aus. water.ts auf main unverändert seit c2623361, kein Vorab-Lauf (ergebnisidentisch zu Lauf 4). Ping an Dora (261aa0). K2 folgt mit Lauf 5 (unveränderte Probe) nach deren Merge. Bleibt blocked."
         },
-        "Versuch 5 14:0xZ: Blocker-Triage - Folgelane m11-wasser-reed-js-saum NICHT stuck (water.ts-Fix aktiv in Arbeit, #25820 doing, uncommitted Edits); water.ts-Diff main..ihr-Branch leer => kein Vorab-Lauf. K2 bleibt blocked auf Merge; danach Lauf 5 mit unveraenderter Probe. Info an Dora (teamchat)."
+        "Versuch 5 14:0xZ: Blocker-Triage - Folgelane m11-wasser-reed-js-saum NICHT stuck (water.ts-Fix aktiv in Arbeit, #25820 doing, uncommitted Edits); water.ts-Diff main..ihr-Branch leer => kein Vorab-Lauf. K2 bleibt blocked auf Merge; danach Lauf 5 mit unveraenderter Probe. Info an Dora (teamchat).",
+        {
+          "at": "2026-11-30T14:14:15Z",
+          "by": "build",
+          "text": "blocked → doing: Versuch 7 — Blocker-Triage: Folgelane m11-wasser-reed-js-saum definitiv beendet (Gate FAIL, GPU-Hash-Divergenz, water.ts bleibt unveraendert auf main). Option (c) aus deren Fazit wird hier als drittes Messbein umgesetzt: Silhouetten-Maske statt Luminanz."
+        }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:55:33Z"
+      "updated": "2026-11-30T14:14:15Z"
     },
     {
       "id": 25474,

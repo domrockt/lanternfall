@@ -23,6 +23,12 @@
  *      Definition identisch (3er-Glättung, Plateaus settled ≥ 2, Δ ≥ 0.02 m).
  *  (B) live-main-Stand (K3): natürliche uReeds aus der Ring-Maske (Seed 1234),
  *      je Horst MIT/OHNE-Differenz, Vergleich gegen dieselbe JS-Truth.
+ *  (C) Leg C = RGB-Distanz statt Luminanz (Option c der Lane-Doku, nach dem
+ *      belegten Scheitern von Option b — m11-wasser-reed-js-saum, GPU-Hash-
+ *      Divergenz: das GPU-Band ist JS-seitig nicht vorhersagbar): im Float-RT
+ *      canceln MIT/OHNE exakt, im Band ist D_rgb = 0.5·|col − 0.85·uDeepCol|
+ *      (Shader-Mix-Term) — auch dort, wo die background-abhängige Luminanz-
+ *      Amplitude am dunklen Ufer kollabiert. KEIN Modell des GPU-Bands nötig.
  *
  * Erhalt: KEIN water.ts-/Shader-Edit (nur uReeds-Override im Probe — der
  * dokumentierte setMushroomLights-Fallback-Weg), T = 7.25 fest, Determinismus
@@ -102,6 +108,7 @@ import { FIELD } from "/src/render3d/worldfield.ts";
 import {
   reedMirrorSilhouetteAt,
   placeShoreReeds,
+  waterRippleAt,
 } from "/src/render3d/water.ts";
 
 const canvas = document.createElement("canvas");
@@ -222,8 +229,9 @@ sample2d.width = ${VW}; sample2d.height = ${VH};
 const sctx = sample2d.getContext("2d", { willReadFrequently: true });
 const lumOf = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-// Rendert MIT/OHNE-Frame und liefert Luminanz-Float-Array (VW*VH).
-// Primär: Float-RT-Readback (exakt, Y-Flip, sRGB-Encodierung in JS).
+// Rendert MIT/OHNE-Frame und liefert {L, RGB}: Luminanz (VW*VH, sRGB-skaliert
+// wie der Canvas-Pfad) + RGB-Kanäle (VW*VH*3; Float-RT: linear). RGB wird für
+// Leg C gebraucht (RGB-Distanz statt Luminanz).
 function renderLum(t, list, hidden) {
   overrideList = list; hiddenRi = hidden;
   if (rtOK) {
@@ -233,22 +241,29 @@ function renderLum(t, list, hidden) {
     renderer.setRenderTarget(null);
     overrideList = null; hiddenRi = -1;
     const L = new Float32Array(${VW} * ${VH});
+    const RGB = new Float32Array(${VW} * ${VH} * 3);
     for (let y = 0; y < ${VH}; y++) {
       const bufY = ${VH} - 1 - y; // readPixels: Zeile 0 = unten
       for (let x = 0; x < ${VW}; x++) {
         const i4 = (bufY * ${VW} + x) * 4;
+        const o = (y * ${VW} + x) * 3;
+        RGB[o] = rtBuf[i4]; RGB[o + 1] = rtBuf[i4 + 1]; RGB[o + 2] = rtBuf[i4 + 2];
         L[y * ${VW} + x] = lumOf(srgb(rtBuf[i4]), srgb(rtBuf[i4 + 1]), srgb(rtBuf[i4 + 2]));
       }
     }
-    return L;
+    return { L, RGB };
   }
   renderScene(t);
   overrideList = null; hiddenRi = -1;
   sctx.drawImage(canvas, 0, 0);
   const d = sctx.getImageData(0, 0, ${VW}, ${VH}).data;
   const L2 = new Float32Array(${VW} * ${VH});
-  for (let i = 0; i < L2.length; i++) L2[i] = lumOf(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
-  return L2;
+  const RGB2 = new Float32Array(${VW} * ${VH} * 3);
+  for (let i = 0; i < L2.length; i++) {
+    L2[i] = lumOf(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    RGB2[i * 3] = d[i * 4]; RGB2[i * 3 + 1] = d[i * 4 + 1]; RGB2[i * 3 + 2] = d[i * 4 + 2];
+  }
+  return { L: L2, RGB: RGB2 };
 }
 
 // --- Projektion / Maske (wie Vorgänger-Probe) ---------------------------------
@@ -260,7 +275,14 @@ function maskBlendAt(wx, wz) {
   return mask.water[i] === 1 ? mask.waterBlend[i] : -1;
 }
 const proj = (wx, wz) => {
-  const v = new THREE.Vector3(wx, 0, wz).project(camera);
+  // Ripple-korrigierte Projektion (Lauf 6, 2. und letzte Skript-Iteration):
+  // das gerenderte Fragment an der Weltposition (wx,wz) liegt auf der
+  // ripple-verschobenen Oberfläche y = waterRippleAt(wx,wz,T) (WATER_VERT,
+  // JS-Spiegel waterRippleAt) — die Projektion von y=0 verschob das Sample
+  // lateral um bis zu ~0.035 m (≈ Halbbreite, Folgelane-Fazit) und verwürfelte
+  // das Halbbreiten-Profil. vWorld.xz bleibt unverändert (Displacement nur in
+  // y) ⇒ die Korrektur richtet nur das MESSRASTER aus, nicht die Truth.
+  const v = new THREE.Vector3(wx, waterRippleAt(wx, wz, ${T}), wz).project(camera);
   if (v.x < -1 || v.x > 1 || v.y < -1 || v.y > 1) return null;
   const sx = Math.round(((v.x + 1) / 2) * ${VW});
   const sy = Math.round(((1 - v.y) / 2) * ${VH});
@@ -283,12 +305,30 @@ const CONTRAST_MIN = 0.002;  // Mindest-Signal für „Silhouette sichtbar“. F
                              // Dashes, gleiches t) ⇒ Rauschboden ≈ 0, jede kohärente
                              // Differenz IST Silhouetten-Signal (Lauf 2: 0.012 mit
                              // 8-bit-PNG, Lauf 3: 0.006 — zu grob für schwache Horste).
+const CONTRAST_RGB_MIN = 1e-4; // Leg-C-Schwelle (lineare RGB-Distanz): außerhalb
+                               // des Bandes cancelt der Float-RT exakt ⇒ jede
+                               // Differenz > 1e-4 ist Band-Signal; im Band ist
+                               // D_rgb = 0.5·|col − 0.85·uDeepCol| und damit
+                               // UNABHÄNGIG von der Luminanz-Amplitude.
 const EDGE_SAT_MIN = 0.1;    // Crossing darüber = saturated (Shader-Clamp 0.095)
 const S_SAMPLES = [];
 for (let si = 0; si <= 16; si++) S_SAMPLES.push(0.08 + 0.84 * (si / 16));
 const REED_POSES = [[7, 4], [4, -7], [-7, -4], [-4, 7]];
 
-function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
+// Leg C: RGB-Distanz im linearen Float-RT-Raum. Im Band gilt D_rgb =
+// 0.5·|col − 0.85·uDeepCol| (Shader: col = mix(col, uDeepCol*0.85, 0.5·sil)),
+// außerhalb exakt 0 (Float-RT cancelt bitgleich) — amplitudenunabhängig.
+const rgbDist = (A, B, idx) => {
+  const i3 = idx * 3;
+  const dr = A[i3] - B[i3], dg = A[i3 + 1] - B[i3 + 1], db = A[i3 + 2] - B[i3 + 2];
+  return Math.sqrt(dr * dr + dg * dg + db * db);
+};
+
+function diffSideProfile(Fwith, Fwithout, reed, camPos, side, metric) {
+  const thr = metric === "rgb" ? CONTRAST_RGB_MIN : CONTRAST_MIN;
+  const diffAt = (idx) => (metric === "rgb"
+    ? rgbDist(Fwithout.RGB, Fwith.RGB, idx)
+    : Fwithout.L[idx] - Fwith.L[idx]);
   const h = Math.max(reed.h, 0.05);
   const t = camPos.y / (camPos.y + h);
   const tx = camPos.x + t * (reed.x - camPos.x);
@@ -314,7 +354,7 @@ function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
       const sp = proj(wx, wz);
       if (!sp || maskBlendAt(wx, wz) < 0.5) { D.push(null); invalidCols++; continue; }
       const idx = sp[1] * ${VW} + sp[0];
-      D.push(Lwithout[idx] - Lwith[idx]);
+      D.push(diffAt(idx));
     }
     if (D.filter((v) => v !== null).length < nD * 0.6) {
       prof.push(null);
@@ -336,14 +376,14 @@ function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
     for (let i = Math.round(0.01 / PROFILE_DSTEP); i <= Math.round(0.1 / PROFILE_DSTEP); i++) {
       if (Dsm[i] !== null && Dsm[i] > dip) dip = Dsm[i];
     }
-    if (dip < CONTRAST_MIN) {
+    if (dip < thr) {
       prof.push(0); // kein Silhouetten-Signal an diesem Sample (wie js halfW = 0)
       colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false, hw: 0 });
       continue;
     }
     let hw = 0;
     for (let i = Dsm.length - 1; i >= Math.round(0.01 / PROFILE_DSTEP); i--) {
-      if (Dsm[i] !== null && Dsm[i] > CONTRAST_MIN) { hw = i * PROFILE_DSTEP; break; }
+      if (Dsm[i] !== null && Dsm[i] > thr) { hw = i * PROFILE_DSTEP; break; }
     }
     colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false, hw: +hw.toFixed(4) });
     dipSum += dip;
@@ -416,10 +456,11 @@ function measureHorstV2(reed, ri, list) {
     camera.updateProjectionMatrix();
     const camPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
     if (k === 0) pose0Cam = camPos;
-    const Lwith = renderLum(${T}, list, -1);    // alle Horste SICHTBAR (auch ri)
-    const Lwithout = renderLum(${T}, list, ri); // ri ausgeblendet
-    const plus = diffSideProfile(Lwith, Lwithout, reed, camPos, +1);
-    const minus = diffSideProfile(Lwith, Lwithout, reed, camPos, -1);
+    const Fwith = renderLum(${T}, list, -1);    // alle Horste SICHTBAR (auch ri)
+    const Fwithout = renderLum(${T}, list, ri); // ri ausgeblendet
+    // Leg C (primär): RGB-Distanz; Leg A (Vergleich, Lauf-4-Stand): Luminanz.
+    const plus = diffSideProfile(Fwith, Fwithout, reed, camPos, +1, "rgb");
+    const minus = diffSideProfile(Fwith, Fwithout, reed, camPos, -1, "rgb");
     if (plus.error || minus.error) {
       attempts.push({ pose: k, error: plus.error ?? minus.error });
       continue;
@@ -430,7 +471,8 @@ function measureHorstV2(reed, ri, list) {
       validSamples: pick.validSamples, dipSum: +pick.dipSum.toFixed(3), satCount: pick.satCount,
       colStats: pick.colStats });
     if (pick.validSamples >= 0.7 * S_SAMPLES.length) {
-      best = { pose: k, side: pickPlus ? 1 : -1, prof: pick.prof, camPos };
+      best = { pose: k, side: pickPlus ? 1 : -1, prof: pick.prof, camPos,
+        frames: { with: Fwith, without: Fwithout } };
     }
   }
   if (!best) {
@@ -441,6 +483,19 @@ function measureHorstV2(reed, ri, list) {
       reason: "keine Pose mit trennbarem Differenz-Profil (Kontrast/Maske)" };
   }
   const truth = jsReedTruthForHorst(best.camPos, reed, ri);
+  // Leg-A-Vergleich (Luminanz, Stand Lauf 4) am GEWÄHLTEN Pose/Side — nur für
+  // den Leg-C-vs-Leg-A-Vergleich im JSON (Primärmetrik bleibt Leg C).
+  const FwithB = best.frames.with, FwithoutB = best.frames.without;
+  const plusL = diffSideProfile(FwithB, FwithoutB, reed, best.camPos, best.side, "lum");
+  const minusL = diffSideProfile(FwithB, FwithoutB, reed, best.camPos, -best.side, "lum");
+  const pickL = best.side === 1 ? plusL : minusL;
+  const rawL = pickL.prof;
+  const profL = rawL.map((x, i) => {
+    const vals = [rawL[i - 1], rawL[i], rawL[i + 1]].filter((y) => y !== undefined && y !== null)
+      .sort((a, b) => a - b);
+    return vals.length ? vals[Math.floor(vals.length / 2)] : null;
+  });
+  const stepsLum = countStepsFromProfile(profL);
   // Median-of-3 über die Halbbreiten-Werte vor der (unveränderten) Stufen-
   // Zählung — wie Vorgänger-Probe (Pixel-Rauschen verschiebt Einzelkanten).
   const raw = best.prof;
@@ -456,6 +511,7 @@ function measureHorstV2(reed, ri, list) {
     ri, x: +reed.x.toFixed(3), z: +reed.z.toFixed(3), detected: true,
     pose: best.pose, side: best.side,
     steps, jsSteps: truth.steps, dev: Math.abs(steps - truth.steps),
+    stepsLum, devLum: Math.abs(stepsLum - truth.steps),
     saturated: sat, maxHalfW: hh.length ? +Math.max(...hh).toFixed(4) : null,
     jsMaxHalfW: +truth.maxHalfW.toFixed(4),
     prof: raw, profMed: prof, jsProf: truth.prof,
@@ -475,6 +531,9 @@ function aggResults(perHorst) {
     devMean: mean(devs),
     devMax: devs.length ? Math.max(...devs) : null,
     within1Frac: devs.length ? devs.filter((d) => d <= 1).length / devs.length : null,
+    // Leg-A-Vergleich (Luminanz, Lauf-4-Stand) — nur Beleg, kein Tor.
+    devLumMax: (() => { const d = det.map((p) => p.devLum); return d.length ? Math.max(...d) : null; })(),
+    within1FracLum: (() => { const d = det.map((p) => p.devLum); return d.length ? d.filter((x) => x <= 1).length / d.length : null; })(),
     maxHalfWM: det.length ? Math.max(...det.filter((p) => p.maxHalfW !== null).map((p) => p.maxHalfW)) : null,
     perHorst,
   };
@@ -737,11 +796,11 @@ try {
     const rows = [];
     for (const s of seeds) {
       for (const p of s.perHorst) {
-        rows.push(`seed ${s.seed} ri ${String(p.ri).padStart(2)} | v2 ${p.detected ? p.steps : "—"} | JS ${p.jsSteps ?? "—"} | dev ${p.detected ? p.dev : "—"} | sat ${p.detected ? (p.saturated ? "JA" : "-") : "nd"} | maxHW ${p.maxHalfW ?? "—"}`);
+        rows.push(`seed ${s.seed} ri ${String(p.ri).padStart(2)} | v2 ${p.detected ? p.steps : "—"} | lum ${p.detected ? p.stepsLum : "—"} | JS ${p.jsSteps ?? "—"} | dev ${p.detected ? p.dev : "—"} | sat ${p.detected ? (p.saturated ? "JA" : "-") : "nd"} | maxHW ${p.maxHalfW ?? "—"}`);
       }
     }
     for (const p of main.perHorst) {
-      rows.push(`MAIN   ri ${String(p.ri).padStart(2)} | v2 ${p.detected ? p.steps : "—"} | JS ${p.jsSteps ?? "—"} | dev ${p.detected ? p.dev : "—"} | sat ${p.detected ? (p.saturated ? "JA" : "-") : "nd"} | maxHW ${p.maxHalfW ?? "—"}`);
+      rows.push(`MAIN   ri ${String(p.ri).padStart(2)} | v2 ${p.detected ? p.steps : "—"} | lum ${p.detected ? p.stepsLum : "—"} | JS ${p.jsSteps ?? "—"} | dev ${p.detected ? p.dev : "—"} | sat ${p.detected ? (p.saturated ? "JA" : "-") : "nd"} | maxHW ${p.maxHalfW ?? "—"}`);
     }
     const W = 760, rowH = 16, top = 92;
     const H = top + rows.length * rowH + 16;
@@ -757,7 +816,7 @@ try {
     g.fillText(`Gegenprobe: ${gsum} Horste erkannt | devMax ${gdevMax} | within1 ${(gwithin.filter((d) => d <= 1).length / gwithin.length).toFixed(3)}`, 8, 38);
     g.fillText(`MAIN: ${main.measured}/${main.placedN} erkannt | devMax ${main.devMax} | within1 ${main.within1Frac?.toFixed(3)} | sat ${main.saturatedN}`, 8, 56);
     g.fillStyle = "#8fa3b8";
-    g.fillText(`seed/ri | v2-Stufen | JS-Stufen | dev | saturated | maxHalfW [m]  (v2 = Differenzbild MIT/OHNE, T=7.25)`, 8, 76);
+    g.fillText(`seed/ri | v2-Stufen | lum-Stufen | JS-Stufen | dev | saturated | maxHalfW [m]  (v2 = Leg C RGB-Differenz, lum = Leg A Luminanz, T=7.25)`, 8, 76);
     g.fillStyle = "#e8eef5"; g.font = "12px monospace";
     rows.forEach((r, i) => g.fillText(r, 8, top + i * rowH));
     return c.toDataURL("image/png");
@@ -812,6 +871,10 @@ const msDev = {
   max: result.mainStand?.devMax ?? null,
   n: result.mainStand?.measured ?? 0,
 };
+result.metric = {
+  primary: "Leg C = RGB-Distanz (linear, Float-RT, Schwelle 1e-4; Option c nach belegtem Scheitern von Option b)",
+  comparison: "Leg A = Luminanz, Schwelle 0.002 (Lauf-4-Stand)",
+};
 result.gates = {
   gegenprobeDevMax1: { gate: "devMax <= 1 über alle Gegenprobe-Horste (inkl. saturated-Klasse)", value: gpDev.max, n: gpDev.n, pass: gpDev.max !== null && gpDev.max <= 1 },
   mainStandDevMax1: { gate: "devMax <= 1 am live-main-Stand", value: msDev.max, n: msDev.n, pass: msDev.max !== null && msDev.max <= 1 },
@@ -829,11 +892,13 @@ console.log(JSON.stringify({
   gegenprobe: (result.gegenprobe ?? []).filter((s) => !s.error).map((s) => ({
     seed: s.seed, placedN: s.placedN, measured: s.measured, saturatedN: s.saturatedN,
     devMean: s.devMean, devMax: s.devMax, within1Frac: s.within1Frac,
+    devLumMax: s.devLumMax, within1FracLum: s.within1FracLum,
   })),
   mainStand: result.mainStand ? {
     measured: result.mainStand.measured, placedN: result.mainStand.placedN,
     saturatedN: result.mainStand.saturatedN, devMean: result.mainStand.devMean,
     devMax: result.mainStand.devMax, within1Frac: result.mainStand.within1Frac,
+    devLumMax: result.mainStand.devLumMax, within1FracLum: result.mainStand.within1FracLum,
     stepCounts: result.mainStand.stepCounts, jsStepCounts: result.mainStand.jsStepCounts,
   } : null,
   renderer: result.rendererString,
