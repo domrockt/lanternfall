@@ -27,11 +27,15 @@ const RECIPE_FILE: Record<string, string> = {
   crow: "crow.json",
 };
 const DONE_DIR: Record<string, string> = {
-  bog_rat: "20261130-133709-bog-rat-3408",
-  wisp: "20261130-133709-wisp-ff9a",
-  bat: "20261130-133709-bat-207b",
-  spider: "20261130-133709-spider-bc17",
-  reaper_bat: "20261130-133709-reaper-bat-5fe1",
+  // 2026-11-30, Lane m11-assets-gegner-nachbesserung-w2 K2 (#26164): nach AD-FAILs der
+  // Ursprungs-Lane (abd79d1e) wurden die 5 Typen mit neuen Rezept-Hebeln neu gebacken;
+  // Importe zeigen jetzt auf die w2-Jobs (Fremd-Pin minimal gehoben, gleiche Begründung
+  // wie der Coverage-Bump 16→21: die Lieferung dieser Lane bewegt die gepinnte Quelle).
+  bog_rat: "20261130-152455-bog-rat-3651",
+  wisp: "20261130-151029-wisp-f83d",
+  bat: "20261130-152455-bat-e1b7",
+  spider: "20261130-151029-spider-57b6",
+  reaper_bat: "20261130-152455-reaper-bat-25a7",
   crow: "20261129-071541-crow-b030",
 };
 
