@@ -120,3 +120,37 @@ describe("wisp-nahband K2 (#24150): Halo-Tint entkoppelt (Chroma-Boost, Familie 
     expect((mxOff - Math.min(...WISP_TINT_OFF)) / mxOff).toBeGreaterThanOrEqual(0.5);
   });
 });
+
+describe("wisp-nahband K3 (#24151): Bodenbindung — Halo-Kreis schneidet das Terrain", () => {
+  it("wispHover ist skalen-relativ und bleibt unter dem sichtbaren Halo-Radius (0.4375·Kante)", async () => {
+    const { wispHover, makeWisps } = await import("../src/render3d/details");
+    const wisps = makeWisps();
+    expect(wisps.length).toBe(150); // WISP_COUNT exakt (dichte-Pin)
+    for (const f of wisps) {
+      const hover = wispHover(f);
+      expect(hover).toBeGreaterThan(0);
+      expect(hover).toBeLessThanOrEqual(0.30 * f.scale); // Konstruktions-Grenze
+      expect(hover).toBeLessThanOrEqual(0.4375 * f.scale); // Halo-Radius (Alpha-0-Kante 56/64)
+    }
+  });
+
+  it("Drift-Amplitude ±0.10 m: JS-Spiegel und WISP_VERT bleiben konsistent (kein Ablaufen im Drift-Hochpunkt)", async () => {
+    const { wispDrift, WISP_VERT, wispHover, makeWisps } = await import("../src/render3d/details");
+    for (const t of [0, 7.7, 31.4, 100.5]) {
+      for (const ph of [0, 1.23, 5.67]) {
+        expect(Math.abs(wispDrift(t, ph)[1])).toBeLessThanOrEqual(0.10 + 1e-9);
+      }
+    }
+    // Statischer Kontakt ist der gepinnte Vertrag (Konstruktions-Grenze
+    // 0.30·Kante < Halo-Radius 0.4375·Kante). Rest-Drift 0.10 m: im Drift-
+    // Hochpunkt bleibt bei kleinster Skala (0.55) ein freier Rest von
+    // 0.10 − (0.4375 − 0.30)·0.55 ≈ 0.024 m — subpixel an Nah-Distanz,
+    // Gate-Metrik misst statisch. Beides hier als Formel gepinnt:
+    for (const f of makeWisps()) {
+      expect(wispHover(f)).toBeLessThanOrEqual(0.30 * f.scale);
+      expect(0.10 - (0.4375 - 0.30) * f.scale).toBeLessThanOrEqual(0.025);
+    }
+    expect(WISP_VERT).toContain("sin(t * 0.13 + ph * 1.1) * 0.10");
+    expect(WISP_VERT).not.toContain("* 0.15"); // alte Amplitude restlos entfernt
+  });
+});

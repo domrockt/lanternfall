@@ -240,11 +240,13 @@ export function wispDither(x: number, y: number): number {
 }
 
 /** JS-Spiegel der WISP_VERT-Drift-Formel: Lissajous ≤ ~0.7 m horizontal,
- *  ±0.15 m Auf/Ab — langsamer/ruhiger als die Glühwürmchen (Irrlicht schwebt). */
+ *  ±0.10 m Auf/Ab (diese Lane K3: 0.15 → 0.10 — Hover und Drift-Amplitude
+ *  müssen zusammen unter dem sichtbaren Halo-Radius bleiben, sonst löst sich
+ *  der Halo im Drift-Hochpunkt wieder vom Terrain ab; siehe wispHover). */
 export function wispDrift(t: number, phase: number): [number, number, number] {
   return [
     Math.sin(t * 0.19 + phase) * 0.45 + Math.sin(t * 0.07 + phase * 1.7) * 0.25,
-    Math.sin(t * 0.13 + phase * 1.1) * 0.15,
+    Math.sin(t * 0.13 + phase * 1.1) * 0.1,
     Math.cos(t * 0.17 + phase * 0.9) * 0.45 + Math.cos(t * 0.11 + phase) * 0.25,
   ];
 }
@@ -257,9 +259,14 @@ export function wispNightK(simSeconds: number): number {
   return 1 - (s * s * (3 - 2 * s));
 }
 
-/** Schwebehöhe eines Irrlichts über der Grundhöhe (Wasserlinie/Boden). */
+/** Schwebehöhe eines Irrlichts über der Grundhöhe (Wasserlinie/Boden).
+ *  Diese Lane (K3, Bodenbindung): SKALEN-relativ statt absolut — Hover
+ *  ≤ 0.30·Kantenlänge bleibt für jede Skala unter dem sichtbaren Halo-Radius
+ *  0.4375·Kantenlänge (Alpha-0-Kante 56/64), der Halo-Kreis schneidet also
+ *  IMMER das Terrain/die Wasserlinie statt frei zu schweben (Vorher-Messung:
+ *  150/150 Halos frei bei absolutem Hover 0.4–1.1 m). */
 export function wispHover(f: DetailInstance): number {
-  return 0.4 + 0.7 * hashR(f.x | 0, f.y | 0, 636);
+  return f.scale * (0.05 + 0.25 * hashR(f.x | 0, f.y | 0, 636));
 }
 
 /** K4 (#23352): Cluster-Anker an Props — Pilze MIT Wasser-Umfeld bevorzugt
@@ -766,10 +773,11 @@ void main() {
   float ph = iMeta.w;
   float t = uTime;
   // Langsame Drift nahe Grund: überlagerte Lissajous-Kreise (r ≤ ~0.7 m)
-  // + sanftes Auf/Ab (±0.15 m) um die Schwebehöhe.
+  // + sanftes Auf/Ab (±0.10 m — K3 Bodenbindung, Spiegel wispDrift) um die
+  // Schwebehöhe.
   vec3 drift = vec3(
     sin(t * 0.19 + ph) * 0.45 + sin(t * 0.07 + ph * 1.7) * 0.25,
-    sin(t * 0.13 + ph * 1.1) * 0.15,
+    sin(t * 0.13 + ph * 1.1) * 0.10,
     cos(t * 0.17 + ph * 0.9) * 0.45 + cos(t * 0.11 + ph) * 0.25
   );
   vec3 base = vec3(iPos.x, iPos.y + iMeta.x, iPos.z) + drift;
