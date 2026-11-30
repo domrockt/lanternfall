@@ -38829,27 +38829,38 @@
       "id": 23117,
       "title": "m11-tests-separation-laststabil K1: Repro unter Last — separation-crowd 3x Suite-Parallel-Lauf, JSON nach evidence",
       "description": "Abnahmekriterium: separation-crowd.test.ts unter simulierter Last (CPU-Busy-Worker + parallele Builds) in 3 Wiederholungen gelaufen; je Run ein JSON in ~/games/.evidence/m11-tests-separation-laststabil/. Befund dokumentiert (flake reproduziert oder nicht, mit Zahlen). Kein Fix in dieser Karte.",
-      "column": "doing",
+      "column": "review",
       "assignee": "test-auditor",
       "notes": [
         {
           "at": "2026-11-30T00:38:14Z",
           "by": "build",
           "text": "todo → doing: Lane gestartet: Repro-Messung unter Last vorbereitet."
+        },
+        {
+          "at": "2026-11-30T00:55:06Z",
+          "by": "build",
+          "text": "doing → review: K1 done: 18 Last-Laeufe (iso 3x, mild 3x, harsh 3x, suite-parallel 8x, suite-verbose 1x) alle gruen — Flake nicht reproduzierbar; Drift-Messung (suite-verbose.log): Tests max 68 ms, min-of-7 0,235 ms, Worst-Sample 2,52 ms. Risiko-Fenster identifiziert: vitest-Default testTimeout 5000 ms + 7-Sample-Timing-Fenster. Commit 3a2678e6."
         }
       ],
       "created": "2026-11-30T00:38:10Z",
-      "updated": "2026-11-30T00:38:14Z"
+      "updated": "2026-11-30T00:55:06Z"
     },
     {
       "id": 23118,
       "title": "m11-tests-separation-laststabil K2: Root-Cause (Datei+Zeile) + lastunabhängiger Fix im Test-Rahmen",
       "description": "Abnahmekriterium: Root-Cause des Last-Flakes in tests/separation-crowd.test.ts benannt (Datei+Zeile, Messung); Fix nur im Test/Statistik-Rahmen (Muster m11-tests-render3d-lastflakes: min-of-N statt Median, Warmup) — keine gelockerte Assertion, kein src/sim/**-Edit. Audit-Zeile je geänderter Assertion in der Lane-Doku.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "test-auditor",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T00:55:06Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Fix im Test-Rahmen (vi.setConfig + min-of-<=15 Early-Exit, 5-ms-Grenze unveraendert)."
+        }
+      ],
       "created": "2026-11-30T00:38:10Z",
-      "updated": "2026-11-30T00:38:10Z"
+      "updated": "2026-11-30T00:55:06Z"
     },
     {
       "id": 23119,
