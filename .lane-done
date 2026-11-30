@@ -1,0 +1,28 @@
+# Lane m11-render3d-wasser-w4-fein — abgeschlossen (30.11.)
+
+Die drei offenen Punkte der w3-Nachbesser-Lane sind abgearbeitet, 3 Karten, 3 Commits
+(5d73b017, 50d47ce2, 1ce3dfd7), art-director-Stichprobe PASS 4/5 (①:4 ②:4.5 ③:4,
+muss neu: nichts).
+
+Ergebnisse:
+- ① Schilf-Spiegel: 1-2 organische Stufen mehr — Zell-Raster (0.24 m, Hash-Faktor
+  0.5/1.0/1.2, smoothstep-Übergang), Halbbreite bleibt < 0.1 m (max 0.0875).
+  stepsMean 0.5 → 0.75 (Pixelbeleg), JS-Pin: 12 Horste mean 0.75, max 3 Stufen.
+- ② Dash-Kanten-Härte NUR über Rampen-Remap EDGE_LO/HI 0.2/0.8 (Härte 0.6):
+  Kanten-Anstieg median 1.361 → 1.234 px (−9 %, p90 −16 %); dashPeakContrast
+  0.14346 → 0.14370 (Δ +0.0002 ≤ ±0.002, Briefing-Tor 0.05/Referenz 0.1423/
+  w2-0.154 UNANGETASTET — kein Evidence-Gaming); w3-Pins (SOFT_CAP 0.25,
+  Plateau ≥ dLen/4) unverletzt, alle Vorgänger-Tests grün.
+- ③ 60-fps-Flicker-Fenster gemessen (90 Frames @ 60 fps, 36 Korridor-Samples):
+  deltaP95 0.0, kein Stroboskop-Fenster; härtere Kanten erhöhen das Risiko nicht
+  (max 0.164 → 0.162). Kein Spielverhaltens-Edit nötig.
+
+Belege: ~/games/.evidence/m11-render3d-wasser-w4-fein/{vorher,nachher}-w4-probe.json
++ Shots, Kontaktbögen shots/abnahme/m11-wasser-w4-fein-{vorher,nachher}-kontaktbogen.png.
+Erhalt-Bänder alle grün (deep 0.0910, mirrorLift +0.257, teal 0.6, silLift −0.0369,
+accentFrac 0.143, maxRun 4.80 px, gapFrac 1.0). iGPU Mesa Intel RPL-S, Determinismus
+2× bitgleich, 0 JS-Fehler, tsc rc=0, build rc=0. Full-Suite 4441/4442 (1 Last-Flake-
+Timeout groundtex-chunkvariant, isoliert 10/10 — fremde Lane).
+
+Offener Punkt (optional): Stufen auf weitere Schilf-Spiegel ausweiten (1/4 der
+gemessenen Schilfe trägt alle Stufen) — nur mit eigenem Mess-Skript/Shot-Beleg.
