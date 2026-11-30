@@ -69,13 +69,22 @@ bei texelPx 6.46) verhalten sich identisch (duty 0.19–0.25).
 ## K3 — Bestätigungslauf (--tag=nachher) + AD-Urteil
 
 `--tag=nachher` läuft gegen denselben (unveränderten) Stand als Stabilitätsbeleg:
-G1–G6 erneut PASS (siehe gem-glint-nachher.json). AD-Urteil zu den Layer-Crops
-(nah/mitte/fern) und Konformitätsdokument: siehe unten / Board-Notiz #25732.
+G1–G6 erneut PASS, Werte identisch zum Vorher-Lauf (Dutys 0.25–0.375, maxDim-Median
+1/2/3–4 px, Dichte 0.001 %) — siehe `gem-glint-nachher.json`.
 
-## Tests/Build
+**art-director-Abnahme: PASS 4,4/5** (Tor ≥ 4/5 erfüllt), Beleg je Crop:
+- nah (4x): Glints 1–4 Texel, punktadig, kein Streich/Konfetti; kleiner Abzug —
+  Glint am unteren Rand liest sich bei 4,5 m als 4×2-Texel-Blob eher Mini-Block als
+  reiner Punkt (innerhalb der Rezept-Spanne maxDim 4 px). Optionale Politur (nicht
+  zwingend, keine Karte): unteres Glint-Texel-Paar um 1 px stauchen.
+- mitte (3x): exakt 1 weißer 1-px-Punkt über der Achse am amber-Gem, Bild ruhig.
+- fern (3x): sauberer Einzel-Punkt-Glint, klar vom amber-Körper getrennt.
+- game-full: kein PickupsLayer sichtbar — Strichel nachweislich fremder Quellen.
+- Kriterien: punktadig ✓, Duty ruhig (max. 1 Glint je Gem) ✓, trennbar von
+  Körperfarben ✓, keine Verfärbungs-Artefakte ✓. Probe-Zahlen decken sich mit dem
+  Bildeindruck.
 
-- `npm run build` rc=0 (Prop-GLB-Kopie im Build, 17 GLBs).
-- Testsuite: siehe K3-Commit (Suite grün).
+Suite 475 Dateien / 4840 Tests grün, `npm run build` rc=0.
 
 ## Offene Punkte
 
