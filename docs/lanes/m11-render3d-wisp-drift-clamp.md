@@ -33,3 +33,36 @@ Befund datenbelegt: in drifthohen Phasen ist der Wisp GERENDERT komplett
 aus dem 1,0-m-Radius (boundCountMin = 0 an allen 4 Ankern) bzw. bis ~1,0 m
 vom Anker-Clusterzentrum entfernt — Basis-Messwerte (0,34–0,48 m) allein
 bescheinigen damit zu Unrecht Ankerbindung. Gate "drift-befund-dokumentiert" PASS.
+
+## K2 — Fix: Wisp-Drift nahe Anker clampen (#24749)
+
+Commit 5b0aa4f5, nur src/render3d/details.ts. Zwei Hebel, beide lane-lokal:
+
+1. **Drift-Multiplikator** `wispAnchorClampK(d)` (JS-Spiegel) — in WISP_VERT
+   als `drift * iMeta.z` (iMeta.z war der unbenutzte Slot, Stride unverändert):
+   k = 0.2 innerhalb 1.0 m Ankerabstand → Rest-Auslenkung ≤ 0.7·0.2 = 0.14 m
+   horizontal, weicher Smoothstep auf k = 1 ab 1.4 m (kein Pop), außerhalb
+   bitgleich unverändert (k = 1 exakt, keine Float-Arithmetik).
+2. **Radiale Basis-Anziehung** in buildWispData (wispAnchorFit): gerenderte
+   Basis = Anker + k·(Basis − Anker). Nur so landet die GESAMTE Auslenkung vom
+   Anker (Basis 0.34–0.48 m + Drift) im K4-Band centerDist ≤ 0.3 m — reines
+   Drift-Clampen würde am Basis-Abstand scheitern (K1: selbst ohne Drift
+   centerDistMax ~0.48 m).
+
+Erhalt: makeWisps-Platzierung bitgleich (Pins der ruinen-anker- und
+sight-hidehero-Proben messen weiter die unangepasste Basis), Drift-Formel
+bitgleich (nahband-Pins), GLOW_VERT (Glühwürmchen) nutzt iMeta.z nicht,
+WISP-Farbe/Kern/Halo/Nacht-Tor unberührt. 142 der 150 Wisps sind fern des
+Ankers — deren Instanzdaten sind exakt wie vor der Lane (Float32-Speicherung).
+
+## K3 — Tests (#24750)
+
+tests/render3d-wisp-drift-clamp.test.ts (10 Tests, grün):
+Clamp-Fenster (0.2 ≤ 1.0 m, 1.0 ab 1.4 m, monoton/stetig), JS-Spiegel =
+GLSL-Spiegel (iMeta.z = fround(wispAnchorClampK(d)), Basis = Anker +
+k·(Basis − Anker), fern bitgleich), rendernahes Anker-Band in Test-Mathematik
+(boundCount ≥ 1 UND centerDist ≤ 0.3 m über 241 Samples je Anker), Erhalt-Pins
+(Drift-Formel, makeWisps 150/2-je-Anker deterministisch, WISP_TINT/FLOOR/
+CORE/BAND/TOON, Nacht-Tor, Ein-Sprite-UV).
+Erhalt-Pflicht grün: render3d-tuerkis-akzente, render3d-wisp-form,
+render3d-wisp-nahband, render3d-wisp-ruinen-anker (30 Tests).
