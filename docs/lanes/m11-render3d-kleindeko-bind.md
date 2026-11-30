@@ -95,12 +95,37 @@ EXTRAS-Einträge (propsGltf.ts, Muster moor-baum-totholz, Ring um Spieler/Anker)
 - `npm run build` rc=0; dist/v2/props enthält moor-totholzast.glb + moor-wurzel.glb
   (22 GLBs gesamt, public-Copy).
 
-## K3 Nachweis (#26309)
+## K3 Nachweis (#26309) — UMGESETZT
 
-Probe `scripts/m11-kleindeko-probe.mjs` (Muster m11-geroell-bind-probe.mjs, max 2
-Edit-Iterationen): Instanzen feldweit + Budget-Ist (Tris/Chunk-Band), Overview- +
-Nah-Shots vorher/nachher, Renderer-String je Beleg, 0 JS-Fehler.
-Ergebnisse: `~/games/.evidence/m11-render3d-kleindeko-bind/`.
+Probe `scripts/m11-kleindeko-probe.mjs` (Muster m11-geroell-bind-probe.mjs, 3 Läufe:
+1× vorher, 2× nachher — Iteration 1 Closeup-Instanzwahl, Iteration 2 Diag; Gate vor
+dem Lauf fixiert). Ergebnisse (~/games/.evidence/m11-render3d-kleindeko-bind/):
+
+| Messgröße | vorher | nachher | Gate |
+|---|---|---|---|
+| moor-totholzast feldweit | 0 | 20 | > 0 ✓ |
+| moor-wurzel feldweit | 0 | 18 | > 0 ✓ |
+| Kleindeko-Tris feldweit | 0 | 56 960 | ≤ 60 000 ✓ (exakt Soll) |
+| binding-budgetSkipped | 807 | 807 | unverändert ✓ (5000er-Cap unberührt — Extras laufen außerhalb) |
+| glbInstances | 161 | 199 | +38 = 20+18 ✓ |
+| JS-Fehler | 0 | 0 | 0 ✓ |
+| Renderer | Mesa Intel RPL-S | Mesa Intel RPL-S | gültig ✓ |
+
+Diag (harter Beleg, aus der laufenden Szene): `propbake:atlas4:solid` mit exakt
+56 960 Tris, sichtbar, im Draw-Bestand; Registry-Meshes `propextra:moor-totholzast`
+(20 Instanzen) / `propextra:moor-wurzel` (18). Gesamt-Atlas-Tris vorher 193 178 →
+nachher 250 138. Frame-Status: tris 621 722 → 684 612 (+62 890 inkl. Sil-Rim),
+calls 29 → 28–30.
+
+Shots (git: shots/abnahme/, Kopien im Evidence-Verzeichnis):
+- m11-kleindeko-vorher-overview.png / m11-kleindeko-nachher-overview.png
+- m11-kleindeko-nachher-moor-totholzast.png / m11-kleindeko-nachher-moor-wurzel.png
+
+Befund Sichtprüfung (einmalig, nach Argus-Regel): die flach liegenden Ast-/Wurzel-
+Teile lesen im Top-Down-Overview und Nah-Shot bodennah und ähneln den flachen
+Boden-Decals (Details-Layer) — die Prominenz ist geringer als im ZIELBILD erwartet;
+das AD-Urteil dazu steht unter K4. Die technische Render-Bindung ist durch das
+Diag-JSON belegt.
 
 ## K4 Tests/Abschluss (#26310)
 

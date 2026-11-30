@@ -199,7 +199,23 @@ try {
   copyFileSync(overviewPath, join(EVIDENCE, `m11-kleindeko-${LABEL}-overview.png`));
   for (const s of result.propsStatus?.samples ?? []) {
     if (!NEW_RECIPES.includes(s.name)) continue;
-    await page.evaluate(([x, z]) => { window.__lf3d.setResolution(640, 360); window.__lf3d.sight.setCamera("closeup"); window.__lf3d.sight.setPose(x, z); }, [s.x + 0.9, s.z + 0.6]);
+    // Nah-Shot-Instanz: Kandidat mit maximalem Mindestabstand zu allen Instanzen
+    // ANDERER Rezepte (Iteration 1: samples[0] war unbrauchbar — Laterne stand
+    // direkt davor). Deterministisch über die status.instances-Fenster.
+    const others = [];
+    for (const [rec, list] of Object.entries(result.propsStatus?.instances ?? {})) {
+      if (rec === s.name) continue;
+      others.push(...list);
+    }
+    const cands = result.propsStatus?.instances?.[s.name] ?? [{ x: s.x, z: s.z }];
+    let best = cands[0];
+    let bestD = -1;
+    for (const c of cands) {
+      let minD = Infinity;
+      for (const o of others) minD = Math.min(minD, (c.x - o.x) ** 2 + (c.z - o.z) ** 2);
+      if (minD > bestD) { bestD = minD; best = c; }
+    }
+    await page.evaluate(([x, z]) => { window.__lf3d.setResolution(640, 360); window.__lf3d.sight.setCamera("closeup"); window.__lf3d.sight.setPose(x, z); }, [best.x + 0.9, best.z + 0.6]);
     await page.evaluate(() => new Promise((res) => {
       let n = 0;
       function tick() { if (++n < 60) requestAnimationFrame(tick); else res(n); }
@@ -216,6 +232,28 @@ try {
   result.rendererString = info;
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(info));
   if (!result.rendererValid) result.jsErrors.push(`Ungültiger WebGL-Renderer: ${info}`);
+
+  // Diag (Iteration 2): gebackene Atlas-Gruppen + Registry-Meshes der neuen
+  // Extras direkt aus der Szene — harter Beleg, dass die Kleindeko-Geometrie
+  // mit Instanzen im Draw-Bestand liegt (propbake:atlas4:solid, propextra:*).
+  result.diag = await page.evaluate(() => {
+    const props = window.__lf3dProps;
+    const out = { bakeGroups: [], registry: {} };
+    for (const o of props.group.children) {
+      if (String(o.name).startsWith("propbake:")) {
+        const g = o.geometry;
+        out.bakeGroups.push({
+          name: o.name,
+          tris: g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3,
+          visible: o.visible,
+        });
+      }
+      if (String(o.name).startsWith("propextra:moor-totholzast") || String(o.name).startsWith("propextra:moor-wurzel")) {
+        out.registry[o.name] = { count: o.count ?? 0, visible: o.visible };
+      }
+    }
+    return out;
+  });
 } catch (err) {
   result.jsErrors.push(String(err));
 } finally {
