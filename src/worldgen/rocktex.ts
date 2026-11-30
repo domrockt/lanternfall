@@ -51,22 +51,26 @@ export const ROCK_RAMP_BASIS = [
 ] as const;
 
 /** Moos-/Gras-Rampe für die Krone (dunkel → hell). Krone bleibt der einzige
- *  Farbakzent: sattere Grünstufen, Highlight als blasser Knochen-Glanz
- *  (marshLight hätte B−R < 0 und würde die Kühl-Grenze G2 brechen). */
+ *  Farbakzent: sattere Grünstufen, Highlight als helles Moor (AD Hebel 3:
+ *  KEINE Knochen-/Weiß-Sparkles mehr — hellste Stufe marshLight, deutlich
+ *  unter Palette-Weiß). */
 export const ROCK_RAMP_MOSS = [
   PAL[28], //  #16261e
   PAL[29], //  #22382a
   PAL[30], //  #3d5a38 Moos
-  PAL[10], //  #b8c4c2 trockener Gras-Glanz
+  PAL[31], //  #6f9b58 helles Moor (Gras-Glanz, kein Weiß)
 ] as const;
 
-/** Dunkle Kontakt-/Geröll-Rampe für den Fuß. */
+/** Dunkle Kontakt-/Geröll-Rampe für den Fuß. AD-Re-Abnahme (2,5/5 → Hebel 2):
+ *  Masse von Blauschwarz in die ZIELBILD-Dunkelgrün-Familie gezogen
+ *  (#1b2823-Richtung); Kontakt unten max. ~2 Tonstufen unter der dunkelsten
+ *  Basisbank (mossNight), Steine als helle Stapel-Lichter darüber. */
 export const ROCK_RAMP_FUSS = [
-  PAL[0], //   #06070c Kontaktschatten
-  PAL[1], //   #0a0e16
-  PAL[2], //   #101724
-  PAL[3], //   #17202e
-  PAL[4], //   #1e2a3a Geröllstein-Lichtkante
+  PAL[0], //   #06070c Kontaktschatten (neutral, 1 Stufe unter der Masse)
+  PAL[28], //  #16261e Kontaktmasse (dunkelste Basisbank-Familie)
+  PAL[29], //  #22382a Kontaktmasse oben / Stein-Kern dunkel
+  PAL[30], //  #3d5a38 Stein-Kern
+  PAL[31], //  #6f9b58 Stein-Oberkante (Licht oben-links, 1-2 px)
 ] as const;
 
 /** Krone: Moos-Band-Dicke in px (unregelmäßig ± Krone-Jitter). */
@@ -261,7 +265,9 @@ export interface RockFussCluster {
   cx: number; cy: number; stones: RockFussStone[];
 }
 
-/** Einzelstein stempeln (Wrap horizontal, Fuß-Band wrapt NICHT vertikal, G1). */
+/** Einzelstein stempeln (Wrap horizontal, Fuß-Band wrapt NICHT vertikal, G1).
+ *  AD Hebel 1: helle Oberkante oben-links (1–2 px, 1–2 Tonstufen über dem
+ *  Kern) — Stapelung lesbar statt flacher Dunkelmasse. */
 function stampStone(
   s: number,
   seed: number,
@@ -284,63 +290,84 @@ function stampStone(
       if (iy < 0 || iy > s - 1) continue; // Fuß-Band wrapt NICHT vertikal (G1)
       const ii = iy * s + ix;
       rubble[ii] = Math.max(rubble[ii], 1);
-      // Lichtkante oben-links, Kern mittel, kein Schatten unten (Kontakt).
-      const light = ey < -0.35 && ex < 0.2;
-      const v = (light ? 0.62 : 0.3 + tone * 0.22) + (hash2(dx, dy, seed ^ 0x0f04) - 0.5) * 0.06;
+      // Licht oben-links: schmaler Sliver an der Oberkante (1-2 px).
+      const light = ey < -0.72 || (ey < -0.45 && ex < -0.55);
+      const v = light ? 0.88 : 0.5 + tone * 0.12 + (hash2(dx, dy, seed ^ 0x0f04) - 0.5) * 0.05;
       const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
       writePx(data, ii, ROCK_RAMP_FUSS[ci]);
     }
   }
 }
 
+/** Fuß-Band-Grenze (Abstand vom Boden in px). AD Hebel 1: zur glatten
+ *  13-er-Welle kommt eine hochfrequente Brechung (Periode 41) — die Masse
+ *  liest sich als aneinandergelegte Steine, nicht als glatter Hügelbogen. */
+function fussBound(s: number, seed: number): Int16Array {
+  const bound = new Int16Array(s);
+  for (let x = 0; x < s; x++) {
+    const e = wrapNoise(x / s * 13, 2, 13, seed ^ 0x0f01) * ROCK_FUSS_M * 0.4
+      + (wrapNoise(x / s * 41, 5, 41, seed ^ 0x0f07) - 0.5) * 14;
+    bound[x] = Math.round(ROCK_FUSS_M * 0.6 + e);
+  }
+  return bound;
+}
+
 /**
  * Geröll-Cluster am Wandfuß (AD-Punkt 3b: 40–50 Cluster-Zentren mit je 3–6
- * Steinen statt 190 Einzelstreuung). Deterministisch je Seed; Zentren liegen
- * im Fuß-Band (Abstand zum Boden ≥ 6 px, Oberkante ≤ ROCK_FUSS_M), mit
- * Mindestabstand (Jitter-Gitter + Annahme-Lauf mit festem Limit, kein
- * Hand-Tuning-Loop). Horizontal gekachelt (Abstand über die Naht mitgerechnet).
+ * Steinen statt 190 Einzelstreuung). Deterministisch je Seed.
+ * AD-Re-Abnahme-Hebel 1: Steine 10–24 px breit (lesbares Geröll, keine
+ * Mini-Krümel), Cluster AN die lokale Bandgrenze verankert (nichts schwebt
+ * über der Kante), Mindestabstand 26 px inkl. Naht-Wrap (fester
+ * Annahme-Lauf, kein Hand-Tuning-Loop).
  */
 export function buildRockFussStones(seed: number): RockFussCluster[] {
   const s = ROCK_TEX_PX;
   const nClusters = 40 + Math.floor(hash2(11, 3, seed ^ 0x0f05) * 11); // 40..50
-  // Mindestabstand zwischen Zentren: größter Steinradius ~6 + Lichtkante →
-  // 20 px halten Cluster auch im Masken-Bild getrennt (Naht-Wrap beachtet).
-  const minD2 = 20 * 20;
+  const minPasses = [26, 20, 16]; // progressiv: lockerer Start, dichtere Pässe
+  const bound = fussBound(s, seed);
   const centers: { x: number; y: number }[] = [];
-  // Fester Iterationslauf (kein Such-Loop): 6× Übersampling, Kandidaten in
-  // fester Reihenfolge, Abnahme sobald nClusters erreicht.
-  for (let c = 0; centers.length < nClusters && c < nClusters * 6; c++) {
-    const x = hash2(c, 21, seed ^ 0x0f05) * s;
-    const fromBottom = 6 + Math.pow(hash2(c, 22, seed ^ 0x0f05), 0.8) * (ROCK_FUSS_M - 14);
-    const y = s - 1 - fromBottom;
-    let ok = true;
-    for (const p of centers) {
-      let dxx = Math.abs(p.x - x);
-      if (dxx > s / 2) dxx = s - dxx; // Naht-Wrap
-      const dyy = p.y - y;
-      if (dxx * dxx + dyy * dyy < minD2) { ok = false; break; }
+  // Feste Annahme-Läufe (kein Such-Loop): je Pass 6× Übersampling, Abnahme
+  // sobald nClusters erreicht; engere Pässe nur, wenn der vorherige zu wenig
+  // Zentren im Band untergebracht hat (deterministisch).
+  for (const minD of minPasses) {
+    const minD2Pass = minD * minD;
+    for (let c = 0; centers.length < nClusters && c < nClusters * 6; c++) {
+      const x = hash2(c, 21, seed ^ 0x0f05) * s;
+      // ANKER an der lokalen Bandgrenze: Zentrum liegt IM dunklen Kontaktband,
+      // Steinhöhe relativ zur lokalen Bandhöhe → kein Schweben über der Kante.
+      const bx = bound[Math.floor(x) % s];
+      const fromBottom = 4 + Math.pow(hash2(c, 22, seed ^ 0x0f05), 0.8) * Math.max(4, bx - 8);
+      const y = s - 1 - fromBottom;
+      let ok = true;
+      for (const p of centers) {
+        let dxx = Math.abs(p.x - x);
+        if (dxx > s / 2) dxx = s - dxx; // Naht-Wrap
+        const dyy = p.y - y;
+        if (dxx * dxx + dyy * dyy < minD2Pass) { ok = false; break; }
+      }
+      if (ok) centers.push({ x, y });
     }
-    if (ok) centers.push({ x, y });
+    if (centers.length >= nClusters) break;
   }
   const clusters: RockFussCluster[] = [];
   for (let ci = 0; ci < centers.length; ci++) {
     const { x: cx, y: cy } = centers[ci];
     const nStones = 3 + Math.floor(hash2(ci, 31, seed ^ 0x0f06) * 4); // 3..6
     // Kern-Stein am Zentrum; Satelliten GARANTIERT überlappend (Abstand <
-    // Kern-Radius) → je Cluster genau eine Silhouette, keine Splitter.
-    const coreRx = 4.5 + hash2(ci, 32, seed ^ 0x0f06) * 1.5;
-    const coreRy = (3.4 + hash2(ci, 33, seed ^ 0x0f06) * 1.6) * 0.8;
+    // Kern-Radius) → je Cluster eine zusammenhängende Haufen-Silhouette.
+    const coreRx = 6.5 + hash2(ci, 32, seed ^ 0x0f06) * 3.5; // 10-20 px breit
+    const coreRy = (5 + hash2(ci, 33, seed ^ 0x0f06) * 2.5) * 0.8;
     const stones: RockFussStone[] = [{
       x: cx, y: cy, rx: coreRx, ry: coreRy, tone: hash2(ci, 34, seed ^ 0x0f06),
     }];
     for (let k = 1; k < nStones; k++) {
       const ang = hash2(ci, 40 + k * 2, seed ^ 0x0f06) * Math.PI * 2;
-      const dist = coreRx * 0.55 + 1;
+      const dist = coreRx * 0.6 + 1.5;
       stones.push({
         x: cx + Math.cos(ang) * dist,
-        y: cy + Math.sin(ang) * dist * 0.6,
-        rx: 2.5 + hash2(ci, 60 + k, seed ^ 0x0f06) * 2,
-        ry: (2.2 + hash2(ci, 80 + k, seed ^ 0x0f06) * 1.8) * 0.8,
+        y: cy + Math.sin(ang) * dist * 0.55 - 1.5, // leicht nach oben gestapelt
+        rx: 4.5 + hash2(ci, 60 + k, seed ^ 0x0f06) * 3, // 9-15 px breit
+        ry: (3.5 + hash2(ci, 80 + k, seed ^ 0x0f06) * 2) * 0.8,
         tone: hash2(ci, 100 + k, seed ^ 0x0f06),
       });
     }
@@ -408,9 +435,11 @@ export function makeRockTextureData(
         const tuft = hash2(x >> 2, y >> 2, seed ^ 0x0be9) > 0.86 && (y < b + 22);
         if (inMoss || tuft) {
           moss[i] = 1;
-          const mv = 0.25 + wrapNoise(x / 24, y / 24, s / 24, seed ^ 0x0bf0) * 0.5
-            + (hash2(x >> 1, y >> 1, seed ^ 0x0bf1) - 0.5) * 0.18;
-          const ci = rampIndex(RAMP_LUM.moss, Math.max(0.06, Math.min(0.95, mv)));
+          // AD Hebel 3: Mooskappe eine halbe Stufe kühler/dunkler gegen die
+          // Basisbank abgesetzt, Highlight = helles Moor (kein Weiß).
+          const mv = 0.20 + wrapNoise(x / 24, y / 24, s / 24, seed ^ 0x0bf0) * 0.42
+            + (hash2(x >> 1, y >> 1, seed ^ 0x0bf1) - 0.5) * 0.16;
+          const ci = rampIndex(RAMP_LUM.moss, Math.max(0.06, Math.min(0.9, mv)));
           writePx(data, i, ROCK_RAMP_MOSS[ci]);
         } else {
           // 2-3 px dunkler Kontakt unter der Moosgrenze (Schattenwurf).
@@ -421,22 +450,18 @@ export function makeRockTextureData(
       }
     }
   } else {
-    // fels_fuss: dunkler Kontakt unten + Geröll (kleine Steine mit Lichtkante).
-    const bound = new Int16Array(s);
-    for (let x = 0; x < s; x++) {
-      const e = wrapNoise(x / s * 13, 2, 13, seed ^ 0x0f01) * ROCK_FUSS_M * 0.4;
-      bound[x] = Math.round(ROCK_FUSS_M * 0.6 + e);
-    }
+    // fels_fuss: dunkler Kontakt unten + Geröll-Cluster (AD-Punkt 3b).
+    const bound = fussBound(s, seed);
     for (let y = 0; y < s; y++) {
       for (let x = 0; x < s; x++) {
         const i = y * s + x;
         const fromBottom = s - 1 - y;
         const b = bound[x];
-        // Kontaktband: unten dunkel (Schüttung im Schatten), Fuge leicht wellig.
+        // Kontaktband: unten ink (1 Stufe unter der Masse), oben am Band
+        // mossNight→mossDark (ZIELBILD-Dunkelfamilie, AD Hebel 2).
         if (fromBottom < b) {
-          // Verlauf: ganz unten ink/nightDeep, oben am Band nightMid.
           const t = fromBottom / b;
-          const v = 0.06 + t * 0.42 + (hash2(x >> 1, y >> 1, seed ^ 0x0f02) - 0.5) * 0.08;
+          const v = 0.10 + t * 0.30 + (hash2(x >> 1, y >> 1, seed ^ 0x0f02) - 0.5) * 0.07;
           const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
           writePx(data, i, ROCK_RAMP_FUSS[ci]);
         } else {

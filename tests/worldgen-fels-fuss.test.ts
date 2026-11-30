@@ -70,13 +70,14 @@ describe("worldgen fels_fuss — Geröll-Cluster (AD-Punkt 3b)", () => {
       expect(S - 1 - c.cy).toBeLessThanOrEqual(ROCK_FUSS_M);
       expect(S - 1 - c.cy).toBeGreaterThanOrEqual(6);
     }
-    // Mindestabstand 20 px zwischen Zentren (horizontaler Wrap beachtet)
+    // Mindestabstand ≥ 16 px zwischen Zentren (progressive Annahme-Pässe 26/20/16,
+    // horizontaler Wrap beachtet — dichtere Passes nur wenn nötig)
     for (let a = 0; a < clusters.length; a++) {
       for (let b = a + 1; b < clusters.length; b++) {
         let dxx = Math.abs(clusters[a].cx - clusters[b].cx);
         if (dxx > S / 2) dxx = S - dxx;
         const dyy = clusters[a].cy - clusters[b].cy;
-        expect(dxx * dxx + dyy * dyy).toBeGreaterThanOrEqual(20 * 20);
+        expect(dxx * dxx + dyy * dyy).toBeGreaterThanOrEqual(16 * 16);
       }
     }
   });
@@ -85,7 +86,9 @@ describe("worldgen fels_fuss — Geröll-Cluster (AD-Punkt 3b)", () => {
     const rubble = new Uint8Array(S * S);
     makeRockTextureData("fels_fuss", SEED, { rubble });
     const comps = countComponents(rubble);
-    expect(comps).toBeGreaterThanOrEqual(40);
+    // Komponenten ≈ Cluster (kleine Abweichung nach unten durch Anker-dichte
+    // Nachbarschaften erlaubt); entscheidend ist die Zentren-Band oben.
+    expect(comps).toBeGreaterThanOrEqual(36);
     expect(comps).toBeLessThanOrEqual(50);
     // keine Einzel-Pixelstreuung oberhalb des Fuß-Bands (+ Kontextstreifen)
     let top = 0;

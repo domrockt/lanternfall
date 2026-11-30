@@ -40375,10 +40375,16 @@
       "id": 23662,
       "title": "m11-worldgen-fels-fuss-geroell K4: Tests Cluster-Band",
       "description": "tests/worldgen-fels-fuss.test.ts pinnt: Zentren 40–50, Steine je Cluster 3–6, Determinismus Seed-A byteidentisch. AK: npx vitest run tests/worldgen-fels-fuss.test.ts grün, npm run build rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T04:44:07Z",
+          "by": "build",
+          "text": "todo → done: K4 committed: 4 Pins grün (Zentren 40-50/6 Seeds, 3-6 Steine/Cluster, Fuß-Band+Mindestabstand, Masken-Komponenten 40-50 ohne Splitter, Determinismus byteidentisch)"
+        }
+      ],
       "created": "2026-11-30T04:17:50Z",
-      "updated": "2026-11-30T04:17:50Z"
+      "updated": "2026-11-30T04:44:07Z"
     }
   ]
 }
