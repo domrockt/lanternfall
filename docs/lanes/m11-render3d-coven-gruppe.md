@@ -77,7 +77,7 @@ Priesterin bleibt dominant (3,0 m, größte Silhouette); Bodenkontakt unverände
 |---|---|---|---|
 | `spreadM` | 1,60 m | **2,60 m** | Lücke priesterin/akolyth2 exakt 8 px; höhere Silhouetten brauchen Reserve; AD-R1: die im Sheet gebackene Laterne des linken Akolythen hing in der 16-px-Lücke |
 | `heightsM.akolyth1/2` | 1,80 m | **2,75 m** | Band 2,4–3,0 m und ≥ 15 % Bildhöhe (1,8 m → nur ~10 %) |
-| `heightsM.priesterin` | 3,00 m | 3,00 m | dominant (18,1 % vs 16,0/15,3 %) |
+| `heightsM.priesterin` | 3,00 m | 3,00 m | dominant (18,1 % vs 15,8/15,3 %) |
 | `facing` | 0/0/0 | 0/0/0 | kein Messbefund für Drehung → kein Blind-Tuning |
 | `footPadFrac` (neu) | – | 2/128 · 4/128 · 3/128 | Sheet-Alpha-Rand unter den Füßen (gemessen dir 0, Minimum über 8 Frames); sonst schwebt die Figur über dem Kontaktschatten (8,7 px > 8-px-Grenze) |
 
@@ -99,7 +99,7 @@ Größenband und Trennung: **15/15 Checks PASS**, Renderer RPL-S, 0 JS-Fehler,
 
 akolyth1/akolyth2: Lücke 231 px, Überdeckung 0. `feetVsShadow` jetzt bei allen
 Figuren ≤ 8 px (priesterin −3,2, akolyth1 −5,3, akolyth2 −4,0). Closeup
-(R2-Framing, alle drei voll im Bild): 441/385/405 px, Lücken 133/147/585 px,
+(K4-Framing, alle drei voll im Bild): 441/385/405 px, Lücken 133/147/585 px,
 Überdeckung 0.
 
 ## K3 Pins (`tests/render3d-coven-gruppe.test.ts`, 13 Tests)
