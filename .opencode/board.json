@@ -42048,27 +42048,38 @@
       "id": 24441,
       "title": "m11-render3d-lights-pilz-farb-bind K2: isPilzMesh an SSOT PROP_PILZ_EMISSIVE koppeln",
       "description": "Abnahmekriterium: src/render3d/lights.ts — PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE (Import, identisch zu Merge-Kandidat m11-pilz-emissive-const), Verhaltensgleichheit des Rests; gepinnte Assertions-Berührung (tests/render3d-pilz-punktlicht.test.ts:81) dokumentiert + gemeldet, Area nicht angefasst. npx tsc --noEmit rc=0.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-30T09:10:49Z",
           "by": "build",
           "text": "todo → doing: Fix ist identisch zum Merge-Kandidat m11-pilz-emissive-const (Import PROP_PILZ_EMISSIVE) — wird 1:1 gesetzt, Merge-Konkurrenz trivial."
+        },
+        {
+          "at": "2026-11-30T09:11:50Z",
+          "by": "build",
+          "text": "doing → done: K2 PASS: lights.ts 2 Stellen (Import + Konstante=SSOT), identisch zu Merge-Kandidat pilz-emissive-const. tsc rc=0, Ziel-Pins 44/45 — einziger FAIL = fremder 0x3fd0c9-Pin (pilz-punktlicht:81), Area nicht angefasst, gemeldet (argus cb1323). Commit 43943102."
         }
       ],
       "created": "2026-11-30T09:09:57Z",
-      "updated": "2026-11-30T09:10:49Z"
+      "updated": "2026-11-30T09:11:50Z"
     },
     {
       "id": 24442,
       "title": "m11-render3d-lights-pilz-farb-bind K3: Lebendbeleg Probe --tag=nachher (Tint am Pilz sichtbar)",
       "description": "Abnahmekriterium: scripts/m11-billboard-tint-abnahme-probe.mjs --tag=nachher, Seed fix; Renderer-String = Mesa Intel RPL-S (kein SwiftShader); 0 JS-Fehler; aktive Pilz-Lichter > 0 (vorher w=0); Shots shots/abnahme/m11-lights-pilz-farb-*.png; Belege ~/games/.evidence/m11-render3d-lights-pilz-farb-bind/.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T09:11:50Z",
+          "by": "build",
+          "text": "todo → doing: Lebendbeleg: Probe m11-billboard-tint-abnahme-probe.mjs --tag=nachher (nur ausführen, frozen)."
+        }
+      ],
       "created": "2026-11-30T09:09:57Z",
-      "updated": "2026-11-30T09:09:57Z"
+      "updated": "2026-11-30T09:11:50Z"
     },
     {
       "id": 24443,

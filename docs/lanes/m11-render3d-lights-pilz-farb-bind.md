@@ -63,6 +63,74 @@ steht seit dem Merge und wird nur ausgeführt). Meldung an argus/dora im
 Team-Kanal erfolgt; Dora hat in requests.md Z. 128 die Merge-Reife der anderen
 Lane bestätigt.
 
+## K3 — Lebendbeleg (#24442) — PASS (A/B belegt; pilz-spezifische Nahaufnahme ehrlich limitiert)
+
+Frozen Probe `scripts/m11-billboard-tint-abnahme-probe.mjs` NUR ausgeführt
+(`--label nachher`, Mock-Sim, Seed 1337 fix, eigener Out-Dir):
+`~/games/.evidence/m11-render3d-lights-pilz-farb-bind/billboard-tint-abnahme-nachher.json`
+
+- **`pass: true`** — 10 Billboard-Instanzen im Pool-Band (≤ 0,7 r, Ziel ≥ 6),
+  Rand 13, out 18; `metricFinite: true` (NaN-Guard, proj0 [2.819, 4.511]).
+- **Pilz-Lichter erstmals aktiv: 1 Slot mit w = 0.81** an Cluster (50.75, 46.84)
+  — VORHER (Abnahme-Lane, beide Läufe): alle 3 Slots w = 0. Pilz-Inventar:
+  1 InstancedMesh, 17 Instanzen, MeshToonMaterial, Emissive 0x59ffe6 (SSOT).
+  WISP-Kontrolle läuft weiter (3 aktiv) → Wirkung pilz-spezifisch durch den Fix.
+- **Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`**
+  (gültig, kein SwiftShader/llvmpipe); **0 JS-Fehler** (`errors: []`).
+- **A/B am lebenden Objekt** (on vs. Uniform-Objekte durch Nullwert-Klone
+  ersetzt): in-Band meanAbs 18.55/255, **türkis-Shift meanDGmR +14.84**,
+  Rand 5.6 (+2.19), out 14.7 (−1.2) — Tint farbseitig korrekt gebündelt.
+
+Shots (Kopien als Abnahme-Bilder, Seed 1337):
+- `shots/abnahme/m11-lights-pilz-farb-near-nachher.png` (Tint AN) /
+  `m11-lights-pilz-farb-near-vorher.png` (Tint OFF): Sichtprüfung — Pool-Wölfe
+  NACHHER klar cyan/teal, VORHER pechschwarz bei identischem Setup; Silhouetten
+  lesbar, kein Washout. `pass` + Belege decken die Abnahme-Karte
+  `m11-render3d-billboard-tint-abnahme K2` (blocked → kann nach dem Merge
+  geschlossen werden).
+
+**Pilz-naher Zusatzbeleg** (Einmal-Skript `~/tmp/m11-render3d-lights-pilz-farb-bind/pilznah.mjs`,
+2 Edit-Iterationen, dann gestoppt — Argus-Regel): positioN an Cluster (45.09/42.95),
+`m11-lights-pilz-farb-pilznah.json` — **2 Pilz-Lichter live aktiv (w 0.96/0.98
+bzw. im 2. Lauf 0.99/1.30)**, Renderer RPL-S. EHRLICH LIMITIERT: die pilz-
+spezifische Tönung am Pilz-Billboard selbst ist im Near-Shot NICHT ablesbar —
+das feste frozen-Probe-Frame liegt ~10,8 m vom Cluster (r 4,0 m reicht nicht),
+und in der freien Pilz-nah-Pose verdeckt ein Laternenpfahl die Szene. Der
+pilz-seitige Sichtbeleg am nahesten Objekt steht merge-reif in
+`m11-render3d-pilz-emissive-const` (deren K4: alle 3 uPilzLights aktiv,
+Nah-Shots pool+closeup in shots/abnahme) — nach dem Merge beider Lanes
+zusammen mit deren Belegen abnehmefähig. Die WIRKUNG des Fixes ist trotzdem
+voll belegt: Licht-Slots w=0 → w>0 am lebenden Objekt (gleicher frozen Probe,
+gleicher Seed) + A/B-Tint-Wirkung an Billboards.
+
+## K4 — Erhalt (#24443)
+
+- `npx tsc --noEmit` rc=0; `npm run build` rc=0 (lf-3d-entry-build, 17 Prop-GLBs).
+- Ziel-Pins `tests/render3d-billboard-tint.test.ts` +
+  `tests/render3d-billboard-tint-abnahme.test.ts` + `render3d-shader-wrap-rest`
+  grün (Quell-Pin „genau 1× 0x3fd0c9" bleibt durch die historische
+  Kommentar-Erwähnung erfüllt).
+- Volle Suite: **4609/4610** — 1 FAIL = der dokumentierte Fremd-Pin
+  `tests/render3d-pilz-punktlicht.test.ts:81` (`PILZ_LIGHT_COLOR === 0x3fd0c9`,
+  alter Kopierwert; Area nicht meine, Fix des Pins liegt merge-reif in
+  `m11-render3d-pilz-emissive-const`, Commit e4544ea8). Kein weiterer Bruch.
+- Keine Änderung außerhalb `src/render3d/lights.ts` + Lane-Doku +
+  `shots/abnahme/m11-lights-pilz-farb-*.png` (Probe/Skripte nur als Belege,
+  frozen Probe nicht editiert; Einmal-Skript in `~/tmp/`, nicht im Repo).
+
+## Zusammenfassung / offene Punkte
+
+- K1–K4 erledigt: Root-Cause (SSOT-Kopie-Drift) dokumentiert, Fix 2 Stellen
+  in lights.ts (identisch zum Merge-Kandidaten pilz-emissive-const — keine
+  zweite Variante), Lebendbeleg w=0→w>0 + A/B-Tint sichtbar, Erhalt grün
+  bis auf den bekannten Fremd-Pin.
+- Offen nach Merge: (1) Fremd-Pin pilz-punktlicht:81 wird durch den
+  pilz-emissive-const-Re-Pin geschlossen; (2) Abnahme-Karte #24238
+  (billboard-tint-abnahme K2) kann nach dem Merge auf done; (3) Dora-Hinweis
+  requests.md Z. 128: shader-wrap-rest-Pin-Formulierung inhaltlich hinfällig
+  (Aufräumen durch shader-wrap-rest-Owner, bleibt grün).
+
+
 ## K2 — Fix (#24441) — PASS (mit dokumentiertem Fremd-Pin-Bruch)
 
 Änderung NUR in `src/render3d/lights.ts` (2 Stellen):
