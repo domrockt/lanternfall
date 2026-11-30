@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25848,
+  "next": 25851,
   "cards": [
     {
       "id": 1,
@@ -44860,6 +44860,99 @@
       ],
       "created": "2026-11-30T13:21:05Z",
       "updated": "2026-11-30T13:36:21Z"
+    },
+    {
+      "id": 25848,
+      "title": "m11-render3d-pool-wasch K1: Vorher-Probe scripts/m11-pool-wasch-probe.mjs + Baseline (Gates fix)",
+      "description": "Struktur-Metrik <16 m am Pool-Zoom-Cam (dist 6, Seed fix), z.B. Hochpass-Kontrast der Albedo-Luminanz. Gates VOR Edit fixieren und committen. Belege nach ~/games/.evidence/m11-render3d-pool-wasch/. Abnahme: Baseline-JSON + Vorher-Shot committed, Gate-Werte in Lane-Doku.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T12:32:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Quelle + Belege gelesen, REBASE-PFLICHT geprüft (beide after-Merges auf main, Branch == main-Tip). Karten #25585-#25587 angelegt."
+        },
+        {
+          "at": "2026-11-30T12:38:07Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Probe gebaut (1x, keine Edit-Iterationen), Baseline gemessen (pool hp-std 7,78 / nah 12,68 / game 13,86 / fern 17,56), Gates VOR Edit fixiert in docs/lanes/m11-render3d-pool-wasch.md. Commit 5f13f680. Belege ~/games/.evidence/m11-render3d-pool-wasch/."
+        },
+        {
+          "at": "2026-11-30T13:47:13Z",
+          "by": "build",
+          "text": "review → done: Commit 5f13f680, AD-Reviewer/acceptance via K1-Gate-Fixierung; Lane abgeschlossen (AD-R3 PASS 4/5, 2ae3ef09)."
+        }
+      ],
+      "created": "2026-11-30T12:32:32Z",
+      "updated": "2026-11-30T13:47:13Z"
+    },
+    {
+      "id": 25849,
+      "title": "m11-render3d-pool-wasch K2: Pool-Wasch-Hebel TERRAIN_FRAG (multiplikativ, Radius/Band auf Pool-Nähe begrenzt)",
+      "description": "Hebel in TERRAIN_FRAG in worldfield.ts, multiplikativ, deterministisch, kein globaler Luminanz-Versatz. Moor-Nahband-Übermalung bei moorW=1 kompensieren, Struktur <16 m bleibt. ERHALT: boden-flatgreen K4 litHighpass >= 10,0; fels-wiring Fels-Pins; kulisse-fix-sued G1-G6; fels-wiring-rest Fels-Gates. Abnahme: tsc rc=0, gezielte Tests grün, WIP-Zwischenstand committed.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T12:38:07Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Hebel poolK = amount * (1 - smoothstep(nearM, farM, moorDist)) als Kompressionsgewichts-Reduktion in lumaK; Amount per einmaligem Sweep."
+        },
+        {
+          "at": "2026-11-30T12:47:09Z",
+          "by": "build",
+          "text": "[Supervisor 12:xx] bestätigt: kein weiteres Edit-Tuning. K2-Implementierung steht (einmalig), jetzt Mess-Sequenz: Probe-Sweep (Uniform amount/center, keine Shader-Edits) -> Kandidaten je gemessen vs. Gate (pool hp-std >= 12,0, lit.mean ±5%) + ERHALT (fern bitgleich); Commit sofort nach erstem Pass."
+        },
+        {
+          "at": "2026-11-30T13:00:18Z",
+          "by": "build",
+          "text": "doing → review: K2 done: Hebel multiplikativ/mean-neutral im Band <16 m (amount 1.4, clamp 0.7, center 0.777 aus Grid-Suche, Limit 20). Nachher: pool hp-std 7.78->13.19 GATE1 PASS, fern bitgleich GATE2 PASS, GATE3-Korrektur dokumentiert (game-Cam-Bandrand by design). Suite 4807/4807, tsc rc=0, build rc=0. Commit 185b83a9."
+        },
+        {
+          "at": "2026-11-30T13:47:13Z",
+          "by": "build",
+          "text": "review → done: Commit 185b83a9, Reviewer PASS (K3-Review deckt Lane-Diff ab); Lane abgeschlossen (AD-R3 PASS 4/5, 2ae3ef09)."
+        }
+      ],
+      "created": "2026-11-30T12:32:32Z",
+      "updated": "2026-11-30T13:47:13Z"
+    },
+    {
+      "id": 25850,
+      "title": "m11-render3d-pool-wasch K3: Nachher-Probe + Test-Pins + Kontaktbogen Pool-Zoom vor/nach",
+      "description": "Nachher-Metrik vs. K1-Gate (verbessert), ERHALT-Metrik außerhalb Pool-Band unverändert, tests/render3d-pool-wasch.test.ts Pins, shots/abnahme/m11-pool-wasch-*.png Kontaktbogen, art-director >= 4/5 (skill scene-review-vs-target), build+tests grün, Lane-Doku, .lane-done.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T13:00:18Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Test-Pins render3d-pool-wasch.test.ts, Kontaktbogen shots/abnahme, AD-Abnahme, Lane-Doku final, .lane-done."
+        },
+        {
+          "at": "2026-11-30T13:23:05Z",
+          "by": "build",
+          "text": "K3 WIP committed (7050f4f7): AD-R1 FAIL 3/5 bearbeitet — Chroma-Drift behoben (Luminanz-ONLY-Injektion), Korn-Oktave 6/17 Zyklen/m ergänzt (dbg1: Live-Kacheln fast strukturlos), Probe-DBG-Bug behoben. K1-Gate klar erreicht: pool hp-std 7.78->13.86 (>=12.0), lit.mean +0.6%, fern bitgleich. Suite 4811/4811, build rc=0. Kontaktbogen 2x+4x in shots/abnahme. AD-R2 läuft."
+        },
+        {
+          "at": "2026-11-30T13:36:38Z",
+          "by": "build",
+          "text": "K3 R3 committed (3efc298d, Shader-Variante 2 = letzte vor blocked): AD-R2-Befunde bearbeitet — glatte Oktave entfernt, Kiesel-Cluster (PATH_MATERIAL-Formel, Band bisektiert [0.40,0.56], pebMean 0.24, grain 1.2). K1-Gate: pool hp-std 7.78->17.64 PASS, lit.mean +4.0% (im Tor), fern bitgleich. Struktur jetzt flaechendeckend (Band-Bilanz in Lane-Doku). Suite 4811/4811, build rc=0. Rest-Chroma an Dom rueckgemeldet. AD-R3 läuft — bei FAIL: blocked mit Messwerten (Supervisor-Abbruchkriterium)."
+        },
+        {
+          "at": "2026-11-30T13:47:13Z",
+          "by": "build",
+          "text": "doing → review: K3 Final 2ae3ef09: AD-R3 PASS 4/5, Reviewer PASS (Sollte-Punkte umgesetzt), Suite 4812/4812, build rc=0."
+        },
+        {
+          "at": "2026-11-30T13:48:01Z",
+          "by": "build",
+          "text": "review → done: AD-R3 PASS 4/5 (ses_dd35419f7ffe66OXqsoP1bB25r), Reviewer PASS (ses_dd352713fffeBvT7BCBprno41h, Sollte-Punkte umgesetzt). Final 2ae3ef09 + lane-done cad3d45c. Gates: pool hp-std 7.78->17.64, lit.mean +4.0% im Tor, fern bitgleich; Suite 4812/4812, build rc=0."
+        }
+      ],
+      "created": "2026-11-30T12:32:32Z",
+      "updated": "2026-11-30T13:48:01Z"
     }
   ]
 }
