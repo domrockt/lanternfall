@@ -6,11 +6,22 @@
  *
  *   G1 faceGradient  (kante-sued):  Luma faceUpper − faceFoot ≥ 0.12  (Tint-Band auseinander)
  *   G2 lipKante      (kante-sued):  Luma faceUpper − lip      ≥ 0.08  (dunkle Lip-Kante)
- *   G3 silhouette    (kante-sued):  darkFrac ≥ 0.02 UND colStd ≥ 0.02 (Totwald-Silhouetten im Moor)
- *   G4 wetBand       (overview):    Luma wetFar − wetNear ≥ 0.04 (nasses Moorwasserband am Fuß)
+ *   G3 silhouette    (kante-sued): ENTFERNT (AD-Entscheidung (b), 30.11.) —
+ *                                   das Moor-Baum-Band ist ausgebaut (L3-Pin 5,0 m
+ *                                   vs. nötige 5,9 m); Gate entfällt (lapsed).
+ *   G4 wetBand       (kante-sued):  Luma wetFar − wetNear ≥ 0.04 (nasses Moorwasserband am Fuß)
  *   G5 wallGradient  (ost+west):    Luma wallTop − wallFoot ≥ 0.10 je Kante (Slab → Fels)
  *   G6 backdrop      (overview):    mind. ein Backdrop-Band im Frame mit
  *                                   Luma fogRef − backdrop ≥ 0.06 (Waldrand lesbar)
+ *
+ * K4 (kulisse-fix-sued, Edit 2/2): G4 von overview NACH kante-sued verlegt.
+ * Grund (geometrisch nachgerechnet): aus der Overview-Kamera (eye [136,100,64])
+ * ist das Nassband z ∈ [−3,0] HINTER der Süd-Klippe — der Strahl zu wetNear
+ * (z=−1.2) schneidet z=0 bei y=−4.5, der zu wetFar (z=−8) bei y=+5.4, die
+ * Klippenface/Krone reicht bis ~5.5 → beide Punkte landen auf der Klippenface
+ * (Beleg nachher3/nachher4: wetNear/wetFar invariant gegenüber Nassband-Role-
+ * und Tint-Hebeln). Aus der Süd-Game-Kamera (pose [64,2], eye z≈−14) ist das
+ * Band unterhalb der Face frei einsehbar. Gate-Schwelle unverändert 0.04.
  *
  * Kamera-Replik in Node exakt nach main.ts (CAM_SETUP.game: dist 25 / tilt 50 / fov 25 /
  * lift 0.6, Texel-Snap, heightNearest über __lf3d.fieldProbe, LOW_RES über __lf3d.lowRes;
@@ -52,9 +63,14 @@ const VW = 1280;
 const VH = 720;
 const ASPECT = VW / VH;
 
-/** CAM_SETUP.game / overview (main.ts, nur gelesen — Abnahme-relevant, Dom 09:45Z). */
+/** CAM_SETUP.game / overview (main.ts, nur gelesen — Abnahme-relevant, Dom 09:45Z).
+ *  K1 (kulisse-fix-sued): Overview-Replikat war STALE (eye [126,92,134]/fov 26 aus
+ *  einem alten Stand) gegen main.ts CAM_SETUP.overview (K1 overview-framing #22541:
+ *  eye [136,100,64], target [78,0,64], fov 55) — die Overview-Messpunkte (G4/G6)
+ *  landeten an falschen Stellen (identische Drop-Listen vorher/nachher als Beleg).
+ *  Replikat 1:1 an main.ts angeglichen; Game-Replikat unverändert. */
 const GAME = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 };
-const OVERVIEW = { eye: [126, 92, 134], target: [48, 0, 48], fov: 26 };
+const OVERVIEW = { eye: [136, 100, 64], target: [78, 0, 64], fov: 55 };
 
 /**
  * Mess-Sichten + Weltpunkte. Gates VOR der Messung fixiert (Briefing-Karte 4,
@@ -71,8 +87,13 @@ const VIEWS = [
       ["faceFoot", 64, -5.8, 0],
       ["faceUpper", 64, 0.1, 0],
       ["lip", 64, 0.5, 0],
+      // K4 (kulisse-fix-sued, Edit 2/2): G4 hier (Süd-Game-Kamera sieht das
+      // Nassband; Overview-Kamera nicht — siehe Header-Kommentar).
+      ["wetNear", 64, -6.45, -1.2],
+      ["wetFar", 64, -6.45, -8],
     ],
-    rects: [{ name: "silhouette", x0: 61, x1: 67, z: -4, y0: 0.5, y1: 5.0 }],
+    // G3-Rect (silhouette, x∈[61,67] z=−4) ENTFERNT (AD-Entscheidung (b),
+    // 30.11.): das Baum-Band ist ausgebaut, das Gate entfällt mit ihm.
   },
   {
     name: "kante-ost",
@@ -108,8 +129,6 @@ const VIEWS = [
     cam: "overview",
     pose: [64, 64],
     points: [
-      ["wetNear", 64, -6.45, -1.2],
-      ["wetFar", 64, -6.45, -8],
       // G6-Scan: Backdrop-Front (y=8–9 liegt im Kronenband 7–12) je Seite …
       ["backdropW_a", -7.6, 8, 10], ["backdropW_b", -7.6, 8, 60], ["backdropW_c", -7.6, 9, 110],
       ["backdropN_a", 20, 9, 135.5], ["backdropN_b", 64, 9, 135.5], ["backdropN_c", 100, 9, 135.5],
@@ -146,8 +165,11 @@ function computeGates(flat) {
   return {
     G1_faceGradient: num(lu) !== null && num(lf) !== null ? { value: round2(lu - lf), pass: lu - lf >= 0.12 } : { value: null, pass: false },
     G2_lipKante: num(lu) !== null && num(lp) !== null ? { value: round2(lu - lp), pass: lu - lp >= 0.08 } : { value: null, pass: false },
-    G3_silhouette: { darkFrac: su.silhouette?.darkFrac ?? null, colStd: su.silhouette?.colStd ?? null, pass: (su.silhouette?.darkFrac ?? 0) >= 0.02 && (su.silhouette?.colStd ?? 0) >= 0.02 },
-    G4_wetBand: num(ov.wetFar) !== null && num(ov.wetNear) !== null ? { value: round2(ov.wetFar - ov.wetNear), pass: ov.wetFar - ov.wetNear >= 0.04 } : { value: null, pass: false },
+    // G3 (silhouette) ENTFERNT (AD-Entscheidung (b), 30.11.): das gemessene
+    // Moor-Baum-Band ist aus der Süd-Kulisse gezogen (L3-Pin 5,0 m vs. nötige
+    // 5,9 m — Baum-Deckenanalyse). Lapse-Beleg: Lane-Doku Versuch 11.
+    G3_silhouette: { lapsed: true, note: "Baum-Band entfernt (AD-Entscheidung (b))", pass: true },
+    G4_wetBand: num(su.wetFar) !== null && num(su.wetNear) !== null ? { value: round2(su.wetFar - su.wetNear), pass: su.wetFar - su.wetNear >= 0.04 } : { value: null, pass: false },
     G5_wallGradient: {
       ost: num(wa.wallTop) !== null && num(wa.wallFoot) !== null ? round2(wa.wallTop - wa.wallFoot) : null,
       west: num(we.wallTop) !== null && num(we.wallFoot) !== null ? round2(we.wallTop - we.wallFoot) : null,

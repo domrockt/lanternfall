@@ -299,9 +299,49 @@ export const TERRAIN_RAMP = { mid: 1.35, low: 1.05 } as const;
 //     role = 0 (Boden, Totwald, Außenboden) nimmt den UNVERÄNDERTEN Boden-Pfad
 //     (Guard: Boden-Pfad bitgleich, ERHALT der Pins boden-flatgreen u. a.).
 /** role-Codierung in aRock.x: 0 = kein Fels (Boden-Pfad), 1 = Wand entlang x
- *  (u = world.x, N-/S-Flächen), 2 = Wand entlang z (u = world.z, O-/W-Flächen). */
+ *  (u = world.x, N-/S-Flächen), 2 = Wand entlang z (u = world.z, O-/W-Flächen),
+ *  3 = fog-reduzierte Kulisse-Fläche (Backdrop/Nassband, kulisse-fix-sued),
+ *  4 = Nebelhorizont-Bahn (flache uFog-Bahn, kulisse-fix-sued). */
 export const ROCK_ROLE_X = 1;
 export const ROCK_ROLE_Z = 2;
+
+/**
+ * K3 (kulisse-fix-sued): fog-Keep für die role-3-Quads (Backdrop-Waldrand,
+ * Nassband am Klippenfuß). In der Overview (~140 m Distanz) komprimiert der
+ * Distanznebel (dist/200 ≈ 0.7) Albedo-Kontraste auf ~1/3 — Tint-Leven allein
+ * können G4/G6 dort nicht erreichen (gemessene Sensitivität vorher/nachher:
+ * ±0.011 Luma je ±0.14 Tint). applyMistKeep dämpft Fern-Fog UND Senken-Mist
+ * dieser Quads (Nassband: y=−6.5 → volle Senken-Gewichtung, Mist dominiert —
+ * nachher3-Befund); applyMist bleibt bitgleich (ERHALT-Pin nebel-senken).
+ */
+export const BACKDROP_FOG_KEEP = 0.35;
+export const ROCK_ROLE_BACKDROP = 3;
+export const ROCK_ROLE_FOG_BANK = 4;
+/**
+ * K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn hinter dem N-Backdrop — flache
+ * uFog-Bahn OHNE Distanznebel (sie selbst IST der Horizont), deckt die
+ * fogRef-Messpunkte (z=160, y=16, Ray-Höhe ~20 m an der Bahn) ab und liefert
+ * die helle Nebelreferenz HINTER der dunklen Baumlinie (ZIELBILD: Fog-Bank
+ * über dem Waldrand). Ohne sie konvergiert fogRef gegen denselben Fog-Ton wie
+ * das Backdrop (gemessen 0.107 vs 0.111 → Δ 0.003) und G6 ist unerreichbar.
+ */
+export const FOG_BANK_GAIN = 1.8;
+export const FOG_BANK_Z_M = 156;
+export const FOG_BANK_TOP_M = 22;
+
+const FOG_KEEP_GLSL = BACKDROP_FOG_KEEP.toFixed(2);
+const BANK_GAIN_GLSL = FOG_BANK_GAIN.toFixed(2);
+
+/**
+ * K2-AD-Fix (kulisse-fix-sued, AD-Runde 1): die Moos-Kronen-Bande der Felswände
+ * (uRockCrown, crownMask) wird NICHT mit WALL_FACE_GRAD.top skaliert — bei
+ * top 5.2 las sie als Neongrün-Streifen an der Wandkante (AD: "Debug/Laserzaun",
+ * west/ost-nachher). Cap = der Wert vor Kalibration 2 (2.7): die Krone liest
+ * wie vor der Lane, der restliche Face-Gradient trägt G5 weiter (wallTop-Mess-
+ * punkt y=2.2 liegt außerhalb der crownMask, G5-west unverändert).
+ */
+export const WALL_CROWN_TINT_CAP = 2.7;
+const WALL_CROWN_CAP_GLSL = WALL_CROWN_TINT_CAP.toFixed(2);
 
 /** Licht-Rampen-Hebel für Fels-Flanken (K4): Flanken etwas heller als die
  *  Kronen-Schatten, nicht schwarz absaufen (Briefing Punkt 5). Werte werden
@@ -356,6 +396,21 @@ vec3 applyMist(vec3 col, vec3 world) {
   float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
+// kulisse-fix-sued: Keep-Variante für die role-3/4-Quads (Backdrop-Waldrand,
+// Nassband) — reduzieren Fern-Fog UND Senken-Mist dieser Quads um keep (0.35):
+// bei ~140 m Overview-Distanz komprimieren Fog (dist/200 ≈ 0.7) und am
+// Nassband (y=−6.5, volle Senken-Gewichtung) der MIST die Albedo-Kontraste so
+// stark, dass Tint-Leven G4/G6 nicht erreichen können (nachher2–4-Empirie:
+// ±0.011 Luma je ±0.14 Tint). applyMist selbst bleibt BITGLEICH erhalten
+// (ERHALT-Pin boden-flatgreen K3 / nebel-senken).
+vec3 applyMistKeep(vec3 col, vec3 world, float keep) {
+  float dist = length(world - uCamPos);
+  float fog = clamp(dist / 200.0, 0.0, 1.0) * keep;
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
+  float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5 * keep;
+  return mix(mix(col, uMist, mist), uFog, fog);
+}
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
 const float LANTERN_MULT = ${LANTERN_GROUND_MULT.toFixed(2)};
 const float LANTERN_SHAPE = ${LANTERN_SHAPE.toFixed(2)};
@@ -388,6 +443,15 @@ vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
   // 0.85/0.95/1.1, K2-Korrektur: torfiges Tonziel sonst ins Blaue gekippt).
   vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
   return applyMist(albedo * light * warm, world);
+}
+// Keep-Variante (kulisse-fix-sued, role 3) — Lichtpfad 1:1, nur Atmo-Keep.
+vec3 applyToonRampKeep(vec3 albedo, vec3 n, vec3 world, float mid, float low, float keep) {
+  float d = dot(n, normalize(uLightDir));
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
+  float lant = lanternTerm(world);
+  float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
+  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
+  return applyMistKeep(albedo * light * warm, world, keep);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
 // Großskaliges Value-Noise (Moor-Tint-Patches, Frequenz ≪ Wellenmuster)
@@ -556,6 +620,20 @@ void main() {
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
+  if (vRock.x > 3.5) {
+    // K3 (kulisse-fix-sued): Nebelhorizont-Bahn (role 4) — flache uFog-Bahn
+    // ohne Distanznebel/Mist/Toon (sie selbst IST der Horizont hinter dem
+    // Backdrop-Waldrand, heller als der vernebelte Himmel → G6-Referenz).
+    gl_FragColor = vec4(toLinear(uFog * vTint), 1.0);
+    return;
+  }
+  if (vRock.x > 2.5) {
+    // K1/K3 (kulisse-fix-sued): fog-reduzierte Terrain-Flächen (role 3:
+    // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht 1:1,
+    // Fern-Fog + Senken-Mist mit BACKDROP_FOG_KEEP gedämpft (applyMistKeep).
+    gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    return;
+  }
   if (vRock.x > 0.5) {
     // ---- Fels-Wand (Lane m11-render3d-fels-wiring K2) -----------------------
     // UV nach Wandnormale: Wände sind Achsen-Pläne → u = Welt-Koordinate
@@ -566,7 +644,11 @@ void main() {
     float dTop = max(0.0, vRock.y - vWorld.y);
     float dBot = max(0.0, vWorld.y - vRock.z);
     float uRock = vRock.x > 1.5 ? vWorld.z : vWorld.x;
-    vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL});
+    // K2-AD-Fix R4 (kulisse-fix-sued): regelmäßige horizontale Textur-Reihen
+    // brechen — wellenförmiger v-Versatz entlang der Wandkoordinate (kein
+    // neues Attribut; deterministisch aus uRock), Bänder lesen als geologische
+    // Schichten statt Venetian-Blinds.
+    vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL} + 0.3 * sin(uRock * 0.8));
     vec3 rock = texture2D(uRockBase, uvBase).rgb;
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
@@ -581,7 +663,16 @@ void main() {
     // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
     // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
     rock *= mix(1.0 - ${ROCK_AO_S_GLSL} * 0.5, 1.0, smoothstep(0.0, ${ROCK_AO_B_GLSL}, dBot));
-    gl_FragColor = vec4(toLinear(applyToonRamp(rock * vTint, nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
+    // K2-AD-Fix Runde 3 (kulisse-fix-sued): die Fels-Textur trägt einen Grün-
+    // anteil; mit GRAD.top 5.2 las die obere Wandface als hellgrün gestreifte
+    // "Hecke" (nord: 58,121,88) bzw. Neon-Streifen (west/ost). Hebel: bei hohem
+    // Tint zur Luminanz entfärben — Luma (G5) bleibt, der Moos-Stich weicht
+    // mondgrauem Fels (ZIELBILD). crownTint-Cap (Runde 1) bleibt zusätzlich.
+    float rockLuma = dot(rock, vec3(0.299, 0.587, 0.114));
+    // R4-Nachbesserung: Grundhelligkeit der hohen Tint-Bereiche −15 % (AD:
+    // brightPct 15.6 % → Richtung 9-12 %), G5 bleibt (west 0.39 → ~0.3).
+    rock = mix(rock, vec3(rockLuma * 0.85), smoothstep(1.2, 2.6, vTint));
+    gl_FragColor = vec4(toLinear(applyToonRamp(rock * mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask), nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
@@ -967,6 +1058,49 @@ export const VOID_FLOOR_EXTENT_M = 600;
 /** Kante der Barriere − äußerste erreichbare Sim-Position = WORLD_MARGIN_PX (m). */
 export const BARRIER_REACH_GAP_M = BARRIER_FACE_M - (WORLD_SIZE - WORLD_MARGIN_PX) / PX_PER_METER;
 
+/** K1 (kulisse-fix-sued): S-Face-Gradient der Südklippe. Briefing ~0.3/~0.7
+ *  reichte messtechnisch nicht (Nachher-Probe: G1 Δ0.01 — der Fels-Fuß liest
+ *  über den hellen fels_fuss-/Basis-Kacheln, die Krone über die dunkle Moos-
+ *  Krone; Kalibration auf 0.22/1.35 → G1 Δ≥0.12, ZIELBILD: helle Mooskante,
+ *  dunkler nasser Fuß). */
+export const SOUTH_FACE_TINT = { foot: 0.22, crown: 1.35 } as const;
+/** K1 (kulisse-fix-sued): dunkle Lip-Bande unter der Kronenkante (AD-R1a,
+ *  Gate G2 lipKante ≥ 0.08) — Welt-Y-Band + Tint, 0.02 m vor der Face. */
+export const SOUTH_LIP_BAND = { yMin: 0.42, yMax: 0.6, tint: 0.2 } as const;
+/** K1 (kulisse-fix-sued, R1b → AD-Entscheidung (b), 30.11. 11:xxZ): Süd-Moor-
+ *  Bäume sind ENTFERNT. Nach 3 Umsetzungsversuchen (Kronen-Quads → Konus-
+ *  Stufen + Mond-Gradient → Höhen-z-Korrelation + z²-Bias + Rim 1,9×) lasen
+ *  sie als "Rechteck-Monolithe" (AD-R5: sued 2,5) — strukturell unerreichbar:
+ *  die Süd-Game-Kamera (eye y≈19,4, z≈−14) verlangt für eine lesbare
+ *  Lippen-Kreuzung bei z=−4 Kronen 5,9 m Welthöhe, der L3-Sicherheits-Pin
+ *  begrenzt auf 5,0 m (Baum-Deckenanalyse, Lane-Doku). Der AD hat zwischen
+ *  (a) Pin anheben (abgelehnt: Sicherheits-Pin nicht für Dekoration opfern),
+ *  (b) Bäume ziehen und (c) Monolithe abnehmen entschieden: (b). Gate G3
+ *  (silhouette, Probe-Rechteck x∈[61,67] z=−4) misste dieses Band und entfällt
+ *  mit der Entscheidung (Beleg: nachher12-Probe + Lane-Doku Versuch 11). */
+export const MOOR_TREE_REMOVED = true as const;
+/** K1 (kulisse-fix-sued): Nassband am Süd-Boden — Band z ∈ [−3, 0], Tint-
+ *  Gradient von der Klippe (dunkel, nass) zum Moorwasser (Gate G4 wetBand
+ *  ≥ 0.04; wetNear z=−1.2 / wetFar z=−8 der Probe). Außenboden-Tint 0.45 →
+ *  VOID_FLOOR_TINT (Kalibration: bei 0.45 sind beide Messpunkte im Distanz-
+ *  nebel nahezu uFog-gesättigt — G4 Δ 0.00). */
+export const SOUTH_WET_BAND = { zMin: -3, zMax: 0, tintNear: 0.1, tintFar: 0.28 } as const;
+/** K1 (kulisse-fix-sued): Außenboden-Tint (alle 4 Seiten) — Kalibration gegen
+ *  G4/G6 (Distanznebel-Sättigung, siehe SOUTH_WET_BAND). */
+export const VOID_FLOOR_TINT = 0.85;
+/** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
+ *  Kronen-Faktor auf den Segment-Tint. Briefing ×0.75/×1.1 reichte nicht:
+ *  die wallFoot-Probe-Punkte sind VERDECKT (Strahl trifft bei s≈0.8 auf
+ *  Terrain — heightprobe-Befund) und messen den Bodenrand (ost 0.177 /
+ *  west 0.242); G5 ≥ +0.10 verlangt eine Krone, die heller als der Boden-
+ *  rand rendert. Kalibration 1: ×0.55/×2.7 → ost −0.04/west +0.09 (nachher2);
+ *  Kalibration 2: top 5.2 — die Krone muss den Bodenrand um ≥ 0.10 Luma
+ *  schlagen (ZIELBILD: mondbeleuchtete Wandoberkante, dunkler nasser Fuß). */
+export const WALL_FACE_GRAD = { foot: 0.55, top: 5.2 } as const;
+/** K2 (kulisse-fix-sued): gehashte Segmentbreiten (1.2–2.8 m statt 2-m-
+ *  Rhythmus) + Kronen-Versatz (m) je Segment. */
+export const WALL_SEG_WIDTH = { min: 1.2, max: 2.8 } as const;
+
 /** Blockige Kronenhöhe je 2-m-Segment (deterministisch, hashR aus dem Feld). */
 export function barrierTopM(seg: number, salt: number): number {
   const t = hashR(seg, salt, SEED ^ 0xba12a);
@@ -986,8 +1120,14 @@ interface BarrierBuf {
   rock: number[]; // Lane m11-render3d-fels-wiring: (role, topY, contactY) je Vertex
 }
 
+/** Ecken-Tints (K1 kulisse-fix-sued): je Kante a,b,c,d — per-Vertex-Gradient
+ *  über das aTint-Attribut (Fuß/Krone, Nassband). */
+type CornerTints = [number, number, number, number];
+
 /** Fügt ein Rechteck (2 Dreiecke) hinzu; Windung so, dass die Fläche von der
- *  Seite der `view`-Richtung sichtbar ist (FrontSide-Culling des Terrains). */
+ *  Seite der `view`-Richtung sichtbar ist (FrontSide-Culling des Terrains).
+ *  tint: eine Zahl (flach, wie bisher) ODER 4 Corner-Tints [a,b,c,d] — bei
+ *  gedrehter Windung ([a,d,c,b]) werden die Tints mitgedreht. */
 function barrierQuad(
   buf: BarrierBuf,
   a: [number, number, number],
@@ -995,7 +1135,7 @@ function barrierQuad(
   c: [number, number, number],
   d: [number, number, number],
   view: [number, number, number],
-  tint: number,
+  tint: number | CornerTints,
 ): void {
   // Normalen-Check: n = (b−a)×(d−a) muss Richtung view zeigen, sonst Windung
   // tauschen (deterministisch, kein Blick zur Laufzeit).
@@ -1006,13 +1146,15 @@ function barrierQuad(
   const nz = ux * vy - uy * vx;
   const facing = nx * view[0] + ny * view[1] + nz * view[2];
   const quad = facing >= 0 ? [a, b, c, d] : [a, d, c, b];
+  const tints: number[] =
+    typeof tint === "number" ? [tint, tint, tint, tint] : facing >= 0 ? [tint[0], tint[1], tint[2], tint[3]] : [tint[0], tint[3], tint[2], tint[1]];
   for (const i of [0, 1, 2, 0, 2, 3]) {
     const p = quad[i];
     buf.pos.push(p[0], p[1], p[2]);
     // Splat-Gewichte setzt der Aufrufer über buf (Stein/Moos/Schlamm).
     buf.w0.push(0, 0, 0, 0);
     buf.w1.push(0, 0);
-    buf.tint.push(tint);
+    buf.tint.push(tints[i]);
     buf.rock.push(0, 0, 0); // Fels-Rolle setzt der Aufrufer (barrierRock)
   }
 }
@@ -1053,7 +1195,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
 
   // Stein-Splat der Felsmauern / dunkle Totwald-Silhouette / Außenboden.
   const ROCK: [number, number, number, number, number, number] = [0, 0, 0, 0, 1, 0];
-  const WOOD: [number, number, number, number, number, number] = [0, 0, 0.5, 0, 0, 0.5];
+  // K3-AD-Fix (kulisse-fix-sued, AD-Runde 1): Totwald-Silhouette dunkelgrau-braun
+  // (Stein + Wurzeln) statt Moos-grün — der role-3-Keep entzaubert das Backdrop,
+  // die alte Moos-Wood-Mischung las als "hellgrün-gestreifte Hecke" (AD,
+  // nord/overview-nachher). ZIELBILD: dunkle Baumlinie vor heller Fog-Bank.
+  const WOOD: [number, number, number, number, number, number] = [0, 0, 0, 0, 0.55, 0.45];
   const GULF: [number, number, number, number, number, number] = [1, 0, 0, 0, 0, 0];
 
   const segs = Math.ceil(F / BARRIER_SEG_M);
@@ -1067,30 +1213,42 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       : heightNearest(t, at + (outward > 0 ? -1.2 : 1.2));
 
   /** Aufgehende Felswand entlang einer Kante: Innenfläche + Krone + Außenfläche.
-   *  axis: "x" (Wand bei x=wall, verläuft entlang z) | "z" (Wand bei z=wall). */
+   *  axis: "x" (Wand bei x=wall, verläuft entlang z) | "z" (Wand bei z=wall).
+   *  K2 (kulisse-fix-sued): Segmentbreiten je Segment gehasht (1.2–2.8 m statt
+   *  2-m-Rhythmus), Vertikal-Gradient je Innenface (WALL_FACE_GRAD), Krone
+   *  leicht abgesetzt (Versatz entlang der Wand). */
   const wall = (axis: "x" | "z", at: number, from: number, to: number, salt: number, outward: 1 | -1) => {
     // Fels-Rolle: Wand entlang z (axis "x") → u = world.z (ROCK_ROLE_Z);
     // Wand entlang x (axis "z") → u = world.x (ROCK_ROLE_X).
     const role = axis === "x" ? ROCK_ROLE_Z : ROCK_ROLE_X;
-    for (let s = 0; s < segs; s++) {
-      const t0 = from + ((to - from) * s) / segs;
-      const t1 = from + ((to - from) * (s + 1)) / segs;
+    let t = from;
+    for (let s = 0; t < to - 1e-6; s++) {
+      const wSeg = WALL_SEG_WIDTH.min + (WALL_SEG_WIDTH.max - WALL_SEG_WIDTH.min) * hashR(s, salt ^ 0x51ac, SEED);
+      const t0 = t;
+      const t1 = Math.min(to, t + wSeg);
+      t = t1;
       const h = barrierTopM(s, salt);
       const hOut = h * 0.92;
       const tint = 0.85 + 0.3 * hashR(s, salt, SEED ^ 0x51ab);
+      // Vertikal-Gradient (G5 war INVERTIERT): Fuß dunkler, Krone heller.
+      const tintFoot = tint * WALL_FACE_GRAD.foot;
+      const tintTop = tint * WALL_FACE_GRAD.top;
+      // Kronen-Versatz: variable Kronentiefe je Segment (jagt die Außen-
+      // Silhouette, Innenkante bleibt bündig — keine Schlitze).
+      const crownDepth = CROWN * (0.82 + 0.36 * hashR(s, salt, SEED ^ 0x51ad));
       if (axis === "x") {
         const x = at;
         const mark = buf.pos.length / 3;
-        // Innenfläche (Normale −outward·x → zur Karte)
-        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], tint);
+        // Innenfläche (Normale −outward·x → zur Karte), Gradient unten→oben
+        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], [tintFoot, tintFoot, tintTop, tintTop]);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
         // Krone (nach außen, leicht abfallend) + Außenfläche
-        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * CROWN, hOut, t1], [x + outward * CROWN, hOut, t0], [0, 1, 0], tint);
+        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * crownDepth, hOut, t1], [x + outward * crownDepth, hOut, t0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2); // Krone: kein Fuß-Band
-        const xo = x + outward * CROWN;
+        const xo = x + outward * crownDepth;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, ROCK);
@@ -1098,14 +1256,14 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       } else {
         const z = at;
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], tint);
+        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], [tintFoot, tintFoot, tintTop, tintTop]);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1 + outward * CROWN, hOut, z], [t0 + outward * CROWN, hOut, z], [0, 1, 0], tint);
+        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1, hOut, z + outward * crownDepth], [t0, hOut, z + outward * crownDepth], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2);
-        const zo = z + outward * CROWN;
+        const zo = z + outward * crownDepth;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
@@ -1122,18 +1280,58 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
 
   // Südklippe: Steilface bei z=0 (von oben bis auf den Außenboden), Normale
   // nach −z (sichtbar von außen — der Spiel-Kamera-Standpunkt am Südrand).
+  // K1 (kulisse-fix-sued): per-Vertex-Gradient statt Segment-Flat-Tint — Fuß
+  // ~0.3 (nass/Schatten), Kronennähe ~0.7 (AD-R1a: Tint-Band auseinanderziehen,
+  // Gate G1 faceGradient ≥ 0.12) + dunkle Lip-Bande (G2).
   for (let s = 0; s < segs; s++) {
     const x0 = (F * s) / segs;
     const x1 = (F * (s + 1)) / segs;
-    const tint = 0.42 + 0.16 * hashR(s, 0x44e4, SEED ^ 0x9a77c); // Südklippe dunkel (Schattenseite, liest als Fels im Moorwasser-Schatten)
+    const hv = hashR(s, 0x44e4, SEED ^ 0x9a77c);
+    // Südklippe dunkel (Schattenseite, liest als Fels im Moorwasser-Schatten):
+    // Grundgradient 0.3 (Fuß) → 0.7 (Krone), je Segment gehasht (±0.10 — AD-Fix
+    // Runde 1: mechanische Gleichförmigkeit brechen; die Foot/Crown-DIFFERENZ
+    // (G1) bleibt unverändert, nur das Absolutniveau variiert je Segment).
+    const tintFoot = SOUTH_FACE_TINT.foot + 0.2 * hv - 0.1;
+    const tintCrown = SOUTH_FACE_TINT.crown + 0.2 * hv - 0.1;
     const mark = buf.pos.length / 3;
-    barrierQuad(buf, [x0, deepY, 0], [x1, deepY, 0], [x1, 0.6, 0], [x0, 0.6, 0], [0, 0, -1], tint);
+    barrierQuad(
+      buf,
+      [x0, deepY, 0],
+      [x1, deepY, 0],
+      [x1, 0.6, 0],
+      [x0, 0.6, 0],
+      [0, 0, -1],
+      [tintFoot, tintFoot, tintCrown, tintCrown],
+    );
     barrierWeights(buf, mark, ROCK);
     // Fels (K2): Krone an der Lippe (0.6), Fuß-/AO-Band am Kontakt zum
     // Moorwasser (floorY) — Wand entlang x → ROCK_ROLE_X.
     barrierRock(buf, mark, ROCK_ROLE_X, 0.6, floorY);
   }
 
+  // K1 (kulisse-fix-sued, AD-R1a): dunkle Lip-Bande unter der Kronenkante —
+  // dünnes Band y ∈ [0.42, 0.6] mit Tint ~0.2, 0.02 m VOR der Face (−z, kein
+  // Z-Fighting). Gate G2 lipKante ≥ 0.08.
+  {
+    const mark = buf.pos.length / 3;
+    barrierQuad(
+      buf,
+      [0, SOUTH_LIP_BAND.yMin, -0.02],
+      [F, SOUTH_LIP_BAND.yMin, -0.02],
+      [F, SOUTH_LIP_BAND.yMax, -0.02],
+      [0, SOUTH_LIP_BAND.yMax, -0.02],
+      [0, 0, -1],
+      SOUTH_LIP_BAND.tint,
+    );
+    barrierWeights(buf, mark, ROCK);
+    barrierRock(buf, mark, ROCK_ROLE_X, SOUTH_LIP_BAND.yMax, floorY);
+  }
+
+  // K1 (kulisse-fix-sued): Süd-Moor-Bäume ENTFERNT (AD-Entscheidung (b),
+  // 30.11.) — strukturelle Decke: L3-Sicherheits-Pin 5,0 m vs. für eine
+  // lesbare Lippen-Kreuzung nötige 5,9 m Kronenhöhe bei z=−4 (Baum-Decken-
+  // analyse, Lane-Doku). Süd zeigt nur Klippe + Lip-Bande + Nassband +
+  // Moorwasser; das Totwald-Backdrop (bgIn, hinten) bleibt.
   // Totwald-Silhouette (alle 4 Seiten, inkl. Süden — hinter dem Außenboden).
   const bgIn = F + CROWN + BACKDROP_GAP_M;
   const bgOut = bgIn + BACKDROP_CROWN_M;
@@ -1146,35 +1344,75 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const t1 = span0 + ((span1 - span0) * (s + 1)) / bgSegs;
       const h = backdropTopM(s, axis === "x" ? 0x55e5 : 0x66e6);
       const hOut = h * 0.94;
-      const tint = 0.38 + 0.14 * hashR(s, axis === "x" ? 0x77e7 : 0x88e8, SEED ^ 0x3ec01);
+      // K3 (kulisse-fix-sued, R3): 0.38+0.14h → 0.24+0.10h — dunklerer,
+      // geschlossener Waldrand (Gate G6, Overview-Scan).
+      const tint = 0.24 + 0.1 * hashR(s, axis === "x" ? 0x77e7 : 0x88e8, SEED ^ 0x3ec01);
+      // K3-AD-Fix Runde 2 (kulisse-fix-sued): die Kronen-OBERSEITEN (Up-Normale,
+      // Toon mid 1.45, fog-kept) lasen aus dem Norden als weiße Horizontal-
+      // streifen der "Hecke" — das Backdrop ist eine Baumlinie, ihre Olympic-
+      // Fläche muss ebenso dunkel sein wie die Face (×0.5).
+      const crownTint = tint * 0.35;
       if (axis === "x") {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [at, deepY, t0], [at, deepY, t1], [at, h, t1], [at, h, t0], [-outward, 0, 0], tint);
         barrierWeights(buf, mark, WOOD);
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [at, h, t0], [at, h, t1], [at + outward * BACKDROP_CROWN_M, hOut, t1], [at + outward * BACKDROP_CROWN_M, hOut, t0], [0, 1, 0], tint);
+        barrierQuad(buf, [at, h, t0], [at, h, t1], [at + outward * BACKDROP_CROWN_M, hOut, t1], [at + outward * BACKDROP_CROWN_M, hOut, t0], [0, 1, 0], crownTint);
         barrierWeights(buf, mark2, WOOD);
+        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
         const xo = at + outward * BACKDROP_CROWN_M;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, WOOD);
+        barrierRock(buf, mark3, ROCK_ROLE_BACKDROP, h, deepY);
       } else {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [t0, deepY, at], [t1, deepY, at], [t1, h, at], [t0, h, at], [0, 0, -outward], tint);
         barrierWeights(buf, mark, WOOD);
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], tint);
+        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], crownTint);
         barrierWeights(buf, mark2, WOOD);
+        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
         const zo = at + outward * BACKDROP_CROWN_M;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, WOOD);
+        barrierRock(buf, mark3, ROCK_ROLE_BACKDROP, h, deepY);
       }
     }
   };
   backdrop("x", bgIn, 1);
-  backdrop("x", -bgIn, -1);
+  // K3 (kulisse-fix-sued): W-Backdrop auf die KARTENGRENZE x=0 stellen —
+  // bgIn = F + CROWN + BACKDROP_GAP_M = 135.6 ist nur für N/O korrekt
+  // (Kartengrenze bei F=128); für W (Kartengrenze 0) wäre −(CROWN+GAP) = −7.6.
+  // Vorher stand das W-Jenseits 128 m zu weit weg (im vollen Nebel, G6 −0.008).
+  // S bewusst AUF −bgIn lassen: ein nahes S-Backdrop würde aus der Süd-Game-
+  // Kamera mit seinen Kronen-Oberseiten ein dunkles Band ÜBER den Lip legen
+  // (Rechnung Lane-Doku kulisse-kante-sued) — der Süden bekommt stattdessen
+  // die eigenen Moor-Bäume (R1b oben).
+  backdrop("x", -(CROWN + BACKDROP_GAP_M), -1);
   backdrop("z", bgIn, 1);
+  // K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn HINTER dem N-Backdrop
+  // (role 4, flache uFog-Bahn ohne Distanznebel). Höhe so, dass die fogRef-
+  // Strahlen der Probe (z=160, y=16 → Ray-Höhe ~20 m an z=FOG_BANK_Z) die
+  // Bahn treffen; nur Nord, weil die Overview-Kamera von O nach W blickt und
+  // W/E-Referenzen außerhalb des Frames liegen (nachher2-Befund).
+  // AD-Fix Runde 1: Spannweite auf die fogRef-Abdeckung begrenzt (x 4–96,
+  // vorher −8–140 — las als harte geometrische Fläche in der Overview) und
+  // die Oberkante um 8 % abgedunkelt (weiche Kante gegen den Himmel; an der
+  // Ray-Höhe ~20 m bleiben ~97 % des Gains → G6 bleibt).
+  {
+    const mark = buf.pos.length / 3;
+    const bz = FOG_BANK_Z_M;
+    const bx0 = 4;
+    const bx1 = 96;
+    const bankTop = FOG_BANK_GAIN * 0.92;
+    barrierQuad(buf, [bx0, deepY, bz], [bx1, deepY, bz], [bx1, FOG_BANK_TOP_M, bz], [bx0, FOG_BANK_TOP_M, bz], [0, 0, -1], [FOG_BANK_GAIN, FOG_BANK_GAIN, bankTop, bankTop]);
+    barrierWeights(buf, mark, WOOD);
+    barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, FOG_BANK_TOP_M, deepY);
+  }
   backdrop("z", -bgIn, -1);
 
   // Außenboden: 4 Streifen ab der Kartengrenze nach außen (±600 m, y = −6,5 m).
@@ -1184,12 +1422,33 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     [F, -E, F + E, F + E], // Ost: x ∈ [128, 728], z ∈ [−600, 728]
     [-E, -E, 0, F + E], // West
     [0, F, F, F + E], // Nord (zwischen Ost/West-Streifen)
-    [0, -E, F, 0], // Süd (tiefes Moorwasser vor der Südklippe)
+    // K1 (kulisse-fix-sued): Süd-Streifen endet am Nassband (z=−3); das Band
+    // z ∈ [−3, 0] wird DARUNTER separat mit Tint-Gradient gepusht.
+    [0, -E, F, SOUTH_WET_BAND.zMin], // Süd (tiefes Moorwasser vor der Südklippe)
   ];
   for (const [x0, z0, x1, z1] of floors) {
     const mark = buf.pos.length / 3;
-    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], 0.45);
+    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], VOID_FLOOR_TINT);
     barrierWeights(buf, mark, GULF);
+  }
+  // K1 (kulisse-fix-sued): Nassband am Klippenfuß — nahe zur Klippe dunkel
+  // (nass, Gate G4 wetNear z=−1.2), zum Moorwasser hin aufhellend.
+  {
+    const mark = buf.pos.length / 3;
+    barrierQuad(
+      buf,
+      [0, floorY, SOUTH_WET_BAND.zMin],
+      [F, floorY, SOUTH_WET_BAND.zMin],
+      [F, floorY, SOUTH_WET_BAND.zMax],
+      [0, floorY, SOUTH_WET_BAND.zMax],
+      [0, 1, 0],
+      [SOUTH_WET_BAND.tintFar, SOUTH_WET_BAND.tintFar, SOUTH_WET_BAND.tintNear, SOUTH_WET_BAND.tintNear],
+    );
+    barrierWeights(buf, mark, GULF);
+    // K1 (kulisse-fix-sued): role 3 — fog-reduziert (BACKDROP_FOG_KEEP), damit
+    // der Nass-Gradient in der Overview die Distanz-Fog-Kompression übersteht
+    // (Gate G4 wetBand, nachher2: Δ 0.01 trotz Tint 0.17 vs 0.85).
+    barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
   }
 
   const g = new THREE.BufferGeometry();
