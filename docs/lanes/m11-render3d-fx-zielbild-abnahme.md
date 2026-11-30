@@ -35,6 +35,12 @@ war bei Lane-Start noch nicht auf main. Probe + Vorher-Lauf laufen erst nach `gi
 - Aufruf: `node scripts/m11-fx-zielbild-ad-probe.mjs --tag=vorher` (K1) / `--label=nachher` (K4).
 - Belege: `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/`.
 
+**Sync main → Lane-Branch (12:07Z, Merge 304aaa29, Präzedenz m10-balance-damp-test):**
+tsc rc=0, `npx vitest run --retry=1` 466 Dateien / 4736 Tests 0 failed —
+grüne Baseline vor dem fx-sprites-bind-Merge. Board-Konflikt nach Fastpath-Präzedenz
+aufgelöst (main-Board + Karten #25311–#25314). Die 2 anfangs roten Pins
+(pilz-tris-budget Golden 313→306, ruinen-props 0,8→0,75) kamen mit dem Sync.
+
 **Vorher-Lauf:** offen (wartet auf fx-sprites-bind auf main) — Tabelle wird nach Lauf ergänzt.
 
 **Smoke-Lauf 11:58Z (`--tag=smoke`, noch auf Pre-sprites-bind-Stand):** Probe-Harness funktioniert
