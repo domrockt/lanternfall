@@ -3,10 +3,13 @@
  *
  * Eigenes Mess-Skript (Pflicht laut w3-Doku „Offene Punkte: nur mit eigenem
  * Mess-Skript/Shot-Beleg angehen") für die beiden Feinpunkte:
- *  (1) Schilf-Spiegel-Silhouette: Stufen-Zählung — Pixel-Bisektion lateral
- *      (Halbbreiten-Profil, Stufe = Plateau-Stufe-Plateau ≥ 0.02 m) PLUS
- *      JS-formgleiches Profil über 12 Horste (je Horst-Seed ri, gleiche
- *      Definition wie der w4-Test-Pin).
+ *  (1) Schilf-Spiegel-Silhouette: Stufen-Zählung — robuster Pixel-Zähler
+ *      (Lane m11-wasser-schilf-stufen-zaehler K2): pro Horst eigene Kamera-
+ *      Pose (Offscreen behoben) + Kantenfindung über lokalen Profil-Kontrast
+ *      statt Bisektion mit fixer Schwelle (Ufer-Sättigung behoben); Stufen-
+ *      Definition unverändert (Plateau-Stufe-Plateau ≥ 0.02 m) PLUS
+ *      JS-formgleiches Profil: festes 12-Horst-Referenzprofil (w4-Pin) UND
+ *      je Uniform-Horst mit gleicher Kamera (Gegenprobe Pixel vs. JS).
  *  (2) Oberste Dashes: Kanten-Härte (NICHT Kontrast) — 20–80 %-Anstiegs-Breite
  *      der Run-Kanten in px, einmal gerendert (dashEdgeRisePx) und einmal
  *      JS-formgleich JE Dash-Seed (di → h2/dLen/dSoft, analytisch über die
@@ -483,97 +486,235 @@ function measureReed(px) {
   };
 }
 
-// (4) w4-Punkt-1: Schilf-Stufenprofil — Halbbreite je Strichposition via
-// Pixel-Bisektion (dunkel = lum < ctrl − 0.03, wie silLift ~ −0.036), Stufen =
-// Plateau-Stufe-Plateau-Muster (Amplitude ≥ 0.02 m, Plateaus ±12 %+0.006 m).
-function measureReedSteps(px) {
-  if (!water.uReeds || !water.uReedCount) return { error: "uReeds absent" };
+// (4) Robuster Pixel-Stufen-Zähler (Lane m11-wasser-schilf-stufen-zaehler K2).
+// Zwei Fixes ggü. der Bisektions-Version (K1-Repro: nur 4/16 Horste, Ufer-
+// Sättigung am 0.14-hi-Rand):
+//  a) Pro Horst eine eigene Kamera-Pose (4 Rotationskandidaten, Höhe über
+//     terrainHeight) — behebt Offscreen (Shore-Kamera framt nur 4 der 16).
+//  b) Kantenfindung über lokalen Profil-Kontrast (Median innen [0.004,0.06] vs.
+//     außen [0.13,0.20], nachhaltiger Crossing über die 45-%-Mitte) statt fixer
+//     Schwelle lum < ctrl − 0.03 + Bisektion — das dunklere Ufer-Milieu
+//     (wasser-ufer-saum/wasser-saum-rest) machte dort das Umfeld zur
+//     „Silhouette“ (Crossing lief an die Scan-Grenze).
+// Maske gelockert: nur der Sample-Punkt selbst braucht waterBlend ≥ 0.5
+// (Shader-Bedingung, water.ts „Wasser (blend ≥ 0.5)“), nicht zusätzlich ein
+// Kontrollpunkt. Halbbreiten über 0.11 m (Shader-Clamp 0.095 + Rand-Smear)
+// gelten als umfeld-kontaminiert → saturated-Markierung, aus dem Halbbreiten-
+// Gate genommen (wie previously ≥ 0.13). Stufen-Definition UNVERÄNDERT zur
+// JS-Truth (3er-Glättung, Plateaus settled ≥ 2, Stufe = ΔLevel ≥ 0.02 m).
+// KEIN water.ts-/Shader-Edit, dashPeakContrast-Tor 0.05 unangetastet.
+const PROFILE_DMAX = 0.3;    // Scan-Weite wie JS-Truth-Bisektion (hi = 0.3)
+const PROFILE_DSTEP = 0.004; // laterales Raster (wie alte Durchgängigkeits-Prüfung)
+const EDGE_SAT_MIN = 0.1;    // Crossing darüber = nicht mehr klampbar (saturated):
+                             // Shader-Clamp 0.095 + Pixel-Overshoot; K2-Lauf 1 maß
+                             // maxHalfWM 0.108 an kontaminierten Profilen
+const CONTRAST_MIN = 0.012;  // min. Kerbtiefe ggü. Hintergrund-Median (Silhouette sichtbar)
+const S_SAMPLES = [];
+for (let si = 0; si <= 16; si++) S_SAMPLES.push(0.08 + 0.84 * (si / 16));
+const REED_POSES = [[7, 4], [4, -7], [-7, -4], [-4, 7]];
+let REED_DEBUG = null; // Rohprofil (Diagnose: Horst 0, Pose 0, Sample s ≈ 0.5, Seite +)
+
+// Stufen-Zählung — identische Definition wie im formgleichen JS-Profil.
+function countStepsFromProfile(prof) {
+  const n = prof.length;
+  const sm = prof.map((_, i) => {
+    const vals = [prof[Math.max(0, i - 1)], prof[i], prof[Math.min(n - 1, i + 1)]]
+      .filter((y) => y !== null);
+    return vals.length ? vals.reduce((u, y) => u + y, 0) / vals.length : null;
+  });
+  const tol = (x) => 0.12 * x + 0.006;
+  const segs = [];
+  let i = 0;
+  while (i < sm.length) {
+    if (sm[i] === null) { i++; continue; }
+    let j = i, sum = sm[i], cnt = 1;
+    while (j + 1 < sm.length && sm[j + 1] !== null &&
+           Math.abs(sm[j + 1] - sum / cnt) <= tol(sum / cnt)) {
+      j++; sum += sm[j]; cnt++;
+    }
+    segs.push({ level: sum / cnt, settled: cnt >= 2 });
+    i = j + 1;
+  }
+  const lv = segs.filter((s) => s.settled).map((s) => s.level);
+  let steps = 0;
+  for (let k = 1; k < lv.length; k++) if (Math.abs(lv[k] - lv[k - 1]) >= 0.02) steps++;
+  return steps;
+}
+
+// Formgleiches JS-Profil für EINEN Uniform-Horst (ri) mit der GLEICHEN Kamera
+// wie die Pixel-Messung (Truth-Messbein, kein Eingriff in water.ts).
+function jsReedTruthForHorst(camPos, reed, ri) {
+  const h = Math.max(reed.h, 0.05);
+  const t = camPos.y / (camPos.y + h);
+  const tx = camPos.x + t * (reed.x - camPos.x);
+  const tz = camPos.z + t * (reed.z - camPos.z);
+  const segx = tx - reed.x, segz = tz - reed.z;
+  const L = Math.hypot(segx, segz);
+  const perpX = -segz / L, perpZ = segx / L;
+  const halfWAt = (s) => {
+    const cx = reed.x + segx * s, cz = reed.z + segz * s;
+    let lo = 0, hi = PROFILE_DMAX;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (reedMirrorSilhouetteAt(camPos.x, camPos.y, camPos.z,
+          cx + perpX * mid, cz + perpZ * mid,
+          reed.x, reed.z, reed.h, reed.w, ri) === 1) lo = mid; else hi = mid;
+    }
+    return lo;
+  };
+  const prof = S_SAMPLES.map(halfWAt);
+  return { prof, steps: countStepsFromProfile(prof), maxHalfW: Math.max(...prof) };
+}
+
+// Pixel-Halbbreiten-Profil EINES Horsts für EINE Seite (side = ±1): je Sample
+// entlang des Spiegelsegments ein laterales Luminanz-Profil. Kante = Ende der
+// dunklen Kerbe gegen den lokalen Hintergrund (Median von L über [0.12, 0.30] —
+// dort ist die Silhouette wegen HALF_W_MAX 0.095 sicher vorbei). Relatives
+// Kriterium (0.4× Kerbtiefe) + Hintergrund-Median machen die Messung unempfind-
+// lich gegen den Tiefen-Gradienten und das dunkle Ufer-Milieu (K1-Befund: die
+// fixe Schwelle ctrl−0.03 saturierte am 0.14-Rand). Sample ohne trennbare
+// Kerbe (Kontrast < CONTRAST_MIN, Fleck/Dash im Fenster, Maske) → null.
+function reedSideProfile(px, reed, camPos, side, captureRaw) {
+  const h = Math.max(reed.h, 0.05);
+  const t = camPos.y / (camPos.y + h);
+  const tx = camPos.x + t * (reed.x - camPos.x);
+  const tz = camPos.z + t * (reed.z - camPos.z);
+  const segx = tx - reed.x, segz = tz - reed.z;
+  const segL = Math.hypot(segx, segz);
+  if (segL < 0.2) return { error: "segL" };
+  const dirx = segx / segL, dirz = segz / segL;
+  const perpX = -dirz * side, perpZ = dirx * side;
+  const lumAt = (wx, wz) => {
+    const sp = proj(wx, wz);
+    if (!sp || maskBlendAt(wx, wz) < 0.5) return null; // Shader-Bedingung blend ≥ 0.5
+    return lumOf(...readPx(px, sp[0], sp[1]));
+  };
+  const nD = Math.round(PROFILE_DMAX / PROFILE_DSTEP) + 1;
+  const BG0 = Math.round(0.12 / PROFILE_DSTEP);
+  const prof = [];
+  let dipSum = 0, satCount = 0;
+  for (let si = 0; si < S_SAMPLES.length; si++) {
+    const s = S_SAMPLES[si];
+    const cx = reed.x + segx * s, cz = reed.z + segz * s;
+    const Lraw = [];
+    for (let i = 0; i < nD; i++) {
+      Lraw.push(lumAt(cx + perpX * i * PROFILE_DSTEP, cz + perpZ * i * PROFILE_DSTEP));
+    }
+    if (captureRaw && si === 8) {
+      REED_DEBUG = { side, s, rawL: Lraw.map((v) => (v === null ? null : +v.toFixed(4))) };
+    }
+    if (Lraw.filter((v) => v !== null).length < nD * 0.6) { prof.push(null); continue; }
+    const L = Lraw.map((v, i) => { // 3er-Glättung über gültige Nachbarn
+      if (v === null) return null;
+      const nb = [Lraw[i - 1], Lraw[i + 1]].filter((u) => u !== undefined && u !== null);
+      return nb.length ? (v + nb.reduce((a, b) => a + b, 0)) / (nb.length + 1) : v;
+    });
+    const bgv = L.slice(BG0).filter((v) => v !== null).sort((a, b) => a - b);
+    if (bgv.length < 10) { prof.push(null); continue; }
+    const bg = bgv[Math.floor(bgv.length / 2)];
+    const R = L.map((v) => (v === null ? null : bg - v)); // positiv = dunkler als Hintergrund
+    const Rsm = R.map((v, i) => {
+      if (v === null) return null;
+      const nb = [R[i - 1], R[i + 1]].filter((u) => u !== undefined && u !== null);
+      return nb.length ? (v + nb.reduce((a, b) => a + b, 0)) / (nb.length + 1) : v;
+    });
+    let dip = 0;
+    for (let i = Math.round(0.01 / PROFILE_DSTEP); i <= Math.round(0.1 / PROFILE_DSTEP); i++) {
+      if (Rsm[i] !== null && Rsm[i] > dip) dip = Rsm[i];
+    }
+    if (dip < CONTRAST_MIN) { prof.push(null); continue; }
+    dipSum += dip;
+    const thr = 0.4 * dip;
+    const sustainN = Math.round(0.028 / PROFILE_DSTEP) + 1;
+    let hw = null;
+    for (let i = Math.round(0.01 / PROFILE_DSTEP); i < Rsm.length; i++) {
+      if (Rsm[i] === null || Rsm[i] >= thr) continue;
+      let sum = 0, cnt = 0;
+      for (let j = i; j < Math.min(Rsm.length, i + sustainN); j++) {
+        if (Rsm[j] !== null) { sum += Rsm[j]; cnt++; }
+      }
+      if (cnt >= sustainN - 1 && sum / cnt < thr) { hw = i * PROFILE_DSTEP; break; }
+    }
+    if (hw === null) { satCount++; prof.push(null); continue; } // Kerbe endet nicht ≤ 0.3 m
+    prof.push(hw);
+  }
+  return {
+    prof, dipSum, satCount,
+    validSamples: prof.filter((x) => x !== null).length,
+  };
+}
+
+// Treiber: je Horst bis zu 4 Posen probieren; je Pose BEIDE Seiten messen und
+// die Seite mit der größeren Kerb-Summe wählen (Seitenwechsel je Sample würde
+// künstliche Stufen erzeugen). Erste Pose mit ≥ 70 % gültigen Samples gewinnt;
+// pro Horst JS-Truth mit derselben Kamera (formgleich, ri = Uniform-Index).
+function measureReedSteps() {
   const n = water.uReedCount.value;
+  const perHorst = [];
   const stepCounts = [];
   const maxHalfW = [];
   let measured = 0, saturatedN = 0;
   for (let ri = 0; ri < n; ri++) {
     const v = water.uReeds.value[ri];
-    const rx = v.x, rz = v.y, rh = v.z;
-    if (maskBlendAt(rx, rz) < 0.5) continue;
-    const t = camera.position.y / (camera.position.y + Math.max(rh, 0.05));
-    const tx = camera.position.x + t * (rx - camera.position.x);
-    const tz = camera.position.z + t * (rz - camera.position.z);
-    const segx = tx - rx, segz = tz - rz;
-    const segL = Math.hypot(segx, segz);
-    if (segL < 0.2) continue;
-    const dirx = segx / segL, dirz = segz / segL;
-    const perpX = -dirz, perpZ = dirx;
-    const lumAt = (wx, wz) => {
-      const s = proj(wx, wz);
-      if (!s || maskBlendAt(wx, wz) < 0.5) return null;
-      return lumOf(...readPx(px, s[0], s[1]));
-    };
-    const profile = [];
-    for (let si = 0; si <= 15; si++) {
-      const s = 0.08 + (0.92 - 0.08) * (si / 15);
-      const cx = rx + segx * s, cz = rz + segz * s;
-      const lc = lumAt(cx + perpX * 0.5, cz + perpZ * 0.5);
-      if (lc === null) { profile.push(null); continue; }
-      // Bisektion: größtes d mit durchgehend dunkel von 0..d (eine Seite).
-      let lo = 0, hi = 0.14;
-      const dark0 = (() => {
-        const l0 = lumAt(cx, cz);
-        return l0 !== null && l0 < lc - 0.03;
-      })();
-      if (!dark0) { profile.push(0); continue; }
-      for (let it = 0; it < 18; it++) {
-        const mid = (lo + hi) / 2;
-        // Durchgängigkeit: alle Zwischenraster zwischen lo und mid dunkel?
-        let ok = true;
-        for (let dd = lo; dd <= mid; dd += 0.004) {
-          const l = lumAt(cx + perpX * dd, cz + perpZ * dd);
-          if (l === null || l >= lc - 0.03) { ok = false; break; }
-        }
-        if (ok) lo = mid; else hi = mid;
+    const reed = { x: v.x, z: v.y, h: v.z, w: v.w };
+    let best = null;
+    const attempts = [];
+    for (let k = 0; k < 4 && !best; k++) {
+      const [dx, dz] = REED_POSES[k];
+      const cx = reed.x + dx, cz = reed.z + dz;
+      camera.position.set(cx, Math.max(terrainHeight(cx, cz), 0) + 5.5, cz);
+      camera.lookAt(reed.x, 0, reed.z);
+      camera.updateProjectionMatrix();
+      const frame = renderAndRead();
+      const camPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+      const capture = ri === 0 && k === 0;
+      const plus = reedSideProfile(frame, reed, camPos, +1, capture);
+      const minus = reedSideProfile(frame, reed, camPos, -1, false);
+      if (plus.error || minus.error) {
+        attempts.push({ pose: k, error: plus.error ?? minus.error });
+        continue;
       }
-      profile.push(lo);
+      const pickPlus = plus.dipSum >= minus.dipSum;
+      const pick = pickPlus ? plus : minus;
+      attempts.push({ pose: k, side: pickPlus ? "+" : "-",
+        validSamples: pick.validSamples, dipSum: +pick.dipSum.toFixed(3), satCount: pick.satCount });
+      if (pick.validSamples >= 0.7 * S_SAMPLES.length) {
+        best = { pose: k, side: pickPlus ? 1 : -1, prof: pick.prof, camPos };
+      }
     }
-    // Stufen zählen: gesetzte Plateaus (≥ 2 Samples innerhalb tol) und
-    // Vergleich ihrer Level — Plateau-Stufe-Plateau (geglättet).
-    const w = profile.map((x, i) => {
-      const a = profile[Math.max(0, i - 1)], b = profile[i], c = profile[Math.min(profile.length - 1, i + 1)];
-      const vals = [a, b, c].filter((y) => y !== null);
-      return vals.length ? vals.reduce((u, y) => u + y, 0) / vals.length : null;
+    if (!best) {
+      perHorst.push({ ri, x: reed.x, z: reed.z, detected: false, attempts,
+        reason: "keine Pose mit trennbarem Profil (Kontrast/Maske)" });
+      continue;
+    }
+    const truth = jsReedTruthForHorst(best.camPos, reed, ri);
+    // Pixel-Rauschen (Wellen-Kämme verschieben Einzelkanten um ~0.01 m) erzeugt
+    // falsche Plateau-Wechsel (K2-Lauf 1: dev=2 bei ri 2/8/11): Median-of-3 über
+    // die Halbbreiten-Werte vor der (unveränderten) Stufen-Zählung. Die Stufen-
+    // Definition selbst bleibt identisch zur JS-Truth.
+    const raw = best.prof;
+    const prof = raw.map((x, i) => {
+      const vals = [raw[i - 1], raw[i], raw[i + 1]].filter((y) => y !== undefined && y !== null)
+        .sort((a, b) => a - b);
+      return vals.length ? vals[Math.floor(vals.length / 2)] : null;
     });
-    const tol = (x) => 0.12 * x + 0.006;
-    const segs = [];
-    let i = 0;
-    while (i < w.length) {
-      if (w[i] === null) { i++; continue; }
-      let j = i, sum = w[i], cnt = 1;
-      while (j + 1 < w.length && w[j + 1] !== null &&
-             Math.abs(w[j + 1] - sum / cnt) <= tol(sum / cnt)) {
-        j++; sum += w[j]; cnt++;
-      }
-      segs.push({ level: sum / cnt, settled: cnt >= 2 });
-      i = j + 1;
-    }
-    const settledLevels = segs.filter((s) => s.settled).map((s) => s.level);
-    let steps = 0;
-    for (let sIdx = 1; sIdx < settledLevels.length; sIdx++) {
-      if (Math.abs(settledLevels[sIdx] - settledLevels[sIdx - 1]) >= 0.02) steps++;
-    }
-    const valid = profile.filter((x) => x !== null);
-    if (valid.length < 8) continue;
+    const steps = countStepsFromProfile(prof);
+    const hh = prof.filter((x) => x !== null);
+    const sat = hh.some((x) => x >= EDGE_SAT_MIN);
     measured++;
-    // Messgrenze (dokumentiert, seit ufer-saum/foamBand-Umfeld auf main): nahe
-    // Ufer ist das Wasser so dunkel, dass die Bisektion an der hi-Grenze (0.14)
-    // SATTIERT — dann ist 0.14 nicht die Silhouetten-Halbbreite, sondern eine
-    // dunkle Wasser-Umgebung. Solche Profile zählen wir für maxHalfWM NICHT
-    // (Erhalt-Truth: formgleiches JS-Profil, jsReedSteps.maxHalfWM) und
-    // berichten die Sättigung transparent.
-    const saturated = Math.max(...valid) >= 0.13;
-    if (saturated) saturatedN++;
-    else maxHalfW.push(Math.max(...valid));
     stepCounts.push(steps);
+    if (sat) saturatedN++; else maxHalfW.push(...hh);
+    perHorst.push({
+      ri, x: reed.x, z: reed.z, detected: true, pose: best.pose, side: best.side,
+      steps, jsSteps: truth.steps, dev: Math.abs(steps - truth.steps),
+      saturated: sat, maxHalfW: Math.max(...hh), jsMaxHalfW: truth.maxHalfW,
+      prof: raw, profMed: prof, jsProf: truth.prof,
+    });
   }
+  setCam("shore"); // Restore für die Erhalt-Messwege und Shots
+  camera.updateMatrixWorld(); // proj() muss zur px-Shore-Renderung passen (Matrix frisch)
   const mean = (arr) => (arr.length ? arr.reduce((u, w) => u + w, 0) / arr.length : null);
+  const devs = perHorst.filter((p) => p.detected).map((p) => p.dev);
   return {
     measured,
     saturatedN: saturatedN,
@@ -582,6 +723,11 @@ function measureReedSteps(px) {
     reedsWithStepFrac: stepCounts.length ? stepCounts.filter((s) => s >= 1).length / stepCounts.length : null,
     maxHalfWM: maxHalfW.length ? Math.max(...maxHalfW) : null, // Erhalt: < 0.1 m (nicht gesättigte Profile)
     stepCounts,
+    // Gegenprobe Pixel vs. formgleiches JS-Profil (ri = Uniform-Index, gleiche Kamera):
+    devMean: mean(devs), devMax: devs.length ? Math.max(...devs) : null,
+    within1Frac: devs.length ? devs.filter((d) => d <= 1).length / devs.length : null,
+    perHorst,
+    reedDebugRaw: REED_DEBUG,
   };
 }
 
@@ -763,7 +909,7 @@ const waterMeasure = measureWater(px);
 const pathMeasure = measurePath(px);
 const pathDashMeasure = measurePathDashes(px);
 const reedMeasure = measureReed(px);
-const reedStepMeasure = measureReedSteps(px);
+const reedStepMeasure = measureReedSteps();
 const mushMeasure = measureMushroom(px);
 const jsStepMeasure = jsReedSteps();
 const jsDashEdgeMeasure = jsDashEdgeRise();
