@@ -1,0 +1,22 @@
+Lane m11-tests-chunkvariant-lastflakes abgeschlossen (#23790–#23792, alle done).
+
+Letzter gemeldeter Last-Flake (sprites-groundtex-Klasse) gefixt:
+tests/render3d-groundtex-chunkvariant.test.ts lief unter Merge-Gate-Volllast
+in ein 5-s-Timeout. Root-Cause: 1 048 576 einzelne expect()-Aufrufe im
+Test „Variante 0 bytegleich" (2239 ms isoliert) — Assertions-Overhead,
+nicht Textur-Arbeit. Fix nur im Test: O(n)-Bulk-Vergleich über das gesamte
+Pixel-Array (ein expect, firstDiff-Diagnose), bytegleich-Test 2239 ms → 54 ms.
+Alle Pins semantisch unverändert (bytegleich-Pin, Negativ-Check, Gate-Grenzen),
+src/** unberührt. Reviewer: PASS.
+
+Messwerte (Belege ~/games/.evidence/m11-tests-chunkvariant-lastflakes/):
+- Vorher (lastflake-repro.json): Volllast 3/3 rc=1 (Timeout 5000 ms),
+  isoliert 3/3 rc=0.
+- Nachher (lastflake-after.json): Volllast 3/3 rc=0, isoliert 3/3 rc=0
+  (20 CPU-Busy-Worker auf 20 Kernen, Muster der Lane m11-tests-render3d-lastflakes).
+- Full-Suite: 438 Dateien / 4517 Tests alle passed, rc=0; tsc rc=0.
+
+Commits: f9b49fa9 (#23790), 034e55a2 (#23791), dd740bf3 (#23792).
+Lane-Doku: docs/lanes/m11-tests-chunkvariant-lastflakes.md.
+Teamchat-Inbox: Rolle im Tool nicht registriert („unbekannte Rolle"),
+keine an die Lane adressierten Nachrichten gefunden.
