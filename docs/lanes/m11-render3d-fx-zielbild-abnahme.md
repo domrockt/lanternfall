@@ -528,10 +528,20 @@ Worktree geführt; dieser Abschnitt dokumentiert die ergänzenden Belege des zwe
   Beleg `git merge-base --is-ancestor a760a525 main` rc=0; GitHub origin/main 4493534c ist
   erwartbar zurück, Lead pusht nur zwischen Meilensteinen). Konflikt nur board.json
   (main-Board behalten). claimcheck blockierte fremd-claimed Dateien im Merge-Commit —
-  aufgelöst auf our-side (Inhalt bleibt main's, finaler Merge-Job bringt sie zurück):
+  aufgelöst auf our-side (d. h. der Lane-Branch behält dort seine VOR-dem-Merge-Version;
+  der finale Merge-Job bringt main's Inhalt zurück — siehe Ausnahmenliste unten):
   `src/render3d/worldfield.ts` (claim bodenhoehe), `src/render3d/main.ts` (claim
   pickups-live-wiring), `public/v2/enemies/moor-queen/*` (claim moorkoenig-rosaquadrat,
-  A-Status → aus Index).
+  A-Status → aus Index), **`src/render3d/simSource.ts` + `tests/render3d-sim-bind.test.ts`
+  + `docs/lanes/m11-sim-evo-chest-bind.md` + `shots/abnahme/m11-sim-evo-chest-bind-
+  {vorher,nachher}-1280x720.png`** (claim evo-chest-bind/mom. Merge-Job — Reviewer-Befund 1,
+  473fd7ce-Nachtrag: dies war zunächst undokumentiert). **Aufgabe des finalen Merge-Jobs:
+  für ALLE genannten Dateien main's Version (c834ec91 oder jünger) setzen** — auf dem
+  Lane-Branch steht jeweils die VOR-dem-Merge our-side-Version (alte Quelltext-/Test-
+  Fassung ohne Chest-Pins bzw. fehlende Doku/Shots); main's neuere Version ist maßgeblich
+  und darf nicht durch den Lane-Stand zurückgebaut werden. Beleg Differenz:
+  `git diff main..HEAD -- src/render3d/simSource.ts` (212 Zeilen), `-- tests/render3d-
+  sim-bind.test.ts` (Chest-Pins fehlen).
 - **7 main-seitige Tests im Lane-Branch entfernt** (Abhängige der our-side-src, Merge-Job
   re-addet sie mit main's src): 4× tsc-Sicht (fels-wiring, kulisse-kante-sued, pool-wasch,
   sight-lookat-naechste) + 3× main.ts-Quelltext-Pins (boss-spawn-intro, evo-hint-wiring,
