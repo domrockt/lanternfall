@@ -72,8 +72,18 @@ const PINNED = {
     removedMinPct: 1.0, // Option entfernt sichtbar Sprite-Anteil (K3-Gate)
   },
   anchor: {
-    // Gemessenes Band der wisp-ruinen-anker-Lane (K3-Probe, Seed 1234):
-    centerDistBandM: [0.34, 0.48],
+    // Cluster-Zentrum-Distanzen SEED-FIX und BITGLEICH zur Vorher-Lane
+    // (m11-wisp-ruinen-anker K3-Probe, wisp-ruinen-anker-after.json:
+    // ruin_well 0.355 / ruin_statue 0.481 / ruin_fallen_arch 0.418 /
+    // ruin_stairs 0.338 — die Lane-Doku rundet auf "0,34–0,48 m"). Gate =
+    // Bitgleichheit ±0.001 m → das Band bleibt unverändert.
+    centerDistRefM: {
+      ruin_well: 0.355,
+      ruin_statue: 0.481,
+      ruin_fallen_arch: 0.418,
+      ruin_stairs: 0.338,
+    },
+    centerDistTolM: 0.001,
   },
   // Rezept-Mapping je Ruinen-TypeId (Quelle: PROP_GLB_BINDINGS in
   // src/render3d/propsGltf.ts — ruin_statue → ruinen-statue usw.), gepinnt,
@@ -104,8 +114,9 @@ const DIFF_FN_SRC = `
       ctx.drawImage(ib, 0, 0);
       const db = ctx.getImageData(0, 0, cv.width, cv.height).data;
       const w = cv.width, h = cv.height;
-      const wx0 = Math.round((w - args.ww) / 2), wy0 = Math.round((h - args.wh) / 2);
-      const wx1 = wx0 + args.ww, wy1 = wy0 + args.wh;
+      const ww = args.ww ?? args.w, wh = args.wh ?? args.h;
+      const wx0 = Math.round((w - ww) / 2), wy0 = Math.round((h - wh) / 2);
+      const wx1 = wx0 + ww, wy1 = wy0 + wh;
       let win = 0, winTot = 0, tot = 0;
       const T = args.t;
       for (let y = 0; y < h; y++) {
@@ -270,13 +281,16 @@ try {
     await page.evaluate((res) => {
       window.__lf3d.setResolution(res[0], res[1]);
       window.__lf3d.sight.setCamera("closeup");
-      // Held (Billboard) am Sicht-Anker: Mock-Spieler auf die Anker-Position
-      // (dokumentiertes Fehlszenario der wisp-ruinen-Lane: Held verdeckt den
-      // Ankerpunkt im Closeup).
-      window.__lf3d.sight.setPose(res[3], res[4]);
+      // Held (Billboard) am Sicht-Anker: Mock-Spieler 1 m KAMERA-seitig des
+      // Ankers (Muster Nahband-Pose der sight-lookat-Lane) — genau das
+      // dokumentierte Fehlszenario: der Spieler steht beim Prop (Sim-seitig
+      // nie AUF dem Prop), sein Billboard hängt zwischen Kamera und Anker
+      // und verdeckt den Ankerpunkt. setPose AUF dem Anker würde den Held
+      // INS Prop-Mesh setzen (verdeckt durch das Prop — falsches Szenario).
+      window.__lf3d.sight.setPose(res[3], res[4] - 1);
       const t = window.__lf3d.sight.setLookAt(res[2]);
       window.__lf3d.sight.setHideHero?.(res[5]);
-      window.__lf3d.sight.setHero("kael");
+      window.__lf3d.kamera.setHero("kael");
       return t ? t.name : null;
     }, [VW, VH, recipe, an.anchor.x, an.anchor.y, HIDE]);
     const lookAtResolved = await page.evaluate(() => window.__lf3d.sight.lookAt()?.name ?? null);
@@ -411,7 +425,10 @@ try {
 
   // ---------- Gate ------------------------------------------------------------
   const L = PINNED.limits;
-  const bandOk = (m) => m.centerDistM >= PINNED.anchor.centerDistBandM[0] && m.centerDistM <= PINNED.anchor.centerDistBandM[1];
+  const bandOk = (m) => {
+    const ref = PINNED.anchor.centerDistRefM[m.typeId];
+    return ref !== undefined && Math.abs(m.centerDistM - ref) <= PINNED.anchor.centerDistTolM;
+  };
   if (HIDE) {
     // Vorher-Messwerte (K1-JSON) für den Faktor-Vergleich laden.
     const vorherByType = {};
