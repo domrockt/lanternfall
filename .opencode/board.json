@@ -43477,9 +43477,14 @@
       "id": 25146,
       "title": "K4 AD-Abnahme inkl. Kacheln-Re-Abnahme",
       "description": "art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target), Kontaktbögen je Wandseite vor/nach nach shots/abnahme/m11-fels-wiring-rest-*.png; Kacheln-Re-Abnahme (fels-tex 'gestreifte Tapete' überholt); Gates G1-G5 + N-Kronen-Beleg; tests grün, tsc rc=0, build rc=0, 0 JS-Fehler; Erhalt-Pins (boden-flatgreen litHighpass >= 10,0, 6 Fels-Material-Pins, kulisse-fix-sued G1-G6 am Merge) unverletzt.",
-      "column": "backlog",
+      "column": "doing",
       "assignee": "coder",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-11-30T11:53:34Z",
+          "text": "K4 gestartet: Abnahme-Probe + AD-Runde (scene-review-vs-target) + Kacheln-Re-Abnahme."
+        }
+      ]
     }
   ]
 }

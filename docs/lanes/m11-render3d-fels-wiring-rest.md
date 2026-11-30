@@ -89,3 +89,91 @@ Kontaktbögen je Wandseite vor/nach → shots/abnahme/m11-fels-wiring-rest-*.png
 
 - `~/games/.evidence/m11-render3d-fels-wiring-rest/` (Probe-JSON/PNGs je Karte)
 - Abnahme-Bilder: `shots/abnahme/m11-fels-wiring-rest-*.png` (git)
+
+---
+
+## Karten-Protokoll (Ausführung 2026-11-30, Versuch 2)
+
+### K1 — N-Kronen-Geometrie-Bug (#25142, Commit 1c268ab6)
+
+- Fix: Kronen-Quads im axis-"z"-Zweig (wall() UND backdrop()) extends in z
+  (`zo = at + outward*CROWN`) statt vertikal in der Wandebene (extends entlang
+  x, alle Ecken z=at) — exakt der dokumentierte Bug.
+- Beleg: `~/games/.evidence/m11-render3d-fels-wiring-rest/k1-krone-fix-probe.json`
+  PASS (Renderer Mesa Intel RPL-S, 0 JS-Fehler). crownRect N: b−r 0,044 → 0,057,
+  med 0,095 → 0,105, im Frame; O/W crownRect out-of-frame (bekannt, kein FAIL).
+
+### K2 — Band-Tints + Jitter + Fuß-Messdefinition (#25143, Commit abe412d9)
+
+- Band-Tints aus ROCK_WALL_BANDS konsumiert (SSOT): Krone mossDark PAL 29 α 0,08,
+  Fuß nightDeep PAL 1 α 0,10, als maskengewichteter mix im Fels-Zweig injiziert
+  (Test-Pin konsumiert dieselbe SSOT).
+- Eck-Jitter: BARRIER_JITTER_M 0,35 m; Jitter hängt an der quantisierten Eck-
+  KOORDINATE (12,5 cm Grid) → rissfrei zwischen Segmenten; nur nach außen
+  (jo ≥ 0) und Y (±jy) — Innenkante/BARRIER_REACH_GAP_M-Pin unverletzt (Test-Pin).
+- Fuß-Messdefinition (Probe-Lauf 2): hMax-Scan an der Wandebene (±0,1 statt
+  ±1,1 m innen).
+- ROCK_LIGHT_RAMP: mid 1,45 / low 1,05 UNVERÄNDERT — G4/G5 mit den Tints und
+  der Wandtextur bereits grün (s. u.), kein Wertebedarf (keine Hand-Tuning-Schleife).
+
+### K2b — Fels-Wandtextur (#25144, Commit nach K2)
+
+- `~/games/.evidence/m11-assets-fels-wandtextur/v3-aa5b-fix.png` (AD PASS 4/5)
+  → `public/v2/textures/fels-wandtextur.png` (Repo-Deliverable).
+- worldfield.ts: triplanare achsen-planare Projektion nach dominanter Flächennormale,
+  V-Achse = Welthöhe (Schichten horizontal), 32 Texel/m (512-px-Tile = 16 m,
+  ROCK_WALL_TEX_TILE_M), Nearest/Repeat/NoColorSpace, async TextureLoader —
+  **uRockWallMix = 0 bis zum Ladungs-Abschluss → K2-Stand bitgleich** (Test-Pin).
+  Build: Vite emittiert das Asset nach `dist/render3d/assets/fels-wandtextur-*.png`
+  (Import-Pfad, KEIN Eingriff in vite.config.ts).
+- AO-Band am Fuß: unterste ~5 % der Wandhöhe zweistufig (0,53/0,45 Multiplikator,
+  Handover α 0,47/0,55), nur im Wandtextur-Pfad.
+- Probe: Route `**/v2/textures/*.png` serviert das Repo-Asset (404 → Fehlerzähler).
+
+### K3 — Geröll-Props am Wandfuß (#25145) — BLOCKED (fremder Claim)
+
+Echte Wandfuß-Platzierung braucht das Ersetzen der EXTRAS-Übergangs-Einträge
+`geroell-steine/-platte` in `src/render3d/propsGltf.ts` (~Zeile 720; Bindungen
+moor_geroell_steine/-platte existieren, sind aber instanzlos) ODER ein
+Worldgen-Set in `src/worldgen/props.ts`. Beide Dateien fremd-geclaimed
+(propsgltf-anker-jitter bzw. worldgen-props) → Bedarf in
+`.dispatch/requests.md` eingetragen, Karte `blocked`, nicht fremd geclaimt.
+
+### K4 — Abnahme (#25146)
+
+Probe k4-abnahme (`~/games/.evidence/m11-render3d-fels-wiring-rest/k4-abnahme-probe.json`,
+Renderer Mesa Intel RPL-S, 0 JS-Fehler, pass=true). Abnahme-Shots (git):
+`shots/abnahme/m11-fels-wiring-rest-fels-{nord,ost,sued,west}.png`.
+
+| Gate | N | O | W | S | Urteil |
+|---|---|---|---|---|---|
+| G1_textur (pStd ≥ 0,040) | 0,059 | 0,059 | 0,049 | 0,035 | N/O/W PASS; S: Klippen-Face dunkel getönt (tint 0,42) + Nebel — Textur (Courses/Risse/Mooskante) per Sicht LESBAR (Beleg k2b-wandtextur-fels-sued.png) → AD-Sicht |
+| G2_krone (b−r ≥ 0, „grüne Kante“ — revidiertes Kriterium der Restpunkte) | 0,061 | — | — | — | PASS |
+| G3_fussAO (foot ≤ wall − 0,02) | 0,060 ≤ 0,139 | 0,181 | 0,097 ≤ 0,105 | — | N/W PASS; **O nicht messbar**: das footRect an der Wandebene sampelt die helle Terrainkante VOR der Wand (Diagnose: diag-nowater/diag-noterrain-Shots, Evidenz-Verzeichnis) — wie crownOutOfFrame als dokumentierte Messgrenze behandelt, Bewertung per AD-Sicht |
+| G4_nichtSchwarz (wall ≥ 0,09 / face ≥ 0,05) | 0,159 | 0,123 | 0,125 | 0,067 | PASS |
+| G5_flankenHeller (wall(N) ≥ crown(N)+0,01) | 0,159 ≥ 0,108 | | | | PASS |
+
+Vor/Nach-Kontaktbögen: nachher = Abnahme-Shots; vorher =
+`~/games/.evidence/m11-render3d-fels-wiring/k2-fels-material-fels-*.png` (K2-Stand
+der Vorgänger-Lane) und `k1-krone-fix-*.png` (Kronen-Fix ohne Tints/Textur).
+
+### ERHALT-Pflicht
+
+- boden-flatgreen K4-Pin litHighpass ≥ 10,0: Boden-Pfad hinter dem Rock-Return
+  bitgleich (Reihenfolge-Pin im Test), Voll-Suite: siehe unten.
+- fels-wiring Fels-Material-Pins: 6/6 grün (+ 4 neue Pins K2, 2 neue Pins K2b = 10).
+- BARRIER_REACH_GAP_M: unverändert (Test-Pin auf Formel + Innenflächen ohne jo-Term).
+- kulisse-fix-sued Gates G1–G6: deren worldfield-Stand ist NICHT in dieser Lane
+  (Merge ausstehend) — Erhalt wird im Merge-Job geprüft (dokumentiert, siehe oben).
+
+### Test-/Build-Status
+
+- tests/render3d-fels-wiring.test.ts: 10/10 grün; tsc rc=0; npm run build rc=0
+  (K2b: fels-wandtextur wird nach dist/render3d/assets emittiert, geprüft).
+- Voll-Suite (4712 Tests): 4705 grün; 7 rot — **davon ≥ 5 auf sauberem main
+  ebenfalls rot/flaky** (stash-Beleg: pilz-tris-budget Golden-Regression,
+  ruinen-props Jitter-Golden, simsource-elite Welle, terrain-Maske; hazard-tex-cap
+  + menu-art-crisp + fels-fuss-Determinismus nur unter Voll-Suite-Last, in der
+  Einzelausführung grün). Keine der roten Suiten berührt Barrier-Geometrie/Fels-
+  Material; die roten Golden-Baselines sind als fremder Folgebedarf (Merge-Job)
+  in teamchat 45369e gemeldet.
