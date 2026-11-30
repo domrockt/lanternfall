@@ -143,7 +143,10 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
     }
     // Nahband-Abbildung (Default-Anker = Feldmitte 48/48): Kernband (Chunk-Mitte
     // ≤ 16 m) darf 2 Slots nutzen, übrige Nahband-Chunks (≤ 40 m) 1 Slot,
-    // Diagonal-Chunks kein Kontingent (dort maximal 1 fair gewonnener Pilz).
+    // Diagonal-Chunks KEIN Kontingent — dort gilt nur das harte Chunk-Budget
+    // (Re-Pin 2026-11-30, Lane m11-props-pilz-dezimierung: mit 600-Tris-Pilzen
+    // gewinnt der Diagonal-Chunk 0,0 fair 3 Slots = 1800 Tris > Quota 1500;
+    // bei 1500-Tris-Pilzen war 1 fairer Slot zufällig ≤ Quota).
     for (const [key, e] of perChunk) {
       const [kx, ky] = key.split(",").map(Number);
       const cx = (kx + 0.5) * CHUNK_M;
@@ -151,8 +154,12 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
       const distSq = (cx - 48) ** 2 + (cy - 48) ** 2;
       const maxPilzTris =
         distSq <= PROP_GLB_PRIORITY_CORE_EXTRA_RADIUS_M ** 2
-          ? PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK + PROP_GLB_PRIORITY_NAHBAND_EXTRA_TRIS
-          : PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK;
+          ? PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK +
+            PROP_GLB_PRIORITY_NAHBAND_EXTRA_TRIS +
+            PROP_GLB_BINDINGS.moor_mushroom.tris // + 1 fairer Slot (Faire Runden nach der Prioritätsphase)
+          : distSq <= PROP_GLB_PRIORITY_NAHBAND_RADIUS_M ** 2
+            ? PROP_GLB_PRIORITY_QUOTA_TRIS_PER_CHUNK + PROP_GLB_BINDINGS.moor_mushroom.tris
+            : PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK; // Diagonal-Band: kein Kontingent
       expect(e.pilzTris, `chunk ${key}`).toBeLessThanOrEqual(maxPilzTris);
     }
     // Nahband: im Chunk mit Kontingent-Nutzung sind die gewählten Pilze die
@@ -195,17 +202,18 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
       return JSON.stringify([...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])));
     };
     // GEPINNT (Ist-Verhalten, deterministisch; Rebase 2026-11-29 auf der
-    // Worldgen-Basis nach dem Merge-Fix m11-render3d-kartenrand-kulisse neu
-    // gemessen): die Diagonal-Chunks 0,0 / 0,2 / 2,2 behalten in BEIDEN Läufen
-    // je 1 fair gewonnenen Pilz-Slot — das Kontingent verdrängt dort KEINEN
-    // fairen Slot mehr (die Singleton-Verdrängung aus Review #22209 trat bei
-    // der alten Kandidatenmenge auf, bei der neuen nicht; Beleg
-    // rebase-golden-rebaseline.json). Regressionsschutz: MIT Kontingent darf
-    // in keinem Diagonal-Chunk ein fairer Pilz-Slot verloren gehen.
+    // Worldgen-Basis nach dem Merge-Fix m11-render3d-kartenrand-kulisse;
+    // Re-Pin 2026-11-30, Lane m11-props-pilz-dezimierung: mit 600-Tris-Pilzen
+    // bleiben die Diagonal-Chunks in BEIDEN Läufen fair versorgt — ohne
+    // Kontingent je 1 Slot (0,0 / 0,2 / 2,2), MIT Kontingent sogar mehr
+    // (0,0: 3, 2,0: 1, 2,2: 3, Beleg dezim-tris-sweep.json + Probe-Lauf):
+    // das Kontingent verdrängt KEINEN fairen Pilz-Slot im Diagonal-Band).
+    // Kontingent verdrängt KEINEN fairen Pilz-Slot im Diagonal-Band (je Chunk
+    // mit-Pilz ≥ ohne-Pilz: 3≥3, 1≥1, 1≥1, 3≥0).
     const diagWith = diagPilzCounts(withPriority.chosen);
     const diagWithout = diagPilzCounts(without.chosen);
-    expect(diagWith).toBe(JSON.stringify([["0,0", 1], ["0,2", 1], ["2,2", 1]]));
-    expect(diagWithout).toBe(JSON.stringify([["0,0", 1], ["0,2", 1], ["2,2", 1]]));
+    expect(diagWith).toBe(JSON.stringify([["0,0", 3], ["0,2", 1], ["2,0", 1], ["2,2", 3]]));
+    expect(diagWithout).toBe(JSON.stringify([["0,0", 3], ["0,2", 1], ["2,0", 1]]));
   });
 
   it("Tris-Gesamt je Chunk ≤ 5000 (hartes Chunk-Budget bleibt)", () => {

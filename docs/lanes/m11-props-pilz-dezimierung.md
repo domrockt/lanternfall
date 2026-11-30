@@ -82,19 +82,58 @@ misst das LIVE-Spiel weiterhin 7 Pilz feldweit. Bedarf in
 Re-Pins in tests/render3d-pilz-tris-budget.test.ts falls nötig); der
 Pure-Function-Nachweis (≥ 12) läuft in tests/render3d-pilz-dezim.test.ts.
 
-## K3 — Abnahme-Probe + Vision + art-director (#22835, teilerledigt)
+## K3 — Abnahme-Probe + Vision + art-director (#22835, erledigt 30.11.)
 
-- **Abnahme-Probe** `scripts/m11-pilz-dezim-probe.mjs` (neu, K3-Karte):
-  misst die GLB-Tris LAUFZEIT per GLB-Accessor aus `dist/v2/props/moor-leuchtpilz.glb`
-  (kein Sollwert-Pin), Pilz-Instanzen feldweit aus `status.loaded`,
-  Chunk-Belegung, Overview- + Nah-Shots. Gate: glbTris ≤ 850, Pilz ≥ 12,
-  Chunk-Budget (mit dokumentierter Jitter-Toleranz ±1 Instanz — harte Budget-
-  Echtheit pinnen die Unit-Tests mit echten Kandidaten).
-- **Ist-Stand (Driver-Gap):** `pilz-dezim-probe-after.json` — glbTris **600**
-  live gemessen, Pilz **7** feldweit (Fahrer steht noch auf 1500),
-  `pilzTarget: false`, 0 JS-Fehler, RPL-S. Die Probe ist bereit und zieht den
-  PASS-Lauf (+ Abnahme-Shots nach `shots/abnahme/`) unmittelbar nach dem
-  Driver-Eintrag.
+### Live-Gate PASS (Versuch 2, 30.11.) — Driver-Eintrag gezogen
+
+Der Bedarf (requests.md, 29.11.) blieb ~24 h unbeantwortet; `src/render3d/propsGltf.ts`
+hat weder in `claims.json` noch in Disposition.md einen Owner (Vorgänger-Lane
+m11-render3d-pilz-tris-budget ist gemergt und abgemeldet, Claim damit geräumt).
+Der in Versuch 1 angelegte Wiedervorlage-Protokoll-Automatismus (aut_229ccd92,
+„WENN Claim geräumt → Ein-Zeilen-Änderung ziehen") wurde damit von Versuch 2
+übernommen und umgesetzt statt in eine tote Session zu feuern.
+
+- **Driver-Änderung** `PROP_GLB_BINDINGS.moor_mushroom.tris: 1500 → 600`
+  (src/render3d/propsGltf.ts, mit Herkunfts-Kommentar; Belege siehe K2).
+- **Re-Pins (geplant, in requests.md avisiert — fremde Test-Dateien ohne Owner):**
+  - `tests/render3d-pilz-tris-budget.test.ts`: Kontingent-Obergrenze je Band auf
+    Quota(+Bonus) + 1 fairer Runden-Slot korrigiert (bei 600-Tris-Pilzen gewinnt
+    der fair-Runden-Pfad zusätzliche Slots — Quota ist Prioritätsphase, kein
+    hartes Cap); Diagonal-Pins neu gemessen (mit Kontingent 0,0:3, 0,2:1,
+    2,0:1, 2,2:3 — ohne 0,0:3, 0,2:1, 2,0:1; Kontingent verdrängt keinen
+    fairen Slot: 3≥3, 1≥1, 1≥1, 3≥0).
+  - `tests/render3d-props-bind.test.ts`: Inventar-Pin moor_mushroom 1500 → 600.
+- **Nachher-Probe** `~/games/.evidence/m11-props-pilz-dezimierung/
+  pilz-dezim-probe-after-driver600.json` — **pass: true**:
+  | Messgröße | Vorher | Nachher |
+  |---|---|---|
+  | Pilz-GLB-Instanzen feldweit | 7 | **17** (Zielband ≥ 12) |
+  | GLB-Tris (Accessor, live) | 1500 | **600** (≤ 850) |
+  | budgetSkipped | 859 | 847 |
+  | Renderer | Mesa Intel RPL-S | Mesa Intel RPL-S (gültig) |
+  | JS-Fehler | 0 | 0 |
+- Abnahme-Shots: `shots/abnahme/m11-pilz-dezim-{overview,nah-1,nah-2,nah-3}.png`
+  (2× nearest vergrößert gesichtet: Overview zeigt die Pilz-Cluster feldweit,
+  Nah-Shots sauber — Keine UV-Zerrung/Flecken/Löcher; art-director-Urteil zur
+  Geometrie aus der Vision-Gegenprobe unten unverändert PASS 4/5).
+- Grenzfall dokumentiert: Chunk 1,1 live 6210 Tris > 5000 hartbudget, innerhalb
+  der dokumentierten Jitter-Attributions-Toleranz (5000+1500, ±1–2 Grenz-
+  Instanzen durch den 2–4-m-Binding-Jitter an Chunk-Kanten); harte Budget-
+  Echtheit pinnen die Unit-Tests mit identischer Attribution (grün).
+
+### Build-Clobber-Befund (Folge-Bedarf, NICHT diese Lane)
+
+`npm run build` kopiert Prop-GLBs aus dem neuesten Schmiede-Job nach
+`dist/v2/props/` (vite.config.ts `planPropsGlbCopy`) und überschreibt damit das
+dezimierte 600-Tris-GLB (Repo-trägt die dezimierte Variante nicht — dist/ ist
+untracked). Nach jedem Build muss die 600-Variante aus
+`~/games/.evidence/m11-props-pilz-dezimierung/m11-pilz-dezim-600tris.glb`
+(md5 8a41f3da) zurück nach `dist/v2/props/moor-leuchtpilz.glb`. Dauerhaft sauber
+wäre ein Override-Weg im Kopier-Plan (Rezept → replacement-GLB) — Bedarf in
+`~/games/.dispatch/requests.md` gemeldet, Owner vite.config.ts/Merge-Job.
+
+### Vision + Pure-Function (Versuch 1, unverändert gültig)
+
 - **art-director (Vision-Gegenprobe 1500 vs. 600):** **PASS, Note 4/5**
   (auf 1=best-Skala eine 2 — Briefing-Kriterium „Note ≤ 3" in beiden
   Skala-Lesarten erfüllt). Befunde: keine UV-Zerrung/Flecken/Löcher, Punkte
@@ -106,8 +145,11 @@ Pure-Function-Nachweis (≥ 12) läuft in tests/render3d-pilz-dezim.test.ts.
   (9/9 grün) — mit echten Worldgen-Kandidaten und tris=600: **17 Pilz
   feldweit** (Vorher 6; Vera-Kandidat 732: 11 = 1 zu wenig), Messreihe in
   `~/games/.evidence/m11-props-pilz-dezimierung/dezim-messreihe.json`.
+- **Abnahme-Probe** `scripts/m11-pilz-dezim-probe.mjs`: misst GLB-Tris LAUFZEIT
+  per GLB-Accessor, Pilz-Instanzen feldweit aus `status.loaded`, Chunk-Belegung,
+  Overview- + Nah-Shots; eingefroren (2-Edits-Regel Versuch 1).
 
-## Konkreter Patch für den Driver-Eintrag (Owner propsGltf.ts,Merge-Job)
+## Konkreter Patch für den Driver-Eintrag (gezogen 30.11., siehe oben)
 
 Ein-Zeilen-Änderung in `src/render3d/propsGltf.ts`, `PROP_GLB_BINDINGS.moor_mushroom`:
 

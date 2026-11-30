@@ -70,7 +70,11 @@ export interface PropGlbBinding {
 
 export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
   moor_stone: { recipe: "moor-mooskiesel", tris: 1500 },
-  moor_mushroom: { recipe: "moor-leuchtpilz", tris: 1500 },
+  // Lane m11-props-pilz-dezimierung (K2/K3): dezimiertes GLB (gltfpack -si 0.40 -se 0.04
+  // nahtschonend gegen Forge c80f; GLB-Accessor 600 Tris, md5 8a41f3da; KHR-Extensions
+  // erhalten, Vision-Gegenprobe sauber). 732/1500 reichen nicht (Sweep: 732 -> 11,
+  // 600 -> 17 feldweit) — 600 erfuellt Zielband Grafik-Todo 1.4 (>= 12).
+  moor_mushroom: { recipe: "moor-leuchtpilz", tris: 600 },
   moor_bush: { recipe: "moor-mooskissen", tris: 1500 },
   ruin_grave: { recipe: "ruinen-grab", tris: 1500 },
   // Lane m11-render3d-propsgltf-ruinen (K2): mauer-fragment c7e7 (clean) gemessen.

@@ -48,8 +48,11 @@ describe("Rezept→GLB-Auflösung (K2)", () => {
     // Tris = K1-Inventar-Messung (Budget-Fahrer, .evidence/k1-inventory.json +
     // Lane-Doku m11-render3d-propsgltf-ruinen: mauer-fragment c7e7 = 1453;
     // belege.json der r2-Lane: 1476/1450/1195/1434/1470/1453).
+    // Re-Pin 2026-11-30 (Lane m11-props-pilz-dezimierung K2/K3): moor_mushroom
+    // fährt das dezimierte 600-Tris-GLB (gltfpack -si 0.40 -se 0.04, GLB-Accessor
+    // 600, md5 8a41f3da) — Zielband >= 12 Pilz feldweit (Grafik-Todo 1.4).
     const expectedTris: Record<string, number> = {
-      moor_stone: 1500, moor_mushroom: 1500, moor_bush: 1500, ruin_grave: 1500, ruin_wall: 1453,
+      moor_stone: 1500, moor_mushroom: 600, moor_bush: 1500, ruin_grave: 1500, ruin_wall: 1453,
       ruin_column: 1476, ruin_chapel_wall: 1450, ruin_statue: 1195,
       ruin_well: 1434, ruin_stairs: 1470, ruin_fallen_arch: 1453,
     };
