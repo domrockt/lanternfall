@@ -12,17 +12,17 @@
  *  - KONTUR: eigener 1-px-Messlauf (gleiche Welt, gleiche Punkte, gleiche
  *    Kamera): Luma-Profil entlang der Ufer-Normalen (±1 m, 0,005-m-Schritte,
  *    Sub-Pixel-Auflösung), helle Laufweite (lum ≥ 0,5) in BILDPX um die
- *    projizierte Wasserlinie (Zellgrenze s = +0,5 m) = RIM-Kontur.
+ *    projizierte Wasserlinie (Zellgrenze s = +0,5 m, frozen) = RIM-Kontur.
  *
  * Zielkorridor (Watch 62f058): Saum beidseitig ≤ 25–60 px (60 = Limit,
  * 25 = Ideal), Kontur 1–3 px. KEIN FPS-Skript → OHNE flock:
  *   node scripts/m11-wasser-ufer-saum-probe.mjs
  *
- * Ergebnis: ~/games/.evidence/m11-render3d-wasser-ufer-saum/m11-wasser-ufer-saum-probe.json
- *           …/nachher-probe.json            [Saum, aus der frozen Probe]
- *           …/nachher-<punkt>.png (+zoom3x)  [aus der frozen Probe]
- *           shots/abnahme/m11-wasser-ufer-saum-nachher-kontaktbogen.png
- *           (vorher-Spalte aus ~/games/.evidence/m11-render3d-ufer-saum-terrain/)
+ * Ergebnis: ~/games/.evidence/m11-render3d-wasser-saum-rest/m11-wasser-ufer-saum-probe.json
+ *           …/nachher-rest-probe.json       [Saum, aus der frozen Probe]
+ *           …/nachher-rest-<punkt>.png (+zoom3x) [aus der frozen Probe]
+ *           shots/abnahme/m11-wasser-saum-rest-kontaktbogen.png
+ *           (vorher-Spalte = Nachher-Stand der Lane m11-render3d-wasser-ufer-saum)
  */
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,11 +33,11 @@ import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
 
-const EV = resolve(homedir(), "games/.evidence/m11-render3d-wasser-ufer-saum");
-const EV_VORHER = resolve(homedir(), "games/.evidence/m11-render3d-ufer-saum-terrain");
+const EV = resolve(homedir(), "games/.evidence/m11-render3d-wasser-saum-rest");
+const EV_VORHER = resolve(homedir(), "games/.evidence/m11-render3d-wasser-ufer-saum");
 const SHOTS = resolve("shots/abnahme");
-const VORHER_JSON = resolve(EV_VORHER, "vorher-probe.json");
-const TAG = "nachher";
+const VORHER_JSON = resolve(EV_VORHER, "nachher-probe.json");
+const TAG = "nachher-rest";
 const VW = 960;
 const VH = 540;
 const T = 7.25;
@@ -56,7 +56,7 @@ const result = {
   script: "scripts/m11-wasser-ufer-saum-probe.mjs",
   tag: TAG,
   at: new Date().toISOString(),
-  stage: "Ufer-Saum nachher (K2-Hebel) + Kontur 1-px",
+  stage: "Ufer-Saum nachher-rest (K1/K2-Hebel) + Kontur 1-px (frozen Messmethode)",
   errors: [],
   rendererString: null,
   rendererValid: false,
@@ -265,7 +265,8 @@ function measureKontur(p) {
     if (a.sx === null || b.sx === null) return null;
     return Math.hypot(b.sx - a.sx, b.sy - a.sy) + 1;
   };
-  // Wasserlinie = Zellgrenze s = +0,5 (Wasserzelle [−0,5,+0,5], Land ab +0,5).
+  // Wasserlinie = Zellgrenze s = +0,5 (Wasserzelle [−0,5,+0,5], Land ab +0,5)
+  // — FROZEN Messmethode (Supervisor 30.11.: Probe unverändert verwenden).
   const cross = samples.find((sm) => sm.s >= 0.5 - 1e-9 && sm.sx !== null);
   // Kontur = landwärtige KANTE des Saums (die RIM-Linie): heller Run (lum ≥
   // 0,5) nächst der Wasserlinie, dessen landwärtiges Ende → erstes dunkles
@@ -302,7 +303,7 @@ function measureKontur(p) {
     profile: samples.filter((sm, i) => i % 20 === 0).map((sm) => [sm.s, sm.lum === null ? null : Math.round(sm.lum * 1000) / 1000]),
   };
   // Zoom-Shot für den Kontaktbogen (3x nearest, um die Wasserlinie)
-  if (cross) {
+  if (cross && cross.sx !== null) {
     const cw = 320, ch = 160;
     const cx0 = Math.max(0, Math.min(${VW} - cw, cross.sx - cw / 2));
     const cy0 = Math.max(0, Math.min(${VH} - ch, cross.sy - ch / 2));
@@ -390,7 +391,7 @@ try {
   }
   const kPoints = await page.evaluate(() => window.__kontur.points);
   result.kontur = {
-    method: `Kanten-Schärfe der RIM-Kontur: heller Run (lum ≥ ${LUM_THR}) nächst der projizierten Wasserlinie, landwärtiges Run-Ende → erstes Sample lum ≤ 0.2, Distanz in BILDPX (1-px-Profil, ${PROF_STEP_M}-m-Schritte, ±${PROF_HALF_M} m)`,
+    method: `Kanten-Schärfe der RIM-Kontur: heller Run (lum ≥ ${LUM_THR}) nächst der projizierten Wasserlinie (Zellgrenze s = +0,5, frozen), landwärtiges Run-Ende → erstes Sample lum ≤ 0.2, Distanz in BILDPX (1-px-Profil, ${PROF_STEP_M}-m-Schritte, ±${PROF_HALF_M} m)`,
     thr: LUM_THR,
     perPoint: kPoints.map((p) => ({
       point: p.point,
@@ -455,12 +456,12 @@ try {
   // Zeilen-Reihenfolge für montage (tile 7x2, row-major): erst Zeile VORHER
   // (Label + 6 Punkte), dann Zeile NACHHER.
   const args = ["-background", "black", "-fill", "white",
-    "label:VORHER", ...POINTS.map((pt) => resolve(EV_VORHER, `vorher-${pt}.png`)),
+    "label:VORHER", ...POINTS.map((pt) => resolve(EV_VORHER, `nachher-${pt}.png`)),
     "label:NACHHER", ...POINTS.map((pt) => resolve(EV, `${TAG}-${pt}.png`)),
     "-tile", "7x2", "-geometry", "336x189+4+4",
-    resolve(SHOTS, "m11-wasser-ufer-saum-nachher-kontaktbogen.png")];
+    resolve(SHOTS, "m11-wasser-saum-rest-kontaktbogen.png")];
   execFileSync("montage", args, { timeout: 120000 });
-  console.log("[kontaktbogen] shots/abnahme/m11-wasser-ufer-saum-nachher-kontaktbogen.png");
+  console.log("[kontaktbogen] shots/abnahme/m11-wasser-saum-rest-kontaktbogen.png");
 } catch (e) {
   result.errors.push("kontaktbogen: " + String(e));
 }

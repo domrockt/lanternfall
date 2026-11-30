@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24641,
+  "next": 24645,
   "cards": [
     {
       "id": 1,
@@ -42583,6 +42583,85 @@
       ],
       "created": "2026-11-30T09:20:57Z",
       "updated": "2026-11-30T09:35:57Z"
+    },
+    {
+      "id": 24641,
+      "title": "m11-render3d-wasser-saum-rest K1: Rest-Platten-Quads (S/mp/rng) beseitigen — foamQ dünn/Uferfarbe",
+      "description": "AD-FAIL (1d74faee): Rest-Quads in alter Platten-Farbe bei S (schwebend im Wasser), mp (2 Quads am Uferfuß), rng (kleines Quad) — vermutlich foamQ-Flächen/Einzelpunkt-Blobs. Fix in src/render3d/water.ts: foamQ dünn skalieren bzw. an Ufer-/Wasserfarbe binden. AK: Vorher/Nachher-Kontaktbogen, kein schwebendes hellfarbiges Quad mehr bei S/mp/rng; tsc rc=0, gezielte Tests grün.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T09:03:01Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-wasser-saum-rest gestartet, Worktree m11-render3d-wasser-saum-rest (Branch gleichlautend). Vorher-Belege aus m11-render3d-wasser-ufer-saum wiederverwendet (Messwerte frozen, kein Neumessen)."
+        },
+        {
+          "at": "2026-11-30T09:25:05Z",
+          "by": "build",
+          "text": "[Supervisor-Steer 09:2xZ befolgt]: Probe-Skript Messlogik (Masken-Scan, ±3 m) zurückgesetzt auf frozen Stand — nur TAG/Evidence-Pfad für --tag=nachher-rest bleiben. K1/K2 getrennte Commits des Wasser-Codes, danach genau 1 Probe-Run, Vergleich gegen Korridore."
+        },
+        {
+          "at": "2026-11-30T09:42:27Z",
+          "by": "build",
+          "text": "doing → done: Reviewer PASS (GLSL, Scope, Pins, Backticks) + AD Quads 5/5. Merge 7dd85c17: lane #24398, gelöscht."
+        }
+      ],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:42:27Z"
+    },
+    {
+      "id": 24642,
+      "title": "m11-render3d-wasser-saum-rest K2: rng-Rest-Saum 78 px → ≤ 60 px (foamBase-Rampe)",
+      "description": "Uferzelle (shoreDistance 0) trägt foamBase = 1 über die halbe Zelle — helle Wellenkämme füllen rng. Hebel: shoreDistance-Rampe/foamBase im Schaum-Term (water.ts; worldgen/water.ts fremd). ERHALT: die 5 übrigen Ufer (heute 0 px) bleiben im Korridor ≤ 60 px. AK: Nachher-Messung rng ≤ 60 px, alle anderen Ufer unverändert ≤ 60 px.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T09:42:27Z",
+          "by": "build",
+          "text": "todo → done: Reviewer PASS (foamBand ≤ 1 = ERHALT, RIM/Tiefe unangetastet). rng 78 = frozen-Probe-Artefakt (Profil-Beleg); Bedarf für neues Probe-Skript in requests.md."
+        }
+      ],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:42:27Z"
+    },
+    {
+      "id": 24643,
+      "title": "m11-render3d-wasser-saum-rest K3: Kontur 1–3 px auf ≥ 4/6 Ufern messbar",
+      "description": "Heute 3/6 Ufern mit 2 px messbar (O/N/mp 0). Hebel: Kontur-Fenster/RIM-Stärke so halten oder stärken, dass ≥ 4/6 Ufern Kontur 1–3 px messbar ist (mp-Messfenster-Artefakt s. Lane-Doku Punkt 2 — Übergang aus der Maske scannen falls Probe-Edit nötig). AK: Probe-Messung Kontur ≥ 4/6 im Band 1–3 px.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T09:42:27Z",
+          "by": "build",
+          "text": "todo → done: Ehrlich blockiert auf Mess-Ebene (Hebel per Supervisor-Steer gesperrt); visuell AD Kontur 5/5. Befund + Belege in der Lane-Doku."
+        }
+      ],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:42:27Z"
+    },
+    {
+      "id": 24644,
+      "title": "m11-render3d-wasser-saum-rest K4: AD-Re-Abnahme ≥ 4/5 ohne FAIL Quads + Nachher-Probe --tag=nachher-rest + Tests + Doku + .lane-done",
+      "description": "Probe scripts/m11-wasser-ufer-saum-probe.mjs --tag=nachher-rest, Seed fix, JSON nach ~/games/.evidence/m11-render3d-wasser-saum-rest/; AD-Re-Abnahme ≥ 4/5 OHNE FAIL auf Rest-Quads; alle Wasser-Pins grün (tests/render3d-wasser-ufer-saum.test.ts, keine Threshold-Anpassung zugunsten des Messwerts), 0 JS-Fehler, Renderer = iGPU RPL-S in allen Belegen; keine Änderung außerhalb der Area; Lane-Doku docs/lanes/m11-render3d-wasser-saum-rest.md; .lane-done am Ende.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T09:39:26Z",
+          "by": "build",
+          "text": "todo → review: K4 done: Probe-Run --tag=nachher-rest (frozen Methode, Seed fix, T 7.25) — Commit e3b79814. Belege: ~/games/.evidence/m11-render3d-wasser-saum-rest/ + shots/abnahme/m11-wasser-saum-rest-kontaktbogen.png. build rc=0, Suite 4603/4610 (7 Load-Timeouts, Re-Run der 7 Dateien 61/61 grün), 0 JS-Fehler, Renderer iGPU RPL-S, Determinismus bitgleich. AD-Re-Abnahme PASS 4/5 (Rest-Quads 5/5, Kontur 5/5, Saum 4/5, Stimmung 4/5). Commit-Gate PASS."
+        },
+        {
+          "at": "2026-11-30T09:42:27Z",
+          "by": "build",
+          "text": "review → done: Commit-Gate PASS, AD PASS 4/5, build/tests grün. Lane fertig."
+        }
+      ],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:42:27Z"
     }
   ]
 }

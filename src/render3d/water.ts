@@ -1462,9 +1462,35 @@ void main() {
   float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
   float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
   float foam = edge * gaps * (0.5 + 0.5 * arc);
-  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamDyn;
+  // K1 Lane m11-render3d-wasser-saum-rest: die Einzelpunkt-Blobs waren ungebunden
+  // — mit foamDyn > 0.42 lasen sie sich bis ~1 m off shore als schwebende helle
+  // Quads in alter Platten-Farbe (AD-FAIL S/mp/rng). Gate 'edge' snapt sie an
+  // den Wellenkamm der Uferzone (Schaum-Anteil kann nur schmaler werden).
+  // K2: foamBand bindet Kanten-Schaum UND Blobs zusätzlich an die landwärtige
+  // Zellkante (edgeDist, dieselbe Kanten-Geometrie wie die RIM-Kontur —
+  // Kanten-Berechnung dorthin verschoben): Schaum nur im letzten
+  // (0.25 + 0.15·macro) m der Wasserzelle zur Wasserlinie — dünn, an der
+  // Kontur snappend, Open Water frei. ERHALT: Faktor ≤ 1, die 5 Ufer mit
+  // Saum 0 px bleiben im Korridor; RIM (RIM_MIX/RIM_LINE_*) unangetastet.
+  vec2 szv = vec2(uMaskSize);
+  vec2 cid = clamp(floor(vWorld.xz - uMaskOrigin), vec2(0.0), szv - vec2(1.0));
+  vec2 cuv = (cid + 0.5) / szv;
+  float myWater = texture2D(uMaskTex, cuv).a;
+  float edgeDist = 1e3;
+  if (texture2D(uMaskTex, (cid + vec2(-0.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.x - uMaskOrigin.x - cid.x);
+  if (texture2D(uMaskTex, (cid + vec2(1.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.x + 1.0 - (vWorld.x - uMaskOrigin.x));
+  if (texture2D(uMaskTex, (cid + vec2(0.5, -0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.z - uMaskOrigin.y - cid.y);
+  if (texture2D(uMaskTex, (cid + vec2(0.5, 1.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.y + 1.0 - (vWorld.z - uMaskOrigin.y));
+  float foamBand = step(edgeDist, 0.25 + 0.15 * macro);
+  foam = foam * foamBand;
+  foam += step(0.93, cellHash(floor(vWorld.xz * 4.0) + floor(uTime * 1.5) * 13.7)) * 0.6 * foamDyn * edge * foamBand;
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
-  col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
+  // K1: die Quantisierungs-Mittelstufe (foamQ 0.55 → 0.41 mix) WAR die alte
+  // Platten-Farbe. Die Mittelstufe liest sich jetzt als halber Schritt Richtung
+  // Wasserfarbe (nasses Schaum-Fleck, keine Platte), die volle Stufe bleibt
+  // paleMist (Look der vollen Stufe unverändert).
+  vec3 foamTint = foamQ > 0.9 ? uFoamCol : mix(uWaterCol, uFoamCol, 0.5);
+  col = mix(col, foamTint, clamp(foamQ, 0.0, 1.0) * (foamQ > 0.9 ? 0.75 : 0.6));
 
   // Heller Ufer-Saal (K3/K5 water-zielbild; K2 Lane m11-render3d-wasser-ufer-saum:
   // KONTUR AN DER SICHTBAREN MESH-KANTE statt Blend-Fenster).
@@ -1483,15 +1509,9 @@ void main() {
   // 2-m-Zelle (macro). Das feuchte Vorband (wet) bleibt eine schwache Stufe.
   // JS-Spiegel shoreRimAt (Blend-Fenster) bleibt als Semantik-Referenz stehen;
   // das Render-Seitige ist jetzt die Kanten-Linie.
-  vec2 szv = vec2(uMaskSize);
-  vec2 cid = clamp(floor(vWorld.xz - uMaskOrigin), vec2(0.0), szv - vec2(1.0));
-  vec2 cuv = (cid + 0.5) / szv;
-  float myWater = texture2D(uMaskTex, cuv).a;
-  float edgeDist = 1e3;
-  if (texture2D(uMaskTex, (cid + vec2(-0.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.x - uMaskOrigin.x - cid.x);
-  if (texture2D(uMaskTex, (cid + vec2(1.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.x + 1.0 - (vWorld.x - uMaskOrigin.x));
-  if (texture2D(uMaskTex, (cid + vec2(0.5, -0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.z - uMaskOrigin.y - cid.y);
-  if (texture2D(uMaskTex, (cid + vec2(0.5, 1.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.y + 1.0 - (vWorld.z - uMaskOrigin.y));
+  // Kanten-Geometrie (szv/cid/myWater/edgeDist) ist VOR dem Schaum-Term
+  // berechnet (K2 Lane m11-render3d-wasser-saum-rest: foamBand nutzt dieselbe
+  // landwärtige Zellkante wie die Kontur-Linie).
   float rim = myWater > 0.5 && edgeDist <= (0.02 + 0.03 * macro) ? 1.0 : 0.0;
   float wetLo = ${RIM_WET_LO_BASE.toFixed(2)} + ${RIM_WET_LO_NOTCH.toFixed(2)} * macro;
   float wetHi = ${RIM_WET_HI_BASE.toFixed(2)} + ${RIM_WET_HI_NOTCH.toFixed(2)} * macro;
