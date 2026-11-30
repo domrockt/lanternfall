@@ -10,7 +10,7 @@ import { readMeta, metaLine } from "../logic/meta";
 import { createMenuButton, MenuFocus, type MenuButton } from "../ui/menu";
 import { InputState, allActionsReleased } from "../input/InputState";
 import { readSceneGamepad } from "../input/Gamepad";
-import { addVignetteBg } from "../gfx/vignette-bg";
+import { ensureMoorNightBackdrop } from "./Title";
 
 interface CharSelectData { seed?: number; debug?: boolean }
 
@@ -107,9 +107,25 @@ export class CharSelect extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,
       () => this.scale.off(Phaser.Scale.Events.RESIZE, this.onScaleResize, this));
 
-    this.cameras.main.setBackgroundColor(PAL[C.night]);
-    // Vignette pixelgenau (m10-menubg-crisp): ganzzahliger Scale + Kanten-Fuellung.
-    addVignetteBg(this, W, H);
+    this.cameras.main.setBackgroundColor(PAL[C.nightDeep]);
+    // m11-scenes-titel-charselect-v2 K3: derselbe v2-Moor-Nacht-Grund wie im
+    // Title (Bildsprache ZIELBILD) ersetzt die flache Vignette (m10-menubg-
+    // crisp). Portraets/Logik/Flows unveraendert — nur Darstellung.
+    const moorKey = `moor_night_bg_${W}x${H}`;
+    const moor = ensureMoorNightBackdrop(this, W, H);
+    this.add.image(0, 0, moorKey).setOrigin(0, 0).setDepth(0);
+    // Atemender warmer Glow unter dem Panel-Band (Laternen-Pool-Anker wie im
+    // Title — gleiche Lichtquelle-Welt), kuehler Mond-Glow oben links.
+    const poolGlow = this.add.image(moor.poolX, moor.poolY, "light_radius")
+      .setBlendMode(Phaser.BlendModes.ADD).setTint(PAL[C.lantern])
+      .setScale((moor.poolR * 0.9) / 64).setAlpha(0.12).setDepth(1);
+    this.tweens.add({ targets: poolGlow, alpha: 0.08, duration: 2600, yoyo: true, repeat: -1 });
+    this.add.image(moor.moonX, moor.moonY, "light_radius")
+      .setBlendMode(Phaser.BlendModes.ADD).setTint(PAL[C.mist])
+      .setScale((moor.moonR * 3) / 64).setAlpha(0.2).setDepth(1);
+    // Kontrast-Lasur hinter dem Panel-Band (ink, halbtransparent) — Panels
+    // bleiben kontrastfest ueber dem strukturierten Grund.
+    this.add.rectangle(cx, 140 + oy, W, 220, PAL[C.ink], 0.42).setDepth(1);
     new PixelText(this, cx, 16, "WÄHLE DEINEN CHARAKTER", C.lantern, "center").setScale(2).setDepth(4);
     new PixelText(this, cx, 32, `SEED ${this.seed} · PFEILE/MAUS = WAHL`, C.bone, "center").setDepth(4);
 
