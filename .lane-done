@@ -1,0 +1,23 @@
+Lane m11-render3d-ufer-saum-probe-v2 — abgeschlossen (3/3 Karten done, Reviewer PASS 30.11).
+
+Die frozen Saum-Probe maß drei belegte Messartefakte. Neues Mess-Skript
+scripts/m11-ufer-saum-probe-v2.mjs (frozen Originals unangetastet, KEINE src/water.ts-Edits):
+(1) sCross per Masken-Scan statt tCross-Extrapolation,
+(2) Kontur-Fenster an der gemessenen Wasserlinie statt fester Zellgrenze s=+0.5,
+(3) Kantenschärfe als lokale FWHM-Kanten-Breite statt dark-threshold-Laufweite.
+
+Messwerte (main, 6 Ufer O/W/S/N/rng/mp, Seed 20261129 fix, T 7.25, Repro bitgleich):
+- Saum (helle Laufweite lum ≥ 0.5 beidseitig): max 9 px (S), rng 3 px statt Artefakt 78 px.
+- Kontur-FWHM: W 3, mp 3 (statt 0), O 5, rng 9, S 16 (statt Artefakt 74), N nicht
+  separabel (heller Wasser-Gradient, Grund-Flag im JSON). RIM-Linie in Zooms 1–2 px.
+
+Empfehlung: Ufer-Saum-Korridor (≤ 25–60 px beidseitig) auf main ERFÜLLT (max 9 px);
+1–3-px-Kontur an mp/W erfüllt, O/rng/S messen die lokal hellere Umgebung mit (Moor-Glow/
+Wasser-Gradient) — Messdefinitions-Sache, kein water.ts-Hebel ableitbar. Künftige
+Saum-/Kontur-Abnahmen bitte mit der v2-Probe messen, nicht mit der frozen tCross-Metrik.
+
+Commits: #24885 d7d364d0 (Skript + vorher-Kontaktbogen), #24886 61334a7e + 46c4d885
+(Gegenprobe + Doku-Tabelle, PNG nachgereicht), #24887 2a96614b + 23c321e2 (Empfehlung,
+Reviewer-PASS eingearbeitet). Belege: ~/games/.evidence/m11-render3d-ufer-saum-probe-v2/
+({vorher,nachher}-probe.json, Vollsichten + zoom3x), Abnahme-Bilder: shots/abnahme/
+m11-ufer-saum-probe-v2-{vorher,nachher}-kontaktbogen.png.
