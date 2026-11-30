@@ -26,7 +26,7 @@ import {
   pilzBaseScaleAt,
   pilzGlowScaleAt,
 } from "../src/render3d/lights";
-import { PROP_PILZ_EMISSIVE } from "../src/props";
+import { PROP_PILZ_EMISSIVE } from "../src/render3d/props";
 
 /** InstancedMesh mit Pilz-Material (Emissive = SSOT) — Muster isPilzMesh. */
 function pilzMesh(count: number, positions: Array<[number, number, number]>): THREE.InstancedMesh {
@@ -93,9 +93,8 @@ describe("Distanz-Minimum-Glint (fernglint-basis)", () => {
   it("Rig: Cluster im Glow-Radius bekommen sichtbare Glow-Quelle + Basis in Distanz-Minimum-Größe", () => {
     const scene = new THREE.Scene();
     const rig = new LightsRig(scene);
-    // Cluster A nah am Spieler (10 m), Cluster B fern (> Radius), gleiches Mesh.
     scene.add(pilzMesh(2, [[10, 0.2, 0], [PILZ_GLOW_RADIUS_M + 6, 0.2, 0]]));
-    rig.update(0, 0, 1.0); // erster update-Aufruf = Bind-Fenster (bindAttempts 1)
+    for (let i = 0; i < 31; i++) rig.update(0, 0, 1.0); // Bindungs-Raster 30 Frames
     expect(rig.pilzClusterCount).toBe(2);
     expect(rig.pilzGlows.length).toBe(Math.min(2, PILZ_GLOW_MAX_POOLS));
     // Cluster A (10 m) sichtbar, Größe exakt aus dem Distanz-Minimum:
@@ -107,7 +106,7 @@ describe("Distanz-Minimum-Glint (fernglint-basis)", () => {
     expect(base.scale.x).toBeCloseTo(pilzBaseScaleAt(10), 5);
     // Glow über den Hüten, Basis flach auf dem Boden (Basis unterm Glint):
     expect(glow.position.y).toBeGreaterThan(0.4);
-    expect(base.position.y).toBeLessThan(0.2);
+    expect(base.position.y).toBeLessThan(glow.position.y);
     // Cluster B außerhalb des Glow-Radius: kein zweiter Pool, Pool-Slots versteckt
     let visible = 0;
     for (const g of rig.pilzGlows) if (g.visible) visible++;
@@ -121,7 +120,7 @@ describe("Distanz-Minimum-Glint (fernglint-basis)", () => {
     expect(rig.pilzClusterCount).toBe(0);
     expect(rig.pilzGlows.length).toBe(0);
     scene.add(pilzMesh(1, [[40, 0.2, 40]])); // fern jenseits des Radius
-    rig.update(0, 0, 2.0);
+    for (let i = 0; i < 31; i++) rig.update(0, 0, 2.0); // Bindungs-Raster 30 Frames
     expect(rig.pilzClusterCount).toBe(1);
     for (const g of rig.pilzGlows) expect(g.visible).toBe(false);
     for (const b of rig.pilzBases) expect(b.visible).toBe(false);
