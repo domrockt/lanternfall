@@ -10,6 +10,10 @@
 import * as THREE from "three";
 import { CELL_WATER, CELL_WALKABLE, CHUNK_SIZE } from "../worldgen/terrain";
 import { MOOR_DETAILS, placeDetails, type DetailInstance } from "../../assets/world/detail-set";
+import { RUINS_SET } from "../../assets/world/ruins-set";
+// Lane m11-render3d-wisp-ruinen-anker K2 (#23724): lesender Konsum des props.ts-
+// Exports (Anker-Quelle „sichtbare Ruinen“) — propsGltf.ts bleibt DRAUSSEN.
+import { placeProps, ruinLandmarks, type RuinAnchor } from "../worldgen/props";
 import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
 import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
 // Lane m11-render3d-tuerkis-irrlichter (K2): das Nacht-Tor der Irrlichter hängt
@@ -146,6 +150,26 @@ export const WISP_NEAR_SPACING = 1.0;
 /** K4 (#23352): Cluster statt Teppich — 1 Cluster am Referenz-Blick + diese
  *  Anzahl Pilz-Cluster an detail_mushlight-Props (gesamt 2–4, AD-Briefing). */
 export const WISP_MUSH_CLUSTERS = 3;
+
+/**
+ * Lane m11-render3d-wisp-ruinen-anker K2 (#23724): Irrlichter JE sichtbarer
+ * Ruine (props.ts-Anker-Quelle, Typen s. RUIN_LANDMARK_TYPE_IDS) — gleicher
+ * Stil wie die Pilz-Anker: 2 Irrlichter direkt am Prop (≤ 0.4 m). Die Cluster
+ * kommen zusätzlich zu Blick- + Pilz-Clustern (diese bleiben unveraendert);
+ * die Irrlichter werden aus der globalen Senken-Verteilung umverteilt
+ * (WISP_COUNT bleibt 150 exakt).
+ */
+export const WISP_RUIN_AT_COUNT = 2;
+
+/** K2 (#23724): Anker der sichtbaren Ruinen — lesender Konsum der props.ts-
+ *  Platzierung (placeProps, RUINS_SET, Prop-Worldgen-Seed 1234 — derselbe
+ *  Aufruf wie in propsGltf.ts/zielszene.ts, dort als PROP_WORLDGEN_SEED).
+ *  Rein berechenbar (Build-Zeit, deterministisch), exportiert für den
+ *  Anker->Cluster-Test. */
+export function wispRuinAnchors(): RuinAnchor[] {
+  return ruinLandmarks(placeProps(FIELD, 1234, RUINS_SET));
+}
+
 /** Mindest-Abstand der Pilz-Anker (m) — Cluster trennen statt verschmelzen. */
 export const WISP_MUSH_MIN_DIST = 10.0;
 /** Radius (m) des Wasser-Pools um einen Pilz-Anker (bei Bedarf einmal 2r). */
@@ -286,11 +310,13 @@ export function makeWisps(): DetailInstance[] {
     }
   }
   // K4 (#23352): Cluster statt Teppich — 1 Cluster am Referenz-Blick (Gate-Frame)
-  // + 3 Pilz-Cluster an detail_mushlight-Props. Anker welt-fest und
-  // deterministisch (hash-sortiert, Mindest-Abstand), keine Ruinen-Positionen
-  // (props.ts liegt außerhalb des Lane-Bereichs — in der Lane-Doku notiert).
+  // + 3 Pilz-Cluster an detail_mushlight-Props + K2 (#23724) Ruinen-Cluster an
+  // den props.ts-Ankern (sichtbare Ruinen). Anker welt-fest und
+  // deterministisch (hash-sortiert bzw. total-geordnet), der Ruinen-Anteil
+  // schließt den offenen Punkt der wisp-form-details-Lane (K4-Auflage).
   const mush = placeDetails(FIELD, 1234, MOOR_DETAILS).filter((d) => d.recipeId === "detail_mushlight");
   const mushAnchors = wispMushAnchors(water, mush);
+  const ruinAnchors = wispRuinAnchors();
   // Direkt am Prop: je 2 Irrlichter in ≤ 0.4 m Abstand (Pilz-Nähe-Pin < 1 m).
   const atMush = (m: DetailInstance, idx: number): DetailInstance[] =>
     [0, 1].map((j) =>
@@ -299,6 +325,16 @@ export function makeWisps(): DetailInstance[] {
         m.y + 0.15 + 0.25 * hashR((m.y | 0) + j, (m.x | 0) + idx, 5353),
         (m.x | 0) + j,
         (m.y | 0) + idx,
+      ));
+  // K2 (#23724): 2 Irrlichter direkt an der Ruine (≤ 0.4 m) — gleicher Stil wie
+  // atMush, eigene Hash-Salze (kein Zusammenfallen mit den Pilz-Offsets).
+  const atRuin = (r: RuinAnchor, idx: number): DetailInstance[] =>
+    [0, 1].map((j) =>
+      mk(
+        r.x + 0.15 + 0.25 * hashR((r.x | 0) + idx, (r.y | 0) + j, 6161),
+        r.y + 0.15 + 0.25 * hashR((r.y | 0) + j, (r.x | 0) + idx, 6262),
+        (r.x | 0) + j,
+        (r.y | 0) + idx,
       ));
   // Auswahl (deterministisch): „nah“ = frame-nächste Zellen (WISP_VIEW_CENTER =
   // ground-Referenz-Frame) mit Mindest-Abstand (gierig über Distanz aufsteigend),
@@ -373,10 +409,13 @@ export function makeWisps(): DetailInstance[] {
     ...pickHash(water),
   ];
   // Senken/Land: Blick-Cluster + 2 Punkte je Pilz-Anker (direkt am Prop) +
-  // Cluster-Reserve um die Anker (8→16→24 m) + globaler Rest.
+  // K2 (#23724) 2 Punkte je Ruinen-Anker (direkt am Prop, „Rest der Cluster“
+  // = Blick-/Pilz-Anteile in alter Reihenfolge davor) + Cluster-Reserve um
+  // die Pilz-Anker (8→16→24 m) + globaler Rest.
   const sinkOrdered = [
     ...pickNearestSpread(sink, nNear - nearWater),
     ...mushAnchors.flatMap((m, idx) => atMush(m, idx)),
+    ...ruinAnchors.flatMap((r, idx) => atRuin(r, idx)),
     ...mushAnchors.flatMap((m) => pickAround(sink, m.x, m.y, 12)),
     ...pickHash(sink),
   ];
@@ -1038,6 +1077,11 @@ export class DetailLayer {
   readonly count: number;
   /** Instanzen je Detail-Art (Probe-Zähler, ambient-life K1 — rein beobachtend). */
   readonly countsByKind: Record<string, number>;
+  /** Irrlicht-Instanzen (ruinen-anker K3: Anker->Cluster-Mapping der Probe —
+   *  rein beobachtend, kein Renderpfad). */
+  readonly wisps: DetailInstance[];
+  /** Anker der sichtbaren Ruinen (ruinen-anker K3 — rein beobachtend). */
+  readonly ruinAnchors: RuinAnchor[];
 
   constructor() {
     this.mood = makeMoodUniforms();
@@ -1066,6 +1110,8 @@ export class DetailLayer {
     const fireflies = makeFireflies();
     countsByKind["glow"] = fireflies.length; // K3: aktive Glühwürmchen (8–15)
     const wisps = makeWisps(); // tuerkis K2: Irrlichter (30–60)
+    this.wisps = wisps;
+    this.ruinAnchors = wispRuinAnchors();
     countsByKind["wisp"] = wisps.length;
     this.countsByKind = countsByKind;
     // Beleg-Hook (Muster __lf3dHero/__lf3dBillboards): Probe greift über die
