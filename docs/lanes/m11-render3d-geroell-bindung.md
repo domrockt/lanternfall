@@ -111,6 +111,9 @@ tests/render3d-groundtex-chunkvariant.test.ts — lastbedingt flaky, einzeln
 
 ## K4 — Nachher-Messung + Sicht (#23524)
 
+> Review: reviewer-Subagent PASS K1–K3 + M1/S1/N1 vor diesem Commit behoben
+> (Details unter „Offene Punkte“ Z. 4).
+
 Probe `--label nachher --dist dist` (JSON
 `~/games/.evidence/m11-render3d-geroell-bindung/geroell-bind-nachher.json`, pass=true, 0 JS-Fehler, Renderer RPL-S):
 
@@ -124,26 +127,32 @@ Probe `--label nachher --dist dist` (JSON
 | dist md5 | — | geroell-steine 69ab15cb…, geroell-platte 3dc544bd… (bytegleich zur Schmiede) |
 
 **Sichtbelege** (`shots/abnahme/`, Kopien im Evidence-Verzeichnis):
-- `m11-geroell-bind-nachher-nah-steine.png` — geroell-steine IN-GAME sichtbar
-  (kantiger, dunkelblau-grauer Facettenstein neben dem Held, Instanz nahe der
-  O-Wand; Nacht-Tint 0x7e8899 auf der GLB-Albedo — kühler als die Forge-
-  Nah-Shots, aber Form/Facetten klar lesbar).
+- `m11-geroell-bind-nachher-nah-steine.png` — geroell-steine IN-GAME (Instanz
+  nahe der O-Wand, 4×-nearest-Crop im Evidence-Verzeichnis
+  `steine-zoom2.png`): dunkler Facettenfels MIT kühler Silhouettenkante
+  (moonRimSil) unten links neben dem Held — Form/Facetten belegt, FARBE aber
+  durch das warme Helden-/Laternenlicht dunkel-orange überstrahlt, NICHT als
+  „kühler Stein" lesbar. Einstufung: **Sicht teilweise belegt** — der AD-Gate
+  für Farb-/Lesbarkeitsabnahme gehört zum fels-wiring-Nachfolger (dort steht
+  auch die echte Wandfuß-Platzierung).
 - `extract-diag-geroell-{steine,platte}.png` (Evidence) — Extraktions-Pfad-
   Diagnose: GLB durch denselben Pfad wie propsGltf (clone → merge → Normierung
-  0,9 m → MeshToonMaterial) gerendert, beide formklar.
+  0,9 m → MeshToonMaterial) gerendert, beide formklar (steine: kantiger
+  Zweier-Boulder; platte: liegende Platte mit Spalt).
 - Kontaktbogen: `m11-geroell-bind-{vorher,nachher}-{game,fern}.png`.
 
 **Ehrlicher Befund (offener Punkt, NICHT verschwiegen):** geroell-platte ist
 in-game in den sight-Kameras bislang nicht identifizierbar — 4 Instanzen liegen
 alle im Laternen-Ring des Feldzentrums (Übergangs-Ringplatzierung), die flach
-liegende 0,4-m-Platte geht im Laternenlicht unter. Steine sind belegt sichtbar;
-Meshes/Matrizen/Material der Platte sind identisch verdrahtet (Diagnose:
-Instanz-Matrizen an Status-Positionen, Geometry 1377 Verts, BB 0,6×0,4 m,
-Material opak + Textur). **Wichtig für fels-wiring:** die Übergangs-EXTRAS
-(6× steine / 4× platte, Ring 6–40 m, Seeds 905/906) sind bewusst OHNE
-Wandfuß-Bias und werden durch die echte Wandfuß-Platzierung ersetzt; dort
-gehört auch der Sicht-/AD-Gate für beide Typen (bes. Platte) hin. Die
-Bindungs-Einträge `moor_geroell_steine/-platte` stehen bereit.
+liegende 0,4-m-Platte geht im Laternenlicht unter. Steine sind formlich belegt
+(s. o.); Meshes/Matrizen/Material beider Typen sind identisch verdrahtet
+(Diagnose: Instanz-Matrizen an Status-Positionen, Geometry 1377/1456 Verts,
+BB 0,6×0,4 m bzw. 1,2×0,9 m, Material opak + Textur). **Wichtig für
+fels-wiring:** die Übergangs-EXTRAS (6× steine / 4× platte, Ring 6–40 m,
+Seeds 905/906) sind bewusst OHNE Wandfuß-Bias und werden durch die echte
+Wandfuß-Platzierung ersetzt; dort gehört auch der Sicht-/AD-Gate für beide
+Typen (bes. Platte UND Farbe unter Nachtszene) hin. Die Bindungs-Einträge
+`moor_geroell_steine/-platte` stehen bereit.
 
 **Bekannte Ko-Sache:** beim Übergangs-Extras-Pfad nutzen Binding und Extra
 dieselbe GLB-URL (Dedup im Preload/Lade-Pfad, Pins in ladezeit-v2 +
@@ -176,3 +185,11 @@ glb-parallel-load auf 17 gehoben).
 3. Teamkanal-Frage an tech-lead (70da0c, 03:46Z) zum Design (neue TypeIds +
    Übergangs-EXTRAS) blieb ohne Antwort — Decision selbst getroffen und
    dokumentiert (klein revertierbar).
+4. Review (reviewer-Subagent, 05:0xZ): **PASS K1–K3**, Muss-Punkt M1 (Sicht-
+   Behauptung steine) vor K4 behoben — Doku auf „formlich belegt, Farbe unter
+   Warmlicht nicht lesbar → AD-Gate bei fels-wiring" präzisiert; S1
+   (label-abhängiges pass-Kriterium im Probe: vorher pinnt die Lücke, nachher
+   pinnt > 0 je Typ + 200) umgesetzt und mit Nachher-Lauf validiert (rc=0);
+   N1 stale Kommentare (propsGltf EXTRAS-Doku, dist-assets 13/6) gefixt;
+   S2/N2/N3 als Doku-Punkte hiermit abgedeckt (S2: Übergangs-Hinweis am
+   PROP_GLB_EXTRAS-Export, N3 optional für fels-wiring).

@@ -291,6 +291,26 @@ result.pass =
   result.static !== null &&
   (result.pilzOverride?.matchesExpected ?? false);
 
+// Label-abhängiges Messziel (Review S1, Lane m11-render3d-geroell-bindung):
+// "vorher" pinnt die LÜCKE (0 Instanzen, 404, keine Bindung) — "nachher" pinnt
+// das Zielband (> 0 je Typ feldweit, Import 200). Andere Labels (z. B.
+// "import", K2-Zwischenstand) prüfen nur die Basis-Gates.
+if (LABEL === "vorher") {
+  result.pass =
+    result.pass &&
+    result.static.importEnabled === false &&
+    result.static.bindingPresent === false &&
+    GEROELL.every((name) => result.geroell[name]?.feldweit === 0) &&
+    GEROELL.every((name) => result.http[name] === 404);
+} else if (LABEL === "nachher") {
+  result.pass =
+    result.pass &&
+    result.static.importEnabled === true &&
+    result.static.bindingPresent === true &&
+    GEROELL.every((name) => (result.geroell[name]?.feldweit ?? 0) > 0) &&
+    GEROELL.every((name) => result.http[name] === 200);
+}
+
 writeFileSync(OUT, JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));
 process.exit(result.pass ? 0 : 1);

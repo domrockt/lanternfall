@@ -460,8 +460,11 @@ const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boole
   { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 6, rMax: 40, seed: 905 },
   { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: false, rMin: 6, rMax: 40, seed: 906 },
 ];
-/** Export für Regression-Pins (Lane m11-render3d-requisiten-farben-zielbild K3):
- *  gültige Rezeptnamen außerhalb der Worldgen-Bindungen. */
+/** Extras (Proto-Singles UND Übergangs-Geröll, Lane m11-render3d-geroell-
+ *  bindung K3): deterministische Ring-Platzierung außerhalb der Worldgen-Sets.
+ *  geroell-steine/-platte sind zusätzlich als PROP_GLB_BINDINGS-Entries
+ *  (moor_geroell_*) gepinnt — die Extras entfallen, sobald fels-wiring die
+ *  echte Wandfuß-Platzierung liefert (Doppel-Platzierung dann vermeiden!). */
 export const PROP_GLB_EXTRAS = EXTRAS;
 
 export const PROP_BASE_URL = "/v2/props";
