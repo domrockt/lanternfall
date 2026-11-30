@@ -28,7 +28,36 @@ Quellen: Bilanz-Abschnitt + K4-Urteil der Ursprungs-Lane (abd79d1e); Rezepte `as
 {bog-rat,bat,reaper-bat,spider,wisp}.json` (Preload-/Vertragsfelder px512/dirs8/frames8 bleiben unverändert).
 Nicht Teil dieser Lane: moor-queen/ (Lane m11-assets-moorkoenig-rosaquadrat), weitere offene Bilanz-Typen.
 
-## K2 — Rezept-Fix + Bake + Import (#26164, in Arbeit)
+## K3 — AD-Abnahme (#26165)
+
+- Kontaktbögen je Typ: `shots/abnahme/m11-gegner-nachbesser-w2-{bog_rat,bat,reaper_bat,spider,wisp}.png`
+  (1600×~2475, Forge-Kontaktbogen 8×8 + importierter Atlas 4×4 + ZIELBILD-Stilreferenz + Profilköpfe;
+  Werkzeug ~/tmp/m11-assets-gegner-nachbesserung-w2/k3-kontaktboegen.py, Format bewährt aus Ursprungs-Lane).
+- **art-director-Urteil (2026-11-30 15:5xZ, Subagent, 3–4× nearest + Pixelabtastung):**
+  4/5 PASS, 1/5 FAIL:
+
+| Typ | Note | Urteil | Kriterium erfüllt? | Abzüge |
+|---|---|---|---|---|
+| bog_rat | 4 | PASS | Kopf/Leib/Bauch in Richtungen 3–6 lesbar, Scholle = verbundener Umhang, kein Stein-Blob, glatte Kontur | Kopf-/Rückengrenze in Richtungen 5/6 ohne Trennlinie; Glanzflecken zufällig; Atlas-Kontur-Spekken |
+| bat | 4 | PASS | Membran #3D1220 (5361 Pixel-Samples) als Flügel-Fächer in Richtungen 4/5/6 + gefaltet in 3 lesbar | monochrome Rot-a-Rot-Lesbarkeit (Membran ~2:1); Speckle in Flächenübergängen; Profil-Auge 1 schwach |
+| reaper_bat | 4 | PASS | Rim hebt Silhouette in Richtungen 3/6 klar ab; Sichel-Streifen in ALLEN 8 Profilköpfen | Rim reines Weiß (255,255,255) statt Knochen #D9DDCD — Palettenverstoß, wirkt Kreide; Körper 2 statt 3 Navy-Stufen |
+| spider | 4 | PASS | Richtung 1: ~7 abgesetzte Beinzacken; Richtung 5: ~6; liest sich als Spinne (Kopf+Hinterleib+Bauchmal) | Mittelrichtungen 3/4/7: Beine als Strähnen (geist-/lappenhaft); Bauchmal-Rand ausgefranst |
+| wisp | 2 | **FAIL** | NEIN — Beine/Füße deutlich vorhanden (Richtung 1: Bein+Fuß mit Zehen; Richtung 8: Fußformen Frame 1–3; auch 4/7) = Vorher-Problem (Feuer-Gnom) NICHT behoben | Oberkörper ok (gelber Tropf + orangene Spitze) |
+
+- **AD-nächster-Hebel wisp (neues Kriterium, kein Prompt-Tuning):** Unterseite muss in
+  2–3 auslaufende Flammenzungen enden (spitz, keine Gelenke, keine Fußplatten) — via
+  Rezept-/Modellwechsel in der Schmiede ODER untere Gliedmaßen beim Sprite-Backing
+  abschneiden/überbrennen (Flammenschweif als Overlay in Körperfarbe → Orange-Verlauf).
+  Abnahmekriterium bleibt: keine Beine/Füße in KEINER Richtung.
+- **Nicht-blockierende Nachbesserungen (optional, in Grafik-Todo für Auslieferung):**
+  bunte Kontur-Spekken im Atlas aller 5 (Einzelpixel am Silhouettenrand, vermutlich
+  Normal-Map-/Padding-Bleed beim Import — auf fast schwarzem Boden sichtbar);
+  reaper_bat Rim-Tönung; bog_rat Rücken-Trennung; bat Speckle-Glättung; spider
+  Beine in 3/4/7. → als Bedarf an Grafik-Todo/art-producer gemeldet (K4).
+- Stil-Passung ZIELBILD bei allen 5 gegeben; kein Zellüberlauf; Profil-Augen lesbar
+  (Ausnahme bat Profil 1, wisp schwach).
+
+## K2 — Rezept-Fix + Bake + Import (#26164)
 
 - **Versuch-1-Erbe übernommen (15:10Z):** 5 Forge-Jobs eingereicht (20261130-151029-*), davon 3 FAILED,
   bevor ein Bake entstehen konnte: bog-rat (Worker lehnt `advanced.face_bias` ab — StudioError
@@ -49,4 +78,9 @@ Nicht Teil dieser Lane: moor-queen/ (Lane m11-assets-moorkoenig-rosaquadrat), we
 - Bekannter Folge-Pin: tests/gegner-luecken-rezepte.test.ts pinnt `sheet.quelle.doneDir` auf die
   133709-Jobs der Ursprungs-Lane — nach Import muss der Pin auf die w2-Jobs gehoben werden
   (minimal, mit Kommentar; gleiche Begründung wie Pin-Bump 16→21 der Ursprungs-Lane).
+- **Ergebnis (abgeschlossen):** 5/5 Jobs done (pin_share spider 46,0 · wisp 79,2 · bog-rat 73,6 ·
+  bat 97,6 · reaper-bat 46,4; profile_eye_ok=None = Kreatur-Job), Import je Typ rc=0
+  (import-w2.py frozen, REBIND cell96), Vision-Sichtcheck all5 (animiert, keine Blobs).
+  Commits je Typ: 6c340fde (bog-rat), 58a4c293 (bat), e824929f (reaper-bat), 3f340261 (spider),
+  499fa1cb (wisp) + Pin-Bump c48faf53 (24/24 gezielte Tests grün). npm run build rc=0.
 
