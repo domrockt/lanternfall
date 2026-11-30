@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24645,
+  "next": 24648,
   "cards": [
     {
       "id": 1,
@@ -42662,6 +42662,54 @@
       ],
       "created": "2026-11-30T09:02:57Z",
       "updated": "2026-11-30T09:42:27Z"
+    },
+    {
+      "id": 24645,
+      "title": "m11-worldgen-props-barrier-abstand K1: Barrier-Ausschluss in placePropsForChunk (SSOT bestätigen)",
+      "description": "SSOT prüfen: placePropsForChunk in src/worldgen/props.ts ist der einzige Fix-Ort (grep: kein Barrier-/Boundary-Ausschluss vorhanden — Vorbefund 30.11. Vorbefund bestätigen). Deterministischer Ausschluss je Seed: Abstand >= 1,5 m vor Ost/West/Nord/Süd-Sim-Grenze des 128-m-Feldes für Baum-/hohe Prop-Klassen; bodennahe Tuffs bewusst NICHT ausgeschlossen (sofern sie die Wand nicht clippen können). Beleg: ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher3-kante-ost.png (Bedarfsmeldung requests.md 2026-11-30). AK: grep-Befund dokumentiert, Ausschluss implementiert, npx tsc --noEmit grün.",
+      "column": "blocked",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T09:39:49Z",
+          "by": "build",
+          "text": "doing → blocked: SSOT bestätigt mit negativem Befund: toter Baum ist KEIN Worldgen-Prop (grep 0 Treffer in src/worldgen + assets/world; MOOR/RUINS-Sets ohne Baum-Typ). Fix-Ort = src/render3d/propsGltf.ts Z.704 (EXTRAS moor-baum-totholz, Ring rMax 40 um Spieler) + placeInstances Z.838-853 (einziger Ausschluss walkableAt, KEINE Feldrand-Marge). render3d fremd-geclaimed → Briefing-Anweisung 'stoppen und melden' befolgt, kein Edit. Befund: docs/lanes/m11-worldgen-props-barrier-abstand.md + ~/games/.evidence/m11-worldgen-props-barrier-abstand/grep-befund-ssot.txt"
+        }
+      ],
+      "created": "2026-11-30T09:35:30Z",
+      "updated": "2026-11-30T09:39:49Z"
+    },
+    {
+      "id": 24646,
+      "title": "m11-worldgen-props-barrier-abstand K2: tests/worldgen-props-barrier-abstand.test.ts",
+      "description": "Pin: 0 Prop-Instanzen von ausgeschlossenen Klassen innerhalb 1,5 m der Sim-Grenze über >= 5 Seeds (deterministisch bitgleich); Negativ-Check: ohne Ausschluss fallen Instanzen in die Zone (Tor bleibt scharf); Bestands-Pins (props-variety, Vignetten-Bänder) unverändert grün. AK: npx vitest run tests/worldgen-props-barrier-abstand.test.ts grün, Full-Suite vor Commit grün.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T09:39:49Z",
+          "by": "build",
+          "text": "todo → backlog: entfallen bis auf weiteres: Ausschluss im Worldgen wäre wirkungslos (placeProps platziert keinen Baum); Regressionstest gehört zur render3d-Fix-Lane (placeInstances). lane #24585-Befund"
+        }
+      ],
+      "created": "2026-11-30T09:35:30Z",
+      "updated": "2026-11-30T09:39:49Z"
+    },
+    {
+      "id": 24647,
+      "title": "m11-worldgen-props-barrier-abstand K3: Kontaktbogen Ost-Kante vor/nach + Lane-Doku + .lane-done",
+      "description": "Kontaktbogen Ost-Kante vor/nach (gleiche Kamera wie ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher3-kante-ost.png), Abnahme-Shots nach shots/abnahme/m11-props-barrier-abstand-ost-*.png (kein Clipping, G5-wallTop frei), JSON-Zählbeleg nach ~/games/.evidence/m11-worldgen-props-barrier-abstand/, docs/lanes/m11-worldgen-props-barrier-abstand.md mit grep-Befund + Seed-Liste, .lane-done. AK: Suite+build grün, ein Commit je Karte, git status --ignored sauber.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T09:39:49Z",
+          "by": "build",
+          "text": "todo → backlog: entfallen bis auf weiteres: Nachher-Beleg erst nach render3d-Fix möglich; Vorher-Bild liegt bei ~/games/.evidence/m11-render3d-kulisse-fix-sued/. lane #24585-Befund"
+        }
+      ],
+      "created": "2026-11-30T09:35:30Z",
+      "updated": "2026-11-30T09:39:49Z"
     }
   ]
 }
