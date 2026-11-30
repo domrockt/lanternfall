@@ -1,0 +1,30 @@
+Lane m11-worldgen-fels-fuss-cluster — abgeschlossen (Karte #23898, Commits 9dc261ec + 27f6d7d3).
+
+Befund: Duplikat-Dispatch. AD-Punkt 3b (Fuß-Geröll bündeln: 40–50 Cluster-Zentren,
+je 3–6 Steine, kein Einzelpunkt-Muster) wurde bereits von Lane
+m11-worldgen-fels-fuss-geroell (#23854–#23857, Merge f7c1b66c in main) umgesetzt und
+abgenommen. Dieser Job baute keinen Doppel-Umbau, sondern verifizierte den gemergten
+Stand gegen alle Abnahmekriterien:
+
+- Probe scripts/m11-fels-tex-probe.mjs (wiederverwendet): allPass=true, 11/11 Gates.
+- Cluster-Metrik (m11-fels-fuss-probe.mjs, 5 Seeds): 41–45 Komponenten (Band 40–50),
+  Steine/Cluster 3–6, Einzelpunkt-Anteil 0 (singlesLE2px=0, singleShare=0).
+- Determinismus: 2 Probe-Läufe Messwerte byteidentisch; Kontaktbogen-PNG 2. Lauf
+  byteidentisch (md5 fe68edeef76360e62150ebab04aaa874).
+- Kontaktbogen per --shots regeneriert: shots/abnahme/m11-fels-fuss-cluster-kontaktbogen.png.
+- tsc rc=0, npm run build rc=0, Suite 4520/4521 — 1 Fail = bereits dokumentierter
+  Load-Flake tests/render3d-groundtex-chunkvariant.test.ts (fremde Lane), standalone
+  PASS 10/10; kein neuer Fail.
+- rock-set.ts-Export-Kontrakt (rockTileFor/rockTileSeed/ROCK_FUSS/ROCK_SET) unberührt;
+  Cluster-Parameter ROCK_FUSS-Band gehört zu rocktex.ts — rock-set-Erweiterung nicht nötig.
+- art-director Re-Abnahme: PASS 4/5 (Kernkriterium gebündeltes Geröll erfüllt) —
+  schließt 'Offene Punkte' Nr. 1 der fels-tex-Lane.
+- Commit-Gate: PASS (Scope, Secrets, Build/Test, Doku).
+
+Belege: ~/games/.evidence/m11-worldgen-fels-fuss-cluster/ (Probe-JSONs),
+Doku: docs/lanes/m11-worldgen-fels-fuss-cluster.md (inkl. Vorkommnis-Bericht:
+fuss-probe überschrieb mit Default---out die geroell-Datei fels-fuss-vorher.json;
+Baseline-Zahlen weiterhin in deren Lane-Doku).
+
+Offen für andere Lanes: Steinform-Varietät im Fuß (AD-Folgetruck, kein Blocker);
+Flaky-Test chunkvariant gehört m11-render3d-groundtex-chunkvariant.

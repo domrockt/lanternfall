@@ -40739,11 +40739,17 @@
       "id": 23898,
       "title": "m11-worldgen-fels-fuss-cluster K1: Cluster-Punkt verifiziert (Duplikat-Prüfung + Re-Abnahme + Belege)",
       "description": "Abnahmekriterium: AD-Punkt 3b (buildStones Cluster 40–50 Zentren, 3–6 Steine, kein Einzelpunkt-Muster) messbar erfüllt — Probe-JSON mit Cluster-Metrik in ~/games/.evidence/m11-worldgen-fels-fuss-cluster/, Kontaktbogen shots/abnahme/m11-fels-fuss-cluster-kontaktbogen.png, 11 Gates allPass, 2 Läufe byteidentisch, tsc rc=0, Suite ohne neue Fails, AD-Re-Abnahme ≥4/5. Befund: Umsetzung bereits durch Lane m11-worldgen-fels-fuss-geroell (#23854–#23857) gemerged; dieser Job verifiziert und dokumentiert.",
-      "column": "doing",
+      "column": "done",
       "assignee": "m11-worldgen-fels-fuss-cluster",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T06:07:08Z",
+          "by": "build",
+          "text": "doing → done: Cluster-Punkt (AD 3b) abgeschlossen: Befund Duplikat — Umsetzung bereits durch Lane m11-worldgen-fels-fuss-geroell (#23854–#23857) gemerged; dieser Job verifiziert den gemergten Stand: 11 Probe-Gates allPass=true, Cluster-Metrik 41–45 Komponenten (Band 40–50), Einzelpunkt-Anteil 0, Steine/Cluster 3–6, Determinismus 2 Läufe byteidentisch (PNG md5 fe68edee), Kontaktbogen shots/abnahme/m11-fels-fuss-cluster-kontaktbogen.png, tsc rc=0, Suite 4520/4521 (1 bekannter Flaky in fremder Datei, standalone PASS), AD-Re-Abnahme PASS 4/5, Commit-Gate PASS. Commits 9dc261ec + 27f6d7d3. Belege: ~/games/.evidence/m11-worldgen-fels-fuss-cluster/, Doku docs/lanes/m11-worldgen-fels-fuss-cluster.md"
+        }
+      ],
       "created": "2026-11-30T05:59:45Z",
-      "updated": "2026-11-30T05:59:45Z"
+      "updated": "2026-11-30T06:07:08Z"
     }
   ]
 }
