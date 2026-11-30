@@ -181,6 +181,29 @@ Kriterien 1–3 + ZIELBILD + REF-effekt-winter, Note je Signatur, FAIL mit Hebel
 
 ## K3 — Fixes
 
+**Ausführung Vorab im Temp-Worktree (13:52Z):** Merge noch nicht gelandet → die K3-Edits
+(siehe Tabelle) wurden im wegwerfbaren sprites-bind-Worktree
+(`~/tmp/m11-render3d-fx-zielbild-abnahme/wt-spritesbind`) ausgeführt — keine fremden
+Branches/Worktrees berührt, keine Claim-Edits. Übertragung auf den Lane-Branch erfolgt
+nach Merge-Landing (identische Edits, dann offizieller `--label=nachher`-Lauf).
+
+Ergebnis Vorab-Lauf `--tag=nachher-vorab` (alle Tore grün, enemySheets real 30):
+
+| Signatur | Kern-RGB nachher-vorab | effPx (r2 → vorab) | Befund |
+|---|---|---|---|
+| frost | 0.166/0.355/0.479 | 5079 → **8786** | kräftiger eisblau, größer |
+| storm | 0.270/0.344/0.386 | 5612 → **9524** | blauer/kraftvoller, größer |
+| flail | 0.400/0.363/0.237 | 4817 → **6151** | dunkler/wärmerer Knochenkern |
+| soul_beacon | 0.316/0.342/0.342 | 15622 → **28774** | Scale ×1.5 (Kern-Metrik misst jetzt auch Rand) |
+| thunder_seal | 0.387/0.353/0.259 | 34402 → 32746 | gain 0.7 dunkelt Risse |
+| wrath_pendulum | 0.485/0.370/0.145 | 25810 → 25973 | sat ↑, golden satter |
+| thorn_storm | 0.293/0.438/0.270 | 35575 → **63706** | grüner + Scale ×1.3 |
+| Erhalt thorn/lantern/phoenix/eternal_winter/ember | im Rauschband (±3 %) | – | Kern-RGB-Bänder unangetastet |
+
+tsc rc=0 · tests/render3d-fx-sprites-bind.test.ts 10/10 grün (Pins: gain<1 flail/thunder/
+soul erfüllt 0.7/0.7/0.75, storm gain>1 erfüllt 1.15, ember-Identität bitgleich, Near-White-
+Korridor eingehalten). Probe-Pass alle Tore.
+
 Blocker bis Merge-Landing: fx.ts/weaponsVfx.ts auf dem Branch sind PRE-sprites-bind —
 K3-Edits erst nach main→Lane-Sync (sonst Merge-Konflikte gegen die Bindungs-Lane).
 Claim-Lage: Dora entblockte 12:5xZ (Starter-Datei), Regen 13:08Z hatte die Globs erneut
