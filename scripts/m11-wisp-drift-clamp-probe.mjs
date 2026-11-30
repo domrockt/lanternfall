@@ -133,7 +133,18 @@ for (const an of anchors) {
   let boundMin = Infinity, boundMax = 0;
   let excursionMax = 0; // gerenderte Auslenkung vom Basis-Cluster-Zentrum
   let nearestMax = 0;
+  let clampAmpMaxM = 0; // tatsächlich wirkende Clamp-Amplitude |drift·k| (horizontal)
+  let clampKMin = 1, clampKMax = 0; // iMeta.z-Fenster der gebundenen Wisps
   let centerMin = Infinity, centerMax = 0;
+  for (let i = 0; i < wispsBase.length; i++) {
+    const bx = renderBase[i * 8];
+    const bz = renderBase[i * 8 + 2];
+    if (d2(bx, bz, an.x, an.y) <= PINNED.radiusM ** 2) {
+      const k = renderBase[i * 8 + 6];
+      clampKMin = Math.min(clampKMin, k);
+      clampKMax = Math.max(clampKMax, k);
+    }
+  }
   for (const t of samples) {
     // Gerenderte Positionen (nur gebundene Kandidaten + Rest für boundCount).
     const bound = [];
@@ -145,6 +156,9 @@ for (const an of anchors) {
       const dr = det.wispDrift(t, renderBase[i * 8 + 7]);
       const rx = bx + dr[0] * k;
       const rz = bz + dr[2] * k;
+      if (d2(bx, bz, an.x, an.y) <= PINNED.radiusM ** 2) {
+        clampAmpMaxM = Math.max(clampAmpMaxM, Math.hypot(dr[0] * k, dr[2] * k));
+      }
       const dist = Math.sqrt(d2(rx, rz, an.x, an.y));
       if (dist < nearest) nearest = dist;
       if (dist <= PINNED.radiusM) bound.push([rx, rz]);
@@ -170,6 +184,8 @@ for (const an of anchors) {
     centerDistMinM: Number(centerMin.toFixed(3)),
     centerDistMaxM: Number(centerMax.toFixed(3)),
     excursionMaxM: Number(excursionMax.toFixed(3)), // Drift-Rest-Auslenkung (K4-Band)
+    clampAmplitudeMaxM: Number(clampAmpMaxM.toFixed(3)), // wirkende Amplitude |drift·k| — Clamp-Fenster greift?
+    clampK: { min: Number(clampKMin.toFixed(3)), max: Number(clampKMax.toFixed(3)) }, // iMeta.z der gebundenen Wisps
     nearestDistMaxM: Number(nearestMax.toFixed(3)),
   });
 }
