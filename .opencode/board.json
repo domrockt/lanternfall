@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25419,
+  "next": 25424,
   "cards": [
     {
       "id": 1,
@@ -43664,6 +43664,86 @@
       ],
       "created": "2026-11-30T11:23:24Z",
       "updated": "2026-11-30T11:38:15Z"
+    },
+    {
+      "id": 25419,
+      "title": "m11-render3d-propsgltf-anker-jitter K1 Vorher-Probe",
+      "description": "AC: scripts/m11-anker-props-probe.mjs --tag vorher misst budgetSkipped, gerenderte Positionen der 4 Anker-Exemplare (well/statue/arch/stairs) und Marge-Verstöße; JSON+Closeups nach ~/games/.evidence/m11-render3d-propsgltf-anker-jitter/, committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:08:52Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start Versuch 2: Probe-Skript bauen, vorher-Messung laufen lassen (dist fehlt, Build nötig)."
+        },
+        {
+          "at": "2026-11-30T11:48:37Z",
+          "by": "build",
+          "text": "doing → done: K1 Vorher-Probe: Probe-Skript committed (01b8eeab); Ist: 4/4 Anker gerendert bei Feldmitte, headless 20 Marge-Verstöße (davon 0 gerendert GLB, Fallback rendert ruin_fence z=1.176); Budget-Verdacht widerlegt (22/22 Build-Anker 4/4 Landmarks). Belege ~/games/.evidence/m11-render3d-propsgltf-anker-jitter/."
+        }
+      ],
+      "created": "2026-11-30T11:08:37Z",
+      "updated": "2026-11-30T11:48:37Z"
+    },
+    {
+      "id": 25420,
+      "title": "m11-render3d-propsgltf-anker-jitter K2 Anker-Props priorisieren",
+      "description": "AC: Anker-Instanzen (RUIN_LANDMARK_TYPE_IDS) werden in selectInstancesWithinBudget zuerst gewählt — alle 4 Anker-Typen gerendert, deterministisch, kein Einfluss ohne Anker-Typen im Kandidatensatz.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:48:37Z",
+          "by": "build",
+          "text": "todo → done: K2 done (5d0725b6): Landmarks OHNE Jitter am details-Anker — Hebel abweichend vom Briefing, datenbegründet (Budget wählte 4/4 immer; Defekt war Jitter-Displacement 2,7-4,0 m). Reviewer PASS."
+        }
+      ],
+      "created": "2026-11-30T11:08:37Z",
+      "updated": "2026-11-30T11:48:37Z"
+    },
+    {
+      "id": 25421,
+      "title": "m11-render3d-propsgltf-anker-jitter K3 Feldrand-Clamp",
+      "description": "AC: bindingOffsetPosition clampet auf [PROP_FELDRAND_MARGE_M, FIELD_M-Marge] (Import SSOT worldgen→render3d), Fallback Originalposition; Kernband-Positionen bitgleich.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:48:38Z",
+          "by": "build",
+          "text": "todo → done: K3 done (5d0725b6): Feldrand-Clamp 1,5 m (SSOT-Import worldgen/props), Fallback Basis, Kernband bitgleich (Test-Pin >200 bitgleich). Reviewer PASS."
+        }
+      ],
+      "created": "2026-11-30T11:08:37Z",
+      "updated": "2026-11-30T11:48:38Z"
+    },
+    {
+      "id": 25422,
+      "title": "m11-render3d-propsgltf-anker-jitter K4 Tests",
+      "description": "AC: tests/render3d-anker-props-jitter.test.ts grün (Clamp-Grenzen, Determinismus 3 Seeds, Kernband-Bitgleich); fremde Pins nicht angefasst, sonst requests.md-Eintrag.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:48:38Z",
+          "by": "build",
+          "text": "todo → done: K4 done (3cd1ed80): 9 Tests grün (Clamp-Grenzen 3 Seeds, Kernband-Bitgleich, Landmark-Pin, Budget-Garantie-Pin 22/22, Feld-Build). Fremde Pins pilz-tris-budget/ruinen-props: Vor-Bestand rot auf HEAD, requests.md Zeile 141, Job m11-tests-placeprops-baselines."
+        }
+      ],
+      "created": "2026-11-30T11:08:37Z",
+      "updated": "2026-11-30T11:48:38Z"
+    },
+    {
+      "id": 25423,
+      "title": "m11-render3d-propsgltf-anker-jitter K5 Nachher-Probe + Abnahme",
+      "description": "AC: --tag nachher: 0 gerenderte Basen außerhalb der Marge, 4/4 Anker-Nah-Shots mit sichtbarem Prop in shots/abnahme/, wallProfile G5-ost gegen Vorher, Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T11:48:38Z",
+          "by": "build",
+          "text": "todo → done: K5 done (f8cbe003): Nachher 4/4 Anker nearestDist 0, 0 gerenderte Basen außerhalb Marge, 4 Abnahme-Shots shots/abnahme/ mit sichtbarem Prop+Wisp; build+tsc grün, Suite 4719/4721 (2 Vor-Bestand rot). Reviewer PASS; K6-Diagnose (Pilz unter Oberfläche) in requests.md + Lane-Doku."
+        }
+      ],
+      "created": "2026-11-30T11:08:37Z",
+      "updated": "2026-11-30T11:48:38Z"
     }
   ]
 }
