@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25336,
+  "next": 25340,
   "cards": [
     {
       "id": 1,
@@ -43519,6 +43519,52 @@
       "notes": [],
       "created": "2026-11-30T11:39:03Z",
       "updated": "2026-11-30T11:39:03Z"
+    },
+    {
+      "id": 25336,
+      "title": "m11-render3d-sight-lookat-naechste K1: Vorher-Beleg Distanz geframte Instanz vs. Anker je Rezept",
+      "description": "Probe-JSON: für jede Ruine (ruin_well/statue/stairs/fallen_arch) Distanz des von resolveSightLookAtFromStatus geframten Exemplars (instances/samples[0]) zur nächsten wispRuinAnchors-Instanz. Abnahme: Vorher-JSON in ~/games/.evidence/m11-render3d-sight-lookat-naechste/vorher.json committed + in Lane-Doku referenziert.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T11:46:54Z",
+          "by": "build",
+          "text": "todo → doing: K1 Start: Vorher-Probe (Distanz geframte Instanz vs. Anker je Rezept) — Reproduktion des K4-Befunds der wisp-drift-clamp-Lane."
+        }
+      ],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:46:54Z"
+    },
+    {
+      "id": 25337,
+      "title": "m11-render3d-sight-lookat-naechste K2: Fix nearest-instance + ?sightAnchor=<id>",
+      "description": "resolveSightLookAtFromStatus bevorzugt die Instanz nächst zur Spieler-Pose (deterministisch bei Gleichstand: Listenreihenfolge); Option ?sightAnchor=<typeId> übergibt Anker-Position direkt an die Probe (wispRuinAnchors nur lesend importiert, KEINE Edits an details.ts/propsGltf.ts/worldfield.ts). Kein Spielverhalten außer Framing.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:41:24Z"
+    },
+    {
+      "id": 25338,
+      "title": "m11-render3d-sight-lookat-naechste K3: Unit-Tests tests/render3d-sight-lookat-naechste.test.ts",
+      "description": "Nearest-Wahl, Determinismus bei Gleichstand, Pins: Alter Pfad ohne Pose/Parameter bitgleich (Erhalt sight-lookat-Hook-Lane). Alle Tests grün.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:41:24Z"
+    },
+    {
+      "id": 25339,
+      "title": "m11-render3d-sight-lookat-naechste K4: Nah-Shots der 4 Anker",
+      "description": "Nah-Shots der 4 Ruinen-Anker (?sightAnchor=...), Framing-Ziel = Anker-Exemplar. Gate: Distanz Anker -> Framing-Ziel < 0,5 m je Anker (Probe-JSON + shots/abnahme/m11-sight-lookat-naechste-*.png in git, Mess-JSON nach ~/games/.evidence/).",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:41:24Z"
     }
   ]
 }
