@@ -1,0 +1,45 @@
+# Lane m11-render3d-main-probe-nan — DONE (2026-11-30)
+
+Fix-Job aus requests.md (Theo/env-artist, billboard-punktlicht-tint): sporadisch
+NaN in Kamera `projectionMatrix[0]` im Zielszene-Harness — messen UND beheben.
+
+## Ergebnis (Karten #23619–#23622, alle done, Commits ee7c9898 → 20c0b904)
+
+- **Root-Cause (K1, belegt — Verdacht „Resize-Rennzustand" WIDERLEGT):**
+  `page.evaluate` übergibt genau EIN Argument; die tint-Probe destrukturiert
+  `([res, nearWisp])` aus `[VW, VH, POSE_NEAR_WISP]` → `res` = 1280 (Zahl) →
+  `res[0]/res[1]` = undefined → `setResolution(undefined, undefined)` →
+  `src/render3d/main.ts:885` schrieb `camera.aspect = w / h` UNGESCHÜTZT → NaN
+  → `updateProjectionMatrix` → `projectionMatrix[0] = NaN` → NaN-Frustum
+  culled die ganze Szene (schwarze Frames), kein Selbstheil (Frame-Loop
+  schreibt nie aspect). Beleg: Instrumentierte Probe fängt GENAU EINE
+  NaN-Schreibung in 1389 Writes mit Stack (`main-resize-nan-k1-repro2.json`).
+  Resize-Sturm allein (korrekte Aufrufe): 0 NaN — Baseline
+  `main-resize-nan-k1-baseline.json`.
+- **Fix (K2, 578322c8):** `validResolution`-Guard in `setResolution`
+  (main.ts) — nicht-finite/undefinierte/<1 Größen werden verworfen (warn),
+  gültige Aufrufe bytegleich. tsc rc=0.
+- **Test (K3, 39574abb):** `tests/render3d-main-resize-race.test.ts` 6/6 grün
+  (Vertrag + Gegenprobe + Source-Pins). Suite gesamt 435 Dateien / 4496 Tests
+  rc=0.
+- **Abnahme (K4, 20c0b904):** Gate-Lauf `--gate` rc=0 mit **0 NaN** über die
+  komplette tint-Probe-Abfolge + Resize-Sturm (1413 Writes); Gegenprobe mit
+  der UNVERÄNDERTEN tint-Probe: `proj0` finit (2.819, vorher [null,...]),
+  Ground-Shot hell (mean 104,4 vs. 0,6 schwarz), 0 JS-Fehler, Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (gültig).
+  Belege: `~/games/.evidence/m11-render3d-main-probe-nan/`.
+
+## Restpunkte (offen, NICHT mein Claim)
+
+1. **tint-Probe-eigener 2. Defekt** (fremd, eingefroren): dieselbe Desstruktur-
+   Bug macht `nearWisp = 720` truthy → `setCamera("ground")` wird übersprungen
+   → `ab.in/rand/out` bleiben null. Fix = 1 Zeile in
+   `scripts/m11-billboard-tint-probe.mjs:254-257` (Argument als Objekt) —
+   bei der tint-Lane gemeldet (Team-Kanal 4f1f39). Nah-Shot „Billboards im
+   türkis Pool" + AD-Termin bleiben laut Abgrenzung dort.
+2. Reviewer-Subagent läuft zum Commit-Stand 20c0b904 (Ergebnis nachträglich;
+   Fix ist durch K3-Test gepinnt — bei FAIL: Nachbesserungskarte).
+3. argus [82b53a] (vWorld-Compile-Fehler) im K4-Lauf verifiziert: 0
+   console-errors/pageerrors, Antwort 1cb5b8.
+
+Details: `docs/lanes/m11-render3d-main-probe-nan.md`.
