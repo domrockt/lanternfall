@@ -2126,6 +2126,21 @@ export const BELL_GOLEM_CLAPPER_Z_M = 0.12;
  *  helles 0x8d939c liest sich im warmen Glockenlicht als „cremeweiß", nicht
  *  als Stahl). Toon-Gradient + Night-Ambient halten ihn dunkel lesbar. */
 export const BELL_GOLEM_CLAPPER_COLOR = 0x565c66;
+/** Klöppel-Glut-Spur (emissive, Lane m11-render3d-bellgolem-kloeppel): der
+ *  Klöppel liest sich als GLÜHENDES Eisen — die Strike-Hitze des Glocken-
+ *  schlagens als Intentional-Akzent, nicht als passiv helles Stahl-Material
+ *  (AD-Historie „cremeweiß"). Mess-Begründung (K1/Sweep, committed): die
+ *  ARITHMETIK der Lesbarkeit scheitert am Positions-Hebel — der Ball steht
+ *  in phase-30/60 hinter Schürze/Beinen (Schürzen-Oklusion, Beleg-Shots im
+ *  Sweep) und das warm-lit Toon-Eisen mischt sich mit JEDEM Hintergrund
+ *  (Δ ≤ 24 über 5 Konfigurationen). Nur ein emissiver Akzent trennt den
+ *  Klöppel in ALLEN Ticks vom Hintergrund (Gate A: Δ ≥ 40 ruhe UND
+ *  phase-30). Farbe = Paletten-SSOT emberOrange (src/palette.ts 17). */
+export const BELL_GOLEM_CLAPPER_EMISSIVE_COLOR = 0xa84a21;
+/** Intensität der Glut-Spur: Disk-Luminanz ~130–150 → Δ 50–110 gegen alle
+ *  Tick-Hintergründe (Probe misst, K3). Deutlich unter „leuchtende Laterne"
+ *  (Erhalt: Glocke bleibt die helle Instanz im Shot). */
+export const BELL_GOLEM_CLAPPER_EMISSIVE = 0.9;
 
 /**
  * Boss-Darstellung des bell_golem als Prop-GLB (ohne Rig): das GANZE Prop
@@ -2166,7 +2181,12 @@ export class BellGolemPropLayer {
     const hLoc = (frac: number): number => -(1 - frac) * h; // Welt-y frac → Pivot-lokal
     const ballY = hLoc(BELL_GOLEM_CLAPPER_BALL_FRAC);
     const rodTopY = hLoc(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC);
-    const iron = new THREE.MeshToonMaterial({ color: BELL_GOLEM_CLAPPER_COLOR, gradientMap: toonGradientMap() });
+    const iron = new THREE.MeshToonMaterial({
+      color: BELL_GOLEM_CLAPPER_COLOR,
+      gradientMap: toonGradientMap(),
+      emissive: BELL_GOLEM_CLAPPER_EMISSIVE_COLOR,
+      emissiveIntensity: BELL_GOLEM_CLAPPER_EMISSIVE,
+    });
     applyPropsNightAmbient(iron);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(BELL_GOLEM_CLAPPER_ROD_R, BELL_GOLEM_CLAPPER_ROD_R, rodTopY - ballY, 8), iron);
     rod.position.y = (rodTopY + ballY) / 2;

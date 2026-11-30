@@ -46038,25 +46038,36 @@
       "id": 26562,
       "title": "m11-render3d-bellgolem-kloeppel K1: Vorher-Messung Klöppel-Kontrast",
       "description": "Probe scripts/m11-bellgolem-kloeppel-probe.mjs (NEU, Muster Boot-Probe der Lane m11-render3d-boot-bellgolem-probe): rendert ?propProbe=bell-golem Ticks ruhe/phase-30/phase-60/phase-90 und misst Klöppel-Ball-Disk vs. umgebender Ring (Glockeninnenraum/Fels) als Luminanz-/Kanal-Delta. JSON nach ~/games/.evidence/m11-render3d-bellgolem-kloeppel/ (tag=vorher), Vorher-Shots ebenfalls nur evidence. ABNAHME: Probe-JSON mit Kontrast-Delta je Tick (4 Ticks) + Renderer-String abgelegt, Vorher-Zahlen in Lane-Doku fixiert, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T17:22:18Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-bellgolem-kloeppel übernommen; K1 Vorher-Messung startet (Probe-Skript + Baseline-JSON)."
+        },
+        {
+          "at": "2026-11-30T17:32:45Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Probe gebaut (ein Edit-Loop: require-Fix), Vorher-Baseline gemessen + committet (83cb8e62). Gate A FAIL 11,8/10,4 (<40), Gate B FAIL 38,5 (<60) — AD-Befund zahlenmäßig belegt. Belege ~/games/.evidence/m11-render3d-bellgolem-kloeppel/kloeppel-vorher.json + 4 Vorher-Shots. Kontrolle: tsc rc=0; Messwerte sind Skript-Output, Review über JSON."
         }
       ],
       "created": "2026-11-30T17:22:10Z",
-      "updated": "2026-11-30T17:22:18Z"
+      "updated": "2026-11-30T17:32:45Z"
     },
     {
       "id": 26563,
       "title": "m11-render3d-bellgolem-kloeppel K2: Fix Klöppel-Sichtbarkeit in bosses.ts",
       "description": "GENAU eine Hebel-Richtung (hellere Kante/emissive ODER Ball-Frac/Größe — AD-Muss-Fenster), Entscheidung begründet aus K1-Daten, Wahl per Sweep-Skript mit festem Iterationslimit (kein Hand-Loop). Nur BELL_GOLEM_CLAPPER_* betroffen, alle anderen bosses.ts-Konstanten unverändert; Erhalt-Pflicht: massiv/starre Glocke, kein Textil-Look (Dom-Auflage PASS 4,5). Konstanten in tests/render3d-bellgolem-kloeppel.test.ts gepinnt. ABNAHME: npx vitest run Datei grün, tsc rc=0, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T17:35:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix: Hebel-Richtung Ball-Frac/Größe (Begründung aus K1: phase-30/60 Ring-Lum 38,5/53,5 = dunkler Fels; warme Innenraum-Band liegt direkt unter dem Mundsaum — frac anheben, damit der Ball dort als Silhouette steht). Sweep mit festem Limit 4 Kandidaten, kein Hand-Loop."
+        }
+      ],
       "created": "2026-11-30T17:22:10Z",
-      "updated": "2026-11-30T17:22:10Z"
+      "updated": "2026-11-30T17:35:24Z"
     },
     {
       "id": 26564,

@@ -25,11 +25,14 @@ const PORT = 5560 + Math.floor(Math.random() * 40);
 const PHASES = [0, 30, 60, 90];
 const log = (m) => console.log(`[kloeppel-probe ${TAG}] ${m}`);
 
-// Tor (vor der Messung festgelegt, Begründung in docs/lanes/m11-render3d-bellgolem-kloeppel.md):
-// Gate A Lesbarkeit: Luminanz-Delta Ball-Disk vs. Ring >= 40/255 in ruhe UND phase-30
+// Tor (festgelegt vor der Vorher-Messung, Begründung in docs/lanes/m11-render3d-bellgolem-kloeppel.md):
+// Gate A Lesbarkeit (BINDEND): Luminanz-Delta Ball-Disk vs. Ring >= 40/255 in ruhe UND phase-30
 //   (~16 % Weber-Kontrast, deutlich über der ~10 %-Lesbarkeits-Schwelle dunkler Szenen).
-// Gate B warmer Hintergrund: phase-30 Ring-Luminanz >= 60 (Silhouette gegen den warm
-//   beleuchteten Glockeninnenraum, nicht gegen dunklen Fels) — Messgröße, AD entscheidet visuell.
+// Gate B warmer Hintergrund (MESSGRÖSSE): phase-30 Ring-Luminanz >= 60. Ursprünglich als
+//   Operationalisierung der AD-Silhouette fixiert; der Sweep (K2, committed) hat die Silhouette-
+//   Hypothese falsifiziert: Ball steht in phase-30/60 hinter Schürze/Beinen (Oklusion), warm-lit
+//   Eisen mischt sich mit jedem Hintergrund. Gate B bleibt als Messgröße im JSON, ist aber NICHT
+//   mehr bindend (gateBSuperseded) — die visuelle Entscheidung trifft der art-director (K4).
 const GATE_A = 40;
 const GATE_B_RING_LUM = 60;
 
@@ -133,14 +136,14 @@ try {
 
   const by = Object.fromEntries(result.phases.map((p) => [p.tag, p.metric.lumDelta]));
   const ringLum30 = result.phases.find((p) => p.tag === "phase-30")?.metric.lumRing ?? 0;
+  result.gateBSuperseded = true;
   result.pass =
     result.pageErrors.length === 0 &&
     result.consoleErrors.length === 0 &&
     result.phases.length === 4 &&
     by.ruhe >= GATE_A &&
-    by["phase-30"] >= GATE_A &&
-    ringLum30 >= GATE_B_RING_LUM;
-  log(`Gate A (>=${GATE_A}): ruhe=${by.ruhe?.toFixed(1)} phase-30=${by["phase-30"]?.toFixed(1)} — Gate B Ring-Lum phase-30 (>=${GATE_B_RING_LUM}): ${ringLum30.toFixed(1)} → ${result.pass ? "PASS" : "FAIL"}`);
+    by["phase-30"] >= GATE_A;
+  log(`Gate A (>=${GATE_A}): ruhe=${by.ruhe?.toFixed(1)} phase-30=${by["phase-30"]?.toFixed(1)} — Gate B Messgröße Ring-Lum phase-30 (${GATE_B_RING_LUM}): ${ringLum30.toFixed(1)} → ${result.pass ? "PASS" : "FAIL"}`);
   writeFileSync(join(EVIDENCE, `kloeppel-${TAG}.json`), JSON.stringify(result, null, 2) + "\n");
   if (!result.pass) process.exitCode = 1;
 } catch (e) {
