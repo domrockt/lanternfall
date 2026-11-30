@@ -55,6 +55,11 @@ async function oneRun(n) {
       () => Boolean(window.__bootTimings && window.__bootTimings.titleRendered),
       { timeout: 60000 },
     );
+    // Settle-Wait: Der Atlas-Canvas ist GPU-backed; ein sofortiger
+    // getImageData-Readback kann einen un-committed Raster-Zustand treffen
+    // (Beleg K2: telegraph_disc-Zelle liest sich frueher anders als 2 s
+    // spaeter, settled == Vorher-Wert). 2 s warten, dann hashen.
+    await new Promise((r) => setTimeout(r, 2000));
     r = await page.evaluate(() => {
       // djb2-artiger Hash ueber eine Zeichenkette (wie src/gfx/gen-fx.ts).
       const strHash = (s) => {
@@ -120,6 +125,12 @@ async function oneRun(n) {
       const atlasCanvas = (atlasCanvas0 && atlasCanvas0 instanceof HTMLCanvasElement)
         ? atlasCanvas0
         : ((window.__lfAtlasCanvas ?? null));
+      // Doppel-Leselauf: der ERSTE getImageData-Readback eines GPU-backed
+      // Canvas kann einen veralteten Raster-Snapshot liefern (K2-Beleg:
+      // ohne den Flush des alten CanvasTexture-Konstruktors las sich die
+      // telegraph_disc-Zelle im ersten Read anders als 2 s spaeter). Erster
+      // Read = Flush, zweiter Read = gueltiger Zustand.
+      if (atlasCanvas) atlasCanvas.getContext("2d").getImageData(0, 0, atlasCanvas.width, atlasCanvas.height);
       const sourceHashes = [];
       const atlasHashes = [];
       for (const f of frames) {
