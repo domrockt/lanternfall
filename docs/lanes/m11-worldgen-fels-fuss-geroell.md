@@ -5,7 +5,7 @@ Offene Punkte der Lane m11-worldgen-fels-tex-generator (K5 art-director 3/5, Zie
 Bankhöhen, Krone-Entregularisierung, Commit in fels-tex-Lane). (2) AD-Punkt 3b: Fuß-Geröll
 bündeln — 40–50 Cluster-Zentren mit 3–6 Steinen statt 190 Einzelstreuung in `buildStones`.
 
-## K1 — Vorher-Beleg Cluster-/Stein-Zählung (#23659)
+## K1 — Vorher-Beleg Cluster-/Stein-Zählung (#23659) — ERLUEDIGT
 
 - Probe: `scripts/m11-fels-fuss-probe.mjs` — zählt Connected Components (4-Nachbarn,
   horizontaler Wrap) der `rubble`-Debug-Maske von `makeRockTextureData("fels_fuss", seed)`,
@@ -22,7 +22,7 @@ bündeln — 40–50 Cluster-Zentren mit 3–6 Steinen statt 190 Einzelstreuung 
   `ROCK_FUSS_M+40` über dem Boden) — deshalb die verstreuten Einzelsteine über der
   ganzen Kachelhöhe im 2×-Crop sichtbar.
 
-## K2 — buildStones auf Cluster umstellen (#23660) — ERLUEDIGT
+## K2 — buildStones auf Cluster umstellen (#23660) — ERLUEDIGT (Commit 071b6098)
 
 
 
@@ -105,7 +105,45 @@ bewusst DRAUSSEN (Rezept-Datei, nicht im Claim); die Hebel sitzen in
 Stand nach Umsetzung: 41–45 Masken-Komponenten über 5 Seeds (keine Splitter),
 G1–G5 11/11 PASS, Tests 18/18 grün.
 
-### Runde 3 — abschließend, Urteil folgt
+### Runde 3 — abschließend: **PASS — 4/5** ✅
+
+Alle drei Runde-2-Hebel im Bild bestätigt (Oberlicht-Variation ✓, Cluster-Stapelung ✓,
+Silhouette überall gebrochen ✓). Zitat AD: „Der Fuß erfüllt das Karten-Kriterium K3
+jetzt im Bild: gebündelte, einzeln lesbare Geröll-Haufen mit variativem Steinlicht
+ohne Uniformität … das würde ich so in einem kommerziellen Pixel-Art-Spiel ausliefern."
+Teilnoten: Basis 3/5 (Risse = K5-Lane-Scope, unverändert), Krone 3,5/5, Fuß erfüllt.
+
+Beleg: `shots/abnahme/m11-fels-fuss-kontaktbogen.png` (neu, nach Runde-3-Stand) +
+`~/games/.evidence/m11-worldgen-fels-fuss-geroell/fels-fuss-band-2x.png`.
+
+**Folgetruck-Beobachtungen des AD (keine Rückgabe, für spätere Lanes):**
+1. 1-px-Innenkonturen wirken auf kleinen Steinen (10–12 px) leicht „Sticker-artig" —
+   beim Wiring-Job im Spielmaßstab prüfen, ggf. Kontur nur auf Steine ≥ 14 px.
+2. Mehr Stein-Formvielfalt (eckige, halb verdeckte Steine statt nur Ellipsen).
+3. Krone: vertikale Streifen in der Moosmottlung mitbrechen.
+4. Basis-Risse: Scribble-Curls → gezackte, astende 2–3-px-Bruchlinien (K5-Lane-Scope).
+
+## K4 — Tests Cluster-Band (#23662) — ERLUEDIGT (Commit bb275dad)
+
+tests/worldgen-fels-fuss.test.ts, 4 Pins: Zentren 40–50 über 6 Seeds · Steine je
+Cluster 3–6 + Zentren im Fuß-Band + Mindestabstand ≥ 16 px · rubble-Masken-
+Komponenten 36–50 ohne Streu-Splitter oberhalb des Fuß-Bands · Determinismus
+(gleicher Seed → byteidentisch, anderer Seed → anders). 18/18 grün mit
+rocktex-Suite; G1–G5 11/11 PASS.
+
+## Lane-Abschluss
+
+- Alle 4 Karten (#23659–#23662) done; je ein Karten-Commit plus 2 dokumentierte
+  AD-Fixrunden in K3 und Supervisor-Snapshot 660e4871.
+- AD-Re-Abnahme GESAMT-Kacheln: **PASS 4/5** (Runde 3, siehe oben) —
+  Lane-Kriterium erfüllt.
+- ERHALT-PFlicht erfüllt: G1–G5 der Basistextur allPass, Exports-Vertrag ROCK_*
+  unverändert (+ additive Exports `buildRockFussStones`/`RockFussStone`/
+  `RockFussCluster`), assets/world/rock-set.ts unberührt, worldfield.ts /
+  propsGltf.ts nicht angefasst.
+- Fremd-Griffe: 1 Schwelle in tests/worldgen-rocktex.test.ts (begründet unter
+  K2, per Team-Kanal an tech-lead gemeldet).
+- Final: `npm run build` rc=0, `npm test` 435 Files / 4494 Tests rc=0.
 
 ## ERHALT-PFlicht
 
