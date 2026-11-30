@@ -40529,34 +40529,51 @@
       "id": 23705,
       "title": "m11-render3d-fels-wiring K3 Krone + Fuß + AO-Kontakt",
       "description": "Wand-Bänder nach rock-set ROCK_WALL_BANDS: Krone (Moos-/Graskante, fels_krone) oben, Fuß (Geröll, fels_fuss) unten + dunkler AO-Kontakt-Schatten am Wandfuß, weiche Kante zum Boden. Grenz-Check Krone-Tint gegen G2-Band (Median ≤ 0,34). Geröll-GLB-Props NICHT doppeln (eigener Job m11-worldgen-fels-fuss-cluster; geroell-bindung nicht gemergt → dokumentierter offener Punkt). AK: Probe-Shots zeigen Krone/Fuß, G2-Check im Probe-JSON.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-30T06:10:15Z",
           "by": "build",
           "text": "todo → doing: K3 Start: Krone (Band-Tints nach ROCK_WALL_BANDS) + Fuß-AO + G2-Grenz-Check (Kronen-Kachel-Median ≤ 0.34 als Test-Pin); Fuß-Messung an der Wandebene korrigieren (Probe-Lauf 2)."
+        },
+        {
+          "at": "2026-11-30T06:18:19Z",
+          "by": "build",
+          "text": "doing → blocked: Abschlussbudget (Supervisor 2026-11-30): Lane endet nach K2. Restpunkte stehen in docs/lanes/m11-render3d-fels-wiring.md (Abschnitt 'Offene Restpunkte') — nicht mehr nachgebaut. K3: Krone/Fuß-Feinschliff + Fuß-Messdefinition an Wandebene (Probe-Lauf 2) + G2-Kriterium gegen Kachel-Datenbasis prüfen."
         }
       ],
       "created": "2026-11-30T04:45:39Z",
-      "updated": "2026-11-30T06:10:15Z"
+      "updated": "2026-11-30T06:18:19Z"
     },
     {
       "id": 23706,
       "title": "m11-render3d-fels-wiring K4 Geometrie-Jitter + Licht",
       "description": "Vertex-Jitter/schräge Facetten an Wandflächen (Low-Poly bleibt, Innenkante exakt Kartengrenze: Jitter nur nach außen/Y — Pin BARRIER_REACH_GAP_M unverletzt), Flanken heller als Kronen-Schatten, Mondkante darf greifen, kein Schwarz-Saufen (Wand-Luminanz-Minimum im Probe-JSON). AK: Probe misst Flanken-/Kronen-Luminanz, Tests grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T06:18:19Z",
+          "by": "build",
+          "text": "todo → blocked: Abschlussbudget (Supervisor 2026-11-30): Lane endet nach K2. Restpunkte stehen in docs/lanes/m11-render3d-fels-wiring.md (Abschnitt 'Offene Restpunkte') — nicht mehr nachgebaut. K4: Vertex-Jitter (nur nach außen/Y), Flanken-Licht gegen G4/G5, FIX: N-Wand-Krone ist vertikales Quad in der Wandebene (axis-z-Zweig) statt horizontaler Krone — in Lane-Doku dokumentiert."
+        }
+      ],
       "created": "2026-11-30T04:45:39Z",
-      "updated": "2026-11-30T04:45:39Z"
+      "updated": "2026-11-30T06:18:19Z"
     },
     {
       "id": 23707,
       "title": "m11-render3d-fels-wiring K5 Abnahme + lane-done",
       "description": "Abnahme-Shots Spiel-Kamera N/O/W + S-Klippe nach shots/abnahme/m11-fels-wiring-*.png (explizit git add), art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target) inkl. Re-Abnahme Kacheln (Kontaktbogen shots/abnahme/m11-fels-tex-kontaktbogen.png) in derselben Runde; 0 JS-Fehler im Probe-Harness; Lane-Doku docs/lanes/m11-render3d-fels-wiring.md; .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T06:18:19Z",
+          "by": "build",
+          "text": "todo → blocked: Abschlussbudget (Supervisor 2026-11-30): Lane endet nach K2. Restpunkte stehen in docs/lanes/m11-render3d-fels-wiring.md (Abschnitt 'Offene Restpunkte') — nicht mehr nachgebaut. K5: Abnahme-Shots shots/abnahme/m11-fels-wiring-*.png + art-director ≥ 4/5 inkl. Kacheln-Re-Abnahme (Kontaktbogen) stehen aus; K2-Probe-Lauf 1 belegt Textur-Sichtbarkeit (nord 0.051/ost 0.052/sued 0.041 pixelStd)."
+        }
+      ],
       "created": "2026-11-30T04:45:39Z",
-      "updated": "2026-11-30T04:45:39Z"
+      "updated": "2026-11-30T06:18:19Z"
     }
   ]
 }

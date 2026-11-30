@@ -1,0 +1,31 @@
+Lane m11-render3d-fels-wiring — abgeschlossen nach K2 (Abschlussbudget, Supervisor 2026-11-30).
+
+Erreicht:
+- K1 (#23703, ebcfc41f): Probe scripts/m11-fels-wiring-probe.mjs (Dev-Page,
+  Spiel-Kamera-Replik, Welt-Grid-Messung auf der Wandebene); Vorher-Baseline
+  "graue Quader" belegt (pixelStd 0.017–0.033), Gates G1–G5 vor dem Edit
+  fixiert. Merge-Status geprüft: boden-flatgreen 243f3d3f + fels-tex e22f1327
+  sind Vorfahren von main — after war entriegelt, kein Rebase nötig.
+- K2 (#23704, 5463dab2): Fels-Material verdrahtet — rock-set-Kacheln
+  (fels_basis/krone/fuss) über aRock (role, topY, contactY) in TERRAIN_FRAG;
+  UV nach Wandnormale (Schichten horizontal), Krone 0.75 m / Fuß 0.875 m /
+  AO-Band, Kachel 4 m = 128 Texel/m; Südklippe mit Lippen-Krone + Wasser-
+  Kontakt. Boden-Pfad bitgleich (Reihenfolge-Pin, ERHALT 52 Tests grün, tsc 0).
+- Probe-Lauf 1 (~/games/.evidence/m11-render3d-fels-wiring/k2-fels-material-*):
+  Fels-Textur messbar sichtbar — wallRect pixelStd nord 0.020→0.051,
+  ost 0.028→0.052, sued 0.033→0.041; 0 JS-Fehler, Mesa Intel RPL-S.
+
+Nicht fertig (blocked, Restpunkte in docs/lanes/m11-render3d-fels-wiring.md):
+- K3 (#23705): Krone/Fuß-Feinschliff (Band-Tints aus ROCK_WALL_BANDS),
+  Fuß-Messdefinition an der Wandebene (O-Karte durch Terrainkante verdeckt),
+  G2-Kriterium an Kachel-Datenbasis anpassen.
+- K4 (#23706): Vertex-Jitter + Flanken-Licht; FIX nötig: N-Wand-Krone ist
+  vertikales Quad in der Wandebene statt horizontaler Krone (axis-z-Zweig).
+- K5 (#23707): Abnahme-Shots shots/abnahme/m11-fels-wiring-*.png +
+  art-director ≥ 4/5 inkl. Kacheln-Re-Abnahme stehen aus.
+- Geröll-GLB-Props am Wandfuß offen (geroell-bindung nicht gemergt);
+  Material-Seite reicht für die Abnahme laut Briefing.
+
+Belege: ~/games/.evidence/m11-render3d-fels-wiring/ (vorher-*, k2-fels-material-*).
+Board: #23703/#23704 erledigt (review), #23705–#23707 blocked mit Grund.
+Keine an diese Lane adressierten Team-Kanal-Nachrichten offen.
