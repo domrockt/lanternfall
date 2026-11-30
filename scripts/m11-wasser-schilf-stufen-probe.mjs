@@ -106,6 +106,7 @@ import {
   MOON_DASH_EDGE_HI,
   moonPathDashWeightAt,
   reedMirrorSilhouetteAt,
+  placeShoreReeds,
   waterCellHash,
 } from "/src/render3d/water.ts";
 
@@ -213,11 +214,38 @@ if (water.setMushroomLights) {
   water.setMushroomLights(list);
 }
 
+// K3 Gegenprobe: optionales uReeds-Override (Probe-only, kein water.ts-Edit —
+// gleicher Weg wie der dokumentierte setMushroomLights-Fallback). Wird nach
+// JEDEM water.update neu angewandt (update füllt uReeds aus der Ring-Maske).
+let uReedsOverride = null; // [{x, z, h, w}] | null
+let uReedsSolo = null; // {reed, ri} — Isolations-Messung: nur Slot ri sichtbar
+function applyReedsOverride() {
+  if (uReedsSolo) {
+    // Slots ≠ ri auf (-1000,-1000): außerhalb jedes Frustums,
+    // distance(vWorld, rC) > halfW ⇒ reedSil = 0 (Nachbar-Konfundierung aus)
+    water.uReedCount.value = uReedsSolo.ri + 1;
+    for (let i = 0; i <= uReedsSolo.ri; i++) {
+      if (i === uReedsSolo.ri) {
+        water.uReeds.value[i].set(uReedsSolo.reed.x, uReedsSolo.reed.z, uReedsSolo.reed.h, uReedsSolo.reed.w);
+      } else {
+        water.uReeds.value[i].set(-1000, -1000, 1, 0.22);
+      }
+    }
+    return;
+  }
+  if (!uReedsOverride) return;
+  water.uReedCount.value = uReedsOverride.length;
+  for (let i = 0; i < uReedsOverride.length; i++) {
+    water.uReeds.value[i].set(uReedsOverride[i].x, uReedsOverride[i].z, uReedsOverride[i].h, uReedsOverride[i].w);
+  }
+}
+
 function frameAt(t) {
   lights.update(shore.x + 16, shore.z + 10, t);
   camera.updateMatrixWorld();
   camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
   water.update(t, camera.position, camRight);
+  applyReedsOverride();
   water.setLights(
     lights.moon.position.clone().sub(lights.moon.target.position).normalize(),
     lights.lantern.position);
@@ -609,6 +637,12 @@ function reedSideProfile(px, reed, camPos, side, captureRaw) {
       const nb = [Lraw[i - 1], Lraw[i + 1]].filter((u) => u !== undefined && u !== null);
       return nb.length ? (v + nb.reduce((a, b) => a + b, 0)) / (nb.length + 1) : v;
     });
+    // Hintergrund = Median über [0.12, 0.30] (dort ist die Silhouette wegen
+    // HALF_W_MAX 0.095 sicher vorbei). Getesteter Alternativ-Hebel (linearer
+    // 2-Pass-Fit, Gegenprobe-Lauf 3): bessere Kantenqualität, aber natürliche
+    // Szene nur 9/16 erkannt (fit braucht zu viele gültige BG-Samples am Ufer)
+    // → verworfen, Median bleibt. Rest-Kontamination (konkaver Tiefen-Gradient
+    // am Ufer) wird per saturated-Markierung transparent berichtet.
     const bgv = L.slice(BG0).filter((v) => v !== null).sort((a, b) => a - b);
     if (bgv.length < 10) { prof.push(null); continue; }
     const bg = bgv[Math.floor(bgv.length / 2)];
@@ -644,80 +678,74 @@ function reedSideProfile(px, reed, camPos, side, captureRaw) {
   };
 }
 
-// Treiber: je Horst bis zu 4 Posen probieren; je Pose BEIDE Seiten messen und
-// die Seite mit der größeren Kerb-Summe wählen (Seitenwechsel je Sample würde
-// künstliche Stufen erzeugen). Erste Pose mit ≥ 70 % gültigen Samples gewinnt;
-// pro Horst JS-Truth mit derselben Kamera (formgleich, ri = Uniform-Index).
-function measureReedSteps() {
-  const n = water.uReedCount.value;
-  const perHorst = [];
-  const stepCounts = [];
-  const maxHalfW = [];
-  let measured = 0, saturatedN = 0;
-  for (let ri = 0; ri < n; ri++) {
-    const v = water.uReeds.value[ri];
-    const reed = { x: v.x, z: v.y, h: v.z, w: v.w };
-    let best = null;
-    const attempts = [];
-    for (let k = 0; k < 4 && !best; k++) {
-      const [dx, dz] = REED_POSES[k];
-      const cx = reed.x + dx, cz = reed.z + dz;
-      camera.position.set(cx, Math.max(terrainHeight(cx, cz), 0) + 5.5, cz);
-      camera.lookAt(reed.x, 0, reed.z);
-      camera.updateProjectionMatrix();
-      const frame = renderAndRead();
-      const camPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
-      const capture = ri === 0 && k === 0;
-      const plus = reedSideProfile(frame, reed, camPos, +1, capture);
-      const minus = reedSideProfile(frame, reed, camPos, -1, false);
-      if (plus.error || minus.error) {
-        attempts.push({ pose: k, error: plus.error ?? minus.error });
-        continue;
-      }
-      const pickPlus = plus.dipSum >= minus.dipSum;
-      const pick = pickPlus ? plus : minus;
-      attempts.push({ pose: k, side: pickPlus ? "+" : "-",
-        validSamples: pick.validSamples, dipSum: +pick.dipSum.toFixed(3), satCount: pick.satCount });
-      if (pick.validSamples >= 0.7 * S_SAMPLES.length) {
-        best = { pose: k, side: pickPlus ? 1 : -1, prof: pick.prof, camPos };
-      }
-    }
-    if (!best) {
-      perHorst.push({ ri, x: reed.x, z: reed.z, detected: false, attempts,
-        reason: "keine Pose mit trennbarem Profil (Kontrast/Maske)" });
+// Messung EINES Horsts (bis zu 4 Posen; erste mit ≥ 70 % gültigen Samples
+// gewinnt) + formgleiche JS-Truth mit derselben Kamera. Wird von der natürlichen
+// Szene (alle Horste sichtbar) UND der Solo-Gegenprobe genutzt.
+function measureReedAt(reed, ri) {
+  let best = null;
+  const attempts = [];
+  let pose0Cam = null;
+  for (let k = 0; k < 4 && !best; k++) {
+    const [dx, dz] = REED_POSES[k];
+    const cx = reed.x + dx, cz = reed.z + dz;
+    camera.position.set(cx, Math.max(terrainHeight(cx, cz), 0) + 5.5, cz);
+    camera.lookAt(reed.x, 0, reed.z);
+    camera.updateProjectionMatrix();
+    const frame = renderAndRead();
+    const camPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+    if (k === 0) pose0Cam = camPos;
+    const capture = ri === 0 && k === 0;
+    const plus = reedSideProfile(frame, reed, camPos, +1, capture);
+    const minus = reedSideProfile(frame, reed, camPos, -1, false);
+    if (plus.error || minus.error) {
+      attempts.push({ pose: k, error: plus.error ?? minus.error });
       continue;
     }
-    const truth = jsReedTruthForHorst(best.camPos, reed, ri);
-    // Pixel-Rauschen (Wellen-Kämme verschieben Einzelkanten um ~0.01 m) erzeugt
-    // falsche Plateau-Wechsel (K2-Lauf 1: dev=2 bei ri 2/8/11): Median-of-3 über
-    // die Halbbreiten-Werte vor der (unveränderten) Stufen-Zählung. Die Stufen-
-    // Definition selbst bleibt identisch zur JS-Truth.
-    const raw = best.prof;
-    const prof = raw.map((x, i) => {
-      const vals = [raw[i - 1], raw[i], raw[i + 1]].filter((y) => y !== undefined && y !== null)
-        .sort((a, b) => a - b);
-      return vals.length ? vals[Math.floor(vals.length / 2)] : null;
-    });
-    const steps = countStepsFromProfile(prof);
-    const hh = prof.filter((x) => x !== null);
-    const sat = hh.some((x) => x >= EDGE_SAT_MIN);
-    measured++;
-    stepCounts.push(steps);
-    if (sat) saturatedN++; else maxHalfW.push(...hh);
-    perHorst.push({
-      ri, x: reed.x, z: reed.z, detected: true, pose: best.pose, side: best.side,
-      steps, jsSteps: truth.steps, dev: Math.abs(steps - truth.steps),
-      saturated: sat, maxHalfW: Math.max(...hh), jsMaxHalfW: truth.maxHalfW,
-      prof: raw, profMed: prof, jsProf: truth.prof,
-    });
+    const pickPlus = plus.dipSum >= minus.dipSum;
+    const pick = pickPlus ? plus : minus;
+    attempts.push({ pose: k, side: pickPlus ? "+" : "-",
+      validSamples: pick.validSamples, dipSum: +pick.dipSum.toFixed(3), satCount: pick.satCount });
+    if (pick.validSamples >= 0.7 * S_SAMPLES.length) {
+      best = { pose: k, side: pickPlus ? 1 : -1, prof: pick.prof, camPos };
+    }
   }
-  setCam("shore"); // Restore für die Erhalt-Messwege und Shots
-  camera.updateMatrixWorld(); // proj() muss zur px-Shore-Renderung passen (Matrix frisch)
+  if (!best) {
+    const truth0 = pose0Cam ? jsReedTruthForHorst(pose0Cam, reed, ri) : null;
+    return { ri, x: reed.x, z: reed.z, detected: false, attempts,
+      jsSteps: truth0 ? truth0.steps : null, jsMaxHalfW: truth0 ? truth0.maxHalfW : null,
+      reason: "keine Pose mit trennbarem Profil (Kontrast/Maske)" };
+  }
+  const truth = jsReedTruthForHorst(best.camPos, reed, ri);
+  // Pixel-Rauschen (Wellen-Kämme verschieben Einzelkanten um ~0.01 m) erzeugt
+  // falsche Plateau-Wechsel (K2-Lauf 1: dev=2 bei ri 2/8/11): Median-of-3 über
+  // die Halbbreiten-Werte vor der (unveränderten) Stufen-Zählung. Die Stufen-
+  // Definition selbst bleibt identisch zur JS-Truth.
+  const raw = best.prof;
+  const prof = raw.map((x, i) => {
+    const vals = [raw[i - 1], raw[i], raw[i + 1]].filter((y) => y !== undefined && y !== null)
+      .sort((a, b) => a - b);
+    return vals.length ? vals[Math.floor(vals.length / 2)] : null;
+  });
+  const steps = countStepsFromProfile(prof);
+  const hh = prof.filter((x) => x !== null);
+  const sat = hh.some((x) => x >= EDGE_SAT_MIN);
+  return {
+    ri, x: reed.x, z: reed.z, detected: true, pose: best.pose, side: best.side,
+    steps, jsSteps: truth.steps, dev: Math.abs(steps - truth.steps),
+    saturated: sat, maxHalfW: Math.max(...hh), jsMaxHalfW: truth.maxHalfW,
+    prof: raw, profMed: prof, jsProf: truth.prof,
+  };
+}
+
+function aggReedResults(perHorst) {
+  const stepCounts = perHorst.filter((p) => p.detected).map((p) => p.steps);
+  const maxHalfW = perHorst.filter((p) => p.detected && !p.saturated)
+    .flatMap((p) => p.profMed.filter((x) => x !== null));
   const mean = (arr) => (arr.length ? arr.reduce((u, w) => u + w, 0) / arr.length : null);
   const devs = perHorst.filter((p) => p.detected).map((p) => p.dev);
   return {
-    measured,
-    saturatedN: saturatedN,
+    measured: perHorst.filter((p) => p.detected).length,
+    saturatedN: perHorst.filter((p) => p.detected && p.saturated).length,
     stepsMean: mean(stepCounts),
     stepsMax: stepCounts.length ? Math.max(...stepCounts) : null,
     reedsWithStepFrac: stepCounts.length ? stepCounts.filter((s) => s >= 1).length / stepCounts.length : null,
@@ -727,8 +755,22 @@ function measureReedSteps() {
     devMean: mean(devs), devMax: devs.length ? Math.max(...devs) : null,
     within1Frac: devs.length ? devs.filter((d) => d <= 1).length / devs.length : null,
     perHorst,
-    reedDebugRaw: REED_DEBUG,
   };
+}
+
+// Treiber natürliche Szene: alle Uniform-Horste, Nachbarn sichtbar.
+function measureReedSteps() {
+  const n = water.uReedCount.value;
+  const perHorst = [];
+  for (let ri = 0; ri < n; ri++) {
+    const v = water.uReeds.value[ri];
+    perHorst.push(measureReedAt({ x: v.x, z: v.y, h: v.z, w: v.w }, ri));
+  }
+  setCam("shore"); // Restore für die Erhalt-Messwege und Shots
+  camera.updateMatrixWorld(); // proj() muss zur px-Shore-Renderung passen (Matrix frisch)
+  const res = aggReedResults(perHorst);
+  res.reedDebugRaw = REED_DEBUG;
+  return res;
 }
 
 // (6) Pilz-Spiegel: Erhalt (wie w2/w3-Probe).
@@ -914,6 +956,98 @@ const mushMeasure = measureMushroom(px);
 const jsStepMeasure = jsReedSteps();
 const jsDashEdgeMeasure = jsDashEdgeRise();
 
+// (9) K3 Gegenprobe: Pixel-Zaehler vs. formgleiches JS-Profil über >= 3 Seeds.
+// POSITIONEN: Flachwasser-Band der Probe-Maske (WORLD_SEED 1234, shoreDistance
+// in [−1.5, −0.75] — außerhalb des Ufer-Saums, noch hell genug für Kontrast;
+// greedy-Auswahl mit ≥ 2.0 m Abstand, keine Silhouetten-Überlappung). Der
+// Shader blendet nur Wasser der Ring-Maske (1234) — deshalb müssen die
+// Positionen in 1234-Wasser liegen. GEOMETRIE (h, w) je Horst: aus
+// placeShoreReeds(computeWaterMaskForChunks(0,0,3,3,seed)) des jeweiligen
+// Seeds, ri = Index. Seeds ohne ≥ 12 Horsten im eigenen Maskenfenster werden
+// übersprungen (Kandidatenliste, deterministisch). Kein Repo-Edit: nur
+// uReeds-Override im Probe (wie der dokumentierte setMushroomLights-Fallback).
+function maskShoreDistAt(wx, wz) {
+  const cxi = Math.floor(wx - mask.originX), cyi = Math.floor(wz - mask.originY);
+  if (cxi < 0 || cyi < 0 || cxi >= mask.width || cyi >= mask.height) return null;
+  return mask.shoreDistance[cyi * mask.width + cxi];
+}
+function inWaterOpen(wx, wz) {
+  const d = maskShoreDistAt(wx, wz);
+  return d !== null && d <= -0.75 && d >= -1.5;
+}
+const BAND_CELLS = (() => {
+  const cells = [];
+  for (let cy = 0; cy < mask.height; cy++) {
+    for (let cx = 0; cx < mask.width; cx++) {
+      const i = cy * mask.width + cx;
+      if (mask.water[i] === 1 && mask.shoreDistance[i] <= -0.75 && mask.shoreDistance[i] >= -1.5) {
+        cells.push({ x: mask.originX + cx + 0.5, z: mask.originY + cy + 0.5 });
+      }
+    }
+  }
+  const picked = [];
+  for (const c of cells) {
+    if (picked.length >= 16) break;
+    if (picked.every((p) => Math.hypot(p.x - c.x, p.z - c.z) >= 2.0)) picked.push(c);
+  }
+  return picked;
+})();
+function pearson(xs, ys) {
+  const n = Math.min(xs.length, ys.length);
+  if (n < 2) return null;
+  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my); sx += (xs[i] - mx) ** 2; sy += (ys[i] - my) ** 2;
+  }
+  return sx > 0 && sy > 0 ? sxy / Math.sqrt(sx * sy) : null;
+}
+const seedGegenprobe = [];
+const SEED_CANDIDATES = [1234, 42, 777, 2026, 5555, 90210, 314, 2718, 99, 12345, 7];
+for (const seed of SEED_CANDIDATES) {
+  if (seedGegenprobe.filter((s) => !s.error).length >= 3) break;
+  const maskS = computeWaterMaskForChunks(0, 0, 3, 3, seed);
+  const listS = placeShoreReeds(maskS);
+  if (listS.length < 12 || BAND_CELLS.length < 12) {
+    seedGegenprobe.push({ seed, error: "seed hat nur " + listS.length + " Horste im Maskenfenster" });
+    continue;
+  }
+  const placed = BAND_CELLS.slice(0, Math.min(16, listS.length)).map((c, i) => ({
+    x: c.x, z: c.z, h: listS[i].height, w: listS[i].width,
+  }));
+  const perHorst = [];
+  for (let i = 0; i < placed.length; i++) {
+    // Solo-Isolation: nur Horst i sichtbar (Nachbar-Streifen aus gleicher Pose-
+    // Kamera waren die Kontamination in Gegenprobe-Lauf 1 — Szenen-Effekt, kein
+    // Zähler-Effekt; natürliche Szene misst weiter mit Nachbarn, s. K2).
+    uReedsSolo = { reed: placed[i], ri: i };
+    perHorst.push(measureReedAt(placed[i], i));
+  }
+  uReedsSolo = null;
+  applyReedsOverride(); // Reset auf natürliche Szene
+  setCam("shore");
+  camera.updateMatrixWorld();
+  const rs = aggReedResults(perHorst);
+  const det = rs.perHorst.filter((p) => p.detected);
+  seedGegenprobe.push({
+    seed,
+    placedN: placed.length,
+    measured: rs.measured,
+    saturatedN: rs.saturatedN,
+    devMean: rs.devMean,
+    devMax: rs.devMax,
+    within1Frac: rs.within1Frac,
+    stepCounts: rs.stepCounts,
+    jsStepCounts: rs.perHorst.map((p) => p.jsSteps),
+    pearson: pearson(det.map((p) => p.steps), det.map((p) => p.jsSteps)),
+    perHorst: rs.perHorst.map((p) => ({
+      ri: p.ri, detected: p.detected, steps: p.steps, jsSteps: p.jsSteps,
+      dev: p.dev, saturated: p.saturated, maxHalfW: p.maxHalfW, jsMaxHalfW: p.jsMaxHalfW,
+      prof: p.prof, profMed: p.profMed, jsProf: p.jsProf,
+    })),
+  });
+}
+
 window.__probe = {
   rendererString: (() => {
     const gl = renderer.getContext();
@@ -931,6 +1065,7 @@ window.__probe = {
   reedUniformCount: water.uReedCount ? water.uReedCount.value : null,
   waterMeasure, pathMeasure, pathDashMeasure, reedMeasure, reedStepMeasure,
   mushMeasure, jsStepMeasure, jsDashEdgeMeasure,
+  seedGegenprobe,
 };
 
 window.__probeReady = true;
@@ -1005,6 +1140,7 @@ try {
   result.mushroomSource = await page.evaluate(() => window.__probe.mushroomSource);
   result.reedUniformCount = await page.evaluate(() => window.__probe.reedUniformCount);
   result.jsReedSteps = await page.evaluate(() => window.__probe.jsStepMeasure);
+  result.seedGegenprobe = await page.evaluate(() => window.__probe.seedGegenprobe);
   result.jsDashEdge = await page.evaluate(() => {
     const j = window.__probe.jsDashEdgeMeasure;
     return { ...j, perSeed: undefined }; // perSeed bleibt im Detail-JSON der Seite

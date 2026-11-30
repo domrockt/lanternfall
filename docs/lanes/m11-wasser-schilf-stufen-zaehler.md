@@ -96,3 +96,63 @@ Filterfragwürdigkeit — der JS-Truth-Messbein deckt diese Horste weiterhin ab.
 `Mesa Intel(R) Graphics (RPL-S)` — kein water.ts-/Shader-Edit, dashPeakContrast-
 Tor 0.05 unangetastet (Wert 0.146 wie Baseline).
 
+## K3 — Gegenprobe Pixel vs. JS-Profil über ≥ 3 Seeds (#24978)
+
+**Methode (kein Repo-Edit):** uReeds-Override im Probe (gleicher Weg wie der
+dokumentierte setMushroomLights-Fallback). POSITIONEN: Flachwasser-Band der
+Probe-Maske (WORLD_SEED 1234, shoreDistance ∈ [−1.5, −0.75], greedy ≥ 2.0 m
+Abstand) — der Shader blendet nur Wasser der Ring-Maske (1234). GEOMETRIE
+(h, w) je Horst: aus `placeShoreReeds(computeWaterMaskForChunks(0,0,3,3,seed))`
+des jeweiligen Seeds, ri = Index. JS-Truth je Horst formgleich mit der GLEICHEN
+Pose-Kamera. Getestete Varianten (dokumentiert, je 1 Lauf):
+- Nachbar-Isolation (Solo-Slot, Nachbarn auf (−1000,−1000)): bitgleiche Zahlen
+  wie mit Nachbarn ⇒ Nachbar-Streifen sind NICHT die Kontamination.
+- Linearer Hintergrund-Fit statt Median: bessere Kanten, aber natürliche Szene
+  nur 9/16 erkannt ⇒ verworfen (Median bleibt, Begründung im Code).
+
+**Ergebnis (`gegenprobe-3seeds-probe.json`, iGPU Mesa RPL-S, Determinismus 2×
+bitgleich, alle Erhalt-Gates grün, natürliche Szene 12/16):**
+
+| Seed | platziert | erkannt | devMean | devMax | within1 | Pearson |
+|---|---|---|---|---|---|---|
+| 1234 | 16 | 12 | 0.58 | 1 | **1.00** | ≈ 0 |
+| 5555 | 16 | 14 | 1.14 | 2 | 0.64 | −0.52 |
+| 90210 | 16 | 14 | 0.93 | 3 | 0.86 | ≈ 0 |
+| **Σ** | 48 | **40** | — | — | **33/40 = 0.825** | — |
+
+(Seeds 42/777/2026: kein Wasser im 96×96-Maskenfenster → übersprungen,
+Kandidatenliste deterministisch.)
+
+**Bewertung:** dev ≤ 1 bei 33/40 erkannten Horsten; **alle 7 Ausnahmen (dev ≥ 2)
+sind saturated-kontaminierte Profile** (Ufer-Band, K1-Befund: konkaver Tiefen-
+gradient macht die Silhouetten-Kante gegen das Umfeld untrennbar — 0/5 der
+nicht-kontaminierten Profile weichen ab, 7/35 der kontaminierten). Für die
+kontaminierten Horste bleibt der Pixel-Zähler hinter der JS-Truth zurück; das
+ist die physikalische Messgrenze des Pixel-Wegs am Ufer, kein Filter-Artefakt.
+**Erhalt-Truth bleibt damit das formgleiche JS-Profil** (wie im Briefing
+vorgesehen); der Pixel-Zähler ist als zweites Messbein verlässlich, wo die
+Silhouette pixel-trennbar ist, und markiert die Restfälle transparent
+(`saturated`, `detected:false` mit Versuchsdetails).
+
+**Abnahme-Zahlen (Doku-JSON):** `~/games/.evidence/m11-wasser-schilf-stufen-zaehler/
+gegenprobe-3seeds-probe.json` (perHorst mit prof/profMed/jsProf, attempts),
+natürliche Szene 12/16 in `reedSteps` desselben JSON. Abnahme-Shots:
+`shots/abnahme/m11-schilf-zaehler-ufer-shore.png`,
+`shots/abnahme/m11-schilf-zaehler-gegenprobe-overview.png`.
+
+**Verifikation:** `npm run build` rc=0 · tsc-Teil im Build · Determinismus 2×
+bitgleich (natürliche Szene) · iGPU `Mesa Intel(R) Graphics (RPL-S)` · kein
+water.ts-/Shader-Edit · Gate 0.05 unangetastet · Mess-Sperre nicht genutzt
+(kein FPS-Skript).
+
+## Offene Punkte
+
+1. dev ≤ 1 nicht für ALLE Horste erreichbar: 7/40 Gegenprobe-Horste (sämtlich
+   saturated-kontaminiert) weichen bis zu 3 Stufen ab. Ein Zähler, der auch
+   dort zuverlässig zählt, bräuchte entweder einen Shader-seitigen Trenn-
+   Hebel (water.ts — ausdrücklich NICHT Gegenstand dieser Lane) oder ein
+   anderes Messprinzip (z. B. Differenzbild gegen Solo-Render ohne Horst).
+2. Probe-Shots zeigen die natürliche Szene; die Solo-Gegenprobe-Horste liegen
+   im Flachwasser-Band westlich des Shore-Punkts (Positionen im JSON).
+
+
