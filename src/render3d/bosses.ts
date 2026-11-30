@@ -1840,6 +1840,7 @@ export function bootBossStageProbe(): void {
 // Boss-BBox) für die Kopf-Verdeckungsmessung gegen die Banner-Zone.
 // ---------------------------------------------------------------------------
 const BOSS_SPAWN_KOMP_GAME_CAM = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 } as const;
+export { BOSS_SPAWN_KOMP_GAME_CAM }; // K3-Pin: Guard gegen CAM_SETUP.game (tests/render3d-boss-spawn-komp.test.ts)
 
 export function bootBossSpawnKompProbe(): void {
   const canvas = document.createElement("canvas");
