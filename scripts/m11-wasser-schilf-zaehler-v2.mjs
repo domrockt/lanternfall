@@ -508,58 +508,78 @@ for (let ri = 0; ri < naturalCount; ri++) {
 }
 const mainAgg = aggResults(mainPerHorst);
 
-// --- Diff-Shot: MIT/OHNE/amplified-Differenz für 2 Horste ---------------------
-// Wahl (deterministisch): der Horst mit dem größten JS-maxHalfW unter den
-// VORGÄNGER-saturiert-kontaminierten Klassen (hier: größtes jsMaxHalfW über
-// alle Gegenprobe-Horste) und Horst 0 von Seed 1234 (sauberer Referenzfall).
-function renderDiffPanel(reed, ri, list) {
-  const [dx, dz] = REED_POSES[0];
-  camera.position.set(reed.x + dx, Math.max(terrainHeight(reed.x + dx, reed.z + dz), 0) + 5.5, reed.z + dz);
-  camera.lookAt(reed.x, 0, reed.z);
-  camera.updateProjectionMatrix();
-  const Lwith = renderLum(${T}, list, ri);
-  const withPng = canvas.toDataURL("image/png");
-  const Lwithout = renderLum(${T}, list, -1);
-  const withoutPng = canvas.toDataURL("image/png");
-  // amplified diff: |L_ohne − L_mit| × 8, grayscale
-  const diffCanvas = document.createElement("canvas");
-  diffCanvas.width = ${VW}; diffCanvas.height = ${VH};
-  const dctx = diffCanvas.getContext("2d");
-  const dimg = dctx.createImageData(${VW}, ${VH});
-  let maxD = 0;
-  for (let i = 0; i < Lwith.length; i++) {
-    const d = Math.abs(Lwithout[i] - Lwith[i]);
-    if (d > maxD) maxD = d;
+// --- Diff-Panels (im Modul-Scope gebaut — page.evaluate erreicht nur
+// --- window.__probe): MIT/OHNE/amplified-Differenz je gewähltem Horst.
+// Wahl (deterministisch): der Horst mit dem größten JS-maxHalfW über alle
+// Gegenprobe-Horste (Rand-Klasse, die beim Vorgänger saturierte) + Horst 0
+// von Seed 1234 (sauberer Referenzfall).
+function buildDiffPanels(sel) {
+  const mkPlaced = (seed) => {
+    const mS = computeWaterMaskForChunks(0, 0, 3, 3, seed);
+    const lS = placeShoreReeds(mS);
+    return BAND_CELLS.slice(0, Math.min(16, lS.length)).map((c, i) => ({
+      x: c.x, z: c.z, h: lS[i].height, w: lS[i].width,
+    }));
+  };
+  function panelFor(reed, ri, list, title) {
+    const [dx, dz] = REED_POSES[0];
+    camera.position.set(reed.x + dx, Math.max(terrainHeight(reed.x + dx, reed.z + dz), 0) + 5.5, reed.z + dz);
+    camera.lookAt(reed.x, 0, reed.z);
+    camera.updateProjectionMatrix();
+    const withFrame = (hidden) => {
+      overrideList = list; hiddenRi = hidden;
+      frameAt(${T});
+      overrideList = null; hiddenRi = -1;
+      const cc = document.createElement("canvas");
+      cc.width = ${VW}; cc.height = ${VH};
+      const x2 = cc.getContext("2d");
+      x2.drawImage(canvas, 0, 0);
+      return { cc, L: x2.getImageData(0, 0, ${VW}, ${VH}).data };
+    };
+    const W1 = withFrame(ri);   // MIT Horst
+    const W0 = withFrame(-1);   // OHNE Horst
+    const dc = document.createElement("canvas");
+    dc.width = ${VW}; dc.height = ${VH};
+    const dctx = dc.getContext("2d");
+    const dimg = dctx.createImageData(${VW}, ${VH});
+    let maxD = 0;
+    const nPx = W1.L.length / 4;
+    const lumArr = (d, i) => 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+    for (let i = 0; i < nPx; i++) {
+      const d = Math.abs(lumArr(W0.L, i) - lumArr(W1.L, i));
+      if (d > maxD) maxD = d;
+    }
+    const k = maxD > 0 ? 255 / maxD : 1;
+    for (let i = 0; i < nPx; i++) {
+      const v = Math.min(255, Math.round(Math.abs(lumArr(W0.L, i) - lumArr(W1.L, i)) * k));
+      dimg.data[i * 4] = v; dimg.data[i * 4 + 1] = v; dimg.data[i * 4 + 2] = v; dimg.data[i * 4 + 3] = 255;
+    }
+    dctx.putImageData(dimg, 0, 0);
+    const W = Math.round(${VW} / 2), H = Math.round(${VH} / 2);
+    const comp = document.createElement("canvas");
+    comp.width = W; comp.height = H * 3 + 3 * 18 + 18;
+    const cctx = comp.getContext("2d");
+    cctx.fillStyle = "#06070c"; cctx.fillRect(0, 0, comp.width, comp.height);
+    cctx.fillStyle = "#e8eef5"; cctx.font = "13px monospace";
+    cctx.fillText(title, 6, 14);
+    let y = 18;
+    for (const [src, label] of [[W1.cc, "MIT Horst (alle Uniforms)"], [W0.cc, "OHNE Horst (ri ausgeblendet)"], [dc, "Differenz amplified (normiert auf max)"]]) {
+      cctx.fillStyle = "#cfd8e3"; cctx.font = "12px monospace";
+      cctx.fillText(label, 6, y + 12);
+      y += 18;
+      cctx.drawImage(src, 0, 0, ${VW}, ${VH}, 0, y, W, H);
+      y += H;
+    }
+    return { png: comp.toDataURL("image/png"), maxD: +maxD.toFixed(4) };
   }
-  const k = maxD > 0 ? 1 / maxD : 1;
-  for (let i = 0; i < Lwith.length; i++) {
-    const v = Math.min(255, Math.round(Math.abs(Lwithout[i] - Lwith[i]) * k * 255));
-    dimg.data[i * 4] = v; dimg.data[i * 4 + 1] = v; dimg.data[i * 4 + 2] = v; dimg.data[i * 4 + 3] = 255;
-  }
-  dctx.putImageData(dimg, 0, 0);
-  // Composite: 3 Panels übereinander (0.5×), Labels
-  const W = Math.round(${VW} / 2), H = Math.round(${VH} / 2);
-  const comp = document.createElement("canvas");
-  comp.width = W; comp.height = H * 3 + 3 * 18;
-  const cctx = comp.getContext("2d");
-  cctx.fillStyle = "#06070c"; cctx.fillRect(0, 0, comp.width, comp.height);
-  const img = new Image();
-  const parts = [
-    { src: withPng, label: "MIT Horst" },
-    { src: withoutPng, label: "OHNE Horst" },
-    { src: diffCanvas.toDataURL("image/png"), label: "Differenz (amplified, normiert)" },
+  const wReed = mkPlaced(sel.worst.seed)[sel.worst.ri];
+  const cReed = mkPlaced(sel.clean.seed)[sel.clean.ri];
+  return [
+    panelFor(wReed, sel.worst.ri, mkPlaced(sel.worst.seed),
+      `Gegenprobe seed ${sel.worst.seed} ri ${sel.worst.ri} (jsMaxHalfW ${sel.worst.p.jsMaxHalfW}) — Differenzbild-Prinzip`),
+    panelFor(cReed, sel.clean.ri, mkPlaced(sel.clean.seed),
+      `Gegenprobe seed ${sel.clean.seed} ri ${sel.clean.ri} (Referenz) — Differenzbild-Prinzip`),
   ];
-  let y = 0;
-  for (const p of parts) {
-    cctx.fillStyle = "#cfd8e3"; cctx.font = "12px monospace";
-    cctx.fillText(p.label, 4, y + 12);
-    y += 18;
-    // sync-dekodieren über drawImage vom Framebuffer-Kanvas nicht möglich für
-    // dataURLs — wir zeichnen sample2d-Buffer für mit/ohne bereits beim Rendern;
-    // hier: drawImage über bereits geladene Canvas-Quellen (diffCanvas) direkt,
-    // dataURLs über Image await im Aufrufer.
-  }
-  return { comp, parts, W, H, maxD: +maxD.toFixed(4) };
 }
 
 window.__probe = {
@@ -710,96 +730,10 @@ try {
     worst: { seed: diffPanels.worst.seed, ri: diffPanels.worst.p.ri, jsMaxHalfW: diffPanels.worst.p.jsMaxHalfW },
     clean: { seed: diffPanels.clean.seed, ri: diffPanels.clean.p.ri },
   };
-  const diffPngs = await page.evaluate((sel) => {
-    // Wiederaufbau der gewählten Horste (deterministisch wie oben)
-    const maskS = computeWaterMaskForChunks(0, 0, 3, 3, sel.worst.seed);
-    const listS = placeShoreReeds(maskS);
-    const mask0 = computeWaterMaskForChunks(0, 0, 3, 3, 1234);
-    const cells = [];
-    for (let cy = 0; cy < mask0.height; cy++) {
-      for (let cx = 0; cx < mask0.width; cx++) {
-        const i = cy * mask0.width + cx;
-        if (mask0.water[i] === 1 && mask0.shoreDistance[i] <= -0.75 && mask0.shoreDistance[i] >= -1.5) {
-          cells.push({ x: mask0.originX + cx + 0.5, z: mask0.originY + cy + 0.5 });
-        }
-      }
-    }
-    const picked = [];
-    for (const c of cells) {
-      if (picked.length >= 16) break;
-      if (picked.every((p) => Math.hypot(p.x - c.x, p.z - c.z) >= 2.0)) picked.push(c);
-    }
-    const mkPlaced = (seed) => {
-      const mS = computeWaterMaskForChunks(0, 0, 3, 3, seed);
-      const lS = placeShoreReeds(mS);
-      return picked.slice(0, Math.min(16, lS.length)).map((c, i) => ({
-        x: c.x, z: c.z, h: lS[i].height, w: lS[i].width,
-      }));
-    };
-    function panelFor(reed, ri, list, title) {
-      const REED_POSES = [[7, 4], [4, -7], [-7, -4], [-4, 7]];
-      const [dx, dz] = REED_POSES[0];
-      camera.position.set(reed.x + dx, Math.max(terrainHeight(reed.x + dx, reed.z + dz), 0) + 5.5, reed.z + dz);
-      camera.lookAt(reed.x, 0, reed.z);
-      camera.updateProjectionMatrix();
-      // mit/ohne rendern und Panels direkt aus Canvas-Buffern zeichnen
-      const withL = (hidden) => {
-        overrideList = list; hiddenRi = hidden;
-        frameAt(${T});
-        overrideList = null; hiddenRi = -1;
-        const cc = document.createElement("canvas");
-        cc.width = ${VW}; cc.height = ${VH};
-        const x2 = cc.getContext("2d");
-        x2.drawImage(canvas, 0, 0);
-        return { cc, L: x2.getImageData(0, 0, ${VW}, ${VH}).data };
-      };
-      const W1 = withL(ri);
-      const W0 = withL(-1);
-      const dc = document.createElement("canvas");
-      dc.width = ${VW}; dc.height = ${VH};
-      const dctx = dc.getContext("2d");
-      const dimg = dctx.createImageData(${VW}, ${VH});
-      let maxD = 0;
-      for (let i = 0; i < W1.L.length / 4; i++) {
-        const lw = 0.2126 * W1.L[i * 4] + 0.7152 * W1.L[i * 4 + 1] + 0.0722 * W1.L[i * 4 + 2];
-        const lo = 0.2126 * W0.L[i * 4] + 0.7152 * W0.L[i * 4 + 1] + 0.0722 * W0.L[i * 4 + 2];
-        const d = Math.abs(lo - lw);
-        if (d > maxD) maxD = d;
-      }
-      const k = maxD > 0 ? 255 / maxD : 1;
-      for (let i = 0; i < W1.L.length / 4; i++) {
-        const lw = 0.2126 * W1.L[i * 4] + 0.7152 * W1.L[i * 4 + 1] + 0.0722 * W1.L[i * 4 + 2];
-        const lo = 0.2126 * W0.L[i * 4] + 0.7152 * W0.L[i * 4 + 1] + 0.0722 * W0.L[i * 4 + 2];
-        const v = Math.min(255, Math.round(Math.abs(lo - lw) * k));
-        dimg.data[i * 4] = v; dimg.data[i * 4 + 1] = v; dimg.data[i * 4 + 2] = v; dimg.data[i * 4 + 3] = 255;
-      }
-      dctx.putImageData(dimg, 0, 0);
-      const W = Math.round(${VW} / 2), H = Math.round(${VH} / 2);
-      const comp = document.createElement("canvas");
-      comp.width = W; comp.height = H * 3 + 3 * 18;
-      const cctx = comp.getContext("2d");
-      cctx.fillStyle = "#06070c"; cctx.fillRect(0, 0, comp.width, comp.height);
-      cctx.fillStyle = "#e8eef5"; cctx.font = "13px monospace";
-      cctx.fillText(title, 6, 14);
-      let y = 18;
-      for (const [src, label] of [[W1.cc, "MIT Horst (alle Uniforms)"], [W0.cc, "OHNE Horst (ri ausgeblendet)"], [dc, "Differenz amplified (normiert auf max)"]]) {
-        cctx.fillStyle = "#cfd8e3"; cctx.font = "12px monospace";
-        cctx.fillText(label, 6, y + 12);
-        y += 18;
-        cctx.drawImage(src, 0, 0, ${VW}, ${VH}, 0, y, W, H);
-        y += H;
-      }
-      return { png: comp.toDataURL("image/png"), maxD: +maxD.toFixed(4) };
-    }
-    const wReed = mkPlaced(sel.worst.seed)[sel.worst.ri];
-    const cReed = mkPlaced(sel.clean.seed)[sel.clean.ri];
-    return [
-      panelFor(wReed, sel.worst.ri, mkPlaced(sel.worst.seed), `Gegenprobe seed ${sel.worst.seed} ri ${sel.worst.ri} (jsMaxHalfW ${sel.worst.p.jsMaxHalfW}) — Differenzbild-Prinzip`),
-      panelFor(cReed, sel.clean.ri, mkPlaced(sel.clean.seed), `Gegenprobe seed ${sel.clean.seed} ri ${sel.clean.ri} (Referenz) — Differenzbild-Prinzip`),
-    ];
-  }, diffPanels);
-  const diffPath = resolve(SHOTS, "m11-schilf-zaehler-v2-differenzbilder.png");
-  // beide Panels untereinander in ein PNG via node zeichnen? Nein — 2 Dateien.
+  const diffPngs = await page.evaluate(
+    (sel) => window.__probe.buildDiffPanels(sel),
+    diffPanels,
+  );
   writeFileSync(resolve(SHOTS, "m11-schilf-zaehler-v2-differenz-worst.png"),
     Buffer.from(diffPngs[0].png.split(",")[1], "base64"));
   writeFileSync(resolve(SHOTS, "m11-schilf-zaehler-v2-differenz-referenz.png"),
