@@ -1,0 +1,31 @@
+Lane m11-sim-evo-chest-bind — fertig (K1-K4 done, 4 Commits auf Branch m11-sim-evo-chest-bind).
+
+Ziel: Evolution-Annahme über die Truhen-Kette an die Bind-Quelle geklemmt (offener Punkt
+aus docs/lanes/m11-render3d-evo-hint-wiring.md). SimSource.ts besitzt jetzt die ganze
+Truhen-Kette: Bot-Öffnung (Nähe 200 px, v1 Run.openChest op-für-op) → SIM_EVENT.CHEST in
+den Quellen-Ring (v1 pushChest-Vertrag, index −1, tick-stempelt) → Consumer
+consumeChestEvent wendet chestRewards über die ECHTE Progressions-Kette an
+(applyChestRewardToBuild → kind "evolution" → applyEvolution: Basiswaffe ersetzt,
+maxLevel). Annahme-Ziel = ChestRewardTarget (Default null: keine erfundene zweite
+Build-SSOT; Registrierung der Build-SSOT powerupsLayer.build im Entry = Folgebedarf,
+requests.md eingetragen). Debug: debugSpawnChestNearPlayer/debugOpenChest +
+__lf3dSimBind-Probe-Hook. Demo-Fallback (set/ready) + main.ts unangetastet, Pin
+"Demo-Fallback bleibt getrennt" unverändert erfüllt.
+
+Commits: a234a2a1 (K1 Vorher) · a802022e (K2 Consumer) · 0e014fdc (K3 Pins) ·
+36f05c96 (K4 Nachweis + Doku).
+
+Belege:
+- Vorher: evo-ready bleibt 8 s ohne Annahme (~/games/.evidence/m11-sim-evo-chest-bind/
+  vorher.json, PASS, Renderer ANGLE Intel RPL-S) + Shot shots/abnahme/
+  m11-sim-evo-chest-bind-vorher-1280x720.png ("EVOLUTION BEREIT / PHÖNIXSCHWARM").
+- Nachher: Annahme bei Tick 52, rewards ["evolution:phoenix"], Build [{phoenix, 8}]
+  statt Glutfunke, ready [] nach Annahme (Reset abgeleitet) — nachher.json PASS + Shot.
+- Tests: sim-bind 17/17 (13 Bestands-Pins unverändert), tsc rc=0, npm test rc=0
+  (481 Dateien / 4909 Tests), npm run build rc=0. Erhalt: main.ts, fx.ts, weaponsVfx.ts,
+  worldfield.ts, water.ts, pickups.ts im Lane-Diff leer.
+
+Hinweis: Ein früherer Session-Start dieser Lane wurde durch einen Server-Neustart beendet,
+BEVOR irgendein Commit existierte (K1-K3 waren im Worktree verloren; Beleg im Board-Vermerk
+zu #25668, die fälschlich als "K4 dieser Lane" gesteuert wurde — sie gehört zu
+m11-assets-moorkoenig-prop-anim). Die Lane wurde dann plan-gemäß K1→K4 neu abgearbeitet.
