@@ -1,0 +1,34 @@
+{
+ "id": "moor-queen",
+ "familie": "Bosse — Prop OHNE Rig (bell_golem-Muster, Dom 16:35Z 2026-11-29)",
+ "cellPx": 128,
+ "cols": 8,
+ "rows": 8,
+ "framesPerDir": 8,
+ "dirs": 8,
+ "frames": 8,
+ "worldHeightM": 2.5,
+ "move": "hover",
+ "bobAmplitudeM": 0.15,
+ "dirSpalte": "Spalte 0 = front (zur Kamera), Yaw +45° je Spalte (Uhrzeigersinn von oben)",
+ "frameReihe": "Reihe j = Hover-Bob-Phase bob = bobAmplitudeM * sin(2*pi*j/8); Reihe 0 = Ruhelage",
+ "hasNormal": false,
+ "hasEmissive": false,
+ "herkunft": "Atlas NICHT aus der Forge (kind:prop liefert nur GLB + Kontaktbogen, kein sheet_post): aus der Prop-GLB (Job 20261130-115630-moor-queen-85e3, Konzept bc29 v1) nachgebacken — orthographischer 8x8-Render (Lambert + Hemisphaere/Directional), -colors-64-Quantisierung, kein Outline-/sheet_post-Schritt. proc-Anim-BINDUNG an bosses.ts = separater Job m11-render3d-moorkoenig-procanim-bind (dort GLB-Pfad wie bell_golem).",
+ "quelle": {
+  "recipe": "assets/recipes/enemies/moor-queen.json",
+  "doneDir": "20261130-115630-moor-queen-85e3",
+  "glb": "model.glb",
+  "konzept": "20261130-115233-moor-queen-prop-konzept-bc29 (v1)"
+ },
+ "bake": {
+  "fitM": 2.9761904761904763,
+  "modelSizeM": [
+   1.3505357326110492,
+   2.5,
+   1.4909526322511022
+  ],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "script": "scripts/m11-moorkoenig-prop-probe.mjs --bake"
+ }
+}
