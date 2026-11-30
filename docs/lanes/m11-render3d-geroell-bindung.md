@@ -111,4 +111,68 @@ tests/render3d-groundtex-chunkvariant.test.ts — lastbedingt flaky, einzeln
 
 ## K4 — Nachher-Messung + Sicht (#23524)
 
-— folgt —
+Probe `--label nachher --dist dist` (JSON
+`~/games/.evidence/m11-render3d-geroell-bindung/geroell-bind-nachher.json`, pass=true, 0 JS-Fehler, Renderer RPL-S):
+
+| Beleg | Vorher | Nachher |
+|---|---|---|
+| geroell-steine feldweit | **0** | **6** (loaded `geroell-steine(6×, h=0.66→0.9m)`) |
+| geroell-platte feldweit | **0** | **4** (loaded `geroell-platte(4×, h=0.58→0.4m)`) |
+| Import-HTTP | 404/404 | **200/200** |
+| glbInstances | 81 | 91 (+6+4; budgetSkipped 847 unverändert — Extras laufen außerhalb des Chunk-Budgets) |
+| Pilz-Override | 8a41f3da ✓ | 8a41f3da ✓, dist `bytegleichOverride: true` |
+| dist md5 | — | geroell-steine 69ab15cb…, geroell-platte 3dc544bd… (bytegleich zur Schmiede) |
+
+**Sichtbelege** (`shots/abnahme/`, Kopien im Evidence-Verzeichnis):
+- `m11-geroell-bind-nachher-nah-steine.png` — geroell-steine IN-GAME sichtbar
+  (kantiger, dunkelblau-grauer Facettenstein neben dem Held, Instanz nahe der
+  O-Wand; Nacht-Tint 0x7e8899 auf der GLB-Albedo — kühler als die Forge-
+  Nah-Shots, aber Form/Facetten klar lesbar).
+- `extract-diag-geroell-{steine,platte}.png` (Evidence) — Extraktions-Pfad-
+  Diagnose: GLB durch denselben Pfad wie propsGltf (clone → merge → Normierung
+  0,9 m → MeshToonMaterial) gerendert, beide formklar.
+- Kontaktbogen: `m11-geroell-bind-{vorher,nachher}-{game,fern}.png`.
+
+**Ehrlicher Befund (offener Punkt, NICHT verschwiegen):** geroell-platte ist
+in-game in den sight-Kameras bislang nicht identifizierbar — 4 Instanzen liegen
+alle im Laternen-Ring des Feldzentrums (Übergangs-Ringplatzierung), die flach
+liegende 0,4-m-Platte geht im Laternenlicht unter. Steine sind belegt sichtbar;
+Meshes/Matrizen/Material der Platte sind identisch verdrahtet (Diagnose:
+Instanz-Matrizen an Status-Positionen, Geometry 1377 Verts, BB 0,6×0,4 m,
+Material opak + Textur). **Wichtig für fels-wiring:** die Übergangs-EXTRAS
+(6× steine / 4× platte, Ring 6–40 m, Seeds 905/906) sind bewusst OHNE
+Wandfuß-Bias und werden durch die echte Wandfuß-Platzierung ersetzt; dort
+gehört auch der Sicht-/AD-Gate für beide Typen (bes. Platte) hin. Die
+Bindungs-Einträge `moor_geroell_steine/-platte` stehen bereit.
+
+**Bekannte Ko-Sache:** beim Übergangs-Extras-Pfad nutzen Binding und Extra
+dieselbe GLB-URL (Dedup im Preload/Lade-Pfad, Pins in ladezeit-v2 +
+glb-parallel-load auf 17 gehoben).
+
+## Ergebnis / Übergabe
+
+- Import: beide geroell-Rezepte über `PROP_GLB_RECIPES` im dist (17 GLBs),
+  md5-bytegleich zur Schmiede; Pilz-600-Override bytegleich erhalten.
+- Bindung: `PROP_GLB_BINDINGS.moor_geroell_steine/-platte` (966/994 Tris) als
+  Vertrag für fels-wiring; bis dahin instanzlos (kein Budget-/Fairness-Effekt).
+- Sichtbar: geroell-steine feldweit 6× (in-game belegt), geroell-platte 4×
+  (numerisch belegt, in-game-Sicht offener Punkt → fels-wiring).
+- Pins: 6 Dateien 1:1 gehoben (Semantik gepinnt, Begründungen oben), Suite
+  4433/4434 (1 fremder lastbedingter Timeout, einzeln grün), tsc rc=0,
+  build rc=0, 0 JS-Fehler in allen Probe-Läufen.
+
+## Offene Punkte / Schnitt nach außen
+
+1. **fels-wiring:** echte Wandfuß-Platzierung (Weltgen-Kandidaten für
+   `moor_geroell_steine/-platte` oder worldfield-eigene Instanzen) + Ersetzen
+   der Übergangs-EXTRAS in propsGltf.ts + AO-Band + Sicht-/AD-Gate für beide
+   Typen (bes. geroell-platte, s. K4-Befund).
+2. **Farb-Frage (Beobachtung, kein FAIL):** die GLB-Albedo (MID COOL GREY) liest
+   sich unter dem Nacht-Tint 0x7e8899 deutlich dunkler als in den Forge-Nah-
+   Shots — falls das ZIELBILD am Wandfuß einen helleren Lesbarkeitswert will,
+   wäre `propZielTyp`-Eintrag („stein“ → PROP_ZIEL_STEIN 0x8a948e) der Hebel;
+   gehört NICHT in diese Lane (props.ts fremd geclaimed), Bedarf hiermit
+   dokumentiert.
+3. Teamkanal-Frage an tech-lead (70da0c, 03:46Z) zum Design (neue TypeIds +
+   Übergangs-EXTRAS) blieb ohne Antwort — Decision selbst getroffen und
+   dokumentiert (klein revertierbar).
