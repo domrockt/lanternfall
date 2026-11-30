@@ -40494,7 +40494,7 @@
       "id": 23723,
       "title": "m11-render3d-wisp-ruinen-anker K1: props.ts Anker-Quelle (sichtbare Ruinen, lesender Export)",
       "description": "Abnahmekriterium: props.ts exportiert TypeIds+Positionen der sichtbaren Ruinen-Landmarks als reine Funktion; kein Verhalten geaendert, props-Tests bitgleich gruen.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev (Jonas)",
       "notes": [
         {
@@ -40506,16 +40506,21 @@
           "at": "2026-11-30T05:24:11Z",
           "by": "build",
           "text": "doing → review: K1 fertig: Commit d622ab9b — RUIN_LANDMARK_TYPE_IDS + ruinLandmarks() in props.ts (rein lesend). Geprueft: npx tsc --noEmit rc=0, npx vitest run src/worldgen/props.test.ts 13/13 bitgleich gruen."
+        },
+        {
+          "at": "2026-11-30T06:20:34Z",
+          "by": "build",
+          "text": "review → done: lane #23723, Commits d622ab9b + Snapshot 25fc3930. Reviewer PASS (Pins 1:1, props-Tests bitgleich 13/13, tsc rc=0)."
         }
       ],
       "created": "2026-11-30T05:17:21Z",
-      "updated": "2026-11-30T05:24:11Z"
+      "updated": "2026-11-30T06:20:34Z"
     },
     {
       "id": 23724,
       "title": "m11-render3d-wisp-ruinen-anker K2: WISP-Cluster an Ruinen-Anker binden (details.ts)",
       "description": "Abnahmekriterium: min. 1 Cluster je sichtbarer Ruine deterministisch an der Ruinen-Position (Seed-abgeleitet, Stil der bestehenden Cluster-Verteilung); bisherige Cluster (Blick+3 Pilz) unveraendert; WISP-Formen/Halo/Dither bitgleich; wisp-form-Pins gruen.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev (Jonas)",
       "notes": [
         {
@@ -40527,10 +40532,15 @@
           "at": "2026-11-30T05:30:01Z",
           "by": "build",
           "text": "doing → review: K2 fertig: Commit 207c067c — makeWisps bindet 4 Ruinen-Anker (ruinLandmarks), je 2 Irrlichter <=0.4m; Blick-/Pilz-Cluster unveraendert. Geprueft: tsc rc=0; wisp-form+dichte+akzente+korridor 42/42 gruen; Full-Suite 4504/4504; npm run build gruen. Verifikation (tsx, ~/tmp): wisps 150, je Ruine 2 Wisps <=1m, deterministisch."
+        },
+        {
+          "at": "2026-11-30T06:20:34Z",
+          "by": "build",
+          "text": "review → done: lane #23724, Commits 207c067c + Snapshot 25fc3930. Reviewer PASS; Suite 4504/4504; wisp-form/dichte/akzente/korridor-Pins 42/42 gruen; WISP-Formen unangetastet (keine Hunks details.ts:752-930)."
         }
       ],
       "created": "2026-11-30T05:17:21Z",
-      "updated": "2026-11-30T05:30:01Z"
+      "updated": "2026-11-30T06:20:34Z"
     },
     {
       "id": 23725,

@@ -88,14 +88,32 @@ sichtbar, die WISP-Punkte als türkise Akzente im Umfeld). Alternative für eine
 Look-at-Hook um „Hero-Parken außerhalb des Frames" erweitern (main.ts, fremd) oder ground-
 Kamera auf Ruinen positionierbar machen.
 
+## AD-Urteil Kontaktbogen (nachgetragen)
+
+Art-director-Termin (Subagent, Maßstab kommerziell): **FAIL — Note 2/5.** Befund: in keinem
+Closeup ist die jeweilige Ruine als Prop erkennbar (Held verdeckt den Ankerpunkt), die an
+den Ankerstellen sichtbaren Lichtflecken liest der AD als cremeweiß/gestreckt statt rund
+türkis; die Verteilung auf Spieldistanz (after-ground/overview) ist laut AD sauber und die
+Verbesserung gegenüber dem Vorher real — nur eben nicht als Ruinen-Kopplung BELEGT.
+Muss: alle 4 Closeups neu framem (Ruine erkennbar + beide WISP sichtbar). Nachbessern
+(gegenzuprüfen): WISP-Farbe/Halo in Nahaufnahme — wahrscheinliche Fehl-Attribution des
+Helden-Laternen-Glows als „Wisp" (die gebundenen Irrlichter sind die kleinen türkisen
+Punkte; Probe misst Zentrum-Distanzen 0,34–0,48 m), muss im beweiskräftigen Frame
+geklärt werden.
+
+Konsequenz für diese Lane: der In-Game-/Mess-Teil ist abgenommen (Probe-Gates PASS,
+Cluster-Map, ground/overview laut AD „deutlich sauberer und kommerziell näher"); die
+formale Schließung des offenen Punkts 1 hängt am Belegshot-Framing und damit an
+`src/render3d/main.ts` (fremd, Disponent) — Bedarf ist in
+`/home/ai/games/.dispatch/requests.md` gemeldet (Hero im Belegframe verstecken/versetzen).
+Karte #23725 bleibt bis zum beweiskräftigen Kontaktbogen offen (blocked, Grund s. Board).
+
 ## Offene Punkte
 
-1. **AD-Urteil zum Kontaktbogen** (>= 4/5 gefordert): art-director-Termin angefragt
-   (Subagent), Ergebnis wird im Board/Commit nachgetragen — falls FAIL: Framing-Limit
-   (oben) ist der wahrscheinlichste Grund, nicht die In-Game-Verteilung (Cluster-Map +
-   ground/overview belegen die Kopplung messseitig vollständig).
-2. **Framing-Hook** (s. oben): „Hero aus dem Belegframe räumen" als Bedarf für main.ts
-   (fremd) — 1 Zeile in requests.md wert.
-3. **ground-Korridor 4,37 %** ist im Band, aber 6 pp unter Vorher — falls die AD-Runde das
-   zu dünn findet: WISP_RUIN_AT_COUNT 2→1 (4 Irrlichter frei) oder Ruinen-Irrlichter aus
-   der Wasser-Hash-Rest-Auswahl (wenn dort Spielraum geschaffen wird).
+1. **Beweiskräftiger Kontaktbogen** (AD-Muss): alle 4 Ruinen-Closeups neu framem, sobald
+   main.ts den Hero im Belegframe verstecken/versetzen kann (requests.md, Karte #23725
+   blocked bis dahin). Danach: Klärung WISP-Farbe/Halo in Nahaufnahme (AD-Nachbessern;
+   Verdacht Fehl-Attribution des Laternen-Glows).
+2. **ground-Korridor 4,37 %** ist im Band (3–12), aber 6 pp unter Vorher (10,04) — Hebel
+   falls eine spätere Abnahme das zu dünn findet: WISP_RUIN_AT_COUNT 2→1 oder
+   Ruinen-Irrlichter aus der Wasser-Hash-Rest-Auswahl.
