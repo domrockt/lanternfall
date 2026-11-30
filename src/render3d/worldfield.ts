@@ -43,6 +43,7 @@ import { pathWeight } from "../worldgen/worldfield";
 // der Wiring-Job (diese Lane) konsumiert die Exporte über assets/world/rock-set.ts.
 import {
   ROCK_SET,
+  ROCK_WALL_BANDS,
   makeRockTile,
   type RockTileKind,
 } from "../../assets/world/rock-set";
@@ -359,6 +360,37 @@ const ROCK_AO_S_GLSL = ROCK_FOOT_AO.strength.toFixed(2);
 const ROCK_AO_B_GLSL = ROCK_FOOT_AO.band.toFixed(2);
 const ROCK_TILE_GLSL = ROCK_SET.tileM.toFixed(1);
 
+// Band-Tints (K2, Restpunkt 1 der fels-wiring-Lane): aus ROCK_WALL_BANDS
+// konsumiert (SSOT, kein Duplikat) — Krone mossDark (PAL 29) α 0,08, Fuß
+// nightDeep (PAL 1) α 0,10. Palette-Ausnahme „Licht/Vignette“ wie groundtex-
+// Neutralität: die Struktur trägt die Kachel, der Tint nur die Licht-Stimmung.
+const bandFor = (role: "crown" | "foot") => {
+  const band = ROCK_WALL_BANDS.find((b) => b.role === role);
+  if (!band) throw new Error(`ROCK_WALL_BANDS: Rolle ${role} fehlt`);
+  return band;
+};
+const ROCK_CROWN_BAND = bandFor("crown");
+const ROCK_FOOT_BAND = bandFor("foot");
+const palVecGLSL = (hex: number): string => {
+  const r = ((hex >> 16) & 255) / 255;
+  const g = ((hex >> 8) & 255) / 255;
+  const b = (hex & 255) / 255;
+  return `${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}`;
+};
+const ROCK_CROWN_TINT_GLSL = palVecGLSL(ROCK_CROWN_BAND.tintHex);
+const ROCK_FOOT_TINT_GLSL = palVecGLSL(ROCK_FOOT_BAND.tintHex);
+const ROCK_CROWN_TINT_A_GLSL = ROCK_CROWN_BAND.tintAlpha.toFixed(2);
+const ROCK_FOOT_TINT_A_GLSL = ROCK_FOOT_BAND.tintAlpha.toFixed(2);
+
+// K2b: finale Fels-WANDTEXTUR (Lane m11-assets-fels-wandtextur, K4-Handover
+// #23833, AD PASS 4/5) — 512×512 px, kachelbar, 32 Texel/m → Tile = 16 m.
+// ts-expect-error: kein ambient "*.png"-Modul im Repo (bewusst, Vite löst den
+// Import in Dev und Build auf).
+// @ts-expect-error — PNG-Asset-Import ohne ambient Deklaration
+import rockWallTexUrl from "../../public/v2/textures/fels-wandtextur.png";
+export const ROCK_WALL_TEX_TILE_M = 16;
+const ROCK_WALL_TILE_GLSL = ROCK_WALL_TEX_TILE_M.toFixed(1);
+
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
 const NEAR_FOG_GLSL = /* glsl */ `
@@ -594,6 +626,8 @@ uniform sampler2D uT5; // Wurzeln
 uniform sampler2D uRockBase; // Fels-Körper (fels_basis, rock-set)
 uniform sampler2D uRockCrown; // Felskrone (fels_krone, Mooskante oben)
 uniform sampler2D uRockFoot; // Felsfuß (fels_fuss, Geröll/Kontakt unten)
+uniform sampler2D uRockWall; // K2b: Wandtextur (fels-wandtextur, triplanar)
+uniform float uRockWallMix; // K2b: 0 = nicht geladen (bitgleich K2-Stand), 1 = aktiv
 uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
 uniform vec3 uMoorNight; // K2 Moor-Ton: PAL 28
 uniform vec3 uMoorDark; // K2 Moor-Ton: PAL 29
@@ -650,6 +684,16 @@ void main() {
     // Schichten statt Venetian-Blinds.
     vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL} + 0.3 * sin(uRock * 0.8));
     vec3 rock = texture2D(uRockBase, uvBase).rgb;
+    // K2b Wandtextur (Lane m11-assets-fels-wandtextur, K4-Handover #23833):
+    // triplanar über achsen-planare Projektion nach dominanter Flächennormale,
+    // V-Achse = Welthöhe → Schichten bleiben HORIZONTAL, 32 Texel/m
+    // (512-px-Tile = ${ROCK_WALL_TILE_GLSL} m). Vor dem Ladungs-Abschluss
+    // (TextureLoader, async) ist uRockWallMix = 0 → bitgleich K2-Stand.
+    if (uRockWallMix > 0.001) {
+      vec2 uvWall = abs(nFace.y) > 0.5 ? vWorld.xz
+                  : (abs(nFace.x) > 0.5 ? vec2(vWorld.z, vWorld.y) : vec2(vWorld.x, vWorld.y));
+      rock = mix(rock, texture2D(uRockWall, uvWall / ${ROCK_WALL_TILE_GLSL}).rgb, uRockWallMix);
+    }
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
     float crownMask = 1.0 - smoothstep(0.55, 0.75, dTop);
@@ -659,6 +703,23 @@ void main() {
     }
     if (footMask > 0.001) {
       rock = mix(rock, texture2D(uRockFoot, vec2(uRock / ${ROCK_TILE_GLSL}, 1.0 - dBot / ${ROCK_TILE_GLSL})).rgb, footMask);
+    }
+    // Band-Tints (K2, aus ROCK_WALL_BANDS injiziert): Krone mossDark (Kühl-
+    // grünliche Mooskante, G2 „liest als grüne Kante“), Fuß nightDeep
+    // (dunkler Kontakt, G3). Nur Licht-Stimmung, Struktur bleibt Kachel.
+    rock = mix(rock, vec3(${ROCK_CROWN_TINT_GLSL}), crownMask * ${ROCK_CROWN_TINT_A_GLSL});
+    rock = mix(rock, vec3(${ROCK_FOOT_TINT_GLSL}), footMask * ${ROCK_FOOT_TINT_A_GLSL});
+    // K2b AO-Band am Wandfuß: unterste ~5 % der Wandhöhe ZWEISTUFIG abdunkeln
+    // (Handover #23833, α 0,47/0,55 Schwarz, stufenhaft wie der Pixel-Art-Mock)
+    // — nur im Wandtextur-Pfad (K2-Stand bleibt bitgleich) und NUR unterhalb
+    // der Kronen-Zone (dTop > 1 m > Kronen-Band 0,75 m): Kronen-Außenkanten
+    // (Jitter jy < −0,2) lägen sonst im geclampten footFrac = 0 und würden
+    // fälschlich abgedunkelt (Reviewer #25144).
+    if (uRockWallMix > 0.001 && dTop > 1.0) {
+      float wallH = max(vRock.y - vRock.z, 0.001);
+      float footFrac = clamp((vWorld.y - vRock.z) / wallH, 0.0, 1.0);
+      rock *= footFrac < 0.025 ? mix(1.0, 0.45, uRockWallMix)
+             : footFrac < 0.05 ? mix(1.0, 0.53, uRockWallMix) : 1.0;
     }
     // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
     // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
@@ -1182,6 +1243,21 @@ function barrierRock(buf: BarrierBuf, from: number, role: number, topY: number, 
 /** Segment-Länge der blockigen Kronen (m) — Pixel-art-konforme Stufen. */
 const BARRIER_SEG_M = 2;
 
+/** Eck-Jitter-Amplitude (m, K2 Restpunkt 2): schräge Facetten an Kronenkante
+ *  und Außenfläche. Jitter nur nach außen (jo ∈ [0, amp]) und Y (±amp). */
+export const BARRIER_JITTER_M = 0.35;
+
+/** Jitter an einer Wand-Ecke (Koordinate entlang der Wand). Hängt an der
+ *  quantisierten Eck-KOORDINATE (12,5-cm-Grid), nicht am Segment —
+ *  Nachbarsegmente teilen die Ecke → rissfreie Wand, deterministisch.
+ *  Export nur für den Test-Pin (Determinismus/Bounds, Reviewer #25143). */
+export const cornerJitter = (a: number, salt: number): [number, number] => {
+  const q = Math.round(a * 8);
+  const jy = (hashR(q, salt, SEED ^ 0x51f3) - 0.5) * 2 * BARRIER_JITTER_M;
+  const jo = hashR(q, salt ^ 0x3f7, SEED ^ 0x51f4) * BARRIER_JITTER_M;
+  return [jy, jo];
+};
+
 /**
  * Kartenrand-Barriere + Jenseits-Kulisse als EIN Geometry im Terrain-Material
  * (gleiche Attribute aW0/aW1/aPath/aTint → Splat/Toon/Nebel 1:1 wie der Boden).
@@ -1230,42 +1306,59 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const h = barrierTopM(s, salt);
       const hOut = h * 0.92;
       const tint = 0.85 + 0.3 * hashR(s, salt, SEED ^ 0x51ab);
-      // Vertikal-Gradient (G5 war INVERTIERT): Fuß dunkler, Krone heller.
+      // Eck-Jitter (K2 fels-wiring, Restpunkt 2): schräge Facetten — NUR nach
+      // außen (jo ≥ 0) und in Y (±jy). Die Innenkante bleibt an der Kartengrenze
+      // (BARRIER_REACH_GAP_M-Pin unverletzt); der Jitter hängt an der Eck-
+      // KOORDINATE (12,5-cm-Grid), nicht am Segment → Nachbarsegmente teilen
+      // die Ecken, kein Riss in der Wand.
+      const [jy0, jo0] = cornerJitter(t0, salt);
+      const [jy1, jo1] = cornerJitter(t1, salt);
+      const hIn0 = h + jy0;
+      const hIn1 = h + jy1;
+      const hOut0 = hOut + jy0;
+      const hOut1 = hOut + jy1;
+      // Vertikal-Gradient (kulisse-fix-sued, G5 war INVERTIERT): Fuß dunkler,
+      // Krone heller.
       const tintFoot = tint * WALL_FACE_GRAD.foot;
       const tintTop = tint * WALL_FACE_GRAD.top;
-      // Kronen-Versatz: variable Kronentiefe je Segment (jagt die Außen-
-      // Silhouette, Innenkante bleibt bündig — keine Schlitze).
+      // Kronen-Versatz: variable Kronentiefe je Segment (kulisse-fix-sued, jagt
+      // die Außen-Silhouette) + Eck-Jitter (fels-wiring K2) auf derselben
+      // Außenkante; Innenkante bleibt bündig — keine Schlitze.
       const crownDepth = CROWN * (0.82 + 0.36 * hashR(s, salt, SEED ^ 0x51ad));
       if (axis === "x") {
         const x = at;
         const mark = buf.pos.length / 3;
-        // Innenfläche (Normale −outward·x → zur Karte), Gradient unten→oben
-        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], [tintFoot, tintFoot, tintTop, tintTop]);
+        // Innenfläche (Normale −outward·x → zur Karte), Gradient unten→oben,
+        // x UNVERÄNDERT (Reach-Pin)
+        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, hIn1, t1], [x, hIn0, t0], [-outward, 0, 0], [tintFoot, tintFoot, tintTop, tintTop]);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
-        // Krone (nach außen, leicht abfallend) + Außenfläche
-        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * crownDepth, hOut, t1], [x + outward * crownDepth, hOut, t0], [0, 1, 0], tint);
+        // Krone (nach außen, leicht abfallend + Jitter) + Außenfläche
+        barrierQuad(buf, [x, hIn0, t0], [x, hIn1, t1], [x + outward * (crownDepth + jo1), hOut1, t1], [x + outward * (crownDepth + jo0), hOut0, t0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2); // Krone: kein Fuß-Band
         const xo = x + outward * crownDepth;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
+        barrierQuad(buf, [x + outward * (crownDepth + jo0), hOut0, t0], [x + outward * (crownDepth + jo1), hOut1, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       } else {
         const z = at;
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], [tintFoot, tintFoot, tintTop, tintTop]);
+        // Innenfläche — z UNVERÄNDERT (Reach-Pin), Gradient unten→oben
+        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, hIn1, z], [t0, hIn0, z], [0, 0, -outward], [tintFoot, tintFoot, tintTop, tintTop]);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
+        const zo = z + outward * crownDepth;
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1, hOut, z + outward * crownDepth], [t0, hOut, z + outward * crownDepth], [0, 1, 0], tint);
+        // Krone (nach außen, leicht abfallend) — extends in z (K1-Geometrie-Fix
+        // fels-wiring: vorher vertikales Quad in der Wandebene, extends entlang x).
+        barrierQuad(buf, [t0, hIn0, z], [t1, hIn1, z], [t1, hOut1, zo + outward * jo1], [t0, hOut0, zo + outward * jo0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2);
-        const zo = z + outward * crownDepth;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
+        barrierQuad(buf, [t0, hOut0, zo + outward * jo0], [t1, hOut1, zo + outward * jo1], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       }
@@ -1371,11 +1464,14 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierQuad(buf, [t0, deepY, at], [t1, deepY, at], [t1, h, at], [t0, h, at], [0, 0, -outward], tint);
         barrierWeights(buf, mark, WOOD);
         barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
+        const zo = at + outward * BACKDROP_CROWN_M;
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], crownTint);
+        // Krone extends in z (K1-Geometrie-Fix fels-wiring, wie wall()-axis-"z");
+        // crownTint (kulisse-fix-sued R2): Kronen-Oberseiten dunkel gegen
+        // Weißstreifen-Leseart der "Hecke".
+        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1, hOut, zo], [t0, hOut, zo], [0, 1, 0], crownTint);
         barrierWeights(buf, mark2, WOOD);
         barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
-        const zo = at + outward * BACKDROP_CROWN_M;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, WOOD);
@@ -1617,6 +1713,12 @@ export class WorldField {
         uRockBase: { value: buildRockTileTexture("fels_basis") },
         uRockCrown: { value: buildRockTileTexture("fels_krone") },
         uRockFoot: { value: buildRockTileTexture("fels_fuss") },
+        // K2b: Wandtextur — 1×1-Platzhalter bis der Loader fertig ist
+        // (uRockWallMix = 0 → Kachel-Pfad bitgleich), dann Nearest/Repeat.
+        uRockWall: {
+          value: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType),
+        },
+        uRockWallMix: { value: 0 },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
@@ -1629,6 +1731,26 @@ export class WorldField {
     const terrain = new THREE.Mesh(buildTerrainGeometry(), terrainMat);
     terrain.receiveShadow = true;
     this.group.add(terrain);
+
+    // K2b: Wandtextur asynchron laden (TextureLoader) — bis zum Abschluss läuft
+    // der K2-Stand bitgleich weiter (uRockWallMix = 0 → fels_basis-Kachel).
+    // try/catch: ohne DOM (Node-Tests der Vorgänger-Suiten) wirft ImageLoader
+    // synchron (document.createElementNS fehlt) — dann bleibt es dokumentiert
+    // beim bitgleichen K2-Stand; im Browser lädt die Textur normal.
+    try {
+      new THREE.TextureLoader().load(rockWallTexUrl, (tex) => {
+        tex.magFilter = THREE.NearestFilter; // 32 Texel/m, ganzzahlig — Pixel-Art
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.NoColorSpace; // roher Albedo wie DataTexture-Kacheln
+        terrainMat.uniforms.uRockWall.value = tex;
+        terrainMat.uniforms.uRockWallMix.value = 1;
+      });
+    } catch {
+      // Headless/ohne DOM: Wandtextur bleibt ungeladen → bitgleich K2-Stand.
+    }
 
     // Lane m11-render3d-kartenrand-kulisse (K2): Kartenrand-Barriere + Jenseits-
     // Kulisse — dieselbe Grenzgeometrie wie die Sim (K3: Innenkante auf der

@@ -20,7 +20,7 @@
  * Abnahme-Shots (nur die) später zusätzlich nach shots/abnahme/ (git).
  */
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -37,6 +37,7 @@ function arg(name, fallback) {
 }
 
 const TAG = arg("tag", "vorher");
+const DBG = arg("dbg", ""); // Diagnose: nowater|noterrain|nodetails (main.ts)
 const OUT = resolve(
   arg("out", resolve(homedir(), "games/.evidence/m11-render3d-fels-wiring")),
 );
@@ -247,18 +248,31 @@ try {
   mkdirSync(OUT, { recursive: true });
   const pw = await loadPlaywright();
   browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
-  const page = await browser.newPage({ viewport: { width: VW, height: VH } });
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH } });
+  // K2b: Wandtextur (/v2/textures/fels-wandtextur.png) explizit aus dem Repo
+  // servieren — der Probe-Vite-Server bettet public/ nicht garantiert ein.
+  const repoRoot = resolve(import.meta.dirname, "..");
+  await ctx.route("**/v2/textures/*.png", async (route) => {
+    const name = route.request().url().split("/").pop();
+    const p = resolve(repoRoot, "public/v2/textures", name);
+    if (!existsSync(p)) return route.fulfill({ status: 404, body: "fehlt" });
+    return route.fulfill({ status: 200, contentType: "image/png", body: readFileSync(p) });
+  });
+  const page = await ctx.newPage();
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
   page.on("console", (m) => {
     if (m.type() === "error") result.errors.push(`console: ${m.text()}`);
   });
-  await page.goto(`${base}${DEV_PAGE}?res=host&mock=1&probe=1`, { waitUntil: "load" });
+  await page.goto(`${base}${DEV_PAGE}?res=host&mock=1&probe=1${DBG ? `&dbg=${DBG}` : ""}`, { waitUntil: "load" });
   await page.waitForFunction(() => Boolean(window.__lf3d && window.__lf3d.sight), { timeout: 60000 });
   await page.waitForFunction(() => window.__lf3d.rendererString !== "unknown", { timeout: 15000 });
 
   result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
+  // K2b: TextureLoader ist async — Wandtextur aktiv abwarten (Ladefehler würde
+  // als console-error in result.errors landen und pass=false setzen).
+  await page.waitForTimeout(1200);
 
   const lowResH = await page.evaluate(() => window.__lf3d.lowRes.h);
 
@@ -273,15 +287,16 @@ try {
     const cam = gameCam(view.pose, groundY, lowResH);
     const basis = camBasis(cam.eye, cam.target);
 
-    // Max. Bodenhöhe entlang des gemessenen Wandstreifen (1 m innerhalb der
-    // Wand) — bestimmt die Fuß-/Wand-Rect-y (sonst Bodenpixel im Messfenster).
+    // Max. Bodenhöhe entlang des gemessenen Wandstreifen — K2-Restpunkt 1:
+    // Scan AN DER WANDEBENE (±0,1 statt 1,1 m innen); die Terrainkante verdeckt
+    // sonst das Fuß-Band an O (footRect liegt über der Verdeckungskante).
     let hMax = null;
     if (view.name !== "fels-sued") {
       const r0 = view.rects[0];
       const scanPts = [];
       for (let i = 0; i < 9; i++) {
         const a = r0.a0 + ((r0.a1 - r0.a0) * i) / 8;
-        scanPts.push(r0.plane === "x" ? [r0.at + (view.name === "fels-west" ? 1.1 : -1.1), a] : [a, r0.at - 1.1]);
+        scanPts.push(r0.plane === "x" ? [r0.at + (view.name === "fels-west" ? 0.1 : -0.1), a] : [a, r0.at - 0.1]);
       }
       hMax = await page.evaluate(
         (pts) => Math.max(...pts.map((p) => window.__lf3d.fieldProbe(p[0], p[1]).h)),
