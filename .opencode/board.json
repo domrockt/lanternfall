@@ -44238,6 +44238,39 @@
       ],
       "created": "2026-11-30T11:34:32Z",
       "updated": "2026-11-30T12:22:21Z"
+    },
+    {
+      "id": 25492,
+      "title": "m11-sim-kartenrand-oob-e2e K1 E2E-Probe 10 min Kantenlauf",
+      "description": "scripts/m11-kartenrand-oob-e2e.mjs: Testheld (Autoplay mit Halt-an-der-Kante-Steuerung) 10 min in je 4 Kantenrichtungen + Diagonalen, timeScale beschleunigt für Sim, Render-Frames für Sichtbelege; logged Positionsmin/-max je Achse. Tor: Positionen bleiben innerhalb des 128-m-Felds abzüglich Sim-Marge ([0.3125, 127.6875] m), 0 OOB-Frames. Verify-first: Fix nur bei belegtem OOB. Owner gameplay-dev, Kontrolleure test-auditor + acceptance-auditor.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T12:24:11Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: E2E-Probe scripts/m11-kartenrand-oob-e2e.mjs, Verify-first (kein Fix ohne belegtes OOB)."
+        }
+      ],
+      "created": "2026-11-30T12:23:57Z",
+      "updated": "2026-11-30T12:24:11Z"
+    },
+    {
+      "id": 25493,
+      "title": "m11-sim-kartenrand-oob-e2e K2 Guard-Test kartenrand-oob",
+      "description": "Wenn K1 PASS: Lauf als dauerhaften Guard-Test tests/kartenrand-oob.test.ts verankern (verkürzte, deterministische Variante, gleiche Grenzen). Kein src-Edit nötig. Abnahme: npx vitest run tests/kartenrand-oob.test.ts grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T12:23:57Z",
+      "updated": "2026-11-30T12:23:57Z"
+    },
+    {
+      "id": 25494,
+      "title": "m11-sim-kartenrand-oob-e2e K4 Belege (Shots + JSON)",
+      "description": "shots/abnahme/m11-kartenrand-oob-*.png (Held an N/O/S/W-Kante im Spiel-Kamera-Frame, Barriere sichtbar und stoppt) + JSON mit Positionsgrenzen nach ~/games/.evidence/m11-sim-kartenrand-oob-e2e/. Abnahme: 4 Kanten-Shots + JSON vorhanden und in Lane-Doku referenziert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T12:23:57Z",
+      "updated": "2026-11-30T12:23:57Z"
     }
   ]
 }
