@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25978,
+  "next": 25979,
   "cards": [
     {
       "id": 1,
@@ -44346,11 +44346,22 @@
       "id": 25668,
       "title": "m11-assets-moorkoenig-prop-anim K4: AD-Abnahme + Lane-Doku",
       "description": "art-director >= 4/5 gegen ZIELBILD (REF-boss-moorkoenigin) + K1-Konzept, Kontaktbogen shots/abnahme/m11-moorkoenig-prop-*.png, Belegtext in docs/lanes/m11-assets-moorkoenig-prop-anim.md. AC: AD-PASS >= 4/5 belegt. [lane #25379, Merge bcb038bd]",
-      "column": "doing",
+      "column": "done",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:00:43Z",
+          "by": "build",
+          "text": "doing → done: AD-Abnahme belegt abgeschlossen (Supervisor-Steer): docs/lanes/m11-render3d-moorkoenig-procanim-bind.md — R3 PASS 4,2/5 (R1 3,1 FAIL, R2 3,4 FAIL), Beleg-Shots shots/abnahme/m11-moorkoenig-*.png bereits auf main (Merge m11-render3d-moorkoenig-procanim-bind)."
+        },
+        {
+          "at": "2026-11-30T14:01:16Z",
+          "by": "build",
+          "text": "done → done: AD-Abnahme belegt abgeschlossen (Supervisor-Steer): docs/lanes/m11-assets-moorkoenig-prop-anim.md — art-director R2 PASS 4,25/5 (2026-11-30, Pixel-Nachmessung; R1 FAIL 3,5/5); Bind-Lane docs/lanes/m11-render3d-moorkoenig-procanim-bind.md zusätzlich AD PASS 4,2/5. Kontaktbögen shots/abnahme/m11-moorkoenig-*.png auf main."
+        }
+      ],
       "created": "2026-11-30T12:53:29Z",
-      "updated": "2026-11-30T12:53:29Z"
+      "updated": "2026-11-30T14:01:16Z"
     },
     {
       "id": 25685,
@@ -44983,6 +44994,16 @@
       "notes": [],
       "created": "2026-11-30T13:55:01Z",
       "updated": "2026-11-30T13:55:01Z"
+    },
+    {
+      "id": 25978,
+      "title": "merge-m11-render3d-gem-glint-optik Fix: 13 Test-Failures nach Merge untersuchen/fixen",
+      "description": "Merge 87a6c71f (m11-render3d-gem-glint-optik) brachte 0 src-Änderungen, aber `npm test` auf main zeigt 12 Dateien / 13 Tests FAIL (4905 Tests). Abnahmekriterium: vitest run rc=0 ohne FAILs oder jede Failure als fremd/flaky einzeln belegt; dann Commit pro Fix-Karte.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-30T14:00:54Z",
+      "updated": "2026-11-30T14:00:54Z"
     }
   ]
 }
