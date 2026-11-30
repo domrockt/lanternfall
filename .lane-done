@@ -1,0 +1,28 @@
+Lane m11-assets-moorkoenig-rosaquadrat — rosa Quadrat zwischen den Beinen des Moorkönigs entfernt.
+
+K1 Befund (#26079): Ursache = Gap-Innenflächen im Schrittraum des GLB (Becken-/Schritt-
+Innenfläche, durch die Beinlücke sichtbar) mit Tuch- (u 0.06-0.105/v 0.732-0.76) und
+Olive-UV-Zellen (u 0.19-0.30/v 0.71-0.73); warmes Lantern-Toon-Licht liest sie rosa-beige.
+Textur-Re-Color verworfen: Olive-Zellen mit 118 Außen-Dreiecken geteilt.
+Beleg: in-page-Probe (scripts/m11-moorkoenig-rosaquadrat-probe.mjs, THREE.Raycaster,
+faceIndex/UV/texRGB je ROI-Pixel) + Vorher-Shot.
+
+K2 Fix (#26080): 54 Gap-Innenfaces regelbasiert degeneriert (i,i,i = Nullfläche) via
+scripts/m11-moorkoenig-rosaquadrat-fix.py — reproduzierbar, keine Hand-Kopien, Rezepte/
+bosses.ts unberührt. md5 model.glb 679b6fdc7f0b01d6afb96c7671157924 -> e171a1496e1b71335ba482984bf40d6f;
+POSITION/NORMAL/TEXCOORD/BufferViews bitidentisch; atlas.png/sheet.json unverändert.
+Tests moorkoenig-prop + render3d-moorkoenig-procanim 33/33 grün, tsc ok.
+
+K3 Nachweis (#26081): Nachher-Nah-Shot gleicher Kamera-Pose, Glow-an — Rosa-px ROI
+505 -> 140 (Rest = beleuchtete Becken-Haut/Glow am Rand, kein flaches Quadrat),
+Quadrat-Kern 194 -> 63 px, Median rgb [184,156,70] -> [92,95,67] (dunkel).
+Silhouette/Größe bitgleich (screenRect identisch 776.251 px / heightFrac 1.0781264).
+Renderer: ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) — kein SwiftShader.
+
+K4 Doku (#26082): docs/lanes/m11-assets-moorkoenig-rosaquadrat.md; AD-Abnahme PASS
+Note 4 (muss-neu nichts; optionale Nachbesser: gezackte dunkle Kanten 1-2 px,
+separater Befund helles Umhang-Innenflächen-Feld — vor dem Fix vorhanden).
+Team-Kanal: afa85c (engine-dev) mit Status done beantwortet.
+
+Belege: ~/games/.evidence/m11-assets-moorkoenig-rosaquadrat/ (probe-vorher/nachher.json,
+k1-befund.json, k3-pixelzaehlung.json) + shots/abnahme/m11-moorkoenig-rosaquadrat-{vorher,nachher}.png.
