@@ -27,6 +27,7 @@ import { SimEventsBridge } from "./simEventsBridge";
 import { SimEventRing, SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
 import { pxToM } from "../sim/units";
 import { POWERUP_OFFER_SEED, PowerupsLayer } from "./powerups";
+import { PickupsLayer } from "./pickups";
 import { biomeWeights } from "../worldgen/biome";
 import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
@@ -813,6 +814,36 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? new SimEventsBridge(bindSource.simView.enemies, fxRing)
     : null;
   fxProducer?.markBaseline();
+  // Lane m11-render3d-pickups-live-wiring (K2): Pickup-Ebene im Spiel-Entry —
+  // Gem-XP (Gem-Glint) kommt jetzt im ECHTEN Frame an (Offener Punkt 1 der
+  // Lane-Doku m11-render3d-gem-glint-optik; der Layer renderte bisher nur im
+  // Probe-Entry). EIGENER Ring + EIGENE Brücke auf derselben SoA-Sicht (Muster
+  // fxRing): zwei Brücken halten je eigene Delta-Snapshots (Vertrag
+  // simEventsBridge.ts), ein Ring pro Consumer (Vertrag events.ts: drain
+  // leert) — so verlieren FxLayer und PickupsLayer keine DEATH-Ereignisse
+  // aneinander. DEATH → Gem-Drops am echten GemDirectorSoA; CHEST/BOSS
+  // (Herzen) fließen, sobald deren Produzenten pushen (Interim wie beim
+  // fx-Ring). Sicht-/Rezept-Pfad pickups.ts UNVERÄNDERT (Sparkle GENAU 1 px,
+  // candleWhite, ~30 % Duty — Rezept-Muss dieser Lane).
+  const pickups = new PickupsLayer(scene);
+  // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
+  pickups.mesh.name = "pickups";
+  // K4-Fix (Diagnose, diese Lane): die Instanz-Quads stehen via Rezept auf +Z
+  // (q = Identität in pickups.render — pickups.ts UNVERÄNDERT, Rezept-Muss).
+  // Die Spiel-/Sight-Kameras blicken von Süden nach Norden (eye z = sz −
+  // cos(tilt)·dist) und sehen damit die RÜCKSEITEN der Quads → FrontSide-
+  // Culling hat ALLE Fragmente entfernt (Diagnose: Draw +6 tris, 0 Pixel im
+  // Frame, auch mit konstantem Fragment-Shader und ohne Post-Pipeline; im
+  // Probe-Entry waren die Gems sichtbar, weil dessen Kamera von Norden (+z)
+  // blickt). DoubleSide macht die Ebene kameraunabhängig sichtbar — der
+  // Oktahedron-Körper ist links-rechts-symmetrisch, der Sparkle bleibt GENAU
+  // 1 px (Spiegelung erhält die Pixelzahl), Rezept-Atlas unberührt.
+  (pickups.mesh.material as THREE.ShaderMaterial).side = THREE.DoubleSide;
+  const pickupsRing = new SimEventRing();
+  const pickupsProducer = bindSource?.simView
+    ? new SimEventsBridge(bindSource.simView.enemies, pickupsRing)
+    : null;
+  pickupsProducer?.markBaseline();
   // K1 (m11-render3d-hero-gameentry-bind): Held im Spiel-Entry — der Stub
   // ("rendered: false", offener Punkt m11-assets-mira-bind) ist damit erledigt:
   // hero.ts liefert den SSOT-Lade-Pfad (FIGURE_SHEET_SOURCES inklusive der
@@ -937,6 +968,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     // Delta wird je Frame gebatcht (Interim, Lane-Doku); Tick-Stempel ist
     // der SIM-Tick, nie die Wanduhr. Drain passiert in fx.update (unten).
     if (fxProducer) fxProducer.observeTick(source.tickNow?.() ?? 0);
+    // K2 (m11-render3d-pickups-live-wiring): Pickup-Brücke NACH dem Sim-Schritt
+    // bedienen (Delta-Detektor, dieselbe Tick-Quelle wie fxProducer).
+    if (pickupsProducer) pickupsProducer.observeTick(source.tickNow?.() ?? 0);
     // K3: LEVEL_UP-Anker je Frame aktuell halten (FxLayer liest ihn in update).
     levelUpAnchor.x = sim.playerX;
     levelUpAnchor.z = sim.playerZ;
@@ -960,6 +994,16 @@ export function createRenderer(options: RendererOptions = {}): void {
     // Change für den Mock-Pfad.
     powerupsLayer.stepSim(dt);
     powerupsLayer.render(pxToM(sim.playerX), pxToM(sim.playerZ), lights.lantern.position, tSec);
+    // K2 (m11-render3d-pickups-live-wiring): Pickup-Ebene im Frame-Pfad —
+    // EIN drain je Frame (DEATH → Drops an der Todesposition, Vertrag
+    // events.ts: Push passiert nur in observeTick, nie während des Drains),
+    // dann EIN Sim-Schritt mit der ECHTEN Spielerposition (Meter → v1-Pixel,
+    // wie powerupsLayer) und der Mirror in die Instanzen (dieselbe Laterne wie
+    // Gegner/Held). Ohne Tode bleibt mesh.count 0 (PARK-Slots) → kein Draw,
+    // kein Verhalten-Change (auch im Mock-Pfad ohne Brücke).
+    pickups.drainEvents(pickupsRing);
+    pickups.stepSim(dt, pxToM(sim.playerX), pxToM(sim.playerZ));
+    pickups.render(lights.lantern.position, tSec);
     // K6: Boss-Slots je Frame aus dem BossMirror (tick-genau, PARK_M-Slots
     // bleiben unsichtbar — syncMirror-Vertrag bosses.ts). Laterne = dieselbe
     // Warm-Quelle wie für Gegner/Requisiten.
