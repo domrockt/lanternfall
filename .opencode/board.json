@@ -41868,16 +41868,21 @@
           "at": "2026-11-30T08:36:55Z",
           "by": "build",
           "text": "doing → review: K1 fertig (Commit 473dd317): 30/30 geprueft, Inventar-Tabelle + Fehlende-Liste (14 Proc-Props) + Offene-Humanoiden-Liste (7) + Moorkoenigin in docs/lanes/m11-assets-enemies-forge-rest.md, Maschinenbeleg ~/games/.evidence/m11-assets-enemies-forge-rest/k1-inventar.json. Bind-Code billboards.ts dokumentiert."
+        },
+        {
+          "at": "2026-11-30T09:31:29Z",
+          "by": "build",
+          "text": "review → review: Commit 473dd317: Inventar 30/30 (15 Forge gebunden, 14 Proc, 7 offene Humanoiden, Moorkoenigin v1-Bridge), Bind-Code dokumentiert, Beleg k1-inventar.json in ~/games/.evidence/m11-assets-enemies-forge-rest/."
         }
       ],
       "created": "2026-11-30T08:33:06Z",
-      "updated": "2026-11-30T08:36:55Z"
+      "updated": "2026-11-30T09:31:29Z"
     },
     {
       "id": 24282,
       "title": "m11-assets-enemies-forge-rest K2: Rezepte + Bake fehlende Humanoiden + Moorkoenigin",
       "description": "Rezepte + Schmiede-Bake (px 512, 8 Richtungen, Stil wie bisherige Forge-Gegner = niedlich-schaurige Moor-Chibis, Palette gedeckt, Silhouette auf einen Blick erkennbar - sinnlos-Lesung = FAIL) fuer die aus K1 priorisierten offenen/fehlenden Humanoiden + Moorkoenigin. Abnahmekriterium: je Figur Kontaktbogen (4 Ansichten) in ~/games/.evidence/, Deliverables public/v2/figures/<typ>/ (Dateinamen wie mira), GLB <= 8 MB, art-director >= 4/5.",
-      "column": "doing",
+      "column": "review",
       "assignee": "asset-smith",
       "notes": [
         {
@@ -41889,52 +41894,73 @@
           "at": "2026-11-30T09:28:32Z",
           "by": "build",
           "text": "K2 Endstand nahe: ghoul 4/5 PASS + wraith 4/5 PASS (Neuurteil despeckle-Repost) -> Deliverables public/v2/figures/{ghoul,wraith}; moor-queen Konzept-zuerst FAIL ~2/5 (Klotz-Lesung, B1 erneut belegt) -> kein weiterer Versuch, Prop-Hebel bleibt offene Dom/Lead-Entscheid. Commits 7a4febaa + 9748a95e."
+        },
+        {
+          "at": "2026-11-30T09:31:29Z",
+          "by": "build",
+          "text": "doing → review: Commits 7a4febaa/9748a95e/1971a7a9: ghoul 4/5 + wraith 4/5 PASS (AD-Subagent) -> Deliverables public/v2/figures/{ghoul,wraith} (8 dirs x 8 frames, px 277-279, Dateinamen wie mira); moor-queen Konzept-zuerst FAIL ~2/5 (Klotz-Lesung, B1 belegt) -> kein Deliverable, Rezept+Belege dokumentiert, naechster Hebel = offene Dom/Lead-Entscheid."
         }
       ],
       "created": "2026-11-30T08:33:06Z",
-      "updated": "2026-11-30T09:28:32Z"
+      "updated": "2026-11-30T09:31:29Z"
     },
     {
       "id": 24283,
       "title": "m11-assets-enemies-forge-rest K3: weitere fehlende Typen nach Zeitbudget",
       "description": "Weitere fehlende Typen aus K1, solange Zeitbudget reicht (mindestens die augenfaelligsten Platzhalter im Spielgeschehen). Abnahmekriterium: jede Figur eigener Commit, je Kontaktbogen + art-director >= 4/5.",
-      "column": "todo",
+      "column": "review",
       "assignee": "asset-smith",
       "notes": [
         {
           "at": "2026-11-30T09:28:32Z",
           "by": "build",
           "text": "K3: crow 4/5 PASS -> Deliverable public/v2/figures/crow; slime Re-Bake ed76 (neuer Hebel cleanup rebuild + pin_colors + LARGE disc eyes) in AD-Abnahme; mudling 2x NOT_ANIMATED (caf7 Bild-Pfad, 4d47 Beschreibung-Pfad) = ehrlicher FAIL an der Rig-Grenze, kein 3. Versuch. Coverage-Pin 16 (ghoul/wraith/crow)."
+        },
+        {
+          "at": "2026-11-30T09:31:29Z",
+          "by": "build",
+          "text": "todo → review: Commits 7a4febaa/1971a7a9: crow 4/5 PASS -> public/v2/figures/crow; slime Re-Bake ed76 FAIL 2/5 (2. Versuch verbraucht), mudling NOT_ANIMATED x2 (Rig-Grenze) -> ehrliche FAILs mit smithy-Hebeln, Rest bleibt Proc-Prop."
         }
       ],
       "created": "2026-11-30T08:33:06Z",
-      "updated": "2026-11-30T09:28:32Z"
+      "updated": "2026-11-30T09:31:29Z"
     },
     {
       "id": 24284,
       "title": "m11-assets-enemies-forge-rest K4: art-director-Abnahme je Kontaktbogen >= 4/5",
       "description": "art-director je Kontaktbogen >= 4/5 (Platzhalter-/Klotz-Lesung = FAIL), skill scene-review-vs-target gegen ZIELBILD-Stimmung. Abnahmekriterium: Urteil mit Beleg je Figur in der Lane-Doku/Karte.",
-      "column": "todo",
+      "column": "review",
       "assignee": "art-director",
       "notes": [
         {
           "at": "2026-11-30T09:28:32Z",
           "by": "build",
           "text": "K4: witchling 2/5, lich 3/5, voidcaller 2/5 (Regression), cultist + banshee Profile geschlossen = FAIL mit smithy-Hebeln (Bittzeilen requests.md 09:00Z + teamchat fe2341); ghoul/wraith 4/5, crow 4/5, slime-ed76 in Pruefung. Belege ~/games/.evidence/m11-assets-enemies-forge-rest/ad-k4/."
+        },
+        {
+          "at": "2026-11-30T09:31:29Z",
+          "by": "build",
+          "text": "todo → review: Commits 9748a95e/1971a7a9: AD-Endtabelle 12 PASS / 5 offene Humanoiden (cultist, banshee, witchling, lich, voidcaller) mit smithy-Hebeln (requests.md 09:00Z, teamchat fe2341); Belege ~/games/.evidence/m11-assets-enemies-forge-rest/ad-k4/. Hinweis: cultist/banshee als Lane-Sicht nach Subagent-Kontext-Tod, uebrige Urteile unabhaengige AD-Subagents."
         }
       ],
       "created": "2026-11-30T08:33:06Z",
-      "updated": "2026-11-30T09:28:32Z"
+      "updated": "2026-11-30T09:31:29Z"
     },
     {
       "id": 24285,
       "title": "m11-assets-enemies-forge-rest K5: Coverage-Pin-Test + Lane-Doku + .lane-done",
       "description": "tests/enemies-figures-coverage.test.ts: Pin auf Coverage-Zahl (Anzahl der 30 Typen mit Forge-Figur; Vorher-Wert aus K1 dokumentiert, Nachher-Wert gepinnt) + Lane-Doku mit Offener-Punkte-Liste. Abnahmekriterium: Test gruen, tsc rc=0, build rc=0, Doku committed, .lane-done.",
-      "column": "todo",
+      "column": "review",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T09:31:29Z",
+          "by": "build",
+          "text": "todo → review: Commit 1971a7a9: tests/enemies-figures-coverage.test.ts 6/6 gruen (Coverage-Pin 16/30, Vorher 15 dokumentiert; Abnahme-Pin 12; Rest-offen 5), Lane-Doku mit Offener-Punkte-Liste; tsc rc=0, build rc=0, Full-Suite 4592/4592."
+        }
+      ],
       "created": "2026-11-30T08:33:06Z",
-      "updated": "2026-11-30T08:33:06Z"
+      "updated": "2026-11-30T09:31:29Z"
     }
   ]
 }
