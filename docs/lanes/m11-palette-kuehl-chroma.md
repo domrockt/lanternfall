@@ -1,0 +1,86 @@
+# Lane m11-palette-kuehl-chroma — Belegter Restpunkt der Lane m11-render3d-fx-shapes (Restpunkt 1)
+
+**Auftrag:** die 3 kuehlen Signaturen `frost`, `eternal_winter`, `soul_beacon` im GERENDERTEN
+Bild unter das Kern-Chroma-Gate (>= 0.05) bringen — Stand Briefing: frost 0.030 /
+eternal_winter 0.029 / soul_beacon 0.018 (fx-shapes nachher2). Hebel bevorzugt im render3d
+FX-Tint-Pfad; PAL-Aenderung nur mit v1-Sprite-Pin-Nachweis. post.ts bleibt DRAUSSEN
+(paralleler Job m11-render3d-post-kuehl-bodenlicht).
+
+**Bereich (Disponent):** `src/palette.ts`, `src/render3d/fx.ts`, `src/render3d/weaponsVfx.ts`,
+`scripts/m11-palette-kuehl-probe.mjs`, `tests/render3d-palette-kuehl.test.ts`,
+`docs/lanes/m11-palette-kuehl-chroma.md`, `shots/abnahme/m11-palette-kuehl-*.png`.
+
+**Karten:** #23461 K1 Verbraucher-Map + Vorher · #23462 K2 Hebel · #23463 K3 Test ·
+#23464 K4 Nachher + Abnahme. Belege: `~/games/.evidence/m11-palette-kuehl-chroma/`.
+
+---
+
+## K1 — Verbraucher-Map + Vorher (Karte #23461)
+
+### Befund 1: Die Briefing-Basis ist durch fremde Merges ueberholt (Evidenz-Cross-Check)
+
+Die frozen Probe `scripts/m11-fx-shapes-probe.mjs --tag vorher-palette` (NICHT modifiziert,
+rc=0) misst im IST-Stand dieses Worktrees (Mesa Intel(R) Graphics (RPL-S), 0 JS-Fehler,
+Beleg `~/games/.evidence/m11-palette-kuehl-chroma/fx-shapes-probe-vorher-palette.json`):
+
+| Signatur | Briefing (fx-shapes nachher2) | IST heute (vorher-palette) | Gate |
+|---|---|---|---|
+| frost | 0.030 | **0.1064** | >= 0.05 ✓ |
+| eternal_winter | 0.029 | **0.1247** | >= 0.05 ✓ |
+| soul_beacon | 0.018 | **0.0810** | >= 0.05 ✓ |
+
+Near-White 0 % (<= 4.16 %) ✓. Das numerische Gate ist damit bereits ERFUELLT — die zwei
+Ursachen wurden von Lanes geschlossen, die NACH Briefing-Erstellung gemergt haben:
+
+1. **m11-render3d-post-dim-glow** (Commit 10a75280, 09fba93d): Chroma-Floor 0.18 dim-additiver
+   Glows in post.ts (luma-erhaltend, richtungserhaltend) — hebt precisely die kuehlen Kerne an
+   (soul_beacon Ist-Chroma 0.0179 < Gate 0.03 war deren K1-Befund).
+2. **m11-render3d-boden-post-lichtkreis** (Commits b899ba10, fa78b828): Chroma-Crush-Toe auf
+   der Grade-Zeile, crushBShare 87.7 % → 16.4 % — der "Chroma-Fresser" im Schatten-Band.
+
+**Konsequenz:** der Restpunkt 1 der fx-shapes-Lane ist im Ist-Stand numerisch GESCHLOSSEN.
+Was bleibt, ist die visuelle Lesung (Dom-Ziel "Element muss erkennbar sein", AD-R2 PASS mit
+Vorbehalt): Sichtpruefung der K1-Crops zeigt — `soul_beacon` liest sich klar cyan/tuerkis;
+`frost` und `eternal_winter` lesen sich weiterhin zu grau (Eisblau nur im Kern, Sprueher/
+Schardflaechen grau-weiss). Die Lane zielt deshalb mit dem K2-Hebel auf LESBARKEIT (moderate
+Chroma-Anhebung frost/eternal_winter), nicht mehr nur auf das numerische Gate.
+
+### Verbraucher-Map: wo werden kuehle Farben konsumiert
+
+**render3d-FX-Pfad (MEIN Bereich):**
+
+| Stelle | Verbrauch | Hinweis |
+|---|---|---|
+| `src/gfx/gen-fx.ts` Z. 2409 (2D-SSOT) | Shot-Kerne: frost = PAL 9 (paleMist), storm = 11 (boneLight) | SSOT-Kern, gepinnt |
+| `weaponsVfx.ts` `WEAPON_VFX_CORE_MIX` | frost: Mix 5→11 t 0.4 · soul_beacon: Mix 11→9 t 0.75 · ew: OHNE Mix (core 9 direkt) | `toEqual`-gepinnt durch tests/render3d-weapon-fx-zielbild.test.ts — FREMD-PIN, unangetastet |
+| `weaponsVfx.ts` `WEAPON_VFX_CORE_TINT` | frost sat 1.13 · ew sat 1.1 · soul sat 1.08 + hueDeg 18 | `toEqual`-gepinnt durch tests/render3d-fx-kern-sat.test.ts — FREMD-PIN, unangetastet |
+| `fx.ts` `FX_GLOW_CHROMA` (boostMax 2.0 / fullChroma 0.15) | Glow-Chroma-Boost im Quad-Shader, alle Signaturen | gepinnt durch tests/render3d-fx-shapes.test.ts Z. 173 — FREMD-PIN, unangetastet |
+| `fx.ts` `writeQuad` Pass 3 | Instanz-Farbe = coreTintTriple(Plan-Farbe) → slot.tintR/G/B | Ansatzpunkt des K2-Hebels (neue Tabelle, kein fremder Pin) |
+
+**Kuehl-Farben ausserhalb meines Bereichs (nur kartiert, nicht angefasst):**
+
+| Stelle | Verbrauch |
+|---|---|
+| `src/render3d/post.ts` | glowChromaFloor 0.18 (post-dim-glow), Band-Knee 0.45 (glow-tonung), Chroma-Crush-Toe (boden-post-lichtkreis) — bewusst DRAUSSEN |
+| `src/render3d/lights.ts` / `details.ts` / `props.ts` | WISP-Licht + tuerkise Irrlichter-/Pilz-Akzente (Hue 165–200, Sat >= 0.25) — gepinnt durch tests/render3d-tuerkis-korridor.test.ts; Korridor 3–12 % Boden-Anteil |
+| `src/gfx/gen-fx.ts` | Evolution-Signaturen (fx_halo_cold, ring_frost …) + Shot-Pixel-Grids (2D-SSOT) |
+| `src/render3d/hud.ts`, `pickups.ts`, `powerups.ts` | UI-Konsum von C.bone/C.mist/C.fog/C.paleMist — kein FX-Bezug |
+| `src/palette.ts` Indizes 5–11 | kuehle Palette (blueGrey…boneLight); Konsumenten: Terrain-Nacht, Nebel, Props, Sprites — Palette-Guard: tests/palette-compliance.test.ts prueft INDEX-Nutzung (0..31) aller Grids, keine Hex-Pins der kuehlen Werte; Warm-Palette-Bytegleichheit waere bei einer PAL-Aenderung Pflicht |
+
+### Palette-Guard-Lage
+
+- `tests/palette-compliance.test.ts`: jede Sprite-/FX-Pixel-Grid-Zelle muss PAL-Index 0..31
+  oder `.` sein; FX-Farben aus Canvas-Erzeugung werden numerisch geprueft. Eine
+  **Wert-Aenderung** in PAL bricht diesen Test NICHT (Index-Vertrag), wohl aber koennten
+  Hex-Pins in Fremd-Tests (z. B. render3d-moor-palette, enemy-palette) brechen — deshalb
+  Prioritaet Tint-Pfad (s. K2-Entscheidung).
+- tuerkis-Korridor-Gates (corridor 3–12 %) betreffen WISP-/Pilz-Akzente, nicht Waffen-FX;
+  der K2-Hebel bleibt auf `slot.tint*` der 3 Signaturen beschraenkt → keine Korridor-Wirkung.
+
+### Vorher-Beleg
+
+- Probe-JSON: `~/games/.evidence/m11-palette-kuehl-chroma/fx-shapes-probe-vorher-palette.json`
+  (rendererValid true, Mesa Intel RPL-S, errors [], 12/12 Signaturen).
+- Hinweis: das Probe-Gate `pairMinDist 0.079 < 0.20` (12er-Formraum) ist der bekannte,
+  dokumentierte Restpunkt 2 der fx-shapes-Lane (Gate gilt fuer das Evo-Teil-Set, 0.294 ✓) —
+  nicht Gegenstand dieser Lane.
