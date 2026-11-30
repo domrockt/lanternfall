@@ -1,11 +1,12 @@
 {
  "name": "bat",
- "description": "A chibi-like small bat-person standing upright on two short furry legs: plump body with a large head, short dark blood-red fur (#7A1F2E), two big round ears, a short snout with two tiny pale fangs, two short arms held out from the body each ending in a small wing-fan hand with a blood-night membrane (#3D1220), two large glossy pitch-black eyes set wide so both side profiles show one dark eye, clean flat fur colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "description": "A chibi-like small bat-person standing upright on two short furry legs: plump body with a large head, short dark blood-red fur (#7A1F2E), two big round ears, a short snout with two tiny pale fangs, two short furry arms held out from the body, each ending in one large broad wing-fan hand, a big rounded fan of blood-night membrane (#3D1220) with a clear scalloped bottom edge, spread out to the sides so every side view shows a large wing-fan sticking out of the body silhouette, two large glossy pitch-black eyes set wide so both side profiles show one dark eye, clean flat fur colors with three distinct shading tones, thick solid outlines, clear bold silhouette, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
  "move": "walk",
  "px": 512,
  "dirs": 8,
  "frames": 8,
  "elev": 35,
+ "advanced": { "arms_away": 18 },
  "pin_colors": ["#7A1F2E", "#3D1220"],
  "konzept_bild": "/home/ai/games/.assetforge/done/20261130-130706-bat-konzept-d548/bat-konzept_v1.png",
  "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691). Anlauf 1 (20261130-131325-bat-d9e5, mit Konzeptbild + grosse gespreizte Fluegel): FAIL NOT_ANIMATED. Anlauf 2 (letzte Bremse): Fluegel als arm-artige Faecherhaende, beschreibend ohne Bild (Erfolgsmuster crow: kleine Fluegel-Arme)."
