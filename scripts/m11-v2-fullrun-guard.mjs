@@ -36,6 +36,16 @@ import { resolve as resolvePath } from "node:path";
 import { BOSS_SECONDS, evaluateGuardGates } from "./m10-fullrun-guard.mjs";
 import { rendererValid } from "./lf-renderer.mjs";
 
+/**
+ * V2-Renderer-Pflicht (schärfer als lf-renderer.rendererValid, das nur
+ * SwiftShader kennt): zusätzlich llvmpipe/software verboten. lf-renderer.mjs
+ * bleibt unangetastet (fremder Claim) — hier nur die engere Wrapping-Regel.
+ */
+const V2_SOFTWARE_RE = /llvmpipe|software/i;
+export function v2RendererValid(s) {
+  return rendererValid(s) && !V2_SOFTWARE_RE.test(String(s));
+}
+
 // ---------- Tore (rein, kein Node-/Browser-I/O) ----------
 
 /** Zeitskalierung des Guard-Laufs (30-min-Sim in ~1-4 min Echtzeit). */
@@ -77,7 +87,7 @@ export function evaluateV2GuardGates(data = {}) {
   const base = evaluateGuardGates(data);
   const rendererGate = {
     gate: "renderer-igpu",
-    ok: rendererValid(data.rendererString),
+    ok: v2RendererValid(data.rendererString),
     actual: data.rendererString ?? "",
     target: "nicht-leerer WebGL-Renderer, kein SwiftShader/llvmpipe/software (Ziel: Mesa Intel RPL-S iGPU)",
   };
@@ -408,7 +418,7 @@ if (typeof window !== "undefined") {
       completed: simS >= V2_SIM_TARGET_S,
       fatal,
       rendererString,
-      rendererValid: rendererValid(rendererString),
+      rendererValid: v2RendererValid(rendererString),
       bossesSpawned,
       bossesDefeated: null,
       chestsDropped: null,
