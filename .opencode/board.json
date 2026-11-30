@@ -47132,11 +47132,17 @@
       "id": 28222,
       "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K3 (lane #25313): Fixes je FAIL in weaponsVfx.ts (SPRITE_MOD sat/gain + SPRITE_SCALE), TOEQUAL-Pins mit Begruendung, Kern-RGB-Erhalt",
       "description": "lane #25313 (auf main als #28160 uebernommen, Merge e884ed8b). sprites-bind (a760a525) im Lane-Branch; K3-Fixrunde angewendet. AC: gezielte Tests gruen + Probe-Lauf nachher3 alle Tore PASS (Beleg 12/12 AD PASS).",
-      "column": "todo",
+      "column": "done",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T21:39:32Z",
+          "by": "build",
+          "text": "todo → done: lane #25313, Merge e884ed8b"
+        }
+      ],
       "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:34:45Z"
+      "updated": "2026-11-30T21:39:32Z"
     },
     {
       "id": 28223,
