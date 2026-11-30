@@ -97,10 +97,63 @@ implementiert und unit-gepinnt).** Kein Fremd-Claim. Meldung:
 - Team-Kanal-Post an argus/engine-dev (Karte #24110).
 Karte #24110 → `blocked` mit dieser Begründung.
 
-## K3 — AD-Abnahme (#24111)
+## K3 — AD-Abnahme (#24111) — PASS, ø ≈ 4,3 (Ziel ≥ 4)
 
-siehe unten (wird beim Fortschritt ergänzt).
+art-director (unabhängig, 2026-11-30) beurteilte die Nah-Shots
+`shots/abnahme/m11-billboard-tint-abnahme-vorher.png` /
+`-nachher.png` gegen `~/games/coding-brain/Wissen/zielbild/ZIELBILD.png`
+(Crops 3–4× nearest in `~/games/.evidence/m11-render3d-billboard-tint-abnahme/
+n-wolfs-pool-top.png, v-wolfs-pool-top.png, n-wolf-smallpool.png`):
 
-## K4 — Erhalt (#24112)
+| Kriterium | Note | Beleg (AD) |
+|---|---|---|
+| Tint im Pool-Radius sichtbar (A/B) | 5 | Pool-nahe Wölfe NACHHER cyan-teal, VORHER pechschwarz bei gleichem Setup |
+| Plausibel/lesbar, kein Washout | 4 | Silhouetten + Beine lesbar, helle Pixel bleiben Mittelton, DARK-Kompensation sichtbar |
+| Tint-Stärke vs. Terrain-Pool | 4 | etwas entsättigter als Pool-Scheibe, plausibel „vom Pool beleuchtet" |
+| Stimmung vs. ZIELBILD | 4 | türkis Lichtsprache trägt ins Figurenfeld, Warm-/Kalt-Kontrast zur Laterne bleibt |
 
-siehe unten (wird beim Fortschritt ergänzt).
+**Urteil PASS (ø ≈ 4,3).** Der frühere AD-Mangel („Licht wirkt nur auf
+Terrain/Wasser, nicht auf Billboards") ist am lebenden Objekt behoben. Keine
+Pin-Justierung nötig — die optionale Feinjustierung (TINT/GAIN +10–15 %
+Sättigung) ist dokumentiert als Rückweg, nicht umgesetzt: GAIN/ADD/TINT sind
+an lights.ts-SSOT gekoppelt (keine Kopie im Shader), DARK bleibt benannte
+Konstante `BILLBOARD_WISP_DARK_ADD = 0.30` in billboards.ts (Rückweg: Konstante
+senken;unit-gepinnt in tests/render3d-billboard-tint.test.ts). AD-Rest-Hinweis
+(kein Blocker): Gras-Tuffs in Pools bleiben dunkel — Billboard-only-Scope,
+Folgeauftrag wäre details.ts/weltseitig (fremd).
+
+Karte #24111 → review (AD-Urteil + Belege in Karten-Notiz).
+
+## K4 — Erhalt (#24112) — PASS
+
+- 13 Pins `tests/render3d-billboard-tint.test.ts` + `render3d-billboards-compile`
+  + `render3d-billboard-licht` + `render3d-billboard-kanten`: **34/34 grün,
+  unverändert** (kein billboards.ts-Edit in dieser Lane).
+- Neu: `tests/render3d-billboard-tint-abnahme.test.ts` **7/7** — koppelt die
+  Probe-GEPINNTEN Werte (Radien 3,5/4,0 m, Bänder 0,7/1,4, inPoolMin 6,
+  A/B-Detach-Mechanik uBlocks-Fingerprint + Nullwert-Klone, NaN-Guard) an die
+  lights.ts-SSOT und pinnt die K1-Kriterien.
+- Originale-Shader-Pfad bytegleich: Tint steht hinter
+  `if (lfWf > 0.0 || lfPzF > 0.0)` (Branch, K2-Grenze Vorgänger-Lane) — von
+  dieser Lane NICHT angefasst.
+- `npx tsc --noEmit` rc=0; `npm run build` rc=0; **volle Suite 447 Dateien /
+  4575 Tests grün** (0 Fails).
+- 0 JS-Fehler im Probe-Lauf (pageerror/console-Filter, Beleg-JSON `errors: []`).
+- iGPU-Pflicht: Renderer-String in JEDEM Beleg =
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig,
+  kein SwiftShader/llvmpipe.
+
+## Zusammenfassung / offene Punkte
+
+- K1 PASS (7 ≥ 6 Billboards im Pool, NaN-frei), K3 AD-PASS (4,3 ≥ 4),
+  K4 Erhalt komplett grün. K2: Root-Cause erbracht, Fix fremd → blocked
+  gemeldet (lights.ts `isPilzMesh` Farbvergleich 0x3fd0c9 vs. Runtime
+  0x59ffe6; siehe oben + requests.md + Team-Kanal).
+- Der Billboard-Pilz-Tint bleibt unit-gepinnt implementiert; der Lebendbeleg
+  folgt 1:1 nach dem lights.ts-Fix (Probe steht bereit).
+- Ehrlich notiert: A/B-Frames unterscheiden sich durch weiterlaufende Mock-Sim
+  (Gegnerpositionen) — die Aussage ist trotzdem eindeutig (AD-Noten 5/4);
+  out-Klassen-Niveau (11,2/255) ist Animations-Drift, nicht Tint.
+- Regel-Hinweis: `~/lf-runs/lanes/common.md` existiert nicht — Regeln aus dem
+  Briefing befolgt.
+
