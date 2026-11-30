@@ -168,3 +168,17 @@ Offene Punkte:
   y=0 der Quell-Zelle) — kein Import-Thema; bei nächstem Forge-Anlauf
   (Rezept-Lane) Render-Frame etwas größer ziehen, falls der Anschnitt stört.
 - Die 21 Bestands-Typen (Folge-Job, s. o.).
+
+## Merge in main — 2026-11-30 21:5xZ
+- Rebase auf main `e667e6b5` (Pflichtschritt): 14 Commits, Konflikt nur in
+  `.opencode/board.json` (plus `.lane-done`), mit `-X theirs` lane-seitig
+  aufgelöst; Board danach bewusst wieder auf main-Stand zurückgesetzt.
+- Merge `7d264b0a` (`--no-ff`), Rebase-Lane-Kopf `2a5e7d5a`.
+- Board: main-Board behalten, Lane-Karten **#26898-#26901** als
+  main-Karten **#28264-#28267** neu angelegt (Notiz `lane #<alt>`, Merge `7d264b0a`).
+- `.lane-done` nicht nach main übernommen (Commit `593e8753`); main hatte
+  noch den veralteten Marker der 8-Typen-Lane — damit ebenfalls entfernt.
+- Kontroll-Shots `shots/merge-m11-assets-wisp-zellbleed-import-check-960.png` und
+  `-check-1280.png` (+ Sidecar-JSON, Commit `467e3a84`): Spielfeld voll
+  gefüllt, kein reines Schwarz im Canvas, 0 JS-Fehler.
+- Tore auf main: build rc=0, `npm test` 496 Dateien / 5033 Tests grün.
