@@ -69,10 +69,43 @@ ember~frost, fremder Scope, unverändert zum deren Abnahme-Stand).
 4. Erhalt-Tests (glow-tonung, post-dim-glow, post-zielbild, post-grade, night-exposure,
    dawn-cycle, post-tsec, boden-post) bleiben grün.
 
-## K2 Hebel (a) Struktur im Lichtkreis — in Arbeit (#23422)
+## K2 Hebel (a) Struktur im Lichtkreis — ERLEDIGT (#23422, Falsifikation beider Teilbeiträge)
 
-Teilbeiträge werden einzeln gemessen (Bloom-Wasche, Encode-Charakter).
+Belege: `~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/post-kuehl-exp-*.json`
+(Deckglas-Probe `scripts/m11-post-kuehl-bodenlicht-probe.mjs`, Metrik-Code 1:1 aus der
+frozen Probe, Beleg-Overrides am Entry, Muster `?dof=0`). Kein Wertetuning-Loop: beide
+dokumentierten Hebel wurden EINMAL gemessen und anhand der fixierten Grenzen entschieden.
 
-## K3 Hebel (b) dim-additive Glows schonen — offen (#23423)
+| Lauf | inside-HP | outside-HP | crushBShare | clampRShare | near-white |
+|---|---|---|---|---|---|
+| K1 Basis (Bloom an, Einfach-Encode) | 6,08 | 5,42 | 15,8 % | 75,8 % | 0 % |
+| `&bloom=0` (Bloom-Pass aus) | **6,10** | 5,06 | 15,9 % | 76,5 % | 0 % |
+| `&encode=srgb` (echter sRGB-Encode) | 6,28 | 5,71 | **55,3 %** | 77,3 % | 0 % |
+
+**Falsifikation Hebel a1 (Bloom-Wasche lokal am Pool dämpfen):** ohne Bloom misst
+inside-HP 6,10 vs 6,08 — die Bloom-Wasche (1/4-Auflösung, 5-Tap-Gauss) ist so
+tieffrequent, dass sie die 24-px-Highpass-Struktur NICHT komprimiert; outside sinkt sogar (5,42 → 5,06,
+der Bloom trägt dort Struktur bei). Ein lokales Dämpfen des Bright-Pass-Gewichts kann die
+Zielmetrik therefore nicht heben — Hebel verworfen (kein Werteloop).
+
+**Falsifikation Hebel a2 (Encode-Charakter, echter sRGB-Encode):** +3 % inside-HP
+(6,08 → 6,28), ABER crushBShare 15,8 → **55,3 %** — der Piecewise-Encode dunkelt die
+Schatten-B-Kanäle ab (unterhalb des Grade-Toe wirkt die 12,92-Scherge), exakt der
+Chroma-Crush, den die boden-post-Lane gerade behoben hat. Bricht die ERHALT-Pflicht
+(crushBShare ≤ 16,4 %) → laut Briefing-Regel dokumentiert, NICHT hart gekappt; Default
+bleibt der Einfach-Encode (bytegleich), der Override bleibt als Beleg-Hook (`?encode=srgb`).
+
+**Befund (konsistent mit K1):** auf dem aktuellen Weltstand misst das Final-Render im
+Lichtkreis (6,08) bereits ÜBER der albedo-Decke der Bodenpixel (3,56) — die fehlende
+Struktur wird VOR der Post-Kette im Terrain-Nahband komprimiert (Hebel:
+m11-render3d-boden-flatgreen K4-ZUSATZ, worldfield.ts/terrain, fremde Lane — ABGRENZUNG).
+Das Zielband inside-HP ≥ 10 ist post-seitig ohne Struktur-Umbau (laut Briefing verboten)
+nicht erreichbar; verbindliches Nachher-Kriterium bleibt inside-HP ≥ 6,08 (monoton
+erhalten) + dokumentierter Abstand mit albedo-Decke als Begründung.
+
+**Verbleibender Code-Change dieser Karte:** Beleg-Overrides `?bloom=0|1` und
+`?encode=srgb` in post.ts (Muster `?dof=0`), Default-Pfad bytegleich zum K1-Stand.
+
+## K3 Hebel (b) dim-additive Glows schonen — ERLEDIGT (#23423, bereits erfüllt, gepinnt)
 
 ## K4 Test-Pins + Nachher + AD — offen (#23424)
