@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26419,
+  "next": 26485,
   "cards": [
     {
       "id": 1,
@@ -45638,6 +45638,70 @@
       "notes": [],
       "created": "2026-11-30T16:13:02Z",
       "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26481,
+      "title": "m11-assets-gegner-nachbesserung-w2 K1: Befund — Hebel + AD-FAIL-Punkte je Typ notieren",
+      "description": "Bilanz-Abschnitt docs/lanes/m11-assets-gegner-luecken-rezepte.md lesen; je Typ (bog_rat, bat, reaper_bat, spider, wisp) den dokumentierten Nachbesserungs-Hebel + die AD-FAIL-Punkte (Commit abd79d1e, K4) in docs/lanes/m11-assets-gegner-nachbesserung-w2.md notieren; Vorher-Befunde aus shots/abnahme/m11-gegner-luecken-*.png referenzieren (nicht neu erzeugen). Kein Rezept-Edit vor K1-Abschluss. AK: Lane-Doku-Abschnitt K1 mit Hebel je Typ + Vorher-Belegpfad committed (1 Commit #26163).",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T16:51:12Z",
+          "by": "build",
+          "text": "lane #26163, Merge 8b547f73 — aus Lane m11-assets-gegner-nachbesserung-w2 nach main übernommen"
+        }
+      ],
+      "created": "2026-11-30T16:50:49Z",
+      "updated": "2026-11-30T16:51:12Z"
+    },
+    {
+      "id": 26482,
+      "title": "m11-assets-gegner-nachbesserung-w2 K2: Rezept-Fix + Bake + Import je Typ",
+      "description": "Rezepte der 5 Typen (assets/recipes/enemies/{bog-rat,bat,reaper-bat,spider,wisp}.json) je nach Hebel anpassen, Forge-Submit + Bake + Import in public/v2/enemies/<id>/; je Typ EIN Commit (klein, revertierbar, Präfix M6-...). Kein Tor-/Vergleichslinien-Edit (Lehre 13:16). AK: je Typ 1 Commit mit neuem atlas.png+sheet.json, Forge-Beleg done, Rezeptname/Preload-Verträge unverändert.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T16:51:12Z",
+          "by": "build",
+          "text": "lane #26164, Merge 8b547f73 — aus Lane m11-assets-gegner-nachbesserung-w2 nach main übernommen"
+        }
+      ],
+      "created": "2026-11-30T16:50:49Z",
+      "updated": "2026-11-30T16:51:12Z"
+    },
+    {
+      "id": 26483,
+      "title": "m11-assets-gegner-nachbesserung-w2 K3: AD-Abnahme je Typ >= 4/5 + Kontaktbögen",
+      "description": "AD-Abnahme je Typ >= 4/5 gegen die Hebel-Kriterien der Bilanz (bog_rat Profil-Silhouette/slate-Bauch, bat Flügel-Signal in Profilen, reaper_bat Rim/Kontur + Sichel im Profil, spider 8-Glieder-Silhouette, wisp schwebend/fusslos). Kontaktbögen 640x360 nach shots/abnahme/m11-gegner-nachbesser-w2-*.png. FAILs ehrlich dokumentieren (Typ, Grund, nächster Hebel) statt Iteration ohne neues Kriterium. AK: art-director-Urteil je Typ in Lane-Doku + Beleg-PNGs committed.",
+      "column": "done",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-30T16:51:12Z",
+          "by": "build",
+          "text": "lane #26165, Merge 8b547f73 — aus Lane m11-assets-gegner-nachbesserung-w2 nach main übernommen"
+        }
+      ],
+      "created": "2026-11-30T16:50:49Z",
+      "updated": "2026-11-30T16:51:12Z"
+    },
+    {
+      "id": 26484,
+      "title": "m11-assets-gegner-nachbesserung-w2 K4: Atlas-Combined + Build/Tests + .lane-done",
+      "description": "Falls der Bake die kombinierte Gegner-Atlas-Datei (atlas-combined.json/ktx2) berührt: neu baken und committen. npm run build rc=0; Test-Suite grün (Zähler im Commit-Text); Doku final; .lane-done committet. AK: Commit mit #26166, build rc=0, Suite-Grünzähler, .lane-done im Worktree-Root.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T16:51:12Z",
+          "by": "build",
+          "text": "lane #26166, Merge 8b547f73 — aus Lane m11-assets-gegner-nachbesserung-w2 nach main übernommen"
+        }
+      ],
+      "created": "2026-11-30T16:50:49Z",
+      "updated": "2026-11-30T16:51:12Z"
     }
   ]
 }
