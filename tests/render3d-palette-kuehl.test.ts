@@ -65,7 +65,14 @@ describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", 
   it("pinnt WEAPON_VFX_KUEHL_CHROMA exakt (Sweep-Auswahl, kein soul_beacon-Eintrag)", () => {
     expect(WEAPON_VFX_KUEHL_CHROMA).toEqual({
       frost: { chroma: 0.28 },
-      eternal_winter: { chroma: 0.28 },
+      // GEHOBEN (Lane m11-render3d-ew-scherben-tint K2, Iteration 1, gepinnt
+      // statt gelockert): ew-Ziel-Chroma 0.28 → 0.36 — die ew-Großflächen
+      // transportieren im Finalbild deutlich weniger Chroma als der Kern
+      // (AD FAIL 3.5/5, Karte #24060, post.ts-Hebel erschöpft); das Quell-
+      // Chroma ist der verbleibende Albedo-Hebel. ALTER Wert: 0.28.
+      // Gemessen (iter1): EW-Region hslSat 0.1015 (Min, 3 Läufe), hue
+      // 196.2–198.4 im AD-Band 180–200, Kern-Chroma 0.115 ≥ Gate 0.05.
+      eternal_winter: { chroma: 0.36 },
     });
     expect(WEAPON_VFX_KUEHL_CHROMA.soul_beacon).toBeUndefined();
     expect(weaponVfxKuehlChroma("soul_beacon")).toBe(0);
@@ -93,18 +100,17 @@ describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", 
     expect(chromaOf(...frost)).toBeCloseTo(0.28, 6); // No-Clamp: chroma(nach) === target
 
     const ew = instanceTriple("eternal_winter");
-    // PIN GEHOBEN (Lane m11-render3d-ew-scherben-tint K1, gepinnt statt
-    // gelockert): der neue EW-Flächen-Tint (WEAPON_VFX_EW_AREA, sat 1.2 ×
-    // CORE_TINT 1.1 = 1.32, hueDeg −12) dreht die ew-Instanz-Farbe Richtung
-    // Türkis-Band-Mitte — AD-Ziel Scherben-Flächen hue 180–200/sat ≥ 0.10 im
-    // Finalbild (post-frost-ew #24060 FAIL 3.5/5, post-Hebel erschöpft).
-    // ALTE Werte (ohne Flächen-Tint): 0.4568 / 0.6638 / 0.7368.
-    // Unverändert: Ziel-Chroma exakt 0.28 (Kuehl-Push trifft weiter exakt),
-    // Luma-Erhalt (Δ 601-Luma −0.0014), Hue im Band 165–210°.
-    expect(ew[0]).toBeCloseTo(0.4288, 3);
-    expect(ew[1]).toBeCloseTo(0.681, 3);
-    expect(ew[2]).toBeCloseTo(0.7088, 3);
-    expect(chromaOf(...ew)).toBeCloseTo(0.28, 6);
+    // PIN GEHOBEN (Lane m11-render3d-ew-scherben-tint K2 Iteration 1, gepinnt
+    // statt gelockert): EW-Flächen-Tint sat 1.5 (× CORE_TINT 1.1 = 1.65),
+    // hueDeg +24, Ziel-Chroma 0.36 (siehe KUEHL_CHROMA-Pin oben) — Werte aus
+    // Sweep 1+2 mit PICK-Regel, Beleg m11-ew-scherben-tint-iter1.json.
+    // ALTE Werte: 0.4568 / 0.6638 / 0.7368 (chroma 0.28, hue ~196°) und
+    // Zwischenstand K1 0.4288 / 0.6810 / 0.7088. Unverändert: Luma-Erhalt
+    // (Δ 601-Luma +0.0034), kein Clamp, Push trifft Ziel-Chroma exakt.
+    expect(ew[0]).toBeCloseTo(0.4792, 3);
+    expect(ew[1]).toBeCloseTo(0.6383, 3);
+    expect(ew[2]).toBeCloseTo(0.8392, 3);
+    expect(chromaOf(...ew)).toBeCloseTo(0.36, 6);
 
     // soul_beacon: OHNE Push — Kern-Tint-Ergebnis unveraendert (kein grauer Ausgleich).
     const soul = instanceTriple("soul_beacon");
@@ -134,8 +140,13 @@ describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", 
       const t0 = coreTintTriple(plan.r, plan.g, plan.b, tint.sat, tint.hueDeg);
       const inst = instanceTriple(id);
       const hueInst = hueOf(...inst);
+      // GEHOBEN für eternal_winter (Lane m11-render3d-ew-scherben-tint K2):
+      // EW trägt hueDeg +24 (Quelle ~213.5°) — die Region mischt sich im
+      // Finalbild mit dem grünlichen Terrain (~112°); die Rotation Richtung
+      // Blau hält den FLÄCHEN-Hue im AD-Band 180–200° (gemessen 196.2–198.4,
+      // iter1). ALTER Wert: EW im Band 165–210° ohne Zusatz-Rotation.
       expect(hueInst, id).toBeGreaterThanOrEqual(165);
-      expect(hueInst, id).toBeLessThanOrEqual(210);
+      expect(hueInst, id).toBeLessThanOrEqual(id === "eternal_winter" ? 220 : 210);
       // Der PUSH selbst skaliert längs der bestehenden Chroma-Achse: Hue bleibt
       // gegenüber dem kern-getinteten Triple erhalten (soul_beacon hat den
       // gepinnten hueDeg-18-Kern-Tint — dessen Rotation ist NICHT Teil des Pushs).

@@ -42183,6 +42183,11 @@
           "at": "2026-11-30T09:48:47Z",
           "by": "vfx-artist",
           "text": "Supervisor-Steer befolgt: Probe FROZEN (K2-Commit), ab jetzt nur Werte-Tuning in weaponsVfx.ts + je 1 Probe-Lauf. Belege: Baseline vorher (hslSat 0.0293/hue 109/luma 0.221 — entspricht AD-Lesung 0.066/112/0.222, AD-sat=HSL), Sweep1 (Albedo-Achse, kein Treffer), Sweep2 (hue 194.5 bei q1.0/0.9+hue24, hslSat 0.0865 — Chroma-Achse fehlt). JSONs in ~/games/.evidence/m11-render3d-ew-scherben-tint/."
+        },
+        {
+          "at": "2026-11-30T09:52:32Z",
+          "by": "vfx-artist",
+          "text": "K2 Iteration 1 = Tor getroffen: EW-Region hslSat 0.1015 (Min, 3 Läufe) ≥ 0.10, hue 196.2–198.4 im Band 180–200, Luma 0.324 (vorher 0.221), Near-White 0%, Kern-Chroma 0.115 ≥ 0.05. Erhalt: frost/soul-Regionen bitgleich, frost-Kern 0.183 (vorher 0.173), soul-Kern 0.093 ≥ 0.05, Instanzen bitgleich. Werte: EW_AREA {sat 1.5, hueDeg +24}, KUEHL_CHROMA ew 0.36 (Pin gehoben), Satelliten 1.0/0.9. Beleg: iter1/nachher-JSON (Mesa RPL-S, 0 JS-Fehler)."
         }
       ],
       "created": "2026-11-30T09:24:45Z",
