@@ -178,8 +178,12 @@ export const WISP_CLUSTER_WATER_R = 8.0;
 /** Türkis-Tönung (ZIELBILD-Familie, Hue 165–200°): AUS = tieferes Teal,
  *  AN = helles Leucht-Teal — Spiegel der fireflyTint-Mischung (WISP_FRAG).
  *  K3: flache Farbe (Sprite = nur Form/Alpha) — Hue-Anteil, siehe oben.
+ *  Diese Lane (K2): AUS-Chroma erhöht (0.43 → 0.52) — die Nahband-A/B-Messung
+ *  (Probe before3, Fehl-Attributions-Befund) zeigt, dass der additive
+ *  Laternen-Glow den Halo um −12…−30° Hue entfärbt; der gesättigtere
+ *  AUS-Tint hält den Halo in der türkis-Familie, ohne den Kern zu ändern.
  *  Exportiert für den Near-White-/Hue-Familie-Pin (tuerkis-dichte-Test). */
-export const WISP_TINT_OFF: [number, number, number] = [0.12, 0.55, 0.5];
+export const WISP_TINT_OFF: [number, number, number] = [0.08, 0.6, 0.54];
 export const WISP_TINT_ON: [number, number, number] = [0.35, 1.0, 0.9];
 
 /** Puls-Boden der Irrlichter (Muster GLOW_FLOOR 0.45): die Punkte atmen, bleiben
@@ -850,6 +854,16 @@ export const WISP_CORE_R = 18; // Kern-Radius (Texel) — flächig hell (step 0.
 export const WISP_BAND_R = 21; // Dither-Band-Außenkante: 3 Texel ≈ 1–2 px an Mess-Distanz
 export const WISP_HALO_R = 56; // Sprite endet VOR der Zellkante (rim-clean)
 
+/** Diese Lane (K2, kernlose Blasen): die WISP-Textur nutzt die Mip-Kette mit
+ *  DEEPEM Alpha-Max (Stufen 1–6 statt Atlas-Default 1–2). Messbefund (Probe
+ *  before3, statisches Mip-Profil): mit Atlas-Default fällt die zentrale
+ *  Kern-Alpha ab Level 5 auf 162 (< 0.75·255 = 191) — Sprites ≲ 4 Bildpx
+ *  verlieren den Kern („kernlose Blasen") und der Dither-Ring blendt größen-
+ *  abhängig aus. Mit Alpha-Max bis Level 6 bleibt das Kern-/Band-Profil bis
+ *  zu ~2-Bildpx-Sprites erhalten (Level 7 = 1 Texel ist der Endpunkt). Der
+ *  geteilte Atlas behält den Default (Bitgleichheit dort gepinnt). */
+export const WISP_MIP_ACCENT_LEVELS = 6;
+
 /** Alpha-Profil des WISP-Sprites (rein berechenbar — Test-Pin Kernform/Band). */
 export function wispSpriteAlpha(r: number): number {
   if (r <= WISP_CORE_R) return 255;
@@ -1027,13 +1041,16 @@ function buildWispData(list: DetailInstance[]): Float32Array {
  * tiefere Stufen = Mittelung (Details blenden mit Distanz aus — fern bleibt
  * ruhig, K1 wird nicht rückgebaut).
  */
-function buildAtlasMipChain(base: { data: Uint8Array; width: number; height: number }): MipLevel[] {
+export function buildAtlasMipChain(
+  base: { data: Uint8Array; width: number; height: number },
+  accentLevels = 2,
+): MipLevel[] {
   const chain: MipLevel[] = [{ data: base.data, width: base.width, height: base.height }];
   let { width: w, height: h } = base;
   let src = base.data;
   let level = 0;
   while (w > 1 || h > 1) {
-    const accentKeep = level < 2; // Stufen 1–2: Alpha max statt Mittelung
+    const accentKeep = level < accentLevels; // Stufen 1–2 (Atlas-Default): Alpha max statt Mittelung
     level++;
     const nw = Math.max(1, w >> 1);
     const nh = Math.max(1, h >> 1);
@@ -1127,14 +1144,16 @@ export class DetailLayer {
     if (fireflies.length > 0) this.group.add(buildGlowMesh(buildGlowData(fireflies), atlasTex, this.mood));
     if (wisps.length > 0) {
       // wisp-form K2: dediziertes rundes WISP-Sprite statt geteiltem GLOW-Sprite
-      // (gleiche Mip-Behandlung wie der Atlas: alpha-gewichtete Kette, nearest).
+      // (alpha-gewichtete Kette, nearest). Diese Lane K2: DEEPEM Alpha-Max
+      // (WISP_MIP_ACCENT_LEVELS) — Kern/Dither-Ring distanzstabil, kein
+      // größenabhängiges Ausblenden mehr (Befund in der Konstante dokumentiert).
       const wispSprite = makeWispSprite();
       const wispTex = new THREE.DataTexture(
         wispSprite.data, wispSprite.width, wispSprite.height, THREE.RGBAFormat, THREE.UnsignedByteType,
       );
       wispTex.magFilter = THREE.NearestFilter;
       wispTex.minFilter = THREE.LinearMipmapLinearFilter;
-      wispTex.mipmaps = buildAtlasMipChain(wispSprite);
+      wispTex.mipmaps = buildAtlasMipChain(wispSprite, WISP_MIP_ACCENT_LEVELS);
       wispTex.generateMipmaps = false;
       wispTex.wrapS = THREE.ClampToEdgeWrapping;
       wispTex.wrapT = THREE.ClampToEdgeWrapping;
