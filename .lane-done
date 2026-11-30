@@ -1,0 +1,9 @@
+Lane m11-render3d-wasser-hash-fround — GPU-Hash-Divergenz im Wasser-SSOT geschlossen (K1-K4 done).
+
+Ergebnis: waterCellHash (src/render3d/water.ts) ist jetzt float32-konform — dot/sin/fract je Op per Math.fround auf f32 gerundet, Konstanten als f32-Literale, sin (double→fround) an GPU-Genauigkeit gekoppelt. Shader-Seite bytegleich (kein GLSL-Edit); Erhalt der ufer-/mondpfad-Gates: tests/render3d-wasser-w4-fein.test.ts lokaler f64-Hash-Spiegel auf SSOT-Import umgestellt (claim-frei), sonst keine fremden Dateien.
+
+Messwerte: K1 Node-Check vorher 16/16 (ri,cell)-Paare divergent, 288/288 über alle drei Hash-Stellen, Profil-Korrelation r ≈ 0. K3 nachher 0/16 (0/288), SSOT vs f32-Referenz r = 1.0. GPU-Lauf mit UNVERÄNDERTER frozen Zähler-Probe (Tag hash-fround-nachher, Mesa Intel RPL-S, rendererValid, 2× bitgleich, 0 JS-Fehler): Profil-Korrelation GPU↔JS median r −0.03 → +0.79 (45/48 Horste), devMean je Seed 0.8125/0.9375/1.0625 → 0.5625/0.625/0.5625.
+
+Offen (Entscheidungsebene Lead, KEIN Gate-Tuning): das „0 dev>1“-Tor bleibt FAIL (devMax 3) — Rest ist die dokumentierte Messkette (Sättigung maxHalfW 0.104 > 0.095, Vertex-Ripple ±0.033 m, Pixel-Quantisierung ~0.007 m/px, mögliche GPU-sin-Restabweichung), nicht Hash-Dekorrelation. Tor bleibt streng (Lead-Entscheid 14:26Z).
+
+Verifikation: npm run build rc=0, Full-Suite 487 Dateien / 4 980 Tests grün, tsc rc=0. Belege: ~/games/.evidence/m11-render3d-wasser-hash-fround/ (k1-vorher, k3-nachher, hash-fround-nachher-probe.json + Shots). Doku: docs/lanes/m11-render3d-wasser-hash-fround.md. Karten: #26335-#26338 (Commits da670189, d8d562af, 92684dcc, e8a08063 + Review-Fix 3ddbb587).
