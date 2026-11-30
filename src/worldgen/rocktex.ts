@@ -1,0 +1,365 @@
+/**
+ * Fels-Textur-Generator (m11-worldgen-fels-tex-generator K2) — eigenständige
+ * Datenbasis für das spätere Fels-Material (Einbindung = Folge-Job
+ * m11-render3d-fels-wiring; worldfield.ts bleibt bewusst DRAUSSEN).
+ *
+ * Quelle: Wünsche von Dom.md 2026-11-30T00:00Z „Kartenrand: Felsoberfläche
+ * statt grauer Quader" — prozedurale, KACHELBARE Fels-Textur, 512 px,
+ * Pixel-Look, Palette wie ZIELBILD (kühles Moor-Gestein, gemessenes Band:
+ * Median #323a3b, Regionen #383b3e / #444c4f / #1b2823), GESCHICHTETES
+ * Gestein (Schichten horizontal ausgerichtet), Risse.
+ *
+ * 3 Kacheln:
+ *   - fels_basis: geschichtetes Gestein + Riss-Netz (Vorbild groundtex-Kerne)
+ *   - fels_krone: Moos-/Graskante OBEN (Wandkopf)
+ *   - fels_fuss:  Geröll + dunkler Kontakt UNTEN (Wandfuß)
+ *
+ * Kachelbarkeit: alle Rausch-/Walk-Funktionen wrappen (Modulo, Vorbild
+ * groundtex). Krone/Fuß sind vertikale Design-Bänder — Naht-Zeite sind
+ * absichtlich exempt (Grenze G1 in docs/lanes/m11-worldgen-fels-tex-generator.md,
+ * VOR der Messung fixiert); die Naht-Spalte ist gekachelt.
+ *
+ * Farben: NUR Palettenrampen aus src/palette.ts (kühle Slate-Rampe für Gestein,
+ * Moos-Rampe für die Krone, Nacht-Rampe für den Fuß). Deterministisch:
+ * gleicher Seed → identische Pixel.
+ */
+
+import { PAL } from "../palette";
+
+/** Kachelkante in Pixeln. 512 px / 4 m = 128 Texel/m (Grenze G4, wie groundtex). */
+export const ROCK_TEX_PX = 512;
+/** Weltkante der Kachel in Metern (UV-Skala-Wahl bleibt beim Wiring-Job). */
+export const ROCK_TILE_M = 4;
+
+/** Kachel-Arten (Export-Vertrag, K4 konsumiert diese Liste). */
+export type RockTileKind = "fels_basis" | "fels_krone" | "fels_fuss";
+export const ROCK_TILE_KINDS = ["fels_basis", "fels_krone", "fels_fuss"] as const;
+
+/** Kühle Gesteins-Rampe (dunkel → hell), alles aus src/palette.ts. */
+export const ROCK_RAMP_BASIS = [
+  PAL[2], //      #101724 tiefste Schattenfuge
+  PAL[3], //    #17202e
+  PAL[4], //  #1e2a3a  ← ZIELBILD stein_mauern-Bereich
+  PAL[5], //    #2a3547
+  PAL[6], //     #3a4a5c  ← ZIELBILD stein-Median-Nähe
+  PAL[7], //         #4e5f6e  ← ZIELBILD stein_grabstein-Bereich
+  PAL[8], //        #6b7c86 Kanten-Licht
+  PAL[9], //    #8fa0a6 Schichthighlight
+] as const;
+
+/** Moos-/Gras-Rampe für die Krone (dunkel → hell). */
+export const ROCK_RAMP_MOSS = [
+  PAL[28], //   #16261e
+  PAL[29], //    #22382a
+  PAL[30], //       #3d5a38
+  PAL[31], //  #6f9b58 Grasbündel
+] as const;
+
+/** Dunkle Kontakt-/Geröll-Rampe für den Fuß. */
+export const ROCK_RAMP_FUSS = [
+  PAL[0], //         #06070c Kontaktschatten
+  PAL[1], //   #0a0e16
+  PAL[2], //       #101724
+  PAL[3], //    #17202e
+  PAL[4], //  #1e2a3a Geröllstein-Lichtkante
+] as const;
+
+/** Krone: Moos-Band-Dicke in px (unregelmäßig ± Krone-Jitter). */
+export const ROCK_KRONE_M = 96;
+/** Fuß: Geröll-/Kontakt-Band-Dicke in px. */
+export const ROCK_FUSS_M = 112;
+
+export interface RockTextureData {
+  kind: RockTileKind;
+  size: number;
+  /** RGBA; Farben ausschließlich aus den Rampen oben, a = 255. */
+  data: Uint8Array;
+}
+
+/** Optionale Debug-Ausgaben (Test-/Probe-Pins, kein Rendering-Pfad). */
+export interface RockTextureDebug {
+  /** 1 = Riss-Kern (2-3 px breit), sonst 0. */
+  crack?: Uint8Array;
+  /** 1 = Moos (Krone-Band), sonst 0 (nur fels_krone gefüllt). */
+  moss?: Uint8Array;
+  /** > 0 = Geröllstein (Fuß-Band), sonst 0 (nur fels_fuss gefüllt). */
+  rubble?: Uint8Array;
+  /** Stratum-Index je Pixel (Schicht-Nachweis, Basis/Eltern aller Kacheln). */
+  strata?: Uint8Array;
+}
+
+/** 32-Bit-Hash → [0, 1). Kachelbar: Gitterkoordinaten werden modulo genommen. */
+function hash2(ix: number, iz: number, seed: number): number {
+  let h = Math.imul(ix | 0, 374761393) ^ Math.imul(iz | 0, 668265263) ^ (seed | 0);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Wert-Rausch mit Periode P (Kacheln via Modulo), bilinear interpoliert. */
+function wrapNoise(x: number, y: number, period: number, seed: number): number {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const fx = x - x0;
+  const fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const x1 = (x0 + 1) % period;
+  const y1 = (y0 + 1) % period;
+  const xa = ((x0 % period) + period) % period;
+  const ya = ((y0 % period) + period) % period;
+  const a = hash2(xa, ya, seed);
+  const b = hash2(x1, ya, seed);
+  const c = hash2(xa, y1, seed);
+  const d = hash2(x1, y1, seed);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
+/** Luminanz (0..1) einer Palettenfarbe. */
+function lumOf(hex: number): number {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+/** Rampen-Luminanzen einmal vorrechnen (Farbauswahl unten). */
+const RAMP_LUM = {
+  basis: ROCK_RAMP_BASIS.map(lumOf),
+  moss: ROCK_RAMP_MOSS.map(lumOf),
+  fuss: ROCK_RAMP_FUSS.map(lumOf),
+} as const;
+
+/** Wert v ∈ [0,1) + Korn → Rampen-Index (quantisiert, Pixel-Look). */
+function rampIndex(lums: readonly number[], v: number): number {
+  const t = Math.max(0, Math.min(0.999, v));
+  return Math.floor(t * lums.length);
+}
+
+/**
+ * Geschichtetes Gestein: Stratum-Wert je Pixel.
+ * Schichten liegen HORIZONTAL (Grenze G3): Stratum-Index = (y + Wobble) / Höhe,
+ * der Wobble ist nur eine sanfte horizontale Wellen-Verschiebung der
+ * Schichtgrenze (keine vertikalen Strukturen). Stratum-Töne wrappen über die
+ * Kachelhöhe (Rausch über y mit Periode s/layerH).
+ */
+function buildStrata(
+  s: number,
+  seed: number,
+  strata: Uint8Array,
+  value: Float32Array,
+): void {
+  const layerH = 34; // px → ~15 Schichten je Kachel (ZIELBILD: feine Bänke)
+  const perY = Math.max(2, Math.round(s / layerH));
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      // Schichtgrenzen-Wobble: 2 Skalen, beide nur horizontal variierend.
+      const w1 = (wrapNoise(x / s * 8, y / layerH, 8, seed ^ 0x0be5) - 0.5) * 9;
+      const w2 = (wrapNoise(x / s * 23, y / layerH * 2, 23, seed ^ 0x0be6) - 0.5) * 4;
+      const yy = y + w1 + w2;
+      const idx = (((Math.floor(yy / layerH) % perY) + perY) % perY);
+      strata[y * s + x] = idx & 255;
+      // Stratum-Grundton (wrapt über die Kante) + Verwitterungs-Gradient im Stratum.
+      const base = hash2(idx, 7, seed ^ 0x57a7);
+      const inLayer = yy / layerH - Math.floor(yy / layerH);
+      // Hellere Lichtkante oben (Abbruchkante), dunkle Fuge unten.
+      const edge = inLayer < 0.12 ? 0.18 : inLayer > 0.88 ? -0.16 : 0;
+      // Makro-Variation (2 Skalen, schwach — muss die Horizontality nicht brechen).
+      const m1 = (wrapNoise(x / 128, y / 128, s / 128, seed ^ 0x0a11) - 0.5) * 0.10;
+      const m2 = (wrapNoise(x / 48, y / 48, s / 48, seed ^ 0x0a12) - 0.5) * 0.07;
+      // Feines Korn in 2-px-Gruppen (v1-Konvention: keine Einzelpixel-Flecken).
+      const g = (hash2(x >> 1, y >> 1, seed ^ 0x6a12) - 0.5) * 0.06;
+      value[y * s + x] = 0.44 + (base - 0.5) * 0.34 + edge + m1 + m2 + g;
+    }
+  }
+}
+
+/** Riss-Netz: Random-Walks mit Wrap (Vorbild groundtex), dunkler Kern 2-3 px. */
+function buildCracks(s: number, seed: number, crack: Uint8Array, value: Float32Array): void {
+  function stamp(cx: number, cy: number, r: number, strength: number) {
+    const R = Math.ceil(r);
+    for (let dy = -R; dy <= R; dy++) {
+      for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const ix = (((Math.floor(cx) + dx) % s) + s) % s;
+        const iy = (((Math.floor(cy) + dy) % s) + s) % s;
+        crack[iy * s + ix] = Math.max(crack[iy * s + ix], strength);
+      }
+    }
+  }
+  const walks: { x: number; y: number; dir: number; len: number }[] = [];
+  for (let i = 0; i < 12; i++) {
+    walks.push({
+      x: hash2(i, 1, seed ^ 0x0c7) * s,
+      y: hash2(i, 2, seed ^ 0x0c7) * s,
+      dir: hash2(i, 3, seed ^ 0x0c7) * Math.PI * 2,
+      len: 90 + hash2(i, 4, seed ^ 0x0c7) * 90,
+    });
+  }
+  const pts: number[] = [];
+  for (let k = 0; k < walks.length; k++) {
+    const w = walks[k];
+    // ~80 % der Walks starten auf einem Punkt eines früheren Walks (Netzwerk).
+    if (k > 0 && hash2(k, 5, seed ^ 0x0c7) < 0.8 && pts.length >= 2) {
+      const j = Math.floor(hash2(k, 6, seed ^ 0x0c7) * (pts.length / 2)) * 2;
+      w.x = pts[j];
+      w.y = pts[j + 1];
+    }
+    let x = w.x;
+    let y = w.y;
+    let dir = w.dir;
+    const step = 1.6;
+    for (let t = 0; t < w.len; t += step) {
+      stamp(x, y, 1.0 + hash2(t | 0, k, seed ^ 0x0c8) * 0.6, 1);
+      if (t % 14 < step) stamp(x, y, 2.4, 0.5); // dunkler Saum
+      pts.push(x, y);
+      dir += (hash2(t | 0, k + 11, seed ^ 0x0c9) - 0.5) * 0.9;
+      x = ((x + Math.cos(dir) * step) % s + s) % s;
+      y = ((y + Math.sin(dir) * step) % s + s) % s;
+    }
+  }
+  // Kern dunkelt ab, 1-px-Ring daneben ganz leicht auf (Kanten-Licht).
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      const c = crack[y * s + x];
+      if (c >= 1) value[y * s + x] -= 0.16;
+      else if (c > 0) value[y * s + x] += 0.05;
+    }
+  }
+}
+
+/**
+ * Erzeugt eine der drei Fels-Kacheln.
+ * Deterministisch: gleicher (kind, seed) → byteidentische Pixel.
+ */
+export function makeRockTextureData(
+  kind: RockTileKind,
+  seed: number,
+  debug?: RockTextureDebug,
+): RockTextureData {
+  const s = ROCK_TEX_PX;
+  const data = new Uint8Array(s * s * 4);
+  const strata = new Uint8Array(s * s);
+  const value = new Float32Array(s * s);
+  buildStrata(s, seed, strata, value);
+  if (debug?.strata) debug.strata.set(strata);
+
+  const crack = new Uint8Array(s * s);
+  buildCracks(s, seed, crack, value);
+  if (debug?.crack) debug.crack.set(crack);
+
+  // Re-Zentrierung (deterministisch): der Median des Wertfelds soll auf den
+  // Rampen-Mittelbereich fallen (G2: Median-Luminanz 0,16–0,34). Die Stratum-
+  // Hashes sind nur ~15 Stützstellen — deren Median schwankt je Seed, deshalb
+  // wird das Feld auf 0,44 (→ Rampenindex 3, ZIELBILD-nah) zentriert.
+  const sorted = Float32Array.from(value).sort();
+  const med = sorted[(s * s) >> 1];
+  const shift = 0.44 - med;
+  for (let i = 0; i < s * s; i++) value[i] += shift;
+
+  const moss = new Uint8Array(s * s);
+  const rubble = new Uint8Array(s * s);
+
+  // Kachel-Farbauswahl. Krone/Fuß nutzen die Basis-Struktur außerhalb ihrer
+  // Bänder (ein Fels, drei Ansichten — gleiche Schichten, kein Stilbruch).
+  if (kind === "fels_basis") {
+    for (let i = 0; i < s * s; i++) {
+      const ci = rampIndex(RAMP_LUM.basis, value[i]);
+      writePx(data, i, ROCK_RAMP_BASIS[ci]);
+    }
+  } else if (kind === "fels_krone") {
+    // Moos-Band oben: unregelmäßige Grenze (Noise, nur horizontal variierend),
+    // Grasbüschel (marshLight, 2-4 px) ragen über die Grenze hinaus.
+    const bound = new Int16Array(s);
+    for (let x = 0; x < s; x++) {
+      const e = wrapNoise(x / s * 16, 0, 16, seed ^ 0x0be7) * ROCK_KRONE_M * 0.55
+        + wrapNoise(x / s * 41, 1, 41, seed ^ 0x0be8) * ROCK_KRONE_M * 0.22;
+      bound[x] = Math.round(ROCK_KRONE_M * 0.55 + e);
+    }
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const i = y * s + x;
+        const b = bound[x];
+        const inMoss = y < b;
+        // Grasbüschel: klumpige 2-4-px-Cluster unterhalb der Grenze.
+        const tuft = hash2(x >> 2, y >> 2, seed ^ 0x0be9) > 0.86 && (y < b + 22);
+        if (inMoss || tuft) {
+          moss[i] = 1;
+          const mv = 0.25 + wrapNoise(x / 24, y / 24, s / 24, seed ^ 0x0bf0) * 0.5
+            + (hash2(x >> 1, y >> 1, seed ^ 0x0bf1) - 0.5) * 0.18;
+          const ci = rampIndex(RAMP_LUM.moss, Math.max(0.06, Math.min(0.95, mv)));
+          writePx(data, i, ROCK_RAMP_MOSS[ci]);
+        } else {
+          // 2-3 px dunkler Kontakt unter der Moosgrenze (Schattenwurf).
+          const v = value[i] - (y < b + 3 ? 0.14 : 0);
+          const ci = rampIndex(RAMP_LUM.basis, (v));
+          writePx(data, i, ROCK_RAMP_BASIS[ci]);
+        }
+      }
+    }
+  } else {
+    // fels_fuss: dunkler Kontakt unten + Geröll (kleine Steine mit Lichtkante).
+    const bound = new Int16Array(s);
+    for (let x = 0; x < s; x++) {
+      const e = wrapNoise(x / s * 13, 2, 13, seed ^ 0x0f01) * ROCK_FUSS_M * 0.4;
+      bound[x] = Math.round(ROCK_FUSS_M * 0.6 + e);
+    }
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const i = y * s + x;
+        const fromBottom = s - 1 - y;
+        const b = bound[x];
+        // Kontaktband: unten dunkel (Schüttung im Schatten), Fuge leicht wellig.
+        if (fromBottom < b) {
+          // Verlauf: ganz unten ink/nightDeep, oben am Band nightMid.
+          const t = fromBottom / b;
+          const v = 0.06 + t * 0.42 + (hash2(x >> 1, y >> 1, seed ^ 0x0f02) - 0.5) * 0.08;
+          const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
+          writePx(data, i, ROCK_RAMP_FUSS[ci]);
+        } else {
+          const ci = rampIndex(RAMP_LUM.basis, value[i]);
+          writePx(data, i, ROCK_RAMP_BASIS[ci]);
+        }
+      }
+    }
+    // Geröllsteine: Ellipsen-Stempel mit Wrap, Dichte wächst zum Boden.
+    const stones = 190;
+    for (let k = 0; k < stones; k++) {
+      const x = hash2(k, 1, seed ^ 0x0f03) * s;
+      const yBias = Math.pow(hash2(k, 2, seed ^ 0x0f03), 0.6); // mehr unten
+      const y = s - 4 - yBias * (ROCK_FUSS_M + 40);
+      const rx = 2 + hash2(k, 3, seed ^ 0x0f03) * 4;
+      const ry = (2 + hash2(k, 4, seed ^ 0x0f03) * 3) * 0.8;
+      const tone = hash2(k, 5, seed ^ 0x0f03);
+      const R = Math.ceil(Math.max(rx, ry));
+      for (let dy = -R; dy <= R; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
+          const ex = dx / rx;
+          const ey = dy / ry;
+          if (ex * ex + ey * ey > 1) continue;
+          const ix = (((Math.floor(x) + dx) % s) + s) % s; // horizontal gekachelt
+          const iy = Math.floor(y) + dy;
+          if (iy < 0 || iy > s - 1) continue; // Fuß-Band wrapt NICHT vertikal (G1)
+          const ii = iy * s + ix;
+          rubble[ii] = Math.max(rubble[ii], 1);
+          // Lichtkante oben-links, Kern mittel, kein Schatten unten (Kontakt).
+          const light = ey < -0.35 && ex < 0.2;
+          const v = (light ? 0.62 : 0.3 + tone * 0.22) + (hash2(dx, dy, seed ^ 0x0f04) - 0.5) * 0.06;
+          const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
+          writePx(data, ii, ROCK_RAMP_FUSS[ci]);
+        }
+      }
+    }
+  }
+
+  if (debug?.moss) debug.moss.set(moss);
+  if (debug?.rubble) debug.rubble.set(rubble);
+  return { kind, size: s, data };
+}
+
+function writePx(data: Uint8Array, i: number, hex: number): void {
+  data[i * 4] = (hex >> 16) & 255;
+  data[i * 4 + 1] = (hex >> 8) & 255;
+  data[i * 4 + 2] = hex & 255;
+  data[i * 4 + 3] = 255;
+}
