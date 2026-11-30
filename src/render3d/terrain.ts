@@ -12,7 +12,6 @@
 import * as THREE from "three";
 import { PAL } from "../palette";
 import { BIOME_COUNT, biomeWeights } from "../worldgen/biome";
-import { mulberry32 } from "./mockSim";
 import { toonGradientMap } from "./materials";
 import {
   CELL_WALKABLE,
@@ -25,7 +24,11 @@ import {
 } from "../worldgen/terrain";
 import { computeWaterMaskForChunks, type WaterMask } from "../worldgen/water";
 import { valueNoise } from "../worldgen/noise";
+// Import bewusst GETRENNT: die Zeile 'import { makeGroundTextureData } from
+// "../worldgen/groundtex"' ist von den Vorgänger-Tests gepinnt (wiring,
+// struktur — Erhalt "kein Edit"); die Varianten-Exporte kommen zusätzlich.
 import { makeGroundTextureData } from "../worldgen/groundtex";
+import { GROUND_TILE_VARIANTS, groundTileVariant } from "../worldgen/groundtex";
 import { WaterSurface } from "./water";
 
 export const CHUNK_SIZE: number = GEN_CHUNK_SIZE; // 32 Meter (worldgen-Konvention)
@@ -60,12 +63,14 @@ export function terrainHeight(x: number, z: number): number {
 export const BIOME_TINTS = [PAL[29], PAL[28], PAL[6]] as const; // mossDark / mossNight / fogBlue
 
 // ---------- Boden-Textur (neutrale Struktur, 128 Texel/m) -------------------
-// m11-world-boden-detail K3: makeGroundTexture lebt jetzt in
-// src/worldgen/groundtex.ts (512 px / 4 m = 128 Texel/m, kachelbar, Makro-
-// Variation + Risse + Nass-Patches). UV-Skala (4 m/Kachel) und Biom-Tints
-// bleiben unverändert — nur die Strukturdaten sind neu.
-
-const GROUND_TEX_PX = 128; // 128 px = 4 m bei 32 Texel/m
+// m11-world-boden-detail K3: makeGroundTexture lebt in src/worldgen/groundtex.ts
+// (512 px / 4 m = 128 Texel/m, kachelbar, Makro-Variation + Risse + Nass-Patches).
+// m11-render3d-groundtex-chunkvariant: JE Chunk erhält eine Kachel-Variante
+// (groundTileVariant(cx, cz, seed), GROUND_TILE_VARIANTS aus dem Generator) —
+// benachbarte Chunks wiederholen sich sichtbar weniger. Variante 0 ist
+// bytegleich zur bisherigen Kachel (Regressions-Pin); die Varianten teilen die
+// MAKRO-Felder (Nass-/Trocken-Patches) im Generator → keine Naht an Chunk-
+// Grenzen. UV-Skala (4 m/Kachel) und Biom-Tints bleiben unverändert.
 
 /** Luminanz einer Palette-Farbe (0–255). */
 function lum(c: number): number {
@@ -73,13 +78,20 @@ function lum(c: number): number {
 }
 
 /**
- * Boden-Strukturtextur — m11-world-boden-detail K3: ausgelagert nach
+ * Boden-Strukturtextur je Kachel-Variante — ausgelagert nach
  * src/worldgen/groundtex.ts (512 px / 4 m = 128 Texel/m, kachelbar, Makro-
  * Variation + Torfrisse + Nass-Patches + Schimmer). Neutral (r=g=b), die
- * Biom-Tints im Vertex bestimmen weiter die Farbe.
+ * Biom-Tints im Vertex bestimmen weiter die Farbe. Variante 0 ist bytegleich
+ * zur Basis-Kachel (Pin im Generator-Test).
  */
-function makeGroundTexture(_rng: () => number): THREE.Texture {
-  const { size: s, data: px } = makeGroundTextureData(WORLD_SEED);
+function makeGroundTexture(variant: number): THREE.Texture {
+  // Variante 0 läuft über den gepinnten 1-Arg-Aufruf (makeGroundTextureData(
+  // WORLD_SEED) — wiring-/struktur-Tests, bytegleich zum Vorgänger-Stand),
+  // jede weitere Variante über den 3-Arg-Aufruf (feinschliff-Generator).
+  const { size: s, data: px } =
+    variant === 0
+      ? makeGroundTextureData(WORLD_SEED)
+      : makeGroundTextureData(WORLD_SEED, undefined, variant);
   const cv = document.createElement("canvas");
   cv.width = s;
   cv.height = s;
@@ -106,6 +118,8 @@ export class TerrainRing {
   /** worldgen-Chunk-Daten (33×33 Höhen + 32×32 Zell-Maske) je geladenem Chunk. */
   private readonly chunkData = new Map<string, ChunkTerrain>();
   private material: THREE.MeshToonMaterial | THREE.MeshBasicMaterial;
+  /** Boden-Material je Kachel-Variante (Index = groundTileVariant) — K2. */
+  private groundMaterials: Array<THREE.MeshToonMaterial | THREE.MeshBasicMaterial> = [];
   private readonly geoCache: THREE.PlaneGeometry;
   /** Wasserfläche (nur über Wasserzellen der Wasser-Maske), y = WATER_LEVEL + Offset. */
   private waterMesh: THREE.Mesh | null = null;
@@ -117,16 +131,19 @@ export class TerrainRing {
   private readonly scratchWeights = new Float32Array(BIOME_COUNT);
 
   constructor() {
-    const rng = mulberry32(WORLD_SEED + 1);
-    const tex = makeGroundTexture(rng);
-    // 32 Texel/m: Textur deckt 4 m ab → UV-Skala 1/4 pro Meter.
-    // vertexColors: Biom-Splat aus der Weltgenerierung (K1).
-    // MeshToonMaterial = Toon-Lambert (3 Stufen) in three 0.187 (gradientMap nur dort).
-    this.material = new THREE.MeshToonMaterial({
-      map: tex,
-      gradientMap: toonGradientMap(),
-      vertexColors: true,
-    });
+    // Je Kachel-Variante ein Material (gleiche Toon-/Tint-Pipeline, nur andere
+    // Strukturtextur). Variante 0 ist bytegleich zur bisherigen Kachel.
+    this.groundMaterials = [];
+    for (let v = 0; v < GROUND_TILE_VARIANTS; v++) {
+      this.groundMaterials.push(
+        new THREE.MeshToonMaterial({
+          map: makeGroundTexture(v),
+          gradientMap: toonGradientMap(),
+          vertexColors: true,
+        }),
+      );
+    }
+    this.material = this.groundMaterials[0];
     // Einmalige Geometrie: 32×32 m, 32 Segmente (1-m-Raster → 33×33 Verts).
     // Höhen werden pro Chunk per Vertex-Setzung aus dem worldgen-Chunk befüllt;
     // Biomfarben werden pro Chunk per Vertex-Setzung befüllt.
@@ -180,9 +197,20 @@ export class TerrainRing {
 
   /** Probe: Toon durch Basic ersetzen (Isolation von Licht/Toon-Fehlern). */
   setDebugBasic(): void {
-    this.material.dispose();
-    this.material = new THREE.MeshBasicMaterial({ map: this.material.map, vertexColors: true });
-    for (const mesh of this.chunks.values()) mesh.material = this.material;
+    for (let v = 0; v < this.groundMaterials.length; v++) {
+      const m = this.groundMaterials[v];
+      this.groundMaterials[v] = new THREE.MeshBasicMaterial({ map: m.map, vertexColors: true });
+      m.dispose();
+    }
+    this.material = this.groundMaterials[0];
+    for (const mesh of this.chunks.values()) {
+      mesh.material = this.materialFor(mesh.userData.groundVariant as number);
+    }
+  }
+
+  /** Boden-Material je Kachel-Variante (Chunk-Position → groundTileVariant). */
+  private materialFor(variant: number): THREE.MeshToonMaterial | THREE.MeshBasicMaterial {
+    return this.groundMaterials[variant % this.groundMaterials.length];
   }
 
   private buildChunk(cx: number, cz: number): void {
@@ -244,7 +272,11 @@ export class TerrainRing {
     col.needsUpdate = true;
     geo.setAttribute("color", col);
 
-    const mesh = new THREE.Mesh(geo, this.material);
+    // Kachel-Variante je Chunk-Position (K2, m11-render3d-groundtex-chunkvariant):
+    // deterministisch aus (cx, cz, Seed) — gleicher Chunk → gleiche Variante.
+    const variant = groundTileVariant(cx, cz, WORLD_SEED);
+    const mesh = new THREE.Mesh(geo, this.materialFor(variant));
+    mesh.userData.groundVariant = variant;
     // Chunk-Ursprung ist die Weltecke [ox, oz); die zentrierte Geometrie sitzt
     // in der Chunk-Mitte.
     mesh.position.set(ox + half, 0, oz + half);
