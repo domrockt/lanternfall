@@ -479,6 +479,27 @@ try {
   }
   result.sprites.atlas = await page.evaluate(() => window.__fxza.sprites.atlas());
 
+  // Gegner-Atlas PFLICHT für den Spielgeschehen-Beleg: ohne gebundene Humanoid-
+  // Sheets rendern die m25-Gegner als Mock-Blöcke (AD-Befund K2, sprites-bind-
+  // Lauf 30.11.: ember/frost-Stills mit Platzhalter-Kästen = Beweis-Defekt,
+  // Stills mussten neu gecaptured werden). Nicht-fatal: das Tor
+  // enemySheetsBound trägt den FAIL, der Lauf bleibt vergleichbar.
+  try {
+    await page.waitForFunction(
+      () => Boolean(window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true),
+      null,
+      { timeout: 30000 },
+    );
+  } catch {
+    result.errors.push("Gegner-Sheets nicht gebunden (Timeout 30 s) — Mock-Blöcke in den Stills?");
+  }
+  result.enemySheets = await page.evaluate(() => {
+    const a = window.__lf3dBillboardAtlas;
+    return a
+      ? { sheetsReady: a.sheetsReady === true, real: (a.real ?? []).length, fallback: (a.fallback ?? []).length }
+      : null;
+  });
+
   // Je Signatur: Baseline (ruhig) → Spawn → feste Frame-Zahl → Still + Diff.
   const allIds = [
     ...Object.keys(result.plans).filter((k) => !result.plans[k].evolution),
@@ -579,6 +600,11 @@ if (result.steady) {
       value: result.enemyRenderedCount ?? 0,
       limit: 10,
       note: "Spielgeschehen: >= 10 Gegner gerendert (m25: 300)",
+    },
+    enemySheetsBound: {
+      pass: Boolean(result.enemySheets?.sheetsReady),
+      value: result.enemySheets,
+      note: "Gegner-Sheets gebunden (keine Mock-Blöcke im Spielgeschehen-Beleg, AD-K2-Befund)",
     },
     fxJsP95: { value: result.steady.fxJsP95Ms, limit: 0.5, pass: result.steady.fxJsP95Ms <= 0.5 },
     nearWhiteGroups: {

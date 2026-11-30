@@ -120,24 +120,43 @@ nearWhite 0/0 % · caps unverändert · **pass: true**. Beleg
 + still/sheet/gruppe-`sprites-bind`-*.png. Re-Lauf gegen gemergtes main folgt in K4
 (`--label=nachher`).
 
-| Signatur | Kern-RGB sprites-bind | edgeShare | effectPx | AD Note | FAIL-Hebel (Datei+Konstante) |
+| Signatur | Kern-RGB sprites-bind | edgeShare | effectPx | AD Note (R1) | FAIL-Hebel (Datei+Konstante) |
 |---|---|---|---|---|---|
-| ember | 0.654/0.239/0.107 | 0.569 | 3624 | – | – |
-| frost | 0.332/0.331/0.336 | **0.000** | **0 (!)** | – | – |
-| flail | 0.376/0.355/0.269 | 0.546 | 4570 | – | – |
-| storm | 0.283/0.343/0.373 | 0.476 | 5625 | – | – |
-| thorn | 0.339/0.487/0.174 | 0.583 | 3003 | – | – |
-| lantern | 0.549/0.343/0.108 | 0.687 | 2765 | – | – |
-| phoenix | 0.547/0.337/0.116 | 0.393 | 42292 | – | – |
-| wrath_pendulum | 0.468/0.371/0.160 | 0.516 | 25074 | – | – |
-| eternal_winter | 0.223/0.334/0.444 | 0.444 | 47699 | – | – |
-| thorn_storm | 0.302/0.404/0.294 | 0.488 | 35802 | – | – |
-| thunder_seal | 0.373/0.357/0.270 | 0.393 | 36117 | – | – |
-| soul_beacon | 0.275/0.353/0.372 | 0.434 | 15552 | – | – |
+| ember | 0.654/0.239/0.107 | 0.569 | 3624 | 2.0 FAIL¹ | Re-Capture¹; dann weaponsVfx.ts ember Sprite-Scale ×1.5–2 + Albedo-Mix ↑ |
+| frost | 0.332/0.331/0.336 | 0.000 | 0 ² | 1.0 FAIL¹² | Re-Capture¹; Sichtbarkeit (r1-Timing-Artefakt, r2 sichtbar) |
+| flail | 0.376/0.355/0.269 | 0.546 | 4570 | 3.0 FAIL | weaponsVfx.ts flail Albedo-Mix ↑ + Kern-Abdunklung (Knochenkontur), Scale leicht ↑ |
+| storm | 0.283/0.343/0.373 | 0.476 | 5625 | 2.5 FAIL | weaponsVfx.ts storm Tint-Sättigung ↑ + Albedo-Mix ↑, Scale ×1.3 |
+| thorn | 0.339/0.487/0.174 | 0.583 | 3003 | 4.0 PASS | – |
+| lantern | 0.549/0.343/0.108 | 0.687 | 2765 | 4.0 PASS | – |
+| phoenix | 0.547/0.337/0.116 | 0.393 | 42292 | 4.0 PASS | – |
+| wrath_pendulum | 0.468/0.371/0.160 | 0.516 | 25074 | 3.5 FAIL | fx.ts wrath Albedo-Mix ↑/Opacity ↑ (körperhaft statt Folie) |
+| eternal_winter | 0.223/0.334/0.444 | 0.444 | 47699 | 4.0 PASS | – |
+| thorn_storm | 0.302/0.404/0.294 | 0.488 | 35802 | 3.0 FAIL | fx.ts thornStorm Sprite-Scale ×1.3 + Opacity/Albedo-Mix ↑ |
+| thunder_seal | 0.373/0.357/0.270 | 0.393 | 36117 | 2.0 FAIL | fx.ts thunderSeal Albedo-Mix ↑ stark (Risse dunkler), Falloff straffen, Tint-Sättigung ↑ |
+| soul_beacon | 0.275/0.353/0.372 | 0.434 | 15552 | 3.0 FAIL | weaponsVfx.ts soulBeacon Sprite-Scale ×1.5 + Albedo-Mix ↑ (türkis satt) |
 
-**Mess-Befund frost:** effectPx 0 = Diff gegen Baseline leer. AD prüft im Still
-(`still-sprites-bind-frost.png`), ob der Effekt sichtbar ist — wenn ja, Mess-Artefakt
-(UuT-Drift/Region falsch), wenn nein, Sichtbarkeits-FAIL.
+**AD-Gesamtbilanz R1: 4/12 PASS** (thorn, lantern, phoenix, eternal_winter). AD-Szenen-Befund
+(nicht Signatur): großer weicher Orang-Blob ~40 % Bildbreite in ALLEN Stills = m25-Baseline
+(Laternenpool/Boden-Feuer), drückt Kontrastraum — **kein eigener Hebel dieser Lane**
+(Szene-Baseline fremder Lanes, only-Note).
+
+**¹ AD-Beweis-Defekt an ember/frost:** Gegner-Atlas war in diesen beiden Captures noch nicht
+gebunden (Mock-Blöcke statt Skelett-Billboards) — Stills bewiesen die m25-Szene nicht.
+**Probe-Fix (Edit 2/2):** neues Tor `enemySheetsBound` — Probe wartet auf
+`__lf3dBillboardAtlas.sheetsReady` VOR den Captures.
+**² frost r1 effectPx=0 = Timing-Artefakt des mid-run Atlas-Rebuilds** (dispose/Rebuild
+verdrängte den 0,14-s-Shot), KEIN Bindungs-Fehler.
+
+### Re-Capture r2 (--tag=sprites-bind-r2, enemySheets real 30/fallback 0, alle Tore grün)
+
+| Signatur | Kern-RGB r2 | edgeShare r2 | effectPx r2 | Befund |
+|---|---|---|---|---|
+| ember | 0.722/0.194/0.085 | 0.624 | 3086 | Projektil-Streak sichtbar, valide Szene — AD-R2-Urteil ausstehend |
+| frost | 0.218/0.339/0.442 | 0.672 | 5079 | **sichtbar**: facettierter Eis-Kristall (eisblau), wirken klein — AD-R2-Urteil ausstehend |
+
+Die anderen 10 Stills sind deterministisch identisch zum R1-Stand → R1-Urteile bleiben
+maßgeblich (PASS thorn/lantern/phoenix/eternal_winter; FAILs flail/storm/wrath_pendulum/
+thorn_storm/thunder_seal/soul_beacon mit Hebeln oben).
 
 ### Vorher-Raster (Fallback-Referenz = prozeduraler IST 12:48Z, Pre-Merge)
 
