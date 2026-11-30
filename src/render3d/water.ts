@@ -32,8 +32,15 @@ export const WATER_Y_OFFSET = 0.02;
 
 /** Schaum-Band: Flachwasserzone (m Ufer-Distanz) mit Schaum-Schale. */
 export const FOAM_BAND_M = 0.75;
-/** Tiefe-Skala: shoreDistance/DEEP_SCALE_M = Tiefenfaktor [0..1]. */
-export const DEEP_SCALE_M = 3;
+/**
+ * Tiefe-Skala: shoreDistance/DEEP_SCALE_M = Tiefenfaktor [0..1].
+ * Lane m11-render3d-wasser-ufer-saum (K2, Übergabe der ufer-saum-terrain-Lane):
+ * 3 → 2 — die helle Ufer-Plattform (waterBaseLum 0,60 bei −1,5 m) las sich als
+ * ~90-px-Saum. 1 scheidet aus: der gepinnte depthAt-Test (render3d-water-look)
+ * verlangt depthAt(−1) < depthAt(−2) strikt; mit Skala 2 + konkaver Rampe
+ * (depthAt) fällt die Helligkeit schneller ab als jede lineare Skala 1.
+ */
+export const DEEP_SCALE_M = 2;
 /** Schilf wächst im Flachwasser: |shoreDistance| <= REED_DEPTH_M (Wasserseite). */
 export const REED_DEPTH_M = 1.5;
 /** Schilf-Dichte (eine Pixeldichte): Anteil der geeigneten Uferzellen mit Horst. */
@@ -92,10 +99,24 @@ export function foamDynamicAt(foamBase: number, wave: number): number {
   return clamp01(foamBase * (FOAM_BREATH_BASE + FOAM_BREATH * wave));
 }
 
-/** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader, 0 bleibt +0). */
+/**
+ * Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Masken-Bake, K2
+ * dieser Lane: KONKAVE Rampe — schneller Abfall in den ersten ~0,5 m).
+ *
+ * Befund ufer-saum-terrain: die lineare Rampe (WATER_BASE_LUM 0,78 →
+ * DEEP_BASE_LUM 0,42 über die volle Skala) hielt waterBaseLum ≈ 0,60 über
+ * ~1,5–2 m = der helle ~90-px-Saum auf Wasserzellen. Die konkave Form
+ * v ↦ 1 − (1 − v)² senkt den Basiswert in den ersten 0,5 m (v = 0,25) schon
+ * auf 0,4375 → waterBaseLum ≈ 0,62, und deepMix (smoothstep 0,12–0,75 über
+ * den geformten Wert) zieht die Fläche schnell Richtung night-Tiefe. Der
+ * Ufer-Saum bleibt als RIM-Kontur (1–3 px, RIM_*-Konstanten) + Schaum-Band
+ * lesbar, die flächige Plattform entfällt. Monoton, Kanten wie gehabt:
+ * 0 an Land, 1 bei −DEEP_SCALE_M.
+ */
 export function depthAt(shoreDistance: number): number {
   const v = clamp01(-shoreDistance / DEEP_SCALE_M);
-  return v === 0 ? 0 : v;
+  if (v === 0) return 0;
+  return 1 - (1 - v) * (1 - v);
 }
 
 // ---------- Dunkle Teiche (Lane m11-render3d-water-zielbild, K2) ---------------

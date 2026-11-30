@@ -40930,21 +40930,33 @@
       "id": 23984,
       "title": "m11-render3d-wasser-ufer-saum K1: Vorher-Baseline übernehmen",
       "description": "Baseline aus ~/games/.evidence/m11-render3d-ufer-saum-terrain/ (vorher-probe.json, Kontaktbögen) als Ist-Stand übernehmen und in docs/lanes/m11-render3d-wasser-ufer-saum.md referenzieren — NICHT als eigenen Nachweis kopieren. Abnahme: Lane-Doku nennt Baseline-Zahlen (mp 96 px Wasser, Land 0 px) + Belegpfad; Konstanten-Stand water.ts (DEEP_SCALE_M 3, WATER_BASE_LUM 0,78) per grep belegt.",
-      "column": "doing",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T06:48:33Z",
+          "by": "build",
+          "text": "doing → done: K1 erledigt, Commit abe7437c: Baseline aus ~/games/.evidence/m11-render3d-ufer-saum-terrain/ übernommen (Wasser mean 105,7 px, mp 96 px, Land 0 px; Renderer Mesa Intel RPL-S, Determinismus bitgleich). Keine eigene Kopie — Lane-Doku referenziert die Belege."
+        }
+      ],
       "created": "2026-11-30T06:46:29Z",
-      "updated": "2026-11-30T06:46:29Z"
+      "updated": "2026-11-30T06:48:33Z"
     },
     {
       "id": 23985,
       "title": "m11-render3d-wasser-ufer-saum K2: Tiefen-Rampe in water.ts",
       "description": "Hebel ausschließlich in src/render3d/water.ts: DEEP_SCALE_M senken (3 → 2) und Rampe konkav formen (schneller Abfall in den ersten ~0,5 m) in depthAt() — Rampe bestimmt waterBaseLum-Plattform (0,60 bei −1,5 m). Kein terrain.ts/groundtex.ts, Spielverhalten/Meshes bitgleich. RIM-Kontur bleibt 1–3-px-Linie (RIM-Konstanten sind in Vorgänger-Tests gepinnt, nicht anfassen). Abnahme: tsc rc=0, gezielte Wasser-Pins grün.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T06:49:54Z",
+          "by": "build",
+          "text": "todo → doing"
+        }
+      ],
       "created": "2026-11-30T06:46:29Z",
-      "updated": "2026-11-30T06:46:29Z"
+      "updated": "2026-11-30T06:49:54Z"
     },
     {
       "id": 23986,
