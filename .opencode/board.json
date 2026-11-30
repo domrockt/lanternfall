@@ -40946,17 +40946,22 @@
       "id": 23985,
       "title": "m11-render3d-wasser-ufer-saum K2: Tiefen-Rampe in water.ts",
       "description": "Hebel ausschließlich in src/render3d/water.ts: DEEP_SCALE_M senken (3 → 2) und Rampe konkav formen (schneller Abfall in den ersten ~0,5 m) in depthAt() — Rampe bestimmt waterBaseLum-Plattform (0,60 bei −1,5 m). Kein terrain.ts/groundtex.ts, Spielverhalten/Meshes bitgleich. RIM-Kontur bleibt 1–3-px-Linie (RIM-Konstanten sind in Vorgänger-Tests gepinnt, nicht anfassen). Abnahme: tsc rc=0, gezielte Wasser-Pins grün.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T06:49:54Z",
           "by": "build",
           "text": "todo → doing"
+        },
+        {
+          "at": "2026-11-30T06:57:00Z",
+          "by": "build",
+          "text": "doing → review: K2 erledigt, Commit 261743e4: DEEP_SCALE_M 3→2 + konkave depthAt-Rampe (1-(1-v)²) ausschließlich in src/render3d/water.ts; Masken-Zellen/Meshes bitgleich (nur Tiefenkanal der Mask-Textur). tsc rc=0, 91 Tests/9 Wasser-Dateien grün. Kontrolleure: test-auditor + reviewer (K3)."
         }
       ],
       "created": "2026-11-30T06:46:29Z",
-      "updated": "2026-11-30T06:49:54Z"
+      "updated": "2026-11-30T06:57:00Z"
     },
     {
       "id": 23986,
