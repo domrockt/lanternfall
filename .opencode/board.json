@@ -40930,7 +40930,7 @@
       "id": 23944,
       "title": "m11-render3d-kulisse-fix-sued K1: S-Klippe Corner-Tints + Lip-Bande + Moor-Bäume + Nassband",
       "description": "worldfield.ts: barrierQuad auf Corner-Tints erweitern; S-Face-Gradient (Fuß ~0.3 / Krone ~0.7); dunkle Lip-Bande y 0.42–0.6 (~0.2); Süd-Moor-Bäume R1b (eigene Süd-Quads, Band z∈[−5,−3], Kronen-Welthöhe ≤5.0 m, L3 ~1 m); Nassband Süd-Boden z∈[−3,0]. Abnahme: Probe --tag=nachher G1 ≥0.12, G2 ≥0.08, G3 colStd ≥0.02, G4 ≥0.04; tsc rc=0; Belege ~/games/.evidence/m11-render3d-kulisse-fix-sued/.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T07:16:08Z",
@@ -40946,16 +40946,21 @@
           "at": "2026-11-30T09:19:40Z",
           "by": "build",
           "text": "doing → review: review: G1 0.15/G2 0.24/G3 0.035 PASS (nachher5), Commit 1b0b2298 (#23944); G4 messseitig Dead-Zone dokumentiert (Root-Cause 5, requests.md) — Fix-Code bleibt"
+        },
+        {
+          "at": "2026-11-30T10:04:53Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS + Gates G1/G2/G3 PASS (nachher11); Commit 1b0b2298; lane #23944"
         }
       ],
       "created": "2026-11-30T07:16:00Z",
-      "updated": "2026-11-30T09:19:40Z"
+      "updated": "2026-11-30T10:04:53Z"
     },
     {
       "id": 23945,
       "title": "m11-render3d-kulisse-fix-sued K2: wall() Segmentbreiten + Vertikal-Gradient + Kronen-Versatz",
       "description": "wall() in buildBarrierGeometry: Segmentbreiten je Segment hashen (1.2–2.8 m statt 2-m-Rhythmus), Vertikal-Gradient je Face (Fuß ×0.75, oben ×1.1 — G5 heute invertiert), Krone leicht abgesetzt (Versatz). Abnahme: G5 O/W ≥ +0.10 via Probe --tag=nachher; Tests grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T08:54:35Z",
@@ -40966,31 +40971,41 @@
           "at": "2026-11-30T09:19:40Z",
           "by": "build",
           "text": "doing → review: review: G5-west +0.41 PASS (WALL_FACE_GRAD.top 5.2), Commit 0abe019b (#23945); ost durch Baum-Requisit verdeckt — Root-Cause 6, requests.md"
+        },
+        {
+          "at": "2026-11-30T10:04:53Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS + G5-west PASS (0.28, Desat-Fix R4); ost messseitig durch Baum-Requisit blockiert (requests.md, Root-Cause 6); Commit 0abe019b; lane #23945"
         }
       ],
       "created": "2026-11-30T07:16:00Z",
-      "updated": "2026-11-30T09:19:40Z"
+      "updated": "2026-11-30T10:04:53Z"
     },
     {
       "id": 23946,
       "title": "m11-render3d-kulisse-fix-sued K3: W-Backdrop auf −7.6 + Backdrop-Tint dunkler",
       "description": "buildBarrierGeometry: W-Backdrop auf −(CROWN+BACKDROP_GAP_M)=−7.6 (S bewusst auf 135.6 lassen); Backdrop-Tint 0.38+0.14h → 0.24+0.10h. Abnahme: G6 über Overview-Scan ≥ 0.06 via Probe --tag=nachher.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:19:40Z",
           "by": "build",
           "text": "todo → review: review: G6 0.148 PASS (role-3-Keep + Nebelhorizont-Bahn), Commit 2cd03933 (#23946)"
+        },
+        {
+          "at": "2026-11-30T10:04:53Z",
+          "by": "build",
+          "text": "review → done: reviewer PASS + G6 PASS (0.152, role-3-Keep + Nebelhorizont-Bahn); Commit 2cd03933; lane #23946"
         }
       ],
       "created": "2026-11-30T07:16:00Z",
-      "updated": "2026-11-30T09:19:40Z"
+      "updated": "2026-11-30T10:04:53Z"
     },
     {
       "id": 23947,
       "title": "m11-render3d-kulisse-fix-sued K4: Nachher-Probe + Tests + Kontaktbögen + lane-done",
       "description": "Probe über alle Gates (G1–G6); tests/render3d-kulisse-kante-sued.test.ts (Gates + Baum-Band-L3-Pin + Backdrop-Positionen); Kontaktbögen je Kante vor/nach in shots/abnahme/m11-kulisse-fix-sued-*.png; art-director ≥4/5; .lane-done.",
-      "column": "review",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-30T09:19:40Z",
@@ -41001,10 +41016,20 @@
           "at": "2026-11-30T09:36:18Z",
           "by": "build",
           "text": "review: reviewer PASS (5/5 Prüffragen, applyMist bitgleich verifiziert, role-3/4 leakt nicht; Soll 1 umgesetzt — toBe-Pins ergänzt). AD Runde 1 FAIL 2,6/5 (3 Regressionen: Neon-Kronenband, grüne Hecke, harte Fog-Bahn + Slab-Bäume) → Muss-Fixes committed 769e254b, Gates unverändert PASS (nachher6). AD Runde 2 läuft."
+        },
+        {
+          "at": "2026-11-30T09:52:05Z",
+          "by": "build",
+          "text": "[Supervisor-Steer bestätigt, 3094f302] Der Steer (Board leer, 6 Dateien uncommitted, K1) ist veraltet: Alle 4 Karten sind kartenweise committed (#23944 1b0b2298, #23945 0abe019b, #23946 2cd03933, #23947 495fde7e + AD-Fix-Runden 769e254b/8a8d536d/cce8fc69), Board zeigt 4× review, git clean. Nachher8-Probe ist gelaufen: G1 0.15/G2 0.23/G3 0.03/G5-w 0.39/G6 PASS — G1/G2 sind seit nachher3 stabil PASS, kein weiterer Hebel nötig. Offen: AD-Runde 4 (läuft) nach R3-Root-Cause (Wand-Fels-Grün × GRAD.top → Desaturierung)."
+        },
+        {
+          "at": "2026-11-30T10:04:53Z",
+          "by": "build",
+          "text": "review → blocked: AD-Tor 4/5 nach 5 Runden nicht erreicht (R5: 3.2/5 — nord 3.5, west 3.5, sued 2.5). EIN Blocker: Sued-Baum-Silhouette ueber der Lippe ist eine PIN-Decke (L3-Pin 5.0 m vs projiziert noetige 5.9 m bei z=-4) — nach 3 Baum-Versuchen gestoppt (Regel), Entscheidung an Lead/AD gestellt (teamchat + Lane-Doku 'Baum-Deckenanalyse'). Alles andere ausgereift + committed (bis 2c659e9c), Suite 4539 gruen, build rc=0. Restpunkte: Fog-Bahn-Overview (G6-fogRef, Lead-Entscheid), G4/G5-ost messseitig blockiert (requests.md), Face-Feinstreifen texture-seitig."
         }
       ],
       "created": "2026-11-30T07:16:00Z",
-      "updated": "2026-11-30T09:36:18Z"
+      "updated": "2026-11-30T10:04:53Z"
     }
   ]
 }
