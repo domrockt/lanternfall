@@ -2364,8 +2364,12 @@ export const MOOR_QUEEN_GLOW_COLOR = 0x59ffe6;
 
 /** Hover-Periode: 144 Ticks = 2,4 s bei 60 Hz — würdevoll langsam. */
 export const MOOR_QUEEN_HOVER_TICKS = 144;
-/** Hover-Lift (0 → M → 0 über die Periode): wie der Präsenz-Bob, 2 Weltpixel. */
-export const MOOR_QUEEN_HOVER_M = BOSS_PRESENZ_BOB_M;
+/** Hover-Lift (0 → M → 0 über die Periode): 0,15 m = 6 % der Körperhöhe —
+ *  art-director-Runde 1 (Note 3 „kein Hub lesbar"): Band 5–8 % Körperhöhe;
+ *  SSOT mit dem Atlas-Bake (sheet.json bobAmplitudeM 0,15, bildlesbar
+ *  ~6 px auf 128-px-Zellen). Das GANZE Prop (inkl. Moos-Sockel) schwebt —
+ *  der Kontaktschatten bleibt am Boden und macht den Hub lesbar. */
+export const MOOR_QUEEN_HOVER_M = 0.15;
 /** Sanftes Kippen um die Körpermitte (Seitwärts, z-Achse): 240 Ticks, ~2°. */
 export const MOOR_QUEEN_SWAY_TICKS = 240;
 export const MOOR_QUEEN_SWAY_RAD = 0.035;
@@ -2373,6 +2377,12 @@ export const MOOR_QUEEN_SWAY_RAD = 0.035;
  *  dreht leicht ins Licht, ohne die Front-Lesung zu verlieren (kein Biped-Gang). */
 export const MOOR_QUEEN_YAW_TICKS = 360;
 export const MOOR_QUEEN_YAW_RAD = 0.12;
+/** Seitliche Gleit-Drift am Körper-Pivot (art-director-Runde 1: „keine Drift
+ *  lesbar"): 288 Ticks = 4,8 s, ±0,12 m ≈ 5 % Körperhöhe. Läuft auf dem
+ *  Körper-Pivot — die Sim-Bindung (pivot.position) bleibt unverändert,
+ *  der Kontaktschatten bleibt am Boden-Punkt. */
+export const MOOR_QUEEN_DRIFT_TICKS = 288;
+export const MOOR_QUEEN_DRIFT_M = 0.12;
 /** Türkis-Glow-Puls (adRestpunkt): 96 Ticks = 1,6 s, ruhiges Atmen. */
 export const MOOR_QUEEN_GLOW_TICKS = 96;
 /** Grund-Opazität der Glow-Spots (additiv) + Pulsamplitude drumherum. */
@@ -2400,6 +2410,8 @@ export interface MoorQueenPose {
   swayRad: number;
   /** Gleit-Drehung um die Hochachse (y-Achse). */
   yawRad: number;
+  /** Seitliche Gleit-Drift am Körper-Pivot (x, in Metern). */
+  driftM: number;
   /** Türkis-Glow-Puls (0..1, Opazität der additiven Spots). */
   glowPulse: number;
 }
@@ -2407,7 +2419,7 @@ export interface MoorQueenPose {
 /** Vorab allokiertes Pose-Objekt — moorQueenPose beschreibt es nur (kein
  *  Per-Frame-Allok). GILT NUR BIS ZUM NÄCHSTEN Aufruf (Scratch-Vertrag, wie
  *  bellGolemPoseScratch). */
-const moorQueenPoseScratch: MoorQueenPose = { hoverM: 0, swayRad: 0, yawRad: 0, glowPulse: 0 };
+const moorQueenPoseScratch: MoorQueenPose = { hoverM: 0, swayRad: 0, yawRad: 0, driftM: 0, glowPulse: 0 };
 
 /**
  * Prozedurale Pose, deterministisch an den Sim-Tick gebunden (keine Wanduhr):
@@ -2417,16 +2429,20 @@ const moorQueenPoseScratch: MoorQueenPose = { hoverM: 0, swayRad: 0, yawRad: 0, 
  *   Fußspitze — schwebende Lesung).
  * - Gleiten: Sinus über YAW_TICKS um die Hochachse, langsame Phase-Verschränkung
  *   gegen das Kippen (Periode 6 s vs. 4 s — wirkt getragen, nicht mechanisch).
+ * - Drift: Sinus über DRIFT_TICKS quer zur Blickachse (Gleit-Lesung, art-director
+ *   Runde 1) — am Körper-Pivot, Sim-Bindung unangetastet.
  * - Glow: Sinus über GLOW_TICKS um BASE ± PULSE (türkis Atmen, adRestpunkt).
  */
 export function moorQueenPose(tick: number): MoorQueenPose {
   const hoverT = (2 * Math.PI * tick) / MOOR_QUEEN_HOVER_TICKS;
   const swayT = (2 * Math.PI * tick) / MOOR_QUEEN_SWAY_TICKS;
   const yawT = (2 * Math.PI * tick) / MOOR_QUEEN_YAW_TICKS;
+  const driftT = (2 * Math.PI * tick) / MOOR_QUEEN_DRIFT_TICKS;
   const glowT = (2 * Math.PI * tick) / MOOR_QUEEN_GLOW_TICKS;
   moorQueenPoseScratch.hoverM = (0.5 - 0.5 * Math.cos(hoverT)) * MOOR_QUEEN_HOVER_M;
   moorQueenPoseScratch.swayRad = Math.sin(swayT) * MOOR_QUEEN_SWAY_RAD;
   moorQueenPoseScratch.yawRad = Math.sin(yawT) * MOOR_QUEEN_YAW_RAD;
+  moorQueenPoseScratch.driftM = Math.sin(driftT) * MOOR_QUEEN_DRIFT_M;
   moorQueenPoseScratch.glowPulse = MOOR_QUEEN_GLOW_BASE + MOOR_QUEEN_GLOW_PULSE * Math.sin(glowT);
   return moorQueenPoseScratch;
 }
@@ -2518,7 +2534,11 @@ export class MoorQueenPropLayer {
       rayOrigin.set(0, yLocal, 4);
       surfaceRay.set(rayOrigin, rayDir);
       const hits = surfaceRay.intersectObject(mesh, false);
-      const z = hits.length > 0 ? hits[0].point.z + 0.03 * h : spot.z;
+      // art-director-Runde 1 (Blob neben dem Torso): Sprite EXAKT auf den
+      // Trefferpunkt (x UND y UND z) + 2 cm vor die Oberfläche — früher wurde
+      // nur z übernommen und der Spot schwebte durch die Kamera-Parallaxe
+      // neben dem Körper.
+      const p = hits.length > 0 ? hits[0].point : null;
       const m = new THREE.SpriteMaterial({
         map: glowTex,
         color: MOOR_QUEEN_GLOW_COLOR,
@@ -2529,7 +2549,8 @@ export class MoorQueenPropLayer {
       });
       this.glowMats.push(m);
       const s = new THREE.Sprite(m);
-      s.position.set(0, yLocal, z);
+      if (p) s.position.set(p.x, p.y, p.z + 0.02);
+      else s.position.set(0, yLocal, spot.z);
       s.scale.setScalar(spot.scaleFrac * h);
       this.glow.add(s);
     }
@@ -2555,6 +2576,8 @@ export class MoorQueenPropLayer {
     const pose = moorQueenPose(tick);
     const groundY = heightNearest(x, z);
     this.pivot.position.set(x, groundY + pose.hoverM, z);
+    // Drift am Körper-Pivot (Gleit-Lesung); y bleibt der Mittel-Pivot-Anker.
+    this.body.position.set(pose.driftM, MOOR_QUEEN_PROP_HEIGHT_M * 0.55, 0);
     this.body.rotation.set(0, pose.yawRad, pose.swayRad);
     let grow = 1;
     let alpha = 1;

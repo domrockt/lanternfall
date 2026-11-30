@@ -68,7 +68,7 @@ const result = {
   rendererValid: false,
   errors: [],
   phases: [],
-  spawnIntro: null,
+  spawnIntro: [],
   sizeGame25: null,
   pass: false,
 };
@@ -120,21 +120,38 @@ try {
     log(`Shot phase-${ticks} → ${shotPath} pose=${JSON.stringify(pose)}`);
   }
 
-  // --- Spawn-Intro-Moment t045 (boss-spawn-intro-Präzedenz, game-Kamera dist 25) ---
+  // --- Spawn-Intro (boss-spawn-intro-Präzedenz): Aufbau-Momente + Komposition.
+  // AD-Runde 1 (t045 zu dunkel, „Gestalt im Aufbau" nicht lesbar): die Intro-
+  // Momente kommen im CLOSEUP (lesbar, gleiche Licht-Welt wie die Phasen),
+  // die game25-Komposition (dist 25, Größen-Band) bleibt eigener Beleg.
+  const beginSpawn = page.evaluate.bind(page);
+  await beginSpawn(() => {
+    window.__lf3d.setCam("closeup");
+    window.__lf3d.beginSpawn(0);
+  });
+  for (const ticks of [15, 27]) {
+    await page.evaluate((t) => window.__lf3d.setPoseTick(t), ticks);
+    await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
+    const tag = ticks === 27 ? "t045" : "t015"; // 27 Ticks = 0,45 s (Präzedenz)
+    const shotPath = join(SHOTS, `m11-moorkoenig-procanim-spawn-${tag}.png`);
+    await page.screenshot({ path: shotPath });
+    const layerState = await page.evaluate(() => {
+      const l = window.__lf3d.layer();
+      return { spawnIntro: l.spawnIntro, introSpawnTick: l.introSpawnTick, opacity: l.mat.opacity, scale: l.pivot.scale.x };
+    });
+    result.spawnIntro.push({ tag, poseTicks: ticks, ...layerState, shot: shotPath });
+    log(`Shot spawn-${tag} → ${shotPath} layer=${JSON.stringify(layerState)}`);
+  }
+  // game25-Komposition (Spawn-Moment 0,45 s, dist 25 — wie der Präzedenz-Shot):
   await page.evaluate((t) => {
     window.__lf3d.setCam("game25");
     window.__lf3d.setPoseTick(t);
-    window.__lf3d.beginSpawn(0);
   }, SPAWN_T045_TICKS);
   await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
-  const spawnShot = join(SHOTS, `m11-moorkoenig-procanim-spawn-t045.png`);
-  await page.screenshot({ path: spawnShot });
-  const layerState = await page.evaluate(() => {
-    const l = window.__lf3d.layer();
-    return { spawnIntro: l.spawnIntro, introSpawnTick: l.introSpawnTick, opacity: l.mat.opacity, scale: l.pivot.scale.x };
-  });
-  result.spawnIntro = { ...layerState, poseTicks: SPAWN_T045_TICKS, shot: spawnShot };
-  log(`Shot spawn-t045 → ${spawnShot} layer=${JSON.stringify(layerState)}`);
+  const game25Shot = join(SHOTS, `m11-moorkoenig-procanim-spawn-t045-game25.png`);
+  await page.screenshot({ path: game25Shot });
+  result.spawnIntro.push({ tag: "t045-game25", poseTicks: SPAWN_T045_TICKS, shot: game25Shot });
+  log(`Shot spawn-t045-game25 → ${game25Shot}`);
 
   // --- Größen-Band (Dom 12:15Z): Boss >= 15 % Bildhöhe bei dist ~25 m ---
   await page.evaluate(() => {
@@ -151,7 +168,8 @@ try {
     result.errors.length === 0 &&
     result.rendererValid &&
     result.phases.length >= 3 &&
-    result.spawnIntro.spawnIntro === true &&
+    result.spawnIntro.length >= 3 &&
+    result.spawnIntro.some((s) => s.tag === "t045" && s.spawnIntro === true) &&
     result.sizeGame25.ok;
   writeFileSync(join(EVIDENCE, "procanim-probe.json"), JSON.stringify(result, null, 2) + "\n");
   if (!result.pass) {
