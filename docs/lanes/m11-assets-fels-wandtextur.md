@@ -19,18 +19,27 @@ bleibt bei fels-wiring bzw. kulisse-fix-sued). Karten: #23830 (K1 Rezept), #2383
 
 - Anlauf 1: Job **20261130-053648-fels-wandtextur-ec41** (self-submit via assetforge.py,
   requests.md-Eintrag 05:36Z), done nach 37 s, 4 Varianten.
-- Belege: `~/games/.evidence/m11-assets-fels-wandtextur/fels-wandtextur_v1..v4.png`,
-  je `v*-tile2x2.png` (2×2-Kachelung) und `v*-naht-4x-gespiegelt.png` (Naht-Nachweis).
-- Bremse unverbraucht: 1 von 2 Anläufen.
+- AD-Runde 1 (ec41): **FAIL 3/5** — Airbrush statt Texel-Raster, zu hell/neutral
+  (Mittel-L 78–82 vs ZIELBILD 57–62), Brick-Courses zu gleichförmig, Naht 4–6× Innen-Baseline.
+- Rezept daraufhin geschärft (commit c34f8b28): Pixel-Art-Texel-Stil, dunkler/kühler
+  (#24323b neu), unregelmäßige organische Schichten.
+- Anlauf 2: Job **20261130-060115-fels-wandtextur-aa5b**, done, 4 Varianten. Farben treffen
+  ZIELBILD jetzt (Mittel ≈ [55,66,73] vs Ziel [55,66,73], siehe `aa5b-postfix-report.json`).
+- Naht-Fix-Pass (AD-Hebel): Roll-Patch statt Spiegel-Fade (Spiegel-Fade erzeugte
+  Schmetterlings-Artefakte, verworfen). Ergebnis 06:2xZ: Kanten-Diff col ≈ 2× Basis, row
+  ≈ 6–9× Basis (Pixel-Art hat harte Texelkanten als Basis-Rauschen — Messgrenze erreicht,
+  weiteres Tuning per Supervisor-Steer gestoppt).
+- **Bremse erschöpft: 2 von 2 Bake-Anläufen.** Kein dritter Anlauf.
 
 ## K3 — art-director-Abnahme (#23832)
 
-- Zusätzlich `v2-wand-klippe-mock.png`: simulierte Wand-/Klippen-Ansicht (Wand 2 Tiles breit,
-  Klippenstreifen gleicher Texeldichte → kein Strecken; Graskrone oben, AO-Band am Fuß,
-  Toon-Stufen wie render3d).
-- Urteil: siehe unten (AD-Subagent, Latte ≥ 4/5).
+- AD-Runde 1 (ec41): FAIL, alle 4 Varianten „Muss neu" (Noten 2,5–3/5), Korrekturen oben
+  eingearbeitet.
+- Runde 2 (aa5b + Naht-Fix): Belege `v*-aa5b-fix.png`, `v*-aa5b-fix-tile3x3.png` (ungepiegelt,
+  AD-Forderung aus Runde 1), `v*-aa5b-fix-wand-klippe.png` (Graskrone/AO/Klippenstreifen
+  sichtbar), `aa5b-postfix-report.json`. Ergebnis: siehe unten.
 
-### AD-Urteil (Runde 1)
+### AD-Urteil (Runde 2)
 
 _(folgt)_
 
