@@ -237,3 +237,20 @@ gelöst — die Probe wurde gegen DIESEN Branch gefahren (Fix ist im Render):
 Offen bleibt nur G5-ost (Root-Cause 6, Kapellenwand-Clipper — Fix läuft in
 m11-render3d-props-feldrand-abstand / Worldgen-Owner) und die Baum-Pin-
 Entscheidung (a57c3d) für das AD-Tor.
+
+### Versuch 5 (10:20Z, Fortsetzungs-Job) — Stand-Verifikation, Watcher-Konsolidierung
+
+Stand verifiziert ohne Änderungen: `npx tsc --noEmit` rc=0; Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 grün (198 ms);
+Arbeit im Tree nur board.json (Notiz aus Versuch 4, jetzt committed).
+Baum-Pin-Entscheidung (a57c3d, 10:07Z an Argus; c85cf4 10:04Z an AD) weiterhin
+OFFEN (Stand 10:19Z, Chat-Tail geprüft). Die beiden alten Check-back-Automations
+zeigten auf alte Sessions (Doppelearbeits-Risiko) → gelöscht und EIN neuer
+Watcher für diese Session angelegt (aut_22bf869e0001E0AsLsc8gc6w5u, 15-min-Raster,
+max. 4 Läufe bis ~11:35Z): bei Entscheidung (a/b/c) Umsetzung + K4-Abschluss +
+`.lane-done`, ohne Entscheidung Run ordentlich beenden ohne `.lane-done`.
+
+Kein weiterer Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der Entscheidung.
+Offen: (1) AD-Tor 4/5 an Baum-Pin (a/b/c), (2) G5-ost extern (kapellenwand,
+props.ts placeProps — Läuft in m11-render3d-props-feldrand-abstand, requests.md),
+alles andere committed + belegt.
