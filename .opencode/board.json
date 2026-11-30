@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24485,
+  "next": 24529,
   "cards": [
     {
       "id": 1,
@@ -42146,6 +42146,70 @@
       ],
       "created": "2026-11-30T09:02:22Z",
       "updated": "2026-11-30T09:12:23Z"
+    },
+    {
+      "id": 24525,
+      "title": "m11-render3d-pilz-emissive-const K1: Vorher-Probe — Pilz-Meshes/Emissive/Cluster/uPilzLights (Erwartung 0/w=0)",
+      "description": "Probe scripts/m11-pilz-emissive-probe.mjs (--lights-Modus, Seed fix): zählt Pilz-InstancedMeshes, deren Emissive, Cluster und uPilzLights-Gewichte im Zielszene-Harness. Erwartung vor Fix: 0 aktive Cluster, alle 3 uPilzLights w=0. JSON nach ~/games/.evidence/m11-render3d-pilz-emissive-const/. Gates vor dem Edit fixiert.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T09:25:00Z",
+          "by": "build",
+          "text": "lane #24261, Merge 8cfd77de (rebased auf main, board.json von main behalten)"
+        }
+      ],
+      "created": "2026-11-30T09:24:51Z",
+      "updated": "2026-11-30T09:25:00Z"
+    },
+    {
+      "id": 24526,
+      "title": "m11-render3d-pilz-emissive-const K2: Fix lights.ts — PILZ_LIGHT_COLOR = SSOT PROP_PILZ_EMISSIVE (0x59ffe6) + Kommentar-Korrektur",
+      "description": "PILZ_LIGHT_COLOR (0x3fd0c9) ist am lebenden Objekt tot (isPilzMesh vergleicht gegen nie gesetzte Farbe). Fix: SSOT props.ts — Import PROP_PILZ_EMISSIVE, Konstante = 0x59ffe6. Veralteter Kommentar Z.~355 korrigiert. props.ts NICHT editieren. PointLight-Farbe folgt automatisch.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T09:25:00Z",
+          "by": "build",
+          "text": "lane #24262, Merge 8cfd77de (rebased auf main)"
+        }
+      ],
+      "created": "2026-11-30T09:24:51Z",
+      "updated": "2026-11-30T09:25:00Z"
+    },
+    {
+      "id": 24527,
+      "title": "m11-render3d-pilz-emissive-const K3: Test-Pins 0x3fd0c9→0x59ffe6 (Semantik GEPINNT, nicht gelockert) + isPilzMesh-Positiv/Negativ-Pin",
+      "description": "tests/render3d-pilz-punktlicht.test.ts: Z.~56 Kommentar, Z.~80-81 toBe, Z.~133 auf 0x59ffe6; zusätzlicher Pin: isPilzMesh erkennt Emissive 0x59ffe6, weist 0x3fd0c9 ab. Erhalt: shader-wrap-rest-Pin (1× 0x3fd0c9 in lights.ts) muss grün bleiben.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T09:25:00Z",
+          "by": "build",
+          "text": "lane #24263, Merge 8cfd77de (rebased auf main)"
+        }
+      ],
+      "created": "2026-11-30T09:24:51Z",
+      "updated": "2026-11-30T09:25:00Z"
+    },
+    {
+      "id": 24528,
+      "title": "m11-render3d-pilz-emissive-const K4: Nachher-Probe (--tag nachher) + Nah-Shot Laternen-Pool + AD-Abnahme >= 4/5 + Lane-Doku + .lane-done",
+      "description": "Gleiche Probe --label nachher: Cluster > 0, uPilzLights w > 0 auf allen 3 Lichtern, Billboard-Pilz-Tint am lebenden Objekt sichtbar. Nah-Shot mit Pilzen im Laternen-Pool nach shots/abnahme/. art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target). Lane-Doku docs/lanes/m11-render3d-pilz-emissive-const.md. Lane blocked: AD-FAIL 2/5, Rest-Hebel fremd (props.ts Intensität, main.ts sightHideHero, post.ts Kompression).",
+      "column": "blocked",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T09:25:00Z",
+          "by": "build",
+          "text": "lane #24264, Merge 8cfd77de — bleibt blocked: AD-FAIL 2/5 (Quelle im Glow nicht sichtbar), Rest-Hebel fremd (props.ts Intensität, main.ts sightHideHero, post.ts Kompression); Bedarf in .dispatch/requests.md"
+        }
+      ],
+      "created": "2026-11-30T09:24:51Z",
+      "updated": "2026-11-30T09:25:00Z"
     }
   ]
 }
