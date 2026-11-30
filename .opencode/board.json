@@ -46671,25 +46671,36 @@
       "id": 26758,
       "title": "m11-render3d-props-holz-tint K1: Vorher-Shot + Tint-Messung",
       "description": "Vorher-Beleg: totholzast + wurzel im Spielgeschehen (Nahband, lebende Szene), Tint-Messung (Farbschwerpunkte der Extras-Pixel) als Probe-JSON nach ~/games/.evidence/m11-render3d-props-holz-tint/. Akzeptanz: Shots + JSON mit Renderer-String existieren, Farb-Schwerpunkt belegt (aktuell NIGHT-TINT, typ=null).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T18:11:38Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Vorher-Shot totholzast/wurzel + Tint-Messung (Probe-JSON)"
+        },
+        {
+          "at": "2026-11-30T18:35:37Z",
+          "by": "build",
+          "text": "doing → review: K1 done, Commit 30018ee0: Vorher-Shots + Probe-JSON (RPL-S, 0 JS-Fehler), woodMean totholzast #91846a kühl-graubraun = AD-Klage belegt"
         }
       ],
       "created": "2026-11-30T18:11:29Z",
-      "updated": "2026-11-30T18:11:38Z"
+      "updated": "2026-11-30T18:35:37Z"
     },
     {
       "id": 26759,
       "title": "m11-render3d-props-holz-tint K2: Fix PROP_ZIEL_TYP holz-Einträge",
       "description": "Hebel laut AD-Befund 1 (kleindeko-bind K4): PROP_ZIEL_TYP-Einträge moor-totholzast/moor-wurzel → \"holz\" in src/render3d/props.ts. Bestands-Einträge + PROP_ZIEL_HOLZ unangetastet (bitgleich), placeInstances/Cull-Konstanten unangetastet, kein Freihand-Wert. Akzeptanz: tsc rc=0, gezielte Tests grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T18:35:37Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: PROP_ZIEL_TYP-Einträge moor-totholzast/moor-wurzel → holz"
+        }
+      ],
       "created": "2026-11-30T18:11:29Z",
-      "updated": "2026-11-30T18:11:29Z"
+      "updated": "2026-11-30T18:35:37Z"
     },
     {
       "id": 26760,
