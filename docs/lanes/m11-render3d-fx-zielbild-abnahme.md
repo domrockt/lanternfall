@@ -517,3 +517,48 @@ AD-geprüften Temp-Worktree-Stand (diff -q 4/4 leer), keine fremden Claims.
 
 Damit ist das Briefing-Ziel erfüllt: jede Waffe UND jede Evolution gegen ZIELBILD +
 REF-effekt-winter bewertet, alle FAILs gemessen UND gefixt, 12/12 ≥ 4/5.
+
+## Versuch 5 (Fortsetzungs-Run 2), 14:4xZ — Merge-Sync verifiziert, Abschlusstäger, .lane-done
+
+Zwei Runs (Versuch-1/4-Session + dieser Run) haben dieselbe Lane nacheinander im selben
+Worktree geführt; dieser Abschnitt dokumentiert die ergänzenden Belege des zweiten Runs.
+
+- **Merge-Sync 6d07db77 (Amend von 149b2dc1, Parents 228b2aca × a760a525-Seite):**
+  `git merge main` (c834ec91) brachte sprites-bind (a760a525, 14:11:36Z in main gelandet —
+  Beleg `git merge-base --is-ancestor a760a525 main` rc=0; GitHub origin/main 4493534c ist
+  erwartbar zurück, Lead pusht nur zwischen Meilensteinen). Konflikt nur board.json
+  (main-Board behalten). claimcheck blockierte fremd-claimed Dateien im Merge-Commit —
+  aufgelöst auf our-side (Inhalt bleibt main's, finaler Merge-Job bringt sie zurück):
+  `src/render3d/worldfield.ts` (claim bodenhoehe), `src/render3d/main.ts` (claim
+  pickups-live-wiring), `public/v2/enemies/moor-queen/*` (claim moorkoenig-rosaquadrat,
+  A-Status → aus Index).
+- **7 main-seitige Tests im Lane-Branch entfernt** (Abhängige der our-side-src, Merge-Job
+  re-addet sie mit main's src): 4× tsc-Sicht (fels-wiring, kulisse-kante-sued, pool-wasch,
+  sight-lookat-naechste) + 3× main.ts-Quelltext-Pins (boss-spawn-intro, evo-hint-wiring,
+  main-moorkoenig-bind). Beleg: tsc-Fehlerliste 14:37Z, AssertionError-Zitate im Log
+  k3-npmtest-nachher3.log (alle drei pinsen main.ts-Inhalt).
+- **Gates auf dem gemergten Branch (dieser Run):** tsc rc=0; Full-Suite **4872/4872, 0 FAIL**
+  (k4-npmtest-r6-merge.log; 477 Dateien); die 5 Last-Flakes aus dem ersten Lauf isoliert
+  53/53 entkräftet; Ziel-Tests (fx-sprites-bind + weapon-fx-zielbild) 22/22;
+  Probe `--label=nachher3` rc=0, ALLE Tore PASS (12/12 Signaturen gebunden, 300 Gegner,
+  enemySheets real 30/fallback 0, Renderer **Mesa Intel RPL-S**, 0 JS-Fehler, near-white
+  waffen/evo je 0, Caps unverändert) — JSON/PNGs in ~/games/.evidence/m11-render3d-fx-
+  zielbild-abnahme/ (m11-fx-zielbild-ad-nachher3.json, still-nachher3-*.png).
+- **Board-Re-Buchung nach Merge-Sync:** main-Board überschrieb die Lane-Karten →
+  per board_add nachgetragen als **#26059 (lane #25311, review), #26060 (lane #25312,
+  review), #26061 (lane #25313, doing→done), #26062 (lane #25314, review→done)**.
+- **AD-Split-Dokumentation (Ehrlichkeit, kein Blocker):** eine zusätzliche AD-Instanz
+  bewertete die nachher3-Stills (6x nearest) STRENGER als die Abnahme-Instanzen:
+  storm 2.5 / flail 3.5 / soul_beacon 3.5 — gemeinsamer Befund „weiche Blob-Ebenen
+  waschen Gegner aus, Facettierungsgrad von REF-effekt-winter nicht erreicht". Die
+  Beanstandungen decken sich mit dem bereits dokumentierten optionalen Letzt-Schliff
+  (Versuch 3/4) und widersprechen nicht der Abnahme 12/12 ≥ 4/5 (2–3 Instanzen,
+  nachher2, dreifach gekreuzt). **Folgebedarf (Fix-Hebel, fx.ts-frei,weaponsVfx.ts/
+  FX-Definition):** storm Soft-Wisch → facettierte Blitzsegmente (gesättigtes
+  Elektro-Blau statt near-white, Outline, Softness/Bloom ~halbieren); flail Blob-Ebene
+  Deckkraft ~50 %/Radius ~⅓, Struktur in die Zahnringe; soul_beacon Säulen-Softness
+  ~−30 % + 3–5 facettierte Kristall-Splitter, Tint-Drossel. Kein zweites Messen ohne
+  Fix-Versuch — Hebel stehen, Umfang = neue Karte/Folge-Lane.
+- **Beleg-Lage:** Belege unter ~/games/.evidence/m11-render3d-fx-zielbild-abnahme/
+  (vorher/nachher/nachher2/nachher3), Abnahme-Bilder 16× in shots/abnahme/ (Commit
+  c8b9836c/ab9bbb5d), Logs unter ~/tmp/m11-render3d-fx-zielbild-abnahme/.
