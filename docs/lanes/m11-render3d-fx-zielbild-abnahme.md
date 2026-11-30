@@ -400,3 +400,12 @@ Regen); keine Dora-Antwort auf r3 im requests.md-Sichtfenster. Checkback 2 → 1
   12/12 gebunden, 300 Gegner, Sheets 30/30 echt, fxJsP95 0.1, Near-White ok, Caps ok
   (JSON m11-fx-zielbild-ad-nachher2.json + 12 still-nachher2-*.png + Kontaktbögen).
 - Gezielte AD-Re-Abnahme storm/flail/soul_beacon läuft (Subagent).
+
+**K4 Re-Lauf `--label=nachher2` (14:06Z, rc=0):** alle Tore PASS (RPL-S, 0 JS-Fehler,
+Atlas 59/59, 12/12 gebunden, 300 Gegner, Sheets 30/30 echt, fxJsP95 0.1, Near-White 0/0,
+Caps unverändert). 12 frische Stills still-nachher2-*.png. Suite-Lage: Full-Suite-Läufe
+unter Maschinenlast (13 parallele Lanes) zeigten 4 fremde Timeout-Flakes (hazard-tex-cap,
+bossmirror, simsource-elite, terrain — kein fx/weaponsVfx-Slice); isoliert 33/33 grün,
+Targeted-Run 57/57 grün, tsc rc=0. AD-gezielte Re-Abnahme storm/flail/soul_beacon läuft
+(Subagent; versehentlich dreimal identisch gestartet — erstes Urteil wird ausgewertet,
+Dopplung hier dokumentiert).
