@@ -119,4 +119,7 @@ auf main bereits erfüllt, oder fehlt ein water.ts-Hebel?
   ({vorher,nachher}-probe.json, Vollsichten + zoom3x) ✓, Abnahme-Bilder in git:
   shots/abnahme/m11-ufer-saum-probe-v2-{vorher,nachher}-kontaktbogen.png ✓
 - Keine src-Änderungen (git: nur scripts/, docs/, shots/abnahme/, board) ✓
-- Eine Karte = ein Commit (#24885 d7d364d0, #24886 61334a7e + 46c4d885, #24887 …) ✓
+- Eine Karte = ein Commit (#24885 d7d364d0, #24887 2a96614b; **#24886 mit 2 Commits
+  61334a7e + 46c4d885 — Abweichung, nachgetragen**: der nachher-Kontaktbogen war beim
+  ersten Commit vergessen und wurde mit eigener Kartennummer nachgereicht; Reviewer
+  PASS 30.11 mit Hinweis) ✓
