@@ -1,0 +1,31 @@
+Lane m11-render3d-nachtsilhouette-dof-rand — fertig (Versuch 2, 2026-11-30).
+
+Ziel: offener Punkt der nachtsilhouette-Lane — Gegner am oberen/unteren
+Bildrand verlieren ihre Kontur an die DOF-Bande. Gemessen UND der
+dokumentierte Hebel „2-px-Rim" (billboards.ts) umgesetzt; post.ts blieb
+draussen (claim-belegt).
+
+Ergebnis:
+- K1 (#25251, ad8eae8c): deterministische Probe (Instance-Override + rAF-Freeze
+  + Simzeit 158 s im Demo-Panel-Closed-Fenster), 2 Läufe bitgleich. Rand-Defekt
+  quantifiziert: dSep rand/mitte 0.77 (brunnenrand) / 0.64 (statue) / 0.94 (treppe).
+- K2 (#25252, 0679eb9f): 2-px-Rim (isEdge2 ±2 Texel) NUR im DOF-Randband
+  (smoothstep 0.48/0.92 NDC = post.ts 0.24/0.46 UV gespiegelt); Feldmitte
+  bytegleich (Pixel-Diff: 0 geänderte Pixel in der Mitte).
+- K3 (#25253, 94312bf5 + Review-Fix be4140d6): 14 Pins, u. a. Negativ-Check
+  „ohne Fix rot" und Cross-Check-Pin gegen die post.ts-DOF-Bande.
+- K4 (#25254, 535412b8 + AD-Commit): Nachher ehrlich ausgewertet — Gate
+  (rand >= 0.8 × mitte) FAIL an 2/3 Ständen (0.78/0.67/0.96). Fix wirkt
+  pixelgenau im Band, aber DOF-Blur auf halbem RT (~±8 Screen-px vertikal)
+  mittelt 2 px weg; AD: kein Glow, Feldmitte bytegleich, Rand-Lesbarkeit nicht
+  erreicht → post.ts-Übergabe dokumentiert (Datei + 3 Hebel-Optionen +
+  erwarteter Gewinn; Exposure-Gate kann Rim-Gewinne sogar invertieren).
+
+Kontrolleure: reviewer PASS, test-auditor PASS, commit-gate PASS, art-director
+(b) kein Glow PASS / (c) Feldmitte PASS / (a) Rand FAIL = Kern der Übergabe.
+npm test 4727/4729 grün (2 FREMDE Baseline-Rote, auf main schon gefixt und
+nachgeprüft), npm run build rc=0, tsc rc=0, Renderer iGPU RPL-S (kein SwiftShader).
+
+Belege: ~/games/.evidence/m11-render3d-nachtsilhouette-dof-rand/ (vorher.json,
+nachher.json, lauf2/ Bitgleich-Beweis), shots/abnahme/m11-nachtsilhouette-dof-*.
+Doku: docs/lanes/m11-render3d-nachtsilhouette-dof-rand.md.
