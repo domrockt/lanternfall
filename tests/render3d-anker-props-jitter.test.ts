@@ -221,5 +221,6 @@ describe("bindingOffsetPosition — Determinismus (K4, 3 Seeds)", () => {
     expect(ausserhalb).toBe(0); // Feldrand-Clamp im echten Build-Pfad
     expect(landmarkGeprueft).toBe(4); // 4 Landmarks exakt am details-Anker
     expect(status.ready).toBe(true);
+    vi.unstubAllGlobals();
   });
 });
