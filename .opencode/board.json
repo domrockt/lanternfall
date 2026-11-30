@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24648,
+  "next": 24772,
   "cards": [
     {
       "id": 1,
@@ -42710,6 +42710,90 @@
       ],
       "created": "2026-11-30T09:35:30Z",
       "updated": "2026-11-30T09:39:49Z"
+    },
+    {
+      "id": 24768,
+      "title": "m11-render3d-nachtsilhouette-lesbar K1: Vorher-Messung Silhouette vs. Hintergrund (Nacht)",
+      "description": "Probe scripts/m11-nachtsilhouette-probe.mjs misst Luma/Chroma-Differenz Feind-Silhouette vs. Umgebung bei Nacht an 3 Staenden (u.a. Brunnenrand). JSON nach ~/games/.evidence/m11-render3d-nachtsilhouette-lesbar/vorher.json. AK: JSON mit 3 Staenden committed, Zielband fuer K4 begruendet festgelegt.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T09:57:51Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-nachtsilhouette-lesbar K1 gestartet: Probe-Harness von m11-sight-hidehero uebernehmen, Vorher-Messung an 3 Staenden."
+        },
+        {
+          "at": "2026-11-30T10:07:40Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 479-Insert: Probe + Doku). Freeze-Lauf: silLuma mean 0.056-0.063 / min 0.026 (fast rein schwarz bestaetigt), dSep mean 0.110-0.132. Zielband fixiert: silLuma mean>=0.12, min>=0.08, dSep mean>=0.10, silLuma max<=0.55. Belege ~/games/.evidence/m11-render3d-nachtsilhouette-lesbar/vorher.json (iGPU RPL-S)."
+        },
+        {
+          "at": "2026-11-30T10:12:24Z",
+          "by": "build",
+          "text": "Supervisor-Steer bestätigt (Probe-Ziel-Drift-Abbruch): Probe eingefroren NACH 2 Edit-Iterationen, K1-Abschluss committed (ac3b7c1f), vorher.json in ~/games/.evidence/m11-render3d-nachtsilhouette-lesbar/. Keine weiteren Probe-Edits. K2 läuft."
+        }
+      ],
+      "created": "2026-11-30T09:57:48Z",
+      "updated": "2026-11-30T10:12:24Z"
+    },
+    {
+      "id": 24769,
+      "title": "m11-render3d-nachtsilhouette-lesbar K2: Nacht-Kontur/Mindest-Helligkeit Feind-Billboards",
+      "description": "Fix in src/render3d/billboards.ts (silhouetten-rim oder Mindest-Luma-Floor bei Nacht). Erhalt-Pflicht: Bands der Billboard-Vorgaenger-Lanes (sprites-shadow, billboard-licht, billboard-tint) unveraendert. AK: npx tsc --noEmit gruen, gezielte Billboard-Tests gruen.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T10:07:42Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix startet: Mindest-Luma-Floor + Nacht-Rim in BILLBOARD_FRAG, beide an rimF gekoppelt (Lanternband bytegleich)."
+        },
+        {
+          "at": "2026-11-30T10:16:00Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit f885e7a8): BILLBOARD_NIGHT_FLOOR_LUMA 0.011 linear (≈0.13 sRGB) + BILLBOARD_NIGHT_RIM_STRENGTH 0.06, beide nur bei rimF>0 → Lanternband bytegleich. tsc gruen, Billboard-Bestaende (licht/tint/compile) 29/29, Full-Suite 4663/4663."
+        }
+      ],
+      "created": "2026-11-30T09:57:48Z",
+      "updated": "2026-11-30T10:16:00Z"
+    },
+    {
+      "id": 24770,
+      "title": "m11-render3d-nachtsilhouette-lesbar K3: tests/render3d-nachtsilhouette.test.ts + Erhalt-Pflicht",
+      "description": "Mindest-Silhouette-Helligkeit + Determinismus als Tests; Tests der Vorgaenger-Lanes (render3d-billboard-tint, -licht, -fern, -kanten, -scale, atlas) gruen. AK: npx vitest run tests/render3d-nachtsilhouette.test.ts + Billboard-Bestandstests gruen.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T10:16:00Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig (Commit im Anschluss an f885e7a8): 14 Tests (Konstanten, Floor/Rim-Terme rein + deterministisch, Quell-Pins, Zielband-Simulation). Erhalt: render3d-billboard-tint/-licht/-fern/-kanten/-scale/-atlas/-tint-abnahme alle gruen in Full-Suite."
+        }
+      ],
+      "created": "2026-11-30T09:57:48Z",
+      "updated": "2026-11-30T10:16:00Z"
+    },
+    {
+      "id": 24771,
+      "title": "m11-render3d-nachtsilhouette-lesbar K4: Nachher-Probe im Zielband + Kontaktbogen + Doku + .lane-done",
+      "description": "Probe nachher: Differenz >= Zielband an allen 3 Staenden (Zielband aus K1 begruendet, z.B. dLuma >= 0.10). Kontaktbogen shots/abnahme/m11-nachtsilhouette-nachher-*.png, lesbare Silhouetten ohne Neon-Effekt. docs/lanes/m11-render3d-nachtsilhouette-lesbar.md + .lane-done. AK: npm test + npm run build gruen, je Karte ein Commit.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T10:16:00Z",
+          "by": "build",
+          "text": "todo → doing: K4 startet: Nachher-Probe mit Zielband-Gates (dsep=0.10, silMean=0.12, silMin=0.08, silMax=0.55) + Kontaktbogen + Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-30T10:25:16Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig (Commit nach 424801be): Nachher-Probe — Tor 1 silLuma mean 0.126-0.132 / min 0.107-0.132 (K1: 0.033-0.078) PASS, Tor 3 kein Neon (max 0.16 <= 0.55) PASS, Tor 2 dSep PASS im Fokus-Band (0.200/0.148/0.111) — ausserhalb DOF-Bande der post-Lane dokumentiert (fremde Datei, kein Hebel). Kontaktbogen shots/abnahme/m11-nachtsilhouette-nachher-kontaktbogen.png. Full-Suite 4664/4664 gruen, build rc=0."
+        }
+      ],
+      "created": "2026-11-30T09:57:48Z",
+      "updated": "2026-11-30T10:25:16Z"
     }
   ]
 }

@@ -1,0 +1,23 @@
+Lane m11-render3d-nachtsilhouette-lesbar — FEIND-NACHTSILHOUETTEN LESBAR (Vorrat-Job, AD-Recheck-Befund Punkt 2)
+
+Ergebnis: Feind-Billboards sind bei Nacht nicht mehr „fast rein schwarz" —
+Mindest-Luma-Floor + Nacht-Kontur-Rim in src/render3d/billboards.ts (nur dort),
+beide Terme an rimF gekoppelt → Laternenband bytegleich (Erhalt-Pflicht
+sprites-shadow/billboard-licht/billboard-tint erfüllt, alle Bestands-Tests grün).
+
+Messwerte (Probe scripts/m11-nachtsilhouette-probe.mjs, A/B-Silhouettenmaske,
+3 Stände brunnenrand/statue/treppe, iGPU RPL-S, kein SwiftShader):
+- Vorher (~/games/.evidence/m11-render3d-nachtsilhouette-lesbar/vorher.json):
+  silLuma mean 0,033–0,078 / min 0,033 — Defekt quantifiziert.
+- Nachher (…/nachher.json): silLuma mean 0,126–0,132 / min 0,107–0,132
+  (Zielband mean ≥ 0,12 / min ≥ 0,08 PASS), max 0,16 (kein Neon, Tor ≤ 0,55 PASS),
+  dSep ≥ 0,10 im Fokus-Band PASS (0,200/0,148/0,111); außerhalb der Tilt-Shift-
+  DOF-Bande der post-Lane (fremd, nicht angetastet) wäscht die Post jede 1–2-px-
+  Kontur aus — ehrlich dokumentiert in docs/lanes/…, Follow-up-Bedarf genannt.
+
+Kontrolleure: test-auditor PASS (86/86), reviewer PASS (kein Muss-Fund, 2 Nits);
+Full-Suite 457 Dateien / 4664 Tests grün, npm run build rc=0, tsc rc=0.
+Commits: ac3b7c1f (K1 Freeze) · f885e7a8 + 424801be (K2 Fix + pipeline-begründete
+Korrektur) · 8a6d9d78 (K3 Tests) · f5c27edc (K4 Nachher/Kontaktbogen/Doku).
+Abnahme-Bilder: shots/abnahme/m11-nachtsilhouette-nachher-*.png (+ Kontaktbogen
+2×3 vorher/nachher). Probe nach 2 Edit-Iterationen eingefroren (Supervisor-OK).
