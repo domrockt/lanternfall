@@ -61,7 +61,7 @@ async function loadPlaywright() {
   }
 }
 
-const distPort = 5960 + Math.floor(Math.random() * 20);
+const distPort = 6140 + Math.floor(Math.random() * 20);
 const distSrv = spawn("python3", ["-m", "http.server", String(distPort),
   "--bind", "127.0.0.1", "-d", DIST], { stdio: "ignore" });
 const distBase = `http://127.0.0.1:${distPort}`;
@@ -77,7 +77,7 @@ async function waitDistReady() {
   throw new Error("statischer Build-Server nicht bereit");
 }
 
-const vitePort = 5900 + Math.floor(Math.random() * 40);
+const vitePort = 6100 + Math.floor(Math.random() * 40);
 const viteLog = resolve(homedir(), "tmp", `m11-hud-native-vite-${vitePort}.log`);
 const vite = spawn("npx", ["vite", "--port", String(vitePort), "--strictPort",
   "--logLevel", "warn", "--host", "127.0.0.1"], {
@@ -119,14 +119,21 @@ const PAGE_MAIN = async (viteOrigin, w, h) => {
     hPct: Math.round((b.h / h) * 1000) / 10,
   });
 
-  /** Zonen (px + %) aus den GERENDERTEN Ops + hud-core-Ankern. */
+  /** Zonen (px + %) aus den GERENDERTEN Ops + hud-core-Ankern.
+   * K2 (m11-render3d-hud-native-skalierung): ab dem Fix werden die Ops auf der
+   * Inhaltsauflösung (floor(Backing/k), k = hudContentScaleStep) geplant und
+   * ganzzahlig k-fach hochskaliert gerastert — die Messung rechnet die
+   * Design-Boxen daher k-fach in Backing-px hoch (k = 1: bitgleich). */
   const measure = () => {
     const lf = window.__lf3d;
     if (!lf || !lf.hud) return { ok: false, reason: "kein __lf3d.hud" };
     const ops = lf.hud.ops();
-    const audit = hud.auditHudOps(ops, w, h);
-    const zones = core.hudAnchorBoxes(w, h, { iconCount: 12 });
-    const g = core.bossBarGeometry(w);
+    const k = hud.hudContentScaleStep(w, h);
+    const dw = Math.floor(w / k);
+    const dh = Math.floor(h / k);
+    const audit = hud.auditHudOps(ops, dw, dh);
+    const zones = core.hudAnchorBoxes(dw, dh, { iconCount: 12 });
+    const g = core.bossBarGeometry(dw);
 
     // Boss-Leiste: gerenderte Bar-Op (Stroke, y = 44, w > 100 — Warte-Bedingung
     // der gesamt-Probe); Platte: rect y = 30 (BOSS_PLATE_Y).
@@ -151,11 +158,17 @@ const PAGE_MAIN = async (viteOrigin, w, h) => {
       .filter((o) => o.kind === "text" || o.kind === "textScaled")
       .map((o) => (o.kind === "textScaled" ? o.scale : 1)))];
 
-    const zone = (name, b) => b ? { name, px: b, ...pct(b) } : { name, px: null };
+    /** Design-Box → Backing-px (k-fach hochskaliert, k = 1 bitgleich). */
+    const scaleBox = (b) => k === 1 ? b : {
+      x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k,
+    };
+    const zone = (name, b) => b ? { name, px: scaleBox(b), contentScale: k, ...pct(scaleBox(b)) } : { name, px: null };
     const levelupVm = typeof lf.hud.levelup === "function" ? lf.hud.levelup() : null;
 
     return {
       ok: true,
+      contentScale: k,
+      contentRes: `${dw}x${dh}`,
       opsCount: ops.length,
       auditLen: audit.length,
       audit: audit.slice(0, 5),

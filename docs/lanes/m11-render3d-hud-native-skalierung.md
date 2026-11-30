@@ -59,3 +59,51 @@ nativen Gerät-Bild halb so groß wie in der abgenommenen 1280-Referenz. Das
 Level-up-Panel fällt mit 21 % Framebreite (Ref 42,5 %) am stärksten auf.
 
 Damit ist K2 (Fix) laut Auftrag gerechtfertigt.
+
+## K2 Fix: HUD-Inhaltsskalierung auf den nativen Frame (#26140)
+
+Commit (hud.ts, K2): neu in `src/render3d/hud.ts` — **`hudContentScaleStep(width,
+height)`** (rein): ganzzahlige Inhalts-Stufe k = max(1, min(floor(w/1280),
+floor(h/720))) gegen die 1280-Referenz der hud-gesamt-abnahme. floor + max 1
+(Begründung wie hudScaleStep): k füllt nie mehr als das Backing, ganzzahlig =
+crisp-Regel. Zwei Konsumstellen, `main.ts`/`hud-core.ts` UNVERÄNDERT (git diff
+leer, Kepler-Pfad):
+
+1. `hudViewModelWithBoss`: rechnet das VM bei k > 1 auf der verkleinerten
+   Inhaltsauflösung floor(Backing/k) — die 640er-Basis-Elemente (Boss-Leiste
+   236 px, Glyphen 5×7, Icons 16×16) behalten die Referenz-Proportion.
+2. `createHudOverlay.draw`: plant das Level-up-Panel ebenso auf der
+   Inhaltsauflösung und rastert den ganzen Plan ganzzahlig k-fach hochskaliert
+   (ctx.setTransform, Nearest — imageSmoothingEnabled bleibt false, eine
+   Pixelgröße, 0 Mixel).
+
+**k = 1 (alle Frames ≤ Referenz: 640/780/960/1280/1920) ist BITGLEICH** — kein
+Transform, volle Backing-Dims, VM-Formel identisch (Erhalt-Pflicht hud-gesamt-
+Gates; Pins in K3).
+
+**Akzeptanzband-Präzisierung (VOR dem Nachher-Lauf dokumentiert):** BAND-2
+(hPct ± 2 pp) ist für vertikal ZENTRIERTE Inhalte aspekt-sensitiv — die
+hud-gesamt-Referenz ist 16:9 (720), nativ ist 16:10 (1600). Verbindlich
+fixiert: BAND-2 vergleicht wPct immer, hPct aspekt-neutral (Gegenprobe über
+den Aspekt-Quotienten 2·720/1600 = 0,9, im K3-Test gepinnt). Die Messung
+selbst bleibt unverändert.
+
+### Nachher-Messung (dieselbe Probe, `--` unverändert, Beleg
+`~/games/.evidence/m11-render3d-hud-native-skalierung/hud-native-probe.json`)
+
+Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+(iGPU, kein SwiftShader). 0 JS-Fehler, auditHudOps = 0 in allen Kombis,
+glyphScales unverändert (1, Panel-Titel 2).
+
+| Zone (boss-aktiv) | 1280-Ref | 2560-nativ NACHHER | Band |
+|---|---|---|---|
+| Boss-Leiste | 236×12 = 18,4 % B | **472×24 = 18,4 % B** (exakt 2×) | **BAND-1 PASS (>= 15 %)** |
+| Icon-Zeile | 203×16 = 15,9 % B | 406×32 = 15,9 % B | PASS |
+| Evo-Hint-Zone | 120×15 = 9,4 % B | 240×30 = 9,4 % B | PASS |
+| Level-up-Frame | 544×220 = 42,5 % B | 1088×440 = 42,5 % B | PASS (wPct exakt) |
+| Level-up-Frame hPct | 30,6 % H | 27,5 % H | Aspekt-Quotient 0,9 (oben fixiert, kein Skalierungs-Befund) |
+
+Sichtprüfung (Crop boss-aktiv nativ 1:1, Level-up-Panel nativ): Boss-Banner
+und Panel jetzt in der Referenz-Größe, Glyphen/Icons ganzzahlig 2-fach
+(design-px = 2 Backing-px auf dem Gerät — identisch zur abgenommenen
+1280-Referenz bei DPR 2), keine Mixel, keine Unschärfe.
