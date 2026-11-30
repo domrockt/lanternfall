@@ -44,10 +44,45 @@ ist jetzt `5473a86dd6c65049` (flame-Albedo), Zell-Zuordnung unverändert
 (cellPx 96, 4×4, framesSource [0,2,4,6], dirsSource [0,2,4,mirror(2)]).
 
 ## K2 — Binden + Test-Pins
-(folgt)
 
-## K3 — Probe/Bewegtbild
-(folgt)
+`tests/render3d-wisp-flame-op.test.ts` (NEU, 5 Pins, 5/5 grün, tsc rc=0):
+1. atlas.png 384² RGBA + md5 bit-exakt dem Evidence-Atlas gleich (`d403b5f361000e4f19a50f90f63b243d`).
+2. sheet.json: cellPx 96, 4×4, framesSource [0,2,4,6], dirsSource [0,2,4,mirror(2)] — Zell-Zuordnung
+   unverändert; quelle.doneDir f83d, sha256_16 = Flame-Albedo (`5473a86dd6c65049`).
+3. Fuß-Pixel-Check auf Quell-Atlas: in den untersten 8 opaken Zeilen je Zelle liegt jeder opake
+   Pixel im zentralen 50 %-Band der Figuren-BBox (Taper/Zungen zentral, Beine/Füße seitlich) —
+   0 Verstöße in allen 16 Zellen.
+4. Detektor-Sanity: die UNBEHANDELTE f83d-Albedo verletzt Pin 3 in 5/8 Zellen der Reihe 0
+   (Beleg, dass der Check den Ursprungs-Defekt wirklich erkennt).
+5. Geister-RGB: Flame-Albedo hat unter alpha<8 zu 100 % RGB=0 (4 216 656 Pixel geprüft).
+
+## K3 — Probe/Bewegtbild (#26584)
+
+`scripts/m11-wisp-flame-op-probe.mjs` (NEU), pass=true, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader), 0 JS-Fehler.
+
+**Bewegtbild-Beleg (AD-Ebene):** `shots/abnahme/m11-wisp-flame-op-flame-0..3.png` — die 4
+Hover-Frames der Richtung S aus dem gebundenen Laufzeitpfad /v2/enemies/wisp/atlas.png
+(nearest 4×). Hover-/Schwebe-Pose sichtbar, kein Bein-/Fuß-Rest, Unterseite = elliptischer
+Taper + Flammenzungen. Frames differieren (flameDiffs 27,7/53,6/67,9 — Hover-Animation lebt).
+GIF: `~/games/.evidence/m11-assets-wisp-flame-op/m11-wisp-flame-op-flame-hover.gif`.
+
+### Befund Binding-Gap (wichtig, ehrlich)
+
+Der render3d-Billboard der Rezept-Klasse `wisp` wird **prozedural** aus
+`assets/recipes/enemies/wisp-prop.json` gebacken (`billboards.ts` bindet nur die 16
+SHEET_CLASSES via `loadSheetCanvas`; Rezept-Klassen laufen über `bakeClassCanvas`).
+Der importierte Flame-Atlas (`public/v2/enemies/wisp/atlas.png`) ist damit aktuell
+**Deliverable/AD-Ebene** (gleiche Kette wie die Vorgänger-Lanes: Kontaktbögen
+`m11-gegner-luecken-wisp.png`, `m11-gegner-nachbesser-w2-wisp.png` sind Zell-Sichtungen),
+aber **nicht im Spiel-Billboard gebunden**. Spiel-Frame-Tick-Sequenz (force-block wisp-Block 8,
+closeup) zeigt den prozeduralen Gold/Schwarz-Wisp:
+`~/games/.evidence/m11-assets-wisp-flame-op/game-frame/` + Zell-Truth des Runtime-Blocks:
+`shots/abnahme/m11-wisp-flame-op-zelltruth-block8.png`. Bindungs-Bedarf (fremde Datei
+billboards.ts) als eine Zeile in `~/games/.dispatch/requests.md` gemeldet — kein Selbst-Eingriff.
+
+Probe-JSON: `~/games/.evidence/m11-assets-wisp-flame-op/probe.json` (Renderer-String,
+flameDiffs, frameDiffs, Gates).
 
 ## K4 — AD-Re-Sichtung
 (folgt)
