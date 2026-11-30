@@ -1,0 +1,23 @@
+Lane m11-render3d-pilz-glow-quelle — geordnet beendet (30.11., Karte #24528)
+
+K1 done (930035aa): AD-Befund „Quelle im Glow nicht ablesbar" (FAIL 2/5) mit der
+frozen Probe reproduziert (UNVERÄNDERT); Diagnose: Quelle wird von der Post-Kette
+gedämpft/entsättigt ((115,160,151) vs Encode-Ziel (79,242,218)); Metrik M1–M3 fixiert,
+Vorher-Shots 960/1280.
+
+K2 done (3991bffa): Hebel (b) post.ts — pilzSourceGate (Hue 164–200°, Chroma ≥ 0.15,
+Luma ≥ 0.55) nimmt die Emissive-Quelle aus Exposure-Gate + warmem Split-Toning
+heraus; luma-erhaltend, außerhalb des Bandes bytegleich; props.ts/lights.ts/main.ts
+UNBERÜHRT (SSOT 0x59ffe6/0.9, sightHideHero-Default bitgleich — Test-Pins).
+
+K3 done (d1be0aa7): Nachher-Probe (--label nachher), 20 Test-Pins
+(tests/render3d-pilz-glow-quelle.test.ts), 10 Vorher/Nachher-Shots in
+shots/abnahme/. Gates: tsc rc=0, build rc=0, 4678/4678 Tests grün, Probe 0 JS-Fehler,
+Renderer Mesa Intel RPL-S. Reviewer PASS; AD-Re-Abnahme 3/5 FAIL.
+
+Ergebnis: Der post.ts-Hebel wirkt belegbar (Quelle (14,200,193)→(11,232,226),
+kein Washout), aber Karte #24528 bleibt BLOCKED: die gebundene Pilz-Instanz
+rendert 0 Szene-Pixel — fremder Bug im Prop-Render-Pfad (propsGltf.ts, Belege
+diagnose/diag10+diag12). Bedarf: .dispatch/requests.md + Teamchat (6502ca/fb8435).
+AD: „weiteres Feintuning an post.ts wäre die 4. Runde am falschen Hebel".
+Nach dem Prop-Pfad-Fix: Cap-Lesbarkeit im Weitshot + teal Richtung Ziel 9,3 %.
