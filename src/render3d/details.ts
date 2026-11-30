@@ -304,8 +304,8 @@ export function wispNightK(simSeconds: number): number {
  *  absolut. Diese Lane (K2, wisp-form-details OP 3): Koeffizient 0.25 → 0.20 —
  *  mit Drift-Ausschlag ±0.10 m bleibt die Halo-Unterkante (Hover + Drift-y·k
  *  − 0.4375·Kante) für JEDE Skala unter/n auf dem Terrain: worst case
- *  0.25·Kante + 0.10 − 0.4375·Kante = 0.10 − 0.1875·Kante ≤ −0.003 m bei
- *  Kante ≥ 0.55 (Vorher-Messung: 32/36 150 Samples bis +0.0143 m frei bei
+ *  (0.05 + 0.20)·Kante + 0.10 − 0.4375·Kante = 0.10 − 0.1875·Kante ≤ −0.003 m
+ *  bei Kante ≥ 0.55 (Vorher-Messung: 32/36 150 Samples bis +0.0143 m frei bei
  *  0.25 — Probe m11-wisp-glimmer-probe, Halo-Scan). Der Halo-Kreis schneidet
  *  also IMMER das Terrain/die Wasserlinie statt frei zu schweben. */
 export function wispHover(f: DetailInstance): number {

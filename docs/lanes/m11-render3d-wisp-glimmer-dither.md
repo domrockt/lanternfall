@@ -102,3 +102,72 @@ Probe-Nachträge (dokumentiert, keine Metric-Änderung nach K1-Freeze):
 durch Lauf 7 auf dem eingefrorenen details.ts (git stash des Fixes) rekonstruiert;
 partAHash `0f749881dc1d88a3` identisch zum K1-Lauf → Baseline gültig.
 
+## K3 — Tests (#25273)
+
+`tests/render3d-wisp-glimmer.test.ts` (NEU, 8/8 grün): Lane-eigene Pins —
+Puls-Fenster-Swing ≥ 0.2 je Wisp (Stichprobe, 2.75-s-Fenster), WISP_VERT↔
+wispGlow-Spiegel-Kopplung, Halo-Bindung ≤ 0.01 m über 150 Wisps × 241 Samples
+inkl. Drift (OP-3-Fix) + Konstruktions-Grenze hover ≤ 0.25·Kante. ERHALT-Pins
+bewusst NICHT dupliziert (Reviewer-Befund 2) — Referenzen im Datei-Header.
+Vorgänger-Suiten grün (wisp-nahband/drift-clamp/tuerkis-akzente/dichte/
+korridor/wisp-form, 67/67). `npm test` 4722/4724 — 2 Fremd-Baseline-Fails
+(pilz-tris-budget Golden, ruinen-props Jitter), belegt am Base-Commit
+520e3aa2 vorhanden (teamchat 45369e/ce7f9d, Fix-Job m11-tests-ruinenprops-
+jitter fremd), von dieser Lane unabhängig (Diff berührt nur wispHover).
+
+---
+
+## K4 — AD-Abnahme (#25274)
+
+Art-Director (Subagent, Maßstab kommerziell) über die Bewegtbild-Belege
+(`shots/abnahme/m11-wisp-glimmer-nachher-{nah1,nah2,mid}.gif`), das volle
+ground-Frame und den 3×-nearest-Mid-Zoom:
+
+| Kriterium | Note |
+|---|---|
+| „Glimmernd" als Bewegtbild (Puls sichtbar, Toon-Aufflamm-Stufen, Kern konstant gepinnt) | 4,5 |
+| Dither-Ring (gepunktete Übergangszone um solide Kerne, kein Rauschteppich, keine kernlose Blase) | 4,5 |
+| Bodenbindung (Halos schneiden Terrain, G3 0 freie Samples) | 4,5 |
+| Rims/Artefakte/Lesbarkeit (kein Quad-Rim, dunkles Moor lesbar) | 4,5 |
+
+**Gesamt: PASS 4,5/5** (≥ 4/5) — Muss neu: nichts; Nachbessern: nichts
+blockierend. Erstrunde 3,5/FAIL beruhte auf zwei Beleg-Verwechslungen
+(veralteter Blob-Crop `diag-kernlos.png` statt des Verdeckungs-Belegs;
+XP-Gem-Pickups des Sim-Layers als Wisp-Artefakt gelesen) — im Re-Lauf
+zurückgenommen, beide Punkte belegt widerlegt
+(`diag-nachher-wisp125.png`, `src/render3d/pickups.ts` Rim-Glints).
+
+**Follow-up-Bedarf (nicht blockierend, aus AD/Reviewer):**
+1. Probe-Klassifikation „verdeckt durch Prop" als eigener Fall statt
+   kernRatio-mäßig als kernlos gemeldet (AD-Hinweis; sonst blitzt das
+   G2-Gate bei jeder Laterne im Vordergrund rot) — Probe-Karte.
+2. Gem-Glint-Optik (weiße/amber Strichel im Bild = XP-Pickups, fremdes
+   Layer) → pickups-Lane melden.
+3. Reviewer-Befund 1 (Modell-Widerspruch Halo-Scan): der basis-relative
+   Scan (Vorgänger-Modell wisp-nahband) liegt ~0.5·Kante konservativer als
+   die Billboard-Mitte im Render; die visuelle Bodenbindung ist per AD
+   (4,5) auf den GIFs geprüft. Modell- Vereinheitlichung = Probe-Karte,
+   kein Gate-Änderungsbedarf in dieser Lane.
+
+## Reviewer (Lane-Diff 520e3aa2..HEAD) — PASS
+
+Befunde adressiert: Test-Doppel-Pins entfernt (Datei auf Lane-eigene Pins
+getrimmt, ERHALT-Referenzen im Header), Kommentar-Kollision „0.25" im
+wispHover-Block eindeutig gemacht ((0.05 + 0.20)·Kante), Probe-Gate-Text
+„worst +−" → Vorzeichen korrekt, Halo-Pin um Konstruktions-Grenze
+hover ≤ 0.25·Kante geschärft (Regression auf 0.25-Koeffizient greift).
+
+## Bilanz
+
+- **Muss 2a „glimmernd"**: Bewegtbild-Beleg geliefert (3 GIFs, AD 4,5) —
+  Puls liest, Kern bleibt gepinnt konstant, keine Puls-Stärkung nötig.
+- **wisp-form-details OP 2 (Dither-Ring mittlere Distanz)**: dokumentiertes
+  Ok — WISP_BAND_ALPHA 0.5 + Hash-Stipple + Mip-Alpha-Max ERHALT, 21/21
+  sichtbare Wisps mit solidem Kern, kein Mip-Defekt.
+- **wisp-form-details OP 3 (Halo-Bodennähe)**: FIX — wispHover-Koeffizient
+  0.25 → 0.20; Halo-Unterkante inkl. Drift ≤ Terrain für jede Skala
+  (G3: 0/36 150 freie Samples, worst −0.0148 m; vorher +0.0143 m).
+- Erhalt-Pins (tuerkis-akzente, drift-clamp Basis-Band, wisp-nahband Musts,
+  tuerkis-dichte/korridor) grün; npm test 4722/4724 — 2 Fremd-Baseline-Fails
+  (pilz-tris-budget Golden, ruinen-props Jitter), belegt am Base-Commit
+  520e3aa2 vorhanden, Fix-Job m11-tests-ruinenprops-jitter (fremd).

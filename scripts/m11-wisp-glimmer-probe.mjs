@@ -626,7 +626,7 @@ const gates = [];
   gates.push({
     check: "G3-halo-bound",
     pass: partA1.haloScan.freeSamples === 0,
-    detail: `frei ${partA1.haloScan.freeSamples} Samples / ${partA1.haloScan.freeWisps} Wisps (Gate 0, Toleranz ${PINNED.haloFreeTolM} m), worst +${partA1.haloScan.worstMarginM} m`,
+    detail: `frei ${partA1.haloScan.freeSamples} Samples / ${partA1.haloScan.freeWisps} Wisps (Gate 0, Toleranz ${PINNED.haloFreeTolM} m), worst ${partA1.haloScan.worstMarginM >= 0 ? "+" : ""}${partA1.haloScan.worstMarginM} m`,
   });
   gates.push({
     check: "G4-renderer-errors",
