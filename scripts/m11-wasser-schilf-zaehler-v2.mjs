@@ -278,11 +278,11 @@ const proj = (wx, wz) => {
 // Stufe = ΔLevel ≥ 0.02 m). Maske wie gehabt: Shader blendet nur blend ≥ 0.5.
 const PROFILE_DMAX = 0.3;    // Scan-Weite wie JS-Truth-Bisektion
 const PROFILE_DSTEP = 0.004; // laterales Raster
-const CONTRAST_MIN = 0.006;  // min. Kerbtiefe in der Differenz. Float-RT-Readback:
+const CONTRAST_MIN = 0.002;  // Mindest-Signal für „Silhouette sichtbar“. Float-RT:
                              // MIT/OHNE-Frames canceln EXAKT (identische Wellen/
-                             // Dashes, gleiche t) ⇒ Rauschboden ≈ 0, jede kohärente
-                             // Kerbe IST Silhouetten-Signal. (Lauf 2: 0.012 mit
-                             // 8-bit-PNG war zu grob für schwache Horste.)
+                             // Dashes, gleiches t) ⇒ Rauschboden ≈ 0, jede kohärente
+                             // Differenz IST Silhouetten-Signal (Lauf 2: 0.012 mit
+                             // 8-bit-PNG, Lauf 3: 0.006 — zu grob für schwache Horste).
 const EDGE_SAT_MIN = 0.1;    // Crossing darüber = saturated (Shader-Clamp 0.095)
 const S_SAMPLES = [];
 for (let si = 0; si <= 16; si++) S_SAMPLES.push(0.08 + 0.84 * (si / 16));
@@ -327,33 +327,26 @@ function diffSideProfile(Lwith, Lwithout, reed, camPos, side) {
       const nb = [D[i - 1], D[i + 1]].filter((u) => u !== undefined && u !== null);
       return nb.length ? (v + nb.reduce((a, b) => a + b, 0)) / (nb.length + 1) : v;
     });
-    // Kerbtiefe = max Differenz über [0.01, 0.10] (dort liegt die Silhouette,
-    // HALF_W_MAX 0.095)
+    // Äußerste Differenz > CONTRAST_MIN = Silhouetten-Ausdehnung (Halbbreite).
+    // Semantik wie die JS-Truth-Bisektion (äußerstes sil==1): im rauschfreien
+    // Differenzbild ist jede Differenz Horst-Beitrag — Lauf 3 zeigte, dass die
+    // Vorgänger-Regel „erste Unterschreitung von 0.4×dip“ mehrlobige Kerben
+    // (mehrere Halme im Horst) zu früh abschneidet und so Stufen unterschlägt.
     let dip = 0;
     for (let i = Math.round(0.01 / PROFILE_DSTEP); i <= Math.round(0.1 / PROFILE_DSTEP); i++) {
       if (Dsm[i] !== null && Dsm[i] > dip) dip = Dsm[i];
     }
-    if (dip < CONTRAST_MIN) { prof.push(null); colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false }); continue; }
-    dipSum += dip;
-    // Kante = erstes nachhaltiges Unterschreiten von 0.4 × Kerbtiefe
-    const thr = 0.4 * dip;
-    const sustainN = Math.round(0.028 / PROFILE_DSTEP) + 1;
-    let hw = null;
-    for (let i = Math.round(0.01 / PROFILE_DSTEP); i < Dsm.length; i++) {
-      if (Dsm[i] === null || Dsm[i] >= thr) continue;
-      let sum = 0, cnt = 0;
-      for (let j = i; j < Math.min(Dsm.length, i + sustainN); j++) {
-        if (Dsm[j] !== null) { sum += Dsm[j]; cnt++; }
-      }
-      if (cnt >= sustainN - 1 && sum / cnt < thr) { hw = i * PROFILE_DSTEP; break; }
-    }
-    if (hw === null) {
-      satCount++;
-      prof.push(null); // Kerbe endet nicht ≤ 0.3 m
-      colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: true });
+    if (dip < CONTRAST_MIN) {
+      prof.push(0); // kein Silhouetten-Signal an diesem Sample (wie js halfW = 0)
+      colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false, hw: 0 });
       continue;
     }
+    let hw = 0;
+    for (let i = Dsm.length - 1; i >= Math.round(0.01 / PROFILE_DSTEP); i--) {
+      if (Dsm[i] !== null && Dsm[i] > CONTRAST_MIN) { hw = i * PROFILE_DSTEP; break; }
+    }
     colStats.push({ s, invalidCols, dip: +dip.toFixed(4), noCross: false, hw: +hw.toFixed(4) });
+    dipSum += dip;
     prof.push(hw);
   }
   return { prof, dipSum, satCount, validSamples: prof.filter((x) => x !== null).length, colStats };
@@ -623,14 +616,14 @@ function buildDiffPanels(sel) {
     }
     return { png: comp.toDataURL("image/png"), maxD: +maxD.toFixed(4) };
   }
-  const wReed = mkPlaced(sel.worst.seed)[sel.worst.ri];
-  const cReed = mkPlaced(sel.clean.seed)[sel.clean.ri];
+  const wReed = mkPlaced(sel.worst.seed)[sel.worst.p.ri];
+  const cReed = mkPlaced(sel.clean.seed)[sel.clean.p.ri];
   return [
-    panelFor(wReed, sel.worst.ri, mkPlaced(sel.worst.seed),
-      "Gegenprobe seed " + sel.worst.seed + " ri " + sel.worst.ri +
+    panelFor(wReed, sel.worst.p.ri, mkPlaced(sel.worst.seed),
+      "Gegenprobe seed " + sel.worst.seed + " ri " + sel.worst.p.ri +
       " (jsMaxHalfW " + sel.worst.p.jsMaxHalfW + ") — Differenzbild-Prinzip"),
-    panelFor(cReed, sel.clean.ri, mkPlaced(sel.clean.seed),
-      "Gegenprobe seed " + sel.clean.seed + " ri " + sel.clean.ri +
+    panelFor(cReed, sel.clean.p.ri, mkPlaced(sel.clean.seed),
+      "Gegenprobe seed " + sel.clean.seed + " ri " + sel.clean.p.ri +
       " (Referenz) — Differenzbild-Prinzip"),
   ];
 }
@@ -719,6 +712,8 @@ try {
   await page.waitForFunction(() => window.__probeReady === true, { timeout: 30000 });
 
   result.rendererString = await page.evaluate(() => window.__probe.rendererString);
+  result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
+  if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
   result.rtOK = await page.evaluate(() => window.__probe.rtOK);
   result.reedUniformCount = await page.evaluate(() => window.__probe.reedUniformCount);
   result.gegenprobe = await page.evaluate(() => window.__probe.seedResults);
@@ -795,9 +790,6 @@ try {
     Buffer.from(diffPngs[1].png.split(",")[1], "base64"));
   result.diffShot = { worst: diffPngs[0].maxD, clean: diffPngs[1].maxD };
 
-  const info = result.rendererString;
-  result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(info));
-  if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${info}`);
 } catch (err) {
   result.errors.push(String(err));
 } finally {
