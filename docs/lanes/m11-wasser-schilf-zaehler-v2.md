@@ -101,6 +101,13 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
   0 JS-Fehler · KEIN flock (kein FPS-Skript).
 - Belege: `~/games/.evidence/m11-wasser-schilf-zaehler-v2/` (Lauf-JSONs + shore-PNGs).
 
+## Karten-Mapping (Board)
+
+- #25472 K1 Skript — review (fertig, Commit 7dfe2886/1947f9ad)
+- #25473 K2 Validierung — **blocked** (strenge Tor-FAIL, siehe oben; Bedarf gemeldet)
+- #25474 K3 Urteil — review (Urteil oben, mit Vorbehalt)
+- #25475 K4 Shots — review (3 PNGs, gesehen)
+
 ## Offene Punkte
 
 1. **4 dev=2-Fälle** (3 Gegenprobe + 1 main-Stand): Saum-/Sichtbarkeits-Semantik
