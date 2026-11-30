@@ -4,30 +4,31 @@
  *
  * DIREKTMESSUNG der gerenderten Gegner-Silhouetten in PIXELN — kein Weltmaß-
  * Selbstzertifikat. Für jede der 30 Klassen (Index = defIndex = ENEMY_LIST-
- * Order, Seed der Sim fix) wird EIN echter Frame der laufenden Szene gerendert
- * (echte Kamera `game`, echter Renderer, echter Billboard-Atlas) und die
- * sichtbare Silhouette über Pixel-Diff isoliert:
+ * Order) wird EIN echter Billboard in die laufende Szene gepinnt (Kamera-Mitte,
+ * exakt REF-Distanz VOR der aktuellen Kamera) und die Silhouette über eine
+ * Masken-Renderung isoliert:
  *
- *   A = render mit genau EINER gepinnten Instanz der Klasse (Kamera-Mitte,
- *       exakt REF-Distanz zur Kamera) — Muster wie die Klassenbogen-Probe;
- *   B = identischer Frame, NUR das Billboard-Mesh (inkl. Kontakt-Ellipse)
- *       auf count=0 → Differenz = exakt Silhouette (+ Bodenschatten).
+ *   M = dieselbe Szene, aber NUR das Billboard-Mesh vor magenta Hintergrund
+ *       gerendert (mesh wird kurz in eine Masken-Szene gelegt) → jedes vom
+ *       Shader gezeichnete Pixel (Alpha-Test ≥ 0,5) ist NICHT magenta, egal
+ *       wie dunkel der Körper ist. Kein Farb-Diff-Schwellwert, keine
+ *       Bodenschatten, kein Weltmaß.
  *
- * Beide Renders laufen synchron im selben JS-Task: Szene/Animation/Uhr sind
- * zwischen A und B bitgleich, der Diff enthält NUR die Klasse.
- *
- * Gemessen wird die Silhouettenhöhe in Pixeln = oberste Diff-Zeile − projizierte
- * Fuß-Zeile (Bodenschatten liegt UNTER den Füßen und zählt nicht mit), als
+ * Gemessen wird die Silhouetten-Höhe = BBox-Höhe der Maske in Pixeln, als
  * Bildhöhen-Anteil = px / gl.drawingBufferHeight. Zusätzlich die Quad-Höhe
- * (Instanz-Matrix) und die Ketten-Glieder:
+ * (projizierte Instanz-Scale) und die Ketten-Glieder:
  *   Klasse (TYPE_CLASS_IDS) → Atlas-Block (blocksPerType)
  *   → Zellinhalt (Alpha-BBox je Block, aus den Atlas-Bytes)
  *   → Weltgröße (HEIGHT_BY_CLASS) → Billboard-Scale.
  *
- * Bandgrenze (VOR der Messung fixiert, Wünsche 12:15Z / Lane
- * m11-render3d-zielgroesse-klassen, gemergt): proportionale Normalklasse
- * 6–8 % × heightM/1,1, Toleranz ±0,3 pp; Klein (<1,05 m) zusätzlich ≥ 4 %;
- * Bosse separat 2,4–3,0 m / ≥ 15 % (in dieser Probe nicht gemessen).
+ * Die Referenzposition wird JE MESSUNG aus der aktuellen Kamera neu berechnet
+ * (die Spielkamera bewegt sich mit dem AutoPlay-Spieler; ein einmal berechnetes
+ * Welt-Ziel wandert sonst aus dem Bild — genau der Fehler des WIP-Probes).
+ *
+ * Bandgrenze (VOR der Messung fixiert, Zielbild-Auftrag Dom 09:45Z +
+ * Grafik-Todo 0.3): Normalklasse 6–8 % Bildhöhe (absolut, Kamera-Spec
+ * game fov 25 / tilt 50 / dist 25); Klein (< 1,05 m) ≥ 4 %; Bosse separat
+ * 2,4–3,0 m / ≥ 15 % (in dieser Probe nicht gemessen).
  *
  * Aufruf:
  *   node scripts/m11-gegner-klassenband-probe.mjs --tag vorher|nachher [--out <json>]
@@ -52,18 +53,11 @@ const PORT = 5510 + Math.floor(Math.random() * 70);
 
 /** Bandgrenze — VOR der Messung fixiert (nicht nachträglich verändert). */
 const BAND = {
-  pctAt11M: [6, 8],
-  tolerancePp: 0.3,
+  pct: [6, 8],
   smallHeightM: 1.05,
   smallPctMin: 4,
   refDistM: 25,
 };
-function bandFor(heightM) {
-  return [
-    Number((BAND.pctAt11M[0] * (heightM / 1.1) - BAND.tolerancePp).toFixed(2)),
-    Number((BAND.pctAt11M[1] * (heightM / 1.1) + BAND.tolerancePp).toFixed(2)),
-  ];
-}
 
 const result = {
   script: "scripts/m11-gegner-klassenband-probe.mjs",
@@ -71,7 +65,7 @@ const result = {
   tag: TAG,
   at: new Date().toISOString(),
   entry: "src/render3d/index.html?sim=bind&res=host&probe=1&noastc=1",
-  measurement: "pixel-diff silhouette (A=1 Instanz, B=mesh.count 0), px/Buffer-Höhe",
+  measurement: "mask-render silhouette bbox (nur Billboard-Mesh auf Magenta), px/Buffer-Höhe",
   rendererString: null,
   rendererValid: false,
   errors: [],
@@ -159,7 +153,6 @@ try {
     let data, aw, ah;
     if (img?.data) { data = img.data; aw = img.width; ah = img.height; }
     else {
-      // ImageBitmap/HTMLImage/Canvas: einheitlich über ein 2D-Canvas lesen.
       const cv = typeof img.getContext === "function"
         ? img
         : (() => {
@@ -206,109 +199,107 @@ try {
           };
     }
 
-    // ── Referenzposition: Kamera-Mitte, 3D-Distanz exakt REF ──
-    const dir = new THREE.Vector3();
-    cam.getWorldDirection(dir);
-    dir.y = 0;
-    dir.normalize();
-    let r = REF;
-    let px = 0;
-    let pz = 0;
-    let gy = 0;
-    for (let k = 0; k < 5; k++) {
-      px = cam.position.x + dir.x * r;
-      pz = cam.position.z + dir.z * r;
-      gy = wf.heightNearest(px, pz);
-      const dist = Math.sqrt((px - cam.position.x) ** 2 + (pz - cam.position.z) ** 2 + (gy - cam.position.y) ** 2);
-      r += (REF - dist) * 0.9;
-    }
-
+    // ── Masken-Szene: nur das Billboard-Mesh vor Magenta ──
+    const maskScene = new THREE.Scene();
+    maskScene.background = new THREE.Color(0xff00ff);
     const mesh = hooks.mesh;
     const shadows = hooks.shadows;
-    const A = new Uint8Array(W * H * 4);
-    const B = new Uint8Array(W * H * 4);
-    const m = new THREE.Matrix4();
-    const p = new THREE.Vector3();
-    const q = new THREE.Quaternion();
-    const s = new THREE.Vector3();
-    const project = (x, y, z) => new THREE.Vector3(x, y, z).project(cam);
-    const ndcToRow = (ndcY) => (ndcY * 0.5 + 0.5) * H; // Zeile von unten
-    const ndcToCol = (ndcX) => (ndcX * 0.5 + 0.5) * W;
+    const maskBuf = new Uint8Array(W * H * 4);
+    const shotBuf = new Uint8Array(W * H * 4);
 
-    const renderInto = (buf) => {
+    const nextFrame = () => new Promise((res) => requestAnimationFrame(() => res()));
+    const renderMask = () => {
+      scene.remove(mesh);
+      maskScene.add(mesh);
+      renderer.setRenderTarget(null);
+      renderer.render(maskScene, cam);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, maskBuf);
+      maskScene.remove(mesh);
+      scene.add(mesh);
+    };
+    const renderShot = () => {
       renderer.setRenderTarget(null);
       renderer.render(scene, cam);
-      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, shotBuf);
     };
-    const nextFrame = () => new Promise((res) => requestAnimationFrame(() => res()));
+    // BBox der Maske (jedes Pixel ≠ Magenta). Zeilen von UNTEN (GL).
+    const maskBBox = () => {
+      let top = -1, bottom = -1, minX = W, maxX = -1, count = 0;
+      for (let row = 0; row < H; row++) {
+        for (let x = 0; x < W; x++) {
+          const i = (row * W + x) * 4;
+          // Magenta (255,0,255) → gezeichnete Pixel weichen ab.
+          if (Math.abs(maskBuf[i] - 255) + maskBuf[i + 1] + Math.abs(maskBuf[i + 2] - 255) > 40) {
+            count++;
+            if (row > top) top = row;
+            if (bottom < 0) bottom = row;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+          }
+        }
+      }
+      return { top, bottom, minX, maxX, count };
+    };
 
+    // ── Referenzposition JE MESSUNG aus der aktuellen Kamera ──
+    const dir = new THREE.Vector3();
+    const placeRef = () => {
+      cam.updateMatrixWorld();
+      cam.getWorldDirection(dir);
+      dir.y = 0;
+      dir.normalize();
+      let r = REF;
+      let px = 0, pz = 0, gy = 0;
+      for (let k = 0; k < 6; k++) {
+        px = cam.position.x + dir.x * r;
+        pz = cam.position.z + dir.z * r;
+        gy = wf.heightNearest(px, pz);
+        const dist = Math.sqrt(
+          (px - cam.position.x) ** 2 + (pz - cam.position.z) ** 2 + (gy - cam.position.y) ** 2,
+        );
+        r += (REF - dist) * 0.8;
+      }
+      return { px, pz, gy };
+    };
+
+    const project = (x, y, z) => new THREE.Vector3(x, y, z).project(cam);
+    const ndcToRow = (ndcY) => (ndcY * 0.5 + 0.5) * H; // Zeile von unten
+
+    // ── Pass 1: alle 30 Klassen × 4 Richtungen messen ──
     const rows = [];
-    const FEET_NDC_Y = (() => {
-      const f = project(px, gy, pz);
-      return f.y;
-    })();
-    const feetRow = ndcToRow(FEET_NDC_Y);
-    const col = ndcToCol(project(px, gy, pz).x);
-
     for (let t = 0; t < N; t++) {
       const classId = bb.TYPE_CLASS_IDS[t] ?? `type${t}`;
       const block = atlasHook.blocksPerType[t];
-      // 4 Richtungen (frame 0) — die Klasse ist so hoch wie ihre höchste Pose.
       for (let facing = 0; facing < 4; facing++) {
-        hooks.setInstanceOverride([
-          { x: px, z: pz, type: t, facing, frame: 0 },
-        ]);
+        const ref = placeRef();
+        hooks.setInstanceOverride([{ x: ref.px, z: ref.pz, type: t, facing, frame: 0 }]);
         await nextFrame();
         await nextFrame();
-
-        const cnt = mesh.count;
-        const scnt = shadows.count;
-        renderInto(A);
-        mesh.count = 0;
-        shadows.count = 0;
-        renderInto(B);
-        mesh.count = cnt;
-        shadows.count = scnt;
-
-        // Silhouette: oberste Diff-Zeile über den Füßen.
-        let topRow = -1;
-        let changed = 0;
-        let minCol = W;
-        let maxCol = -1;
-        const yFrom = Math.max(0, Math.floor(feetRow) + 2); // Schatten liegt darunter
-        for (let row = yFrom; row < H; row++) {
-          for (let x = 0; x < W; x++) {
-            const i = (row * W + x) * 4;
-            if (
-              Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) +
-              Math.abs(A[i + 2] - B[i + 2]) > 24
-            ) {
-              changed++;
-              if (row > topRow) topRow = row;
-              if (x < minCol) minCol = x;
-              if (x > maxCol) maxCol = x;
-            }
-          }
-        }
-        const silPx = topRow >= 0 ? topRow - feetRow : 0;
+        renderMask();
+        const box = maskBBox();
+        const silPx = box.top >= 0 ? box.top - box.bottom + 1 : 0;
+        const silW = box.maxX >= 0 ? box.maxX - box.minX + 1 : 0;
+        const m = new THREE.Matrix4();
         mesh.getMatrixAt(0, m);
+        const p = new THREE.Vector3();
+        const q = new THREE.Quaternion();
+        const s = new THREE.Vector3();
         m.decompose(p, q, s);
-        const quadPx =
-          (Math.abs(ndcToRow(project(px, gy + Math.abs(s.y), pz).y) - feetRow));
+        const feetRow = ndcToRow(project(ref.px, ref.gy, ref.pz).y);
+        const headRow = ndcToRow(project(ref.px, ref.gy + Math.abs(s.y), ref.pz).y);
+        const quadPx = Math.abs(headRow - feetRow);
         rows.push({
           type: t,
           classId,
           facing,
           block,
-          filledPx: changed,
-          silPx: Number(silPx.toFixed(1)),
+          filledPx: box.count,
+          silPx,
           silPct: Number(((silPx / H) * 100).toFixed(2)),
+          silW,
           quadPx: Number(quadPx.toFixed(1)),
           quadPct: Number(((quadPx / H) * 100).toFixed(2)),
           scaleY: Number(Math.abs(s.y).toFixed(3)),
-          footY: Number((gy + Math.abs(s.y) - p.y).toFixed(3)),
-          // Zeile 0 in Atlas = oben: sichtbare Weltspitze über projiziertem Fuß
-          topColPx: maxCol >= 0 ? maxCol - minCol + 1 : 0,
         });
       }
     }
@@ -336,41 +327,36 @@ try {
       const r = best.get(bb.TYPE_CLASS_IDS[t]);
       const tx = (t % COLS) * TILE_W;
       const ty = Math.floor(t / COLS) * TILE_H;
-      hooks.setInstanceOverride([
-        { x: px, z: pz, type: t, facing: r.facing, frame: 0 },
-      ]);
+      const ref = placeRef();
+      hooks.setInstanceOverride([{ x: ref.px, z: ref.pz, type: t, facing: r.facing, frame: 0 }]);
       await nextFrame();
       await nextFrame();
-      const cnt = mesh.count;
-      const scnt = shadows.count;
-      renderInto(A);
-      mesh.count = 0;
-      shadows.count = 0;
-      renderInto(B);
-      mesh.count = cnt;
-      shadows.count = scnt;
-
-      // 1:1-Crop: um die projizierte Mittellinie, Füße auf FEET_IN_TILE.
-      const left = Math.round(col - TILE_W / 2);
+      renderMask();
+      const box = maskBBox();
+      renderShot();
+      const centerCol = box.maxX >= 0 ? (box.minX + box.maxX) / 2 : W / 2;
+      const feetRow = ndcToRow(project(ref.px, ref.gy, ref.pz).y);
+      // Crop: um die Silhouetten-Mitte, Füße auf FEET_IN_TILE (1:1 Buffer-Pixel).
+      const left = Math.round(centerCol - TILE_W / 2);
       const topInFrame = Math.round(feetRow - (TILE_H - FEET_IN_TILE)); // Zeile von unten
       const tile = sctx.createImageData(TILE_W, TILE_H);
       for (let y = 0; y < TILE_H; y++) {
         for (let x = 0; x < TILE_W; x++) {
           const sx = left + x;
           const sy = topInFrame + (TILE_H - 1 - y); // Canvas y oben→unten, GL unten→oben
+          const di = (y * TILE_W + x) * 4;
           if (sx < 0 || sx >= W || sy < 0 || sy >= H) continue;
           const si = (sy * W + sx) * 4;
-          const di = (y * TILE_W + x) * 4;
-          tile.data[di] = A[si];
-          tile.data[di + 1] = A[si + 1];
-          tile.data[di + 2] = A[si + 2];
+          tile.data[di] = shotBuf[si];
+          tile.data[di + 1] = shotBuf[si + 1];
+          tile.data[di + 2] = shotBuf[si + 2];
           tile.data[di + 3] = 255;
         }
       }
       sctx.putImageData(tile, tx, ty);
       // Band-Linien 6 % / 8 % der FRAME-Höhe (1:1 px) + Klassenname.
-      const y6 = ty + FEET_IN_TILE - (cfg.pctAt11M[0] * H) / 100;
-      const y8 = ty + FEET_IN_TILE - (cfg.pctAt11M[1] * H) / 100;
+      const y6 = ty + FEET_IN_TILE - (cfg.pct[0] * H) / 100;
+      const y8 = ty + FEET_IN_TILE - (cfg.pct[1] * H) / 100;
       sctx.strokeStyle = "rgba(255,255,255,0.22)";
       sctx.beginPath(); sctx.moveTo(tx, y6); sctx.lineTo(tx + TILE_W, y6); sctx.stroke();
       sctx.strokeStyle = "rgba(255,210,90,0.55)";
@@ -387,17 +373,11 @@ try {
     return {
       viewport: { W, H },
       atlas: {
-        blocks: atlasHook.blocks,
+        blocks,
         real: atlasHook.real.length,
         fallback: atlasHook.fallback.filter(Boolean),
         blocksPerType: atlasHook.blocksPerType,
         fillByBlock,
-      },
-      refPos: {
-        x: Number(px.toFixed(3)), z: Number(pz.toFixed(3)), groundY: Number(gy.toFixed(3)),
-        camDistM: Number(cam.position.distanceTo(new THREE.Vector3(px, gy, pz)).toFixed(3)),
-        feetRow: Number(feetRow.toFixed(1)),
-        frameH: H,
       },
       classesMeta: bb.TYPE_CLASS_IDS.map((c, t) => ({
         type: t,
@@ -409,7 +389,7 @@ try {
       rows,
       sheetPng: sheet.toDataURL("image/png"),
     };
-  }, { refDistM: BAND.refDistM, pctAt11M: BAND.pctAt11M });
+  }, { refDistM: BAND.refDistM, pct: BAND.pct });
 
   result.viewport = measured.viewport;
   result.atlas = {
@@ -418,16 +398,14 @@ try {
     fallback: measured.atlas.fallback,
     fillByBlock: measured.atlas.fillByBlock,
   };
-  result.refPos = measured.refPos;
 
-  // Aggregat je Klasse (höchste Richtung) + Band-Urteil.
+  // Aggregat je Klasse (höchste Richtung) + Band-Urteil (absolut 6–8 %).
   for (const meta of measured.classesMeta) {
     const dirs = measured.rows.filter((r) => r.type === meta.type);
     const best = dirs.reduce((a, b) => (b.silPx > a.silPx ? b : a), dirs[0]);
     const h = meta.heightsByClass ?? meta.sheetHeightM ?? 1;
-    const band = bandFor(h);
     const fill = measured.atlas.fillByBlock[meta.block] ?? { fillY: 1 };
-    const inBand = best.silPct >= band[0] && best.silPct <= band[1];
+    const inBand = best.silPct >= BAND.pct[0] && best.silPct <= BAND.pct[1];
     const smallOk = h >= BAND.smallHeightM || best.silPct >= BAND.smallPctMin;
     result.classes[meta.classId] = {
       type: meta.type,
@@ -438,11 +416,11 @@ try {
       bottomPadFrac: Number(fill.bottomPadFrac.toFixed(3)),
       silPct: best.silPct,
       silPx: best.silPx,
+      silW: best.silW,
       quadPct: best.quadPct,
       quadPx: best.quadPx,
       scaleY: best.scaleY,
-      footY: best.footY,
-      bandPct: band,
+      bandPct: BAND.pct,
       inBand,
       smallOk,
       dirs: dirs.map((d) => ({ facing: d.facing, silPct: d.silPct, quadPct: d.quadPct })),
@@ -451,13 +429,15 @@ try {
 
   const fails = Object.entries(result.classes)
     .filter(([, c]) => !c.inBand || !c.smallOk)
-    .map(([id, c]) => `${id}: sil ${c.silPct}% außerhalb ${c.bandPct} (Zellfüllung ${c.cellFillY})`);
-  const shrinkage = Object.values(result.classes).map((c) => c.silPct / c.quadPct);
+    .map(([id, c]) => `${id}: sil ${c.silPct}% außerhalb ${c.bandPct[0]}–${c.bandPct[1]}% (H ${c.worldHeightM} m, Zellfüllung ${c.cellFillY})`);
   result.summary = {
     classes: Object.keys(result.classes).length,
     inBand: Object.values(result.classes).filter((c) => c.inBand && c.smallOk).length,
     fails,
-    meanSilOverQuad: Number((shrinkage.reduce((a, b) => a + b, 0) / shrinkage.length).toFixed(3)),
+    meanSilOverQuad: Number((
+      Object.values(result.classes).reduce((a, c) => a + c.silPct / c.quadPct, 0) /
+      Math.max(1, Object.keys(result.classes).length)
+    ).toFixed(3)),
     errors: result.errors.length,
     pass: fails.length === 0 && result.errors.length === 0,
   };
