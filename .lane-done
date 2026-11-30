@@ -1,0 +1,21 @@
+Lane m11-assets-gegner-8typen-import — abgeschlossen (K1 Verify-first, #26738).
+
+BEFUND: Die 8 Gegnertypen ohne Typ-Dir (bomber, centipede, horror, mudling, slime,
+toad, treant, wolf) sind bereits als Rezept-/Proc-Atlas-Klassen gebunden —
+src/render3d/billboards.ts (REAL_CLASSES / RECIPE_CLASS_IDS) backt sie pro Boot aus
+assets/recipes/enemies/<typ>-prop.json in den kombinierten Atlas. Keine Änderung nötig.
+
+Belege (Probe scripts/m11-enemies-8typen-probe.mjs, Live-Frame, Intel RPL-S):
+- atlas real=30/30, fallback=[], baked=true, sheetsReady=true (kein Mock-Fallback)
+- GPU-Bytes je Typ-Block nicht leer (z. B. wolf 21 156 Alpha-px/10 Farben), Override-Shots
+  wolf/treant sichtgeprüft — echte Figuren, kein v1-Sprite/Mock; toad live im Frame
+- Belege: ~/games/.evidence/m11-assets-gegner-8typen-import/ (probe-k1.json + 9 Shots)
+
+K2–K5 entfallen laut Briefing-Regel (bereits gedeckt → keine Änderung, .lane-done).
+Reviewer PASS (Tabus unberührt, 5013 Tests grün). Commits: 91c26f29/4079b015 (Probe-Skript,
+Supervisor-Snapshots), f354ef71 (Befund #26738). Fremdfund nur dokumentiert: 404
+/render3d/gen/fx-bake.json (VFX-Kette, fremder Claim).
+
+Offener Hinweis (kein Blocker): Falls Dom „alle 30 Typen als Forge-Figuren“ auch als
+Schmiede-Sheets (Typ-Dirs) für die 14 Rezept-Klassen meint → neuer Bedarf, nicht Teil
+dieser Lane. Details: docs/lanes/m11-assets-gegner-8typen-import.md

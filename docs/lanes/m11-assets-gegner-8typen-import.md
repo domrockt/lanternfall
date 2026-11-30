@@ -74,3 +74,7 @@ entschieden. Ist-Stand: 30/30 gerendert, davon 16 Forge-Sheets + 14 Runtime-Proc
 - [x] Bestands-Typen unangetastet (keine Änderung an public/v2/enemies/** außer keine;
       wisp/moor-queen/KTX2-Kette unberührt)
 - [x] K2–K5 entfallen laut Briefing-Regel
+- [x] **Reviewer PASS** (ses_dd234e03, 2026-11-30): Lane-Scope 3 Dateien, Tabus unberührt
+      (diff leer), keine Secrets, Befund-Logik mit billboards.ts verifiziert, Belegpfade
+      existieren, 5013 Tests grün. Nit: Probe-Skript kam in die Supervisor-WIP-Commits
+      (91c26f29/4079b015), Befund-Commit f354ef71 — Lane-Gesamtdiff = Scope, unschädlich.
