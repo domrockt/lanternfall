@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24052,
+  "next": 24057,
   "cards": [
     {
       "id": 1,
@@ -41078,6 +41078,126 @@
       ],
       "created": "2026-11-30T05:17:21Z",
       "updated": "2026-11-30T06:29:07Z"
+    },
+    {
+      "id": 24052,
+      "title": "m11-render3d-simsource-runsource K1: Root-Cause + Verdrahtungspunkte + Vorher-Beleg",
+      "description": "Verdrahtungspunkte in simSource.ts für Combat/Chest/Dawn dokumentieren (docs/lanes/m11-render3d-simsource-runsource.md). Vorher-Beleg: Guard-Lauf mit bosses-defeated=0 nach ~/games/.evidence/m11-render3d-simsource-runsource/. AK: Lane-Doku mit Verdrahtungspunkten committed, Vorher-JSON referenziert.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T05:12:40Z",
+          "by": "build",
+          "text": "doing → review: Lane-Doku K1 (Root-Cause Z.413/Imports, Verdrahtungstabelle, ERHALT: Kampf opt-in damit Elite-Pins bitgleich bleiben) committed 1123e33b; Vorher-Beleg v2-guard-before-fix.json aus Versuch 1 (bossesDefeated=null, 3 Gates applicable=false, RPL-S, 29x)."
+        },
+        {
+          "at": "2026-11-30T06:42:15Z",
+          "by": "build",
+          "text": "review → done: K1: Lane-Doku Root-Cause + Verdrahtungspunkte + Vorher-Beleg (1123e33b)."
+        }
+      ],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T06:42:15Z"
+    },
+    {
+      "id": 24053,
+      "title": "m11-render3d-simsource-runsource K2: Combat + ChestSystem anbinden (opt-in Waffen-Auto-Bot)",
+      "description": "systems-combat + systems-chest importieren und in den Sim-Step hängen (6 Evos + 6 Passives, eigener Combat-RNG-Strom, Wellen-RNG unverändert → Bestands-Pins bitgleich grün). Chest-Spawns an die Boss-Truhen-Events (spawnBossChest). KEIN Balance-Touch. AK: npx tsc + gezielte Pins grün, ein Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T05:18:07Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: systems-combat + systems-chest verdrahten (opt-in Waffen-Auto-Bot, eigener Combat-RNG)."
+        },
+        {
+          "at": "2026-11-30T05:33:32Z",
+          "by": "build",
+          "text": "doing → review: K2 in 2 Schritten (Supervisor): (1) systems-combat am Sim-Step (b18ccddc, tsc 1. Versuch + 33 Pins bitgleich grün); (2) Chest-Pfad verifiziert + Fabrik-Fix (5a1a6c63, Smoke 31min: 6/6 Bosse, 6/6 Truhen, 56 Level-Ups, result dawn). Combat opt-in → Bestands-Pins unverändert."
+        },
+        {
+          "at": "2026-11-30T06:42:15Z",
+          "by": "build",
+          "text": "review → done: K2: Combat + Chest in 2 verifizierten Schritten (b18ccddc, 5a1a6c63)."
+        }
+      ],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T06:42:15Z"
+    },
+    {
+      "id": 24054,
+      "title": "m11-render3d-simsource-runsource K3: Dawn/Sieg + result()-Spiegel",
+      "description": "stepBossDirector mit dawn-Flag (Endboss-Tod → Dämmerung → Sieg, dawnFinished wie v1); Beleg-Spiegel result() (Sieg + resultReason) + Zähler bossesDefeated/chestsDropped. Guard konsumiert minimal (Messlogik unverändert). AK: result-Vertrag getestet, ein Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T05:35:04Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: result()-Spiegel existiert (im K2-Commit, Smoke belegt dawn-Sieg); Guard-Erweiterung: Gates anwendbar machen + Instanz-Capture im Harness-Patch."
+        },
+        {
+          "at": "2026-11-30T05:41:48Z",
+          "by": "build",
+          "text": "doing → review: K3: result()-Spiegel (vom K2-Code, Smoke belegt dawn-Sieg 1811s) + Guard-Konsum (ccccceb4): Gates leer/anwendbar, GUARD_PATCH enableBindCombat + Instanz-Capture, Summary-Felder belegt. Fremder Pin tests/v2-fullrun-guard.test.ts aktualisiert (begründet, requests.md), 13/13 grün."
+        },
+        {
+          "at": "2026-11-30T06:42:15Z",
+          "by": "build",
+          "text": "review → done: K3: Dawn/Sieg + result()-Konsum im Guard (ccccceb4)."
+        }
+      ],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T06:42:15Z"
+    },
+    {
+      "id": 24055,
+      "title": "m11-render3d-simsource-runsource K4: Probe + Tests",
+      "description": "scripts/m11-simsource-runsource-probe.mjs (NEU, Muster m11-simsource-clamp-probe.mjs): verkürzter Bind-Lauf — >0 bosses-defeated, Chest-Spawn-Events, result() deterministisch (2 Läufe bitgleich). tests/render3d-simsource-runsource.test.ts pinnt: Combat-Import, result-Vertrag, Dawn-Zeitpunkt 1800 s. AK: Probe-JSON in evidence, Tests grün, ein Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T05:44:53Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: scripts/m11-simsource-runsource-probe.mjs (Muster clamp-probe, kein flock) + tests/render3d-simsource-runsource.test.ts."
+        },
+        {
+          "at": "2026-11-30T06:04:43Z",
+          "by": "build",
+          "text": "doing → review: K4: Probe pass:true (6/6 Bosse, 6/6 Truhen, dawn, Determinismus A≡B bitgleich, 62 Level-Ups; Beleg evidence/runsource-probe.json) + Tests 4/4 (Importe-Pin, Opt-in-Vertrag, result-Vertrag, Dawn 1800s). Commit 62ab3ea2."
+        },
+        {
+          "at": "2026-11-30T06:42:15Z",
+          "by": "build",
+          "text": "review → done: K4: Probe pass:true + Tests 5/5 (62ab3ea2)."
+        }
+      ],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T06:42:15Z"
+    },
+    {
+      "id": 24056,
+      "title": "m11-render3d-simsource-runsource K5: Abnahme — Guard-Lauf mit 3 strukturellen Gates + Suite",
+      "description": "Guard-Lauf rc=0 mit den drei strukturellen Gates prüfbar (Bosse sterben, Truhen, Sieg dawn), 0 JS-Fehler, volle Test-Suite grün, Lane-Doku fertig, .lane-done. AK: gates bosses-defeated/chests-6/victory-dawn ok=true, Suite rc=0.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-11-30T06:42:15Z",
+          "by": "build",
+          "text": "todo → review: K5: Guard rc=0 ALLE 7 Gates grün (bosses-defeated 6/6, chests-6 6/6, victory-dawn dawn; RPL-S, 0 JS-Fehler, Heap -5,2 %, 29,6x), Suite 4496/4496, Build rc=0. Reviewer PASS (2 sollte behoben: SoA-Refresh nach Compaction, Kill sofort alive=false; Nits), Probe pass:true. Belege evidence/v2-guard-after-fix.json + runsource-probe.json. Commit 44054056 mit .lane-done."
+        },
+        {
+          "at": "2026-11-30T06:42:30Z",
+          "by": "build",
+          "text": "review → done: K5 → done: Reviewer-PASS (ses_dd4e93) + beide sollte-Funde behoben und nachgemessen (Guard rc=0/7 Gates, Probe pass:true, Suite 4496/4496). Lane abgeschlossen, .lane-done in 44054056."
+        }
+      ],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T06:42:30Z"
     }
   ]
 }

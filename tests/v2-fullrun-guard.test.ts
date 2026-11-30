@@ -14,7 +14,6 @@ import {
   evaluateV2GuardGates,
   frameBudgetSharePct,
   frameWindowStats,
-  V2_STRUCTURAL_NOTES,
   // @ts-expect-error – reine JS-Tor-Definitionen aus dem v2-Guard, keine d.ts
 } from "../scripts/m11-v2-fullrun-guard.mjs";
 
@@ -28,13 +27,14 @@ import {
 const RPL_S = "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)";
 const SWIFT = "ANGLE (SwiftShader, llvmpipe (x86_64), OpenGL 4.5)";
 
-/** Fixture: gültiger anwendbarer Teil-Lauf (strukturelle Gates außen vor). */
+/** Fixture: gültiger Lauf MIT Run-Sinn (K2/K3 m11-render3d-simsource-runsource:
+ *  die Bind-Quelle kämpft, spawnt Truhen und beendet den Run als Sieg). */
 function goodV2Run() {
   return {
     bossesSpawned: BOSS_SECONDS.map((expected: number, index: number) => ({ index, at: expected })),
-    bossesDefeated: null,
-    chestsDropped: null,
-    resultReason: null,
+    bossesDefeated: 6,
+    chestsDropped: 6,
+    resultReason: "dawn",
     jsErrors: [] as string[],
     rendererString: RPL_S,
     heap: { minute1MB: 40, endMB: 44 }, // +10 % -> im Tor (<= +15 %)
@@ -55,37 +55,47 @@ describe("v2-fullrun-guard Konstanten", () => {
     expect(BOSS_SECONDS).toEqual([300, 600, 900, 1200, 1500, 1800]);
   });
 
-  it("markiert genau die drei strukturellen Gates als nicht anwendbar", () => {
-    expect(V2_STRUCTURAL_GATES).toEqual(["bosses-defeated", "chests-6", "victory-dawn"]);
-    for (const gate of V2_STRUCTURAL_GATES) {
-      expect(V2_STRUCTURAL_NOTES[gate]).toBeTruthy();
-    }
+  it("strukturelle Gates sind seit m11-render3d-simsource-runsource gelöst (Liste leer)", () => {
+    // K3-Fix (Commits b18ccddc/5a1a6c63): systems-combat + systems-chest sind
+    // an die Bind-Quelle verdrahtet, result() spiegelt den Dawn-Sieg — die
+    // drei Gates sind echte Tore, keine strukturellen Lücken mehr.
+    expect(V2_STRUCTURAL_GATES).toEqual([]);
   });
 });
 
 describe("v2-fullrun-guard evaluateV2GuardGates", () => {
-  it("grüner anwendbarer Lauf: passedApplicable true, strukturelle Gates ausgewiesen ohne FAIL", () => {
+  it("grüner Lauf mit Run-Sinn: alle Gates anwendbar und grün, passed true", () => {
     const verdict = evaluateV2GuardGates(goodV2Run());
     expect(verdict.passedApplicable).toBe(true);
     expect(verdict.failuresApplicable).toEqual([]);
-    expect(verdict.structuralGaps).toEqual(["bosses-defeated", "chests-6", "victory-dawn"]);
+    expect(verdict.structuralGaps).toEqual([]);
     const byGate = Object.fromEntries(
       (verdict.gates as Array<{ gate: string; [k: string]: unknown }>).map((g) => [g.gate, g]),
     );
-    // Anwendbare Gates sind grün:
+    // Alle Tore grün — auch die vormals strukturellen:
     expect(byGate["bosses-6-timing"].ok).toBe(true);
     expect(byGate["js-errors-0"].ok).toBe(true);
     expect(byGate["heap-growth"].ok).toBe(true);
     expect(byGate["renderer-igpu"].ok).toBe(true);
-    // Strukturelle Gates sind im Ist rot, werden aber als nicht anwendbar markiert:
-    expect(byGate["bosses-defeated"].ok).toBe(false);
-    expect(byGate["bosses-defeated"].applicable).toBe(false);
-    expect(byGate["chests-6"].applicable).toBe(false);
-    expect(byGate["victory-dawn"].applicable).toBe(false);
-    expect(byGate["chests-6"].structuralNote).toContain("ChestSystem");
-    expect(byGate["victory-dawn"].structuralNote).toContain("dawn");
-    // passedApplicable darf von den strukturellen Gates NICHT gedrückt werden:
-    expect(verdict.passed).toBe(false); // Gesamturteil bleibt ehrlich rot
+    expect(byGate["bosses-defeated"].ok).toBe(true);
+    expect(byGate["bosses-defeated"].applicable).toBe(true);
+    expect(byGate["chests-6"].ok).toBe(true);
+    expect(byGate["victory-dawn"].ok).toBe(true);
+    expect(verdict.passed).toBe(true);
+  });
+
+  it("Run-Sinn-Defizite sind jetzt echte FAILs (kein Anwendbarkeits-Freiweg mehr)", () => {
+    const noKills = goodV2Run();
+    noKills.bossesDefeated = 0;
+    expect(evaluateV2GuardGates(noKills).failuresApplicable).toContain("bosses-defeated");
+
+    const noChests = goodV2Run();
+    noChests.chestsDropped = 3;
+    expect(evaluateV2GuardGates(noChests).failuresApplicable).toContain("chests-6");
+
+    const noDawn = goodV2Run();
+    noDawn.resultReason = "death"; // nicht "dawn" → Tor rot
+    expect(evaluateV2GuardGates(noDawn).failuresApplicable).toContain("victory-dawn");
   });
 
   it("Boss-Timing-Toleranz ±2 s greift (geerbt): 301 s ok, 303 s FAIL", () => {

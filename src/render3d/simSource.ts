@@ -43,7 +43,24 @@ import {
   type EnemyMoveParams,
 } from "../sim/systems-movement";
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
-import { maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
+import { dawnFinished, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
+import { EVOLUTIONS } from "../data/evolutions";
+import { PASSIVES } from "../data/passives";
+import { WEAPONS } from "../data/weapons";
+import {
+  BOSS_FOCUS_RADIUS_PX,
+  damageFor,
+  projectileKnockback,
+  projectileOverlapsEnemy,
+  stepProjectileKinematics,
+} from "../sim/systems-combat";
+import {
+  ChestDirectorSoA,
+  GemDirectorSoA,
+  gemSizesForDeath,
+  spawnBossChest,
+  type GemCollectEvent,
+} from "../sim/systems-chest";
 import { waveForMinute } from "../data/waves";
 import { ENEMIES, ENEMY_LIST } from "../data/enemies";
 import { BOSSES } from "../data/bosses";
@@ -69,6 +86,121 @@ export const SIM_BIND_SEED = 90210;
  * Überlauf würde `ring.dropped` zählen (Messsignal, Muster events.ts).
  */
 export const SIM_LEVELUP_EVENT_CAPACITY = 16;
+
+// ── Kampf/Chest/Dawn-Verdrahtung (K2/K3 m11-render3d-simsource-runsource) ────
+
+/**
+ * Opt-in-Schalter des Waffen-Auto-Bots (K2): Standard AUS — alle Bestands-Pins
+ * (tests/render3d-simsource-elite.test.ts perMinuteAlive/uid/Endpositionen,
+ * sim-humanoid-spawn, clamp, levelup) konstruieren die Quelle ohne Combat und
+ * bleiben bitgleich. Der Guard-/Probe-Pfad schaltet den Bot über den
+ * Harness-Patch frei (Muster GUARD_PATCH in scripts/m11-v2-fullrun-guard.mjs:
+ * Aufruf von `enableBindCombat()` im Modul-Scope von simSource.ts, bevor
+ * main.ts die Quelle baut — main.ts selbst ist fremd geclaimt).
+ */
+let bindCombatEnabled = false;
+
+/** Schaltet den Waffen-Auto-Bot für alle künftig gebauten Bind-Quellen frei. */
+export function enableBindCombat(): void {
+  bindCombatEnabled = true;
+}
+
+/**
+ * Kampf-Ausrüstung des Bots, wie der v1-Guard (scripts/m10-fullrun-guard.mjs
+ * Z. 94–96: 6 Evolutions-Waffen + 6 Passives, dort via `addWeapon(id, 8)` /
+ * `addPassive(id, 5)`). Die Bind-Quelle konsumiert NUR die Datenbasis
+ * (src/data/**) — KEIN Balance-Touch, src/sim/** bleibt Vertragsquelle.
+ */
+const COMBAT_WEAPON_LEVEL_INDEX = 7; // L8 (letzte Stufe)
+const COMBAT_PASSIVE_LEVEL_INDEX = 4; // L5 (letzte Stufe)
+
+/** Projektil-Leben (s) — Bind-Interim: v1 ProjectilePool-Life, hier fest. */
+const PROJECTILE_LIFE_S = 2;
+/** Projektil-Treffer-Radius (px) für Waffen ohne radius-Feld (Bind-Interim). */
+const PROJECTILE_RADIUS_PX = 8;
+/** Salven-Fächer je Projektil (rad) — Bind-Interim, kein RNG. */
+const PROJECTILE_SPREAD_RAD = 0.18;
+/** Obergrenze des Projektil-Pools (kein Hot-Path-Wachstum). */
+const MAX_PROJECTILES = 512;
+/** Boss-Treffer-Radius (px) — Bind-Interim (v1: sprite-basierte Boss-Rects). */
+const BOSS_HIT_RADIUS_PX = 16;
+/** v1-Basis-Aufsammelradius (px), × Charm-Mod (siehe pickupRadiusPx). */
+const PICKUP_RADIUS_BASE_PX = 20;
+
+/** Passive-Mods des Bots (L5) — nur konsumiert (PICKUP/Masse wie v1-Formel). */
+const COMBAT_MODS = {
+  cooldownMul: 1 - (PASSIVES.tome.levels[COMBAT_PASSIVE_LEVEL_INDEX].mods.cooldownPct ?? 0) / 100,
+  damageMul: 1 + (PASSIVES.whetstone.levels[COMBAT_PASSIVE_LEVEL_INDEX].mods.damagePct ?? 0) / 100,
+  areaMul: 1 + (PASSIVES.hourglass.levels[COMBAT_PASSIVE_LEVEL_INDEX].mods.areaPct ?? 0) / 100,
+  pickupRadiusMul:
+    1 + (PASSIVES.charm.levels[COMBAT_PASSIVE_LEVEL_INDEX].mods.pickupRadiusPct ?? 0) / 100,
+};
+
+/** Eine Kampf-Waffe des Bots (L8-Evo auf Basis-Waffe, Passiv-Mods angewandt). */
+interface BindWeapon {
+  /** Evo-Id (z. B. "phoenix") — Status/Probe. */
+  id: string;
+  /** Basis-Waffen-Id (phoenix-Turn-Rate-Vertrag in stepProjectileKinematics). */
+  weaponId: string;
+  damage: number;
+  cooldown: number;
+  count: number;
+  speed: number;
+  radius: number;
+  pierce: number;
+  knockback: number;
+  slow: number;
+  freeze: number;
+  /** Feuertimer (s); 0 = feuerbereit (kein Ziel → Nächster-Tick-Retry). */
+  timer: number;
+}
+
+/** Ein Kampf-Projektil der Bind-Welt (Pool-Slot, aktiv-Flag statt Allokat). */
+interface BindProjectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  radius: number;
+  damage: number;
+  /** Verbleibende Zusatz-Treffer (v1 pierce: 0 stirbt beim ersten Treffer). */
+  pierce: number;
+  knockback: number;
+  slow: number;
+  freeze: number;
+  weaponId: string;
+  /** Homing-Anker (Objekt-Referenz; alive-Check je Schritt, kein uid-Scan). */
+  target: BindEnemy | null;
+  /** Verbrauchte Gegner-uids (hit-Set, Pooling-sicher wie v1). */
+  hits: number[];
+  /** Bereits getroffener Boss-Slot (-1 = keiner). */
+  hitBoss: number;
+  active: boolean;
+}
+
+/** Beleg-Spiegel des Run-Ends (K3) — Quelle für `__lf3d.simSource.result()`. */
+export interface BindRunResult {
+  /** true, sobald der Run beendet ist (hier: nur Sieg über Dämmerung). */
+  finished: boolean;
+  /** true = Sieg (der Gottheit-Bot stirbt nie — v1-Guard `god(true)`). */
+  victory: boolean;
+  /** "dawn" nach dem Sieg, sonst null (Vertrag m10-fullrun-guard victory-dawn). */
+  resultReason: string | null;
+}
+
+/** Ein Chest-Spawn-Event (Boss-Tod → Truhe) als Beleg (K2). */
+export interface BindChestSpawnEvent {
+  /** Boss-Index 0..5. */
+  bossIndex: number;
+  /** Run-Zeit in Sekunden (v1: registry "lf-elapsed", gerundet auf ms). */
+  at: number;
+  /** Faire Spawn-Position (fairChestSpawn, px). */
+  x: number;
+  y: number;
+  /** fairChestSpawn-Grund (free/edge/fallback/cell). */
+  reason: string;
+}
 
 /** Park-Position (Meter) für ungenutzte/tote Slots — weit außerhalb des Felds. */
 export const PARK_M = -1000;
@@ -139,6 +271,8 @@ interface BindBoss {
   farSeconds: number;
   /** Angriffs-Pause (BossAgentTiming-Form, hier ungenutzt — keine Angriffe). */
   timer: number;
+  /** Kampfzeit in s (damageFor-Boss-Enrage-Schwelle, K2). */
+  age: number;
 }
 
 /**
@@ -287,9 +421,54 @@ export class SimBindSource implements SimSource {
   /** Interner Boss-Zustand je Slot (null = nie gespawnt). */
   private readonly bossState: (BindBoss | null)[] = new Array(BOSS_COUNT).fill(null);
 
-  constructor(seed = SIM_BIND_SEED) {
+  // ── Kampf/Chest/Dawn (K2/K3 m11-render3d-simsource-runsource) ─────────────
+
+  /** Waffen-Auto-Bot aktiv? (opt-in, siehe `enableBindCombat`/Constructor-Opts) */
+  private readonly combatActive: boolean;
+  /** EIGENER RNG-Strom des Kampfs — der Wellen-Strom bleibt bitgleich. */
+  private readonly combatRng: SeededRng;
+  /** 6 Evo-Waffen (L8-Basis + Passiv-Mods), Feuertimer je Waffe. */
+  private readonly weapons: BindWeapon[] = [];
+  /** Projektil-Pool (Kapazität MAX_PROJECTILES, Slots werden wiederverwendet). */
+  private readonly projectiles: BindProjectile[] = [];
+  /** Truhen-Director (Chest-Records, Vertrag systems-chest). */
+  private readonly chestDirector = new ChestDirectorSoA();
+  /** XP-Gem-Director (Drop/Merge/Sammel, Vertrag systems-chest). */
+  private readonly gems = new GemDirectorSoA();
+  /** Aufsammelradius des Bots in px (Basis × Charm, konstant). */
+  private readonly pickupRadiusPx: number;
+  /** Hash-Query-Scratch (Combat-Trefferkandidaten, kein Allokat im Hot-Pfad). */
+  private readonly combatScratch: BindEnemy[] = [];
+  /** Gem-Sammel-Scratch (GemStepResult.collects, wiederverwendet). */
+  private readonly gemCollects: GemCollectEvent[] = [];
+
+  /** Beleg: Bosse besiegt (seit Konstruktion) — Gate bosses-defeated. */
+  bossesDefeatedCount = 0;
+  /** Beleg: Truhen gespawnt (Boss-Tode) — Gate chests-6. */
+  chestsDroppedCount = 0;
+  /** Beleg: Chest-Spawn-Events (Boss-Index, Run-Zeit, faire Position). */
+  readonly chestSpawnEvents: BindChestSpawnEvent[] = [];
+  /** Dämmerung läuft (v1: Run.dawn — nach dem Endboss-Tod). */
+  private dawn = false;
+  /** Endboss getötet, Dämmerung wartet auf den Start (v1: dawnQueued). */
+  private dawnQueued = false;
+  /** Sekunden seit Dawn-Start (v1: dawnTimer, dawnFinished-Vertrag). */
+  private dawnTimer = 0;
+  /** Run beendet (Sieg über Dämmerung). */
+  private runFinished = false;
+  /** Sieg-Grund ("dawn") oder null während des Laufs. */
+  private resultReason: string | null = null;
+
+  constructor(seed = SIM_BIND_SEED, opts?: { combat?: boolean }) {
     this.seed = seed;
     this.rng = new SeededRng(seed);
+    this.combatActive = opts?.combat ?? bindCombatEnabled;
+    // EIGENER Combat-RNG-Strom (aus dem Seed abgeleitet): Crit-Rolls und
+    // Gem-Würfe berühren den Wellen-Strom NICHT — Wellen-Spawns bleiben
+    // bitgleich zum combat-freien Verlauf (ERHALT-Pflicht Bestands-Pins).
+    this.combatRng = new SeededRng((seed ^ 0x6d2b79f5) >>> 0);
+    this.pickupRadiusPx = PICKUP_RADIUS_BASE_PX * COMBAT_MODS.pickupRadiusMul;
+    if (this.combatActive) this.buildWeapons();
     this.simView = new RealSimView(this.soa);
     this.label = `REAL (bound, seed=${seed})`;
     this.syncPlayer(0, 0, 0, 1);
@@ -407,10 +586,12 @@ export class SimBindSource implements SimSource {
     }
 
     // 2b) Boss-Director (K2 m11-render3d-boss-sim-bind): fällige Bosse spawnen,
-    //     op-für-op zu Run.trySpawnScheduledBosses. dawn=false — die Bind-Quelle
-    //     führt kein Dämmerungs-Endspiel (Endboss spawnt bei FINAL_BOSS_AT).
+    //     op-für-op zu Run.trySpawnScheduledBosses. dawn wie v1 (Run Z. 895):
+    //     false bis zur Dämmerung (Endboss-Tod), dann true — der Director
+    //     spawnt den Endboss (Index 5) nur vor der Dämmerung (Vertrag
+    //     stepBossDirector: `!dawn && elapsed >= FINAL_BOSS_AT`).
     const due = this.bossDue;
-    const dueCount = stepBossDirector(this.bossFlags, elapsed, false, due);
+    const dueCount = stepBossDirector(this.bossFlags, elapsed, this.dawn, due);
     for (let i = 0; i < dueCount; i++) this.spawnBossAt(due[i]);
 
     // 3) Bewegung: Hash neu befüllen, je Slot spiegeln → Sim-Kern-Schritt →
@@ -421,6 +602,11 @@ export class SimBindSource implements SimSource {
     for (let i = 0; i < n; i++) {
       const e = this.entities[i];
       e.age += SIM_TICK_STEP;
+      // Status-Zerfall + statusMul (K2): Frost-Slow/Freeze wirken über den
+      // bestehenden MoveParams-Vertrag. Ohne Combat bleiben die Timer 0 →
+      // statusMul 1 → bitgleich (ERHALT-Pflicht Bestands-Pins).
+      if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - SIM_TICK_STEP);
+      if (e.freezeTimer > 0) e.freezeTimer = Math.max(0, e.freezeTimer - SIM_TICK_STEP);
       const ddx = this.px - e.x;
       const ddy = this.py - e.y;
       const len = Math.hypot(ddx, ddy) || 1;
@@ -435,6 +621,7 @@ export class SimBindSource implements SimSource {
       p.speed = e.speed;
       p.moveX = e.dirX;
       p.moveY = e.dirY;
+      p.statusMul = e.freezeTimer > 0 ? 0 : e.slowTimer > 0 ? 1 - e.slowFactor : 1;
       stepEnemyMovement(this.soa, i, this.hash, this.scratch, e, p);
       e.x = this.soa.x[i];
       e.y = this.soa.y[i];
@@ -448,6 +635,7 @@ export class SimBindSource implements SimSource {
     for (let i = 0; i < BOSS_COUNT; i++) {
       const b = this.bossState[i];
       if (!b || !b.alive) continue;
+      b.age += SIM_TICK_STEP;
       const ddx = this.px - b.x;
       const ddy = this.py - b.y;
       const dist = Math.hypot(ddx, ddy);
@@ -465,6 +653,26 @@ export class SimBindSource implements SimSource {
       // der Sim-Kern, kein zweiter Margin.
       b.x = clampWorld(b.x);
       b.y = clampWorld(b.y);
+    }
+
+    // 3c) Kampf (K2 m11-render3d-simsource-runsource): Waffen-Auto-Bot,
+    //     opt-in (combatActive). Reihenfolge nach der Bewegung — der Hash ist
+    //     frisch (Schritt 3), die Treffer-Queries lesen den Ist-Stand des
+    //     Ticks. Ohne Combat: kein Schritt (Bestands-Pins bitgleich).
+    if (this.combatActive) this.stepCombat(SIM_TICK_STEP, elapsed);
+
+    // 3d) Dämmerung/Sieg (K3): Endboss-Tod (Schritt 3c) startet die Dämmerung
+    //     (v1: Run.startDawn), dawnFinished beendet den Run als Sieg ("dawn").
+    if (this.dawnQueued && !this.dawn) {
+      this.dawn = true;
+      this.dawnTimer = 0;
+    }
+    if (this.dawn && !this.runFinished) {
+      this.dawnTimer += SIM_TICK_STEP;
+      if (dawnFinished(this.dawnTimer)) {
+        this.runFinished = true;
+        this.resultReason = "dawn";
+      }
     }
 
     // 4) Echten SimView-Vertrag bedienen (Lücke 10): Anker = logischer Screen
@@ -571,6 +779,7 @@ export class SimBindSource implements SimSource {
       dirY: 0,
       farSeconds: 0,
       timer: 0,
+      age: 0,
     };
     this.mirrorBosses();
   }
@@ -600,6 +809,284 @@ export class SimBindSource implements SimSource {
       b.alive = false;
     }
     this.mirrorBosses();
+  }
+
+  // ── Kampf (K2 m11-render3d-simsource-runsource, opt-in) ───────────────────
+
+  /**
+   * Baut die 6 Evo-Waffen des Bots: Basis-Waffe (EVOLUTIONS → WEAPONS) auf
+   * L8, Passiv-Mods (Tome/Wetzstein/Sanduhr) nur konsumiert. Heart/Boots
+   * wirken nicht (der Bot ist Gottheit wie der v1-Guard `god(true)`).
+   */
+  private buildWeapons(): void {
+    for (const evo of EVOLUTIONS) {
+      const def = WEAPONS[evo.baseWeapon];
+      const l = def.levels[COMBAT_WEAPON_LEVEL_INDEX];
+      this.weapons.push({
+        id: evo.id,
+        weaponId: def.id,
+        damage: l.damage * COMBAT_MODS.damageMul,
+        cooldown: l.cooldown * COMBAT_MODS.cooldownMul,
+        count: l.count ?? 1,
+        speed: l.speed ?? 220,
+        radius: (l.radius ?? PROJECTILE_RADIUS_PX) * COMBAT_MODS.areaMul,
+        pierce: l.pierce ?? 0,
+        knockback: l.knockback ?? 0,
+        slow: l.slow ?? 0,
+        freeze: l.freeze ?? 0,
+        timer: 0,
+      });
+    }
+  }
+
+  /**
+   * Ein Kampf-Schritt (nur mit combatActive), Reihenfolge:
+   * 1. Waffen-Timer + Salven (Ziel: nächster lebender Gegner, Boss-Fokus wie
+   *    v1 bossNearbyInRadius für das erste Projektil je Salve).
+   * 2. Projektile: stepProjectileKinematics (Homing, phoenix-Turn-Rate),
+   *    Treffer über SpatialHash-Query (Gegner) bzw. Boss-Slots, Schaden über
+   *    damageFor (Crit-Roll = genau EIN combatRng-Konsum, Enrage für Bosse).
+   * 3. Tode: Gegner → gemSizesForDeath → GemDirectorSoA.drop; kompakte Liste
+   *    halten. Bosse → Truhe (spawnBossChest), bossesDefeatedCount, Endboss
+   *    → Dämmerung (dawnQueued, v1: Run.collectKills e.bossIndex===5).
+   * 4. Gems: GemDirectorSoA.step → Sammlungen über grantXp (echte applyXp-SSOT
+   *    → LEVEL_UP-Ring unverändert).
+   */
+  private stepCombat(dt: number, elapsed: number): void {
+    // 1) Waffen feuern (kein Ziel → Timer bleibt 0, Retry nächster Tick).
+    for (const w of this.weapons) {
+      w.timer -= dt;
+      if (w.timer <= 0 && this.fireWeapon(w) > 0) {
+        w.timer = w.cooldown;
+      }
+    }
+
+    // 2) Projektile steppen.
+    for (const p of this.projectiles) {
+      if (!p.active) continue;
+      const tgt = p.target && p.target.alive ? p.target : null;
+      const r = stepProjectileKinematics(p.x, p.y, p.vx, p.vy, p.life, {
+        dt,
+        hasTarget: tgt !== null,
+        targetX: tgt?.x ?? 0,
+        targetY: tgt?.y ?? 0,
+        weaponId: p.weaponId,
+      });
+      p.x = r.x;
+      p.y = r.y;
+      p.vx = r.vx;
+      p.vy = r.vy;
+      p.life = r.life;
+      if (p.life <= 0) {
+        p.active = false;
+        continue;
+      }
+      // Gegner-Treffer (SpatialHash-Kandidaten, out-Array statt Allokat).
+      const candidates = this.hash.queryCircle(p.x, p.y, p.radius, this.combatScratch);
+      for (let c = 0; c < candidates.length && p.active; c++) {
+        const e = candidates[c];
+        // alive/hp-Check fängt auch Leichen im SELBEN Tick (der Hash hält den
+        // Kandidaten bis zum nächsten rebuild — Reviewer sollte 2): ein
+        // früheres Projektil kann e in diesem Schritt bereits getötet haben.
+        if (!e.alive || e.hp <= 0 || p.hits.includes(e.uid)) continue;
+        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, e.x, e.y, e.radius)) continue;
+        const d = damageFor(p.damage, false, 0, this.combatRng.next());
+        e.hp -= d.finalDamage;
+        // Tod SOFORT markieren (nicht erst in der Compaction) — sonst trifft
+        // ein folgendes Projektil desselben Ticks die Leiche und verbraucht
+        // Pierce/hit-Set (Reviewer sollte 2).
+        if (e.hp <= 0) e.alive = false;
+        if (p.knockback > 0) {
+          const kb = projectileKnockback(
+            p.x, p.y, e.x, e.y, p.knockback,
+            ENEMY_LIST[e.defIndex].hp,
+          );
+          e.vx += kb.vx;
+          e.vy += kb.vy;
+        }
+        if (p.slow > 0) {
+          e.slowFactor = Math.max(e.slowFactor, p.slow);
+          e.slowTimer = Math.max(e.slowTimer, 1);
+        }
+        if (p.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, p.freeze);
+        p.hits.push(e.uid);
+        if (p.pierce > 0) p.pierce--;
+        else p.active = false;
+      }
+      // Boss-Treffer (6 Slots, Boss-Enrage über BindBoss.age).
+      for (let i = 0; i < BOSS_COUNT && p.active; i++) {
+        const b = this.bossState[i];
+        if (!b || !b.alive || p.hitBoss === i) continue;
+        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, b.x, b.y, BOSS_HIT_RADIUS_PX)) continue;
+        const d = damageFor(p.damage, true, b.age, this.combatRng.next());
+        b.hp -= d.finalDamage;
+        p.hitBoss = i;
+        if (p.pierce > 0) p.pierce--;
+        else p.active = false;
+      }
+    }
+
+    // 3a) Gegner-Tode → Gems (ein RNG-Wurf je Tod, Elite +2 large) + kompakt.
+    let w = 0;
+    for (let i = 0; i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (e.alive && e.hp > 0) {
+        this.entities[w++] = e;
+        continue;
+      }
+      for (const size of gemSizesForDeath(this.combatRng, e.elite)) {
+        this.gems.drop(e.x, e.y, size, this.combatRng);
+      }
+    }
+    this.entities.length = w;
+    this.soa.count = w;
+    // Mirror-Konsistenz nach der Compaction (Reviewer sollte 1): die SoA-Slots
+    // wurden im Bewegungs-Loop in VOR-Kompaktions-Reihenfolge befüllt — ohne
+    // Auffrischung würde mirrorRenderView (derselbe Tick) die Leiche an ihrer
+    // Todesposition rendern und den Nachfolger auf ihre Position springen
+    // lassen (Geist-Render, das das PARK_M-Parking verhindern soll). Nach dem
+    // Kompaktieren tragen die Slots 0..w-1 exakt die kompakten Entities.
+    for (let i = 0; i < w; i++) {
+      const e = this.entities[i];
+      this.soa.refreshFrom(i, e, e.defIndex);
+    }
+
+    // 3b) Boss-Tode → Truhe + Beleg-Zähler (+ Endboss → Dämmerung).
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive || b.hp > 0) continue;
+      b.alive = false;
+      this.bossesDefeatedCount++;
+      // Fair-Spawn (systems-chest): Kanten-Margin + Spiral-Fallback. Die
+      // Bind-Welt hat keine Wasser-Maske (Terrain ist Render-Sicht) —
+      // isBlocked: () => false, dokumentiert als Bind-Abweichung.
+      const fair = spawnBossChest(this.chestDirector, b.x, b.y, elapsed, {
+        worldSize: WORLD_SIZE,
+        isBlocked: () => false,
+      });
+      this.chestsDroppedCount++;
+      this.chestSpawnEvents.push({
+        bossIndex: i,
+        at: Math.round(elapsed * 1000) / 1000,
+        x: fair.x,
+        y: fair.y,
+        reason: fair.reason,
+      });
+      if (i === 5) this.dawnQueued = true;
+      this.mirrorBosses();
+    }
+
+    // 4) Gems steppen → Sammlung über den echten XP-Pfad (LEVEL_UP-Ring).
+    const res = this.gems.step(dt, this.px, this.py, this.pickupRadiusPx, this.gemCollects);
+    let xp = res.grantedPendingXp;
+    for (let i = 0; i < res.collects.length; i++) xp += res.collects[i].value;
+    if (xp > 0) this.grantXp(xp);
+  }
+
+  /**
+   * Feuert eine Salve: Ziel = nächster lebender Gegner (linear, deterministisch);
+   * Boss-Fokus wie v1 (bossNearbyInRadius, 320 px) für das ERSTE Projektil je
+   * Salve. Kein Ziel → 0 (kein RNG-Verbrauch, Timer-Retry nächster Tick).
+   * Liefert die Anzahl gespawnter Projektile.
+   */
+  private fireWeapon(w: BindWeapon): number {
+    let target: BindEnemy | null = null;
+    let best = Number.POSITIVE_INFINITY;
+    for (const e of this.entities) {
+      if (!e.alive) continue;
+      const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
+      if (d < best) {
+        best = d;
+        target = e;
+      }
+    }
+    // Boss-Fokus (v1 CombatSystem.bossNearbyInRadius-Vertrag, SSOT-Konstante
+    // BOSS_FOCUS_RADIUS_PX = 320): erster aktiver Boss im Radius schlägt den
+    // Gegner-Nächsten als Anker des ersten Projektils.
+    let bossFocus: number | null = null;
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive) continue;
+      if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 <= BOSS_FOCUS_RADIUS_PX * BOSS_FOCUS_RADIUS_PX) {
+        bossFocus = i;
+        break;
+      }
+    }
+    if (!target && bossFocus === null) return 0;
+    const baseAngle = Math.atan2(
+      bossFocus !== null ? this.bossState[bossFocus]!.y - this.py : target!.y - this.py,
+      bossFocus !== null ? this.bossState[bossFocus]!.x - this.px : target!.x - this.px,
+    );
+    let fired = 0;
+    for (let i = 0; i < w.count; i++) {
+      const angle = baseAngle + (i - (w.count - 1) / 2) * PROJECTILE_SPREAD_RAD;
+      if (this.spawnProjectile(w, angle, bossFocus !== null && i === 0 ? bossFocus : null)) fired++;
+    }
+    return fired;
+  }
+
+  /**
+   * Belegt einen Pool-Slot (Wiederverwendung inaktiver Projektile, Kapazität
+   * MAX_PROJECTILES). Homing-Anker: Boss-Fokus → direkter Anflug (target null),
+   * sonst der nächste Gegner (Objekt-Referenz, alive-Check je Schritt).
+   */
+  private spawnProjectile(w: BindWeapon, angle: number, bossFocus: number | null): boolean {
+    let p = this.projectiles.find((q) => !q.active);
+    if (!p) {
+      if (this.projectiles.length >= MAX_PROJECTILES) return false;
+      p = {
+        x: 0, y: 0, vx: 0, vy: 0, life: 0, radius: 0, damage: 0, pierce: 0,
+        knockback: 0, slow: 0, freeze: 0, weaponId: "", target: null,
+        hits: [], hitBoss: -1, active: false,
+      };
+      this.projectiles.push(p);
+    }
+    p.x = this.px;
+    p.y = this.py;
+    p.vx = Math.cos(angle) * w.speed;
+    p.vy = Math.sin(angle) * w.speed;
+    p.life = PROJECTILE_LIFE_S;
+    p.radius = w.radius;
+    p.damage = w.damage;
+    p.pierce = w.pierce;
+    p.knockback = w.knockback;
+    p.slow = w.slow;
+    p.freeze = w.freeze;
+    p.weaponId = w.weaponId;
+    p.target = bossFocus === null ? this.nearestEnemy() : null;
+    p.hits.length = 0;
+    p.hitBoss = bossFocus ?? -1;
+    p.active = true;
+    return true;
+  }
+
+  /** Nächster lebender Gegner (deterministisch, linear — Salven-Takt ist rar). */
+  private nearestEnemy(): BindEnemy | null {
+    let target: BindEnemy | null = null;
+    let best = Number.POSITIVE_INFINITY;
+    for (const e of this.entities) {
+      if (!e.alive) continue;
+      const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
+      if (d < best) {
+        best = d;
+        target = e;
+      }
+    }
+    return target;
+  }
+
+  /**
+   * Beleg-Spiegel des Run-Ends (K3): Quelle für `window.__lf3d.simSource`-
+   * Verbrauch im Guard (Instanz-Capture im Harness-Patch — main.ts ist fremd
+   * geclaimt, dort wird kein Mirror ergänzt). Sieg = Dämmerung abgelaufen
+   * (dawnFinished), resultReason "dawn" wie der v1-Guard-Vertrag.
+   */
+  result(): BindRunResult {
+    return {
+      finished: this.runFinished,
+      victory: this.runFinished,
+      resultReason: this.resultReason,
+    };
   }
 
   /**
@@ -732,9 +1219,12 @@ export class SimBindSource implements SimSource {
   }
 }
 
-/** Fabrik für main.ts (K2-Injektion) und Tests. */
-export function createSimBindSource(seed = SIM_BIND_SEED): SimBindSource {
-  return new SimBindSource(seed);
+/** Fabrik für main.ts (K2-Injektion) und Tests (K2 runsource: { combat: true }). */
+export function createSimBindSource(
+  seed = SIM_BIND_SEED,
+  opts?: { combat?: boolean },
+): SimBindSource {
+  return new SimBindSource(seed, opts);
 }
 
 /** EnemyMirrorSource-Form ist erfüllt (strukturell, siehe BindEnemy). */
