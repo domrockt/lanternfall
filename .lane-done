@@ -1,0 +1,25 @@
+Lane m11-devpage-glb-404 — fertig (30.11.2026).
+
+Ziel: Offener Punkt 2 der Lane m11-render3d-props-feldrand-abstand — 7 GLB-Rezepte
+luden auf der Mock-Dev-Page als 404→index.html (moor-leuchtpilz, moor-mooskiesel,
+ruinen-bogen-gestuerzt, ruinen-brunnen, ruinen-obelisk, geroell-steine, geroell-platte).
+
+Root-Cause: Dev-Server bedient /v2/props aus public/v2/props (nur die 14 GLBs des
+K0-Importlaufs #20656); die 7 gebundenen Rezepte fehlten in PASS_IMPORTS
+(scripts/import-props.mjs) — historisch art-director-FAIL, später bewusst gebunden
+(PROP_GLB_BINDINGS, m11-render3d-ruinen-bind K1 / geroell-bindung K3).
+
+Fix (nur Import-Pfad, kein propsGltf.ts/worldgen/Gameplay, vite.config.ts unangetastet):
+PASS_IMPORTS +7 Rezepte (leuchtpilz aus Repo-Override, md5 8a41f3da — Vertrag
+m11-build-glb-copy-override gehalten; 6 Forge-done-Jobs = neueste Ausgaben = dist-Quelle),
+7 GLBs nach public/v2/props importiert und committet. Nebenfund behoben: veralteter
+moor-mooskissen-Eintrag (hätte Ersatz-Bake 4b4f #21505 zurückgedreht).
+
+Karten: #25016 K1 (158282a7), #25017 K2 (e3fee3ce), #25018 K3 (5fa78902),
+Review-Fix 8de4e0d5. Kontrolleure: reviewer PASS + commit-gate PASS.
+
+Messwerte: failedLoads 7→0, failed [] alle 7 Namen, glbInstances 60→99,
+fallback 136→110, 0 JS-Fehler; Renderer Mesa Intel RPL-S (iGPU).
+Belege: ~/games/.evidence/m11-devpage-glb-404/nachher-probe.json (nachher),
+~/games/.evidence/m11-render3d-props-feldrand-abstand/nachher-probe.json (vorher).
+tsc rc=0, npm test 463 Dateien / 4701 Tests grün, npm run build rc=0.

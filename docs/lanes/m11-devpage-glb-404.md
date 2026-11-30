@@ -80,6 +80,19 @@ aus dem Repo-Override statt aus der Schmiede — md5-Vertrag 8a41f3da), NICHT `p
 
 ## Ergebnis
 
-Alle 3 Karten erledigt. Der 404-Befund der feldrand-Lane ist behoben: die 7 gebundenen
+Alle 3 Karten erledigt und committet. Der 404-Befund der feldrand-Lane ist behoben: die 7 gebundenen
 Rezepte liegen nach dem Import-Lauf im Dev-Verzeichnis; der Fix liegt ausschließlich im
 Import-Pfad (`scripts/import-props.mjs`), `propsGltf.ts`/Worldgen/Gameplay unberührt.
+
+| Karte | Commit | Kontrolleure |
+|---|---|---|
+| #25016 K1 Root-Cause | 158282a7 | reviewer PASS, commit-gate PASS |
+| #25017 K2 Import-Fix | e3fee3ce | reviewer PASS (neueste Jobs md5-identisch, Override git-tracked), commit-gate PASS |
+| #25018 K3 Test+Abnahme | 5fa78902 | reviewer PASS, commit-gate PASS; Abnahme failedLoads 0 (iGPU) |
+| Review-Fix (Soll-Funde 1+2) | 8de4e0d5 | tsc rc=0, Test 4/4, npm test 463/4701, build rc=0 |
+
+Messwerte: Vorher 7 failed-Entries / 60 glbInstances / 136 fallback; Nachher 0 failed /
+0 failedLoads / 99 glbInstances / 110 fallback. Belege:
+`~/games/.evidence/m11-render3d-props-feldrand-abstand/nachher-probe.json` (vorher) und
+`~/games/.evidence/m11-devpage-glb-404/nachher-probe.json` (nachher), Renderer beide
+`Mesa Intel(R) Graphics (RPL-S)` (iGPU-Pflicht erfüllt).
