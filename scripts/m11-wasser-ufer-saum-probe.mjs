@@ -43,9 +43,11 @@ const VH = 540;
 const T = 7.25;
 const SIM_SECONDS = 300;
 const CENTER = { x: 48, z: 48 };
-const SAUM_LIMIT_PX = 60; // Zielband ≤ 25–60 px (25 = Ideal, 60 = Limit)
-const KONTUR_MIN_PX = 1;
+const SAUM_LIMIT_PX = 60; // Zielband ≤ 25–60 px (25 = Ideal, 60 = Limit) — FEST
+const KONTUR_MIN_PX = 1; // FEST (Watch 62f058): Kontur 1–3 px
 const KONTUR_MAX_PX = 3;
+/** FEST: dunkle Landseite unter dieser Luma beendet die Kanten-Messung. */
+const KONTUR_DARK_LUM = 0.35;
 const PROF_STEP_M = 0.005;
 const PROF_HALF_M = 1.0;
 const LUM_THR = 0.5;
@@ -283,7 +285,7 @@ function measureKontur(p) {
       for (let i = chosen.end; i < samples.length && samples[i].s <= samples[chosen.end].s + 0.5; i++) {
         const sm = samples[i];
         if (sm.lum === null || sm.sx === null) continue;
-        if (sm.lum <= 0.2) { edgeEnd = sm; break; }
+        if (sm.lum <= ${KONTUR_DARK_LUM}) { edgeEnd = sm; break; }
       }
     }
   }
