@@ -409,10 +409,16 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Weltfeld + Details + Requisiten (K1): Weltraum [0,96)², Anker auf begehbarem Boden.
   const anchor = findWalkableAnchor();
   const world = new WorldField(dbg);
+  // K1 (m11-render3d-main-attribution-hooks): Layer-Namen je Top-Level-Szenen-
+  // Kind — Attribution namentlich statt per scene.add-Reihenfolge (Fix-
+  // Empfehlung 3, docs/lanes/m11-v2-endurance-guard.md). Nur Namensstrings,
+  // kein Verhalten-Change.
+  world.group.name = "world";
   scene.add(world.group);
   if (dbg === "nowater") world.group.children[1].visible = false;
   if (dbg === "noterrain") world.group.children[0].visible = false;
   const details = new DetailLayer();
+  details.group.name = "details";
   scene.add(details.group);
   if (dbg === "nodetails") details.group.visible = false;
 
@@ -518,6 +524,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // level Referenzen, keine Allokation im Frame-Pfad (Muster hud.ts).
   const levelupFeed = new LevelupPanelFeed();
   const powerupsLayer = new PowerupsLayer(scene, { offerSeed: POWERUP_OFFER_SEED });
+  // K1 (Attribution): Layer-Name für die namentliche Layer-A/B-Attribution.
+  powerupsLayer.mesh.name = "powerups";
   /** K3-Beleg: letzter Panel-Zustand (von der Quelle je Frame geschrieben). */
   let lastLevelupFields: LevelupPanelFields | null = null;
   // K2 (Eingangsverkabelung): Fokus (v1 selected, Start 0) + Evolutionspfad-
@@ -587,6 +595,8 @@ export function createRenderer(options: RendererOptions = {}): void {
     injected !== null && !isMockSource ? sim.playerZ : anchor.z,
   );
   scene.add(props.group);
+  // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
+  props.group.name = "props";
 
   // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel der Sight-Kamera —
   // Rezept-Name aus ?sightLookAt=<rezept> (Auflösung nach dem Prop-Feld-Laden)
@@ -604,6 +614,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     }
   });
   const billboards = new BillboardLayer(sim, scene);
+  // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
+  billboards.mesh.name = "billboards";
+  billboards.shadows.name = "billboards-shadows";
 
   // Lane m11-render3d-fx-main-anschluss (K1+K2): Effekt-Licht-Ebene am Game-Entry —
   // Anschluss-Punkt der Lane m11-render3d-fx-layer (docs/lanes/m11-render3d-fx-layer.md,
@@ -630,6 +643,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? loadBossTextures("/v2/bosses")
         .then(({ sets }) => {
           bossLayer = new BossBillboardLayer(sets, scene);
+          // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
+          bossLayer.group.name = "bosses";
+          bossLayer.shadows.name = "bosses-shadows";
           return { loaded: sets.map((s) => s.manifest.id), failed: [] as string[] };
         })
         .catch((e) => {
@@ -651,6 +667,11 @@ export function createRenderer(options: RendererOptions = {}): void {
   // fehlgeschlagenes Sheet crasht den Entry NICHT (Warnung + Beleg über ready);
   // ohne geladenen Held bleibt die Ebene ein No-Op (sichtbar ab erster Bindung).
   const heroLayer = new HeroLayer(scene);
+  // K1 (Attribution): Hero-Meshes sind in HeroLayer privat (heroes-Map,
+  // HeroBillboard.mesh/shadow) — von main.ts aus NICHT benennbar ohne Edit an
+  // der fremden Datei (hero.ts). Bedarf steht in
+  // ~/games/.dispatch/requests.md (Namens-Hook hero.ts); bis dahin bleiben
+  // die Hero-Kinder in der Attribution unbenannt (Muster vor Fix 3).
   void heroLayer.ready.then((r) => {
     if (r.failed.length) {
       console.warn(`[main] Hero-Layer unvollständig geladen: ${r.failed.join("; ")}`);
@@ -661,6 +682,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // dokumentierte Fallback „Ring am Ursprung“ ist damit ersetzt.
   const levelUpAnchor = { x: sim.playerX, z: sim.playerZ };
   const fx = new FxLayer(scene, fxRing, { levelUpAnchor });
+  // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
+  fx.group.name = "fx";
 
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
   function disposeFx(): void {
@@ -691,6 +714,21 @@ export function createRenderer(options: RendererOptions = {}): void {
   const biomeScratch = new Float32Array(3);
   let jsMsAvg = 0;
   let jsMsMax = 0;
+  // K2 (m11-render3d-main-attribution-hooks, Fix-Empfehlung 4 endurance-guard):
+  // Rolling-ms je System (Muster jsMs/post.renderMs) für billboards/details/
+  // worldfield — schließt die letzte Attribution-Lücke (Rest-JS ≈ gesamt −
+  // sim − fx − post − diese drei ≈ 0). Messwerte, KEIN Verhalten-Change.
+  let billboardsMsAvg = 0;
+  let billboardsMsMax = 0;
+  let detailsMsAvg = 0;
+  let detailsMsMax = 0;
+  let worldMsAvg = 0;
+  let worldMsMax = 0;
+  /** K2-Nachtrag (Attribution, Abnahme Rest-JS ≤ 0,2 ms): der HUD-Draw ist
+   * der größte verbleibende unattribuierte Posten — eigener Rolling-ms-Hook
+   * im selben Muster. Messwert, KEIN Verhalten-Change. */
+  let hudMsAvg = 0;
+  let hudMsMax = 0;
   /** K1-Beleg: JS-ms der Effekt-Ebene je Frame (fx.update allein, Probe-Tor < 0.5 ms). */
   let fxJsMsAvg = 0;
   let fxJsMsMax = 0;
@@ -755,7 +793,12 @@ export function createRenderer(options: RendererOptions = {}): void {
     // Grundfarben des Bodens bleiben beim WorldField-Splat (m11-world-ground-mood);
     // die Zonen wirken in der Hauptszene über Fog/Himmel/Hemisphere.
     lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
+    // K2 (Attribution): Rolling-ms billboards (Messhaken, kein Verhalten-Change).
+    const tBillboards = performance.now();
     billboards.update(sim, lights.lantern.position, tSec);
+    const billboardsJs = performance.now() - tBillboards;
+    billboardsMsAvg = billboardsMsAvg * 0.95 + billboardsJs * 0.05;
+    if (billboardsJs > billboardsMsMax) billboardsMsMax = billboardsJs;
     // K1 (m11-render3d-main-levelup-anschluss): Powerup-Ebene im Frame-Pfad —
     // Pop-Alter (stepSim, deterministisch) + Mirror in die Instanzen (render,
     // Spielerposition in Metern via pxToM, dieselbe Laterne wie Gegner/Boss).
@@ -823,8 +866,17 @@ export function createRenderer(options: RendererOptions = {}): void {
     fxJsMsAvg = fxJsMsAvg * 0.95 + fxJs * 0.05;
     if (fxJs > fxJsMsMax) fxJsMsMax = fxJs;
 
+    // K2 (Attribution): Rolling-ms worldfield/details (Messhaken).
+    const tWorld = performance.now();
     world.update(camera.position, lights.lantern.position, tSec);
+    const worldJs = performance.now() - tWorld;
+    worldMsAvg = worldMsAvg * 0.95 + worldJs * 0.05;
+    if (worldJs > worldMsMax) worldMsMax = worldJs;
+    const tDetails = performance.now();
     details.update(camera.position, camRightVector(camRight), tSec);
+    const detailsJs = performance.now() - tDetails;
+    detailsMsAvg = detailsMsAvg * 0.95 + detailsJs * 0.05;
+    if (detailsJs > detailsMsMax) detailsMsMax = detailsJs;
 
     // K3 (post.render-tSec, Lane m11-render3d-main-bossmirror-live): tSec des
     // Frames + Dauer des Post-Passes je Frame erfassen (Messwert, KEIN
@@ -861,7 +913,12 @@ export function createRenderer(options: RendererOptions = {}): void {
     lastHudState = hudSource();
     const hudVm = hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState);
     lastHudBanner = hudVm.boss;
+    // K2-Nachtrag (Attribution): Rolling-ms HUD-Draw (Messhaken).
+    const tHud = performance.now();
     hudOpsCount = hudOverlay.draw(hudVm);
+    const hudJs = performance.now() - tHud;
+    hudMsAvg = hudMsAvg * 0.95 + hudJs * 0.05;
+    if (hudJs > hudMsMax) hudMsMax = hudJs;
 
     // ?probe=1: Pixel-Samples INNERHALB des Frames lesen (Buffer bleibt sonst nicht erhalten).
     const hook = (window as unknown as { __lf3d?: { pending?: [number, number][] | null; last?: number[][] } }).__lf3d;
@@ -982,6 +1039,15 @@ export function createRenderer(options: RendererOptions = {}): void {
       applyOffer: (offer: Offer) => powerupsLayer.applyOffer(offer),
     },
     jsMs: () => ({ avg: jsMsAvg, max: jsMsMax }),
+    // K2 (m11-render3d-main-attribution-hooks): Rolling-ms je System (Fix-
+    // Empfehlung 4 endurance-guard) — Lesung für Probe/Verify. Rest-JS =
+    // jsMs − post.renderMs − fx.jsMs − ms.billboards − ms.details − ms.world.
+    ms: {
+      billboards: () => ({ avg: billboardsMsAvg, max: billboardsMsMax }),
+      details: () => ({ avg: detailsMsAvg, max: detailsMsMax }),
+      world: () => ({ avg: worldMsAvg, max: worldMsMax }),
+      hud: () => ({ avg: hudMsAvg, max: hudMsMax }),
+    },
     pending: null as [number, number][] | null,
     last: null as number[][] | null,
     anchor,
