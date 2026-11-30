@@ -44588,25 +44588,36 @@
       "id": 25779,
       "title": "m11-render3d-evo-hint-wiring K1: Vertragsanalyse evolutionReady",
       "description": "Belegen: Woher kommt evolutionReady (Evolution-Auslöser in der Sim, Muster grantXp/evolutionReadyList über Build-SSOT) und was erwartet demoHudCoreState/hud-core als Vertrag (EvoReadyItem={name}, hudEvoHintLines, Zone leer wenn fehlt). Nur lesen — hud-core ist FREMD. Abnahme: Analyse-Absatz in docs/lanes/m11-render3d-evo-hint-wiring.md mit Datei/Zeilen-Belegen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T13:21:08Z",
           "by": "build",
           "text": "todo → doing: K1 Vertragsanalyse läuft (Quelle: evolutionReadyList über PowerupsLayer.build; Vertrag: HudCoreState.evolutionReady?: EvoReadyItem[])"
+        },
+        {
+          "at": "2026-11-30T13:21:56Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 0f6c784f): Contract + Lücke + Produzent mit Datei/Zeilen-Belegen in docs/lanes/m11-render3d-evo-hint-wiring.md"
         }
       ],
       "created": "2026-11-30T13:21:05Z",
-      "updated": "2026-11-30T13:21:08Z"
+      "updated": "2026-11-30T13:21:56Z"
     },
     {
       "id": 25780,
       "title": "m11-render3d-evo-hint-wiring K2: Verkabelung hudSource + __lf3d-Demo-Hook",
       "description": "main.ts: Bind-hudSource ergänzt evolutionReady aus evolutionReadyList(powerupsLayer.build) mit Signatur-Cache (Muster UI.ts hudCache.buildSig, 0 Frame-Allokation); Reset abgeleitet (nach applyEvolution verschwindet der Pfad — kein Ghost-Timer, kein 'IN 0S'). Demo-Pfad (?mock=1): __lf3d.evoHint.set/clear-Hook (Präzedenz grantXp), Bind-Pfad gewinnt immer. Abnahme: npx tsc --noEmit grün, bestehende HUD-Tests unverändert grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T13:21:56Z",
+          "by": "build",
+          "text": "todo → doing: K2 Verkabelung läuft: hudSource evolutionReady + Signatur-Cache, __lf3d.evoHint Demo-Hook"
+        }
+      ],
       "created": "2026-11-30T13:21:05Z",
-      "updated": "2026-11-30T13:21:05Z"
+      "updated": "2026-11-30T13:21:56Z"
     },
     {
       "id": 25781,

@@ -56,6 +56,7 @@ import {
 import { BOSSES } from "../data/bosses";
 import { evolutionReadyList } from "../logic/evolution";
 import { generateOffers, type Offer } from "../logic/levelup";
+import type { EvoReadyItem } from "../ui/hud-core";
 import { SeededRng } from "../logic/rng";
 
 // Lane m11-render3d-res-query (FIX 2 aus m11-proto-device-r2): Stufen-Schaltung
@@ -599,12 +600,43 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Bindung (Mock-Fallback) bleibt der deterministische Demo-Zustand —
   // getrennt erkennbar, kein Vermischen (Vertrag hud-boss-banner Lane-Doku
   // „Offene Punkte" Nr. 2; demoHudCoreState liefert weiterhin den HUD-Kern).
+  // K2 (diese Lane m11-render3d-evo-hint-wiring): Evo-Hint-Zone verdrahten —
+  // bereite Evolutionen kommen NICHT aus Demo-Daten, sondern aus der echten
+  // Build-SSOT (evolutionReadyList über powerupsLayer.build, Muster
+  // m11-render3d-main-levelup-anschluss). Signatur-Cache wie v1 UI.ts
+  // (hudCache.buildSig, src/scenes/UI.ts:1164): Neuberechnung nur bei Build-
+  // Änderung, 0 Allokation im stehenden Frame. Reset vertraglich ABGELEITET:
+  // nach der Annahme (applyEvolution ersetzt die Basiswaffe) verschwindet der
+  // Pfad aus evolvableList → Zeilen weg — kein erfundener Timeout, kein
+  // Ghost-Zustand (Vertrag hud-core: fehlt/leer → keine Zeilen).
+  let evoReadySig = "";
+  let evoReadyItems: EvoReadyItem[] = [];
+  const liveEvoReadyItems = (): EvoReadyItem[] => {
+    const sig = powerupsLayer.build.weapons.map((w) => `${w.id}:${w.level}`).join(",")
+      + "|" + powerupsLayer.build.passives.map((p) => `${p.id}:${p.level}`).join(",");
+    if (sig !== evoReadySig) {
+      evoReadySig = sig;
+      evoReadyItems = evolutionReadyList(
+        powerupsLayer.build.weapons, powerupsLayer.build.passives,
+      ).map((e) => ({ name: e.name }));
+    }
+    return evoReadyItems;
+  };
+  // K2: Demo-Override NUR für den Demo-Pfad (?mock=1) — Probe-Hook
+  // __lf3d.evoHint.set/clear (Präzedenz grantXp: Debug-Inszenierung, kein
+  // Spielverhalten). Ohne Setzen bitgleich zum alten Zustand (Zone leer); im
+  // Bind-Pfad gewinnt die echte Build-SSOT — kein Vermischen, keine Ghost-
+  // Zustände.
+  let demoEvolutionReady: EvoReadyItem[] | null = null;
   const hudSource: HudStateSource = bindSource
     ? () => ({
         ...demoHudCoreState(sim.time),
         ...liveBossBannerFields(bindSource.bossView, sim.time),
+        evolutionReady: liveEvoReadyItems(),
       })
-    : () => demoHudCoreState(sim.time);
+    : () => demoEvolutionReady
+      ? { ...demoHudCoreState(sim.time), evolutionReady: demoEvolutionReady }
+      : demoHudCoreState(sim.time);
   // K1 (m11-render3d-main-levelup-anschluss): Level-up-Panel an die ECHTE
   // Quelle binden — der eigene Ereignisring der Bind-Quelle (bindSource.events,
   // Kapazität SIM_LEVELUP_EVENT_CAPACITY) wird je Frame in den LevelupPanelFeed
@@ -1134,6 +1166,23 @@ export function createRenderer(options: RendererOptions = {}): void {
     grantXp: (amount: number) => {
       bindSource?.grantXp(amount);
       return bindSource?.level ?? null;
+    },
+    // K2 (diese Lane m11-render3d-evo-hint-wiring): Evo-Hint-Hook — set/clear
+    // setzt den Demo-Override NUR im Demo-Pfad (?mock=1, Präzedenz grantXp:
+    // Debug-Inszenierung); im Bind-Pfad bleibt set() wirkungslos (echte
+    // Build-SSOT gewinnt). ready() liest den WIRKSAMEN Zustand (Bind: echte
+    // Liste; Demo: Override) — Beleg für Probes.
+    evoHint: {
+      set: (names: string[]) => {
+        demoEvolutionReady = names.map((n) => ({ name: n }));
+      },
+      clear: () => {
+        demoEvolutionReady = null;
+      },
+      ready: () =>
+        bindSource
+          ? liveEvoReadyItems().map((e) => e.name)
+          : (demoEvolutionReady?.map((e) => e.name) ?? []),
     },
     level: () => bindSource?.level ?? null,
     // K1/K3 (m11-render3d-main-levelup-anschluss): Panel-/Build-Beleg-Hook —
