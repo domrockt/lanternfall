@@ -452,7 +452,10 @@ if (typeof window !== "undefined") {
     summary.polls = pollSamples.filter((_, i) => i % 4 === 0);
 
     summary.gates = evaluateV2GuardGates(summary);
-    summary.passed = summary.gates.passedApplicable;
+    // Strenges Gesamturteil UND anwendbares Urteil getrennt ausweisen —
+    // Reviewer-Sollte 1: Top-Level `passed` bleibt ehrlich (3 strukturelle
+    // Gates rot), `passedApplicable` ist das Lane-Urteil (Exit-Code-Basis).
+    summary.passedApplicable = summary.gates.passedApplicable;
     summary.structuralGaps = summary.gates.structuralGaps;
 
     writeFileSync(OUT, JSON.stringify(summary, null, 2));
@@ -475,7 +478,7 @@ if (typeof window !== "undefined") {
         2,
       ),
     );
-    exitCode = summary.passed ? 0 : 1;
+    exitCode = summary.passedApplicable ? 0 : 1;
   } catch (e) {
     fatal = String(e);
     console.error(fatal);

@@ -40015,43 +40015,76 @@
       "id": 23441,
       "title": "m11-v2-endurance-guard K1: scripts/m11-v2-fullrun-guard.mjs (30-min-Sim render3d)",
       "description": "Neues Guard-Skript: 30-min-Sim (timeScale 30, AutoPlay, God nur gegen Tod) auf dem render3d-Entry, Wiederverwendung der Exports aus scripts/m10-fullrun-guard.mjs (BOSS_SECONDS, evaluateGuardGates) + m11-zielszene-minute25-ref-Technik. Gates: 6/6 Bosse 300-1800s, 6 Truhen, Sieg dawn, 0 JS-Fehler, Renderer-Pflicht (iGPU Mesa RPL-S). Abnahme: tsc rc=0, Skript 1x voll mit JSON-Beleg ~/games/.evidence/m11-v2-endurance-guard/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T02:52:09Z",
           "by": "build",
           "text": "todo → doing: Lane m11-v2-endurance-guard gestartet (Disponent-Block #23441-#23445): K1 Guard-Skript in Arbeit."
+        },
+        {
+          "at": "2026-11-30T03:23:45Z",
+          "by": "build",
+          "text": "doing → review: K1 committed f5e3968a: Guard-Skript fertig, tsc rc=0, Gate-Tests 12/12 grün (K3 gleich mit). Voll-Lauf als K2."
         }
       ],
       "created": "2026-11-30T02:52:00Z",
-      "updated": "2026-11-30T02:52:09Z"
+      "updated": "2026-11-30T03:23:45Z"
     },
     {
       "id": 23442,
       "title": "m11-v2-endurance-guard K2: Frame-/Speicher-Attribution + Guard-Lauf",
       "description": "Frame p95 (JS CPU ms), Heap retained Delta, draws/textures über Debug-API (src/debug.ts collectRendererInfo) bei nativer Stufe 1280x720. Lange Läufe unter flock /home/ai/games/.lf-perf.lock. Abnahme: JSON-Belege in ~/games/.evidence/m11-v2-endurance-guard/, Renderer-String = iGPU Mesa RPL-S.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T03:23:45Z",
+          "by": "build",
+          "text": "todo → doing: K2 Guard-Lauf gestartet (flock .lf-perf.lock), Belege nach ~/games/.evidence/m11-v2-endurance-guard/."
+        },
+        {
+          "at": "2026-11-30T03:40:11Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 89d854a4: Guard-Lauf rc=0 (29,4x, 6/6 Bosse, Heap -5,4%, RPL-S, 0 JS-Fehler) + Attribution in Doku. Belege ~/games/.evidence/m11-v2-endurance-guard/."
+        }
+      ],
       "created": "2026-11-30T02:52:00Z",
-      "updated": "2026-11-30T02:52:00Z"
+      "updated": "2026-11-30T03:40:11Z"
     },
     {
       "id": 23443,
       "title": "m11-v2-endurance-guard K3: tests/v2-fullrun-guard.test.ts",
       "description": "Gate-Funktionen gepinnt (Bewertung, Toleranzen, Renderer-Verdict) — rein logisch, kein Browser im Unit-Test. Abnahme: npx vitest run tests/v2-fullrun-guard.test.ts grün, Full-Suite grün, tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T03:23:45Z",
+          "by": "build",
+          "text": "todo → review: K3 committed f5e3968a: tests/v2-fullrun-guard.test.ts 12/12 grün, rein logisch, kein Browser."
+        }
+      ],
       "created": "2026-11-30T02:52:00Z",
-      "updated": "2026-11-30T02:52:00Z"
+      "updated": "2026-11-30T03:23:45Z"
     },
     {
       "id": 23444,
       "title": "m11-v2-endurance-guard K4: Befund + Fix-Empfehlungen (Lane-Doku)",
       "description": "docs/lanes/m11-v2-endurance-guard.md: je System (worldfield/billboards/fx/post/water/details) ms/Frame-Anteil im Minute-25-Fenster; je System > 1/3 Framebudget: Datei + Hebel + erwarteter Gewinn (Fix-Job-Vorlage für die Disponentin). Keine src-Änderung. Kontroll-Shots shots/abnahme/m11-v2-endurance-*.png (Minute 1/15/29).",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T03:40:11Z",
+          "by": "build",
+          "text": "todo → doing: K4 Befund + Fix-Empfehlungen in Arbeit."
+        },
+        {
+          "at": "2026-11-30T03:46:26Z",
+          "by": "build",
+          "text": "doing → review: K4 committed 7ffb9c6c: Befund A-D + 4 Fix-Empfehlungen je Datei/Hebel; Suite 429/4438 gruen, build rc=0."
+        }
+      ],
       "created": "2026-11-30T02:52:00Z",
-      "updated": "2026-11-30T02:52:00Z"
+      "updated": "2026-11-30T03:46:26Z"
     },
     {
       "id": 23445,

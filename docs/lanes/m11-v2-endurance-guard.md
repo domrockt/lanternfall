@@ -7,7 +7,8 @@ Fix-Empfehlungen** (Regel „Messen → sofort Fixen“; dieses Thema hat keine 
 
 **Board:** #23441 (K1 Skript) · #23442 (K2 Guard-Lauf + Attribution) · #23443 (K3 Tests) ·
 #23444 (K4 Befund/Fix-Empfehlungen) · #23445 (K5 .lane-done).
-**Commits:** f5e3968a (K1+K3), `<K2>` (K2 + Doku-Teil 1), `<K4>` (K4 + Abnahme-Shots), `<K5>` (.lane-done).
+**Commits:** f5e3968a (K1+K3), 89d854a4 (K2 + Doku-Teil 1), 7ffb9c6c (K4 + Befund/Fix-Empfehlungen),
+Review-Fixes + K5 (dieser Commit-Bereich, siehe .lane-done).
 
 ## K1 — scripts/m11-v2-fullrun-guard.mjs (NEU)
 
@@ -82,12 +83,12 @@ Dichte Minute-25-äquivalent — `waveForMinute`-Cap 29 in simSource.ts; Baselin
 
 | Szenen-Kind (Index, Typ) | ΔDraw-Calls | ΔDreiecke | Zuordnung |
 |---|---|---|---|
-| #20 Group | **33** (58 %) | **289 880 (80 %)** | Props/GLB-Kulisse (`scene.add(props.group)`, main.ts:579) |
+| #20 Group | **33** von 58 Baseline-Calls (57 %) | **289 880 (80 %)** | Props/GLB-Kulisse (`scene.add(props.group)`, main.ts:579) |
 | #1 DirectionalLight | 3 | 57 176 (16 %) | Schatten-Pass des Mond-Lichts (Shadow-Map-Draws) |
 | #17 Group | 3 | 35 762 (10 %) | world.group — Terrain (`main.ts:402`) |
 | #18 Group | 4 | 34 128 (9 %) | details.group (`main.ts:406`) |
 | #21/#22 Mesh | je 1 | je 2048 (1 %) | Gegner-Billboards instanced + Schatten (`billboards.ts:609/623`) |
-| #27 Group | 5 | 10 | fx.group (`fx.ts:821`) |
+| #25 Group | 6 | 12 | fx.group (`fx.ts:821`) |
 
 Begrenzung der Zuordnung: Szenen-Kinder tragen keine Namen — die Indizes sind über die
 `scene.add`-Reihenfolge in main.ts zugeordnet (Hebel „Layer-Namen“ steht in K4 C).
@@ -165,3 +166,10 @@ Geräte-Tor sollte die Heap-Messung außerhalb der Frame-Fenster laufen. Kein Fi
 - `~/games/.evidence/m11-v2-endurance-guard/m11-v2-endurance-min{01,15,29}.png`
 - Abnahme-Kopien im Repo: `shots/abnahme/m11-v2-endurance-min{01,15,29}.png`
 - Logs: `~/tmp/m11-v2-endurance-guard-k2-run{1,2}.log`
+
+## Review
+
+Reviewer-Abnahme der Commits f5e3968a/89d854a4: **PASS** (2 Sollte-Befunde, behoben):
+(1) `summary.passed` überschrieb das strenge Gesamturteil — jetzt top-level `passed` (streng)
+und `passedApplicable` (Exit-Code-Basis) getrennt. (2) fx.group-Zeile der Attribution korrigiert
+(#25, 6 Calls/12 Tris). Nits (Commit-Platzhalter, 57-vs-58-Calls-Referenz) ebenfalls behoben.
