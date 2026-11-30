@@ -670,6 +670,9 @@ export class PropFieldGltf {
       mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
       this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
+      // Probe-Vertrag (m11-render3d-propsgltf-instancing K1): Name für die
+      // Per-Typ-Draw-Call-Attribution des Probes — verhaltensneutral.
+      mesh.name = `propfb:${typeId}`;
       this.group.add(mesh);
     this.propMeshes.push(mesh);
       this.status.fallback.push(typeId);
@@ -737,6 +740,7 @@ export class PropFieldGltf {
           mesh.frustumCulled = false;
           this.setInstanceMatrices(mesh, list, 1);
           mesh.instanceMatrix.needsUpdate = true;
+          mesh.name = `propfb:${typeId}`; // Probe-Vertrag (K1), s. o.
           this.group.add(mesh);
     this.propMeshes.push(mesh);
           this.status.fallback.push(typeId);
@@ -770,6 +774,7 @@ export class PropFieldGltf {
       mesh.frustumCulled = false;
       this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.name = `prop:${typeId}`; // Probe-Vertrag (K1), s. o.
       this.group.add(mesh);
     this.propMeshes.push(mesh);
       this.status.glbInstances += list.length;
