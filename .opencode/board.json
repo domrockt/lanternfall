@@ -46696,7 +46696,7 @@
       "id": 26759,
       "title": "m11-render3d-props-holz-tint K2: Fix PROP_ZIEL_TYP holz-Einträge",
       "description": "Hebel laut AD-Befund 1 (kleindeko-bind K4): PROP_ZIEL_TYP-Einträge moor-totholzast/moor-wurzel → \"holz\" in src/render3d/props.ts. Bestands-Einträge + PROP_ZIEL_HOLZ unangetastet (bitgleich), placeInstances/Cull-Konstanten unangetastet, kein Freihand-Wert. Akzeptanz: tsc rc=0, gezielte Tests grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T18:35:37Z",
@@ -46707,10 +46707,15 @@
           "at": "2026-11-30T18:36:34Z",
           "by": "build",
           "text": "doing → review: K2 done, Commit 481975a6: 2 PROP_ZIEL_TYP-Einträge → holz (PROP_ZIEL_HOLZ 0xb08868), Bestände unberührt, tsc+19 Tests grün"
+        },
+        {
+          "at": "2026-11-30T22:52:21Z",
+          "by": "build",
+          "text": "review → done: Done (Commit 481975a6): PROP_ZIEL_TYP[\"moor-totholzast\"]/[\"moor-wurzel\"]=\"holz\" gesetzt (RAMPE PROP_ZIEL_HOLZ, kein Freihand-Wert). Bestands-Einträge + PROP_ZIEL_HOLZ/STEIN/PILZ bitgleich; placeInstances/Cull-Konstanten unangetastet. tsc rc=0, kleindeko/farben-Tests 19 grün. Hinweis: Daten-/Testkorrekt; sichtbare Wirkung der Extras verfehlt den GLB-Sil-Pfad -> Folge #28078."
         }
       ],
       "created": "2026-11-30T18:11:29Z",
-      "updated": "2026-11-30T18:36:34Z"
+      "updated": "2026-11-30T22:52:21Z"
     },
     {
       "id": 26760,
