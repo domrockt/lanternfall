@@ -68,7 +68,7 @@ const PASS_IMPORTS = {
   "moor-leuchtpilz": "./public/v2/props/override/moor-leuchtpilz.glb",
 };
 
-/** Trennt die PASS-Tabelle in forge-relativ, repo-relativ ("./…") und absolute Pfade (Testbarkeit: LF_TEST_ROOT). */
+/** Trennt die PASS-Tabelle in forge-relativ, repo-relativ ("./…") und absolute Pfade. */
 export function resolveSources(root = FORGE) {
   return Object.fromEntries(
     Object.entries(PASS_IMPORTS).map(([name, src]) => [
@@ -97,8 +97,9 @@ export function mb(bytes) { return Math.round(bytes / 1024 / 1024 * 10) / 10; }
 const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 const dryRun = process.argv.includes("--dry-run");
-const { copies, missing } = plan();
 
+if (invokedDirectly) {
+const { copies, missing } = plan();
 let failed = false;
 if (missing.length > 0) {
   console.error("FEHLENDE GLBs (Bittzeile in ~/games/.assetforge/requests.md nötig):");
@@ -106,7 +107,6 @@ if (missing.length > 0) {
   failed = true;
 }
 
-if (invokedDirectly) {
 console.log(`Import-Plan: ${copies.length} PASS-GLBs -> ${DEST}/`);
 let total = 0;
 let written = 0; let kept = 0;

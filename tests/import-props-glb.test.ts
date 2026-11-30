@@ -37,7 +37,7 @@ const LEUCHTPILZ_MD5 = "8a41f3da96300501c9421cbb6c1b9202";
 describe("import-props-glb: Dev-GLBs für alle PASS_IMPORTS-Rezepte", () => {
   it("jedes PASS_IMPORTS-Rezept hat eine existierende Datei unter public/v2/props", () => {
     const sources = resolveSources();
-    expect(Object.keys(sources).length).toBeGreaterThanOrEqual(21);
+    expect(Object.keys(sources).length).toBe(21);
     const fehlend = Object.keys(sources).filter(
       (name) => !existsSync(join("public/v2/props", `${name}.glb`)),
     );
