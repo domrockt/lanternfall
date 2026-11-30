@@ -432,3 +432,24 @@ kette oben). claims-Blocker geräumt (r3 hält, teamchat 6d85c2 an Dora = Re-Buc
 bitte). Checkback 2 (14:15Z) → Merge gelandet? sonst ordentliches Run-Ende ohne
 .lane-done mit vollständigem Übergabepaket (Patch k3-r3-fixrunde.patch = weaponsVfx.ts
 + 2 Testpins + Probe-Capture-Fix; Re-Claim-Präzisierung requests.md 13:48Z).
+
+## Versuch 4 (Fortsetzungs-Run), 14:2xZ — Merge-Check, Board-Status, Warten auf Merge
+
+- **Merge-Check:** origin/main tip 4493534c (gem-glint-Kontroll-Shots), grep
+  "sprites-bind" in main-Log = 0 Treffer → `merge-m11-render3d-fx-sprites-bind`
+  (Branch-Tip eccd6e0a) ist NOCH NICHT gelandet. claims.json r3 hält (Regen 14:16Z
+  enthält fx.ts/weaponsVfx.ts NICHT mehr — Beleg grep 0 Treffer in claims.json).
+  Blocker ist nur noch die Dora-Buchung; argus eskaliert (14:10Z, f9999e).
+- **Inbox:** argus 14627f/f0cdd4 beantwortet (info, 14:21Z) — kein weiteres Polling
+  von Lane-Seite; nach Merge-Landing folgt main->Lane-Sync → K3-Patch-Commit →
+  .lane-done.
+- **Board:** K4 #25314 → review (Commit 9a8cfe02 = Re-Lauf nachher2 + AD-Re-Abnahme
+  12/12). K3 #25313 bleibt doing (SPRITE_MOD-Teil commit-bar erst am main mit
+  sprites-bind; Patch liegt vor, tsc rc=0 am Branch 14:22Z).
+- **Beleg-Basis unverändert:** AD 12/12 ≥ 4.0 (still-nachher2-*.png,
+  m11-fx-zielbild-ad-nachher2.json in ~/games/.evidence/m11-render3d-fx-zielbild-abnahme/),
+  Ziel-Tests 57/57, Full-Suite 4707/4707 (k3-npmtest-r5.log), tsc rc=0.
+- **Plan bei Merge-Landing (unverändert):** fetch main → merge main in Lane-Branch →
+  K3-Patch ~/tmp/.../k3-r3-fixrunde.patch anwenden (SPRITE_MOD-Werte + Testpins +
+  Probe-Capture-Fix) → gezielter Test + tsc → Probe --label=nachher2f (oder
+  Beiheftung an nachher2, wenn bitgleicher Stand) → .lane-done.
