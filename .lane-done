@@ -1,0 +1,21 @@
+Lane m11-assets-moorkoenig-prop-anim — Moorkönigin als Forge-PROP ohne Rig (bell_golem-Muster) — FERTIG 2026-11-30
+
+K1 (#25376, e3ce2120): Konzept v2 gegen Klotz-Lesung — Job 20261130-115233-moor-queen-prop-konzept-bc29,
+    Wahl v1 (frontal/symmetrisch: hohe schlanke Silhouette, Krone/Umhang-Akzente, Türkis-Spots, Nacht-Moor).
+K2 (#25377, 0b4b61b2): Rezept assets/recipes/enemies/moor-queen.json auf kind:prop OHNE Rig (Muster bell_golem,
+    Dom 16:35Z): px 512, dirs 8, frames 8, move hover, height_m 2.5 (Band 2,4–3,0), finish 20000, cleanup rebuild,
+    surface_maps false, pin_colors inkl. SSOT-Türkis #59ffe6; FAIL-Historie (character-Rig Krumm-Klotz, AD ~2/5) erhalten.
+K3 (#25378, 97c140f1): Bake 20261130-115630-moor-queen-85e3 (166 s, 1 Anlauf, 19.660 tris) -> public/v2/enemies/
+    moor-queen/{model.glb 2,68 MB <= 8 MB, atlas.png 8 dirs x 8 frames 128 px, sheet.json}. Forge liefert für
+    kind:prop KEIN sheet_post -> Atlas aus Prop-GLB nachgebacken (scripts/m11-moorkoenig-prop-probe.mjs --bake,
+    ortho 8x8 Hover-Bob 0,15 m, Lambert, 64-Farb-Quantisierung). Probe PASS: 64/64 Zellen, 0 Rand-Clips,
+    Deckung 41,1 % median, Mesa Intel RPL-S, 0 JS-Fehler (~/games/.evidence/m11-assets-moorkoenig-prop-anim/probe.json).
+    12 Unit-Pins (tests/moorkoenig-prop.test.ts), 4748 Tests grün, build rc=0.
+K4 (#25379, ac0f8928 + 38d3840c): AD Runde 1 FAIL 3,5/5 -> Hinterkopf-Retouch (col3/4, 8 Reihen, Krone erhalten,
+    Rest-Scan 0 Amber-px) + 2. Bake mit pin_radius 36 (7273) = Werkzeug-Befund: Prop-Bake verwirft Konzept-
+    Leuchtfarben (277/212 Türkis-px von 4,2 M) -> BREMSE 2/2, requests.md-Eintrag. AD Runde 2: PASS 4,25/5
+    (K1 4,5 / K2 4,0 m. Auflage / K3 4,5 / K4 4,0, eigene px-Nachmessung).
+AUFLAGE an Bind-Job m11-render3d-moorkoenig-procanim-bind (after: diese Lane): GLB-Pfad public/v2/enemies/
+    moor-queen/model.glb (Bindung wie bell_golem, bosses.ts FREMD hier) + prozedurale türkis Emissive-Akzente
+    (#59ffe6, Muster procAkzent) — AD-PASS fällt sonst bei der Boss-Szenen-Abnahme durch.
+Karten: #25376-#25378 done, #25379 review (AD-PASS liegt vor). Belege: ~/games/.evidence/m11-assets-moorkoenig-prop-anim/.

@@ -1,0 +1,35 @@
+{
+ "id": "moor-queen",
+ "familie": "Bosse \u2014 Prop OHNE Rig (bell_golem-Muster, Dom 16:35Z 2026-11-29)",
+ "cellPx": 128,
+ "cols": 8,
+ "rows": 8,
+ "framesPerDir": 8,
+ "dirs": 8,
+ "frames": 8,
+ "worldHeightM": 2.5,
+ "move": "hover",
+ "bobAmplitudeM": 0.15,
+ "dirSpalte": "Spalte 0 = front (zur Kamera), Yaw +45\u00b0 je Spalte (Uhrzeigersinn von oben)",
+ "frameReihe": "Reihe j = Hover-Bob-Phase bob = bobAmplitudeM * sin(2*pi*j/8); Reihe 0 = Ruhelage",
+ "hasNormal": false,
+ "hasEmissive": false,
+ "herkunft": "Atlas NICHT aus der Forge (kind:prop liefert nur GLB + Kontaktbogen, kein sheet_post): aus der Prop-GLB (Job 20261130-115630-moor-queen-85e3, Konzept bc29 v1) nachgebacken \u2014 orthographischer 8x8-Render (Lambert + Hemisphaere/Directional), -colors-64-Quantisierung, kein Outline-/sheet_post-Schritt. proc-Anim-BINDUNG an bosses.ts = separater Job m11-render3d-moorkoenig-procanim-bind (dort GLB-Pfad wie bell_golem). AD-Korrektur 1 (K3, Amberauge auf Hinterkopf): Rueck-Ansichten col3/col4, Kopfbereich aller 8 Reihen \u2014 Amber-Braun-Pixel (r-g>=11, r-b>18) auf Kopf-Gruen remappt (Krone r-g<11 unberuehrt); Reproduktion: Pillow-Retouch, dokumentiert in docs/lanes/m11-assets-moorkoenig-prop-anim.md.",
+ "quelle": {
+  "recipe": "assets/recipes/enemies/moor-queen.json",
+  "doneDir": "20261130-115630-moor-queen-85e3",
+  "glb": "model.glb",
+  "konzept": "20261130-115233-moor-queen-prop-konzept-bc29 (v1)"
+ },
+ "bake": {
+  "fitM": 2.9761904761904763,
+  "modelSizeM": [
+   1.3505357326110492,
+   2.5,
+   1.4909526322511022
+  ],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "script": "scripts/m11-moorkoenig-prop-probe.mjs --bake"
+ },
+ "adRestpunkt": "K2 Tuerkis-Leuchtakzente: in BEIDEN Forge-Bakes (85e3, 7273 mit pin_radius 36) hat der 3D-/Textur-Schritt die Tuerkis-Spots des Konzepts verworfen (GLB-Textur 277 bzw. 212 Tuerkis-px von 4,2 M). Bremse nach 2 Anlaeufen gezogen \u2014 keine gefakten Spots im Atlas. Hebel liegt beim Bind-Job (Emissive-Maske + tuerkis GLOW in bosses.ts, Muster procAkzent) oder Schmiede-Werkzeug (requests.md-Eintrag)."
+}
