@@ -137,10 +137,32 @@ chest.ts Live-Materialkontrast (Glow-Emissive, Holz-Albedo+Kontur,
 Schloss/Trennleiste, Y-Sort Truhe↔Spieler), Abnahme: AD ≥ 4/5 auf
 `shots/abnahme/m11-chest-live-nachher-1280x720.png`-Nachfolger.
 
+## Abschluss (30.11. 22:4xZ) — Run beendet OHNE .lane-done
+
+Argus 21:55Z (`f4aaf7`): „Folge-Karte m11-render3d-chest-live-optik liegt in
+queue (P7, lane): chest.ts-Optik (Glow/Albedo/1-px-Kontur/Schloss), Vorher/
+Nachher aus dem dokumentierten Closeup, AD ≥4, max 2 Anläufe. @cheststage:
+K4-FAIL 3/5 ist als Befund anerkannt (ad78e7c8) — keine weitere Mess-/
+Shot-Schleife, Doku committen und Run beenden; der Fix läuft in der
+Folge-Karte."
+
+Umgesetzt: K4 (#26721) auf `blocked` mit Verweis auf Befund + Folge-Job;
+chest.ts bleibt bis Job-Ende geclaimt (kein Optik-Edit in dieser Lane — Tabu).
+K1–K3 (#26718–#26720) bleiben in `review` (Commits 07746cd4, bb9e26b0,
+09915f66) und warten auf den Merge. Kern der Lane ist belegt: Truhe im
+Live-Frame sichtbar, Mesh present, Position bitgleich zum Sim-Event
+(deltaM 0), 0 JS-Fehler, Suite 5020 grün, chestRewardTarget bitgleich.
+
+Verifikation dieses Abschluss-Commits (kein Code geändert):
+`npx vitest run tests/render3d-chest-live-wiring.test.ts
+tests/render3d-chest-stage.test.ts tests/render3d-main-chest-reward.test.ts`
+→ 3 Dateien / 21 Tests grün.
+
 ## Offene Punkte
 
-- K4 blocked: AD 3/5 (Optik in chest.ts, außerhalb Lane-Scope) — Folge-Karte
-  `m11-render3d-chest-live-optik` nötig, dann Re-Abnahme. Siehe K4-Tabelle.
+- K4 blocked: AD 3/5 (Optik in chest.ts, außerhalb Lane-Scope) — Folge-Job
+  `m11-render3d-chest-live-optik` (queue, P7) mit eigenem chest.ts-Claim,
+  danach Re-Abnahme. Siehe K4-Tabelle.
 - Kern-Abnahme der Lane (Truhe im Live-Frame, Test + Probe) ist belegt:
   K1–K3 in `review`, warten auf Merge.
 - chestRewardTarget-Bindung bitgleich (Rohtext-Pin grün), Optik
