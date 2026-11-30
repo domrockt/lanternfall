@@ -41,6 +41,7 @@
 import * as THREE from "three";
 import { PAL, C } from "../palette";
 import { applyLanternReaction, LF_VWORLD_DECL_RE, type LanternUniforms } from "./materials";
+import { PROP_PILZ_EMISSIVE } from "./props";
 import {
   FIREFLY_COUNT,
   WISP_VIEW_CENTER_X,
@@ -352,10 +353,14 @@ export interface FireflyUniforms {
 export interface FireflyLightInfo { x: number; y: number; z: number; intensity: number }
 
 // --- Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1) --------
-/** Leucht-Farbe der Pilze: SSOT ist props.ts PROP_PILZ_EMISSIVE (Briefing
- *  ~#3fd0c9) — bewusst als Konstante kopiert, KEIN props-Import (Modul-Graph
- *  der Node-Tests klein halten, Muster isLanternPostMesh ohne propsGltf). */
-export const PILZ_LIGHT_COLOR = 0x3fd0c9;
+/** Leucht-Farbe der Pilze: SSOT ist props.ts PROP_PILZ_EMISSIVE (0x59ffe6) —
+ *  direkt importiert statt kopiert (Karte #24262, Lane
+ *  m11-render3d-pilz-emissive-const): der alte Kopierwert 0x3fd0c9 (Briefing
+ *  des Pilz-Punktlicht-Briefings) wurde NIE als Emissive gesetzt — isPilzMesh
+ *  verglich gegen eine Farbe, die im Laufzeit-Graph nicht existiert, und alle
+ *  3 Pilz-Lichter blieben w=0 (Vorher-Probe, K1). Der PointLight-Farbe folgt
+ *  automatisch derselbe SSOT-Wert. */
+export const PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE;
 /** Deckel laut Briefing: Cluster ~2–4 Lichter → 3 aktive Punktlichter im
  *  Spielernahbereich. (Test-Pin: Anzahl begrenzt.) */
 export const PILZ_LIGHT_COUNT = 3;
