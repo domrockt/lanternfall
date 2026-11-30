@@ -41,7 +41,22 @@ grüne Baseline vor dem fx-sprites-bind-Merge. Board-Konflikt nach Fastpath-Prä
 aufgelöst (main-Board + Karten #25311–#25314). Die 2 anfangs roten Pins
 (pilz-tris-budget Golden 313→306, ruinen-props 0,8→0,75) kamen mit dem Sync.
 
-**Vorher-Lauf:** offen (wartet auf fx-sprites-bind auf main) — Tabelle wird nach Lauf ergänzt.
+**Vorher-Lauf (12:48Z, `--tag=vorher`, Supvervisor-Steer befolgt: Lauf gegen den IST-Stand,
+nicht gegen den sprites-bind-Stand):** Probe rc=1 = korrektes FAIL-Signal des Stands:
+`spriteAtlasReady`/`spritesBound` FAIL (12/12 Signaturen sprite=null) — der IST-Stand ist der
+**prozedurale Fallback**, genau der „Platzhalter"-Zustand von Dom-Wunsch Punkt 3. Greentore:
+iGPU Mesa RPL-S (rendererValid) · 0 JS-pageerrors · 300 Gegner gerendert (Tor ≥ 10) · fx-JS
+p95 0,1 ms ≤ 0,5 · Near-White 0 % ≤ 4,16 · FX-Caps unverändert (quads 64/rings 12).
+**Probe-Robustheit (Edit 1/2):** fehlender `WEAPON_VFX_SPRITES`-Export (pre-sprites-bind)
+wird per Route-Interception-Stub im Probe-Kontext aufgelöst (`spriteStub: true` im JSON),
+damit die Probe auf BEIDEN Ständen deterministisch läuft; auf dem sprites-bind-Stand ist der
+Stub ein No-op. Vorher-Kern-RGB je Signatur in
+`~/games/.evidence/m11-render3d-fx-zielbild-abnahme/m11-fx-zielbild-ad-vorher.json`
+(12 Stills + 2 Sheets + 2 Gruppen-Shots, alle rc=1-konform); Beispiele edgeShare: ember 0,488.
+
+**K1-Ergebnis (abnahme-relevant):** Vorher-Baseline steht; K2 (AD-Bewertung der Signaturen)
+bewertet den sprites-bind-Stand, sobald `merge-m11-render3d-fx-sprites-bind` auf main ist —
+bis dahin ist die Vorher-Tabelle die Fallback-Referenz (Platzhalter-Look).
 
 **Smoke-Lauf 11:58Z (`--tag=smoke`, noch auf Pre-sprites-bind-Stand):** Probe-Harness funktioniert
 (Vite-Dev-Server, Playwright, m25-Szene bootet), scheitert erwartbar am fehlenden
@@ -63,6 +78,14 @@ rein präventiv. Beide Globs aus `~/.dispatch/claims.json` zurückgegeben, Bedar
 Re-Claim-Wunsch (für K3) in `~/.dispatch/requests.md`, Teamchat-Follow-up zu 13b9a3 (0cfd6f).
 Damit hängt der sprites-bind-Merge nicht mehr an dieser Lane; danach main→Lane-Sync
 (Präzedenz m10-balance-damp-test) und K1 `--tag=vorher`.
+
+**Claim-Regeneration (12:20–12:45Z, offen bei Dora/argus):** Der Disponent-Regenerationszyklus
+(~12:20Z) hat die Claim-Rückgabe überschrieben — claims.json enthält fx.ts/weaponsVfx.ts wieder
+in meinen Globs, Warteschlange hängt weiter an „Dateikonflikt mit m11-render3d-fx-zielbild-abnahme".
+Eskalation 12:24Z in requests.md (Buchungstabelle anpassen, Re-Claim für K3 nach dem Merge),
+Teamchat an argus. **Kein Polling mehr (Supervisor-Steer 12:46Z):** K1 ist gegen den IST-Stand
+gelaufen (s. o.), K2-Feinschliff/K2-Vorbereitung läuft weiter, der Merge-Job wird beim nächsten
+Arbeitsschritt geprüft (git fetch), nicht aktiv erwartet.
 
 **Freigabe überschrieben → Eskalation (12:24Z, Versuch 3):** Disponenten-Regenerationszyklus
 (~12:20Z) hat die Globs rekonstruiert — claims.json wieder mit fx.ts/weaponsVfx.ts, Warteschlange

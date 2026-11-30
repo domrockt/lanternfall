@@ -425,6 +425,21 @@ try {
     route.fulfill({ status: 200, contentType: "text/javascript", body }),
   );
 
+  // Pre-sprites-bind-Stand: WEAPON_VFX_SPRITES/FRAMES_TOTAL/MOD fehlen in
+  // weaponsVfx.ts → pageerror killt die Seite. Stub per Route-Interception
+  // (NUR im Probe-Kontext): Entry-Importe auflösen, FX-Pfad läuft prozedural
+  // (Fallback) weiter; das Gate spriteAtlasReady trägt den FAIL. Auf dem
+  // sprites-bind-Stand ist der Stub ein No-op (Exporte existieren bereits).
+  await context.route("**/src/render3d/weaponsVfx.ts*", async (route) => {
+    const resp = await route.fetch();
+    let js = await resp.text();
+    if (!/WEAPON_VFX_SPRITES/.test(js)) {
+      js += `\nexport const WEAPON_VFX_SPRITES = {};\nexport const WEAPON_VFX_SPRITE_FRAMES_TOTAL = {};\nexport const WEAPON_VFX_SPRITE_MOD = {};\n`;
+      result.spriteStub = true;
+    }
+    return route.fulfill({ status: 200, contentType: "text/javascript", body: js });
+  });
+
   const page = await context.newPage();
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
