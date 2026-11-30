@@ -80,7 +80,55 @@ zu klemmen. Die Wandfuß-Platzierung ist der bewusste GEGENTEIL-Auftrag (Dom: Ko
 
 - shots/abnahme/m11-geroell-wandfuss-{nord,ost,sued}.png (Spiel-Kamera, Posen anCluster nahe
   Wandmitte) + AD-Urteil gegen ZIELBILD (Fuß wirkt eingebettet, keine harte Kante) ≥ 4/5.
+- Beleg: Probe nachher PASS (Evidenz geroell-wandfuss-nachher.json): steine 24×,
+  platte 16×, Wandseiten 10/10/10/10, Wandfuß-Abstand 0.3–1.0 m, 0 fremd-Marge-
+  Verstöße, 0 außerhalb, Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+
+## Karten-Protokoll (Ausführung 2026-11-30)
+
+### K1 (#25552, Commit 5f83c667)
+Probe `--label vorher` (Evidenz): Ring-Extras steine 6×/platte 4×, Wandfuß-
+Abstand 25.6–55.7 m — die Lücke ist belegt; literale Marge 0 Verstöße.
+
+### K2 (#25553, Commit 00145f16)
+- `placeWallFootSide(side, seed, clusters, perCluster, rMin, rMax)` +
+  `placeWallFootInstances` (4 Seiten feste Reihenfolge) in propsGltf.ts;
+  `PROP_WANDFUSS_BAND_M {min 0.3, max 1.0}`, `PROP_WANDFUSS_CLUSTER_SPREAD_M`.
+- EXTRAS-Einträge behalten Name/Seed (Preload 17 GLBs, ladezeit-v2-Pin grün)
+  und tragen `wandfuss: true, clusters, perCluster` — der Build-Loop leitet
+  sie an der Ring-Erzeugung vorbei. Anker-unabhängig (feldweit deterministisch).
+- Instanz-Fenster status.instances: 64 für wandfuss (Probe braucht alle),
+  24 für Ring-Extras unverändert.
+- Gezielte Pins (6 Dateien/41 Tests) grün; tsc rc=0.
+
+### K3 (#25554, Commit b5f7634a)
+geroell-platte shadow false→true; steine bleibt true. Shadow-Split-Pin der
+propsgltf-instancing-Lane 5→6 castende Extras MIT Owner-Begründung angehoben
+(Dom: dunkler Kontakt-Schatten für beide Wandfuß-Typen; 0,7-m-Ring-Regel gilt
+am Wandfuß nicht). Gruppierung unverändert: weiterhin 2 Shadow-Gruppen,
+Draw-Vertrag ≤ 12 grün.
+
+### K4 (#25555, Commit 07832c27)
+- tests/render3d-geroell-wandfuss.test.ts: 9 Pins, alle grün (Determinismus 3
+  Seeds, > 0 je Wandseite, Band, Marge 3 fremde Kanten, walkableAt, Erhalt
+  EXTRAS/Bindings/Sides).
+- Fremde Pin-Anhebung #2: tests/render3d-props-distanz-cull.test.ts pinnte per
+  Quelltext-Muster die Übergangs-Ring-Zeilen (6/4, rMin 6–40, platte ohne
+  Schatten) — der Ring ist das von dieser Lane ersetzte Übergangsverhalten
+  (fels-wiring K3-Handover); Pin prüft jetzt den Wandfuß-Vertrag über die
+  exportierte PROP_GLB_EXTRAS-Liste, Begründung im Test.
+- Probe nachher: PASS (Zahlen oben). Suite 471 Dateien / 4798 Tests grün.
+
+### K5 (#25556, Commit 1ee045d9)
+- Abnahme-Shots nord/ost/sued (Spiel-Kamera an steine-Cluster nahe Wandmitte)
+  + overview in git; vorher-Shots nur im Evidenz-Verzeichnis.
+- Probe-Fund (dokumentiert, 2 Probe-Iterationen verbraucht): `sight.setPose`
+  ist Mock-Debug-Verhalten (main.ts ~578) — bei `?sim=bind` wird die Pose
+  ignoriert, die Shots zeigten den Spawn-Anker. Fix: Mock-Seite
+  (`?mock=1&probe=1`, Muster fels-wiring-Probe) + sued-Pose 2 m nördlich des
+  Steins (Kamera vor der Klippenflucht, Muster fels-sued [64, 2]).
+- Build rc=0 (dist kopiert 17 Prop-GLBs inkl. geroell).
 
 ## Offene Punkte
 
-- (keine aktuell)
+- AD-Urteil K5: (offen, läuft)
