@@ -19,12 +19,29 @@ import {
 } from "../src/render3d/billboards";
 
 describe("nachtsilhouette: Konstanten (Zielband-begründet, K1 vorher.json)", () => {
-  it("Floor hebt auf ~0,13 sRGB (0,011 linear) — über fast-schwarz, unter BG-Band, kein Neon", () => {
-    // 0,011 linear → Post 1/2.2 → ≈ 0,128 sRGB; K1 silLuma 0,033–0,078,
-    // BG 0,15–0,28, Zielband mean ≥ 0,12 / max ≤ 0,55.
-    expect(BILLBOARD_NIGHT_FLOOR_LUMA).toBeCloseTo(0.011, 10);
-    expect(Math.pow(BILLBOARD_NIGHT_FLOOR_LUMA, 1 / 2.2)).toBeGreaterThanOrEqual(0.12);
-    expect(Math.pow(BILLBOARD_NIGHT_FLOOR_LUMA, 1 / 2.2)).toBeLessThanOrEqual(0.15);
+  // Post-Pipeline-Spiegel (post.ts: Encode pow → Grade ×1.25 um 0,5 → Knee-
+  // Toe < 0,06 → Exposure-Gate Luma < 0,28 unberührt; NIGHT_EXPOSURE 0.85).
+  const GRADE_CONTRAST = 1.25;
+  const gradeKneeSim = (x: number): number => {
+    if (x < 0.06) {
+      const s = Math.min(1, Math.max(0, (x + 0.125) / 0.185));
+      return 0.06 * s * s;
+    }
+    return x;
+  };
+  const finalSrgb = (lin: number): number => {
+    const enc = Math.pow(Math.max(0, lin), 1 / 2.2);
+    const graded = (enc - 0.5) * GRADE_CONTRAST + 0.5;
+    const kneed = gradeKneeSim(graded);
+    const gate = Math.min(1, Math.max(0, (kneed - 0.28) / 0.05));
+    return kneed * (1 + (0.85 - 1) * gate);
+  };
+
+  it("Floor 0,030 linear → Final ≈ 0,13 sRGB (Zielband mean ≥ 0,12; K1 sil 0,033–0,078, BG 0,15–0,28)", () => {
+    expect(BILLBOARD_NIGHT_FLOOR_LUMA).toBeCloseTo(0.03, 10);
+    const final = finalSrgb(BILLBOARD_NIGHT_FLOOR_LUMA * 0.95); // Tint-Mittel ~0.95
+    expect(final).toBeGreaterThanOrEqual(0.12);
+    expect(final).toBeLessThanOrEqual(0.15);
   });
 
   it("Nacht-Rim bleibt dezent (Zusatz < Basis-Rim-Stärke — kein Neon-Kontur)", () => {
@@ -32,6 +49,11 @@ describe("nachtsilhouette: Konstanten (Zielband-begründet, K1 vorher.json)", ()
     expect(BILLBOARD_NIGHT_RIM_STRENGTH).toBeGreaterThan(0);
     expect(BILLBOARD_NIGHT_RIM_STRENGTH).toBeLessThan(BILLBOARD_RIM_STRENGTH);
     expect(BILLBOARD_NIGHT_FLOOR_TINT).toEqual([0.85, 0.95, 1.1]); // kühle Mond-Richtung
+  });
+
+  it("Pipeline-Spiegel: heller Grain bleibt unberührt (Erhalt-Check der Simulation)", () => {
+    // Ein Linearwert im unangetasteten Bereich: Exposure-Gate wirkt erst > 0,28.
+    expect(finalSrgb(0.045)).toBeGreaterThan(finalSrgb(0.03));
   });
 });
 
@@ -96,8 +118,20 @@ describe("nachtsilhouette: BILLBOARD_FRAG enthält den Fix (Quell-Pins)", () => 
 });
 
 describe("nachtsilhouette: Zielband-Simulation (K4-Tore als reine Funktion)", () => {
-  // Shader-Mathematik gespiegelt: linear col + Floor/Rim → sRGB (Post 1/2.2).
-  const srgb = (lin: number) => Math.pow(Math.min(1, Math.max(0, lin)), 1 / 2.2);
+  // Shader + Post gespiegelt: linear col (+ Floor/Rim) → Encode pow → Grade
+  // ×1.25 → Knee-Toe → Exposure-Gate (hell ×0.85, dunkel unberührt).
+  const GRADE_CONTRAST = 1.25;
+  const srgb = (lin: number): number => {
+    const enc = Math.pow(Math.max(0, lin), 1 / 2.2);
+    const graded = (enc - 0.5) * GRADE_CONTRAST + 0.5;
+    let out = graded;
+    if (out < 0.06) {
+      const s = Math.min(1, Math.max(0, (out + 0.125) / 0.185));
+      out = 0.06 * s * s;
+    }
+    const gate = Math.min(1, Math.max(0, (out - 0.28) / 0.05));
+    return out * (1 + (0.85 - 1) * gate);
+  };
 
   it("fast-schwarzer Körper (K1: 0,0005 linear) erreicht ≥ 0,08 sRGB bei vollem rimF", () => {
     const lifted = 0.0005 + billboardNightFloorTerm(0.0005, 1);
@@ -105,8 +139,7 @@ describe("nachtsilhouette: Zielband-Simulation (K4-Tore als reine Funktion)", ()
   });
 
   it("Kontur (Basis-Rim + Nacht-Rim) trägt die Abhebung: ≥ 0,10 über BG 0,15–0,28 sRGB", () => {
-    const edgeLin = 0.0005 + (BILLBOARD_RIM_STRENGTH + BILLBOARD_NIGHT_RIM_STRENGTH);
-    const edgeSrgb = srgb(edgeLin);
+    const edgeSrgb = srgb(0.0005 + (BILLBOARD_RIM_STRENGTH + BILLBOARD_NIGHT_RIM_STRENGTH));
     for (const bg of [0.15, 0.2, 0.28]) {
       expect(edgeSrgb - bg).toBeGreaterThanOrEqual(0.10);
     }

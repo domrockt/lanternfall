@@ -190,10 +190,14 @@ export const BILLBOARD_TOON_STEPS = 3;
 // dSep mean ≥ 0,10, silLuma max ≤ 0,55 (kein Neon) + Kontaktbogen-Sichtprüfung.
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Mindest-Luma (linear, vor Post-1/2.2) mondlichter Feind-Körper —
- *  0,011 linear ≈ 0,13 sRGB: deutlich über „fast rein schwarz" (0,03–0,08),
- *  unter dem BG-Band (0,15–0,28), kein Neon. */
-export const BILLBOARD_NIGHT_FLOOR_LUMA = 0.011;
+/** Mindest-Luma (linear, vor Post) mondlichter Feind-Körper. Pipeline-bewusst
+ *  hergeleitet (KEIN Hand-Loop): Post = Encode pow 1/2.2 → Grade (×1.25 um
+ *  0,5, GRADE_CONTRAST post.ts) → Knee-Toe (<0,06) → Exposure-Gate (Luma
+ *  < 0,28 unberührt). Inverse für Final-sRGB ≈ 0,13: graded = 1,25·pow(l,1/2.2)
+ *  − 0,125 = 0,13 → l = ((0,255)/1,25)^2,2 ≈ 0,030. K1-Befund (0,011 ≈ „sRGB-
+ *  Domäne") landete nur bei 0,04–0,06 Final — 0,030 ≈ 0,13 sRGB: deutlich
+ *  über „fast rein schwarz", unter dem BG-Band (0,15–0,28), kein Neon. */
+export const BILLBOARD_NIGHT_FLOOR_LUMA = 0.03;
 /** Kühle Mond-Tint-Richtung des Floors (wie Basis-Tint fern). */
 export const BILLBOARD_NIGHT_FLOOR_TINT: Readonly<[number, number, number]> = [0.85, 0.95, 1.1];
 /** Zusätzliche Kontur-Stärke an der Alpha-Kante (zur Basis-Rim-Stärke 0.12). */
