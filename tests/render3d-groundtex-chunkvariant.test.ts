@@ -104,7 +104,18 @@ describe("chunkvariant — Variante 0 bytegleich + Negativ-Check (Vorher reprodu
     const base = makeGroundTextureData(WORLD_SEED);
     const v0 = makeGroundTextureData(WORLD_SEED, undefined, 0);
     expect(v0.size).toBe(base.size);
-    for (let i = 0; i < base.data.length; i++) expect(v0.data[i]).toBe(base.data[i]);
+    // Bytegleich als O(n)-Bulk-Vergleich über das GESAMTE Pixel-Array (Pins
+    // semantisch unverändert: jede Komponente muss identisch sein, eine
+    // einzige Abweichung lässt den Test rot werden). Vorher standen hier
+    // 1 048 576 einzelne expect()-Aufrufe in der Schleife — der belegte
+    // Last-Timeout (K1, .evidence/lastflake-repro.json: unter Volllast
+    // 3/3 rc=1 "Test timed out in 5000", isoliert 10/10 grün) stammt aus
+    // diesem Assertions-Overhead, nicht aus der Textur-Arbeit selbst.
+    let firstDiff = -1;
+    for (let i = 0; i < base.data.length; i++) {
+      if (v0.data[i] !== base.data[i]) { firstDiff = i; break; }
+    }
+    expect(firstDiff).toBe(-1);
   });
 
   it("Negativ-Check: alle Chunks Variante 0 → Paar-Diff 0 und Pearson 1.0 (Vorher-Wert)", () => {
