@@ -67,3 +67,107 @@ Closeup: 535/287/334 px, Lücken 85/42/369 px, Überdeckung 0.
 Grenzen damit VOR dem Fix fixiert: Akolythen-Weltmaß ≥ 2,4 m **und** ≥ 15 %
 Bildhöhe bei Game-Kamera; Lücke jedes Paars ≥ 8 px mit Reserve; Überdeckung 0;
 Priesterin bleibt dominant (3,0 m, größte Silhouette); Bodenkontakt unverändert 0.
+
+## K2 Fix (belegt, nur Gruppen-/Platzierungs-Parameter)
+
+`COVEN_GROUP` in `src/render3d/bosses.ts` (Subjekt-Sheets, Rezepte,
+`composition.json` und die BellGolem-/MoorQueen-Layer unberührt):
+
+| Parameter | vorher | nachher | Grund (K1-Beleg) |
+|---|---|---|---|
+| `spreadM` | 1,60 m | **2,60 m** | Lücke priesterin/akolyth2 exakt 8 px; höhere Silhouetten brauchen Reserve; AD-R1: die im Sheet gebackene Laterne des linken Akolythen hing in der 16-px-Lücke |
+| `heightsM.akolyth1/2` | 1,80 m | **2,75 m** | Band 2,4–3,0 m und ≥ 15 % Bildhöhe (1,8 m → nur ~10 %) |
+| `heightsM.priesterin` | 3,00 m | 3,00 m | dominant (18,1 % vs 16,0/15,3 %) |
+| `facing` | 0/0/0 | 0/0/0 | kein Messbefund für Drehung → kein Blind-Tuning |
+| `footPadFrac` (neu) | – | 2/128 · 4/128 · 3/128 | Sheet-Alpha-Rand unter den Füßen (gemessen dir 0, Minimum über 8 Frames); sonst schwebt die Figur über dem Kontaktschatten (8,7 px > 8-px-Grenze) |
+
+`footPadFrac` verschiebt die Plane-Geometrie um den leeren Rand nach unten
+(Ursprung = sichtbare Füße), `mesh.position.y` bleibt exakt auf dem Gelände
+(`groundDelta` 0). Frames mit mehr Rand heben die Füße = Laufzyklus, kein Fehler.
+
+### Nachher-Probe (Game-Kamera, 1280×720)
+
+Größenband und Trennung: **15/15 Checks PASS**, Renderer RPL-S, 0 JS-Fehler,
+3/3 Figuren geladen, keine Fallbacks. Beleg:
+`~/games/.evidence/m11-render3d-coven-gruppe/nachher.json`.
+
+| Figur | Silhouette h | Bildhöhe | Weltmaß | Lücke min. zu Priesterin | Überdeckung |
+|---|---|---|---|---|---|
+| priesterin | 130 px | 18,1 % | 3,00 m | – | – |
+| akolyth1 | 114 px | 15,8 % | 2,75 m | 33 px | 0 px |
+| akolyth2 | 110 px | 15,3 % | 2,75 m | 51 px | 0 px |
+
+akolyth1/akolyth2: Lücke 231 px, Überdeckung 0. `feetVsShadow` jetzt bei allen
+Figuren ≤ 8 px (priesterin −3,2, akolyth1 −5,3, akolyth2 −4,0). Closeup
+(R2-Framing, alle drei voll im Bild): 441/385/405 px, Lücken 133/147/585 px,
+Überdeckung 0.
+
+## K3 Pins (`tests/render3d-coven-gruppe.test.ts`, 13 Tests)
+
+- 3 Rollen in fester Reihenfolge, `covenRoleOf`-Mapping, Ablehnung von Fremd-IDs.
+- Platzierung: `spreadM` 2,0–3,0 m, `depthM` 0,3 m, Akolyth-Offsets ±spread/
+  +depth, Seitenabstand ≥ 4 m; Höhen je Rolle im Band 2,4–3,0 m mit
+  Bildhöhen-Reserve (`h·43,3 px/m ≥ 108 px`); Priesterin 3,0 m dominant.
+- Facing: gültiger Oktant, alle 0 (Front) — Drehung ohne Messbefund verboten.
+- `minGapPx` 8, `shadowScaleFrac` 0,55, `groundLiftM` 0, `footPadFrac`-Werte und
+  Absenkung < 0,1 m.
+- `composition.json`: genau 3 gültige forgeParts, 8×8 @128 px, eigener Atlas je
+  Rolle; `parseCovenForgeParts` verwirft 2 Teile, 4 Teile, kaputtes `rect`,
+  `heightM` 0.
+- Erhalt: BellGolem `SWAY_RAD` 0,07, `CLAPPER_Z_M` 0,32,
+  `CLAPPER_EMISSIVE_COLOR` 0xffb84d; MoorQueen Prop-URL/Höhe, Glut 0x59ffe6,
+  Hover 0,15 / Sway 0,035 / Yaw 0,12.
+
+Ergebnis: 13/13 neu grün; volle Suite 496 Dateien / 5041 Tests grün; `tsc` rc=0;
+die Bestands-Pins `render3d-bellgolem-kloeppel`, `moorkoenig-prop`,
+`render3d-boss-spawn-intro`, `bosses-v2-integrate` (46 Tests) unverändert grün.
+
+### Hinweis zum Produktionspfad (ehrlich, außerhalb dieser Lane)
+
+Der live gerenderte Boss-Layer (`BossBillboardLayer`) zeichnet coven weiterhin
+über `composition.parts` (1 v1-Frame) — die drei Forge-Billboards
+(`forgeParts`) + `COVEN_GROUP` sind der Renderer-Referenzpfad dieser Lane und
+werden erst mit dem Integrations-Job „forgeParts aktivieren“ (Befund B-C1,
+`m11-bosses-v2-integrate`) in den Live-Pfad gehängt. Das ist laut Briefing
+nicht Teil dieser Lane (keine `main.ts`-Änderung, nur Gruppen-Parameter) und
+wird hier nur benannt, damit die Abnahme nicht mehr verspricht als sie zeigt:
+die Komposition ist im echten Szenen-Kontext (WorldField + LightsRig + echte
+Game-Kamera + Boss-Shader) gemessen und für den Integrations-Job gepinnt.
+
+## K4 Nachher-Probe + AD-Sichtprüfung
+
+Probe (`--tag nachher`, 2. Lauf nach dem R1-Nachzug): **15/15 Checks PASS**,
+Renderer RPL-S, 0 JS-Fehler. Abnahme-Shots in `shots/abnahme/`
+(`m11-coven-gruppe-nachher-game-1280x720.png`,
+`-closeup-1280x720.png`, `m11-coven-gruppe-kontaktbogen.png`).
+
+**AD-Urteil R1: FAIL — 3/5** (Kontrolleur, Karte #28181). Was der AD sieht:
+Bandzahlen stimmen und die Figuren sind trennbar, aber die dunkelroten Roben
+verschwinden bei 1× im Nachtgrün („drei schwebende Masken“), grauer
+Hartschatten quer über die Akolythen-Wangen, orange Flecken unter den Augen,
+treppige Laternenkreise/Hutkanten ohne 1-px-Kontur, Streupixel; die gebackene
+Laterne des linken Akolythen lag in der Lücke zur Priesterin.
+
+Aufteilung der Must-Fix-Punkte:
+
+| AD-Punkt | Scope | Umsetzung |
+|---|---|---|
+| 5 Gruppentrennung / Laterne in der Lücke | **diese Lane** (Platzierung) | `spreadM` 2,35 → **2,60 m**: Lücken 33/51/231 px (vorher 16/34/199); Closeup-Framing nachgezogen (Akolyth2 lief vorher unten/rechts aus dem Bild) |
+| 1 Körperkontrast (Robe vs. Nachtgrund) | Asset (`public/v2/bosses/coven/*/atlas.png`) | **nicht diese Lane** (kein Re-Forge/keine Rezept-Änderung) → Karte #28548 |
+| 2 Gesichtsschatierung (graues Band, orange Flecken) | Asset (Atlas) | → #28548 |
+| 3 Kontur/Jaggies Laternen + Hutkanten | Asset (Atlas) | → #28548 |
+| 4 Streupixel (Wange/Augenwinkel) | Asset (Atlas) | → #28548 |
+
+Damit bleibt das Lane-Abnahmetor **AD ≥ 4/5 offen**: Punkt 1–4 brauchen einen
+Re-Forge der drei Coven-Sheets (Karte #28548, Owner @asset-smith, Kontrolle
+art-director). K1–K3 (Messung, Platzierung, Pins) sind abgeschlossen und grün;
+K4-Nachher-Beleg und Kontaktbogen liegen vor. `.lane-done` wird bewusst NICHT
+gesetzt — die Lane ist am Asset-Nachzug blockiert (Eskalation an Lead/
+asset-smith, Details unten).
+
+### R1-Nachzug dieses Laufs
+
+- `spreadM` 2,35 → 2,60 m (AD-Punkt 5) + Doc/Kommentar aktualisiert.
+- Closeup-Kamera auf die breitere Gruppe gesetzt (`px + 0,6·h`, `pz + 3,3·h`):
+  alle drei Figuren voll im Frame (x 96–1256, y 130–601), keine Anschnittkante.
+- Game-Kamera-Werte unverändert: 130/114/110 px, 18,1/15,8/15,3 %.

@@ -2885,15 +2885,18 @@ export function covenRoleOf(partId: string): CovenRole | null {
  * Akolythen 1,8 m. Befund: Akolythen 9,7–10,1 % Bildhöhe / 1,8 m (Band
  * 2,4–3,0 m und >= 15 % verletzt), Lücke priesterin/akolyth2 exakt 8 px
  * (keine Reserve). Messung: docs/lanes/m11-render3d-coven-gruppe.md.
- * K2-Fix (belegt): spread 2,35 m — bei den höheren Silhouetten bleibt jedes
- * Paar >= 8 px getrennt (Überdeckung 0); Akolythen 2,75 m — im Boss-Band und
- * >= 15 % Bildhöhe bei Game-Kamera (1,8 m reichten perspektivisch nur für
- * ~10 %); Priesterin bleibt mit 3,0 m dominant. Facing bleibt 0 (Front zum
- * Spieler): für eine Drehung gibt es keinen Messbefund, das wäre Blind-Tuning.
+ * K2-Fix (belegt): spread 2,6 m — bei den höheren Silhouetten bleibt jedes
+ * Paar >= 8 px getrennt (Überdeckung 0) und die im Sheet gebackene Laterne
+ * des linken Akolythen hängt nicht mehr in der Lücke zur Priesterin
+ * (AD-R1-Befund: 16 px reichten, aber die Laterne "verkettete" die Gruppe);
+ * Akolythen 2,75 m — im Boss-Band und >= 15 % Bildhöhe bei Game-Kamera
+ * (1,8 m reichten perspektivisch nur für ~10 %); Priesterin bleibt mit 3,0 m
+ * dominant. Facing bleibt 0 (Front zum Spieler): für eine Drehung gibt es
+ * keinen Messbefund, das wäre Blind-Tuning.
  */
 export const COVEN_GROUP = {
   /** Halber seitlicher Abstand der Akolythen von der Priesterin (Meter). */
-  spreadM: 2.35,
+  spreadM: 2.6,
   /** Tiefenstaffelung der Akolythen (+ = hinter der Priesterin, Meter). */
   depthM: 0.3,
   /** Blickrichtung je Rolle (8er-Oktanten, 0 = Front zur Kamera). */
@@ -3178,10 +3181,11 @@ export function bootCovenGruppeProbe(): void {
       camera.updateProjectionMatrix();
       camera.lookAt(sx, groundY + GAME.lift, sz);
     } else {
-      // Sicht-Closeup: alle drei Figuren (Spannweite ~2*2,35 + Silhouette) im
-      // 25°-Frame; leichte Schrägansicht wie die Boss-Closeups.
+      // Sicht-Closeup: alle drei Figuren (Spannweite 2·spread + Silhouette) im
+      // 25°-Frame; K4-R2: Abstand/Seitenversatz auf die breitere Gruppe
+      // (spread 2,6 m) gesetzt — vorher lief Akolyth2 unten/rechts aus dem Bild.
       const h = covenRoleHeight("priesterin");
-      camera.position.set(px + h * 1.35, groundY + h * 1.05, pz + h * 2.35);
+      camera.position.set(px + h * 0.6, groundY + h * 1.05, pz + h * 3.3);
       camera.lookAt(px, groundY + h * 0.5, pz);
       camera.fov = 25;
       camera.updateProjectionMatrix();
