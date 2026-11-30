@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26335,
+  "next": 26339,
   "cards": [
     {
       "id": 1,
@@ -45596,6 +45596,52 @@
       "notes": [],
       "created": "2026-11-30T14:57:31Z",
       "updated": "2026-11-30T14:57:31Z"
+    },
+    {
+      "id": 26335,
+      "title": "m11-render3d-wasser-hash-fround K1: Vorher-Node-Check (fract-Dekorrelation 15/16)",
+      "description": "Node-Check aus der Root-Cause-Meldung reproduzieren: JS-waterCellHash (float64) vs. float32-Emulation (fround) je (ri,cell)-Paar der Schilf-Spiegel-Hashs — Ziel: 15/16 divergent, Zahlen + JSON in Lane-Doku/~/games/.evidence/. Probe des Zählers bleibt frozen/unverändert. Abnahme: JSON-Beleg mit Renderer-String + 15/16-Zahl existiert, Lane-Doku K1 ergänzt.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T16:21:22Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-wasser-hash-fround gestartet: K1 Vorher-Node-Check (float64 vs fround-Emulation, Ziel 15/16 divergent)."
+        }
+      ],
+      "created": "2026-11-30T16:21:13Z",
+      "updated": "2026-11-30T16:21:22Z"
+    },
+    {
+      "id": 26336,
+      "title": "m11-render3d-wasser-hash-fround K2: waterCellHash fround-konform (Shader bytegleich)",
+      "description": "JS-Hash in src/render3d/water.ts float32-konform: dot-Produkte und Produkt mit 43758.5453 per Math.fround runden, sin an GPU-Genauigkeit gekoppelt (fround). Kein GLSL-Edit — Shader-Seite bytegleich; Erhalt-Pflicht der ufer-/mondpfad-Gates der Vorgänger-Lanes. Abnahme: npx tsc --noEmit rc=0, bestehende Wasser-Tests grün oder begründet mitgezogen.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T16:21:13Z",
+      "updated": "2026-11-30T16:21:13Z"
+    },
+    {
+      "id": 26337,
+      "title": "m11-render3d-wasser-hash-fround K3: Nachweis — divergent-Paare 0/16, Profile korreliert",
+      "description": "Re-Run des Zähler-Checks nach K2: Node-Check divergent-Paare 0/16, (ri,cell)-Profile korreliert. Falls verfügbar: frozen Zähler-Probe (v2-Lane) unverändert gegen den fround-Stand laufen lassen — Ziel: '0 dev>1'-Tor der schilf-zaehler-Lane. Ehrlich bleiben: bleibt das Tor systembedingt rot (Messkette, nicht Hash), Befund mit Zahlen in Lane-Doku → Lead, KEIN Gate-Tuning. Abnahme: JSON-Belege (vorher/nachher) + Renderer-String.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T16:21:13Z",
+      "updated": "2026-11-30T16:21:13Z"
+    },
+    {
+      "id": 26338,
+      "title": "m11-render3d-wasser-hash-fround K4: Tests/Abschluss (fround-Pins, Konvergenz, Lane-Done)",
+      "description": "tests/render3d-wasser-hash-fround.test.ts: fround-Hash deterministisch = gepinnte Werte, fract-Konvergenz Node vs. Referenztabelle. npm run build rc=0, Suite grün (Zähler im Commit-Text), .lane-done committet. Abnahme: build rc=0, npx vitest run grün, Commit 'M6-m11-render3d-wasser-hash-fround: #<karte> …', .lane-done im Worktree-Wurzel committed.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T16:21:13Z",
+      "updated": "2026-11-30T16:21:13Z"
     }
   ]
 }
