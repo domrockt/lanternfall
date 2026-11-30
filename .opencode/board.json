@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25690,
+  "next": 25694,
   "cards": [
     {
       "id": 1,
@@ -44330,9 +44330,15 @@
       "description": "art-director >= 4/5 gegen ZIELBILD (REF-boss-moorkoenigin) + K1-Konzept, Kontaktbogen shots/abnahme/m11-moorkoenig-prop-*.png, Belegtext in docs/lanes/m11-assets-moorkoenig-prop-anim.md. AC: AD-PASS >= 4/5 belegt. [lane #25379, Merge bcb038bd]",
       "column": "doing",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T13:53:32Z",
+          "by": "build",
+          "text": "Hinweis Lane m11-assets-gegner-luecken-rezepte (Supervisor-Steer): Karte gehoert NICHT zu dieser Lane (moorkoenig-Claim) — wurde von mir nie angenommen oder geaendert; sie war nur zufaellig im doing-WIP-Limit sichtbar, als ich #25692 auf doing setzen wollte (REFUSED). Keine Aktion von meiner Seite."
+        }
+      ],
       "created": "2026-11-30T12:53:29Z",
-      "updated": "2026-11-30T12:53:29Z"
+      "updated": "2026-11-30T13:53:32Z"
     },
     {
       "id": 25685,
@@ -44453,6 +44459,70 @@
       ],
       "created": "2026-11-30T12:23:14Z",
       "updated": "2026-11-30T12:44:05Z"
+    },
+    {
+      "id": 25690,
+      "title": "m11-assets-gegner-luecken-rezepte K1: Audit 30 Gegner-Typen vs Forge-Beleg",
+      "description": "Skript scripts/m11-gegner-luecken-audit.mjs gleicht alle 30 Typen aus src/data/enemies.ts gegen public/v2/enemies/*/sheet.json + Rezept-Status (assets/recipes/enemies/) + Forge-done-Ordner ab. Output: klassifizierte Liste (Forge-Figur / Rezept-nur / v1-Lücke), priorisiert nach Sichtbarkeit (Tier/Häufigkeit/Chaos-Minute 25). Audit-JSON nach ~/games/.evidence/m11-assets-gegner-luecken-rezepte/. Abnahme: 30/30 klassifiziert, JSON committed.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T13:02:12Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet (Worktree m11-assets-gegner-luecken-rezepte): Audit-Skript wird gebaut."
+        },
+        {
+          "at": "2026-11-30T13:06:05Z",
+          "by": "build",
+          "text": "doing → review: K1 done, Commit 4190c5bd: scripts/m11-gegner-luecken-audit.mjs; 30/30 klassifiziert — 16 baked, 14 Luecken priorisiert (Top: bog_rat 120, wisp 90, bat 75, crow 60 bake-ready, spider 60, reaper_bat 60/m25). Beleg ~/games/.evidence/m11-assets-gegner-luecken-rezepte/audit.json."
+        }
+      ],
+      "created": "2026-11-30T13:02:08Z",
+      "updated": "2026-11-30T13:06:05Z"
+    },
+    {
+      "id": 25691,
+      "title": "m11-assets-gegner-luecken-rezepte K2: Konzept-zuerst-Rezepte für bis zu 6 Lücken",
+      "description": "Für bis zu 6 priorisierte Lücken je assets/recipes/enemies/<typ>.json (px 512, dirs 8, frames 8, Palette nach ZIELBILD/detail-set-SSOT, Konzept-Bild verlinkt). Forge-Bake-Submit. Bremse: max 2 Anläufe je Typ. Abnahme: Rezepte committed, Bitten in ~/.assetforge-requests dokumentiert.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T13:06:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Konzept-zuerst fuer Top-6-Luecken (bog_rat, wisp, bat, crow, spider, reaper_bat). crow hat bereits Figuren-Bake (20261129-071541) — nur Rezept+Import."
+        },
+        {
+          "at": "2026-11-30T13:14:51Z",
+          "by": "build",
+          "text": "doing → review: K2 done, Commit e53854b4: 6 Rezepte (bog-rat, wisp, bat, spider, reaper-bat je Konzept-zuerst px512/dirs8/frames8 + Konzept v1 verlinkt; crow als Doku des bestehenden Bakes). 5 Figuren-Bakes eingereicht (20261130-131325-*, laufen sequentiell), Konzept-Jobs 20261130-130706-* done. Bremse: Anlauf 1 je Typ, max 2."
+        }
+      ],
+      "created": "2026-11-30T13:02:08Z",
+      "updated": "2026-11-30T13:14:51Z"
+    },
+    {
+      "id": 25692,
+      "title": "m11-assets-gegner-luecken-rezepte K3: Bake + Import der gebakten Typen",
+      "description": "public/v2/enemies/<typ>/ (sheet.json + Figuren-Atlas) aus Forge-done ableiten, GLB/Atlas-Hygiene, Probe-Sichtbarkeit, Test-Pins tests/gegner-luecken-rezepte.test.ts (Rezept-Felder, sheet vorhanden). Abnahme: Tests grün, npm run build rc=0.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T13:14:57Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet waehrend die 5 Bakes laufen: crow-Import aus bestehendem Bake (20261129-071541), Test-Pins, dann Import der frischen Bakes sobald done."
+        }
+      ],
+      "created": "2026-11-30T13:02:08Z",
+      "updated": "2026-11-30T13:14:57Z"
+    },
+    {
+      "id": 25693,
+      "title": "m11-assets-gegner-luecken-rezepte K4: AD-Abnahme + offene Lücken-Doku",
+      "description": "art-director >= 4/5 je gebaktem Typ gegen ZIELBILD (Kontaktbogen shots/abnahme/m11-gegner-luecken-*.png). Nicht geschaffte Typen sauber als offen dokumentieren (docs/lanes/m11-assets-gegner-luecken-rezepte.md). Abnahme: >= 1 Typ AD >= 4/5 oder Bremse-Beleg, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T13:02:08Z",
+      "updated": "2026-11-30T13:02:08Z"
     }
   ]
 }

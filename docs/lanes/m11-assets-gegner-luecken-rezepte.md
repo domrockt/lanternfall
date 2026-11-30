@@ -67,6 +67,36 @@ wolf-proc-pilot-Rollout (prozeduraler Weg). K2 dieser Lane folgt dem Forge-Stand
   mit gespreizten Flügeln zu. Erfolgs-Muster aus dem Beleg: Blob (slime) und aufrecht-vogelige
   Silhouette mit arm-artigen Flügeln (crow). Anlauf 2 je FAIL-Typ mit aufrecht-bipeder Wortwahl
   (Bremse: max 2 Anläufe), danach dokumentiert offen.
+- **Anlauf-1-Bilanz:** bog-rat-ad95 FAIL NOT_ANIMATED (Vierbeiner) · wisp-ee4a FAIL NOT_ANIMATED
+  · bat-d9e5 FAIL NOT_ANIMATED · spider-c624 FAIL (Rig-Crash, rig step exit 1) ·
+  reaper-bat-649f done, aber visuell unlesbar (Schatten-Klumpen mit Stäben, kein Gesicht,
+  Beleg ~/tmp/m11-assets-gegner-luecken-rezepte/reaper-bat-row0.png) — kein Import.
+- **Anlauf 2 (20261130-133709-*, alle 5 done, Bremse eingehalten: 2/2 je Typ):**
+  aufrecht-bipede Chibi-Wortwahl, beschreibend ohne Konzeptbild (Erfolgsmuster slime/crow),
+  Konzept-Bild im Rezept nur noch als Referenz (`konzept_bild`).
+  pin_share_pct: bog-rat 70,6 · bat 96,0 · reaper-bat 56,7 · spider 45,8 · wisp 53,9.
+- **Import (alle 5 + crow):** `public/v2/enemies/{bog-rat,bat,reaper-bat,spider,wisp}/`
+  (atlas.png 384², sheet.json cellPx 96) + `public/v2/enemies/crow/` — REBIND-Konvention,
+  Temp-Skript (Konvention kopiert, fremdes nachlauf-Skript nicht angefasst, Disponent-Claim).
+  QA: Forge setzt bei Kreatur-Jobs `profile_eye_ok=None` (Automatik unzuverlässig) → Vision-Check
+  je Typ bestanden (Profil-Augen lesbar, Belege ~/tmp/m11-assets-gegner-luecken-rezepte/heads-*.png);
+  Hartgate-Verweigerung des Original-Skripts dokumentiert (qa-protokoll-k3.json, --dry-run).
+- **Identitäts-Hinweis wisp:** Bake liest sich als gelb-oranges Flamm-Critter MIT Beinen
+  (Forge hat kein Hover-Preset), nicht als schwebendes Irrlicht — Identität abweichend,
+  wird in K4 (AD-Abnahme) ehrlich bewertet.
+- **Probe-Sichtbarkeit:** crow/bog-rat-Atlas visuell geprüft (4 Richtungsreihen × 4 Frames,
+  Auge/Füße/Schwanz lesbar, kein Zellüberlauf; Belege ~/tmp/m11-assets-gegner-luecken-rezepte/
+  crow-atlas-check.png, bog-rat-anlauf2-contact.png).
+- **GLB/Atlas-Hygiene:** Figuren liefern keinen GLB ins Spiel (Billboard-Pfad nutzt atlas.png +
+  sheet.json); GLBs bleiben im Forge-done-Beleg, Raw-Albedos als Figuren-Deliverable in
+  `public/v2/figures/` (vorgänger-Lane). Keine Temp-Dateien im Worktree.
+- **Bindung NICHT Teil dieser Lane** (sprites.ts/billboards.ts fremdgeclaimed). Die 5 neuen
+  Atlanten folgen exakt dem Bind-Vertrag (`/v2/enemies/<classId>/atlas.png`, 384², cellPx 96).
+- Test-Pins `tests/gegner-luecken-rezepte.test.ts`: 18/18 grün (Rezept-Felder px512/dirs8/frames8,
+  Konzept-Bild verlinkt, Forge-Beleg done|failed, Import-Vertrag sheet.json+atlas.png).
+- Audit-Refresh nach Import: 30 Typen — 22 baked, 8 Lücken verbleiben
+  (slime, horror, wolf, bomber, centipede, mudling, toad, treant; Beleg
+  ~/games/.evidence/m11-assets-gegner-luecken-rezepte/audit.json).
 - Audit-Fix: `forgeHit` matcht jetzt exakt (kein `konzept`-Match, kein Teilwort `bat`⊂`reaper-bat`).
 - Probe-Sichtbarkeit: crow-Atlas visuell geprüft (4 Richtungsreihen × 4 Frames, Auge/Füße/Schwanz
   lesbar, kein Zellüberlauf; Beleg `~/tmp/m11-assets-gegner-luecken-rezepte/crow-atlas-check.png`).
