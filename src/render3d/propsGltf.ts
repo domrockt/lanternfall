@@ -271,8 +271,9 @@ export interface PropBakeEntry {
  * Bindungen ohne EIGENE Worldgen-Instanzen (moor_geroell_* — ihre Instanzen
  * hängen am Wandfuß-Extra-Pfad, Lane m11-render3d-geroell-wandfuss) werden bei
  * gesetztem `keysWithInstances` übersprungen — sie verbrennen sonst Plan-Tiles
- * und zwingen einen 5. Atlas. 16 Einträge = genau 4 Atlanten à 4 Tiles (2×2,
- * 4096² je Atlas).
+ * und zwingen einen 5. Atlas. 18 Einträge = 5 Atlanten à 4 Tiles (2×2, 4096² je
+ * Atlas; Lane m11-render3d-kleindeko-bind K2: Atlas 4 trägt die 2 Kleindeko-
+ * Extras moor-totholzast/moor-wurzel, +1 Draw).
  */
 export function propBakePlan(keysWithInstances?: ReadonlySet<string>): PropBakeEntry[] {
   const entries: PropBakeEntry[] = [];
@@ -770,6 +771,20 @@ const EXTRAS: {
   // gilt für die Wandfuß-Typen nicht.
   { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 0.3, rMax: 1.0, seed: 905, wandfuss: true, clusters: 4, perCluster: 3 },
   { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: true, rMin: 0.3, rMax: 1.0, seed: 906, wandfuss: true, clusters: 3, perCluster: 2 },
+  // Lane m11-render3d-kleindeko-bind (K2, Grafik-Todo 1.16): 2 Kleindeko-Rezepte
+  // als verstreute Ring-Extras (ZIELBILD: verstreute Kleindeko, keine Felder).
+  // moor-knochen bewusst NICHT gebunden — keine AD-PASS-Fassung (FAIL 2/5 R3,
+  // docs/lanes/m11-props-moor-recover.md; 4 Forge-Jobs), Bremse: kein Re-Forge
+  // in dieser Lane. Eigener Ring mit eigenem seed (Muster moor-baum-totholz):
+  // Dichte ≤ Baum-Ring × ~1.4, weiter gestreut (bis 50–52 m), rMin ≥ 4 m hält
+  // die Anker-Nahframes frei. shadow=false: flache Bodenteile (kein Wandfuß-
+  // Kontakt-Schatten-Argument) — casten würde die gepinnte Shadow-Gruppen-
+  // Ordnung (geroell-Boost-Fail-safe, tests/render3d-propsgltf-instancing)
+  // verschieben. Tris 1498/1500 (K1, GLB-Accessor) laufen als Extras AUSSERHALB
+  // des 5000er-Bindungs-Caps — feldweites Budget im Probe (K3) gemessen
+  // (Soll +56 960, Gate ≤ 60 000).
+  { name: "moor-totholzast", targetHeight: 0.5, count: 20, shadow: false, rMin: 4, rMax: 52, seed: 907 },
+  { name: "moor-wurzel", targetHeight: 0.45, count: 18, shadow: false, rMin: 5, rMax: 50, seed: 908 },
 ];
 /** Extras (Proto-Singles UND Wandfuß-Geröll): Ring-Platzierung außerhalb der
  *  Worldgen-Sets via placeInstances; Einträge mit wandfuss:true laufen über die
