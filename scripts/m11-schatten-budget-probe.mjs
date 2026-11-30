@@ -161,7 +161,8 @@ if (typeof window !== "undefined") {
   let exitCode = 1;
   let baseline = null;
   if (BASELINE_JSON) {
-    baseline = JSON.parse(await import("node:fs").promises.readFile(BASELINE_JSON, "utf8"));
+    const fs = await import("node:fs");
+    baseline = JSON.parse(await fs.promises.readFile(BASELINE_JSON, "utf8"));
   }
   const result = {
     lane: "m11-render3d-mondlicht-schatten-budget",
