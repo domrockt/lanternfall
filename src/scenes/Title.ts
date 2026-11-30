@@ -314,9 +314,9 @@ export function drawMoorNightBackdrop(
       if (rnd() < 0.88) {
         const wob = Math.floor(rnd() * 3) - 1;
         ctx.fillRect(x, fy + wob, 6, fh);
-        // Dither-Kante oben/unten (2-px-Loecher statt Kante).
+        // Dither-Kante nur unten (1 px, AD-Nachbesserung 2: volle Schachbrett-
+        // zeilen lasen sich als Strichellinie).
         for (let dx = 0; dx < 6; dx += 2) {
-          if (rnd() < 0.5) ctx.fillRect(x + dx, fy - 2 + wob, 2, 1);
           if (rnd() < 0.5) ctx.fillRect(x + dx, fy + fh + wob, 2, 1);
         }
       }
@@ -366,6 +366,14 @@ export function drawMoorNightBackdrop(
     const ry = Math.max(3, Math.round(rx * 0.26));
     fillCrispEllipse(ctx, px2, py2, rx + 1, ry + 1, idxCss(R.moonHalo), 0.28);
     fillCrispEllipse(ctx, px2, py2, rx, ry, idxCss(C.nightDeep), 0.9);
+    // Reflexe: 1-2 mist-Pixel in der Pfuetze (Mond/Wetterlicht, AD-Nachbesserung 3).
+    for (let k = 0; k < 2; k++) {
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = idxCss(C.mist);
+      ctx.fillRect(px2 + Math.floor(rnd() * rx) - (rx >> 1),
+        py2 + Math.floor(rnd() * ry) - (ry >> 1), 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // Warmer Laternen-Lichtpool: 3 gestufte crisp-Kreise (R>B, ZIELBILD-Kreis),
@@ -376,9 +384,12 @@ export function drawMoorNightBackdrop(
 
   // Laternen-Pfosten am Pool-Zentrum (AD-Korrektur 3): der Lichtkreis hat
   // einen Emittenten — Pfosten + leuchtende Laterne (wie moor-laternenpfahl).
+  // Pfosten endet VOR der Steuerungs-Zeile (AD-Nachbesserung 1: schneidet
+  // sonst die Footer-Texte).
   ctx.globalAlpha = 1;
+  const poleEnd = H - Math.round(H * 0.14);
   ctx.fillStyle = idxCss(C.nightSlate);
-  ctx.fillRect(L.poolX - 1, L.poolY + 4, 2, H - L.poolY - 4); // Pfosten
+  ctx.fillRect(L.poolX - 1, L.poolY + 4, 2, poleEnd - L.poolY - 4); // Pfosten
   ctx.fillRect(L.poolX - 4, L.poolY + 4, 8, 2); // Fuss
   fillCrispCircle(ctx, L.poolX, L.poolY, 7, idxCss(C.amber), 0.7);
   fillCrispCircle(ctx, L.poolX, L.poolY, 4, idxCss(C.lanternWhite), 0.95);

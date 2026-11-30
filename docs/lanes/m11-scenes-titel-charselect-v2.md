@@ -72,7 +72,34 @@ Test-Anpassung: Draw-Pfad-Toleranz rechte/untere Kante auf +96 px (Torf-/Pfuetze
 Ellipsen laufen absichtlich ue die Bildkante, Canvas clippt). 14 Tests gruen,
 Full-Test rc=0, Build rc=0. Nachher-R2-Shots: shots/abnahme/m11-titel-v2-nachher-r2-*.
 
-### AD-Runde 2: (offen)
+### AD-Runde 2: PASS (alle Kriterien >= 4)
+
+| Kriterium | R1 | R2 |
+|---|---|---|
+| 1 Gleiche Welt wie ZIELBILD (Laien-Regel) | 2,5 | **4** |
+| 2 Lesbarkeit Text/Panels | 4,5 | 4,5 |
+| 3 Keine Klischee-Fails | 4 | 4 |
+| 4 Kohärenz Title <-> CharSelect | 4,5 | 4,5 |
+
+AD: „Moor-Elemente stimmen mit ZIELBILD/REF-titel ueberein — ein Laie wuerde das
+jetzt derselben Welt wie die Run-Szene zuordnen." Optionale Nachbesserungen (keine
+Abnahme-Huerde) umgesetzt im Final-Commit: Pfosten endet vor der Steuerungs-Zeile,
+Nebel-Dither-Kante nur 1 px unten (keine Strichellinie), Pfuetzen mit mist-Reflexen.
+Final-Shots: shots/abnahme/m11-titel-v2-abnahme-{title,charselect}-1280x720.png.
+
+## Bilanz
+
+- Deliverables: src/scenes/Title.ts (v2-Moor-Grund: moorNightLayout/moorNightRamp/
+  drawMoorNightBackdrop/ensureMoorNightBackdrop + Szenen-Wiring), src/scenes/
+  CharSelect.ts (gleicher Grund + Kontrast-Lasur), scripts/m11-titel-v2-probe.mjs,
+  tests/scenes-titel-v2.test.ts (14 Pins), shots/abnahme/m11-titel-v2-*.png
+  (Vorher/Nachher/R2/Abnahme), Lane-Doku.
+- Metrik (Probe, iGPU Intel RPL-S): Title Luma 10,6 -> 13,2 %, CharSelect 11,6 ->
+  13,4 %, warm/kuehl-Struktur im Draw-Pfad gepinnt (cool>warm ~2:1 wie ZIELBILD).
+- Abnahme: art-director PASS (R2, alle Kriterien >= 4/5, Laien-Regel erfuellt).
+- Tests: Full-Suite rc=0 (4783 Tests), Build rc=0, kein JS-Fehler im Probe-Lauf.
+- Grafik-Todo 3.8 erledigt (Vault aktualisiert).
+
 
 ## Offene Punkte / Meldepflichten
 
