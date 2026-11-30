@@ -74,13 +74,24 @@ nach der Messung — Tempo-Regeln 27.11.).
 
 - `terrain.ts`: Boden-Textur je Chunk-Variante (`groundTileVariant(cx,cz,WORLD_SEED)`),
   Variante 0 bytegleich, Makro-Felder bleiben geteilt (Naht-Kontinuität).
-- Ergebnis: (wird eingetragen)
+- Stand 2026-11-30 (Commit 5e536757, WIP): Code komplett — TerrainRing baut
+  `GROUND_TILE_VARIANTS` Materialien (Toon-Pipeline unverändert, nur andere
+  Strukturtextur), `buildChunk` wählt `groundTileVariant(cx, cz, WORLD_SEED)`
+  und pinnt die Variante an `mesh.userData.groundVariant`; `setDebugBasic`
+  ersetzt je Variante. UV-Skala /4 und BIOME_TINTS bytegleich (ERHALT).
+  `npx tsc --noEmit`: verbleibende Fehler sind AUSSCHLIESSLICH die fehlenden
+  feinschliff-Exporte (2× TS2305 + TS2554 3-Arg, Beleg im Commit) — der Rest
+  ist typfehlerfrei. Verifikation (tsc fehlerfrei + Tests) folgt unmittelbar
+  nach dem feinschliff-Merge (Wächter aktiv).
 
 ## K3 — Test-Pins (post-Merge)
 
 - `tests/render3d-groundtex-chunkvariant.test.ts`: Varianten-Verteilung
   deterministisch je Seed, Variante-0-Bytegleichheit, Naht im Band, Negativ-Check.
-- Ergebnis: (wird eingetragen)
+- Stand 2026-11-30 (Commit 5e536757, WIP): 10 Tests geschrieben. Lokal laufen
+  5/10 grün (Wiring-Source-Pins, UV, Tints, Negativ-Check-Rahmen); 5 brauchen
+  die feinschliff-Exporte (`GROUND_TILE_VARIANTS`, `groundTileVariant`,
+  3-Arg-`makeGroundTextureData`) — aktiv mit deren Merge.
 
 ## K4 — Nachher-Probe + Abnahme (post-Merge)
 
