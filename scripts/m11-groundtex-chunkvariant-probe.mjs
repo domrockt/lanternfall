@@ -43,6 +43,7 @@ function arg(name, fallback) {
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
 
+let out;
 const result = {
   script: "scripts/m11-groundtex-chunkvariant-probe.mjs",
   at: new Date().toISOString(),
@@ -64,7 +65,13 @@ const result = {
 // ---------- Generator rein lesend ausführen (Muster struktur-probe) ----------
 
 async function loadGroundtex() {
-  const gtSrc = readFileSync(join(REPO, "src/worldgen/groundtex.ts"), "utf8");
+  // --groundtex <pfad>: alternativer, nur lesender Quellstand (z. B. feinschliff-
+  // Worktree, solange deren Merge auf main aussteigt). Default: eigenes Repo.
+  const gtPath = process.argv.includes("--groundtex")
+    ? resolve(process.argv[process.argv.indexOf("--groundtex") + 1])
+    : join(REPO, "src/worldgen/groundtex.ts");
+  result.groundtexSource = gtPath;
+  const gtSrc = readFileSync(gtPath, "utf8");
   const tmpDir = join(homedir(), "tmp/m11-render3d-groundtex-chunkvariant");
   mkdirSync(tmpDir, { recursive: true });
   const tmpJs = join(tmpDir, `groundtex-${LABEL}-${process.pid}.mjs`);
@@ -293,14 +300,164 @@ async function main() {
   result.pass = relevant.every((k) => checks[k] === true);
 
   mkdirSync(EVID, { recursive: true });
-  const out = join(EVID, `${LABEL}.json`);
+  out = join(EVID, `${LABEL}.json`);
   writeFileSync(out, JSON.stringify(result, null, 2));
   console.log(JSON.stringify({ out, pass: result.pass, variantSupport: result.variantSupport, wiederholung: result.wiederholung, naht: result.naht, checks }, null, 2));
+
+  if (process.argv.includes("--shots")) await camShots();
+}
+
+// ---------- Kontaktbogen weit/nahe (TerrainRing mit Varianten-Wiring) --------
+
+async function camShots() {
+  const { spawn } = await import("node:child_process");
+  const BASE = "http://127.0.0.1:6423";
+  const PORT = 6423;
+  const SHOTDIR = join(REPO, "shots/abnahme");
+  mkdirSync(SHOTDIR, { recursive: true });
+
+  // Der Probe-Body ersetzt main.ts und baut die SZENE MIT DEM GEWIREDEN
+  // TerrainRing (Material je groundTileVariant) — echter Produktionspfad.
+  const body = `import * as THREE from "${BASE}/node_modules/three/build/three.module.js";
+import { TerrainRing, WORLD_SEED, terrainHeight } from "${BASE}/src/render3d/terrain";
+import { LightsRig } from "${BASE}/src/render3d/lights";
+import { PostPipeline } from "${BASE}/src/render3d/post";
+import { ZIELSZENE_CAM_GAME, ZIELSZENE_RES_W, ZIELSZENE_RES_H } from "${BASE}/src/render3d/zielszene";
+import { biomeWeights } from "${BASE}/src/worldgen/biome";
+
+const W = ZIELSZENE_RES_W, H = ZIELSZENE_RES_H;
+const canvas = document.createElement("canvas");
+document.body.appendChild(canvas);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+{ const gl = renderer.getContext(); gl.disable(gl.DITHER); }
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, W / H, 0.5, 400);
+const ring = new TerrainRing();
+scene.add(ring.group);
+const lights = new LightsRig(scene);
+const post = new PostPipeline(renderer, W, H);
+const biomeScratch = new Float32Array(3);
+
+function frames(n) {
+  return new Promise((res) => {
+    let i = 0;
+    const step = () => (++i >= n ? res() : requestAnimationFrame(step));
+    step();
+  });
+}
+
+window.__gsp = {
+  rendererString: (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    } catch { return "unknown"; }
+  })(),
+  async shot(i) {
+    // 0 = weit: Übersicht 3x3 Chunks (96 m) um (48,48) — Varianten-Mix sichtbar;
+    // 1 = nahe: Game-Cam am Chunk-Grenzbereich (40,40).
+    let groundY;
+    if (i === 0) {
+      groundY = terrainHeight(48, 48);
+      camera.position.set(48, 115, 48 + 95);
+      camera.fov = 42;
+      camera.updateProjectionMatrix();
+      camera.lookAt(48, groundY, 48);
+      lights.update(48, 48, 0);
+      lights.setBiome(biomeWeights(48, 48, WORLD_SEED, biomeScratch));
+      ring.update(48, 48);
+    } else {
+      const { dist, tiltDeg, fov, lift } = ZIELSZENE_CAM_GAME;
+      groundY = terrainHeight(40, 40);
+      const tilt = (tiltDeg * Math.PI) / 180;
+      camera.position.set(40, groundY + Math.sin(tilt) * dist, 40 - Math.cos(tilt) * dist);
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(40, groundY + lift, 40);
+      lights.update(40, 40, 0);
+      lights.setBiome(biomeWeights(40, 40, WORLD_SEED, biomeScratch));
+      ring.update(40, 40);
+    }
+    await frames(3);
+    post.render(scene, camera);
+    return { url: canvas.toDataURL("image/png"), groundY };
+  },
+};
+`;
+
+  const vite = spawn(
+    process.execPath,
+    ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"],
+    { cwd: REPO, stdio: ["ignore", "ignore", "inherit"] },
+  );
+
+  function loadPlaywright() {
+    try {
+      return require("playwright");
+    } catch {
+      return require("/usr/lib/node_modules/playwright");
+    }
+  }
+  function saveDataUrl(dataUrl, path) {
+    writeFileSync(path, Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64"));
+  }
+
+  const names = ["weit", "nahe"];
+  try {
+    // Dev-Server bereit warten (max 30 s, kein sleep-Polling außerhalb des Laufs).
+    let ready = false;
+    for (let i = 0; i < 120 && !ready; i++) {
+      try {
+        const r = await fetch(`${BASE}/src/render3d/index.html`);
+        ready = r.ok;
+      } catch {
+        await new Promise((res) => setTimeout(res, 250));
+      }
+    }
+    if (!ready) throw new Error("dev server nicht bereit");
+    const pw = loadPlaywright();
+    const browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    await context.route("**/src/render3d/main.ts*", (route) =>
+      route.fulfill({ status: 200, contentType: "text/javascript", body }),
+    );
+    page.on("pageerror", (e) => result.errors.push(`pageerror: ${e.message}`));
+    page.on("console", (m) => {
+      if (m.type() === "error") result.errors.push(`console: ${m.text()}`);
+    });
+    await page.goto(`${BASE}/src/render3d/index.html?groundtex-chunkvariant=1`, { waitUntil: "load" });
+    await page.waitForFunction("() => window.__gsp", null, { timeout: 20000 });
+
+    result.rendererString = await page.evaluate("window.__gsp.rendererString");
+    result.rendererValid = !/SwiftShader/i.test(result.rendererString);
+
+    result.shots = {};
+    for (let i = 0; i < 2; i++) {
+      const s = await page.evaluate(`window.__gsp.shot(${i})`);
+      const p = join(SHOTDIR, `m11-groundtex-chunkvariant-${names[i]}.png`);
+      saveDataUrl(s.url, p);
+      result.shots[names[i]] = { path: p, groundY: s.groundY };
+    }
+    writeFileSync(out, JSON.stringify(result, null, 2));
+    console.log(`[chunkvariant-probe] shots ok, renderer=${result.rendererString}, errors=${result.errors.length}`);
+    await browser.close();
+  } catch (e) {
+    result.errors.push(String(e?.stack ?? e));
+    writeFileSync(out, JSON.stringify(result, null, 2));
+    console.error(result.errors[0]);
+  } finally {
+    vite.kill("SIGTERM");
+  }
 }
 
 main().catch((e) => {
   result.errors.push(String(e?.stack ?? e));
-  writeFileSync(join(EVID, `${LABEL}.json`), JSON.stringify(result, null, 2)).catch?.(() => {});
   mkdirSync(EVID, { recursive: true });
   writeFileSync(join(EVID, `${LABEL}-error.json`), JSON.stringify(result, null, 2));
   console.error(result.errors[0]);

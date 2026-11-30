@@ -24,6 +24,23 @@ export const GROUND_TILE_M = 4;
 /** Pfützen-Schwelle im dritten Wert-Rausch (abgegrenzte Nass-Formen, AD-Hebel 4). */
 export const GROUND_PUDDLE_T = 0.72;
 
+/**
+ * Feinschliff (c): Anzahl der Kachel-Varianten — terrain.ts kann je Chunk-Position
+ * eine Variante wählen (groundTileVariant) — benachbarte Chunks wiederholen
+ * sich im Nah-Cam sichtbar weniger, das Makro-Feld (und damit die Naht-
+ * Kontinuität) bleibt geteilt.
+ */
+export const GROUND_TILE_VARIANTS = 2;
+
+/**
+ * Deterministische Varianten-Zuteilung je Chunk-Position (gleicher Chunk →
+ * gleiche Variante, unabhängig von Lade-Reihenfolge). Wiring (terrain.ts) folgt
+ * auf main — diese Lane ändert nur den Generator.
+ */
+export function groundTileVariant(cx: number, cz: number, seed: number): number {
+  return hash2(cx | 0, cz | 0, seed ^ 0x71a3) < 0.5 ? 0 : 1;
+}
+
 export interface GroundTextureData {
   size: number;
   /** RGBA, r=g=b (neutral), a = 255. */
@@ -76,10 +93,24 @@ function group(v: number, g: number): number {
  * Erzeugt die kachelbare, neutrale Boden-Strukturtextur (128 Texel/m).
  * Luminanzband 0,30–1,00 (wie die alte Textur 0,35–1,00, durch Struktur
  * etwas erweitert) — Tint/Licht machen die Farbe.
+ *
+ * Feinschliff (c, Kachel-Wiederholung): `variant` wählt eine von
+ * GROUND_TILE_VARIANTS Kachel-Varianten. Varianten teilen die MAKRO-Felder
+ * (Nass-Patches, Pfützen — gleiche Formen und Naht-Eigenschaften), unterscheiden
+ * sich aber in der MIKRO-Struktur (Riss-Netz, Korn, Mond-Schimmer) → benachbarte
+ * Chunks wiederholen sich im Nah-Cam nicht mehr. Variante 0 ist bytegleich zum
+ * bisherigen Ergebnis. Bewusst KEINE Rotation: sie würde das geteilte Makro-Feld
+ * mitdrehen und die Naht an Chunk-Grenzen brechen (Erhalt "Kachelung").
  */
-export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug): GroundTextureData {
+export function makeGroundTextureData(
+  seed: number,
+  debug?: GroundTextureDebug,
+  variant = 0,
+): GroundTextureData {
   const s = GROUND_TEX_PX;
   const data = new Uint8Array(s * s * 4);
+  // Mikro-Seed der Variante: variant 0 → identisch zum Basis-Seed (Pin).
+  const mSeed = (seed ^ Math.imul(variant, 0x9e3779b9)) | 0;
 
   // Riss-Netz: Random-Walks auf dem Kachelraster — Ankerpunkte aus dem Seed,
   // Walks WRAPPEN (Modulo) → nahtlos. AD-Hebel 1 (Urteil 3,5 → >= 4):
@@ -91,13 +122,17 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
   const crackSeeds: { x: number; y: number; dir: number; len: number }[] = [];
   for (let i = 0; i < 14; i++) {
     crackSeeds.push({
-      x: hash2(i, 1, seed ^ 0x51a7) * s,
-      y: hash2(i, 2, seed ^ 0x51a7) * s,
-      dir: hash2(i, 3, seed ^ 0x51a7) * Math.PI * 2,
-      len: 120 + hash2(i, 4, seed ^ 0x51a7) * 100,
+      x: hash2(i, 1, mSeed ^ 0x51a7) * s,
+      y: hash2(i, 2, mSeed ^ 0x51a7) * s,
+      dir: hash2(i, 3, mSeed ^ 0x51a7) * Math.PI * 2,
+      len: 120 + hash2(i, 4, mSeed ^ 0x51a7) * 100,
     });
   }
   const crack = new Float32Array(s * s); // 0 = kein Riss, 1 = Kern
+  // Feinschliff (a): Verzweigungsgrad deterministisch je Seed begrenzen —
+  // hartes globales Zweig-Budget je Kachel + kleinere Sub-Walk-Budgets.
+  // AD-Abnahme (Struktur-Lane, 4/5): "rechtes Netzwerk dicht verworfen".
+  let branchBudget = 14;
   // Alle Walk-Punkte (für die Verkettung zu verbundenen Netzwerken).
   const walkPts: number[] = [];
   // Stempel: setze alle Zellen im Umkreis r (mit Wrap) auf max(strength).
@@ -114,18 +149,18 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
   }
   for (let k = 0; k < crackSeeds.length; k++) {
     const c = crackSeeds[k];
-    // Netzwerk: Startpunkt mit ~80 % auf einem PUNKT eines vorherigen Walks
+    // Netzwerk: Startpunkt mit ~70 % auf einem PUNKT eines vorherigen Walks
     // (Kette) statt isoliert — alle Kern-Punkte sind in walkPts gesammelt.
     let startX = c.x;
     let startY = c.y;
-    if (k > 0 && walkPts.length > 0 && hash2(k, 9, seed ^ 0x51a7) < 0.8) {
-      const j = 2 * Math.floor(hash2(k, 10, seed ^ 0x51a7) * (walkPts.length / 2));
+    if (k > 0 && walkPts.length > 0 && hash2(k, 9, mSeed ^ 0x51a7) < 0.7) {
+      const j = 2 * Math.floor(hash2(k, 10, mSeed ^ 0x51a7) * (walkPts.length / 2));
       startX = walkPts[j];
       startY = walkPts[j + 1];
     }
     type Sub = { x: number; y: number; dir: number; len: number };
     const queue: Sub[] = [{ x: startX, y: startY, dir: c.dir, len: c.len }];
-    let budget = c.len + 3 * 70; // harte Obergrenze für alle Sub-Walks dieses Kerns
+    let budget = c.len + 70; // kleinere Obergrenze: weniger dichte Verzweigung
     while (queue.length > 0 && budget > 0) {
       const w = queue.shift()!;
       let x = w.x;
@@ -133,20 +168,28 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
       let dir = w.dir;
       for (let i = 0; i < w.len && budget > 0; i++) {
         budget--;
-        dir += (hash2(Math.round(x), Math.round(y), seed ^ 0xbeef) - 0.5) * 0.6;
+        dir += (hash2(Math.round(x), Math.round(y), mSeed ^ 0xbeef) - 0.5) * 0.6;
         x = ((x + Math.cos(dir)) % s + s) % s;
         y = ((y + Math.sin(dir)) % s + s) % s;
         // Kern 2-3 px: Radius variiert langsam entlang des Walks (1,0-1,5)
-        const r = 1.0 + hash2(i >> 3, k + 20, seed ^ 0x51a9) * 0.5;
+        const r = 1.0 + hash2(i >> 3, k + 20, mSeed ^ 0x51a9) * 0.5;
         stamp(x, y, r, 1);
         if ((i & 3) === 0) walkPts.push(x, y); // Sampling für die Verkettung
-        // Verzweigung: Sub-Walk wächst aus dem Kern (Netzwerk-Tiefe)
-        if (hash2(Math.round(x), Math.round(y), seed ^ 0x777) < 0.06 && queue.length < 3) {
+        // Verzweigung: Sub-Walk wächst aus dem Kern (Netzwerk-Tiefe) —
+        // Wahrscheinlichkeit halbiert (0.06 → 0.03), Queue 3 → 2, globales
+        // Zweig-Budget: das Netzwerk bleibt verbunden, verheddert sich aber
+        // nicht mehr (AD: "dicht verworfen").
+        if (
+          hash2(Math.round(x), Math.round(y), mSeed ^ 0x777) < 0.02 &&
+          queue.length < 2 &&
+          branchBudget > 0
+        ) {
+          branchBudget--;
           queue.push({
             x,
             y,
-            dir: dir + (hash2(Math.round(x), Math.round(y), seed ^ 0x778) - 0.5) * 2.2,
-            len: 25 + hash2(Math.round(x), Math.round(y), seed ^ 0x779) * 45,
+            dir: dir + (hash2(Math.round(x), Math.round(y), mSeed ^ 0x778) - 0.5) * 2.2,
+            len: 25 + hash2(Math.round(x), Math.round(y), mSeed ^ 0x779) * 45,
           });
         }
       }
@@ -167,7 +210,7 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     const cell = 8; // 64x64 Zellen
     for (let cy = 0; cy < s / cell; cy++) {
       for (let cx = 0; cx < s / cell; cx++) {
-        if (hash2(cx, cy, seed ^ 0x3001) > 0.045) continue;
+        if (hash2(cx, cy, mSeed ^ 0x3001) > 0.045) continue;
         // Nass-Feld an der Zellmitte (gleiche Mischung wie im Pixel-Loop)
         const mx = ((cx * cell + cell / 2) * 4) / s;
         const my = ((cy * cell + cell / 2) * 4) / s;
@@ -176,12 +219,12 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
         const pC =
           wrapNoise(((cx * cell + 4) * 8) / s, ((cy * cell + 4) * 8) / s, 8, seed ^ 0x4001);
         if (wetC <= 0.62 && pC <= GROUND_PUDDLE_T) continue; // nur in Nass-Formen
-        const t = hash2(cx, cy, seed ^ 0x3002);
+        const t = hash2(cx, cy, mSeed ^ 0x3002);
         const w = t < 0.35 ? 2 : t < 0.65 ? 3 : 4; // 2-4 px breit
-        const h = w === 2 && hash2(cx, cy, seed ^ 0x3003) < 0.5 ? 2 : 1; // Fläche 2-4 px
-        const ox = cx * cell + Math.floor(hash2(cx, cy, seed ^ 0x3004) * (cell - w));
-        const oy = cy * cell + Math.floor(hash2(cx, cy, seed ^ 0x3005) * (cell - h));
-        const bright = 0.96 + hash2(cx, cy, seed ^ 0x3006) * 0.04;
+        const h = w === 2 && hash2(cx, cy, mSeed ^ 0x3003) < 0.5 ? 2 : 1; // Fläche 2-4 px
+        const ox = cx * cell + Math.floor(hash2(cx, cy, mSeed ^ 0x3004) * (cell - w));
+        const oy = cy * cell + Math.floor(hash2(cx, cy, mSeed ^ 0x3005) * (cell - h));
+        const bright = 0.96 + hash2(cx, cy, mSeed ^ 0x3006) * 0.04;
         // Riss-Kerne nicht überstäuben (sonst zerschneiden sie Cluster zu
         // Einzelpixeln); Cluster mit < 2 px übrig fallen lassen.
         let n = 0;
@@ -205,6 +248,12 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     }
   }
 
+  // Pfützen-Rausch-Feld einmal vorberechnen (Rand-AA braucht Nachbarschafts-
+  // Gradienten; Werte identisch zum bisherigen wrapNoise-Aufruf im Pixel-Loop).
+  const pF = new Float32Array(s * s);
+  for (let py = 0; py < s; py++)
+    for (let px2 = 0; px2 < s; px2++) pF[py * s + px2] = wrapNoise((px2 * 8) / s, (py * 8) / s, 8, seed ^ 0x4001);
+
   for (let y = 0; y < s; y++) {
     for (let x = 0; x < s; x++) {
       // Makro: Nass-/Trocken-Patches in 2 Skalen (Wellenlängen ~128 px = 1 m
@@ -215,29 +264,47 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
         wrapNoise((x * 12) / s, (y * 12) / s, 12, seed ^ 0x1002) * 0.35;
       // Pfützen: drittes, großskaliges Wert-Rausch → abgegrenzte Nass-Formen
       // (AD-Hebel 4 — vorher fehlten sie komplett).
-      const p = wrapNoise((x * 8) / s, (y * 8) / s, 8, seed ^ 0x4001);
+      const p = pF[y * s + x];
       const isPuddle = p > GROUND_PUDDLE_T;
       if (isPuddle) puddleF[y * s + x] = 1;
       // Feinkorn: 2-px-Gruppen + mittlere Skala (Torf-Brösel). In Pfützen und
       // Nass-Patches gedämpft (Wasser glättet).
       const grain =
-        hash2(group(x, 2), group(y, 2), seed ^ 0x2001) * 0.55 +
-        hash2(group(x, 5), group(y, 5), seed ^ 0x2002) * 0.45;
+        hash2(group(x, 2), group(y, 2), mSeed ^ 0x2001) * 0.55 +
+        hash2(group(x, 5), group(y, 5), mSeed ^ 0x2002) * 0.45;
 
       // Nass-Kern (für Glättung + Verdunkelung)
       const wetK = wet > 0.62 ? Math.min(1, (wet - 0.62) / 0.25) : 0;
-      const gAmp = isPuddle ? 0.05 : 0.4 - 0.25 * wetK;
+
+      // Feinschliff (b, AD-Abnahme: "Ränder teils hart/vektorhaft"): die
+      // Nass-/Trocken-Grenze der Pfützen über ~1-2 px antialiasen. Bandbreite
+      // aus dem lokalen Gradienten des Pfützen-Rauschs (flache Stellen → Mindest-
+      // breite), smoothstep-Blende zwischen Trocken- (+ Ufer-Saum, ebenfalls
+      // weich über die Bandbreite gerampt statt harte Schwelle) und Nass-Wert.
+      // Die Pfützen-FORM (Debug-Maske, Schwelle GROUND_PUDDLE_T) bleibt
+      // unverändert — nur der Werteübergang wird weich.
+      const grad =
+        Math.max(
+          Math.abs(pF[y * s + ((x + 1) % s)] - pF[y * s + ((x - 1 + s) % s)]),
+          Math.abs(pF[((y + 1) % s) * s + x] - pF[((y - 1 + s) % s) * s + x]),
+        ) * 0.5;
+      const eps = Math.max(grad * 1.5, 0.006);
+      const tEdge = Math.min(1, Math.max(0, (p - (GROUND_PUDDLE_T - eps)) / (2 * eps)));
+      const q = tEdge * tEdge * (3 - 2 * tEdge);
 
       // Basis-Luminanz: Makro-Amplitude 0.6 → 0.8 (AD-Hebel 3 — bei Toon-3-Stufen
-      // kommt die Wertdifferenz Nass/Trocken fast nur aus der Textur).
-      let v = 0.62 + (wet - 0.5) * 0.8 + (grain - 0.5) * gAmp;
+      // kommt die Wertdifferenz Nass/Trocken fast nur aus der Textur). Feinkorn:
+      // in Pfützen gedämpft (Wasser glättet) — jetzt WEICH über die Blende
+      // statt hart an der Masken-Grenze.
+      const v0 = 0.62 + (wet - 0.5) * 0.8;
+      const vDry = v0 + (grain - 0.5) * (0.4 - 0.25 * wetK);
+      const vPud = v0 + (grain - 0.5) * 0.05;
 
-      // Pfütze: dunkel + glatt; Ufer-Saum leicht heller (Abgrenzung der Form).
-      if (isPuddle) {
-        v = v * 0.6 - 0.02;
-      } else if (p > GROUND_PUDDLE_T - 0.05) {
-        v = Math.min(1, v * 1.06 + 0.02);
-      }
+      // Ufer-Saum: weich über die Bandbreite (vorher harte Schwelle T-0.05).
+      const shoreW = Math.min(1, Math.max(0, (p - (GROUND_PUDDLE_T - 0.05)) / 0.05));
+      const vd = Math.min(1, vDry * (1 + 0.06 * shoreW) + 0.02 * shoreW);
+      const vp = vPud * 0.6 - 0.02; // Pfütze: dunkel + glatt
+      let v = vd + (vp - vd) * q;
 
       // Nass-Patches: dunkler (Verdunkelung 0.3 → 0.45, AD-Hebel 3).
       if (wetK > 0) v *= 1 - 0.45 * wetK;

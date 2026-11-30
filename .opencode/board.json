@@ -38829,34 +38829,51 @@
       "id": 23157,
       "title": "m11-render3d-groundtex-chunkvariant K1: Vorher-Probe + Grenzen fixieren",
       "description": "Kachel-Wiederholungs-Metrik (Paar-Diff/Korrelation ueber 4x4-Chunks) + Naht-Kontrolle auf main (ohne Varianten). Grenzen VOR der Messung in docs/lanes/m11-render3d-groundtex-chunkvariant.md fixieren. Beleg ~/games/.evidence/m11-render3d-groundtex-chunkvariant/vorher.json. Abnahme: vorher.json committed, Wiederholung = 0 reproduzierbar, Naht <= Kontrolle.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T00:49:56Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: Grenzen fixieren -> Vorher-Probe auf main"
+        },
+        {
+          "at": "2026-11-30T01:01:12Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit 9eaffd1f: Grenzen vor Messung fixiert (Lane-Doku), Probe scripts/m11-groundtex-chunkvariant-probe.mjs, Vorher ~/games/.evidence/m11-render3d-groundtex-chunkvariant/vorher.json — Paar-Diff 0 über 120 Chunk-Paare, Pearson 1.0, Naht 17.05 <= 2x Kontrolle 13.8 + 4 = 31.61. Negativ-Fall reproduziert."
         }
       ],
       "created": "2026-11-30T00:49:38Z",
-      "updated": "2026-11-30T00:49:56Z"
+      "updated": "2026-11-30T01:01:12Z"
     },
     {
       "id": 23158,
       "title": "m11-render3d-groundtex-chunkvariant K2: Wiring Varianten je Chunk",
       "description": "terrain.ts: makeGroundTexture je Chunk mit groundTileVariant(cx,cz,seed) + makeGroundTextureData(seed,debug,variant) (>=2 Varianten, Variante 0 bytegleich, Makro-Felder chunkuebergreifend geteilt). ERHALT: UV-Skala /4 + Biom-Tints bytegleich (Muster b5e701a7). groundtex.ts NICHT anfassen. Abnahme: npx tsc --noEmit gruen, Diff UV/Tints = 0.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T01:19:21Z",
+          "by": "build",
+          "text": "todo → doing: K2 Wiring implementiert (terrain.ts: Material je groundTileVariant, UV/Tints unberuehrt), Commit 5e536757 WIP. Verifikation (tsc/vitest) wartet auf feinschliff-Merge — tsc-Fehler NUR fehlende Exporte (belegt)."
+        }
+      ],
       "created": "2026-11-30T00:49:38Z",
-      "updated": "2026-11-30T00:49:38Z"
+      "updated": "2026-11-30T01:19:21Z"
     },
     {
       "id": 23159,
       "title": "m11-render3d-groundtex-chunkvariant K3: Test-Pins",
       "description": "tests/render3d-groundtex-chunkvariant.test.ts: Varianten-Verteilung deterministisch je Seed, Variante-0-Bytegleichheit, Naht-Metrik im Band, Negativ-Check (ohne Varianten = Vorher-Wert). Abnahme: npx vitest run tests/render3d-groundtex-chunkvariant.test.ts gruen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T01:19:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 Test-Pins geschrieben (tests/render3d-groundtex-chunkvariant.test.ts, 10 Tests). Lokal 5/10 gruen (Vorher-Pins), 5 warten auf feinschliff-Exporte. Commit 5e536757 WIP."
+        }
+      ],
       "created": "2026-11-30T00:49:38Z",
-      "updated": "2026-11-30T00:49:38Z"
+      "updated": "2026-11-30T01:19:21Z"
     },
     {
       "id": 23160,
