@@ -861,15 +861,21 @@ export const REED_MIRROR_ORGANIC_HI = 1.25;
 // Nachbarzelle geblendet — das liest sich als organische STUFE (Plateau–Stufe–
 // Plateau), nicht als harte Kastenkante. Sicherheitshalbe: die effektive
 // Halbbreite wird auf HALF_W_MAX geklemmt (schmal bleibt, w2-Punkt < 0.1 m).
-/** Zellgröße des Stufen-Rasters entlang des Strichs (m). */
-export const REED_MIRROR_STEP_M = 0.24;
-/** Stufen-Faktor einwärts (Stufe nach innen). */
-export const REED_MIRROR_STEP_LO = 0.5;
+/** Zellgröße des Stufen-Rasters entlang des Strichs (m). Feiner als w4 (0.24):
+ * auch kürzere Horste bekommen ≥ 2 Zellen → Stufen auf mehr Schilfe
+ * (w4 offener Punkt 1; Sweep über 24 Kandidaten, Zielkorridor mean ≥ 1.2 /
+ * ≥ 10/12 Horste / max ≤ 3: 0.18 · LO 0.4 · THR_HI 0.85 = mean 1.33). */
+export const REED_MIRROR_STEP_M = 0.18;
+/** Stufen-Faktor einwärts (Stufe nach innen). Tiefer als w4 (0.5): die Stufen-
+ * Amplitude überschreitet die 0.02-m-Sichtbarkeits-Schwelle zuverlässig. */
+export const REED_MIRROR_STEP_LO = 0.4;
 /** Stufen-Faktor auswärts (Stufe nach außen). */
 export const REED_MIRROR_STEP_HI = 1.2;
-/** Hash-Schwellen: < THR_LO → LO, > THR_HI → HI, sonst neutral (1.0). */
+/** Hash-Schwellen: < THR_LO → LO, > THR_HI → HI, sonst neutral (1.0).
+ * THR_HI 0.85 (statt 0.9): weniger neutrale Zellen → weniger stufenlose
+ * Mittelstrecken pro Horst. */
 export const REED_MIRROR_STEP_THR_LO = 0.55;
-export const REED_MIRROR_STEP_THR_HI = 0.9;
+export const REED_MIRROR_STEP_THR_HI = 0.85;
 /** Übergangs-Breite am Zellende (Anteil der Zelle, smoothstep — organisch). */
 export const REED_MIRROR_STEP_SOFT = 0.12;
 /** Sicherheits-Klemme der effektiven Halbbreite (schmal bleibt < 0.1 m). */
