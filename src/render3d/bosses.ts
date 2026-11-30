@@ -2389,17 +2389,19 @@ export const MOOR_QUEEN_GLOW_TICKS = 96;
 export const MOOR_QUEEN_GLOW_BASE = 0.55;
 export const MOOR_QUEEN_GLOW_PULSE = 0.25;
 /** Glow-Spot-Höhen als Anteile der Boss-Höhe: Krone (0,96), Brust/Umhang
- *  (0,62), Moos-Sockel (0,08) — ZIELBILD-Merkmale. z = Fallback-Front-Offset,
- *  wirksam nur, wenn der Konstruktions-Raycast keine Oberfläche findet; die
- *  wirksame Position wird EINMAL pro Layer auf die echte GLB-Front-Oberfläche
- *  gesetzt (Raycast von vorn, +3 % h Abstand — Iteration 2: 5 % lasen sich
- *  im Closeup noch als schwebende Kugel, Parallax). Probe-Befund 1: feste
- *  z-Werte (0,10–0,16 m) lagen IM Körper (Modelltiefe ~1,49 m) und lasen
- *  sich als gelbweißer Blob mit Quadrat-Artefakt durchs transparente Material. */
+ *  (0,62), Moos-Sockel (0,08) — ZIELBILD-Merkmale. anchor:
+ *  - "surface": Position per Konstruktions-Raycast auf die echte GLB-Oberfläche
+ *    (+2 cm) — Krone/Sockel (breite Flächen, kleine Parallaxe).
+ *  - "axis": auf der Körper-Mittelachse (x=0, depthTest aus) — AD-Runde 2
+ *    (Messbeleg Orb-Zentroid): ein Surface-Anker an der BRUST verschiebt sich
+ *    durch die schräge Closeup-Kamera (x +1,5 h) optisch ~60 px neben den
+ *    Arm (Parallaxe × Front-z). Der Axis-Anker überlappt die Torso-Silhouette
+ *    garantiert und liest sich als Glow AUS dem Körper. z = Fallback, wirksam
+ *    nur ohne Raycast-Treffer. */
 export const MOOR_QUEEN_GLOW_SPOTS = [
-  { frac: 0.96, z: 0.1, scaleFrac: 0.12 },
-  { frac: 0.72, z: 0.4, scaleFrac: 0.14 },
-  { frac: 0.08, z: 0.6, scaleFrac: 0.26 },
+  { frac: 0.96, z: 0.1, scaleFrac: 0.12, anchor: "surface" },
+  { frac: 0.72, z: 0.4, scaleFrac: 0.14, anchor: "axis" },
+  { frac: 0.08, z: 0.6, scaleFrac: 0.26, anchor: "surface" },
 ] as const;
 
 /** Pose der moor_queen zu einem Sim-Tick (Winkel rad, lift in Metern). */
@@ -2531,13 +2533,17 @@ export class MoorQueenPropLayer {
     const rayDir = new THREE.Vector3(0, 0, -1);
     for (const spot of MOOR_QUEEN_GLOW_SPOTS) {
       const yLocal = (spot.frac - 0.55) * h;
-      rayOrigin.set(0, yLocal, 4);
-      surfaceRay.set(rayOrigin, rayDir);
-      const hits = surfaceRay.intersectObject(mesh, false);
-      // art-director-Runde 1 (Blob neben dem Torso): Sprite EXAKT auf den
-      // Trefferpunkt (x UND y UND z) + 2 cm vor die Oberfläche — früher wurde
-      // nur z übernommen und der Spot schwebte durch die Kamera-Parallaxe
-      // neben dem Körper.
+      const axis = spot.anchor === "axis";
+      if (!axis) {
+        rayOrigin.set(0, yLocal, 4);
+        surfaceRay.set(rayOrigin, rayDir);
+      }
+      const hits = axis ? [] : surfaceRay.intersectObject(mesh, false);
+      // "surface": exakt auf dem Trefferpunkt (x UND y UND z) + 2 cm vor die
+      // Oberfläche (AD-Runde 1: nur-z-Anker schwebte). "axis": Körper-Mittel-
+      // achse, depthTest aus — AD-Runde 2 (Orb-Zentroid-Messung): ein Surface-
+      // Anker an der Brust verschiebt sich durch die schräge Closeup-Kamera
+      // optisch neben den Arm (Parallaxe × Front-z).
       const p = hits.length > 0 ? hits[0].point : null;
       const m = new THREE.SpriteMaterial({
         map: glowTex,
@@ -2545,11 +2551,15 @@ export class MoorQueenPropLayer {
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        depthTest: !axis,
         opacity: MOOR_QUEEN_GLOW_BASE,
       });
       this.glowMats.push(m);
       const s = new THREE.Sprite(m);
-      if (p) s.position.set(p.x, p.y, p.z + 0.02);
+      if (axis) {
+        s.renderOrder = 3; // nach dem Körper zeichnen (Glow AUS dem Körper)
+        s.position.set(0, yLocal, 0.05);
+      } else if (p) s.position.set(p.x, p.y, p.z + 0.02);
       else s.position.set(0, yLocal, spot.z);
       s.scale.setScalar(spot.scaleFrac * h);
       this.glow.add(s);
@@ -2676,8 +2686,10 @@ export function bootMoorQueenPropProbe(): void {
     const x = anchor.x;
     const z = anchor.z;
     if (camMode === "closeup") {
-      camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
-      camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
+      // AD-Runde 2 (Framing): lookAt/Distanz so, dass die Krone auch beim
+      // Hover-Max (+0,15 m) vollständig im Bild bleibt.
+      camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 2.05);
+      camera.lookAt(x, heightNearest(x, z) + h * 0.58, z);
     } else {
       const groundY = heightNearest(x, z);
       const tilt = (GAME.tiltDeg * Math.PI) / 180;
