@@ -1,0 +1,23 @@
+# Lane m11-assets-fels-wandtextur — DONE
+
+Kachelbare Fels-WANDtextur als Forge-Asset (Briefing Dom 2026-11-30T00:00Z), K1-K4 abgeschlossen,
+Karten #23830-#23833 done, Nachlauf #23834 backlog.
+
+- K1: assets/recipes/props/fels-wandtextur.json (kind picture, px 512, seamless tileable,
+  pin_colors aus ZIELBILD-Sampling #2b363c/#3e4850/#24323b/#2f453d). Commit 768650ae.
+- K2: 2 Forge-Bakes über requests.md + assetforge.py (Bremse eingehalten, kein 3. Anlauf):
+  ec41 (AD-R1 FAIL 3/5: Airbrush, zu hell, Naht 4-6×) → Rezept geschärft (c34f8b28) →
+  aa5b. Naht-Fix-Pass (Roll-Patch + Farbkalibrierung + 256er-Texel-Raster + 32-Farb-Palette),
+  Report: ~/games/.evidence/m11-assets-fels-wandtextur/aa5b-postfix-report.json.
+- K3: AD-Runde 2 = PASS, Variante v3 = 4/5 (Ziel ≥4 erreicht). Belege: v3-aa5b-fix{-tile3x3,
+  -wand-klippe,-naht-4x-gespiegelt}.png im .evidence-Ordner; Abnahme-Bilder in
+  shots/abnahme/m11-fels-wandtextur-v3-*.png.
+- K4: Handover in docs/lanes/m11-assets-fels-wandtextur.md — Asset
+  ~/games/.evidence/m11-assets-fels-wandtextur/v3-aa5b-fix.png + triplanar-Hinweis
+  (V-Achse = Welthöhe → Schichten horizontal, kein Strecken an Flanken; Moos-/Graskrone oben,
+  AO-Band am Fuß, Albedo ohne Baked-Shadows, Toon-Ramp darüber). Meldung an argus + env-artist
+  über teamchat (10ef39, 8ddd60). Integration bleibt bei kulisse-fix-sued.
+- Restbedarf (AD): Schmierflecken auf 2-3 Blöcken, Row-Naht ~20 → <12 → backlog #23834.
+
+Commits: 768650ae (K1), c34f8b28 (Rezept-Schärfung), 1c911f6e (K2/K3 WIP), e4476db7 (K4),
+8e1b4763 (Board-Pflege). Keine Mess-Sperre benutzt (kein FPS-/Echtzeit-Bezug).
