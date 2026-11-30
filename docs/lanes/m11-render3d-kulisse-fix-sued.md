@@ -356,3 +356,27 @@ Kartenstand unverändert: #23944/#23945/#23946 done, #23947 blocked an der
 Baum-Pin-Entscheidung (Lead/AD). Kontaktbögen (nachher7) aktuell zum letzten
 worldfield-Commit (2c659e9c). Kein weiterer Baum-Versuch (3-Anläufe-Regel),
 kein Code-Edit vor der Entscheidung.
+
+### Versuch 11 (10:48Z, Fortsetzungs-Job) — Ende der Warteschleife: AD-Entscheidung aktiv einholen
+
+Befund nach Versuch 6–10 (10:30–10:46Z): vier Fortsetzungs-Runs haben nur
+verifiziert und auf die Baum-Pin-Entscheidung gewartet (a57c3d 10:08Z,
+0b6d74 10:37Z — keine Antwort, ~40 min). Das ist genau die Polling-Schleife,
+die der Supervisor mehrfach gesteuert hat. Diese Session dreht den Modus:
+
+- **Analyse der Optionen (Nachtrag zur Baum-Deckenanalyse):** Nur Option (a)
+  (L3-Pin anheben) braucht den Lead — Briefing-Pin-Änderung. Die Optionen
+  (b) (Bäume ziehen) und (c) (Süd ohne Baum-Silhouette abnehmen) sind die
+  Frage aus c85cf4 an den AD und als visuelle Abnahme-Entscheidung vom AD
+  selbst beantwortbar. Die Lane holt sie deshalb jetzt direkt ein:
+  art-director-Prüfung (Subagent, Skill scene-review-vs-target) mit
+  ZIELBILD + nachher9-Shots (Süd IST + Vorher, Nord, West, Overview) und
+  expliziter Optionen-Wahl (b vs c) inkl. Note-Erwartung.
+- Ergebnis fließt hier ein; bei (b): Pull + Test-Pin-Anpassung (max. 2
+  Iterationen) + Gates; bei (c): kein Code, Gates final; bei (a): Eskalation
+  bleibt, Run endet ohne .lane-done.
+- Stand verifiziert (10:51Z): tsc rc=0, Suite kulisse 12/12 grün (201 ms),
+  Worktree clean, Kontaktbögen aktuell zu 2c659e9c.
+- Teamchat: Antwort zu 8a9dac gepostet (a281f9) — fels-wandtextur-Integration
+  bleibt in fels-wiring-rest K2b, kein Doppel-Watch. Hinweis an argus (a281f9):
+  Entscheidungs-Einholung läuft.
