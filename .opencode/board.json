@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25228,
+  "next": 25275,
   "cards": [
     {
       "id": 1,
@@ -43474,6 +43474,42 @@
       "notes": [],
       "created": "2026-11-30T11:20:25Z",
       "updated": "2026-11-30T11:20:25Z"
+    },
+    {
+      "id": 25271,
+      "title": "m11-render3d-wisp-glimmer-dither K1: Vorher — Glimmer-Probe (Puls-Frames, Dither-Sweep, Halo-Scan)",
+      "description": "Abnahmekriterium: scripts/m11-wisp-glimmer-probe.mjs (NEU, deterministisch, Seed fix) misst (1) Puls-Frame-Sequenz 2–3 s an 2 Nah-Ankern + 1 Mitteldistanz-Anker mit Puls-Metrik (Leuchtpunkt-Luma-Min/Max je Periode), (2) Dither-Ring-Sichtbarkeit über Distanz (Kern-vs-Stipple je Blob), (3) Halo-Bodenabstand-Scan über alle 150 Wisps; 2 Läufe bitgleich (deterministischer Teil), Beleg-JSONs in ~/games/.evidence/m11-render3d-wisp-glimmer-dither/ mit --tag=vorher. Owner: gameplay-dev. Kontrolleur: reviewer.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T11:34:32Z"
+    },
+    {
+      "id": 25272,
+      "title": "m11-render3d-wisp-glimmer-dither K2: Fix/Beweis — Glimmer-GIF + OP2/OP3 je Messbefund",
+      "description": "Abnahmekriterium: Glimmer-GIF (bzw. Frame-Sequenz) aus der Probe als Bewegtbild-Beleg für Recheck-Muss 2a 'Glimmernd' (Core-Puls, wispGlow, WISP_FLOOR 0.45 ERHALT); falls der Puls im Bild < AD-tauglich liest: Stärkung AM PULS (Amplitude/Perioden-Pins), Basis-Band bitgleich. wisp-form-details OP 2 (Dither-Ring-Konsistenz mittlere Distanz, WISP_BAND_ALPHA 0.5 + Hash-Stipple ERHALT) und OP 3 (Halo-Bodennähe) je nach Messbefund fixen oder dokumentiert freigeben. Owner: gameplay-dev. Kontrolleur: reviewer.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T11:34:32Z"
+    },
+    {
+      "id": 25273,
+      "title": "m11-render3d-wisp-glimmer-dither K3: Tests — render3d-wisp-glimmer.test.ts Pins",
+      "description": "Abnahmekriterium: tests/render3d-wisp-glimmer.test.ts pinnt Puls-Metrik-Fenster (Min/Max), Dither-Ring-Pins (WISP_BAND_ALPHA 0.5, Hash-Stipple ERHALT) und Halo-Bindungs-Pin; Vorgänger-Pins (tuerkis-akzente, drift-clamp Basis-Band bitgleich, wisp-nahband Musts) bleiben grün. npm test 0 fail. Owner: gameplay-dev. Kontrolleur: test-auditor.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T11:34:32Z"
+    },
+    {
+      "id": 25274,
+      "title": "m11-render3d-wisp-glimmer-dither K4: Abnahme — Nah-Sequenz (GIF) + Mitteldistanz, AD >= 4/5",
+      "description": "Abnahmekriterium: Nah-Shots (2–3 s Sequenz als GIF) + Mitteldistanz-Shot in shots/abnahme/; art-director-Urteil >= 4/5 dokumentiert (Glimmernd liest, Dither-Ring nicht als kernlose Blase, Bodennähe geklärt). Owner: gameplay-dev. Kontrolleur: art-director.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T11:34:32Z"
     }
   ]
 }
