@@ -1,0 +1,22 @@
+# Lane m11-sim-kartenrand-oob-e2e — DONE
+
+Dom 17:05Z Punkt 2 (P0/P1): "Kein Out-of-bounds: Held UND Gegner werden an der
+Barriere gestoppt" — E2E-Prüfung als dauerhafter Guard verankert, Verify-first
+PASS, kein src-Fix nötig (K3 entfällt), src/sim/systems-movement.ts unangetastet.
+
+- K1 (#25492, f8ff6bc0): scripts/m11-kartenrand-oob-e2e.mjs — 10-min-Kantenlauf
+  an der echten Bind-Quelle (8 Etappen: 4 Kanten + 4 Diagonalen, beyond-edge-
+  Eingangsposition je Tick): 0 OOB-Frames (Held 36000/36000 Ticks, Gegner
+  157518 Samples, Bosse 600, Spawns 460/460 in-bounds), Held-Bounds exakt
+  [0.313, 127.688] m = 128-m-Feld abzüglich Sim-Marge, alle 4 Grenzen berührt.
+- K2 (#25493, 5fa6e455): tests/kartenrand-oob.test.ts — dauerhafter Guard
+  (verkürzte deterministische Variante, 344 ms): 0 OOB-Frames, Grenzen exakt,
+  beyond-edge-Gegenprobe. Suite 4785/4785 grün, build rc=0, tsc rc=0.
+- K4 (#25494, c3fcc87c + d284b2fb): Lane-Doku + 4 Abnahme-Shots
+  shots/abnahme/m11-kartenrand-oob-kante-{o,n,w,s}.png (Held an Kante,
+  Barriere sichtbar; Renderer Mesa Intel RPL-S, kein SwiftShader).
+- Kontrolleure: Reviewer PASS (2 Anmerkungen: Semantik-Präzisierung umgesetzt,
+  private-Cast-Nit dokumentiert). Beleg-JSON:
+  ~/games/.evidence/m11-sim-kartenrand-oob-e2e/kartenrand-oob-e2e.json.
+- Hinweis: W/S-Kanten-Shots nachtseitig dunkel (S-Kante-Optik = offen bei
+  m11-render3d-kulisse-fix-sued, hier nicht Gegenstand).
