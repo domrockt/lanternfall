@@ -923,6 +923,18 @@ export const MOON_DASH_PARAMS = {
   gain: 2.5,
 } as const;
 
+/**
+ * Weichkanten-Cap der Dash-Maske (w2-K5-Nachbesserung ①, art-director:
+ * „oberste zwei Dashes an die Crispness der unteren angleichen" — Weichzeichner):
+ * dSoft wird auf dLen · MOON_DASH_SOFT_CAP gedeckelt. Ohne Cap ist die
+ * smoothstep-Rampe (2·dSoft) bei schwachen fernen Gliedern (kleines h2 → kurzes
+ * dLen) breiter als das Glied selbst — das Dash liest sich als reiner weicher
+ * Bump ohne Kern. Mit Cap hat JEDE Kette einen garantierten t=1-Plateau-Kern
+ * (≥ dLen/4), nahe Glieder bleiben unverändert (Cap greift dort kaum). Die
+ * Dash-LÄNGE (2–6 px) und die Kette (Auslasser/Versatz) bleiben unangetastet.
+ */
+export const MOON_DASH_SOFT_CAP = 0.25;
+
 /** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
 export function waterCellHash(x: number, y: number): number {
   const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
@@ -954,7 +966,8 @@ export function moonPathDashWeightAt(
   const present = h1 < dashFill ? 1 : 0;
   const dLen = Math.max(pDist * P.lenK * (0.6 + 0.8 * h2), 0.02);
   const dOff = (h3 - 0.5) * width * P.jitter * 2;
-  const dSoft = Math.max(pDist * P.soft, 1e-4);
+  // Weichkanten-Cap (w2-K5-①): Plateau-Garantie — siehe MOON_DASH_SOFT_CAP.
+  const dSoft = Math.min(Math.max(pDist * P.soft, 1e-4), dLen * MOON_DASH_SOFT_CAP);
   const dLat = Math.abs(pLat - dOff);
   const t = clamp01((dLen * 0.5 + dSoft - dLat) / (2 * dSoft));
   return present * (t * t * (3 - 2 * t));
@@ -1371,7 +1384,7 @@ void main() {
   float dashPresent = step(dashH1, dashFill);
   float dashLen = max(pDist * uDashA.x * (0.6 + 0.8 * dashH2), 0.02);
   float dashOff = (dashH3 - 0.5) * width * uDashA.z * 2.0;
-  float dashSoft = max(pDist * uDashA.w, 0.001);
+  float dashSoft = min(max(pDist * uDashA.w, 0.001), dashLen * ${MOON_DASH_SOFT_CAP.toFixed(4)}); // w2-K5-①: Plateau-Garantie
   float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(pLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
   float dash = dashPresent * (dashT * dashT * (3.0 - 2.0 * dashT));
   // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
