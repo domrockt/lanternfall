@@ -1,0 +1,26 @@
+Lane m11-render3d-wasser-ufer-saum — abgeschlossen (K4 mit offenen Punkten, siehe Board #23987 blocked).
+
+Ergebnis: Heller Ufer-Saum deutlich reduziert und konturiert. Hebel ausschließlich in
+src/render3d/water.ts: (1) Tiefen-Rampe konkav + DEEP_SCALE_M 3→2 (Skala 1 durch
+gepinnten Vorgänger-Test depthAt(-1)<depthAt(-2) blockiert), (2) Schaum-Edge-Fenster
+0.45–0.9 → 0.8–0.97, (3) RIM-Kontur an der sichtbaren Mesh-Kante (Wasser-Flag im
+Masken-Alpha; Wurzelbefund: waterBlend ≡ 0.5 an Ufer-Texels füllte die alte Bande).
+
+Messwerte (frozen Probe, 6 Ufer + mondpfad-Viewpoint, iGPU Mesa Intel RPL-S):
+- Saum beidseitig: Land 6/6 dunkel (0 px); Wasser 5/6 ohne helle Laufweite
+  (vorher mean 105,7 px / mp 96 px), rng 78 px > 60 px Limit → Korridor 5/6.
+- Kontur: 3/6 Punkten messbar, je 2 px (Korridor 1–3 px ✓); 0.6-Plattform entfernt
+  (Profil mp: 0.60–0.63 → 0.10–0.15).
+- Erhalt: 4533/4533 Tests grün, tsc rc=0, build rc=0, 0 JS-Fehler, Determinismus bitgleich.
+- art-director: Saum 4/5, Kontur 4/5, Stimmung 4/5; FAIL nur Rest-Platten-Quads
+  (S/mp/rng, foamQ-Flächen).
+
+Offene Punkte (Nachbesserung erst nach Rücksprache, Supervisor-Abbruchkriterium):
+rng-Rest-Saum + Rest-Quads (Hebel: foamBase-Auflösung — worldgen/water.ts fremd →
+Claim-Anfrage — oder Schaum-Rampe in water.ts); Kontur-Fenster der frozen Probe
+misst an verschobenen Wasserlinien (mp) 0.
+
+Belege: ~/games/.evidence/m11-render3d-wasser-ufer-saum/ (Probe-JSONs, Shots),
+Abnahme-Bild: shots/abnahme/m11-wasser-ufer-saum-nachher-kontaktbogen.png.
+Doku: docs/lanes/m11-render3d-wasser-ufer-saum.md. Commits: abe7437c (K1),
+261743e4/a541b20f/067fc2c1 (K2), 9e29d937 (Probe frozen), b54f0eae (K3), 1d74faee (K4).
