@@ -1,0 +1,29 @@
+Lane m11-worldgen-props-barrier-abstand — beendet 2026-11-30 (K1-Befund, kein Code-Fix möglich)
+
+Ziel war: Platzierungs-Ausschluss ≥ 1,5 m vor den Barrier-Wänden im Worldgen-SSOT
+placePropsForChunk (src/worldgen/props.ts), weil ein toter Baum die Ost-Barrier-Wand
+(x≈127.5–128, z≈8–10) clippt und G5-wallTop verdeckt (Bedarfsmeldung kulisse-fix-sued,
+requests.md Zeile 129).
+
+Ergebnis (Karte #24585, blocked):
+- SSOT-Check mit negativem Befund: src/worldgen/props.ts enthält keinen Barrier-Ausschluss
+  (Vorbefund bestätigt), ABER der tote Baum ist kein Worldgen-Prop — grep
+  'moor-baum-totholz|moor_baum' in src/worldgen + assets/world = 0 Treffer; MOOR_SET
+  (stone/mushroom/bush) und RUINS_SET (ruin_*) haben keinen Baum-Typ.
+- Toter Baum = PROP_GLB_EXTRAS src/render3d/propsGltf.ts:704 (targetHeight 5.0, count 14,
+  Ring rMin 6–rMax 40 um Spieler/Anker, seed 901), platziert via placeInstances
+  (propsGltf.ts:838–853): einziger Ausschluss walkableAt — KEINE Feldrand-Marge. Das
+  Muster betrifft alle EXTRAS (laternenpfahl rMax 30, obelisk 36, torbogen 34, geroell 40).
+- propsGltf.ts ist src/render3d/** = fremd-geclaimed → Briefing-Anweisung „stoppen und
+  melden, nicht editieren" befolgt. Kein Edit, keine src-Änderung.
+- Hebel-Vorschlag für die render3d-Fix-Lane: placeInstances verwirft Positionen mit
+  x/z < 1.5 bzw. > FIELD_M − 1.5 (deterministisch über guard/seed, Konstruktionsweise wie
+  geplant). K2 (Regressionstest) und K3 (Vor/Nach-Kontaktbogen) wandern sinnvollerweise in
+  diese Fix-Lane.
+
+Karten: #24585 blocked (Befund), #24586/#24587 backlog (entfallen bis auf weiteres).
+Belege: docs/lanes/m11-worldgen-props-barrier-abstand.md;
+~/games/.evidence/m11-worldgen-props-barrier-abstand/grep-befund-ssot.txt;
+Bug-Bild ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher3-kante-ost.png.
+Meldungen: Teamchat 558cf9 (→ argus, Karte #24585) + ANTWORT in .dispatch/requests.md.
+Commit: 28a914be (M6-Präfix #24585). Worktree sauber (git status leer, keine Temp-Reste).
