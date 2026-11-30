@@ -62,7 +62,7 @@ const result = {
   tealDef: "HSV hue 165-200 deg, sat >= 0.25, val >= 50 (gepinnt wie tuerkis-korridor/pilz-glow-quelle)",
   gates: {
     G1_tealAnker: "teal% im Game-Frame an der Anker-Pose in [6,12] (ZIELBILD 9.3 ± 3 pp)",
-    G2_fernBasis: "d >= 14 m: zentrums-naechste teal-Komponente >= 12 px UND teal-Px im unteren Bbox-Drittel",
+    G2_fernBasis: "d >= 14 m: groesste Glint-Komponente (<= 64 px, glint-skaliert) >= 12 px UND teal-Px im unteren Bbox-Drittel",
     G3_sauber: "0 JS-Fehler, Renderer iGPU RPL-S, kein SwiftShader",
   },
   rendererString: null,
@@ -227,7 +227,7 @@ function frameMetrics(pngPath) {
     // Glint-Komponenten (klein gegen Teichflächen): n ≤ 400 px. Der AD-Befund
     // „2-px-Cyan ohne Basis" lebt genau in dieser Klasse.
     glints: (() => {
-      const gl = comps.filter((c) => c.n <= 400);
+      const gl = comps.filter((c) => c.n <= 64);
       const max = gl[0] ?? null;
       let maxBasis = null;
       if (max) {
@@ -325,7 +325,7 @@ const g2 = fern.length > 0 && fern.every((f) =>
 result.verdict = {
   G1_tealAnker: { tealPct: anker?.tealPct ?? null, band: "[6,12]", pass: g1 },
   G2_fernBasis: {
-    proDistanz: fern.map((f) => ({ d: f.distM, compPx: f.centerComp?.compPx ?? 0, lowerPx: f.centerComp?.lowerPx ?? 0, bboxH: f.centerComp?.bboxH ?? 0 })),
+    proDistanz: fern.map((f) => ({ d: f.distM, maxGlintPx: f.glints?.maxGlintPx ?? 0, glintComp: f.glints?.maxComp ?? null })),
     pass: g2,
   },
   G3_sauber: { jsFehler: result.errors.length, rendererValid: result.rendererValid, pass: result.rendererValid && result.errors.length === 0 },
