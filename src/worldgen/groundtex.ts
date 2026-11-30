@@ -24,6 +24,23 @@ export const GROUND_TILE_M = 4;
 /** Pfützen-Schwelle im dritten Wert-Rausch (abgegrenzte Nass-Formen, AD-Hebel 4). */
 export const GROUND_PUDDLE_T = 0.72;
 
+/**
+ * Feinschliff (c): Anzahl der Kachel-Varianten — terrain.ts kann je Chunk-Position
+ * eine Variante wählen (groundTileVariant) — benachbarte Chunks wiederholen
+ * sich im Nah-Cam sichtbar weniger, das Makro-Feld (und damit die Naht-
+ * Kontinuität) bleibt geteilt.
+ */
+export const GROUND_TILE_VARIANTS = 2;
+
+/**
+ * Deterministische Varianten-Zuteilung je Chunk-Position (gleicher Chunk →
+ * gleiche Variante, unabhängig von Lade-Reihenfolge). Wiring (terrain.ts) folgt
+ * auf main — diese Lane ändert nur den Generator.
+ */
+export function groundTileVariant(cx: number, cz: number, seed: number): number {
+  return hash2(cx | 0, cz | 0, seed ^ 0x71a3) < 0.5 ? 0 : 1;
+}
+
 export interface GroundTextureData {
   size: number;
   /** RGBA, r=g=b (neutral), a = 255. */
@@ -76,10 +93,24 @@ function group(v: number, g: number): number {
  * Erzeugt die kachelbare, neutrale Boden-Strukturtextur (128 Texel/m).
  * Luminanzband 0,30–1,00 (wie die alte Textur 0,35–1,00, durch Struktur
  * etwas erweitert) — Tint/Licht machen die Farbe.
+ *
+ * Feinschliff (c, Kachel-Wiederholung): `variant` wählt eine von
+ * GROUND_TILE_VARIANTS Kachel-Varianten. Varianten teilen die MAKRO-Felder
+ * (Nass-Patches, Pfützen — gleiche Formen und Naht-Eigenschaften), unterscheiden
+ * sich aber in der MIKRO-Struktur (Riss-Netz, Korn, Mond-Schimmer) → benachbarte
+ * Chunks wiederholen sich im Nah-Cam nicht mehr. Variante 0 ist bytegleich zum
+ * bisherigen Ergebnis. Bewusst KEINE Rotation: sie würde das geteilte Makro-Feld
+ * mitdrehen und die Naht an Chunk-Grenzen brechen (Erhalt "Kachelung").
  */
-export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug): GroundTextureData {
+export function makeGroundTextureData(
+  seed: number,
+  debug?: GroundTextureDebug,
+  variant = 0,
+): GroundTextureData {
   const s = GROUND_TEX_PX;
   const data = new Uint8Array(s * s * 4);
+  // Mikro-Seed der Variante: variant 0 → identisch zum Basis-Seed (Pin).
+  const mSeed = (seed ^ Math.imul(variant, 0x9e3779b9)) | 0;
 
   // Riss-Netz: Random-Walks auf dem Kachelraster — Ankerpunkte aus dem Seed,
   // Walks WRAPPEN (Modulo) → nahtlos. AD-Hebel 1 (Urteil 3,5 → >= 4):
@@ -91,10 +122,10 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
   const crackSeeds: { x: number; y: number; dir: number; len: number }[] = [];
   for (let i = 0; i < 14; i++) {
     crackSeeds.push({
-      x: hash2(i, 1, seed ^ 0x51a7) * s,
-      y: hash2(i, 2, seed ^ 0x51a7) * s,
-      dir: hash2(i, 3, seed ^ 0x51a7) * Math.PI * 2,
-      len: 120 + hash2(i, 4, seed ^ 0x51a7) * 100,
+      x: hash2(i, 1, mSeed ^ 0x51a7) * s,
+      y: hash2(i, 2, mSeed ^ 0x51a7) * s,
+      dir: hash2(i, 3, mSeed ^ 0x51a7) * Math.PI * 2,
+      len: 120 + hash2(i, 4, mSeed ^ 0x51a7) * 100,
     });
   }
   const crack = new Float32Array(s * s); // 0 = kein Riss, 1 = Kern
@@ -122,8 +153,8 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     // (Kette) statt isoliert — alle Kern-Punkte sind in walkPts gesammelt.
     let startX = c.x;
     let startY = c.y;
-    if (k > 0 && walkPts.length > 0 && hash2(k, 9, seed ^ 0x51a7) < 0.7) {
-      const j = 2 * Math.floor(hash2(k, 10, seed ^ 0x51a7) * (walkPts.length / 2));
+    if (k > 0 && walkPts.length > 0 && hash2(k, 9, mSeed ^ 0x51a7) < 0.7) {
+      const j = 2 * Math.floor(hash2(k, 10, mSeed ^ 0x51a7) * (walkPts.length / 2));
       startX = walkPts[j];
       startY = walkPts[j + 1];
     }
@@ -137,11 +168,11 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
       let dir = w.dir;
       for (let i = 0; i < w.len && budget > 0; i++) {
         budget--;
-        dir += (hash2(Math.round(x), Math.round(y), seed ^ 0xbeef) - 0.5) * 0.6;
+        dir += (hash2(Math.round(x), Math.round(y), mSeed ^ 0xbeef) - 0.5) * 0.6;
         x = ((x + Math.cos(dir)) % s + s) % s;
         y = ((y + Math.sin(dir)) % s + s) % s;
         // Kern 2-3 px: Radius variiert langsam entlang des Walks (1,0-1,5)
-        const r = 1.0 + hash2(i >> 3, k + 20, seed ^ 0x51a9) * 0.5;
+        const r = 1.0 + hash2(i >> 3, k + 20, mSeed ^ 0x51a9) * 0.5;
         stamp(x, y, r, 1);
         if ((i & 3) === 0) walkPts.push(x, y); // Sampling für die Verkettung
         // Verzweigung: Sub-Walk wächst aus dem Kern (Netzwerk-Tiefe) —
@@ -149,7 +180,7 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
         // Zweig-Budget: das Netzwerk bleibt verbunden, verheddert sich aber
         // nicht mehr (AD: "dicht verworfen").
         if (
-          hash2(Math.round(x), Math.round(y), seed ^ 0x777) < 0.02 &&
+          hash2(Math.round(x), Math.round(y), mSeed ^ 0x777) < 0.02 &&
           queue.length < 2 &&
           branchBudget > 0
         ) {
@@ -157,8 +188,8 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
           queue.push({
             x,
             y,
-            dir: dir + (hash2(Math.round(x), Math.round(y), seed ^ 0x778) - 0.5) * 2.2,
-            len: 25 + hash2(Math.round(x), Math.round(y), seed ^ 0x779) * 45,
+            dir: dir + (hash2(Math.round(x), Math.round(y), mSeed ^ 0x778) - 0.5) * 2.2,
+            len: 25 + hash2(Math.round(x), Math.round(y), mSeed ^ 0x779) * 45,
           });
         }
       }
@@ -179,7 +210,7 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     const cell = 8; // 64x64 Zellen
     for (let cy = 0; cy < s / cell; cy++) {
       for (let cx = 0; cx < s / cell; cx++) {
-        if (hash2(cx, cy, seed ^ 0x3001) > 0.045) continue;
+        if (hash2(cx, cy, mSeed ^ 0x3001) > 0.045) continue;
         // Nass-Feld an der Zellmitte (gleiche Mischung wie im Pixel-Loop)
         const mx = ((cx * cell + cell / 2) * 4) / s;
         const my = ((cy * cell + cell / 2) * 4) / s;
@@ -188,12 +219,12 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
         const pC =
           wrapNoise(((cx * cell + 4) * 8) / s, ((cy * cell + 4) * 8) / s, 8, seed ^ 0x4001);
         if (wetC <= 0.62 && pC <= GROUND_PUDDLE_T) continue; // nur in Nass-Formen
-        const t = hash2(cx, cy, seed ^ 0x3002);
+        const t = hash2(cx, cy, mSeed ^ 0x3002);
         const w = t < 0.35 ? 2 : t < 0.65 ? 3 : 4; // 2-4 px breit
-        const h = w === 2 && hash2(cx, cy, seed ^ 0x3003) < 0.5 ? 2 : 1; // Fläche 2-4 px
-        const ox = cx * cell + Math.floor(hash2(cx, cy, seed ^ 0x3004) * (cell - w));
-        const oy = cy * cell + Math.floor(hash2(cx, cy, seed ^ 0x3005) * (cell - h));
-        const bright = 0.96 + hash2(cx, cy, seed ^ 0x3006) * 0.04;
+        const h = w === 2 && hash2(cx, cy, mSeed ^ 0x3003) < 0.5 ? 2 : 1; // Fläche 2-4 px
+        const ox = cx * cell + Math.floor(hash2(cx, cy, mSeed ^ 0x3004) * (cell - w));
+        const oy = cy * cell + Math.floor(hash2(cx, cy, mSeed ^ 0x3005) * (cell - h));
+        const bright = 0.96 + hash2(cx, cy, mSeed ^ 0x3006) * 0.04;
         // Riss-Kerne nicht überstäuben (sonst zerschneiden sie Cluster zu
         // Einzelpixeln); Cluster mit < 2 px übrig fallen lassen.
         let n = 0;
@@ -239,8 +270,8 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
       // Feinkorn: 2-px-Gruppen + mittlere Skala (Torf-Brösel). In Pfützen und
       // Nass-Patches gedämpft (Wasser glättet).
       const grain =
-        hash2(group(x, 2), group(y, 2), seed ^ 0x2001) * 0.55 +
-        hash2(group(x, 5), group(y, 5), seed ^ 0x2002) * 0.45;
+        hash2(group(x, 2), group(y, 2), mSeed ^ 0x2001) * 0.55 +
+        hash2(group(x, 5), group(y, 5), mSeed ^ 0x2002) * 0.45;
 
       // Nass-Kern (für Glättung + Verdunkelung)
       const wetK = wet > 0.62 ? Math.min(1, (wet - 0.62) / 0.25) : 0;

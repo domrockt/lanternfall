@@ -15,12 +15,23 @@
  *                  Grenzkanten <= 50 (Vorher 66,17), Formen bytegleich zur
  *                  Schwelle (Anteil weiterhin im 2-20-%-Band, siehe
  *                  struktur-Tests).
- *   K3-Pins folgen in Karte #22892.
+ *   K3 Varianten (c): GROUND_TILE_VARIANTS = 2, Variante 0 bytegleich zur Basis,
+ *                  Varianten unterscheiden sich sichtbar (Paar-Diff > 5,
+ *                  Vorher: exakte Wiederholung = 0), teilen aber die Makro-
+ *                  Formen (Pfützen-Maske variantengleich → Naht-Kontinuität),
+ *                  jede Variante kachelbar (Naht <= 2x Kontrolle + 4),
+ *                  groundTileVariant deterministisch je Chunk-Position.
+ *                  Wiring in terrain.ts bleibt auf main (kein Edit hier).
  *
  * Erhalt-Pins: Neutralität r=g=b, Makro-Kontrast (2-Skalen-Patches), Determinismus.
  */
 import { describe, expect, it } from "vitest";
-import { makeGroundTextureData, type GroundTextureDebug } from "../src/worldgen/groundtex";
+import {
+  GROUND_TILE_VARIANTS,
+  groundTileVariant,
+  makeGroundTextureData,
+  type GroundTextureDebug,
+} from "../src/worldgen/groundtex";
 
 const SEED = 1234; // WORLD_SEED aus src/render3d/terrain.ts
 const S = 512; // GROUND_TEX_PX
@@ -142,6 +153,68 @@ describe("feinschliff K2 — Pfützenränder weicher (Formen unverändert)", () 
     const share = n / (S * S);
     expect(share).toBeGreaterThanOrEqual(0.02);
     expect(share).toBeLessThanOrEqual(0.2);
+  });
+});
+
+describe("feinschliff K3 — 2. Tile-Variante (Kachel-Wiederholung mindern)", () => {
+  const basis = makeGroundTextureData(SEED);
+  const v0 = makeGroundTextureData(SEED, undefined, 0);
+  const v1 = makeGroundTextureData(SEED, undefined, 1);
+  const lumOf = (t: { data: Uint8Array }) => {
+    const l = new Float64Array(S * S);
+    for (let i = 0; i < S * S; i++) l[i] = t.data[i * 4];
+    return l;
+  };
+
+  it("2 Varianten; Variante 0 bytegleich zur Basis (Rückwärts-Kompatibilität)", () => {
+    expect(GROUND_TILE_VARIANTS).toBe(2);
+    expect(Array.from(v0.data).join(",")).toBe(Array.from(basis.data).join(","));
+  });
+
+  it("Varianten unterscheiden sich: Paar-Diff > 5 (Vorher: exakte Wiederholung = 0)", () => {
+    const a = lumOf(v0);
+    const b = lumOf(v1);
+    let d = 0;
+    for (let i = 0; i < S * S; i++) d += Math.abs(a[i] - b[i]);
+    expect(d / (S * S)).toBeGreaterThan(5); // Probe: 21.91
+  });
+
+  it("Varianten teilen die Makro-Formen: Pfützen-Maske variantengleich (Naht-Kontinuität)", () => {
+    const dp0: GroundTextureDebug = { puddle: new Uint8Array(S * S) };
+    const dp1: GroundTextureDebug = { puddle: new Uint8Array(S * S) };
+    makeGroundTextureData(SEED, dp0, 0);
+    makeGroundTextureData(SEED, dp1, 1);
+    for (let i = 0; i < S * S; i++) expect(dp0.puddle![i]).toBe(dp1.puddle![i]);
+  });
+
+  it("jede Variante kachelbar: Naht <= 2x Kontrolle + 4", () => {
+    for (const t of [v0, v1]) {
+      const l = lumOf(t);
+      const at = (x: number, y: number) => l[wrap(y) * S + wrap(x)];
+      const diffCol = (x0: number, x1: number) => {
+        let d = 0;
+        for (let y = 0; y < S; y++) d += Math.abs(at(x0, y) - at(x1, y));
+        return d / S;
+      };
+      const diffRow = (y0: number, y1: number) => {
+        let d = 0;
+        for (let x = 0; x < S; x++) d += Math.abs(at(x, y0) - at(x, y1));
+        return d / S;
+      };
+      const ctrl = Math.max(diffCol(99, 100), diffCol(201, 202), diffRow(99, 100), diffRow(201, 202));
+      expect(diffCol(0, S - 1)).toBeLessThanOrEqual(ctrl * 2 + 4);
+      expect(diffRow(0, S - 1)).toBeLessThanOrEqual(ctrl * 2 + 4);
+    }
+  });
+
+  it("groundTileVariant deterministisch je Chunk-Position, beide Varianten kommen vor", () => {
+    for (const [cx, cz] of [[0, 0], [3, -2], [-7, 11]] as const) {
+      expect(groundTileVariant(cx, cz, SEED)).toBe(groundTileVariant(cx, cz, SEED));
+    }
+    const seen = new Set<number>();
+    for (let cz = -4; cz <= 4; cz++)
+      for (let cx = -4; cx <= 4; cx++) seen.add(groundTileVariant(cx, cz, SEED));
+    expect(seen.size).toBe(2);
   });
 });
 
