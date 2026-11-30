@@ -64,12 +64,13 @@ const VIEWS = [
       ["crownTop", 64, 3.1, 127.9],
     ],
     lines: [{ name: "wallProfile", x: 64, z: 127.9, y0: 0.1, y1: 3.0, n: 12 }],
-    // y-Offsets RELATIV zum groundY der Pose (Boden an der Wandkante variiert
-    // je Seite: nord ≈ +0.3, west ≈ −1.3) — sonst messen die Rects Boden.
+    // y-Offsets RELATIV zum max. Boden am Wandstreifen (fieldProbe-Scan unten):
+    // wallRect y ∈ [hMax+0.5, 3.0], footRect y ∈ [hMax+0.1, hMax+0.45],
+    // crownRect je Segment [h−0.7, h−0.1] (Kronenband = oberste 0.75 m).
     rects: [
-      { name: "wallRect", at: 127.9, plane: "z", a0: 60, a1: 68, y0: 0.55, y1: 3.0, cols: 9, rows: 6 },
-      { name: "footRect", at: 127.9, plane: "z", a0: 60, a1: 68, y0: 0.15, y1: 0.5, cols: 9, rows: 3 },
-      { name: "crownRect", at: 127.9, plane: "z", a0: 60, a1: 68, y0: 2.4, y1: 3.0, cols: 9, rows: 3 },
+      { name: "wallRect", at: 127.9, plane: "z", a0: 60, a1: 68, cols: 9, rows: 6 },
+      { name: "footRect", at: 127.9, plane: "z", a0: 60, a1: 68, cols: 9, rows: 3 },
+      { name: "crownRect", special: "crown", at: 127.9, plane: "z", a0: 60, a1: 68, cols: 9 },
     ],
   },
   {
@@ -83,9 +84,9 @@ const VIEWS = [
     ],
     lines: [{ name: "wallProfile", x: 127.9, z: 64, y0: 0.1, y1: 3.0, n: 12 }],
     rects: [
-      { name: "wallRect", at: 127.9, plane: "x", a0: 60, a1: 68, y0: 0.55, y1: 3.0, cols: 9, rows: 6 },
-      { name: "footRect", at: 127.9, plane: "x", a0: 60, a1: 68, y0: 0.15, y1: 0.5, cols: 9, rows: 3 },
-      { name: "crownRect", at: 127.9, plane: "x", a0: 60, a1: 68, y0: 2.4, y1: 3.0, cols: 9, rows: 3 },
+      { name: "wallRect", at: 127.9, plane: "x", a0: 60, a1: 68, cols: 9, rows: 6 },
+      { name: "footRect", at: 127.9, plane: "x", a0: 60, a1: 68, cols: 9, rows: 3 },
+      { name: "crownRect", special: "crown", at: 127.9, plane: "x", a0: 60, a1: 68, cols: 9 },
     ],
   },
   {
@@ -99,9 +100,9 @@ const VIEWS = [
     ],
     lines: [{ name: "wallProfile", x: 0.1, z: 64, y0: 0.1, y1: 3.0, n: 12 }],
     rects: [
-      { name: "wallRect", at: 0.1, plane: "x", a0: 60, a1: 68, y0: 0.55, y1: 3.0, cols: 9, rows: 6 },
-      { name: "footRect", at: 0.1, plane: "x", a0: 60, a1: 68, y0: 0.15, y1: 0.5, cols: 9, rows: 3 },
-      { name: "crownRect", at: 0.1, plane: "x", a0: 60, a1: 68, y0: 2.4, y1: 3.0, cols: 9, rows: 3 },
+      { name: "wallRect", at: 0.1, plane: "x", a0: 60, a1: 68, cols: 9, rows: 6 },
+      { name: "footRect", at: 0.1, plane: "x", a0: 60, a1: 68, cols: 9, rows: 3 },
+      { name: "crownRect", special: "crown", at: 0.1, plane: "x", a0: 60, a1: 68, cols: 9 },
     ],
   },
   {
@@ -183,6 +184,37 @@ function gameCam(pose, groundY, lowResH) {
   return { eye, target, fov: GAME.fov };
 }
 
+// ---- Kronenhöhe (1:1-Replikation der EXPORTEN worldfield-Funktionen) --------
+// barrierTopM/hashR sind exportiert; hier doppelt (Node kann TS-Module mit
+// three-Kette nicht laden). Test-Pins worldfield; Drift-Risiko dokumentiert.
+const BARRIER_SEG_M = 2;
+const BARRIER_CROWN_M = 2.6;
+const BARRIER_FACE_M = 128;
+const BARRIER_H_MIN_M = 3.2;
+const BARRIER_H_MAX_M = 5.5;
+function hashR(x, y, s) {
+  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+function barrierTopM(seg, salt) {
+  const t = hashR(seg, salt, 1234 ^ 0xba12a);
+  return BARRIER_H_MIN_M + (BARRIER_H_MAX_M - BARRIER_H_MIN_M) * t;
+}
+/** Kronenband [h−0.7, h−0.1] für Wandposition a (salt je Wand wie buildBarrierGeometry). */
+function crownBandAt(a, salt) {
+  const segs = Math.ceil(BARRIER_FACE_M / BARRIER_SEG_M);
+  const seg = Math.min(segs - 1, Math.max(0, Math.floor((a + BARRIER_CROWN_M) / ((BARRIER_FACE_M + 2 * BARRIER_CROWN_M) / segs))));
+  const h = barrierTopM(seg, salt);
+  return [h - 0.7, h - 0.1];
+}
+/** Salts wie in buildBarrierGeometry: N 0x11e1, O 0x22e2, W 0x33e3. */
+const WALL_SALT = { "fels-nord": 0x11e1, "fels-ost": 0x22e2, "fels-west": 0x33e3 };
+
 // ---------- Dev-Page über Vite-Middleware + statischer HTTP-Host --------------
 
 const vite = await import("vite");
@@ -241,6 +273,22 @@ try {
     const cam = gameCam(view.pose, groundY, lowResH);
     const basis = camBasis(cam.eye, cam.target);
 
+    // Max. Bodenhöhe entlang des gemessenen Wandstreifen (1 m innerhalb der
+    // Wand) — bestimmt die Fuß-/Wand-Rect-y (sonst Bodenpixel im Messfenster).
+    let hMax = null;
+    if (view.name !== "fels-sued") {
+      const r0 = view.rects[0];
+      const scanPts = [];
+      for (let i = 0; i < 9; i++) {
+        const a = r0.a0 + ((r0.a1 - r0.a0) * i) / 8;
+        scanPts.push(r0.plane === "x" ? [r0.at + (view.name === "fels-west" ? 1.1 : -1.1), a] : [a, r0.at - 1.1]);
+      }
+      hMax = await page.evaluate(
+        (pts) => Math.max(...pts.map((p) => window.__lf3d.fieldProbe(p[0], p[1]).h)),
+        scanPts,
+      );
+    }
+
     const req = { points: [], rects: [], lines: [] };
     const drop = [];
     for (const [name, x, y, z] of view.points ?? []) {
@@ -252,20 +300,42 @@ try {
       // Welt-Grid AUF der Wandebene (plane 'x': x=at konst., a läuft entlang z;
       // plane 'z': z=at konst., a läuft entlang x) — misst nur Wand-Pixel,
       // kein Screen-BBox-Leak (Hero/Boden).
+      const yRange = (a) => {
+        if (r.special === "crown") return crownBandAt(a, WALL_SALT[view.name]);
+        if (r.name === "wallRect") return [hMax + 0.5, 3.0];
+        return [hMax + 0.25, hMax + 0.75]; // footRect: Band knapp über Terrain-Verdeckung
+      };
+      const rows = r.special === "crown" ? 2 : r.rows;
       const samples = [];
       let ok = true;
       for (let i = 0; i < r.cols && ok; i++) {
         const a = r.a0 + ((r.a1 - r.a0) * i) / (r.cols - 1);
-        for (let j = 0; j < r.rows; j++) {
-          const y = r.y0 + ((r.y1 - r.y0) * j) / (r.rows - 1);
+        const [ry0, ry1] = yRange(a);
+        for (let j = 0; j < rows; j++) {
+          const y = ry0 + ((ry1 - ry0) * j) / (rows - 1);
           const p = r.plane === "x" ? [r.at, y, a] : [a, y, r.at];
           const s = project(p, cam.eye, basis, cam.fov);
-          if (!s) { drop.push(r.name); ok = false; break; }
+          if (!s) {
+            // Krone O/W in der Spiel-Kamera außerhalb des Frames = Info (s. u.)
+            if (!(r.special === "crown" && view.name !== "fels-nord")) drop.push(r.name);
+            ok = false;
+            break;
+          }
           samples.push({ sx: s.sx, sy: s.sy, col: i, row: j });
         }
       }
-      if (!ok || !samples.length) continue;
-      req.rects.push({ name: r.name, grid: true, samples, cols: r.cols, rows: r.rows });
+      if (!ok || !samples.length) {
+        // Krone in der Spiel-Kamera GEOMETRISCH außerhalb des Frames (Wand oben
+        // > 37.5° Blickwinkel, vgl. kulisse-kante-sued „Bekannter Rahmen") = Info,
+        // kein FAIL — die Kronen-Abnahme geschieht über die Shots/nord.
+        if (r.special === "crown" && view.name !== "fels-nord") {
+          result.crownOutOfFrame ??= [];
+          result.crownOutOfFrame.push(`${view.name}/${r.name}`);
+          continue;
+        }
+        continue;
+      }
+      req.rects.push({ name: r.name, grid: true, samples, cols: r.cols, rows });
     }
     for (const l of view.lines ?? []) {
       const samples = [];
@@ -352,6 +422,7 @@ try {
     }, req);
     meas.dropped = drop;
     meas.groundY = groundY;
+    meas.hMax = hMax;
     result.views[view.name] = meas;
 
     // Beleg-Shot (Belege nach .evidence; WebGL-Canvas = erstes <canvas>, HUD darüber)
