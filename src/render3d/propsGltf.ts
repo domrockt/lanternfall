@@ -741,10 +741,12 @@ export interface PropsStatus {
  * und bindingOffsetPosition (Jitter-Clamp, diese Lane K3). */
 export { PROP_FELDRAND_MARGE_M };
 
-/** Lane m11-render3d-geroell-wandfuss (K2): Wandfuß-Eintrag — count ist je
- *  WANDSEITE (4 Seiten), rMin/rMax sind das INWARD-Band zur Wandflucht
- *  (Wandfuß-Abstand in Metern), clusters/perCluster steuern die Geröll-Häufung
- *  (Muster worldgen buildStones: Schutt liegt in Flecken, nicht gestreut). */
+/** Lane m11-render3d-geroell-wandfuss (K2): Wandfuß-Eintrag — rMin/rMax sind
+ *  das INWARD-Band zur Wandflucht (Wandfuß-Abstand in Metern), clusters/
+ *  perCluster steuern die Geröll-Häufung (Muster worldgen buildStones: Schutt
+ *  liegt in Flecken, nicht gestreut). `count` ist im wandfuss-Pfad NICHT in
+ *  Verwendung (Legacy des Übergangs-Rings, Pin-Anker der distanz-cull-Lane);
+ *  Ist-Zahl = clusters × perCluster × 4 Seiten. */
 const EXTRAS: {
   name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number;
   wandfuss?: boolean; clusters?: number; perCluster?: number;
@@ -766,8 +768,8 @@ const EXTRAS: {
   // (0,9 m Steine-Cluster / 0,4 m Liegendplatte). Beide Typen casten (K3):
   // der Kontakt-Schatten am Fuß ist der Auftrag — die 0,7-m-Regel des RINGS
   // gilt für die Wandfuß-Typen nicht.
-  { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 0.3, rMax: 1.0, seed: 905, wandfuss: true, clusters: 2, perCluster: 3 },
-  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: true, rMin: 0.3, rMax: 1.0, seed: 906, wandfuss: true, clusters: 2, perCluster: 2 },
+  { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 0.3, rMax: 1.0, seed: 905, wandfuss: true, clusters: 4, perCluster: 3 },
+  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: true, rMin: 0.3, rMax: 1.0, seed: 906, wandfuss: true, clusters: 3, perCluster: 2 },
 ];
 /** Extras (Proto-Singles UND Wandfuß-Geröll): Ring-Platzierung außerhalb der
  *  Worldgen-Sets via placeInstances; Einträge mit wandfuss:true laufen über die
@@ -924,6 +926,18 @@ export const PROP_WANDFUSS_BAND_M = { min: 0.3, max: 1.0 } as const;
 /** Cluster-Streuung (m): Geröll liegt in Flecken (Muster worldgen buildStones),
  *  nicht gleichmäßig gestreut — ±Streuung/2 längs der Wand bzw. zum Wand. */
 export const PROP_WANDFUSS_CLUSTER_SPREAD_M = { along: 2.4, depth: 0.7 } as const;
+/** Größen-/Grab-Mix (AD-Abnahme #25556 R1 Fix 1): groß + klein nebeneinander,
+ *  teils halb vergraben — scale 0.6–1.35, sink 0–0.15 m unter Terrain. */
+export const PROP_WANDFUSS_SCALE = { min: 0.6, max: 1.35 } as const;
+export const PROP_WANDFUSS_SINK_M = 0.15;
+/** Hash-Strides der Kandidatenkette (Reviewer-Finding 2: kollisionsfreie
+ *  Spannen — guard < 40 < SLOT_STRIDE < CLUSTER_STRIDE, perCluster < SLOT_STRIDE). */
+const WANDFUSS_GUARD_MAX = 40;
+const WANDFUSS_SLOT_STRIDE = 100;
+const WANDFUSS_CLUSTER_STRIDE = 1000;
+
+/** Wandfuß-Stelle: Position + Drehung + Skalierung + Grab-Tiefe (m). */
+export interface WandfussSpot { x: number; z: number; rot: number; scale: number; sink: number }
 
 /** Position einer Wandfuß-Stelle: t = Längskoordinate (Marge-klemmend),
  *  d = Abstand zur Wandflucht (Band-klemmend). Rückkehr [x, z]. */
@@ -945,7 +959,8 @@ function wandfussXZ(side: PROP_WANDFUSS_SIDE, t: number, d: number): [number, nu
  * (feldweite Kulisse, Wiederaufbau-identisch). Filter walkableAt (Wasserlachen
  * an W/S-Kante: Cluster-Zentrum mit bis zu 40 Hash-Versuchen, je Exemplar bis
  * zu 40 Streu-Versuche; gescheiterte Cluster entfallen — Pin ist "> 0 je
- * Wandseite", nicht Soll-Zahl). Höhe via heightNearest (Höhen-Pfad-SSOT).
+ * Wandseite", nicht Soll-Zahl). Höhe via heightNearest (Höhen-Pfad-SSOT),
+ * Grab-Tiefe je Spot (Prop-Größe gemischt, teils halb vergraben).
  */
 export function placeWallFootSide(
   side: PROP_WANDFUSS_SIDE,
@@ -954,15 +969,15 @@ export function placeWallFootSide(
   perCluster: number,
   rMin: number = PROP_WANDFUSS_BAND_M.min,
   rMax: number = PROP_WANDFUSS_BAND_M.max,
-): { x: number; z: number; rot: number; scale: number }[] {
-  const out: { x: number; z: number; rot: number; scale: number }[] = [];
+): WandfussSpot[] {
+  const out: WandfussSpot[] = [];
   for (let c = 0; c < clusters; c++) {
     // Cluster-Zentrum: t längs der Wand (Marge-klemmend), d im Band.
     let tC = 0;
     let dC = 0;
     let ok = false;
-    for (let g = 0; g < 40 && !ok; g++) {
-      const h = c * 100 + g;
+    for (let g = 0; g < WANDFUSS_GUARD_MAX && !ok; g++) {
+      const h = c * WANDFUSS_CLUSTER_STRIDE + g;
       tC = PROP_FELDRAND_MARGE_M + hashR(h + 1, seed, seed) * (FIELD_M - 2 * PROP_FELDRAND_MARGE_M);
       dC = rMin + hashR(h + 2, seed, 17) * (rMax - rMin);
       const [x, z] = wandfussXZ(side, tC, dC);
@@ -970,13 +985,18 @@ export function placeWallFootSide(
     }
     if (!ok) continue; // Seite komplett untauglich an dieser Stelle (Wasser)
     for (let i = 0; i < perCluster; i++) {
-      for (let g = 0; g < 40; g++) {
-        const h = c * 100 + i * 40 + g;
+      for (let g = 0; g < WANDFUSS_GUARD_MAX; g++) {
+        const h = c * WANDFUSS_CLUSTER_STRIDE + i * WANDFUSS_SLOT_STRIDE + g;
         const t = tC + (hashR(h + 3, seed, 23) - 0.5) * PROP_WANDFUSS_CLUSTER_SPREAD_M.along;
         const d = dC + (hashR(h + 5, seed, 29) - 0.5) * PROP_WANDFUSS_CLUSTER_SPREAD_M.depth;
         const [x, z] = wandfussXZ(side, t, d);
         if (!walkableAt(x, z)) continue;
-        out.push({ x, z, rot: hashR(h + 7, seed, 31) * Math.PI * 2, scale: 0.85 + hashR(h + 9, seed, 41) * 0.35 });
+        out.push({
+          x, z,
+          rot: hashR(h + 7, seed, 31) * Math.PI * 2,
+          scale: PROP_WANDFUSS_SCALE.min + hashR(h + 9, seed, 41) * (PROP_WANDFUSS_SCALE.max - PROP_WANDFUSS_SCALE.min),
+          sink: hashR(h + 11, seed, 43) * PROP_WANDFUSS_SINK_M,
+        });
         break;
       }
     }
@@ -992,11 +1012,27 @@ export function placeWallFootInstances(
   seed: number,
   rMin: number = PROP_WANDFUSS_BAND_M.min,
   rMax: number = PROP_WANDFUSS_BAND_M.max,
-): { x: number; z: number; rot: number; scale: number }[] {
-  const out: { x: number; z: number; rot: number; scale: number }[] = [];
+): WandfussSpot[] {
+  const out: WandfussSpot[] = [];
   for (const side of PROP_WANDFUSS_SIDES) out.push(...placeWallFootSide(side, seed, clusters, perCluster, rMin, rMax));
   return out;
 }
+
+/** Geröll-Lichtantwort (AD-Abnahme #25556 R1, Fix 2 — wichtigster Fix): die
+ *  Schmiede-Albedo (retopo_albedo, gemessen 30.11.: mean 64–79/255, Licht-
+ *  facetten ~0.7 sRGB, Kluft-Inseln near-black) rendert unter dem Nacht-
+ *  Ambient (applyPropsNightAmbient, Ambient × SCALE) als Schwarz-Silhouette —
+ *  gemessen: Steine 35 vs. Moor-Boden 50 sRGB. Ein Vertex-Multiplikator ≤ 1
+ *  erreicht die Latte „Oberfacetten dunkles Grau-Blau, spürbar heller als der
+ *  Boden" deshalb nicht; der Hebel ist die MATERIAL-Farbe der geroell-only
+ *  Shadow-Gruppe (Atlas 1) mit Faktoren > 1: Ziel gerenderte Steine ~75–85
+ *  sRGB (≈ 1.5–1.7× Boden), kühler Stich (b > r), Kluften dunkel → 2–3
+ *  Abstufungen. Faktoren aus Shot-Messungen abgeleitet (R1: 35 → 45 mit
+ *  1.9/2.1/2.4, Toon-Band-Quantisierung frisst einen Teil; R2: ×1.7 →
+ *  3.2/3.5/3.9), nicht im Loop gedreht. Gilt NUR für die Gruppe, deren Keys
+ *  genau die 2 Geröll-Typen sind (fail-safe: bei Gruppierungs-Änderungen
+ *  greift der Boost nicht). */
+export const PROP_GEROELL_LICHT = { r: 3.2, g: 3.5, b: 3.9 } as const;
 
 export class PropFieldGltf {
   readonly group = new THREE.Group();
@@ -1281,7 +1317,9 @@ export class PropFieldGltf {
         mesh.frustumCulled = false;
         for (let i = 0; i < spots.length; i++) {
           const sp = spots[i];
-          pos.set(sp.x, heightNearest(sp.x, sp.z), sp.z);
+          // Wandfuß-Spots tragen eine Grab-Tiefe (teils halb vergraben,
+          // AD-Abnahme R1); Ring-Spots haben sink=0 → bitgleich.
+          pos.set(sp.x, heightNearest(sp.x, sp.z) - ((sp as { sink?: number }).sink ?? 0), sp.z);
           q.setFromAxisAngle(up, sp.rot);
           scl.set(sp.scale, sp.scale, sp.scale);
           const mat4 = new THREE.Matrix4().compose(pos, q, scl);
@@ -1295,7 +1333,12 @@ export class PropFieldGltf {
         bakeEntries.push({
           key: extra.name, shadow: extra.shadow, geo, matrices: bakeMatrices,
           image: asset.map ? (asset.map.image as CanvasImageSource) : null,
-          color: propBakeColorLinear(typ, !!asset.map),
+          // Geröll: Vertex-Color NEUTRAL — die Lichtantwort (Helligkeit + kühler
+          // Grau-Blau-Stich) liegt an der GRUPPEN-Material-Farbe
+          // (PROP_GEROELL_LICHT, AD-Abnahme R1 Fix 2): ein Vertex-Multiplikator
+          // ≤ 1 kann die nächtliche Ambient-Crunch nicht kompensieren (Messung
+          // Steine 35 vs. Boden 50 sRGB). Ring-Extras unverändert.
+          color: extra.wandfuss ? { r: 1, g: 1, b: 1 } : propBakeColorLinear(typ, !!asset.map),
         });
         if (asset.map && !bakeImagesByKey.has(extra.name)) bakeImagesByKey.set(extra.name, asset.map.image as CanvasImageSource);
         this.status.glbInstances += spots.length;
@@ -1378,6 +1421,17 @@ export class PropFieldGltf {
           vertexColors: true,
         });
         applyPropsNightAmbient(mat);
+        // Geröll-Lichtantwort (Lane m11-render3d-geroell-wandfuss, AD-Abnahme
+        // R1 Fix 2): die geroell-only Shadow-Gruppe erhält Material-Faktoren
+        // > 1 (PROP_GEROELL_LICHT) — sonst lesen die Steine als Schwarz-
+        // Silhouette (Messung im Blockkommentar). Fail-safe: nur wenn die
+        // Gruppe WIRKLICH nur die 2 Geröll-Typen trägt.
+        if (
+          g.keys.length === 2 &&
+          g.keys.every((k) => k === "geroell-steine" || k === "geroell-platte")
+        ) {
+          mat.color.setRGB(PROP_GEROELL_LICHT.r, PROP_GEROELL_LICHT.g, PROP_GEROELL_LICHT.b);
+        }
         const mesh = new THREE.Mesh(merged, mat);
         mesh.castShadow = g.shadow; // Shadow-Split: exakt die castenden Extras (K1)
         mesh.receiveShadow = true;
