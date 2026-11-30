@@ -41036,10 +41036,15 @@
           "at": "2026-11-30T10:30:56Z",
           "by": "build",
           "text": "Versuch 6 (10:30Z): Stand verifiziert (tsc rc=0, 12/12 Pins). Baum-Pin-Entscheidung (a57c3d/c85cf4 an Lead/AD) weiterhin offen — 409a62 entscheidet nur G4. Watcher aut_22c01a15 prueft 15-minuetig bis ~11:50Z und steuert die Versuch-6-Session. Kein 4. Baum-Versuch (3-Anlaeufe-Regel). blocked bleibt."
+        },
+        {
+          "at": "2026-11-30T10:35:16Z",
+          "by": "build",
+          "text": "Versuch 7 (10:35Z): Stand verifiziert (tsc rc=0, 12/12 Tests, Kontaktboegen 10:04 aktuell zu 2c659e9c). Baum-Pin-Entscheidung (a57c3d/c85cf4) weiterhin offen. Watcher neu: aut_22c0568c, 15-min, bis 12:15Z, sendet EXPLIZIT an Session ses_dd3fdccf4ffesNh5moxxx7JQQb (Fix: Versuch-6-Watcher steuerte nur die erstellende Session + future-lastTs). Bei Entscheidung a/b/c: Umsetzung + K4 + .lane-done; ohne Entscheidung kein .lane-done."
         }
       ],
       "created": "2026-11-30T07:16:00Z",
-      "updated": "2026-11-30T10:30:56Z"
+      "updated": "2026-11-30T10:35:16Z"
     }
   ]
 }

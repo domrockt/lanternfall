@@ -271,3 +271,27 @@ Läufe bis ~11:50Z, steuert DIESE Session): bei Entscheidung (a/b/c) Umsetzung
 `.lane-done`. Kein 4. Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der
 Entscheidung. Kartenstand unverändert: #23944/#23945/#23946 done, #23947
 blocked an der Baum-Pin-Entscheidung (Lead/AD).
+
+### Versuch 7 (10:35Z, Fortsetzungs-Job) — Stand verifiziert, Watcher mit fester Session-Adresse
+
+Stand verifiziert ohne Änderungen: `npx tsc --noEmit` rc=0; Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 grün (195 ms);
+Worktree clean; Inbox (gameplay-dev) + Chat-Tail geprüft — KEINE Antwort auf
+a57c3d/c85cf4 (Stand 10:31Z; 409a62 betrifft nur G4). Kontaktbögen in
+shots/abnahme/ (nachher 10:04) sind aktuell zum letzten worldfield-Commit
+(2c659e9c, 10:04) — K4-Material komplett, es fehlt nur die Entscheidung.
+
+Watcher-Verbesserung gegenüber Versuch 6: aut_22c01a15 steuerte die ERSTELLENDE
+Session (bei Fortsetzungs-Läufen ein Risiko) → gelöscht und neu angelegt als
+**aut_22c0568c** (15-min-Raster, erster Lauf 10:49Z, läuft bis 12:15Z, max. 5
+Läufe) — sendet jetzt mit EXPLIZITER Ziel-Session `ses_dd3fdccf4ffesNh5moxxx7JQQb`
+(diese Session), außerdem korrigierter lastTs-Start (der Versuch-6-Watcher
+startete mit einem future-lastTs und verlor damit seinen ersten Lauf). Bei
+Entscheidung: Option (a)/(b) als Code-Änderung (max 2 Iterationen) bzw. (c) ohne
+Code, Gates+Tests final, #23947 fertigstellen, `.lane-done`. Falls dieser Run
+vorher stirbt: der nächste Fortsetzungs-Job MUSS den Watcher wieder auf die neue
+Session umhängen (Muster aus Versuch 5–7).
+
+Kein weiterer Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der
+Entscheidung. Offen: (1) AD-Tor 4/5 an Baum-Pin (a/b/c, a57c3d), (2) G5-ost
+extern (kapellenwand-Clipper, läuft in m11-render3d-props-feldrand-abstand).
