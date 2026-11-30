@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24261,
+  "next": 24286,
   "cards": [
     {
       "id": 1,
@@ -41851,6 +41851,62 @@
       ],
       "created": "2026-11-30T06:46:29Z",
       "updated": "2026-11-30T08:13:52Z"
+    },
+    {
+      "id": 24281,
+      "title": "m11-assets-enemies-forge-rest K1: Inventar 30 Typen vs Forge-Figuren im Bind-Pfad",
+      "description": "Die 30 Gegnertypen aus src/data/enemies.ts gegen die Forge-Figuren im Bind-Pfad (public/v2/figures/, Bind-Code billboards.ts: /v2/enemies/<id>/atlas.png + FIGURE_SHEET_SOURCES; 16 Humanoid-Atlanten vs 14 Proc-Props) gegenueberstellen. Abnahmekriterium: Liste der fehlenden Typen + Liste der offenen Humanoiden/Moorkoenigin committed in docs/lanes/m11-assets-enemies-forge-rest.md, Beleg-JSON in ~/games/.evidence/m11-assets-enemies-forge-rest/, 30/30 geprueft.",
+      "column": "doing",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T08:33:09Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet 2026-11-30 ~08:2xZ: Inventar 30 Typen vs Forge-Figuren im Bind-Pfad (billboards.ts-Bind-Code ermittelt: Humanoid-16 aus /v2/enemies/<id>/atlas.png, Proc-Props aus Rezepten, mira aus /v2/figures/)."
+        }
+      ],
+      "created": "2026-11-30T08:33:06Z",
+      "updated": "2026-11-30T08:33:09Z"
+    },
+    {
+      "id": 24282,
+      "title": "m11-assets-enemies-forge-rest K2: Rezepte + Bake fehlende Humanoiden + Moorkoenigin",
+      "description": "Rezepte + Schmiede-Bake (px 512, 8 Richtungen, Stil wie bisherige Forge-Gegner = niedlich-schaurige Moor-Chibis, Palette gedeckt, Silhouette auf einen Blick erkennbar - sinnlos-Lesung = FAIL) fuer die aus K1 priorisierten offenen/fehlenden Humanoiden + Moorkoenigin. Abnahmekriterium: je Figur Kontaktbogen (4 Ansichten) in ~/games/.evidence/, Deliverables public/v2/figures/<typ>/ (Dateinamen wie mira), GLB <= 8 MB, art-director >= 4/5.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-30T08:33:06Z",
+      "updated": "2026-11-30T08:33:06Z"
+    },
+    {
+      "id": 24283,
+      "title": "m11-assets-enemies-forge-rest K3: weitere fehlende Typen nach Zeitbudget",
+      "description": "Weitere fehlende Typen aus K1, solange Zeitbudget reicht (mindestens die augenfaelligsten Platzhalter im Spielgeschehen). Abnahmekriterium: jede Figur eigener Commit, je Kontaktbogen + art-director >= 4/5.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-30T08:33:06Z",
+      "updated": "2026-11-30T08:33:06Z"
+    },
+    {
+      "id": 24284,
+      "title": "m11-assets-enemies-forge-rest K4: art-director-Abnahme je Kontaktbogen >= 4/5",
+      "description": "art-director je Kontaktbogen >= 4/5 (Platzhalter-/Klotz-Lesung = FAIL), skill scene-review-vs-target gegen ZIELBILD-Stimmung. Abnahmekriterium: Urteil mit Beleg je Figur in der Lane-Doku/Karte.",
+      "column": "todo",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-11-30T08:33:06Z",
+      "updated": "2026-11-30T08:33:06Z"
+    },
+    {
+      "id": 24285,
+      "title": "m11-assets-enemies-forge-rest K5: Coverage-Pin-Test + Lane-Doku + .lane-done",
+      "description": "tests/enemies-figures-coverage.test.ts: Pin auf Coverage-Zahl (Anzahl der 30 Typen mit Forge-Figur; Vorher-Wert aus K1 dokumentiert, Nachher-Wert gepinnt) + Lane-Doku mit Offener-Punkte-Liste. Abnahmekriterium: Test gruen, tsc rc=0, build rc=0, Doku committed, .lane-done.",
+      "column": "todo",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-11-30T08:33:06Z",
+      "updated": "2026-11-30T08:33:06Z"
     }
   ]
 }
