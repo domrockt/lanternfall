@@ -103,16 +103,45 @@ Die proc-Anim-BINDUNG an den Boss-Render-Pfad (`bosses.ts`) ist **nicht** Teil d
   hellen Pixel an den Zell-Top-Kanten sind Kronen-Schattierung (8x-Zoom-Beleg
   `~/tmp/m11-assets-moorkoenig-prop-anim/heads4-8x.png`, Kopie im Evidence-Ordner).
 - Probe nach Retouch erneut **PASS** (64/64 Zellen, 0 Rand-Clips, 62 Farben, Mesa Intel RPL-S).
-- **art-director Runde 2:** siehe Urteil unten (EIN Votum, dann Commit — Supervisor-Abbruch-
-  kriterium).
-
+- **art-director Runde 2: PASS, Note 4,25/5** (Subagent, 2026-11-30, mit eigener Pixel-
+  Nachmessung). K1 Silhouette 4,5 ✅ · K2 Identität 4,0 (PASS mit Auflage) · K3 8 Richtungen
+  4,5 ✅ (Hinterkopf-Fix eigenständig verifiziert: 0 Amber-px auf dem Kopf-Grün col3/col4,
+  verbleibende Warm-px nur Kronen-Zacken y<=3 % und Moos-Basis y>=93 %) · K4 Sprite-Technik
+  4,0 ✅. **Auflage (nicht blockend für diese Lane):** der Türkis-Restpunkt muss im Bind-Job
+  `m11-render3d-moorkoenig-procanim-bind` als Emissive-Maske + türkis GLOW in `bosses.ts`
+  landen — liefert der Bind-Job ohne Türkis-Glow aus, fällt die nächste Boss-/Szenen-Abnahme
+  auf K2 durch. Hebel dort: procAkzent (Muster Klöppel bell_golem), kein dritter Bake.
 
 ## Belege
-- `~/games/.evidence/m11-assets-moorkoenig-prop-anim/` (k1-konzept/ 4 Varianten + Wahl,
-  forge-kontaktbogen-85e3.png, bake-bboxes.json, probe.json, atlas-committed.png)
+- `~/games/.evidence/m11-assets-moorkoenig-prop-anim/`:
+  `k1-konzept/` (4 Varianten + `varianten-wahl.json`), `forge-kontaktbogen-85e3.png` (Bake 1),
+  `forge-kontaktbogen-7273-bake2.png` (Bake 2, pin_radius 36), `atlas-committed.png` /
+  `atlas-nach-retouch.png` (vorher/nachher Retouch), `bake-bboxes.json`, `probe.json`
+  (Probe PASS, Renderer Mesa Intel RPL-S), `heads4-8x.png` (Retouch-Beleg Kopie).
+- Git-getrackt: `shots/abnahme/m11-moorkoenig-prop-{front,seite,rueck,kontaktbogen}.png`.
+- Werkzeug-Meldung: `~/games/.assetforge/requests.md` (2026-11-30: Prop-Bake verwirft
+  Konzept-Leuchtfarben; 2 Bakes belegt, pin_radius half nicht).
+- Team-Kanal: Inbox gelesen (Start + vor `.lane-done`) — keine an asset-smith adressierten
+  offenen Nachrichten.
 
-## Team-Kanal
-- Inbox beim Lane-Start gelesen: keine an asset-smith adressierten offenen Nachrichten
-  (nur Broadcasts/andere Lanes). Vor `.lane-done` erneuter Check.
+## Bilanz / Übergaben
+- **Deliverables:** `assets/recipes/enemies/moor-queen.json` (kind:prop + Historie + Bake-2-
+  Befund), `public/v2/enemies/moor-queen/{model.glb (2,68 MB), atlas.png (8 dirs x 8 frames,
+  128 px), sheet.json}`, `scripts/m11-moorkoenig-prop-probe.mjs` (--bake/--probe),
+  `tests/moorkoenig-prop.test.ts` (12 Pins), Abnahme-Shots.
+- **An `m11-render3d-moorkoenig-procanim-bind` (after: diese Lane):** GLB-Pfad
+  `public/v2/enemies/moor-queen/model.glb` (1 Mesh, 0 Skins/0 Animationen, auf 2,5 m normiert;
+  Bindung wie bell_golem: loadProp + Toon + nightAmbient + procPose, v1-Sprite-Fallback).
+  **AUFLAGE des AD-PASS:** prozedurale türkis Emissive-Akzente (Spots, #59ffe6 = SSOT) —
+  statische Atlas-Spots existieren nicht (Forge-Werkzeuggrenze, belegt).
+- **An Schmiede/Werkzeug (Claude):** requests.md-Eintrag Prop-Bake vs. Konzept-Leuchtfarben.
+- **Offen (nicht diese Lane):** bosses.ts-Bindung; Boss-Höhe 10,72 % über Band
+  (Grafik-Todo 0.3, kamera-zielbild-Folgekarte).
+
+## Commits (eine Karte = ein Commit)
+- `e3ce2120` #25376 K1 Konzept v2 (Wahl v1)
+- `0b4b61b2` #25377 K2 Rezept kind:prop
+- `97c140f1` #25378 K3 Bake+Import+Probe+Tests (+ Shots `ac0f8928` #25379)
+- K4-Commit: siehe git log (AD-Urteil R2 + Retouch + sheet.json adRestpunkt)
 
 
