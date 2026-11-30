@@ -39,6 +39,13 @@ import {
 // Lane m11-worldgen-matschpfad (Grafik-Todo 1.2): reines Pfadband-Modul —
 // deterministisch je Seed, 1:1 hier konsumiert (Splat + aPath-Attribut).
 import { pathWeight } from "../worldgen/worldfield";
+// Lane m11-worldgen-fels-tex-generator (Merge e22f1327): Fels-Kachel-Datenbasis —
+// der Wiring-Job (diese Lane) konsumiert die Exporte über assets/world/rock-set.ts.
+import {
+  ROCK_SET,
+  makeRockTile,
+  type RockTileKind,
+} from "../../assets/world/rock-set";
 // Lane m11-render3d-worldfield-water-anim (K2): atmende Schaum-Kante — Konstanten
 // aus water.ts IMPORTIERT (kein Drift-gefährdetes Duplikat), 1:1 in WATER_FRAG
 // injiziert (foamDyn = foamBase * (FOAM_BREATH_BASE + FOAM_BREATH*wave)).
@@ -276,6 +283,42 @@ const LANTERN_WARM_GLSL = LANTERN_WARM_TINT.map((v) => v.toFixed(2)).join(", ");
  *  unbelichtete Boden ins ZIELBILD-Band 15–25 % Luminanz fällt). */
 export const TERRAIN_RAMP = { mid: 1.35, low: 1.05 } as const;
 
+// ---------- Fels-Material (Lane m11-render3d-fels-wiring, K2) ------------------
+//
+// Dom 2026-11-30T00:00Z „Kartenrand: Felsoberfläche statt grauer Quader": die
+// Barrier-Wände/Klippe lesen sich heute als graue Quader-Treppe (Terrain-
+// Material + Vertexfarbe). Diese Lane verdrahtet die Fels-Kacheln aus
+// assets/world/rock-set.ts (Vorgänger m11-worldgen-fels-tex-generator):
+//   - fels_basis als Wandkörper, fels_krone als Moos-/Graskante OBEN,
+//     fels_fuss als Geröll-/Kontaktband UNTEN (Bänder nach ROCK_SET.bands).
+//   - UV nach Wandnormale: Wände sind Achsen-Pläne → u = Weltkoordinate entlang
+//     der Wand, v aus der Wand-Geometrie (dTop/dBottom) — Schichten bleiben
+//     HORIZONTAL, kein Strecken an den Flanken. Kachel = ROCK_SET.tileM (4 m)
+//     → 128 Texel/m (G4 des Vorgängers).
+//   - aRock-Attribut (role, topY, contactY) nur an Barrier-Wand-Vertices;
+//     role = 0 (Boden, Totwald, Außenboden) nimmt den UNVERÄNDERTEN Boden-Pfad
+//     (Guard: Boden-Pfad bitgleich, ERHALT der Pins boden-flatgreen u. a.).
+/** role-Codierung in aRock.x: 0 = kein Fels (Boden-Pfad), 1 = Wand entlang x
+ *  (u = world.x, N-/S-Flächen), 2 = Wand entlang z (u = world.z, O-/W-Flächen). */
+export const ROCK_ROLE_X = 1;
+export const ROCK_ROLE_Z = 2;
+
+/** Licht-Rampen-Hebel für Fels-Flanken (K4): Flanken etwas heller als die
+ *  Kronen-Schatten, nicht schwarz absaufen (Briefing Punkt 5). Werte werden
+ *  in K4 gegen die Probe-Gates G4/G5 verbindlich justiert. */
+export const ROCK_LIGHT_RAMP = { mid: 1.45, low: 1.05 } as const;
+
+/** AO-Kontakt am Wandfuß (K3): dunkler Kontakt-Schatten, weiche Kante zum
+ *  Boden — Multiplikator auf der Fels-Albedo im Band [aoBand, 0] über dem
+ *  Kontakt (vRock.z). Mild (0.72): das fels_fuss-Band bringt den dunklen
+ *  Kontakt selbst mit, der Faktor fügt nur den weichen Übergang hinzu. */
+export const ROCK_FOOT_AO = { strength: 0.72, band: 0.55 } as const;
+
+const ROCK_LIGHT_GLSL = `${ROCK_LIGHT_RAMP.mid.toFixed(2)}, ${ROCK_LIGHT_RAMP.low.toFixed(2)}`;
+const ROCK_AO_S_GLSL = ROCK_FOOT_AO.strength.toFixed(2);
+const ROCK_AO_B_GLSL = ROCK_FOOT_AO.band.toFixed(2);
+const ROCK_TILE_GLSL = ROCK_SET.tileM.toFixed(1);
+
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
 const NEAR_FOG_GLSL = /* glsl */ `
@@ -362,17 +405,20 @@ attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
 attribute vec2 aW1; // Stein, Wurzeln
 attribute float aPath; // Lane m11-worldgen-matschpfad: Pfad-Gewicht [0..1]
 attribute float aTint;
+attribute vec3 aRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath;
 varying float vTint;
+varying vec3 vRock;
 void main() {
   vWorld = position;
   vW0 = aW0;
   vW1 = aW1;
   vPath = aPath;
   vTint = aTint;
+  vRock = aRock;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -474,12 +520,16 @@ varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath; // Lane m11-worldgen-matschpfad
 varying float vTint;
+varying vec3 vRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 uniform sampler2D uT0; // Silt
 uniform sampler2D uT1; // Schlamm
 uniform sampler2D uT2; // Moos
 uniform sampler2D uT3; // Gras
 uniform sampler2D uT4; // Stein
 uniform sampler2D uT5; // Wurzeln
+uniform sampler2D uRockBase; // Fels-Körper (fels_basis, rock-set)
+uniform sampler2D uRockCrown; // Felskrone (fels_krone, Mooskante oben)
+uniform sampler2D uRockFoot; // Felsfuß (fels_fuss, Geröll/Kontakt unten)
 uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
 uniform vec3 uMoorNight; // K2 Moor-Ton: PAL 28
 uniform vec3 uMoorDark; // K2 Moor-Ton: PAL 29
@@ -506,6 +556,34 @@ void main() {
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
+  if (vRock.x > 0.5) {
+    // ---- Fels-Wand (Lane m11-render3d-fels-wiring K2) -----------------------
+    // UV nach Wandnormale: Wände sind Achsen-Pläne → u = Welt-Koordinate
+    // entlang der Wand (role 1 = entlang x, role 2 = entlang z), v aus der
+    // Wand-Geometrie: Krone klebt an topY (Mooskante OBEN), Fuß an contactY
+    // (Geröll/Kontakt UNTEN), Basis-Kachel vertikal an der Welthöhe →
+    // Schichten bleiben HORIZONTAL, kein Strecken an den Flanken.
+    float dTop = max(0.0, vRock.y - vWorld.y);
+    float dBot = max(0.0, vWorld.y - vRock.z);
+    float uRock = vRock.x > 1.5 ? vWorld.z : vWorld.x;
+    vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL});
+    vec3 rock = texture2D(uRockBase, uvBase).rgb;
+    // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
+    // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
+    float crownMask = 1.0 - smoothstep(0.55, 0.75, dTop);
+    float footMask = 1.0 - smoothstep(0.65, 0.875, dBot);
+    if (crownMask > 0.001) {
+      rock = mix(rock, texture2D(uRockCrown, vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL})).rgb, crownMask);
+    }
+    if (footMask > 0.001) {
+      rock = mix(rock, texture2D(uRockFoot, vec2(uRock / ${ROCK_TILE_GLSL}, 1.0 - dBot / ${ROCK_TILE_GLSL})).rgb, footMask);
+    }
+    // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
+    // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
+    rock *= mix(1.0 - ${ROCK_AO_S_GLSL} * 0.5, 1.0, smoothstep(0.0, ${ROCK_AO_B_GLSL}, dBot));
+    gl_FragColor = vec4(toLinear(applyToonRamp(rock * vTint, nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
+    return;
+  }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
   albedo *= 1.0 - wet;
   // K2 Moor-Ton (Lane m11-render3d-moor-palette): Splat-Mischung im Nahbereich
@@ -905,6 +983,7 @@ interface BarrierBuf {
   w0: number[];
   w1: number[];
   tint: number[];
+  rock: number[]; // Lane m11-render3d-fels-wiring: (role, topY, contactY) je Vertex
 }
 
 /** Fügt ein Rechteck (2 Dreiecke) hinzu; Windung so, dass die Fläche von der
@@ -934,6 +1013,7 @@ function barrierQuad(
     buf.w0.push(0, 0, 0, 0);
     buf.w1.push(0, 0);
     buf.tint.push(tint);
+    buf.rock.push(0, 0, 0); // Fels-Rolle setzt der Aufrufer (barrierRock)
   }
 }
 
@@ -945,6 +1025,18 @@ function barrierWeights(buf: BarrierBuf, from: number, w: [number, number, numbe
   }
 }
 
+/** Überschreibt die Fels-Rolle der zuletzt gepushten n Vertices (K2 fels-wiring):
+ *  role ≠ 0 schaltet den Fragment-Shader auf das Fels-Material (rock-set-
+ *  Kacheln); topY klebt die Mooskrone an die Wandkrone, contactY das Geröll-/AO-
+ *  Band an den Wandkontakt. */
+function barrierRock(buf: BarrierBuf, from: number, role: number, topY: number, contactY: number): void {
+  for (let i = from; i < buf.pos.length / 3; i++) {
+    buf.rock[i * 3] = role;
+    buf.rock[i * 3 + 1] = topY;
+    buf.rock[i * 3 + 2] = contactY;
+  }
+}
+
 /** Segment-Länge der blockigen Kronen (m) — Pixel-art-konforme Stufen. */
 const BARRIER_SEG_M = 2;
 
@@ -953,7 +1045,7 @@ const BARRIER_SEG_M = 2;
  * (gleiche Attribute aW0/aW1/aPath/aTint → Splat/Toon/Nebel 1:1 wie der Boden).
  */
 function buildBarrierGeometry(): THREE.BufferGeometry {
-  const buf: BarrierBuf = { pos: [], w0: [], w1: [], tint: [] };
+  const buf: BarrierBuf = { pos: [], w0: [], w1: [], tint: [], rock: [] };
   const F = BARRIER_FACE_M;
   const CROWN = BARRIER_CROWN_M;
   const floorY = BARRIER_FLOOR_Y_M;
@@ -966,9 +1058,20 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
 
   const segs = Math.ceil(F / BARRIER_SEG_M);
 
+  /** Terrain-Kontakt an der Wandposition (für das AO-/Fuß-Band an der
+   *  Innenfläche) — 1,2 m innerhalb der Wand gesampelt (heightNearest = dieselbe
+   *  SSOT wie Kamera/Props, keine lokale Kopie). */
+  const groundContact = (axis: "x" | "z", at: number, t: number, outward: 1 | -1): number =>
+    axis === "x"
+      ? heightNearest(at + (outward > 0 ? -1.2 : 1.2), t)
+      : heightNearest(t, at + (outward > 0 ? -1.2 : 1.2));
+
   /** Aufgehende Felswand entlang einer Kante: Innenfläche + Krone + Außenfläche.
    *  axis: "x" (Wand bei x=wall, verläuft entlang z) | "z" (Wand bei z=wall). */
   const wall = (axis: "x" | "z", at: number, from: number, to: number, salt: number, outward: 1 | -1) => {
+    // Fels-Rolle: Wand entlang z (axis "x") → u = world.z (ROCK_ROLE_Z);
+    // Wand entlang x (axis "z") → u = world.x (ROCK_ROLE_X).
+    const role = axis === "x" ? ROCK_ROLE_Z : ROCK_ROLE_X;
     for (let s = 0; s < segs; s++) {
       const t0 = from + ((to - from) * s) / segs;
       const t1 = from + ((to - from) * (s + 1)) / segs;
@@ -981,26 +1084,32 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         // Innenfläche (Normale −outward·x → zur Karte)
         barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], tint);
         barrierWeights(buf, mark, ROCK);
+        barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
         // Krone (nach außen, leicht abfallend) + Außenfläche
         barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * CROWN, hOut, t1], [x + outward * CROWN, hOut, t0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
+        barrierRock(buf, mark2, role, h, hOut - 0.2); // Krone: kein Fuß-Band
         const xo = x + outward * CROWN;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, ROCK);
+        barrierRock(buf, mark3, role, hOut, deepY);
       } else {
         const z = at;
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], tint);
         barrierWeights(buf, mark, ROCK);
+        barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
         barrierQuad(buf, [t0, h, z], [t1, h, z], [t1 + outward * CROWN, hOut, z], [t0 + outward * CROWN, hOut, z], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
+        barrierRock(buf, mark2, role, h, hOut - 0.2);
         const zo = z + outward * CROWN;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
+        barrierRock(buf, mark3, role, hOut, deepY);
       }
     }
   };
@@ -1020,6 +1129,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     const mark = buf.pos.length / 3;
     barrierQuad(buf, [x0, deepY, 0], [x1, deepY, 0], [x1, 0.6, 0], [x0, 0.6, 0], [0, 0, -1], tint);
     barrierWeights(buf, mark, ROCK);
+    // Fels (K2): Krone an der Lippe (0.6), Fuß-/AO-Band am Kontakt zum
+    // Moorwasser (floorY) — Wand entlang x → ROCK_ROLE_X.
+    barrierRock(buf, mark, ROCK_ROLE_X, 0.6, floorY);
   }
 
   // Totwald-Silhouette (alle 4 Seiten, inkl. Süden — hinter dem Außenboden).
@@ -1086,6 +1198,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   g.setAttribute("aW1", new THREE.Float32BufferAttribute(buf.w1, 2));
   g.setAttribute("aPath", new THREE.Float32BufferAttribute(new Float32Array(buf.pos.length / 3), 1));
   g.setAttribute("aTint", new THREE.Float32BufferAttribute(buf.tint, 1));
+  g.setAttribute("aRock", new THREE.Float32BufferAttribute(buf.rock, 3));
   return g;
 }
 
@@ -1139,6 +1252,9 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
   g.setAttribute("aPath", new THREE.BufferAttribute(wpath, 1)); // Lane m11-worldgen-matschpfad
   g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
+  // Lane m11-render3d-fels-wiring: Boden hat KEINE Fels-Rolle (role = 0) —
+  // der Boden-Pfad im TERRAIN_FRAG bleibt bitgleich (ERHALT-Pin).
+  g.setAttribute("aRock", new THREE.BufferAttribute(new Float32Array(cells * 6 * 3), 3));
   return g;
 }
 
@@ -1179,6 +1295,22 @@ function buildGroundTileTexture(layer: number): THREE.DataTexture {
 }
 
 export const MOON_LIGHT_DIR = new THREE.Vector3(-14, 34, -10).normalize();
+
+/** Fels-Kachel als DataTexture (rock-set-Datenbasis, deterministisch je Welt-Seed —
+ *  Lane m11-render3d-fels-wiring K2). Filter wie Boden-Kacheln: Nearest mag,
+ *  Mipmaps auf Gelände (§6.1), Repeat (kachelbar, G1 des Vorgängers). */
+function buildRockTileTexture(kind: RockTileKind): THREE.DataTexture {
+  const tile = makeRockTile(kind, SEED);
+  const px = tile.size;
+  const tex = new THREE.DataTexture(tile.data, px, px, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 /** Fog/Mist-Uniform-Set (geteilt von Terrain/Wasser/Details). */
 export interface MoodUniforms {
@@ -1222,6 +1354,10 @@ export class WorldField {
         uT3: { value: buildGroundTileTexture(3) },
         uT4: { value: buildGroundTileTexture(4) },
         uT5: { value: buildGroundTileTexture(5) },
+        // Fels-Kacheln (Lane m11-render3d-fels-wiring K2, rock-set-Datenbasis)
+        uRockBase: { value: buildRockTileTexture("fels_basis") },
+        uRockCrown: { value: buildRockTileTexture("fels_krone") },
+        uRockFoot: { value: buildRockTileTexture("fels_fuss") },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
