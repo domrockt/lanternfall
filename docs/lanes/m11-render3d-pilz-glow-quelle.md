@@ -81,7 +81,35 @@ ist mit 3e2bf4cb/264fb34b gemergt → REBASE-Pflicht erfüllt, kein Rebase nöti
 
 ## K2 — Hebel (post.ts)
 
-*(nach K2-Commit ergänzt)*
+**Gewählt: Hebel (b), Commit dieses Abschnitts.** Hebel (a) (main.ts/sightHideHero)
+scheidet aus (Default bitgleich + Opt-in wirkt nie im frozen-Probe-Framing, siehe K1).
+
+**Umsetzung (EIN Hebel, bandbegrenzt, luma-erhaltend für alles außer der Quelle):**
+neues multiplikatives Gate `pilzSourceGate()` (rein, TS-Spiegel + GLSL-Pfad) in
+`src/render3d/post.ts`: hell gesättigtes Pilz-SSOT-Türkis (Hue 164–200° = gepinnte
+Familie, Chroma ≥ 0,15, Luma ≥ 0,55) wird aus den beiden Desaturierungs-/Abdunklungs-
+Termen AUSGENOMMEN — Exposure-Gate (Nacht 0,85 drückte die Quelle in die Luma ihres
+Glows) und warmes Split-Toning (r 79→115, Chroma-Kollaps). Erhalt: außerhalb des
+Gates bytegleich (×(1−gate), gate=0); Grau/Near-White/dim Glows (Chroma < 0,15)
+und frost/ew-Kuehl-Ziele (Hue ≥ 200°) bleiben unberührt; props.ts/main.ts/lights.ts
+UNBERÜHRT.
+
+**Bewertung nach dem ersten Hebel (Probe --label=nachher-k2, UNVERÄNDERT):**
+- Wirkung belegt: gerenderte Pilz-Quellen im Pool-Shot werden hell + gesättigt —
+  Speck (1146,358): vorher (14,200,193) → nachher **(11,232,226)**, Chroma 0,73→0,87
+  (Zoom-Crops `diagnose/zoom-{vorher,nachher-k2}-shots-1146.png`: leuchtende teal
+  Pilz-Cap lesbar). nearWhite 1,89 % (bitgleich, M3 ✓), lumaMean 57,6 (Erhalt).
+- M2 türkis-Anteil Pool: 7,92 % vs Vorher 8,23 % (Zielbild 9,3 %) — Schwankung um
+  den Erhalt-Korridor (Laternen-Puls/Wasser-Tempo im Mock), kein Washout.
+- **Zweiter Hebel nötig, aber FREMD:** der Probe-Closeup bleibt leer — der
+  Anker-Pilz rendert NICHT, obwohl er gebunden ist (diag10: Instanz (7.22,18.17)
+  im Mesh, diag12: Material-Swap auf ROT am Anker-Mesh → trotzdem 0 rote Szene-
+  Pixel). Die glows an den 3 uPilzLights-Slots lesen sich damit weiter „ohne
+  Quelle im Zentrum"; die leuchtenden Quellen liegen am Glow-Rand bzw. in der
+  Fläche. Ursache liegt im Prop-Render-Pfad (`propsGltf.ts`-Chunking/Bake/Sil —
+  fremd-Claim): als Bedarf in `/home/ai/games/.dispatch/requests.md` eingetragen +
+  Team-Chat. In diesem Claim (main.ts/post.ts) nicht behebbar.
+- Tests: 4658/4658 grün (Suite ≥ 4634 ✓), tsc rc=0, build rc=0, Probe 0 JS-Fehler.
 
 ## K3 — Nachher + Abnahme
 

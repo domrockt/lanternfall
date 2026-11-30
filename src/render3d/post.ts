@@ -356,6 +356,71 @@ export function gradeKnee(x: number): number {
   return x;
 }
 
+// ---------------------------------------------------------------------------
+// Pilz-SSOT-Quell-Erhalt (Lane m11-render3d-pilz-glow-quelle K2)
+// ---------------------------------------------------------------------------
+// Befund (K1, Belege ~/games/.evidence/m11-render3d-pilz-glow-quelle/): die
+// Emissive-QUELLE der Leuchtpilze (SSOT 0x59ffe6, intensity 0.9) liest sich im
+// Glow NICHT als Quelle — die Post-Kette dämpft und entsättigt genau die hellen
+// gesättigten Quell-Pixel: Exposure-Gate (Nacht 0,85) drückt die Quelle in die
+// Luma des umliegenden Glows, das warme Split-Toning schiebt R hoch (79→115)
+// und kollabiert das türkis-Chroma (≈0,64 nach Encode → ≈0,18 im Final). Der
+// bestehende GLOW_CHROMA_FLOOR (Target 0,18) hält Quelle und Glow auf dem
+// GLEICHEN Chroma-Niveau — der AD liest „Licht hängt in der Luft" (FAIL 2/5,
+// Karte #24528).
+//
+// KLEINSTER Hebel (diese Lane): die Quelle wird aus DEN BEIDEN Desaturierungs-/
+// Abdunklungstermen AUSGENOMMEN — multiplikatives Gate (0..1) auf dem Final-
+// farb-Pixel, bandbegrenzt:
+//   - Hue-Band 164–200° (gepinnte türkis-Familie der Pilz-Lanes, Probe-Pin
+//     hueDeg 165–200; frost/ew-Kuehl-Ziele liegen ≥ 200° und bleiben draußen),
+//   - Chroma ≥ 0,15 (Grau/Near-White/gedimmte Glows bleiben bitgleich — der
+//     Glow selbst liegt bei Chroma ≈ 0,18 NUR nach dem Floor; vor der Exposure
+//     liegt er DARUNTER und wird nicht begünstigt),
+//   - Luma ≥ 0,55 (nur die hellen Quell-Kerne; dim-additive Glows und Terrain
+//     bleiben in beiden Termen unverändert).
+// Luma-erhaltend heißt der Hebel trotzdem nicht: die Quelle wird HELLER (sie
+// behält ihre Encode-Helligkeit statt −15 % Exposure) — genau die AD-Forderung
+// „Hüter müssen die hellsten Pixel ihrer Lichter sein". Gesamt-Glow wird NICHT
+// angehoben (M3 near-white ≤ 2,5 % als Erhalt-Korridor, Vorher 1,89 %).
+// Erhalt: night-exposure/post-zielbild/glow-tonung/kuehl-Chroma-Korridore —
+// außerhalb des Gates bytegleich (Multiplikator ×(1−gate), gate=0 dort).
+export const PILZ_SOURCE_HUE = { lo: 164, peakLo: 172, peakHi: 192, hi: 200 } as const;
+export const PILZ_SOURCE_CHROMA_MIN = 0.15;
+export const PILZ_SOURCE_CHROMA_PEAK = 0.22;
+export const PILZ_SOURCE_LUMA_LO = 0.55;
+export const PILZ_SOURCE_LUMA_PEAK = 0.7;
+
+/** Rein: Hue (0..360°) aus sRGB 0..1 — Spiegel der GLSL-Berechnung unten. */
+export function hueOfRGB(r: number, g: number, b: number): number {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d === 0) return 0;
+  if (mx === r) return (((g - b) / d) * 60 + 360) % 360;
+  if (mx === g) return ((b - r) / d) * 60 + 120;
+  return ((r - g) / d) * 60 + 240;
+}
+
+function ss(e0: number, e1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Rein: Quell-Erhalt-Gate 0..1 — 1 = hell gesättigtes Pilz-SSOT-Türkis
+ * (Emissive-Quelle), 0 = alles andere (bitgleich). TS-Spiegel des GLSL-Pfads
+ * unten (gepinnt in tests/render3d-pilz-glow-quelle.test.ts). */
+export function pilzSourceGate(r: number, g: number, b: number): number {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const chroma = mx - mn;
+  if (chroma <= 0) return 0;
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  const hue = hueOfRGB(r, g, b);
+  const hueK = ss(PILZ_SOURCE_HUE.lo, PILZ_SOURCE_HUE.peakLo, hue)
+    * (1 - ss(PILZ_SOURCE_HUE.peakHi, PILZ_SOURCE_HUE.hi, hue));
+  const chromaK = ss(PILZ_SOURCE_CHROMA_MIN, PILZ_SOURCE_CHROMA_PEAK, chroma);
+  const lumaK = ss(PILZ_SOURCE_LUMA_LO, PILZ_SOURCE_LUMA_PEAK, luma);
+  return hueK * chromaK * lumaK;
+}
+
 /**
  * uTime-Quelle für die animierte Körnung (m11-render3d-post-tsec K1):
  * Quell-Rangfolge je Stufe: explizites tSec-Argument > main-Lane-Messwert
@@ -683,9 +748,27 @@ ${ENCODE_GLSL}
   // Exposure (m11-render3d-night-exposure, nach dem Grade-Pfad): belichtete
   // Nahe abdunkeln, dunkle Moordistanz unberührt (Luminanz-Gate, Konstanten-
   // Kommentar oben). Eine Uniform, keine neuen Passes; Neutralwert 1.0.
+  // K2 (m11-render3d-pilz-glow-quelle): hell gesättigtes Pilz-SSOT-Türkis
+  // (Emissive-Quelle) wird aus der Abdunklung AUSGENOMMEN — sonst kollabiert
+  // die Quelle in die Luma ihres eigenen Glows (K1-Befund, FAIL 2/5 #24528).
+  float lfPzMx = max(max(color.r, color.g), color.b);
+  float lfPzMn = min(min(color.r, color.g), color.b);
+  float lfPzC = lfPzMx - lfPzMn;
+  float lfPzHue = 0.0;
+  if (lfPzC > 0.0) {
+    if (lfPzMx == color.r) lfPzHue = mod((color.g - color.b) / lfPzC * 60.0, 360.0);
+    else if (lfPzMx == color.g) lfPzHue = (color.b - color.r) / lfPzC * 60.0 + 120.0;
+    else lfPzHue = (color.r - color.g) / lfPzC * 60.0 + 240.0;
+  }
+  float lfPzGate =
+    smoothstep(${PILZ_SOURCE_HUE.lo.toFixed(1)}, ${PILZ_SOURCE_HUE.peakLo.toFixed(1)}, lfPzHue)
+    * (1.0 - smoothstep(${PILZ_SOURCE_HUE.peakHi.toFixed(1)}, ${PILZ_SOURCE_HUE.hi.toFixed(1)}, lfPzHue))
+    * smoothstep(${PILZ_SOURCE_CHROMA_MIN.toFixed(2)}, ${PILZ_SOURCE_CHROMA_PEAK.toFixed(2)}, lfPzC)
+    * smoothstep(${PILZ_SOURCE_LUMA_LO.toFixed(2)}, ${PILZ_SOURCE_LUMA_PEAK.toFixed(2)},
+      dot(color, vec3(0.299, 0.587, 0.114)));
   float expGate = smoothstep(${EXPOSURE_GATE_LO.toFixed(2)}, ${EXPOSURE_GATE_HI.toFixed(2)},
     dot(color, vec3(0.299, 0.587, 0.114)));
-  color *= mix(vec3(1.0), vec3(uExposure), expGate);
+  color *= mix(vec3(1.0), vec3(uExposure), expGate * (1.0 - lfPzGate));
 
   // Leuchtfarbe (m11-render3d-dawn-cycle, im SELBEN Luminanz-Gate wie die
   // Exposure — keine neuen Passes): Dawn-Wärme (amber) nur auf dem belichteten
@@ -704,7 +787,11 @@ ${ENCODE_GLSL}
   // bleibt, Korridor 50–75 unberührt). Vor der Körnung, damit das Dither unberührt bleibt.
   float stLuma = dot(color, vec3(0.299, 0.587, 0.114));
   float stShadowK = (1.0 - smoothstep(0.06, 0.40, stLuma)) * uSplit.x;
-  float stWarmK = smoothstep(0.50, 0.78, stLuma) * uSplit.y;
+  // K2 (m11-render3d-pilz-glow-quelle): die Quelle bleibt vom warmen Lichter-
+  // Tint ausgenommen (lfPzGate oben — das Final-Türkis wird sonst an der
+  // eigenen Hue-Position entsättigt, K1-Befund r 79→115). Dimme Glows/Rest
+  // bleiben bitgleich (Multiplikator ×(1−gate), gate=0 dort).
+  float stWarmK = smoothstep(0.50, 0.78, stLuma) * uSplit.y * (1.0 - lfPzGate);
   color *= mix(vec3(1.0), uSplitShadow, stShadowK);
   color *= mix(vec3(1.0), uSplitWarm, stWarmK);
 
