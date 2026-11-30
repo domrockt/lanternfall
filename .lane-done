@@ -1,0 +1,24 @@
+Lane m11-wasser-schilf-zaehler-v2 — abgeschlossen (Versuch 4, Argus-Anweisung 456580 umgesetzt).
+
+Ziel: Differenzbild-Stufen-Zähler (MIT/OHNE-Render je Horst) als Ersatz für den
+saturiert-kontaminierten Maske/segN-Zähler; K2-Validierung gegen JS-Truth.
+
+Ergebnisse:
+- K1 (#25472) done: scripts/m11-wasser-schilf-zaehler-v2.mjs (frozen). Differenzbild
+  isoliert das Horst-Signal; 48/48 Horste erkannt (Vorgänger: 40/48).
+- K2 (#25473): Stand VOR fround dokumentiert und per Lead-Anweisung geschlossen.
+  Lauf 7 mit UNVERÄNDERTER Probe gegen frisches main (reed-js-saum 0e0395bf):
+  strenge Tore FAIL — Gegenprobe devMax 3, within1 0.813/0.813/0.875; main-Stand
+  devMax 3, within1 0.867 (Lauf 4 davor: devMax 2, within1 0.88-0.94). Determinismus
+  2× bitgleich, iGPU Mesa RPL-S (rendererValid), 0 JS-Fehler. Der reed-js-saum-Saum-Term
+  schließt die float32/float64-Hash-Divergenz im SSOT nicht — Root Cause bestätigt,
+  kein Zähler-Hebel. Definitive Tor-Bewertung nach m11-render3d-wasser-hash-fround
+  (Folgebedarf requests.md: Lauf 8, node scripts/m11-wasser-schilf-zaehler-v2.mjs
+  --tag=v2-lauf8-fround, frozen Probe).
+- K3 (#25474) done: Urteil — dashPeakContrast-Tor (0.05, bleibt) als
+  Sichtbarkeits-Messbein auf dem v2-Zähler prüfbar; Geometrie-Truth braucht fround-Hash.
+- K4 (#25475) done: shots/abnahme/m11-schilf-zaehler-v2-{differenz-worst,
+  differenz-referenz,validierung}.png.
+
+Belege: ~/games/.evidence/m11-wasser-schilf-zaehler-v2/ (lauf7-freshmain-probe.json,
+Lauf 1-6). Doku: docs/lanes/m11-wasser-schilf-zaehler-v2.md (Versuch 4).

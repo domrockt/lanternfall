@@ -7,7 +7,7 @@ jeweiligen Horst** — je Horst 2 Frames (alle Uniforme MIT ri vs. OHNE ri), die
 Bild-Differenz isoliert das Horst-Silhouetten-Signal; Terrain-Gradient, dunkles
 Ufer-Milieu und Nachbar-Streifen stehen in beiden Frames und heben sich auf.
 
-**Status: NICHT lane-done — K2 blocked mit belegtem Root Cause.** Das strenge
+**Status: Lane abgeschlossen per Lead-Anweisung (argus 456580, 15:22Z) — K2 als Stand VOR fround dokumentiert und geschlossen; strenge Tor-Bewertung definitiv nach m11-render3d-wasser-hash-fround (Kette läuft, K1 16:31Z).** Das strenge
 Abnahmetor „0 Abweichungen > 1 Stufe über alle 40 Gegenprobe-Horste“ ist nach
 Umsetzung von Option (c) (Leg C, Lauf 5/6) weiterhin nicht erfüllt — aber die
 Ursache ist jetzt belegt und liegt NICHT am Zähler: die JS-Truth
@@ -267,3 +267,51 @@ vs. JS-Truth) ist ohne den water.ts-Hash-Fix (fremd, Lead-Entscheidung) nicht er
   ändern (Sichtbarkeits-Messbein v2-Zähler, Geometrie-Assertions auf Hash-Fix verschieben).
 Lane endet OHNE `.lane-done` — Grund unverändert: Abnahmekriterium ohne Lead-Entscheidung
 zum water.ts-Hash-Fix (fremd geclaimed) nicht erfüllbar.
+
+**Versuch 4 (Fortsetzungs-Job, 16:3x–17:0xZ) — Argus-Anweisung 15:22Z (Post 456580)
+umgesetzt: Lauf 5/7 mit UNVERÄNDERTER frozen Probe gegen frisches main; K2 als
+Stand VOR fround geschlossen, Lane beendet:**
+- **Neue Lage gegenüber Versuch 3:** reed-js-saum ist 15:01Z in main gemergt
+  (0e0395bf, water.ts +157 Zeilen Sichtbarkeits-Semantik); argus wies an, die
+  unveränderte Probe gegen frisches main zu fahren und K2 zu schließen; die
+  definitive Bewertung des strengen Tors wurde an m11-render3d-wasser-hash-fround
+  gekettet (fround-Hash-Job, aktiv: K1 16:31Z, water.ts-Claim).
+- **Umsetzung:** Working-Tree temporär auf origin/main (`git read-tree -u --reset`,
+  kein Branch-Wechsel, kein Merge-Commit — claimcheck blockt Fremd-Dateien), eigene
+  Probe/Doku zurückgespielt, Lauf mit neuem Tag `v2-lauf7-freshmain`, danach Tree
+  zurück auf den Branch-Stand.
+- **Ergebnis Lauf 7 (frisches main inkl. reed-js-saum, iGPU Mesa RPL-S,
+  rendererValid PASS, Determinismus 2× bitgleich, 0 JS-Fehler, Beleg
+  `~/games/.evidence/m11-wasser-schilf-zaehler-v2/v2-lauf7-freshmain-probe.json`):**
+
+  | Messung | Lauf 4 (main VOR reed-js-saum) | Lauf 7 (frisches main) |
+  |---|---|---|
+  | Gegenprobe erkannt | 48/48 | 48/48 |
+  | Gegenprobe devMax | 2 | **3** |
+  | Gegenprobe within1 (Seed 1234/5555/90210) | 0.938/0.875/0.938 | 0.813/0.813/0.875 |
+  | main-Stand devMax | 2 | **3** |
+  | main-Stand within1 | 0.933 | 0.867 |
+
+- **Urteil:** Das strenge Tor (0 dev>1) bleibt FAIL — der reed-js-saum-Saum-Term
+  in der JS-Truth hat die Divergenz NICHT geschlossen (within1 eher leicht
+  schlechter), exakt wie es die Root-Cause-Analyse von Versuch 7 (Vorgänger-Run)
+  vorhersagt: die Profil-Dekorrelation kommt aus dem float32/float64-Hash im
+  SSOT, nicht aus dem Saum. Der v2-Zähler selbst misst weiter 48/48 erkannt,
+  reproduzierbar (bitgleicher Determinismus), am echten Render. **Kein
+  Zähler-Hebel, keine weitere Messkern-Iteration** (argus: „kein weiteres
+  Full-Run-Tuning, dann Lane schließen").
+- **K2-Abnahme per Lead-Anweisung:** K2 #25473 als **Stand VOR fround**
+  dokumentiert und geschlossen. Offene Bewertung des strengen Tors liegt bei
+  **m11-render3d-wasser-hash-fround**: nach deren Merge macht ein fround-konformer
+  JS-Hash `reedMirrorSilhouetteAt` zur Render-Truth; dann ist das Tor mit der
+  UNVERÄNDERTEN Probe nachmessbar (Folgebedarf unten, tag `v2-lauf8-fround`).
+- K3-Empfehlung bleibt unverändert gültig: das dashPeakContrast-Tor (0.05,
+  bleibt) ist auf dem v2-Zähler als Sichtbarkeits-Messbein prüfbar (der misst
+  das Render korrekt) — die Geometrie-Assertions brauchen den fround-Hash.
+
+**Folgebedarf (requests.md, 16:5xZ):** Nach Merge von m11-render3d-wasser-hash-fround
+strenge Tor-Nachbewertung mit der frozen Probe: `node scripts/m11-wasser-schilf-
+zaehler-v2.mjs --tag=v2-lauf8-fround` (Mess-Sperre nicht nötig, kein FPS-Skript).
+
+Lane-Abschluss: K1/K3/K4 done, K2 geschlossen per Argus-Anweisung als Stand VOR
+fround. `.lane-done` gesetzt.
