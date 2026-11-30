@@ -12,14 +12,15 @@
  *                   BillboardLayer (__lf3dBillboards) → Differenzmaske =
  *                   exakt Feind-Silhouette (+Kontaktschatten).
  *   Je Feind-Instanz (deterministischer Seed, Mock-Entry ?res=host&mock=1):
- *   Projektion des Körper-Mittelpunkts (Fuß + halbe Höhe) → Fenster
- *   SIL half 15 px (Silhouetten-Maske) + Ring (31..45 px halbe Kante,
- *   Maske ausgenommen) = Umgebungshintergrund.
+ *   Projektion des Körper-Mittelpunkts (Fuß + halbe Höhe) → Flood-Fill über
+ *   die Differenzmaske ab dem Mittelpunkt = exakte Silhouetten-Komponente
+ *   (ganzer Sprite, inkl. Kontur-Pixel = Masken-Pixel mit Nicht-Masken-
+ *   Nachbarn); Umgebung = BBox-Ring (12 px, alle Masken-Pixel ausgenommen).
  *     Luma   = (0.2126 R + 0.7152 G + 0.0722 B)/255 (sRGB, wie Shader-Pin)
  *     Chroma = (max(R,G,B) − min(R,G,B))/255
  *     dLuma    = |meanLuma(Silhouette) − meanLuma(Ring)|   (Koerper-Differenz)
- *     dLumaEdge= |P90-Luma(Silhouette) − meanLuma(Ring)|   (Kontur-Differenz;
- *                ein Nacht-Rim hebt die Kanten-Pixel → P90 statt Mean)
+ *     dLumaEdge= |P90-Luma(Kontur-Pixel) − meanLuma(Ring)| (Kontur-Differenz;
+ *                ein Nacht-Rim hebt die Kanten-Pixel → P90 der Kontur)
  *     dChroma  = |meanChroma(Silhouette) − meanChroma(Ring)|
  *     dSep     = max(dLuma, dChroma, dLumaEdge)            (Abhebung in Luma
  *                ODER Chroma ODER Kontur — ZIELMETRIK Lesbarkeit)
@@ -70,9 +71,8 @@ const PINNED = {
     { name: "statue", anchorType: "ruin_statue" },
     { name: "treppe", anchorType: "ruin_stairs" },
   ],
-  silHalfPx: 15, // Silhouetten-Fenster (Maske) um den Körper-Mittelpunkt
-  ringInnerPx: 16, // Ring-Innenkante (direkt ans Fenster anschließend)
-  ringOuterPx: 45, // Ring-Außenkante (Umgebungshintergrund)
+  maskCapPx: 6000, // Flood-Fill-Cap je Komponente (Kluster-Merge begrenzen)
+  bgRingPx: 12, // BBox-Ring (Umgebungshintergrund) um die Komponente
   minMaskPx: 20, // Silhouette braucht ≥ 20 Masken-Pixel (sonst verdeckt/zu klein)
   minLanternDistM: 3.5, // nur mondlichte Gegner (außerhalb Laternenband 2,45 m + Puffer)
   maxLanternDistM: 22, // Sichtband der Spiel-Kamera (dist 25, fov 25)
@@ -250,53 +250,78 @@ try {
         const W = cv.width, H = cv.height;
         const luma = (k) => (0.2126 * da[k] + 0.7152 * da[k + 1] + 0.0722 * da[k + 2]) / 255;
         const chroma = (k) => (Math.max(da[k], da[k + 1], da[k + 2]) - Math.min(da[k], da[k + 1], da[k + 2])) / 255;
-        const maskAt = (x, y) => {
-          const k = (y * W + x) * 4;
-          return Math.max(Math.abs(da[k] - db[k]), Math.abs(da[k + 1] - db[k + 1]), Math.abs(da[k + 2] - db[k + 2])) >= 16;
-        };
         const P = p.pinned;
+        // Maske einmal vorberechnen (A/B-Differenz), Flood-Fill je Feind.
+        const mask = new Uint8Array(W * H);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const k = (y * W + x) * 4;
+          if (Math.max(Math.abs(da[k] - db[k]), Math.abs(da[k + 1] - db[k + 1]), Math.abs(da[k + 2] - db[k + 2])) >= 16) mask[y * W + x] = 1;
+        }
         const enemies = [];
         for (const e of p.inst) {
           const dStand = Math.hypot(e.x - p.stand.x, e.z - p.stand.z);
           if (dStand < P.minLanternDistM || dStand > P.maxDistStandM) continue;
-          let sL = 0, sC = 0, sN = 0;
-          for (let dy = -P.silHalfPx; dy <= P.silHalfPx; dy++) for (let dx = -P.silHalfPx; dx <= P.silHalfPx; dx++) {
-            const x = e.px + dx, y = e.py + dy;
-            if (x < 0 || y < 0 || x >= W || y >= H) continue;
-            if (maskAt(x, y)) { const k = (y * W + x) * 4; sL += luma(k); sC += chroma(k); sN++; }
+          if (e.px < 0 || e.py < 0 || e.px >= W || e.py >= H) continue;
+          // Flood-Fill (4-Nachbarn) über die Maske ab dem Körper-Mittelpunkt.
+          if (!mask[e.py * W + e.px]) continue;
+          const comp = new Set();
+          const stack = [[e.px, e.py]];
+          comp.add(e.py * W + e.px);
+          let capped = false;
+          while (stack.length > 0) {
+            if (comp.size >= P.maskCapPx) { capped = true; break; }
+            const [cx, cy] = stack.pop();
+            for (const [nx, ny] of [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]]) {
+              if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+              const idx = ny * W + nx;
+              if (!mask[idx] || comp.has(idx)) continue;
+              comp.add(idx);
+              stack.push([nx, ny]);
+            }
           }
-          if (sN < P.minMaskPx) continue;
+          if (comp.size < P.minMaskPx) continue;
+          let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+          let sL = 0, sC = 0;
+          for (const idx of comp) {
+            const x = idx % W, y = (idx / W) | 0;
+            if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
+            if (y < by0) by0 = y; if (y > by1) by1 = y;
+            const k = idx * 4;
+            sL += luma(k); sC += chroma(k);
+          }
+          // Kontur-Pixel: Komponenten-Pixel mit 4-Nachbarn außerhalb der Maske.
+          const contourLumas = [];
+          for (const idx of comp) {
+            const x = idx % W, y = (idx / W) | 0;
+            if ((x > 0 && !mask[idx - 1]) || (x < W - 1 && !mask[idx + 1]) ||
+                (y > 0 && !mask[idx - W]) || (y < H - 1 && !mask[idx + W])) {
+              contourLumas.push(luma(idx * 4));
+            }
+          }
+          // Umgebung: BBox-Ring, alle Masken-Pixel ausgenommen.
           let bL = 0, bC = 0, bN = 0;
-          for (let dy = -P.ringOuterPx; dy <= P.ringOuterPx; dy++) for (let dx = -P.ringOuterPx; dx <= P.ringOuterPx; dx++) {
-            const ad = Math.max(Math.abs(dx), Math.abs(dy));
-            if (ad < P.ringInnerPx) continue;
-            const x = e.px + dx, y = e.py + dy;
-            if (x < 0 || y < 0 || x >= W || y >= H) continue;
-            if (maskAt(x, y)) continue;
-            const k = (y * W + x) * 4; bL += luma(k); bC += chroma(k); bN++;
+          for (let y = Math.max(0, by0 - P.bgRingPx); y <= Math.min(H - 1, by1 + P.bgRingPx); y++) {
+            for (let x = Math.max(0, bx0 - P.bgRingPx); x <= Math.min(W - 1, bx1 + P.bgRingPx); x++) {
+              if (mask[y * W + x]) continue;
+              const k = (y * W + x) * 4; bL += luma(k); bC += chroma(k); bN++;
+            }
           }
           if (bN < P.minMaskPx) continue;
-          const lumas = [];
-          for (let dy = -P.silHalfPx; dy <= P.silHalfPx; dy++) for (let dx = -P.silHalfPx; dx <= P.silHalfPx; dx++) {
-            const x = e.px + dx, y = e.py + dy;
-            if (x < 0 || y < 0 || x >= W || y >= H) continue;
-            if (maskAt(x, y)) lumas.push(luma((y * W + x) * 4));
-          }
-          lumas.sort((a, b) => a - b);
-          const p90 = lumas[Math.min(lumas.length - 1, Math.floor(lumas.length * 0.9))];
-          const Ls = sL / sN, Lb = bL / bN, Cs = sC / sN, Cb = bC / bN;
+          contourLumas.sort((a, b) => a - b);
+          const p90 = contourLumas[Math.min(contourLumas.length - 1, Math.floor(contourLumas.length * 0.9))];
+          const Ls = sL / comp.size, Lb = bL / bN, Cs = sC / comp.size, Cb = bC / bN;
           const dL = Math.abs(Ls - Lb), dLe = Math.abs(p90 - Lb), dC = Math.abs(Cs - Cb);
           enemies.push({
             world: { x: e.x, y: e.y, z: e.z, h: e.h },
             distStandM: +dStand.toFixed(2),
             px: e.px, py: e.py,
-            silLuma: +Ls.toFixed(4), silLumaP90: +p90.toFixed(4), bgLuma: +Lb.toFixed(4),
+            silLuma: +Ls.toFixed(4), contourP90: +p90.toFixed(4), bgLuma: +Lb.toFixed(4),
             dLuma: +dL.toFixed(4),
             dLumaEdge: +dLe.toFixed(4),
             silChroma: +Cs.toFixed(4), bgChroma: +Cb.toFixed(4),
             dChroma: +dC.toFixed(4),
             dSep: +Math.max(dL, dC, dLe).toFixed(4),
-            maskPx: sN, ringPx: bN,
+            maskPx: comp.size, capped, contourPx: contourLumas.length, ringPx: bN,
           });
         }
         const agg = (sel) => {
