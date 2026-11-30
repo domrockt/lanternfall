@@ -1,0 +1,28 @@
+Lane m11-render3d-propsgltf-instancing — geordnet beendet (Runner-Abschlussbudget, Supervisor 30.11. ~07:12Z).
+
+Ergebnis:
+- K1 (#23858, done): Vorher-Probe + Baseline committed (6bc3e97a). Szene 55 Calls /
+  378332 Tris; props.group = 36 Calls (18 Typ-Meshes + 18 Sil-Rims) = 304326 Tris
+  (80 % der Dreiecke, Guard-Befund bestätigt). Renderer Mesa Intel RPL-S (gültig),
+  0 JS-Fehler. Belege: ~/games/.evidence/m11-render3d-propsgltf-instancing/
+  (probe-vorher.json) + shots/abnahme/m11-propsgltf-instancing-vorher-nahband.png.
+- K2 (#23859, blocked): Ziel < 12 Calls NICHT erreicht. Committed ist die
+  verhaltensneutrale additive Infrastruktur (6338d90f): eliteRim.ts
+  MoonRimSilLayer.attachStatic + MOON_SIL_VERT aBaseY/USE_INSTANCING-Guard,
+  Atlas-Helfer (atlasTileRect/remapUvIntoTile, 4096er-Atlanten à 4×2048er-Tiles,
+  Gutter 16px). tsc rc=0, tests/render3d-mond-rim-bind 21/21 grün.
+- K3/#23860, K4/#23861 blocked (hängen an K2).
+
+Hinterlassenes für den Follow-up-Job:
+- Kompletter, geprüfter Entwurf (inkl. GLB-Textur-Orientierung: ImageBitmapLoader
+  dekodiert ohne Flip → UV-Remap mit CanvasTexture flipY=false korrekt;
+  Shadow-Split der 5 castenden Extras; unsichtbare Slab-Registry für
+  fillMoonRimFromGroup; Pilz/Fallback im alten Pfad) in
+  docs/lanes/m11-render3d-propsgltf-instancing.md, Abschnitt „Entwurf K2“ +
+  „Offene Implementierung“.
+- Probe wiederverwendbar: scripts/m11-propsgltf-instancing-probe.mjs
+  (--label nachher) misst Draw-Calls/Dreiecke je Prop-Typ + Sil-Layer.
+- Follow-up-Job-Bedarf in /home/ai/games/.dispatch/requests.md eingetragen (07:15Z).
+
+Pins unberührt: PROP_GLB_BINDINGS, tris-budget, dezimierung, geroell-bindung —
+keine Werte geändert; Node-Test-Pfad (Fallback) bitgleich.
