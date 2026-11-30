@@ -1,0 +1,15 @@
+Lane m11-render3d-geroell-bindung — abgeschlossen (4/4 Karten, Reviewer PASS).
+
+Ziel: die 2 Geröll-Rezepte der Schmiede-Lane m11-assets-geroell-fuss (geroell-steine 966 Tris, geroell-platte 994 Tris) im Spiel sichtbar machen.
+
+Ergebnis:
+- Import: geroell-steine/-platte in vite.config.ts PROP_GLB_RECIPES → 17 GLBs im dist (build rc=0), md5 69ab15cb/3dc544bd bytegleich zur Schmiede; Pilz-600-Override (md5 8a41f3da) bytegleich erhalten.
+- Bindung: PROP_GLB_BINDINGS.moor_geroell_steine/-platte (966/994, ehrliche GLB-Accessor-Tris) als Vertrag für fels-wiring — bis dahin instanzlos (kein Budget-/Fairness-Effekt, Fairness-Pins "Typ MIT Kandidaten ≥ 1" 1:1 erhalten).
+- Sichtbarkeit (Übergang): 2 EXTRAS-Einträge (6× steine h0.9 Schatten, 4× platte h0.4, Ring 6–40 m, Seeds 905/906, Muster obelisk/torbogen, bewusst ohne Wandfuß-Bias). Nachher-Probe: steine 6× / platte 4× feldweit (vorher 0/0), Import 404→200, budgetSkipped 847 unverändert, 0 JS-Fehler, Renderer Mesa Intel RPL-S.
+- Sicht: steine formlich in-game belegt (Nah-Shot; Farbe unter Warmlicht unlesbar); platte in-game offen (flach + Laternenring) — Beides ehrlich in der Lane-Doku als AD-Gate-Auftrag für fels-wiring dokumentiert (dort auch Ersatz der Übergangs-Extras).
+
+Commits: #23521 deb5738d (Vorher-Probe) · #23522 9231b87f (Import) · #23523 c82a82b9 (Bindung+Pins) · #23524 53ed02e4 (Nachher+Sicht+Review-Fixes M1/S1/N1). Suite 4433/4434 (1 fremder lastbedingter Timeout, einzeln grün), tsc rc=0, build rc=0.
+
+Belege: ~/games/.evidence/m11-render3d-geroell-bindung/ (geroell-bind-{vorher,import,nachher}.json, Nah-Belege, extract-diag) · shots/abnahme/m11-geroell-bind-*.png · docs/lanes/m11-render3d-geroell-bindung.md.
+
+Offene Punkte (für fels-wiring / Nachfolge, in der Lane-Doku Z. "Offene Punkte"): echte Wandfuß-Platzierung + Ersatz der Übergangs-EXTRAS, AO-Band, Sicht-/AD-Gate für beide Typen (bes. platte + Farbe unter Nachtszene; ggf. propZielTyp-„stein"-Hebel in props.ts — fremder Claim).
