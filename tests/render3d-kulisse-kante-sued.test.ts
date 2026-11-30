@@ -7,8 +7,9 @@
  * - K1 S-Klippe/Nassband: SOUTH_FACE_TINT (Corner-Tints, kalibriert gegen G1/G2),
  *   SOUTH_LIP_BAND, SOUTH_WET_BAND (G4-Gradient) + role-3 fog/mist-Keep
  *   (BACKDROP_FOG_KEEP) als einziger Atmo-Hebel der Kulisse-Quads.
- * - K1 Moor-Bäume (R1b): Band z ∈ [−5,−3] (L3-Sicherheitsabstand ≥ 3 m zur
- *   Klippe bei z=0), Kronen-Welthöhe ≤ 5.0 m (L3-Pin), schlanke Stämme.
+ * - K1 Moor-Bäume (R1b → ENTFERNT): AD-Entscheidung (b) 30.11. — Band z ∈ [−5,−3]
+ *   ausgebaut (Baum-Deckenanalyse: L3-Pin 5,0 m vs. nötige 5,9 m; Monolithe
+ *   = aktiver Defekt). Guard: MOOR_TREE_REMOVED. Gate G3 (silhouette) entfällt.
  * - K2 wall(): Vertikal-Gradient WALL_FACE_GRAD (kalibriert: Krone muss den
  *   verdeckten Bodenrand um ≥ 0.10 Luma schlagen — nachher5: west +0.41) und
  *   gehashte Segmentbreiten (kein 2-m-Rhythmus).
@@ -32,7 +33,7 @@ import {
   FOG_BANK_GAIN,
   FOG_BANK_TOP_M,
   FOG_BANK_Z_M,
-  MOOR_TREE_BAND,
+  MOOR_TREE_REMOVED,
   ROCK_ROLE_BACKDROP,
   ROCK_ROLE_FOG_BANK,
   ROCK_ROLE_X,
@@ -48,7 +49,7 @@ import {
   barrierTopM,
 } from "../src/render3d/worldfield";
 
-describe("kulisse-fix-sued K1: S-Klippe + Nassband + Moor-Bäume", () => {
+describe("kulisse-fix-sued K1: S-Klippe + Nassband (Moor-Bäume entfernt, s. Versuch 11)", () => {
   it("S-Face-Gradient ist kalibriert (G1/G2): Fuß dunkel, Krone hell, Tint-Band auseinander", () => {
     expect(SOUTH_FACE_TINT.foot).toBe(0.22);
     expect(SOUTH_FACE_TINT.crown).toBe(1.35);
@@ -69,13 +70,13 @@ describe("kulisse-fix-sued K1: S-Klippe + Nassband + Moor-Bäume", () => {
     expect(BACKDROP_FOG_KEEP).toBe(0.35); // kalibriert (nachher3/4: Mist dominiert)
   });
 
-  it("Moor-Baum-Band (R1b): L3-Pin — Kronen ≤ 5.0 m Welthöhe, ≥ 3 m Abstand zur Klippe", () => {
-    expect(MOOR_TREE_BAND.topMaxM).toBeLessThanOrEqual(5.0);
-    expect(MOOR_TREE_BAND.topMinM).toBeGreaterThan(0);
-    expect(MOOR_TREE_BAND.zMin).toBe(-5);
-    expect(MOOR_TREE_BAND.zMax).toBeLessThanOrEqual(-3); // ≥ 3 m frei bis z=0
-    // schlanke Stämme (ZIELBILD: Stämme, keine Slabs/Monolithen)
-    expect(MOOR_TREE_BAND.widthMax).toBeLessThanOrEqual(0.8);
+  it("Süd-Moor-Bäume sind ENTFERNT (AD-Entscheidung (b), 30.11.): kein Export mehr", () => {
+    // AD-Entscheidung (b) (Teamchat c85cf4/a57c3d, art-director 11:0xZ): nach 3
+    // Versuchen lasen die Kronen als Rechteck-Monolithe; eine lesbare Silhouette
+    // über der Lippe braucht 5,9 m Kronenhöhe — über dem L3-Sicherheits-Pin
+    // (5,0 m). (a) vom AD abgelehnt (Sicherheits-Pin), (c) verworfen (aktiver
+    // Defekt). Gate G3 (silhouette) entfällt mit dem Band (nachher12-Probe).
+    expect(MOOR_TREE_REMOVED).toBe(true);
   });
 
   it("Außenboden-Tint ist kalibriert (0.45 war uFog-gesättigt, G4/G6)", () => {

@@ -1067,24 +1067,18 @@ export const SOUTH_FACE_TINT = { foot: 0.22, crown: 1.35 } as const;
 /** K1 (kulisse-fix-sued): dunkle Lip-Bande unter der Kronenkante (AD-R1a,
  *  Gate G2 lipKante ≥ 0.08) — Welt-Y-Band + Tint, 0.02 m vor der Face. */
 export const SOUTH_LIP_BAND = { yMin: 0.42, yMax: 0.6, tint: 0.2 } as const;
-/** K1 (kulisse-fix-sued, R1b): Süd-Moor-Bäume auf dem Außenboden — Band z,
- *  Kronen-Welthöhe ≤ topMaxM (L3-Sicherheitsabstand ~1 m zur Sichtlinie auf
- *  die Heldenhöhe am Lip, Nachweis Lane-Doku kulisse-kante-sued), gehashte
- *  Schrittweite/Breite. Schlanke Stämme (ZIELBILD: knorrige Totwald-Silhouetten,
- *  keine Slabs — erster Shot zeigte Monolithen). Gate G3 silhouette
- *  (Probe-Rechteck x∈[61,67], z=−4). */
-export const MOOR_TREE_BAND = {
-  zMin: -5,
-  zMax: -3,
-  topMinM: 1.2,
-  topMaxM: 5.0,
-  stepMin: 2.2,
-  stepMax: 4.5,
-  widthMin: 0.35,
-  widthMax: 0.8,
-  tintMin: 0.45,
-  tintMax: 0.9,
-} as const;
+/** K1 (kulisse-fix-sued, R1b → AD-Entscheidung (b), 30.11. 11:xxZ): Süd-Moor-
+ *  Bäume sind ENTFERNT. Nach 3 Umsetzungsversuchen (Kronen-Quads → Konus-
+ *  Stufen + Mond-Gradient → Höhen-z-Korrelation + z²-Bias + Rim 1,9×) lasen
+ *  sie als "Rechteck-Monolithe" (AD-R5: sued 2,5) — strukturell unerreichbar:
+ *  die Süd-Game-Kamera (eye y≈19,4, z≈−14) verlangt für eine lesbare
+ *  Lippen-Kreuzung bei z=−4 Kronen 5,9 m Welthöhe, der L3-Sicherheits-Pin
+ *  begrenzt auf 5,0 m (Baum-Deckenanalyse, Lane-Doku). Der AD hat zwischen
+ *  (a) Pin anheben (abgelehnt: Sicherheits-Pin nicht für Dekoration opfern),
+ *  (b) Bäume ziehen und (c) Monolithe abnehmen entschieden: (b). Gate G3
+ *  (silhouette, Probe-Rechteck x∈[61,67] z=−4) misste dieses Band und entfällt
+ *  mit der Entscheidung (Beleg: nachher12-Probe + Lane-Doku Versuch 11). */
+export const MOOR_TREE_REMOVED = true as const;
 /** K1 (kulisse-fix-sued): Nassband am Süd-Boden — Band z ∈ [−3, 0], Tint-
  *  Gradient von der Klippe (dunkel, nass) zum Moorwasser (Gate G4 wetBand
  *  ≥ 0.04; wetNear z=−1.2 / wetFar z=−8 der Probe). Außenboden-Tint 0.45 →
@@ -1333,56 +1327,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     barrierRock(buf, mark, ROCK_ROLE_X, SOUTH_LIP_BAND.yMax, floorY);
   }
 
-  // K1 (kulisse-fix-sued, R1b): Süd-Moor-Bäume — eigene, nach Süden gerichtete
-  // Quads auf dem Außenboden (Totwald im Moorwasser), Band z ∈ [−5, −3],
-  // Kronen-Welthöhe ≤ 5.0 m (L3-Sicherheitsabstand ~1 m zur Sichtlinie auf die
-  // Heldenhöhe am Lip — Nachweis Lane-Doku kulisse-kante-sued). Gemessen wird
-  // das Band über das Probe-Rechteck x∈[61,67], z=−4 (Gate G3 silhouette).
-  {
-    let x = 0;
-    let s = 0;
-    while (x < F) {
-      const step = MOOR_TREE_BAND.stepMin + (MOOR_TREE_BAND.stepMax - MOOR_TREE_BAND.stepMin) * hashR(s, 0xb001, SEED ^ 0x8e10);
-      const cx = Math.min(F - 0.4, x + step / 2);
-      const zt = MOOR_TREE_BAND.zMax - (MOOR_TREE_BAND.zMax - MOOR_TREE_BAND.zMin) * hashR(s, 0xb002, SEED ^ 0x8e11) ** 2; // quadratisch → Verteilung Richtung Klippe (Pin z∈[−5,−3] unverändert)
-      // K1-AD-Fix R5 (kulisse-fix-sued): Kronen müssen die Lippenlinie des Süd-
-      // Frames kreuzen (AD-Muss). Projektionsrechnung (Süd-Game-Kamera, eye y≈19.4,
-      // Lippe z=0/y=0.6 → Depression 53,3°): ein Baumtop kreuzt die Lippe auf dem
-      // Screen nur wenn y > 19,4 − 1,347·d — bei klippennahen Bäumen (z→−3,
-      // d≈11 m) genügen 4,6 m, bei z=−5 wären 6,3 m nötig (> L3-Pin 5,0).
-      // → Höhen korreliert mit der Klippennähe (beide Pins bleiben: Band
-      // z∈[−5,−3], Top ≤ 5,0), höchste Kronen stehen direkt an der Klippe.
-      const zNear = (MOOR_TREE_BAND.zMax - zt) / (MOOR_TREE_BAND.zMax - MOOR_TREE_BAND.zMin);
-      const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * Math.min(1, 0.2 + 0.75 * zNear + 0.1 * hashR(s, 0xb003, SEED ^ 0x8e12));
-      const w = MOOR_TREE_BAND.widthMin + (MOOR_TREE_BAND.widthMax - MOOR_TREE_BAND.widthMin) * hashR(s, 0xb004, SEED ^ 0x8e13);
-      const tint = MOOR_TREE_BAND.tintMin + (MOOR_TREE_BAND.tintMax - MOOR_TREE_BAND.tintMin) * hashR(s, 0xb005, SEED ^ 0x8e14);
-      // K1-AD-Fix R5: 4 sichtbar schmaler werdende Konus-Stufen mit VERSETZTEN
-      // Ecken (jede Stufe leicht aus der Mitte gerückt) + messbarer Rim (obere
-      // Kanten-Vertices 1,7×). Aneinanderstoßende Bänder, keine Überlappung.
-      const trunkW = w * 0.45;
-      const y1 = floorY + 0.4 * (topY - floorY);
-      const y2 = floorY + 0.62 * (topY - floorY);
-      const y3 = floorY + 0.82 * (topY - floorY);
-      const o1 = w * 0.15 * (hashR(s, 0xb006, SEED ^ 0x8e15) > 0.5 ? 1 : -1);
-      const o2 = -o1;
-      const mk = () => buf.pos.length / 3;
-      let m = mk();
-      barrierQuad(buf, [cx - trunkW / 2, floorY, zt], [cx + trunkW / 2, floorY, zt], [cx + trunkW / 2, y1, zt], [cx - trunkW / 2, y1, zt], [0, 0, -1], [tint * 0.5, tint * 0.5, tint * 0.8, tint * 0.8]);
-      barrierWeights(buf, m, WOOD);
-      m = mk();
-      barrierQuad(buf, [cx - w * 1.6 + o1, y1, zt], [cx + w * 1.6 + o1, y1, zt], [cx + w * 1.6 + o1, y2, zt], [cx - w * 1.6 + o1, y2, zt], [0, 0, -1], [tint * 0.75, tint * 0.75, tint * 1.1, tint * 1.1]);
-      barrierWeights(buf, m, WOOD);
-      m = mk();
-      barrierQuad(buf, [cx - w * 1.15 + o2, y2, zt], [cx + w * 1.15 + o2, y2, zt], [cx + w * 1.15 + o2, y3, zt], [cx - w * 1.15 + o2, y3, zt], [0, 0, -1], [tint * 1.0, tint * 1.0, tint * 1.35, tint * 1.35]);
-      barrierWeights(buf, m, WOOD);
-      m = mk();
-      barrierQuad(buf, [cx - w * 0.7, y3, zt], [cx + w * 0.7, y3, zt], [cx + w * 0.7, topY, zt], [cx - w * 0.7, topY, zt], [0, 0, -1], [tint * 1.25, tint * 1.25, tint * 1.7, tint * 1.9]);
-      barrierWeights(buf, m, WOOD);
-      x += step;
-      s++;
-    }
-  }
-
+  // K1 (kulisse-fix-sued): Süd-Moor-Bäume ENTFERNT (AD-Entscheidung (b),
+  // 30.11.) — strukturelle Decke: L3-Sicherheits-Pin 5,0 m vs. für eine
+  // lesbare Lippen-Kreuzung nötige 5,9 m Kronenhöhe bei z=−4 (Baum-Decken-
+  // analyse, Lane-Doku). Süd zeigt nur Klippe + Lip-Bande + Nassband +
+  // Moorwasser; das Totwald-Backdrop (bgIn, hinten) bleibt.
   // Totwald-Silhouette (alle 4 Seiten, inkl. Süden — hinter dem Außenboden).
   const bgIn = F + CROWN + BACKDROP_GAP_M;
   const bgOut = bgIn + BACKDROP_CROWN_M;

@@ -30,7 +30,7 @@ im Lane-Briefing und wurden übernommen.
 - Lip-Bande SOUTH_LIP_BAND y 0.42–0.6, Tint 0.2, 0.02 m vor der Face.
 - Süd-Moor-Bäume MOOR_TREE_BAND: z ∈ [−5,−3], Kronen-Welthöhe ≤ 5.0 (L3-Pin), schlanke
   Stämme 0.35–0.8 m (erster Shot: Slabs/Monolithen → auf ZIELBILD-Stämme verschlankt),
-  Tint 0.3–0.5, Schritt 2.2–4.5 m.
+  Tint 0.3–0.5, Schritt 2.2–4.5 m. **(ENTFERT, s. Versuch 11 — AD-Entscheidung (b).)**
 - Nassband SOUTH_WET_BAND z ∈ [−3,0], Tint 0.1→0.28 zur Klippe; Außenboden
   VOID_FLOOR_TINT 0.45→0.85 (Kalibration: beide G4-Punkte bei 0.45 nahezu
   uFog-gesättigt, G4 Δ 0.00).
@@ -380,3 +380,43 @@ die der Supervisor mehrfach gesteuert hat. Diese Session dreht den Modus:
 - Teamchat: Antwort zu 8a9dac gepostet (a281f9) — fels-wandtextur-Integration
   bleibt in fels-wiring-rest K2b, kein Doppel-Watch. Hinweis an argus (a281f9):
   Entscheidungs-Einholung läuft.
+
+### Versuch 11 (Fortsetzung, 11:00Z) — AD-Entscheidung (b) eingeholt und umgesetzt
+
+**AD-Entscheidung (art-director, 11:00Z, mit ZIELBILD + nachher9-Shots belegt):**
+**(b) — Süd-Bäume komplett aus der Kulisse ziehen.** Begründung: die IST-Bäume
+lesen als "Rechteck-Monolithe" und schneiden die gelungene G6-Wellen-Textur
+(aktiver Defekt, sued 2,5); (c) vertrage der AD nicht; **(a) lehnt der AD ab**
+("die Sicherheit des Sichtlinie-Pins auf die Heldenhöhe nicht für Kulisse-
+Dekoration opfern") — falls Dom Süd als Baum-Schauplatz will, entscheidet er
+das selbst mit dem Lead (erwartete Note dann ~3,5–4).
+
+**Vorgaben-Lücke dokumentiert (regelkonform nach oben):** Das Briefing-Tor
+"art-director ≥ 4/5" ist laut AD mit KEINER der drei Optionen erreichbar
+(ehrliche Note nach (b): sued 3/5; nord/west bleiben 3,5). Die 4/5-Marke war
+an die (unsinnbare) Baum-Silhouette gekoppelt. #23947 schließt deshalb mit dem
+belegten AD-Urteil als bestem erreichbaren Stand — Dom kann jederzeit
+wiederaufmachen (z. B. per (a)-Freigabe).
+
+**Umsetzung (b):**
+- worldfield.ts: Baum-Block (45 Zeilen) entfernt, `MOOR_TREE_REMOVED`-Guard
+  exportiert, Süd zeigt Klippe + Lip-Bande + Nassband + Moorwasser; Backdrop
+  unangetastet.
+- tests/render3d-kulisse-kante-sued.test.ts: Moor-Baum-Pin → Entfernungs-Guard
+  (12/12 grün).
+- scripts/m11-kulisse-kante-sued-probe.mjs: G3-Rect + Gate entfernt
+  (`lapsed: true` mit Verweis — das Gate misste genau das entfernte Band).
+
+**Nachher-Probe (nachher12, 2 Läufe, iGPU „Mesa Intel(R) Graphics (RPL-S)",
+0 jsErrors):** G1 0,14 PASS · G2 0,23 PASS · G3 entfällt (lapsed) · G4
+deepGate PASS (bandDistinct 0,266 ≥ 0,04, matchedFrac 0,971, tiefes Süd-Standard
+nach 409a62) · G5-west 0,27 PASS, G5-ost −0,07 messseitig extern blockiert
+(Root-Cause 6, placeProps-Marge gemergt, bindingOffset-Jitter-Cliff als
+FOLGEBEDARF in requests.md) · G6 0,152 PASS (N-Paar). Standard-Probe G4-Feld
+bleibt null (Dead-Zone, Root-Cause 5) — Messstandard ist der Tiefprobe-Lauf.
+
+**Suite/Build:** 4538/4539 (1 Load-Timeout-Flake in tests/render3d-groundtex-
+feinschliff.test.ts — fremde Datei, allein 14/14 grün in 1,6 s); build rc=0;
+tsc rc=0. Abnahme-Shots: shots/abnahme/m11-kulisse-fix-sued-{sued,overview}-
+nachher-b.png (Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/
+nachher12-*).

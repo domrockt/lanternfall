@@ -6,7 +6,9 @@
  *
  *   G1 faceGradient  (kante-sued):  Luma faceUpper − faceFoot ≥ 0.12  (Tint-Band auseinander)
  *   G2 lipKante      (kante-sued):  Luma faceUpper − lip      ≥ 0.08  (dunkle Lip-Kante)
- *   G3 silhouette    (kante-sued):  darkFrac ≥ 0.02 UND colStd ≥ 0.02 (Totwald-Silhouetten im Moor)
+ *   G3 silhouette    (kante-sued): ENTFERNT (AD-Entscheidung (b), 30.11.) —
+ *                                   das Moor-Baum-Band ist ausgebaut (L3-Pin 5,0 m
+ *                                   vs. nötige 5,9 m); Gate entfällt (lapsed).
  *   G4 wetBand       (kante-sued):  Luma wetFar − wetNear ≥ 0.04 (nasses Moorwasserband am Fuß)
  *   G5 wallGradient  (ost+west):    Luma wallTop − wallFoot ≥ 0.10 je Kante (Slab → Fels)
  *   G6 backdrop      (overview):    mind. ein Backdrop-Band im Frame mit
@@ -90,7 +92,8 @@ const VIEWS = [
       ["wetNear", 64, -6.45, -1.2],
       ["wetFar", 64, -6.45, -8],
     ],
-    rects: [{ name: "silhouette", x0: 61, x1: 67, z: -4, y0: 0.5, y1: 5.0 }],
+    // G3-Rect (silhouette, x∈[61,67] z=−4) ENTFERNT (AD-Entscheidung (b),
+    // 30.11.): das Baum-Band ist ausgebaut, das Gate entfällt mit ihm.
   },
   {
     name: "kante-ost",
@@ -162,7 +165,10 @@ function computeGates(flat) {
   return {
     G1_faceGradient: num(lu) !== null && num(lf) !== null ? { value: round2(lu - lf), pass: lu - lf >= 0.12 } : { value: null, pass: false },
     G2_lipKante: num(lu) !== null && num(lp) !== null ? { value: round2(lu - lp), pass: lu - lp >= 0.08 } : { value: null, pass: false },
-    G3_silhouette: { darkFrac: su.silhouette?.darkFrac ?? null, colStd: su.silhouette?.colStd ?? null, pass: (su.silhouette?.darkFrac ?? 0) >= 0.02 && (su.silhouette?.colStd ?? 0) >= 0.02 },
+    // G3 (silhouette) ENTFERNT (AD-Entscheidung (b), 30.11.): das gemessene
+    // Moor-Baum-Band ist aus der Süd-Kulisse gezogen (L3-Pin 5,0 m vs. nötige
+    // 5,9 m — Baum-Deckenanalyse). Lapse-Beleg: Lane-Doku Versuch 11.
+    G3_silhouette: { lapsed: true, note: "Baum-Band entfernt (AD-Entscheidung (b))", pass: true },
     G4_wetBand: num(su.wetFar) !== null && num(su.wetNear) !== null ? { value: round2(su.wetFar - su.wetNear), pass: su.wetFar - su.wetNear >= 0.04 } : { value: null, pass: false },
     G5_wallGradient: {
       ost: num(wa.wallTop) !== null && num(wa.wallFoot) !== null ? round2(wa.wallTop - wa.wallFoot) : null,
