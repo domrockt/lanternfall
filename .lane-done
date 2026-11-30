@@ -1,0 +1,25 @@
+Lane m11-render3d-bodenhoehe-heightnearest — fertig (K1–K4 done).
+
+- K1 (#25871, e4ab0ed7): Probe heightNearest vs gerenderte Oberfläche (Raycast, alle
+  mushlight/details-Anker + 16×16-Raster + K6-Anker). K6-Hypothese "≥ 2,5 m Divergenz"
+  WIDERLEGT: Anker div 0.0002 m, meshVsNearest 0.000 feldweit; einzige systematische
+  Divergenz = Wasserlinie (cell=2, bis 1.52 m, 6.3 % Raster, 0 Pilze betroffen).
+- K2 (#25872, 071243f6): kleinster Hebel = Wasserlinien-Korrektur in heightNearest
+  (SSOT WATER_PLANE_Y 0.02, Wasser-Mesh über dieselbe Konstante bitgleich). Nachher:
+  Raster-Divergenz feldweit 0.000, K6-Anker 0.0002 m (< 2,5 m Tor), Pilze bitgleich
+  (max 0.043), Wisps/Schilf/Nebel bitgleich, Ufer-Senken ≤ 2 cm. propsGltf.ts/post.ts
+  unangetastet (Erhalt).
+- K3 (#25873, 9ff61657 + bd51ecd6): tests/render3d-bodenhoehe-heightnearest.test.ts,
+  11 Tests grün — Raycast-Vertrag gegen echte WorldField-Geometrie (Grid exakt,
+  fraktional im Interpolationsband ≤ 0.5 m), Wasser-Punkte = WATER_PLANE_Y,
+  K6-Anker-Pin 0.282 bitgleich, consumer-Clamps No-op.
+- K4 (#25874, 98bcd8c5): Nachher-Probe + AD-Abnahme PASS (Note 4 auf Lane-Kriterium
+  "Leuchtpilz-Glow-Quelle erkennbar"; "Glow ohne Quelle" aus #24528-Rest behoben).
+  Shots: shots/abnahme/m11-bodenhoehe-{closeup,game}-k6-anker.png (+ _vs_target).
+
+Belege (Renderer Mesa Intel RPL-S, gültig — nicht SwiftShader):
+~/games/.evidence/m11-render3d-bodenhoehe-heightnearest/bodenhoehe-probe-{vorher,nachher}.json
+
+Gates: Suite 4905/4905, tsc rc=0, npm run build rc=0. Details/offene Punkte:
+docs/lanes/m11-render3d-bodenhoehe-heightnearest.md (K6-Ursprung, Closeup-Look-at,
+Fern-Glints — Fremd-Bedarf in .dispatch/requests.md Zeile 197/200 gemeldet).

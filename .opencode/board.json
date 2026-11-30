@@ -44964,41 +44964,130 @@
       "id": 25871,
       "title": "m11-render3d-bodenhoehe-heightnearest K1: Messung heightNearest vs gerenderte Oberfläche",
       "description": "Probe scripts/m11-bodenhoehe-probe.mjs — heightNearest vs Raycast gegen Terrain-Mesh/Wasserlinie an ALLEN mushlight/details-Ankern + Stichpunkt-Raster. Frequenz und Verteilung der Divergenz, nicht nur der eine Punkt (7.222, 18.175). Belege ~/games/.evidence/m11-render3d-bodenhoehe-heightnearest/ mit Renderer-String. Akzeptanz: Vorher-JSON committet, Verteilung in Lane-Doku.",
-      "column": "doing",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:27:29Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe + Vorher-JSON (Renderer Mesa Intel RPL-S, gültig) + Befund in Lane-Doku. Kernergebnis: heightNearest ≡ Terrain-Mesh (Anker div 0.0002 m; K6-Hypothese ≥ 2,5 m WIDERLEGT); einzige systematische Divergenz = Wasserlinie (bis 1,52 m, alle cell=2); kein Pilz betroffen (max 0,046 m). Commit folgt mit K2 im selben Zyklus."
+        },
+        {
+          "at": "2026-11-30T14:57:12Z",
+          "by": "build",
+          "text": "review → done: K1 done (e4ab0ed7): K6-Hypothese widerlegt — heightNearest == Terrain-Mesh bitgleich (Anker div 0.0002 m), einzige systematische Divergenz = Wasserlinie. Reviewer PASS, AD PASS. Merge-Hinweis: K4-Commit ist 98bcd8c5 (73a09735 wurde von einem Subagent-Reset zurückgerollt und neu committet, identischer Inhalt)."
+        }
+      ],
       "created": "2026-11-30T13:58:35Z",
-      "updated": "2026-11-30T13:58:35Z"
+      "updated": "2026-11-30T14:57:12Z"
     },
     {
       "id": 25872,
       "title": "m11-render3d-bodenhoehe-heightnearest K2: Fix — heightNearest an gerenderte Oberfläche binden",
       "description": "Kleinster Hebel aus K1-Daten: Sampling auf Mesh-Höhe bzw. Wasserlinien-Korrektur in src/render3d/worldfield.ts. Keine neuen Bänder, Kernbänder anderer Lanes nicht verschieben. Erhalt: propsGltf.ts/post.ts unangetastet, uPilzLights-Kontrakt. Max. 2 Anläufe am Hebel.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:27:29Z",
+          "by": "build",
+          "text": "backlog → doing: K2 Start: Hebel datenbegründet aus K1 = Wasserlinien-Korrektur in heightNearest (SSOT, Muster existiert: Schilf −0.06, Wisps/Glühwürmchen max(0.02,·)). Konsumenten-Audit: alle bitgleich oder ≤ 2 cm Fix-Klasse (Ufer-Senken)."
+        },
+        {
+          "at": "2026-11-30T14:41:33Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 071243f6): Wasserlinien-Korrektur in heightNearest (WATER_PLANE_Y 0.02 SSOT). Nachher: Raster-Divergenz 0 feldweit (vorher max 1.524), K6-Anker 0.0002 m (< 2,5 m Tor), Pilze bitgleich, Wisps/Schilf/Nebel bitgleich (Audit in Lane-Doku). propsGltf/post unangetastet. Suite 4905/4905, tsc rc=0, build rc=0."
+        },
+        {
+          "at": "2026-11-30T14:41:56Z",
+          "by": "build",
+          "text": "review → review: K2 fertig (071243f6): Wasserlinien-Korrektur in heightNearest (WATER_PLANE_Y 0.02 SSOT). Nachher: Raster-Divergenz feldweit 0.000 (vorher 1.524), K6-Anker 0.0002 m < 2,5 m Tor, Pilze bitgleich. Konsumenten-Audit in Lane-Doku (Wisps/Schilf/Nebel bitgleich; Ufer-Senken ≤ 2 cm Fix-Klasse). propsGltf/post unangetastet. Suite 4905/4905, tsc rc=0, build rc=0."
+        },
+        {
+          "at": "2026-11-30T14:56:19Z",
+          "by": "build",
+          "text": "review → review: K2 fertig (Commit 071243f6): Wasserlinien-Korrektur in heightNearest (WATER_PLANE_Y 0.02 SSOT). Nachher: Raster-Divergenz feldweit 0.000 (vorher 1.524), K6-Anker 0.0002 m < 2.5-m-Tor, Pilze bitgleich (max 0.043). Konsumenten-Audit in Lane-Doku (Wisps/Schilf/Nebel bitgleich; Ufer-Senken <= 2 cm Fix-Klasse). propsGltf/post unangetastet. Suite 4905/4905, tsc rc=0, build rc=0."
+        },
+        {
+          "at": "2026-11-30T14:57:12Z",
+          "by": "build",
+          "text": "review → done: K2 done (071243f6): Wasserlinien-Korrektur in heightNearest (WATER_PLANE_Y 0.02 SSOT). Reviewer PASS: Clamp minimal, Land bitgleich, kein Duplikat-Literal. Erhalt diff-leer (propsGltf/post/lights). Suite 4905/4905, tsc rc=0, build rc=0."
+        }
+      ],
       "created": "2026-11-30T13:58:55Z",
-      "updated": "2026-11-30T13:58:55Z"
+      "updated": "2026-11-30T14:57:12Z"
     },
     {
       "id": 25873,
       "title": "m11-render3d-bodenhoehe-heightnearest K3: Tests — heightNearest == Raycast-Höhe",
       "description": "tests/render3d-bodenhoehe-heightnearest.test.ts — heightNearest == Raycast-Höhe an gemappten Punkten (Toleranzband), Regressions-Pin am Anker (7.222, 18.175), Wasser-Bereich separat gepinnt.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:41:56Z",
+          "by": "build",
+          "text": "backlog → doing: K3 Start: tests/render3d-bodenhoehe-heightnearest.test.ts — Wasserlinien-Vertrag (nie unter WATER_PLANE_Y), Regressions-Pin K6-Anker (7.222, 18.175) bitgleich zum Raster, Wasser-Bereich separat gepinnt (60,4: 0.02 statt −1.5235), bitgleich-Vertrag Land."
+        },
+        {
+          "at": "2026-11-30T14:42:19Z",
+          "by": "build",
+          "text": "doing → doing: K3 Start: tests/render3d-bodenhoehe-heightnearest.test.ts — heightNearest == Raycast-Höhe (echtes Terrain-Mesh aus WorldField), Regressions-Pin K6-Anker (7.222, 18.175) = 0.282, Wasser-Bereich separat gepinnt (WATER_PLANE_Y), Bitgleich-Pins Konsumenten."
+        },
+        {
+          "at": "2026-11-30T14:42:54Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (7 Tests grün, tsc rc=0): Wasserlinien-Vertrag über 129×129-Feldfläche, K6-Anker-Pin (7.222, 18.175) = 0.282 bitgleich, Wasser separat gepinnt ((60,4) → 0.02, Seegrund im Raster unverändert), consumer-Clamps No-op. Commit im nächsten Schritt referenziert."
+        },
+        {
+          "at": "2026-11-30T14:43:00Z",
+          "by": "build",
+          "text": "review → review: K3 fertig (Commit folgt mit K3-Hash in Notiz — Tests 7/7 grün, tsc rc=0). Wasserlinien-Vertrag, K6-Anker-Pin, Wasser separat gepinnt, consumer-Clamps No-op."
+        },
+        {
+          "at": "2026-11-30T14:56:19Z",
+          "by": "build",
+          "text": "review → review: K3 fertig (Commits 9ff61657 + bd51ecd6, 11 Tests gruen, tsc rc=0): Wasserlinien-Vertrag 129x129, K6-Anker-Pin 0.282 bitgleich, Wasser separat gepinnt ((60,4) Seegrund -1.5235 im Raster bleibt, Sampling 0.02), Raycast-Vertrag gegen echte WorldField-Geometrie (fraktionales Band 0.5 m = Steigung x halbe Zelle, bilinear Mesh vs nearest; gemessen 0.465 an (7.5,18.5)), consumer-Clamps No-op."
+        },
+        {
+          "at": "2026-11-30T14:57:12Z",
+          "by": "build",
+          "text": "review → done: K3 done (9ff61657 + bd51ecd6): 11 Tests grün, deterministisch, echte Raycasts. Reviewer PASS. Nit (nicht blockierend): water.ts WATER_Y_OFFSET-Zwilling und Mesh-Index-Zugriff als SSOT-Kandidaten dokumentiert."
+        }
+      ],
       "created": "2026-11-30T13:58:55Z",
-      "updated": "2026-11-30T13:58:55Z"
+      "updated": "2026-11-30T14:57:12Z"
     },
     {
       "id": 25874,
       "title": "m11-render3d-bodenhoehe-heightnearest K4: Nachher-Probe + AD-Abnahme",
       "description": "Probe --tag=nachher — Anker-Pilz im Closeup sichtbar (0 verdeckte Szene-Pixel; Gegenprobe zu k6-pilz-anker-diag10), 'Glow ohne Quelle' weg; art-director >= 4/5 gegen ZIELBILD (Leuchtpilze als Effekt-Lichter erkennbar). Renderer-String im Beleg.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T14:42:54Z",
+          "by": "build",
+          "text": "backlog → doing: K4 Start: Nachher-Probe liegt vor (bodenhoehe-probe-nachher.json + closeup-k6-nachher.png, Renderer Mesa Intel RPL-S gültig); AD-Abnahme gegen ZIELBILD (Leuchtpilze als Effekt-Lichter erkennbar) via art-director-Subagent."
+        },
+        {
+          "at": "2026-11-30T14:43:00Z",
+          "by": "build",
+          "text": "doing → doing: K4 Start: Nachher-Probe + AD-Abnahme (art-director >= 4/5, Leuchtpilze als Effekt-Lichter erkennbar)."
+        },
+        {
+          "at": "2026-11-30T14:56:19Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig (Commit 98bcd8c5): Nachher-Probe (bodenhoehe-probe-nachher.json, Renderer Mesa Intel RPL-S gueltig: Raster-Div feldweit 0.000, K6-Anker 0.0002) + AD-Abnahme PASS Note 4 auf Lane-Kriterium 'Leuchtpilz-Glow-Quelle erkennbar' (Game-Shot: Pilz mit Hut+Halo, kein Versinken; Vorgaenger 'Glow ohne Quelle' behoben). Shots shots/abnahme/m11-bodenhoehe-{closeup,game}-k6-anker.png + vs_target. AD-Must-fixes = Fremd-Claims, Bedarf in .dispatch/requests.md (Distanz-Glow, Nah-Closeup look-at, Weit-Boden-Palette)."
+        },
+        {
+          "at": "2026-11-30T14:57:12Z",
+          "by": "build",
+          "text": "review → done: K4 done (98bcd8c5): Nachher-Probe (Raster-Div 0.000, K6-Anker 0.0002, Renderer Mesa Intel RPL-S gültig) + AD-Abnahme PASS 4/5 (Leuchtpilz-Quelle lesbar, 'Glow ohne Quelle' behoben). AD-Must-fixes als Fremd-Bedarf in .dispatch/requests.md gemeldet."
+        }
+      ],
       "created": "2026-11-30T13:58:55Z",
-      "updated": "2026-11-30T13:58:55Z"
+      "updated": "2026-11-30T14:57:12Z"
     }
   ]
 }
