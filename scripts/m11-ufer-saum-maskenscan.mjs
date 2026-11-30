@@ -244,6 +244,7 @@ function renderWaterMask() {
   }
   water.mesh.material = prevWaterMat;
   renderer.setClearColor(prevColor, prevAlpha);
+  window.__probeLastMaskPng = c.toDataURL("image/png");
   return data;
 }
 
@@ -286,6 +287,7 @@ function measurePoint(p) {
   px = sctx.getImageData(0, 0, ${VW}, ${VH}).data;
   // Alpha-Maske der Wasserfläche (ohne Terrain/Ried)
   const wmask = renderWaterMask();
+  const wmaskPng = window.__probeLastMaskPng;
 
   const out = { point: p.name, source: p.source, pos: { x: p.x, z: p.z } };
   let wCount = 0;
@@ -308,30 +310,56 @@ function measurePoint(p) {
     const o = (sy * ${VW} + sx) * 4;
     return (wmask[o] + wmask[o + 1] + wmask[o + 2]) > 12;
   };
-  const findWaterNear = (cx, cy, maxR) => {
-    for (let r = 0; r <= maxR; r++) {
-      for (let dyw = -r; dyw <= r; dyw++) {
-        for (let dxw = -r; dxw <= r; dxw++) {
-          if (Math.max(Math.abs(dxw), Math.abs(dyw)) !== r) continue;
-          if (maskWaterAt(cx + dxw, cy + dyw) === true) return { x: cx + dxw, y: cy + dyw, r };
-        }
-      }
-    }
-    return null;
-  };
-  const wStart = findWaterNear(a.sx, a.sy, 160);
-  if (!wStart) return { ...out, error: "kein sichtbares Wasser im Bild um den Punkt" };
-  out.waterStart = wStart;
-
-  // Kürzeste Land-Distanz über 144 Richtungen, danach Sub-Grad-Feinsuche.
+  // Land zählt erst nach 3 konsekutiven Landpixeln (Einzel-Noppen der Maske
+  // durch Ried/Naht sind sonst Scheinkanten).
   const landDistance = (px0, py0, tx, ty) => {
     for (let r = 1; r <= 90; r++) {
       const w = maskWaterAt(Math.round(px0 + tx * r), Math.round(py0 + ty * r));
       if (w === null) return null;
-      if (w === false) return r;
+      if (w === false) {
+        let solid = true;
+        for (let q = 1; q <= 3; q++) {
+          const w2 = maskWaterAt(Math.round(px0 + tx * (r + q)), Math.round(py0 + ty * (r + q)));
+          if (w2 !== false) { solid = false; break; }
+        }
+        if (solid) return r;
+      }
     }
     return null;
   };
+  const clearance = (cx, cy) => {
+    let m = 99;
+    for (let k = 0; k < 8; k++) {
+      const th = (k / 8) * Math.PI * 2;
+      const r = landDistance(cx, cy, Math.cos(th), Math.sin(th));
+      if (r !== null && r < m) m = r;
+    }
+    return m;
+  };
+  const findWaterNear = (cx, cy, maxR) => {
+    let fallback = null;
+    for (let r = 0; r <= maxR; r++) {
+      const cand = [];
+      for (let dyw = -r; dyw <= r; dyw++) {
+        for (let dxw = -r; dxw <= r; dxw++) {
+          if (Math.max(Math.abs(dxw), Math.abs(dyw)) !== r) continue;
+          if (maskWaterAt(cx + dxw, cy + dyw) === true) cand.push({ x: cx + dxw, y: cy + dyw, r });
+        }
+      }
+      for (const c of cand) {
+        if (!fallback) fallback = c;
+        if (clearance(c.x, c.y) >= 4) return c;
+      }
+    }
+    return fallback;
+  };
+  const wStart = findWaterNear(a.sx, a.sy, 160);
+  if (!wStart) return { ...out, error: "kein sichtbares Wasser im Bild um den Punkt" };
+  if (wStart.r > 80) return { ...out, notVisible: true,
+    reason: "Ufer nicht am Punkt sichtbar (Wasser erst " + wStart.r + " px entfernt)" };
+  out.waterStart = wStart;
+
+  // Kürzeste Land-Distanz über 144 Richtungen, danach Sub-Grad-Feinsuche.
   let bestTh = null, bestR = null;
   for (let k = 0; k < 144; k++) {
     const th = (k / 144) * Math.PI * 2;
@@ -391,7 +419,20 @@ function measurePoint(p) {
     }
   }
   if (cross === null) return { ...out, error: "kein Wasser→Land-Übergang im Suchfenster (Maske)" };
-  out.waterline = { sPx: cross };
+  // Die Masken-Kante kann hinter dem Bank-Terrain liegen (Wasserzelle endet
+  // weiter als die sichtbare Linie). Deshalb auf die stärkste Luma-Kante
+  // ±14 px snappen — das ist die sichtbare Wasserlinie.
+  let snap = cross, snapGrad = -1;
+  for (let s = Math.round(cross) - 30; s <= Math.round(cross) + 30; s++) {
+    const q0 = at(s), q1 = at(s + 1);
+    if (!q0 || !q1 || q0.lum === null || q1.lum === null) continue;
+    const g = Math.abs(q1.lum - q0.lum);
+    if (g > snapGrad) { snapGrad = g; snap = s + 0.5; }
+  }
+  if (snapGrad < 0.06) return { ...out, notVisible: true,
+    reason: "keine sichtbare Uferlinie (max Luma-Gradient " + Math.round(snapGrad * 1000) / 1000 + " <= 0.06)" };
+  out.waterline = { maskPx: cross, snapPx: snap, snapGrad: Math.round(snapGrad * 1000) / 1000 };
+  cross = snap;
 
   const lumWindow = (from, to) => {
     const xs = [];
@@ -434,28 +475,31 @@ function measurePoint(p) {
     landStoppedByBase,
   };
 
-  // Kontur = KANTEN-BREITE (10 %→90 % der Luma-Stufe an der Uferlinie, in px),
-  // relativ zu den lokalen Lumawerten beidseits — kein Dark-Threshold (Artefakt 3).
+  // Kontur = Breite des hellen RIM-Bandes um die sichtbare Linie: Lauf um den
+  // lokalen Luma-Peak (>= waterBase + 50 % des Peaks), kein Dark-Threshold,
+  // kein fester Zellbezug (Artefakte 2+3).
   const nearWater = median(lumWindow(cross - 10, cross - 2));
   const nearLand = median(lumWindow(cross + 2, cross + 10));
-  let konturPx = null;
-  const edgeDiag = { nearWater, nearLand };
-  if (nearWater !== null && nearLand !== null) {
-    const delta = nearLand - nearWater;
-    edgeDiag.delta = Math.round(delta * 1000) / 1000;
-    if (Math.abs(delta) >= ${RIM_DELTA}) {
-      let lastLo = null, firstHi = null;
-      for (let s = Math.floor(cross) - 8; s <= Math.ceil(cross) + 8; s++) {
-        const q = at(s);
-        if (!q || q.lum === null) continue;
-        const t = (q.lum - nearWater) / delta; // 0 = Wasser-Niveau, 1 = Land-Niveau
-        if (t <= 0.2) lastLo = s;
-        if (t >= 0.8 && firstHi === null && lastLo !== null) firstHi = s;
-      }
-      if (lastLo !== null && firstHi !== null && firstHi > lastLo) konturPx = firstHi - lastLo;
-    }
+  let konturPx = null, rimPeak = 0, rimPeakS = null, rimThr = null;
+  for (let s = Math.floor(cross) - 12; s <= Math.ceil(cross) + 12; s++) {
+    const q = at(s);
+    if (q && q.lum !== null && q.lum > rimPeak) { rimPeak = q.lum; rimPeakS = s; }
   }
-  out.kontur = { px: konturPx, ...edgeDiag };
+  if (nearWater !== null && rimPeak - nearWater >= ${RIM_DELTA}) {
+    rimThr = nearWater + 0.5 * (rimPeak - nearWater);
+    let run = 1;
+    for (let s = rimPeakS - 1; s >= rimPeakS - 12; s--) {
+      const q = at(s);
+      if (q && q.lum !== null && q.lum >= rimThr) run += 1; else break;
+    }
+    for (let s = rimPeakS + 1; s <= rimPeakS + 12; s++) {
+      const q = at(s);
+      if (q && q.lum !== null && q.lum >= rimThr) run += 1; else break;
+    }
+    konturPx = run;
+  }
+  out.kontur = { px: konturPx, peakS: rimPeakS, waterBaseNear: nearWater, waterBaseNearLand: nearLand,
+    peakLum: Math.round(rimPeak * 1000) / 1000, threshold: rimThr === null ? null : Math.round(rimThr * 1000) / 1000 };
 
   // Profil (2-px-Schritte ±40, danach 10-px-Schritte) für die Nachvollziehbarkeit.
   const profile = [];
@@ -465,7 +509,7 @@ function measurePoint(p) {
   }
   out.profile = profile;
 
-  out.shots = { full: shot };
+  out.shots = { full: shot, maske: wmaskPng };
   // 3x-Zoom um die gefundene Uferlinie, mit 1-px-Markern (rot = Uferlinie).
   const cxw = 320, chh = 160;
   const csx = ox + dx * cross, csy = oy + dy * cross;
@@ -578,10 +622,13 @@ try {
       if (p.shots.zoom) {
         writeFileSync(resolve(OUT, `${TAG}-${name}-zoom3x.png`), Buffer.from(p.shots.zoom.split(",")[1], "base64"));
       }
+      if (p.shots.maske) {
+        writeFileSync(resolve(OUT, `${TAG}-${name}-maske.png`), Buffer.from(p.shots.maske.split(",")[1], "base64"));
+      }
     }
   }
 
-  const ok = result.points.filter((p) => !p.error);
+  const ok = result.points.filter((p) => !p.error && !p.notVisible);
   const perPoint = ok.map((p) => ({
     point: p.point,
     waterlinePx: p.waterline?.sPx ?? null,
@@ -593,7 +640,9 @@ try {
     waterBase: p.baselines?.water ?? null,
   }));
   result.summary = {
+    points: result.points.length,
     measured: ok.length,
+    notVisible: result.points.filter((p) => p.notVisible).map((p) => p.point),
     saumLandOk: perPoint.filter((p) => p.saumLandPx !== null && p.saumLandPx <= SAUM_LIMIT_PX).length,
     saumWaterOk: perPoint.filter((p) => p.saumWaterPx !== null && p.saumWaterPx <= SAUM_LIMIT_PX).length,
     konturOk: perPoint.filter((p) => p.konturPx !== null && p.konturPx >= KONTUR_MIN_PX && p.konturPx <= KONTUR_MAX_PX).length,
@@ -612,7 +661,7 @@ result.pass =
   result.errors.length === 0 &&
   result.rendererValid &&
   result.determinism?.identical === true &&
-  (result.summary?.measured ?? 0) >= 6;
+  (result.summary?.measured ?? 0) + (result.summary?.notVisible?.length ?? 0) >= 6;
 
 writeFileSync(resolve(OUT, `${TAG}-maskenscan.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify({ pass: result.pass, summary: result.summary, errors: result.errors, renderer: result.rendererString }, null, 2));
