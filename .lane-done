@@ -1,0 +1,35 @@
+# Lane m11-render3d-hud-native-skalierung — fertig (K1–K4 done)
+
+HUD-Skalierung im nativen v2-Frame (2560×1600, ?res=native = Gerät-Standard
+Redmi Pad) geprüft UND gefixt. Belegkette: Argus 12:53Z (Boss-Leiste 236 px,
+640er-Cap) + Dom-Entscheidung native Auflösung (21:45Z).
+
+- **K1 (#26139, 64e53221):** Probe scripts/m11-hud-native-probe.mjs —
+  Unterproportion belegt: Boss-Leiste 236 px = 9,2 % Framebreite nativ vs
+  18,4 % in der 1280-Referenz (hud-gesamt, e375f59a); ALLE HUD-Zonen exakt
+  Faktor 2 zu klein (Level-up-Frame 21,3 % vs 42,5 %). Band-Regel (proportio-
+  nales Gegenstück der Dom-Regel „Bosse >= 15 % Bildhöhe“ → 15 % Framebreite)
+  in docs/lanes/m11-render3d-hud-native-skalierung.md fixiert.
+- **K2 (#26140, 348eedfb):** Fix in src/render3d/hud.ts (NUR dort + main.ts/
+  hud-core.ts unverändert): hudContentScaleStep (ganzzahlige Inhalts-Stufe k
+  aus dem Backing gegen die 1280-Referenz), hudViewModelWithBoss rechnet das
+  VM auf floor(Backing/k), createHudOverlay.draw rastert k-fach Nearest-
+  hochskaliert (0 Mixel). k=1 (640/780/960/1280/1920) BITGLEICH. Nachher:
+  Boss-Leiste 472×24 px = 18,4 % Framebreite nativ = Referenz exakt; alle
+  wPct = Referenz; hPct-Restdiff −3,1 pp = Aspekt-Quotient 720/800
+  (16:9-Ref vs 16:10-nativ, gepinnt).
+- **K3 (#26141, b2204f36):** tests/render3d-hud-native-skalierung.test.ts —
+  16/16 Pins grün (Stufenfunktion, Bitgleichheit, crisp-Regel nativ,
+  Aspekt-Quotient); hud-gesamt-Regression 94/94 grün.
+- **K4 (#26142, 2627306b):** 6 Abnahme-Shots (boss-aktiv/levelup/truhe ×
+  2560x1600 + 1280-Ref) in shots/abnahme/; art-director PASS 4,5/5 (>= 4/5,
+  Proportion verifiziert 472 px = 18,44 % exakt 2× Referenz, crisp, 0 Mixel);
+  0 JS-Fehler; npm run build rc=0; npm test 485 Dateien / 4957 Tests grün.
+
+Renderer-String in allen Belegen: ANGLE (Intel, Mesa Intel(R) Graphics
+(RPL-S), OpenGL ES 3.2) — kein SwiftShader.
+Belege: ~/games/.evidence/m11-render3d-hud-native-skalierung/.
+
+Folgebedarf (requests.md eingetragen): ChestStage ist im Live-Game nicht an
+main.ts/world gebunden — Truhen-Mesh fehlt im Frame (Truhen-Kette selbst
+belegt via __lf3dSimBind.debugOpenChest, chestOpenEvents=1).
