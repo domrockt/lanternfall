@@ -95,3 +95,65 @@ dem worldfield-Fix nachgeholt — Folge-Karte.
 - **K3:** Decals < 3 m ≥ 10 (Vorher 5), Riss-Ratio ≥ 3,4 (≈ ×2 Vorher-Delta,
   Kern rutscht unter das Basis-Boden 0,30 — Risskerne 2–3 px + 1-px-Saum bleiben).
 - **K4:** art-director ≥ 4/5 im Pool-Zoom-Crop vor/nach.
+
+## K3 Decal-Dichte < 3 m + Riss-/Rinnen-Kontrast ×2 — #23139 ERLEDIGT (Commit 230b0270)
+
+Scope-Korrektur gegenüber dem Original-Kartentext (begründet, s. K2-Befund): der
+Riss-Hebel in `groundtex.ts` entfällt (tot im Live-Pfad); die sichtbaren Risse/
+Rinnen sind die Decal-Sprites — deren Kontrast und Dichte wurden gehoben. Dateien
+waren unclaimed (`assets/world/detail-set.ts`, `src/worldgen/preview/textures.ts`),
+minimaler Edit, Begründung hier dokumentiert.
+
+- `assets/world/detail-set.ts` — densityPerChunk: crack 90→170, puddle 34→60,
+  tritte 70→130, rinne 45→90, moss_isle 34→50, moss_fleck 110→180, root 55→100
+  (Büschel/Kiesel/Laub/Klumpen/Pilzlicht/Knochen UNVERÄNDERT).
+- `src/worldgen/preview/textures.ts` — paintCrack/paintRinne Kontrast ×2:
+  durchgehender ink-Tiefenkern + 2–3 px Kernbreite (ink + emberShadow-Flanke,
+  vorher 1 px) + 1-px emberDark-Kantensaum (Licht an der Bruchkante); Formen,
+  Verzweigung, Sprite-Größen unverändert.
+- Messung (Probe `--label k3check`, pass): **Decals < 3 m: 5 → 21** (crack 3,
+  puddle 3, moss_fleck 7, tritte 3, root 3, rinne 1, moss_isle 1), im Pool-Radius
+  2,45 m: 5 → 16; pool litHighpass.std 7,34 → 8,08; lit mean unverändert (124,7).
+- Tests: tsc sauber; worldgen-boden-detail + render3d-ground-detail +
+  render3d-ambient-life 27 Tests grün (MIN_PER_TYPE-Floors weiter erfüllt).
+
+## K4 Re-Beleg + Abnahme — #23140
+
+- Nachher-Probe `--label nach`, pass=true, Renderer Mesa Intel iGPU (RPL-S),
+  0 JS-Fehler. Belege: `~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/`
+  (`groundtex-kontrast-probe-nach.json`, shot/crop vor+nach).
+- Abnahme-Bilder in git: `shots/abnahme/m11-groundtex-kontrast-{vor,nach}-pool.png`
+  (2× nearest Pool-Zoom-Crop), `-pool-full.png`, `-game.png` (game-Distanz).
+- vor/nach (Pool-Cam, lit-Maske): litHighpass.std 7,34 → 8,08; Decals <3 m 5 → 21;
+  lit mean 124,7 → 124,2 (kein Helligkeits-Drift). game-Cam litHighpass 13,25 → 13,90.
+- `npm run build` rc=0, `npm test` rc=0 (416 Dateien / 4332 Tests, Logs in ~/tmp).
+
+### Restergebnis / Übergabe
+
+| Ziel (Briefing) | Ist | Status |
+|---|---|---|
+| Basistextur-Kontrast im Pool ±10–15 Luma | ohne worldfield.ts unerreichbar (K2-Befund) | **blockiert → Folge-Karte** |
+| Decal-Dichte < 3 m | 5 → 21 (≥ 10 AK) | erledigt |
+| Risse/Rinnen ×2, Kerne 2–3 px + Saum | Decal-Sprites ×2, groundtex-Seite tot | erledigt (im Live-Pfad) |
+| Re-Beleg Pool-Zoom-Crop | vor/nach in shots/abnahme + evidence | erledigt |
+
+### art-director-Urteil (K4, 2026-11-30)
+
+**PASS — Note 4,0/10** (PASS-Grenze 4,0; grenzwertig, nicht komfortabel).
+Belege: `shots/abnahme/m11-groundtex-kontrast-{vor,nach}-pool.png` (+ `_vs_target`
+in `~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/`).
+
+- Befund (c) „Pool einfarbig“: **teilweise entkräftet** — Moos-/Gras-Tuffs,
+  Erd-Sprenkel und teal Triebe liegen jetzt IM Lichtkreis, crisp und
+  stil-konsistent; die Basistextur bleibt bis zum worldfield-Fix ein glatter
+  Verlauf (wie belegt unerreichbar).
+- Befund (d) „Risse/Rinnen in keiner Kamera erkennbar“: **verbessert außerhalb
+  des Poolzentrums** — ×2-Riss-Decals auf Game-Distanz eindeutig lesbar.
+- AD-Nachbesserungsliste (übernommen als Bedarf für die Folge-Karten):
+  1. worldfield-Fix + ±10–15-Luma-Basistextur-Korrektur (ohne sie fällt der
+     Re-Check unter 4,0),
+  2. dunkle Dither-Masse links im Pool verkleinern/enträuseln,
+  3. weiche gelbe Blob-Decals in Pixel-auflösende Pfützen-Decals oder entfernen,
+  4. 1–2 Riss-Decals in den hellsten Poolbereich legen.
+
+

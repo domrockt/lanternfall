@@ -1,0 +1,26 @@
+Lane m11-worldgen-groundtex-kontrast-pool — fertig (2026-11-30)
+Karten: #23137 K1 done, #23138 K2 blocked (Fremd-Claim, belegt), #23139 K3 done,
+#23140 K4 done (AD PASS 4,0/10, Grenze 4,0). Commits: 7325cbec, 18ed83ab,
+230b0270 + K4-Abschluss-Commit.
+
+Kernbefund (K1+K2, belegt in docs/lanes/m11-worldgen-groundtex-kontrast-pool.md):
+- src/worldgen/groundtex.ts ist im Live-Pfad TOT (WorldField rendert
+  makeGroundTiles aus src/worldgen/preview/textures.ts; groundtex nur im
+  ungenutzten TerrainRing) — K2-Edit: litHighpass exakt 7,34 → 7,34.
+- Moor-Nahband im TERRAIN_FRAG (worldfield.ts, MOOR_NEAR_M=16) komprimiert bei
+  moorW=1 die Albedo-Luminanz komplett auf TORF_TINT.tone ⇒ KEINE Textur-Struktur
+  <16 m. Basistextur-Kontrast im Pool (±10–15 Luma) ist ohne worldfield-Fix
+  unerreichbar — Anfrage in .dispatch/requests.md, teamchat an argus (59bee0).
+
+Erledigt: Decal-Dichte <3 m 5 → 21 (Pool-Radius 5 → 16) via detail-set.ts;
+Riss-/Rinnen-DECAL-Kontrast ×2 (2-3 px ink-Kern + emberShadow + emberDark-Saum)
+via preview/textures.ts; pool litHighpass 7,34 → 8,08; lit mean unverändert.
+Belege: ~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/ (Probe-JSONs vor/
+k2check/k3check/nach, Mesa-iGPU pass), Abnahme-Crops in shots/abnahme/.
+Build rc=0, Tests 416 Dateien / 4332 grün.
+
+Folge-Karten-Bedarf: (1) worldfield.ts — Bodenlicht-Pool multiplikativ bzw.
+Nahband strukturerhaltend, dann ±10–15-Luma-Korrektur (AD: Re-Check fällt sonst
+unter 4,0); (2) AD-Liste: Dither-Masse im Pool, Blob-Pfützen-Decals, Risse ins
+Poolzentrum. groundtex.ts-Serialisierung gegen feinschliff: unkritisch, ich habe
+groundtex.ts nicht geändert (feinschliff bereits gemergt).
