@@ -24,11 +24,8 @@
  * Kein WebGL — Geometrie/Matrizen in Node (three ohne Renderer).
  */
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
-// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
-import { afterEach } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
   PROP_CULL_FAR_M,

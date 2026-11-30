@@ -869,6 +869,9 @@ const propCullEntries: PropCullMeshEntry[] = [];
  *  mesh.instanceMatrix`) — deren count führt der Cull nach, sonst zeichneten
  *  sie Slots als Geister, die der Prop-Mesh längst nicht mehr zeichnet. */
 const propCullByAttr = new Map<THREE.BufferAttribute, PropCullMeshEntry>();
+/** Bekannte Rim-Zwillinge (Reviewer-Sollte 2): Count-Sync am Ende JEDES
+ *  Cull-Durchlaufs — nicht erst beim eigenen Draw des Zwillings. */
+const propCullTwins = new Set<{ mesh: THREE.InstancedMesh; entry: PropCullMeshEntry }>();
 let propCullLastCamKey: string | null = null;
 
 /**
@@ -964,8 +967,6 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
     return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes: 0, meshes: propCullEntries.map(propCullEntryStats) };
   }
   propCullLastCamKey = camKey;
-  const far2 = PROP_CULL_FAR_M * PROP_CULL_FAR_M;
-  const near2 = (PROP_CULL_FAR_M - PROP_CULL_HYST_M) * (PROP_CULL_FAR_M - PROP_CULL_HYST_M);
   let changes = 0;
   for (const e of propCullEntries) {
     const orig = e.orig;
@@ -975,9 +976,13 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
       const dx = orig[o + 12] - cam.x;
       const dy = orig[o + 13] - cam.y;
       const dz = orig[o + 14] - cam.z;
-      const d2 = dx * dx + dy * dy + dz * dz;
+      // EINMALige Regel-SSOT (propCullSichtbar — vom Test gepinnt); d2→d hier,
+      // damit der Hot-Pfad dieselbe Hysterese-Logik nutzt wie der Reinpfad.
+      // Zustandswechsel, wenn die Soll-Sichtbarkeit vom Ist abweicht.
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       const culled = e.slotOfInst[i] < 0;
-      if (culled ? d2 < near2 : d2 > far2) {
+      const istSichtbar = !culled;
+      if (propCullSichtbar(d, culled) !== istSichtbar) {
         if (culled) propCullActivate(e, i);
         else propCullDeactivate(e, i);
         changed = true;
@@ -986,9 +991,14 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
     }
     if (changed) e.mesh.instanceMatrix.needsUpdate = true;
     // Count NACHführen (auch unverändert — billig): aktive Instanzen zeichnet
-    // nur, wer im count-Bereich liegt. Rim-Zwillinge folgen über den Attribut-
-    // Schlüssel beim eigenen Draw (lfPropCullOnBeforeRender).
+    // nur, wer im count-Bereich liegt.
     if (e.mesh.count !== e.active) e.mesh.count = e.active;
+  }
+  // Rim-Zwillinge SOFORT nachführen (Reviewer-Sollte 2): im selben Frame —
+  // zeichnet der Zwilling VOR seinem Prop-Mesh, trug er sonst den Vorframe-
+  // Count (1-Frame-Geister im additiven Rim).
+  for (const t of propCullTwins) {
+    if (t.mesh.count !== t.entry.active) t.mesh.count = t.entry.active;
   }
   // Diag-Hook (Muster __lf3dProps): Probe-Lesung von Kameraposition + Counts.
   (globalThis as unknown as Record<string, unknown>).__lf3dPropCull = {
@@ -1005,13 +1015,16 @@ function propCullEntryStats(e: PropCullMeshEntry): { active: number; total: numb
 }
 
 /**
- * Test-/Probe-Rücksetzer: verwirft alle Registrierungen (Originale bleiben im
- * Mesh — die Kompression schreibt nur aus `orig` zurück; nach dem Reset sind
- * alle Slots wieder aktiv).
+ * Test-/Probe-Rücksetzer: verwirft alle Registrierungen. HINWEIS: `mesh.count`
+ * und Slot-Matrizen der registrierten Meshes werden NICHT zurückgeschrieben —
+ * Tests bauen frische Meshes; für einen Produktions-Reset (Szenen-Rebuild)
+ * wäre zusätzlich count/Matrizen je Eintrag aus `orig` wiederherzustellen
+ * (offener Punkt, siehe Lane-Doku).
  */
 export function propCullResetForTests(): void {
   propCullEntries.length = 0;
   propCullByAttr.clear();
+  propCullTwins.clear();
   propCullLastCamKey = null;
 }
 
@@ -1036,10 +1049,12 @@ type PropCullOnBeforeRender = (
 
 const lfPropCullOnBeforeRender: PropCullOnBeforeRender = function (this, _renderer, _scene, camera, _geometry, material) {
   if (!camera || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;
-  // Rim-Zwilling: geteilte instanceMatrix → Count des Prop-Eintrags übernehmen.
+  // Rim-Zwilling: geteilte instanceMatrix → Count des Prop-Eintrags übernehmen
+  // (Zwilling merken — runPropDistanceCull sync't ihn zusätzlich am Ende).
   const twin = propCullByAttr.get(this.instanceMatrix);
   if (twin && twin.mesh !== this) {
     if (this.count !== twin.active) this.count = twin.active;
+    propCullTwins.add({ mesh: this, entry: twin });
     return;
   }
   if (!lfIsPropCullMaterial(material)) return;
@@ -1057,8 +1072,10 @@ function _matrixPositionFromCamera(camera: THREE.Camera): { x: number; y: number
 const _lfQuat = new THREE.Quaternion();
 const _lfScl = new THREE.Vector3();
 
-// Hook EINMAL installieren (Modul-Side-Effekt, idempotent gegen HMR-Doppel-
-// laden über die benannte Funktion).
+// Hook EINMAL installieren (Modul-Side-Effekt). HMR: bei Modul-Neuladen wird
+// der Hook neu installiert und die Szene ohnehin neu gebaut (frische Meshes,
+// frische Registrierungen) — die Registrierungs-Flags alter Meshes sind damit
+// folgenlos.
 const lfPropCullProto = THREE.InstancedMesh.prototype as unknown as {
   onBeforeRender?: PropCullOnBeforeRender;
 };
