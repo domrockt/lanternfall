@@ -1,0 +1,22 @@
+Lane m11-render3d-post-encode-poolstruktur — fertig (K1-K5, Commits 7a33cbff, a37c0da6, 1ff825a5, 381ed71b + K5).
+
+Ergebnis: Beide briefed post-seitigen Hebel implementiert, gemessen und mit A/B-Beleg
+als varianzneutral FALSIFIZIERT:
+- K2 Hybrid-sRGB-Encode (srgb ab 0,5 Linear, pow darunter, ?encode=pow Override):
+  inside-HP 6,45 → 6,45; Kompressor-Tabelle: sRGB 0,483 vs pow 0,497 bei Luma 0,85 —
+  sRGB bei hellen Werten minimal KOMPRESSIVER, Hebel als Struktur-Hebel widerlegt.
+- K3 Bloom-Pool-Maske (KEEP 0,4, Radius = frozen Anker 85 px ≈ LANTERN_GROUND_RADIUS_M,
+  außen bitgleich per Konstruktion + Pixel-Diff-Nachweis, ?bloommask=0): inside-HP
+  6,46 → 6,43; Effekt unter Rauschschwelle, weil Bright-Pass 0,72 > Pool-Luma 0,49
+  linear (die „Wasche" ist ein In-Scene-Glow-Sprite, nicht der Bloom-Pass).
+- Erhalt vollständig: crushBShare 3,9-4,2 %, unlit bytegleich, near-white 0 %,
+  lit ±1/255, Glow-/Tonungs-/Knee-Gates grün; Station B (Pool-Zoom dist 6) 7,7 → 7,7.
+- Zielband inside-HP ≥ 10 mit diesen Hebeln unerreichbar — ehrlich dokumentiert
+  (Rest-Kompressoren: 8-bit-Linear-SceneRT/Knee-Cap 217, Knee-Schulter 0,29,
+  Terrain-Albedo-Nahband). AD-Urteil Note 2/5 (Fail, „Platte entsteht nicht im Post").
+- Suite 4513/4514 (1 Fremd-Timeout groundtex-chunkvariant unter Volllast, einzeln grün),
+  tsc rc=0, build grün, 0 JS-Fehler in 7 Probe-Läufen (Mesa Intel RPL-S).
+
+Belege: ~/games/.evidence/m11-render3d-post-encode-poolstruktur/ · Doku:
+docs/lanes/m11-render3d-post-encode-poolstruktur.md · Abnahme:
+shots/abnahme/m11-post-encode-{vorher,nachher}-game.png · Bedarf: requests.md
