@@ -1,0 +1,12 @@
+Lane m11-render3d-wisp-form-details — abgeschlossen (Versuch 2, 2026-11-30).
+
+WISP-/Irrlicht-Formqualität in src/render3d/details.ts auf AD-Latte gehoben:
+- #23349 K1 (1b76d520): Probe m11-wisp-form-probe.mjs + Vorher-Shots. Ist: ground 10,09 % türkis (Korridor PASS), NW worst 2,29 %. Abweichung zur alten Doku (3,71 %) durch gemergte Nachbar-Lanes dokumentiert.
+- #23350 K2 (f86a79c0): dediziertes rundes WISP-Sprite (makeWispSprite, Alpha 0 vor Zellkante → kein Quad-Rim), nur WISP-Pfad, WISP_VERT mappt Ein-Sprite-Textur direkt.
+- #23351 K3 (26a87b22): Ditherband 34→21 Texel ≈ 1–2 Bildpixel; Stufen-Dither-Semantik + Shader-Pins unverändert.
+- #23352 K4 (3e753ffa): 4 welt-feste Cluster (Blick-Wasser + 3 Pilz-Anker via wispMushAnchors, je 2 Punkte direkt am Prop, Pool 8→16→24 m statt globaler Teppich). Pins grün: 150 Count, ≥65 % Wasser, Pilz-Nähe, Determinismus. Ruinen-Anker = offener Punkt (props.ts out of area).
+- #23353 K5 (7ca72ab9): AD-Abnahme PASS 5/5 (1. Runde 4/5, Verteilungsnachweis via shots/abnahme/m11-wisp-form-cluster-map.png + overview-Paar erledigt).
+
+Abnahme: Full-Suite rc=0, npm run build rc=0, tests/render3d-wisp-form.test.ts 10 Pins grün, tuerkis-dichte-Pins unverändert grün. Gate corridor-3-12 PASS (ground 10,04 %), Near-White-chaos-worst 2,29 % < 4 %, Renderer Mesa Intel(R) RPL-S, 0 JS-Fehler, 0 Shader-Errors. Belege: ~/games/.evidence/m11-render3d-wisp-form-details/ (Probe-JSONs before/after-k2/k3/k4 + Shots), Abnahme-Bilder in shots/abnahme/m11-wisp-form-*.
+
+Offene Punkte (Lane-Doku): Ruinen-Anker koppeln (props.ts-Lane), Dither-Ring-Konsistenz bei Miniaturisierung, Halo-Bodennähe, Türkis-Ist 10 % im oberen Korridor-Drittel.
