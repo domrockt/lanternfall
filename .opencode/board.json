@@ -44243,43 +44243,81 @@
       "id": 25625,
       "title": "m11-render3d-post-dof-rand-kontur K1: Vorher — Probe gegen Basis (3 Stände, 2× bitgleich)",
       "description": "Probe scripts/m11-nachtsilhouette-dof-probe.mjs (--tag=vorher) gegen frisches main-Basis: 3 Stände brunnenrand/statue/treppe. Tor K1: Replikation der Ist-Werte rand dSep mean ≥ 0.10 UND rand ≥ 0.8 × mitte — erwartet FAIL an brunnenrand (0.78) und statue (0.67). Belege: ~/games/.evidence/m11-render3d-post-dof-rand-kontur/, Renderer-String iGPU RPL-S (kein SwiftShader). 2 Läufe bitgleich. Abnahme: JSON + Bitgleich-Beweis committet, Ist-Werte dokumentiert.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T12:41:46Z",
           "by": "build",
           "text": "todo → doing: K1 Vorher gestartet: Probe gegen Basis (2 Läufe, --tag=vorher), Belege nach ~/games/.evidence/m11-render3d-post-dof-rand-kontur/"
+        },
+        {
+          "at": "2026-11-30T12:45:51Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe 2× bitgleich, Gate-FAIL 2/3 Stände repliziert (brunnenrand 0.661, statue 0.677), Belege ~/games/.evidence/m11-render3d-post-dof-rand-kontur/, Commit dfd7302c"
+        },
+        {
+          "at": "2026-11-30T13:08:42Z",
+          "by": "build",
+          "text": "review → done: lane #25625, Commit dfd7302c, 2 Läufe bitgleich, iGPU RPL-S"
         }
       ],
       "created": "2026-11-30T12:41:40Z",
-      "updated": "2026-11-30T12:41:46Z"
+      "updated": "2026-11-30T13:08:42Z"
     },
     {
       "id": 25626,
       "title": "m11-render3d-post-dof-rand-kontur K2: Fix — multiplikativer DOF-Rand-Fade in post.ts (Option 1)",
       "description": "post.ts Composite-Pass: band-Term ab |vUv.y−uFocus-Referenz 0.5| > 0.46 bis äußerste Kante (1.0) multiplikativ faden (EIN Term). Feldmitte bytegleich (|vUv.y−0.5| < 0.24 unberührt, Pixel-Diff-Nachweis 0 geänderte Pixel im Fokus-Band). ERHALT: DOF-Look, BLOOM_POOL-Maske, Grade/Knee/Exposure-Gate, Laternenpfad. Falls K4-Gate an ≥ 1 Stand failt: Option 3 (High-Pass) als zweiter Anlauf. Abnahme: Fix committet, Feldmitte-Diff 0 belegt.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:45:51Z",
+          "by": "build",
+          "text": "todo → doing: K2 Anlauf 1 = Option 1 (multiplikativer Fade 0.46→Kante, EIN Term) in post.ts; danach Probe, bei Gate-FAIL Anlauf 2 = Option 3"
+        },
+        {
+          "at": "2026-11-30T13:08:42Z",
+          "by": "build",
+          "text": "doing → done: lane #25626, Reviewer PASS (kein kritischer Befund, Sollte umgesetzt); Commits ab65c746 (Anlauf 1) / a7486384 (Anlauf 2) / Diagnostik-Commit"
+        }
+      ],
       "created": "2026-11-30T12:41:40Z",
-      "updated": "2026-11-30T12:41:40Z"
+      "updated": "2026-11-30T13:08:42Z"
     },
     {
       "id": 25627,
       "title": "m11-render3d-post-dof-rand-kontur K3: tests/render3d-post-dof-rand-kontur.test.ts",
       "description": "Neuer Test: Feldmitte-Band unberührt (Fade 0 unter 0.24), Fade-Konstanten gespiegelt zu post.ts, Determinismus-Pin. tsc rc=0, npm run build rc=0, npm test grün (fremde Golden-Baseline-Rote nur dokumentieren). Abnahme: Testdatei committet, alle Pins grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T13:08:42Z",
+          "by": "build",
+          "text": "todo → done: lane #25627, Reviewer PASS, 10/10 Pins grün; Beleg-Pin-Fix im K4-Commit mitgefahren (Commit-Gate PASS)"
+        }
+      ],
       "created": "2026-11-30T12:41:40Z",
-      "updated": "2026-11-30T12:41:40Z"
+      "updated": "2026-11-30T13:08:42Z"
     },
     {
       "id": 25628,
       "title": "m11-render3d-post-dof-rand-kontur K4: Nachher + Abnahme + lane-done",
       "description": "Probe (--tag=nachher, --min-dsep=0.10): Gate PASS an ALLEN 3 Ständen (rand ≥ 0.10 UND rand ≥ 0.8 × mitte). Kontaktbogen 8× nearest + Spiel-Shots shots/abnahme/m11-post-dof-rand-kontur-*.png. art-director: (a) Kontur am Rand lesbar PASS, (b) kein Neon/Halo, (c) Feldmitte unverändert — Note ≥ 4. Bremse: max. 2 Anläufe (Option 1 → Option 3), dann ehrlich dokumentieren. Lane-Doku docs/lanes/m11-render3d-post-dof-rand-kontur.md + .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:58:12Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Probe nachher 2× bitgleich, Kontaktbogen 8× nearest, AD-Abnahme, Lane-Doku, .lane-done"
+        },
+        {
+          "at": "2026-11-30T13:08:42Z",
+          "by": "build",
+          "text": "doing → done: lane #25628, K4-Commit: Gate FAIL an 2/3 Ständen ehrlich dokumentiert (Root-Cause falsifiziert via DOF-aus-Diagnostik), AD PASS a-d Note 4, Reviewer PASS, Commit-Gate PASS"
+        }
+      ],
       "created": "2026-11-30T12:41:40Z",
-      "updated": "2026-11-30T12:41:40Z"
+      "updated": "2026-11-30T13:08:42Z"
     }
   ]
 }

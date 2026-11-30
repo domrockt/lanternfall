@@ -1,0 +1,34 @@
+Lane m11-render3d-post-dof-rand-kontur — lane-done (30.11.)
+
+Ziel war: Rand-Kontur der Nachtsilhouetten im DOF-Randband wiederherstellen
+(Übergabe der Lane nachtsilhouette-dof-rand, Gate rand dSep ≥ 0.10 UND
+rand ≥ 0.8 × mitte an 3 Ständen). ERGEBNIS: Gate-Ziel NICHT erreicht — aber
+belegt, dass es über post.ts nicht erreichbar ist.
+
+Messwerte (Probe m11-nachtsilhouette-dof-probe.mjs, iGPU RPL-S, je 2 Läufe
+bitgleich, Belege ~/games/.evidence/m11-render3d-post-dof-rand-kontur/):
+- Basis (K1):      brunnenrand 0.661 FAIL / statue 0.677 FAIL / treppe 0.873 PASS
+- Anlauf 1 (K2):   multiplikativer Fade 0.46→Kante — FAIL 0.661/0.677/0.834
+                   (kein gemessener Rand-Gegner liegt jenseits von 0.46)
+- Anlauf 2 (K2):   hell-only High-Pass Gain 0.6 — FAIL 0.683/0.704/0.965
+- Diagnostik (K2): Probe mit ?dof=0 (DOF AUS) — FAIL 0.775/0.785/0.987
+                   → Root-Cause-These (DOF mittelt den Rim aus) FALSIFIZIERT:
+                   der Blur kostet nur ~0.015 dSep; der Rest-Defizit ist
+                   populationsbedingt (Tief-Band-Gegner z=9 m, maskPx 54–242,
+                   BG ähnlich hell). Kein post.ts-Hebel kann das Gate heben.
+- Bremse eingehalten: 2 Anläufe, kein drittes Raten.
+
+Im Code verbleibt (post.ts Composite-Pass): ein bandbegrenzter Term
+`color += max(scene - dof, vec3(0.0)) * band * uDof * 0.60` (DOF_KONTUR_GAIN,
+analytisch hergeleitet) — gemessen kleiner positiver Effekt an allen 3 Ständen,
+Feldmitte bytegleich, hell-seitig beschränkt (kein Neon/Halo möglich).
+AD-Abnahme PASS (a)–(d), Note 4/5; Reviewer PASS; Commit-Gate PASS.
+Tests: tests/render3d-post-dof-rand-kontur.test.ts 10 Pins, npm test 4817/4817,
+tsc rc=0, build rc=0. Abnahme-Bilder: shots/abnahme/m11-post-dof-rand-kontur-*.png.
+
+Empfehlung an den Lead (docs/lanes/m11-render3d-post-dof-rand-kontur.md,
+K2-Diagnostik): Gate-Revision — BG-Kontrast-Normalisierung oder kleine Masken
+(maskPx < 100 / Kanten-Clipping) ausklammern (Muster Laterne-Ecke, argus
+10:49Z), oder Hebel zur billboards/Spawn-Population statt Post-Kette.
+Karten #25625–#25628 done. Commits: dfd7302c, ab65c746, a7486384,
+Probe-Diagnostik-Commit, K4-Abschluss-Commit.
