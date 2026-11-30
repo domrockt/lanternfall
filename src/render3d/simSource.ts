@@ -73,8 +73,13 @@ import {
 import type { EnemyId } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
-import { SimEventRing } from "../sim/events";
+import { SIM_EVENT, SimEventRing, type SimEvent } from "../sim/events";
 import { applyXp, type XpState } from "../sim/systems-waves";
+import {
+  applyChestRewardToBuild,
+  chestRewards,
+  type ProgressionBuild,
+} from "../sim/systems-progression";
 import type { SimSource } from "./mockSim";
 
 /** Fixer Seed der Bind-Quelle (Determinismus-Tor, Test + Probe). */
@@ -204,6 +209,55 @@ export interface BindChestSpawnEvent {
 
 /** Park-Position (Meter) für ungenutzte/tote Slots — weit außerhalb des Felds. */
 export const PARK_M = -1000;
+
+/**
+ * Öffnungs-Reichweite des Bots in px — v1-Referenz `Run.update` Z. 851: der
+ * Bot öffnet eine Truhe in Reichweite (`chests.near(posX, posY, 200)` →
+ * `openChest`). Bind-Abweichung: stationärer Scan über die Chest-Director-
+ * Records mit derselben Range.
+ */
+export const CHEST_OPEN_RANGE_PX = 200;
+
+/**
+ * Ein Chest-Öffnungs-/Annahme-Event (Beleg, K2/K3/K4 m11-sim-evo-chest-bind):
+ * Tick-Stempel + Position (v1-Vertrag `SimEventRing.pushChest`) + die bei der
+ * Öffnung SOFORT angewendeten Rewards (Bot-Referenzpfad „Annahme wendet alle
+ * Rewards an", v1 Run.ts Z. 1874–1887).
+ */
+export interface BindChestOpenEvent {
+  /** Tick des festen Sim-Schritts, in dem die Truhe geöffnet wurde. */
+  tick: number;
+  /** Öffnungsposition (Chest-Director-Record, v1 px). */
+  x: number;
+  y: number;
+  /** Angewendete Rewards („kind:id" in chestRewards-Reihenfolge). */
+  rewards: string[];
+  /** Annahme einer Evolution (applyEvolution-Pfad) oder null. */
+  evolutionAccepted: string | null;
+}
+
+/** Angenommene Evolution (Beleg: Annahme-Zeitpunkt = Tick-Stempel). */
+export interface BindEvolutionAccepted {
+  /** Evolution-Id (applyEvolution: ersetzt die Basiswaffe im Slot). */
+  id: string;
+  /** Tick der Annahme (reproduzierbar, K3-Test). */
+  tick: number;
+}
+
+/**
+ * Annahme-Ziel der Truhen-Kette (K2 m11-sim-evo-chest-bind): die Build-SSOT,
+ * auf die die Truhen-Belohnungen angewendet werden (v1: `Run.levelSys`-Build).
+ * Im Bind-Pfad liegt die SSOT im Spiel-Entry (`PowerupsLayer.build`, main.ts,
+ * fremd geclaimt) — die Registrierung dort ist der Anschluss (Folgebedarf,
+ * Lane-Doku K2). OHNE registriertes Ziel ist die Annahme ein dokumentierter
+ * No-op (Öffnung + Ereignis laufen, nichts wird erfunden).
+ */
+export interface ChestRewardTarget {
+  /** Aktueller Annahme-Build oder null (kein Ziel gesetzt). */
+  getBuild(): ProgressionBuild | null;
+  /** Ersetzt den Build (NUR mit der Rückgabe der Progressions-API). */
+  setBuild(build: ProgressionBuild): void;
+}
 
 /** Spawn-Ring um den Spieler (außerhalb des logischen Screens 640×360). */
 const SPAWN_RING_RADIUS_PX = 380;
@@ -448,6 +502,24 @@ export class SimBindSource implements SimSource {
   chestsDroppedCount = 0;
   /** Beleg: Chest-Spawn-Events (Boss-Index, Run-Zeit, faire Position). */
   readonly chestSpawnEvents: BindChestSpawnEvent[] = [];
+
+  // ── Truhen-Kette: Öffnung + Evolution-Annahme (K2 m11-sim-evo-chest-bind) ──
+
+  /**
+   * Annahme-Ziel der Truhen-Kette (siehe ChestRewardTarget). Default null:
+   * die Bind-Quelle erfindet keine zweite Build-SSOT — das Entry (main.ts,
+   * fremd geclaimt) registriert `PowerupsLayer.build` als Folgebedarf;
+   * Probe/Tests registrieren ihr Ziel selbst (deterministisch).
+   */
+  chestRewardTarget: ChestRewardTarget | null = null;
+  /** Beleg: Truhen geöffnet (seit Konstruktion). */
+  chestsOpenedCount = 0;
+  /** Beleg: Öffnungs-/Annahme-Momente (tick-stempelt, K3-Test + K4-Probe). */
+  readonly chestOpenEvents: BindChestOpenEvent[] = [];
+  /** Beleg: angenommene Evolutionen (id + Annahme-Tick). */
+  readonly evolutionsAccepted: BindEvolutionAccepted[] = [];
+  /** Geöffnete Chest-Director-Slots (parallel zu chestDirector, kein Re-Open). */
+  private readonly chestOpened: boolean[] = [];
   /** Dämmerung läuft (v1: Run.dawn — nach dem Endboss-Tod). */
   private dawn = false;
   /** Endboss getötet, Dämmerung wartet auf den Start (v1: dawnQueued). */
@@ -477,6 +549,18 @@ export class SimBindSource implements SimSource {
     // melden (alle Slots geparkt, aliveCount = 0).
     this.mirrorRenderView();
     this.mirrorBosses();
+
+    // Probe-/Beleg-Hook (K2/K4, Muster __lf3dPowerups in powerups.ts): Truhen-
+    // Kette der Bind-Quelle für Probes — Debug-Inszenierung, kein Spiel-
+    // verhalten. In node (Tests) bleibt das Modul side-effect-frei.
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__lf3dSimBind = {
+        source: this,
+        debugOpenChest: () => this.debugOpenChest(),
+        chestOpenEvents: () => this.chestOpenEvents.map((e) => ({ ...e })),
+        evolutionsAccepted: () => this.evolutionsAccepted.map((e) => ({ ...e })),
+      };
+    }
   }
 
   // ── SimSource-Vertrag (K2) ────────────────────────────────────────────────
@@ -660,6 +744,24 @@ export class SimBindSource implements SimSource {
     //     frisch (Schritt 3), die Treffer-Queries lesen den Ist-Stand des
     //     Ticks. Ohne Combat: kein Schritt (Bestands-Pins bitgleich).
     if (this.combatActive) this.stepCombat(SIM_TICK_STEP, elapsed);
+
+    // 3c-bis) Truhen-Öffnung (K2 m11-sim-evo-chest-bind): Annäherung wie v1
+    //     (Run.update Z. 851: chests.near(px, py, 200) → openChest). Bind:
+    //     stationärer Scan über die Chest-Director-Records, Range
+    //     CHEST_OPEN_RANGE_PX. Ohne Combat gibt es keine Records (Truhen
+    //     entstehen nur durch Boss-Tode) → Scan leer, Bestands-Pins bitgleich.
+    //     Öffnung = SIM_EVENT.CHEST in den Quellen-Ring + sofortige Annahme
+    //     (Consumer, siehe consumeChestEvent).
+    {
+      const dir = this.chestDirector;
+      const rangeSq = CHEST_OPEN_RANGE_PX * CHEST_OPEN_RANGE_PX;
+      for (let i = 0; i < dir.count; i++) {
+        if (this.chestOpened[i]) continue;
+        const dx = dir.x[i] - this.px;
+        const dy = dir.y[i] - this.py;
+        if (dx * dx + dy * dy <= rangeSq) this.openChestAt(i);
+      }
+    }
 
     // 3d) Dämmerung/Sieg (K3): Endboss-Tod (Schritt 3c) startet die Dämmerung
     //     (v1: Run.startDawn), dawnFinished beendet den Run als Sieg ("dawn").
@@ -1114,6 +1216,114 @@ export class SimBindSource implements SimSource {
       this.events.pushLevelUp(this.tick.value, l);
       this.levelUpsEmitted++;
     }
+  }
+
+  // ── Truhen-Kette: Öffnung + Evolution-Annahme (K2 m11-sim-evo-chest-bind) ──
+
+  /**
+   * Consumer für SIM_EVENT.CHEST (K2 m11-sim-evo-chest-bind): die Annahme-
+   * Seite der Truhen-Kette. Wendet die Truhen-Belohnungen über die ECHTE
+   * Progressions-Kette an: `chestRewards` (echte Angebotslogik, Evolution hat
+   * Vorrang) → `applyChestRewardToBuild` je Reward — kind "evolution" fließt
+   * nach `applyEvolution` (SSOT src/sim/systems-progression: „Evolution
+   * ersetzt die Basiswaffe im Slot", Stufe = maxLevel). SOFORT-Annahme wie der
+   * v1-Pfad, der bei der Annahme ALLE Rewards anwendet (Run.ts Z. 1874–1887).
+   *
+   * Direkter Aufruf beim Öffnen statt Ring-Drain: der Quellen-Ring wird in
+   * main.ts je Frame mit dem LEVEL_UP-Fanout drainiert — ein zweiter Drain
+   * hier würde fremde LEVEL_UP-Ereignisse stehlen (Ring-Vertrag: Push während
+   * des Drains verboten, EIN Drain je Frame). CHEST ist selten (≤ 7 Truhen je
+   * Run) → der Event-Snapshot in openChestAt ist billig.
+   *
+   * elapsed = Tick-Stempel / SIM_TICK_HZ (tick-stempelt, reproduzierbar —
+   * K3-Test; keine Wanduhr). RNG = eigener Kampf-Strom (`combatRng`, separat
+   * vom Wellen-Strom — Determinismus-Tor: Wellen-/Bestands-Pins bitgleich).
+   *
+   * Ohne registriertes `chestRewardTarget` ist die Annahme ein dokumentierter
+   * No-op (Öffnung + Ereignis + Telemetrie laufen; keine erfundene SSOT).
+   * Rückgabe: true, wenn Rewards angewendet wurden.
+   */
+  consumeChestEvent(event: Readonly<SimEvent>): boolean {
+    if (event.kind !== SIM_EVENT.CHEST) return false;
+    const target = this.chestRewardTarget;
+    const build = target ? target.getBuild() : null;
+    const rewards: string[] = [];
+    let evolutionAccepted: string | null = null;
+    if (target && build) {
+      const elapsed = event.tick / SIM_TICK_HZ;
+      const result = chestRewards(build.weapons, build.passives, elapsed, this.combatRng);
+      let next = build;
+      for (const reward of result.rewards) {
+        next = applyChestRewardToBuild(next, reward);
+        rewards.push(`${reward.kind}:${reward.id}`);
+        if (reward.kind === "evolution") {
+          evolutionAccepted = reward.id;
+          this.evolutionsAccepted.push({ id: reward.id, tick: event.tick });
+        }
+      }
+      if (next !== build) target.setBuild(next);
+    }
+    this.chestOpenEvents.push({
+      tick: event.tick,
+      x: event.x,
+      y: event.y,
+      rewards,
+      evolutionAccepted,
+    });
+    return rewards.length > 0;
+  }
+
+  /**
+   * Öffnet Chest-Director-Slot `slot` (K2): pusht SIM_EVENT.CHEST in den
+   * Quellen-Ring (v1-Vertrag Run.openChest: `pushChest(simTick, x, y)`) und
+   * ruft den Consumer SOFORT (Annahme-Seite, siehe consumeChestEvent).
+   * Idempotent: ein Slot öffnet genau einmal (v1 `chests.open`).
+   */
+  private openChestAt(slot: number): boolean {
+    if (slot < 0 || slot >= this.chestDirector.count || this.chestOpened[slot]) {
+      return false;
+    }
+    this.chestOpened[slot] = true;
+    this.chestsOpenedCount++;
+    const x = this.chestDirector.x[slot];
+    const y = this.chestDirector.y[slot];
+    this.events.pushChest(this.tick.value, x, y);
+    // Event-Snapshot (Allokat ok: Chest-Öffnungen sind selten, kein Hot Path).
+    const ev: SimEvent = { kind: SIM_EVENT.CHEST, tick: this.tick.value, index: -1, x, y, aux: 0 };
+    this.consumeChestEvent(ev);
+    return true;
+  }
+
+  /**
+   * Debug-/Probe-Inszenierung (Muster bosses.spawn/grantXp in main.ts, v1
+   * `Run.debugOpenChest`): spawnt eine Truhe nahe beim Spieler (px + 26) über
+   * die echte fairChestSpawn-Kette und zählt sie wie stepCombat 3b. Rückgabe:
+   * Chest-Director-Slot oder -1.
+   */
+  debugSpawnChestNearPlayer(): number {
+    const elapsed = this.tick.value * SIM_TICK_STEP;
+    // spawnBossChest liefert die faire Position (FairChestSpawnResult), nicht
+    // den Slot — der neue Record ist der letzte (recordSpawn schreibt count-1);
+    // bei voller Kapazität wird kein Record angelegt (Zähler unverändert).
+    const before = this.chestDirector.count;
+    spawnBossChest(this.chestDirector, this.px + 26, this.py, elapsed, {
+      worldSize: WORLD_SIZE,
+      isBlocked: () => false, // Bind-Welt ohne Wasser-Maske (wie stepCombat 3b)
+    });
+    if (this.chestDirector.count <= before) return -1;
+    const slot = this.chestDirector.count - 1;
+    this.chestsDroppedCount++;
+    return slot;
+  }
+
+  /**
+   * Debug: Truhe nahe beim Spieler spawnen UND über die reguläre Truhen-Kette
+   * öffnen (openChestAt → SIM_EVENT.CHEST → Annahme). Rückgabe: true, wenn
+   * eine Truhe gespawnt und geöffnet wurde.
+   */
+  debugOpenChest(): boolean {
+    const slot = this.debugSpawnChestNearPlayer();
+    return slot >= 0 && this.openChestAt(slot);
   }
 
   /** Anzahl lebender Bosse (Status/Probe, wie enemyCount für die Gegner). */
