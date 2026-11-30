@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25799,
+  "next": 25839,
   "cards": [
     {
       "id": 1,
@@ -44583,6 +44583,51 @@
       ],
       "created": "2026-11-30T12:41:40Z",
       "updated": "2026-11-30T13:08:42Z"
+    },
+    {
+      "id": 25799,
+      "title": "m11-render3d-geroell-wandfuss K1 Ist-Befund: geroell-Ring-Extras statt Wandfu\u00df (Probe)",
+      "description": "lane #25552. AC: Probe-JSON (scripts/m11-geroell-wandfuss-probe.mjs --label vorher) belegt: geroell-steine/-platte per EXTRAS-Ring platziert, Wandfu\u00df-Abstand je Instanz >> 1 m; Wand-/Klippen-Geometrie (worldfield wall()/S\u00fcdklippe) identifiziert, nur LESEND. Kontrolleur: reviewer.",
+      "column": "review",
+      "notes": [],
+      "created": "2026-11-30T13:23:40Z",
+      "updated": "2026-11-30T13:23:40Z"
+    },
+    {
+      "id": 25800,
+      "title": "m11-render3d-geroell-wandfuss K2 Wandfu\u00df-Platzierung ersetzt Ring-Erzeugung",
+      "description": "lane #25553. AC: In propsGltf.ts werden die \u00dcbergangs-Ring-Eintr\u00e4ge geroell-steine/-platte durch Platzierung entlang der echten Wandfu\u00df-Linie ersetzt (N/O/W/S, Sampling H\u00f6he via heightNearest, walkableAt-Filter, deterministisch guard/seed). Kontrolleure: reviewer + test-auditor.",
+      "column": "review",
+      "notes": [],
+      "created": "2026-11-30T13:23:40Z",
+      "updated": "2026-11-30T13:23:40Z"
+    },
+    {
+      "id": 25801,
+      "title": "m11-render3d-geroell-wandfuss K3 Kontakt-Schatten/AO am Wandfu\u00df",
+      "description": "lane #25554. AC: dunkler Kontakt-Schatten am Fu\u00df der Ger\u00f6ll-Props (vorhandenes Prop-Shadow-Muster, shadow-Flag des Bake-Splits), keine neue Technik. Kontrolleur: reviewer.",
+      "column": "review",
+      "notes": [],
+      "created": "2026-11-30T13:23:40Z",
+      "updated": "2026-11-30T13:23:40Z"
+    },
+    {
+      "id": 25802,
+      "title": "m11-render3d-geroell-wandfuss K4 Probe + Tests (Determinismus, Pins)",
+      "description": "lane #25555. AC: scripts/m11-geroell-wandfuss-probe.mjs (Instanzen > 0 je Wandseite, Wandfu\u00df-Abstand \u2264 1 m, Marge-/Feld-Check) + tests/render3d-geroell-wandfuss.test.ts (Determinismus 3 Seeds, Pins Instanz-Zahl + Abstand); vorhandene Pins bleiben gr\u00fcn. Kontrolleure: test-auditor + reviewer.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-30T13:23:40Z",
+      "updated": "2026-11-30T13:23:40Z"
+    },
+    {
+      "id": 25803,
+      "title": "m11-render3d-geroell-wandfuss K5 Abnahme: Shots N/O + S-Klippe, AD-Urteil",
+      "description": "lane #25556. AC: shots/abnahme/m11-geroell-wandfuss-*.png (N- und O-Kante + S-Klippe, Spiel-Kamera); art-director gegen ZIELBILD (Fu\u00df wirkt eingebettet, keine harte Kante) \u2265 4/5 oder messbare B\u00e4nder. Kontrolleur: art-director.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-11-30T13:23:40Z",
+      "updated": "2026-11-30T13:23:40Z"
     }
   ]
 }
