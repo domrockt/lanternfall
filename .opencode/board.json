@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23205,
+  "next": 23209,
   "cards": [
     {
       "id": 1,
@@ -39047,6 +39047,101 @@
       ],
       "created": "2026-11-29T23:16:07Z",
       "updated": "2026-11-30T00:20:46Z"
+    },
+    {
+      "id": 23205,
+      "title": "m11-render3d-fx-wisp-kante: K1 Vorher+Ist-Probe Form-5-Wisp-Maske (Vorher-Referenz alt vs. gerendert Ist, Zoom-Shot)",
+      "description": "Lane m11-render3d-fx-wisp-kante. Probe scripts/m11-fx-wisp-kante-probe.mjs misst die Form-5-Maske (edgeAlpha bottom/top vs. radiale Kontrolle ember) am gerenderten Ist UND analytisch an der alten Formel (git 46cd8904^). Belege: ~/games/.evidence/m11-render3d-fx-wisp-kante/. ABNAHME: gerendert edgeAlphaBottomMax <= 0.16, Renderer != SwiftShader, 0 JS-Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:44:11Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Probe auf Ist-Stand (Fix bereits gemergt), Vorher-Referenz analytisch aus git 46cd8904^."
+        },
+        {
+          "at": "2026-11-29T23:56:59Z",
+          "by": "build",
+          "text": "doing → review: Probe-PASS im ersten Lauf: gerendert edgeAlphaBottomMax 0.1159 <= 0.16 (radiale Kontrolle ember 0.1386), Maskenraster vorher 0.4391 vs. ist 0.004, Identitaet Formen 0..4 + Form-5-Kern maxDiff 0, Renderer RPL-S, 0 JS-Fehler. Commit 8bc6781a (Probe via Supervisor-Snapshot eac26264)."
+        },
+        {
+          "at": "2026-11-30T00:18:30Z",
+          "by": "build",
+          "text": "review → done: Probe-PASS belegt (Commit 8bc6781a), Lane-Doku K1."
+        }
+      ],
+      "created": "2026-11-29T23:44:06Z",
+      "updated": "2026-11-30T00:18:30Z"
+    },
+    {
+      "id": 23206,
+      "title": "m11-render3d-fx-wisp-kante: K2 Verifikation Fix Form-5 (Befund bereits gemergt via m11-render3d-billboard-kanten 46cd8904)",
+      "description": "Fix edgeFade (1-smoothstep(0.78,0.98,|p.y|)) ist im Worktree (Merge 5fe11a08). Diese Karte: Gate-Verifikation per Probe + Kern-Identitaet |v|<=0.78 + Bitgleichheit Formen 0..4 (Test-Pins vorhanden). Kein Codeaenderung erwartet; Abnahme: Gates PASS, Identitaet bitgleich, begruendeter Zielwert edgeAlphaBottomMax <= 0.16 (radiale Kontrolle 0.144 + Toleranz) in der Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:56:59Z",
+          "by": "build",
+          "text": "todo → doing: Fix ist bereits gemergt (46cd8904/5fe11a08) — Karte verifiziert Gates + Identitaet (Probe-Lauf K1 belegt beides), kein Codeeingriff. Doku-Ergaenzung folgt im K2-Commit."
+        },
+        {
+          "at": "2026-11-29T23:58:20Z",
+          "by": "build",
+          "text": "doing → review: Verifikat in Lane-Doku (Commit 8a944691): alle Gates PASS, Identitaet bitgleich, kein Codeeingriff noetig — Fix war bereits gemergt."
+        },
+        {
+          "at": "2026-11-30T00:18:30Z",
+          "by": "build",
+          "text": "review → done: Verifikat belegt (Commit 8a944691), Lane-Doku K2."
+        }
+      ],
+      "created": "2026-11-29T23:44:06Z",
+      "updated": "2026-11-30T00:18:30Z"
+    },
+    {
+      "id": 23207,
+      "title": "m11-render3d-fx-wisp-kante: K3 Bewegtbild-Beleg + Kontaktbogen + art-director-Urteil >= 4/5",
+      "description": "3-Frame-Sequenz soul_beacon (Probe, fixe fx-dt-Schritte) + Kontaktbogen alt/ist. art-director-Subagent urteilt am Bewegtbild/Zoom; ABNAHME: >= 4/5, 'muss neu: nichts'. Optionale ew-Kristall-Verschmaelerung NUR bei belegtem Bewegtbild-Urteil — sonst als Bedarf notiert, NICHT anfassen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:58:20Z",
+          "by": "build",
+          "text": "todo → doing: Bewegtbild-Basis seq-soul_beacon-{0,1,2}.png liegt vor; als naechstes Kontaktbogen alt/ist + art-director-Subagent."
+        },
+        {
+          "at": "2026-11-30T00:13:10Z",
+          "by": "build",
+          "text": "doing → review: AD PASS 4.5/5 am Bewegtbild (Muss: nichts), Kontaktbogen in shots/abnahme (Commit 610cf652). Bewegtbild-Basis: 3 Frames mit echtem Sway-Diff."
+        },
+        {
+          "at": "2026-11-30T00:18:30Z",
+          "by": "build",
+          "text": "review → done: AD PASS 4.5/5 belegt (Commit 610cf652), Lane-Doku K3."
+        }
+      ],
+      "created": "2026-11-29T23:44:06Z",
+      "updated": "2026-11-30T00:18:30Z"
+    },
+    {
+      "id": 23208,
+      "title": "m11-render3d-fx-wisp-kante: K4 Tests gruen + Doku + .lane-done",
+      "description": "Kanten-Metrik- und Identitaets-Pins: abgedeckt durch tests/render3d-billboard-kanten.test.ts (5 Pins, bereits gemergt) — keine Duplikat-Datei, Lauf-Beleg. npm run build + volle Suite einmal, Doku docs/lanes/m11-render3d-fx-wisp-kante.md, git status --ignored aufgeraeumt, .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T00:13:11Z",
+          "by": "build",
+          "text": "todo → doing: Build + volle Suite einmal, Doku abschliessen, .lane-done."
+        },
+        {
+          "at": "2026-11-30T00:18:29Z",
+          "by": "build",
+          "text": "doing → done: Suite 414/4313 gruen, build rc=0, .lane-done commit 272e8681. Lane komplett: #22950-#22953, alle Abnahmekriterien belegt."
+        }
+      ],
+      "created": "2026-11-29T23:44:06Z",
+      "updated": "2026-11-30T00:18:29Z"
     }
   ]
 }
