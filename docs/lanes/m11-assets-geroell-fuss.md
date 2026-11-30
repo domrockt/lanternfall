@@ -20,22 +20,40 @@ Eigene Dateien (Disponent): die beiden Rezepte, `scripts/m11-geroell-probe.mjs`,
 ## K1 — Rezepte (#23277)
 
 - `assets/recipes/props/geroell-steine.json` — 3 lose, kantige Geröllsteine als
-  ein Körper (größter lehnt an zwei kleineren), Facetten 90–120°, Top am hellsten,
-  kühles bläulich-graues Gestein, Moos nur in unteren Fugen.
-- `assets/recipes/props/geroell-platte.json` — flache abgebrochene Platte,
-  ~15° geneigt, gerader Bruchkante + gezackter Gegenseite, ein Riss in zwei
-  stückige Teile, gleiche Licht-/Farbverträge.
+  ein Körper (größter lehnt an zwei kleineren), Facetten 90–120°, kühles
+  Mittelgrau (nie weiß/Kreide), Top-Streifen hellgrau, dunkel nur in Fugen,
+  Moos nur in unteren Fugen.
+- `assets/recipes/props/geroell-platte.json` — flache Platte, fast liegend, in
+  zwei stückige Hälften geteilt (berühren sich), gleiche Farb-/Lichtverträge,
+  `advanced: {"cleanup":"rebuild"}` gegen Mesh-Löcher.
 - Muster: moor-findling.json (Facetten-/Lichtverträge, „Richtung ist super") +
   moor-steinhaufen/mooskiesel (Speckle-Verbot, Ein-Körper-Klausel).
 - `finish: 1000` = Schmiede-Minimum (StudioError finish_detail ≥ 1000, Lehre
   Pilz-Lane); ehrlicher `tris`-Eintrag nach GLB-Accessor-Messung der Probe.
+- **v1-Runde verworfen** (Jobs 20261130-014515-*, Kontaktbögen im done-Ordner):
+  beide fast weiß statt kühlem Mittelgrau, Platte mit schwarzen Durchsicht-
+  Löchern (Mesh-Defekt, Befundmuster Brunnen/Bogen aus m11-assets-ruinen-props-r2).
+  Ein Re-Forge-Lauf (2. und letzte Tuning-Iteration) mit geschärftem Farbwortlaut
+  („MID COOL GREY … never white", „no holes, sealed mesh") + `cleanup: rebuild`
+  → v2-Jobs 20261130-020224-geroell-steine-6fcb / 20261130-020224-geroell-platte-44a0.
 
 ## K2 — Probe (#23278)
 
 `scripts/m11-geroell-probe.mjs`: eigenes Harness (kein Spiel-Edit) — GLB-Tri-
 Zählung in Node (GLB-JSON-Chunk, Accessoren, mode 4) + Nah-Shot je Rezept
 (three.js GLTFLoader, Spiel-nahe Kamera leicht von oben, Playwright, Renderer-
-String im JSON). Ergebnisse: (nach Messung ergänzt)
+String im JSON). Ergebnisse (Beleg
+`~/games/.evidence/m11-assets-geroell-fuss/geroell-probe.json`, pass=true):
+
+| Rezept | GLB | Tris (Accessor) | Bytes | Job (v2) |
+|---|---|---|---|---|
+| geroell-steine | geroell-steine.glb | **966** | ~2.0 MB | 20261130-020224-geroell-steine-6fcb |
+| geroell-platte | geroell-platte.glb | **998** | ~1.0 MB | 20261130-020224-geroell-platte-44a0 |
+
+Renderer: `Mesa Intel(R) Graphics (RPL-S)` (gültig, kein SwiftShader), 0 JS-Fehler.
+Beide ≤ 1000 Tris → bei Chunk-Budget 5000 passen ≥ 5 Instanzen je Chunk, bevor
+die Bindung (fremde Karte) drehrt. Nah-Shots: `shots/abnahme/m11-geroell-steine.png`,
+`m11-geroell-platte.png` (+ Kopien im Evidence-Verzeichnis).
 
 ## K3 — Tests + Abnahme (#23279)
 
