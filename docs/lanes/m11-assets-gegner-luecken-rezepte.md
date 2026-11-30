@@ -121,4 +121,56 @@ wolf-proc-pilot-Rollout (prozeduraler Weg). K2 dieser Lane folgt dem Forge-Stand
 
 ## K4 — Abnahme (#25693)
 
+- Kontaktbögen je gebaktem Typ nach `shots/abnahme/m11-gegner-luecken-{crow,bog_rat,bat,
+  reaper_bat,spider,wisp}.png` (Forge-Kontaktbogen 8×8 + importierter Atlas 4×4 + ZIELBILD-
+  Stilreferenz + Profilköpfe; Werkzeug Temp-Skript `~/tmp/m11-assets-gegner-luecken-rezepte/
+  k4-kontaktboegen.py`, nach dem Supervisor-Steer neu aufgesetzt — Deliverable ist nur der
+  PNG-Satz).
+- art-director-Urteil (2026-11-30, Subagent, alle 6 Bögen + ZIELBILD gesichtet, 4× nearest):
+  - **crow — Note 4, PASS**: Import plausibel (gleiche Figur/Farben/Augen im Atlas, Zellen sauber,
+    Auge in allen 8 Profilen lesbar, keine Regression zum AD-PASS 4/5 vom 30.11.).
+  - **bog_rat — Note 3, FAIL (nachbessern)**: Identität vorn/hinten gut; Richtungen 3–5 verschwimmen
+    (Kopf/Leib → brauner Schollen-Blob, slate liest sich als mitgeschleppter Stein), zottelige
+    Jaggies. Hebel: Profil-Silhouette schärfen, slate klar als Bauch.
+  - **bat — Note 3, FAIL (nachbessern)**: Front/Rücken gut; Profile ohne Flügel-Silhouetten-Signal
+    (liest sich als generisches rotes Tierchen). Hebel: Flügel-Signal in Profil-Richtungen.
+  - **reaper_bat — Note 3, FAIL (nachbessern)**: Mondsichel/Augen vorn klar; Nacht-Schwarz auf
+    fast schwarzem Grund geht in Richtungen 3/6 optisch unter — Elite-Ziel braucht hellere
+    Kontur/Rim. Hebel: Kontur-/Rim-Abhebung, Sichel auch im Profil.
+  - **spider — Note 2, FAIL (Identität)**: 8 Glieder in KEINER Richtung lesbar (kompakter Kloß mit
+    Stummel-Ärmchen, liest sich als Geist/Blob). Muss neu.
+  - **wisp — Note 3, FAIL (Identität, ehrlich zum Vorbehalt)**: Farbe/Haarschopf ok, aber Beine/
+    Füße/Lauf-Arme → erdgebundener Feuer-Gnom statt schwebend, fusslos. Kein dritter Bake-Anlauf
+    (Bremse 2/2). Interim nutzbar (Schweber-Animation m11-proc-anim-schweber-wisp), Abdeckung nur
+    mit klarem Vorbehalt im Grafik-Todo.
+  - **Atlas-Qualität alle Typen:** kein Zellüberlauf, sauber. Einheitlicher Mangel: mehrfarbige
+    Sprenkel an Silhouettenkanten im Import (Alpha-Rand-Artefakt) — beim Bind/Ingame-Render
+    prüfen (Alpha-Test frisst es evtl., sonst nachbessern). Kein Stil-Einbruch: Chibi-Passung
+    bei allen 6 gegeben.
+- **Lane-Mindestziel erreicht** (Abnahme-Kriterium ">= 1 Typ gebakten mit AD >= 4/5 oder
+  Bremse-Beleg"): crow 4/5 PASS. Alle FAILs oben sauber als OFFEN dokumentiert (nicht als
+  erledigt markiert); Nachbesserungs-Bedarf an Grafik-Todo/art-producer gemeldet (teamchat).
+- Teamchat: afa85c (engine-dev, Moorkönig-Bind) mit reply 589c51 beantwortet (Gegenbefund
+  rosa-beiges Quadrat = GLB-Innenfläche, kein Emissive-Thema).
+
+## Bilanz / Offene Punkte (Lane-Ende)
+
+- **Delivered:** Audit 30/30 (22 baked / 8 offen), 6 Konzept-zuerst-Figuren-Rezepte, 6 Bakes
+  (2 Anläufe je Typ, Bremse eingehalten), 6 Billboard-Atlanten importiert (Bind-Vertrag),
+  AD: crow 4/5 PASS.
+- **Offen (8 Typen, keine Forge-Figur im Repo):** slime (Bake slime-4459 liegt vor, AD 3/5 FAIL,
+  Re-Bake ed76 mit cleanup-rebuild-Hebel done aber unimportiert), horror, wolf, bomber,
+  centipede, mudling (nur Konzept-Beleg 392b), toad, treant. Rezepte (Prop-Parts-Varianten aus
+  dem wolf-proc-pilot-Rollout) existieren für alle 8.
+- **Nachbesserungs-Bedarf Forge/Werkzeug (AD-Beleg K4):** Profil-Silhouetten-Lesbarkeit
+  (bog_rat, bat, reaper_bat: Flügel-/Bauch-Signal in Richtungen 3–6), Rim/Kontur auf dunklem
+  Grund (reaper_bat, Tier 4), spider 8-Glieder-Silhouette (Anlauf-2-Wortwahl "2 Beine + 4 Arme"
+  verfehlt die Identität), wisp schwebend/fusslos (Forge hat kein Hover-Preset — Werkzeug-Hebel
+  nötig, kein Rezept-Hebel).
+- **An Bind-Job (billboards.ts, fremdgeclaimed):** Alpha-Rand-Sprenkel im importierten Atlas beim
+  Ingame-Render prüfen (Alpha-Test frisst sie evtl.); wisp braucht Schweber-Anim (proc-anim-
+  schweber-Weg existiert), reaper_bat profitiert vom vorhandenen elite-rim.
+- **Werkzeug-Grenze dokumentiert (Wissen/Asset-Schmiede.md):** NOT_ANIMATED trifft auch aufrecht
+  stehende Chibi-Kreaturen mit gespreizten Flügeln; Erfolgs-Muster Blob/aufrecht-vogelig.
+
 (siehe Commits)
