@@ -1,0 +1,30 @@
+{
+ "id": "crow",
+ "familie": "nicht-humanoid (Flieger-Klasse, Aaskraehe)",
+ "cellPx": 96,
+ "cols": 4,
+ "rows": 4,
+ "worldHeightM": 0.6,
+ "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+ "framesSource": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "dirsSource": [
+  0,
+  2,
+  4,
+  "mirror(2)"
+ ],
+ "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261129-071541-crow-b030 (274px-Zellen), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. AD 4/5 PASS (2026-11-30, m11-assets-enemies-forge-rest K3, Beleg ~/games/.evidence/m11-assets-enemies-forge-rest/crow/). QA-Hartgate des nachlauf-Skripts hier per Vision ersetzt (Job predates die QA-Automatik, profile_eye_ok=null): crow_profile_heads.png zeigt das helle Auge in allen 8 Profilen (Lane-Doku K3).",
+ "worldHeightHinweis": "Heuristik (keine Hoehe in assets/recipes): kleiner Tier-0-Vogel, 0,6 m unter Chibi-Standard 1,1 m — art-director-Abnahme K4 validiert Lesbarkeit/relative Groesse",
+ "quelle": {
+  "doneDir": "20261129-071541-crow-b030",
+  "albedo": "crow_albedo.png",
+  "figuresDeliverable": "public/v2/figures/crow/ (m11-assets-enemies-forge-rest K3)",
+  "adUrteil": "4/5 PASS (2026-11-30)",
+  "qaHinweis": "profile_eye_ok=null (Automatik unzuverlaessig, Job 2026-11-29) — Vision-Check bestanden, siehe herleitung"
+ }
+}

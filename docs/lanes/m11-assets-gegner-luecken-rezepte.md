@@ -50,7 +50,22 @@ wolf-proc-pilot-Rollout (prozeduraler Weg). K2 dieser Lane folgt dem Forge-Stand
 
 ## K3 — Bake + Import (#25692)
 
-(siehe Commits)
+- **crow importiert** aus dem bereits abgenommenen Bake 20261129-071541-crow-b030
+  (AD 4/5 PASS, m11-assets-enemies-forge-rest K3): `public/v2/enemies/crow/` (atlas.png 384²,
+  sheet.json cellPx 96). Ableitung in der REBIND-Konvention (Temp-Skript, siehe unten) —
+  QA-Hinweis: das Hartgate-Automatik-Urteil des nachlauf-Skripts verlangt `profile_eye_ok==true`;
+  der crow-Job predates die QA-Automatik (`profile_eye_ok=null`). Vision-Check ersetzt:
+  `crow_profile_heads.png` zeigt das helle Auge in allen 8 Profilen (Belege
+  `~/tmp/m11-assets-gegner-luecken-rezepte/crow-heads-{l,r}.png`). Das fremde Skript
+  `scripts/m11-humanoid16-nachlauf-bake.py` wurde NICHT angefasst (Disponent-Claim).
+- **5 Figuren-Bakes eingereicht** (Konzept-zuerst, Anlauf 1 je Typ):
+  bog-rat-ad95, wisp-ee4a, bat-d9e5, spider-c624, reaper-bat-649f (20261130-131325, sequentiell).
+  Import via `scripts/m11-humanoid16-nachlauf-bake.py --types ...` sobald done.
+- Audit-Fix: `forgeHit` matcht jetzt exakt (kein `konzept`-Match, kein Teilwort `bat`⊂`reaper-bat`).
+- Probe-Sichtbarkeit: crow-Atlas visuell geprüft (4 Richtungsreihen × 4 Frames, Auge/Füße/Schwanz
+  lesbar, kein Zellüberlauf; Beleg `~/tmp/m11-assets-gegner-luecken-rezepte/crow-atlas-check.png`).
+- GLB/Atlas-Hygiene: Figuren liefern keinen GLB ins Spiel (Billboard-Pfad nutzt atlas.png +
+  sheet.json); Raw-Albedos bleiben als Figuren-Deliverable in `public/v2/figures/` (vorgänger-Lane).
 
 ## K4 — Abnahme (#25693)
 

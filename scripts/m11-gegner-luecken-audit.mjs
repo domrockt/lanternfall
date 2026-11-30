@@ -77,7 +77,10 @@ const forgeMtimes = new Map(forgeDone.map((d) => [d, statSync(join(FORGE_DONE, d
 
 function forgeHit(id) {
   const h = hyphen(id);
-  const hits = forgeDone.filter((d) => new RegExp(`(^|[-_])${h}([-_]|$)`, "i").test(d.replace(/^2026\d{4}-\d{6}-/, "")));
+  const hits = forgeDone
+    .map((d) => d.replace(/^2026\d{4}-\d{6}-/, "")) // Jobname = <name>-<hash>
+    .filter((n) => !n.includes("konzept")) // Konzept-Bakes sind keine Figuren
+    .filter((n) => n.toLowerCase().startsWith(`${h}-`)); // exakter Typ, kein Teilwort (bat ⊄ reaper-bat)
   if (!hits.length) return null;
   hits.sort((a, b) => forgeMtimes.get(b) - forgeMtimes.get(a));
   return hits[0];
