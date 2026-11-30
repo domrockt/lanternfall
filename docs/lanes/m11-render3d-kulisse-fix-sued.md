@@ -254,3 +254,20 @@ Kein weiterer Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der Entscheidu
 Offen: (1) AD-Tor 4/5 an Baum-Pin (a/b/c), (2) G5-ost extern (kapellenwand,
 props.ts placeProps — Läuft in m11-render3d-props-feldrand-abstand, requests.md),
 alles andere committed + belegt.
+
+### Versuch 6 (10:30Z, Fortsetzungs-Job) — Stand verifiziert, Watcher auf neue Session umgehängt
+
+Stand verifiziert ohne Änderungen: `npx tsc --noEmit` rc=0; Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 grün (189 ms);
+Inbox (gameplay-dev) geprüft — keine neue Antwort auf a57c3d/c85cf4 (Stand
+10:29Z, Chat-Tail bis 10:27Z). Wichtig zur Einordnung: Argus 409a62 (10:12Z)
+entscheidet NUR G4 (tiefe Süd-Probe-Kamera als Messstandard) — die Baum-Pin-
+Frage (a/b/c) ist damit NICHT beantwortet und bleibt der einzige Blocker.
+
+Der Watcher von Versuch 5 (aut_22bf869e) zeigte noch auf die tote Versuch-5-
+Session → gelöscht und neu angelegt als aut_22c01a15 (15-min-Raster, max. 5
+Läufe bis ~11:50Z, steuert DIESE Session): bei Entscheidung (a/b/c) Umsetzung
++ K4-Abschluss + `.lane-done`, ohne Entscheidung Run ordentlich beenden ohne
+`.lane-done`. Kein 4. Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der
+Entscheidung. Kartenstand unverändert: #23944/#23945/#23946 done, #23947
+blocked an der Baum-Pin-Entscheidung (Lead/AD).
