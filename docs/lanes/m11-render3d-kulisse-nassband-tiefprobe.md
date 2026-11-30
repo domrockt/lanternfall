@@ -144,6 +144,14 @@ Messbasis: obige Tabelle. Das Nassband ist **materialmäßig kein gemaltes Band*
   messbar macht.
 - **Risiko:** künftige Kulisse-Änderungen am Südrand wären unbeobachtet.
 
+### Entscheidungsmatrix (Messbarkeit des Bands je Stand je Option)
+
+| Option | overview | sued-game | tief-sued | Gate-/Welt-Kosten |
+|---|---|---|---|---|
+| **(a) tiefe Süd-Probe-Kamera** (ist) | unverändert verdeckt (−4.57) | unverändert referenzlos | **voll messbar** (25 740 px, Δ 0.086) | 0 (nur Messwerkzeug) |
+| (b) Band → z∈[−6,−3] | 1.43 m von 3 m sichtbar (z<−4.57), bandnah verdeckt | **0 m** (Band unterm Frame-Boden −2.74) | voll messbar | Welt + G4-Region/-Tor, Kollision mit kulisse-fix-sued |
+| (c) G4 streichen | — | — | messbar bleibt (Werkzeug), aber ungetestet | Gate-Abdeckung verloren |
+
 ### Lagestellung der Lane
 
 Diese Lane implementiert (a) als reines Messwerkzeug und ändert weder Band noch
