@@ -23,14 +23,15 @@ import {
  *  - den EW-Flächen-Eintrag (WEAPON_VFX_EW_AREA) und seine Komposition in
  *    weaponVfxCoreTint (nur eternal_winter — kumulativ: sat multiplikativ,
  *    hueDeg additiv),
- *  - das angehobene EW-Ziel-Chroma (WEAPON_VFX_KUEHL_CHROMA 0.36) und die
- *    daraus folgende Instanz-Farbe (hue 213.5°, chroma exakt 0.36, luma-
+ *  - das angehobene EW-Ziel-Chroma (WEAPON_VFX_KUEHL_CHROMA 0.54) und die
+ *    daraus folgende Instanz-Farbe (hue 213.5°, chroma exakt 0.54, luma-
  *    erhalten, kein Clamp),
  *  - die ERHALT-Pflicht: frost/soul_beacon-Instanzen BITGLEICH zum Stand vor
  *    dieser Lane (Werte aus tests/render3d-palette-kuehl.test.ts K1-Stand),
  *    Warm-Ids bitgleich zum Plan (kein EW-Eintrag, Identity-Komposition),
- *  - die FLÄCHE: EW-Satelliten sizeMul 1.0 / intensityMul 0.9 (Sweep-2-Pick),
- *    Haupt-Quad unangetastet (fremde fx-shapes-Pins).
+ *  - die FLÄCHE: EW-Satelliten sizeMul 0.55 / intensityMul 0.6 (AD-Muss-Fix
+ *    nach Runde-1-FAIL „Lichtwäsche"), Haupt-Quad unangetastet (fremde
+ *    fx-shapes-Pins).
  *
  * Mess-Beleg (Finalbild): ~/games/.evidence/m11-render3d-ew-scherben-tint/
  * m11-ew-scherben-tint-{vorher,fix3}.json — Region 60,200–200,260 im

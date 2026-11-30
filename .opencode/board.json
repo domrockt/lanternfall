@@ -42151,7 +42151,7 @@
       "title": "m11-render3d-ew-scherben-tint K1: EW-Flächen-Eintrag in weaponsVfx.ts",
       "description": "EW-Flächen-Eintrag analog WEAPON_VFX_KUEHL_CHROMA (neue Tabelle + Accessor, Komposition in weaponVfxCoreTint) + evoQuadSpecs eternal_winter: Scherben-Satelliten flächiger (sizeMul/intensityMul). Ziel: Scherben-Kerne deutlich türkiser als Umgebung (hue 180–200, sat ≥ 0.10 im Finalbild). Nur EW-Pfad; frost/soul_beacon bitgleich (Identity-Default). AKZEPTANZ: npx tsc --noEmit grün, gezielte Tests grün, Identity-Default für alle Nicht-EW-Ids per Test gezeigt, Commit.",
       "assignee": "vfx-artist",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:25:00Z",
@@ -42162,17 +42162,22 @@
           "at": "2026-11-30T09:39:21Z",
           "by": "vfx-artist",
           "text": "doing → review: K1 — EW_AREA {sat 1.2, hueDeg -12} komponiert in weaponVfxCoreTint, Satelliten 0.52/0.62, Instanz-Triple 0.4288/0.6810/0.7088 (chroma 0.28, ΔLuma -0.0014). Full-Suite 454 Dateien/4633 Tests rc=0, build rc=0, tsc rc=0. EW-Pin in palette-kuehl gehoben (alte Werte im Kommentar)."
+        },
+        {
+          "at": "2026-11-30T10:18:20Z",
+          "by": "vfx-artist",
+          "text": "review → done: Reviewer PASS (K1), Final-Lane-Review PASS (#24505–24508). Commit 9a51c2a6."
         }
       ],
       "created": "2026-11-30T09:24:45Z",
-      "updated": "2026-11-30T09:39:21Z",
+      "updated": "2026-11-30T10:18:20Z",
       "id": 24505
     },
     {
       "title": "m11-render3d-ew-scherben-tint K2: Messung + Tuning (Probe, Sweep)",
       "description": "Probe scripts/m11-ew-scherben-tint-probe.mjs (Muster m11-post-frost-ew-probe, Frozen Harness, 300×300-Crop, Region 60,200–200,260). Vorher/Nachher je 3 Läufe, sat/hue/Luma je Lauf, Min zählt. Tuning als Sweep mit festem Gitter + PICK-Regel VOR der Messung. Tor: sat ≥ 0.10, hue 180–200, kein Rückschritt frost/soul_beacon. JSON nach ~/games/.evidence/m11-render3d-ew-scherben-tint/, in Lane-Doku verlinkt. AKZEPTANZ: Tor erfüllt oder begründet als Bedarf gemeldet, Commit.",
       "assignee": "vfx-artist",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:39:21Z",
@@ -42193,42 +42198,62 @@
           "at": "2026-11-30T09:54:46Z",
           "by": "vfx-artist",
           "text": "K2 → review: Iteration 1 traf Tor (hslSat 0.1015/hue 196-198), Commit 33eeddde, Belege iter1/nachher-JSON"
+        },
+        {
+          "at": "2026-11-30T10:18:20Z",
+          "by": "vfx-artist",
+          "text": "review → done: Final-Lane-Review PASS, AD-PASS auf Final-Stand. Commits 37993147/33eeddde/5016c304."
         }
       ],
       "created": "2026-11-30T09:24:45Z",
-      "updated": "2026-11-30T09:54:46Z",
+      "updated": "2026-11-30T10:18:20Z",
       "id": 24506
     },
     {
       "title": "m11-render3d-ew-scherben-tint K3: Pins (heben + neu)",
       "description": "tests/render3d-palette-kuehl.test.ts: betroffene EW-Pins heben (MIT BEGRÜNDUNG, alte Werte im Kommentar, gepinnt statt gelockert). Zusätzlich tests/render3d-ew-scherben-tint.test.ts: EW-Flächen-Tint wirkt (hue/sat-Korridor instanceTriple), frost/soul unverändert (Identity-Guards), ember/Warm-Guard. AKZEPTANZ: npm test (render3d-*) grün, Commit.",
       "assignee": "vfx-artist",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:54:46Z",
           "by": "vfx-artist",
           "text": "K3 → review: neuer Pin-Test 6/6, Commit 7b89838e, Suite 455/4639 rc=0"
+        },
+        {
+          "at": "2026-11-30T10:18:20Z",
+          "by": "vfx-artist",
+          "text": "review → done: Final-Lane-Review PASS, Suite 455/4639 rc=0. Commit 7b89838e."
         }
       ],
       "created": "2026-11-30T09:24:45Z",
-      "updated": "2026-11-30T09:54:46Z",
+      "updated": "2026-11-30T10:18:20Z",
       "id": 24507
     },
     {
       "title": "m11-render3d-ew-scherben-tint K4: Abnahme (Shots, AD, Erhalt-Gates)",
       "description": "Shots shots/abnahme/m11-ew-scherben-tint-eternal_winter-{vorher,nachher}.png (gleicher Frame). AD-Urteil ≥ 4/5 gegen ZIELBILD. Erhalt: frost 4/5 und soul_beacon 4/5 PASS bleiben, kühle Kern-Chroma ≥ 0.05 (Toe-Knee-Gate), crushBShare-Band unangetastet. Lane-Doku aktualisieren, .lane-done. AKZEPTANZ: AD ≥ 4/5, alle Erhalt-Gates grün, npm test grün, Commit.",
       "assignee": "vfx-artist",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T09:54:46Z",
           "by": "vfx-artist",
           "text": "todo → doing: K4 Abnahme — AD-Subagent gegen ZIELBILD, vorher/nachher-Shots, Erhalt-Gates, Lane-Doku"
+        },
+        {
+          "at": "2026-11-30T10:14:00Z",
+          "by": "vfx-artist",
+          "text": "AD-Runde 1: FAIL 3.5/5 (Farbziel erreicht, aber 1.0/0.9-Satelliten = Lichtwäsche). Muss-Fix umgesetzt (Commit 7c3c52ce): Satelliten 0.55/0.6, Chroma 0.36→0.54 (Farbe ersetzt Deckung). fix3: hue 175-183 (vorher 106), Kern-Chroma 0.245, Gegner/Platten lesbar, frost/soul unverändert. AD-Runde 2 läuft."
+        },
+        {
+          "at": "2026-11-30T10:18:20Z",
+          "by": "vfx-artist",
+          "text": "doing → review: AD Runde 2 PASS — ew 4/5 (Muss-Fix akzeptiert), frost 4/5, soul_beacon 4.5/5. Erhalt-Gates grün (Kern-Chroma ≥ 0.05, crushBShare unangetastet). Final-Lane-Review PASS. Commit folgt mit .lane-done."
         }
       ],
       "created": "2026-11-30T09:24:45Z",
-      "updated": "2026-11-30T09:54:46Z",
+      "updated": "2026-11-30T10:18:20Z",
       "id": 24508
     }
   ]

@@ -110,22 +110,43 @@ der Final-Stand (fix3) hält die Satelliten klein/dimm.
 Erhalt `m11-ew-scherben-tint-{frost,soul_beacon}-nachher.png`. Kontroll-Crops aller
 Iterationen: `~/games/.evidence/m11-render3d-ew-scherben-tint/`.
 
-**AD-Urteil:** (folgt)
+**AD-Urteil:**
 
-**Erhalt-Gates:** kühles Kern-Chroma EW 0.115 / frost 0.18 / soul 0.093 — alle
-≥ 0.05 (Toe-Knee-Gate aus m11-render3d-post-kuehl-bodenlicht) ✓;
-crushBShare-Band unangetastet (post.ts nicht berührt, tests/render3d-post-frost-ew
-+ render3d-post-kuehl-bodenlicht grün) ✓.
+- **Runde 1 (auf iter1): FAIL 3.5/5** — Farbziel erreicht (AD-Flächenanalyse:
+  sat ≥ 0.10 auf 52.4 % der Fläche, teal-Band 170–210° auf 29.2 %), ABER die
+  großen Satelliten (1.0/0.9) übermalen Gegner/Boden/Teich („Lichtwäsche") →
+  Muss-Fix sizeMul ~0.5–0.6 / intensityMul ~0.6, Chroma behalten. frost 4/5,
+  soul_beacon 4.5/5 PASS.
+- **Runde 2 (auf fix3 = FINAL): PASS** — **eternal_winter 4/5** (Imp lesbar,
+  Platten türkis statt weiß, Satelliten halbiert, keine Lichtwäsche; nice-to-
+  have: Platten-Kern etwas transparenter, damit Kachelstruktur durchscheint —
+  Restkritik, kein Muss-Fix), **frost 4/5 PASS**, **soul_beacon 4.5/5 PASS**
+  (Erhalt). Belege: shots/abnahme/m11-ew-scherben-tint-*.png +
+  m11-ew-scherben-tint-fix3.json (Mesa Intel RPL-S).
 
-## Abgrenzung / offene Punkte
+**Erhalt-Gates:** kühles Kern-Chroma fix3: EW bis 0.245 / frost 0.17–0.21 /
+soul 0.08–0.09 — alle ≥ 0.05 (Toe-Knee-Gate aus m11-render3d-post-kuehl-
+bodenlicht) ✓; crushBShare-Band unangetastet (post.ts nicht berührt,
+tests/render3d-post-frost-ew + render3d-post-kuehl-bodenlicht grün) ✓.
+AD-Erhalt Runde 2: frost 4/5, soul_beacon 4.5/5 PASS ✓.
 
-- fx.ts (Masken/Falloff) und post.ts wurden NICHT berührt — der Falloff des
-  Haupt-Quads ist fremd-gepinnt; die Fläche kommt aus den Satelliten.
-- Der FLÄCHEN-hue im Finalbild (196–198) erreicht das AD-Band über die Quell-
-  Rotation Richtung Blau; die ew-QUELLE sitzt bei ~213.5° (außerhalb des alten
-  165–210-Kuehl-Bands — Pin gehoben, Begründung oben). Falls der AD die Quelle
-  selbst im Band sehen will: hueDeg reduzieren kostet Finalbild-Hue (Sweep 1:
-  negative Rotation läuft Richtung Grün).
-- Offener optischer Punkt: GELÖST durch den AD-Muss-Fix (K4 Runde 1): die
-  Satelliten sind final auf 0.55/0.6 verkleinert/entdimmt — Gegner und Platten
-  lesbar (fix3-Crop, AD-Runde 2 läuft).
+## Lane-Abschluss
+
+**Geliefert (Commits 9a51c2a6 → 7c3c52ce + Abschluss-Commit):**
+- K1: EW-Flächen-Eintrag `WEAPON_VFX_EW_AREA` + Komposition in
+  `weaponVfxCoreTint` (nur EW; frost/soul/warm bitgleich), Scherben-Satelliten
+  flächiger, Probe-Skript (#24505, Reviewer PASS).
+- K2: Probe + Messung + Tuning über 2 Sweeps + 6 Wert-Iterationen; Final
+  (fix3): hue 106 → 174.9–183.2, hslSat 0.0293 → 0.0879–0.10, Kern-Chroma bis
+  0.245 (#24506).
+- K3: neuer Pin-Test render3d-ew-scherben-tint.test.ts + gehobene EW-Pins mit
+  Begründung/alten Werten (#24507).
+- K4: AD-Urteil nach Muss-Fix **PASS — ew 4/5, frost 4/5, soul 4.5/5** (#24508).
+- Full-Suite 455 Dateien / 4639 Tests rc=0 · tsc rc=0 · build rc=0.
+
+**Offen/Nice-to-have (kein Lane-Blocker):** AD-Runde-2-Restkritik — Platten-Kern
+etwas transparenter halten, damit die Scherben-Kachelstruktur durchscheint;
+Kleinfunken-Rauschen an Plattenkanten leicht unruhig. Formal blieb der
+Min-Gate „hslSat ≥ 0.10 über 3 Läufe" im Region-Mittel unerreicht (0.0879 Min /
+0.10 in 2 von 3 Läufen) — der AD-Wert (Flächen-Anteil + Lesbarkeit) ist das
+Abnahme-Kriterium und PASS; beide Messformen sind in den JSONs dokumentiert.

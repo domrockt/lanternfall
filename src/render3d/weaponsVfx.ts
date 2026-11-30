@@ -424,8 +424,12 @@ export function weaponVfxKuehlChroma(id: string): number {
  *   Muss-Fix des art-directors: iter1 traf das Metrik-Tor, aber die großen
  *   Satelliten (sizeMul 1.0/0.9) übermalen Gegner/Boden/Teich im Crop
  *   („Lichtwäsche", AD 3.5/5 FAIL — Lesbarkeit unter VFX ist Teil der
- *   Latte). AD-Vorgabe: sizeMul ~0.5–0.6, intensityMul ~0.6, Ziel-Chroma
- *   0.36 BEHALTEN („Farbe passt jetzt"). Tradeoff-Belege iter2/iter3.
+ *   Latte). AD-Vorgabe: sizeMul ~0.5–0.6, intensityMul ~0.6. Die AD-Vorgabe
+ *   „Ziel-Chroma 0.36 behalten" galt für den Fix-Schritt; der FINAL-Stand
+ *   hebt das Ziel-Chroma auf 0.54 an (WEAPON_VFX_KUEHL_CHROMA unten) —
+ *   luma-erhaltend, damit die Farb-LESBARKEIT die reduzierte Deckung
+ *   ersetzt (fix1 mit 0.36 maß hue 156.6 = UNTER Band; fix2/fix3-Beleg).
+ *   AD Runde 2: PASS 4/5.
  */
 export const WEAPON_VFX_EW_AREA: Readonly<Record<string, { sat: number; hueDeg: number }>> = {
   eternal_winter: { sat: 1.5, hueDeg: 24 },

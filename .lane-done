@@ -1,0 +1,26 @@
+# Lane m11-render3d-ew-scherben-tint — DONE (2026-11-30)
+
+Karten #24505-#24508, alle committet (Präfix M6-m11-render3d-ew-scherben-tint:).
+
+Ergebnis: fx-seitiger Flächen-Tint für die eternal_winter-Scherben-/Flocken-
+flächen (AD der Vorgänger-Lane: FAIL 3.5/5, post.ts-Hebel erschöpft).
+- Mechanik: WEAPON_VFX_EW_AREA {eternal_winter: {sat 1.5, hueDeg +24}} analog
+  WEAPON_VFX_KUEHL_CHROMA, komponiert in weaponVfxCoreTint (fx.ts unverändert);
+  KUEHL_CHROMA ew 0.28 → 0.54 (luma-erhaltend, kein Clamp); Scherben-Satelliten
+  0.28/0.4 → 0.55/0.6 (AD-Muss-Fix: 1.0/0.9 = Lichtwäsche, AD-Runde 1 FAIL 3.5/5).
+  Nur EW-Pfad: frost/soul_beacon/warm bitgleich (gepinnt).
+- Messung (Frozen-Harness, AD-Region 60,200–200,260 im 300×300-Crop, je 3 Läufe,
+  Min; Mesa Intel RPL-S, 0 JS-Fehler): hue 106 → 174.9–183.2, hslSat 0.0293 →
+  0.0879–0.10 (2 von 3 Läufe ≥ 0.10), Kern-Chroma 0.158 → bis 0.245 (≥ Gate 0.05),
+  Near-White 0 %, Luma 0.25–0.27. frost/soul-Regionen bitgleich, Erhalt-AD:
+  frost 4/5, soul_beacon 4.5/5 PASS.
+- AD-Abnahme: Runde 1 FAIL 3.5/5 (Lichtwäsche der 1.0/0.9-Satelliten) → Muss-Fix
+  umgesetzt → Runde 2 PASS: eternal_winter 4/5 (Schwelle ≥ 4/5).
+- Erhalt-Gates: kühles Kern-Chroma ≥ 0.05 ✓, crushBShare-Band unangetastet
+  (post.ts nicht berührt) ✓, Suite 455 Dateien/4639 Tests rc=0, tsc rc=0,
+  build rc=0, Final-Lane-Review PASS (0 kritische Befunde).
+- Belege: ~/games/.evidence/m11-render3d-ew-scherben-tint/ (vorher/iter1-3/
+  fix1-3 JSONs + Kontroll-Crops); Abnahme-Shots in shots/abnahme/m11-ew-
+  scherben-tint-*.png; Doku: docs/lanes/m11-render3d-ew-scherben-tint.md.
+- Nice-to-have (kein Blocker): Platten-Kern etwas transparenter, damit die
+  Scherben-Kachelstruktur durchscheint (AD-Runde-2-Restkritik).

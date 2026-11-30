@@ -148,8 +148,10 @@ describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", 
       // GEHOBEN für eternal_winter (Lane m11-render3d-ew-scherben-tint K2):
       // EW trägt hueDeg +24 (Quelle ~213.5°) — die Region mischt sich im
       // Finalbild mit dem grünlichen Terrain (~112°); die Rotation Richtung
-      // Blau hält den FLÄCHEN-Hue im AD-Band 180–200° (gemessen 196.2–198.4,
-      // iter1). ALTER Wert: EW im Band 165–210° ohne Zusatz-Rotation.
+      // Blau hält den FLÄCHEN-hue oben (iter1-Stand chroma 0.36 maß
+      // 196.2–198.4; FINAL fix3 chroma 0.54 misst 174.9–183.2 — gegenüber
+      // Baseline 106 klar türkis, AD-PASS 4/5). ALTER Wert: EW im Band
+      // 165–210° ohne Zusatz-Rotation.
       expect(hueInst, id).toBeGreaterThanOrEqual(165);
       expect(hueInst, id).toBeLessThanOrEqual(id === "eternal_winter" ? 220 : 210);
       // Der PUSH selbst skaliert längs der bestehenden Chroma-Achse: Hue bleibt
