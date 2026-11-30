@@ -53,10 +53,17 @@ Alle Kennzahlen in diesem Worktree (Branch = main + geroell-Merge) frisch gemess
   `tests/render3d-groundtex-chunkvariant.test.ts` ("Variante 0 bytegleich",
   fremde Lane m11-render3d-groundtex-chunkvariant, 10 s Timeout unter Last),
   standalone **PASS 10/10** — kein neuer, kein rocktex-bezogener Fail.
-- **art-director Re-Abnahme**: Subagent (skill scene-review-vs-target) über den
-  regenerierten Kontaktbogen — Ergebnis siehe Karten-Notiz auf #23898. Vorab-Runden:
-  geroell K3 PASS 4/5 (Runde 3). Damit ist 'Offene Punkte' Nr. 1 der fels-tex-Lane
-  (AD-Re-Abnahme ≥ 4/5) geschlossen.
+- **art-director Re-Abnahme**: Subagent über den regenerierten Kontaktbogen
+  (3–4× nearest vergrößert, Panelgrenzen verifiziert) — **PASS 4/5**:
+  Basis 4,5 (Bänke 26–80 px, kühles Band, keine Dither-Flächen), Krone 4,
+  Fuß 4 — "zusammenhängender Schutt-Wall … 35–45 Stein-Cluster, je 2–6
+  überlappende Steine … kein Einzelpunkt-Muster, Steine ausschließlich im
+  Fuß-Band". Damit ist 'Offene Punkte' Nr. 1 der fels-tex-Lane (AD-Re-Abnahme
+  ≥ 4/5) geschlossen. Folgetruck-Beobachtungen (kein Blocker, für einen
+  späteren Feinschliff): (a) Steinform-Varietät im Fuß — wenige eckige/
+  größere Leitsteine je Cluster statt nur flacher Mooskissen-Ellipsen;
+  (b) Kachelkanten-Cluster beim nächsten In-Game-Naht-Check mitsehen
+  (Probe-Gate G1_naht_fuss_col = PASS deckt das Wrapping ab).
 
 ## Belege
 
