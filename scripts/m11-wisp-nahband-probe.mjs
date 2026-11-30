@@ -11,12 +11,18 @@
  *   türkis-Pixel     = HSV-Hue 165–200°, Sättigung ≥ 0.25, Value ≥ 50
  *   near-white-Pixel = min(R, G, B) ≥ 200
  * NEU (diese Lane):
- *   - Nahband A/B MIT/OHNE Laterne (mock=1, closeup + setLookAt auf die Ruine,
- *     setPose: Laterne am Anker vs. ≥ 14 m weg — außerhalb LANTERN_RADIUS 12,
- *     lights.ts): Hue/Chroma je Helligkeitsband (Kern ≥ 200 / Mitte / Halo)
- *     im Zentrum-Crop + warmer Anteil (Hue 15–60°). Beantwortet, ob die warme
+ *   - Nahband A/B MIT/OHNE Laterne an der welt-festen ground-Kamera im MOCK-
+ *     Entry (Blick-Cluster am WISP_VIEW_CENTER = Kamera-Ziel → WISP im
+ *     Bildzentrum): setPose Laterne 3 m neben dem Cluster (LANTERN_RADIUS 12
+ *     überlappt voll) vs. ≥ 14 m weg. Hue/Chroma je Helligkeitsband
+ *     (Kern ≥ 200 / Mitte / Halo) im Zentrum-Crop + warmer Anteil (Hue
+ *     15–60°) + MIT-minus-OHNE-Diff je Band. Beantwortet, ob die warme
  *     Nah-Lesung vom Laternen-Glow kommt (screen-space, lights.ts-Domäne)
  *     oder aus dem WISP-Shader selbst (details.ts-Domäne).
+ *   - Ruinen-Closeups (Kontaktbogen-Material): setLookAt über die GLB-
+ *     Rezeptnamen (props.status führt deutsche Namen, TypeIds lösen NICHT
+ *     auf) — Auflösung wird gegen die Anker-Position verifiziert (Distanz
+ *     im JSON, kein Gate).
  *   - Bodenbindung: je WISP Hoverhöhe vs. sichtbarem Halo-Radius (0.4375·Kante,
  *     Alpha-0 ab 56/64 Texel) — Anteil der freischwebenden Halos.
  *   - Kern-/Band-Profil über die Mip-Kette (statisch, rein berechenbar):
@@ -77,6 +83,15 @@ const PINNED = {
     // (WISP_HALO_R / (WISP_TEX_SIZE / 2)) · (1.0·scale / 2) = 0.4375·scale
     haloRadiusPerScale: 0.4375,
     maxFreeHoverShare: 0.1, // > 10 % freischwebende Halos = FAIL
+  },
+  // setLookAt löst gegen props.status-Rezeptnamen auf (deutsche Namen), die
+  // Ruinen-Anker tragen Worldgen-TypeIds — 1:1-Mapping laut props.ts
+  // PROP_ZIEL_TYP-Block (TypeIds ←→ GLB-Rezeptnamen).
+  ruinLookAt: {
+    ruin_well: "ruinen-brunnen",
+    ruin_statue: "ruinen-statue",
+    ruin_stairs: "ruinen-treppe",
+    ruin_fallen_arch: "ruinen-bogen-gestuerzt",
   },
   rendererMustNotMatch: /swiftshader|llvmpipe|software/i,
 };
@@ -234,7 +249,11 @@ function mipProfile() {
       out[y * nw + x] = keepMax ? aMax : Math.round(a / 4);
     }
     src = out; w = nw; h = nh;
-    levels.push({ level, centerAlpha: src[0], size: w });
+    // Zentrale 2×2-Texel (Sprite-Mitte; Kern-Frage = Alpha IM Kern, nicht am Rand)
+    const cx0 = Math.max(0, Math.floor(nw / 2) - 1), cy0 = Math.max(0, Math.floor(nh / 2) - 1);
+    const centerAlpha = Math.max(src[cy0 * nw + cx0], src[cy0 * nw + Math.min(cx0 + 1, nw - 1)],
+      src[Math.min(cy0 + 1, nh - 1) * nw + cx0], src[Math.min(cy0 + 1, nh - 1) * nw + Math.min(cx0 + 1, nw - 1)]);
+    levels.push({ level, centerAlpha, size: w });
   }
   return levels;
 }
@@ -279,6 +298,31 @@ try {
   const pw = await loadPlaywright();
   browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
   const context = await browser.newContext({ viewport: { width: VW, height: VH } });
+  // Ruinen-GLBs wie in der ruinen-anker-Probe aus der Asset-Schmiede routen
+  // (ohne Routing 404en sie → Fallback-Geo, props.status führt die GLB-
+  // Rezeptnamen nicht → setLookAt unlösbare Anker).
+  const FORGE = join(homedir(), "games/.assetforge/done");
+  function glbJobDir(name) {
+    try {
+      const { readdirSync } = require("node:fs");
+      return existsSyncSafe(FORGE) ? readdirSync(FORGE).find((d) => d.includes(`-${name}-`)) ?? null : null;
+    } catch { return null; }
+  }
+  const GLB_NAMES = [
+    "moor-mooskiesel", "moor-leuchtpilz", "moor-mooskissen", "ruinen-grab",
+    "moor-baum-totholz", "moor-laternenpfahl", "ruinen-torbogen", "ruinen-obelisk", "ruinen-set-steine",
+    "ruinen-statue", "ruinen-brunnen", "ruinen-treppe", "ruinen-bogen-gestuerzt",
+    "ruinen-mauer-fragment", "ruinen-saeule-geborsten", "ruinen-kapellenwand", "moor-findling",
+  ];
+  const glbJobs = Object.fromEntries(GLB_NAMES.map((n) => [n, glbJobDir(n)]));
+  await context.route("**/v2/props/*.glb", (route) => {
+    const name = route.request().url().split("/").pop().replace(".glb", "");
+    const dir = glbJobs[name];
+    if (!dir) return route.fulfill({ status: 404, body: "unbekannt" });
+    const p = join(FORGE, dir, `${name}.glb`);
+    if (!existsSyncSafe(p)) return route.fulfill({ status: 404, body: "fehlt" });
+    return route.fulfill({ status: 200, contentType: "model/gltf-binary", body: readFileSync(p) });
+  });
   const page = await context.newPage();
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
   page.on("console", (m) => {
@@ -379,7 +423,7 @@ try {
   await page.evaluate(() => { window.__lf3d.sight.setCamera("overview"); });
   const overviewShot = await shoot("overview", `m11-wisp-nahband-${LABEL}-overview.png`, [OUT, ...abnahmePaths]);
 
-  // ---------- Nahband A/B MIT/OHNE Laterne (mock=1, closeup + setLookAt) ------
+  // ---------- Nahband A/B MIT/OHNE Laterne (mock=1, ground-Kamera) -----------
   const pageMock = await context.newPage();
   pageMock.on("pageerror", (e) => result.errors.push(`pageerror(mock): ${e}`));
   await pageMock.goto(`${base}/render3d/index.html?res=host&mock=1`, { waitUntil: "load" });
@@ -388,32 +432,32 @@ try {
     { timeout: 20000 },
   );
 
-  const anchors = await pageMock.evaluate(() =>
-    (window.__lf3dDetails?.ruinAnchors ?? []).map((a) => ({ typeId: a.typeId, x: a.x, y: a.y })),
-  );
-  if (anchors.length === 0) result.errors.push("keine Ruinen-Anker im Mock gefunden");
-
-  for (const an of anchors) {
-    // „Ohne Laterne“-Pose: erster Lande-Kandidat in ≥ 14 m Distanz (außerhalb
-    // LANTERN_RADIUS 12 + Marge) — per fieldProbe geprüft (Höhe über Wasserlinie).
-    const far = await pageMock.evaluate((a) => {
-      const offs = [[14, 0], [0, 14], [-14, 0], [0, -14], [18, 8], [-16, 12], [12, -16]];
+  // Blick-Cluster: WISP_VIEW_CENTER (details.ts, gepinnt im form-Test) — die
+  // ground-Kamera zielt exakt darauf → Cluster im Bildzentrum.
+  const BLOOK = { x: 52.8, z: 57.6 };
+  const poses = await pageMock.evaluate((c) => {
+    const probe = (x, z) => window.__lf3d.fieldProbe(x, z);
+    const pick = (offs) => {
       for (const [dx, dz] of offs) {
-        const x = a.x + dx, z = a.y + dz;
-        const p = window.__lf3d.fieldProbe(x, z);
-        if (p && p.h >= 0.02) return { x, z, h: p.h, distM: Math.hypot(dx, dz) };
+        const p = probe(c.x + dx, c.z + dz);
+        if (p && p.h >= 0.02) return { x: c.x + dx, z: c.z + dz, h: p.h, distM: Math.hypot(dx, dz) };
       }
       return null;
-    }, an);
-    if (!far) { result.errors.push(`kein Land-Platz ≥ 14 m für ${an.typeId}`); continue; }
-
-    const shootCond = async (cond, pose, file) => {
+    };
+    return {
+      ohne: pick([[14, 0], [0, 14], [-14, 0], [0, -14], [18, 8], [-16, 12], [12, -16]]),
+      mit: pick([[3, 0], [-3, 0], [0, 3], [0, -3], [4, 2], [-2, 4]]),
+    };
+  }, BLOOK);
+  if (!poses.ohne || !poses.mit) {
+    result.errors.push(`keine Land-Posen um den Blick-Cluster: ${JSON.stringify(poses)}`);
+  } else {
+    const shootGround = async (cond, pose, file) => {
       await pageMock.evaluate((args) => {
         window.__lf3d.setResolution(args.res[0], args.res[1]);
-        window.__lf3d.sight.setCamera("closeup");
-        window.__lf3d.sight.setLookAt(args.typeId);
+        window.__lf3d.sight.setCamera("ground");
         window.__lf3d.sight.setPose(args.pose.x, args.pose.z);
-      }, { res: [VW, VH], typeId: an.typeId, pose });
+      }, { res: [VW, VH], pose });
       await pageMock.evaluate((f) => new Promise((res) => {
         let n = 0;
         function tick() { if (++n < f) requestAnimationFrame(tick); else res(n); }
@@ -421,16 +465,31 @@ try {
       }), 90);
       const p = resolve(OUT, file);
       await pageMock.screenshot({ path: p });
-      result.shots[`${an.typeId}-${cond}`] = [p];
-      if (SHOTS) {
-        mkdirSync(SHOTS, { recursive: true });
-        writeFileSync(resolve(SHOTS, file), readFileSync(p));
-      }
+      result.shots[`blick-${cond}`] = [p];
+      // 2× nearest-Zoom des Zentrum-Crops (Dom-Regel: vergrößern, nie verzerren)
+      const zoom = await pageMock.evaluate(async (args) => {
+        const img = new Image();
+        img.src = args.dataUrl;
+        await img.decode();
+        const cw = Math.round(img.width * 0.4), ch = Math.round(img.height * 0.4);
+        const cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        cv.getContext("2d").drawImage(img, Math.round(img.width * 0.3), Math.round(img.height * 0.3), cw, ch, 0, 0, cw, ch);
+        const up = document.createElement("canvas");
+        up.width = cw * 2; up.height = ch * 2;
+        const c2 = up.getContext("2d");
+        c2.imageSmoothingEnabled = false;
+        c2.drawImage(cv, 0, 0, up.width, up.height);
+        return up.toDataURL("image/png");
+      }, { dataUrl: `data:image/png;base64,${readFileSync(p).toString("base64")}` });
+      const zp = resolve(OUT, file.replace(".png", "-zoom.png"));
+      writeFileSync(zp, Buffer.from(zoom.split(",")[1], "base64"));
+      result.shots[`blick-${cond}-zoom`] = [zp];
       return p;
     };
 
-    const mitShot = await shootCond("mit", { x: an.x, z: an.y }, `m11-wisp-nahband-${LABEL}-${an.typeId}-nah-mit.png`);
-    const ohneShot = await shootCond("ohne", { x: far.x, z: far.z }, `m11-wisp-nahband-${LABEL}-${an.typeId}-nah-ohne.png`);
+    const mitShot = await shootGround("mit", poses.mit, `m11-wisp-nahband-${LABEL}-blick-mit.png`);
+    const ohneShot = await shootGround("ohne", poses.ohne, `m11-wisp-nahband-${LABEL}-blick-ohne.png`);
 
     const bandMetric = (shot) => pageMock.evaluate(`(${NAHBAND_FN_SRC})(${JSON.stringify({
       dataUrl: `data:image/png;base64,${readFileSync(shot).toString("base64")}`,
@@ -440,13 +499,58 @@ try {
       haloVal: PINNED.nahband.haloVal,
       warmHueDeg: PINNED.nahband.warmHueDeg,
     })})`);
-    result.nahbandAB[an.typeId] = {
-      farPose: far,
-      mit: await bandMetric(mitShot),
-      ohne: await bandMetric(ohneShot),
+    const mitM = await bandMetric(mitShot);
+    const ohneM = await bandMetric(ohneShot);
+    // Fehl-Attributions-Metrik: MIT minus OHNE je Band — hebt der Laterne-Glow
+    // den Wisp-Halo warm/heller (screen-space-Kontamination), liest man das
+    // hier: warmPct-Delta im Halo-Band + Hue-Verschub. OHNE = saubere
+    // WISP-Lesung (Laterne ≥ 14 m weg, gleiche welt-feste Kamera).
+    const delta = {};
+    for (const k of Object.keys(mitM)) {
+      delta[k] = (mitM[k].n && ohneM[k].n) ? {
+        warmDeltaPct: Math.round((mitM[k].warmPct - ohneM[k].warmPct) * 100) / 100,
+        hueDeltaDeg: Math.round((mitM[k].meanHueDeg - ohneM[k].meanHueDeg) * 100) / 100,
+        chromaDelta: Math.round((mitM[k].meanChroma - ohneM[k].meanChroma) * 100) / 100,
+      } : { note: "Band in einem Frame leer" };
+    }
+    result.nahbandAB.blickCluster = {
+      blickCenter: BLOOK,
+      mitPose: poses.mit,
+      ohnePose: poses.ohne,
+      lanternRadiusM: PINNED.nahband.lanternRadiusM,
+      mit: mitM,
+      ohne: ohneM,
+      mitMinusOhne: delta,
       shots: { mit: mitShot, ohne: ohneShot },
     };
-    await pageMock.evaluate(() => { window.__lf3d.sight.setLookAt(null); });
+  }
+
+  // ---------- Ruinen-Closeups (Kontaktbogen-Material, kein Gate) --------------
+  const anchors = await pageMock.evaluate(() =>
+    (window.__lf3dDetails?.ruinAnchors ?? []).map((a) => ({ typeId: a.typeId, x: a.x, y: a.y })),
+  );
+  for (const an of anchors) {
+    const lookName = PINNED.ruinLookAt[an.typeId];
+    const lookRes = await pageMock.evaluate((name) => window.__lf3d.sight.setLookAt(name), lookName);
+    if (!lookRes) { result.errors.push(`setLookAt(${lookName}) löst nicht auf (TypeId ${an.typeId})`); continue; }
+    const lookDist = Math.hypot(lookRes.x - an.x, lookRes.z - an.y);
+    await pageMock.evaluate((res) => {
+      window.__lf3d.setResolution(res[0], res[1]);
+      window.__lf3d.sight.setCamera("closeup");
+    }, [VW, VH]);
+    await pageMock.evaluate((f) => new Promise((res) => {
+      let n = 0;
+      function tick() { if (++n < f) requestAnimationFrame(tick); else res(n); }
+      requestAnimationFrame(tick);
+    }), 90);
+    const p = resolve(OUT, `m11-wisp-nahband-${LABEL}-${an.typeId}-nah.png`);
+    await pageMock.screenshot({ path: p });
+    result.shots[`ruin-${an.typeId}`] = [p];
+    (result.ruinCloseups ??= {})[an.typeId] = {
+      lookAt: { name: lookName, pos: lookRes },
+      anchor: an,
+      anchorDistM: Math.round(lookDist * 1000) / 1000,
+    };
   }
   await pageMock.close();
 
