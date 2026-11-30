@@ -31,9 +31,11 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const LABEL = arg("label", "vor");
-const MODE = arg("mode", "shot"); // shot | sweep
+const MODE = arg("mode", "shot"); // shot | sweep | dbg
+const DBG = arg("dbg", "0"); // dbg-Modus für WorldField (1 = Albedo roh, 4 = poolrel) — Default 0 = Normalpfad
 const AMOUNTS = (arg("amounts", "0.3,0.5,0.7,0.9").split(",").map(Number));
 const CLAMPS = (arg("clamps", "0.6").split(",").map(Number));
+const GRAINS = (arg("grains", "0.5").split(",").map(Number));
 const OUT = resolve(arg("out", join(homedir(), "games/.evidence/m11-render3d-pool-wasch")));
 const PORT = 6890 + Math.floor(Math.random() * 100);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -79,7 +81,6 @@ import { DetailLayer } from "${BASE}/src/render3d/details";
 import { ZIELSZENE_CAM_GAME, ZIELSZENE_RES_W, ZIELSZENE_RES_H } from "${BASE}/src/render3d/zielszene";
 import { biomeWeights } from "${BASE}/src/worldgen/biome";
 import { WORLD_SEED } from "${BASE}/src/render3d/terrain";
-
 const W = ZIELSZENE_RES_W, H = ZIELSZENE_RES_H;
 const canvas = document.createElement("canvas");
 document.body.appendChild(canvas);
@@ -96,7 +97,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(ZIELSZENE_CAM_GAME.fov ?? 25, W / H, 0.5, 300);
 
 const anchor = findWalkableAnchor();
-const world = new WorldField(null);
+const world = new WorldField(${JSON.stringify(DBG)} === "1" ? "albedo" : null);
 scene.add(world.group);
 const lights = new LightsRig(scene);
 const post = new PostPipeline(renderer, W, H);
@@ -173,6 +174,15 @@ window.__pw = {
   /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von lumaSrc/lumaTgt im Bild —
    *  liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors). Rohes
    *  renderer.render OHNE Post-Kette (dbg-Wert soll unverfälscht bleiben). */
+  /** dbg-Pass (pool-Cam): rohes dbg-Bild OHNE Post (Albedo/poolrel sichtbar). */
+  async dbgShot(dbg) {
+    const groundY = setCam(0);
+    await frames(2);
+    world.terrainMat.uniforms.uDbg.value = Number(dbg);
+    renderer.render(scene, camera);
+    world.terrainMat.uniforms.uDbg.value = 0;
+    return { full: canvas.toDataURL("image/png"), groundY, dbg: Number(dbg) };
+  },
   /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von clamp(lumaSrc/lumaTgt, 1±clamp)
    *  im Bild — liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors)
    *  je clamp. Rohes renderer.render OHNE Post-Kette (dbg unverfälscht). */
@@ -201,13 +211,14 @@ window.__pw = {
     mean = rels.length ? mean / rels.length : 0;
     return { n: rels.length, mean: +mean.toFixed(4), p05: +q(0.05).toFixed(4), p50: +q(0.5).toFixed(4), p95: +q(0.95).toFixed(4), groundY };
   },
-  /** Sweep-Pass (pool-Cam): uPoolAmt/uPoolCenter/uPoolClamp setzen (Uniforms,
-   *  kein Edit), dbg4-Center zum clamp, finales Spielbild (post.render) →
-   *  hp-Struktur + lit-Mittel je (clamp, amount). */
-  async sweepShot(amount, center, clamp) {
+  /** Sweep-Pass (pool-Cam): uPoolAmt/uPoolCenter/uPoolClamp/uPoolGrain setzen
+   *  (Uniforms, kein Edit), finales Spielbild (post.render) → hp-Struktur +
+   *  lit-Mittel je (amount, grain). */
+  async sweepShot(amount, center, clamp, grain) {
     world.terrainMat.uniforms.uPoolAmt.value = amount;
     world.terrainMat.uniforms.uPoolCenter.value = center;
     world.terrainMat.uniforms.uPoolClamp.value = clamp;
+    world.terrainMat.uniforms.uPoolGrain.value = grain;
     const groundY = setCam(0);
     await frames(3);
     post.render(scene, camera);
@@ -373,11 +384,22 @@ try {
 
   result.anchor = await page.evaluate(() => window.__pw.anchor);
 
-  if (MODE === "sweep") {
+  if (MODE === "dbg") {
+    // Diagnostik: rohes dbg-Bild (uDbg via CLI) an der Pool-Cam — Albedo-Struktur
+    // (dbg=1) bzw. poolrel-Verteilung (dbg=4) SICHTBAR machen (AD-Befund K3).
+    const d = await page.evaluate(
+      (dbg) => window.__pw.dbgShot(dbg),
+      DBG,
+    );
+    saveDataUrl(d.full, join(OUT, `dbg-${LABEL}-uDbg${DBG}.png`));
+    delete d.full;
+    result.dbg = d;
+  } else if (MODE === "sweep") {
     // K2-Suche (ein Lauf, festes Limit = CLAMPS x AMOUNTS <= 20): je clamp wird
     // das dbg4-Center (Mean-Neutralisierung) gemessen, dann die Amount-Tabelle
     // am Pool (finales Spielbild). CLI: --clamps "0.4,0.7,1.0" --amounts "...".
     result.clamps = CLAMPS;
+    result.grains = GRAINS;
     result.rows = [];
     let iter = 0;
     for (const cl of CLAMPS) {
@@ -385,20 +407,23 @@ try {
         (p) => window.__pw.dbgRel(p.cam, p.clamp),
         { cam: 0, clamp: cl },
       );
+      for (const g of GRAINS) {
       for (const a of AMOUNTS) {
         iter++;
         if (iter > 20) { result.rows.push({ error: "Iterationslimit 20 erreicht" }); break; }
         const row = await page.evaluate(
-          (p) => window.__pw.sweepShot(p.amt, p.ctr, p.clamp),
-          { amt: a, ctr: center.mean || 1, clamp: cl },
+          (p) => window.__pw.sweepShot(p.amt, p.ctr, p.clamp, p.grain),
+          { amt: a, ctr: center.mean || 1, clamp: cl, grain: g },
         ).catch((e) => ({ error: String(e) }));
         row.clamp = cl;
+        row.grain = g;
         row.center = center.mean;
         result.rows.push(row);
         if (row && row.full) {
-          saveDataUrl(row.full, join(OUT, `sweep-${LABEL}-c${String(cl).replace(".", "_")}-a${String(a).replace(".", "_")}.png`));
+          saveDataUrl(row.full, join(OUT, `sweep-${LABEL}-c${String(cl).replace(".", "_")}-g${String(g).replace(".", "_")}-a${String(a).replace(".", "_")}.png`));
           delete row.full;
         }
+      }
       }
     }
   } else {
@@ -429,8 +454,10 @@ result.pass =
   result.rendererValid &&
   result.errors.length === 0 &&
   (MODE === "sweep"
-    ? Array.isArray(result.rows) && result.rows.length === CLAMPS.length * AMOUNTS.length && result.rows.every((r) => r && !r.error)
-    : Object.keys(result.shots).length === CAMS.length);
+    ? Array.isArray(result.rows) && result.rows.length === CLAMPS.length * GRAINS.length * AMOUNTS.length && result.rows.every((r) => r && !r.error)
+    : MODE === "dbg"
+      ? Boolean(result.dbg)
+      : Object.keys(result.shots).length === CAMS.length);
 
 writeFileSync(join(OUT, `pool-wasch-probe-${LABEL}.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify({

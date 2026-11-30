@@ -300,6 +300,12 @@ export const POOL_WASH = {
   /** Zentrier-Band des Faktors: lumaSrc/lumaOut wird auf [1±0,7] begrenzt —
    *  Tonziel-Charakter bleibt, Extremspitzen (Riss-Schwarz) werden gekappt. */
   clamp: 0.7,
+  /** Korn-/Patch-Oktave (K2-R2, AD-FAIL: Live-Kacheln im Pool-Nahband fast
+   *  strukturlos, dbg1-Befund — das rel-Korn liest als 1-2-px-Rauschen, nicht
+   *  als Bodentextur): deterministische Value-Noise-Oktave (6/17 Zyklen/m =
+   *  Kies-/Riss-Skala), um 1 zentriert, multiplikativ, bandbegrenzt. Stärke
+   *  aus der Suche R2 (Uniform-Sweep, Tabelle in der Lane-Doku). */
+  grain: 0.9,
   /** Mean-Neutralisierung: gemessener Mittelwert von clamp(lumaSrc/lumaOut,
    *  1±clamp) im Pool-Band (dbg4-Probe, Anker 64/64, Seed fix; suche2:
    *  0,777 bei clamp 0,7) — der Faktor teilt durch diesen Wert ⇒ E[Faktor] ≈ 1
@@ -690,6 +696,7 @@ uniform float uMoorFar; // 0 Gewicht ab hier (m) — Fern-Pfad unangetastet
 uniform float uPoolAmt; // Lane m11-render3d-pool-wasch: Pool-Wasch-Amount (Default = POOL_WASH.amount, Probe-Sweep)
 uniform float uPoolCenter; // Lane m11-render3d-pool-wasch: Mean-Neutralisierung (Default = POOL_WASH.center)
 uniform float uPoolClamp; // Lane m11-render3d-pool-wasch: Zentrier-Band [1±c] (Default = POOL_WASH.clamp, Suche)
+uniform float uPoolGrain; // Lane m11-render3d-pool-wasch: Korn-Oktave-Stärke (Default = POOL_WASH.grain, Suche)
 ${TOON_HEAD}
 void main() {
   // Lane m11-render3d-kartenrand-kartenrand: flachenabhängige UV — Vertikal-
@@ -859,7 +866,15 @@ void main() {
     float poolK = uPoolAmt * (1.0 - smoothstep(${POOL_NEAR_GLSL}, ${POOL_FAR_GLSL}, moorDist));
     if (poolK > 0.001) {
       float poolRel = clamp(lumaSrc / max(lumaOut, 1e-4), 1.0 - uPoolClamp, 1.0 + uPoolClamp) / uPoolCenter;
-      albedo *= mix(1.0, poolRel, poolK);
+      // Korn-/Patch-Oktave (K2-R2): die Live-Kacheln tragen im Pool-Nahband nur
+      // 1-2-px-Rauschen (dbg1-Befund) — die Oktave liest als Boden-Material
+      // (Kies-/Riss-Skala 6/17 Zyklen/m), um 1 zentriert ⇒ kein Versatz.
+      float poolGrain = vnoise(vWorld.xz * 6.0) * 0.65 + vnoise(vWorld.xz * 17.0) * 0.35;
+      float poolF = mix(1.0, poolRel, poolK) * mix(1.0, 1.0 + (poolGrain - 0.5) * 2.0, uPoolGrain);
+      // Luminanz-ONLY-Injektion (K2-R2, AD-FAIL Chroma-Drift G −7/B −5,4): nur
+      // die Luminanz folgt poolF, die Chroma-Spanne (albedo − lumaOut, luma-0
+      // bei moorW = 1) bleibt EXAKT — keine Kanal-Mitskalierung.
+      albedo = vec3(lumaOut * poolF) + (albedo - vec3(lumaOut));
     }
   }
   // Lane m11-worldgen-matschpfad (K2): Pfad-Material NACH dem Moor-Nahband —
@@ -1817,6 +1832,7 @@ export class WorldField {
         uPoolAmt: { value: POOL_WASH.amount },
         uPoolCenter: { value: POOL_WASH.center },
         uPoolClamp: { value: POOL_WASH.clamp },
+        uPoolGrain: { value: POOL_WASH.grain },
         ...this.mood,
       },
     });

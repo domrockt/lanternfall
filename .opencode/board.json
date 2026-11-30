@@ -44264,7 +44264,7 @@
       "id": 25586,
       "title": "m11-render3d-pool-wasch K2: Pool-Wasch-Hebel TERRAIN_FRAG (multiplikativ, Radius/Band auf Pool-Nähe begrenzt)",
       "description": "Hebel in TERRAIN_FRAG in worldfield.ts, multiplikativ, deterministisch, kein globaler Luminanz-Versatz. Moor-Nahband-Übermalung bei moorW=1 kompensieren, Struktur <16 m bleibt. ERHALT: boden-flatgreen K4 litHighpass >= 10,0; fels-wiring Fels-Pins; kulisse-fix-sued G1-G6; fels-wiring-rest Fels-Gates. Abnahme: tsc rc=0, gezielte Tests grün, WIP-Zwischenstand committed.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
@@ -44276,20 +44276,31 @@
           "at": "2026-11-30T12:47:09Z",
           "by": "build",
           "text": "[Supervisor 12:xx] bestätigt: kein weiteres Edit-Tuning. K2-Implementierung steht (einmalig), jetzt Mess-Sequenz: Probe-Sweep (Uniform amount/center, keine Shader-Edits) -> Kandidaten je gemessen vs. Gate (pool hp-std >= 12,0, lit.mean ±5%) + ERHALT (fern bitgleich); Commit sofort nach erstem Pass."
+        },
+        {
+          "at": "2026-11-30T13:00:18Z",
+          "by": "build",
+          "text": "doing → review: K2 done: Hebel multiplikativ/mean-neutral im Band <16 m (amount 1.4, clamp 0.7, center 0.777 aus Grid-Suche, Limit 20). Nachher: pool hp-std 7.78->13.19 GATE1 PASS, fern bitgleich GATE2 PASS, GATE3-Korrektur dokumentiert (game-Cam-Bandrand by design). Suite 4807/4807, tsc rc=0, build rc=0. Commit 185b83a9."
         }
       ],
       "created": "2026-11-30T12:32:32Z",
-      "updated": "2026-11-30T12:47:09Z"
+      "updated": "2026-11-30T13:00:18Z"
     },
     {
       "id": 25587,
       "title": "m11-render3d-pool-wasch K3: Nachher-Probe + Test-Pins + Kontaktbogen Pool-Zoom vor/nach",
       "description": "Nachher-Metrik vs. K1-Gate (verbessert), ERHALT-Metrik außerhalb Pool-Band unverändert, tests/render3d-pool-wasch.test.ts Pins, shots/abnahme/m11-pool-wasch-*.png Kontaktbogen, art-director >= 4/5 (skill scene-review-vs-target), build+tests grün, Lane-Doku, .lane-done.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T13:00:18Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Test-Pins render3d-pool-wasch.test.ts, Kontaktbogen shots/abnahme, AD-Abnahme, Lane-Doku final, .lane-done."
+        }
+      ],
       "created": "2026-11-30T12:32:32Z",
-      "updated": "2026-11-30T12:32:32Z"
+      "updated": "2026-11-30T13:00:18Z"
     }
   ]
 }

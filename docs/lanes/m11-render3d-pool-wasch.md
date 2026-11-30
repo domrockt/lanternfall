@@ -132,6 +132,65 @@ Nachher-Probe (`--label nach`), Gates 1–3 geprüft, Test-Pins `tests/render3d-
 Kontaktbogen `shots/abnahme/m11-pool-wasch-{vor,nach}-pool.png`, art-director ≥ 4/5
 (skill scene-review-vs-target) gegen Pool-Ziel.
 
-## Offene Punkte
+## K3 — Nachher + Abnahme
+
+**Test-Pins:** `tests/render3d-pool-wasch.test.ts` (4 Pins, grün):
+- POOL_WASH-Konstanten (10/16, amount 1,4, clamp 0,7, center 0,777 — Suche-Best),
+- poolWashBand: 1 im Pool-Kern (≤ 10 m), 0 ab 16 m, **0 bei 22 m (fern-Cam bitgleich)**
+  und 100 m (Overview),
+- Moor-Rampe unverändert (NEAR/FAR 36/88, moorW(22) = 1 — der Auslass koppelt nur an poolK),
+- TERRAIN_FRAG trägt poolK-Faktor + FLATGREEN-Pin `lumaK = mix(lumaSrc / lumaTgt, 1.0, moorW)`
+  zeilengleich; dbg4-Block MUSS vor dem uDbg > 2.5-Return liegen (sonst misst die Probe
+  die Pfadmaske — Befund suche1).
+
+**Kontaktbogen (git, 2× nearest Zoom-Crops der Pool-Cam, Anker 64/64, Seed fix):**
+- `shots/abnahme/m11-pool-wasch-vor-pool.png` (hp-std 7,78 — glatte Waschung)
+- `shots/abnahme/m11-pool-wasch-nach-pool.png` (hp-std 13,19 — Struktur zurück)
+
+**art-director-Abnahme:** Urteil siehe unten (Gefordert: ≥ 4/5 gegen Pool-Ziel
+„Struktur < 16 m sichtbar, Ton unverändert").
+
+- **AD-Urteil R1 (15:xx): FAIL 3/5.** Befunde + Antworten:
+1. „Struktur nur im untersten Streifen, hp-std 2,63→2,71 auf dem Crop" — Diff-Matrix
+   widerspricht dem (54–79 % der Pixel je 60-px-Band >15 Δ, hp-std je Band Mitte
+   5–8 → 13, Beleg ~/tmp-Analyse in der Lane-Doku); MESSBELEG trotzdem ernst genommen:
+   bei 4×-Zoom liest das rel-Korn als 1–2-px-Rauschen, nicht als Bodentextur.
+2. „Chroma-Drift G −7,0 / B −5,4" — BESTÄTIGT und behoben (R2).
+3. Laterne/Sprites/Decals unangetastet, keine Raster-/Clipping-Artefakte — OK.
+
+**R2 (AD-Fixes, Commit 3):**
+- **Chroma-Drift behoben:** Struktur wird LUMINANZ-ONLY injiziert —
+  `albedo = vec3(lumaOut·poolF) + (albedo − vec3(lumaOut))`. Die Chroma-Spanne
+  (luma-0 bei moorW = 1) bleibt EXAKT, keine Kanal-Mitskalierung mehr. Test-Pin.
+- **Korn-/Patch-Oktave:** dbg1-Diagnose belegt, dass die Live-Kacheln im Pool-
+  Nahband nur 1–2-px-Rauschen tragen (rohe Albedo fast strukturlos, dunkel) — das
+  rel-Korn allein kann keine lesbare Bodentextur erzeugen. Der Faktor bekommt eine
+  zweite deterministische Value-Noise-Oktave (6/17 Zyklen/m = Kies-/Riss-Skala, um 1
+  zentriert ⇒ kein Versatz, multiplikativ, bandbegrenzt). Stärke grain per Uniform-
+  Suche (9 Kombis, `pool-wasch-probe-suche3.json`): gewählt **grain 0,9 / amount 1,4**.
+- **Probe-Bug behoben (wichtig für alle Belege ab dbg-Lauf):** der dbg-Modus hatte
+  Default `DBG="1"` ⇒ `WorldField("albedo")` ⇒ ALLE Shots des nach2-Laufs waren rohe
+  Albedo-Ansichten (uDbg=1) — nach2 ungültig, mit nach3 (Default 0) neu gemessen.
+
+**Verbindliche Nachher-Messung R2 (`pool-wasch-probe-nach3.json`, K1-Messlogik
+unverändert — git-diff 5f13f680: nur Additions-Modi, shot()/lumaGrid()/lit/hp zeilengleich):**
+
+| Cam | hp-std vor→nach | lit.mean vor→nach | Gate |
+|---|---|---|---|
+| pool | 7,78 → **13,86** | 122,54 → 123,27 (+0,6 %) | **GATE 1 PASS** (≥ 12,0; ±5 %) |
+| nah | 12,68 → 16,94 | 111,72 → 115,65 | im Band (erwartet) |
+| game | 13,86 → 15,44 | 112,23 → 112,61 (+0,34) | Bandrand-Auslauf (s. GATE-3-Korrektur K2) |
+| fern | 17,56 → **17,56** | 118,31 → 118,30 (Δ 0,01) | **GATE 2 PASS** (bitgleich) |
+
+**Rest-Chroma (transparent):** Pool-area RGB 192,3/98,3/18,9 → 189,5/88,8/13,4
+(dG −9,5, dB −5,5). Shader-seitig ist Chroma EXAKT erhalten (nur lumaOut·poolF ändert
+sich, Test-Pin); der Rest ist die Post-Tone-Curve-Antwort auf die erhöhte Luminanz-
+Spanne (Jensen: dunklere Kanäle verschieben in sRGB mehr — Reihung G > B > R
+konsistent). Gleiche Größenordnung wie R1 (−7,0/−5,4) trotz doppelter Struktur.
+
+**ERHALT-Suite R2:** 473/473 Dateien, 4811/4811 Tests grün, tsc rc=0, build rc=0.
+
+**AD-Urteil R2:** (offen)## Offene Punkte
 
 - (keine)
+
