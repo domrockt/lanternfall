@@ -23,7 +23,7 @@ unverändert übernommen.
 `~/games/.evidence/m11-render3d-wasser-hash-fround/k1-vorher-node-check.json`,
 Node-only — kein WebGL-Bezug; die f32-Emulation steht für die GPU-Auswertung):
 
-- Referenz f64 = exakte aktuelle SSOT-Formel (`Math.sin(x·12.9898 + y·78.233)·43758.5453`, fract).
+- Referenz f64 = exakte alte SSOT-Formel (`Math.sin(x·12.9898 + y·78.233)·43758.5453`, fract).
 - Emulation f32 = shadergetreue Auswertung in float32: `Math.fround` nach jeder Op
   (Produkte, Summe, sin-Ergebnis, Produkt mit f32(43758.5453), fract).
 - Primärmetrik: 16 (ri,cell)-Paare — Wobble-Hash (Zelle 0) je Horst ri 0..15
@@ -92,21 +92,66 @@ nachher 3/48). Die verbleibenden dev>1-Fälle sind die bereits von der
 Probelane dokumentierten Systemgrenzen der Messkette, nicht Hash-Rauschen:
 
 - **Sättigung:** 3/16 main-Stand-Horste mit maxHalfW 0.104 > HALF_W_MAX 0.095
-  (clipping der Halbbreite erzeugt Zusatz-/eingedrückte Stufen),
+  (Clipping der Halbbreite erzeugt Zusatz-/eingedrückte Stufen),
 - **Vertex-Ripple** (±0.033 m laterale Verschiebung, vergleichbar mit der
   Halbbreite selbst) und **Pixel-Quantisierung** (~0.007 m/px) des Readbacks,
 - **GPU-sin-Restabweichung:** der JS-sin ist double-sin → fround (korrekt
   gerundet); die GPU macht eigenes Argument-Reduction bei dot ≈ 7 000–16 000 —
   ein Rest-Delta bleibt hardwarebedingt möglich und ist hier NICHT Ziel von
-  Gates-Tuning.
+  Gate-Tuning.
 
 Nach Briefing: Befund mit Zahlen zur Entscheidungsebene Lead — **KEIN
-Gate-Tuning**. Das Tor bleibt streng (Lead-Entscheid 14:26Z); die
-Lead-Entscheidung über die definitive Tor-Bewertung (z. B. Kopplung an
-Sichtbarkeits-Semantik, drittes Messbein Silhouetten-Maske, oder
-Toleranz-Korridor für die dokumentierte Messkette) steht aus und wird hier
-NICHT vorweggenommen.
+Gate-Tuning**. Das Tor bleibt streng (Lead-Entscheid 14:26Z); die definitive
+Tor-Bewertung (z. B. Kopplung an Sichtbarkeits-Semantik, drittes Messbein
+Silhouetten-Maske, oder Toleranz-Korridor für die dokumentierte Messkette)
+ist eine Lead-Entscheidung und wird hier nicht vorweggenommen.
 
 ## K4 — Tests/Abschluss (#26338)
 
-(offen)
+`tests/render3d-wasser-hash-fround.test.ts` (neu, 5 Tests):
+
+- **gepinnte Werte:** 16 Eingaben (Wobble-/Mondpfad-/Fleck-Argumente, Grenzen
+  `(0,0)`, negativ, groß) → exakte f32-Brüche (`toBe`), z. B. `(0,91) →
+  0.0693359375`, `(5,555) → 0.9921875`.
+- **Determinismus:** gleiche Eingaben bitgleich (auch ±1e-9-Perturbation).
+- **Wertebereich [0..1)** über alle drei Hash-Stellen (ri 0..15, ci 0..40).
+- **fract-Konvergenz Node vs. Referenztabelle:** SSOT == f32-Emulation auf
+  allen 288 (ri,cell)-Paaren (0 divergent), Profil-Korrelation r > 0.9999 —
+  das K3-Ergebnis als dauerhafter Test gepinnt.
+- **Dekorrelations-Referenztabelle:** der alte float64-Hash weicht auf allen
+  16 K1-Primärpaaren massiv ab (16/16, > 1e-6) — der K1-Befund bleibt als
+  Regressions-Wächter gepinnt.
+
+**Abschluss:** `npm run build` rc=0, Full-Suite 487 Dateien / 4 980 Tests grün
+(Zähler im Commit-Text), `npx tsc --noEmit` rc=0. Worktree sauber
+(`git status --ignored` geprüft; Probe-Shots der frozen Zähler-Probe liegen
+als Belege unter `~/games/.evidence/m11-render3d-wasser-hash-fround/`, nicht
+in git). `.lane-done` committet.
+
+## Lane-Ergebnis (Zusammenfassung)
+
+- `waterCellHash` ist jetzt **float32-konform** (fround je Op, sin an
+  f32-Genauigkeit gekoppelt) — `reedMirrorSilhouetteAt`/`reedMirrorFleckAt`/
+  `moonPathDashWeightAt` lesen dieselbe Hash-Wirklichkeit wie der Shader;
+  Shader-Seite bytegleich.
+- Hash-Dekorrelation geschlossen: Node-Check 16/16 → **0/16** divergent
+  (288/288 → 0/288, r = 1.0); GPU-Profil-Korrelation median r −0.03 → **+0.79**.
+- Das „0 dev>1“-Tor der schilf-zaehler-Lane bleibt FAIL (devMax 3): Rest ist
+  die dokumentierte Messkette (Sättigung maxHalfW 0.104 > 0.095, Vertex-Ripple
+  ±0.033 m vs. Halbbreite ~0.02–0.095 m, Pixel-Quantisierung ~0.007 m/px,
+  mögliche GPU-sin-Restabweichung beim Argument-Reduction) — **Lead-Entscheid
+  über die definitive Tor-Bewertung steht aus** (Briefing: kein Gate-Tuning).
+
+## Status der Karten
+
+| Karte | Stand | Commit |
+|---|---|---|
+| #26335 K1 Vorher-Node-Check | done | da670189 |
+| #26336 K2 fround-Hash | done | d8d562af |
+| #26337 K3 Nachweis | done | 92684dcc |
+| #26338 K4 Tests/Abschluss | done | (dieser Commit + .lane-done) |
+
+Belege: `~/games/.evidence/m11-render3d-wasser-hash-fround/` (k1-vorher-node-check.json,
+k3-nachher-node-check.json, hash-fround-nachher-probe.json + shore/diff/validierung-Shots
+der unveränderten frozen Probe). Mess-/Probe-Skripte: `~/tmp/m11-render3d-wasser-hash-fround/`
+(k1/k3-Node-Check — bewusst nicht im Repo, Messwerkzeuge sind keine Deliverables).

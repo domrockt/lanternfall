@@ -45643,27 +45643,38 @@
       "id": 26337,
       "title": "m11-render3d-wasser-hash-fround K3: Nachweis — divergent-Paare 0/16, Profile korreliert",
       "description": "Re-Run des Zähler-Checks nach K2: Node-Check divergent-Paare 0/16, (ri,cell)-Profile korreliert. Falls verfügbar: frozen Zähler-Probe (v2-Lane) unverändert gegen den fround-Stand laufen lassen — Ziel: '0 dev>1'-Tor der schilf-zaehler-Lane. Ehrlich bleiben: bleibt das Tor systembedingt rot (Messkette, nicht Hash), Befund mit Zahlen in Lane-Doku → Lead, KEIN Gate-Tuning. Abnahme: JSON-Belege (vorher/nachher) + Renderer-String.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:46:37Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Nachher-Node-Check 0/16 + GPU-Lauf mit frozen Probe."
+        },
+        {
+          "at": "2026-11-30T16:49:12Z",
+          "by": "build",
+          "text": "doing → review: K3 done (Commit 92684dcc): 0/16 Node-Check, r=1.0; GPU-Probe unverändert: Korrelation −0.03→+0.79, Tor bleibt FAIL (devMax 3) — Rest=Messkette, Lead-Entscheid angefordert, kein Gate-Tuning."
         }
       ],
       "created": "2026-11-30T16:21:13Z",
-      "updated": "2026-11-30T16:46:37Z"
+      "updated": "2026-11-30T16:49:12Z"
     },
     {
       "id": 26338,
       "title": "m11-render3d-wasser-hash-fround K4: Tests/Abschluss (fround-Pins, Konvergenz, Lane-Done)",
       "description": "tests/render3d-wasser-hash-fround.test.ts: fround-Hash deterministisch = gepinnte Werte, fract-Konvergenz Node vs. Referenztabelle. npm run build rc=0, Suite grün (Zähler im Commit-Text), .lane-done committet. Abnahme: build rc=0, npx vitest run grün, Commit 'M6-m11-render3d-wasser-hash-fround: #<karte> …', .lane-done im Worktree-Wurzel committed.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T16:49:12Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: tests/render3d-wasser-hash-fround.test.ts (fround-Pins + Konvergenz), build, Suite, .lane-done."
+        }
+      ],
       "created": "2026-11-30T16:21:13Z",
-      "updated": "2026-11-30T16:21:13Z"
+      "updated": "2026-11-30T16:49:12Z"
     }
   ]
 }
