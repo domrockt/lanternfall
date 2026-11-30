@@ -36,7 +36,7 @@ const require = createRequire(import.meta.url);
 const REPO = resolve(import.meta.dirname, "..");
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-boss-spawn-komposition");
 const SHOTS = resolve(REPO, "shots/abnahme");
-const PORT = 5440 + Math.floor(Math.random() * 60);
+const PORT = 6600 + Math.floor(Math.random() * 300);
 
 const phaseArg = process.argv.includes("--phase") ? process.argv[process.argv.indexOf("--phase") + 1] : "vor";
 const sweepArg = process.argv.includes("--sweep");
@@ -83,11 +83,17 @@ async function waitForVite() {
   for (let i = 0; i < 150; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${PORT}/src/render3d/bosses.ts`);
-      if (r.ok) return;
+      if (r.ok) {
+        // Fremde Dev-Server (parallele Lanes, anderes Repo) servieren denselben
+        // Pfad OHNE meinen Probe-Export — Export verifizieren, sonst lief der
+        // Lauf gegen den falschen Server (Beleg: Port-Kollision 5457).
+        const text = await r.text();
+        if (text.includes("bootBossSpawnKompProbe")) return;
+      }
     } catch { /* noch nicht bereit */ }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error("vite devserver nicht bereit");
+  throw new Error("vite devserver nicht bereit (eigener Export fehlt oder Port belegt)");
 }
 
 const result = {
