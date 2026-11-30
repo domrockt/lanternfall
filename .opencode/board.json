@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26918,
+  "next": 27078,
   "cards": [
     {
       "id": 1,
@@ -47047,6 +47047,54 @@
       ],
       "created": "2026-11-30T18:21:30Z",
       "updated": "2026-11-30T18:34:54Z"
+    },
+    {
+      "id": 26918,
+      "title": "m11-worldgen-props-fernband-k4 K1: Nachher-Probe --label=after",
+      "description": "Frozen Probe-Skript gegen gemergten Stand (PROP_CULL_FAR_M=90, Merge 51e82ba9): Overview 115/115, Fernband 60-90 gerendert 114 (vorher 84), Nahband stabil (culled nur 2 jenseits 90+Hyst), p95 1,6/1,3 ms <= 3,0, RPL-S, 0 JS-Fehler. Belege ~/games/.evidence/m11-worldgen-props-fernband-k4/. Abnahme: Probe-JSON pass=true.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T19:03:24Z",
+          "by": "build",
+          "text": "lane #26698-#26700 (m11-worldgen-props-fernband-k4), Merge 31b01c1c, .lane-done-Cleanup d5518c42"
+        }
+      ],
+      "created": "2026-11-30T19:03:12Z",
+      "updated": "2026-11-30T19:03:24Z"
+    },
+    {
+      "id": 26919,
+      "title": "m11-worldgen-props-fernband-k4 K2: art-director-Sichtung >= 4/5",
+      "description": "AD-Sichtung der after-Shots. Abnahmekriterium: Score >= 4/5, Fernband sichtbar (keine leeren Fernzonen/kein leerer Ring), Nahband unveraendert, keine Fix-Artefakte. Ergebnis: PASS 4/5, beide Auflagen nachgeliefert ((a) before-JSON-Repeat pass=true, Nahband identisch 10/92/79, cullHook 113/115; (b) 3-Frame-Sequenz f1-f3 ohne Flackern/Pop-in, 0 JS-Fehler, RPL-S). Kontaktbogen im Evidence-Ordner.",
+      "column": "done",
+      "assignee": "pixel-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T19:03:24Z",
+          "by": "build",
+          "text": "lane #26698-#26700 (m11-worldgen-props-fernband-k4), Merge 31b01c1c, .lane-done-Cleanup d5518c42"
+        }
+      ],
+      "created": "2026-11-30T19:03:12Z",
+      "updated": "2026-11-30T19:03:24Z"
+    },
+    {
+      "id": 26920,
+      "title": "m11-worldgen-props-fernband-k4 K3: Suite + .lane-done + Merge-Freigabe",
+      "description": "Suite 492/5013 gruen, tsc rc=0, build rc=0, keine src-Aenderung. .lane-done Commit b10deec7. Merge-Freigabe erteilt. Abnahme: Suite/Build/TSC gruen + .lane-done gesetzt.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T19:03:24Z",
+          "by": "build",
+          "text": "lane #26698-#26700 (m11-worldgen-props-fernband-k4), Merge 31b01c1c, .lane-done-Cleanup d5518c42"
+        }
+      ],
+      "created": "2026-11-30T19:03:12Z",
+      "updated": "2026-11-30T19:03:24Z"
     }
   ]
 }
