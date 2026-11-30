@@ -1,0 +1,29 @@
+Lane m11-render3d-wasser-saum-rest — geplante Nachbesserungsrunde zur Vorgänger-Lane
+m11-render3d-wasser-ufer-saum (Merge c2f37d01). AD-Re-Abnahme: PASS 4/5 (Rest-Quads
+5/5, Kontur 5/5, Saum 4/5, Stimmung 4/5) — der FAIL-Grund des Vorgänger-Urteils
+(1d74faee, Rest-Platten-Quads S/mp/rng) ist beseitigt, keine neuen Defekte.
+
+K1 (#24398, b74339c3): foamQ-Mittelstufe an Wasserfarbe gebunden (foamTint =
+mix(uWaterCol,uFoamCol,0.5), effektiv 0.33 statt 0.41 auf paleMist) + Einzelpunkt-
+Blobs am Wellenkamm gegated — keine schwebenden hellen Quads mehr (Vorher/Nachher
+in shots/abnahme/m11-wasser-saum-rest-kontaktbogen.png + Evidence-Zooms).
+K2 (#24399, 31946ab4): foamBand — gesamter Schaum-Term an die landwärtige Zellkante
+gebunden (0.25+0.15·macro, dieselbe Kanten-Geometrie wie RIM). ERHALT belegt:
+5 Ufer Saum 0 px unverändert, RIM/Tiefe/Wet/Mondpfad unangetastet (Reviewer PASS).
+rng weiterhin 78 px = belegtes Artefakt der frozen Probe (Profil: kein Sample ≥ 0.5
+außer der RIM-Kontur; widthPx = 2× Bildschirm-Schrittweite durch sCross-Extrapolation,
+Schaum-Anteil 0) — ohne gepinnte Kontur oder gesperrte Probe nicht unter 60 px messbar.
+K3 (#24400, b3da1bf0): Kontur ≥ 4/6 numerisch nicht erreichbar ohne gesperrte Hebel —
+Masken-Scan (mp 0→2 px) war umgesetzt, per Supervisor-Steer (Probe unverändert)
+aber zurückgesetzt; S 74 px = Terrain-Luma-Artefakt des neueren main-Stands
+(Moorland hinter der Linie hell > 0.35; Linie selbst 1–2 px, AD 5/5).
+K4 (#24401, e3b79814): Probe-Run --tag=nachher-rest (frozen Methode, Seed fix,
+T 7.25): Saum 5/6 Ufern 0 px, Renderer iGPU RPL-S, Determinismus bitgleich,
+0 JS-Fehler; build rc=0; Suite 4603/4610 (7 Load-Timeouts fremder Dateien,
+Re-Run der 7 Dateien 61/61 grün); Commit-Gate PASS.
+
+Belege: ~/games/.evidence/m11-render3d-wasser-saum-rest/ (Probe-JSONs, per-point
+PNGs + kontur-zoom3x) und shots/abnahme/m11-wasser-saum-rest-kontaktbogen.png (git).
+Bedarf eingetragen: ~/games/.dispatch/requests.md — neues Probe-Skript (Masken-Scan
++ Kanten-Breite statt dark-threshold-Laufweite) als Entscheidungsgrundlage für den
+Zielkorridor rng/Kontur; Details in docs/lanes/m11-render3d-wasser-saum-rest.md.
