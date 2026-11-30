@@ -183,31 +183,33 @@ Kriterien 1–3 + ZIELBILD + REF-effekt-winter, Note je Signatur, FAIL mit Hebel
 
 Blocker bis Merge-Landing: fx.ts/weaponsVfx.ts auf dem Branch sind PRE-sprites-bind —
 K3-Edits erst nach main→Lane-Sync (sonst Merge-Konflikte gegen die Bindungs-Lane).
+Claim-Lage: Dora entblockte 12:5xZ (Starter-Datei), Regen 13:08Z hatte die Globs erneut
+gebucht → Selbsthilfe r2 13:25Z (claims.json + requests.md + teamchat 498002 an Dora).
+**Re-Claim beider Dateien nach dem Merge = Dora-Folgepflicht.**
 
-Hebel-Analyse (sprites-bind-Stand, keine Edits):
+Hebel (alle in **weaponsVfx.ts**, fx.ts bleibt UNBERÜHRT — Erhalt-Pflicht Vorgänger-Pins;
+`WEAPON_VFX_SPRITE_MOD` = AD-„Albedo-Mix/Deckkraft", `sat` via coreTintTriple luma-erhaltend,
+`gain` multipliziert rgb des additiven Sprite-Beitrags):
 
-1. **WEAPON_VFX_SPRITE_MOD (weaponsVfx.ts, per-Id `{mixWith, mixT, sat, gain}`)** — der
-   AD-„Albedo-Mix"-Hebel; Instanz-Farbe des Sprite-Pfads, fx.ts bleibt UNBERÜHRT
-   (Erhalt-Pflicht Vorgänger-Pins). Ist: storm mix 9 t0.75 sat1.2 gain1.15 · flail
-   sat1.5 **gain0.85 (dimmt!)** · thunder_seal sat1.35 **gain0.9** · soul_beacon
-   sat1.6 **gain0.75**. Plan je AD-FAIL: gain auf ≥1.0 (Kontrast), sat/Scale prüfen;
-   wrath_pendulum + thorn_storm bekommen NEUE Einträge (Richtung gemalte FORM statt
-   halbtransparenter Folie).
-2. **Sprite-Scale** = plan-`size` (weaponsVfx.ts, WEAPON_VFX_SHOT_BASE_PX-Mathematik):
-   storm ×1.3, soul_beacon ×1.5, thorn_storm ×1.3, flail leicht ↑ (AD-R1-Ziele).
-3. **fx.ts nur falls unvermeidbar** (Falloff/Opacity im Shader wirkt global — Erhalt-
-   Risiko ember/lantern/phoenix Kern-RGB-Bänder): Sprite-Mod-Pfad bevorzugen.
-4. TOEQUAL-Pins (KUEHL_CHROMA/CORE_MIX/CORE_TINT) werden NICHT angefasst; eigene
-   SPRITE_MOD/size-Pins in tests/render3d-fx-sprites-bind*.test.ts je Änderung mit
-   Begründung anheben (Owner-Begründung im Commit).
-5. Kern-RGB-Erhalt: ember/lantern/phoenix-Bänder je Nachher-Lauf gegen sprites-bind-r2
-   (Tore nearWhite/caps/palette bleiben scharf).
+| Signatur (AD-FAIL) | SPRITE_MOD neu | Scale neu | Erwartung |
+|---|---|---|---|
+| frost 3.5 (blass auf Knochenweiß) | NEU `{ sat: 1.6, gain: 1.05 }` | ×1.2 | Eisblau kräftig, Kern weiß |
+| storm 2.5 | sat 1.2→**1.5**, mixT 0.75 bleibt, gain 1.15 bleibt | ×1.3 | kräftiges Eisblau/Gelbweiß |
+| flail 3.0 | sat 1.5→**1.8**, gain 0.85→**0.7** (Kern-Abdunklung) | ×1.1 | dunklere Knochenkontur |
+| soul_beacon 3.0 | sat 1.6→**1.9**, gain 0.75 bleibt | ×1.5 | türkis satt statt blass |
+| thunder_seal 2.0 | sat 1.35→**1.6**, gain 0.9→**0.7** (Risse dunkler) | – | Siegel liest sich als gemalte Form |
+| wrath_pendulum 3.5 | NEU `{ sat: 1.3, gain: 1.1 }` | – | körperhaft statt Folie |
+| thorn_storm 3.0 | NEU `{ sat: 1.3, gain: 1.1 }` | ×1.3 | Wirbel dominiert seinen Fleck |
 
-(offen — Tabelle je FAIL)
-
-## K4 — Nachher + Abschluss
-
-(offen)
+- Scale = NEUE per-Id-Map `WEAPON_VFX_SPRITE_SCALE` (weaponsVfx.ts), multipliziert in
+  `weaponVfxPlan` auf plan.size — fx.ts liest nur plan.size (Vertrag unverändert).
+- Pin-Lage: tests/render3d-fx-sprites-bind.test.ts pinnt gain<1 für flail/thunder_seal/
+  soul_beacon (bleibt erfüllt: 0.7/0.7/0.75), storm gain>1 (bleibt 1.15), ember-Identität
+  bitgleich (bleibt: kein Eintrag), Modulator-Chroma ≥ Basis (sat↑ erfüllt), Near-White-
+  Korridor max(mod)×intensity ≤ 0.76 (je Lauf prüfen). KUEHL/CORE_MIX/CORE_TINT-TOEQUAL-Pins
+  werden NICHT angefasst (SPRITE_MOD komponiert NACH kuehl-Push, verändert deren Output nicht).
+- Kern-RGB-Erhalt: ember/lantern/phoenix haben KEINE Einträge/Scale-Änderungen → bitgleich
+  erwartet; Nachher-Lauf belegt es.
 
 ## Run-Ende 12:51Z (Versuch 1, ordentlich ohne .lane-done)
 
