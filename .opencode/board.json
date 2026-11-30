@@ -47097,25 +47097,36 @@
       "id": 27880,
       "title": "m11-render3d-ufer-saum-maskenscan K3: Zahlenbasis + Urteil gegen Zielkorridor",
       "description": "Soll/Ist gegen Zielkorridor (Saum <= 25–60 px beidseitig, Kontur 1–3 px) je Ufer; Vergleich zur frozen Probe (3 Artefakte weg?); Kontaktbogen-Shots (iGPU). Falls echter water.ts-Hebel sichtbar: Fix-Empfehlung (Datei, Konstante, erwarteter Gewinn) in Lane-Doku — kein src-Edit. AK: belastbare Saumbreiten-Zahl je Ufer als Entscheidungsgrundlage für den Lead.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T22:45:45Z",
           "by": "build",
           "text": "todo → doing: Start: Zahlenbasis + Urteil gegen Zielkorridor schreiben (lauf maskenscan liegt vor)."
+        },
+        {
+          "at": "2026-11-30T22:49:01Z",
+          "by": "build",
+          "text": "doing → review: Commit 608a7ebd. Zahlenbasis im Lane-Doku-Abschnitt K3: Saum 5/5 messbare Ufer 0-2 px <=60 (O n/m), Kontur 2/5 im Band (N 2, mp 2), S 7 px (Plateau-/Kaikante, terrain/groundtex), W/rng null (kein RIM-Band am Linienpunkt). Artefakte: rng 78->0, mp 0->2, S 74->7. Urteil: kein water.ts-Hebel fuer den Saum belegt; S-Kontur gehoert in terrain/groundtex-Karte. Gates: build rc=0, 495 Dateien / 5028 Tests gruen (0 src-Edits)."
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T22:45:45Z"
+      "updated": "2026-11-30T22:49:01Z"
     },
     {
       "id": 27881,
       "title": "m11-render3d-ufer-saum-maskenscan K4: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-ufer-saum-maskenscan.md (Vorher/Nachher, Messdefinition, Urteil, Belegpfade) + .lane-done (5–10 Zeilen Summary + Werte). AK: Suite+tsc grün, git status --ignored sauber, .lane-done committet, teamchat-Replies erledigt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T22:49:01Z",
+          "by": "build",
+          "text": "todo → doing: Start: Abschluss-Doku + .lane-done."
+        }
+      ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T20:20:16Z"
+      "updated": "2026-11-30T22:49:01Z"
     }
   ]
 }
