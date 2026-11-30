@@ -40083,17 +40083,22 @@
       "id": 23424,
       "title": "m11-render3d-boden-flatgreen K4: Tests + AD-Kontaktbogen N/O vor/nach + Doku + .lane-done",
       "description": "tests/render3d-boden-flatgreen.test.ts (Pins: flatGreenPct-Korridor + Mist-Band -0.15/0.55), AD-Kontaktbogen N/O vor/nach nach shots/abnahme/m11-boden-flatgreen-*.png (Ziel >= 4/5 Boden-Lesbarkeit), Doku docs/lanes/m11-render3d-boden-flatgreen.md, .lane-done. AK: Tests grün, Kontaktbogen >= 4/5, Doku + .lane-done committet.",
-      "column": "doing",
+      "column": "done",
       "assignee": "env-artist (Theo)",
       "notes": [
         {
           "at": "2026-11-30T04:02:10Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Test-Pins (flatGreenPct-Korridor + Mist-Band), AD-Kontaktbogen N/O vor/nach, Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-30T05:10:51Z",
+          "by": "build",
+          "text": "doing → done: lane #23424 (m11-render3d-boden-flatgreen), Merge 243f3d3f — Supervisor-Steer 30.11.: K4 verifiziert erledigt (Commit c79cd5dc auf Lane: AD PASS 4/5, Test-Pins 5/5, Doku + .lane-done), Lane ist Vorfahr von main; Karte war stale in doing"
         }
       ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T04:02:10Z"
+      "updated": "2026-11-30T05:10:51Z"
     },
     {
       "id": 23581,
@@ -40514,10 +40519,16 @@
       "id": 23785,
       "title": "m11-render3d-wasser-w4-fein K3: Nachher-Probe + Kontaktbogen + art-director-Stichprobe",
       "description": "Nachher-Probe pass:true (Peak 0.1437 Delta +0.0002, Stufen 0.75, Kanten-Anstieg -9..-16 %, Flicker P95 0.0), Kontaktboegen in shots/abnahme/, art-director PASS 4/5.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T05:06:20Z",
+          "by": "build",
+          "text": "review → done: lane #23563, Merge 89cd4fe7 (m11-render3d-wasser-w4-fein)"
+        }
+      ],
       "created": "2026-11-30T05:05:54Z",
-      "updated": "2026-11-30T05:05:54Z"
+      "updated": "2026-11-30T05:06:20Z"
     }
   ]
 }
