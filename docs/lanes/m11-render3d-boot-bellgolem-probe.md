@@ -42,6 +42,57 @@ in bosses.ts (fremde Area). K2 verkabelt analog Moorkönig-Muster.
 
 ## K3 — Abnahme (#26397)
 
+Abnahme-Probe gegen den **verkabelten Entry** `…/src/render3d/index.html?propProbe=bell-golem`
+(kein Temp-HTML, kein Route-Intercept), native Auflösung 1280×720 (Canvas 1:1),
+deterministische Phase über `setPoseTick` (keine Wanduhr). Probe-JSON mit
+Renderer-String: `~/games/.evidence/m11-render3d-boot-bellgolem-probe/k3-nachweis.json`.
+
+- `propReady = { source: "prop", fallback: false, heightM: 2.7 }` — kein
+  v1-Sprite-Fallback (`BELL_GOLEM_PROP_HEIGHT_M = WORLD_HEIGHT_M.bell_golem`).
+- Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  — gültig, kein SwiftShader/llvmpipe.
+- 0 JS-Fehler (pageerror/console.error) im Probe-Run; 4 Phasen (Tick 0/30/60/90,
+  Schwung ±0,07 rad, Klöppel ±0,178 rad mit Nachlauf).
+- Abnahme-Shots (git): `shots/abnahme/m11-bellgolem-bootprobe-{ruhe,phase-30,
+  phase-60,phase-90}.png`.
+
+**art-director-Abnahme** (Subagent, Shovs 2× nearest angesehen):
+
+| Kriterium | Note |
+|---|---|
+| K1 Dom-Auflage: Glocke massiv/starr, KEIN Textil-Look | **4,5 — PASS** |
+| K2 Anatomie/Materialien (Klöppel lesbar) | 2 — FAIL |
+| K3 Prozedurale Animation plausibel, massiv | 4 — OK |
+| K4 Moor-Nacht-Lesbarkeit (Licht/Schatten) | 4 — OK |
+
+AD-Gesamt: FAIL Note 3 — **die briefingte Dom-Auflage selbst ist mit 4,5
+erfüllt** („eindeutig starre Metallglocke … kein Faltenwurf, kein Stoff-Sag");
+der FAIL kommt vom AD-Kriterium K2: der **Klöppel ist in keinem Tick lesbar**
+(dunkles Eisen-Toon `BELL_GOLEM_CLAPPER_COLOR` 0x565c66, Ball R 0,13 m auf
+frac 0,2 = 0,54 m Welthöhe — gegen den dunklen Fels der Beine unsichtbar; auch
+in phase-30 keine Silhouette gegen den warm beleuchteten Glockeninnenraum).
+
+**Abgrenzung/Entscheidung:** Der K2-Hebel liegt ausschließlich in
+`src/render3d/bosses.ts` (`BellGolemPropLayer`, `BELL_GOLEM_CLAPPER_*`) — fremde
+Area dieses Auftrags (eigene Files: main.ts, Lane-Doku, shots/abnahme/
+m11-bellgolem-bootprobe-*.png). Kein Eingriff. Folgebedarf gemeldet:
+
+- Eintrag in `/home/ai/games/.dispatch/requests.md` (2026-11-30): Mini-Hebel
+  Klöppel-Sichtbarkeit in bosses.ts + AD-Re-Sichtung Tick 0/30.
+- Teamchat an gameplay-dev (Post 44460e).
+
+Lane-Arbeit (Verkabelung K2) ist von dem Klöppel-Befund nicht berührt: Entry
+bootet die Prop-Darstellung korrekt, Fallback-Pfade intakt, moor-queen bitgleich.
+
 ## K4 — Abschluss (#26398)
 
 ## Offene Punkte / Folgebedarf
+
+- **Klöppel-Lesbarkeit bell_golem** (AD K2, siehe K3): Fix in
+  `src/render3d/bosses.ts` (`BELL_GOLEM_CLAPPER_*`/BellGolemPropLayer) — als
+  Bedarf in `.dispatch/requests.md` gemeldet (2026-11-30), Teamchat 44460e an
+  gameplay-dev. Nach dem Fix AD-Re-Sichtung Tick 0/30 gegen die Dom-Auflage
+  (weiterhin: massiv, kein Textil).
+- AD-optional (gleiche Hebel-Datei): Glockenmaterial 2–3 härtere Tonstufen/
+  Kantenlicht (Metall statt Wachs), warmes Bounce-Licht der Glocke auf
+  Oberschenkel/Boden.
