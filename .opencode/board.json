@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25359,
+  "next": 25362,
   "cards": [
     {
       "id": 1,
@@ -43564,6 +43564,33 @@
       ],
       "created": "2026-11-30T11:47:30Z",
       "updated": "2026-11-30T11:47:35Z"
+    },
+    {
+      "id": 25359,
+      "title": "m11-tests-ruinenprops-jitter K1: Ursache 128→125 belegen (Probe + Diff)",
+      "description": "Abnahme: Probe-JSON mit Zahlen (placeProps vorher/nachher Feldrand-Marge e0e11803, Anzahl verworfener RUINS-Instanzen im 1,5-m-Band, geprüft-Zähler im Matrizen-Test) in ~/games/.evidence/m11-tests-ruinenprops-jitter/. Kein Urteil ohne Messung. [lane #25185, Merge 539c1515 — Neuvergabe nach Merge in main]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T11:58:39Z",
+      "updated": "2026-11-30T11:58:39Z"
+    },
+    {
+      "id": 25360,
+      "title": "m11-tests-ruinenprops-jitter K2: Entscheidung Weg a/b + Fix/Re-Pin",
+      "description": "Abnahme: Genau einer der beiden Wege (a: Pin neu ausgelegt mit Begründungs-Kommentar, b: Fix in props.ts). Erhalt-Pflicht beider Wege: 0 Randverstöße, propsGltf-Feldrand-Tests 39/39 unangetastet, Kapellenwand 128.61/9.03 unverändert. [lane #25186, Merge 539c1515 — Neuvergabe nach Merge in main]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T11:58:39Z",
+      "updated": "2026-11-30T11:58:39Z"
+    },
+    {
+      "id": 25361,
+      "title": "m11-tests-ruinenprops-jitter K3: Belege tsc/test/build + Lane-Doku + lane-done",
+      "description": "Abnahme: npx tsc --noEmit rc=0; npm test vollständig grün (Datei-/Testzahl benannt); npm run build rc=0; Probe-JSON nach ~/games/.evidence/m11-tests-ruinenprops-jitter/; docs/lanes/m11-tests-ruinenprops-jitter.md; .lane-done. [lane #25187, Merge 539c1515 — Neuvergabe nach Merge in main]",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T11:58:39Z",
+      "updated": "2026-11-30T11:58:39Z"
     }
   ]
 }
