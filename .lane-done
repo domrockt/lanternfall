@@ -1,0 +1,13 @@
+# Lane m11-render3d-fels-wiring-rest — DONE (2026-11-30, Versuch 2)
+
+K1 #25142: N-Kronen-Geometrie-Bug gefixt (Kronen-Quads axis-z extends in z, wall+backdrop). Probe: crownRect N im Frame, b−r 0,044→0,057. Commit 1c268ab6.
+K2 #25143: Band-Tints aus ROCK_WALL_BANDS (Krone PAL29 α0,08 / Fuß PAL1 α0,10, SSOT-Test-Pin), rissfreier Eck-Jitter 0,35 m nur außen/Y (Reach-Pin getestet), Probe-Fußscan an der Wandebene. Commit abe412d9.
+K2b #25144: Fels-Wandtextur v3-aa5b-fix (AD 4/5) → public/v2/textures/fels-wandtextur.png, triplanar (V=Welthöhe, 32 Texel/m, Nearest/NoColorSpace), uRockWallMix=0 bis Ladung (bitgleich K2), Zwei-Stufen-AO-Band Fuß (nach Review: an dTop>1,0 gekoppelt, kein Kronen-Leak). Build emittiert dist/render3d/assets/fels-wandtextur-*.png. Commit a124f86c + 6c8ae0c8 + Fixes.
+K3 #25145: BLOCKED (fremder Claim) — braucht propsGltf.ts-EXTRAS-Ersetzung bzw. worldgen/props.ts; Bedarf in .dispatch/requests.md + teamchat an argus.
+K4 #25146: art-director PASS Note 4 (scene-review-vs-target, Kacheln-Re-Abnahme: „gestreifte Tapete" überholt), reviewer PASS (beide sollte-Punkte umgesetzt). Abnahme-Shots: shots/abnahme/m11-fels-wiring-rest-fels-{nord,ost,sued,west}.png.
+
+Messwerte (Probe k4-review-fix, Renderer Mesa Intel RPL-S, 0 JS-Fehler, pass=true):
+G1 pStd N/O/W 0,059/0,059/0,048 (≥0,040 PASS; S faceRect 0,035, Klippe dunkel getönt — AD-Sicht PASS), G2 crown b−r 0,061 PASS, G3 N/W PASS (O: Terrainkante verdeckt, dokumentierte Messgrenze, AD-Sicht), G4 med 0,159/0,121/0,122/0,067 PASS, G5 0,159 ≥ 0,108 PASS. ROCK_LIGHT_RAMP unverändert (G4/G5 grün ohne Wertedreh).
+Erhalt: Boden-Pfad bitgleich hinter Rock-Return (Test-Pin), boden-flatgreen/fels-wiring-Pins grün (12/12 Lane-Suite), BARRIER_REACH_GAP_M unverletzt, kulisse-fix-sued-Gates beim Merge zu prüfen (deren worldfield-Stand ist nicht in dieser Lane).
+Suite: 4716/4718 grün — 2 Rots = fremde Golden-Baselines (pilz-tris-budget, ruinen-props; auf sauberem main identisch rot, stash-Beleg; gemeldet teamchat 45369e). tsc rc=0, build rc=0.
+Belege: ~/games/.evidence/m11-render3d-fels-wiring-rest/ (k1-krone-fix, k2-bands-jitter, k2b-wandtextur, k4-abnahme, k4-final, k4-review-fix, diag-*). Doku: docs/lanes/m11-render3d-fels-wiring-rest.md.
