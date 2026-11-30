@@ -142,7 +142,7 @@ if (isMain) {
   );
   const SHOT_DIR = resolvePath(argOf("shots", `${homedir()}/games/.evidence/m11-v2-endurance-guard`));
   const TIME_SCALE = Number(argOf("time-scale", String(V2_TIME_SCALE)));
-  const POLL_MS = 500;
+  const POLL_MS = 250;
   const WALL_BUDGET_MS = Number(argOf("wall-budget-s", "900")) * 1000;
 
   // Harness-Patch für src/render3d/simSource.ts (nur im Guard-Browser, kein
@@ -288,7 +288,6 @@ if (typeof window !== "undefined") {
     let heapMinute29 = null;
     let simS = 0;
     const shotAt = [[60, "min01"], [900, "min15"], [1740, "min29"]];
-    let attributionDone = false;
 
     while (simS < V2_SIM_TARGET_S + 10 && Date.now() - started < WALL_BUDGET_MS) {
       await page.waitForTimeout(POLL_MS);
@@ -319,13 +318,15 @@ if (typeof window !== "undefined") {
       }
       if (simS >= 60 && !heapMinute1) heapMinute1 = await heapAt();
       if (simS >= 29 * 60 && !heapMinute29) heapMinute29 = await heapAt();
+    }
+    if (simS < V2_SIM_TARGET_S) fatal = `Sim-Ziel nicht erreicht: ${simS.toFixed(1)} s < ${V2_SIM_TARGET_S} s`;
 
-      // K2/K4: Layer-A/B-Attribution im Minute-25-Fenster (EINMAL): je
-      // Top-Level-Szenen-Kind draws/frameMs mit/ohne — reine Messung über die
-      // Beleg-Hooks, kein src-Eingriff, Sim läuft weiter.
-      if (simS >= 25 * 60 && !attributionDone) {
-        attributionDone = true;
-        attribution = await page.evaluate(async () => {
+    // K2/K4: Layer-A/B-Attribution NACH dem Sim-Ziel (EINMAL, Sim läuft
+    // weiter). Das Minute-25/29-Fenster ist bei 30x für Poll-Fenster zu kurz;
+    // die Gegnerdichte ist ab Minute 29 konstant (waveForMinute-Cap 29 in
+    // simSource.ts) — die Messung ist also Minute-25-äquivalent. Reine
+    // Messung über die Beleg-Hooks, kein src-Eingriff.
+    attribution = await page.evaluate(async () => {
           const raf = () => new Promise((r) => requestAnimationFrame(r));
           const scene = window.__lf3dBillboardAtlasDebug.scene();
           const renderer = window.__lf3dBillboardAtlasDebug.renderer();
@@ -371,11 +372,11 @@ if (typeof window !== "undefined") {
               frameMsDelta: Math.round((baseline.frameMs.avg - without.frameMs.avg) * 100) / 100,
             });
           }
-          return { baseline, layers };
+          return { baseline, layers: rows };
         });
-      }
-    }
-    if (simS < V2_SIM_TARGET_S) fatal = `Sim-Ziel nicht erreicht: ${simS.toFixed(1)} s < ${V2_SIM_TARGET_S} s`;
+    // Sim-Zeit nach der Attribution (Sim lief weiter) frisch lesen.
+    const sAfterAttr = await readStats();
+    simS = sAfterAttr.tick / 60;
     const heapEnd = await heapAt();
     const rendererString = await page.evaluate(() => window.__lf3d.rendererString);
 
