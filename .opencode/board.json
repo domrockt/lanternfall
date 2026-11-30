@@ -46093,16 +46093,21 @@
       "id": 26565,
       "title": "m11-render3d-bellgolem-kloeppel K4: AD-Re-Sichtung + Abschluss",
       "description": "art-director-Re-Sichtung Tick 0/30 mit Belegshots (Urteil >= 4/5, sonst Fix-Iteration in der Lane), Urteil + Restpunkte in docs/lanes/m11-render3d-bellgolem-kloeppel.md. ABNAHME: AD-Urteil dokumentiert, Suite grün, .lane-done committet.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T18:17:26Z",
           "by": "build",
           "text": "todo → doing: K4 AD-Re-Sichtung Tick 0/30 läuft (art-director, Belegshots nachher+vorher beilegefertig)."
+        },
+        {
+          "at": "2026-11-30T18:26:46Z",
+          "by": "build",
+          "text": "doing → done: lane #26565, Commit 24255515: AD-Re-Sichtung PASS 4,2/5 (K2 Klöppel Note 4, Erhalt Glocke 4,5 unverändert), Restpunkt phase-90 Fuß-Okklusion optional dokumentiert. .lane-done committet, Build rc=0, Suite 4991 grün. Lane m11-render3d-bellgolem-kloeppel abgeschlossen."
         }
       ],
       "created": "2026-11-30T17:22:10Z",
-      "updated": "2026-11-30T18:17:26Z"
+      "updated": "2026-11-30T18:26:46Z"
     }
   ]
 }
