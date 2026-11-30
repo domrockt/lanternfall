@@ -61,3 +61,38 @@ stepK 0.0085 / fillCenter 0.95 / fillFar 0.6). Verifikation mit dem formgerechte
 
 `pass: true` im Probe-JSON. Test-Pins: `tests/render3d-water-ufer-w2.test.ts` 10/10 grün
 (Dash-Länge 2–6 px, Auslasser/Versatz, laterale Begrenzung, Determinismus).
+
+## K3 — Pilz-Kap-Silhouette: Verifikation (#23016)
+
+Kein Re-Implement: Kap-Ellipse + Stummel-Silhouette stehen seit w2 K4 (`431c96b5`),
+Spiegel-Zentrum an die GLB-Pilz-Position gekoppelt (placeProps-SSOT). Verifikation
+aus demselben Probe-Lauf (`verif-mondpfad-probe.json`, iGPU Mesa RPL-S):
+
+| Pin | Ist | Gate | |
+|---|---|---|---|
+| mirrorLift (Wasser unter Cluster vs. Kontrolle) | **+0.1223** | ≥ +0.05 | ✓ |
+| tealFrac | **1.0** | ≥ 0.25 | ✓ |
+| deep meanLum (Regressions-Band) | **0.0890** | [0.08, 0.115] | ✓ |
+| Form: capWidthPx 46.8 (Smear-Ratio 0.77 statt 93.5/1.53 Blob) | w2-K4 identisch | ≤ ~half | ✓ |
+| Stummel: stumpSamples 9, stumpDarkFrac 0 | identisch zu w2-after3 | — | ✓ |
+
+Bitgleicher Vergleich gegen `~/games/.evidence/m11-render3d-water-ufer-w2/after3-probe.json`:
+alle mushroom-Felder identisch (Sampling-Rauschen < 0.001 nur in reed.silLiftMean).
+Frozen-Probe-Gegenprobe (before.json): mirrorLift +0.0576, tealFrac 0.333 — ebenfalls
+innerhalb der Gates, beide Messwege bestätigen die Kap-Silhouette.
+
+## K4 — Schilf-Spiegel-Flecken: Verifikation (#23017)
+
+Kein Re-Implement: Reed-Uniform `uReeds[16]` (x, z, Höhe, Breite) an den Wasser-Shader steht
+seit w2 K2 (`88d6da31` + Fix `69096a93`), gleicher Uniform-Weg wie `setMushroomLights`.
+
+| Pin | Ist | Gate | |
+|---|---|---|---|
+| Schilf-Spiegel-Pixelanteil > 0 (accentFracMean über 3 gemessene Horste) | **0.337** | > 0 (vorher 0, uReeds absent) | ✓ |
+| Glint-Flecken | fleckSamples 4 > 0 | > 0 | ✓ |
+| Accent-Breite median | 10.46 px | schmal (w2-Doc 10.5) | ✓ |
+| silLiftMean | +0.0148 (w2-after3: +0.0151) | Vorzeichen-Konvention Probe; w2-Doc nennt −0.015 als „dunkler unter den Horsten" | identischer Stand |
+
+Beleg: `verif-mondpfad-probe.json` Abschnitt `reed` (reedUniformCount 16, measured 3,
+notWater 0). Der frozen Probe der Vorgänger-Lane misst Schilf nicht (Metrik fehlt dort) —
+deshalb ist der w2-Probe der Belegträger, siehe Zentraler Befund.
