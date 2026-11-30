@@ -14,7 +14,11 @@ Messaufbau (Muster m11-simsource-clamp-probe.mjs):
 - **Phase A (Zahlen):** Probe-Seite mit `createSimBindSource()` — der echte
   Spielerpfad des ?r=three-Spiels (Held über `stepPlayerMovement`, Gegner über
   `stepEnemyMovement`, Spawns über die Bind-Quelle). Testheld = AutoPlay-Bot
-  mit **Halt-an-der-Kante-Steuerung**: 8 Etappen je 4500 Ticks = 36 000 Ticks
+  mit **Halt-an-der-Kante-Steuerung** (beyond-edge-**Eingangsposition** je
+  Tick: `src.px/py` wird je Tick AUF das Ziel jenseits der Grenze gesetzt,
+  nicht akkumulierend gelaufen — geprüft wird, dass die SIM die Ist-Position
+  an der Barriere stoppt; Reviewer-Anmerkung präzisiert): 8 Etappen je 4500
+  Ticks = 36 000 Ticks
   = **10 min Sim** — 4 Kanten-Etappen (Kommando **beyond** die Sim-Grenze,
   die Sim muss an der Barriere stoppen) + 4 Diagonal-Etappen (Schräglauf in
   jede Ecke hinein). Ist-Position je Tick (Held) bzw. je 30 Ticks (alle
