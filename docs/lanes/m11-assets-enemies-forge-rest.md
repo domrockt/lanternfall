@@ -84,6 +84,31 @@ zerstört; echte Vierbeiner-Geometrie ⇒ kein Walk-Preset ⇒ kein Sheet. Neuer
 (image-Modus, wie Ruinen-Kapelle) mit Variantenwahl.
 
 ## K2 — Rezepte + Bake (Karte #24282) — in Arbeit
-## K3 — Weitere Typen (Karte #24283) — offen
+## K3 — Weitere Typen (Karte #24283) — in Arbeit
 ## K4 — art-director-Abnahme (Karte #24284) — in Arbeit
+
+### Neuurteil despeckle-Reposts, Teil 1 (2026-11-30, art-director-Subagent)
+
+**Teil 1: witchling, lich, voidcaller — FAIL (2/5, 3/5, 2/5).** Belege:
+`~/games/.evidence/m11-assets-enemies-forge-rest/ad-k4/` (witch_heads_grid.png, lich_heads_grid.png,
+void_row2_4x_s.png, void_heads_zoom.png u. a.).
+
+| Typ | Note | Befund |
+|---|---|---|
+| witchling | 2/5 FAIL | Seitenreihen (R2/R6) weiterhin ohne Auge — nur ~4-6 px Cream-Schlitz; Farbe (Violett+Cream) und Chibi-Proportionen ok; Runde-2-Urteil bestätigt, despeckle adressiert das Augen-Problem nicht |
+| lich | 3/5 FAIL | Profil-Schädel unlesbar (nur Elfenbein-Keil unter dem Kronenschirm, keine Augenhöhlen); Krone + Front/3-4-Schädel ok; Stipple messbar behoben (0,019 % Einzelpixel) |
+| voidcaller | 2/5 FAIL — **Regression** | Profil-Auge JETZT weg (Runde 2 war „top" 680/535); Sigil-Orange vollständig gefressen (0 orange Pixel statt 0,44 % Pin — Brust-Sigil blass-grau). Despeckle-/Repost-Hebel hat die Runde-2-Stärken zerstört |
+
+Positiv über alle drei: Stipple-Entfernung greift (0,004–0,026 %), Front-Gesichter lesbar,
+Walk-Zyklus konsistent.
+
+**Bewertung für K2:** Rezept-Wortlaut ist seit m11-enemies-humanoid16-nachlauf ausgereizt (2 Runden
+belegt), der despeckle-/repost-Hebel behebt Geometrie nicht und hat beim voidcaller sogar verschlechtert.
+Ein dritter Submit mit demselben Hebel-Klasse wäre ein dokumentierter Loop (Argus-Regel 4: gleicher
+Fehlversuch 3× = Stopp) → **kein Re-Forge dieser drei in dieser Lane.** Benannte Werkzeug-Hebel (AD):
+1. Seiten-Render mit Yaw-Offset ~15–20° zur Kamera ODER Gesichts-Fenster in die Kapuzen-UV-Front —
+   smithy-seitig (sheet_post/Render), Bittzeile folgt in `~/games/.assetforge/requests.md`.
+2. voidcaller: Sigil-Farbe mit Mindest-Anteil (≥ 1 % Ember/Orange im Albedo) pinnen — Pin-Größen-Gate,
+   Bittzeile folgt.
+
 ## K5 — Coverage-Pin + Doku (Karte #24285) — offen
