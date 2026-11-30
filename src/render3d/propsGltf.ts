@@ -833,6 +833,7 @@ export class PropFieldGltf {
           mesh.setMatrixAt(i, m);
         }
         mesh.instanceMatrix.needsUpdate = true;
+        mesh.name = `propextra:${extra.name}`; // Probe-Vertrag (K1), s. o.
         this.group.add(mesh);
     this.propMeshes.push(mesh);
         this.status.glbInstances += spots.length;
