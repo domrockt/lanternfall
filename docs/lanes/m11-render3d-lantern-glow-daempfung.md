@@ -83,10 +83,93 @@ Vorher-Basis für K3 (--label nachher, Seed fix).
 - **AD**: art-director ≥ 4/5 (scene-review-vs-target): Wisp-/Gegner-Kerne
   nahe der Laterne farblich lesbar, Laterne bleibt warm.
 
-## K2 — kleinster Hebel (#24846)
+## K2 — kleinster Hebel (#24846, Commit)
 
-(folgt)
+Hebel in `src/render3d/lights.ts` (EIN Hebel, Terrain unberührt): der
+`lanternGlow`-Sprite (bisher `AdditiveBlending`, Beitrag = src·alpha) rendert
+jetzt mit einem **Luminanz-Gate über Screen-Blend-Faktoren** —
+`applyGlowScreenBlend()`: `CustomBlending` mit `blendSrc =
+OneMinusDstColorFactor`, `blendDst = One` (Beitrag = src·alpha·(1−dst)),
+Alpha-Pass unverändert; `onBeforeCompile` premultipliziert
+`outgoingLight = diffuseColor.rgb * diffuseColor.a`, damit **dst = 0 exakt
+das bisherige additive Ergebnis** reproduziert (`glowScreenComposite`,
+rein/testbar). Deterministisch, 0 Uniforms/Texturen/Seeds, GLOW_OPACITY/
+GLOW_SIZE/GLOW_INNER_ALPHA/GLOW_DITHER_SEAM und die Glow-Textur sind
+unverändert (Pins). Der Laternen-Lichtkreis auf dem Terrain (PointLight +
+worldfield-Bodenkreis + applyLanternReaction) ist NICHT angefasst.
+
+### Bewertung (Nachher-Probe, derselbe Seed, --label nachher)
+
+`~/games/.evidence/m11-render3d-lantern-glow-daempfung/wisp-nahband-nachher.json`
+(0 JS-Fehler, RPL-S): Kern mit−ohne **−26,66° / +17,67 pp** (Vorher −23,84°/
++15,85 pp — innerhalb der Lauf-Streuung, **keine metrische Wirkung**).
+
+Ursache per Pixel-Analyse der Probe-PNGs (Zentrum-Crop 512×288, gepinnte
+Band-Definitionen): die ~780 warmen Kern-Band-Pixel sitzen AUSSCHLIESSLICH
+in der Laterne-Ecke (bbox x ≤ 227, y ≤ 173 = Glow-Sprite + Held + unmittelbar
+hell beleuchteter Boden), wo dst ≈ 0 gilt ⇒ Screen-Blend ≈ additiv (gewollt:
+Laterne bleibt warm). **Ohne diese Ecke** ist der Kern-Band MIT Laterne
+**171,90° / 0,00 % warm** vs. OHNE **171,28° / 0,00 %** — die Wisp-/Gegner-
+kerne tragen KEINEN messbaren Warm-Verschub. Der K1-Befund „Glow übermalt den
+Nahband-Halo“ (−26°/+17 pp) ist damit pixelgenau der Laterne-Ecke zugeordnet:
+die Metrik zählt die warme Laterne selbst, nicht eine Übermalung der Kerne.
+
+Ein zweiter lights.ts-Hebel (LANTERN_REACTION_GAIN/Uniforms, PointLight,
+GLOW_*-Werte) würde die Laterne-Ecke nur erreichen, indem die Laterne dunkler/
+kleiner wird — direkter Verstoß gegen die ERHALT-PFLICHT („Laterne bleibt
+warm“, Laternen-Lichtkreis, sichtbare Quelle der player-light-Lane). Der Hebel
+bleibt im Code (deterministisch, Neutralität bei dst = 0 belegt, dämpft den
+theoretischen Übermal-Pfad auf hellen Additiva), wird aber ALS OHNE
+METRIK-WIRKUNG dokumentiert. Gate-Bedarf an Argus gemeldet (Team-Kanal):
+der Kern-Warm-Verschub ist mit der fixierten Gate-Definition (|ΔHue| ≤ 5°,
+Δwarm ≤ +3 pp über das volle Kern-Band) unter der ERHALT-PFLICHT nicht
+erreichbar, weil die Metrik die geschützte Laterne mitzählt; korrigierbare
+Gate-Definition wäre „Laterne-Ecke ausgeklammert“ — mit dieser Definition ist
+der Ist-Stand bereits ΔHue 0,62° / Δwarm 0,00 pp.
 
 ## K3 — Nachher + Pins + Kontaktbogen (#24847)
 
-(folgt)
+- Test-Pins `tests/render3d-lantern-glow-daempfung.test.ts` (8 Tests):
+  Screen-Blend-Faktoren, `glowScreenComposite` (Neutralität dst = 0 /
+  Beitrag 0 bei dst = 1 / Monotonie), Premultiplikation idempotent,
+  Rig-Integration (nur Glow, Körper bleibt NormalBlending), ERHALT:
+  LANTERN_RADIUS 12, Pilz-SSOT (PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE
+  0x59ffe6), WISP_LIGHT_COLOR, GLOW_INNER_ALPHA/GLOW_DITHER_SEAM +
+  Kern-Band-Alpha 184 (Textur unverändert), details.ts WISP_TINT_OFF
+  Chroma 0,52 (wisp-nahband-Hebel bitgleich).
+- Suite 459 Dateien / 4666 Tests grün, tsc rc=0, build rc=0,
+  Nachher-Probe 0 JS-Fehler (Renderer RPL-S, rendererValid).
+- Kontaktbogen `shots/abnahme/m11-lantern-glow-daempfung-kontaktbogen-nah.png`
+  (Reihe 1: Nah-Szene mit Laterne vor/nach; Reihe 2: Kern-Band-Crop 2× vor/
+  nach; Reihe 3: blick-ohne vor/nach): Wisp-/Gegner-Kerne farblich lesbar
+  (türkis), Laterne bleibt warm, Lichtkreis/Pool vor/nach unverändert.
+
+## Bilanz
+
+| Messgröße | Vorher | Nachher | Tor |
+|---|---|---|---|
+| Kern mit−ohne (volle Metrik) | −23,84° / +15,85 pp | −26,66° / +17,67 pp | Gate NICHT erreicht — Refutation s. K2 |
+| Kern mit−ohne OHNE Laterne-Ecke (Analyse) | — | **+0,62° / +0,00 pp** | Gate-Definitionsvorschlag |
+| Wisp-Kern MIT Laterne (ohne Ecke) | — | 171,90° / 0 % warm | gepinnte Familie ✓ |
+| WebGL-Compile-Fehler | 0 | 0 | 0 ✓ |
+| Suite / tsc / build | — | 459/4666 grün / rc=0 / rc=0 | ✓ |
+| Laternen-Lichtkreis (Sichtprüfung Kontaktbogen) | — | unverändert | ERHALT ✓ |
+| details.ts / uPilzLights / uLantern-Kontrakt | — | bitgleich / unverletzt (Pins) | ERHALT ✓ |
+
+ERHALT erfüllt: keine details.ts-Edits, lights.ts-Kontrakte gepinnt,
+applyLanternReaction-Mechanik unberührt (nur Blend-Modus des Glow-Sprites),
+LANTERN_RADIUS 12 wirksam unverändert.
+
+## Offene Punkte
+
+1. **Gate-Korrektur (an Argus gemeldet):** die in K1 fixierten Gates (±5°/
+   ±3 pp über das volle Kern-Band) sind unter der ERHALT-PFLICHT nicht
+   erreichbar — die Probe-Metrik zählt die warme Laterne selbst (~780 px in
+   der Laterne-Ecke). Vorschlag: Gate auf „Laterne-Ecke ausgeklammert“
+   definieren (Ist: +0,62°/+0,00 pp) ODER die A/B-Geometrie so ändern, dass
+   die Laterne außerhalb des Mess-Crops steht (Probe ist frozen — dann neue
+   Probe, neue Lane).
+2. Sattgrüner Bodenpool (flatGreen, AD wisp-nahband) — Teil des
+   Laternen-Lichtkreises (worldfield/terrain, fremde Claims), hier bewusst
+   UNVERÄNDERT (ERHALT).
+

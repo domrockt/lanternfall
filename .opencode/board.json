@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24805,
+  "next": 24848,
   "cards": [
     {
       "id": 1,
@@ -43033,6 +43033,50 @@
       ],
       "created": "2026-11-30T09:52:54Z",
       "updated": "2026-11-30T10:09:56Z"
+    },
+    {
+      "id": 24845,
+      "title": "m11-render3d-lantern-glow-daempfung K1: Vorher-Befund mit bestehenden Belegen fixieren (Gates vor erstem Edit)",
+      "description": "Probe scripts/m11-wisp-nahband-probe.mjs UNVERÄNDERT wiederverwenden (--label vorher, Seed fix, blickCluster A/B). Vorher-Basis: ~/games/.evidence/m11-render3d-wisp-nahband/wisp-nahband-after.json (Kern mit: 145,47°/+17,46 pp warm vs. ohne: 171,79°/0 %). Gates VOR erstem Edit fixieren: Kern-Warm-Verschub ≤ ±5° Hue UND ≤ ±3 pp warm; ERHALT Laterne-Lichtkreis (ZIELBILD Boden/Licht). Belege: ~/games/.evidence/m11-render3d-lantern-glow-daempfung/. Abnahme: Vorher-JSON committed + Gates in docs/lanes/m11-render3d-lantern-glow-daempfung.md fixiert.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T10:17:35Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-lantern-glow-daempfung übernommen. Rebase-Pflicht geprüft: Merge 0d0384b8 (m11-render3d-pilz-farb-ssot-aufraeumen) ist ancestor von main UND meinem HEAD. common.md nicht auffindbar (~/lf-runs existiert nicht) — inline-Regeln des Briefings gelten, in Lane-Doku dokumentiert."
+        },
+        {
+          "at": "2026-11-30T10:19:56Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 6cb9ccbd: Vorher-Basis fixiert (frische Stichprobe −23,84°/+15,85 pp, Abgleich wisp-nahband-Beleg ok), Gates vor erstem Edit fixiert (|ΔHue| ≤ 5°, Δwarm ≤ +3 pp, ERHALT Laterne-Lichtkreis + uPilzLights + details.ts bitgleich + LANTERN_RADIUS 12). Beleg: ~/games/.evidence/m11-render3d-lantern-glow-daempfung/wisp-nahband-vorher.json (0 JS-Fehler, RPL-S)."
+        }
+      ],
+      "created": "2026-11-30T10:17:30Z",
+      "updated": "2026-11-30T10:19:56Z"
+    },
+    {
+      "id": 24846,
+      "title": "m11-render3d-lantern-glow-daempfung K2: Kleinster wirksamer Hebel in lights.ts — Glow-Dämpfung nahe hellen Additiva",
+      "description": "Beitrag des additiven Lantern-Glow-Sprites (lights.ts lanternGlow, GLOW_OPACITY 0.5) nahe hellen additiven Quellen dämpfen: Luminanz-Gate über Blend-Faktoren (Screen-Blend src·(1−dst)), deterministisch, Terrain-Lichtkreis (PointLight + applyLanternReaction + worldfield Boden-Kreis) UNBERÜHRT. Zuerst EIN Hebel, dann bewerten. ERHALT: uLanternPos/uLanternParams-Kontrakt, applyLanternReaction-Pins, uPilzLights/Pilz-Glow, details.ts bitgleich, LANTERN_RADIUS 12. Abnahme: tsc rc=0, gezielte Tests grün.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T10:19:56Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: kleinster Hebel = Luminanz-Gate auf dem lanternGlow-Sprite über Custom-Blend-Faktoren (Screen-Blend src·(1−dst)) — Terrain-Lichtkreis/PointLight/applyLanternReaction unangetastet."
+        }
+      ],
+      "created": "2026-11-30T10:17:30Z",
+      "updated": "2026-11-30T10:19:56Z"
+    },
+    {
+      "id": 24847,
+      "title": "m11-render3d-lantern-glow-daempfung K3: Nachher-Probe + Test-Pins + Kontaktbogen vor/nach",
+      "description": "Nachher mit derselben Probe (--label nachher, Seed fix, blickCluster A/B): Gate Kern-Warm-Verschub aus K1 gegen Vorher geprüft. Test-Pins in tests/render3d-lantern-glow-daempfung.test.ts (Screen-Blend-Faktoren, ERHALT-Kontrakte). Kontaktbogen Nah-Szene vor/nach in shots/abnahme/m11-lantern-glow-daempfung-*.png. Komplette Suite + tsc + build grün, 0 JS-Fehler. AD >= 4/5 (scene-review-vs-target).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T10:17:30Z",
+      "updated": "2026-11-30T10:17:30Z"
     }
   ]
 }
