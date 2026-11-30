@@ -1,0 +1,22 @@
+Lane m11-palette-kuehl-chroma — Restpunkt 1 der Lane m11-render3d-fx-shapes (kuehle Signaturen grau statt kalt-eisig).
+
+Ergebnis (alle Commits: M6/M10-m11-palette-kuehl-chroma, Karten #23461-#23464):
+- K1: Verbraucher-Map + Vorher. Befund: Briefing-Basis (0.030/0.029/0.018) durch fremde
+  Merges ueberholt — frozen Probe misst Ist 0.106/0.125/0.081, Gate >= 0.05 bereits
+  erfuellt (post-dim-glow Chroma-Floor + boden-post-lichtkreis Crush-Toe).
+- K2: Kuehl-Chroma-Push im render3d-Tint-Pfad — NEUE Tabelle WEAPON_VFX_KUEHL_CHROMA
+  (frost/eternal_winter, soul absichtlich ohne Eintrag) + kuehlChromaTriple
+  (luma+hue-erhaltend, No-Clamp) in fx.ts writeQuad Pass 3. Plan-/Slot-Farben und alle
+  Warm-Ids bitgleich; PAL unveraendert (PAL-Deckel NICHT begrenzend — Instanz-Quelle 0.28,
+  3x ueber Deckel). Sweep mit festem Gitter (0.12-0.28), kein Hand-Tuning.
+- K3: tests/render3d-palette-kuehl.test.ts 9 Pins (Tabelle, Instanz-Tripel, Hue-Band
+  165-210 + Erhalt, Luma-Band, No-Clamp, Warm-Guard, Palette-Guard) — danach Fixpunkt.
+- K4: frozen Probe nachher-palette2: Kern-Chroma frost 0.2064 / ew 0.1451 / soul 0.0895
+  — GATE PASS; Near-White 0 %, Evo-Gate 0.2503, Quads 2-4, Kern-Luma-Band unveraendert,
+  Mesa Intel RPL-S, 0 JS-Fehler. Full-Suite 4435/4435 gruen, build rc=0, tsc rc=0.
+
+OFFEN (ehrlich): art-director-Lesbarkeit frost 3.5 / ew 3 (Schwelle 4) — soul_beacon 4 PASS.
+Ursache belegt: post.ts komprimiert Chroma grosser/dimmer additiver Kuehl-Glows
+(Quelle 0.28 -> gerendert 0.145-0.206). post.ts ist DRAUSSEN (ABGRENZUNG) — Uebergabe an
+m11-render3d-post-kuehl-bodenlicht (Team-Kanal-Post 72ad57). Karte #23464 blocked mit
+Messwerten; Code + Belege sind merge-reif.

@@ -176,4 +176,41 @@ Volllösungs-Crops aus dem Zielszene-Harness, Stand nach K2-Push).
 
 **art-director-Stichprobe (Farbe/Lesbarkeit, Schwelle >= 4/5 je Element):**
 
+- **Runde 1 (Zielwerte 0.20/0.24): FAIL** — frost 3 / eternal_winter 3.5 / soul_beacon 4
+  (PASS). Befund: der sichtbare Glow (Falloff/Bloom) waescht die Farbe aus; der
+  Kern-Chroma-Wert allein bildet Lesbarkeit nicht ab.
+- Fix (kein neuer Suchlauf, Sweep-Obergrenze): Zielwerte **0.28/0.28** → gerendert
+  frost 0.206 / ew 0.145 (frozen Probe nachher-palette2).
+- **Runde 2: weiterhin FAIL** — frost 3.5 / eternal_winter 3 / soul_beacon 4 (Referenz,
+  unverändert PASS). Richtung stimmt, Sättigung der grossen Flächen reicht der AD-Lesung
+  noch nicht.
+
+**PAL-Deckel-Pruefung (Supervisor-Steer): NICHT der begrenzende Faktor.** Der kuehle
+PAL-Chroma-Deckel (~0.09) wirkt nur auf die PLAN-Farbe (PAL-Mix). Die Instanz-Farbe wird
+durch `kuehlChromaTriple` auf Ziel-Chroma 0.28 gesetzt — No-Clamp belegt (chroma(nach) ===
+target, tests/render3d-palette-kuehl.test.ts), d. h. die Shader-Quelle liegt bereits 3x
+ueber dem Deckel; `src/palette.ts` speist die FX-Farbe zu keinem Punkt mehr (K2-Entscheidung).
+**Der begrenzende Faktor ist die Chroma-Kompression in `post.ts`** (fremder Claim, DRAUSSEN
+laut ABGRENZUNG): gemessen an der gleichen Pipeline rendert soul_beacon Quelle 0.067 → 0.104
+(post-Chroma-Floor hebt DIMME Glows an), waehrend ew Quelle 0.28 → nur 0.145 rendert und frost
+0.28 → 0.206 — post staucht die Chroma-Spanne und komprimiert helle/grosse additive Flaechen
+zur Neutralton-Seite (Schatten-Band + Grade-Knee aus boden-post-lichtkreis/post-dim-glow).
+Belege: `palette-kuehl-probe-nachher-palette2.json` (instance.chroma vs coreChroma).
+
+**Regelkonformer Stopp (Argus 28.11.-Regeln):** 2 AD-Runden und 1 Fixrunde; die weitere
+Chroma-Erhoehung hat laut Sweep-Trend abnehmenden Nutzen (ew rendert bei Quelle 0.28 nur
+0.145 — auf Quelle ~0.5 zu extrapolieren hieße Feuer-Sättigung auf Kuehl-Effekte, Identitaets-
+bruch) und die Hue-Rotation Richtung Cyan (soul 188°) wuerde frost/ew gegen soul verschmelzen
+lassen (fx-shapes-Restpunkt 2: Identität aus FARBE + Form). Der offene AD-Punkt liegt
+ausserhalb des Lane-Claims und wird an **m11-render3d-post-kuehl-bodenlicht** uebergeben:
+post.ts Schatten-Band/Grade-Knee schonen dimme/grosse additive Kuehl-Glows (Chroma-Erhalt
+statt Neutralton-Kompression), danach Re-Stichprobe.
+
+**Gate-Summary (frozen Probe nachher-palette2, Mesa Intel(R) Graphics (RPL-S), 0 JS-Fehler):**
+Kern-Chroma frost 0.2064 / ew 0.1451 / soul 0.0895 — **alle >= 0.05, Gate PASS** · Near-White
+0 % <= 4.16 % ✓ · Evo-Gate 0.2503 >= 0.20 ✓ · Quads 2–4/12 ✓ · Kern-Luma-Band unverändert
+(0.325/0.328/0.335 vs Vorher 0.327/0.329/0.336) ✓ · Warm-Kerne im Band (ember 0.557,
+lantern 0.336, flail 0.132, wrath 0.189, thunder 0.140) ✓.
+
+
 
