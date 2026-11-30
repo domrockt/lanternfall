@@ -58,3 +58,29 @@ Alle Mess-JSONs/PNGs außerhalb des Repos: `~/games/.evidence/m11-boss-hoehe-moo
 - Zielkarten-Tests grün (4 Dateien, 39 Tests): zielgroesse-klassen,
   kamera-zielbild, boss-sim-bind, boss-stage.
 
+## K3 — Nachher/Abnahme (#22996)
+
+**Nachher-Messung (`nachher.json`, 1280×720, Renderer Mesa Intel RPL-S, 0 Fehler):**
+
+| Boss | heightM | Bildhöhe @ dist | Band 2,4–3,0 m / ≥ 15 % |
+|---|---|---|---|
+| **moor_queen** | **2,50** | **15,69 % @ 25,00 m** | **✓ (vorher 10,72 % @ 1,75 m)** |
+| bell_golem | 2,70 | 16,66 % @ 25,51 m | ✓ unverändert |
+| bone_lord | 3,00 | 19,14 % @ 25,00 m | ✓ unverändert |
+| pale_shepherd | 2,90 | 18,37 % @ 25,16 m | ✓ unverändert |
+| coven | 2,80 | 16,67 % @ 23,24 m | ✓ unverändert |
+| hollow_king | 3,00 | 18,15 % @ 22,75 m | ✓ unverändert |
+
+- moor_queen 15,69 % @ 25,00 m ≥ 15 ✓ — Kreuzquelle: `~/games/.evidence/m11-render3d-zielgroesse-klassen/after-k2.json`
+  misst 15,69 % (Referenzebene) / 15,66 % roh @ 25,3 m — deckungsgleich.
+- Abnahme-Shot (in git): `shots/abnahme/m11-boss-hoehe-moorqueen-nachher.png`
+  (harness shot, MOORKÖNIGIN-Banner + Boss-Klassen sichtbar).
+- `npm run build` rc=0 · `npx tsc --noEmit` rc=0 · `npm test` rc=0 (416 Dateien).
+- Kamera-Distanz unverändert; keine anderen Bosse angefasst.
+
+## Offene Punkte
+
+- Keine. Der Bedarf aus requests.md `[m11-render3d-zielgroesse-klassen]` ist durch
+  Merge 10d4fa72 erfüllt; diese Lane dokumentiert das mit frischen Belegen und
+  schließt die Bedarfsmeldung ab (Hinweis für den Disponenten: Doppel-Lane zur
+  selben Meldung — Bedarf nach Merge nicht erneut schneiden).
