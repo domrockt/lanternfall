@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23939,
+  "next": 23944,
   "cards": [
     {
       "id": 1,
@@ -40825,6 +40825,106 @@
       ],
       "created": "2026-11-30T05:59:45Z",
       "updated": "2026-11-30T06:07:08Z"
+    },
+    {
+      "id": 23939,
+      "title": "m11-render3d-fels-wiring K1 Vorher-Baseline (graue Quader dokumentiert)",
+      "description": "Probe scripts/m11-fels-wiring-probe.mjs: rendert Spiel-Kamera-Shots an N-/O-/W-Rand + S-Klippe (Ist: Terrain-Material + Vertexfarbe = graue Quader), misst Wand-Region-Luminanz/Farbstich, 0 JS-Fehler, Renderer Mesa Intel (kein SwiftShader). Belege nach ~/games/.evidence/m11-render3d-fels-wiring/. AK: probe.json pass=true, 4 Vorher-PNGs existieren, Baseline-Werte in Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T04:47:24Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Vorgänger gemerged (boden-flatgreen 243f3d3f, fels-tex e22f1327), rock-set-Datenbasis vorhanden. Probe scripts/m11-fels-wiring-probe.mjs wird gebaut."
+        },
+        {
+          "at": "2026-11-30T05:37:35Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit ebcfc41f): Probe + Vorher-Baseline grün (4 Shots N/O/W/S, pixelStd 0.017-0.033 = graue Quader belegt, 0 JS-Fehler, Renderer Mesa Intel RPL-S), Gates G1-G5 vor Edit fixiert, Merge-Status der Vorgänger geprüft (243f3d3f + e22f1327 Vorfahren von main). Belege: ~/games/.evidence/m11-render3d-fels-wiring/vorher-*"
+        },
+        {
+          "at": "2026-11-30T06:23:00+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #23703, Merge branch m11-render3d-fels-wiring"
+        }
+      ],
+      "created": "2026-11-30T04:45:39Z",
+      "updated": "2026-11-30T05:37:35Z"
+    },
+    {
+      "id": 23940,
+      "title": "m11-render3d-fels-wiring K2 Fels-Material (rock-set verdrahtet)",
+      "description": "worldfield.ts: Fels-Kacheln aus assets/world/rock-set.ts (fels_basis) in TERRAIN_FRAG für Barrier-Wandflächen (aRock-Attribut), UV nach Wandnormale (Seiten-UVs existieren schon), Kachelung 4 m (128 Texel/m), Schichten horizontal. Boden-Pfad bitgleich (role=0 → alter Code). AK: npx tsc --noEmit grün, gezielte Tests grün, Probe zeigt Fels-Textur an N/O/W.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T05:44:41Z",
+          "by": "build",
+          "text": "todo → doing: K2 Start: Fels-Material — rock-set-Kacheln (fels_basis/krone/fuss) in TERRAIN_FRAG für Barrier-Wandflächen (aRock-Attribut, Projektion nach Wandnormale, 4-m-Kachel = 128 Texel/m), Boden-Pfad bitgleich."
+        },
+        {
+          "at": "2026-11-30T06:10:15Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 5463dab2): Fels-Material verdrahtet, ERHALT-Pins 52+6 grün, tsc rc=0. Probe-Lauf 1 (k2-fels-material): Textur sichtbar — wallRect pixelStd nord 0.051 / ost 0.052 / sued 0.041 (Baseline 0.017-0.033), 0 JS-Fehler. Offen für K3/K4: west 0.025 < G1-0.04 (Nebel+Streifblick), Krone G2 knapp FAIL (0.095 vs 0.085), ost-Fuß durch Terrainkante verdeckt (Messdefinition K3 anpassen, Probe-Lauf 2). Belege: ~/games/.evidence/m11-render3d-fels-wiring/k2-fels-material-*"
+        },
+        {
+          "at": "2026-11-30T06:23:00+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #23704, Merge branch m11-render3d-fels-wiring"
+        }
+      ],
+      "created": "2026-11-30T04:45:39Z",
+      "updated": "2026-11-30T06:10:15Z"
+    },
+    {
+      "id": 23941,
+      "title": "m11-render3d-fels-wiring K3 Krone + Fuß + AO-Kontakt",
+      "description": "Wand-Bänder nach rock-set ROCK_WALL_BANDS: Krone (Moos-/Graskante, fels_krone) oben, Fuß (Geröll, fels_fuss) unten + dunkler AO-Kontakt-Schatten am Wandfuß, weiche Kante zum Boden. Grenz-Check Krone-Tint gegen G2-Band (Median ≤ 0,34). Geröll-GLB-Props NICHT doppeln (eigener Job m11-worldgen-fels-fuss-cluster; geroell-bindung nicht gemergt → dokumentierter offener Punkt). AK: Probe-Shots zeigen Krone/Fuß, G2-Check im Probe-JSON.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T06:10:15Z",
+          "by": "build",
+          "text": "todo → doing: K3 Start: Krone (Band-Tints nach ROCK_WALL_BANDS) + Fuß-AO + G2-Grenz-Check (Kronen-Kachel-Median ≤ 0.34 als Test-Pin); Fuß-Messung an der Wandebene korrigieren (Probe-Lauf 2)."
+        },
+        {
+          "at": "2026-11-30T06:18:19Z",
+          "by": "build",
+          "text": "doing → blocked: Abschlussbudget (Supervisor 2026-11-30): Lane endet nach K2. Restpunkte stehen in docs/lanes/m11-render3d-fels-wiring.md (Abschnitt 'Offene Restpunkte') — nicht mehr nachgebaut. K3: Krone/Fuß-Feinschliff + Fuß-Messdefinition an Wandebene (Probe-Lauf 2) + G2-Kriterium gegen Kachel-Datenbasis prüfen."
+        }
+      ],
+      "created": "2026-11-30T04:45:39Z",
+      "updated": "2026-11-30T06:18:19Z"
+    },
+    {
+      "id": 23942,
+      "title": "m11-render3d-fels-wiring K4 Geometrie-Jitter + Licht",
+      "description": "Vertex-Jitter/schräge Facetten an Wandflächen (Low-Poly bleibt, Innenkante exakt Kartengrenze: Jitter nur nach außen/Y — Pin BARRIER_REACH_GAP_M unverletzt), Flanken heller als Kronen-Schatten, Mondkante darf greifen, kein Schwarz-Saufen (Wand-Luminanz-Minimum im Probe-JSON). AK: Probe misst Flanken-/Kronen-Luminanz, Tests grün.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T06:18:19Z",
+          "by": "build",
+          "text": "todo → blocked: Abschlussbudget (Supervisor 2026-11-30): Lane endet nach K2. Restpunkte stehen in docs/lanes/m11-render3d-fels-wiring.md (Abschnitt 'Offene Restpunkte') — nicht mehr nachgebaut. K4: Vertex-Jitter (nur nach außen/Y), Flanken-Licht gegen G4/G5, FIX: N-Wand-Krone ist vertikales Quad in der Wandebene (axis-z-Zweig) statt horizontaler Krone — in Lane-Doku dokumentiert."
+        }
+      ],
+      "created": "2026-11-30T04:45:39Z",
+      "updated": "2026-11-30T06:18:19Z"
+    },
+    {
+      "id": 23943,
+      "title": "m11-render3d-fels-wiring K5 Abnahme + lane-done",
+      "description": "Abnahme-Shots Spiel-Kamera N/O/W + S-Klippe nach shots/abnahme/m11-fels-wiring-*.png (explizit git add), art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target) inkl. Re-Abnahme Kacheln (Kontaktbogen shots/abnahme/m11-fels-tex-kontaktbogen.png) in derselben Runde; 0 JS-Fehler im Probe-Harness; Lane-Doku docs/lanes/m11-render3d-fels-wiring.md; .lane-done.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T06:18:19Z",
+          "by": "build",
+          "text": "todo → blocked: Abschlussbudget (Supervisor 2026-11-30): Lane endet nach K2. Restpunkte stehen in docs/lanes/m11-render3d-fels-wiring.md (Abschnitt 'Offene Restpunkte') — nicht mehr nachgebaut. K5: Abnahme-Shots shots/abnahme/m11-fels-wiring-*.png + art-director ≥ 4/5 inkl. Kacheln-Re-Abnahme (Kontaktbogen) stehen aus; K2-Probe-Lauf 1 belegt Textur-Sichtbarkeit (nord 0.051/ost 0.052/sued 0.041 pixelStd)."
+        }
+      ],
+      "created": "2026-11-30T04:45:39Z",
+      "updated": "2026-11-30T06:18:19Z"
     }
   ]
 }
