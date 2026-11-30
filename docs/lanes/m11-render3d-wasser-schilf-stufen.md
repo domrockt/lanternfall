@@ -95,8 +95,73 @@ Evidence-Gaming).
 
 ## K4 — Abnahme (#24651)
 
-(siehe unten, wird mit der Abnahme gefüllt)
+**Tests:** `tests/render3d-wasser-schilf-stufen.test.ts` 9/9 — Neuwerte gepinnt
+(STEP_M 0.18 / LO 0.4 / THR_HI 0.85, EDGE 0.25/0.75 = Härte 0.5, Stufen mean
+≥ 1.2 / ≥ 10 von 12 / max ≤ 3, Anstieg ≤ 0.35 der Rampenbreite) + Erhalt-Pins
+(TAPER 0.45, maxHalfW < 0.1 über 12 Horste, Achse = Silhouette, Fleck-Anker
+REED_FLECK_BASE_M 0.9, SOFT_CAP 0.25, lenK/stepK/fill/gain/soft/jitter/drift
+gepinnt, 2–6-px-Fenster, Plateau-Kern wEdge = 1, Determinismus bitgleich).
+
+**Abnahme-Shots (git, gleicher Shore-Viewpoint wie w3/w4-Probe, T=7.25):**
+`shots/abnahme/m11-wasser-schilf-stufen-mondpfad-schilf-{vorher,nachher}.png`
++ Zoom-Paare `…-zoom-dash-paar.png` (4×, links vorher | rechts nachher) und
+`…-zoom-schilf-paar.png` (3×). Quelle: Probe-Shots in
+`~/games/.evidence/m11-render3d-wasser-schilf-stufen/`.
+
+**Vorher/Nachher (Probe, iGPU Mesa RPL-S, Determinismus 2× bitgleich je Lauf):**
+
+| Metrik | vorher-stufen | nachher-stufen | Bewertung |
+|---|---|---|---|
+| JS-Stufen mean (12 Horste) | 0.917 | **1.333** | ≥ 1.2 ✓ (+0.42) |
+| JS Horste mit ≥ 1 Stufe | 10/12 | **11/12** | ✓ |
+| JS Stufen max / maxHalfW | 2 / 0.090 m | 3 / 0.090 m | max ≤ 3 ✓, < 0.1 m ✓ |
+| Pixel-Stufen (4 messbar) | [0,0,0,3] | [0,0,0,2] | Messgrenze s. K1 (Sättigung), Truth = JS-Profil |
+| dashPeakContrast (Pixel) | 0.1460 | 0.1464 | gleich ✓ (kein Kontrast-Edit) |
+| Dash-Kantenanstieg mean/med (Pixel) | 1.394 / 1.282 px | **1.320 / 1.219 px** | härter ✓ (−5 %) |
+| Dash-Kantenanstieg mean/med (JS je Seed, n=83) | 0.526 / 0.532 px | **0.438 / 0.444 px** | härter ✓ (−17 %, = riseFrac 0.2128) |
+| maxRunPx / gapFrac | 4.80 / 1.0 | 4.80 / 1.0 | 2–6-px-Fenster + Kette ✓ |
+| Erhalt-Gates (Probe) | alle grün | alle grün | mirrorLift/tealFrac/deep/accentFrac/silLift ✓ |
+
+**art-director-Sichturteil (Runde 1): PASS** — ① Schilf-Spiegel-Stufen **Note 3**:
+im 8×-Crop klar organisierte Kontur (breiter Kopf, Stufe, schmaler Stiel, Fuß)
+statt glatter Wisch; Luma-Beleg AD: Spalten gestuft (27,27,27,28 → 35,36,27,28);
+keine Regression, Fleck-Anker unverändert. ② Oberste Dashes **Note 3,5**:
+Helligkeit unverändert (bright mean 142,0 → 142,6 — kein Kontrast-Zuwachs ✓),
+Kette Position+Breite identisch, ~28 weiche Randpixel entfernt, obere Flanken
+sauberer („hartes Nachziehen der Kante"). „muss neu: nichts".
+AD-Hinweise (dokumentiert, nicht blockierend):
+- Stufen im Shore-Frame an nur einem Horst sichtbar — Erklärung: der Frame
+  enthält wenige gespiegelte Horste (Pixel-Messweg: 4 messbar, 1 gesättigt);
+  die Flächigkeit ist im formgleichen JS-Profil über 12 Horste belegt
+  (11/12 mit Stufe). „Stufen auf weitere Horste ausrollen" bleibt offener
+  Punkt (s. unten).
+- Crisp-Zuwachs der Dashes dezent — bewusst: weitere Verengung des
+  Remap-Fensters wurde unterlassen (Pixel-Smoothing dominiert, Aliasing-
+  Risiko, Erhalt der Kette Vorrang).
+- Nebenfund „Mikro-Dash oben rechts gekürzt": erwartet, kein Ketten-Eingriff —
+  das Remap setzt t < EDGE_LO auf 0, Dim-Fringe-Pixel fällen unter die
+  Lauf-Schwelle; Dash-Geometrie (lenK/stepK/fill) ist gepinnt (Test-Pin).
+
+## Offene Punkte
+
+1. Pixel-Stufen-Zähler misst auf main nur 4 von 16 Horsten (Maske/segN-Filter)
+   und saturiert nahe dem Ufer am 0.14-hi-Rand (Umfeld dunkler seit
+   wasser-ufer-saum/wasser-saum-rest) — Erhalt-Truth bleibt das formgleiche
+   JS-Profil; ein robuster Pixel-Zähler (z. B. Gradient-basierte Kantenfindung
+   statt Bisektion) ist Bedarf für eine Folge-Karte am Probe, nicht an water.ts.
+2. w3-Punkt 3 (60-fps-Flicker) wurde von w4-fein bereits gemessen (deltaP95 0.0)
+   und bleibt dort dokumentiert — diese Lane hat den Flicker-Teil bewusst nicht
+   dupliciert.
+3. Probe-`pass:false` des w2-internen 0.154-Gates bleibt strukturell (siehe
+   w3-Doku; diese Lane nutzt das Briefing-Tor 0.05).
 
 ## Verifikation
 
-(siehe unten)
+tsc rc=0 · tests/render3d-wasser-schilf-stufen 9/9 · Vorgänger w3 8/8 + w4 8/8 +
+ufer-w2/mondpfad-spiegel grün · **Full-Suite 457/457 Dateien, 4658/4658 Tests
+rc=0** · `npm run build` rc=0 (K2, K3) · iGPU
+`Mesa Intel(R) Graphics (RPL-S)`, kein SwiftShader ·
+Determinismus 2× bitgleich (vorher-, zwischen-k2- UND nachher-Probe) ·
+water.ts-Edits gesamt: 2 Konstanten-Edits (K2, K3 — Sweep/Suchskript je 1 Lauf,
+kein Hand-Loop) · Probe-Edits nach erstem Lauf: 1 (Sättigungs-Markierung +
+WS-Filter, Budget 2)
