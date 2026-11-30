@@ -1,0 +1,12 @@
+{
+ "name": "spider",
+ "image": "/home/ai/games/.assetforge/done/20261130-130706-spider-konzept-ff88/spider-konzept_v1.png",
+ "description": "A chibi-like grave spider: round bulbous abdomen and a smaller compact head-body in dark night-slate blue-black (#1E2A3A), eight long jointed legs arranged clearly in four visible pairs, a bone-white broken marking (#B8C4C2) on the back of the abdomen, a small cluster of pale bead eyes at the front of the head so both side profiles keep at least one pale eye visible, short fangs, clean flat colors with three distinct shading tones, thick solid outlines around every leg, clear bold silhouette with all eight legs separate, in A-pose facing the camera, full body, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": ["#1E2A3A", "#B8C4C2"],
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691): Konzept v1 (4 Beinpaare getrennt lesbar, Knochen-Markierung klar); Palette nightSlate/bone aus src/palette.ts."
+}

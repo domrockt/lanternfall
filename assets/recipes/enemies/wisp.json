@@ -1,0 +1,12 @@
+{
+ "name": "wisp",
+ "image": "/home/ai/games/.assetforge/done/20261130-130706-wisp-konzept-72d6/wisp-konzept_v1.png",
+ "description": "A chibi-like floating will-o-the-wisp spirit: a teardrop-shaped flame body of warm lantern amber (#FFD77A) around a pale glowing core (#FFEEB0), sitting in a small dark clay-brown bowl-shaped lantern cup at its base, a thin tail of a few fading ember sparks trailing behind, no limbs, hovering, big friendly look, clean flat colors with three distinct shading tones, soft but clearly readable flame silhouette with thick solid outline, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": ["#FFD77A", "#FFEEB0"],
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691): Konzept v1 (Schale + Flamme + Funkenzug klar getrennt); Palette lantern/glow aus src/palette.ts. Irrlicht schwebt — elev gesetzt."
+}

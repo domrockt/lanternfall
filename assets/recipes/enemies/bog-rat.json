@@ -1,0 +1,12 @@
+{
+ "name": "bog-rat",
+ "image": "/home/ai/games/.assetforge/done/20261130-130706-bog-rat-konzept-fd2f/bog-rat-konzept_v1.png",
+ "description": "A chibi-like plump swamp rat with wet ember-brown fur (#7A331A) over a rounded strongly hunched body, a dark night-slate belly (#1E2A3A) one full shade cooler than the fur, a long thin naked pink-brown tail trailing on the ground, small round ears on top of the head, a pointed snout with a lighter muzzle, two tiny beady pitch-black eyes set on the sides of the head so both side profiles show one dark glossy eye circle, short sturdy legs with small pale claws, clean flat fur colors with three distinct shading tones and no fur-strand noise, thick solid outlines around the whole silhouette, clear bold shape, in A-pose facing the camera, full body visible including the tail, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": ["#7A331A", "#1E2A3A"],
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691): Konzept v1 aus 4 Varianten (klarste Silhouette, Schwanz + Pfoten sichtbar, Sept-Auge lesbar); Palette nach ZIELBILD Moor (emberBrown/nightSlate). Bremse max 2 Anlaeufe je Typ."
+}
