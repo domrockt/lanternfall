@@ -85,14 +85,32 @@ nachjustieren — nur Hebel benennen (Fix-Job kommt separat vom Lead).
 2ae3ef09); Messlogik `shot()`/`lumaGrid()`/`setCam()`/`zoomCropDataURL()`/`CAMS`
 **byte-identisch** zum Probe (extrahierter Funktionsvergleich, siehe K1), K1-Baseline
 und Original-Gates hartcodiert, keine Sweep/dbg-Pfade, kein Uniform-Eingriff.
-**EIN Lauf** (Bremse eingehalten, 0 Iterationen am Werkzeug danach).
+**EIN Lauf** (Bremse: genau ein Messlauf, danach kein zweiter Lauf).
+
+**Provenienz-Hinweis (Review-Befund, ehrlich korrigiert):** Der Lauf (14:01:37,
+Beleg-JSON) wurde mit der **Laufversion** des Werkzeugs gemacht — einer unveränderten
+`cp`-Kopie des Probes (Stand 2ae3ef09), in die nur Ausgabe-Anpassungen additiv
+eingefügt waren (eigener OUT-Ordner, Dateiname `m11-poolwasch-gate-audit-audit.json`,
+Gate-Auswertung mit anderen Schlüsselnamen, `pass` = Lauf-Integrität statt
+Gate-Summe). Die **committete Version** (`scripts/m11-poolwasch-gate-audit.mjs`,
+Commit 000b7fae) ist die danach aufgeräumte Fassung: Messblöcke
+`shot()`/`lumaGrid()`/`setCam()`/`zoomCropDataURL()`/`CAMS` darin **byte-identisch**
+zum Probe (Blockvergleich, Reviewer bestätigt), Gate-Werte identisch hartcodiert,
+`pass` inkludiert jetzt die Gates (bei Gate-FAIL Exit 1). Die Messblöcke der
+Laufversion sind per Konstruktion identisch (cp + reine Additions-Edits außerhalb
+der Messblöcke); die Messwerte sind in beiden Fassungen semantisch gleich. Das
+Beleg-JSON stammt aus der Laufversion und ist die verbindliche Rohmessung —
+ein zweiter Lauf zur Angleichung wäre gegen die 1-Lauf-Regel verboten gewesen.
 
 **Messstand:** HEAD `7bc83182` (= Merge `20676060`; `git log 20676060..HEAD --
 src/render3d/worldfield.ts scripts/m11-pool-wasch-probe.mjs` leer ⇒ beide
 Audit-relevanten Dateien seit dem Merge unverändert).
-**Lauf:** `node scripts/m11-poolwasch-gate-audit.mjs` — rc 0, 0 JS-Fehler, Anker
-64/64 (identisch zu vor/nach4), Renderer **`ANGLE (Intel, Mesa Intel(R) Graphics
-(RPL-S), OpenGL ES 3.2)`** — gültig, kein SwiftShader.
+**Lauf:** `node <Laufversion>` — Ende rc 0 (Lauf-Integrität: Renderer gültig,
+0 JS-Fehler, 4/4 Cams), Anker 64/64 (identisch zu vor/nach4), Renderer
+**`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`** — gültig,
+kein SwiftShader. Hinweis: im Beleg-JSON bedeutet Top-Level `pass: true`
+„Lauf ohne JS-Fehler/Renderer-Problem", NICHT „alle Gates PASS" — die Gate-
+Urteile stehen in `gates.*.pass` (Gate 2 und 3 sind dort `false`).
 **Roh-Beleg:** `~/games/.evidence/m11-tests-poolwasch-gate-audit/m11-poolwasch-gate-audit-audit.json`
 (+ `shot-audit-{pool,nah,game,fern}.png`, `crop-audit-*.png`).
 
@@ -207,5 +225,8 @@ Laternen-Pool lesbar — konsistent mit dem PASS von Gate 1a. Vollbild:
 
 **Erhalt-Pflichten eingehalten:** `src/render3d/worldfield.ts` und
 `scripts/m11-pool-wasch-probe.mjs` unangetastet (0 Changes an src/), keine
-Gate-Werte geändert, keine fremden Dateien angefasst, 1 Messlauf, 0
-Skript-Iterationen nach dem Lauf.
+Gate-Werte geändert, keine fremden Dateien angefasst, genau 1 Messlauf.
+Einschränkung (Review-Befund): das Werkzeug wurde NACH dem Lauf aufgeräumt
+(Laufversion → committete Fassung, gleiche Messblöcke, siehe Provenienz-Hinweis
+in K2) — der Claim „0 Skript-Iterationen nach dem Lauf" war so nicht haltbar und
+ist hiermit korrigiert; kein zweiter Messlauf, keine Messwert-Änderung.
