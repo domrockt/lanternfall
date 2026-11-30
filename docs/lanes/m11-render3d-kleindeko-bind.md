@@ -54,8 +54,12 @@ Schattierungs-Lesbarkeit) wird im Merge-Brief erwähnt; totholzast + wurzel bind
 - Overview-Shot (Kargheit): `shots/abnahme/m11-kleindeko-vorher-overview.png`
   (+ Kopie in ~/games/.evidence/m11-render3d-kleindeko-bind/)
 - Mess-JSON: `~/games/.evidence/m11-render3d-kleindeko-bind/kleindeko-vorher.json`
-  (Renderer-String, JS-Fehler, feldweite Instanzen je Rezept, Budget-Ist)
-- Ergebnisse: siehe Probe-Ausgabe unten (nachgeführt).
+- **Ergebnis (PASS):** feldweit 0 Instanzen je Rezept (Lücke belegt), kein EXTRAS-Eintrag,
+  moor-knochen ungebunden, 0 JS-Fehler, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics
+  (RPL-S), OpenGL ES 3.2)` (gültig, kein SwiftShader).
+- Budget-Baseline: glbInstances 161, fallbackInstances 98, binding-budgetSkipped 807
+  (5000er-Cap, Bindungs-Pfad — bleibt von dieser Lane unberührt), feldweite
+  Kleindeko-Tris 0. Frame-Status im Overview: calls 29, tris 621722.
 
 ## K2 Wiring (#26308)
 
