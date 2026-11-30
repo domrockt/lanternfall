@@ -42715,9 +42715,15 @@
    "id": 24688,
    "title": "m11-render3d-pilz-farb-ssot-aufraeumen K1: Inventar aller 0x3fd0c9/0x59ffe6-Referenzen (src/+tests/) als Tabelle in docs/lanes/m11-render3d-pilz-farb-ssot-aufraeumen.md",
    "description": "grep-Inventar aller 0x3fd0c9/0x59ffe6-Referenzen in src/ + tests/; Tabelle in docs/lanes/m11-render3d-pilz-farb-ssot-aufraeumen.md (Ort, was geaendert wird, was als Historie bleibt). AK: Tabelle belegt jede Fundstelle mit Entscheidung (Aenderung/Historie).",
-   "column": "doing",
+   "column": "review",
    "assignee": "coder",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-11-30T09:54:48Z",
+     "by": "coder",
+     "text": "K1 fertig: Inventar-Tabelle in docs/lanes/m11-render3d-pilz-farb-ssot-aufraeumen.md, Commit c11f3268. Befund: lights.ts-Kommentar bereits SSOT (4628154d)."
+    }
+   ],
    "created": "2026-11-30T09:52:29Z",
    "updated": "2026-11-30T09:52:35Z"
   },
@@ -42725,11 +42731,11 @@
    "id": 24689,
    "title": "m11-render3d-pilz-farb-ssot-aufraeumen K2: lights.ts-Kommentar auf SSOT-Stand korrigieren (nur Kommentar, 0 Code-Aenderung)",
    "description": "lights.ts ~Z.355-365 Kommentar: veraltete Behauptung 0x3fd0c9 als Licht-Farbe auf SSOT-Stand (PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE = 0x59ffe6, props.ts Z.254) bringen. Nur Kommentar, kein Verhalten. Quelle: requests.md 2026-11-29 Lane m11-worldgen-mushlight-tint. AK: npx tsc --noEmit gruen, Tests pilz-punktlicht + pilz-dezim gruen.",
-   "column": "backlog",
+   "column": "doing",
    "assignee": "coder",
    "notes": [],
    "created": "2026-11-30T09:52:29Z",
-   "updated": "2026-11-30T09:52:29Z"
+   "updated": "2026-11-30T09:54:48Z"
   },
   {
    "id": 24690,
