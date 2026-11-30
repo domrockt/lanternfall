@@ -1077,6 +1077,11 @@ export class DetailLayer {
   readonly count: number;
   /** Instanzen je Detail-Art (Probe-Zähler, ambient-life K1 — rein beobachtend). */
   readonly countsByKind: Record<string, number>;
+  /** Irrlicht-Instanzen (ruinen-anker K3: Anker->Cluster-Mapping der Probe —
+   *  rein beobachtend, kein Renderpfad). */
+  readonly wisps: DetailInstance[];
+  /** Anker der sichtbaren Ruinen (ruinen-anker K3 — rein beobachtend). */
+  readonly ruinAnchors: RuinAnchor[];
 
   constructor() {
     this.mood = makeMoodUniforms();
@@ -1105,6 +1110,8 @@ export class DetailLayer {
     const fireflies = makeFireflies();
     countsByKind["glow"] = fireflies.length; // K3: aktive Glühwürmchen (8–15)
     const wisps = makeWisps(); // tuerkis K2: Irrlichter (30–60)
+    this.wisps = wisps;
+    this.ruinAnchors = wispRuinAnchors();
     countsByKind["wisp"] = wisps.length;
     this.countsByKind = countsByKind;
     // Beleg-Hook (Muster __lf3dHero/__lf3dBillboards): Probe greift über die

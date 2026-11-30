@@ -40505,27 +40505,38 @@
       "id": 23724,
       "title": "m11-render3d-wisp-ruinen-anker K2: WISP-Cluster an Ruinen-Anker binden (details.ts)",
       "description": "Abnahmekriterium: min. 1 Cluster je sichtbarer Ruine deterministisch an der Ruinen-Position (Seed-abgeleitet, Stil der bestehenden Cluster-Verteilung); bisherige Cluster (Blick+3 Pilz) unveraendert; WISP-Formen/Halo/Dither bitgleich; wisp-form-Pins gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev (Jonas)",
       "notes": [
         {
           "at": "2026-11-30T05:24:17Z",
           "by": "build",
           "text": "todo → doing: K1 in review (Commit d622ab9b). Jetzt K2: WISP-Ruinen-Cluster in makeWisps (Stil atMush, 2 Irrlichter je sichtbarer Ruine)."
+        },
+        {
+          "at": "2026-11-30T05:30:01Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Commit 207c067c — makeWisps bindet 4 Ruinen-Anker (ruinLandmarks), je 2 Irrlichter <=0.4m; Blick-/Pilz-Cluster unveraendert. Geprueft: tsc rc=0; wisp-form+dichte+akzente+korridor 42/42 gruen; Full-Suite 4504/4504; npm run build gruen. Verifikation (tsx, ~/tmp): wisps 150, je Ruine 2 Wisps <=1m, deterministisch."
         }
       ],
       "created": "2026-11-30T05:17:21Z",
-      "updated": "2026-11-30T05:24:17Z"
+      "updated": "2026-11-30T05:30:01Z"
     },
     {
       "id": 23725,
       "title": "m11-render3d-wisp-ruinen-anker K3: Probe + Tests + Kontaktbogen + Lane-Doku",
       "description": "Abnahmekriterium: scripts/m11-wisp-ruinen-anker-probe.mjs (Anker->Cluster-Mapping Distanz ~0, Clusterzahl, corridor/NW in Baendern, 0 JS-Fehler) + tests/render3d-wisp-ruinen-anker.test.ts gruen; Kontaktbogen shots/abnahme/ mit AD-Urteil >= 4/5; Belege in ~/games/.evidence/m11-render3d-wisp-ruinen-anker/.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev (Jonas)",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T05:30:01Z",
+          "by": "build",
+          "text": "todo → doing: K2 in review. Jetzt K3: Probe + Tests + Kontaktbogen + Lane-Doku."
+        }
+      ],
       "created": "2026-11-30T05:17:21Z",
-      "updated": "2026-11-30T05:17:21Z"
+      "updated": "2026-11-30T05:30:01Z"
     }
   ]
 }
