@@ -2295,6 +2295,22 @@ export function bootBellGolemPropProbe(): void {
     pose: () => JSON.parse(JSON.stringify(bellGolemPose(poseTick))),
     layer: () => layer,
     anchor: () => anchor,
+    // Probe-Hilfe (Lane m11-render3d-bellgolem-kloeppel): Bildschirmposition des
+    // Klöppel-Balls (Mittelpunkt + Radius in px) für die Kontrast-Messung des
+    // Probes. NUR im Probe-Entry (nicht im Frame-Pfad, darf allozieren).
+    ballScreen: (): { cx: number; cy: number; rpx: number } | null => {
+      if (!layer) return null;
+      layer.clapper.updateMatrixWorld(true);
+      const ball = layer.clapper.children[1] as THREE.Mesh; // [rod, ball]
+      const wp = new THREE.Vector3();
+      ball.getWorldPosition(wp);
+      const p = wp.clone().project(camera);
+      const cx = (p.x * 0.5 + 0.5) * 1280;
+      const cy = (1 - (p.y * 0.5 + 0.5)) * 720;
+      const d = camera.position.distanceTo(wp);
+      const rpx = (BELL_GOLEM_CLAPPER_BALL_R / d) * (720 / (2 * Math.tan((25 * Math.PI) / 360)));
+      return { cx, cy, rpx };
+    },
   };
 }
 
