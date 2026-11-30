@@ -248,3 +248,22 @@ Lead-Entscheidung ⇒ keine Re-Verify-Schleifen). Stand geprüft:
   `node scripts/m11-wasser-schilf-zaehler-v2.mjs --tag=v2-lauf5` nach dem Hash-Fix.
 Lane endet erneut OHNE `.lane-done` — Abnahmekriterium (40/40 Horste, 0 >1-Stufen-Abweichungen
 vs. JS-Truth) ist ohne den water.ts-Hash-Fix (fremd, Lead-Entscheidung) nicht erfüllbar.
+
+**Versuch 3 (Fortsetzungs-Job, 14:49Z) — Triage ohne Änderung, Regel 66 befolgt
+(blocked auf Lead-Entscheidung ⇒ keine Re-Verify-Zyklen, kein Render-Lauf):**
+- Keine neue Lead-Entscheidung nach der INFO-Antwort auf c5aeb7 (14:47Z): teamchat-Tail
+  zeigt keine Antwort auf 14:47Z; requests.md (14:4xZ) weiterhin letzter Bedarfs-Eintrag;
+  kein Float32-Hash-Job in .dispatch/queue.
+- water.ts auf origin/main unverändert (`git log -3 origin/main -- src/render3d/water.ts`
+  = letzte Änderung 31946ab4 aus m11-wasser-saum-rest, `git diff c2623361 origin/main --
+  src/render3d/water.ts` = leer).
+- Eskalationsschleife geschlossen: (b)-Scheitern an tech-lead gemeldet (e581a1, 14:34Z,
+  Folgelane), Root-Cause-Klassengleichheit an Dora bestätigt (1a6a8a, 14:44Z), INFO an argus
+  (14:47Z). Kein weiterer Chat-Druck (Loop-Bremse >6/2 h).
+- Entscheidungsbedarf unverändert an den Lead: (1) float32-konformer JS-Hash in water.ts
+  (dot per Math.fround + GPU-sin-Genauigkeit) ⇒ reedMirrorSilhouetteAt wird Render-Truth,
+  Tor „0 dev>1“ wird erfüllbar, dann Lauf 5 mit UNVERÄNDERTER Probe
+  (`node scripts/m11-wasser-schilf-zaehler-v2.mjs --tag=v2-lauf5`); oder (2) Tor-Definition
+  ändern (Sichtbarkeits-Messbein v2-Zähler, Geometrie-Assertions auf Hash-Fix verschieben).
+Lane endet OHNE `.lane-done` — Grund unverändert: Abnahmekriterium ohne Lead-Entscheidung
+zum water.ts-Hash-Fix (fremd geclaimed) nicht erfüllbar.
