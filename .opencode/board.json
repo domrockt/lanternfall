@@ -40035,25 +40035,36 @@
       "id": 23462,
       "title": "m11-palette-kuehl-chroma K2: chromatischere Kuehl-Farbe(n) im render3d-Tint-Pfad",
       "description": "AK: Hebel (Hue 165-210) bevorzugt im render3d FX-Tint-Pfad (fx.ts/weaponsVfx.ts); PAL-Aenderung nur, wenn belegt dass kein v1-Sprite-Pin bricht (Warm-Palette bytegleich, Palette-Guard-Tests gruen); Entscheidung dokumentiert; fx-shapes Gates + tuerkis-Korridor + kern-sat Luma-Band unveraendert (ERHALT-Pflicht).",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T03:21:43Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: WEAPON_VFX_KUEHL_CHROMA-Tabelle (weaponsVfx.ts) + Anwendung in fx.ts writeQuad Pass 3; Sweep via scripts/m11-palette-kuehl-probe.mjs --sweep (festes Gitter)"
+        },
+        {
+          "at": "2026-11-30T03:41:21Z",
+          "by": "build",
+          "text": "doing → done: K2: WEAPON_VFX_KUEHL_CHROMA frost 0.20/ew 0.24 im render3d-Tint-Pfad (writeQuad Pass 3, luma+hue-erhaltend); Sweep-Beleg palette-kuehl-probe-sweep.json (Mesa RPL-S, 0 JS-Fehler); PAL unveraendert (dokumentiert); fremde Pin-Tests 46/46 gruen, Full-Suite 4424/4426 (2 Fremd-Flakes isolation-gruen), build rc=0. Commit siehe git log."
         }
       ],
       "created": "2026-11-30T02:59:11Z",
-      "updated": "2026-11-30T03:21:43Z"
+      "updated": "2026-11-30T03:41:21Z"
     },
     {
       "id": 23463,
       "title": "m11-palette-kuehl-chroma K3: gepinnter Test tests/render3d-palette-kuehl.test.ts",
       "description": "AK: Test pinnt Kern-Chroma-Konstanten der 3 kuehlen Signaturen (frost/eternal_winter/soul_beacon), Warm-Farben bitgleich (ember/lantern/flail/wrath/thunder Kern-Pins unveraendert), Palette-Guard-Invariante; npx vitest run tests/render3d-palette-kuehl.test.ts gruen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T03:41:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: gepinnter Test tests/render3d-palette-kuehl.test.ts"
+        }
+      ],
       "created": "2026-11-30T02:59:11Z",
-      "updated": "2026-11-30T02:59:11Z"
+      "updated": "2026-11-30T03:41:21Z"
     },
     {
       "id": 23464,
