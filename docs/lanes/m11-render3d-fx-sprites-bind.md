@@ -69,15 +69,50 @@ Form-Bausteine (fx-shapes-Pins bleiben grün, siehe K2-Entscheidungen).
 
 ## Status
 
-- K1 Zuordnungstabelle: fertig (dieser Commit).
-- K2 fx.ts Sprite-Pfad: offen.
-- K3 weaponsVfx Sprite-Bindung: offen.
-- K4 Unit-Pins: offen.
-- K5 Kontaktbögen + AD-Abnahme: offen.
+- K1 Zuordnungstabelle: fertig (Commit 62a21dd4).
+- K2 fx.ts Sprite-Pfad: **fertig** (Commit 14594417) — Runtime-Atlas 1024² px /
+  128-px-Tiles (59/64 Slots), Instanz-Attribut `iSprite` (tile0, frames, 0,
+  flag), Flipbook `floor(age01 × frames)` im Shader, prozeduraler Fallback
+  (Sim-Events, Satelliten, bis Atlas bereit, bei Lade-/Canvas-Fehlern). Die
+  gepinnte Shader-Zeile `vec3 c = glowChroma(vCol.rgb) * vCol.a * m * flick`
+  bleibt UNVERÄNDERT (Pin fx-shapes Z. 174); der Sprite-Pfad ÜBERSCHREIBT
+  ihren Beitrag bei `iSprite.w == 1` (sprite.rgb × Instanz-Farbe × Intensität
+  × flicker, kein zweiter glowChroma).
+- K3 weaponsVfx Sprite-Bindung: **fertig** (Commit 56b8561e) —
+  `WEAPON_VFX_SPRITES` (12 Sets, 59 Frames), `plan.sprite`; TTL-Rampe,
+  Plan-Farben/Größen/Mixe bitgleich (Pins render3d-weapon-vfx unberührt).
+- K4 Unit-Pins: **fertig** (Commit 2489121c) — tests/render3d-fx-sprites-bind.
+  test.ts 9/9: 12/12 Bindung + Dateiexistenz, Tile-Tabelle deterministisch
+  row-major, kein Upscale (size × 32 Texel/m ≤ 128 px, größte Signatur 96),
+  Kern-Chroma ≥ 0.05 (frost/ew/soul über dem palette-kuehl-Gate, Warm-Guard
+  ember bitgleich), Fallback-Vertrag (node: spriteFlag 0; nur quads[0]
+  gebunden, Satelliten/Sim-Events sprite-frei).
+- K5 Kontaktbögen + AD-Abnahme: Lauf **PASS** — beide Proben rc=0, Renderer
+  `Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader), 0 JS-Fehler, fx-JS p95
+  0.10 ms (≤ 0.5), Near-White Gruppen 0 % (≤ 4.16), Caps unverändert
+  (quads 64 / rings 12). Alle 12 Stills vorher/nachher paarweise
+  unterschiedlich (Sprite-Pfad aktiv, Beleg-JSONs
+  ~/games/.evidence/m11-render3d-fx-sprites-bind/{vorher,nachher}/
+  weapon-fx-zielbild-probe.json). Kontaktbögen:
+  shots/abnahme/m11-fx-sprites-bind-{vorher,nachher}-{waffen,evos}[-crop].png.
+  art-director-Urteil: (folgt).
+
+## Probe-Weg (frozen, K5)
+
+`scripts/m11-weapon-fx-zielbild-probe.mjs` unverändert konsumiert; für die
+zwei Stände als Kopien nach `~/tmp/m11-fx-sprites-bind/probe-{vorher,nachher}.
+mjs` mit alleinig gepatchtem REPO/OUT (Mechanik 1:1). Vorher-Stand =
+Lane-Basis d8a9af32 in einem temporären git-Worktree
+`~/tmp/m11-fx-bind-vorher` (detached, kein Branch-Checkout im Lane-Worktree;
+Worktree nach Abschluss entfernt). KEIN flock (feste Substeps, keine
+FPS-Messung).
 
 ## Belege
 
-- (folgt) Kontaktbögen `shots/abnahme/m11-fx-sprites-bind-{vorher,nachher}-*.png`
-  (frozen Probe-Weg `scripts/m11-weapon-fx-zielbild-probe.mjs`, 1280×720,
-  iGPU-Renderer-Pflicht, 0 JS-Fehler); Mess-JSONs nach
-  `~/games/.evidence/m11-render3d-fx-sprites-bind/`.
+- Mess-JSONs/Stills: `~/games/.evidence/m11-render3d-fx-sprites-bind/
+  {vorher,nachher}/weapon-fx-zielbild-probe.json` (+ still-*.png, gruppe-*,
+  sheet-*).
+- Kontaktbögen (git): `shots/abnahme/m11-fx-sprites-bind-{vorher,nachher}-*.png`.
+- Tore K5: iGPU-Renderer ✓ · 0 JS-Fehler ✓ · fx-JS p95 0.10 ms ✓ ·
+  Near-White 0 % ✓ · FX-Caps 64/12 unverändert ✓.
+
