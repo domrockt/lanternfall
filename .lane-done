@@ -1,0 +1,29 @@
+Lane m11-render3d-wisp-ruinen-anker — Abschluss (30.11.2026)
+
+Ziel: Offener Punkt 1 der Lane m11-render3d-wisp-form-details geschlossen — WISP-Cluster
+an Ruinen-Props gekoppelt (props.ts-Anker-Quelle, details.ts-Bindung, Probe + Tests).
+
+Karten: #23723 K1 (props.ts ruinLandmarks, rein lesend) · #23724 K2 (makeWisps bindet je
+sichtbarer Ruine einen Cluster: 4 Anker ruin_well/statue/fallen_arch/stairs, je 2 Irrlichter
+≤ 0.5 m, Determinismus bitgleich) · #23725 K3 (Probe + Tests + Kontaktbogen + Doku).
+
+Messwerte (Probe after, 1280×720, Renderer Mesa Intel RPL-S, 0 JS-Fehler, alle Gates PASS):
+- ground-Türkis 4,37 % (Korridor 3–12 % ✓; Vorher 10,04 % — Delta = 8 Irrlichter aus der
+  Pilz-Reserve an die Ruinen umverteilt, in der Lane-Doku ehrlich dokumentiert)
+- Near-White worst 2,28 % < 4 % ✓ · WISP_COUNT 150 exakt ✓ · Blick+Pilz-Cluster 4 im Band ✓
+- Anker→Cluster-Zentrum 0,34–0,48 m (Pin < 0,5 m) ✓ · je Ruine genau 2 Irrlichter ≤ 1 m ✓
+- Suite 4504/4504 grün (K2), wisp-form/dichte/akzente/korridor-Pins 42/42, tsc rc=0,
+  Reviewer PASS (K1+K2).
+
+Belege: ~/games/.evidence/m11-render3d-wisp-ruinen-anker/ (wisp-ruinen-anker-after.json,
+wisp-ruinen-cluster-map.json, Frames); Abnahme-Bilder shots/abnahme/m11-wisp-ruinen-anker-*.
+Doku: docs/lanes/m11-render3d-wisp-ruinen-anker.md (inkl. Verteilungs-Delta, Framing-
+Fehlversuche per 3×-Stopp-Regel, offene Punkte: AD-Urteil Kontaktbogen, Framing-Hook-Bedarf
+main.ts, Korridor-Hebel).
+
+Commits: d622ab9b (#23723), 207c067c (#23724), 5864e5b1 + 25fc3930 + 585ae315 + 8eec834e (#23725).
+
+AD-Kontaktbogen: FAIL 2/5 (Framing-Limit — Held verdeckt die Ruine in jedem Closeup;
+main.ts-Bedarf gemeldet, Karte #23725 blocked). Mess-/Code-Teil vollständig belegt und
+grün; formale Schließung des offenen Punkts 1 der wisp-form-details-Lane folgt mit dem
+beweiskräftigen Kontaktbogen (Folge-Karte, sobald main.ts den Beleg-Hook erweitert).
