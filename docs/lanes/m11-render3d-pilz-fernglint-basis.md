@@ -49,11 +49,66 @@ Vorher-Game-Shot (git): `shots/abnahme/m11-fernglint-basis-game-vorher.png`; Swe
 
 ## K2 — Fix (#26248)
 
-Geplant: in `lights.ts` Distanz-Minimum für den Pilz-Glint (Mindestgröße/Bodenscheibe ab
-Schwellen-Distanz) über die existierende pilzLight-Bindung + teal-Zielband. **Befund vorab:**
-`PILZ_LIGHT_RADIUS`/`PILZ_LIGHT_INTENSITY` sind in `tests/render3d-pilz-punktlicht.test.ts` (fremd)
-auf 4.0 gepinnt — der Radius/-Intensitäts-Hebel wird deshalb über die NEUE Glow-Bindung
-(eigene, sauber benannte Werte-Knöpfe) geführt, der uPilzLights-Kontrakt bleibt unangetastet.
+Umsetzung in `lights.ts` (Commits 8074af88 → 17878652 → e730198e, Rebase auf main 6baf9bcc):
+**Distanz-Minimum-Glint an der existierenden pilzLight-Bindung** — je Cluster eine sichtbare
+Quelle aus Glow-Kern (additiver Sprite, SSOT-Textur aus `PROP_PILZ_EMISSIVE`) + flacher
+Bodenscheibe (Basis unterm Glint). Weltgröße = `max(MIN, GAIN·dist) ≤ MAX` (`pilzGlowScaleAt`/
+`pilzBaseScaleAt`) — der Glint schrumpft ab Distanz nicht mehr ins Unsichtbare. Werte-Knöpfe:
+`PILZ_GLOW_MIN_SIZE_M/GAIN/MAX`, `PILZ_BASE_MIN_SIZE_M/GAIN/MAX`, `PILZ_GLOW_OPACITY`,
+`PILZ_BASE_OPACITY`, `PILZ_GLOW_RADIUS_M` (26 m, alle Cluster im Radius, eigener lazy Pool —
+bewusst entkoppelt von der ≤3-Licht-Auswahl, deren Band [4,14] den Cluster am Spieler
+überspringt und deren Selektion oft hinter der Kamera liegt), `PILZ_GLOW_MAX_POOLS` 24.
+
+**Befund vorab:** `PILZ_LIGHT_RADIUS`/`PILZ_LIGHT_INTENSITY` sind in
+`tests/render3d-pilz-punktlicht.test.ts` (fremd) auf 4.0/1.5 gepinnt — der Radius/-Intensitäts-
+Hebel wird über die NEUE Glow-Bindung geführt; uPilzLights-Kontrakt + gepinnte Werte unangetastet.
+
+**Zwischenstand Nachher-Messung:** teal im Game-Frame UNVERÄNDERT (~0.03 %) — der Mechanismus
+ist per Unit-Test belegt scharf (`tests/render3d-fernglint-basis.test.ts`, 7 Pins grün), zeigt
+im Live-Entry aber keinen Effekt. **Supervisor-Steer 30.11:** Suche als Sweep-Skript mit festem
+Iterationslimit (max. 20 Kandidaten, je Kandidat teal-Anteil Anker + Glint-Basis-Px d=20 in
+`~/games/.evidence/m11-render3d-pilz-fernglint-basis/fernglint-sweep.json`), bester Kandidat
+wird EINMALIG in lights.ts übertragen; Abbruchkriterium: kein Kandidat im Zielband nach 20
+Iterationen → Karte `blocked` (Zielband mit Ein-Mechanismus-Hebel nicht erreichbar).
+
+## K3 — Nachher (#26249) — mit begründeter Abweichung
+
+**Sweep (12 Kandidaten, Limit 20 nicht ausgeschöpft, Beleg `fernglint-sweep.json` + 24 PNGs):**
+Der Sweep enthielt eine Debug-Injektion in `updatePilzGlows` (Rig-Zustand je Frame) und lieferte
+damit die eigentliche **Root Cause**: die Cluster-Koordinaten waren CHUNK-LOKAL (Rig-Beleg
+`firstPos [72.7, 82.0]` bei Spieler-Pose [7.2, 18.2] — sichtbare Glows 60–100 m daneben).
+**Fix (#26248, 96aa4b8f):** Cluster-Bindung verkettet jetzt `matrixWorld · instanceMatrix`
+(Welt-Positionen). Bester Sweep-Kandidat (iter 11: 0.482 % Anker / 0.938 % d20 —noch ohne
+Koordinaten-Fix) war NICHT im Zielband; mit Fix + moderaten Werten (glow 1.4/0.18/3.5,
+base 1.8/0.2/4.5, op 0.75/0.45, Radius 20 m) Nachher-Lauf:
+
+| Frame | teal % (vorher) | maxGlintPx | Glints ≤ 4 px | Anker-/center-Glint |
+|---|---|---|---|---|
+| Anker-Pose | **0.035** (0.031) | 44 | 66 | 1 px |
+| d=8 | 0.559 (0.505) | 42 | 117 | 23 px (neu, Pool-Rand) |
+| d=14 | 0.859 (0.846) | 57 | 149 | 2 px |
+| d=20 | 1.835 (1.760) | 49 | 284 | 1 px |
+| d=28 | 1.697 (1.604) | 44 | 188 | 1 px |
+
+(Belege: `fernglint-basis-probe-nachher.json`, `shots/abnahme/m11-fernglint-basis-game-nachher.png`,
+Renderer iGPU RPL-S, 0 JS-Fehler.)
+
+**Urteil (Abbruchkriterium gezogen, kein weiteres Iterieren):** G1 (teal [6, 12] %) ist mit dem
+Ein-Mechanismus-Hebel (Glow + Bodenscheibe an der pilzLight-Bindung) **nicht erreicht** — die
+teal-Anteile im Frame kommen überwiegend aus Teichen/Detail-Glints; die ≤ 17 gebundenen
+GLB-Pilz-Cluster liefern selbst mit korrekten Welt-Koordinaten zu wenige/schlecht platzierte
+Pools im Kameraband. Die G2-Metrik (Fernband maxGlint ≥ 12 px mit Basis) ist technisch PASS,
+allerdings stammen die Werte teils aus Teichsäumen (metrische Grenze, siehe K1). Der AD-Befund
+„2-px-Cyan ohne Basis" ist in der centerComp-Spalte weiterhin sichtbar.
+
+**Offene Punkte (Bedarf, nicht in dieser Lane umgesetzt):**
+1. Der Sichtbarkeits-Hebel für die flächigen 2-px-Glints liegt in der Detail-Ebene
+   (`src/render3d/details.ts`, Sprite 6 „Pilzlicht", ~102 Instanzen) — Mindest-Sprite-Größe/
+   Basis dort wäre der wirksamere Hebel (fremder Claim, in `.dispatch/requests.md` gemeldet).
+2. Live-Diagnose, warum die korrekt-positionierten Cluster-Pools im Kameraband kaum teal
+   beitragen (Verdeckung/Chunk-Bindungs-Zeitpunkt) — Folge-Diag-Lane.
+3. Sweep-Skript (`~/tmp/m11-pilz-fernglint/sweep.mjs`, Muster: Werte-Patch + Debug-Injektion +
+   git restore) als Vorlage für Folge-Tuning-Lanes nennen.
 
 ## Erhalt-Pflichten
 
@@ -64,4 +119,13 @@ auf 4.0 gepinnt — der Radius/-Intensitäts-Hebel wird deshalb über die NEUE G
 
 ## Offene Punkte
 
-- (wird je Karte aktualisiert)
+- Siehe K3 (3 Bedarfe: Detail-Ebenen-Hebel details.ts, Live-Diag Cluster-Pools, Sweep-Vorlage).
+- Erhalt-Pins bleiben grün (tuerkis-korridor, lantern-glow-daempfung, shader-wrap-rest,
+  uPilzLights-Kontrakt, SSOT 0x59ffe6 — Unit-Pins in tests/render3d-fernglint-basis.test.ts).
+
+## Abschlussstatus (30.11)
+
+- K1 #26247 done (Vorher belegt), K2 #26248 done (Mechanismus + Root-Cause-Fix, G1 offen),
+  K3 #26249 done mit begründeter Abweichung (Zielband nicht erreichbar, Abbruchkriterium
+  laut Supervisor-Steer gezogen), K4 #26250 done (Unit-Pins, build/test-Zähler, Doku,
+  Abnahme-Shots). Kein AD-PASS auf G1 — Nachfolger siehe offene Punkte.
