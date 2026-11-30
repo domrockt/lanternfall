@@ -562,7 +562,7 @@ async function loadSheetCanvas(classId: string): Promise<HTMLCanvasElement | nul
   }
 }
 
-const BILLBOARD_VERT = /* glsl */ `
+export const BILLBOARD_VERT = /* glsl */ `
 attribute vec3 aData; // block, frame, facing
 varying vec2 vUv;
 varying vec3 vData;
