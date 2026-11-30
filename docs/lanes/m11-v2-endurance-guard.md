@@ -94,7 +94,69 @@ Begrenzung der Zuordnung: Szenen-Kinder tragen keine Namen — die Indizes sind 
 
 ## K4 — Befund + Fix-Empfehlungen
 
-*(folgt in K4-Commit)*
+### Befund A (strukturell, blockiert das M11-gate inhaltlich): Das Sim-Bind-Pfad hat keinen Run-Sinn
+
+Die Bind-Quelle `src/render3d/simSource.ts` bindet Wellen/Bewegung/Boss-Spawns, aber:
+- **keinen Kampf** — `systems-combat` wird nicht importiert; Bosse spawnen (Z. 413,
+  `stepBossDirector(this.bossFlags, elapsed, false, due)`) und bleiben lebendig; `bosses-defeated`
+  ist damit auf dem v2-Pfad immer 0.
+- **kein ChestSystem** — `src/sim/systems-chest.ts` existiert, ist aber nicht verdrahtet
+  (`chests-6` immer 0).
+- **kein Dämmerungs-Endspiel** — `dawn=false` (Z. 413, Kommentar: „die Bind-Quelle führt kein
+  Dämmerungs-Endspiel“); es gibt keinen `resultReason`-Pfad und kein Results-Szenen-Äquivalent.
+
+**Fix-Empfehlung (Fix-Job-Vorlage für die Disponentin):** einen „v2-Run-Source“-Hebel in
+`src/render3d/simSource.ts` (oder neuer `runSource.ts`, gleiche Vertragsfläche `SimSource`):
+`systems-combat` + `systems-chest` anbinden (Waffen-Auto-Bot wie v1-Guard: 6 Evos + 6 Passives),
+`stepBossDirector(..., dawn=true, ...)` am 1800-s-Punkt, Sieg-/`resultReason`-Spiegel nach außen
+(neues Beleg-Feld `__lf3d.simSource.result()`). Erwarteter Gewinn: die drei strukturellen Gates
+des v2-Guards werden prüfbar → M11-gate „wie v1.0“ läuft vollständig auf dem render3d-Entry.
+Schätzung: 1 Karte (Verkabelung, kein Balance-Touch — Sim-Kern bleibt Vertragsquelle).
+
+### Befund B (Performance, Minute-25-Fenster, native Stufe 1280×720): kein System > 1/3 Framebudget
+
+Frame p95 = 16,8 ms ≈ VSync-60-Hz-Budget (16,67 ms) — der Lauf ist frame-gebunden, nicht
+last-gebunden; JS gesamt 4,46 ms bei **30-facher** Sim-Last. Kein Messwert überschreitet 1/3
+Budget (5,56 ms) bei 1280×720:
+- Sim (30 Ticks): 3,12 ms → **~0,10 ms/Tick** → nativ (~1 Tick/Frame) ≈ 0,1 ms (~0,6 % Budget).
+- fx-JS ~0 ms, Post-Pass 0,65 ms (3,9 % Budget). Gegner-Billboards: 1 Call/2048 Tris (instanced).
+- **Watchitems (unter 1/3, aber die GPU-Tris-Dominanz notieren):** Props/GLB-Kulisse 58 % der
+  Calls und **80 % der Dreiecke** (33/57 Calls, 290k/364k Tris, Szenen-Kind #20 = `props.group`)
+  sowie der Schatten-Pass des Mond-DirectionalLight (3 Calls, 57k Tris = 16 %). Bei 2560×1600
+  (Geräte-Stufe native) skaliert genau diese Last mit der Fläche — das ist der erste Kandidat
+  für das Geräte-Tor, nicht die Billboards.
+
+**Fix-Empfehlungen (je Datei + Hebel + erwarteter Gewinn):**
+1. **Props-LOD/Cull** (Datei `src/render3d/props.ts` + `propsGltf.ts`): Distanz-Cull/fade für
+   ferne Prop-Instanzen und/oder Instancing der GLB-Draws (33 Calls → Ziel < 12). Erwarteter
+   Gewinn: ~40–60 % der Dreiecke auf Gerätestufe; absichern gegen den Gerät-Beleg
+   (`scripts/m11-proto-device.mjs`, 10-min-Thermik-Regel).
+2. **Schatten-Pass begrenzen** (Datei `src/render3d/lights.ts`, Mond-DirectionalLight):
+   Shadow-Map-Auflösung/Update-Takt (z. B. jede 2. Frame) oder Cull-Radius. Erwarteter Gewinn:
+   ~16 % der Dreiecke + 3 Calls.
+3. **Layer-Namen im Szenen-Graph** (Datei `src/render3d/main.ts` + Layer-Konstruktoren):
+   `group.name = "props"|"world"|"details"|...` — die Layer-A/B-Attribution im Guard ist dann
+   namentlich statt über `scene.add`-Reihenfolge zugeordnet (aktuelle Begrenzung in K2-Tabelle).
+   Erwarteter Gewinn: Messqualität, kein Perf-Gewinn.
+4. **Sim-ms-Hooks je System** (Datei `src/render3d/main.ts`, Muster `jsMs`/`post.renderMs`):
+   Rolling-ms auch für `billboards.update`/`details.update`/`worldfield` — schließt die letzte
+   Attribution-Lücke (Rest-JS = gesamt − sim − fx − post ≈ 0,7 ms). Erwarteter Gewinn:
+   exakte ms/Frame-Anteile für die Lesbarkeits-Karten.
+
+### Befund C (Beobachtung, nicht Tor): schwarze Quads im Minute-29-Shot
+
+`shots/abnahme/m11-v2-endurance-min29.png` zeigt mehrere schwarze, untexturiert wirkende
+Rechtecke im Feld (u. a. nahe Zaun-/Banner-Elemente). Kein Gate dieser Lane (Optik-Gate =
+art-director/zielszene-Lanes), aber als Beobachtung für die Kulisse-Lanes notiert — ggf. gleiche
+Klasse wie #8876 (Schwarz-Block-Regression).
+
+### Befund D (Messharns, für Folgeläufe)
+
+Minute-29-Fenster-Spitzen (33 ms p95) stammen aus der In-Loop-Heap-Messung (3× erzwungener GC)
+und postMs/jsMs-Maxima sind Rollende-Maxima-since-Boot (Shader-Kompilierung beim Boot) — beim
+Geräte-Tor sollte die Heap-Messung außerhalb der Frame-Fenster laufen. Kein Fix in dieser Lane
+(Mess-Skript-Regel: 2 Edit-Iterationen erreicht).
+
 
 ## Belegpfade (außerhalb des Repos)
 
