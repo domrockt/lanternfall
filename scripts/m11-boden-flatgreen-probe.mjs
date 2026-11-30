@@ -34,12 +34,19 @@
  *
  * KEIN FPS-/Echtzeit-Skript → OHNE flock:
  *   node scripts/m11-boden-flatgreen-probe.mjs --tag=vorher
+ * Parametersweep (K2, festes Iterationslimit — Supervisor 30.11.): 
+ *   node scripts/m11-boden-flatgreen-probe.mjs --sweep
+ *   patched MOOR_CHROMA_KEEP / MOOR_NEAR_M / MOOR_FAR_M in worldfield.ts je
+ *   Kombination, misst je Run den groundBand-Korridor und wählt den Besten;
+ *   worldfield.ts wird auf die Best-Kombination gesetzt (+ Protokoll-Kommentar),
+ *   Original-Stand wird vorher gesichert und bei Abbruch notfalls zurückgespielt.
  *
  * Ergebnis: ~/games/.evidence/m11-render3d-boden-flatgreen/flatgreen-<tag>.json
  *           …/flatgreen-<tag>-<view>.png
  */
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import http from "node:http";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -73,6 +80,97 @@ const VIEWS = [
 const SCAN_FROM = 12;
 const SCAN_TO = 116;
 const SCAN_STEP = 2;
+
+// ---- K2-Zielkorridor (VOR dem Sweep gepinnt, Supervisor 30.11.) -------------
+// groundBand flatGreenPct: „deutlich unter" Baseline 86,9 %/36,2 %; luma im/nähe
+// ZIELBILD-Band 15–25 %. Score = Strafpunkte (0 = beide im Korridor).
+const CORRIDOR = {
+  nordMax: 45,
+  ostMax: 25,
+  lumaMin: 0.13,
+  lumaMax: 0.25,
+};
+
+/** Sweep-Raum (Supervisor-Limit 20, hier 6 Kombinationen): Rampe (Haupt-Hebel,
+ *  Game-Sicht-Geometrie: nächster sichtbarer Boden ~25 m, Fernkante ~60 m) ×
+ *  Chroma-Anteil. FAR < 100 m → Overview bitgleich (Guard-Test). */
+const SWEEP = [
+  { keep: 0.65, near: 36, far: 88 },
+  { keep: 1.0, near: 36, far: 88 },
+  { keep: 0.65, near: 24, far: 64 },
+  { keep: 1.0, near: 24, far: 64 },
+  { keep: 0.85, near: 36, far: 88 },
+  { keep: 1.0, near: 30, far: 76 },
+];
+
+const WF_PATH = "src/render3d/worldfield.ts";
+function patchWorldfield({ keep, near, far }) {
+  let src = readFileSync(WF_PATH, "utf8");
+  src = src.replace(/export const MOOR_CHROMA_KEEP = [0-9.]+;/, `export const MOOR_CHROMA_KEEP = ${keep};`);
+  src = src.replace(/export const MOOR_NEAR_M = [0-9.]+;/, `export const MOOR_NEAR_M = ${near};`);
+  src = src.replace(/export const MOOR_FAR_M = [0-9.]+;/, `export const MOOR_FAR_M = ${far};`);
+  writeFileSync(WF_PATH, src);
+}
+
+function score(json) {
+  const n = json.views["kante-nord"]?.groundBand;
+  const o = json.views["kante-ost"]?.groundBand;
+  if (!n || !o) return { penalty: Infinity, detail: null };
+  const pen =
+    Math.max(0, n.flatGreenPct - CORRIDOR.nordMax) +
+    Math.max(0, o.flatGreenPct - CORRIDOR.ostMax) +
+    Math.max(0, CORRIDOR.lumaMin - n.lumaMean) * 100 + Math.max(0, n.lumaMean - CORRIDOR.lumaMax) * 100 +
+    Math.max(0, CORRIDOR.lumaMin - o.lumaMean) * 100 + Math.max(0, o.lumaMean - CORRIDOR.lumaMax) * 100;
+  return {
+    penalty: Math.round(pen * 100) / 100,
+    detail: {
+      nord: Math.round(n.flatGreenPct * 10) / 10, ost: Math.round(o.flatGreenPct * 10) / 10,
+      lumaNord: n.lumaMean, lumaOst: o.lumaMean,
+      nordOK: n.flatGreenPct <= CORRIDOR.nordMax, ostOK: o.flatGreenPct <= CORRIDOR.ostMax,
+      lumaOK: n.lumaMean >= CORRIDOR.lumaMin && n.lumaMean <= CORRIDOR.lumaMax && o.lumaMean >= CORRIDOR.lumaMin && o.lumaMean <= CORRIDOR.lumaMax,
+    },
+  };
+}
+
+/** --sweep: begrenzter Parametersweep (Supervisor 30.11., statt Hand-Loop). */
+async function runSweep() {
+  const original = readFileSync(WF_PATH, "utf8");
+  const results = [];
+  try {
+    for (let i = 0; i < SWEEP.length; i++) {
+      const combo = SWEEP[i];
+      patchWorldfield(combo);
+      const tag = `sweep${i}`;
+      spawnSync("node", ["scripts/m11-boden-flatgreen-probe.mjs", `--tag=${tag}`], {
+        encoding: "utf8", timeout: 420000,
+      });
+      let json = null;
+      try {
+        json = JSON.parse(readFileSync(resolve(OUT, `flatgreen-${tag}.json`), "utf8"));
+      } catch { /* fehlgeschlagener Run */ }
+      const s = json ? score(json) : { penalty: Infinity, detail: null };
+      results.push({ i, combo, penalty: s.penalty, detail: s.detail, errors: json?.errors ?? ["probe-fehler"] });
+      console.log(`sweep ${i}:`, JSON.stringify(combo), "penalty", s.penalty, JSON.stringify(s.detail));
+    }
+  } finally {
+    // Best-Kombination setzen (bei allem-fehlgeschlagen: Original zurück).
+    const ok = results.filter((r) => Number.isFinite(r.penalty));
+    const best = ok.length ? ok.reduce((a, b) => (a.penalty <= b.penalty ? a : b)) : null;
+    if (best) patchWorldfield(best.combo);
+    else writeFileSync(WF_PATH, original);
+    writeFileSync(
+      resolve(OUT, "flatgreen-sweep.json"),
+      JSON.stringify({ corridor: CORRIDOR, sweep: SWEEP, results, best: best ? { ...best.combo, penalty: best.penalty } : null, at: new Date().toISOString() }, null, 2),
+    );
+    console.log("BEST:", best ? JSON.stringify(best.combo) : "kein Run — Original restauriert", "penalty", best?.penalty);
+    if (!best) process.exit(1);
+  }
+}
+
+if (process.argv.includes("--sweep")) {
+  await runSweep();
+  process.exit(0);
+}
 
 const result = {
   script: "scripts/m11-boden-flatgreen-probe.mjs",

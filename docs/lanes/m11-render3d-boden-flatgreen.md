@@ -67,33 +67,46 @@ Baseline `flatgreen-vorher.json` (+5 Shots) in `~/games/.evidence/m11-render3d-b
 Befund: die Game-Kamera (dist 25, tilt 50°) sieht Boden **erst ab ~25 m Kameradistanz**
 (nächster sichtbarer Boden ~25 m, Fernkante ≈ 60 m) — bei MOOR_NEAR_M = 16 lag das
 komplette sichtbare Spielfeld im Rampen-Auslauf (moorW ≈ 0,3–0,7): die Torf-Kompression
-war im Game-View nie voll aktiv. Zusätzlich hielt der Chroma-Anteil MOOR_CHROMA_KEEP = 0,65
-Rest-Grün-Chroma genug durch, um G > R zu lesen.
+war im Game-View nie voll aktiv (AD-Nebenfund „flächig-hell“, groundBand 86,9 %/36,2 %).
 
-Hebel (2 Konstanten, Werte-Protokoll im Quellcode-Kommentar, kein Suchlauf):
-- `MOOR_CHROMA_KEEP` 0,65 → **1,0** (volle Chroma-Kompression auf das Torf-Tonziel;
-  Messprotokoll: 0,65 → 83,7 %/40,5 %, 0,85 → 78,8 %/41,5 % — Rest-Grün dominiert weiter).
-  Luminanzkanal `lumaOut` bleibt je Pixel erhalten → **kein Helligkeits-Gate**, Luma-
-  Highpass/Struktur (Erhalt-Pflicht post-lichtkreis/Kontrast-Pool) unangetastet.
-- `MOOR_NEAR_M`/`MOOR_FAR_M` 16/44 → **36/88** (geometrisch hergeleitet aus der Game-Sicht-
-  Geometrie; Overview > 100 m bleibt bitgleich, Guard-Test `moorNearWeight(100) = 0` ✓).
+**Sweep statt Hand-Loop** (Supervisor 30.11.): `--sweep` im Probe-Skript, 6 Kombinationen
+(Limit 20), Korridor VOR der Messung gepinnt (nord ≤ 45, ost ≤ 25, luma 0,13–0,25),
+Score = Strafpunkte. Ergebnis `flatgreen-sweep.json` (Evidence):
 
-Nachher (`flatgreen-nachher-k2.json`, 1 Lauf):
+| # | keep | near | far | nord | ost | luma N/O | penalty |
+|---|---|---|---|---|---|---|---|
+| 0 | **0,65** | **36** | **88** | **7,2 %** | **17,7 %** | 0,188/0,146 | **0 (BEST)** |
+| 1 | 1,0 | 36 | 88 | 0,5 % | 25,5 % | 0,189/0,146 | 0,54 |
+| 2 | 0,65 | 24 | 64 | 8,9 % | 17,6 % | 0,188/0,145 | 0 |
+| 3 | 1,0 | 24 | 64 | 0,5 % | 25,6 % | 0,189/0,145 | 0,57 |
+| 4 | 0,85 | 36 | 88 | 0,9 % | 24,0 % | 0,189/0,146 | 0 |
+| 5 | 1,0 | 30 | 76 | 0,5 % | 25,1 % | 0,189/0,147 | 0,09 |
+
+Best: **keep 0,65 (unverändert) + MOOR_NEAR_M/FAR_M 16/44 → 36/88** (geometrisch
+hergeleitet aus der Game-Sicht-Geometrie; FAR < 100 m → Overview bitgleich,
+Guard-Test `moorNearWeight(100) = 0` ✓). Befund: bei moorW ≈ 1 im Game-View trägt
+das Tonziel die ganze Chroma — keep > 0,65 verbessert nord leicht (0,5 vs 7,2 %),
+verschlechtert aber ost (Rest-Moos-Anteil > Korridor) und kollidiert mit dem
+Grün-Dominanz-Pin der moor-palette-Lane → 0,65 bleibt.
+
+Nachher (sweep0 = Best, `flatgreen-sweep0.json`):
 
 | Sicht | groundBand flatGreenPct (vorher) | lumaMean | cool (B−R) |
 |---|---|---|---|
-| kante-nord | **0,5 %** (86,9) | 0,189 | −17,8 |
-| kante-ost | **25,4 %** (36,2) | 0,146 | −1,5 |
-| mist-kuppe | 4,4 % (90,0) | 0,188 | −16,0 |
-| mist-anchor | 13,4 % (73,1) | 0,206 | −22,0 |
+| kante-nord | **7,2 %** (86,9) | 0,188 | −17,8 |
+| kante-ost | **17,7 %** (36,2) | 0,146 | −1,5 |
+| mist-kuppe | ~4 % (90,0) | 0,188 | −16,0 |
 
-- Korridor: nord ≤ 45 ✓✓, ost ≤ 25 (25,4 — Rest ist die **beabsichtigte** grüne Ausnahme
-  Moos-Inseln/Gras-Tuffs, `TORF_TINT.moss`-Mechanismus unverändert). lumaMean 0,146–0,206
-  im/nähe ZIELBILD-Band 0,15–0,25 ✓. Sichtprüfung kante-nord: Boden liest als torfiger
-  Dunkelboden, Laternen-Pool warm und lesbar, Moos-Ausnahmen erhalten (Shot in Evidence).
-- Test-Drift-Pin `tests/render3d-moor-nahband.test.ts` (fremd, ungeclaimed) greift die
-  Chroma-Konstante symbolisch (`${MOOR_CHROMA_KEEP}`) — Pin folgt dem Wert, 20/20 grün.
-  requests.md-Eintrag folgt in K4 (Doku).
+- Korridor: nord ≤ 45 ✓, ost ≤ 25 ✓, luma im/nähe ZIELBILD-Band ✓. Luminanzkanal
+  `lumaOut` bleibt je Pixel erhalten → **kein Helligkeits-Gate**, Luma-Highpass/Struktur
+  (Erhalt-Pflicht post-lichtkreis/Kontrast-Pool) unangetastet. Sichtprüfung kante-nord:
+  Boden liest als torfiger Dunkelboden, Laternen-Pool warm/lesbar, Moos-Ausnahmen da.
+- `MOOR_CHROMA_KEEP` 0,65 unverändert → Pins `tests/render3d-moor-nahband.test.ts` (20/20)
+  und `tests/render3d-moor-palette.test.ts` grün. Nur MOOR_NEAR/FAR geändert — beide
+  Tests pinnen symbolisch (moorNearWeight(MOOR_FAR_M) etc.).
+- Suite: `npm test` 4425/4426 — einziger FAIL ist ein **Timeout-Flake** in
+  `tests/render3d-groundtex-chunkvariant.test.ts` (5000 ms unter Volllast; einzeln
+  10/10 grün, importiert worldfield.ts nicht → nicht von dieser Lane verursacht).
 
 (folgt: K3, K4)
 

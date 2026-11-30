@@ -377,13 +377,15 @@ void main() {
 // (dort geht der Gesamtbeitrag ohnehin gegen 0). 1:1 in TERRAIN_FRAG injiziert.
 export const MOOR_MARSH_BAND = 0.35;
 
-/** Chroma-Anteil des Torf-Tonziels im Nahband-Mix. K2 m11-render3d-boden-flatgreen:
- *  wirksamer Hebel der Lane ist die Moor-Rampe (MOOR_NEAR_M/FAR_M 36/88) — bei
- *  moorW ≈ 1 im Game-View trägt das Tonziel die ganze Chroma. Der KEEP-Wert wirkt
- *  nur im Bandrand-Auslauf; finaler Wert kommt aus dem Sweep des Probe-Skripts
- *  (--sweep, festes Iterationslimit), Kommentar dort nach Bestwert aktualisiert.
- *  1:1 in TERRAIN_FRAG injiziert + moorToneNearCompress (Test-Pin). */
-export const MOOR_CHROMA_KEEP = 1.0;
+/** Chroma-Anteil des Torf-Tonziels im Nahband-Mix — UNVERÄNDERT 0,65 (K2-Sweep
+ *  m11-render3d-boden-flatgreen, 6 Kombinationen, Probe --sweep): Best penalty 0
+ *  bei keep 0,65 + Rampe 36/88 (groundBand flatGreenPct nord 7,2 % / ost 17,7 %,
+ *  luma 0,188/0,146 im Korridor). Der wirksame Hebel ist die Moor-Rampe
+ *  (MOOR_NEAR_M/FAR_M): bei moorW ≈ 1 im Game-View trägt das Tonziel die ganze
+ *  Chroma; keep > 0,65 brachte im Bandrand (ost 25,5 %) sogar Schlechteres und
+ *  kollidiert mit dem Grün-Dominanz-Pin der moor-palette-Lane. 1:1 in
+ *  TERRAIN_FRAG injiziert + moorToneNearCompress (Test-Pin). */
+export const MOOR_CHROMA_KEEP = 0.65;
 
 // Lane m11-worldgen-matschpfad (K2, Grafik-Todo 1.2): Pfad-Material — dunkler
 // Torf-Schlamm, nass glänzender Anteil, weiche Übergänge (1–2 px Dither nur an
