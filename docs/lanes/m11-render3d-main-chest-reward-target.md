@@ -77,7 +77,7 @@ m11-chest-reward-target-nachher.json` — **PASS**:
 
 ## K4 — Tests/Abschluss (#26501)
 
-**Commit <K4>.**
+**Commit e958077e.**
 
 - **tests/render3d-main-chest-reward.test.ts** (neu, 4/4 grün):
   1. Rohtext-Pin: main.ts registriert `bindSource.chestRewardTarget` mit
