@@ -64,6 +64,14 @@ Re-Claim-Wunsch (für K3) in `~/.dispatch/requests.md`, Teamchat-Follow-up zu 13
 Damit hängt der sprites-bind-Merge nicht mehr an dieser Lane; danach main→Lane-Sync
 (Präzedenz m10-balance-damp-test) und K1 `--tag=vorher`.
 
+**Freigabe überschrieben → Eskalation (12:24Z, Versuch 3):** Disponenten-Regenerationszyklus
+(~12:20Z) hat die Globs rekonstruiert — claims.json wieder mit fx.ts/weaponsVfx.ts, Warteschlange
+hängt weiter am „Dateikonflikt mit m11-render3d-fx-zielbild-abnahme" (zusätzlich „main ist belegt").
+`~/lf-runs/ops/escalation-add.sh` existiert in dieser Sandbox nicht (ls-Beleg) → Eskalation über
+teamchat: Dora (545b59, Buchungstabelle anpassen) + argus (a42539). Run endet OHNE `.lane-done`;
+Fortsetzung nach Merge-Landing: main→Lane-Sync → K1 `--tag=vorher` → K2–K4. Keine weiteren
+Verify-/Warte-Zyklen (Briefing-Regel).
+
 ## K2 — AD-Bewertung (Protocol)
 
 12 Signaturen (Waffen: ember, flail, frost, thorn, storm, lantern; Evo: phoenix, wrath_pendulum,
