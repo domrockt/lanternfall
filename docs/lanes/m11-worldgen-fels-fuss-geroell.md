@@ -24,6 +24,8 @@ bündeln — 40–50 Cluster-Zentren mit 3–6 Steinen statt 190 Einzelstreuung 
 
 ## K2 — buildStones auf Cluster umstellen (#23660) — ERLUEDIGT
 
+
+
 Zielmetrik VOR dem Tuning fixiert (Probe misst dieselbe Größe wie K1):
 - Cluster-Zentren: **40–50** (Connected Components der rubble-Maske über alle Seeds im Band)
 - Steine je Cluster: **3–6** (Stamp-Gruppen um ein Zentrum)
@@ -54,6 +56,35 @@ Kern-Stein, sonst splitten Masken-Komponenten):
   `tests/render3d-groundtex-chunkvariant.test.ts` (Regressions-Pin aus WIP-Commit
   5e536757 der Lane m11-render3d-groundtex-chunkvariant, unberuehrt von rocktex);
   standalone PASS (10/10). Nicht von dieser Lane behoben (fremde Datei).
+
+## K3 — Re-Abnahme art-director ≥ 4/5 GESAMT-Kacheln (#23661)
+
+### Runde 1 — FAIL 2,5/5 (Basis 3/5, Krone 3/5, Fuß 2/5)
+
+Rückgabeliste (vollständig umgesetzt, Commit 660e4871):
+1. **Fuß-Lesbarkeit** (`src/worldgen/rocktex.ts`, `buildRockFussStones`/`stampStone`):
+   Steine 10–24 px breit (Kern rx 6,5–10, Satelliten rx 4,5–7,5); helle Oberkante
+   oben-links je Stein (1–2 px, #6f9b58 = 2 Stufen über Kern #3d5a38); Cluster AN
+   die lokale Bandgrenze verankert (`fussBound`-Anker — nichts schwebt über der
+   Kante); Bandkante hochfrequent gebrochen (Periode 41, ±14 px) statt glatter
+   13-er-Wellenbögen.
+2. **Fuß-Farbton**: Ramp von Blauschwarz (PAL[0..4]) auf ZIELBILD-Dunkelgrün
+   umgestellt: #06070c / #16261e / #22382a / #3d5a38 / #6f9b58; Kontakt unten
+   1 Stufe (ink) unter der dunkelsten Basisbank.
+3. **Krone**: Knochen-Weiß-Sparkles entfernt (Rampenspitze PAL[10] → PAL[31]
+   marshLight), Mooskappe halbe Stufe kühler abgesetzt (mv-Basis 0,25 → 0,20).
+
+AD-Beobachtung (nicht rückgabepflichtig, K5-Lane-Scope): Basis-Risse lesen sich
+als Scribble-Curls mit identischen Wiederhol-Motiven → sollte die fels-tex-Lane
+bei nächster Gelegenheit auf gezackte, astende 2–3-px-Bruchlinien umstellen.
+
+Folgekorrektur aus der Umsetzung: Seed 1337 erreichte mit 26 px Mindestabstand nur
+39 Zentren → progressive Annahme-Pässe 26/20/16 px (deterministisch, festes Limit);
+Tests angepasst (Mindestabstand ≥ 16, Masken-Komponenten ≥ 36 — Zentren-Band 40–50
+unverändert der Vertrag). Nach Umsetzung: 40–46 Komponenten über 5 Seeds, G1–G5
+allPass, Tests 18/18 grün.
+
+### Runde 2 — Urteil folgt
 
 ## ERHALT-PFlicht
 
