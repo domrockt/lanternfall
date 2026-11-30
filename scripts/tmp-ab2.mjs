@@ -102,6 +102,7 @@ const pred = clean.filter((g) => g.predOn), offs = clean.filter((g) => !g.predOn
 const st = (arr) => ({ n: arr.length, hit: arr.filter((g) => g.hit).length,
   maxDiff: Math.max(...arr.map((g) => g.diff)), maxHitDiff: Math.max(-1, ...arr.map((g) => g.hitDiff ?? -1)),
   minAOfHits: arr.filter((g) => g.hit).map((g) => g.minA).sort((a,b)=>a-b).slice(0,3) });
+import("node:fs").then(fs=>fs.writeFileSync(process.env.HOME+"/tmp/m11-render3d-pickups-sparkle-tor/abrows.json", JSON.stringify(res.rows)));
 console.log(JSON.stringify({ on: st(pred), off: st(offs), rows: res.rows.length,
   onColors: pred.filter((g) => g.hit).slice(0, 3).map((g) => ({ av: g.av, bv: g.bv, diff: g.diff })) }, null, 1));
 await browser.close(); srv.kill();
