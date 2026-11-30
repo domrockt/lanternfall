@@ -1,0 +1,35 @@
+Lane m11-render3d-kleindeko-bind — Grafik-Todo 1.16 (Kleindeko-Bindung) abgeschlossen.
+
+Karten #26307-#26310 done (K1-K4, je ein Commit auf Branch m11-render3d-kleindeko-bind, rebased auf main f06e8e15).
+
+Zusammenfassung:
+- moor-totholzast (20 Instanzen, Ring 4-52 m, seed 907, h 0.5 m, 1498 Tris) und
+  moor-wurzel (18, Ring 5-50 m, seed 908, h 0.45 m, 1500 Tris) als PROP_GLB_EXTRAS
+  gebunden (Muster moor-baum-totholz, deterministischer Ring um Spieler/Anker).
+- moor-knochen bewusst NICHT gebunden: keine AD-PASS-Fassung (FAIL 2/5 R3,
+  docs/lanes/m11-props-moor-recover.md, 4 Forge-Jobs) — kein Re-Forge in dieser Lane
+  (Brief-Bremse); Schmiede-Bedarf im Merge-Brief erwähnen.
+- Messwerte (Probe vorher→nachher, ~/games/.evidence/m11-render3d-kleindeko-bind/):
+  feldweit 0→20/0→18 Instanzen, Kleindeko-Tris 0→56 960 (Gate ≤ 60 000, exakt Soll),
+  glbInstances 161→199, binding-budgetSkipped UNVERÄNDERT 807 (5000er-Cap unberührt),
+  Frame tris 621 722→684 612, 0 JS-Fehler, Renderer ANGLE Intel RPL-S (kein SwiftShader).
+- Diag-Beleg: propbake:atlas4:solid mit exakt 56 960 Tris sichtbar im Draw-Bestand
+  (5. Atlas, +1 Draw, 6 Atlas-Gruppen/18 Tiles; Shadow-Gruppen-Ordnung/geroell-Boost
+  unangetastet, shadow=false).
+- Erhalt-Pflichten: Dreiecksbudget-Drift im Band, placeInstances-Feldrand-Marge 1,5 m
+  unverändert genutzt, bindingOffsetPosition-Marge-Clamp unberührt,
+  src/worldgen/props.ts NICHT angefasst.
+- Tests: tests/render3d-kleindeko-bind.test.ts 9/9 (EXTRAS-Pins, seed-Determinismus,
+  5000er-Cap, Atlas-4-Gruppe, GLB-Tris gepinnt); tsc rc=0; build rc=0 (dist 22 GLBs);
+  Suite 4982/4984 Erstlauf — 2 flaky 5-s-TIMEOUTs in fremden Tests (worldgen-terrain,
+  simsource-elite) isoliert 12/12 grün, kein Sachzusammenhang.
+- AD-Urteil: PASS knapp 4-/5 (verstreut/keine Felder 4, Silhouette 3.5, Licht 4,
+  weniger karg 4); test-auditor PASS; Re-Pins in 4 fremden Test-Dateien mit
+  Owner-Notes (Präzedenz geroell-wandfuss K3).
+- Folgebedarf (requests.md): Holz-Tint für die 2 Extras (Hebel PROP_ZIEL_TYP in
+  src/render3d/props.ts, fremder Claim) — AD-Hinweis 1, nicht blockierend.
+
+Hinweis: ~/lf-runs/lanes/common.md im Sandbox-FS nicht auffindbar; Lane folgte den
+Regeln aus dem Lane-Brief + AGENTS.md. Board-Union-Konflikte (board.json) bei jedem
+Rebase manuell als Union aufgelöst; dabei 4 stale moorkoenig-Karten (#26415-#26418,
+bereits gemergte Lane) aus dem Board entfernt.
