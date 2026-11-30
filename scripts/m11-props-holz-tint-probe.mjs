@@ -203,6 +203,16 @@ try {
       window.__lf3d.sight.setHideHero(true);
     }, recipe);
     await shoot(`typ_${typ}`, `m11-props-holz-tint-${TAG}-typ-${typ}.png`);
+    // Nah-Shot (K3): Spieler 2 m vor die Instanz setzen, Blick bleibt exakt auf
+    // dem Extra → das Messfenster (25–75 %) liegt voll auf dem Extra statt auf
+    // Boden/Decals (Lektion K1: Welt-Framing maß überwiegend Boden-Twigs).
+    const spot = await page.evaluate((name) => {
+      const t = window.__lf3d.sight.setLookAt(name);
+      if (!t) return null;
+      window.__lf3d.sight.setPose(t.x, t.z - 2);
+      return t;
+    }, recipe);
+    if (spot) await shoot(`nah_${typ}`, `m11-props-holz-tint-${TAG}-nah-${typ}.png`);
     // 3× nearest-Zoom (Ausschnitt ums Zentrum) — AD-Beleg, nicht Deliverable.
     const crop = { x: Math.round(VW * 0.25), y: Math.round(VH * 0.1), width: 640, height: 432 };
     const dataUrl = `data:image/png;base64,${readFileSync(resolve(SHOTS, `m11-props-holz-tint-${TAG}-typ-${typ}.png`)).toString("base64")}`;
