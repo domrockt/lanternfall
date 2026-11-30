@@ -816,18 +816,65 @@ export class PropField {
  * liegen 73 734 Tris (22 %) im fern-Band ≥ 60 m.
  *
  * Schwellwerte (EINMALIG gewählt, Analyse-Regel 3 — keine Hand-Loop):
- *  - FAR 60 m: außerhalb des sichtbaren Bodens der Spiel-Kamera (dist 25,
- *    tilt 50°, fov 25° — sichtbarer Grund endet ~45 m; margin). Im mittel-Band
- *    (25–60 m) bleibt alles erhalten, das fern-Band wird geleert.
+ *  - FAR 90 m (Lane m11-render3d-props-cull-fernband K2b, zuvor 60): das
+ *    60–90-m-Fernband der Spiel-Kamera wird GEÖFFNET — Folgebedarf der
+ *    fernband-Lane (requests.md 30.11T14:5xZ): der 60-m-Cull leerte die
+ *    GLB-Kulisse hinter 60 m (Game-Frame 62/115 culled). Sichtbarer Grund
+ *    der Spiel-Kamera endet ~45 m; bis 90 m liegt das Band in der Nebelzone
+ *    (Kulisse, kein Gameplay-Raum). Zuwachs wird durch den Fern-Tris-Deckel
+ *    begrenzt (unten), Nahband 25–60 m unverändert.
  *  - Hysterese 6 m: Wiedereinblenden erst bei < FAR − HYST — kein Flattern
- *    an der Grenze bei Spieler-Bewegung.
+ *    an der Grenze bei Spieler-Bewegung (Mechanik unverändert).
  * NAHBEREICH bitgleich: Instanzen < 54 m werden NIE gecullt; die Slot-
  * Kompression erhält die Instanz-Reihenfolge (siehe unten), also bleibt die
  * gezeichnete Instanzmenge UND Reihenfolge im Nahbereich identisch — auch für
  * den additiven Rim-Zwilling (gleiche Slot-Reihenfolge, gleiche Summierung).
  */
-export const PROP_CULL_FAR_M = 60;
+export const PROP_CULL_FAR_M = 90;
 export const PROP_CULL_HYST_M = 6;
+
+/**
+ * Fern-Tris-Deckel (K2b): Fern-Instanzen (> PROP_CULL_FERN_BAND_UNTERGRENZE_M,
+ * Kamera-Distanz) kehren nur zurück, solange die Summe ihrer geoTris unter
+ * diesem Deckel liegt. Begründung (Analyse-Regel 3, EINMALIG): gemessenes
+ * GLB-Fernband ≥ 60 m = 73 734 Tris = 22 % der Szene (distanz-cull-Vorher,
+ * Lane m11-render3d-props-distanz-cull) → Deckel 74 000 erlaubt das komplette
+ * gemessene Band und begrenzt Zuwachs aus künftiger Fernband-Dichte (die
+ * fernband-Lane baut genau dort aus) auf ≈ 22 %-Niveau.
+ *
+ * Determinismus: Restauration in Build-Index-Reihenfolge über Registrierungs-
+ * reihenfolge der Meshes; aktive Fern-Instanzen werden NIE evaktiert (kein
+ * Flattern — Budget wird erst durch Deaktivierung > FAR frei).
+ */
+export const PROP_CULL_FERN_TRIS_DECKEL = 74_000;
+/** Untergrenze des budgetierten Fernbands (Vorher-FAR; Nahband bleibt frei). */
+export const PROP_CULL_FERN_BAND_UNTERGRENZE_M = 60;
+
+/**
+ * Kamera-Ausnahme (Hebel A, Lane m11-render3d-props-cull-fernband K2a): Kameras,
+ * deren Auge > 30 m ÜBER DEM BODEN liegt, nehmen am Prop-Cull NICHT teil —
+ * sie bekommen den vollen Build-Stand restauriert und rendern die komplette
+ * GLB-/Prop-Kulisse. Grund: der Cull ist ein Spiel-Kamera-Budget (sichtbarer
+ * Boden endet ~45 m, CAM_SETUP.game dist 25 / tilt 50°); Welt-Referenz-Kameras
+ * fliegen darüber (overview: Auge 100 m, CAM_SETUP.overview main.ts:184) und
+ * leerten bisher die Kulisse in Overview-Shots (Vorher: 0/115 GLB-Instanzen,
+ * ~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-before.json).
+ *
+ * Spiel-Kamera NIE betroffen (Bitgleichkeit): Auge ≈ sin(50°)·25 + 0,6 ≈ 19,8 m
+ * über Boden; maximale Zeilendifferenz Auge↔Boden ≤ 4,7 m (Klippe 2,6 m + Welle
+ * 0,5 m vs. Wasser −1,6 m) → max ≈ 24,5 m < 30 m (Margin > 5 m). Shore/ground
+ * (Auge 26/3,2 m) bleiben im Cull.
+ */
+export const PROP_CULL_KAMERA_AUSNAHME_UEBER_BODEN_M = 30;
+
+/** Rein: Kamera-Ausnahme — true, wenn die Kamera vom Cull ausgenommen ist. */
+export function propCullKameraAusnahme(camY: number, bodenY: number): boolean {
+  return camY - bodenY > PROP_CULL_KAMERA_AUSNAHME_UEBER_BODEN_M;
+}
+
+/** Pre-Gate (billig, vor terrainHeight): Boden ≥ −1,6 m → unter diesem Auge-y
+ *  kann die Ausnahme nie greifen (Spiel-Kamera-Pfad bleibt frei von Höhen-Lookups). */
+const KAMERA_AUSNAHME_PRE_Y_M = PROP_CULL_KAMERA_AUSNAHME_UEBER_BODEN_M - 1.7;
 
 /**
  * Rein: Sichtbarkeits-Entscheidung einer Instanz mit Hysterese. `culled` =
@@ -943,12 +990,43 @@ function propCullActivate(e: PropCullMeshEntry, i: number): void {
   e.active++;
 }
 
+/**
+ * Build-Stand restaurieren (Hebel A, K2a): ALLE registrierten Prop-Meshes
+ * voll aktivieren (Matrizen aus `orig`, Count = Build-Umfang) — Overview-/
+ * Hoch-Kameras rendern die komplette Kulisse. No-Op für Meshes im Build-Stand
+ * (active == total ⇒ Slot-Reihenfolge bereits Identität). Rim-Zwillinge
+ * werden im selben Schritt nachgeführt. `propCullLastCamKey = null` zwingt
+ * dem nächsten Spiel-Kamera-Durchlauf eine volle Aktualisierung → der
+ * Spiel-Frame kehrt bitgleich in den gecullten Soll-Zustand zurück
+ * (Deaktivierung in Index-Reihenfolge ⇒ dieselbe aufsteigende Slot-Folge).
+ */
+/** Exportiert für Tests (Hebel A): Build-Stand-Restore ist Hook-intern nicht
+ *  direkt prüfbar — der Test ruft diese Funktion nach einem Cull-Lauf auf. */
+export function propCullRestoreAlles(): void {
+  for (const e of propCullEntries) {
+    const total = e.orig.length / 16;
+    if (e.active === total) continue;
+    (e.mesh.instanceMatrix.array as Float32Array).set(e.orig);
+    e.instAtSlot = new Int32Array(total).map((_, i) => i);
+    e.slotOfInst = new Int32Array(total).map((_, i) => i);
+    e.active = total;
+    e.mesh.count = total;
+    e.mesh.instanceMatrix.needsUpdate = true;
+  }
+  for (const t of propCullTwins) {
+    if (t.mesh.count !== t.entry.active) t.mesh.count = t.entry.active;
+  }
+  propCullLastCamKey = null; // nächster Cull-Kamera-Frame: volle Aktualisierung
+}
+
 export interface PropCullFrameStats {
   farM: number;
   hystM: number;
   cam: { x: number; y: number; z: number };
   /** cull ↔ restore-Änderungen dieses Aufrufs (0 = nur Sichtprüfung). */
   changes: number;
+  /** Aktive Fern-Tris (K2b Deckel-Bilanz). */
+  fernTris: number;
   meshes: { active: number; total: number; geoTris: number }[];
 }
 
@@ -964,30 +1042,51 @@ export interface PropCullFrameStats {
 export function runPropDistanceCull(cam: { x: number; y: number; z: number }): PropCullFrameStats {
   const camKey = `${cam.x},${cam.y},${cam.z}`;
   if (camKey === propCullLastCamKey) {
-    return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes: 0, meshes: propCullEntries.map(propCullEntryStats) };
+    return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes: 0, fernTris: -1, meshes: propCullEntries.map(propCullEntryStats) };
   }
   propCullLastCamKey = camKey;
   let changes = 0;
+  /** Aktive Fern-Tris über alle Meshes (K2b Fern-Tris-Deckel). */
+  let fernTris = 0;
   for (const e of propCullEntries) {
     const orig = e.orig;
+    // Phase 1 — Deaktivierung (SSOT: propCullSichtbar(d, false) === false ⇔
+    // d > FAR): gibt Fern-Budget frei, BEVOR Phase 2 neue Instanzen einlädt.
     let changed = false;
     for (let i = 0; i < e.slotOfInst.length; i++) {
+      if (e.slotOfInst[i] < 0) continue;
       const o = i * 16;
       const dx = orig[o + 12] - cam.x;
       const dy = orig[o + 13] - cam.y;
       const dz = orig[o + 14] - cam.z;
-      // EINMALige Regel-SSOT (propCullSichtbar — vom Test gepinnt); d2→d hier,
-      // damit der Hot-Pfad dieselbe Hysterese-Logik nutzt wie der Reinpfad.
-      // Zustandswechsel, wenn die Soll-Sichtbarkeit vom Ist abweicht.
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const culled = e.slotOfInst[i] < 0;
-      const istSichtbar = !culled;
-      if (propCullSichtbar(d, culled) !== istSichtbar) {
-        if (culled) propCullActivate(e, i);
-        else propCullDeactivate(e, i);
+      if (!propCullSichtbar(d, false)) {
+        propCullDeactivate(e, i);
         changed = true;
         changes++;
+      } else if (d > PROP_CULL_FERN_BAND_UNTERGRENZE_M) {
+        fernTris += e.geoTris; // aktive Fern-Instanz verbraucht Budget
       }
+    }
+    // Phase 2 — Aktivierung in Index-Reihenfolge (aufsteigende Slot-Folge
+    // bleibt erhalten → Nahbereich bitgleich, auch Rim-Zwilling). Nahband
+    // (≤ 60 m) ALWAYS aktiv; Fern-Rückkehr (60 < d < FAR − HYST) nur im
+    // Budget — sonst bleibt die Instanz gecullt (kein Evikt Aktiver).
+    for (let i = 0; i < e.slotOfInst.length; i++) {
+      if (e.slotOfInst[i] >= 0) continue;
+      const o = i * 16;
+      const dx = orig[o + 12] - cam.x;
+      const dy = orig[o + 13] - cam.y;
+      const dz = orig[o + 14] - cam.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (!propCullSichtbar(d, true)) continue; // bleibt gecullt (Hysterese)
+      if (d > PROP_CULL_FERN_BAND_UNTERGRENZE_M) {
+        if (fernTris + e.geoTris > PROP_CULL_FERN_TRIS_DECKEL) continue; // Deckel
+        fernTris += e.geoTris;
+      }
+      propCullActivate(e, i);
+      changed = true;
+      changes++;
     }
     if (changed) e.mesh.instanceMatrix.needsUpdate = true;
     // Count NACHführen (auch unverändert — billig): aktive Instanzen zeichnet
@@ -1004,10 +1103,11 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
   (globalThis as unknown as Record<string, unknown>).__lf3dPropCull = {
     farM: PROP_CULL_FAR_M,
     hystM: PROP_CULL_HYST_M,
+    fernTris,
     cam: { ...cam },
     meshes: propCullEntries.map(propCullEntryStats),
   };
-  return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes, meshes: propCullEntries.map(propCullEntryStats) };
+  return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes, fernTris, meshes: propCullEntries.map(propCullEntryStats) };
 }
 
 function propCullEntryStats(e: PropCullMeshEntry): { active: number; total: number; geoTris: number } {
@@ -1049,6 +1149,21 @@ type PropCullOnBeforeRender = (
 
 const lfPropCullOnBeforeRender: PropCullOnBeforeRender = function (this, _renderer, _scene, camera, _geometry, material) {
   if (!camera || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;
+  const p = _matrixPositionFromCamera(camera);
+  // Hebel A (K2a): Overview-/Hoch-Kameras nehmen NICHT am Cull teil — Build-
+  // Stand restaurieren (einmal je Kamera-Wechsel) und Kulisse voll rendern.
+  if (p.y > KAMERA_AUSNAHME_PRE_Y_M && propCullKameraAusnahme(p.y, terrainHeight(p.x, p.z))) {
+    propCullRestoreAlles();
+    // Diag-Hook für Probes: voller Stand unter der Ausnahme-Kamera.
+    (globalThis as unknown as Record<string, unknown>).__lf3dPropCull = {
+      farM: PROP_CULL_FAR_M,
+      hystM: PROP_CULL_HYST_M,
+      kameraAusnahme: true,
+      cam: { ...p },
+      meshes: propCullEntries.map(propCullEntryStats),
+    };
+    return;
+  }
   // Rim-Zwilling: geteilte instanceMatrix → Count des Prop-Eintrags übernehmen
   // (Zwilling merken — runPropDistanceCull sync't ihn zusätzlich am Ende).
   const twin = propCullByAttr.get(this.instanceMatrix);
@@ -1060,7 +1175,6 @@ const lfPropCullOnBeforeRender: PropCullOnBeforeRender = function (this, _render
   if (!lfIsPropCullMaterial(material)) return;
   const ud = this.userData as Record<string, unknown>;
   if (!ud.lfPropCullRegistered) registerPropCullMesh(this);
-  const p = _matrixPositionFromCamera(camera);
   runPropDistanceCull(p);
 };
 
