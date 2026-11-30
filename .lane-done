@@ -1,0 +1,26 @@
+Lane m11-assets-enemies-forge-rest — Abschluss 2026-11-30 (~09:45Z)
+
+Auftrag (Dom 07:50Z): Gegner dürfen nicht nach Platzhalter aussehen — alle 30 Typen als Forge-Figuren
+(512 px, 8 Richtungen), offene Humanoiden + Moorkönigin Vorrang. Bindung explizit NICHT Teil der Lane.
+
+Ergebnisse:
+- K1 Inventar (Commit 473dd317): 30/30 geprüft — 15/30 Forge-Figuren im Bind-Pfad (9 art-director-PASS),
+  14 Proc-Props ohne Forge-Sheet, 7 offene Humanoiden (cultist, ghoul, wraith, banshee, witchling, lich,
+  voidcaller), Moorkönigin als v1-Bridge. Bind-Code dokumentiert (billboards.ts: /v2/enemies/<id>/atlas.png,
+  FIGURE_SHEET_SOURCES); Maschinenbeleg ~/games/.evidence/m11-assets-enemies-forge-rest/k1-inventar.json.
+- K2: ghoul 4/5 PASS + wraith 4/5 PASS über Neuurteil der seit 00:00 nachbearbeiteten (despeckle-Repost)
+  Kontaktbögen → Deliverables public/v2/figures/{ghoul,wraith} (8 dirs × 8 frames, px 277-279, Dateinamen
+  wie mira, GLB-Quellen 4,8-5,8 MB ≤ 8 MB). Moorkönigin: Konzept-zuerst (neuer Hebel) → Job 70bf FAIL ~2/5
+  (Klotz-Lesung, B1-Limitierung erneut belegt) → kein weiterer Versuch; Prop-ohne-Rig-Weg bleibt offene
+  Dom/Lead-Entscheid (m11-assets-boss-bridge).
+- K3: crow 4/5 PASS → public/v2/figures/crow (px 274). slime Re-Bake (neuer Hebel cleanup rebuild +
+  pin_colors + LARGE disc eyes) FAIL 2/5 (Klingen bleiben, Weiß statt fogBlue). mudling 2× NOT_ANIMATED
+  (Bild- und Beschreibungspfad) = ehrlicher FAIL an der Auto-Rig-Grenze — Mudling bleibt Proc-Prop.
+- K4: AD-Endtabelle 12 PASS / 5 offene Humanoiden; alle FAILs mit benanntem smithy-Hebel
+  (Profil-Auge Yaw/UV-Fenster, voidcaller Sigil-Pin-Gate, Repost-Diff-Warnung) — Bittzeilen requests.md
+  09:00Z + teamchat fe2341. Belege: ~/games/.evidence/m11-assets-enemies-forge-rest/ad-k4/.
+- K5: tests/enemies-figures-coverage.test.ts — Pins: Coverage 16/30 (Vorher 15 aus K1), Abnahme 12 PASS,
+  Rest-offen 5; Lane-Doku docs/lanes/m11-assets-enemies-forge-rest.md mit Offener-Punkte-Liste.
+
+Mess-/Teststand: tsc rc=0, npm run build rc=0, Full-Suite 4592/4592 grün, Coverage-Test 6/6.
+Keine Perf-Messung (kein flock nötig). Board #24281-#24285 auf review.
