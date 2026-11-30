@@ -44018,43 +44018,76 @@
       "id": 25533,
       "title": "m11-render3d-hud-gesamt-abnahme K2: Befund-Matrix je HUD-Element",
       "description": "Je Element: Überlappung (Boss-Banner vs. Kern-HUD vs. Boss-Leiste), Kontrast gegen Hintergrund (Methodik m10-menu-contrast: WCAG-Ratio Palette vs. Backdrop), Pixelstil-Erhalt (eine Pixelgröße, auditHudOps 0 fraktionale Kanten). AC: Befund-Matrix in docs/lanes/m11-render3d-hud-gesamt-abnahme.md mit Zahlen je Element.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T12:31:41Z",
           "by": "build",
           "text": "todo → doing: K2 Befund-Matrix aus K1-Messdaten (hud-gesamt-probe.json) + Sichtprüfung der 10 Shots."
+        },
+        {
+          "at": "2026-11-30T12:34:20Z",
+          "by": "build",
+          "text": "doing → review: K2 commit ef611b1d: Befund-Matrix in docs/lanes/m11-render3d-hud-gesamt-abnahme.md — 9 Elemente PASS/n.a., Kontrast-Minimum 3.78 (Gate 3.0), 2 Fremd-Bedarfe gemeldet (Boss-Bar-Cap hud-core, Evo-Hint-Verkabelung main.ts/simSource via requests.md)."
         }
       ],
       "created": "2026-11-30T12:23:14Z",
-      "updated": "2026-11-30T12:31:41Z"
+      "updated": "2026-11-30T12:34:20Z"
     },
     {
       "id": 25534,
       "title": "m11-render3d-hud-gesamt-abnahme K3: Fixes in src/render3d/hud.ts",
       "description": "Nur hud.ts-Edits aus K2-Befunden; fremde Dateien (main.ts, gen-icons.ts, textures.ts) tabu — Bedarf als Meldepflicht in der Lane-Doku. AC: gemessene Befunde behoben (Nachher-Probe), tsc grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T12:34:20Z",
+          "by": "build",
+          "text": "todo → doing: K3: Ist-Messung grün — Verifikationslauf (tsc + bestehende HUD-Tests) als Nachweis, keine hud.ts-Änderung aus Messbefunden (Begründung in Lane-Doku K3)."
+        },
+        {
+          "at": "2026-11-30T12:34:37Z",
+          "by": "build",
+          "text": "doing → review: K3 commit cdb76475: keine hud.ts-Änderung aus Messbefunden (alle Gates ist-grün, Begründung Lane-Doku K3); Nachweis tsc OK + 65 bestehende HUD-Tests grün."
+        }
+      ],
       "created": "2026-11-30T12:23:14Z",
-      "updated": "2026-11-30T12:23:14Z"
+      "updated": "2026-11-30T12:34:37Z"
     },
     {
       "id": 25535,
       "title": "m11-render3d-hud-gesamt-abnahme K4: Tests tests/render3d-hud-gesamt.test.ts",
       "description": "Layout-Rechtecke, Kollisionsfreiheit Banner/Leiste/Panel, Kontrast-Bänder; bestehende HUD-Tests (hud-bind, hud-levelup-panel, hud-boss-banner) bleiben grün, Pins nur mit Owner-Begründung. AC: npx vitest run tests/render3d-hud-gesamt.test.ts grün + Suite grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T12:34:37Z",
+          "by": "build",
+          "text": "todo → doing: K4: tests/render3d-hud-gesamt.test.ts — Gruppen-Boxen, Kollisionsfreiheit, Kontrast-Bänder (Spiegel der Probe-Klassifikation, rein)."
+        },
+        {
+          "at": "2026-11-30T12:38:29Z",
+          "by": "build",
+          "text": "doing → review: K4 commit d809f5b8: tests/render3d-hud-gesamt.test.ts 19 Tests grün; bestehende HUD-Verträge unverändert grün; Suite 4802 Tests grün; build rc=0."
+        }
+      ],
       "created": "2026-11-30T12:23:14Z",
-      "updated": "2026-11-30T12:23:14Z"
+      "updated": "2026-11-30T12:38:29Z"
     },
     {
       "id": 25536,
       "title": "m11-render3d-hud-gesamt-abnahme K5: Abnahme art-director",
       "description": "AD-Urteil >= 4/5 gegen ZIELBILD-Erwartung 'HUD liest sich, stört das Spielgeschehen nicht', Vorher/Nachher-Shots in shots/abnahme/. AC: AD-PASS >=4/5 belegt, npm test + npm run build grün, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T12:38:29Z",
+          "by": "build",
+          "text": "todo → doing: K5: art-director-Abnahme (>=4/5) gegen 'HUD liest sich, stört das Spielgeschehen nicht' mit den 10 Vorher/Ist-Shots."
+        }
+      ],
       "created": "2026-11-30T12:23:14Z",
-      "updated": "2026-11-30T12:23:14Z"
+      "updated": "2026-11-30T12:38:29Z"
     }
   ]
 }

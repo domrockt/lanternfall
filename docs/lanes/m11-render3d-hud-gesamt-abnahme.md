@@ -94,9 +94,36 @@ HUD-Tests (hud-bind, hud-levelup-panel, hud-boss-banner) bleiben unverändert gr
 
 ## K5 Abnahme
 
-art-director ≥ 4/5 gegen „HUD liest sich, stört das Spielgeschehen nicht",
-Vorher/Nachher-Shots. (Ergebnis unten ergänzt.)
+**art-director: PASS — 4,5/5** (Gate ≥ 4/5 erfüllt; Subagent-Prüfung über alle 10
+Shots, 4x-nearest-Zooms je Format). Kriterien: Pixelstil PASS (pixelidentische
+HUD-Elemente in 1280/960, eine Pixelgröße), XP/Topline/HP/Icon-Zeile PASS,
+Boss-Banner PASS (Nameplate + Block-Glyphen-Leiste + Announce-Text lesbar),
+Level-up-Panel PASS (Dim, Skala-2-Titel, 48-px-Icons, Fokusfassung, Fußzeile),
+„verdeckt kein Spielgeschehen" PASS (randverankert, Kerngeschehen frei).
+
+Kein 5/5 wegen zweier klar lokalisierter Restpunkte — beide geklärt:
+
+1. **Countdown im boss-aktiv-Banner nicht sichtbar**: by design. Vertrag
+   (hud-boss-banner, hud-core): Countdown nur in Phase none/announce (nie „IN 0S"
+   erfinden); im aktiven Kampf zeigt der Banner Nameplate + HP-Leiste. Der
+   Prüfumfang-Titel „Countdown" ist damit in den Zuständen run-früh/spät
+   („BOSS IN …S") und announce („EIN BOSS ERWACHT IN …S") abgedeckt und geprüft.
+2. **Evo-Hint-Zone stumm**: Verkabelungs-Bedarf (fremde Datei main.ts/simSource.ts)
+   — Meldepflicht erfüllt: `.dispatch/requests.md` + teamchat 43c8ce (an engine-dev).
+
+Szenen-Befunde des AD (nicht diese Lane, weitergemeldet): Gegnerdichte in den
+Shots passt nicht zu den Demo-Kill-Zählern (Inszenierung via demoHudCoreState);
+Boden heller/grauer als ZIELBILD-Moor — Themen der Szene-/Welt-Lanes.
+
+## Abnahme-Ergebnis (Gesamt)
+
+- Probe: 10/10 Zustand×Format PASS, iGPU (Mesa Intel RPL-S), 0 JS-Fehler,
+  0 fraktionale Kanten, 0 Gruppen-Überlappungen, Kontrast-Minimum 3,78 (Gate 3,0)
+- art-director: PASS 4,5/5
+- `npm test`: 471 Dateien / 4802 Tests grün; `npm run build` rc=0
+- Grafik-Todo 3.6 „Gesamt-HUD-Abnahme": erledigt (Banner sichtbar + Gesamt-Abnahme PASS)
 
 ## Offene Punkte
 
-- s. Beobachtungen 1–2 (Fremd-Bedarfe, Meldepflicht erfüllt über requests.md).
+- s. Beobachtungen 1–2 (Fremd-Bedarfe, Meldepflicht erfüllt über requests.md + teamchat).
+- AD-Szenen-Hinweise (Gegnerdichte-Darstellung, Boden-Helligkeit) an Szene-/Welt-Lanes.
