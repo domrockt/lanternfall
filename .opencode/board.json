@@ -46073,19 +46073,36 @@
       "id": 26564,
       "title": "m11-render3d-bellgolem-kloeppel K3: Nachher-Probe + Kontaktbögen",
       "description": "Gleiche Probe (tag=nachher), gleiche Ticks: shots/abnahme/m11-bellgolem-kloeppel-{ruhe,phase-30,phase-60,phase-90}.png (git), JSON in evidence. Vorher/Nachher-Delta je Tick in docs/lanes/m11-render3d-bellgolem-kloeppel.md. ABNAHME: Delta deutlich über Vorher (Schwellwert lt. K1 begründet), build+tests grün, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T18:14:54Z",
+          "by": "build",
+          "text": "todo → doing: K3 Nachher-Probe: bereits mit gemessen (kloeppel-nachher.json, PASS) — Kontaktbögen in shots/abnahme prüfen, Delta-Tabelle in Doku, Commit."
+        },
+        {
+          "at": "2026-11-30T18:17:26Z",
+          "by": "build",
+          "text": "doing → review: K3 done (b20ac580): Kontaktbögen in git, Delta-Tabelle in Lane-Doku, build rc=0 + Suite 489/4991 grün. Kontrolle: reviewer/commit-gate beim Merge."
+        }
+      ],
       "created": "2026-11-30T17:22:10Z",
-      "updated": "2026-11-30T17:22:10Z"
+      "updated": "2026-11-30T18:17:26Z"
     },
     {
       "id": 26565,
       "title": "m11-render3d-bellgolem-kloeppel K4: AD-Re-Sichtung + Abschluss",
       "description": "art-director-Re-Sichtung Tick 0/30 mit Belegshots (Urteil >= 4/5, sonst Fix-Iteration in der Lane), Urteil + Restpunkte in docs/lanes/m11-render3d-bellgolem-kloeppel.md. ABNAHME: AD-Urteil dokumentiert, Suite grün, .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T18:17:26Z",
+          "by": "build",
+          "text": "todo → doing: K4 AD-Re-Sichtung Tick 0/30 läuft (art-director, Belegshots nachher+vorher beilegefertig)."
+        }
+      ],
       "created": "2026-11-30T17:22:10Z",
-      "updated": "2026-11-30T17:22:10Z"
+      "updated": "2026-11-30T18:17:26Z"
     }
   ]
 }

@@ -147,3 +147,52 @@ K4).
 `npm run build` + Suite: siehe Commit (einmal pro Karte, vor dem Commit).
 
 ## K4 — AD-Re-Sichtung + Abschluss (#26565)
+
+art-director-Re-Sichtung (Subagent, alle 4 Nachher-Shots + 2 Vorher-Shots
+als 3×-nearest-Crops um die Glocke, Vollbild phase-30):
+
+| Kriterium | Note |
+|---|---|
+| K1 Dom-Auflage: Glocke massiv/starr, KEIN Textil-Look (Erhalt) | **4,5 — PASS** |
+| K2 Klöppel lesbar in jedem Tick (Muss-Punkt) | **4 — PASS** |
+| K3 Prozedurale Animation plausibel/massiv | 4 — PASS |
+| K4 Moor-Nacht-Lesbarkeit, keine Laterne-Wirkung | 4 — PASS |
+
+**AD-Gesamt: PASS 4,2/5 (≥ 4 — Abnahme).** Zitate: „Der Klöppel hängt als
+amber-glühender Stift mit Kolben unter dem Glockenmund, Ball links
+ausgeschwungen, vollständig vor dunklem Grund/Stein lesbar. Kein Lichtpool
+um den Ball, keine Laterne-Wirkung." Vorher-Vergleich bestätigt den alten
+Befund („überhaupt kein Klöppel sichtbar"). Belegshots: git
+(`shots/abnahme/m11-bellgolem-kloeppel-*.png`) + Vorher in evidence.
+
+**Restpunkte (nicht abnahmehemmend, AD „optional, nicht abnahmehemmend"):**
+- phase-90: Ball between the Füße — unterer rechter Rand wird kurzzeitig
+  vom Fußstein okkludiert (Oberkante/Stiel bleiben lesbar; AD:
+  „grenzwertig ok", geometrisch plausibel). Falls später länger lesbar:
+  Ballradius/Z_M minimal erhöhen — bewusst NICHT in dieser Lane gemacht
+  (Gate A ist in allen Ticks PASS, kein weiterer Hebel nötig).
+- Die Muss-Lesung „Silhouette gegen den warm beleuchteten
+  Glockeninnenraum" wurde per Messdaten falsifiziert (Oklusion an der
+  Swing-Bahn, siehe K2) und durch die Glut-Spur-Lesung ersetzt — vom AD in
+  K2 mit 4 PASS bewertet („die adaptierte Lesung funktioniert").
+
+## Zusammenfassung (Lane)
+
+Der Klöppel des bell_golem ist in jedem Tick lesbar: Vorher Δ 4,9–16,5
+(AD FAIL Note 2, „in keinem Tick lesbar") → Nachher Δ 79,0–143,9
+(AD PASS 4,2/5, Klöppel-Kriterium Note 4). Fix in `src/render3d/bosses.ts`,
+ausschließlich BELL_GOLEM_CLAPPER_*: Z_M 0,12 → 0,32 (Okklusions-Befund:
+Ball hing in phase-30/60 hinter dem eigenen Bein — Z_M-Sweep, 2 Kandidaten)
++ emissive Glut-Spur amber 0xffb84d @ 0,8 (Paletten-SSOT `hex(C.amber)`;
+Sweep 1 mit 4 Kandidaten falsifizierte den Positions-Einzhebel, Probe
+`kloeppel-fix-emissive09` den Material-Einzhebel). Erhalt-Pflicht
+massive starre Glocke: AD 4,5 PASS; alle übrigen bosses.ts-Konstanten
+unverändert (Pins `tests/render3d-bellgolem-kloeppel.test.ts`), fremder
+BALL_FRAC-Pin unberührt, keine Fremd-Datei angefasst. Build rc=0, Suite
+489 Dateien / 4991 Tests grün. Belege:
+`~/games/.evidence/m11-render3d-bellgolem-kloeppel/` (Probe-JSONs inkl.
+Sweeps, Vorher-Shots), Kontaktbögen in git (`shots/abnahme/`).
+
+Commits: 83cb8e62 (#26562 K1) · 79cadebe (Supervisor-Snapshot WIP) ·
+3d18138b (#26563 K2) · b20ac580 (#26564 K3) · dieser Commit (#26565 K4 +
+.lane-done).

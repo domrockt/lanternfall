@@ -1,0 +1,30 @@
+Lane m11-render3d-bellgolem-kloeppel — AD-Muss der Boot-Probe-Lane behoben
+(K3 #26397, „Klöppel in keinem Tick lesbar"): Klöppel des bell_golem jetzt
+in allen 4 Probe-Ticks klar lesbar, AD-Re-Sichtung PASS 4,2/5 (K2 Note 4,
+Erhalt massiv/starre Glocke 4,5 unverändert PASS).
+
+Fix (nur BELL_GOLEM_CLAPPER_* in src/render3d/bosses.ts):
+- Z_M 0.12 → 0.32: Ball war in phase-30/60 hinter dem eigenen Bein
+  okkludiert (Z_M-Sweep, 2 Kandidaten: 0.22 FAIL, 0.32 Pivot-Hebel).
+- emissive Glut-Spur: BELL_GOLEM_CLAPPER_EMISSIVE_COLOR 0xffb84d
+  (Paletten-SSOT amber) @ BELL_GOLEM_CLAPPER_EMISSIVE 0.8 — glühendes
+  Eisen als Intentional-Akzent (emberOrange las Fleisch, Intensität 1.2
+  überstrahlte die Glocke).
+
+Messung (scripts/m11-bellgolem-kloeppel-probe.mjs, Ball-Disk vs. Ring,
+Gate A ≥ 40 in ruhe UND phase-30): Vorher 11,8/10,4/4,9/16,5 (FAIL) →
+Nachher 95,9/142,0/143,9/79,0 (PASS in allen Ticks). Beide Einz-Hebel
+(Position, Material) durch committede Sweep-Daten falsifiziert —
+Begründung in docs/lanes/m11-render3d-bellgolem-kloeppel.md (K2).
+
+Belege: ~/games/.evidence/m11-render3d-bellgolem-kloeppel/ (Probe-JSONs
+inkl. Sweeps + Vorher-Shots); Kontaktbögen in git:
+shots/abnahme/m11-bellgolem-kloeppel-{ruhe,phase-30,phase-60,phase-90}.png.
+Pins: tests/render3d-bellgolem-kloeppel.test.ts (Ein-Hebel-Garantie,
+Erhalt-Pflicht); fremder BALL_FRAC-Pin unberührt, keine Fremd-Datei
+angefasst. Build rc=0, Suite 489 Dateien / 4991 Tests grün.
+
+Karten: #26562 K1 (83cb8e62) · #26563 K2 (3d18138b) · #26564 K3
+(b20ac580) · #26565 K4 (dieser Commit). Restpunkt (AD, optional):
+phase-90 Fuß-Okklusion des Balls „grenzwertig ok" — kein Eingriff, Gate A
+PASS in allen Ticks.
