@@ -108,4 +108,24 @@ erhalten) + dokumentierter Abstand mit albedo-Decke als Begründung.
 
 ## K3 Hebel (b) dim-additive Glows schonen — ERLEDIGT (#23423, bereits erfüllt, gepinnt)
 
+**Befund:** der geforderte Zustand (gerendettes Kern-Chroma der kühlen Signaturen ≥ 0.05)
+ist nach dem Merge der boden-post-Lane bereits erreicht — K1-Messung via fx-shapes
+core-Metrik: frost 0,0943 / eternal_winter 0,1206 / soul_beacon 0,0968 (Gate 0,05).
+Ursache: der Grade-Knee-Toe (58386ed1) behebt die B-Klemme im Schatten, die die
+fx-shapes-Restpunkt-Doku noch als 0,030/0,029/0,018 notiert hatte.
+
+**Pfad-Vertrag gepinnt (tests/render3d-post-kuehl-bodenlicht.test.ts):**
+1. Grain ist kanal-gleich — skalare Addition `color += g * (1.0 - luma)` erhält die
+   Kanaldifferenzen (max-min = Kern-Chroma-Metrik) exakt; ein späterer per-Kanal-Grain
+   würde den Pin brechen.
+2. Schatten-Tint-Rampe endet bei Luma 0,40, unterhalb des Glow-Bandes (lo 0,42) —
+   dim-additive Kern-Luma wird nicht vom kühlen Schatten-Tint getroffen.
+3. Chroma-Floor greift NACH dem Split-Toning und VOR dem Grain (alle Desaturierungs-
+   terme davor) — Pipeline-Reihenfolge als Pin.
+4. glowChromaFloor: Farbiges (Kern-Chroma-Niveau) bitgleich, exaktes Grau exakt grau.
+5. Messband-Pins: fx Kern-Chroma 0,0943/0,1206/0,0968 ≥ 0,05; near-white 0 % ≤ 4,16 %.
+
+Kein Code-Change nötig — der Hebel war durch die Knee-Behebung der Vorgänger-Lane
+bereits geschlossen; diese Karte sichert den Zustand gegen Regression.
+
 ## K4 Test-Pins + Nachher + AD — offen (#23424)
