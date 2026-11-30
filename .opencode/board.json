@@ -46752,10 +46752,15 @@
           "at": "2026-11-30T21:39:53Z",
           "by": "build",
           "text": "todo → blocked: K4 AD-Re-Sichtung blockiert: der in K2 gesetzte Hebel (PROP_ZIEL_TYP → holz) ist im Spiel NICHT sichtbar (K3: woodMean vorher=nachher #91846a; Isolations-Builds zeigen 0 magenta/cyan Extras-Pixel, obwohl die Extras sichtbar sind). Ein AD-PASS ≥4/5 ist damit nicht möglich. Echter Hebel liegt in src/render3d/propsGltf.ts (fremder Claim, Tabu) → Folgekarte + requests.md-Eintrag. Lane endet ohne .lane-done (Merge-/Fremddatei-Block)."
+        },
+        {
+          "at": "2026-11-30T22:59:18Z",
+          "by": "build",
+          "text": "BLOCKED (Versuch-1-Resume 22:5xZ): art-director-Re-Sichtung Vorher/Nachher-Kontaktbogen = FAIL, Note 2/5. Bögen visuell identisch; woodMean totholzast #91846a vor=nach (Δ<=0,1), wurzel #c2802f->#c8832d (leicht heller, nicht dunkler). Im Schatten ~#2a1a14, gleich wie Twig-Decals -> 'dunkler/satter' nicht lesbar. AD-Empfehlung an Folge #28078: Aufhellung/Sättigung (Bronze ~#7a4a2a) statt Abdunkeln + 4x-Nearest-Crops. Renderer Mesa RPL-S gültig. K4 kann ohne den propsGltf-Fix (Sil-Pfad) kein 4/5 erreichen -> blocked auf #28078. Doku: docs/lanes/m11-render3d-props-holz-tint.md."
         }
       ],
       "created": "2026-11-30T18:11:29Z",
-      "updated": "2026-11-30T21:39:53Z"
+      "updated": "2026-11-30T22:59:18Z"
     },
     {
       "id": 28078,

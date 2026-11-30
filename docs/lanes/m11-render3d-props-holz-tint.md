@@ -118,3 +118,19 @@ erreichbar (fremder Datei-Pfad), ohne den Fix falsch zu melden.
 den sichtbaren Pfad (propsGltf, Solid-Gruppe vs. Sil) inkl. Akzeptanz und Beleg-Pfaden.
 Dieser Lane-Abschluss erfolgt **ohne `.lane-done`** (Block auf fremder Datei /
 Folge-Job), damit kein weiterer Blind-Resume dieser Lane nötig ist.
+
+### AD-Urteil K4 (#26761): FAIL, Note 2/5
+
+Art-Director auf Kontaktbogen (`kontakt/holz-tint-*-vorher-nachher.png`):
+beide Bögen beim Umblättern **identisch**; die einzigen Deltas liegen im
+Sonnenglühen oben rechts und im Gras-Dither, **nicht** an den Extras. Nachmessung:
+totholzast `woodMean #91846a → #91846a` (Δ ≤ 0,1); wurzel `#c2802f → #c8832d`
+(leicht **heller**, nicht dunkler). Im Schatten liegen die Extras ohnehin bei
+~#2a1a14 und teilen exakt den Farbton der Twig-Decals.
+
+**AD-Empfehlung für #28078 (Folge):**
+- Ansatz wechseln: **Aufhellung/Sättigung** der Extras (z. B. Bronze ~#7a4a2a) statt
+  Abdunkeln — „dunkler" ist im Schatten nicht lesbar.
+- Kontaktbögen künftig als **4x-Nearest-Crops** der Extras (der hier genutzte Bogen
+  war auf 0,756× herunterskaliert und verwischt 1–2-px-Zweige).
+- Renderer/Seed-Vergleichbarkeit war gültig (Mesa RPL-S).
