@@ -63,8 +63,8 @@ bei texelPx 6.46) verhalten sich identisch (duty 0.19–0.25).
   pickups.ts könnte sie nicht beeinflussen.
 - **Folge-Bedarf (fremd, an FX/Kette):** „weiße/amber Strichel“ im Spielgeschehen = Waffen-/
   Treffer-VFX-Slashes + Held-Flammen + Gegner-Augen-Glints. Lesbarkeits-Bedarf in
-  `.dispatch/requests.md` gemeldet (neue Karten), NICHT hier fixen (Erhalt-Pflicht:
-  fx.ts/weaponsVfx.ts fremd).
+  `.dispatch/requests.md` gemeldet (→ Job m11-render3d-fx-strichel-lesbarkeit, P6), NICHT hier
+  fixen (Erhalt-Pflicht: fx.ts/weaponsVfx.ts fremd, Hebel nach deren Merge).
 
 ## K3 — Bestätigungslauf (--tag=nachher) + AD-Urteil
 
