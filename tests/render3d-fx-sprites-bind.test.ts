@@ -47,7 +47,9 @@ import {
   weaponVfxKuehlChroma,
   weaponVfxPlan,
   weaponVfxQuads,
+  weaponVfxSpriteModColor,
   weaponVfxSpriteSet,
+  WEAPON_VFX_SPRITE_MOD,
 } from "../src/render3d/weaponsVfx";
 import { SimEventRing, SIM_EVENT } from "../src/sim/events";
 import { PX_PER_METER } from "../src/sim/units";
@@ -140,6 +142,38 @@ describe("K4.3 — Kern-Chroma-Erhalt über die Sprite-Bindung", () => {
       const [r, g, b] = instanceColor(id);
       expect(chromaOf(r, g, b), `${id}`).toBeGreaterThan(0.02);
     }
+  });
+
+  it("Sprite-Modulator (AD-R1-Fix): storm kühl, flail/thunder_seal/soul gesättigt + Haze gedämpft", () => {
+    // Muss-Fix storm (AD Note 2, R1): Modulator kühler als die Plan-Farbe
+    // (bläulicher Blitz statt Rauch) und Kern-Gain > 1.
+    const plan = weaponVfxPlan("storm")!;
+    const out: [number, number, number] = [0, 0, 0];
+    const gain = weaponVfxSpriteModColor("storm", plan.r, plan.g, plan.b, out);
+    expect(gain).toBeGreaterThan(1);
+    expect(out[2] - out[0]).toBeGreaterThan(plan.b - plan.r); // kühler (blau > rot)
+    // Haze-Fixes (AD R1): gain < 1 dämpft additive Weiß-Waschung, Saturation
+    // erhöht das Kern-Chroma der Modulator-Farbe.
+    for (const id of ["flail", "thunder_seal", "soul_beacon"] as const) {
+      const p = weaponVfxPlan(id)!;
+      const base = instanceColor(id);
+      const mod: [number, number, number] = [0, 0, 0];
+      const g = weaponVfxSpriteModColor(id, base[0], base[1], base[2], mod);
+      expect(g, `${id} gain`).toBeLessThan(1);
+      const modChroma = chromaOf(mod[0], mod[1], mod[2]);
+      const sat = WEAPON_VFX_SPRITE_MOD[id].sat ?? 1;
+      expect(sat, `${id} sat`).toBeGreaterThan(1);
+      expect(modChroma, `${id} Modulator-Chroma`).toBeGreaterThanOrEqual(chromaOf(base[0], base[1], base[2]) - 1e-9);
+      // Near-White-Korridor: max(Modulator) × Intensität bleibt ≤ 0.76.
+      expect(Math.max(...mod) * p.intensity, `${id} Near-White`).toBeLessThanOrEqual(0.76 + 1e-9);
+    }
+    // Identität (ember-Guard): kein Eintrag → bitgleich, gain 1.
+    const ember = weaponVfxPlan("ember")!;
+    const ident: [number, number, number] = [0, 0, 0];
+    expect(weaponVfxSpriteModColor("ember", ember.r, ember.g, ember.b, ident)).toBe(1);
+    expect(ident[0]).toBe(ember.r);
+    expect(ident[1]).toBe(ember.g);
+    expect(ident[2]).toBe(ember.b);
   });
 });
 

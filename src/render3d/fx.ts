@@ -70,6 +70,7 @@ import {
   weaponVfxCoreTint,
   kuehlChromaTriple,
   weaponVfxKuehlChroma,
+  weaponVfxSpriteModColor,
 } from "./weaponsVfx";
 
 /**
@@ -432,6 +433,16 @@ export interface FxQuadSlot {
    */
   spriteTile: number;
   spriteFrames: number;
+  /**
+   * Modulator-Farbe DES Sprite-Pfads (Lane m11-render3d-fx-sprites-bind
+   * K5-Fix, weaponVfxSpriteModColor): Identität = Tint-Farbe (bitgleich);
+   * storm/flail/thunder_seal/soul_beacon tragen die AD-Korrektur (kühler
+   * Blitz, wärmeres Stahl, Gold-Sättigung, Türkis-Kern). Der MASKEN-Pfad
+   * (Fallback) nutzt weiterhin tintR/G/B — Fallback-Vertrag unverändert.
+   */
+  spriteModR: number;
+  spriteModG: number;
+  spriteModB: number;
 }
 
 /** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
@@ -1033,7 +1044,7 @@ export class FxLayer implements SimEventHandler {
         active: false, kind: -1, x: 0, groundY: 0, z: 0, height: 0,
         size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
         form: 0, variant: 0, dist2: 0, tintR: 0, tintG: 0, tintB: 0,
-        spriteTile: -1, spriteFrames: 0,
+        spriteTile: -1, spriteFrames: 0, spriteModR: 0, spriteModG: 0, spriteModB: 0,
       };
     }
     this.quads = quads;
@@ -1113,6 +1124,8 @@ export class FxLayer implements SimEventHandler {
 
   /** Hot-Path-Scratch-Triple für Waffen-Pläne (kein Alloc je Spawn — writeQuad kopiert sofort). */
   private readonly weaponColor: [number, number, number] = [0, 0, 0];
+  /** Scratch-Triple für den Sprite-Modulator (K5-Fix — kein Alloc je Spawn). */
+  private readonly spriteModScratch: [number, number, number] = [0, 0, 0];
 
   /**
    * Waffen-/Evo-FX spawnen (K3, Lane m11-render3d-weapon-vfx-bind): Plan aus
@@ -1158,6 +1171,7 @@ export class FxLayer implements SimEventHandler {
           seedSalt * FX_SEED.indexWeight + i * FX_SEED.satelliteWeight, q.form, q.variant,
           tint.sat, tint.hueDeg, kuehlChroma,
           i === 0 ? spriteTile : -1, i === 0 ? spriteSet?.frames ?? 0 : 0,
+          i === 0 ? plan.id : undefined,
         );
       }
       return;
@@ -1169,7 +1183,7 @@ export class FxLayer implements SimEventHandler {
       slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
       this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,
       plan.form, plan.variant, tint.sat, tint.hueDeg, kuehlChroma,
-      spriteTile, spriteSet?.frames ?? 0,
+      spriteTile, spriteSet?.frames ?? 0, plan.id,
     );
   }
 
@@ -1178,7 +1192,7 @@ export class FxLayer implements SimEventHandler {
     slot: FxQuadSlot, kind: number, x: number, z: number, height: number,
     size: number, ttl: number, color: [number, number, number], intensity: number, seed: number,
     form = 0, variant = 0, tintSat = 1, tintHueDeg = 0, kuehlChroma = 0,
-    spriteTile = -1, spriteFrames = 0,
+    spriteTile = -1, spriteFrames = 0, spriteModId?: string,
   ): void {
     slot.active = true;
     slot.kind = kind;
@@ -1219,6 +1233,21 @@ export class FxLayer implements SimEventHandler {
       slot.tintR = t[0];
       slot.tintG = t[1];
       slot.tintB = t[2];
+    }
+    // Sprite-Modulator (Lane m11-render3d-fx-sprites-bind K5-Fix, AD-R1):
+    // aus der getINTEN Instanz-Farbe (Kern-Tint → Kuehl-Push) je Id
+    // Mix/Sat/Gain — Identität (kein Eintrag) schreibt die Tint-Farbe
+    // BITGLEICH (ember-Guard, Sim-Events). Nur Sprite-Pfad nutzt ihn
+    // (updateQuads), der Masken-Fallback bleibt bei tintR/G/B.
+    if (spriteModId) {
+      weaponVfxSpriteModColor(spriteModId, slot.tintR, slot.tintG, slot.tintB, this.spriteModScratch);
+      slot.spriteModR = this.spriteModScratch[0];
+      slot.spriteModG = this.spriteModScratch[1];
+      slot.spriteModB = this.spriteModScratch[2];
+    } else {
+      slot.spriteModR = slot.tintR;
+      slot.spriteModG = slot.tintG;
+      slot.spriteModB = slot.tintB;
     }
   }
 
@@ -1388,14 +1417,18 @@ export class FxLayer implements SimEventHandler {
         }
       }
       s.effIntensity = intensity;
+      // Sprite-Pfad (K2 + K5-Fix): aktive Sprite-Instanzen modulieren mit der
+      // AD-Korrektur-Farbe (weaponVfxSpriteModColor), der Masken-Fallback
+      // bleibt bei der getINTEN Instanz-Farbe (Pin-Vertrag unverändert).
+      const useSprite = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0;
       const o = live * 4;
       posArr[o] = s.x;
       posArr[o + 1] = s.groundY + s.height;
       posArr[o + 2] = s.z;
       posArr[o + 3] = s.size * (s.kind === SIM_EVENT.DEATH ? 1.0 - age01 * 0.5 : 1.0);
-      colArr[o] = s.tintR;
-      colArr[o + 1] = s.tintG;
-      colArr[o + 2] = s.tintB;
+      colArr[o] = useSprite ? s.spriteModR : s.tintR;
+      colArr[o + 1] = useSprite ? s.spriteModG : s.tintG;
+      colArr[o + 2] = useSprite ? s.spriteModB : s.tintB;
       colArr[o + 3] = intensity;
       metaArr[live * 4] = age01;
       metaArr[live * 4 + 1] = s.seed;
