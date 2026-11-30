@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23599,
+  "next": 23604,
   "cards": [
     {
       "id": 1,
@@ -40315,6 +40315,56 @@
       "notes": [
         "K5 Commit: AD-Abnahme PASS 5/5 (1. Runde 4/5, K4-Auflage Verteilungsbeleg erledigt via cluster-map + overview-Paar); Full-Suite rc=0, Build rc=0, Gate PASS, Renderer RPL-S, 0 JS-Fehler"
       ]
+    },
+    {
+      "id": 23599,
+      "title": "m11-render3d-simsource-runsource K1: Root-Cause + Verdrahtungspunkte + Vorher-Beleg",
+      "description": "Verdrahtungspunkte in simSource.ts für Combat/Chest/Dawn dokumentieren (docs/lanes/m11-render3d-simsource-runsource.md). Vorher-Beleg: Guard-Lauf mit bosses-defeated=0 nach ~/games/.evidence/m11-render3d-simsource-runsource/. AK: Lane-Doku mit Verdrahtungspunkten committed, Vorher-JSON referenziert.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T05:08:54Z"
+    },
+    {
+      "id": 23600,
+      "title": "m11-render3d-simsource-runsource K2: Combat + ChestSystem anbinden (opt-in Waffen-Auto-Bot)",
+      "description": "systems-combat + systems-chest importieren und in den Sim-Step hängen (6 Evos + 6 Passives, eigener Combat-RNG-Strom, Wellen-RNG unverändert → Bestands-Pins bitgleich grün). Chest-Spawns an die Boss-Truhen-Events (spawnBossChest). KEIN Balance-Touch. AK: npx tsc + gezielte Pins grün, ein Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T05:08:54Z"
+    },
+    {
+      "id": 23601,
+      "title": "m11-render3d-simsource-runsource K3: Dawn/Sieg + result()-Spiegel",
+      "description": "stepBossDirector mit dawn-Flag (Endboss-Tod → Dämmerung → Sieg, dawnFinished wie v1); Beleg-Spiegel result() (Sieg + resultReason) + Zähler bossesDefeated/chestsDropped. Guard konsumiert minimal (Messlogik unverändert). AK: result-Vertrag getestet, ein Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T05:08:54Z"
+    },
+    {
+      "id": 23602,
+      "title": "m11-render3d-simsource-runsource K4: Probe + Tests",
+      "description": "scripts/m11-simsource-runsource-probe.mjs (NEU, Muster m11-simsource-clamp-probe.mjs): verkürzter Bind-Lauf — >0 bosses-defeated, Chest-Spawn-Events, result() deterministisch (2 Läufe bitgleich). tests/render3d-simsource-runsource.test.ts pinnt: Combat-Import, result-Vertrag, Dawn-Zeitpunkt 1800 s. AK: Probe-JSON in evidence, Tests grün, ein Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T05:08:54Z"
+    },
+    {
+      "id": 23603,
+      "title": "m11-render3d-simsource-runsource K5: Abnahme — Guard-Lauf mit 3 strukturellen Gates + Suite",
+      "description": "Guard-Lauf rc=0 mit den drei strukturellen Gates prüfbar (Bosse sterben, Truhen, Sieg dawn), 0 JS-Fehler, volle Test-Suite grün, Lane-Doku fertig, .lane-done. AK: gates bosses-defeated/chests-6/victory-dawn ok=true, Suite rc=0.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-11-30T05:08:54Z",
+      "updated": "2026-11-30T05:08:54Z"
     }
   ]
 }
