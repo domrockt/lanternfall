@@ -1,0 +1,30 @@
+# Lane m11-render3d-post-kuehl-bodenlicht — ERLEDIGT (2026-11-30)
+
+Beide dokumentierten Rest-Hebel auf src/render3d/post.ts mit Belegen abgearbeitet,
+KEIN post.ts-Verhalten-Change (Default-Pfad bytegleich, commit-gate PASS):
+
+1. (a) Struktur im Laternen-Lichtkreis: FALSIFIKATION beider dokumentierten Hebel —
+   Bloom-Wasche varianzneutral (bloom=0: inside-HP 6.10 vs 6.08), echter sRGB-Encode
+   +3 % (6.28) aber crushBShare 15.8 -> 55.3 % = ERHALT-Bruch (nicht gekappt).
+   Messbefund: albedo-Decke am Pool nur 3.56 Highpass (Struktur wird VOR der Post
+   im Terrain-Nahband komprimiert); Final-Render (6.09) misst bereits UEBER der
+   albedo-Decke. Ziel inside-HP >= 10 post-seitig unerreichbar -> delegiert an
+   m11-render3d-boden-flatgreen (K4-ZUSATZ worldfield-TERRAIN_FRAG, läuft bereits).
+2. (b) fx Kern-Chroma kuehle Signaturen >= 0.05: ERREICHT und ERHALT-gepinnt
+   (nachher 0.096/0.133/0.076 — der Grade-Knee-Toe der boden-post-Lane schloss die
+   Lücke); Schatten-Band/Grain-Pfad vertraglich chroma-erhaltend gepinnt
+   (tests/render3d-post-kuehl-bodenlicht.test.ts, 7 Pins).
+
+AD-Abnahme: Pool Note 2 FAIL (post-seitig nicht behebbar, AD empfiehlt Scope-Delegation,
+erledigt); soul_beacon 4 PASS, frost 2 / eternal_winter 3 -> m11-palette-kuehl-chroma
+(requests.md-Eintrag + Team-Kanal a799f1). Nebenfund "grüner Kasten" = toad-prop-Sprite.
+
+Messwerte (Kontroll-Lauf, bytegleicher Build): inside-HP 6.09, crushBShare 16.2 %,
+lit R-B 207/206, unlit 26.0/24.6 %, near-white 0 %, fx Kern-Chroma 0.076-0.133,
+Renderer Mesa Intel iGPU RPL-S, 0 JS-Fehler. Lauf-Rauschen 15.8-17.7 % crushBShare
+auf bytegleichem Code dokumentiert (Offener Punkt 3 der Lane-Doku).
+
+Full-Suite 429 Dateien / 4433 Tests grün, tsc/build rc=0.
+Commits: 0d0a1704 (#23421 K1), 94b5c1f1 (#23422 K2), 0eee389b (#23423 K3), a7acd15c (#23424 K4).
+Belege: ~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/ + shots/abnahme/.
+Doku: docs/lanes/m11-render3d-post-kuehl-bodenlicht.md (K1-K4 + Offene Punkte).
