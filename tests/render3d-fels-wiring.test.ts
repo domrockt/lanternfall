@@ -75,7 +75,7 @@ describe("render3d-fels-wiring: Kachel-Datenbasis (rock-set-Konsum)", () => {
   it("Determinismus G5: gleicher Welt-Seed → byteidentische Kacheln", () => {
     const a = makeRockTile("fels_basis", 1234);
     const b = makeRockTile("fels_basis", 1234);
-    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+    expect(a.data).toEqual(b.data);
     expect(a.size).toBe(ROCK_SET.px);
   });
 });

@@ -40509,25 +40509,36 @@
       "id": 23704,
       "title": "m11-render3d-fels-wiring K2 Fels-Material (rock-set verdrahtet)",
       "description": "worldfield.ts: Fels-Kacheln aus assets/world/rock-set.ts (fels_basis) in TERRAIN_FRAG für Barrier-Wandflächen (aRock-Attribut), UV nach Wandnormale (Seiten-UVs existieren schon), Kachelung 4 m (128 Texel/m), Schichten horizontal. Boden-Pfad bitgleich (role=0 → alter Code). AK: npx tsc --noEmit grün, gezielte Tests grün, Probe zeigt Fels-Textur an N/O/W.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T05:44:41Z",
           "by": "build",
           "text": "todo → doing: K2 Start: Fels-Material — rock-set-Kacheln (fels_basis/krone/fuss) in TERRAIN_FRAG für Barrier-Wandflächen (aRock-Attribut, Projektion nach Wandnormale, 4-m-Kachel = 128 Texel/m), Boden-Pfad bitgleich."
+        },
+        {
+          "at": "2026-11-30T06:10:15Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (Commit 5463dab2): Fels-Material verdrahtet, ERHALT-Pins 52+6 grün, tsc rc=0. Probe-Lauf 1 (k2-fels-material): Textur sichtbar — wallRect pixelStd nord 0.051 / ost 0.052 / sued 0.041 (Baseline 0.017-0.033), 0 JS-Fehler. Offen für K3/K4: west 0.025 < G1-0.04 (Nebel+Streifblick), Krone G2 knapp FAIL (0.095 vs 0.085), ost-Fuß durch Terrainkante verdeckt (Messdefinition K3 anpassen, Probe-Lauf 2). Belege: ~/games/.evidence/m11-render3d-fels-wiring/k2-fels-material-*"
         }
       ],
       "created": "2026-11-30T04:45:39Z",
-      "updated": "2026-11-30T05:44:41Z"
+      "updated": "2026-11-30T06:10:15Z"
     },
     {
       "id": 23705,
       "title": "m11-render3d-fels-wiring K3 Krone + Fuß + AO-Kontakt",
       "description": "Wand-Bänder nach rock-set ROCK_WALL_BANDS: Krone (Moos-/Graskante, fels_krone) oben, Fuß (Geröll, fels_fuss) unten + dunkler AO-Kontakt-Schatten am Wandfuß, weiche Kante zum Boden. Grenz-Check Krone-Tint gegen G2-Band (Median ≤ 0,34). Geröll-GLB-Props NICHT doppeln (eigener Job m11-worldgen-fels-fuss-cluster; geroell-bindung nicht gemergt → dokumentierter offener Punkt). AK: Probe-Shots zeigen Krone/Fuß, G2-Check im Probe-JSON.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T06:10:15Z",
+          "by": "build",
+          "text": "todo → doing: K3 Start: Krone (Band-Tints nach ROCK_WALL_BANDS) + Fuß-AO + G2-Grenz-Check (Kronen-Kachel-Median ≤ 0.34 als Test-Pin); Fuß-Messung an der Wandebene korrigieren (Probe-Lauf 2)."
+        }
+      ],
       "created": "2026-11-30T04:45:39Z",
-      "updated": "2026-11-30T04:45:39Z"
+      "updated": "2026-11-30T06:10:15Z"
     },
     {
       "id": 23706,
