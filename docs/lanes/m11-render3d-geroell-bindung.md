@@ -30,10 +30,21 @@ Doku, shots/abnahme/m11-geroell-bind-*.png.
 
 Probe `scripts/m11-geroell-bind-probe.mjs` (Muster m11-render3d-props-probe.mjs,
 Route-Plan spiegelt planPropsGlbCopy 1:1 — Override gewinnt, sonst neuester
-Schmiede-Job, NUR für in PROP_GLB_RECIPES freigeschaltete Rezepte).
+Schmiede-Job, NUR für in PROP_GLB_RECIPES freigeschaltete Rezepte; Entry-URL
+`?res=host&sim=bind`).
 
-Ergebnis Vorher (JSON `~/games/.evidence/m11-render3d-geroell-bindung/geroell-bind-vorher.json`):
-— Tabelle folgt nach dem Lauf —
+Ergebnis Vorher (JSON `~/games/.evidence/m11-render3d-geroell-bindung/geroell-bind-vorher.json`, pass=true):
+
+| Beleg | Wert |
+|---|---|
+| geroell feldweit | geroell-steine **0**, geroell-platte **0** (instances-Keys abwesend, nicht geladen) |
+| Import-HTTP | `/v2/props/geroell-steine.glb` → **404**, `geroell-platte.glb` → **404** (Entsprechung des dist-Laufs: Rezepte fehlen in PROP_GLB_RECIPES) |
+| static.importEnabled / bindingPresent | false / false (Quelltext-Prüfung vite.config.ts + propsGltf.ts) |
+| Forge | geroell-steine: Job 20261130-020224-geroell-steine-6fcb, **966 Tris**, 1 993 020 B, md5 69ab15cb… · geroell-platte: Job 20261130-022233-geroell-platte-6325, **994 Tris**, 1 702 164 B, md5 3dc544bd… |
+| Pilz-Override (Erhalt) | md5 **8a41f3da**96300501c9421cbb6c1b9202 = Vorgabe m11-build-glb-copy-override |
+| Renderer | `Mesa Intel(R) Graphics (RPL-S)` (gültig, kein SwiftShader) |
+| JS-Fehler | 0 · propsStatus: 81 glbInstances, 847 budgetSkipped (unverändert Ist) |
+| Shots | shots/abnahme/m11-geroell-bind-vorher-{game,fern}.png |
 
 ## K2 — Import-Freischaltung (#23522)
 

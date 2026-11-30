@@ -190,7 +190,7 @@ try {
     if (/Failed to load resource/.test(m.text())) return; // erwartete 404s sind messneutral
     result.jsErrors.push(`console: ${m.text()}`);
   });
-  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?res=host`, { waitUntil: "load" });
+  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
     { timeout: 60000 },
