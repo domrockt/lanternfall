@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23181,
+  "next": 23185,
   "cards": [
     {
       "id": 1,
@@ -38888,6 +38888,70 @@
       ],
       "created": "2026-11-30T00:44:54Z",
       "updated": "2026-11-30T00:45:04Z"
+    },
+    {
+      "id": 23181,
+      "title": "m11-render3d-main-overview-framing K1 Vorher-Beleg Overview-Framing",
+      "description": "Probe-Skript scripts/m11-render3d-overview-framing-probe.mjs rendert den Overview-Stand (CAM_SETUP.overview) und misst sichtbare Feldkante vs 128-m-Soll (px an Frame-Grenzen, abgeschnittene Kulisse). Abnahme: …-before.json committed (Belegpfad ~/games/.evidence/…), Befund in Lane-Doku.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:00:38Z",
+          "by": "build",
+          "text": "lane #22540, Merge e25626e4"
+        }
+      ],
+      "created": "2026-11-30T01:00:30Z",
+      "updated": "2026-11-30T01:00:38Z"
+    },
+    {
+      "id": 23182,
+      "title": "m11-render3d-main-overview-framing K2 Kern-Fix overview eye/target/fov",
+      "description": "CAM_SETUP.overview auf eye [117.8,138.6,123.2], target [64,0,64], fov 42 (Kulisse-Meldung); nur nachpfeilen, wenn der Beleg es verlangt (Begruendung je Aenderung in Lane-Doku). Abnahme: kein anderes main.ts-Verhalten angefasst (Game-Entry-Bindung unberuehrt, Diff-Check).",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:00:38Z",
+          "by": "build",
+          "text": "lane #22541, Merge e25626e4"
+        }
+      ],
+      "created": "2026-11-30T01:00:30Z",
+      "updated": "2026-11-30T01:00:38Z"
+    },
+    {
+      "id": 23183,
+      "title": "m11-render3d-main-overview-framing K3 Test Overview-Framing-Pins",
+      "description": "tests/render3d-overview-framing.test.ts pinnt eye/target/fov und dass alle 4 Feldkanten im Sichtfrustum liegen (Rechenprobe gegen 128 m + Kulisse-Band). Abnahme: npx vitest run tests/render3d-overview-framing.test.ts gruen.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:00:38Z",
+          "by": "build",
+          "text": "lane #22542, Merge e25626e4"
+        }
+      ],
+      "created": "2026-11-30T01:00:30Z",
+      "updated": "2026-11-30T01:00:38Z"
+    },
+    {
+      "id": 23184,
+      "title": "m11-render3d-main-overview-framing K4 Nachher-Beleg Shots + AD-Urteil",
+      "description": "Overview-Shots 1280+960: vollstaendiges Feld inkl. Rand-Kulisse, 0 px Hintergrund/Leere jenseits der Feldkante; Kontaktbogen 2 Shots + art-director-Urteil (Feld liest sich als geschlossene Welt). Abnahme: Shots in ~/games/.evidence + shots/abnahme/m11-overview-framing-*.png, AD-Urteil in Lane-Doku.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:00:38Z",
+          "by": "build",
+          "text": "lane #22543, Merge e25626e4"
+        }
+      ],
+      "created": "2026-11-30T01:00:30Z",
+      "updated": "2026-11-30T01:00:38Z"
     }
   ]
 }
