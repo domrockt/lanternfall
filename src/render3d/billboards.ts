@@ -122,6 +122,22 @@ export function billboardInstanceCount(
   return Math.min(sim.enemyCount?.() ?? sim.count, capacity);
 }
 
+/**
+ * Gepinnte Billboard-Instanz für Mess-Probes (Lane m11-render3d-nachtsilhouette-
+ * dof-rand, K1): deterministische Gegner-Platzierung am Bildrand. Alle Felder
+ * gepinnt (auch frame/facing) → 2 Probe-Läufe sind bitgleich; type = Atlas-
+ * Typ-Id (Probe wählt einen gebundenen echten Typ aus der SimView).
+ */
+export interface BillboardInstanceOverride {
+  x: number;
+  z: number;
+  type: number;
+  facing: number;
+  frame: number;
+  /** Optionale Höhe in Metern (default: Atlas/Klasse wie im Sim-Pfad). */
+  h?: number;
+}
+
 // ───────────────────────────────────────────────────────────────────────────
 // Muss 4 der Folgeabnahme (docs/lanes/m11-scene-folgeabnahme.md K2, art-
 // director R2: „In Übersicht/Ufer sind trotz 1024 Billboard-Instanzen < 10
@@ -740,6 +756,12 @@ export class BillboardLayer {
    * statisch; keine Allokation im Frame (Android-Regel). */
   private lastCamera: THREE.Camera | null = null;
   private lastBufferH = 0;
+  // Debug-Hook (Lane m11-render3d-nachtsilhouette-dof-rand, K1): gepinnte
+  // Instanzen für deterministische Mess-Probes (Gegner bewusst an den Bildrand
+  // platzieren). null = normaler Sim-Pfad (bytegleich, Erhalt-Pflicht).
+  private instanceOverride: BillboardInstanceOverride[] | null = null;
+  /** Letzte SimView (Probe-Lese-Hook simView(), u.a. Typ-Ids + time-Freeze). */
+  private lastSim: SimView | null = null;
   private readonly sizeScratch = new THREE.Vector2();
   /** K2: Szene-Referenz für die sparsame Uniform-Bind (Pools). */
   private readonly sceneRef: THREE.Scene;
@@ -820,6 +842,13 @@ export class BillboardLayer {
     (window as unknown as Record<string, unknown>).__lf3dBillboards = {
       mesh: this.mesh,
       shadows: this.shadows,
+      // Debug-Hook (diese Lane K1): gepinnte Instanzen für deterministische
+      // Mess-Probes + Lese-Hook auf die letzte SimView (Typ-Ids, time-Freeze).
+      // Beide ohne Nutzung = normales Verhalten (Erhalt-Pflicht).
+      setInstanceOverride: (list: BillboardInstanceOverride[] | null) => {
+        this.instanceOverride = list;
+      },
+      simView: () => this.lastSim,
     };
 
     // Debug-Hook K1 (Block-0-Bug): Renderer erfassen, sobald der Billboard-Mesh
@@ -944,6 +973,14 @@ export class BillboardLayer {
     this.mesh.count = n;
     this.shadows.count = n;
 
+    // Debug-Hook (diese Lane K1): gepinnte Instanzen statt Sim — deterministische
+    // Probe-Platzierung. Sim-Referenz trotzdem merken (simView()-Lese-Hook).
+    this.lastSim = sim;
+    if (this.instanceOverride) {
+      this.writeOverrideInstances(this.instanceOverride, time);
+      return;
+    }
+
     const d = this.data.array as Float32Array;
     // Muss 4 (m11-render3d-billboard-fern-lesbar): min-Screen-Größe an die
     // Kameradistanz koppeln. Kamera/Buffer-Höhe stammen aus onBeforeRender
@@ -1006,6 +1043,68 @@ export class BillboardLayer {
       const hSW = heightNearest(sim.x[i] - 0.6, sim.z[i] - 0.6);
       const hNW = heightNearest(sim.x[i] - 0.6, sim.z[i] + 0.6);
       this.pos.set(sim.x[i], gy + contactShadowLift(gy, hNE, hSE, hSW, hNW), sim.z[i]);
+      this.scale.set(s.sx, 1, s.sz);
+      this.mat4.compose(this.pos, this.q, this.scale);
+      this.shadows.setMatrixAt(i, this.mat4);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.data.needsUpdate = true;
+    this.shadows.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * Debug-Pfad (diese Lane K1, m11-render3d-nachtsilhouette-dof-rand): schreibt
+   * gepinnte Instanzen mit derselben Logik wie der Sim-Pfad (Atlas-Höhe,
+   * heightNearest, min-Screen-Kopplung, Kontakt-Ellipse) — nur die Quelle der
+   * Felder (x/z/type/facing/frame) ist der Probe-Override statt der SimView.
+   * Inaktiver Pfad (instanceOverride = null) wird NIE betreten → Sim-Pfad
+   * bytegleich (Erhalt-Pflicht).
+   */
+  private writeOverrideInstances(list: BillboardInstanceOverride[], time: number): void {
+    const n = Math.min(list.length, BILLBOARD_INSTANCE_CAPACITY);
+    this.mesh.count = n;
+    this.shadows.count = n;
+    const d = this.data.array as Float32Array;
+    const cam = this.lastCamera as { position?: THREE.Vector3; fov?: number } | null;
+    const camX = cam?.position?.x ?? 0;
+    const camZ = cam?.position?.z ?? 0;
+    const camY = cam?.position?.y ?? 0;
+    const tanHalf = cam && typeof cam.fov === "number" && cam.fov > 0
+      ? Math.tan((cam.fov * Math.PI) / 360)
+      : 0;
+    const bufferH = this.lastBufferH;
+    for (let i = 0; i < n; i++) {
+      const o = list[i];
+      const type = o.type;
+      const hAtlas = this.atlas.worldHeightForType(type);
+      let h = o.h ?? (this.atlas.isRealType(type) ? hAtlas : billboardClassHeightM(type, hAtlas));
+      const gy = heightNearest(o.x, o.z);
+      const lift = !this.atlas.isRealType(type) && type === 1 ? 0.25 + Math.sin(time * 3 + i) * 0.1 : 0;
+      if (tanHalf > 0 && bufferH > 0) {
+        const dx = o.x - camX;
+        const dz = o.z - camZ;
+        const dy = gy + lift - camY;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const projPx = (h * (bufferH * 0.5)) / (tanHalf * dist);
+        if (projPx > 0 && projPx < BILLBOARD_MIN_SCREEN_PX) {
+          h *= Math.min(BILLBOARD_MINSCREEN_MAX_FACTOR, BILLBOARD_MIN_SCREEN_PX / projPx);
+        }
+      }
+      this.pos.set(o.x, gy + lift, o.z);
+      this.scale.set(h, h, h);
+      this.mat4.compose(this.pos, this.yRot, this.scale);
+      this.mesh.setMatrixAt(i, this.mat4);
+
+      d[i * 3] = this.blockOverride ?? this.atlas.blockForType(type);
+      d[i * 3 + 1] = o.frame;
+      d[i * 3 + 2] = this.facingOverride ?? o.facing;
+
+      const s = contactShadowScale(h);
+      const hNE = heightNearest(o.x + 0.6, o.z + 0.6);
+      const hSE = heightNearest(o.x + 0.6, o.z - 0.6);
+      const hSW = heightNearest(o.x - 0.6, o.z - 0.6);
+      const hNW = heightNearest(o.x - 0.6, o.z + 0.6);
+      this.pos.set(o.x, gy + contactShadowLift(gy, hNE, hSE, hSW, hNW), o.z);
       this.scale.set(s.sx, 1, s.sz);
       this.mat4.compose(this.pos, this.q, this.scale);
       this.shadows.setMatrixAt(i, this.mat4);

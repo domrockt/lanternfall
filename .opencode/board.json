@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25228,
+  "next": 25255,
   "cards": [
     {
       "id": 1,
@@ -43474,6 +43474,48 @@
       "notes": [],
       "created": "2026-11-30T11:20:25Z",
       "updated": "2026-11-30T11:20:25Z"
+    },
+    {
+      "id": 25251,
+      "title": "m11-render3d-nachtsilhouette-dof-rand K1: Vorher — Probe Rand-Kontur-Verlust (DOF-Band)",
+      "description": "scripts/m11-nachtsilhouette-dof-probe.mjs (NEU, deterministisch): Gegner-Instanzen bewusst am oberen/unteren Bildrand platzieren (Instance-Override-Hook in billboards.ts, gepinnte Weltpositionen), Kontur-Metrik (dSep/dLumaEdge) im Randband (|vUv.y-0.5| >= 0.24, post.ts-DOF-Spiegel) vs. Feldmitte (<= 0.2). --tag=vorher, Seed fix, 2 Läufe bitgleich. Belege ~/games/.evidence/m11-render3d-nachtsilhouette-dof-rand/. AK: Probe läuft reproduzierbar bitgleich, Vorher-JSON committed, Rand-Defekt quantifiziert.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T11:36:38Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet (Versuch 2): Probe bauen, Vorher-Messung."
+        }
+      ],
+      "created": "2026-11-30T11:36:38Z",
+      "updated": "2026-11-30T11:36:38Z"
+    },
+    {
+      "id": 25252,
+      "title": "m11-render3d-nachtsilhouette-dof-rand K2: Fix — 2-px-Rim im DOF-Randband (billboards.ts)",
+      "description": "2-px-Rim an der Nachtsilhouette in src/render3d/billboards.ts: Alpha-Kanten-Samples auf ±2 Texel erweitern, wirksam NUR im DOF-Randband (screen-space NDC-y-Spiegel der post.ts-Bande 0.24/0.46); Feldmitte bytegleich (bandF=0 → exakt isEdge). Erhalt-Pflicht: alle Pins der nachtsilhouette-Lane (Lesbarkeit/Schwarzniveau), Laternenkreis rimF=0 bytegleich. AK: npx tsc --noEmit grün, Bestands-Billboard-Tests grün, Feldmitte-Bitgleichheit belegt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T11:36:38Z",
+      "updated": "2026-11-30T11:36:38Z"
+    },
+    {
+      "id": 25253,
+      "title": "m11-render3d-nachtsilhouette-dof-rand K3: Tests render3d-nachtsilhouette-dof-rand.test.ts",
+      "description": "tests/render3d-nachtsilhouette-dof-rand.test.ts: Rand-Kontrast-Pin (nachher >= Mitte-Schwelle, Gate als reine Funktion), Rim-Struktur-Pin (2-px-Samples + Band-Gate im BILLBOARD_FRAG), Negativ-Check 'ohne Rim rot' (K1-Baseline erfüllt das Gate NICHT), Band-Funktion deterministisch. AK: npx vitest run tests/render3d-nachtsilhouette-dof-rand.test.ts grün, Bestands-Tests grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T11:36:38Z",
+      "updated": "2026-11-30T11:36:38Z"
+    },
+    {
+      "id": 25254,
+      "title": "m11-render3d-nachtsilhouette-dof-rand K4: Nachher-Messung + Nah-Shots + Doku + .lane-done",
+      "description": "Probe --tag=nachher: Rand-Kontur nachher >= Mitte-Schwelle (Gate), Nah-Shots Ober-/Unterkante vor/nachher in shots/abnahme/, AD-/Vision-Urteil: Kontur am Rand lesbar, kein Glow-Überstrahlen; falls post.ts der einzige wirksame Hebel wäre: Übergabe (Datei+Hebel+erwarteter Gewinn) in docs/lanes/m11-render3d-nachtsilhouette-dof-rand.md. npm test 0 fail, npm run build rc=0, .lane-done. AK: Gate PASS oder dokumentierte post.ts-Übergabe.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T11:36:38Z",
+      "updated": "2026-11-30T11:36:38Z"
     }
   ]
 }
