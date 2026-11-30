@@ -657,6 +657,22 @@ export function createRenderer(options: RendererOptions = {}): void {
   const powerupsLayer = new PowerupsLayer(scene, { offerSeed: POWERUP_OFFER_SEED });
   // K1 (Attribution): Layer-Name für die namentliche Layer-A/B-Attribution.
   powerupsLayer.mesh.name = "powerups";
+  // K2 (m11-render3d-main-chest-reward-target): Annahme-Ziel der Truhen-Kette an
+  // die Build-SSOT binden (Muster ChestRewardTarget-Kommentar in simSource.ts,
+  // Folgebedarf m11-sim-evo-chest-bind K4). Die Bind-Quelle ruft beim Öffnen
+  // SOFORT consumeChestEvent — Rewards (evolution → applyEvolution) laufen dann
+  // direkt auf powerupsLayer.build: dieselbe SSOT, die HUD-Evo-Hint
+  // (liveEvoReadyItems) und Level-up-Panel lesen. OHNE Registrierung ist die
+  // Annahme im Live-Pfad ein dokumentierter No-op (Vorher-Beleg K1, Probe-JSON).
+  // Eine Bindung, kein Umbau: kein zweiter Drain, keine zweite SSOT (der
+  // Quellen-Ring bleibt beim LEVEL_UP-Fanout, CHEST wird nicht über den Ring
+  // gezogen — simSource.ts consumeChestEvent).
+  if (bindSource) {
+    bindSource.chestRewardTarget = {
+      getBuild: () => powerupsLayer.build,
+      setBuild: (b) => { powerupsLayer.build = b; },
+    };
+  }
   /** K3-Beleg: letzter Panel-Zustand (von der Quelle je Frame geschrieben). */
   let lastLevelupFields: LevelupPanelFields | null = null;
   // K2 (Eingangsverkabelung): Fokus (v1 selected, Start 0) + Evolutionspfad-

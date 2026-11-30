@@ -46038,25 +46038,36 @@
       "id": 26498,
       "title": "m11-render3d-main-chest-reward-target K1: Vorher — grep + Live-Probe ohne Registrierung",
       "description": "Abnahmekriterium: grep main.ts nach chestRewardTarget = 0 Treffer (dokumentiert); Probe-JSON (~/games/.evidence/m11-render3d-main-chest-reward-target/): Truhe im Live-Pfad geöffnet (debugOpenChest), Build UNVERÄNDERT, keine Annahme über 8 s, Evo-Hint bleibt gefüllt; Screenshot; Renderer-String im JSON.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T17:05:24Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: grep-Beleg + Vorher-Live-Probe (Probe-Template aus m11-sim-evo-chest-bind K4, angepasst auf diesen Worktree)."
+        },
+        {
+          "at": "2026-11-30T17:11:24Z",
+          "by": "build",
+          "text": "doing → done: K1 erledigt: Commit daffe4e3. grep main.ts chestRewardTarget = 0 Treffer; Vorher-Probe PASS (~/games/.evidence/m11-render3d-main-chest-reward-target/m11-chest-reward-target-vorher.json): debugOpenChest true, Build unverändert über 8 s, evolutionsAccepted [], Renderer Mesa Intel RPL-S, 0 JS-Fehler; Shot shots/abnahme/m11-chest-reward-target-vorher-1280x720.png."
         }
       ],
       "created": "2026-11-30T17:05:19Z",
-      "updated": "2026-11-30T17:05:24Z"
+      "updated": "2026-11-30T17:11:24Z"
     },
     {
       "id": 26499,
       "title": "m11-render3d-main-chest-reward-target K2: Fix — chestRewardTarget-Registrierung in main.ts",
       "description": "Abnahmekriterium: bindSource.chestRewardTarget = { getBuild: () => powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } exakt nach dem simSource-Muster registriert (eine Bindung, kein Umbau); npx tsc --noEmit rc=0; simSource.ts NICHT angerührt (Konsum kommt vom Merge).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T17:11:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Registrierung exakt nach simSource-Muster."
+        }
+      ],
       "created": "2026-11-30T17:05:19Z",
-      "updated": "2026-11-30T17:05:19Z"
+      "updated": "2026-11-30T17:11:24Z"
     },
     {
       "id": 26500,
