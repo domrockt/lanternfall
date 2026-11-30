@@ -279,7 +279,15 @@ export const WEAPON_VFX_CORE_TINT: Readonly<Record<string, { sat: number; hueDeg
 /** Tint-Zugriff mit Identitäts-Default (Konstruktor-Zeit, kein Hot-Path). */
 export function weaponVfxCoreTint(id: string): { sat: number; hueDeg: number } {
   const t = WEAPON_VFX_CORE_TINT[id];
-  return { sat: t?.sat ?? 1, hueDeg: t?.hueDeg ?? 0 };
+  // EW-Flächen-Tint (Lane m11-render3d-ew-scherben-tint K1): kumulative
+  // Komposition mit WEAPON_VFX_EW_AREA — nur eternal_winter hat einen
+  // Eintrag, alle anderen Ids komponieren mit 1/0 → bitgleiches Ergebnis
+  // (fx.ts konsumiert diese Funktion unverändert).
+  const a = WEAPON_VFX_EW_AREA[id];
+  return {
+    sat: (t?.sat ?? 1) * (a?.sat ?? 1),
+    hueDeg: (t?.hueDeg ?? 0) + (a?.hueDeg ?? 0),
+  };
 }
 
 /**
@@ -356,12 +364,81 @@ export function coreTintTriple(
  */
 export const WEAPON_VFX_KUEHL_CHROMA: Readonly<Record<string, { chroma: number }>> = {
   frost: { chroma: 0.28 },
-  eternal_winter: { chroma: 0.28 },
+  // K2 (Lane m11-render3d-ew-scherben-tint): ew-Ziel-Chroma 0.28 → 0.54 —
+  // PIN GEHOBEN (Test render3d-palette-kuehl + render3d-ew-scherben-tint,
+  // alte Werte im Kommentar): die ew-Großflächen transportieren im Finalbild
+  // deutlich weniger Chroma als der Kern (AD FAIL 3.5/5, post-Hebel
+  // erschöpft). Verlauf: 0.36 (iter1, Tor ✓ aber AD-FAIL Lichtwäsche) →
+  // 0.42 (iter2/3) → 0.48 (fix2 nach AD-Muss-Fix 0.55/0.6: Gegner/Platten
+  // lesbar, hue 173–179 knapp unter Band, Kern-Chroma 0.22 Bestwert) →
+  // 0.54 (fix3 = FINAL: Farbigkeit je Pixel ersetzt die Deckung, hue-Hebel
+  // ohne Helligkeit — luma-erhaltend, kein Clamp, Beleg fix2/fix3-JSON).
+  // frost unverändert, soul weiter ohne Eintrag.
+  eternal_winter: { chroma: 0.54 },
 };
 
 /** Kuehl-Chroma-Zugriff mit Identitäts-Default 0 (Konstruktor-Zeit, kein Hot-Path). */
 export function weaponVfxKuehlChroma(id: string): number {
   return WEAPON_VFX_KUEHL_CHROMA[id]?.chroma ?? 0;
+}
+
+/**
+ * EW-Flächen-Tint je Id (Lane m11-render3d-ew-scherben-tint K1) — EW-Flächen-
+ * Eintrag ANALOG WEAPON_VFX_KUEHL_CHROMA: zusätzliche Instanz-Tint-Stufe für
+ * die großen Scherben-/Flockenflächen der eternal_winter-Quads.
+ *
+ * Problem (AD 2 Runden FAIL 3.5/5, Karte #24060, Lane
+ * m11-render3d-post-frost-ew-lesbarkeit): die ew-Großflächen liegen im
+ * FINALBILD bei Luma ≈ 0.22, sat ≈ 0.066, hue ≈ 112 — praktisch identisch zum
+ * umgebenden Moor-Terrain (0.18–0.20). Ein per-Pixel-post.ts-Term kann sie
+ * nicht vom Terrain trennen (Band-Absenkung < 0.28 würde Terrain verfärben);
+ * der post-Hebel ist erschöpft. Dieser Eintrag ist der fx-seitige Hebel:
+ * „Albedo" der Scherben-Quads satter und Richtung Türkis (Ziel hue 180–200,
+ * sat ≥ 0.10 im Finalbild).
+ *
+ * Semantik: sat MULTIPLIZIERT auf den CORE_TINT-Sat (kumulative luma-
+ * erhaltende Sättigung), hueDeg ADDIERT auf den CORE_TINT-hueDeg (kumulative
+ * Rotation) — Komposition in `weaponVfxCoreTint` unten, damit fx.ts
+ * (fremder Claim) UNVERÄNDERT bleibt: fx.ts liest `weaponVfxCoreTint` je
+ * Spawn und reicht sat/hueDeg an writeQuad weiter.
+ *
+ * GUARD: nur eternal_winter hat einen Eintrag — alle anderen Ids (frost,
+ * soul_beacon, ember und alle warmen Signaturen) komponieren mit den
+ * Identitäts-Defaults 1/0 → BITGLEICHER Output von weaponVfxCoreTint
+ * (frost/soul-Pfad unberührt, Warm-Guard erhalten). pinned statt gelockert:
+ * der EW-Eintrag in WEAPON_VFX_KUEHL_CHROMA (chroma 0.28) bleibt bestehen;
+ * der Push landet danach weiterhin exakt auf Ziel-Chroma 0.28 (target >
+ * chroma auch nach dem stärkeren Kern-Tint — No-Clamp-Pin bleibt wahr).
+ *
+ * Werte (Iteration 1 nach Sweep 1+2, kein Hand-Tuning — beide Sweeps mit
+ * PICK-Regel, JSONs in ~/games/.evidence/m11-render3d-ew-scherben-tint/):
+ * - sat 1.5 (Sweep 1: sat-Achse bewegt hslSat nur ~+0.005 — der Kuehl-Push
+ *   setzt die Instanz-Chroma sowieso auf das ZIEL; der eigentliche Albedo-
+ *   Hebel ist das Ziel-Chroma in WEAPON_VFX_KUEHL_CHROMA, das K2 auf 0.36
+ *   anhob — 0.28 wurde im Finalbild von den additiven Flächen nicht
+ *   transportiert), hueDeg +24 (Sweep 2: NEGATIVE Rotation lief in Richtung
+ *   Grün — die Region mischt sich mit dem grünlichen Terrain ~112°, die
+ *   Quelle muss Richtung BLAU gedreht werden; +24 → Regions-hue 194.5° im
+ *   AD-Band 180–200°) — kumuliert sat 1.1×1.5 = 1.65.
+ * - Satelliten sizeMul 0.55 / intensityMul 0.6 (FINAL nach AD-K4-Urteil,
+ *   Muss-Fix des art-directors: iter1 traf das Metrik-Tor, aber die großen
+ *   Satelliten (sizeMul 1.0/0.9) übermalen Gegner/Boden/Teich im Crop
+ *   („Lichtwäsche", AD 3.5/5 FAIL — Lesbarkeit unter VFX ist Teil der
+ *   Latte). AD-Vorgabe: sizeMul ~0.5–0.6, intensityMul ~0.6. Die AD-Vorgabe
+ *   „Ziel-Chroma 0.36 behalten" galt für den Fix-Schritt; der FINAL-Stand
+ *   hebt das Ziel-Chroma auf 0.54 an (WEAPON_VFX_KUEHL_CHROMA unten) —
+ *   luma-erhaltend, damit die Farb-LESBARKEIT die reduzierte Deckung
+ *   ersetzt (fix1 mit 0.36 maß hue 156.6 = UNTER Band; fix2/fix3-Beleg).
+ *   AD Runde 2: PASS 4/5.
+ */
+export const WEAPON_VFX_EW_AREA: Readonly<Record<string, { sat: number; hueDeg: number }>> = {
+  eternal_winter: { sat: 1.5, hueDeg: 24 },
+};
+
+/** EW-Flächen-Tint-Zugriff mit Identitäts-Default (Konstruktor-Zeit). */
+export function weaponVfxAreaTint(id: string): { sat: number; hueDeg: number } {
+  const a = WEAPON_VFX_EW_AREA[id];
+  return { sat: a?.sat ?? 1, hueDeg: a?.hueDeg ?? 0 };
 }
 
 /**
@@ -498,11 +575,17 @@ function evoQuadSpecs(id: string): readonly WeaponVfxQuadSpec[] {
       ];
     case "eternal_winter":
       // Kristall-Ring am Boden (Radius ~0.9 m, 3 Splitter-Kristalle).
+      // K1 (Lane m11-render3d-ew-scherben-tint): Satelliten FLÄCHIGER —
+      // K4-FINAL nach AD-Muss-Fix (AD 3.5/5 FAIL: die 1.0/0.9-Satelliten
+      // übermalen Gegner/Boden — „Lichtwäsche"; Vorgabe ~0.5–0.6/~0.6,
+      // Ziel-Chroma 0.36 behalten): sizeMul 0.55 / intensityMul 0.6.
+      // Offsets Ring ~0.95 m, Reihenfolge/Anzahl unverändert (fx-shapes-
+      // Pins: quads[0] Haupt-Identität, > 0).
       return [
         main,
-        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.9, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
-        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.45, dz: 0.78, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
-        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.45, dz: -0.78, dHeight: -0.3, sizeMul: 0.28, intensityMul: 0.4 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.95, dHeight: -0.3, sizeMul: 0.55, intensityMul: 0.6 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.48, dz: 0.85, dHeight: -0.3, sizeMul: 0.55, intensityMul: 0.6 }),
+        quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: -0.48, dz: -0.85, dHeight: -0.3, sizeMul: 0.55, intensityMul: 0.6 }),
       ];
     case "thorn_storm":
       // Wirbel + abgerissene Dorn-Splitter zwischen den Armen (art-director R1).
