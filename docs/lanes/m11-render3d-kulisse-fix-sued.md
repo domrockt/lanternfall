@@ -113,3 +113,30 @@ Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher{2..5}-probe.json
 - fels-wiring Fels-Material-Pins (roles 1/2, Texturen, AO): Tests grün; die
   neuen roles 3/4 laufen VOR dem Fels-Zweig und ändern roles 1/2 nicht.
 - applyMist/applyToonRamp bleiben bitgleich; die Keep-Hebel liegen in applyMistKeep/applyToonRampKeep (role 3/4).
+
+## Abnahme (Kontrolleure, 30.11.)
+
+- **reviewer: PASS** (5/5 Prüffragen mit Belegen; role-3/4 leakt nicht in den
+  Normalpfad, applyMist bitgleich verifiziert gegen 941453fe^, Fog-Bank-Windung/
+  Z-Fighting geprüft, Commit-Trennung ok). Soll-Befund 1 umgesetzt
+  (BACKDROP_FOG_KEEP + SOUTH_WET_BAND jetzt toBe-gepinnt); Nit 2 (Geometrie-Pin
+  für Fog-Bank) als Restpunkt dokumentiert.
+- **art-director Runde 1: FAIL 2,6/5** — 3 Muss-Punkte, allesamt Regressionen
+  der eigenen Hebel: (1) Moos-Kronen-Bande × GRAD.top 5.2 = Neongrün an der
+  Wandkante; (2) role-3-Keep entzaubert das Backdrop → Moos-Textur las als
+  "hellgrün-gestreifte Hecke"; (3) Fog-Bahn als harte Overview-Fläche; zudem
+  Moor-Bäume als kronenlose Slabs. → Muss-Fixes in 769e254b (WALL_CROWN_TINT_CAP
+  2.7 via crownMask; WOOD → Stein/Wurzeln; Fog-Bank x 4–96 + Oberkante −8 %;
+  gestufte Tannen-Silhouette; S-Face-Varianz ±0,10). Gates unverändert PASS
+  (nachher6). AD-Runde 2 läuft.
+
+### Restpunkte
+
+- Fels-Textur-Stränen (feine Horizontalstreifen der fels_basis-Kachel, erst
+  durch die korrekte Face-Aufhellung sichtbar — Vorher-Vergleich: vorher
+  unterbelichtet) sind texture-seitig (rock-set/fels-wandtextur-Owner), nicht
+  in dieser Lane fixbar.
+- Fog-Bank-Geometrie ist nur über Konstanten gepinnt (reviewer Nit 2): ein
+  Attribut-Pin (role-4-Vertexzahl, z-Position) wäre das Minimum, wenn
+  buildBarrierGeometry testbar exportiert wird.
+- G4-Nassband + G5-ost: messseitig blockiert (Root-Causes 5/6, requests.md).
