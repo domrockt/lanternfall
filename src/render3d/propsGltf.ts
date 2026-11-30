@@ -1201,7 +1201,13 @@ export class PropFieldGltf {
         const parts = partsByGroup.get(`${g.atlas}:${g.shadow ? "shadow" : "solid"}`);
         if (!parts || parts.length === 0) continue;
         const merged = mergeGeometries(parts, false);
-        if (!merged) continue;
+        if (!merged) {
+          // v1-Lektion „Requisiten verschwinden nie": ein Merge-Fehlschlag darf
+          // NICHT stumm sein (Review w2, Sollte-Fund 2) — praktisch ausgeschlossen
+          // (attribut-konsistente Eigen-Geos), aber laut gemeldet.
+          console.error(`[props-gltf] Bake-Merge fehlgeschlagen (atlas ${g.atlas}, shadow=${g.shadow}) — ${parts.length} Teile verworfen`);
+          continue;
+        }
         let tex = atlasTex.get(g.atlas);
         if (!tex) {
           tex = bakeAtlasCanvasTexture(g.atlas, sourcesByAtlas.get(g.atlas) ?? [], atlasSizePx);
@@ -1228,6 +1234,8 @@ export class PropFieldGltf {
       if (mergedSil) {
         staticSil = mergedSil;
         this.staticSilInstances = silInstances;
+      } else {
+        console.error("[props-gltf] Sil-Merge fehlgeschlagen — Fallback auf attach je InstancedMesh");
       }
     }
 

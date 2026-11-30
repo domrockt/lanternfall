@@ -99,3 +99,19 @@ zur Baseline-Konvention). Probe-Edits: 2 (Inventar + baked-Meshes; Min-Messung)
   main-attribution, ruinen-bind/-props, dist-assets, lighting-mood, ladezeit-v2.
 - Offen: Distanz-Cull/fade bleibt OUTSIDE (props-distanz-cull-Lane); die 8
   Calls sind der statische Floor (5 Atlas + Pilz + Fallback + Sil).
+
+## Reviewer-Urteil (Kontrolleur, 30.11.)
+
+**PASS** (0 kritisch / 3 Sollte / 3 Nit; Belege: Scope-Diff, claims.json, tsc
+rc=0, Full-Suite 4585/4585). Umgesetzt:
+- Sollte 2 (stummer Totalausfall): `console.error` bei fehlgeschlagenem
+  Atlas-/Sil-Merge (v1-Lektion „Requisiten verschwinden nie") — Commit
+  „#24217 Review-Fix".
+Dokumentiert als Folge-Bedarf (außerhalb Karten-Scope):
+- Sollte 1: GPU-Speicher 4×4096²-Atlas (+Mipmaps ≈ 340 MiB) + doppelte
+  Vertex-Daten (Solid + Sil teilen dieselben Geometrien, Merges sind Kopien)
+  beim nächsten Android-Lauf gegen Telemetrie verifizieren.
+- Sollte 3: Änderung an tests/render3d-pilz-emissive.test.ts (claim-frei,
+  Quelltext-Pin an Backe-Architektur angepasst) beim Merge nennen.
+- Nit: bakeAtlasCanvasTexture ungetestet (Canvas nur Browser); Probe-Inventar
+  meldet baked-Meshes als `instances: 1` (dokumentiert, kind „baked").
