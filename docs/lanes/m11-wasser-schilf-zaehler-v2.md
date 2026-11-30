@@ -148,5 +148,18 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
    (Team-Chat 261aa0, Karte #25819): Meldung bei lane-done + Merge-Buchung.
    Run endet weiter ohne `.lane-done`; K2 zieht beim nächsten Resume nach
    dem Merge mit Lauf 5 nach.
+   **Versuch 5 (13:40–14:0xZ) — Blocker-Triage statt Blind-Resume
+   (stuck-pipeline-triage):** Die Folgelane ist NICHT stuck, sondern arbeitet
+   aktiv am gesuchten Fix: Worktree `m11-wasser-reed-js-saum` hat uncommittete
+   Edits an `src/render3d/water.ts` + board.json (Karte #25820 „K2: Fix
+   reedMirrorSilhouetteAt um Saum-Semantik" = `doing` seit 13:38Z, #25819 K1
+   = `review`, #25821/#25822 todo; K1-Commit `1a5dbb1b` 21 min alt, 14:00Z).
+   `git diff main m11-wasser-reed-js-saum -- src/render3d/water.ts --stat`
+   = leer ⇒ Commit-Grenzfall: ein Vorab-Lauf 5 wäre weiterhin
+   ergebnisidentisch zu Lauf 4 → bewusst kein Render-Lauf, keine zweite
+   Eskalation (Fix liegt in konkreter Arbeit, nicht in einer
+   ausstehenden Entscheidung). K2 bleibt blocked bis zum Merge; nach dem
+   Merge: Lauf 5 mit unveränderter Probe gegen die erweiterte JS-Truth
+   (Tor: 0 Abweichungen > 1 Stufe über die 40 Gegenprobe-Horste).
 2. main-Stand ri 15: kein Signal in 4 Posen (vermutlich dunkler Hintergrund) —
    transparent als detected:false berichtet, kein Zähler-Defekt beobachtbar.

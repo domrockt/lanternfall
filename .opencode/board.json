@@ -44054,7 +44054,8 @@
           "at": "2026-11-30T13:55:33Z",
           "by": "build",
           "text": "blocked → blocked: Resume 30.11. 13:53Z: Folgelane m11-wasser-reed-js-saum noch in Arbeit (K1 review, K2 doing, K3/K4 todo) — Merge steht aus. water.ts auf main unverändert seit c2623361, kein Vorab-Lauf (ergebnisidentisch zu Lauf 4). Ping an Dora (261aa0). K2 folgt mit Lauf 5 (unveränderte Probe) nach deren Merge. Bleibt blocked."
-        }
+        },
+        "Versuch 5 14:0xZ: Blocker-Triage - Folgelane m11-wasser-reed-js-saum NICHT stuck (water.ts-Fix aktiv in Arbeit, #25820 doing, uncommitted Edits); water.ts-Diff main..ihr-Branch leer => kein Vorab-Lauf. K2 bleibt blocked auf Merge; danach Lauf 5 mit unveraenderter Probe. Info an Dora (teamchat)."
       ],
       "created": "2026-11-30T12:29:28Z",
       "updated": "2026-11-30T13:55:33Z"
