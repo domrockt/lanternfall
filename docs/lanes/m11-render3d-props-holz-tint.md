@@ -45,3 +45,49 @@ Shot-Werkzeug-Notiz: `sight.setLookAt` framt das erste Status-Exemplar; beim
 totholzast-Wahl-Exemplar liegt teils ein Mooskissen im Vordergrund. Vorher/Nachher
 nutzen DASSELBE Framing (deterministischer Seed) → der gemessene Delta-Anteil ist
 den Tint-Änderungen zuzuordnen (alles andere bitgleich).
+
+## K2 Fix (#26759) — Commit 481975a6 (Einträge gesetzt)
+
+`PROP_ZIEL_TYP["moor-totholzast"] = "holz"`, `["moor-wurzel"] = "holz"`.
+Bestands-Einträge + `PROP_ZIEL_HOLZ`/`PROP_ZIEL_STEIN`/`PROP_ZIEL_PILZ_HUT` unverändert
+(Unit-Pins), `placeInstances`/`PROP_CULL_FAR_M`/`PROP_FELDRAND_MARGE_M` unangetastet.
+
+## K3 Test-Pin + Nachher-Probe (#26760) — Test grün, MESSUNG OHNE SICHTBARE WIRKUNG
+
+Test: `tests/render3d-props-holz-tint.test.ts` 6/6 grün (Extras → holz-Multiplikator,
+Emissive aus, `moor-knochen` bleibt draußen, alle 24 Bestands-Einträge bitgleich,
+Ziel-Farben-SSOT gepinnt), `npx tsc --noEmit` rc=0, `npm run build` rc=0.
+
+Probe-Läufe (Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, beide Läufe `pass:true`):
+
+| Shot | woodMean VORHER (`props-holz-tint-vorher.json`) | woodMean NACHHER (`props-holz-tint-nachher.json`) | Chroma v→n |
+|---|---|---|---|
+| typ_totholzast | `#91846a` (13 901 px) | `#91846a` (13 881 px) | 26,0 → 25,9 |
+| typ_wurzel | `#c2802f` (380 px) | `#c8832d` (399 px) | 26,5 → 27,0 |
+| uebersicht | `#432f27` (2 043 px) | `#432f26` (2 035 px) | 28,3 → 28,4 |
+
+Zusätzlich A/B mit frisch gebautem Vorher-Stand (Einträge temporär entfernt, neu
+gebaut) und Nachher-Stand: Werte identisch innerhalb ≤ 0,1 (Rauschen). Die
+Pixel-Differenz vorher/nachher ist Animation (378 bzw. 594 px > 20 % in den
+Zoom-Shots), keine Zweig-Fläche.
+
+**Befund: der Eintrag ist typ-/datenkorrekt, erzeugt aber im Spiel KEINE sichtbare
+Farbänderung der Extras.** Eingrenzung (Diagnose-Builds, Belege in
+`~/games/.evidence/m11-render3d-props-holz-tint/props-holz-tint-{rot,iso,iso2,count0}.json`,
+nicht committet):
+
+1. `PROP_ZIEL_HOLZ = 0xff0000` (rot): Laternenpfahl und Totholzbaum werden rot →
+   der Vertex-Color-/Atlas-Tint-Pfad funktioniert für die **Bindings**.
+2. Extras → `"pilz"` (cyan) bzw. nur Extras → `holz` mit `PROP_ZIEL_HOLZ = 0xff00ff`
+   (magenta): **0 magenta Pixel**, keine zusätzlichen Cyan-Pixel → der sichtbare
+   Extras-Pfad ignoriert `PROP_ZIEL_TYP` (bzw. dessen Vertex-Color).
+3. `count: 0` für beide Extras: ~1 700 px der Übersicht ändern sich → die Extras
+   SIND sichtbar (dünne, dunkle Zweig-Silhouetten), sie bekommen nur keine
+   Typ-Farbe. Wahrscheinlich rendert für Atlas-Kachel 4 (die 2 Kleindeko-Extras)
+   sichtbar nur der Sil-/Hull-Pfad, nicht die vertex-color-gebackene Solid-Gruppe.
+
+Folge: Der AD-Hebel („`PROP_ZIEL_TYP`-Eintrag") erreicht das sichtbare Mesh nicht.
+Der echte Hebel liegt in `src/render3d/propsGltf.ts` (fremder Claim, Tabu dieser
+Lane) — Folgekarte im Backlog + Datei-Anfrage an den Disponenten
+(`/home/ai/games/.dispatch/requests.md`).
