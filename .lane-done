@@ -1,0 +1,36 @@
+Lane m11-worldgen-fels-tex-generator — abgeschlossen (Supervisor-Abschluss 2026-11-30 ~03:40Z, Versuch 3).
+
+WAS: Prozedurale, kachelbare Fels-Textur-Datenbasis (512 px, kühles Moor-Gestein
+nach ZIELBILD, geschichtet + Risse) für den Folge-Job m11-render3d-fels-wiring.
+
+Deliverables (Branch m11-worldgen-fels-tex-generator):
+- src/worldgen/rocktex.ts — Generator, 3 Kacheln (fels_basis/fels_krone/fels_fuss),
+  deterministisch je Seed, nur PAL-Rampen
+- assets/world/rock-set.ts — Wiring-Kontrakt
+  (ROCK_TILES, ROCK_WALL_BANDS, rockTileFor/rockTileSeed, ROCK_KRONE/ROCK_FUSS)
+- scripts/m11-fels-tex-probe.mjs — Probe (Grenzen G1–G5), Kontaktbogen-Output
+- tests/worldgen-rocktex.test.ts — 14 Pins
+- shots/abnahme/m11-fels-tex-kontaktbogen.png — 3 Panels (Basis/Krone/Fuß)
+- docs/lanes/m11-worldgen-fels-tex-generator.md — Grenzen K1 + Verlauf + Offene Punkte
+
+Messwerte (Probe, seed 118990, alle 11 Gates PASS):
+- G1 Naht (Luminanz 0–255): basis col 3,73 ≤ 10,37 / row 11,90 ≤ 27,96;
+  krone col 6,12 ≤ 12,61; fuss col 3,58 ≤ 9,13 (row exempt: Design-Band)
+- G2 Median-Luminanz 0,188 (Band 0,16–0,34), kühlschattig B−R ≈ +14/px,
+  0 Fremdfarben (nur PAL-Rampen)
+- G3 Schicht-Horizontalität H = 0,39 ≥ 0,20 (Basis, ohne Risse)
+- G4 512 px / 4 m = 128 Texel/m; G5 Determinismus byteidentisch
+- Suite: 14/14 Lane-Pins, 422 Files / 4384 Tests grün; tsc + vite build rc=0
+
+Kontrolleure: Reviewer PASS (Runde 2 nach 3 kritischen Fixes, de80e6ba);
+art-director PASS Note 3/5 (Kriterium ≥ 4/5 offen).
+
+OFFEN (dokumentiert in docs/lanes/…md „Offene Punkte", Karte #23261 blocked):
+1. art-director Re-Abnahme ≥ 4/5 nach Nachbesserung (neutraler Moor-Ton
+   B−R 29→14, variable Bankhöhen 26–80 px, Krone-Oktagen 7/23 — umgesetzt;
+   Fuß-Geröll-Cluster NICHT umgesetzt, Supervisor-Budget-Abschluss).
+2. Wiring-Job m11-render3d-fels-wiring konsumiert rock-set.ts; worldfield.ts
+   bewusst DRAUSSEN (Disjunkt-Schnitt).
+
+Belege: ~/games/.evidence/m11-worldgen-fels-tex-generator/ (fels-tex-probe.json,
+3 Kachel-PNGs, fels-wand-preview.png).
