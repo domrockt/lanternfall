@@ -1,0 +1,22 @@
+Lane m11-render3d-kulisse-nassband-tiefprobe — fertig (2026-11-30)
+
+Option (a) umgesetzt: eigene tiefe Süd-Probe-Kamera macht das G4-Nassband z∈[−3,0]
+messbar. 0 Änderungen an src/**, tests/**, Gates, main.ts und fremden Probe-Skripten
+(nur scripts/m11-nassband-tiefprobe.mjs + Lane-Doku + 4 Kontaktbogen-Shots).
+
+Messreihe (2 Läufe, Renderer Mesa Intel RPL-S, 0 jsErrors, Belege
+~/games/.evidence/m11-render3d-kulisse-nassband-tiefprobe/lauf{1,2}-probe.json):
+- overview: visZMax −4.57 (Vorher-Befund bestätigt), Band verdeckt, Profil flach
+  0.099–0.114 (Distanznebel) → nicht messbar.
+- sued-game (Pose 64/0.3125): Frame-Boden z=−2.74, Band zu 91 % im Frame, aber ohne
+  Tiefen-Referenz (offenes Wasser unter dem Frame) → als Band nicht abgrenzbar.
+- tief-sued (Pose 64/−5.5, DIESE Kamera): Band 25 740 px komplett im Frame, Signatur
+  0.115/0.103 vs offenes Wasser 0.201/0.203 → bandDistinct 0.086/0.100, Profil mit
+  Verdeckungs-Flags → voll messbar, Messbasis für die Lead-Entscheidung a/b/c.
+
+Determinismus: Strukturwerte bitgleich, Luma-Rauschboden ±0.032 (uTime-Animation,
+belegt) — liegt in Größenordnung des G4-Tores 0.04, Mediane+Toleranz Pflicht.
+
+Entscheidungsvorlage a/b/c mit Messwerten + Matrix: docs/lanes/
+m11-render3d-kulisse-nassband-tiefprobe.md. Reviewer PASS (Diff-Scope, Grenzen vor
+Messung fixiert, Doku↔JSON bitgleich, Belege gesichtet). Karten #24565–#24567.
