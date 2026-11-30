@@ -127,7 +127,7 @@ try {
     if (/Failed to load resource/.test(m.text())) return; // erwartete 404s sind messneutral
     result.jsErrors.push(`console: ${m.text()}`);
   });
-  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
+  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?res=host&mock=1&probe=1`, { waitUntil: "load" });
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
     { timeout: 60000 },
@@ -179,7 +179,10 @@ try {
   const POSES = {
     nord: (p) => [p.x, p.z - 5],
     ost: (p) => [p.x - 5, p.z],
-    sued: (p) => [p.x, p.z + 5],
+    // 2 m nördlich des Steins → Kamera (16 m S) steht vor der Klippen-Flucht,
+    // Lip + Fuß + Geröll im Depressionsband der Spiel-Kamera (Muster
+    // fels-sued-Pose [64, 2] des fels-wiring-Probes).
+    sued: (p) => [p.x, p.z + 2],
     west: (p) => [p.x + 5, p.z],
   };
   const steine = (result.propsStatus?.instances?.["geroell-steine"] ?? []).map((p) => ({ ...p, side: wandseite(p.x, p.z) }));
