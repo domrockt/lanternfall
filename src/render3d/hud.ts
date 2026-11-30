@@ -713,7 +713,17 @@ export function hudViewModelWithBoss(
   state: HudCoreStateWithBoss,
   safe?: Parameters<typeof hudViewModel>[3],
 ): HudViewModelWithBoss {
-  return { ...hudViewModel(width, height, state, safe), boss: bossBannerViewModel(width, state) };
+  // K2 (m11-render3d-hud-native-skalierung): im nativen Frame (Backing größer
+  // als die 1280-Referenz) wird das VM auf der ganzzahlig verkleinerten
+  // INHALTSauflösung gerechnet (k = hudContentScaleStep) — createHudOverlay.draw
+  // rastert den Plan ganzzahlig k-fach hochskaliert (Nearest, 0 Mixel). Damit
+  // behalten die 640er-Basis-Elemente (Boss-Leiste 236 px, Glyphen, Icons) die
+  // Referenz-Proportion des Geräte-Frames (K1: sonst exakt Faktor 2 zu klein).
+  // k = 1: floor(x/1) = x → BITGLEICH zum Stand vor der Lane.
+  const k = hudContentScaleStep(width, height);
+  const w = Math.floor(width / k);
+  const h = Math.floor(height / k);
+  return { ...hudViewModel(w, h, state, safe), boss: bossBannerViewModel(w, state) };
 }
 
 /** Zeichnet Ops in einen 2D-Kontext (dünner Canvas-Executor, keine Logik).
@@ -830,6 +840,39 @@ export function hudDisplaySize(viewW: number, viewH: number, resW: number, resH:
 } {
   const scale = hudDisplayScale(viewW, viewH, resW, resH, dpr);
   return { w: resW * scale, h: resH * scale, scale };
+}
+
+// ---------------------------------------------------------------------------
+// Native-Frame-Inhaltsskalierung (Lane m11-render3d-hud-native-skalierung K2)
+// ---------------------------------------------------------------------------
+
+/**
+ * Referenz-Frame der HUD-Inhaltsskalierung: der 1280×720-Frame der
+ * hud-gesamt-abnahme (Lane m11-render3d-hud-gesamt-abnahme, AD PASS 4,5/5).
+ * K1-Befund dieser Lane (Probe scripts/m11-hud-native-probe.mjs): die
+ * HUD-Zonen sind im nativen Frame (`?res=native`, 2560×1600 — Gerät-Standard
+ * Redmi Pad) exakt Faktor 2 unterproportional, weil hud-core-Anker auf
+ * 640er-Basis fixe Pixelgrößen haben (Boss-Leiste 236 px = 9,2 % Framebreite
+ * statt 18,4 % in der Referenz; Band-Regel >= 15 % verletzt).
+ */
+export const HUD_CONTENT_REF_W = 1280;
+export const HUD_CONTENT_REF_H = 720;
+
+/**
+ * Inhalts-Stufe (rein): ganzzahliger Faktor k, mit dem das HUD-VM auf der
+ * gegenüber dem Backing verkleinerten Inhaltsauflösung gerechnet und beim
+ * Draw ganzzahlig hochskaliert wird (createHudOverlay.draw). **floor + max 1**
+ * (Begründung wie hudScaleStep): k füllt nie mehr als das Backing
+ * (Inhaltsauflösung = floor(Backing/k) ≥ Referenz), ganzzahlig = crisp-Regel
+ * (Nearest-Hochskalierung ganzzahliger Glyph-/Icon-Kanten → 0 Mixel).
+ * k = 1 für alle Frames ≤ Referenz — 640/780/1280/960/1920-Pfade sind
+ * BITGLEICH zum Stand vor dieser Lane (Erhalt-Pflicht hud-gesamt-Gates).
+ */
+export function hudContentScaleStep(width: number, height: number): number {
+  return Math.max(1, Math.min(
+    Math.floor(width / HUD_CONTENT_REF_W),
+    Math.floor(height / HUD_CONTENT_REF_H),
+  ));
 }
 
 /**
@@ -1382,13 +1425,28 @@ export function createHudOverlay(cache: HudTextCache = createHudTextCache()): Hu
       // K1 (m11-render3d-hud-levelup-panel): Panel-Zustand je Frame über die
       // gesetzte Quelle (später main.ts: setLevelupPanelSource(Ring-Feed) —
       // EINE Zeile); ohne Quelle deterministische Demo (Level-Raster 20 s).
+      // K2 (m11-render3d-hud-native-skalierung): Inhalts-Stufe k = ganzzahliger
+      // Faktor des Backings über der 1280-Referenz (hudContentScaleStep). Das
+      // VM kommt (hudViewModelWithBoss) bereits auf der verkleinerten
+      // INHALTSauflösung; das Level-up-Panel wird ebenso auf der Inhalts-
+      // auflösung geplant und der ganze Plan ganzzahlig k-fach hochskaliert
+      // gerastert (Nearest — imageSmoothingEnabled bleibt false, eine
+      // Pixelgröße, 0 Mixel). k = 1: ohne Transform, volle Backing-Dims —
+      // BITGLEICH zum Stand vor der Lane.
+      const k = hudContentScaleStep(canvas.width, canvas.height);
+      const dw = Math.floor(canvas.width / k);
+      const dh = Math.floor(canvas.height / k);
       const fields = (levelupPanelSource ?? demoLevelupPanelSource)(vm);
-      lastLevelup = fields
-        ? levelupPanelViewModel(canvas.width, canvas.height, fields)
-        : null;
+      lastLevelup = fields ? levelupPanelViewModel(dw, dh, fields) : null;
       const ops = planHudOverlay(vm, cache, undefined, lastLevelup);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      applyHudOps(ctx, ops, cache, icons);
+      if (k > 1) {
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        applyHudOps(ctx, ops, cache, icons);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      } else {
+        applyHudOps(ctx, ops, cache, icons);
+      }
       lastOps = ops;
       return ops.length;
     },
