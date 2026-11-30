@@ -41560,25 +41560,36 @@
       "id": 24194,
       "title": "m11-render3d-sight-hidehero K2: ?sightHideHero=1 (Option + Probe-API) — Held im Sight-Belegframe versteckt",
       "description": "src/render3d/main.ts (Claim): ?sightHideHero=1 / RendererOptions.sightHideHero / sight.setHideHero(true) — im closeup-Frame wird das aktive HeroBillboard (mesh+shadow) unsichtbar gesetzt; NUR Sight-/Probe-Pfad, Gameplay-Kameras (game/ground/overview/shore) und Sim unberührt, Default bitgleich. Reine Helfer exportiert (sightHeroVisibleForCamera, sightHideHeroEnabled). AK: npx tsc rc=0, gezielte Tests grün, kein Umbau der Kamera-Pipeline, hero.ts nicht angefasst.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T08:47:27Z",
           "by": "build",
           "text": "todo → doing: K2 startet: ?sightHideHero=1 (URL-Param + RendererOptions + Probe-API) in src/render3d/main.ts (Claim), reine Helfer exportiert."
+        },
+        {
+          "at": "2026-11-30T08:49:13Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 15a3671a: Option ?sightHideHero=1/RendererOptions/Probe-API in main.ts; Held nur im closeup-Frame unsichtbar (mesh+shadow je Frame neu aus update()); Default bitgleich (Helfer gepinnt, Vorgänger-Suiten 17/17 grün, tsc+build rc=0); hero.ts nicht angefasst."
         }
       ],
       "created": "2026-11-30T07:52:22Z",
-      "updated": "2026-11-30T08:47:27Z"
+      "updated": "2026-11-30T08:49:13Z"
     },
     {
       "id": 24195,
       "title": "m11-render3d-sight-hidehero K3: Nachher-Probe (~0 % Überdeckung) + Test-Pins + Nachher-Kontaktbogen",
       "description": "Probe --tag nachher mit sight.setHideHero(true): Held-Überdeckung im Anker-Fenster ~0 % (Grenze verbindlich: ≤ 1 % und < Vorher/3), Anker→Cluster-Band 0,34–0,48 m unverletzt; tests/render3d-sight-hidehero.test.ts (Option wirkt, Default bitgleich); Nachher-Kontaktbogen shots/abnahme/m11-sight-hidehero-nachher-*.png (Prop + Effekt OHNE Held-Verdeckung); Laufzeit-Bitgleichheit Default-Pfad vs. K1. AK: tsc rc=0, build rc=0, Tests grün inkl. Vorgänger-Suiten, art-director-Stichprobe ≥ 4/5 (scene-review-vs-target), main.ts-Pins (nan-Fix, Attribution, levelup, updateMoonRim, sight-lookat) unverletzt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T08:49:13Z",
+          "by": "build",
+          "text": "todo → doing: K3 startet: Nachher-Probe (--hide 1) + Test-Pins + Nachher-Kontaktbogen."
+        }
+      ],
       "created": "2026-11-30T07:52:22Z",
-      "updated": "2026-11-30T07:52:22Z"
+      "updated": "2026-11-30T08:49:13Z"
     }
   ]
 }

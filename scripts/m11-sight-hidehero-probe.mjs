@@ -253,7 +253,7 @@ try {
     await settle(90);
     const heroInfo = await page.evaluate(() => {
       const h = window.__lf3d.kamera.hero();
-      return { rendered: h.rendered, id: h.id, heightM: h.heightM, heightFrac: h.heightFrac };
+      return { rendered: h.rendered, id: h.id, heightM: h.heightM, heightFrac: h.heightFrac, visible: h.visible };
     });
 
     // EIN Belegframe (der aktuelle hide-Zustand).
@@ -297,7 +297,9 @@ try {
       lookAtResolved,
       hero: heroInfo,
       centerDistM: an.centerDistM,
-      heroCoverPct: heroInfo.rendered ? heroCoverPct(heroInfo.heightFrac, PINNED.window.w, PINNED.window.h, VH) : 0,
+      heroCoverPct: heroInfo.rendered && heroInfo.visible !== false
+        ? heroCoverPct(heroInfo.heightFrac, PINNED.window.w, PINNED.window.h, VH)
+        : 0,
       removedPct: removed,
       shot: fA,
     });
