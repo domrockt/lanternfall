@@ -44258,10 +44258,16 @@
       "id": 25493,
       "title": "m11-sim-kartenrand-oob-e2e K2 Guard-Test kartenrand-oob",
       "description": "Wenn K1 PASS: Lauf als dauerhaften Guard-Test tests/kartenrand-oob.test.ts verankern (verkürzte, deterministische Variante, gleiche Grenzen). Kein src-Edit nötig. Abnahme: npx vitest run tests/kartenrand-oob.test.ts grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T12:32:35Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Guard-Test tests/kartenrand-oob.test.ts (verkuerzte deterministische Variante des E2E-Laufs)."
+        }
+      ],
       "created": "2026-11-30T12:23:57Z",
-      "updated": "2026-11-30T12:23:57Z"
+      "updated": "2026-11-30T12:32:35Z"
     },
     {
       "id": 25494,
