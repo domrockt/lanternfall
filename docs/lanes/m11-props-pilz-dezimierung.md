@@ -106,3 +106,18 @@ Pure-Function-Nachweis (≥ 12) läuft in tests/render3d-pilz-dezim.test.ts.
   (9/9 grün) — mit echten Worldgen-Kandidaten und tris=600: **17 Pilz
   feldweit** (Vorher 6; Vera-Kandidat 732: 11 = 1 zu wenig), Messreihe in
   `~/games/.evidence/m11-props-pilz-dezimierung/dezim-messreihe.json`.
+
+## Konkreter Patch für den Driver-Eintrag (Owner propsGltf.ts,Merge-Job)
+
+Ein-Zeilen-Änderung in `src/render3d/propsGltf.ts`, `PROP_GLB_BINDINGS.moor_mushroom`:
+
+```ts
+  moor_mushroom: { recipe: "moor-leuchtpilz", tris: 600 }, // dezimiert (K2 diese Lane): gltfpack -si 0.40 -se 0.04 nahtschonend gegen Forge c80f; GLB-Accessor 600, md5 8a41f3da; 732/1500 reichen nicht (Sweep: 732->11, 600->17 feldweit)
+```
+
+Vorher (Ist): `moor_mushroom: { recipe: "moor-leuchtpilz", tris: 1500 }`.
+Folge-Checks: npx vitest run tests/render3d-pilz-dezim.test.ts tests/render3d-pilz-tris-budget.test.ts
+(ggf. Re-Pins dort, falls exakte Pilz-Zahlen gepinnt sind — Sweep-Tabelle in
+~/games/.evidence/m11-props-pilz-dezimierung/dezim-tris-sweep.json), danach
+`node scripts/m11-pilz-dezim-probe.mjs --label after --shots shots/abnahme`
+(Gate: Pilz ≥ 12, glbTris ≤ 850 live).
