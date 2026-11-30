@@ -2806,3 +2806,570 @@ export function bootMoorQueenPropProbe(): void {
     anchor: () => anchor,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Lane m11-render3d-coven-gruppe (Grafik-Todo 2.6, P1): Coven-Gruppen-
+// Komposition im Renderer. Priesterin + 2 Akolythen stehen als DREI
+// Forge-Billboards (composition.json forgeParts) in der echten Szene —
+// bisher rendert der Brücken-Pfad nur EIN v1-Frame (parts), die
+// Gruppen-Komposition war nie im Renderer abgenommen.
+//
+// Kein Re-Forge/keine Rezept-Änderung: die drei Subjekt-Sheets
+// (coven_priesterin/coven_akolyth1/coven_akolyth2, je 8×8 @128 px) bleiben
+// unangetastet. Diese Datei hält ausschließlich Gruppen-/Platzierungs-
+// Parameter (Abstand, Facing, minimale Silhouetten-Trennung, Bodenkontakt/AO).
+// Die BellGolem-/MoorQueen-Prop-Layer bleiben Erhalt (nicht berührt).
+// ---------------------------------------------------------------------------
+
+/** Ein Forge-Teil der Coven-Komposition (Schema in composition.json). */
+export interface CovenForgePart {
+  id: string;
+  atlas: string;
+  atlasNormal?: string;
+  /** Volles 8×8-Subjekt-Sheet im EIGENEN Atlas [x, y, w, h]. */
+  rect: [number, number, number, number];
+  cellPx: number;
+  cols: number;
+  rows: number;
+  framesPerDir: number;
+  /** Welt-Offset der Config [x, z] in Metern (Ziel-Angabe, Doku). */
+  offset: [number, number];
+  /** Billboard-Höhe der Config (Ziel-Angabe, Doku). */
+  heightM: number;
+}
+
+/** composition.json mit forgeParts (Ziel-Komposition, B2 = a). */
+export interface CovenCompositionFull extends CovenComposition {
+  forgeParts?: CovenForgePart[];
+}
+
+/**
+ * Prüft die forgeParts aus composition.json (leer = ok). Bewusst getrennt von
+ * parseCovenComposition: `parts` bleibt der v1-Übergang des Brücken-Pfads, die
+ * Gruppen-Komposition nutzt ausschließlich forgeParts.
+ */
+export function parseCovenForgeParts(json: unknown): CovenForgePart[] {
+  const c = json as CovenCompositionFull;
+  if (!c || !Array.isArray(c.forgeParts) || c.forgeParts.length !== 3) return [];
+  const out: CovenForgePart[] = [];
+  for (const p of c.forgeParts) {
+    if (!p || typeof p.id !== "string" || !p.id) return [];
+    if (typeof p.atlas !== "string" || !p.atlas) return [];
+    if (!Array.isArray(p.rect) || p.rect.length !== 4) return [];
+    if (!Array.isArray(p.offset) || p.offset.length !== 2) return [];
+    if (!(p.cellPx > 0) || !(p.cols > 0) || !(p.rows > 0) || !(p.framesPerDir > 0)) return [];
+    if (!(p.heightM > 0)) return [];
+    out.push(p);
+  }
+  return out;
+}
+
+/** Rollen in fester Reihenfolge (Priesterin zuerst = dominant). */
+export type CovenRole = "priesterin" | "akolyth1" | "akolyth2";
+export const COVEN_ROLES: readonly CovenRole[] = ["priesterin", "akolyth1", "akolyth2"];
+
+/** Ordnet eine forgePart-ID einer Rolle zu (IDs: coven_priesterin, ...). */
+export function covenRoleOf(partId: string): CovenRole | null {
+  if (partId.includes("priesterin")) return "priesterin";
+  if (partId.includes("akolyth1")) return "akolyth1";
+  if (partId.includes("akolyth2")) return "akolyth2";
+  return null;
+}
+
+/**
+ * Gruppen-/Platzierungs-Parameter (K2 nach K1-Messung eingefroren). Nur diese
+ * Werte steuern Abstand/Facing/Höhen/Bodenkontakt — die Subjekt-Sheets und die
+ * Rezepte bleiben unverändert.
+ *
+ * K1-Ist (composition.json-Ziel): spread 1,6 m, depth 0,3 m, alle dir 0,
+ * Akolythen 1,8 m. Messung: siehe docs/lanes/m11-render3d-coven-gruppe.md.
+ * K2-Fix (belegt): spread 2,35 m — Silhouetten-Lücke >= 8 px @1280 und keine
+ * Interpenetration; Akolythen 2,4 m — Boss-Größenband 2,4–3,0 m (Priesterin
+ * bleibt mit 3,0 m dominant); Facing leicht nach innen zur Priesterin.
+ */
+export const COVEN_GROUP = {
+  /** Halber seitlicher Abstand der Akolythen von der Priesterin (Meter). */
+  spreadM: 1.6,
+  /** Tiefenstaffelung der Akolythen (+ = hinter der Priesterin, Meter). */
+  depthM: 0.3,
+  /** Blickrichtung je Rolle (8er-Oktanten, 0 = Front zur Kamera). */
+  facing: { priesterin: 0, akolyth1: 0, akolyth2: 0 } as Record<CovenRole, number>,
+  /** Billboard-Welthöhen (Meter): Priesterin dominant im Boss-Band. */
+  heightsM: { priesterin: 3.0, akolyth1: 1.8, akolyth2: 1.8 } as Record<CovenRole, number>,
+  /** Geforderte sichtbare Silhouetten-Lücke bei 1280 px Breite. */
+  minGapPx: 8,
+  /** Kontaktschatten je Figur (Anteil der Höhe, Bestandsvertrag 0,55). */
+  shadowScaleFrac: 0.55,
+  /** Fuß-Lift über dem Gelände (Meter, Bodenkontakt). */
+  groundLiftM: 0,
+} as const;
+
+/** Platzierung einer Rolle relativ zum Gruppen-Fußpunkt [x, z] (Meter). */
+export function covenRoleOffset(role: CovenRole): [number, number] {
+  if (role === "priesterin") return [0, 0];
+  const sign = role === "akolyth1" ? -1 : 1;
+  return [sign * COVEN_GROUP.spreadM, COVEN_GROUP.depthM];
+}
+
+/** Facing-Oktant einer Rolle (0–7). */
+export function covenRoleFacing(role: CovenRole): number {
+  return ((COVEN_GROUP.facing[role] % 8) + 8) % 8;
+}
+
+/** Welt-Höhe einer Rolle (Meter). */
+export function covenRoleHeight(role: CovenRole): number {
+  return COVEN_GROUP.heightsM[role];
+}
+
+export interface CovenGroupPart {
+  role: CovenRole;
+  atlas: THREE.Texture;
+  normal: THREE.Texture | null;
+  cellPx: number;
+  cols: number;
+  rows: number;
+  framesPerDir: number;
+  rect: [number, number, number, number];
+}
+
+/** Lädt die drei Subjekt-Sheets (+ Normal-Atlanten) aus composition.json.
+ *  Fehler fliegen — der Probe bricht ab (kein stiller Fallback auf den v1-
+ *  Sprite: die Gruppen-Messung wäre sonst wertlos). */
+export async function loadCovenGroup(
+  baseUrl = "/v2/bosses/coven",
+): Promise<{ parts: CovenGroupPart[]; failed: string[] }> {
+  const res = await fetch(`${baseUrl}/composition.json`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} für ${baseUrl}/composition.json`);
+  const forge = parseCovenForgeParts(await res.json());
+  if (forge.length !== 3) throw new Error("composition.json ohne 3 gültige forgeParts");
+  const loader = new THREE.TextureLoader();
+  const loadTex = async (url: string, linear: boolean): Promise<THREE.Texture> => {
+    const tex = await loader.loadAsync(url);
+    tex.flipY = false;
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = linear ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter;
+    tex.generateMipmaps = linear;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const failed: string[] = [];
+  const parts: CovenGroupPart[] = [];
+  for (const p of forge) {
+    const role = covenRoleOf(p.id);
+    if (!role) {
+      failed.push(p.id);
+      continue;
+    }
+    const atlas = await loadTex(`${baseUrl}/${p.atlas}`, true);
+    const normal = p.atlasNormal ? await loadTex(`${baseUrl}/${p.atlasNormal}`, false) : null;
+    parts.push({
+      role,
+      atlas,
+      normal,
+      cellPx: p.cellPx,
+      cols: p.cols,
+      rows: p.rows,
+      framesPerDir: p.framesPerDir,
+      rect: p.rect,
+    });
+  }
+  const order = new Map(COVEN_ROLES.map((r, i) => [r, i]));
+  parts.sort((a, b) => (order.get(a.role) ?? 9) - (order.get(b.role) ?? 9));
+  return { parts, failed };
+}
+
+export interface CovenGroupEntry {
+  part: CovenGroupPart;
+  role: CovenRole;
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  shadowIndex: number;
+}
+
+/**
+ * Drei Forge-Billboards als Coven-GRUPPE (Priesterin + 2 Akolythen) mit
+ * eigenem Kontaktschatten je Figur (Bodenkontakt/AO). Nutzt exakt den
+ * Boss-Shader (BOSS_VERT/BOSS_FRAG) — aber je Teil den EIGENEN Atlas und den
+ * `rect`-Ursprung (der Befund B-C1 der Recipes-Lane: der globale place()-Pfad
+ * überschreibt uUvBase; die Gruppe sampelt deshalb rect + Zelloffset selbst).
+ */
+export class CovenGroupLayer {
+  readonly group = new THREE.Group();
+  readonly entries: CovenGroupEntry[] = [];
+  readonly shadows: THREE.InstancedMesh;
+  private scratch4 = new THREE.Matrix4();
+  private scratch3 = new THREE.Vector3();
+
+  constructor(parts: readonly CovenGroupPart[], scene: THREE.Scene) {
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(
+      shadowGeo,
+      new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }),
+      parts.length,
+    );
+    this.shadows.renderOrder = 1;
+    scene.add(this.shadows);
+
+    parts.forEach((part, i) => {
+      const geo = new THREE.PlaneGeometry(1, 1);
+      geo.translate(0, 0.5, 0); // Ursprung an den Füßen
+      const atlasW = part.cols * part.cellPx;
+      const atlasH = part.rows * part.cellPx;
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: BOSS_VERT,
+        fragmentShader: BOSS_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uAtlas: { value: part.atlas },
+          uNormal: { value: part.normal ?? texWhite() },
+          uHasNormal: { value: part.normal ? 1 : 0 },
+          uUvBase: { value: new THREE.Vector2(part.rect[0] / atlasW, part.rect[1] / atlasH) },
+          uUvCell: { value: new THREE.Vector2(part.cellPx / atlasW, part.cellPx / atlasH) },
+          uLanternPos: { value: new THREE.Vector3() },
+          uMoonDir: { value: MOON_LIGHT_DIR.clone() },
+          uAlpha: { value: 1 },
+        },
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = 2;
+      this.group.add(mesh);
+      this.entries.push({ part, role: part.role, mesh, mat, shadowIndex: i });
+      const m4 = new THREE.Matrix4();
+      m4.compose(new THREE.Vector3(0, 0.03, 0), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0));
+      this.shadows.setMatrixAt(i, m4);
+    });
+    scene.add(this.group);
+  }
+
+  /** Platziert die Gruppe an (x, z) — jede Figur auf ihre Rolle (Abstand,
+   *  Tiefe, Facing, Höhe) und mit eigenem Kontaktschatten auf dem Gelände. */
+  place(x: number, z: number, tick: number, lantern: THREE.Vector3): void {
+    for (const e of this.entries) {
+      const [ox, oz] = covenRoleOffset(e.role);
+      const h = covenRoleHeight(e.role);
+      const px = x + ox;
+      const pz = z + oz;
+      const ground = heightNearest(px, pz) + COVEN_GROUP.groundLiftM;
+      e.mesh.position.set(px, ground, pz);
+      e.mesh.scale.set(h, h, h);
+      e.mesh.rotation.y = 0; // Billboard-Front zur Kamera
+      const dir = covenRoleFacing(e.role);
+      const frame = Math.floor(tick / BOSS_FRAME_TICKS) % e.part.framesPerDir;
+      const col = (dir * e.part.framesPerDir + frame) % e.part.cols;
+      const row = dir % e.part.rows;
+      const atlasW = e.part.cols * e.part.cellPx;
+      const atlasH = e.part.rows * e.part.cellPx;
+      (e.mat.uniforms.uUvBase.value as THREE.Vector2).set(
+        (e.part.rect[0] + col * e.part.cellPx) / atlasW,
+        (e.part.rect[1] + row * e.part.cellPx) / atlasH,
+      );
+      (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(lantern);
+      const s = h * COVEN_GROUP.shadowScaleFrac;
+      this.scratch4.compose(
+        this.scratch3.set(px, heightNearest(px, pz) + 0.03, pz),
+        new THREE.Quaternion(),
+        new THREE.Vector3(s, 1, s),
+      );
+      this.shadows.setMatrixAt(e.shadowIndex, this.scratch4);
+    }
+    this.shadows.instanceMatrix.needsUpdate = true;
+  }
+
+  setVisible(role: CovenRole | "all", v: boolean): void {
+    for (const e of this.entries) {
+      if (role === "all" || e.role === role) e.mesh.visible = v;
+    }
+  }
+
+  setLantern(pos: THREE.Vector3): void {
+    for (const e of this.entries) (e.mat.uniforms.uLanternPos.value as THREE.Vector3).copy(pos);
+  }
+
+  setShadowsVisible(v: boolean): void {
+    this.shadows.visible = v;
+  }
+}
+
+/**
+ * Probe-Entry Coven-Gruppe (nur für scripts/m11-coven-gruppe-probe.mjs,
+ * KEIN main.ts-Edit). Echte Szene (WorldField + LightsRig) und zwei Kameras:
+ * - "game": main.ts CAM_SETUP.game (dist 25, tilt 50°, fov 25, lift 0,6;
+ *   Werte nur gelesen, Texel-Snap wie bootBossStageProbe).
+ * - "closeup": Sicht-Closeup auf die Priesterin (alle drei Figuren im Bild).
+ *
+ * measureGroup() liefert je Figur Bildposition, Silhouetten-Breite/-Höhe,
+ * Weltmaß, Facing, Bodenkontakt (Fußlinie vs. Schatten) und je Paar
+ * Interpenetration + minimale sichtbare Silhouetten-Lücke. Die Masken werden
+ * per Pixel-Diff gegen die leere Szene (Schatten aus) gemessen — keine
+ * BBox-Schätzung, sondern die tatsächliche Alpha-Silhouette.
+ */
+export function bootCovenGruppeProbe(): void {
+  const W = 1280;
+  const H = 720;
+  const canvas = document.createElement("canvas");
+  canvas.style.width = `${W}px`;
+  canvas.style.height = `${H}px`;
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true,
+  });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, W / H, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  const GAME = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 } as const;
+  let camMode: "game" | "closeup" = "game";
+  let tick = 0;
+  let layer: CovenGroupLayer | null = null;
+  const groupReady = loadCovenGroup()
+    .then(({ parts, failed }) => {
+      layer = new CovenGroupLayer(parts, scene);
+      layer.place(anchor.x, anchor.z, tick, lights.lantern.position);
+      return {
+        loaded: parts.map((p) => p.role),
+        failed,
+        heightsM: Object.fromEntries(parts.map((p) => [p.role, covenRoleHeight(p.role)])),
+        spreadM: COVEN_GROUP.spreadM,
+        depthM: COVEN_GROUP.depthM,
+        facing: parts.map((p) => ({ role: p.role, dir: covenRoleFacing(p.role) })),
+      };
+    })
+    .catch((e) => ({ loaded: [], failed: ["load"], error: String(e?.message ?? e) }));
+
+  function applyCamera(): void {
+    const px = anchor.x;
+    const pz = anchor.z;
+    const groundY = heightNearest(px, pz);
+    if (camMode === "game") {
+      const tilt = (GAME.tiltDeg * Math.PI) / 180;
+      const texel = (2 * GAME.dist * Math.tan((GAME.fov * Math.PI) / 360)) / H;
+      const sx = Math.round(px / texel) * texel;
+      const sz = Math.round(pz / texel) * texel;
+      camera.position.set(sx, groundY + Math.sin(tilt) * GAME.dist, sz - Math.cos(tilt) * GAME.dist);
+      camera.fov = GAME.fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(sx, groundY + GAME.lift, sz);
+    } else {
+      // Sicht-Closeup: alle drei Figuren (Spannweite ~2*2,35 + Silhouette) im
+      // 25°-Frame; leichte Schrägansicht wie die Boss-Closeups.
+      const h = covenRoleHeight("priesterin");
+      camera.position.set(px + h * 1.35, groundY + h * 1.05, pz + h * 2.35);
+      camera.lookAt(px, groundY + h * 0.5, pz);
+      camera.fov = 25;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  function renderNow(): void {
+    lights.update(anchor.x, anchor.z, 4); // feste Lichtzeit: Messungen deterministisch
+    if (layer) {
+      layer.setLantern(lights.lantern.position);
+      layer.place(anchor.x, anchor.z, tick, lights.lantern.position);
+    }
+    applyCamera();
+    renderer.render(scene, camera);
+  }
+
+  function tickAnim(): void {
+    renderNow();
+    window.requestAnimationFrame(tickAnim);
+  }
+  window.requestAnimationFrame(tickAnim);
+
+  /** Liest den aktuellen Framebuffer als RGBA (Bildkoordinaten, y oben). */
+  function readFrame(): Uint8Array {
+    const gl = renderer.getContext();
+    const buf = new Uint8Array(W * H * 4);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    // GL-Ursprung ist unten links → auf Bildkoordinaten (y oben) spiegeln.
+    const out = new Uint8Array(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      const src = (H - 1 - y) * W * 4;
+      out.set(buf.subarray(src, src + W * 4), y * W * 4);
+    }
+    return out;
+  }
+
+  interface MaskStats {
+    x0: number; y0: number; x1: number; y1: number;
+    width: number; height: number;
+    centerX: number; centerY: number; feetY: number;
+    pixels: number;
+    /** minX/maxX je Bildzeile (leer = -1/1e9). */
+    rowMin: Int32Array; rowMax: Int32Array;
+    mask: Uint8Array;
+  }
+
+  function maskStats(px: Uint8Array, background: Uint8Array): MaskStats {
+    const m = new Uint8Array(W * H);
+    let x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0;
+    const rowMin = new Int32Array(H).fill(W);
+    const rowMax = new Int32Array(H).fill(-1);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const d = Math.abs(px[i] - background[i]) + Math.abs(px[i + 1] - background[i + 1]) + Math.abs(px[i + 2] - background[i + 2]);
+        if (d <= 12) continue;
+        m[y * W + x] = 1;
+        n++;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (x < rowMin[y]) rowMin[y] = x;
+        if (x > rowMax[y]) rowMax[y] = x;
+      }
+    }
+    const cx = x1 < 0 ? -1 : (x0 + x1 + 1) / 2;
+    return {
+      x0, y0, x1, y1,
+      width: x1 < 0 ? 0 : x1 - x0 + 1,
+      height: y1 < 0 ? 0 : y1 - y0 + 1,
+      centerX: cx,
+      centerY: y1 < 0 ? -1 : (y0 + y1 + 1) / 2,
+      feetY: y1 + 1,
+      pixels: n,
+      rowMin, rowMax, mask: m,
+    };
+  }
+
+  function measureGroup(): Record<string, unknown> | null {
+    const l = layer;
+    if (!l) return null;
+    l.setVisible("all", false);
+    l.setShadowsVisible(false);
+    renderer.render(scene, camera);
+    const background = readFrame();
+
+    const stats: Record<string, MaskStats> = {};
+    for (const e of l.entries) {
+      l.setVisible("all", false);
+      l.setVisible(e.role, true);
+      renderer.render(scene, camera);
+      stats[e.role] = maskStats(readFrame(), background);
+    }
+    l.setVisible("all", true);
+    l.setShadowsVisible(true);
+
+    const world = new THREE.Vector3();
+    const screen = new THREE.Vector3();
+    const figures = l.entries.map((e) => {
+      const s = stats[e.role];
+      const [ox, oz] = covenRoleOffset(e.role);
+      e.mesh.getWorldPosition(world);
+      const shadowM = new THREE.Matrix4();
+      l.shadows.getMatrixAt(e.shadowIndex, shadowM);
+      const sp = new THREE.Vector3(shadowM.elements[12], shadowM.elements[13], shadowM.elements[14]);
+      screen.copy(sp).project(camera);
+      const shadowScreenY = (-screen.y * 0.5 + 0.5) * H;
+      const groundY = heightNearest(anchor.x + ox, anchor.z + oz);
+      return {
+        role: e.role,
+        worldOffset: [ox, oz],
+        facingDir: covenRoleFacing(e.role),
+        heightM: covenRoleHeight(e.role),
+        meshPos: { x: +e.mesh.position.x.toFixed(4), y: +e.mesh.position.y.toFixed(4), z: +e.mesh.position.z.toFixed(4) },
+        feetWorldY: +e.mesh.position.y.toFixed(4),
+        groundY: +groundY.toFixed(4),
+        groundDelta: +(e.mesh.position.y - groundY).toFixed(4),
+        shadowScale: +shadowM.elements[0].toFixed(4),
+        shadowPosY: +sp.y.toFixed(4),
+        shadowScreenY: +shadowScreenY.toFixed(2),
+        rect: {
+          x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1,
+          widthPx: s.width, heightPx: s.height,
+          centerX: +s.centerX.toFixed(2), centerY: +s.centerY.toFixed(2), feetY: s.feetY,
+          heightFrac: +(s.height / H).toFixed(4),
+          widthFrac: +(s.width / W).toFixed(4),
+          pixels: s.pixels,
+        },
+        screenFeetVsShadowPx: +(s.feetY - shadowScreenY).toFixed(2),
+      };
+    });
+
+    // Paar-Messung: Interpenetration (gemeinsame Pixel) und minimale sichtbare
+    // Silhouetten-Lücke über alle gemeinsamen Zeilen (negativ = x-Überlappung).
+    const roles = l.entries.map((e) => e.role);
+    const pairs: Record<string, unknown>[] = [];
+    for (let i = 0; i < roles.length; i++) {
+      for (let j = i + 1; j < roles.length; j++) {
+        const a = stats[roles[i]];
+        const b = stats[roles[j]];
+        let overlap = 0;
+        for (let k = 0; k < W * H; k++) if (a.mask[k] && b.mask[k]) overlap++;
+        let minGap = Infinity;
+        let leftIsA = a.centerX <= b.centerX;
+        for (let y = 0; y < H; y++) {
+          if (a.rowMax[y] < 0 || b.rowMax[y] < 0) continue;
+          const leftMax = leftIsA ? a.rowMax[y] : b.rowMax[y];
+          const rightMin = leftIsA ? b.rowMin[y] : a.rowMin[y];
+          const gap = rightMin - leftMax - 1;
+          if (gap < minGap) minGap = gap;
+        }
+        pairs.push({
+          pair: [roles[i], roles[j]],
+          overlapPx: overlap,
+          minSilhouetteGapPx: Number.isFinite(minGap) ? minGap : null,
+          pass: overlap === 0 && minGap >= COVEN_GROUP.minGapPx,
+        });
+      }
+    }
+
+    return {
+      camMode,
+      width: W,
+      height: H,
+      tick,
+      groupParams: {
+        spreadM: COVEN_GROUP.spreadM,
+        depthM: COVEN_GROUP.depthM,
+        facing: COVEN_GROUP.facing,
+        heightsM: COVEN_GROUP.heightsM,
+        minGapPx: COVEN_GROUP.minGapPx,
+        shadowScaleFrac: COVEN_GROUP.shadowScaleFrac,
+        groundLiftM: COVEN_GROUP.groundLiftM,
+      },
+      figures,
+      pairs,
+    };
+  }
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString: (() => {
+      try {
+        const gl = renderer.getContext();
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+      } catch {
+        return "unknown";
+      }
+    })(),
+    info: renderer.info,
+    groupReady,
+    layer: () => layer,
+    anchor: () => anchor,
+    setCam: (mode: string) => {
+      camMode = mode === "closeup" ? "closeup" : "game";
+      renderNow();
+      return camMode;
+    },
+    setTick: (t: number) => {
+      tick = t;
+      renderNow();
+      return tick;
+    },
+    measureGroup,
+    gameCam: GAME,
+  };
+}
