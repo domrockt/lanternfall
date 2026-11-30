@@ -11,7 +11,7 @@
  * Die alten Pins (water-zielbild/-look/-anim/-glint/-mondpfad/ufer-mondpfad)
  * bleiben unangetastet und grün — dieser Test pinnt NUR die neuen Formen.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   MOON_DASH_PARAMS,
@@ -23,12 +23,15 @@ import {
   MUSHROOM_STUMP_W_M,
   REED_MIRROR_FLECK_THR,
   REED_MIRROR_MAX,
+  REED_MIRROR_VIS_EPS,
   REED_MIRROR_WIDTH_FACTOR,
+  RIM_BLEND_THRESHOLD,
   moonPathDashWeightAt,
   mushroomMirrorAt,
   mushroomStumpAt,
   reedMirrorFleckAt,
   reedMirrorSilhouetteAt,
+  setReedMirrorVisibility,
   waterCellHash,
 } from "../src/render3d/water";
 
@@ -200,5 +203,48 @@ describe("render3d water ufer-w2 — Pilz-Spiegel: Kap-Ellipse + Stummel (K4, #2
     const frx = CAM.x + t * (farMush.x - CAM.x);
     const frz = CAM.z + t * (farMush.z - CAM.z);
     expect(mushroomStumpAt(CAM.x, CAM.y, CAM.z, frx, frz, farMush.x, farMush.z, farMush.h)).toBe(1);
+  });
+});
+
+/**
+ * Sichtbarkeits-Semantik, Kompakt-Pins (Lane m11-wasser-reed-js-saum, K3):
+ * ohne Kontext bleibt die Truth reine Geometrie (alle Pins oben unverändert),
+ * mit Kontext greifen reedOn-Gate und Floor-Amplituden-Schwelle. Ausführliche
+ * Semantik-Pins: tests/render3d-wasser-schilf-stufen.test.ts (K3-Block).
+ */
+describe("Schilf-Spiegel Sichtbarkeits-Semantik, Kompakt (reed-js-saum K3)", () => {
+  const REED = { x: 50, z: 70, h: 1.0, w: 0.22 };
+  const mid = () => {
+    const t = CAM.y / (CAM.y + REED.h);
+    return {
+      mx: (REED.x + CAM.x + t * (REED.x - CAM.x)) / 2,
+      mz: (REED.z + CAM.z + t * (REED.z - CAM.z)) / 2,
+    };
+  };
+  const ctx = (depth: number, blend: number) => ({
+    depthAt: () => depth,
+    blendAt: () => blend,
+    time: 12.5,
+  });
+
+  afterEach(() => {
+    setReedMirrorVisibility(null);
+  });
+
+  it("EPS-Pin + Kontext-Registrierung/Abbau restores Geometrie-Verhalten", () => {
+    expect(REED_MIRROR_VIS_EPS).toBe(0.002);
+    const { mx, mz } = mid();
+    setReedMirrorVisibility(ctx(0, 1));
+    expect(reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, mx, mz, REED.x, REED.z, REED.h, REED.w)).toBe(1);
+    setReedMirrorVisibility(null);
+    expect(reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, mx, mz, REED.x, REED.z, REED.h, REED.w)).toBe(1);
+  });
+
+  it("reedOn-Gate: blend unter RIM_BLEND_THRESHOLD ⇒ 0 trotz Geometrie-Treffer", () => {
+    const { mx, mz } = mid();
+    setReedMirrorVisibility(ctx(0, RIM_BLEND_THRESHOLD - 0.01));
+    expect(reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, mx, mz, REED.x, REED.z, REED.h, REED.w)).toBe(0);
+    setReedMirrorVisibility(ctx(0, RIM_BLEND_THRESHOLD));
+    expect(reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, mx, mz, REED.x, REED.z, REED.h, REED.w)).toBe(1);
   });
 });

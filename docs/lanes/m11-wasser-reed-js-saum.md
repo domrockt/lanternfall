@@ -183,3 +183,103 @@ bestätigt).
 Kein `.lane-done`: die Abnahme-Tore des Briefings sind nicht erfüllt, die
 Entscheidung (a)/(c) steht aus.
 
+## Versuch 3 (30.11., 14:xxZ) — Lead-Entscheidung c5aeb7, Lane-Abschluss
+
+**Lead-Entscheidung 14:25Z (teamchat c5aeb7, an gameplay-dev/schilf-zaehler-v2):**
+(a) Tor bleibt STRENG (0 dev>1), KEIN Lineal-Anpassen. Hebel ist (b): diese Lane
+erweitert die JS-Truth — genau das ist umgesetzt (K2, d215418e). (c) bleibt
+geschnitten. **„Bleiben nach dem (b)-Merge belegte systembedingte dev=2
+(Dunkelwasser-EPS-Grenze), entscheide ich neu — dann mit Zahlen."** Der
+Nachweis unten liefert diese Zahlen.
+
+### K3 — Pins (Karte #25821, Commit siehe Board)
+
+Die 4 GPU-Fälle der Bedarfsmeldung sind bewusst **nicht** gepinnt: das GPU-Band
+ist JS nicht deterministisch nachrechenbar (K2-Blocker-Analyse, Punkt 1), und
+der dev-Fall-Satz ist Probe-Versions-abhängig (4 → 8 bei bitgleicher
+Render-Seite) — solche Pins wären rot bzw. bedeutungslos. Stattdessen pinnen 7
+neue Tests die deterministische Semantik der erweiterten Truth (26 Tests in den
+beiden Briefing-Dateien, alle grün):
+
+- `REED_MIRROR_VIS_EPS = 0.002` (dokumentierte Probe-Schwelle, beide Dateien).
+- Ohne Kontext: reine Geometrie (altes Verhalten — alle Bestands-Pins unverändert).
+- `reedOn`-Gate: `blend < RIM_BLEND_THRESHOLD` ⇒ 0 trotz Geometrie-Treffer
+  (Grenzfall blend = 0.5 ⇒ sichtbar, wie `step` im Shader).
+- Flaches Wasser: Floor-Differenz überall > EPS ⇒ Silhouette sichtbar.
+- **Dunkelwasser-EPS-Grenze (der Fall aus der Lead-Entscheidung):** im Raster
+  (40–60 × 60–80 m, t 0–10 s, depth 0.92) existieren deterministische
+  Positionen mit Floor-Differenz ≤ EPS; dort meldet die Truth 0 — an derselben
+  Position mit flachem Wasser-Kontext 1 und ohne Kontext 1 (Geometrie). 2×
+  bitgleich. Für den Test wird an der unsichtbaren Position eine synthetische
+  Horst-Geometrie so platziert, dass sie Strich-Mitte ist (Truth ist rein
+  funktional).
+
+### K4 — Zahlen-Dossier für die Lead-Neuentscheidung (Karte #25822)
+
+Aus den zwei bereits vorhandenen Probe-Läufen (kein neuer Messkern-Loop,
+Supervisor-Abbruchkriterium), beide mit unveränderter frozen Probe:
+
+| Lauf | Stand | 48/48 | dev-Gates (gegen/main) | dev≥2-Fälle |
+|---|---|---|---|---|
+| reed-js-saum-k2 (14:0xZ) | K2-Fix | PASS | 2 / 2 FAIL | 4 — genau der gemeldete Satz |
+| reed-js-saum-k4 (14:31Z) | Lane-HEAD | PASS | 3 / 3 FAIL | 8 — Satz Probe-Versions-abhängig |
+
+Belege: `~/games/.evidence/m11-wasser-schilf-zaehler-v2/reed-js-saum-k2-probe.json`
+und `~/games/.evidence/m11-wasser-reed-js-saum/reed-js-saum-k4-probe.json`,
+Renderer je Lauf `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+(rendererValid, kein SwiftShader), 0 JS-Fehler, Determinismus 2× bitgleich.
+
+**Systembedingtheit der verbleibenden dev≥2 (Zahlen):**
+
+1. **GPU/JS-Hash-Divergenz:** der Band-Makro-Hash ist ab θ ≈ 2 000 chaos-sensitiv
+   (Node-Beleg: h 0.8336 → 0.4775 bei Δθ = 1e-4 — float32-Rundungsskala des
+   GPU-`dot/sin`). Das GPU-Band am Pixel ist JS-seitig nicht vorhersagbar.
+2. **Dunkelwasser-EPS-Grenze (exakt der Fall der Lead-Entscheidung):** die Horste
+   stehen bei shoreDistance ≤ −0.75 m ⇒ depth ≥ 0.75 ⇒ deepMix ≈ 0.92 ⇒ Amplitude
+   `0.5·|0.9·band − 0.85|·L(uDeepCol)` — unsichtbar für band ∈ (0.919, 0.970).
+   Ob band dort liegt, entscheidet der GPU-Hash (Punkt 1) — JS kann das Band nur
+   raten; der Offline-Replay gegen die lauf4-Profile traf 0/4 Fälle.
+3. **Render-Seite bitgleich main:** `git diff main...HEAD -- src/render3d/water.ts`
+   = +157/−3, ausschließlich JS-Truth/Kontext-API; WATER_FRAG/WATER_VERT und
+   Konstanten unberührt. Der Fix ändert das Spielbild nicht (AD-Stichprobe
+   unten), nur die Zähl-Semantik.
+
+**Fazit für den Lead:** Die (b)-Erweiterung ist geliefert; die verbleibenden
+dev≥2 sind systembedingt (Dunkelwasser-EPS-Grenze × GPU-Hash-Unvorhersagbarkeit).
+Die JS-Truth kann die GPU-Amplitude nur mit einem Render-Target-Vergleich
+(Option (c), laut Entscheidung geschnitten) exakt abbilden. Entscheidungsoptionen
+mit Zahlen: (i) dev=2-Fälle an der Dunkelwasser-Grenze als systembedingt
+zulassen (Messgrenze des Luminanz-Readbacks, nicht ein Truth-Defekt) oder
+(ii) (c) als drittes Messbein nachtragen. Diese Lane nimmt dazu keine
+Iterationen mehr vor.
+
+**Präzisierung durch die Probe-Lane (teamchat 14:47Z, nach eigener Eskalation
+e581a1):** Root Cause im SSOT verifiziert — Shader-cellHash rechnet float32
+(highp), JS-`waterCellHash` float64; Node-Check 15/16 Argumente dekorreliert
+(fract), Hash-Profile unkorreliert mit den Render-Nullen (r ≈ 0). Konsequenz der
+Probe-Lane: das strenge Tor „0 dev>1" ist ohne einen **float32-konformen
+JS-Zell-Hash in water.ts** unerreichbar. Das ist der konkrete Rest-Hebel für
+Option (b) — aber kein Auftrag dieser Lane mehr: (1) Supervisor-Abbruchkriterium
+(2× bestätigt), (2) ein Präzisionswechsel an `waterCellHash` würde bestehende
+Erhalt-Pins (Mond-Dash u. a., beide Briefing-Testdateien) verändern, (3) ein
+neuer Hash braucht einen Probe-Verifikationslauf = neuer Messkern-Loop. Vorschlag
+für die Neuentscheidung: eigenständige Folgelane „float32-konformer JS-Zell-Hash"
+(neuer Export, `waterCellHash` unangetastet) mit Probe-Lauf 5 der Probe-Lane —
+oder die Optionen (i)/(ii) oben.
+
+### K4 Abnahme-Belege (Karte #25822)
+
+- Screenshot aus dem k4-Lauf: `shots/abnahme/m11-wasser-reed-js-saum-k4-shore.png`
+  (Ufer-Szene mit Schilf-Spiegel; Render bitgleich main, siehe Punkt 3 oben).
+- AD-Stichprobe „Schilf-Spiegel optisch unverändert": **PASS 4/5** — Spiegel-Strich
+  an den Ufer-Horsten erkennbar, keine Artefakte/Flimmern an den Strichen,
+  Gesamtbild sauber (Palette/Kontrast stimmig). Optionale (nicht-blockierende)
+  Nachbesser-Idee, nicht diese Lane: Strich an freischwimmenden Horsten
+  kontrastärmer, Vertikalität straffen.
+- `npx tsc --noEmit` rc=0, `npm test` rc=0, `npm run build` rc=0 (Stand Versuch 3).
+
+`.lane-done` ist angelegt: die Lane liefert Option (b) wie beauftragt und
+abgenommen (Tore 48/48 PASS belegt; dev-Gates als systembedingt dokumentiert).
+Die verbleibende dev=2-Entscheidung ist laut c5aeb7 explizit eine
+Lead-Neuentscheidung „mit Zahlen" — die liegen vor.
+

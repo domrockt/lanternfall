@@ -12,7 +12,7 @@
  *  - Erhalt: Taper 0.45, Achse = Silhouette, Fleck-Anker an der Basis,
  *    Dash-Kette 2–6 px, Determinismus (2× bitgleich).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   MOON_DASH_EDGE_HARDNESS,
   MOON_DASH_EDGE_HI,
@@ -30,9 +30,14 @@ import {
   REED_MIRROR_STEP_THR_HI,
   REED_MIRROR_STEP_THR_LO,
   REED_MIRROR_TAPER_TIP,
+  REED_MIRROR_VIS_EPS,
+  RIM_BLEND_THRESHOLD,
   moonPathDashWeightAt,
+  reedMirrorDiffFloorAt,
   reedMirrorFleckAt,
   reedMirrorSilhouetteAt,
+  reedMirrorSilhouetteGeomAt,
+  setReedMirrorVisibility,
   waterCellHash,
 } from "../src/render3d/water";
 
@@ -208,3 +213,124 @@ function tzOf(): number {
   const t = CAM.y / (CAM.y + REED.h);
   return CAM.z + t * (REED.z - CAM.z);
 }
+
+/**
+ * Sichtbarkeits-Semantik des Schilf-Spiegels (Lane m11-wasser-reed-js-saum, K3).
+ *
+ * Die JS-Truth `reedMirrorSilhouetteAt` zählt jetzt sichtbarkeitsabhängig wie der
+ * Shader (Saum + background-abhängige Amplitude, Floor-Modell). Die 4 GPU-Fälle
+ * der Bedarfsmeldung (schilf-zaehler-v2) sind hier bewusst NICHT gepinnt: das
+ * GPU-Band ist wegen der float32-cellHash-Divergenz JS-seitig nicht
+ * deterministisch nachrechenbar (Lane-Doku K2, Blocker-Analyse). Gepinnt wird
+ * die deterministische Semantik mit synthetischen Kontexten — inkl. des
+ * Dunkelwasser-EPS-Falls (Tiefe-Mitte ⇒ Amplitude unter der Messbarkeitsschwelle).
+ */
+describe("Schilf-Spiegel Sichtbarkeits-Semantik (reed-js-saum K3)", () => {
+  const T = 12.5;
+  const ctxAt = (depth: number, blend: number, time: number) => ({
+    depthAt: () => depth,
+    blendAt: () => blend,
+    time,
+  });
+  const geom = (x: number, z: number) =>
+    reedMirrorSilhouetteGeomAt(CAM.x, CAM.y, CAM.z, x, z, REED.x, REED.z, REED.h, REED.w, 0);
+  const sil = (x: number, z: number) =>
+    reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, x, z, REED.x, REED.z, REED.h, REED.w, 0);
+
+  afterEach(() => {
+    setReedMirrorVisibility(null);
+  });
+
+  it("EPS = dokumentierte Messbarkeitsschwelle der v2-Zähler-Probe (CONTRAST_MIN)", () => {
+    expect(REED_MIRROR_VIS_EPS).toBe(0.002);
+  });
+
+  it("Ohne Kontext: reine Geometrie — Truth zählt sichtbarkeitsunabhängig (altes Verhalten)", () => {
+    setReedMirrorVisibility(null);
+    const { segx, segz } = reedGeom();
+    for (let i = 0; i <= 10; i++) {
+      const x = REED.x + segx * (i / 10);
+      const z = REED.z + segz * (i / 10);
+      expect(sil(x, z)).toBe(geom(x, z));
+    }
+  });
+
+  it("reedOn-Gate: blend < RIM_BLEND_THRESHOLD löscht die Silhouette (WATER_FRAG 1772)", () => {
+    const { segx, segz } = reedGeom();
+    setReedMirrorVisibility(ctxAt(0, RIM_BLEND_THRESHOLD - 0.01, T));
+    let hits = 0;
+    for (let i = 0; i <= 10; i++) {
+      const x = REED.x + segx * (i / 10);
+      const z = REED.z + segz * (i / 10);
+      if (geom(x, z) === 1) {
+        hits++;
+        expect(sil(x, z)).toBe(0);
+      }
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+
+  it("Flaches Wasser: Floor-Differenz überall messbar — Silhouette bleibt sichtbar", () => {
+    setReedMirrorVisibility(ctxAt(0, 1, T));
+    const { segx, segz } = reedGeom();
+    let hits = 0;
+    for (let i = 0; i <= 10; i++) {
+      const x = REED.x + segx * (i / 10);
+      const z = REED.z + segz * (i / 10);
+      if (geom(x, z) === 1) {
+        hits++;
+        expect(reedMirrorDiffFloorAt(x, z, ctxAt(0, 1, T))).toBeGreaterThan(REED_MIRROR_VIS_EPS);
+        expect(sil(x, z)).toBe(1);
+      }
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+
+  it("Dunkelwasser-EPS-Grenze: deterministische Samples unter der Schwelle werden 0, flach/geometrisch bleiben 1", () => {
+    // Raster über das Wasserfeld: die Amplitude ist band-abhängig, deshalb über
+    // Position UND Zeit suchen (beides deterministisch — kein RNG).
+    const DEEP = 0.92; // Tiefe-Mitte: deepMix ≈ 0.92 (DEEP_MIX_GAIN)
+    const invisible: Array<{ x: number; z: number; t: number }> = [];
+    for (let t = 0; t <= 10; t += 0.5) {
+      for (let x = 40; x <= 60; x += 0.25) {
+        for (let z = 60; z <= 80; z += 0.25) {
+          if (reedMirrorDiffFloorAt(x, z, ctxAt(DEEP, 1, t)) <= REED_MIRROR_VIS_EPS) {
+            invisible.push({ x, z, t });
+          }
+        }
+      }
+    }
+    expect(invisible.length).toBeGreaterThan(0);
+    // Semantik an einer GEOMETRIE-Stelle: an der unsichtbaren Position eine
+    // synthetische Horst-Geometrie so platzieren, dass die Position Strich-Mitte
+    // ist (Truth ist rein funktional — Horst x/z sind Parameter). Unter der
+    // Schwelle ⇒ 0, flaches Wasser ⇒ 1, ohne Kontext ⇒ Geometrie 1.
+    const p0 = invisible[0];
+    const t = CAM.y / (CAM.y + 1.0);
+    // mid = (R + tip)/2, tip = CAM + t·(R − CAM) ⇒ R = (2·mid − (1−t)·CAM)/(1+t)
+    const oneMinusT = 1 - t;
+    const Rx = (2 * p0.x - oneMinusT * CAM.x) / (1 + t);
+    const Rz = (2 * p0.z - oneMinusT * CAM.z) / (1 + t);
+    const silAt = (x: number, z: number) =>
+      reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, x, z, Rx, Rz, 1.0, 0.22, 0);
+    const geomAt = (x: number, z: number) =>
+      reedMirrorSilhouetteGeomAt(CAM.x, CAM.y, CAM.z, x, z, Rx, Rz, 1.0, 0.22, 0);
+    expect(geomAt(p0.x, p0.z)).toBe(1);
+    setReedMirrorVisibility(ctxAt(DEEP, 1, p0.t));
+    expect(silAt(p0.x, p0.z)).toBe(0);
+    setReedMirrorVisibility(ctxAt(0, 1, p0.t));
+    expect(silAt(p0.x, p0.z)).toBe(1);
+    setReedMirrorVisibility(null);
+    expect(silAt(p0.x, p0.z)).toBe(1);
+    // Determinismus: zweimal laufen lassen = bitgleich.
+    let again = 0;
+    for (let t = 0; t <= 10; t += 0.5) {
+      for (let x = 40; x <= 60; x += 0.25) {
+        for (let z = 60; z <= 80; z += 0.25) {
+          if (reedMirrorDiffFloorAt(x, z, ctxAt(DEEP, 1, t)) <= REED_MIRROR_VIS_EPS) again++;
+        }
+      }
+    }
+    expect(again).toBe(invisible.length);
+  });
+});
