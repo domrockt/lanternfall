@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26159,
+  "next": 26163,
   "cards": [
     {
       "id": 1,
@@ -45363,6 +45363,90 @@
       ],
       "created": "2026-11-30T14:51:06Z",
       "updated": "2026-11-30T14:53:08Z"
+    },
+    {
+      "id": 26159,
+      "title": "m11-wasser-reed-js-saum K1: Ist-Analyse Shader-Saum vs JS-Truth (4 dev=2-Fälle)",
+      "description": "Lies in src/render3d/water.ts die Shader-Seite (Saum/Amplitude-Modell) der Schilf-Spiegel-Dunkelung und dokumentiere in docs/lanes/m11-wasser-reed-js-saum.md, wo reedMirrorSilhouetteAt (export ~Zeile 890) abweicht: Datei + Zeilen + erwartete Korrekturformel für die 4 dev=2-Fälle (1234/ri15, 5555/ri8, 5555/ri15, 90210/ri2). Abnahmekriterium: Lane-Doku enthält Shader-Modell-Referenz (Zeilen), Abweichung + Korrekturformel.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T13:24:58Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start m11-wasser-reed-js-saum: K1 Ist-Analyse beginnt"
+        },
+        {
+          "at": "2026-11-30T13:38:55Z",
+          "by": "build",
+          "text": "doing → review: K1 Ist-Analyse committed (1a5dbb1b): Shader-Mix water.ts 1711-1774, JS-Truth 890-933 binär ohne reedOn/Amplitude, Korrekturformel in docs/lanes/m11-wasser-reed-js-saum.md"
+        },
+        {
+          "at": "2026-11-30T14:57:39+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25819, Merge branch m11-wasser-reed-js-saum"
+        }
+      ],
+      "created": "2026-11-30T13:24:55Z",
+      "updated": "2026-11-30T13:38:55Z"
+    },
+    {
+      "id": 26160,
+      "title": "m11-wasser-reed-js-saum K2: Fix reedMirrorSilhouetteAt um Saum-Semantik",
+      "description": "reedMirrorSilhouetteAt (src/render3d/water.ts) um Saum-Semantik erweitern: Silhouette gilt sichtbar, wenn Shader-Differenzbeitrag messbar bleibt (background-abhängige Amplitude, weicher Saum). Deterministisch, keine neuen Abhängigkeiten, Shader-Spielverhalten UNVERÄNDERT. Abnahmekriterium: tsc rc=0, gezielte Tests der 4 Fälle fallen auf dev<=1.",
+      "column": "blocked",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T13:38:57Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix: Kontext-API (Maske+uTime) + Floor-Amplituden-Gate in reedMirrorSilhouetteAt, Shader unverändert"
+        },
+        {
+          "at": "2026-11-30T14:11:31Z",
+          "by": "build",
+          "text": "doing → blocked: K2 Fix implementiert (d215418e: Kontext-API + Floor-Amplituden-Gate, tsc rc=0, 49 Tests grün, Shader unverändert). Verifikation EINMAL mit unveränderter Probe (Tag reed-js-saum-k2, RPL-S iGPU, 48/48 erkannt, Determinismus bitgleich): Gate FAIL — die 4 Fälle bleiben dev=2. Blocker: GPU/JS-Hash-Divergenz (Makro-Hash theta~2000-9800 chaotic, 1e-4 Argument-Änderung dreht fract) ⇒ band-abhängige Amplitude JS nicht vorhersagbar; Render-Nullen korrelieren nicht mit JS-Band; Rest = Ripple-Projektion/Pixel-Raster/Fleck (Messraster-Physik). Supervisor-Abbruchkriterium gezogen: keine weitere Iteration. Empfehlung: Option (c) der Probe-Lane (Masken-Vergleich statt Luminanz) oder Lead-Entscheidung (a). Details docs/lanes/m11-wasser-reed-js-saum.md K2."
+        }
+      ],
+      "created": "2026-11-30T13:24:55Z",
+      "updated": "2026-11-30T14:11:31Z"
+    },
+    {
+      "id": 26161,
+      "title": "m11-wasser-reed-js-saum K3: Pins 4 dev=2-Fälle in 2 Testdateien",
+      "description": "Pins in tests/render3d-water-ufer-w2.test.ts und tests/render3d-wasser-schilf-stufen.test.ts für seeds 1234/ri15, 5555/ri8, 5555/ri15, 90210/ri2. Bestehende Pins nur anheben, wenn Semantik es belegt; Begründung je Pin ins Commit. Abnahmekriterium: vitest rc=0, neue Pins decken die 4 Fälle ab.",
+      "column": "blocked",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T14:33:25Z",
+          "by": "build",
+          "text": "todo → blocked: K3 Pins fuer die 4 dev=2-Faelle nicht schreibbar: K2-Fix hebt die Faelle nicht auf dev<=1 (K4-Lauf reed-js-saum-k4: 8 Faelle dev>=2, Satz zudem probes Versions-abhaengig). Pins auf dev<=1 wären rot — Karte hängt an K2/Lead-Entscheidung (a)/(c)."
+        }
+      ],
+      "created": "2026-11-30T13:24:55Z",
+      "updated": "2026-11-30T14:33:25Z"
+    },
+    {
+      "id": 26162,
+      "title": "m11-wasser-reed-js-saum K4: Abnahme Probe + Screenshots + AD-Stichprobe",
+      "description": "scripts/m11-wasser-schilf-zaehler-v2.mjs NUR LESEN/AUSFÜHREN ausführen: 48/48 erkannt bleiben UND die 4 dev=2-Fälle auf dev<=1. Screenshots je Fall shots/abnahme/m11-wasser-reed-js-saum-*.png, art-director-Stichprobe Optik unverändert (>=4/5), Renderer-String im Beleg (kein SwiftShader). Dann lane-done.",
+      "column": "blocked",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T14:31:14Z",
+          "by": "build",
+          "text": "todo → doing: K4 Abnahme: unveränderte Probe auf Lane-Stand (HEAD adcc66c5 + K2-Fix), Supervisor-Steer befolgt: nur 48/48 + 4 dev=2-Fälle prüfen"
+        },
+        {
+          "at": "2026-11-30T14:33:25Z",
+          "by": "build",
+          "text": "doing → blocked: K4 Abnahme Probe reed-js-saum-k4 (unveraenderte Probe, eigener Stand HEAD adcc66c5): 48/48 erkannt PASS, aber gegenprobeDevMax1=3 (n 48) FAIL, mainStandDevMax1=3 (n 15) FAIL — 8 Faelle dev>=2 (1234 ri4/14/15, 5555 ri11/14/15, 90210 ri12/14; main ri12/14). Determinismus bitgleich, Renderer RPL-S iGPU gueltig, 0 JS-Fehler. Gegencheck (1x, git diff main...HEAD water.ts): nur JS-Truth +157 Zeilen, Shader-Strings unveraendert => Render bitgleich main; FAIL-Satz von Probe-Weiterentwicklung (Leg C = Option c, Probe-Lane eigenstaendig) nicht durch Lane-Stand beeinflussbar. Option (b) belegt gescheitert (K2 + K4); Option (a)/(c)-Entscheidung beim Lead. blocked, kein weiteres Graben (Supervisor-Steer befolgt). Beleg: ~/games/.evidence/m11-wasser-reed-js-saum/reed-js-saum-k4-probe.json"
+        }
+      ],
+      "created": "2026-11-30T13:24:55Z",
+      "updated": "2026-11-30T14:33:25Z"
     }
   ]
 }
