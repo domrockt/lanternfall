@@ -490,7 +490,7 @@ async function main() {
       const target = LIMITS.offWindow[0] + (LIMITS.offWindow[1] - LIMITS.offWindow[0]) * t;
       const solved = solvePhase([target - 0.02, target + 0.02]);
       if (!solved) { result.samples.push({ i: LIMITS.samplesOn + i, kind: "off", solved: false }); continue; }
-      result.samples.push(record(LIMITS.samplesOn + i, "off", solved, await doPair(solved, null)));
+      result.samples.push(record(LIMITS.samplesOn + i, "off", solved, await doPair(solved, `off${i}`)));
     }
 
     // ── K2: Baseline-FP-Trials (kein Gem, Szenenbewegung am selben Anker) ──
