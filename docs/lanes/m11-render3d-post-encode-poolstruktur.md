@@ -92,3 +92,52 @@ Hoffnung liegt auf K3 (Bloom-Maske).
 `tests/render3d-post-kuehl-bodenlicht.test.ts` Pin „Default bleibt Einfach-Encode"
 (a1) musste auf den Hybrid-Encode aktualisiert werden — der Pin dokumentiert den Stand
 VOR dieser Lane; die Messband-Pins (a2) sind unverändert. Begründung in dieser Doku.
+
+## K3 Bloom lokal am Pool dämpfen (maskenbasiert) — ERLEDIGT (#23765)
+
+**Implementierung (`src/render3d/post.ts`):** das Bloom-Additiv im Composite wird
+innerhalb des Bodenlicht-Pools maskenbasiert gedämpft — `bloomAdd *= mix(1.0,
+BLOOM_POOL_KEEP, poolMask)` mit radialem smoothstep-Fade; NUR der Bloom-Term, Szene/DoF/
+Grade unberührt. Radius an den Bodenlicht-Pool gekoppelt: `BLOOM_POOL_R = 85/720` (frozen
+Anker 85 px ≈ LANTERN_GROUND_RADIUS_M 2,45 m in der game-Kamera), Fade [0,75·R, 1,15·R],
+KEEP = 0,4 (Werte EINMAL festgelegt, kein Suchlauf). Außerhalb `BLOOM_POOL_R_OUT` ist die
+Maske exakt 0 → bitgleich (TS-Spiegel `bloomPoolMask()` gepinnt). Pool-Zentrum default
+(0,5 / 0,5) UV — Approximation für den Kamera-Follow (frozen Anker 0,499/0,525), Doc-Kommentar
+in post.ts. Runtime-Schalter `setBloomPoolMaskEnabled()` / `?bloommask=0` (Muster `?dof=0`).
+
+**Messung (A/B, benachbarte Runs, encode=pow konstant):** inside-HP 6,46 → 6,43
+(varianzneutral), outside 6,47 → 6,16 (Band), crushBShare/clampRShare unverändert.
+**Pixel-Diff-Nachweis (`post-encode-maskdiff.json`, `--maskdiff bloommask=0`):**
+inside-Disk meanDiff 0,53 = exakt der Rauschuntergrund desselben Laufs (A vs A-Wiederholung:
+0,53) — der Masken-Effekt liegt UNTER der Flicker-/Sim-Drift-Rauschschwelle; outside-Ring
+ist durch wandernde Mock-Gegner dominiert (maxDiff 94–95 in BEIDEN Paaren = Gegner-Bewegung,
+nicht Maske).
+
+**Befund (ehrlich): auch der Bloom-Hebel ist auf der Highpass-Metrik varianzneutral.**
+Konsistent mit der kuehl-Falsifikation a1 (bloom=0: 6,10 vs 6,08 — jetzt auf dem
+heutigen Weltstand bestätigt). Mechanistische Erklärung: der Bright-Pass-Threshold
+0,72 greift auf LINEAREN RT-Werten — die Bodenpixel des Pools liegen mit Luma ≈ 0,49
+(R lin 0,75 / G lin 0,42 / B lin 0,15) UNTER dem Threshold; die „Wasche" im Pool ist
+der in der Szene additive Glow-Sprite (nicht der Bloom-Pass) — die Bloom-Maske kann
+dahin nicht greifen. Die Maske bleibt implementiert (briefing-konform, Erhalt geprüft,
+Schalter für Qualitätsstufen), liefert aber keinen Struktur-Gewinn.
+
+**Station B (Pool-Zoom dist 6, frozen groundtex-Probe, Final-Stand nach K2+K3):**
+pool litHighpass 7,7 → 7,7 (unverändert, Zielband ≥ 10 nicht erreicht).
+
+## Zwischenbefund Struktur (K3, verbindlich — kein weiteres Werteloop)
+
+Beide dokumentierten Rest-Hebel (Encode heller Linearwerte, Bloom-Wasche) sind
+implementiert UND mit A/B-Beleg als varianzneutral falsifiziert: inside-HP bleibt
+6,43–6,46 (Baseline 6,74 ± Flicker-Varianz), Zielband ≥ 10 mit diesen Hebeln
+unerreichbar. Die tatsächlichen Kompressoren der Pool-Struktur sind:
+
+1. **8-bit-Linear-SceneRT + Knee-Cap:** R p50/p95 = 217 = Grade-Knee-Ausgangs-Cap
+   (1,0 × 0,85 × 255), clampRShare 86,8 % — die R-Varianz stirbt an der RT-Klemme
+   (Hebel: HalfFloat-SceneRT = Pipeline-Umbau, laut Vorgänger-Lane verboten, hier
+   NICHT angefasst) und an der Knee-Schulter (Steigung 0,29 — fremdes Gate der
+   boden-post-Lane, Erhalt-Pflicht).
+2. **Terrain-Albedo-Nahband** (Weltseite, worldfield/groundtex-Kette — ausdrücklich
+   draußen; der Merge-Job misst die endgültige Weltseite).
+
+Bedarf als eine Zeile in `/home/ai/games/.dispatch/requests.md` gemeldet.

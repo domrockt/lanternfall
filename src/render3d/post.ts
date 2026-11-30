@@ -7,6 +7,8 @@
  *   → DoF-Pass (m11-render3d-dof): Szene → Blur H → Blur V in eigenes RT mit halber Höhe
  *     (FIX 3 aus m11-proto-device-r2: DoF-Target auf halbe Höhe spart Fill + Speicher)
  *   → Composite auf den Canvas: Szene + Bloom + Tiefenunschärfe
+ *     + Bloom-Pool-Maske (m11-render3d-post-encode-poolstruktur K3: das Bloom-
+ *     Additiv wird im Bodenlicht-Pool maskenbasiert gedämpft, außen bitgleich)
  *     + Chroma-Erhalt dim-additiver Glows (Band-Knee, m11-render3d-glow-tonung)
  *     + Nacht-Grade (Kontrast 1.15 um Pivot 0,5) + Vignette (0.22) + Körnung
  *     (animiert, nur Schatten) — K3 m11-render3d-post-grade, nur belegte Mängel
@@ -382,6 +384,17 @@ function resolveBloomOverride(): boolean | null {
  * Einfach-Encode komplett (A/B-Beleg der Probe). */
 export const ENCODE_SRGB_LO = 0.5;
 
+/** Query-Param `?bloommask=0|1` — Beleg-Override (Muster `?dof=0`): Bloom-Pool-
+ * Maske an/aus für den Pixel-Diff-Nachweis (außerhalb des Pools bitgleich). */
+function resolveBloomPoolMaskOverride(): boolean {
+  try {
+    const raw = new URLSearchParams(location.search).get("bloommask");
+    return raw !== "0";
+  } catch {
+    return true;
+  }
+}
+
 /** Query-Param `?encode=pow` — Vorher-Override (Muster `?dof=0`): alter
  * Einfach-Encode pow 1/2.2 auf dem GANZEN Bereich (Vorher-Baseline der Probe). */
 const ENCODE_POW = (() => {
@@ -424,6 +437,33 @@ export function encodeKompressor(x: number, h = 0.01): { pow: number; srgb: numb
   const sh = x + h;
   const srgb = (y: number) => (y < 0.0031308 ? y * 12.92 : 1.055 * Math.pow(y, 1 / 2.4) - 0.055);
   return { pow: powF, srgb: (srgb(sh) - srgb(sl)) / (sh - sl) };
+}
+
+/** Bloom-Pool-Maske (K3 dieser Lane, dokumentierter Rest-Hebel 2: „weiche
+ * Bloom-Wasche über dem Lantern-Pool" — AD-Befund „angemalt/neon").
+ *
+ * Form: das Bloom-Additiv im Composite wird innerhalb des Bodenlicht-Pools
+ * maskenbasiert gedämpft (multiplikativ auf den Bloom-Term ONLY — Szene/DoF/
+ * Grade unberührt), Radius an den Bodenlicht-Pool gekoppelt: der frozen
+ * Anker der bodenlicht-pool-Probe misst den Pool mit 85 px Radius
+ * (LANTERN_GROUND_RADIUS_M 2,45 m in der game-Kamera) = 85/720 UV-y. Fade
+ * [0,75·R, 1,15·R] — außerhalb von R_OUT ist die Maske exakt 0 (bloomAdd
+ * unberührt = BITGLEICH, Pixel-Diff-Nachweis der Probe). Wert EINMAL
+ * festgelegt (kein Suchlauf): KEEP 0,4 heißt −60 % Bloom-Gewicht im
+ * Pool-Kern. Runtime-Schalter setBloomPoolMaskEnabled() / ?bloommask=0
+ * (Muster ?dof=0) für Vorher/Nachher-Belege. */
+export const BLOOM_POOL_KEEP = 0.4;
+export const BLOOM_POOL_R = 85 / 720; // Bodenlicht-Pool ≈ 2,45 m (frozen Anker 85 px)
+export const BLOOM_POOL_R_IN = BLOOM_POOL_R * 0.75; // voller Effekt ab hier
+export const BLOOM_POOL_R_OUT = BLOOM_POOL_R * 1.15; // bitgleich außerhalb
+
+/** TS-Spiegel der Maske (gepinnt in tests/render3d-post-encode.test.ts):
+ * 1 im Pool-Kern (voll effectiv), smoothstep-Fade, 0 außerhalb R_OUT —
+ * C0-stetig an beiden Enden. on=false → 0 (Schalter aus = bitgleich). */
+export function bloomPoolMask(distY: number, on = true): number {
+  if (!on) return 0;
+  const t = Math.min(1, Math.max(0, (distY - BLOOM_POOL_R_IN) / (BLOOM_POOL_R_OUT - BLOOM_POOL_R_IN)));
+  return 1 - (t * t * (3 - 2 * t));
 }
 
 const FULLSCREEN_VERT = /* glsl */ `
@@ -476,6 +516,9 @@ uniform float uTime;        // Sekunden — animierte Körnung
 uniform vec3 uSplitShadow;  // Split-Toning: Tint Schatten (kühl, luma-neutral, F9)
 uniform vec3 uSplitWarm;    // Split-Toning: Tint Lichter (warm, luma-neutral, F9)
 uniform vec2 uSplit;        // Split-Toning: x = Schatten-Stärke, y = Lichter-Stärke (0..1)
+uniform vec2 uPoolCenter;   // Bloom-Pool-Maske: Screen-UV des Bodenlicht-Pools (Spieler/Laterne)
+uniform float uBloomPoolKeep; // Bloom-Pool-Maske: Restgewicht im Pool-Kern (0..1)
+uniform float uBloomMaskOn;   // Bloom-Pool-Maske: Schalter (1 = an, 0 = bitgleich aus)
 varying vec2 vUv;
 
 float hash12(vec2 p) {
@@ -494,8 +537,17 @@ void main() {
   float band = smoothstep(0.24, 0.46, abs(vUv.y - uFocus));
   vec3 color = mix(scene, dof, band * uDof);
 
-  // Bloom nur aus hellen/emissiven Flächen
-  color += texture2D(tBloom, vUv).rgb * uBloom;
+  // Bloom nur aus hellen/emissiven Flächen. K3 dieser Lane: innerhalb des
+  // Bodenlicht-Pools wird NUR das Bloom-Additiv maskenbasiert gedämpft
+  // (BLOOM_POOL-Kommentar) — die weiche Wasche glättet die Bodentextur im
+  // Kern. Außerhalb BLOOM_POOL_R_OUT ist die Maske exakt 0 → bloomAdd
+  // unberührt (bitgleich, Pixel-Diff-Nachweis Probe --maskdiff). Der
+  // Seitenverhältnis-Faktor macht den Kreis aus UV-Einheiten px-kreisrund.
+  vec3 bloomAdd = texture2D(tBloom, vUv).rgb * uBloom;
+  float poolD = length((vUv - uPoolCenter) * vec2(uTexel.y / uTexel.x, 1.0));
+  float poolMask = (1.0 - smoothstep(${BLOOM_POOL_R_IN.toFixed(5)}, ${BLOOM_POOL_R_OUT.toFixed(5)}, poolD)) * uBloomMaskOn;
+  bloomAdd *= mix(vec3(1.0), vec3(uBloomPoolKeep), poolMask);
+  color += bloomAdd;
 
   // linear → sRGB (Szene wurde linear in die RT gerendert). K2 dieser Lane:
   // HYBRID-Encode — echter sRGB-Piecewise für helle Linearwerte (≥
@@ -616,6 +668,8 @@ export class PostPipeline {
   private blurQuad: FullscreenQuad;
   private compositeQuad: FullscreenQuad;
   private bloomEnabled = resolveBloomOverride() ?? true;
+  /** Bloom-Pool-Maske (K3 dieser Lane): ?bloommask=0 = aus (bitgleich, Vorher-Beleg). */
+  private bloomPoolMaskEnabled = resolveBloomPoolMaskOverride();
   private dofEnabled: boolean;
   private width: number;
   private height: number;
@@ -695,6 +749,12 @@ export class PostPipeline {
         uSplitShadow: { value: new THREE.Vector3(...SPLIT_SHADOW_TINT) },
         uSplitWarm: { value: new THREE.Vector3(...SPLIT_WARM_TINT) },
         uSplit: { value: new THREE.Vector2(SPLIT_SHADOW_STRENGTH, SPLIT_WARM_STRENGTH) },
+        // Bloom-Pool-Maske (K3 dieser Lane): Laterne/Spieler im Kamera-Follow
+        // sitzt nahe der Bildmitte (frozen Anker 639/378 px game-cam ≈ 0,50/
+        // 0,53 UV — Default 0,5/0,5, Approximation dokumentiert).
+        uPoolCenter: { value: new THREE.Vector2(0.5, 0.5) },
+        uBloomPoolKeep: { value: BLOOM_POOL_KEEP },
+        uBloomMaskOn: { value: this.bloomPoolMaskEnabled ? 1.0 : 0.0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -704,6 +764,17 @@ export class PostPipeline {
   /** Bloom an/aus („aus, wenn teuer“ — K4 entscheidet anhand renderer.info/Frame-Zeit). */
   setBloomEnabled(on: boolean): void {
     this.bloomEnabled = on;
+  }
+
+  /** Bloom-Pool-Maske an/aus (K3 dieser Lane; Qualitätsstufen-Muster setDofEnabled;
+   * Vorher/Nachher-Beleg über ?bloommask=0). */
+  setBloomPoolMaskEnabled(on: boolean): void {
+    this.bloomPoolMaskEnabled = on;
+    (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uBloomMaskOn.value = on ? 1.0 : 0.0;
+  }
+
+  get isBloomPoolMaskEnabled(): boolean {
+    return this.bloomPoolMaskEnabled;
   }
 
   /** DoF an/aus (§10 Qualitätsstufen; Vorher/Nachher über ?dof=0). */
