@@ -644,7 +644,11 @@ void main() {
     float dTop = max(0.0, vRock.y - vWorld.y);
     float dBot = max(0.0, vWorld.y - vRock.z);
     float uRock = vRock.x > 1.5 ? vWorld.z : vWorld.x;
-    vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL});
+    // K2-AD-Fix R4 (kulisse-fix-sued): regelmäßige horizontale Textur-Reihen
+    // brechen — wellenförmiger v-Versatz entlang der Wandkoordinate (kein
+    // neues Attribut; deterministisch aus uRock), Bänder lesen als geologische
+    // Schichten statt Venetian-Blinds.
+    vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL} + 0.3 * sin(uRock * 0.8));
     vec3 rock = texture2D(uRockBase, uvBase).rgb;
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
@@ -665,7 +669,9 @@ void main() {
     // Tint zur Luminanz entfärben — Luma (G5) bleibt, der Moos-Stich weicht
     // mondgrauem Fels (ZIELBILD). crownTint-Cap (Runde 1) bleibt zusätzlich.
     float rockLuma = dot(rock, vec3(0.299, 0.587, 0.114));
-    rock = mix(rock, vec3(rockLuma), smoothstep(1.2, 2.6, vTint));
+    // R4-Nachbesserung: Grundhelligkeit der hohen Tint-Bereiche −15 % (AD:
+    // brightPct 15.6 % → Richtung 9-12 %), G5 bleibt (west 0.39 → ~0.3).
+    rock = mix(rock, vec3(rockLuma * 0.85), smoothstep(1.2, 2.6, vTint));
     gl_FragColor = vec4(toLinear(applyToonRamp(rock * mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask), nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
@@ -1343,12 +1349,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * hashR(s, 0xb003, SEED ^ 0x8e12);
       const w = MOOR_TREE_BAND.widthMin + (MOOR_TREE_BAND.widthMax - MOOR_TREE_BAND.widthMin) * hashR(s, 0xb004, SEED ^ 0x8e13);
       const tint = MOOR_TREE_BAND.tintMin + (MOOR_TREE_BAND.tintMax - MOOR_TREE_BAND.tintMin) * hashR(s, 0xb005, SEED ^ 0x8e14);
-      // K1-AD-Fix (kulisse-fix-sued, AD-Runde 1): einzelne Voll-Quads lasen als
-      // "kronenlose Schräg-Slabs"/Pfähle — jetzt gestufte Tannen-Silhouette:
-      // schlanker Stamm (unteres Drittel) + zwei Kronenstufen (breit→schmal).
-      // Keine Überlappung (aneinanderstoßende Bänder, gleiche Ebene → kein
-      // Z-Fighting); Kronenspitze bleibt topY ≤ 5.0 (L3-Pin).
-      const trunkW = w * 0.55;
+      // K1-AD-Fix Runde 4 (kulisse-fix-sued): Kronen lesbar machen — vertikaler
+      // Mond-Gradient je Abschnitt (Fuß dunkel → Kante hell, liest als
+      // Silhouettenkante gegen den Nacht-Himmel) + stärkere Konus-Stufung
+      // (Stamm 0.5×, Krone 1.9×/1.25×). Keine Überlappung, Top ≤ 5.0 (L3-Pin).
+      const trunkW = w * 0.5;
       const h1 = floorY + 0.45 * (topY - floorY);
       const h2 = floorY + 0.72 * (topY - floorY);
       const mark = buf.pos.length / 3;
@@ -1359,29 +1364,29 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         [cx + trunkW / 2, h1, zt],
         [cx - trunkW / 2, h1, zt],
         [0, 0, -1],
-        tint * 0.8,
+        [tint * 0.55, tint * 0.55, tint * 0.85, tint * 0.85],
       );
       barrierWeights(buf, mark, WOOD);
       const mark2 = buf.pos.length / 3;
       barrierQuad(
         buf,
-        [cx - w, h1, zt],
-        [cx + w, h1, zt],
-        [cx + w, h2, zt],
-        [cx - w, h2, zt],
+        [cx - w * 1.9, h1, zt],
+        [cx + w * 1.9, h1, zt],
+        [cx + w * 1.9, h2, zt],
+        [cx - w * 1.9, h2, zt],
         [0, 0, -1],
-        tint,
+        [tint * 0.8, tint * 0.8, tint * 1.1, tint * 1.1],
       );
       barrierWeights(buf, mark2, WOOD);
       const mark3 = buf.pos.length / 3;
       barrierQuad(
         buf,
-        [cx - w * 0.65, h2, zt],
-        [cx + w * 0.65, h2, zt],
-        [cx + w * 0.65, topY, zt],
-        [cx - w * 0.65, topY, zt],
+        [cx - w * 1.25, h2, zt],
+        [cx + w * 1.25, h2, zt],
+        [cx + w * 1.25, topY, zt],
+        [cx - w * 1.25, topY, zt],
         [0, 0, -1],
-        tint * 1.1,
+        [tint * 1.05, tint * 1.05, tint * 1.4, tint * 1.4],
       );
       barrierWeights(buf, mark3, WOOD);
       x += step;
@@ -1408,7 +1413,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // Toon mid 1.45, fog-kept) lasen aus dem Norden als weiße Horizontal-
       // streifen der "Hecke" — das Backdrop ist eine Baumlinie, ihre Olympic-
       // Fläche muss ebenso dunkel sein wie die Face (×0.5).
-      const crownTint = tint * 0.5;
+      const crownTint = tint * 0.35;
       if (axis === "x") {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [at, deepY, t0], [at, deepY, t1], [at, h, t1], [at, h, t0], [-outward, 0, 0], tint);
