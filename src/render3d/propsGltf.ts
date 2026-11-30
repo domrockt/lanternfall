@@ -700,6 +700,11 @@ export interface PropsStatus {
  *  deterministische Ring-Extras — ruinen-obelisk (1238 Tris, 4.5 PASS,
  *  20261129-033630-…-2bc4) und ruinen-torbogen (1500 Tris, 4/5 PASS,
  *  20261128-231731-…-dd1a). Kleine Stückzahlen (Dreiecksbudget §7.2, K4-Messung). */
+/** Feldrand-Marge (m): Extras-Instanzen bleiben ≥ 1,5 m von allen 4 Feldkanten
+ * entfernt (Lane m11-render3d-props-feldrand-abstand K2) — keine Wand-Overlaps
+ * mit den Barrier-Wänden. */
+export const PROP_FELDRAND_MARGE_M = 1.5;
+
 const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number }[] = [
   { name: "moor-baum-totholz", targetHeight: 5.0, count: 14, shadow: true, rMin: 6, rMax: 40, seed: 901 },
   { name: "moor-laternenpfahl", targetHeight: 2.8, count: 10, shadow: true, rMin: 5, rMax: 30, seed: 902 },
@@ -844,6 +849,11 @@ export function placeInstances(count: number, rMin: number, rMax: number, seed: 
     const r = rMin + hashR(guard * 3, seed, 17) * (rMax - rMin);
     const x = cx + Math.cos(a) * r;
     const z = cz + Math.sin(a) * r;
+    // Feldrand-Marge 1,5 m (Lane m11-render3d-props-feldrand-abstand K2): Extras
+    // klemmen nicht mehr in/über die Barrier-Wände (toter Baum clippte durch die
+    // Ost-Wand, x≈127.5–128, z 8–10 — vorher.json). Verwurf wie walkableAt,
+    // deterministisch über guard/seed; FIELD_M aus der Feld-Konstante.
+    if (x < PROP_FELDRAND_MARGE_M || z < PROP_FELDRAND_MARGE_M || x > FIELD_M - PROP_FELDRAND_MARGE_M || z > FIELD_M - PROP_FELDRAND_MARGE_M) continue;
     if (!walkableAt(x, z)) continue;
     out.push({ x, z, rot: hashR(guard, seed, 31) * Math.PI * 2, scale: 0.85 + hashR(guard, seed, 41) * 0.35 });
   }

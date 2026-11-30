@@ -42715,25 +42715,36 @@
       "id": 24708,
       "title": "m11-render3d-props-feldrand-abstand K1: Vorher-Messung Prop-Randband",
       "description": "Deterministische Probe über placeInstances/PROP_GLB_EXTRAS (fixer Seed, Spieler nah Ost-Kante): Liste aller Instanzen mit x/z < 1.5 oder > FIELD_M − 1.5, inkl. Wand-Overlap-Kandidaten (Ost-Kante x≈127.5–128, z 8–10). JSON nach ~/games/.evidence/m11-render3d-props-feldrand-abstand/vorher.json. Abnahme: JSON existiert, Ost-Kande-Fall reproduziert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T09:52:54Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Probe über placeInstances (realer Code via export), Vorher-JSON nach ~/games/.evidence/m11-render3d-props-feldrand-abstand/"
+        },
+        {
+          "at": "2026-11-30T09:54:24Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Probe über reale placeInstances (export). vorher.json: 19505 Verstöße/49920 Instanzen über 6 Extras-Typen; Repro toter Baum Ost-Kante x=128.425, z=9.954 (Spieler 114/25) = Beleg ~/games/.evidence/m11-render3d-props-feldrand-abstand/vorher.json. Commit 05ec6e41."
         }
       ],
       "created": "2026-11-30T09:52:54Z",
-      "updated": "2026-11-30T09:52:54Z"
+      "updated": "2026-11-30T09:54:24Z"
     },
     {
       "id": 24709,
       "title": "m11-render3d-props-feldrand-abstand K2: Feldrand-Marge 1,5 m in placeInstances",
       "description": "placeInstances (src/render3d/propsGltf.ts) verwirft Positionen mit x/z < 1.5 bzw. > FIELD_M − 1.5 (Marge 1,5 m, FIELD_M aus worldfield-Konstante, nicht hardcodet). Deterministisch über guard/seed. Kein Verhalten außerhalb des Randes geändert. Abnahme: npx tsc --noEmit grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T09:54:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Feldrand-Marge 1,5 m in placeInstances, FIELD_M aus worldfield."
+        }
+      ],
       "created": "2026-11-30T09:52:54Z",
-      "updated": "2026-11-30T09:52:54Z"
+      "updated": "2026-11-30T09:54:24Z"
     },
     {
       "id": 24710,
