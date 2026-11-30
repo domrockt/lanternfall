@@ -130,4 +130,22 @@ klar eisblau/cyan (vorher grau-weiss), frost-Glow farbiger.
 
 **Kontaktbogen (git):** `shots/abnahme/m11-post-frost-ew-{frost,eternal_winter,soul_beacon}-{vorher,nachher}.png`.
 
-**art-director-Re-Abnahme:** läuft (Subagent), Urteil wird hier ergänzt.
+**art-director-Re-Abnahme Runde 1 (Subagent, Protokoll vollständig; Belege: Kontaktbögen
+`shots/abnahme/m11-post-frost-ew-*-{vorher,nachher}.png`): FAIL — frost 4/5 PASS (knapp:
+Glow liest sich jetzt cyan, hue 110→137, Terrain bitgleich), soul_beacon 4.5/5 PASS
+(verbessert: sat 0.100→0.138, hue 180 stabil), **eternal_winter 3.5/5 FAIL**: die großen
+Scherbenflächen (Region 60,200–200,260) bewegten sich kaum (sat 0.063→0.070, hue 103
+grau-grünlich) — sie entkommen dem b>r-Gate (nicht blue-dominant), und ein Lift an der
+eigenen Richtung würde sie GRÜNER machen. AD-Ziel: sat ≥ ~0.10 bei hue 180–200 auf den
+Flächen.
+
+**Fix Iteration 2 (gleicher Term, Richtung korrigiert — Commit dafa8ba9):** Richtungs-
+neigung: je geringer die Eigen-Chroma (klNeed = 1 − chroma/T), desto mehr mischt die
+luma-neutrale Mond-Cyan-Richtung (−0.43, 0.135, 0.43, dot(Rec.601) ≈ −0.0003) statt der
+eigenen; Warm-Gate auf r > b gedreht (ember/Pool/litWarm bitgleich), Grau-Guard
+smoothstep(0.02, 0.06, chroma) (rauschnahe Neutrale bleiben grau), alles Farbigere als T
+bleibt bitgleich. Kern-Chroma nachher2: frost 0.2002 / ew 0.1585 / soul 0.1194 (Hue
+202.6/198.7/191.8, Near-White 0 %, Mesa RPL-S, 0 JS-Fehler; Beleg
+`m11-post-frost-ew-nachher2.json`). Full-Suite nach Iteration 2: 444/4559 grün.
+
+**art-director-Re-Abnahme Runde 2:** läuft.
