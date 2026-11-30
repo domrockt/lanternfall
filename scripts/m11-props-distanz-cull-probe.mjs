@@ -136,10 +136,10 @@ try {
   });
 
   await page.goto(`${BASE}/src/render3d/index.html?sim=bind&probe=1`, { waitUntil: "load" });
-  await page.waitForFunction(() => Boolean(window.__lf3dz), null, { timeout: 60000 });
+  await page.waitForFunction(() => Boolean(window.__lf3d), null, { timeout: 60000 });
   const propsStatus = await page.evaluate(async () => {
     try {
-      return await window.__lf3dz.propsReady;
+      return await window.__lf3d.propsReady;
     } catch (e) {
       return { error: String(e) };
     }
@@ -150,7 +150,7 @@ try {
     glbInstances: propsStatus?.glbInstances ?? -1,
     fallbackInstances: propsStatus?.fallbackInstances ?? -1,
   };
-  result.rendererString = await page.evaluate(() => window.__lf3dz.rendererString);
+  result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
 
@@ -161,7 +161,7 @@ try {
   });
 
   await page.evaluate((res) => window.__lf3d.setResolution(res[0], res[1]), [1280, 720]);
-  await page.evaluate(() => window.__lf3dz.sight.setPose(64, 64));
+  await page.evaluate(() => window.__lf3d.sight.setPose(64, 64));
 
   function settle(frames = 90) {
     return page.evaluate((f) => new Promise((res) => {
@@ -174,10 +174,11 @@ try {
   await settle();
 
   for (const cam of ["game", "shore", "ground", "overview"]) {
-    await page.evaluate((name) => window.__lf3dz.sight.setCamera(name), cam);
+    await page.evaluate((name) => window.__lf3d.sight.setCamera(name), cam);
     await settle(60);
 
-    const shot = await page.evaluate(() => window.__lf3dz.capture());
+    const shot = await page.evaluate(() =>
+      document.querySelector("canvas").toDataURL("image/png"));
     const png = resolve(OUT, `props-distanz-cull-${TAG}-${cam}.png`);
     writeFileSync(png, Buffer.from(shot.split(",")[1], "base64"));
 
@@ -197,8 +198,8 @@ try {
         if (camEye) {
           eye = { x: camEye[0], y: camEye[1], z: camEye[2] };
         } else {
-          const p = window.__lf3dz.sight.player();
-          const h = window.__lf3dz.fieldProbe(p.x, p.z).h;
+          const p = window.__lf3d.sight.player();
+          const h = window.__lf3d.fieldProbe(p.x, p.z).h;
           const lowRes = window.__lf3d.lowRes;
           const texel =
             (2 * camGame.dist * Math.tan(((camGame.fov * Math.PI) / 360))) / lowRes.h;
