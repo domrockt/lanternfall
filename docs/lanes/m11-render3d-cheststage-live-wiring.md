@@ -100,14 +100,49 @@ wiederholter gleicher Fehlversuch.
 
 Commit: 09915f66 (#26720), bb9e26b0 (#26719), 07746cd4 (#26718, Auto-Checkpoint).
 
-## K4 (#26721) — Sicht-Beleg + AD-Abnahme
+## K4 (#26721) — Sicht-Beleg + AD-Abnahme → BLOCKED (AD 3/5)
 
-Vorher/Nachher im git: `shots/abnahme/m11-chest-live-{vorher,nachher}-1280x720.png`.
-art-director-Abnahme des Nachher-Shots gegen die chest-open-moment-Optik
-(Glow-Puls, Deckel offen, Lesbarkeit, Integration) — Urteil in der Karten-Notiz.
+Vorher/Nachher im git: `shots/abnahme/m11-chest-live-{vorher,nachher}-1280x720.png`
+(Nachher: Truhe mit offenem Deckel + Glow-Kern im Live-Frame, Slot-Position
+bitgleich zum Sim-Event; Vorher: kein Truhen-Mesh). Belege zusätzlich unter
+`~/games/.evidence/m11-render3d-cheststage-live-wiring/`.
+
+**art-director-Urteil: FAIL, Note 3/5** (Schwelle 4/5) — Anbindung/Position/
+Größe/Deckel-Geometrie/Kontaktschatten sind ok, aber die Optik ist live
+sichtbar schlechter als die abgenommene Referenz (gemessen 1280x720):
+
+| Messung | Live (Nachher) | Referenz open-pulse |
+|---|---|---|
+| Glow-Kern Luma (Mittel/Max) | 122 / **181** | 243 / **255** |
+| Holz-Albedo Luma | 117 (= Pool 112,5, kein Kontrast) | ~108 gegen Glow 243 |
+| Schloss / Trennleiste / Kontur | beige, Leiste unsichtbar, keine 1-px-Kontur | sattorange, sichtbar, Kontur |
+
+AD nennt als Ursachen/Änderungen (nicht in dieser Lane umgesetzt):
+(1) Glow-Emissive hoch (Weißkern ≥240 Luma + Bloom-Rand), (2) Holz-Albedo
+dunkler/kühler (Luma 70–85) + 1-px-Kontur #2a1a12, (3) Schlossplatte
+Referenzorange + sichtbare Trennleiste, (4) Truhe beim Öffnen 6–10 px
+versetzt/y-sortiert zeichnen, damit der Spielersprite den Deckel nicht
+maskiert. Einordnung AD: Geometrie/Position/Lesbarkeit „offene Truhe"
+stimmen; gegen den orangen Laternen-Pool fehlt Material-/Glow-Kontrast.
+
+**Warum blocked statt Fix in dieser Lane:** alle vier Punkte ändern die
+chest-open-moment-Optik in `src/render3d/chest.ts` (Albedo/Material/Shader/
+Zeichenreihenfolge) — Briefing-Tabu dieser Lane ist ausdrücklich „Optik
+nicht umdesignen, nur Anbindung". Der Kern der Karte (Mesh im Live-Frame
+sichtbar, Evidence + Test) ist mit K1–K3 erfüllt; die Optics-Nachbesserung
+braucht eine Folge-Karte mit chest.ts-Claim und Re-Abnahme.
+
+FOLGEBEDARF (für Disponent/Brief): `m11-render3d-chest-live-optik` —
+chest.ts Live-Materialkontrast (Glow-Emissive, Holz-Albedo+Kontur,
+Schloss/Trennleiste, Y-Sort Truhe↔Spieler), Abnahme: AD ≥ 4/5 auf
+`shots/abnahme/m11-chest-live-nachher-1280x720.png`-Nachfolger.
 
 ## Offene Punkte
 
-- Keine. chestRewardTarget-Bindung bitgleich (Rohtext-Pin grün), Optik
+- K4 blocked: AD 3/5 (Optik in chest.ts, außerhalb Lane-Scope) — Folge-Karte
+  `m11-render3d-chest-live-optik` nötig, dann Re-Abnahme. Siehe K4-Tabelle.
+- Kern-Abnahme der Lane (Truhe im Live-Frame, Test + Probe) ist belegt:
+  K1–K3 in `review`, warten auf Merge.
+- chestRewardTarget-Bindung bitgleich (Rohtext-Pin grün), Optik
   (Rezept/Bake/Shader) unberührt, simSource.ts/pickups.ts/worldfield.ts
   nicht angerührt.
