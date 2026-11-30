@@ -665,7 +665,9 @@ void main() {
   vGlow = ${WISP_FLOOR.toFixed(3)} + ${(1 - WISP_FLOOR).toFixed(3)} * pulse * pulse;
   // Nacht-Tor (K2): nur im Dunkeln sichtbar — zur Dämmerung hin aus.
   vNight = 1.0 - smoothstep(${DAWN_START_SECONDS.toFixed(1)}, ${ROUND_SECONDS.toFixed(1)}, t);
-  vUv = vec2((iMeta.y + position.x + 0.5) / ${SPRITE_COUNT}.0, 1.0 - uv.y);
+  // wisp-form K2: dediziertes Irrlicht-Sprite (eigenes DataTexture, EIN Sprite
+  // über die volle Textur) — UV direkt auf 0..1, kein Atlas-Index mehr.
+  vUv = vec2(position.x + 0.5, 1.0 - uv.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
@@ -713,6 +715,48 @@ void main() {
   gl_FragColor = vec4(toLinear(teal * vNight), 1.0); // additiv: Alpha steckt in teal
 }
 `;
+
+/**
+ * Dediziertes Irrlicht-Sprite (Lane m11-render3d-wisp-form-details K2): ersetzt
+ * das geteilte GLOW-Sprite NUR im WISP-Pfad. Warum: das GLOW-Sprite endet mit
+ * Alpha 60/255 AM Quad-Rand (additive Blending → sichtbare quadratische Kante,
+ * art-director-Befund „quad-artige Irrlicht-Kerne“) und hat seine breite
+ * a=140-Stufe IM Dither-Band. Das WISP-Sprite ist ein runder Kern mit Alpha-
+ * Profil, das VOR der Zellkante auf 0 fällt (rim-clean). RGB bleibt 0 —
+ * WISP_FRAG liest nur die Sprite-Alpha (Farbe ist flach wispTint).
+ *
+ * Profil (K2, Proportionen wie GLOW — K3 verengt das Band): Kern r ≤ 18 Texel
+ * flächig (a 255, step 0.75 im Shader), Dither-Band r ≤ 34 (a 165 ∈ [0.5; 0.75)),
+ * Halo a 110 (< 0.5 — additiv weich, kein Dither), auslaufende Stufe a 40,
+ * Alpha 0 ab r 56 von 64 (Halbkantenlänge) — Quad-Rand immer sauber.
+ */
+export const WISP_TEX_SIZE = 128;
+export const WISP_CORE_R = 18; // Kern-Radius (Texel) — flächig hell (step 0.75)
+export const WISP_BAND_R = 34; // Dither-Band-Außenkante (K3: → 1–2 px Übergangsband)
+export const WISP_HALO_R = 56; // Sprite endet VOR der Zellkante (rim-clean)
+
+/** Alpha-Profil des WISP-Sprites (rein berechenbar — Test-Pin Kernform/Band). */
+export function wispSpriteAlpha(r: number): number {
+  if (r <= WISP_CORE_R) return 255;
+  if (r <= WISP_BAND_R) return 165;
+  if (r <= WISP_HALO_R - 6) return 110;
+  if (r <= WISP_HALO_R) return 40;
+  return 0;
+}
+
+/** Baut das WISP-Sprite (128×128, nur Alpha-kanal belegt). */
+export function makeWispSprite(): { data: Uint8Array; width: number; height: number } {
+  const n = WISP_TEX_SIZE;
+  const data = new Uint8Array(n * n * 4);
+  const c = (n - 1) / 2;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const r = Math.hypot(x - c, y - c);
+      data[(y * n + x) * 4 + 3] = wispSpriteAlpha(r);
+    }
+  }
+  return { data, width: n, height: n };
+}
 
 /** Ebenes Einheits-Quad (x −0.5..0.5, y 0..1) als InstancedBufferGeometry. */
 function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.Texture, mood: MoodUniforms): THREE.Mesh {
@@ -959,7 +1003,22 @@ export class DetailLayer {
     if (flat.length > 0) this.group.add(buildDetailMesh(flat, false, atlasTex, this.mood));
     if (upright.length > 0) this.group.add(buildDetailMesh(upright, true, atlasTex, this.mood));
     if (fireflies.length > 0) this.group.add(buildGlowMesh(buildGlowData(fireflies), atlasTex, this.mood));
-    if (wisps.length > 0) this.group.add(buildGlowMesh(buildWispData(wisps), atlasTex, this.mood, WISP_VERT, WISP_FRAG));
+    if (wisps.length > 0) {
+      // wisp-form K2: dediziertes rundes WISP-Sprite statt geteiltem GLOW-Sprite
+      // (gleiche Mip-Behandlung wie der Atlas: alpha-gewichtete Kette, nearest).
+      const wispSprite = makeWispSprite();
+      const wispTex = new THREE.DataTexture(
+        wispSprite.data, wispSprite.width, wispSprite.height, THREE.RGBAFormat, THREE.UnsignedByteType,
+      );
+      wispTex.magFilter = THREE.NearestFilter;
+      wispTex.minFilter = THREE.LinearMipmapLinearFilter;
+      wispTex.mipmaps = buildAtlasMipChain(wispSprite);
+      wispTex.generateMipmaps = false;
+      wispTex.wrapS = THREE.ClampToEdgeWrapping;
+      wispTex.wrapT = THREE.ClampToEdgeWrapping;
+      wispTex.needsUpdate = true;
+      this.group.add(buildGlowMesh(buildWispData(wisps), wispTex, this.mood, WISP_VERT, WISP_FRAG));
+    }
   }
 
   update(camPos: THREE.Vector3, camRight: THREE.Vector3, time: number): void {
