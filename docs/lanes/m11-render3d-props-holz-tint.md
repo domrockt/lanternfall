@@ -91,3 +91,30 @@ Folge: Der AD-Hebel („`PROP_ZIEL_TYP`-Eintrag") erreicht das sichtbare Mesh ni
 Der echte Hebel liegt in `src/render3d/propsGltf.ts` (fremder Claim, Tabu dieser
 Lane) — Folgekarte im Backlog + Datei-Anfrage an den Disponenten
 (`/home/ai/games/.dispatch/requests.md`).
+
+## Endstand Versuch 1 (Resume 2026-11-30T22:5xZ)
+
+**Karten:** K1 (#26758) **done**, K2 (#26759) **done** (Commits 30018ee0 / 481975a6,
+Board-Moves faab3251 / 16258c32). K3 (#26760) + K4 (#26761) **blocked**: das
+Abnahmekriterium „Nachher-Tint messbar/sichtbar dunkler" ist mit dieser Lane nicht
+erreichbar (fremder Datei-Pfad), ohne den Fix falsch zu melden.
+
+**Nachprüfung dieses Runs (keine 4. Messschleife, Stopp-Regel AGENTS.md):**
+- `tests/render3d-props-holz-tint.test.ts` 6/6 grün, `npx tsc --noEmit` rc=0.
+- Vorher/Nachher-Zoom für totholzast + wurzel **visuell identisch** (Sichtprüfung +
+  Kontaktbogen `~/games/.evidence/m11-render3d-props-holz-tint/kontakt/holz-tint-*-vorher-nachher.png`).
+  Der „woodMean"-Null-Delta aus K3 ist damit bestätigt (kein Messfehler-Artefakt,
+  sondern der sichtbare Extras-Pfad reagiert nicht).
+- Code-Gegencheck `propsGltf.ts`: die Extras laufen in `bakePropInstances` mit
+  `color: propBakeColorLinear(typ)` (Z. 1348–1357) — die Daten-Ebene ist also
+  korrekt verdrahtet. Dass das gerenderte Bild unverändert bleibt, stützt die
+  Folge-Hypothese: für die Kleindeko-/Atlas-Kachel-4-Extras ist der sichtbare
+  Beitrag der Sil-/Hull-Pfad, nicht die vertex-color-gebackene Solid-Gruppe.
+- Bewusst **keine** 4. Pixel-/Isolationsmessung (3 Fehlversuche bereits durch die
+  Vorläufe); der Hebel gehört in `propsGltf.ts` (in dieser Lane Tabu, Claim-Request
+  liegt in `requests.md` seit ~21:20Z) bzw. in den Folge-Job #28078.
+
+**Übergabe:** Folgekarte **#28078** (m11-render3d-props-holz-tint-followup) beschreibt
+den sichtbaren Pfad (propsGltf, Solid-Gruppe vs. Sil) inkl. Akzeptanz und Beleg-Pfaden.
+Dieser Lane-Abschluss erfolgt **ohne `.lane-done`** (Block auf fremder Datei /
+Folge-Job), damit kein weiterer Blind-Resume dieser Lane nötig ist.
