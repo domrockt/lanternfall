@@ -314,3 +314,24 @@ Worktree clean; Chat-Tail + Inbox geprüft — KEINE Antwort auf a57c3d/c85cf4
 
 Kein weiterer Baum-Versuch (3-Anläufe-Regel), kein Code-Edit vor der
 Entscheidung. Offen bleibt nur die Baum-Pin-Entscheidung (a57c3d/c85cf4).
+
+### Versuch 9 (10:42Z, Fortsetzungs-Job) — Stand verifiziert, Watcher umgehängt
+
+Stand verifiziert ohne Änderungen: `npx tsc --noEmit` rc=0; Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 grün (171 ms);
+Worktree clean; Chat-Tail geprüft — KEINE Antwort auf a57c3d/c85cf4 (Stand
+10:40Z; 0b6d74-Nachfrage von Versuch 8 steht, keine weitere gesendet gegen
+Spam-Bremse). Nachfrage 0b6d74 (10:37Z) ist 3 min alt.
+
+- Watcher aut_22c077b1 (Versuch 8) zeigte auf die tote Versuch-8-Session →
+  gelöscht und neu angelegt als **aut_22c0cb76** (15-min-Raster, erster Lauf
+  10:57Z, läuft bis ~12:17Z, max. 5 Läufe, Ziel-Session = diese, lastTs auf
+  10:41Z gesetzt). Bei Entscheidung: (a)/(b) als Code-Änderung (max 2
+  Iterationen) bzw. (c) ohne Code, Gates+Tests final, #23947 fertigstellen,
+  `.lane-done`. Ohne Entscheidung nach 5 Läufen: Run ordentlich beenden ohne
+  `.lane-done` (Muster Versuch 5–9).
+
+Kartenstand unverändert: #23944/#23945/#23946 done, #23947 blocked an der
+Baum-Pin-Entscheidung (Lead/AD). Kontaktbögen (nachher7) aktuell zum letzten
+worldfield-Commit (2c659e9c). Kein weiterer Baum-Versuch, kein Code-Edit vor
+der Entscheidung.
