@@ -1,0 +1,10 @@
+Lane m11-render3d-boss-spawn-komposition — A10-Restpunkt Boss-Spawn-Komposition, ABGESCHLOSSEN.
+
+K1: Probe scripts/m11-boss-spawn-komp-probe.mjs mit ECHTER game-Kamera (CAM_SETUP.game dist 25, nur gelesen — die alte boss-stage-Probe hielt dist 14) + Kopf-Zonen-Messung (Kopf = oberes Drittel der Boss-BBox) gegen Banner-Union/HP-Leiste/Top-Zone (hud.ts, Phase active). Vorher: Anker 1,45/3,8 → 0 px Overlap, aber nur 24 px Clearance (bone_lord t05).
+K2: Anker eingefroren aus Sweep (10 Varianten, festes Limit): BOSS_SPAWN_ANCHOR_FRONT_M 1,45→0,5, SIDE 3,8→2,6. Nachher: 0 px Kopf-Overlap je Boss × 3 bitgleiche Läufe; Clearance 47/54/81 px (bone_lord/pale_shepherd/moor_queen), alles voll im Bild.
+K3: tests/render3d-boss-spawn-komp.test.ts 9/9 grün (Anker-Pins, CAM-Guard, Kopf-Freiheit je Boss analytisch, Clearance-Pin ≥40 px); bestehende boss-stage-Pins unangetastet grün.
+K4: Abnahme-Shots shots/abnahme/m11-boss-spawn-komp-{vor,nach}-<boss>-{t0,t05,t15}.png; art-director PASS 4/5 („Kopf frei, Spawn-Moment im Feld gut inszeniert").
+
+Messbasis: Renderer Mesa Intel(R) Graphics (RPL-S) (kein SwiftShader), 640×360 logisch, 3 Läufe je Boss bitgleich. Sim unangetastet: src/logic/bosses.ts (bossSpawnTimes), simSource, WORLD_HEIGHT_M, CAM_SETUP (dist 25). Suite 453 Dateien / 4619 Tests grün, build rc=0.
+Offen (fremd): main.ts setzt spawnIntro nicht — die Inszenierung greift im echten Spiel erst mit der Anbindungs-Lane; AD-Wünsche: Spawn-Flash t0 (VFX), moor_queen-Kontur (Asset).
+Belege: ~/games/.evidence/m11-render3d-boss-spawn-komposition/ (vor/nach/sweep-JSON + Shots), Doku docs/lanes/m11-render3d-boss-spawn-komposition.md.
