@@ -1,0 +1,26 @@
+Lane m11-render3d-post-frost-ew-lesbarkeit (Versuch 3) — ABGESCHLOSSEN, Teil-Erfolg mit sauber dokumentiertem Restpunkt.
+
+Ergebnis: Kuehl-Lese-Floor in src/render3d/post.ts (zweiter luma-erhaltender Lift-to-Floor
+mit Richtungsneigung, Band 0.28–0.68, Warm-Gate r>b, Grau-Guard, Beleg-Override
+?kuehlfloor=off|<wert>). Schwelle 0.16 aus festem Gitter-Sweep {0.16,0.20,0.24} nach vor
+der Messung fixierter Pick-Regel.
+
+Messwerte (Spielbild-Harness, Mesa Intel RPL-S, rendererValid, 0 JS-Fehler):
+- Vorher Kern-Chroma: frost 0.1996 / ew 0.1598 / soul 0.1104 (Instanz-Quelle 0.28/0.28/0.067)
+- Nachher2: frost 0.2002 / ew 0.1585 / soul 0.1194, Hue 202.6/198.7/191.8, Near-White 0 %
+- AD-Re-Abnahme: frost 4/5 PASS (vorher 3.5), soul_beacon 4.5/5 PASS (verbessert),
+  eternal_winter 3.5/5 FAIL in 2 Runden → Bremse (2 Hebel-Iterationen) greift, #24060 blocked.
+
+Root-Cause ew (AD-Messung): Großflächen bei Luma ~0.22 unterhalb der Band-Unterkante 0.28,
+hue/sat/luma praktisch identisch zum Terrain — per-Pixel-post.ts kann nicht trennen.
+fx-seitiger Bedarf gemeldet: .dispatch/requests.md + Team-Kanal 49768d (weaponsVfx.ts/fx.ts,
+gepinnte Fremd-Tabellen).
+
+Erhalt: Full-Suite 444 Dateien / 4559 Tests 0 Fails, build rc=0, tsc rc=0, alle
+Vorgänger-Pins direkt grün, Reviewer-PASS (0 kritische Befunde, sollte-Funde behoben).
+
+Board: #24057/#24058/#24059 done · #24060 blocked (fx-Restpunkt). Belege:
+~/games/.evidence/m11-render3d-post-frost-ew-lesbarkeit/ · Kontaktbögen shots/abnahme/
+m11-post-frost-ew-*.png · Lane-Doku docs/lanes/m11-render3d-post-frost-ew-lesbarkeit.md.
+Merge-Basis f5f5fc62 (Diff main..HEAD enthält Stale fremder Dateien — nur eigene Five-File-
+Claims ändern, Merge-Job beachten).
