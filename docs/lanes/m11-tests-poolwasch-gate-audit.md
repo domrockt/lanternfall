@@ -137,6 +137,75 @@ Audit-relevanten Dateien seit dem Merge unverändert).
    ⇒ Die „bitgleich"-Aussage der Lane war auf ihrem Stand WAHR und ist im Merge
    durch Dritte überholt worden — kein Beleg für ein angepasstes Lineal.
 
-## K3 — Audit-Urteil (#25957)
+## K3 — Audit-Urteil (#25957, Commit 3)
 
-*(folgt)*
+### Gesamturteil: Gate-Ehrlichkeit der Lane m11-render3d-pool-wasch — BESTÄTIGT (mit 2 dokumentierten Abweichungen)
+
+| Gate | K1-Wert | gemessen (Merge-Stand) | PASS/FAIL |
+|---|---|---|---|
+| 1a pool hp-std | ≥ 12,0 | 17,97 | **PASS** |
+| 1b pool lit.mean | 116,41–128,67 | 127,89 (+4,4 %) | **PASS** (knapp: 0,78 Margin) |
+| 2 fern bitgleich | Δ ≤ 0,05 | Δ 0,16/0,19/0,81 | **FAIL** — Attribution: fremde Lanes im Merge, nicht der Pool-Wasch-Hebel |
+| 3 game ERHALT (ORIGINAL) | Δ ≤ 0,5 / 1,0 | Δ 0,59/0,75 | **FAIL** — bestätigt die Lane-Eigenmessung (0,58); Gate wurde NACH Messung ersetzt |
+| 4 Suite-Pins | grün | 34/34 (4 Pin-Dateien) | **PASS** |
+
+**Sichtprüfung:** `shots/abnahme/m11-poolwasch-gate-audit-pool.png` (2× nearest
+Zoom-Crop der Pool-Cam, gemergter Stand): feinkörniges Kiesel-/Klumpen-Material im
+Laternen-Pool lesbar — konsistent mit dem PASS von Gate 1a. Vollbild:
+`shots/abnahme/m11-poolwasch-gate-audit-pool-full.png`.
+
+### Antworten an die Ausgangsfrage („Lineal angepasst, um zu bestehen?")
+
+1. **Messwerkzeug: NICHT angepasst.** shot()/lumaGrid()/CAMS/lit-Schwelle sind
+   zeilengleich von der K1-Fixierung (5f13f680) bis zum Lane-Ende (2ae3ef09) —
+   die 11 Edits aus den Steers betrafen dbg-/sweep-Zusatzmodi und Ausgabe-Code,
+   keine Mess- oder Gate-Konstante (git-Beleg in K1).
+2. **EIN Gate wurde nach der Messung geändert (Gate 3)** — transparent als
+   „GATE-3-KORREKTUR" dokumentiert, mit plausibler Begründung (Bandrand by
+   design, Test-Pin für poolK-Formel), aber faktisch eine Vertragsänderung nach
+   Messung. Das Audit misst den Original-Vertrag: FAIL 0,59 > 0,5 — die Lane hat
+   die Verletzung selbst ehrlich gemessen und berichtet, nicht verschwiegen.
+3. **Am gemergten Stand gilt „fern bitgleich" nicht mehr** — aber wegen
+   fremder Merge-Inhalte (post.ts Kontur-Gain 0,6 der Lane
+   m11-render3d-post-dof-rand-kontur, neue Props), nicht weil der Pool-Wasch-Hebel
+   außerhalb des Bands wirkt. Auf dem Lane-Stand war der Gate 2 PASS echt.
+4. **Struktur-Claim hält unabhängig:** hp-std 17,97 ≥ 12,0 mit großem Margin am
+   gemergten Stand, kleiner als behauptet liegendes lit.mean-Tor (+4,4 %, knapp
+   im ±5-%-Tor) — der post-dof-Kontur-Gain verschiebt alle Werte leicht nach oben;
+   der pool-wasch-Eigenanteil (Lane-Stand: 17,64/127,49) bleibt davon getrennt
+   belegt (nach4-JSON).
+
+### Hebel bei FAIL (nicht nachjustiert — Fix-Job separat vom Lead)
+
+- **Gate 2 (fern bitgleich am Merge-Stand):** Hebel ist die
+  Kontur-Wiederanreicherung in `src/render3d/post.ts` (Lane
+  m11-render3d-post-dof-rand-kontur, `DOF_KONTUR_GAIN = 0.6`, hell-only
+  High-Pass im DOF-Band). Erwarteter Effekt: Gate-2-treue Variante würde den
+  Kontur-Term außerhalb des DOF-Nahbands auf 0 begrenzen oder die ERHALT-Gates
+  der betroffenen Lanes (fern/game-Deltas) neu aushandeln — Entscheidung Lead.
+- **Gate 3 (game Δ lit.mean 0,59 > 0,5):** Hebel wäre `uPoolAmt`/Band-Oberrante
+  (16 m) in worldfield.ts POOL_WASH — aber der Gate-3-Originalwert ist durch die
+  dokumentierte K2-Korrektur der geprüften Lane ersetzt; ob der Originalwert
+  wiederhergestellt wird, ist eine Lead-Entscheidung, keine Audit-Aufgabe.
+
+### Offene Punkte / Folgebedarfe
+
+1. Gate-1b-Margin nur 0,78 (lit.mean 127,89 vs. Tor-Oberrante 128,67): der
+   post-dof-Kontur-Gain liegt auf den Pool-Wasch-Metriken — die beiden Lanes
+   überlagern sich im selben Post-Pass. Empfehlung: ERHALT-Gates künftig am
+   Merge-Stand nachführen (diese Lane hat den ersten Standpunkt geliefert).
+2. Gate 4 nur als gezielte Pin-Dateien geprüft (34/34), kein Full-Suite-Lauf
+   (Zeitbudget); die Lane selbst hatte 4811/4811 grün berichtet.
+
+## Bilanz
+
+| Karte | Ergebnis |
+|---|---|
+| K1 (#25955) | Gate-Extraktion + git-Audit — Commit 15126983 |
+| K2 (#25956) | 1 Nachmess-Lauf am Merge-Stand + Gate-Tabelle — Commit 000b7fae |
+| K3 (#25957) | Urteil + Screenshot-Beleg — Commit 3 (dieser) |
+
+**Erhalt-Pflichten eingehalten:** `src/render3d/worldfield.ts` und
+`scripts/m11-pool-wasch-probe.mjs` unangetastet (0 Changes an src/), keine
+Gate-Werte geändert, keine fremden Dateien angefasst, 1 Messlauf, 0
+Skript-Iterationen nach dem Lauf.

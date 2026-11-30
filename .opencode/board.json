@@ -44978,25 +44978,36 @@
       "id": 25956,
       "title": "m11-tests-poolwasch-gate-audit K2: Nachmessung mit hartcodierten K1-Gates (1 Lauf, gemergter Stand)",
       "description": "Kopie des Probes als scripts/m11-poolwasch-gate-audit.mjs mit K1-Gate-Werten hartcodiert, EIN Lauf am gemergten Stand. Falls worldfield.ts seit Merge weiter geaendert: Delta nur vermerken, Messung dem Merge-Commit zuordnen. AK: Mess-JSON + Zuordnung zum Merge-Commit 20676060.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T13:58:39Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Audit-Kopie des Probes mit hartcodierten K1-Gates, EIN Lauf am gemergten Stand (HEAD 7bc83182 == Merge 20676060 fuer worldfield.ts + probe)."
+        },
+        {
+          "at": "2026-11-30T14:07:56Z",
+          "by": "build",
+          "text": "doing → done: K2 done: Commit 000b7fae. Messlauf verbindlich (1 Lauf, 0 Skript-Iterationen). Gate-Tabelle in der Doku; Gate 2/3 FAILs zugeordnet (fremde Lanes bzw. dokumentierte Gate-Ersetzung)."
         }
       ],
       "created": "2026-11-30T13:52:55Z",
-      "updated": "2026-11-30T13:58:39Z"
+      "updated": "2026-11-30T14:07:56Z"
     },
     {
       "id": 25957,
       "title": "m11-tests-poolwasch-gate-audit K3: Audit-Doku + Screenshot + Urteil PASS/FAIL je Gate",
       "description": "docs/lanes/m11-tests-poolwasch-gate-audit.md: Tabelle Gate | K1-Wert | gemessen | PASS/FAIL, git-Belege aus K1, Screenshot shots/abnahme/m11-poolwasch-gate-audit-*.png. Bei FAIL: nicht nachjustieren, nur Hebel benennen. AK: Doku mit Zahlen + Renderer-String + Screenshot, 0 Changes an src/, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T14:08:07Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Doku finalisieren + Screenshot-Beleg, EIN Commit, dann .lane-done."
+        }
+      ],
       "created": "2026-11-30T13:52:55Z",
-      "updated": "2026-11-30T13:52:55Z"
+      "updated": "2026-11-30T14:08:07Z"
     }
   ]
 }
