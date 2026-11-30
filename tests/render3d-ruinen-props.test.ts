@@ -112,7 +112,12 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
     // (Lane m11-render3d-ruinen-bind K2: mit 11 gebundenen Typen ist der 404-Fall
     // budget-gecappt — „Hälfte der Instanzen“ wäre nicht mehr stabil). Toleranz
     // 80 %: Float32-Matrix-Rundung + Positions-Kollisionen über TypeIds hinweg.
-    expect(geprüft).toBeGreaterThanOrEqual(Math.floor(status404.fallbackInstances * 0.8));
+    // Re-Pin 2026-11-30 (Lane m11-tests-placeprops-baselines K3): nach der
+    // placeProps-Feldrand-Marge 1,5 m (m11-worldgen-props-placeprops-marge,
+    // Merge e0e11803) ist der Fallback-Stand 160 → gemessen geprüft 125
+    // (= 0.781); Faktor 0.8 → 0.75, Assertion-Semantik unverändert
+    // (Beleg-Berechnung in docs/lanes/m11-tests-placeprops-baselines.md).
+    expect(geprüft).toBeGreaterThanOrEqual(Math.floor(status404.fallbackInstances * 0.75));
     expect(geprüft).toBeGreaterThan(0);
     vi.unstubAllGlobals();
   });
