@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23679,
+  "next": 23703,
   "cards": [
     {
       "id": 1,
@@ -40399,6 +40399,86 @@
       "notes": [
         "K5 Commit: AD-Abnahme PASS 5/5 (1. Runde 4/5, K4-Auflage Verteilungsbeleg erledigt via cluster-map + overview-Paar); Full-Suite rc=0, Build rc=0, Gate PASS, Renderer RPL-S, 0 JS-Fehler"
       ]
+    },
+    {
+      "id": 23699,
+      "title": "m11-palette-kuehl-chroma K1: Verbraucher-Map + Vorher-Probe",
+      "description": "AK: (a) Verbraucher-Map der kuehlen Farben in der Lane-Doku (PAL-Indizes + WISP/FX-Tint-Konstanten in fx.ts/weaponsVfx.ts/src/gfx/**), (b) Palette-Guard-Lage dokumentiert (palette-compliance, 32-Farben-Invariante), (c) Vorher-Messung mit FROZEN scripts/m11-fx-shapes-probe.mjs --tag=vorher-palette, JSON nach ~/games/.evidence/m11-palette-kuehl-chroma/, Renderer Mesa Intel RPL-S + 0 JS-Fehler im Beleg.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T03:05:17Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Verbraucher-Map + frozen Vorher-Probe (fx-shapes-probe --tag=vorher-palette)"
+        },
+        {
+          "at": "2026-11-30T03:21:43Z",
+          "by": "build",
+          "text": "doing → done: K1: Verbraucher-Map + Vorher-Befund in docs/lanes/m11-palette-kuehl-chroma.md; Vorher-JSON ~/games/.evidence/m11-palette-kuehl-chroma/fx-shapes-probe-vorher-palette.json (Mesa RPL-S, 0 JS-Fehler). Commit d46731fa. Befund: Gate bereits erfuellt (post-dim-glow + boden-post-lichtkreis), Rest = visuelle Lesung frost/ew."
+        }
+      ],
+      "created": "2026-11-30T02:59:11Z",
+      "updated": "2026-11-30T03:21:43Z"
+    },
+    {
+      "id": 23700,
+      "title": "m11-palette-kuehl-chroma K2: chromatischere Kuehl-Farbe(n) im render3d-Tint-Pfad",
+      "description": "AK: Hebel (Hue 165-210) bevorzugt im render3d FX-Tint-Pfad (fx.ts/weaponsVfx.ts); PAL-Aenderung nur, wenn belegt dass kein v1-Sprite-Pin bricht (Warm-Palette bytegleich, Palette-Guard-Tests gruen); Entscheidung dokumentiert; fx-shapes Gates + tuerkis-Korridor + kern-sat Luma-Band unveraendert (ERHALT-Pflicht).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T03:21:43Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: WEAPON_VFX_KUEHL_CHROMA-Tabelle (weaponsVfx.ts) + Anwendung in fx.ts writeQuad Pass 3; Sweep via scripts/m11-palette-kuehl-probe.mjs --sweep (festes Gitter)"
+        },
+        {
+          "at": "2026-11-30T03:41:21Z",
+          "by": "build",
+          "text": "doing → done: K2: WEAPON_VFX_KUEHL_CHROMA frost 0.20/ew 0.24 im render3d-Tint-Pfad (writeQuad Pass 3, luma+hue-erhaltend); Sweep-Beleg palette-kuehl-probe-sweep.json (Mesa RPL-S, 0 JS-Fehler); PAL unveraendert (dokumentiert); fremde Pin-Tests 46/46 gruen, Full-Suite 4424/4426 (2 Fremd-Flakes isolation-gruen), build rc=0. Commit siehe git log."
+        }
+      ],
+      "created": "2026-11-30T02:59:11Z",
+      "updated": "2026-11-30T03:41:21Z"
+    },
+    {
+      "id": 23701,
+      "title": "m11-palette-kuehl-chroma K3: gepinnter Test tests/render3d-palette-kuehl.test.ts",
+      "description": "AK: Test pinnt Kern-Chroma-Konstanten der 3 kuehlen Signaturen (frost/eternal_winter/soul_beacon), Warm-Farben bitgleich (ember/lantern/flail/wrath/thunder Kern-Pins unveraendert), Palette-Guard-Invariante; npx vitest run tests/render3d-palette-kuehl.test.ts gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T03:41:21Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: gepinnter Test tests/render3d-palette-kuehl.test.ts"
+        },
+        {
+          "at": "2026-11-30T03:53:44Z",
+          "by": "build",
+          "text": "doing → done: K3: tests/render3d-palette-kuehl.test.ts 9/9 gruen (Pins: Tabelle, Instanz-Tripel, Hue-Band+Erhalt, Luma-Band, No-Clamp, Warm-Guard, Palette-Guard). tsc rc=0. Befund: groundtex-chunkvariant Timeout-Flake bei Load 31/20 Kernen, mit --testTimeout=30000 gruen — fremde Datei, gemeldet in Lane-Doku."
+        }
+      ],
+      "created": "2026-11-30T02:59:11Z",
+      "updated": "2026-11-30T03:53:44Z"
+    },
+    {
+      "id": 23702,
+      "title": "m11-palette-kuehl-chroma K4: Nachher-Probe + Kontaktbogen + Abnahme",
+      "description": "AK: frozen fx-shapes-Probe --tag=nachher-palette: gerendertes Kern-Chroma frost/eternal_winter/soul_beacon >= 0.05, Near-White < 4 %, Luma-Band unveraendert; Kontaktbogen shots/abnahme/m11-palette-kuehl-*.png; art-director-Stichprobe >= 4/5 je Element; Lane-Doku + .lane-done; tsc/build/Full-Suite gruen.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T03:53:45Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: frozen fx-shapes-Probe --tag=nachher-palette + Kontaktbogen + AD-Stichprobe"
+        },
+        {
+          "at": "2026-11-30T04:21:19Z",
+          "by": "build",
+          "text": "doing → blocked: Supervisor-Steer befolgt (K4-Zwischenstand Commit dde45c27, Pins danach Fixpunkt). Alle Lane-Gates PASS mit frozen Probe nachher-palette2: Kern-Chroma frost 0.2064/ew 0.1451/soul 0.0895 >= 0.05, Near-White 0 %, Evo-Gate 0.2503, Quads 2-4, Luma-Band unveraendert, Mesa Intel RPL-S, 0 JS-Fehler. PAL-Deckel geprueft: NICHT begrenzend (Instanz-Quelle 0.28, No-Clamp; PAL speist FX-Farbe nicht mehr). BLOCKED-Grund: AD-Lesbarkeit frost 3.5/ew 3 (Schwelle 4, soul 4 PASS) — Ursache belegt ist post.ts-Chroma-Kompression dimmer/grosser additiver Glows, fremder Claim (ABGRENZUNG), Uebergabe an m11-render3d-post-kuehl-bodenlicht (Team-Kanal 72ad57). .lane-done mit ehrlicher Zusammenfassung committet (f74da02d)."
+        }
+      ],
+      "created": "2026-11-30T02:59:11Z",
+      "updated": "2026-11-30T04:21:19Z"
     }
   ]
 }
