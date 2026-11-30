@@ -177,3 +177,20 @@ der Vorgänger-Lane) und `k1-krone-fix-*.png` (Kronen-Fix ohne Tints/Textur).
   Einzelausführung grün). Keine der roten Suiten berührt Barrier-Geometrie/Fels-
   Material; die roten Golden-Baselines sind als fremder Folgebedarf (Merge-Job)
   in teamchat 45369e gemeldet.
+
+### K4 — Abnahme-Urteile
+
+- **art-director: PASS Note 4** (skill scene-review-vs-target; je Wandseite
+  N 4/5 — Kronen-Fix sichtbar, Schichten/Risse/Mooskante lesbar; S 4/5 —
+  „gestreifte Tapete" überholt, v3-Textur liest als Fels; O/W 3,5/5 — nur als
+  Kante sichtbar, dokumentierte Messgrenzen; keine FAIL-Kriterien, keine
+  Platshalter). Optionale Nachbesser-Hinweise (nicht blockierend):
+  Moos-Sättigung Krone O/W dämpfen, Spalten-Nähte N beobachten.
+- Reviewer- und Suite-Status: TextureLoader-Regression (5 Vorgänger-Suiten
+  brachen im Headless-Konstruktor) mit try/catch-Fallback gefixt (#25144
+  Nachtrag); finale Voll-Suite 4714/4716 grün — die 2 roten sind die bekannten
+  fremden Golden-Baselines (pilz-tris-budget, ruinen-props; auf sauberem main
+  identisch rot, stash-Beleg oben; gemeldet in teamchat 45369e).
+- Final-Probe k4-final: pass=true, 0 JS-Fehler, wallRect pStd N/O/W
+  0,059/0,058/0,049 (identisch zur Abnahme → Wandtextur aktiv), faceRect S
+  0,034 (AD-Sicht-PASS, Textur lesbar).

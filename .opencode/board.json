@@ -43430,12 +43430,16 @@
       "id": 25142,
       "title": "K1 N-Kronen-Geometrie-Bug: Krone der N-Wand horizontal nach außen",
       "description": "axis-\"z\"-Zweig in buildBarrierGeometry: Kronen-Quad ist vertikal in Wandebene (extends x, alle Ecken z=at); Fix: Quad extends in z (z + outward·CROWN), auch z-Backdrop-Zweig. Abnahme: Probe ebcfc41f wiederverwenden (--tag=nachher, Seed fix), N-Kronen-Beleg vor/nach; crownRect N sichtbar im Kamera-Frames; BARRIER_REACH_GAP_M-Pin unverletzt.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-11-30T11:28:22Z",
           "text": "K1 done: Kronen-Quads axis-z (wall+backdrop) extends in z statt x. Beleg: ~/games/.evidence/m11-render3d-fels-wiring-rest/k1-krone-fix-probe.json PASS — crownRect N b-r 0.044->0.057, med 0.095->0.105, im Frame (O/W out-of-frame bekannt/kein FAIL); Pins 6/6, tsc rc=0, build rc=0. Commit 1c268ab6."
+        },
+        {
+          "at": "2026-11-30T12:00:52Z",
+          "text": "lane #25142 K1 done (Merge-pflichtig)."
         }
       ]
     },
@@ -43443,12 +43447,16 @@
       "id": 25143,
       "title": "K2 Band-Tints Fuß/Krone + Jitter/Licht",
       "description": "Band-Tints aus ROCK_WALL_BANDS (crown mossDark PAL 29 α0.08, foot nightDeep PAL 1 α0.10) in worldfield.ts injizieren; Fuß-Messdefinition: hMax-Scan an Wandebene (±0.1 statt 1.2 m innen); Jitter nur nach außen/Y; ROCK_LIGHT_RAMP gegen G4/G5 verbindlich messen. Tore: G1-G5 der Lane-Doku fels-wiring als Probe-Gates.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-11-30T11:31:45Z",
           "text": "K2 gestartet (Band-Tints, Jitter, Fuß-Messdefinition, Licht vs G4/G5)."
+        },
+        {
+          "at": "2026-11-30T12:00:52Z",
+          "text": "lane #25143 K2 done — Gates G1 N/O/W, G2, G4, G5 PASS; Commit abe412d9."
         }
       ]
     },
@@ -43456,9 +43464,14 @@
       "id": 25144,
       "title": "K2b Fels-Wandtextur triplanar integrieren",
       "description": "~/games/.evidence/m11-assets-fels-wandtextur/v3-aa5b-fix.png → public/v2/textures/fels-wandtextur.png (vite-Kopierliste prüfen); Wand-Körper triplanar (uRockWall-Sampler), V-Achse = Welthöhe, 32 Texel/m (Tile 16 m), Krone oberste ~15% Moos/Gras-Tint PAL 29, AO-Band unterste ~5% (α 0.47/0.55); vor Ladungs-Abschluss bitgleich (uRockWallMix 0 → fels_basis). Specs: docs/lanes/m11-assets-fels-wandtextur.md K4-Handover #23833.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "coder",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-11-30T12:00:52Z",
+          "text": "lane #25144 K2b done — Wandtextur triplanar integriert, AD-Sicht Teil des K4-PASS; Loader-Guard-Fix nach Review."
+        }
+      ]
     },
     {
       "id": 25145,
@@ -43477,12 +43490,16 @@
       "id": 25146,
       "title": "K4 AD-Abnahme inkl. Kacheln-Re-Abnahme",
       "description": "art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target), Kontaktbögen je Wandseite vor/nach nach shots/abnahme/m11-fels-wiring-rest-*.png; Kacheln-Re-Abnahme (fels-tex 'gestreifte Tapete' überholt); Gates G1-G5 + N-Kronen-Beleg; tests grün, tsc rc=0, build rc=0, 0 JS-Fehler; Erhalt-Pins (boden-flatgreen litHighpass >= 10,0, 6 Fels-Material-Pins, kulisse-fix-sued G1-G6 am Merge) unverletzt.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-11-30T11:53:34Z",
           "text": "K4 gestartet: Abnahme-Probe + AD-Runde (scene-review-vs-target) + Kacheln-Re-Abnahme."
+        },
+        {
+          "at": "2026-11-30T12:00:52Z",
+          "text": "lane #25146 K4 done — AD PASS Note 4 (scene-review-vs-target, Kacheln-Re-Abnahme included: 'gestreifte Tapete' überholt), Belege shots/abnahme + .evidence k4-*.json."
         }
       ]
     }
