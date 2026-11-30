@@ -6,11 +6,10 @@
  * centerDistMax ~1.0 m) — der Kontaktbogen "Wisp am Anker" verliert das Ziel.
  *
  * Fix (K2): nahe Anker (≤ 1.0 m) Drift-Amplitude × WISP_ANCHOR_CLAMP_MIN
- * (Rest-Auslenkung ≤ 0.3 m), weicher Smoothstep auf 1.0 ab 1.4 m, plus
- * radiale Basis-Anziehung (buildWispData) — Gesamt-Auslenkung vom Anker
- * (centerDist) ≤ 0.3 m. Erhalt: Drift-Formel, Sprites, Tönung, Kern/Halo und
- * die makeWisps-Basis bleiben bitgleich; Wisps fern von Ankern exakt
- * unverändert (k = 1, dx = dz = 0).
+ * (Rest-Auslenkung ≤ 0.3 m), weicher Smoothstep auf 1.0 ab 1.4 m. Erhalt:
+ * Drift-Formel, Sprites, Tönung, Kern/Halo und die makeWisps-BASIS bleiben
+ * bitgleich (kein Pull — Prop-Verdeckung, s. Lane-Doku); Wisps fern von
+ * Ankern exakt unverändert (k = 1, dx = dz = 0).
  */
 import { describe, expect, it } from "vitest";
 

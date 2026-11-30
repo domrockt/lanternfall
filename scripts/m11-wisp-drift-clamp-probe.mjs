@@ -7,16 +7,16 @@
  * (__lf3dDetails.wisps, ohne Drift) — gerendert driftet der Wisp bis ~0,7 m
  * horizontal vom Anker weg und verliert den Kontaktbogen.
  *
- * Diese Probe misst RENDERNAH: gerenderte Position = Basis (bzw. gepullte
- * Basis nahe Anker) + wispDrift(t) × Clamp-K — über Zeit-Samples, je
- * Ruinen-Anker (alle 4) boundCount im 1,0-m-Radius und centerDist
- * (Cluster-Zentrum der gebundenen Wisps).
+ * Diese Probe misst RENDERNAH: gerenderte Position = Basis (bitgleich, KEIN
+ * Pull — Prop-Verdeckung, s. Lane-Doku) + wispDrift(t) × Clamp-K — über
+ * Zeit-Samples, je Ruinen-Anker (alle 4) boundCount im 1,0-m-Radius und
+ * centerDist (Cluster-Zentrum der gebundenen Wisps).
  *
- * Source of Truth: das Skript importiert die ECHTEN Funktionen aus
+ * Diese Probe importiert die ECHTEN Funktionen aus
  * src/render3d/details.ts (tsx) — makeWisps/wispRuinAnchors/wispDrift und,
  * sobald der K2-Fix existiert, buildWispData/wispAnchorClampK. Vor dem Fix
  * läuft der Fallback (Basis unangepasst, k = 1) = exakt das Verhalten vor
- * dem Fix; nach dem Fix liest es die echten Instanzdaten (Basis gepullt,
+ * dem Fix; nach dem Fix liest es die echten Instanzdaten (Basis bitgleich,
  * iMeta.z = k).
  *
  * Messdefinitionen (gepinnt):

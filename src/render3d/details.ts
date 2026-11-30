@@ -263,7 +263,7 @@ export function wispDrift(t: number, phase: number): [number, number, number] {
  *  Drift-Formel mit iMeta.z (= wispAnchorClampK, JS-Spiegel dieser Datei);
  *  die WISP-BASIS bleibt bitgleich (Erhalt: die Recheck-Lane pinnt das
  *  Anker→Cluster-Band 0.34–0.48 m als korrekt, makeWisps bleibt unangetastet).
- *  Bewusst KEINradiale Basis-Anziehung: Zwischenstand mit Pull auf ≤ 0.1 m
+ *  Bewusst KEINE radiale Basis-Anziehung: Zwischenstand mit Pull auf ≤ 0.1 m
  *  (Probe-Beleg in ~/games/.evidence/m11-render3d-wisp-drift-clamp/) zeigt
  *  die Wisps GAR NICHT — der Anker liegt im Prop-Fußabdruck ("Prop-Verdeckung",
  *  dokumentiert in der Recheck-Lane); lesbar sind die Wisps erst ab ~0.3 m
