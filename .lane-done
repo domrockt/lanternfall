@@ -1,0 +1,30 @@
+Lane m11-worldgen-props-placeprops-marge — fertig (30.11., 4/4 Karten done, #24905-#24908).
+
+Ziel: 1,5-m-Feldrand-Marge (fix Barrier-Wand-Clipping) gilt jetzt auch für die
+Worldgen-Platzierung placeProps (bisher nur placeInstances/propsGltf.ts).
+
+Ergebnisse:
+- K1 Vorher-Probe: 25 placeProps-Instanzen im Randband am Produktionsfeld (MOOR 16,
+  RUINS 9); Kapellenwand-Kette bewiesen: Basis (126.727, 6.965) -> bindingOffsetPosition
+  -> gerendert (128.614, 9.027) = Empirie-Beleg (128.61, 9.03).
+  ~/games/.evidence/m11-worldgen-props-placeprops-marge/vorher-placeprops-randband.json
+- K2 Fix: src/worldgen/props.ts — PROP_FELDRAND_MARGE_M = 1.5 (lokal, kein render3d-Import;
+  Feldgrenze aus Chunk-Feld-Extremen abgeleitet, Real-Fall 128 m = FIELD_M), 
+  rejectFeldrandMarge in placeProps (Default+Legacy) + Guard in der Präsenz-Garantie.
+  Kernband bitgleich, deterministisch.
+- K3 Test: tests/worldgen-props-randmarge.test.ts 4/4 grün (0 Band-Verstöße, Negativ-Check
+  Kapellenwand-Basis rot ohne Marge, 3 Seeds deterministisch, Kernband-Counts-Pin).
+  tsc --noEmit rc=0. ACHTUNG Merge: fremde Test-Baselines laufen rot (Supervisor-Steer:
+  nicht zurückgemergt) — pilz-tris-budget Golden 313→306 (Auswahl bitgleich) und
+  ruinen-props Toleranz 0.8→0.75; Bedarf+Belege in requests.md und Lane-Doku K3.
+- K4 Nachher-Probe: Kapellenwand-Clipper an der Ost-Kante WEG (nächstes gerendertes Prop
+  2.37 m vom G5-Messpunkt); G5-ost -0.05 unverändert (Wand-Slab-Gradient = Hebel der
+  laufenden kulisse-fix-sued-Lane). Kontaktbogen:
+  shots/abnahme/m11-props-placeprops-marge-kontaktbogen-kante-ost.png (+ kante-ost/overview).
+  Folgebedarf: bindingOffsetPosition-Jitter (2-4 m) schiebt Kernband-Basen auf/über die
+  Feldflucht (ruin_column gerendert 128.003/2.672 im G5-Profilband) — Clamp-Vorschlag
+  in /home/ai/games/.dispatch/requests.md (propsGltf.ts fremd-geclaimed).
+
+Commits: aac89d4f (#24905), f668379c (#24906), 23038974 (#24907), 190828d7 (#24908).
+Kein flock genutzt (keine FPS-Messung). Kein Full-Vitest-Run vor Commit (Supervisor-Steer);
+neuer Test + tsc grün. Team-Kanal: Post 45369e an all, keine direkt adressierten Nachrichten.
