@@ -59,3 +59,27 @@ aus dem Repo-Override statt aus der Schmiede — md5-Vertrag 8a41f3da), NICHT `p
   begründete Ausnahme hier dokumentiert.
 
 ## K3 — Test + Abnahme (#25018)
+
+- Neuer Test `tests/import-props-glb.test.ts` (4 Tests, alle grün):
+  1. jedes PASS_IMPORTS-Rezept (21) hat eine existierende Datei unter `public/v2/props/`,
+  2. die 7 formerly-404-Rezepte sind importiert,
+  3. md5-Pin `moor-leuchtpilz` = 8a41f3da… (600-Tris-Vertrag),
+  4. md5-Pin `moor-mooskissen` = c4d21b93… (Ersatz-Bake 4b4f, #21505 — Regression-Pin).
+  Das Skript bekam dafür einen Direktaufruf-Guard (Main läuft nur bei
+  `node scripts/import-props.mjs`, nicht beim Test-Import; `process.exit` im
+  Test-Import wäre sonst ein Vitest-Abbruch).
+- Abnahme-Probe (Probe-Weg der feldrand-Lane: vite-Dev-Server middleware +
+  `src/render3d/index.html?res=host&mock=1&probe=1`, Werkzeug
+  `~/tmp/m11-devpage-glb-404/probe.mjs`): **failedLoads 0, failed []** für alle
+  7 Namen, glbInstances 60 → 99, fallbackInstances 136 → 110, 0 JS-Fehler.
+  Renderer: `Mesa Intel(R) Graphics (RPL-S)` (iGPU-Pflicht erfüllt, kein SwiftShader).
+  Beleg: `~/games/.evidence/m11-devpage-glb-404/nachher-probe.json` (Vorher:
+  `~/games/.evidence/m11-render3d-props-feldrand-abstand/nachher-probe.json`).
+- `npx tsc --noEmit` rc=0, `npm test` 463 Dateien / 4701 Tests grün,
+  `npm run build` rc=0 (dist unverändert: 17 GLBs, override nur moor-leuchtpilz).
+
+## Ergebnis
+
+Alle 3 Karten erledigt. Der 404-Befund der feldrand-Lane ist behoben: die 7 gebundenen
+Rezepte liegen nach dem Import-Lauf im Dev-Verzeichnis; der Fix liegt ausschließlich im
+Import-Pfad (`scripts/import-props.mjs`), `propsGltf.ts`/Worldgen/Gameplay unberührt.

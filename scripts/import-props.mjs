@@ -13,8 +13,9 @@
 // (Bittzeile in ~/games/.assetforge/requests.md ist Handarbeit, kein Skript-Job).
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { homedir } from "node:os";
+import { pathToFileURL } from "node:url";
 
 const FORGE = join(homedir(), "games/.assetforge");
 const DEST = "public/v2/props";
@@ -91,6 +92,10 @@ function sha256(p) { return createHash("sha256").update(readFileSync(p)).digest(
 
 export function mb(bytes) { return Math.round(bytes / 1024 / 1024 * 10) / 10; }
 
+// Main nur beim Direktaufruf (`node scripts/import-props.mjs`) — beim Import aus
+// Tests (tests/import-props-glb.test.ts) darf das CLI nicht laufen (#25018).
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
 const dryRun = process.argv.includes("--dry-run");
 const { copies, missing } = plan();
 
@@ -101,6 +106,7 @@ if (missing.length > 0) {
   failed = true;
 }
 
+if (invokedDirectly) {
 console.log(`Import-Plan: ${copies.length} PASS-GLBs -> ${DEST}/`);
 let total = 0;
 let written = 0; let kept = 0;
@@ -116,3 +122,4 @@ for (const c of copies) {
 }
 console.log(`Summe: ${mb(total)} MB in ${copies.length} Dateien (Grenze ${WARN_MB} MB/Datei); ${written} neu/aktualisiert, ${kept} idempotent unverändert${dryRun ? " (dry-run, nichts geschrieben)" : ""}`);
 process.exit(failed ? 1 : 0);
+}
