@@ -238,7 +238,7 @@ describe("worldgen rocktex — G4 Skalierung + Export-Vertrag (K4)", () => {
         if (rubble[y * S + x]) (y < S - 170 ? rubbleTop++ : rubbleBottom++);
       }
     }
-    expect(rubbleBottom).toBeGreaterThan(S * 8);
+    expect(rubbleBottom).toBeGreaterThan(2800); // m11-worldgen-fels-fuss-geroell K2: Geröll gebündelt (40–50 Cluster à 3–6 Steine statt 190 Einzelpunkte) → geringere Fläche, Bands-Beleg in docs/lanes/m11-worldgen-fels-fuss-geroell.md
     expect(rubbleTop).toBe(0);
     const rowLum = (y: number) => {
       let v = 0;

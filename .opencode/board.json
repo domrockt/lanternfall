@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23854,
+  "next": 23858,
   "cards": [
     {
       "id": 1,
@@ -40654,6 +40654,86 @@
       "notes": [],
       "created": "2026-11-30T05:33:14Z",
       "updated": "2026-11-30T05:33:14Z"
+    },
+    {
+      "id": 23854,
+      "title": "m11-worldgen-fels-fuss-geroell K1: Vorher-Beleg Cluster-/Stein-Zählung",
+      "description": "buildStones-Ist-Zustand messen: Probe-Skript scripts/m11-fels-fuss-probe.mjs zählt Steine + Connected-Components im rubble-Masken-Ausstoß (deterministisch je Seed) + Kontaktbogen-Ausschnitt Fuß als Evidence nach ~/games/.evidence/m11-worldgen-fels-fuss-geroell/. AK: JSON-Beleg + PNG-Crop existieren, Ist-Zahl (190 Einzelsteine) dokumentiert in der Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T04:17:54Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe-Skript + Vorher-Beleg (Ist-Zustand buildStones)"
+        },
+        {
+          "at": "2026-11-30T04:23:01Z",
+          "by": "build",
+          "text": "doing → done: Probe committed (K1): 190 Stamps -> 142-153 Components, ~1,3 Steine/Cluster über 5 Seeds; Belege ~/games/.evidence/m11-worldgen-fels-fuss-geroell/fels-fuss-vorher.json + 2×-Crop; Zielmetrik in Lane-Doku fixiert"
+        }
+      ],
+      "created": "2026-11-30T04:17:50Z",
+      "updated": "2026-11-30T04:23:01Z"
+    },
+    {
+      "id": 23855,
+      "title": "m11-worldgen-fels-fuss-geroell K2: buildStones auf Cluster umstellen",
+      "description": "src/worldgen/rocktex.ts fels_fuss: 40–50 Cluster-Zentren, je 3–6 Steine, Seed-deterministisch, Silhouette am Fuß lesbar (keine Einzel-Pixelstreuung). Werte-Tuning nur mit Zielmetrik + festem Iterationslimit. AK: Zentren 40–50, Steine/Cluster 3–6 über mehrere Seeds, G1–G5 der Basistextur bleiben grün, Kontaktbogen-Fuß neu erzeugt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T04:23:01Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: buildStones auf 40-50 Cluster x 3-6 Steine umstellen"
+        },
+        {
+          "at": "2026-11-30T04:39:46Z",
+          "by": "build",
+          "text": "doing → done: K2 committed: Cluster-Umbau (40-50 Zentren x 3-6 Steine), Probe 44-47 Components/5 Seeds inBand, G1-G5 allPass, Kontaktbogen neu; minimaler begründeter Fremd-Griff auf tests/worldgen-rocktex.test.ts (Streu-Pin)"
+        }
+      ],
+      "created": "2026-11-30T04:17:50Z",
+      "updated": "2026-11-30T04:39:46Z"
+    },
+    {
+      "id": 23856,
+      "title": "m11-worldgen-fels-fuss-geroell K3: Re-Abnahme art-director ≥ 4/5 GESAMT-Kacheln",
+      "description": "art-director Subagent prüft Kontaktbogen Basis/Krone/Fuß (2× nearest) gegen ZIELBILD. AK: Urteil ≥ 4/5 offen; FAIL → Rückgabeliste (Datei+Hebel) in der Lane-Doku, keine endlose Nachbesserung.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T04:39:46Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: art-director Re-Abnahme GESAMT-Kacheln gegen ZIELBILD"
+        },
+        {
+          "at": "2026-11-30T05:14:26Z",
+          "by": "build",
+          "text": "Supervisor-Snapshot bestätigt (660e4871) = AD-Rückgaben-Runde 1 umgesetzt (Fuß ZIELBILD-Dunkelgrün + Lichtkanten + Anker, Krone ohne Sparkles, Tests 18/18, Gates G1-G5 PASS). Starte Abnahme-Runde 2 mit art-director."
+        },
+        {
+          "at": "2026-11-30T05:36:25Z",
+          "by": "build",
+          "text": "doing → done: K3 abgeschlossen: AD-Re-Abnahme Runde 3 PASS 4/5 (Runde 1: 2,5/5, Runde 2: 3,5/5 — alle Rückgabelisten umgesetzt, Verlauf + Folgetruck-Beobachtungen in docs/lanes/m11-worldgen-fels-fuss-geroell.md); Beleg shots/abnahme/m11-fels-fuss-kontaktbogen.png"
+        }
+      ],
+      "created": "2026-11-30T04:17:50Z",
+      "updated": "2026-11-30T05:36:25Z"
+    },
+    {
+      "id": 23857,
+      "title": "m11-worldgen-fels-fuss-geroell K4: Tests Cluster-Band",
+      "description": "tests/worldgen-fels-fuss.test.ts pinnt: Zentren 40–50, Steine je Cluster 3–6, Determinismus Seed-A byteidentisch. AK: npx vitest run tests/worldgen-fels-fuss.test.ts grün, npm run build rc=0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T04:44:07Z",
+          "by": "build",
+          "text": "todo → done: K4 committed: 4 Pins grün (Zentren 40-50/6 Seeds, 3-6 Steine/Cluster, Fuß-Band+Mindestabstand, Masken-Komponenten 40-50 ohne Splitter, Determinismus byteidentisch)"
+        }
+      ],
+      "created": "2026-11-30T04:17:50Z",
+      "updated": "2026-11-30T04:44:07Z"
     }
   ]
 }
