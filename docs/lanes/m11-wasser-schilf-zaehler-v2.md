@@ -232,3 +232,19 @@ nicht die JS-Formel.
    mit Grund, Lane endet ohne `.lane-done`.
 2. main-Stand ri 15: kein Signal in 4 Posen (vermutlich dunkler Hintergrund) —
    transparent als detected:false berichtet, kein Zähler-Defekt beobachtbar.
+
+**Versuch 2 (Fortsetzungs-Job, 15:0xZ) — Triage ohne Änderung, Antwort an Lead-Entscheidung:**
+Kein neuer Render-Lauf, kein Board-Churn, keine Verify-Zyklen (Regel: blocked auf
+Lead-Entscheidung ⇒ keine Re-Verify-Schleifen). Stand geprüft:
+- K1/K3/K4 (#25472/#25474/#25475) done; K2 #25473 blocked mit Root-Cause-Grund (d6fb2642).
+- Keine neue Lead-Entscheidung zum Float32-Hash-Bedarf (requests.md 14:4xZ ist der
+  letzte Eintrag; Queue/Disposition-Log: kein float32-hash-Job, wasser-mondpfad-formen
+  wartet vergeblich auf merge-reed-js-saum — jene Lane blocked ohne .lane-done).
+- Die offene Lead-Entscheidung c5aeb7 (a/b/c, 14:25Z) mit `status: info` beantwortet:
+  Option (b) durch reed-js-saum belegt gescheitert (e581a1, 14:34Z), Root Cause im SSOT
+  (Shader-cellHash float32 vs JS-waterCellHash float64); Tor „0 dev>1 vs JS-Truth“ ohne
+  float32-konformen JS-Hash in water.ts unerreichbar. Bedarf bleibt in requests.md 14:4xZ.
+- Lauf-5/6-Bereitschaft unverändert: Probe self-contained, Aufruf
+  `node scripts/m11-wasser-schilf-zaehler-v2.mjs --tag=v2-lauf5` nach dem Hash-Fix.
+Lane endet erneut OHNE `.lane-done` — Abnahmekriterium (40/40 Horste, 0 >1-Stufen-Abweichungen
+vs. JS-Truth) ist ohne den water.ts-Hash-Fix (fremd, Lead-Entscheidung) nicht erfüllbar.
