@@ -39,29 +39,48 @@ bleibt bei fels-wiring bzw. kulisse-fix-sued). Karten: #23830 (K1 Rezept), #2383
   AD-Forderung aus Runde 1), `v*-aa5b-fix-wand-klippe.png` (Graskrone/AO/Klippenstreifen
   sichtbar), `aa5b-postfix-report.json`. Ergebnis: siehe unten.
 
-### AD-Urteil (Runde 2)
+### AD-Urteil (Runde 2, 2026-11-30 ~06:4xZ) — **PASS**
 
-_(folgt)_
+- **v3 = 4/5 PASS** (beste Variante, übernommen): irregularste Courses, Fugen/Risse/Moos stimmig,
+  3×3-Mock ohne störende Naht, Wand-Mock: Schichten horizontal, Graskrone + AO-Band,
+  Klippenstreifen gleiche Texeldichte. „Tatsächliches Texel-Niveau, kommerziell auslieferbar."
+- v1/v2 3,5/5 (Schmierflecken auf Einzelblöcken), v4 3/5 (Klonband hat Texelstruktur zerstört).
+- R1-Defekte behoben: kein Airbrush-Flächeneinerlei mehr, Mittel-Farbe ≈ ZIELBILD [54,66,73] vs
+  [55,66,73], unregelmäßige Courses.
+- **Restbedarf (kein Re-Bake zwingend, Nachfass-Karte im backlog #23834):** weiche Grau-Schmierflecken
+  auf ~5 % der Blöcke (Punkt-Ersatz per Texel-Blöcken), Row-Naht ~20 → Ziel < 12 (Geometrie-Shift,
+  kein Fade); Re-Bake-Hebel „unregelmäßige Courses mit randomisiertem Row-Offset".
+
+## K4 — Übergabe an kulisse-fix-sued (#23833)
 
 ## K4 — Übergabe an kulisse-fix-sued (#23833)
 
 ### Handover
 
-- **Asset:** `assets/recipes/props/fels-wandtextur.json` (Rezept) → Bake
-  `/home/ai/games/.assetforge/done/20261130-053648-fels-wandtextur-ec41/fels-wandtextur_v*.png`
-  (512×512, kachelbar; finale Variante siehe AD-Urteil). Für den Build ins Spiel-Asset-Verzeichnis
-  kopieren (z. B. `public/v2/textures/fels-wandtextur.png`) — durch die kulisse-fix-sued-Lane,
-  nicht diese Lane (Datei-Claim).
-- **Projektion:** triplanar-Shader auf Mauer-/Klippen-Meshes; Weltraum-Skalierung so, dass
-  **Schichten horizontal bleiben** (V-Achse = Welthöhe, nicht Oberflächennormale) — kein
-  Strecken an Flanken (U-/W-Achse folgt horizontaler Distanz, gleiche Texeldichte wie Wand).
-- **Krone:** oberste ~15 % der Wand in Welt-Y: Moos-/Gras-Tint dunkelgrün (#2f453d-Band) wie im
-  Mock `v2-wand-klippe-mock.png`; Texture-Moss sitzt in Fugen, Krone als Tint/Overlay.
-- **AO-Band am Fuß:** unterste ~30 px Weltbogen dunkel abdunkeln (Mock: α≈0,18 Schwarz),
-  verankert die Klippe im Boden (ZIELBILD-Fuß-Färbung #253e3b).
-- **Toon:** Textur ist Albedo ohne Lichtinformation — render3d-Toon-Ramp (mid/low wie
-  worldfield.ts TERRAIN_RAMP) unverändert darüberlegen; keine Baked-Shadows in der Textur.
+- **Asset (final, AD-PASS 4/5):** `v3-aa5b-fix` — 512×512, kachelbar, hartes 256er-Texel-Raster,
+  32-Farb-Palette. Quellen:
+  - Rohbake: `/home/ai/games/.assetforge/done/20261130-060115-fels-wandtextur-aa5b/fels-wandtextur_v3.png`
+  - Final (Farbkalibrierung + Naht-Fix + Texel-Raster + Palette):
+    `~/games/.evidence/m11-assets-fels-wandtextur/v3-aa5b-fix.png`
+  - Abnahme-Bilder (git): `shots/abnahme/m11-fels-wandtextur-v3-{textur,kachel3x3,wand-klippe}.png`
+  - Für den Build kopiert die kulisse-fix-sued-Lane die Datei ins Asset-Verzeichnis
+    (z. B. `public/v2/textures/fels-wandtextur.png`) — hier nicht getan (Datei-Claim).
+- **Projektion:** triplanar-Shader auf Mauer-/Klippen-Meshes; **V-Achse = Welthöhe** (nicht
+  Oberflächennormale), damit die Schichten horizontal bleiben; U-/W-Achse folgt horizontaler
+  Distanz mit derselben Texeldichte wie die Wandfläche → kein Strecken an Flanken (siehe Mock,
+  Klippenstreifen rechts).
+- **Krone:** oberste ~15 % Wandhöhe als Moos-/Gras-Tint (dunkles Moorgrün ~#26382, Mock-Band
+  #263824) über der Textur; Texture-Moss sitzt in Fugen, Krone als Tint/Overlay, nicht Teil des Tiles.
+- **AO-Band am Fuß:** unterste ~5 % der Wandhöhe zweistufig abdunkeln (α≈0,47/0,55 Schwarz,
+  Mock `m11-fels-wandtextur-v3-wand-klippe.png`), verankert die Klippe im Boden.
+- **Toon:** Textur ist reines Albedo (keine Baked-Shadows) — render3d-Toon-Ramp (mid/low wie
+  `TERRAIN_RAMP` in worldfield.ts) unverändert darüberlegen. Nearest-Filtering, ganzzahlige
+  Skalierung (32 Texel/m: Tile deckt 16 m Wandhöhe ab).
+- **Rezept:** `assets/recipes/props/fels-wandtextur.json` (Reproduzierbar: assetforge.py submit).
 
-## Offene Punkte / Nachlauf
+## Nachlauf
 
+- **#23834 (backlog):** v3-Restpolitur — Schmierflecken (2–3 Blöcke, Texel-Block-Ersatz) +
+  Row-Naht 20 → <12 (Geometrie-Shift). Re-Bake-Hebel für eine spätere Karte: „unregelmäßige
+  Courses mit randomisiertem Row-Offset".
 - Integration (worldfield.ts / kulisse-fix-sued) explizit NICHT diese Lane.
