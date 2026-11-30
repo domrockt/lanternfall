@@ -44028,7 +44028,7 @@
       "id": 25473,
       "title": "m11-wasser-schilf-zaehler-v2 K2: Validierung gegen JS-Truth ueber alle 40 Gegenprobe-Horste",
       "description": "Gegenprobe Pixel-Differenz vs. reedMirrorSilhouetteAt ueber dieselben 3 Seeds (1234/5555/90210, Flachwasser-Band) wie die Vorgaenger-Gegenprobe: Ziel 0 Abweichungen > 1 Stufe INKLUSIVE saturated-Klasse (7/40 dev>1 beim Vorgaenger). Determinismus 2x bitgleich; rendererValid, kein SwiftShader. Max 2 Edit-Iterationen am Skript (Argus-Bremse). AE: Validierungs-JSON mit perHorst dev-Tabelle, pass:true.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-30T13:01:19Z",
@@ -44060,10 +44060,15 @@
           "at": "2026-11-30T14:14:15Z",
           "by": "build",
           "text": "blocked → doing: Versuch 7 — Blocker-Triage: Folgelane m11-wasser-reed-js-saum definitiv beendet (Gate FAIL, GPU-Hash-Divergenz, water.ts bleibt unveraendert auf main). Option (c) aus deren Fazit wird hier als drittes Messbein umgesetzt: Silhouetten-Maske statt Luminanz."
+        },
+        {
+          "at": "2026-11-30T14:43:15Z",
+          "by": "build",
+          "text": "doing → blocked: Tor FAIL mit belegtem Root Cause (Commit 311ec5c1): Leg C (Option c, RGB-Distanz, Lauf 5/6) misst das Render 48/48 reproduzierbar, aber JS-Truth reedMirrorSilhouetteAt ist nicht die Render-Truth — Shader-cellHash float32 vs waterCellHash float64 (Hash-Arg 7e3-1.6e4, ulp 0.002, 15/16 Paare divergent; Profile unkorreliert, median r~0; diag-1234-ri15-js-kontur.png). Fix nur in water.ts (fremd): float32-konformer Hash oder Tor-Entscheidung (a). Bedarf requests.md 14:4xZ. Kein weiteres Tuning (Supervisor-Abbruchkriterium)."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T14:14:15Z"
+      "updated": "2026-11-30T14:43:15Z"
     },
     {
       "id": 25474,
