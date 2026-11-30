@@ -1,0 +1,81 @@
+# Lane m11-render3d-props-cull-fernband
+
+Folgebedarf aus requests.md (m11-worldgen-props-fernband, 30.11T14:5xZ): `PROP_CULL_FAR_M=60`
+(src/render3d/props.ts:829) leert die Fern-Kulisse — Overview-Kamera (~100 m über Feld,
+CAM_SETUP.overview src/render3d/main.ts:184) cullt ALLE 115 GLB-Instanzen → Overview-Shots zeigen
+NULL GLB-Props; Game-Frame cullt 62–63/115 (GLB-Kulisse bricht hinter 60 m weg).
+
+## Karten
+
+| Karte | Inhalt | Commit |
+|---|---|---|
+| K1 | Vorher-Messbasis + Akzeptanzgrenzen | (dieser Commit) |
+| K2a | Hebel A: Kamera-Ausnahme vom Prop-Cull (Gate 1) | — |
+| K2b | Hebel B: FAR 60→90 m bandweise mit Tris-Deckel | — |
+| K3 | Nachher-Probe (Overview 115/115, Nah-bitgleich, p95) | — |
+| K4 | Test-Pins, build, Suite, Abnahme-Shots, .lane-done | — |
+
+## K1 Vorher-Messbasis
+
+Frozen Fremd-Basis übernommen: `~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-before-frozen.json`
+(K1-Probe der fernband-Lane, Commit efff9557, 2026-11-30T14:59Z). Eigener Vorher-Lauf
+(Probe-Skript 1:1 aus fernband-Lane als Werkzeug in ~/tmp — kein Deliverable, kein Claim-Konflikt):
+`~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-before.json` + Shots
+`m11-props-cull-fernband-before-{game,uebersicht}.png` (2026-11-30, eigenes dist dieses Worktrees).
+
+| Messung | game | uebersicht |
+|---|---|---|
+| GLB cullHook active/total | 53/115 (geoTris aktiv 11 160) | **0/115** (geoTris 0) |
+| culled gesamt (Fallbacks+GLB) | 62/259 | 115/259 |
+| Cull-Kamera | (76,9 / 19,5 / 51,5) | (136 / 100 / 64) |
+| p95 rAF | 1,5 ms | 1,3 ms |
+
+Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (valid), 0 JS-Fehler.
+Overview-Shot bestätigt sichtbar: nur Boden + Fallback-Streu, KEINE GLB-Props.
+
+Hinweis: common.md (`~/lf-runs/lanes/common.md`) existiert nicht im Sandbox-Image — die
+Parallel-Lane-Regeln stehen vollständig im Briefing und wurden übernommen.
+
+## Akzeptanzgrenzen (VOR dem Fix festgelegt, verbindlich)
+
+1. **Overview-Nachher:** cullHook `active = 115/115` GLB-Instanzen gerendert; Abnahme-Shot zeigt GLB-Props.
+2. **Game-Frame bitgleich (K2a):** nach Hebel A ALONE exakt Vorher-Stand — cullHook active 53/115,
+   geoTris aktiv 11 160, Instanzmenge + Reihenfolge unverändert (Nahbereich < 54 m bleibt durch
+   Hebel A unberührt; Kamera-Ausnahme betrifft nur Overview-Klasse).
+3. **Fernband-Nachher (K2b):** gerenderte GLB-Instanzen im 60–90-m-Band > 0 (Vorher: fern-Band nur
+   Fallbacks); Nah-Band < 54 m bitgleich (Instanzen mit Feldmitte-Distanz < 54 m identisch vor/nach).
+4. **p95 rAF game ≤ 3,0 ms** (Vorher 1,5–2,2 ms; +Fernband ≈ +22 % Tris → Band 3,0 ms).
+5. **0 JS-Fehler**, WebGL-Renderer-String in jedem Beleg (kein SwiftShader/llvmpipe).
+6. Erhalt: Hysterese-Verhalten unverändert, Rim-Zwilling-Sync (Slot-Kompression) unverändert,
+   `propsGltf.ts` / `src/worldgen/props.ts` / `main.ts` unangetastet (fremd geclaimed).
+
+## Hebel-Umsetzung (Entscheidungen, Analyse-Regel 3 — einmalig, begründet)
+
+- **Hebel A (K2a):** Gate 1 in `lfPropCullOnBeforeRender` nimmt Hoch-Kameras vom Cull aus und
+  stellt den Build-Stand wieder her (restore, nicht nur skip — sonst renderte die Overview nur den
+  game-gecullten Rest). Rein: `propCullKameraAusnahme(camY, bodenY)` — Auge > 30 m über Boden.
+  Begründung: Spiel-Kamera-Auge ≈ sin(50°)·25 + 0,6 ≈ 19,8 m über Boden, max ≈ 24,5 m (Klippe
+  2,6 m + Welle 0,5 m vs. Wasser −1,6 m → Zeilendifferenz ≤ 4,7 m) → Margin > 5 m, NIE betroffen
+  (bitgleich). Overview-Auge 100 m (CAM_SETUP.overview). Boden aus `terrainHeight` (render3d),
+  im Hook bereits importiert. Overview-Shore/Ground-Kameras (Auge 26/3,2 m) bleiben im Cull —
+  offener Punkt unten.
+- **Hebel B (K2b):** `PROP_CULL_FAR_M` 60 → 90, NEU `PROP_CULL_FERN_TRIS_DECKEL = 74 000`:
+  Fern-Instanzen (60–90 m) kehren nur zurück, solange die Summe der aktiven Fern-geoTris unter dem
+  Deckel liegt (Restauration deterministisch in Build-Index-Reihenfolge, kein Flattern — Rückkehr
+  erst < FAR − HYST wie bisher, aktive werden nie evaktiert). Begründung Deckel: gemessenes
+  GLB-Fernband ≥ 60 m = 73 734 Tris = 22 % (distanz-cull-Vorher) → Deckel erlaubt das komplette
+  gemessene Band und begrenzt Zuwachs aus künftiger Fernband-Dichte (fernband-Lane baut genau da
+  aus) auf ≈ 22 %-Niveau. p95-Band 3,0 ms (Grenze 4).
+
+## Offene Punkte
+
+- Shore-/Ground-Kameras bleiben vom Cull betroffen (Auge < 30 m über Boden). K1-Brief akzeptiert
+  nur Overview (115/115). Falls AD shore-Shots leere GLB-Kulisse melden: Folgebedarf in requests.md.
+- Test-Pin tests/render3d-props-distanz-cull.test.ts:57 (`FAR 60`) wird in K4 auf 90 mitgezogen
+  (Begründung: siehe Hebel B; Fernband liegt außerhalb des sichtbaren Bodens der Spiel-Kamera,
+  sichtbarer Grund endet ~45 m — 90 m öffnet die Kulisse bis in die Nebelzone, Deckel begrenzt).
+
+## Belege
+
+- `~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-before.json` (+ `-frozen.json`)
+- `~/games/.evidence/m11-render3d-props-cull-fernband/m11-props-cull-fernband-before-{game,uebersicht}.png`
