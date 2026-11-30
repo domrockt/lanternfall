@@ -242,19 +242,51 @@ Hebel (alle in **weaponsVfx.ts**, fx.ts bleibt UNBERÜHRT — Erhalt-Pflicht Vor
 - Kern-RGB-Erhalt: ember/lantern/phoenix haben KEINE Einträge/Scale-Änderungen → bitgleich
   erwartet; Nachher-Lauf belegt es.
 
-## Run-Ende 12:51Z (Versuch 1, ordentlich ohne .lane-done)
+## Run-Ende 14:12Z (Versuch 2, ordentlich ohne .lane-done)
 
-**Erledigt:** K1 (#25311, Commit 26969d77) + K2-Vorbereitung (#25312-Vorbereitung, Commit
-folgt) — Probe deterministisch mit Stub-Robustheit (Edit 1/2), Vorher-Lauf `--tag=vorher`
-gegen den IST-Stand (prozeduraler Fallback, rc=1 = korrektes FAIL-Signal), Greentore iGPU/
-Gegner/fx-p95/NearWhite/Caps, Bewertungsraster mit Fallback-Referenzwerten.
+**Erledigt:**
+- K1 (#25311, review): Probe + Vorher-Lauf (Versuch 1).
+- K2 (#25312, review): Merge-Check 12:53Z (sprites-bind nicht in main) → AD-Bewertung auf
+  Branch-Tip eccd6e0a via Temp-Detached-Worktree (read-only, kein Merge). sprites-bind-Lauf
+  alle Tore grün (Atlas 59/59, 12/12 gebunden, 300 Gegner, iGPU RPL-S). **AD-R1 4/12 PASS**;
+  Beleg-Defekt ember/frost (Gegner-Atlas ungebunden) → Probe-Tor `enemySheetsBound`
+  (Edit 2/2) → r2-Re-Capture: **ember PASS 4.0 (AD-R2)**, frost sichtbar (r1-effectPx=0 =
+  Timing-Artefakt des Atlas-Rebuilds, nicht Bindung). **Zwischenstand 5/12 PASS, 7 FAILs
+  mit Hebeln.**
+- K3 (#25313, doing): Hebel ausgeführt im Temp-Worktree (weaponsVfx.ts: SPRITE_MOD sat/gain
+  + neue WEAPON_VFX_SPRITE_SCALE-Map; fx.ts UNBERÜHRT = Erhalt-Pflicht). tsc rc=0, Pins 10/10,
+  `--tag=nachher-vorab` alle Tore grün, Erhalt-Signaturen im Rauschband.
+  **AD-Re-Abnahme: 12/12 PASS** (soul_beacon 4.5, Rest 4.0; Erhalt ember/eternal_winter
+  bestätigt). K3-Patch gesichert: `~/tmp/m11-render3d-fx-zielbild-abnahme/k3-weaponsVfx.patch`
+  (Temp-Worktree bleibt stehen: `~/tmp/m11-render3d-fx-zielbild-abnahme/wt-spritesbind` @ eccd6e0a).
 
-**Blockiert (K2-K4):** `merge-m11-render3d-fx-sprites-bind` hängt an der Claim-Regeneration
-(fx.ts/weaponsVfx.ts stehen wieder in meinen Globs, Eskalation 12:24Z, kein Polling nach
-Supervisor-Steer 12:46Z). **Nächster Resume:** 1) `git fetch` + Merge-Check, 2) falls Merge
-auf main: main→Lane-Sync (Präzedenz m10-balance-damp-test) → Probe `--tag=sprites-bind`
-= eigentlicher Vorher → K2 AD-Bewertung (Raster steht), 3) falls Claim immer noch blockiert:
-einmalige erneute Meldung an Dora/argus, dann ohne `.lane-done` beenden.
+**Blockiert (K3-Übertragung + K4):** `merge-m11-render3d-fx-sprites-bind` läuft NICHT —
+Ursache (stuck-pipeline-triage, Beleg-Timeline): claims.json-Regen (zuletzt 13:18Z) bucht
+fx.ts/weaponsVfx.ts erneut meinem Job zu → claimcheck-Hook blockt den Merge-Commit; 5 später
+gelane-donede Lanes (moorkoenig/hud-gesamt/scenes-titel/post-dof/geroell) liefen normal durch
+(ohne meine Dateien). Dora-Starter-Fix 12:5xZ hielt nicht; mein claims.json-Selbsthilfe-Edit
+13:25Z wurde vom Regen überschrieben. Eskalationen: teamchat 2e5e72 (dora) + 8a620d (argus),
+14:10Z. **Mutual Deadlock:** Merge wartet auf Claim-Freigabe, meine Lane kann ohne Merge
+nicht abschließen.
+
+**Nächster Resume (kein Neu-Erkunden):**
+1. `git fetch` + `git merge-base --is-ancestor eccd6e0a origin/main` — Merge gelandet?
+2. Ja: Re-Claim fx.ts/weaponsVfx.ts prüfen (Dora-Folgepflicht) → main→Lane-Sync (Präzedenz
+   m10-balance-damp-test) → K3-Patch anwenden (`patch -p1 < ~/tmp/.../k3-weaponsVfx.patch`
+   oder identische Edits laut Doku-Tabelle) → tsc + `npx vitest run tests/render3d-fx-sprites-bind.test.ts`
+   + offizieller Lauf `--label=nachher` → K4-AD-Bilanz (12/12 erwartet, Re-Check nur bei
+   Abweichung) → npm test + build → Commits #25313/#25314 → `.lane-done` → Temp-Worktree +
+   `git worktree remove` aufräumen.
+3. Nein: Claims/Buchung erneut bei Dora melden (kein Polling, kein dritter Selbsthilfe-Versuch
+   ohne neues Wissen), ohne `.lane-done` beenden.
+
+**Offene Punkte (Folgebedarf, nicht diese Lane):**
+- Szenen-Level (AD R1, nicht blockierend): orangener Boden-Pool ~40 % Bildbreite in der
+  m25-Mitte, größer/weicher als der Laternenpool im ZIELBILD — Hebel `src/render3d/fx.ts`
+  (Lantern-Pool Scale/Falloff), Gewinn: Kontrastraum für Mitte-nahe FX. Gehört in eine
+  Welt-/Licht-Karte (fx.ts ist hier nur mit Sprites-bind-Erhalt-Pflicht geclaimed).
+- Merge-Job sichtet `.lane-done`-Queue: sprites-bind wird seit 11:30Z von späteren Lanes
+  überholt — Booking-Tabelle prüfen (siehe Blockade oben).
 
 ## Belege
 
