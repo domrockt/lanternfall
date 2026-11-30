@@ -204,6 +204,14 @@ tsc rc=0 · tests/render3d-fx-sprites-bind.test.ts 10/10 grün (Pins: gain<1 fla
 soul erfüllt 0.7/0.7/0.75, storm gain>1 erfüllt 1.15, ember-Identität bitgleich, Near-White-
 Korridor eingehalten). Probe-Pass alle Tore.
 
+**AD-Re-Abnahme (13:59Z, selbster Subagent): 12/12 PASS** — frost 4.0 („Hebel saß"), storm
+4.0, flail 4.0, soul_beacon 4.5 („stärkste Verbesserung"), thunder_seal 4.0, wrath_pendulum
+4.0, thorn_storm 4.0; Erhalt-Stichprobe ember + eternal_winter bestätigt (keine Regression,
+Muss-nichts/Nachbessern-nichts). Szenen-Level-Hinweis (R1, NICHT blockierend, eigene
+Welt-/Licht-Karte): orangener Boden-Pool ~40 % Bildbreite größer/weicher als der
+Lanternenpool im ZIELBILD — Hebel fx.ts Lantern-Pool Scale/Falloff, als Folgebedarf
+dokumentiert (Abschnitt Offene Punkte).
+
 Blocker bis Merge-Landing: fx.ts/weaponsVfx.ts auf dem Branch sind PRE-sprites-bind —
 K3-Edits erst nach main→Lane-Sync (sonst Merge-Konflikte gegen die Bindungs-Lane).
 Claim-Lage: Dora entblockte 12:5xZ (Starter-Datei), Regen 13:08Z hatte die Globs erneut
