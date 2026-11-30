@@ -470,3 +470,50 @@ bitte). Checkback 2 (14:15Z) → Merge gelandet? sonst ordentliches Run-Ende ohn
   flail sat 1.1/gain 0.55, soul_beacon sat 2.1, Testpins, Probe-Capture 60%-TTL);
   (4) `npx tsc --noEmit` + gezielte Tests + einmal Probe --label=nachher3; (5)
   Lane-Doku abschließen, `.lane-done` (AD 12/12 ≥ 4.0 als Beleg zitieren).
+
+## Run-Ende Versuch 3 (14:29Z, ordentlich OHNE .lane-done)
+
+**Inhaltlich abgeschlossen:** AD PASS 12/12 (dreifach gekreuzt: 4.2/4.5 storm, 4.0 flail,
+4.1/4.25 soul_beacon, 9x 4.0 behalten; Erhalt-Pflicht Kern-Bänder bestanden, Near-White
+0.0 %, alle Probe-Tore PASS in vorab/nachher/nachher2). K4-Messung + AD-Abnahme erfüllt.
+
+**Einzig offener Schritt (nicht Lane-intern lösbar):** Merge-Landing von
+m11-render3d-fx-sprites-bind (Tip eccd6e0a, .lane-done liegt vor, Claim-Blocker seit
+13:5xZ geräumt, Re-Buchungsbitte teamchat 2e5e72 → c6e8cb → 6d85c2 an Dora/argus).
+Belegt: main ist aktiv (gem-glint 14:0xZ gemergt), nur sprites-bind wird nicht gebucht.
+
+**Übergabepaket für den nächsten Resume (kein Neu-Erkunden, ~15 min):**
+1. `git merge-base --is-ancestor eccd6e0a origin/main` — gelandet?
+2. Ja → (a) claims.json self-claim: src/render3d/weaponsVfx.ts +
+   tests/render3d-weapon-fx-zielbild.test.ts (Folgepflicht 13:48Z); (b) main→Lane-Sync
+   (`git merge origin/main`, Präzedenz m10-balance-damp-test); (c)
+   `patch -p1 < ~/tmp/m11-render3d-fx-zielbild-abnahme/k3-r3-fixrunde.patch`
+   (weaponsVfx.ts + 2 Testpins + Probe-Capture-Fix, Header geprüft); (d)
+   `npx tsc --noEmit` + `npx vitest run tests/render3d-fx-sprites-bind.test.ts
+   tests/render3d-weapon-fx-zielbild.test.ts tests/render3d-evo-shape.test.ts`; (e)
+   Commit #25313 (K3) und #25314 (K4-Evidence-Verweise) mit Präfix M6-…; (f) einmal
+   `npm test` + `npm run build`; (g) `.lane-done` + Temp-Worktree
+   (`~/tmp/m11-render3d-fx-zielbild-abnahme/wt-spritesbind`) aufräumen.
+3. Nein → Merge-Buchung erneut eskalieren (1x teamchat), Run ohne .lane-done beenden.
+   Die Lane hat ALLES geliefert; der Blocker liegt ausschließlich in der Merge-Pipeline.
+
+**Karten:** #25311/#25312 review, #25313/#25314 → blocked (Grund: Merge-Buchung).
+
+## Versuch 3/4-Koordination, 14:3xZ — ABSCHLUSS: K3 committet, K4 abgenommen
+
+Der parallele Versuch-4-Run (beendet, 228b2aca) hatte den main→Lane-Sync + sprites-bind
+(a760a525) als merge-main-sync 149b2dc1 in den Lane-Branch geholt und den K3-Patch
+uncommitted hinterlassen. Worktree-Verifikation: alle 4 K3-Dateien byte-identisch zum
+AD-geprüften Temp-Worktree-Stand (diff -q 4/4 leer), keine fremden Claims.
+- **#25313 K3 committet: c8b9836c** (tsc rc=0, Ziel-Tests 45/45 vor dem Commit).
+- **#25314 K4:** Re-Läufe --label=nachher/nachher2 (alle Tore PASS, Renderer Mesa Intel
+  RPL-S), AD PASS 12/12 (dreifach gekreuzt: storm 4.2/4.25/4.5, flail 4.0×2, soul_beacon
+  4.0/4.1/4.25; 9x 4.0 behalten). Abnahme-Bilder (16: 12 Stills + Gruppe/Sheet-Bögen
+  nachher2) unter shots/abnahme/, Mess-JSONs in ~/games/.evidence/m11-render3d-fx-
+- zielbild-abnahme/. Optionaler Letzt-Schliff (kein Blocker): soul_beacon Kern-Tint
+  weiß→cyan, flail Kern-Blob innere Schattierung, storm Wirbelfahnen-Kante.
+- Erhalt-Pflicht: fx.ts NIE berührt; ember/lantern/phoenix/eternal_winter Kern-Bänder
+  ≤ Baseline +1.3 pp; KUEHL/CORE_MIX/CORE_TINT-Pins unangetastet; FX-Caps unverändert.
+
+Damit ist das Briefing-Ziel erfüllt: jede Waffe UND jede Evolution gegen ZIELBILD +
+REF-effekt-winter bewertet, alle FAILs gemessen UND gefixt, 12/12 ≥ 4/5.
