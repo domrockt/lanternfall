@@ -1,0 +1,29 @@
+Lane m11-render3d-wisp-nahband — abgeschlossen (AD PASS 4/5, reviewer PASS).
+
+Ziel: Nah-Lesung des WISP klären und fixen (offene Punkte wisp-ruinen-anker
+Fehl-Attributions-Verdacht + wisp-form-details kernlose Blasen / Bodenbindung).
+
+Ergebnis (K1-K4, Commits 444fa93a / f0ddff63 / a107e363 / e185273c):
+- K1 Ursachen-Trennung (Probe scripts/m11-wisp-nahband-probe.mjs): WISP-Shader
+  unschuldig — Kern OHNE Laterne Hue 171,8° / 0 % warm (Familie 165–200°);
+  warm-Verschub MIT Laterne (−26°, +17 pp warm) kommt aus dem additiven
+  Lantern-Glow-Sprite + beleuchtetem Terrain (lights.ts-Domäne, an tech-lead
+  gemeldet; WISP-Material statisch nicht patchbar — kein vWorld/uLantern).
+  Mip-Profil: Kern-Alpha 162 @ L5 (< 191) = kernlose Blasen mechanisch erklärt.
+- K2 Fix: WISP-Mip-Kette mit tiefem Alpha-Max (WISP_MIP_ACCENT_LEVELS 6,
+  buildAtlasMipChain parametrisiert, Atlas-Default 2 unverändert) — Kern-Alpha
+  ≥ 191 bis L7; WISP_TINT_OFF-Chroma 0.43 → 0.52 (Warm-Wash-Reserve).
+- K3 Fix: wispHover skalen-relativ (≤ 0.30·Kante < Halo-Radius 0.4375·Kante)
+  + Drift ±0.15 → ±0.10 m.
+- K4 AD-Abnahme: PASS 4/5 (Farbe 4,5 / kernlos 4,5 / Boden 4 / Gesamt 4),
+  kein muss-neu; reviewer PASS (4 Nits behoben).
+
+Messwerte Vorher → Nachher: ground-Türkis 4,18 → 6,46 % (Tor 3–12),
+Near-White 2,28 → 2,30 % (< 4), freischwebende Halos 150/150 → 0/150,
+Kern @ Mip-L5 162 → 255, JS-Fehler 0/0, iGPU RPL-S. Suite 4574/4574,
+tsc rc=0, build rc=0. ERHALT-Pins aller Vorgänger-Lanes grün.
+
+Offen (Folge-Bedarf, gemeldet): lights.ts-Lantern-Glow-Dämpfung nahe hellen
+Additiva; Gegner-Billboard-Platzhalter-Anmutung im Nahband (AD-Kann).
+Belege: ~/games/.evidence/m11-render3d-wisp-nahband/ + shots/abnahme/m11-wisp-nahband-*.
+Doku: docs/lanes/m11-render3d-wisp-nahband.md.
