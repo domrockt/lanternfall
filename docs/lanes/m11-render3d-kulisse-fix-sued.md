@@ -192,3 +192,17 @@ Lead/AD) oder Bäume aus der Süd-Kulisse ziehen (AD-Alternative) oder Süd-
 Kulisse ohne Baum-Silhouette abnehmen. Ohne diese Entscheidung ist das AD-Tor
 4/5 nicht erreichbar — alles andere (Wände W/O/N, Face, Backdrop, Nebelbank,
 Gates G1/G2/G3/G5-w/G6) ist ausgereift und committed.
+
+### Versuch 3 (10:07Z) — Entscheidungs-Eskalation + Stand-Verifikation
+
+Kartenstand: #23944/#23945/#23946 done, #23947 blocked (Baum-Pin-Entscheidung).
+Entscheidungs-Frage c85cf4 (10:04Z an art-director) war nach 3 min unbeantwortet;
+Eskalation an Argus als Post a57c3d (10:07Z, zu c85cf4) mit den drei Optionen
+(a) L3-Pin anheben topMaxM ~7,5 / (b) Sued-Baeume ziehen / (c) Sued ohne
+Baum-Silhouette abnehmen. Kein 4. Baum-Versuch (3-Anläufe-Regel).
+
+Stand-Verifikation ohne Aenderungen: `npx tsc --noEmit` rc=0; gezielte Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 gruen (328 ms);
+Worktree clean. Check-back-Automatik 10:34Z: Antwort abwarten, bei Entscheidung
+K4 fertigstellen + `.lane-done`, ohne Entscheidung zweite Pruefung 20 min spaeter,
+dann Run ordentlich beenden (Lane wartet auf Lead/AD).
