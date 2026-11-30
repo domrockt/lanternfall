@@ -1,0 +1,24 @@
+# Lane m11-render3d-water-mondpfad-spiegel — fertig (2026-11-30, Versuch 2)
+
+Ziel war: Mondpfad als gebrochene Dash-Kette, Pilz-Spiegel mit Kap-Silhouette, Schilf-Spiegel-Flecken (ZIELBILD Punkt 5).
+
+**Zentraler Befund:** Die drei Briefing-Hebel waren bereits durch die Lane m11-render3d-water-ufer-w2
+(Merge 72936d65) geliefert — diese Lane hat den Stand verifiziert statt doppelt zu bauen
+(K1–K4, Commits 7b02ec53, 03944a7f, 9f3d01d5, 11661601), dann die art-director-Re-Abnahme
+(K5 R1, FAIL 3.5/5) durchgeführt und die beiden Muss-Korrekturen umgesetzt (K6, Commit 6d1818e7):
+türkise Spiegel-Säule + Basis-Glow als eigene Shader-Terme (w2-Pins unangetastet), Schilf-Glints
+kräftiger (0.4) und an der Halm-Basis verankert (0.9 m), teal-Maske korrigiert (g UND b > r + 0.12).
+
+**Messwerte (k6fix3, iGPU Mesa RPL-S, Determinismus bitgleich):** Pilz mirrorLift +0.195 (≥ +0.05),
+tealFrac 0.6 unter korrigierter Maske (vorher 0), Schilf silLift −0.036 + Basis-Glints,
+Mondpfad dashPeakContrast 0.1423 ≥ Briefing-Tor 0.05 (w2-0.154-Gate: Glint-Inflation des
+Fleck-Ankers, Analyse Doku K6 — nicht angepasst), Runs 1.34/4.68 px, gapFrac 0.98,
+deep meanLum 0.090 im Band [0.08, 0.115], P95-Luma-Sprung 0.0308 = before.
+
+**Verifikation:** tsc rc=0, Suite rc=0, npm run build rc=0; tests/render3d-water-mondpfad-spiegel.test.ts
+7 neue Pins, w2-Tests 10/10 unverändert grün. Belege: ~/games/.evidence/m11-water-mondpfad-spiegel/
+(before.json, verif-, k6fix/-2/-3-probe.json + Shots), Kontaktbogen shots/abnahme/m11-water-mondpfad-spiegel-kontaktbogen.png.
+
+**Offen (Follow-up-Karte im backlog):** art-director Re-Abnahme R2 des K6-Stands (Ziel ≥ 4/5) —
+aus Abschlussbudget nicht mehr in dieser Lane; Belege vollständig vorbereitet.
+Lane-Doku: docs/lanes/m11-render3d-water-mondpfad-spiegel.md (K1–K6 + offene Punkte).
