@@ -1344,51 +1344,40 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     while (x < F) {
       const step = MOOR_TREE_BAND.stepMin + (MOOR_TREE_BAND.stepMax - MOOR_TREE_BAND.stepMin) * hashR(s, 0xb001, SEED ^ 0x8e10);
       const cx = Math.min(F - 0.4, x + step / 2);
-      const zt = MOOR_TREE_BAND.zMin + (MOOR_TREE_BAND.zMax - MOOR_TREE_BAND.zMin) * hashR(s, 0xb002, SEED ^ 0x8e11);
-      // Kronen-Welthöhe ≤ topMaxM (Welt-Y) — L3-Pin, NICHT höher.
-      const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * hashR(s, 0xb003, SEED ^ 0x8e12);
+      const zt = MOOR_TREE_BAND.zMax - (MOOR_TREE_BAND.zMax - MOOR_TREE_BAND.zMin) * hashR(s, 0xb002, SEED ^ 0x8e11) ** 2; // quadratisch → Verteilung Richtung Klippe (Pin z∈[−5,−3] unverändert)
+      // K1-AD-Fix R5 (kulisse-fix-sued): Kronen müssen die Lippenlinie des Süd-
+      // Frames kreuzen (AD-Muss). Projektionsrechnung (Süd-Game-Kamera, eye y≈19.4,
+      // Lippe z=0/y=0.6 → Depression 53,3°): ein Baumtop kreuzt die Lippe auf dem
+      // Screen nur wenn y > 19,4 − 1,347·d — bei klippennahen Bäumen (z→−3,
+      // d≈11 m) genügen 4,6 m, bei z=−5 wären 6,3 m nötig (> L3-Pin 5,0).
+      // → Höhen korreliert mit der Klippennähe (beide Pins bleiben: Band
+      // z∈[−5,−3], Top ≤ 5,0), höchste Kronen stehen direkt an der Klippe.
+      const zNear = (MOOR_TREE_BAND.zMax - zt) / (MOOR_TREE_BAND.zMax - MOOR_TREE_BAND.zMin);
+      const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * Math.min(1, 0.2 + 0.75 * zNear + 0.1 * hashR(s, 0xb003, SEED ^ 0x8e12));
       const w = MOOR_TREE_BAND.widthMin + (MOOR_TREE_BAND.widthMax - MOOR_TREE_BAND.widthMin) * hashR(s, 0xb004, SEED ^ 0x8e13);
       const tint = MOOR_TREE_BAND.tintMin + (MOOR_TREE_BAND.tintMax - MOOR_TREE_BAND.tintMin) * hashR(s, 0xb005, SEED ^ 0x8e14);
-      // K1-AD-Fix Runde 4 (kulisse-fix-sued): Kronen lesbar machen — vertikaler
-      // Mond-Gradient je Abschnitt (Fuß dunkel → Kante hell, liest als
-      // Silhouettenkante gegen den Nacht-Himmel) + stärkere Konus-Stufung
-      // (Stamm 0.5×, Krone 1.9×/1.25×). Keine Überlappung, Top ≤ 5.0 (L3-Pin).
-      const trunkW = w * 0.5;
-      const h1 = floorY + 0.45 * (topY - floorY);
-      const h2 = floorY + 0.72 * (topY - floorY);
-      const mark = buf.pos.length / 3;
-      barrierQuad(
-        buf,
-        [cx - trunkW / 2, floorY, zt],
-        [cx + trunkW / 2, floorY, zt],
-        [cx + trunkW / 2, h1, zt],
-        [cx - trunkW / 2, h1, zt],
-        [0, 0, -1],
-        [tint * 0.55, tint * 0.55, tint * 0.85, tint * 0.85],
-      );
-      barrierWeights(buf, mark, WOOD);
-      const mark2 = buf.pos.length / 3;
-      barrierQuad(
-        buf,
-        [cx - w * 1.9, h1, zt],
-        [cx + w * 1.9, h1, zt],
-        [cx + w * 1.9, h2, zt],
-        [cx - w * 1.9, h2, zt],
-        [0, 0, -1],
-        [tint * 0.8, tint * 0.8, tint * 1.1, tint * 1.1],
-      );
-      barrierWeights(buf, mark2, WOOD);
-      const mark3 = buf.pos.length / 3;
-      barrierQuad(
-        buf,
-        [cx - w * 1.25, h2, zt],
-        [cx + w * 1.25, h2, zt],
-        [cx + w * 1.25, topY, zt],
-        [cx - w * 1.25, topY, zt],
-        [0, 0, -1],
-        [tint * 1.05, tint * 1.05, tint * 1.4, tint * 1.4],
-      );
-      barrierWeights(buf, mark3, WOOD);
+      // K1-AD-Fix R5: 4 sichtbar schmaler werdende Konus-Stufen mit VERSETZTEN
+      // Ecken (jede Stufe leicht aus der Mitte gerückt) + messbarer Rim (obere
+      // Kanten-Vertices 1,7×). Aneinanderstoßende Bänder, keine Überlappung.
+      const trunkW = w * 0.45;
+      const y1 = floorY + 0.4 * (topY - floorY);
+      const y2 = floorY + 0.62 * (topY - floorY);
+      const y3 = floorY + 0.82 * (topY - floorY);
+      const o1 = w * 0.15 * (hashR(s, 0xb006, SEED ^ 0x8e15) > 0.5 ? 1 : -1);
+      const o2 = -o1;
+      const mk = () => buf.pos.length / 3;
+      let m = mk();
+      barrierQuad(buf, [cx - trunkW / 2, floorY, zt], [cx + trunkW / 2, floorY, zt], [cx + trunkW / 2, y1, zt], [cx - trunkW / 2, y1, zt], [0, 0, -1], [tint * 0.5, tint * 0.5, tint * 0.8, tint * 0.8]);
+      barrierWeights(buf, m, WOOD);
+      m = mk();
+      barrierQuad(buf, [cx - w * 1.6 + o1, y1, zt], [cx + w * 1.6 + o1, y1, zt], [cx + w * 1.6 + o1, y2, zt], [cx - w * 1.6 + o1, y2, zt], [0, 0, -1], [tint * 0.75, tint * 0.75, tint * 1.1, tint * 1.1]);
+      barrierWeights(buf, m, WOOD);
+      m = mk();
+      barrierQuad(buf, [cx - w * 1.15 + o2, y2, zt], [cx + w * 1.15 + o2, y2, zt], [cx + w * 1.15 + o2, y3, zt], [cx - w * 1.15 + o2, y3, zt], [0, 0, -1], [tint * 1.0, tint * 1.0, tint * 1.35, tint * 1.35]);
+      barrierWeights(buf, m, WOOD);
+      m = mk();
+      barrierQuad(buf, [cx - w * 0.7, y3, zt], [cx + w * 0.7, y3, zt], [cx + w * 0.7, topY, zt], [cx - w * 0.7, topY, zt], [0, 0, -1], [tint * 1.25, tint * 1.25, tint * 1.7, tint * 1.9]);
+      barrierWeights(buf, m, WOOD);
       x += step;
       s++;
     }

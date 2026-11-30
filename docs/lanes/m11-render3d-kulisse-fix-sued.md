@@ -169,3 +169,26 @@ Grundhelligkeit. Enger Zyklus 377d1b34: Fels-UV-Wellenversatz (sin entlang der
 Wandkoordinate), Desat −15 % (G5-west 0,39 → 0,28, weiter PASS), Backdrop-Kronen
 0,5 → 0,35, Bäume mit Konus-Stufung 0,5×/1,9×/1,25× + Mond-Gradient 0,55× → 1,4×.
 Gates nachher9: G1 0,15 / G2 0,23 / G3 0,034 / G5-west 0,28 / G6 PASS.
+
+### AD-Runde 5 (FAIL 3,2/5) + Baum-Deckenanalyse (Versuch-Stopp nach 3 Anläufen)
+
+R5 bestätigt: nord 3,5 (Wellen-Schichten organisch, brightPct 9,3 % im Korridor,
+flatGreen 0,1 %), west 3,5 (Wand fertig, Mondkante sauber), sued 2,5 (Face-Wellen
+✓, Bäume = Rechteck-Monolithe). Der Lane-Pass hängt an EINEM Punkt: lesbare
+Tannen-Silhouetten über der Lippe.
+
+**Strukturelle Decke (Projektionsrechnung, Süd-Game-Kamera eye y≈19,4−g, z≈−14):**
+Ein Baumtop kreuzt die Lippenlinie (Lippe z=0, y=0,6 → Depression 53,2°) nur bei
+y > 19,4 − 1,347·d. Bei z=−4 (d=10 m): 5,9 m — ÜBER dem L3-Pin (≤ 5,0 m). Bei
+z=−3 (d=11 m): 4,6 m — nur ~17 px über der Lippe. Umgesetzte Versuche (R3 Kronen-
+Quads, R4 Konus+Mond-Gradient, R5/R6 Höhen-z-Korrelation + z²-Bias Richtung
+Klippe + 4 Stufen mit versetzten Ecken + Rim 1,9×): alle innerhalb der Pins,
+max. ~20 px Kreuzung — im Bild nicht als "über der Lippe" lesbar. G3 fällt
+dadurch auf 0,021 (Tor 0,02 — knapp PASS).
+
+**→ Stopp nach 3 Anläufen (Regel). Der Blocker ist eine Pin-Entscheidung:**
+entweder L3-Pin anheben (topMaxM ~7,5 für klippennahe Bäume — Bedarf an
+Lead/AD) oder Bäume aus der Süd-Kulisse ziehen (AD-Alternative) oder Süd-
+Kulisse ohne Baum-Silhouette abnehmen. Ohne diese Entscheidung ist das AD-Tor
+4/5 nicht erreichbar — alles andere (Wände W/O/N, Face, Backdrop, Nebelbank,
+Gates G1/G2/G3/G5-w/G6) ist ausgereift und committed.
