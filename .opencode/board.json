@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25432,
+  "next": 25476,
   "cards": [
     {
       "id": 1,
@@ -43993,6 +43993,48 @@
       ],
       "created": "2026-11-30T07:16:00Z",
       "updated": "2026-11-30T11:05:12Z"
+    },
+    {
+      "id": 25472,
+      "title": "m11-wasser-schilf-zaehler-v2 K1: Differenzbild-Probe-Skript (2 Frames je Horst, mit/ohne)",
+      "description": "NEUES Probe-Skript scripts/m11-wasser-schilf-zaehler-v2.mjs (frozen m11-wasser-schilf-stufen-probe.mjs unangetastet): je Horst 2 Frames (mit/ohne Horst-Uniform), Differenzbild isoliert das Horst-Silhouetten-Signal, Stufen-Zählung auf der Differenz (fixe kleine Schwelle statt Hintergrund-Median — Ufer-Saettigung behoben). Erhalt: T=7.25, Determinismus 2x bitgleich, iGPU-Pflicht, KEIN water.ts-Edit, dashPeakContrast-Tor 0.05 unangetastet. AE: Skript committet, erster Lauf mit Beleg-JSON in ~/games/.evidence/m11-wasser-schilf-zaehler-v2/.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T12:29:38Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start (Versuch 3): Briefing gelesen, Lehren gelesen, Inbox geprueft (nichts an die Lane adressiert). K1: Differenzbild-Probe-Skript wird angelegt."
+        }
+      ],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T12:29:38Z"
+    },
+    {
+      "id": 25473,
+      "title": "m11-wasser-schilf-zaehler-v2 K2: Validierung gegen JS-Truth ueber alle 40 Gegenprobe-Horste",
+      "description": "Gegenprobe Pixel-Differenz vs. reedMirrorSilhouetteAt ueber dieselben 3 Seeds (1234/5555/90210, Flachwasser-Band) wie die Vorgaenger-Gegenprobe: Ziel 0 Abweichungen > 1 Stufe INKLUSIVE saturated-Klasse (7/40 dev>1 beim Vorgaenger). Determinismus 2x bitgleich; rendererValid, kein SwiftShader. Max 2 Edit-Iterationen am Skript (Argus-Bremse). AE: Validierungs-JSON mit perHorst dev-Tabelle, pass:true.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T12:29:28Z"
+    },
+    {
+      "id": 25474,
+      "title": "m11-wasser-schilf-zaehler-v2 K3: Urteil am live-main-Stand + Lane-Doku",
+      "description": "Misst der v2-Zaehler am live-main-Stand (natuerliche uReeds aus Ring-Maske, Seed 1234) dieselben Stufen wie die JS-Truth? Falls ja: dashPeakContrast-Tor (0.05, bleibt) kuenftig auf dem v2-Zaehler pruefbar. Erkenntnis + Empfehlung in docs/lanes/m11-wasser-schilf-zaehler-v2.md. AE: Doku mit Urteil + Zahlen + Belegpfaden.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T12:29:28Z"
+    },
+    {
+      "id": 25475,
+      "title": "m11-wasser-schilf-zaehler-v2 K4: Abnahme-Shots (Differenzbilder + Validierungstabelle)",
+      "description": "shots/abnahme/m11-schilf-zaehler-v2-*.png: Differenzbilder (amplified, mit/ohne-Horst) mindestens eines saturated-kontaminierten und eines sauberen Horsts + Validierungstabelle. AE: Shots gesehen (Vergrößern 2-4x nearest), in Lane-Doku referenziert, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T12:29:28Z"
     }
   ]
 }
