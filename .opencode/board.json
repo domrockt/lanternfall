@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26558,
+  "next": 26602,
   "cards": [
     {
       "id": 1,
@@ -46033,6 +46033,70 @@
       ],
       "created": "2026-11-30T12:29:28Z",
       "updated": "2026-11-30T13:12:06Z"
+    },
+    {
+      "id": 26558,
+      "title": "m11-render3d-kulisse-wand-flaeche K1: Vorher-Probe \u2014 O/W-Mauer-Luma + Boden-Rechteck (game25)",
+      "description": "Reproduziere O/W-Mauer-Nah-Shots + Spawn-Rueckraum-Shot (game25-Kamera). Probe-JSON: Luma-Mittel Mauerflaeche O/W vs Referenz-Flaeche; Ausdehnung Boden-Rechteck in Weltkoordinaten. Abnahme: Probe-JSON in ~/games/.evidence/m11-render3d-kulisse-wand-flaeche/, Renderer-String enthalten, committet (Vorher-Baseline vor jedem Fix). [lane #26227]",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26227, Merge e74bb3c3 \u2014 Wand-Auswasch-Fix im Merge (WALL_FACE_DAMP 0.35, Mid-Face 122->65 im Zielband 45-85)"
+        }
+      ],
+      "created": "2026-11-30T17:09:02Z",
+      "updated": "2026-11-30T17:09:47Z"
+    },
+    {
+      "id": 26559,
+      "title": "m11-render3d-kulisse-wand-flaeche K2: Mauerflaeche \u2014 Auswasch-Helligkeit O/W daempfen/strukturieren",
+      "description": "Hebel im worldfield-Material-/Vertexfarbe-Pfad der Wand; Krone/Fuss/Geometrie unveraendert, PROP_GEROELL_LICHT nicht erhoehen, terrain.ts unangetastet. Abnahme: Luma-Zahlen Mauerflaeche klar dunkler als Vorher, ohne Schwarz-Blob; tsc + gezielte Tests gruen; Commit #<Karte>. [lane #26228]",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26228, Merge e74bb3c3 \u2014 WALL_FACE_DAMP 0.35 im Merge, Suite 4959 gruen"
+        }
+      ],
+      "created": "2026-11-30T17:09:02Z",
+      "updated": "2026-11-30T17:09:47Z"
+    },
+    {
+      "id": 26560,
+      "title": "m11-render3d-kulisse-wand-flaeche K3: Boden-Rechteck hinter Spawn (game25) root-causen + beheben",
+      "description": "Root-Cause im Vertexfarbe-/Lichtkreis-/Decal-Pfad; Ursache in der Lane-Doku festhalten (Hebel-Empfehlung, falls ausserhalb). Abnahme: Rechteck in Nachher-Shot nicht mehr sichtbar (gleiche game25-Pose), Ursache dokumentiert; Commit #<Karte>. [lane #26229]",
+      "column": "blocked",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26229, Merge e74bb3c3 \u2014 bleibt blocked: Root-Cause/Hebel-Empfehlung in docs/lanes/m11-render3d-kulisse-wand-flaeche.md (Abschlussbudget)"
+        }
+      ],
+      "created": "2026-11-30T17:09:03Z",
+      "updated": "2026-11-30T17:09:47Z"
+    },
+    {
+      "id": 26561,
+      "title": "m11-render3d-kulisse-wand-flaeche K4: Nachher-Probe + Doku + Abnahme",
+      "description": "Nachher-Shots gleiche Posen, Luma-Zahlen im Zielband (Mauer dunkler, kein Schwarz-Blob, Boden-Rechteck weg), alle Erhalt-Gates gruen (npm test + build), Renderer-String je Beleg, docs/lanes/m11-render3d-kulisse-wand-flaeche.md, .lane-done. [lane #26230]",
+      "column": "blocked",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26230, Merge e74bb3c3 \u2014 bleibt blocked: Abnahme-Shots Restbedarf, Lane-Doku Offene Punkte"
+        }
+      ],
+      "created": "2026-11-30T17:09:03Z",
+      "updated": "2026-11-30T17:09:47Z"
     }
   ]
 }
