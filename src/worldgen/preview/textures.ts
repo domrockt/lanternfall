@@ -472,18 +472,25 @@ function paintCrack(c: SpriteCanvas, ox: number): void {
   const cx = ox + u(16);
   const cy = u(16);
   let y = 0;
+  // K3 (m11-worldgen-groundtex-kontrast-pool): Riss-Kontrast ×2 — Kern 2-3 px
+  // (ink-Tiefenkern + emberShadow-Flanke, vorher 1 px emberShadow), heller
+  // Kantensaum 1 px (emberDark — Licht fängt an der Bruchkante). Formen/
+  // Verzweigung unverändert.
   for (let x = -u(13); x <= u(13); x++) {
     y += rand() < 0.35 ? (rand() < 0.5 ? -1 : 1) : 0;
     y = Math.max(-u(4), Math.min(u(4), y));
-    c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow
-    if (rand() < 0.22) c.set(cx + x, cy + y + 1, rgb(PAL[14]));
-    if (rand() < 0.1) c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenkern
+    c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenkern
+    c.set(cx + x, cy + y + 1, rgb(PAL[14])); // emberShadow — Kernflanke (2 px)
+    if (rand() < 0.5) c.set(cx + x, cy + y - 1, rgb(PAL[14])); // 3. Kern-px
+    if (rand() < 0.5) c.set(cx + x, cy + y + 2, rgb(PAL[15])); // Kantensaum hell
+    if (rand() < 0.35) c.set(cx + x, cy + y - 2, rgb(PAL[15])); // Saum oben
     // kurze Verzweigung
     if (rand() < 0.06) {
       const dir = rand() < 0.5 ? -1 : 1;
       const len = u(2) + ((rand() * u(3)) | 0);
       for (let s = 1; s <= len; s++) {
-        c.set(cx + x + s, cy + y + dir * s, rgb(PAL[14]));
+        c.set(cx + x + s, cy + y + dir * s, rgb(PAL[0]));
+        c.set(cx + x + s, cy + y + dir * s + Math.sign(dir), rgb(PAL[14]));
         if (s === len) c.set(cx + x + s, cy + y + dir * s, rgb(PAL[0]));
       }
     }
@@ -555,13 +562,16 @@ function paintRinne(c: SpriteCanvas, ox: number): void {
   const cx = ox + u(16);
   const cy = u(16);
   let y = 0;
+  // K3 (m11-worldgen-groundtex-kontrast-pool): Rinnen-Kontrast ×2 — Tiefenkern
+  // ink (vorher nur 12 %-Punkte), Kern 2-3 px, emberDark-Saum beidseitig.
   for (let x = -u(13); x <= u(13); x++) {
     y += rand() < 0.3 ? (rand() < 0.5 ? -1 : 1) : 0;
     y = Math.max(-u(3), Math.min(u(3), y));
-    c.set(cx + x, cy + y, rgb(PAL[14])); // emberShadow
-    c.set(cx + x, cy + y + 1, rgb(PAL[14]));
-    if (rand() < 0.5) c.set(cx + x, cy + y + 2, rgb(PAL[15])); // emberDark — Fahrkante
-    if (rand() < 0.12) c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenpunkte
+    c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenkern
+    c.set(cx + x, cy + y + 1, rgb(PAL[14])); // emberShadow — Kernflanke
+    if (rand() < 0.5) c.set(cx + x, cy + y - 1, rgb(PAL[14])); // 3. Kern-px
+    c.set(cx + x, cy + y + 2, rgb(PAL[15])); // emberDark — Saum unten
+    if (rand() < 0.4) c.set(cx + x, cy + y - 2, rgb(PAL[15])); // Saum oben
   }
 }
 

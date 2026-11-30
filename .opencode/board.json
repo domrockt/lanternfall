@@ -38874,10 +38874,16 @@
       "id": 23139,
       "title": "m11-worldgen-groundtex-kontrast-pool K3: Decal-Dichte < 3 m + Riss-/Rinnen-Kontrast ×2 (Kerne 2–3 px + Saum bleiben)",
       "description": "assets/world/detail-set.ts (unclaimed, minimal, in Lane-Doku begründet): densityPerChunk der flachen Boden-Decals (crack/tritte/rinne/puddle/root/moss_fleck) heben, so dass die Probe messbar mehr Decals < 3 m um den Anker zeigt; bestehende Test-Pins prüfen/anpassen. src/worldgen/groundtex.ts: Riss-Kontrast ×2 (Kern dunkler/Saum heller), Risskerne 2–3 px + 1-px-Saum UNVERÄNDERT in Breite. AK: Probe-JSON Decal-Zahl < 3 m >= 2× Vorher, Riss-Kontrast-Ratio >= 2× Vorher; gezielte Tests grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T01:28:41Z",
+          "by": "build",
+          "text": "todo → doing: K3 startet (umgestellt auf die sichtbaren <16-m-Hebel): Decal-Dichte in detail-set.ts + Riss-/Rinnen-DECAL-Kontrast ×2 in den Sprite-Malern preview/textures.ts (groundtex tot im Live-Pfad, s. K2-Befund; beides unclaimed, Begründung in der Lane-Doku)."
+        }
+      ],
       "created": "2026-11-30T00:56:35Z",
-      "updated": "2026-11-30T00:56:35Z"
+      "updated": "2026-11-30T01:28:41Z"
     },
     {
       "id": 23140,
