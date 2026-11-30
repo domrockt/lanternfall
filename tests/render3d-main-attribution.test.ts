@@ -19,6 +19,7 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync } from "node:fs";
+// @ts-ignore — .mjs ohne Declaration (Probe-Helper sind JS, Verträge im Test gepinnt).
 import { restJsMs, pixelDiff, REST_JS_LIMIT_MS } from "../scripts/m11-main-attribution-probe.mjs";
 
 const MAIN_SRC = readFileSync(new URL("../src/render3d/main.ts", import.meta.url), "utf8");
