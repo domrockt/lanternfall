@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26666,
+  "next": 26674,
   "cards": [
     {
       "id": 1,
@@ -46039,7 +46039,7 @@
         {
           "at": "2026-11-30T17:09:47Z",
           "by": "build",
-          "text": "lane #26230, Merge e74bb3c3 \u2014 bleibt blocked: Abnahme-Shots Restbedarf, Lane-Doku Offene Punkte"
+          "text": "lane #26230, Merge e74bb3c3 — bleibt blocked: Abnahme-Shots Restbedarf, Lane-Doku Offene Punkte"
         }
       ],
       "created": "2026-11-30T17:09:03Z",
@@ -46048,19 +46048,19 @@
     {
       "id": 26602,
       "title": "m11-render3d-wasser-hash-fround K1: Vorher-Node-Check (fract-Dekorrelation 15/16)",
-      "description": "Node-Check aus der Root-Cause-Meldung reproduzieren: JS-waterCellHash (float64) vs. float32-Emulation (fround) je (ri,cell)-Paar der Schilf-Spiegel-Hashs \u2014 Ziel: 15/16 divergent, Zahlen + JSON in Lane-Doku/~/games/.evidence/. Probe des Z\u00e4hlers bleibt frozen/unver\u00e4ndert. Abnahme: JSON-Beleg mit Renderer-String + 15/16-Zahl existiert, Lane-Doku K1 erg\u00e4nzt.",
+      "description": "Node-Check aus der Root-Cause-Meldung reproduzieren: JS-waterCellHash (float64) vs. float32-Emulation (fround) je (ri,cell)-Paar der Schilf-Spiegel-Hashs — Ziel: 15/16 divergent, Zahlen + JSON in Lane-Doku/~/games/.evidence/. Probe des Zählers bleibt frozen/unverändert. Abnahme: JSON-Beleg mit Renderer-String + 15/16-Zahl existiert, Lane-Doku K1 ergänzt.",
       "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:21:22Z",
           "by": "build",
-          "text": "todo \u2192 doing: Lane m11-render3d-wasser-hash-fround gestartet: K1 Vorher-Node-Check (float64 vs fround-Emulation, Ziel 15/16 divergent)."
+          "text": "todo → doing: Lane m11-render3d-wasser-hash-fround gestartet: K1 Vorher-Node-Check (float64 vs fround-Emulation, Ziel 15/16 divergent)."
         },
         {
           "at": "2026-11-30T16:31:18Z",
           "by": "build",
-          "text": "doing \u2192 review: K1 done (Commit da670189): 16/16 Paare divergent, 288/288 \u00fcber alle Stellen, r \u2248 0. Beleg ~/games/.evidence/m11-render3d-wasser-hash-fround/k1-vorher-node-check.json."
+          "text": "doing → review: K1 done (Commit da670189): 16/16 Paare divergent, 288/288 über alle Stellen, r ≈ 0. Beleg ~/games/.evidence/m11-render3d-wasser-hash-fround/k1-vorher-node-check.json."
         },
         {
           "at": "2026-11-30T17:16:44+00:00",
@@ -46074,19 +46074,19 @@
     {
       "id": 26603,
       "title": "m11-render3d-wasser-hash-fround K2: waterCellHash fround-konform (Shader bytegleich)",
-      "description": "JS-Hash in src/render3d/water.ts float32-konform: dot-Produkte und Produkt mit 43758.5453 per Math.fround runden, sin an GPU-Genauigkeit gekoppelt (fround). Kein GLSL-Edit \u2014 Shader-Seite bytegleich; Erhalt-Pflicht der ufer-/mondpfad-Gates der Vorg\u00e4nger-Lanes. Abnahme: npx tsc --noEmit rc=0, bestehende Wasser-Tests gr\u00fcn oder begr\u00fcndet mitgezogen.",
+      "description": "JS-Hash in src/render3d/water.ts float32-konform: dot-Produkte und Produkt mit 43758.5453 per Math.fround runden, sin an GPU-Genauigkeit gekoppelt (fround). Kein GLSL-Edit — Shader-Seite bytegleich; Erhalt-Pflicht der ufer-/mondpfad-Gates der Vorgänger-Lanes. Abnahme: npx tsc --noEmit rc=0, bestehende Wasser-Tests grün oder begründet mitgezogen.",
       "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:31:18Z",
           "by": "build",
-          "text": "todo \u2192 doing: K2 gestartet: waterCellHash fround-konform in src/render3d/water.ts, Shader bytegleich."
+          "text": "todo → doing: K2 gestartet: waterCellHash fround-konform in src/render3d/water.ts, Shader bytegleich."
         },
         {
           "at": "2026-11-30T16:46:37Z",
           "by": "build",
-          "text": "doing \u2192 review: K2 done (Commit d8d562af): waterCellHash fround-konform, Shader bytegleich, Suite 486 Dateien/4975 Tests gr\u00fcn. Fremde w4-fein-Test-Datei minimal auf SSOT-Import umgestellt (claim-frei, begr\u00fcndet in Lane-Doku)."
+          "text": "doing → review: K2 done (Commit d8d562af): waterCellHash fround-konform, Shader bytegleich, Suite 486 Dateien/4975 Tests grün. Fremde w4-fein-Test-Datei minimal auf SSOT-Import umgestellt (claim-frei, begründet in Lane-Doku)."
         },
         {
           "at": "2026-11-30T17:16:44+00:00",
@@ -46099,20 +46099,20 @@
     },
     {
       "id": 26604,
-      "title": "m11-render3d-wasser-hash-fround K3: Nachweis \u2014 divergent-Paare 0/16, Profile korreliert",
-      "description": "Re-Run des Z\u00e4hler-Checks nach K2: Node-Check divergent-Paare 0/16, (ri,cell)-Profile korreliert. Falls verf\u00fcgbar: frozen Z\u00e4hler-Probe (v2-Lane) unver\u00e4ndert gegen den fround-Stand laufen lassen \u2014 Ziel: '0 dev>1'-Tor der schilf-zaehler-Lane. Ehrlich bleiben: bleibt das Tor systembedingt rot (Messkette, nicht Hash), Befund mit Zahlen in Lane-Doku \u2192 Lead, KEIN Gate-Tuning. Abnahme: JSON-Belege (vorher/nachher) + Renderer-String.",
+      "title": "m11-render3d-wasser-hash-fround K3: Nachweis — divergent-Paare 0/16, Profile korreliert",
+      "description": "Re-Run des Zähler-Checks nach K2: Node-Check divergent-Paare 0/16, (ri,cell)-Profile korreliert. Falls verfügbar: frozen Zähler-Probe (v2-Lane) unverändert gegen den fround-Stand laufen lassen — Ziel: '0 dev>1'-Tor der schilf-zaehler-Lane. Ehrlich bleiben: bleibt das Tor systembedingt rot (Messkette, nicht Hash), Befund mit Zahlen in Lane-Doku → Lead, KEIN Gate-Tuning. Abnahme: JSON-Belege (vorher/nachher) + Renderer-String.",
       "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:46:37Z",
           "by": "build",
-          "text": "todo \u2192 doing: K3 gestartet: Nachher-Node-Check 0/16 + GPU-Lauf mit frozen Probe."
+          "text": "todo → doing: K3 gestartet: Nachher-Node-Check 0/16 + GPU-Lauf mit frozen Probe."
         },
         {
           "at": "2026-11-30T16:49:12Z",
           "by": "build",
-          "text": "doing \u2192 review: K3 done (Commit 92684dcc): 0/16 Node-Check, r=1.0; GPU-Probe unver\u00e4ndert: Korrelation \u22120.03\u2192+0.79, Tor bleibt FAIL (devMax 3) \u2014 Rest=Messkette, Lead-Entscheid angefordert, kein Gate-Tuning."
+          "text": "doing → review: K3 done (Commit 92684dcc): 0/16 Node-Check, r=1.0; GPU-Probe unverändert: Korrelation −0.03→+0.79, Tor bleibt FAIL (devMax 3) — Rest=Messkette, Lead-Entscheid angefordert, kein Gate-Tuning."
         },
         {
           "at": "2026-11-30T17:16:44+00:00",
@@ -46126,14 +46126,14 @@
     {
       "id": 26605,
       "title": "m11-render3d-wasser-hash-fround K4: Tests/Abschluss (fround-Pins, Konvergenz, Lane-Done)",
-      "description": "tests/render3d-wasser-hash-fround.test.ts: fround-Hash deterministisch = gepinnte Werte, fract-Konvergenz Node vs. Referenztabelle. npm run build rc=0, Suite gr\u00fcn (Z\u00e4hler im Commit-Text), .lane-done committet. Abnahme: build rc=0, npx vitest run gr\u00fcn, Commit 'M6-m11-render3d-wasser-hash-fround: #<karte> \u2026', .lane-done im Worktree-Wurzel committed.",
+      "description": "tests/render3d-wasser-hash-fround.test.ts: fround-Hash deterministisch = gepinnte Werte, fract-Konvergenz Node vs. Referenztabelle. npm run build rc=0, Suite grün (Zähler im Commit-Text), .lane-done committet. Abnahme: build rc=0, npx vitest run grün, Commit 'M6-m11-render3d-wasser-hash-fround: #<karte> …', .lane-done im Worktree-Wurzel committed.",
       "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:49:12Z",
           "by": "build",
-          "text": "todo \u2192 doing: K4 gestartet: tests/render3d-wasser-hash-fround.test.ts (fround-Pins + Konvergenz), build, Suite, .lane-done."
+          "text": "todo → doing: K4 gestartet: tests/render3d-wasser-hash-fround.test.ts (fround-Pins + Konvergenz), build, Suite, .lane-done."
         },
         {
           "at": "2026-11-30T17:16:44+00:00",
@@ -46153,6 +46153,88 @@
       "notes": [],
       "created": "2026-11-30T15:44:59Z",
       "updated": "2026-11-30T15:44:59Z"
+    },
+    {
+      "id": 26666,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26079 K1 Befund: rosa Quadrat Moorkönig",
+      "description": "Ursache = Gap-Innenflächen im Schrittraum des GLB (Tuch-/Olive-UV-Zellfamilien, warmes Lantern-Toon-Licht liest sie rosa-beige). Beleg: in-page-Probe scripts/m11-moorkoenig-rosaquadrat-probe.mjs + Vorher-Shot shots/abnahme/m11-moorkoenig-rosaquadrat-vorher.png. Abnahme: Befund-JSON mit faceIndex/UV/texRGB je ROI-Pixel. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26667,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26080 K2 Fix: GLB/Textur moor-queen bereinigen",
+      "description": "54 Gap-Innenfaces regelbasiert degeneriert (i,i,i = Nullfläche) via scripts/m11-moorkoenig-rosaquadrat-fix.py; md5 model.glb 679b6fdc… -> e171a149…, POSITION/NORMAL/TEXCOORD bitidentisch, atlas.png/Rezepte unberührt. Abnahme: Tests moorkoenig-prop + render3d-moorkoenig-procanim grün, tsc ok. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:13:14Z",
+          "by": "build",
+          "text": "review → done: lane #26080, Merge f2b094b6 (Merge-Commit m11-assets-moorkoenig-rosaquadrat, rc=0 ancestor)"
+        }
+      ],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:14Z"
+    },
+    {
+      "id": 26668,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26081 K3 Nachweis: Nachher-Nah-Shot",
+      "description": "Nachher-Nah-Shot gleicher Kamera-Pose, Glow-an: Rosa-px ROI 505 -> 140, Quadrat-Kern 194 -> 63 px, Median rgb [184,156,70] -> [92,95,67]; Silhouette/Größe bitgleich (screenRect identisch). Abnahme: k3-pixelzaehlung.json + Nachher-Shot. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26669,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26082 K4 Doku: Lane-Doku m11-assets-moorkoenig-rosaquadrat",
+      "description": "docs/lanes/m11-assets-moorkoenig-rosaquadrat.md mit Vorher/Nachher + md5-Belegen; AD-Abnahme PASS Note 4 (muss-neu nichts). Abnahme: Lane-Doku vorhanden, AD-Urteil notiert. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26670,
+      "title": "m11-render3d-pilz-fernglint-basis K1 Vorher: Distanz-Sweep-Probe + Akzeptanzgrenzen",
+      "description": "Probe eingefroren (2 Edits), Vorher belegt: teal Anker 0.031 % (G1 [6,12] FAIL), Anker-Glint Fernband 1-2 px ohne Basis (AD #25874), 0 JS-Fehler, iGPU RPL-S. Commit 4230e7f5. (Nach Rebase neu gebucht, Original #26247; ID-Block #26247-#26266.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26671,
+      "title": "m11-render3d-pilz-fernglint-basis K2 Fix: Distanz-Minimum-Glint + Koordinaten-Root-Cause",
+      "description": "Glow+Bodenscheibe an pilzLight-Bindung (Distanz-Minimum pilzGlowScaleAt/pilzBaseScaleAt), Sweep 12 Kandidaten (Beleg fernglint-sweep.json) deckte Root Cause: chunk-lokale Instanz-Matrizen → Fix matrixWorld-Verkettung. Unit-Pins grün. G1 offen → K3. Commits 8074af88/17878652/e730198e/96aa4b8f. (Original #26248.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26672,
+      "title": "m11-render3d-pilz-fernglint-basis K3 Nachher: begründete Abweichung",
+      "description": "Nachher-Probe: teal unverändert (~0.03 % Anker), G1 verbindlich FAIL ausgewertet, Abbruchkriterium gezogen (Zielband mit Ein-Mechanismus-Hebel nicht erreichbar), 3 offene Bedarfe in der Lane-Doku. 0 JS-Fehler, iGPU. Commit fe1c7f9a. (Original #26249.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26673,
+      "title": "m11-render3d-pilz-fernglint-basis K4 Tests/Abschluss",
+      "description": "tests/render3d-fernglint-basis.test.ts 7 Pins grün (Distanz-Minimum, SSOT 0x59ffe6, Erhalt), build rc=0, Suite 487 Files/4982 Tests grün, Abnahme-Shots shots/abnahme/m11-fernglint-basis-game-{vorher,nachher}.png, Doku + Abschlussstatus. Commit fe1c7f9a. (Original #26250.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
     }
   ]
 }

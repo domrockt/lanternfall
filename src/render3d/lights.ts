@@ -588,6 +588,105 @@ export interface PilzUniforms {
   uPilzLights: { value: THREE.Vector4[] };
   uPilzRadius: { value: number };
 }
+
+// --- Fern-Glint-Basis (Lane m11-render3d-pilz-fernglint-basis, K2) ----------
+/** AD-Must-fix #25874 (Bodenhoehe-K4): Fern-Glints der Leuchtpilze bleiben ab
+ *  Distanz 2-px-Cyan-Punkte OHNE erkennbare Pilz-Basis, teal im Game-Frame
+ *  ~0 % statt ZIELBILD ~9.3 %. Fix: an der EXISTIERENDEN pilzLight-Bindung
+ *  (selectPilzClusters, ≤ 3 aktive Cluster) hängen sichtbare Quellen — ein
+ *  additiver Glow (Glint-Kern) + eine flache Bodenscheibe (Basis) je Cluster,
+ *  deren Weltgröße mit der Distanz zum Spieler wächst (DIST_GAIN) und NIE
+ *  unter das Minimum fällt (MIN_SIZE): „Distanz-Minimum" — die sichtbare
+ *  Größe am Himmel/Boden schrumpft ab Distanz nicht mehr ins Unsichtbare.
+ *  Werte-Knöpfe (K1-Gate: teal [6, 12] %, Anker-Glint ≥ 12 px mit Basis):
+ *  MIN/GAIN/MAX je Glow und Scheibe + Opacity. Der uPilzLights-Kontrakt und
+ *  PILZ_LIGHT_RADIUS/-INTENSITY (fremd gepinnt, tests/render3d-pilz-
+ *  punktlicht.test.ts) bleiben unangetastet — das Zielband führt der Glow. */
+/** Glow-Kern (Glint): Mindest-Weltgröße (m) — nah ab gedeckelt, fern klein. */
+export const PILZ_GLOW_MIN_SIZE_M = 1.4;
+/** Glow-Kern: Wachstum pro Meter Spieler-Distanz (Sweep-Kandidat, korrigierte
+ *  Cluster-Koordinaten: viele Pools im Radius → moderat halten, Band [6,12]). */
+export const PILZ_GLOW_DIST_GAIN = 0.18;
+/** Glow-Kern: Deckel (m) — kein Flutlicht-Blob. */
+export const PILZ_GLOW_MAX_SIZE_M = 3.5;
+/** Bodenscheibe (Basis): Mindest-Weltgröße (m) — ≥ Glow-Kern, sie trägt den
+ *  teal-Pool auf dem Boden (ZIELBILD: „türkis schimmert aus dem Boden"). */
+export const PILZ_BASE_MIN_SIZE_M = 1.8;
+/** Bodenscheibe: Wachstum pro Meter Spieler-Distanz. */
+export const PILZ_BASE_DIST_GAIN = 0.2;
+/** Bodenscheibe: Deckel (m). */
+export const PILZ_BASE_MAX_SIZE_M = 4.5;
+/** Additive Deckkraft: Glow-Kern / Bodenscheibe (Lantern-Muster: kein Fullbright). */
+export const PILZ_GLOW_OPACITY = 0.75;
+export const PILZ_BASE_OPACITY = 0.45;
+/** Glow-Reichweite (m): ALLE Cluster im Radius bekommen sichtbare Quelle
+ *  (Glow + Basis) — bewusst ENTKOPPELT von der ≤3-Licht-Auswahl (deren Band
+ *  [4,14] lässt den Cluster am Spieler unbeleuchtet UND die band-selektierten
+ *  Cluster liegen oft außerhalb des Kamera-Blicks, Nachher-Messung K2-Iteration:
+ *  teal im Game-Frame unverändert). Die sichtbare Quelle folgt der Cluster-
+ *  Bindung (existierende pilzLight-Bindung), nicht der Licht-Auswahl. */
+export const PILZ_GLOW_RADIUS_M = 20;
+/** Pool-Deckel der sichtbaren Quellen (Build-Zeit-Allokation, 0 im Frame). */
+export const PILZ_GLOW_MAX_POOLS = 24;
+
+/** Rein/testbar: Weltgröße des Pilz-Glows bei Spieler-Distanz `distM` —
+ *  max(MIN, GAIN·dist), Deckel MAX. Kern des Distanz-Minimum-Mechanismus
+ *  (K4-Test pinnt: fern ≥ MIN, nah ≤ MAX, monoton). */
+export function pilzGlowScaleAt(distM: number): number {
+  const d = Math.max(0, distM);
+  return Math.min(PILZ_GLOW_MAX_SIZE_M, Math.max(PILZ_GLOW_MIN_SIZE_M, d * PILZ_GLOW_DIST_GAIN));
+}
+
+/** Rein/testbar: Weltgröße der Pilz-Bodenscheibe (Muster pilzGlowScaleAt). */
+export function pilzBaseScaleAt(distM: number): number {
+  const d = Math.max(0, distM);
+  return Math.min(PILZ_BASE_MAX_SIZE_M, Math.max(PILZ_BASE_MIN_SIZE_M, d * PILZ_BASE_DIST_GAIN));
+}
+
+/** Radialer Pilz-Glow als DataTexture (Muster makeLanternGlowTexture, 32²,
+ *  4 Helligkeitsbänder + Dither NUR im schmalen Saum an den Band-Kanten —
+ *  Erhalt-Pin tuerkis-korridor „Kern flächig hell, Dither nur an Übergangs-
+ *  kanten"). Farben aus der SSOT: Kern = PROP_PILZ_EMISSIVE (0x59ffe6, Import
+ *  via PILZ_LIGHT_COLOR — keine Kopie), heißester Bandkern = SSOT Richtung
+ *  paleMist (heller Dunst, kühles Weiß) gemischt — Palette-Ausnahme wie
+ *  WISP_LIGHT_COLOR (Lichtfarbe, dokumentiert). (Export nur für den Test-Pin.) */
+export function makePilzGlowTexture(): THREE.DataTexture {
+  const S = 32;
+  const ssot = PILZ_LIGHT_COLOR; // PROP_PILZ_EMISSIVE — SSOT, kein Duplikat
+  const hot = 0x8fa0a6; // paleMist (PAL 9) — kühler Weiß-Kern des Glints
+  const data = new Uint8Array(S * S * 4);
+  const c = (S - 1) / 2;
+  const BANDS = 4;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - c, y - c) / c;
+      const i = (y * S + x) * 4;
+      const a = 1 - d;
+      if (a <= 0) {
+        data[i + 3] = 0;
+        continue;
+      }
+      const q = a * BANDS;
+      let band = Math.min(BANDS - 1, Math.floor(q));
+      if (q - band > GLOW_DITHER_SEAM && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
+      // Band 3 = heißester Kern (SSOT → paleMist-Mix), Außenbänder reines SSOT-Teal.
+      const t = band === BANDS - 1 ? 0.45 : 0;
+      const r = ((ssot >> 16) & 255) + (((hot >> 16) & 255) - ((ssot >> 16) & 255)) * t;
+      const g = ((ssot >> 8) & 255) + (((hot >> 8) & 255) - ((ssot >> 8) & 255)) * t;
+      const b = (ssot & 255) + ((hot & 255) - (ssot & 255)) * t;
+      const alpha = PILZ_GLOW_OPACITY * ((band + 1) / BANDS);
+      data[i] = Math.round(r);
+      data[i + 1] = Math.round(g);
+      data[i + 2] = Math.round(b);
+      data[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
 // --- türkis Irrlicht-Punktlichter (Lane m11-render3d-tuerkis-korridor, K2) ---
 /** Kleine echte Punktlichter an den Irrlichtern (Muster selectFireflyLights):
  *  der türkis-Anteil des ZIELBILDs (8,39 %) liest sich auch als LICHT auf
@@ -767,6 +866,13 @@ export class LightsRig {
   private pilzSelectBuf: number[] = [];
   private pilzBindAttempts = 0;
   private pilzBindSettled = false;
+  /** K2 (fernglint-basis): sichtbare Quellen — Glow-Kern (additiver Sprite)
+   *  + flache Bodenscheibe (Basis) je Cluster im GLOW-Radius. Pool wird beim
+   *  Cluster-Bind lazig auf die Cluster-Anzahl angelegt (Build-Zeit, 0
+   *  Allokation im Frame), Deckel PILZ_GLOW_MAX_POOLS. */
+  readonly pilzGlows: THREE.Sprite[] = [];
+  readonly pilzBases: THREE.Mesh[] = [];
+  private readonly pilzGlowTex: THREE.DataTexture;
   /** Belege: aktive Pilz-Lichter / gefundene Cluster / gepatchte Materialien. */
   pilzActiveCount = 0;
   pilzClusterCount = 0;
@@ -852,6 +958,10 @@ export class LightsRig {
       scene.add(l);
       this.pilzLights.push(l);
     }
+    // K2 (fernglint-basis): Textur EINMALIG (SSOT-Teal, Alpha = PILZ_GLOW_OPACITY-
+    // Bänder); Sprites/Scheiben werden lazig beim Cluster-Bind angelegt
+    // (ensurePilzGlowPool) — Build-Zeit-Allokation, 0 im Frame.
+    this.pilzGlowTex = makePilzGlowTexture();
 
     // K2 (tuerkis-korridor): 4 türkis Punktlichter an den Irrlichtern —
     // Positionen/Intensität kommen deterministisch aus t + Welt-Hash (update),
@@ -982,6 +1092,9 @@ export class LightsRig {
     // K1 (pilz-punktlicht): ≤ 3 türkise Punktlichter an den dem Spieler
     // nächsten Pilz-Clustern — gleiche Determinismus-Verträge wie oben.
     this.updatePilzLights(px, pz, t);
+    // K2 (fernglint-basis): sichtbare Quellen (Glow + Bodenscheibe) für ALLE
+    // Cluster im GLOW-Radius — Distanz-Minimum, separat von der Licht-Auswahl.
+    this.updatePilzGlows(px, pz);
 
     // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
@@ -1049,6 +1162,83 @@ export class LightsRig {
     return this.pilzUniforms.uPilzLights.value.map((u) => ({
       x: u.x, y: u.y, z: u.z, intensity: u.w,
     }));
+  }
+
+  /**
+   * K2 (fernglint-basis): Pool der sichtbaren Pilz-Quellen auf `n` Cluster
+   * anlegen (lazy, Build-Zeit nach dem Prop-Bind — deterministisch je Seed).
+   * Glow = additiver Sprite (renderOrder wie lanternGlow), Basis = flache
+   * Scheibe mit derselben Textur (Basis unterm Glint, AD #25874). 0 Allokation
+   * im Frame: dieser Lauf läuft EINMAL nach dem Binden.
+   */
+  private ensurePilzGlowPool(n: number): void {
+    const target = Math.min(n, PILZ_GLOW_MAX_POOLS);
+    while (this.pilzGlows.length < target) {
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.pilzGlowTex,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }));
+      glow.renderOrder = 3; // wie lanternGlow — Quelle nie verdeckt
+      glow.visible = false;
+      this.sceneRef.add(glow);
+      this.pilzGlows.push(glow);
+      const base = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({
+          map: this.pilzGlowTex,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          depthWrite: false,
+          opacity: PILZ_BASE_OPACITY,
+        }),
+      );
+      base.rotation.x = -Math.PI / 2;
+      base.renderOrder = 2;
+      base.visible = false;
+      this.sceneRef.add(base);
+      this.pilzBases.push(base);
+    }
+  }
+
+  /**
+   * K2 (fernglint-basis): sichtbare Quellen für ALLE Cluster im GLOW-Radius —
+   * Distanz-Minimum: Weltgröße = max(MIN, GAIN·dist) ≤ MAX (deterministisches
+   * Kamera-Distanz-Proxy Spieler-Distanz, gleicher Tick ⇒ bitgleich). Der
+   * Glint schrumpft ab Distanz nicht mehr ins Unsichtbare und hat eine
+   * erkennbare Bodenscheibe als Basis (AD #25874). Allokationsfrei.
+   */
+  private updatePilzGlows(px: number, pz: number): void {
+    const clusters = this.pilzClusters;
+    if (!clusters || clusters.length === 0) {
+      for (let i = 0; i < this.pilzGlows.length; i++) {
+        this.pilzGlows[i].visible = false;
+        this.pilzBases[i].visible = false;
+      }
+      return;
+    }
+    let slot = 0;
+    for (let j = 0; j < clusters.length && slot < this.pilzGlows.length; j++) {
+      const c = clusters[j];
+      const dist = Math.hypot(c.x - px, c.z - pz);
+      if (dist > PILZ_GLOW_RADIUS_M) continue;
+      const glow = this.pilzGlows[slot];
+      glow.position.set(c.x, c.y + PILZ_LIGHT_HEIGHT + 0.2, c.z);
+      const gs = pilzGlowScaleAt(dist);
+      glow.scale.set(gs, gs, 1);
+      glow.visible = true;
+      const base = this.pilzBases[slot];
+      base.position.set(c.x, c.y + 0.05, c.z);
+      const bs = pilzBaseScaleAt(dist);
+      base.scale.set(bs, bs, 1);
+      base.visible = true;
+      slot++;
+    }
+    for (; slot < this.pilzGlows.length; slot++) {
+      this.pilzGlows[slot].visible = false; // außerhalb des Glow-Radius aus
+      this.pilzBases[slot].visible = false;
+    }
   }
 
   /**
@@ -1261,14 +1451,26 @@ export class LightsRig {
     if (doPilz) {
       const pts: PilzPoint[] = [];
       for (const mesh of pilzMeshes) {
+        // K2 (fernglint-basis, Sweep-Beleg fernglint-sweep.json): Instanz-Matrizen
+        // sind CHUNK-LOKAL — das Cluster-Bindung braucht WELT-Positionen
+        // (matrixWorld · instanceMatrix). Vorher: Cluster landeten 60-100 m
+        // versetzt im Feld (Sweep-Rig-Beleg firstPos [72.7, 82.0] bei Spieler
+        // [7.2, 18.2]) — die Pilz-Lichter/Glows trafen nie die sichtbaren
+        // Cluster (AD-Befund #25874 „2-px-Glints ohne Basis" hatte diese
+        // Ursache mit unter sich).
+        mesh.updateMatrixWorld(true);
+        this.pilzWorldM.copy(mesh.matrixWorld);
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, this.matrix);
-          this.matrix.decompose(this.pos, this.quat, this.scale);
+          this.pilzWorldInst.multiplyMatrices(this.pilzWorldM, this.matrix)
+            .decompose(this.pos, this.quat, this.scale);
           pts.push({ x: this.pos.x, y: this.pos.y, z: this.pos.z });
         }
       }
       this.pilzClusters = clusterPilzPositions(pts, PILZ_CLUSTER_CELL_M);
       this.pilzClusterCount = this.pilzClusters.length;
+      // K2 (fernglint-basis): Pool der sichtbaren Quellen an die Cluster anpassen.
+      this.ensurePilzGlowPool(this.pilzClusters.length);
       if (this.pilzBindAttempts > RETRY_MAX_ATTEMPTS * RETRY_INTERVAL_FRAMES) {
         this.pilzBindSettled = true; // Ist-Stand accepted (Muster bindAccents)
       }
@@ -1276,6 +1478,10 @@ export class LightsRig {
   }
 
   private readonly pos = new THREE.Vector3();
+  /** K2 (fernglint-basis): Scratch für die Welt-Matrix-Verkettung des
+   *  Cluster-Binds (chunk-lokale Instanz-Matrizen → Welt-Positionen). */
+  private readonly pilzWorldM = new THREE.Matrix4();
+  private readonly pilzWorldInst = new THREE.Matrix4();
 
   /** K4-Härtung (#18367): Frame-Zähler des entkoppelten Material-Patch-Laufs. */
   private patchTick = 0;
