@@ -1162,6 +1162,8 @@ export class PropFieldGltf {
     if (bakeEntries.length > 0 && typeof document !== "undefined") {
       const partsByGroup = new Map<string, THREE.BufferGeometry[]>();
       const sourcesByAtlas = new Map<number, { rect: AtlasTileRect; image: CanvasImageSource | null }[]>();
+      const silParts: THREE.BufferGeometry[] = [];
+      let silInstances = 0;
       for (const e of bakeEntries) {
         const rect = bakeRectByKey.get(e.key);
         if (!rect) continue;
@@ -1175,6 +1177,17 @@ export class PropFieldGltf {
         const imgs = sourcesByAtlas.get(rect.atlas);
         if (imgs) imgs.push({ rect, image: (bakeImagesByKey.get(e.key) as CanvasImageSource | null) ?? null });
         else sourcesByAtlas.set(rect.atlas, [{ rect, image: (bakeImagesByKey.get(e.key) as CanvasImageSource | null) ?? null }]);
+        silParts.push(geo); // K2: dieselben Welt-Geometrien = Sil-Rim-Teile
+        silInstances += e.matrices.length;
+      }
+      // K2: alte Pfade (Pilz + Fallback) wandern in DENSELBEN statischen Rim —
+      // Dummy-Tile hinter dem Plan (uv im Sil-Shader ungenutzt), weißes Vertex-Color.
+      const silDummyRect = atlasTileRect(bakePlan.length);
+      for (const s of silLegacy) {
+        silParts.push(bakePropInstances({
+          geo: s.geo, matrices: s.matrices, uvRect: silDummyRect, atlasSizePx, color: { r: 1, g: 1, b: 1 },
+        }));
+        silInstances += s.matrices.length;
       }
       const atlasTex = new Map<number, THREE.CanvasTexture>();
       for (const g of propBakeGroups(bakePlan)) {
@@ -1200,6 +1213,14 @@ export class PropFieldGltf {
         mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
         mesh.name = `propbake:atlas${g.atlas}:${g.shadow ? "shadow" : "solid"}`;
         this.group.add(mesh);
+      }
+      // K2: EIN statisches Sil-Rim über alle gebackenen Teile (inkl. Pilz/
+      // Fallback) — attachStatic (eliteRim.ts, additive Ergänzung K2 der
+      // Vorgänger-Lane). Ohne Entries: alter attach-Pfad unten, bitgleich.
+      const mergedSil = mergeGeometries(silParts, false);
+      if (mergedSil) {
+        staticSil = mergedSil;
+        this.staticSilInstances = silInstances;
       }
     }
 
