@@ -1,0 +1,23 @@
+Lane m11-render3d-evo-hint-wiring — fertig (Karten #25779–#25782, 5 Commits 0f6c784f..eaca13e5).
+
+Fazit: Die stumme Evo-Hint-Zone im v2-HUD ist verkabelt. main.ts hudSource (Bind-Pfad,
+?sim=bind) liefert jetzt `evolutionReady` je Frame aus der echten Build-SSOT
+(evolutionReadyList über powerupsLayer.build, Signatur-Cache nach v1-Muster UI.ts
+buildSig — keine Neuberechnung im stehenden Frame). Reset vertraglich abgeleitet:
+nach applyEvolution (Annahme) fällt der Pfad aus evolvableList heraus → Zeilen weg;
+kein Timeout, kein Ghost-Zustand. Demo-Pfad (?mock=1): __lf3d.evoHint.set/clear/ready
+(Präzedenz grantXp), angewendet nur bei !bindSource am einzigen Verbrauchspunkt —
+Wächter main-bossmirror-live bleibt UNVERÄNDERT grün, src/ui/hud-core.ts und
+src/render3d/hud.ts nicht angefasst.
+
+Messwerte: Probe scripts/m11-evo-hint-probe.mjs 2/2 Zustände PASS (evo-aus Zone leer,
+evo-an „EVOLUTION BEREIT / PHÖNIXSCHWARM" sichtbar), WCAG-Kontrast 8,56–8,69 ≥ 3,0
+gegen Backdrop-Luminanz ~0,038, Renderer „Mesa Intel(R) Graphics (RPL-S)" (iGPU,
+kein SwiftShader), 0 JS-Fehler, Formate 1280×720 + 960×540.
+Abnahme: npm test rc=0 (478 Dateien / 4869 Tests), npm run build rc=0,
+reviewer PASS (Grenze, Verkabelung, Reset, Demo/Bind-Trennung), AD-Abnahme entbehrlich
+(K3-Sicht-Shot als Beleg).
+Belege: ~/games/.evidence/m11-render3d-evo-hint-wiring/ + shots/abnahme/m11-evo-hint-*.png;
+Doku: docs/lanes/m11-render3d-evo-hint-wiring.md.
+Offen (kein Lane-Bedarf): Truhen-/Evolutions-Annahme (SIM_EVENT.CHEST) hat noch keinen
+Consumer im Bind-Pfad — Reset ist über die Build-Ableitung trotzdem gepinnt korrekt.
