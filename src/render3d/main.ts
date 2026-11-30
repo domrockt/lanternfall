@@ -677,6 +677,13 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? loadBossTextures("/v2/bosses")
         .then(({ sets }) => {
           bossLayer = new BossBillboardLayer(sets, scene);
+          // K1 (m11-render3d-boss-spawn-intro): Spawn-Inszenierung AN — Anbindung
+          // der gepinnten Komposition aus m11-render3d-boss-spawn-komposition
+          // (Anker front 0,5 / side 2,6, Banner-Union frei, AD PASS 4/5). Der Boss
+          // erscheint im Spawn-Moment im game-Sichtfenster statt auf der
+          // Sim-Ringposition (11,9 m, oben aus dem Bild) und gleitet im Korridor
+          // 4→2 m auf die sim-getriebene Position (syncMirror unverändert).
+          bossLayer.spawnIntro = true;
           // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
           bossLayer.group.name = "bosses";
           bossLayer.shadows.name = "bosses-shadows";
