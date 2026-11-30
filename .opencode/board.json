@@ -45622,27 +45622,38 @@
       "id": 26336,
       "title": "m11-render3d-wasser-hash-fround K2: waterCellHash fround-konform (Shader bytegleich)",
       "description": "JS-Hash in src/render3d/water.ts float32-konform: dot-Produkte und Produkt mit 43758.5453 per Math.fround runden, sin an GPU-Genauigkeit gekoppelt (fround). Kein GLSL-Edit — Shader-Seite bytegleich; Erhalt-Pflicht der ufer-/mondpfad-Gates der Vorgänger-Lanes. Abnahme: npx tsc --noEmit rc=0, bestehende Wasser-Tests grün oder begründet mitgezogen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T16:31:18Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: waterCellHash fround-konform in src/render3d/water.ts, Shader bytegleich."
+        },
+        {
+          "at": "2026-11-30T16:46:37Z",
+          "by": "build",
+          "text": "doing → review: K2 done (Commit d8d562af): waterCellHash fround-konform, Shader bytegleich, Suite 486 Dateien/4975 Tests grün. Fremde w4-fein-Test-Datei minimal auf SSOT-Import umgestellt (claim-frei, begründet in Lane-Doku)."
         }
       ],
       "created": "2026-11-30T16:21:13Z",
-      "updated": "2026-11-30T16:31:18Z"
+      "updated": "2026-11-30T16:46:37Z"
     },
     {
       "id": 26337,
       "title": "m11-render3d-wasser-hash-fround K3: Nachweis — divergent-Paare 0/16, Profile korreliert",
       "description": "Re-Run des Zähler-Checks nach K2: Node-Check divergent-Paare 0/16, (ri,cell)-Profile korreliert. Falls verfügbar: frozen Zähler-Probe (v2-Lane) unverändert gegen den fround-Stand laufen lassen — Ziel: '0 dev>1'-Tor der schilf-zaehler-Lane. Ehrlich bleiben: bleibt das Tor systembedingt rot (Messkette, nicht Hash), Befund mit Zahlen in Lane-Doku → Lead, KEIN Gate-Tuning. Abnahme: JSON-Belege (vorher/nachher) + Renderer-String.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T16:46:37Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Nachher-Node-Check 0/16 + GPU-Lauf mit frozen Probe."
+        }
+      ],
       "created": "2026-11-30T16:21:13Z",
-      "updated": "2026-11-30T16:21:13Z"
+      "updated": "2026-11-30T16:46:37Z"
     },
     {
       "id": 26338,
