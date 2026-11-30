@@ -47100,11 +47100,17 @@
       "id": 28220,
       "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K1 (lane #25311): Probe m11-fx-zielbild-ad-probe.mjs — je Waffe/Evo Kontaktbogen im Spielgeschehen (M25, >=10 Gegner), Kern-RGB/Form-Metrik",
       "description": "lane #25311 (auf main als #28158 uebernommen, Merge e884ed8b). Original: Probe-Skript neu, deterministisch, --tag=vorher. Status: done/AD-geprueft (Commits b02bad6d, dbec5141). AC: Kontaktboegen aller 12 Signaturen + Metrik-JSON vorhanden.",
-      "column": "todo",
+      "column": "done",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T21:39:11Z",
+          "by": "build",
+          "text": "todo → done: lane #25311, Merge e884ed8b"
+        }
+      ],
       "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:34:45Z"
+      "updated": "2026-11-30T21:39:11Z"
     },
     {
       "id": 28221,
