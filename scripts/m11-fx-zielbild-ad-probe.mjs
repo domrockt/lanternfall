@@ -452,11 +452,16 @@ try {
 
   await page.evaluate(() => window.__fxza.propsReady);
   // Sprite-Atlas PFLICHT: ohne Atlas wäre alles prozeduraler Fallback
-  // (= „Platzhalter"-Befund, den diese Abnahme ausschließen soll).
-  await page.waitForFunction(() => {
-    const a = window.__fxza.sprites.atlas();
-    return Boolean(a && (a.ready || a.failed));
-  }, null, { timeout: 30000 });
+  // (= „Platzhalter"-Befund, den diese Abnahme ausschließen soll). Nicht-fatal:
+  // der Lauf läuft weiter, das Tor spriteAtlasReady trägt das FAIL.
+  try {
+    await page.waitForFunction(() => {
+      const a = window.__fxza.sprites.atlas();
+      return Boolean(a && (a.ready || a.failed));
+    }, null, { timeout: 30000 });
+  } catch {
+    result.errors.push("Sprite-Atlas nicht bereit (Timeout 30 s) — prozeduraler Fallback?");
+  }
   result.sprites.atlas = await page.evaluate(() => window.__fxza.sprites.atlas());
 
   // Je Signatur: Baseline (ruhig) → Spawn → feste Frame-Zahl → Still + Diff.
