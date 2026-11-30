@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24795,
+  "next": 24798,
   "cards": [
     {
       "id": 1,
@@ -42832,6 +42832,54 @@
       ],
       "created": "2026-11-30T09:36:02Z",
       "updated": "2026-11-30T09:53:50Z"
+    },
+    {
+      "title": "m11-assets-humanoid5-rejudge #24668 K1: Vision-Sichtung 5 Humanoid-Figuren (neuer Kontaktbogen + profile_heads)",
+      "description": "Je Figur (cultist-6489, banshee-aa81, witchling-034c, lich-341a, voidcaller-4e14): Kontaktbogen + profile_heads.png im done-Ordner sichten. Kriterien: (a) Profil-Gesicht/Auge hinter Kapuze sichtbar (dir2/dir6), (b) voidcaller: Sigil-Orange auf Albedo ablesbar (0,85% Pin), (c) keine Regression gegen Runde-2-Stärken. Kein Code-/Asset-Edit.",
+      "column": "done",
+      "assignee": "art-director",
+      "id": 24795,
+      "notes": [
+        {
+          "at": "2026-11-30T09:55:07Z",
+          "by": "art-director",
+          "text": "doing → done: Vision je Figur auf Kontaktbogen + profile_heads (dir2/dir6 gezoomt), voidcaller inkl. Albedo + face_bias-Vergleich. Kein Code-/Asset-Edit. Beleg: docs/lanes/m11-assets-humanoid5-rejudge.md K1."
+        }
+      ],
+      "created": "2026-11-30T09:47:27Z",
+      "updated": "2026-11-30T09:55:07Z"
+    },
+    {
+      "title": "m11-assets-humanoid5-rejudge #24669 K2: Urteilstabelle + Kontaktabzüge",
+      "description": "Urteilstabelle 5 Zeilen (Figur, Note 1-5 kommerziell auslieferbar, Belegpfad) in docs/lanes/m11-assets-humanoid5-rejudge.md; je 1 Crop je Figur nach shots/abnahme/m11-humanoid5-rejudge-*.png.",
+      "column": "done",
+      "assignee": "art-director",
+      "id": 24796,
+      "notes": [
+        {
+          "at": "2026-11-30T09:55:07Z",
+          "by": "art-director",
+          "text": "todo → done: Urteilstabelle 5 Zeilen in docs/lanes/m11-assets-humanoid5-rejudge.md K2; je 1 Kontaktabzug (dir0/dir2/dir6) in shots/abnahme/m11-humanoid5-rejudge-*.png. Commit a6f5c805."
+        }
+      ],
+      "created": "2026-11-30T09:47:27Z",
+      "updated": "2026-11-30T09:55:07Z"
+    },
+    {
+      "title": "m11-assets-humanoid5-rejudge #24670 K3: PASS-Urteil + Rezept-Standard documented-only",
+      "description": "PASS = Note >= 4/5 bei >= 4 von 5 Figuren. Bei PASS: face_bias 18 (ggf. pin_radius) als Rezept-Standard in Lane-Doku festhalten, Rezept-Dateien NICHT anfassen; Forge-Owner (Theo/Nora) per teamchat informieren. Bei FAIL: smithy-Hebel benennen, kein Re-Forge.",
+      "column": "done",
+      "assignee": "art-director",
+      "id": 24797,
+      "notes": [
+        {
+          "at": "2026-11-30T09:55:07Z",
+          "by": "art-director",
+          "text": "todo → done: PASS 5/5 mit Note >= 4/5 (Kriterium 4/5). Rezept-Standard documented-only festgehalten: face_bias 18 verbindlich, pin_radius 36 nicht nötig (Sigil 0,85 % visuell klar). Forge-Owner per teamchat informiert. Commit a6f5c805."
+        }
+      ],
+      "created": "2026-11-30T09:47:27Z",
+      "updated": "2026-11-30T09:55:07Z"
     }
   ]
 }
