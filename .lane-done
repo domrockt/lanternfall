@@ -1,0 +1,34 @@
+# Lane m11-render3d-sight-hidehero — done (geordnet beendet)
+
+Ziel: Der Held (Billboard am Sicht-Anker) verdeckte den Ankerpunkt in jedem
+Sight-Closeup (AD-FAIL 2/5 auf dem Ruinen-Kontaktbogen der Lane
+m11-render3d-wisp-ruinen-anker). Lösung: Hide-Option für den Sight-/Probe-Pfad.
+
+- **K1 #24193 (done, a53f5c0e):** Vorher-Beleg, Probe eingefroren (Seed fix,
+  1 Frame je Anker): Held überdeckt das Anker-Fenster (zentral 512×288) mit
+  **54,37 / 56,10 / 54,00 / 54,76 %** (well/statue/arch/stairs); lookAt je
+  Anker über gepinntes Rezept-Mapping aufgelöst (die Vorher-Lane rief
+  setLookAt mit der TypeId — löste zu null auf, ihr Framing-Fehler);
+  Cluster-Band bitgleich 0.355/0.481/0.418/0.338 m; RPL-S, 0 JS-Fehler.
+- **K2 #24194 (done, 15a3671a):** `?sightHideHero=1` / `RendererOptions.
+  sightHideHero` / Probe-API `sight.setHideHero` in src/render3d/main.ts —
+  Held (mesh+shadow) nur im closeup-Frame unsichtbar, Spielkameras/Sim
+  unangetastet, Default bitgleich; reine Helfer sightHideHeroEnabled /
+  sightHeroVisibleForCamera; Hero-Hook meldet `visible`; hero.ts nicht
+  angefasst.
+- **K3 #24195 (blocked mit Grund, 0a4c591f):** Nachher **0 % Überdeckung**
+  an allen 4 Ankern (Hook visible:false), Geometrie bitgleich (heightFrac
+  1:1), removedPct 1.9–23.4 % (entfernte Held-Pixel); Test-Pins 7/7 (Option
+  wirkt, Default bitgleich); Suite 4575/4575, tsc+build rc=0; Nachher-
+  Kontaktbogen in shots/abnahme/m11-sight-hidehero-nachher-*.
+  **AD-Stichprobe FAIL ≈3/5:** Kriterium „kein verdeckender Held“ in allen
+  4 Closeups erfüllt (AD: „Kern-Fix sauber gelungen“), ABER Wisp-Effekt in
+  Nahaufnahme nicht klar erkennbar (türkiser Quader an ruin_stairs,
+  entsättigter Tint, Irrlichter fehlen an Brunnen/Bogen) — Hebel in
+  details.ts/Licht-Ebene (fremd-Claim), Bedarf via Team-Kanal an
+  art-producer gemeldet (Post 582f8f). Framing-Rezept reproduzierbar bereit.
+
+Belege: ~/games/.evidence/m11-render3d-sight-hidehero/ (vorher/nachher-JSON +
+Frames); Abnahme-Bilder: shots/abnahme/m11-sight-hidehero-{vorher,nachher}-*.
+main.ts-Pins (nan-Resize-Fix, Attribution, levelup, updateMoonRim,
+sight-lookat) unverletzt (Suite grün inkl. Vorgänger-Suiten).

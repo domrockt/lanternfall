@@ -41580,16 +41580,21 @@
       "id": 24195,
       "title": "m11-render3d-sight-hidehero K3: Nachher-Probe (~0 % Überdeckung) + Test-Pins + Nachher-Kontaktbogen",
       "description": "Probe --tag nachher mit sight.setHideHero(true): Held-Überdeckung im Anker-Fenster ~0 % (Grenze verbindlich: ≤ 1 % und < Vorher/3), Anker→Cluster-Band 0,34–0,48 m unverletzt; tests/render3d-sight-hidehero.test.ts (Option wirkt, Default bitgleich); Nachher-Kontaktbogen shots/abnahme/m11-sight-hidehero-nachher-*.png (Prop + Effekt OHNE Held-Verdeckung); Laufzeit-Bitgleichheit Default-Pfad vs. K1. AK: tsc rc=0, build rc=0, Tests grün inkl. Vorgänger-Suiten, art-director-Stichprobe ≥ 4/5 (scene-review-vs-target), main.ts-Pins (nan-Fix, Attribution, levelup, updateMoonRim, sight-lookat) unverletzt.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-30T08:49:13Z",
           "by": "build",
           "text": "todo → doing: K3 startet: Nachher-Probe (--hide 1) + Test-Pins + Nachher-Kontaktbogen."
+        },
+        {
+          "at": "2026-11-30T08:59:19Z",
+          "by": "build",
+          "text": "doing → blocked: AD-Stichprobe FAIL ~3/5 (sessionID ses_dd456afc): Kriterium 'kein verdeckender Held' in allen 4 Closeups erfüllt (AD: 'Kern-Fix sauber gelungen'), aber Wisp-Effekt in Nahaufnahme nicht klar erkennbar — Musts: türkiser Quader an ruin_stairs, Wisp-Tint/Sichtbarkeit an allen Ankern, Laternen-Kugel auf Bogenkrone. Hebel liegt in details.ts/Licht-Ebene (fremd-Claim), NICHT main.ts. Technische AKs erfüllt + committed: 0 % Überdeckung (vorher 54–56 %), Band bitgleich, Tests 7/7 + Suite 4575/4575, tsc/build rc=0. Bedarf via Team-Kanal gemeldet."
         }
       ],
       "created": "2026-11-30T07:52:22Z",
-      "updated": "2026-11-30T08:49:13Z"
+      "updated": "2026-11-30T08:59:19Z"
     }
   ]
 }
