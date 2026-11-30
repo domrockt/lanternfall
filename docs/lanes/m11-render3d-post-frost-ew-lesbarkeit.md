@@ -148,4 +148,45 @@ bleibt bitgleich. Kern-Chroma nachher2: frost 0.2002 / ew 0.1585 / soul 0.1194 (
 202.6/198.7/191.8, Near-White 0 %, Mesa RPL-S, 0 JS-Fehler; Beleg
 `m11-post-frost-ew-nachher2.json`). Full-Suite nach Iteration 2: 444/4559 grün.
 
-**art-director-Re-Abnahme Runde 2:** läuft.
+**art-director-Re-Abnahme Runde 2 (Subagent, gleiche Regionen wie Runde 1): FAIL —
+eternal_winter weiterhin 3.5/5.** Die Großfläche (60,200–200,260) bewegte sich praktisch
+nicht (sat 0.0634 → 0.0659, hue 112.1 konstant, luma 0.2217); frost 4/5 (Niveau gehalten,
+sat ±0.0001), soul_beacon 4.5/5 (unverändert gut). Keine Neon-/Überzeichnungs- oder
+Terrain-Seiteneffekte — das Problem ist ausschließlich die zu geringe Wirkung.
+
+**Root-Cause (aus der AD-Messung):** die ew-Großflächen sitzen im FINALBILD bei
+**Luma ≈ 0.22 — unterhalb der Band-Unterkante 0.28** (Knie = 0, der Term greift dort gar
+nicht), und sind in Hue (~110)/Sat (~0.07)/Luma (0.18–0.22) praktisch IDENTISCH zum
+umgebenden Moor-Terrain. Ein per-Pixel-post.ts-Term kann diese Pixel nicht vom Terrain
+trennen: jede Absenkung des Bands unter 0.28 färbt das Terrain im selben Zug (und berührt
+das Schatten-Band der crushBShare-Erhalte-Grenze). Der post-seitige Hebel ist damit nach
+2 Edit-Iterationen (Iteration 2 ohne Messfortschritt auf der Zielgröße) ERSCHÖPFT —
+**Bremse greift (Briefing K4, Argus-Regeln), Karte #24060 → blocked.**
+
+Zur Invarianten-Rüge des AD (83–88 % aller Pixel im Vorher/Nachher-Diff): der Diff zwischen
+zwei Captures enthält das animierte Korn (uTime) und Lantern-Flackern — jedes Capture
+unterscheidet sich pixelweise; der Warm-Gate-Claim bezieht sich auf den TERM (w = 0 für
+r > b, per Konstruktion und TS-Spiegel-Test), nicht auf Capture-Diffs. Terrain-Luma bis auf
+3 Nachkommastellen identisch bestätigt die Unschädlichkeit; die Claim-Formulierung wird
+hiermit präzisiert.
+
+**fx-seitiger Restbedarf gemeldet:** EW-Flächen-Tint in `src/render3d/weaponsVfx.ts`
+(Falloff/Albedo der Scherben-Quads) oder `fx.ts writeQuad` — gepinnte Fremd-Tabellen
+(`WEAPON_VFX_KUEHL_CHROMA`/`CORE_MIX`/`CORE_TINT`, tests/render3d-palette-kuehl.test.ts)
+→ `.dispatch/requests.md` (Job-Eintrag 2026-11-30) + Team-Kanal an tech-lead (Post 49768d).
+
+---
+
+## Lane-Abschluss (Teil-Erfolg, honest report)
+
+**Geliefert und grün (commits fe41bb39 → 5aab2c63):**
+- K1 Vorher-Probe + Spielbild-Kontaktbogen + AD-Zitate (#24057).
+- K2 Kuehl-Lese-Floor in post.ts — fester Gitter-Sweep, Pick 0.16 (#24058).
+- K3 Erhalt: Full-Suite 444 Dateien / 4559 Tests 0 Fails, build rc=0, tsc rc=0, alle
+  Vorgänger-Pins direkt geprüft (#24059).
+- K4 (teilweise): AD frost **4/5 PASS** (vorher 3.5), soul_beacon **4.5/5 PASS**
+  (Referenz verbessert), ew-Spokes/Kern-Streifen besser (sat 0.059→0.086, hue 147) —
+  **ew-Großflächen FAIL 3.5/5**, Ursache post-seitig nicht behebbar (#24060 blocked,
+  fx-seitiger Bedarf gemeldet).
+
+**Offen:** ew-Flächen-Lesbarkeit via fx-Lane (requests.md).
