@@ -103,18 +103,49 @@ const PROP_GLB_DIST_DIR = "v2/props";
 const PROP_FORGE_DONE_DIR = process.env.LF_ASSETFORGE_DONE ?? join(homedir(), "games", ".assetforge", "done");
 
 /**
+ * Lane m11-build-glb-copy-override (K2): explizite Overrides Rezept → GLB-Pfad
+ * (relativ zum Repo-Root). Existiert die Override-Datei, GEWINNT sie im
+ * Kopier-Plan über die neueste Schmiede-Ausgabe — sonst unverändertes
+ * Forge-Verhalten. Gradle-Regel: kein Fallback-Wildwuchs, nur explizite
+ * Einträge (jeder Eintrag hier ist bewusst, mit Beleg-MD5 in der Lane-Doku).
+ *
+ * moor-leuchtpilz: die dezimierte 600-Tris-Variante (md5 8a41f3da96300501c
+ * 9421cbb6c1b9202, Beleg ~/games/.evidence/m11-props-pilz-dezimierung/) wird
+ * sonst bei jedem Build vom Forge-1500-Original aus dem neuesten done-Job
+ * überschrieben (Befund in requests.md 2026-11-30).
+ */
+export const PROP_GLB_OVERRIDES: Record<string, string> = {
+  "moor-leuchtpilz": "public/v2/props/override/moor-leuchtpilz.glb",
+};
+
+/**
  * Reiner Kopier-Plan (K3-Guard-Test): findet je Rezept die neueste
  * Schmiede-Ausgabe (<forgeDir>/<job>/<rezept>.glb) und ordnet das Ziel
  * <distDir>/v2/props/<rezept>.glb zu. Kein FS-Zugriff auf die Zieldateien,
  * fehlende Rezepte landen in `missing` (Caller entscheidet über Log/Skip).
+ * Overrides (`overrides[rezept]`, relativ zum Repo-Root/cwd) schlagen die
+ * Schmiede-Ausgabe, wenn die Datei existiert; fehlt sie, gilt unverändert
+ * die Forge-Kopie (kein stiller Ausfall — der Plan bleibt handhabbar).
  */
 export function planPropsGlbCopy(
   forgeDir: string = PROP_FORGE_DONE_DIR,
   distDir: string = "dist",
-): { copies: { recipe: string; src: string; dest: string }[]; missing: string[] } {
-  const copies: { recipe: string; src: string; dest: string }[] = [];
+  overrides: Record<string, string> = PROP_GLB_OVERRIDES,
+): { copies: { recipe: string; src: string; dest: string; override: boolean }[]; missing: string[] } {
+  const copies: { recipe: string; src: string; dest: string; override: boolean }[] = [];
   const missing: string[] = [];
-  if (!existsSync(forgeDir)) return { copies, missing: [...PROP_GLB_RECIPES] };
+  if (!existsSync(forgeDir)) {
+    // Overrides gelten unabhängig von der Schmiede (Export-/CI-Maschine):
+    for (const recipe of PROP_GLB_RECIPES) {
+      const ov = overrides[recipe];
+      if (ov !== undefined && existsSync(ov)) {
+        copies.push({ recipe, src: ov, dest: join(distDir, PROP_GLB_DIST_DIR, `${recipe}.glb`), override: true });
+      } else {
+        missing.push(recipe);
+      }
+    }
+    return { copies, missing };
+  }
   // Job-Verzeichnisse absteigend (Zeitstempel-Präfix) → erster Treffer = neueste Ausgabe.
   const jobs = readdirSync(forgeDir, { withFileTypes: true })
     .filter((e) => e.isDirectory())
@@ -122,6 +153,18 @@ export function planPropsGlbCopy(
     .sort()
     .reverse();
   for (const recipe of PROP_GLB_RECIPES) {
+    // Override gewinnt (Lane m11-build-glb-copy-override K2): explizit gepinnte
+    // Rezepte kommen NICHT aus der Schmiede, auch wenn ein neuerer Job existiert.
+    const overrideSrc = overrides[recipe];
+    if (overrideSrc !== undefined && existsSync(overrideSrc)) {
+      copies.push({
+        recipe,
+        src: overrideSrc,
+        dest: join(distDir, PROP_GLB_DIST_DIR, `${recipe}.glb`),
+        override: true,
+      });
+      continue;
+    }
     const job = jobs.find((j) => existsSync(join(forgeDir, j, `${recipe}.glb`)));
     if (!job) {
       missing.push(recipe);
@@ -131,6 +174,7 @@ export function planPropsGlbCopy(
       recipe,
       src: join(forgeDir, job, `${recipe}.glb`),
       dest: join(distDir, PROP_GLB_DIST_DIR, `${recipe}.glb`),
+      override: false,
     });
   }
   return { copies, missing };
@@ -142,8 +186,10 @@ function copyPropsGlbsToDist(): void {
   if (copies.length === 0 && missing.length === 0) return;
   for (const { dest } of copies) mkdirSync(join(dest, ".."), { recursive: true });
   for (const { src, dest } of copies) copyFileSync(src, dest);
+  const overridden = copies.filter((c) => c.override).map((c) => c.recipe);
   console.log(
     `lf-3d-entry-build: ${copies.length} Prop-GLBs nach dist/${PROP_GLB_DIST_DIR} kopiert` +
+      (overridden.length > 0 ? ` (override: ${overridden.join(", ")})` : "") +
       (missing.length > 0 ? ` (fehlend in der Schmiede: ${missing.join(", ")})` : ""),
   );
 }
