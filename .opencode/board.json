@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25779,
+  "next": 25783,
   "cards": [
     {
       "id": 1,
@@ -44583,6 +44583,48 @@
       ],
       "created": "2026-11-30T12:41:40Z",
       "updated": "2026-11-30T13:08:42Z"
+    },
+    {
+      "id": 25779,
+      "title": "m11-render3d-evo-hint-wiring K1: Vertragsanalyse evolutionReady",
+      "description": "Belegen: Woher kommt evolutionReady (Evolution-Auslöser in der Sim, Muster grantXp/evolutionReadyList über Build-SSOT) und was erwartet demoHudCoreState/hud-core als Vertrag (EvoReadyItem={name}, hudEvoHintLines, Zone leer wenn fehlt). Nur lesen — hud-core ist FREMD. Abnahme: Analyse-Absatz in docs/lanes/m11-render3d-evo-hint-wiring.md mit Datei/Zeilen-Belegen.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T13:21:08Z",
+          "by": "build",
+          "text": "todo → doing: K1 Vertragsanalyse läuft (Quelle: evolutionReadyList über PowerupsLayer.build; Vertrag: HudCoreState.evolutionReady?: EvoReadyItem[])"
+        }
+      ],
+      "created": "2026-11-30T13:21:05Z",
+      "updated": "2026-11-30T13:21:08Z"
+    },
+    {
+      "id": 25780,
+      "title": "m11-render3d-evo-hint-wiring K2: Verkabelung hudSource + __lf3d-Demo-Hook",
+      "description": "main.ts: Bind-hudSource ergänzt evolutionReady aus evolutionReadyList(powerupsLayer.build) mit Signatur-Cache (Muster UI.ts hudCache.buildSig, 0 Frame-Allokation); Reset abgeleitet (nach applyEvolution verschwindet der Pfad — kein Ghost-Timer, kein 'IN 0S'). Demo-Pfad (?mock=1): __lf3d.evoHint.set/clear-Hook (Präzedenz grantXp), Bind-Pfad gewinnt immer. Abnahme: npx tsc --noEmit grün, bestehende HUD-Tests unverändert grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T13:21:05Z",
+      "updated": "2026-11-30T13:21:05Z"
+    },
+    {
+      "id": 25781,
+      "title": "m11-render3d-evo-hint-wiring K3: Probe m11-evo-hint-probe.mjs",
+      "description": "Muster m11-hud-gesamt-probe (dist, ?sim=bind, iGPU, Renderer-String, 0 JS-Fehler): Zustand aus (frischer Run → evo-hint-Zone leer) und an (applyOffer ember Stufe 8 + tome 1 über echte API → Hint-Band sichtbar), je Format 960x540 + 1280x720. Kontrast evo-hint-Texte gegen gemessene Backdrop-Luminanz ≥ 3.0 (Methodik hud-gesamt). Shots nach shots/abnahme/m11-evo-hint-<zustand>-<format>.png, JSON nach ~/games/.evidence/m11-render3d-evo-hint-wiring/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T13:21:05Z",
+      "updated": "2026-11-30T13:21:05Z"
+    },
+    {
+      "id": 25782,
+      "title": "m11-render3d-evo-hint-wiring K4: Test + Abnahme + Lane-Doku",
+      "description": "tests/render3d-evo-hint-wiring.test.ts: Kanal verdrahtet (true bei bereitem Pfad über echte Grants, leer nach applyEvolution-Reset), Grenzfälle gepinnt, main.ts-Verkabelungs-Pins (Muster render3d-levelup-anschluss). Bestehende HUD-Tests (hud-bind, hud-levelup-panel, hud-boss-banner, hud-gesamt) bleiben UNVERÄNDERT grün. Abnahme: Probe 2/2 Zustände PASS, npm test grün, npm run build rc=0, 0 JS-Fehler; ein Commit 'M6-m11-render3d-evo-hint-wiring: #<id>'. ",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T13:21:05Z",
+      "updated": "2026-11-30T13:21:05Z"
     }
   ]
 }
