@@ -46671,7 +46671,7 @@
       "id": 26778,
       "title": "m11-assets-schweber-rezept-pins K1: Rezept-Analyse wisp.json + wisp-prop.json (Wortwahl als Ursache des Bein-Defekts)",
       "description": "Abnahmekriterium: Beide Rezepte auf negatives/indirektes Lauf-Vokabular geprüft, Belege: w2-Evidence (atlas_w2_flame-op.png mit Ärmchen/Füßen) + done-Jobs (wisp-ee4a NOT_ANIMATED, f83d Re-Bake). Befund in docs/lanes/m11-assets-schweber-rezept-pins.md: wisp.json trägt move=walk + 'instead of legs'/'no contact to the ground' (negiertes Bein-Vokabular); wisp-prop.json ist Proc-Rezept (nicht Forge-gefüttert) — Betroffenheit dokumentiert.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T18:11:41Z",
@@ -46682,43 +46682,75 @@
           "at": "2026-11-30T18:16:20Z",
           "by": "build",
           "text": "doing → review: K1 fertig, Commit 911ccb39. Befund: move=walk + Auto-Rig (nur Humanoid-Mocap) + 'instead of legs'/'A-pose'-Wortwahl; Belege f83d-Kontaktbogen (Beine in jedem Frame), ee4a NOT_ANIMATED. wisp-prop.json nicht betroffen (Proc-Rezept, nicht Forge-gefuettert). Fremdfund wraith.json (gleiche Negations-Wortwahl) in Lane-Doku notiert."
+        },
+        {
+          "at": "2026-11-30T18:38:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (Commit 911ccb39): Befund belegt, Area sauber."
         }
       ],
       "created": "2026-11-30T18:11:34Z",
-      "updated": "2026-11-30T18:16:20Z"
+      "updated": "2026-11-30T18:38:49Z"
     },
     {
       "id": 26779,
       "title": "m11-assets-schweber-rezept-pins K2: Pins — positive Formulierung + Pose-Pin hover",
       "description": "Abnahmekriterium: wisp.json mit move:'hover', optional hover_amp, Description ohne A-pose/arms/legs/standing und ohne Negation von Lauf-Begriffen, Unterseite als elliptischer Taper mit Flammenzungen positiv beschrieben. Diff alt/neu als Beleg in Lane-Doku. Weitere Schweber-Rezepte nur falls betroffen (Disponent-Claim nur wisp*) — Fremdfunde als Zeile in die Lane-Doku.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T18:16:20Z",
           "by": "build",
           "text": "todo → doing: K2: hover-Pin + positive Formulierung in wisp.json"
+        },
+        {
+          "at": "2026-11-30T18:19:12Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig, Commit 592534ae. wisp.json: move=hover + hover_amp 0.06 + finish 20000; Description 708 Zeichen, 0 Lauf-Tokens (kein A-pose/arms/legs/standing, keine Negation), Unterseite = elliptischer Taper mit Flammenzungen. Test-Pins (px512/dirs8/frames8/konzept_bild) unberuehrt, 29 Tests gruen. Diff als Beleg in K4-Doku."
+        },
+        {
+          "at": "2026-11-30T18:38:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (Commit 592534ae): 0 Lauf-Tokens in der Description, Test-Pins unberuehrt, 29/29 Tests gruen."
         }
       ],
       "created": "2026-11-30T18:11:34Z",
-      "updated": "2026-11-30T18:16:20Z"
+      "updated": "2026-11-30T18:38:49Z"
     },
     {
       "id": 26780,
       "title": "m11-assets-schweber-rezept-pins K3: Wirksamkeits-Bake wisp nach neuem Rezept",
       "description": "Abnahmekriterium: Ein Forge-Job (assetforge.py submit, kind character, neues Rezept), Ausgabe NUR nach .assetforge/done — nichts nach public/, kein Import. Keine Beine im Atlas, Hover-Lesbarkeit im Kontaktbogen, art-director-Note >= 4 gegen Flame-OP-Referenzstand. Bremse: beim 2. FAIL Werkzeug-Befund an /home/ai/games/.assetforge/requests.md und abbrechen.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T18:19:12Z",
+          "by": "build",
+          "text": "todo → doing: K3: Wirksamkeits-Bake wisp mit neuem Rezept; Ausgabe nur nach .assetforge/done"
+        },
+        {
+          "at": "2026-11-30T18:31:48Z",
+          "by": "build",
+          "text": "doing → blocked: K3 nach 2 FAILs abgebrochen (Bremse): wisp-03c0 + wisp-6bd3 beide NOT_ANIMATED — 'move: hover' wirkt beim Figuren-Pfad nicht (Steps enden nach 'finished', kein rigged/Hover-Loop; Fehler-Text = alter Vor-Hover-Ratschlag). Werkzeug-Befund in /home/ai/games/.assetforge/requests.md (18:3xZ) + teamchat an claude (e61724). Belege: ~/games/.evidence/m11-assets-schweber-rezept-pins/. Wirksamkeits-Bake folgt, sobald der Hebel im Worker landed (Rezept steht). Keine Rezept-Seite-Regression: K1/K2 zeigen Ursache + Pins; K3 ist reine Werkzeug-Abhaengigkeit."
+        }
+      ],
       "created": "2026-11-30T18:11:34Z",
-      "updated": "2026-11-30T18:11:34Z"
+      "updated": "2026-11-30T18:31:48Z"
     },
     {
       "id": 26781,
       "title": "m11-assets-schweber-rezept-pins K4: Doku + Gegenüberstellung alter/neuer Rezept-Ausschnitte",
       "description": "Abnahmekriterium: docs/lanes/m11-assets-schweber-rezept-pins.md mit Vorher/Nachher-Rezept-Ausschnitten (move, Wortwahl), Belegpfaden (.evidence), Bake-Ergebnis + AD-Urteil, Offenpunkten (z.B. wraith-Negativ-Wortwahl als Fund für Rezept-Owner). .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T18:38:49Z",
+          "by": "build",
+          "text": "todo → done: K4 fertig, Commit c036e939. Reviewer PASS ueber Gesamtdiff (JSON/Pins/Area/Doku/Tests). Lane-Doku mit Vorher/Nachher-Gegenueberstellung + K3-Bremse."
+        }
+      ],
       "created": "2026-11-30T18:11:34Z",
-      "updated": "2026-11-30T18:11:34Z"
+      "updated": "2026-11-30T18:38:49Z"
     }
   ]
 }

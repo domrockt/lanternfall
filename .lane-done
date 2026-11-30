@@ -1,0 +1,26 @@
+Lane m11-assets-schweber-rezept-pins — abgeschlossen (K1/K2/K4 done, K3 blocked auf Werkzeug).
+
+Ziel: Forge-Defekt „Schweber bekommt Laufbeine" an der Rezept-Seite abstellen (Karte #26165, 2×
+reproduziert: w2-Atlas + Re-Bake f83d; ee4a NOT_ANIMATED).
+
+Ergebnis:
+- K1 (#26778, 911ccb39): Ursache belegt — `move: "walk"` in wisp.json + Auto-Rig kennt nur
+  Humanoid-Mocap + negiertes Lauf-Vokabular in der Beschreibung („instead of legs", „A-pose").
+  wisp-prop.json nicht betroffen (Proc-Rezept, nicht Forge-gefüttert).
+- K2 (#26779, 592534ae): wisp.json trägt `move: "hover"` + `hover_amp 0.06` + `finish 20000`;
+  Description positiv neu (elliptischer Taper mit Flammenzungen, Schwebe/Bob positiv),
+  0 Lauf-/Limbs-Tokens (Reviewer-Regex bestätigt). Test-Pins unberührt, 29/29 Tests grün.
+- K3 (#26780, blocked): Wirksamkeits-Bake nach 2 FAILs abgebrochen (Bremse) —
+  wisp-03c0 + wisp-6bd3 beide NOT_ANIMATED, bytegleich: `move: hover` wirkt im laufenden
+  Worker beim Figuren-Pfad nicht (Steps enden nach `finished`, kein rigged/Hover-Loop;
+  Fehler-Text = alter Vor-Hover-Ratschlag; erfolgreiche hover-Jobs bisher nur kind:prop).
+  Werkzeug-Befund in /home/ai/games/.assetforge/requests.md (18:3xZ) + teamchat an claude
+  (e61724 + reply). Nachhol-Bake + AD-Abnahme (>= 4 gg. Flame-OP-Referenz) sobald der
+  Hebel landed — Rezept steht bereit, kein Blind-Bake mehr nötig.
+- K4 (#26781, c036e939): Lane-Doku mit Vorher/Nachher-Gegenüberstellung, Belegen
+  (~/games/.evidence/m11-assets-schweber-rezept-pins/) und Offenpunkten
+  (u. a. Fremdfund wraith.json: gleiche Negations-Wortwahl + move walk).
+
+Reviewer: PASS über Gesamtdiff (JSON/Pins/Area/Doku/Tests). Keine Datei außerhalb der Area
+(wisp.json, Lane-Doku, Board, requests.md-Eintrag als Werkzeug-Kontakt). Tabus eingehalten:
+public/v2/enemies/wisp/** und Forge-Infra unangetastet.
