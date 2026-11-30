@@ -236,6 +236,206 @@ export function remapUvIntoTile(uv: number, rect: AtlasTileRect, atlasSizePx: nu
 }
 
 /**
+ * UV-[0,1] → Content-Region, V-Achse (rein): remapUvIntoTile mapt über
+ * `contentX`; für die V-Achse wird derselbe Wert über `contentY` gemappt.
+ * (Separater Helper statt Parameter-Flag: hält die bestehende Export-Signatur
+ * und deren Tests unverändert.)
+ */
+export function remapUvIntoTileV(uv: number, rect: AtlasTileRect, atlasSizePx: number): number {
+  return (rect.contentY + uv * rect.contentSize) / atlasSizePx;
+}
+
+// --- Statisches Backen (Lane m11-render3d-propsgltf-instancing-w2, K1) ------
+
+/**
+ * TypeId, die NICHT gebacken wird: der Leuchtpilz behält seinen Emissive-Pfad
+ * (PROP_PILZ_EMISSIVE, Effekt-Licht, Dom Punkt 4) im InstancedMesh-Pfad —
+ * Backen würde das Emissive-Material über den Atlas verbiegen.
+ */
+export const PROP_BAKE_EXCLUDED_TYPE = "moor_mushroom";
+
+/** Ein Backe-Eintrag des deterministischen Plans (K1). */
+export interface PropBakeEntry {
+  /** TypeId (binding) oder Rezeptname (extra). */
+  key: string;
+  kind: "binding" | "extra";
+  /** Shadow-Split: exakt die Extras, die heute casten (K1-Baseline: 5). */
+  shadow: boolean;
+}
+
+/**
+ * Deterministischer Backe-Plan: der Array-Index IST die Tile-Zuordnung
+ * (atlasTileRect(i)). Castende Extras ZUERST (4 Tiles in Atlas 0, 1 Tile in
+ * Atlas 1 → die castShadow-Gruppen bleiben auf 2 Atlanten beschränkt), dann
+ * die Nicht-Pilz-Bindungen sortiert, dann die nicht-castenden Extras.
+ * Bindungen OHNE Instanzen (moor_geroell_* — instanzlos bis fels-wiring die
+ * Wandfuß-Platzierung liefert) werden bei gesetztem `keysWithInstances`
+ * übersprungen — sie verbrennen sonst Plan-Tiles und zwingen einen 5. Atlas.
+ * 16 Einträge = genau 4 Atlanten à 4 Tiles (2×2, 4096² je Atlas).
+ */
+export function propBakePlan(keysWithInstances?: ReadonlySet<string>): PropBakeEntry[] {
+  const entries: PropBakeEntry[] = [];
+  for (const e of EXTRAS) if (e.shadow) entries.push({ key: e.name, kind: "extra", shadow: true });
+  for (const typeId of Object.keys(PROP_GLB_BINDINGS).sort()) {
+    if (typeId === PROP_BAKE_EXCLUDED_TYPE) continue;
+    if (keysWithInstances && !keysWithInstances.has(typeId)) continue;
+    entries.push({ key: typeId, kind: "binding", shadow: false });
+  }
+  for (const e of EXTRAS) if (!e.shadow) entries.push({ key: e.name, kind: "extra", shadow: false });
+  return entries;
+}
+
+/** Eine Render-Gruppe des Backes: je (Atlas, castShadow) ein Toon-Mesh. */
+export interface PropBakeGroup {
+  atlas: number;
+  shadow: boolean;
+  /** Backe-Keys in Plan-Reihenfolge. */
+  keys: string[];
+}
+
+/**
+ * Gruppiert den Plan je (atlasTileRect(i).atlas, shadow) — rein, testbar.
+ * Draw-Vertrag (K3): |Gruppen| + 1 Pilz + 1 Fallback + 1 Sil-Rim ≤ 12.
+ */
+export function propBakeGroups(entries: PropBakeEntry[] = propBakePlan()): PropBakeGroup[] {
+  const groups = new Map<string, PropBakeGroup>();
+  for (let i = 0; i < entries.length; i++) {
+    const rect = atlasTileRect(i);
+    const id = `${rect.atlas}:${entries[i].shadow ? "shadow" : "solid"}`;
+    const g = groups.get(id) ?? { atlas: rect.atlas, shadow: entries[i].shadow, keys: [] };
+    g.keys.push(entries[i].key);
+    groups.set(id, g);
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.atlas !== b.atlas ? a.atlas - b.atlas : a.shadow === b.shadow ? 0 : a.shadow ? -1 : 1,
+  );
+}
+
+/** Lineare Vertex-Color-Komponenten (rein): THREE.Color(hex) konvertiert sRGB →
+ * Linear-sRGB-Arbeitsfarbraum (ColorManagement) — exakt, was der material.color-
+ * Pfad des InstancedMesh heute intern rechnet. */
+export function propBakeColorLinear(
+  typ: import("./props").PropZielTyp | null,
+  hasMap: boolean,
+): { r: number; g: number; b: number } {
+  const c = new THREE.Color(zielMaterialColor(typ, hasMap));
+  return { r: c.r, g: c.g, b: c.b };
+}
+
+/** Backe-Quelle: normalisierte Local-Geometrie + Instanz-Matrizen + Tile. */
+export interface PropBakeSource {
+  geo: THREE.BufferGeometry;
+  matrices: THREE.Matrix4[];
+  uvRect: AtlasTileRect;
+  atlasSizePx: number;
+  /** Lineare Vertex-Color (propBakeColorLinear) — bei Sil-only-Teilen weiß. */
+  color: { r: number; g: number; b: number };
+}
+
+/**
+ * Backt alle Instanzen einer Quelle WELT-RÄUMLICH in EINE BufferGeometry
+ * (rein, Node-testbar — kein WebGL/Canvas): Position via Instanz-Matrix,
+ * Normale via Normal-Matrix (uniforme Skalierung → normalize genügt), UV in
+ * die Tile-Content-Region remappt, konstante Vertex-Color je Typ, aBaseY =
+ * Sockel-Grundlinie (Instanz-Translation-y) je Vertex — statisches Spaltbild
+ * des Instanced-Pfads (Props stehen fix, K1). Triangles bleiben exakt
+ * erhalten (nicht-indizierte Expansion ändert nur die Vertex-Zählung).
+ *
+ * Attributsatz fix: position, normal, uv, color, aBaseY — mergeGeometries
+ * über Typen/Fallback/Pilz verlangt identische Attribute; fehlende uv der
+ * Low-Poly-Fallback-Geometrien werden mit 0 angelegt (Sil-Shader ignoriert
+ * uv/color; Solid-Shader sieht Fallbacks nie — die bleiben im alten Pfad).
+ */
+export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
+  const srcGeo = src.geo;
+  if (!srcGeo.attributes.normal) srcGeo.computeVertexNormals();
+  const flat = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo;
+  const sp = flat.attributes.position as THREE.BufferAttribute;
+  const sn = flat.attributes.normal as THREE.BufferAttribute;
+  const su = flat.attributes.uv as THREE.BufferAttribute | undefined;
+  const per = sp.count;
+  const count = src.matrices.length;
+  const total = per * count;
+
+  const pos = new Float32Array(total * 3);
+  const nor = new Float32Array(total * 3);
+  const uv = new Float32Array(total * 2);
+  const col = new Float32Array(total * 3);
+  const baseY = new Float32Array(total);
+
+  const v = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  for (let k = 0; k < count; k++) {
+    const mat = src.matrices[k];
+    const off = k * per;
+    nm.getNormalMatrix(mat);
+    const base = mat.elements[13];
+    for (let i = 0; i < per; i++) {
+      const o = off + i;
+      v.fromBufferAttribute(sp, i).applyMatrix4(mat);
+      pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z;
+      v.fromBufferAttribute(sn, i).applyMatrix3(nm).normalize();
+      nor[o * 3] = v.x; nor[o * 3 + 1] = v.y; nor[o * 3 + 2] = v.z;
+      if (su) {
+        uv[o * 2] = remapUvIntoTile(su.getX(i), src.uvRect, src.atlasSizePx);
+        uv[o * 2 + 1] = remapUvIntoTileV(su.getY(i), src.uvRect, src.atlasSizePx);
+      }
+      col[o * 3] = src.color.r; col[o * 3 + 1] = src.color.g; col[o * 3 + 2] = src.color.b;
+      baseY[o] = base;
+    }
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  out.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  out.setAttribute("aBaseY", new THREE.BufferAttribute(baseY, 1));
+  return out;
+}
+
+/**
+ * Backt den Atlas-Eine Canvas-Textur für einen Atlas-Index (BROWSER-Pfad,
+ * Build-Zeit — kein Hot-Path): je Tile wird die GLB-Albedo VOLL aufgelöst in
+ * die Content-Region gezeichnet; der Gutter (16 px) erhält Kanten-Extension
+ * (Bild gestreckt aufs volle Tile darunter — mip-sicher, kein Tile-Bleeding,
+ * da UVs ausschließlich die Content-Region sampeln). Tiles ohne Bild (ungenutzt/
+ * Fehlladung) bleiben weiß (identisch zum map:null-Pfad: diffuse = Vertex-Color).
+ * CanvasTexture SRGB/flipY=false/Mipmaps — GLB-Orientierung verifiziert
+ * (ImageBitmapLoader dekodiert ohne Flip, UV-Formel K1 der Vorgänger-Lane).
+ */
+export function bakeAtlasCanvasTexture(
+  atlasIndex: number,
+  tiles: { rect: AtlasTileRect; image: CanvasImageSource | null }[],
+  sizePx: number,
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = sizePx;
+  canvas.height = sizePx;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error(`propsGltf: kein 2d-Kontext für Atlas ${atlasIndex}`);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, sizePx, sizePx); // ungenutzte Tiles neutral (map:null-Äquivalent)
+  for (const t of tiles) {
+    const { x, y, tile, contentX, contentY, contentSize } = t.rect;
+    if (t.image) {
+      // 1) Kanten-Extension im Gutter: Bild gestreckt aufs GESAMTE Tile.
+      ctx.drawImage(t.image, x, y, tile, tile);
+      // 2) Content-Region exakt (UV-Ziel der Remap).
+      ctx.drawImage(t.image, contentX, contentY, contentSize, contentSize);
+    } else {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, y, tile, tile);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.name = `propsAtlas${atlasIndex}`;
+  return tex;
+}
+
+/**
  * Deterministischer Placement-Jitter auf Bindungsebene (Lane
  * m11-render3d-ruinen-bind K5, art-director-FAIL 3.5/5): die Worldgen-Platzierung
  * kennt keinen Typ-Cross-Abstand — 3 der 6 neuen Ruinen-Props standen < 3 m
@@ -672,6 +872,8 @@ export class PropFieldGltf {
    * art-director Note 2). Frame-Update gemeinsam über `updateMoonRim`.
    */
   moonRimSil: MoonRimSilLayer | null = null;
+  /** K2 (w2): Instanz-Zahl des statischen Sil-Rims (attachStatic-Metrik). */
+  private staticSilInstances = 0;
   /** Metrik der Befüllung (K1): gefundene vs. gebundene Sub-Boxen/Requisiten. */
   moonRimBind = { total: 0, bound: 0, props: 0 };
   /** Alle Requisiten-InstancedMeshes (K7: Attach-Liste des Sil-Layers). */
@@ -692,6 +894,25 @@ export class PropFieldGltf {
 
   private async build(cx: number, cz: number): Promise<PropsStatus> {
     const gradient = propsNightGradientMap(); // Nacht-Rampe (Lane m11-render3d-props-nacht-tint)
+
+    // K1 (w2): Backe-Kontext — Entries werden in den Lade-Loops gesammelt und
+    // NACH allen Meshes gebacken (Browser: Canvas; Node-Tests laden keine GLBs
+    // → keine Entries → alter Pfad, bitgleich). Plan/Tile-Zuordnung entsteht
+    // im Bake-Block (braucht chosenByType für die Instanz-Filterung).
+    interface BakeEntry {
+      key: string;
+      shadow: boolean;
+      geo: THREE.BufferGeometry;
+      matrices: THREE.Matrix4[];
+      image: CanvasImageSource | null;
+      color: { r: number; g: number; b: number };
+    }
+    const bakeEntries: BakeEntry[] = [];
+    const bakeImagesByKey = new Map<string, CanvasImageSource | null>();
+    /** Sil-Backe-Quellen der ALTEN Pfade (Pilz + Fallback) — landen im selben
+     *  statischen Sil-Rim (K2), rendern aber weiterhin als InstancedMesh. */
+    const silLegacy: { geo: THREE.BufferGeometry; matrices: THREE.Matrix4[] }[] = [];
+
 
     // 1) Deterministische Worldgen-Positionen (Moor + Ruinen, Seed 1234).
     const instances = [
@@ -723,7 +944,7 @@ export class PropFieldGltf {
       mesh.castShadow = false; // Draw-Call-Budget (K3) — siehe Lane-Doku
       mesh.receiveShadow = true;
       mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
-      this.setInstanceMatrices(mesh, list, 1);
+      silLegacy.push({ geo: fb.geo, matrices: this.setInstanceMatrices(mesh, list, 1) });
       mesh.instanceMatrix.needsUpdate = true;
       // Probe-Vertrag (m11-render3d-propsgltf-instancing K1): Name für die
       // Per-Typ-Draw-Call-Attribution des Probes — verhaltensneutral.
@@ -793,7 +1014,7 @@ export class PropFieldGltf {
           mesh.castShadow = false;
           mesh.receiveShadow = true;
           mesh.frustumCulled = false;
-          this.setInstanceMatrices(mesh, list, 1);
+          silLegacy.push({ geo: fb.geo, matrices: this.setInstanceMatrices(mesh, list, 1) });
           mesh.instanceMatrix.needsUpdate = true;
           mesh.name = `propfb:${typeId}`; // Probe-Vertrag (K1), s. o.
           this.group.add(mesh);
@@ -815,23 +1036,56 @@ export class PropFieldGltf {
       // Stein grau-beige / Holz braun als helle Multiplikatoren auf die dunkle
       // GLB-Albedo, Leuchtpilze türkis + Emissive (Effekt-Licht, Dom Punkt 4).
       const typ = propZielTyp(typeId);
-      const mat = new THREE.MeshToonMaterial({
-        map: asset.map ?? null,
-        gradientMap: gradient,
-        color: zielMaterialColor(typ, !!asset.map),
-        emissive: zielEmissive(typ),
-        emissiveIntensity: zielEmissiveIntensity(typ),
-      });
-      applyPropsNightAmbient(mat);
-      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-      mesh.castShadow = false; // GLB-Props ≤ 1.1 m — Draw-Call-Budget (K3), offener Punkt Port-Lane
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      this.setInstanceMatrices(mesh, list, 1);
+      if (typeId === PROP_BAKE_EXCLUDED_TYPE) {
+        // PILZ: alter InstancedMesh-Pfad UNVERÄNDERT (Emissive-Pfad, K1-Abgrenzung).
+        const mat = new THREE.MeshToonMaterial({
+          map: asset.map ?? null,
+          gradientMap: gradient,
+          color: zielMaterialColor(typ, !!asset.map),
+          emissive: zielEmissive(typ),
+          emissiveIntensity: zielEmissiveIntensity(typ),
+        });
+        applyPropsNightAmbient(mat);
+        const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        silLegacy.push({ geo, matrices: this.setInstanceMatrices(mesh, list, 1) });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.name = `prop:${typeId}`; // Probe-Vertrag (K1), s. o.
+        this.group.add(mesh);
+        this.propMeshes.push(mesh);
+        this.status.glbInstances += list.length;
+        this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
+        const insts = (this.status.instances[binding.recipe] ??= []);
+        for (const inst of list.slice(0, 24)) {
+          const p = bindingOffsetPosition(inst.typeId, inst.x, inst.y);
+          insts.push({ x: p.x, z: p.z });
+        }
+        if (list[0]) {
+          const p0 = bindingOffsetPosition(list[0].typeId, list[0].x, list[0].y);
+          this.status.samples.push({ name: binding.recipe, x: p0.x, z: p0.z });
+        }
+        continue;
+      }
+      // K1 (w2): Nicht-Pilz-Typ → STATISCH backen. Das sichtbare InstancedMesh
+      // wird durch eine UNSICHTBARE Registry-Instanz ersetzt (gleiche Geometrie,
+      // gleiche Matrizen — fillMoonRimFromGroup, props.ts fremder Claim, liest
+      // sie unverändert; Draws liefert das gebackene Atlas-Mesh).
+      const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), list.length);
+      mesh.visible = false; // Registry — Draws via Atlas-Mesh (K1)
+      mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
+      const bakeMatrices = this.setInstanceMatrices(mesh, list, 1);
       mesh.instanceMatrix.needsUpdate = true;
       mesh.name = `prop:${typeId}`; // Probe-Vertrag (K1), s. o.
       this.group.add(mesh);
-    this.propMeshes.push(mesh);
+      this.propMeshes.push(mesh);
+      bakeEntries.push({
+        key: typeId, shadow: false, geo, matrices: bakeMatrices,
+        image: asset.map ? (asset.map.image as CanvasImageSource) : null,
+        color: propBakeColorLinear(typ, !!asset.map),
+      });
+      if (asset.map && !bakeImagesByKey.has(typeId)) bakeImagesByKey.set(typeId, asset.map.image as CanvasImageSource);
       this.status.glbInstances += list.length;
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
       const insts = (this.status.instances[binding.recipe] ??= []);
@@ -860,37 +1114,37 @@ export class PropFieldGltf {
         const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
         geo.translate(0, -minY, 0);
         const typ = propZielTyp(extra.name); // Extras: Rezeptname als Key
-        const mat = new THREE.MeshToonMaterial({
-          map: asset.map ?? null,
-          gradientMap: gradient,
-          // Zielbild-Farben wie Abschnitt 4 (Lane m11-render3d-requisiten-
-          // farben-zielbild): Baum/Laternenpfahl = holz, Obelisk/Torbogen = stein.
-          color: zielMaterialColor(typ, !!asset.map),
-          emissive: zielEmissive(typ),
-          emissiveIntensity: zielEmissiveIntensity(typ),
-        });
-        applyPropsNightAmbient(mat);
-        const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
-        mesh.castShadow = extra.shadow;
-        mesh.receiveShadow = true;
-        mesh.frustumCulled = false;
+        // K1 (w2): Extras werden GEBACKEN (Shadow-Split via extra.shadow) —
+        // unsichtbare Registry-Instanz liefert die Matrizen für
+        // fillMoonRimFromGroup (props.ts, fremder Claim) weiter.
+        const bakeMatrices: THREE.Matrix4[] = [];
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
         const pos = new THREE.Vector3();
         const scl = new THREE.Vector3();
         const up = new THREE.Vector3(0, 1, 0);
+        const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), spots.length);
+        mesh.visible = false; // Registry — Draws via Atlas-Mesh (K1)
+        mesh.frustumCulled = false;
         for (let i = 0; i < spots.length; i++) {
           const sp = spots[i];
           pos.set(sp.x, heightNearest(sp.x, sp.z), sp.z);
           q.setFromAxisAngle(up, sp.rot);
           scl.set(sp.scale, sp.scale, sp.scale);
-          m.compose(pos, q, scl);
-          mesh.setMatrixAt(i, m);
+          const mat4 = new THREE.Matrix4().compose(pos, q, scl);
+          mesh.setMatrixAt(i, mat4);
+          bakeMatrices.push(mat4);
         }
         mesh.instanceMatrix.needsUpdate = true;
         mesh.name = `propextra:${extra.name}`; // Probe-Vertrag (K1), s. o.
         this.group.add(mesh);
-    this.propMeshes.push(mesh);
+        this.propMeshes.push(mesh);
+        bakeEntries.push({
+          key: extra.name, shadow: extra.shadow, geo, matrices: bakeMatrices,
+          image: asset.map ? (asset.map.image as CanvasImageSource) : null,
+          color: propBakeColorLinear(typ, !!asset.map),
+        });
+        if (asset.map && !bakeImagesByKey.has(extra.name)) bakeImagesByKey.set(extra.name, asset.map.image as CanvasImageSource);
         this.status.glbInstances += spots.length;
         this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
         const insts = (this.status.instances[extra.name] ??= []);
@@ -899,6 +1153,89 @@ export class PropFieldGltf {
       } catch (e) {
         this.status.failed.push(`${extra.name}: ${String(e)}`);
         this.status.failedLoads++;
+      }
+    }
+
+    // --- K1 (w2): Atlas-Backe -------------------------------------------------
+    // Browser-Pfad (Canvas). Node-Tests laden keine GLBs → bakeEntries leer →
+    // alter Pfad (attach je InstancedMesh), bitgleich zum Vorher-Stand.
+    let staticSil: THREE.BufferGeometry | null = null;
+    if (bakeEntries.length > 0 && typeof document !== "undefined") {
+      // Plan NUR über Typen mit realen Instanzen — instanzlose Übergangs-
+      // Bindungen (moor_geroell_* bis fels-wiring) verbrennen sonst Tiles.
+      const bakePlan = propBakePlan(new Set(chosenByType.keys()));
+      const bakeRectByKey = new Map<string, AtlasTileRect>();
+      bakePlan.forEach((e, i) => bakeRectByKey.set(e.key, atlasTileRect(i)));
+      const atlasSizePx = PROP_ATLAS_TILE_PX * PROP_ATLAS_TILES_PER_ROW;
+      const partsByGroup = new Map<string, THREE.BufferGeometry[]>();
+      const sourcesByAtlas = new Map<number, { rect: AtlasTileRect; image: CanvasImageSource | null }[]>();
+      const silParts: THREE.BufferGeometry[] = [];
+      let silInstances = 0;
+      for (const e of bakeEntries) {
+        const rect = bakeRectByKey.get(e.key);
+        if (!rect) continue;
+        const geo = bakePropInstances({
+          geo: e.geo, matrices: e.matrices, uvRect: rect, atlasSizePx, color: e.color,
+        });
+        const id = `${rect.atlas}:${e.shadow ? "shadow" : "solid"}`;
+        const list = partsByGroup.get(id);
+        if (list) list.push(geo);
+        else partsByGroup.set(id, [geo]);
+        const imgs = sourcesByAtlas.get(rect.atlas);
+        if (imgs) imgs.push({ rect, image: (bakeImagesByKey.get(e.key) as CanvasImageSource | null) ?? null });
+        else sourcesByAtlas.set(rect.atlas, [{ rect, image: (bakeImagesByKey.get(e.key) as CanvasImageSource | null) ?? null }]);
+        silParts.push(geo); // K2: dieselben Welt-Geometrien = Sil-Rim-Teile
+        silInstances += e.matrices.length;
+      }
+      // K2: alte Pfade (Pilz + Fallback) wandern in DENSELBEN statischen Rim —
+      // Dummy-Tile hinter dem Plan (uv im Sil-Shader ungenutzt), weißes Vertex-Color.
+      const silDummyRect = atlasTileRect(bakePlan.length);
+      for (const s of silLegacy) {
+        silParts.push(bakePropInstances({
+          geo: s.geo, matrices: s.matrices, uvRect: silDummyRect, atlasSizePx, color: { r: 1, g: 1, b: 1 },
+        }));
+        silInstances += s.matrices.length;
+      }
+      const atlasTex = new Map<number, THREE.CanvasTexture>();
+      for (const g of propBakeGroups(bakePlan)) {
+        const parts = partsByGroup.get(`${g.atlas}:${g.shadow ? "shadow" : "solid"}`);
+        if (!parts || parts.length === 0) continue;
+        const merged = mergeGeometries(parts, false);
+        if (!merged) {
+          // v1-Lektion „Requisiten verschwinden nie": ein Merge-Fehlschlag darf
+          // NICHT stumm sein (Review w2, Sollte-Fund 2) — praktisch ausgeschlossen
+          // (attribut-konsistente Eigen-Geos), aber laut gemeldet.
+          console.error(`[props-gltf] Bake-Merge fehlgeschlagen (atlas ${g.atlas}, shadow=${g.shadow}) — ${parts.length} Teile verworfen`);
+          continue;
+        }
+        let tex = atlasTex.get(g.atlas);
+        if (!tex) {
+          tex = bakeAtlasCanvasTexture(g.atlas, sourcesByAtlas.get(g.atlas) ?? [], atlasSizePx);
+          atlasTex.set(g.atlas, tex);
+        }
+        const mat = new THREE.MeshToonMaterial({
+          map: tex,
+          gradientMap: gradient,
+          color: 0xffffff, // Grundfarbe steckt je Vertex im color-Attribut (Linear)
+          vertexColors: true,
+        });
+        applyPropsNightAmbient(mat);
+        const mesh = new THREE.Mesh(merged, mat);
+        mesh.castShadow = g.shadow; // Shadow-Split: exakt die castenden Extras (K1)
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
+        mesh.name = `propbake:atlas${g.atlas}:${g.shadow ? "shadow" : "solid"}`;
+        this.group.add(mesh);
+      }
+      // K2: EIN statisches Sil-Rim über alle gebackenen Teile (inkl. Pilz/
+      // Fallback) — attachStatic (eliteRim.ts, additive Ergänzung K2 der
+      // Vorgänger-Lane). Ohne Entries: alter attach-Pfad unten, bitgleich.
+      const mergedSil = mergeGeometries(silParts, false);
+      if (mergedSil) {
+        staticSil = mergedSil;
+        this.staticSilInstances = silInstances;
+      } else {
+        console.error("[props-gltf] Sil-Merge fehlgeschlagen — Fallback auf attach je InstancedMesh");
       }
     }
 
@@ -925,7 +1262,12 @@ export class PropFieldGltf {
     this.moonRimSil = createMoonRimSil(this.group, {
       distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
     });
-    for (const mesh of this.propMeshes) this.moonRimSil.attach(mesh);
+    if (staticSil) {
+      // K2 (w2): gebackener Pfad — EIN statisches Rim statt 18 Zwillingen.
+      this.moonRimSil.attachStatic(staticSil, this.staticSilInstances);
+    } else {
+      for (const mesh of this.propMeshes) this.moonRimSil.attach(mesh);
+    }
 
     return this.status;
   }
@@ -941,9 +1283,11 @@ export class PropFieldGltf {
 
   /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung.
    *  K5-Fix: Position über bindingOffsetPosition (2–4 m, begehbar) — TypeIds haben
-   *  untereinander keinen Cross-Mindestabstand, Cluster werden auseinandergezogen. */
-  private setInstanceMatrices(mesh: THREE.InstancedMesh, list: PropInstance[], baseScale: number): void {
-    const m = new THREE.Matrix4();
+   *  untereinander keinen Cross-Mindestabstand, Cluster werden auseinandergezogen.
+   *  K1 (w2): gibt die komponierten Matrizen zurück (Backe-Quelle für den
+   *  statischen Atlas-Pfad und den Sil-Rim). */
+  private setInstanceMatrices(mesh: THREE.InstancedMesh, list: PropInstance[], baseScale: number): THREE.Matrix4[] {
+    const mats: THREE.Matrix4[] = [];
     const q = new THREE.Quaternion();
     const pos = new THREE.Vector3();
     const scl = new THREE.Vector3();
@@ -955,8 +1299,10 @@ export class PropFieldGltf {
       q.setFromAxisAngle(up, (inst.rotDeg * Math.PI) / 180);
       const s = inst.scale * baseScale;
       scl.set(s, s, s);
-      m.compose(pos, q, scl);
+      const m = new THREE.Matrix4().compose(pos, q, scl);
       mesh.setMatrixAt(i, m);
+      mats.push(m);
     }
+    return mats;
   }
 }

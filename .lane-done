@@ -1,0 +1,27 @@
+# Lane m11-render3d-propsgltf-instancing-w2 — done (30.11.2026)
+
+Karten-Kern der Vorgänger-Lane fertig gebaut (Entwurf K2 1:1 umgesetzt, nicht
+neu vermessen): statisches Backen der Nicht-Pilz-GLB-Props in Textur-Atlanten.
+
+- K1 (#24217): 16 Nicht-Pilz-GLB-Typen + Extras in 4 Atlas-BufferGeometries
+  gebacken (4096², 2×2 Tiles à 2048, 16px-Gutter Kanten-Extension, UV-Remap
+  flipY=false, Vertex-Color Linear, aBaseY); Pilz (Emissive) + Fallback alter
+  Pfad; unsichtbare Registry-InstancedMeshes für fillMoonRimFromGroup
+  (props.ts unangetastet). Commits 1d776d8d, d942b129, Review-Fix.
+- K2 (#24218): Sil-Rim 18 → 1 (mergeGeometries → MoonRimSilLayer.attachStatic).
+  Commit 30727faa.
+- K3 (#24219): verbindliche Nachher-Probe — props.group 36 → 8 Calls (Ziel
+  ≤ 12), Tris-Delta exakt 304 326 (±0 %), total 55 → 27, Sil 18 → 1, 0
+  JS-Fehler, 0 failedLoads, Renderer Mesa Intel RPL-S (gültig), moonRimBind
+  unverändert (785/785/209). AD 4/5 PASS. Commit 54f08988.
+- K4 (#24220): tests/render3d-propsgltf-instancing (12 Tests: Draw-Vertrag,
+  Shadow-Split, Backe-Erhalt, Erhalt-Pins), Full-Suite 4585/4585 grün, build
+  rc=0, Lane-Doku final. Commit 77bfdbec.
+
+Kontrolleure: art-director 4/5 PASS, Reviewer PASS (0 kritisch; Review-Fix
+console.error bei Merge-Fehlschlag umgesetzt). Belege:
+~/games/.evidence/m11-render3d-propsgltf-instancing-w2/ (probe-nachher.json,
+Lauf 1–3 dokumentiert) + shots/abnahme/m11-propsgltf-instancing-w2-{vorher,
+nachher}-nahband.png. Doku: docs/lanes/m11-render3d-propsgltf-instancing-w2.md.
+Folge-Bedarf: GPU-Speicher der 4 Atlanten beim nächsten Android-Lauf
+gegen Telemetrie verifizieren.

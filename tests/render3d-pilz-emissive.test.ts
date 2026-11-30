@@ -88,14 +88,19 @@ describe("m11-render3d-pilz-emissive — Emissive-Pins gegen leuchtpilz-glow-Tes
     expect(propZielTyp("moor-leuchtpilz")).toBe("pilz");
   });
 
-  it("Verdrahtung: GLB- und Extras-Pfad binden emissive an zielEmissive(typ) — Emissive erreicht das Material", () => {
-    // Beide Material-Aufrufstellen (Abschnitt 4 GLB-Instanzen + Extras) nutzen
-    // die Zielbild-Funktionen; ein schleichendes Aushängen des Emissive-Terms
-    // würde hier greifen.
+  it("Verdrahtung: Pilz-Pfad bindet emissive an zielEmissive(typ) — Emissive erreicht das Material", () => {
+    // Lane m11-render3d-propsgltf-instancing-w2 (K1): die Nicht-Pilz-GLB-Typen
+    // und Extras werden STATISCH in Atlas-Meshes gebacken — ihr Material hat
+    // zielEmissive(typ) ≡ 0 (nur der Pilz leuchtet, s. Test oben) und trägt
+    // daher keinen Emissive-Term mehr. Der PILZ bleibt im InstancedMesh-Pfad
+    // (PROP_BAKE_EXCLUDED_TYPE) und behält die Material-Verdrahtung — ein
+    // schleichendes Aushängen des Emissive-Terms würde hier greifen.
     const calls = gltfSrc.match(/emissive: zielEmissive\(typ\)/g) ?? [];
-    expect(calls.length).toBeGreaterThanOrEqual(2);
+    expect(calls.length).toBeGreaterThanOrEqual(1);
     const intensityCalls = gltfSrc.match(/emissiveIntensity: zielEmissiveIntensity\(typ\)/g) ?? [];
-    expect(intensityCalls.length).toBeGreaterThanOrEqual(2);
+    expect(intensityCalls.length).toBeGreaterThanOrEqual(1);
+    // Der Emissive-tragende Typ ist genau vom Backen ausgeschlossen.
+    expect(gltfSrc).toContain('PROP_BAKE_EXCLUDED_TYPE = "moor_mushroom"');
   });
 
   it("Fallback-Pilz (moor_mushroom ohne GLB) trägt denselben Emissive-Term", () => {
