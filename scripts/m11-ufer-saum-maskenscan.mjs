@@ -631,7 +631,8 @@ try {
   const ok = result.points.filter((p) => !p.error && !p.notVisible);
   const perPoint = ok.map((p) => ({
     point: p.point,
-    waterlinePx: p.waterline?.sPx ?? null,
+    waterlinePx: p.waterline?.snapPx ?? null,
+    maskEdgePx: p.waterline?.maskPx ?? null,
     saumLandPx: p.saum?.landPx ?? null,
     saumWaterPx: p.saum?.waterPx ?? null,
     landRawPx: p.saum?.landRawPx ?? null,
