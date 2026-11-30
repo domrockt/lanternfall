@@ -572,3 +572,16 @@ Worktree geführt; dieser Abschnitt dokumentiert die ergänzenden Belege des zwe
 - **Beleg-Lage:** Belege unter ~/games/.evidence/m11-render3d-fx-zielbild-abnahme/
   (vorher/nachher/nachher2/nachher3), Abnahme-Bilder 16× in shots/abnahme/ (Commit
   c8b9836c/ab9bbb5d), Logs unter ~/tmp/m11-render3d-fx-zielbild-abnahme/.
+
+## Merge in main (Merge-Job, 30.11. 21:2xZ)
+
+- **Merge-Commit:** `e884ed8b` (--no-ff) nach Rebase auf main; fremde Dateien
+  (worldfield.ts, main.ts, simSource, moor-queen-Assets, 3 main-Tests, `.lane-done`
+  der Vor-Lane) blieben auf MAIN-Stand — nur Lane-Deliverables im Merge
+  (weaponsVfx.ts, Probe-Skript, 16 Abnahme-Bilder, 2 Pin-Tests, Lane-Doku).
+- **Gates auf main nach Merge:** `npm run build` rc=0; `npx vitest run` **5028/5028
+  grün** (495 Dateien); Probe `--label=merge` rc=0, alle Tore PASS (Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, kein SwiftShader,
+  12/12 gebunden, 300 Gegner, 0 JS-Fehler); 16 Kontroll-Shots ohne schwarze Flächen
+  (< 0,5 % near-black), Belege `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/*-merge*`.
+- **Board:** Karten auf main als #28220-#28223 (lane #25311-#25314) nachgetragen und done.
