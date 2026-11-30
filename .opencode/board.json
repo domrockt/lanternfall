@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26494,
+  "next": 26498,
   "cards": [
     {
       "id": 1,
@@ -45887,6 +45887,152 @@
       ],
       "created": "2026-11-30T16:19:06Z",
       "updated": "2026-11-30T16:49:11Z"
+    },
+    {
+      "id": 26494,
+      "title": "m11-wasser-schilf-zaehler-v2 K1: Differenzbild-Probe-Skript (2 Frames je Horst, mit/ohne)",
+      "description": "NEUES Probe-Skript scripts/m11-wasser-schilf-zaehler-v2.mjs (frozen m11-wasser-schilf-stufen-probe.mjs unangetastet): je Horst 2 Frames (mit/ohne Horst-Uniform), Differenzbild isoliert das Horst-Silhouetten-Signal, Stufen-Zählung auf der Differenz (fixe kleine Schwelle statt Hintergrund-Median — Ufer-Saettigung behoben). Erhalt: T=7.25, Determinismus 2x bitgleich, iGPU-Pflicht, KEIN water.ts-Edit, dashPeakContrast-Tor 0.05 unangetastet. AE: Skript committet, erster Lauf mit Beleg-JSON in ~/games/.evidence/m11-wasser-schilf-zaehler-v2/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:29:38Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start (Versuch 3): Briefing gelesen, Lehren gelesen, Inbox geprueft (nichts an die Lane adressiert). K1: Differenzbild-Probe-Skript wird angelegt."
+        },
+        {
+          "at": "2026-11-30T13:01:19Z",
+          "by": "build",
+          "text": "K1 fertig: scripts/m11-wasser-schilf-zaehler-v2.mjs (Differenzbild MIT/OHNE je Horst, Float-RT-Readback, Gegenprobe 3 Seeds + main-Stand, Panels/Tabelle). 4 Laeufe dokumentiert (Lauf4 = Baseline): 48/48 erkannt, deterministisch 2x bitgleich, iGPU Mesa RPL-S, 0 JS-Fehler, build rc=0. Belege ~/games/.evidence/m11-wasser-schilf-zaehler-v2/. Kein src/water.ts-Edit."
+        },
+        {
+          "at": "2026-11-30T13:01:58Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Differenzbild-Probe-Skript, 4 Laeufe, Lauf4-Baseline 48/48 erkannt, deterministisch, iGPU, 0 JS-Fehler, build rc=0. Belege ~/games/.evidence/m11-wasser-schilf-zaehler-v2/."
+        },
+        {
+          "at": "2026-11-30T13:12:06Z",
+          "by": "general",
+          "text": "review → done: review → done: Reviewer PASS (Belege: git diff c2623361..HEAD nur scripts/docs/shots, build rc=0, vitest rc=0, JSON deckt Doku). Commit 7dfe2886/1947f9ad."
+        }
+      ],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T13:12:06Z"
+    },
+    {
+      "id": 26495,
+      "title": "m11-wasser-schilf-zaehler-v2 K2: Validierung gegen JS-Truth ueber alle 40 Gegenprobe-Horste",
+      "description": "Gegenprobe Pixel-Differenz vs. reedMirrorSilhouetteAt ueber dieselben 3 Seeds (1234/5555/90210, Flachwasser-Band) wie die Vorgaenger-Gegenprobe: Ziel 0 Abweichungen > 1 Stufe INKLUSIVE saturated-Klasse (7/40 dev>1 beim Vorgaenger). Determinismus 2x bitgleich; rendererValid, kein SwiftShader. Max 2 Edit-Iterationen am Skript (Argus-Bremse). AE: Validierungs-JSON mit perHorst dev-Tabelle, pass:true.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T13:01:19Z",
+          "by": "build",
+          "text": "FAIL auf dem strengen Tor (0 dev>1): 36/40 auf dem definierten Vorgaenger-Set (44/48 overall, devMax 2, saturated-Klasse 31/35 vs Vorgaenger 28/35). Verbleibende 4 dev=2-Faelle = Saum-/Sichtbarkeits-Semantik vs. binaere JS-Geometrie — Messkern-Iterationen erschoeft (3, begruendet), Bedarf in .dispatch/requests.md gemeldet. NUR noch mit Lead-Entscheidung (a/b/c) weiterbearbeitbar."
+        },
+        {
+          "at": "2026-11-30T13:01:58Z",
+          "by": "build",
+          "text": "todo → blocked: FAIL auf strengem Tor (0 dev>1): 36/40 auf definiertem Set (44/48 overall, devMax 2). 4 Rest-Faelle = Saum-/Sichtbarkeits-Semantik vs. binaere JS-Geometrie; Messkern-Iterationen erschoeft (3), Bedarf in .dispatch/requests.md. Nur noch mit Lead-Entscheidung (a/b/c) weiterbearbeitbar."
+        },
+        {
+          "at": "2026-11-30T13:12:11Z",
+          "by": "general",
+          "text": "bleibt blocked: Lead-Entscheidung (a/b/c) zu 4 dev=2-Fällen offen; Eskalation 2026-11-30 Team-Chat cd3443 an argus. Keine Messkern-Iteration mehr (Limit 3 erschöpft)."
+        },
+        {
+          "at": "2026-11-30T13:45:37Z",
+          "by": "build",
+          "text": "Versuch 3 (13:4xZ): Entscheidungspfad konkret — Dora hat Option (b) als Folgelane m11-wasser-reed-js-saum eingequeued (läuft: K1 1a5dbb1b, water.ts + Stufen-Test geclaimed). K2 bleibt blocked bis deren Merge; dann Lauf 5 mit UNVERÄNDERTER Probe gegen die erweiterte JS-Truth (Tor weiter 0 dev>1). Kein Verify-Zyklus auf die ausstehende Fremd-Lane (30-min-Regel). Lane endet weiter OHNE .lane-done."
+        },
+        {
+          "at": "2026-11-30T13:55:33Z",
+          "by": "build",
+          "text": "blocked → blocked: Resume 30.11. 13:53Z: Folgelane m11-wasser-reed-js-saum noch in Arbeit (K1 review, K2 doing, K3/K4 todo) — Merge steht aus. water.ts auf main unverändert seit c2623361, kein Vorab-Lauf (ergebnisidentisch zu Lauf 4). Ping an Dora (261aa0). K2 folgt mit Lauf 5 (unveränderte Probe) nach deren Merge. Bleibt blocked."
+        },
+        "Versuch 5 14:0xZ: Blocker-Triage - Folgelane m11-wasser-reed-js-saum NICHT stuck (water.ts-Fix aktiv in Arbeit, #25820 doing, uncommitted Edits); water.ts-Diff main..ihr-Branch leer => kein Vorab-Lauf. K2 bleibt blocked auf Merge; danach Lauf 5 mit unveraenderter Probe. Info an Dora (teamchat).",
+        {
+          "at": "2026-11-30T14:14:15Z",
+          "by": "build",
+          "text": "blocked → doing: Versuch 7 — Blocker-Triage: Folgelane m11-wasser-reed-js-saum definitiv beendet (Gate FAIL, GPU-Hash-Divergenz, water.ts bleibt unveraendert auf main). Option (c) aus deren Fazit wird hier als drittes Messbein umgesetzt: Silhouetten-Maske statt Luminanz."
+        },
+        {
+          "at": "2026-11-30T14:43:15Z",
+          "by": "build",
+          "text": "doing → blocked: Tor FAIL mit belegtem Root Cause (Commit 311ec5c1): Leg C (Option c, RGB-Distanz, Lauf 5/6) misst das Render 48/48 reproduzierbar, aber JS-Truth reedMirrorSilhouetteAt ist nicht die Render-Truth — Shader-cellHash float32 vs waterCellHash float64 (Hash-Arg 7e3-1.6e4, ulp 0.002, 15/16 Paare divergent; Profile unkorreliert, median r~0; diag-1234-ri15-js-kontur.png). Fix nur in water.ts (fremd): float32-konformer Hash oder Tor-Entscheidung (a). Bedarf requests.md 14:4xZ. Kein weiteres Tuning (Supervisor-Abbruchkriterium)."
+        },
+        {
+          "at": "2026-11-30T15:05:00Z",
+          "by": "agent",
+          "text": "Versuch 2: Triage ohne Aenderung — keine neue Lead-Entscheidung zum Float32-Hash-Bedarf (requests.md 14:4xZ), kein Queue-Job; c5aeb7 mit status info beantwortet ((b) belegt gescheitert, Root Cause SSOT-Hash-Divergenz). K2 bleibt blocked, kein Render-Lauf."
+        },
+        {
+          "at": "2026-11-30T14:53:19Z",
+          "by": "build",
+          "text": "Versuch 3 (14:49Z): unverändert blocked auf Lead-Entscheidung Float32-Hash (water.ts fremd, main unverändert, kein Queue-Job; INFO 14:47Z unbeantwortet). Kein Render-Lauf (Regel 66: keine Re-Verify-Zyklen auf offene Entscheidung). Lauf 5 startklar: node scripts/m11-wasser-schilf-zaehler-v2.mjs --tag=v2-lauf5 nach Fix/Tor-Neudefinition. Triage: docs/lanes/m11-wasser-schilf-zaehler-v2.md Versuch 3."
+        },
+        {
+          "at": "2026-11-30T16:40:31Z",
+          "by": "build",
+          "text": "blocked → doing: Argus 15:22Z (Post 456580): Lauf 5 mit UNVERAENDERTER frozen Probe gegen frisches main (reed-js-saum Merge 0e0395bf) fahren; K2 als Stand VOR fround dokumentieren, dann Lane schliessen. Tor bleibt streng."
+        },
+        {
+          "at": "2026-11-30T16:59:35+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26495, Merge branch m11-wasser-schilf-zaehler-v2 (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T16:40:31Z"
+    },
+    {
+      "id": 26496,
+      "title": "m11-wasser-schilf-zaehler-v2 K3: Urteil am live-main-Stand + Lane-Doku",
+      "description": "Misst der v2-Zaehler am live-main-Stand (natuerliche uReeds aus Ring-Maske, Seed 1234) dieselben Stufen wie die JS-Truth? Falls ja: dashPeakContrast-Tor (0.05, bleibt) kuenftig auf dem v2-Zaehler pruefbar. Erkenntnis + Empfehlung in docs/lanes/m11-wasser-schilf-zaehler-v2.md. AE: Doku mit Urteil + Zahlen + Belegpfaden.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T13:01:19Z",
+          "by": "build",
+          "text": "K3 fertig (Urteil mit Vorbehalt): main-Stand 15/16 erkannt, 14/15 dev<=1, devMax 2 — v2 misst 'weitgehend, aber nicht exakt' dieselben Stufen. Empfehlung in docs/lanes/m11-wasser-schilf-zaehler-v2.md: dashPeakContrast-Tor (0.05 bleibt) auf v2 als Sichtbarkeits-Messbein pruefbar; Geometrie-Truth bleibt JS-Profil."
+        },
+        {
+          "at": "2026-11-30T13:02:33Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig (Urteil mit Vorbehalt): main-Stand 15/16, 14/15 dev<=1, devMax 2. Empfehlung: dashPeakContrast-Tor auf v2 als Sichtbarkeits-Messbein pruefbar; Geometrie-Truth bleibt JS-Profil. Commit 86a34ef3."
+        },
+        {
+          "at": "2026-11-30T13:12:06Z",
+          "by": "general",
+          "text": "review → done: review → done: Reviewer PASS (Zahlen Doku ↔ v2-lauf4-probe.json konsistent, rendererValid Mesa RPL-S, Determinismus bitgleich). Commit 86a34ef3/1947f9ad."
+        }
+      ],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T13:12:06Z"
+    },
+    {
+      "id": 26497,
+      "title": "m11-wasser-schilf-zaehler-v2 K4: Abnahme-Shots (Differenzbilder + Validierungstabelle)",
+      "description": "shots/abnahme/m11-schilf-zaehler-v2-*.png: Differenzbilder (amplified, mit/ohne-Horst) mindestens eines saturated-kontaminierten und eines sauberen Horsts + Validierungstabelle. AE: Shots gesehen (Vergrößern 2-4x nearest), in Lane-Doku referenziert, .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T13:01:19Z",
+          "by": "build",
+          "text": "K4 fertig: shots/abnahme/m11-schilf-zaehler-v2-{differenz-worst,differenz-referenz,validierung}.png gesehen — Differenzbild isoliert das Horst-Signal sichtbar (MIT/OHNE identisch bis auf das Silhouetten-Signal), Tabelle 48+16 Zeilen lesbar. Beleg-JSONs in ~/games/.evidence/m11-wasser-schilf-zaehler-v2/."
+        },
+        {
+          "at": "2026-11-30T13:01:58Z",
+          "by": "build",
+          "text": "todo → review: K4 fertig: shots/abnahme/m11-schilf-zaehler-v2-{differenz-worst,differenz-referenz,validierung}.png gesehen (Differenz isoliert Signal sichtbar, Tabelle lesbar). Commit 1947f9ad."
+        },
+        {
+          "at": "2026-11-30T13:12:06Z",
+          "by": "general",
+          "text": "review → done: review → done: Reviewer PASS (3 Abnahme-PNGs non-trivial, 114/115/245 kB, im Commit). Commit 1947f9ad."
+        }
+      ],
+      "created": "2026-11-30T12:29:28Z",
+      "updated": "2026-11-30T13:12:06Z"
     }
   ]
 }
