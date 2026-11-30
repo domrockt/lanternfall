@@ -1,0 +1,27 @@
+Lane m11-render3d-billboard-punktlicht-tint — Abschluss (30.11., Supervisor-Budget-Stopp)
+
+Ziel: türkis WISP-/Pilz-Licht-Pools sollen auch Billboards färben (Offen-Punkt 5
+der tuerkis-korridor-Lane, AD R2 Note 4).
+
+Ergebnis:
+- K1 (8ef2c40a): Vorher eingefroren. KERNBEFUND: der generische lights.ts-Wrap
+  (patchWispReaction) hing bereits am Billboard-Material — aber im ground-Frame
+  waren 0 Billboards im Pool (AD hat den Tint nie gesehen) + multiplikativer
+  Tint liest auf dunklen Pixeln kaum. Baseline-Pins: kanten 5/5, compile/licht
+  16/16.
+- K2 (Supervisor-Snapshot 0e0f678b): Tint IM Billboard-Shader — Uniforms
+  referenzgeteilt mit der Rig-SSOT (kein zweiter Licht-Modellpfad), Falloff/
+  Stärke 1:1 Terrain-Wrap (GAIN 0.4/ADD 0.06/TINT importiert), Dunkel-Pixel-
+  Kompensation DARK 0.30 (additiv ∝ 1−Luma, Muster Pilz-Gegenkoppelung),
+  GUARD: Branch — außerhalb der Radien bytegleich.
+- K3 (#23371, Doku-Commit): tests/render3d-billboard-tint.test.ts 13 Pins grün,
+  Bestands-Pins 21/21, Suite 425 Files/4411 Tests grün, tsc rc=0, build rc=0,
+  Shader-Compile im Game-Entry belegt: 0 JS-/0 Compile-Fehler, 1024 Instanzen,
+  Renderer RPL-S iGPU (gültig).
+- K4 (#23372): NICHT durchgeführt (Budget). Offen: AD-Abnahme (Ziel ≥4/5),
+  Nah-Shot mit Billboards im Pool (Probe-Umfeld rendert schwarz: NaN-
+  Kameraprojektion, als Prä-K2-Kontrollbeleg unabhängig von K2), Pilz-Lichter
+  im Probe 0 aktiv, Probe-Metrik-NaN. Bedarf in ~/games/.dispatch/requests.md.
+
+Belege: ~/games/.evidence/m11-render3d-billboard-punktlicht-tint/ (before/after/
+prae-k2 JSON + PNGs). Lane-Doku: docs/lanes/m11-render3d-billboard-punktlicht-tint.md.
