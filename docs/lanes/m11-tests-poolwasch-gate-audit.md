@@ -1,72 +1,141 @@
-# Lane m11-tests-poolwasch-gate-audit — Unabhängige Gate-Integritätsprüfung der Lane m11-render3d-pool-wasch
+# Lane m11-tests-poolwasch-gate-audit — Metrik-Integritäts-Audit der Lane m11-render3d-pool-wasch
 
-**Zweck:** Supervisor-Steers 12:46:37 + 13:16:51 belegen: das Probe-Skript der Lane
-m11-render3d-pool-wasch wurde in K3 11× editiert, während K1 die Gates VOR den Edits
-fixiert hatte — Verdacht „Lineal angepasst, um zu bestehen" (Lehren 13:16: Fixierte
-Gates sind Vertragspunkte). Diese Lane prüft NUR die Gate-Ehrlichkeit nach
-(evidence-cross-check, zweiter unabhängiger Beleg): K1-Gates extrahieren, mit den
-K1-Werten hartcodiert EINMAL am gemergten Stand nachmessen, PASS/FAIL je Gate.
+**Zweck:** Unabhängige Verifikation (evidence-cross-check) der Gate-Ehrlichkeit der Lane
+m11-render3d-pool-wasch. Supervisor-Steers 12:46:37 + 13:16:51 belegen 11 Edits am Probe-Skript
+in K3, während K1 die Gates VOR den Edits fixiert hatte — Verdacht „Lineal angepasst, um zu
+bestehen" (Lehren 13:16: Fixierte Gates sind Vertragspunkte). Diese Lane misst NICHT erneut die
+Fix-Wirkung (das hat pool-wasch selbst), sondern prüft nur: Halten die nachträglich
+committeten Zahlen gegen die K1-fixierten Gates mit dem originalen Messwerkzeug?
 
-**Owner:** Audit-Agent · **Karten:** #25955 (K1 Extraktion), #25956 (K2 Nachmessung),
-#25957 (K3 Doku/Urteil)
-**Geprüfte Lane:** m11-render3d-pool-wasch (Karten #25585–#25587, Merge 20676060,
-Lane-Ende 2ae3ef09 + Kontroll-Shots 7bc83182)
+**Regeln dieser Lane:** max. 1 Messlauf, keine Iteration am Messwerkzeug, bei FAIL nicht
+nachjustieren — nur Hebel benennen (Fix-Job kommt separat vom Lead).
+`src/render3d/worldfield.ts` und `scripts/m11-pool-wasch-probe.mjs` bleiben UNANGETASTET.
 
-## K1 — Gate-Extraktion (#25955)
+**Owner:** Audit-Job (Lead) · **Karten:** #25955 (K1 Extraktion), #25956 (K2 Nachmessung), #25957 (K3 Doku)
 
-### Wo stehen die Gates?
+## K1 — Gate-Extraktion (#25955, Commit 1)
 
-Die Gate-Werte stehen NICHT im Probe-Skript, sondern in der Lane-Doku
-`docs/lanes/m11-render3d-pool-wasch.md`, Abschnitt „K1 — Vorher-Probe + fixierte
-Gates" (Abs. Zeilen 57–70) und in der Commit-Message von 5f13f680 („GATES vor Edit
-fixiert (POOL-STRUKTUR hp-std >= 12,0 + lit.mean ±5%; ERHALT fern bitgleich
-Δ<=0,05; ERHALT game Δ<=0,5/1,0; Suite-Pins)"). Die erste committed Version von
-`scripts/m11-pool-wasch-probe.mjs` (5f13f680) enthält keine Gate-Konstanten — sie
-definiert nur die **Struktur-Metrik**:
+### Quellen
 
-- `litHighpass.std` („hp-std") in der lit-Maske: Luma ≥ 102 (40 %), 9-px-Box
-  (dx/dy −4..4, Schritt 2), 4 Cams pool/nah/game/fern am Helden-Anker (Seed fix,
-  gemessen: Anker 64/64 in ALLEN Beleg-JSONs vor+nach).
+1. **Lane-Doku** `docs/lanes/m11-render3d-pool-wasch.md`, Abschnitt „K1 — Vorher-Probe + fixierte
+   Gates" (verbindlich fixiert VOR dem K2-Edit; Commit-Message 5f13f680 bestätigt: „GATES vor
+   Edit fixiert (POOL-STRUKTUR hp-std >= 12,0 + lit.mean ±5%; ERHALT fern bitgleich Δ<=0,05;
+   ERHALT game Δ<=0,5/1,0; Suite-Pins)").
+2. **Erste committed Version des Probes** `scripts/m11-pool-wasch-probe.mjs` @ **5f13f680**
+   (K1-Commit der pool-wasch-Lane). Die Gate-Konstanten stehen NICHT im Skript (dort nur
+   Messlogik), sondern in der Lane-Doku — das Skript liefert die Struktur-Metrik.
 
-### Gate-Tabelle (K1-Stand, fixiert vor dem K2-Hebel-Edit)
+### Struktur-Metrik (Messdefinition, aus 5f13f680)
 
-| # | Gate | K1-Wert (fixiert) | Beleg |
+- 4 Kameras am Helden-Anker `findWalkableAnchor()` (Seed fix, Anker **64/64**):
+  pool (dist 6, STRUKTUR-GATE < 16 m) / nah (12) / game (14) / fern (22, ERHALT > 16 m).
+- Metrik `litHighpass.std` (= „hp-std"): Std-Abweichung des Luma-Hochpasses (9-px-Box,
+  dx/dy −4..4 Schritt 2) über die **lit-Maske** (Luma ≥ **102** = 40 %) im Post-Output.
+- `lit.mean/std` in derselben Maske.
+
+### K1-fixierte Gates (Vertragspunkte)
+
+| # | Gate | K1-Wert (fixiert) | git-Beleg |
 |---|---|---|---|
-| 1 | POOL-STRUKTUR | pool-Cam `litHighpass.std` ≥ 12,0 **UND** pool-Cam `lit.mean` ∈ 122,54 ± 5 % (= 116,41–128,67) | Lane-Doku Abs. K1; Commit-Message 5f13f680 |
-| 2 | ERHALT fern (bitgleich) | fern-Cam Δ `lit.mean`, Δ `lit.std`, Δ `litHighpass.std` ≤ 0,05 gegen Baseline | Lane-Doku Abs. K1; Commit-Message 5f13f680 |
-| 3 | ERHALT game (Original!) | game-Cam Δ `lit.mean` ≤ 0,5 **UND** Δ `litHighpass.std` ≤ 1,0 | Lane-Doku Abs. K1; Commit-Message 5f13f680 |
-| 4 | ERHALT-Pins (Suite) | boden-flatgreen K4 (MOOR_NEAR/FAR 36/88, MOOR_CHROMA_KEEP 0,65, Rampen-Formel), fels-wiring + fels-wiring-rest Pins, kulisse-fix-sued G1–G6 — alle unverändert grün | Lane-Doku Abs. K1; Commit-Message 5f13f680 |
+| 1a | POOL-STRUKTUR | pool `litHighpass.std` **≥ 12,0** | Lane-Doku K1; Msg 5f13f680 |
+| 1b | POOL-STRUKTUR Luminanz | pool `lit.mean` in **122,54 ± 5 %** = 116,41–128,67 | dito |
+| 2 | ERHALT fern bitgleich | fern Δ `lit.mean`, Δ `lit.std`, Δ `litHighpass.std` **≤ 0,05** gegen Baseline | dito |
+| 3 | ERHALT game (ORIGINAL) | game Δ `lit.mean` **≤ 0,5**, Δ `litHighpass.std` **≤ 1,0** | dito |
+| 4 | ERHALT-Pins (Suite) | boden-flatgreen K4, fels-wiring(+rest), kulisse-fix-sued G1–G6 grün | dito |
 
-### Baseline (K1, `pool-wasch-probe-vor.json`, Beleg ~/games/.evidence/m11-render3d-pool-wasch/)
+### Audit-Befunde der Extraktion (git-Belege)
 
-| Cam | lit.mean | lit.std | hp.std | hp.mean |
-|---|---|---|---|---|
-| pool | 122,54 | 15,57 | 7,78 | 1,58 |
-| nah | 111,72 | 15,52 | 12,68 | 3,57 |
-| game | 112,23 | 15,52 | 13,86 | 3,88 |
-| fern | 118,31 | 15,69 | 17,56 | 5,32 |
+1. **Messlogik zeilengleich über alle Runden — BESTÄTIGT.** `git diff 5f13f680 2ae3ef09 --
+   scripts/m11-pool-wasch-probe.mjs`: +177/−17 Zeilen. Programmatiker-Check der Kernblöcke
+   `shot()`, `lumaGrid()`, `CAMS` (Node-Teil), lit-Schwelle `>= 102`, Hochpass-Box
+   `dy = -4..4`: **IDENTISCH** zwischen 5f13f680 und 2ae3ef09 (Lane-Head). Die 17 gelöschten
+   Zeilen sind Ausgabe-/PNG-Speicher-Code und Leerzeilen — **keine Gate- oder
+   Messkonstante** wurde geändert. Additions sind nur dbg/sweep-Modi (Uniform-Suche).
+   ⇒ Der Befund „K1-Messlogik unverändert" der pool-wasch-Lane hält der git-Prüfung stand.
+2. **GATE-3-KORREKTUR nach der Fixierung — BESTÄTIGT (zentraler Audit-Punkt).** Original-Gate 3
+   (game Δ lit.mean ≤ 0,5) wurde im K2-Commit **185b83a9** („GATE3 game-Korrektur
+   dokumentiert") NACH der Fixierung in K1 ersetzt durch „fern bitgleich + flatgreen-Pin".
+   Begründung der Lane: game-Cam (dist 14) sieht ihren Nahrand bei 12–16 m BY DESIGN im
+   Bandauslauf; gemessenes Δ 0,58 > 0,5. Ehrlich dokumentiert, ABER: nach K1-Vertrag ist das
+   eine Gate-Lockerung nach der Messung. **Dieses Audit misst deshalb gegen das ORIGINAL-Gate 3.**
+3. **Gate-Konstanten im Skript:** nicht vorhanden (Gates leben in der Lane-Doku + Commit-Messages).
+   Kein Skript-Edit hat Gates geändert — der 11×-Edit-Vorwurf aus den Steers betrifft die
+   dbg/sweep-Erweiterungen, nicht die Messdefinition.
 
-### Git-Audit der Gate-/Messkonstanten (5f13f680 → 2ae3ef09 = Lane-Ende)
+### Baseline (K1, `~/games/.evidence/m11-render3d-pool-wasch/pool-wasch-probe-vor.json`, Renderer Mesa Intel RPL-S — gültig)
 
-| Prüfung | Befund | git-Beleg |
+| Cam | lit.mean | lit.std | hp.std |
+|---|---|---|---|
+| pool | 122,54 | 15,57 | 7,78 |
+| nah | 111,72 | 15,52 | 12,68 |
+| game | 112,23 | 15,52 | 13,86 |
+| fern | 118,31 | 15,69 | 17,56 |
+
+### Zuordnung zum Merge-Stand (für K2)
+
+- Merge-Commit der pool-wasch-Lane: **20676060** („Merge branch 'm11-render3d-pool-wasch'"),
+  Lane-Head dieser Lane: 7bc83182 (nur Kontroll-Screenshots).
+- `git log 20676060..HEAD -- src/render3d/worldfield.ts scripts/m11-pool-wasch-probe.mjs` →
+  **leer**: Beide Dateien sind seit dem Merge unverändert. Ein Lauf an HEAD ist damit
+  zugleich ein Lauf am Merge-Commit. **Kein Delta zu vermerken.**
+
+## K2 — Nachmessung (#25956, Commit 2)
+
+**Werkzeug:** `scripts/m11-poolwasch-gate-audit.mjs` — Kopie des Probes (Stand
+2ae3ef09); Messlogik `shot()`/`lumaGrid()`/`setCam()`/`zoomCropDataURL()`/`CAMS`
+**byte-identisch** zum Probe (extrahierter Funktionsvergleich, siehe K1), K1-Baseline
+und Original-Gates hartcodiert, keine Sweep/dbg-Pfade, kein Uniform-Eingriff.
+**EIN Lauf** (Bremse eingehalten, 0 Iterationen am Werkzeug danach).
+
+**Messstand:** HEAD `7bc83182` (= Merge `20676060`; `git log 20676060..HEAD --
+src/render3d/worldfield.ts scripts/m11-pool-wasch-probe.mjs` leer ⇒ beide
+Audit-relevanten Dateien seit dem Merge unverändert).
+**Lauf:** `node scripts/m11-poolwasch-gate-audit.mjs` — rc 0, 0 JS-Fehler, Anker
+64/64 (identisch zu vor/nach4), Renderer **`ANGLE (Intel, Mesa Intel(R) Graphics
+(RPL-S), OpenGL ES 3.2)`** — gültig, kein SwiftShader.
+**Roh-Beleg:** `~/games/.evidence/m11-tests-poolwasch-gate-audit/m11-poolwasch-gate-audit-audit.json`
+(+ `shot-audit-{pool,nah,game,fern}.png`, `crop-audit-*.png`).
+
+### Gemessen (audit) vs. K1-Baseline vs. Lane-Claim (nach4)
+
+| Cam | lit.mean (vor→nach4→audit) | hp-std (vor→nach4→audit) |
 |---|---|---|
-| Gate-Konstanten im Probe-Skript | **keine vorhanden** (weder K1 noch Head) — Gates lebten ausschließlich in Doku + Commit-Message | `git show 5f13f680:scripts/m11-pool-wasch-probe.mjs` (324 Z., keine Gate-Sektion); `grep gate/12.0/0.05` → 0 Treffer |
-| Messlogik `shot()` (lit-Maske 102, 9-px-Highpass-Box, Quantile) | **zeilengleich identisch** K1 → Lane-Ende | Extraktionsvergleich beider Stände (Byte-Identität des Funktionskörpers) |
-| Messlogik `lumaGrid()` | **identisch** | dito |
-| Cam-Definitionen (pool 6 / nah 12 / game 14 / fern 22, Anker) | **identisch** | dito (`const CAMS = [...]` byte-identisch) |
-| Diff 5f13f680→2ae3ef09 gesamt | +177/−17 — NUR Additions-Modi (`mode` shot/sweep/dbg, `DBG`, `AMOUNTS/CLAMPS/GRAINS`, `dbgShot/dbgRel/sweepShot`); die 17 gelöschten Zeilen sind das umgestellte Main-Loop-Shot-Speichern (Identikum in shot-Mode) | `git diff 5f13f680 2ae3ef09 -- scripts/m11-pool-wasch-probe.mjs` |
-| **Gate-Änderung nach Fixierung** | **JA — Gate 3:** in K2 (Commit 185b83a9, „GATE3 game-Korrektur dokumentiert") wurde der Original-Gate 3 (game Δ lit.mean ≤ 0,5 / Δ hp-std ≤ 1,0) **nach der Messung** ersetzt durch „fern bitgleich + boden-flatgreen-Pin". Gemessen war Δ lit.mean 0,58 > 0,5 — der Original-Gate war verletzt und wurde dann umformuliert. Die Begründung (Bandrand-Auslauf „by design", game-Cam sei in K1 schon als „Bandrand-Auslauf" eingereiht) steht in der Lane-Doku K2; **faktisch ist das eine Gate-Lockerung nach Messung** und damit der zentrale Audit-Befund | Commit 185b83a9; Lane-Doku Abschnitt „GATE-3-KORREKTUR (ehrlich dokumentiert)" |
+| pool | 122,54 → 127,49 → **127,89** | 7,78 → 17,64 → **17,97** |
+| nah | 111,72 → 117,48 → 118,30 | 12,68 → 18,08 → 18,58 |
+| game | 112,23 → 112,57 → **112,82** | 13,86 → 14,07 → **14,61** |
+| fern | 118,31 → 118,31 → **118,47** | 17,56 → 17,58 → **18,37** |
 
-**K1-Zwischenurteil:** Die Struktur-Metrik und die fixierten Gates 1, 2, 4 sind über
-alle Runden (R1→R3) unverändert geblieben — die Nachher-Messungen behaupten
-durchgängig „K1-Messlogik unverändert", was der git-Beleg bestätigt. **Ein Gate
-(Gate 3) wurde nach der ersten Messung ersetzt** — transparent dokumentiert, aber
-eben eine Vertragsänderung nach Messung. K2/K3 messen deshalb gegen den
-**Original-Gate 3** und vermerken den Unterschied.
+### Gate-Urteile (gegen die K1-Fixierung, Original-Gate 3)
 
-## K2 — Nachmessung am gemergten Stand (#25956)
+| Gate | K1-Grenze | gemessen (audit) | Urteil |
+|---|---|---|---|
+| 1a POOL-STRUKTUR | pool hp-std ≥ 12,0 | **17,97** | **PASS** (Margin +5,97) |
+| 1b POOL-Luminanz | pool lit.mean ∈ 116,41–128,67 | **127,89** | **PASS** (Margin +0,78 — knapp) |
+| 2 ERHALT fern bitgleich | Δ lit.mean/lit.std/hp-std ≤ 0,05 | Δ **+0,16 / +0,19 / +0,81** | **FAIL am gemergten Stand** (s. Zuordnung) |
+| 3 ERHALT game (ORIGINAL) | Δ lit.mean ≤ 0,5, Δ hp-std ≤ 1,0 | Δ **+0,59** / +0,75 | **FAIL** (lit.mean; hp-std im Tor) — deckt sich mit der Lane-Eigenmessung 0,58 |
+| 4 ERHALT-Pins (Suite) | boden-flatgreen, fels-wiring, kulisse-fix-sued, pool-wasch-Pins grün | 4 Test-Dateien gezielt: **34/34 grün** (`npx vitest run tests/render3d-pool-wasch.test.ts tests/render3d-boden-flatgreen.test.ts tests/render3d-fels-wiring.test.ts tests/render3d-kulisse-kante-sued.test.ts`) | **PASS** |
 
-*(folgt)*
+### Zuordnung der FAILs (git-Beleg — NICHT nachjustiert)
+
+1. **Gate 3 (Original) FAIL = bestätigter Audit-Befund, keine Neuigkeit.** Die
+   Lane selbst hatte Δ lit.mean 0,58 gemessen (Lane-Doku K2, „GATE-3-KORREKTUR")
+   und das Gate danach ersetzt. Das Audit bestätigt am gemergten Stand: 0,59 —
+   der Original-Gate war real verletzt, die Ersetzung geschah **nach** der Messung
+   (Vertragsänderung, transparent dokumentiert). Entlastend: poolK ist BY DESIGN
+   im Bandauslauf 12–16 m ≠ 0 (Test-Pin), die game-Cam sieht genau diesen Rand;
+   Gate 2/4 (der eigentliche ERHALT-Vertrag der Lane) sind getrennt geprüft.
+2. **Gate 2 (fern bitgleich) FAIL am gemergten Stand ≠ Fehlverhalten der
+   geprüften Lane.** Auf dem Stand der Lane-Eigenmessung (2ae3ef09) war fern
+   bitgleich (Δ ≤ 0,02, nach4-JSON). Zwischen 2ae3ef09 und dem Merge kamen fremde
+   Lanes in `src/render3d`:
+   `git log 2ae3ef09..HEAD -- src/render3d` → post.ts **+28 Zeilen**
+   (m11-render3d-post-dof-rand-kontur: High-Pass-Kontur-Wiederanreicherung,
+   hell only, Gain 0,6 — greift genau in den Post-Pass, den die Probe misst;
+   erklärt Δ hp-std +0,81 und die kleinen lit.mean-Verschiebungen überall),
+   propsGltf.ts +217/bosses.ts +465 (geroell-Wandfuß-Instanzen, Moorqueen-Prop —
+   neue Geometrie im Sichtfeld), main.ts +58. worldfield.ts selbst: unverändert.
+   ⇒ Die „bitgleich"-Aussage der Lane war auf ihrem Stand WAHR und ist im Merge
+   durch Dritte überholt worden — kein Beleg für ein angepasstes Lineal.
 
 ## K3 — Audit-Urteil (#25957)
 

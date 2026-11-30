@@ -44958,25 +44958,36 @@
       "id": 25955,
       "title": "m11-tests-poolwasch-gate-audit K1: Gate-Extraktion (K1-Gates + git-History der Gate-Konstanten)",
       "description": "K1-Gate-Werte + Struktur-Metrik aus docs/lanes/m11-render3d-pool-wasch.md (Abschnitt K1) UND der ersten committed Version von scripts/m11-pool-wasch-probe.mjs (5f13f680) extrahieren; fuer jede spaetere Aenderung an Gate-Konstanten: Commit-Hash + Zeile als git-Beleg notieren. AK: Tabelle Gate | Wert | git-Beleg in der Audit-Doku.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T13:53:02Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: Gate-Extraktion aus Lane-Doku + erster committed Probe-Stand (5f13f680)."
+        },
+        {
+          "at": "2026-11-30T13:58:39Z",
+          "by": "build",
+          "text": "doing → done: K1 done: Commit 15126983. Gate-Tabelle + git-Belege in docs/lanes/m11-tests-poolwasch-gate-audit.md. Befund: Gate 3 nach Messung ersetzt (185b83a9)."
         }
       ],
       "created": "2026-11-30T13:52:55Z",
-      "updated": "2026-11-30T13:53:02Z"
+      "updated": "2026-11-30T13:58:39Z"
     },
     {
       "id": 25956,
       "title": "m11-tests-poolwasch-gate-audit K2: Nachmessung mit hartcodierten K1-Gates (1 Lauf, gemergter Stand)",
       "description": "Kopie des Probes als scripts/m11-poolwasch-gate-audit.mjs mit K1-Gate-Werten hartcodiert, EIN Lauf am gemergten Stand. Falls worldfield.ts seit Merge weiter geaendert: Delta nur vermerken, Messung dem Merge-Commit zuordnen. AK: Mess-JSON + Zuordnung zum Merge-Commit 20676060.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T13:58:39Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Audit-Kopie des Probes mit hartcodierten K1-Gates, EIN Lauf am gemergten Stand (HEAD 7bc83182 == Merge 20676060 fuer worldfield.ts + probe)."
+        }
+      ],
       "created": "2026-11-30T13:52:55Z",
-      "updated": "2026-11-30T13:52:55Z"
+      "updated": "2026-11-30T13:58:39Z"
     },
     {
       "id": 25957,
