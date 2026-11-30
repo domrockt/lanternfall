@@ -140,6 +140,13 @@ export interface WeaponVfxPlan {
    * von FxLayer.spawnWeaponFx hinter FX_MULTI_QUAD.
    */
   readonly quads: readonly WeaponVfxQuadSpec[];
+  /**
+   * Sprite-Bindung des HAUPT-Quads (Lane m11-render3d-fx-sprites-bind K3):
+   * gebackenes Sprite/Frameset aus `public/v2/fx/`, gerendert statt der
+   * prozeduralen Glow-Maske (fx.ts, Runtime-Atlas). `null` = prozedural
+   * (Sim-Events, Sprite-freie Ids, Fallback bis Atlas bereit).
+   */
+  readonly sprite: WeaponVfxSpriteSet | null;
 }
 
 /**
@@ -380,6 +387,56 @@ export const WEAPON_VFX_KUEHL_CHROMA: Readonly<Record<string, { chroma: number }
 /** Kuehl-Chroma-Zugriff mit Identitäts-Default 0 (Konstruktor-Zeit, kein Hot-Path). */
 export function weaponVfxKuehlChroma(id: string): number {
   return WEAPON_VFX_KUEHL_CHROMA[id]?.chroma ?? 0;
+}
+
+/**
+ * Sprite-Bindung je Signatur (Lane m11-render3d-fx-sprites-bind K3): die
+ * gebackenen Effekt-Sprites aus `public/v2/fx/` (Lane m11-assets-waffen-fx-
+ * sprites, art-director PASS 12/12 ø 4.1/5) ersetzen auf dem HAUPT-Quad die
+ * prozedurale Glow-Maske. Namenskonvention `<waffe/evo>-<art>-f<N>.png`
+ * (Key-Sprite = f0, Frames deterministisch aus dem Key-Sprite abgeleitet).
+ *
+ * Zuordnungstabelle: docs/lanes/m11-render3d-fx-sprites-bind.md K1 — 1:1 die
+ * Sprite-Arten-Tabelle der Vorgänger-Lane. Satelliten-Quads (plan.quads > 0)
+ * bleiben prozedural (fx-shapes-Pins), Sim-Events nutzen den Sprite-Pfad
+ * NICHT (Ein-Quad-Vertrag fx-layer). TTL-Rampe bleibt UNVERÄNDERT.
+ *
+ * `frames` = Flipbook-Länge im Dateisystem; der Frame-Index im Shader ist
+ * `floor(age01 × frames)` (deterministisch, fx.ts). Alle gebundenen Sprites
+ * sind 512 px RGBA in `public/v2/fx/` — 59 Frames gesamt.
+ */
+export interface WeaponVfxSpriteSet {
+  /** Datei-Basisname (ohne `-f<N>.png`) in `public/v2/fx/`. */
+  readonly base: string;
+  /** Flipbook-Frames (≥ 1, f0…f{frames-1}). */
+  readonly frames: number;
+}
+
+export const WEAPON_VFX_SPRITES: Readonly<Record<string, WeaponVfxSpriteSet>> = {
+  // Waffen ×6 (Haupt-Sprite je Schuss; einschlag-Arten bleiben ungebunden):
+  ember: { base: "ember-projektil", frames: 4 },
+  flail: { base: "flail-kugel", frames: 1 },
+  frost: { base: "frost-nova-ring", frames: 8 },
+  thorn: { base: "thorn-projektil", frames: 1 },
+  storm: { base: "storm-blitz", frames: 4 },
+  lantern: { base: "lantern-orb", frames: 1 },
+  // Evolutionen ×6 (Haupt-Flipbook je Signatur):
+  phoenix: { base: "phoenix-vogel", frames: 8 },
+  wrath_pendulum: { base: "wrath-pendulum-ringschlag", frames: 6 },
+  eternal_winter: { base: "eternal-winter-aura", frames: 8 },
+  thorn_storm: { base: "thorn-storm-wirbel", frames: 8 },
+  thunder_seal: { base: "thunder-seal-bodensiegel", frames: 4 },
+  soul_beacon: { base: "soul-beacon-seele", frames: 6 },
+};
+
+/** Anzahl gebundener Flipbook-Frames gesamt (Atlas-Belegung, Test/Probe). */
+export const WEAPON_VFX_SPRITE_FRAMES_TOTAL = Object.values(WEAPON_VFX_SPRITES).reduce(
+  (sum, s) => sum + s.frames, 0,
+);
+
+/** Sprite-Set-Zugriff mit `null`-Default (Konstruktor-Zeit, kein Hot-Path). */
+export function weaponVfxSpriteSet(id: string): WeaponVfxSpriteSet | null {
+  return WEAPON_VFX_SPRITES[id] ?? null;
 }
 
 /**
@@ -656,6 +713,9 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     form: WEAPON_VFX_FORM.radial,
     variant: 0,
     quads: QUAD_SPECS[id] ?? [quadSpec(WEAPON_VFX_FORM.radial, 0)],
+    // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K3): Haupt-Sprite des
+    // Schusses (Zuordnungstabelle K1) — fx.ts rendert es auf quads[0].
+    sprite: weaponVfxSpriteSet(id),
   };
 }
 
@@ -690,6 +750,9 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     form,
     variant,
     quads: evoQuadSpecs(id),
+    // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K3): Haupt-Flipbook
+    // der Evo-Signatur — fx.ts rendert es auf quads[0] (Satelliten prozedural).
+    sprite: weaponVfxSpriteSet(id),
   };
 }
 
