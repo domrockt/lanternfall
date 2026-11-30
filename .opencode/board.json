@@ -40739,7 +40739,7 @@
       "id": 23790,
       "title": "m11-tests-chunkvariant-lastflakes K1: Repro + Root-Cause (Last-Repro, Beleg-JSON)",
       "description": "Test tests/render3d-groundtex-chunkvariant.test.ts unter k\u00fcnstlicher Worker-Volllast reproduzieren (Timeout), Ursache belegen (Arbeitspaket je Assertion vs. 5-s-Limit). Beleg: ~/games/.evidence/m11-tests-chunkvariant-lastflakes/lastflake-repro.json (3\u00d7 unter Last vs. isoliert). AE: JSON existiert, 3 L\u00e4ufe unter Last zeigen Timeout/rc!=0 oder Budget-Risiko, isoliert gr\u00fcn.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T05:20:55Z",
@@ -40750,34 +40750,50 @@
           "at": "2026-11-30T05:25:53Z",
           "by": "build",
           "text": "doing \u2192 review: K1 done: Repro 3\u00d7 Volllast rc=1 (Timeout 5000ms, trifft bytegleich-Test, Zeile 105, 1M expect-Schleife), isoliert 3\u00d7 rc=0. Beleg ~/games/.evidence/m11-tests-chunkvariant-lastflakes/lastflake-repro.json. Commit f9b49fa9. Kontrolle: reviewer."
+        },
+        {
+          "at": "2026-11-30T05:38:55Z",
+          "by": "build",
+          "text": "review \u2192 done: Reviewer PASS (Scope nur Test-Datei+board.json, src/** unberuehrt; Root-Cause belegt). lane K1, Commit f9b49fa9."
         }
       ],
       "created": "2026-11-30T05:20:46Z",
-      "updated": "2026-11-30T05:25:53Z"
+      "updated": "2026-11-30T05:38:55Z"
     },
     {
       "id": 23791,
       "title": "m11-tests-chunkvariant-lastflakes K2: Fix im Test \u2014 Arbeitslast/Budget, Pins unver\u00e4ndert",
       "description": "Arbeitslast/deterministischen Rahmen im Test anpassen, dass er unter Volllast stabil l\u00e4uft. chunk-Parit\u00e4ts-INTENTION bleibt scharf: Variante-0-bytegleich-Pin und Negativ-Check semantisch unver\u00e4ndert, keine Gate-Lockerung, kein expect-Wegk\u00fcrzen. src/** bleibt drau\u00dfen. AE: git diff nur Test-Datei, Assertions-Pins identisch; npx vitest run Datei gr\u00fcn; tsc rc=0.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T05:27:57Z",
           "by": "build",
           "text": "todo \u2192 review: K2 done: bytegleich-Test 2239ms -> 54ms (Bulk-Vergleich \u00fcber gesamtes Array, ein expect, firstDiff-Diagnose). git diff f0db89ab: nur Test-Datei, einzige ge\u00e4nderte expect-Zeile = Schleifen-Expect; alle Pins (bytegleich, diff==0, corr==1, seam<=2x+4, >=5) identisch. 10/10 gr\u00fcn, tsc rc=0. Commit 034e55a2. Kontrolle: reviewer."
+        },
+        {
+          "at": "2026-11-30T05:38:55Z",
+          "by": "build",
+          "text": "review \u2192 done: Reviewer PASS (Pin-Semantik bijektiv gleich, Negativ-Check bytegleich, kein src-Kontakt). lane K2, Commit 034e55a2."
         }
       ],
       "created": "2026-11-30T05:20:46Z",
-      "updated": "2026-11-30T05:27:57Z"
+      "updated": "2026-11-30T05:38:55Z"
     },
     {
       "id": 23792,
       "title": "m11-tests-chunkvariant-lastflakes K3: Stabilit\u00e4tsbeleg + Doku + .lane-done",
       "description": "Test 3\u00d7 unter Volllast gr\u00fcn + 3\u00d7 isoliert gr\u00fcn; Pins bytegleich (Diff der Assertions gegen Merge-Stand f0db89ab); Full-Suite ohne neuen Fail, tsc rc=0. Belege nach ~/games/.evidence/m11-tests-chunkvariant-lastflakes/; Lane-Doku docs/lanes/m11-tests-chunkvariant-lastflakes.md; .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T05:38:55Z",
+          "by": "build",
+          "text": "todo \u2192 done: Reviewer PASS + Belege: after.json 3x Volllast rc=0 / 3x isoliert rc=0, Full-Suite 4517/4517 rc=0, tsc rc=0, Lane-Doku, Kommentar-Nit gefixt. Commit dd740bf3. Lane abgeschlossen, .lane-done folgt."
+        }
+      ],
       "created": "2026-11-30T05:20:46Z",
-      "updated": "2026-11-30T05:20:46Z"
+      "updated": "2026-11-30T05:38:55Z"
     }
   ]
 }
