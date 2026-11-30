@@ -1,0 +1,27 @@
+# Lane m11-render3d-scenert-halffloat — FERTIG
+
+Ziel: Boden-Struktur im Laternen-Pool via HalfFloat-SceneRT (Pipeline-Präzision
+statt Post-Tuning, dokumentierter Hebel nach post-encode-Falsifikation).
+
+- K1 #24605: Vorher-Messung — frozen Probe (inside-HP 6,72) + eigenes Probe-Skript
+  scripts/m11-scenert-halffloat-probe.mjs (6,71). Belege in
+  ~/games/.evidence/m11-render3d-scenert-halffloat/.
+- K2 #24606: SceneRT auf HalfFloatType (EXT_color_buffer_float-Guard, Fallback
+  UnsignedByte, stub-tolerant). Bloom-/DoF-RTs bewusst unverändert. Runtime-Check:
+  extFloat=true (iGPU Mesa Intel RPL-S).
+- K3 #24607: Nachher — **inside-HP 6,71 → 6,88: Zielband >= 10 VERFEHLT**
+  (verbindlich, kein Repeat: Abstand ~3x Lauf-Varianz). Root-Cause in
+  docs/lanes/m11-render3d-scenert-halffloat.md: Kompression sitzt im sRGB-Encode
+  am Composite-Ausgang (Steigung ~0,5 bei Luma 0,85), nicht im RT-Zwischenstand.
+  Erhalt-Gates grün: crushBShare 2,8 % (<= ~7), nearWhite 0 % (<= 4,16),
+  Kern-Chroma frost 0,1995 / ew 0,1663 / soul 0,0941 (je >= 0,05), outside-HP
+  im Rauschen, 0 jsErrors, iGPU. Abnahme-Shot: shots/abnahme/m11-scenert-halffloat-nachher.png.
+- K4 #24608: tests/render3d-scenert-halffloat.test.ts (4 Pins: dtype-Vertrag,
+  Toleranz <= 2 LSB Bodenband / <= 1 LSB hell, Kompressor ~0,5 unverändert,
+  Fallback-Pfad ohne jsErrors). Suite 4638/4638, build rc=0, Reviewer PASS.
+
+Restbefund für den Folge-Schnitt: nächster echter Hebel ist die multiplikative
+Weltseite (worldfield.ts, Textur-Kontrast VOR dem Encode) — dort nicht editiert
+(laufende Kette, siehe argus 09:40Z: pilz-glow-quelle queued nach diesem Merge).
+HalfFloat bleibt im Baum (Erhalt-Profil, B-Kanal entcrushed 3,9 → 2,8 %,
+Kein Kosten-Anzeichen).
