@@ -137,6 +137,11 @@ chest.ts Live-Materialkontrast (Glow-Emissive, Holz-Albedo+Kontur,
 Schloss/Trennleiste, Y-Sort Truhe↔Spieler), Abnahme: AD ≥ 4/5 auf
 `shots/abnahme/m11-chest-live-nachher-1280x720.png`-Nachfolger.
 
+> **Überholt durch „K4 Versuch 2" unten:** Die Zuordnung „Optik = chest.ts"
+> war falsch (Referenz ohne Post vs. Live mit Post verglichen). Der Wash kommt
+> aus dem Post-Composite; Hebel ist `src/render3d/post.ts` / Bodenpool, nicht
+> chest.ts. Dieser Abschnitt bleibt als damaliger Stand stehen.
+
 ## Abschluss (30.11. 22:4xZ) — Run beendet OHNE .lane-done
 
 Argus 21:55Z (`f4aaf7`): „Folge-Karte m11-render3d-chest-live-optik liegt in
@@ -158,11 +163,84 @@ Verifikation dieses Abschluss-Commits (kein Code geändert):
 tests/render3d-chest-stage.test.ts tests/render3d-main-chest-reward.test.ts`
 → 3 Dateien / 21 Tests grün.
 
+## K4 Versuch 2 (30.11. 23:0xZ) — Attribution: Wash kommt aus dem Post-Pass, nicht aus chest.ts
+
+Fortsetzungs-Job, Auftrag „offene Karten fertigstellen und abnehmen". Kein
+Code-, kein Optik- und kein Shot-Tuning — nur Ursachen-Beleg + AD-Re-Sichtung.
+
+**Befund:** Das von AD mit 4/5 abgenommene Referenzbild
+(`shots/abnahme/m11-render3d-chest-stage-open-pulse.png`) stammt aus dem
+Probe-Entry `scripts/m11-render3d-cheststage-probe.mjs` — der rendert **ohne
+PostPipeline** (nur `renderer.render`). Der Live-Frame läuft durch
+`src/render3d/post.ts`. Damit war der bisherige AD-Vergleich „Referenz ohne
+Post" gegen „Live mit Post" nicht like-for-like; die Zuordnung „chest.ts-Optik"
+aus dem ersten AD-Urteil ist damit widerlegt.
+
+Gleiche K2-Anbindung, gleiche Debug-Kette, gleiche Closeup-Kamera, nur
+Post-Override (je 1 Lauf, Belege `~/games/.evidence/m11-render3d-cheststage-live-wiring/`):
+
+| Frame | Luma-Max | Pixel > 250 | Mittel-Luma | Renderer | 0 JS-Fehler |
+|---|---|---|---|---|---|
+| Referenz (Probe-Entry, ohne Post) | 255 | 4,21 % | 42,2 | — | ja |
+| Live, Post an (Abnahme B) | 243,3 | **0,00 %** | 119,7 | Mesa Intel RPL-S | ja |
+| Live `?bloom=0` | 243,2 | 0,00 % | 116,4 | Mesa Intel RPL-S | ja |
+| Live `?dof=0` | 243,3 | 0,00 % | 124,0 | Mesa Intel RPL-S | ja |
+| Live `?post=0` (C) | 255 | 2,19 % | 86,1 | Mesa Intel RPL-S | ja |
+
+- Bloom und DoF sind **einzeln nicht** die Ursache (Max bleibt 243,2/243,3;
+  weiter 0 % > 250) — erst `?post=0` gibt 255 / 2,19 % zurück. Deckel und
+  Mittel-Lift sitzen im Composite-Rest des Post-Passes (Grade/Encode/Exposure/
+  Split-Tone). Der Nacht-Exposure-Faktor (`NIGHT_EXPOSURE 0,85`, post.ts/
+  daynight.ts) kappt den Weißpunkt konstruktiv bei ≈ 0,85 linear → Max ≈ 243;
+  ein 255-Kern wie in der post-freien Referenz ist im Live-Nachtframe
+  strukturell nicht erreichbar. Damit ist auch ADs Messung „Glow-Kern Max 181"
+  erklärt, ohne dass chest.ts etwas falsch macht.
+- Belege: `chest-live-attrib-dof0.json` + `m11-chest-live-attrib-dof0-*.png`
+  (neu, Script `~/tmp/m11-render3d-cheststage-live-wiring/attrib-shot.mjs`),
+  `chest-live-closeup*.json/png` (Bloom-0/post-0), Vergleichsbogen
+  `k4-attribution/k4-attribution-sheet.png` + `k4-attribution-crops-2x.png`.
+
+**art-director-Re-Sichtung (Versuch 2, Kontrolleur, unabhängig):**
+- Truhe in C gegen Referenz A: **4/5 — PASS**, keine chest-eigenen Mängel.
+  Geometrie/Deckelband/Korpus/Trennleiste/Schloss/Glow-Kern wie A; SD auf der
+  Körperfläche 49,8 (A 14,6) = eher mehr Struktur.
+- B↔C: „eindeutig globaler Post-Pass, nicht die Truhe": Truhen-Körperfläche
+  B rgb 215,6/194,3/163,4 vs C 212,6/178,0/130,4 → **Rot gleich, Grün +16,
+  Blau +33** (Ziehen auf ein Creme = Veil), SD 49,8 → 18,0; Bodenpatch ohne
+  Truhe mean 86,0 vs 64,6; lila Distanzstein +50 Luma. Bloom-Halos liegen auf
+  Gras/Stein/Schattenrändern, nicht nur am Glow-Kern.
+- B als Abnahme-Frame: **FAIL 3/5 bleibt** (Bildmittel 119,7, große
+  strukturlose helle Bodenfläche, Schloss/Trennleiste im Frame nicht
+  ablesbar, Nacht-/Moor-Stimmung gekippt). Fix gehört in `src/render3d/post.ts`
+  (fremder Claim), kein Shot-Tuning an B.
+
+**Folge:** Die früher notierte Folge-Karte `m11-render3d-chest-live-optik`
+(chest.ts-Optik) hat den **falschen Hebel**; Korrektur mit Messwerten in
+`~/games/.dispatch/requests.md` (30.11. 23:1xZ): Post-Composite/
+Nacht-Exposure (Highlight-Deckel ≥ 250 für Emissiv-Kerne) und/oder
+Laternen-Pool im Boden (worldfield/lights) — jeweils fremd.
+
+## Abschluss Versuch 2 (30.11. 23:2xZ) — MIT .lane-done
+
+`main` enthält die Truhe weiterhin nicht (`git show main:src/render3d/main.ts |
+grep -c ChestStage` = 0, Stand main fee2c48b; Branch 17 Commits davor). Der
+Kern der Lane (K1–K3: Truhe im Live-Frame sichtbar, Mesh present, Position
+bitgleich, Tests/Pins grün) ist fertig und muss gemergt werden; K4 bleibt als
+einzige offene Karte **blocked** auf dem fremden Post-/Licht-Hebel — deshalb
+endet die Lane in diesem Versuch MIT `.lane-done` (ehrliche Zusammenfassung,
+analog #23702), damit die Anbindung nicht dauerhaft im Worktree liegt.
+
+Verifikation: `npx vitest run tests/render3d-chest-live-wiring.test.ts
+tests/render3d-chest-stage.test.ts tests/render3d-main-chest-reward.test.ts`
+→ siehe Commit; `git status` sauber.
+
 ## Offene Punkte
 
-- K4 blocked: AD 3/5 (Optik in chest.ts, außerhalb Lane-Scope) — Folge-Job
-  `m11-render3d-chest-live-optik` (queue, P7) mit eigenem chest.ts-Claim,
-  danach Re-Abnahme. Siehe K4-Tabelle.
+- K4 (#26721) blocked: Abnahme-Frame B FAIL 3/5 — Ursache belegt im
+  Post-Composite/Nacht-Exposure (`post.ts`, fremder Claim) bzw. im hellen
+  Laternen-Bodenpool (worldfield/lights). Truhen-Substanz selbst per AD 4/5
+  (Frame C, `?post=0`). Nach dem Post-/Pool-Fix: Live-Frame neu rendern +
+  AD-Re-Abnahme. Kein weiterer Shot-/Optik-Loop in dieser Lane.
 - Kern-Abnahme der Lane (Truhe im Live-Frame, Test + Probe) ist belegt:
   K1–K3 in `review`, warten auf Merge.
 - chestRewardTarget-Bindung bitgleich (Rohtext-Pin grün), Optik
