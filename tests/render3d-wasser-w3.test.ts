@@ -18,10 +18,17 @@ import {
   MOON_DASH_SOFT_CAP,
   MOON_PATH_WIDTH_NEAR_M,
   MOON_PATH_WIDTH_TAPER_M,
+  MUSHROOM_CAP_EDGE_LO,
+  MUSHROOM_CAP_ELONG,
+  MUSHROOM_CAP_R_M,
+  MUSHROOM_HALO,
+  MUSHROOM_MIRROR_MIX,
   REED_MIRROR_ORGANIC_HI,
   REED_MIRROR_ORGANIC_LO,
   REED_MIRROR_TAPER_TIP,
   moonPathDashWeightAt,
+  mushroomMirrorAt,
+  mushroomStumpAt,
   reedMirrorFleckAt,
   reedMirrorSilhouetteAt,
   waterCellHash,
@@ -166,5 +173,46 @@ describe("render3d wasser-w3 — K3: organische Schilf-Horst-Form (w2-K5-②)", 
     expect(new Set(widths.map((w) => Math.round(w * 1000))).size).toBeGreaterThan(1);
     // Glint-Fleck bleibt an die (neue) Silhouette gekoppelt.
     expect(reedMirrorFleckAt(CAM.x, CAM.y, CAM.z, cx + perpX * 5, cz + perpZ * 5, REED.x, REED.z, REED.h, REED.w, 3)).toBe(0);
+  });
+});
+
+describe("render3d wasser-w3 — K4: Kap-Ellipse-Glow-Kante 1 Stufe härter (w2-K5-③)", () => {
+  const MUSH = { x: 50, z: 70, h: 0.5 };
+  const RX = 50.24390243902439; // Spiegelpunkt (wie w2-Pin)
+  const RZ = 70.24390243902439;
+  const at = (wx: number, wz: number) => mushroomMirrorAt(CAM.x, CAM.y, CAM.z, wx, wz, MUSH.x, MUSH.z, MUSH.h);
+
+  it("Kantenprofil: Plateau im Kap-Inneren (volles Gewicht), Abfall komprimiert nach außen", () => {
+    expect(MUSHROOM_CAP_EDGE_LO).toBeGreaterThan(0);
+    expect(MUSHROOM_CAP_EDGE_LO).toBeLessThan(1);
+    // Inneres (halber Radius): volles Plateau — vorher paraboloid (~0.75).
+    const azLen = Math.hypot(RX - CAM.x, RZ - CAM.z);
+    const perpX = -(RZ - CAM.z) / azLen;
+    const perpZ = (RX - CAM.x) / azLen;
+    expect(at(RX + perpX * MUSHROOM_CAP_R_M * 0.5, RZ + perpZ * MUSHROOM_CAP_R_M * 0.5)).toBeGreaterThan(0.99);
+    // Am Rand (b): Kap-Anteil exakt 0, nur Rest-Halo — w2-Pin-Absicht unverändert.
+    expect(at(RX + perpX * MUSHROOM_CAP_R_M, RZ + perpZ * MUSHROOM_CAP_R_M)).toBeLessThan(0.03);
+    // Gestreckte Kante (a = b·elong): ebenfalls 0 + Halo.
+    expect(at(RX - (RX - CAM.x) / azLen * MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG, RZ - (RZ - CAM.z) / azLen * MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG)).toBeLessThan(0.03);
+    // Monoton (ufer-mondpfad-Pin-Absicht): Kern > Umgebung > fern.
+    const w0 = at(RX, RZ);
+    const w1 = at(51.2439024, 70.2439024);
+    const w3 = at(53.2439024, 70.2439024);
+    expect(w0).toBeGreaterThan(0.99);
+    expect(w1).toBeLessThan(w0);
+    expect(w3).toBeLessThan(w1);
+    expect(w3).toBeLessThan(0.01);
+  });
+
+  it("Erhalt: keine Rückkehr zum Gauß-Smear (Halo/Mix unverändert) + Determinismus", () => {
+    expect(MUSHROOM_HALO).toBe(0.02);
+    expect(MUSHROOM_MIRROR_MIX).toBeLessThanOrEqual(0.6);
+    expect(MUSHROOM_CAP_R_M).toBe(0.18);
+    expect(MUSHROOM_CAP_ELONG).toBeGreaterThan(1.5);
+    expect(at(RX, RZ)).toBe(at(RX, RZ)); // deterministisch
+    // Stummel unverändert: dünne dunkle Linie R → Basis.
+    const midX = (RX + MUSH.x) / 2, midZ = (RZ + MUSH.z) / 2;
+    expect(mushroomStumpAt(CAM.x, CAM.y, CAM.z, midX, midZ, MUSH.x, MUSH.z, MUSH.h)).toBe(1);
+    expect(mushroomStumpAt(CAM.x, CAM.y, CAM.z, midX + 0.2, midZ, MUSH.x, MUSH.z, MUSH.h)).toBe(0);
   });
 });

@@ -605,6 +605,15 @@ export const MUSHROOM_MIRROR_RADIUS_M = 1.2;
 export const MUSHROOM_CAP_R_M = 0.18;
 /** Streckung der Kap-Ellipse in Sicht-Richtung (Foreshortening, dimensionslos). */
 export const MUSHROOM_CAP_ELONG = 2.4;
+/**
+ * Kap-Kantenprofil (w2-K5-Nachbesserung ③, art-director: „Glow-Kante um
+ * 1 Stufe härten"): das paraboloide Kap-Gewicht wird mit smoothstep(0, LO, x)
+ * umgeformt — Plateau im Kap-Inneren (volles Gewicht), der Abfall komprimiert
+ * auf den äußeren Radiusanteil. Ellipsenform/-radius UND Kantenwert 0 am Rand
+ * bleiben exakt gleich (w2-Pin „< 0.03 an der Ellipsenkante" unangetastet),
+ * KEINE Rückkehr zum Gauß-Smear (MUSHROOM_HALO/MIX unverändert).
+ */
+export const MUSHROOM_CAP_EDGE_LO = 0.35;
 /** Schwacher Gauß-Rest-Halo (Lesbarkeit in der Distanz, R4-Lektion). */
 export const MUSHROOM_HALO = 0.02;
 /** Stummel-Breite (m, Halbweite) — schmal (art-director: Silhouette, kein Smear). */
@@ -677,8 +686,11 @@ export function mushroomMirrorAt(
   const a = MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG;
   const b = MUSHROOM_CAP_R_M;
   const cap = Math.max(0, 1 - (eu * eu) / (a * a) - (ev * ev) / (b * b));
+  // Kantenprofil härter (w2-K5-③): Plateau im Inneren, Abfall nur außen.
+  const capT = Math.max(0, Math.min(1, cap / MUSHROOM_CAP_EDGE_LO));
+  const capEdge = capT * capT * (3 - 2 * capT);
   const halo = MUSHROOM_HALO * Math.exp(-d2 / (MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M));
-  return Math.min(1, cap + halo);
+  return Math.min(1, capEdge + halo);
 }
 
 /**
@@ -1512,6 +1524,10 @@ void main() {
     float capA = ${(MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG).toFixed(4)};
     float capB = ${MUSHROOM_CAP_R_M.toFixed(4)};
     float capW = max(0.0, 1.0 - (eu * eu) / (capA * capA) - (ev * ev) / (capB * capB));
+    // Kantenprofil härter (w2-K5-③): Plateau im Inneren, Abfall nur außen.
+    // JS-Spiegel: mushroomMirrorAt (formgleich).
+    float capT = clamp(capW / ${MUSHROOM_CAP_EDGE_LO.toFixed(4)}, 0.0, 1.0);
+    capW = capT * capT * (3.0 - 2.0 * capT);
     float halo = exp(-d2 / ${(MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M).toFixed(4)}) * ${MUSHROOM_HALO.toFixed(4)};
     mushGlow += mp.w * (capW + halo);
     // Stummel: dünne Linie von R Richtung Pilz-Basis (Spiegelung des Stiels).
