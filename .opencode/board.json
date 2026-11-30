@@ -43998,25 +43998,36 @@
       "id": 25532,
       "title": "m11-render3d-hud-gesamt-abnahme K1: Ist-Probe scripts/m11-hud-gesamt-probe.mjs",
       "description": "Mock-Szene mit Sim-Zustand (demoHudCoreState-Präzedenz aus hud-bind): Screenshots aller HUD-Zustände (Run früh/spät, Boss-Banner-Moment, Level-up-Panel offen, Boss-Leiste aktiv) in 1280x720 + 960x540, iGPU-Renderer-Beleg, 0 JS-Fehler. AC: Probe-JSON mit Messzahlen je Zustand/Format liegt in ~/games/.evidence/m11-render3d-hud-gesamt-abnahme/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T12:23:17Z",
           "by": "build",
           "text": "todo → doing: Lane m11-render3d-hud-gesamt-abnahme gestartet (Worktree lf-lanes/m11-render3d-hud-gesamt-abnahme, K1 Ist-Probe)."
+        },
+        {
+          "at": "2026-11-30T12:31:41Z",
+          "by": "build",
+          "text": "doing → review: K1 commit 84120e66: Probe 5 Zustände × 2 Formate, iGPU (Mesa Intel RPL-S), 0 JS-Fehler, auditHudOps 0, 0 Mixel, 0 Gruppen-Overlaps, Kontrast min 3.78 (Gate 3.0). Beleg: ~/games/.evidence/m11-render3d-hud-gesamt-abnahme/hud-gesamt-probe.json."
         }
       ],
       "created": "2026-11-30T12:23:14Z",
-      "updated": "2026-11-30T12:23:17Z"
+      "updated": "2026-11-30T12:31:41Z"
     },
     {
       "id": 25533,
       "title": "m11-render3d-hud-gesamt-abnahme K2: Befund-Matrix je HUD-Element",
       "description": "Je Element: Überlappung (Boss-Banner vs. Kern-HUD vs. Boss-Leiste), Kontrast gegen Hintergrund (Methodik m10-menu-contrast: WCAG-Ratio Palette vs. Backdrop), Pixelstil-Erhalt (eine Pixelgröße, auditHudOps 0 fraktionale Kanten). AC: Befund-Matrix in docs/lanes/m11-render3d-hud-gesamt-abnahme.md mit Zahlen je Element.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T12:31:41Z",
+          "by": "build",
+          "text": "todo → doing: K2 Befund-Matrix aus K1-Messdaten (hud-gesamt-probe.json) + Sichtprüfung der 10 Shots."
+        }
+      ],
       "created": "2026-11-30T12:23:14Z",
-      "updated": "2026-11-30T12:23:14Z"
+      "updated": "2026-11-30T12:31:41Z"
     },
     {
       "id": 25534,
