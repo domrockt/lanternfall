@@ -1,0 +1,25 @@
+Lane m11-render3d-bodenlicht-pool — Ergebnis (Versuch 3, 2026-11-30)
+
+Ziel: additive Lantern-Pool-Bodenfläche komprimierte die Bodentextur im Lichtkreis;
+Fix-Richtung war multiplikativ/„less flat" in worldfield.ts.
+
+Ergebnis: Fix umgesetzt (MULT 2,1 / SHAPE 0,75, R 2,45) — 4/5 Gates grün
+(lit-Luma 40,7–43,7 % im Torf-Band 33–55, R−B 189–212, unlit bitgleich
+25,7/24,6, Kreis-Kontur 14,1 % vs. 14,7 %), kein RT-Clip mehr (Peak 0,7527
+linear). Der geforderte Strukturgewinn (inside-Std >= 1,15x before) ist mit
+dem Bodenlicht-Term NICHT erreichbar: verbindlicher 6-Punkt-Sweep (Belege
+~/tmp/m11-bodenlicht-sweep/) widerlegt die These — die Kompression passiert
+in der Post-Kette (dbg=albedo: inside 18,58 vs outside 15,77; final 4,74 vs
+5,68; R an der Grade-Klemme p50=p95=217; 90,4 % der inside-Pixel B <= 2).
+
+Abnahme: After-Probe + Kontaktbogen 2 Shots committet (shots/abnahme/
+m11-bodenlicht-pool-after-{nah,game}.png). art-director: FAIL 2/5 — Lichtkreis
+liest weiter als flache Orange-Fläche, AD-Nachmessung Ratio 1,26 (< 1,15x),
+konsistent zur Falsifikation. Karte #22523 blocked mit Grund.
+
+Karten: #22520 K1 done, #22521 K2 done, #22522 K3 done (Reviewer PASS,
+Tests 20/20 inkl. Fremd-Test, tsc OK), #22523 K4 blocked (Hebel out of Scope).
+
+Folge-Bedarf: post.ts-Hebel (Grade-/Chroma-Knee, Glow-Composite, Glow-Blobs,
+Sättigung Richtung ZIELBILD-Amber) — in /home/ai/games/.dispatch/requests.md
+gemeldet; Messbasis + frozen Probe in docs/lanes/m11-render3d-bodenlicht-pool.md.
