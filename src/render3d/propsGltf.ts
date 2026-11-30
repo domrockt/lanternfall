@@ -268,13 +268,17 @@ export interface PropBakeEntry {
  * (atlasTileRect(i)). Castende Extras ZUERST (4 Tiles in Atlas 0, 1 Tile in
  * Atlas 1 → die castShadow-Gruppen bleiben auf 2 Atlanten beschränkt), dann
  * die Nicht-Pilz-Bindungen sortiert, dann die nicht-castenden Extras.
+ * Bindungen OHNE Instanzen (moor_geroell_* — instanzlos bis fels-wiring die
+ * Wandfuß-Platzierung liefert) werden bei gesetztem `keysWithInstances`
+ * übersprungen — sie verbrennen sonst Plan-Tiles und zwingen einen 5. Atlas.
  * 16 Einträge = genau 4 Atlanten à 4 Tiles (2×2, 4096² je Atlas).
  */
-export function propBakePlan(): PropBakeEntry[] {
+export function propBakePlan(keysWithInstances?: ReadonlySet<string>): PropBakeEntry[] {
   const entries: PropBakeEntry[] = [];
   for (const e of EXTRAS) if (e.shadow) entries.push({ key: e.name, kind: "extra", shadow: true });
   for (const typeId of Object.keys(PROP_GLB_BINDINGS).sort()) {
     if (typeId === PROP_BAKE_EXCLUDED_TYPE) continue;
+    if (keysWithInstances && !keysWithInstances.has(typeId)) continue;
     entries.push({ key: typeId, kind: "binding", shadow: false });
   }
   for (const e of EXTRAS) if (!e.shadow) entries.push({ key: e.name, kind: "extra", shadow: false });
@@ -891,13 +895,10 @@ export class PropFieldGltf {
   private async build(cx: number, cz: number): Promise<PropsStatus> {
     const gradient = propsNightGradientMap(); // Nacht-Rampe (Lane m11-render3d-props-nacht-tint)
 
-    // K1 (w2): Backe-Kontext — Plan/Tile-Zuordnung einmalig, Entries werden in
-    // den Lade-Loops gesammelt und NACH allen Meshes gebacken (Browser: Canvas;
-    // Node-Tests laden keine GLBs → keine Entries → alter Pfad, bitgleich).
-    const bakePlan = propBakePlan();
-    const bakeRectByKey = new Map<string, AtlasTileRect>();
-    bakePlan.forEach((e, i) => bakeRectByKey.set(e.key, atlasTileRect(i)));
-    const atlasSizePx = PROP_ATLAS_TILE_PX * PROP_ATLAS_TILES_PER_ROW;
+    // K1 (w2): Backe-Kontext — Entries werden in den Lade-Loops gesammelt und
+    // NACH allen Meshes gebacken (Browser: Canvas; Node-Tests laden keine GLBs
+    // → keine Entries → alter Pfad, bitgleich). Plan/Tile-Zuordnung entsteht
+    // im Bake-Block (braucht chosenByType für die Instanz-Filterung).
     interface BakeEntry {
       key: string;
       shadow: boolean;
@@ -1160,6 +1161,12 @@ export class PropFieldGltf {
     // alter Pfad (attach je InstancedMesh), bitgleich zum Vorher-Stand.
     let staticSil: THREE.BufferGeometry | null = null;
     if (bakeEntries.length > 0 && typeof document !== "undefined") {
+      // Plan NUR über Typen mit realen Instanzen — instanzlose Übergangs-
+      // Bindungen (moor_geroell_* bis fels-wiring) verbrennen sonst Tiles.
+      const bakePlan = propBakePlan(new Set(chosenByType.keys()));
+      const bakeRectByKey = new Map<string, AtlasTileRect>();
+      bakePlan.forEach((e, i) => bakeRectByKey.set(e.key, atlasTileRect(i)));
+      const atlasSizePx = PROP_ATLAS_TILE_PX * PROP_ATLAS_TILES_PER_ROW;
       const partsByGroup = new Map<string, THREE.BufferGeometry[]>();
       const sourcesByAtlas = new Map<number, { rect: AtlasTileRect; image: CanvasImageSource | null }[]>();
       const silParts: THREE.BufferGeometry[] = [];
