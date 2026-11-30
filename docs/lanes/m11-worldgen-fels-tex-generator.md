@@ -87,3 +87,25 @@ Gleicher Seed → byteidentische Pixel je Kachel (Test-Pin).
 ## Verlauf
 
 - (Versuch 3, Start) Versuche 1–2 crashten vor dem ersten Commit; Lane neu gestartet.
+- K1 (5bdda7a5): Grenzen G1–G5 fixiert. Zwei Präzisierungen VOR der ersten Messung
+  (kein Messwert lag vor): G1 Luminanz-Skala 0–255 (Vorbild groundtex, sonst wäre
+  die +4-Toleranz trivial); G3 auf Gradienten-Anisotropie H umgestellt (Nachbar-
+  Pearson misst Glättung, nicht Orientierung — Spalten sind bei Wobble-Rauschen
+  fast so korreliert wie Zeilen), zeilenweise Korrelation als info-Metrik.
+- K2 (569053b7): rocktex.ts + 11 Test-Pins grün. Konstruktions-Fixes: C-Indices
+  → PAL[...]-Hexwerte (C ist ein Index-Mapping), Stratum-Grundton 0,34 → 0,44 mit
+  deterministischer Median-Rezentrierung (15 Stratum-Hashes = schwache Stützstellen),
+  Per-Pixel-Expect → Set-Membership (Test-Timeout).
+- K3 (ef5f676a): Probe EINMAL gebaut (0 Edit-Iterationen), alle 11 Gates PASS:
+  G1 basis col 3,73 ≤ 10,37 / row 11,90 ≤ 27,96 · krone col 6,12 ≤ 12,61 ·
+  fuss col 3,58 ≤ 9,13; G2 Median-Luminanz 0,203 (Band 0,16–0,34), kühlschattig,
+  0 Fremdfarben; G3 H = 0,4362 ≥ 0,20; G4 128 Texel/m; G5 byteidentisch.
+  Belege: `~/games/.evidence/m11-worldgen-fels-tex-generator/` (fels-tex-probe.json,
+  fels-fels_*.png, fels-wand-preview.png). Selbstsicht (2× nearest): Basis
+  geschichtet + Risse lesbar, Krone mit Moos-/Graskante + Kontaktschatten,
+  Fuß mit Geröll + dunkler Kontaktband. Fehler aus dem K3-Commit-Text (Zahlen
+  aus dem Gedächtnis) wurde per Amend mit den echten JSON-Werten korrigiert.
+- Hinweis Probe-Ausführung: `node --experimental-strip-types` löst keine
+  extensionlosen relativen TS-Imports auf — Probe schreibt Mini-Resolve-Loader
+  nach `~/tmp/fels-tex-loader.mjs` und spawnt sich selbst damit (kein Repo-Rest).
+
