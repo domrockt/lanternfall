@@ -7,13 +7,18 @@ jeweiligen Horst** — je Horst 2 Frames (alle Uniforme MIT ri vs. OHNE ri), die
 Bild-Differenz isoliert das Horst-Silhouetten-Signal; Terrain-Gradient, dunkles
 Ufer-Milieu und Nachbar-Streifen stehen in beiden Frames und heben sich auf.
 
-**Status: NICHT lane-done.** Das strenge Abnahmetor „0 Abweichungen > 1 Stufe über
-alle 40 Gegenprobe-Horste“ ist mit 4 dev=2-Fällen nicht erfüllt (36/40 auf dem
-definierten Set). Der Zähler ist dem Vorgänger in ALLEN Kennzahlen überlegen und
-löst das Sättigungs-/Abdeckungsproblem vollständig — die letzten 4 Fälle sind ein
-Semantik-Thema (Sichtbarkeit vs. Geometrie, siehe Urteil), kein Sättigungs-Artefakt
-mehr. Messkern-Iterationen erschöpft (3, begründet im Commit-Log); Bedarf in
-`.dispatch/requests.md` gemeldet.
+**Status: NICHT lane-done — K2 blocked mit belegtem Root Cause.** Das strenge
+Abnahmetor „0 Abweichungen > 1 Stufe über alle 40 Gegenprobe-Horste“ ist nach
+Umsetzung von Option (c) (Leg C, Lauf 5/6) weiterhin nicht erfüllt — aber die
+Ursache ist jetzt belegt und liegt NICHT am Zähler: die JS-Truth
+(`reedMirrorSilhouetteAt`) ist nicht die Truth des RENDERS, weil der Shader-
+`cellHash` (float32, Hash-Argumente ≈ 7 000–16 000, ulp ≈ 0.002 ⇒ `fract(sin(…)·43758)`
+vollständig dekorreliert) vom JS-`waterCellHash` (float64) abweicht — dieselbe
+Blocker-Klasse, die die Folgelane m11-wasser-reed-js-saum für den Saum-Term
+belegt und die deren Lane-Abbruch ausgelöst hat. Der v2-Zähler selbst misst das
+Render 48/48 reproduzierbar und korrekt. Bedarf (water.ts = fremd): float32-
+konformer JS-Hash oder Tor-Entscheidung (a) — siehe `.dispatch/requests.md`,
+Ergebnis-Eintrag 2026-11-30T14:4xZ.
 
 ## K1 — Differenzbild-Probe-Skript (#25472)
 
@@ -44,46 +49,75 @@ m11-wasser-schilf-zaehler-v2/`):
 | erstlauf | erste Version | 0/48 | — | TypeError (shots-Feld) + MIT/OHNE vertauscht |
 | lauf2 | Sign-Fix + Diagnose | 39/48 | 4 | Dips 8-bit-quantisiert (1/2/5/255) |
 | lauf3 | Float-RT, CONTRAST 0.006 | 38/48 | 4 | 0.4×dip-Regel schneidet mehrlobige Kerben früh |
-| lauf4 (final) | äußerste-Differenz-Regel, EPS 0.002 | **48/48** | 4 | Baseline dieses Berichts |
+| lauf4 (final) | äußerste-Differenz-Regel, EPS 0.002 | **48/48** | 4 | Baseline Leg A (Luminanz) |
+| lauf5 | **Leg C: RGB-Distanz** statt Luminanz (Option c), Schwelle 1e-4 | **48/48** | 5 | Amplituden-Hypothese widerlegt — Profile weiter unkorreliert |
+| lauf6 | Leg C + **ripple-korrigierte Projektion** (`waterRippleAt` als y beim Projizieren) | **48/48** | 8 (devMax 3) | Projektions-Hypothese widerlegt — lauf5≈lauf6, Profile stabil |
 
-## K2 — Validierung gegen JS-Truth (#25473) — FAIL auf dem strengen Tor
+Leg C (K2-Iterationslimit: 2 Skript-Iterationen, beide verbraucht — lauf5, lauf6):
+Die RGB-Distanz im linearen Float-RT cancelt außerhalb des Bandes exakt und ist im
+Band `0.5·|col − 0.85·uDeepCol|` (Shader-Mix-Term) — amplitudenunabhängig, kein
+GPU-Band-Modell in JS nötig (der Blocker der gescheiterten Option b entfällt).
 
-`v2-lauf4-probe.json`, iGPU `Mesa Intel(R) Graphics (RPL-S)`, rendererValid=true,
-Determinismus 2× frameAt(7.25) bitgleich, 0 JS-Fehler.
+## K2 — Validierung gegen JS-Truth (#25473) — FAIL, Root Cause = SSOT-Hash-Divergenz
 
-| Metrik | v2-Zähler | Vorgänger (frozen Probe) |
-|---|---|---|
-| Gegenprobe-Horste erkannt | **48/48** | 40/48 |
-| dev ≤ 1 (alle platzierten) | **44/48 = 0.917** | 33/40 = 0.825 |
-| dev ≤ 1 (definierter Set = die 40 Vorgänger-Horste) | **36/40** | 33/40 |
-| dev ≤ 1 (saturated-Klasse des Sets, 35) | **31/35** | 28/35 |
-| devMax | **2** | 3 |
-| saturated-Kontamination (Ufer-Band verfälscht Profil) | **0** (Marker nur noch Info) | 7/40 dev>1 sämtlich dadurch |
+`v2-lauf5-legc-probe.json` / `v2-lauf6-legc-ripple-probe.json`, iGPU
+`Mesa Intel(R) Graphics (RPL-S)`, rendererValid=true, Determinismus 2× bitgleich,
+0 JS-Fehler, 48/48 erkannt in BEIDEN Läufen.
 
-Verbleibende dev=2-Fälle: 1234 ri 15 (unterzählt 0 vs 2), 5555 ri 8 (3 vs 1),
-5555 ri 15 (2 vs 0), 90210 ri 2 (3 vs 1). Muster in den Profilen: der Shader
-dunkelt mit **weichem Saum und background-abhängiger Amplitude** (dunkles Wasser
-ohne Mond-Glint ⇒ Differenz < 0.002 ⇒ „0“), während die JS-Truth die binäre
-geometrische Silhouette unabhängig von der Sichtbarkeit zählt. Kein Mess-Skript-
-Hebel mehr innerhalb des Iterationslimits — Bedarf gemeldet (Entscheidung nötig:
-toter eslint-Kontrast / Saum-Referenz / oder Tor an Sichtbarkeits-Semantik koppeln).
+**Systematisch-oder-streuend-Analyse (Supervisor-Steer, aus den Lauf-JSONs, ohne
+neuen Render):**
+- dev>1-Fälle WANDERN zwischen Läufen/Metriken (lauf4: {1234/15, 5555/8, 5555/15,
+  90210/2}; lauf5: {1234/4, 1234/14, 1234/15, 5555/15, 90210/14}; lauf6 zusätzlich
+  {5555/11, 5555/14, 90210/12}) — beide Richtungen (under- UND overcount), NICHT
+  die saturated-Klasse (sat=False in fast allen Fällen), kein fester Horst-Set.
+- Die gemessenen Halbbreiten-Profile sind über ALLE 48 Horste UNKORRELLIERT mit
+  der JS-Truth (median Pearson r ≈ −0.02/−0.19/−0.01 je Seed) — nicht „leicht
+  verschoben“, sondern ein ANDERES Muster.
+- **Visueller Beleg:** `~/games/.evidence/m11-wasser-schilf-zaehler-v2/
+  diag-1234-ri15-js-kontur.png` — amplified MIT/OHNE-Differenz des failing Horsts
+  1234 ri 15 mit eingezeichneter JS-Truth-Kontur (rot, ripple-korrigiert
+  projiziert): das gerenderte Band (weiß) hat ein eigenes organisch-gestuftes
+  Muster, die Kontur verfehlt es systematisch.
 
-## K3 — Urteil am live-main-Stand (#25474)
+**Root Cause (numerisch belegt):** Der Shader berechnet die organische Horst-
+Form (`rWob`) und die Stufen (`rStepF`) mit `cellHash(vec2(rCi, rSeed))` = GLSL
+`fract(sin(dot(cell,(12.9898,78.233)))·43758.5453)` in **float32**: die Hash-
+Argumente liegen bei ≈ 7 000–16 000 (rSeed = ri·7.31+91, rCi bis ~55), die
+float32-ulp dort ≈ 0.002 ⇒ schon eine ulp Änderung am sin-Argument dreht das
+`fract` vollständig (Node-Check: hash 0.5694 → 0.8570 bei Δarg = 0.002; 15/16
+gesampelte (ri, cell)-Paare divergieren zwischen float32-Emulation und JS-float64).
+Die JS-Truth `reedMirrorSilhouetteAt` nutzt `waterCellHash` in float64 — ihr
+Stufenmuster ist ein ANDERES Zufallsmuster als das gerenderte. Zwei Muster mit
+ähnlicher Stufen-Statistik ⇒ dev≤1 in ~80–90 % der Fälle „zufällig“, dev 2–3 in
+im Schwanz. **Kein Mess-Skript kann dieses Tor erfüllen — die Truth selbst weicht
+vom Render ab.** Fix nur in water.ts (fremd, Briefing-Grenze): float32-konformer
+JS-Hash oder Tor-Entscheidung (a). Bedarf gemeldet (requests.md, 14:4xZ).
+
+Leg-C-vs-Leg-A-Vergleich (gleiche Frames, Beleg im JSON): Leg C detektiert
+zusätzlich die am dunklen Ufer luminanz-untermessenen Horste (48/48 in beiden
+Läufen) — als SICHTBARKEITS-Messbein dem Luminanz-Bein überlegen; an der
+Geometrie-Divergenz ändert das nichts.
+
+## K3 — Urteil am live-main-Stand (#25474) — Amendment nach Leg C (Lauf 6)
 
 Natürliche uReeds aus der Ring-Maske (Seed 1234, 16 Uniforme), gleiche
-MIT/OHNE-Differenz je Uniform:
+MIT/OHNE-Differenz je Uniform (Lauf-4-Stand, Leg A):
 
 - **15/16 erkannt** (ri 15: kein trennbares Differenz-Signal in 4 Posen),
 - **14/15 dev ≤ 1**, devMax 2 (ri 2: 3 vs 1, dasselbe Muster wie oben),
 - stepCounts [2,1,3,2,0,1,1,1,1,0,1,1,3,2,2] vs. JS [2,2,1,3,1,1,1,2,1,1,2,2,2,1,2,2].
 
-**Urteil:** Der v2-Zähler misst am live-main-Stand weitgehend, aber NICHT exakt
-dieselben Stufen wie die JS-Truth (92 % dev ≤ 1). Empfehlung: Das
-dashPeakContrast-Tor (0.05, bleibt) ist auf dem v2-Zähler **als Sichtbarkeits-
-Messbein prüfbar** (Abdeckung überall, Sättigungs-Artefakt beseitigt, dev-Maximum
-±1 Stufe in 92 % der Fälle); als GEOMETRIE-Truth bleibt das formgleiche
-JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
-„verlässlich nur wo pixel-trennbar“ durch „überall messbar, 92 % exakt“.
+**Urteil (ergänzt nach K2-Root Cause):** Der v2-Zähler misst am live-main-Stand
+und in der Gegenprobe das GERENDERTE Silhouetten-Signal überall (48/48, Leg C)
+und reproduzierbar — aber die JS-Truth ist wegen der float32/float64-Hash-
+Divergenz im water.ts-SSOT nicht die Geometrie-Truth des Renders (siehe K2).
+Konsequenz: Das dashPeakContrast-Tor (0.05, bleibt) ist auf dem v2-Zähler **als
+Sichtbarkeits-Messbein prüfbar** (Abdeckung überall, kein Sättigungs-Artefakt);
+als GEOMETRIE-Truth taugt `reedMirrorSilhouetteAt` erst nach einem float32-
+konformen Hash in water.ts (fremd, requests.md). Die Vorgänger-Einschränkung
+„verlässlich nur wo pixel-trennbar“ gilt damit als durch „überall messbar“
+ersetzt — mit der ehrlichen Einschränkung, dass „Gemessenes“ das Render ist,
+nicht die JS-Formel.
 
 ## K4 — Abnahme-Shots (#25475)
 
@@ -106,10 +140,12 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
 
 ## Karten-Mapping (Board)
 
-- #25472 K1 Skript — review (fertig, Commit 7dfe2886/1947f9ad)
-- #25473 K2 Validierung — **blocked** (strenge Tor-FAIL, siehe oben; Bedarf gemeldet)
-- #25474 K3 Urteil — review (Urteil oben, mit Vorbehalt)
-- #25475 K4 Shots — review (3 PNGs, gesehen)
+- #25472 K1 Skript — done (fertig, Commit 7dfe2886/1947f9ad; Leg C in
+  e612252a/abschließendem Commit)
+- #25473 K2 Validierung — **blocked mit Grund** (Tor-FAIL, Root Cause
+  SSOT-Hash-Divergenz water.ts = fremd; Bedarf requests.md 14:4xZ)
+- #25474 K3 Urteil — done (Urteil oben, Amendment nach Leg C)
+- #25475 K4 Shots — done (3 PNGs, gesehen; lauf6-Regenerierung im Abschluss-Commit)
 
 ## Offene Punkte
 
@@ -174,5 +210,25 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
    (Belege nach `~/games/.evidence/m11-wasser-schilf-zaehler-v2/`, Tor wie
    oben). Kein Render-Lauf vor dem Merge, kein Board-Churn, Run endet ohne
    `.lane-done`.
+   **Versuch 7 (Fortsetzungs-Job, 14:0x–14:5xZ) — Option (c) umgesetzt, Root
+   Cause belegt, K2 blocked mit Grund:** Die Folgelane m11-wasser-reed-js-saum
+   hat Option (b) belegt GESCHEITERT beendet (Gate FAIL auf 4 Fällen, GPU-Hash-
+   Divergenz des Saum-Terms, water.ts auf main unverändert) — auf deren Merge
+   zu warten ist damit sinnlos. Option (c) als **Leg C** in die eigene Probe
+   gebaut (RGB-Distanz statt Luminanz im linearen Float-RT, Schwelle 1e-4,
+   außerhalb des Bandes exakter Cancel; Skript-Iterationslimit 2 eingehalten:
+   lauf5 Leg C, lauf6 + ripple-korrigierte Projektion via `waterRippleAt`).
+   Ergebnis: 48/48 erkannt, reproduzierbar, Tor weiter FAIL (devMax 2–3).
+   Supervisor-Steer befolgt: WIP-Checkpoint (e612252a), inkrementelle
+   Auswertung aus den Lauf-JSONs statt weiterer Full-Läufe, systematisch-vs-
+   streuend-Analyse (streuend, beide Richtungen, nicht saturated), EIN
+   visueller Diagnose-Lauf (diff-Bild failing Horst 1234 ri 15 mit JS-Kontur,
+   `~/games/.evidence/.../diag-1234-ri15-js-kontur.png`). **Befund:** Profile
+   über alle 48 Horste unkorreliert mit der JS-Truth (median r ≈ 0); Ursache =
+   Shader-`cellHash` float32 vs JS-`waterCellHash` float64 (Hash-Argumente
+   7 000–16 000, ulp 0.002 dreht fract, Node-Check 15/16 Paare divergent) —
+   die JS-Truth ist nicht die Truth des Renders. Kein Mess-Skript-Hebel;
+   Fix nur in water.ts (fremd). Bedarf in requests.md (14:4xZ); K2 → blocked
+   mit Grund, Lane endet ohne `.lane-done`.
 2. main-Stand ri 15: kein Signal in 4 Posen (vermutlich dunkler Hintergrund) —
    transparent als detected:false berichtet, kein Zähler-Defekt beobachtbar.
