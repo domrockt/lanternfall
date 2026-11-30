@@ -881,13 +881,134 @@ export const REED_MIRROR_STEP_SOFT = 0.12;
 /** Sicherheits-Klemme der effektiven Halbbreite (schmal bleibt < 0.1 m). */
 export const REED_MIRROR_HALF_W_MAX = 0.095;
 
+// --- Sichtbarkeits-Semantik (Lane m11-wasser-reed-js-saum, K2) -----------------
+//
+// Der Shader dunkelt die Silhouette mit REED_MIRROR_MIX Richtung uDeepCol·0.85
+// (WATER_FRAG 1773) — der Differenzbeitrag auf dem Bild ist background-abhängig:
+// D = reedSil · reedOn · 0.5 · (L(col_bg) − L(uDeepCol·0.85)). Liegt die lokale
+// Wasser-Hintergrundfarbe (Grund-Term + Tiefe-Mix, WATER_FRAG 1442–1453) nahe an
+// der Ziel-Farbe, fällt D unter die Messbarkeitsschwelle und die Silhouette liest
+// sich NICHT — die v2-Zähler-Probe meldet „0“ (Bedarfsmeldung
+// m11-wasser-schilf-zaehler-v2, 4 dev=2-Fälle: dunkles Wasser ⇒ Differenz < EPS).
+// Die JS-Truth zählt deshalb jetzt sichtbarkeitsabhängig: Silhouette = 1 nur, wo
+// der Floor-Beitrag messbar bleibt. Spielverhalten des Shaders UNVERÄNDERT.
+//
+// Floor-Modell: Grund-Term + Tiefe-Mix, band zum Renderzeitpunkt. Mondpfad/
+// Glint/Schaum/Laterne/Nebel sind bewusst weggelassen — sie Mischen col_bg nur
+// Richtung heller (uGlintCol/uFoamCol/uMist/uFog) und erhöhen den Abstand zur
+// dunklen Ziel-Farbe; das Floor-Modell ist damit konservativ (unterschätzt die
+// Sichtbarkeit, überschätzt nie).
+//
+// Kontext: die Probe-Signatur (cam, wx, wz, reed, index) ist fest (frozen Probe
+// m11-wasser-schilf-zaehler-v2), deshalb reichen depth/blend/uTime über einen
+// module-level Sichtbarkeits-Kontext, den der Besitzer (WaterSurface) registriert.
+// OHNE Kontext gilt reine Geometrie (altes Verhalten — bestehende Pins bleiben).
+/** Messbarkeitsschwelle der Differenz auf sRGB-Luminanz (v2-Zähler: CONTRAST_MIN). */
+export const REED_MIRROR_VIS_EPS = 0.002;
+
+/** Sichtbarkeits-Kontext: Maske (depth/blend) + Renderzeit des Live-Wassers. */
+export interface ReedMirrorVisibilityContext {
+  /** Tiefen-Kanal [0..1] an der Weltposition (Masken-Bake, Kanal g). */
+  depthAt(wx: number, wz: number): number;
+  /** Wasser-Blend [0..1] an der Weltposition (0 außerhalb der Maske). */
+  blendAt(wx: number, wz: number): number;
+  /** Renderzeit (uTime) — das Wellen-Band ist zeitabhängig (WATER_FRAG 1425ff). */
+  readonly time: number;
+}
+
+let reedMirrorVisibility: ReedMirrorVisibilityContext | null = null;
+
+/** Registriert den Sichtbarkeits-Kontext des Live-Wassers (null = nur Geometrie). */
+export function setReedMirrorVisibility(ctx: ReedMirrorVisibilityContext | null): void {
+  reedMirrorVisibility = ctx;
+}
+
+/** Wellen-Band formgleich zum Shader (WATER_FRAG 1438–1439, inkl. Makro-Hash). */
+function shaderWaveBandAt(wx: number, wz: number, t: number): number {
+  const wave = waveRawAt(wx, wz, t);
+  const bandRaw = wave > 0.45 ? 1.14 : wave > -0.3 ? 1.0 : 0.87;
+  const macro2 = waterCellHash(Math.floor(wx * 0.5) + 17.31, Math.floor(wz * 0.5) + 17.31);
+  return (1 + (bandRaw - 1) * 0.55) * (0.92 + 0.16 * macro2);
+}
+
+const srgbEnc = (c: number): number =>
+  c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+const lumOf = (r: number, g: number, b: number): number =>
+  0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+/** Floor-Differenz |ΔL| des Silhouetten-Mix auf der Probe-Skala (sRGB-Luminanz). */
+export function reedMirrorDiffFloorAt(wx: number, wz: number, ctx: ReedMirrorVisibilityContext): number {
+  const band = shaderWaveBandAt(wx, wz, ctx.time);
+  const depth = ctx.depthAt(wx, wz);
+  // Grund-Term (WATER_FRAG 1442–1445): uWaterCol·band·(0.78 → 0.42 mit depth).
+  const baseLum = WATER_BASE_LUM + (DEEP_BASE_LUM - WATER_BASE_LUM) * depth;
+  const wr = PAL_RGB_WATER.r * band * baseLum;
+  const wg = PAL_RGB_WATER.g * band * baseLum;
+  const wb = PAL_RGB_WATER.b * band * baseLum;
+  // Tiefe-Mix (WATER_FRAG 1452–1453): Richtung uDeepCol·band·DEEP_BAND_LIFT.
+  const dm = smoothstep(DEEP_MIX_LO, DEEP_MIX_HI, depth) * DEEP_MIX_GAIN;
+  const dr = wr + (PAL_RGB_DEEP.r * band * DEEP_BAND_LIFT - wr) * dm;
+  const dg = wg + (PAL_RGB_DEEP.g * band * DEEP_BAND_LIFT - wg) * dm;
+  const db = wb + (PAL_RGB_DEEP.b * band * DEEP_BAND_LIFT - wb) * dm;
+  // Silhouetten-Mix (WATER_FRAG 1773): mix(col, uDeepCol·0.85, REED_MIRROR_MIX).
+  const mr = dr + (PAL_RGB_DEEP.r * 0.85 - dr) * REED_MIRROR_MIX;
+  const mg = dg + (PAL_RGB_DEEP.g * 0.85 - dg) * REED_MIRROR_MIX;
+  const mb = db + (PAL_RGB_DEEP.b * 0.85 - db) * REED_MIRROR_MIX;
+  return Math.abs(
+    lumOf(srgbEnc(mr), srgbEnc(mg), srgbEnc(mb)) -
+      lumOf(srgbEnc(dr), srgbEnc(dg), srgbEnc(db)),
+  );
+}
+
+/** Paletten-Farben des Wasser-Terms (uWaterCol = fogBlue, uDeepCol = night). */
+const PAL_RGB_WATER = {
+  r: ((0x3a4a5c >> 16) & 255) / 255,
+  g: ((0x3a4a5c >> 8) & 255) / 255,
+  b: (0x3a4a5c & 255) / 255,
+};
+const PAL_RGB_DEEP = {
+  r: ((0x101724 >> 16) & 255) / 255,
+  g: ((0x101724 >> 8) & 255) / 255,
+  b: (0x101724 & 255) / 255,
+};
+
 /**
  * Schilf-Spiegel-Strich [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
  * Shader-Term (Silhouette): 1 innerhalb des schmalen Strichs von der Horst-
- * Basis zur gespiegelten Halm-Spitze, 0 außerhalb. Rein funktional,
- * deterministisch.
+ * Basis zur gespiegelten Halm-Spitze UND messbar (Sichtbarkeits-Semantik, K2
+ * dieser Lane), 0 außerhalb bzw. wo der Shader-Differenzbeitrag unter die
+ * Messbarkeitsschwelle fällt (dunkles Wasser). Ohne registrierten Kontext:
+ * reine Geometrie (altes Verhalten). Rein funktional, deterministisch.
  */
 export function reedMirrorSilhouetteAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  rx: number,
+  rz: number,
+  reedHeight: number,
+  reedWidth: number,
+  reedIndex = 0,
+): number {
+  if (reedMirrorSilhouetteGeomAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth, reedIndex) === 0) {
+    return 0;
+  }
+  const ctx = reedMirrorVisibility;
+  if (!ctx) return 1;
+  // reedOn-Gate des Shaders (WATER_FRAG 1772): Silhouette nur auf offenem Wasser.
+  if (ctx.blendAt(wx, wz) < RIM_BLEND_THRESHOLD) return 0;
+  return reedMirrorDiffFloorAt(wx, wz, ctx) > REED_MIRROR_VIS_EPS ? 1 : 0;
+}
+
+/**
+ * GEOMETRISCHE Silhouette [0..1] (ohne Sichtbarkeits-Semantik) — JS-Spiegel des
+ * binären Shader-Geometrie-Terms (WATER_FRAG 1762). Der Glint-Fleck im Shader
+ * ist NICHT amplitude-gegate (er wird additiv gemischt, WATER_FRAG 1774), deshalb
+ * nutzt reedMirrorFleckAt diese Form. Rein funktional, deterministisch.
+ */
+export function reedMirrorSilhouetteGeomAt(
   camX: number,
   camY: number,
   camZ: number,
@@ -975,7 +1096,10 @@ export function reedMirrorFleckAt(
   reedWidth: number,
   reedIndex: number,
 ): number {
-  const sil = reedMirrorSilhouetteAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth, reedIndex);
+  // GEOMETRISCHE Silhouette: der Fleck wird im Shader additiv gemischt
+  // (WATER_FRAG 1774) und ist nicht amplitude-gegate — helle Punkte bleiben
+  // auch auf dunklem Hintergrund sichtbar.
+  const sil = reedMirrorSilhouetteGeomAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth, reedIndex);
   if (sil === 0) return 0;
   const h = Math.max(reedHeight, 0.05);
   const t = camY / (camY + h);
@@ -1836,8 +1960,11 @@ export class WaterSurface {
   private readonly maskTex: THREE.DataTexture;
   private readonly reedTex: THREE.DataTexture | null;
   private readonly material: THREE.ShaderMaterial;
+  /** Wasser-Maske (K2 m11-wasser-reed-js-saum: Quelle des Sichtbarkeits-Kontexts). */
+  private readonly mask: WaterMask;
 
   constructor(mask: WaterMask, mood?: { fog?: THREE.Vector3; mist?: THREE.Vector3 }) {
+    this.mask = mask;
     this.maskTex = bakeWaterMaskTexture(mask);
     this.uLightDir = { value: new THREE.Vector3(-14, 34, -10).normalize() }; // moonDir aus lights.ts-Aufbau
     this.uLanternPos = { value: new THREE.Vector3(48, 1.7, 48) };
@@ -1902,6 +2029,32 @@ export class WaterSurface {
       }
       this.uReedCount.value = n;
     }
+
+    // Sichtbarkeits-Kontext (K2 m11-wasser-reed-js-saum): depth/blend aus der
+    // eigenen Maske, uTime live über die Uniform — die JS-Truth
+    // (reedMirrorSilhouetteAt) liest damit dieselbe Wirklichkeit wie der Shader.
+    // Letzter Konstrukteur gewinnt (in der Szene lebt genau ein WaterSurface);
+    // dispose() räumt den eigenen Kontext ab.
+    const m = this.mask;
+    const uTimeRef = this.uniforms.uTime;
+    const cell = (wx: number, wz: number): number => {
+      const cx = Math.floor(wx - m.originX);
+      const cy = Math.floor(wz - m.originY);
+      return cx >= 0 && cy >= 0 && cx < m.width && cy < m.height ? cy * m.width + cx : -1;
+    };
+    setReedMirrorVisibility({
+      depthAt: (wx, wz) => {
+        const i = cell(wx, wz);
+        return i >= 0 && m.water[i] === 1 ? depthAt(m.shoreDistance[i]) : 0;
+      },
+      blendAt: (wx, wz) => {
+        const i = cell(wx, wz);
+        return i >= 0 && m.water[i] === 1 ? m.waterBlend[i] : 0;
+      },
+      get time(): number {
+        return uTimeRef.value;
+      },
+    });
   }
 
   /**
@@ -1951,6 +2104,7 @@ export class WaterSurface {
   }
 
   dispose(): void {
+    setReedMirrorVisibility(null);
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.maskTex.dispose();
