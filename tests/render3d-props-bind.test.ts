@@ -44,6 +44,13 @@ describe("Rezept→GLB-Auflösung (K2)", () => {
       ruin_well: "ruinen-brunnen",
       ruin_stairs: "ruinen-treppe",
       ruin_fallen_arch: "ruinen-bogen-gestuerzt",
+      // Lane m11-render3d-geroell-bindung (K3): die 2 Geröll-Rezepte (Schmiede-
+      // Lane m11-assets-geroell-fuss). NEUE TypeIds — das Worldgen kennt Geröll
+      // am Wandfuß noch nicht (Platzierung = fels-wiring-Job); bis dahin
+      // instanzlos (Übergangs-Sichtbarkeit über die GEROELL-Extras in
+      // propsGltf.ts, Muster obelisk/torbogen).
+      moor_geroell_steine: "geroell-steine",
+      moor_geroell_platte: "geroell-platte",
     });
     // Tris = K1-Inventar-Messung (Budget-Fahrer, .evidence/k1-inventory.json +
     // Lane-Doku m11-render3d-propsgltf-ruinen: mauer-fragment c7e7 = 1453;
@@ -55,6 +62,9 @@ describe("Rezept→GLB-Auflösung (K2)", () => {
       moor_stone: 1500, moor_mushroom: 600, moor_bush: 1500, ruin_grave: 1500, ruin_wall: 1453,
       ruin_column: 1476, ruin_chapel_wall: 1450, ruin_statue: 1195,
       ruin_well: 1434, ruin_stairs: 1470, ruin_fallen_arch: 1453,
+      // Lane m11-render3d-geroell-bindung (K3): GLB-Accessor-Zählung der Probe
+      // (geroell-bind-vorher.json, Zählbasis countGlbTris wie K1-Inventar).
+      moor_geroell_steine: 966, moor_geroell_platte: 994,
     };
     for (const [k, b] of Object.entries(PROP_GLB_BINDINGS)) expect(b.tris).toBe(expectedTris[k]);
     // ruin_wall ist jetzt gebunden; ruin_fence hat weiter kein Einzel-GLB → Fallback.
@@ -144,8 +154,10 @@ describe("Low-Poly-Fallback (K2/K3)", () => {
     const { PropFieldGltf } = await import("../src/render3d/propsGltf");
     const field = new PropFieldGltf(48, 48);
     const status = await field.ready;
-    // Alle 11 gebundenen Rezepte + 4 Extras schlagen fehl (Route fehlt).
-    expect(status.failed.length).toBe(15);
+    // Alle 11 gelieferten gebundenen Rezepte + 6 Extras schlagen fehl (Route
+    // fehlt). Die 2 geroell-Bindungen (K3, moor_geroell_*) sind bis zum
+    // fels-wiring-Job instanzlos im Worldgen → keine Ladeversuche.
+    expect(status.failed.length).toBe(17);
     expect(status.glbInstances).toBe(0);
     // Dauerhaft-Fallback-Typen (nur noch fence), dann die gebundenen
     // Positionen auf Fallback (deterministische Reihenfolge: ungebunden → gebunden).

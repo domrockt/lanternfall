@@ -51,7 +51,11 @@ describe("ladezeit-v2: GLB-Parallel-Vorwärmen (Lade-Pfad-Hebel)", () => {
     expect(urls.every((u) => u.endsWith(".glb"))).toBe(true);
     // Regression-Warnung: Vorher-Messung (K1) hatte genau 15 GLBs — eine
     // neue/entfallene Binding soll auffallen, bevor die Ladezeit driftet.
-    expect(urls.length).toBe(15);
+    // Re-Pin 2026-11-30 (Lane m11-render3d-geroell-bindung K3): 17 = 13
+    // Bindings-Rezepte (+2 geroell) + 6 Extras (+2 geroell-Übergangs-Extras),
+    // Dedup überlappt um die 2 geroell-Rezepte (Binding + Extra teilen sich
+    // dieselbe GLB-URL).
+    expect(urls.length).toBe(17);
     // Dedup-Vertrag auch bei doppelten Rezeptnamen (synthetischer Fall).
     expect(propGlbPreloadUrls({ a: { recipe: "x" }, b: { recipe: "x" } }, [], "/v2")).toEqual(["/v2/x.glb"]);
     // Stabile Reihenfolge über Aufrufe (kein Würfeln, kein Map-Order-Drift).

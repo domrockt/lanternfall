@@ -122,11 +122,19 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
     expect(pilz.length).toBeGreaterThanOrEqual(6);
   });
 
-  it("Fairness-Pins: alle 11 gebundenen Typen ≥ 1 gewählte Instanz (Strukturschutz durch Singleton-Reservierung)", () => {
-    const { chosen } = selectInstancesWithinBudget(fieldCandidates(), PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
+  it("Fairness-Pins: alle gebundenen Typen MIT Worldgen-Kandidaten ≥ 1 gewählte Instanz (Strukturschutz durch Singleton-Reservierung)", () => {
+    const candidates = fieldCandidates();
+    const { chosen } = selectInstancesWithinBudget(candidates, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
     const counts = new Map<string, number>();
     for (const c of chosen) counts.set(c.typeId, (counts.get(c.typeId) ?? 0) + 1);
+    // Re-Pin 2026-11-30 (Lane m11-render3d-geroell-bindung K3): die 2 neuen
+    // geroell-Bindungen (moor_geroell_*) sind bis zum fels-wiring-Job
+    // instanzlos im Worldgen — die Fairness-Zusage betrifft Typen MIT
+    // Kandidaten (Semantik unverändert: kein gebundener Typ mit Kandidaten
+    // geht leer aus); instanzlose Bindungen sind im Kandidatensatz abwesend.
+    const candidateTypes = new Set(candidates.map((c) => c.typeId));
     for (const typeId of Object.keys(PROP_GLB_BINDINGS)) {
+      if (!candidateTypes.has(typeId)) continue;
       expect(counts.get(typeId) ?? 0, typeId).toBeGreaterThanOrEqual(1);
     }
   });

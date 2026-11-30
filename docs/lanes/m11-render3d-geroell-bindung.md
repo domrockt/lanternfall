@@ -73,7 +73,41 @@ geroell-Rezepte ergänzt (Semantik gepinnt, nicht gelockert).
 
 ## K3 — Bindung (#23523)
 
-— folgt —
+**Design-Entscheid (dokumentiert, Teamkanal-Frage an tech-lead 70da0c 03:46Z,
+bislang ohne Antwort — klein revertierbar):** Das Worldgen kennt KEINE
+Geröll-TypeIds (moor-set: stone/mushroom/bush; ruins-set: ruin_*; rock-set =
+nur Textur-Datenbasis) und Weltgen-Dateien sind fremd geclaimed. Deshalb:
+
+1. **`PROP_GLB_BINDINGS` (Vertrag für fels-wiring):** neue TypeIds
+   `moor_geroell_steine` → geroell-steine (966 Tris) und
+   `moor_geroell_platte` → geroell-platte (994 Tris). Bis zum fels-wiring-Job
+   instanzlos im Worldgen-Pfad (keine Kandidaten → kein Budget-/Fairness-
+   Effekt; Fairness-Pins „Typ MIT Kandidaten ≥ 1“ bleiben in der Semantik
+   unverändert).
+2. **Übergangs-Sichtbarkeit über `EXTRAS`** (eigener Claim, Muster
+   obelisk/torbogen): geroell-steine 6× (h=0,9 m, Schatten) + geroell-platte
+   4× (h=0,4 m), deterministischer Ring r 6–40 m, Seeds 905/906 — bewusst
+   OHNE Wandfuß-Bias (Platzierungsbias bleibt ausdrücklich beim fels-wiring-
+   Nachfolger, der die Extras dann ersetzt).
+
+**Pin-Hebungen (alle 1:1, Semantik gepinnt; alle Dateien laut
+`.dispatch/claims.json` nicht fremd geclaimed):**
+
+| Datei | Pin | Re-Pin |
+|---|---|---|
+| tests/render3d-props-bind.test.ts (eigene) | Bindings-Map + expectedTris | + 2 geroell-Einträge (966/994, GLB-Accessor) |
+| tests/render3d-props-bind.test.ts | 404-Test failed.length 15 | **17** (11 gelieferte Bindings + 6 Extras; geroell-Bindungen instanzlos → keine Ladeversuche) |
+| tests/render3d-pilz-tris-budget.test.ts | „alle 11 gebundenen Typen ≥ 1 gewählte Instanz“ | „alle gebundenen Typen MIT Worldgen-Kandidaten ≥ 1“ — Fairness-Semantik unverändert, instanzlose Typen sind im Kandidatensatz abwesend |
+| tests/render3d-ruinen-bind.test.ts | derselbe Fairness-Pin | dieselbe Anpassung (gleiche Begründung) |
+| tests/ladezeit-v2.test.ts | Preload-URLs 15 | **17** (13 Bindings + 6 Extras, Dedup: 2 geroell-Rezepte sind Binding UND Übergangs-Extra) |
+| tests/render3d-glb-parallel-load.test.ts | 15 Fetches/404s | **17** (Dedup/Inflight/Overlap/Fehlerzähl-Semantik unverändert) |
+
+Erhalt: `PROP_GLB_BINDINGS.moor_mushroom.tris 600` + Pilz-Override-Map
+unangetastet; Budget-Konstante 5000/Chunk + Prioritäts-Kontingente unangetastet;
+`npx tsc --noEmit` rc=0; Suite 4433/4434 grün (1 fremder Timeout in
+tests/render3d-groundtex-chunkvariant.test.ts — lastbedingt flaky, einzeln
+10/10 grün, kein Zusammenhang: Lane touched nur propsGltf + Tests);
+`npm run build` rc=0.
 
 ## K4 — Nachher-Messung + Sicht (#23524)
 

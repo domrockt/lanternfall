@@ -105,10 +105,17 @@ describe("Faire Budget-Auswahl (K2-Fix): jeder gebundene Typ kommt im Worldgen v
     }
     for (const [, sum] of used) expect(sum).toBeLessThanOrEqual(PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK);
     expect(skipped).toBeGreaterThan(0); // statische Dichte-Cap existiert weiter
-    // K4-Vorprüfung: jeder gebundene Typ — insbesondere alle 6 neuen — ≥ 1 Instanz.
+    // K4-Vorprüfung: jeder gebundene Typ mit Kandidaten — insbesondere alle
+    // 6 neuen Ruinen-Typen — ≥ 1 Instanz. Re-Pin 2026-11-30 (Lane
+    // m11-render3d-geroell-bindung K3): die 2 geroell-Bindungen sind bis zum
+    // fels-wiring-Job instanzlos im Worldgen (keine Kandidaten) — die
+    // Fairness-Zusage gilt weiter für Typen MIT Kandidaten (Semantik
+    // unverändert, siehe auch tests/render3d-pilz-tris-budget.test.ts).
     const counts = new Map<string, number>();
     for (const c of chosen) counts.set(c.typeId, (counts.get(c.typeId) ?? 0) + 1);
+    const candidateTypes = new Set(candidates.map((c) => c.typeId));
     for (const typeId of Object.keys(PROP_GLB_BINDINGS)) {
+      if (!candidateTypes.has(typeId)) continue;
       expect(counts.get(typeId) ?? 0, typeId).toBeGreaterThanOrEqual(1);
     }
     // Und deterministisch: gleiche Eingabe → gleiche Auswahl.
