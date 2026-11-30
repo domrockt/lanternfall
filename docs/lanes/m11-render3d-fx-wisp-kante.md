@@ -114,4 +114,33 @@ gebrochen. Bedarf als Backlog-Empfehlung an fx-kern-sat-Kontext notiert.
 
 ## K4 — Tests, Doku, Abschluss — #22953
 
-siehe unten (folgt).
+- **Kanten-Metrik-Band + Identitäts-Pins:** abgedeckt durch `tests/render3d-billboard-kanten.test.ts`
+  (bereits gemergt, 5 Pins: Rand exakt 0 an/über 0.98, Band unter alter Formel + monoton/glatt,
+  Kern |v|<=0.78 bitgleich, Formen 0..4 bitgleich, Determinismus). Diese Lane schreibt KEINE
+  Duplikat-Test-Datei: `tests/render3d-fx-wisp-kante.test.ts` würde dieselben Assertionen
+  gegen dieselbe Formel nochmal pinen — Wartungsdebt ohne Mehrwert. Beleg gezielter Lauf:
+  5/5 grün (392 ms); die Probe deckt die Kanten-Metrik zusätzlich auf Gerendert-Ebene ab.
+- `npx tsc --noEmit` rc=0, `npm run build` rc=0, volle Suite **414 Dateien / 4313 Tests grün**.
+- Belege (außerhalb git): `~/games/.evidence/m11-render3d-fx-wisp-kante/` —
+  `wisp-kante-probe.json`, `still/crop/zoom-kante-{soul_beacon,ember}.png`,
+  `seq-soul_beacon-{0,1,2}.png`. Abnahme-Bild (git): `shots/abnahme/m11-fx-wisp-kante-kontaktbogen.png`.
+- `git status --ignored` geprüft: keine Reste im Worktree (Temp-Daten in `~/tmp/m11-render3d-fx-wisp-kante/`).
+
+## Bilanz / offene Punkte
+
+- **Abnahmekriterien des Briefings — alle erfüllt:**
+  - Probe `edgeAlphaBottomMax` 0.1159 <= 0.16 (Zielwert begründet: radiale Kontrolle ember
+    ~0.134–0.144 + Toleranz; gerenderte Wisp-Kante liegt UNTER der Kontrolle).
+  - Alle anderen Maskenformen bitgleich (Probe-Identität: Formen 0..4 maxDiff 0; Form-5-Kern
+    maxDiff 0) — GLSL und TS-Spiegel tragen denselben edgeFade.
+  - AD-Bewegtbild-Urteil PASS 4.5/5, "muss neu: nichts".
+  - Tests grün, Doku + `.lane-done`.
+- **Wesentlicher Befund:** der Briefing-Gegenstand (Fix) war bei Lane-Start bereits von der
+  Lane m11-render3d-billboard-kanten gemergt (46cd8904, Merge 5fe11a08 im Lane-Head); diese
+  Lane hat nichts doppelt gebaut, sondern eigenständig verifiziert (eigene Probe, eigene
+  Identitäts-Prüfung gegen die alte Formel aus git, eigener AD-Bewegtbild-Check).
+- **Offen: nichts aus dieser Lane.** Folge-Bedarf (nicht blockierend): optionale Verschmaelerung
+  der ew-Kristallmaske (~1:4 statt ~1:2.5, Folge-Empfehlung fx-kern-sat K4) — bräche hier die
+  Identitäts-Gates, gehört in eine eigene Karte mit eigenem AD-Bewegtbild-Urteil. Desweiteren
+  (AD-Optional): Sway-Lesbarkeit des Wisp — eigene Balance-/FX-Karte, falls gewünscht.
+- fx.ts wurde von dieser Lane NICHT geändert; billboards.ts unberührt (Briefing eingehalten).

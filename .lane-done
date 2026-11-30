@@ -1,0 +1,24 @@
+# .lane-done — m11-render3d-fx-wisp-kante (2026-11-30)
+
+Lane-Ziel (Briefing): harte Schnittkanten an den soul_beacon-Wisp-Quads (Form-5-Maske,
+fx.ts QUAD_FRAG + TS-Spiegel quadGlowMask) beheben.
+
+**Wesentlicher Befund:** der Fix war bei Lane-Start bereits gemergt — die Lane
+m11-render3d-billboard-kanten (Commits 46cd8904/336426ee, Merge 5fe11a08 im Lane-Head)
+hat edgeFade (1 - smoothstep(0.78, 0.98, |p.y|), nur Form 5) gebaut und abgenommen.
+Diese Lane hat daraufhin NICHTS doppelt gebaut, sondern alle Briefing-Abnahmekriterien
+eigenständig verifiziert:
+
+- Probe scripts/m11-fx-wisp-kante-probe.mjs (echte iGPU Mesa Intel RPL-S, 0 JS-Fehler):
+  gerendert edgeAlphaBottomMax **0.1159** <= Gate 0.16 (= radiale Kontrolle ember 0.1386
+  + Toleranz); vorher-Referenz (alte Formel, Maskenraster aus git 46cd8904^) 0.4391.
+- Identität: Formen 0..4 bitgleich (maxDiff 0), Form-5-Kern |v|<=0.78 bitgleich (maxDiff 0).
+- Bewegtbild (3 Frames, echter Sway) + Kontaktbogen VORHER/NACHHER:
+  art-director **PASS 4.5/5**, Muss-Punkte: nichts.
+- Tests grün (Pins in tests/render3d-billboard-kanten.test.ts, 5/5; Suite 414/4313),
+  tsc rc=0, build rc=0. Keine Duplikat-Test-Datei (bewusst, siehe Lane-Doku K4).
+- fx.ts und billboards.ts von dieser Lane NICHT geändert. Board: #22950-#22953.
+
+Belege: ~/games/.evidence/m11-render3d-fx-wisp-kante/ (Probe-JSON, Stills, Zooms,
+3-Frame-Sequenz); Abnahme-Bild in git: shots/abnahme/m11-fx-wisp-kante-kontaktbogen.png.
+Offener Folge-Bedarf: ew-Kristallmaske ~1:4 (eigene Karte, bräche hier die Identitäts-Gates).
