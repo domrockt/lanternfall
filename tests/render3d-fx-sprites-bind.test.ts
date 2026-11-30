@@ -164,7 +164,15 @@ describe("K4.3 — Kern-Chroma-Erhalt über die Sprite-Bindung", () => {
       const modChroma = chromaOf(mod[0], mod[1], mod[2]);
       const sat = WEAPON_VFX_SPRITE_MOD[id].sat ?? 1;
       expect(sat, `${id} sat`).toBeGreaterThan(1);
-      expect(modChroma, `${id} Modulator-Chroma`).toBeGreaterThanOrEqual(chromaOf(base[0], base[1], base[2]) - 1e-9);
+      // AD-K4 30.11. (Lane m11-render3d-fx-zielbild-abnahme) löst für FLAIL den
+      // AD-R1-Chroma-Floor ab: Urteil 3.5 „blass-khaki, mintstichig, folienartig"
+      // — Hebel sat 1.8→1.1 + gain 0.7→0.55 (entminten, dunklere Knochenkontur).
+      // Anti-Washout bleibt über gain < 1 + Near-White-Korridor guarded.
+      if (id === "flail") {
+        expect(modChroma, `flail Modulator-Chroma (AD-K4 entmint)`).toBeGreaterThanOrEqual(0.15);
+      } else {
+        expect(modChroma, `${id} Modulator-Chroma`).toBeGreaterThanOrEqual(chromaOf(base[0], base[1], base[2]) - 1e-9);
+      }
       // Near-White-Korridor: max(Modulator) × Intensität bleibt ≤ 0.76
       // (render3d-weapon-vfx Z. 122: max(plan.rgb) × Intensität ≤ 0.76).
       expect(Math.max(...mod) * p.intensity, `${id} Near-White`).toBeLessThanOrEqual(0.76 + 1e-9);
