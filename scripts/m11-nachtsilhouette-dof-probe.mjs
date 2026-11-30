@@ -51,6 +51,7 @@ function arg(name, fallback) {
 
 const TAG = arg("tag", "vorher");
 const MIN_DSEP = Number(arg("min-dsep", "0"));
+const DOF_FLAG = arg("dof", "1"); // 0 = DOF aus (Diagnostik: Ist das Gate-Defizit überhaupt DOF-verursacht?)
 const OUT = resolve(arg("out", join(homedir(), "games/.evidence/m11-render3d-nachtsilhouette-dof-rand")));
 const SHOTS = arg("shots", null);
 const DIST = resolve(arg("dist", "dist"));
@@ -88,6 +89,7 @@ const PINNED = {
 const result = {
   script: "scripts/m11-nachtsilhouette-dof-probe.mjs",
   tag: TAG,
+  dofFlag: DOF_FLAG,
   at: new Date().toISOString(),
   dist: DIST,
   resolution: { viewport: `${VW}x${VH}`, buffer: `${VW}x${VH}`, note: "nativ 1:1" },
@@ -147,7 +149,7 @@ try {
     if (/Failed to load resource|Atlas|Sheet|fehlt|nicht ladbar|THREE\.WebGLRenderer/.test(m.text())) return;
     result.errors.push(`console: ${m.text()}`);
   });
-  await page.goto(`${base}/render3d/index.html?res=host&mock=1`, { waitUntil: "load" });
+  await page.goto(`${base}/render3d/index.html?res=host&mock=1&dof=${DOF_FLAG}`, { waitUntil: "load" });
 
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),

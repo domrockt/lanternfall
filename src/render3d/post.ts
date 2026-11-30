@@ -49,6 +49,26 @@ const DOF_BLUR_H = 3.0; // Kernel-Skalierung Blur H (in Szene-Texeln)
 const DOF_BLUR_V = 4.0; // Kernel-Skalierung Blur V (in DoF-RT-Texeln)
 const DOF_DEFAULT_ON = true; // Code-Schalter; ?dof=0 überschreibt (Vorher/Nachher)
 
+// Kontur-Wiederanreicherung (Lane m11-render3d-post-dof-rand-kontur, K2
+// Anlauf 2 = Option 3): der DOF-Blur läuft auf einem RT halber Höhe
+// (DOF_BLUR_V = 4 RT-Texel = ±8 Screen-px) und mittelt den 2-px-Rim der
+// Nachtsilhouetten (billboards.ts) im Randband aus — Gate rand ≥ 0.8 × mitte
+// FAIL an 2/3 Ständen (K1). Im Composite wird der High-Pass (scene − dof) im
+// Band zielgerichtet auf color addiert: die HELL Seite der Kanten (Lichtkante/
+// Rim, genau was die Silhouetten-Kontur ausmacht) wird im Band
+// zurückgeschärft, die dunkle Seite bleibt weich — der Tilt-Shift-Look bleibt
+// strukturell erhalten. Anlauf 1 (multiplikativer Fade 0.46 → Kante) war
+// gemessen FAIL: kein Rand-Gegner liegt jenseits von 0.46 (K1-Verteilung).
+//
+// Gain 0.6 EINMAL analytisch hergeleitet (kein Werteloop): aus K1 folgt
+// dSep(c) ≈ dSep(0) · (1 − 0.425·c) mit effektivem Blur-Koeffizienten
+// c = uDof · band. Ohne Fix c = 0.8 → Ratio 0.66 (K1-Ist). Mit Gain g wirkt
+// c' = uDof · (1 − g) = 0.32 → prognostiziert Ratio ≈ 0.86 (Margin > Lauf-
+// Rauschen ±0.04). Max(scene−dof, 0) · g ≤ scene−dof für g ≤ 1 → color bleibt
+// auf der hellen Seite ≤ scharfem scene-Wert: KEIN Wert über dem scharfen
+// Bild, kein Neon/Halo (AD-Kriterium b).
+export const DOF_KONTUR_GAIN = 0.6;
+
 // Nacht-Stimmung im Composite (K3 m11-render3d-post-grade, nur belegte Mängel —
 // Befundtabelle docs/lanes/m11-render3d-post-grade.md, Zielkorridor VOR der
 // Messung festgelegt). Keine neuen Passes: alles im Composite-Shader.
@@ -661,7 +681,9 @@ void main() {
 }
 `;
 
-const COMPOSITE_FRAG = /* glsl */ `
+// COMPOSITE_FRAG exportiert — Tests pinnen die Kontur-Wiederanreicherung
+// (Lane m11-render3d-post-dof-rand-kontur) an den echten Shader-Text.
+export const COMPOSITE_FRAG = /* glsl */ `
 uniform sampler2D tScene;
 uniform sampler2D tBloom;
 uniform sampler2D tDof;     // weichgezeichnete Kopie der Szene (halbe Höhe)
@@ -698,6 +720,10 @@ void main() {
   vec3 dof = texture2D(tDof, vUv).rgb;
   float band = smoothstep(0.24, 0.46, abs(vUv.y - uFocus));
   vec3 color = mix(scene, dof, band * uDof);
+  // Kontur-Wiederanreicherung (Lane m11-render3d-post-dof-rand-kontur,
+  // Option 3): High-Pass (scene − dof), HELL Seite only, im Band auf color —
+  // siehe Konstanten-Kommentar oben. Feldmitte (band = 0) bytegleich (Term 0).
+  color += max(scene - dof, vec3(0.0)) * band * uDof * ${DOF_KONTUR_GAIN.toFixed(2)};
 
   // Bloom nur aus hellen/emissiven Flächen. K3 dieser Lane: innerhalb des
   // Bodenlicht-Pools wird NUR das Bloom-Additiv maskenbasiert gedämpft
