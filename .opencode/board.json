@@ -43430,9 +43430,14 @@
       "id": 25142,
       "title": "K1 N-Kronen-Geometrie-Bug: Krone der N-Wand horizontal nach außen",
       "description": "axis-\"z\"-Zweig in buildBarrierGeometry: Kronen-Quad ist vertikal in Wandebene (extends x, alle Ecken z=at); Fix: Quad extends in z (z + outward·CROWN), auch z-Backdrop-Zweig. Abnahme: Probe ebcfc41f wiederverwenden (--tag=nachher, Seed fix), N-Kronen-Beleg vor/nach; crownRect N sichtbar im Kamera-Frames; BARRIER_REACH_GAP_M-Pin unverletzt.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "coder",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-11-30T11:28:22Z",
+          "text": "K1 done: Kronen-Quads axis-z (wall+backdrop) extends in z statt x. Beleg: ~/games/.evidence/m11-render3d-fels-wiring-rest/k1-krone-fix-probe.json PASS — crownRect N b-r 0.044->0.057, med 0.095->0.105, im Frame (O/W out-of-frame bekannt/kein FAIL); Pins 6/6, tsc rc=0, build rc=0. Commit 1c268ab6."
+        }
+      ]
     },
     {
       "id": 25143,
