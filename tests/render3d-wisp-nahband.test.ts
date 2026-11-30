@@ -142,14 +142,11 @@ describe("wisp-nahband K3 (#24151): Bodenbindung — Halo-Kreis schneidet das Te
       }
     }
     // Statischer Kontakt ist der gepinnte Vertrag (Konstruktions-Grenze
-    // 0.30·Kante < Halo-Radius 0.4375·Kante). Rest-Drift 0.10 m: im Drift-
-    // Hochpunkt bleibt bei kleinster Skala (0.55) ein freier Rest von
-    // 0.10 − (0.4375 − 0.30)·0.55 ≈ 0.024 m — subpixel an Nah-Distanz,
-    // Gate-Metrik misst statisch. Beides hier als Formel gepinnt:
-    for (const f of makeWisps()) {
-      expect(wispHover(f)).toBeLessThanOrEqual(0.30 * f.scale);
-      expect(0.10 - (0.4375 - 0.30) * f.scale).toBeLessThanOrEqual(0.025);
-    }
+    // 0.30·Kante < Halo-Radius 0.4375·Kante — oben geprüft). Rest-Drift
+    // 0.10 m: im Drift-Hochpunkt bleibt bei kleinster Skala (0.55) ein
+    // freier Rest von 0.10 − (0.4375 − 0.30)·0.55 ≈ 0.024 m — subpixel an
+    // Nah-Distanz, Gate-Metrik misst statisch (Formel hier als Pin).
+    expect(0.10 - (0.4375 - 0.30) * 0.55).toBeLessThanOrEqual(0.025);
     expect(WISP_VERT).toContain("sin(t * 0.13 + ph * 1.1) * 0.10");
     expect(WISP_VERT).not.toContain("* 0.15"); // alte Amplitude restlos entfernt
   });

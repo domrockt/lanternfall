@@ -83,7 +83,10 @@ const PINNED = {
     // (WISP_HALO_R / (WISP_TEX_SIZE / 2)) · (1.0·scale / 2) = 0.4375·scale
     haloRadiusPerScale: 0.4375,
     maxFreeHoverShare: 0.1, // > 10 % freischwebende Halos = FAIL
+    // wispHover (details.ts, K3 skalen-relativ): scale·(0.05 + 0.25·hashR(x|0, y|0, 636))
+    hoverPerScaleMax: 0.30,
   },
+  mip: { accentLevels: 6 }, // WISP_MIP_ACCENT_LEVELS (details.ts, K2)
   // setLookAt löst gegen props.status-Rezeptnamen auf (deutsche Namen), die
   // Ruinen-Anker tragen Worldgen-TypeIds — 1:1-Mapping laut props.ts
   // PROP_ZIEL_TYP-Block (TypeIds ←→ GLB-Rezeptnamen).
@@ -227,6 +230,7 @@ const result = {
 // der Kern unter der Schwelle fällt, sind die „kernlosen Blasen“-Kandidaten.
 function mipProfile() {
   const CORE_R = 18, BAND_R = 21, HALO_R = 56, N = 128;
+  const ACCENT_LEVELS = PINNED.mip.accentLevels; // WISP_MIP_ACCENT_LEVELS (details.ts)
   const alphaAt = (r) => (r <= CORE_R ? 255 : r <= BAND_R ? 165 : r <= HALO_R - 6 ? 110 : r <= HALO_R ? 40 : 0);
   let w = N, h = N;
   let src = new Uint8Array(N * N);
@@ -235,7 +239,7 @@ function mipProfile() {
   const levels = [{ level: 0, centerAlpha: 255, size: N }];
   let level = 0;
   while (w > 1 || h > 1) {
-    const keepMax = level < 2; // buildAtlasMipChain: accentKeep = level < 2
+    const keepMax = level < ACCENT_LEVELS; // buildAtlasMipChain: accentKeep = level < accentLevels
     level++;
     const nw = Math.max(1, w >> 1), nh = Math.max(1, h >> 1);
     const out = new Uint8Array(nw * nh);
@@ -370,9 +374,10 @@ try {
     });
   }, PINNED.groundBind);
   if (groundBind) {
-    // Hoverhöhe wispHover (details.ts): 0.4 + 0.7·hashR(x|0, y|0, 636) —
-    // hier NUR der Verhältnis-Check Hover vs. Halo-Radius. hashR exakt aus
-    // worldfield.ts gespiegelt (gleicher Hash wie der Render-Pfad).
+    // Hoverhöhe wispHover (details.ts, K3 skalen-relativ):
+    // scale·(0.05 + 0.25·hashR(x|0, y|0, 636)) — hier NUR der Verhältnis-Check
+    // Hover vs. Halo-Radius. hashR exakt aus worldfield.ts gespiegelt (gleicher
+    // Hash wie der Render-Pfad, |0 wie in src, nicht floor).
     const hashR = (x, y, s) => {
       let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
       h ^= h >>> 15;
@@ -384,7 +389,7 @@ try {
     };
     let free = 0;
     const rows = groundBind.map((w) => {
-      const hover = 0.4 + 0.7 * hashR(Math.floor(w.x), Math.floor(w.y), 636);
+      const hover = w.scale * (0.05 + 0.25 * hashR((w.x | 0), (w.y | 0), 636));
       const haloR = PINNED.groundBind.haloRadiusPerScale * w.scale;
       const isFree = hover > haloR;
       if (isFree) free++;
