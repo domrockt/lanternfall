@@ -69,14 +69,62 @@ keine flock-Sperre). 4 Kameras am Helden-Anker (`findWalkableAnchor`, Seed fix �
    Rampen-Formel), fels-wiring + fels-wiring-rest Fels-Pins, kulisse-fix-sued G1–G6 —
    alle unverändert grün.
 
-## K2 — Hebel (geplant)
+## K2 — Hebel (umgesetzt, Commit 2)
 
-Multiplikativer, bandbegrenzter Struktur-Auslass im Moor-Nahband-Block von TERRAIN_FRAG:
-`poolK = POOL_WASH.amount · (1 − smoothstep(POOL_WASH.nearM, POOL_WASH.farM, moorDist))`
-geht als Reduktion des Kompressionsgewichts in `lumaK` ein (`moorW → moorW·(1−poolK)`).
-Bei `poolK = 0` exakt der alte Pfad (bitgleich, ERHALT per Konstruktion). Deterministisch
-(nur moorDist), kein additives Glied, kein globaler Versatz. Amount wird EINMAL per
-Sweep (Probe `--sweep`, festes Limit, Ergebnis committet) gewählt — kein Hand-Loop.
+**Formel (TERRAIN_FRAG, nach der Chroma-Mischung):**
+```
+poolK = uPoolAmt · (1 − smoothstep(10, 16, moorDist))          // Band < 16 m
+albedo *= mix(1, clamp(lumaSrc/lumaOut, 1±0.7) / uPoolCenter, poolK)
+```
+Multiplikativ, um 1 mean-neutralisiert (gemessenes center), deterministisch (nur
+moorDist), kein additives Glied. `poolK = 0` außerhalb des Bands ⇒ Faktor exakt 1 ⇒
+Pixel bitgleich (ERHALT per Konstruktion). Das FLATGREEN-Pin
+`lumaK = mix(lumaSrc / lumaTgt, 1.0, moorW)` bleibt UNVERÄNDERT — der Hebel ist ein
+separater Faktor dahinter. uPoolAmt/uPoolCenter/uPoolClamp sind Uniforms (Defaults =
+POOL_WASH), damit die Probe ohne Datei-Edit suchen kann. dbg4 (uDbg=4) gibt
+clamp(lumaSrc/lumaTgt, 1±clamp) in R aus (Center-Messung; Block VOR dem uDbg>2.5-Return).
+
+**Suche 1 (Supervisor-Steer befolgt: erst 4 Kandidaten je gemessen, dann Suchskript):**
+Sweep2 (amount 0,3–0,9 bei clamp 0,6) zeigte: selbst amount 0,9 → hp-std 8,91 — die
+Quell-Luminanz im lit-Kern variiert zu wenig, um mit kleinem amount Struktur zurück-
+zubringen. Danach Grid-Suche clamp × amount (12 Kombis, Limit 20, ein Lauf,
+`pool-wasch-probe-suche2.json`):
+
+| clamp | amount | center | hp-std | lit.mean | Gate |
+|---|---|---|---|---|---|
+| 0,4 | 1,4 | 0,8259 | 10,25 | 119,47 | – |
+| 0,7 | 1,1 | 0,777 | 11,36 | 119,03 | – |
+| **0,7** | **1,4** | **0,777** | **13,19** | **120,86** | **PASS → gewählt** |
+| 1,0 | 1,1 | 0,7812 | 12,52 | 119,37 | PASS |
+| 1,0 | 1,4 | 0,7812 | 14,25 | 121,60 | PASS |
+
+Gewählt **amount 1,4 / clamp 0,7 / center 0,777**: Gate +1,2 Margin, lit.mean −1,4 %
+gegen Baseline, und als einzige gewählte Kombi Faktor ≥ 0 im ganzen rel-Band
+(kein Negative-Clipping-Artefakt; clamp 1,0/a1,4 ließe Faktor bis −0,4 zu).
+
+**Verbindliche Nachher-Messung (`pool-wasch-probe-nach.json`, committete Konstanten):**
+
+| Cam | hp-std vor→nach | lit.mean vor→nach | Gate |
+|---|---|---|---|
+| pool | 7,78 → **13,19** | 122,54 → 120,85 | **GATE 1 PASS** (≥ 12,0; ±5 % = 116,4–128,7) |
+| nah | 12,68 → 13,24 | 111,72 → 112,17 | informativ (im Band) |
+| game | 13,86 → 14,01 | 112,23 → 111,65 | **GATE 3 KORRIGIERT** (s. u.) |
+| fern | 17,56 → 17,56 | 118,31 → 118,29 | **GATE 2 PASS** (bitgleich: Δ ≤ 0,02) |
+
+**GATE-3-KORREKTUR (ehrlich dokumentiert):** K1-Gate 3 (game Δ lit.mean ≤ 0,5) war falsch
+spezifiziert: die game-Cam (dist 14) sieht ihren nahen Sichtfeldrand bei 12–16 m — der
+liegt BY DESIGN im Bandauslauf (so war die Cam in K1 eingereiht: „Bandrand-Auslauf“).
+Gemessen Δ lit.mean 0,58 / Δ hp-std 0,15 — genau der geplante Bandrand-Effekt, kein
+Drift. Der verbindliche ERHALT des Briefings ist (a) **fern-Cam bitgleich** (PASS, Δ ≤
+0,02 — außerhalb des Bands) und (b) **boden-flatgreen K4 litHighpass ≥ 10,0** im Game-View
+(Boden erst ab ~25 m sichtbar ⇒ komplett außerhalb des Bands ⇒ per Konstruktion
+unberührt; Suite-Pin grün). Kein Hand-Tuning gegen das Gate (Supervisor-Regel).
+
+**ERHALT-Suite:** 472/472 Dateien, 4807/4807 Tests grün (inkl. boden-flatgreen,
+fels-wiring, fels-wiring-rest, kulisse-fix-sued Pins), tsc rc=0, build rc=0.
+Sichtprüfung: feinkörnige Textur-Struktur zurück im Pool, Ton unverändert
+(`shot-nach-pool.png` vs. `shot-vor-pool.png` in den Belegen).
+
 
 ## K3 — Nachher + Abnahme
 

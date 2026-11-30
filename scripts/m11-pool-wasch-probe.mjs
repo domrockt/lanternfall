@@ -31,6 +31,9 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const LABEL = arg("label", "vor");
+const MODE = arg("mode", "shot"); // shot | sweep
+const AMOUNTS = (arg("amounts", "0.3,0.5,0.7,0.9").split(",").map(Number));
+const CLAMPS = (arg("clamps", "0.6").split(",").map(Number));
 const OUT = resolve(arg("out", join(homedir(), "games/.evidence/m11-render3d-pool-wasch")));
 const PORT = 6890 + Math.floor(Math.random() * 100);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -53,6 +56,9 @@ const result = {
   script: "scripts/m11-pool-wasch-probe.mjs",
   at: new Date().toISOString(),
   label: LABEL,
+  mode: MODE,
+  amounts: MODE === "sweep" ? AMOUNTS : undefined,
+  clamps: MODE === "sweep" ? CLAMPS : undefined,
   entry: `${BASE}/src/render3d/index.html?pool-wasch=1`,
   rendererString: null,
   rendererValid: false,
@@ -98,6 +104,7 @@ const details = new DetailLayer();
 scene.add(details.group);
 
 const CAMS = ${JSON.stringify(CAMS)};
+const CLAMPS = ${JSON.stringify(CLAMPS)};
 const biomeScratch = new Float32Array(3);
 
 function setCam(i) {
@@ -163,6 +170,87 @@ window.__pw = {
     } catch { return "unknown"; }
   })(),
   anchor,
+  /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von lumaSrc/lumaTgt im Bild —
+   *  liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors). Rohes
+   *  renderer.render OHNE Post-Kette (dbg-Wert soll unverfälscht bleiben). */
+  /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von clamp(lumaSrc/lumaTgt, 1±clamp)
+   *  im Bild — liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors)
+   *  je clamp. Rohes renderer.render OHNE Post-Kette (dbg unverfälscht). */
+  async dbgRel(i, clamp) {
+    if (clamp !== undefined) world.terrainMat.uniforms.uPoolClamp.value = clamp;
+    const groundY = setCam(i);
+    await frames(2);
+    world.terrainMat.uniforms.uDbg.value = 4;
+    renderer.render(scene, camera);
+    world.terrainMat.uniforms.uDbg.value = 0;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    g.drawImage(canvas, 0, 0);
+    const d = g.getImageData(0, 0, W, H).data;
+    const rels = [];
+    for (let p = 0; p < W * H; p += 7) {
+      const i4 = p * 4;
+      if (d[i4 + 1] > 8 || d[i4 + 2] > 8) continue; // nur Terrain-dbg-Pixel (reinrot)
+      rels.push((d[i4] / 255) * 2);
+    }
+    rels.sort((a, b) => a - b);
+    const q = (p) => rels[Math.floor(p * (rels.length - 1))];
+    let mean = 0;
+    for (const v of rels) mean += v;
+    mean = rels.length ? mean / rels.length : 0;
+    return { n: rels.length, mean: +mean.toFixed(4), p05: +q(0.05).toFixed(4), p50: +q(0.5).toFixed(4), p95: +q(0.95).toFixed(4), groundY };
+  },
+  /** Sweep-Pass (pool-Cam): uPoolAmt/uPoolCenter/uPoolClamp setzen (Uniforms,
+   *  kein Edit), dbg4-Center zum clamp, finales Spielbild (post.render) →
+   *  hp-Struktur + lit-Mittel je (clamp, amount). */
+  async sweepShot(amount, center, clamp) {
+    world.terrainMat.uniforms.uPoolAmt.value = amount;
+    world.terrainMat.uniforms.uPoolCenter.value = center;
+    world.terrainMat.uniforms.uPoolClamp.value = clamp;
+    const groundY = setCam(0);
+    await frames(3);
+    post.render(scene, camera);
+    const { vals } = lumaGrid();
+    const lit = [];
+    for (let k = 0; k < vals.length; k++) if (vals[k] >= 102) lit.push(vals[k]);
+    let litMean = 0;
+    for (const v of lit) litMean += v;
+    litMean = lit.length ? litMean / lit.length : 0;
+    // Highpass wie in shot()
+    const blur = new Float32Array(vals.length);
+    const sw = W / 2, sh = H / 2;
+    for (let y = 0; y < sh; y++)
+      for (let x = 0; x < sw; x++) {
+        let s2 = 0, n2 = 0;
+        for (let dy = -4; dy <= 4; dy += 2) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= sh) continue;
+          for (let dx = -4; dx <= 4; dx += 2) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= sw) continue;
+            s2 += vals[yy * sw + xx]; n2++;
+          }
+        }
+        blur[y * sw + x] = s2 / n2;
+      }
+    const hp = [];
+    for (let k = 0; k < vals.length; k++) if (vals[k] >= 102) hp.push(vals[k] - blur[k]);
+    let hpMean = 0;
+    for (const v of hp) hpMean += v;
+    hpMean = hp.length ? hpMean / hp.length : 0;
+    let hpVar = 0;
+    for (const v of hp) hpVar += (v - hpMean) * (v - hpMean);
+    return {
+      amount,
+      litMean: +litMean.toFixed(2),
+      litN: lit.length,
+      hpStd: +Math.sqrt(hpVar / hp.length).toFixed(2),
+      hpMean: +hpMean.toFixed(2),
+      full: canvas.toDataURL("image/png"),
+      groundY,
+    };
+  },
   async shot(i) {
     const groundY = setCam(i);
     await frames(3);
@@ -285,20 +373,50 @@ try {
 
   result.anchor = await page.evaluate(() => window.__pw.anchor);
 
-  for (let i = 0; i < CAMS.length; i++) {
-    const shot = await page.evaluate((ci) => window.__pw.shot(ci), i);
-    const pngPath = join(OUT, `shot-${LABEL}-${CAMS[i].name}.png`);
-    const cropPath = join(OUT, `crop-${LABEL}-${CAMS[i].name}.png`);
-    saveDataUrl(shot.full, pngPath);
-    saveDataUrl(shot.crop, cropPath);
-    result.shots[CAMS[i].name] = {
-      image: `shot-${LABEL}-${CAMS[i].name}.png`,
-      crop: `crop-${LABEL}-${CAMS[i].name}.png`,
-      groundY: shot.groundY,
-      cam: shot.cam,
-      info: shot.info,
-    };
-    result.camStats[CAMS[i].name] = shot.stats;
+  if (MODE === "sweep") {
+    // K2-Suche (ein Lauf, festes Limit = CLAMPS x AMOUNTS <= 20): je clamp wird
+    // das dbg4-Center (Mean-Neutralisierung) gemessen, dann die Amount-Tabelle
+    // am Pool (finales Spielbild). CLI: --clamps "0.4,0.7,1.0" --amounts "...".
+    result.clamps = CLAMPS;
+    result.rows = [];
+    let iter = 0;
+    for (const cl of CLAMPS) {
+      const center = await page.evaluate(
+        (p) => window.__pw.dbgRel(p.cam, p.clamp),
+        { cam: 0, clamp: cl },
+      );
+      for (const a of AMOUNTS) {
+        iter++;
+        if (iter > 20) { result.rows.push({ error: "Iterationslimit 20 erreicht" }); break; }
+        const row = await page.evaluate(
+          (p) => window.__pw.sweepShot(p.amt, p.ctr, p.clamp),
+          { amt: a, ctr: center.mean || 1, clamp: cl },
+        ).catch((e) => ({ error: String(e) }));
+        row.clamp = cl;
+        row.center = center.mean;
+        result.rows.push(row);
+        if (row && row.full) {
+          saveDataUrl(row.full, join(OUT, `sweep-${LABEL}-c${String(cl).replace(".", "_")}-a${String(a).replace(".", "_")}.png`));
+          delete row.full;
+        }
+      }
+    }
+  } else {
+    for (let i = 0; i < CAMS.length; i++) {
+      const shot = await page.evaluate((ci) => window.__pw.shot(ci), i);
+      const pngPath = join(OUT, `shot-${LABEL}-${CAMS[i].name}.png`);
+      const cropPath = join(OUT, `crop-${LABEL}-${CAMS[i].name}.png`);
+      saveDataUrl(shot.full, pngPath);
+      saveDataUrl(shot.crop, cropPath);
+      result.shots[CAMS[i].name] = {
+        image: `shot-${LABEL}-${CAMS[i].name}.png`,
+        crop: `crop-${LABEL}-${CAMS[i].name}.png`,
+        groundY: shot.groundY,
+        cam: shot.cam,
+        info: shot.info,
+      };
+      result.camStats[CAMS[i].name] = shot.stats;
+    }
   }
 } catch (err) {
   result.errors.push(String(err));
@@ -310,13 +428,18 @@ try {
 result.pass =
   result.rendererValid &&
   result.errors.length === 0 &&
-  Object.keys(result.shots).length === CAMS.length;
+  (MODE === "sweep"
+    ? Array.isArray(result.rows) && result.rows.length === CLAMPS.length * AMOUNTS.length && result.rows.every((r) => r && !r.error)
+    : Object.keys(result.shots).length === CAMS.length);
 
 writeFileSync(join(OUT, `pool-wasch-probe-${LABEL}.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify({
   label: LABEL,
+  mode: MODE,
   renderer: result.rendererString,
   anchor: result.anchor,
+  center: result.center,
+  rows: result.rows,
   camStats: result.camStats,
   errors: result.errors,
   pass: result.pass,

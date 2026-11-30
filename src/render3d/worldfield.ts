@@ -266,6 +266,54 @@ export const TORF_TINT = {
  *  R-Stange hoch, B-Kanal abgesetzt — Unbelichtet-Seite ist MOON_GROUND_TINT. */
 export const LANTERN_WARM_TINT = [1.35, 1.0, 0.58] as const;
 
+// ---------- Pool-Wasch (Lane m11-render3d-pool-wasch, K2) --------------------
+//
+// Das Moor-Nahband komprimiert bei moorW = 1 die Albedo-Luminanz VOLL auf das
+// Torf-Tonziel (Quelle: Belege m11-worldgen-groundtex-kontrast-pool — deren
+// groundtex-Hebel brachte im Live-Pfad nur +0,74 hp-std). Im Laternen-Pool
+// (Pool-Zoom-Cam dist 6 → Bodendistanz 5–8 m) bleibt dadurch KEINE Textur-
+// Struktur: Baseline litHighpass.std 7,78 (pool) vs. 12,68 (nah-Cam) —
+// Probe scripts/m11-pool-wasch-probe.mjs, Belege ~/games/.evidence/
+// m11-render3d-pool-wasch/pool-wasch-probe-vor.json.
+//
+// Hebel: MULTIPLIKATIVER, um 1 zentrierter Struktur-Faktor im Pool-Band —
+//   albedo *= mix(1, 1 + clamp(lumaSrc/lumaOut − 1, ±POOL_WASH.clamp), poolK)
+// mit poolK = amount · (1 − smoothstep(nearM, farM, moorDist)). Kein additives
+// Glied, kein globaler Luminanz-Versatz (außerhalb des Bands poolK = 0 ⇒
+// Faktor 1 ⇒ Pixel bitgleich, fern-Cam Δ ≤ 0,05; das FLATGREEN-Pin
+// `lumaK = mix(lumaSrc / lumaTgt, 1.0, moorW)` bleibt UNVERÄNDERT). Die
+// ±clamp-Zentrierung begrenzt den Versatz im Bandkern auf ±amount·clamp.
+// amount = Sweep-Best (Probe --mode sweep, festes Limit, Tabelle in der
+// Lane-Doku — kein Hand-Loop).
+export const POOL_WASH = {
+  /** Volles Gewicht bis hierher (m) — Pool-Kern (Pool-Zoom sieht 5–8 m). */
+  nearM: 10,
+  /** 0 Gewicht ab hier (m) — Pool-Nähe < 16 m; Game-View sieht Boden erst
+   *  ab ~12 m (Bandrand-Auslauf), fern-Cam 18,5–28 m unberührt. */
+  farM: 16,
+  /** Stärke des Struktur-Auslasses — Suche 1 (12 Kombis, Grenze 20, Beleg
+   *  pool-wasch-probe-suche2.json): Kandidaten c1.0/a1.1 (12,52), c0.7/a1.4
+   *  (13,19), c1.0/a1.4 (14,25). Gewählt c0.7/a1.4: Gate +1,2 Margin und als
+   *  einzige Kombi Faktor ≥ 0 im ganzen rel-Band (kein Negative-Clipping),
+   *  lit.mean 120,86 (−1,4 % gegen Baseline 122,54). */
+  amount: 1.4,
+  /** Zentrier-Band des Faktors: lumaSrc/lumaOut wird auf [1±0,7] begrenzt —
+   *  Tonziel-Charakter bleibt, Extremspitzen (Riss-Schwarz) werden gekappt. */
+  clamp: 0.7,
+  /** Mean-Neutralisierung: gemessener Mittelwert von clamp(lumaSrc/lumaOut,
+   *  1±clamp) im Pool-Band (dbg4-Probe, Anker 64/64, Seed fix; suche2:
+   *  0,777 bei clamp 0,7) — der Faktor teilt durch diesen Wert ⇒ E[Faktor] ≈ 1
+   *  bei jedem amount (kein Luminanz-Versatz). */
+  center: 0.777,
+} as const;
+
+/** 1:1-Spiegel des Pool-Bands in TERRAIN_FRAG (Test-Pin): 1 bis nearM,
+ *  weich → 0 ab farM. Deterministisch, nur moorDist. */
+export function poolWashBand(distM: number): number {
+  const t = Math.min(1, Math.max(0, (distM - POOL_WASH.nearM) / (POOL_WASH.farM - POOL_WASH.nearM)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
 /** Mond-Anteil im Toon-Ramp-Warm-Mix (unbelichteter Grund): NEUTRAL-leicht-warm
  *  statt blau (0.85/0.95/1.1) — das Torf-Tonziel trägt die Farbe, der Mond darf
  *  sie nicht ins Blaue kippen (K2-Messung: vorher R29/B32). */
@@ -276,6 +324,11 @@ const TORF_BASE_LIGHT_GLSL = TORF_TINT.baseLight.map((v) => v.toFixed(2)).join("
 const TORF_MOSS_GLSL = TORF_TINT.moss.map((v) => v.toFixed(2)).join(", ");
 const TORF_TONE_NIGHT_GLSL = TORF_TINT.tone.night.map((v) => v.toFixed(3)).join(", ");
 const TORF_TONE_DARK_GLSL = TORF_TINT.tone.dark.map((v) => v.toFixed(3)).join(", ");
+// Pool-Wasch (Lane m11-render3d-pool-wasch, K2) — 1:1 in TERRAIN_FRAG injiziert
+// (uPoolAmt/uPoolCenter/uPoolClamp als Uniforms: Probe-Suche ohne Edit,
+// Defaults = POOL_WASH).
+const POOL_NEAR_GLSL = POOL_WASH.nearM.toFixed(2);
+const POOL_FAR_GLSL = POOL_WASH.farM.toFixed(2);
 const MOON_GROUND_TINT_GLSL = MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ");
 const LANTERN_WARM_GLSL = LANTERN_WARM_TINT.map((v) => v.toFixed(2)).join(", ");
 
@@ -634,6 +687,9 @@ uniform vec3 uMoorDark; // K2 Moor-Ton: PAL 29
 uniform vec3 uMoorMarsh; // K2 Moor-Ton: PAL 30
 uniform float uMoorNear; // volles Gewicht bis hierher (m)
 uniform float uMoorFar; // 0 Gewicht ab hier (m) — Fern-Pfad unangetastet
+uniform float uPoolAmt; // Lane m11-render3d-pool-wasch: Pool-Wasch-Amount (Default = POOL_WASH.amount, Probe-Sweep)
+uniform float uPoolCenter; // Lane m11-render3d-pool-wasch: Mean-Neutralisierung (Default = POOL_WASH.center)
+uniform float uPoolClamp; // Lane m11-render3d-pool-wasch: Zentrier-Band [1±c] (Default = POOL_WASH.clamp, Suche)
 ${TOON_HEAD}
 void main() {
   // Lane m11-render3d-kartenrand-kartenrand: flachenabhängige UV — Vertikal-
@@ -651,6 +707,20 @@ void main() {
     texture2D(uT3, uv).rgb * vW0.w +
     texture2D(uT4, uv).rgb * vW1.x +
     texture2D(uT5, uv).rgb * vW1.y;
+  if (uDbg > 3.5) {
+    // dbg=poolrel (Lane m11-render3d-pool-wasch): clamp(lumaSrc/lumaTgt, 1±clamp)
+    // des Moor-Nahbands in R (÷2 codiert) — die Probe misst daraus POOL_WASH.center
+    // (dbg-Pfad DUPLIZIERT die Moor-Block-Formel, Normalpfad unberührt). MUSS vor
+    // den uDbg > 2.5-Return (sonst feuert die Pfadmaske stattdessen).
+    float moorDistD = length(vWorld - uCamPos);
+    float moorWD = 1.0 - smoothstep(uMoorNear, uMoorFar, moorDistD);
+    float patchTD = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
+    vec3 tgtD = mix(mix(vec3(${TORF_TONE_NIGHT_GLSL}), vec3(${TORF_TONE_DARK_GLSL}), patchTD), uMoorMarsh, ${MOOR_MARSH_BAND.toFixed(2)} * (1.0 - moorWD));
+    float lumaSrcD = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+    float lumaTgtD = max(dot(tgtD, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+    gl_FragColor = vec4(clamp(lumaSrcD / lumaTgtD, 1.0 - uPoolClamp, 1.0 + uPoolClamp) * 0.5, 0.0, 0.0, 1.0);
+    return;
+  }
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
@@ -777,6 +847,20 @@ void main() {
     // (kein Helligkeits-Gate), Luma-Struktur im Laternen-Pool bleibt.
     // 1:1-Spiegel: MOOR_CHROMA_KEEP + moorToneNearCompress (Test-Pin).
     albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * ${MOOR_CHROMA_KEEP.toFixed(2)}, 0.0, 1.0), moorW);
+    // Lane m11-render3d-pool-wasch (K2): MULTIPLIKATIVER Struktur-Auslass im
+    // Laternen-Pool — das Nahband hat bei moorW = 1 die Luminanz voll auf das
+    // Tonziel komprimiert (keine Textur-Struktur < 16 m, Baseline pool hp-std
+    // 7,78). Der Faktor ist MEAN-NEUTRAL: clamp(lumaSrc/lumaOut, ±POOL_CLAMP)
+    // wird über uPoolCenter (gemessen, POOL_WASH.center) auf 1 normiert —
+    // kein Luminanz-Versatz im Bandkern bei jedem amount, Tonziel-Charakter
+    // bleibt. poolK = 0 außerhalb Pool-Nähe ⇒ Faktor exakt 1 ⇒ Pixel bitgleich
+    // (ERHALT, fern-Cam Δ ≤ 0,05). Deterministisch: nur moorDist. 1:1-Spiegel:
+    // POOL_WASH + poolWashBand (Test-Pin).
+    float poolK = uPoolAmt * (1.0 - smoothstep(${POOL_NEAR_GLSL}, ${POOL_FAR_GLSL}, moorDist));
+    if (poolK > 0.001) {
+      float poolRel = clamp(lumaSrc / max(lumaOut, 1e-4), 1.0 - uPoolClamp, 1.0 + uPoolClamp) / uPoolCenter;
+      albedo *= mix(1.0, poolRel, poolK);
+    }
   }
   // Lane m11-worldgen-matschpfad (K2): Pfad-Material NACH dem Moor-Nahband —
   // das Nahband komprimiert die Albedo zum Torf-Tonziel (moorW = 1 im Nahkern)
@@ -1694,6 +1778,9 @@ export class WorldField {
   readonly group = new THREE.Group();
   readonly mood: MoodUniforms;
   readonly heightTex: THREE.DataTexture;
+  /** Terrain-ShaderMaterial (Lane m11-render3d-pool-wasch: Probe-Zugriff auf
+   *  uPoolAmt/uPoolCenter/uDbg für Sweep + dbg4 — Normalpfad unverändert). */
+  readonly terrainMat: THREE.ShaderMaterial;
 
   constructor(dbg?: string | null) {
     this.mood = makeMoodUniforms();
@@ -1725,11 +1812,17 @@ export class WorldField {
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },
         uMoorNear: { value: MOOR_NEAR_M },
         uMoorFar: { value: MOOR_FAR_M },
+        // Lane m11-render3d-pool-wasch: Pool-Wasch (Defaults = POOL_WASH,
+        // Uniforms damit die Probe Sweep/Center ohne Datei-Edit messen kann).
+        uPoolAmt: { value: POOL_WASH.amount },
+        uPoolCenter: { value: POOL_WASH.center },
+        uPoolClamp: { value: POOL_WASH.clamp },
         ...this.mood,
       },
     });
     const terrain = new THREE.Mesh(buildTerrainGeometry(), terrainMat);
     terrain.receiveShadow = true;
+    this.terrainMat = terrainMat;
     this.group.add(terrain);
 
     // K2b: Wandtextur asynchron laden (TextureLoader) — bis zum Abschluss läuft
