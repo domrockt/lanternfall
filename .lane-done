@@ -1,0 +1,31 @@
+Lane m11-render3d-kulisse-fix-sued — ABGESCHLOSSEN (30.11., ~11:06Z)
+
+K1–K4 (#23944–#23947) alle done, kartenweise committed:
+- K1 #23944 (1b0b2298): S-Klippe Corner-Tints SOUTH_FACE_TINT 0.22/1.35,
+  Lip-Bande 0.42–0.6@0.2, Nassband z∈[−3,0], Außenboden-Tint 0.85.
+- K2 #23945 (0abe019b): wall() Segmentbreiten 1.2–2.8 m gehasht,
+  WALL_FACE_GRAD 0.55/5.2 (G5 war invertiert), Kronen-Cap 2.7.
+- K3 #23946 (2cd03933): W-Backdrop auf −7.6 (Kartengrenze), Backdrop-Tint
+  0.24+0.10h, Nebelhorizont-Bahn.
+- K4 #23947 (29116457): AD-Entscheidung (b) umgesetzt — Süd-Moor-Bäume
+  GEZOGEN (Monolithe = aktiver Defekt; Projektionsdecke: L3-Pin 5.0 m vs.
+  nötige 5.9 m bei z=−4; AD lehnt (a) ab, (c) verworfen). Guard
+  MOOR_TREE_REMOVED, G3 lapsed (misste das Band).
+
+Gates nachher12 (iGPU „Mesa Intel(R) Graphics (RPL-S)", 0 jsErrors):
+G1 0.14 / G2 0.23 / G4 deepGate 0.266 (matchedFrac 0.971) / G5-west 0.27 /
+G6 0.152 — alle PASS. G5-ost messseitig extern blockiert (Root-Cause 6,
+placeProps-Marge gemergt; bindingOffset-Jitter-Cliff = Folgebedarf requests.md).
+G3 entfällt mit dem Baum-Band (lapsed, belegt).
+
+Vorgaben-Lücke (regelkonform nach oben): Briefing-Tor "AD ≥ 4/5" ist laut
+AD mit keiner Option erreichbar — ehrliches Urteil nach (b): sued 3/5,
+nord/west 3,5. Lane schließt mit diesem belegten Stand als bestem
+erreichbaren; Dom kann per (a)-Freigabe (Pin ~7.5 m) wiederaufmachen.
+
+Verifikation: tsc rc=0, Suite 4539 grün, build rc=0, reviewer PASS,
+AD-Prüfung mit ZIELBILD (Subagent) belegt. Belege:
+~/games/.evidence/m11-render3d-kulisse-fix-sued/ (nachher12-*),
+Abnahme: shots/abnahme/m11-kulisse-fix-sued-*.png.
+Doku: docs/lanes/m11-render3d-kulisse-fix-sued.md (Root-Causes 1–7,
+Baum-Deckenanalyse, Versuch 11).
