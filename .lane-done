@@ -1,0 +1,19 @@
+# Lane m11-build-fxbake-copy — done
+
+Build-Fix: render3d-Entry fetcht "gen/fx-bake.json" (src/gfx/gen-fx.ts:43) → /render3d/gen/fx-bake.json;
+Pass 2 (buildRender3dEntry, publicDir:false) kopierte das Repo-Asset nicht → 404 bei jedem dist-/APK-Boot,
+gen-fx lief auf dem pixelidentischen prozeduralen Fallback (nur Kaltstart-Kosten).
+
+- K1 (#26818): Vorher — build rc=0, dist/render3d/gen/fx-bake.json fehlt. Commit 7ff794c4.
+- K2 (#26819): Fix — FX_BAKE_COPY + copyFxBakeToDist() in vite.config.ts (Muster copyPropsGlbsToDist,
+  stiller Skip ohne Quelle). Commit 726711ab.
+- K3 (#26820): tests/build-fxbake-copy.test.ts (Liste/Bytegleichheit, 4/4) + scripts/m11-fxbake-copy-probe.mjs.
+  Commit 6d8064ed.
+- K4 (#26821): docs/lanes/m11-build-fxbake-copy.md (Kaltstart-Relevanz, 404-Liste-Kuerzung). Commit 634fad72.
+
+Messwerte: Nachher-Build rc=0, dist/render3d/gen/fx-bake.json bytegleich (2 164 456 B = Quelle);
+Probe 3/3 PASS; Full-Suite 493 Files / 5 017 Tests gruen; tsc rc=0; Reviewer PASS.
+Belege: ~/games/.evidence/m11-build-fxbake-copy/{k1-vorher-dist,k2-nachher-dist,k3-probe}.json.
+Tabus eingehalten (gen-fx.ts, atlas-ktx2-bake, textures, hero-sheets unangetastet, gen-fx.ts-Diff leer).
+FOLGEBEDARF an boot-404-Kette: K4-Abschluss-Beleg (0 404 / 0 pageerrors im dist-Lauf) jetzt faehrbar —
+der Punkt /render3d/gen/fx-bake.json ist nach dem Merge dieses Branches behoben.
