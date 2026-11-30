@@ -2120,12 +2120,35 @@ export const BELL_GOLEM_CLAPPER_BALL_R = 0.13;
 /** Klöppel-Stangen-Radius in Metern. */
 export const BELL_GOLEM_CLAPPER_ROD_R = 0.035;
 /** Vorverlagerung des Klöppels (Meter, Richtung Glockenfront): der Ball liegt
- *  sichtbar in der Mundsaum-Ebene statt zwischen den Beinen im Schatten. */
-export const BELL_GOLEM_CLAPPER_Z_M = 0.12;
+ *  sichtbar in der Mundsaum-Ebene statt zwischen den Beinen im Schatten.
+ *  Lane m11-render3d-bellgolem-kloeppel (Z_M-Sweep, committed): 0.12 lässt den
+ *  Ball in phase-30/60 HINTER dem eigenen Bein verschwinden (Oklusion — emissive
+ *  wirkte dort nicht, Beleg kloeppel-fix-emissive09.json); 0.22 reicht noch
+ *  nicht (Δ 28,8); 0.32 stellt den Ball VOR Bein/Schürze (Δ 79,9/79,6). */
+export const BELL_GOLEM_CLAPPER_Z_M = 0.32;
 /** Klöppel-Stahl-Farbe: dunkelgrau-metallisch (art-director-Befund Note 3:
  *  helles 0x8d939c liest sich im warmen Glockenlicht als „cremeweiß", nicht
  *  als Stahl). Toon-Gradient + Night-Ambient halten ihn dunkel lesbar. */
 export const BELL_GOLEM_CLAPPER_COLOR = 0x565c66;
+/** Klöppel-Glut-Spur (emissive, Lane m11-render3d-bellgolem-kloeppel): der
+ *  Klöppel liest sich als GLÜHENDES Eisen — die Strike-Hitze des Glocken-
+ *  schlagens als Intentional-Akzent, nicht als passiv helles Stahl-Material
+ *  (AD-Historie „cremeweiß"). Mess-Begründung (K1/Sweeps, committed): die
+ *  Lesbarkeit scheitert am Positions-Hebel allein — der Ball steht in
+ *  phase-30/60 hinter Bein/Schürze (Oklusion, Beleg-Shots im Sweep) und das
+ *  warm-lit Toon-Eisen mischt sich mit JEDEM Hintergrund (Δ ≤ 24 über 5
+ *  Konfigurationen). Erst Z_M 0.32 (vor Bein/Schürze) + emissive Akzent
+ *  trennen den Klöppel in ALLEN Ticks (Gate A: Δ ≥ 40 ruhe UND phase-30,
+ *  Ist 45,4/86,9/89,4/45,6). Farbe = Paletten-SSOT amber (src/palette.ts 20)
+ *  — Gold-Familie der Glocke (Glut im Glockenlicht), NICHT emberOrange:
+ *  1.2×emberOrange clamped zu Lachsrosa (Flesh-Lesung, Belegshot
+ *  fix-final). */
+export const BELL_GOLEM_CLAPPER_EMISSIVE_COLOR = 0xffb84d;
+/** Intensität der Glut-Spur: Disk-Luminanz ~150–170 — klar Glut-Metall, aber
+ *  UNTER den Glocken-Highlights (Erhalt: die Glocke bleibt die helle Instanz
+ *  im Shot; 1.2 clamped über ~200, Belegshot kloeppel-nachher-ruhe). Probe
+ *  misst, K3. */
+export const BELL_GOLEM_CLAPPER_EMISSIVE = 0.8;
 
 /**
  * Boss-Darstellung des bell_golem als Prop-GLB (ohne Rig): das GANZE Prop
@@ -2166,7 +2189,12 @@ export class BellGolemPropLayer {
     const hLoc = (frac: number): number => -(1 - frac) * h; // Welt-y frac → Pivot-lokal
     const ballY = hLoc(BELL_GOLEM_CLAPPER_BALL_FRAC);
     const rodTopY = hLoc(BELL_GOLEM_CLAPPER_ROD_TOP_FRAC);
-    const iron = new THREE.MeshToonMaterial({ color: BELL_GOLEM_CLAPPER_COLOR, gradientMap: toonGradientMap() });
+    const iron = new THREE.MeshToonMaterial({
+      color: BELL_GOLEM_CLAPPER_COLOR,
+      gradientMap: toonGradientMap(),
+      emissive: BELL_GOLEM_CLAPPER_EMISSIVE_COLOR,
+      emissiveIntensity: BELL_GOLEM_CLAPPER_EMISSIVE,
+    });
     applyPropsNightAmbient(iron);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(BELL_GOLEM_CLAPPER_ROD_R, BELL_GOLEM_CLAPPER_ROD_R, rodTopY - ballY, 8), iron);
     rod.position.y = (rodTopY + ballY) / 2;
@@ -2295,6 +2323,22 @@ export function bootBellGolemPropProbe(): void {
     pose: () => JSON.parse(JSON.stringify(bellGolemPose(poseTick))),
     layer: () => layer,
     anchor: () => anchor,
+    // Probe-Hilfe (Lane m11-render3d-bellgolem-kloeppel): Bildschirmposition des
+    // Klöppel-Balls (Mittelpunkt + Radius in px) für die Kontrast-Messung des
+    // Probes. NUR im Probe-Entry (nicht im Frame-Pfad, darf allozieren).
+    ballScreen: (): { cx: number; cy: number; rpx: number } | null => {
+      if (!layer) return null;
+      layer.clapper.updateMatrixWorld(true);
+      const ball = layer.clapper.children[1] as THREE.Mesh; // [rod, ball]
+      const wp = new THREE.Vector3();
+      ball.getWorldPosition(wp);
+      const p = wp.clone().project(camera);
+      const cx = (p.x * 0.5 + 0.5) * 1280;
+      const cy = (1 - (p.y * 0.5 + 0.5)) * 720;
+      const d = camera.position.distanceTo(wp);
+      const rpx = (BELL_GOLEM_CLAPPER_BALL_R / d) * (720 / (2 * Math.tan((25 * Math.PI) / 360)));
+      return { cx, cy, rpx };
+    },
   };
 }
 

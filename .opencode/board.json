@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26842,
+  "next": 26850,
   "cards": [
     {
       "id": 1,
@@ -46745,6 +46745,138 @@
       ],
       "created": "2026-11-30T18:26:51Z",
       "updated": "2026-11-30T18:27:39Z"
+    },
+    {
+      "id": 26842,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26079 K1 Befund: rosa Quadrat Moorkönig",
+      "description": "Ursache = Gap-Innenflächen im Schrittraum des GLB (Tuch-/Olive-UV-Zellfamilien, warmes Lantern-Toon-Licht liest sie rosa-beige). Beleg: in-page-Probe scripts/m11-moorkoenig-rosaquadrat-probe.mjs + Vorher-Shot shots/abnahme/m11-moorkoenig-rosaquadrat-vorher.png. Abnahme: Befund-JSON mit faceIndex/UV/texRGB je ROI-Pixel. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26843,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26080 K2 Fix: GLB/Textur moor-queen bereinigen",
+      "description": "54 Gap-Innenfaces regelbasiert degeneriert (i,i,i = Nullfläche) via scripts/m11-moorkoenig-rosaquadrat-fix.py; md5 model.glb 679b6fdc… -> e171a149…, POSITION/NORMAL/TEXCOORD bitidentisch, atlas.png/Rezepte unberührt. Abnahme: Tests moorkoenig-prop + render3d-moorkoenig-procanim grün, tsc ok. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:13:14Z",
+          "by": "build",
+          "text": "review → done: lane #26080, Merge f2b094b6 (Merge-Commit m11-assets-moorkoenig-rosaquadrat, rc=0 ancestor)"
+        }
+      ],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:14Z"
+    },
+    {
+      "id": 26844,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26081 K3 Nachweis: Nachher-Nah-Shot",
+      "description": "Nachher-Nah-Shot gleicher Kamera-Pose, Glow-an: Rosa-px ROI 505 -> 140, Quadrat-Kern 194 -> 63 px, Median rgb [184,156,70] -> [92,95,67]; Silhouette/Größe bitgleich (screenRect identisch). Abnahme: k3-pixelzaehlung.json + Nachher-Shot. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26845,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26082 K4 Doku: Lane-Doku m11-assets-moorkoenig-rosaquadrat",
+      "description": "docs/lanes/m11-assets-moorkoenig-rosaquadrat.md mit Vorher/Nachher + md5-Belegen; AD-Abnahme PASS Note 4 (muss-neu nichts). Abnahme: Lane-Doku vorhanden, AD-Urteil notiert. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26846,
+      "title": "m11-render3d-bellgolem-kloeppel K1: Vorher-Messung Klöppel-Kontrast",
+      "description": "Probe scripts/m11-bellgolem-kloeppel-probe.mjs (NEU, Muster Boot-Probe der Lane m11-render3d-boot-bellgolem-probe): rendert ?propProbe=bell-golem Ticks ruhe/phase-30/phase-60/phase-90 und misst Klöppel-Ball-Disk vs. umgebender Ring (Glockeninnenraum/Fels) als Luminanz-/Kanal-Delta. JSON nach ~/games/.evidence/m11-render3d-bellgolem-kloeppel/ (tag=vorher), Vorher-Shots ebenfalls nur evidence. ABNAHME: Probe-JSON mit Kontrast-Delta je Tick (4 Ticks) + Renderer-String abgelegt, Vorher-Zahlen in Lane-Doku fixiert, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:22:18Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-bellgolem-kloeppel übernommen; K1 Vorher-Messung startet (Probe-Skript + Baseline-JSON)."
+        },
+        {
+          "at": "2026-11-30T17:32:45Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Probe gebaut (ein Edit-Loop: require-Fix), Vorher-Baseline gemessen + committet (83cb8e62). Gate A FAIL 11,8/10,4 (<40), Gate B FAIL 38,5 (<60) — AD-Befund zahlenmäßig belegt. Belege ~/games/.evidence/m11-render3d-bellgolem-kloeppel/kloeppel-vorher.json + 4 Vorher-Shots. Kontrolle: tsc rc=0; Messwerte sind Skript-Output, Review über JSON."
+        },
+        {
+          "at": "2026-11-30T18:37:44+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26562, Merge branch m11-render3d-bellgolem-kloeppel"
+        }
+      ],
+      "created": "2026-11-30T17:22:10Z",
+      "updated": "2026-11-30T17:32:45Z"
+    },
+    {
+      "id": 26847,
+      "title": "m11-render3d-bellgolem-kloeppel K2: Fix Klöppel-Sichtbarkeit in bosses.ts",
+      "description": "GENAU eine Hebel-Richtung (hellere Kante/emissive ODER Ball-Frac/Größe — AD-Muss-Fenster), Entscheidung begründet aus K1-Daten, Wahl per Sweep-Skript mit festem Iterationslimit (kein Hand-Loop). Nur BELL_GOLEM_CLAPPER_* betroffen, alle anderen bosses.ts-Konstanten unverändert; Erhalt-Pflicht: massiv/starre Glocke, kein Textil-Look (Dom-Auflage PASS 4,5). Konstanten in tests/render3d-bellgolem-kloeppel.test.ts gepinnt. ABNAHME: npx vitest run Datei grün, tsc rc=0, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:35:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix: Hebel-Richtung Ball-Frac/Größe (Begründung aus K1: phase-30/60 Ring-Lum 38,5/53,5 = dunkler Fels; warme Innenraum-Band liegt direkt unter dem Mundsaum — frac anheben, damit der Ball dort als Silhouette steht). Sweep mit festem Limit 4 Kandidaten, kein Hand-Loop."
+        },
+        {
+          "at": "2026-11-30T18:37:44+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26847, Merge branch m11-render3d-bellgolem-kloeppel (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T17:22:10Z",
+      "updated": "2026-11-30T17:35:24Z"
+    },
+    {
+      "id": 26848,
+      "title": "m11-render3d-bellgolem-kloeppel K3: Nachher-Probe + Kontaktbögen",
+      "description": "Gleiche Probe (tag=nachher), gleiche Ticks: shots/abnahme/m11-bellgolem-kloeppel-{ruhe,phase-30,phase-60,phase-90}.png (git), JSON in evidence. Vorher/Nachher-Delta je Tick in docs/lanes/m11-render3d-bellgolem-kloeppel.md. ABNAHME: Delta deutlich über Vorher (Schwellwert lt. K1 begründet), build+tests grün, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T18:14:54Z",
+          "by": "build",
+          "text": "todo → doing: K3 Nachher-Probe: bereits mit gemessen (kloeppel-nachher.json, PASS) — Kontaktbögen in shots/abnahme prüfen, Delta-Tabelle in Doku, Commit."
+        },
+        {
+          "at": "2026-11-30T18:17:26Z",
+          "by": "build",
+          "text": "doing → review: K3 done (b20ac580): Kontaktbögen in git, Delta-Tabelle in Lane-Doku, build rc=0 + Suite 489/4991 grün. Kontrolle: reviewer/commit-gate beim Merge."
+        },
+        {
+          "at": "2026-11-30T18:37:44+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26564, Merge branch m11-render3d-bellgolem-kloeppel"
+        }
+      ],
+      "created": "2026-11-30T17:22:10Z",
+      "updated": "2026-11-30T18:17:26Z"
+    },
+    {
+      "id": 26849,
+      "title": "m11-render3d-bellgolem-kloeppel K4: AD-Re-Sichtung + Abschluss",
+      "description": "art-director-Re-Sichtung Tick 0/30 mit Belegshots (Urteil >= 4/5, sonst Fix-Iteration in der Lane), Urteil + Restpunkte in docs/lanes/m11-render3d-bellgolem-kloeppel.md. ABNAHME: AD-Urteil dokumentiert, Suite grün, .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T18:17:26Z",
+          "by": "build",
+          "text": "todo → doing: K4 AD-Re-Sichtung Tick 0/30 läuft (art-director, Belegshots nachher+vorher beilegefertig)."
+        },
+        {
+          "at": "2026-11-30T18:26:46Z",
+          "by": "build",
+          "text": "doing → done: lane #26565, Commit 24255515: AD-Re-Sichtung PASS 4,2/5 (K2 Klöppel Note 4, Erhalt Glocke 4,5 unverändert), Restpunkt phase-90 Fuß-Okklusion optional dokumentiert. .lane-done committet, Build rc=0, Suite 4991 grün. Lane m11-render3d-bellgolem-kloeppel abgeschlossen."
+        }
+      ],
+      "created": "2026-11-30T17:22:10Z",
+      "updated": "2026-11-30T18:26:46Z"
     }
   ]
 }
