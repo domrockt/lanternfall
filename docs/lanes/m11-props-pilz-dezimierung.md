@@ -81,3 +81,28 @@ misst das LIVE-Spiel weiterhin 7 Pilz feldweit. Bedarf in
 `~/games/.dispatch/requests.md` gemeldet (Ein-Zeilen-Änderung 1500 → 600 +
 Re-Pins in tests/render3d-pilz-tris-budget.test.ts falls nötig); der
 Pure-Function-Nachweis (≥ 12) läuft in tests/render3d-pilz-dezim.test.ts.
+
+## K3 — Abnahme-Probe + Vision + art-director (#22835, teilerledigt)
+
+- **Abnahme-Probe** `scripts/m11-pilz-dezim-probe.mjs` (neu, K3-Karte):
+  misst die GLB-Tris LAUFZEIT per GLB-Accessor aus `dist/v2/props/moor-leuchtpilz.glb`
+  (kein Sollwert-Pin), Pilz-Instanzen feldweit aus `status.loaded`,
+  Chunk-Belegung, Overview- + Nah-Shots. Gate: glbTris ≤ 850, Pilz ≥ 12,
+  Chunk-Budget (mit dokumentierter Jitter-Toleranz ±1 Instanz — harte Budget-
+  Echtheit pinnen die Unit-Tests mit echten Kandidaten).
+- **Ist-Stand (Driver-Gap):** `pilz-dezim-probe-after.json` — glbTris **600**
+  live gemessen, Pilz **7** feldweit (Fahrer steht noch auf 1500),
+  `pilzTarget: false`, 0 JS-Fehler, RPL-S. Die Probe ist bereit und zieht den
+  PASS-Lauf (+ Abnahme-Shots nach `shots/abnahme/`) unmittelbar nach dem
+  Driver-Eintrag.
+- **art-director (Vision-Gegenprobe 1500 vs. 600):** **PASS, Note 4/5**
+  (auf 1=best-Skala eine 2 — Briefing-Kriterium „Note ≤ 3" in beiden
+  Skala-Lesarten erfüllt). Befunde: keine UV-Zerrung/Flecken/Löcher, Punkte
+  kreisrund, türkis-violetter Verlauf intakt, Silhouette im Spielmaßstab
+  identisch; sichtbarer Preis: leichte Facettierung/kantige Toon-Stufen am
+  Hutrand + 3–4 dunkle Schmalseiten-Splitter (Close-up-sichtbar, im Nachtfeld
+  bei 0,7–1 m unsichtbar). „Muss neu: nichts."
+- **Pure-Function-Nachweis Zielband:** tests/render3d-pilz-dezim.test.ts
+  (9/9 grün) — mit echten Worldgen-Kandidaten und tris=600: **17 Pilz
+  feldweit** (Vorher 6; Vera-Kandidat 732: 11 = 1 zu wenig), Messreihe in
+  `~/games/.evidence/m11-props-pilz-dezimierung/dezim-messreihe.json`.
