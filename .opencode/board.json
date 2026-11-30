@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24398,
+  "next": 24402,
   "cards": [
     {
       "id": 1,
@@ -42022,6 +42022,52 @@
       ],
       "created": "2026-11-30T07:52:22Z",
       "updated": "2026-11-30T08:59:19Z"
+    },
+    {
+      "id": 24398,
+      "title": "m11-render3d-wasser-saum-rest K1: Rest-Platten-Quads (S/mp/rng) beseitigen — foamQ dünn/Uferfarbe",
+      "description": "AD-FAIL (1d74faee): Rest-Quads in alter Platten-Farbe bei S (schwebend im Wasser), mp (2 Quads am Uferfuß), rng (kleines Quad) — vermutlich foamQ-Flächen/Einzelpunkt-Blobs. Fix in src/render3d/water.ts: foamQ dünn skalieren bzw. an Ufer-/Wasserfarbe binden. AK: Vorher/Nachher-Kontaktbogen, kein schwebendes hellfarbiges Quad mehr bei S/mp/rng; tsc rc=0, gezielte Tests grün.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T09:03:01Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-render3d-wasser-saum-rest gestartet, Worktree m11-render3d-wasser-saum-rest (Branch gleichlautend). Vorher-Belege aus m11-render3d-wasser-ufer-saum wiederverwendet (Messwerte frozen, kein Neumessen)."
+        }
+      ],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:03:01Z"
+    },
+    {
+      "id": 24399,
+      "title": "m11-render3d-wasser-saum-rest K2: rng-Rest-Saum 78 px → ≤ 60 px (foamBase-Rampe)",
+      "description": "Uferzelle (shoreDistance 0) trägt foamBase = 1 über die halbe Zelle — helle Wellenkämme füllen rng. Hebel: shoreDistance-Rampe/foamBase im Schaum-Term (water.ts; worldgen/water.ts fremd). ERHALT: die 5 übrigen Ufer (heute 0 px) bleiben im Korridor ≤ 60 px. AK: Nachher-Messung rng ≤ 60 px, alle anderen Ufer unverändert ≤ 60 px.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:02:57Z"
+    },
+    {
+      "id": 24400,
+      "title": "m11-render3d-wasser-saum-rest K3: Kontur 1–3 px auf ≥ 4/6 Ufern messbar",
+      "description": "Heute 3/6 Ufern mit 2 px messbar (O/N/mp 0). Hebel: Kontur-Fenster/RIM-Stärke so halten oder stärken, dass ≥ 4/6 Ufern Kontur 1–3 px messbar ist (mp-Messfenster-Artefakt s. Lane-Doku Punkt 2 — Übergang aus der Maske scannen falls Probe-Edit nötig). AK: Probe-Messung Kontur ≥ 4/6 im Band 1–3 px.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:02:57Z"
+    },
+    {
+      "id": 24401,
+      "title": "m11-render3d-wasser-saum-rest K4: AD-Re-Abnahme ≥ 4/5 ohne FAIL Quads + Nachher-Probe --tag=nachher-rest + Tests + Doku + .lane-done",
+      "description": "Probe scripts/m11-wasser-ufer-saum-probe.mjs --tag=nachher-rest, Seed fix, JSON nach ~/games/.evidence/m11-render3d-wasser-saum-rest/; AD-Re-Abnahme ≥ 4/5 OHNE FAIL auf Rest-Quads; alle Wasser-Pins grün (tests/render3d-wasser-ufer-saum.test.ts, keine Threshold-Anpassung zugunsten des Messwerts), 0 JS-Fehler, Renderer = iGPU RPL-S in allen Belegen; keine Änderung außerhalb der Area; Lane-Doku docs/lanes/m11-render3d-wasser-saum-rest.md; .lane-done am Ende.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T09:02:57Z",
+      "updated": "2026-11-30T09:02:57Z"
     }
   ]
 }
