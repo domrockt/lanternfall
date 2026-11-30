@@ -967,6 +967,31 @@ export const VOID_FLOOR_EXTENT_M = 600;
 /** Kante der Barriere − äußerste erreichbare Sim-Position = WORLD_MARGIN_PX (m). */
 export const BARRIER_REACH_GAP_M = BARRIER_FACE_M - (WORLD_SIZE - WORLD_MARGIN_PX) / PX_PER_METER;
 
+/** K1 (kulisse-fix-sued): S-Face-Gradient der Südklippe — Fuß ~0.3, Kronennähe
+ *  ~0.7 (AD-R1a, Gate G1 faceGradient ≥ 0.12). */
+export const SOUTH_FACE_TINT = { foot: 0.3, crown: 0.7 } as const;
+/** K1 (kulisse-fix-sued): dunkle Lip-Bande unter der Kronenkante (AD-R1a,
+ *  Gate G2 lipKante ≥ 0.08) — Welt-Y-Band + Tint, 0.02 m vor der Face. */
+export const SOUTH_LIP_BAND = { yMin: 0.42, yMax: 0.6, tint: 0.2 } as const;
+/** K1 (kulisse-fix-sued, R1b): Süd-Moor-Bäume auf dem Außenboden — Band z,
+ *  Kronen-Welthöhe ≤ topMaxM (L3-Sicherheitsabstand ~1 m zur Sichtlinie auf
+ *  die Heldenhöhe am Lip, Nachweis Lane-Doku kulisse-kante-sued),.hashierte
+ *  Schrittweite/Breite. Gate G3 silhouette (Probe-Rechteck x∈[61,67], z=−4). */
+export const MOOR_TREE_BAND = {
+  zMin: -5,
+  zMax: -3,
+  topMinM: 2.6,
+  topMaxM: 5.0,
+  stepMin: 1.2,
+  stepMax: 2.8,
+  widthMin: 0.8,
+  widthMax: 2.2,
+} as const;
+/** K1 (kulisse-fix-sued): Nassband am Süd-Boden — Band z ∈ [−3, 0], Tint-
+ *  Gradient von der Klippe (dunkel, nass) zum Moorwasser (Gate G4 wetBand
+ *  ≥ 0.04; wetNear z=−1.2 / wetFar z=−8 der Probe). */
+export const SOUTH_WET_BAND = { zMin: -3, zMax: 0, tintNear: 0.18, tintFar: 0.32 } as const;
+
 /** Blockige Kronenhöhe je 2-m-Segment (deterministisch, hashR aus dem Feld). */
 export function barrierTopM(seg: number, salt: number): number {
   const t = hashR(seg, salt, SEED ^ 0xba12a);
@@ -986,8 +1011,14 @@ interface BarrierBuf {
   rock: number[]; // Lane m11-render3d-fels-wiring: (role, topY, contactY) je Vertex
 }
 
+/** Ecken-Tints (K1 kulisse-fix-sued): je Kante a,b,c,d — per-Vertex-Gradient
+ *  über das aTint-Attribut (Fuß/Krone, Nassband). */
+type CornerTints = [number, number, number, number];
+
 /** Fügt ein Rechteck (2 Dreiecke) hinzu; Windung so, dass die Fläche von der
- *  Seite der `view`-Richtung sichtbar ist (FrontSide-Culling des Terrains). */
+ *  Seite der `view`-Richtung sichtbar ist (FrontSide-Culling des Terrains).
+ *  tint: eine Zahl (flach, wie bisher) ODER 4 Corner-Tints [a,b,c,d] — bei
+ *  gedrehter Windung ([a,d,c,b]) werden die Tints mitgedreht. */
 function barrierQuad(
   buf: BarrierBuf,
   a: [number, number, number],
@@ -995,7 +1026,7 @@ function barrierQuad(
   c: [number, number, number],
   d: [number, number, number],
   view: [number, number, number],
-  tint: number,
+  tint: number | CornerTints,
 ): void {
   // Normalen-Check: n = (b−a)×(d−a) muss Richtung view zeigen, sonst Windung
   // tauschen (deterministisch, kein Blick zur Laufzeit).
@@ -1006,13 +1037,15 @@ function barrierQuad(
   const nz = ux * vy - uy * vx;
   const facing = nx * view[0] + ny * view[1] + nz * view[2];
   const quad = facing >= 0 ? [a, b, c, d] : [a, d, c, b];
+  const tints: number[] =
+    typeof tint === "number" ? [tint, tint, tint, tint] : facing >= 0 ? [tint[0], tint[1], tint[2], tint[3]] : [tint[0], tint[3], tint[2], tint[1]];
   for (const i of [0, 1, 2, 0, 2, 3]) {
     const p = quad[i];
     buf.pos.push(p[0], p[1], p[2]);
     // Splat-Gewichte setzt der Aufrufer über buf (Stein/Moos/Schlamm).
     buf.w0.push(0, 0, 0, 0);
     buf.w1.push(0, 0);
-    buf.tint.push(tint);
+    buf.tint.push(tints[i]);
     buf.rock.push(0, 0, 0); // Fels-Rolle setzt der Aufrufer (barrierRock)
   }
 }
@@ -1122,16 +1155,81 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
 
   // Südklippe: Steilface bei z=0 (von oben bis auf den Außenboden), Normale
   // nach −z (sichtbar von außen — der Spiel-Kamera-Standpunkt am Südrand).
+  // K1 (kulisse-fix-sued): per-Vertex-Gradient statt Segment-Flat-Tint — Fuß
+  // ~0.3 (nass/Schatten), Kronennähe ~0.7 (AD-R1a: Tint-Band auseinanderziehen,
+  // Gate G1 faceGradient ≥ 0.12) + dunkle Lip-Bande (G2).
   for (let s = 0; s < segs; s++) {
     const x0 = (F * s) / segs;
     const x1 = (F * (s + 1)) / segs;
-    const tint = 0.42 + 0.16 * hashR(s, 0x44e4, SEED ^ 0x9a77c); // Südklippe dunkel (Schattenseite, liest als Fels im Moorwasser-Schatten)
+    const hv = hashR(s, 0x44e4, SEED ^ 0x9a77c);
+    // Südklippe dunkel (Schattenseite, liest als Fels im Moorwasser-Schatten):
+    // Grundgradient 0.3 (Fuß) → 0.7 (Krone), je Segment leicht gehasht (±0.04).
+    const tintFoot = SOUTH_FACE_TINT.foot + 0.08 * hv - 0.04;
+    const tintCrown = SOUTH_FACE_TINT.crown + 0.08 * hv - 0.04;
     const mark = buf.pos.length / 3;
-    barrierQuad(buf, [x0, deepY, 0], [x1, deepY, 0], [x1, 0.6, 0], [x0, 0.6, 0], [0, 0, -1], tint);
+    barrierQuad(
+      buf,
+      [x0, deepY, 0],
+      [x1, deepY, 0],
+      [x1, 0.6, 0],
+      [x0, 0.6, 0],
+      [0, 0, -1],
+      [tintFoot, tintFoot, tintCrown, tintCrown],
+    );
     barrierWeights(buf, mark, ROCK);
     // Fels (K2): Krone an der Lippe (0.6), Fuß-/AO-Band am Kontakt zum
     // Moorwasser (floorY) — Wand entlang x → ROCK_ROLE_X.
     barrierRock(buf, mark, ROCK_ROLE_X, 0.6, floorY);
+  }
+
+  // K1 (kulisse-fix-sued, AD-R1a): dunkle Lip-Bande unter der Kronenkante —
+  // dünnes Band y ∈ [0.42, 0.6] mit Tint ~0.2, 0.02 m VOR der Face (−z, kein
+  // Z-Fighting). Gate G2 lipKante ≥ 0.08.
+  {
+    const mark = buf.pos.length / 3;
+    barrierQuad(
+      buf,
+      [0, SOUTH_LIP_BAND.yMin, -0.02],
+      [F, SOUTH_LIP_BAND.yMin, -0.02],
+      [F, SOUTH_LIP_BAND.yMax, -0.02],
+      [0, SOUTH_LIP_BAND.yMax, -0.02],
+      [0, 0, -1],
+      SOUTH_LIP_BAND.tint,
+    );
+    barrierWeights(buf, mark, ROCK);
+    barrierRock(buf, mark, ROCK_ROLE_X, SOUTH_LIP_BAND.yMax, floorY);
+  }
+
+  // K1 (kulisse-fix-sued, R1b): Süd-Moor-Bäume — eigene, nach Süden gerichtete
+  // Quads auf dem Außenboden (Totwald im Moorwasser), Band z ∈ [−5, −3],
+  // Kronen-Welthöhe ≤ 5.0 m (L3-Sicherheitsabstand ~1 m zur Sichtlinie auf die
+  // Heldenhöhe am Lip — Nachweis Lane-Doku kulisse-kante-sued). Gemessen wird
+  // das Band über das Probe-Rechteck x∈[61,67], z=−4 (Gate G3 silhouette).
+  {
+    let x = 0;
+    let s = 0;
+    while (x < F) {
+      const step = MOOR_TREE_BAND.stepMin + (MOOR_TREE_BAND.stepMax - MOOR_TREE_BAND.stepMin) * hashR(s, 0xb001, SEED ^ 0x8e10);
+      const cx = Math.min(F - 0.4, x + step / 2);
+      const zt = MOOR_TREE_BAND.zMin + (MOOR_TREE_BAND.zMax - MOOR_TREE_BAND.zMin) * hashR(s, 0xb002, SEED ^ 0x8e11);
+      // Kronen-Welthöhe ≤ topMaxM (Welt-Y) — L3-Pin, NICHT höher.
+      const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * hashR(s, 0xb003, SEED ^ 0x8e12);
+      const w = MOOR_TREE_BAND.widthMin + (MOOR_TREE_BAND.widthMax - MOOR_TREE_BAND.widthMin) * hashR(s, 0xb004, SEED ^ 0x8e13);
+      const tint = 0.16 + 0.12 * hashR(s, 0xb005, SEED ^ 0x8e14);
+      const mark = buf.pos.length / 3;
+      barrierQuad(
+        buf,
+        [cx - w / 2, floorY, zt],
+        [cx + w / 2, floorY, zt],
+        [cx + w / 2, topY, zt],
+        [cx - w / 2, topY, zt],
+        [0, 0, -1],
+        tint,
+      );
+      barrierWeights(buf, mark, WOOD);
+      x += step;
+      s++;
+    }
   }
 
   // Totwald-Silhouette (alle 4 Seiten, inkl. Süden — hinter dem Außenboden).
@@ -1184,11 +1282,28 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     [F, -E, F + E, F + E], // Ost: x ∈ [128, 728], z ∈ [−600, 728]
     [-E, -E, 0, F + E], // West
     [0, F, F, F + E], // Nord (zwischen Ost/West-Streifen)
-    [0, -E, F, 0], // Süd (tiefes Moorwasser vor der Südklippe)
+    // K1 (kulisse-fix-sued): Süd-Streifen endet am Nassband (z=−3); das Band
+    // z ∈ [−3, 0] wird DARUNTER separat mit Tint-Gradient gepusht.
+    [0, -E, F, SOUTH_WET_BAND.zMin], // Süd (tiefes Moorwasser vor der Südklippe)
   ];
   for (const [x0, z0, x1, z1] of floors) {
     const mark = buf.pos.length / 3;
     barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], 0.45);
+    barrierWeights(buf, mark, GULF);
+  }
+  // K1 (kulisse-fix-sued): Nassband am Klippenfuß — nahe zur Klippe dunkel
+  // (nass, Gate G4 wetNear z=−1.2), zum Moorwasser hin aufhellend.
+  {
+    const mark = buf.pos.length / 3;
+    barrierQuad(
+      buf,
+      [0, floorY, SOUTH_WET_BAND.zMin],
+      [F, floorY, SOUTH_WET_BAND.zMin],
+      [F, floorY, SOUTH_WET_BAND.zMax],
+      [0, floorY, SOUTH_WET_BAND.zMax],
+      [0, 1, 0],
+      [SOUTH_WET_BAND.tintFar, SOUTH_WET_BAND.tintFar, SOUTH_WET_BAND.tintNear, SOUTH_WET_BAND.tintNear],
+    );
     barrierWeights(buf, mark, GULF);
   }
 
