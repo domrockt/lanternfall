@@ -683,6 +683,20 @@ export function createRenderer(options: RendererOptions = {}): void {
     },
   };
   if (bindSource) {
+    // K2 (m11-render3d-main-chest-reward-target): Annahme-Ziel der Truhen-Kette
+    // an die Build-SSOT binden (Muster ChestRewardTarget-Kommentar in
+    // simSource.ts, Folgebedarf m11-sim-evo-chest-bind K4). Die Bind-Quelle
+    // ruft beim Öffnen SOFORT consumeChestEvent — Rewards (evolution →
+    // applyEvolution) laufen direkt auf powerupsLayer.build: dieselbe SSOT, die
+    // HUD-Evo-Hint (liveEvoReadyItems) und Level-up-Panel lesen. OHNE
+    // Registrierung ist die Annahme im Live-Pfad ein dokumentierter No-op
+    // (Vorher-Beleg K1, Probe-JSON). Eine Bindung, kein Umbau: kein zweiter
+    // Drain, keine zweite SSOT (der Quellen-Ring bleibt beim LEVEL_UP-Fanout,
+    // CHEST wird nicht über den Ring gezogen — simSource.ts consumeChestEvent).
+    bindSource.chestRewardTarget = {
+      getBuild: () => powerupsLayer.build,
+      setBuild: (b) => { powerupsLayer.build = b; },
+    };
     // Felder je Frame EINMAL erzeugen und für den Beleg-Hook (K3-Probe)
     // mitschreiben — ein Call je Frame, keine Dopplung. K2: Fokus + Evo-Namen
     // (im Fan-out je Ereignis berechnet) hängt die Quelle an.

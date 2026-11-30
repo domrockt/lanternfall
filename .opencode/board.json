@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26674,
+  "next": 26682,
   "cards": [
     {
       "id": 1,
@@ -46235,6 +46235,128 @@
       "notes": [],
       "created": "2026-11-30T17:22:20Z",
       "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26674,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26079 K1 Befund: rosa Quadrat Moorkönig",
+      "description": "Ursache = Gap-Innenflächen im Schrittraum des GLB (Tuch-/Olive-UV-Zellfamilien, warmes Lantern-Toon-Licht liest sie rosa-beige). Beleg: in-page-Probe scripts/m11-moorkoenig-rosaquadrat-probe.mjs + Vorher-Shot shots/abnahme/m11-moorkoenig-rosaquadrat-vorher.png. Abnahme: Befund-JSON mit faceIndex/UV/texRGB je ROI-Pixel. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26675,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26080 K2 Fix: GLB/Textur moor-queen bereinigen",
+      "description": "54 Gap-Innenfaces regelbasiert degeneriert (i,i,i = Nullfläche) via scripts/m11-moorkoenig-rosaquadrat-fix.py; md5 model.glb 679b6fdc… -> e171a149…, POSITION/NORMAL/TEXCOORD bitidentisch, atlas.png/Rezepte unberührt. Abnahme: Tests moorkoenig-prop + render3d-moorkoenig-procanim grün, tsc ok. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:13:14Z",
+          "by": "build",
+          "text": "review → done: lane #26080, Merge f2b094b6 (Merge-Commit m11-assets-moorkoenig-rosaquadrat, rc=0 ancestor)"
+        }
+      ],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:14Z"
+    },
+    {
+      "id": 26676,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26081 K3 Nachweis: Nachher-Nah-Shot",
+      "description": "Nachher-Nah-Shot gleicher Kamera-Pose, Glow-an: Rosa-px ROI 505 -> 140, Quadrat-Kern 194 -> 63 px, Median rgb [184,156,70] -> [92,95,67]; Silhouette/Größe bitgleich (screenRect identisch). Abnahme: k3-pixelzaehlung.json + Nachher-Shot. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26677,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26082 K4 Doku: Lane-Doku m11-assets-moorkoenig-rosaquadrat",
+      "description": "docs/lanes/m11-assets-moorkoenig-rosaquadrat.md mit Vorher/Nachher + md5-Belegen; AD-Abnahme PASS Note 4 (muss-neu nichts). Abnahme: Lane-Doku vorhanden, AD-Urteil notiert. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26678,
+      "title": "m11-render3d-main-chest-reward-target K1: Vorher — grep + Live-Probe ohne Registrierung",
+      "description": "Abnahmekriterium: grep main.ts nach chestRewardTarget = 0 Treffer (dokumentiert); Probe-JSON (~/games/.evidence/m11-render3d-main-chest-reward-target/): Truhe im Live-Pfad geöffnet (debugOpenChest), Build UNVERÄNDERT, keine Annahme über 8 s, Evo-Hint bleibt gefüllt; Screenshot; Renderer-String im JSON.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:05:24Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: grep-Beleg + Vorher-Live-Probe (Probe-Template aus m11-sim-evo-chest-bind K4, angepasst auf diesen Worktree)."
+        },
+        {
+          "at": "2026-11-30T17:11:24Z",
+          "by": "build",
+          "text": "doing → done: K1 erledigt: Commit daffe4e3. grep main.ts chestRewardTarget = 0 Treffer; Vorher-Probe PASS (~/games/.evidence/m11-render3d-main-chest-reward-target/m11-chest-reward-target-vorher.json): debugOpenChest true, Build unverändert über 8 s, evolutionsAccepted [], Renderer Mesa Intel RPL-S, 0 JS-Fehler; Shot shots/abnahme/m11-chest-reward-target-vorher-1280x720.png."
+        }
+      ],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:11:24Z"
+    },
+    {
+      "id": 26679,
+      "title": "m11-render3d-main-chest-reward-target K2: Fix — chestRewardTarget-Registrierung in main.ts",
+      "description": "Abnahmekriterium: bindSource.chestRewardTarget = { getBuild: () => powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } exakt nach dem simSource-Muster registriert (eine Bindung, kein Umbau); npx tsc --noEmit rc=0; simSource.ts NICHT angerührt (Konsum kommt vom Merge).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:11:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Registrierung exakt nach simSource-Muster."
+        },
+        {
+          "at": "2026-11-30T17:13:18Z",
+          "by": "build",
+          "text": "doing → done: K2 erledigt: Commit f459afe8. main.ts registriert bindSource.chestRewardTarget = { getBuild: () => powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } nach dem simSource-Muster (eine Bindung, kein Umbau); tsc rc=0; tests/render3d-sim-bind.test.ts 17/17 grün; simSource.ts nicht angerührt."
+        }
+      ],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:13:18Z"
+    },
+    {
+      "id": 26680,
+      "title": "m11-render3d-main-chest-reward-target K3: Abnahme — Live-Pfad-Annahme ohne Probe-Glue",
+      "description": "Abnahmekriterium: Live-Probe (?sim=bind, dist): Truhe geöffnet → Evolution-Annahme sichtbar in powerupsLayer.build (Probe-JSON nachher), HUD-Evo-Hint leert sich beim Öffnen (ready=[]), OHNE dass die Probe chestRewardTarget setzt; 0 JS-Fehler; Renderer-String im JSON; Re-Run tests/render3d-sim-bind.test.ts grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:13:18Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Nachher-Probe (Live-Pfad OHNE Probe-Glue) + Re-Run sim-bind."
+        },
+        {
+          "at": "2026-11-30T17:37:25+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26680, Merge branch m11-render3d-main-chest-reward-target (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:13:18Z"
+    },
+    {
+      "id": 26681,
+      "title": "m11-render3d-main-chest-reward-target K4: Tests/Abschluss — test + build + .lane-done",
+      "description": "Abnahmekriterium: tests/render3d-main-chest-reward.test.ts (Registrierung gepinnt, Consumer-Verhalten an Fixtures) grün; npm run build rc=0; Volle Suite grün (Zähler im Commit-Text); Lane-Doku docs/lanes/m11-render3d-main-chest-reward-target.md; .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:16:05Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: tests/render3d-main-chest-reward.test.ts + Volle Suite + .lane-done."
+        },
+        {
+          "at": "2026-11-30T17:37:25+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26681, Merge branch m11-render3d-main-chest-reward-target (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:16:05Z"
     }
   ]
 }
