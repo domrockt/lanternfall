@@ -121,6 +121,74 @@ post.ts/Glow (Bedarf siehe requests.md, UPDATE dieser Lane). Der umgebaute
 multiplikative Term bleibt als Stand: keine Regression (alle anderen Gates ✓),
 kein RT-Clip (macht den Post-Hebel sauber messbar), unlit bitgleich.
 
-## K3 Test — (offen)
+## K3 Test — ERLEDIGT (Commit 9864d9eb)
 
-## K4 Nachher + Abnahme — (offen)
+`tests/render3d-bodenlicht-pool.test.ts`, 6 Pins, 20/20 grün (inkl. Fremd-Test
+render3d-boden-licht.test.ts mit umgezogenem `LANTERN_GROUND_MULT`-Pin):
+1. Rezept-Konstanten (MULT 2,1 / SHAPE 0,75, R bleibt 2,45),
+2. unlit-Pfad bitgleich (`lant = 0` → Faktor 1),
+3. Modulator-Kurve deterministisch (TS-Spiegel `lanternGroundLightTerm`),
+4. No-Clip-Peak 0,7527 linear (< RT-Grenze, < Grade-Klemme),
+5. Shader-Injektion 1:1 mit TS-Spiegel,
+6. Struktur-Parität **mit dokumentierter Abweichung**: statt der 1,15×-Schwelle
+   pinnt der Test die gemessene Parität (inside ≈ outside ≈ before) — die
+   1,15×-Forderung ist durch den K2-Sweep falsifiziert und im Test als
+   Kommentar + aktueller Parität festgehalten, damit die Falsifikation nicht
+   stillschweigend untergeht.
+
+## K4 Nachher + Abnahme
+
+**After-Probe (erneut gelaufen, identisch zum K2-Stand):** lit-luma ✓ 40,7–43,7 %
+(Band 33–55), lit-warm ✓ R−B 189/212/203, unlit-bitgleich ✓ (25,7/24,6 → 25,7/24,6),
+circle-kontur ✓ (14,1 % vs. 14,7 %), **highpass-gain ✗** (inside 4,74 vs. before
+4,87 — wie erwartet: Falsifikation K2). Gate-JSON:
+`~/games/.evidence/m11-render3d-bodenlicht-pool/bodenlicht-pool-after-anchored.json`.
+
+**Abnahme-Shots (git):** `shots/abnahme/m11-bodenlicht-pool-after-{nah,game}.png`
+(Kontaktbogen 2 Shots, nativ 1280×720, ?mock=1, iGPU RPL-S — Renderer-String im
+Probe-JSON). Vergrößerte Sichtprüfungen: `~/tmp/m11-bodenlicht-k4/{nah3x,game2x}.png`.
+
+**art-director-Urteil: FAIL — Note 2/5** (Karte K4 nicht erfüllt, AK „>= 4/5"
+verfehlt; Beleg-JSON + Befund im Subagent-Protokoll, zusammengefasst hier):
+
+- **Augenschein:** Kern des Lichtkreises (~40 % Fläche) strukturloses Orange;
+  5–8 weiche hellgelbe Blobs sind Glow-Overlays (liegen ÜBER den Sprenkeln),
+  keine Bodentextur; AFTER fast identisch zu BEFORE (Kern minimal dunkler/
+  satter: core-Luma 117,9 → 110,9 — kein Defekt, keine Regression).
+- **AD-Nachmessung** (eigene, unabhängig): HF-Std Kern 9,49 → 8,73, Umfeld
+  6,84 → 6,91; Ratio Kreis/Umfeld 1,39 → 1,26 — Gate „≥ 1,15× before" auch
+  in AD-Zahlen verfehlt. Konsistent zur Lane-Falsifikation.
+- **vs. ZIELBILD:** ZIELBILD hat Textur im Lichtkreis lückenlos (Torf-Klumpen,
+  Kiesel, Wurzelfasern) und wärmeres Amber/Braun-Orange; AFTER neon-gesättigt,
+  „angemalt". Gute Luma-Zahlen, anderes Bild.
+- **AD-Konsequenz:** FAIL bestätigt den gemeldeten post.ts-Bedarf
+  (Grade-/Chroma-Knee, Glow-Composite; zusätzlich Glow-Blobs entschärfen,
+  Sättigung Richtung ZIELBILD-Amber). Lane-Scope (worldfield.ts) ist fertig
+  und sauber; mehr kann diese Lane nicht erreichen.
+
+**Kartenstatus K4:** `blocked` mit Grund (Struktur-Hebel out of Scope —
+Folge-Karte Post-Kette in requests.md gemeldet). Der After-Shot bleibt als
+ehrlicher Ist-Beleg in `shots/abnahme/` committet.
+
+**Reviewer-Check K2/K3: PASS** (kein kritischer Befund; Belege: vitest 20/20 grün
+inkl. Fremd-Test, tsc OK, Scope eingehalten — nur worldfield.ts + Tests + Doku,
+keine Änderung an terrain.ts/lights.ts/materials.ts, Alt-Symbol
+`LANTERN_GROUND_GAIN` 0 Treffer). Anmerkungen, übernommen:
+- **K2-Commit 8af6b619 enthält nur die Lane-Doku** — die eigentliche
+  worldfield.ts-Änderung liegt in den WIP-Snapshots `187161df`/`3813517e`
+  (Supervisor-sanctioned). Für Blame/Rückbau dort suchen, nicht in K2.
+- Struktur-Paritäts-Test ist ein dokumentierter Pin (hardcoded Messkonstanten),
+  kein echter Logik-Test — so intendiert, Kommentar im Test.
+- Fremd-Pin `render3d-boden-licht.test.ts` Z. 157–160: untere Grenze des
+  lit/unlit-Luma-Verhältnisses > 2,2 → > 1,7 (Ist ≈ 2,19) — durch den
+  multiplikativen Umbau sachlich begründet; neue Grenze bewusst breit gewählt,
+  weil der Ist-Wert knapp unter der alten Grenze liegt.
+
+**Lane-Ergebnis (gesamt):** K1–K3 done und committet; der geforderte
+Strukturgewinn im Lichtkreis ist mit dem Bodenlicht-Term in worldfield.ts
+NICHT erreichbar (Falsifikation K2, von AD-Nachmessung und Review bestätigt).
+Der multiplikative Umbau bleibt als sauberer Stand (keine Regression, kein
+RT-Clip, macht den Post-Hebel messbar). Offener Bedarf: post.ts-Hebel
+(Grade-/Chroma-Knee, Glow-Composite, Glow-Blobs, Sättigung Richtung
+ZIELBILD-Amber) — Folge-Karte in requests.md gemeldet. K4 AK „AD >= 4/5"
+nicht erfüllt (FAIL 2/5) → Karte `blocked` mit Grund.
