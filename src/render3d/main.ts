@@ -399,10 +399,16 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Weltfeld + Details + Requisiten (K1): Weltraum [0,96)², Anker auf begehbarem Boden.
   const anchor = findWalkableAnchor();
   const world = new WorldField(dbg);
+  // K1 (m11-render3d-main-attribution-hooks): Layer-Namen je Top-Level-Szenen-
+  // Kind — Attribution namentlich statt per scene.add-Reihenfolge (Fix-
+  // Empfehlung 3, docs/lanes/m11-v2-endurance-guard.md). Nur Namensstrings,
+  // kein Verhalten-Change.
+  world.group.name = "world";
   scene.add(world.group);
   if (dbg === "nowater") world.group.children[1].visible = false;
   if (dbg === "noterrain") world.group.children[0].visible = false;
   const details = new DetailLayer();
+  details.group.name = "details";
   scene.add(details.group);
   if (dbg === "nodetails") details.group.visible = false;
 
@@ -508,6 +514,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // level Referenzen, keine Allokation im Frame-Pfad (Muster hud.ts).
   const levelupFeed = new LevelupPanelFeed();
   const powerupsLayer = new PowerupsLayer(scene, { offerSeed: POWERUP_OFFER_SEED });
+  // K1 (Attribution): Layer-Name für die namentliche Layer-A/B-Attribution.
+  powerupsLayer.mesh.name = "powerups";
   /** K3-Beleg: letzter Panel-Zustand (von der Quelle je Frame geschrieben). */
   let lastLevelupFields: LevelupPanelFields | null = null;
   // K2 (Eingangsverkabelung): Fokus (v1 selected, Start 0) + Evolutionspfad-
@@ -577,6 +585,8 @@ export function createRenderer(options: RendererOptions = {}): void {
     injected !== null && !isMockSource ? sim.playerZ : anchor.z,
   );
   scene.add(props.group);
+  // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
+  props.group.name = "props";
 
   // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel der Sight-Kamera —
   // Rezept-Name aus ?sightLookAt=<rezept> (Auflösung nach dem Prop-Feld-Laden)
@@ -594,6 +604,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     }
   });
   const billboards = new BillboardLayer(sim, scene);
+  // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
+  billboards.mesh.name = "billboards";
+  billboards.shadows.name = "billboards-shadows";
 
   // Lane m11-render3d-fx-main-anschluss (K1+K2): Effekt-Licht-Ebene am Game-Entry —
   // Anschluss-Punkt der Lane m11-render3d-fx-layer (docs/lanes/m11-render3d-fx-layer.md,
@@ -620,6 +633,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? loadBossTextures("/v2/bosses")
         .then(({ sets }) => {
           bossLayer = new BossBillboardLayer(sets, scene);
+          // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
+          bossLayer.group.name = "bosses";
+          bossLayer.shadows.name = "bosses-shadows";
           return { loaded: sets.map((s) => s.manifest.id), failed: [] as string[] };
         })
         .catch((e) => {
@@ -641,6 +657,11 @@ export function createRenderer(options: RendererOptions = {}): void {
   // fehlgeschlagenes Sheet crasht den Entry NICHT (Warnung + Beleg über ready);
   // ohne geladenen Held bleibt die Ebene ein No-Op (sichtbar ab erster Bindung).
   const heroLayer = new HeroLayer(scene);
+  // K1 (Attribution): Hero-Meshes sind in HeroLayer privat (heroes-Map,
+  // HeroBillboard.mesh/shadow) — von main.ts aus NICHT benennbar ohne Edit an
+  // der fremden Datei (hero.ts). Bedarf steht in
+  // ~/games/.dispatch/requests.md (Namens-Hook hero.ts); bis dahin bleiben
+  // die Hero-Kinder in der Attribution unbenannt (Muster vor Fix 3).
   void heroLayer.ready.then((r) => {
     if (r.failed.length) {
       console.warn(`[main] Hero-Layer unvollständig geladen: ${r.failed.join("; ")}`);
@@ -651,6 +672,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // dokumentierte Fallback „Ring am Ursprung“ ist damit ersetzt.
   const levelUpAnchor = { x: sim.playerX, z: sim.playerZ };
   const fx = new FxLayer(scene, fxRing, { levelUpAnchor });
+  // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
+  fx.group.name = "fx";
 
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
   function disposeFx(): void {
