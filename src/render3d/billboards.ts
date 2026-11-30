@@ -219,6 +219,35 @@ export const BILLBOARD_NIGHT_FLOOR_TINT: Readonly<[number, number, number]> = [0
 /** Zusätzliche Kontur-Stärke an der Alpha-Kante (zur Basis-Rim-Stärke 0.12). */
 export const BILLBOARD_NIGHT_RIM_STRENGTH = 0.06;
 
+// ── 2-px-Rim im DOF-Randband (Lane m11-render3d-nachtsilhouette-dof-rand, K2) ──
+// Offener Punkt der nachtsilhouette-Lane (K4): die DOF-Bande der Post-Pipeline
+// wäscht 1–2-px-Strukturen am oberen/unteren Bildrand aus — die Kontur verliert
+// dort gegen die Feldmitte (K1 dieser Lane: dSep rand/mitte 0.77/0.64/0.94).
+// Hebel NUR im Billboard-Shader: die Alpha-Kanten-Erkennung wird im Randband
+// auf ±2 Texel erweitert (Rim 2 px dick statt 1) — Spiegel der post.ts-Bande
+// (Tilt-Shift: scharf |vUv.y−0.5| < 0.24, voll unscharf > 0.46; hier in NDC:
+// |ndcY| = 2·|vUv.y−0.5| → Grenzen 0.48/0.92). Feldmitte bytegleich (bandF = 0
+// → edgeDraw = max(isEdge, 0) = isEdge exakt), Laternenkreis unverändert
+// (rimF = 0 → beide Rim-Terme 0).
+/** DOF-Fokus-Band post.ts (UV): scharf |vUv.y−0.5| < 0.24 — GESPIEGELT. */
+export const BILLBOARD_DOF_BAND_SHARP_UV = 0.24;
+/** DOF-voll-unscharf post.ts (UV): > 0.46 — GESPIEGELT. */
+export const BILLBOARD_DOF_BAND_FULL_UV = 0.46;
+/** Dieselben Grenzen in NDC (|ndcY| = 2·|vUv.y−0.5|). */
+export const BILLBOARD_DOF_BAND_SHARP_NDC = BILLBOARD_DOF_BAND_SHARP_UV * 2; // 0.48
+export const BILLBOARD_DOF_BAND_FULL_NDC = BILLBOARD_DOF_BAND_FULL_UV * 2; // 0.92
+
+/**
+ * Rein (Test K3): DOF-Randband-Faktor 0..1 aus der NDC-Screen-Y — GLSL-Spiegel
+ * von `smoothstep(0.48, 0.92, abs(vNdcY))` (Hermite 3t²−2t³). 0 = Fokus-Band
+ * (Feldmitte, bytegleich), 1 = voll unscharfes Randband.
+ */
+export function billboardDofBandF(ndcY: number): number {
+  const t = Math.min(1, Math.max(0, (Math.abs(ndcY) - BILLBOARD_DOF_BAND_SHARP_NDC)
+    / (BILLBOARD_DOF_BAND_FULL_NDC - BILLBOARD_DOF_BAND_SHARP_NDC)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
  * Rein (Test K3): Nacht-Floor-Term in linear Luma — additiv ∝ rimF, 0 über
  * dem Floor (helle Pixel bytegleich), 0 im Laternenband (rimF = 0).
@@ -537,11 +566,13 @@ const BILLBOARD_VERT = /* glsl */ `
 attribute vec3 aData; // block, frame, facing
 varying vec2 vUv;
 varying vec3 vData;
+varying float vNdcY; // Screen-Y in NDC (diese Lane K2: DOF-Randband-Spiegel)
 void main() {
   vUv = uv;
   vData = aData;
   vec4 world = instanceMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * modelViewMatrix * world;
+  vNdcY = gl_Position.y / gl_Position.w; // NDC-y je Vertex (varying-Interpolation perspektivkorrekt)
 }
 `;
 
@@ -558,6 +589,7 @@ uniform vec4 uPilzLights[${PILZ_LIGHT_COUNT}]; // xyz Position, w Faktor (0..1) 
 uniform float uPilzRadius;
 varying vec2 vUv;
 varying vec3 vData; // block, frame, facing
+varying float vNdcY; // Screen-Y in NDC (diese Lane K2: DOF-Randband-Spiegel)
 // vWorld wird im Konstruktor vorangestellt (Laterne in Welt-Metern).
 
 void main() {
@@ -616,11 +648,24 @@ void main() {
   float aU = texture2D(uAtlas, uvCell + vec2(0.0, texel)).a;
   float aD = texture2D(uAtlas, uvCell + vec2(0.0, -texel)).a;
   float isEdge = (aL < 0.5 || aR < 0.5 || aU < 0.5 || aD < 0.5) ? 1.0 : 0.0;
-  col += rimF * isEdge * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
-  // Nacht-Kontur-Rim (diese Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
+  // 2-px-Rim im DOF-Randband (diese Lane K2): zweite Kanten-Ringe bei ±2 Texel —
+  // die post.ts-DOF-Bande wäscht 1-px-Konturen am oberen/unteren Bildrand aus
+  // (K1: dSep rand/mitte 0.77/0.64/0.94); 2 px überleben die Unschärfe. Das
+  // Band ist der GESPIEGELTE post.ts-Tilt-Shift (0.24/0.46 UV → 0.48/0.92 NDC):
+  // bandF = 0 im Fokus-Band → edgeDraw = max(isEdge, 0·isEdge2) = isEdge EXAKT
+  // (Feldmitte bytegleich, Erhalt-Pflicht); 1 im voll unscharfen Band.
+  float aL2 = texture2D(uAtlas, uvCell + vec2(-2.0 * texel, 0.0)).a;
+  float aR2 = texture2D(uAtlas, uvCell + vec2(2.0 * texel, 0.0)).a;
+  float aU2 = texture2D(uAtlas, uvCell + vec2(0.0, 2.0 * texel)).a;
+  float aD2 = texture2D(uAtlas, uvCell + vec2(0.0, -2.0 * texel)).a;
+  float isEdge2 = (aL2 < 0.5 || aR2 < 0.5 || aU2 < 0.5 || aD2 < 0.5) ? 1.0 : 0.0;
+  float bandF = smoothstep(${BILLBOARD_DOF_BAND_SHARP_NDC.toFixed(2)}, ${BILLBOARD_DOF_BAND_FULL_NDC.toFixed(2)}, abs(vNdcY));
+  float edgeDraw = max(isEdge, bandF * isEdge2);
+  col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
+  // Nacht-Kontur-Rim (Vorgänger-Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
   // Abhebung, während der Floor die Körper anhebt (rimF = 0 im Laternenkreis
-  // → dort bytegleich, Erhalt-Pflicht Licht-Lane).
-  col += rimF * isEdge * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_NIGHT_RIM_STRENGTH};
+  // → dort bytegleich, Erhalt-Pflicht Licht-Lane). Im Randband ebenfalls 2 px.
+  col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_NIGHT_RIM_STRENGTH};
   // Nacht-Mindest-Luma-Floor (diese Lane K2): liftet nur fast schwarze Körper
   // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
   col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
