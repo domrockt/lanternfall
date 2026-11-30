@@ -44243,40 +44243,56 @@
       "id": 25492,
       "title": "m11-sim-kartenrand-oob-e2e K1 E2E-Probe 10 min Kantenlauf",
       "description": "scripts/m11-kartenrand-oob-e2e.mjs: Testheld (Autoplay mit Halt-an-der-Kante-Steuerung) 10 min in je 4 Kantenrichtungen + Diagonalen, timeScale beschleunigt für Sim, Render-Frames für Sichtbelege; logged Positionsmin/-max je Achse. Tor: Positionen bleiben innerhalb des 128-m-Felds abzüglich Sim-Marge ([0.3125, 127.6875] m), 0 OOB-Frames. Verify-first: Fix nur bei belegtem OOB. Owner gameplay-dev, Kontrolleure test-auditor + acceptance-auditor.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T12:24:11Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: E2E-Probe scripts/m11-kartenrand-oob-e2e.mjs, Verify-first (kein Fix ohne belegtes OOB)."
+        },
+        {
+          "at": "2026-11-30T12:38:47Z",
+          "by": "build",
+          "text": "doing → done: Reviewer PASS (Probe misst ehrlich: Ist nach stepTick, kein Selbst-Clamp, Beleg-JSON deckt Doku). Commit f8ff6bc0."
         }
       ],
       "created": "2026-11-30T12:23:57Z",
-      "updated": "2026-11-30T12:24:11Z"
+      "updated": "2026-11-30T12:38:47Z"
     },
     {
       "id": 25493,
       "title": "m11-sim-kartenrand-oob-e2e K2 Guard-Test kartenrand-oob",
       "description": "Wenn K1 PASS: Lauf als dauerhaften Guard-Test tests/kartenrand-oob.test.ts verankern (verkürzte, deterministische Variante, gleiche Grenzen). Kein src-Edit nötig. Abnahme: npx vitest run tests/kartenrand-oob.test.ts grün.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T12:32:35Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Guard-Test tests/kartenrand-oob.test.ts (verkuerzte deterministische Variante des E2E-Laufs)."
+        },
+        {
+          "at": "2026-11-30T12:38:47Z",
+          "by": "build",
+          "text": "doing → done: Reviewer PASS (Guard echt: Regression via Tor1-3 rot, 344 ms, deterministisch). Commits 5fa6e455."
         }
       ],
       "created": "2026-11-30T12:23:57Z",
-      "updated": "2026-11-30T12:32:35Z"
+      "updated": "2026-11-30T12:38:47Z"
     },
     {
       "id": 25494,
       "title": "m11-sim-kartenrand-oob-e2e K4 Belege (Shots + JSON)",
       "description": "shots/abnahme/m11-kartenrand-oob-*.png (Held an N/O/S/W-Kante im Spiel-Kamera-Frame, Barriere sichtbar und stoppt) + JSON mit Positionsgrenzen nach ~/games/.evidence/m11-sim-kartenrand-oob-e2e/. Abnahme: 4 Kanten-Shots + JSON vorhanden und in Lane-Doku referenziert.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:38:47Z",
+          "by": "build",
+          "text": "todo → done: Reviewer PASS, sollte-Anmerkung umgesetzt (Commit d284b2fb). K1-K3 abgeschlossen, Lane done."
+        }
+      ],
       "created": "2026-11-30T12:23:57Z",
-      "updated": "2026-11-30T12:23:57Z"
+      "updated": "2026-11-30T12:38:47Z"
     }
   ]
 }
