@@ -38634,25 +38634,36 @@
       "id": 22912,
       "title": "m11-render3d-main-levelup-anschluss K3: Probe + Tests — echtes LEVEL_UP vs build-SSOT",
       "description": "Probe (scripts/m11-levelup-anschluss-probe.mjs) löst ein echtes LEVEL_UP-Ereignis (grantXp), belegt: Panel-Offerten == powerupsLayer.build-Waffen/Passives, hint-Zeilen aus echtem Pfad. Bestehende hud-Panel-Pins bleiben UNVERÄNDERT. Abnahme: Probe-JSON in ~/games/.evidence/, vitest grün.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T23:41:29Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: Probe + Tests"
+        },
+        {
+          "at": "2026-11-30T00:15:08Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 03be6d16: Probe PASS (9/9 Gates, Mesa Intel RPL-S, 0 JS-Fehler; Panel-Offerten == generateOffers über build-SSOT in-page belegt, hint 'EVOLUTION BEREIT: EWIGER WINTER' aus echtem Pfad, Tastatur-pick schließt, dropped 0). 11 neue Tests (tests/render3d-levelup-anschluss.test.ts), Suite 414/414 Files, 4319 Tests grün, tsc rc=0. Belege: ~/games/.evidence/m11-render3d-main-levelup-anschluss/ + shots/abnahme/m11-levelup-anschluss-*.png."
         }
       ],
       "created": "2026-11-29T23:16:07Z",
-      "updated": "2026-11-29T23:41:29Z"
+      "updated": "2026-11-30T00:15:08Z"
     },
     {
       "id": 22913,
       "title": "m11-render3d-main-levelup-anschluss K4: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-main-levelup-anschluss.md mit Ergebnissen/Belegen füllen, .lane-done anlegen. Abnahme: Doku komplett, git status sauber (keine Temp-Reste).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T00:15:08Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Lane-Doku + .lane-done"
+        }
+      ],
       "created": "2026-11-29T23:16:07Z",
-      "updated": "2026-11-29T23:16:07Z"
+      "updated": "2026-11-30T00:15:08Z"
     }
   ]
 }
