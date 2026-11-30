@@ -38,4 +38,24 @@ aus dem Repo-Override statt aus der Schmiede — md5-Vertrag 8a41f3da), NICHT `p
 
 ## K2 — Fix: Import-Einträge + GLBs ins Dev-Verzeichnis (#25017)
 
+- `scripts/import-props.mjs` `PASS_IMPORTS` um die 7 Rezepte erweitert. 6 Forge-Rezepte
+  aus dem je neuesten done-Job = exakt die Quelle, die auch `planPropsGlbCopy` (dist)
+  wählt → Dev und Dist zeigen dasselbe Asset. `moor-leuchtpilz` aus dem Repo-Override
+  (`public/v2/props/override/moor-leuchtpilz.glb`, md5 8a41f3da96300501c9421cbb6c1b9202
+  nach Import geprüft) — NICHT aus der Schmiede (1500-Tris-Original c80f), md5-Vertrag
+  der Lane m11-build-glb-copy-override eingehalten. Neuer Pfadtyp: Repo-relativ
+  (`./…` → `process.cwd()`), dokumentiert im Skriptkopf.
+- Nebenfund (gleicher Fix-Ort, begründet): `moor-mooskissen` im Importplan war veraltet —
+  die Lane m11-assets-mooskissen-ersetzen (#21505) hat `public/v2/props/moor-mooskissen.glb`
+  am 29.11. durch Bake 4b4f (1308 tris, PASS 3.5) ersetzt; der alte da44-Eintrag hätte das
+  neue GLB beim nächsten Import-Lauf still zurückgedreht. Quelle auf
+  `done/20261129-161510-moor-mooskissen-4b4f/…` aktualisiert, Import-Lauf danach
+  idempotent (14× unverändert).
+- Import-Lauf: 7 neue GLBs in `public/v2/props/` (mooskiesel 0.9 MB, bogen-gestuerzt 2.2,
+  brunnen 2.5, obelisk 1.4, geroell-steine 1.9, geroell-platte 1.6, leuchtpilz 1.1 MB;
+  Summe Plan 40.9 MB in 21 Dateien, keine Datei > 8 MB). Die GLBs sind der Output des
+  Import-Skripts (= Deliverable der Lane, analog Import-Lauf #20656) — außerhalb der
+  Claim-Globs, aber von keiner anderen Lane geclaimt (claims.json geprüft 30.11.);
+  begründete Ausnahme hier dokumentiert.
+
 ## K3 — Test + Abnahme (#25018)
