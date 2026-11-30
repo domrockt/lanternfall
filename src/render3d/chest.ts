@@ -182,13 +182,37 @@ export class ChestStageLogic {
     for (let i = 0; i < this.capacity; i++) {
       const s = this.slots[i];
       if (!s || !s.active || !s.closed || s.ssot) continue;
-      s.ssot = { ageMs: 0, lidDone: false, burstDone: false };
-      s.opening = true;
-      this.openings.push(s.ssot);
-      this.metrics.opened++;
-      return i;
+      return this.openSlot(s);
     }
     return -1;
+  }
+
+  /**
+   * Öffnet den geschlossenen Slot AN der Ereignis-Position (Live-Anbindung,
+   * Lane m11-render3d-cheststage-live-wiring K2): die Bind-Quelle stempelt die
+   * Chest-Director-Position ins Öffnungs-Ereignis (chestOpenEvents.x/y, px) —
+   * die Öffnungs-Reihenfolge im Spiel folgt der Spielernähe, nicht der Spawn-
+   * Reihenfolge, deshalb Position statt „älteste“ (open()). Bit-exakter Match:
+   * Spawn und Öffnung lesen denselben chestDirector-Wert, pxToM ist bit-exakt
+   * (units.ts). Fallback (Position nicht gefunden, z. B. Slot voll/TTL):
+   * älteste geschlossene Truhe — never lose an Öffnung. Rückgabe: Slot oder -1.
+   */
+  openAt(x: number, z: number): number {
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.slots[i];
+      if (!s || !s.active || !s.closed || s.ssot) continue;
+      if (s.x === x && s.z === z) return this.openSlot(s);
+    }
+    return this.open();
+  }
+
+  /** Startet die SSOT-Öffnung an einem konkreten Slot (gemeinsamer Kern). */
+  private openSlot(s: ChestSlot): number {
+    s.ssot = { ageMs: 0, lidDone: false, burstDone: false };
+    s.opening = true;
+    this.openings.push(s.ssot);
+    this.metrics.opened++;
+    return s.slot;
   }
 
   /**
@@ -575,6 +599,14 @@ export class ChestStage {
   /** Öffnet die älteste geschlossene Truhe (Start der SSOT-Sequenz). */
   open(): number {
     return this.logic.open();
+  }
+
+  /**
+   * Öffnet den geschlossenen Slot an der Ereignis-Position (Live-Anbindung,
+   * Lane m11-render3d-cheststage-live-wiring K2) — Delegation an die Logic.
+   */
+  openAt(xM: number, zM: number): number {
+    return this.logic.openAt(xM, zM);
   }
 
   /**

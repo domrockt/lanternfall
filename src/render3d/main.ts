@@ -28,6 +28,11 @@ import { SimEventRing, SIM_EVENT, type SimEvent, type SimEventHandler } from "..
 import { pxToM } from "../sim/units";
 import { POWERUP_OFFER_SEED, PowerupsLayer } from "./powerups";
 import { PickupsLayer } from "./pickups";
+// Lane m11-render3d-cheststage-live-wiring (K2): Truhe-Bühne im Spiel-Entry —
+// Spawn/Öffnung aus der echten Truhen-Kette der Bind-Quelle (chestSpawnEvents/
+// chestOpenEvents), Optik (Rezept/Bake/Shader/SSOT-Maschine) unverändert.
+import { ChestStage } from "./chest";
+import type { BindChestOpenEvent, BindChestSpawnEvent } from "./simSource";
 import { biomeWeights } from "../worldgen/biome";
 import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
@@ -462,6 +467,47 @@ export async function runPreload(
   return { loaded, failed };
 }
 
+// Lane m11-render3d-cheststage-live-wiring (K2/K3): Cursor-Konsum der Truhen-
+// Beleg-Arrays der Bind-Quelle als pure Funktion (node-testbar, Muster
+// liveBossBannerFields): je Frame die Indizes NACH dem letzten Stand
+// nachziehen und die Bühne bespielen — Spawn aus chestSpawnEvents (Boss-Tod/
+// Debug-Spawn), Öffnung aus chestOpenEvents (openChestAt → CHEST-Ereignis).
+// 0 Allokation im Frame-Pfad: nur Index-Vergleiche, Cursor werden mutiert.
+export interface ChestBindCursors {
+  /** Zahl der konsumierten chestSpawnEvents. */
+  spawn: number;
+  /** Zahl der konsumierten chestOpenEvents. */
+  open: number;
+}
+
+/** Beleg-Position (v1-px) der beiden Truhen-Ereignis-Arrays (Konsum-Menge). */
+interface ChestBindEventPos {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Konsumiert NEUE Truhen-Ereignisse (Index-Cursor) und bespielt die Bühne:
+ * Spawn px→m über die units-SSOT (bit-exakt, wie powerupsLayer/pickups),
+ * Öffnung am Slot der Ereignis-Position (openAt — im Spiel bestimmt die
+ * Spielernähe die Öffnungs-Reihenfolge, nicht der Spawn). Reiner Konsum:
+ * verändert weder die Beleg-Arrays noch die SSOT der Quelle
+ * (chestRewardTarget-Kette unangetastet).
+ */
+export function wireChestBindEvents(
+  stage: { spawn(xM: number, zM: number): number; openAt(xM: number, zM: number): number },
+  spawns: readonly ChestBindEventPos[],
+  opens: readonly ChestBindEventPos[],
+  cursors: ChestBindCursors,
+): void {
+  for (; cursors.spawn < spawns.length; cursors.spawn++) {
+    stage.spawn(pxToM(spawns[cursors.spawn].x), pxToM(spawns[cursors.spawn].y));
+  }
+  for (; cursors.open < opens.length; cursors.open++) {
+    stage.openAt(pxToM(opens[cursors.open].x), pxToM(opens[cursors.open].y));
+  }
+}
+
 /** Rein: Guard für `setResolution` (K1, Lane m11-render3d-main-probe-nan):
  * genau die Größen werden abgelehnt, die `w / h` zu NaN/Infinity machen oder
  * ein degeneriertes Frustum erzeugen würden (NaN/±Infinity/undefined/<1).
@@ -858,6 +904,22 @@ export function createRenderer(options: RendererOptions = {}): void {
     ? new SimEventsBridge(bindSource.simView.enemies, pickupsRing)
     : null;
   pickupsProducer?.markBaseline();
+  // Lane m11-render3d-cheststage-live-wiring (K2): Truhe-Bühne im Spiel-Entry —
+  // das Versprechen aus dem chest.ts-Header (m11-render3d-chest-stage:
+  // „Spawn-Zelle/-Takt liefert der HOST … später der Run-Adapter") und der
+  // FOLGEBEDARF aus der hud-native-skalierung-Lane (debugOpenChest feuert die
+  // echte fairChestSpawn-/Öffnungs-Kette, aber kein Truhen-Mesh im Live-Frame).
+  // Ring: fxRing — bei Deckel-Moment pusht die Bühne das CHEST-Ereignis in
+  // denselben Ring, den die FxLayer je Frame drainiert (FX_CHEST_RAMP-Puls;
+  // Push passiert im Frame-Pfad VOR fx.update, nie während des Drains —
+  // Vertrag events.ts). Ohne Bindung bleibt die Bühne geparkt (Skala 0,
+  // kein Draw) — Mock-Pfad unverändert. Optik (Rezept/Bake/Shader) UNVERÄNDERT.
+  const chestStage = new ChestStage(scene, { ring: fxRing });
+  // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
+  chestStage.mesh.name = "chest";
+  chestStage.shadows.name = "chest-shadows";
+  // Konsum-Cursor der Beleg-Arrays (je Frame nachgezogen, siehe Frame-Pfad).
+  const chestBindCursors: ChestBindCursors = { spawn: 0, open: 0 };
   // K1 (m11-render3d-hero-gameentry-bind): Held im Spiel-Entry — der Stub
   // ("rendered: false", offener Punkt m11-assets-mira-bind) ist damit erledigt:
   // hero.ts liefert den SSOT-Lade-Pfad (FIGURE_SHEET_SOURCES inklusive der
@@ -1018,6 +1080,18 @@ export function createRenderer(options: RendererOptions = {}): void {
     pickups.drainEvents(pickupsRing);
     pickups.stepSim(dt, pxToM(sim.playerX), pxToM(sim.playerZ));
     pickups.render(lights.lantern.position, tSec);
+    // Lane m11-render3d-cheststage-live-wiring (K2): Truhe-Bühne aus der
+    // echten Truhen-Kette — Cursor-Konsum der Beleg-Arrays (wireChestBindEvents)
+    // + EIN Bühnenschritt je Frame (Muster pickups.stepSim: echte dt; die
+    // SSOT-Maschine stepChestOpenings läuft in der Bühne). VOR fx.update:
+    // der lid-Moment pusht das CHEST-Ring-Ereignis in den fxRing, den
+    // fx.update im SELBEN Frame drainiert (FX_CHEST_RAMP-Puls). Ohne Bindung
+    // (Mock) keine Events und kein Schritt — Bühne bleibt geparkt (Skala 0,
+    // kein Draw, Mock-Pfad bitgleich).
+    if (bindSource) {
+      wireChestBindEvents(chestStage, bindSource.chestSpawnEvents, bindSource.chestOpenEvents, chestBindCursors);
+      chestStage.step(dt * 1000, lights.lantern.position, source.tickNow?.() ?? 0, tSec);
+    }
     // K6: Boss-Slots je Frame aus dem BossMirror (tick-genau, PARK_M-Slots
     // bleiben unsichtbar — syncMirror-Vertrag bosses.ts). Laterne = dieselbe
     // Warm-Quelle wie für Gegner/Requisiten.
@@ -1233,6 +1307,25 @@ export function createRenderer(options: RendererOptions = {}): void {
     grantXp: (amount: number) => {
       bindSource?.grantXp(amount);
       return bindSource?.level ?? null;
+    },
+    // Lane m11-render3d-cheststage-live-wiring (K2/K3): Beleg-Hook der Truhe-
+    // Bühne (Muster __lf3d.fx/__lf3dSimBind) — Zustand + Slot-Positionen für
+    // Probe/Abnahme (meshPresent + Position nahe Sim-Event). Mess-Hook, kein
+    // Spielverhalten.
+    chest: {
+      stage: chestStage,
+      state: () => ({
+        live: chestStage.logic.liveCount(),
+        metrics: { ...chestStage.logic.metrics },
+      }),
+      slots: () => {
+        const out: ({ slot: number; x: number; z: number; active: boolean; closed: boolean } | null)[] = [];
+        for (let i = 0; i < chestStage.logic.capacity; i++) {
+          const s = chestStage.logic.slotState(i);
+          out.push(s ? { slot: s.slot, x: s.x, z: s.z, active: s.active, closed: s.closed } : null);
+        }
+        return out;
+      },
     },
     // K2 (diese Lane m11-render3d-evo-hint-wiring): Evo-Hint-Hook — set/clear
     // setzt den Demo-Override NUR im Demo-Pfad (?mock=1, Präzedenz grantXp:
