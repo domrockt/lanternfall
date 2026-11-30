@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25992,
+  "next": 26419,
   "cards": [
     {
       "id": 1,
@@ -44028,7 +44028,7 @@
       "id": 25473,
       "title": "m11-wasser-schilf-zaehler-v2 K2: Validierung gegen JS-Truth ueber alle 40 Gegenprobe-Horste",
       "description": "Gegenprobe Pixel-Differenz vs. reedMirrorSilhouetteAt ueber dieselben 3 Seeds (1234/5555/90210, Flachwasser-Band) wie die Vorgaenger-Gegenprobe: Ziel 0 Abweichungen > 1 Stufe INKLUSIVE saturated-Klasse (7/40 dev>1 beim Vorgaenger). Determinismus 2x bitgleich; rendererValid, kein SwiftShader. Max 2 Edit-Iterationen am Skript (Argus-Bremse). AE: Validierungs-JSON mit perHorst dev-Tabelle, pass:true.",
-      "column": "blocked",
+      "column": "doing",
       "notes": [
         {
           "at": "2026-11-30T13:01:19Z",
@@ -44075,10 +44075,15 @@
           "at": "2026-11-30T14:53:19Z",
           "by": "build",
           "text": "Versuch 3 (14:49Z): unverändert blocked auf Lead-Entscheidung Float32-Hash (water.ts fremd, main unverändert, kein Queue-Job; INFO 14:47Z unbeantwortet). Kein Render-Lauf (Regel 66: keine Re-Verify-Zyklen auf offene Entscheidung). Lauf 5 startklar: node scripts/m11-wasser-schilf-zaehler-v2.mjs --tag=v2-lauf5 nach Fix/Tor-Neudefinition. Triage: docs/lanes/m11-wasser-schilf-zaehler-v2.md Versuch 3."
+        },
+        {
+          "at": "2026-11-30T16:40:31Z",
+          "by": "build",
+          "text": "blocked → doing: Argus 15:22Z (Post 456580): Lauf 5 mit UNVERAENDERTER frozen Probe gegen frisches main (reed-js-saum Merge 0e0395bf) fahren; K2 als Stand VOR fround dokumentieren, dann Lane schliessen. Tor bleibt streng."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T14:53:19Z"
+      "updated": "2026-11-30T16:40:31Z"
     },
     {
       "id": 25474,
