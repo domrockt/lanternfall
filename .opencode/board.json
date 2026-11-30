@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24485,
+  "next": 24488,
   "cards": [
     {
       "id": 1,
@@ -42146,6 +42146,39 @@
       ],
       "created": "2026-11-30T09:02:22Z",
       "updated": "2026-11-30T09:12:23Z"
+    },
+    {
+      "id": 24485,
+      "title": "m11-render3d-wisp-nah-ruinen-recheck K1: Kontaktbogen neu auf aktuellem main (Probe --label recheck --hide 1)",
+      "description": "Eingefrorene Probe scripts/m11-sight-hidehero-probe.mjs --label recheck --hide 1 (Seed fix, EIN Frame je Anker, Framing-Rezept setLookAt + PROP_GLB_BINDINGS-Mapping, ?sightHideHero=1-Pfad) auf aktuellem main (inkl. wisp-nahband f86abf36). 4 Anker: ruin_well, ruin_statue, ruin_fallen_arch, ruin_stairs. AC: 4 Shots + Kontaktbogen (2x2 nearest) + JSON in ~/games/.evidence/m11-render3d-wisp-nah-ruinen-recheck/, Abnahme-Bilder shots/abnahme/m11-wisp-nah-ruinen-recheck-*.png, 0 JS-Fehler, Renderer-String RPL-S (kein SwiftShader), npm run build rc=0. Ein Commit: 'M6-m11-render3d-wisp-nah-ruinen-recheck: #<id> K1 …'.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T09:21:03Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start (Versuch 2): Basis = origin/main f86abf36 (wisp-nahband drin). Build + eingefrorene Probe --label recheck --hide 1 läuft als nächstes."
+        }
+      ],
+      "created": "2026-11-30T09:20:57Z",
+      "updated": "2026-11-30T09:21:03Z"
+    },
+    {
+      "id": 24486,
+      "title": "m11-render3d-wisp-nah-ruinen-recheck K2: Erhalt sight-hidehero-Kern-Fix (Held 0 %, Band unverletzt)",
+      "description": "Regression-Erhalt aus K1-JSON: heroCoverPct = 0 % an allen 4 Ankern (Gate exakt 0) und Anker->Cluster-Band unverletzt (0,34-0,48 m, ±0,001 vs. Ref 0.355/0.481/0.418/0.338). AC: Gate-Ergebnisse in sight-hidehero-recheck.json alle pass, Werte in docs/lanes/m11-render3d-wisp-nah-ruinen-recheck.md dokumentiert. Kein Code-Edit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T09:20:57Z",
+      "updated": "2026-11-30T09:20:57Z"
+    },
+    {
+      "id": 24487,
+      "title": "m11-render3d-wisp-nah-ruinen-recheck K3: AD-Stichprobe Recheck-Kontaktbogen (Muss-Punkte einzeln)",
+      "description": "skill scene-review-vs-target auf dem Recheck-Kontaktbogen (2x2 nearest). Muss-Punkte aus dem 3/5-Urteil einzeln beurteilen: (1) Quader in ruin_stairs weg? (2) Wisp an allen 4 Ankern sichtbar + teal? Note >= 4/5 = Lane-Erfolg; jedes weiterbestehende Muss einzeln benennen mit Datei + Hebel + erwartetem Gewinn (Fix-Empfehlung, NICHT selbst fixen). Laternen-Kugel auf Bogenkrone = bekannter Punkt, kein Muss. AC: AD-Urteil mit Note in Lane-Doku, .lane-done danach.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T09:20:57Z",
+      "updated": "2026-11-30T09:20:57Z"
     }
   ]
 }
