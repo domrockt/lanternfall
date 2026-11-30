@@ -37,6 +37,20 @@ war bei Lane-Start noch nicht auf main. Probe + Vorher-Lauf laufen erst nach `gi
 
 **Vorher-Lauf:** offen (wartet auf fx-sprites-bind auf main) — Tabelle wird nach Lauf ergänzt.
 
+**Smoke-Lauf 11:58Z (`--tag=smoke`, noch auf Pre-sprites-bind-Stand):** Probe-Harness funktioniert
+(Vite-Dev-Server, Playwright, m25-Szene bootet), scheitert erwartbar am fehlenden
+`WEAPON_VFX_SPRITES`-Export aus `src/render3d/weaponsVfx.ts`
+(pageerror → 60-s-waitForFunction-Timeout, JSON in
+`~/games/.evidence/m11-render3d-fx-zielbild-abnahme/m11-fx-zielbild-ad-smoke.json`,
+Log `~/tmp/m11-render3d-fx-zielbild-abnahme-smoke.log`). Belegt exakt die
+Basis-Abhängigkeit: K1-Vorher-Lauf erst nach dem Merge des fx-sprites-bind-Stands.
+
+**Blockade-Kette (12:00Z):** `merge-m11-render3d-fx-sprites-bind` wartet laut
+`Team/Disposition.md` auf „Dateikonflikt mit m11-render3d-fx-zielbild-abnahme:
+fx.ts, weaponsVfx.ts" — dieser Lane-Claim blockiert den Merge, den die Lane selbst braucht.
+Frage an argus 11:52Z (13b9a3, offen); bei >30 min ohne Antwort: Eskalation über
+escalation-add.sh + Run ohne .lane-done beenden (Claims frei → Merge läuft → Resume).
+
 ## K2 — AD-Bewertung (Protocol)
 
 12 Signaturen (Waffen: ember, flail, frost, thorn, storm, lantern; Evo: phoenix, wrath_pendulum,
