@@ -77,16 +77,89 @@ in K3 (Nah-Shot-Inszienierung), nicht K1.
   (gültig, kein SwiftShader/llvmpipe).
 - `npm run build` rc=0 (Worktree-Stand vor K2).
 
-## K2 — WISP-/Pilz-Tint im Billboard-Shader
+## K2 — WISP-/Pilz-Tint im Billboard-Shader (umgesetzt, Commit 0e0f678b)
 
-(folgt — Design nach K1-Befund: Uniform-Referenzsharing mit der Rig-SSOT statt
-Doppel-Patch, Falloff/Stärke 1:1 aus dem Terrain-Wrap, Guard „außerhalb
-bytegleich")
+Umsetzung in `src/render3d/billboards.ts` (einzige Code-Datei der Lane):
+- `BILLBOARD_FRAG` deklariert `uWispLights`/`uWispRadius`/`uPilzLights`/
+  `uPilzRadius` selbst und wendet den türkis Tint INTERN an — der
+  „schon gepatcht"-Guard von `patchWispReaction`/`patchPilzReaction`
+  (lights.ts, nur gelesen) hält den Doppel-Wrap dadurch automatisch aus.
+- Uniform-Quelle bleibt die Rig-SSOT: `bindWispUniforms()` traversiert die
+  Szene sparsam (alle 30 Frames bis zum Fund, Muster RETRY_INTERVAL_FRAMES)
+  und referenz-teilt die Vector4-LISTE eines bereits gepatchten Welt-
+  Materials (`userData.lfWispApplied`); die Radius-Zahl wird kopiert (Rig-
+  Konstante). Ohne LightsRig bleiben Nullwert-Defaults aktiv = neutral.
+- Falloff/Stärke 1:1 aus dem Terrain-Wrap (WISP_GLSL): `w * (1 − smoothstep
+  (0, uWispRadius, dist))`, Summe min 1,0; Tint `col·(1+GAIN·wf)·mix(1,TINT,wf)
+  + TINT·wf·ADD` mit GAIN 0,4 / ADD 0,06 / TINT (0.35,1.00,0.90) — importiert
+  aus lights.ts, keine Kopie der Werte. Pilz-Pool 1:1 aus PILZ_GLSL (q²,
+  Luma-Gegenkoppelung `k = f·(1−clamp(luma·1.6))`, additives (0.25,0.85,0.78)
+  ·k·0.55).
+- **Dunkel-Pixel-Kompensation (das eigentliche AD-Thema „Gras-Tuffs bleiben
+  dunkel")**: zusätzlicher additiver türkis Term `TINT·wf·DARK·(1−luma)` mit
+  `BILLBOARD_WISP_DARK_ADD = 0.30` (begründete Festlegung: Muster der Pilz-
+  Gegenkoppelung — dunkle Silhouetten lesen den Pool relativ stark, helle
+  werden nicht gewaschen; kein Hand-Loop, EINE Wahl, AD-Abnahme ist das
+  Konvergenzkriterium). Test-Pin: relative Stärkung dunkel > hell.
+- **Bitgleichheits-Guard**: der Tint steht hinter
+  `if (lfWf > 0.0 || lfPzF > 0.0) { … }` — außerhalb beider Radien läuft der
+  Originale-Shader-Pfad bytegleich weiter (Branch statt Mix-Arithmetik).
+- Grenze (dokumentiert): die generische lights.ts-Wraps komponieren auf dem
+  Billboard jetzt in der Reihenfolge [WISP/PILZ innen (eigener Code),
+  FIREFLY außen (Wrap)] — auf dem Terrain ist WISP äußerst. Firefly-Pools
+  (amber) überlagern türkis also minimal anders als am Boden; visuell
+  irrelevant (keine räumliche Überlappung beobachtet), ehrlich notiert.
 
 ## K3 — Probe + Tests
 
-(folgt)
+- `tests/render3d-billboard-tint.test.ts` — 13 Pins: Uniform-Deklaration je
+  genau 1×, Licht-Zahlen = lights.ts-SSOT, GUARD-Branch, Falloff-Spiegel,
+  Stärke-Pins (GAIN/ADD/TINT/DARK), GLSL-Smoke (ein main, Balancen), reine
+  Spiegel-Funktionen (smoothstep, Falloff 0 am Rand, GUARD `===`-neutral bei
+  wf ≤ 0, türkis-Verschiebung G−R ↑, relative Stärkung dunkel > hell,
+  Dunkel-Boost linear ∝ (1−luma) mit Klemme).
+- Bestehende Pins unverändert grün: `render3d-billboards-compile` (uBlocks)
+  + `render3d-billboard-licht` + `render3d-billboard-kanten` — 21/21.
+- **Volle Suite: 425 Dateien / 4411 Tests grün** (vor lane-done, einmalig).
+- `npx tsc --noEmit` rc=0; `npm run build` rc=0.
+- Shader-Compile-Nachweis im echten Game-Entry: Probe-Lauf `?sim=bind` nach
+  K2 — **0 JS-Fehler, 0 Shader-Compile-Fehler**, 1024 Billboard-Instanzen
+  gerendert, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+  OpenGL ES 3.2)` (gültig, kein SwiftShader).
+- **Probe-Metrik-Defekt (offen, ehrlich)**: die A/B-Billboard-Metrik
+  (`meanAbs/dGmR` je Distanzklasse) liefert NaN — Diagnose: die im Probe-
+  Moment erfasste Kamera hat eine NaN in `projectionMatrix.elements[0]`,
+  alle Projektionen → NaN. Kontroll-Lauf mit VOR-K2-Build zeigt dasselbe
+  Bild (schwarzes Frame, mean Luma 0,3 vs. 47,5 im K1-Erste-Lauf) — der
+  Defekt ist **unabhängig von K2** (Prä-K2-Kontrollbeleg
+  `billboard-tint-prae-k2.json`/`-ground.png` im Evidence-Verzeichnis) und
+  trat im K1-Erste-Lauf NICHT auf (dort funktionierende Metrik: out n=2,
+  meanAbs 0,86 ≈ Animations-Rauschen — konsistent mit „außerhalb neutral").
+  Verdacht: Rennzustand Kamera/Resize im Probe-Umfeld oder Umgebungs-
+  Einfluss (parallel laufende Jobs); main.ts ist fremd geclaimed → Bedarf
+  in requests.md gemeldet. Der GUARD selbst ist unit-gepinnt (===-Neutralität).
 
 ## K4 — Abnahme
 
-(folgt)
+**NICHT durchgeführt** (Zeitbudget der Lane erschöpht — Supervisor-Stopp
+30.11.). Hinweis Commit-Split: der Supervisor-Snapshot 0e0f678b enthält K2-Code
+(billboards.ts) UND den K3-Test (render3d-billboard-tint.test.ts) in einem
+Commit — Abweichung von „eine Karte = ein Commit" ist durch den Snapshot-
+Mechanismus entstanden und hier dokumentiert. Offene Restpunkte:
+1. **AD-Abnahme gegen Vorher/Nachher-Nah-Shots fehlt** — Ziel Note ≥ 4/5
+   nicht bewertet. Bedarf als eine Zeile in `~/games/.dispatch/requests.md`
+   gemeldet (AD-Abnahme + Nah-Shot-Inszienierung, siehe Punkt 2).
+2. **Nah-Shot mit Billboards IM Pool fehlt**: der deterministische ground-
+   Frame enthält 0–2 Billboard-Instanzen, beide außerhalb der Pools; der
+   Mock-Nah-Shot (`--pose-near-wisp`, Spieler ~1,4 m neben dem WISP-Cluster)
+   renderte im Probe-Umfeld schwarz (NaN-Kameraprojektion, s. K3). Beide
+   Baustellen sind Werkzeug-/Umgebungsfragen, keine billboard.ts-Fragen.
+3. **Pilz-Lichter in beiden Probe-Läufen 0 aktiv** (GLB-Routing gesetzt,
+   Verdacht: Pilz-Cluster-Bind braucht Prop-Feld/Laufzeit) — der Pilz-Tint
+   ist implementiert und unit-gepinnt, aber am lebenden Objekt unbelegt.
+4. **Sicht-Effekt des Tints am lebenden Objekt unbelegt** — der Shader ist
+   kompiliert (0 Fehler) und der Mechanismus unit-gepinnt; ob die Stärke
+   (insbesondere DARK 0.30) dem ZIELBILD genügt, entscheidet die offene
+   AD-Abnahme. Rückweg dokumentiert: DARK ist eine benannte Konstante.
+5. **Probe-Metrik (NaN-Projektion)** — root-cause in main.ts/Probe-Umfeld,
+   fremd geclaimed, requests.md.
