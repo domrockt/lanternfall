@@ -139,6 +139,10 @@ gegenprobe-3seeds-probe.json` (perHorst mit prof/profMed/jsProf, attempts),
 natürliche Szene 12/16 in `reedSteps` desselben JSON. Abnahme-Shots:
 `shots/abnahme/m11-schilf-zaehler-ufer-shore.png`,
 `shots/abnahme/m11-schilf-zaehler-gegenprobe-overview.png`.
+(Reviewer-Befund: das JSON trug zunächst den Fork-Namen
+`m11-wasser-w4-fein-probe.mjs` im `script`-Feld — korrigiert auf den eigenen
+Dateinamen, JSON regeneriert; Zahlen bitgleich reproduziert: 12/16, within1
+1.0/0.643/0.857, pass:true.)
 
 **Verifikation:** `npm run build` rc=0 · tsc-Teil im Build · Determinismus 2×
 bitgleich (natürliche Szene) · iGPU `Mesa Intel(R) Graphics (RPL-S)` · kein

@@ -56,7 +56,7 @@ const VH = 540;
 const T = 7.25;
 
 const result = {
-  script: "scripts/m11-wasser-w4-fein-probe.mjs",
+  script: "scripts/m11-wasser-schilf-stufen-probe.mjs",
   tag: TAG,
   phase: PHASE,
   at: new Date().toISOString(),
