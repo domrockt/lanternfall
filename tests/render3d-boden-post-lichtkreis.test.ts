@@ -68,7 +68,7 @@ describe("Grade-Knee Vertrag (m11-render3d-boden-post-lichtkreis #23075/#23076)"
     const { GRADE_KNEE_HI, GRADE_KNEE_LO } = await import("../src/render3d/post");
     expect(gradeKnee(GRADE_KNEE_LO)).toBe(GRADE_KNEE_LO);
     expect(gradeKnee(GRADE_KNEE_HI)).toBe(GRADE_KNEE_HI);
-    expect(gradeKnee(GRADE_XMAX)).toBeCloseTo(1.0, 10); //_Top bleibt erreichbar
+    expect(gradeKnee(GRADE_XMAX)).toBeCloseTo(1.0, 10); // Top bleibt erreichbar
   });
 
   it("(b2) Bytegleich außerhalb der Knie-Regionen — auch auf typischen unlit-Werten", async () => {
