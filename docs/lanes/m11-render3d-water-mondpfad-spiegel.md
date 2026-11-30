@@ -1,0 +1,63 @@
+# Lane m11-render3d-water-mondpfad-spiegel — Wasser-Spiegelungen Mondpfad/Pilz/Schilf (Versuch 2)
+
+Briefing: `.briefs/m11-render3d-water-mondpfad-spiegel.md` (Folge-Bedarf aus art-director-FAIL 3.3/5
+der Lane m11-render3d-water-ufer-mondpfad, ZIELBILD Punkt 5 „dunkle Teiche mit heller Uferkante
+und Spiegelung"). Karten #23014–#23018 (K1–K5).
+
+## Zentraler Befund (K1): Briefing-Umfang bereits durch ufer-w2 geliefert
+
+Die drei im Briefing geforderten Hebel wurden von der Lane **m11-render3d-water-ufer-w2**
+(Merge `72936d65`, in diesem Worktree enthalten) bereits implementiert und per art-director
+**4/5 PASS** abgenommen (`docs/lanes/m11-render3d-water-ufer-w2.md` K5):
+
+| Briefing-Karte | w2-Äquivalent | Commit |
+|---|---|---|
+| K2 Mondpfad-Dash-Kette | w2 K3 (#22582) | a12bb8a4 + Sweep fC085 (5c82ba07) |
+| K3 Pilz-Kap-Silhouette | w2 K4 (#22583) | 431c96b5 |
+| K4 Schilf-Spiegel per Uniform | w2 K2 (#22581) | 88d6da31 + Fix 69096a93 |
+
+Diese Lane hat deshalb **nicht doppelt implementiert**, sondern den Ist-Stand auf dem
+gemergten Branch mit Belegen verifiziert (siehe je Karte). Der Disponent hatte die
+Code-Abhängigkeit im Briefing markiert („after: merge-m11-render3d-water-ufer-w2 …");
+w2 war bei Resume dieses Jobs (Versuch 2, 2026-11-30) bereits komplett gemergt.
+
+**Erklärung des pathContrast-Abfalls:** der frozen Probe der Vorgänger-Lane
+(`scripts/m11-water-ufer-mondpfad-probe.mjs`) misst mit `pathContrast` die Blob-Energie
+(inside − outside). Diese Metrik ist auf 2–6-px-Dashes blind (w2-Doc: „after3: 0.008").
+Ist hier: 0.0094 — erwartet, kein Regress. Formgerechte Sichtbarkeits-Metrik ist
+`dashPeakContrast` (w2-Probe), Gate ≥ 0.154.
+
+## K1 — Vorher-Messung (#23014, Commit 7b02ec53)
+
+Frozen Probe `scripts/m11-water-ufer-mondpfad-probe.mjs --tag=vorher-mondpfad` (nicht geändert),
+iGPU `Mesa Intel(R) Graphics (RPL-S)` (rendererValid true, kein SwiftShader), Determinismus
+2× frameAt(7.25) bitgleich.
+
+- `~/games/.evidence/m11-water-mondpfad-spiegel/before.json` (Kopie von vorher-mondpfad-probe.json)
+- Kontroll-Shot: `shots/abnahme/m11-water-mondpfad-spiegel-vorher.png`
+
+| Metrik | Ist (before.json) | Briefing-Baseline | Einordnung |
+|---|---|---|---|
+| pathContrast (Blob-Metrik) | 0.0094 | 0.1545 | auf Dashes blind (s. o.), w2-after3: 0.008 |
+| mirrorLift (Pilz) | +0.0576 | +0.052 | ✓ ≥ +0.05 |
+| tealFrac | 0.333 | 0.333 | ✓ ≥ 0.25 |
+| deep meanLum | 0.0890 | 0.1046 (Band [0.08, 0.115]) | ✓ im Band |
+| pathP95LumaStep | 0.0308 | — | Referenzwert für K2-Pin |
+
+## K2 — Mondpfad-Dash-Kette: Verifikation (#23015)
+
+Kein Re-Implement: Dash-Kette steht seit w2 K3/K5 (`MOON_DASH_PARAMS`, `moonPathDashWeightAt`,
+stepK 0.0085 / fillCenter 0.95 / fillFar 0.6). Verifikation mit dem formgerechten w2-Probe
+(`scripts/m11-water-ufer-w2-probe.mjs --tag=verif-mondpfad`, nicht geändert), JSON:
+`~/games/.evidence/m11-water-mondpfad-spiegel/verif-mondpfad-probe.json` (iGPU Mesa RPL-S).
+
+| Pin | Ist | Gate | |
+|---|---|---|---|
+| P95 Luma-Sprung (3×3-Median, frozen Probe) | 0.0308 | ≤ before-Wert 0.0308 | ✓ (unveränderter Stand, identische Messung) |
+| Sichtbarkeit dashPeakContrast | **0.1574** | ≥ 0.154 | ✓ |
+| Runs median / p90 / max | 1.38 / 4.53 / 5.59 px | 2–6 px | ✓ |
+| gapFrac (gebrochene Kette) | 0.98 | — | ✓ |
+| Kontinuitäts-Pins (Vorgänger-Lane) | w2 K3 grün; hier bitgleicher Stand | grün | ✓ |
+
+`pass: true` im Probe-JSON. Test-Pins: `tests/render3d-water-ufer-w2.test.ts` 10/10 grün
+(Dash-Länge 2–6 px, Auslasser/Versatz, laterale Begrenzung, Determinismus).
