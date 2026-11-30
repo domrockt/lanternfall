@@ -99,15 +99,17 @@ describe("m11-render3d-glb-parallel-load: GLB-Lade-Pfad (K2/K3)", () => {
     const a = new PropFieldGltf(48, 48);
     const b = new PropFieldGltf(48, 48); // zweiter Verbraucher LÄUFT PARALLEL
     const [sa, sb] = await Promise.all([a.ready, b.ready]);
-    // Genau die 17 Rezept-URLs (13 Bindings + 6 Extras, Dedup: die 2 geroell-
+    // Genau die 19 Rezept-URLs (13 Bindings + 8 Extras, Dedup: die 2 geroell-
     // Rezepte sind Binding UND Übergangs-Extra — Lane m11-render3d-geroell-
-    // bindung K3), je URL genau 1 fetch — der Inflight-Cache teilt Fetch+Parse
+    // bindung K3; +2 Kleindeko-Extras — Lane m11-render3d-kleindeko-bind K2),
+    // je URL genau 1 fetch — der Inflight-Cache teilt Fetch+Parse
     // über beide Verbraucher.
     const expected = new Set([...Object.values((await import("../src/render3d/propsGltf")).PROP_GLB_BINDINGS).map((x) => x.recipe), ...(await import("../src/render3d/propsGltf")).PROP_GLB_EXTRAS.map((e) => e.name)]);
     const urls = log.calls.map((u) => u.split("/").pop()!.replace(/\.glb$/, ""));
     expect(new Set(urls)).toEqual(expected);
     expect(new Set(urls).size).toBe(urls.length);
-    expect(urls.length).toBe(17);
+    // Re-Pin 2026-11-30 (kleindeko-bind K2): 17 → 19 (+2 Kleindeko-Extras).
+    expect(urls.length).toBe(19);
     // Beide Verbraucher haben dieselben Assets gesehen (status identisch aufzählbar).
     expect(sa.loaded.length).toBe(sb.loaded.length);
     expect(sa.failedLoads).toBe(0);
@@ -115,7 +117,7 @@ describe("m11-render3d-glb-parallel-load: GLB-Lade-Pfad (K2/K3)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("Overlap: ALLE 17 loadGlb-Fetches starten sofort (vor dem ersten Parse-Abschluss)", async () => {
+  it("Overlap: ALLE 19 loadGlb-Fetches starten sofort (vor dem ersten Parse-Abschluss)", async () => {
     vi.resetModules();
     const log: FetchLog = { calls: [], started: [] };
     let release!: () => void;
@@ -125,10 +127,11 @@ describe("m11-render3d-glb-parallel-load: GLB-Lade-Pfad (K2/K3)", () => {
     const field = new PropFieldGltf(48, 48);
     await flush();
     // Vorher: sequenzieller Verbrauch startete Fetch #2 erst NACH Parse #1
-    // (K1-Befund ladezeit-v2 ~1,2 s summiert). Jetzt: alle 17 Fetches sind
+    // (K1-Befund ladezeit-v2 ~1,2 s summiert). Jetzt: alle 19 Fetches sind
     // bereits ANGESTARTET, bevor irgendein Parse abgeschlossen ist
-    // (Re-Pin 2026-11-30: 15 → 17, geroell-Bindung K3).
-    expect(log.started.length).toBe(17);
+    // (Re-Pin 2026-11-30: 15 → 17, geroell-Bindung K3; 17 → 19,
+    // kleindeko-bind K2).
+    expect(log.started.length).toBe(19);
     expect(log.calls.length).toBe(0); // keiner abgeschlossen (Gate zu)
     release();
     const status = await field.ready;
@@ -144,14 +147,14 @@ describe("m11-render3d-glb-parallel-load: GLB-Lade-Pfad (K2/K3)", () => {
     stubFetch(null, log);
     const { PropFieldGltf } = await import("../src/render3d/propsGltf");
     const field = new PropFieldGltf(48, 48);
-    const status = await field.ready; // kein Throw trotz 17×404
-    expect(status.failed.length).toBe(17);
-    expect(status.failedLoads).toBe(17);
+    const status = await field.ready; // kein Throw trotz 19×404
+    expect(status.failed.length).toBe(19);
+    expect(status.failedLoads).toBe(19);
     expect(status.failedLoads).toBe(status.failed.length);
     expect(status.glbInstances).toBe(0);
     expect(status.fallbackInstances).toBeGreaterThan(0);
     expect(field.group.children.length).toBeGreaterThan(2); // Feld bleibt belegt (v1-Lektion)
-    expect(log.calls.length).toBe(17);
+    expect(log.calls.length).toBe(19);
     vi.unstubAllGlobals();
   });
 

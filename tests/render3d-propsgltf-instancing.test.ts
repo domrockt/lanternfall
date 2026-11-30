@@ -70,9 +70,12 @@ describe("Draw-Vertrag des Prop-Backes (K4, Baseline 36 → ≤ 12)", () => {
     const groups = propBakeGroups(plan);
     const calls = groups.length + 1 /* Pilz (alter Pfad) */ + 1 /* Fallback */ + 1 /* statisches Sil-Rim */;
     expect(calls).toBeLessThanOrEqual(12);
-    expect(groups.length, "5 Atlas-Meshes (probe-nachher.json)").toBe(5);
-    expect(plan.length, "16 Tiles = exakt 4 Atlanten à 4").toBe(16);
-    expect(atlasTileRect(plan.length - 1).atlas, "letzter Tile bleibt in Atlas 3").toBe(3);
+    // Pin-Anhebung 2026-11-30 (Lane m11-render3d-kleindeko-bind K2, Grafik-Todo
+    // 1.16): 2 Kleindeko-Extras (moor-totholzast/moor-wurzel, shadow=false)
+    // kommen als Atlas-4-Gruppe dazu — 6 Atlas-Gruppen, 18 Tiles, +1 Draw.
+    expect(groups.length, "6 Atlas-Meshes (kleindeko-bind K2: Atlas 4 dazu)").toBe(6);
+    expect(plan.length, "18 Tiles = 5 Atlanten à 4").toBe(18);
+    expect(atlasTileRect(plan.length - 1).atlas, "letzter Tile liegt in Atlas 4 (Kleindeko)").toBe(4);
   });
 
   it("Shadow-Split: exakt die 6 heute castenden Extras, in 2 Shadow-Gruppen", () => {

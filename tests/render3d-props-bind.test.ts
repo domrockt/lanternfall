@@ -154,10 +154,11 @@ describe("Low-Poly-Fallback (K2/K3)", () => {
     const { PropFieldGltf } = await import("../src/render3d/propsGltf");
     const field = new PropFieldGltf(48, 48);
     const status = await field.ready;
-    // Alle 11 gelieferten gebundenen Rezepte + 6 Extras schlagen fehl (Route
+    // Alle 11 gelieferten gebundenen Rezepte + 8 Extras schlagen fehl (Route
     // fehlt). Die 2 geroell-Bindungen (K3, moor_geroell_*) sind bis zum
     // fels-wiring-Job instanzlos im Worldgen → keine Ladeversuche.
-    expect(status.failed.length).toBe(17);
+    // Re-Pin 2026-11-30 (kleindeko-bind K2): 17 → 19 (+2 Kleindeko-Extras).
+    expect(status.failed.length).toBe(19);
     expect(status.glbInstances).toBe(0);
     // Dauerhaft-Fallback-Typen (nur noch fence), dann die gebundenen
     // Positionen auf Fallback (deterministische Reihenfolge: ungebunden → gebunden).

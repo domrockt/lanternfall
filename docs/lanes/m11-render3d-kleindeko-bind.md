@@ -61,7 +61,7 @@ Schattierungs-Lesbarkeit) wird im Merge-Brief erwähnt; totholzast + wurzel bind
   (5000er-Cap, Bindungs-Pfad — bleibt von dieser Lane unberührt), feldweite
   Kleindeko-Tris 0. Frame-Status im Overview: calls 29, tris 621722.
 
-## K2 Wiring (#26308)
+## K2 Wiring (#26308) — UMGESETZT
 
 EXTRAS-Einträge (propsGltf.ts, Muster moor-baum-totholz, Ring um Spieler/Anker):
 
@@ -78,6 +78,22 @@ EXTRAS-Einträge (propsGltf.ts, Muster moor-baum-totholz, Ring um Spieler/Anker)
 - Kein Ziel-Typ (PROP_ZIEL_TYP in props.ts, fremder Claim): typ=null → NIGHT-TINT-
   Multiplikator auf die Albedo (Verhalten wie moor_bush „ohne Ziel-Typ“). Nachfolge-Bedarf
   (Farb-Feintuning „holz“) nur nach AD-Urteil, als separate Karte.
+
+### Bake-Plan-/Pin-Anhebungen (fremde Test-Dateien, minimal — Präzedenz geroell-wandfuss K3)
+
+- 5. Atlas nötig: beide GLBs haben Albedo-Texturen → echte Tiles. shadow=false hält die
+  gepinnte Shadow-Gruppen-Ordnung (geroell-Boost-Fail-safe) unangetastet; die 2 neuen
+  Tiles wandern als Atlas-4-Solid-Gruppe dazu (+1 Draw, 6 Gruppen, 18 Tiles).
+- `tests/render3d-propsgltf-instancing.test.ts`: 5→6 Gruppen, 16→18 Tiles, letzter Tile
+  Atlas 3→4 (Owner-Note im Test).
+- `tests/ladezeit-v2.test.ts` + `tests/render3d-glb-parallel-load.test.ts` +
+  `tests/render3d-props-bind.test.ts`: GLB-Zähler-Pins 17→19 (Preload/Lade-Pfad/Fehl-
+  verhalten), Owner-Notes im Test.
+- Gezielt grün: propsgltf-instancing 21/21 (3 Dateien), props-bind 8/8, geroell-wandfuss,
+  ruinen-bind, pilz-tris-budget, mond-rim-*, distanz-cull, feldrand, farben, jitter,
+  wisp-anker, props-wiring, props-always-visible — alle PASS.
+- `npm run build` rc=0; dist/v2/props enthält moor-totholzast.glb + moor-wurzel.glb
+  (22 GLBs gesamt, public-Copy).
 
 ## K3 Nachweis (#26309)
 
