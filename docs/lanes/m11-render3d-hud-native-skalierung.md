@@ -107,3 +107,60 @@ Sichtprüfung (Crop boss-aktiv nativ 1:1, Level-up-Panel nativ): Boss-Banner
 und Panel jetzt in der Referenz-Größe, Glyphen/Icons ganzzahlig 2-fach
 (design-px = 2 Backing-px auf dem Gerät — identisch zur abgenommenen
 1280-Referenz bei DPR 2), keine Mixel, keine Unschärfe.
+
+## K4 Abnahme (#26142)
+
+Abnahme-Shots: `scripts/m11-hud-native-abnahme-shots.mjs` — 6 Shots in
+`shots/abnahme/` (boss-aktiv / levelup / truhe × 2560x1600-native /
+1280x720-ref), Beleg-JSON `~/games/.evidence/m11-render3d-hud-native-skalierung/abnahme-shots.json`.
+Echte Quellen: bosses.spawn (BossMirror), grantXp (Ereignisring),
+`__lf3dSimBind.debugOpenChest` (echte fairChestSpawn-/Öffnungs-Kette,
+chestOpenEvents = 1 je Format).
+
+- **Renderer-String: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES
+  3.2)`** (iGPU, kein SwiftShader/llvmpipe) — in allen drei Belegen (K1-Probe,
+  K2-Nachher-Probe, K4-Shots) derselbe.
+- **0 JS-Fehler** (pageerror + console.error, beide Formate, alle Läufe).
+- **`npm run build` rc=0**, `npx tsc --noEmit` rc=0.
+- **`npm test`: 485 Dateien / 4957 Tests grün** (inkl. 16 neue Pins
+  tests/render3d-hud-native-skalierung.test.ts; hud-gesamt-Regression
+  94/94 grün über 7 HUD-Suiten).
+
+**Befund dokumentiert (nur gemeldet, kein Hebel in diesem Bereich):** die
+Truhe ist im Live-Game NICHT gerendert — ChestStage (src/render3d/chest.ts)
+ist nur an den eigenen Probe-Entry gebunden, nicht an main.ts/world. Der
+Truhe-Shot zeigt deshalb den nativen Frame im Öffnungs-Moment (Kern-HUD +
+Boss-Banner + Welt, chestOpenEvents = 1); das Truhen-Mesh selbst fehlt.
+Folgebedarf: ChestStage-Anbindung (main.ts — fremder Bereich).
+
+### art-director-Urteil
+
+**PASS — 4,5/5** (Ziel >= 4/5 erfüllt; Subagent-Prüfung über alle 6 Shots,
+NEAREST-Zooms 2–8x). Kriterien je erfüllt:
+
+1. **Pixelstil:** Banner-Glyphen/Platte/Leistensegmente pixelidentisch zur
+   Referenz (3x nativ vs 6x ref), eine Pixelgröße, keine Mixel/Interpolations-
+   Artefakte; Icon- und Kern-HUD-Zooms crisp („ganzzahlige Skalierung bestätigt“).
+2. **Proportion (verifiziert, nicht nur „wirkt“):** Boss-Banner-Frame AD-eigen
+   gemessen — nativ 472 px = 18,44 % von 2560 vs Referenz 236 px = 18,44 % von
+   1280 (exakt 2x); XP-Bar 8,3 % vs 8,4 %; HP-Frame identische Position/Breite.
+   Füllstands-Differenzen paarweise = unterschiedliche Run-Momente, kein
+   Skalierungsdefekt.
+3. **Lesbarkeit:** Boss-Banner, Kern-HUD (Topline/XP/HP/Icons) und Level-up-
+   Panel (Titel, Karten, Beschreibungen) crisp und vollständig lesbar.
+4. **Keine neuen Artefakte:** keine abgeschnittenen Kanten, keine
+   Überlappungen, HUD verdeckt kein relevantes Spielgeschehen.
+
+Hinweise des AD (keine Kriteriums-Verstöße): Truhe ohne Mesh (oben
+dokumentiert, ChestStage-Bindung = separater Folgebedarf); für künftige
+Vergleichs-Shots Seed-/Zeitpunkt-Match der Paare noch sauberer.
+
+## Abnahme-Ergebnis (Gesamt)
+
+- K1: Unterproportion belegt (Boss-Leiste 9,2 % nativ vs 18,4 % Ref, Faktor 2)
+- K2: Fix — nativ NACHHER 18,4 % (= Referenz exakt), alle wPct = Referenz,
+  k=1-Pfade bitgleich, main.ts/hud-core.ts unverändert
+- K3: 16/16 neue Pins + hud-gesamt-Regression 94/94 grün
+- K4: AD PASS 4,5/5, 0 JS-Fehler, build rc=0, Suite 485 Dateien / 4957 Tests
+- Belegkette: Argus 12:53Z + Dom native-Entscheidung (21:45Z) → BAND-1 >= 15 %
+  Framebreite im nativen Frame erfüllt (Band in dieser Doku fixiert)
