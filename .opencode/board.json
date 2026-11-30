@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24101,
+  "next": 24105,
   "cards": [
     {
       "id": 1,
@@ -41347,6 +41347,90 @@
       ],
       "created": "2026-11-30T04:38:09Z",
       "updated": "2026-11-30T05:50:21Z"
+    },
+    {
+      "id": 24101,
+      "title": "m11-render3d-hero-layer-namen K1: HeroBillboard-Meshes benennen",
+      "description": "src/render3d/hero.ts: mesh.name = 'hero', shadow.name = 'hero-shadow' (beide Instanzen, konsistent zu heroes-Map). KEIN Verhaltens-/Render-Change, keine API-Änderung. Abnahme: npx tsc --noEmit rc=0, bestehende hero-Tests grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T06:45:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Mesh-Namen 'hero'/'hero-shadow' im HeroBillboard-Konstruktor."
+        },
+        {
+          "at": "2026-11-30T06:46:14Z",
+          "by": "build",
+          "text": "doing → done: K1: mesh.name='hero', shadow.name='hero-shadow' im Konstruktor (nur Naming). Belege: tsc rc=0; 3 hero-Testdateien 33 Tests grün; Commit 93546ee3."
+        }
+      ],
+      "created": "2026-11-30T06:45:32Z",
+      "updated": "2026-11-30T06:46:14Z"
+    },
+    {
+      "id": 24102,
+      "title": "m11-render3d-hero-layer-namen K2: Öffentlicher heroes-Accessor",
+      "description": "HeroLayer: get heroes(): ReadonlyMap<HeroId, HeroBillboard> (nur lesend, private Map bleibt intern). Abnahme: tsc rc=0; Konsumierbarkeit (Attribution) per Test geprüft.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T06:46:18Z",
+          "by": "build",
+          "text": "todo → doing: K2: get heroes(): ReadonlyMap<HeroId, HeroBillboard>; private Map -> heroesById umbenannt (Getter/Property-Kollision)."
+        },
+        {
+          "at": "2026-11-30T06:47:29Z",
+          "by": "build",
+          "text": "doing → done: K2: get heroes(): ReadonlyMap<HeroId, HeroBillboard>; private Map -> heroesById (Getter-Kollision), attach/setHero bleiben einzige Schreibpfade. tsc rc=0, gameentry-Tests 7 grün; Commit fc6d4a08."
+        }
+      ],
+      "created": "2026-11-30T06:45:32Z",
+      "updated": "2026-11-30T06:47:29Z"
+    },
+    {
+      "id": 24103,
+      "title": "m11-render3d-hero-layer-namen K3: Unit-Test Namen/Accessor/Negativ",
+      "description": "tests/render3d-hero-layer-namen.test.ts: (a) alle Hero-Meshes 'hero', Schatten 'hero-shadow', keine Dublette/leer, (b) Accessor == attached-Instanzen, (c) Nicht-Hero-Dummy trägt Namen nicht. Plus Bind-Smoke (Pose/Visibility unverändert).",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T06:47:32Z",
+          "by": "build",
+          "text": "todo → doing: K3: tests/render3d-hero-layer-namen.test.ts (Namen, Accessor, Negativ-Dummy, Bind-Smoke)."
+        },
+        {
+          "at": "2026-11-30T06:51:17Z",
+          "by": "build",
+          "text": "doing → done: K3: 6 Tests gruen (Namen/keine Dublette/kein leerer name, Accessor==attached, Negativ-Dummy, Bind-Smoke). Erhalt: 7 hero-Testdateien, 49 Tests gruen (Beleg ~/games/.evidence/m11-render3d-hero-layer-namen/hero-tests-erhalt-24031.txt). Commit 294e97ee."
+        }
+      ],
+      "created": "2026-11-30T06:45:32Z",
+      "updated": "2026-11-30T06:51:17Z"
+    },
+    {
+      "id": 24104,
+      "title": "m11-render3d-hero-layer-namen K4: Lane-Doku",
+      "description": "docs/lanes/m11-render3d-hero-layer-namen.md: Nutzen (Attribution entblockt), Namenskonvention, Hinweis an konsumierende Lane (m11-render3d-main-attribution-hooks), Testlauf-Belege.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T06:51:23Z",
+          "by": "build",
+          "text": "todo → doing: K4: docs/lanes/m11-render3d-hero-layer-namen.md schreiben."
+        },
+        {
+          "at": "2026-11-30T07:10:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #24104, Merge branch m11-render3d-hero-layer-namen (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T06:45:32Z",
+      "updated": "2026-11-30T06:51:23Z"
     }
   ]
 }
