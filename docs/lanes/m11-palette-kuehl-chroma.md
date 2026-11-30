@@ -112,10 +112,68 @@ Kern-Chroma: frost 0.126→0.199, ew 0.120→0.154 ueber das Gitter.
 
 **Wert-Auswahl (begründet, nicht automatischer Kleinster-Wert-Pick):** der vor der Messung
 festgelegte Pick „kleinster Wert mit Kern-Chroma >= 0.07" wäre ein No-op — die K1-Baseline
-liegt durch den post-Chroma-Floor (post-dim-glow) bereits bei frost 0.106 / ew 0.125. Gewählt
-aus der gemessenen Tabelle: **frost 0.20 → gerendert 0.145 (+36 % ggü. Baseline), ew 0.24 →
-gerendert 0.145 (+16 %)** — je sichtbar kaelter im Crop-Vergleich (Sichtpruefung K1- vs
-K2-Crop, ice-blue Mitte bzw. blaue Kristall-Kanten), Near-White 0 %, kein Clamping.
+liegt durch den post-Chroma-Floor (post-dim-glow) bereits bei frost 0.106 / ew 0.125. Erste
+Wahl aus der gemessenen Tabelle: frost 0.20 → gerendert 0.145 (+36 %), ew 0.24 → 0.145
+(+16 %). **AD-Stichprobe Runde 1: FAIL (frost 3 / ew 3.5 / soul 4)** — Befund: der sichtbare
+Glow (Falloff/Bloom) waescht die Farbe aus, der Kern-Chroma-Wert allein bildet Lesbarkeit
+nicht ab (soul liest bei niedrigerem Chroma besser, Hue ~188° Cyan). Fix aus dem bereits
+gemessenen Sweep (kein neuer Suchlauf): **frost 0.28 / ew 0.28 → gerendert 0.194 / 0.152**
+(hoechste Gitterwerte, Near-White 0 %, Hue im Band, No-Clamp). soul_beacon bleibt
+UNVERÄNDERT (AD-PASS 4, Referenz). Re-Stichprobe Runde 2: siehe K4-Abschnitt.
 
 soul_beacon: kein Eintrag — 0.081 >= Gate mit Rand, klare Cyan-Lesung im K1-Crop.
+
+---
+
+## K3 — Gepinnter Test (Karte #23463)
+
+`tests/render3d-palette-kuehl.test.ts`, 9 Tests gruen (Commit #23463):
+
+- `WEAPON_VFX_KUEHL_CHROMA` exakt (`toEqual` frost 0.28 / eternal_winter 0.28; soul_beacon
+  und Unbekannt: Default 0).
+- Fremd-Pins unberuehrt (Doppel-Pin): `WEAPON_VFX_CORE_MIX` (frost/soul-Mischung,
+  ew ohne Eintrag) + `WEAPON_VFX_CORE_TINT` (1.13/1.1/1.08+18°) stehen unverändert.
+- Instanz-Tripel der 3 kuehlen Signaturen gepinnt (TS-Spiegel-Kette = fx.ts Pass 3,
+  Stand nach AD-Fix Runde 1: Ziel-Chroma 0.28/0.28):
+  frost (0.3248/0.5071/0.6048, Chroma 0.28), ew (0.4568/0.6638/0.7368, 0.28), soul
+  (0.6369/0.6851/0.704) — No-Clamp (chroma(nach) === target), Hue-Band 165–210° und
+  Hue-Erhalt des Pushs (soul hueDeg-18-Kern-Tint ist nicht Teil des Pushs), Luma-Band
+  (Abstand Plan-Luma < 0.02, fx-kern-sat ERHALT).
+- Warm-Guard: ember/lantern/flail/wrath_pendulum/thunder_seal ohne Eintrag, Instanz-Farbe
+  BITGLEICH zum Plan; Identitäts-Formel (target 0, target <= chroma, chroma 0) bitgleich —
+  Sim-Event-Farben bleiben unberuehrt.
+- Palette-Guard-Invariante: 32 Farben, einzigartig, Warm-Indizes 12–27 und kuehle Indizes
+  5–11 bytegleich zum Lane-Start (K2-Entscheidung: PAL unangetastet).
+
+`npx tsc --noEmit` rc=0; Full-Suite 4434/4435 (1 FAIL: render3d-groundtex-chunkvariant
+TestTimeout 5 s bei Load-Average 31/20 Kernen — mit `--testTimeout=30000` in 5.4 s gruen,
+fremde Datei, kein Regression aus dieser Lane; Befund fuer die Owner-Lane: Zeitlimit unter
+Parallel-Lane-Last zu knapp).
+
+## K4 — Nachher-Probe + Kontaktbogen + Abnahme (Karte #23464)
+
+**Nachher (frozen fx-shapes-probe, NICHT modifiziert, `--tag nachher-palette`; Beleg
+`~/games/.evidence/m11-palette-kuehl-chroma/fx-shapes-probe-nachher-palette.json`,
+Mesa Intel(R) Graphics (RPL-S), 0 JS-Fehler):**
+
+| Metrik | Vorher (K1) | Nachher (K4) | Gate |
+|---|---|---|---|
+| Kern-Chroma frost (GERENDERT) | 0.1064 | **0.1495** | >= 0.05 ✓ |
+| Kern-Chroma eternal_winter | 0.1247 | **0.1456** | >= 0.05 ✓ |
+| Kern-Chroma soul_beacon | 0.0810 | **0.0874** | >= 0.05 ✓ |
+| Kern-Luma frost/ew/soul | 0.327/0.329/0.336 | 0.325/0.328/0.335 | Luma-Band unverändert ✓ |
+| Near-White (alle 12) | 0 % | 0 % | <= 4.16 % ✓ |
+| Quads je kuehler Signatur | 3/4/4 | 3/4/4 | 2–4 ✓ |
+
+Kuehl-Probe-Zweitlauf (eigenes Skript, `--tag nachher-palette`): frost 0.1422 / Hue 201.6°,
+ew 0.1348 / Hue 197.2°, soul 0.1078 / Hue 188.3° — Hue im Band 165–210°, Near-White 0 %,
+No-Clamp (Beleg `palette-kuehl-probe-nachher-palette.json`). Warm-Kerne unverändert im
+erwarteten Band (ember 0.555, lantern 0.340, thunder_seal 0.125).
+
+**Kontaktbogen (git):** `shots/abnahme/m11-palette-kuehl-frost.png`,
+`m11-palette-kuehl-eternal_winter.png`, `m11-palette-kuehl-soul_beacon.png` (300×300
+Volllösungs-Crops aus dem Zielszene-Harness, Stand nach K2-Push).
+
+**art-director-Stichprobe (Farbe/Lesbarkeit, Schwelle >= 4/5 je Element):**
+
 

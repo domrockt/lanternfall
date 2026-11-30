@@ -64,8 +64,8 @@ function instanceTriple(id: string): [number, number, number] {
 describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", () => {
   it("pinnt WEAPON_VFX_KUEHL_CHROMA exakt (Sweep-Auswahl, kein soul_beacon-Eintrag)", () => {
     expect(WEAPON_VFX_KUEHL_CHROMA).toEqual({
-      frost: { chroma: 0.2 },
-      eternal_winter: { chroma: 0.24 },
+      frost: { chroma: 0.28 },
+      eternal_winter: { chroma: 0.28 },
     });
     expect(WEAPON_VFX_KUEHL_CHROMA.soul_beacon).toBeUndefined();
     expect(weaponVfxKuehlChroma("soul_beacon")).toBe(0);
@@ -84,19 +84,19 @@ describe("palette-kuehl: Kuehl-Chroma-Push (Lane m11-palette-kuehl-chroma K3)", 
   });
 
   it("Kern-Chroma-Konstanten: Instanz-Farbe der kuehlen Signaturen gepinnt", () => {
-    // Erwartete Tripel aus dem gerenderten Beleg (palette-kuehl-probe-ist-k2.json,
+    // Erwartete Tripel aus dem gerenderten Beleg (palette-kuehl-probe-nachher-palette2.json,
     // TS-Spiegel-Kette === Shader-Seite): frost Eisblau, ew Kuehl-Blaugrau, soul Cyan.
     const frost = instanceTriple("frost");
-    expect(frost[0]).toBeCloseTo(0.3645, 3);
-    expect(frost[1]).toBeCloseTo(0.4947, 3);
-    expect(frost[2]).toBeCloseTo(0.5645, 3);
-    expect(chromaOf(...frost)).toBeCloseTo(0.2, 6); // No-Clamp: chroma(nach) === target
+    expect(frost[0]).toBeCloseTo(0.3248, 3);
+    expect(frost[1]).toBeCloseTo(0.5071, 3);
+    expect(frost[2]).toBeCloseTo(0.6048, 3);
+    expect(chromaOf(...frost)).toBeCloseTo(0.28, 6); // No-Clamp: chroma(nach) === target
 
     const ew = instanceTriple("eternal_winter");
-    expect(ew[0]).toBeCloseTo(0.4787, 3);
-    expect(ew[1]).toBeCloseTo(0.6561, 3);
-    expect(ew[2]).toBeCloseTo(0.7187, 3);
-    expect(chromaOf(...ew)).toBeCloseTo(0.24, 6);
+    expect(ew[0]).toBeCloseTo(0.4568, 3);
+    expect(ew[1]).toBeCloseTo(0.6638, 3);
+    expect(ew[2]).toBeCloseTo(0.7368, 3);
+    expect(chromaOf(...ew)).toBeCloseTo(0.28, 6);
 
     // soul_beacon: OHNE Push — Kern-Tint-Ergebnis unveraendert (kein grauer Ausgleich).
     const soul = instanceTriple("soul_beacon");

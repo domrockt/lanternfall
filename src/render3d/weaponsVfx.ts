@@ -341,21 +341,22 @@ export function coreTintTriple(
  * Lane-Doku, der automatische „kleinster-Wert“-Pick 0.12 wäre für ew ein
  * No-op gegenüber der K1-Baseline, weil der post-Chroma-Floor (post-dim-glow)
  * bereits anhebt):
- * - frost (Plan-Chroma 0.0494, Hue ~202°): 0.20 → gerendert 0.145 (+36 % ggü.
- *   K1-Baseline 0.106), Hue 201.8°, Near-White 0 %, No-Clamp.
- * - eternal_winter (Plan-Chroma 0.0902, Hue ~196°): 0.24 → gerendert 0.145
- *   (+16 % ggü. K1-Baseline 0.125), Hue 196.6°, Near-White 0 %, No-Clamp —
- *   hoehrer Zielwert, weil post den Push bei ew-Blaustich staerker frisst.
- * soul_beacon FEHLT absichtlich: gerendertes Kern-Chroma 0.081 (>= Gate 0.05
- * mit Rand) und klare Cyan-Lesung im K1-Crop — kein Eingriff nötig.
+ * - frost (Plan-Chroma 0.0494, Hue ~202°): 0.28 → gerendert ~0.199 (Sweep) /
+ *   0.20 → 0.145. AD-Runde 1 (Note 3, „Glow waescht aus“) → hoechster
+ *   Gitterwert gewählt: der Falloff/Bloom lebt von der QUCELLEN-Sättigung.
+ * - eternal_winter (Plan-Chroma 0.0902, Hue ~196°): 0.28 → gerendert ~0.154
+ *   (Sweep) / 0.24 → 0.145. Gleiche AD-Begründung; ew-Blaustich wird von post
+ *   am stärksten gefressen, daher ebenfalls der höchste gemessene Wert.
+ * soul_beacon FEHLT absichtlich: gerendertes Kern-Chroma 0.087–0.108 (>= Gate
+ * 0.05 mit Rand) und AD-PASS 4 — Referenz, kein Eingriff nötig.
  * Hue-Band 165–210° wird durch den Push ERHALTEN (Richtung Luma-Pol längs der
  * bestehenden Chroma-Achse, keine Rotation) — belegt in
  * tests/render3d-palette-kuehl.test.ts. Alle anderen Ids (auch ember/warm)
  * fehlen hier → Identität (bitgleich, Warm-Guard).
  */
 export const WEAPON_VFX_KUEHL_CHROMA: Readonly<Record<string, { chroma: number }>> = {
-  frost: { chroma: 0.2 },
-  eternal_winter: { chroma: 0.24 },
+  frost: { chroma: 0.28 },
+  eternal_winter: { chroma: 0.28 },
 };
 
 /** Kuehl-Chroma-Zugriff mit Identitäts-Default 0 (Konstruktor-Zeit, kein Hot-Path). */

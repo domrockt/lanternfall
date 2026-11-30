@@ -40055,25 +40055,36 @@
       "id": 23463,
       "title": "m11-palette-kuehl-chroma K3: gepinnter Test tests/render3d-palette-kuehl.test.ts",
       "description": "AK: Test pinnt Kern-Chroma-Konstanten der 3 kuehlen Signaturen (frost/eternal_winter/soul_beacon), Warm-Farben bitgleich (ember/lantern/flail/wrath/thunder Kern-Pins unveraendert), Palette-Guard-Invariante; npx vitest run tests/render3d-palette-kuehl.test.ts gruen.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T03:41:21Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet: gepinnter Test tests/render3d-palette-kuehl.test.ts"
+        },
+        {
+          "at": "2026-11-30T03:53:44Z",
+          "by": "build",
+          "text": "doing → done: K3: tests/render3d-palette-kuehl.test.ts 9/9 gruen (Pins: Tabelle, Instanz-Tripel, Hue-Band+Erhalt, Luma-Band, No-Clamp, Warm-Guard, Palette-Guard). tsc rc=0. Befund: groundtex-chunkvariant Timeout-Flake bei Load 31/20 Kernen, mit --testTimeout=30000 gruen — fremde Datei, gemeldet in Lane-Doku."
         }
       ],
       "created": "2026-11-30T02:59:11Z",
-      "updated": "2026-11-30T03:41:21Z"
+      "updated": "2026-11-30T03:53:44Z"
     },
     {
       "id": 23464,
       "title": "m11-palette-kuehl-chroma K4: Nachher-Probe + Kontaktbogen + Abnahme",
       "description": "AK: frozen fx-shapes-Probe --tag=nachher-palette: gerendertes Kern-Chroma frost/eternal_winter/soul_beacon >= 0.05, Near-White < 4 %, Luma-Band unveraendert; Kontaktbogen shots/abnahme/m11-palette-kuehl-*.png; art-director-Stichprobe >= 4/5 je Element; Lane-Doku + .lane-done; tsc/build/Full-Suite gruen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T03:53:45Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: frozen fx-shapes-Probe --tag=nachher-palette + Kontaktbogen + AD-Stichprobe"
+        }
+      ],
       "created": "2026-11-30T02:59:11Z",
-      "updated": "2026-11-30T02:59:11Z"
+      "updated": "2026-11-30T03:53:45Z"
     }
   ]
 }
