@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25424,
+  "next": 25428,
   "cards": [
     {
       "id": 1,
@@ -43744,6 +43744,110 @@
       ],
       "created": "2026-11-30T11:08:37Z",
       "updated": "2026-11-30T11:48:38Z"
+    },
+    {
+      "id": 25424,
+      "title": "m11-render3d-sight-lookat-naechste K1: Vorher-Beleg Distanz geframte Instanz vs. Anker je Rezept",
+      "description": "Probe-JSON: für jede Ruine (ruin_well/statue/stairs/fallen_arch) Distanz des von resolveSightLookAtFromStatus geframten Exemplars (instances/samples[0]) zur nächsten wispRuinAnchors-Instanz. Abnahme: Vorher-JSON in ~/games/.evidence/m11-render3d-sight-lookat-naechste/vorher.json committed + in Lane-Doku referenziert.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T11:46:54Z",
+          "by": "build",
+          "text": "todo → doing: K1 Start: Vorher-Probe (Distanz geframte Instanz vs. Anker je Rezept) — Reproduktion des K4-Befunds der wisp-drift-clamp-Lane."
+        },
+        {
+          "at": "2026-11-30T11:49:44Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe scripts/m11-sight-lookat-naechste-probe.mjs, vorher.json in ~/games/.evidence/m11-render3d-sight-lookat-naechste/ — Distanzen 3,99/2,67/3,00/2,70 m reproduziert; Zusatzbefund n=1 je Landmark-Rezept. Commit 343f2e7d."
+        },
+        {
+          "at": "2026-11-30T12:05:49+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25336, Merge branch m11-render3d-sight-lookat-naechste"
+        }
+      ],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:49:44Z"
+    },
+    {
+      "id": 25425,
+      "title": "m11-render3d-sight-lookat-naechste K2: Fix nearest-instance + ?sightAnchor=<id>",
+      "description": "resolveSightLookAtFromStatus bevorzugt die Instanz nächst zur Spieler-Pose (deterministisch bei Gleichstand: Listenreihenfolge); Option ?sightAnchor=<typeId> übergibt Anker-Position direkt an die Probe (wispRuinAnchors nur lesend importiert, KEINE Edits an details.ts/propsGltf.ts/worldfield.ts). Kein Spielverhalten außer Framing.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T11:49:44Z",
+          "by": "build",
+          "text": "todo → doing: K2 Start: resolveSightLookAtFromStatus + optionale Pose (nearest, deterministisch) und ?sightAnchor=<typeId> (Anker-Übergabe, wispRuinAnchors nur lesend importiert)."
+        },
+        {
+          "at": "2026-11-30T11:51:54Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Commit 84051812 — nearest-Pose-Wahl deterministisch, ?sightAnchor=<typeId> + sight.setAnchor; Erhalt-Pins grün (23 Tests sight-lookat+wisp-drift-clamp)."
+        },
+        {
+          "at": "2026-11-30T12:05:49+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25337, Merge branch m11-render3d-sight-lookat-naechste"
+        }
+      ],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:51:54Z"
+    },
+    {
+      "id": 25426,
+      "title": "m11-render3d-sight-lookat-naechste K3: Unit-Tests tests/render3d-sight-lookat-naechste.test.ts",
+      "description": "Nearest-Wahl, Determinismus bei Gleichstand, Pins: Alter Pfad ohne Pose/Parameter bitgleich (Erhalt sight-lookat-Hook-Lane). Alle Tests grün.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T11:50:54Z",
+          "by": "build",
+          "text": "todo → doing: K3 Start: tests/render3d-sight-lookat-naechste.test.ts — Nearest-Wahl, Determinismus, ?sightAnchor-Auflösung, Erhalt-Pins."
+        },
+        {
+          "at": "2026-11-30T11:51:48Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: tests/render3d-sight-lookat-naechste.test.ts, 11 Tests grün (tsc clean); Erhalt-Pins sight-lookat.test.ts ebenfalls grün. Commit 7b266203."
+        },
+        {
+          "at": "2026-11-30T12:05:49+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25338, Merge branch m11-render3d-sight-lookat-naechste"
+        }
+      ],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:51:48Z"
+    },
+    {
+      "id": 25427,
+      "title": "m11-render3d-sight-lookat-naechste K4: Nah-Shots der 4 Anker",
+      "description": "Nah-Shots der 4 Ruinen-Anker (?sightAnchor=...), Framing-Ziel = Anker-Exemplar. Gate: Distanz Anker -> Framing-Ziel < 0,5 m je Anker (Probe-JSON + shots/abnahme/m11-sight-lookat-naechste-*.png in git, Mess-JSON nach ~/games/.evidence/).",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T11:51:59Z",
+          "by": "build",
+          "text": "todo → doing: K4 Start: npm run build, Browser-Probe ?sightAnchor je Anker (closeup+hideHero), Gate Distanz Anker→Framing-Ziel < 0,5 m, Shots nach shots/abnahme/."
+        },
+        {
+          "at": "2026-11-30T11:58:24Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig: Commit aef48359 — alle 4 Anker Framing-Ziel = Anker (0,000 m < 0,5 m, Gate PASS), 4 Abnahme-Shots in shots/abnahme/, nachher.json in ~/games/.evidence/. 4747 Tests grün, Build grün."
+        },
+        {
+          "at": "2026-11-30T12:05:49+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #25339, Merge branch m11-render3d-sight-lookat-naechste"
+        }
+      ],
+      "created": "2026-11-30T11:41:24Z",
+      "updated": "2026-11-30T11:58:24Z"
     }
   ]
 }
