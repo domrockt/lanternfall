@@ -73,4 +73,43 @@ fremden Tests laufen auf dem Lane-Branch ROT (Belege für den Bedarf:
 Anfrage in `/home/ai/games/.dispatch/requests.md`, Zeile m11-worldgen-props-placeprops-marge).
 Der Merge-Job/Lead muss die 2 Baselines mitziehen oder als Folge-Karte ablegen.
 
-## K4 — Nachher-Probe G5-ost + Kontaktbogen (#24908)
+## K4 — Nachher-Probe G5-ost + Kontaktbogen (#24908) — done
+
+Probe mit dem fixierten Kulisse-Probe-Skript (`scripts/m11-kulisse-kante-sued-probe.mjs`,
+`--tag=nachher-placepropsmarge`, echte Dev-Page, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig, kein SwiftShader):
+`~/games/.evidence/m11-worldgen-props-placeprops-marge/nachher-placepropsmarge-probe.json`
+
+- **G5-ost: −0.05, unverändert (pass:false)** — gleich zur Kulisse-Baseline nachher8.
+  Der Messwert misst die Luma-Höhen-Gradient am Wand-Slab (Kulisse-Hebel, laufende Lane
+  m11-render3d-kulisse-fix-sued).
+- **Der Prop-Clipper an der Ost-Kante ist WEG (Messung + Sicht):** Kapellenwand-Basis
+  (126.727, 6.965) wird nicht mehr platziert (K3-Test gepinnt); nächste gerenderte
+  Prop-Instanz zum G5-Messpunkt (127.9, z 9) ist jetzt 2.37 m entfernt
+  (`nachher-nahkante-gerendert.json`, Bindungs-Jitter-Replik). Kontaktbogen:
+  `shots/abnahme/m11-props-placeprops-marge-kontaktbogen-kante-ost.png` (oben Kulisse-
+  Vorher mit Kapellenwand-Objekt an der Wand, unten nachher — Objekt weg) +
+  `…-kante-ost-nachher.png`, `…-overview-nachher.png`.
+
+### Offene Punkte
+
+1. **Bindungs-Jitter-Overshoot (render3d, Folgebedarf):** `bindingOffsetPosition`
+   (propsGltf.ts, Jitter 2–4 m) kann Kernband-Basen über die Feldflucht schieben —
+   gemessen: `ruin_column` Basis (126.444, 6.353) → gerendert (128.003, 2.672), also
+   AUF der Wandflucht x = 128, im wallProfile-Band z 2–11 des G5-ost-Profils; ebenso
+   `moor_mushroom` → (128.413, 44.45). Die worldgen-Marge kann das nicht verhindern
+   (Abstand Basis→Kante 1,56 m < Jitter-Maximum 4 m). Hebel wäre ein Clamp der
+   gerenderten Position auf die 1,5-m-Marge in `bindingOffsetPosition` — Datei fremd
+   (propsGltf.ts, laufende Claims), Bedarf als Zeile in requests.md eingetragen.
+2. **Fremd-Test-Baselines** (pilz-tris-budget Golden 313→306, ruinen-props Toleranz
+   0.8→0.75): per Supervisor-Steer zurückgesetzt, laufen auf dem Lane-Branch rot —
+   Merge-Job/Lead muss mitziehen (Beleg + Begründung: K3-Abschnitt, requests.md).
+
+## Resultate
+
+| Karte | Status | Beleg |
+|---|---|---|
+| #24905 K1 Vorher-Probe | done | vorher-placeprops-randband.json (25 Band-Instanzen; Kapellenwand-Kette Basis 126.727/6.965 → gerendert 128.614/9.027 = Empirie), Commit aac89d4f |
+| #24906 K2 placeProps-Marge | done | props.ts rejectFeldrandMarge + Garantie-Guard, tsc rc=0, Commit f668379c |
+| #24907 K3 Test | done | worldgen-props-randmarge.test.ts 4/4 grün, Commit 23038974 |
+| #24908 K4 Nachher-Probe | done | nachher-placepropsmarge-probe.json (G5-ost −0.05, Prop-Clipper weg, nächstes gerendertes Prop 2.37 m), Kontaktbogen shots/abnahme/m11-props-placeprops-marge-kontaktbogen-kante-ost.png |
