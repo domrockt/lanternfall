@@ -1198,9 +1198,12 @@ export class SimBindSource implements SimSource {
   }
 }
 
-/** Fabrik für main.ts (K2-Injektion) und Tests. */
-export function createSimBindSource(seed = SIM_BIND_SEED): SimBindSource {
-  return new SimBindSource(seed);
+/** Fabrik für main.ts (K2-Injektion) und Tests (K2 runsource: { combat: true }). */
+export function createSimBindSource(
+  seed = SIM_BIND_SEED,
+  opts?: { combat?: boolean },
+): SimBindSource {
+  return new SimBindSource(seed, opts);
 }
 
 /** EnemyMirrorSource-Form ist erfüllt (strukturell, siehe BindEnemy). */
