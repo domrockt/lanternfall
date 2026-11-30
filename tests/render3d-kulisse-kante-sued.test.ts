@@ -41,6 +41,7 @@ import {
   SOUTH_LIP_BAND,
   SOUTH_WET_BAND,
   VOID_FLOOR_TINT,
+  WALL_CROWN_TINT_CAP,
   WALL_FACE_GRAD,
   WALL_SEG_WIDTH,
   backdropTopM,
@@ -63,9 +64,9 @@ describe("kulisse-fix-sued K1: S-Klippe + Nassband + Moor-Bäume", () => {
   it("Nassband: z ∈ [−3,0] mit dunklem Fuß-Gradient (G4-Hebel, role-3 fog/mist-Keep)", () => {
     expect(SOUTH_WET_BAND.zMin).toBe(-3);
     expect(SOUTH_WET_BAND.zMax).toBe(0);
-    expect(SOUTH_WET_BAND.tintNear).toBeLessThan(SOUTH_WET_BAND.tintFar);
-    expect(BACKDROP_FOG_KEEP).toBeGreaterThan(0);
-    expect(BACKDROP_FOG_KEEP).toBeLessThan(1);
+    expect(SOUTH_WET_BAND.tintNear).toBe(0.1);
+    expect(SOUTH_WET_BAND.tintFar).toBe(0.28);
+    expect(BACKDROP_FOG_KEEP).toBe(0.35); // kalibriert (nachher3/4: Mist dominiert)
   });
 
   it("Moor-Baum-Band (R1b): L3-Pin — Kronen ≤ 5.0 m Welthöhe, ≥ 3 m Abstand zur Klippe", () => {
@@ -83,10 +84,12 @@ describe("kulisse-fix-sued K1: S-Klippe + Nassband + Moor-Bäume", () => {
 });
 
 describe("kulisse-fix-sued K2: wall() Gradient + Segmentbreiten", () => {
-  it("Vertikal-Gradient: Krone hell, Fuß dunkel (G5 war INVERTIERT)", () => {
+  it("Vertikal-Gradient: Krone hell, Fuß dunkel (G5 war INVERTIERT); Moos-Kronen-Bande gecappt (AD-Fix: kein Neongrün)", () => {
     expect(WALL_FACE_GRAD.top).toBe(5.2);
     expect(WALL_FACE_GRAD.foot).toBe(0.55);
     expect(WALL_FACE_GRAD.top).toBeGreaterThan(WALL_FACE_GRAD.foot);
+    expect(WALL_CROWN_TINT_CAP).toBe(2.7);
+    expect(WALL_CROWN_TINT_CAP).toBeLessThan(WALL_FACE_GRAD.top);
   });
 
   it("Segmentbreiten gehasht 1.2–2.8 m (kein 2-m-Rhythmus)", () => {

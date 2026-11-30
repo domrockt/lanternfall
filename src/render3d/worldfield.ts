@@ -332,6 +332,17 @@ export const FOG_BANK_TOP_M = 22;
 const FOG_KEEP_GLSL = BACKDROP_FOG_KEEP.toFixed(2);
 const BANK_GAIN_GLSL = FOG_BANK_GAIN.toFixed(2);
 
+/**
+ * K2-AD-Fix (kulisse-fix-sued, AD-Runde 1): die Moos-Kronen-Bande der Felswände
+ * (uRockCrown, crownMask) wird NICHT mit WALL_FACE_GRAD.top skaliert — bei
+ * top 5.2 las sie als Neongrün-Streifen an der Wandkante (AD: "Debug/Laserzaun",
+ * west/ost-nachher). Cap = der Wert vor Kalibration 2 (2.7): die Krone liest
+ * wie vor der Lane, der restliche Face-Gradient trägt G5 weiter (wallTop-Mess-
+ * punkt y=2.2 liegt außerhalb der crownMask, G5-west unverändert).
+ */
+export const WALL_CROWN_TINT_CAP = 2.7;
+const WALL_CROWN_CAP_GLSL = WALL_CROWN_TINT_CAP.toFixed(2);
+
 /** Licht-Rampen-Hebel für Fels-Flanken (K4): Flanken etwas heller als die
  *  Kronen-Schatten, nicht schwarz absaufen (Briefing Punkt 5). Werte werden
  *  in K4 gegen die Probe-Gates G4/G5 verbindlich justiert. */
@@ -613,7 +624,7 @@ void main() {
     // K3 (kulisse-fix-sued): Nebelhorizont-Bahn (role 4) — flache uFog-Bahn
     // ohne Distanznebel/Mist/Toon (sie selbst IST der Horizont hinter dem
     // Backdrop-Waldrand, heller als der vernebelte Himmel → G6-Referenz).
-    gl_FragColor = vec4(toLinear(uFog * ${BANK_GAIN_GLSL}), 1.0);
+    gl_FragColor = vec4(toLinear(uFog * vTint), 1.0);
     return;
   }
   if (vRock.x > 2.5) {
@@ -648,7 +659,9 @@ void main() {
     // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
     // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
     rock *= mix(1.0 - ${ROCK_AO_S_GLSL} * 0.5, 1.0, smoothstep(0.0, ${ROCK_AO_B_GLSL}, dBot));
-    gl_FragColor = vec4(toLinear(applyToonRamp(rock * vTint, nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
+    // K2-AD-Fix (kulisse-fix-sued): Moos-Kronen-Bande vom Gradient-Top abkoppeln
+    // (crownMask → Cap), sonst liest die Mooskante bei top 5.2 als Neongrün.
+    gl_FragColor = vec4(toLinear(applyToonRamp(rock * mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask), nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
@@ -1177,7 +1190,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
 
   // Stein-Splat der Felsmauern / dunkle Totwald-Silhouette / Außenboden.
   const ROCK: [number, number, number, number, number, number] = [0, 0, 0, 0, 1, 0];
-  const WOOD: [number, number, number, number, number, number] = [0, 0, 0.5, 0, 0, 0.5];
+  // K3-AD-Fix (kulisse-fix-sued, AD-Runde 1): Totwald-Silhouette dunkelgrau-braun
+  // (Stein + Wurzeln) statt Moos-grün — der role-3-Keep entzaubert das Backdrop,
+  // die alte Moos-Wood-Mischung las als "hellgrün-gestreifte Hecke" (AD,
+  // nord/overview-nachher). ZIELBILD: dunkle Baumlinie vor heller Fog-Bank.
+  const WOOD: [number, number, number, number, number, number] = [0, 0, 0, 0, 0.55, 0.45];
   const GULF: [number, number, number, number, number, number] = [1, 0, 0, 0, 0, 0];
 
   const segs = Math.ceil(F / BARRIER_SEG_M);
@@ -1266,9 +1283,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     const x1 = (F * (s + 1)) / segs;
     const hv = hashR(s, 0x44e4, SEED ^ 0x9a77c);
     // Südklippe dunkel (Schattenseite, liest als Fels im Moorwasser-Schatten):
-    // Grundgradient 0.3 (Fuß) → 0.7 (Krone), je Segment leicht gehasht (±0.04).
-    const tintFoot = SOUTH_FACE_TINT.foot + 0.08 * hv - 0.04;
-    const tintCrown = SOUTH_FACE_TINT.crown + 0.08 * hv - 0.04;
+    // Grundgradient 0.3 (Fuß) → 0.7 (Krone), je Segment gehasht (±0.10 — AD-Fix
+    // Runde 1: mechanische Gleichförmigkeit brechen; die Foot/Crown-DIFFERENZ
+    // (G1) bleibt unverändert, nur das Absolutniveau variiert je Segment).
+    const tintFoot = SOUTH_FACE_TINT.foot + 0.2 * hv - 0.1;
+    const tintCrown = SOUTH_FACE_TINT.crown + 0.2 * hv - 0.1;
     const mark = buf.pos.length / 3;
     barrierQuad(
       buf,
@@ -1319,17 +1338,47 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * hashR(s, 0xb003, SEED ^ 0x8e12);
       const w = MOOR_TREE_BAND.widthMin + (MOOR_TREE_BAND.widthMax - MOOR_TREE_BAND.widthMin) * hashR(s, 0xb004, SEED ^ 0x8e13);
       const tint = MOOR_TREE_BAND.tintMin + (MOOR_TREE_BAND.tintMax - MOOR_TREE_BAND.tintMin) * hashR(s, 0xb005, SEED ^ 0x8e14);
+      // K1-AD-Fix (kulisse-fix-sued, AD-Runde 1): einzelne Voll-Quads lasen als
+      // "kronenlose Schräg-Slabs"/Pfähle — jetzt gestufte Tannen-Silhouette:
+      // schlanker Stamm (unteres Drittel) + zwei Kronenstufen (breit→schmal).
+      // Keine Überlappung (aneinanderstoßende Bänder, gleiche Ebene → kein
+      // Z-Fighting); Kronenspitze bleibt topY ≤ 5.0 (L3-Pin).
+      const trunkW = w * 0.55;
+      const h1 = floorY + 0.45 * (topY - floorY);
+      const h2 = floorY + 0.72 * (topY - floorY);
       const mark = buf.pos.length / 3;
       barrierQuad(
         buf,
-        [cx - w / 2, floorY, zt],
-        [cx + w / 2, floorY, zt],
-        [cx + w / 2, topY, zt],
-        [cx - w / 2, topY, zt],
+        [cx - trunkW / 2, floorY, zt],
+        [cx + trunkW / 2, floorY, zt],
+        [cx + trunkW / 2, h1, zt],
+        [cx - trunkW / 2, h1, zt],
+        [0, 0, -1],
+        tint * 0.8,
+      );
+      barrierWeights(buf, mark, WOOD);
+      const mark2 = buf.pos.length / 3;
+      barrierQuad(
+        buf,
+        [cx - w, h1, zt],
+        [cx + w, h1, zt],
+        [cx + w, h2, zt],
+        [cx - w, h2, zt],
         [0, 0, -1],
         tint,
       );
-      barrierWeights(buf, mark, WOOD);
+      barrierWeights(buf, mark2, WOOD);
+      const mark3 = buf.pos.length / 3;
+      barrierQuad(
+        buf,
+        [cx - w * 0.65, h2, zt],
+        [cx + w * 0.65, h2, zt],
+        [cx + w * 0.65, topY, zt],
+        [cx - w * 0.65, topY, zt],
+        [0, 0, -1],
+        tint * 1.1,
+      );
+      barrierWeights(buf, mark3, WOOD);
       x += step;
       s++;
     }
@@ -1397,12 +1446,17 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // Strahlen der Probe (z=160, y=16 → Ray-Höhe ~20 m an z=FOG_BANK_Z) die
   // Bahn treffen; nur Nord, weil die Overview-Kamera von O nach W blickt und
   // W/E-Referenzen außerhalb des Frames liegen (nachher2-Befund).
+  // AD-Fix Runde 1: Spannweite auf die fogRef-Abdeckung begrenzt (x 4–96,
+  // vorher −8–140 — las als harte geometrische Fläche in der Overview) und
+  // die Oberkante um 8 % abgedunkelt (weiche Kante gegen den Himmel; an der
+  // Ray-Höhe ~20 m bleiben ~97 % des Gains → G6 bleibt).
   {
     const mark = buf.pos.length / 3;
     const bz = FOG_BANK_Z_M;
-    const bx0 = -(CROWN + BACKDROP_CROWN_M);
-    const bx1 = F + CROWN + BACKDROP_CROWN_M;
-    barrierQuad(buf, [bx0, deepY, bz], [bx1, deepY, bz], [bx1, FOG_BANK_TOP_M, bz], [bx0, FOG_BANK_TOP_M, bz], [0, 0, -1], 1);
+    const bx0 = 4;
+    const bx1 = 96;
+    const bankTop = FOG_BANK_GAIN * 0.92;
+    barrierQuad(buf, [bx0, deepY, bz], [bx1, deepY, bz], [bx1, FOG_BANK_TOP_M, bz], [bx0, FOG_BANK_TOP_M, bz], [0, 0, -1], [FOG_BANK_GAIN, FOG_BANK_GAIN, bankTop, bankTop]);
     barrierWeights(buf, mark, WOOD);
     barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, FOG_BANK_TOP_M, deepY);
   }
