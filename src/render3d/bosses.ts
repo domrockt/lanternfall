@@ -2378,12 +2378,18 @@ export const MOOR_QUEEN_GLOW_TICKS = 96;
 /** Grund-Opazität der Glow-Spots (additiv) + Pulsamplitude drumherum. */
 export const MOOR_QUEEN_GLOW_BASE = 0.55;
 export const MOOR_QUEEN_GLOW_PULSE = 0.25;
-/** Glow-Spot-Positionen als Höhen-Anteile der Boss-Höhe + Front-Offset (m):
- *  Krone (0,96), Brust/Umhang (0,60), Moos-Sockel (0,08) — ZIELBILD-Merkmale. */
+/** Glow-Spot-Höhen als Anteile der Boss-Höhe: Krone (0,96), Brust/Umhang
+ *  (0,62), Moos-Sockel (0,08) — ZIELBILD-Merkmale. z = Fallback-Front-Offset,
+ *  wirksam nur, wenn der Konstruktions-Raycast keine Oberfläche findet; die
+ *  wirksame Position wird EINMAL pro Layer auf die echte GLB-Front-Oberfläche
+ *  gesetzt (Raycast von vorn, +3 % h Abstand — Iteration 2: 5 % lasen sich
+ *  im Closeup noch als schwebende Kugel, Parallax). Probe-Befund 1: feste
+ *  z-Werte (0,10–0,16 m) lagen IM Körper (Modelltiefe ~1,49 m) und lasen
+ *  sich als gelbweißer Blob mit Quadrat-Artefakt durchs transparente Material. */
 export const MOOR_QUEEN_GLOW_SPOTS = [
-  { frac: 0.96, z: 0.10, scaleFrac: 0.12 },
-  { frac: 0.6, z: 0.14, scaleFrac: 0.2 },
-  { frac: 0.08, z: 0.16, scaleFrac: 0.26 },
+  { frac: 0.96, z: 0.1, scaleFrac: 0.12 },
+  { frac: 0.72, z: 0.4, scaleFrac: 0.14 },
+  { frac: 0.08, z: 0.6, scaleFrac: 0.26 },
 ] as const;
 
 /** Pose der moor_queen zu einem Sim-Tick (Winkel rad, lift in Metern). */
@@ -2497,10 +2503,22 @@ export class MoorQueenPropLayer {
 
     // Türkis-Glow-Akzente (adRestpunkt der Asset-Lane): additive Sprites an
     // der Glow-Gruppe (folgt dem Körper). Texture/Materials EINMAL allokiert;
-    // update() schreibt nur Opazitäten.
+    // update() schreibt nur Opazitäten. Position: Raycast von vorn auf die
+    // echte GLB-Oberfläche (einmalig, Konstruktion) + 5 % h Abstand — feste
+    // z-Werte lagen im Körper (Probe-Befund, siehe MOOR_QUEEN_GLOW_SPOTS).
     const glowTex = makeGlowSpotTexture();
     this.glow = new THREE.Group();
+    this.body.updateMatrixWorld(true);
+    const surfaceRay = new THREE.Raycaster();
+    surfaceRay.far = 8;
+    const rayOrigin = new THREE.Vector3();
+    const rayDir = new THREE.Vector3(0, 0, -1);
     for (const spot of MOOR_QUEEN_GLOW_SPOTS) {
+      const yLocal = (spot.frac - 0.55) * h;
+      rayOrigin.set(0, yLocal, 4);
+      surfaceRay.set(rayOrigin, rayDir);
+      const hits = surfaceRay.intersectObject(mesh, false);
+      const z = hits.length > 0 ? hits[0].point.z + 0.03 * h : spot.z;
       const m = new THREE.SpriteMaterial({
         map: glowTex,
         color: MOOR_QUEEN_GLOW_COLOR,
@@ -2511,7 +2529,7 @@ export class MoorQueenPropLayer {
       });
       this.glowMats.push(m);
       const s = new THREE.Sprite(m);
-      s.position.set(0, (spot.frac - 0.55) * h, spot.z);
+      s.position.set(0, yLocal, z);
       s.scale.setScalar(spot.scaleFrac * h);
       this.glow.add(s);
     }
