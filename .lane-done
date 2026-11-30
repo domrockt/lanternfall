@@ -1,0 +1,19 @@
+Lane m11-assets-waffen-fx-sprites abgeschlossen (2026-11-30).
+
+- K1 Spec-Tabelle für 12 Waffen-/Evo-Signaturen (Element, gepinnte Farben aus
+  palette.ts/gen-fx.ts — nur gelesen, Sprite-Arten, Form-Ideen aus
+  REF-effekt-winter + ZIELBILD): Commit edaa433e.
+- K2+K3 Forge-Bake: 12/12 Signaturen, 26 `kind: picture`-Jobs (512 px,
+  variants 4), 83 PNGs in public/v2/fx/ (512 px RGBA, 13,5 MB), Namensschema
+  <waffe/evo>-<art>-f<N>.png (Key = f0), Flipbook 4-8 Frames deterministisch
+  abgeleitet. Je Signatur eigener Commit (11 Bakes + 1 Spec).
+- K4 art-director: PASS 12/12 (ø 4,1/5, frost 5/5 Referenzniveau, "muss neu:
+  nichts") gegen REF-effekt-winter.png + ZIELBILD; Element je Standbild ohne
+  Beschriftung erkennbar. Kontaktbögen: shots/abnahme/m11-assets-waffen-fx-sprites-*.png.
+- fx-shapes-K4-FAIL (formlose Radial-Blobs, Note 2) behoben: alle 12 Signaturen
+  zeigen gemalte, facettierte Formen.
+- Bindung NICHT Teil der Lane (Absprache): 0 Edits an src/render3d/fx.ts,
+  weaponsVfx.ts, palette.ts, post.ts; keine Spielverhaltensänderung;
+  npx tsc --noEmit grün. Verbrauch = fx.ts-Verbrauchs-Job der Disponentin.
+- Belege: ~/games/.evidence/m11-assets-waffen-fx-sprites/ (Varianten-Kontaktbögen,
+  Abnahme-Kopien). Offen: optionale AD-Minors als Polier-Karte (Lane-Doku).
