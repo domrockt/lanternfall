@@ -1,0 +1,10 @@
+Lane m11-assets-humanoid5-rejudge — AD-Re-Urteil der 5 Humanoid-Gegner nach gelandeten Forge-Hebeln (face_bias 18, Despeckle-Pin-Schutz, Repost-QA).
+
+Ergebnis: PASS — 5/5 Figuren Note 4/5 (voidcaller-4e14, lich-341a, witchling-034c, banshee-aa81, cultist-6489). Kriterium war Note >= 4/5 bei 4 von 5.
+- Profil-Gesicht (dir2/dir6) bei allen 5 behoben; Runde 2 zeigte voidcaller im Profil ohne Kapuze (nackter Kopf) — behoben, keine Regression der Silhouetten.
+- voidcaller-Sigil: 0,85 % Pin-Anteil visuell ausreichend klar auf Kontaktbogen und Albedo; pin_radius 36 nicht noetig.
+- Kein FAIL -> kein smithy-Hebel, kein Re-Forge (K2-Bremse eingehalten). Beobachtung cultist dir2 (schmaler Gesichts-Saum) ohne Handlungsbedarf dokumentiert.
+- Bindender Rezept-Standard documented-only: face_bias 18 fuer Kapuzen-/Masken-Humanoide. Rezept-Dateien nicht angefasst; Forge-Owner (Theo/Nora) per teamchat informiert.
+
+Belege: docs/lanes/m11-assets-humanoid5-rejudge.md (Urteilstabelle), shots/abnahme/m11-humanoid5-rejudge-{cultist,banshee,witchling,lich,voidcaller}.png, done-Ordner ~/games/.assetforge/done/20261129-*-{voidcaller-4e14,lich-341a,witchling-034c,banshee-aa81,cultist-6489}, face-bias-Vergleich ~/games/.evidence/m11-assets-enemies-forge-rest/face-bias-vergleich-voidcaller.png.
+Commit: a6f5c805. Erhalt: keine Edits an assets/, public/, src/, scripts/; keine neuen Forge-Jobs.
