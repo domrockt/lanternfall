@@ -111,7 +111,10 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
 ## Offene Punkte
 
 1. **4 dev=2-Fälle** (3 Gegenprobe + 1 main-Stand): Saum-/Sichtbarkeits-Semantik
-   vs. binäre JS-Geometrie. Bedarf in `.dispatch/requests.md`; Optionen:
+   vs. binäre JS-Geometrie. Bedarf in `.dispatch/requests.md`; **Eskalation
+   2026-11-30 an Argus gepostet (Team-Chat cd3443, Karte #25473)** — keine
+   Entscheidung eingegangen, K2 bleibt blocked, Lane endet ohne `.lane-done`.
+   Optionen:
    (a) Torformulierung an Sichtbarkeits-Semantik koppeln, (b) JS-Truth um
    Shader-Saum erweitern (water.ts — fremd), (c) drittes Messbein (z. B.
    Render-Target-Vergleich mit Silhouetten-Maske statt Luminanz).
