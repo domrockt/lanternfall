@@ -43346,41 +43346,65 @@
       "id": 25080,
       "title": "m11-render3d-wisp-drift-clamp K1: Vorher-Messung Wisp-Drift an Ruinen-Ankern",
       "description": "AK: scripts/m11-wisp-drift-clamp-probe.mjs (NEU, kein Konflikt mit m11-kulisse-*.mjs-Claim) misst je Ruinen-Anker (alle 4) boundCount im 1,0-m-Radius und centerDist über Drift-Samples (rendernahe Position = Basis + wispDrift); JSON nach ~/games/.evidence/m11-render3d-wisp-drift-clamp/vorher.json, committet BEVOR der Fix beginnt.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:01:39Z",
+          "by": "build",
+          "text": "todo → done: lane #24748, Merge 6f0c37b6"
+        }
+      ],
       "created": "2026-11-30T11:01:20Z",
-      "updated": "2026-11-30T11:01:20Z"
+      "updated": "2026-11-30T11:01:39Z"
     },
     {
       "id": 25081,
       "title": "m11-render3d-wisp-drift-clamp K2: Wisp-Drift nahe Anker clampen",
       "description": "AK: details.ts — WISP_VERT + JS-Spiegel (wispAnchorClampK, iMeta.z): innerhalb ≤1,0 m Ankerabstand Drift-Amplitude auf ≤0,3 m Rest-Auslenkung gedämpft (weicher Smoothstep-Übergang bis 1,4 m, kein Pop), außerhalb bitgleich unverändert; Ruinen-Wisp total ≤0,3 m vom Anker.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:01:39Z",
+          "by": "build",
+          "text": "todo → done: lane #24749, Merge 6f0c37b6"
+        }
+      ],
       "created": "2026-11-30T11:01:20Z",
-      "updated": "2026-11-30T11:01:20Z"
+      "updated": "2026-11-30T11:01:39Z"
     },
     {
       "id": 25082,
       "title": "m11-render3d-wisp-drift-clamp K3: Tests Clamp-Fenster + Spiegel + Erhalt",
       "description": "AK: tests/render3d-wisp-drift-clamp.test.ts (Clamp-Fenster, JS-Spiegel = GLSL-Spiegel, Erhalt WISP-Kerne/Halos + Drift-Formel + makeWisps bitgleich) grün; Erhalt-Pflicht render3d-tuerkis-akzente/render3d-wisp-form/render3d-wisp-nahband/render3d-wisp-ruinen-anker grün.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:01:39Z",
+          "by": "build",
+          "text": "todo → done: lane #24750, Merge 6f0c37b6"
+        }
+      ],
       "created": "2026-11-30T11:01:20Z",
-      "updated": "2026-11-30T11:01:20Z"
+      "updated": "2026-11-30T11:01:39Z"
     },
     {
       "id": 25083,
       "title": "m11-render3d-wisp-drift-clamp K4: Nachher-Probe + AD-Kontaktbogen",
       "description": "AK: Probe nachher — alle 4 Anker boundCount ≥ 1 im 1,0-m-Radius und centerDist ≤ 0,3 m (JSON ~/games/.evidence/m11-render3d-wisp-drift-clamp/nachher.json); AD-Kontaktbogen shots/abnahme/m11-wisp-drift-clamp-nah-*.png (Closeup je Anker-Typ) zeigt Wisp am Anker.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:01:39Z",
+          "by": "build",
+          "text": "todo → done: lane #24751, Merge 6f0c37b6"
+        }
+      ],
       "created": "2026-11-30T11:01:20Z",
-      "updated": "2026-11-30T11:01:20Z"
+      "updated": "2026-11-30T11:01:39Z"
     }
   ]
 }
