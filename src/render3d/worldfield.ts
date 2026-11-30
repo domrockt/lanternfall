@@ -659,8 +659,13 @@ void main() {
     // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
     // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
     rock *= mix(1.0 - ${ROCK_AO_S_GLSL} * 0.5, 1.0, smoothstep(0.0, ${ROCK_AO_B_GLSL}, dBot));
-    // K2-AD-Fix (kulisse-fix-sued): Moos-Kronen-Bande vom Gradient-Top abkoppeln
-    // (crownMask → Cap), sonst liest die Mooskante bei top 5.2 als Neongrün.
+    // K2-AD-Fix Runde 3 (kulisse-fix-sued): die Fels-Textur trägt einen Grün-
+    // anteil; mit GRAD.top 5.2 las die obere Wandface als hellgrün gestreifte
+    // "Hecke" (nord: 58,121,88) bzw. Neon-Streifen (west/ost). Hebel: bei hohem
+    // Tint zur Luminanz entfärben — Luma (G5) bleibt, der Moos-Stich weicht
+    // mondgrauem Fels (ZIELBILD). crownTint-Cap (Runde 1) bleibt zusätzlich.
+    float rockLuma = dot(rock, vec3(0.299, 0.587, 0.114));
+    rock = mix(rock, vec3(rockLuma), smoothstep(1.2, 2.6, vTint));
     gl_FragColor = vec4(toLinear(applyToonRamp(rock * mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask), nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
@@ -1071,8 +1076,8 @@ export const MOOR_TREE_BAND = {
   stepMax: 4.5,
   widthMin: 0.35,
   widthMax: 0.8,
-  tintMin: 0.3,
-  tintMax: 0.5,
+  tintMin: 0.45,
+  tintMax: 0.9,
 } as const;
 /** K1 (kulisse-fix-sued): Nassband am Süd-Boden — Band z ∈ [−3, 0], Tint-
  *  Gradient von der Klippe (dunkel, nass) zum Moorwasser (Gate G4 wetBand
