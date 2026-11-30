@@ -51,6 +51,29 @@ Renderer-String im JSON).
 - Fremd-Datei: tests/menu-bg-crisp.test.ts (statischer Quellcheck an v2-Spec
   angepasst, Anfrage in ~/games/.dispatch/requests.md — siehe Offene Punkte).
 
+## K5 — Abnahme
+
+### AD-Runde 1: FAIL (Kriterium 1 Note 2,5; K2 4,5 / K3 4 / K4 4,5 — alle PASS)
+
+Befund: Lesbarkeit, Palette-Treue, Kohärenz Title<->CharSelect und der kuehle
+Mond sind sauber; aber Kriterium 1 („dieselbe Welt wie ZIELBILD", Laien-Regel)
+scheitert am Boden: flaeche dunkelgruene Rausch-Flaeche statt torfigem Moor,
+Nebel nicht lesbar, Pool ohne Emittenten, Totholz zu duenn. Korrekturen 1-4
+(AD-Liste) umgesetzt in f46286a8:
+
+1. Boden: 14 Torf-Flecken (emberShadow/nightMid, flache Ellipsen), ~45
+   Grasbueschel/Steine, 3 Pfuetzen (nightDeep + fogBlue-Kante), Rauschen.
+2. Nebel: 4 Baender gesammelt unter der Kante, Alpha 0.38 gestaffelt, 2-px-Dither.
+3. Pool: Laternen-Pfosten am Zentrum (nightSlate + amber/lanternWhite-Kern),
+   Pool-Alpha 0.20/0.22/0.26.
+4. Totholz: 4-6 krumme Silhouetten, 3-px-Stamm mit Knick, Hoehen 10-17 % H.
+
+Test-Anpassung: Draw-Pfad-Toleranz rechte/untere Kante auf +96 px (Torf-/Pfuetzen-
+Ellipsen laufen absichtlich ue die Bildkante, Canvas clippt). 14 Tests gruen,
+Full-Test rc=0, Build rc=0. Nachher-R2-Shots: shots/abnahme/m11-titel-v2-nachher-r2-*.
+
+### AD-Runde 2: (offen)
+
 ## Offene Punkte / Meldepflichten
 
 - Fremd-Datei-Anpassung (begruendet): `tests/menu-bg-crisp.test.ts` — der statische
