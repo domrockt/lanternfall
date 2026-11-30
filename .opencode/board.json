@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26698,
+  "next": 26782,
   "cards": [
     {
       "id": 1,
@@ -46666,6 +46666,59 @@
       ],
       "created": "2026-11-30T17:24:32Z",
       "updated": "2026-11-30T17:49:10Z"
+    },
+    {
+      "id": 26778,
+      "title": "m11-assets-schweber-rezept-pins K1: Rezept-Analyse wisp.json + wisp-prop.json (Wortwahl als Ursache des Bein-Defekts)",
+      "description": "Abnahmekriterium: Beide Rezepte auf negatives/indirektes Lauf-Vokabular geprüft, Belege: w2-Evidence (atlas_w2_flame-op.png mit Ärmchen/Füßen) + done-Jobs (wisp-ee4a NOT_ANIMATED, f83d Re-Bake). Befund in docs/lanes/m11-assets-schweber-rezept-pins.md: wisp.json trägt move=walk + 'instead of legs'/'no contact to the ground' (negiertes Bein-Vokabular); wisp-prop.json ist Proc-Rezept (nicht Forge-gefüttert) — Betroffenheit dokumentiert.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T18:11:41Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-assets-schweber-rezept-pins startet: Analyse der Rezept-Wortwahl (Ursache Laufbeine despite hover)"
+        },
+        {
+          "at": "2026-11-30T18:16:20Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit 911ccb39. Befund: move=walk + Auto-Rig (nur Humanoid-Mocap) + 'instead of legs'/'A-pose'-Wortwahl; Belege f83d-Kontaktbogen (Beine in jedem Frame), ee4a NOT_ANIMATED. wisp-prop.json nicht betroffen (Proc-Rezept, nicht Forge-gefuettert). Fremdfund wraith.json (gleiche Negations-Wortwahl) in Lane-Doku notiert."
+        }
+      ],
+      "created": "2026-11-30T18:11:34Z",
+      "updated": "2026-11-30T18:16:20Z"
+    },
+    {
+      "id": 26779,
+      "title": "m11-assets-schweber-rezept-pins K2: Pins — positive Formulierung + Pose-Pin hover",
+      "description": "Abnahmekriterium: wisp.json mit move:'hover', optional hover_amp, Description ohne A-pose/arms/legs/standing und ohne Negation von Lauf-Begriffen, Unterseite als elliptischer Taper mit Flammenzungen positiv beschrieben. Diff alt/neu als Beleg in Lane-Doku. Weitere Schweber-Rezepte nur falls betroffen (Disponent-Claim nur wisp*) — Fremdfunde als Zeile in die Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T18:16:20Z",
+          "by": "build",
+          "text": "todo → doing: K2: hover-Pin + positive Formulierung in wisp.json"
+        }
+      ],
+      "created": "2026-11-30T18:11:34Z",
+      "updated": "2026-11-30T18:16:20Z"
+    },
+    {
+      "id": 26780,
+      "title": "m11-assets-schweber-rezept-pins K3: Wirksamkeits-Bake wisp nach neuem Rezept",
+      "description": "Abnahmekriterium: Ein Forge-Job (assetforge.py submit, kind character, neues Rezept), Ausgabe NUR nach .assetforge/done — nichts nach public/, kein Import. Keine Beine im Atlas, Hover-Lesbarkeit im Kontaktbogen, art-director-Note >= 4 gegen Flame-OP-Referenzstand. Bremse: beim 2. FAIL Werkzeug-Befund an /home/ai/games/.assetforge/requests.md und abbrechen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T18:11:34Z",
+      "updated": "2026-11-30T18:11:34Z"
+    },
+    {
+      "id": 26781,
+      "title": "m11-assets-schweber-rezept-pins K4: Doku + Gegenüberstellung alter/neuer Rezept-Ausschnitte",
+      "description": "Abnahmekriterium: docs/lanes/m11-assets-schweber-rezept-pins.md mit Vorher/Nachher-Rezept-Ausschnitten (move, Wortwahl), Belegpfaden (.evidence), Bake-Ergebnis + AD-Urteil, Offenpunkten (z.B. wraith-Negativ-Wortwahl als Fund für Rezept-Owner). .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T18:11:34Z",
+      "updated": "2026-11-30T18:11:34Z"
     }
   ]
 }

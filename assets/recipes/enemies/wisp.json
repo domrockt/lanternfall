@@ -1,13 +1,21 @@
 {
  "name": "wisp",
- "description": "One single floating will-o-the-wisp flame creature: a teardrop-shaped body of warm lantern amber light (#FFD77A) around a pale glowing core (#FFEEB0), the whole silhouette reads as one continuous rounded flame whose bottom end tapers into a flowing waving flame trail that floats above the ground instead of legs, drifting like a lantern light with no contact to the ground, a few small fading ember sparks trailing behind, large smooth flat shaded areas, three distinct shading tones, thick solid outline, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
- "move": "walk",
+ "description": "One single floating will-o-the-wisp flame creature: a teardrop-shaped body of warm lantern amber light (#FFD77A) around a pale glowing core (#FFEEB0), the whole silhouette reads as one continuous rounded flame, the bottom edge tapers into a smooth elliptical tip that dissolves into flowing waving flame tongues drifting behind, the whole body hovers freely in mid air and bobs gently like a lantern light carried on a warm breeze, a few small fading ember sparks trailing behind, large smooth flat shaded areas, three distinct shading tones, thick solid outline, full body visible as one connected floating form, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "hover",
+ "hover_amp": 0.06,
+ "finish": 20000,
  "px": 512,
  "dirs": 8,
  "frames": 8,
  "elev": 35,
- "advanced": { "height_m": 0.8, "cleanup": "rebuild" },
- "pin_colors": ["#FFD77A", "#FFEEB0"],
+ "advanced": {
+  "height_m": 0.8,
+  "cleanup": "rebuild"
+ },
+ "pin_colors": [
+  "#FFD77A",
+  "#FFEEB0"
+ ],
  "konzept_bild": "/home/ai/games/.assetforge/done/20261130-130706-wisp-konzept-72d6/wisp-konzept_v1.png",
- "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691). Anlauf 1 (20261130-131325-wisp-ee4a, mit Konzeptbild + Lanzen-Schale): FAIL NOT_ANIMATED. Anlauf 2 (letzte Bremse): ein kontinuierlicher Blob ohne Schale (Erfolgsmuster slime), beschreibend ohne Bild."
+ "_lane": "m11-assets-gegner-luecken-rezepte K2 (#25691). Anlauf 1 (20261130-131325-wisp-ee4a, mit Konzeptbild + Lanzen-Schale): FAIL NOT_ANIMATED. Anlauf 2 (letzte Bremse): ein kontinuierlicher Blob ohne Schale (Erfolgsmuster slime), beschreibend ohne Bild. — Lane m11-assets-schweber-rezept-pins K2 (#26779, 2026-11-30): Pose-Pin 'move': 'hover' (+ hover_amp 0.06, finish 20000) statt 'walk'; Beschreibung positiv neu formuliert — Unterseite = elliptischer Taper mit Flammenzungen, Schwebe/Bob positiv beschrieben, ohne A-pose/limbs/standing und ohne Negation von Lauf-Begriffen (Ursache des Bein-Defekts, K1-Befund)."
 }
