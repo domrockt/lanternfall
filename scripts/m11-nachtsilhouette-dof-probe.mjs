@@ -43,7 +43,10 @@ const require = createRequire(import.meta.url);
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 ? process.argv[i + 1] : fallback;
+  if (i >= 0 && i + 1 < process.argv.length) return process.argv[i + 1];
+  const prefix = `--${name}=`;
+  const eq = process.argv.find((a) => a.startsWith(prefix));
+  return eq ? eq.slice(prefix.length) : fallback;
 }
 
 const TAG = arg("tag", "vorher");
