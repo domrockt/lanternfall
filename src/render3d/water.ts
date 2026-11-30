@@ -1116,7 +1116,7 @@ export function bakeWaterMaskTexture(mask: WaterMask): THREE.DataTexture {
     data[i * 4] = Math.round(clamp01(mask.waterBlend[i]) * 255);
     data[i * 4 + 1] = Math.round(depthAt(water ? d : 0) * 255);
     data[i * 4 + 2] = Math.round(foamBaseAt(d, water) * 255);
-    data[i * 4 + 3] = 255;
+    data[i * 4 + 3] = water ? 255 : 0; // K2 wasser-ufer-saum: Wasser-Flag für die Kanten-Kontur
   }
   const tex = new THREE.DataTexture(data, mask.width, mask.height, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = THREE.LinearFilter;
@@ -1466,12 +1466,33 @@ void main() {
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
-  // Heller Ufer-Saal (K3/K5 water-zielbild; K3 dieser Lane: SCHMALER + NOTCHES
-  // — art-director: Band breit/flächig mit Rechteck-Notches). Highlight-Linie
-  // endet jetzt bei RIM_LINE_BASE + RIM_LINE_NOTCH·macro (je 2-m-Zelle), das
-  // feuchte Vorband ist EINE schwache Stufe mit variabler Weite.
-  // JS-Spiegel: shoreRimAt/shoreWetAt (Notch-Parameter).
-  float rim = blend >= ${RIM_BLEND_THRESHOLD.toFixed(2)} && blend < (${RIM_LINE_BASE.toFixed(2)} + ${RIM_LINE_NOTCH.toFixed(2)} * macro) ? 1.0 : 0.0;
+  // Heller Ufer-Saal (K3/K5 water-zielbild; K2 Lane m11-render3d-wasser-ufer-saum:
+  // KONTUR AN DER SICHTBAREN MESH-KANTE statt Blend-Fenster).
+  //
+  // Befund dieser Lane (Nachher-Probe, 2 Iterationen belegt): shoreDistance = 0
+  // gilt für Uferzellen BEIDER Seiten (worldgen Chamfer-Feld) ⇒ waterBlend ≡ 0.5
+  // in der 1-m-Lücke zwischen den Ufer-Texel-Zentren. Das alte Blend-Fenster
+  // [0.5, RIM_LINE_BASE + NOTCH·macro] füllte daher die GANZE Lücke = die
+  // flache helle ~0,5-m-Bande („Platten“), die der art-director bemängelte —
+  // UNabhängig von Tiefen-Rampe und Schaum-Kante (beide bereits verengt).
+  //
+  // Neu: das Wasser-Flag steckt im Masken-ALPHA (bakeWaterMaskTexture). Die
+  // Kontur-Linie liegt in den letzten Zentimetern der Wasserzelle zur
+  // landwärtigen Kante (Nachbar-Texel mit Alpha 0 = Land) — eine echte
+  // 1–3-px-Linie an der sichtbaren Wasserlinie, organisch variabel je
+  // 2-m-Zelle (macro). Das feuchte Vorband (wet) bleibt eine schwache Stufe.
+  // JS-Spiegel shoreRimAt (Blend-Fenster) bleibt als Semantik-Referenz stehen;
+  // das Render-Seitige ist jetzt die Kanten-Linie.
+  vec2 szv = vec2(uMaskSize);
+  vec2 cid = clamp(floor(vWorld.xz - uMaskOrigin), vec2(0.0), szv - vec2(1.0));
+  vec2 cuv = (cid + 0.5) / szv;
+  float myWater = texture2D(uMaskTex, cuv).a;
+  float edgeDist = 1e3;
+  if (texture2D(uMaskTex, (cid + vec2(-0.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.x - uMaskOrigin.x - cid.x);
+  if (texture2D(uMaskTex, (cid + vec2(1.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.x + 1.0 - (vWorld.x - uMaskOrigin.x));
+  if (texture2D(uMaskTex, (cid + vec2(0.5, -0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.z - uMaskOrigin.y - cid.y);
+  if (texture2D(uMaskTex, (cid + vec2(0.5, 1.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.y + 1.0 - (vWorld.z - uMaskOrigin.y));
+  float rim = myWater > 0.5 && edgeDist <= (0.02 + 0.03 * macro) ? 1.0 : 0.0;
   float wetLo = ${RIM_WET_LO_BASE.toFixed(2)} + ${RIM_WET_LO_NOTCH.toFixed(2)} * macro;
   float wetHi = ${RIM_WET_HI_BASE.toFixed(2)} + ${RIM_WET_HI_NOTCH.toFixed(2)} * macro;
   float wet = blend >= wetLo && blend < wetHi ? 1.0 : 0.0;
