@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 28224,
+  "next": 26902,
   "cards": [
     {
       "id": 1,
@@ -47049,116 +47049,46 @@
       "updated": "2026-11-30T18:34:54Z"
     },
     {
-      "id": 26918,
-      "title": "m11-worldgen-props-fernband-k4 K1: Nachher-Probe --label=after",
-      "description": "Frozen Probe-Skript gegen gemergten Stand (PROP_CULL_FAR_M=90, Merge 51e82ba9): Overview 115/115, Fernband 60-90 gerendert 114 (vorher 84), Nahband stabil (culled nur 2 jenseits 90+Hyst), p95 1,6/1,3 ms <= 3,0, RPL-S, 0 JS-Fehler. Belege ~/games/.evidence/m11-worldgen-props-fernband-k4/. Abnahme: Probe-JSON pass=true.",
-      "column": "done",
-      "assignee": "gameplay-dev",
+      "id": 26898,
+      "title": "m11-assets-wisp-zellbleed-import K1: Zellrand-Befund verifizieren (Soll/Ist-JSON)",
+      "description": "Zellrand-Befund an der gemergten Flammen-OP-Atlas-Ausgabe reproduzieren: opake Pixel (alpha>8) an y=0/y=95 je Zelle zählen (Soll 0, Ist erwartet 13/16 TOP), Import-Inset-Logik (import-w2.py, INSET=16) dokumentieren. Beleg: ~/games/.evidence/m11-assets-wisp-zellbleed-import/k1-befund.json",
+      "column": "doing",
       "notes": [
         {
-          "at": "2026-11-30T19:03:24Z",
+          "at": "2026-11-30T19:02:38Z",
           "by": "build",
-          "text": "lane #26698-#26700 (m11-worldgen-props-fernband-k4), Merge 31b01c1c, .lane-done-Cleanup d5518c42"
+          "text": "todo → doing: K1 gestartet: Edge-Probe auf gemergtem Atlas + Quell-BBox-Analyse"
         }
       ],
-      "created": "2026-11-30T19:03:12Z",
-      "updated": "2026-11-30T19:03:24Z"
+      "created": "2026-11-30T19:02:33Z",
+      "updated": "2026-11-30T19:02:38Z"
     },
     {
-      "id": 26919,
-      "title": "m11-worldgen-props-fernband-k4 K2: art-director-Sichtung >= 4/5",
-      "description": "AD-Sichtung der after-Shots. Abnahmekriterium: Score >= 4/5, Fernband sichtbar (keine leeren Fernzonen/kein leerer Ring), Nahband unveraendert, keine Fix-Artefakte. Ergebnis: PASS 4/5, beide Auflagen nachgeliefert ((a) before-JSON-Repeat pass=true, Nahband identisch 10/92/79, cullHook 113/115; (b) 3-Frame-Sequenz f1-f3 ohne Flackern/Pop-in, 0 JS-Fehler, RPL-S). Kontaktbogen im Evidence-Ordner.",
-      "column": "done",
-      "assignee": "pixel-artist",
-      "notes": [
-        {
-          "at": "2026-11-30T19:03:24Z",
-          "by": "build",
-          "text": "lane #26698-#26700 (m11-worldgen-props-fernband-k4), Merge 31b01c1c, .lane-done-Cleanup d5518c42"
-        }
-      ],
-      "created": "2026-11-30T19:03:12Z",
-      "updated": "2026-11-30T19:03:24Z"
+      "id": 26899,
+      "title": "m11-assets-wisp-zellbleed-import K2: Import-Skript mit korrektem Zell-Inset/Bleed + Atlas-Neuimport",
+      "description": "scripts/m11-wisp-zellbleed-import.mjs (NEU, repo-seitig): wisp-Atlas aus .assetforge/done/20261130-151029-wisp-f83d/wisp_albedo_flame.png mit korrigiertem Zell-Inset neu importieren (KEIN Forge-Re-Render), atlas.png + sheet.json neu. Zellgröße 96/4×4 konsumkompatibel (sprites.ts unverändert). md5-Pin in tests/render3d-wisp-flame-op.test.ts auf neuen Stand (Fremdfile, Anfrage in requests.md).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T19:02:33Z",
+      "updated": "2026-11-30T19:02:33Z"
     },
     {
-      "id": 26920,
-      "title": "m11-worldgen-props-fernband-k4 K3: Suite + .lane-done + Merge-Freigabe",
-      "description": "Suite 492/5013 gruen, tsc rc=0, build rc=0, keine src-Aenderung. .lane-done Commit b10deec7. Merge-Freigabe erteilt. Abnahme: Suite/Build/TSC gruen + .lane-done gesetzt.",
-      "column": "done",
-      "assignee": "gameplay-dev",
-      "notes": [
-        {
-          "at": "2026-11-30T19:03:24Z",
-          "by": "build",
-          "text": "lane #26698-#26700 (m11-worldgen-props-fernband-k4), Merge 31b01c1c, .lane-done-Cleanup d5518c42"
-        }
-      ],
-      "created": "2026-11-30T19:03:12Z",
-      "updated": "2026-11-30T19:03:24Z"
+      "id": 26900,
+      "title": "m11-assets-wisp-zellbleed-import K3: Test + Nachher-Probe + Composite-Shots",
+      "description": "tests/render3d-wisp-zellbleed.test.ts pinnt 0 opake Pixel an Zell-Ober-/Unterkante über alle 16 Zellen + Sheet-Konsistenz. Composite-Shots Frames 1–3 (AD-Sichtprüfung) nach shots/abnahme. npm test grün, 0 JS-Fehler.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T19:02:33Z",
+      "updated": "2026-11-30T19:02:33Z"
     },
     {
-      "id": 28220,
-      "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K1 (lane #25311): Probe m11-fx-zielbild-ad-probe.mjs — je Waffe/Evo Kontaktbogen im Spielgeschehen (M25, >=10 Gegner), Kern-RGB/Form-Metrik",
-      "description": "lane #25311 (auf main als #28158 uebernommen, Merge e884ed8b). Original: Probe-Skript neu, deterministisch, --tag=vorher. Status: done/AD-geprueft (Commits b02bad6d, dbec5141). AC: Kontaktboegen aller 12 Signaturen + Metrik-JSON vorhanden.",
-      "column": "done",
-      "assignee": "vfx-artist",
-      "notes": [
-        {
-          "at": "2026-11-30T21:39:11Z",
-          "by": "build",
-          "text": "todo → done: lane #25311, Merge e884ed8b"
-        }
-      ],
-      "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:39:11Z"
-    },
-    {
-      "id": 28221,
-      "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K2 (lane #25312): AD-Bewertung 12 Signaturen gegen ZIELBILD+REF-effekt-winter, >=4/5, Hebel-Tabelle je FAIL",
-      "description": "lane #25312 (auf main als #28159 uebernommen, Merge e884ed8b). Original-Status: done — AD-R1 4/12, R2 5/12, FAIL-Hebel dokumentiert (b02bad6d, d8dcf0cb). AC: Urteil je Signatur + Datei/Hebel je FAIL.",
-      "column": "done",
-      "assignee": "vfx-artist",
-      "notes": [
-        {
-          "at": "2026-11-30T21:39:18Z",
-          "by": "build",
-          "text": "todo → done: lane #25312, Merge e884ed8b"
-        }
-      ],
-      "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:39:18Z"
-    },
-    {
-      "id": 28222,
-      "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K3 (lane #25313): Fixes je FAIL in weaponsVfx.ts (SPRITE_MOD sat/gain + SPRITE_SCALE), TOEQUAL-Pins mit Begruendung, Kern-RGB-Erhalt",
-      "description": "lane #25313 (auf main als #28160 uebernommen, Merge e884ed8b). sprites-bind (a760a525) im Lane-Branch; K3-Fixrunde angewendet. AC: gezielte Tests gruen + Probe-Lauf nachher3 alle Tore PASS (Beleg 12/12 AD PASS).",
-      "column": "done",
-      "assignee": "vfx-artist",
-      "notes": [
-        {
-          "at": "2026-11-30T21:39:32Z",
-          "by": "build",
-          "text": "todo → done: lane #25313, Merge e884ed8b"
-        }
-      ],
-      "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:39:32Z"
-    },
-    {
-      "id": 28223,
-      "title": "@vfx-artist m11-render3d-fx-zielbild-abnahme K4 (lane #25314): Re-Lauf Probe (--label=nachher), Re-AD >=4/5, Lane-Doku + npm test 0 fail",
-      "description": "lane #25314 (auf main als #28161 uebernommen, Merge e884ed8b). AD-Re-Abnahme 12/12 PASS auf nachher2/nachher3 (9a8cfe02, ab9bbb5d). AC: 12/12 >= 4/5 dokumentiert, Tests 0 fail.",
-      "column": "done",
-      "assignee": "vfx-artist",
-      "notes": [
-        {
-          "at": "2026-11-30T21:39:40Z",
-          "by": "build",
-          "text": "todo → done: lane #25314, Merge e884ed8b"
-        }
-      ],
-      "created": "2026-11-30T21:34:45Z",
-      "updated": "2026-11-30T21:39:40Z"
+      "id": 26901,
+      "title": "m11-assets-wisp-zellbleed-import K4: Doku + .lane-done + 8-Typen-Meldung",
+      "description": "docs/lanes/m11-assets-wisp-zellbleed-import.md fertig (Befund zu Zellrändern der 8 Typen aus m11-assets-gegner-8typen-import melden, dort nicht selbst editieren), .lane-done anlegen, Teamchat-Replies.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T19:02:33Z",
+      "updated": "2026-11-30T19:02:33Z"
     }
   ]
 }
