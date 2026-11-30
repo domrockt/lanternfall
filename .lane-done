@@ -1,0 +1,26 @@
+Lane m11-worldgen-groundtex-feinschliff — fertig (4/4 Karten).
+
+Ziel: drei optionale Nachbesserungen (a)-(c) aus der art-director-Abnahme der
+Struktur-Lane (4/5) in src/worldgen/groundtex.ts umgesetzt, Erhalt-Pins grün.
+
+Messwerte (Seed 1234, Probe-JSONs in ~/games/.evidence/m11-worldgen-groundtex-feinschliff/):
+- (a) K1 #22890 (f9cd3214): Riss-Gewirr ausgedünnt — Knoten-Anteil 0.4438→0.2232,
+  Riss-Dichte 11549→7433 Kern-Pixel; Kern-Band 2-3 px + Saum und Netzwerk
+  (largestShare 0.913) erhalten. Parameter aus EINEM Sweep-Lauf (12 Kombis).
+- (b) K2 #22891 (bc6267b8): Pfützenränder 1-2 px antialiasing — Rand-Sprung
+  66.17→29.21 (p90 104→49); Pfützen-Maske bytegleich (Diff 0 px).
+- (c) K3 #22892 (ce1c04f9): GROUND_TILE_VARIANTS=2 + groundTileVariant(cx,cz,seed)
+  deterministisch; Variante 0 bytegleich; Paar-Diff 0→21.91; Makro-Felder
+  geteilt → Komposit-Naht 23.9/13.4 <= 2x Kontrolle + 4. Wiring in terrain.ts
+  folgt auf main (Anfrage in ~/.dispatch/requests.md).
+- K4 #22893: Probe-Instrument (Riss-Dichte/Rand-Gradient/Kachel-Diff je Versatz),
+  Nah-Cam vor/nach (Moor-Nacht, Renderer Intel RPL-S, kein SwiftShader, 0
+  JS-Fehler), Abnahme-PNGs shots/abnahme/m11-groundtex-feinschliff-*.png,
+  tests/render3d-groundtex-feinschliff.test.ts (13 Tests), Lane-Doku.
+
+Abnahme: art-director PASS 4.0/5 ((a) 4.5, (b) 4.0 kleiner Rest an RISS-Faden-
+strecken für den nächsten Touch-Pass, (c) 3.5 vorbehaltlich Wiring-Endabnahme);
+Reviewer PASS (keine kritischen Befunde). build rc=0, 4322/4322 Tests grün.
+
+Offene Punkte: (b) Rest-Fadenstrecken Touch-Pass; (c) Endabnahme nach
+terrain.ts-Wiring (Nah-Cam mit gemischten Varianten erneut einreichen).

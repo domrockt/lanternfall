@@ -149,7 +149,7 @@ export function makeGroundTextureData(
   }
   for (let k = 0; k < crackSeeds.length; k++) {
     const c = crackSeeds[k];
-    // Netzwerk: Startpunkt mit ~80 % auf einem PUNKT eines vorherigen Walks
+    // Netzwerk: Startpunkt mit ~70 % auf einem PUNKT eines vorherigen Walks
     // (Kette) statt isoliert — alle Kern-Punkte sind in walkPts gesammelt.
     let startX = c.x;
     let startY = c.y;
@@ -160,7 +160,7 @@ export function makeGroundTextureData(
     }
     type Sub = { x: number; y: number; dir: number; len: number };
     const queue: Sub[] = [{ x: startX, y: startY, dir: c.dir, len: c.len }];
-    let budget = c.len + 1 * 70; // kleinere Obergrenze: weniger dichte Verzweigung
+    let budget = c.len + 70; // kleinere Obergrenze: weniger dichte Verzweigung
     while (queue.length > 0 && budget > 0) {
       const w = queue.shift()!;
       let x = w.x;

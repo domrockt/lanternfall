@@ -119,7 +119,6 @@ describe("feinschliff K1 — Riss-Verzweigung ausgedünnt (Kerne + Netzwerk erha
     }
     expect(largest / total).toBeGreaterThanOrEqual(0.5);
     expect(total).toBeGreaterThan(0);
-    expect(tex.data.length).toBe(S * S * 4);
   });
 });
 
@@ -222,6 +221,7 @@ describe("feinschliff Erhalt-Pins (Ok-Liste der Struktur-Lane)", () => {
   const { tex, lum } = genTexture();
 
   it("neutral (r = g = b) — Biom-Tints bestimmen weiter die Farbe", () => {
+    expect(tex.data.length).toBe(S * S * 4);
     let maxDev = 0;
     for (let i = 0; i < S * S; i++)
       maxDev = Math.max(

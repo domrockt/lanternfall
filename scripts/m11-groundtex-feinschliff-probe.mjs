@@ -554,8 +554,10 @@ async function main() {
   result.shots.tex1x = join(EVID, `feinschliff-${LABEL}-tex1x.png`);
   result.shots.tex4x = join(EVID, `feinschliff-${LABEL}-tex4x.png`);
 
-  if (SHOTS) await camShots();
-  else if (process.argv.includes("--sweep")) await sweep(gen);
+  if (SHOTS) {
+    await camShots();
+    finish();
+  } else if (process.argv.includes("--sweep")) await sweep(gen);
   else finish();
 }
 
@@ -581,9 +583,9 @@ async function sweep(gen) {
       src = src.replace(from, to);
     };
     rep("for (let i = 0; i < 14; i++)", `for (let i = 0; i < ${g.seeds}; i++)`);
-    rep("seed ^ 0x51a7) < 0.8", `seed ^ 0x51a7) < ${g.chain}`);
-    rep("seed ^ 0x777) < 0.03", `seed ^ 0x777) < ${g.branch}`);
-    rep("let budget = c.len + 2 * 70;", "let budget = c.len + 1 * 70;");
+    rep("mSeed ^ 0x51a7) < 0.7", `mSeed ^ 0x51a7) < ${g.chain}`);
+    rep("mSeed ^ 0x777) < 0.02", `mSeed ^ 0x777) < ${g.branch}`);
+    // Sub-Walk-Budget bleibt im Sweep konstant (K1-Ergebnis: 1x70 = 70).
     const tmpJs = join(tmpDir, `sweep-${process.pid}-${rows.length}.mjs`);
     const js = (await require("vite").transformWithOxc(src, "groundtex.ts", { lang: "ts" })).code;
     writeFileSync(tmpJs, js);
