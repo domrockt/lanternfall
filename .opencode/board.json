@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26490,
+  "next": 26494,
   "cards": [
     {
       "id": 1,
@@ -45812,6 +45812,81 @@
       ],
       "created": "2026-11-30T14:30:54Z",
       "updated": "2026-11-30T16:09:06Z"
+    },
+    {
+      "id": 26490,
+      "title": "m11-render3d-boot-bellgolem-probe K1 Befund",
+      "description": "Ist-Zustand belegen: grep main.ts nach bootBellGolemPropProbe (?propProbe=bell-golem unverkabelt), Vorher-Screenshot + Befund in Lane-Doku. Gleichzeitig: git grep bell_golem/procAkzent in src/render3d/bosses.ts auf MAIN — ist die proc-anim-Bindung schon in main? Ergebnis bestimmt K3-Umfang. Belege nach ~/games/.evidence/m11-render3d-boot-bellgolem-probe/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:23:33Z",
+          "by": "build",
+          "text": "doing → done: K1 Befund committet 83a58515: bell-golem unverkabelt (Vorher-Beleg), proc-anim-Bindung auf main → K3 voll. Belege ~/games/.evidence/m11-render3d-boot-bellgolem-probe/"
+        }
+      ],
+      "created": "2026-11-30T16:19:06Z",
+      "updated": "2026-11-30T16:23:33Z"
+    },
+    {
+      "id": 26491,
+      "title": "m11-render3d-boot-bellgolem-probe K2 Verkabelung",
+      "description": "?propProbe=bell-golem in main.ts exakt nach Moorkönig-Muster verdrahten (gleiche Szene/Licht-Welt, bitgleiche Probe-Pfade für moor-queen erhalten, keine Kamera-/Licht-Änderung). Test-Pin analog tests/render3d-main-moorkoenig-bind.test.ts.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:23:43Z",
+          "by": "build",
+          "text": "backlog → doing: K2 Verkabelung startet: ?propProbe=bell-golem in main.ts nach Moorkönig-Muster"
+        },
+        {
+          "at": "2026-11-30T16:28:06Z",
+          "by": "build",
+          "text": "doing → done: K2 committet 23111110: Verkabelung nach Moorkönig-Muster, Pin-Test 4/4, Smoke propReady source=prop, Renderer Intel RPL-S. moor-queen bitgleich"
+        }
+      ],
+      "created": "2026-11-30T16:19:06Z",
+      "updated": "2026-11-30T16:28:06Z"
+    },
+    {
+      "id": 26492,
+      "title": "m11-render3d-boot-bellgolem-probe K3 Abnahme",
+      "description": "Nahaufnahme ?propProbe=bell-golem nativer Auflösung, 0 JS-Fehler, Renderer-String im Beleg, art-director >= 4/5 gegen Dom-Auflage (massive starre Glocke, KEIN Textil-Look).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:28:47Z",
+          "by": "build",
+          "text": "backlog → doing: K3 Abnahme startet: Nahaufnahme ?propProbe=bell-golem, 0 JS-Fehler, Renderer-String, art-director >= 4/5 (Dom-Auflage: massive starre Glocke, kein Textil-Look)"
+        },
+        {
+          "at": "2026-11-30T16:48:51Z",
+          "by": "build",
+          "text": "doing → done: K3 committet 679a1f79: Entry-Nah-Shots nativ, 0 JS-Fehler, Renderer Intel RPL-S. AD: briefingte Dom-Auflage (massive starre Glocke, kein Textil) PASS 4,5; AD-Gesamt FAIL Note 3 wegen Klöppel-Lesbarkeit — Hebel in bosses.ts (fremde Area), Folgebedarf requests.md + Teamchat 44460e, kein Eingriff"
+        }
+      ],
+      "created": "2026-11-30T16:19:06Z",
+      "updated": "2026-11-30T16:48:51Z"
+    },
+    {
+      "id": 26493,
+      "title": "m11-render3d-boot-bellgolem-probe K4 Abschluss",
+      "description": "npm run build rc=0, Test-Suite grün (Zähler im Commit-Text), .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:49:11Z",
+          "by": "build",
+          "text": "backlog → doing: K4 Abschluss: build + Suite + .lane-done"
+        },
+        {
+          "at": "2026-11-30T16:58:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #26493, Merge branch m11-render3d-boot-bellgolem-probe (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-11-30T16:19:06Z",
+      "updated": "2026-11-30T16:49:11Z"
     }
   ]
 }

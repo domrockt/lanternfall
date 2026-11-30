@@ -40,7 +40,7 @@ import type { HeroId } from "./hero";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer, wispRuinAnchors } from "./details";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
-import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, bootMoorQueenPropProbe, loadBossTextures } from "./bosses";
+import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, bootBellGolemPropProbe, bootMoorQueenPropProbe, loadBossTextures } from "./bosses";
 import {
   createHudOverlay,
   demoHudCoreState,
@@ -1540,12 +1540,20 @@ if (typeof window !== "undefined") {
   // Moorkönig-Prop/ProcAnim-Probelauf (bootMoorQueenPropProbe, bosses.ts — gleiche
   // Szene/Licht-Welt wie bootBellGolemPropProbe) statt des Spiel-Renders. NUR
   // Render-/Probe-Pfad: ohne Param (oder mit anderem Wert) bitgleich, kein
-  // Spielverhalten geändert. bootBellGolemPropProbe bleibt bewusst Probe-only.
+  // Spielverhalten geändert.
+  // Lane m11-render3d-boot-bellgolem-probe (K2, Mini-Karte aus dem K4-Folgebedarf
+  // der Moorkönig-Lane): ?propProbe=bell-golem bootet NUR den bell_golem-Prop/
+  // ProcAnim-Probelauf (bootBellGolemPropProbe, bosses.ts — gleiche Szene/Licht-
+  // Welt). Gleiche Vertraglichkeit: ohne Param bitgleich, kein Spielverhalten
+  // geändert.
   const propProbe = q.get("propProbe") === "moor-queen";
+  const propProbeBellGolem = q.get("propProbe") === "bell-golem";
   const simBind = q.get("sim") === "bind";
   const mockDebug = q.get("mock") === "1";
   if (propProbe) {
     bootMoorQueenPropProbe();
+  } else if (propProbeBellGolem) {
+    bootBellGolemPropProbe();
   } else if (!simBind && !mockDebug) {
     throw new Error(
       "[lf3d] Keine Quelle beim Boot: ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
