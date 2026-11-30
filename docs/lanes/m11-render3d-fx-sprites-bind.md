@@ -87,15 +87,34 @@ Form-Bausteine (fx-shapes-Pins bleiben grün, siehe K2-Entscheidungen).
   Kern-Chroma ≥ 0.05 (frost/ew/soul über dem palette-kuehl-Gate, Warm-Guard
   ember bitgleich), Fallback-Vertrag (node: spriteFlag 0; nur quads[0]
   gebunden, Satelliten/Sim-Events sprite-frei).
-- K5 Kontaktbögen + AD-Abnahme: Lauf **PASS** — beide Proben rc=0, Renderer
-  `Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader), 0 JS-Fehler, fx-JS p95
-  0.10 ms (≤ 0.5), Near-White Gruppen 0 % (≤ 4.16), Caps unverändert
-  (quads 64 / rings 12). Alle 12 Stills vorher/nachher paarweise
-  unterschiedlich (Sprite-Pfad aktiv, Beleg-JSONs
-  ~/games/.evidence/m11-render3d-fx-sprites-bind/{vorher,nachher}/
-  weapon-fx-zielbild-probe.json). Kontaktbögen:
-  shots/abnahme/m11-fx-sprites-bind-{vorher,nachher}-{waffen,evos}[-crop].png.
-  art-director-Urteil: (folgt).
+- K5 Kontaktbögen + AD-Abnahme: **AD R1 FAIL (3.4/3.9) → Muss-Fix → R2 läuft**.
+  - R1 (vor Fix): Bögen PASS auf Szene-Ebene (iGPU, 0 JS-Fehler, Near-White 0,
+    Caps 64/12), aber storm Note 2 (graue Rauchsäule statt Blitz — Muss),
+    flail 3, thunder_seal 3.5, soul_beacon 3; 8 Signaturen abgenickt
+    (ember 4, frost 4, thorn 4, lantern 3.5, phoenix 4.5, wrath 4, ew 4,
+    thorn_storm 4).
+  - Ursachenanalyse (Quelle-vs-Render-Gegenüberstellung): der Blitz-Komma-
+    Kern der gebackenen Sprites kam an, aber die PLAN-Farbe als Instanz-
+    Modulator ist zu blass (storm candleWhite × 0.74 additiv → Rauch).
+  - Fix (Commit 31af2e43): `WEAPON_VFX_SPRITE_MOD` — per-Id Modulator nur für
+    den Sprite-Pfad (Mix Richtung PAL-Index / luma-erhaltende Sat / Gain):
+    storm 12→9 t0.75 sat1.2 gain1.15 (kühler Blitz, 2D-SSOT „kalt“), flail
+    sat1.5 gain0.85, thunder_seal sat1.35 gain0.9, soul_beacon sat1.6
+    gain0.75. Plan-/SLOT-Farben, Satelliten, Sim-Events, alle Vorgänger-Pins
+    unberührt (tsc rc=0, Pins 10/10). Pins ergänzt (storm kühler als Plan-
+    Farbe, gain < 1 für Haze-Fixes, ember bitgleich, Near-White-Korridor).
+  - Re-Abnahme R2 (Probe-Lauf R4 als Beleg, iGPU, 0 JS-Fehler, fx-JS p95
+    0.10 ms, Near-White 0 %): **art-director PASS** — alle 4 Panels ≥ 4/5
+    (storm 4.0: klar zackiger Blitz-Bolt statt Rauchsäule; flail 4.0:
+    wärmeres Stahl, Haze weg; thunder_seal 4.0: Gold-Feld + blaue Blitz-
+    Risse lesbar; soul_beacon 4.0: Türkis-Kern, Weiß-Waschung runter).
+    "muss neu: nichts, nachbessern: nichts". Nicht-blockierende Nits (nur
+    bei nächstem Anlass, Backlog-würdig): storm-Hue noch grau-lastig
+    (Richtung Blau), soul_beacon-Kern bei 1× dezent (+1 Sat-Stufe),
+    flail-Kern-Highlight etwas groß/flach.
+  - Bekanntes Harness-Artefakt (nicht FX): in 3 Panels fällt im Probe-
+    Harness sporadisch ein grün-blauer Mock-Kasten (Truhen-/Gegner-Sheet-
+    Timing, auch in R1 sichtbar); in der AD-Bewertung ausgeklammert.
 
 ## Probe-Weg (frozen, K5)
 
@@ -111,8 +130,57 @@ FPS-Messung).
 
 - Mess-JSONs/Stills: `~/games/.evidence/m11-render3d-fx-sprites-bind/
   {vorher,nachher}/weapon-fx-zielbild-probe.json` (+ still-*.png, gruppe-*,
-  sheet-*).
+  sheet-*, Probe-Logs ~/tmp/m11-fx-sprites-bind/*.log).
 - Kontaktbögen (git): `shots/abnahme/m11-fx-sprites-bind-{vorher,nachher}-*.png`.
 - Tore K5: iGPU-Renderer ✓ · 0 JS-Fehler ✓ · fx-JS p95 0.10 ms ✓ ·
-  Near-White 0 % ✓ · FX-Caps 64/12 unverändert ✓.
+  Near-White 0 % ✓ · FX-Caps 64/12 unverändert ✓ · AD ≥ 4/5 ✓.
+
+## Abschluss (K5)
+
+- **Alle Abnahmekriterien erfüllt:**
+  - Vorgänger-Pins grün, NICHT gelockert: palette-kuehl (Kern-Chroma ≥ 0.05,
+    Hue-Band, No-Clamp), ew-scherben-tint, fx-shapes (inkl. gepinnter
+    Shader-Zeile), wisp-kante/form, kern-sat, weapon-vfx, weapon-fx-zielbild,
+    fx-layer, fx-cap — Full-Suite 463 Dateien / 4707 Tests grün, tsc rc=0,
+    build rc=0.
+  - Unit-Pins tests/render3d-fx-sprites-bind.test.ts (10): 12/12 Sprite-
+    Bindung (+ Dateiexistenz), Tile-Tabelle deterministisch, kein Upscale
+    (size × 32 Texel/m ≤ 128, max 96), Kern-Chroma ≥ 0.05, Warm-Guard,
+    Fallback-Vertrag, Sprite-Modulator-Vertrag.
+  - Kontaktbögen shots/abnahme/m11-fx-sprites-bind-{vorher,nachher}-*.png
+    (frozen Probe-Weg m11-weapon-fx-zielbild-probe, 1280×720, Renderer
+    Mesa Intel RPL-S = iGPU, 0 JS-Fehler, fx-JS p95 0.10 ms, Near-White 0 %,
+    FX-Caps 64/12 unverändert).
+  - art-director: R1 FAIL (3.4/3.9) → Muss-Fix (WEAPON_VFX_SPRITE_MOD) →
+    R2 **PASS** (12/12 ≥ 4; neue Panels je 4.0).
+- **Spielverhalten unverändert:** nur Renderpfad der Waffen-/Evo-Signaturen;
+  keine Balance-/Sim-Edits, HARD-GRENZEN eingehalten (keine Edits an post.ts,
+  main.ts, lights.ts, details.ts, worldfield.ts; palette.ts unberührt).
+- **Offene Punkte (Backlog-Würdig, nicht blockierend):**
+  - AD-Nits: storm-Hue Richtung Blau, soul_beacon-Kern +1 Sat-Stufe,
+    flail-Kern-Highlight (Hebel: WEAPON_VFX_SPRITE_MOD / Rezepte-Polish).
+  - Ungebundene Sprite-Arten (24/83): einschlag-/Satelliten-Arten könnten
+    HIT-Events/Satelliten-Quads später übernehmen (gleicher Atlas-Mechanismus).
+  - Probe-Harness: Mock-Kasten-Timing (Truhen-/Gegner-Sheet) gelegentlich —
+    Harness-Race, nicht produktbezogen.
+  - Reviewer-Nits (PASS 2026-11-30, nicht blockierend): (1) Atlas- sampling
+    mit LinearFilter ohne Tile-Padding — am rechten/unteren Tile-Rand kann
+    der erste Texel des Nachbar-Tiles einbluten (kosmetisch, additive Glows
+    haben transparente Ränder; Padding würde Slots kosten). (2) AD-Nits
+    siehe oben. (3) Test-Konstante 0.76 (Near-White-Korridor) benennen —
+    Referenz render3d-weapon-vfx Z. 122 steht im Kommentar.
+
+## Zusammenfassung (.lane-done)
+
+83 gebackene FX-Sprites (Vorgänger-Lane m11-assets-waffen-fx-sprites) sind an
+den 3D-FX-Pfad gebunden: 59 Flipbook-Frames der 12 Waffen-/Evo-Signaturen in
+einem Runtime-Atlas (1024² px, 128-px-Tiles, 4 MB VRAM, EIN zusätzlicher
+Draw-Call), Flipbook deterministisch über age01, additiv + Bloom wie
+übergeben, prozeduraler Fallback für Sim-Events/Satelliten/Fallback. AD-R1
+FAIL (3.4/3.9) → per-Signatur Sprite-Modulator (WEAPON_VFX_SPRITE_MOD, nur
+Sprite-Pfad) → AD-R2 PASS 12/12 ≥ 4. Pins: tsc rc=0, 4707/4707 Tests, build
+rc=0, iGPU-Belege (Mesa RPL-S, 0 JS-Fehler, Near-White 0 %). Commits:
+62a21dd4 (K1), 56b8561e (K3), 14594417 (K2), 2489121c (K4), 339efd68/31af2e43/
+d1b90f72 + finaler Commit (#25040). Belege: shots/abnahme/m11-fx-sprites-bind-*
++ ~/games/.evidence/m11-render3d-fx-sprites-bind/.
 

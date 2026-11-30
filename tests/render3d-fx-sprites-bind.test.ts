@@ -145,13 +145,14 @@ describe("K4.3 — Kern-Chroma-Erhalt über die Sprite-Bindung", () => {
   });
 
   it("Sprite-Modulator (AD-R1-Fix): storm kühl, flail/thunder_seal/soul gesättigt + Haze gedämpft", () => {
-    // Muss-Fix storm (AD Note 2, R1): Modulator kühler als die Plan-Farbe
-    // (bläulicher Blitz statt Rauch) und Kern-Gain > 1.
-    const plan = weaponVfxPlan("storm")!;
+    // Muss-Fix storm (AD Note 2, R1): Modulator (aus der getINTEN Instanz-
+    // Farbe, wie fx.ts writeQuad) kühler als die Plan-Farbe (bläulicher
+    // Blitz statt Rauch) und Kern-Gain > 1.
+    const base = instanceColor("storm");
     const out: [number, number, number] = [0, 0, 0];
-    const gain = weaponVfxSpriteModColor("storm", plan.r, plan.g, plan.b, out);
+    const gain = weaponVfxSpriteModColor("storm", base[0], base[1], base[2], out);
     expect(gain).toBeGreaterThan(1);
-    expect(out[2] - out[0]).toBeGreaterThan(plan.b - plan.r); // kühler (blau > rot)
+    expect(out[2] - out[0]).toBeGreaterThan(base[2] - base[0]); // kühler (blau > rot)
     // Haze-Fixes (AD R1): gain < 1 dämpft additive Weiß-Waschung, Saturation
     // erhöht das Kern-Chroma der Modulator-Farbe.
     for (const id of ["flail", "thunder_seal", "soul_beacon"] as const) {
@@ -164,7 +165,8 @@ describe("K4.3 — Kern-Chroma-Erhalt über die Sprite-Bindung", () => {
       const sat = WEAPON_VFX_SPRITE_MOD[id].sat ?? 1;
       expect(sat, `${id} sat`).toBeGreaterThan(1);
       expect(modChroma, `${id} Modulator-Chroma`).toBeGreaterThanOrEqual(chromaOf(base[0], base[1], base[2]) - 1e-9);
-      // Near-White-Korridor: max(Modulator) × Intensität bleibt ≤ 0.76.
+      // Near-White-Korridor: max(Modulator) × Intensität bleibt ≤ 0.76
+      // (render3d-weapon-vfx Z. 122: max(plan.rgb) × Intensität ≤ 0.76).
       expect(Math.max(...mod) * p.intensity, `${id} Near-White`).toBeLessThanOrEqual(0.76 + 1e-9);
     }
     // Identität (ember-Guard): kein Eintrag → bitgleich, gain 1.

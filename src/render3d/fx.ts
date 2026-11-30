@@ -235,6 +235,14 @@ const FX_SPRITE_TILE_BY_NAME: ReadonlyMap<string, number> = new Map(
   fxSpriteTiles().map((t) => [t.name, t.tile]),
 );
 
+/**
+ * Set-Basis → Tile von f0 (Konstruktor-Zeit, Hot-Path-frei: spawnWeaponFx
+ * liest nur diese Map — KEIN String-Bau je Spawn, reviewer-Sollte K5).
+ */
+const FX_SPRITE_TILE_BY_BASE: ReadonlyMap<string, number> = new Map(
+  Object.values(WEAPON_VFX_SPRITES).map((s) => [s.base, FX_SPRITE_TILE_BY_NAME.get(`${s.base}-f0`) ?? -1]),
+);
+
 /** Gebundene Frames gesamt (Atlas-Belegung, Test/Probe). */
 export const FX_SPRITE_FRAME_COUNT = fxSpriteTiles().length;
 
@@ -1153,8 +1161,11 @@ export class FxLayer implements SimEventHandler {
     // (fx-shapes-Pins). Tile-Lookup Konstruktor-Zeit-Wert (Map-Lookup je Spawn,
     // kein Alloc); fehlt das Tile im Atlas → -1 → prozeduraler Fallback.
     const spriteSet = plan.sprite;
-    const spriteTile =
-      spriteSet && spriteSet.frames > 0 ? fxSpriteTileOf(`${spriteSet.base}-f0`) : -1;
+    // Tile aus der Konstruktor-Zeit-Map (kein String-Alloc je Spawn —
+    // reviewer-Sollte K5): fehlt die Basis → -1 → prozeduraler Fallback.
+    const spriteTile = spriteSet && spriteSet.frames > 0
+      ? FX_SPRITE_TILE_BY_BASE.get(spriteSet.base) ?? -1
+      : -1;
     const quads = this.multiQuad ? plan.quads : null;
     if (quads && quads.length > 0) {
       for (let i = 0; i < quads.length; i++) {
