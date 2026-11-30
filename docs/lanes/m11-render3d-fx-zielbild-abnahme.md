@@ -151,8 +151,8 @@ verdrängte den 0,14-s-Shot), KEIN Bindungs-Fehler.
 
 | Signatur | Kern-RGB r2 | edgeShare r2 | effectPx r2 | Befund |
 |---|---|---|---|---|
-| ember | 0.722/0.194/0.085 | 0.624 | 3086 | Projektil-Streak sichtbar, valide Szene — AD-R2-Urteil ausstehend |
-| frost | 0.218/0.339/0.442 | 0.672 | 5079 | **sichtbar**: facettierter Eis-Kristall (eisblau), wirken klein — AD-R2-Urteil ausstehend |
+| ember | 0.722/0.194/0.085 | 0.624 | 3086 | **4.0 PASS (AD-R2)** — gemalte Dart-Form, satt rot-orange, hebt sich sauber ab |
+| frost | 0.218/0.339/0.442 | 0.672 | 5079 | **3.5 FAIL (AD-R2)** — sichtbar + echt facettiert (Artefakt behoben), aber blass-eisblau auf weißem Knochen: Tint-Sättigung ↑ + Albedo/Opacity ↑ + Sprite-Scale ×1.2 |
 
 Die anderen 10 Stills sind deterministisch identisch zum R1-Stand → R1-Urteile bleiben
 maßgeblich (PASS thorn/lantern/phoenix/eternal_winter; FAILs flail/storm/wrath_pendulum/
@@ -180,6 +180,28 @@ Belege `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/`). AD-Subagent-Promp
 Kriterien 1–3 + ZIELBILD + REF-effekt-winter, Note je Signatur, FAIL mit Hebel-Vorschlag.
 
 ## K3 — Fixes
+
+Blocker bis Merge-Landing: fx.ts/weaponsVfx.ts auf dem Branch sind PRE-sprites-bind —
+K3-Edits erst nach main→Lane-Sync (sonst Merge-Konflikte gegen die Bindungs-Lane).
+
+Hebel-Analyse (sprites-bind-Stand, keine Edits):
+
+1. **WEAPON_VFX_SPRITE_MOD (weaponsVfx.ts, per-Id `{mixWith, mixT, sat, gain}`)** — der
+   AD-„Albedo-Mix"-Hebel; Instanz-Farbe des Sprite-Pfads, fx.ts bleibt UNBERÜHRT
+   (Erhalt-Pflicht Vorgänger-Pins). Ist: storm mix 9 t0.75 sat1.2 gain1.15 · flail
+   sat1.5 **gain0.85 (dimmt!)** · thunder_seal sat1.35 **gain0.9** · soul_beacon
+   sat1.6 **gain0.75**. Plan je AD-FAIL: gain auf ≥1.0 (Kontrast), sat/Scale prüfen;
+   wrath_pendulum + thorn_storm bekommen NEUE Einträge (Richtung gemalte FORM statt
+   halbtransparenter Folie).
+2. **Sprite-Scale** = plan-`size` (weaponsVfx.ts, WEAPON_VFX_SHOT_BASE_PX-Mathematik):
+   storm ×1.3, soul_beacon ×1.5, thorn_storm ×1.3, flail leicht ↑ (AD-R1-Ziele).
+3. **fx.ts nur falls unvermeidbar** (Falloff/Opacity im Shader wirkt global — Erhalt-
+   Risiko ember/lantern/phoenix Kern-RGB-Bänder): Sprite-Mod-Pfad bevorzugen.
+4. TOEQUAL-Pins (KUEHL_CHROMA/CORE_MIX/CORE_TINT) werden NICHT angefasst; eigene
+   SPRITE_MOD/size-Pins in tests/render3d-fx-sprites-bind*.test.ts je Änderung mit
+   Begründung anheben (Owner-Begründung im Commit).
+5. Kern-RGB-Erhalt: ember/lantern/phoenix-Bänder je Nachher-Lauf gegen sprites-bind-r2
+   (Tore nearWhite/caps/palette bleiben scharf).
 
 (offen — Tabelle je FAIL)
 
