@@ -979,21 +979,25 @@ export function bossPresenzPose(tick: number): BossPresenzPose {
 
 /**
  * Spawn-Anker: Bodenabstand VOR dem Spieler (Kamera-Blickrichtung +z,
- * main.ts CAM_SETUP.game nur gelesen). K4-Sweep (10 Varianten, Beleg
- * ~/games/.evidence/m11-render3d-boss-stage/bossstage-sweep.json): beide
- * Kriterien (voll im Bild UND 0 Banner-Überlappung) sind mit dem 3×3-m-
- * Quadrat-Billboard im 25°-game-Viewport NICHT gleichzeitig erfüllbar — die
- * banner-freie Zone ist 202 px, der Boss ~203-205 px breit, und der Kopf-
- * clearance-Bereich (front ≤ ~1,65) schneidet die x-tauglichen front-Werte.
- * Eingefroren als bester Kompromiss (1,45/3,8): 0 px Banner-Überlappung,
- * ~18 px Anschnitt an der linken Bildkante (Entscheidung K4/Doku). */
-export const BOSS_SPAWN_ANCHOR_FRONT_M = 1.45;
-/**
- * Seitlicher Anker-Abstand: rückt den Bosskörper (3×3 m Quadratzelle ≈ 205 px)
- * NEBEN das HUD-Banner (Platte/Leiste/Countdown, x 202–438 bei 640 logisch) —
- * Sweep-Bester (margin), siehe oben.
+ * main.ts CAM_SETUP.game nur gelesen). K1-Sweep der Lane
+ * m11-render3d-boss-spawn-komposition (10 Varianten, festes Limit, Beleg
+ * ~/games/.evidence/m11-render3d-boss-spawn-komposition/boss-spawn-komp-sweep.json)
+ * an der ECHTEN game-Kamera (dist 25 seit m11-render3d-kamera-zielbild; die
+ * alte Einfrierung 1,45/3,8 stammte noch von der dist-14-Kamera): A10-Restpunkt
+ * „Spawn-Komposition tiefer/ins Feld" — kleinser front rückt den Boss im
+ * Spawn-Moment klar UNTER die HP-Leisten-/Banner-Zone. Einfroren als
+ * Sweep-Bester (0,5/2,6): 0 px Kopf-/Körper-Überlappung mit Banner-Union
+ * (Platte ∪ HP-Leiste), **47 px Clearance** unter dem Banner (bone_lord 3 m,
+ * worst t0+t05), vollständig im Bild; alle 3 Boss-Typen bestätigt.
  */
-export const BOSS_SPAWN_ANCHOR_SIDE_M = 3.8;
+export const BOSS_SPAWN_ANCHOR_FRONT_M = 0.5;
+/**
+ * Seitlicher Anker-Abstand: Seiten-Vorzeichen folgt der Ring-Richtung (siehe
+ * bossSpawnSide). An der dist-25-Kamera ist der laterale Versatz für die
+ * Banner-Freiheit nicht mehr nötig (Vertikal-Clearance trägt allein);
+ * 2,6 m hält den Bosskörper neben dem Spieler (Sweep-Bester, siehe oben).
+ */
+export const BOSS_SPAWN_ANCHOR_SIDE_M = 2.6;
 
 /** Seiten-Vorzeichen des Spawn-Ankers: der Boss kommt aus seiner Ring-Richtung
  *  (rechts gespawnt → rechts vor dem Spieler). Rein logisch, deterministisch. */
