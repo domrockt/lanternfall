@@ -48,7 +48,28 @@ Ergebnis Vorher (JSON `~/games/.evidence/m11-render3d-geroell-bindung/geroell-bi
 
 ## K2 — Import-Freischaltung (#23522)
 
-— folgt —
+`vite.config.ts`: `geroell-steine` + `geroell-platte` in `PROP_GLB_RECIPES`
+(kommentiert, Erhalt-Hinweis zum Pilz-Override). `import-props.mjs`
+(PASS_IMPORTS) bewusst NICHT angefasst — fremder Claim und funktional ohne
+Wirkung (`publicDir: false`, der operative Import-Pfad ist `planPropsGlbCopy`).
+
+Ergebnis (Build-Log `/home/ai/tmp/m11-render3d-geroell-bindung-k2-build.log`,
+Probe-JSON `~/games/.evidence/m11-render3d-geroell-bindung/geroell-bind-import.json`, pass=true):
+
+| Beleg | Wert |
+|---|---|
+| `npm run build` | rc=0, „**17** Prop-GLBs nach dist/v2/props kopiert (override: moor-leuchtpilz)“ |
+| dist/v2/props/geroell-steine.glb | 1 993 020 B, md5 **69ab15cb**4f577bd13461ac3adc4454b6 (bytegleich zur Schmiede) |
+| dist/v2/props/geroell-platte.glb | 1 702 164 B, md5 **3dc544bd**056c66d335864ad28a6c42e8 (bytegleich zur Schmiede) |
+| dist/v2/props/moor-leuchtpilz.glb | md5 **8a41f3da**96300501c9421cbb6c1b9202, `bytegleichOverride: true` (Erhalt-Pflicht erfüllt) |
+| Probe-HTTP | geroell-GLBs jetzt **200/200** (vorher 404/404), 0 JS-Fehler, Renderer RPL-S |
+| Tests | tests/build-glb-copy + render3d-dist-assets + ruinen-bind + props-bind + geroell-props: 32/32 grün; `tsc --noEmit` rc=0 |
+
+**Pin-Hebung (begründet, 1:1):** `tests/render3d-dist-assets.test.ts` pinnt die
+Kopierliste exakt gegen Bindungen+Extras — die Datei ist laut
+`.dispatch/claims.json` NICHT fremd geclaimed und der Pin gehört zum
+Kopierlisten-Vertrag (K2-Deliverable); die erwartete Liste wurde um die 2
+geroell-Rezepte ergänzt (Semantik gepinnt, nicht gelockert).
 
 ## K3 — Bindung (#23523)
 

@@ -122,8 +122,13 @@ describe("Rezept-Vertrag gegen den Loader (propsGltf)", () => {
     // + die 4 Proto-Extras (EXTRAS in propsGltf.ts, nicht exportiert — hier
     // gepinnt): ein neuer Binding-/Extra-Eintrag ohne Kopierlisten-Eintrag
     // würde im Dist-Lauf auf Fallback laufen (Befund dieser Lane).
+    // Re-Pin 2026-11-30 (Lane m11-render3d-geroell-bindung K2): + 2 Geröll-
+    // Rezepte (Schmiede-Lane m11-assets-geroell-fuss, 966/994 Tris) — Import
+    // zuerst freigeschaltet, Bindung/EXTRAS in derselben Lane (K3).
     expect([...PROP_GLB_RECIPES].sort()).toEqual(
       [
+        "geroell-steine",
+        "geroell-platte",
         "moor-mooskiesel",
         "moor-leuchtpilz",
         "moor-mooskissen",

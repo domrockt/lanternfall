@@ -92,6 +92,14 @@ export const PROP_GLB_RECIPES = [  // PROP_GLB_BINDINGS (src/render3d/propsGltf.
   "ruinen-brunnen",
   "ruinen-treppe",
   "ruinen-bogen-gestuerzt",
+  // Lane m11-render3d-geroell-bindung (K2): 2 Geröll-Rezepte der Schmiede-Lane
+  // m11-assets-geroell-fuss (Jobs 20261130-020224-…-6fcb / 20261130-022233-…-6325,
+  // 966/994 Tris) über den glbJobDir-Mechanismus in den dist-Import — Bindung
+  // an Worldgen-/Wandfuß-Platzierung siehe PROP_GLB_BINDINGS (propsGltf.ts).
+  // Erhalt: moor-leuchtpilz bleibt über PROP_GLB_OVERRIDES (600-Tris-Variante,
+  // md5 8a41f3da) gepinnt — hier bewusst NICHT angefasst.
+  "geroell-steine",
+  "geroell-platte",
   // Proto-Extras außerhalb der Worldgen-Sets (EXTRAS in propsGltf.ts):
   "moor-baum-totholz",
   "moor-laternenpfahl",
