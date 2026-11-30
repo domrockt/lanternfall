@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26498,
+  "next": 26502,
   "cards": [
     {
       "id": 1,
@@ -46033,6 +46033,48 @@
       ],
       "created": "2026-11-30T12:29:28Z",
       "updated": "2026-11-30T13:12:06Z"
+    },
+    {
+      "id": 26498,
+      "title": "m11-render3d-main-chest-reward-target K1: Vorher — grep + Live-Probe ohne Registrierung",
+      "description": "Abnahmekriterium: grep main.ts nach chestRewardTarget = 0 Treffer (dokumentiert); Probe-JSON (~/games/.evidence/m11-render3d-main-chest-reward-target/): Truhe im Live-Pfad geöffnet (debugOpenChest), Build UNVERÄNDERT, keine Annahme über 8 s, Evo-Hint bleibt gefüllt; Screenshot; Renderer-String im JSON.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T17:05:24Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: grep-Beleg + Vorher-Live-Probe (Probe-Template aus m11-sim-evo-chest-bind K4, angepasst auf diesen Worktree)."
+        }
+      ],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:05:24Z"
+    },
+    {
+      "id": 26499,
+      "title": "m11-render3d-main-chest-reward-target K2: Fix — chestRewardTarget-Registrierung in main.ts",
+      "description": "Abnahmekriterium: bindSource.chestRewardTarget = { getBuild: () => powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } exakt nach dem simSource-Muster registriert (eine Bindung, kein Umbau); npx tsc --noEmit rc=0; simSource.ts NICHT angerührt (Konsum kommt vom Merge).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:05:19Z"
+    },
+    {
+      "id": 26500,
+      "title": "m11-render3d-main-chest-reward-target K3: Abnahme — Live-Pfad-Annahme ohne Probe-Glue",
+      "description": "Abnahmekriterium: Live-Probe (?sim=bind, dist): Truhe geöffnet → Evolution-Annahme sichtbar in powerupsLayer.build (Probe-JSON nachher), HUD-Evo-Hint leert sich beim Öffnen (ready=[]), OHNE dass die Probe chestRewardTarget setzt; 0 JS-Fehler; Renderer-String im JSON; Re-Run tests/render3d-sim-bind.test.ts grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:05:19Z"
+    },
+    {
+      "id": 26501,
+      "title": "m11-render3d-main-chest-reward-target K4: Tests/Abschluss — test + build + .lane-done",
+      "description": "Abnahmekriterium: tests/render3d-main-chest-reward.test.ts (Registrierung gepinnt, Consumer-Verhalten an Fixtures) grün; npm run build rc=0; Volle Suite grün (Zähler im Commit-Text); Lane-Doku docs/lanes/m11-render3d-main-chest-reward-target.md; .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T17:05:19Z",
+      "updated": "2026-11-30T17:05:19Z"
     }
   ]
 }
