@@ -1,0 +1,26 @@
+Lane m11-render3d-pilz-fernglint-basis — abgeschlossen 30.11 (~17:25Z)
+
+ZIEL: AD-Must-fix #25874 (bodenhoehe K4): Fern-Glints der Leuchtpilze ohne erkennbare
+Basis (2-px-Cyan), teal im Game-Frame ~0 % statt ZIELBILD ~9.3 %. Hebel lights.ts.
+
+GELIEFERT (K1-K4, Commits 4230e7f5 / 8074af88+17878652+e730198e / 96aa4b8f / fe1c7f9a):
+- K1: Probe scripts/m11-fernglint-basis-probe.mjs (eingefroren, 2 Edits), Vorher belegt:
+  teal Anker 0.031 % (Gate [6,12] FAIL), Anker-Glint im Fernband 1-2 px ohne Basis.
+- K2: Mechanismus Distanz-Minimum-Glint (Glow-Sprite + Bodenscheibe an der pilzLight-
+  Bindung, pilzGlowScaleAt/pilzBaseScaleAt, SSOT-Textur 0x59ffe6) + Unit-Pins
+  tests/render3d-fernglint-basis.test.ts (7 Pins grün).
+- ROOT CAUSE (Sweep-Beleg fernglint-sweep.json, 12 Kandidaten, Debug-Rig-State):
+  Cluster-Bindung las CHUNK-LOKALE Instanz-Matrizen (Cluster 60-100 m versetzt) —
+  Fix: matrixWorld-Verkettung (96aa4b8f).
+- K3/K4: Nachher verbindlich ausgewertet — G1 (teal [6,12] %) mit dem Ein-Mechanismus-
+  Hebel NICHT erreichbar, Abbruchkriterium laut Supervisor-Steer gezogen; build rc=0,
+  Suite 487 Files / 4982 Tests grün, 0 JS-Fehler, Renderer iGPU RPL-S (alle Belege).
+
+OFFEN (3 Bedarfe in docs/lanes/m11-render3d-pilz-fernglint-basis.md): wirksamster Hebel
+für die flächigen 2-px-Glints liegt in der Detail-Ebene (details.ts, Sprite 6, fremd);
+Live-Diag der Cluster-Pool-Sichtbarkeit; Sweep-Vorlage ~/tmp/m11-pilz-fernglint/sweep.mjs.
+
+Board: Original-Karten #26247-#26250 gingen beim Pflicht-Rebase mit dem main-Board-Stand
+verloren; als #26419-#26422 (done) mit Original-ID-Referenz neu gebucht.
+Belege: ~/games/.evidence/m11-render3d-pilz-fernglint-basis/ (Probe-JSONs, Sweep-JSON+24 PNGs,
+Shots). Abnahme-Shots: shots/abnahme/m11-fernglint-basis-game-{vorher,nachher}.png.

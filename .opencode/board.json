@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26419,
+  "next": 26423,
   "cards": [
     {
       "id": 1,
@@ -45638,6 +45638,46 @@
       "notes": [],
       "created": "2026-11-30T16:13:02Z",
       "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26419,
+      "title": "m11-render3d-pilz-fernglint-basis K1 Vorher: Distanz-Sweep-Probe + Akzeptanzgrenzen",
+      "description": "Probe eingefroren (2 Edits), Vorher belegt: teal Anker 0.031 % (G1 [6,12] FAIL), Anker-Glint Fernband 1-2 px ohne Basis (AD #25874), 0 JS-Fehler, iGPU RPL-S. Commit 4230e7f5. (Nach Rebase neu gebucht, Original #26247; ID-Block #26247-#26266.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26420,
+      "title": "m11-render3d-pilz-fernglint-basis K2 Fix: Distanz-Minimum-Glint + Koordinaten-Root-Cause",
+      "description": "Glow+Bodenscheibe an pilzLight-Bindung (Distanz-Minimum pilzGlowScaleAt/pilzBaseScaleAt), Sweep 12 Kandidaten (Beleg fernglint-sweep.json) deckte Root Cause: chunk-lokale Instanz-Matrizen → Fix matrixWorld-Verkettung. Unit-Pins grün. G1 offen → K3. Commits 8074af88/17878652/e730198e/96aa4b8f. (Original #26248.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26421,
+      "title": "m11-render3d-pilz-fernglint-basis K3 Nachher: begründete Abweichung",
+      "description": "Nachher-Probe: teal unverändert (~0.03 % Anker), G1 verbindlich FAIL ausgewertet, Abbruchkriterium gezogen (Zielband mit Ein-Mechanismus-Hebel nicht erreichbar), 3 offene Bedarfe in der Lane-Doku. 0 JS-Fehler, iGPU. Commit fe1c7f9a. (Original #26249.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
+    },
+    {
+      "id": 26422,
+      "title": "m11-render3d-pilz-fernglint-basis K4 Tests/Abschluss",
+      "description": "tests/render3d-fernglint-basis.test.ts 7 Pins grün (Distanz-Minimum, SSOT 0x59ffe6, Erhalt), build rc=0, Suite 487 Files/4982 Tests grün, Abnahme-Shots shots/abnahme/m11-fernglint-basis-game-{vorher,nachher}.png, Doku + Abschlussstatus. Commit fe1c7f9a. (Original #26250.)",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T17:22:20Z",
+      "updated": "2026-11-30T17:22:20Z"
     }
   ]
 }
