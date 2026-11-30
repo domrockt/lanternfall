@@ -43561,17 +43561,22 @@
       "id": 25338,
       "title": "m11-render3d-sight-lookat-naechste K3: Unit-Tests tests/render3d-sight-lookat-naechste.test.ts",
       "description": "Nearest-Wahl, Determinismus bei Gleichstand, Pins: Alter Pfad ohne Pose/Parameter bitgleich (Erhalt sight-lookat-Hook-Lane). Alle Tests grün.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T11:50:54Z",
           "by": "build",
           "text": "todo → doing: K3 Start: tests/render3d-sight-lookat-naechste.test.ts — Nearest-Wahl, Determinismus, ?sightAnchor-Auflösung, Erhalt-Pins."
+        },
+        {
+          "at": "2026-11-30T11:51:48Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: tests/render3d-sight-lookat-naechste.test.ts, 11 Tests grün (tsc clean); Erhalt-Pins sight-lookat.test.ts ebenfalls grün. Commit 7b266203."
         }
       ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:50:54Z"
+      "updated": "2026-11-30T11:51:48Z"
     },
     {
       "id": 25339,
