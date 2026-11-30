@@ -130,10 +130,11 @@ describe("drawMoorNightBackdrop – Draw-Pfad crisp, palettesnapped, determinist
       expect(Number.isInteger(o.w) && Number.isInteger(o.h)).toBe(true);
       expect(o.w).toBeGreaterThan(0);
       expect(o.h).toBeGreaterThan(0);
-      // Untenkante + rechte Kante: Nebel-/Dither-/Rausch-Segmente duerfen bis
-      // 8 px ue die Kante laufen (Canvas clippt unsichtbar, Kriterium bleibt
-      // Ganzzahligkeit + kein sichtbarer Off-Canvas-Kasten).
-      expect(o.x + o.w).toBeLessThanOrEqual(648);
+      // Untenkante + rechte Kante: Nebel-/Rausch-Segmente bis 8 px, Torf-/
+      // Pfuetzen-Ellipsen bis 15 % der Breite ue die Kante (Moor laeuft
+      // absichtlich weiter als das Bild; Canvas clippt unsichtbar). Kriterium
+      // bleibt Ganzzahligkeit + kein sichtbarer Off-Canvas-Kasten.
+      expect(o.x + o.w).toBeLessThanOrEqual(640 + 96);
     }
   });
 

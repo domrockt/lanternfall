@@ -144,6 +144,7 @@ export function moorNightRamp(): {
   moon: number; moonHalo: number;
   fogFar: number; fogNear: number;
   ground: number; groundNoise: number; groundDeep: number;
+  turfPatch: number; mossTuft: number; stone: number;
   poolCore: number; poolMid: number; poolEdge: number;
   lanternDot: number;
 } {
@@ -162,6 +163,9 @@ export function moorNightRamp(): {
     ground: C.mossNight,
     groundNoise: C.nightMid,
     groundDeep: C.nightDeep,
+    turfPatch: C.emberShadow,
+    mossTuft: C.mossDark,
+    stone: C.nightMid,
     poolCore: C.glow,
     poolMid: C.emberOrange,
     poolEdge: C.emberDark,
@@ -178,6 +182,21 @@ function fillCrispCircle(
   ctx.fillStyle = color;
   for (let dy = -r; dy <= r; dy++) {
     const w = Math.floor(Math.sqrt(r * r - dy * dy));
+    ctx.fillRect(cx - w, cy + dy, 2 * w + 1, 1);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Crisp-Ellipse: per Zeile gespante fillRects (flach gedrueckt, fuer Pfuetzen/Torf). */
+function fillCrispEllipse(
+  ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number,
+  color: string, alpha: number,
+): void {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  for (let dy = -ry; dy <= ry; dy++) {
+    const t = dy / Math.max(1, ry);
+    const w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - t * t)));
     ctx.fillRect(cx - w, cy + dy, 2 * w + 1, 1);
   }
   ctx.globalAlpha = 1;
@@ -260,37 +279,64 @@ export function drawMoorNightBackdrop(
   }
   ctx.fillRect(0, L.horizonY, W, H - L.horizonY); // Basis unter der Kante
 
-  // Totholz-Baeume: 5 Silhouetten (Stamm + 2 Aeste, gestuft) ueber der Kante.
-  for (let t = 0; t < 5; t++) {
-    const tx = Math.round((0.08 + 0.21 * t + rnd() * 0.05) * W);
-    const th = Math.round(H * (0.07 + rnd() * 0.05));
-    const ty = L.horizonY - th;
+  // Totholz-Baeume: 4-6 krumme, kraeftige Silhouetten (3-px-Stamm mit
+  // Knick-Stufen + Aeste) ueber der Kante — lesbar wie im v1-Grund.
+  const treeCount = 4 + Math.floor(rnd() * 3);
+  for (let t = 0; t < treeCount; t++) {
+    const tx = Math.round((0.05 + 0.9 * (t / Math.max(1, treeCount - 1)) + rnd() * 0.06) * W);
+    const th = Math.round(H * (0.1 + rnd() * 0.07));
+    let px = tx;
+    let py = L.horizonY - th;
     ctx.fillStyle = idxCss(R.tree);
-    ctx.fillRect(tx, ty, 2, th); // Stamm
-    ctx.fillRect(tx - 4, ty + Math.round(th * 0.3), 4, 2); // Ast links
-    ctx.fillRect(tx - 6, ty + Math.round(th * 0.3) - 2, 2, 4);
-    ctx.fillRect(tx + 2, ty + Math.round(th * 0.5), 5, 2); // Ast rechts
-    ctx.fillRect(tx + 5, ty + Math.round(th * 0.5) - 2, 2, 4);
-    ctx.fillRect(tx - 3, ty + Math.round(th * 0.65), 3, 2); // Ast links 2
+    // Knickender Stamm: 3 Segmente mit Horizontal-Versatz.
+    for (let seg = 0; seg < 3; seg++) {
+      const segH = Math.round(th / 3);
+      ctx.fillRect(px, py, 3, segH + 1);
+      px += rnd() < 0.5 ? -2 : 2;
+      py += segH;
+    }
+    // Aeste: 2 seitliche, gestuft nach oben.
+    ctx.fillRect(tx - 6, py + 4, 6, 2);
+    ctx.fillRect(tx - 8, py, 2, 5);
+    ctx.fillRect(tx + 3, py + Math.round(th * 0.25), 7, 2);
+    ctx.fillRect(tx + 8, py + Math.round(th * 0.25) - 3, 2, 5);
   }
 
-  // Nebel in den Senken: 3 horizontale Dunst-Baender (kuehl, niedrige Alpha).
-  const fogBands = [0.5, 0.68, 0.86];
-  for (let i = 0; i < fogBands.length; i++) {
-    const fy = Math.round(L.horizonY + (i + 1) * (L.fogBottomY - L.horizonY) / 4);
-    ctx.globalAlpha = fogBands[i]! * 0.22;
-    ctx.fillStyle = idxCss(i === 0 ? R.fogFar : R.fogNear);
-    const fh = Math.max(2, Math.round(H * 0.03));
-    // Baender mit LCG-Luecken (organische Kanten, 6-px-Segmente).
+  // Nebel in den Senken: 4 horizontale Dunst-Baender gesammelt UNTER der
+  // Kante (ZIELBILD: Nebel liegt in den Vertiefungen), Alpha sichtbar,
+  // Kanten als 1-2-px-Dither (fog/mist) statt harter Streifenkante.
+  for (let i = 0; i < 4; i++) {
+    const fy = Math.round(L.horizonY + 4 + i * (H - L.horizonY) * 0.14 + rnd() * 3);
+    const fh = Math.max(3, Math.round(H * 0.045));
+    ctx.globalAlpha = 0.38 - i * 0.05;
+    ctx.fillStyle = idxCss(i < 2 ? R.fogFar : R.fogNear);
     for (let x = 0; x < W; x += 6) {
-      if (rnd() < 0.82) ctx.fillRect(x, fy + Math.floor(rnd() * 3) - 1, 6, fh);
+      if (rnd() < 0.88) {
+        const wob = Math.floor(rnd() * 3) - 1;
+        ctx.fillRect(x, fy + wob, 6, fh);
+        // Dither-Kante oben/unten (2-px-Loecher statt Kante).
+        for (let dx = 0; dx < 6; dx += 2) {
+          if (rnd() < 0.5) ctx.fillRect(x + dx, fy - 2 + wob, 2, 1);
+          if (rnd() < 0.5) ctx.fillRect(x + dx, fy + fh + wob, 2, 1);
+        }
+      }
     }
   }
   ctx.globalAlpha = 1;
 
-  // Boden: Moos-/Torf-Flaeche + deterministisches Rauschen + Vertiefung unten.
+  // Boden: Moor-Struktur statt Wiese (AD-Korrektur 1, ZIELBILD: torfig,
+  // nicht flaechig gruen). Basis -> Torf-Flecken -> Rauschen -> Grasbueschel
+  // -> Pfuetzen mit kuehler Kante.
   ctx.fillStyle = idxCss(R.ground);
   ctx.fillRect(0, L.horizonY, W, H - L.horizonY);
+  // Torf-Flecken: flache dunkle Blobs (emberShadow/nightMid-Lasur).
+  for (let i = 0; i < 14; i++) {
+    const px2 = Math.floor(rnd() * W);
+    const py2 = L.horizonY + 6 + Math.floor(rnd() * (H - L.horizonY - 12));
+    const rx = Math.round(W * (0.03 + rnd() * 0.09));
+    fillCrispEllipse(ctx, px2, py2, rx, Math.max(3, Math.round(rx * 0.35)),
+      idxCss(rnd() < 0.6 ? R.turfPatch : R.groundNoise), 0.3 + rnd() * 0.18);
+  }
   const noiseCount = Math.round(W * H * 0.02);
   for (let i = 0; i < noiseCount; i++) {
     const x = Math.floor(rnd() * W);
@@ -300,12 +346,42 @@ export function drawMoorNightBackdrop(
     ctx.fillRect(x, y, 1 + Math.floor(rnd() * 2), 1);
   }
   ctx.globalAlpha = 1;
+  // Grasbueschel + Steine: kleine vertikale Silhouetten (2-4 px) nahe der
+  // Kante, unregelmaessig verteilt.
+  for (let i = 0; i < Math.round(W * 0.07); i++) {
+    const x = Math.floor(rnd() * W);
+    const y = L.horizonY + 2 + Math.floor(rnd() * Math.round(H * 0.2));
+    const h2 = 2 + Math.floor(rnd() * 3);
+    ctx.globalAlpha = 0.5 + rnd() * 0.4;
+    ctx.fillStyle = idxCss(rnd() < 0.5 ? R.mossTuft : R.stone);
+    ctx.fillRect(x, y, 1, h2);
+    if (rnd() < 0.4) ctx.fillRect(x + 1, y + 1, 1, h2 - 1);
+  }
+  ctx.globalAlpha = 1;
+  // Pfuetzen: 3 dunkle Wasserflaechen (nightDeep) mit kuehler fogBlue-Kante.
+  for (let i = 0; i < 3; i++) {
+    const px2 = Math.round((0.14 + 0.3 * i + rnd() * 0.1) * W);
+    const py2 = Math.round(L.horizonY + (H - L.horizonY) * (0.3 + rnd() * 0.45));
+    const rx = Math.round(W * (0.045 + rnd() * 0.035));
+    const ry = Math.max(3, Math.round(rx * 0.26));
+    fillCrispEllipse(ctx, px2, py2, rx + 1, ry + 1, idxCss(R.moonHalo), 0.28);
+    fillCrispEllipse(ctx, px2, py2, rx, ry, idxCss(C.nightDeep), 0.9);
+  }
 
   // Warmer Laternen-Lichtpool: 3 gestufte crisp-Kreise (R>B, ZIELBILD-Kreis),
   // Alpha bewusst niedrig — Pool liegt unterm Menue-Block, Text-Kontrast geht vor.
-  fillCrispCircle(ctx, L.poolX, L.poolY, L.poolR, idxCss(R.poolEdge), 0.16);
-  fillCrispCircle(ctx, L.poolX, L.poolY, Math.round(L.poolR * 0.62), idxCss(R.poolMid), 0.18);
-  fillCrispCircle(ctx, L.poolX, L.poolY, Math.round(L.poolR * 0.34), idxCss(R.poolCore), 0.22);
+  fillCrispCircle(ctx, L.poolX, L.poolY, L.poolR, idxCss(R.poolEdge), 0.2);
+  fillCrispCircle(ctx, L.poolX, L.poolY, Math.round(L.poolR * 0.62), idxCss(R.poolMid), 0.22);
+  fillCrispCircle(ctx, L.poolX, L.poolY, Math.round(L.poolR * 0.34), idxCss(R.poolCore), 0.26);
+
+  // Laternen-Pfosten am Pool-Zentrum (AD-Korrektur 3): der Lichtkreis hat
+  // einen Emittenten — Pfosten + leuchtende Laterne (wie moor-laternenpfahl).
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = idxCss(C.nightSlate);
+  ctx.fillRect(L.poolX - 1, L.poolY + 4, 2, H - L.poolY - 4); // Pfosten
+  ctx.fillRect(L.poolX - 4, L.poolY + 4, 8, 2); // Fuss
+  fillCrispCircle(ctx, L.poolX, L.poolY, 7, idxCss(C.amber), 0.7);
+  fillCrispCircle(ctx, L.poolX, L.poolY, 4, idxCss(C.lanternWhite), 0.95);
 
   // Ferne Laternen-Punkte: 3 kleine warme Glueher in der Moor-Ferne.
   for (let i = 0; i < 3; i++) {
