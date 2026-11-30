@@ -42178,6 +42178,11 @@
           "at": "2026-11-30T09:39:21Z",
           "by": "vfx-artist",
           "text": "todo → doing: K2 Baseline-Messung (Probe vorher) + Sweep mit PICK-Regel"
+        },
+        {
+          "at": "2026-11-30T09:48:47Z",
+          "by": "vfx-artist",
+          "text": "Supervisor-Steer befolgt: Probe FROZEN (K2-Commit), ab jetzt nur Werte-Tuning in weaponsVfx.ts + je 1 Probe-Lauf. Belege: Baseline vorher (hslSat 0.0293/hue 109/luma 0.221 — entspricht AD-Lesung 0.066/112/0.222, AD-sat=HSL), Sweep1 (Albedo-Achse, kein Treffer), Sweep2 (hue 194.5 bei q1.0/0.9+hue24, hslSat 0.0865 — Chroma-Achse fehlt). JSONs in ~/games/.evidence/m11-render3d-ew-scherben-tint/."
         }
       ],
       "created": "2026-11-30T09:24:45Z",

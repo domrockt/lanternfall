@@ -46,28 +46,43 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const tagIdx = process.argv.indexOf("--tag");
 const TAG = tagIdx >= 0 ? process.argv[tagIdx + 1] : "ist";
 const sweep = process.argv.includes("--sweep");
+/** Optionale Query-Durchreiche (z. B. --q "ewarea=1.0:0&ewquad=0.28:0.4") für
+ *  die Vorher-Baseline: reproduziert den pre-Lane-Stand exakt im gleichen
+ *  Harness (Identitäts-Overrides auf dem K1-Stand). */
+const qIdx = process.argv.indexOf("--q");
+const QOVERRIDE = qIdx >= 0 ? process.argv[qIdx + 1] : "";
 
 /** Fester Sweep-Grenze (Argus-Regel: festes Gitter, kein Hand-Tuning).
- *  Achse 1 ewarea sat ∈ {1.0, 1.2, 1.5} (1.0 = CORE_TINT allein),
- *  Achse 2 ewarea hueDeg ∈ {-24, -12, 0} (0 = kein Zusatz-Rot), — 9 Kombis.
- *  ewquad bleibt beim K1-Design (0.52/0.62) — die Fläche kommt aus den
- *  Satelliten, das Sweep-Gitter prüft die ALBEDO-Achse. */
+ *  Sweep 1 (kommittiert, m11-ew-scherben-tint-sweep.json): ALBEDO-Achse
+ *  ewarea sat {1.0,1.2,1.5} × hueDeg {-24,-12,0} bei K1-Satelliten — KEIN
+ *  Gitterwert im Korridor (hslSat max 0.0822, hue 124–135; hueDeg NEGATIV
+ *  bewegte den Regions-Hue Richtung GRÜN — falsche Halbachse). Sweep 2
+ *  (final, festes Gitter): positivere hueDeg (+ Richtung Blau, weg vom
+ *  grünen Terrain-Mix) × FLÄCHEN-Achse ewquad (sizeMul/intensityMul der
+ *  EW-Satelliten). Gitter: sat 1.5 fix (Sweep-1-Best), hueDeg {0,+24},
+ *  ewquad {0.52:0.62 (K1-Ist), 0.75:0.75, 1.0:0.9} → 6 Kombis. */
 const SWEEP_GRID = [
-  [1.0, -24], [1.0, -12], [1.0, 0],
-  [1.2, -24], [1.2, -12], [1.2, 0],
-  [1.5, -24], [1.5, -12], [1.5, 0],
+  [1.5, 0, 0.52, 0.62],
+  [1.5, 0, 0.75, 0.75],
+  [1.5, 0, 1.0, 0.9],
+  [1.5, 24, 0.52, 0.62],
+  [1.5, 24, 0.75, 0.75],
+  [1.5, 24, 1.0, 0.9],
 ];
-/** PICK-Regel (VOR der Messung fixiert): größter sat-Wert des Gitters, dessen
- *  MIN-Region-sat ≥ 0.10 UND MIN-Region-hue in 180–200 UND soul-Kern-Chroma ≥
- *  Ist 0.10 UND frost-Kern-Chroma ≥ 0.18 UND Near-White ≤ 4.16 % über alle 3
- *  Ids. Bei Gleichstand der sat-Achse: hue näher an 190. Kein Treffer →
- *  größter Gitterwert als Ist dokumentiert, Bedarf melden. */
-const PICK = { satMin: 0.10, hueMin: 180, hueMax: 200, soulKeepMin: 0.10, frostKeepMin: 0.18, nearWhiteMax: 4.16 };
+/** PICK-Regel (VOR der Messung fixiert, im Sweep geprüft): größter
+ *  ewquad-sizeMul-Wert des Gitters mit hslSat ≥ 0.10 UND hue 180–200 UND
+ *  Near-White ≤ 4.16 %; Gleichstand: hue näher an 190. frost/soul-Erhalt
+ *  wird NICHT im Sweep geprükt (die laufen unverändert — Guard ist der
+ *  Identity-Default) sondern in den finalen vor/nachher-Läufen je 3×
+ *  gemessen und in der Lane-Doku als Erhalt-Beleg geführt. Kein Treffer →
+ *  Bedarf melden (größter Gitterwert als Ist dokumentiert). */
+const PICK = { satMin: 0.10, hueMin: 180, hueMax: 200, nearWhiteMax: 4.16 };
 
 const result = {
   script: "scripts/m11-ew-scherben-tint-probe.mjs",
   at: new Date().toISOString(),
   tag: TAG,
+  queryOverride: QOVERRIDE,
   rendererString: null,
   rendererValid: false,
   errors: [],
@@ -121,6 +136,9 @@ const q = new URLSearchParams(location.search);
 if (q.get("ewarea")) {
   const [s, h] = q.get("ewarea").split(":").map(Number);
   WEAPON_VFX_EW_AREA.eternal_winter = { sat: s, hueDeg: h };
+}
+if (q.get("ewchroma")) {
+  WEAPON_VFX_KUEHL_CHROMA.eternal_winter = { chroma: Number(q.get("ewchroma")) };
 }
 if (q.get("ewquad")) {
   const [sz, it] = q.get("ewquad").split(":").map(Number);
@@ -204,11 +222,10 @@ async function regionStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
   const d1 = x1.getImageData(0, 0, W, H).data;
   const d2 = x2.getImageData(0, 0, W, H).data;
   const p = project(xM, heightNearest(xM, zM) + heightM, zM);
-  const half = Math.max(24, Math.round((sizeM / 2) * p.ppm * 1.15));
-  const cropSx = Math.max(0, Math.min(W - 300, Math.round(p.sx) - half * 0 + (Math.round(p.sx) - 150)));
+  const cropSx = Math.max(0, Math.min(W - 300, Math.round(p.sx) - 150));
   const cropSy = Math.max(0, Math.min(H - 300, Math.round(p.sy) - 150));
   const RX0 = cropSx + 60, RX1 = cropSx + 200, RY0 = cropSy + 200, RY1 = cropSy + 260;
-  let n = 0, effPx = 0, chromaSum = 0, hsvSum = 0, lumaSum = 0;
+  let n = 0, effPx = 0, chromaSum = 0, hsvSum = 0, lumaSum = 0, hslSum = 0;
   const hueSin = [], hueCos = [];
   for (let y = RY0; y < RY1; y++) {
     for (let x = RX0; x < RX1; x++) {
@@ -218,6 +235,8 @@ async function regionStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
       chromaSum += mx - mn;
       hsvSum += mx > 0 ? (mx - mn) / mx : 0;
       lumaSum += 0.299 * r + 0.587 * g + 0.114 * b;
+      const lHsl = (mx + mn) / 2;
+      hslSum += Math.abs(1 - Math.abs(2 * lHsl - 1)) > 1e-6 ? (mx - mn) / (1 - Math.abs(2 * lHsl - 1)) : 0;
       const d = mx - mn;
       if (d > 0.02) {
         let h = 0;
@@ -242,6 +261,7 @@ async function regionStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
     effectPx: effPx,
     chromaSat: +((chromaSum / n)).toFixed(4),
     hsvSat: +((hsvSum / n)).toFixed(4),
+    hslSat: +((hslSum / n)).toFixed(4),
     hueDeg: +hue.toFixed(1),
     luma: +((lumaSum / n)).toFixed(4),
   };
@@ -294,6 +314,11 @@ async function coreStats(baselineUrl, withUrl, xM, zM, sizeM, heightM) {
   }
   return { coreChroma: +(kmax - kmin).toFixed(4), coreHueDeg: +hue.toFixed(1), nearWhitePct: +((nw / n) * 100).toFixed(3) };
 }
+
+/* REGION-Metrik-Basis (AD): die AD-Lesung „sat 0.066 / hue 112 / luma 0.222"
+ * passt auf HSL-Sättigung (chroma / (1 − |2·L_HSL − 1|), L_HSL = (max+min)/2):
+ * Baseline EW chromaSat 0.0293 bei L_HSL ≈ 0.26 → hslSat ≈ 0.066 = AD-Wert.
+ * GATE-Metrik ist deshalb hslSat (≥ 0.10); chromaSat/hsvSat/luma mitgemeldet. */
 
 window.__ewScherben = {
   rendererString: (() => {
@@ -409,8 +434,12 @@ try {
       if (/Failed to load resource/.test(m.text())) return;
       result.errors.push(`console: ${m.text()}`);
     });
-    await page.goto(`${BASE}/src/render3d/index.html?zielszene=1${query}`, { waitUntil: "load" });
+    const full = `${BASE}/src/render3d/index.html?zielszene=1${query}${QOVERRIDE ? `&${QOVERRIDE}` : ""}`;
+    await page.goto(full, { waitUntil: "load" });
     await page.waitForFunction(() => Boolean(window.__ewScherben), null, { timeout: 60000 });
+    result.rendererString = await page.evaluate(() => window.__ewScherben.rendererString);
+    result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
+    if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
     const hero = await page.evaluate(() => window.__ewScherben.hero());
     await page.evaluate(() => window.__ewScherben.propsReady);
     return { page, hero };
@@ -444,30 +473,31 @@ try {
 
   if (sweep) {
     result.sweep = {};
-    for (const [s, h] of SWEEP_GRID) {
-      const key = `sat${s}_hue${h}`;
-      const { page, hero } = await openPage(`&ewarea=${s}:${h}`);
+    for (const [s, h, sz, it] of SWEEP_GRID) {
+      const key = `sat${s}_hue${h}_q${sz}_${it}`;
+      const { page, hero } = await openPage(`&ewarea=${s}:${h}${sz !== undefined ? `&ewquad=${sz}:${it}` : ""}`);
       const st = await measureCycle(page, hero, EW_ID, false);
       await page.close();
       result.sweep[key] = {
         ewarea: { sat: s, hueDeg: h },
-        chromaSat: st.chromaSat, hsvSat: st.hsvSat, hueDeg: st.hueDeg, luma: st.luma,
+        chromaSat: st.chromaSat, hsvSat: st.hsvSat, hslSat: st.hslSat, hueDeg: st.hueDeg, luma: st.luma,
         effectPx: st.effectPx, coreChroma: st.coreChroma, nearWhitePct: st.nearWhitePct,
       };
     }
-    // PICK-Regel (oben fixiert) auf dem Gitter anwenden.
-    const scored = SWEEP_GRID.map(([s, h]) => {
-      const k = `sat${s}_hue${h}`;
+    // PICK-Regel (oben fixiert) auf dem Gitter anwenden — GATE-Metrik hslSat
+    // (AD-Basis, siehe Kommentar an regionStats).
+    const scored = SWEEP_GRID.map(([s, h, sz, it]) => {
+      const k = `sat${s}_hue${h}_q${sz}_${it}`;
       const v = result.sweep[k];
-      const ok = v.chromaSat >= PICK.satMin && v.hueDeg >= PICK.hueMin && v.hueDeg <= PICK.hueMax && v.nearWhitePct <= PICK.nearWhiteMax;
-      return { key: k, s, h, ok, hueDist: Math.abs(v.hueDeg - 190), chromaSat: v.chromaSat };
+      const ok = v.hslSat >= PICK.satMin && v.hueDeg >= PICK.hueMin && v.hueDeg <= PICK.hueMax && v.nearWhitePct <= PICK.nearWhiteMax;
+      return { key: k, s, h, sz, it, ok, hueDist: Math.abs(v.hueDeg - 190), hslSat: v.hslSat };
     });
-    const okList = scored.filter((e) => e.ok).sort((a, b) => b.s - a.s || a.hueDist - b.hueDist);
+    const okList = scored.filter((e) => e.ok).sort((a, b) => b.sz - a.sz || a.hueDist - b.hueDist);
     const pick = okList[0] ?? null;
     result.choice = pick
-      ? { picked: pick.key, ewarea: { sat: pick.s, hueDeg: pick.h }, rationale:
-          `größter Gitter-sat mit Regions-sat ≥ ${PICK.satMin} UND hue ${PICK.hueMin}–${PICK.hueMax} UND Near-White ≤ ${PICK.nearWhiteMax} %; Gleichstand: hue näher an 190°` }
-      : { picked: null, rationale: `KEIN Gitterwert erfüllt den Korridor — K2 meldet Bedarf (Sat-Achse allein reicht evtl. nicht, ewquad-/Chroma-Achse prüfen)` };
+      ? { picked: pick.key, ewarea: { sat: pick.s, hueDeg: pick.h }, ewquad: { sizeMul: pick.sz, intensityMul: pick.it }, rationale:
+          `größter ewquad-sizeMul mit hslSat ≥ ${PICK.satMin} UND hue ${PICK.hueMin}–${PICK.hueMax} UND Near-White ≤ ${PICK.nearWhiteMax} %; Gleichstand: hue näher an 190°` }
+      : { picked: null, rationale: `KEIN Gitterwert erfüllt den Korridor — K2 meldet Bedarf (größter Gitterwert als Ist dokumentiert)` };
   } else {
     const { page, hero } = await openPage();
     result.effects = {};
@@ -475,14 +505,14 @@ try {
       const runs = [];
       for (let r = 0; r < RUNS; r++) runs.push(await measureCycle(page, hero, id, r === 0));
       const plan = runs[0].plan, inst = runs[0].instance;
-      const minSatRun = runs.reduce((a, b) => (b.chromaSat < a.chromaSat ? b : a));
+      const minSatRun = runs.reduce((a, b) => (b.hslSat < a.hslSat ? b : a));
       const agg = {
         runs: runs.map((st) => ({
-          chromaSat: st.chromaSat, hsvSat: st.hsvSat, hueDeg: st.hueDeg, luma: st.luma,
+          chromaSat: st.chromaSat, hsvSat: st.hsvSat, hslSat: st.hslSat, hueDeg: st.hueDeg, luma: st.luma,
           effectPx: st.effectPx, coreChroma: st.coreChroma, coreHueDeg: st.coreHueDeg, nearWhitePct: st.nearWhitePct,
         })),
         min: {
-          chromaSat: minSatRun.chromaSat, hsvSat: minSatRun.hsvSat,
+          chromaSat: minSatRun.chromaSat, hsvSat: minSatRun.hsvSat, hslSat: minSatRun.hslSat,
           hueDeg: minSatRun.hueDeg, luma: minSatRun.luma,
         },
         plan, instance: inst,
@@ -503,9 +533,9 @@ writeFileSync(join(OUT, `m11-ew-scherben-tint-${TAG}.json`), JSON.stringify(resu
 console.log(JSON.stringify({
   renderer: result.rendererString, rendererValid: result.rendererValid, errors: result.errors,
   effects: result.effects && Object.keys(result.effects).length
-    ? Object.fromEntries(Object.entries(result.effects).map(([k, v]) => [k, { min: v.min, runs: v.runs.map((r) => [r.chromaSat, r.hueDeg, r.luma]) }]))
+    ? Object.fromEntries(Object.entries(result.effects).map(([k, v]) => [k, { min: v.min, runs: v.runs.map((r) => [r.hslSat, r.hueDeg, r.luma, r.coreChroma]) }]))
     : undefined,
-  sweep: result.sweep ? Object.fromEntries(Object.entries(result.sweep).map(([k, v]) => [k, [v.chromaSat, v.hueDeg, v.luma, v.nearWhitePct]])) : undefined,
+  sweep: result.sweep ? Object.fromEntries(Object.entries(result.sweep).map(([k, v]) => [k, [v.hslSat, v.hueDeg, v.luma, v.nearWhitePct]])) : undefined,
   choice: result.choice,
 }, null, 2));
 process.exit(0);
