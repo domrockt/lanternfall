@@ -67,6 +67,10 @@ Kampfgeschehen (nur Top-Band), Level-up-Panel dimmt das Spielgeschehen sauber
 (Kollisionsfreiheit, auditHudOps, Mixel, Kontrast ≥ 3,0) sind in der Ist-Messung
 bereits grün. Ehrlichkeit vor Fix-Zwang: erfundene Kosmetik-Edits wären Loop-Futter.
 
+Verifikationslauf (K3-Abschluss, Stand ef611b1d): `npx tsc --noEmit` OK;
+bestehende HUD-Verträge grün — 5 Dateien / 65 Tests
+(render3d-hud-bind, -levelup-panel, -boss-banner, -icons, -safe-banner).
+
 Beobachtungen (dokumentiert, keine hud.ts-Hebel):
 
 1. **Boss-Leiste/Platte bleiben bei 236 px** (640er-Referenz-Cap) — auch im
