@@ -1,5 +1,6 @@
 {
  "name": "wisp",
+ "kind": "character",
  "description": "One single floating will-o-the-wisp flame creature: a teardrop-shaped body of warm lantern amber light (#FFD77A) around a pale glowing core (#FFEEB0), the whole silhouette reads as one continuous rounded flame, the bottom edge tapers into a smooth elliptical tip that dissolves into flowing waving flame tongues drifting behind, the whole body hovers freely in mid air and bobs gently like a lantern light carried on a warm breeze, a few small fading ember sparks trailing behind, large smooth flat shaded areas, three distinct shading tones, thick solid outline, full body visible as one connected floating form, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
  "move": "hover",
  "hover_amp": 0.06,
