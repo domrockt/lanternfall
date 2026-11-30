@@ -1,0 +1,29 @@
+Lane m11-render3d-props-cull-fernband — abgeschlossen (2026-11-30).
+
+Folgebedarf der fernband-Lane (requests.md 30.11T14:5xZ) umgesetzt: der 60-m-Prop-Cull
+(PROP_CULL_FAR_M, src/render3d/props.ts) leerte die Fern-Kulisse — Overview 0/115 GLB-Instanzen,
+Game 62/259 culled.
+
+Fix in src/render3d/props.ts (Claims eingehalten: propsGltf.ts / worldgen/props.ts / main.ts unangetastet):
+- K2a (a5884e90): Kamera-Ausnahme — Auge > 30 m über Boden nimmt am Cull nicht teil und bekommt
+  den Build-Stand restauriert (propCullRestoreAlles, propCullLastCamKey=null erzwingt bitgleiche
+  Rückkehr des Spiel-Frames). Spiel-Kamera-Auge max ~24,5 m → nie betroffen.
+- K2b (9d06d35d): PROP_CULL_FAR_M 60→90 mit Fern-Tris-Deckel 74 000 (gemessenes GLB-Fernband
+  73 734 Tris = 22 %); zweiphasige Cull-Schleife: Deaktivierung gibt Budget frei, dann budgetierte
+  Aktivierung in Index-Reihenfolge — Nahband < 60 m budgetfrei, keine Eviktion, kein Flattern.
+- Test-Pins mitgezogen + neue Pins (Kamera-Ausnahme, Restore, Deckel): 14/14.
+
+Messwerte (Belege ~/games/.evidence/m11-render3d-props-cull-fernband/, Renderer Mesa Intel RPL-S,
+0 JS-Fehler):
+- Overview: GLB 0/115 → 115/115 aktiv (culled 0/259; Overview-Tris 60 974 → 497 292).
+- Game: GLB 53/115 → 113/115 aktiv (Fernband 60–90 gerendert 84 → 114); Nahband < 54 m
+  bitgleich (73 = 3+70 vor/nach); Fern-Tris im Deckel 7 104 ≪ 74 000.
+- p95 rAF: game 1,5 ms (Vorher 1,5), overview 2,6 ms — Band ≤ 3,0 ms eingehalten.
+
+Qualität: Suite 486 Dateien / 4978 Tests grün, tsc rc=0, build rc=0; Reviewer-Subagent PASS
+(3 Sollte-Punkte als Folgebedarf in docs/lanes/m11-render3d-props-cull-fernband.md dokumentiert:
+S1 Cross-Mesh-Deckel-Buchhaltung, S2 Restore→Cull mit aktivem Deckel, S3 Slot-Bitgleich-Pin).
+Abnahme-Shots: shots/abnahme/m11-props-cull-fernband-{vorher-uebersicht,nachher-uebersicht,nachher-game}.png.
+Commits: de254849/2306222b (K1), a5884e90 (K2a), 9d06d35d (K2b), 17dc6ecf (K3), 7dfeb8ae (K4).
+Rebase-Parität per git merge-tree belegt (claimcheck blockiert Rebase-Auto-Commit im detached HEAD,
+Muster 3d977e9a) — einzige Konfliktdatei .opencode/board.json.

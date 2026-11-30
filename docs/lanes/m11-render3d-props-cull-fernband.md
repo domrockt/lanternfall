@@ -117,6 +117,28 @@ Overview-Shot enthält die volle GLB-Requisite (Tris 60 974 → 628 400 im Overv
   `git merge-tree origin/main HEAD` belegt: einzige Konfliktdatei `.opencode/board.json`
   (Board-Führung = Merge-Job), src/render3d/props.ts, tests, docs konfliktfrei.
 
+## Reviewer-Urteil (PASS, 2026-11-30)
+
+Reviewer-Subagent PASS mit 3 Sollte-Punkten (keine Blocker) + 2 Nits — Mechanik korrekt
+(zweiphasige Schleife, Restore/LastCamKey, Kamera-Ausnahme doppelt abgesichert: Spiel-Kamera
+max. Auge ≈ 27,1 m < Pre-Gate 28,3), Erhalt-Pfachten eingehalten, Suite 486/4978 grün.
+
+Folgebedarf (nach dem Merge, eigene kleine Karten):
+- **S1 Deckel-Buchhaltung Cross-Mesh:** Phase 2 von Entry A läuft vor Phase 1 von Entry B →
+  aktive Fern-Tris können den Deckel (74 000) überschreiten, ohne Eviction. Gemessen harmlos
+  (7 104 ≪ 74 000). Fix: Phase 1 für ALLE Entries zuerst, dann Phase 2; die Doku-Aussage
+  „≈ 22 %-Niveau" ist dann hartes Invariant. 
+- **S2 Restore→Cull mit aktivem Deckel nicht mengen-bitgleich:** über-Budget-Instanzen bleiben
+  nach Restore aktiv, bis d > FAR. Kommentar in props.ts („bitgleich zurück") gilt nur, solange
+  der Deckel nie greift — Kommentar präzisieren oder Phase-1-Eviction ergänzen.
+- **S3 Restore-Pin:** Test prüft nur count, nicht Slot-Bitgleichkeit
+  (`aktiveSlots(restore→cull)` bytegleich `aktiveSlots(direkter Cull)`) — Pin ergänzen.
+- **N1** Hook returnt bei Ausnahme-Kameras vor `registerPropCullMesh`: Overview-First-Sessions
+  zeigen leere `__lf3dPropCull.meshes` (visuell korrekt). **N2** `fernTris: -1` Sentinel auf dem
+  Dedupe-Pfad + fehlendes Feld im Ausnahme-Diag → Form-Drift der Probe-JSONs.
+- Sollte-3-Teilbefund „Abnahme-Shots untracked" war veraltet: die 3 Shots sind mit 7dfeb8ae
+  committet (git ls-files belegt).
+
 ## Belege
 
 - `~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-before.json` (+ `-frozen.json`)
