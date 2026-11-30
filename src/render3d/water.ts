@@ -1060,10 +1060,13 @@ export const MOON_DASH_SOFT_CAP = 0.25;
 // t=0 bleibt 0, t=1 bleibt 1 (w3-Plateau-Pin: t=1-Kern ≥ dLen/4 unverletzt),
 // der 20–80%-Anstieg komprimiert sich auf ~50 % der Rampenbreite → Kante
 // liest sich härter, ohne dass der Peak oder die Dash-Länge sich ändert.
-/** Remap-Fenster innerhalb der Rampe (0..1): unter EDGE_LO → 0, über EDGE_HI → 1. */
-export const MOON_DASH_EDGE_LO = 0.2;
-export const MOON_DASH_EDGE_HI = 0.8;
-/** Kanten-Härte-Anteil: 1 − Fensterbreite (0 = w3-glatte Rampe, hier 0.6). */
+/** Remap-Fenster innerhalb der Rampe (0..1): unter EDGE_LO → 0, über EDGE_HI → 1.
+ * Verengt gegenüber w4 (0.2/0.8 → Härte 0.6): der 20–80-%-Anstieg sinkt auf
+ * ~0.213 der Rampenbreite (w4: ~0.256) — die Kante liest sich näher an 1 px,
+ * OHNE Kontrast/Geometrie anzutassen (Schärfe kommt nur aus der Kurve). */
+export const MOON_DASH_EDGE_LO = 0.25;
+export const MOON_DASH_EDGE_HI = 0.75;
+/** Kanten-Härte-Anteil: 1 − Fensterbreite (0 = w3-glatte Rampe, hier 0.5). */
 export const MOON_DASH_EDGE_HARDNESS = 1 - (MOON_DASH_EDGE_HI - MOON_DASH_EDGE_LO);
 
 /** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
