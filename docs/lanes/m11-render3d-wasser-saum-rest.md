@@ -34,6 +34,10 @@ Fix (src/render3d/water.ts, nur Schaum-Term):
 2. Mittelstufe an Ufer-/Wasserfarbe gebunden: `foamTint = mix(uWaterCol, uFoamCol, 0.5)`
    mit mix 0.33 effektiv (vorher 0.41 direkt auf paleMist). Volle Stufe
    (foamQ 1.0, mix 0.75) unverändert — der von AD bewertete Look bleibt.
+   (Historie-Note, Reviewer: beide Änderungen lagen als Arbeitsstand bereits im
+   Runner-Checkpoint d2a418a5 (#24217); der Commit b74339c3 enthält gegenüber dem
+   Checkpoint real das Blob-`edge`-Gate + Kommentare — die Trennung K1/K2 ist
+   inhaltlich, nicht commit-scharf.)
 
 ## K2 — rng-Rest-Saum (#24399) — foamBand: Schaum an der landwärtigen Zellkante
 
