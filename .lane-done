@@ -1,0 +1,38 @@
+# Lane m11-worldgen-fels-fuss-geroell — abgeschlossen
+
+Alle 4 Karten (#23659–#23662) done und committed (Branch m11-worldgen-fels-fuss-geroell).
+
+## Ergebnis
+- K1 (#23659): Vorher-Beleg — buildStones-Ist: 190 Einzel-Stamps → 142–153
+  Masken-Komponenten, ~1,3 Steine/Cluster (Einzelstreuung). Probe:
+  scripts/m11-fels-fuss-probe.mjs; JSON/PNG unter ~/games/.evidence/m11-worldgen-fels-fuss-geroell/.
+- K2 (#23660): buildStones auf Cluster umgestellt — buildRockFussStones():
+  40–50 Cluster-Zentren (Mindestabstand, Naht-Wrap, an lokale Bandgrenze
+  verankert) mit je 3–6 überlappenden Steinen. Nachher: 41–45 Komponenten
+  über 5 Seeds, keine Splitter.
+- K3 (#23661): AD-Re-Abnahme GESAMT-Kacheln in 3 Runden: 2,5/5 → 3,5/5 →
+  **PASS 4/5** (Kriterium ≥ 4/5 erfüllt). Umgesetzte AD-Hebel: Fuß in
+  ZIELBILD-Dunkelgrün-Familie (#06070c/#16261e/#22382a/#3d5a38/#6f9b58),
+  Steine 10–24 px mit variativem Oberlicht (~55 % lit, versetzt),
+  1-px-Innenkonturen (Stapel-Lesbarkeit), Bandkante überall hochfrequent
+  gebrochen; Krone ohne Weiß-Sparkles, halbe Stufe kühler. Beleg:
+  shots/abnahme/m11-fels-fuss-kontaktbogen.png (2× nearest).
+- K4 (#23662): tests/worldgen-fels-fuss.test.ts pinnt Cluster-Band
+  (Zentren 40–50, Steine/Cluster 3–6, Fuß-Band-Anker, Determinismus
+  Seed-A byteidentisch).
+
+## Erhalt-Pflicht
+- G1–G5 der fels-tex-Basistextur: 11/11 PASS (Naht, Palette B−R ≤ ~14,
+  128 Texel/m, Determinismus).
+- Exports-Vertrag ROCK_* unverändert, nur additive Exports
+  (buildRockFussStones/RockFussStone/RockFussCluster). assets/world/rock-set.ts,
+  worldfield.ts, propsGltf.ts unberührt → m11-render3d-fels-wiring kann
+  konsumieren.
+
+## Anmerkungen
+- Minimaler, begründeter Fremd-Griff: 1 Schwelle in tests/worldgen-rocktex.test.ts
+  (4096 → 2800, pinnte die Fläche des entfernten Streu-Verhaltens); im Team-Kanal
+  an tech-lead gemeldet.
+- Folgetruck-Beobachtungen des AD (Konturen auf kleinen Steinen, Stein-Formvielfalt,
+  Krone-Streifen, Basis-Riss-Scribbles) in docs/lanes/m11-worldgen-fels-fuss-geroell.md.
+- Final: npm run build rc=0, npm test 435 Files / 4494 Tests rc=0.
