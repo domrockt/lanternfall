@@ -1,0 +1,12 @@
+# Lane m11-render3d-hero-layer-namen — done (2026-11-30)
+
+Alle 4 Karten (#24029-#24032) done, je ein Commit (Präfix M6-m11-render3d-hero-layer-namen):
+- #24029 K1 (93546ee3): HeroBillboard-Meshes benennen — mesh.name='hero', shadow.name='hero-shadow' (rein additiv, kein Render-Change).
+- #24030 K2 (fc6d4a08): öffentlicher Lese-Accessor get heroes(): ReadonlyMap<HeroId, HeroBillboard>; private Map intern -> heroesById (Getter-Kollision), Schreibpfade bleiben attach()/Lade-Pfad.
+- #24031 K3 (294e97ee): tests/render3d-hero-layer-namen.test.ts, 6 Tests grün (Namen, keine Dublette/leerer name, Accessor==attached, Negativ-Dummy, Bind-Smoke).
+- #24032 K4 (7a215aab): docs/lanes/m11-render3d-hero-layer-namen.md (Namenskonvention, Hinweis an m11-render3d-main-attribution-hooks, Belege).
+
+Belege: npx tsc --noEmit rc=0 je Karte; npm run build OK; volle Suite 442 Dateien / 4543 Tests grün;
+Erhalt-Pflicht: alle 7 hero-Testdateien 49/49 grün (~/games/.evidence/m11-render3d-hero-layer-namen/hero-tests-erhalt-24031.txt).
+Nur eigene Dateien angefasst (src/render3d/hero.ts, neuer Test, Lane-Doku). board.json-Rides sind Plugin-Sync.
+Konsumierende Lane kann Attribution jetzt namentlich ausführen — kein hero.ts-Edit mehr nötig.
