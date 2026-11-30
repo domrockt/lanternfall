@@ -49,17 +49,25 @@ const DOF_BLUR_H = 3.0; // Kernel-Skalierung Blur H (in Szene-Texeln)
 const DOF_BLUR_V = 4.0; // Kernel-Skalierung Blur V (in DoF-RT-Texeln)
 const DOF_DEFAULT_ON = true; // Code-Schalter; ?dof=0 überschreibt (Vorher/Nachher)
 
-// Rand-Kontur-Fade (Lane m11-render3d-post-dof-rand-kontur, K2 Option 1): der
-// DOF-Blur läuft auf einem RT halber Höhe (DOF_BLUR_V = 4 RT-Texel = ±8
-// Screen-px) und mittelt den 2-px-Rim der Nachtsilhouetten (billboards.ts) im
-// Randband aus — Gate rand ≥ 0.8 × mitte FAIL an 2/3 Ständen (K1). Ab
-// DOF_RAND_FADE_START (= voll-unscharf-Grenze) wird der band-Term bis zur
-// äußersten Kante (|vUv.y−0.5| = DOF_RAND_FADE_END) MULTIPLIKATIV auf 0
-// zurückgenommen — EIN Term, Feldmitte (|vUv.y−uFocus| < 0.24) bytegleich.
-// Multiplikativ statt additiv, weil das post.ts Exposure-Gate (×0.85) additive
-// Rim-Gewinne im Band invertieren kann (AD-Befund nachtsilhouette-dof-rand).
-export const DOF_RAND_FADE_START = 0.46;
-export const DOF_RAND_FADE_END = 0.5;
+// Kontur-Wiederanreicherung (Lane m11-render3d-post-dof-rand-kontur, K2
+// Anlauf 2 = Option 3): der DOF-Blur läuft auf einem RT halber Höhe
+// (DOF_BLUR_V = 4 RT-Texel = ±8 Screen-px) und mittelt den 2-px-Rim der
+// Nachtsilhouetten (billboards.ts) im Randband aus — Gate rand ≥ 0.8 × mitte
+// FAIL an 2/3 Ständen (K1). Im Composite wird der High-Pass (scene − dof) im
+// Band zielgerichtet auf color addiert: die HELL Seite der Kanten (Lichtkante/
+// Rim, genau was die Silhouetten-Kontur ausmacht) wird im Band
+// zurückgeschärft, die dunkle Seite bleibt weich — der Tilt-Shift-Look bleibt
+// strukturell erhalten. Anlauf 1 (multiplikativer Fade 0.46 → Kante) war
+// gemessen FAIL: kein Rand-Gegner liegt jenseits von 0.46 (K1-Verteilung).
+//
+// Gain 0.6 EINMAL analytisch hergeleitet (kein Werteloop): aus K1 folgt
+// dSep(c) ≈ dSep(0) · (1 − 0.425·c) mit effektivem Blur-Koeffizienten
+// c = uDof · band. Ohne Fix c = 0.8 → Ratio 0.66 (K1-Ist). Mit Gain g wirkt
+// c' = uDof · (1 − g) = 0.32 → prognostiziert Ratio ≈ 0.86 (Margin > Lauf-
+// Rauschen ±0.04). Max(scene−dof, 0) · g ≤ scene−dof für g ≤ 1 → color bleibt
+// auf der hellen Seite ≤ scharfem scene-Wert: KEIN Wert über dem scharfen
+// Bild, kein Neon/Halo (AD-Kriterium b).
+export const DOF_KONTUR_GAIN = 0.6;
 
 // Nacht-Stimmung im Composite (K3 m11-render3d-post-grade, nur belegte Mängel —
 // Befundtabelle docs/lanes/m11-render3d-post-grade.md, Zielkorridor VOR der
@@ -709,13 +717,11 @@ void main() {
   // Enthält mains "K3 Hebel 3" (kräftiger: Stärke 0.8, Band 0.24 >= 0.26).
   vec3 dof = texture2D(tDof, vUv).rgb;
   float band = smoothstep(0.24, 0.46, abs(vUv.y - uFocus));
-  // Rand-Kontur-Fade (Lane m11-render3d-post-dof-rand-kontur, Option 1):
-  // Band ab ${DOF_RAND_FADE_START.toFixed(2)} bis zur äußersten Kante
-  // (${DOF_RAND_FADE_END.toFixed(2)}) multiplikativ zurücknehmen — siehe
-  // Konstanten-Kommentar oben. Feldmitte unberührt (Fade-Term 0 unter
-  // ${DOF_RAND_FADE_START.toFixed(2)}).
-  band *= 1.0 - smoothstep(${DOF_RAND_FADE_START.toFixed(2)}, ${DOF_RAND_FADE_END.toFixed(2)}, abs(vUv.y - 0.5));
   vec3 color = mix(scene, dof, band * uDof);
+  // Kontur-Wiederanreicherung (Lane m11-render3d-post-dof-rand-kontur,
+  // Option 3): High-Pass (scene − dof), HELL Seite only, im Band auf color —
+  // siehe Konstanten-Kommentar oben. Feldmitte (band = 0) bytegleich (Term 0).
+  color += max(scene - dof, vec3(0.0)) * band * uDof * ${DOF_KONTUR_GAIN.toFixed(2)};
 
   // Bloom nur aus hellen/emissiven Flächen. K3 dieser Lane: innerhalb des
   // Bodenlicht-Pools wird NUR das Bloom-Additiv maskenbasiert gedämpft
