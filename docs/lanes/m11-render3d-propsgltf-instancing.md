@@ -60,10 +60,48 @@ Begründung hier dokumentiert):**
 **Kontaktbogen Nahband vorher:** `shots/abnahme/m11-propsgltf-instancing-vorher-nahband.png`
 (gleicher Pfad auch in .evidence).
 
-## K3 — Nachher-Probe (Karte #23860)
+## K2 — Instancing/Zusammenfassung (Karte #23859) — ZWISCHENSTAND, nicht fertig
 
-(gestellt)
+**Status: Design + additive Infrastruktur committed, Backing-Verdrahtung NICHT
+gebaut (Abschlussbudget des Runners erreicht — Supervisor-Beendigung 30.11.,
+~07:12Z). Der Zielwert „props.group < 12 Calls“ ist NICHT erreicht; Baseline 36
+Calls unverändert wirksam.**
 
-## K4 — Tests + Abschluss (Karte #23861)
+Committed (verhaltensneutral, tsc rc=0, tests/render3d-mond-rim-bind 21/21 grün):
+- `eliteRim.ts` (claim-frei, minimal — Begründung s. Entwurf): `MOON_SIL_VERT`
+  hat jetzt einen `#ifdef USE_INSTANCING`-Guard (statisch: `aBaseY`-Attribut
+  statt `instanceMatrix[3].y`, identische Sockel-Ausblendung) und
+  `MoonRimSilLayer.attachStatic(geometry, instances)` (1 statisches Rim-Mesh,
+  renderOrder 1.5, frustumCulled=false wie `attach`). `attach` unverändert;
+  ohne `attachStatic`-Aufruf bitgleich (Node-Tests laufen im Fallback-Pfad).
+- `propsGltf.ts`: reine Atlas-Helfer `PROP_ATLAS_TILE_PX` (2048),
+  `PROP_ATLAS_TILES_PER_ROW` (2×2 je 4096er-Atlas), `PROP_ATLAS_GUTTER_PX` (16),
+  `atlasTileRect()`, `remapUvIntoTile()` — exportiert und testbar, noch ohne
+  Aufrufer.
 
-(gestellt)
+**Offene Implementierung (Follow-up-Job, Entwurf oben Abschnitt „Entwurf K2“
+ist vollständig und geprüft — GLB-Orientierung verifiziert: ImageBitmapLoader
+dekodiert ohne Flip, UV-Formel mit flipY=false korrekt):**
+1. build(): Nicht-Pilz-GLB-Typen + Extras sammeln (lokale Geometrie + Instanz-
+   Matrizen), Pilz/Fallback im alten Pfad lassen; unsichtbare Registry-
+   InstancedMeshes für `fillMoonRimFromGroup` (props.ts, fremder Claim).
+2. Atlas-Canvas je Gruppe backen (Kanten-Extension im Gutter, CanvasTexture
+   SRGB/flipY=false/Mipmaps), UV-Remap je Typ, per Instanz: Matrix backen +
+   Vertex-Color (Linear aus `zielMaterialColor`) + `aBaseY` = Sockel-y.
+3. Toon-Meshes je (Atlas, castShadow)-Gruppe (Shadow-Split erhält die 5
+   castenden Extras exakt), Sil = mergeGeometries über alle Backed-Teile inkl.
+   Pilz → `attachStatic` (1 Rim statt 18).
+4. Erwartung: props.group 36 → ~10 Calls (GLB-Anteil ~7); Tris unverändert
+   (Cull-Hebel bleibt DRAUSSEN).
+5. tests/render3d-propsgltf-instancing.test.ts (Draw-Vertrag + Erhalt-Pins:
+   tris-budget, dezimierung, geroell-bindung, bindings unverändert).
+
+## K3 — Nachher-Probe (Karte #23860) — offen, hängt an K2
+
+Nachher-Probe = gleiche Probe (`--label nachher`), Kontaktbogen-Paare
+shots/abnahme/m11-propsgltf-instancing-{vorher,nachher}-nahband.png; Vorher-Shot
+steht (K1). AD-Urteil ≥ 4/5 noch nicht möglich (kein Nachher-Stand).
+
+## K4 — Tests + Abschluss (Karte #23861) — offen, hängt an K2
+
+tsc rc=0; gezielte Tests grün; Full-Suite/Lane-Abschluss nach K2-Follow-up.

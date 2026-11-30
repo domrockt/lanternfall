@@ -180,6 +180,61 @@ export const PROP_GLB_PRIORITY_TYPES: Record<string, number> = {
 /** Platzierungs-Seed (wie Weltfeld SEED 1234 → gleicher Seed, gleiche Props). */
 export const PROP_WORLDGEN_SEED = 1234;
 
+// --- Atlas-Bake (Lane m11-render3d-propsgltf-instancing K2) -----------------
+
+/**
+ * Draw-Call-Zusammenfassung der GLB-Props (K2, Vorher: 36 Calls in der
+ * props.group = 18 Typ-Meshes + 18 Sil-Rims): alle Nicht-Pilz-GLB-Instanzen
+ * werden STATISCH in Atlas-Gruppen gebacken (Props stehen fix — kein Ver-
+ * haltensunterschied), Texturen wandern voll aufgelöst in 4096er-Atlanten
+ * (2×2 Tiles à 2048 px, Kanten-Extension im Gutter = mip-sicher gegen
+ * Tile-Bleeding). Ziel: props.group < 12 Calls (K1-Baseline 36).
+ */
+export const PROP_ATLAS_TILE_PX = 2048;
+export const PROP_ATLAS_TILES_PER_ROW = 2; // 2×2 = 4 Tiles je Atlas (4096×4096)
+export const PROP_ATLAS_GUTTER_PX = 16;
+
+/** Rechteck eines Tiles im Atlas (rein, deterministisch — Index → Atlas/Slot). */
+export interface AtlasTileRect {
+  /** Atlas-Index (0..) — je Atlas ein Material + ein Toon-Mesh. */
+  atlas: number;
+  /** Tile-Ursprung im Atlas (px, ohne Gutter-Versatz). */
+  x: number;
+  y: number;
+  tile: number;
+  /** Content-Region: UVs werden hier hineingemappt, Gutter = Kantenerweiterung. */
+  contentX: number;
+  contentY: number;
+  contentSize: number;
+}
+
+export function atlasTileRect(
+  index: number,
+  tilesPerRow = PROP_ATLAS_TILES_PER_ROW,
+  tile = PROP_ATLAS_TILE_PX,
+  gutter = PROP_ATLAS_GUTTER_PX,
+): AtlasTileRect {
+  const perAtlas = tilesPerRow * tilesPerRow;
+  const atlas = Math.floor(index / perAtlas);
+  const slot = index % perAtlas;
+  const col = slot % tilesPerRow;
+  const row = Math.floor(slot / tilesPerRow);
+  return {
+    atlas,
+    x: col * tile,
+    y: row * tile,
+    tile,
+    contentX: col * tile + gutter,
+    contentY: row * tile + gutter,
+    contentSize: tile - 2 * gutter,
+  };
+}
+
+/** UV-[0,1] → Content-Region des Tiles im Atlas der Größe atlasSizePx (rein). */
+export function remapUvIntoTile(uv: number, rect: AtlasTileRect, atlasSizePx: number): number {
+  return (rect.contentX + uv * rect.contentSize) / atlasSizePx;
+}
+
 /**
  * Deterministischer Placement-Jitter auf Bindungsebene (Lane
  * m11-render3d-ruinen-bind K5, art-director-FAIL 3.5/5): die Worldgen-Platzierung

@@ -1154,16 +1154,31 @@ uniform float uDepthBias; // NDC-Tiefen-Bias je w (welt-räumlich: uBiasM·2/(fa
 varying vec3 vNormalW;
 varying vec3 vWorldW;
 varying float vBaseY; // Sockel-Grundlinie der Instanz (Translation-y der Instanz-Matrix)
+// Lane m11-render3d-propsgltf-instancing K2: STATISCHER Backe-Pfad (attachStatic)
+// — alle Requisiten-Instanzen sind mit ihrer Instanz-Matrix in die Geometrie
+// gebacken (modelMatrix = Identität), die Sockel-Grundlinie steckt je Vertex in
+// aBaseY. Semantik identisch zum Instanced-Pfad (im[3].y je Instanz).
+#ifdef USE_INSTANCING
+  // Instanced-Pfad (attach): Instanz-Matrix trägt die komplette Transformation.
+#else
+  attribute float aBaseY;
+#endif
 void main() {
+#ifdef USE_INSTANCING
+  mat4 im = modelMatrix * instanceMatrix;
+  float baseY = im[3].y;
+#else
+  mat4 im = modelMatrix;
+  float baseY = aBaseY;
+#endif
   // Welt-Position der Requisit-Instanz (modelMatrix ist Identität — die
   // Instanz-Matrix trägt die komplette Transformation), dann Verschiebung
   // entlang der WELT-Normale (uniforme Skalierung → normalize genügt).
-  mat4 im = modelMatrix * instanceMatrix;
   vec3 wp = (im * vec4(position, 1.0)).xyz;
   vec3 n = normalize(mat3(im) * normal);
   vNormalW = n;
   vWorldW = wp + n * uBand;
-  vBaseY = im[3].y;
+  vBaseY = baseY;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorldW, 1.0);
   // K7-Abnahme Runde 2 (art-director Note 3): Hull-Nachbar-Parts schwingen an
   // vertieften Part-Grenzen (Laterne: Glas-Paneel, Lamellen, Fuß) VOR die
@@ -1254,7 +1269,7 @@ export class MoonRimSilLayer {
   params: MoonRimSilParams;
 
   readonly material: THREE.ShaderMaterial;
-  private readonly meshes: THREE.InstancedMesh[] = [];
+  private readonly meshes: THREE.Mesh[] = [];
 
   // Hot-Path-Temporaries (Konstruktor, kein Frame-Alloc)
   private readonly camPos = new THREE.Vector3();
@@ -1314,6 +1329,28 @@ export class MoonRimSilLayer {
     this.meshes.push(rim);
     this.metrics.meshes = this.meshes.length;
     this.metrics.instances += mesh.count;
+  }
+
+  /**
+   * STATISCHER Backe-Pfad (Lane m11-render3d-propsgltf-instancing K2): ALLE
+   * Requisiten-Instanzen sind mit ihrer Instanz-Matrix in EINE Geometrie
+   * gebacken (Position/Normal welt-räumlich, Sockel-Grundlinie je Vertex in
+   * `aBaseY`) — EIN Draw statt einem je Requisit-Mesh. Rendering identisch zum
+   * `attach`-Pfad (gleiche Uniforms, gleiche Verschiebung entlang der Welt-
+   * normale, gleiche Sockel-Ausblendung über aBaseY = instanz-Translation y).
+   * `attach` bleibt unverändert (Instanced-Pfad für Pilz/Fallback).
+   */
+  attachStatic(geometry: THREE.BufferGeometry, instances = 0): THREE.Mesh {
+    const rim = new THREE.Mesh(geometry, this.material);
+    rim.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
+    // NACH den Requisiten (renderOrder 1.5) — identisch zu attach().
+    rim.renderOrder = 1.5;
+    rim.name = "moonRimSilStatic";
+    this.group.add(rim);
+    this.meshes.push(rim);
+    this.metrics.meshes = this.meshes.length;
+    this.metrics.instances += instances;
+    return rim;
   }
 
   /**
