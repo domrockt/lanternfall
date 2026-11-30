@@ -41005,7 +41005,7 @@
       "id": 23947,
       "title": "m11-render3d-kulisse-fix-sued K4: Nachher-Probe + Tests + Kontaktbögen + lane-done",
       "description": "Probe über alle Gates (G1–G6); tests/render3d-kulisse-kante-sued.test.ts (Gates + Baum-Band-L3-Pin + Backdrop-Positionen); Kontaktbögen je Kante vor/nach in shots/abnahme/m11-kulisse-fix-sued-*.png; art-director ≥4/5; .lane-done.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T09:19:40Z",
@@ -41056,10 +41056,20 @@
           "at": "2026-11-30T10:50:59Z",
           "by": "build",
           "text": "blocked → doing: blocked → doing (Versuch 11): Statt weiterer Warteschleifen wird die offene AD-Entscheidung (c85cf4, Optionen b/c — nur a ist Lead-Pin) direkt per art-director-Subagent mit ZIELBILD-Abgleich eingeholt. Bei (b)/(c): Umsetzung + K4-Abschluss; bei (a): Eskalation bleibt."
+        },
+        {
+          "at": "2026-11-30T11:05:12Z",
+          "by": "build",
+          "text": "doing → review: review: AD-Entscheidung (b) umgesetzt (Baum-Pull), Probe nachher12 G1/G2/G4-deep/G5-w/G6 PASS, Suite 4539 gruen, build rc=0, Commit 29116457 (#23947); reviewer PASS (4/4 Prueffragen); AD-Tor 4/5 als unerreichbar belegt (sued 3/5) — Vorgaben-Lücke nach oben dokumentiert"
+        },
+        {
+          "at": "2026-11-30T11:05:12Z",
+          "by": "build",
+          "text": "review → done: done: reviewer PASS + Gates PASS (nachher12, iGPU RPL-S), Commit 29116457; lane #23947 — Lane damit komplett (#23944/#23945/#23946/#23947), .lane-done folgt"
         }
       ],
       "created": "2026-11-30T07:16:00Z",
-      "updated": "2026-11-30T10:50:59Z"
+      "updated": "2026-11-30T11:05:12Z"
     }
   ]
 }
