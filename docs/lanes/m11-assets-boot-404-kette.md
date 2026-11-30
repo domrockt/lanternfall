@@ -67,4 +67,30 @@ Fallback (kein Spielfehler, nur Kaltstart-Kosten).
 
 ## K4 — Abnahme — #26649
 
-(gesammelt am Ende der Lane)
+Methode: `scripts/m11-boot-404-kette-shots.mjs` (dist roh bedient, 0 intercepts,
+Game-Entry `?res=host&sim=bind`, Seed 90210, ~6 s echte Sim-Laufzeit → 1024 Gegner).
+
+Belege:
+- JSON: `~/games/.evidence/m11-assets-boot-404-kette/boot404-k4-abnahme.json`
+  (Renderer `Mesa Intel(R) Graphics (RPL-S)` = iGPU, 0 pageerrors)
+- `shots/abnahme/m11-boot-404-kette-kael-game.png` — Game-Kamera, Kael als Spieler im
+  echten Frame (Laternenlicht, Gegner-Feld), kamera.hero(): `rendered:true, id:kael,
+  visible:true, heightFrac:0.085`
+- `shots/abnahme/m11-boot-404-kette-kael-closeup.png` — Sight-Closeup auf den Spieler-Anker,
+  Kael groß im Bild (heightFrac 0.379, visible:true)
+
+Tor-Ergebnis:
+
+| Tor | Ist | Urteil |
+|-----|-----|--------|
+| Boot-Konsolen-Log: Kael-404 | `heroLoad = loaded:[kael,mira], failed:[]`; keine `[main] Hero-Layer unvollständig`-Warnung mehr | PASS |
+| ASTC-Checksum / RGBA8-Fallback | `[sprites] ASTC-Atlas gebunden (4x4): 7078048 B … statt 28311552 B` | PASS (kein Fallback) |
+| Kael im Spiel-Shot sichtbar | beide Shots, echte Szene | PASS |
+| Boot: 0 HTTP-404 | **1× `/render3d/gen/fx-bake.json` übrig** — Build-Kopie des zweiten Passes (vite.config.ts, fremd); per requests.md + teamchat 72cc55 gemeldet; gen-fx-Fallback ist pixelidentisch (kein Spielfehler) | REST — fremd, kein Lane-Hebel |
+| Test-Suite | `npx tsc --noEmit` rc=0; `npm test` 489 Dateien / 4990 Tests grün | PASS |
+
+Ehrliche Gesamtbilanz: die Lane-Befunde des 15:25-APK sind behoben (Kael-Sheet geliefert,
+Hero-Layer vollständig; ASTC-Komprimat gebunden). Vom K4-Tor „0 HTTP-404" bleibt genau ein
+REST-404 (`fx-bake.json`) offen, dessen Hebel (`vite.config.ts` Kopierzeile in
+`buildRender3dEntry`) außerhalb der Lane-Area liegt und gemeldet ist — siehe Abschnitt
+FOLGEBEDARF oben. K3 entfällt mit K1-Beleg (Checksum MATCH).
