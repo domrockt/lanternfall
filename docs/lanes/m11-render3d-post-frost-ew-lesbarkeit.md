@@ -105,3 +105,29 @@ Mesa Intel RPL-S, 0 JS-Fehler):
 - `npx tsc --noEmit` rc=0 · `npm run build` rc=0.
 - Briefing-Pins (Kern-Chroma frost 0.2064 / ew 0.1451 / soul 0.0895) sind ≥-Gates der
   Vorgaenger (≥ 0.05) — der Floor hebt an, senkt nicht; kein Widerspruch, kein Pin gelöst.
+
+---
+
+## K4 — Nachher + AD-Abnahme (Karte #24060)
+
+**Nachher (gleicher Harness, `--tag nachher`; Beleg
+`~/games/.evidence/m11-render3d-post-frost-ew-lesbarkeit/m11-post-frost-ew-nachher.json`,
+Mesa Intel(R) Graphics (RPL-S), rendererValid true, 0 JS-Fehler):**
+
+| Metrik | Vorher (K1) | Nachher (K4) | Δ |
+|---|---|---|---|
+| Kern-Chroma frost | 0.1996 | **0.2171** | +8,7 % |
+| Kern-Chroma eternal_winter | 0.1598 | **0.1817** | +13,7 % |
+| Kern-Chroma soul_beacon (Referenz) | 0.1104 | 0.1021 | −0,8 pp (Kern-Selektion, Hue unverändert 187.6°) |
+| Hue frost/ew/soul | 202.4 / 197.5 / 188.9° | 202.6 / 196.8 / 187.6° | im Band 165–210° |
+| Near-White (alle 3) | 0 % | 0 % | ≤ 4.16 % ✓ |
+| Instanz-Chroma (fx-Quelle, gepinnt) | 0.28 / 0.28 / 0.067 | unverändert | post-only ✓ |
+
+Wichtig: die KERN-Metrik allein bildet die AD-Lesung nicht ab (Befund Vorgaenger-Lane) —
+der Floor hebt vor allem die MITTLERE Chroma-Spanne (Falloff-/Flocken-/Scherben-Flächen),
+die den sichtbaren Flächenanteil stellt. Sichtprüfung: ew-Scherben lesen sich nachher
+klar eisblau/cyan (vorher grau-weiss), frost-Glow farbiger.
+
+**Kontaktbogen (git):** `shots/abnahme/m11-post-frost-ew-{frost,eternal_winter,soul_beacon}-{vorher,nachher}.png`.
+
+**art-director-Re-Abnahme:** läuft (Subagent), Urteil wird hier ergänzt.
