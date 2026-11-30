@@ -1,0 +1,26 @@
+Lane m11-tests-tint-probe-fix (Versuch 2) — abgeschlossen, Karte #24375, Commit 5db415f4.
+
+Fix: scripts/m11-billboard-tint-probe.mjs Z.255 (Befund 4f1f39) — Playwright-
+Argument jetzt als Objekt { res: [VW, VH], nearWisp: POSE_NEAR_WISP } statt
+fehlerhaften Destructurings [res, nearWisp] aus [VW, VH, POSE] (+4/−2, src/**
+unberührt, Reviewer PASS, Commit-Gate PASS, Suite 4603/4603).
+
+Messwerte (Nachher, 2 Läufe deterministisch): setCamera("ground") wirksam
+(camPos [40.3, 3.2, 49.9] statt Spiel-Pose), setResolution(1280,720) wirksam
+(nativ 1:1), ab.out = {n:2, meanAbs:0.95/0.92} non-null (Rausch-Fuß, „neutral
+außerhalb" ✓), ab.in/rand = null, 0 JS-Fehler, Renderer ANGLE Mesa Intel(R)
+Graphics (RPL-S), rendererValid true, pass true.
+
+Guard-Warn-Beleg (guard-warn-check.json): setResolution(undefined,undefined)
+→ Warn; setResolution(1280,720) → keine Warn.
+
+Ehrlicher Restbefund: ab.in/rand bleiben null, weil die Wisps (Lichtträger)
+seit dem wisp-nahband-Merge (d414f244) NICHT im uBlocks-Gegnerpool sind
+(eigenes Material in details.ts) und die 2 sichtbaren Gegner-Billboards
+deterministisch 11,8/14,7 m vom nächsten aktiven Licht entfernt liegen.
+In-Kreis-Samples liefert der Mock-Pfad (--pose-near-wisp) — der Nah-Shot
+bleibt laut Briefing bei env-artist (kein Scope-Drift).
+
+Belege: ~/games/.evidence/m11-tests-tint-probe-fix/ (before/after/after2 JSONs
++ PNGs + guard-warn-check.json). Doku: docs/lanes/m11-tests-tint-probe-fix.md.
+Teamchat-Replies an 4f1f39, 7653cd, c821b3 (status done).
