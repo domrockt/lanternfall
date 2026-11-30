@@ -45617,27 +45617,38 @@
       "id": 26376,
       "title": "m11-render3d-props-cull-fernband K2a: Hebel A Kamera-Ausnahme",
       "description": "Abnahme: Gate 1 lfPropCullOnBeforeRender nimmt Overview-/Welt-Kameras vom Prop-Cull aus; Spiel-Frame bitgleich (Instanzmenge+Reihenfolge); Commit mit bitgleich-Nachweis.",
-      "column": "doing",
+      "column": "review",
       "assignee": "@coder",
       "notes": [
         {
           "at": "2026-11-30T16:42:01Z",
           "by": "build",
           "text": "todo → doing: Hebel A: Gate 1 Kamera-Ausnahme (>30 m über Boden) + Build-Stand-Restore für Hoch-Kameras."
+        },
+        {
+          "at": "2026-11-30T16:54:09Z",
+          "by": "build",
+          "text": "doing → review: commit a5884e90: Probe hebel-a — Overview 115/115 GLB (geoTris 18432), Game exakt bitgleich (53/115, 11160 Tris, culled 62/259), p95 1,5/1,3 ms, RPL-S, 0 JS-Fehler. Review mit K4-Gesamtcheck."
         }
       ],
       "created": "2026-11-30T16:12:56Z",
-      "updated": "2026-11-30T16:42:01Z"
+      "updated": "2026-11-30T16:54:09Z"
     },
     {
       "id": 26377,
       "title": "m11-render3d-props-cull-fernband K2b: Hebel B FAR 90 + Tris-Deckel",
       "description": "Abnahme: PROP_CULL_FAR_M 60→90 bandweise mit Tris-Deckel (fern-Band ≥60 m = 73 734 Tris = 22 %); p95 rAF game im Band; Nahbereich <54 m bitgleich, Hysterese unverändert.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "@coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T16:54:09Z",
+          "by": "build",
+          "text": "todo → doing: FAR 60→90 bandweise mit Fern-Tris-Deckel 74000 (deterministische Index-Reihenfolge, kein Evikt); Test-Pins mitziehen."
+        }
+      ],
       "created": "2026-11-30T16:12:56Z",
-      "updated": "2026-11-30T16:12:56Z"
+      "updated": "2026-11-30T16:54:09Z"
     },
     {
       "id": 26378,
