@@ -27,3 +27,26 @@ Je Typ: AD-FAIL-Punkte (Urteil abd79d1e) → Hebel-Kriterium für K3, Rezept-Heb
 Quellen: Bilanz-Abschnitt + K4-Urteil der Ursprungs-Lane (abd79d1e); Rezepte `assets/recipes/enemies/
 {bog-rat,bat,reaper-bat,spider,wisp}.json` (Preload-/Vertragsfelder px512/dirs8/frames8 bleiben unverändert).
 Nicht Teil dieser Lane: moor-queen/ (Lane m11-assets-moorkoenig-rosaquadrat), weitere offene Bilanz-Typen.
+
+## K2 — Rezept-Fix + Bake + Import (#26164, in Arbeit)
+
+- **Versuch-1-Erbe übernommen (15:10Z):** 5 Forge-Jobs eingereicht (20261130-151029-*), davon 3 FAILED,
+  bevor ein Bake entstehen konnte: bog-rat (Worker lehnt `advanced.face_bias` ab — StudioError
+  "Unknown advanced choice", Fehler nicht visuell), reaper-bat (dito `pin_radius`), bat
+  (NOT_ANIMATED). spider (57b6) + wisp (f83d) liefen weiter (Rezepte ohne problematische Keys).
+- **Rezept-Korrekturen (dieser Commit):**
+  - bog-rat/reaper-bat/bat: doppelte `move/px/dirs/frames/elev`-Blöcke entfernt (Edit-Fehler aus Versuch 1).
+  - bog-rat: `advanced.face_bias` entfernt (Worker-Support fehlt; Silhouetten-Hebel steckt in der Beschreibung).
+  - reaper-bat: `advanced.pin_radius` entfernt (dito; `pin_colors` bleibt, ist Top-Level-Support).
+  - bat: Wortwahl rig-freundlich zurück zum Erfolgsmuster des ersten Bakes (bat-207b):
+    "two short furry arms ... each ending in one large broad wing-fan hand" statt
+    "LARGE wing-fans held out wide and slightly raised" (NOT_ANIMATED 2x) — Flügel-Hebel
+    (Membran-Fächer sichtbar in Profilen) bleibt, Arme bleiben kurze Arme.
+  - `advanced.arms_away: 18` (bat) bleibt — Key wird vom Worker akzeptiert (b9e8 scheiterte erst am Rig).
+- **Neueinreichung 15:24Z:** 20261130-152455-bog-rat-3651, -bat-e1b7, -reaper-bat-25a7 (Queue hinter wisp).
+  Import via ~/tmp/m11-assets-gegner-nachbesserung-w2/import-w2.py (REBIND-Konvention cell96, Job-Map auf
+  die w2-Jobs aktualisiert, Logik unverändert/frozen).
+- Bekannter Folge-Pin: tests/gegner-luecken-rezepte.test.ts pinnt `sheet.quelle.doneDir` auf die
+  133709-Jobs der Ursprungs-Lane — nach Import muss der Pin auf die w2-Jobs gehoben werden
+  (minimal, mit Kommentar; gleiche Begründung wie Pin-Bump 16→21 der Ursprungs-Lane).
+
