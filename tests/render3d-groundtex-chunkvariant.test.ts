@@ -106,7 +106,7 @@ describe("chunkvariant — Variante 0 bytegleich + Negativ-Check (Vorher reprodu
     expect(v0.size).toBe(base.size);
     // Bytegleich als O(n)-Bulk-Vergleich über das GESAMTE Pixel-Array (Pins
     // semantisch unverändert: jede Komponente muss identisch sein, eine
-    // einzige Abweichung lässt den Test rot aussehen). Vorher standen hier
+    // einzige Abweichung lässt den Test rot werden). Vorher standen hier
     // 1 048 576 einzelne expect()-Aufrufe in der Schleife — der belegte
     // Last-Timeout (K1, .evidence/lastflake-repro.json: unter Volllast
     // 3/3 rc=1 "Test timed out in 5000", isoliert 10/10 grün) stammt aus
