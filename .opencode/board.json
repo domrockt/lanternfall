@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25585,
+  "next": 25588,
   "cards": [
     {
       "id": 1,
@@ -44238,6 +44238,42 @@
       ],
       "created": "2026-11-30T11:34:32Z",
       "updated": "2026-11-30T12:22:21Z"
+    },
+    {
+      "id": 25585,
+      "title": "m11-render3d-pool-wasch K1: Vorher-Probe scripts/m11-pool-wasch-probe.mjs + Baseline (Gates fix)",
+      "description": "Struktur-Metrik <16 m am Pool-Zoom-Cam (dist 6, Seed fix), z.B. Hochpass-Kontrast der Albedo-Luminanz. Gates VOR Edit fixieren und committen. Belege nach ~/games/.evidence/m11-render3d-pool-wasch/. Abnahme: Baseline-JSON + Vorher-Shot committed, Gate-Werte in Lane-Doku.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T12:32:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane gestartet: Quelle + Belege gelesen, REBASE-PFLICHT geprüft (beide after-Merges auf main, Branch == main-Tip). Karten #25585-#25587 angelegt."
+        }
+      ],
+      "created": "2026-11-30T12:32:32Z",
+      "updated": "2026-11-30T12:32:37Z"
+    },
+    {
+      "id": 25586,
+      "title": "m11-render3d-pool-wasch K2: Pool-Wasch-Hebel TERRAIN_FRAG (multiplikativ, Radius/Band auf Pool-Nähe begrenzt)",
+      "description": "Hebel in TERRAIN_FRAG in worldfield.ts, multiplikativ, deterministisch, kein globaler Luminanz-Versatz. Moor-Nahband-Übermalung bei moorW=1 kompensieren, Struktur <16 m bleibt. ERHALT: boden-flatgreen K4 litHighpass >= 10,0; fels-wiring Fels-Pins; kulisse-fix-sued G1-G6; fels-wiring-rest Fels-Gates. Abnahme: tsc rc=0, gezielte Tests grün, WIP-Zwischenstand committed.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T12:32:32Z",
+      "updated": "2026-11-30T12:32:32Z"
+    },
+    {
+      "id": 25587,
+      "title": "m11-render3d-pool-wasch K3: Nachher-Probe + Test-Pins + Kontaktbogen Pool-Zoom vor/nach",
+      "description": "Nachher-Metrik vs. K1-Gate (verbessert), ERHALT-Metrik außerhalb Pool-Band unverändert, tests/render3d-pool-wasch.test.ts Pins, shots/abnahme/m11-pool-wasch-*.png Kontaktbogen, art-director >= 4/5 (skill scene-review-vs-target), build+tests grün, Lane-Doku, .lane-done.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-11-30T12:32:32Z",
+      "updated": "2026-11-30T12:32:32Z"
     }
   ]
 }
