@@ -828,6 +828,17 @@ export function createRenderer(options: RendererOptions = {}): void {
   const pickups = new PickupsLayer(scene);
   // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
   pickups.mesh.name = "pickups";
+  // K4-Fix (Diagnose, diese Lane): die Instanz-Quads stehen via Rezept auf +Z
+  // (q = Identität in pickups.render — pickups.ts UNVERÄNDERT, Rezept-Muss).
+  // Die Spiel-/Sight-Kameras blicken von Süden nach Norden (eye z = sz −
+  // cos(tilt)·dist) und sehen damit die RÜCKSEITEN der Quads → FrontSide-
+  // Culling hat ALLE Fragmente entfernt (Diagnose: Draw +6 tris, 0 Pixel im
+  // Frame, auch mit konstantem Fragment-Shader und ohne Post-Pipeline; im
+  // Probe-Entry waren die Gems sichtbar, weil dessen Kamera von Norden (+z)
+  // blickt). DoubleSide macht die Ebene kameraunabhängig sichtbar — der
+  // Oktahedron-Körper ist links-rechts-symmetrisch, der Sparkle bleibt GENAU
+  // 1 px (Spiegelung erhält die Pixelzahl), Rezept-Atlas unberührt.
+  (pickups.mesh.material as THREE.ShaderMaterial).side = THREE.DoubleSide;
   const pickupsRing = new SimEventRing();
   const pickupsProducer = bindSource?.simView
     ? new SimEventsBridge(bindSource.simView.enemies, pickupsRing)

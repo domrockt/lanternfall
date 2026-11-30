@@ -58,6 +58,10 @@ describe("m11-render3d-pickups-live-wiring: Live-Entry (main.ts, Source-Pins)", 
       /const pickupsProducer = bindSource\?\.simView\s*\n\s*\? new SimEventsBridge\(bindSource\.simView\.enemies, pickupsRing\)/,
     );
     expect(MAIN_SOURCE).not.toMatch(/new SimEventsBridge\([^,)]+fxRing[^,)]*, pickupsRing\)/);
+    // K4-Fix: DoubleSide — die Instanz-Quads stehen auf +Z (Rezept, q =
+    // Identität), die Spiel-/Sight-Kameras blicken von Süden → ohne DoubleSide
+    // cullt FrontSide ALLE Fragmente (Diagnose: +6 tris, 0 Pixel).
+    expect(MAIN_SOURCE).toContain("(pickups.mesh.material as THREE.ShaderMaterial).side = THREE.DoubleSide");
   });
 
   it("K2: Frame-Update angebindet — observeTick + drainEvents/stepSim/render im Frame-Pfad", () => {
