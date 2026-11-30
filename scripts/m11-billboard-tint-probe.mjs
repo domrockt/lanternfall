@@ -252,10 +252,12 @@ try {
   }
   const abnahmePaths = SHOTS ? [SHOTS] : [];
 
-  await page.evaluate(([res, nearWisp]) => {
+  // Playwright uebergibt EIN Argument: als Objekt packen (früher [res,nearWisp]
+  // aus [VW,VH,POSE] destrukturiert → res=Zahl, setCamera übersprungen, 4f1f39).
+  await page.evaluate(({ res, nearWisp }) => {
     window.__lf3d.setResolution(res[0], res[1]);
     if (!nearWisp) window.__lf3d.sight.setCamera("ground");
-  }, [VW, VH, POSE_NEAR_WISP]);
+  }, { res: [VW, VH], nearWisp: POSE_NEAR_WISP });
   const groundOn = await shoot(POSE_NEAR_WISP ? "game-on" : "ground-on",
     `m11-billboard-tint-${LABEL}-${POSE_NEAR_WISP ? "game" : "ground"}.png`, [OUT, ...abnahmePaths]);
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24484,
+  "next": 24485,
   "cards": [
     {
       "id": 1,
@@ -42125,6 +42125,27 @@
       ],
       "created": "2026-11-30T08:16:38Z",
       "updated": "2026-11-30T09:11:23Z"
+    },
+    {
+      "id": 24484,
+      "title": "m11-tests-tint-probe-fix: Probe-Destructuring Z.254 (setCamera übersprungen, ab.* null)",
+      "description": "AC: scripts/m11-billboard-tint-probe.mjs:255 destrukturiert [res,nearWisp] aus Playwrights EINEM Array-Arg [VW,VH,POSE_NEAR_WISP] → res=1280 (Zahl), nearWisp=720 (truthy) → setCamera(ground) übersprungen, setResolution(undefined,undefined) verworfen (Guard-Warn), ab.in/rand/out null. Fix: Argument als Objekt übergeben; Probe-Lauf liefert ab.in/rand/out non-null, Guard-Warn weg. K2: src/** unberührt. K3: 0 JS-Fehler, Renderer=iGPU RPL-S, JSON-Beleg nach ~/games/.evidence/m11-tests-tint-probe-fix/. Kontrolleure: reviewer + test-auditor.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T09:02:30Z",
+          "by": "build",
+          "text": "todo → doing: m11-tests-tint-probe-fix Versuch 2: Karte angenommen, Fix an scripts/m11-billboard-tint-probe.mjs Z.255 startet. Vorher-Probe (Defekt-Baseline) zuerst."
+        },
+        {
+          "at": "2026-11-30T09:12:23Z",
+          "by": "build",
+          "text": "doing → done: m11-tests-tint-probe-fix: K1-K3 erledigt, Commit 5db415f4 (nennt #24375). Reviewer PASS (Diff minimal, src/** leer, Suite 4603/4603) + Commit-Gate PASS (Scope, Karten-Nr., Worktree sauber). Belege ~/games/.evidence/m11-tests-tint-probe-fix/ (before/after/after2/guard-warn-check). Restbefund dokumentiert: ab.in/rand null = Wisps seit wisp-nahband-Merge nicht im uBlocks-Pool; Mock-Nah-Shot bleibt env-artist. Teamchat-Replies: 4f1f39, 7653cd, c821b3 (done)."
+        }
+      ],
+      "created": "2026-11-30T09:02:22Z",
+      "updated": "2026-11-30T09:12:23Z"
     }
   ]
 }
