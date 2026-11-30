@@ -1,0 +1,27 @@
+Lane m11-render3d-kulisse-kante-sued — Abschluss Run 2 (Supervisor-Abbruch, Abschlussbudget, 2026-11-30)
+
+Ziel: Rückgabeliste R1–R3 der AD-Abnahme m11-render3d-kartenrand-kulisse-ad (FAIL 3,2/5)
+in src/render3d/worldfield.ts beheben.
+
+Ergebnis: NICHT abgeschlossen — der Supervisor hat die Lane bei laufender Arbeit beendet
+(Abschlussbudget, Datei-Claims). Kein worldfield-Code geändert; alle 4 Board-Karten
+(#23054–#23057) offen mit Finalstand-Notizen.
+
+Erreicht (Commit 2d7e5300):
+- Probe scripts/m11-kulisse-kante-sued-probe.mjs: echte Dev-Page + Playwright,
+  Kamera-Replik exakt nach main.ts CAM_SETUP.game (main.ts unangetastet), 6 fixierte
+  Gates G1–G6, Belege in ~/games/.evidence/m11-render3d-kulisse-kante-sued/ (vorher-probe.json
+  + 5 Shots, Renderer Mesa Intel RPL-S = gültig).
+- Vorher-Baseline: G1 −0.02 / G2 0.02 / G3 colStd 0.016 / G4 0.00 / G5 O −0.06 W −0.09 /
+  G6 −0.008 — alle FAIL, bestätigt die AD-Rückgabe nummerisch.
+- 2 neue Root-Causes dokumentiert: (1) W/S-Backdrop steht bei −135.6 m statt −7.6 m
+  (Ursprungs-Bug: bgIn = F+CROWN+GAP nur für N/O korrekt); (2) Backdrop-Kronen sind aus
+  der Game-Kamera (tilt 50°) geometrisch unsichtbar → R3-Pixel-Evidenz nur über Overview;
+  S-Backdrop bewusst fern lassen (nahes Band würde die S-Game-Sicht verdecken) —
+  Süden bekommt eigene Moor-Bäume (L3-Sichtlinien-Check: tops ≤ 5.0 m).
+- Offene Karten K1–K4 mit verbindlicher Reihenfolge + Konzept in
+  docs/lanes/m11-render3d-kulisse-kante-sued.md (Abschnitt "Run 2").
+
+Nachfolge-Job kann direkt mit K1 starten: Probe + Baseline liegen fertig in .evidence.
+Hinweis: Start-Blocker Merge m11-render3d-bodenlicht-pool war bei Run-2-Ende IMMER NOCH
+nicht gelandet (Watcher 40 min bis 01:43Z) — Serialisierung auf worldfield.ts beachten.
