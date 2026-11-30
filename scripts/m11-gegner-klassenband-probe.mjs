@@ -70,7 +70,7 @@ const result = {
   lane: "m11-render3d-gegner-klassenband",
   tag: TAG,
   at: new Date().toISOString(),
-  entry: "src/render3d/index.html?sim=bind&res=host&probe=1",
+  entry: "src/render3d/index.html?sim=bind&res=host&probe=1&noastc=1",
   measurement: "pixel-diff silhouette (A=1 Instanz, B=mesh.count 0), px/Buffer-Höhe",
   rendererString: null,
   rendererValid: false,
@@ -116,7 +116,7 @@ try {
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console: ${m.text()}`); });
 
-  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?sim=bind&res=host&probe=1`, {
+  await page.goto(`http://127.0.0.1:${PORT}/src/render3d/index.html?sim=bind&res=host&probe=1&noastc=1`, {
     waitUntil: "load",
   });
   await page.waitForFunction(
@@ -159,7 +159,15 @@ try {
     let data, aw, ah;
     if (img?.data) { data = img.data; aw = img.width; ah = img.height; }
     else {
-      const cv = img;
+      // ImageBitmap/HTMLImage/Canvas: einheitlich über ein 2D-Canvas lesen.
+      const cv = typeof img.getContext === "function"
+        ? img
+        : (() => {
+            const c = document.createElement("canvas");
+            c.width = img.width; c.height = img.height;
+            c.getContext("2d").drawImage(img, 0, 0);
+            return c;
+          })();
       aw = cv.width; ah = cv.height;
       data = cv.getContext("2d").getImageData(0, 0, aw, ah).data;
     }
