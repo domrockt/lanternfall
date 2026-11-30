@@ -46058,34 +46058,51 @@
       "id": 26499,
       "title": "m11-render3d-main-chest-reward-target K2: Fix — chestRewardTarget-Registrierung in main.ts",
       "description": "Abnahmekriterium: bindSource.chestRewardTarget = { getBuild: () => powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } exakt nach dem simSource-Muster registriert (eine Bindung, kein Umbau); npx tsc --noEmit rc=0; simSource.ts NICHT angerührt (Konsum kommt vom Merge).",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T17:11:24Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Registrierung exakt nach simSource-Muster."
+        },
+        {
+          "at": "2026-11-30T17:13:18Z",
+          "by": "build",
+          "text": "doing → done: K2 erledigt: Commit f459afe8. main.ts registriert bindSource.chestRewardTarget = { getBuild: () => powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } nach dem simSource-Muster (eine Bindung, kein Umbau); tsc rc=0; tests/render3d-sim-bind.test.ts 17/17 grün; simSource.ts nicht angerührt."
         }
       ],
       "created": "2026-11-30T17:05:19Z",
-      "updated": "2026-11-30T17:11:24Z"
+      "updated": "2026-11-30T17:13:18Z"
     },
     {
       "id": 26500,
       "title": "m11-render3d-main-chest-reward-target K3: Abnahme — Live-Pfad-Annahme ohne Probe-Glue",
       "description": "Abnahmekriterium: Live-Probe (?sim=bind, dist): Truhe geöffnet → Evolution-Annahme sichtbar in powerupsLayer.build (Probe-JSON nachher), HUD-Evo-Hint leert sich beim Öffnen (ready=[]), OHNE dass die Probe chestRewardTarget setzt; 0 JS-Fehler; Renderer-String im JSON; Re-Run tests/render3d-sim-bind.test.ts grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T17:13:18Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Nachher-Probe (Live-Pfad OHNE Probe-Glue) + Re-Run sim-bind."
+        }
+      ],
       "created": "2026-11-30T17:05:19Z",
-      "updated": "2026-11-30T17:05:19Z"
+      "updated": "2026-11-30T17:13:18Z"
     },
     {
       "id": 26501,
       "title": "m11-render3d-main-chest-reward-target K4: Tests/Abschluss — test + build + .lane-done",
       "description": "Abnahmekriterium: tests/render3d-main-chest-reward.test.ts (Registrierung gepinnt, Consumer-Verhalten an Fixtures) grün; npm run build rc=0; Volle Suite grün (Zähler im Commit-Text); Lane-Doku docs/lanes/m11-render3d-main-chest-reward-target.md; .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T17:16:05Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: tests/render3d-main-chest-reward.test.ts + Volle Suite + .lane-done."
+        }
+      ],
       "created": "2026-11-30T17:05:19Z",
-      "updated": "2026-11-30T17:05:19Z"
+      "updated": "2026-11-30T17:16:05Z"
     }
   ]
 }

@@ -38,7 +38,25 @@ siehe unten (in Arbeit).
 
 ## K3 — Abnahme (#26500)
 
-offen.
+**Commit <K3>.** Nachher-Probe (`~/tmp/m11-render3d-main-chest-reward-target/probe.mjs
+nachher`, 2 Edit-Iterationen gesamt: zweite prüft den HUD-Text im späten Moment —
+im Ereignis-Frame ist „EVOLUTION BEREIT" noch der zuletzt gerenderte Frame, nach
+1,5 s geleert): `~/games/.evidence/m11-render3d-main-chest-reward-target/
+m11-chest-reward-target-nachher.json` — **PASS**:
+
+- Live-Pfad OHNE Probe-Glue: die Probe setzt `chestRewardTarget` NICHT — die
+  Annahme kommt ausschließlich aus der main.ts-Registrierung (K2).
+- `debugOpenChest() = true` → **Annahme bei Tick 55**
+  (`evolutionsAccepted = [{id: "phoenix", tick: 55}]`).
+- Build (Build-SSOT `powerupsLayer.build`): `[{id: "phoenix", level: 8}]` —
+  Glutfunke ersetzt (applyEvolution, maxLevel), Tome bleibt.
+- HUD-Evo-Hint leert sich beim Öffnen: `ready = []`, 1,5 s nach der Annahme
+  auch keine „EVOLUTION"-Texte mehr in `hud.ops()` (abgeleiteter Reset, kein Ghost).
+- Renderer-String `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (gültig, kein SwiftShader), 0 JS-Fehler.
+- Screenshot `shots/abnahme/m11-chest-reward-target-nachher-1280x720.png`
+  (Sichtprüfung: Evo-Hint-Zone leer, HUD normal).
+- Re-Run `npx vitest run tests/render3d-sim-bind.test.ts` → 17/17 grün (K2-Commit).
 
 ## K4 — Tests/Abschluss (#26501)
 
