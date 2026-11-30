@@ -73,7 +73,10 @@ const PINNED = {
   bandMitte: 0.2, // Fokus-Band (Muster Vorgänger-Lane K4)
   minGroupN: 3, // Gate braucht ≥ 3 Messungen je Gruppe
   randMitteFactor: 0.8, // Rand-Kontrast-Pin: rand ≥ factor × mitte
-  freezeTimeSec: 42.0, // Simzeit-Freeze (uTime/Körnung/Laterne exakt gleich)
+  freezeTimeSec: 158.0, // Simzeit-Freeze — im Demo-Panel-CLOSED-Fenster (hud.ts: sichtbar nur timer%20 < 12; 158%20 = 18) UND Nachtphase wie Vorgänger-Lane
+  warmupFrames: 90, // kurz warm (Sheet-Bind async), DANN freeze → wenig Kill/XP-Rückstand
+  panelCloseMaxLoops: 60,
+  panelCloseStable: 8,
   settleFrames: 90,
   abSettleFrames: 5,
   rendererMustNotMatch: /swiftshader|llvmpipe|software/i,
@@ -151,7 +154,7 @@ try {
     let n = 0;
     function tick() { if (++n < f) requestAnimationFrame(tick); else res(n); }
     requestAnimationFrame(tick);
-  }), 240);
+  }), PINNED.warmupFrames);
 
   const anchors = await page.evaluate(() => {
     const layer = window.__lf3dDetails;
@@ -211,16 +214,10 @@ try {
       continue;
     }
 
-    await page.evaluate(() => {
-      if (window.__lf3d.levelup?.open?.()) window.__lf3d.levelup.pick(0);
-    });
-    await settle(2);
-
-    // Einfrieren für den REST der Messung (einmalig): rAF-Timestamp konstant →
-    // dt = 0 ab Frame 2 (der Loop liest dt aus dem rAF-Argument). Kamera/Player
-    // (pose) werden JE FRAME direkt gesetzt — kein dt nötig, Stände wechseln
-    // auch eingefroren. Simzeit exakt PINNED.freezeTimeSec → uTime/Körnung/
-    // Laterne je Lauf bitgleich.
+    // Einfrieren für die GESAMTE Messung (einmalig, vor dem ersten Stand):
+    // rAF-Timestamp konstant → dt = 0 ab Frame 2 (der Loop liest dt aus dem
+    // rAF-Argument). Kill/XP-Sturm des Mock-Gefechts stoppt; nur der XP-
+    // Rückstand (Ring-Drain) läuft weiter → Panel-Close-Loop bis stabil.
     if (!result._frozen) {
       await page.evaluate(() => {
         if (!window.__lfProbeRealRaf) window.__lfProbeRealRaf = window.requestAnimationFrame.bind(window);
@@ -229,14 +226,24 @@ try {
         window.requestAnimationFrame = (cb) => realRaf(() => cb(T));
       });
       await settle(3); // Frame 1: dt = 0.1 (Clamp) — danach dt = 0 (eingefroren)
-      await page.evaluate(() => {
-        if (window.__lf3d.levelup?.open?.()) window.__lf3d.levelup.pick(0);
-      });
+      let stable = 0;
+      for (let i = 0; i < PINNED.panelCloseMaxLoops && stable < PINNED.panelCloseStable; i++) {
+        const open = await page.evaluate(() => window.__lf3d.levelup?.open?.() ?? false);
+        if (open) {
+          await page.evaluate(() => window.__lf3d.levelup.pick(0));
+          stable = 0;
+        } else {
+          stable++;
+        }
+        await settle(10);
+      }
+      if (stable < PINNED.panelCloseStable) result.errors.push("levelup-Panel nicht schließbar (Rückstand endet nicht)");
       await page.evaluate((t) => {
         const v = window.__lf3dBillboards.simView();
         if (v) v.time = t; // uTime = animTime = view.time → Körnung/Laterne fix
       }, PINNED.freezeTimeSec);
       result._frozen = true;
+      result.freeze = { panelCloseLoops: PINNED.panelCloseMaxLoops - (PINNED.panelCloseStable - stable), simTimeSec: PINNED.freezeTimeSec };
     }
 
     // Kamera AM Stand (Position wird JE FRAME direkt aus der Pose gesetzt —
