@@ -45,3 +45,16 @@ Alle Mess-JSONs/PNGs außerhalb des Repos: `~/games/.evidence/m11-boss-hoehe-moo
   `rendererValid=true`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S)…)`
   (kein SwiftShader), 0 JS-Fehler, PASS=true.
 
+## K2 — Fix prüfen (#22995)
+
+- `src/render3d/bosses.ts` Z. 91: `moor_queen: 2.5` — **bereits gemerged** (oben),
+  Kommentar mit Band-Regel Dom/Wünsche 12:15Z + Messbeleg vorhanden. Kein Edit.
+- **Test-Pins verifiziert (gepinnt, nicht gelockert):**
+  - `tests/render3d-zielgroesse-klassen.test.ts` Z. 165–166: Pin
+    `expect(WORLD_HEIGHT_M.moor_queen).toBe(2.5)` (Kommentar „Band-Fenster-Fix #20776“).
+  - `tests/render3d-kamera-zielbild.test.ts` Z. 136–145: Pin `toBe(2.5)` +
+    Band-Urteil ≥ 15 % (fracPct über echte Kameraprojektion).
+  - Kein Test pinnt 1,75 — kein Test-Edit nötig, keine area-Erweiterung.
+- Zielkarten-Tests grün (4 Dateien, 39 Tests): zielgroesse-klassen,
+  kamera-zielbild, boss-sim-bind, boss-stage.
+
