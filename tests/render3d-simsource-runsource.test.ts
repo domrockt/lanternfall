@@ -83,6 +83,29 @@ describe("m11-render3d-simsource-runsource: Run-Sinn (combat:true)", () => {
     },
   );
 
+  it("Mirror-Konsistenz nach Compaction: SoA-Slots == kompakte Entities (kein Geist-Render)", { timeout: 120_000 }, () => {
+    const src = createSimBindSource(90210, { combat: true });
+    for (let t = 0; t < 3 * TICKS_PER_MINUTE; t++) src.stepTick();
+    // Im Kampf sind Gegner im selben Tick gestorben, in dem sie gespawnt/
+    // bewegt wurden — nach der Compaction müssen die SoA-Slots 0..count-1
+    // exakt der kompakten Entity-Liste entsprechen (Reviewer sollte 1:
+    // sonst rendern Leichen 1 Tick als Geist an der Todesposition).
+    const soa = src.simView.enemies;
+    const entities = (src as unknown as {
+      entities: Array<{ x: number; y: number }>;
+    }).entities;
+    expect(entities.length).toBeGreaterThan(0);
+    expect(src.enemyCount()).toBe(entities.length);
+    for (let i = 0; i < entities.length; i++) {
+      expect(soa.flags[i] & 1).not.toBe(0); // ENEMY_FLAGS.alive
+      expect(soa.x[i]).toBeCloseTo(entities[i].x, 6);
+      expect(soa.y[i]).toBeCloseTo(entities[i].y, 6);
+    }
+    for (let i = entities.length; i < soa.count; i++) {
+      expect(soa.flags[i] & 1).toBe(0); // hinter der kompakten Liste: kein Alive
+    }
+  });
+
   it("Dawn-Zeitpunkt: Endboss (Index 5) spawnt erst bei FINAL_BOSS_AT (1800 s)", { timeout: 240_000 }, () => {
     const src = createSimBindSource();
     const entities = (src as unknown as { bossState: (unknown | null)[] }).bossState;

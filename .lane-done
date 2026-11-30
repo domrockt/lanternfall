@@ -1,0 +1,44 @@
+Lane m11-render3d-simsource-runsource — abgeschlossen 2026-11-30 (K1-K5, Versuch 2).
+
+ZIEL (Fix-Job aus m11-v2-endurance-guard K4 Befund A): Die Bind-Quelle
+src/render3d/simSource.ts hatte keinen Run-Sinn — kein Kampf, kein ChestSystem,
+kein Sieg-Mirror. Die drei strukturellen Gates des v2-Guards waren unprüfbar.
+
+ERGEBNIS (Guard-Lauf nach dem Fix, flock, Entry ?sim=bind&res=host, 30x):
+- rc=0, ALLE 7 Gates grün — die drei vormals strukturellen Gates bestanden:
+  bosses-defeated 6/6, chests-6 6/6, victory-dawn "dawn" (runFinished true),
+  structuralGaps [], failuresApplicable [].
+- 0 JS-Fehler, Renderer Mesa Intel RPL-S (echte iGPU), Heap-Delta -5,2 %,
+  29,6x Speedup, 36,7 Sim-Minuten.
+- Beleg: ~/games/.evidence/m11-render3d-simsource-runsource/v2-guard-after-fix.json
+  (Vorher: v2-guard-before-fix.json, bossesDefeated=null, Gates applicable=false).
+
+UMSETZUNG (K1-K5):
+- K2: systems-combat + systems-chest opt-in an den Sim-Step (Waffen-Auto-Bot
+  wie v1-Guard: 6 Evos L8 + 6 Passives, eigener Combat-RNG-Strom — Wellen-RNG
+  und damit alle Bestands-Pins bleiben bitgleich; Boss-Enrage über BindBoss.age,
+  Frost-Slow/Freeze über statusMul; Boss-Tod → spawnBossChest + GemDirectorSoA
+  → grantXp/LEVEL_UP-Ring). Supervisor-Korrektur umgesetzt: 2 verifizierte
+  Schritte (Combat tsc+33 Pins; Chest tsx-Smoke 6/6/6).
+- K3: Dawn/Sieg wie v1 (Endboss-Tod → dawnQueued → dawn → dawnFinished 3,2 s →
+  resultReason "dawn"); Mirror result(): BindRunResult; Guard konsumiert via
+  Instanz-Capture __lfSimSource im GUARD_PATCH (main.ts fremd geclaimt, kein
+  Edit). V2_STRUCTURAL_GATES leer. Fremder Pin tests/v2-fullrun-guard.test.ts
+  aktualisiert (behauptete die Lücke; Begründung in requests.md), 13/13 grün.
+- K4: scripts/m11-simsource-runsource-probe.mjs (kein flock): 31-min-Lauf,
+  Lauf A (stepTick) ≡ Lauf B (advance 0,5s) bitgleich — pass:true, 6/6/6,
+  62 Level-Ups. tests/render3d-simsource-runsource.test.ts 4/4 (Importe-Pin,
+  Opt-in-Vertrag, result-Vertrag, Dawn-Zeitpunkt FINAL_BOSS_AT 1800 s).
+- K5: Suite 435/435 Test-Files grün (flaky Einzelfail groundtex-chunkvariant
+  im ersten Lauf, einzeln + im Gesamtlauf grün), npm run build rc=0.
+- Belege: ~/games/.evidence/m11-render3d-simsource-runsource/
+  (v2-guard-before-fix.json, runsource-probe.json, v2-guard-after-fix.json).
+
+OFFENE PUNKTE (kein Blocker):
+- Bind-Interims im Kampfpfad dokumentiert (Lane-Doku K2): Projektil-Life 2 s,
+  Treffer-Radius 8 px, Salven-Fächer 0,18 rad, Boss-Treffer-Radius 16 px,
+  chest isBlocked: () => false (keine Wasser-Maske in der Bind-Welt).
+- Chest-OPEN-Verkabelung (Öffnungs-Sequenz/render3d chest stage) gehört in die
+  Folge-Karte #17936 (main.ts-Verkabelung, fremd geclaimt).
+- Chest-`at`-Zeiten unterscheiden Node/tsx vs. Browser in Nachkommastellen
+  (Float-ULP); Determinismus-Tor gilt je Laufumgebung (bitgleich verifiziert).

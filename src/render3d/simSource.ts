@@ -48,7 +48,7 @@ import { EVOLUTIONS } from "../data/evolutions";
 import { PASSIVES } from "../data/passives";
 import { WEAPONS } from "../data/weapons";
 import {
-  bossNearbyInRadius,
+  BOSS_FOCUS_RADIUS_PX,
   damageFor,
   projectileKnockback,
   projectileOverlapsEnemy,
@@ -885,10 +885,17 @@ export class SimBindSource implements SimSource {
       const candidates = this.hash.queryCircle(p.x, p.y, p.radius, this.combatScratch);
       for (let c = 0; c < candidates.length && p.active; c++) {
         const e = candidates[c];
-        if (!e.alive || p.hits.includes(e.uid)) continue;
+        // alive/hp-Check fängt auch Leichen im SELBEN Tick (der Hash hält den
+        // Kandidaten bis zum nächsten rebuild — Reviewer sollte 2): ein
+        // früheres Projektil kann e in diesem Schritt bereits getötet haben.
+        if (!e.alive || e.hp <= 0 || p.hits.includes(e.uid)) continue;
         if (!projectileOverlapsEnemy(p.x, p.y, p.radius, e.x, e.y, e.radius)) continue;
         const d = damageFor(p.damage, false, 0, this.combatRng.next());
         e.hp -= d.finalDamage;
+        // Tod SOFORT markieren (nicht erst in der Compaction) — sonst trifft
+        // ein folgendes Projektil desselben Ticks die Leiche und verbraucht
+        // Pierce/hit-Set (Reviewer sollte 2).
+        if (e.hp <= 0) e.alive = false;
         if (p.knockback > 0) {
           const kb = projectileKnockback(
             p.x, p.y, e.x, e.y, p.knockback,
@@ -897,7 +904,10 @@ export class SimBindSource implements SimSource {
           e.vx += kb.vx;
           e.vy += kb.vy;
         }
-        if (p.slow > 0) e.slowFactor = Math.max(e.slowFactor, p.slow), (e.slowTimer = Math.max(e.slowTimer, 1));
+        if (p.slow > 0) {
+          e.slowFactor = Math.max(e.slowFactor, p.slow);
+          e.slowTimer = Math.max(e.slowTimer, 1);
+        }
         if (p.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, p.freeze);
         p.hits.push(e.uid);
         if (p.pierce > 0) p.pierce--;
@@ -930,6 +940,16 @@ export class SimBindSource implements SimSource {
     }
     this.entities.length = w;
     this.soa.count = w;
+    // Mirror-Konsistenz nach der Compaction (Reviewer sollte 1): die SoA-Slots
+    // wurden im Bewegungs-Loop in VOR-Kompaktions-Reihenfolge befüllt — ohne
+    // Auffrischung würde mirrorRenderView (derselbe Tick) die Leiche an ihrer
+    // Todesposition rendern und den Nachfolger auf ihre Position springen
+    // lassen (Geist-Render, das das PARK_M-Parking verhindern soll). Nach dem
+    // Kompaktieren tragen die Slots 0..w-1 exakt die kompakten Entities.
+    for (let i = 0; i < w; i++) {
+      const e = this.entities[i];
+      this.soa.refreshFrom(i, e, e.defIndex);
+    }
 
     // 3b) Boss-Tode → Truhe + Beleg-Zähler (+ Endboss → Dämmerung).
     for (let i = 0; i < BOSS_COUNT; i++) {
@@ -980,13 +1000,14 @@ export class SimBindSource implements SimSource {
         target = e;
       }
     }
-    // Boss-Fokus (v1 CombatSystem.bossNearbyInRadius): erster aktiver Boss in
-    // 320 px schlägt den Gegner-Nächsten als Anker des ersten Projektils.
+    // Boss-Fokus (v1 CombatSystem.bossNearbyInRadius-Vertrag, SSOT-Konstante
+    // BOSS_FOCUS_RADIUS_PX = 320): erster aktiver Boss im Radius schlägt den
+    // Gegner-Nächsten als Anker des ersten Projektils.
     let bossFocus: number | null = null;
     for (let i = 0; i < BOSS_COUNT; i++) {
       const b = this.bossState[i];
       if (!b || !b.alive) continue;
-      if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 <= 320 * 320) {
+      if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 <= BOSS_FOCUS_RADIUS_PX * BOSS_FOCUS_RADIUS_PX) {
         bossFocus = i;
         break;
       }
