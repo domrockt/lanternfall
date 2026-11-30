@@ -52,28 +52,58 @@ const GAME = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 };
  * (Krone 3,2–5,5 m je 2-m-Segment). Südklippe: Steilface z=0 (y −6,5…0,6).
  * Messpunkte/Rects dokumentieren Ist und Nachher mit DEMSELBen Definitionen.
  */
-const EDGE = { nord: [64, 127.9, "x"], ost: [127.9, 64, "z"], west: [0.1, 64, "z"] };
+/** Wand-Ebenen: N z=127.9 (verläuft entlang x), O x=127.9, W x=0.1, S-Klippe z=0. */
 const VIEWS = [
-  ...Object.entries(EDGE).map(([name, [ex, t, axis]]) => ({
-    name: `fels-${name}`,
-    pose: name === "ost" ? [125.5, 64] : name === "west" ? [2.5, 64] : [64, 124],
+  {
+    name: "fels-nord",
+    pose: [64, 124],
     points: [
-      ["wallFoot", ex, 0.25, t],
-      ["wallMid", ex, 1.2, t],
-      ["crownLower", ex, 2.6, t],
-      ["crownTop", ex, 3.1, t],
+      ["wallFoot", 64, 0.25, 127.9],
+      ["wallMid", 64, 1.2, 127.9],
+      ["crownLower", 64, 2.6, 127.9],
+      ["crownTop", 64, 3.1, 127.9],
     ],
-    lines: [
-      // Vertikal-Profil durch die Wand (Textur-Bänder sichtbar/unsichtbar)
-      { name: "wallProfile", axis, ex, t, y0: 0.1, y1: 3.0, n: 12 },
-    ],
+    lines: [{ name: "wallProfile", x: 64, z: 127.9, y0: 0.1, y1: 3.0, n: 12 }],
+    // y-Offsets RELATIV zum groundY der Pose (Boden an der Wandkante variiert
+    // je Seite: nord ≈ +0.3, west ≈ −1.3) — sonst messen die Rects Boden.
     rects: [
-      // Wand-Rechteck: colStd über Spalten — Quader = flach, Fels-Textur = Variabilität
-      { name: "wallRect", axis, ex, t0: t - 4, t1: t + 4, y0: 0.1, y1: 3.0 },
-      // Fuß-Rechteck: AO-Kontaktband (dunkler, weicher Übergang zum Boden)
-      { name: "footRect", axis, ex, t0: t - 4, t1: t + 4, y0: 0.05, y1: 0.5 },
+      { name: "wallRect", at: 127.9, plane: "z", a0: 60, a1: 68, y0: 0.55, y1: 3.0, cols: 9, rows: 6 },
+      { name: "footRect", at: 127.9, plane: "z", a0: 60, a1: 68, y0: 0.15, y1: 0.5, cols: 9, rows: 3 },
+      { name: "crownRect", at: 127.9, plane: "z", a0: 60, a1: 68, y0: 2.4, y1: 3.0, cols: 9, rows: 3 },
     ],
-  })),
+  },
+  {
+    name: "fels-ost",
+    pose: [125.5, 64],
+    points: [
+      ["wallFoot", 127.9, 0.25, 64],
+      ["wallMid", 127.9, 1.2, 64],
+      ["crownLower", 127.9, 2.6, 64],
+      ["crownTop", 127.9, 3.1, 64],
+    ],
+    lines: [{ name: "wallProfile", x: 127.9, z: 64, y0: 0.1, y1: 3.0, n: 12 }],
+    rects: [
+      { name: "wallRect", at: 127.9, plane: "x", a0: 60, a1: 68, y0: 0.55, y1: 3.0, cols: 9, rows: 6 },
+      { name: "footRect", at: 127.9, plane: "x", a0: 60, a1: 68, y0: 0.15, y1: 0.5, cols: 9, rows: 3 },
+      { name: "crownRect", at: 127.9, plane: "x", a0: 60, a1: 68, y0: 2.4, y1: 3.0, cols: 9, rows: 3 },
+    ],
+  },
+  {
+    name: "fels-west",
+    pose: [2.5, 64],
+    points: [
+      ["wallFoot", 0.1, 0.25, 64],
+      ["wallMid", 0.1, 1.2, 64],
+      ["crownLower", 0.1, 2.6, 64],
+      ["crownTop", 0.1, 3.1, 64],
+    ],
+    lines: [{ name: "wallProfile", x: 0.1, z: 64, y0: 0.1, y1: 3.0, n: 12 }],
+    rects: [
+      { name: "wallRect", at: 0.1, plane: "x", a0: 60, a1: 68, y0: 0.55, y1: 3.0, cols: 9, rows: 6 },
+      { name: "footRect", at: 0.1, plane: "x", a0: 60, a1: 68, y0: 0.15, y1: 0.5, cols: 9, rows: 3 },
+      { name: "crownRect", at: 0.1, plane: "x", a0: 60, a1: 68, y0: 2.4, y1: 3.0, cols: 9, rows: 3 },
+    ],
+  },
   {
     name: "fels-sued",
     pose: [64, 2.0],
@@ -82,11 +112,11 @@ const VIEWS = [
       ["faceUpper", 64, 0.1, 0],
       ["lip", 64, 0.5, 0],
     ],
-    lines: [
-      { name: "faceProfile", axis: "x", ex: 64, t: 0, y0: -5.5, y1: 0.4, n: 12 },
-    ],
+    lines: [{ name: "wallProfile", x: 64, z: 0, y0: -5.5, y1: 0.4, n: 12 }],
     rects: [
-      { name: "faceRect", axis: "x", ex: 64, t0: 60, t1: 68, y0: -5.5, y1: 0.3 },
+      // Südklippe: absolute y (Face von −6.5 bis 0.6, groundY der Pose = −1.56
+      // betrifft die Klippe nicht)
+      { name: "faceRect", at: 0, plane: "z", a0: 60, a1: 68, y0: -5.5, y1: 0.3, cols: 9, rows: 8, absY: true },
     ],
   },
 ];
@@ -153,11 +183,6 @@ function gameCam(pose, groundY, lowResH) {
   return { eye, target, fov: GAME.fov };
 }
 
-/** Weltpunkt eines Wand-Messwerts (axis: Wand verläuft entlang dieser Achse). */
-function wallPoint(axis, ex, t, y) {
-  return axis === "x" ? [t, y, ex] : [ex, y, t];
-}
-
 // ---------- Dev-Page über Vite-Middleware + statischer HTTP-Host --------------
 
 const vite = await import("vite");
@@ -218,32 +243,35 @@ try {
 
     const req = { points: [], rects: [], lines: [] };
     const drop = [];
-    for (const [name, ...rest] of view.points ?? []) {
-      const p = wallPoint(view.name === "fels-sued" ? "x" : rest.length === 3 ? axisOf(view, rest) : axisOf(view, rest), ...rest);
-      const s = project(p, cam.eye, basis, cam.fov);
+    for (const [name, x, y, z] of view.points ?? []) {
+      const s = project([x, y, z], cam.eye, basis, cam.fov);
       if (!s) { drop.push(name); continue; }
       req.points.push({ name, sx: s.sx, sy: s.sy });
     }
     for (const r of view.rects ?? []) {
-      const corners = [
-        wallPoint(r.axis, r.ex, r.t0 ?? r.t, r.y1),
-        wallPoint(r.axis, r.ex, r.t1 ?? r.t, r.y1),
-        wallPoint(r.axis, r.ex, r.t0 ?? r.t, r.y0),
-        wallPoint(r.axis, r.ex, r.t1 ?? r.t, r.y0),
-      ];
-      const scr = corners.map((k) => project(k, cam.eye, basis, cam.fov));
-      if (scr.some((k) => !k)) { drop.push(r.name); continue; }
-      req.rects.push({
-        name: r.name,
-        sx0: Math.min(...scr.map((k) => k.sx)), sx1: Math.max(...scr.map((k) => k.sx)),
-        sy0: Math.min(...scr.map((k) => k.sy)), sy1: Math.max(...scr.map((k) => k.sy)),
-      });
+      // Welt-Grid AUF der Wandebene (plane 'x': x=at konst., a läuft entlang z;
+      // plane 'z': z=at konst., a läuft entlang x) — misst nur Wand-Pixel,
+      // kein Screen-BBox-Leak (Hero/Boden).
+      const samples = [];
+      let ok = true;
+      for (let i = 0; i < r.cols && ok; i++) {
+        const a = r.a0 + ((r.a1 - r.a0) * i) / (r.cols - 1);
+        for (let j = 0; j < r.rows; j++) {
+          const y = r.y0 + ((r.y1 - r.y0) * j) / (r.rows - 1);
+          const p = r.plane === "x" ? [r.at, y, a] : [a, y, r.at];
+          const s = project(p, cam.eye, basis, cam.fov);
+          if (!s) { drop.push(r.name); ok = false; break; }
+          samples.push({ sx: s.sx, sy: s.sy, col: i, row: j });
+        }
+      }
+      if (!ok || !samples.length) continue;
+      req.rects.push({ name: r.name, grid: true, samples, cols: r.cols, rows: r.rows });
     }
     for (const l of view.lines ?? []) {
       const samples = [];
       for (let i = 0; i < l.n; i++) {
         const y = l.y0 + ((l.y1 - l.y0) * i) / (l.n - 1);
-        const s = project(wallPoint(l.axis, l.ex, l.t, y), cam.eye, basis, cam.fov);
+        const s = project([l.x, y, l.z], cam.eye, basis, cam.fov);
         if (s) samples.push({ y: Math.round(y * 10) / 10, sx: s.sx, sy: s.sy });
       }
       if (samples.length < Math.ceil(l.n * 0.6)) { drop.push(l.name); continue; }
@@ -281,26 +309,36 @@ try {
         };
       }
       for (const rc of r.rects) {
-        const colMeans = {};
-        let minL = 1, med = [];
-        for (let sy = rc.sy0; sy <= rc.sy1; sy += 2) {
-          for (let sx = rc.sx0; sx <= rc.sx1; sx += 2) {
-            const s = sample(sx, sy);
-            (colMeans[sx] ??= []).push(s.luma);
-            med.push(s.luma);
-            if (s.luma < minL) minL = s.luma;
-          }
+        // Welt-Grid: 3×3-Median je Rasterpunkt; colStd/rowStd über Spalten-/
+        // Zeilen-Mediane (Schichten → Zeilenvarianz, Quader → flach).
+        const cells = rc.samples.map((s) => ({ col: s.col, row: s.row, ...sample(s.sx, s.sy) }));
+        const colGroups = {}, rowGroups = {};
+        for (const c of cells) {
+          (colGroups[c.col] ??= []).push(c.luma);
+          (rowGroups[c.row] ??= []).push(c.luma);
         }
-        const means = Object.entries(colMeans).map(([sx, arr]) => ({ sx: +sx, mean: arr.reduce((a, b) => a + b, 0) / arr.length }));
-        const mu = means.reduce((a, b) => a + b.mean, 0) / means.length;
-        const std = Math.sqrt(means.reduce((a, b) => a + (b.mean - mu) ** 2, 0) / means.length);
-        med.sort((a, b) => a - b);
+        const statsOf = (arr) => {
+          const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+          const std = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / arr.length);
+          return { mean, std };
+        };
+        const colList = Object.values(colGroups).map((arr) => arr.reduce((a, b) => a + b, 0) / arr.length);
+        const rowList = Object.values(rowGroups).map((arr) => arr.reduce((a, b) => a + b, 0) / arr.length);
+        const all = cells.map((c) => c.luma).sort((a, b) => a - b);
+        const pixelStats = statsOf(all);
+        const colStats = statsOf(colList);
+        const rowStats = statsOf(rowList);
+        const rMean = cells.reduce((a, c) => a + c.rMean, 0) / cells.length;
+        const bMean = cells.reduce((a, c) => a + c.bMean, 0) / cells.length;
         out.rects[rc.name] = {
-          rect: { sx0: rc.sx0, sx1: rc.sx1, sy0: rc.sy0, sy1: rc.sy1 },
-          colStd: Math.round(std * 1000) / 1000,
-          lumaMean: Math.round(mu * 1000) / 1000,
-          lumaMedian: Math.round(med[med.length >> 1] * 1000) / 1000,
-          lumaMin: Math.round(minL * 1000) / 1000,
+          grid: { cols: rc.cols, rows: rc.rows, n: cells.length },
+          colStd: Math.round(colStats.std * 1000) / 1000,
+          rowStd: Math.round(rowStats.std * 1000) / 1000,
+          pixelStd: Math.round(pixelStats.std * 1000) / 1000,
+          lumaMean: Math.round(pixelStats.mean * 1000) / 1000,
+          lumaMedian: Math.round(all[all.length >> 1] * 1000) / 1000,
+          lumaMin: Math.round(all[0] * 1000) / 1000,
+          bMinusR: Math.round((bMean - rMean) * 1000) / 1000,
         };
       }
       for (const l of r.lines) {
