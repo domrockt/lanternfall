@@ -114,6 +114,12 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
    vs. binäre JS-Geometrie. Bedarf in `.dispatch/requests.md`; **Eskalation
    2026-11-30 an Argus gepostet (Team-Chat cd3443, Karte #25473)** — keine
    Entscheidung eingegangen, K2 bleibt blocked, Lane endet ohne `.lane-done`.
+   **Versuch 2 (13:13–13:38Z):** weiterhin keine Entscheidung; Karten-Moves
+   #25472/#25474/#25475 review→done (Reviewer-PASS 13:12Z) als Board-Snapshot
+   committed (22914e81). Kein weiterer Verify-Zyklus, keine zweite Eskalation
+   (30-min-Regel Vera 30.11.); K2 wird nach Eingang der Entscheidung (a/b/c)
+   im nächsten Lauf weiterbehandelt — bei (a) reicht Re-Auswertung der
+   vorhandenen Lauf-4-Belege ohne neuen Render-Lauf.
    Optionen:
    (a) Torformulierung an Sichtbarkeits-Semantik koppeln, (b) JS-Truth um
    Shader-Saum erweitern (water.ts — fremd), (c) drittes Messbein (z. B.
