@@ -13,6 +13,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { PAL } from "../src/palette";
 import {
   makeRockTextureData,
   ROCK_RAMP_BASIS,
@@ -27,6 +28,7 @@ import {
 const SEED = 118990;
 const S = ROCK_TEX_PX;
 const KINDS: RockTileKind[] = [...ROCK_TILE_KINDS];
+const PAL_SET = new Set<number>(PAL);
 
 const tex = Object.fromEntries(
   KINDS.map((k) => [k, makeRockTextureData(k, SEED)]),
@@ -37,6 +39,45 @@ for (let i = 0; i < S * S; i++) {
   const d = tex.fels_basis.data;
   lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
 }
+
+describe("worldgen rocktex — K4 rock-set.ts Export-Vertrag (Wiring-Job konsumiert)", () => {
+  it("ROCK_TILES: 3 Spezifikationen mit 512 px / 4 m / Paletten-Rampen", async () => {
+    const { ROCK_TILES, ROCK_TEX_PX: PX, ROCK_TILE_M: TM } = await import("../assets/world/rock-set");
+    expect(Object.keys(ROCK_TILES).sort()).toEqual(["fels_basis", "fels_fuss", "fels_krone"]);
+    for (const k of KINDS) {
+      expect(ROCK_TILES[k].px).toBe(512);
+      expect(ROCK_TILES[k].tileM).toBe(4);
+      expect(ROCK_TILES[k].rampHexes.length).toBeGreaterThan(0);
+    }
+    expect(PX).toBe(ROCK_TEX_PX);
+    expect(TM).toBe(ROCK_TILE_M);
+  });
+
+  it("ROCK_WALL_BANDS: Krone/Körper/Fuß abgedeckt, Gewichte > 0, Tints sind Palettenfarben", async () => {
+    const { ROCK_WALL_BANDS } = await import("../assets/world/rock-set");
+    expect(ROCK_WALL_BANDS.map((b) => b.role)).toEqual(["crown", "body", "foot"]);
+    expect(ROCK_WALL_BANDS.map((b) => b.kind)).toEqual(["fels_krone", "fels_basis", "fels_fuss"]);
+    for (const b of ROCK_WALL_BANDS) {
+      expect(b.weight).toBeGreaterThan(0);
+      expect(b.tintAlpha).toBeGreaterThanOrEqual(0);
+      expect(b.tintAlpha).toBeLessThanOrEqual(1);
+      expect(PAL_SET.has(b.tintHex)).toBe(true); // nur Palettenfarben
+    }
+  });
+
+  it("rockTileFor + rockTileSeed: deterministisch, krone/fuss/basis haben gemeinsame Basis-Erzeugung", async () => {
+    const { rockTileFor, rockTileSeed, makeRockTile } = await import("../assets/world/rock-set");
+    expect(rockTileFor("crown")).toBe("fels_krone");
+    expect(rockTileFor("body")).toBe("fels_basis");
+    expect(rockTileFor("foot")).toBe("fels_fuss");
+    expect(rockTileSeed(4242, "fels_basis")).toBe(rockTileSeed(4242, "fels_basis"));
+    expect(rockTileSeed(4242, "fels_basis")).not.toBe(rockTileSeed(4243, "fels_basis"));
+    const a = makeRockTile("fels_basis", 4242);
+    const b = makeRockTile("fels_basis", 4242);
+    expect(Array.from(a.data).join(",")).toBe(Array.from(b.data).join(","));
+    expect(a.size).toBe(512);
+  });
+});
 
 describe("worldgen rocktex — G5 Determinismus", () => {
   it("gleicher Seed → byteidentische Pixel (alle 3 Kacheln)", () => {
