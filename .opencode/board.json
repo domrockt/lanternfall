@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25432,
+  "next": 25577,
   "cards": [
     {
       "id": 1,
@@ -43993,6 +43993,81 @@
       ],
       "created": "2026-11-30T07:16:00Z",
       "updated": "2026-11-30T11:05:12Z"
+    },
+    {
+      "id": 25572,
+      "title": "K1 N-Kronen-Geometrie-Bug: Krone der N-Wand horizontal nach außen",
+      "description": "axis-\"z\"-Zweig in buildBarrierGeometry: Kronen-Quad ist vertikal in Wandebene (extends x, alle Ecken z=at); Fix: Quad extends in z. Merge aus Lane m11-render3d-fels-wiring-rest, Merge-Commit 1b09a056, Lane #25142.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:27:14Z",
+          "by": "build",
+          "text": "lane #25142, Merge 1b09a056 (m11-render3d-fels-wiring-rest)"
+        }
+      ],
+      "created": "2026-11-30T12:27:01Z",
+      "updated": "2026-11-30T12:27:14Z"
+    },
+    {
+      "id": 25573,
+      "title": "K2 Band-Tints Fuß/Krone + Jitter/Licht",
+      "description": "Band-Tints aus ROCK_WALL_BANDS (crown mossDark PAL 29 α0.08, foot nightDeep PAL 1 α0.10) in worldfield.ts injizieren. Merge aus Lane m11-render3d-fels-wiring-rest, Merge-Commit 1b09a056, Lane #25143.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:27:14Z",
+          "by": "build",
+          "text": "lane #25143, Merge 1b09a056 (m11-render3d-fels-wiring-rest)"
+        }
+      ],
+      "created": "2026-11-30T12:27:01Z",
+      "updated": "2026-11-30T12:27:14Z"
+    },
+    {
+      "id": 25574,
+      "title": "K2b Fels-Wandtextur triplanar integrieren",
+      "description": "~/games/.evidence/m11-assets-fels-wandtextur/v3-aa5b-fix.png → public/v2/textures/fels-wandtextur.png (vite-Kopierliste prüfen); Wand-Körper triplanar. Merge aus Lane m11-render3d-fels-wiring-rest, Merge-Commit 1b09a056, Lane #25144.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:27:14Z",
+          "by": "build",
+          "text": "lane #25144, Merge 1b09a056 (m11-render3d-fels-wiring-rest)"
+        }
+      ],
+      "created": "2026-11-30T12:27:01Z",
+      "updated": "2026-11-30T12:27:14Z"
+    },
+    {
+      "id": 25575,
+      "title": "K3 Geröll-Props an echten Wandfuß",
+      "description": "PROP_GLB_BINDINGS moor_geroell_steine/-platte (966/994 Tris, auf main) ersetzen EXTRAS-Übergangs-Ringplatzierung; propsGltf.ts liegt NICHT in der Lane (fremder Claim) — Bedarf in .dispatch/requests.md. Merge aus Lane m11-render3d-fels-wiring-rest, Lane #25145, bleibt blocked (fremder Claim).",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T12:27:14Z",
+          "by": "build",
+          "text": "lane #25145, Merge 1b09a056 (m11-render3d-fels-wiring-rest)"
+        }
+      ],
+      "created": "2026-11-30T12:27:01Z",
+      "updated": "2026-11-30T12:27:14Z"
+    },
+    {
+      "id": 25576,
+      "title": "K4 AD-Abnahme inkl. Kacheln-Re-Abnahme",
+      "description": "art-director >= 4/5 gegen ZIELBILD (skill scene-review-vs-target), Kontaktbögen je Wandseite vor/nach nach shots/abnahme/m11-fels-wiring-rest-*.png. Merge aus Lane m11-render3d-fels-wiring-rest, Merge-Commit 1b09a056, AD PASS Note 4, Lane #25146.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:27:14Z",
+          "by": "build",
+          "text": "lane #25146, Merge 1b09a056 (m11-render3d-fels-wiring-rest)"
+        }
+      ],
+      "created": "2026-11-30T12:27:01Z",
+      "updated": "2026-11-30T12:27:14Z"
     }
   ]
 }
