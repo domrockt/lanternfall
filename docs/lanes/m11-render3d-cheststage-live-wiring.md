@@ -70,12 +70,44 @@ Geplant/umgesetzt (Muster pickups-live-wiring/bossmirror-live):
 
 ## K3 (#26720) — Test + Probe
 
-tests/render3d-chest-live-wiring.test.ts: Rohtext-Pin der Frame-Verkabelung
-(Muster render3d-main-chest-reward.test.ts) + Consumer-Fixture (Cursor,
-Spawn/Öffnung/Position, idempotent). Nachher-Probe `--tag=nachher`: Mesh
-present + Position nahe Sim-Event.
+tests/render3d-chest-live-wiring.test.ts (6/6): Rohtext-Pins (ChestStage im
+Entry an fxRing, Frame-Pfad-Konsum + Schritt VOR fx.update, chestRewardTarget
+unangetastet) + Consumer-Fixtures (Spawn→pxToM-Position, Öffnung folgt
+Ereignis-Position, Cursor idempotent, ensureOpenAt hebt nach).
+
+**Befund Debug-Kette (K3):** `debugSpawnChestNearPlayer` schreibt NUR
+`chestsDroppedCount++` — `chestSpawnEvents` bleibt leer (nur stepCombat 3b
+bei echten Boss-Toden füllt es). Das Öffnungs-Ereignis (chestOpenEvents.x/y)
+trägt die Chest-Director-Position. Deshalb: Öffnungs-Konsum über
+`ensureOpenAt` — im regulären Spiel bitgleich zu openAt (Spawn kam vorher
+über chestSpawnEvents), in der Debug-/Verpass-Kette hebt ensure die Bühne
+an derselben Position (spawn + openSlot). Kein Edit an simSource.ts (fremd).
+
+Nachher-Probe `--tag=nachher` (dist, ?sim=bind, 1280x720):
+- meshPresent **true** (live=1, spawned=1, opened=1), Position bitgleich zum
+  Sim-Event (Slot 65.78125/64.03125 m ↔ chestOpenEvent 2105/2049 px, deltaM 0).
+- Renderer Mesa Intel RPL-S (gültig), 0 JS-Fehler, Shot im Deckel-Moment
+  (420 ms nach Öffnung, lid bei 280 ms).
+- JSON/Shot: `~/games/.evidence/m11-render3d-cheststage-live-wiring/`
+  (chest-live-nachher.json, m11-chest-live-nachher-1280x720.png).
+- Suite 5020/5020 grün (Bestände chest-stage/chest-reward/sim-bind inklusive).
+
+**Probe-Edit-Nachweis:** 3 Edits am Probe-Skript, alle als Gate-Bug-Fix
+dokumentiert (2× Pin-Quelle chestSpawnEvents→chestOpenEvents-Positionen +
+1× Hook-Shape state.metrics + Deckel-Moment-Timing für den AD-Shot) — kein
+Werte-/Tuning-Loop, jeder Lauf enthüllte einen echten Vertrags-Bug, kein
+wiederholter gleicher Fehlversuch.
+
+Commit: 09915f66 (#26720), bb9e26b0 (#26719), 07746cd4 (#26718, Auto-Checkpoint).
 
 ## K4 (#26721) — Sicht-Beleg + AD-Abnahme
 
-Vorher/Nachher-Shot im Spielgeschehen, art-director >= 4/5 gegen die
-chest-open-moment-Optik.
+Vorher/Nachher im git: `shots/abnahme/m11-chest-live-{vorher,nachher}-1280x720.png`.
+art-director-Abnahme des Nachher-Shots gegen die chest-open-moment-Optik
+(Glow-Puls, Deckel offen, Lesbarkeit, Integration) — Urteil in der Karten-Notiz.
+
+## Offene Punkte
+
+- Keine. chestRewardTarget-Bindung bitgleich (Rohtext-Pin grün), Optik
+  (Rezept/Bake/Shader) unberührt, simSource.ts/pickups.ts/worldfield.ts
+  nicht angerührt.
