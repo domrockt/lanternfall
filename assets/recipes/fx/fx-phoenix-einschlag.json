@@ -1,0 +1,9 @@
+{
+  "name": "fx-phoenix-einschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#4d2214", "#7a331a", "#a84a21", "#cf6b26", "#ef9130", "#ffb84d"],
+  "description": "Painted pixel-art fire explosion effect sprite: a burst of torn flame shards and burning ember patches exploding outward, bright pale-amber core, deep ember-red gaps between the flame shards, a few detached firebird wing-splinter shapes among the sparks, uneven hand-painted facets, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: phoenix einschlag + brandflaechen."
+}

@@ -1,0 +1,9 @@
+{
+  "name": "fx-lantern-orb",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#7a331a", "#a84a21", "#ffb84d", "#ffeeb0"],
+  "description": "Painted pixel-art ghost lantern wisp effect sprite: an upright flame-tongue shape like a living candle flame, bright pale-glow core, warm amber mid body, deep ember-brown base edge, two small flame tongues breaking off the tip, crisp hand-painted facet edges, bold clear silhouette, isolated on pure black background, no lantern frame, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: lantern orb, Kern 20, Rampe 16-22."
+}

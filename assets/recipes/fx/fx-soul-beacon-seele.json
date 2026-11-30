@@ -1,0 +1,9 @@
+{
+  "name": "fx-soul-beacon-seele",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#2a3547", "#8fa0a6", "#b8c4c2", "#d9ddcd", "#fff8e6"],
+  "description": "Painted pixel-art soul flame effect sprite: an upright ghostly soul flame like a wavering candle fire, bright bone-white core, pale mist mid glow, deep blue-grey base edge, one small separate soul dot floating beside the flame, crisp hand-painted facet edges, bold clear silhouette, cold moonlight mood, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: soul_beacon seele (Seelenflamme, Flipbook 6), palette [11,8,5]."
+}

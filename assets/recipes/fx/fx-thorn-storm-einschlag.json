@@ -1,0 +1,9 @@
+{
+  "name": "fx-thorn-storm-einschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#16261e", "#22382a", "#3d5a38", "#6f9b58", "#ffb84d"],
+  "description": "Painted pixel-art thorn impact burst effect sprite: sharp curved thorn splinters erupting outward in all directions from a central point, pale marsh-green edges, dark moor-green undersides, a small amber core spark, a few detached splinter dots, uneven hand-painted facets, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: thorn_storm einschlag."
+}

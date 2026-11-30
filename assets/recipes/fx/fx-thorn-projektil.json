@@ -1,0 +1,9 @@
+{
+  "name": "fx-thorn-projektil",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#16261e", "#22382a", "#3d5a38", "#6f9b58"],
+  "description": "Painted pixel-art thorn projectile effect sprite: a curved sharp thorn splinter like a broken bramble spike, pale moss-green edge light on the upper ridge, dark moor-green underside, two small detached thorn splinters trailing behind, crisp hand-painted facet edges, bold clear silhouette, isolated on pure black background, no plant, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: thorn projektil, Kern 31, Rampe 28-31."
+}

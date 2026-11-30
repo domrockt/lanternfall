@@ -1,0 +1,9 @@
+{
+  "name": "fx-eternal-winter-eisspitzen",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#2a3547", "#3a4a5c", "#8fa0a6", "#d9ddcd", "#fff8e6"],
+  "description": "Painted pixel-art ice spikes ring effect sprite: a wreath of tall sharp ice spikes rising around an empty center, each spike a faceted crystal shard with a pale bone-white rim light and dark glacier-blue underside, varied heights and angles, small drifting ice dots around, crisp hand-painted facets like shattered glass, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: eternal_winter eisspitzen-ring — REF-effekt-winter als Primaer-Referenz."
+}

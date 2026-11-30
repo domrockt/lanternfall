@@ -1,0 +1,9 @@
+{
+  "name": "fx-storm-einschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#4e5f6e", "#8fa0a6", "#f2edd8", "#fff8e6"],
+  "description": "Painted pixel-art lightning strike impact effect sprite: a low fan of jagged electric filaments splashing upward and outward from a central impact point, bright candle-white core lines, pale mist edges, fog-blue outer arcs, small crackling spark dots, crisp hand-painted edges, isolated on pure black background, no scene, no ground plane, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: storm einschlag (Blitz-Faecher, keine Kreisform)."
+}
