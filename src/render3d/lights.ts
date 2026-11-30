@@ -354,12 +354,15 @@ export interface FireflyLightInfo { x: number; y: number; z: number; intensity: 
 
 // --- Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1) --------
 /** Leucht-Farbe der Pilze: SSOT ist props.ts PROP_PILZ_EMISSIVE (0x59ffe6) —
- *  direkt importiert statt kopiert (Karte #24262, Lane
- *  m11-render3d-pilz-emissive-const): der alte Kopierwert 0x3fd0c9 (Briefing
- *  des Pilz-Punktlicht-Briefings) wurde NIE als Emissive gesetzt — isPilzMesh
- *  verglich gegen eine Farbe, die im Laufzeit-Graph nicht existiert, und alle
- *  3 Pilz-Lichter blieben w=0 (Vorher-Probe, K1). Der PointLight-Farbe folgt
- *  automatisch derselbe SSOT-Wert. */
+ *  direkt IMPORTIERT statt kopiert (SSOT props.ts PROP_PILZ_EMISSIVE,
+ *  0x59ffe6 — Karten #24262 Lane m11-render3d-pilz-emissive-const und #24441
+ *  Lane m11-render3d-lights-pilz-farb-bind, inhaltlich identisch): der alte
+ *  Kopierwert 0x3fd0c9 (Briefing des Pilz-Punktlicht-Briefings) wurde NIE als
+ *  Emissive gesetzt — isPilzMesh verglich gegen eine Farbe, die im Laufzeit-
+ *  Graph nicht existiert, und alle 3 Pilz-Lichter blieben w=0 (Vorher-Probe,
+ *  beides K1/K2). Kopien driften (props.ts wurde 2026-11-29 auf 0x59ffe6
+ *  umgestellt, die Kopie blieb) — ab jetzt führt die SSOT. Der PointLight-
+ *  Farbe folgt automatisch derselbe SSOT-Wert. */
 export const PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE;
 /** Deckel laut Briefing: Cluster ~2–4 Lichter → 3 aktive Punktlichter im
  *  Spielernahbereich. (Test-Pin: Anzahl begrenzt.) */

@@ -63,6 +63,42 @@ steht seit dem Merge und wird nur ausgeführt). Meldung an argus/dora im
 Team-Kanal erfolgt; Dora hat in requests.md Z. 128 die Merge-Reife der anderen
 Lane bestätigt.
 
-## K2 — Fix (#24441)
+## K2 — Fix (#24441) — PASS (mit dokumentiertem Fremd-Pin-Bruch)
 
-*(folgt)*
+Änderung NUR in `src/render3d/lights.ts` (2 Stellen):
+
+1. Import: `import { PROP_PILZ_EMISSIVE } from "./props";`
+2. Z. ~358: `export const PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE;` — der
+   Farbvergleich in `isPilzMesh` (Z. 397) folgt über die Konstante; der Rest
+   von lights.ts ist bytegleich (PointLight-Farbe der Pilz-Lichter hängt an
+   derselben Konstante und wechselt 0x3fd0c9 → 0x59ffe6 mit — beabsichtigt,
+   dieselbe SSOT wie die erzeugte Material-Emissive).
+
+Inhaltlich IDENTISCH zum Merge-Kandidaten `m11-render3d-pilz-emissive-const`
+(git diff f86abf36..5e8adc06 -- src/render3d/lights.ts) — keine zweite
+Fix-Variante, Merge-Konkurrenz trivial.
+
+**Gegenprobe (statisch):** `grep -c "0x3fd0c9" src/render3d/lights.ts` = 1
+(nur die historische Erwähnung im Korrektur-Kommentar) → Pin
+`tests/render3d-shader-wrap-rest.test.ts` „genau 1× 0x3fd0c9" bleibt GRÜN;
+`toContain("PROP_PILZ_EMISSIVE (0x59ffe6")` erfüllt (Z. 356/393).
+
+**Geprüfte Gates (vor Commit):**
+- `npx tsc --noEmit` rc=0.
+- `npx vitest run tests/render3d-billboard-tint.test.ts
+  tests/render3d-billboard-tint-abnahme.test.ts
+  tests/render3d-shader-wrap-rest.test.ts
+  tests/render3d-pilz-punktlicht.test.ts` → 44/45, 1 FAIL:
+  `tests/render3d-pilz-punktlicht.test.ts:81`
+  `expect(PILZ_LIGHT_COLOR).toBe(0x3fd0c9)` — gepinnte Assertion auf den
+  ALTEN Kopierwert, Datei LIEGT AUSERHALB meines Disponent-Bereichs (globs:
+  lights.ts, Lane-Doku, shots/abnahme/m11-lights-pilz-farb-*) → Area NICHT
+  angefasst. Begründung + Beleg: der Pin Pinnt den dokumentiert falschen Wert
+  (K1-Wertepfad; Runtime = 0x59ffe6). Der Merge-Kandidat
+  `m11-render3d-pilz-emissive-const` hat genau diesen Pin bereits auf
+  0x59ffe6 re-gepinnt (Commit e4544ea8, dort eigene Area) — nach dem Merge
+  beider Lanes ist die Suite wieder komplett grün. Meldung an argus im
+  Team-Kanal (cb1323, 2026-11-30).
+- Eigentliche isPilzMesh-Erkennung (Z. 133 „erkennt Pilz-Material…") bleibt
+  grün: der Test baut sein Mesh mit `PILZ_LIGHT_COLOR` aus dem Import —
+  Erzeugung und Vergleich kommen jetzt beide aus derselben SSOT.

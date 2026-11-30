@@ -42027,27 +42027,38 @@
       "id": 24440,
       "title": "m11-render3d-lights-pilz-farb-bind K1: Ursache verifizieren (Wertepfad 0x59ffe6, Datei+Zeile)",
       "description": "Abnahmekriterium: Wertepfad Runtime-Emissive 0x59ffe6 (props.ts → zielEmissive → propsGltf beide Pfade) vs. lights.ts-PILZ_LIGHT_COLOR 0x3fd0c9 in docs/lanes/m11-render3d-lights-pilz-farb-bind.md mit Datei+Zeile belegt, BEVOR editiert wird.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-30T09:10:34Z",
           "by": "build",
           "text": "todo → doing: Wertepfad statisch verifiziert (props.ts:254/322, propsGltf.ts:718/822, lights.ts:358/390) — Doku folgt, dann K1-Commit."
+        },
+        {
+          "at": "2026-11-30T09:10:49Z",
+          "by": "build",
+          "text": "doing → done: K1 PASS: Wertepfad Datei+Zeile in Lane-Doku (props.ts:254/322/430 → propsGltf.ts:718/822 → lights.ts:358/390), Laufzeit-Beleg zitiert. Commit b32f7ef9. Wurzel: Kopie statt SSOT-Import (Drift)."
         }
       ],
       "created": "2026-11-30T09:09:57Z",
-      "updated": "2026-11-30T09:10:34Z"
+      "updated": "2026-11-30T09:10:49Z"
     },
     {
       "id": 24441,
       "title": "m11-render3d-lights-pilz-farb-bind K2: isPilzMesh an SSOT PROP_PILZ_EMISSIVE koppeln",
       "description": "Abnahmekriterium: src/render3d/lights.ts — PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE (Import, identisch zu Merge-Kandidat m11-pilz-emissive-const), Verhaltensgleichheit des Rests; gepinnte Assertions-Berührung (tests/render3d-pilz-punktlicht.test.ts:81) dokumentiert + gemeldet, Area nicht angefasst. npx tsc --noEmit rc=0.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T09:10:49Z",
+          "by": "build",
+          "text": "todo → doing: Fix ist identisch zum Merge-Kandidat m11-pilz-emissive-const (Import PROP_PILZ_EMISSIVE) — wird 1:1 gesetzt, Merge-Konkurrenz trivial."
+        }
+      ],
       "created": "2026-11-30T09:09:57Z",
-      "updated": "2026-11-30T09:09:57Z"
+      "updated": "2026-11-30T09:10:49Z"
     },
     {
       "id": 24442,
