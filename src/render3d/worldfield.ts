@@ -629,8 +629,11 @@ void main() {
     rock = mix(rock, vec3(${ROCK_FOOT_TINT_GLSL}), footMask * ${ROCK_FOOT_TINT_A_GLSL});
     // K2b AO-Band am Wandfuß: unterste ~5 % der Wandhöhe ZWEISTUFIG abdunkeln
     // (Handover #23833, α 0,47/0,55 Schwarz, stufenhaft wie der Pixel-Art-Mock)
-    // — nur im Wandtextur-Pfad (K2-Stand bleibt bitgleich).
-    if (uRockWallMix > 0.001) {
+    // — nur im Wandtextur-Pfad (K2-Stand bleibt bitgleich) und NUR unterhalb
+    // der Kronen-Zone (dTop > 1 m > Kronen-Band 0,75 m): Kronen-Außenkanten
+    // (Jitter jy < −0,2) lägen sonst im geclampten footFrac = 0 und würden
+    // fälschlich abgedunkelt (Reviewer #25144).
+    if (uRockWallMix > 0.001 && dTop > 1.0) {
       float wallH = max(vRock.y - vRock.z, 0.001);
       float footFrac = clamp((vWorld.y - vRock.z) / wallH, 0.0, 1.0);
       rock *= footFrac < 0.025 ? mix(1.0, 0.45, uRockWallMix)
@@ -1104,8 +1107,9 @@ export const BARRIER_JITTER_M = 0.35;
 
 /** Jitter an einer Wand-Ecke (Koordinate entlang der Wand). Hängt an der
  *  quantisierten Eck-KOORDINATE (12,5-cm-Grid), nicht am Segment —
- *  Nachbarsegmente teilen die Ecke → rissfreie Wand, deterministisch. */
-const cornerJitter = (a: number, salt: number): [number, number] => {
+ *  Nachbarsegmente teilen die Ecke → rissfreie Wand, deterministisch.
+ *  Export nur für den Test-Pin (Determinismus/Bounds, Reviewer #25143). */
+export const cornerJitter = (a: number, salt: number): [number, number] => {
   const q = Math.round(a * 8);
   const jy = (hashR(q, salt, SEED ^ 0x51f3) - 0.5) * 2 * BARRIER_JITTER_M;
   const jo = hashR(q, salt ^ 0x3f7, SEED ^ 0x51f4) * BARRIER_JITTER_M;

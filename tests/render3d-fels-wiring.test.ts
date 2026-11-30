@@ -3,15 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   BARRIER_JITTER_M,
   BARRIER_REACH_GAP_M,
+  cornerJitter,
   ROCK_FOOT_AO,
   ROCK_LIGHT_RAMP,
   ROCK_ROLE_X,
   ROCK_ROLE_Z,
+  SIM_SIZE_M,
   TERRAIN_FRAG_SRC,
 } from "../src/render3d/worldfield";
 import { ROCK_SET, ROCK_WALL_BANDS, makeRockTile } from "../assets/world/rock-set";
 import { ROCK_WALL_TEX_TILE_M } from "../src/render3d/worldfield";
-import { SIM_SIZE_M } from "../src/render3d/worldfield";
 import { WORLD_SIZE } from "../src/config";
 import { PX_PER_METER } from "../src/sim/units";
 import { WORLD_MARGIN_PX } from "../src/sim/systems-movement";
@@ -147,5 +148,34 @@ describe("render3d-fels-wiring-rest K2b: Fels-Wandtextur", () => {
     const p = new URL("../public/v2/textures/fels-wandtextur.png", import.meta.url);
     expect(existsSync(p)).toBe(true);
     expect(statSync(p).size).toBeGreaterThan(50_000);
+  });
+});
+
+// Reviewer #25143/#25144 (Sollte 1+2): AO-Band trifft Krone nicht;
+// Eck-Jitter deterministisch + in den Bounds + rissfrei über geteilte Ecken.
+describe("render3d-fels-wiring-rest Review-Nachzieh: AO-Guard + Jitter-Eigenschaften", () => {
+  it("AO-Band ist an dTop > 1,0 m gekoppelt — trifft die Kronen-Zone (≤ 0,75 m) nicht", () => {
+    expect(TERRAIN_FRAG_SRC).toContain("if (uRockWallMix > 0.001 && dTop > 1.0) {");
+  });
+
+  it("cornerJitter: deterministisch, jy ∈ [−amp, +amp], jo ∈ [0, amp], geteilte Ecke → gleicher Jitter", () => {
+    const salt = 0x22e2;
+    for (let i = -30; i <= 1050; i += 7) {
+      const a = i / 8; // wandtypische Koordinaten inkl. negativer Krone-Überstand
+      const [jy, jo] = cornerJitter(a, salt);
+      expect(jy).toBeGreaterThanOrEqual(-BARRIER_JITTER_M - 1e-9);
+      expect(jy).toBeLessThanOrEqual(BARRIER_JITTER_M + 1e-9);
+      expect(jo).toBeGreaterThanOrEqual(-1e-9); // nur nach außen
+      expect(jo).toBeLessThanOrEqual(BARRIER_JITTER_M + 1e-9);
+      // Determinismus: gleicher Input → gleicher Output
+      const [jy2, jo2] = cornerJitter(a, salt);
+      expect(jy2).toBe(jy);
+      expect(jo2).toBe(jo);
+      // Rissfreiheit: geteilte Ecke zweier Nachbarsegmente (t1 == t0) ist
+      // dieselbe Koordinate → derselbe Jitter (Quantisierung 12,5 cm)
+      const [jyB, joB] = cornerJitter(a + 1e-9, salt);
+      expect(jyB).toBe(jy);
+      expect(joB).toBe(jo);
+    }
   });
 });

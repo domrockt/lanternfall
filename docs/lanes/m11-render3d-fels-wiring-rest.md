@@ -194,3 +194,20 @@ der Vorgänger-Lane) und `k1-krone-fix-*.png` (Kronen-Fix ohne Tints/Textur).
 - Final-Probe k4-final: pass=true, 0 JS-Fehler, wallRect pStd N/O/W
   0,059/0,058/0,049 (identisch zur Abnahme → Wandtextur aktiv), faceRect S
   0,034 (AD-Sicht-PASS, Textur lesbar).
+
+### Reviewer-Urteil (#25142–#25144, PASS mit 1 Auflage — beide „sollte“-Punkte umgesetzt)
+
+- **Sollte 1 (AO-Band leckt auf Krone):** gefixt — der Zwei-Stufen-AO-Block ist
+  jetzt an `dTop > 1.0` gekoppelt (Kronen-Band ≤ 0,75 m → Kronen-Außenkanten mit
+  Jitter jy < −0,2 werden nicht mehr geclampt-abgedunkelt). Test-Pin ergänzt.
+- **Sollte 2 (Jitter-Eigenschaften ungetestet):** `cornerJitter` exportiert
+  (Test-Only) + Test: Determinismus (gleiche/nahe Ecke → gleicher Jitter,
+  Quantisierung 12,5 cm = Rissfreiheit), jy ∈ [−amp, +amp], jo ∈ [0, amp]
+  über wandtypische Koordinaten.
+- Nits: Test-Imports zusammengezogen, Probe-`readFileSync` vereinfacht.
+- Nicht umgesetzt (begründet, non-blocking): `waitForTimeout(1200)` statt
+  `waitForFunction` (404/Load-Fehler zählen sauber als Error → pass=false);
+  Import-Duplikat der Textur im Build (~59 KB, bewusster Verzicht auf
+  vite.config-Eingriff); TextureLoader-`onError` still (dokumentierter Fallback).
+- Probe k4-review-fix nach dem Fix: pass=true, 0 JS-Fehler, wallRect pStd
+  0,059/0,059/0,048 (Textur aktiv, Werte konsistent zur Abnahme).

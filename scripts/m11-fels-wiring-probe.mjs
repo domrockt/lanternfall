@@ -20,7 +20,7 @@
  * Abnahme-Shots (nur die) später zusätzlich nach shots/abnahme/ (git).
  */
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -256,7 +256,7 @@ try {
     const name = route.request().url().split("/").pop();
     const p = resolve(repoRoot, "public/v2/textures", name);
     if (!existsSync(p)) return route.fulfill({ status: 404, body: "fehlt" });
-    return route.fulfill({ status: 200, contentType: "image/png", body: (await import("node:fs")).readFileSync(p) });
+    return route.fulfill({ status: 200, contentType: "image/png", body: readFileSync(p) });
   });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));

@@ -43500,6 +43500,10 @@
         {
           "at": "2026-11-30T12:00:52Z",
           "text": "lane #25146 K4 done — AD PASS Note 4 (scene-review-vs-target, Kacheln-Re-Abnahme included: 'gestreifte Tapete' überholt), Belege shots/abnahme + .evidence k4-*.json."
+        },
+        {
+          "at": "2026-11-30T12:05:51Z",
+          "text": "Reviewer PASS (1 Auflage: AO-Kronen-Leak -> gefixt mit dTop>1.0-Guard + Test; Jitter-Eigenschaftstest nachgezogen). Probe k4-review-fix PASS. Lane fertig, .lane-done folgt."
         }
       ]
     }
