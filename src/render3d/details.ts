@@ -725,14 +725,17 @@ void main() {
  * Profil, das VOR der Zellkante auf 0 fällt (rim-clean). RGB bleibt 0 —
  * WISP_FRAG liest nur die Sprite-Alpha (Farbe ist flach wispTint).
  *
- * Profil (K2, Proportionen wie GLOW — K3 verengt das Band): Kern r ≤ 18 Texel
- * flächig (a 255, step 0.75 im Shader), Dither-Band r ≤ 34 (a 165 ∈ [0.5; 0.75)),
- * Halo a 110 (< 0.5 — additiv weich, kein Dither), auslaufende Stufe a 40,
- * Alpha 0 ab r 56 von 64 (Halbkantenlänge) — Quad-Rand immer sauber.
+ * Profil (K3): Kern r ≤ 18 Texel flächig (a 255, step 0.75 im Shader), Dither-
+ * Band als SCHMALER Übergangsring r ≤ 21 (a 165 ∈ [0.5; 0.75) — an Mess-Distanz
+ * ~1–2 Bildpixel, statt der breiten a=140-Stufe des GLOW-Sprites, die das
+ * gesamte Kern-Umfeld verrauscht hat), Halo a 110 (< 0.5 — additiv weich, kein
+ * Dither), auslaufende Stufe a 40, Alpha 0 ab r 56 von 64 (Halbkantenlänge) —
+ * Quad-Rand immer sauber. Stufen-Dither-Semantik der tuerkis-dichte-Lane
+ * erhalten: Dither NUR im Band, Shader-Zeilen unverändert.
  */
 export const WISP_TEX_SIZE = 128;
 export const WISP_CORE_R = 18; // Kern-Radius (Texel) — flächig hell (step 0.75)
-export const WISP_BAND_R = 34; // Dither-Band-Außenkante (K3: → 1–2 px Übergangsband)
+export const WISP_BAND_R = 21; // Dither-Band-Außenkante: 3 Texel ≈ 1–2 px an Mess-Distanz
 export const WISP_HALO_R = 56; // Sprite endet VOR der Zellkante (rim-clean)
 
 /** Alpha-Profil des WISP-Sprites (rein berechenbar — Test-Pin Kernform/Band). */

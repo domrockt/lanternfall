@@ -35,7 +35,7 @@ beforeAll(() => {
 });
 
 describe("wisp-form K2 (#23350): rundes Kern-Sprite, rim-clean, nur WISP-Pfad", () => {
-  it("makeWispSprite: flächiger runder Kern (a 255), Band (a 165 ∈ [0.5;0.75)), Halo < 0.5", async () => {
+  it("makeWispSprite: flächiger runder Kern (a 255), schmales Band (a 165 ∈ [0.5;0.75)), Halo < 0.5", async () => {
     const { makeWispSprite, WISP_CORE_R, WISP_BAND_R } = await import("../src/render3d/details");
     const s = makeWispSprite();
     expect(s.width).toBe(s.height);
@@ -43,7 +43,7 @@ describe("wisp-form K2 (#23350): rundes Kern-Sprite, rim-clean, nur WISP-Pfad", 
     const c = Math.round(s.width / 2); // ganzzahliger Pixel-Index (Zentrum-Nähe)
     expect(a(c, c)).toBe(255); // Kern-Mitte flächig (r ≈ 0.7 Texel)
     expect(a(c + Math.round(WISP_CORE_R * 0.6), c + Math.round(WISP_CORE_R * 0.6))).toBe(255); // diagonal im Kern → rund
-    expect(a(c + WISP_CORE_R + 4, c)).toBe(165); // Band-Stufe
+    expect(a(c + WISP_CORE_R + 1, c)).toBe(165); // Band-Stufe (schmal)
     expect(a(c + WISP_BAND_R + 4, c)).toBeLessThan(128); // Halo unter 0.5 (kein Dither)
   });
 
@@ -83,5 +83,23 @@ describe("wisp-form K2 (#23350): rundes Kern-Sprite, rim-clean, nur WISP-Pfad", 
     // WISP-Mesh baut sein eigenes Texture aus makeWispSprite:
     expect(src).toContain("makeWispSprite()");
     expect(src).toContain("buildGlowMesh(buildWispData(wisps), wispTex");
+  });
+});
+
+describe("wisp-form K3 (#23351): Dither-Band als 1–2-px-Übergangsband", () => {
+  it("Band schmal: WISP_BAND_R ≤ WISP_CORE_R + 4 (≈ 1–2 Bildpixel an Mess-Distanz), Stufen erhalten", async () => {
+    const { WISP_CORE_R, WISP_BAND_R, wispSpriteAlpha } = await import("../src/render3d/details");
+    expect(WISP_BAND_R).toBeLessThanOrEqual(WISP_CORE_R + 4);
+    expect(wispSpriteAlpha(WISP_CORE_R + 1)).toBe(165); // Band-Stufe im Dither-Fenster [0.5; 0.75)
+    expect(wispSpriteAlpha(WISP_BAND_R + 1)).toBeLessThan(128); // danach Halo (kein Dither)
+  });
+
+  it("Semantik erhalten: Shader-Zeilen + Konstanten der tuerkis-dichte-Pins unverändert", async () => {
+    const { WISP_FRAG, WISP_CORE_ALPHA, WISP_BAND_ALPHA } = await import("../src/render3d/details");
+    expect(WISP_CORE_ALPHA).toBe(0.75);
+    expect(WISP_BAND_ALPHA).toBe(0.5);
+    expect(WISP_FRAG).toContain("float core = step(0.75, c.a);");
+    expect(WISP_FRAG).toContain("float band = step(0.50, c.a) - core;");
+    expect(WISP_FRAG).toContain("float edge = max(core, max(1.0 - band, step(dith, c.a)));");
   });
 });
