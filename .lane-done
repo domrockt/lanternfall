@@ -1,0 +1,26 @@
+Lane m11-worldgen-fels-steinvariaet — Fertig (2026-11-30).
+
+Ziel: Steinform-Varietät im Fuß-Band (Folgetruck fels-fuss-cluster, Beobachtung a) —
+ein messbarer Anteil der Fuß-Cluster trägt mindestens einen eckigen/größeren
+Leitstein statt nur flacher Mooskissen-Ellipsen.
+
+Ergebnis:
+- K1 Vorher: Anteil Cluster mit Leitstein 0.000 über 5 Seeds (Probe
+  scripts/m11-fels-steinvariaet-probe.mjs, Kriterium sq>=3 UND ry>=2×Mooskissen-Median).
+- K2 Fix: nur src/worldgen/rocktex.ts — p=0.8 der Cluster (deterministischer
+  Eigen-Hash-Slot 140, kein Drift) trägt Kern-Stein als Leitstein: Superellipse
+  sq=4.6, ry >= 2.2× Mooskissen-Median (Cap 11), Oberlicht an, Fuß +1.5 px
+  Bodenkontakt, Satelliten-Jitter (0/1/2 versetzte Innenringe). Kein worldfield.ts,
+  kein rock-set.ts, kein Forge-Bedarf.
+- K4 Nachher: Anteil mean 0.766 je Seed 0.795/0.682/0.804/0.723/0.826 — >= 0.60
+  überall erfüllt (32-Seed-Sweep min 0.682). Höhenvarianz ~2.7× (meanRyStd 0.604 →
+  1.55–1.76), maxRy 5.88 → 9.47 px, sqMax 2.0 → 4.6.
+- K3 Erhalt: 11 Probe-Gates allPass (G1_naht_fuss_col Wrapping abgedeckt),
+  Suite 4532/4532, tsc rc=0, build rc=0, 0 JS-Fehler.
+- AD-Abnahme: R1 FAIL 3.5/5 → Korrekturen (9f332c6f) → R2 PASS 4,25/5 (keine
+  Muss-Korrekturen; 2 nicht-blockierende Nachbesserungen in der Lane-Doku).
+
+Karten: #24004–#24007 (Commits 53bcc369, c39b41ae, 9987b4de, 9f332c6f + finaler K4-Commit).
+Belege: ~/games/.evidence/m11-worldgen-fels-steinvariaet/ (vorher/nachher/nachher-r2
+JSONs, 11-Gate-Probe, Nahshots); Abnahme-Bilder: shots/abnahme/m11-fels-steinvariaet-*.
+Hinweis: ~/lf-runs/lanes/common.md fehlte im Container — Briefing-Regeln inline befolgt.

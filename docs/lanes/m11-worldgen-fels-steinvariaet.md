@@ -47,10 +47,12 @@ Hebel ausschließlich in `src/worldgen/rocktex.ts` (Commit c39b41ae):
 - `buildRockFussStones`: pro Cluster mit **fester Wahrscheinlichkeit p = 0.8**
   (deterministischer EIGENER Hash-Slot `hash2(ci, 140, seed ^ 0x0f06)` — kein Drift
   der bestehenden Hash-Aufrufe) wird der Kern-Stein (k=0) zum **Leitstein**:
-  eckig (`sq = 3.2`), größer (`ry ≥ 2.2 × Mooskissen-Median des Clusters`, Cap 11 px,
-  `rx ≥ 1.1 × ry`), Oberlicht fix an. Cluster-Bänder (40–50 Zentren, 3–6 Steine,
-  Anker/Mindestabstand) unverändert — KEIN worldfield.ts, KEIN rock-set.ts, keine
-  Rezept-/Forge-Änderung.
+  eckig (`sq = 4.6` nach AD-Runde-1-Korrektur, Ursprungswert 3.2 las sich noch rund),
+  größer (`ry ≥ 2.2 × Mooskissen-Median des Clusters`, Cap 11 px, `rx ≥ 1.1 × ry`),
+  Oberlicht fix an, Fuß +1.5 px tiefer (Bodenkontakt), Satelliten mit deterministischem
+  Jitter (x ±2 px, y +0.5..2.5 px) gegen konzentrische Innenringe. Cluster-Bänder
+  (40–50 Zentren, 3–6 Steine, Anker/Mindestabstand) unverändert — KEIN worldfield.ts,
+  KEIN rock-set.ts, keine Rezept-/Forge-Änderung.
 - Wahrscheinlichkeits-Wahl belegt, nicht gedreht: p = 0.7 ergab bei Seed 42
   26/44 = 0.591 (< 0.60-Tor, Binomial-Schwankung bei n≈44). Einmal auf p = 0.8
   angehoben und über 32 Seeds (1000 + i·7919) verifiziert: **min 0.682, mean 0.798**
@@ -76,16 +78,18 @@ Hebel ausschließlich in `src/worldgen/rocktex.ts` (Commit c39b41ae):
   kein SwiftShader/Canvas-Kontext beteiligt; Renderer-String entfällt, Beleg = Pixel-
   determinismus G5).
 
-## K4 — Nachher + Abnahme (#24007)
+## K4 — Nachher + Abnahme (#24007) — ERFUELLT
 
-Probe (gleiches Skript, gleiche Seeds, Kriterium unverändert):
+Probe (gleiches Skript, gleiche Seeds, Kriterium unverändert; R2 = Stand nach
+AD-Runde-1-Korrekturen, Messwerte identisch, Commit 9f332c6f):
 
 - **Anteil Cluster mit ≥ 1 Leitstein: mean 0.766** je Seed
   118990/42/7/1337/9001 = 0.795/0.682/0.804/0.723/0.826 — **≥ 0.60 überall erfüllt**
   (`zielErfuellt: true` im JSON; Zahl, nicht Behauptung).
 - **Höhenvarianz sichtbar gestiegen**: meanRyStdProCluster 0.604 (vorher) →
-  1.548–1.758 (nachher, ~2.7×); maxRy 5.88 → 9.47 px; Form-Mix sqMax 2.0 → 3.2.
+  1.548–1.758 (nachher, ~2.7×); maxRy 5.88 → 9.47 px; Form-Mix sqMax 2.0 → 4.6.
 - JSON: `~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-steinvariaet-nachher.json`
+  (R1) und `…/fels-steinvariaet-nachher-r2.json` (R2).
 
 Abnahme-Bilder (in git, `shots/abnahme/`):
 
@@ -96,7 +100,19 @@ Abnahme-Bilder (in git, `shots/abnahme/`):
 - `m11-fels-steinvariaet-fussband-2x.png` — Fuß-Band-Übersicht nach dem Fix
   (2× nearest, Mix aus Mooskissen und Leitsteinen sichtbar).
 
-art-director-Stichprobe: siehe Urteil unten (Ziel ≥ 4/5).
+art-director-Stichprobe: **Runde 2: PASS 4,25/5** (Ziel ≥ 4/5; Subagent, alle Belege
+nearest vergrößert) — A Varietät 4,5 („kein Tapeten-Effekt"), B Leitstein-Lesbarkeit 4
+(„kein Blob mehr"), C Integration 4, D Vor/Nach 4,5. Muss-Korrekturen: keine.
+Nicht-blockierende Nachbesserungen für eine spätere Runde dokumentiert: (1) Jitter-
+Range clampsen, damit die Innenfuge nie zur Doppellinie kollabiert; (2) Leitsteine auf
+Kuppen ohne Kontaktband könnten 1–2 px Fuß-Schatten lesen.
+
+**AD-Runde 1 (Urteil: FAIL 3.5/5, behoben in 9f332c6f):** Kriterium B mangelhaft —
+Cluster-13-Typ las sich als rundes Mooskissen (sq 3.2 zu rundlich, konzentrischer
+Innenring = „Bagel"), Motiv-Wiederholung (exakt 1 Innenkreis je Leitstein), einzelne
+Steinfüße ohne Bodenkontakt. Umgesetzt: sq → 4.6, Satelliten-Jitter (0/1/2 Ringe,
+versetzt), Leitstein-Fuß +1.5 px. Panel-4-Typ, Vor/Nach-Beweisführung, Palette und
+Dichte waren bereits auf Abnahme-Niveau (A 4, D 4.5).
 
 ## Belege
 
