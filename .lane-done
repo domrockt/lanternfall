@@ -1,0 +1,8 @@
+Lane m11-build-glb-copy-override (Versuch 2) abgeschlossen, 4 Karten in 4 Commits:
+
+1. #23237 (87ebb8ee): dezimierte 600-Tris-GLB bytegleich committed (public/v2/props/override/moor-leuchtpilz.glb, md5 8a41f3da96300501c9421cbb6c1b9202, 1145880 Bytes).
+2. #23238 (f0d7119b): planPropsGlbCopy Override-Map (PROP_GLB_OVERRIDES); Override gewinnt über neuesten Forge-Job, fehlt sie → Forge-Kopie; Log-Zeile "(override: moor-leuchtpilz)". propsGltf.ts unangetastet.
+3. #23239 (b8379812): tests/build-glb-copy.test.ts mit 7 Pins (Override gewinnt / leere Map → Forge / fehlendes Override → Forge / Forge-Dir fehlt / Kopier-Dest / Repo-Vertrag); dist-assets-Forge-Pins auf {} gestellt.
+4. #23240: Abnahme Build-Vertrag — npm run build rc=0, md5sum dist/v2/props/moor-leuchtpilz.glb == 8a41f3da96300501c9421cbb6c1b9202 OHNE manuelles Zurückkopieren (neuester Forge-Job wäre ae12248f… gewesen); Full-Suite 4377/4377 grün, tsc rc=0.
+
+Belege: ~/games/.evidence/m11-build-glb-copy-override/ (k1-glb-override.json, k4-build-vertrag.json); Logs ~/tmp/m11-build-glb-copy-override-k4-*.log. Lane-Doku: docs/lanes/m11-build-glb-copy-override.md. Live-Gate-Beleg bleibt pilz-dezim-probe-after-driver600.json der Ursprungs-Lane (keine Welt-Messung nötig).

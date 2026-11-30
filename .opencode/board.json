@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23237,
+  "next": 23241,
   "cards": [
     {
       "id": 1,
@@ -39378,6 +39378,76 @@
       ],
       "created": "2026-11-29T23:34:38Z",
       "updated": "2026-11-30T01:20:33Z"
+    },
+    {
+      "id": 23237,
+      "title": "m11-build-glb-copy-override K1: dezimierte GLB nach public/v2/props/override/ committen",
+      "description": "Karte 1: ~/games/.evidence/m11-props-pilz-dezimierung/m11-pilz-dezim-600tris.glb bytegleich (md5 8a41f3da96300501c9421cbb6c1b9202) nach public/v2/props/override/moor-leuchtpilz.glb kopieren und committen. AK: Datei im Repo, md5 im Commit/Beleg fixiert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:44:08Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: GLB bytegleich uebernehmen (md5 8a41f3da96300501c9421cbb6c1b9202)."
+        },
+        {
+          "at": "2026-11-30T01:44:34Z",
+          "by": "build",
+          "text": "doing → done: Commit 87ebb8ee: Override-GLB committed, md5 8a41f3da96300501c9421cbb6c1b9202 bytegleich (Beleg ~/games/.evidence/m11-build-glb-copy-override/k1-glb-override.json)."
+        },
+        {
+          "at": "2026-11-30T01:54:30Z",
+          "by": "build",
+          "text": "done → done"
+        }
+      ],
+      "created": "2026-11-30T01:43:55Z",
+      "updated": "2026-11-30T01:54:30Z"
+    },
+    {
+      "id": 23238,
+      "title": "m11-build-glb-copy-override K2: planPropsGlbCopy Override-Map",
+      "description": "Karte 2: vite.config.ts planPropsGlbCopy erweitert: exportierte Override-Map Rezept → Override-GLB; existiert die Override-Datei, gewinnt sie im Kopier-Plan (Log-Zeile 'override'), sonst unverändertes Forge-Verhalten. Kein Fallback-Wildwuchs, nur explizite Overrides. src/render3d/propsGltf.ts bleibt unangetastet. AK: npx tsc --noEmit rc=0, bestehende dist-assets-Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:54:30Z",
+          "by": "build",
+          "text": "todo → done: Commit f0d7119b: PROP_GLB_OVERRIDES + Override-Gewinn im Kopier-Plan; tsc rc=0, dist-assets-Tests grün."
+        }
+      ],
+      "created": "2026-11-30T01:43:55Z",
+      "updated": "2026-11-30T01:54:30Z"
+    },
+    {
+      "id": 23239,
+      "title": "m11-build-glb-copy-override K3: tests/build-glb-copy.test.ts",
+      "description": "Karte 3: Test-Pins für den Kopier-Plan: Plan mit/ohne Override, Override gewinnt über neuesten Forge-Job, fehlendes/leeres Override → Forge-Kopie. AK: npx vitest run tests/build-glb-copy.test.ts grün, Suite grün vor Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:54:30Z",
+          "by": "build",
+          "text": "todo → done: Commit b8379812: 6 Pins in tests/build-glb-copy.test.ts + Forge-only-Pins in dist-assets auf {}; 12/12 grün."
+        }
+      ],
+      "created": "2026-11-30T01:43:55Z",
+      "updated": "2026-11-30T01:54:30Z"
+    },
+    {
+      "id": 23240,
+      "title": "m11-build-glb-copy-override K4: Abnahme Build-Vertrag + Doku + .lane-done",
+      "description": "Karte 4: npm run build rc=0, danach md5sum dist/v2/props/moor-leuchtpilz.glb == 8a41f3da96300501c9421cbb6c1b9202 OHNE manuelles Zurückkopieren. Beleg JSON+Log nach ~/games/.evidence/m11-build-glb-copy-override/, Lane-Doku docs/lanes/m11-build-glb-copy-override.md, .lane-done committen.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T01:54:56Z",
+          "by": "build",
+          "text": "todo → doing: K4 Abnahme: Full-Build, md5-Vertrag dist/v2/props/moor-leuchtpilz.glb == 8a41f3da…, Belege nach ~/games/.evidence/m11-build-glb-copy-override/."
+        }
+      ],
+      "created": "2026-11-30T01:43:55Z",
+      "updated": "2026-11-30T01:54:56Z"
     }
   ]
 }
