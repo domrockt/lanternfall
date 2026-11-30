@@ -140,6 +140,13 @@ export interface WeaponVfxPlan {
    * von FxLayer.spawnWeaponFx hinter FX_MULTI_QUAD.
    */
   readonly quads: readonly WeaponVfxQuadSpec[];
+  /**
+   * Sprite-Bindung des HAUPT-Quads (Lane m11-render3d-fx-sprites-bind K3):
+   * gebackenes Sprite/Frameset aus `public/v2/fx/`, gerendert statt der
+   * prozeduralen Glow-Maske (fx.ts, Runtime-Atlas). `null` = prozedural
+   * (Sim-Events, Sprite-freie Ids, Fallback bis Atlas bereit).
+   */
+  readonly sprite: WeaponVfxSpriteSet | null;
 }
 
 /**
@@ -380,6 +387,128 @@ export const WEAPON_VFX_KUEHL_CHROMA: Readonly<Record<string, { chroma: number }
 /** Kuehl-Chroma-Zugriff mit Identitäts-Default 0 (Konstruktor-Zeit, kein Hot-Path). */
 export function weaponVfxKuehlChroma(id: string): number {
   return WEAPON_VFX_KUEHL_CHROMA[id]?.chroma ?? 0;
+}
+
+/**
+ * Sprite-Bindung je Signatur (Lane m11-render3d-fx-sprites-bind K3): die
+ * gebackenen Effekt-Sprites aus `public/v2/fx/` (Lane m11-assets-waffen-fx-
+ * sprites, art-director PASS 12/12 ø 4.1/5) ersetzen auf dem HAUPT-Quad die
+ * prozedurale Glow-Maske. Namenskonvention `<waffe/evo>-<art>-f<N>.png`
+ * (Key-Sprite = f0, Frames deterministisch aus dem Key-Sprite abgeleitet).
+ *
+ * Zuordnungstabelle: docs/lanes/m11-render3d-fx-sprites-bind.md K1 — 1:1 die
+ * Sprite-Arten-Tabelle der Vorgänger-Lane. Satelliten-Quads (plan.quads > 0)
+ * bleiben prozedural (fx-shapes-Pins), Sim-Events nutzen den Sprite-Pfad
+ * NICHT (Ein-Quad-Vertrag fx-layer). TTL-Rampe bleibt UNVERÄNDERT.
+ *
+ * `frames` = Flipbook-Länge im Dateisystem; der Frame-Index im Shader ist
+ * `floor(age01 × frames)` (deterministisch, fx.ts). Alle gebundenen Sprites
+ * sind 512 px RGBA in `public/v2/fx/` — 59 Frames gesamt.
+ */
+export interface WeaponVfxSpriteSet {
+  /** Datei-Basisname (ohne `-f<N>.png`) in `public/v2/fx/`. */
+  readonly base: string;
+  /** Flipbook-Frames (≥ 1, f0…f{frames-1}). */
+  readonly frames: number;
+}
+
+export const WEAPON_VFX_SPRITES: Readonly<Record<string, WeaponVfxSpriteSet>> = {
+  // Waffen ×6 (Haupt-Sprite je Schuss; einschlag-Arten bleiben ungebunden):
+  ember: { base: "ember-projektil", frames: 4 },
+  flail: { base: "flail-kugel", frames: 1 },
+  frost: { base: "frost-nova-ring", frames: 8 },
+  thorn: { base: "thorn-projektil", frames: 1 },
+  storm: { base: "storm-blitz", frames: 4 },
+  lantern: { base: "lantern-orb", frames: 1 },
+  // Evolutionen ×6 (Haupt-Flipbook je Signatur):
+  phoenix: { base: "phoenix-vogel", frames: 8 },
+  wrath_pendulum: { base: "wrath-pendulum-ringschlag", frames: 6 },
+  eternal_winter: { base: "eternal-winter-aura", frames: 8 },
+  thorn_storm: { base: "thorn-storm-wirbel", frames: 8 },
+  thunder_seal: { base: "thunder-seal-bodensiegel", frames: 4 },
+  soul_beacon: { base: "soul-beacon-seele", frames: 6 },
+};
+
+/** Anzahl gebundener Flipbook-Frames gesamt (Atlas-Belegung, Test/Probe). */
+export const WEAPON_VFX_SPRITE_FRAMES_TOTAL = Object.values(WEAPON_VFX_SPRITES).reduce(
+  (sum, s) => sum + s.frames, 0,
+);
+
+/** Sprite-Set-Zugriff mit `null`-Default (Konstruktor-Zeit, kein Hot-Path). */
+export function weaponVfxSpriteSet(id: string): WeaponVfxSpriteSet | null {
+  return WEAPON_VFX_SPRITES[id] ?? null;
+}
+
+/**
+ * Sprite-Modulator je Id (Lane m11-render3d-fx-sprites-bind K5-Fix, art-
+ * director-Abnahme R1 FAIL 3.4/3.9 — Muss-Korrekturen storm/flail/
+ * thunder_seal/soul_beacon): der Sprite-Pfad multipliziert sprite.rgb ×
+ * Instanz-Farbe — die PLAN-Farbe ist als Modulator zu blass (storm candleWhite
+ * → graue Rauchsäule statt Blitz, soul_beacon Weiß-Schmier). Dieser Modulator
+ * wirkt NUR auf dem Sprite-Pfad (Instanz-Farbe der gebundenen Haupt-Quads in
+ * fx.ts updateQuads); Plan-/SLOT-Farbe (Pins render3d-weapon-vfx Z. 148),
+ * Satelliten-Quads (fx-shapes) und Sim-Events bleiben UNBERÜHRT.
+ *
+ * Reihenfolge der Anwendung (pure Funktion weaponVfxSpriteModColor, fx.ts
+ * konsumiert): Plan-Instanz-Farbe (nach CORE_TINT/KUEHL) → optionaler Mix
+ * Richtung PAL[mixWith] (luma-freundlich, gleiche Formel wie planColor) →
+ * luma-erhaltende Sättigung sat (coreTintTriple, hueDeg 0) → × gain (additive
+ * Stärke; < 1 dämpft den Haze/Weiß-Waschung, > 1 hebt den Kern).
+ *
+ * Werte R1 (begründet je AD-Befund, EINE Korrektur-Runde, kein Loop):
+ * - storm (AD Note 2, Muss): mixWith 9 (paleMist) t 0.75 → kühler bläulicher
+ *   Blitz statt Rauch (2D-SSOT „Gewitter kalt“; 12→9 bleibt in der SSOT-
+ *   Palette [12,9,7]), sat 1.2, gain 1.15 (Kern anheben).
+ * - flail (AD 3): sat 1.5 (wärmeres Stahlgrau aus dem gepinnten 11→20-Mix),
+ *   gain 0.85 (additiver Haze runter).
+ * - thunder_seal (AD 3.5): sat 1.35 (Gold-Sättigung + Riss-Kontrast),
+ *   gain 0.9 (Zentrum dämpfen).
+ * - soul_beacon (AD 3): sat 1.6 (Türkis-Kern stärken), gain 0.75 (Weiß-
+ *   Waschung senken, Kontur lesbar).
+ * Alle anderen Ids fehlen absichtlich → Identität (bitgleich, ember-Guard).
+ */
+export interface WeaponVfxSpriteMod {
+  readonly mixWith?: number;
+  readonly mixT?: number;
+  readonly sat?: number;
+  readonly gain?: number;
+}
+
+export const WEAPON_VFX_SPRITE_MOD: Readonly<Record<string, WeaponVfxSpriteMod>> = {
+  storm: { mixWith: 9, mixT: 0.75, sat: 1.2, gain: 1.15 },
+  flail: { sat: 1.5, gain: 0.85 },
+  thunder_seal: { sat: 1.35, gain: 0.9 },
+  soul_beacon: { sat: 1.6, gain: 0.75 },
+};
+
+/**
+ * Sprite-Modulator-Farbe (pure, Konstruktor-Zeit/Spawn — kein Hot-Path-Alloc:
+ * Rückgabe in ein vorgegebenes Ziel-Triple). `out` enthält die Modulator-Farbe
+ * MIT gain multipliziert; Identität (kein Eintrag) = Eingabe bitgleich.
+ */
+export function weaponVfxSpriteModColor(
+  id: string, r: number, g: number, b: number, out: [number, number, number],
+): number {
+  const mod = WEAPON_VFX_SPRITE_MOD[id];
+  if (!mod) {
+    out[0] = r; out[1] = g; out[2] = b;
+    return 1;
+  }
+  let cr = r, cg = g, cb = b;
+  if (mod.mixWith !== undefined && mod.mixT !== undefined) {
+    const m = palTriple(mod.mixWith);
+    cr += (m[0] - cr) * mod.mixT;
+    cg += (m[1] - cg) * mod.mixT;
+    cb += (m[2] - cb) * mod.mixT;
+  }
+  if (mod.sat && mod.sat !== 1) {
+    [cr, cg, cb] = coreTintTriple(cr, cg, cb, mod.sat, 0);
+  }
+  const gain = mod.gain ?? 1;
+  out[0] = cr * gain;
+  out[1] = cg * gain;
+  out[2] = cb * gain;
+  return gain;
 }
 
 /**
@@ -656,6 +785,9 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     form: WEAPON_VFX_FORM.radial,
     variant: 0,
     quads: QUAD_SPECS[id] ?? [quadSpec(WEAPON_VFX_FORM.radial, 0)],
+    // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K3): Haupt-Sprite des
+    // Schusses (Zuordnungstabelle K1) — fx.ts rendert es auf quads[0].
+    sprite: weaponVfxSpriteSet(id),
   };
 }
 
@@ -690,6 +822,9 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     form,
     variant,
     quads: evoQuadSpecs(id),
+    // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K3): Haupt-Flipbook
+    // der Evo-Signatur — fx.ts rendert es auf quads[0] (Satelliten prozedural).
+    sprite: weaponVfxSpriteSet(id),
   };
 }
 

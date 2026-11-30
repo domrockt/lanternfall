@@ -65,10 +65,12 @@ import { heightNearest } from "./worldfield";
 import type { WeaponVfxPlan } from "./weaponsVfx";
 import {
   WEAPON_FX_KIND,
+  WEAPON_VFX_SPRITES,
   coreTintTriple,
   weaponVfxCoreTint,
   kuehlChromaTriple,
   weaponVfxKuehlChroma,
+  weaponVfxSpriteModColor,
 } from "./weaponsVfx";
 
 /**
@@ -175,6 +177,163 @@ export const FX_CAP_DEFAULT = {
 export const FX_MULTI_QUAD = true;
 
 /**
+ * Sprite-Atlas der gebundenen Waffen-/Evo-FX (Lane m11-render3d-fx-sprites-bind
+ * K2): die 59 gebundenen Flipbook-Frames (WEAPON_VFX_SPRITES, Zuordnungstabelle
+ * docs/lanes/m11-render3d-fx-sprites-bind.md K1) werden zur Laufzeit aus
+ * `public/v2/fx/<name>-f<N>.png` (512 px) in EINEN 1024²-Atlas geblittet
+ * (128-px-Tiles, 8×8 = 64 Slots ≥ 59; 4 MB VRAM statt ~83 MB Einzeltexturen —
+ * Android-Budget) und über ein zusätzliches Instanz-Attribut `iSprite`
+ * (tile0, frames, 0, flag) im Quad-Shader gesampelt. EIN zusätzlicher Draw-Call
+ * (gleiche Attribut-Gruppe), statt 83 Einzelbindungen (§10).
+ *
+ * - **Kein Upscale (Pin):** 32 Texel/m — größte gebundene Quad-Kante 3 m →
+ *   96 Texel ≤ 128 Tile-px (Test). Quellen werden beim Blit auf 128 px
+ *   RUNTERSKALIERT (eine Pixelgröße, gemalte Sprites verlieren keine Kanten).
+ * - **Flipbook:** Frame-Index = floor(age01 × frames), geklemmt — deterministisch.
+ * - **Farbraum:** NoColorSpace (Raw-Bytes als additive Intensität — gleiche
+ *   Konvention wie billboards.ts/sprites.ts; Sprite-Farben sind mit den
+ *   gepinnten PAL-Hex gebacken).
+ * - **Fallback:** Sim-Events, Satelliten-Quads und alle Quads BIS der Atlas
+ *   bereit ist (oder bei Lade-/Canvas-Fehlern dauerhaft) rendern die
+ *   prozedurale Glow-Maske (`iSprite.w = 0`) — kein Crash, Muster
+ *   billboards.ts-Mock-Fallback.
+ */
+export const FX_SPRITE_TILE_PX = 128;
+export const FX_SPRITE_ATLAS_TILES = 8;
+export const FX_SPRITE_ATLAS_PX = FX_SPRITE_TILE_PX * FX_SPRITE_ATLAS_TILES; // 1024
+/** Weltpixel-Dichte des Renderers (32 Texel/m, Leitfaden) — Upscale-Pin-Basis. */
+export const FX_SPRITE_TEXEL_PER_M = 32;
+/** Basis-URL der FX-Sprites (public/v2/fx wird unter /v2/fx serviert). */
+export const FX_SPRITE_BASE_URL = "/v2/fx";
+
+/** Eine Tile-Zuordnung: Frame-Dateiname → Atlas-Tile-Index (row-major). */
+export interface FxSpriteTileRef {
+  /** Frame-Dateiname ohne Endung (z. B. "ember-projektil-f0"). */
+  readonly name: string;
+  /** Atlas-Tile-Index 0..63 (Zeile-major: tile = row·8 + col). */
+  readonly tile: number;
+}
+
+/**
+ * Deterministische Tile-Zuordnung: Signatur-Reihenfolge = Import-Reihenfolge
+ * von WEAPON_VFX_SPRITES (Insertion-Order, stabil), Frames f0…f{N-1} je Set
+ * aufsteigend. Reine Funktion — Test/Probe rechnen dieselbe Tabelle.
+ */
+export function fxSpriteTiles(): readonly FxSpriteTileRef[] {
+  const out: FxSpriteTileRef[] = [];
+  let tile = 0;
+  for (const set of Object.values(WEAPON_VFX_SPRITES)) {
+    for (let f = 0; f < set.frames; f++) {
+      out.push({ name: `${set.base}-f${f}`, tile: tile++ });
+    }
+  }
+  return out;
+}
+
+/** Frame-Name → Tile-Index (Konstruktor-Zeit, für writeQuad-Lookup). */
+const FX_SPRITE_TILE_BY_NAME: ReadonlyMap<string, number> = new Map(
+  fxSpriteTiles().map((t) => [t.name, t.tile]),
+);
+
+/**
+ * Set-Basis → Tile von f0 (Konstruktor-Zeit, Hot-Path-frei: spawnWeaponFx
+ * liest nur diese Map — KEIN String-Bau je Spawn, reviewer-Sollte K5).
+ */
+const FX_SPRITE_TILE_BY_BASE: ReadonlyMap<string, number> = new Map(
+  Object.values(WEAPON_VFX_SPRITES).map((s) => [s.base, FX_SPRITE_TILE_BY_NAME.get(`${s.base}-f0`) ?? -1]),
+);
+
+/** Gebundene Frames gesamt (Atlas-Belegung, Test/Probe). */
+export const FX_SPRITE_FRAME_COUNT = fxSpriteTiles().length;
+
+/** Tile-Index eines Frame-Namens oder -1 (kein Sprite → prozedural). */
+export function fxSpriteTileOf(name: string): number {
+  return FX_SPRITE_TILE_BY_NAME.get(name) ?? -1;
+}
+
+/** Status des Runtime-Atlats (Probe/Probe-Harness liest readiness). */
+export interface FxSpriteAtlasStatus {
+  /** Atlas-Textur (null bis bereit bzw. bei Fehler — prozeduraler Fallback). */
+  texture: THREE.Texture | null;
+  /** true = Atlas geladen und hochgeladen → Sprite-Pfad aktiv. */
+  ready: boolean;
+  /** true = Laden/Blit fehlgeschlagen → dauerhaft prozedural (kein Crash). */
+  failed: boolean;
+  /** Geladene Frames (Probe-Telemetrie). */
+  loaded: number;
+  /** Erwartete Frames (FX_SPRITE_FRAME_COUNT). */
+  total: number;
+}
+
+/** 1×1-Platzhalter (Uniform-Default vor Atlas-Bereitschaft, Shader kompiliert). */
+let FX_SPRITE_PLACEHOLDER: THREE.DataTexture | null = null;
+function spritePlaceholderTexture(): THREE.DataTexture {
+  if (!FX_SPRITE_PLACEHOLDER) {
+    FX_SPRITE_PLACEHOLDER = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+    FX_SPRITE_PLACEHOLDER.needsUpdate = true;
+  }
+  return FX_SPRITE_PLACEHOLDER;
+}
+
+/**
+ * Runtime-Atlas laden (nur Browser-Kontext): lädt alle gebundenen Frames,
+ * blittet sie auf 128-px-Tiles (Downsample 512→128, geglättet — eine
+ * Pixelgröße) in eine 1024²-Canvas und erzeugt die Atlas-Textur. `null` in
+ * node (kein DOM — FxLayer-Konstruktor bleibt node-fähig für fx-layer-Tests;
+ * dort rendert alles prozedural). Ein fehlgeschlagener Frame → `failed`
+ * (dauerhaft prozedural), keine Ausnahme.
+ */
+export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSpriteAtlasStatus | null {
+  if (typeof document === "undefined") return null;
+  const tiles = fxSpriteTiles();
+  const status: FxSpriteAtlasStatus = { texture: null, ready: false, failed: false, loaded: 0, total: tiles.length };
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = FX_SPRITE_ATLAS_PX;
+    canvas.height = FX_SPRITE_ATLAS_PX;
+    const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const jobs = tiles.map((t) =>
+      new Promise<void>((resolveTile, rejectTile) => {
+        const img = new Image();
+        img.onload = () => {
+          const col = t.tile % FX_SPRITE_ATLAS_TILES;
+          const row = (t.tile / FX_SPRITE_ATLAS_TILES) | 0;
+          ctx.drawImage(img, col * FX_SPRITE_TILE_PX, row * FX_SPRITE_TILE_PX, FX_SPRITE_TILE_PX, FX_SPRITE_TILE_PX);
+          status.loaded++;
+          resolveTile();
+        };
+        img.onerror = () => rejectTile(new Error(`fx-atlas: ${baseUrl}/${t.name}.png nicht ladbar`));
+        img.src = `${baseUrl}/${t.name}.png`;
+      }),
+    );
+    void Promise.all(jobs)
+      .then(() => {
+        // Kein Mipmaps (Atlas-Kanten würden zwischen Tiles bluten); Sprites
+        // werden nie hochskaliert (Pin) und maximal 0.75× verkleinert —
+        // LinearFilter ohne Mips reicht und hält die gemalten Kanten.
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.magFilter = THREE.LinearFilter;
+        tex.minFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.needsUpdate = true;
+        status.texture = tex;
+        status.ready = true;
+      })
+      .catch((e) => {
+        console.warn("[fx] Sprite-Atlas unvollständig, prozeduraler Fallback:", e);
+        status.failed = true;
+      });
+  } catch (e) {
+    console.warn("[fx] Sprite-Atlas-Aufbau fehlgeschlagen, prozeduraler Fallback:", e);
+    status.failed = true;
+  }
+  return status;
+}
+
+/**
  * Hit-Größenwachstum: Größe += min(hitSizeMaxGain, Schaden · hitSizePerDamage)
  * (getrennte Hebel statt gemischter Einheiten — reviewer Nit 6).
  */
@@ -274,6 +433,24 @@ export interface FxQuadSlot {
   tintR: number;
   tintG: number;
   tintB: number;
+  /**
+   * Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K2): Atlas-Tile des
+   * Flipbook-Starts (f0) + Framezahl; -1/0 = prozedural (Sim-Events,
+   * Satelliten, Fallback). Nur les-bar für Probe/Test — der Frame-Index
+   * folgt im Shader aus age01.
+   */
+  spriteTile: number;
+  spriteFrames: number;
+  /**
+   * Modulator-Farbe DES Sprite-Pfads (Lane m11-render3d-fx-sprites-bind
+   * K5-Fix, weaponVfxSpriteModColor): Identität = Tint-Farbe (bitgleich);
+   * storm/flail/thunder_seal/soul_beacon tragen die AD-Korrektur (kühler
+   * Blitz, wärmeres Stahl, Gold-Sättigung, Türkis-Kern). Der MASKEN-Pfad
+   * (Fallback) nutzt weiterhin tintR/G/B — Fallback-Vertrag unverändert.
+   */
+  spriteModR: number;
+  spriteModG: number;
+  spriteModB: number;
 }
 
 /** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
@@ -345,6 +522,7 @@ const QUAD_VERT = /* glsl */ `
 attribute vec4 iPos;   // x, Boden-Y, z, Kantenlaenge (m)
 attribute vec4 iCol;   // r, g, b, Intensitaet
 attribute vec4 iMeta;  // age01, seed, form, variant
+attribute vec4 iSprite; // tile0, frames, reserviert, spriteFlag (0 = Maske)
 uniform vec3 uCamRight;
 uniform vec3 uCamUp;
 varying vec2 vP;
@@ -352,12 +530,16 @@ varying vec4 vCol;
 varying float vSeed;
 varying float vForm;
 varying float vVariant;
+varying float vAge01;
+varying vec4 vSprite;
 void main() {
   vP = vec2(position.x, position.y) * 2.0; // -1..1 ueber das Quad
   vCol = iCol;
   vSeed = iMeta.y;
   vForm = iMeta.z;
   vVariant = iMeta.w;
+  vAge01 = iMeta.x;
+  vSprite = iSprite;
   vec3 p = iPos.xyz + uCamRight * position.x * iPos.w + uCamUp * position.y * iPos.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
@@ -415,11 +597,14 @@ float crystalShard(vec2 p, vec2 c, float br, float amp, float rot) {
 const QUAD_FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
+uniform sampler2D uAtlas;
 varying vec2 vP;
 varying vec4 vCol;
 varying float vSeed;
 varying float vForm;
 varying float vVariant;
+varying float vAge01;
+varying vec4 vSprite; // tile0, frames, reserviert, spriteFlag
 ${MASK_SSTEP}
 /**
  * Glow-Chroma-Boost (FX_GLOW_CHROMA, Lane m11-render3d-fx-shapes K3): Sättigung
@@ -522,7 +707,30 @@ void main() {
   // Phase via seed aus dem Ereignis-Slot — kein RNG, uTime + seed·Scale):
   // bei DEATH liest es als Verlösch-Glut, bei HIT/CHEST als Glut-Zittern.
   float flick = 0.85 + 0.15 * sin(uTime * 24.0 + vSeed * 37.0);
+  // Prozeduraler Pfad (Pin fx-shapes: diese Zeile ist exakt gepinnt und bleibt
+  // UNVERÄNDERT — Sim-Events, Satelliten und Fallback rendern sie weiter).
   vec3 c = glowChroma(vCol.rgb) * vCol.a * m * flick;
+  if (vSprite.w > 0.5) {
+    // Sprite-Pfad (Lane m11-render3d-fx-sprites-bind K2): gebackenes Effekt-
+    // Sprite aus dem Runtime-Atlas ÜBERSCHREIBT den Masken-Beitrag. Flipbook:
+    // Frame-Index = floor(age01 × frames), geklemmt auf frames-1 (determi-
+    // nistisch über die TTL-Rampe, die weiter in vCol.a wirkt). Tile-UV:
+    // row-major (tile = row·8 + col), Canvas-y zeigt nach unten →
+    // uv.y = 1 − (row+1−lokal)·tileUV (CanvasTexture flipY). Farbmodulation:
+    // sprite.rgb × Instanz-Farbe (Kern-Tint/Kuehl-Push wirken weiter) ×
+    // Intensität × flicker — additiv + Bloom wie übergeben; glowChroma wird
+    // NICHT nochmal angewandt (Sprite-Chroma ist gebacken).
+    float tile = vSprite.x + min(floor(vAge01 * vSprite.y), vSprite.y - 1.0);
+    float col = mod(tile, ${FX_SPRITE_ATLAS_TILES.toFixed(1)});
+    float row = floor(tile / ${FX_SPRITE_ATLAS_TILES.toFixed(1)});
+    vec2 lo = vP * 0.5 + 0.5;
+    float tu = ${(FX_SPRITE_TILE_PX / FX_SPRITE_ATLAS_PX).toFixed(5)};
+    vec2 uv = vec2(
+      (col + lo.x) * tu,
+      1.0 - (row + 1.0 - lo.y) * tu
+    );
+    c = texture2D(uAtlas, uv).rgb * vCol.rgb * vCol.a * flick;
+  }
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
 }
 `;
@@ -685,6 +893,7 @@ function buildQuadMesh(capacity: number): {
   pos: THREE.InstancedBufferAttribute;
   col: THREE.InstancedBufferAttribute;
   meta: THREE.InstancedBufferAttribute;
+  sprite: THREE.InstancedBufferAttribute;
   geo: THREE.InstancedBufferGeometry;
   uniforms: Record<string, THREE.IUniform>;
 } {
@@ -696,9 +905,11 @@ function buildQuadMesh(capacity: number): {
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const sprite = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   geo.setAttribute("iPos", pos);
   geo.setAttribute("iCol", col);
   geo.setAttribute("iMeta", meta);
+  geo.setAttribute("iSprite", sprite);
   geo.instanceCount = 0;
   // Achtung (reviewer Sollte 1): index/position/uv sind DIESELBEN Attribute wie
   // in `base` — `base.dispose()` löscht deren GL-Buffer, aber three legt sie
@@ -709,6 +920,9 @@ function buildQuadMesh(capacity: number): {
     uCamRight: { value: new THREE.Vector3(1, 0, 0) },
     uCamUp: { value: new THREE.Vector3(0, 1, 0) },
     uTime: { value: 0 },
+    // Sprite-Atlas (Lane m11-render3d-fx-sprites-bind K2): Platzhalter bis der
+    // Runtime-Atlas bereit ist (Fallback-Pfad flag=0 → prozedurale Maske).
+    uAtlas: { value: spritePlaceholderTexture() },
   };
   const mat = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERT,
@@ -721,7 +935,7 @@ function buildQuadMesh(capacity: number): {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 10; // nach der Welt zeichnen (additive Glows)
-  return { mesh, pos, col, meta, geo, uniforms };
+  return { mesh, pos, col, meta, sprite, geo, uniforms };
 }
 
 /** Bodenring-Gruppe bauen (Konstruktor — alles vorallokiert). */
@@ -803,6 +1017,12 @@ export class FxLayer implements SimEventHandler {
 
   private readonly quadMesh: ReturnType<typeof buildQuadMesh>;
   private readonly ringMesh: ReturnType<typeof buildRingMesh>;
+  /**
+   * Runtime-Atlas der FX-Sprites (Lane m11-render3d-fx-sprites-bind K2):
+   * lazy im Konstruktor gestartet (null in node — Tests/CI rendern prozedural).
+   */
+  readonly spriteAtlas: FxSpriteAtlasStatus | null;
+  private spriteReady = false;
   private quadCursor = 0;
   private ringCursor = 0;
   private time = 0;
@@ -823,6 +1043,7 @@ export class FxLayer implements SimEventHandler {
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
     this.ringMesh = buildRingMesh(FX_RING_CAPACITY);
+    this.spriteAtlas = loadFxSpriteAtlas();
     this.group.add(this.quadMesh.mesh, this.ringMesh.mesh);
     scene.add(this.group);
     const quads: FxQuadSlot[] = new Array(FX_QUAD_CAPACITY);
@@ -831,6 +1052,7 @@ export class FxLayer implements SimEventHandler {
         active: false, kind: -1, x: 0, groundY: 0, z: 0, height: 0,
         size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
         form: 0, variant: 0, dist2: 0, tintR: 0, tintG: 0, tintB: 0,
+        spriteTile: -1, spriteFrames: 0, spriteModR: 0, spriteModG: 0, spriteModB: 0,
       };
     }
     this.quads = quads;
@@ -910,6 +1132,8 @@ export class FxLayer implements SimEventHandler {
 
   /** Hot-Path-Scratch-Triple für Waffen-Pläne (kein Alloc je Spawn — writeQuad kopiert sofort). */
   private readonly weaponColor: [number, number, number] = [0, 0, 0];
+  /** Scratch-Triple für den Sprite-Modulator (K5-Fix — kein Alloc je Spawn). */
+  private readonly spriteModScratch: [number, number, number] = [0, 0, 0];
 
   /**
    * Waffen-/Evo-FX spawnen (K3, Lane m11-render3d-weapon-vfx-bind): Plan aus
@@ -932,6 +1156,16 @@ export class FxLayer implements SimEventHandler {
     const kuehlChroma = weaponVfxKuehlChroma(plan.id);
     // Mehr-Quad-Pfad (K2, FX_MULTI_QUAD): alle Form-Bausteine des Plans in die
     // BESTEHENDE Billboard-Gruppe (Haupt-Quad zuerst — Probe/Pins lesen ihn).
+    // Sprite-Bindung (K3, diese Lane): nur der HAUPT-Quad (i === 0) rendert das
+    // gebackene Sprite/Frameset des Plans; Satelliten bleiben prozedural
+    // (fx-shapes-Pins). Tile-Lookup Konstruktor-Zeit-Wert (Map-Lookup je Spawn,
+    // kein Alloc); fehlt das Tile im Atlas → -1 → prozeduraler Fallback.
+    const spriteSet = plan.sprite;
+    // Tile aus der Konstruktor-Zeit-Map (kein String-Alloc je Spawn —
+    // reviewer-Sollte K5): fehlt die Basis → -1 → prozeduraler Fallback.
+    const spriteTile = spriteSet && spriteSet.frames > 0
+      ? FX_SPRITE_TILE_BY_BASE.get(spriteSet.base) ?? -1
+      : -1;
     const quads = this.multiQuad ? plan.quads : null;
     if (quads && quads.length > 0) {
       for (let i = 0; i < quads.length; i++) {
@@ -947,6 +1181,8 @@ export class FxLayer implements SimEventHandler {
           this.weaponColor, plan.intensity * q.intensityMul,
           seedSalt * FX_SEED.indexWeight + i * FX_SEED.satelliteWeight, q.form, q.variant,
           tint.sat, tint.hueDeg, kuehlChroma,
+          i === 0 ? spriteTile : -1, i === 0 ? spriteSet?.frames ?? 0 : 0,
+          i === 0 ? plan.id : undefined,
         );
       }
       return;
@@ -958,6 +1194,7 @@ export class FxLayer implements SimEventHandler {
       slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
       this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,
       plan.form, plan.variant, tint.sat, tint.hueDeg, kuehlChroma,
+      spriteTile, spriteSet?.frames ?? 0, plan.id,
     );
   }
 
@@ -966,6 +1203,7 @@ export class FxLayer implements SimEventHandler {
     slot: FxQuadSlot, kind: number, x: number, z: number, height: number,
     size: number, ttl: number, color: [number, number, number], intensity: number, seed: number,
     form = 0, variant = 0, tintSat = 1, tintHueDeg = 0, kuehlChroma = 0,
+    spriteTile = -1, spriteFrames = 0, spriteModId?: string,
   ): void {
     slot.active = true;
     slot.kind = kind;
@@ -983,6 +1221,11 @@ export class FxLayer implements SimEventHandler {
     slot.seed = seed;
     slot.form = form;
     slot.variant = variant;
+    // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K2): Tile/Framezahl am
+    // Slot (Probe/Test lesbar); ob der Sprite-Pfad AKTIV ist, entscheidet das
+    // Frame-Update über die Atlas-Bereitschaft (Fallback flag=0 → Maske).
+    slot.spriteTile = spriteTile;
+    slot.spriteFrames = spriteFrames;
     // Kern-Tint (Lane m11-render3d-fx-kern-sat K2): Spawn-Zeit, nicht Frame-
     // Zeit. Identität (tintSat 1 / hueDeg 0) schreibt das Triple BITGLEICH
     // (Sim-Events + ember); nur die Zielsignaturen von WEAPON_VFX_CORE_TINT
@@ -1002,6 +1245,21 @@ export class FxLayer implements SimEventHandler {
       slot.tintG = t[1];
       slot.tintB = t[2];
     }
+    // Sprite-Modulator (Lane m11-render3d-fx-sprites-bind K5-Fix, AD-R1):
+    // aus der getINTEN Instanz-Farbe (Kern-Tint → Kuehl-Push) je Id
+    // Mix/Sat/Gain — Identität (kein Eintrag) schreibt die Tint-Farbe
+    // BITGLEICH (ember-Guard, Sim-Events). Nur Sprite-Pfad nutzt ihn
+    // (updateQuads), der Masken-Fallback bleibt bei tintR/G/B.
+    if (spriteModId) {
+      weaponVfxSpriteModColor(spriteModId, slot.tintR, slot.tintG, slot.tintB, this.spriteModScratch);
+      slot.spriteModR = this.spriteModScratch[0];
+      slot.spriteModG = this.spriteModScratch[1];
+      slot.spriteModB = this.spriteModScratch[2];
+    } else {
+      slot.spriteModR = slot.tintR;
+      slot.spriteModG = slot.tintG;
+      slot.spriteModB = slot.tintB;
+    }
   }
 
   /** Feste Instanz-Arrays (Identität für den Allokations-Test K4). */
@@ -1013,6 +1271,10 @@ export class FxLayer implements SimEventHandler {
   }
   get quadMetaArray(): Float32Array {
     return this.quadMesh.meta.array as Float32Array;
+  }
+  /** Sprite-Instanz-Array (Lane m11-render3d-fx-sprites-bind K2, Test/Probe). */
+  get quadSpriteArray(): Float32Array {
+    return this.quadMesh.sprite.array as Float32Array;
   }
   get ringPosArray(): Float32Array {
     return this.ringMesh.pos.array as Float32Array;
@@ -1045,6 +1307,14 @@ export class FxLayer implements SimEventHandler {
     }
     this.quadMesh.uniforms.uTime.value = this.time;
     this.ringMesh.uniforms.uTime.value = this.time;
+    // Sprite-Atlas-Bereitschaft (Lane m11-render3d-fx-sprites-bind K2): erst
+    // wenn die Textur hochgeladen ist, schreibt Pass 3 spriteFlag=1 und der
+    // Uniform wird umgehängt; vorher (und bei failed) rendern alle Quads
+    // prozedural (Pin-Kompatibilität, kein Pop-in-Risiko durch Teilladestand).
+    if (!this.spriteReady && this.spriteAtlas?.ready && this.spriteAtlas.texture) {
+      this.quadMesh.uniforms.uAtlas.value = this.spriteAtlas.texture;
+      this.spriteReady = true;
+    }
 
     this.updateQuads(dt);
     this.updateRings(dt);
@@ -1061,10 +1331,12 @@ export class FxLayer implements SimEventHandler {
    * `renderedQuads` zählt die tatsächlich geschriebenen Instanzen.
    */
   private updateQuads(dt: number): void {
-    const { pos, col, meta, geo } = this.quadMesh;
+    const { pos, col, meta, sprite, geo } = this.quadMesh;
     const posArr = pos.array as Float32Array;
     const colArr = col.array as Float32Array;
     const metaArr = meta.array as Float32Array;
+    const spriteArr = sprite.array as Float32Array;
+    const spriteReady = this.spriteReady;
     const hasCam = this.hasCam;
     const nearM = this.lodNearM;
     const farM = this.lodFarM;
@@ -1156,19 +1428,29 @@ export class FxLayer implements SimEventHandler {
         }
       }
       s.effIntensity = intensity;
+      // Sprite-Pfad (K2 + K5-Fix): aktive Sprite-Instanzen modulieren mit der
+      // AD-Korrektur-Farbe (weaponVfxSpriteModColor), der Masken-Fallback
+      // bleibt bei der getINTEN Instanz-Farbe (Pin-Vertrag unverändert).
+      const useSprite = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0;
       const o = live * 4;
       posArr[o] = s.x;
       posArr[o + 1] = s.groundY + s.height;
       posArr[o + 2] = s.z;
       posArr[o + 3] = s.size * (s.kind === SIM_EVENT.DEATH ? 1.0 - age01 * 0.5 : 1.0);
-      colArr[o] = s.tintR;
-      colArr[o + 1] = s.tintG;
-      colArr[o + 2] = s.tintB;
+      colArr[o] = useSprite ? s.spriteModR : s.tintR;
+      colArr[o + 1] = useSprite ? s.spriteModG : s.tintG;
+      colArr[o + 2] = useSprite ? s.spriteModB : s.tintB;
       colArr[o + 3] = intensity;
       metaArr[live * 4] = age01;
       metaArr[live * 4 + 1] = s.seed;
       metaArr[live * 4 + 2] = s.form;
       metaArr[live * 4 + 3] = s.variant;
+      // Sprite-Pfad (K2): Flag nur bei gebundenem Tile UND bereitem Atlas —
+      // sonst prozedurale Maske (Fallback, Pin-Kompatibilität).
+      spriteArr[live * 4] = s.spriteTile;
+      spriteArr[live * 4 + 1] = s.spriteFrames;
+      spriteArr[live * 4 + 2] = 0; // reserviert
+      spriteArr[live * 4 + 3] = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0 ? 1 : 0;
       live++;
     }
     geo.instanceCount = live;
@@ -1177,6 +1459,7 @@ export class FxLayer implements SimEventHandler {
       pos.needsUpdate = true;
       col.needsUpdate = true;
       meta.needsUpdate = true;
+      sprite.needsUpdate = true;
     }
     this.metrics.liveQuads = activeCount;
     this.metrics.renderedQuads = live;
