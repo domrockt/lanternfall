@@ -107,6 +107,27 @@ eternal_winter, thorn_storm, thunder_seal, soul_beacon), je Note 1–5 ≥ 4 = P
    kein Washout, keine Platzhalter-Wirkung (Kreis-Blob).
 Je FAIL: Datei + Hebel + erwarteter Gewinn in der Tabelle.
 
+### Bewertungsraster (je Urteil ergänzt; Vorher-Referenz = Fallback-IST 12:48Z)
+
+| Signatur | Kern-RGB Vorher (Fallback) | edgeShare Vorher | AD Note | FAIL-Hebel (Datei+Konstante) |
+|---|---|---|---|---|
+| ember | 0.58/0.28/0.14 | 0.488 | – | – |
+| flail | 0.42/0.36/0.22 | 0.48 | – | – |
+| frost | 0.26/0.36/0.39 | 0.512 | – | – |
+| storm | 0.27/0.34/0.39 | 0.481 | – | – |
+| thorn | 0.33/0.44/0.23 | 0.694 | – | – |
+| lantern | 0.47/0.37/0.17 | 0.5 | – | – |
+| phoenix | 0.46/0.36/0.18 | 0.416 | – | – |
+| wrath_pendulum | 0.41/0.35/0.24 | 0.551 | – | – |
+| eternal_winter | 0.22/0.33/0.45 | 0.465 | – | – |
+| thorn_storm | 0.29/0.41/0.29 | 0.429 | – | – |
+| thunder_seal | 0.38/0.34/0.28 | 0.427 | – | – |
+| soul_beacon | 0.29/0.35/0.35 | 0.424 | – | – |
+
+AD-Urteil fließt je Signatur ein (Kontaktbogen + Gruppen-Shot + Still im m25-Geschehen,
+Belege `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/`). AD-Subagent-Prompt:
+Kriterien 1–3 + ZIELBILD + REF-effekt-winter, Note je Signatur, FAIL mit Hebel-Vorschlag.
+
 ## K3 — Fixes
 
 (offen — Tabelle je FAIL)
