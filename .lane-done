@@ -1,8 +1,0 @@
-m11-assets-wisp-zellbleed-import — Lane abgeschlossen (K1-K4 done, #26898-#26901, Commits e912e93a/7b5959b5/6cf389a6)
-Ziel: 96er-Zell-Import des wisp-Atlasses schnitt die Flammenhaube an der Zelloberkante an (AD-Befund m11-assets-wisp-flame-op, 13/16 TOP).
-Ergebnis: Atlas aus der Flammen-OP-Albedo mit GEMEINSAMEM Union-Bbox-Fenster (243², x0=19, y0=-10, Quell-Pixel) + 4 px Rand, LANCZOS3, Pad außerhalb der Zelle — 0/16 Zellen mit opakem Pixel an y=0 UND y=95 (vorher 13/16 TOP, 10/16 BOT); Min-Rand 3/4 px oben/unten. cellPx 96/4x4/sheet-Koordinaten unverändert (sprites.ts unberührt), Atlas-md5 a86ef9137797594e59d4f6473622a536.
-Tool: scripts/m11-wisp-zellbleed-import.mjs (--probe | --import --margin N | --contacts | --runtime), keine node_modules-Decoder.
-Belege: ~/games/.evidence/m11-assets-wisp-zellbleed-import/{probe-vorher,probe-nachher,inset-sweep,inventar-zellraender,runtime}.json; shots/abnahme/m11-wisp-zellbleed-atlas-4x.png + -frames-1-3.png.
-Tore: npm test 496 Dateien/5033 Tests grün, build rc=0, Runtime iGPU Mesa Intel RPL-S + 0 JS-Fehler, Flammen-OP-Erhalt (foot-Pin) grün.
-Meldung: 21/22 Bestands-Gegneratlanten zeigen dieselbe Zellkanten-Klatsche (Tabelle in Lane-Doku + requests.md 30.11 21:4xZ); 8-Typen-Lane (#26738) proc-gebunden, Thema dort gegenstandslos.
-Offen (Bake-seitig): Quell-Zelle Dir 4/Frame 6 im Forge-Render an y=0 angeschnitten (7 px) — jetzt 3 px innerhalb der Zelle, kein Import-Defekt.
