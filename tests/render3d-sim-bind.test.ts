@@ -23,8 +23,12 @@ import {
   SIM_BIND_SEED,
   SimBindSource,
 } from "../src/render3d/simSource";
+import { SIM_EVENT, type SimEvent } from "../src/sim/events";
+import type { ProgressionBuild } from "../src/sim/systems-progression";
 import { SIM_TICK_STEP, SIM_TICK_HZ } from "../src/sim/clock";
 import { ENEMY_SOA_CAPACITY } from "../src/sim/state";
+import { EVOLUTIONS } from "../src/data/evolutions";
+import { weaponDef } from "../src/data/weaponIds";
 import { GAME_HEIGHT, GAME_WIDTH } from "../src/config";
 import { mToPx } from "../src/sim/units";
 
@@ -237,5 +241,102 @@ describe("K3 Determinismus: gleicher Seed → bitgleicher Verlauf (Renderer-Pfad
     // 0,38/s · 60 s ≈ 22,8 → Korridor (Bitgleich-zum-Verlauf ist im Test oben)
     expect(src.enemyCount()).toBeGreaterThanOrEqual(18);
     expect(src.enemyCount()).toBeLessThanOrEqual(28);
+  });
+});
+
+describe("K3 m11-sim-evo-chest-bind: Truhen-Kette an die Bind-Quelle (SIM_EVENT.CHEST → Annahme)", () => {
+  /** Ember L8 + Tome L1 als Annahme-Build (Muster evo-hint-Probe, echte API-Form). */
+  const emberTomeBuild = (): ProgressionBuild => ({
+    weapons: [{ id: "ember", level: 8, timer: 0 }],
+    passives: [{ id: "tome", level: 1 }],
+  });
+
+  /** Registriert einen lokalen Annahme-Build als ChestRewardTarget der Quelle
+   *  und liefert einen Getter auf den AKTUELLEN Build (setBuild ersetzt die
+   *  Referenz — immutable Datenmuster der Progressions-API). */
+  const withTarget = (
+    src: SimBindSource,
+    build: ProgressionBuild,
+  ): (() => ProgressionBuild) => {
+    let ref = build;
+    src.chestRewardTarget = {
+      getBuild: () => ref,
+      setBuild: (b) => { ref = b; },
+    };
+    return () => ref;
+  };
+
+  /** Drainiert den Quellen-Ring und sammelt die Ereignis-Arten. */
+  const drainKinds = (src: SimBindSource): SimEvent[] => {
+    const got: SimEvent[] = [];
+    src.events.drain({ onSimEvent: (e) => got.push({ ...e }) });
+    return got;
+  };
+
+  it("CHEST-Event → Evolution angenommen: chestRewards über die echte Progressions-Kette, applyEvolution ersetzt die Basiswaffe (Stufe = maxLevel)", () => {
+    const src = createSimBindSource();
+    const readBuild = withTarget(src, emberTomeBuild());
+    const opened = src.debugOpenChest();
+    expect(opened).toBe(true);
+
+    // Vertrag v1 Run.openChest: Truhe als Tick-stempeltes Sim-Ereignis im
+    // Quellen-Ring (index = -1, Position = Truhen-Mitte, kein aux).
+    const chestEvents = drainKinds(src).filter((e) => e.kind === SIM_EVENT.CHEST);
+    expect(chestEvents.length).toBe(1);
+    expect(chestEvents[0].index).toBe(-1);
+    expect(chestEvents[0].tick).toBe(src.tick.value);
+
+    // Annahme: applyEvolution hat Glutfunke durch Phönixschwarm ersetzt
+    // (Stufe = maxLevel), Phoenix-Id aus der echten EVOLUTIONS-SSOT.
+    const evoId = EVOLUTIONS.find((e) => e.baseWeapon === "ember")!.id;
+    const w = src.chestOpenEvents[0];
+    expect(w.evolutionAccepted).toBe(evoId);
+    expect(src.evolutionsAccepted).toEqual([{ id: evoId, tick: chestEvents[0].tick }]);
+    const after = readBuild();
+    const slot = after.weapons.find((x) => x.id === evoId);
+    expect(slot).toBeDefined();
+    expect(slot!.level).toBe(weaponDef(evoId)!.maxLevel);
+    expect(after.weapons.some((x) => x.id === "ember")).toBe(false);
+    expect(after.passives.some((p) => p.id === "tome")).toBe(true);
+  });
+
+  it("Annahme-Zeitpunkt reproduzierbar: gleicher Seed → gleicher Öffnungs-Tick + bitgleiche Rewards/Builds", () => {
+    const a = createSimBindSource();
+    const b = createSimBindSource();
+    for (let i = 0; i < 30; i++) { a.stepTick(); b.stepTick(); } // gleicher Verlauf
+    const readA = withTarget(a, emberTomeBuild());
+    const readB = withTarget(b, emberTomeBuild());
+    expect(a.debugOpenChest()).toBe(true);
+    expect(b.debugOpenChest()).toBe(true);
+
+    expect(a.chestOpenEvents.length).toBe(1);
+    expect(b.chestOpenEvents.length).toBe(1);
+    expect(a.chestOpenEvents[0].tick).toBe(b.chestOpenEvents[0].tick);
+    expect(a.chestOpenEvents[0].rewards).toEqual(b.chestOpenEvents[0].rewards);
+    expect(a.evolutionsAccepted).toEqual(b.evolutionsAccepted);
+    expect(readA().weapons).toEqual(readB().weapons);
+    expect(readA().passives).toEqual(readB().passives);
+  });
+
+  it("Bot-Pfad (3c-bis): in Reichweite gespawnte Truhe öffnet der Bot im nächsten Tick (Annahme identisch)", () => {
+    const src = createSimBindSource();
+    const readBuild = withTarget(src, emberTomeBuild());
+    expect(src.debugSpawnChestNearPlayer()).toBeGreaterThanOrEqual(0);
+    expect(src.chestOpenEvents.length).toBe(0);
+    src.stepTick(); // Bot-Lauf: Nähe-Scan → openChestAt → CHEST → Annahme
+    expect(src.chestsOpenedCount).toBe(1);
+    const evoId = EVOLUTIONS.find((e) => e.baseWeapon === "ember")!.id;
+    expect(src.chestOpenEvents[0].evolutionAccepted).toBe(evoId);
+    expect(readBuild().weapons.some((w) => w.id === evoId)).toBe(true);
+  });
+
+  it("Ohne registriertes Ziel: Öffnung + Ereignis laufen, keine Annahme (dokumentierter No-op, keine erfundene SSOT)", () => {
+    const src = createSimBindSource();
+    expect(src.debugOpenChest()).toBe(true);
+    expect(src.chestOpenEvents.length).toBe(1);
+    expect(src.chestOpenEvents[0].rewards).toEqual([]);
+    expect(src.chestOpenEvents[0].evolutionAccepted).toBe(null);
+    expect(src.evolutionsAccepted).toEqual([]);
+    expect(drainKinds(src).some((e) => e.kind === SIM_EVENT.CHEST)).toBe(true);
   });
 });
