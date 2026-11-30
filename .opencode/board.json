@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24261,
+  "next": 24335,
   "cards": [
     {
       "id": 1,
@@ -41851,6 +41851,85 @@
       ],
       "created": "2026-11-30T06:46:29Z",
       "updated": "2026-11-30T08:13:52Z"
+    },
+    {
+      "id": 24331,
+      "title": "m11-assets-waffen-fx-sprites: K1 Spec-Tabelle 12 Signaturen",
+      "description": "Spec-Tabelle je der 6 Waffen (ember, flail, frost, thorn, storm, lantern) + 6 Evolutionen (phoenix, wrath_pendulum, eternal_winter, thorn_storm, thunder_seal, soul_beacon): Element, Farbe (aus gepinnten Farb-Konstanten in src, nur LESEN), benötigte Sprite-Arten (Projektil, Einschlag, Aura-/Flipbook-Frames), Form-Idee aus REF-effekt-winter + ZIELBILD. Abnahmekriterium: Tabelle in docs/lanes/m11-assets-waffen-fx-sprites.md + assets/recipes/fx/ committet, alle 12 Zeilen mit Element/Farbe/Sprites/Form.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T08:45:37Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-assets-waffen-fx-sprites: K1 übernommen (Spec-Tabelle 12 Signaturen)."
+        },
+        {
+          "at": "2026-11-30T08:50:52Z",
+          "by": "build",
+          "text": "doing → review: Spec-Tabelle (12 Signaturen, Farben gepinnt aus src, Form-Ideen REF+ZIELBILD, Baking-Vertrag) committed edaa433e. Kontrolle: Reviewer kurz."
+        }
+      ],
+      "created": "2026-11-30T08:45:32Z",
+      "updated": "2026-11-30T08:50:52Z"
+    },
+    {
+      "id": 24332,
+      "title": "m11-assets-waffen-fx-sprites: K2 Forge-Bake Hälfte 1",
+      "description": "Forge-Bake der 6 auffälligsten Signaturen nach Spec-Tabelle: kind: picture, 512 px, Varianten, Flipbook 4-8 Frames wo vorgesehen, eine Pixeldichte für alles (Regel 21:45Z). Abnahmekriterium: Rezepte in assets/recipes/fx/, PNGs in public/v2/fx/, Namensschema <waffe/evo>-<art>-<frame>.png, jede Signatur eigener Commit.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T08:50:52Z",
+          "by": "build",
+          "text": "todo → doing: K2 Forge-Bake Hälfte 1 gestartet (ember, frost, flail, storm, phoenix, eternal_winter)."
+        },
+        {
+          "at": "2026-11-30T09:04:51Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: ember, frost, flail, storm, phoenix, eternal_winter gebaked — 26 PNGs in public/v2/fx/ (512px RGBA, Namensschema <sig>-<art>-f<N>.png), je Signatur eigener Commit (ce823ada, eea6eed0, 8e95064d, 1f70cc2e, cc76f2b7, a06cdd58). Varianten je per Kontaktbogen gewaehlt (Belege ~/games/.evidence/)."
+        }
+      ],
+      "created": "2026-11-30T08:45:32Z",
+      "updated": "2026-11-30T09:04:51Z"
+    },
+    {
+      "id": 24333,
+      "title": "m11-assets-waffen-fx-sprites: K3 Forge-Bake Hälfte 2",
+      "description": "Forge-Bake der restlichen 6 Signaturen nach Spec-Tabelle, sonst wie K2. Abnahmekriterium: 12/12 Signaturen gebaked, Ablage public/v2/fx/ vollständig, Dateigrößen sparsam (512 px-Quellen).",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-11-30T09:04:51Z",
+          "by": "build",
+          "text": "todo → doing: K3 laeuft: 12 Forge-Jobs gebackt/backen (thorn, lantern, wrath_pendulum, thorn_storm, thunder_seal, soul_beacon)."
+        },
+        {
+          "at": "2026-11-30T09:24:38Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: thorn 7f7468cb, lantern 5489b2a5, wrath_pendulum 72563fd0, thorn_storm 39ffa3f1, thunder_seal 93384888, soul_beacon f0ddf357. 12/12 Signaturen gebaked, 83 PNGs in public/v2/fx/ (512px RGBA)."
+        }
+      ],
+      "created": "2026-11-30T08:45:32Z",
+      "updated": "2026-11-30T09:24:38Z"
+    },
+    {
+      "id": 24334,
+      "title": "m11-assets-waffen-fx-sprites: K4 art-director-Abnahme je Signatur",
+      "description": "art-director prüft JE Signatur >= 4/5 gegen REF-effekt-winter.png + ZIELBILD (Element auf einem Standbild ohne Beschriftung erkennbar, Dom-Regel 02:00Z; skill scene-review-vs-target). Abnahmekriterium: Urteile je Signatur in Lane-Doku, Kontaktbögen nach shots/abnahme/, FAILs nachgebessert.",
+      "column": "doing",
+      "assignee": "art-director",
+      "notes": [
+        {
+          "at": "2026-11-30T09:24:38Z",
+          "by": "build",
+          "text": "todo → doing: K4 AD-Abnahme gestartet: Kontaktboegen je Signatur, Pruefung gegen REF-effekt-winter.png + ZIELBILD (Element erkennbar ohne Beschriftung)."
+        }
+      ],
+      "created": "2026-11-30T08:45:32Z",
+      "updated": "2026-11-30T09:24:38Z"
     }
   ]
 }

@@ -65,8 +65,37 @@ Farbquellen (nur gelesen, nicht geändert): `src/palette.ts` (PAL/C), `src/gfx/g
   (Key-Sprite = f0). Varianten-Wahl je Kontaktbogen (montage.py), Befunde:
   alle 14 Jobs brauchbar (kein Re-Bake nötig), Auswahl je bestes Key-Sprite
   (Details in den Commit-Messages). Forge-Job-IDs 20261130-085434-fx-*.
-- K3 Forge-Bake Hälfte 2: läuft (12 Jobs 20261130-0858/09-fx-*; 2 Duplikat-Jobs
-  durch Glob-Doppelmatch beb8/4b63 ignoriert).
-- K4 art-director-Abnahme: offen.
-- Belege: `~/games/.evidence/m11-assets-waffen-fx-sprites/` (Kontaktbögen der
-  Varianten-Wahl), Abnahme-Bilder später nach `shots/abnahme/`.
+- K3 Forge-Bake Hälfte 2: **fertig** — thorn 7f7468cb, lantern 5489b2a5,
+  wrath_pendulum 72563fd0, thorn_storm 39ffa3f1, thunder_seal 93384888,
+  soul_beacon f0ddf357. 83 PNGs gesamt in `public/v2/fx/` (512 px RGBA,
+  13,5 MB lossless optimiert). 2 Duplikat-Jobs (Glob-Doppelmatch beb8/4b63)
+  ignoriert — Lehre: Rezepte-Globs künftig einzeln listen.
+- K4 art-director-Abnahme: **PASS 12/12** (ø 4,1/5). Waffen ø 4,2 (ember 4,
+  frost 5 = Referenzniveau, flail 4, storm 4, lantern 4, thorn 4); Evolutionen
+  ø 4,0 (phoenix 4, eternal_winter 4 = stärkster Bogen/direktes REF-Zitat,
+  wrath_pendulum 4, thorn_storm 4, thunder_seal 4, soul_beacon 4). "Muss neu:
+  nichts." Kriterium 1 (gemalte facettierte Form statt additiver Radial-Blob)
+  für alle 12 erfüllt — der fx-shapes-K4-FAIL (Note 2) ist damit behoben.
+  Kontaktbögen: `shots/abnahme/m11-assets-waffen-fx-sprites-<sig>.png` (12),
+  Kopien in `~/games/.evidence/m11-assets-waffen-fx-sprites/abnahme/`.
+
+## Optionale Nachbesserungen (AD-Minors, nicht blockierend — Polier-Karte)
+
+storm-einschlag-Kern facetieren; lantern-orb kühlerer Rim (liest sich als
+Fackel); thorn dunkle Stufe satter; ember-projektil Kern-Facetten schärfen;
+flail-einschlag Glutkern mit Spec abgleichen; phoenix-einschlag Braunflecken +
+Mini-Vogel beruhigen; wrath-pendulum wärmeres Amber + Segment-Variation;
+thunder-seal Kernkante beruhigen + Runen definieren; eternal-winter-aura
+Krater-Innenfläche beruhigen; soul-beacon-aura Verbindungskreis aufhellen;
+thorn-storm Schatten entsättigen Richtung marsh.
+
+## Offene Punkte / Übergaben
+
+- **Bindung nicht Teil dieser Lane** (Absprache): die 83 Sprites liegen
+  ungebunden in `public/v2/fx/`; der fx.ts-Verbrauchs-Job (Disponentin) bindet
+  sie (additiv + Bloom). Keine Edits an `src/render3d/fx.ts`, `weaponsVfx.ts`,
+  `palette.ts`, `post.ts` — bestätigt, keine dieser Dateien angefasst, keine
+  Spielverhaltensänderung, `npx tsc --noEmit` grün, keine src-Änderungen.
+- Flipbook-Frames deterministisch aus dem Key-Sprite abgeleitet
+  (Rotation/Puls/Fade, `~/tmp/m11-assets-waffen-fx-sprites/fxfx.py`) — Forge
+  liefert keine konsistenten Frames (Lehre pixel-asset-gen R3).
