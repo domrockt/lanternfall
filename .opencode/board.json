@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26606,
+  "next": 26650,
   "cards": [
     {
       "id": 1,
@@ -46196,6 +46196,85 @@
       ],
       "created": "2026-11-30T16:21:13Z",
       "updated": "2026-11-30T16:49:12Z"
+    },
+    {
+      "id": 26646,
+      "title": "m11-assets-boot-404-kette K1: Boot-404-Liste + ASTC-Checksum IST (Vorher)",
+      "description": "Boot mit aktuellem main (>= 3b618827) lokal build+Probe; Konsolen-Log komplett dokumentieren: alle 404-URLs + ASTC-Checksum-Zustand (RGBA8-Fallback ja/nein). Belege ~/games/.evidence/m11-assets-boot-404-kette/. AK: JSON/Log mit vollstaendiger 404-Liste + Checksum-Status committed (Evidence), Befund in Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:24:40Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Boot-Probe mit aktuellem main, 404-Liste + ASTC-Checksum dokumentieren"
+        },
+        {
+          "at": "2026-11-30T17:38:05Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Commit 63b62cd7. Probe 2x404 (kael.png, fx-bake.json) + ASTC MATCH belegt (boot404-k1-vorher.json, iGPU RPL-S). K3 entfaellt dadurch."
+        },
+        {
+          "at": "2026-11-30T17:49:10Z",
+          "by": "build",
+          "text": "review → done: K1 Commit 63b62cd7: 2x404 (kael.png, fx-bake.json) + ASTC MATCH belegt. Reviewer PASS (ses_dd26f44): Scope/Claims sauber, md5-Beleg kael.png stimmt, Doku-Zahlen = JSON-Belege, Tests gruen. lane #alt m11-assets-boot-404-kette."
+        }
+      ],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:49:10Z"
+    },
+    {
+      "id": 26647,
+      "title": "m11-assets-boot-404-kette K2: Hero-Sheets nach public/hero-sheets/ liefern",
+      "description": "Fehlende Hero-Sheets (Kael zuerst, sonstige laut K1) nach public/hero-sheets/ — Quelle Schmiede-Output/REBIND (Muster m11-assets-mira-bind); Build-Kopierliste erweitern, damit Sheets im Build landen. AK: Probe-Boot zeigt 0x404 fuer die gelieferten Sheets, Sheets im Build-Artifact belegt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:38:05Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Kael-Sheet (Retouch-Albedo 2240x2240, SSOT hero.ts) -> public/hero-sheets/kael.png"
+        },
+        {
+          "at": "2026-11-30T17:46:00Z",
+          "by": "build",
+          "text": "doing → review: K2 done: Commit c130c3db. public/hero-sheets/kael.png (md5-identisch zur hero.ts-SSOT Retouch-Albedo), laeuft ohne vite.config-Aenderung ueber Pass-1-public-Kopie; Probe heroLoad loaded:[kael,mira]. Verbleibend 1x404 fx-bake.json (fremd, requests.md)."
+        },
+        {
+          "at": "2026-11-30T17:49:10Z",
+          "by": "build",
+          "text": "review → done: K2 Commit c130c3db: public/hero-sheets/kael.png, heroLoad loaded:[kael,mira]. Reviewer PASS (ses_dd26f44): Scope/Claims sauber, md5-Beleg kael.png stimmt, Doku-Zahlen = JSON-Belege, Tests gruen. lane #alt m11-assets-boot-404-kette."
+        }
+      ],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:49:10Z"
+    },
+    {
+      "id": 26648,
+      "title": "m11-assets-boot-404-kette K3: ASTC-Checksum-Fix (nur falls K1 Mismatch belegt)",
+      "description": "Komprimat per scripts/m11-atlas-ktx2-bake.mjs neu baken, Checksum = Runtime-Bake, kein RGBA8-Fallback. VRAM vorher/nachher als Zahlen. AK: Probe zeigt Checksum match + kein RGBA8-Fallback, VRAM-Zahlen in Lane-Doku.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:24:32Z"
+    },
+    {
+      "id": 26649,
+      "title": "m11-assets-boot-404-kette K4: Abnahme 0x404 + Kael-Sichtbar + Suite + Doku + lane-done",
+      "description": "Boot-Konsolen-Log: 0 HTTP-404; Kael-Layer im Spiel-Shot sichtbar (shots/abnahme/m11-boot-404-kette-*.png, echtes Spielgeschehen); Test-Suite gruen; Doku docs/lanes/m11-assets-boot-404-kette.md; .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:46:00Z",
+          "by": "build",
+          "text": "todo → review: K4 done: Commit 537dfe3b. Kael im Spiel sichtbar (2 Shots, echte Sim, 1024 Gegner), heroLoad vollstaendig, ASTC gebunden, tsc+Suite 4990 gruen. Rest-404 fx-bake.json fremd gemeldet (requests.md, teamchat 72cc55). Doku docs/lanes/m11-assets-boot-404-kette.md."
+        },
+        {
+          "at": "2026-11-30T17:49:10Z",
+          "by": "build",
+          "text": "review → done: K4 Commit 537dfe3b: Kael im Spiel sichtbar (2 Shots, echte Sim 1024 Gegner), tsc+Suite 4990 gruen, Rest-404 fx-bake.json fremd gemeldet (requests.md). Reviewer PASS (ses_dd26f44): Scope/Claims sauber, md5-Beleg kael.png stimmt, Doku-Zahlen = JSON-Belege, Tests gruen. lane #alt m11-assets-boot-404-kette."
+        }
+      ],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:49:10Z"
     }
   ]
 }

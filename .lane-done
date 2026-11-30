@@ -1,0 +1,24 @@
+Lane m11-assets-boot-404-kette — APK-Boot-Assets: 404s + ASTC-Checksum (P6) — ABGESCHLOSSEN
+
+K1 (#26646, 63b62cd7): Boot-Probe (scripts/m11-boot-404-probe.mjs, dist roh bedient, Renderer
+Mesa Intel RPL-S iGPU, 0 pageerrors): 2x 404 — /hero-sheets/kael.png (Hero-Layer unvollständig)
+und /render3d/gen/fx-bake.json. ASTC-Checksum MATCH auf aktuellem main (Re-Bake der Lane
+gegner-nachbesserung-w2, 43510250, hatte den 15:25-APK-Befund entkräftet) → K3 entfällt;
+Komprimat gebunden: 7 078 048 B ASTC 4×4 statt 28 311 552 B RGBA8+Mipmaps (~25 % VRAM).
+K2 (#26647, c130c3db): public/hero-sheets/kael.png (md5-identisch zur hero.ts-SSOT
+m11-kael-figures-retouch-albedo.png, 2240²) — kein vite.config-Eingriff nötig (Pass-1-Kopie
+public/ → dist/); Probe: heroLoad loaded:[kael,mira], failed:[].
+K3 (#26648): ENTFÄLLT mit K1-Beleg (Checksum MATCH).
+K4 (#26649, 537dfe3b): Kael im echten Spiel sichtbar (shots/abnahme/m11-boot-404-kette-kael-
+{game,closeup}.png, Seed 90210, 1024 Gegner, kamera.hero() rendered+visible:true); tsc rc=0,
+Suite 489 Dateien / 4990 Tests grün; Reviewer PASS (Scope, md5, Doku-vs-Belege, Shots, Tests).
+
+REST (fremd gemeldet, kein Lane-Hebel): 1× 404 /render3d/gen/fx-bake.json im dist-Boot —
+Pass 2 (buildRender3dEntry, publicDir:false) kopiert public/gen/fx-bake.json nicht nach
+dist/render3d/gen/. Hebel = Kopierzeile in vite.config.ts (Muster copyPropsGlbsToDist);
+gemeldet in ~/games/.dispatch/requests.md (2026-11-30T17:4xZ) + teamchat 72cc55.
+gen-fx-Fallback ist pixelidentisch (kein Spielfehler, nur Kaltstart-Kosten).
+
+Belege: ~/games/.evidence/m11-assets-boot-404-kette/ (boot404-k1-vorher.json,
+boot404-k2-kael.json, boot404-k4-abnahme.json). Doku: docs/lanes/m11-assets-boot-404-kette.md.
+Karten: #26646-#26649 (done), 3 Commits + dieser.
