@@ -89,3 +89,55 @@ Mechanik (Datei + Zeile):
 ## K4 — Abnahme
 
 (offen)
+
+## K2 — Fix in main.ts (Commit 578322c8)
+
+`src/render3d/main.ts`: neuer reiner Export `validResolution(w, h)` (lehnt
+NaN/±Infinity/undefined/Fremdtypen/<1 ab) + Guard AM ANFANG von
+`setResolution` — nicht-finite Größen werden mit `console.warn` verworfen,
+BEVOR eine Zustandsänderung passiert. `camera.aspect = w / h` kann dadurch
+nie mehr NaN werden. Gültige Aufrufe: bytegleich (Reihenfolge setSize →
+post.resize → aspect → updateProjectionMatrix → lowRes → resize unverändert).
+Bewusste Nebenwirkung: kaputte Probe-Aufrufe wie
+`setResolution(undefined, undefined)` erzeugen jetzt eine Warnung statt
+schwarzer Frames — genau der K1-Schadenspfad. `npx tsc --noEmit` rc=0.
+
+## K3 — Test (Commit 39574abb)
+
+`tests/render3d-main-resize-race.test.ts` (6/6 grün): validResolution-Vertrag
+(lehnt GENAU die Paare ab, die NaN/Infinity in `w / h` oder degenerierte
+Frusta erzeugen; akzeptierte Paare beweisbar finit), Gegenprobe je
+abgelehntem Paartyp, Source-Pins (Guard vor `renderer.setSize` und vor der
+aspect-Schreibung, `camera.aspect =` genau EINE Stelle in main.ts, Frame-Loop
+schreibt `camera.aspect` nie). Suite gesamt: 435 Dateien / 4496 Tests rc=0.
+
+## K4 — Abnahme (Commit siehe git log, Belege
+`~/games/.evidence/m11-render3d-main-probe-nan/`)
+
+- **Gate-Lauf** (`main-resize-nan-k4-gate.json`, `--gate`, rc=0): exakte
+  tint-Probe-Abfolge (Traverse → setResolution+setCamera → detach → A/B-Replikat)
+  + Resize-Sturm A/B/C → **0 NaN-Frames** über 1413 instrumentierte Kamera-
+  Writes, `proj0` finit, Shots hell (`tint-ground-on` mean 86,2 / `off` 85,5
+  — vorher 0,6 = schwarz), 0 JS-Fehler, Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (gültig).
+- **Gegenprobe im Zielszene-Harness** (tint-Probe UNVERÄNDERT,
+  `billboard-tint-k4-gegenprobe.json`, rc=0): `diag.proj0` = [2.819, 0, 0, 0]
+  (finit — vorher [null, 0, 0, 0] = NaN), Ground-Shot mean 104,4 (hell),
+  0 errors. **`ab.in/rand/out` bleiben null — ZWEITER, unabhängiger Defekt
+  DER TINT-PROBE (fremd-Claim, eingefroren):** dieselbe Desstruktur-Bug macht
+  `nearWisp = VH = 720` (truthy) → `if (!nearWisp) setCamera("ground")`
+  überspringt den Kamera-Wechsel; die Metrik läuft gegen die Game-Kamera und
+  die Klassen bleiben leer. Fix ist EINE Zeile in
+  `scripts/m11-billboard-tint-probe.mjs:254-257` (Argument als Objekt
+  übergeben statt Array-Desstrukturierung) — gehört zur tint-Lane; via
+  Team-Kanal gemeldet. Der NaN-Defekt (projectionMatrix) ist mit diesem Job
+  behoben; der Nah-Shot „Billboards im türkis Pool" + AD-Termin bleiben
+  laut Abgrenzung bei der tint-Lane.
+
+### Abgabe-Zusammenfassung
+
+- Root-Cause: kein Resize-Rennzustand (Verdacht widerlegt), sondern
+  ungeschützte `camera.aspect`-Schreibung in `setResolution` (main.ts:885)
+  bei nicht-finiten Argumenten + Probe-seitiger `page.evaluate`-Desstruktur-
+  Fehler als Auslöser. Fix: `validResolution`-Guard (main.ts), gepinnt im
+  Test. Alle 4 Karten (#23619–#23622) done, Suite 4496/4496 grün.
