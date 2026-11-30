@@ -1,0 +1,31 @@
+Lane m11-render3d-pickups-live-wiring — DONE (mit offenem Messtor, 2026-11-30T16:1xZ)
+
+Ziel erreicht: Der PickupsLayer (src/render3d/pickups.ts) ist im ECHTEN Spiel-Entry
+verdrahtet und rendert im echten Game-Frame — Gem-XP/Elite-Kristalle kommen im Spiel an
+(Offener Punkt 1 der Lane-Doku m11-render3d-gem-glint-optik geschlossen).
+
+Ergebnisse (K1–K5, Commits 9995fdc6 / e67c0fdb / d2b47197 / 66106a05 / 9919d2d1):
+- K2 Verdrahtung main.ts: PickupsLayer im Boot, EIGENER SimEventRing + EIGENE
+  SimEventsBridge auf derselben SoA-Sicht (Muster fxRing, ein Ring pro Consumer),
+  Frame-Pfad observeTick → drainEvents → stepSim → render. pickups.ts/Rezepte UNVERÄNDERT
+  (Sparkle GENAU 1 px, candleWhite, ~30 % Duty — Source-Pin im Test).
+- K4 Root-Cause-Fix: DoubleSide. Die Instanz-Quads stehen via Rezept auf +Z (q = Identität);
+  alle Spiel-/Sight-Kameras blicken von Süden nach Norden → FrontSide-Culling entfernte
+  ALLE Fragmente (Diagnose: Draw +6 tris bei 0 Pixel, auch mit konstantem Fragment-Shader
+  und ?post=0; im Probe-Entry sichtbar, weil dessen Kamera von Norden blickt). Fix NUR in
+  main.ts: (pickups.mesh.material as THREE.ShaderMaterial).side = THREE.DoubleSide.
+- Abnahme: __lf3dPickups im Live-Entry definiert (Konsolen-Beleg probe.json); Gems im
+  echten Game-Frame sichtbar (shots/abnahme/m11-pickups-live-wiring-game.png + -zoom.png:
+  2 goldene Elite-Oktaheder + roter Gem neben dem Held); 0 JS-Fehler; Renderer Mesa Intel
+  RPL-S (iGPU, kein SwiftShader); npm test 485 Dateien / 4943 Tests grün; npm run build grün.
+
+Offener Punkt (dokumentiert, Bedarf in ~/games/.dispatch/requests.md):
+- Sparkle-Tor der Probe: der rezeptkonforme 1-px-Sparkle ist im Live-Frame sichtbar
+  (blinkende kühl-weiße 3–5-px-Cluster an den Gem-Offsets), aber maschinell nicht
+  attributionsfest — Baseline hat eigene kühle Weiß-Glints (Laterne/Kerzen 31–37 px),
+  der warme Lantern-Tint drückt candleWhite unter jedes Farbtor. Hebel NUR Messung
+  (readPixels am projizierten Gem-Anker über die Blink-Phase oder Quell-Bake-Vergleich);
+  pickups.ts bleibt Erhalt.
+
+Belege: ~/games/.evidence/m11-render3d-pickups-live-wiring/ (probe.json, vorher/nachher-PNGs)
+Doku: docs/lanes/m11-render3d-pickups-live-wiring.md · Board: #26059–#26063 final
