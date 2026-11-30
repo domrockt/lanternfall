@@ -129,6 +129,34 @@ Draw-Vertrag ≤ 12 grün.
   Steins (Kamera vor der Klippenflucht, Muster fels-sued [64, 2]).
 - Build rc=0 (dist kopiert 17 Prop-GLBs inkl. geroell).
 
+### AD-Runde 1 — FAIL 3.5/5 (30.11.) und R2-Fixes (Commit d81ae78f)
+
+AD-Urteil R1: Kontakt-Schatten ✓, harte Kante gebrochen ✓, ABER Geröll
+einwertig schwarz + Nord/Ost zu dünn + unklarer Blob über der Nordmauer.
+Umsetzung R2:
+
+- **Fix 2 (wichtigster) — Lichtantwort:** Ursachenkette gemessen: (a) Schmiede-
+  Albedo `retopo_albedo` mean 64–79/255, Lichtfacetten ~0.7 sRGB, Kluft-Inseln
+  near-black; (b) Vertex-Multiplikator ≤ 1 kann die Nacht-Ambient
+  (applyPropsNightAmbient) nicht kompensieren — Shot-Messung Steine 35 vs.
+  Boden 50 sRGB. Hebel deshalb die MATERIAL-Farbe der geroell-only Shadow-
+  Gruppe (Atlas 1, Keys exakt steine+platte): `PROP_GEROELL_LICHT`
+  {r 3.2, g 3.5, b 3.9} (R1 1.9/2.1/2.4 → gemessen nur 45; R2 ×1.7 → 49–71).
+  Fail-safe: greift nur, wenn die Gruppen-Keys genau die 2 Geröll-Typen sind.
+- **Fix 1 — Dichte:** steine 4 Cluster × 3, platte 3 × 2 je Wandseite
+  (72 Instanzen, 18 je Seite), Größenmix 0.6–1.35, Grab-Tiefe 0–0.15 m
+  (`PROP_WANDFUSS_SCALE`/`PROP_WANDFUSS_SINK_M`, „teils halb vergraben").
+- **Fix 3 — Blob nord:** war die eigene Schwarz-Silhouette des Clusters vor
+  der hellen Mauer — mit Fix 2 als Fels lesbar (kein Fremd-Objekt).
+- Reviewer-Should übernommen: Hash-Strides benannt
+  (WANDFUSS_GUARD_MAX/SLOT_STRIDE/CLUSTER_STRIDE, kollisionsfrei), count-
+  Kommentar korrigiert (Legacy, im wandfuss-Pfad ungenutzt).
+- Test-Pins aktualisiert (10 Tests grün): Dichte-Kopplung dokumentiert,
+  Größen-/Grab-Mix, PROP_GEROELL_LICHT.
+- Beobachtung dokumentiert (kein Fix): sued-Cluster neben Leucht-Pilz/Wisp-
+  Lichtern reagieren verstärkt (Material-Faktor × Punktlicht) — AD-Frage in
+  R2 explizit vorgelegt.
+
 ## Offene Punkte
 
 - AD-Urteil K5: (offen, läuft)
