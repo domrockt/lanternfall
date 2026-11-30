@@ -218,6 +218,45 @@ import { clampSimSeconds, dayNightInto, NIGHT_EXPOSURE, type DayNightSample } fr
 const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
 const EXPOSURE_GATE_HI = 0.33;
 
+// Grade-Knee (diese Lane, Fix-Urteil der Lane m11-render3d-bodenlicht-pool,
+// Falsifikation 2026-11-29): die Grade-Stufe klemmt hart — oben ab
+// sRGB 0,9 (Grade-Ausgang 1,0; im Final-Render sitzt der R-Kanal des
+// Lantern-Kerns bei p50 = p95 = 217 = 1,0 × NIGHT_EXPOSURE 0,85 × 255,
+// clampRShare 88,9 % der inside-Pixel). MINIMALER Hebel: der Overrange des
+// Grade-Ausgangs wird weich komprimiert statt hart geklemmt — monotone, C0-
+// stetige Schulterkurve; außerhalb der Knie-Region ([KNEE_HI, GRADE_XMAX])
+// ist der Pfad bytegleich zum Stand ohne Knee (Erhalt-Pflicht: post-grade/
+// night-exposure/glow-tonung/post-dim-glow). Parameter EINMAL festgelegt
+// (kein Suchlauf): KNEE_HI = 0,95 hält die Schulter schmal (nur der
+// geklemmte Kernbereich wird angehoben, Korrektur ≤ 0,025 sRGB an der
+// Stichstelle), KNEE_LO = 0,06 hält den Toe fern der unlit-Rechtecke
+// (deren B-Ausgang 0,125 → bytegleich) und hebt geklemmte B-Pixel um
+// ≤ 0,028 sRGB — genug, um den B≤2-Anteil zu senken, ohne Grauschleier
+// (die Richtung R≫G≫B bleibt, nur die flache 0 bekommt Bodenspanne).
+export const GRADE_KNEE_HI = 0.95; // Schulter-Beginn (Grade-Ausgang, sRGB)
+export const GRADE_KNEE_LO = 0.06; // Toe-Ende (Grade-Ausgang, sRGB)
+// Grade-Ausgangsbereich für Eingang [0,1]: (v - 0.5) * GRADE_CONTRAST + 0.5
+export const GRADE_XMIN = (0.0 - 0.5) * GRADE_CONTRAST + 0.5; // -0.125
+export const GRADE_XMAX = (1.0 - 0.5) * GRADE_CONTRAST + 0.5; // 1.125
+
+/** TS-Spiegel des Grade-Knees (Shader-Pfad unten, gepinnt in
+ * tests/render3d-boden-post-lichtkreis.test.ts): monotone, C0-stetige
+ * Kompression der Grade-Overranges statt harter Klemme.
+ *   x > KNEE_HI: Schulter [KNEE_HI, GRADE_XMAX] → [KNEE_HI, 1] (quadr. ease-out)
+ *   x < KNEE_LO: Toe [GRADE_XMIN, KNEE_LO] → [0, KNEE_LO]      (quadr. ease-in)
+ *   sonst: identisch (bytegleich zum Stand ohne Knee). */
+export function gradeKnee(x: number): number {
+  if (x > GRADE_KNEE_HI) {
+    const t = Math.min(1, Math.max(0, (x - GRADE_KNEE_HI) / (GRADE_XMAX - GRADE_KNEE_HI)));
+    return GRADE_KNEE_HI + (1 - GRADE_KNEE_HI) * (1 - (1 - t) * (1 - t));
+  }
+  if (x < GRADE_KNEE_LO) {
+    const s = Math.min(1, Math.max(0, (x - GRADE_XMIN) / (GRADE_KNEE_LO - GRADE_XMIN)));
+    return GRADE_KNEE_LO * s * s;
+  }
+  return x;
+}
+
 /**
  * uTime-Quelle für die animierte Körnung (m11-render3d-post-tsec K1):
  * Quell-Rangfolge je Stufe: explizites tSec-Argument > main-Lane-Messwert
@@ -404,7 +443,18 @@ void main() {
   // Kontrast um die Bildmitte gibt die durch den Encode angehobenen Schatten
   // anteilig zurück (game: Michelson 0,36→0,17 Vorher; Zielkorridor in der
   // Lane-Doku festgelegt VOR der Messung). Kein neuer Pass.
-  color = clamp((color - vec3(0.5)) * uGrade + vec3(0.5), 0.0, 1.0);
+  vec3 graded = (color - vec3(0.5)) * uGrade + vec3(0.5);
+  // Grade-Knee (diese Lane, Kommentar bei GRADE_KNEE_HI): die harten Klemmen
+  // der Grade-Stufe (oben ab sRGB 0,9 → R p50=p95=217 im Lantern-Kern,
+  // unten ab sRGB 0,1 → B p50=1, Chroma-Crush) löschen die Bodentextur-
+  // Struktur im Lichtkreis. Overrange wird weich komprimiert statt geklemmt —
+  // außerhalb der Knie-Regionen bytegleich zum Stand ohne Knee.
+  vec3 kt = clamp((graded - vec3(${GRADE_KNEE_HI.toFixed(2)})) / vec3(${(GRADE_XMAX - GRADE_KNEE_HI).toFixed(4)}), 0.0, 1.0);
+  vec3 hiOut = vec3(${GRADE_KNEE_HI.toFixed(2)}) + (vec3(1.0) - vec3(${GRADE_KNEE_HI.toFixed(2)})) * (1.0 - (1.0 - kt) * (1.0 - kt));
+  vec3 ks = clamp((graded - vec3(${GRADE_XMIN.toFixed(4)})) / vec3(${(GRADE_KNEE_LO - GRADE_XMIN).toFixed(4)}), 0.0, 1.0);
+  vec3 loOut = vec3(${GRADE_KNEE_LO.toFixed(2)}) * ks * ks;
+  color = mix(loOut, graded, step(vec3(${GRADE_KNEE_LO.toFixed(2)}), graded));
+  color = mix(color, hiOut, step(vec3(${GRADE_KNEE_HI.toFixed(2)}), graded));
 
   // Exposure (m11-render3d-night-exposure, nach dem Grade-Pfad): belichtete
   // Nahe abdunkeln, dunkle Moordistanz unberührt (Luminanz-Gate, Konstanten-
