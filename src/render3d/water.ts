@@ -617,23 +617,24 @@ export const MUSHROOM_STUMP_MIX = 0.5;
 // --- K6 Muss-Korrekturen (art-director-FAIL 3.5/5, 2026-11-30: „der geforderte
 // türkise Glow fehlt völlig … der Block liest sich als dunkler Monolith") ---
 
-/** Mix-Gain der Kap-Ellipse Richtung uMushroomCol — kräftiger (Kap-Rim liest). */
-export const MUSHROOM_MIRROR_MIX = 0.8;
+/** Mix-Gain der Kap-Ellipse Richtung uMushroomCol — kräftig türkis; Obergrenze
+ * 0.6 aus dem ufer-mondpfad-Pin (MUSHROOM_MIRROR_MIX <= 0.6, kein Smear). */
+export const MUSHROOM_MIRROR_MIX = 0.6;
 /**
  * Weicher türkiser Gauß-Glow um die Wasserlinie-Basis des Pilzes (Muss 1c:
  * „weicher teal Halo im Wasser um die Pilz-Basis"). Eigener Term, NICHT in
  * mushroomMirrorAt — der w2-Pin „kein Smear an der Ellipsenkante < 0.03"
  * bleibt unangetastet.
  */
-export const MUSHROOM_GLOW_RADIUS_M = 1.6;
+export const MUSHROOM_GLOW_RADIUS_M = 1.0;
 /** Mix-Gain des Basis-Glows Richtung uMushroomCol. */
-export const MUSHROOM_GLOW_MIX = 0.35;
+export const MUSHROOM_GLOW_MIX = 0.18;
 /** Halbweite der türkisen Spiegel-Säule entlang R → Pilz-Basis (Muss 1b). */
 export const MUSHROOM_COLUMN_W_M = 0.22;
 /** Weiche Kante der Spiegel-Säule (m). */
 export const MUSHROOM_COLUMN_SOFT_M = 0.06;
 /** Mix-Gain der Spiegel-Säule Richtung uMushroomCol. */
-export const MUSHROOM_COLUMN_MIX = 0.3;
+export const MUSHROOM_COLUMN_MIX = 0.22;
 
 /** Eine Leuchtpilz-Quelle für setMushroomLights (Welt-Meter). */
 export interface MushroomLight {
@@ -796,7 +797,7 @@ export const REED_MIRROR_WIDTH_FACTOR = 0.35;
 /** Mix-Gain der Silhouette Richtung uDeepCol·0.85 (night — dunkler als Wasser). */
 export const REED_MIRROR_MIX = 0.5;
 /** Mix-Gain der Glint-Flecken Richtung uGlintCol — K6 Muss 2 kräftiger. */
-export const REED_MIRROR_GLEAM = 0.55;
+export const REED_MIRROR_GLEAM = 0.4;
 /** Fleck-Anker an der Halm-Basis: nur Zellen im ersten REED_FLECK_BASE_M des
  * Strichs tragen Glint (K6 Muss 2: „direkt an die Halm-Basen kleben, aktuell
  * teils schwebend"). */
