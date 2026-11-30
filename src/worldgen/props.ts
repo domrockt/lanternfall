@@ -731,3 +731,45 @@ export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, op
   out.sort(comparePropInstances);
   return out;
 }
+
+/**
+ * Lane m11-render3d-wisp-ruinen-anker K1 (#23723): Anker-Quelle „sichtbare
+ * Ruinen“ — rein lesender Export für die WISP-Cluster-Bindung in
+ * `src/render3d/details.ts` (dort lag vorher der Zugriffslücke: Ruinen-
+ * Positionen liegen in der props-Ebene, details.ts hatte keinen Zugriff).
+ *
+ * Definition „sichtbare Ruine“: die Ruinen-LANDMARKS — die handgebauten
+ * Struktur-Typen des Ruinen-Sets (Statue, Brunnen, Treppe, Torbogen). Mauern,
+ * Zäune, Gräber und Säulen sind Streu-Requisiten (densityPerChunk ≥ 2, oft
+ * > 100 Instanzen feldweit) und tragen keine Cluster — bei Seed 1234 sind die
+ * vier Landmark-Typen je genau 1× platziert (Präsenz-Garantie) und dadurch
+ * feldweit sichtbar. `ruin_chapel_wall` bleibt bewusst DRAUSSEN: 6 Streu-
+ * Instanzen, die Kapellen-Vignette hat in Seed 1234 nicht gezündet (keine
+ * Kapellen-Site im Feld) — siehe docs/lanes/m11-render3d-wisp-ruinen-anker.md.
+ *
+ * Kein Verhalten geändert: die Funktion filtert/platziert nichts neu, sie
+ * liest nur die übergebenen Instanzen (Platzierung bleibt placeProps).
+ */
+export const RUIN_LANDMARK_TYPE_IDS: readonly string[] = [
+  "ruin_statue",
+  "ruin_well",
+  "ruin_stairs",
+  "ruin_fallen_arch",
+];
+
+/** Ein Ruinen-Anker: Position + TypeId einer sichtbaren Ruine (lesend). */
+export interface RuinAnchor {
+  typeId: string;
+  x: number;
+  y: number;
+}
+
+/** Filtert die sichtbaren Ruinen-Landmarks aus einer Platzierungsliste
+ *  (rein lesend, Ausgabe total-geordnet über (x, y, typeId) — gleicher
+ *  Stil wie comparePropInstances, deterministisch ohne Scan-Bias). */
+export function ruinLandmarks(props: readonly PropInstance[]): RuinAnchor[] {
+  return props
+    .filter((p) => RUIN_LANDMARK_TYPE_IDS.includes(p.typeId))
+    .map((p) => ({ typeId: p.typeId, x: p.x, y: p.y }))
+    .sort((a, b) => (a.x !== b.x ? (a.x < b.x ? -1 : 1) : a.y !== b.y ? (a.y < b.y ? -1 : 1) : a.typeId < b.typeId ? -1 : 0));
+}
