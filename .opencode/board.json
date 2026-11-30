@@ -38594,19 +38594,36 @@
       "id": 22930,
       "title": "m11-ladezeit-atlasbake K1: Vorher-Probe host-seitig (buildRuntimeAtlas + createFxTextures, 3 Läufe, Median/p95, Bitgleich-Anker) -> before.json",
       "description": "scripts/m11-ladezeit-atlasbake-probe.mjs misst host-seitig die Stufen-Dauern buildRuntimeAtlas + createFxTextures (3 Läufe, Median/p95) und hashed Sample-Texturen als Bitgleich-Anker. Ergebnis: ~/games/.evidence/m11-ladezeit-atlasbake/before.json. Abnahme-Kriterium: JSON existiert, beide Stufen mit Median+p95, Bitgleich-Hashes der Sample-Texturen enthalten. Kontext: Basis-Baseline Gerät ~/games/.evidence/m11-ladezeit-geraet/baseline.json (runtime-atlas 1788 ms + fx 1751 ms, Main-APK 44020b0d); ABER merged Lane m11-gfx-ladezeit-bake (2e1ee934, 1a124001) hat Inventar-Hash + FX-Bake bereits im Code — K1 misst den Ist-Stand als Referenz für diese Lane.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:57:50Z",
+          "by": "build",
+          "text": "doing → done: K1 erledigt (Commit 31aa7a7f + WIP 7f1e2c4e mit Instrumentierung): before.json in ~/games/.evidence/m11-ladezeit-atlasbake/, fx 177,8 ms / runtime-atlas 581,1 ms Median, Breakdown: runtime-atlas 99,4 % registerMs (CanvasTexture.add refresh = Full-Re-Upload), fx 99 % addMs; Anker stabil, 0 jsErrors, Renderer Mesa Intel RPL-S. Wichtiger Befund: Pixel-Hash + FX-Bake bereits durch gemergte Lane m11-gfx-ladezeit-bake im Code."
+        }
+      ],
       "created": "2026-11-29T23:34:38Z",
-      "updated": "2026-11-29T23:34:38Z"
+      "updated": "2026-11-29T23:57:50Z"
     },
     {
       "id": 22931,
       "title": "m11-ladezeit-atlasbake K2: runtime-atlas Kaltstart-Arbeit senken — Inventar-Hash-Status prüfen + Restkosten-Zerlegung, Fix mit Fehlinvalidierungs-Test",
       "description": "Pixel-Hash ist durch Inventar-Hash ersetzt (2e1ee934, Lane m11-gfx-ladezeit-bake, Rest ~1,6 s auf Gerät). Diese Karte: Restkosten von buildRuntimeAtlas zerlegen (Sammeln/Hash, Packen, drawImage, addCanvas/Upload, Frame-Registrierung) und den größten Hebel fixen (Build-Time-Bake analog bakeStaticAtlas ODER billiger Cache), Verhalten bitgleich. Fehlinvalidierung ausschließen (Test: geänderte Quelle -> neuer Atlas). Abnahme: Median buildRuntimeAtlas >= 50 % reduziert gegen K1 (host-Beleg), Bitgleich-Test grün.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-29T23:57:50Z",
+          "by": "build",
+          "text": "backlog → doing: K2 startet: Fix = Frame-Registrierung ohne per-Frame Full-Re-Upload (Texture.prototype.add bypass + ein refresh), Bitgleich via Probe-Anker + Test."
+        },
+        {
+          "at": "2026-11-30T00:09:12Z",
+          "by": "build",
+          "text": "Supervisor-Steer (30.11.) befolgt: keine Phaser-Dist-Analyse mehr. K2 kleiner Schritt: Inventar-Hash (Quellpfad/Instanz+Groesse+Cut-Rect, seit 2e1ee934 in atlas.ts) + Invalidierungs-Test 'geaenderte Quelle -> neuer Atlas'; gemessener Rest-Treiber bleibt addCanvas/CanvasTexture-Konstruktor (543/549 ms, Breakdown before.json) — Alternative Build-Time-Bake analog bakeStaticAtlas wird geprueft (bakeAtlas.ts, Registrierungs-Pfad vergleichen)."
+        }
+      ],
       "created": "2026-11-29T23:34:38Z",
-      "updated": "2026-11-29T23:34:38Z"
+      "updated": "2026-11-30T00:09:12Z"
     },
     {
       "id": 22932,

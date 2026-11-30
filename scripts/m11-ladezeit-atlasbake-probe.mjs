@@ -114,7 +114,12 @@ async function oneRun(n) {
             }))
             .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
         : [];
-      const atlasCanvas = atlas ? atlas.getSourceImage() : null;
+      const atlasCanvas0 = atlas ? atlas.getSourceImage() : null;
+      // WebGL-Registrierungspfad (K2 atlasbake): Quelle ist ein GL-Wrapper,
+      // der CPU-Canvas haengt an __lfAtlasCanvas (Probe-Hook in atlas.ts).
+      const atlasCanvas = (atlasCanvas0 && atlasCanvas0 instanceof HTMLCanvasElement)
+        ? atlasCanvas0
+        : ((window.__lfAtlasCanvas ?? null));
       const sourceHashes = [];
       const atlasHashes = [];
       for (const f of frames) {
