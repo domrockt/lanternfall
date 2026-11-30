@@ -89,16 +89,15 @@ const SSOT_CHECK_FN = `
     const offersMatch = cards.length === exp.length
       && cards.every((c, i) => c.name === exp[i].name && c.level === exp[i].level);
     const hints = vm.hints.map((h) => h.text);
-    const expectedHints = lf.levelup.expectedHints();
-    const hintsMatch = expectedHints.length === 0
-      ? hints.length === 0
-      : hints.some((t) => t.includes(expectedHints[0].toUpperCase()));
+    // Hint-Gate bewusst NICHT hier (expectedHints = Post-Grant-Build) — die
+    // Erfassung der Zeilen ist im EREIGNIS-Moment (vor dem Grant); das Gate
+    // wertet die Texte in der Node-Seite aus (Schritt-3-Beleg).
     return {
-      ok: offersMatch && hintsMatch,
-      offersMatch, hintsMatch,
+      ok: offersMatch,
+      offersMatch,
       level: (lf.levelup.fields() ?? {}).level ?? null,
       build,
-      cards, exp, hints, expectedHints,
+      cards, exp, hints,
       frame: vm.frame,
     };
   }
@@ -166,22 +165,30 @@ async function main() {
 
   // ── Schritt 3: Evolutionspfad über die ECHTE Layer-API erreichbar machen ──
   // (Debug-Inszenierung, Muster bosses.spawn; applyOffer = echte Progressions-
-  // API des Layers, kein Build-Direktzugriff). Danach nächstes echtes
-  // LEVEL_UP → hint-Zeilen aus evolutionReadyList(ember 8 + tome 1).
+  // API des Layers, kein Build-Direktzugriff). EINZEL-Level-Grants (grantXp(1)
+  // bis das Panel öffnet): das Ereignis, das die Schwelle kreuzt, erfasst die
+  // hint-Zeilen im Fan-out VOR dem Grant des Layers — der Besitz IM Ereignis-
+  // Moment (wie v1) ist frost 8 + hourglass 1 → Evolution bereit.
   await page.evaluate(() => window.__lf3d.levelup.applyOffer({
-    kind: "weapon", id: "ember", name: "Glutfunke", description: "Debug-Inszenierung Probe",
+    kind: "weapon", id: "frost", name: "Frostnova", description: "Debug-Inszenierung Probe",
     level: 8, isNew: false, iconColor: 0,
   }));
   await page.evaluate(() => window.__lf3d.levelup.applyOffer({
-    kind: "passive", id: "tome", name: "Arkanes Buch", description: "Debug-Inszenierung Probe",
+    kind: "passive", id: "hourglass", name: "Sanduhr", description: "Debug-Inszenierung Probe",
     level: 1, isNew: true, iconColor: 0,
   }));
-  const grant2 = await page.evaluate(() => window.__lf3d.grantXp(64));
-  await page.waitForFunction(() => window.__lf3d?.levelup?.open() === true, {
-    timeout: 10000, polling: 100,
-  });
+  const preBuild = await page.evaluate(() => window.__lf3d.levelup.build());
+  const preHasL8Weapon = preBuild.weapons.some((w) => w.level >= 8);
+  const preHasPassive = preBuild.passives.length > 0;
+  for (let i = 0; i < 200; i++) {
+    if (await page.evaluate(() => window.__lf3d.levelup.open())) break;
+    await page.evaluate(() => window.__lf3d.grantXp(1));
+  }
   const check2 = await page.evaluate(`(${SSOT_CHECK_FN})()`);
-  result.steps.push({ step: "evolutionspfad-hints", grantLevel: grant2, check: check2 });
+  result.steps.push({ step: "evolutionspfad-hints", preBuild, check: check2 });
+  const hintsFromRealPath = check2.hints.length > 0
+    && check2.hints.some((t) => t.startsWith("EVOLUTION BEREIT"))
+    && preHasL8Weapon && preHasPassive;
 
   // ── Schritt 4: Panel-Krop (4x nearest, art-director-fähig) ────────────────
   const crop = await page.evaluate(() => {
@@ -214,7 +221,7 @@ async function main() {
     panelUnder10s: panelAfterMs < 10000,
     buildNonEmpty,
     offersMatchSsot: check1.offersMatch === true,
-    hintsFromRealPath: check2.hintsMatch === true && check2.expectedHints.length > 0,
+    hintsFromRealPath,
     offersStillMatchAfterEvolution: check2.offersMatch === true,
     inputPickCloses: true,
     ringDroppedZero: dropped === 0,
