@@ -252,6 +252,103 @@ function buildCracks(s: number, seed: number, crack: Uint8Array, value: Float32A
   }
 }
 
+/** Ein Geröllstein (Ellipsen-Stempel) im Fuß-Band. */
+export interface RockFussStone {
+  x: number; y: number; rx: number; ry: number; tone: number;
+}
+/** Ein Geröll-Cluster: Zentrum + 3–6 Steine drumherum (AD-Punkt 3b). */
+export interface RockFussCluster {
+  cx: number; cy: number; stones: RockFussStone[];
+}
+
+/** Einzelstein stempeln (Wrap horizontal, Fuß-Band wrapt NICHT vertikal, G1). */
+function stampStone(
+  s: number,
+  seed: number,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  tone: number,
+  rubble: Uint8Array,
+  data: Uint8Array,
+): void {
+  const R = Math.ceil(Math.max(rx, ry));
+  for (let dy = -R; dy <= R; dy++) {
+    for (let dx = -R; dx <= R; dx++) {
+      const ex = dx / rx;
+      const ey = dy / ry;
+      if (ex * ex + ey * ey > 1) continue;
+      const ix = (((Math.floor(x) + dx) % s) + s) % s; // horizontal gekachelt
+      const iy = Math.floor(y) + dy;
+      if (iy < 0 || iy > s - 1) continue; // Fuß-Band wrapt NICHT vertikal (G1)
+      const ii = iy * s + ix;
+      rubble[ii] = Math.max(rubble[ii], 1);
+      // Lichtkante oben-links, Kern mittel, kein Schatten unten (Kontakt).
+      const light = ey < -0.35 && ex < 0.2;
+      const v = (light ? 0.62 : 0.3 + tone * 0.22) + (hash2(dx, dy, seed ^ 0x0f04) - 0.5) * 0.06;
+      const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
+      writePx(data, ii, ROCK_RAMP_FUSS[ci]);
+    }
+  }
+}
+
+/**
+ * Geröll-Cluster am Wandfuß (AD-Punkt 3b: 40–50 Cluster-Zentren mit je 3–6
+ * Steinen statt 190 Einzelstreuung). Deterministisch je Seed; Zentren liegen
+ * im Fuß-Band (Abstand zum Boden ≥ 6 px, Oberkante ≤ ROCK_FUSS_M), mit
+ * Mindestabstand (Jitter-Gitter + Annahme-Lauf mit festem Limit, kein
+ * Hand-Tuning-Loop). Horizontal gekachelt (Abstand über die Naht mitgerechnet).
+ */
+export function buildRockFussStones(seed: number): RockFussCluster[] {
+  const s = ROCK_TEX_PX;
+  const nClusters = 40 + Math.floor(hash2(11, 3, seed ^ 0x0f05) * 11); // 40..50
+  // Mindestabstand zwischen Zentren: größter Steinradius ~6 + Lichtkante →
+  // 20 px halten Cluster auch im Masken-Bild getrennt (Naht-Wrap beachtet).
+  const minD2 = 20 * 20;
+  const centers: { x: number; y: number }[] = [];
+  // Fester Iterationslauf (kein Such-Loop): 6× Übersampling, Kandidaten in
+  // fester Reihenfolge, Abnahme sobald nClusters erreicht.
+  for (let c = 0; centers.length < nClusters && c < nClusters * 6; c++) {
+    const x = hash2(c, 21, seed ^ 0x0f05) * s;
+    const fromBottom = 6 + Math.pow(hash2(c, 22, seed ^ 0x0f05), 0.8) * (ROCK_FUSS_M - 14);
+    const y = s - 1 - fromBottom;
+    let ok = true;
+    for (const p of centers) {
+      let dxx = Math.abs(p.x - x);
+      if (dxx > s / 2) dxx = s - dxx; // Naht-Wrap
+      const dyy = p.y - y;
+      if (dxx * dxx + dyy * dyy < minD2) { ok = false; break; }
+    }
+    if (ok) centers.push({ x, y });
+  }
+  const clusters: RockFussCluster[] = [];
+  for (let ci = 0; ci < centers.length; ci++) {
+    const { x: cx, y: cy } = centers[ci];
+    const nStones = 3 + Math.floor(hash2(ci, 31, seed ^ 0x0f06) * 4); // 3..6
+    // Kern-Stein am Zentrum; Satelliten GARANTIERT überlappend (Abstand <
+    // Kern-Radius) → je Cluster genau eine Silhouette, keine Splitter.
+    const coreRx = 4.5 + hash2(ci, 32, seed ^ 0x0f06) * 1.5;
+    const coreRy = (3.4 + hash2(ci, 33, seed ^ 0x0f06) * 1.6) * 0.8;
+    const stones: RockFussStone[] = [{
+      x: cx, y: cy, rx: coreRx, ry: coreRy, tone: hash2(ci, 34, seed ^ 0x0f06),
+    }];
+    for (let k = 1; k < nStones; k++) {
+      const ang = hash2(ci, 40 + k * 2, seed ^ 0x0f06) * Math.PI * 2;
+      const dist = coreRx * 0.55 + 1;
+      stones.push({
+        x: cx + Math.cos(ang) * dist,
+        y: cy + Math.sin(ang) * dist * 0.6,
+        rx: 2.5 + hash2(ci, 60 + k, seed ^ 0x0f06) * 2,
+        ry: (2.2 + hash2(ci, 80 + k, seed ^ 0x0f06) * 1.8) * 0.8,
+        tone: hash2(ci, 100 + k, seed ^ 0x0f06),
+      });
+    }
+    clusters.push({ cx, cy, stones });
+  }
+  return clusters;
+}
+
 /**
  * Erzeugt eine der drei Fels-Kacheln.
  * Deterministisch: gleicher (kind, seed) → byteidentische Pixel.
@@ -348,32 +445,11 @@ export function makeRockTextureData(
         }
       }
     }
-    // Geröllsteine: Ellipsen-Stempel mit Wrap, Dichte wächst zum Boden.
-    const stones = 190;
-    for (let k = 0; k < stones; k++) {
-      const x = hash2(k, 1, seed ^ 0x0f03) * s;
-      const yBias = Math.pow(hash2(k, 2, seed ^ 0x0f03), 0.6); // mehr unten
-      const y = s - 4 - yBias * (ROCK_FUSS_M + 40);
-      const rx = 2 + hash2(k, 3, seed ^ 0x0f03) * 4;
-      const ry = (2 + hash2(k, 4, seed ^ 0x0f03) * 3) * 0.8;
-      const tone = hash2(k, 5, seed ^ 0x0f03);
-      const R = Math.ceil(Math.max(rx, ry));
-      for (let dy = -R; dy <= R; dy++) {
-        for (let dx = -R; dx <= R; dx++) {
-          const ex = dx / rx;
-          const ey = dy / ry;
-          if (ex * ex + ey * ey > 1) continue;
-          const ix = (((Math.floor(x) + dx) % s) + s) % s; // horizontal gekachelt
-          const iy = Math.floor(y) + dy;
-          if (iy < 0 || iy > s - 1) continue; // Fuß-Band wrapt NICHT vertikal (G1)
-          const ii = iy * s + ix;
-          rubble[ii] = Math.max(rubble[ii], 1);
-          // Lichtkante oben-links, Kern mittel, kein Schatten unten (Kontakt).
-          const light = ey < -0.35 && ex < 0.2;
-          const v = (light ? 0.62 : 0.3 + tone * 0.22) + (hash2(dx, dy, seed ^ 0x0f04) - 0.5) * 0.06;
-          const ci = rampIndex(RAMP_LUM.fuss, Math.max(0, Math.min(0.95, v)));
-          writePx(data, ii, ROCK_RAMP_FUSS[ci]);
-        }
+    // Geröllsteine: gebündelte Cluster am Fuß (AD-Punkt 3b) — siehe
+    // buildRockFussStones unten.
+    for (const cl of buildRockFussStones(seed)) {
+      for (const st of cl.stones) {
+        stampStone(s, seed, st.x, st.y, st.rx, st.ry, st.tone, rubble, data);
       }
     }
   }

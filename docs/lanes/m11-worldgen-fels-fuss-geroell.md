@@ -22,13 +22,38 @@ bündeln — 40–50 Cluster-Zentren mit 3–6 Steinen statt 190 Einzelstreuung 
   `ROCK_FUSS_M+40` über dem Boden) — deshalb die verstreuten Einzelsteine über der
   ganzen Kachelhöhe im 2×-Crop sichtbar.
 
-## K2 — buildStones auf Cluster umstellen (#23660)
+## K2 — buildStones auf Cluster umstellen (#23660) — ERLUEDIGT
 
 Zielmetrik VOR dem Tuning fixiert (Probe misst dieselbe Größe wie K1):
 - Cluster-Zentren: **40–50** (Connected Components der rubble-Maske über alle Seeds im Band)
 - Steine je Cluster: **3–6** (Stamp-Gruppen um ein Zentrum)
 - Silhouette: Steine konzentriert am Fuß (Kontakt-/Geröll-Band), keine Einzel-Pixelstreuung
   im oberen Kachelbereich; G1–G5 der Basistextur bleiben grün (B−R ≤ ~14, Naht, 128 T/m).
+
+Ergebnis (1 begrenzte Tuning-Iteration: Satelliten garantiert überlappend um einen
+Kern-Stein, sonst splitten Masken-Komponenten):
+- `buildRockFussStones(seed)` (neu, exportiert): 40–50 Zentren (Jitter-Gitter,
+  Mindestabstand 20 px inkl. Naht-Wrap, fester Annahme-Lauf 6× Übersampling),
+  je Cluster Kern-Stein (rx 3,5–6) + 2–5 überlappende Satelliten → 3–6 Steine.
+- Nachher-Messung (Probe, gleiche Methode wie K1, finale Radien): **44–47
+  Masken-Komponenten** über 5 Seeds, `inBand: true` für alle, keine Komponenten
+  ≤ 2 px, größte Komponente 102–110 px, Geröll-Pixel im Fuß-Band ~6.200 →
+  ~3.500–3.800 (gebündelte Haufen statt Fläche).
+- **Minimaler Fremd-Griff (begründet):** `tests/worldgen-rocktex.test.ts` pinnte
+  `rubbleBottom > 4096` — das war die Fläche des ALTEN Streu-Verhaltens (190
+  Einzelpunkte, ~6.200 px), das diese Karte per AD-Beschluss ersetzt. Eine
+  Schwelle auf > 2800 geändert (neues Cluster-Verhalten, Messwert ~3.500–3.800,
+  Beleg oben); Rest der Datei unangetastet. Per Team-Kanal an die fels-tex-Lane
+  gemeldet.
+- Gates: fels-tex-Probe G1–G5 **alle PASS** (allPass: true, Seed 118990).
+- Neuer Abnahme-Bogen: `shots/abnahme/m11-fels-fuss-kontaktbogen.png`
+  (Basis/Krone/Fuß, 2× nearest; das fels-tex-Bogen-File blieb unangetastet).
+- JSON: `~/games/.evidence/m11-worldgen-fels-fuss-geroell/fels-fuss-vorher.json`
+  (K1-Ist) + `fels-fuss-nachher.json` (K2, 2 Tuning-Iterationen, finale Radien).
+- Suite-Hinweis: `npm test` 434 Files, 1 Flaky-Timeout in
+  `tests/render3d-groundtex-chunkvariant.test.ts` (Regressions-Pin aus WIP-Commit
+  5e536757 der Lane m11-render3d-groundtex-chunkvariant, unberuehrt von rocktex);
+  standalone PASS (10/10). Nicht von dieser Lane behoben (fremde Datei).
 
 ## ERHALT-PFlicht
 
