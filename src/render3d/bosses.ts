@@ -2882,26 +2882,40 @@ export function covenRoleOf(partId: string): CovenRole | null {
  * Rezepte bleiben unverändert.
  *
  * K1-Ist (composition.json-Ziel): spread 1,6 m, depth 0,3 m, alle dir 0,
- * Akolythen 1,8 m. Messung: siehe docs/lanes/m11-render3d-coven-gruppe.md.
- * K2-Fix (belegt): spread 2,35 m — Silhouetten-Lücke >= 8 px @1280 und keine
- * Interpenetration; Akolythen 2,4 m — Boss-Größenband 2,4–3,0 m (Priesterin
- * bleibt mit 3,0 m dominant); Facing leicht nach innen zur Priesterin.
+ * Akolythen 1,8 m. Befund: Akolythen 9,7–10,1 % Bildhöhe / 1,8 m (Band
+ * 2,4–3,0 m und >= 15 % verletzt), Lücke priesterin/akolyth2 exakt 8 px
+ * (keine Reserve). Messung: docs/lanes/m11-render3d-coven-gruppe.md.
+ * K2-Fix (belegt): spread 2,35 m — bei den höheren Silhouetten bleibt jedes
+ * Paar >= 8 px getrennt (Überdeckung 0); Akolythen 2,75 m — im Boss-Band und
+ * >= 15 % Bildhöhe bei Game-Kamera (1,8 m reichten perspektivisch nur für
+ * ~10 %); Priesterin bleibt mit 3,0 m dominant. Facing bleibt 0 (Front zum
+ * Spieler): für eine Drehung gibt es keinen Messbefund, das wäre Blind-Tuning.
  */
 export const COVEN_GROUP = {
   /** Halber seitlicher Abstand der Akolythen von der Priesterin (Meter). */
-  spreadM: 1.6,
+  spreadM: 2.35,
   /** Tiefenstaffelung der Akolythen (+ = hinter der Priesterin, Meter). */
   depthM: 0.3,
   /** Blickrichtung je Rolle (8er-Oktanten, 0 = Front zur Kamera). */
   facing: { priesterin: 0, akolyth1: 0, akolyth2: 0 } as Record<CovenRole, number>,
   /** Billboard-Welthöhen (Meter): Priesterin dominant im Boss-Band. */
-  heightsM: { priesterin: 3.0, akolyth1: 1.8, akolyth2: 1.8 } as Record<CovenRole, number>,
+  heightsM: { priesterin: 3.0, akolyth1: 2.75, akolyth2: 2.75 } as Record<CovenRole, number>,
   /** Geforderte sichtbare Silhouetten-Lücke bei 1280 px Breite. */
   minGapPx: 8,
   /** Kontaktschatten je Figur (Anteil der Höhe, Bestandsvertrag 0,55). */
   shadowScaleFrac: 0.55,
   /** Fuß-Lift über dem Gelände (Meter, Bodenkontakt). */
   groundLiftM: 0,
+  /**
+   * Unterer Alpha-Rand des Subjekt-Sheets (Anteil der Zellhöhe): die
+   * Atlas-Zellen haben transparente Zeilen unter den Füßen, dadurch schwebte
+   * die Figur um genau diesen Anteil über dem Kontaktschatten (K1: 1,8 m
+   * Akolyth ≈ 6 px, nach Höhen-Fix 2,75 m ≈ 8,7 px > 8-px-Grenze). Werte
+   * gemessen aus `<id>/atlas.png`, dir 0, MINIMUM über die 8 Frames — das ist
+   * die Bodenkontakt-Pose; die übrigen Frames heben die Füße (Laufzyklus) und
+   * schweben bewusst. Priesterin 2/128, Akolyth1 4/128, Akolyth2 3/128.
+   */
+  footPadFrac: { priesterin: 2 / 128, akolyth1: 4 / 128, akolyth2: 3 / 128 } as Record<CovenRole, number>,
 } as const;
 
 /** Platzierung einer Rolle relativ zum Gruppen-Fußpunkt [x, z] (Meter). */
@@ -3013,7 +3027,10 @@ export class CovenGroupLayer {
 
     parts.forEach((part, i) => {
       const geo = new THREE.PlaneGeometry(1, 1);
-      geo.translate(0, 0.5, 0); // Ursprung an den Füßen
+      // Ursprung an den sichtbaren Füßen: unterer Alpha-Rand des Sheets
+      // (footPadFrac) wird herausgerechnet, sonst schwebt die Figur über dem
+      // Kontaktschatten (K2-Fix, gemessen in K1/K4).
+      geo.translate(0, 0.5 - COVEN_GROUP.footPadFrac[part.role], 0);
       const atlasW = part.cols * part.cellPx;
       const atlasH = part.rows * part.cellPx;
       const mat = new THREE.ShaderMaterial({
