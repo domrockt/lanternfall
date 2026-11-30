@@ -335,3 +335,24 @@ Kartenstand unverändert: #23944/#23945/#23946 done, #23947 blocked an der
 Baum-Pin-Entscheidung (Lead/AD). Kontaktbögen (nachher7) aktuell zum letzten
 worldfield-Commit (2c659e9c). Kein weiterer Baum-Versuch, kein Code-Edit vor
 der Entscheidung.
+
+### Versuch 10 (10:46Z, Fortsetzungs-Job) — Stand verifiziert, Watcher umgehängt
+
+Stand verifiziert ohne Änderungen: `npx tsc --noEmit` rc=0; Suite
+`npx vitest run tests/render3d-kulisse-kante-sued.test.ts` 12/12 grün (196 ms);
+Worktree clean (nur board.json-Buchung). Kanal geprüft — KEINE Antwort auf
+a57c3d/c85cf4 (Stand 10:45Z; Nachfrage 0b6d74 von 10:37Z steht, keine weitere
+Nachfrage gegen Spam-Bremse).
+
+- Watcher aut_22c0cb76 (Versuch 9) zeigte auf die tote Versuch-9-Session →
+  gelöscht und neu angelegt als **aut_22c0f4e8b0** (15-min-Raster, erster Lauf
+  11:00Z, läuft bis 12:20Z, max. 5 Läufe, Ziel-Session = ses_dd3f29e46ffeKYowVOxkv0mb7n
+  = diese, lastTs auf 10:47Z gesetzt). Bei Entscheidung: (a)/(b) als Code-Änderung
+  (max 2 Iterationen) bzw. (c) ohne Code, Gates+Tests final, #23947 fertigstellen,
+  `.lane-done`. Ohne Entscheidung nach 5 Läufen: Run ordentlich beenden ohne
+  `.lane-done` (Muster Versuch 5–10).
+
+Kartenstand unverändert: #23944/#23945/#23946 done, #23947 blocked an der
+Baum-Pin-Entscheidung (Lead/AD). Kontaktbögen (nachher7) aktuell zum letzten
+worldfield-Commit (2c659e9c). Kein weiterer Baum-Versuch (3-Anläufe-Regel),
+kein Code-Edit vor der Entscheidung.
