@@ -149,6 +149,18 @@ wäre ein Override-Weg im Kopier-Plan (Rezept → replacement-GLB) — Bedarf in
   per GLB-Accessor, Pilz-Instanzen feldweit aus `status.loaded`, Chunk-Belegung,
   Overview- + Nah-Shots; eingefroren (2-Edits-Regel Versuch 1).
 
+## K4 — Tests + Reviewer + Lane-Doku + .lane-done (#22836, erledigt)
+
+- Versuch 1 (848bdde2): tests/render3d-pilz-dezim.test.ts auf 10 Tests
+  nachgeschärft (Kernband-Bonus-Pfad mit Anker-auf-Chunk-Zentrum, GLB-Parser
+  prüft JSON-Chunk-Typ + TRIANGLES-Mode, Jitter-Toleranz heuristisch
+  dokumentiert); Reviewer-Gesamturteil PASS.
+- Versuch 2 (e6d03260): Driver-Eintrag + Re-Pins + Live-Gate PASS; Reviewer-
+  Check des Diffs PASS (nits abgetragen: Tippfehler, Doppel-Bullets).
+- Full-Suite 414 Files / 4318 Tests grün, tsc rc=0, build rc=0.
+- .lane-done (korrigiert — Versuch 1 hatte fälschlich den Inhalt der
+  Schwester-Lane m11-render3d-pilz-emissive drin) mit Messwerten committed.
+
 ## Konkreter Patch für den Driver-Eintrag (gezogen 30.11., siehe oben)
 
 Ein-Zeilen-Änderung in `src/render3d/propsGltf.ts`, `PROP_GLB_BINDINGS.moor_mushroom`:
