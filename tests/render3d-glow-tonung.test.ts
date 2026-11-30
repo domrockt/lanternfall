@@ -131,7 +131,11 @@ describe("render3d-glow-tonung: Shader-Integration", () => {
     const post = new PostPipeline(fake as unknown as THREE.WebGLRenderer, 64, 48);
     const frag = (post as unknown as { compositeQuad: { mesh: { material: THREE.ShaderMaterial } } })
       .compositeQuad.mesh.material.fragmentShader as string;
-    const encodeAt = frag.indexOf("pow(max(color, vec3(0.0)), vec3(1.0 / 2.2))");
+    // K2 m11-render3d-post-encode-poolstruktur: Encode ist jetzt der Hybrid-
+    // (srgbPiecewise ab 0,5 Linear / pow darunter) — die Reihenfolge Encode →
+    // Glow-Knee → Restore → Grade ist unverändert, nur der Literale hat sich
+    // geändert (Beleg: docs/lanes/m11-render3d-post-encode-poolstruktur.md K2).
+    const encodeAt = frag.indexOf("srgbEnc = mix(enc * 12.92");
     const kneeAt = frag.indexOf("smoothstep(0.42, 0.50, gcLuma)");
     const restoreAt = frag.indexOf("color = vec3(gcLuma) + (color - vec3(gcLuma))");
     const gradeAt = frag.indexOf("uGrade + vec3(0.5)");

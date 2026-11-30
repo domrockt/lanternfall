@@ -55,12 +55,17 @@ async function compositeFrag(): Promise<string> {
 }
 
 describe("Beleg-Overrides + Struktur-Befund (m11-render3d-post-kuehl-bodenlicht #23421/#23422)", () => {
-  it("(a) Default-Pfad bytegleich: Einfach-Encode pow 1/2.2 aktiv, Bloom-Override neutral", async () => {
+  it("(a) Default-Pfad: HYBRID-Encode (sRGB-Piecewise ab ENCODE_SRGB_LO, pow darunter), Bloom-Override neutral", async () => {
     const frag = await compositeFrag();
-    // Default-Encode unverändert (Einfach-Encode, dokumentiert in der Pipeline-Doku):
-    expect(frag).toContain("color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));");
-    // Kein Stückweise-Encode im Default:
-    expect(frag).not.toContain("12.92");
+    // K2 der Lane m11-render3d-post-encode-poolstruktur: Default ist jetzt der
+    // Hybrid-Encode — echter sRGB-Encode für HELLE Linearwerte (ab 0,5), pow
+    // 1/2.2 darunter (unlit/B-Kanal bytegleich, kuehl-Falsifikation a2 respektiert).
+    // Vorher-Pin „Default bleibt Einfach-Encode" galt bis zu jenem Stand (Beleg:
+    // docs/lanes/m11-render3d-post-encode-poolstruktur.md K2).
+    expect(frag).toContain("powEnc = pow(enc, vec3(1.0 / 2.2))");
+    expect(frag).toContain("12.92"); // sRGB-Piecewise im Default vorhanden
+    // Beleg-Override ?encode=pow restauriert den alten Einfach-Encode (A/B):
+    expect(frag).not.toContain("color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));");
     // Beleg-Override existiert als Abfrage (Muster ?dof=0) — verdrahtet auf den
     // bestehenden Bloom-Schalter:
     const post = await import("../src/render3d/post");
