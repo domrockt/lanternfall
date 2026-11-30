@@ -41,7 +41,11 @@ interface GlbCopy {
 }
 interface ViteConfigExports {
   PROP_GLB_RECIPES: string[];
-  planPropsGlbCopy: (forgeDir?: string, distDir?: string) => { copies: GlbCopy[]; missing: string[] };
+  planPropsGlbCopy: (
+    forgeDir?: string,
+    distDir?: string,
+    overrides?: Record<string, string>,
+  ) => { copies: GlbCopy[]; missing: string[] };
 }
 let cfg: ViteConfigExports | null = null;
 async function viteConfig(): Promise<ViteConfigExports> {
@@ -89,14 +93,18 @@ describe("planPropsGlbCopy (K2-Kopierplan, rein)", () => {
   it("unvollständige Schmiede → fehlende Rezepte in missing, keine stillen Ausfälle im Plan", async () => {
     const { planPropsGlbCopy, PROP_GLB_RECIPES } = await viteConfig();
     const forge = forgeWith({ "20261129-120000-x": ["moor-mooskiesel"] });
-    const { copies, missing } = planPropsGlbCopy(forge, join(TMP, "dist-b"));
+    // `{}` = Forge-only-Pin (Lane m11-build-glb-copy-override: Default-Override
+    // für moor-leuchtpilz wird in tests/build-glb-copy.test.ts gedeckt):
+    const { copies, missing } = planPropsGlbCopy(forge, join(TMP, "dist-b"), {});
     expect(copies).toHaveLength(1);
     expect(missing).toEqual(PROP_GLB_RECIPES.filter((r) => r !== "moor-mooskiesel"));
   });
 
   it("Forge-Verzeichnis fehlt (Export-/CI-Maschine) → copies leer, stiller Skip bleibt möglich", async () => {
     const { planPropsGlbCopy, PROP_GLB_RECIPES } = await viteConfig();
-    const { copies, missing } = planPropsGlbCopy(join(TMP, "fehlt-gar-nicht"), join(TMP, "dist-c"));
+    // `{}` = Forge-only-Pin (siehe oben); das Repo-Override für moor-leuchtpilz
+    // ist eigenständig in tests/build-glb-copy.test.ts gepinnt.
+    const { copies, missing } = planPropsGlbCopy(join(TMP, "fehlt-gar-nicht"), join(TMP, "dist-c"), {});
     expect(copies).toEqual([]);
     expect(missing).toEqual(PROP_GLB_RECIPES);
   });
