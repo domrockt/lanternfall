@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23321,
+  "next": 23325,
   "cards": [
     {
       "id": 1,
@@ -39589,6 +39589,101 @@
       ],
       "created": "2026-11-29T23:23:50Z",
       "updated": "2026-11-30T00:36:18Z"
+    },
+    {
+      "id": 23321,
+      "title": "m11-worldgen-groundtex-kontrast-pool K1: Vorher — Pool-Zoom-Crop + Probe (Luma-Spread Lichtkreis, Decals <3 m, Riss-Kontrast)",
+      "description": "Offener Punkt 0 aus docs/lanes/m11-world-boden-detail.md (art-director-FAIL Note 3,5, Karte #22096). scripts/m11-groundtex-kontrast-probe.mjs (einmalig gebaut, max. 2 Iterationen) misst am UNVERÄNDERTEN Stand: (a) Luma-Spread (p95−p5, std) der Basistextur im Laternen-Lichtkreis via Pool-Zoom-Crop (game-Kamera, dist ~6 am Helden-Anker, lit-Maske luma >= 40 %), (b) Decal-Zahl < 3 m um den Helden-Anker (placeDetails deterministisch), (c) Riss-Kontrast aus groundtex.ts (Kern vs. Nachbarschaft) + Textur-Makro-Amplitude (p95−p5). Vorher-JSON + Crops nach ~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/. Baseline VOR dem ersten Fix-Edit. AK: JSON mit Renderer-String (kein SwiftShader), pass=true, 0 JS-Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T00:56:42Z",
+          "by": "build",
+          "text": "todo → doing: Angenommen (Lane m11-worldgen-groundtex-kontrast-pool): Probe-Skript bauen + Vorher-Baseline messen."
+        },
+        {
+          "at": "2026-11-30T01:08:36Z",
+          "by": "build",
+          "text": "Supervisor-WIP-Checkpoint bestätigt. K1 läuft: Probe 1x gelaufen (pass=true, Mesa iGPU, Vorher-JSON + Crops in ~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/), Highpass-Metrik ergänzt (2. und letzte Probe-Iteration), erneuter Lauf + Commit als K1-Abschluss."
+        },
+        {
+          "at": "2026-11-30T01:14:21Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 7325cbec): Probe 2 Iterationen dann frozen, Vorher-Lauf pass=true (Mesa iGPU RPL-S, 0 JS-Fehler). Belege ~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/groundtex-kontrast-probe-vor.json. AK-Grenzen für K2/K3 in Lane-Doku festgelegt."
+        },
+        {
+          "at": "2026-11-30T01:46:17Z",
+          "by": "build",
+          "text": "review → done: lane #23137, Commit 7325cbec, AD-Gesamturteil PASS 4,0 — Probe frozen (2 Iterationen), Vorher-JSON pass=true (Mesa iGPU), AK-Grenzen dokumentiert."
+        }
+      ],
+      "created": "2026-11-30T00:56:35Z",
+      "updated": "2026-11-30T01:46:17Z"
+    },
+    {
+      "id": 23322,
+      "title": "m11-worldgen-groundtex-kontrast-pool K2: Basistextur-Kontrast — Nass-/Trocken + Makro ins Zielband ±10–15 Luma im Pool",
+      "description": "src/worldgen/groundtex.ts: Makro-Amplitude (Nass-/Trocken-Patches, 2 Skalen) so heben, dass der gemessene Luma-Spread im Lichtkreis ins Zielband 10–15 Luma (±10–15) kommt. Amplitude NICHT im manuellen Loop drehen: aus Vorher-Messung (Spread + Textur-Amplitude) einen Skalierungsfaktor ableiten, EINMAL setzen, EIN Bestätigungslauf. Erhalt-Pflicht (Ok-Liste groundtex-struktur-Abnahme): Neutralität r=g=b, 2-Skalen-Makro, Feinkorn 2-px-Gruppen, Kachelbarkeit/Naht <= Kontrollniveau, Pfützen/Ufer-Saum bleiben. AK: Probe-JSON zeigt Spread im Zielband; npx tsc --noEmit + neue Tests tests/render3d-groundtex-kontrast.test.ts grün.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T01:14:21Z",
+          "by": "build",
+          "text": "todo → doing: K2 startet: Makro-Amplitude in groundtex.ts (Slope 0,8→1,2, Nass-Verdunkelung 0,45→0,62), Ziel litHighpass.std >= 10."
+        },
+        {
+          "at": "2026-11-30T01:27:30Z",
+          "by": "build",
+          "text": "doing → blocked: BLOCKED (Fremd-Claim): Basistextur-Kontrast im Pool ohne worldfield.ts unerreichbar. Belege: (1) Moor-Nahband im TERRAIN_FRAG komprimiert bei moorW=1 (MOOR_NEAR_M=16; Pool-Cam dist 6) Albedo-Luminanz voll auf TORF_TINT.tone — keine Textur-Struktur <16 m; (2) groundtex.ts speist im Live-Pfad nur das ungenutzte TerrainRing (WorldField nutzt makeGroundTiles aus preview/textures.ts) — K2-Edit: litHighpass exakt 7,34→7,34 (~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/groundtex-kontrast-probe-k2check.json). groundtex-Edit zurückgerollt. Anfrage in .dispatch/requests.md, teamchat an argus (59bee0). Alternativ-Hebel <16 m: Decals (#23139) — die werden nicht komprimiert."
+        }
+      ],
+      "created": "2026-11-30T00:56:35Z",
+      "updated": "2026-11-30T01:27:30Z"
+    },
+    {
+      "id": 23323,
+      "title": "m11-worldgen-groundtex-kontrast-pool K3: Decal-Dichte < 3 m + Riss-/Rinnen-Kontrast ×2 (Kerne 2–3 px + Saum bleiben)",
+      "description": "assets/world/detail-set.ts (unclaimed, minimal, in Lane-Doku begründet): densityPerChunk der flachen Boden-Decals (crack/tritte/rinne/puddle/root/moss_fleck) heben, so dass die Probe messbar mehr Decals < 3 m um den Anker zeigt; bestehende Test-Pins prüfen/anpassen. src/worldgen/groundtex.ts: Riss-Kontrast ×2 (Kern dunkler/Saum heller), Risskerne 2–3 px + 1-px-Saum UNVERÄNDERT in Breite. AK: Probe-JSON Decal-Zahl < 3 m >= 2× Vorher, Riss-Kontrast-Ratio >= 2× Vorher; gezielte Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:28:41Z",
+          "by": "build",
+          "text": "todo → doing: K3 startet (umgestellt auf die sichtbaren <16-m-Hebel): Decal-Dichte in detail-set.ts + Riss-/Rinnen-DECAL-Kontrast ×2 in den Sprite-Malern preview/textures.ts (groundtex tot im Live-Pfad, s. K2-Befund; beides unclaimed, Begründung in der Lane-Doku)."
+        },
+        {
+          "at": "2026-11-30T01:33:59Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit 230b0270): Decals <3m 5→21 (crack 3, puddle 3, fleck 7, tritte 3, root 3, rinne 1, isle 1), Pool-Radius 5→16; Sprite-Kontrast ×2 (ink-Kern 2-3px + emberShadow + emberDark-Saum). Decal-Tests 27 grün, tsc sauber. Probe k3check: pass, litHighpass 7,34→8,08. groundtex-Riss-Hebel entfällt (tot im Live-Pfad, s. #23138-Befund)."
+        },
+        {
+          "at": "2026-11-30T01:46:17Z",
+          "by": "build",
+          "text": "review → done: lane #23139, Commit 230b0270, AD-Gesamturteil PASS 4,0 (Decals im Lichtkreis lesbar, Risse außerhalb Poolzentrum lesbar, Dichte 5→21 wie beantragt)."
+        }
+      ],
+      "created": "2026-11-30T00:56:35Z",
+      "updated": "2026-11-30T01:46:17Z"
+    },
+    {
+      "id": 23324,
+      "title": "m11-worldgen-groundtex-kontrast-pool K4: Re-Beleg Pool-Zoom-Crop vor/nach + art-director >= 4/5, Doku, .lane-done",
+      "description": "Nachher-Probe + vor/nach Pool-Zoom-Crops (2× nearest) nach shots/abnahme/m11-groundtex-kontrast-*.png (Abnahme-Bilder in git), Mess-JSONs nach ~/games/.evidence/. art-director-Urteil: Boden-Struktur im angeleuchteten Pool >= 4/5 (PASS-Grenze). npm run build + npm test rc=0. Lane-Doku docs/lanes/m11-worldgen-groundtex-kontrast-pool.md final mit Abhängigkeits-Notizen (1) bodenlicht-pool worldfield.ts muss multiplikativ wirken, (2) Serialisierung groundtex.ts gegen m11-worldgen-groundtex-feinschliff. .lane-done committen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:33:59Z",
+          "by": "build",
+          "text": "todo → doing: K4 startet: Nachher-Probe + Pool-Zoom-Crops vor/nach, art-director-Urteil, Build+Tests, Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-30T01:46:17Z",
+          "by": "build",
+          "text": "doing → done: lane #23140, Commit 5051072a — AD PASS 4,0/10 (Grenze 4,0), vor/nach-Crops in shots/abnahme, Build rc=0 + 4332 Tests grün, Lane-Doku final, .lane-done committet. K2 (#23138) bleibt blocked auf worldfield-Fix, Nachbesserungsliste in der Lane-Doku."
+        }
+      ],
+      "created": "2026-11-30T00:56:35Z",
+      "updated": "2026-11-30T01:46:17Z"
     }
   ]
 }
