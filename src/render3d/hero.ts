@@ -495,7 +495,7 @@ export interface HeroLayerReady {
  *   zwischen Mesh-Konstruktion und erstem update).
  */
 export class HeroLayer {
-  private readonly heroes = new Map<HeroId, HeroBillboard>();
+  private readonly heroesById = new Map<HeroId, HeroBillboard>();
   private activeId: HeroId | null = null;
   private readonly bind: HeroBindState = { x: 0, z: 0, row: 0, frame: 0, moving: false };
   readonly ready: Promise<HeroLayerReady>;
@@ -522,7 +522,18 @@ export class HeroLayer {
 
   /** Aktiver Held (null, bis der erste Sheet geladen ist). */
   get active(): HeroBillboard | null {
-    return this.activeId === null ? null : this.heroes.get(this.activeId) ?? null;
+    return this.activeId === null ? null : this.heroesById.get(this.activeId) ?? null;
+  }
+
+  /**
+   * Lane m11-render3d-hero-layer-namen (K2): öffentlicher Lese-Zugriff für
+   * Verbraucher (Layer-A/B-Attribution, scripts/m11-main-attribution-probe.mjs
+   * Fix-Empfehlung 3) — alle registrierten Billboards je HeroId, NUR lesend;
+   * die private Map bleibt intern schreibbar. attach()/setHero() bleiben die
+   * einzigen schreibenden Pfade.
+   */
+  get heroes(): ReadonlyMap<HeroId, HeroBillboard> {
+    return this.heroesById;
   }
 
   /** ID des aktiven Helden (Probe-Abgleich Kael/Mira). */
@@ -540,7 +551,7 @@ export class HeroLayer {
    *  BISHERIGE Billboard wird versteckt — Reviewer-Befund (Lane-Doku):
    *  sonst blieb der alte Held als Ghost an seiner letzten Position stehen. */
   setHero(id: HeroId): boolean {
-    if (!this.heroes.has(id)) return false;
+    if (!this.heroesById.has(id)) return false;
     if (this.activeId !== id) {
       const prev = this.active;
       if (prev) {
@@ -559,7 +570,7 @@ export class HeroLayer {
   attach(id: HeroId, bb: HeroBillboard): void {
     bb.mesh.visible = false;
     bb.shadow.visible = false;
-    this.heroes.set(id, bb);
+    this.heroesById.set(id, bb);
     if (this.activeId === null) this.activeId = id;
   }
 
