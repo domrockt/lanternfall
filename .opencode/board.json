@@ -47092,25 +47092,36 @@
       "id": 26900,
       "title": "m11-assets-wisp-zellbleed-import K3: Test + Nachher-Probe + Composite-Shots",
       "description": "tests/render3d-wisp-zellbleed.test.ts pinnt 0 opake Pixel an Zell-Ober-/Unterkante über alle 16 Zellen + Sheet-Konsistenz. Composite-Shots Frames 1–3 (AD-Sichtprüfung) nach shots/abnahme. npm test grün, 0 JS-Fehler.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T21:29:06Z",
           "by": "build",
           "text": "todo → doing: Start: Test + Nachher-Probe + Composite-Shots (AD)."
+        },
+        {
+          "at": "2026-11-30T21:42:10Z",
+          "by": "build",
+          "text": "doing → done: K3 PASS (Commit 6cf389a6): tests/render3d-wisp-zellbleed.test.ts (5 Pins, 0/16 Randkontakt), Suite 496 Dateien/5033 Tests grün, build rc=0, Runtime-Beleg iGPU Mesa RPL-S + atlas 384² im Pfad + 0 JS-Fehler (runtime.json), Shots shots/abnahme/m11-wisp-zellbleed-atlas-4x.png + -frames-1-3.png."
         }
       ],
       "created": "2026-11-30T19:02:33Z",
-      "updated": "2026-11-30T21:29:06Z"
+      "updated": "2026-11-30T21:42:10Z"
     },
     {
       "id": 26901,
       "title": "m11-assets-wisp-zellbleed-import K4: Doku + .lane-done + 8-Typen-Meldung",
       "description": "docs/lanes/m11-assets-wisp-zellbleed-import.md fertig (Befund zu Zellrändern der 8 Typen aus m11-assets-gegner-8typen-import melden, dort nicht selbst editieren), .lane-done anlegen, Teamchat-Replies.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T21:42:10Z",
+          "by": "build",
+          "text": "todo → doing: Start: Doku + .lane-done + 8-Typen-Meldung."
+        }
+      ],
       "created": "2026-11-30T19:02:33Z",
-      "updated": "2026-11-30T19:02:33Z"
+      "updated": "2026-11-30T21:42:10Z"
     }
   ]
 }

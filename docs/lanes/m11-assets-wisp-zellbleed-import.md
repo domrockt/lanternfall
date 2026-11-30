@@ -119,3 +119,52 @@ filter-/mipmap-sicher (kein Kantenbluten in Nachbarzellen). Kein weiterer Loop.
   .ts/palette ohne Endung; Fehler ist `fatal:` im Harness, kein Seiten-JS-Fehler).
   Deshalb der eigene `--runtime`-Pfad für den Renderer/JS-Fehler-Beleg; kein
   Fremddatei-Eingriff.
+
+## K4 (#26901) — Doku, Meldung, Abnahme
+
+### Meldung: dieselbe Import-Kette bedient die Bestands-Gegneratlanten
+
+`public/v2/enemies/*/atlas.png` (96er-Zellen, alpha ≥ 8, Kante y=0/y=95) —
+Beleg `~/games/.evidence/m11-assets-wisp-zellbleed-import/inventar-zellraender.json`:
+
+| Typ | TOP/16 | BOT/16 | Typ | TOP/16 | BOT/16 |
+|---|---|---|---|---|---|
+| banshee | 15 | 15 | abom | 13 | 6 |
+| bogzombie | 15 | 13 | ghoul | 12 | 8 |
+| golem | 15 | 16 | bat | 12 | 14 |
+| skeleton | 15 | 15 | reaper_bat | 10 | 14 |
+| scarecrow | 16 | 15 | imp | 9 | 12 |
+| cultist | 16 | 13 | gargoyle | 9 | 8 |
+| bog_rat | 14 | 16 | crow | 8 | 8 |
+| lich | 14 | 14 | harpy | 8 | 7 |
+| voidcaller | 14 | 13 | knight | 8 | 3 |
+| witchling | 14 | 13 | wraith | 7 | 12 |
+| | | | spider | 5 | 6 |
+| **wisp (diese Lane)** | **0** | **0** | moor-queen | 1024² — nicht 96er-Layout | |
+
+**21/22 Bestands-Typen** schneiden die Figur an der Zellkante an (gleiche
+Framing-Ursache, teils stärker als wisp). Das ist NICHT Umfang dieser Lane
+(wisp-Atlas) — als Folge-Job in `~/games/.dispatch/requests.md` gemeldet
+(2026-11-30T21:4xZ) mit Gate-Befehl und Hinweis, dass die menschlichen Typen
+ihre 512er-Quellen (Mitchell 0,75×) neu ableiten müssen, nicht die Forge-Albedo.
+
+**Lane m11-assets-gegner-8typen-import:** Die 8 Typen (bomber, centipede, horror,
+mudling, slime, toad, treant, wolf) sind laut deren K1 (#26738) proc-atlas-gebunden
+und haben KEINE Dir/kein 96er-Sheet — das Zellrand-Thema ist dort gegenstandslos;
+das Gate greift erst, wenn später Forge-Sheets entstehen. Kein Edit dort.
+
+### Abnahme-Checkliste
+
+| Kriterium | Ergebnis |
+|---|---|
+| 0/16 Zellen mit opaken Pixeln an Ober-/Unterkante | **PASS** — 0/16 TOP, 0/16 BOT (vorher 13/16, 10/16), Probe-JSON + Test-Pin |
+| Flammen-OP-Defekt bleibt behoben (keine Beine, Taper + Zungen, RGB unter alpha<8 genullt) | **PASS** — Quelle = Flammen-OP-Albedo, foot-Pin (`render3d-wisp-flame-op.test.ts`) grün, OP-Hygiene im Import erzwungen |
+| sprites.ts-/sheet-Konsum unverändert (cellPx 96, keine fremden Pins nötig) | **PASS bis auf den MD5-Pin der Flammen-OP** — `sprites.ts` unberührt; der bestehende Atlas-MD5-Pin + BAND wurden minimal angepasst (Begründung im Test/Doku) |
+| npm test grün, 0 JS-Fehler, iGPU-Renderer | **PASS** — 5033 Tests, runtime.json: Mesa RPL-S, 0 JS-Fehler |
+| Meldepflicht Import-Kette/8 Typen in Lane-Doku + requests.md | **PASS** — siehe oben |
+
+Offene Punkte:
+- Quell-Bake-Anschnitt bei Dir 4 / Frame 6 (Reihe 2, Spalte 6: 7 opake px in
+  y=0 der Quell-Zelle) — kein Import-Thema; bei nächstem Forge-Anlauf
+  (Rezept-Lane) Render-Frame etwas größer ziehen, falls der Anschnitt stört.
+- Die 21 Bestands-Typen (Folge-Job, s. o.).
