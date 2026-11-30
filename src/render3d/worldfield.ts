@@ -1014,7 +1014,6 @@ export const WALL_FACE_GRAD = { foot: 0.55, top: 2.7 } as const;
 /** K2 (kulisse-fix-sued): gehashte Segmentbreiten (1.2–2.8 m statt 2-m-
  *  Rhythmus) + Kronen-Versatz (m) je Segment. */
 export const WALL_SEG_WIDTH = { min: 1.2, max: 2.8 } as const;
-export const WALL_CROWN_OFFSET_M = 0.18;
 
 /** Blockige Kronenhöhe je 2-m-Segment (deterministisch, hashR aus dem Feld). */
 export function barrierTopM(seg: number, salt: number): number {
@@ -1134,7 +1133,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     const role = axis === "x" ? ROCK_ROLE_Z : ROCK_ROLE_X;
     let t = from;
     for (let s = 0; t < to - 1e-6; s++) {
-      const wSeg = WALL_SEG_WIDTH.min + (WALL_SEG_WIDTH.max - WALL_SEG_WIDTH.min) * hashR(s, salt ^ 0x11s1 === 0 ? 0 : salt ^ 0x11s1, SEED);
+      const wSeg = WALL_SEG_WIDTH.min + (WALL_SEG_WIDTH.max - WALL_SEG_WIDTH.min) * hashR(s, salt ^ 0x51ac, SEED);
       const t0 = t;
       const t1 = Math.min(to, t + wSeg);
       t = t1;
@@ -1144,8 +1143,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // Vertikal-Gradient (G5 war INVERTIERT): Fuß dunkler, Krone heller.
       const tintFoot = tint * WALL_FACE_GRAD.foot;
       const tintTop = tint * WALL_FACE_GRAD.top;
-      // Kronen-Versatz: leichte Rücksprünge entlang der Wand (Silhouette).
-      const crownShift = (hashR(s, salt, SEED ^ 0x51ad) - 0.5) * 2 * WALL_CROWN_OFFSET_M;
+      // Kronen-Versatz: variable Kronentiefe je Segment (jagt die Außen-
+      // Silhouette, Innenkante bleibt bündig — keine Schlitze).
+      const crownDepth = CROWN * (0.82 + 0.36 * hashR(s, salt, SEED ^ 0x51ad));
       if (axis === "x") {
         const x = at;
         const mark = buf.pos.length / 3;
@@ -1155,12 +1155,12 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
         // Krone (nach außen, leicht abfallend) + Außenfläche
-        barrierQuad(buf, [x, h, t0 + crownShift], [x, h, t1 + crownShift], [x + outward * CROWN, hOut, t1 + crownShift], [x + outward * CROWN, hOut, t0 + crownShift], [0, 1, 0], tint);
+        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * crownDepth, hOut, t1], [x + outward * crownDepth, hOut, t0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2); // Krone: kein Fuß-Band
-        const xo = x + outward * CROWN;
+        const xo = x + outward * crownDepth;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [xo, hOut, t0 + crownShift], [xo, hOut, t1 + crownShift], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
+        barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       } else {
@@ -1170,12 +1170,12 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0 + crownShift, h, z], [t1 + crownShift, h, z], [t1 + crownShift, hOut, z + outward * CROWN], [t0 + crownShift, hOut, z + outward * CROWN], [0, 1, 0], tint);
+        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1, hOut, z + outward * crownDepth], [t0, hOut, z + outward * crownDepth], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2);
-        const zo = z + outward * CROWN;
+        const zo = z + outward * crownDepth;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [t0 + crownShift, hOut, zo], [t1 + crownShift, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
+        barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       }
@@ -1279,7 +1279,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const t1 = span0 + ((span1 - span0) * (s + 1)) / bgSegs;
       const h = backdropTopM(s, axis === "x" ? 0x55e5 : 0x66e6);
       const hOut = h * 0.94;
-      const tint = 0.38 + 0.14 * hashR(s, axis === "x" ? 0x77e7 : 0x88e8, SEED ^ 0x3ec01);
+      // K3 (kulisse-fix-sued, R3): 0.38+0.14h → 0.24+0.10h — dunklerer,
+      // geschlossener Waldrand (Gate G6, Overview-Scan).
+      const tint = 0.24 + 0.1 * hashR(s, axis === "x" ? 0x77e7 : 0x88e8, SEED ^ 0x3ec01);
       if (axis === "x") {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [at, deepY, t0], [at, deepY, t1], [at, h, t1], [at, h, t0], [-outward, 0, 0], tint);
@@ -1306,7 +1308,15 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     }
   };
   backdrop("x", bgIn, 1);
-  backdrop("x", -bgIn, -1);
+  // K3 (kulisse-fix-sued): W-Backdrop auf die KARTENGRENZE x=0 stellen —
+  // bgIn = F + CROWN + BACKDROP_GAP_M = 135.6 ist nur für N/O korrekt
+  // (Kartengrenze bei F=128); für W (Kartengrenze 0) wäre −(CROWN+GAP) = −7.6.
+  // Vorher stand das W-Jenseits 128 m zu weit weg (im vollen Nebel, G6 −0.008).
+  // S bewusst AUF −bgIn lassen: ein nahes S-Backdrop würde aus der Süd-Game-
+  // Kamera mit seinen Kronen-Oberseiten ein dunkles Band ÜBER den Lip legen
+  // (Rechnung Lane-Doku kulisse-kante-sued) — der Süden bekommt stattdessen
+  // die eigenen Moor-Bäume (R1b oben).
+  backdrop("x", -(CROWN + BACKDROP_GAP_M), -1);
   backdrop("z", bgIn, 1);
   backdrop("z", -bgIn, -1);
 
@@ -1323,7 +1333,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   ];
   for (const [x0, z0, x1, z1] of floors) {
     const mark = buf.pos.length / 3;
-    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], 0.45);
+    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], VOID_FLOOR_TINT);
     barrierWeights(buf, mark, GULF);
   }
   // K1 (kulisse-fix-sued): Nassband am Klippenfuß — nahe zur Klippe dunkel

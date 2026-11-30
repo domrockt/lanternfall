@@ -1,0 +1,62 @@
+# Lane m11-render3d-kulisse-fix-sued (Fix-Job zur Mess-Lane kulisse-kante-sued)
+
+Stand: 2026-11-30. Auftrag: gemessene Rückgaben SOFORT fixen (Regel „Messen → sofort
+Fixen"). Quelle: Mess-Lane m11-render3d-kulisse-kante-sued (Baseline + Probe + Root-
+Causes fertig, ALLE 6 Gates FAIL, worldfield.ts unangetastet) — NICHT neu vermessen,
+Probe läuft mit --tag=nachher. Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/.
+
+Hinweis: ~/lf-runs/lanes/common.md existiert nicht (Pfad veraltet); die Regeln stehen
+im Lane-Briefing und wurden übernommen.
+
+## Root-Causes (aus der Mess-Lane, übernommen + verifiziert)
+
+1. W- und S-Backdrop stehen 128 m zu weit weg (bgIn=135.6 nur für N/O korrekt; W
+   korrekt: −7.6). S bleibt bewusst fern (nahes S-Backdrop würde den Kartenstreifen
+   verdecken) → Süd-Moor-Bäume (R1b).
+2. Backdrop-Kronen aus der Game-Kamera geometrisch unsichtbar → G6 über Overview-Scan.
+3. NEU (diese Lane, heightprobe): die wallFoot-Probe-Punkte (G5) sind VERDECKT — der
+   Strahl trifft bei s≈0.8 auf Terrain (ost: rayY −0.52 < terr 0.29 bei x=127.42/z=5.59;
+   west analog). G5 misst also Wand-Oberkante GEGEN BODENRAND → das briefierte
+   ×0.75/×1.1 kann G5 ≥ +0.10 nie erreichen; kalibriert auf ×0.55/×2.7
+   (WALL_FACE_GRAD, ZIELBILD: mondbeleuchtete Oberkante, dunkler Fuß).
+4. NEU: Nachher-Probe mit briefiertem 0.3/0.7: G1 Δ0.01 — der Klippen-Fuß liest über
+   helle fels_fuss-/Basis-Kacheln, die Krone über die dunkle Mooskrone; kalibriert auf
+   0.22/1.35 (SOUTH_FACE_TINT) → G1 0.15, G2 0.24.
+
+## K1 (P0) — S-Klippe: Corner-Tints, Lip-Bande, Moor-Bäume, Nassband
+
+- barrierQuad auf Corner-Tints erweitert (per-Vertex aTint, windungstreu).
+- S-Face-Gradient SOUTH_FACE_TINT foot 0.22 / crown 1.35 (kalibriert, siehe oben).
+- Lip-Bande SOUTH_LIP_BAND y 0.42–0.6, Tint 0.2, 0.02 m vor der Face.
+- Süd-Moor-Bäume MOOR_TREE_BAND: z ∈ [−5,−3], Kronen-Welthöhe ≤ 5.0 (L3-Pin), schlanke
+  Stämme 0.35–0.8 m (erster Shot: Slabs/Monolithen → auf ZIELBILD-Stämme verschlankt),
+  Tint 0.3–0.5, Schritt 2.2–4.5 m.
+- Nassband SOUTH_WET_BAND z ∈ [−3,0], Tint 0.1→0.28 zur Klippe; Außenboden
+  VOID_FLOOR_TINT 0.45→0.85 (Kalibration: beide G4-Punkte bei 0.45 nahezu
+  uFog-gesättigt, G4 Δ 0.00).
+
+Messstand (Probe --tag=nachher, Renderer Mesa Intel(R) RPL-S, iGPU): G1 0.15 ✓,
+G2 0.24 ✓, G3 colStd 0.035 ✓ (darkFrac 0.668). G4/G5/G6 offen (K2/K3-Zyklen).
+
+## K2 (P1) — wall(): Segmentbreiten + Vertikal-Gradient + Kronen-Versatz (WIP)
+
+- Segmentbreiten WALL_SEG_WIDTH 1.2–2.8 m je Segment gehasht; Kronentiefe je Segment
+  variiert (0.82–1.18 × CROWN — jagt die Außen-Silhouette, Innenkante bündig, keine
+  Schlitze); Vertikal-Gradient WALL_FACE_GRAD foot 0.55 / top 2.7 (kalibriert, oben).
+- G5-Stand: ost −0.04 / west +0.09 (Tor ≥ +0.10) — Kalibration läuft.
+
+## K3 (P2) — W-Backdrop −7.6 + Tint (WIP)
+
+- backdrop("x", −(CROWN+BACKDROP_GAP_M)) = −7.6; S auf −135.6 belassen (Begründung oben).
+- Backdrop-Tint 0.38+0.14h → 0.24+0.10h.
+- G6-Stand: W-Paar delta −0.008. Befund: das Probe-Overview-Replikat (eye [126,92,134],
+  fov 26) ist STALE gegen main.ts CAM_SETUP.overview (eye [136,100,64], target
+  [78,0,64], fov 55, #22541) — die Overview-Messpunkte landen an falschen Stellen
+  (identische Drop-Liste wie vorher). Fix des Replikats im Probe-Skript (Edit 1/2),
+  danach Neu-Messung von G4/G6.
+
+## Offen
+
+- Probe-Zyklen G4/G5/G6 (max. 3 Edit-Probe-Zyklen, danach Suchskript), tests/
+  render3d-kulisse-kante-sued.test.ts, Kontaktbögen shots/abnahme/, art-director,
+  ERHALT-Pins (boden-flatgreen, fels-wiring), .lane-done.
