@@ -1825,6 +1825,159 @@ export function bootBossStageProbe(): void {
 }
 
 // ---------------------------------------------------------------------------
+// Lane m11-render3d-boss-spawn-komposition (K1): Probe-Boot mit der ECHTEN
+// game-Kamera. bootBossStageProbe hielt dist 14 (CAM_SETUP.game zum Zeitpunkt
+// der boss-stage-Lane); seit m11-render3d-kamera-zielbild steht CAM_SETUP.game
+// auf dist 25 — die A10-Restpunkt-Situation („Boss spawnt am oberen Rand hinter
+// seiner HP-Leiste, Banner überdeckt die Mitte") ist an dieser Kamera zu
+// messen. Werte nur gelesen (Guard-Test tests/render3d-boss-spawn-komp.test.ts
+// vergleicht gegen CAM_SETUP.game). Gegenüber bootBossStageProbe:
+// (a) dist 25, (b) screenRect liefert zusätzlich headRect (oberes Drittel der
+// Boss-BBox) für die Kopf-Verdeckungsmessung gegen die Banner-Zone.
+// ---------------------------------------------------------------------------
+const BOSS_SPAWN_KOMP_GAME_CAM = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 } as const;
+
+export function bootBossSpawnKompProbe(): void {
+  const canvas = document.createElement("canvas");
+  canvas.style.width = "1280px";
+  canvas.style.height = "720px";
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true, // Headless-Shot: Frame-Lesbarkeit (wie main.ts ?probe=1)
+  });
+  renderer.setSize(640, 360, false);
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 640 / 360, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  const src = createSimBindSource();
+  let layer: BossBillboardLayer | null = null;
+  const bossReady = loadBossTextures("/v2/bosses/").then(({ sets, failed }) => {
+    layer = new BossBillboardLayer(sets, scene);
+    layer.spawnIntro = true; // Spawn-Inszenierung an (sonst Bestandsvertrag)
+    return { loaded: sets.map((s) => s.manifest.id), failed };
+  });
+
+  // GAME-Kamera (main.ts CAM_SETUP.game nur gelesen, Spieler-relativ + Texel-Snap)
+  const GAME = BOSS_SPAWN_KOMP_GAME_CAM;
+  function gameCamera(): void {
+    const px = src.view.playerX;
+    const pz = src.view.playerZ;
+    const groundY = heightNearest(px, pz);
+    const tilt = (GAME.tiltDeg * Math.PI) / 180;
+    const texel = (2 * GAME.dist * Math.tan((GAME.fov * Math.PI) / 360)) / 360;
+    const sx = Math.round(px / texel) * texel;
+    const sz = Math.round(pz / texel) * texel;
+    camera.position.set(sx, groundY + Math.sin(tilt) * GAME.dist, sz - Math.cos(tilt) * GAME.dist);
+    camera.fov = GAME.fov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(sx, groundY + GAME.lift, sz);
+  }
+
+  function render(): void {
+    lights.update(src.view.playerX, src.view.playerZ, performance.now() / 1000);
+    if (layer) {
+      layer.setLantern(lights.lantern.position);
+      layer.syncMirror(src.bossView, lights.lantern.position, src.tick.value);
+    }
+    gameCamera();
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(render);
+  }
+  window.requestAnimationFrame(render);
+
+  /** Screen-Rect eines Bosses (Canvas-Pixel 640x360) aus den Mesh-BBoxes.
+   *  headRect = oberes Drittel der BBox (Kopf-Zone für die Banner-Messung). */
+  function screenRect(boss: string): Record<string, number> | null {
+    if (!layer) return null;
+    const box = new THREE.Box3();
+    let any = false;
+    for (const e of layer.entries) {
+      if (e.boss !== boss || !e.mesh.visible) continue;
+      box.union(new THREE.Box3().setFromObject(e.mesh));
+      any = true;
+    }
+    if (!any) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      corner.project(camera);
+      const sxpx = (corner.x * 0.5 + 0.5) * 640;
+      const sypx = (-corner.y * 0.5 + 0.5) * 360;
+      if (sxpx < x0) x0 = sxpx;
+      if (sypx < y0) y0 = sypx;
+      if (sxpx > x1) x1 = sxpx;
+      if (sypx > y1) y1 = sypx;
+    }
+    const entry = layer.entries.find((e) => e.boss === boss);
+    const m4 = new THREE.Matrix4();
+    if (entry) layer.shadows.getMatrixAt(entry.shadowIndex, m4);
+    const headY1 = y0 + (y1 - y0) / 3;
+    return {
+      x0, y0, x1, y1,
+      headX0: x0, headY0: y0, headX1: x1, headY1,
+      posX: entry ? entry.mesh.position.x : -1,
+      posZ: entry ? entry.mesh.position.z : -1,
+      feetWorldY: entry ? entry.mesh.position.y : -1,
+      shadowScaleX: entry ? m4.elements[0] : -1,
+      inFrameX: x0 >= 0 && x1 <= 640 ? 1 : 0,
+      inFrameY: y0 >= 0 && y1 <= 360 ? 1 : 0,
+    };
+  }
+
+  const rendererString = (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    } catch {
+      return "unknown";
+    }
+  })();
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString,
+    info: renderer.info,
+    bossReady,
+    src: () => src,
+    layer: () => layer,
+    spawn: (i: number) => {
+      src.debugSpawnBoss(i);
+      return { tick: src.tick.value, alive: src.bossAliveCount() };
+    },
+    stepTicks: (n: number) => {
+      for (let k = 0; k < n; k++) src.stepTick();
+      return { tick: src.tick.value, alive: src.bossAliveCount() };
+    },
+    mirror: () => JSON.parse(JSON.stringify({
+      x: [...src.bossView.x],
+      z: [...src.bossView.z],
+      alive: [...src.bossView.alive],
+    })),
+    player: () => ({ x: src.view.playerX, z: src.view.playerZ, tick: src.tick.value }),
+    screenRect,
+    /** Anker-Offsets je Instanz überschreiben (Sweep, Parameter). */
+    setAnchor: (frontM: number, sideM: number) => {
+      if (!layer) return null;
+      layer.spawnAnchorFrontM = frontM;
+      layer.spawnAnchorSideM = sideM;
+      return { frontM: layer.spawnAnchorFrontM, sideM: layer.spawnAnchorSideM };
+    },
+    gameCam: GAME,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Lane m11-render3d-bell-golem-procanim: bell_golem als Prop-GLB (OHNE Rig)
 // + prozedurale Boss-Animation.
 // Dom 16:35Z (Wünsche von Dom.md): das geriggte Modell „sieht aus wie ein
