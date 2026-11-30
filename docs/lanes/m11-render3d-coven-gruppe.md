@@ -171,3 +171,36 @@ asset-smith, Details unten).
 - Closeup-Kamera auf die breitere Gruppe gesetzt (`px + 0,6·h`, `pz + 3,3·h`):
   alle drei Figuren voll im Frame (x 96–1256, y 130–601), keine Anschnittkante.
 - Game-Kamera-Werte unverändert: 130/114/110 px, 18,1/15,8/15,3 %.
+
+## K5 Lane-Stand (ehrlich): K1–K3 abgeschlossen, K4 am Asset-Nachzug blockiert
+
+| Karte | Stand |
+|---|---|
+| K1 #28178 Vorher-Probe | review — Baseline + belegte Mängel, Commit 8b035153 |
+| K2 #28179 Fix bosses.ts | review — 15/15 PASS, Commit 445bc0db (+ R1-Nachzug 64425078) |
+| K3 #28180 Pins | review — 13/13 neu, Suite 5041 grün, Commit b2116b58 |
+| K4 #28181 Nachher + AD | **blocked** — AD R1 FAIL 3/5; Punkt 1–4 sind Atlas/Re-Forge → Karte #28548 |
+| K5 #28182 Doku + .lane-done | Doku hiermit erledigt; **`.lane-done` bewusst NICHT gesetzt** (Lane nicht abgenommen) |
+
+Warum kein `.lane-done`: Das Abnahmekriterium „AD ≥ 4/5“ ist nicht erreichbar,
+ohne die drei Coven-Sheets neu zu backen — Re-Forge/Rezept-Änderung ist in
+diesem Briefing ausdrücklich verboten (K2: „nur Gruppen-/Platzierungs-Parameter“).
+Ein Marker jetzt würde dem Scheduler eine fertige Grafik-Lane melden, deren
+Gruppe im Spiel noch nicht 4/5 liest. Das ist genau der Fall aus der
+Ehrlichkeits-Regel: Befund sauber übergeben statt Blind-Tuning am falschen Hebel.
+
+**Übergabe an den Asset-Job (Karte #28548, @asset-smith, Kontrolle art-director):**
+die vier Atlas-Must-Fix-Punkte des AD mit Dateipfaden, dazu der eingefrorene
+Referenzstand: `spreadM` 2,60 / `depthM` 0,30 / Höhen 3,00·2,75·2,75 m /
+`footPadFrac` 2·4·3 /128 / `facing` 0. Nach dem Re-Forge: `--tag nachher` neu
+fahren (erwartet: 15/15, Lücken ≥ 33 px) und AD auf dem Kontaktbogen wiederholen.
+Erst dann `.lane-done`.
+
+Eskalation/Übergabe: `.dispatch/requests.md` (Atlas-Dateien, Grund) und
+Teamchat `engine-dev → asset-smith`, Karte #28548, 2026-11-30 23:1xZ.
+Ein `escalation-add.sh` existiert in dieser Umgebung nicht (`~/lf-runs/ops/`
+fehlt) — daher Teamchat + requests.md als Kanal.
+
+Kein Produktions-Risiko durch den Block: der Live-Pfad (`BossBillboardLayer`)
+rendert coven weiterhin über `composition.parts`; dieser Diff ändert nur den
+Probe-/Referenzpfad plus Tests/Doku (Suite + Build grün, tsc rc=0).
