@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23944,
+  "next": 24008,
   "cards": [
     {
       "id": 1,
@@ -40925,6 +40925,48 @@
       ],
       "created": "2026-11-30T04:45:39Z",
       "updated": "2026-11-30T06:18:19Z"
+    },
+    {
+      "id": 24004,
+      "title": "m11-worldgen-fels-steinvariaet K1: Vorher-Probe Steinform-Varietät",
+      "description": "Probe scripts/m11-fels-steinvariaet-probe.mjs (deterministisch je Seed, gleiche Cluster-Basis buildRockFussStones): Anteil Cluster mit ≥1 Leitstein (Ist, erwartet ~0) + Höhen-/Formvarianz je Cluster. Abnahme: Probe-JSON in ~/games/.evidence/m11-worldgen-fels-steinvariaet/ committed-Beleg in Lane-Doku, ein Commit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T06:37:00Z",
+          "by": "build",
+          "text": "todo → doing: Lane m11-worldgen-fels-steinvariaet: K1 Vorher-Probe gestartet (Arbeitsverzeichnis = Lane-Worktree)."
+        }
+      ],
+      "created": "2026-11-30T06:36:52Z",
+      "updated": "2026-11-30T06:37:00Z"
+    },
+    {
+      "id": 24005,
+      "title": "m11-worldgen-fels-steinvariaet K2: Leitstein-Hebel in rocktex.ts",
+      "description": "Hebel ausschließlich in src/worldgen/rocktex.ts: eckiger/größerer Leitstein (Höhe ≥ 2× Mooskissen-Median, eckige Superellipse-Form) mit fester Wahrscheinlichkeit je Cluster, deterministisch je Seed, kein RNG-Drift. KEIN worldfield.ts, KEIN rock-set.ts. Abnahme: npx tsc rc=0, gezielte Tests grün, ein Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T06:36:52Z",
+      "updated": "2026-11-30T06:36:52Z"
+    },
+    {
+      "id": 24006,
+      "title": "m11-worldgen-fels-steinvariaet K3: Erhalt — Fels-Kette Pins grün",
+      "description": "Pins der Fels-Kette unverändert grün (tests/worldgen-fels-fuss.test.ts, tests/worldgen-rocktex.test.ts, Probe-Gates scripts/m11-fels-tex-probe.mjs inkl. G1_naht_fuss_col-Wrapping), tsc rc=0, build rc=0, 0 JS-Fehler. Abnahme: Probe-JSONs + Logs in ~/games/.evidence/m11-worldgen-fels-steinvariaet/, Belege in Lane-Doku, ein Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T06:36:52Z",
+      "updated": "2026-11-30T06:36:52Z"
+    },
+    {
+      "id": 24007,
+      "title": "m11-worldgen-fels-steinvariaet K4: Nachher + Abnahme + Doku + .lane-done",
+      "description": "Nachher-Probe: Anteil Cluster mit ≥1 Leitstein ≥ 60 % (Zahl im JSON), Höhenvarianz sichtbar; art-director-Stichprobe Fuß-Nahshots (2 Cluster, nearest-Zoom) Ziel ≥ 4/5; shots/abnahme/m11-fels-steinvariaet-*.png; docs/lanes/m11-worldgen-fels-steinvariaet.md; .lane-done. Abnahme: ein Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T06:36:52Z",
+      "updated": "2026-11-30T06:36:52Z"
     }
   ]
 }
