@@ -45299,19 +45299,31 @@
       "id": 26100,
       "title": "m11-sim-evo-chest-bind K2: Consumer für SIM_EVENT.CHEST in simSource.ts (Annahme über applyEvolution-Pfad)",
       "description": "Owner gameplay-dev, Kontrolle reviewer. Muster bestehende Consumer: Truhen-Öffnung im Bind-Sim (op-für-op v1 Run.openChest) triggert chestRewards → applyChestRewardToBuild (kind evolution → applyEvolution) mit sofortiger Annahme (Bot-Referenz) + pushChest in den Quellen-Ring + debugOpenChest (v1-Muster Debug-Inszenierung). Demo-Fallback-Pfad (set()/ready()) unangetastet, Rohtext-Pin main-bossmirror-live Erhalt. AK: npx tsc rc=0, gezielte Tests grün, Commit #<K2>.\n\n[lane #25936, Merge de625ca4]",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T14:53:55Z",
+          "by": "build",
+          "text": "doing → done: lane #25936, Merge de625ca4 — K2 nachweislich im Merge (a802022e→rebased 572a4b08), .lane-done: K1-K4 done; Lane-Status 'doing' stale"
+        }
+      ],
       "created": "2026-11-30T14:51:06Z",
-      "updated": "2026-11-30T14:51:06Z"
+      "updated": "2026-11-30T14:53:55Z"
     },
     {
       "id": 26101,
       "title": "m11-sim-evo-chest-bind K3: Bind-Pfad-Pin CHEST → Evolution angenommen (Annahme-Tick reproduzierbar)",
       "description": "Owner gameplay-dev, Kontrolle test-auditor. tests/render3d-sim-bind.test.ts erweitern: CHEST-Event → Evolution angenommen (Basiswaffe ersetzt, Level = maxLevel, echte applyEvolution-SSOT), Annahme-Tick reproduzierbar (gleicher Seed bitgleich). Bestehende Pins unverändert. AK: npx vitest run tests/render3d-sim-bind.test.ts grün, tsc rc=0, Commit #<K3>.\n\n[lane #25937, Merge de625ca4]",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T14:53:55Z",
+          "by": "build",
+          "text": "todo → done: lane #25937, Merge de625ca4 — K3 nachweislich im Merge (0e014fdc→rebased cc7889a6, sim-bind 17/17), .lane-done: K1-K4 done"
+        }
+      ],
       "created": "2026-11-30T14:51:06Z",
-      "updated": "2026-11-30T14:51:06Z"
+      "updated": "2026-11-30T14:53:55Z"
     },
     {
       "id": 26102,
@@ -45326,10 +45338,16 @@
       "id": 26103,
       "title": "m11-sim-evo-chest-bind K1: Vorher — Truhen-Kette ohne Evo-Annahme dokumentieren",
       "description": "Beleg, dass SIM_EVENT.CHEST im Bind-Pfad keinen Consumer hat: kein pushChest/chestRewards/applyChestRewardToBuild in simSource.ts (grep), kein Lane-Commit (git log --all), Probe-JSON + Vorher-Shot (evo-ready erscheint, keine Annahme). AK: docs/lanes/m11-sim-evo-chest-bind.md K1-Abschnitt + Belege ~/games/.evidence/m11-sim-evo-chest-bind/ mit Renderer-String.\n\n[lane #25939, Merge de625ca4]",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T14:53:55Z",
+          "by": "build",
+          "text": "todo → done: lane #25939, Merge de625ca4 — Duplikat-K1 aus abgebrochenem ersten Lane-Lauf; K1 final in #26099 done, .lane-done: K1-K4 done"
+        }
+      ],
       "created": "2026-11-30T14:51:06Z",
-      "updated": "2026-11-30T14:51:06Z"
+      "updated": "2026-11-30T14:53:55Z"
     },
     {
       "id": 26104,
