@@ -1,0 +1,36 @@
+# Lane m11-render3d-wisp-drift-clamp — done
+
+Ziel: Wisp an Ruinen-Ankern im Closeup bildlesbar (AD-Recheck-Befund
+ruin_fallen_arch). Karten #24748-#24751, alle done + committed.
+
+Ergebnis:
+- K1 Vorher (4838fc0e): gerenderte Wisp-Drift trägt den Wisp zeitweise komplett
+  aus dem 1,0-m-Ankerradius — boundCountMin 0 an 4/4 Ankern, centerDistMax
+  0,993-0,998 m (Basis-Messwerte 0,34-0,48 m allein waren irreführend).
+- K2 Fix (5b0aa4f5, Revision 51b9bc5c): Drift-only-Clamp — wispAnchorClampK
+  (0,2 innerhalb 1,0 m → 1,0 ab 1,4 m, Smoothstep), WISP_VERT multipliziert
+  Drift mit iMeta.z (zuvor unbenutzt). Basis bitgleich inkl. Recheck-Band
+  0,355/0,481/0,418/0,338. Basis-Pull verworfen (Prop-Verdeckung datenbelegt:
+  Pull auf ≤0,15 m machte Wisps 4/4 unsichtbar; K4-Band centerDist ≤0,3 m als
+  GESAMTabstand geometrisch unvereinbar mit Bildlesbarkeit — Auslenkungs-
+  Deutung umgesetzt, Begründung + Belege Lane-Doku K2-Revision).
+- K3 Tests (264b655c): tests/render3d-wisp-drift-clamp.test.ts (11 Tests:
+  Clamp-Fenster, JS/GLSL-Spiegel, Anker-Band, Erhalt-Pins) + Erhalt-Pflicht
+  (tuerkis-akzente, wisp-form, wisp-nahband, wisp-ruinen-anker) grün;
+  Gesamt-Suite 457 Dateien / 4660 Tests, npm run build rc=0.
+- K4 Abnahme (9191296a): nachher.json — boundCountMin 2 (≥1) an 4/4 Ankern
+  über 241 Samples (vorher 0), Clamp-Amplitude ≤0,186 m ≤ 0,3 m (clampK 0,2 =
+  JS/GLSL-Spiegel greift). AD-Kontaktbogen shots/abnahme/m11-wisp-drift-clamp-
+  nah-*.png: teal Wisp bildlesbar an allen 4 Ankern.
+- Kontrolleure: AD PASS Note 4 (Muss neu: nichts; Dither-Ring = absichtliches
+  WISP_BAND_ALPHA-Band, "glimmernd"-GIF offener Punkt), Reviewer PASS
+  (Doku-Nits behoben), Commit-Gate PASS (Secrets/Reste tsc build Tests).
+
+Fremd-Befunde (requests.md, Folgebedarf):
+1. sight-Look-at-Resolver (main.ts) greift ERSTE Rezept-Instanz — details-Anker
+   2,7-4,0 m daneben; bisherige look-at-Closeups framten den falschen Anker.
+2. Anker-Props teils nicht gerendert (Prop-Budget/Culling, propsGltf.ts) —
+   "Wisp am Anker" liest sich ohne Prop-Marker nur als Licht.
+
+Belege: ~/games/.evidence/m11-render3d-wisp-drift-clamp/ (vorher/nachher.json,
+Zwischen-Shots) · docs/lanes/m11-render3d-wisp-drift-clamp.md
