@@ -40946,7 +40946,7 @@
       "id": 23985,
       "title": "m11-render3d-wasser-ufer-saum K2: Tiefen-Rampe in water.ts",
       "description": "Hebel ausschließlich in src/render3d/water.ts: DEEP_SCALE_M senken (3 → 2) und Rampe konkav formen (schneller Abfall in den ersten ~0,5 m) in depthAt() — Rampe bestimmt waterBaseLum-Plattform (0,60 bei −1,5 m). Kein terrain.ts/groundtex.ts, Spielverhalten/Meshes bitgleich. RIM-Kontur bleibt 1–3-px-Linie (RIM-Konstanten sind in Vorgänger-Tests gepinnt, nicht anfassen). Abnahme: tsc rc=0, gezielte Wasser-Pins grün.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
       "notes": [
         {
@@ -40958,30 +40958,47 @@
           "at": "2026-11-30T06:57:00Z",
           "by": "build",
           "text": "doing → review: K2 erledigt, Commit 261743e4: DEEP_SCALE_M 3→2 + konkave depthAt-Rampe (1-(1-v)²) ausschließlich in src/render3d/water.ts; Masken-Zellen/Meshes bitgleich (nur Tiefenkanal der Mask-Textur). tsc rc=0, 91 Tests/9 Wasser-Dateien grün. Kontrolleure: test-auditor + reviewer (K3)."
+        },
+        {
+          "at": "2026-11-30T08:14:03Z",
+          "by": "build",
+          "text": "review → done: lane #23985, Commits 261743e4 + a541b20f + 067fc2c1: Tiefen-Rampe konkav (Skala 3→2; DEEP_SCALE_M 1 durch gepinnten Vorgänger-Test depthAt(-1)<depthAt(-2) blockiert — belegt in der Lane-Doku), Schaum-Edge 0.45–0.9 → 0.8–0.97, RIM-Kontur an der Mesh-Kante (Wasser-Flag im Masken-Alpha; Wurzelbefund: waterBlend ≡ 0.5 an Ufer-Texels füllte die Bande). tsc rc=0, 4533 Tests grün; Diff nur water.ts + eigene Testdatei."
         }
       ],
       "created": "2026-11-30T06:46:29Z",
-      "updated": "2026-11-30T06:57:00Z"
+      "updated": "2026-11-30T08:14:03Z"
     },
     {
       "id": 23986,
       "title": "m11-render3d-wasser-ufer-saum K3: Erhalt — alle Wasser-Pins grün",
       "description": "Alle Vorgänger-Wasser-Tests grün (water-zielbild/ufer-w2/mondpfad-spiegel/w3/w4, Kontrast- und Platten/Keile-Pins), npx tsc --noEmit rc=0, npm run build rc=0, 0 JS-Fehler in der Probe, iGPU-Pflicht: Renderer-String (Mesa Intel RPL-S, kein SwiftShader) in jedem Beleg. Abnahme: Test-/Build-Ausgaben in der Lane-Doku zitiert.",
-      "column": "todo",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T08:14:09Z",
+          "by": "build",
+          "text": "todo → done: lane #23986, Commit b54f0eae: npm test 441 Dateien/4533 Tests grün (alle Vorgänger-Wasser-Pins inkl. Kontrast- und Platten/Keile-Pins), tsc rc=0, npm run build rc=0, 0 JS-Fehler in beiden Probe-Läufen, Renderer Mesa Intel RPL-S (kein SwiftShader) in jedem Beleg-JSON, Determinismus 2× bitgleich."
+        }
+      ],
       "created": "2026-11-30T06:46:29Z",
-      "updated": "2026-11-30T06:46:29Z"
+      "updated": "2026-11-30T08:14:09Z"
     },
     {
       "id": 23987,
       "title": "m11-render3d-wasser-ufer-saum K4: Nachher-Probe + Abnahme",
       "description": "Eigene Probe scripts/m11-wasser-ufer-saum-probe.mjs (wrappt frozen Probe m11-ufer-saum-terrain-probe.mjs, --tag=nachher), gleiche 6 Ufer + mondpfad-Viewpoint: Saum beidseitig ≤ 25–60 px UND Kontur 1–3 px in der JSON (Zahlen, nicht Behauptung). art-director-Kontaktbogen vor/nach, Ziel ≥ 4/5. Belege nach ~/games/.evidence/m11-render3d-wasser-ufer-saum/, Abnahme-Bilder nach shots/abnahme/m11-wasser-ufer-saum-*.png. Bremse: max 2 Edit-Iterationen am Hebel ohne Messfortschritt → blocked.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T08:13:52Z",
+          "by": "build",
+          "text": "todo → blocked: K4 abgeschlossen + gemessen, aber Zielkorridor an 1 von 6 Punkten verfehlt (rng 78 px > 60; Kontur 3/6 messbar je 2 px) — Supervisor-Abbruchkriterium: Stopp, keine zweite Fix-Runde ohne Rücksprache. art-director: Saum 4/5, Kontur 4/5, Stimmung 4/5, FAIL nur Rest-Platten-Quads (S/mp/rng, foamQ-Flächen). Commit 1d74faee. Offene Hebel in docs/lanes/m11-render3d-wasser-ufer-saum.md (foamBase-Auflösung: worldgen/water.ts fremd → Claim-Anfrage, oder Schaum-Rampe in water.ts)."
+        }
+      ],
       "created": "2026-11-30T06:46:29Z",
-      "updated": "2026-11-30T06:46:29Z"
+      "updated": "2026-11-30T08:13:52Z"
     }
   ]
 }
