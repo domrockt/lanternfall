@@ -1466,16 +1466,23 @@ export class WorldField {
 
     // K2b: Wandtextur asynchron laden (TextureLoader) — bis zum Abschluss läuft
     // der K2-Stand bitgleich weiter (uRockWallMix = 0 → fels_basis-Kachel).
-    new THREE.TextureLoader().load(rockWallTexUrl, (tex) => {
-      tex.magFilter = THREE.NearestFilter; // 32 Texel/m, ganzzahlig — Pixel-Art
-      tex.minFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.colorSpace = THREE.NoColorSpace; // roher Albedo wie DataTexture-Kacheln
-      terrainMat.uniforms.uRockWall.value = tex;
-      terrainMat.uniforms.uRockWallMix.value = 1;
-    });
+    // try/catch: ohne DOM (Node-Tests der Vorgänger-Suiten) wirft ImageLoader
+    // synchron (document.createElementNS fehlt) — dann bleibt es dokumentiert
+    // beim bitgleichen K2-Stand; im Browser lädt die Textur normal.
+    try {
+      new THREE.TextureLoader().load(rockWallTexUrl, (tex) => {
+        tex.magFilter = THREE.NearestFilter; // 32 Texel/m, ganzzahlig — Pixel-Art
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.NoColorSpace; // roher Albedo wie DataTexture-Kacheln
+        terrainMat.uniforms.uRockWall.value = tex;
+        terrainMat.uniforms.uRockWallMix.value = 1;
+      });
+    } catch {
+      // Headless/ohne DOM: Wandtextur bleibt ungeladen → bitgleich K2-Stand.
+    }
 
     // Lane m11-render3d-kartenrand-kulisse (K2): Kartenrand-Barriere + Jenseits-
     // Kulisse — dieselbe Grenzgeometrie wie die Sim (K3: Innenkante auf der
