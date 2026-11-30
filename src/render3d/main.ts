@@ -236,6 +236,33 @@ export function sightLookAtForCamera(
   return camName === "closeup" ? lookProp : null;
 }
 
+// ---------------------------------------------------------------------------
+// K2 (Lane m11-render3d-sight-hidehero): Held im Sight-Belegframe verstecken.
+// Bedarf requests.md (aus Lane m11-render3d-wisp-ruinen-anker K4): der Held
+// (Billboard am Sicht-Anker) verdeckt den Ankerpunkt in jedem Closeup —
+// AD-FAIL 2/5 auf dem Kontaktbogen "Prop + Effekt". Lösung: Option
+// ?sightHideHero=1 (URL) / RendererOptions.sightHideHero (programmatisch) /
+// Probe-API sight.setHideHero(true) — im closeup-Frame wird der aktive
+// HeroBillboard (mesh+shadow) unsichtbar gesetzt. NUR Render-/Probe-Pfad:
+// die Spiel-Kamera (game) und alle Welt-Kameras zeigen den Held WEITERHIN,
+// der Sim wird nie angetastet, der Default-Pfad (Option aus) bleibt bitgleich
+// (heroLayer.update() setzt visible je Frame neu — kein Zustands-Leak).
+// ---------------------------------------------------------------------------
+
+/** Rein: Option aus URL-Parameter (?sightHideHero=1) oder RendererOptions. */
+export function sightHideHeroEnabled(
+  param: string | null,
+  option: boolean | undefined,
+): boolean {
+  return param === "1" || option === true;
+}
+
+/** Rein: Ist der Held in der Kamera sichtbar? Die Hide-Option wirkt NUR an
+ *  der Sight-Kamera (closeup) — Gameplay-Kameras zeigen den Held immer. */
+export function sightHeroVisibleForCamera(camName: CamName, hideHero: boolean): boolean {
+  return !(hideHero && camName === "closeup");
+}
+
 /** Rein: Zielhöhe eines Rezepts aus props.status.loaded — Format
  *  „recipe(12×, h=0.83→0.60m)“ → 0.60 (Zielhöhe nach Skalierung). null =
  *  unbekannt (Aufrufer fällt auf setup.lift zurück). */
@@ -276,6 +303,9 @@ export function resolveSightLookAtFromStatus(
  * die Mock-Quelle als DEUTLICH markierter Fallback (Status „MOCK (fallback)“). */
 export interface RendererOptions {
   simSource?: SimSource;
+  /** K2 (m11-render3d-sight-hidehero): Held im Sight-Belegframe (closeup)
+   *  verstecken — nur Render-/Probe-Pfad, Gameplay unangetastet. */
+  sightHideHero?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -603,6 +633,10 @@ export function createRenderer(options: RendererOptions = {}): void {
   // oder Probe-API sight.setLookAt(name). null = Default (bitgleich).
   let sightLookAtName: string | null = q.get("sightLookAt");
   let sightLookAtTarget: { name: string; x: number; z: number; heightM: number | null } | null = null;
+  // K2 (m11-render3d-sight-hidehero): Hide-Option (URL/RendererOptions) + im
+  // Lauf umschaltbar über die Probe-API sight.setHideHero. Default false
+  // (bitgleich).
+  let sightHideHero = sightHideHeroEnabled(q.get("sightHideHero"), options.sightHideHero);
   // Scratch für sightCloseupAnchor im Frame-Loop (0 Allokation je Frame).
   const camAnchorScratch = { x: 0, z: 0, fromProp: false };
   void props.ready.then(() => {
@@ -817,6 +851,15 @@ export function createRenderer(options: RendererOptions = {}): void {
     // binden (Pose/Facing/Frame — bindHeroFromView; Laterne = dieselbe Warm-
     // Quelle wie für Gegner/Bosse). No-Op, bis der erste Sheet geladen ist.
     heroLayer.update(sim, lights.lantern.position);
+    // K2 (m11-render3d-sight-hidehero): im Sight-Belegframe (closeup) den
+    // aktiven Held verstecken — NUR mit Option und NUR an der Sight-Kamera.
+    // update() setzt visible je Frame neu → kein Zustands-Leak, der Default-
+    // Pfad (Option aus / andere Kamera) bleibt bitgleich.
+    const heroBb = heroLayer.active;
+    if (heroBb && !sightHeroVisibleForCamera(camName, sightHideHero)) {
+      heroBb.mesh.visible = false;
+      heroBb.shadow.visible = false;
+    }
 
     // Kamera: Spieler-relativ (game/closeup, am Texelraster eingerastet) oder
     // Welt-feste Referenz-Kamera (overview/shore/ground).
@@ -1106,6 +1149,13 @@ export function createRenderer(options: RendererOptions = {}): void {
         return sightLookAtTarget;
       },
       lookAt: () => sightLookAtTarget,
+      // K2 (m11-render3d-sight-hidehero): Probe-API — Held im Sight-Belegframe
+      // verstecken/zeigen (nur closeup-Pfad, siehe sightHeroVisibleForCamera).
+      setHideHero: (on: boolean) => {
+        sightHideHero = on;
+        return sightHideHero;
+      },
+      hideHero: () => sightHideHero,
     },
     // Lane m11-render3d-kamera-zielbild (K1/K3): reines Mess-Hook — projiziert
     // die GERENDERTEN Billboard-Quadrate (Instanz-Matrizen; Position = Füße,
@@ -1201,7 +1251,7 @@ export function createRenderer(options: RendererOptions = {}): void {
       // Probe-Punkt (K3, Grafik-Todo 0.2).
       hero: () => {
         const hb = heroLayer.active;
-        if (!hb) return { rendered: false, id: null, heightM: null, heightFrac: null };
+        if (!hb) return { rendered: false, id: null, heightM: null, heightFrac: null, visible: false };
         const y = hb.mesh.position.y;
         const feet = kameraProject(hb.mesh.position.x, y, hb.mesh.position.z);
         const head = kameraProject(hb.mesh.position.x, y + hb.heightM, hb.mesh.position.z);
@@ -1210,6 +1260,10 @@ export function createRenderer(options: RendererOptions = {}): void {
           id: hb.id,
           heightM: hb.heightM,
           heightFrac: Math.abs(head.y - feet.y) / 2,
+          // K2 (m11-render3d-sight-hidehero): Sichtbar-Zustand — mit der
+          // Hide-Option meldet der Hook rendered:true (Billboard existiert),
+          // aber visible:false (im closeup-Frame nicht gezeichnet).
+          visible: hb.mesh.visible,
         };
       },
       // K1: Probe-API — aktiven Held wechseln (kael/mira) + Lade-Beleg.
