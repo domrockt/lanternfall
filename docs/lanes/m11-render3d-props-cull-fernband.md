@@ -75,7 +75,40 @@ Parallel-Lane-Regeln stehen vollständig im Briefing und wurden übernommen.
   (Begründung: siehe Hebel B; Fernband liegt außerhalb des sichtbaren Bodens der Spiel-Kamera,
   sichtbarer Grund endet ~45 m — 90 m öffnet die Kulisse bis in die Nebelzone, Deckel begrenzt).
 
+## K2a Hebel A (commit a5884e90, Probe `props-fernband-hebel-a.json`)
+
+- Overview: **115/115 GLB-Instanzen aktiv** (geoTris 18 432, culled 0/259) ✓ Grenze 1.
+- Game-Frame **exakt bitgleich** zum Vorher: cullHook 53/115 aktiv, geoTris 11 160, culled 62/259,
+  renderedTotal 197 ✓ Grenze 2.
+- p95 rAF 1,5 / 1,3 ms unverändert, RPL-S, 0 JS-Fehler.
+
+## K2b Hebel B (commit 9d06d35d) — FAR 90 + Fern-Tris-Deckel 74 000
+
+- `PROP_CULL_FAR_M` 60→90, zweiphasige Cull-Schleife (Deaktivierung gibt Budget frei, dann
+  budgetierte Aktivierung in Index-Reihenfolge; Nahband < 60 m immer aktiv, keine Eviktion).
+- Pins mitgezogen + neue Pins (Kamera-Ausnahme, Restore, Deckel): 14/14 grün, tsc rc=0, build rc=0.
+- Supervisor-Steer 17:0xZ umgesetzt: K2b-WIP zwischendurch revertiert, nach K1/K2a-Abschluss
+  schrittweise neu aufgesetzt (Testlauf 14/14 im ersten Lauf nach Restore).
+
+## K3 Nachher (Probe `props-fernband-nachher.json` + Shots `*-nachher-*.png`)
+
+| Messung | Vorher (K1) | Nachher (K3) | Grenze |
+|---|---|---|---|
+| Overview GLB aktiv | 0/115 | **115/115** (geoTris 18 432, culled 0/259) | 115/115 ✓ |
+| Game GLB aktiv | 53/115 (11 160 Tris) | **113/115** (18 264 Tris; 2 culled > 90 m) | > 53 ✓ |
+| Fernband 60–90 gerendert (Feldband) | 84 (nur Fallbacks) | **114** (Fallbacks + GLB-Kulisse) | > 0 ✓ |
+| Nahband < 54 m gerendert | 73 (3+70) | **73 (3+70) — bitgleich** | identisch ✓ |
+| Fern-Tris im Deckel | — | 18 264 − 11 160 = 7 104 ≪ 74 000 | ≤ 74 000 ✓ |
+| p95 rAF game / overview | 1,5 / 1,3 ms | **1,5 / 2,6 ms** | ≤ 3,0 ms ✓ |
+| JS-Fehler / Renderer | 0 / RPL-S | 0 / RPL-S (valid) | ✓ |
+
+Sichtprüfung: Game-Frame zeigt GLB-Kulisse durchgehend bis in den Fernband-Bereich;
+Overview-Shot enthält die volle GLB-Requisite (Tris 60 974 → 628 400 im Overview-Frame).
+
 ## Belege
 
 - `~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-before.json` (+ `-frozen.json`)
 - `~/games/.evidence/m11-render3d-props-cull-fernband/m11-props-cull-fernband-before-{game,uebersicht}.png`
+- `~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-hebel-a.json` + Shots `m11-props-fernband-hebel-a-{game,uebersicht}.png`
+- `~/games/.evidence/m11-render3d-props-cull-fernband/props-fernband-nachher.json` + Shots `m11-props-fernband-nachher-{game,uebersicht}.png`
+- Abnahme-Shots (git): `shots/abnahme/m11-props-cull-fernband-*.png`

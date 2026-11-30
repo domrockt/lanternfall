@@ -45658,7 +45658,7 @@
       "id": 26377,
       "title": "m11-render3d-props-cull-fernband K2b: Hebel B FAR 90 + Tris-Deckel",
       "description": "Abnahme: PROP_CULL_FAR_M 60→90 bandweise mit Tris-Deckel (fern-Band ≥60 m = 73 734 Tris = 22 %); p95 rAF game im Band; Nahbereich <54 m bitgleich, Hysterese unverändert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "@coder",
       "notes": [
         {
@@ -45670,20 +45670,31 @@
           "at": "2026-11-30T17:08:43Z",
           "by": "build",
           "text": "Supervisor-Steer: Hebel-B-WIP revertiert (Backup ~/tmp), wird NACH K1/K2a-Abschluss neu und schrittweise aufgesetzt — Testlauf nach jedem Edit-Schritt, Abbruch: 3x rot in Folge → Diff gegen efff9557 + blocked."
+        },
+        {
+          "at": "2026-11-30T17:10:13Z",
+          "by": "build",
+          "text": "doing → review: commit 9d06d35d (#26377): FAR 90 + Fern-Tris-Deckel 74000, zweiphasige Cull-Schleife, 14/14 Pins gruen, tsc/build rc=0."
         }
       ],
       "created": "2026-11-30T16:12:56Z",
-      "updated": "2026-11-30T17:08:43Z"
+      "updated": "2026-11-30T17:10:13Z"
     },
     {
       "id": 26378,
       "title": "m11-render3d-props-cull-fernband K3: Nachweis",
       "description": "Abnahme: Probe-Nachher — Overview-Shot GLB-Props sichtbar (115/115), Game-Nahbereich bitgleich, Fernband-Instanzen-Zahl, p95 rAF, 0 JS-Fehler; Renderer-String in jedem Beleg.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "@coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T17:10:13Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe: Overview GLB sichtbar, Game-Nahbereich bitgleich, Fernband-Zahl, p95 im Band (<=3,0 ms)."
+        }
+      ],
       "created": "2026-11-30T16:12:56Z",
-      "updated": "2026-11-30T16:12:56Z"
+      "updated": "2026-11-30T17:10:13Z"
     },
     {
       "id": 26379,
