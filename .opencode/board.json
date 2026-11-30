@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25084,
+  "next": 25142,
   "cards": [
     {
       "id": 1,
@@ -43405,6 +43405,26 @@
       ],
       "created": "2026-11-30T11:01:20Z",
       "updated": "2026-11-30T11:01:39Z"
+    },
+    {
+      "id": 25140,
+      "title": "Merge-Fix m11-render3d-wisp-drift-clamp: Golden-Re-Baseline pilz-tris-budget nach Feldrand-Marge",
+      "description": "AK: tests/render3d-pilz-tris-budget.test.ts — GOLDEN_NONPILZ_VORHER (skipped + Fingerprint) an den Ist-Stand nach placeProps-Feldrand-Marge (254a901e, bewusste Verhaltensänderung) re-baselinert, Begründung im Test-Kommentar; Suite grün. Merge-Fix-Karte zum Merge 6f0c37b6.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T11:03:50Z",
+      "updated": "2026-11-30T11:03:50Z"
+    },
+    {
+      "id": 25141,
+      "title": "Merge-Fix m11-render3d-wisp-drift-clamp: Ruinen-Jitter-Pin an Feldrand-Marge anpassen",
+      "description": "AK: tests/render3d-ruinen-props.test.ts — 'Instanz-Matrizen tragen Jitter' (geprüft 125 < floor(fallbackInstances*0.8)=128) nach placeProps-Feldrand-Marge (254a901e) neu verankert mit Begründung; Suite grün. Merge-Fix-Karte zum Merge 6f0c37b6.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-11-30T11:03:50Z",
+      "updated": "2026-11-30T11:03:50Z"
     }
   ]
 }
