@@ -57,9 +57,14 @@ const chunkKeyOf = (c: BudgetCandidate) => `${Math.floor(c.inst.x / CHUNK_M)},${
 
 /** Golden aus dem Ist-Stand (siehe Dateikopf, Belege im Evidence-Verzeichnis).
  *  Rebase 2026-11-29: auf der Worldgen-Basis NACH dem Merge-Fix
- *  m11-render3d-kartenrand-kulisse neu gemessen (Default-Quota, Nicht-Pilz). */
+ *  m11-render3d-kartenrand-kulisse neu gemessen (Default-Quota, Nicht-Pilz).
+ *  Rebase 2026-11-30: nach der placeProps-Feldrand-Marge 1,5 m
+ *  (m11-worldgen-props-placeprops-marge, Merge e0e11803) sind 7 RUINS-
+ *  Randband-Kandidaten weg — nur `skipped` 313 → 306, `chosen` bitgleich.
+ *  Beleg: ~/games/.evidence/m11-worldgen-props-placeprops-marge/
+ *  golden-rebaseline-marge.json (Vorher 313, Nachher 306). */
 const GOLDEN_NONPILZ_VORHER = {
-  skipped: 313,
+  skipped: 306,
   chosen: [
     ["moor_bush", 15.262, 13.157, 1.0836761007783935, 44.320966601371765],
     ["moor_bush", 36.902, 14.461, 0.9083613886730746, 301.87847474589944],
