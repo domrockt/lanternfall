@@ -1340,24 +1340,30 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [at, deepY, t0], [at, deepY, t1], [at, h, t1], [at, h, t0], [-outward, 0, 0], tint);
         barrierWeights(buf, mark, WOOD);
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(buf, [at, h, t0], [at, h, t1], [at + outward * BACKDROP_CROWN_M, hOut, t1], [at + outward * BACKDROP_CROWN_M, hOut, t0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, WOOD);
+        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
         const xo = at + outward * BACKDROP_CROWN_M;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, WOOD);
+        barrierRock(buf, mark3, ROCK_ROLE_BACKDROP, h, deepY);
       } else {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [t0, deepY, at], [t1, deepY, at], [t1, h, at], [t0, h, at], [0, 0, -outward], tint);
         barrierWeights(buf, mark, WOOD);
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, h, deepY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], tint);
         barrierWeights(buf, mark2, WOOD);
+        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, h, deepY);
         const zo = at + outward * BACKDROP_CROWN_M;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, WOOD);
+        barrierRock(buf, mark3, ROCK_ROLE_BACKDROP, h, deepY);
       }
     }
   };
@@ -1372,6 +1378,20 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // die eigenen Moor-Bäume (R1b oben).
   backdrop("x", -(CROWN + BACKDROP_GAP_M), -1);
   backdrop("z", bgIn, 1);
+  // K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn HINTER dem N-Backdrop
+  // (role 4, flache uFog-Bahn ohne Distanznebel). Höhe so, dass die fogRef-
+  // Strahlen der Probe (z=160, y=16 → Ray-Höhe ~20 m an z=FOG_BANK_Z) die
+  // Bahn treffen; nur Nord, weil die Overview-Kamera von O nach W blickt und
+  // W/E-Referenzen außerhalb des Frames liegen (nachher2-Befund).
+  {
+    const mark = buf.pos.length / 3;
+    const bz = FOG_BANK_Z_M;
+    const bx0 = -(CROWN + BACKDROP_CROWN_M);
+    const bx1 = F + CROWN + BACKDROP_CROWN_M;
+    barrierQuad(buf, [bx0, deepY, bz], [bx1, deepY, bz], [bx1, FOG_BANK_TOP_M, bz], [bx0, FOG_BANK_TOP_M, bz], [0, 0, -1], 1);
+    barrierWeights(buf, mark, WOOD);
+    barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, FOG_BANK_TOP_M, deepY);
+  }
   backdrop("z", -bgIn, -1);
 
   // Außenboden: 4 Streifen ab der Kartengrenze nach außen (±600 m, y = −6,5 m).
