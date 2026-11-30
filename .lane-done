@@ -1,0 +1,31 @@
+Lane m11-assets-geroell-fuss — 2026-11-30, alle 3 Karten erledigt (#23277–#23279).
+
+Ziel: 2 Geröll-Rezepte für den Wandfuß der Kartenrand-Felsmauer geschmiedet und
+bindbar gemacht (disjunkter Teiljob aus Wünsche von Dom.md 2026-11-30T00:00Z
+„Kartenrand" Punkt 3). Platzierung am Wandfuß + AO-Band bewusst DRAUSSEN
+(fels-wiring-Job an worldfield.ts); propsGltf.ts NICHT angefasst (Merge
+merge-m11-props-pilz-dezimierung läuft).
+
+Ergebnis:
+- assets/recipes/props/geroell-steine.json — 966 Tris (GLB-Accessor), Job
+  20261130-020224-geroell-steine-6fcb, art-director 4/5 PASS (Runde 1).
+- assets/recipes/props/geroell-platte.json — 994 Tris, Job
+  20261130-022233-geroell-platte-6325 (cleanup: rebuild), art-director 4/5 PASS
+  (Runde 2; v1 fast weiß + Löcher, v2 FAIL 3/5 Spalt/Symmetrie/Top-Stufe — je
+  Runde neuer Fehlermodus, Fixes ins Rezept übernommen).
+- finish 1000 = Schmiede-Minimum (StudioError-Befund der Pilz-Lane); beide GLBs
+  <= 1000 Tris → bei Chunk-Budget 5000 passen >= 5 Instanzen je Chunk.
+- Probe scripts/m11-geroell-probe.mjs (eigenes Harness, kein Spiel-Edit):
+  GLB-Tri-Zählung in Node + three.js-Nah-Shots, pass=true, Renderer Mesa Intel
+  RPL-S (gültig, kein SwiftShader), 0 JS-Fehler. Belege:
+  ~/games/.evidence/m11-assets-geroell-fuss/geroell-probe.json + PNGs.
+- Tests tests/render3d-geroell-props.test.ts: 5/5 grün (Rezept-Schema, Tri-Budget
+  <= 1000, Import-Pfad-Präsenz: GLB im neuesten Schmiede-Job, Tris = Rezept,
+  < 8 MB; stiller Skip ohne Schmiede-Verzeichnis).
+- Full-Build grün (vite copy findet die GLBs über glbJobDir), vitest 4375/4375.
+- Abnahme-Bilder: shots/abnahme/m11-geroell-steine.png, m11-geroell-platte.png.
+
+Commits: aeb3f233 (#23277 #23278), bee0851f (#23279). commit-gate PASS (bee0851f).
+Kein requests.md-Bedarf: Re-Render war aus der Lane möglich.
+Übergabe an die Bindungs-Karte: GLBs via bestehenden glbJobDir-Mechanismus
+findbar; PROP_GLB_BINDINGS + TypeId-Bindung nach dem Pilz-Merge freigeben.
