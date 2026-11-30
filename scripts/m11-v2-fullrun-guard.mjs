@@ -58,23 +58,18 @@ export const V2_SIM_TARGET_S = 1800;
 export const FRAME_BUDGET_MS = 1000 / 60;
 
 /**
- * Tore, die auf dem v2-Sim-Bind-Pfad STRUKTURELL nicht prüfbar sind (Stand
- * dieser Lane): die Bind-Quelle (src/render3d/simSource.ts) importiert keinen
- * Kampf (systems-combat), kein ChestSystem und ruft stepBossDirector mit
- * dawn=false. Diese Gates werden ausgewiesen, aber NICHT als FAIL gewertet —
- * Fix-Bedarf steht in docs/lanes/m11-v2-endurance-guard.md.
+ * Strukturelle Gates des v2-Sim-Bind-Pfads — seit Lane
+ * m11-render3d-simsource-runsource (K2/K3, Commits b18ccddc/5a1a6c63) GELÖST:
+ * die Bind-Quelle importiert systems-combat + systems-chest (opt-in
+ * Waffen-Auto-Bot via enableBindCombat(), Boss-Tode → spawnBossChest) und
+ * spiegelt den Sieg (`result()` → resultReason "dawn"). Die Liste ist leer —
+ * die drei Gates werden jetzt als echte Tore gewertet (Messlogik unverändert,
+ * consume via Instanz-Capture `window.__lfSimSource` im GUARD_PATCH).
  */
-export const V2_STRUCTURAL_GATES = ["bosses-defeated", "chests-6", "victory-dawn"];
+export const V2_STRUCTURAL_GATES = [];
 
-/** Begründung je strukturellem Gate (Datei+Zeilen-Beleg, für die Lane-Doku). */
-export const V2_STRUCTURAL_NOTES = {
-  "bosses-defeated":
-    "SimBindSource führt keinen Kampf: src/render3d/simSource.ts importiert systems-combat nicht; Bosse spawnen (stepBossDirector, Z. 413) und bleiben lebendig.",
-  "chests-6":
-    "Kein ChestSystem in der Bind-Quelle (src/render3d/simSource.ts, kein chest-Import; src/sim/systems-chest.ts existiert, ist aber nicht verdrahtet).",
-  "victory-dawn":
-    "Kein Dämmerungs-Endspiel: stepBossDirector(flags, elapsed, false, due) in src/render3d/simSource.ts Z. 413 — dawn bewusst false, kein resultReason-Pfad.",
-};
+/** Historische Begründung je Gate (Vorher-Stand, Lane-Doku K1). */
+export const V2_STRUCTURAL_NOTES = {};
 
 /**
  * Vollständiges Gate-Urteil für den v2-Lauf: wiederverwendet
@@ -148,8 +143,14 @@ if (isMain) {
   // Harness-Patch für src/render3d/simSource.ts (nur im Guard-Browser, kein
   // src-Edit): Tick-Kappe 40 (statt 5, sonst deckt der Spiral-of-death-Schutz
   // die 30x ab), advance(dt*30) mit Sim-MS-Messung, Boss-Spawn-Protokoll.
+  // K3 m11-render3d-simsource-runsource: enableBindCombat() schaltet den
+  // Waffen-Auto-Bot der Bind-Quelle frei (opt-in — Bestands-Pins bleiben
+  // combat-frei bitgleich); advance-Wrap capturiert die Instanz nach
+  // window.__lfSimSource, damit der Lauf bossesDefeated/chestsDropped/
+  // result() OHNE main.ts-Edit lesen kann (main.ts ist fremd geclaimt).
   const GUARD_PATCH = `
 if (typeof window !== "undefined") {
+  enableBindCombat();
   window.__lfGuard = { bossesSpawned: [], advanceMsAvg: 0, advanceMsMax: 0, ticksLast: 0, frameDeltas: [] };
   const __clockAdv = SimClock.prototype.advance;
   SimClock.prototype.advance = function (dt) {
@@ -158,6 +159,7 @@ if (typeof window !== "undefined") {
   };
   const __srcAdv = SimBindSource.prototype.advance;
   SimBindSource.prototype.advance = function (dt) {
+    window.__lfSimSource = this;
     const t0 = performance.now();
     const ticks = __srcAdv.call(this, dt * ${TIME_SCALE});
     const ms = performance.now() - t0;
@@ -403,6 +405,18 @@ if (typeof window !== "undefined") {
     };
 
     const bossesSpawned = await page.evaluate(() => window.__lfGuard.bossesSpawned.slice());
+    // K3 m11-render3d-simsource-runsource: Run-Sinn der Bind-Quelle lesen
+    // (Instanz-Capture im GUARD_PATCH, kein main.ts-Edit).
+    const bindRun = await page.evaluate(() => {
+      const s = window.__lfSimSource;
+      if (!s) return null;
+      return {
+        bossesDefeated: s.bossesDefeatedCount,
+        chestsDropped: s.chestsDroppedCount,
+        chestEvents: s.chestSpawnEvents.slice(),
+        result: s.result(),
+      };
+    });
     const last = pollSamples[pollSamples.length - 1] ?? null;
 
     const summary = {
@@ -421,9 +435,11 @@ if (typeof window !== "undefined") {
       rendererString,
       rendererValid: v2RendererValid(rendererString),
       bossesSpawned,
-      bossesDefeated: null,
-      chestsDropped: null,
-      resultReason: null,
+      bossesDefeated: bindRun?.bossesDefeated ?? 0,
+      chestsDropped: bindRun?.chestsDropped ?? 0,
+      chestEvents: bindRun?.chestEvents ?? [],
+      resultReason: bindRun?.result.resultReason ?? null,
+      runFinished: bindRun?.result.finished ?? false,
       enemiesAtEnd: last?.enemies ?? null,
       frameOverall: last?.frame ?? null,
       windows: {
