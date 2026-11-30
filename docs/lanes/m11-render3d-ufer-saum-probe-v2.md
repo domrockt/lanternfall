@@ -86,4 +86,37 @@ Kontaktbogen `shots/abnahme/m11-ufer-saum-probe-v2-vorher-kontaktbogen.png`.
 
 ## K3 — Korridor-Empfehlung (#24887)
 
-(siehe folgender Commit)
+**Frage:** Ist der Ufer-Saum-Korridor (heller Saum ≤ 25–60 px beidseitig, 1–3-px-Kontur)
+auf main bereits erfüllt, oder fehlt ein water.ts-Hebel?
+
+**Antwort anhand der v2-Messdaten (NUR Messdaten, keine water.ts-Edits in dieser Lane):**
+
+1. **Saum-Breite: Korridor auf main ERFÜLLT.** Beidseitig max 9 px (S), 5 von 6 Ufern
+   ≤ 3 px — weit unter dem Limit 60 und auch unter dem Ideal 25. Der dokumentierte
+   78-px-Wert (rng) war ein reines Messartefakt der tCross-Extrapolation (frozen
+   sCross = 1.0 statt 0.51 gemessen); im Bild gibt es an rng keinen hellen Saum
+   (frozen-Profil: max 0.38 Luma landwärts). **Kein water.ts-Hebel nötig.**
+2. **Kontur: mp/W erfüllen das 1–3-px-Band; O/rng/S messen 5/9/16 px, N nicht
+   separabel.** Die FWHM-Kanten-Breite schließt die lokal hellere Umgebung ein:
+   S = RIM-Linie + Moor-Glow, rng = RIM-Linie + Wasser-Gradient (Zoom-Belege). Die
+   RIM-Linie selbst ist in allen Zooms 1–2 px dünn — das entspricht dem AD-Urteil
+   5/5 Kontur (30.11). Wer NUR die Linien-Breite ohne Umgebungs-Glow haben will,
+   müsste das FWHM-Fenster um die Glow-Komponente enger fassen — Messdefinition,
+   kein Shader-Hebel.
+3. **Empfehlung:** Der alte Vorher/Nachher-Vergleich der wasser-saum-rest-Lane
+   („rng weiterhin 78“, „Kontur 2/6 im Band“) ist durch die Artefakte der frozen
+   Probe verzerrt — auf main ist der Saum-Korridor mit korrekter Messung erfüllt.
+   Für künftige Saum-/Kontur-Abnahmen (z. B. wasser-schilf-stufen) die v2-Probe
+   (scripts/m11-ufer-saum-probe-v2.mjs, Seed fix, determinism/geprüfter Renderer)
+   verwenden statt der frozen tCross-/Dark-Run-Metriken. Ein water.ts-Hebel ist
+   aus diesen Messdaten NICHT ableitbar; die einzigen beobachtbaren Optik-Reserven
+   (Moor-Glow-Differenzierbarkeit S, O-Kontur 5 px) sind Terrain-/Licht-Themen,
+   nicht Ufer-Schaum.
+
+**Abnahme-Status dieser Lane:**
+- v2-Probe läuft reproduzierbar (Seed fix; zwei Läufe bitgleich identisch) ✓
+- Beleg-JSONs + Kontaktbögen: ~/games/.evidence/m11-render3d-ufer-saum-probe-v2/
+  ({vorher,nachher}-probe.json, Vollsichten + zoom3x) ✓, Abnahme-Bilder in git:
+  shots/abnahme/m11-ufer-saum-probe-v2-{vorher,nachher}-kontaktbogen.png ✓
+- Keine src-Änderungen (git: nur scripts/, docs/, shots/abnahme/, board) ✓
+- Eine Karte = ein Commit (#24885 d7d364d0, #24886 61334a7e + 46c4d885, #24887 …) ✓
