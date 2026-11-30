@@ -190,3 +190,20 @@ hiermit präzisiert.
   fx-seitiger Bedarf gemeldet).
 
 **Offen:** ew-Flächen-Lesbarkeit via fx-Lane (requests.md).
+
+**Reviewer-Urteil (Subagent, PASS, 0 kritische Befunde):** tsc rc=0, Suite 444/4559 rc=0,
+Diff nur eigene Dateien, Doku-Zahlen = JSON-Belege. sollte-Befunde behoben (Commit
+bcb8f52e + Pin-Fix): GLSL-Präzision toFixed(3)/(4) für exakten TS/GLSL-Spiegel,
+`?kuehlfloor=0` schaltet bitgleich ab (wie `off`), stale KMAX-Kommentarsatz entfernt.
+Hinweis für den Merge-Job: `git diff main..HEAD` zeigt Stale-Löschungen fremder Dateien
+(Branch liegt hinter main) — Merge-Basis ist f5f5fc62, die Lane ändert nur ihre
+Five-File-Claims.
+
+**Restpunkte (offen, nicht nachgebaut):**
+1. ew-Großflächen-Lesbarkeit → fx-seitiger Job (requests.md-Eintrag 2026-11-30,
+   Team-Kanal-Post 49768d an tech-lead); post.ts-Term bleibt als Netto-Verbesserung
+   (frost/soul AD-PASS) committet.
+2. Probe-rc: Probe meldet Fehler nur im JSON, nicht per Exit-Code (Pattern konsistent
+   mit frozen Harness) — falls Automatisierung nur rc liest, dort nachziehen.
+3. AD-Invariante „Warm-Pixel bitgleich" gilt für den Term (w=0 für r>b), nicht für
+   Capture-Diffs (animiertes Korn/Flackern) — in Doku präzisiert.

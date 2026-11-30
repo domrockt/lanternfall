@@ -41228,34 +41228,81 @@
       "id": 24058,
       "title": "m11-render3d-post-frost-ew-lesbarkeit K2 Fix: post.ts Chroma-Kompression im niedrigen Bereich entschärfen",
       "description": "AK: Hebel AUSSCHLIESSLICH in src/render3d/post.ts (Chroma-Kompressions-/Sättigungskurve); keine gepinnten Gates/Grenzwerte angepasst (Evidence-Gaming-Sperre); keine fremden Dateien (water/lights/details). Bremse: max 2 Edit-Iterationen ohne Messfortschritt → blocked. Commit K2.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T07:22:03Z",
           "by": "build",
           "text": "todo → doing: K2 Start: Hebel in post.ts suchen — Band-Lage GLOW_CHROMA_BAND/Chroma-Floor vs. helle große additive Flächen (ew-Scherben, frost-Glow)."
+        },
+        {
+          "at": "2026-11-30T07:46:34Z",
+          "by": "build",
+          "text": "Supervisor-WIP c98e9662 bestaetigt. K2-Term implementiert: KUEHL_LESE_FLOOR (Band 0.28–0.68, b>r-Kuehl-Gate, luma-erhaltender Lift-to-Floor, ?kuehlfloor=off|<wert>), tsc rc=0. Jetzt: fester Gitter-Sweep {0.16, 0.20, 0.24}, Pick-Regel vor der Messung fixiert."
+        },
+        {
+          "at": "2026-11-30T07:54:32Z",
+          "by": "build",
+          "text": "K2 Fix committed: Kuehl-Lese-Floor (Band 0.28–0.68, b>r, luma-erhaltend), Sweep-Pick 0.16 (Regel vor Messung): frost 0.20+/ew 0.1817/soul=Ist, Near-White 0 %. Keine fremden Dateien, keine gepinnten Gates angefasst. Beleg: ~/games/.evidence/m11-render3d-post-frost-ew-lesbarkeit/m11-post-frost-ew-sweep.json."
+        },
+        {
+          "at": "2026-11-30T07:54:45Z",
+          "by": "build",
+          "text": "doing → review: lane #24058: Commit 456cc51b (K2 Fix + Sweep-Pick 0.16 + Pin-Test)."
         }
       ],
       "created": "2026-11-30T07:13:51Z",
-      "updated": "2026-11-30T07:22:03Z"
+      "updated": "2026-11-30T07:54:45Z"
     },
     {
       "id": 24059,
       "title": "m11-render3d-post-frost-ew-lesbarkeit K3 Erhalt: alle gepinnten Tests unverändert grün",
       "description": "AK: Kern-Chroma frost 0.2064/ew 0.1451/soul 0.0895 Gates grün, Palette-Kühl-Gates grün, post-Gates crushBShare/Bloom-Wasche grün, tsc rc=0, build rc=0, Full-Suite ohne neue Fails. Widerspricht ein exakter Pin dem Fix → blocked melden, Pin NICHT lösen. Commit K3.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T07:54:45Z",
+          "by": "build",
+          "text": "todo → doing: K3 Erhalt: Full-Suite + Build + Vorgaenger-Pins."
+        },
+        {
+          "at": "2026-11-30T07:58:18Z",
+          "by": "build",
+          "text": "doing → review: lane #24059: Commit 7d9df5c5 — Full-Suite 444/4558 grün, build rc=0, tsc rc=0, Fremd-Pins direkt geprüft."
+        }
+      ],
       "created": "2026-11-30T07:13:51Z",
-      "updated": "2026-11-30T07:13:51Z"
+      "updated": "2026-11-30T07:58:18Z"
     },
     {
       "id": 24060,
       "title": "m11-render3d-post-frost-ew-lesbarkeit K4 Nachher + AD-Abnahme frost/ew ≥ 4/5",
       "description": "AK: gleicher Kontaktbogen nachher (--tag=nachher), art-director-Re-Abnahme am Spielbild frost ≥ 4/5 UND ew ≥ 4/5; Vorher/Nachher-Chroma-Zahlen im Beleg; Lane-Doku final; .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T07:58:18Z",
+          "by": "build",
+          "text": "todo → doing: K4: Nachher-Probe + Kontaktbogen (--tag nachher), dann art-director-Re-Abnahme frost/ew >= 4/5 am Spielbild."
+        },
+        {
+          "at": "2026-11-30T08:03:44Z",
+          "by": "build",
+          "text": "K4: Nachher-Probe committed (5cbe2e7d) — Kern-Chroma frost 0.2171 / ew 0.1817 / soul 0.1021, Hue im Band, Near-White 0 %. Kontaktbogen vorher/nachher in shots/abnahme/. art-director-Re-Abnahme (Subagent) läuft; Urteil + .lane-done folgen."
+        },
+        {
+          "at": "2026-11-30T08:32:47Z",
+          "by": "build",
+          "text": "doing → blocked: AD Runde 2 FAIL (ew 3.5): ew-Großflächen sitzen bei Luma ~0.22 UNTER der Band-Unterkante 0.28 und sind hue/sat/luma-identisch zum Terrain — per-Pixel-post.ts-Term kann sie nicht trennen (Band < 0.28 = Terrain-Verfärbung + crushBShare-Band). Bremse greift: 2 Edit-Iterationen am Hebel, Iteration 2 ohne Messfortschritt → blocked. Teilerfolg committed und grün: frost 4/5 PASS (war 3.5), soul 4.5/5 PASS, ew-Spokes besser, Full-Suite 444/4559, build rc=0. fx-seitiger Bedarf (weaponsVfx.ts/fx.ts, gepinnt+fremd) in .dispatch/requests.md + teamchat gemeldet."
+        },
+        {
+          "at": "2026-11-30T08:42:06Z",
+          "by": "build",
+          "text": "FINAL blocked (Bremse 2 Iterationen): AD R1 frost 4/soul 4.5 PASS, ew 3.5 FAIL; AD R2 ew 3.5 FAIL — Root-Cause: ew-Großfläche Luma 0.22 < Band-Unterkante 0.28, hue/sat identisch zu Terrain → post-seitig nicht trennbar. fx-seitiger Bedarf: .dispatch/requests.md + teamchat 49768d. Teilerfolg grün committet (frost/soul PASS). Lane-Doku Abschlussbericht + Restpunkte."
+        }
+      ],
       "created": "2026-11-30T07:13:51Z",
-      "updated": "2026-11-30T07:13:51Z"
+      "updated": "2026-11-30T08:42:06Z"
     }
   ]
 }
