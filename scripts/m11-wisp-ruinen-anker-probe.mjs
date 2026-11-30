@@ -272,24 +272,45 @@ try {
   await page.evaluate(() => { window.__lf3d.sight.setCamera("overview"); });
   const overviewShot = await shoot("overview", `m11-wisp-ruinen-anker-${LABEL}-overview.png`, [OUT, ...abnahmePaths]);
 
-  // Kontaktbogen: je sichtbarer Ruine game-Frame an der Ruine + 4× nearest-Zoom
-  // (Dom-Regel: vergrößern, nie verzerren) — Ruine + WISP-Nah lesbar.
-  const zoomCrop = { x: Math.round(VW * 0.3), y: Math.round(VH * 0.25), width: 512, height: 360 };
+  // Kontaktbogen: je sichtbarer Ruine ein closeup-Frame MIT Look-at-Hook
+  // (m11-render3d-sight-lookat-hook — framet das Ziel-Prop mittig, genau der
+  // Zweck dieser Belegshots; Muster der gemergten ruinen-bind-Lane: MOCK-Entry,
+  // damit der echte Sim-Held nicht auf dem Prop steht) + 3× nearest-Zoom
+  // (Dom-Regel: vergrößern, nie verzerren).
+  const zoomCrop = { x: Math.round(VW * 0.25), y: Math.round(VH * 0.1), width: 640, height: 432 };
+  const pageMock = await context.newPage();
+  pageMock.on("pageerror", (e) => result.errors.push(`pageerror(mock): ${e}`));
+  await pageMock.goto(`${base}/render3d/index.html?res=host&mock=1`, { waitUntil: "load" });
+  await pageMock.waitForFunction(
+    () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
+    { timeout: 20000 },
+  );
   for (const an of result.ruinAnchors) {
-    await page.evaluate((res) => {
+    await pageMock.evaluate((res) => {
       window.__lf3d.setResolution(res[0], res[1]);
-      window.__lf3d.sight.setCamera("game");
-      window.__lf3d.sight.setPose(res[2], res[3]);
-    }, [VW, VH, an.x, an.y]);
-    const nah = await shoot(`ruin-${an.typeId}`, `m11-wisp-ruinen-anker-${an.typeId}-nah.png`, [OUT, ...abnahmePaths]);
+      window.__lf3d.sight.setCamera("closeup");
+      window.__lf3d.sight.setLookAt(res[2]);
+    }, [VW, VH, an.typeId]);
+    await pageMock.evaluate((f) => new Promise((res) => {
+      let n = 0;
+      function tick() { if (++n < f) requestAnimationFrame(tick); else res(n); }
+      requestAnimationFrame(tick);
+    }), 90);
+    const nahPath = resolve(OUT, `m11-wisp-ruinen-anker-${an.typeId}-nah.png`);
+    await pageMock.screenshot({ path: nahPath });
+    result.shots[`ruin-${an.typeId}`] = [nahPath, ...(abnahmePaths.length ? [resolve(SHOTS, `m11-wisp-ruinen-anker-${an.typeId}-nah.png`)] : [])];
+    if (SHOTS) {
+      mkdirSync(SHOTS, { recursive: true });
+      writeFileSync(resolve(SHOTS, `m11-wisp-ruinen-anker-${an.typeId}-nah.png`), readFileSync(nahPath));
+    }
     const zoomPath = resolve(OUT, `m11-wisp-ruinen-anker-${an.typeId}-zoom.png`);
-    await page.screenshot({ path: zoomPath, clip: zoomCrop });
-    const up = await page.evaluate(async (args) => {
+    await pageMock.screenshot({ path: zoomPath, clip: zoomCrop });
+    const up = await pageMock.evaluate(async (args) => {
       const img = new Image();
       img.src = args.dataUrl;
       await img.decode();
       const cv = document.createElement("canvas");
-      cv.width = img.width * 4; cv.height = img.height * 4;
+      cv.width = img.width * 3; cv.height = img.height * 3;
       const ctx = cv.getContext("2d");
       ctx.imageSmoothingEnabled = false; // nearest
       ctx.drawImage(img, 0, 0, cv.width, cv.height);
@@ -298,14 +319,13 @@ try {
     writeFileSync(zoomPath, Buffer.from(up.split(",")[1], "base64"));
     result.shots[`ruin-${an.typeId}-zoom`] = [zoomPath];
     if (SHOTS) {
-      mkdirSync(SHOTS, { recursive: true });
       const z = resolve(SHOTS, `m11-wisp-ruinen-anker-${an.typeId}-zoom.png`);
       writeFileSync(z, readFileSync(zoomPath));
       result.shots[`ruin-${an.typeId}-zoom`].push(z);
     }
-    result.shots[`ruin-${an.typeId}`] = [...result.shots[`ruin-${an.typeId}`], ...[]];
-    void nah;
+    await pageMock.evaluate(() => { window.__lf3d.sight.setLookAt(null); });
   }
+  await pageMock.close();
 
   // ---------- Cluster-Map-JSON (Beleg, Muster wisp-cluster-map.json) ----------
   const clusterMap = await page.evaluate(() => {

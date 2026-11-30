@@ -55,9 +55,10 @@ describe("wisp-ruinen-anker K1 (#23723): Anker-Quelle in props.ts (rein lesend)"
       const q = anchors[i];
       expect(p.x < q.x || (p.x === q.x && (p.y < q.y || (p.y === q.y && p.typeId <= q.typeId)))).toBe(true);
     }
-    // Rein lesend: die Eingabeliste bleibt unverändert (gleiche Instanzen).
-    const before = all.length;
-    expect(all.length).toBe(before);
+    // Rein lesend: die Eingabeliste bleibt unverändert (Snapshot-Vergleich).
+    const snapshot = JSON.stringify(all);
+    ruinLandmarks(all);
+    expect(JSON.stringify(all)).toBe(snapshot);
   });
 
   it("Seed 1234: 4 sichtbare Ruinen-Landmarks (statue/well/stairs/fallen_arch, je 1 Instanz)", async () => {

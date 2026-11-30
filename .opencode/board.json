@@ -40083,17 +40083,27 @@
       "id": 23424,
       "title": "m11-render3d-boden-flatgreen K4: Tests + AD-Kontaktbogen N/O vor/nach + Doku + .lane-done",
       "description": "tests/render3d-boden-flatgreen.test.ts (Pins: flatGreenPct-Korridor + Mist-Band -0.15/0.55), AD-Kontaktbogen N/O vor/nach nach shots/abnahme/m11-boden-flatgreen-*.png (Ziel >= 4/5 Boden-Lesbarkeit), Doku docs/lanes/m11-render3d-boden-flatgreen.md, .lane-done. AK: Tests grün, Kontaktbogen >= 4/5, Doku + .lane-done committet.",
-      "column": "doing",
+      "column": "blocked",
       "assignee": "env-artist (Theo)",
       "notes": [
         {
           "at": "2026-11-30T04:02:10Z",
           "by": "build",
           "text": "todo → doing: K4 gestartet: Test-Pins (flatGreenPct-Korridor + Mist-Band), AD-Kontaktbogen N/O vor/nach, Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-30T05:48:07Z",
+          "by": "build",
+          "text": "Supervisor-Steer (30.11., ueber Lane m11-render3d-wisp-ruinen-anker weitergetragen): Karte gehoert NICHT in diese Lane (falsches doing belegte das WIP-Limit). Gehoert zur Lane m11-render3d-boden-flatgreen (bereits gemergt: merge-Commit 626706ce) — zurueckgestellt fuer Disponent/Board-Hygiene."
+        },
+        {
+          "at": "2026-11-30T05:48:15Z",
+          "by": "build",
+          "text": "doing → blocked: Supervisor-Steer 30.11.: Karte ist der Lane m11-render3d-boden-flatgreen zugeordnet (diese ist per merge-Commit 626706ce bereits gemergt) — verwaiste doing-Karte, hier nicht zugehoerig. Zurueckgestellt fuer Disponent/Board-Hygiene (m10-board-hygiene-stale), nicht Teil von Lane m11-render3d-wisp-ruinen-anker."
         }
       ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T04:02:10Z"
+      "updated": "2026-11-30T05:48:15Z"
     },
     {
       "id": 23581,
