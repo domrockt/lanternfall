@@ -43489,17 +43489,22 @@
       "id": 25207,
       "title": "m11-render3d-boss-spawn-intro K3: Kontaktbogen 6/6 Bosse vor/nach + AD-Stichprobe",
       "description": "Spawn-Moment je 6/6 Bosse vor (spawnIntro aus) / nach (spawnIntro an) am echten Entry ?r=three (?sim=bind&res=host), frozen Probe-Pattern (main-bossmirror-Probe als Vorlage, 1 frisches Probe-Skript). Shots shots/abnahme/m11-boss-spawn-intro-*.png, JSON nach ~/games/.evidence/m11-render3d-boss-spawn-intro/. Abnahmekriterium: art-director-Stichprobe >= 4/5 (Boss im Bild, Banner oben unter HP-Leiste, Zahlen darunter), 0 JS-Fehler, iGPU-Pflicht (kein SwiftShader), npm run build + npm test gruen, Commit #25207.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T11:35:06Z",
           "by": "gameplay-dev",
           "text": "todo → doing: K3 Kontaktbogen gelaufen (12/12 Runs PASS, iGPU RPL-S, 0 JS-Fehler), AD-Stichprobe angefordert. Hinweis: 2 fremde Test-Baseline-Failures (ruinen-props, pilz-tris-budget Golden) wie im Team-Kanal 10:43Z gemeldet, ohne meine Änderungen ebenfalls rot (Stash-Gegenprobe)."
+        },
+        {
+          "at": "2026-11-30T11:37:51Z",
+          "by": "gameplay-dev",
+          "text": "doing → review: AD-Stichprobe PASS 4,17/5 (moor_queen 4, bone_lord 4, pale_shepherd 4,5, bell_golem 4,5, coven 4, hollow_king 4) — 6/6 Bosse im Bild, Banner oben unter HP-Leiste, HP-Blöcke lesbar, kein Overlap. Kontaktbogen 12/12 Runs PASS (vor: Boss nicht im Bild = dokumentierter Ist-Mangel; nach: Boss im Feld). build rc=0, 4725/4727 Tests grün (2 Fremd-Baselines rot, belegt fremd). Beleg ~/games/.evidence/m11-boss-spawn-intro/probe.json."
         }
       ],
       "created": "2026-11-30T11:23:24Z",
-      "updated": "2026-11-30T11:35:06Z"
+      "updated": "2026-11-30T11:37:51Z"
     }
   ]
 }
