@@ -40970,25 +40970,36 @@
       "id": 24006,
       "title": "m11-worldgen-fels-steinvariaet K3: Erhalt — Fels-Kette Pins grün",
       "description": "Pins der Fels-Kette unverändert grün (tests/worldgen-fels-fuss.test.ts, tests/worldgen-rocktex.test.ts, Probe-Gates scripts/m11-fels-tex-probe.mjs inkl. G1_naht_fuss_col-Wrapping), tsc rc=0, build rc=0, 0 JS-Fehler. Abnahme: Probe-JSONs + Logs in ~/games/.evidence/m11-worldgen-fels-steinvariaet/, Belege in Lane-Doku, ein Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T06:50:55Z",
           "by": "build",
           "text": "todo → doing: K3 Erhalt-Checks gestartet."
+        },
+        {
+          "at": "2026-11-30T06:53:11Z",
+          "by": "build",
+          "text": "doing → review: K3 erfuellt: 11 Gates allPass (G1_naht_fuss_col PASS), fels-Pins 23/23, Gesamtsuite 4532/4532 rc=0, tsc rc=0, build rc=0, 0 JS-Fehler. Belege: fels-tex-probe-nachher.json + Logs. Commit 9987b4de."
         }
       ],
       "created": "2026-11-30T06:36:52Z",
-      "updated": "2026-11-30T06:50:55Z"
+      "updated": "2026-11-30T06:53:11Z"
     },
     {
       "id": 24007,
       "title": "m11-worldgen-fels-steinvariaet K4: Nachher + Abnahme + Doku + .lane-done",
       "description": "Nachher-Probe: Anteil Cluster mit ≥1 Leitstein ≥ 60 % (Zahl im JSON), Höhenvarianz sichtbar; art-director-Stichprobe Fuß-Nahshots (2 Cluster, nearest-Zoom) Ziel ≥ 4/5; shots/abnahme/m11-fels-steinvariaet-*.png; docs/lanes/m11-worldgen-fels-steinvariaet.md; .lane-done. Abnahme: ein Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T06:53:11Z",
+          "by": "build",
+          "text": "todo → doing: K4 Nachher + Abnahme gestartet."
+        }
+      ],
       "created": "2026-11-30T06:36:52Z",
-      "updated": "2026-11-30T06:36:52Z"
+      "updated": "2026-11-30T06:53:11Z"
     }
   ]
 }

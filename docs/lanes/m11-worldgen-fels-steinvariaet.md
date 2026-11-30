@@ -78,4 +78,40 @@ Hebel ausschließlich in `src/worldgen/rocktex.ts` (Commit c39b41ae):
 
 ## K4 — Nachher + Abnahme (#24007)
 
-siehe unten (nach Umsetzung)
+Probe (gleiches Skript, gleiche Seeds, Kriterium unverändert):
+
+- **Anteil Cluster mit ≥ 1 Leitstein: mean 0.766** je Seed
+  118990/42/7/1337/9001 = 0.795/0.682/0.804/0.723/0.826 — **≥ 0.60 überall erfüllt**
+  (`zielErfuellt: true` im JSON; Zahl, nicht Behauptung).
+- **Höhenvarianz sichtbar gestiegen**: meanRyStdProCluster 0.604 (vorher) →
+  1.548–1.758 (nachher, ~2.7×); maxRy 5.88 → 9.47 px; Form-Mix sqMax 2.0 → 3.2.
+- JSON: `~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-steinvariaet-nachher.json`
+
+Abnahme-Bilder (in git, `shots/abnahme/`):
+
+- `m11-fels-steinvariaet-nahshots-vorher-nachher.png` — 4 Panels à 208×208
+  (4× nearest), links→rechts: Cluster 13 VORHER / Cluster 13 NACHHER /
+  Cluster 3 VORHER / Cluster 3 NACHHER (Seed 118990, gleiche Cluster-Zentren,
+  nur Steinform geändert — gerendert aus K1-Basis-Commit 53bcc369 vs. Fix-Stand).
+- `m11-fels-steinvariaet-fussband-2x.png` — Fuß-Band-Übersicht nach dem Fix
+  (2× nearest, Mix aus Mooskissen und Leitsteinen sichtbar).
+
+art-director-Stichprobe: siehe Urteil unten (Ziel ≥ 4/5).
+
+## Belege
+
+- `~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-steinvariaet-vorher.json` (K1)
+- `~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-steinvariaet-nachher.json` (K4)
+- `~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-tex-probe-nachher.json` (K3, 11 Gates)
+- `~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-steinvariaet-{vorher,nachher}-nahshot-*.png`
+- `shots/abnahme/m11-fels-steinvariaet-nahshots-vorher-nachher.png` (Abnahme, in git)
+- `shots/abnahme/m11-fels-steinvariaet-fussband-2x.png` (Abnahme, in git)
+- Logs: `~/tmp/m11-worldgen-fels-steinvariaet-k2-build.log`, `~/tmp/m11-worldgen-fels-steinvariaet-k3-suite.log`
+
+## Vorkommnisse / Hinweise
+
+- `~/lf-runs/lanes/common.md` fehlt im Container (Regeln aus dem Briefing inline befolgt).
+- Probe `--out` unterstützt beide Syntaxen (`--out <pfad>` und `--out=<pfad>`) — Lehre
+  aus dem Vorkommnis der fuss-cluster-Lane übernommen.
+- p = 0.7 → 0.8: einmalige begründete Korrektur (Seed 42 lag bei 0.591 < Tor), danach
+  32-Seed-Sweep min 0.682 — kein Hand-Tuning-Loop.

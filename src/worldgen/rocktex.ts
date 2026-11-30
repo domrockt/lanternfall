@@ -411,15 +411,28 @@ export function buildRockFussStones(seed: number): RockFussCluster[] {
     // Hash-Slot (140) — kein Drift der bestehenden Hash-Aufrufe, gepinnte
     // Seeds bleiben in ihren Bändern (Cluster 40-50, Steine 3-6 unverändert).
     // Leitstein = Kern-Stein (k=0): Höhe >= 2× Mooskissen-Median des Clusters
-    // (2.2× als Mess-Marge), eckige Superellipse (sq = 3.2), Oberlicht fix an.
+    // (2.2× als Mess-Marge), eckige Superellipse (AD Runde 1: sq 3.2 las sich
+    // noch rund → 4.6 für ablesbare Kanten), Oberlicht fix an.
     if (hash2(ci, 140, seed ^ 0x0f06) < 0.8) {
       const core = stones[0];
       const satRys = stones.slice(1).map((st) => st.ry).sort((a, b) => a - b);
       const medRy = satRys.length ? satRys[satRys.length >> 1] : core.ry;
-      core.sq = 3.2;
+      core.sq = 4.6;
       core.ry = Math.min(11, Math.max(2.2 * medRy, core.ry + 1.5));
       core.rx = Math.max(core.rx, core.ry * 1.1);
       core.lit = true;
+      // AD Runde 1, Bodenkontakt: Leitstein-Fuß 1.5 px tiefer in den dunklen
+      // Kontaktband-Grund (kein Wand-Grau zwischen Fuß und Boden).
+      core.y = Math.min(s - 1, core.y + 1.5);
+      // AD Runde 1, Innenringe entsymmetrisieren: Satelliten-Konturen nicht
+      // konzentrisch in die Kern-Mitte setzen — je Satellit deterministischer
+      // Jitter (x ±2 px, y +0.5..2.5 px nach unten) → 0/1/2 Ringe lesen sich
+      // als Stapel-/Schattenkanten statt als "Bagel"-Loch.
+      for (let k = 1; k < stones.length; k++) {
+        const st = stones[k];
+        st.x += (hash2(ci, 160 + k, seed ^ 0x0f06) - 0.5) * 4;
+        st.y += 0.5 + hash2(ci, 180 + k, seed ^ 0x0f06) * 2;
+      }
     }
     // Stapel-Reihenfolge: untere Steine zuerst, obere/vordere zuletzt
     // (Licht trifft den vordersten Stein, Innenkonturen fallen nach hinten).
