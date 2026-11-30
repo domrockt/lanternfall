@@ -364,6 +364,16 @@ export async function runPreload(
   return { loaded, failed };
 }
 
+/** Rein: Guard für `setResolution` (K1, Lane m11-render3d-main-probe-nan):
+ * genau die Größen werden abgelehnt, die `w / h` zu NaN/Infinity machen oder
+ * ein degeneriertes Frustum erzeugen würden (NaN/±Infinity/undefined/<1).
+ * Akzeptierte Paare liefern ein FINITES `w / h` — `camera.aspect` kann durch
+ * diesen Pfad nie NaN werden. */
+export function validResolution(w: unknown, h: unknown): boolean {
+  return typeof w === "number" && typeof h === "number"
+    && Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1;
+}
+
 export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
@@ -880,6 +890,16 @@ export function createRenderer(options: RendererOptions = {}): void {
 
   /** Qualitätswechsel für verify-3d (K4): z. B. 640×360 „mittel“ / 960×540 „hoch“. */
   function setResolution(w: number, h: number): void {
+    // K1 (Lane m11-render3d-main-probe-nan, Root-Cause): nicht-finite/
+    // undefinierte Größen werden VERWORFEN — vorher schrieb die ungeschützte
+    // aspect-Schreibung `w / h` bei `setResolution(undefined, undefined)` NaN
+    // in die Projektionsmatrix (makePerspective left/right = NaN) und culledte
+    // damit die GESAMTE Szene (schwarze Frames) — ohne Selbstheil, weil der
+    // Frame-Loop die aspect nie neu schreibt. Gültige Aufrufe bleiben bytegleich.
+    if (!validResolution(w, h)) {
+      console.warn(`[lf3d] setResolution verworfen (nicht-finit/<1): ${String(w)}x${String(h)}`);
+      return;
+    }
     renderer.setSize(w, h, false);
     post.resize(w, h);
     camera.aspect = w / h;

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24082,
+  "next": 24101,
   "cards": [
     {
       "id": 1,
@@ -41278,6 +41278,75 @@
       ],
       "created": "2026-11-30T07:02:28Z",
       "updated": "2026-11-30T07:03:10Z"
+    },
+    {
+      "id": 24097,
+      "title": "m11-render3d-main-probe-nan K1: Repro + Root-Cause — Resize-Sturm-Probe, NaN in projectionMatrix[0]",
+      "description": "Neue Probe scripts/m11-main-resize-nan-probe.mjs: Resize-Sturm (Größenwechsel im Takt) + je-Frame-Lese von projectionMatrix[0] am Zielszene-Entry (main.ts). NaN-Fälle + Repro-Fenster belegen (~/games/.evidence/m11-render3d-main-probe-nan/). Root-Cause MIT Datei+Zeile+Mechanik in docs/lanes/m11-render3d-main-probe-nan.md — Pflicht, nicht Verdacht. AK: Evidence-JSON mit NaN-Zahl + Stack/Moment committed, Root-Cause benannt.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T05:32:13Z",
+          "by": "build",
+          "text": "doing → done: K1 done, Commit ee7c9898: Root-Cause belegt (KEIN Resize-Race): page.evaluate-Einzelargument-Desstruktion in tint-Probe:254 -> res=1280 -> setResolution(undefined,undefined) -> main.ts:885 camera.aspect=NaN ungeschützt -> projectionMatrix[0]=NaN, kein Selbstheil. Repro k1-repro2: 1 NaN-Write in 1389 (Stack), makePerspective left/right=NaN, top finite. Belege ~/games/.evidence/m11-render3d-main-probe-nan/."
+        }
+      ],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T05:32:13Z"
+    },
+    {
+      "id": 24098,
+      "title": "m11-render3d-main-probe-nan K2: Fix in main.ts — Resize-Rennzustand entkräften",
+      "description": "Rennzustand aus K1 in src/render3d/main.ts beheben (koaleszieren/reihenfolge-stabil). Spielverhalten außerhalb des Resize-Falls bytegleich. AK: tsc grün, bestehende render3d-Tests unverändert grün, Fix committed.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T05:32:13Z",
+          "by": "build",
+          "text": "todo → doing: K2 startet: Guard in setResolution (validResolution) — gültige Aufrufe bytegleich."
+        },
+        {
+          "at": "2026-11-30T05:50:21Z",
+          "by": "build",
+          "text": "doing → done: K2 done, Commit 578322c8: validResolution-Guard in setResolution (main.ts) — nicht-finite/undefinierte/<1 verworfen bevor aspect geschrieben wird; gültige Aufrufe bytegleich; tsc rc=0."
+        }
+      ],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T05:50:21Z"
+    },
+    {
+      "id": 24099,
+      "title": "m11-render3d-main-probe-nan K3: Test — tests/render3d-main-resize-race.test.ts pinnt den Fix",
+      "description": "Resize-Sturm → keine NaN, Kamera-Matrizen definiert (projizierbar). Test pinnt den K1-Fix. AK: npx vitest run tests/render3d-main-resize-race.test.ts grün, Suite rc=0.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T05:50:21Z",
+          "by": "build",
+          "text": "todo → done: K3 done, Commit 39574abb: tests/render3d-main-resize-race.test.ts 6/6 grün (validResolution-Vertrag + Gegenprobe + Source-Pins: Guard vor setSize/aspect, genau eine aspect-Schreibstelle, Frame-Loop schreibt nie aspect)."
+        }
+      ],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T05:50:21Z"
+    },
+    {
+      "id": 24100,
+      "title": "m11-render3d-main-probe-nan K4: Abnahme — Probe rc=0 mit 0 NaN + Gegenprobe Zielszene-Harness",
+      "description": "Probe rc=0 mit 0 NaN über den Sturm, 0 JS-Fehler, Suite grün; Gegenprobe im Probe-Moment der billboard-tint-Lane (proj0 finite, meanAbs/dGmR berechenbar). Belege nach ~/games/.evidence/m11-render3d-main-probe-nan/. AK: Probe-JSON 0 NaN + Renderer-String + Lane-Doku K4-Abschnitt.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T05:50:21Z",
+          "by": "build",
+          "text": "todo → done: K4 done, Commit 20c0b904: Gate 0 NaN (1413 Writes, rc=0), Gegenprobe tint-Harness proj0 finit 2.819 (vorher NaN), Shots hell (104,4 vs 0,6), 0 JS-Fehler, Suite 4496/4496 rc=0. Rest: tint-Probe-eigener setCamera-Bug (fremd) gemeldet."
+        }
+      ],
+      "created": "2026-11-30T04:38:09Z",
+      "updated": "2026-11-30T05:50:21Z"
     }
   ]
 }
