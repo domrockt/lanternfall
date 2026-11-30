@@ -366,25 +366,65 @@ function resolveBloomOverride(): boolean | null {
   }
 }
 
-/** Query-Param `?encode=srgb` — Beleg-Override (Muster `?dof=0`): echter
- * sRGB-Encode (Piecewise, IEC 61966-2-1) statt des Einfach-Encodes pow 1/2.2.
- * K2-Teilbeitrag „Encode-Charakter" (dokumentierte Kompression ~0,5 bei Luma
- * 0,85) — wird einmal gemessen (Beleg) und dann entschieden. */
-const ENCODE_SRGB = (() => {
+/** Echter sRGB-Encode für HELLE Linearwerte (K2 dieser Lane, dokumentierter
+ * Rest-Hebel der boden-post-Lane: Einfach-Encode-Kompressor ~0,5 bei Luma
+ * 0,85 — das Encode-Derivat halbiert die Linear-Struktur heller Bodentexeln).
+ *
+ * HYBRID statt global: unter ENCODE_SRGB_LO bleibt der Einfach-Encode pow
+ * 1/2.2 aktiv (bitgleich zum Vorher-Stand), ab der Schwelle greift die echte
+ * sRGB-Piecewise-Kurve (IEC 61966-2-1). Begründung (kuehl-Falsifikation a2,
+ * tests/render3d-post-kuehl-bodenlicht.test.ts): GLOBALER sRGB-Encode hebt
+ * nicht, sondern senkt die toe-Nahen Dunkelwerte (12.92-Segment unter
+ * pow-Kurve) — crushBShare 15,8 → 55,3 % = ERHALT-Bruch der Grade-Knee-Bänder.
+ * Der helle Zweig ab 0,5 Linear (Lantern-Pool-Kern 0,85–1,15) ändert
+ * Dunkelwerte nie — unlit-Rechtecke und B-Kanal bleiben bytegleich.
+ * Vorher-Override `?encode=pow` (Muster `?dof=0`) restauriert den alten
+ * Einfach-Encode komplett (A/B-Beleg der Probe). */
+export const ENCODE_SRGB_LO = 0.5;
+
+/** Query-Param `?encode=pow` — Vorher-Override (Muster `?dof=0`): alter
+ * Einfach-Encode pow 1/2.2 auf dem GANZEN Bereich (Vorher-Baseline der Probe). */
+const ENCODE_POW = (() => {
   try {
-    return new URLSearchParams(location.search).get("encode") === "srgb";
+    return new URLSearchParams(location.search).get("encode") === "pow";
   } catch {
     return false;
   }
 })();
 
-/** Encode-GLSL je Beleg-Override (siehe ENCODE_SRGB). */
-const ENCODE_GLSL = ENCODE_SRGB
+/** Encode-GLSL je Beleg-Override (siehe ENCODE_POW): hybrid = pow unter
+ * ENCODE_SRGB_LO, echte sRGB-Piecewise darüber (C0 am Übergang, Sprung
+ * < 0,001 sRGB). */
+const ENCODE_GLSL = ENCODE_POW
   ? /* glsl */ `
-  vec3 enc = max(color, vec3(0.0));
-  color = mix(enc * 12.92, vec3(1.055) * pow(enc, vec3(1.0 / 2.4)) - vec3(0.055), step(vec3(0.0031308), enc));`
+  color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));`
   : /* glsl */ `
-  color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));`;
+  vec3 enc = max(color, vec3(0.0));
+  vec3 powEnc = pow(enc, vec3(1.0 / 2.2));
+  vec3 srgbEnc = mix(enc * 12.92, vec3(1.055) * pow(enc, vec3(1.0 / 2.4)) - vec3(0.055), step(vec3(0.0031308), enc));
+  color = mix(powEnc, srgbEnc, step(vec3(${ENCODE_SRGB_LO.toFixed(4)}), enc));`;
+
+/** TS-Spiegel des Encodes (gepinnt in tests/render3d-post-encode.test.ts):
+ * encodeChannel implementiert exakt den GLSL-Pfad (hybrid, siehe oben). */
+export function encodeChannel(x: number): number {
+  const c = Math.max(x, 0);
+  const powEnc = Math.pow(c, 1 / 2.2);
+  if (ENCODE_POW) return powEnc;
+  const srgbEnc = c < 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  return c < ENCODE_SRGB_LO ? powEnc : srgbEnc;
+}
+
+/** Kompressor-Faktor (Encode-Derivat, zentraler Differenzquotient) an der
+ * Luma-Stufe x — Kennzahl der Lane: wie viel Linear-Struktur den Encode
+ * überlebt (1 = neutral, 0,5 = halbiert). Probe schreibt die Tabelle je
+ * Luma-Stufe ins JSON, Test pinnt die Banden. */
+export function encodeKompressor(x: number, h = 0.01): { pow: number; srgb: number } {
+  const powF = (Math.pow(x + h, 1 / 2.2) - Math.pow(Math.max(x - h, 0), 1 / 2.2)) / (2 * h);
+  const sl = Math.max(x - h, 1e-6);
+  const sh = x + h;
+  const srgb = (y: number) => (y < 0.0031308 ? y * 12.92 : 1.055 * Math.pow(y, 1 / 2.4) - 0.055);
+  return { pow: powF, srgb: (srgb(sh) - srgb(sl)) / (sh - sl) };
+}
 
 const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -457,9 +497,11 @@ void main() {
   // Bloom nur aus hellen/emissiven Flächen
   color += texture2D(tBloom, vUv).rgb * uBloom;
 
-  // linear → sRGB (Szene wurde linear in die RT gerendert; Einfach-Encode belegt:
-  // ohne-Post 47 → mit-Post 115 lumaMean ≈ pow(47/255, 1/2.2)·255, Probe before-JSON)
-  // Beleg-Override ?encode=srgb: echter sRGB-Encode (ENCODE_GLSL oben).
+  // linear → sRGB (Szene wurde linear in die RT gerendert). K2 dieser Lane:
+  // HYBRID-Encode — echter sRGB-Piecewise für helle Linearwerte (≥
+  // ENCODE_SRGB_LO, Kompressor-Hebel der boden-post-Lane), Einfach-Encode
+  // pow 1/2.2 darunter (unlit/B-Kanal bytegleich). Vorher-Override
+  // ?encode=pow (ENCODE_GLSL oben, Kommentar dort).
 ${ENCODE_GLSL}
 
   // Chroma-Erhalt dim-additiver Glows (Lane m11-render3d-glow-tonung K2,
