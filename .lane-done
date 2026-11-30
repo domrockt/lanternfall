@@ -1,0 +1,17 @@
+# Lane m11-render3d-wasser-w3-nachbesser — fertig (2026-11-30)
+
+Wasser/Mondpfad-Feinjustierung (w2-K5-Backlog ①②③) auf art-director **4/5 PASS** abgenommen (je Punkt Note 4, „muss neu: nichts").
+
+- K1 #23329: Vorher-Probe (Vorgänger-Probe unverändert, iGPU Mesa RPL-S, Determinismus bitgleich) + Abnahme-Grenzen VOR der Messung fixiert. Beleg: ~/games/.evidence/m11-render3d-wasser-w3-nachbesser/vorher.json
+- K2 #23330 (①): Dash-Weichkanten-Cap MOON_DASH_SOFT_CAP 0.25 (Plateau-Garantie dSoft ≤ dLen/4) — oberste Dashes crisp, Kette unverändert.
+- K3 #23331 (②): organische Schilf-Horst-Form (Taper 0.45 + interpoliertes Zell-Wellenprofil 0.18 m, 0.7–1.25, pro Horst gesät) statt „Kasten".
+- K4 #23332 (③): Kap-Ellipse-Glow-Kante 1 Stufe härter (smoothstep-Plateau, MUSHROOM_CAP_EDGE_LO 0.35; Kap/Stummel/Halo/Mix unverändert, kein Gauß-Smear).
+- K5 #23333: Nachher-Probe + 8 Test-Pins + Kontaktbogen shots/abnahme/m11-wasser-w3-kontaktbogen.png + Flacker-GIF ~/games/.evidence/m11-render3d-wasser-w3-nachbesser/mondpfad-fahrt.gif (Watch-Item w2 erledigt) + art-director 4/5 PASS.
+
+Messwerte vorher → nachher: mirrorLift +0.190 → +0.257 (≥ +0.05), tealFrac 0.6 (≥ 0.25), deep meanLum 0.0900 → 0.0909 (Band [0.08, 0.115]), Schilf accentFrac 0.143 > 0, silLift −0.0356, Dash-Runs 1.34/4.80 px (2–6-Fenster), gapFrac 0.984, dashPeakContrast 0.1423 → 0.1435 (≥ 0.05). Alle Erhalt-Bänder der Vorgänger-Lanes verletzt-frei.
+
+Verifikation: tsc rc=0, Full-Suite 4406/4406 rc=0, npm run build rc=0, Determinismus 2× bitgleich (vorher+nachher). water.ts nur 3 Edits (je Karte 1; Supervisor-Limit eingehalten).
+
+Offene Punkte (optional, siehe docs/lanes/m11-render3d-wasser-w3-nachbesser.md): Schilf-Silhouette 1–2 Stufen organischer; oberste Dashes haarfein weicher als hellste Reihe; Flacker-GIF bei 12 fps (60-fps-Flicker nicht gemessen); w2-Probe-0.154-Gate strukturell (dokumentiert, kein Evidence-Gaming).
+
+Commits: 56a2df3d (K1), 5abc1974 (K2), dddb70fd (K3), f6d1f96b (K4), 288d2d2e (K5) — Branch m11-render3d-wasser-w3-nachbesser.
