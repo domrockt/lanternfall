@@ -47,15 +47,17 @@ Fix (Muster `m11-tests-render3d-lastflakes`, lastunabhängiger Rahmen):
 - `vi.setConfig({ testTimeout: 30_000, hookTimeout: 15_000 })` — 30 s ≈ 440× die
   gemessene Worst-Testzeit unter Last (68 ms); ein echter Fehler (Hänger) bleibt rot.
 - Timing-Test: Warmup + Wiederholungsrahmen — min über bis zu 15 Läufe mit
-  Early-Exit, sobald min < 5 ms. **Die 5-ms-Grenze bleibt unverändert**; eine echte
-  Regression (≥ 2× = ~10 ms in jedem Sample) fällt weiterhin durch. Nur das
-  Statistik-Fenster (7 → bis 15 Samples) wird gegen einzelne Last-Spikes robust.
+  Early-Exit, sobald min < 5 ms. **Die 5-ms-Grenze bleibt unverändert**; das
+  Tor grenzt echtes Performance-Niveau (failt erst bei ≥ 5 ms in JEDEM Sample,
+  ~18–22× gegen die Baseline 0,12–0,27 ms — Reviewer-Simulation belegt FAIL
+  für „alle Samples 10 ms“). Nur das Statistik-Fenster (7 → bis 15 Samples)
+  wird gegen einzelne Last-Spikes robust.
 
 ### Audit je geänderter Assertion
 
 | Assertion | Änderung |
 |---|---|
-| `expect(min).toBeLessThan(5)` (Z. 273) | **Grenze unverändert 5 ms**; nur Sampling-Fenster 7 → min-of-≤15 mit Early-Exit (Begründung: gemessener Worst-Single-Sample 2,52 ms unter Suite-Last; ein Last-Spike kann das 7er-Fenster komplett überdecken, 15 Samples mit Early-Exit überbrücken ~40 ms Spike — echte Regression ≥10 ms failt weiterhin) |
+| `expect(min).toBeLessThan(5)` (Z. 273) | **Grenze unverändert 5 ms**; nur Sampling-Fenster 7 → min-of-≤15 mit Early-Exit (Begründung: gemessener Worst-Single-Sample 2,52 ms unter Suite-Last; ein Last-Spike kann das 7er-Fenster komplett überdecken, 15 Samples mit Early-Exit überbrücken ~40 ms Spike). Schärfe (Korrektur nach Reviewer-Befund 2026-11-30): das Tor failt erst, wenn JEDER Sample ≥ 5 ms liegt — gegen die gemessene Baseline 0,12–0,27 ms sind das ~18–22× Verlangsamung in jedem Sample (nicht 2×). Das war vor der Lane identisch unscharf (gleiche Grenze); der Rahmen ändert nur die Last-Robustheit, nicht die Regressionsschwelle |
 | alle anderen 12 Assertions | **bytegleich unverändert** (`git diff` prüft nur Z. 1–2 + Z. 250–274) |
 
 ## K3 — Nachweis (#23119)

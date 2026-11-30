@@ -278,8 +278,11 @@ describe("SpatialHash: Nachbar-Query fuer 500 Gegner", () => {
     // lastunabhängig: ein einzelner Last-Spike (gemessener Worst-Sample
     // 2,52 ms unter Suite-Last) kann alle 7 Samples eines 10-ms-Fensters
     // überdecken; bis zu 15 Samples mit Early-Exit überbrücken Spikes bis
-    // ~40 ms. Eine echte Regression (≥ 2× ≈ 10 ms in JEDEM Sample) failt
-    // weiterhin deterministisch.
+    // ~40 ms. Das Tor grenzt echtes Performance-Niveau: es failt erst, wenn
+    // JEDER Sample ≥ 5 ms liegt (gemessene Baseline 0,12–0,27 ms → ~18–22×
+    // Verlangsamung in jedem Sample); ein solcher dauerhafter Einbruch läuft
+    // alle 15 Samples durch und failt deterministisch (Reviewer-Simulation
+    // 2026-11-30: "alle Samples 10 ms" → min 10 → FAIL).
     const samples: number[] = [];
     let min = Infinity;
     for (let run = 0; run < 15 && min >= 5; run++) {
