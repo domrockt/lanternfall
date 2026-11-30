@@ -365,12 +365,13 @@ export function coreTintTriple(
 export const WEAPON_VFX_KUEHL_CHROMA: Readonly<Record<string, { chroma: number }>> = {
   frost: { chroma: 0.28 },
   // K2 (Lane m11-render3d-ew-scherben-tint): ew-Ziel-Chroma 0.28 → 0.36 —
-  // PIN GEHOBEN (Test render3d-palette-kuehl, alte Werte im Kommentar):
-  // die ew-Großflächen transportieren im Finalbild deutlich weniger Chroma
-  // als der Kern (AD FAIL 3.5/5, post-Hebel erschöpft); das Quell-Chroma ist
-  // der verbleibende Albedo-Hebel (Sweep 1/2: sat-Faktoren laufen in den
-  // Push, das ZIEL-Chroma nicht). frost unverändert, soul weiter ohne
-  // Eintrag (Referenz-PASS, kein Eingriff nötig).
+  // PIN GEHOBEN (Test render3d-palette-kuehl + render3d-ew-scherben-tint,
+  // alte Werte im Kommentar): die ew-Großflächen transportieren im Finalbild
+  // deutlich weniger Chroma als der Kern (AD FAIL 3.5/5, post-Hebel
+  // erschöpft); das Quell-Chroma ist der verbleibende Albedo-Hebel. FINAL =
+  // Iteration-1-Wert (einzige Tor-Erfüllung); 0.42 (iter2/3) brachte ohne
+  // Deckung keine Metrik-Verbesserung (hslSat 0.0945/0.0848). frost
+  // unverändert, soul weiter ohne Eintrag (Referenz-PASS).
   eternal_winter: { chroma: 0.36 },
 };
 
@@ -417,9 +418,15 @@ export function weaponVfxKuehlChroma(id: string): number {
  *   Grün — die Region mischt sich mit dem grünlichen Terrain ~112°, die
  *   Quelle muss Richtung BLAU gedreht werden; +24 → Regions-hue 194.5° im
  *   AD-Band 180–200°) — kumuliert sat 1.1×1.5 = 1.65.
- * - Satelliten sizeMul 1.0 / intensityMul 0.9 (Sweep 2: größter Gitterwert,
- *   hslSat 0.064→0.087 und hue 141→194.5 — die Fläche kommt aus den
- *   Satelliten; Near-White 0 %, kein Überzeichnungs-Befund).
+ * - Satelliten sizeMul 1.0 / intensityMul 0.9 (FINAL = Iteration 1, die
+ *   EINZIGE Konfiguration, die das AD-Tor metrisch trifft: hslSat 0.1015
+ *   ≥ 0.10, hue 196.2–198.4 im Band 180–200). Iteration 2 (0.75/0.7, chroma
+ *   0.42) und 3 (1.0/0.5, chroma 0.42) untersuchten den Fläche/Weiß-
+ *   Tradeoff: weniger Intensität senkt den Weiß-Ausschlag der Speichen,
+ *   kostet aber Deckung → hslSat 0.0945/0.0848 (Min, 3 Läufe) — knapp UNTER
+ *   dem Tor. Beide Ist-Stände als Belege committet; Sichtprüfungs-Befund
+ *   „Speichen-Sterne dominieren den Crop" als offener Punkt für den AD in
+ *   der Lane-Doku.
  */
 export const WEAPON_VFX_EW_AREA: Readonly<Record<string, { sat: number; hueDeg: number }>> = {
   eternal_winter: { sat: 1.5, hueDeg: 24 },
@@ -566,10 +573,12 @@ function evoQuadSpecs(id: string): readonly WeaponVfxQuadSpec[] {
     case "eternal_winter":
       // Kristall-Ring am Boden (Radius ~0.9 m, 3 Splitter-Kristalle).
       // K1 (Lane m11-render3d-ew-scherben-tint): Satelliten FLÄCHIGER —
-      // K2-Iteration 1 (Sweep 2, größter Gitterwert): sizeMul 1.0 /
-      // intensityMul 0.9 — hslSat 0.064→0.087, hue 141→194.5 im AD-Band,
-      // Near-White 0 %. Offsets Ring ~0.95 m, Reihenfolge/Anzahl unverändert
-      // (fx-shapes-Pins: quads[0] Haupt-Identität, sizeMul/intensityMul > 0).
+      // K2-FINAL (= Iteration 1, einzige Tor-Erfüllung): sizeMul 1.0 /
+      // intensityMul 0.9 — hslSat 0.1015/hue 196–198 (iter2 0.75/0.7 und
+      // iter3 1.0/0.5 untersuchten den Weiß/Deckung-Tradeoff und lagen
+      // knapp unter dem Tor, Belege iter2/iter3-JSON). Offsets Ring
+      // ~0.95 m, Reihenfolge/Anzahl unverändert (fx-shapes-Pins:
+      // quads[0] Haupt-Identität, > 0).
       return [
         main,
         quadSpec(WEAPON_VFX_FORM.splitter, 2, { dx: 0.95, dHeight: -0.3, sizeMul: 1.0, intensityMul: 0.9 }),
