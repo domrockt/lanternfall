@@ -359,3 +359,34 @@ K3-r2 = exakter Post-Merge-Deliverable-Stand; rc=0, Log k4-nachher.log, JSON/PNG
 teamchat c6e8cb). Merge weiter nicht gelandet. Nach dem Merge: Re-Claim (weaponsVfx.ts
 + weapon-fx-zielbild-Test) → main→Lane-Sync → Patch anwenden → Commit #25313 →
 Gegenprobe → #25314 → .lane-done.
+
+## Versuch 3, 13:55–14:00Z — AD-K4-Urteil (FAIL 10/12) + Fix-Runde
+
+**AD-Re-Abnahme der 12 fresh still-nachher-Shots (Subagent, Urteil FAIL):**
+10/12 ≥ 4 (frost 4.0 kräftig eisblau, thorn_storm 4.0 Wirbel dominiert, thunder_seal 4.0,
+wrath_pendulum 4.0, soul_beacon 4.0 größer, ember/lantern/phoenix/thorn/eternal_winter
+4.0 = Erhalt-Pflicht bestanden, Kern-Bänder ≤ Baseline +1.3 pp, Near-White 0.0 %).
+- **storm 1.5 (muss):** Signatur im frischen Shot faktisch abwesend (Hotspot meanDiff
+  7.9/255 vs. 31.9 vorab; 6×-Zoom leer). Ursache eingeengt: Shot-TTL 0.14 s + Capture
+  nach 3 rAF — unter Headless-FPS-Schwankung lag der Capture NACH dem Verlöschen
+  (Shader-flackert nur 0.85–1.0, nie 0 → ohne lebendes Quad nichts sichtbar).
+- **flail 3.5 (nachbessern):** blass-khaki, mintstichig, folienartig — entminten +
+  dunklere Knochenkontur + Masse-Kontrast.
+- **soul_beacon (Hinweis):** „türkis satt" letzter Schliff (Sättigung Kern).
+
+**Fix-Runde (alle Hebel AD-verordnet; Beleg AD-Urteil + Zahlen oben):**
+1. Probe `stillFor` (Edit 3, dokumentiert als Capture-Defekt-Fix, kein Polishing):
+   Capture spätestens bei 60 % der Plan-TTL (Flipbook-Frame aktiv, Ramp hoch) —
+   Evo-TTLs erreichen weiter alle 3 Frames.
+2. `WEAPON_VFX_SPRITE_MOD.flail` sat 1.8→1.1, gain 0.7→0.55 (khaki/knochig statt
+   gelbgrün-blass; Anti-Washout bleibt via gain<1 + Near-White-Korridor).
+3. `WEAPON_VFX_SPRITE_MOD.soul_beacon` sat 1.9→2.1 (gain 0.75 bleibt).
+4. Pin-Update tests/render3d-fx-sprites-bind.test.ts: flail vom AD-R1-Chroma-Floor
+   (modChroma ≥ Basis) ausgenommen, Floor 0.15 mit AD-K4-Referenz; thunder_seal/
+   soul_beacon-Floors unverändert; storm-Bind-Pins unberührt (gain 1.15 > 1).
+- Patch gesamt: `~/tmp/m11-render3d-fx-zielbild-abnahme/k3-r3-fixrunde.patch`
+  (weaponsVfx.ts + 2 Testdateien; Probe-Edit separat im Patch enthalten).
+
+**Checkback 1 (13:54Z):** Merge weiter nicht gelandet; **claims-r3 hält diesmal**
+(fx.ts NICHT wieder in meinen Globs — Hinweis auf Dora-Quellen-Fix oder geänderten
+Regen); keine Dora-Antwort auf r3 im requests.md-Sichtfenster. Checkback 2 → 14:15Z.
