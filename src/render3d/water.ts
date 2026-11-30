@@ -1204,8 +1204,9 @@ const CELL_HASH_KC = Math.fround(43758.5453);
  * dot/sin/fract in f32; bei Argumenten dot ≈ 7 000–16 000 (ulp ≈ 0.002) dekoriert
  * fract vollständig gegenüber float64 (K1: 16/16 (ri,cell)-Paare divergent, Profil-
  * Korrelation r ≈ 0). Zwischenergebnisse werden deshalb je Op per Math.fround auf
- * f32 gerundet, sin an f32-Genauigkeit gekoppelt (double-sin → fround) — dieselbe
- * Argument-Bitfolge wie der Shader. Shader-Seite bytegleich (kein GLSL-Edit).
+ * f32 gerundet, sin an f32-Genauigkeit gekoppelt (double-sin → fround) — die
+ * f32-Arithmetik des Shaders nachgebildet; Restabweichung der GPU-sin-Approximation
+ * (Argument-Reduction) ist hardwarebedingt möglich und im K3-Befund quantifiziert.
  */
 export function waterCellHash(x: number, y: number): number {
   const dx = Math.fround(Math.fround(x) * CELL_HASH_KX);

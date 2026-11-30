@@ -62,10 +62,10 @@ describe("render3d wasser-hash-fround — float32-konformer Zell-Hash", () => {
     }
   });
 
-  it("deterministisch: gleiche Eingaben ⇒ bitgleich (auch im chaotischen Argumentbereich)", () => {
+  it("deterministisch: SSOT == unabhängige f32-Referenz auf den Pins und ±1e-9-Perturbation", () => {
     for (const [[x, y]] of PINS) {
-      expect(waterCellHash(x, y)).toBe(waterCellHash(x, y));
-      expect(waterCellHash(x + 1e-9, y)).toBe(waterCellHash(x + 1e-9, y));
+      expect(waterCellHash(x, y)).toBe(hashF32(x, y));
+      expect(waterCellHash(x + 1e-9, y)).toBe(hashF32(x + 1e-9, y));
     }
   });
 
