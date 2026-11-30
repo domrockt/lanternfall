@@ -86,6 +86,29 @@ bootet die Prop-Darstellung korrekt, Fallback-Pfade intakt, moor-queen bitgleich
 
 ## K4 — Abschluss (#26398)
 
+- `npm run build` rc=0 (~/tmp/m11-render3d-boot-bellgolem-probe/k4-build.log).
+- Test-Suite rc=0: **487 Dateien / 4979 Tests** (k4-tests.log), inkl. neuer Pin
+  `tests/render3d-main-boot-bellgolem-bind.test.ts` (4 Pins).
+- `git status --ignored` geprüft: keine eigenen Reste im Worktree
+  (Mess-/Probe-Skripte liegen in `~/tmp/m11-render3d-boot-bellgolem-probe/`,
+  Belege in `~/games/.evidence/m11-render3d-boot-bellgolem-probe/`).
+- `.lane-done` committet (dieser Commit).
+
+## Zusammenfassung (Lane)
+
+bell_golem ist im echten Boot-Entry verdrahtet: `?propProbe=bell-golem` bootet
+`bootBellGolemPropProbe` (bosses.ts, Prop-GLB + prozedurale Animation) — exakt
+das Moorkönig-Muster, moor-queen-Zweig bitgleich, Quellen-Gate/sim/mock-Pfade
+unverändert (Pin-Tests). Nachweis gegen den verkabelten Entry: Prop-Quelle ohne
+Fallback, 0 JS-Fehler, Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2), 4 deterministische Phasen als Abnahme-Shots. Dom-Auflage
+(massive starre Glocke, kein Textil-Look) durch art-director mit 4,5 PASS;
+offener Punkt nur Klöppel-Lesbarkeit — Hebel in bosses.ts (fremde Area),
+als Folgebedarf gemeldet (requests.md + Teamchat 44460e).
+
+Commits: 83a58515 (#26395 K1) · 23111110 (#26396 K2) · 679a1f79 (#26397 K3) ·
+dieser Commit (#26398 K4).
+
 ## Offene Punkte / Folgebedarf
 
 - **Klöppel-Lesbarkeit bell_golem** (AD K2, siehe K3): Fix in

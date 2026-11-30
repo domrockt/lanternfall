@@ -1,0 +1,23 @@
+Lane m11-render3d-boot-bellgolem-probe — abgeschlossen 2026-11-30 (Karten #26395-#26398).
+
+Ergebnis: bell_golem im echten Boot-Entry verdrahtet — ?propProbe=bell-golem bootet
+bootBellGolemPropProbe (bosses.ts: Prop-GLB public/v2/bosses/bell_golem/model.glb +
+prozedurale Animation), exakt nach Moorkönig-Muster (main.ts else-if-Zweig VOR dem
+Quellen-Gate). moor-queen-Zweig bitgleich, Quellen-Gate + ?sim=bind/?mock=1 unverändert
+(Pin-Tests tests/render3d-main-boot-bellgolem-bind.test.ts, 4 Pins).
+
+Messwerte/Belege (~/games/.evidence/m11-render3d-boot-bellgolem-probe/):
+- K1: bootBellGolemPropProbe war unverkabelt (Vorher: Entry leer, pageerror
+  Quellen-Gate main.ts:1507); proc-anim-Bindung bereits auf main (f2b094b645a4).
+- K2: Smoke — propReady {source:"prop", fallback:false, heightM:2.7}, 0 JS-Fehler.
+- K3: Entry nativ 1280x720, 4 deterministische Phasen (setPoseTick 0/30/60/90),
+  0 JS-Fehler, Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)
+  — kein SwiftShader. Shots: shots/abnahme/m11-bellgolem-bootprobe-*.png (git).
+- art-director: briefingte Dom-Auflage "massive starre Glocke, KEIN Textil-Look"
+  PASS 4,5. AD-Gesamt FAIL Note 3 nur wegen Klöppel-Lesbarkeit — Hebel ausschließlich
+  in src/render3d/bosses.ts (BELL_GOLEM_CLAPPER_*, fremde Area, nicht angefasst):
+  Folgebedarf in .dispatch/requests.md (2026-11-30) + Teamchat 44460e an gameplay-dev.
+- K4: npm run build rc=0, Suite 487 Dateien / 4979 Tests rc=0.
+
+Commits: 83a58515 (#26395) · 23111110 (#26396) · 679a1f79 (#26397) · lane-done (#26398).
+Lane-Doku: docs/lanes/m11-render3d-boot-bellgolem-probe.md
