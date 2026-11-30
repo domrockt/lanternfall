@@ -49,10 +49,10 @@ heightM: 2.7 }`. 0 JS-Fehler.
 
 | Tick | Ball px (cx,cy,r) | lumDisk | lumRing | **lumDelta** | chanDelta |
 |---|---|---|---|---|---|
-| ruhe (0) | 680,559,31,0 | ~66,8 | 78,6 | **11,8** | ~9 |
-| phase-30 | 587,529,29,7 | ~28,1 | 38,5 | **10,4** | ~8 |
-| phase-60 | 579,525,29,6 | ~48,6 | 53,5 | **4,9** | ~4 |
-| phase-90 | 672,557,30,9 | ~49,3 | 65,8 | **16,5** | ~13 |
+| ruhe (0) | 680,559 r31,0 | 66,8 | 78,6 | **11,8** | 10,7 |
+| phase-30 | 587,529 r29,7 | 49,0 | 38,5 | **10,4** | 9,2 |
+| phase-60 | 579,525 r29,6 | 58,3 | 53,5 | **4,9** | 4,0 |
+| phase-90 | 672,557 r30,9 | 49,3 | 65,8 | **16,5** | 15,4 |
 
 (lumDisk aus dem JSON; Deltas fixiert.) **Gate A FAIL (11,8/10,4 < 40),
 Gate B FAIL (38,5 < 60)** — bestätigt den AD-Befund: der Ball schwingt in
