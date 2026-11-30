@@ -112,6 +112,16 @@ vermutete, auf dem Gerät ~1,6 s große Rest-Treiber (#22137) war der CanvasText
 `addCanvas`, nicht der Frame-Hash; fx war durch die Vor-Merge-Lane bereits auf Build-Zeit
 (−83 % auf dem Gerät).
 
+## Reviewer-Urteil
+
+**PASS** (Subagent, Diff `5fe11a08..HEAD`): Verhaltensänderung nur in der Registrierung;
+GL-Semantik gegen Phaser 3.90 verifiziert (`TextureSource.init` isGLTexture-Zweig, flipY/noRepeat
+Defaults identisch zum addCanvas-Pfad); Anker bitgleich; Tests 4/4, tsc rc=0; keine Secrets.
+Nits (kein Blocker): (a) Commit-Message #22931 nennt 581,1 ms (K1-Lauf) statt des before-Medians
+549,1 ms — dokumentarisch; (b) die Telemetrie-Hooks `__lfAtlasBreakdown/__lfFxBreakdown/
+__lfAtlasCanvas` bleiben im Ship-Build (verhaltensneutral, gewollt) — für das öffentliche Repo
+hier ausdrücklich dokumentiert.
+
 ## Offene Punkte (nicht in diesem Budget)
 
 1. **fx-Streifen-Canvas je Key** (73 statt 264 Registrierungen, Frame-Level-Packen im
