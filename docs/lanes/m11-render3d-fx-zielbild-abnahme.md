@@ -1,0 +1,63 @@
+# Lane m11-render3d-fx-zielbild-abnahme — Dom 30.11 07:50Z Punkt 3 („Zauber/Waffen nicht nach Platzhalter aussehen")
+
+**Ziel:** Nach dem fx-sprites-bind-Merge (83 gebackene Waffen-/Evo-Sprites im 3D-Pfad) jede Waffe UND
+jede Evolution gegen `Wissen/zielbild/ZIELBILD.png` + `Wissen/zielbild/REF-effekt-winter.png` bewerten
+(Ziel ≥ 4/5), Shot IM Spielgeschehen (Minute-25-Szene, ≥ 10 Gegner). Messen UND beheben: FAIL je
+Signatur → Fix in fx.ts/weaponsVfx.ts (Sprite-Falloff/Albedo/Scale/Mix), Pins der Vorgänger-Lanes
+ERHALT-PFLICHT.
+
+**Karten:** #25311 (K1 Probe) · #25312 (K2 AD-Bewertung) · #25313 (K3 Fixes) · #25314 (K4 Re-Lauf + Abschluss).
+
+**Hebel (K3):** `src/render3d/fx.ts` (Sprite-Falloff/Shader/Scale) + `src/render3d/weaponsVfx.ts`
+(`WEAPON_VFX_SPRITE_MOD` mix/sat/gain, Plan-Größe/Höhe, Sprite-Zuordnung). TOEQUAL-Pins
+palette-kuehl (`WEAPON_VFX_KUEHL_CHROMA`/`CORE_MIX`/`CORE_TINT`) nur mit Begründung anheben;
+**Kern-RGB-Bänder (ember/lantern/phoenix) der Vorgänger-Lanes = Erhalt-Pflicht.**
+
+**Basis-Abhängigkeit:** fx-sprites-bind (Lane done 11:30Z, Branch `m11-render3d-fx-sprites-bind`)
+war bei Lane-Start noch nicht auf main. Probe + Vorher-Lauf laufen erst nach `git merge main`
+(Richtung main → Lane-Branch, Präzedenz m10-balance-damp-test), sobald der Merge-Job die Lane
+übernommen hat. Kein Lane-zu-Lane-Merge. (Teamchat-Frage an argus, 11:52Z.)
+
+## K1 — Probe `scripts/m11-fx-zielbild-ad-probe.mjs` (NEU, deterministisch)
+
+- Minute-25-Spielgeschehen: `buildZielszeneM25Layout()` (300 Gegner ≥ 10) + FxLayer,
+  Verdrahtung 1:1 `createZielszeneRenderer("m25")` (zielszene.ts nur konsumiert), Route-Interception
+  von main.ts (kein Edit am fremden Claim), Schmiede-GLBs aus `.assetforge/done`.
+- Je Signatur: Baseline (ruhig) → Spawn an fester Position (3.0 m östlich des Helden) → 3 Frames →
+  Still + Diff-Metrik: **Kern-RGB** (hellste 25 % Diff-Pixel), Centroid-RGB, Near-White, Peak,
+  **Form-Metrik** = Sobel-Kanten-Energie-Anteil (`edgeShare`) im Effekt-Region — facettierte gemalte
+  Sprites hoch, weicher Radial-Blob niedrig (REF-effekt-winter-Kriterium).
+- Kontaktbögen: `sheet-<tag>-{waffen,evo}.png` (3×2 Crops 300×300, ohne Beschriftung) +
+  Gruppen-Shots im Bogen + 12 Stills.
+- Tore: iGPU (Mesa Intel RPL-S, kein SwiftShader) · 0 JS-Fehler · **Sprite-Atlas ready
+  (loaded == total)** · 12/12 Sprite-Sets gebunden · ≥ 10 Gegner gerendert · fx-JS p95 ≤ 0.5 ms ·
+  Near-White Gruppen ≤ 4.16 % · FX-Caps unverändert (Pins fx-cap).
+- Aufruf: `node scripts/m11-fx-zielbild-ad-probe.mjs --tag=vorher` (K1) / `--label=nachher` (K4).
+- Belege: `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/`.
+
+**Vorher-Lauf:** offen (wartet auf fx-sprites-bind auf main) — Tabelle wird nach Lauf ergänzt.
+
+## K2 — AD-Bewertung (Protocol)
+
+12 Signaturen (Waffen: ember, flail, frost, thorn, storm, lantern; Evo: phoenix, wrath_pendulum,
+eternal_winter, thorn_storm, thunder_seal, soul_beacon), je Note 1–5 ≥ 4 = PASS gegen:
+1. **Gemalte FORM statt additiver Radial-Blob** (Kriterium fx-shapes-FAIL): Struktur/Facetten
+   erkennbar (REF-effekt-winter: Kranz facettierter Kristalle).
+2. **Element-Identität** ohne Beschriftung (Feuer warm-orange · Frost eisblau · Dornen grün ·
+   Blitz gelb-weiß/kalt · Geist türkis/cyan · Eisen warm-bone).
+3. **Lesbarkeit im Spielgeschehen** (m25-Gegnering): Signatur nicht im Chaos versenkbar,
+   kein Washout, keine Platzhalter-Wirkung (Kreis-Blob).
+Je FAIL: Datei + Hebel + erwarteter Gewinn in der Tabelle.
+
+## K3 — Fixes
+
+(offen — Tabelle je FAIL)
+
+## K4 — Nachher + Abschluss
+
+(offen)
+
+## Belege
+
+- `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/` (Probe-JSON/PNGs)
+- Abnahme-Bilder: `shots/abnahme/m11-fx-zielbild-ad-*.png`
