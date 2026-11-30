@@ -77,7 +77,15 @@ const METRIC_FN = `
     });
     const chroma = px.reduce((s, p) => s + (Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2])), 0) / n;
     const hx = (v) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
-    return { region: [x0, y0, x1, y1], px: n, mean, meanHex: hx(mean), median, medianHex: hx(median), chroma: Math.round(chroma * 10) / 10 };
+    // Zweig-Pixel (Holz-Maske): r>g>b UND g >= 0.5*r (schließt orange Lantern-
+    // Glow aus) UND r-b >= 20 (nicht grau/grün wie Boden/Moos). Farbschwerpunkt
+    // NUR der Extra-Pixel — robuster als die gemischte Region.
+    const wood = px.filter((p) => p[0] > p[1] && p[1] > p[2] && p[1] >= 0.5 * p[0] && p[0] - p[2] >= 20);
+    const wm = wood.length
+      ? [0, 1, 2].map((c) => Math.round(wood.reduce((s, p) => s + p[c], 0) / wood.length * 10) / 10)
+      : null;
+    return { region: [x0, y0, x1, y1], px: n, mean, meanHex: hx(mean), median, medianHex: hx(median), chroma: Math.round(chroma * 10) / 10,
+      woodPx: wood.length, woodMean: wm, woodMeanHex: wm ? hx(wm) : null };
   }
 `;
 
@@ -180,28 +188,38 @@ try {
     window.__lf3d.sight.setPose(window.__lf3d.anchor.x, window.__lf3d.anchor.z);
   }, [VW, VH]);
 
-  // (i) Übersicht — Kontext-Shot.
+  // (i) Kontext: Übersicht am echten Game-Entry (sim=bind, Held im Spiel).
   await page.evaluate(() => { window.__lf3d.sight.setCamera("overview"); });
   await shoot("uebersicht", `m11-props-holz-tint-${TAG}-uebersicht.png`);
 
-  // (ii) Nah-Shots je Extra: Pose 1,0 m NÖRDLICH der Instanz (Kamera südlich
-  // → Extra liegt zwischen Kamera und Held, im unteren Bildzentrum).
-  const info = await page.evaluate(() => {
-    const si = window.__lf3d.sceneInfo();
-    return { propSamples: si.propSamples, anchor: window.__lf3d.anchor };
-  });
-  const samples = info.propSamples ?? [];
+  // (ii) Tint-Closeups je Extra am ECHTEN Game-Entry (sim=bind): sight.setLookAt
+  // zielt die Kamera auf eine Instanz des Rezepts, sight.setHideHero versteckt
+  // den Held (KEINE Player-Laterne im Bild — AD-Hinweis 2/3 kleindeko-bind).
+  // 3× nearest-Zoom als Beleg für den AD-Kontaktbogen.
   for (const { typ, recipe } of EXTRA_SHOTS) {
-    const s = samples.find((x) => x.name === recipe);
-    if (!s) {
-      result.errors.push(`Keine Probe-Instanz für ${recipe} (typ ${typ})`);
-      continue;
-    }
-    await page.evaluate(({ px, pz }) => {
+    await page.evaluate((name) => {
       window.__lf3d.sight.setCamera("closeup");
-      window.__lf3d.sight.setPose(px, pz - 1.0);
-    }, { px: s.x, pz: s.z });
+      window.__lf3d.sight.setLookAt(name);
+      window.__lf3d.sight.setHideHero(true);
+    }, recipe);
     await shoot(`typ_${typ}`, `m11-props-holz-tint-${TAG}-typ-${typ}.png`);
+    // 3× nearest-Zoom (Ausschnitt ums Zentrum) — AD-Beleg, nicht Deliverable.
+    const crop = { x: Math.round(VW * 0.25), y: Math.round(VH * 0.1), width: 640, height: 432 };
+    const dataUrl = `data:image/png;base64,${readFileSync(resolve(SHOTS, `m11-props-holz-tint-${TAG}-typ-${typ}.png`)).toString("base64")}`;
+    const zoom = await page.evaluate(({ crop, src }) => new Promise((res) => {
+      const img = new Image();
+      img.src = src;
+      img.decode().then(() => {
+        const cv = document.createElement("canvas");
+        cv.width = crop.width * 3; cv.height = crop.height * 3;
+        const ctx = cv.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL("image/png"));
+      });
+    }), { crop, src: dataUrl });
+    writeFileSync(resolve(OUT, `m11-props-holz-tint-${TAG}-typ-${typ}-zoom3x.png`),
+      Buffer.from(zoom.replace(/^data:image\/png;base64,/, ""), "base64"));
   }
 
   result.statusText = await page.evaluate(() =>
