@@ -51,13 +51,21 @@ const EVIDENCE = join(homedir(), "games/.evidence/m11-render3d-gegner-klassenban
 const OUT = resolve(arg("out", join(EVIDENCE, `${TAG}.json`)));
 const PORT = 5510 + Math.floor(Math.random() * 70);
 
-/** Bandgrenze — VOR der Messung fixiert (nicht nachträglich verändert). */
+/** Bandgrenze — VOR der Messung fixiert (nicht nachträglich verändert).
+ *  Verbindliche Band-Regel (Dom/Wünsche 12:15Z, gepinnt in
+ *  tests/render3d-zielgroesse-klassen.test.ts): 6–8 % bei 1,1 m, proportional
+ *  ×heightM/1,1, ±0,3 pp; Bosse separat (nicht in dieser Probe). */
 const BAND = {
-  pct: [6, 8],
-  smallHeightM: 1.05,
-  smallPctMin: 4,
+  pctAt11: [6, 8],
+  tolerancePp: 0.3,
   refDistM: 25,
 };
+function bandFor(heightM) {
+  return [
+    Number((BAND.pctAt11[0] * (heightM / 1.1) - BAND.tolerancePp).toFixed(2)),
+    Number((BAND.pctAt11[1] * (heightM / 1.1) + BAND.tolerancePp).toFixed(2)),
+  ];
+}
 
 const result = {
   script: "scripts/m11-gegner-klassenband-probe.mjs",
@@ -217,10 +225,14 @@ try {
       maskScene.remove(mesh);
       scene.add(mesh);
     };
-    const renderShot = () => {
+    const renderMaskTo = (buf) => {
+      scene.remove(mesh);
+      maskScene.add(mesh);
       renderer.setRenderTarget(null);
-      renderer.render(scene, cam);
-      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, shotBuf);
+      renderer.render(maskScene, cam);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      maskScene.remove(mesh);
+      scene.add(mesh);
     };
     // BBox der Maske (jedes Pixel ≠ Magenta). Zeilen von UNTEN (GL).
     const maskBBox = () => {
@@ -270,9 +282,10 @@ try {
     for (let t = 0; t < N; t++) {
       const classId = bb.TYPE_CLASS_IDS[t] ?? `type${t}`;
       const block = atlasHook.blocksPerType[t];
+      for (let frame = 0; frame < sp.ATLAS_COLS; frame++) {
       for (let facing = 0; facing < 4; facing++) {
         const ref = placeRef();
-        hooks.setInstanceOverride([{ x: ref.px, z: ref.pz, type: t, facing, frame: 0 }]);
+        hooks.setInstanceOverride([{ x: ref.px, z: ref.pz, type: t, facing, frame }]);
         await nextFrame();
         await nextFrame();
         renderMask();
@@ -291,6 +304,7 @@ try {
         rows.push({
           type: t,
           classId,
+          frame,
           facing,
           block,
           filledPx: box.count,
@@ -301,6 +315,7 @@ try {
           quadPct: Number(((quadPx / H) * 100).toFixed(2)),
           scaleY: Number(Math.abs(s.y).toFixed(3)),
         });
+      }
       }
     }
     hooks.setInstanceOverride(null);
@@ -328,12 +343,16 @@ try {
       const tx = (t % COLS) * TILE_W;
       const ty = Math.floor(t / COLS) * TILE_H;
       const ref = placeRef();
-      hooks.setInstanceOverride([{ x: ref.px, z: ref.pz, type: t, facing: r.facing, frame: 0 }]);
+      hooks.setInstanceOverride([{ x: ref.px, z: ref.pz, type: t, facing: r.facing, frame: r.frame }]);
       await nextFrame();
       await nextFrame();
       renderMask();
       const box = maskBBox();
-      renderShot();
+      // Kontaktbogen: dieselbe Maske, aber dunkler Grund statt Magenta — der
+      // Sprite allein (kein Spieler/Welt im Crop), Beleuchtung wie im Spiel.
+      maskScene.background.set(0x10141c);
+      renderMaskTo(shotBuf);
+      maskScene.background.set(0xff00ff);
       const centerCol = box.maxX >= 0 ? (box.minX + box.maxX) / 2 : W / 2;
       const feetRow = ndcToRow(project(ref.px, ref.gy, ref.pz).y);
       // Crop: um die Silhouetten-Mitte, Füße auf FEET_IN_TILE (1:1 Buffer-Pixel).
@@ -354,13 +373,17 @@ try {
         }
       }
       sctx.putImageData(tile, tx, ty);
-      // Band-Linien 6 % / 8 % der FRAME-Höhe (1:1 px) + Klassenname.
-      const y6 = ty + FEET_IN_TILE - (cfg.pct[0] * H) / 100;
-      const y8 = ty + FEET_IN_TILE - (cfg.pct[1] * H) / 100;
-      sctx.strokeStyle = "rgba(255,255,255,0.22)";
-      sctx.beginPath(); sctx.moveTo(tx, y6); sctx.lineTo(tx + TILE_W, y6); sctx.stroke();
+      // Band-Linien: proportionales Band [6,8]·h/1,1 ±0,3 pp (1:1 px) + Name.
+      const hCls = bb.HEIGHT_BY_CLASS.get(bb.TYPE_CLASS_IDS[t]) ?? 1;
+      const bandLo = cfg.pctAt11[0] * (hCls / 1.1) - cfg.tolerancePp;
+      const bandHi = cfg.pctAt11[1] * (hCls / 1.1) + cfg.tolerancePp;
+      const yLo = ty + FEET_IN_TILE - (bandHi * H) / 100;
+      const yHi = ty + FEET_IN_TILE - (bandLo * H) / 100;
+      sctx.fillStyle = "rgba(255,210,90,0.10)";
+      sctx.fillRect(tx, yLo, TILE_W, yHi - yLo);
       sctx.strokeStyle = "rgba(255,210,90,0.55)";
-      sctx.beginPath(); sctx.moveTo(tx, y8); sctx.lineTo(tx + TILE_W, y8); sctx.stroke();
+      sctx.beginPath(); sctx.moveTo(tx, yLo); sctx.lineTo(tx + TILE_W, yLo); sctx.stroke();
+      sctx.beginPath(); sctx.moveTo(tx, yHi); sctx.lineTo(tx + TILE_W, yHi); sctx.stroke();
       sctx.fillStyle = "#9fb3c8";
       sctx.font = "11px monospace";
       sctx.fillText(`${t} ${r.classId}`, tx + 4, ty + 14);
@@ -385,11 +408,17 @@ try {
         block: atlasHook.blocksPerType[t],
         sheetHeightM: bb.SHEET_CLASSES.find((x) => x.classId === c)?.heightM ?? null,
         heightsByClass: bb.HEIGHT_BY_CLASS.get(c) ?? null,
+        hookFill: hooks.contentFillForType(t),
+        hookHeight: hooks.billboardHeightForType(t),
       })),
       rows,
       sheetPng: sheet.toDataURL("image/png"),
     };
-  }, { refDistM: BAND.refDistM, pct: BAND.pct });
+  }, {
+    refDistM: BAND.refDistM,
+    pctAt11: BAND.pctAt11,
+    tolerancePp: BAND.tolerancePp,
+  });
 
   result.viewport = measured.viewport;
   result.atlas = {
@@ -399,37 +428,50 @@ try {
     fillByBlock: measured.atlas.fillByBlock,
   };
 
-  // Aggregat je Klasse (höchste Richtung) + Band-Urteil (absolut 6–8 %).
+  // Aggregat je Klasse + Band-Urteil (proportional 6–8 % · h/1,1 ±0,3 pp).
   for (const meta of measured.classesMeta) {
     const dirs = measured.rows.filter((r) => r.type === meta.type);
     const best = dirs.reduce((a, b) => (b.silPx > a.silPx ? b : a), dirs[0]);
+    const silMin = Math.min(...dirs.map((d) => d.silPct));
+    const silMax = Math.max(...dirs.map((d) => d.silPct));
     const h = meta.heightsByClass ?? meta.sheetHeightM ?? 1;
     const fill = measured.atlas.fillByBlock[meta.block] ?? { fillY: 1 };
-    const inBand = best.silPct >= BAND.pct[0] && best.silPct <= BAND.pct[1];
-    const smallOk = h >= BAND.smallHeightM || best.silPct >= BAND.smallPctMin;
+    const band = bandFor(h);
+    // Urteil auf der Silhouetten-HÜLLKURVE (höchste Pose über Animation ×
+    // Richtung = die Größe, die die Klasse erreichen kann). Einzelne
+    // Anim-Posen (Flügel unten) sind naturgemäß kleiner und werden als
+    // min/max mitberichtet — kein per-Frame-Zoom (verzerrt die Animation).
+    const inBand = silMax >= band[0] && silMax <= band[1];
+    const smallOk = true;
     result.classes[meta.classId] = {
       type: meta.type,
       block: meta.block,
       worldHeightM: h,
       source: meta.sheetHeightM !== null ? "sheet" : "recipe",
       cellFillY: Number(fill.fillY.toFixed(3)),
+      hookFill: Number((meta.hookFill ?? 0).toFixed(3)),
+      hookHeight: Number((meta.hookHeight ?? 0).toFixed(3)),
       bottomPadFrac: Number(fill.bottomPadFrac.toFixed(3)),
       silPct: best.silPct,
+      silMinPct: silMin,
+      silMaxPct: silMax,
       silPx: best.silPx,
       silW: best.silW,
       quadPct: best.quadPct,
       quadPx: best.quadPx,
       scaleY: best.scaleY,
-      bandPct: BAND.pct,
+      bandPct: band,
       inBand,
       smallOk,
-      dirs: dirs.map((d) => ({ facing: d.facing, silPct: d.silPct, quadPct: d.quadPct })),
+      dirs: dirs.map((d) => ({
+        frame: d.frame, facing: d.facing, silPct: d.silPct, quadPct: d.quadPct,
+      })),
     };
   }
 
   const fails = Object.entries(result.classes)
     .filter(([, c]) => !c.inBand || !c.smallOk)
-    .map(([id, c]) => `${id}: sil ${c.silPct}% außerhalb ${c.bandPct[0]}–${c.bandPct[1]}% (H ${c.worldHeightM} m, Zellfüllung ${c.cellFillY})`);
+    .map(([id, c]) => `${id}: sil ${c.silMinPct}–${c.silMaxPct}% außerhalb ${c.bandPct[0]}–${c.bandPct[1]}% (H ${c.worldHeightM} m, Zellfüllung ${c.cellFillY})`);
   result.summary = {
     classes: Object.keys(result.classes).length,
     inBand: Object.values(result.classes).filter((c) => c.inBand && c.smallOk).length,
