@@ -158,3 +158,14 @@ weil die Ursachen woanders liegen):
 - **ECHT unser**: N-Backdrop-Kronen-Oberseiten (Up-Normale, Toon mid, fog-kept)
   = die weißen Horizontalstreifen der "Hecke" → crownTint = tint × 0.5
   (8a8d536d). G6 0.152 PASS.
+
+### AD-Runde 4 (FAIL 2,9/5, realer Fortschritt) + R4-Zyklus (377d1b34)
+
+AD bestätigt im Bild: Hecke → mondgrauer Fels (flatGreen 21,6 % → 0,2 %),
+Neon → Mondkante (teal 1,1 % → 0) — R3-Root-Cause (Fels-Textur-Grün ×
+GRAD.top) und Desaturierungs-Fix bestätigt. Rest nach R4: Süd-Bäume slab-agnostisch
+(Toon-Low-Band + kein Kontrast zum Himmel), Nord-Bänder regelmäßig, Face-
+Grundhelligkeit. Enger Zyklus 377d1b34: Fels-UV-Wellenversatz (sin entlang der
+Wandkoordinate), Desat −15 % (G5-west 0,39 → 0,28, weiter PASS), Backdrop-Kronen
+0,5 → 0,35, Bäume mit Konus-Stufung 0,5×/1,9×/1,25× + Mond-Gradient 0,55× → 1,4×.
+Gates nachher9: G1 0,15 / G2 0,23 / G3 0,034 / G5-west 0,28 / G6 PASS.
