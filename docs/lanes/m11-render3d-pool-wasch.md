@@ -232,7 +232,44 @@ Curve-Antwort auf die erhöhte Luminanz-Spanne. Bewusste Entscheidung Dom vorbeh
 
 **ERHALT-Suite R3:** 473/473 Dateien, 4811/4811 Tests grün, tsc rc=0, build rc=0.
 
-**AD-Urteil R3:** (offen)## Offene Punkte
+**AD-Urteil R3: PASS 4/5** (Kriterien: Struktur 4–5, Ton 4, natürliche Wirkung 4,
+Gesamtbild 4–5). Zitate: „die vorher sterile Wasch-Fläche liest jetzt als Kiesel-/
+Klumpen-Boden; im 4×-NACHHER sind die Cluster auch innerhalb des hellen Blobs
+sichtbar", „keine periodische Kachelung, keine Band-Naht erkennbar, Spitzen nicht
+gekappt". Beobachtung (kein Muss): „einzelne Korn-Reihen wirken stellenweise leicht
+vertikal gestreift" — als Blickpunkt für die nächste Szenen-Sicht notiert.
 
-- (keine)
+## Bilanz
+
+| Karte | Ergebnis |
+|---|---|
+| K1 (#25585) | Probe + Baseline + fixierte Gates — Commit 5f13f680 |
+| K2 (#25586) | Hebel (multiplikativ, mean-neutral, Band < 16 m) — Commit 185b83a9 |
+| K3 (#25587) | Nachher + Pins + Kontaktbogen + AD-PASS 4/5 — Commits 7050f4f7 / 3efc298d (+ Final) |
+
+**Kernmesswerte (K1-Messlogik, unverändert über alle Runden):**
+- Pool (dist 6, < 16 m): hp-std 7,78 → 17,64 (+127 %), lit.mean +4,0 % (im ±5-%-Tor)
+- fern (18,5–28 m, außerhalb Band): bitgleich (Δ 0,02/0,00) — ERHALT per Konstruktion
+- Suite 4811/4811 (473 Dateien), tsc rc=0, build rc=0, 0 JS-Fehler in allen Probe-Läufen
+
+**Fix-Runden (AD-getrieben):** R1 → FAIL 3/5 (Chroma-Drift + Struktur unbehelpbar fein)
+→ R2 Luminanz-ONLY + Korn-Oktave → FAIL 2/5 (Oktave glatt = neue Wasch-Fläche; ehrliche
+Neubewertung: R1-Band-Diff hatte Drift gemessen, nicht Struktur) → R3 Kiesel-Cluster
+(PATH_MATERIAL-Formel, Band bisektiert) → PASS 4/5.
+
+**Offene Punkte / Folgebedarfe:**
+1. Rest-Display-Chroma dG −7,4 / dB −4,5 (Post-Tone-Curve-Antwort auf die erhöhte
+   Luminanz-Spanne; shader-seitig Chroma exakt erhalten) — **Entscheidung Dom**:
+   bewusster Ton-Drift akzeptieren oder post.ts-Hebel in einer eigenen Lane
+   (post.ts fremd-geclaimed, hier nicht angefasst).
+2. AD-Beobachtung „leichte vertikale Streifung im Korn" — beim nächsten Kontakt der
+   Szene mit prüfen (kein Muss).
+3. Die dbg4-Duplikat-Formel (Moor-Block-Formeln im dbg-Pfad) muss bei Änderungen am
+   Moor-Block mitgezogen werden (Test-Pin deckt die Reihenfolge, nicht die Formel-Gleichheit ab).
+
+## Offene Punkte
+
+- Rest-Display-Chroma dG −7,4 / dB −4,5 — Entscheidung Dom (s. o., Punkt 1).
+- AD-Beobachtung „leichte vertikale Streifung im Korn" — nächste Szenen-Sicht (Punkt 2).
+- Probe-Kopplung: dbg4-Pfad dupliziert die Moor-Block-Formeln (Punkt 3).
 

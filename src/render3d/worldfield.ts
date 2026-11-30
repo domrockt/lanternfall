@@ -731,10 +731,14 @@ void main() {
     // des Moor-Nahbands in R (÷2 codiert) — die Probe misst daraus POOL_WASH.center
     // (dbg-Pfad DUPLIZIERT die Moor-Block-Formel, Normalpfad unberührt). MUSS vor
     // den uDbg > 2.5-Return (sonst feuert die Pfadmaske stattdessen).
+    // REVIEWER-HINWEIS (K3): lumaSrcD misst die ROHE Splat-Albedo — der Normalpfad
+    // wendet vorher albedo *= 1 - wet an (Ufer-Nässe, aktiv bei vWorld.y < 0.3 m).
+    // Bei Ankerhöhe > 0.3 m wertidentisch (Anker 64/64: Gates PASS); bei der
+    // Wiederverwendung an Ufer-Ankern beachten.
     float moorDistD = length(vWorld - uCamPos);
     float moorWD = 1.0 - smoothstep(uMoorNear, uMoorFar, moorDistD);
     float patchTD = vnoise(vWorld.xz * 0.032) * 0.6 + vnoise(vWorld.xz * 0.010) * 0.4;
-    vec3 tgtD = mix(mix(vec3(${TORF_TONE_NIGHT_GLSL}), vec3(${TORF_TONE_DARK_GLSL}), patchTD), uMoorMarsh, ${MOOR_MARSH_BAND.toFixed(2)} * (1.0 - moorWD));
+    vec3 tgtD = mix(mix(vec3(${TORF_TONE_NIGHT_GLSL}), vec3(${TORF_TONE_DARK_GLSL}), patchTD), uMoorMarsh, ${MOOR_MARSH_BAND} * (1.0 - moorWD));
     float lumaSrcD = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
     float lumaTgtD = max(dot(tgtD, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
     // G-Kanal: poolPeb (gleiche Formel wie im Moor-Block, R3) — die Probe misst

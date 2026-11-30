@@ -171,9 +171,6 @@ window.__pw = {
     } catch { return "unknown"; }
   })(),
   anchor,
-  /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von lumaSrc/lumaTgt im Bild —
-   *  liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors). Rohes
-   *  renderer.render OHNE Post-Kette (dbg-Wert soll unverfälscht bleiben). */
   /** dbg-Pass (pool-Cam): rohes dbg-Bild OHNE Post (Albedo/poolrel sichtbar). */
   async dbgShot(dbg) {
     const groundY = setCam(0);
@@ -183,9 +180,6 @@ window.__pw = {
     world.terrainMat.uniforms.uDbg.value = 0;
     return { full: canvas.toDataURL("image/png"), groundY, dbg: Number(dbg) };
   },
-  /** dbg4-Pass (pool-Cam): Mittelwert/Quantile von clamp(lumaSrc/lumaTgt, 1±clamp)
-   *  im Bild — liefert POOL_WASH.center (Mean-Neutralisierung des Wasch-Faktors)
-   *  je clamp. Rohes renderer.render OHNE Post-Kette (dbg unverfälscht). */
   /** dbg4-Pass (pool-Cam): R = clamp(lumaSrc/lumaTgt, 1±clamp)/2 (→ center),
    *  G = poolPeb (→ pebMean). Rohes renderer.render OHNE Post. */
   async dbgRel(i, clamp, pebLo, pebHi) {
@@ -481,7 +475,7 @@ console.log(JSON.stringify({
   mode: MODE,
   renderer: result.rendererString,
   anchor: result.anchor,
-  center: result.center,
+  dbg: result.dbg ?? result.peb ?? undefined,
   rows: result.rows,
   camStats: result.camStats,
   errors: result.errors,

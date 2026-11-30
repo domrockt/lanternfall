@@ -27,6 +27,7 @@ import {
   POOL_WASH,
   poolWashBand,
   moorNearWeight,
+  WorldField,
   TERRAIN_FRAG_SRC,
 } from "../src/render3d/worldfield";
 
@@ -40,6 +41,22 @@ describe("Pool-Wasch Band (K2, m11-render3d-pool-wasch)", () => {
     expect(POOL_WASH.pebBand[0]).toBe(0.4);
     expect(POOL_WASH.pebBand[1]).toBe(0.56);
     expect(POOL_WASH.pebMean).toBe(0.24);
+    // Mean-Neutralisator — driftet unsichtbar, darum explizit gepinnt (Reviewer K3).
+    expect(POOL_WASH.center).toBe(0.777);
+  });
+
+  it("Uniform-Wiring: Defaults der Pool-Wasch-Uniforms = POOL_WASH (Drift-Schutz)", () => {
+    const wf = new WorldField(null);
+    const mat = (wf.group.children[0] as import("three").Mesh)
+      .material as import("three").ShaderMaterial;
+    const u = mat.uniforms;
+    expect(u.uPoolAmt.value).toBe(POOL_WASH.amount);
+    expect(u.uPoolCenter.value).toBe(POOL_WASH.center);
+    expect(u.uPoolClamp.value).toBe(POOL_WASH.clamp);
+    expect(u.uPoolGrain.value).toBe(POOL_WASH.grain);
+    expect(u.uPoolPebMean.value).toBe(POOL_WASH.pebMean);
+    expect(u.uPoolPebLo.value).toBe(POOL_WASH.pebBand[0]);
+    expect(u.uPoolPebHi.value).toBe(POOL_WASH.pebBand[1]);
   });
 
   it("Band: voll im Pool-Kern (5–8 m Pool-Zoom), 0 ab 16 m — fern-Cam/Overview bitgleich", () => {
