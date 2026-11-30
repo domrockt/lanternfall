@@ -15,6 +15,12 @@ export const ATLAS_KEY = "runtime_atlas";
 const atlased = new Set<string>();
 
 /** Zustand des Runtime-Atlas (für spät ankommende heiße Keys, siehe unten). */
+/** Minimaler Renderer-Schnitt (WebGL-Pfad), um Wert-Importe zu vermeiden. */
+interface WebGLRendererLike {
+  createCanvasTexture?: (c: HTMLCanvasElement, noRepeat?: boolean, flipY?: boolean) => unknown;
+  updateCanvasTexture?: (c: HTMLCanvasElement, t: unknown, flipY?: boolean) => unknown;
+}
+
 interface RuntimeAtlasState {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -24,9 +30,58 @@ interface RuntimeAtlasState {
   rects: AtlasFrameRect[];
   /** Shelf-Schreibkopf hinter dem letzten gepackten Cell. */
   cursor: { x: number; y: number; rowH: number };
+  /** WebGL-Pfad: hochgeladene GL-Textur der Seite (Update nach Append/Höhen-
+   *  wachstum via renderer.updateCanvasTexture). null = CanvasTexture-Pfad. */
+  gl: { renderer: WebGLRendererLike; wrapper: unknown } | null;
 }
 
 let runtimeState: RuntimeAtlasState | null = null;
+
+/**
+ * Probe-/Telemetrie-Hook (Lane m11-ladezeit-atlasbake K1): grobe Phasen-Dauern
+ * des letzten buildRuntimeAtlas-Aufrufs. Rein informativ (performance.now),
+ * aendert kein Verhalten; ueber `globalThis.__lfAtlasBreakdown` auch fuer
+ * Messskripte/Telemetrie lesbar.
+ */
+export interface RuntimeAtlasBreakdown {
+  /** Textur-Sammeln + Inventar-Hash (ms). */
+  collectMs: number;
+  /** packAtlas + Dedup-Auswahl (ms). */
+  packMs: number;
+  /** Canvas-Erzeugung + drawImage-Loop (ms). */
+  drawMs: number;
+  /** addCanvas + Frame-/Alias-Registrierung (ms). */
+  registerMs: number;
+  /** Davon: scene.textures.addCanvas (CanvasTexture-Konstruktor: getImageData
+   *  der ganzen Seite + GPU-Upload) (ms). */
+  addCanvasMs: number;
+  /** Davon: atlas.add-Loops fuer Frames + Aliase (ms). */
+  framesMs: number;
+  /** Kandidaten-Keys / gepackte Zellen / Atlas-Groesse. */
+  keys: number;
+  packed: number;
+  width: number;
+  height: number;
+}
+
+let lastRuntimeAtlasBreakdown: RuntimeAtlasBreakdown | null = null;
+
+export function runtimeAtlasBreakdown(): RuntimeAtlasBreakdown | null {
+  return lastRuntimeAtlasBreakdown;
+}
+
+function publishBreakdown(b: RuntimeAtlasBreakdown): void {
+  lastRuntimeAtlasBreakdown = b;
+  const g = globalThis as unknown as {
+    __lfAtlasBreakdown?: RuntimeAtlasBreakdown;
+    __lfAtlasCanvas?: HTMLCanvasElement;
+  };
+  g.__lfAtlasBreakdown = b;
+  // Probe-/Telemetrie-Hook: Im WebGL-Registrierungspfad (textures.create mit
+  // GL-Wrapper) ist der CPU-Canvas nicht mehr ueber getSourceImage lesbar —
+  // fuer Bitgleich-Anker wird er hier ausgehaengt (kein Verhaltenseinfluss).
+  g.__lfAtlasCanvas = runtimeState?.canvas ?? undefined;
+}
 
 /**
  * Diese Präfixe landen im Atlas (kleine, massenhaft gezeichnete Sprites).
@@ -188,6 +243,7 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
   if (scene.textures.exists(ATLAS_KEY)) return;
   atlased.clear();
   runtimeState = null;
+  const tCollect = performance.now();
   const keys = scene.textures.getTextureKeys().filter(shouldAtlasKey).sort();
   const sources = new Map<string, CanvasImageSource>();
   const sizes: { key: string; w: number; h: number }[] = [];
@@ -201,6 +257,8 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     sizes.push({ key, w: frame.width, h: frame.height });
     hashes.set(key, sourceHash(source, frame.cutX, frame.cutY, frame.width, frame.height));
   }
+  const collectMs = performance.now() - tCollect;
+  const tPack = performance.now();
   // Duplikate: Keys mit identischem Inventar-Hash teilen sich eine Zelle
   // (Aliase werden nach dem Packen auf das Rect ihres kanonischen Frames
   // registriert). Reine Auswahl in dedupeBySourceHash (unit-getestet).
@@ -209,6 +267,8 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     (key) => hashes.get(key) ?? null,
   );
   const packed = packAtlas(packSizes);
+  const packMs = performance.now() - tPack;
+  const tDraw = performance.now();
   const canvas = document.createElement("canvas");
   canvas.width = packed.width;
   canvas.height = packed.height;
@@ -217,7 +277,34 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
   for (const p of packed.frames) {
     ctx.drawImage(sources.get(p.key)!, p.x, p.y, p.w, p.h);
   }
-  scene.textures.addCanvas(ATLAS_KEY, canvas);
+  const drawMs = performance.now() - tDraw;
+  const tRegister = performance.now();
+  const tAddCanvas = performance.now();
+  // Registrierung analog bakeAtlas.registerBaked (K2 m10-atlas-pack): die
+  // GL-Textur einmal selbst hochladen (renderer.createCanvasTexture) und per
+  // TextureManager.create mit expliziten Seitenmassen registrieren. Der
+  // CanvasTexture-Konstruktor von addCanvas macht zusaetzlich getImageData
+  // ueber die GANZE Seite — gemessen ~540 ms des runtime-atlas-Tasks (host
+  // UND Geraet, siehe docs/lanes/m11-ladezeit-atlasbake.md) — der entfaellt.
+  // Canvas-Renderer (kein WebGL): Fallback addCanvas wie bisher.
+  const renderer = scene.game.renderer as unknown as WebGLRendererLike;
+  const glWrapper = renderer.createCanvasTexture
+    ? (renderer.createCanvasTexture(canvas, false, false) as unknown)
+    : null;
+  let glWrapperOk = false;
+  if (glWrapper) {
+    const tex = scene.textures.create(ATLAS_KEY, glWrapper as never, packed.width, packed.height);
+    if (tex) {
+      glWrapperOk = true;
+      if (!tex.has("__BASE")) tex.add("__BASE", 0, 0, 0, packed.width, packed.height);
+    } else {
+      scene.textures.addCanvas(ATLAS_KEY, canvas);
+    }
+  } else {
+    scene.textures.addCanvas(ATLAS_KEY, canvas);
+  }
+  const addCanvasMs = performance.now() - tAddCanvas;
+  const tFrames = performance.now();
   const atlas = scene.textures.get(ATLAS_KEY);
   for (const p of packed.frames) {
     atlas.add(p.key, 0, p.x, p.y, p.w, p.h);
@@ -229,13 +316,21 @@ export function buildRuntimeAtlas(scene: Phaser.Scene): void {
     atlas.add(key, 0, r.x, r.y, r.w, r.h);
     atlased.add(key);
   }
+  const framesMs = performance.now() - tFrames;
   runtimeState = {
     canvas,
     ctx,
     sources,
     rects: [...packed.frames],
     cursor: packed.cursor,
+    gl: glWrapperOk ? { renderer, wrapper: glWrapper } : null,
   };
+  publishBreakdown({
+    collectMs, packMs, drawMs, registerMs: performance.now() - tRegister,
+    addCanvasMs, framesMs,
+    keys: sizes.length, packed: packed.frames.length,
+    width: packed.width, height: packed.height,
+  });
   // Spät erzeugte heiße Texturen (z. B. enemy_shot_hd_*, die im Warmup NACH
   // dieser Aufgabe entstehen) werden synchron in den Atlas angehängt —
   // append-only am Shelf-Ende, bestehende Rechtecke bleiben unverändert.
@@ -280,8 +375,14 @@ function appendLateTexture(scene: Phaser.Scene, key: string): void {
   scene.textures.get(ATLAS_KEY).add(key, 0, rect.x, rect.y, rect.w, rect.h);
   atlased.add(key);
   st.cursor = { x: x + cellW + ATLAS_GUTTER, y, rowH: Math.max(rowH, cellH) };
-  const pageTex = scene.textures.get(ATLAS_KEY) as Phaser.Textures.CanvasTexture | null;
-  if (pageTex && typeof pageTex.refresh === "function") pageTex.refresh();
+  // Canvas-Upload nach dem Append: WebGL-Pfad direkt (updateCanvasTexture —
+  // upload-only, ohne getImageData), CanvasTexture-Pfad (Fallback) via refresh.
+  if (st.gl) {
+    st.gl.renderer.updateCanvasTexture?.(st.canvas, st.gl.wrapper, false);
+  } else {
+    const pageTex = scene.textures.get(ATLAS_KEY) as Phaser.Textures.CanvasTexture | null;
+    if (pageTex && typeof pageTex.refresh === "function") pageTex.refresh();
+  }
 }
 
 /** Texture-Key, der zum Zeichnen benutzt werden soll (Atlas oder Original). */

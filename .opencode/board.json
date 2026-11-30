@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23232,
+  "next": 23237,
   "cards": [
     {
       "id": 1,
@@ -39284,6 +39284,100 @@
       ],
       "created": "2026-11-30T00:38:10Z",
       "updated": "2026-11-30T01:04:07Z"
+    },
+    {
+      "id": 23232,
+      "title": "m11-ladezeit-atlasbake K1: Vorher-Probe host-seitig (buildRuntimeAtlas + createFxTextures, 3 Läufe, Median/p95, Bitgleich-Anker) -> before.json",
+      "description": "scripts/m11-ladezeit-atlasbake-probe.mjs misst host-seitig die Stufen-Dauern buildRuntimeAtlas + createFxTextures (3 Läufe, Median/p95) und hashed Sample-Texturen als Bitgleich-Anker. Ergebnis: ~/games/.evidence/m11-ladezeit-atlasbake/before.json. Abnahme-Kriterium: JSON existiert, beide Stufen mit Median+p95, Bitgleich-Hashes der Sample-Texturen enthalten. Kontext: Basis-Baseline Gerät ~/games/.evidence/m11-ladezeit-geraet/baseline.json (runtime-atlas 1788 ms + fx 1751 ms, Main-APK 44020b0d); ABER merged Lane m11-gfx-ladezeit-bake (2e1ee934, 1a124001) hat Inventar-Hash + FX-Bake bereits im Code — K1 misst den Ist-Stand als Referenz für diese Lane.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:57:50Z",
+          "by": "build",
+          "text": "doing → done: K1 erledigt (Commit 31aa7a7f + WIP 7f1e2c4e mit Instrumentierung): before.json in ~/games/.evidence/m11-ladezeit-atlasbake/, fx 177,8 ms / runtime-atlas 581,1 ms Median, Breakdown: runtime-atlas 99,4 % registerMs (CanvasTexture.add refresh = Full-Re-Upload), fx 99 % addMs; Anker stabil, 0 jsErrors, Renderer Mesa Intel RPL-S. Wichtiger Befund: Pixel-Hash + FX-Bake bereits durch gemergte Lane m11-gfx-ladezeit-bake im Code."
+        }
+      ],
+      "created": "2026-11-29T23:34:38Z",
+      "updated": "2026-11-29T23:57:50Z"
+    },
+    {
+      "id": 23233,
+      "title": "m11-ladezeit-atlasbake K2: runtime-atlas Kaltstart-Arbeit senken — Inventar-Hash-Status prüfen + Restkosten-Zerlegung, Fix mit Fehlinvalidierungs-Test",
+      "description": "Pixel-Hash ist durch Inventar-Hash ersetzt (2e1ee934, Lane m11-gfx-ladezeit-bake, Rest ~1,6 s auf Gerät). Diese Karte: Restkosten von buildRuntimeAtlas zerlegen (Sammeln/Hash, Packen, drawImage, addCanvas/Upload, Frame-Registrierung) und den größten Hebel fixen (Build-Time-Bake analog bakeStaticAtlas ODER billiger Cache), Verhalten bitgleich. Fehlinvalidierung ausschließen (Test: geänderte Quelle -> neuer Atlas). Abnahme: Median buildRuntimeAtlas >= 50 % reduziert gegen K1 (host-Beleg), Bitgleich-Test grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-29T23:57:50Z",
+          "by": "build",
+          "text": "backlog → doing: K2 startet: Fix = Frame-Registrierung ohne per-Frame Full-Re-Upload (Texture.prototype.add bypass + ein refresh), Bitgleich via Probe-Anker + Test."
+        },
+        {
+          "at": "2026-11-30T00:09:12Z",
+          "by": "build",
+          "text": "Supervisor-Steer (30.11.) befolgt: keine Phaser-Dist-Analyse mehr. K2 kleiner Schritt: Inventar-Hash (Quellpfad/Instanz+Groesse+Cut-Rect, seit 2e1ee934 in atlas.ts) + Invalidierungs-Test 'geaenderte Quelle -> neuer Atlas'; gemessener Rest-Treiber bleibt addCanvas/CanvasTexture-Konstruktor (543/549 ms, Breakdown before.json) — Alternative Build-Time-Bake analog bakeStaticAtlas wird geprueft (bakeAtlas.ts, Registrierungs-Pfad vergleichen)."
+        },
+        {
+          "at": "2026-11-30T00:51:39Z",
+          "by": "build",
+          "text": "doing → review: K2 erledigt (Commit nach #22931): registerMs-Zerlegung entlarvte addCanvas/CanvasTexture-Konstruktor als Treiber (543/549 ms Host, ~1,6 s Geraet); Fix analog bakeAtlas.registerBaked (createCanvasTexture + textures.create, Late-Append via updateCanvasTexture). runtime-atlas 581,1 -> 6,2 ms Median (-98,9 %), Bitgleich: Quell- UND Atlas-Regions-Anker identisch zu before.json (494/494 Frames), Fehlinvalidierungs-Pins 4/4, Suite 4317 gruen, 0 jsErrors. Kontrolleure: test-auditor + reviewer."
+        },
+        {
+          "at": "2026-11-30T01:20:32Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (subagent, git diff 5fe11a08..HEAD): Verhaltensaenderung nur Registrierung, GL-Semantik gegen Phaser 3.90 verifiziert (isGLTexture-Zweig, flipY/noRepeat=false identisch zu addCanvas-Pfad), Anker bitgleich (917832355:2246876425 in before UND k2-nachher), Tests 4/4, tsc rc=0, keine Secrets. Nit: Commit-Message nennt 581,1 ms (Vorher-Lauf K1) statt 549,1 (Median before.json) — dokumentarisch."
+        }
+      ],
+      "created": "2026-11-29T23:34:38Z",
+      "updated": "2026-11-30T01:20:32Z"
+    },
+    {
+      "id": 23234,
+      "title": "m11-ladezeit-atlasbake K3: fx Kaltstart-Arbeit auf Build-Zeit/Cache — Ist-Stand (fx-bake.json) verifizieren + Rest senken, Invalidierungs-Pflicht wie K2",
+      "description": "createFxTextures ist per Lane m11-gfx-ladezeit-bake (1a124001) bereits Build-Time-Backed (public/gen/fx-bake.json, Guard-Tests in tests/gfx-ladezeit-bake.test.ts). Diese Karte: host-seitig verifizieren, dass kein Kaltstart Frames prozedural rechnet, Invalidierungs-Pflicht (geänderte Quelle -> neuer Bake) prüfen, Restkosten (JSON-Parse/Registrierung) nur senken, wenn messbar. Abnahme: Median createFxTextures >= 50 % reduziert gegen K1 ODER dokumentierte Begründung, warum der Hebel bereits in Vor-Merge-Commit liegt (Zahlen im Doku).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:15:46Z",
+          "by": "build",
+          "text": "backlog → review: K3 erledigt (Commit 4fd1177e): fx-Zerlegung (register 85 %), zwei Registrierungs-Hebel verworfen (Boot-Break, belegt), Abnahme über Vor-Merge-Bake (Gerät -83 %) + Doku. Rest-Hebel (Streifen-Canvas) als offener Punkt dokumentiert."
+        },
+        {
+          "at": "2026-11-30T01:20:33Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (gleicher Review): gen-fx.ts nur Mess-Hooks, addFrames-Pfad unveraendert. Nit: Telemetrie-Hooks (__lfFxBreakdown) bleiben im Ship-Build — verhaltensneutral, im oeffentlichen Repo erwaehnenswert (in Lane-Doku vermerkt)."
+        }
+      ],
+      "created": "2026-11-29T23:34:38Z",
+      "updated": "2026-11-30T01:20:33Z"
+    },
+    {
+      "id": 23235,
+      "title": "m11-ladezeit-atlasbake K4: tests/gfx-atlasbake-ladezeit.test.ts — Bitgleich (Stichprobe Pixel vor/nach), Invalidierungs-Fall, 0 jsErrors im Probe-Harness",
+      "description": "Bitgleich-Nachweis: Atlas-/FX-Texturen vor/nach dem Fix pixelidentisch für Stichprobe (Test grün). Invalidierungs-Fall: geänderte Quelle -> neuer Atlas/Bake. 0 jsErrors im Probe-Lauf. Abnahme: npx vitest run tests/gfx-atlasbake-ladezeit.test.ts grün, Full-Suite grün vor Commit.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-29T23:34:38Z",
+      "updated": "2026-11-29T23:34:38Z"
+    },
+    {
+      "id": 23236,
+      "title": "m11-ladezeit-atlasbake K5: Nachher-Probe + Doku docs/lanes/m11-ladezeit-atlasbake.md (vor/nach Stufen-Dauern, Bitgleich, Belege)",
+      "description": "Probe erneut (3 Läufe) -> after.json; Stufen-Dauern vor/nach in docs/lanes/m11-ladezeit-atlasbake.md; Belege nach ~/games/.evidence/m11-ladezeit-atlasbake/. Optional Geräte-Gegenprobe via device-bridge (Spieler-Sperre respektieren) — nur ohne Blockade, host-Beleg genügt. Abnahme: Doku enthält Vorher/Nachher-Tabelle, Bitgleich-Beleg, Renderer-Pflicht bei Screenshot-Belegen (kein SwiftShader).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T01:15:46Z",
+          "by": "build",
+          "text": "backlog → review: K5 erledigt (Commit nach #22934): after.json + docs/lanes/m11-ladezeit-atlasbake.md (Vorher/Nachher, Ursachenbefund, offene Punkte fx-Streifen-Canvas + Geräte-Gegenprobe). Geräte-Gegenprobe entfällt (Abbruchbudget), host-Beleg genügt laut Briefing."
+        },
+        {
+          "at": "2026-11-30T01:20:33Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS; Lane-Doku um Reviewer-Verdict + Telemetrie-Hook-Hinweis ergaenzt."
+        }
+      ],
+      "created": "2026-11-29T23:34:38Z",
+      "updated": "2026-11-30T01:20:33Z"
     }
   ]
 }
