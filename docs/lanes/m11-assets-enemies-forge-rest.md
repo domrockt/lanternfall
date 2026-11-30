@@ -83,8 +83,34 @@ stellte Kröte hoch), 4765 NOT_ANIMATED. B1-Limitierung belegt: animierbar ⇒ B
 zerstört; echte Vierbeiner-Geometrie ⇒ kein Walk-Preset ⇒ kein Sheet. Neuer Hebel für K2: Konzept-zuerst
 (image-Modus, wie Ruinen-Kapelle) mit Variantenwahl.
 
-## K2 — Rezepte + Bake (Karte #24282) — in Arbeit
-## K3 — Weitere Typen (Karte #24283) — in Arbeit
+## K2 — Rezepte + Bake (Karte #24282)
+
+**Ansatz:** Die 7 offenen Humanoiden ZUERST per art-director auf den seit 00:00 nachbearbeiteten
+(despeckle-Repost) Runde-2-Kontaktbögen neu beurteilen lassen — kein Re-Forge, wenn ≥ 4/5
+(forge-results-review: Re-Forge nur mit neuem Hebel). Moorkönigin über Konzept-zuerst
+(image-Modus, Variante v1) als neuem Hebel gegen die B1-Limitierung.
+
+**Ergebnisse:**
+| Typ | Weg | Urteil | Deliverable |
+|---|---|---|---|
+| ghoul | Neuurteil despeckle-Repost (Job b130) | **4/5 PASS** (AD-Subagent, 2026-11-30): Profil-Auge beidseitig in 8/8 Frames, Sumpfgrün korrekt, Ghul-Lesung auch ohne Rezept-Robe; Restpunkte: Torso-Marmorierung leicht unruhig | `public/v2/figures/ghoul/` (px 279, 8 dirs × 8 frames) |
+| wraith | Neuurteil despeckle-Repost (Job b06f) | **4/5 PASS**: Auge beidseitig an der Kapuzenkante (Runde-2-Fehler behoben), zerfranste Geist-Silhouette; Restpunkt: Profil-Auge dünne Sichel — Empfehlung 1 px verdicken (Nachbesserung, kein FAIL) | `public/v2/figures/wraith/` (px 277) |
+| moor-queen | Konzept-zuerst: Konzept-Job 20261130-083814-0bfa (4 Varianten, v1 gewählt: frontal, Krone/Grinsen/Amber-Augen/Moos/Seerosenblatt), Character-Job **20261130-084034-moor-queen-70bf** (done) | **FAIL ~2/5** (Lane-Sicht mit Belegen, AD-Logik Dom-Kriterium): Krone + Moos-Identität vorhanden, aber Maul/Grinsen/Amber-Augen im Krumm-Klotz verschwunden, Silhouette liest als Moosfels mit Krone = **Klotz-/sinnlos-Lesung** → FAIL. Konzept war gut, das 3D-/Rig-Step macht daraus einen Klumpen (Biped-Rig auf Kröte, B1-Limitierung erneut bestätigt — jetzt auch im Konzept-zuerst-Modus) | kein Deliverable; Rezept + Belege dokumentiert (`assets/recipes/enemies/moor-queen.json`, `~/games/.evidence/m11-assets-enemies-forge-rest/moor-queen/`) |
+
+**Kein weiterer moor-queen-Versuch in dieser Lane:** die nächste Hebel-Stufe (Prop ohne Rig +
+prozedurale Animation statt Walk-Sheet, Option 1 der Bridge-Lane) produziert eine andere Asset-Klasse
+(GLB statt 8-dir-Sheet) — das ist die offene Dom/Lead-Entscheidung aus m11-assets-boss-bridge und
+wird nicht einseitig verbraucht. Belege + Urteil in der Lane-Doku/`.evidence`.
+
+## K3 — Weitere Typen (Karte #24283)
+
+| Typ | Weg | Urteil | Deliverable |
+|---|---|---|---|
+| crow | Neuurteil Forge-Figuren-Job b030 (slime/crow waren 2026-11-29 erfolgreich mit `move: walk` animiert) | **4/5 PASS** (AD-Subagent): Seitenreihen korrekt (kein Links/Rechts-Vertausch), Schnabel-Profil lesbar, nightSlate-Familie; nicht-blockende Hinweise: Schnabel-Neigung, Profil-Auge hell, Fußdicke | `public/v2/figures/crow/` (px 274) |
+| slime | Neuurteil Job 4459 | **3/5 FAIL**: Flanken-Klingen in Rück-/Seitenreihen (dünne Shell-Teile), Glow-Augen verwässert (3-4 px Punkte), Familienfarbe driftet ins Weißliche | kein Deliverable |
+| slime Re-Bake | Neuer Hebel (kein identisches Re-Forge): `cleanup: rebuild` + `pin_colors` fogBlue/Amber + „LARGE round glowing amber disc eyes" — Job **20261130-085548-slime-ed76** | läuft | offen |
+| mudling | Konzept-zuerst: Konzept-Job 20261130-084422-392b (v1 gewählt: dunkler Schlammling, blassgrüne Glow-Augen, Kuppel-Stufen, Moos), Character-Job **20261130-085525-mudling-caf7** (Hebel aus slime-FAIL: cleanup rebuild + pin_colors) | läuft | offen |
+
 ## K4 — art-director-Abnahme (Karte #24284) — in Arbeit
 
 ### Neuurteil despeckle-Reposts, Teil 1 (2026-11-30, art-director-Subagent)

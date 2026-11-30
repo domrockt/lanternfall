@@ -29,7 +29,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { ENEMY_LIST } from "../src/data/enemies";
 
 /** Nachher-Wert: siehe docs/lanes/m11-assets-enemies-forge-rest.md K5 (Endstand dieser Lane). */
-const COVERAGE_PIN = 15;
+const COVERAGE_PIN = 16;
 /** Offene Humanoiden aus K1 (Dom-Priorität). */
 const OPEN_HUMANOIDS = [
   "cultist",
@@ -55,16 +55,16 @@ const AD_PASS: Record<string, boolean> = {
   imp: true,
   harpy: true,
   abom: true,
+  ghoul: true,
+  wraith: true,
   cultist: false,
-  ghoul: false,
-  wraith: false,
   banshee: false,
   witchling: false,
   lich: false,
   voidcaller: false,
 };
 /** Offene Humanoiden OHNE abgenommene Forge-Figur nach dieser Lane (Endstand, Lane-Doku K5). */
-const OPEN_REMAINING_PIN = 7;
+const OPEN_REMAINING_PIN = 5;
 
 function forgeQuelle(id: string): string | null {
   const p = `public/v2/enemies/${id}/sheet.json`;
