@@ -28,14 +28,16 @@ const SHOTS = resolve(REPO, "shots/abnahme");
 const PORT = 5580 + Math.floor(Math.random() * 40);
 
 /** ROI des rosa Quadrats (Closeup 1280x720, Vorher-Analyse K1). */
-const ROI = { x0: 600, x1: 650, y0: 370, y1: 420, step: 2 };
+const ROI = process.env.RQ_ROI
+  ? JSON.parse(process.env.RQ_ROI)
+  : { x0: 622, x1: 650, y0: 382, y1: 430, step: 2 };
 
 const log = (m) => console.log(`[m11-moorkoenig-rosaquadrat] ${m}`);
 
 const PROBE_HTML = `<!doctype html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
 </head><body><script type="module">
-import * as THREE from "three";
+import * as THREE from "/node_modules/three/build/three.module.js";
 import { loadMoorQueenProp, MoorQueenPropLayer, MOOR_QUEEN_PROP_HEIGHT_M, moorQueenPose, MOOR_QUEEN_PROP_URL }
   from "/src/render3d/bosses.ts";
 import { WorldField, findWalkableAnchor, heightNearest } from "/src/render3d/worldfield.ts";
@@ -180,7 +182,7 @@ try {
     route.fulfill({ status: 200, contentType: "text/html", body: PROBE_HTML }));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e.message}`));
-  page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console: ${m.text()}`); });
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") result.errors.push(`${m.type()}: ${m.text()}`); });
   await page.goto(`http://127.0.0.1:${PORT}/rq-probe.html`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__rq, null, { timeout: 60000 });
   const pr = await page.evaluate(() => window.__rq.ready());
@@ -215,12 +217,12 @@ try {
   log(`ROI-Treffer: ${result.roi.hits}/${result.roi.total}, Top-Faces: ${result.roi.faces.slice(0, 5).map((f) => f.faceIndex).join(",")}`);
 
   result.pass = result.errors.length === 0 && result.rendererValid && result.roi.hits > 0;
-  writeFileSync(join(EVIDENCE, `probe-${TAG}.json`), JSON.stringify(result, null, 2) + "\\n");
+  writeFileSync(join(EVIDENCE, `probe-${TAG}.json`), JSON.stringify(result, null, 2) + "\n");
   if (!result.pass) { log(`FAIL (errors: ${result.errors.join("; ") || "keine"})`); process.exitCode = 1; }
   else log("PASS");
 } catch (e) {
   result.errors.push(String(e?.message ?? e));
-  writeFileSync(join(EVIDENCE, `probe-${TAG}.json`), JSON.stringify(result, null, 2) + "\\n");
+  writeFileSync(join(EVIDENCE, `probe-${TAG}.json`), JSON.stringify(result, null, 2) + "\n");
   log(`FAIL: ${e?.message ?? e}`);
   process.exitCode = 1;
 } finally {
