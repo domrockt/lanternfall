@@ -373,13 +373,121 @@ function probe(args) {
   return report;
 }
 
-function runImport(args) {
-  const srcPath = expandHome(String(args.src ?? "/home/ai/games/.assetforge/done/20261130-151029-wisp-f83d/wisp_albedo_flame.png"));
+// K3: Sicht-Belege für die AD — 4×-Kontaktbogen mit Zellgitter und
+// Composite der Frames 1–3 (Reihe 0 = S, die AD-Klageframes).
+function writeContacts(img, prefix) {
+  const S = 4;
+  const W = img.width * S;
+  const sheet = new Uint8ClampedArray(W * W * 4);
+  for (let y = 0; y < W; y++) {
+    for (let x = 0; x < W; x++) {
+      const sx = Math.floor(x / S);
+      const sy = Math.floor(y / S);
+      const s = (sy * img.width + sx) * 4;
+      const o = (y * W + x) * 4;
+      const grid = sx % 96 === 0 || sy % 96 === 0;
+      sheet[o] = grid ? 90 : img.rgba[s];
+      sheet[o + 1] = grid ? 220 : img.rgba[s + 1];
+      sheet[o + 2] = grid ? 140 : img.rgba[s + 2];
+      sheet[o + 3] = img.rgba[s + 3];
+    }
+  }
+  const sheetPath = `${prefix}-atlas-4x.png`;
+  mkdirSync(dirname(sheetPath), { recursive: true });
+  writeFileSync(sheetPath, encodePngRgba(W, W, Buffer.from(sheet.buffer)));
+
+  const F = 6;
+  const CW = 96 * 3 * F;
+  const CH = 96 * F;
+  const comp = new Uint8ClampedArray(CW * CH * 4);
+  for (let y = 0; y < CH; y++) {
+    for (let x = 0; x < CW; x++) {
+      const col = 1 + Math.floor(x / (96 * F));
+      const cx = Math.floor((x % (96 * F)) / F);
+      const cy = Math.floor(y / F);
+      const s = (cy * img.width + (col * 96 + cx)) * 4;
+      const o = (y * CW + x) * 4;
+      comp[o] = img.rgba[s];
+      comp[o + 1] = img.rgba[s + 1];
+      comp[o + 2] = img.rgba[s + 2];
+      comp[o + 3] = img.rgba[s + 3];
+    }
+  }
+  const compPath = `${prefix}-frames-1-3.png`;
+  writeFileSync(compPath, encodePngRgba(CW, CH, Buffer.from(comp.buffer)));
+  return [sheetPath, compPath];
+}
+
+// ---------- K3: Laufzeit-Beleg (Renderer + 0 JS-Fehler + Atlas im Pfad) ----------
+// Der Abnahme-Punkt „0 JS-Fehler, iGPU-Renderer-Pflicht" wird am gebauten dist
+// gemessen: Renderer3D-Entry laden, rendererString lesen, atlas.png über den
+// echten Laufzeitpfad /v2/enemies/wisp/atlas.png dekodieren.
+async function runRuntime(args) {
+  const { spawn } = await import("node:child_process");
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const dist = expandHome(String(args.dist ?? "dist"));
+  const outPath = expandHome(String(args.out ?? "~/games/.evidence/m11-assets-wisp-zellbleed-import/runtime.json"));
+  const port = 6700 + Math.floor(Math.random() * 200);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", dist], {
+    stdio: "ignore",
+  });
+  const result = {
+    script: "scripts/m11-wisp-zellbleed-import.mjs",
+    mode: "runtime",
+    at: new Date().toISOString(),
+    dist,
+    rendererString: null,
+    rendererValid: false,
+    atlasServed: false,
+    jsErrors: [],
+    pass: false,
+  };
+  try {
+    const { chromium } = require("playwright");
+    const browser = await chromium.launch({
+      args: ["--use-angle=gles-egl", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"],
+    });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on("pageerror", (e) => result.jsErrors.push(`pageerror: ${e}`));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/Failed to load resource/.test(m.text())) {
+        result.jsErrors.push(`console: ${m.text()}`);
+      }
+    });
+    await page.goto(`http://127.0.0.1:${port}/render3d/index.html?res=host&sim=bind&probe=1&noastc=1`, {
+      waitUntil: "load",
+      timeout: 30000,
+    });
+    await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
+    result.rendererString = await page.evaluate("window.__lf3d.rendererString");
+    result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
+    result.atlasServed = await page.evaluate(async () => {
+      const img = new Image();
+      img.src = `/v2/enemies/wisp/atlas.png?t=${Date.now()}`;
+      await img.decode();
+      return img.width === 384 && img.height === 384;
+    });
+    await page.waitForTimeout(1500);
+    await browser.close();
+  } catch (e) {
+    result.jsErrors.push(`fatal: ${e}`);
+  } finally {
+    server.kill();
+  }
+  result.pass = result.rendererValid && result.atlasServed && result.jsErrors.length === 0;
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(result, null, 1) + "\n");
+  console.log(`Runtime: renderer=${result.rendererString} valid=${result.rendererValid} atlas=${result.atlasServed} jsErrors=${result.jsErrors.length} pass=${result.pass}`);
+  return result;
+}
+
+function runImport(args) {  const srcPath = expandHome(String(args.src ?? "/home/ai/games/.assetforge/done/20261130-151029-wisp-f83d/wisp_albedo_flame.png"));
   const atlasPath = expandHome(String(args.atlas ?? "public/v2/enemies/wisp/atlas.png"));
   const outPath = expandHome(String(args.out ?? "~/games/.evidence/m11-assets-wisp-zellbleed-import/probe-nachher.json"));
   const srcCell = Number(args.srccell ?? 279);
   const atlasCell = Number(args.cell ?? 96);
-  const marginPx = Number(args.margin ?? 3);
+  const marginPx = Number(args.margin ?? 4);
   const window = args.win ? (() => {
     const [x0, y0, side] = String(args.win).split(",").map(Number);
     return { x0, y0, side };
@@ -419,6 +527,10 @@ function runImport(args) {
     pass: topCells.length === 0 && bottomCells.length === 0,
     cells: res.cells,
   };
+  if (args.contacts !== undefined) {
+    const prefix = args.contacts === "true" ? "shots/abnahme/m11-wisp-zellbleed" : String(args.contacts);
+    report.contacts = writeContacts(img, prefix);
+  }
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(report, null, 1) + "\n");
   console.log(`Import: ${report.atlas_sha256_16} Fenster ${JSON.stringify(built.geometry.window)}`);
@@ -429,10 +541,12 @@ function runImport(args) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  return args.probe ? probe(args) : runImport(args);
+  if (args.probe) return probe(args);
+  if (args.runtime) return runRuntime(args).then((r) => { if (!r.pass) process.exitCode = 2; return r; });
+  return runImport(args);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  const report = main();
-  if (process.argv.includes("--strict") && !report.pass) process.exitCode = 2;
+  const report = await main();
+  if (process.argv.includes("--strict") && report && !report.pass) process.exitCode = 2;
 }

@@ -78,3 +78,44 @@ Nebenbefunde:
   `tests/render3d-wisp-flame-op.test.ts` — MD5-Pin auf die neue Ausgabe, BAND
   0,5→0,6 (Begründung im Test; Sanity-Pin auf der unbehandelten Albedo erkennt
   den Bein-Defekt weiter in 28 Zellen).
+
+## K2-Nachtrag — Inset-/Rand-Suche (begrenzt, 8 Läufe)
+
+Der Rand (96er-Maßstab) ist Parameter `--margin` (Default 4). Begrenzte Suche
+1–8 (Beleg `~/games/.evidence/m11-assets-wisp-zellbleed-import/inset-sweep.json`):
+
+| Rand | Fenster (x0,y0,side) | TOP belegt | BOT belegt |
+|---|---|---|---|
+| 1 | 27,−2,227 | 2/16 | 0/16 |
+| 2 | 24,−5,232 | 0/16 | 0/16 |
+| 3 | 22,−7,237 | 0/16 | 0/16 |
+| **4** | **19,−10,243** | **0/16** | **0/16** |
+| 5–8 | 16,−13,248 … 7,−22,267 | 0/16 | 0/16 |
+
+Erster Kandidat mit 0/16 ist Rand 2 (nur ~1 px transparenter Saum). Gewählt:
+**Rand 4** (gemessener Min-Rand 3/4 px) — gleiches Abnahmekriterium, aber
+filter-/mipmap-sicher (kein Kantenbluten in Nachbarzellen). Kein weiterer Loop.
+
+## K3 (#26900) — Test, Nachher-Probe, Sicht-Belege
+
+- **Test** `tests/render3d-wisp-zellbleed.test.ts` (5 Pins): Atlas 384²/4×4 à 96 px
+  mit Inhalt je Zelle · 0 opake Pixel (alpha ≥ 8) an y=0 und y=95 in allen 16
+  Zellen · Min-Rand ≥ 2 px oben/unten · sheet.json-Konsum (cellPx 96, cols/rows,
+  framesSource [0,2,4,6], dirsSource [0,2,4,mirror(2)], Flammen-Quelle) ·
+  Spiegel-Vertrag Zeile 3 = Spiegel von Zeile 1.
+- **Suite:** `npm test` → **496 Dateien / 5033 Tests grün** (43,4 s).
+  `npm run build` (tsc --noEmit + vite) rc=0.
+- **Laufzeit-Beleg** (`scripts/m11-wisp-zellbleed-import.mjs --runtime`, Beleg
+  `~/games/.evidence/m11-assets-wisp-zellbleed-import/runtime.json`, dist-Build):
+  Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (rendererValid=true, kein SwiftShader), `atlas.png` über den echten Pfad
+  `/v2/enemies/wisp/atlas.png` als 384² dekodiert, **0 JS-Fehler**, pass=true.
+- **Sicht-Belege (AD):** `shots/abnahme/m11-wisp-zellbleed-atlas-4x.png`
+  (4×-Kontaktbogen mit Zellgitter) und
+  `shots/abnahme/m11-wisp-zellbleed-frames-1-3.png` (Frames 1–3 der Reihe S, 6×).
+  Beide aus dem committeten Atlas erzeugt (`--contacts`), reproduzierbar.
+- Hinweis: der Alt-Probe `scripts/m11-wisp-flame-op-probe.mjs` bricht in diesem
+  Node-Stand am Node-seitigen `import("src/data/enemies.ts")` ab (ESM lädt keine
+  .ts/palette ohne Endung; Fehler ist `fatal:` im Harness, kein Seiten-JS-Fehler).
+  Deshalb der eigene `--runtime`-Pfad für den Renderer/JS-Fehler-Beleg; kein
+  Fremddatei-Eingriff.
