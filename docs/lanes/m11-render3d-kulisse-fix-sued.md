@@ -140,3 +140,21 @@ Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher{2..5}-probe.json
   Attribut-Pin (role-4-Vertexzahl, z-Position) wäre das Minimum, wenn
   buildBarrierGeometry testbar exportiert wird.
 - G4-Nassband + G5-ost: messseitig blockiert (Root-Causes 5/6, requests.md).
+
+### AD-Runde 2 (FAIL 1,8/5) — Auswertung mit Pixelbelegen (8a8d536d)
+
+Scan der bemängelten Pixel (~/tmp/m11-render3d-kulisse-fix-sued/neon_scan.py,
+sued_rects.py, Diff-Skript; nachher5 vs nachher6 je 1,0–1,8 % geänderte Pixel —
+die R2-Fixes WAREN im Render, wirkten aber an den bemängelten Stellen nicht,
+weil die Ursachen woanders liegen):
+
+- **Neon-Streifen W/O**: Pixel (200,372)/(820,396) nachher RGB (65,214,195)/
+  (131,209,150) — Teal ≈ PILZ_EMISSIVE 0x59ffe6 (fremde Lane, Mock-Entities am
+  Wandrand); vorher-Baseline (Mess-Lane, älterer Stand) enthält diese Props
+  noch nicht → kein worldfield-Regression, Fehlattribution.
+- **Graue Rechtecke im Süd-Himmel**: (56,76,100) ≈ uFog-Ton = der See im
+  Karteninneren (Water-Anim-Toon-Bänder, fremde Lane) — zeitabhängig (uTime),
+  erklärt R1 "Leere" vs R2 "Rechtecke". Kein worldfield-Regression.
+- **ECHT unser**: N-Backdrop-Kronen-Oberseiten (Up-Normale, Toon mid, fog-kept)
+  = die weißen Horizontalstreifen der "Hecke" → crownTint = tint × 0.5
+  (8a8d536d). G6 0.152 PASS.
