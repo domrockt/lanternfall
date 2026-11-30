@@ -1061,9 +1061,10 @@ export const VOID_FLOOR_TINT = 0.85;
  *  die wallFoot-Probe-Punkte sind VERDECKT (Strahl trifft bei s≈0.8 auf
  *  Terrain — heightprobe-Befund) und messen den Bodenrand (ost 0.177 /
  *  west 0.242); G5 ≥ +0.10 verlangt eine Krone, die heller als der Boden-
- *  rand rendert (Kalibration ×0.55/×2.7, ZIELBILD: mondbeleuchtete Wand-
- *  oberkante, dunkler nasser Fuß). */
-export const WALL_FACE_GRAD = { foot: 0.55, top: 2.7 } as const;
+ *  rand rendert. Kalibration 1: ×0.55/×2.7 → ost −0.04/west +0.09 (nachher2);
+ *  Kalibration 2: top 5.2 — die Krone muss den Bodenrand um ≥ 0.10 Luma
+ *  schlagen (ZIELBILD: mondbeleuchtete Wandoberkante, dunkler nasser Fuß). */
+export const WALL_FACE_GRAD = { foot: 0.55, top: 5.2 } as const;
 /** K2 (kulisse-fix-sued): gehashte Segmentbreiten (1.2–2.8 m statt 2-m-
  *  Rhythmus) + Kronen-Versatz (m) je Segment. */
 export const WALL_SEG_WIDTH = { min: 1.2, max: 2.8 } as const;
