@@ -124,7 +124,61 @@ Gates: tsc rc=0, Suite 4905/4905 (481 Dateien) grün, `npm run build` rc=0.
 
 ## K3 — Tests (#25873)
 
+`tests/render3d-bodenhoehe-heightnearest.test.ts` (Commit `9ff61657`, 7 Tests grün,
+tsc rc=0). Keine Drehregler — der K2-Vertrag wird fest gepinnt:
+
+1. **Wasserlinien-Vertrag:** `heightNearest` fällt nie unter `WATER_PLANE_Y`
+   (Raster 129×129 über die ganze Feldfläche); Wasser-Punkte aus dem K1-Vorher-Beleg
+   (Seegrund bis −1.5235) liegen jetzt exakt auf der Wasserlinie; der Seegrund im
+   Höhenraster selbst bleibt unverändert (nur das SAMPLING clamped).
+2. **heightNearest ≡ Raycast-Höhe des Terrain-Meshes** (echte WorldField-Geometrie):
+   Grid-Punkte exakt, fraktionale Punkte im Nearest-Rundungs-Band (K1: max 0.215 m,
+   Test-Toleranz 0.25 m); Wasser-Punkte: erster Raycast-Treffer von oben
+   (inkl. Wasser-Plane) == Wasserlinie == heightNearest.
+3. **Regressions-Pin K6-Anker** (7.222, 18.175) = 0.282 m, bitgleich zum Raster
+   (Land-Punkt — K6-„≥ 2,5 m" war widerlegt, div 0.0002 m).
+4. **Consumer-Bitgleichheit:** details.ts-Clamps (`max(0.02, ·)` Wisps/Glühwürmchen)
+   werden No-ops; Wasser-Mesh-Position = `WATER_PLANE_Y` (SSOT-Verkabelung).
+
 ## K4 — Nachher + AD (#25874)
+
+**Nachher-Belege** (bereits aus dem K2-Lauf, `~/games/.evidence/
+m11-render3d-bodenhoehe-heightnearest/`):
+- `bodenhoehe-probe-nachher.json` — Renderer `ANGLE (Intel, Mesa Intel(R) Graphics
+  (RPL-S), OpenGL ES 3.2)` (gültig, nicht SwiftShader): Raster-Divergenz feldweit
+  0.000, K6-Anker 0.0002 m, Verdict `systematischeDivergenz = false`.
+- `closeup-k6-nachher.png` / `game-k6-nachher.png` — Closeup am echten Entry:
+  9222 Türkis-Pixel im 480×480-Zentrum (4.0 %).
+- Kopien für die Review: `shots/abnahme/m11-bodenhoehe-closeup-k6-anker.png`,
+  `shots/abnahme/m11-bodenhoehe-game-k6-anker.png` (+ `_vs_target.png` Side-by-sides).
+
+**Messzahlen vs ZIELBILD (scene-vs-target.mjs):** game-Nahaufnahme warm 3.8 %
+(Ziel 4.6 %) — Laternenpool korrekt; closeup-Weit-Topdown Luma 102 vs 65 (zu hell,
+Mood-Lane-Sache, nicht Boden-Höhe); teal im Weit-Shot überwiegend Teichflächen.
+
+**AD-Abnahme (art-director-Kontrolleur): PASS.** Lane-Kriterium „Leuchtpilze als
+Effekt-Lichter erkennbar" im Game-Shot erfüllt (Note 4): klar lesbarer Glühpilz
+(Cluster p1, cyan-Hut + türkiser Boden-Falloff = Glow MIT Quelle), warmer
+Laternenpool mit sichtbarer Quelle. Gegenprobe zur Vorgänger-Lane
+(k6-pilz-closeup, Note 1: „Glow ohne Quelle", uniforme dunkle Fläche): im
+Game-Shot behoben. Gesamtbild-Stimmung (Closeup-Weit-Topdown Note 2, taghell)
+ist bewusst nicht Gegenstand dieser Lane (Boden-Höhe).
+
+**AD-Must-fixes (nicht blockierend, FREMDE Claims — als Bedarf gemeldet):**
+1. Closeup-Beleg neu rendern: Look-at-Resolver läuft über `sim.playerX`
+   (main.ts, fremd) — Kamera-Distanz reduzieren, damit der gebundene Pilz am
+   Glow-Kern ≥ 10 % Bildhöhe erreicht. Belegqualität, kein Code-Hebel dieser Lane.
+2. Distanz-Glow: Fern-Glints (2-px-Cyan ohne erkennbare Basis, Cluster p3)
+   brauchen Minimum-Billboard-Größe/Bodenscheibe ab Distanz — Glow-/Pilz-Licht-
+   Logik der Vorgänger-Lane (propsGltf.ts/post.ts bleiben unangetastet, Erhalt
+   respektiert). Eingetragen in `.dispatch/requests.md`.
+
+**Ehrliche Einschränkung (Sichtprüfung 2× nearest):** im Weit-Topdown-Closeup
+ist eine einzelne Pilz-Quelle auf dieser Kamerahöhe nicht eindeutig dem Glow
+zuordenbar (Türkis-Pixel stammen teils aus Teichflächen); der Game-Nah-Shot zeigt
+die Pilz-Glows als erkennbare kleine Effekt-Lichter am rechten Rand. Die
+Source-Erkennbarkeit im Closeup war Gegenstand der diag10/diag12-Klärung der
+Vorgänger-Lane (Ziel-Mismatch des Look-at-Resolvers, siehe K2-Befund).
 
 ## Erhalt-Pflichten
 
@@ -135,4 +189,13 @@ Gates: tsc rc=0, Suite 4905/4905 (481 Dateien) grün, `npm run build` rc=0.
 
 ## Offene Punkte
 
-- (keine bisher)
+- Closeup-Belegqualität: Look-at-Resolver (`sim.playerX`, main.ts, fremd) — ein
+  echter Nah-Closeup am gebundenen Pilz wäre der stärkere AD-Beleg; Shot-Kamera
+  dort anpassen (kein Code-Hebel dieser Lane).
+- Fern-Glints ohne erkennbare Pilz-Basis (AD-Befund, 2-px-Cyan): Minimum-Sprite/
+  Bodenscheibe ab Distanz — Glow-/Pilz-Licht-Logik der Vorgänger-Lane, Bedarf in
+  `.dispatch/requests.md` gemeldet. propsGltf.ts/post.ts bleiben unangetastet.
+- K6-„≥ 2,5 m"-Ursprung: war keine echte Höhen-Divergenz (K1: 0.0002 m), sondern
+  das Anhebe-Experiment der Vorgänger-Diagnose ohne unabhängige Oberflächenmessung
+  (+ Look-at-Ziel-Mismatch). In der K6-Kette (pilz-glow-quelle / propsgltf-anker-
+  jitter) zur Kenntnis gegeben (Teamchat).
