@@ -300,13 +300,16 @@ export function wispNightK(simSeconds: number): number {
 }
 
 /** Schwebehöhe eines Irrlichts über der Grundhöhe (Wasserlinie/Boden).
- *  Diese Lane (K3, Bodenbindung): SKALEN-relativ statt absolut — Hover
- *  ≤ 0.30·Kantenlänge bleibt für jede Skala unter dem sichtbaren Halo-Radius
- *  0.4375·Kantenlänge (Alpha-0-Kante 56/64), der Halo-Kreis schneidet also
- *  IMMER das Terrain/die Wasserlinie statt frei zu schweben (Vorher-Messung:
- *  150/150 Halos frei bei absolutem Hover 0.4–1.1 m). */
+ *  Lane m11-render3d-wisp-nahband K3 (Bodenbindung): SKALEN-relativ statt
+ *  absolut. Diese Lane (K2, wisp-form-details OP 3): Koeffizient 0.25 → 0.20 —
+ *  mit Drift-Ausschlag ±0.10 m bleibt die Halo-Unterkante (Hover + Drift-y·k
+ *  − 0.4375·Kante) für JEDE Skala unter/n auf dem Terrain: worst case
+ *  (0.05 + 0.20)·Kante + 0.10 − 0.4375·Kante = 0.10 − 0.1875·Kante ≤ −0.003 m
+ *  bei Kante ≥ 0.55 (Vorher-Messung: 32/36 150 Samples bis +0.0143 m frei bei
+ *  0.25 — Probe m11-wisp-glimmer-probe, Halo-Scan). Der Halo-Kreis schneidet
+ *  also IMMER das Terrain/die Wasserlinie statt frei zu schweben. */
 export function wispHover(f: DetailInstance): number {
-  return f.scale * (0.05 + 0.25 * hashR(f.x | 0, f.y | 0, 636));
+  return f.scale * (0.05 + 0.2 * hashR(f.x | 0, f.y | 0, 636));
 }
 
 /** K4 (#23352): Cluster-Anker an Props — Pilze MIT Wasser-Umfeld bevorzugt

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25581,
+  "next": 25585,
   "cards": [
     {
       "id": 1,
@@ -44163,6 +44163,81 @@
       ],
       "created": "2026-11-30T11:36:38Z",
       "updated": "2026-11-30T12:19:30Z"
+    },
+    {
+      "id": 25581,
+      "title": "m11-render3d-wisp-glimmer-dither K1: Vorher — Glimmer-Probe (Puls-Frames, Dither-Sweep, Halo-Scan)",
+      "description": "Abnahmekriterium: scripts/m11-wisp-glimmer-probe.mjs (NEU, deterministisch, Seed fix) misst (1) Puls-Frame-Sequenz 2–3 s an 2 Nah-Ankern + 1 Mitteldistanz-Anker mit Puls-Metrik (Leuchtpunkt-Luma-Min/Max je Periode), (2) Dither-Ring-Sichtbarkeit über Distanz (Kern-vs-Stipple je Blob), (3) Halo-Bodenabstand-Scan über alle 150 Wisps; 2 Läufe bitgleich (deterministischer Teil), Beleg-JSONs in ~/games/.evidence/m11-render3d-wisp-glimmer-dither/ mit --tag=vorher. Owner: gameplay-dev. Kontrolleur: reviewer.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:03:28Z",
+          "by": "build",
+          "text": "doing → done: K1 done: Probe scripts/m11-wisp-glimmer-probe.mjs committed (f03b2273), 2 Läufe bitgleich (partAHash 0f749881dc1d88a3 cross-run), Gates G1/G2/G4/G5 PASS, G3 (Halo-Bindung, worst +0.0143 m) als Befund für K2. Belege ~/games/.evidence/m11-render3d-wisp-glimmer-dither/. Supervisor-Steer befolgt: kein weiteres Probe-Feintuning."
+        }
+      ],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T12:03:28Z"
+    },
+    {
+      "id": 25582,
+      "title": "m11-render3d-wisp-glimmer-dither K2: Fix/Beweis — Glimmer-GIF + OP2/OP3 je Messbefund",
+      "description": "Abnahmekriterium: Glimmer-GIF (bzw. Frame-Sequenz) aus der Probe als Bewegtbild-Beleg für Recheck-Muss 2a 'Glimmernd' (Core-Puls, wispGlow, WISP_FLOOR 0.45 ERHALT); falls der Puls im Bild < AD-tauglich liest: Stärkung AM PULS (Amplitude/Perioden-Pins), Basis-Band bitgleich. wisp-form-details OP 2 (Dither-Ring-Konsistenz mittlere Distanz, WISP_BAND_ALPHA 0.5 + Hash-Stipple ERHALT) und OP 3 (Halo-Bodennähe) je nach Messbefund fixen oder dokumentiert freigeben. Owner: gameplay-dev. Kontrolleur: reviewer.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:14:13Z",
+          "by": "build",
+          "text": "todo → review: K2 done: OP3-Fix (wispHover 0.25→0.20, G3 nachher 0 frei/worst −0.0148 m), GIF-Beleg Muss 2a in shots/abnahme/, OP2 dokumentiertes Ok (Verdeckungs-Fehlalarm belegt). Commit 840e754b."
+        },
+        {
+          "at": "2026-11-30T12:22:21Z",
+          "by": "build",
+          "text": "review → done: done: Reviewer PASS (Befunde in K4-Commit c1cd99a6 adressiert), AD PASS 4,5. Commit 840e754b."
+        }
+      ],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T12:22:21Z"
+    },
+    {
+      "id": 25583,
+      "title": "m11-render3d-wisp-glimmer-dither K3: Tests — render3d-wisp-glimmer.test.ts Pins",
+      "description": "Abnahmekriterium: tests/render3d-wisp-glimmer.test.ts pinnt Puls-Metrik-Fenster (Min/Max), Dither-Ring-Pins (WISP_BAND_ALPHA 0.5, Hash-Stipple ERHALT) und Halo-Bindungs-Pin; Vorgänger-Pins (tuerkis-akzente, drift-clamp Basis-Band bitgleich, wisp-nahband Musts) bleiben grün. npm test 0 fail. Owner: gameplay-dev. Kontrolleur: test-auditor.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:14:13Z",
+          "by": "build",
+          "text": "todo → review: K3 done: tests/render3d-wisp-glimmer.test.ts 8/8 grün, Vorgänger-Pins grün; npm test 4722/4724 (2 Fremd-Baseline-Fails belegt am Base-Commit). Commit 0a506f0b."
+        },
+        {
+          "at": "2026-11-30T12:22:21Z",
+          "by": "build",
+          "text": "review → done: done: 8/8 Pins grün, Fremd-Fails belegt. Commit 0a506f0b + c1cd99a6."
+        }
+      ],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T12:22:21Z"
+    },
+    {
+      "id": 25584,
+      "title": "m11-render3d-wisp-glimmer-dither K4: Abnahme — Nah-Sequenz (GIF) + Mitteldistanz, AD >= 4/5",
+      "description": "Abnahmekriterium: Nah-Shots (2–3 s Sequenz als GIF) + Mitteldistanz-Shot in shots/abnahme/; art-director-Urteil >= 4/5 dokumentiert (Glimmernd liest, Dither-Ring nicht als kernlose Blase, Bodennähe geklärt). Owner: gameplay-dev. Kontrolleur: art-director.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:14:51Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: AD-Abnahme (Subagent) über die 3 GIFs + ground/mid-Zoom läuft, Reviewer über Lane-Diff parallel."
+        },
+        {
+          "at": "2026-11-30T12:22:21Z",
+          "by": "build",
+          "text": "doing → done: K4 done: AD PASS 4,5/5 (Re-Lauf nach Beleg-Klarstellung), Reviewer PASS, Befunde adressiert. Commit c1cd99a6."
+        }
+      ],
+      "created": "2026-11-30T11:34:32Z",
+      "updated": "2026-11-30T12:22:21Z"
     }
   ]
 }
