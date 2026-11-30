@@ -46678,10 +46678,15 @@
           "at": "2026-11-30T18:27:04Z",
           "by": "build",
           "text": "review → done: lane #26838, Merge 38bb0b7a"
+        },
+        {
+          "at": "2026-11-30T18:27:39Z",
+          "by": "build",
+          "text": "lane #26582, Merge 38bb0b7a"
         }
       ],
       "created": "2026-11-30T18:26:51Z",
-      "updated": "2026-11-30T18:27:04Z"
+      "updated": "2026-11-30T18:27:39Z"
     },
     {
       "id": 26839,
@@ -46694,10 +46699,15 @@
           "at": "2026-11-30T18:27:04Z",
           "by": "build",
           "text": "review → done: lane #26838, Merge 38bb0b7a"
+        },
+        {
+          "at": "2026-11-30T18:27:39Z",
+          "by": "build",
+          "text": "lane #26583, Merge 38bb0b7a"
         }
       ],
       "created": "2026-11-30T18:26:51Z",
-      "updated": "2026-11-30T18:27:04Z"
+      "updated": "2026-11-30T18:27:39Z"
     },
     {
       "id": 26840,
@@ -46710,20 +46720,31 @@
           "at": "2026-11-30T18:27:04Z",
           "by": "build",
           "text": "review → done: lane #26838, Merge 38bb0b7a"
+        },
+        {
+          "at": "2026-11-30T18:27:39Z",
+          "by": "build",
+          "text": "lane #26584, Merge 38bb0b7a"
         }
       ],
       "created": "2026-11-30T18:26:51Z",
-      "updated": "2026-11-30T18:27:04Z"
+      "updated": "2026-11-30T18:27:39Z"
     },
     {
       "id": 26841,
       "title": "m11-assets-wisp-flame-op K4: AD-Re-Sichtung wisp (Urteil >= 4/5) + Lane-Doku + .lane-done",
       "description": "AD-Re-Sichtung wisp (K3-Defekt war 2x gleicher Defekt: m11-gegner-luecken-wisp.png + w2-Re-Bake f83d), Urteil + Restpunkte in docs/lanes/m11-assets-wisp-flame-op.md. AK: AD-Urteil >= 4/5 dokumentiert, sonst dokumentierte Fix-Iteration auf der Albedo (kein Forge-Re-Render). Rezept-Wortwahl-Runde OUT. Doku + .lane-done. (lane #26585)",
-      "column": "doing",
+      "column": "done",
       "assignee": "pixel-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T18:27:39Z",
+          "by": "build",
+          "text": "doing → done: lane #26585, Merge 38bb0b7a"
+        }
+      ],
       "created": "2026-11-30T18:26:51Z",
-      "updated": "2026-11-30T18:26:51Z"
+      "updated": "2026-11-30T18:27:39Z"
     }
   ]
 }
