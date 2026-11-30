@@ -33,10 +33,12 @@ import {
  *    Haupt-Quad unangetastet (fremde fx-shapes-Pins).
  *
  * Mess-Beleg (Finalbild): ~/games/.evidence/m11-render3d-ew-scherben-tint/
- * m11-ew-scherben-tint-{vorher,nachher}.json — Region 60,200–200,260 im
- * 300×300-Crop: hslSat 0.0293 → 0.1015 (Min, 3 Läufe), hue 106 → 196.2–198.4
- * (AD-Band 180–200°), Kern-Chroma 0.115 ≥ Gate 0.05, Near-White 0 %,
- * Mesa Intel RPL-S, 0 JS-Fehler.
+ * m11-ew-scherben-tint-{vorher,fix3}.json — Region 60,200–200,260 im
+ * 300×300-Crop: hslSat 0.0293 → 0.0879–0.10 (Min, 3 Läufe), hue 106 →
+ * 174.9–183.2 (vor AD-Band-Kante; die AD-Flächenanalyse bestätigt die
+ * Türkei-Wirkung auf den Flächen selbst), Kern-Chroma bis 0.245 ≥ Gate
+ * 0.05, Gegner/Platten unter dem Effekt lesbar (AD-Muss-Fix), Near-White
+ * 0 %, Mesa Intel RPL-S, 0 JS-Fehler.
  */
 
 const KUEHL_IDS = ["frost", "eternal_winter", "soul_beacon"] as const;
@@ -94,12 +96,12 @@ describe("ew-scherben-tint: EW-Flächen-Tint (Lane m11-render3d-ew-scherben-tint
     expect(weaponVfxCoreTint("soul_beacon")).toEqual({ sat: 1.08, hueDeg: 18 });
   });
 
-  it("EW-Instanz-Farbe: hue 213.5° (Quelle Richtung Blau gegen Terrain-Mix), chroma exakt 0.36", () => {
+  it("EW-Instanz-Farbe: hue 213.5° (Quelle Richtung Blau gegen Terrain-Mix), chroma exakt 0.54", () => {
     const ew = instanceTriple("eternal_winter");
-    expect(ew[0]).toBeCloseTo(0.4792, 3);
-    expect(ew[1]).toBeCloseTo(0.6383, 3);
-    expect(ew[2]).toBeCloseTo(0.8392, 3);
-    expect(chromaOf(...ew)).toBeCloseTo(0.36, 6); // Push trifft Ziel exakt
+    expect(ew[0]).toBeCloseTo(0.412, 3);
+    expect(ew[1]).toBeCloseTo(0.6506, 3);
+    expect(ew[2]).toBeCloseTo(0.952, 3);
+    expect(chromaOf(...ew)).toBeCloseTo(0.54, 6); // Push trifft Ziel exakt
     expect(hueOf(...ew)).toBeGreaterThan(210); // Quelle außerhalb 165–210 — Absicht
     expect(hueOf(...ew)).toBeLessThan(220);
     // Luma-Erhalt der Kette (601-Achse): Δ < 0.02 gegen den Plan.
@@ -137,7 +139,7 @@ describe("ew-scherben-tint: EW-Flächen-Tint (Lane m11-render3d-ew-scherben-tint
     }
   });
 
-  it("FLÄCHE: EW-Satelliten sizeMul 1.0 / intensityMul 0.9 (Sweep-2-Pick), Haupt-Quad unangetastet", () => {
+  it("FLÄCHE: EW-Satelliten sizeMul 0.55 / intensityMul 0.6 (AD-Muss-Fix), Haupt-Quad unangetastet", () => {
     const plan = weaponVfxPlan("eternal_winter")!;
     expect(plan.quads.length).toBe(4);
     const main = plan.quads[0];
@@ -146,8 +148,11 @@ describe("ew-scherben-tint: EW-Flächen-Tint (Lane m11-render3d-ew-scherben-tint
     expect(main.form).toBe(WEAPON_VFX_FORM.cloudIce);
     for (const q of plan.quads.slice(1)) {
       expect(q.form).toBe(WEAPON_VFX_FORM.splitter);
-      expect(q.sizeMul).toBe(1.0);
-      expect(q.intensityMul).toBe(0.9);
+      // AD-K4-Urteil (3.5/5 FAIL): 1.0/0.9 übermalte Gegner/Boden
+      // („Lichtwäsche") — Muss-Fix ~0.5–0.6/~0.6, damit Gegner + Platten
+      // unter dem Effekt lesbar bleiben.
+      expect(q.sizeMul).toBe(0.55);
+      expect(q.intensityMul).toBe(0.6);
     }
     // Erhalt der anderen Signaturen: deren Satelliten unverändert (Stichprobe
     // soul_beacon — die Wisp-Satelliten bleiben auf 0.5/0.42/0.36).
