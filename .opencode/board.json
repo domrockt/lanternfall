@@ -45310,7 +45310,7 @@
       "id": 26060,
       "title": "m11-render3d-pickups-live-wiring K2: Verdrahtung Live-Frame",
       "description": "src/render3d/main.ts: PickupsLayer im Boot/Entry erzeugen, Frame-Update anbinden, __lf3dPickups-Hook setzen (wie __lf3dProps). Keine Rezept-Änderung (pickups.ts unverändert, Sparkle 1px candleWhite ~30% Duty erhalten). Abnahme: npx tsc --noEmit grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T14:33:06Z",
@@ -45321,49 +45321,70 @@
           "at": "2026-11-30T14:39:09Z",
           "by": "build",
           "text": "doing → review: review"
+        },
+        {
+          "at": "2026-11-30T16:09:06Z",
+          "by": "build",
+          "text": "review → done: Commit e67c0fdb: main.ts-Verdrahtung (eigener Ring/Brücke, Frame-Pfad, Hook), tsc+build+4943 Tests grün"
         }
       ],
       "created": "2026-11-30T14:30:54Z",
-      "updated": "2026-11-30T14:39:09Z"
+      "updated": "2026-11-30T16:09:06Z"
     },
     {
       "id": 26061,
       "title": "m11-render3d-pickups-live-wiring K3: Unit-Test Wiring",
       "description": "tests/render3d-pickups-wiring.test.ts: Layer im Live-Entry registriert, Update pro Frame gerufen, Hook exponiert (Muster der Layer-Tests). Abnahme: npx vitest run tests/render3d-pickups-wiring.test.ts grün.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T14:39:09Z",
           "by": "build",
           "text": "todo → review: review"
+        },
+        {
+          "at": "2026-11-30T16:09:06Z",
+          "by": "build",
+          "text": "review → done: Commit d2b47197: 6/6 Tests grün (Source-Pins, Frame-Zyklus, Rezept-Muss, Hook)"
         }
       ],
       "created": "2026-11-30T14:30:54Z",
-      "updated": "2026-11-30T14:39:09Z"
+      "updated": "2026-11-30T16:09:06Z"
     },
     {
       "id": 26062,
       "title": "m11-render3d-pickups-live-wiring K4: Live-Probe Sparkle im Game-Frame",
       "description": "scripts/m11-pickups-wiring-probe.mjs: Game-Frame mit Pickup nahe dem Held, Sparkle sichtbar (nicht nur Probe-Entry), 0 JS-Fehler, Renderer iGPU (kein SwiftShader). Abnahme: Probe 0 JS-Fehler + Shot mit sichtbarem 1-px-Sparkle.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T14:39:09Z",
           "by": "build",
           "text": "todo → doing: Live-Probe scripts/m11-pickups-wiring-probe.mjs"
+        },
+        {
+          "at": "2026-11-30T16:09:06Z",
+          "by": "build",
+          "text": "doing → review: Commit 66106a05: DoubleSide-Root-Cause-Fix (FrontSide-Culling entfernte alle Fragmente — Spiel-Kameras von Süd, Quads +Z), Probe: __lf3dPickups definiert, Gems im Game-Frame sichtbar (shots/abnahme), 0 JS-Fehler, iGPU RPL-S. OFFEN: 1-px-Sparkle maschinell nicht attributionsfest (Bedarf in requests.md) — Teil-PASS, kein done"
         }
       ],
       "created": "2026-11-30T14:30:54Z",
-      "updated": "2026-11-30T14:39:09Z"
+      "updated": "2026-11-30T16:09:06Z"
     },
     {
       "id": 26063,
       "title": "m11-render3d-pickups-live-wiring K5: Doku + Abnahme-Shots + .lane-done",
       "description": "docs/lanes/m11-render3d-pickups-live-wiring.md + Abnahme-Shots shots/abnahme/m11-pickups-live-wiring-*.png, npm test + npm run build grün, Commit, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:09:06Z",
+          "by": "build",
+          "text": "todo → done: Commit 9919d2d1: Lane-Doku fertig (Verdrahtung, Root-Cause, Befunde, offener Punkt), 4943 Tests grün"
+        }
+      ],
       "created": "2026-11-30T14:30:54Z",
-      "updated": "2026-11-30T14:30:54Z"
+      "updated": "2026-11-30T16:09:06Z"
     }
   ]
 }
