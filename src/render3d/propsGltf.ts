@@ -87,6 +87,18 @@ export const PROP_GLB_BINDINGS: Record<string, PropGlbBinding> = {
   ruin_well: { recipe: "ruinen-brunnen", tris: 1434 },
   ruin_stairs: { recipe: "ruinen-treppe", tris: 1470 },
   ruin_fallen_arch: { recipe: "ruinen-bogen-gestuerzt", tris: 1453 },
+  // Lane m11-render3d-geroell-bindung (K3): 2 Geröll-Rezepte der Schmiede-Lane
+  // m11-assets-geroell-fuss (Jobs 20261130-020224-…-6fcb / 20261130-022233-…-6325;
+  // tris = GLB-Accessor, Probe-Belege geroell-bind-vorher.json: 966/994).
+  // Die TypeIds sind bewusst NEU: das Worldgen kennt Geröll am Wandfuß noch
+  // NICHT (moor-set/ruins-set/rock-set haben keine Prop-Typen dafür) — die
+  // Wandfuß-Platzierung liefert der fels-wiring-Job (ao-Band, Claim-Kette
+  // worldfield.ts). Bis dahin sind die Bindungen instanzlos im Worldgen-Pfad
+  // (keine Kandidaten → kein Budget-/Fairness-Effekt, siehe Fairness-Pins
+  // „Typ mit Kandidaten ≥ 1“) und die feldweit-Sichtbarkeit läuft ÜBERGANGS-
+  // WEISE über die GEROELL-Extras unten (Muster obelisk/torbogen).
+  moor_geroell_steine: { recipe: "geroell-steine", tris: 966 },
+  moor_geroell_platte: { recipe: "geroell-platte", tris: 994 },
 };
 
 /**
@@ -438,9 +450,21 @@ const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boole
   { name: "moor-laternenpfahl", targetHeight: 2.8, count: 10, shadow: true, rMin: 5, rMax: 30, seed: 902 },
   { name: "ruinen-obelisk", targetHeight: 3.2, count: 3, shadow: true, rMin: 8, rMax: 36, seed: 903 },
   { name: "ruinen-torbogen", targetHeight: 2.6, count: 2, shadow: true, rMin: 10, rMax: 34, seed: 904 },
+  // Lane m11-render3d-geroell-bindung (K3): ÜBERGANGS-Platzierung der 2 Geröll-
+  // Rezepte (Zielband: beide Typen feldweit sichtbar, Probe-JSON > 0 je Typ).
+  // Deterministischer Ring wie oben — bewusst OHNE Wandfuß-Bias: die echte
+  // Platzierung am Kartenrand (AO-Band, Wandkontakt) ist der fels-wiring-Job,
+  // der die Bindungen moor_geroell_steine/-platte an Worldgen-Positionen
+  // versorgt und diese Extras dann ersetzt. Zielhöhen geschätzt an moor_stone
+  // (0,9 m) bzw. flacher Liegendplatte (~0,4 m); Schattenregel > 0,7 m.
+  { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 6, rMax: 40, seed: 905 },
+  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: false, rMin: 6, rMax: 40, seed: 906 },
 ];
-/** Export für Regression-Pins (Lane m11-render3d-requisiten-farben-zielbild K3):
- *  gültige Rezeptnamen außerhalb der Worldgen-Bindungen. */
+/** Extras (Proto-Singles UND Übergangs-Geröll, Lane m11-render3d-geroell-
+ *  bindung K3): deterministische Ring-Platzierung außerhalb der Worldgen-Sets.
+ *  geroell-steine/-platte sind zusätzlich als PROP_GLB_BINDINGS-Entries
+ *  (moor_geroell_*) gepinnt — die Extras entfallen, sobald fels-wiring die
+ *  echte Wandfuß-Platzierung liefert (Doppel-Platzierung dann vermeiden!). */
 export const PROP_GLB_EXTRAS = EXTRAS;
 
 export const PROP_BASE_URL = "/v2/props";
