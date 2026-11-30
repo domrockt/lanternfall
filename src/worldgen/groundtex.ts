@@ -217,6 +217,12 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
     }
   }
 
+  // Pfützen-Rausch-Feld einmal vorberechnen (Rand-AA braucht Nachbarschafts-
+  // Gradienten; Werte identisch zum bisherigen wrapNoise-Aufruf im Pixel-Loop).
+  const pF = new Float32Array(s * s);
+  for (let py = 0; py < s; py++)
+    for (let px2 = 0; px2 < s; px2++) pF[py * s + px2] = wrapNoise((px2 * 8) / s, (py * 8) / s, 8, seed ^ 0x4001);
+
   for (let y = 0; y < s; y++) {
     for (let x = 0; x < s; x++) {
       // Makro: Nass-/Trocken-Patches in 2 Skalen (Wellenlängen ~128 px = 1 m
@@ -227,7 +233,7 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
         wrapNoise((x * 12) / s, (y * 12) / s, 12, seed ^ 0x1002) * 0.35;
       // Pfützen: drittes, großskaliges Wert-Rausch → abgegrenzte Nass-Formen
       // (AD-Hebel 4 — vorher fehlten sie komplett).
-      const p = wrapNoise((x * 8) / s, (y * 8) / s, 8, seed ^ 0x4001);
+      const p = pF[y * s + x];
       const isPuddle = p > GROUND_PUDDLE_T;
       if (isPuddle) puddleF[y * s + x] = 1;
       // Feinkorn: 2-px-Gruppen + mittlere Skala (Torf-Brösel). In Pfützen und
@@ -238,18 +244,36 @@ export function makeGroundTextureData(seed: number, debug?: GroundTextureDebug):
 
       // Nass-Kern (für Glättung + Verdunkelung)
       const wetK = wet > 0.62 ? Math.min(1, (wet - 0.62) / 0.25) : 0;
-      const gAmp = isPuddle ? 0.05 : 0.4 - 0.25 * wetK;
+
+      // Feinschliff (b, AD-Abnahme: "Ränder teils hart/vektorhaft"): die
+      // Nass-/Trocken-Grenze der Pfützen über ~1-2 px antialiasen. Bandbreite
+      // aus dem lokalen Gradienten des Pfützen-Rauschs (flache Stellen → Mindest-
+      // breite), smoothstep-Blende zwischen Trocken- (+ Ufer-Saum, ebenfalls
+      // weich über die Bandbreite gerampt statt harte Schwelle) und Nass-Wert.
+      // Die Pfützen-FORM (Debug-Maske, Schwelle GROUND_PUDDLE_T) bleibt
+      // unverändert — nur der Werteübergang wird weich.
+      const grad =
+        Math.max(
+          Math.abs(pF[y * s + ((x + 1) % s)] - pF[y * s + ((x - 1 + s) % s)]),
+          Math.abs(pF[((y + 1) % s) * s + x] - pF[((y - 1 + s) % s) * s + x]),
+        ) * 0.5;
+      const eps = Math.max(grad * 1.5, 0.006);
+      const tEdge = Math.min(1, Math.max(0, (p - (GROUND_PUDDLE_T - eps)) / (2 * eps)));
+      const q = tEdge * tEdge * (3 - 2 * tEdge);
 
       // Basis-Luminanz: Makro-Amplitude 0.6 → 0.8 (AD-Hebel 3 — bei Toon-3-Stufen
-      // kommt die Wertdifferenz Nass/Trocken fast nur aus der Textur).
-      let v = 0.62 + (wet - 0.5) * 0.8 + (grain - 0.5) * gAmp;
+      // kommt die Wertdifferenz Nass/Trocken fast nur aus der Textur). Feinkorn:
+      // in Pfützen gedämpft (Wasser glättet) — jetzt WEICH über die Blende
+      // statt hart an der Masken-Grenze.
+      const v0 = 0.62 + (wet - 0.5) * 0.8;
+      const vDry = v0 + (grain - 0.5) * (0.4 - 0.25 * wetK);
+      const vPud = v0 + (grain - 0.5) * 0.05;
 
-      // Pfütze: dunkel + glatt; Ufer-Saum leicht heller (Abgrenzung der Form).
-      if (isPuddle) {
-        v = v * 0.6 - 0.02;
-      } else if (p > GROUND_PUDDLE_T - 0.05) {
-        v = Math.min(1, v * 1.06 + 0.02);
-      }
+      // Ufer-Saum: weich über die Bandbreite (vorher harte Schwelle T-0.05).
+      const shoreW = Math.min(1, Math.max(0, (p - (GROUND_PUDDLE_T - 0.05)) / 0.05));
+      const vd = Math.min(1, vDry * (1 + 0.06 * shoreW) + 0.02 * shoreW);
+      const vp = vPud * 0.6 - 0.02; // Pfütze: dunkel + glatt
+      let v = vd + (vp - vd) * q;
 
       // Nass-Patches: dunkler (Verdunkelung 0.3 → 0.45, AD-Hebel 3).
       if (wetK > 0) v *= 1 - 0.45 * wetK;

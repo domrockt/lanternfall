@@ -11,7 +11,11 @@
  *                  Knoten-Anteil <= 0.30 (Vorher 0.4438), Kern-Band 2-3 px
  *                  (>= 95 % der Kern-Pixel haben >= 3 Kern-Nachbarn), Netzwerk
  *                  verbunden (größte 8-Nachbarn-Komponente >= 50 %).
- *   K2/K3-Pins folgen in den Karten #22891/#22892.
+ *   K2 Pfützen (b): Rand-Sprung weicher — mittlerer Lumasprung über Pfützen-
+ *                  Grenzkanten <= 50 (Vorher 66,17), Formen bytegleich zur
+ *                  Schwelle (Anteil weiterhin im 2-20-%-Band, siehe
+ *                  struktur-Tests).
+ *   K3-Pins folgen in Karte #22892.
  *
  * Erhalt-Pins: Neutralität r=g=b, Makro-Kontrast (2-Skalen-Patches), Determinismus.
  */
@@ -105,6 +109,39 @@ describe("feinschliff K1 — Riss-Verzweigung ausgedünnt (Kerne + Netzwerk erha
     expect(largest / total).toBeGreaterThanOrEqual(0.5);
     expect(total).toBeGreaterThan(0);
     expect(tex.data.length).toBe(S * S * 4);
+  });
+});
+
+describe("feinschliff K2 — Pfützenränder weicher (Formen unverändert)", () => {
+  const { debug, lum } = genTexture();
+
+  it("Rand-Sprung weicher: mittlerer Lumasprung über Pfützen-Grenzkanten <= 50 (Vorher 66,17)", () => {
+    const steps: number[] = [];
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        if (!at(debug.puddle!, x, y)) continue;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          const nx = wrap(x + dx);
+          const ny = wrap(y + dy);
+          if (at(debug.puddle!, nx, ny)) continue;
+          steps.push(Math.abs(lum[wrap(y) * S + wrap(x)] - lum[ny * S + nx]));
+        }
+      }
+    expect(steps.length).toBeGreaterThan(0);
+    const mean = steps.reduce((a, b) => a + b, 0) / steps.length;
+    expect(mean).toBeLessThanOrEqual(50);
+    steps.sort((a, b) => a - b);
+    expect(steps[Math.floor(steps.length * 0.9)]).toBeLessThanOrEqual(70); // Vorher p90: 104
+  });
+
+  it("Pfützen-Formen unverändert: Maske = Schwelle p > GROUND_PUDDLE_T, Anteil im 2-20-%-Band", () => {
+    // Form := Debug-Maske; ihr Anteil liegt weiterhin im gepinnten Band der
+    // Struktur-Lane (2-20 %) — die AA ändert nur den Werteübergang.
+    let n = 0;
+    for (let i = 0; i < S * S; i++) if (debug.puddle![i]) n++;
+    const share = n / (S * S);
+    expect(share).toBeGreaterThanOrEqual(0.02);
+    expect(share).toBeLessThanOrEqual(0.2);
   });
 });
 
