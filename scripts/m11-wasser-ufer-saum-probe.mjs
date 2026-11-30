@@ -265,15 +265,25 @@ function measureKontur(p) {
   };
   // Wasserlinie = Zellgrenze s = +0,5 (Wasserzelle [−0,5,+0,5], Land ab +0,5).
   const cross = samples.find((sm) => sm.s >= 0.5 - 1e-9 && sm.sx !== null);
-  let chosen = null, adjacent = false;
+  // Kontur = landwärtige KANTE des Saums (die RIM-Linie): heller Run (lum ≥
+  // 0,5) nächst der Wasserlinie, dessen landwärtiges Ende → erstes dunkles
+  // Sample (lum ≤ 0,2) — Kanten-Schärfe in BILDPX (RIM-Linie 1–3 px ⇒ harter
+  // Übergang Saum→Land). Vor der K2-Foam-Verengung maß dieselbe Stelle die
+  // breite Schaum-Fläche (55–96 px) — deshalb Kante, nicht Run-Länge.
+  let chosen = null, adjacent = false, edgeEnd = null;
   if (cross) {
-    chosen = runs.find((r) => r.start <= samples.indexOf(cross) && samples.indexOf(cross) <= r.end) || null;
-    if (!chosen) {
-      // nächster heller Run im Fenster ±0,2 m um die Wasserlinie
-      const win = samples.filter((sm) => Math.abs(sm.s - 0.5) <= 0.2);
-      for (const r of runs) {
-        const inWin = samples.slice(r.start, r.end + 1).some((sm) => win.includes(sm));
-        if (inWin) { chosen = r; adjacent = true; break; }
+    const crossIdx = samples.indexOf(cross);
+    chosen = runs.find((r) => r.start <= crossIdx && crossIdx <= r.end) ||
+      runs.find((r) => Math.min(
+        Math.abs(samples[r.start].s - cross.s), Math.abs(samples[r.end].s - cross.s)) <= 0.3) ||
+      null;
+    if (chosen) {
+      adjacent = !(chosen.start <= crossIdx && crossIdx <= chosen.end);
+      // landwärts (s steigt) vom Run-Ende bis lum ≤ 0.2 (max +0,5 m Fenster)
+      for (let i = chosen.end; i < samples.length && samples[i].s <= samples[chosen.end].s + 0.5; i++) {
+        const sm = samples[i];
+        if (sm.lum === null || sm.sx === null) continue;
+        if (sm.lum <= 0.2) { edgeEnd = sm; break; }
       }
     }
   }
@@ -281,7 +291,11 @@ function measureKontur(p) {
     runs: runs.map((r) => ({ sStart: samples[r.start].s, sEnd: samples[r.end].s, lenPx: runLen(r),
       peakLum: Math.max(...samples.slice(r.start, r.end + 1).map((sm) => sm.lum ?? 0)) })),
     waterline: cross ? { s: cross.s, sx: cross.sx, sy: cross.sy, lum: cross.lum } : null,
-    konturPx: chosen ? runLen(chosen) : 0,
+    konturPx: chosen
+      ? (edgeEnd
+          ? Math.hypot(edgeEnd.sx - samples[chosen.end].sx, edgeEnd.sy - samples[chosen.end].sy) + 1
+          : null)
+      : 0,
     adjacentToWaterline: adjacent,
     profile: samples.filter((sm, i) => i % 20 === 0).map((sm) => [sm.s, sm.lum === null ? null : Math.round(sm.lum * 1000) / 1000]),
   };
@@ -374,7 +388,7 @@ try {
   }
   const kPoints = await page.evaluate(() => window.__kontur.points);
   result.kontur = {
-    method: `1-px-Luma-Profil entlang der Ufer-Normalen (±${PROF_HALF_M} m, ${PROF_STEP_M}-m-Schritte), helle Laufweite (lum ≥ ${LUM_THR}) des Runs an der projizierten Wasserlinie`,
+    method: `Kanten-Schärfe der RIM-Kontur: heller Run (lum ≥ ${LUM_THR}) nächst der projizierten Wasserlinie, landwärtiges Run-Ende → erstes Sample lum ≤ 0.2, Distanz in BILDPX (1-px-Profil, ${PROF_STEP_M}-m-Schritte, ±${PROF_HALF_M} m)`,
     thr: LUM_THR,
     perPoint: kPoints.map((p) => ({
       point: p.point,
@@ -405,6 +419,7 @@ const perPointSaum = result.saum.summary?.perPoint ?? [];
 const saumMax = (key) =>
   Math.max(0, ...perPointSaum.map((p) => p[key] ?? 0));
 const konturVals = (result.kontur?.perPoint ?? []).map((p) => p.konturPx);
+const konturOk = konturVals.length >= 6 && konturVals.every((k) => k !== null && k >= KONTUR_MIN_PX && k <= KONTUR_MAX_PX);
 
 result.zielkorridor = {
   saumLimitPx: SAUM_LIMIT_PX,
@@ -412,8 +427,8 @@ result.zielkorridor = {
   konturPx: { min: KONTUR_MIN_PX, max: KONTUR_MAX_PX },
   saumLandMaxPx: saumMax("landPx"),
   saumWasserMaxPx: saumMax("waterPx"),
-  konturMinPx: Math.min(...konturVals, Infinity) === Infinity ? null : Math.min(...konturVals),
-  konturMaxPx: konturVals.length ? Math.max(...konturVals) : null,
+  konturMinPx: konturVals.some((k) => k !== null) ? Math.min(...konturVals.filter((k) => k !== null)) : null,
+  konturMaxPx: konturVals.some((k) => k !== null) ? Math.max(...konturVals.filter((k) => k !== null)) : null,
   perPoint: perPointSaum.map((p) => {
     const k = (result.kontur?.perPoint ?? []).find((x) => x.point === p.point);
     return { point: p.point, landPx: p.landPx, waterPx: p.waterPx, konturPx: k ? k.konturPx : null };
@@ -427,8 +442,7 @@ result.pass =
   (result.kontur?.perPoint?.length ?? 0) >= 6 &&
   result.zielkorridor.saumLandMaxPx <= SAUM_LIMIT_PX &&
   result.zielkorridor.saumWasserMaxPx <= SAUM_LIMIT_PX &&
-  result.zielkorridor.konturMinPx >= KONTUR_MIN_PX &&
-  result.zielkorridor.konturMaxPx <= KONTUR_MAX_PX;
+  konturOk;
 
 writeFileSync(resolve(EV, "m11-wasser-ufer-saum-probe.json"), JSON.stringify(result, null, 2));
 

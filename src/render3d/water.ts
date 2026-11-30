@@ -1449,9 +1449,16 @@ void main() {
   // ATMET mit der Wellenphase — Wellenkamm (wave > 0) drückt das Band weiter
   // übers Wasser, Wellental zieht es zum Ufer zurück (wandernd, wie die
   // Oberfläche selbst). JS-Spiegel: foamDynamicAt.
+  // K2 Lane m11-render3d-wasser-ufer-saum: Edge-Fenster 0.45–0.9 → 0.8–0.97.
+  // Die Nachher-Messung der Tiefen-Rampe ( konkav, Skala 2 ) zeigte: der
+  // sichtbar breite flache Saum (~0,5 m, „Platten“) ist die Schaum-KANTE, nicht
+  // die Tiefen-Rampe — foamBase ≥ 0.45–0.9 reichte bis ~0,4 m ins Wasser. Das
+  // engere Fenster (Schaum erst ab foamDyn ≥ 0.8–0.97, also nur am Wellenkamm
+  // unmittelbar an der Wasserlinie) macht den Saum schmal; die RIM-Linie
+  // (mix 0.85, heller als Schaum 0.75) bleibt die sichtbare 1–3-px-Kontur.
   float macro = cellHash(floor(vWorld.xz * 0.5));
   float foamDyn = clamp(foamBase * (0.78 + 0.3 * wave), 0.0, 1.0);
-  float edge = step(mix(0.45, 0.9, macro), foamDyn);
+  float edge = step(mix(0.8, 0.97, macro), foamDyn);
   float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
   float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
   float foam = edge * gaps * (0.5 + 0.5 * arc);
