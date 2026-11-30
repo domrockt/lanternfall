@@ -144,6 +144,42 @@ bleibt beim Lead.
   Blocker oben; keine weitere Iteration nach Supervisor-Abbruchkriterium.
 - #25821 K3 Pins — nicht begonnen (hätte die 4 Fälle auf dev ≤ 1 pinnen sollen;
   ohne funktionierenden Fix sinnlos, bestehende Pins sind unangetastet grün).
-- #25822 K4 Abnahme — nicht begonnen (Probe-Lauf `reed-js-saum-k2` ist als
-  Vorab-Verifikation gelaufen: 48/48, Determinismus OK — nur das dev-Tor FAIL).
+- #25822 K4 Abnahme — **blockiert** (Versuch 2, 30.11.): unveränderte Probe auf
+  Lane-Stand (HEAD adcc66c5) ausgeführt, Tag `reed-js-saum-k4`, JSON
+  `~/games/.evidence/m11-wasser-reed-js-saum/reed-js-saum-k4-probe.json`,
+  Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (rendererValid, kein SwiftShader), Determinismus 2× bitgleich, 0 JS-Fehler:
+  - **48/48 erkannt** (Gegenprobe 3×16) — Teilergebnis PASS.
+  - **dev-Gates FAIL:** `gegenprobeDevMax1` = 3 (n 48), `mainStandDevMax1` = 3
+    (n 15). dev ≥ 2 an 8 Fällen: 1234 ri 4/14/15, 5555 ri 11/14/15,
+    90210 ri 12/14; main ri 12/14. Nur 1234 ri 15 (0 vs 2) und 5555 ri 15
+    (3 vs 0) decken sich mit der ursprünglichen Bedarfsmeldung — der Fall-Satz
+    ist Probe-Versions-abhängig.
+  - **EIN gezielte Gegencheck (Supervisor-Steer):** `git diff main...HEAD --
+    src/render3d/water.ts` = +157/−3, ausschließlich JS-Truth/Kontext-API;
+    WATER_FRAG/WATER_VERT und alle Shader-Konstanten unberührt ⇒ Render-Seite
+    bitgleich main. Der FAIL-Satz kann vom Lane-Stand nicht verursacht sein;
+    die Probe wurde seit lauf4 selbst weiterentwickelt (Leg C = RGB-Distanz =
+    **Option (c)**, siehe Probe-Header „nach dem belegten Scheitern von
+    Option b — m11-wasser-reed-js-saum, GPU-Hash-Divergenz … KEIN Modell des
+    GPU-Bands nötig").
+- #25821 K3 Pins — **blockiert**: Pins „4 Fälle dev ≤ 1" wären auf diesem Stand
+  rot (8 Fälle dev ≥ 2); ohne wirksamen Fix nicht schreibbar.
+
+## Lane-Ergebnis (Versuch 2, 30.11.)
+
+Option (b) (JS-Truth um Shader-Saum/Amplitude erweitern) ist nach K2 UND K4
+**belegt gescheitert**: die notwendige Größe (GPU-Band am Pixel) ist wegen der
+float32-Hash-Divergenz JS-seitig nicht vorhersagbar, und der dev-Fall-Satz der
+Probe ist zwischen ihren Versionen nicht stabil (4 → 8 Fälle bei bitgleicher
+Render-Seite). Die Probe-Lane hat Option (c) (Leg C, RGB-Distanz statt
+Luminanz — misst die Amplitude gar nicht über den Hintergrund) inzwischen
+selbst eingebaut und im Probe-Header auf das belegte Scheitern dieser Lane
+referenziert. **Offen bleibt die Lead-Entscheidung:** Option (a) Tor-Definition
+anpassen oder Option (c) als verbindliches Messbein festziehen. Diese Lane
+nimmt daran keine weiteren Iterationen vor (Supervisor-Abbruchkriterium, 2×
+bestätigt).
+
+Kein `.lane-done`: die Abnahme-Tore des Briefings sind nicht erfüllt, die
+Entscheidung (a)/(c) steht aus.
 
