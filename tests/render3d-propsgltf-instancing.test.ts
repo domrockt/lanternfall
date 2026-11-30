@@ -75,15 +75,22 @@ describe("Draw-Vertrag des Prop-Backes (K4, Baseline 36 → ≤ 12)", () => {
     expect(atlasTileRect(plan.length - 1).atlas, "letzter Tile bleibt in Atlas 3").toBe(3);
   });
 
-  it("Shadow-Split: exakt die 5 heute castenden Extras, in 2 Shadow-Gruppen", () => {
+  it("Shadow-Split: exakt die 6 heute castenden Extras, in 2 Shadow-Gruppen", () => {
     const plan = propBakePlan(realChosenTypes());
     const shadow = plan.filter((e) => e.shadow);
+    // Pin-Anhebung 2026-11-30 (Lane m11-render3d-geroell-wandfuss K3, Owner:
+    // m11-render3d-propsgltf-instancing): geroell-platte castet JETZT mit —
+    // Dom 17:05Z/00:00Z „dunkler Kontakt-Schatten am Wandfuß" gilt für beide
+    // Wandfuß-Typen; die 0,7-m-Shadow-Regel des alten Rings gilt am Wandfuß
+    // nicht (Lane-Doku K3). Gruppierung unverändert: 2 Shadow-Gruppen
+    // (Atlas 0 + Atlas 1, steine/platte teilen Atlas 1).
     expect(shadow.map((e) => e.key)).toEqual([
       "moor-baum-totholz",
       "moor-laternenpfahl",
       "ruinen-obelisk",
       "ruinen-torbogen",
       "geroell-steine",
+      "geroell-platte",
     ]);
     const groups = propBakeGroups(plan);
     const shadowGroups = groups.filter((g) => g.shadow);

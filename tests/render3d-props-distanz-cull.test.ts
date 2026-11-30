@@ -37,6 +37,7 @@ import {
 } from "../src/render3d/props";
 import {
   PROP_GLB_BINDINGS,
+  PROP_GLB_EXTRAS,
   PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK,
   PROP_WORLDGEN_SEED,
   selectInstancesWithinBudget,
@@ -215,12 +216,19 @@ function fieldCandidates(): BudgetCandidate[] {
 }
 
 describe("ERHALT-Pins: Worldgen-/Budget-Basis unverändert (K3 Pin 6)", () => {
-  it("geroell-steine/-platte feldweit 6/4 (Übergangs-EXTRAS, Lane m11-assets-geroell-fuss)", () => {
-    // EXTRAS ist nicht exportiert (propsGltf.ts = fremd-Claim dieser Lane) —
-    // Pin über das Quelltext-Muster der Platzierung (count feldweit).
-    const quelle = readFileSync("src/render3d/propsGltf.ts", "utf8");
-    expect(quelle).toContain('{ name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 6, rMax: 40, seed: 905 }');
-    expect(quelle).toContain('{ name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: false, rMin: 6, rMax: 40, seed: 906 }');
+  it("geroell-steine/-platte: Wandfuß-EXTRAS (Lane m11-render3d-geroell-wandfuss K2/K3)", () => {
+    // Pin-Anhebung 2026-11-30 (Lane m11-render3d-geroell-wandfuss, Owner:
+    // m11-render3d-props-distanz-cull): der Übergangs-Ring (6/4, rMin 6–40,
+    // platte ohne Schatten) ist ERFREMT — die echte Wandfuß-Platzierung
+    // (fels-wiring K3-Handover, Vertrag teamchat 3d80dc/70da0c) ersetzt ihn.
+    // Neuer Vertrag: wandfuss-Einträge mit den selben Seeds (905/906), beide
+    // Typen casten (Kontakt-Schatten am Fuß, Dom 17:05Z/00:00Z), Band
+    // 0.3–1.0 m; Pin über die exportierte PROP_GLB_EXTRAS-Liste (statt
+    // Quelltext-Muster — EXTRAS ist längst exportiert).
+    const steine = PROP_GLB_EXTRAS.find((e) => e.name === "geroell-steine");
+    const platte = PROP_GLB_EXTRAS.find((e) => e.name === "geroell-platte");
+    expect(steine).toMatchObject({ wandfuss: true, shadow: true, rMin: 0.3, rMax: 1.0, seed: 905 });
+    expect(platte).toMatchObject({ wandfuss: true, shadow: true, rMin: 0.3, rMax: 1.0, seed: 906 });
   });
 
   it("Pilz 17 feldweit (Lane m11-props-pilz-dezimierung, 600-Tris-GLB)", () => {
