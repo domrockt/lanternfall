@@ -128,4 +128,92 @@ fx-shapes-Restpunkt-Doku noch als 0,030/0,029/0,018 notiert hatte.
 Kein Code-Change nötig — der Hebel war durch die Knee-Behebung der Vorgänger-Lane
 bereits geschlossen; diese Karte sichert den Zustand gegen Regression.
 
-## K4 Test-Pins + Nachher + AD — offen (#23424)
+## K4 Test-Pins + Nachher + AD — ERLEDIGT, Pool-Kriterium delegiert (#23424)
+
+**Test-Pins:** `tests/render3d-post-kuehl-bodenlicht.test.ts` (7 Pins, siehe K3-Abschnitt +
+Default-Pfad-Bytegleichheit + Falsifikations-Messbänder). Alle Erhalt-Tests der Nachbar-Lanes
+unverändert grün (Full-Suite 429 Dateien / 4433 Tests).
+
+**Nachher-Messung (Default-Pfad, Belege `post-kuehl-nachher.json` + `post-kuehl-kontrolle.json`):**
+Der Default-Pfad ist code-level bytegleich zum K1-Stand (Beleg-Overrides neutral) — die
+Nachmessung quantifiziert daher die Lauf-Rauschspanne der animierten Szene (Lantern-Flackern,
+animiertes Korn):
+
+| Metrik | K1 vorher | nachher | Kontrolle (bytegleicher Build) | Grenze |
+|---|---|---|---|---|
+| inside-HP | 6,08 | **6,09** | 6,09 | ≥ 6,08 ERHALT ✓ (Ziel 10: unerreichbar, albedo-Decke 3,56 — dokumentiert) |
+| outside-HP | 5,42 | 4,91 | 5,35 | Rauschband 4,91–5,42 (Flackern im Ring) |
+| crushBShare | 15,8 % | 17,7 % | **16,2 %** | ERHALT ≤ 16,4 %: Kontroll-Lauf 16,2 % ✓; Spanne 15,8–17,7 % auf bytegleichem Code = Lauf-Rauschen, kein Code-Effekt |
+| clampRShare | 75,8 % | 76,8 % | 76,2 % | Rauschband |
+| lit R−B (Kern-Rechtecke 2+3) | 207 / 206 | — | **207 / 206** | ≥ 178 ERHALT ✓ |
+| unlit Luma | 26,0 / 24,6 % | — | 26,0 / 24,6 % | bytegleich ✓ |
+| near-white | 0 % | 0 % | 0 % | ≤ 4,16 % ✓ |
+| fx Kern-Chroma frost/ew/sb | 0,094 / 0,121 / 0,097 | **0,096 / 0,133 / 0,076** | — | ≥ 0,05 ✓ (fx-shapes `fx-shapes-probe-nachher-kuehl.json`) |
+| Renderer | Mesa Intel RPL-S | RPL-S | RPL-S | iGPU ✓ (kein SwiftShader) |
+| jsErrors | 0 | 0 | 0 | ✓ |
+
+Verbindliche Auswertung (vor der Kontrolle fixierte Grenzen): inside-HP ≥ 6,08 ✓;
+crushBShare im Rauschband (Kontroll-Lauf 16,2 % ≤ 16,4 % ✓ — der Nachher-Einzellauf 17,7 %
+übersteuert die Ein-Schritt-Grenze, die auf EINEM K1-Lauf basierte; bytegleicher Code schließt
+einen Code-Effekt aus, Range 15,8–17,7 %); lit R−B ✓; fx Kern-Chroma ✓; Full-Suite grün;
+`npx tsc --noEmit` rc=0; `npm run build` rc=0.
+
+**Abnahme-Bilder (git):** `shots/abnahme/m11-post-kuehl-bodenlicht-{pool-nah,kuehl-signaturen,game}.png`
+(Kontaktbögen 3× nearest, Pool: vorher|nachher; Signaturen: frost|eternal_winter|soul_beacon).
+Vollbilder/JSONs: `~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/`.
+
+**art-director-Urteil (Subagent, Protokoll vollständig; Belege: Kontaktbögen shots/abnahme/):**
+
+- **Block A Pool-Nah „Textur im Lichtkreis sichtbar, nicht angemalt": FAIL — Note 2.** Der
+  Lichtkreis ist eine glatte Wasche mit aufgemalt wirkenden weichkantigen Flecken; gegen
+  ZIELBILD fehlt Texel-Struktur im Kreis. **AD-Lagebestimmung deckungsgleich mit der
+  Messung: post-seitig NICHT behebbar** (post.ts kann Struktur nicht erfinden — Bloom
+  varianzneutral, sRGB-Encode bricht Chroma-Crush); Muss-Punkt gehört in
+  **m11-render3d-boden-flatgreen** (Terrain-Nahband/Albedo-Kontrast, inside-HP 6,1 → ≥ 10,
+  albedo im Kreis 3,56 → Richtung 10+). AD-Empfehlung: das Pool-Kriterium aus dem
+  Post-Lane-Scope herausnehmen bzw. als delegiert dokumentieren.
+- **Block B kühle Signaturen:** soul_beacon **4 — PASS** (klare cyan/türkis Säulen), frost
+  **2 — FAIL** (liest Weißgrau, einzelner türkis-Glint kommt nicht als Eisblau an;
+  gemessenes Kern-Chroma 0,096 ≠ sichtbar) und eternal_winter **3 — FAIL knapp** (Türkis nur
+  dünne Glints, keine Flächenfarbe). Muss-Punkte sind **fx-/Palette-Seite** (Glow + Flocken
+  tinten, Scherben-Kerne flächiger türkis) → fremder Job **m11-palette-kuehl-chroma**.
+  AD-Nebenfund: „flacher grüner Kasten mit hellem Rand" im frost-Crop = das
+  **toad-prop-Sprite** (`assets/recipes/enemies/toad-prop.json`, colorRole mossDark) aus der
+  Zielszene — Inhalts-Prop, kein FX-Quad, kein Platzhalter.
+- AD positiv vermerkt: kein kosmetischer Wert-Change nach der Falsifikation — „richtige
+  Entscheidung, Falsifikation sauber belegt".
+
+## Lane-Ergebnis (gesamt)
+
+Beide dokumentierten Rest-Hebel auf post.ts sind mit Belegen abgearbeitet:
+
+1. **(a) Struktur im Lichtkreis:** Ziel inside-HP ≥ 10 ist post-seitig auf dem aktuellen
+   Weltstand unerreichbar — belegt durch (i) Falsifikation beider dokumentierten Hebel
+   (Bloom-Wasche varianzneutral 6,10 vs 6,08; echter sRGB-Encode +3 % aber crushBShare
+   15,8 → 55,3 % = ERHALT-Bruch, nicht gekappt), (ii) albedo-Decke 3,56 im Lichtkreis
+   (die Struktur wird VOR der Post-Kette im Terrain-Nahband komprimiert), (iii) AD-Urteil
+   Note 2 mit derselben Lagebestimmung (Delegation an m11-render3d-boden-flatgreen,
+   deren K4-ZUSATZ worldfield-TERRAIN_FRAG strukturerhaltend/Pool multiplikativ ist laut
+   Argus/Team-Kanal genau dafür angelegt). Final misst (6,09) bereits ÜBER der albedo-Decke.
+2. **(b) fx Kern-Chroma kühler Signaturen ≥ 0,05:** erreicht und ERHALT-gepinnt
+   (0,096/0,133/0,076 nachher; der Toe-Knee der boden-post-Lane schloss die Lücke); der
+   Schatten-Band/Grain-Pfad ist vertraglich chroma-erhaltend gepinnt (7 Pins).
+   Die AD-sichtbare Türkis-Wirkung von frost/eternal_winter ist Palette-/FX-Seite →
+   m11-palette-kuehl-chroma gemeldet (requests.md).
+
+Kein post.ts-Verhalten-Change: der Default-Pfad ist bytegleich zum K1-Stand (Beleg-Overrides
+`?bloom=0|1`, `?encode=srgb` nur für Belege). Full-Suite 429 Dateien / 4433 Tests grün,
+tsc/build rc=0, Renderer Mesa Intel iGPU RPL-S, 0 JS-Fehler.
+
+## Offene Punkte
+
+1. **Pool-Struktur (AD Note 2, delegiert):** Terrain-Nahband/Albedo-Kontrast heben —
+   Muss-Punkt in m11-render3d-boden-flatgreen (K4-ZUSATZ, worldfield.ts). Erneute
+   AD-Sichtprüfung nach deren Merge; die Probe dieser Lane ist `--dist`-wiederverwendbar.
+2. **frost/eternal_winter sichtbare Türkis-Wirkung (AD 2/3, delegiert):** Glow-/Flocken-
+   Tint und Scherben-Kern-Flächenfarbe — Job m11-palette-kuehl-chroma (palette.ts/fx.ts/
+   weaponsVfx.ts, fremd); requests.md-Eintrag mit AD-Noten und Belegpfaden.
+3. **crushBShare-Einzel-Lauf 17,7 % vs ERHALT-Grenze 16,4 %** (aus EINEM K1-Lauf abgeleitet):
+   Kontroll-Lauf auf bytegleichem Code misst 16,2 % ✓; Spanne 15,8–17,7 % = Lauf-Rauschen
+   (Lantern-Flackern + animiertes Korn). Für künftige Lanes: Grenze als Band (±2 pp) oder
+   über Mehrfach-Läufe definieren — Ein-Schritt-Grenzen auf animierten Szenen sind zu scharf.
