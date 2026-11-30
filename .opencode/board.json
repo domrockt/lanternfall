@@ -40930,25 +40930,36 @@
       "id": 24004,
       "title": "m11-worldgen-fels-steinvariaet K1: Vorher-Probe Steinform-Varietät",
       "description": "Probe scripts/m11-fels-steinvariaet-probe.mjs (deterministisch je Seed, gleiche Cluster-Basis buildRockFussStones): Anteil Cluster mit ≥1 Leitstein (Ist, erwartet ~0) + Höhen-/Formvarianz je Cluster. Abnahme: Probe-JSON in ~/games/.evidence/m11-worldgen-fels-steinvariaet/ committed-Beleg in Lane-Doku, ein Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T06:37:00Z",
           "by": "build",
           "text": "todo → doing: Lane m11-worldgen-fels-steinvariaet: K1 Vorher-Probe gestartet (Arbeitsverzeichnis = Lane-Worktree)."
+        },
+        {
+          "at": "2026-11-30T06:43:33Z",
+          "by": "build",
+          "text": "doing → review: K1 erfuellt: Probe einmal gebaut + gelaufen (0 Edit-Iterationen nach dem ersten Lauf), Vorher-JSON committed. Anteil Cluster mit ≥1 Leitstein = 0.000 über Seeds 118990/42/7/1337/9001; Höhen-/Formvarianz im JSON. Belege ~/games/.evidence/m11-worldgen-fels-steinvariaet/fels-steinvariaet-vorher.json + 2 Nahshots. Commit 53bcc369."
         }
       ],
       "created": "2026-11-30T06:36:52Z",
-      "updated": "2026-11-30T06:37:00Z"
+      "updated": "2026-11-30T06:43:33Z"
     },
     {
       "id": 24005,
       "title": "m11-worldgen-fels-steinvariaet K2: Leitstein-Hebel in rocktex.ts",
       "description": "Hebel ausschließlich in src/worldgen/rocktex.ts: eckiger/größerer Leitstein (Höhe ≥ 2× Mooskissen-Median, eckige Superellipse-Form) mit fester Wahrscheinlichkeit je Cluster, deterministisch je Seed, kein RNG-Drift. KEIN worldfield.ts, KEIN rock-set.ts. Abnahme: npx tsc rc=0, gezielte Tests grün, ein Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T06:43:33Z",
+          "by": "build",
+          "text": "todo → doing: K2 Leitstein-Hebel in src/worldgen/rocktex.ts gestartet."
+        }
+      ],
       "created": "2026-11-30T06:36:52Z",
-      "updated": "2026-11-30T06:36:52Z"
+      "updated": "2026-11-30T06:43:33Z"
     },
     {
       "id": 24006,
