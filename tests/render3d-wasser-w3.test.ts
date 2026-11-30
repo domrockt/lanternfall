@@ -18,7 +18,12 @@ import {
   MOON_DASH_SOFT_CAP,
   MOON_PATH_WIDTH_NEAR_M,
   MOON_PATH_WIDTH_TAPER_M,
+  REED_MIRROR_ORGANIC_HI,
+  REED_MIRROR_ORGANIC_LO,
+  REED_MIRROR_TAPER_TIP,
   moonPathDashWeightAt,
+  reedMirrorFleckAt,
+  reedMirrorSilhouetteAt,
   waterCellHash,
 } from "../src/render3d/water";
 
@@ -100,5 +105,66 @@ describe("render3d wasser-w3 — K2: Dash-Weichkanten-Cap (w2-K5-①)", () => {
     expect(moonPathDashWeightAt(pDist, 0, 10, 0, 7.25, width)).toBe(
       moonPathDashWeightAt(pDist, 0, 10, 0, 7.25, width),
     );
+  });
+});
+
+describe("render3d wasser-w3 — K3: organische Schilf-Horst-Form (w2-K5-②)", () => {
+  const REED = { x: 50, z: 70, h: 1.0, w: 0.22 };
+  const sil = (wx: number, wz: number, ri = 0) =>
+    reedMirrorSilhouetteAt(CAM.x, CAM.y, CAM.z, wx, wz, REED.x, REED.z, REED.h, REED.w, ri);
+  /** Segment Basis → gespiegelte Spitze + laterale Achse. */
+  function geom() {
+    const t = CAM.y / (CAM.y + REED.h);
+    const tx = CAM.x + t * (REED.x - CAM.x);
+    const tz = CAM.z + t * (REED.z - CAM.z);
+    const segx = tx - REED.x, segz = tz - REED.z;
+    const L = Math.hypot(segx, segz);
+    const perpX = -segz / L, perpZ = segx / L;
+    return { tx, tz, segx, segz, L, perpX, perpZ };
+  }
+  /** Gemessene Halbbreite an Strich-Position s (Bisektion quer zum Strich). */
+  function halfWAt(s: number, ri = 0): number {
+    const { tx, tz, segx, segz, perpX, perpZ } = geom();
+    const cx = REED.x + segx * s, cz = REED.z + segz * s;
+    let lo = 0, hi = 0.3;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (sil(cx + perpX * mid, cz + perpZ * mid, ri) === 1) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+
+  it("Taper: Strich verjüngt sich zur Spitze, auf der Achse durchgehend 1", () => {
+    expect(REED_MIRROR_TAPER_TIP).toBeLessThan(1);
+    const { tx, tz, segx, segz } = geom();
+    for (let i = 0; i <= 10; i++) {
+      const s = i / 10;
+      expect(sil(REED.x + segx * s, REED.z + segz * s)).toBe(1); // Achse = Silhouette
+    }
+    expect(sil(tx, tz)).toBe(1); // an der Spitze (w2-Pin-Absicht)
+    const base = halfWAt(0.05);
+    const tip = halfWAt(0.95);
+    expect(tip).toBeLessThan(base); // verjüngt, kein Kasten
+  });
+
+  it("Wellenprofil: Kante variiert entlang des Strichs, überall schmal (< 0.1 m)", () => {
+    expect(REED_MIRROR_ORGANIC_HI).toBeGreaterThan(REED_MIRROR_ORGANIC_LO);
+    expect(REED_MIRROR_ORGANIC_LO).toBeGreaterThan(0);
+    const widths: number[] = [];
+    for (let i = 0; i <= 10; i++) widths.push(halfWAt(i / 10));
+    expect(Math.max(...widths)).toBeLessThan(0.1); // schmal (w2-Punkt) bleibt
+    expect(new Set(widths.map((w) => Math.round(w * 1000))).size).toBeGreaterThan(2); // organisch, kein Kasten
+  });
+
+  it("Deterministisch und pro Horst gesät (reedIndex ändert die Form)", () => {
+    const { tx, tz, segx, segz, perpX, perpZ } = geom();
+    const s = 0.4;
+    const cx = REED.x + segx * s, cz = REED.z + segz * s;
+    expect(sil(cx, cz)).toBe(sil(cx, cz)); // deterministisch
+    // Anderer Horst (anderer Seed) → andere Kante (formgleich zum Shader-ri).
+    const widths = [0, 1, 2, 3].map((ri) => halfWAt(s, ri));
+    expect(new Set(widths.map((w) => Math.round(w * 1000))).size).toBeGreaterThan(1);
+    // Glint-Fleck bleibt an die (neue) Silhouette gekoppelt.
+    expect(reedMirrorFleckAt(CAM.x, CAM.y, CAM.z, cx + perpX * 5, cz + perpZ * 5, REED.x, REED.z, REED.h, REED.w, 3)).toBe(0);
   });
 });

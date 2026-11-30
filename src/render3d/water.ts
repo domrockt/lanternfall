@@ -807,6 +807,19 @@ export const REED_MIRROR_FLECK_M = 0.14;
 /** Fleck-Schwelle des Zell-Hashs (Anteil der Zellen mit Glint). */
 export const REED_MIRROR_FLECK_THR = 0.72;
 
+// --- Organische Horst-Form (w2-K5-Nachbesserung ②, art-director: die Spiegel-
+// Silhouette unter dem rechten Schilf-Horst liest sich als „Kasten") ---
+
+/** Taper: Halbbreite an der Spitze (relativ zur Basis-Halbbreite) — der
+ * Spiegel-Strich verjüngt sich zur gespiegelten Halm-Spitze wie ein Horst. */
+export const REED_MIRROR_TAPER_TIP = 0.45;
+/** Zellgröße des interpolierten Wellenprofils entlang des Strichs (m). */
+export const REED_MIRROR_ORGANIC_M = 0.18;
+/** Wellenprofil-Bereich (Faktor auf die Halbbreite). Zwischen den Zellen
+ * LINEAR interpoliert — kontinuierliche Kante, keine neue harte Stufe. */
+export const REED_MIRROR_ORGANIC_LO = 0.7;
+export const REED_MIRROR_ORGANIC_HI = 1.25;
+
 /**
  * Schilf-Spiegel-Strich [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
  * Shader-Term (Silhouette): 1 innerhalb des schmalen Strichs von der Horst-
@@ -823,6 +836,7 @@ export function reedMirrorSilhouetteAt(
   rz: number,
   reedHeight: number,
   reedWidth: number,
+  reedIndex = 0,
 ): number {
   const h = Math.max(reedHeight, 0.05);
   const t = camY / (camY + h);
@@ -837,7 +851,20 @@ export function reedMirrorSilhouetteAt(
   const s = L2 > 1e-9 ? Math.max(0, Math.min(1, (px * segx + pz * segz) / L2)) : 0;
   const cx = rx + segx * s;
   const cz = rz + segz * s;
-  const halfW = Math.max(reedWidth * REED_MIRROR_WIDTH_FACTOR, 0.02);
+  const halfW0 = Math.max(reedWidth * REED_MIRROR_WIDTH_FACTOR, 0.02);
+  // Organische Horst-Form (w2-K5-②, statt Kasten): Taper zur Spitze +
+  // interpoliertes Zell-Wellenprofil entlang des Strichs (pro Horst gesät).
+  const L = Math.sqrt(L2);
+  const taper = 1 + (REED_MIRROR_TAPER_TIP - 1) * s;
+  const cellF = (s * L) / REED_MIRROR_ORGANIC_M;
+  const ci = Math.floor(cellF);
+  const cf = cellF - ci;
+  const seed = reedIndex * 7.31 + 91;
+  const h0 = waterCellHash(ci, seed);
+  const h1 = waterCellHash(ci + 1, seed);
+  const wob =
+    REED_MIRROR_ORGANIC_LO + (REED_MIRROR_ORGANIC_HI - REED_MIRROR_ORGANIC_LO) * (h0 + (h1 - h0) * cf);
+  const halfW = halfW0 * taper * wob;
   const d = Math.hypot(wx - cx, wz - cz);
   return d <= halfW ? 1 : 0;
 }
@@ -860,7 +887,7 @@ export function reedMirrorFleckAt(
   reedWidth: number,
   reedIndex: number,
 ): number {
-  const sil = reedMirrorSilhouetteAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth);
+  const sil = reedMirrorSilhouetteAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth, reedIndex);
   if (sil === 0) return 0;
   const h = Math.max(reedHeight, 0.05);
   const t = camY / (camY + h);
@@ -1531,10 +1558,23 @@ void main() {
     vec2 rD = vWorld.xz - rp.xy;
     float rS = clamp(dot(rD, rSeg) / rL2, 0.0, 1.0);
     vec2 rC = rp.xy + rSeg * rS;
-    float rHalfW = max(rp.w * ${REED_MIRROR_WIDTH_FACTOR.toFixed(2)}, 0.02);
+    // Organische Horst-Form (w2-K5-②, statt Kasten): Taper zur Spitze +
+    // interpoliertes Zell-Wellenprofil entlang des Strichs (pro Horst gesät,
+    // LINEAR interpoliert — kontinuierliche Kante, keine neue harte Stufe).
+    // JS-Spiegel: reedMirrorSilhouetteAt (formgleich).
+    float rL = sqrt(rL2);
+    float rHalfW0 = max(rp.w * ${REED_MIRROR_WIDTH_FACTOR.toFixed(2)}, 0.02);
+    float rTaper = 1.0 + (${REED_MIRROR_TAPER_TIP.toFixed(4)} - 1.0) * rS;
+    float rCellF = (rS * rL) / ${REED_MIRROR_ORGANIC_M.toFixed(4)};
+    float rCi = floor(rCellF);
+    float rCf = rCellF - rCi;
+    float rSeed = float(ri) * 7.31 + 91.0;
+    float rH0 = cellHash(vec2(rCi, rSeed));
+    float rH1 = cellHash(vec2(rCi + 1.0, rSeed));
+    float rWob = ${REED_MIRROR_ORGANIC_LO.toFixed(4)} + ${(REED_MIRROR_ORGANIC_HI - REED_MIRROR_ORGANIC_LO).toFixed(4)} * (rH0 + (rH1 - rH0) * rCf);
+    float rHalfW = rHalfW0 * rTaper * rWob;
     if (distance(vWorld.xz, rC) <= rHalfW) {
       reedSil = 1.0;
-      float rL = sqrt(rL2);
       float rAlong = (dot(rD, rSeg) / rL2) * rL;
       float rCell = floor(rAlong / ${REED_MIRROR_FLECK_M.toFixed(4)});
       // K6 Muss 2: Fleck nur nahe der Halm-Basis (klebt an, schwebt nicht).
