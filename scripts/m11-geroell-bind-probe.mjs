@@ -242,6 +242,21 @@ try {
     result.shots[file] = p;
     copyFileSync(p, join(EVIDENCE, `m11-geroell-bind-${LABEL}-${file}.png`));
   }
+  // Nah-Shots an den Sample-Positionen der geroell-Rezepte (Muster
+  // m11-render3d-props-probe.mjs K5 — die GLB-Formen groß im Bild belegbar).
+  for (const s of result.propsStatus?.samples ?? []) {
+    if (!GEROELL.includes(s.name)) continue;
+    await page.evaluate(([x, z]) => { window.__lf3d.setResolution(640, 360); window.__lf3d.sight.setCamera("closeup"); window.__lf3d.sight.setPose(x, z); }, [s.x + 0.9, s.z + 0.6]);
+    await page.evaluate((f) => new Promise((res) => {
+      let n = 0;
+      function tick() { if (++n < 60) requestAnimationFrame(tick); else res(n); }
+      requestAnimationFrame(tick);
+    }), s.name);
+    const p = join(SHOTS, `m11-geroell-bind-${LABEL}-${s.name}.png`);
+    await page.screenshot({ path: p });
+    result.shots[s.name] = p;
+    copyFileSync(p, join(EVIDENCE, `m11-geroell-bind-${LABEL}-${s.name}.png`));
+  }
   await page.evaluate((a) => { window.__lf3d.sight.setPose(a[0], a[1]); }, [anchor.x, anchor.z]);
 
   const info = await page.evaluate(() => window.__lf3d.rendererString);
