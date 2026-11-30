@@ -324,3 +324,38 @@ nicht abschließen.
   npm test + build → Commits #25313/#25314 → .lane-done → Temp-Worktree aufräumen.
 - Nein / Regen überschreibt r3 erneut: Run ordentlich OHNE .lane-done beenden
   (Blocker-Regel, keine weiteren Selbsthilfe-Versuche ohne neues Wissen).
+
+## Versuch 3, 13:35–13:50Z — K3 revisiert (Full-Suite-Fund) + offizieller K4-Lauf
+
+**K3-r2 (SSOT-Architektur, ausgelöst durch den ersten vollen `npm test` am Bind-Tip+K3):**
+Der Vorab-Stand brach den Evo-Shape-Pin (tests/render3d-evo-shape.test.ts: `plan.size`
+= (EVO_SIZE_PX/32), thorn_storm 3.9 vs 3.0) — die Vorab-Läufe hatten nur die 10
+Bind-Pins geprüft. Revisiert (Patch `~/tmp/m11-render3d-fx-zielbild-abnahme/
+k3-r2-weaponsVfx-und-pin.patch`, 2 Dateien):
+- Evo-Größen über die SSOT-Map `WEAPON_VFX_EVO_SIZE_PX` (in weaponsVfx.ts = mein
+  Bereich, das ist der vorgesehene Größen-Hebel): soul_beacon 56→**84** (×1.5,
+  bit-identisch zum AD-geprüften Stand), thorn_storm 96→**125** (≈×1.3, +0.16 %).
+- `buildSignaturePlan` wieder ohne Multiplikation (plan↔Map-Pin bleibt konsistent).
+- `WEAPON_VFX_SPRITE_SCALE` nur noch für Shot-Pläne (frost 1.2 / storm 1.3 / flail 1.1;
+  in der vollen Suite nachweislich unproblematisch).
+- Wert-Pins in tests/render3d-weapon-fx-zielbild.test.ts folgen dem AD-R2-Urteil
+  (56→84, 96→125, Kommentar mit Lane+Lauf referenziert) — Vor-AD-Runden-Pins werden
+  vom neueren AD-PASS abgelöst, disclosed in requests.md (ADDENDUM 13:48Z).
+- **Ergebnis: tsc rc=0, 4707/4707 Tests grün** (Log k3-npmtest-r2.log), Gates alle
+  PASS. fx.ts weiter unberührt (Erhalt-Pflicht Vorgänger-Pins).
+
+**Offizieller K4-Lauf `--label=nachher` 13:44Z** (Temp-Worktree = Bind-Tip eccd6e0a +
+K3-r2 = exakter Post-Merge-Deliverable-Stand; rc=0, Log k4-nachher.log, JSON/PNGs in
+`~/games/.evidence/m11-render3d-fx-zielbild-abnahme/`):
+- Gates: renderer Mesa Intel RPL-S (gültig, kein SwiftShader), 0 JS-Fehler,
+  Atlas 59/59, **12/12 Signaturen gebunden** (je Id namentlich im JSON), 300 Gegner
+  (Limit 10), Gegner-Sheets 30/30 echt/0 Fallback, fxJsP95 0.1 ≤ 0.5,
+  Near-White-Gruppen waffen 0 / evo 0 (Limit 4.16), FX-Caps unverändert.
+- 12 Still-Shots still-nachher-<id>.png + Gruppen-/Sheet-Kontaktbögen erzeugt.
+- AD-Re-Abnahme über die 12 frischen Shots läuft (Subagent, Urteil folgt).
+
+**Blocker-Lage unverändert:** Regen 13:40:38Z hat claims.json-r3 erneut überschrieben
+(mtime-Beleg) — Quelle = Job-Record, nur Dora kann fixen (requests.md r3 + ADDENDUM,
+teamchat c6e8cb). Merge weiter nicht gelandet. Nach dem Merge: Re-Claim (weaponsVfx.ts
++ weapon-fx-zielbild-Test) → main→Lane-Sync → Patch anwenden → Commit #25313 →
+Gegenprobe → #25314 → .lane-done.
