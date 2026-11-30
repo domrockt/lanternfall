@@ -182,3 +182,19 @@ Offene Punkte:
   `-check-1280.png` (+ Sidecar-JSON, Commit `467e3a84`): Spielfeld voll
   gefüllt, kein reines Schwarz im Canvas, 0 JS-Fehler.
 - Tore auf main: build rc=0, `npm test` 496 Dateien / 5033 Tests grün.
+
+## Fortsetzung / Abschluss — 2026-11-30 22:2xZ
+- Kein zweiter Merge: der Lane-Kopf `f7ffb51b` enthält nur noch den
+  `.lane-done`-Marker (Commit "Branch bereits gemergt, nur Marker"), die
+  eigentliche Arbeit `2a5e7d5a` ist Merge-Elternteil von `7d264b0a` und damit
+  in main. `git merge-base --is-ancestor` liefert deshalb bewusst rc=1
+  (Marker-Commit nach dem Merge) — Schritt 0 verbietet `.lane-done` in main,
+  also wurde der Marker-Commit NICHT gemergt.
+- Board: keine Lane-Karte mehr offen (alle vier als #28264-#28267 `done`),
+  kein `doing`/`review`-Rest dieser Lane; Arbeitsbaum-Board war nur
+  Unicode-Re-Encoding + `next`-Bump ohne semantische Änderung → verworfen.
+- Worktree `/home/ai/games/lf-lanes/m11-assets-wisp-zellbleed-import`
+  bereits entfernt (Branch bleibt), `.lane-done` nicht getrackt.
+- Nachprüfung auf main `95a58a17`: `npm run build` grün, `npx vitest run`
+  496 Dateien / 5033 Tests grün; Kontroll-Shots beider Viewports gesichtet
+  (Spielfeld gefüllt, kein schwarzes Canvas, kein Abbruchkriterium).
