@@ -43443,9 +43443,14 @@
       "id": 25143,
       "title": "K2 Band-Tints Fuß/Krone + Jitter/Licht",
       "description": "Band-Tints aus ROCK_WALL_BANDS (crown mossDark PAL 29 α0.08, foot nightDeep PAL 1 α0.10) in worldfield.ts injizieren; Fuß-Messdefinition: hMax-Scan an Wandebene (±0.1 statt 1.2 m innen); Jitter nur nach außen/Y; ROCK_LIGHT_RAMP gegen G4/G5 verbindlich messen. Tore: G1-G5 der Lane-Doku fels-wiring als Probe-Gates.",
-      "column": "backlog",
+      "column": "doing",
       "assignee": "coder",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-11-30T11:31:45Z",
+          "text": "K2 gestartet (Band-Tints, Jitter, Fuß-Messdefinition, Licht vs G4/G5)."
+        }
+      ]
     },
     {
       "id": 25144,

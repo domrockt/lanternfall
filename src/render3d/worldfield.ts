@@ -43,6 +43,7 @@ import { pathWeight } from "../worldgen/worldfield";
 // der Wiring-Job (diese Lane) konsumiert die Exporte über assets/world/rock-set.ts.
 import {
   ROCK_SET,
+  ROCK_WALL_BANDS,
   makeRockTile,
   type RockTileKind,
 } from "../../assets/world/rock-set";
@@ -319,6 +320,28 @@ const ROCK_AO_S_GLSL = ROCK_FOOT_AO.strength.toFixed(2);
 const ROCK_AO_B_GLSL = ROCK_FOOT_AO.band.toFixed(2);
 const ROCK_TILE_GLSL = ROCK_SET.tileM.toFixed(1);
 
+// Band-Tints (K2, Restpunkt 1 der fels-wiring-Lane): aus ROCK_WALL_BANDS
+// konsumiert (SSOT, kein Duplikat) — Krone mossDark (PAL 29) α 0,08, Fuß
+// nightDeep (PAL 1) α 0,10. Palette-Ausnahme „Licht/Vignette“ wie groundtex-
+// Neutralität: die Struktur trägt die Kachel, der Tint nur die Licht-Stimmung.
+const bandFor = (role: "crown" | "foot") => {
+  const band = ROCK_WALL_BANDS.find((b) => b.role === role);
+  if (!band) throw new Error(`ROCK_WALL_BANDS: Rolle ${role} fehlt`);
+  return band;
+};
+const ROCK_CROWN_BAND = bandFor("crown");
+const ROCK_FOOT_BAND = bandFor("foot");
+const palVecGLSL = (hex: number): string => {
+  const r = ((hex >> 16) & 255) / 255;
+  const g = ((hex >> 8) & 255) / 255;
+  const b = (hex & 255) / 255;
+  return `${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}`;
+};
+const ROCK_CROWN_TINT_GLSL = palVecGLSL(ROCK_CROWN_BAND.tintHex);
+const ROCK_FOOT_TINT_GLSL = palVecGLSL(ROCK_FOOT_BAND.tintHex);
+const ROCK_CROWN_TINT_A_GLSL = ROCK_CROWN_BAND.tintAlpha.toFixed(2);
+const ROCK_FOOT_TINT_A_GLSL = ROCK_FOOT_BAND.tintAlpha.toFixed(2);
+
 // ---------- Shader (aus preview.ts, auf three portiert) ----------------------
 
 const NEAR_FOG_GLSL = /* glsl */ `
@@ -578,6 +601,11 @@ void main() {
     if (footMask > 0.001) {
       rock = mix(rock, texture2D(uRockFoot, vec2(uRock / ${ROCK_TILE_GLSL}, 1.0 - dBot / ${ROCK_TILE_GLSL})).rgb, footMask);
     }
+    // Band-Tints (K2, aus ROCK_WALL_BANDS injiziert): Krone mossDark (Kühl-
+    // grünliche Mooskante, G2 „liest als grüne Kante“), Fuß nightDeep
+    // (dunkler Kontakt, G3). Nur Licht-Stimmung, Struktur bleibt Kachel.
+    rock = mix(rock, vec3(${ROCK_CROWN_TINT_GLSL}), crownMask * ${ROCK_CROWN_TINT_A_GLSL});
+    rock = mix(rock, vec3(${ROCK_FOOT_TINT_GLSL}), footMask * ${ROCK_FOOT_TINT_A_GLSL});
     // AO-Kontakt am Wandfuß: dunkler, WEICHER Übergang zum Boden (keine harte
     // Kante) — mild, das fels_fuss-Band bringt den dunklen Kontakt selbst mit.
     rock *= mix(1.0 - ${ROCK_AO_S_GLSL} * 0.5, 1.0, smoothstep(0.0, ${ROCK_AO_B_GLSL}, dBot));
@@ -1040,6 +1068,20 @@ function barrierRock(buf: BarrierBuf, from: number, role: number, topY: number, 
 /** Segment-Länge der blockigen Kronen (m) — Pixel-art-konforme Stufen. */
 const BARRIER_SEG_M = 2;
 
+/** Eck-Jitter-Amplitude (m, K2 Restpunkt 2): schräge Facetten an Kronenkante
+ *  und Außenfläche. Jitter nur nach außen (jo ∈ [0, amp]) und Y (±amp). */
+export const BARRIER_JITTER_M = 0.35;
+
+/** Jitter an einer Wand-Ecke (Koordinate entlang der Wand). Hängt an der
+ *  quantisierten Eck-KOORDINATE (12,5-cm-Grid), nicht am Segment —
+ *  Nachbarsegmente teilen die Ecke → rissfreie Wand, deterministisch. */
+const cornerJitter = (a: number, salt: number): [number, number] => {
+  const q = Math.round(a * 8);
+  const jy = (hashR(q, salt, SEED ^ 0x51f3) - 0.5) * 2 * BARRIER_JITTER_M;
+  const jo = hashR(q, salt ^ 0x3f7, SEED ^ 0x51f4) * BARRIER_JITTER_M;
+  return [jy, jo];
+};
+
 /**
  * Kartenrand-Barriere + Jenseits-Kulisse als EIN Geometry im Terrain-Material
  * (gleiche Attribute aW0/aW1/aPath/aTint → Splat/Toon/Nebel 1:1 wie der Boden).
@@ -1078,38 +1120,50 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const h = barrierTopM(s, salt);
       const hOut = h * 0.92;
       const tint = 0.85 + 0.3 * hashR(s, salt, SEED ^ 0x51ab);
+      // Eck-Jitter (K2, Restpunkt 2): schräge Facetten — NUR nach außen (jo ≥ 0)
+      // und in Y (±jy). Die Innenkante bleibt an der Kartengrenze
+      // (BARRIER_REACH_GAP_M-Pin unverletzt); der Jitter hängt an der Eck-
+      // KOORDINATE (12,5-cm-Grid), nicht am Segment → Nachbarsegmente teilen
+      // die Ecken, kein Riss in der Wand.
+      const [jy0, jo0] = cornerJitter(t0, salt);
+      const [jy1, jo1] = cornerJitter(t1, salt);
+      const hIn0 = h + jy0;
+      const hIn1 = h + jy1;
+      const hOut0 = hOut + jy0;
+      const hOut1 = hOut + jy1;
       if (axis === "x") {
         const x = at;
         const mark = buf.pos.length / 3;
-        // Innenfläche (Normale −outward·x → zur Karte)
-        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], tint);
+        // Innenfläche (Normale −outward·x → zur Karte) — x UNVERÄNDERT (Reach-Pin)
+        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, hIn1, t1], [x, hIn0, t0], [-outward, 0, 0], tint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
-        // Krone (nach außen, leicht abfallend) + Außenfläche
-        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * CROWN, hOut, t1], [x + outward * CROWN, hOut, t0], [0, 1, 0], tint);
+        // Krone (nach außen, leicht abfallend + Jitter) + Außenfläche
+        barrierQuad(buf, [x, hIn0, t0], [x, hIn1, t1], [x + outward * (CROWN + jo1), hOut1, t1], [x + outward * (CROWN + jo0), hOut0, t0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2); // Krone: kein Fuß-Band
         const xo = x + outward * CROWN;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
+        barrierQuad(buf, [x + outward * (CROWN + jo0), hOut0, t0], [x + outward * (CROWN + jo1), hOut1, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       } else {
         const z = at;
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], tint);
+        // Innenfläche — z UNVERÄNDERT (Reach-Pin)
+        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, hIn1, z], [t0, hIn0, z], [0, 0, -outward], tint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const zo = z + outward * CROWN;
         const mark2 = buf.pos.length / 3;
         // Krone (nach außen, leicht abfallend) — extends in z (K1-Geometrie-Fix:
         // vorher vertikales Quad in der Wandebene, extends entlang x).
-        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1, hOut, zo], [t0, hOut, zo], [0, 1, 0], tint);
+        barrierQuad(buf, [t0, hIn0, z], [t1, hIn1, z], [t1, hOut1, zo + outward * jo1], [t0, hOut0, zo + outward * jo0], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2);
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
+        barrierQuad(buf, [t0, hOut0, zo + outward * jo0], [t1, hOut1, zo + outward * jo1], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       }
