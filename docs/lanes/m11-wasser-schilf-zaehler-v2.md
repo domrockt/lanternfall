@@ -100,6 +100,9 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
 - Determinismus 2× frameAt(7.25) bitgleich · iGPU Mesa RPL-S, kein SwiftShader ·
   0 JS-Fehler · KEIN flock (kein FPS-Skript).
 - Belege: `~/games/.evidence/m11-wasser-schilf-zaehler-v2/` (Lauf-JSONs + shore-PNGs).
+- Folgelane für den K2-Rest: **m11-wasser-reed-js-saum** (Option b, läuft —
+  siehe Offener Punkt 1, Versuch 3); K2-Abnahme hier = Lauf 5 mit unveränderter
+  Probe nach deren Merge.
 
 ## Karten-Mapping (Board)
 
@@ -124,5 +127,18 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
    (a) Torformulierung an Sichtbarkeits-Semantik koppeln, (b) JS-Truth um
    Shader-Saum erweitern (water.ts — fremd), (c) drittes Messbein (z. B.
    Render-Target-Vergleich mit Silhouetten-Maske statt Luminanz).
+   **Versuch 3 (13:39–13:5xZ) — Entscheidungspfad konkret geworden:** Dora hat
+   **Option (b)** als Folgelane **m11-wasser-reed-js-saum** eingequeued
+   (requests.md 13:3xZ, P7; läuft: K1 Ist-Analyse Commit `1a5dbb1b`, Claims
+   `src/render3d/water.ts` + `tests/render3d-wasser-schilf-stufen.test.ts` +
+   eigene Lane-Doku — „claim-frei“-Beleg grep reedMirrorSilhouetteAt Z. 890).
+   Option (a) bleibt beim Lead, Option (c) bewusst nicht geschnitten.
+   **K2 bleibt bis zum Merge dieser Lane blocked** (water.ts ist in diesem
+   Briefing ausdrücklich draußen — kein Selbstbau). Danach ist K2 der
+   vereinbarte Abnahmeschritt: **Probe UNVERÄNDERT neu laufen lassen (Lauf 5)**
+   gegen die erweiterte JS-Truth, Tor weiter 0 Abweichungen > 1 Stufe über die
+   40 Gegenprobe-Horste; schlägt (b) am Tor fehl, geht die Frage (a) an den
+   Lead zurück. Kein neuer Render-Lauf vor dem Merge (30-min-Regel: keine
+   Verify-Zyklen auf eine ausstehende Fremd-Lane).
 2. main-Stand ri 15: kein Signal in 4 Posen (vermutlich dunkler Hintergrund) —
    transparent als detected:false berichtet, kein Zähler-Defekt beobachtbar.

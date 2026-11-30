@@ -44044,10 +44044,15 @@
           "at": "2026-11-30T13:12:11Z",
           "by": "general",
           "text": "bleibt blocked: Lead-Entscheidung (a/b/c) zu 4 dev=2-Fällen offen; Eskalation 2026-11-30 Team-Chat cd3443 an argus. Keine Messkern-Iteration mehr (Limit 3 erschöpft)."
+        },
+        {
+          "at": "2026-11-30T13:45:37Z",
+          "by": "build",
+          "text": "Versuch 3 (13:4xZ): Entscheidungspfad konkret — Dora hat Option (b) als Folgelane m11-wasser-reed-js-saum eingequeued (läuft: K1 1a5dbb1b, water.ts + Stufen-Test geclaimed). K2 bleibt blocked bis deren Merge; dann Lauf 5 mit UNVERÄNDERTER Probe gegen die erweiterte JS-Truth (Tor weiter 0 dev>1). Kein Verify-Zyklus auf die ausstehende Fremd-Lane (30-min-Regel). Lane endet weiter OHNE .lane-done."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:12:11Z"
+      "updated": "2026-11-30T13:45:37Z"
     },
     {
       "id": 25474,
