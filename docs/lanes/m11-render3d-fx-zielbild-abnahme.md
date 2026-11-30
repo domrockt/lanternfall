@@ -107,7 +107,39 @@ eternal_winter, thorn_storm, thunder_seal, soul_beacon), je Note 1–5 ≥ 4 = P
    kein Washout, keine Platzhalter-Wirkung (Kreis-Blob).
 Je FAIL: Datei + Hebel + erwarteter Gewinn in der Tabelle.
 
-### Bewertungsraster (je Urteil ergänzt; Vorher-Referenz = Fallback-IST 12:48Z)
+### sprites-bind-Lauf (12:56Z, Branch-Tip eccd6e0a — Merge noch nicht auf main)
+
+Merge-Check 12:53Z: sprites-bind (11:30Z lane-done, reviewer PASS) NOCH NICHT in main,
+Merge-Queue aktiv (merge-m11-assets-moorkoenig-prop-anim seit 12:49Z). K2-AD bewertet
+deshalb den Branch-Tip über einen **temporären Detached-Worktree**
+(`~/tmp/m11-render3d-fx-zielbild-abnahme/wt-spritesbind` @ eccd6e0a, read-only, kein Merge,
+Cleanup vor `.lane-done`). Tore: renderer iGPU Mesa RPL-S PASS · jsErrors 0 ·
+spriteAtlasReady 59/59 · spritesBound 12/12 · enemyCrowd 300/10 · fxJsP95 0,1 ms ·
+nearWhite 0/0 % · caps unverändert · **pass: true**. Beleg
+`~/games/.evidence/m11-render3d-fx-zielbild-abnahme/m11-fx-zielbild-ad-sprites-bind.json`
++ still/sheet/gruppe-`sprites-bind`-*.png. Re-Lauf gegen gemergtes main folgt in K4
+(`--label=nachher`).
+
+| Signatur | Kern-RGB sprites-bind | edgeShare | effectPx | AD Note | FAIL-Hebel (Datei+Konstante) |
+|---|---|---|---|---|---|
+| ember | 0.654/0.239/0.107 | 0.569 | 3624 | – | – |
+| frost | 0.332/0.331/0.336 | **0.000** | **0 (!)** | – | – |
+| flail | 0.376/0.355/0.269 | 0.546 | 4570 | – | – |
+| storm | 0.283/0.343/0.373 | 0.476 | 5625 | – | – |
+| thorn | 0.339/0.487/0.174 | 0.583 | 3003 | – | – |
+| lantern | 0.549/0.343/0.108 | 0.687 | 2765 | – | – |
+| phoenix | 0.547/0.337/0.116 | 0.393 | 42292 | – | – |
+| wrath_pendulum | 0.468/0.371/0.160 | 0.516 | 25074 | – | – |
+| eternal_winter | 0.223/0.334/0.444 | 0.444 | 47699 | – | – |
+| thorn_storm | 0.302/0.404/0.294 | 0.488 | 35802 | – | – |
+| thunder_seal | 0.373/0.357/0.270 | 0.393 | 36117 | – | – |
+| soul_beacon | 0.275/0.353/0.372 | 0.434 | 15552 | – | – |
+
+**Mess-Befund frost:** effectPx 0 = Diff gegen Baseline leer. AD prüft im Still
+(`still-sprites-bind-frost.png`), ob der Effekt sichtbar ist — wenn ja, Mess-Artefakt
+(UuT-Drift/Region falsch), wenn nein, Sichtbarkeits-FAIL.
+
+### Vorher-Raster (Fallback-Referenz = prozeduraler IST 12:48Z, Pre-Merge)
 
 | Signatur | Kern-RGB Vorher (Fallback) | edgeShare Vorher | AD Note | FAIL-Hebel (Datei+Konstante) |
 |---|---|---|---|---|
