@@ -26,7 +26,9 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SEED = Number(process.argv.find((a) => a.startsWith("--seed"))?.split("=")[1] ?? 118990);
+const seedArg = process.argv.find((a) => a.startsWith("--seed"));
+const seedPos = process.argv.indexOf("--seed");
+const SEED = Number(seedArg?.split("=")[1] ?? (seedPos >= 0 ? process.argv[seedPos + 1] : undefined) ?? 118990);
 const outArg = process.argv.find((a) => a.startsWith("--out"));
 const shotsArg = process.argv.find((a) => a.startsWith("--shots"));
 
@@ -198,7 +200,7 @@ for (const k of KINDS) {
   palette[k] = {
     medianLum: +median.toFixed(4),
     band: [0.16, 0.34],
-    bMinusR: bMinusR > 0 ? "kühl (b > r)" : bMinusR < 0 ? "WARMSTICH" : "neutral",
+    bMinusR, // Definition wie Test/K1: bMinusR >= 0 (kühl/neutral)
     foreignColors: foreign,
     topColors: top,
   };
@@ -258,9 +260,9 @@ const gates = [
   { id: "G1_naht_basis", pass: seam.fels_basis.seamCol <= seam.fels_basis.limitCol && seam.fels_basis.seamRow <= seam.fels_basis.limitRow, messung: seam.fels_basis },
   { id: "G1_naht_krone_col", pass: seam.fels_krone.seamCol <= seam.fels_krone.limitCol, messung: seam.fels_krone },
   { id: "G1_naht_fuss_col", pass: seam.fels_fuss.seamCol <= seam.fels_fuss.limitCol, messung: seam.fels_fuss },
-  ...KINDS.map((k) => ({ id: `G2_palette_${k}`, pass: palette[k].medianLum >= 0.16 && palette[k].medianLum <= 0.34 && palette[k].bMinusR.startsWith("kühl") && palette[k].foreignColors === 0, messung: { medianLum: palette[k].medianLum, stich: palette[k].bMinusR, foreignColors: palette[k].foreignColors } })),
+  ...KINDS.map((k) => ({ id: `G2_palette_${k}`, pass: palette[k].medianLum >= 0.16 && palette[k].medianLum <= 0.34 && palette[k].bMinusR >= 0 && palette[k].foreignColors === 0, messung: { medianLum: palette[k].medianLum, bMinusR: palette[k].bMinusR, foreignColors: palette[k].foreignColors } })),
   { id: "G3_horizontality_basis", pass: horiz.fels_basis.H >= 0.2, messung: horiz.fels_basis },
-  { id: "G4_skalierung", pass: scaling.texelPerM >= scaling.minLeitfaden, messung: scaling },
+  { id: "G4_skalierung", pass: scaling.texelPerM === 128 && scaling.texelPerM >= scaling.minLeitfaden, messung: scaling },
   ...KINDS.map((k) => ({ id: `G5_determinismus_${k}`, pass: determinism[k] === "byteidentisch", messung: determinism[k] })),
 ];
 const allPass = gates.every((g) => g.pass);
@@ -301,9 +303,14 @@ if (shotsArg) {
   const f = 2; // ganzzahlig, nearest (Pixel-Grid)
   const panelW = S * f;
   const sheetW = panelW * 3 + 4;
-  const sheetH = panelH = panelW + 4;
+  const sheetH = panelW + 4;
   const sheet = new Uint8Array(sheetW * sheetH * 4);
-  sheet.fill(((PAL[1] >> 16) & 255));
+  for (let i = 0; i < sheetW * sheetH; i++) {
+    sheet[i * 4] = (PAL[1] >> 16) & 255;
+    sheet[i * 4 + 1] = (PAL[1] >> 8) & 255;
+    sheet[i * 4 + 2] = PAL[1] & 255;
+    sheet[i * 4 + 3] = 255;
+  }
   const order = ["fels_basis", "fels_krone", "fels_fuss"];
   order.forEach((k, p) => {
     const up = upscaleNearest(tiles[k].data, S, S, f);

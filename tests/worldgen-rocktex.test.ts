@@ -23,7 +23,6 @@ import {
   ROCK_TILE_M,
   type RockTileKind,
 } from "../src/worldgen/rocktex";
-import { PAL } from "../src/palette";
 
 const SEED = 118990;
 const S = ROCK_TEX_PX;
@@ -36,15 +35,17 @@ const tex = Object.fromEntries(
 const lum = new Float32Array(S * S);
 for (let i = 0; i < S * S; i++) {
   const d = tex.fels_basis.data;
-  lum[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+  lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
 }
-const at = (x: number, y: number) => lum[((y % S) + S) % S * S + ((x % S) + S) % S];
 
 describe("worldgen rocktex — G5 Determinismus", () => {
   it("gleicher Seed → byteidentische Pixel (alle 3 Kacheln)", () => {
     for (const k of KINDS) {
       const b = makeRockTextureData(k, SEED);
-      expect(Array.from(b.data).join(",")).toBe(Array.from(tex[k].data).join(","));
+      // Bytegleichheit ohne 2-MB-String (Reviewer-Nit)
+      let same = true;
+      for (let i = 0; i < b.data.length; i++) if (b.data[i] !== tex[k].data[i]) { same = false; break; }
+      expect(same).toBe(true);
     }
   });
 
@@ -69,7 +70,7 @@ describe("worldgen rocktex — G1 Kachelbarkeit (Naht <= 2x Kontrolle + 4)", () 
     const l = new Float32Array(S * S);
     const d = tex[k].data;
     for (let i = 0; i < S * S; i++) {
-      l[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+      l[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
     }
     return l;
   };
