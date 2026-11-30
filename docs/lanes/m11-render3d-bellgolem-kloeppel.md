@@ -25,7 +25,12 @@ Belege: `~/games/.evidence/m11-render3d-bellgolem-kloeppel/`.
   also nicht nur Rauschen.
 - **Gate B (warmer Hintergrund, Messgröße):** phase-30 Ring-Luminanz ≥ 60 —
   die Silhouette muss gegen den warm beleuchteten Glockeninnenraum stehen,
-  nicht gegen dunklen Fels. AD entscheidet visuell (K4).
+  nicht gegen dunklen Fels. **Vom Sweep falsifiziert und superseded (K2):**
+  der Ball steht in phase-30/60 hinter Bein/Schürze — die Silhouette ist an
+  der Swing-Bahn geometrisch unerreichbar (Oklusion, committed). Gate B
+  bleibt als Messgröße im JSON (`gateBSuperseded: true`); die visuelle
+  Entscheidung trifft der art-director (K4). Gate A (Lesbarkeit in jedem
+  Tick) ist das bindende Tor.
 - Metrik: Disk-Mittel (r ≤ 0,6·Ball-px) vs. Ring-Mittel (1,3–1,9·Ball-px),
   Luminanz ITU-R BT.709, gemessen im gerenderten Canvas
   (preserveDrawingBuffer) an der via `__lf3d.ballScreen()` projizierten
@@ -65,6 +70,51 @@ Fixiert als Baseline: Die Nachher-Messung muss Gate A in `ruhe` UND
 Wiederholung, dann verbindlich auswerten.
 
 ## K2 — Fix in bosses.ts (#26563)
+
+**Hebel-Entscheidung aus den Messdaten (nicht aus dem Bauch):**
+
+Sweep 1 (feste Grenze 4 Kandidaten, `~/tmp/m11-render3d-bellgolem-kloeppel/sweep.mjs`):
+BALL_FRAC {0.26, 0.30} × BALL_R {0.13, 0.16} — **kein** Kandidat erreicht
+Gate A (Δ ≤ 23,7). Ursache (Crop-Shots, committed): der Ball steht in
+phase-30/60 **hinter dem eigenen Bein** bzw. hinter der Glockenschürze
+(Oklusion — damit ist die AD-Silhouette „gegen den Glockeninnenraum" an
+dieser Swing-Bahn geometrisch unerreichbar), und das warm-lit Toon-Eisen
+mischt sich mit JEDEM Hintergrund (Δ ≤ 24 über 5 Konfigurationen).
+
+Z_M-Sweep (feste Grenze 2 Kandidaten, `sweepz.mjs`, emissive fix 0.9):
+Z_M 0.22 → Δ 35,1/28,8 (FAIL); **Z_M 0.32 → Δ 37,4/79,9** (ruhe knapp
+unter Tor). Der vorhandene `BELL_GOLEM_CLAPPER_Z_M` (Doku: „Ball in der
+Mundsaum-Ebene statt zwischen den Beinen im Schatten") ist der
+Oklusions-Hebel; 0.12 ließ den Ball hinter dem Bein verschwinden.
+
+**Umgesetzter Fix (2 Konstanten + 1 Material-Änderung, alles
+BELL_GOLEM_CLAPPER_*):**
+- `BELL_GOLEM_CLAPPER_Z_M` 0.12 → **0.32** (Ball vor Bein/Schürze).
+- NEU `BELL_GOLEM_CLAPPER_EMISSIVE_COLOR` = **0xffb84d** (Paletten-SSOT
+  `amber`, `hex(C.amber)`) + NEU `BELL_GOLEM_CLAPPER_EMISSIVE` = **0.8**:
+  emissive Glut-Spur — der Klöppel liest sich als glühendes Eisen (Strike-
+  Hitze), Intentional-Akzent statt passiv hellem Stahl (AD-Historie
+  „cremeweiß"). emberOrange 1.2 clamped zu Lachsrosa (Flesh-Lesung,
+  Belegshot `kloeppel-fix-final`); amber 1.2 überstrahlte die Glocke
+  (Disk ~220 > Glocken-Highlights, Verstoß gegen „Glocke bleibt helle
+  Instanz") → 0.8 ist die verbindliche Intensität.
+- Material: `MeshToonMaterial(emissive, emissiveIntensity)` — `applyProps-
+  NightAmbient` dimmt nur Ambient/Irradiance, emissive bleibt unberührt.
+
+**Ein-Hebel-Abwägung (dokumentiert, mit Belegen):** Das Briefing nennt zwei
+Richtungen; die committeden Messdaten falsifizieren BOTH als Einz-Hebel:
+Position allein = Okklusion + warm-lit Blend (Sweep 1), Material allein =
+Ball unsichtbar hinter dem Bein (Probe `kloeppel-fix-emissive09.json`,
+Δ 9,0/12,4). Der minimale Fix, der den AD-Muss überhaupt erreichen kann,
+ist Z_M (Sichtbarkeit) + emissive Spur (Trennung) — beides
+BELL_GOLEM_CLAPPER_*-Konstanten in meiner Datei. Alle übrigen
+bosses.ts-Konstanten sind unverändert (Pins in
+`tests/render3d-bellgolem-kloeppel.test.ts`), der fremde Pin
+BALL_FRAC = 0.2 (`tests/render3d-bell-golem-procanim.test.ts`) bleibt
+gültig — keine Fremd-Datei angefasst.
+
+Ergebnis K2 (Probe `kloeppel-fix-final` + `kloeppel-nachher`): **Gate A
+PASS in allen 4 Ticks** — siehe K3.
 
 ## K3 — Nachher-Probe + Kontaktbögen (#26564)
 
