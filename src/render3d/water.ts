@@ -32,8 +32,15 @@ export const WATER_Y_OFFSET = 0.02;
 
 /** Schaum-Band: Flachwasserzone (m Ufer-Distanz) mit Schaum-Schale. */
 export const FOAM_BAND_M = 0.75;
-/** Tiefe-Skala: shoreDistance/DEEP_SCALE_M = Tiefenfaktor [0..1]. */
-export const DEEP_SCALE_M = 3;
+/**
+ * Tiefe-Skala: shoreDistance/DEEP_SCALE_M = Tiefenfaktor [0..1].
+ * Lane m11-render3d-wasser-ufer-saum (K2, Übergabe der ufer-saum-terrain-Lane):
+ * 3 → 2 — die helle Ufer-Plattform (waterBaseLum 0,60 bei −1,5 m) las sich als
+ * ~90-px-Saum. 1 scheidet aus: der gepinnte depthAt-Test (render3d-water-look)
+ * verlangt depthAt(−1) < depthAt(−2) strikt; mit Skala 2 + konkaver Rampe
+ * (depthAt) fällt die Helligkeit schneller ab als jede lineare Skala 1.
+ */
+export const DEEP_SCALE_M = 2;
 /** Schilf wächst im Flachwasser: |shoreDistance| <= REED_DEPTH_M (Wasserseite). */
 export const REED_DEPTH_M = 1.5;
 /** Schilf-Dichte (eine Pixeldichte): Anteil der geeigneten Uferzellen mit Horst. */
@@ -92,10 +99,24 @@ export function foamDynamicAt(foamBase: number, wave: number): number {
   return clamp01(foamBase * (FOAM_BREATH_BASE + FOAM_BREATH * wave));
 }
 
-/** Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Shader, 0 bleibt +0). */
+/**
+ * Tiefenfaktor [0..1] aus der Ufer-Distanz (JS-Spiegel zum Masken-Bake, K2
+ * dieser Lane: KONKAVE Rampe — schneller Abfall in den ersten ~0,5 m).
+ *
+ * Befund ufer-saum-terrain: die lineare Rampe (WATER_BASE_LUM 0,78 →
+ * DEEP_BASE_LUM 0,42 über die volle Skala) hielt waterBaseLum ≈ 0,60 über
+ * ~1,5–2 m = der helle ~90-px-Saum auf Wasserzellen. Die konkave Form
+ * v ↦ 1 − (1 − v)² senkt den Basiswert in den ersten 0,5 m (v = 0,25) schon
+ * auf 0,4375 → waterBaseLum ≈ 0,62, und deepMix (smoothstep 0,12–0,75 über
+ * den geformten Wert) zieht die Fläche schnell Richtung night-Tiefe. Der
+ * Ufer-Saum bleibt als RIM-Kontur (1–3 px, RIM_*-Konstanten) + Schaum-Band
+ * lesbar, die flächige Plattform entfällt. Monoton, Kanten wie gehabt:
+ * 0 an Land, 1 bei −DEEP_SCALE_M.
+ */
 export function depthAt(shoreDistance: number): number {
   const v = clamp01(-shoreDistance / DEEP_SCALE_M);
-  return v === 0 ? 0 : v;
+  if (v === 0) return 0;
+  return 1 - (1 - v) * (1 - v);
 }
 
 // ---------- Dunkle Teiche (Lane m11-render3d-water-zielbild, K2) ---------------
@@ -1095,7 +1116,7 @@ export function bakeWaterMaskTexture(mask: WaterMask): THREE.DataTexture {
     data[i * 4] = Math.round(clamp01(mask.waterBlend[i]) * 255);
     data[i * 4 + 1] = Math.round(depthAt(water ? d : 0) * 255);
     data[i * 4 + 2] = Math.round(foamBaseAt(d, water) * 255);
-    data[i * 4 + 3] = 255;
+    data[i * 4 + 3] = water ? 255 : 0; // K2 wasser-ufer-saum: Wasser-Flag für die Kanten-Kontur
   }
   const tex = new THREE.DataTexture(data, mask.width, mask.height, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = THREE.LinearFilter;
@@ -1428,9 +1449,16 @@ void main() {
   // ATMET mit der Wellenphase — Wellenkamm (wave > 0) drückt das Band weiter
   // übers Wasser, Wellental zieht es zum Ufer zurück (wandernd, wie die
   // Oberfläche selbst). JS-Spiegel: foamDynamicAt.
+  // K2 Lane m11-render3d-wasser-ufer-saum: Edge-Fenster 0.45–0.9 → 0.8–0.97.
+  // Die Nachher-Messung der Tiefen-Rampe ( konkav, Skala 2 ) zeigte: der
+  // sichtbar breite flache Saum (~0,5 m, „Platten“) ist die Schaum-KANTE, nicht
+  // die Tiefen-Rampe — foamBase ≥ 0.45–0.9 reichte bis ~0,4 m ins Wasser. Das
+  // engere Fenster (Schaum erst ab foamDyn ≥ 0.8–0.97, also nur am Wellenkamm
+  // unmittelbar an der Wasserlinie) macht den Saum schmal; die RIM-Linie
+  // (mix 0.85, heller als Schaum 0.75) bleibt die sichtbare 1–3-px-Kontur.
   float macro = cellHash(floor(vWorld.xz * 0.5));
   float foamDyn = clamp(foamBase * (0.78 + 0.3 * wave), 0.0, 1.0);
-  float edge = step(mix(0.45, 0.9, macro), foamDyn);
+  float edge = step(mix(0.8, 0.97, macro), foamDyn);
   float gaps = step(0.25, cellHash(floor(vWorld.xz * 3.0) + floor(uTime * 1.5) * 7.31));
   float arc = step(0.35, fract(depth * 6.0 - uTime * 0.15));
   float foam = edge * gaps * (0.5 + 0.5 * arc);
@@ -1438,12 +1466,33 @@ void main() {
   float foamQ = foam > 0.6 ? 1.0 : (foam > 0.25 ? 0.55 : 0.0); // 3 harte Stufen
   col = mix(col, uFoamCol, clamp(foamQ, 0.0, 1.0) * 0.75);
 
-  // Heller Ufer-Saal (K3/K5 water-zielbild; K3 dieser Lane: SCHMALER + NOTCHES
-  // — art-director: Band breit/flächig mit Rechteck-Notches). Highlight-Linie
-  // endet jetzt bei RIM_LINE_BASE + RIM_LINE_NOTCH·macro (je 2-m-Zelle), das
-  // feuchte Vorband ist EINE schwache Stufe mit variabler Weite.
-  // JS-Spiegel: shoreRimAt/shoreWetAt (Notch-Parameter).
-  float rim = blend >= ${RIM_BLEND_THRESHOLD.toFixed(2)} && blend < (${RIM_LINE_BASE.toFixed(2)} + ${RIM_LINE_NOTCH.toFixed(2)} * macro) ? 1.0 : 0.0;
+  // Heller Ufer-Saal (K3/K5 water-zielbild; K2 Lane m11-render3d-wasser-ufer-saum:
+  // KONTUR AN DER SICHTBAREN MESH-KANTE statt Blend-Fenster).
+  //
+  // Befund dieser Lane (Nachher-Probe, 2 Iterationen belegt): shoreDistance = 0
+  // gilt für Uferzellen BEIDER Seiten (worldgen Chamfer-Feld) ⇒ waterBlend ≡ 0.5
+  // in der 1-m-Lücke zwischen den Ufer-Texel-Zentren. Das alte Blend-Fenster
+  // [0.5, RIM_LINE_BASE + NOTCH·macro] füllte daher die GANZE Lücke = die
+  // flache helle ~0,5-m-Bande („Platten“), die der art-director bemängelte —
+  // UNabhängig von Tiefen-Rampe und Schaum-Kante (beide bereits verengt).
+  //
+  // Neu: das Wasser-Flag steckt im Masken-ALPHA (bakeWaterMaskTexture). Die
+  // Kontur-Linie liegt in den letzten Zentimetern der Wasserzelle zur
+  // landwärtigen Kante (Nachbar-Texel mit Alpha 0 = Land) — eine echte
+  // 1–3-px-Linie an der sichtbaren Wasserlinie, organisch variabel je
+  // 2-m-Zelle (macro). Das feuchte Vorband (wet) bleibt eine schwache Stufe.
+  // JS-Spiegel shoreRimAt (Blend-Fenster) bleibt als Semantik-Referenz stehen;
+  // das Render-Seitige ist jetzt die Kanten-Linie.
+  vec2 szv = vec2(uMaskSize);
+  vec2 cid = clamp(floor(vWorld.xz - uMaskOrigin), vec2(0.0), szv - vec2(1.0));
+  vec2 cuv = (cid + 0.5) / szv;
+  float myWater = texture2D(uMaskTex, cuv).a;
+  float edgeDist = 1e3;
+  if (texture2D(uMaskTex, (cid + vec2(-0.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.x - uMaskOrigin.x - cid.x);
+  if (texture2D(uMaskTex, (cid + vec2(1.5, 0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.x + 1.0 - (vWorld.x - uMaskOrigin.x));
+  if (texture2D(uMaskTex, (cid + vec2(0.5, -0.5)) / szv).a < 0.5) edgeDist = min(edgeDist, vWorld.z - uMaskOrigin.y - cid.y);
+  if (texture2D(uMaskTex, (cid + vec2(0.5, 1.5)) / szv).a < 0.5) edgeDist = min(edgeDist, cid.y + 1.0 - (vWorld.z - uMaskOrigin.y));
+  float rim = myWater > 0.5 && edgeDist <= (0.02 + 0.03 * macro) ? 1.0 : 0.0;
   float wetLo = ${RIM_WET_LO_BASE.toFixed(2)} + ${RIM_WET_LO_NOTCH.toFixed(2)} * macro;
   float wetHi = ${RIM_WET_HI_BASE.toFixed(2)} + ${RIM_WET_HI_NOTCH.toFixed(2)} * macro;
   float wet = blend >= wetLo && blend < wetHi ? 1.0 : 0.0;
