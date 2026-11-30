@@ -36,8 +36,8 @@ Keine der Quellen ist pickups.ts. Der Optik-Bedarf gehört in die FX-/Waffen-VFX
 
 Gemessen am Layer-Niveau (eigener Probe-Entry wie Vorgänger-Lane m11-render3d-pickups-gems-bind;
 main.ts = fremder Claim, unangetastet), deterministische Bestückung über den echten
-Ereignisvertrag (drainEvents, DEATH/CHEST), 3 Distanzanker (nah 4.5 m / mitte 14 m / fern 26 m)
-+ Herz, 16 Frames × 90 ms ≈ 2.16 Blink-Perioden:
+Ereignisvertrag (drainEvents, DEATH/CHEST), 4 Anker (nah 4.5 m / nah2 6.5 m mit Herz /
+mitte 14 m / fern 26 m), 16 Frames × 90 ms ≈ 2.16 Blink-Perioden:
 
 | Gate | Ergebnis | Pass |
 |---|---|---|

@@ -1,0 +1,27 @@
+# .lane-done — m11-render3d-gem-glint-optik (Versuch 2)
+
+Lane fertig (K1–K3, Karten #25730–#25732; Commits 13535b90 / fa07354a / 6528076a).
+
+**Ergebnis: K2b — dokumentiertes Ok, KEIN src-Edit.**
+
+1. **PickupsLayer ist NICHT in main.ts verdrahtet** (`__lf3dPickups === undefined`, nur
+   PowerupsLayer) — Gem-Glints existieren im Spiel-Frame nicht; die Hypothese der
+   wisp-glimmer-dither-Bilanz („Strichel = XP-Gem-Pickups, pickups.ts:227“) ist ausgeschlossen.
+2. **Die weißen/amber Strichel im Spiel-Frame** sind Waffen-/Treffer-VFX-Slashes
+   (fx.ts/weaponsVfx.ts), Held-Flammen-Pixel, Gegner-Auge-Glints und helle Prop-Facetten
+   (Zoom-Belege gem-glint-vorher-game-zoom-a..d.png). Folge-Bedarf in
+   `.dispatch/requests.md`: → Job m11-render3d-fx-strichel-lesbarkeit (P6).
+3. **Gem-Glints am Layer selbst Rezept-konform** (Probe scripts/m11-gem-glint-probe.mjs,
+   Layer-Level via eigenen Probe-Entry, deterministische Bestückung über drainEvents):
+   G1 Atlas Sparkle 1/1/1 px nahe Achse (Elite 1, Herz 2), G2 Duty 0.30 (Schwelle 0.7,
+   f 1.5 Hz), G3 gerenderte Duty 0.25–0.375, G4 maxDim 1–4 px = exakt 1 Texel
+   (texelPx 0.89–4.92), G5 Dichte 0.001 %, G6 Mesa Intel RPL-S, 0 JS-Fehler. Vorher/nachher
+   identisch (stabil).
+4. **AD-Abnahme PASS 4,4/5** (Tor ≥ 4/5): punktadig, Duty ruhig, trennbar von Körperfarben;
+   optionaler Politur-Hinweis Nah-Glint-Form (keine Nachbesserung nötig, nicht umgesetzt).
+5. Reviewer PASS (0 src-Änderungen, Gates gepinnt, keine fremden Dateien, GAME.md unverändert),
+   Suite 4840/4840 grün, `npm run build` rc=0.
+
+Belege: ~/games/.evidence/m11-render3d-gem-glint-optik/ (gem-glint-vorher/nachher.json,
+Crops nah/mitte/fern, Spiel-Frame + Zooms). Lane-Doku: docs/lanes/m11-render3d-gem-glint-optik.md.
+Offen für andere Lanes: PickupsLayer-Wiring in main.ts (Anbindung fehlt weiterhin).
