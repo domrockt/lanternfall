@@ -46006,7 +46006,8 @@
         }
       ],
       "created": "2026-11-30T15:44:59Z",
-      "updated": "2026-11-30T15:45:07Z"
+      "updated": "2026-11-30T15:45:07Z",
+      "note": "Supervisor-Steer bestätigt: K1 (Tris + AD-Status + knochen raus + Vorher-Shot) abgeschlossen/committed. K2/K3 committed; K4 als letzter Schritt (Test-Auditor PASS). knochen ausgeklammert (AD-FAIL 2/5 R3) = gefordertes Abbruchkriterium."
     },
     {
       "id": 26308,

@@ -127,15 +127,53 @@ Boden-Decals (Details-Layer) — die Prominenz ist geringer als im ZIELBILD erwa
 das AD-Urteil dazu steht unter K4. Die technische Render-Bindung ist durch das
 Diag-JSON belegt.
 
-## K4 Tests/Abschluss (#26310)
+## K4 Tests/Abschluss (#26310) — UMGESETZT
 
-`tests/render3d-kleindeko-bind.test.ts`: EXTRAS-Einträge gepinnt (Rezept/seed/ring),
-seed-Determinismus (gleicher Seed ⇒ gleiche Ring-Positionen), Budget-Erhalt
-(selectInstancesWithinBudget-Cap 5000 unverändert, Extras pflichtig gezählt).
-Build rc=0, Suite grün, AD-Urteil hier, `.lane-done`.
+`tests/render3d-kleindeko-bind.test.ts` (9 Tests, grün):
+- EXTRAS-Einträge gepinnt (totholzast 20×/4–52 m/seed 907/h 0.5/shadow false; wurzel
+  18×/5–50 m/seed 908/h 0.45/shadow false), moor-knochen draußen gepinnt.
+- seed-Determinismus: gleicher Seed ⇒ bitgleiche Ring-Positionen (beide Rezepte).
+- Ring-/Marge-Plausibilität: alle Positionen in [rMin, rMax] zur Anker-Mitte, 1,5-m-
+  Feldrand-Marge, verstreut (≥ 8 verschiedene 5-m-Distanz-Ringe — „keine Felder“).
+- Budget-Erhalt: 5000er-Cap gepinnt (4×1500-Kandidaten in einem Chunk ⇒ 3 gewählt,
+  1 skipped); Backe-Plan 18 Tiles/5 Atlanten, Atlas-4-Gruppe = genau die 2 Kleindeko-
+  Extras; GLB-Tris 1498/1500 aus dem GLB-Accessor gepinnt.
 
-## Belege (Renderer-String je Beleg im JSON)
+Build rc=0 (dist 22 Prop-GLBs). Suite: 487 Dateien — 4982/4984 grün im Erstlauf,
+2 TIMEOUT-Fehler in fremden Tests (src/worldgen/terrain.test.ts,
+tests/render3d-simsource-elite.test.ts, 5-s-Timeout unter Last) — isoliert erneut
+gelaufen: 12/12 grün (flaky, kein Sachzusammenhang mit dieser Lane: Worldgen-Maske/
+Elite-Flag berühren propsGltf nicht).
 
-- `~/games/.evidence/m11-render3d-kleindeko-bind/kleindeko-vorher.json`
-- `~/games/.evidence/m11-render3d-kleindeko-bind/kleindeko-nachher.json`
-- `shots/abnahme/m11-kleindeko-*.png` (Kontaktbogen, git)
+### AD-Urteil (art-director-Subagent, 2026-11-30) — PASS (knapp, 4-)
+
+| Kriterium | Note |
+|---|---|
+| Kleindeko sichtbar, verstreut, keine Felder | 4 |
+| Silhouette/Form im Kontext lesbar | 3.5 |
+| Lichtantwort/Nacht-Tint (kein Schwarz-Silhouetten-Fehler, kein Washout) | 4 |
+| Vorher/Nachher weniger karg | 4 |
+
+AD-Belege: die 4 Shots in shots/abnahme/m11-kleindeko-*; Diff VORHER/NACHHER zeigt
+verstreute Zweig-Diffs feldweit ohne Cluster. Technische Belege (56 960 Tris in
+propbake:atlas4:solid, 20/18 Instanzen, Intel RPL-S, budgetSkipped 807 unverändert)
+passen zum Bildeindruck; moor-knochen korrekt draußen.
+
+Nicht-blockierende Nachfolge-Hinweise (AD, für Folgekarten):
+1. Holz-Tint einen Tick dunkler/satter braun (aktuell typ=null → NIGHT-TINT; Hebel
+   PROP_ZIEL_TYP in src/render3d/props.ts — fremder Claim, Bedarf in requests.md
+   gemeldet), damit sich die GLB-Teile von den hellkeitsähnlichen Twig-Decals trennen.
+2. Wurzel-Abnahme-Shot neu fram'en (Held stand hinter dem Laternenmast) — Shot-Problem,
+   kein Asset-Problem.
+3. Nah-Shot-Instanz mit ≥ 1,5 m Abstand zur Figur wählen (Ast unterm Stiefel kreuzt
+   den Kontaktschatten).
+
+## Fazit
+
+Grafik-Todo 1.16 ist im Build-Sinn abgeschlossen: die beiden AD-geprüften Kleindeko-
+GLBs (totholzast, wurzel) sind als verstreute PROP_GLB_EXTRAS-Platzierung gebunden
+und gerendert (Belege Probe + Diag), Budget-/Marge-Pflichten eingehalten, Bindungs-
+Budget unverändert. moor-knochen bleibt wegen fehlender AD-PASS-Fassung draußen
+(Re-Forge-Bedarf: liegende, schattierungslesbare Knochen-Fassung → Schmiede-Lane).
+Der visuelle Effekt ist real, aber moderat (AD: „weniger karg, nicht sofort
+auffallend schöner") — der Farb-Tint-Folgebedarf (props.ts) ist der nächste Hebel.
