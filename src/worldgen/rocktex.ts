@@ -261,6 +261,9 @@ export interface RockFussStone {
   x: number; y: number; rx: number; ry: number; tone: number;
   /** AD Hebel (Runde 2): nur ~50-60 % der Steine tragen ein Oberlicht. */
   lit: boolean;
+  /** Steinform-Exponent (Lane fels-steinvariaet): 2 = Ellipse/Mooskissen,
+   *  >= 3 = eckig (Superellipse, Leitstein). Fehlt → 2 (Rückwärts-Kompatibel). */
+  sq?: number;
 }
 /** Ein Geröll-Cluster: Zentrum + 3–6 Steine drumherum (AD-Punkt 3b). */
 export interface RockFussCluster {
@@ -282,16 +285,18 @@ function stampStone(
   lit: boolean,
   rubble: Uint8Array,
   data: Uint8Array,
+  sq: number = 2,
 ): void {
   const R = Math.ceil(Math.max(rx, ry));
+  const pSq = Math.max(2, sq); // 2 = Ellipse, > 2 = eckige Superellipse
+  const inside = (ex: number, ey: number): boolean =>
+    Math.pow(Math.abs(ex), pSq) + Math.pow(Math.abs(ey), pSq) <= 1;
   // 1) dunkle Kontur (rx + ~1 px): schneidet in bereits gestempelte Nachbarn
   //    → 1-px-Spalt, der Bündel als Haufen aus Einzelsteinen liest.
   const ROut = R + 1;
   for (let dy = -ROut; dy <= ROut; dy++) {
     for (let dx = -ROut; dx <= ROut; dx++) {
-      const ex = dx / (rx + 0.9);
-      const ey = dy / (ry + 0.9);
-      if (ex * ex + ey * ey > 1) continue;
+      if (!inside(dx / (rx + 0.9), dy / (ry + 0.9))) continue;
       const ix = (((Math.floor(x) + dx) % s) + s) % s;
       const iy = Math.floor(y) + dy;
       if (iy < 0 || iy > s - 1) continue;
@@ -303,9 +308,9 @@ function stampStone(
   // 2) Stein-Kern + optional Oberlicht.
   for (let dy = -R; dy <= R; dy++) {
     for (let dx = -R; dx <= R; dx++) {
+      if (!inside(dx / rx, dy / ry)) continue;
       const ex = dx / rx;
       const ey = dy / ry;
-      if (ex * ex + ey * ey > 1) continue;
       const ix = (((Math.floor(x) + dx) % s) + s) % s; // horizontal gekachelt
       const iy = Math.floor(y) + dy;
       if (iy < 0 || iy > s - 1) continue; // Fuß-Band wrapt NICHT vertikal (G1)
@@ -397,6 +402,37 @@ export function buildRockFussStones(seed: number): RockFussCluster[] {
       const heightFrac = Math.max(0, Math.min(1, (s - 1 - sy) / (ROCK_FUSS_M + 16)));
       const lit = hash2(ci, 120 + k, seed ^ 0x0f06) < 0.3 + 0.5 * heightFrac;
       stones.push({ x: sx, y: sy, rx, ry, tone, lit });
+    }
+    // Lane fels-steinvariaet (Folgetruck fuss-cluster, Beobachtung a): ein
+    // fester Anteil der Cluster trägt einen ECKIGEN, GRÖSSEREN Leitstein statt
+    // nur flacher Mooskissen-Ellipsen. Wahrscheinlichkeit FIX (0.8; 0.7 ergab
+    // bei Seed 42 0.591 < 0.60-Tor — Binomial-Schwankung bei n≈44, deshalb
+    // ~3.3σ über dem Tor), deterministisch je (ci, seed) über einen EIGENEN
+    // Hash-Slot (140) — kein Drift der bestehenden Hash-Aufrufe, gepinnte
+    // Seeds bleiben in ihren Bändern (Cluster 40-50, Steine 3-6 unverändert).
+    // Leitstein = Kern-Stein (k=0): Höhe >= 2× Mooskissen-Median des Clusters
+    // (2.2× als Mess-Marge), eckige Superellipse (AD Runde 1: sq 3.2 las sich
+    // noch rund → 4.6 für ablesbare Kanten), Oberlicht fix an.
+    if (hash2(ci, 140, seed ^ 0x0f06) < 0.8) {
+      const core = stones[0];
+      const satRys = stones.slice(1).map((st) => st.ry).sort((a, b) => a - b);
+      const medRy = satRys.length ? satRys[satRys.length >> 1] : core.ry;
+      core.sq = 4.6;
+      core.ry = Math.min(11, Math.max(2.2 * medRy, core.ry + 1.5));
+      core.rx = Math.max(core.rx, core.ry * 1.1);
+      core.lit = true;
+      // AD Runde 1, Bodenkontakt: Leitstein-Fuß 1.5 px tiefer in den dunklen
+      // Kontaktband-Grund (kein Wand-Grau zwischen Fuß und Boden).
+      core.y = Math.min(s - 1, core.y + 1.5);
+      // AD Runde 1, Innenringe entsymmetrisieren: Satelliten-Konturen nicht
+      // konzentrisch in die Kern-Mitte setzen — je Satellit deterministischer
+      // Jitter (x ±2 px, y +0.5..2.5 px nach unten) → 0/1/2 Ringe lesen sich
+      // als Stapel-/Schattenkanten statt als "Bagel"-Loch.
+      for (let k = 1; k < stones.length; k++) {
+        const st = stones[k];
+        st.x += (hash2(ci, 160 + k, seed ^ 0x0f06) - 0.5) * 4;
+        st.y += 0.5 + hash2(ci, 180 + k, seed ^ 0x0f06) * 2;
+      }
     }
     // Stapel-Reihenfolge: untere Steine zuerst, obere/vordere zuletzt
     // (Licht trifft den vordersten Stein, Innenkonturen fallen nach hinten).
@@ -504,7 +540,7 @@ export function makeRockTextureData(
     // buildRockFussStones unten.
     for (const cl of buildRockFussStones(seed)) {
       for (const st of cl.stones) {
-        stampStone(s, seed, st.x, st.y, st.rx, st.ry, st.tone, st.lit, rubble, data);
+        stampStone(s, seed, st.x, st.y, st.rx, st.ry, st.tone, st.lit, rubble, data, st.sq ?? 2);
       }
     }
   }
