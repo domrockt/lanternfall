@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26687,
+  "next": 26698,
   "cards": [
     {
       "id": 1,
@@ -46497,6 +46497,175 @@
       ],
       "created": "2026-11-30T16:12:56Z",
       "updated": "2026-11-30T17:34:54Z"
+    },
+    {
+      "id": 26687,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26079 K1 Befund: rosa Quadrat Moorkönig",
+      "description": "Ursache = Gap-Innenflächen im Schrittraum des GLB (Tuch-/Olive-UV-Zellfamilien, warmes Lantern-Toon-Licht liest sie rosa-beige). Beleg: in-page-Probe scripts/m11-moorkoenig-rosaquadrat-probe.mjs + Vorher-Shot shots/abnahme/m11-moorkoenig-rosaquadrat-vorher.png. Abnahme: Befund-JSON mit faceIndex/UV/texRGB je ROI-Pixel. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26688,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26080 K2 Fix: GLB/Textur moor-queen bereinigen",
+      "description": "54 Gap-Innenfaces regelbasiert degeneriert (i,i,i = Nullfläche) via scripts/m11-moorkoenig-rosaquadrat-fix.py; md5 model.glb 679b6fdc… -> e171a149…, POSITION/NORMAL/TEXCOORD bitidentisch, atlas.png/Rezepte unberührt. Abnahme: Tests moorkoenig-prop + render3d-moorkoenig-procanim grün, tsc ok. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T16:13:14Z",
+          "by": "build",
+          "text": "review → done: lane #26080, Merge f2b094b6 (Merge-Commit m11-assets-moorkoenig-rosaquadrat, rc=0 ancestor)"
+        }
+      ],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:14Z"
+    },
+    {
+      "id": 26689,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26081 K3 Nachweis: Nachher-Nah-Shot",
+      "description": "Nachher-Nah-Shot gleicher Kamera-Pose, Glow-an: Rosa-px ROI 505 -> 140, Quadrat-Kern 194 -> 63 px, Median rgb [184,156,70] -> [92,95,67]; Silhouette/Größe bitgleich (screenRect identisch). Abnahme: k3-pixelzaehlung.json + Nachher-Shot. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26690,
+      "title": "m11-assets-moorkoenig-rosaquadrat #26082 K4 Doku: Lane-Doku m11-assets-moorkoenig-rosaquadrat",
+      "description": "docs/lanes/m11-assets-moorkoenig-rosaquadrat.md mit Vorher/Nachher + md5-Belegen; AD-Abnahme PASS Note 4 (muss-neu nichts). Abnahme: Lane-Doku vorhanden, AD-Urteil notiert. (lane #m11-assets-moorkoenig-rosaquadrat)",
+      "column": "done",
+      "notes": [],
+      "created": "2026-11-30T16:13:02Z",
+      "updated": "2026-11-30T16:13:02Z"
+    },
+    {
+      "id": 26691,
+      "title": "m11-render3d-kulisse-wand-flaeche K1: Vorher-Probe — O/W-Mauer-Luma + Boden-Rechteck (game25)",
+      "description": "Reproduziere O/W-Mauer-Nah-Shots + Spawn-Rueckraum-Shot (game25-Kamera). Probe-JSON: Luma-Mittel Mauerflaeche O/W vs Referenz-Flaeche; Ausdehnung Boden-Rechteck in Weltkoordinaten. Abnahme: Probe-JSON in ~/games/.evidence/m11-render3d-kulisse-wand-flaeche/, Renderer-String enthalten, committet (Vorher-Baseline vor jedem Fix). [lane #26227]",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26227, Merge e74bb3c3 — Wand-Auswasch-Fix im Merge (WALL_FACE_DAMP 0.35, Mid-Face 122->65 im Zielband 45-85)"
+        }
+      ],
+      "created": "2026-11-30T17:09:02Z",
+      "updated": "2026-11-30T17:09:47Z"
+    },
+    {
+      "id": 26692,
+      "title": "m11-render3d-kulisse-wand-flaeche K2: Mauerflaeche — Auswasch-Helligkeit O/W daempfen/strukturieren",
+      "description": "Hebel im worldfield-Material-/Vertexfarbe-Pfad der Wand; Krone/Fuss/Geometrie unveraendert, PROP_GEROELL_LICHT nicht erhoehen, terrain.ts unangetastet. Abnahme: Luma-Zahlen Mauerflaeche klar dunkler als Vorher, ohne Schwarz-Blob; tsc + gezielte Tests gruen; Commit #<Karte>. [lane #26228]",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26228, Merge e74bb3c3 — WALL_FACE_DAMP 0.35 im Merge, Suite 4959 gruen"
+        }
+      ],
+      "created": "2026-11-30T17:09:02Z",
+      "updated": "2026-11-30T17:09:47Z"
+    },
+    {
+      "id": 26693,
+      "title": "m11-render3d-kulisse-wand-flaeche K3: Boden-Rechteck hinter Spawn (game25) root-causen + beheben",
+      "description": "Root-Cause im Vertexfarbe-/Lichtkreis-/Decal-Pfad; Ursache in der Lane-Doku festhalten (Hebel-Empfehlung, falls ausserhalb). Abnahme: Rechteck in Nachher-Shot nicht mehr sichtbar (gleiche game25-Pose), Ursache dokumentiert; Commit #<Karte>. [lane #26229]",
+      "column": "blocked",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-11-30T17:09:47Z",
+          "by": "build",
+          "text": "lane #26229, Merge e74bb3c3 — bleibt blocked: Root-Cause/Hebel-Empfehlung in docs/lanes/m11-render3d-kulisse-wand-flaeche.md (Abschlussbudget)"
+        }
+      ],
+      "created": "2026-11-30T17:09:03Z",
+      "updated": "2026-11-30T17:09:47Z"
+    },
+    {
+      "id": 26694,
+      "title": "m11-assets-boot-404-kette K1: Boot-404-Liste + ASTC-Checksum IST (Vorher)",
+      "description": "Boot mit aktuellem main (>= 3b618827) lokal build+Probe; Konsolen-Log komplett dokumentieren: alle 404-URLs + ASTC-Checksum-Zustand (RGBA8-Fallback ja/nein). Belege ~/games/.evidence/m11-assets-boot-404-kette/. AK: JSON/Log mit vollstaendiger 404-Liste + Checksum-Status committed (Evidence), Befund in Lane-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:24:40Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Boot-Probe mit aktuellem main, 404-Liste + ASTC-Checksum dokumentieren"
+        },
+        {
+          "at": "2026-11-30T17:38:05Z",
+          "by": "build",
+          "text": "doing → review: K1 done: Commit 63b62cd7. Probe 2x404 (kael.png, fx-bake.json) + ASTC MATCH belegt (boot404-k1-vorher.json, iGPU RPL-S). K3 entfaellt dadurch."
+        },
+        {
+          "at": "2026-11-30T17:49:10Z",
+          "by": "build",
+          "text": "review → done: K1 Commit 63b62cd7: 2x404 (kael.png, fx-bake.json) + ASTC MATCH belegt. Reviewer PASS (ses_dd26f44): Scope/Claims sauber, md5-Beleg kael.png stimmt, Doku-Zahlen = JSON-Belege, Tests gruen. lane #alt m11-assets-boot-404-kette."
+        }
+      ],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:49:10Z"
+    },
+    {
+      "id": 26695,
+      "title": "m11-assets-boot-404-kette K2: Hero-Sheets nach public/hero-sheets/ liefern",
+      "description": "Fehlende Hero-Sheets (Kael zuerst, sonstige laut K1) nach public/hero-sheets/ — Quelle Schmiede-Output/REBIND (Muster m11-assets-mira-bind); Build-Kopierliste erweitern, damit Sheets im Build landen. AK: Probe-Boot zeigt 0x404 fuer die gelieferten Sheets, Sheets im Build-Artifact belegt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:38:05Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Kael-Sheet (Retouch-Albedo 2240x2240, SSOT hero.ts) -> public/hero-sheets/kael.png"
+        },
+        {
+          "at": "2026-11-30T17:46:00Z",
+          "by": "build",
+          "text": "doing → review: K2 done: Commit c130c3db. public/hero-sheets/kael.png (md5-identisch zur hero.ts-SSOT Retouch-Albedo), laeuft ohne vite.config-Aenderung ueber Pass-1-public-Kopie; Probe heroLoad loaded:[kael,mira]. Verbleibend 1x404 fx-bake.json (fremd, requests.md)."
+        },
+        {
+          "at": "2026-11-30T17:49:10Z",
+          "by": "build",
+          "text": "review → done: K2 Commit c130c3db: public/hero-sheets/kael.png, heroLoad loaded:[kael,mira]. Reviewer PASS (ses_dd26f44): Scope/Claims sauber, md5-Beleg kael.png stimmt, Doku-Zahlen = JSON-Belege, Tests gruen. lane #alt m11-assets-boot-404-kette."
+        }
+      ],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:49:10Z"
+    },
+    {
+      "id": 26696,
+      "title": "m11-assets-boot-404-kette K3: ASTC-Checksum-Fix (nur falls K1 Mismatch belegt)",
+      "description": "Komprimat per scripts/m11-atlas-ktx2-bake.mjs neu baken, Checksum = Runtime-Bake, kein RGBA8-Fallback. VRAM vorher/nachher als Zahlen. AK: Probe zeigt Checksum match + kein RGBA8-Fallback, VRAM-Zahlen in Lane-Doku.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:24:32Z"
+    },
+    {
+      "id": 26697,
+      "title": "m11-assets-boot-404-kette K4: Abnahme 0x404 + Kael-Sichtbar + Suite + Doku + lane-done",
+      "description": "Boot-Konsolen-Log: 0 HTTP-404; Kael-Layer im Spiel-Shot sichtbar (shots/abnahme/m11-boot-404-kette-*.png, echtes Spielgeschehen); Test-Suite gruen; Doku docs/lanes/m11-assets-boot-404-kette.md; .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T17:46:00Z",
+          "by": "build",
+          "text": "todo → review: K4 done: Commit 537dfe3b. Kael im Spiel sichtbar (2 Shots, echte Sim, 1024 Gegner), heroLoad vollstaendig, ASTC gebunden, tsc+Suite 4990 gruen. Rest-404 fx-bake.json fremd gemeldet (requests.md, teamchat 72cc55). Doku docs/lanes/m11-assets-boot-404-kette.md."
+        },
+        {
+          "at": "2026-11-30T17:49:10Z",
+          "by": "build",
+          "text": "review → done: K4 Commit 537dfe3b: Kael im Spiel sichtbar (2 Shots, echte Sim 1024 Gegner), tsc+Suite 4990 gruen, Rest-404 fx-bake.json fremd gemeldet (requests.md). Reviewer PASS (ses_dd26f44): Scope/Claims sauber, md5-Beleg kael.png stimmt, Doku-Zahlen = JSON-Belege, Tests gruen. lane #alt m11-assets-boot-404-kette."
+        }
+      ],
+      "created": "2026-11-30T17:24:32Z",
+      "updated": "2026-11-30T17:49:10Z"
     }
   ]
 }
