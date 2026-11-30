@@ -37,7 +37,7 @@ import { BillboardLayer, TYPE_CLASS_IDS } from "./billboards";
 import { HeroLayer } from "./hero";
 import type { HeroId } from "./hero";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
-import { DetailLayer } from "./details";
+import { DetailLayer, wispRuinAnchors } from "./details";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
 import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, loadBossTextures } from "./bosses";
 import {
@@ -279,14 +279,39 @@ export function propTargetHeightFromLoaded(
   return null;
 }
 
-/** Rein: Auflösung eines Rezept-Namens gegen den Prop-Feld-Status (erste
- *  Instanz — samples sind die je Rezept erste plazierte Instanz, Fallback
- *  instances[name][0]) + Zielhöhe (für den Look-at auf die vertikale Prop-
- *  Mitte). null = Rezept unbekannt/ohne Instanz. */
+/** Rein: Auflösung eines Rezept-Namens gegen den Prop-Feld-Status — MIT `pose`
+ *  (K2 Lane m11-render3d-sight-lookat-naechste) die Instanz NÄCHST zur Pose
+ *  (deterministisch: Gleichstand → frühere Listenreihenfolge gewinnt, kein
+ *  Scan-Bias), OHNE `pose` unverändert die erste Instanz (Erhalt-Pin der
+ *  Lane m11-render3d-sight-lookat-hook, tests/render3d-sight-lookat.test.ts).
+ *  Zielhöhe (für den Look-at auf die vertikale Prop-Mitte) aus status.loaded.
+ *  null = Rezept unbekannt/ohne Instanz. */
 export function resolveSightLookAtFromStatus(
   name: string,
   status: Pick<PropsStatus, "samples" | "instances" | "loaded">,
+  pose?: { x: number; z: number } | null,
 ): { name: string; x: number; z: number; heightM: number | null } | null {
+  const heightM = propTargetHeightFromLoaded(name, status.loaded);
+  if (pose) {
+    // Kandidaten: Rezept-Samples + alle gelisteten Instanzen (Reihenfolge =
+    // Status-Reihenfolge; Gleichstand bleibt bei der früheren Instanz, weil
+    // nur bei STRIKT kleinerer Distanz gewechselt wird).
+    const candidates: { x: number; z: number }[] = [
+      ...status.samples.filter((s) => s.name === name).map((s) => ({ x: s.x, z: s.z })),
+      ...(status.instances[name] ?? []),
+    ];
+    let best: { x: number; z: number } | null = null;
+    let bestD = Infinity;
+    for (const c of candidates) {
+      const d = (c.x - pose.x) ** 2 + (c.z - pose.z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    if (!best) return null;
+    return { name, x: best.x, z: best.z, heightM };
+  }
   const s = status.samples.find((s) => s.name === name);
   const pos = s ?? status.instances[name]?.[0];
   if (!pos) return null;
@@ -294,7 +319,48 @@ export function resolveSightLookAtFromStatus(
     name: s ? s.name : name,
     x: pos.x,
     z: pos.z,
-    heightM: propTargetHeightFromLoaded(name, status.loaded),
+    heightM,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// K2 (Lane m11-render3d-sight-lookat-naechste): Anker-Übergabe an die Sight-
+// Probe. Befund (K1, ~/games/.evidence/m11-render3d-sight-lookat-naechste/
+// vorher.json): der Rezept-Look-at frammte das erste Rezept-Exemplar — 2,67–3,99 m
+// neben dem details-Layer-Ruinen-Anker (wispRuinAnchors), den die Wisp-Gebindung
+// nutzt; je Landmark-Rezept existiert zudem GENAU 1 Instanz (Nearest-Wahl allein
+// wäre dort ein No-op). Fix: Option ?sightAnchor=<typeId> (URL) / Probe-API
+// sight.setAnchor(id) — das Look-at-Ziel wird DIREKT auf den wispRuinAnchors-
+// Anker gelegt (Zielhöhe = Rezept-Höhe aus props.status.loaded). NUR Render-/
+// Probe-Hook an der Sight-Kamera (closeup), wispRuinAnchors wird nur LESEND
+// importiert (keine Edits an details.ts/propsGltf.ts/worldfield.ts — fremd);
+// ohne Parameter bleibt der Default-Pfad bitgleich, der Sim wird nie angetastet.
+// ---------------------------------------------------------------------------
+
+/** Rein: TypeId aus dem URL-Parameter ?sightAnchor=<typeId> (getrimmt;
+ *  leer/fehlend → null = Default-Pfad). */
+export function sightAnchorIdFromParam(param: string | null): string | null {
+  const id = param?.trim();
+  return id ? id : null;
+}
+
+/** Rein: Look-at-Ziel aus einem Ruinen-Anker (Quelle wispRuinAnchors — rohe
+ *  placeProps-Position, dieselbe Basis wie die Wisp-Gebindung). Die Zielhöhe
+ *  kommt aus dem Rezept des Typs (props.status.loaded); null = unbekannte
+ *  TypeId (Aufrufer fällt auf den Default-Pfad zurück und warnt). */
+export function resolveSightAnchorFromAnchors(
+  id: string,
+  anchors: readonly { typeId: string; x: number; y: number }[],
+  loaded: readonly string[],
+): { name: string; x: number; z: number; heightM: number | null } | null {
+  const a = anchors.find((a) => a.typeId === id);
+  if (!a) return null;
+  const recipe = PROP_GLB_BINDINGS[id]?.recipe ?? id;
+  return {
+    name: `anchor:${id}`,
+    x: a.x,
+    z: a.y,
+    heightM: propTargetHeightFromLoaded(recipe, loaded),
   };
 }
 
@@ -631,8 +697,13 @@ export function createRenderer(options: RendererOptions = {}): void {
   // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel der Sight-Kamera —
   // Rezept-Name aus ?sightLookAt=<rezept> (Auflösung nach dem Prop-Feld-Laden)
   // oder Probe-API sight.setLookAt(name). null = Default (bitgleich).
+  // K2 (m11-render3d-sight-lookat-naechste): ?sightAnchor=<typeId> / Probe-API
+  // sight.setAnchor(id) legt das Ziel DIREKT auf den wispRuinAnchors-Anker
+  // (Priorität vor ?sightLookAt — der Rezept-Look-at frammte das falsche
+  // Exemplar, K1-Befund).
   let sightLookAtName: string | null = q.get("sightLookAt");
   let sightLookAtTarget: { name: string; x: number; z: number; heightM: number | null } | null = null;
+  let sightAnchorId = sightAnchorIdFromParam(q.get("sightAnchor"));
   // K2 (m11-render3d-sight-hidehero): Hide-Option (URL/RendererOptions) + im
   // Lauf umschaltbar über die Probe-API sight.setHideHero. Default false
   // (bitgleich).
@@ -640,8 +711,16 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Scratch für sightCloseupAnchor im Frame-Loop (0 Allokation je Frame).
   const camAnchorScratch = { x: 0, z: 0, fromProp: false };
   void props.ready.then(() => {
+    if (sightAnchorId) {
+      sightLookAtTarget = resolveSightAnchorFromAnchors(sightAnchorId, wispRuinAnchors(), props.status.loaded);
+      if (!sightLookAtTarget) {
+        console.warn(`[lf3d] ?sightAnchor=${sightAnchorId} unbekannt — Default-Pfad (Spieler-Pose)`);
+        sightAnchorId = null;
+      }
+      return;
+    }
     if (sightLookAtName) {
-      sightLookAtTarget = resolveSightLookAtFromStatus(sightLookAtName, props.status);
+      sightLookAtTarget = resolveSightLookAtFromStatus(sightLookAtName, props.status, { x: sim.playerX, z: sim.playerZ });
       if (!sightLookAtTarget) {
         console.warn(`[lf3d] ?sightLookAt=${sightLookAtName} unbekannt — Default-Pfad (Spieler-Pose)`);
       }
@@ -1145,10 +1224,26 @@ export function createRenderer(options: RendererOptions = {}): void {
       // oder null (unbekanntes Rezept wird NICHT gesetzt).
       setLookAt: (name: string | null) => {
         sightLookAtName = name;
-        sightLookAtTarget = name ? resolveSightLookAtFromStatus(name, props.status) : null;
+        sightAnchorId = null;
+        sightLookAtTarget = name
+          ? resolveSightLookAtFromStatus(name, props.status, { x: sim.playerX, z: sim.playerZ })
+          : null;
         return sightLookAtTarget;
       },
       lookAt: () => sightLookAtTarget,
+      // K2 (m11-render3d-sight-lookat-naechste): Probe-API — Look-at-Ziel
+      // DIREKT auf einen wispRuinAnchors-Anker legen (TypeId, Quelle
+      // details.ts nur lesend). null = zurück auf den Rezept-/Default-Pfad.
+      // Rückgabe: aufgelöstes Ziel oder null (unbekannte TypeId wird NICHT
+      // gesetzt).
+      setAnchor: (id: string | null) => {
+        sightAnchorId = sightAnchorIdFromParam(id);
+        sightLookAtName = null;
+        sightLookAtTarget = sightAnchorId
+          ? resolveSightAnchorFromAnchors(sightAnchorId, wispRuinAnchors(), props.status.loaded)
+          : null;
+        return sightLookAtTarget;
+      },
       // K2 (m11-render3d-sight-hidehero): Probe-API — Held im Sight-Belegframe
       // verstecken/zeigen (nur closeup-Pfad, siehe sightHeroVisibleForCamera).
       setHideHero: (on: boolean) => {

@@ -43524,37 +43524,54 @@
       "id": 25336,
       "title": "m11-render3d-sight-lookat-naechste K1: Vorher-Beleg Distanz geframte Instanz vs. Anker je Rezept",
       "description": "Probe-JSON: für jede Ruine (ruin_well/statue/stairs/fallen_arch) Distanz des von resolveSightLookAtFromStatus geframten Exemplars (instances/samples[0]) zur nächsten wispRuinAnchors-Instanz. Abnahme: Vorher-JSON in ~/games/.evidence/m11-render3d-sight-lookat-naechste/vorher.json committed + in Lane-Doku referenziert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-11-30T11:46:54Z",
           "by": "build",
           "text": "todo → doing: K1 Start: Vorher-Probe (Distanz geframte Instanz vs. Anker je Rezept) — Reproduktion des K4-Befunds der wisp-drift-clamp-Lane."
+        },
+        {
+          "at": "2026-11-30T11:49:44Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe scripts/m11-sight-lookat-naechste-probe.mjs, vorher.json in ~/games/.evidence/m11-render3d-sight-lookat-naechste/ — Distanzen 3,99/2,67/3,00/2,70 m reproduziert; Zusatzbefund n=1 je Landmark-Rezept. Commit 343f2e7d."
         }
       ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:46:54Z"
+      "updated": "2026-11-30T11:49:44Z"
     },
     {
       "id": 25337,
       "title": "m11-render3d-sight-lookat-naechste K2: Fix nearest-instance + ?sightAnchor=<id>",
       "description": "resolveSightLookAtFromStatus bevorzugt die Instanz nächst zur Spieler-Pose (deterministisch bei Gleichstand: Listenreihenfolge); Option ?sightAnchor=<typeId> übergibt Anker-Position direkt an die Probe (wispRuinAnchors nur lesend importiert, KEINE Edits an details.ts/propsGltf.ts/worldfield.ts). Kein Spielverhalten außer Framing.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:49:44Z",
+          "by": "build",
+          "text": "todo → doing: K2 Start: resolveSightLookAtFromStatus + optionale Pose (nearest, deterministisch) und ?sightAnchor=<typeId> (Anker-Übergabe, wispRuinAnchors nur lesend importiert)."
+        }
+      ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:41:24Z"
+      "updated": "2026-11-30T11:49:44Z"
     },
     {
       "id": 25338,
       "title": "m11-render3d-sight-lookat-naechste K3: Unit-Tests tests/render3d-sight-lookat-naechste.test.ts",
       "description": "Nearest-Wahl, Determinismus bei Gleichstand, Pins: Alter Pfad ohne Pose/Parameter bitgleich (Erhalt sight-lookat-Hook-Lane). Alle Tests grün.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T11:50:54Z",
+          "by": "build",
+          "text": "todo → doing: K3 Start: tests/render3d-sight-lookat-naechste.test.ts — Nearest-Wahl, Determinismus, ?sightAnchor-Auflösung, Erhalt-Pins."
+        }
+      ],
       "created": "2026-11-30T11:41:24Z",
-      "updated": "2026-11-30T11:41:24Z"
+      "updated": "2026-11-30T11:50:54Z"
     },
     {
       "id": 25339,
