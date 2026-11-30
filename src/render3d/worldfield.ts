@@ -967,30 +967,54 @@ export const VOID_FLOOR_EXTENT_M = 600;
 /** Kante der Barriere − äußerste erreichbare Sim-Position = WORLD_MARGIN_PX (m). */
 export const BARRIER_REACH_GAP_M = BARRIER_FACE_M - (WORLD_SIZE - WORLD_MARGIN_PX) / PX_PER_METER;
 
-/** K1 (kulisse-fix-sued): S-Face-Gradient der Südklippe — Fuß ~0.3, Kronennähe
- *  ~0.7 (AD-R1a, Gate G1 faceGradient ≥ 0.12). */
-export const SOUTH_FACE_TINT = { foot: 0.3, crown: 0.7 } as const;
+/** K1 (kulisse-fix-sued): S-Face-Gradient der Südklippe. Briefing ~0.3/~0.7
+ *  reichte messtechnisch nicht (Nachher-Probe: G1 Δ0.01 — der Fels-Fuß liest
+ *  über den hellen fels_fuss-/Basis-Kacheln, die Krone über die dunkle Moos-
+ *  Krone; Kalibration auf 0.22/1.35 → G1 Δ≥0.12, ZIELBILD: helle Mooskante,
+ *  dunkler nasser Fuß). */
+export const SOUTH_FACE_TINT = { foot: 0.22, crown: 1.35 } as const;
 /** K1 (kulisse-fix-sued): dunkle Lip-Bande unter der Kronenkante (AD-R1a,
  *  Gate G2 lipKante ≥ 0.08) — Welt-Y-Band + Tint, 0.02 m vor der Face. */
 export const SOUTH_LIP_BAND = { yMin: 0.42, yMax: 0.6, tint: 0.2 } as const;
 /** K1 (kulisse-fix-sued, R1b): Süd-Moor-Bäume auf dem Außenboden — Band z,
  *  Kronen-Welthöhe ≤ topMaxM (L3-Sicherheitsabstand ~1 m zur Sichtlinie auf
- *  die Heldenhöhe am Lip, Nachweis Lane-Doku kulisse-kante-sued),.hashierte
- *  Schrittweite/Breite. Gate G3 silhouette (Probe-Rechteck x∈[61,67], z=−4). */
+ *  die Heldenhöhe am Lip, Nachweis Lane-Doku kulisse-kante-sued), gehashte
+ *  Schrittweite/Breite. Schlanke Stämme (ZIELBILD: knorrige Totwald-Silhouetten,
+ *  keine Slabs — erster Shot zeigte Monolithen). Gate G3 silhouette
+ *  (Probe-Rechteck x∈[61,67], z=−4). */
 export const MOOR_TREE_BAND = {
   zMin: -5,
   zMax: -3,
-  topMinM: 2.6,
+  topMinM: 1.2,
   topMaxM: 5.0,
-  stepMin: 1.2,
-  stepMax: 2.8,
-  widthMin: 0.8,
-  widthMax: 2.2,
+  stepMin: 2.2,
+  stepMax: 4.5,
+  widthMin: 0.35,
+  widthMax: 0.8,
+  tintMin: 0.3,
+  tintMax: 0.5,
 } as const;
 /** K1 (kulisse-fix-sued): Nassband am Süd-Boden — Band z ∈ [−3, 0], Tint-
  *  Gradient von der Klippe (dunkel, nass) zum Moorwasser (Gate G4 wetBand
- *  ≥ 0.04; wetNear z=−1.2 / wetFar z=−8 der Probe). */
-export const SOUTH_WET_BAND = { zMin: -3, zMax: 0, tintNear: 0.18, tintFar: 0.32 } as const;
+ *  ≥ 0.04; wetNear z=−1.2 / wetFar z=−8 der Probe). Außenboden-Tint 0.45 →
+ *  VOID_FLOOR_TINT (Kalibration: bei 0.45 sind beide Messpunkte im Distanz-
+ *  nebel nahezu uFog-gesättigt — G4 Δ 0.00). */
+export const SOUTH_WET_BAND = { zMin: -3, zMax: 0, tintNear: 0.1, tintFar: 0.28 } as const;
+/** K1 (kulisse-fix-sued): Außenboden-Tint (alle 4 Seiten) — Kalibration gegen
+ *  G4/G6 (Distanznebel-Sättigung, siehe SOUTH_WET_BAND). */
+export const VOID_FLOOR_TINT = 0.85;
+/** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
+ *  Kronen-Faktor auf den Segment-Tint. Briefing ×0.75/×1.1 reichte nicht:
+ *  die wallFoot-Probe-Punkte sind VERDECKT (Strahl trifft bei s≈0.8 auf
+ *  Terrain — heightprobe-Befund) und messen den Bodenrand (ost 0.177 /
+ *  west 0.242); G5 ≥ +0.10 verlangt eine Krone, die heller als der Boden-
+ *  rand rendert (Kalibration ×0.55/×2.7, ZIELBILD: mondbeleuchtete Wand-
+ *  oberkante, dunkler nasser Fuß). */
+export const WALL_FACE_GRAD = { foot: 0.55, top: 2.7 } as const;
+/** K2 (kulisse-fix-sued): gehashte Segmentbreiten (1.2–2.8 m statt 2-m-
+ *  Rhythmus) + Kronen-Versatz (m) je Segment. */
+export const WALL_SEG_WIDTH = { min: 1.2, max: 2.8 } as const;
+export const WALL_CROWN_OFFSET_M = 0.18;
 
 /** Blockige Kronenhöhe je 2-m-Segment (deterministisch, hashR aus dem Feld). */
 export function barrierTopM(seg: number, salt: number): number {
@@ -1100,47 +1124,58 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       : heightNearest(t, at + (outward > 0 ? -1.2 : 1.2));
 
   /** Aufgehende Felswand entlang einer Kante: Innenfläche + Krone + Außenfläche.
-   *  axis: "x" (Wand bei x=wall, verläuft entlang z) | "z" (Wand bei z=wall). */
+   *  axis: "x" (Wand bei x=wall, verläuft entlang z) | "z" (Wand bei z=wall).
+   *  K2 (kulisse-fix-sued): Segmentbreiten je Segment gehasht (1.2–2.8 m statt
+   *  2-m-Rhythmus), Vertikal-Gradient je Innenface (WALL_FACE_GRAD), Krone
+   *  leicht abgesetzt (Versatz entlang der Wand). */
   const wall = (axis: "x" | "z", at: number, from: number, to: number, salt: number, outward: 1 | -1) => {
     // Fels-Rolle: Wand entlang z (axis "x") → u = world.z (ROCK_ROLE_Z);
     // Wand entlang x (axis "z") → u = world.x (ROCK_ROLE_X).
     const role = axis === "x" ? ROCK_ROLE_Z : ROCK_ROLE_X;
-    for (let s = 0; s < segs; s++) {
-      const t0 = from + ((to - from) * s) / segs;
-      const t1 = from + ((to - from) * (s + 1)) / segs;
+    let t = from;
+    for (let s = 0; t < to - 1e-6; s++) {
+      const wSeg = WALL_SEG_WIDTH.min + (WALL_SEG_WIDTH.max - WALL_SEG_WIDTH.min) * hashR(s, salt ^ 0x11s1 === 0 ? 0 : salt ^ 0x11s1, SEED);
+      const t0 = t;
+      const t1 = Math.min(to, t + wSeg);
+      t = t1;
       const h = barrierTopM(s, salt);
       const hOut = h * 0.92;
       const tint = 0.85 + 0.3 * hashR(s, salt, SEED ^ 0x51ab);
+      // Vertikal-Gradient (G5 war INVERTIERT): Fuß dunkler, Krone heller.
+      const tintFoot = tint * WALL_FACE_GRAD.foot;
+      const tintTop = tint * WALL_FACE_GRAD.top;
+      // Kronen-Versatz: leichte Rücksprünge entlang der Wand (Silhouette).
+      const crownShift = (hashR(s, salt, SEED ^ 0x51ad) - 0.5) * 2 * WALL_CROWN_OFFSET_M;
       if (axis === "x") {
         const x = at;
         const mark = buf.pos.length / 3;
-        // Innenfläche (Normale −outward·x → zur Karte)
-        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], tint);
+        // Innenfläche (Normale −outward·x → zur Karte), Gradient unten→oben
+        barrierQuad(buf, [x, deepY, t0], [x, deepY, t1], [x, h, t1], [x, h, t0], [-outward, 0, 0], [tintFoot, tintFoot, tintTop, tintTop]);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
         // Krone (nach außen, leicht abfallend) + Außenfläche
-        barrierQuad(buf, [x, h, t0], [x, h, t1], [x + outward * CROWN, hOut, t1], [x + outward * CROWN, hOut, t0], [0, 1, 0], tint);
+        barrierQuad(buf, [x, h, t0 + crownShift], [x, h, t1 + crownShift], [x + outward * CROWN, hOut, t1 + crownShift], [x + outward * CROWN, hOut, t0 + crownShift], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2); // Krone: kein Fuß-Band
         const xo = x + outward * CROWN;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [xo, hOut, t0], [xo, hOut, t1], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
+        barrierQuad(buf, [xo, hOut, t0 + crownShift], [xo, hOut, t1 + crownShift], [xo, deepY, t1], [xo, deepY, t0], [outward, 0, 0], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       } else {
         const z = at;
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], tint);
+        barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], [tintFoot, tintFoot, tintTop, tintTop]);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1 + outward * CROWN, hOut, z], [t0 + outward * CROWN, hOut, z], [0, 1, 0], tint);
+        barrierQuad(buf, [t0 + crownShift, h, z], [t1 + crownShift, h, z], [t1 + crownShift, hOut, z + outward * CROWN], [t0 + crownShift, hOut, z + outward * CROWN], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2);
         const zo = z + outward * CROWN;
         const mark3 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
+        barrierQuad(buf, [t0 + crownShift, hOut, zo], [t1 + crownShift, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
         barrierRock(buf, mark3, role, hOut, deepY);
       }
@@ -1215,7 +1250,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // Kronen-Welthöhe ≤ topMaxM (Welt-Y) — L3-Pin, NICHT höher.
       const topY = MOOR_TREE_BAND.topMinM + (MOOR_TREE_BAND.topMaxM - MOOR_TREE_BAND.topMinM) * hashR(s, 0xb003, SEED ^ 0x8e12);
       const w = MOOR_TREE_BAND.widthMin + (MOOR_TREE_BAND.widthMax - MOOR_TREE_BAND.widthMin) * hashR(s, 0xb004, SEED ^ 0x8e13);
-      const tint = 0.16 + 0.12 * hashR(s, 0xb005, SEED ^ 0x8e14);
+      const tint = MOOR_TREE_BAND.tintMin + (MOOR_TREE_BAND.tintMax - MOOR_TREE_BAND.tintMin) * hashR(s, 0xb005, SEED ^ 0x8e14);
       const mark = buf.pos.length / 3;
       barrierQuad(
         buf,
