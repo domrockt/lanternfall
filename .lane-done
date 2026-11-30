@@ -1,0 +1,26 @@
+Lane m11-ladezeit-atlasbake — abgeschlossen (Abbruchbudget, Supervisor 30.11.).
+
+Ergebnis: Kaltstart-Stufe runtime-atlas host-seitig 581,1 -> 6,6 ms Median (-98,9 %), bitgleich
+belegt (Pixel-Hash aller 494 hot-key-Frames an Quelle UND Atlas-Region identisch vor/nach). Neue
+Ursachenbefund: der Rest-Treiber (~1,6 s auf dem Redmi Pad, Folge-Karte #22137 der Lane
+m11-gfx-ladezeit-bake) war NICHT der Frame-Hash (1,4 ms), sondern der CanvasTexture-Konstruktor
+von scene.textures.addCanvas — der macht getImageData über die GANZE 1024x2894-Seite (~11,5 MB).
+Fix (Commit nach #22931): Registrierung analog bakeAtlas.registerBaked (createCanvasTexture +
+textures.create, Late-Append via updateCanvasTexture), Fehlinvalidierung durch 4 Test-Pins
+ausgeschlossen (tests/gfx-atlasbake-ladezeit.test.ts).
+
+fx: Briefing-Hebel (prozedurale Frames je Kaltstart) war durch die gemergte Lane
+m11-gfx-ladezeit-bake (1a124001, FX-Bake) bereits erledigt — Gerät fx 1929 -> 336 ms (-83 %); die
+Geräte-Baseline 8,4 s im Briefing bezog sich auf Main-APK 44020b0d (vor dem Merge). Restkosten
+host zerlegt (85 % = je-Frame-addCanvas-Registrierung); zwei Registrierungs-Optimierungen gebaut
+und verworfen (Boot-Break, belegt); sauberer Rest-Hebel (Streifen-Canvas je Key + Frame-Level-
+Packen) als offener Punkt in docs/lanes/m11-ladezeit-atlasbake.md.
+
+Zahlen: before fx 177,8 / atlas 581,1 ms — after fx 188,8 / atlas 6,6 ms (Median, 3 Läufe,
+Renderer Mesa Intel RPL-S, 0 jsErrors). Belege: ~/games/.evidence/m11-ladezeit-atlasbake/
+{before,k2-zwischen,k2-nachher,k3-zwischen,after}.json. Doku: docs/lanes/m11-ladezeit-atlasbake.md
+(Vorher/Nachher, Ursache, Verwerfungen, offene Punkte: fx-Streifen-Canvas, Geräte-Gegenprobe).
+
+Qualität: tsc rc=0, build rc=0, Suite 415 Files / 4317 Tests grün, 0 jsErrors in allen Probe-
+Läufen, keine Aenderung an Boot.ts/Loading.ts/device-telemetry/APK. Karten #22930/#22933 done,
+#22931/#22932/#22934 review (Reviewer-Subagent lief bei lane-done; Urteil folgt als Notiz).
