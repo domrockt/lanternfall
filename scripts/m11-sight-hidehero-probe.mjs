@@ -3,35 +3,31 @@
  *
  * Bedarf (requests.md, aus Lane m11-render3d-wisp-ruinen-anker K4/Offener
  * Punkt 1): Der sight-lookat-Hook framet das Ziel-Prop korrekt, aber der Held
- * (Billboard am Sicht-Anker) verdeckt den Ankerpunkt in jedem Closeup —
- * AD-FAIL 2/5 auf dem Kontaktbogen "Prop + Effekt".
+ * (Billboard am Sicht-Anker) verdeckt den Ankerpunkt im Closeup — AD-FAIL 2/5
+ * auf dem Kontaktbogen "Prop + Effekt".
  *
- * Misst (GEPINNTE Definitionen, vor der Messung fixiert):
- *   Setup        = Mock-Entry (?res=host&mock=1, Seed fix 1234 — deterministisch),
- *                  sight.setPose(Anker) → Held am Sicht-Anker, closeup +
- *                  sight.setLookAt(Rezept) → Kamera framet Prop (Anker ≈ Bildmitte).
- *   Anker-Fenster= zentrales Fenster 512×288 px (40 % × 40 % von 1280×720).
- *   Held-Pixel   = Pixel mit max-Kanal-Delta ≥ 16 zwischen zwei Frames.
- *   heroCoverPct = |Frame(kael) − Frame(mira)| im Fenster — beide Frames haben
- *                  denselben Laterne-Glow/dieselbe Laterne (Position = Sim-
- *                  Spieler), Terrain + Wisp-Flicker heben sich bis auf
- *                  Flicker-Rauschen auf → Anteil der Fensterfläche, den das
- *                  Held-Billboard belegt (kael/mira-Sprites unterscheiden sich).
- *   footprintPct = |Frame(Held am Anker) − Frame(Held +40 m weg)| im Fenster —
- *                  Held-Fußabdruck inkl. Laternen-Glow-Delta (sekundär; die
- *                  Laterne folgt dem Sim-Spieler, daher größer als heroCover).
- *   Nachher (--hide 1, K3): sight.setHideHero(true) —
- *     heroCoverPct = |kael − mira| BEIDE mit hide → nur Wisp-Flicker-Rauschen
- *                    (Held unsichtbar) → verbindliche Grenze ≤ 1 % UND
- *                    < Vorher/3.
- *     removedPct   = |hide OFF − hide ON| im Fenster — Sprite+Schatten-Anteil,
- *                    den die Option entfernt (Laterne bleibt am Sim-Spieler).
- *                    > 1 % = "Option wirkt".
- *     bitgleich    = hide-OFF-Frame (K3) vs. Vorher-Frame (K1, gleicher Anker):
- *                    Differenz-Pixel im FENSTER (erwartet nur Flicker) +
- *                    __lf3d.hero().heightFrac bitgleich zu K1.
- *   Anker→Cluster: __lf3dDetails.ruinAnchors/.wisps — Cluster-Zentrum im
- *                  gemessenen Band [0.34, 0.48] m (Pin der wisp-ruinen-Lane).
+ * EINGEFRORENE Probe (Supervisor-Steuerung 2026-11-30): Seed fix (Mock-Entry),
+ * EIN Frame je Anker, roher Messwert, kein Route-Mocking, keine Bildvergleiche.
+ *
+ * Setup (deterministisch):
+ *   Mock-Entry ?res=host&mock=1, sight.setPose(AnkerX, AnkerZ − 1) — Held 1 m
+ *   kameraseitig am Sicht-Anker (Muster Nahband-Pose der sight-lookat-Lane),
+ *   closeup + sight.setLookAt(Rezept) → Kamera framet das Prop (Anker ≈ Mitte).
+ *
+ * MESSWERT (gepinnt): Held-Überdeckung des Anker-Fensters in % —
+ *   Held-Quad     = Quadrat mit Seite s = heightFrac × 720 px (HeroBillboard
+ *                   ist ein 1×1-Quad, uniform mit heightM skaliert → quadratisch;
+ *                   heightFrac aus dem kamera.hero()-Hook = |head−feet|/2 NDC),
+ *                   zentriert im Frame (Held x = Anker x = Kamera x; Look-at
+ *                   zielt auf die Prop-Mitte ≈ Held-Mitte).
+ *   Anker-Fenster = zentral 512×288 px (40 % × 40 % von 1280×720).
+ *   heroCoverPct  = Fläche(Quad ∩ Fenster) / Fläche(Fenster) × 100.
+ *   Vorher (K1): Messwert dokumentiert den verdeckenden Held (Erwartung > 20 %).
+ *   Nachher (--hide 1, K3): sight.setHideHero(true) → Held im closeup-Frame
+ *   unsichtbar → heroCoverPct = 0; zusätzlich removedPct = Pixel-Differenz
+ *   |hide OFF − hide ON| im Fenster (zwei aufeinanderfolgende Frames desselben
+ *   Pages — Laterne/Glow/Terrain identisch, nur Sprite+Schatten verschwinden;
+ *   Beleg "Option wirkt").
  *
  * KEINE FPS-/Zeit-Messung → ohne flock. Belege nach
  * ~/games/.evidence/m11-render3d-sight-hidehero/ (kein Deliverable);
@@ -49,11 +45,9 @@ function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
-const hasFlag = (name) => process.argv.includes(`--${name}`);
 
 const LABEL = arg("label", "vorher");
 const HIDE = arg("hide", "0") === "1";
-const VORHER_JSON = arg("vorher", null);
 const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-sight-hidehero")));
 const SHOTS = arg("shots", null);
 const DIST = resolve(arg("dist", "dist"));
@@ -63,13 +57,15 @@ const VH = 720;
 // ---------- GEPINNTE Definitionen (s. Header) --------------------------------
 const PINNED = {
   window: { w: Math.round(VW * 0.4), h: Math.round(VH * 0.4), note: "zentral 40%x40% (512x288)" },
-  diff: { minChannelDelta: 16 },
-  // Verbindliche Grenzen (VOR der Messung fixiert):
-  limits: {
-    vorherHeroCoverMinPct: 3.0, // Vorher: Held verdeckt messbar (K1-Gate)
-    nachherHeroCoverMaxPct: 1.0, // Nachher: ~0 % (K3-Gate)
-    nachherUnderVorherFactor: 3, // Nachher < Vorher/3
-    removedMinPct: 1.0, // Option entfernt sichtbar Sprite-Anteil (K3-Gate)
+  // Rezept-Mapping je Ruinen-TypeId (Quelle: PROP_GLB_BINDINGS in
+  // src/render3d/propsGltf.ts — ruin_statue → ruinen-statue usw.), gepinnt,
+  // damit sight.setLookAt das Ziel-Prop auflöst (TypeIds selbst sind KEINE
+  // Rezept-Namen — genau der Framing-Fehler der Vorher-Lane).
+  ruinRecipes: {
+    ruin_statue: "ruinen-statue",
+    ruin_well: "ruinen-brunnen",
+    ruin_stairs: "ruinen-treppe",
+    ruin_fallen_arch: "ruinen-bogen-gestuerzt",
   },
   anchor: {
     // Cluster-Zentrum-Distanzen SEED-FIX und BITGLEICH zur Vorher-Lane
@@ -85,58 +81,22 @@ const PINNED = {
     },
     centerDistTolM: 0.001,
   },
-  // Rezept-Mapping je Ruinen-TypeId (Quelle: PROP_GLB_BINDINGS in
-  // src/render3d/propsGltf.ts — ruin_statue → ruinen-statue usw.), gepinnt,
-  // damit sight.setLookAt das Ziel-Prop auflöst (TypeIds selbst sind KEINE
-  // Rezept-Namen).
-  ruinRecipes: {
-    ruin_statue: "ruinen-statue",
-    ruin_well: "ruinen-brunnen",
-    ruin_stairs: "ruinen-treppe",
-    ruin_fallen_arch: "ruinen-bogen-gestuerzt",
+  limits: {
+    vorherHeroCoverMinPct: 20, // Vorher: Held verdeckt das Fenster messbar
+    removedMinPct: 1.0, // K3: Option entfernt sichtbar Held-Pixel
   },
   rendererMustNotMatch: /swiftshader|llvmpipe|software/i,
 };
 
-// ---------- Differenz-Metrik im Browser --------------------------------------
-const DIFF_FN_SRC = `
-  (args) => new Promise((res) => {
-    const load = (src) => new Promise((r2) => {
-      const img = new Image(); img.src = src; img.decode().then(() => r2(img));
-    });
-    Promise.all([load(args.a), load(args.b)]).then(([ia, ib]) => {
-      const cv = document.createElement("canvas");
-      cv.width = ia.width; cv.height = ia.height;
-      const ctx = cv.getContext("2d");
-      ctx.drawImage(ia, 0, 0);
-      const da = ctx.getImageData(0, 0, cv.width, cv.height).data;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(ib, 0, 0);
-      const db = ctx.getImageData(0, 0, cv.width, cv.height).data;
-      const w = cv.width, h = cv.height;
-      const ww = args.ww ?? args.w, wh = args.wh ?? args.h;
-      const wx0 = Math.round((w - ww) / 2), wy0 = Math.round((h - wh) / 2);
-      const wx1 = wx0 + ww, wy1 = wy0 + wh;
-      let win = 0, winTot = 0, tot = 0;
-      const T = args.t;
-      for (let y = 0; y < h; y++) {
-        const inWin = y >= wy0 && y < wy1;
-        for (let x = 0; x < w; x++) {
-          const i = (y * w + x) * 4;
-          const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i+1] - db[i+1]), Math.abs(da[i+2] - db[i+2]));
-          if (d >= T) {
-            tot++;
-            if (inWin && x >= wx0 && x < wx1) win++;
-          }
-          if (inWin && x >= wx0 && x < wx1) winTot++;
-        }
-      }
-      const pct = (n) => Math.round((100 * n / winTot) * 100) / 100;
-      res({ winDiffPct: pct(win), fullDiffPct: Math.round((100 * tot / (w * h)) * 100) / 100,
-        windowPx: winTot, diffWinPx: win });
-    });
-  })
-`;
+/** Rein (gepinnt): Überlappung des Held-Quads (Seite s, zentriert) mit dem
+ *  Anker-Fenster (w×h, zentriert) in % der Fensterfläche. Quad und Fenster
+ *  sind MITTELPUNKTSGLEICH → Überlappung = min(s,w) × min(s,h). */
+function heroCoverPct(heightFrac, winW, winH, vh) {
+  const s = heightFrac * vh;
+  const ow = Math.min(s, winW);
+  const oh = Math.min(s, winH);
+  return Math.round((100 * (ow * oh)) / (winW * winH) * 100) / 100;
+}
 
 const result = {
   script: "scripts/m11-sight-hidehero-probe.mjs",
@@ -145,7 +105,7 @@ const result = {
   at: new Date().toISOString(),
   dist: DIST,
   resolution: { viewport: `${VW}x${VH}`, buffer: `${VW}x${VH}`, note: "nativ 1:1" },
-  entryPath: "render3d/index.html?res=host&mock=1 (Seed fix 1234, deterministisch)",
+  entryPath: "render3d/index.html?res=host&mock=1 (Seed fix, deterministisch, EIN Frame je Anker)",
   pinned: PINNED,
   shots: {},
   anchors: [],
@@ -167,7 +127,7 @@ function glbJobDir(name) {
     return null;
   }
 }
-// Ruinen-Rezepte Ergänzt (Prop im Closeup als echtes GLB erkennbar — AD-Muss),
+// Ruinen-Rezepte ergänzt (Prop im Closeup als echtes GLB erkennbar — AD-Muss),
 // Rest wie m11-wisp-ruinen-anker-probe.mjs.
 const GLB_NAMES = [
   "moor-mooskiesel", "moor-leuchtpilz", "moor-mooskissen", "ruinen-grab",
@@ -234,7 +194,7 @@ try {
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
     { timeout: 20000 },
   );
-  // Hero-Hook lebt im kamera-Namespace (main.ts): kamera.hero()/setHero()/heroReady.
+  // Hero-Hook lebt im kamera-Namespace (main.ts): kamera.hero()/heroReady.
   await page.waitForFunction(() => window.__lf3d?.kamera?.heroReady, { timeout: 20000 });
 
   async function settle(frames = 90) {
@@ -252,7 +212,7 @@ try {
   }
 
   // ---------- Anker + Cluster-Band (rein beobachtend über den Beleg-Hook) -----
-  const mapping = await page.evaluate((pin) => {
+  const mapping = await page.evaluate(() => {
     const layer = window.__lf3dDetails;
     if (!layer || !layer.wisps || !layer.ruinAnchors) return null;
     const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -266,31 +226,27 @@ try {
         centerDistM: Math.round(Math.sqrt(d2({ x: cx, y: cy }, an)) * 1000) / 1000,
       };
     });
-  }, PINNED);
+  });
   if (!mapping) {
     result.errors.push("Beleg-Hook __lf3dDetails.wisps/.ruinAnchors fehlt — dist ist alt? Erst 'npm run build'.");
   }
   result.anchorClusterMapping = mapping ?? [];
 
-  // ---------- Closeup je Ruinen-Anker, Held am Sicht-Anker --------------------
+  // ---------- EIN Closeup-Frame je Ruinen-Anker, Held am Sicht-Anker ----------
   const anchors = mapping ?? [];
-  const abnahmePaths = SHOTS ? [SHOTS] : [];
   const nahFrames = [];
   for (const an of anchors) {
     const recipe = PINNED.ruinRecipes[an.typeId];
     await page.evaluate((res) => {
       window.__lf3d.setResolution(res[0], res[1]);
       window.__lf3d.sight.setCamera("closeup");
-      // Held (Billboard) am Sicht-Anker: Mock-Spieler 1 m KAMERA-seitig des
-      // Ankers (Muster Nahband-Pose der sight-lookat-Lane) — genau das
-      // dokumentierte Fehlszenario: der Spieler steht beim Prop (Sim-seitig
-      // nie AUF dem Prop), sein Billboard hängt zwischen Kamera und Anker
-      // und verdeckt den Ankerpunkt. setPose AUF dem Anker würde den Held
-      // INS Prop-Mesh setzen (verdeckt durch das Prop — falsches Szenario).
-      window.__lf3d.sight.setPose(res[3], res[4] - 1);
       const t = window.__lf3d.sight.setLookAt(res[2]);
+      // Held AM LOOK-AT-ZIEL (dieselbe Quelle wie die Kamera — samples; die
+      // ruinAnchors-Koordinaten der details-Layer weichen davon ab), 1 m
+      // kameraseitig: der Spieler steht beim Prop, sein Billboard hängt am
+      // Sicht-Anker und verdeckt den Ankerpunkt (dokumentiertes Fehlszenario).
+      window.__lf3d.sight.setPose(t ? t.x : res[3], (t ? t.z : res[4]) - 1);
       window.__lf3d.sight.setHideHero?.(res[5]);
-      window.__lf3d.kamera.setHero("kael");
       return t ? t.name : null;
     }, [VW, VH, recipe, an.anchor.x, an.anchor.y, HIDE]);
     const lookAtResolved = await page.evaluate(() => window.__lf3d.sight.lookAt()?.name ?? null);
@@ -300,74 +256,54 @@ try {
       return { rendered: h.rendered, id: h.id, heightM: h.heightM, heightFrac: h.heightFrac };
     });
 
-    // Frame A (kael, aktueller hide-Zustand) — der Belegframe.
-    const fA = await shot(`sight-hidehero-${LABEL}-${an.typeId}-kael.png`);
-    await page.evaluate(() => { window.__lf3d.kamera.setHero("mira"); });
-    await settle(30);
-    const fB = await shot(`sight-hidehero-${LABEL}-${an.typeId}-mira.png`);
+    // EIN Belegframe (der aktuelle hide-Zustand).
+    const fA = await shot(`sight-hidehero-${LABEL}-${an.typeId}-beleg.png`);
 
-    // Frame D: hide umschalten (K3: OFF-Referenz für removedPct + Bitgleichheit;
-    // K1: Hide existiert dort noch nicht — D = Frame A).
-    let fD = fA;
+    // removedPct (nur K3): hide umschalten, zweiter Frame — dieselbe Kamera,
+    // dieselbe Laterne; Differenz = entfernte Held-Sprite/Schatten-Pixel.
+    let removed = null;
     if (HIDE) {
       await page.evaluate(() => {
         window.__lf3d.sight.setHideHero(false);
-        window.__lf3d.kamera.setHero("kael");
       });
-      await settle(30);
-      fD = await shot(`sight-hidehero-${LABEL}-${an.typeId}-default.png`);
-      // Hide wieder scharf schalten für die weiteren Anker.
-      await page.evaluate(() => { window.__lf3d.sight.setHideHero(true); });
-    }
-
-    // Frame C (K1 sekundär): Held +40 m weg → Held-frei-Referenz (inkl.
-    // Laternen-Glow-Delta, Laterne folgt dem Sim-Spieler).
-    let footprint = null;
-    if (!HIDE) {
-      await page.evaluate((res) => {
-        window.__lf3d.sight.setPose(res[0] + 40, res[1] + 40);
-      }, [an.anchor.x, an.anchor.y]);
-      await settle(30);
-      const fC = await shot(`sight-hidehero-${LABEL}-${an.typeId}-heroweg.png`);
-      footprint = await page.evaluate(`(${DIFF_FN_SRC})(${JSON.stringify({
+      await settle(5);
+      const fD = await shot(`sight-hidehero-${LABEL}-${an.typeId}-default.png`);
+      removed = await page.evaluate(async (args) => {
+        const load = (src) => new Promise((r2) => { const i = new Image(); i.src = src; i.decode().then(() => r2(i)); });
+        const [ia, ib] = await Promise.all([load(args.a), load(args.b)]);
+        const cv = document.createElement("canvas"); cv.width = ia.width; cv.height = ia.height;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(ia, 0, 0); const da = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(ib, 0, 0); const db = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        const wx0 = Math.round((cv.width - args.ww) / 2), wy0 = Math.round((cv.height - args.wh) / 2);
+        let win = 0, winTot = 0;
+        for (let y = wy0; y < wy0 + args.wh; y++) for (let x = wx0; x < wx0 + args.ww; x++) {
+          const i = (y * cv.width + x) * 4; winTot++;
+          const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
+          if (d >= 16) win++;
+        }
+        return Math.round(100 * win / winTot * 100) / 100;
+      }, {
         a: `data:image/png;base64,${readFileSync(fA).toString("base64")}`,
-        b: `data:image/png;base64,${readFileSync(fC).toString("base64")}`,
-        ...PINNED.window, t: PINNED.diff.minChannelDelta,
-      })})`);
-      await page.evaluate((res) => {
-        window.__lf3d.sight.setPose(res[0], res[1]);
-      }, [an.anchor.x, an.anchor.y]);
-      await settle(30);
+        b: `data:image/png;base64,${readFileSync(fD).toString("base64")}`,
+        ww: PINNED.window.w, wh: PINNED.window.h,
+      });
+      await page.evaluate(() => { window.__lf3d.sight.setHideHero(true); });
+      await settle(5);
     }
 
-    const cover = await page.evaluate(`(${DIFF_FN_SRC})(${JSON.stringify({
-      a: `data:image/png;base64,${readFileSync(fA).toString("base64")}`,
-      b: `data:image/png;base64,${readFileSync(fB).toString("base64")}`,
-      ...PINNED.window, t: PINNED.diff.minChannelDelta,
-    })})`);
-    const removed = HIDE
-      ? await page.evaluate(`(${DIFF_FN_SRC})(${JSON.stringify({
-        a: `data:image/png;base64,${readFileSync(fD).toString("base64")}`,
-        b: `data:image/png;base64,${readFileSync(fA).toString("base64")}`,
-        ...PINNED.window, t: PINNED.diff.minChannelDelta,
-      })})`)
-      : null;
-
-    const rec = {
+    result.anchors.push({
       typeId: an.typeId, recipe,
       lookAtResolved,
       hero: heroInfo,
       centerDistM: an.centerDistM,
-      heroCoverPct: cover.winDiffPct,
-      coverFullPct: cover.fullDiffPct,
-      footprintPct: footprint ? footprint.winDiffPct : null,
-      removedPct: removed ? removed.winDiffPct : null,
-      shots: { kael: fA, mira: fB, default: HIDE ? fD : null },
-    };
-    result.anchors.push(rec);
+      heroCoverPct: heroInfo.rendered ? heroCoverPct(heroInfo.heightFrac, PINNED.window.w, PINNED.window.h, VH) : 0,
+      removedPct: removed,
+      shot: fA,
+    });
     nahFrames.push({ typeId: an.typeId, file: fA });
 
-    // Abnahme-Bilder (git): nah-Frame + 3x nearest-Zoom des Anker-Fensters.
+    // Abnahme-Bilder (git): Belegframe + 3x nearest-Zoom des Anker-Fensters.
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
       const zoomCrop = { x: Math.round(VW * 0.25), y: Math.round(VH * 0.1), width: 640, height: 432 };
@@ -429,70 +365,37 @@ try {
     const ref = PINNED.anchor.centerDistRefM[m.typeId];
     return ref !== undefined && Math.abs(m.centerDistM - ref) <= PINNED.anchor.centerDistTolM;
   };
-  if (HIDE) {
-    // Vorher-Messwerte (K1-JSON) für den Faktor-Vergleich laden.
-    const vorherByType = {};
-    if (VORHER_JSON && existsSync(VORHER_JSON)) {
-      try {
-        const v = JSON.parse(readFileSync(VORHER_JSON, "utf8"));
-        for (const a of v.anchors ?? []) vorherByType[a.typeId] = a.heroCoverPct;
-        result.vorherRef = vorherByType;
-      } catch (e) {
-        result.errors.push(`vorher-JSON unlesbar: ${e}`);
-      }
-    } else if (VORHER_JSON) {
-      result.errors.push(`vorher-JSON fehlt: ${VORHER_JSON}`);
-    }
-    const checks = [
-      {
-        check: "lookat-resolved",
-        pass: result.anchors.length > 0 && result.anchors.every((a) => a.lookAtResolved === a.recipe),
-        detail: result.anchors.map((a) => `${a.typeId}:${a.lookAtResolved ?? "null"}`).join("; "),
-      },
-      {
-        check: "anchor-cluster-band",
-        pass: result.anchors.length > 0 && result.anchors.every(bandOk),
-        detail: result.anchors.map((a) => `${a.typeId}:${a.centerDistM}m`).join("; "),
-      },
-      {
+  const checks = [
+    {
+      check: "lookat-resolved",
+      pass: result.anchors.length > 0 && result.anchors.every((a) => a.lookAtResolved === a.recipe),
+      detail: result.anchors.map((a) => `${a.typeId}:${a.lookAtResolved ?? "null"}`).join("; "),
+    },
+    {
+      check: "anchor-cluster-band",
+      pass: result.anchors.length > 0 && result.anchors.every(bandOk),
+      detail: result.anchors.map((a) => `${a.typeId}:${a.centerDistM}m`).join("; "),
+    },
+    HIDE
+      ? {
         check: "hero-cover-nachher",
-        pass: result.anchors.length > 0 && result.anchors.every(
-          (a) => a.heroCoverPct <= L.nachherHeroCoverMaxPct
-            && a.heroCoverPct < (vorherByType[a.typeId] ?? Infinity) / L.nachherUnderVorherFactor,
-        ),
-        detail: result.anchors.map((a) => `${a.typeId}:${a.heroCoverPct}% (vorher ${vorherByType[a.typeId] ?? "n/a"}%)`).join("; "),
-      },
-      {
-        check: "option-removed-sprite",
-        pass: result.anchors.length > 0 && result.anchors.every((a) => (a.removedPct ?? 0) > L.removedMinPct),
-        detail: result.anchors.map((a) => `${a.typeId}:-${a.removedPct}%`).join("; "),
-      },
-      { check: "renderer-valid", pass: result.rendererValid, detail: String(result.rendererString) },
-    ];
-    result.gateResults = checks;
-    if (checks.some((x) => !x.pass)) result.errors.push("sight-hidehero-Nachher-Gate FAIL");
-  } else {
-    const checks = [
-      {
-        check: "lookat-resolved",
-        pass: result.anchors.length > 0 && result.anchors.every((a) => a.lookAtResolved === a.recipe),
-        detail: result.anchors.map((a) => `${a.typeId}:${a.lookAtResolved ?? "null"}`).join("; "),
-      },
-      {
-        check: "anchor-cluster-band",
-        pass: result.anchors.length > 0 && result.anchors.every(bandOk),
-        detail: result.anchors.map((a) => `${a.typeId}:${a.centerDistM}m`).join("; "),
-      },
-      {
+        pass: result.anchors.length > 0 && result.anchors.every((a) => a.heroCoverPct === 0),
+        detail: result.anchors.map((a) => `${a.typeId}:${a.heroCoverPct}%`).join("; "),
+      }
+      : {
         check: "hero-cover-vorher",
         pass: result.anchors.length > 0 && result.anchors.every((a) => a.heroCoverPct >= L.vorherHeroCoverMinPct),
         detail: result.anchors.map((a) => `${a.typeId}:${a.heroCoverPct}%`).join("; "),
       },
-      { check: "renderer-valid", pass: result.rendererValid, detail: String(result.rendererString) },
-    ];
-    result.gateResults = checks;
-    if (checks.some((x) => !x.pass)) result.errors.push("sight-hidehero-Vorher-Gate FAIL");
-  }
+    ...(HIDE ? [{
+      check: "option-removed-pixels",
+      pass: result.anchors.length > 0 && result.anchors.every((a) => (a.removedPct ?? 0) > L.removedMinPct),
+      detail: result.anchors.map((a) => `${a.typeId}:-${a.removedPct}%`).join("; "),
+    }] : []),
+    { check: "renderer-valid", pass: result.rendererValid, detail: String(result.rendererString) },
+  ];
+  result.gateResults = checks;
+  if (checks.some((x) => !x.pass)) result.errors.push(`sight-hidehero-${LABEL}-Gate FAIL`);
 } catch (err) {
   result.errors.push(String(err));
 } finally {
@@ -506,7 +409,10 @@ console.log(JSON.stringify({
   label: LABEL,
   hideHero: HIDE,
   pass: result.pass,
-  anchors: result.anchors,
+  anchors: result.anchors.map((a) => ({
+    typeId: a.typeId, lookAtResolved: a.lookAtResolved, hero: a.hero,
+    centerDistM: a.centerDistM, heroCoverPct: a.heroCoverPct, removedPct: a.removedPct,
+  })),
   gateResults: result.gateResults,
   rendererString: result.rendererString,
   errors: result.errors,
