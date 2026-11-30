@@ -9,6 +9,7 @@
   "frames": 8,
   "finish": 20000,
   "pin_colors": ["#ffd77a", "#ffb84d", "#59ffe6", "#4a6b3a"],
+  "pin_radius": 36,
   "advanced": {
     "cleanup": "rebuild",
     "surface_maps": false,
@@ -16,5 +17,6 @@
   },
   "_lane": "m11-assets-moorkoenig-prop-anim K2 (2026-11-30): Umstellung auf kind:prop OHNE Rig nach bell_golem-Muster (Dom 16:35Z, 2026-11-29, Weg verbindlich fuer den baugleichen Krumm-Klotz-Fall; Dora-Frage an Dom Lead/Fragen-an-Dom.md offen, bis dahin gilt bell-golem-Muster als Arbeitsrichtung). image = Konzept v2 v1 (Job 20261130-115233-moor-queen-prop-konzept-bc29, Wahl siehe ~/games/.evidence/m11-assets-moorkoenig-prop-anim/k1-konzept/varianten-wahl.json).",
   "_historie": "FAIL-Variante character-Rig NICHT loeschen (Historie): character-Job 20261130-084034-moor-queen-70bf (Konzept-zuerst aus Kröten-Konzept 20261130-083814-moor-queen-konzept-0bfa v1) las als Krumm-Klotz — AD FAIL ~2/5, Belege ~/games/.evidence/m11-assets-enemies-forge-rest/moor-queen/ (moor-queen_contact.png: grüner Klotz-Biped mit Krone, Konzept v1 dagegen gut). B1-Limitierung (887c Heck-Kegel / 4765 NOT_ANIMATED) erneut bestaetigt. proc-Anim-BINDUNG an bosses.ts = separater Job m11-render3d-moorkoenig-procanim-bind (after: dieser Job) — dieses Rezept liefert die statische Prop-GLB.",
-  "_felder": "move hover + dirs 8 + frames 8 laut Lane-Briefing K2 (Prop-Bewegung spaeter prozedural, Binding-Job liest die Felder); cleanup rebuild gegen Umhang-Riss (duenne Schalen-Teile, vgl. Glocken-Schalen bei bell_golem); surface_maps false = matte Palette (kein Textil-/Metall-Lesungs-Risiko); height_m 2.5 = Boss-Welthoehen-Band 2,4-3,0 m (Dom 12:15Z) und >= 15 % Bildhoehe; finish 20000 = Boss-Detailgrad; pin_colors: Krone-Gold #ffd77a, Bernstein-Augen #ffb84d, Tuerkis-Spots #59ffe6 (SSOT-Tuerkis aus props.ts 0x59ffe6), Moos-Gruen #4a6b3a; emissive bewusst NICHT false — die Tuerkis-Leuchtspots sollen backen (ZIELBILD)."
+  "_felder": "move hover + dirs 8 + frames 8 laut Lane-Briefing K2 (Prop-Bewegung spaeter prozedural, Binding-Job liest die Felder); cleanup rebuild gegen Umhang-Riss (duenne Schalen-Teile, vgl. Glocken-Schalen bei bell_golem); surface_maps false = matte Palette (kein Textil-/Metall-Lesungs-Risiko); height_m 2.5 = Boss-Welthoehen-Band 2,4-3,0 m (Dom 12:15Z) und >= 15 % Bildhoehe; finish 20000 = Boss-Detailgrad; pin_colors: Krone-Gold #ffd77a, Bernstein-Augen #ffb84d, Tuerkis-Spots #59ffe6 (SSOT-Tuerkis aus props.ts 0x59ffe6), Moos-Gruen #4a6b3a; emissive bewusst NICHT false — die Tuerkis-Leuchtspots sollen backen (ZIELBILD).",
+  "_bake2": "Bake 2 (2026-11-30, AD-FAIL 3,5/5 auf Bake 1 85e3): K2-Kriterium Tuerkis-Leuchtakzente komplett gefallen — GLB-Textur von Bake 1 hat 277 Tuerkis-px von 4,2 M (Schmiede-Texturbake hat die Spots des Konzepts verworfen), Hebel laut forge-results-review: pin_radius 36 (duennes Identitaetsdetail zu klein). Letzter Anlauf (Bremse max 2); K3-Defekt Amberauge auf Hinterkopf (Spalten 3/4) wird am neuen Bake mit geprueft."
 }
