@@ -92,16 +92,23 @@ Suite 475 Dateien / 4840 Tests grün, `npm run build` rc=0.
   bis dahin sichtbar nur im Probe-Entry.
 - FX-Strichel-Lesbarkeit: siehe requests.md-Eintrag (nicht diese Lane).
 
-## Merge-Nachtrag (30.11.2026, Merge 87a6c71f)
+## Merge-Nachtrag (30.11., Merge 87a6c71f auf main)
 
-- Rebase auf main (Pflicht) vor Merge; danach `git merge --no-ff`, `.lane-done` im
-  Merge-Commit entfernt. Merge bringt 0 src-Änderungen (nur Lane-Doku, Probe-Skript, Board).
-- Kontroll-Screenshots (Dom-Wunsch 04:00Z): shots/merge-m11-render3d-gem-glint-optik-check-960.png
-  und -check-1280.png (+ Sidecar-JSON, committet) — Sichtprüfung ok, kein Schwarz im
-  Spielfeld-Canvas, 0 JS-Fehler.
-- Tests #25978: Volllauf zeigte wechselnde FAILs (13 → 4 zwischen Läufen), alle
-  TestTimeoutError 5000 ms unter Last (load average 38/20 Cores, 481 isolate-Worker).
-  Kein Regression des Merges (Diff ohne src/tests). Gegenprobe: die 4 betroffenen Dateien
-  (hazard-tex-cap, main-bossmirror-live, menu-art-crisp, worldgen/terrain) 3x isoliert
-  49/49 PASS; terrain allein 1,17 s. Kein Code-Fix nötig; Empfehlung für die Test-Infra:
-  Suite unter Last mit isolate:false bzw. erhöhtem testTimeout laufen lassen (fremde Dateien).
+- Rebase auf main (Pflicht) vor Merge: rc=0, 5 Commits replays, 1 leer gedroppt.
+  Lane-Diff danach nur `.lane-done`, Lane-Doku, Probe-Skript — **0 src-/test-Dateien**.
+- Merge --no-ff ohne Konflikt; `.lane-done` im Merge-Commit entfernt. Lane-Karten
+  #25730-#25732 fehlten auf main und wurden als **#25975-#25977** nachgetragen
+  (`lane #<alt>`), Board-`next` 25975 → Commit d8a21e92.
+- Kontroll-Screenshots (Pflicht): shots/merge-m11-render3d-gem-glint-optik-check-960.png
+  und -check-1280.png (+ .json-Sidecars, Commit 4493534c) — Spiel-Canvas sauber
+  (Held/Laternen-Pool, Terrain, Props, Wasser, HUD), **kein reines Schwarz**,
+  0 JS-Fehler. Merge gilt.
+- Test-Failures nach Merge (#25978): 13 → 4 wechselnde FAILs, alle
+  `TestTimeoutError` (5 s) bei voller Worker-Isolation (481 Dateien) und
+  load average 38 auf 20 Cores (parallele Lanes). Kein Regression des Merges
+  (0 src-Änderungen; Lane selbst 4840/4840 grün). Die 4 betroffenen Dateien
+  (hazard-tex-cap, main-bossmirror-live, menu-art-crisp, worldgen/terrain)
+  3x isoliert 49/49 PASS (14:04:26-14:04:29Z), terrain allein 1,17 s.
+  **Kein Code-Fix nötig**; Empfehlung für eine fremde Infra-Karte: Suite unter Last
+  mit `--isolate=false` oder erhöhtem `testTimeout` laufen lassen.
+
