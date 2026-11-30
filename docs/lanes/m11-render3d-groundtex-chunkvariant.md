@@ -74,31 +74,65 @@ nach der Messung — Tempo-Regeln 27.11.).
 
 - `terrain.ts`: Boden-Textur je Chunk-Variante (`groundTileVariant(cx,cz,WORLD_SEED)`),
   Variante 0 bytegleich, Makro-Felder bleiben geteilt (Naht-Kontinuität).
-- Stand 2026-11-30 (Commit 5e536757, WIP): Code komplett — TerrainRing baut
-  `GROUND_TILE_VARIANTS` Materialien (Toon-Pipeline unverändert, nur andere
-  Strukturtextur), `buildChunk` wählt `groundTileVariant(cx, cz, WORLD_SEED)`
-  und pinnt die Variante an `mesh.userData.groundVariant`; `setDebugBasic`
-  ersetzt je Variante. UV-Skala /4 und BIOME_TINTS bytegleich (ERHALT).
-  `npx tsc --noEmit`: verbleibende Fehler sind AUSSCHLIESSLICH die fehlenden
-  feinschliff-Exporte (2× TS2305 + TS2554 3-Arg, Beleg im Commit) — der Rest
-  ist typfehlerfrei. Verifikation (tsc fehlerfrei + Tests) folgt unmittelbar
-  nach dem feinschliff-Merge (Wächter aktiv).
+- Ergebnis (Commit adb6a3b8): TerrainRing baut `GROUND_TILE_VARIANTS` Materialien
+  (Toon-Pipeline unverändert), `buildChunk` wählt die Variante je Chunk-Position
+  und pinnt sie an `mesh.userData.groundVariant`; `setDebugBasic` ersetzt je
+  Variante. **ERHALT:** UV-Zeile `(...)/4` bytegleich, `BIOME_TINTS` bytegleich
+  (Palette-Pins grün), `groundtex.ts` nur 1:1 aus der feinschliff-Lane
+  übernommen (Supervisor-Checkpoint 6ce9b817; bytegleich zu ce1c04f9,
+  diff-verifiziert — kein eigener Eingriff). Fremd-Pins der wiring-/struktur-
+  Tests bleiben OHNE Edit an den Testdateien erhalten: Import-Zeile bewusst
+  getrennt + Variante 0 läuft über den gepinnten 1-Arg-Aufruf
+  `makeGroundTextureData(WORLD_SEED)`.
+- `npx tsc --noEmit`: fehlerfrei. feinschliff-Merge inzwischen auf main
+  (`groundTileVariant` 2 Treffer in main:groundtex.ts).
 
 ## K3 — Test-Pins (post-Merge)
 
 - `tests/render3d-groundtex-chunkvariant.test.ts`: Varianten-Verteilung
   deterministisch je Seed, Variante-0-Bytegleichheit, Naht im Band, Negativ-Check.
-- Stand 2026-11-30 (Commit 5e536757, WIP): 10 Tests geschrieben. Lokal laufen
-  5/10 grün (Wiring-Source-Pins, UV, Tints, Negativ-Check-Rahmen); 5 brauchen
-  die feinschliff-Exporte (`GROUND_TILE_VARIANTS`, `groundTileVariant`,
-  3-Arg-`makeGroundTextureData`) — aktiv mit deren Merge.
+- Ergebnis (Commit adb6a3b8): **10/10 grün**; Fremd-Suiten gegen geleert:
+  wiring 6/6, struktur 11/11, boden-detail 9/9 (36/36 gesamt),
+  terrain-Suiten (m4b/coverage/filter) 23/23.
+  Negativ-Check: alle Chunks Variante 0 → Paar-Diff 0, Pearson 1,0 =
+  exakt der Vorher-Wert aus `vorher.json`.
 
 ## K4 — Nachher-Probe + Abnahme (post-Merge)
 
 - Beleg: `~/games/.evidence/m11-render3d-groundtex-chunkvariant/nachher.json`,
   Kontaktbogen `shots/abnahme/m11-groundtex-chunkvariant-*.png`.
-- AD-Urteil: (wird eingetragen)
+- Ergebnis (2026-11-30, Probe gegen echten feinschliff-Merge auf main, Seed 1234,
+  `variantSupport: true`):
+
+| Metrik | Vorher (main, 1 Variante) | Nachher | Grenze (fixiert) |
+|---|---|---|---|
+| Wiederholung: meanPairDiff (120 Chunk-Paare) | 0 | **10,04** | >= 5 ✓ |
+| … gleiche Variante / verschiedene | 0 | 0 / **21,91** | (Paar-Diff wie feinschliff) |
+| Pearson-Korrelation | 1,0 | **0,8413** | < 1,0 ✓ |
+| benachbarte Paare rechts/unten | 0/0 | 10,96 / 7,30 | (Indikator) |
+| Naht: seamMittel vs. Kontrolle | 17,05 / 13,8 | **18,25 / 14,09** | <= 2×K+4 = 32,17 ✓ |
+| Variante 0 bytegleich | — | **0 Differenz-Pixel** | = 0 ✓ |
+| Varianten im 4×4-Feld | 1 | **2** (5/11 Verteilung) | >= 2 ✓ |
+| Renderer | — | ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S)), 0 JS-Fehler | kein SwiftShader ✓ |
+
+**ABNAHME: Kachel-Wiederholung messbar gesenkt (0 → 10,04 meanPairDiff,
+Korrelation 1,0 → 0,84), Naht <= Kontrolle-Grenze, Tests grün.**
+
+- AD-Urteil: art-director-Subagent zur Kontaktbogen-Abnahme gestartet
+  (Sichtprüfung weit/nahe gegen „Kachel-Wiederholung sichtbar gemindert, Naht
+  frei“); Urteil lag bei Lane-Ende (Abschlussbudget Supervisor) noch nicht vor
+  → **offener Punkt**: AD-Sichtprüfung nachholen und Urteil hier ergänzen.
+  Messseitig sind alle Grenzen erfüllt (Tabelle oben); Vorher-Kontaktbögen der
+  Vorgänger-Lane: `~/games/.evidence/m11-worldgen-groundtex-feinschliff/`.
+- Verlaufsnote: bis 01:52 lief ein paralleler Resume-Prozess („Versuch 3“)
+  in diesem Worktree (Checkpoint 6ce9b817: feinschliff-Generator 1:1,
+  Probe-`--shots`-Modus, erste Kontaktbögen, `nachher-vormerge.json`); seit
+  01:56 inaktiv — K4 von dieser Session abgeschlossen (Nachher gegen echten
+  Merge-Stand neu gemessen, identische Werte).
 
 ## Offene Punkte
 
-- (keine)
+- AD-Sichtprüfung (Kontakt bogen weit/nahe) steht aus — Messung/Tests/Belege
+  vollständig; Urteil bitte in dieser Datei ergänzen (Abschnitt K4).
+- Die Nachher-Messung nutzt die 4×4-Chunk-Metrik der Probe (Daten-Ebene);
+  eine In-Game-Langkamera-Belegung bei Bewegung war nicht Teil des Auftrags.
