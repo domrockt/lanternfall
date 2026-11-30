@@ -489,13 +489,15 @@ interface ChestBindEventPos {
 /**
  * Konsumiert NEUE Truhen-Ereignisse (Index-Cursor) und bespielt die Bühne:
  * Spawn px→m über die units-SSOT (bit-exakt, wie powerupsLayer/pickups),
- * Öffnung am Slot der Ereignis-Position (openAt — im Spiel bestimmt die
- * Spielernähe die Öffnungs-Reihenfolge, nicht der Spawn). Reiner Konsum:
- * verändert weder die Beleg-Arrays noch die SSOT der Quelle
- * (chestRewardTarget-Kette unangetastet).
+ * Öffnung am Slot der Ereignis-Position (ensureOpenAt — im Spiel bestimmt die
+ * Spielernähe die Öffnungs-Reihenfolge, nicht der Spawn; fehlt der Bühnen-
+ * Spawn — Debug-Kette debugOpenChest schreibt nur chestOpenEvents — hebt
+ * ensure die Bühne an derselben Position). Reiner Konsum: verändert weder
+ * die Beleg-Arrays noch die SSOT der Quelle (chestRewardTarget-Kette
+ * unangetastet).
  */
 export function wireChestBindEvents(
-  stage: { spawn(xM: number, zM: number): number; openAt(xM: number, zM: number): number },
+  stage: { spawn(xM: number, zM: number): number; ensureOpenAt(xM: number, zM: number): number },
   spawns: readonly ChestBindEventPos[],
   opens: readonly ChestBindEventPos[],
   cursors: ChestBindCursors,
@@ -504,7 +506,7 @@ export function wireChestBindEvents(
     stage.spawn(pxToM(spawns[cursors.spawn].x), pxToM(spawns[cursors.spawn].y));
   }
   for (; cursors.open < opens.length; cursors.open++) {
-    stage.openAt(pxToM(opens[cursors.open].x), pxToM(opens[cursors.open].y));
+    stage.ensureOpenAt(pxToM(opens[cursors.open].x), pxToM(opens[cursors.open].y));
   }
 }
 

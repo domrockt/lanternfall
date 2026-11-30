@@ -135,8 +135,11 @@ try {
     if (!hook) return null;
     return { state: hook.state(), slots: hook.slots() };
   });
+  // meshPresent: live-Instanz der Bühne + Spawn im Beleg (Shape state():
+  // { live, metrics: { spawned, opened, despawned } }).
   result.meshPresent = !!(result.chestHook && result.chestHook.state
-    && result.chestHook.state.spawned > 0 && result.chestHook.state.live > 0);
+    && (result.chestHook.state.metrics?.spawned ?? result.chestHook.state.spawned) > 0
+    && result.chestHook.state.live > 0);
 
   // Position nahe Sim-Event: Slot-Position (Meter) vs. chestOpenEvent (px →
   // m = px/32, units-SSOT). Delta in Metern.
@@ -150,10 +153,18 @@ try {
       : { ok: false, slots: result.chestHook.slots, simEventPx: openPx };
   }
 
+  // Deckel-Moment abwarten (chest-open-moment-Optik: lid bei 280 ms, Burst
+  // bei 420 ms der SSOT-Sequenz) — der Sicht-Beleg zeigt die OFFENE Truhe,
+  // nicht den closed-Start. TTL 1600 ms: der Shot bleibt innerhalb der
+  // Öffnungs-Sequenz.
+  await new Promise((r) => setTimeout(r, 420));
+
   const shotName = `m11-chest-live-${TAG}-1280x720.png`;
   const shotAbs = resolve(EVIDENCE, shotName);
   await page.screenshot({ path: shotAbs });
   result.shot = shotAbs;
+  // Zustand NACH dem Deckel-Moment nachziehen (Beleg: Öffnung läuft/desawnt).
+  result.chestHookAfterLid = await page.evaluate(() => window.__lf3d?.chest?.state() ?? null);
 
   // Tore: gemeinsame Basis + tag-spezifische Erwartung (Akzeptanzgrenze VOR
   // der Messung festgelegt — keine Wiederholung).

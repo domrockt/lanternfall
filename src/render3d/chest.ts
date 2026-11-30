@@ -206,6 +206,29 @@ export class ChestStageLogic {
     return this.open();
   }
 
+  /** true, wenn ein aktiver geschlossener Slot an der Position liegt. */
+  hasClosedAt(x: number, z: number): boolean {
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.slots[i];
+      if (s && s.active && s.closed && !s.ssot && s.x === x && s.z === z) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Öffnung NACHZIEHEN, wenn der Spawn der Bühne fehlt (ensure — Live-Anbindung
+   * K3): im regulären Spiel kam der Spawn vorher über chestSpawnEvents (Boss-
+   * Tod, stepCombat 3b) und dieser Pfad ist bitgleich zu openAt. Die Debug-
+   * Kette (debugSpawnChestNearPlayer/debugOpenChest) schreibt dagegen NUR das
+   * Öffnungs-Ereignis (chestSpawnEvents bleibt leer) — hier hebt ensure die
+   * Bühne an derselben Position (spawn + openSlot in einem Schritt), sonst
+   * bliebe die Debug-Truhe unsichtbar. Rückgabe: Slot oder -1 (voll).
+   */
+  ensureOpenAt(x: number, z: number): number {
+    if (!this.hasClosedAt(x, z)) this.spawn(x, z);
+    return this.openAt(x, z);
+  }
+
   /** Startet die SSOT-Öffnung an einem konkreten Slot (gemeinsamer Kern). */
   private openSlot(s: ChestSlot): number {
     s.ssot = { ageMs: 0, lidDone: false, burstDone: false };
@@ -607,6 +630,16 @@ export class ChestStage {
    */
   openAt(xM: number, zM: number): number {
     return this.logic.openAt(xM, zM);
+  }
+
+  /**
+   * Öffnung mit Spawn-Nachzug (ensure, K3): hebt die Bühne an der Ereignis-
+   * Position, wenn der Spawn fehlt (Debug-Kette debugOpenChest schreibt nur
+   * chestOpenEvents) — im regulären Spiel bitgleich zu openAt (Spawn kam
+   * vorher über chestSpawnEvents).
+   */
+  ensureOpenAt(xM: number, zM: number): number {
+    return this.logic.ensureOpenAt(xM, zM);
   }
 
   /**
