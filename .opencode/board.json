@@ -43479,10 +43479,16 @@
       "id": 25271,
       "title": "m11-render3d-wisp-glimmer-dither K1: Vorher — Glimmer-Probe (Puls-Frames, Dither-Sweep, Halo-Scan)",
       "description": "Abnahmekriterium: scripts/m11-wisp-glimmer-probe.mjs (NEU, deterministisch, Seed fix) misst (1) Puls-Frame-Sequenz 2–3 s an 2 Nah-Ankern + 1 Mitteldistanz-Anker mit Puls-Metrik (Leuchtpunkt-Luma-Min/Max je Periode), (2) Dither-Ring-Sichtbarkeit über Distanz (Kern-vs-Stipple je Blob), (3) Halo-Bodenabstand-Scan über alle 150 Wisps; 2 Läufe bitgleich (deterministischer Teil), Beleg-JSONs in ~/games/.evidence/m11-render3d-wisp-glimmer-dither/ mit --tag=vorher. Owner: gameplay-dev. Kontrolleur: reviewer.",
-      "column": "doing",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T12:03:28Z",
+          "by": "build",
+          "text": "doing → done: K1 done: Probe scripts/m11-wisp-glimmer-probe.mjs committed (f03b2273), 2 Läufe bitgleich (partAHash 0f749881dc1d88a3 cross-run), Gates G1/G2/G4/G5 PASS, G3 (Halo-Bindung, worst +0.0143 m) als Befund für K2. Belege ~/games/.evidence/m11-render3d-wisp-glimmer-dither/. Supervisor-Steer befolgt: kein weiteres Probe-Feintuning."
+        }
+      ],
       "created": "2026-11-30T11:34:32Z",
-      "updated": "2026-11-30T11:34:32Z"
+      "updated": "2026-11-30T12:03:28Z"
     },
     {
       "id": 25272,
