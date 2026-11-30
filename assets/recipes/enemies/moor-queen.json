@@ -1,0 +1,15 @@
+{
+  "name": "moor-queen",
+  "kind": "character",
+  "image": "/home/ai/games/.assetforge/done/20261130-083814-moor-queen-konzept-0bfa/moor-queen-konzept_v1.png",
+  "move": "walk",
+  "px": 512,
+  "dirs": 8,
+  "frames": 8,
+  "elev": 35,
+  "advanced": {
+    "height_m": 2.5
+  },
+  "_lane": "m11-assets-enemies-forge-rest K2: Konzept-zuerst (Variante v1) als neuer Hebel gegen die B1-Limitierung (887c Heck-Kegel, 4765 NOT_ANIMATED); Rezept-Heimat assets/recipes/enemies/moor-queen.json (Area der Lane, bosses/ ist fremdgeclaimed)",
+  "_ergebnis": "FAIL ~2/5 (Klotz-/sinnlos-Lesung, Lane-Sicht 2026-11-30, Belege ~/games/.evidence/m11-assets-enemies-forge-rest/moor-queen/): Konzept v1 gut, 3D/Biped-Rig macht Krumm-Klotz; B1-Limitierung erneut bestaetigt. Naechste Hebel-Stufe (Prop ohne Rig + proc-anim) = offene Dom/Lead-Entscheid aus m11-assets-boss-bridge."
+}
