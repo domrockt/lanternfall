@@ -39,7 +39,7 @@ import type { HeroId } from "./hero";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer, wispRuinAnchors } from "./details";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
-import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, loadBossTextures } from "./bosses";
+import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, bootMoorQueenPropProbe, loadBossTextures } from "./bosses";
 import {
   createHudOverlay,
   demoHudCoreState,
@@ -1491,12 +1491,22 @@ if (typeof window !== "undefined") {
   // ?mock=1 (Debug-Mock, erzeugt im Quellen-Gate von createRenderer).
   // Kein stiller Auto-Boot auf dem Mock mehr.
   const q = new URLSearchParams(location.search);
+  // Lane m11-render3d-main-moorkoenig-bind (K2, Folgebedarf Punkt 1 der Lane
+  // m11-render3d-moorkoenig-procanim-bind): ?propProbe=moor-queen bootet NUR den
+  // Moorkönig-Prop/ProcAnim-Probelauf (bootMoorQueenPropProbe, bosses.ts — gleiche
+  // Szene/Licht-Welt wie bootBellGolemPropProbe) statt des Spiel-Renders. NUR
+  // Render-/Probe-Pfad: ohne Param (oder mit anderem Wert) bitgleich, kein
+  // Spielverhalten geändert. bootBellGolemPropProbe bleibt bewusst Probe-only.
+  const propProbe = q.get("propProbe") === "moor-queen";
   const simBind = q.get("sim") === "bind";
   const mockDebug = q.get("mock") === "1";
-  if (!simBind && !mockDebug) {
+  if (propProbe) {
+    bootMoorQueenPropProbe();
+  } else if (!simBind && !mockDebug) {
     throw new Error(
       "[lf3d] Keine Quelle beim Boot: ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
     );
+  } else {
+    createRenderer(simBind ? { simSource: createSimBindSource() } : {});
   }
-  createRenderer(simBind ? { simSource: createSimBindSource() } : {});
 }
