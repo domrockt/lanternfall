@@ -118,12 +118,18 @@ nach der Messung — Tempo-Regeln 27.11.).
 **ABNAHME: Kachel-Wiederholung messbar gesenkt (0 → 10,04 meanPairDiff,
 Korrelation 1,0 → 0,84), Naht <= Kontrolle-Grenze, Tests grün.**
 
-- AD-Urteil: art-director-Subagent zur Kontaktbogen-Abnahme gestartet
-  (Sichtprüfung weit/nahe gegen „Kachel-Wiederholung sichtbar gemindert, Naht
-  frei“); Urteil lag bei Lane-Ende (Abschlussbudget Supervisor) noch nicht vor
-  → **offener Punkt**: AD-Sichtprüfung nachholen und Urteil hier ergänzen.
-  Messseitig sind alle Grenzen erfüllt (Tabelle oben); Vorher-Kontaktbögen der
-  Vorgänger-Lane: `~/games/.evidence/m11-worldgen-groundtex-feinschliff/`.
+- AD-Urteil: **PASS — Note 4** (art-director-Subagent, Kontaktbogen weit/nahe):
+  1. Wiederholung gemindert: nahe großflächig unregelmäßiges Makro ohne
+     lesbares Kachel-Raster; Varianten-Mikro nur weiche Ton-Unterschiede im
+     4x-Zoom, kein Schachbrett im Großbild.
+  2. Naht frei: keine geraden Helligkeits-/Struktur-Sprünge an 32-m-Grenzen
+     (weit wie nahe); Probe 18,25 <= 32,17 deckt sich mit dem Bild.
+  3. Erhalt bestätigt: Makro-Felder/Risse lesbar, Stimmung unverändert.
+  4. Beobachtung (nicht blockierend): weit-Zoom zeigt in Nass-Patches schwache
+     blockige Ton-Blotches (vermutlich Varianten-Grenzen im feuchten Bereich) —
+     beobachten, falls spätere Varianten kontrastreicher werden.
+  5. Fremd-Lane-Vermerk: Laternen-Lichtkreis (nahe) wirkt klein/tight vs.
+     ZIELBILD → an Licht-Lane gemeldet, hier nicht gewertet.
 - Verlaufsnote: bis 01:52 lief ein paralleler Resume-Prozess („Versuch 3“)
   in diesem Worktree (Checkpoint 6ce9b817: feinschliff-Generator 1:1,
   Probe-`--shots`-Modus, erste Kontaktbögen, `nachher-vormerge.json`); seit
@@ -132,7 +138,8 @@ Korrelation 1,0 → 0,84), Naht <= Kontrolle-Grenze, Tests grün.**
 
 ## Offene Punkte
 
-- AD-Sichtprüfung (Kontakt bogen weit/nahe) steht aus — Messung/Tests/Belege
-  vollständig; Urteil bitte in dieser Datei ergänzen (Abschnitt K4).
+- AD-Beobachtungspunkt (nicht blockierend): schwache blockige Ton-Blotches in
+  Nass-Patches beim weit-Zoom — bei künftigen Varianten-Erweiterungen beachten.
+- Laternen-Lichtkreis klein/tight vs. ZIELBILD → fremde Licht-Lane (gemeldet).
 - Die Nachher-Messung nutzt die 4×4-Chunk-Metrik der Probe (Daten-Ebene);
   eine In-Game-Langkamera-Belegung bei Bewegung war nicht Teil des Auftrags.
