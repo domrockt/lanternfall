@@ -40320,34 +40320,51 @@
       "id": 23639,
       "title": "m11-render3d-mondlicht-schatten-budget K1: Vorher-Probe Schatten-Pass (Dreiecke/Calls + Attribution)",
       "description": "Probe scripts/m11-schatten-budget-probe.mjs auf dem Guard-/m25-Muster: Minute-25-Fenster, native 1280×720, iGPU-Renderer-String-Pflicht (Mesa Intel RPL-S, kein SwiftShader). Misst Schatten-Pass des Mond-DirectionalLight (ΔDreiecke, ΔDraw-Calls vs. Layer ohne Schatten-Licht). Akzeptanzgrenzen VOR der Messung fixieren: Ziel ~16 % Dreiecke / 3 Calls Richtung 0 (amortisiert). Evidence nach ~/games/.evidence/m11-render3d-mondlicht-schatten-budget/. Baseline-JSON committen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T04:26:15Z",
           "by": "build",
           "text": "todo → doing: Lane-Start (Versuch 2): K1 Vorher-Probe. Karten #23639-#23642 aus reserviertem Block."
+        },
+        {
+          "at": "2026-11-30T04:41:21Z",
+          "by": "build",
+          "text": "doing → review: K1 PASS: Probe neu (Guard-Muster), Vorher 3 Calls/57176 Tris/15,7% = Guard-Ref exakt, RPL-S, 0 JS-Fehler. Commit 2df90d85. Belege ~/games/.evidence/m11-render3d-mondlicht-schatten-budget/schatten-budget-before.json"
         }
       ],
       "created": "2026-11-30T04:25:51Z",
-      "updated": "2026-11-30T04:26:15Z"
+      "updated": "2026-11-30T04:41:21Z"
     },
     {
       "id": 23640,
       "title": "m11-render3d-mondlicht-schatten-budget K2: Fix lights.ts — Update-Takt/Cull-Radius/Auflösung",
       "description": "Hebel in src/render3d/lights.ts (Mond-DirectionalLight): Shadow-Map-Update-Takt (z. B. jede 2. Frame) und/oder Auflösung/Cull-Radius — der Hebel mit belegtem Gewinn (~16 % Dreiecke, 3 Calls Richtung 0 zusätzliche, amortisiert). Erhalt: Laterne am Spieler, Reaktions-Wraps, vWorld-Grenz-Regex, bestehende lights.ts-Test-Pins unverändert; Kernlicht-Optik bytegleich außerhalb der Schatten-Parameter. Visuell: Schatten am Boden/Held bleibt lesbar (Kontaktbeleg 2 Zoom-Shots).",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T04:52:12Z",
+          "by": "build",
+          "text": "todo → review: K2 umgesetzt: Shadow-Update-Takt 2 in lights.ts (autoUpdate=false + needsUpdate-Fenster, moonShadowNeedsUpdate rein/1-basiert). Commit 1b480959. Build rc=0, Suite 4495 grün. Visueller Kontaktbeleg folgt mit K4-After-Probe (2 Zoom-Shots)."
+        }
+      ],
       "created": "2026-11-30T04:25:51Z",
-      "updated": "2026-11-30T04:25:51Z"
+      "updated": "2026-11-30T04:52:12Z"
     },
     {
       "id": 23641,
       "title": "m11-render3d-mondlicht-schatten-budget K3: Tests render3d-schatten-budget.test.ts",
       "description": "tests/render3d-schatten-budget.test.ts pinnt den Mechanismus: Update-Takt/Cull-Parameter, Determinismus der Schatten-Sichtbarkeit (gleicher Seed → gleiche Sichtbarkeitsentscheidung), Erhalt-Pins (Laterne, castShadow=false bei Punktlichtern) bleiben grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T04:52:12Z",
+          "by": "build",
+          "text": "todo → review: K3: tests/render3d-schatten-budget.test.ts (5 Pins: Takt rein/deterministisch, Amortisierung ≤1,5 Calls/≥40% Reduktion, Rig-Erhalt). Commit 6bbea78c, grün."
+        }
+      ],
       "created": "2026-11-30T04:25:51Z",
-      "updated": "2026-11-30T04:25:51Z"
+      "updated": "2026-11-30T04:52:12Z"
     },
     {
       "id": 23642,
