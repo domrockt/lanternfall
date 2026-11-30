@@ -136,6 +136,20 @@ Kriterien 1–3 + ZIELBILD + REF-effekt-winter, Note je Signatur, FAIL mit Hebel
 
 (offen)
 
+## Run-Ende 12:51Z (Versuch 1, ordentlich ohne .lane-done)
+
+**Erledigt:** K1 (#25311, Commit 26969d77) + K2-Vorbereitung (#25312-Vorbereitung, Commit
+folgt) — Probe deterministisch mit Stub-Robustheit (Edit 1/2), Vorher-Lauf `--tag=vorher`
+gegen den IST-Stand (prozeduraler Fallback, rc=1 = korrektes FAIL-Signal), Greentore iGPU/
+Gegner/fx-p95/NearWhite/Caps, Bewertungsraster mit Fallback-Referenzwerten.
+
+**Blockiert (K2-K4):** `merge-m11-render3d-fx-sprites-bind` hängt an der Claim-Regeneration
+(fx.ts/weaponsVfx.ts stehen wieder in meinen Globs, Eskalation 12:24Z, kein Polling nach
+Supervisor-Steer 12:46Z). **Nächster Resume:** 1) `git fetch` + Merge-Check, 2) falls Merge
+auf main: main→Lane-Sync (Präzedenz m10-balance-damp-test) → Probe `--tag=sprites-bind`
+= eigentlicher Vorher → K2 AD-Bewertung (Raster steht), 3) falls Claim immer noch blockiert:
+einmalige erneute Meldung an Dora/argus, dann ohne `.lane-done` beenden.
+
 ## Belege
 
 - `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/` (Probe-JSON/PNGs)
