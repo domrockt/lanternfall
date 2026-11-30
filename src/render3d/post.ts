@@ -166,10 +166,13 @@ export const GLOW_CHROMA_FLOOR_KMAX = 3.5;
 // Zielwert via festem Gitter-Sweep {0.16, 0.20, 0.24} gewaehlt (Probe --sweep,
 // Regel VOR der Messung: kleinster Gwert mit Kern-Chroma frost ≥ 0.18 UND ew ≥
 // 0.18 UND Near-White ≤ 4.16 % UND soul nicht unter Ist — AD-Entscheid >= 4/5
-// bleibt das eigentliche Tor, K4). Beleg-Override ?kuehlfloor=off|<wert>
-// (Muster ?encode=pow) fuer Vorher/Nachher- und Sweep-Belege.
+// bleibt das eigentliche Tor, K4): GEMESSEN 0.16 → frost 0.20+ / ew 0.1817 /
+// soul 0.1106 (= Ist), 0.20 → frost 0.262 / ew 0.1986 / soul 0.1194,
+// 0.24 → frost 0.2942 / ew 0.2412 / soul 0.0812 (Kern-Selektions-Verschiebung).
+// PICK 0.16 (Beleg m11-post-frost-ew-sweep.json). Beleg-Override
+// ?kuehlfloor=off|<wert> (Muster ?encode=pow) fuer Vorher/Nachher-Belege.
 
-export const KUEHL_LESE_FLOOR_TARGET = 0.2;
+export const KUEHL_LESE_FLOOR_TARGET = 0.16;
 export const KUEHL_LESE_BAND = { lo: 0.28, peakLo: 0.36, peakHi: 0.52, hi: 0.68 } as const;
 export const KUEHL_LESE_KMAX = 3.5;
 
