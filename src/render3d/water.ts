@@ -601,7 +601,6 @@ export const MUSHROOM_MIRROR_COLOR = 0x59ffe6;
 /** Gauß-Radius des Rest-Halos (m) um den Spiegelpunkt. */
 export const MUSHROOM_MIRROR_RADIUS_M = 1.2;
 /** Mix-Gain des Tupfers Richtung uMushroomCol (Kappe). */
-export const MUSHROOM_MIRROR_MIX = 0.5;
 /** Kap-Radius (m, lateral) der gespiegelten Kap-Ellipse. */
 export const MUSHROOM_CAP_R_M = 0.18;
 /** Streckung der Kap-Ellipse in Sicht-Richtung (Foreshortening, dimensionslos). */
@@ -614,6 +613,27 @@ export const MUSHROOM_STUMP_W_M = 0.07;
 export const MUSHROOM_STUMP_MAX_M = 1.2;
 /** Mix-Gain der Stummel-Silhouette Richtung Dunkel (uDeepCol · 0.55). */
 export const MUSHROOM_STUMP_MIX = 0.5;
+
+// --- K6 Muss-Korrekturen (art-director-FAIL 3.5/5, 2026-11-30: „der geforderte
+// türkise Glow fehlt völlig … der Block liest sich als dunkler Monolith") ---
+
+/** Mix-Gain der Kap-Ellipse Richtung uMushroomCol — kräftiger (Kap-Rim liest). */
+export const MUSHROOM_MIRROR_MIX = 0.8;
+/**
+ * Weicher türkiser Gauß-Glow um die Wasserlinie-Basis des Pilzes (Muss 1c:
+ * „weicher teal Halo im Wasser um die Pilz-Basis"). Eigener Term, NICHT in
+ * mushroomMirrorAt — der w2-Pin „kein Smear an der Ellipsenkante < 0.03"
+ * bleibt unangetastet.
+ */
+export const MUSHROOM_GLOW_RADIUS_M = 1.6;
+/** Mix-Gain des Basis-Glows Richtung uMushroomCol. */
+export const MUSHROOM_GLOW_MIX = 0.35;
+/** Halbweite der türkisen Spiegel-Säule entlang R → Pilz-Basis (Muss 1b). */
+export const MUSHROOM_COLUMN_W_M = 0.22;
+/** Weiche Kante der Spiegel-Säule (m). */
+export const MUSHROOM_COLUMN_SOFT_M = 0.06;
+/** Mix-Gain der Spiegel-Säule Richtung uMushroomCol. */
+export const MUSHROOM_COLUMN_MIX = 0.3;
 
 /** Eine Leuchtpilz-Quelle für setMushroomLights (Welt-Meter). */
 export interface MushroomLight {
@@ -692,6 +712,66 @@ export function mushroomStumpAt(
   return su >= 0 && su <= stumpLen && sv <= MUSHROOM_STUMP_W_M ? 1 : 0;
 }
 
+/**
+ * Weicher türkiser Basis-Glow [0..1] an der Weltposition (wx, wz) — K6 Muss 1c
+ * (art-director 30.11.): Gauß um die Wasserlinie-Basis des Pilzes (mx, mz),
+ * NICHT um den Spiegelpunkt — der w2-Pin „kein Smear an der Ellipsenkande“
+ * (mushroomMirrorAt < 0.03) bleibt unangetastet. JS-Spiegel zum Shader-Term.
+ * Rein funktional, deterministisch.
+ */
+export function mushroomBaseGlowAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  mx: number,
+  mz: number,
+): number {
+  void camX; void camY; void camZ;
+  const d2 = (wx - mx) * (wx - mx) + (wz - mz) * (wz - mz);
+  return Math.exp(-d2 / (MUSHROOM_GLOW_RADIUS_M * MUSHROOM_GLOW_RADIUS_M));
+}
+
+/**
+ * Türkise Spiegel-Säule [0..1] an der Weltposition (wx, wz) — K6 Muss 1b: weiche
+ * Röhre (Halbweite MUSHROOM_COLUMN_W_M, weiche Kante MUSHROOM_COLUMN_SOFT_M)
+ * entlang des Segments Spiegelpunkt R → Pilz-Basis, damit die Säule zwischen
+ * Kap-Spiegel und Basis türkis LIEST (statt grau-blauer Monolith). JS-Spiegel
+ * zum Shader-Term. Rein funktional, deterministisch.
+ */
+export function mushroomColumnAt(
+  camX: number,
+  camY: number,
+  camZ: number,
+  wx: number,
+  wz: number,
+  mx: number,
+  mz: number,
+  height: number,
+): number {
+  const h = Math.max(height, 0.05);
+  const t = camY / (camY + h);
+  const rx = camX + t * (mx - camX);
+  const rz = camZ + t * (mz - camZ);
+  const toMx = mx - rx;
+  const toMz = mz - rz;
+  const Lm = Math.hypot(toMx, toMz) || 1e-5;
+  const dirMx = toMx / Lm;
+  const dirMz = toMz / Lm;
+  const px = wx - rx;
+  const pz = wz - rz;
+  const su = px * dirMx + pz * dirMz;
+  const sv = Math.abs(px * -dirMz + pz * dirMx);
+  const stumpLen = Math.min(Lm, MUSHROOM_STUMP_MAX_M);
+  if (su < 0 || su > stumpLen) return 0;
+  const k = Math.max(
+    0,
+    Math.min(1, (MUSHROOM_COLUMN_W_M - sv) / (2 * MUSHROOM_COLUMN_SOFT_M)),
+  );
+  return k * k * (3 - 2 * k);
+}
+
 // ---------- Schilf-Spiegel (Lane m11-render3d-water-ufer-w2, K2) ---------------
 
 /**
@@ -715,8 +795,12 @@ export const REED_MIRROR_MAX = 16;
 export const REED_MIRROR_WIDTH_FACTOR = 0.35;
 /** Mix-Gain der Silhouette Richtung uDeepCol·0.85 (night — dunkler als Wasser). */
 export const REED_MIRROR_MIX = 0.5;
-/** Mix-Gain der Glint-Flecken Richtung uGlintCol. */
-export const REED_MIRROR_GLEAM = 0.28;
+/** Mix-Gain der Glint-Flecken Richtung uGlintCol — K6 Muss 2 kräftiger. */
+export const REED_MIRROR_GLEAM = 0.55;
+/** Fleck-Anker an der Halm-Basis: nur Zellen im ersten REED_FLECK_BASE_M des
+ * Strichs tragen Glint (K6 Muss 2: „direkt an die Halm-Basen kleben, aktuell
+ * teils schwebend"). */
+export const REED_FLECK_BASE_M = 0.9;
 /** Fleck-Zellgröße entlang des Strichs (m). */
 export const REED_MIRROR_FLECK_M = 0.14;
 /** Fleck-Schwelle des Zell-Hashs (Anteil der Zellen mit Glint). */
@@ -785,6 +869,8 @@ export function reedMirrorFleckAt(
   const segz = tz - rz;
   const L = Math.hypot(segx, segz) || 1e-5;
   const s = ((wx - rx) * segx + (wz - rz) * segz) / (L * L);
+  // K6 Muss 2: Fleck nur nahe der Halm-Basis (klebt an, schwebt nicht).
+  if (s * L > REED_FLECK_BASE_M) return 0;
   const cell = Math.floor((s * L) / REED_MIRROR_FLECK_M);
   const hash = reedHash(cell + reedIndex * 131, reedIndex, 555);
   return hash >= REED_MIRROR_FLECK_THR ? 1 : 0;
@@ -1369,6 +1455,8 @@ void main() {
   // JS-Spiegel: mushroomMirrorAt / mushroomStumpAt (formelgleich).
   float mushGlow = 0.0;
   float mushStump = 0.0;
+  float mushColumn = 0.0;
+  float mushBase = 0.0;
   for (int mi = 0; mi < ${MUSHROOM_MIRROR_MAX}; mi++) {
     if (float(mi) >= uMushroomCount) break;
     vec4 mp = uMushrooms[mi];
@@ -1393,11 +1481,24 @@ void main() {
     float sv = abs(dot(dd, vec2(-dirM.y, dirM.x)));
     float stumpLen = min(Lm, ${MUSHROOM_STUMP_MAX_M.toFixed(4)});
     if (su >= 0.0 && su <= stumpLen && sv <= ${MUSHROOM_STUMP_W_M.toFixed(4)}) mushStump += mp.w;
+    // K6 Muss 1b: türkise Spiegel-Säule — weiche Röhre um R → Basis.
+    if (su >= 0.0 && su <= stumpLen) {
+      float colT = clamp((${MUSHROOM_COLUMN_W_M.toFixed(4)} - sv) / ${(2 * MUSHROOM_COLUMN_SOFT_M).toFixed(4)}, 0.0, 1.0);
+      mushColumn += mp.w * colT * colT * (3.0 - 2.0 * colT);
+    }
+    // K6 Muss 1c: weicher türkiser Gauß-Glow um die Wasserlinie-Basis.
+    vec2 db = vWorld.xz - mp.xy;
+    mushBase += mp.w * exp(-dot(db, db) / ${(MUSHROOM_GLOW_RADIUS_M * MUSHROOM_GLOW_RADIUS_M).toFixed(4)});
   }
   mushGlow = min(mushGlow, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
   col = mix(col, uMushroomCol, mushGlow * ${MUSHROOM_MIRROR_MIX.toFixed(2)});
   mushStump = min(mushStump, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
   col = mix(col, uDeepCol * 0.55, mushStump * ${MUSHROOM_STUMP_MIX.toFixed(2)});
+  // K6: Säule + Basis-Glow LASTEN (Stummel bleibt als dunkle Linie lesbar).
+  mushColumn = min(mushColumn, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
+  mushBase = min(mushBase, 1.0) * step(${RIM_BLEND_THRESHOLD.toFixed(2)}, blend);
+  col = mix(col, uMushroomCol, mushColumn * ${MUSHROOM_COLUMN_MIX.toFixed(2)});
+  col = mix(col, uMushroomCol, mushBase * ${MUSHROOM_GLOW_MIX.toFixed(2)});
 
   // Schilf-Spiegel (K2 dieser Lane): schmale dunkle Striche (Halm-Silhouetten)
   // von der Wasserlinie zur Kamera gezogen, mit einzelnen hellen Glint-Flecken
@@ -1420,8 +1521,10 @@ void main() {
     if (distance(vWorld.xz, rC) <= rHalfW) {
       reedSil = 1.0;
       float rL = sqrt(rL2);
-      float rCell = floor((dot(rD, rSeg) / rL2) * rL / ${REED_MIRROR_FLECK_M.toFixed(4)});
-      if (cellHash(vec2(rCell + float(ri) * 131.0, float(ri) * 0.731 + 555.0)) >= ${REED_MIRROR_FLECK_THR.toFixed(2)}) {
+      float rAlong = (dot(rD, rSeg) / rL2) * rL;
+      float rCell = floor(rAlong / ${REED_MIRROR_FLECK_M.toFixed(4)});
+      // K6 Muss 2: Fleck nur nahe der Halm-Basis (klebt an, schwebt nicht).
+      if (rAlong <= ${REED_FLECK_BASE_M.toFixed(4)} && cellHash(vec2(rCell + float(ri) * 131.0, float(ri) * 0.731 + 555.0)) >= ${REED_MIRROR_FLECK_THR.toFixed(2)}) {
         reedFleck = 1.0;
       }
     }
