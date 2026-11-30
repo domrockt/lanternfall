@@ -305,7 +305,12 @@ vec3 applyMist(vec3 col, vec3 world) {
   float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
   col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
   float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
-  float mist = clamp((0.5 - world.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;
+  // Restbedarf m11-render3d-nebel-senken (requests.md, K3-R2): Mist NUR in Senken
+  // — Höhenkurve 0.5/0.7 → -0.15/0.55 (Codelogik 1:1 wie details.ts): volles
+  // Gewicht ab y ≤ -0.70 (Senken bis -1.35), 0 ab y ≥ -0.15 — Kuppen (+0.42) und
+  // nahes Requisiten-Umfeld (y ≈ 0) bleiben frei. Gegenprobe: Probe
+  // mist-senke/mist-kuppe/mist-anchor (Kühlheit B−R je groundBand).
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};

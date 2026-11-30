@@ -112,7 +112,30 @@ Nachher (sweep0 = Best, `flatgreen-sweep0.json`):
 
 ## K3 — Mist-Höhenkurve (#23423)
 
-(folgt)
+applyMist im TOON_HEAD, GENAU EINE Zeile (1:1 Codelogik wie details.ts Z. 454, dort
+bereits committed):
+
+`float mist = clamp((0.5 - world.y) / 0.7, 0.0, 1.0) * mistPatch * 0.5;`
+→ `float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;`
+
+Mist nur unter y = −0,15 (volles Gewicht ab y ≤ −0,70; Feld-Senke −1,35), Kuppen
+(+0,42) und Prop-Umfeld (y ≈ 0) frei.
+
+Gegenprobe (`flatgreen-nachher-k3.json`, cold vs. K2-Stand `flatgreen-nachher-k2.json` …
+Kühlheit B−R des groundBands, kleiner = wärmer):
+
+| Pose (y) | cool K2-Stand (Kurve 0.5/0.7) | cool nach K3 (−0.15/0.55) | Richtung |
+|---|---|---|---|
+| mist-kuppe (+0,42) | −16,0 | **−8,9** | entnebelt ✓ |
+| mist-anchor (+0,3) | −22,0 | **−15,6** | entnebelt ✓ |
+| mist-senke (−1,35) | +32,2 | +32,2 | bleibt dunstig ✓ |
+
+senke−kuppe-Delta 41,1 (vor K1 39,9) — Senke liest weiterhin deutlich dunstiger; Anker/
+Kuppe wärmen um ~6–7 Punkte sichtbar ab. Sichtprüfung mist-senke: dunkle Senke mit
+blaugrauer Dunst-Wasche (Shot Evidence). Kuppen-/Anchor-Rest-Kühlheit ist Terrain
+unterhalb −0,15 im Blickfeld (legitim — dort soll Mist sein).
+
+(folgt: K4)
 
 ## K4 — Tests + AD-Kontaktbogen (#23424)
 
