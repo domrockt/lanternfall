@@ -59,10 +59,35 @@ die Bindung (fremde Karte) drehrt. Nah-Shots: `shots/abnahme/m11-geroell-steine.
 
 `tests/render3d-geroell-props.test.ts`: Rezept-Schema, Tri-Budget (≤ 1000/GLB),
 Präsenz im Import-Pfad (neuester Schmiede-Job je Rezept, GLB-Accessor-Tris =
-Rezept-Eintrag, < 8 MB; stiller Skip ohne Schmiede-Verzeichnis).
+Rezept-Eintrag, < 8 MB; stiller Skip ohne Schmiede-Verzeichnis). 5/5 grün.
 
 Abnahme-Nah-Shots: `shots/abnahme/m11-geroell-steine.png`,
-`shots/abnahme/m11-geroell-platte.png` — Sichturteil art-director: (offen)
+`shots/abnahme/m11-geroell-platte.png` — art-director-Sichturteil:
+
+| Prop | Runde | Note | Beleg |
+|---|---|---|---|
+| geroell-steine | 1 | **4/5 PASS** (Facetten klar, MID COOL GREY, Moos korrekt; Anm.: LICHT-Pass-Speckles = Renderpass, beobachten) | Job 6fcb + Nah-Shot |
+| geroell-platte | 1 | 3/5 FAIL (Durchsicht im Spalt, rechteckig/spiegelsymmetrisch, Top nicht heller) | Job 44a0 |
+| geroell-platte | 2 | **4/5 PASS** (alle 3 Fixes erledigt; Anm.: Facetten minimal weicher als steine, kein Blocker) | Job 6325 + Nah-Shot |
+
+Platte v3 = 3. Forge-Runde (neuer Fehlermodus je Runde: Farbe/Löcher → Spalt/
+Symmetrie → PASS), Fixes laut art-director ins Rezept übernommen; Stopp-Regel
+respektiert (kein 3× derselben Fehlversuchs).
+
+## Ergebnis / Übergabe an die Bindungs-Karte
+
+- Beide Rezepte gemäß Briefing geschmiedet, gemessen und abgenommen:
+  geroell-steine 966 Tris, geroell-platte 994 Tris (Ziel niedrig-dreistellig,
+  Chunk-Budget 5000 → ≥ 5 Instanzen je Chunk).
+- GLBs liegen in der Schmiede: `done/20261130-020224-geroell-steine-6fcb/`,
+  `done/20261130-022233-geroell-platte-6325/` — der bestehende glbJobDir-Mechanismus
+  (vite.config.ts planPropsGlbCopy: „15 Prop-GLBs nach dist/v2/props kopiert“,
+  Build 02:16Z) findet die Rezepte über den Namensbestandteil; für die Bindung
+  an Worldgen-TypeIds (Wandfuß-Platzierung + AO-Band) sind
+  `src/render3d/propsGltf.ts` (PROP_GLB_BINDINGS) + Tests nach dem Merge
+  merge-m11-props-pilz-dezimierung nötig — bewusst DRAUSSEN (Disjunkt-Schnitt).
+- Kein Bedarf-Eintrag in ~/games/.assetforge/requests.md nötig: Re-Render war
+  aus der Lane heraus möglich (3 Forge-Runden, alle Pass-GLBs vorhanden).
 
 ## Offene Punkte / Schnitt nach außen
 

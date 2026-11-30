@@ -88,7 +88,7 @@ describe("Geröll-Rezepte: Schema (K3 Pin 1)", () => {
       expect(r.description.length).toBeGreaterThan(200);
       // Moor-Palette kühles Gestein (Briefing), art-director-Richtung der
       // abgenommenen Props: Facetten-Top am hellsten, ein Körper, kein Speckle.
-      expect(r.description).toContain("cool grey");
+      expect(r.description.toLowerCase()).toContain("cool grey");
       expect(r.description).toContain("one solid body");
       expect(r.description).toContain("no speckles");
     });
