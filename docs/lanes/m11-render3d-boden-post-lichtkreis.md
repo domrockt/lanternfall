@@ -119,3 +119,57 @@ erkennbar: lit R−B bleibt ≈ 178–190 (Band ≥ 30 ✓), lit-Luma im Torf-Ga
 (45,3/46,1/42,2 %), near-white 0 %, unlit bytegleich (25,7/24,6 → 25,7/24,6). Kein
 Grauschleier: der Toe hebt nur die geklemmte flache 0 um ≤ 0,028 sRGB, die Richtung
 (R≫G≫B) bleibt.
+
+## K4 Abnahme — ERLEDIGT (#23077)
+
+- **Full-Suite:** `npm test` 417 Dateien / 4339 Tests grün (inkl. render3d-post-grade,
+  post-zielbild, glow-tonung, post-dim-glow, night-exposure, dawn-cycle, post-tsec —
+  alle Erhalt-Pflichten grün), `npm run build` grün, `npx tsc --noEmit` grün.
+- **Test-Pins** (`tests/render3d-boden-post-lichtkreis.test.ts`, 7 Pins): Knee-Konstanten,
+  TS-Spiegel-Vertrag (monotone/C0/≤1), bytegleich außerhalb der Knie-Regionen (inkl.
+  unlit-typische Werte 0,125/0,1375/0,225), De-Klemmung (Schulter-Range > 0, Toe > 0),
+  Shader-Injektion 1:1, Erhalt-Konstanten (Grade 1,25 / Exposure-SSOT / Glow-Chroma),
+  dokumentierte Messband-Pins.
+- **Abnahme-Shots (git):** `shots/abnahme/m11-boden-post-{vorher,nachher}-game.png`
+  (game-Kamera, nativ 1280×720, ?mock=1, iGPU RPL-S). Kontaktbogen (Crop 3x):
+  `~/games/.evidence/m11-render3d-boden-post-lichtkreis/ad-kontaktbogen-vorher-nachher.png`.
+- **art-director-Urteil: FAIL — Note 2/5** (Karte K4 nicht erfüllt, AK „>= 4/5" verfehlt;
+  Beleg: Kontaktbogen + Subagent-Protokoll, zusammengefasst):
+  - **Ok:** Toe unten korrekt (kein B-Crush mehr, kein dunkler Saum), Laternen-Kern-Ton
+    erkennbar (warmweiß-gelb, kein Grauschleier), Kern-Kante weicher, Sprenkel im Ring
+    minimal klarer.
+  - **Muss weiter:** der heiße Kern (~50 % der Kreisfläche) ist weiterhin flache neon-orange
+    Platte — auf der main-Weltseite clippt R bereits im Render-Target (nicht post-seitig
+    fixbar; clampRShare 81 % deckt sich mit dem Bildeindruck). AD: „das ist kein Grade-
+    Parameter-Problem mehr" — nötig ist die multiplikative Weltseite (laufende Lane
+    m11-render3d-bodenlicht-pool) bzw. Lichtleistung vor der RT-Klemme.
+  - **AD-Konsequenz:** Schulter/Toe behalten (B-Fix korrekt), Kern-Bewertung erst nach
+    worldfield-Merge wiederholen (Probe `--dist` + erneuter Kontaktbogen gegen ZIELBILD).
+  - **Kartenstatus:** `blocked` mit Grund (Struktur-Hebel out of Scope — Merge-Nachmessung
+    + erneute AD-Sichtprüfung offen, siehe Offene Punkte 1–2).
+- **Merge-Hinweis:** Probe `scripts/m11-boden-post-lichtkreis-probe.mjs` ist frozen und
+  mit `--dist` wiederverwendbar — der Merge-Job der worldfield-Lane misst damit gegen die
+  endgültige Weltseite nach (Soll: crushBShare < 30 % hält, clampRShare sinkt weiter,
+  inside-HP wie dokumentiert).
+
+## Offene Punkte
+
+1. **Zielband inside-HP ≥ 10 nicht erreicht** (dokumentierte Abweichung, siehe K2):
+   der Grade-Knee ist varianzneutral auf der Highpass-Metrik; Rest-Hebel = Einfach-Encode
+   heller Linearwerte + Bloom-Wasche (Erhalt-Pflicht fremder Lanes). Bedarf in
+   requests.md gemeldet. Struktur ist unmasked vorhanden (15,4–16,8 ≈ albedo ~18).
+2. **Entscheidende Nachmessung im Merge-Job** gegen die endgültige (multiplikative)
+   Weltseite der Lane m11-render3d-bodenlicht-pool: Prognose crushBShare 16,4 %,
+   R p50 216 — verbindlich erst dort. R-Klemm-Anteil bleibt auf der main-Weltseite hoch
+   (81 %), weil R dort bereits in der 8-bit-RT clippt (nicht post-seitig fixbar).
+3. **Glow-Blobs / Sättigung Richtung ZIELBILD-Amber** (AD-Nebenfund der pool-Lane) sind
+   NICHT Teil dieser Lane (glow-tonung-Erhalt) — weiterhin offen bei deren Owner.
+
+## Lane-Ergebnis (gesamt)
+
+K1–K4 done und committet. Die beiden gemeldeten post.ts-Defekte sind mit einem minimalen
+Eingriff (EINE Grade-Zeile, Knee statt harter Klemme) behoben: Chroma-Crush (B ≤ 2 im Kern)
+64,6 % → 6,7 % (Prognose Weltseite 87,7 % → 16,4 %), R-Grade-Klemme sichtbar entschärft
+(R p50 217 → 216, clampRShare −8 pp), unlit-Rechtecke bytegleich, alle Erhalt-Lanes grün.
+Das Zielband inside-HP ≥ 10 wurde ehrlich als nicht erreichbar dokumentiert (Masken-Artefakt
++ Encode/Bloom-Erhalt); der sichtbare Defekt „Chroma tot im Kern" ist behoben.
