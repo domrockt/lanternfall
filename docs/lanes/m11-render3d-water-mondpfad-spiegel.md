@@ -96,3 +96,14 @@ seit w2 K2 (`88d6da31` + Fix `69096a93`), gleicher Uniform-Weg wie `setMushroomL
 Beleg: `verif-mondpfad-probe.json` Abschnitt `reed` (reedUniformCount 16, measured 3,
 notWater 0). Der frozen Probe der Vorgänger-Lane misst Schilf nicht (Metrik fehlt dort) —
 deshalb ist der w2-Probe der Belegträger, siehe Zentraler Befund.
+
+**K4-Zusatz (eigener Nachweis, Pixel-/Shot-Ebene):** direkter Crop-Vergleich
+(Spiel-Crop 480×270+240+135, 2× nearest, `~/tmp/m11-rmwms-{w2before,verif}-crop.png`):
+im w2-Before-Shot (`~/games/.evidence/m11-render3d-water-ufer-w2/before-shore.png`,
+„uReeds absent") stehen die Schilf-Horste ohne jede Spiegelung im Wasser und der
+Mond liest sich als weicher Blob; im Verif-Shot
+(`~/games/.evidence/m11-water-mondpfad-spiegel/verif-mondpfad-shore.png`) stehen
+unter den rechten Horsten dunkle Silhouetten-Striche mit Glint-Flecken, die
+Mondpfad-Dash-Kette ist gebrochen sichtbar, oben links liest sich der türkise
+Pilz-Glow. Der Spiegel-Pixelanteil > 0 ist damit auf zwei Wegen belegt
+(Uniform-Metrik accentFracMean 0.337 + Shot-Sichtprüfung gegen den Before-Stand).
