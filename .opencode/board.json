@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23413,
+  "next": 23417,
   "cards": [
     {
       "id": 1,
@@ -39923,6 +39923,42 @@
       ],
       "created": "2026-11-30T00:49:38Z",
       "updated": "2026-11-30T02:23:55Z"
+    },
+    {
+      "id": 23413,
+      "title": "m11-render3d-bodenlicht-pool K1: Vorher-Beleg — Probe + Highpass-Metrik im Laternenkreis",
+      "description": "Probe m11-render3d-bodenlicht-pool-probe.mjs: Nah-Shot mock=1 iGPU, Highpass inside/outside im Lichtkreis, Akzeptanzgrenzen vor After-Lauf festgelegt. AK: JSON+2 Shots in ~/games/.evidence/, Grenzen in Lane-Doku.",
+      "column": "done",
+      "notes": [
+        "lane #22520, Commit b020bc6e; Reviewer PASS (Scope/Messbasis geprüft), K1 Belege in ~/games/.evidence/."
+      ]
+    },
+    {
+      "id": 23414,
+      "title": "m11-render3d-bodenlicht-pool K2: Kern-Fix — Lantern-Pool multiplikativ (worldfield.ts)",
+      "description": "worldfield.ts: additiver LANTERN_GROUND_GAIN -> multiplikativer Modulator mix(1,MULT,pow(lant,SHAPE)). AK: unlit-Pfad bitgleich, lit-Luma im Torf-Gate-Band 33-55%, kein R-Clip (Peak <= 0.7 linear), Probe belegt Struktur im Kreis.",
+      "column": "done",
+      "notes": [
+        "lane #22521, Commits 187161df/3813517e (worldfield-Fix) + 8af6b619 (Doku); Reviewer PASS — Logik 1:1-Spiegel, unlit bitgleich, No-Clip-Peak 0,7527, Scope sauber. Struktur-Gate falsifiziert und ehrlich dokumentiert."
+      ]
+    },
+    {
+      "id": 23415,
+      "title": "m11-render3d-bodenlicht-pool K3: Test tests/render3d-bodenlicht-pool.test.ts",
+      "description": "Vitest: Struktur-Metrik im Kreis >= Schwelle gegenueber before, Luma-Korridor, Rezept-Determinismus (TS-Spiegel lanternGroundLightTerm). AK: npx vitest run gruen.",
+      "column": "done",
+      "notes": [
+        "lane #22522, Commit 9864d9eb; Reviewer PASS + Tests 20/20 (inkl. Fremd-Test), tsc OK."
+      ]
+    },
+    {
+      "id": 23416,
+      "title": "m11-render3d-bodenlicht-pool K4: Nachher-Beleg + Abnahme",
+      "description": "Nachher-Nah-Shot wie K1 + art-director >= 4/5 gegen ZIELBILD-Boden, Kontaktbogen 2 Shots, Lane-Doku + .lane-done. AK: AD-PASS, Belege in ~/games/.evidence/.",
+      "column": "blocked",
+      "notes": [
+        "AD-Abnahme FAIL 2/5 (Beleg: shots/abnahme/ + AD-Nachmessung Ratio 1,26 < 1,15x): Struktur-Hebel liegt in post.ts — out of Lane-Scope, Folge-Karte in requests.md gemeldet. After-Probe 4/5 Gates grün, After-Shot als Ist-Beleg committet; Lane in .lane-done mit ehrlichem Ergebnis geschlossen."
+      ]
     }
   ]
 }

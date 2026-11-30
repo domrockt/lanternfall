@@ -169,20 +169,56 @@ export const FIELD = field;
 // dist 14, fov 25) ≈ 11 m → Ziel-Durchmesser 1,7–2,2 m ⇒ R = 1,6 m.
 
 /** Sichtbarer Radius des warmen Laternen-Lichtkreises AUF DEM BODEN (m).
- *  Hergeleitet (K2, 2. Iteration aus Gate-Messung): Post-Pipeline dimmt die
- *  Kette um ~35 % ⇒ Terrain-Mid 0,9 → 1,35 und LANTERN_GROUND_GAIN 1,2. Das
- *  Gate misst Spalten mit luma ≥ 40 %; bei Falloff 1−(rho/R)², Gain 1,75 und
- *  unbelichtet ~19,5 % liegt die 40-%-Grenze bei rho ≈ 0,436·R (s ≥ 0,81)
- *  ⇒ Ziel-Durchmesser 1,65–2,2 m (15–20 % von ~11 m Sichtfeld) ⇒ R = 2,45 m
- *  (K2-Iteration 3, Gate: 12,3 % bei R = 2,0 — 15 % ⇒ rho = 1,05 m ⇒ R = 2,42).
- *  Kern ≈ 2,1 m ≈ 19 %, weicher Halo bis 2,45 m. */
+ *  Hergeleitet (K2 boden-licht-zielbild): Gate-Messung → R = 2,45 m beim
+ *  ADDITIVEN Peak (licht 1 + 1,75·lant, Kern clipte an der 8-bit-RT).
+ *
+ *  Lane m11-render3d-bodenlicht-pool (K2): Radius bleibt beim gate-kalibrierten
+ *  2,45 m. Mess-Kalibrierung (Probe, Basis m11-world-boden-detail): der
+ *  Versuch, den Radius für den multiplikativen Modulator auf 3,4 m zu
+ *  reskalieren (Kontur-Modell rho* 0,73×), MAß DIESE überschreit — gemessene
+ *  Kontur 22,3 % Bildbreite (Band 15–20 %). Kalibrierung aus derselben Messung:
+ *  die 40 %-Kontur skaliert näherungsweise linear mit R → 22,3 %·(2,45/3,4)
+ *  ≈ 16,1 % (Band-Mitte). Verbindliche Messung: Probe --gate
+ *  (Kontur-Ehalt before−1,0 pp). */
 export const LANTERN_GROUND_RADIUS_M = 2.45;
 
-/** Verstärkung des Laternen-Terms im Terrain-Licht (ramp + lant·GAIN) —
- *  lit/unlit-Luminanz-Verhältnis ≈ ZIELBILD (47 % / 21 % ≈ 2,2). K2-Iteration 3
- *  (Gate-Messung): Kern-Luminanz muss 40–55 % erreichen, lit/unlit 1,85 → 2,3
- *  ⇒ (1,35 + G)/1,35 = 2,3 ⇒ G = 1,75. */
-export const LANTERN_GROUND_GAIN = 1.75;
+/** Verstärkung des Laternen-Terms im Terrain-Licht — MULTIPLIKATIVER Modulator
+ *  (Lane m11-render3d-bodenlicht-pool K2, Bedarf m11-world-boden-detail 19:35Z:
+ *  der additive Term `ramp + lant·GAIN` drückte den Kern ins Clippen — das
+ *  Terrain schreibt linear in die 8-bit-RT: `(0,31·2,75·1,35)^2,2 ≈ 1,36 > 1`
+ *  → der R-Kanal (Wärme) war im ganzen Kern FLACH = strukturlose Waschung;
+ *  zusätzlich klemmt die Grade-Stufe (post.ts) bei sRGB 0,9).
+ *
+ *  Wert-Historie (jede Stufe verbindlich, kein Suchlauf):
+ *   GAIN 1,75 additiv (K2 boden-licht-zielbild) — Kern-Peak 2,75: lit/unlit
+ *   2,3 ✓, aber R-Clip → Bodentextur im Kreis weg (art-director FAIL 3,5).
+ *   MULT 2,1 + SHAPE 0,75 (diese Lane): Peak-Linear `(0,31·2,1·1,35)^2,2 ≈
+ *   0,75` → heller Texel (+13 % rel) = 0,98 < 1 → kein RT-Clip; sRGB ≈ 0,91
+ *   mildert die Grade-Klemme (0,9) auf die hellsten Texeln. SHAPE 0,75 hebt
+ *   den mid-Falloff (breitere helle Kernfläche) und hält die 40 %-Luma-Kontur
+ *   (Kreis-Durchmesser). Prognose Kern-Luma ≈ 45–50 % (Torf-Gate-Band 33–55 ✓),
+ *   unlit-Pfad bitgleich (lant = 0 → Faktor 1). */
+export const LANTERN_GROUND_MULT = 2.1;
+
+/** Kurvenform des Modulators: pow(lant, SHAPE) — < 1 hebt den mid-Falloff
+ *  (breitere helle Kernfläche), Peak unverändert (Headroom bleibt). */
+export const LANTERN_SHAPE = 0.75;
+
+/**
+ * 1:1-Spiegel von `ramp * mix(1.0, LANTERN_MULT, pow(lant, SHAPE))` in
+ * TERRAIN_FRAG (Test-Pin K3): multiplikativer Bodenlicht-Modulator.
+ */
+export function lanternGroundLightTerm(ramp: number, lant: number): number {
+  const l = Math.min(1, Math.max(0, lant));
+  return ramp * (1 + (LANTERN_GROUND_MULT - 1) * Math.pow(l, LANTERN_SHAPE));
+}
+
+/** Linearer Spitzenwert des Bodenlichts im Kern (Kanal-Produkt hoch 2.2 —
+ *  Terrain-Shader schreibt linear). No-Clip-Invariante: ≈ 0,7527 (RT-Grenze 1.0
+ *  plus Grade-Klemme bei sRGB 0.9, siehe oben). */
+export function lanternGroundLinearPeak(): number {
+  return Math.pow(TORF_TINT.tone.night[0] * LANTERN_GROUND_MULT * LANTERN_WARM_TINT[0], 2.2);
+}
 
 /**
  * 1:1-Spiegel von lanternTerm() in TERRAIN_FRAG: horizontaler Abstand zur
@@ -273,7 +309,8 @@ vec3 applyMist(vec3 col, vec3 world) {
   return mix(mix(col, uMist, mist), uFog, fog);
 }
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
-const float LANTERN_GAIN = ${LANTERN_GROUND_GAIN.toFixed(2)};
+const float LANTERN_MULT = ${LANTERN_GROUND_MULT.toFixed(2)};
+const float LANTERN_SHAPE = ${LANTERN_SHAPE.toFixed(2)};
 // Lane m11-render3d-boden-licht-zielbild: Laternenkreis auf dem BODEN —
 // horizontaler Abstand zur Laternen-Achse, quadratischer Ease-out 1−(rho/R)²
 // → 0 am Radius (breiter heller Kern + weicher Halo, keine harte Kante, kein
@@ -289,7 +326,14 @@ vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
   float d = dot(n, normalize(uLightDir));
   float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
   float lant = lanternTerm(world);
-  float light = ramp + lant * LANTERN_GAIN;
+  // Lane m11-render3d-bodenlicht-pool K2: MULTIPLIKATIVER Modulator statt des
+  // additiven Terms "ramp + lant * LANTERN_GAIN" — der additive Peak (2,75)
+  // clipte den R-Kanal an der 8-bit-RT (linear > 1) und machte den Kern zur
+  // strukturlosen Waschung. mix(1, MULT, pow(lant, SHAPE)) bleibt ≤ 2,1 →
+  // Peak-Linear 0,75 (Headroom, s. Konstanten-Kommentar), Textur bleibt.
+  // Unbelichtet bitgleich: lant = 0 → Faktor 1. TS-Spiegel:
+  // lanternGroundLightTerm() (Test-Pin).
+  float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
   // Wärme im Kreis kräftiger orange (ZIELBILD: #a96e3b–#c48041, R/B ≈ 2,7):
   // B-Kanal stärker abgesetzt als vorher (0,8 → 0,58), R-Stange hoch (1,2 → 1,35).
   // Unbelichteter Grund NEUTRAL-leicht-kühl (MOON_GROUND_TINT — vorher blau
