@@ -343,9 +343,9 @@ uniform vec3 uNightFog; // Lane m11-render3d-nah-fog: Nacht-Nebel-Ton (PAL 4 nig
 uniform float uTime;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 ${NEAR_FOG_GLSL}
-vec3 applyMist(vec3 col, vec3 world) {
+vec3 applyMistK(vec3 col, vec3 world, float fogKeep) {
   float dist = length(world - uCamPos);
-  float fog = clamp(dist / 200.0, 0.0, 1.0); // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
+  float fog = clamp(dist / 200.0, 0.0, 1.0) * fogKeep; // Distanznebel verstärkt (K3 Hebel 3) — unangetastet
   col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
   float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
   // Restbedarf m11-render3d-nebel-senken (requests.md, K3-R2): Mist NUR in Senken
@@ -356,6 +356,9 @@ vec3 applyMist(vec3 col, vec3 world) {
   float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
+// fogKeep = 1.0 ist bitgleich zum alten applyMist (Kulisse-Fix-Lane: nur die
+// fog-reduzierten role-3/4-Quads nutzen den Keep-Hebel).
+vec3 applyMist(vec3 col, vec3 world) { return applyMistK(col, world, 1.0); }
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
 const float LANTERN_MULT = ${LANTERN_GROUND_MULT.toFixed(2)};
 const float LANTERN_SHAPE = ${LANTERN_SHAPE.toFixed(2)};
@@ -370,7 +373,7 @@ float lanternTerm(vec3 world) {
   float x = min(1.0, rho / LANTERN_GROUND_R);
   return 1.0 - x * x;
 }
-vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
+vec3 applyToonRampK(vec3 albedo, vec3 n, vec3 world, float mid, float low, float fogKeep) {
   float d = dot(n, normalize(uLightDir));
   float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
   float lant = lanternTerm(world);
