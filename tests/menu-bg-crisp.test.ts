@@ -80,7 +80,12 @@ describe("vignetteBgLayout – Fuellung schliesst die View (0 sichtbarer Rand)",
 });
 
 describe("Szenen-Quelle – kein setDisplaySize mehr auf der Vignette", () => {
-  const SCENES = ["CharSelect", "Results", "Credits"] as const;
+  // m11-scenes-titel-charselect-v2 (Grafik-Todo 3.8): CharSelect nutzt seit
+  // der v2-Umstellung NICHT mehr addVignetteBg, sondern den v2-Moor-Nacht-
+  // Grund (ensureMoorNightBackdrop, src/scenes/Title.ts) — ZIELBILD-Bild-
+  // sprache wie die Run-Szene v2. Results/Credits bleiben beim crispen
+  // v1-Vignette-Pfad (unveraendert zu m10-menubg-crisp).
+  const SCENES = ["Results", "Credits"] as const;
 
   it.each(SCENES)("%s nutzt addVignetteBg und streckt die Vignette nicht mehr", (scene) => {
     const src = readFileSync(`src/scenes/${scene}.ts`, "utf8");

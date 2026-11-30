@@ -31,4 +31,10 @@ Renderer-String im JSON).
 
 ## Offene Punkte / Meldepflichten
 
-- (leer, wird je Befund ergaenzt)
+- Fremd-Datei-Anpassung (begruendet): `tests/menu-bg-crisp.test.ts` — der statische
+  Quell-Check "CharSelect nutzt addVignetteBg" pinnte die v1-Darstellung, die diese
+  Lane laut Auftrag ersetzt (v2-Moor-Grund statt flacher Vignette). CharSelect wurde
+  aus der SCENES-Liste entfernt (Results/Credits unveraendert), Begründung im Test-
+  Kommentar. Bedarf ist in `~/games/.dispatch/requests.md` gemeldet. Der Test prüft
+  nur Quelletext, kein Verhalten — das Verhalten (crispe Vignette) bleibt für
+  Results/Credits von vignette-bg.ts abgedeckt (unveraendert, keine Edits dort).
