@@ -14,15 +14,23 @@
  *   - greenLumaMean: mittlere Luma (0..1) genau dieser grünen Pixel — „hell“.
  *   - groundBand: unteres Bild-Drittel (nächster Boden 6–15 m) — flatGreenPct,
  *     lumaMean, R/G/B-Mittel, cool (B−R) des Bodenbands.
+ *   - Nebel-Metrik (Restbedarf m11-render3d-nebel-senken): deterministischer
+ *     Feld-Scan (fieldProbe, GANZES Feld) → tiefste Zelle (Senke) + höchste
+ *     (Kuppe) + Sim-Anker (Prop-Umfeld, y ≈ 0); je Pose groundBand cool/luma —
+ *     Kühlheit (B−R) steigt mit Mist-Anteil (uMist = kühles Blaugrau).
+ *     Erwartung nach K3 (Mist-Band -0.15/0.55): cool(senke) − cool(kuppe) ↑,
+ *     cool(anchor) ↓ Richtung cool(kuppe) — vorher (Kurve 0.5/0.7) ist der
+ *     Anker fast so kühl wie die Senke.
  *
  * ZIELBILD-Referenz (worldfield.ts-Kommentar boden-licht-zielbild): unbelichteter
  * Boden #2d3326–#4e392b, Luma 15–25 %, R > B. Ziel dieser Lane: flatGreenPct N/O
  * deutlich unter der Baseline-Spanne (Korridor nach K1-Messung pinnen, in der
  * Lane-Doku dokumentiert).
  *
- * Nebel-Metrik (Senke/Kuppe/Prop-Umfeld) misst SEPARAT das unveränderte, bewährte
- * scripts/m11-nebel-senken-probe.mjs (frozen, dist-basiert) mit --out in das
- * Evidence-Verzeichnis dieser Lane — hier NICHT dupliziert.
+ * Nebel-Metrik (Senke/Kuppe/Prop-Umfeld) läuft HIER integriert (eigener Feld-Scan),
+ * damit der Scan deterministisch über das GANZE Feld geht — das fremde
+ * scripts/m11-nebel-senken-probe.mjs scannt nur ±32 m um den wandernden Sim-Anker
+ * und hat die Senke bei diesem Stand verfehlt (Beleg K1, min h = 0,038 statt −1,07).
  *
  * KEIN FPS-/Echtzeit-Skript → OHNE flock:
  *   node scripts/m11-boden-flatgreen-probe.mjs --tag=vorher
@@ -52,11 +60,19 @@ const TAG = arg("tag", "vorher");
 const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-boden-flatgreen")));
 const VW = 1280;
 const VH = 720;
-/** Kanten-Sichten wie im scene-vs-target-Messlauf der AD-Lane (N/O-Nähe). */
+/** Kanten-Sichten wie im scene-vs-target-Messlauf der AD-Lane (N/O-Nähe) —
+ *  senke/kuppe/anchor werden dynamisch per Feld-Scan ergänzt. */
 const VIEWS = [
   { name: "kante-nord", cam: "game", pose: [64, 125.5] },
   { name: "kante-ost", cam: "game", pose: [125.5, 8.0] },
 ];
+
+/** Nebel-Scan: Feld-Innenbereich (Kartenrand-Kulisse-Band außen vor gelassen —
+ *  deren Graben/Cliffs dominieren die Extrema, K1-Befund: min −1,57 @ z=4;
+ *  natürliche Feld-Senke ≈ −1,07 liegt im Innenraum). */
+const SCAN_FROM = 12;
+const SCAN_TO = 116;
+const SCAN_STEP = 2;
 
 const result = {
   script: "scripts/m11-boden-flatgreen-probe.mjs",
@@ -178,6 +194,59 @@ try {
     const data = await page.evaluate(() => document.querySelectorAll("canvas")[0].toDataURL("image/png"));
     writeFileSync(resolve(OUT, `flatgreen-${TAG}-${view.name}.png`), Buffer.from(data.split(",")[1], "base64"));
   }
+
+  // ---- Nebel-Metrik: Feld-Scan → senke/kuppe/anchor -------------------------
+  const scan = await page.evaluate(({ from, to, step }) => {
+    let min = { h: Infinity, x: 0, z: 0 };
+    let max = { h: -Infinity, x: 0, z: 0 };
+    let n = 0;
+    for (let z = from; z <= to; z += step) {
+      for (let x = from; x <= to; x += step) {
+        const h = window.__lf3d.fieldProbe(x, z).h;
+        n++;
+        if (h < min.h) min = { h, x, z };
+        if (h > max.h) max = { h, x, z };
+      }
+    }
+    return { min, max, cells: n };
+  }, { from: SCAN_FROM, to: SCAN_TO, step: SCAN_STEP });
+  result.heightScan = scan;
+
+  const anchor = await page.evaluate(() => {
+    const a = window.__lf3d.anchor;
+    return a ? { x: a.x, z: a.z } : { x: 64, z: 64 };
+  });
+
+  const mistViews = [
+    { name: "mist-senke", pose: [scan.min.x, scan.min.z] },
+    { name: "mist-kuppe", pose: [scan.max.x, scan.max.z] },
+    { name: "mist-anchor", pose: [anchor.x, anchor.z] },
+  ];
+  for (const view of mistViews) {
+    await page.evaluate(([cam, pose]) => {
+      window.__lf3d.sight.setCamera(cam);
+      window.__lf3d.sight.setPose(pose[0], pose[1]);
+    }, [view.cam ?? "game", view.pose]);
+    await page.waitForTimeout(700);
+
+    const groundY = await page.evaluate(([x, z]) => window.__lf3d.fieldProbe(x, z).h, view.pose);
+    const stats = await page.evaluate(STATS_FN, { groundFrom: 0.55 });
+    stats.pose = view.pose;
+    stats.groundY = Math.round(groundY * 100) / 100;
+    result.views[view.name] = stats;
+
+    const data = await page.evaluate(() => document.querySelectorAll("canvas")[0].toDataURL("image/png"));
+    writeFileSync(resolve(OUT, `flatgreen-${TAG}-${view.name}.png`), Buffer.from(data.split(",")[1], "base64"));
+  }
+
+  // Nebel-Gegenprobe: Kühlheits-Delta Senke−Kuppe und Anker-Nähe an Kuppe.
+  const gb = (n) => result.views[n]?.groundBand ?? {};
+  result.mistGates = {
+    senkeKuppeCoolDelta: gb("mist-senke").cool != null && gb("mist-kuppe").cool != null
+      ? Math.round((gb("mist-senke").cool - gb("mist-kuppe").cool) * 100) / 100 : null,
+    anchorKuppeCoolDelta: gb("mist-anchor").cool != null && gb("mist-kuppe").cool != null
+      ? Math.round((gb("mist-anchor").cool - gb("mist-kuppe").cool) * 100) / 100 : null,
+  };
 } catch (err) {
   result.errors.push(String(err));
 } finally {
@@ -187,5 +256,5 @@ try {
 }
 
 writeFileSync(resolve(OUT, `flatgreen-${TAG}.json`), JSON.stringify(result, null, 2));
-console.log(JSON.stringify({ views: result.views, errors: result.errors, renderer: result.rendererString }, null, 2));
+console.log(JSON.stringify({ views: result.views, heightScan: result.heightScan, mistGates: result.mistGates, errors: result.errors, renderer: result.rendererString }, null, 2));
 process.exit(result.errors.length === 0 && result.rendererValid ? 0 : 1);
