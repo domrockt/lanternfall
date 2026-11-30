@@ -64,6 +64,12 @@ export interface FxTaskBreakdown {
   specMs: number;
   /** addFrames (Canvas-Erzeugung + putImageData/FillRect + Registrierung) gesamt (ms). */
   addMs: number;
+  /** Phasen innerhalb addMs (K3 atlasbake): Canvas createElement/getContext, */
+  createMs: number;
+  /** createImageData+Pixel-Loop+putImageData bzw. fillRect-Fallback, */
+  paintMs: number;
+  /** textures.addCanvas je Frame. */
+  registerMs: number;
   /** Registrierte Texturen. */
   keys: number;
 }
@@ -101,13 +107,20 @@ interface FxDef {
 /** Paletten-INDEX → CSS-Farbe. */
 const hex = (i: number): string => "#" + PAL[i].toString(16).padStart(6, "0");
 
+/** Phasen-Akkumulator je createFxTextures-Aufruf (Probe-Hook K3, Lane
+ *  m11-ladezeit-atlasbake): Canvas-Churn vs Paint vs Textur-Registrierung. */
+const fxFramePhases = { createMs: 0, paintMs: 0, registerMs: 0 };
+
 function addFrame(scene: Phaser.Scene, key: string, rows: string[], w: number, h: number): void {
   if (scene.textures.exists(key)) return;
+  const tCreate = performance.now();
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
+  fxFramePhases.createMs += performance.now() - tCreate;
+  const tPaint = performance.now();
   if (typeof ctx.createImageData === "function" && typeof ctx.putImageData === "function") {
     // Schneller Pfad (echter Browser, K3 m11-gfx-ladezeit-bake): EIN
     // putImageData statt ~2,1 Mio 1x1-fillRects (~1,9 s auf dem Redmi Pad).
@@ -147,7 +160,10 @@ function addFrame(scene: Phaser.Scene, key: string, rows: string[], w: number, h
       }
     }
   }
+  fxFramePhases.paintMs += performance.now() - tPaint;
+  const tRegister = performance.now();
   scene.textures.addCanvas(key, canvas);
+  fxFramePhases.registerMs += performance.now() - tRegister;
 }
 
 /** Zeichen → Palettenindex: 0-9 a-v (a=10 … v=31). */
@@ -2522,6 +2538,9 @@ export function createFxTextures(scene: Phaser.Scene): void {
   const addMs = { v: 0 };
   const specMs = { v: 0 };
   const keys = { v: 0 };
+  fxFramePhases.createMs = 0;
+  fxFramePhases.paintMs = 0;
+  fxFramePhases.registerMs = 0;
   const timedUnpack = (def: FxBakedDef): FxDef => {
     const t0 = performance.now();
     const out = unpackBakedDef(def);
@@ -2557,7 +2576,7 @@ export function createFxTextures(scene: Phaser.Scene): void {
       }
       timedAdd(key, timedUnpack(def));
     }
-    publishFxBreakdown({ baked: true, unpackMs: unpackMs.v, specMs: 0, addMs: addMs.v, keys: keys.v });
+    publishFxBreakdown({ baked: true, unpackMs: unpackMs.v, specMs: 0, addMs: addMs.v, createMs: fxFramePhases.createMs, paintMs: fxFramePhases.paintMs, registerMs: fxFramePhases.registerMs, keys: keys.v });
     return;
   }
   // Fallback ohne Bake-Daten: prozedurale Generierung (altes Verhalten).
@@ -2568,7 +2587,7 @@ export function createFxTextures(scene: Phaser.Scene): void {
   for (const [key, def] of Object.entries(specs)) {
     timedAdd(key, def);
   }
-  publishFxBreakdown({ baked: false, unpackMs: 0, specMs: specMs.v, addMs: addMs.v, keys: keys.v });
+  publishFxBreakdown({ baked: false, unpackMs: 0, specMs: specMs.v, addMs: addMs.v, createMs: fxFramePhases.createMs, paintMs: fxFramePhases.paintMs, registerMs: fxFramePhases.registerMs, keys: keys.v });
 }
 
 /** Gebackene Frame-Zeilen ("|" = Zeilentrenner) zurueck zu Zeilen-Arrays. */
