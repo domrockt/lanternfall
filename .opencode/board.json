@@ -47052,7 +47052,7 @@
       "id": 27878,
       "title": "m11-render3d-ufer-saum-maskenscan K1: Frozen-Probe-Artefakte reproduzieren + Messdefinition fixieren",
       "description": "Artefakte der frozen Probe m11-ufer-saum-terrain-probe.mjs am aktuellen main belegen: rng widthPx=78 px (tCross-Extrapolation), mp Kontur=0 px (festes Fenster s=+0.5 vs Wasserlinie s≈+1.4), S Kantenschärfe=74 px (Luma>0.35 hinter Wasserlinie). Je Zahl ins Vorher-JSON (~/games/.evidence/m11-render3d-ufer-saum-maskenscan/vorher.json). Messdefinition des neuen Skripts fixieren: Masken-Scan über Wasserlinie statt fester Zellgrenze; Kanten-Breite aus der Alpha-Maske statt dark-threshold-Laufweite. AK: Vorher-JSON mit 3 belegten Zahlen + Messdefinition in Lane-Doku.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T21:02:07Z",
@@ -47063,16 +47063,21 @@
           "at": "2026-11-30T22:45:45Z",
           "by": "build",
           "text": "doing → review: Commit 18f10016. Frozen-Probe-Artefakte auf main reproduziert: rng 78 px (tCross-Extrapolation, Profil max 0.38 < thr 0.5), mp Kontur 0 (fixes Zellfenster s=+0.5), S 74/null (dark-threshold 0.35 auf hellem Moorland). Belege: ~/games/.evidence/m11-render3d-ufer-saum-maskenscan/frozen/vorher-probe.json, Renderer iGPU, 0 JS-Fehler, 2x frameAt(7.25) bitgleich. Messdefinition in docs/lanes fixiert."
+        },
+        {
+          "at": "2026-11-30T23:23:41Z",
+          "by": "build",
+          "text": "review → done: Commit 18f10016, Reviewer PASS. Frozen-Probe-Artefakte auf main reproduziert (rng 78 px, mp 0 px, S null/39 px) und Messdefinition des neuen Skripts im Lane-Doku fixiert. Kein src-Edit."
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T22:45:45Z"
+      "updated": "2026-11-30T23:23:41Z"
     },
     {
       "id": 27879,
       "title": "m11-render3d-ufer-saum-maskenscan K2: Skript scripts/m11-ufer-saum-maskenscan.mjs (NEU)",
       "description": "Neues Probe-Skript (eigener Dateiname, kein Konflikt mit frozen Probe): misst an denselben 6 Ufern (N/O/S/W + rng + exakter mondpfad-Viewpoint) Saumbreite beidseitig + Konturbreite via Masken-Scan; deterministisch (Seed fix), --tag-Parameter, Ausgabe-JSON mit Renderer-String (iGPU-Pflicht, SwiftShader ungültig). AK: Skript läuft, 2 Läufe gleicher Seed bitgleich, JSON mit Renderer-String, 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T21:02:07Z",
@@ -47088,16 +47093,21 @@
           "at": "2026-11-30T22:45:45Z",
           "by": "build",
           "text": "doing → review: Commits c741fc24 + bf69ca5b. scripts/m11-ufer-saum-maskenscan.mjs: Masken-Scan (Wasser→Land im Bild), Saum 1-px-Lauf ab Linie (Land > Binnenland-Baseline+0.10), Kontur als RIM-Band am Luma-Peak (kein Dark-Threshold, kein Zellbezug). 6 Ufer (O/W/S/N + rng + mp), Seed 20261129, T 7.25, --tag. 2 Läufe bitgleich (JSON ohne tag/at + PNG-md5), Renderer ANGLE Intel RPL-S iGPU, errors []. Summary waterlinePx war sPx-Bug → snapPx/maskEdgePx korrigiert und neu gelaufen."
+        },
+        {
+          "at": "2026-11-30T23:23:41Z",
+          "by": "build",
+          "text": "review → done: Commits c741fc24 + bf69ca5b, Reviewer PASS. Skript scripts/m11-ufer-saum-maskenscan.mjs (Masken-Scan + 1-px-Saumlauf + RIM-Band), 2 Läufe bitgleich (JSON ohne tag/at/stage + PNG-md5), iGPU ANGLE Intel RPL-S, 0 JS-Fehler, --tag/--out, Kontaktbögen in shots/abnahme."
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T22:45:45Z"
+      "updated": "2026-11-30T23:23:41Z"
     },
     {
       "id": 27880,
       "title": "m11-render3d-ufer-saum-maskenscan K3: Zahlenbasis + Urteil gegen Zielkorridor",
       "description": "Soll/Ist gegen Zielkorridor (Saum <= 25–60 px beidseitig, Kontur 1–3 px) je Ufer; Vergleich zur frozen Probe (3 Artefakte weg?); Kontaktbogen-Shots (iGPU). Falls echter water.ts-Hebel sichtbar: Fix-Empfehlung (Datei, Konstante, erwarteter Gewinn) in Lane-Doku — kein src-Edit. AK: belastbare Saumbreiten-Zahl je Ufer als Entscheidungsgrundlage für den Lead.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T22:45:45Z",
@@ -47108,16 +47118,21 @@
           "at": "2026-11-30T22:49:01Z",
           "by": "build",
           "text": "doing → review: Commit 608a7ebd. Zahlenbasis im Lane-Doku-Abschnitt K3: Saum 5/5 messbare Ufer 0-2 px <=60 (O n/m), Kontur 2/5 im Band (N 2, mp 2), S 7 px (Plateau-/Kaikante, terrain/groundtex), W/rng null (kein RIM-Band am Linienpunkt). Artefakte: rng 78->0, mp 0->2, S 74->7. Urteil: kein water.ts-Hebel fuer den Saum belegt; S-Kontur gehoert in terrain/groundtex-Karte. Gates: build rc=0, 495 Dateien / 5028 Tests gruen (0 src-Edits)."
+        },
+        {
+          "at": "2026-11-30T23:23:41Z",
+          "by": "build",
+          "text": "review → done: Commit 608a7ebd, Reviewer PASS nach S1-Fix. Zahlenbasis+Urteil: Saum 5/5 messbare Ufer 0-2 px <= 60 (O n/m), Kontur 2/5 (N 2, mp 2), S 7 px (Plateau-/Kaikante), W/rng null. Artefakte rng 78->0, mp 0->2, S 39/74->7. Kein water.ts-Hebel für den Saum belegt."
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T22:49:01Z"
+      "updated": "2026-11-30T23:23:41Z"
     },
     {
       "id": 27881,
       "title": "m11-render3d-ufer-saum-maskenscan K4: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-ufer-saum-maskenscan.md (Vorher/Nachher, Messdefinition, Urteil, Belegpfade) + .lane-done (5–10 Zeilen Summary + Werte). AK: Suite+tsc grün, git status --ignored sauber, .lane-done committet, teamchat-Replies erledigt.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T22:49:01Z",
@@ -47128,10 +47143,20 @@
           "at": "2026-11-30T23:15:59Z",
           "by": "build",
           "text": "doing → review: Commit 7e776b3e (+7e75cee6 Fremd-Artefakt aus Supervisor-WIP zurückgesetzt). Doku-Abschluss: Abnahmetabelle alle 4 Kriterien PASS, 4 offene Punkte/Übergabe. Reviewer-FAIL S1 behoben: 74 px ist NICHT die frozen Probe, sondern der verworfene Masken-Scan-Lauf der Vorgänger-Lane (frozen JSON: land.thr0.35=39 px, water=null, Runs 24/15 px) — in K3/K4 + .lane-done korrigiert. pass=Lauf-Hygiene dokumentiert. .lane-done 10 Zeilen. Commit-Gate PASS (build rc=0, 5028 Tests, Secretscan 0)."
+        },
+        {
+          "at": "2026-11-30T23:22:58Z",
+          "by": "build",
+          "text": "Commits 7e776b3e + c8db5e7a (+7e75cee6 Fremd-Artefakt aus Supervisor-WIP zurückgesetzt). Doku-Abschluss: Abnahmetabelle alle 4 Kriterien PASS, 4 offene Punkte/Übergabe; .lane-done 10 Zeilen. Reviewer-FAILs behoben: (S1) 74 px ist NICHT frozen Probe, sondern verworfener Masken-Scan-Lauf der Vorgänger-Lane (frozen JSON land.thr0.35=39 px/water=null, Wrapper-Runs 24/15 px); (P5) .lane-done auf 10 Zeilen. pass=Lauf-Hygiene dokumentiert. Commit-Gate PASS (build rc=0, 5028 Tests, Secretscan 0)."
+        },
+        {
+          "at": "2026-11-30T23:23:41Z",
+          "by": "build",
+          "text": "review → done: Commits 7e776b3e + c8db5e7a (+7e75cee6 Fremd-Artefakt zurückgesetzt), Reviewer PASS, Commit-Gate PASS. Doku-Abnahmetabelle 4/4 PASS, .lane-done 10 Zeilen committet. Gates build rc=0, 495 Dateien/5028 Tests grün, Secretscan 0, 0 src-Edits."
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T23:15:59Z"
+      "updated": "2026-11-30T23:23:41Z"
     }
   ]
 }
