@@ -42215,34 +42215,51 @@
       "id": 24605,
       "title": "m11-render3d-scenert-halffloat K1: Vorher-Messung + Probe-Skript",
       "description": "Abnahme: frozen Probe scripts/m11-boden-post-lichtkreis-probe.mjs --label scenert-vorher laufen lassen (nur ausführen, nicht editieren) + eigenes Probe-Skript scripts/m11-scenert-halffloat-probe.mjs anlegen (inside-/outside-Highpass, R p50/p95, crushBShare, jsErrors, --tag-Modus). Baseline-JSON in ~/games/.evidence/m11-render3d-scenert-halffloat/. Erwartung: inside-HP ~6,45 (post-encode-Baseline).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T09:36:06Z",
           "by": "build",
           "text": "todo → doing: Lane-Start: Vorher-Messung mit frozen Probe + eigenes Probe-Skript."
+        },
+        {
+          "at": "2026-11-30T09:39:34Z",
+          "by": "build",
+          "text": "doing → review: Vorher-Messung committed (frozen Probe inside-HP 6,72, eigenes Probe 6,71, Baseline-JSON in ~/games/.evidence/m11-render3d-scenert-halffloat/). 0 jsErrors, iGPU."
         }
       ],
       "created": "2026-11-30T09:36:02Z",
-      "updated": "2026-11-30T09:36:06Z"
+      "updated": "2026-11-30T09:39:34Z"
     },
     {
       "id": 24606,
       "title": "m11-render3d-scenert-halffloat K2: SceneRT auf HalfFloatType",
       "description": "Abnahme: sceneRT in src/render3d/post.ts (Zeile ~813) auf HalfFloatType; main.ts Set/Resize-Pfade auf dtype-Konsistenz prüfen (setRenderTarget nur post.ts Z.777/813 + main.ts). Bloom-RTs unverändert. WebGL1-Fallback-Frage per Messung klären (iGPU-Pflicht). npx tsc --noEmit grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T09:39:34Z",
+          "by": "build",
+          "text": "todo → doing: K2 Start: sceneRT auf HalfFloatType (post.ts), main.ts Set/Resize prüfen, Bloom-RTs unverändert."
+        }
+      ],
       "created": "2026-11-30T09:36:02Z",
-      "updated": "2026-11-30T09:36:02Z"
+      "updated": "2026-11-30T09:39:34Z"
     },
     {
       "id": 24607,
       "title": "m11-render3d-scenert-halffloat K3: Nachher-Messung + Zielband",
       "description": "Abnahme: eigenes Probe-Skript --tag=nachher, Zielband inside-HP >= 10 (Vorher ~6,45), outside unverschlechtert. Erhalt-Pflicht verifiziert: crushBShare <= ~7 %, nearWhiteShare <= 4,16 %, kühle Kern-Chroma >= 0,05 via Probe-JSON. Bei Band-Verfehlung: Root-Cause + Restbefund in Lane-Doku (nicht in worldfield.ts editieren).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T09:43:44Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Messung gelaufen: inside-HP 6,88 — Zielband >= 10 VERFEHLT (verbindlich, kein Repeat: Abstand >> Varianz). Erhalt-Gates alle grün. Root-Cause in Lane-Doku."
+        }
+      ],
       "created": "2026-11-30T09:36:02Z",
-      "updated": "2026-11-30T09:36:02Z"
+      "updated": "2026-11-30T09:43:44Z"
     },
     {
       "id": 24608,
