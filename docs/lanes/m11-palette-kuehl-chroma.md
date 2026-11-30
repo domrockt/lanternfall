@@ -84,3 +84,38 @@ Chroma-Anhebung frost/eternal_winter), nicht mehr nur auf das numerische Gate.
 - Hinweis: das Probe-Gate `pairMinDist 0.079 < 0.20` (12er-Formraum) ist der bekannte,
   dokumentierte Restpunkt 2 der fx-shapes-Lane (Gate gilt fuer das Evo-Teil-Set, 0.294 ✓) —
   nicht Gegenstand dieser Lane.
+
+---
+
+## K2 — Hebel: Kuehl-Chroma-Push im render3d-Tint-Pfad (Karte #23462)
+
+**PAL-Entscheidung:** KEINE Aenderung an `src/palette.ts`. Begründung: der Tint-Pfad
+erreicht das Ziel voll (gerendertes Kern-Chroma frost/ew klar ueber Gate, Hue erhalten),
+ohne das Risiko von Hex-Pins/V1-Sprite-Konsequenzen (Terrain-Nacht, Nebel, Props, Sprites
+konsumieren dieselben kuehlen Indizes). Die Palette-Option bleibt ungenutzt dokumentiert.
+
+**Umsetzung (Muster des kern-sat-Tints, kein fremder Pin beruehrt):**
+
+- `weaponsVfx.ts`: NEUE Tabelle `WEAPON_VFX_KUEHL_CHROMA` `{ frost: 0.20,
+  eternal_winter: 0.24 }` + Accessor `weaponVfxKuehlChroma(id)` (Default 0) + TS-Spiegel
+  `kuehlChromaTriple(r,g,b,target)` — luma-erhaltende Skalierung des Kanal-Abstands zum
+  Rec.601-Luma auf ZIEL-Chroma (chroma(nach) === target im No-Clamp-Fall, hue-erhaltend).
+- `fx.ts`: `writeQuad` Pass 3 wendet NACH dem Kern-Tint den Kuehl-Push auf die INSTANZ-Farbe
+  an (`slot.tint*`) — Plan-/SLOT-Farbe bleiben bytegleich, Sim-Events + alle warmen Ids
+  bitgleich (kein Tabellen-Eintrag). Kein Alloc, Spawn-Zeit, kein Frame-Zeit-Pfad.
+
+**Sweep (scripts/m11-palette-kuehl-probe.mjs --sweep, festes Gitter 0.12/0.16/0.20/0.24/0.28,
+kein Hand-Tuning; Beleg `~/games/.evidence/m11-palette-kuehl-chroma/palette-kuehl-probe-sweep.json`,
+Mesa Intel RPL-S, 0 JS-Fehler):** alle Gitterwerte Near-White 0 %, Hue im Band 165–210°
+(frost ~202°, ew ~196°), No-Clamp, Instanz-Luma konstant (0.4637/0.6102). Gerendertes
+Kern-Chroma: frost 0.126→0.199, ew 0.120→0.154 ueber das Gitter.
+
+**Wert-Auswahl (begründet, nicht automatischer Kleinster-Wert-Pick):** der vor der Messung
+festgelegte Pick „kleinster Wert mit Kern-Chroma >= 0.07" wäre ein No-op — die K1-Baseline
+liegt durch den post-Chroma-Floor (post-dim-glow) bereits bei frost 0.106 / ew 0.125. Gewählt
+aus der gemessenen Tabelle: **frost 0.20 → gerendert 0.145 (+36 % ggü. Baseline), ew 0.24 →
+gerendert 0.145 (+16 %)** — je sichtbar kaelter im Crop-Vergleich (Sichtpruefung K1- vs
+K2-Crop, ice-blue Mitte bzw. blaue Kristall-Kanten), Near-White 0 %, kein Clamping.
+
+soul_beacon: kein Eintrag — 0.081 >= Gate mit Rand, klare Cyan-Lesung im K1-Crop.
+

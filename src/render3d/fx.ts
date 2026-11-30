@@ -63,7 +63,13 @@ import { SIM_EVENT, type SimEvent, type SimEventHandler, type SimEventRing } fro
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
 import type { WeaponVfxPlan } from "./weaponsVfx";
-import { WEAPON_FX_KIND, coreTintTriple, weaponVfxCoreTint } from "./weaponsVfx";
+import {
+  WEAPON_FX_KIND,
+  coreTintTriple,
+  weaponVfxCoreTint,
+  kuehlChromaTriple,
+  weaponVfxKuehlChroma,
+} from "./weaponsVfx";
 
 /**
  * Waffen-/Evo-FX (Lane m11-render3d-weapon-vfx-bind K3): die Ebene nimmt
@@ -920,6 +926,10 @@ export class FxLayer implements SimEventHandler {
     // Kern-Tint je Id (Lane m11-render3d-fx-kern-sat K2): Identitäts-Default
     // für alle Ids außerhalb WEAPON_VFX_CORE_TINT (ember-Guard bitgleich).
     const tint = weaponVfxCoreTint(plan.id);
+    // Kuehl-Chroma-Push je Id (Lane m11-palette-kuehl-chroma K2): Identitäts-
+    // Default 0 für alle Ids außerhalb WEAPON_VFX_KUEHL_CHROMA (Warm-Guard
+    // bitgleich); Anwendung beim Instanz-Farbschreiben in writeQuad.
+    const kuehlChroma = weaponVfxKuehlChroma(plan.id);
     // Mehr-Quad-Pfad (K2, FX_MULTI_QUAD): alle Form-Bausteine des Plans in die
     // BESTEHENDE Billboard-Gruppe (Haupt-Quad zuerst — Probe/Pins lesen ihn).
     const quads = this.multiQuad ? plan.quads : null;
@@ -936,7 +946,7 @@ export class FxLayer implements SimEventHandler {
           plan.height + q.dHeight, plan.size * q.sizeMul, plan.ttl,
           this.weaponColor, plan.intensity * q.intensityMul,
           seedSalt * FX_SEED.indexWeight + i * FX_SEED.satelliteWeight, q.form, q.variant,
-          tint.sat, tint.hueDeg,
+          tint.sat, tint.hueDeg, kuehlChroma,
         );
       }
       return;
@@ -947,7 +957,7 @@ export class FxLayer implements SimEventHandler {
     this.writeQuad(
       slot, plan.kind, xMeters, zMeters, plan.height, plan.size, plan.ttl,
       this.weaponColor, plan.intensity, seedSalt * FX_SEED.indexWeight,
-      plan.form, plan.variant, tint.sat, tint.hueDeg,
+      plan.form, plan.variant, tint.sat, tint.hueDeg, kuehlChroma,
     );
   }
 
@@ -955,7 +965,7 @@ export class FxLayer implements SimEventHandler {
   private writeQuad(
     slot: FxQuadSlot, kind: number, x: number, z: number, height: number,
     size: number, ttl: number, color: [number, number, number], intensity: number, seed: number,
-    form = 0, variant = 0, tintSat = 1, tintHueDeg = 0,
+    form = 0, variant = 0, tintSat = 1, tintHueDeg = 0, kuehlChroma = 0,
   ): void {
     slot.active = true;
     slot.kind = kind;
@@ -977,12 +987,17 @@ export class FxLayer implements SimEventHandler {
     // Zeit. Identität (tintSat 1 / hueDeg 0) schreibt das Triple BITGLEICH
     // (Sim-Events + ember); nur die Zielsignaturen von WEAPON_VFX_CORE_TINT
     // erhalten die getintete Instanz-Farbe.
-    if (tintSat === 1 && tintHueDeg === 0) {
+    if (tintSat === 1 && tintHueDeg === 0 && kuehlChroma === 0) {
       slot.tintR = color[0];
       slot.tintG = color[1];
       slot.tintB = color[2];
     } else {
-      const t = coreTintTriple(color[0], color[1], color[2], tintSat, tintHueDeg);
+      // Reihenfolge (Lane m11-palette-kuehl-chroma K2): Kern-Tint (fx-kern-sat)
+      // → Kuehl-Chroma-Push auf ZIEL-Chroma (luma-erhaltend, hue-erhaltend).
+      const t0 = coreTintTriple(color[0], color[1], color[2], tintSat, tintHueDeg);
+      const t = kuehlChroma > 0
+        ? kuehlChromaTriple(t0[0], t0[1], t0[2], kuehlChroma)
+        : t0;
       slot.tintR = t[0];
       slot.tintG = t[1];
       slot.tintB = t[2];

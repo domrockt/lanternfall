@@ -321,6 +321,75 @@ export function coreTintTriple(
 }
 
 /**
+ * Kuehl-Chroma-Push je Id (Lane m11-palette-kuehl-chroma K2): luma-erhaltende,
+ * hue-erhaltende Anhebung des Kern-Chromas auf einen ZIELWERT — gegen den
+ * Grau-Eindruck der kuehlen Signaturen (Dom-Ziel „Element muss erkennbar sein“,
+ * ZIELBILD; fx-shapes Restpunkt 1).
+ *
+ * PIN-Vertrag (fremde Tests, NOT MY FILES): `WEAPON_VFX_CORE_MIX`
+ * (render3d-weapon-fx-zielbild, `toEqual`), `WEAPON_VFX_CORE_TINT`
+ * (render3d-fx-kern-sat, `toEqual`), die Plan-/SLOT-Farbe
+ * (render3d-weapon-vfx) und `FX_GLOW_CHROMA` (render3d-fx-shapes Z. 173)
+ * bleiben UNBERÜHRT. Der Push sitzt deshalb wie der Kern-Tint NICHT auf der
+ * Plan-/Slot-Farbe, sondern wird beim Schreiben der INSTANZ-Farbe angewandt
+ * (fx.ts `writeQuad` Pass 3, NACH dem Kern-Tint) — post.ts bleibt unberührt
+ * (ABGRENZUNG: Schatten-Band-Desaturierung ist Sache der post-Lanes).
+ *
+ * Nur die 2 kuehlen Signaturen mit Grau-Lesung stehen hier (Sweep-Ergebnis,
+ * palette-kuehl-probe-sweep.json, festes Gitter 0.12/0.16/0.20/0.24/0.28 —
+ * kein Hand-Tuning, Argus-Regel; Auswahl begründet im Sweep-Abschnitt der
+ * Lane-Doku, der automatische „kleinster-Wert“-Pick 0.12 wäre für ew ein
+ * No-op gegenüber der K1-Baseline, weil der post-Chroma-Floor (post-dim-glow)
+ * bereits anhebt):
+ * - frost (Plan-Chroma 0.0494, Hue ~202°): 0.20 → gerendert 0.145 (+36 % ggü.
+ *   K1-Baseline 0.106), Hue 201.8°, Near-White 0 %, No-Clamp.
+ * - eternal_winter (Plan-Chroma 0.0902, Hue ~196°): 0.24 → gerendert 0.145
+ *   (+16 % ggü. K1-Baseline 0.125), Hue 196.6°, Near-White 0 %, No-Clamp —
+ *   hoehrer Zielwert, weil post den Push bei ew-Blaustich staerker frisst.
+ * soul_beacon FEHLT absichtlich: gerendertes Kern-Chroma 0.081 (>= Gate 0.05
+ * mit Rand) und klare Cyan-Lesung im K1-Crop — kein Eingriff nötig.
+ * Hue-Band 165–210° wird durch den Push ERHALTEN (Richtung Luma-Pol längs der
+ * bestehenden Chroma-Achse, keine Rotation) — belegt in
+ * tests/render3d-palette-kuehl.test.ts. Alle anderen Ids (auch ember/warm)
+ * fehlen hier → Identität (bitgleich, Warm-Guard).
+ */
+export const WEAPON_VFX_KUEHL_CHROMA: Readonly<Record<string, { chroma: number }>> = {
+  frost: { chroma: 0.2 },
+  eternal_winter: { chroma: 0.24 },
+};
+
+/** Kuehl-Chroma-Zugriff mit Identitäts-Default 0 (Konstruktor-Zeit, kein Hot-Path). */
+export function weaponVfxKuehlChroma(id: string): number {
+  return WEAPON_VFX_KUEHL_CHROMA[id]?.chroma ?? 0;
+}
+
+/**
+ * Kuehl-Chroma-Push-Formel (TS-Spiegel, Test/Probe): luma-erhaltende Skalierung
+ * des Kanal-Abstands zum Rec.601-Luma auf ZIEL-Chroma (wie coreTintTriple,
+ * aber Ziel-Chroma statt Faktor — die Werte sind absolut lesbar und der
+ * No-Clamp-Fall ist exakt prüfbar: chroma(nach) === target). target <= chroma
+ * oder chroma <= 0 → IDENTISCHES Triple (alle Ids außerhalb der Tabelle
+ * bitgleich, auch wenn ein Eintrag fälschlich unter dem Ist-Chroma läge).
+ * Kanäle werden an [0,1] geklemmt — bei den gepinnten Werten tritt der Klemm-
+ * fall NICHT auf (No-Clamp-Pin im Test), die Klemme schützt nur anderes
+ * Farbmaterial.
+ */
+export function kuehlChromaTriple(
+  r: number, g: number, b: number, target: number,
+): [number, number, number] {
+  if (target <= 0) return [r, g, b];
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+  if (chroma <= 0 || target <= chroma) return [r, g, b];
+  const k = target / chroma;
+  return [
+    Math.min(1, Math.max(0, luma + (r - luma) * k)),
+    Math.min(1, Math.max(0, luma + (g - luma) * k)),
+    Math.min(1, Math.max(0, luma + (b - luma) * k)),
+  ];
+}
+
+/**
  * Quad-Baustein einer Waffen-/Evo-Signatur (Lane m11-render3d-fx-shapes K2):
  * jede Signatur besteht aus MEHREREN Billboard-Quads (Mehr-Quad-Pfad,
  * fx.ts spawnWeaponFx hinter Feature-Flag FX_MULTI_QUAD). Konstruktor-Zeit-
