@@ -80,6 +80,7 @@ const METRIC_FN_SRC = `
       const { data, width: w, height: h } = ctx.getImageData(0, 0, img.width, img.height);
       const luma = (i) => 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
       const y0 = Math.round(0.58 * h), y1 = Math.round(0.85 * h);
+      window.__LF_ALBEDO_DBG = window.__LF_ALBEDO_DBG === true;
       // Highpass (Definition boden-detail-Probe): 24-px-Box-Tiefpass,
       // Luma-Band-Maske 55–200 (Gegner-Sprites dunkel / Glow hell raus).
       const lum = new Float32Array(w * h);
@@ -94,7 +95,9 @@ const METRIC_FN_SRC = `
             if (r < rIn || r > rOut) continue;
             const i = (y * w + x) * 4;
             const L = luma(i);
-            if (L > 200 || L < 55) continue;
+            // dbg=albedo: Referenz-Render ist dunkel (p50 < 55) — Maske-Unter-
+            // grenze dann 8 statt 55 (Glow-Filter > 200 bleibt; Iteration 1/2).
+            if (L > 200 || L < (window.__LF_ALBEDO_DBG ? 8 : 55)) continue;
             let s = 0, n = 0;
             for (let by = -B / 2; by < B / 2; by += 3) for (let bx = -B / 2; bx < B / 2; bx += 3) {
               const yy = Math.min(h - 1, Math.max(0, y + by)), xx = Math.min(w - 1, Math.max(0, x + bx));
@@ -236,6 +239,7 @@ try {
   });
   const query = DBG ? `?mock=1&dbg=${DBG}` : "?mock=1";
   await page.goto(`${base}/render3d/index.html${query}`, { waitUntil: "load" });
+  await page.evaluate((dbg) => { window.__LF_ALBEDO_DBG = dbg; }, DBG === "albedo");
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
     { timeout: 20000 },
