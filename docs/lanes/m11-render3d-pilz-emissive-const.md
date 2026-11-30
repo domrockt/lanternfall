@@ -70,6 +70,10 @@ Harness-Hinweis (korrigiert nach Reviewer-FAIL 1, Commit 9fcc5236-Follow-up):
   enthält jetzt wieder die prä-Fix-Messung).
 - `pilz-emissive-nachher.json` = post-Fix, identisches frozen Skript, Mock-Harness:
   **activeSlotsBest=3** (w = 0.64/1.00/0.88), nachher-Gate PASS.
+- Weitere Belege im Ordner: `pilz-emissive-vorher-refixbuild.json` (Zweitmessung
+  des prä-Fix-Stands, 08:43Z — identisches Ergebnis 12 Poses/0 aktiv; Datei
+  umbenannt nach Reviewer-Hinweis, das gitHead-Feld zeigt auch hier nur HEAD,
+  nicht den Build-Stand) und `ad-pilz-closeup-runde2.png` (AD-Korrektur-Runde 2).
 - Beide Messungen im GLEICHEN Harness (mock) → 0 → 3 ist der saubere Vorher/
   Nachher-Vergleich. Der frühere bind-Harness (sim=bind) ist für Pose-Staging
   ungeeignet: sim.playerX/Z gehört dort der Sim (main.ts Z. ~763) — Pose-Scan
@@ -88,9 +92,41 @@ Shots (Nah-Shot + Pool, 1280×720):
 
 Voller Testlauf: 4587/4587 in 449 Dateien grün; build rc=0; 0 JS-Fehler in der Probe.
 
-### Abnahme art-director
+### Abnahme art-director — FAIL 2/5, Karte #24264 → blocked
 
-(tbd)
+Runde 1 (Skill scene-review-vs-target, Pool-Shot + Closeup + Zoom):
+- Pool-Shot: türkise Boden-Glows sichtbar (teal 4,0 % vs Ziel 9,3 %), aber
+  **keine erkennbare Pilz-Quelle** im Glow-Zentrum (8x-Crop: nur Gradient +
+  ~4 px dunkler Sprenkel) → "Licht hängt in der Luft", Note 2/5.
+- Closeup: vom Held verdeckt, teal 0 % → nicht bewertbar.
+- Messwerte: Luma 58 vs Ziel 65, teal 4,0 % vs 9,3 %, Sat 0,27 vs 0,37.
+
+Korrektur-Runde 2 (One-off-Staging ~/tmp, kein Repo-Skript): Closeup über
+sight-lookat-Hook auf instances[0] (7.22, 18.17), Held 5 m seitlich (Licht
+aktiv im Band). Ergebnis: riesiger türkiser Boden-Glow füllt den Frame, der
+Pilz selbst bleibt winziger dunkler Speck — gleicher Befund wie Runde 1.
+Zusätzlich geprüft: der gepinnte Billboard-Tint (billboards.ts, uPilzLights
+im Billboard-Shader) wirkt auf ALLE Billboards nahe der Lichter (z. B.
+Gegner) — ein Beleg "Tint am Gegner" ist ohne Enemy-Debug-Spawn-Hook im
+Mock-Harness nicht inszenierbar (nur bosses.spawn, bind-only).
+
+**Bewertung: Der Kern-Fix (K1-K3) ist abnahme-reif und belegt (0 → 3 aktive
+Lichter, Boden-Glow am lebenden Objekt sichtbar). Die AD-Abnahme "Pilze
+leuchtend türkis als Effekt-Lichter" scheitert an der SICHTBARKEIT der
+Quelle — alle verbliebenen Hebel sind außerhalb des Disponent-Bereichs:**
+1. Hut-Emissive anheben: PROP_PILZ_EMISSIVE_INTENSITY (props.ts) steht auf
+   0.9 — durch ERHALT-PFLICHT des Briefings (props.ts intensity unverändert)
+   UND fremd geclaimed gesperrt. AD: "Hüter müssen die hellsten Pixel ihrer
+   Lichter sein" (ZIELBILD).
+2. Nah-Shot-Framing: sightHideHero-Hebel liegt in main.ts (fremd, läuft —
+   gleicher Bedarf wie m11-render3d-wisp-ruinen-anker, in requests.md).
+3. Post-Kette: post.ts-Chroma-Kompression dimmer/glatter Glows (bekannt aus
+   m11-render3d-post-kuehl-bodenlicht-Übergabe) drückt teal 4,0 % vs 9,3 %.
+4. Glow-Konzentration (Gain statt flächigem Falloff in PILZ_GLSL, lights.ts)
+   ist laut AD erst NACH sichtbaren Quellen (Hebel 1+2) sinnvoll.
+
+Karte #24264 → blocked mit dieser Begründung (AD-FAIL 2/5, 2 Korrektur-
+versuche, Rest-Hebel fremd). K1-K3 sind grün und committet.
 
 ## Offene Punkte
 
