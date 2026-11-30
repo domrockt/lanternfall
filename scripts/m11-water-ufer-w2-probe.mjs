@@ -506,7 +506,10 @@ function measureMushroom(px) {
         if (!s) continue;
         const [r, g, b] = readPx(px, s[0], s[1]);
         acc.n++; acc.lum += lumOf(r, g, b);
-        if (b > r + 0.05) acc.teal++;
+        // K6-Fix (art-director 30.11.: „tealFrac muss Türkis messen, nicht
+        // b>r-Wasser"): Türkis der Palette hat g UND b klar über r
+        // (0x59ffe6, 0x62d6cc) — blaues Wasser (47,57,68) zählt nicht mehr.
+        if (g > r + 0.12 && b > r + 0.12) acc.teal++;
       }
     }
     return acc;
