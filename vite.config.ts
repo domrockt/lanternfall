@@ -240,6 +240,29 @@ async function buildRender3dEntry(): Promise<void> {
   rmSync("dist/render3d/src", { recursive: true, force: true });
   // Lane m11-render3d-props-dist-404 (K2): Prop-GLBs bedienen (siehe Block oben).
   copyPropsGlbsToDist();
+  // Lane m11-build-fxbake-copy (K2, FOLGEBEDARF m11-assets-boot-404-kette
+  // requests.md 30.11 17:4xZ): der render3d-Entry fetcht relativ
+  // "gen/fx-bake.json" (src/gfx/gen-fx.ts:43) → /render3d/gen/fx-bake.json.
+  // public/gen/fx-bake.json ist Repo-Bestandteil, aber Pass 2 läuft mit
+  // publicDir:false — die Datei fehlte in dist/render3d/gen/ → 404 bei jedem
+  // dist-/APK-Boot, gen-fx lief auf dem pixelidentischen prozeduralen
+  // Fallback (nur Kaltstart-Kosten). Quelle fehlt im Repo (Export/CI) →
+  // stiller Skip, Build bleibt rc=0. Test-Pin: tests/build-fxbake-copy.test.ts.
+  copyFxBakeToDist();
+}
+
+/** Kopierliste des render3d-Passes für Repo-Assets (K3-Guard-Vertrag). */
+export const FX_BAKE_COPY: { src: string; dest: string }[] = [
+  { src: "public/gen/fx-bake.json", dest: "dist/render3d/gen/fx-bake.json" },
+];
+
+/** Kopiert die Repo-Assets der Kopierliste (nur im zweiten Build-Pass). */
+function copyFxBakeToDist(): void {
+  for (const { src, dest } of FX_BAKE_COPY) {
+    if (!existsSync(src)) continue;
+    mkdirSync(join(dest, ".."), { recursive: true });
+    copyFileSync(src, dest);
+  }
 }
 
 // K1: hängt den zweiten Pass an den Phaser-Build an. Nur dist/render3d/** wird
