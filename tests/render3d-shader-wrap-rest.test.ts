@@ -82,14 +82,22 @@ describe("render3d-shader-wrap-rest: Wrap-GLSL je Site braucht die Deklaration",
 });
 
 describe("render3d-shader-wrap-rest: Nebenfund + Probe-Tore", () => {
-  it("lights.ts-Kommentar nennt die reale Pilz-Emissive-Farbe (SSOT props.ts)", () => {
+  it("Pilz-Farben SSOT: 0x3fd0c9 nur 1x als Historie im Korrektur-Kommentar, nie in Code-Zeilen", () => {
     const lights = read("../src/render3d/lights.ts");
     const props = read("../src/render3d/props.ts");
     expect(props).toContain("export const PROP_PILZ_EMISSIVE = 0x59ffe6;");
     expect(lights).toContain("PROP_PILZ_EMISSIVE (0x59ffe6");
-    // PILZ_LIGHT_COLOR (0x3fd0c9) bleibt legitime Licht-Farbe — nur der
-    // EMISSIVE-Kommentar war falsch (beide Kommentarstellen, lights.ts ~31/~370):
-    expect(lights.match(/0x3fd0c9/g)?.length).toBe(1);
+    // SSOT-Fix (merge-m11-render3d-pilz-emissive-const, 4628154d):
+    // PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE = 0x59ffe6 — der alte Briefing-Wert
+    // 0x3fd0c9 ist KEINE Laufzeit-Farbe mehr. Gepinnt statt gelockert: genau
+    // EINE Erwähnung in lights.ts, ausschließlich als Historie im SSOT-Korrektur-
+    // Kommentar (Kommentarzeile), 0 in Code-Zeilen.
+    const hits: string[] = lights.split("\n").filter((l: string) => l.includes("0x3fd0c9"));
+    expect(hits.length, `0x3fd0c9-Fundstellen: ${hits.join(" | ")}`).toBe(1);
+    expect(
+      hits.every((l: string) => /^[ \t]*[/*]/.test(l)),
+      `0x3fd0c9 in Code-Zeile: ${hits.join(" | ")}`,
+    ).toBe(true);
   });
 
   it("Probe-Tore sind auf 0 Fehler gepinnt (jsErrors, Shader-Fehler, kaputte Materialien)", () => {

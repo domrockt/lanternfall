@@ -42731,9 +42731,15 @@
    "id": 24689,
    "title": "m11-render3d-pilz-farb-ssot-aufraeumen K2: lights.ts-Kommentar auf SSOT-Stand korrigieren (nur Kommentar, 0 Code-Aenderung)",
    "description": "lights.ts ~Z.355-365 Kommentar: veraltete Behauptung 0x3fd0c9 als Licht-Farbe auf SSOT-Stand (PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE = 0x59ffe6, props.ts Z.254) bringen. Nur Kommentar, kein Verhalten. Quelle: requests.md 2026-11-29 Lane m11-worldgen-mushlight-tint. AK: npx tsc --noEmit gruen, Tests pilz-punktlicht + pilz-dezim gruen.",
-   "column": "doing",
+   "column": "review",
    "assignee": "coder",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-11-30T09:57:09Z",
+     "by": "coder",
+     "text": "K2 fertig: Kommentar-Politur lights.ts (0 Verhalten, 1x 0x3fd0c9-Historie bleibt), Commit 443dc21c, tsc rc=0."
+    }
+   ],
    "created": "2026-11-30T09:52:29Z",
    "updated": "2026-11-30T09:54:48Z"
   },
@@ -42741,11 +42747,17 @@
    "id": 24690,
    "title": "m11-render3d-pilz-farb-ssot-aufraeumen K3: shader-wrap-rest-Pin auf SSOT-Stand umformulieren + npm test gruen",
    "description": "tests/render3d-shader-wrap-rest.test.ts ~Z.90-92: hinfällige Erwartung 'PILZ_LIGHT_COLOR (0x3fd0c9) bleibt legitime Licht-Farbe' auf SSOT-Stand umformulieren (Pin auf 0 Laufzeit-0x3fd0c9 bzw. Historie-Kommentar), Semantik gepinnt statt gelockert. Quelle: requests.md 2026-11-30 Lane m11-render3d-pilz-emissive-const Offene Punkte (1). AK: npm test gruen inkl. render3d-pilz-punktlicht.test.ts + render3d-pilz-dezim.test.ts (Erhalt-Pflicht), ein Commit je Karte.",
-   "column": "backlog",
+   "column": "review",
    "assignee": "coder",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-11-30T09:57:09Z",
+     "by": "coder",
+     "text": "K3 fertig: shader-wrap-rest-Pin auf SSOT-Stand umformuliert (0x3fd0c9 genau 1x, nur Kommentarzeile; hinfällige Erwartung entfernt). Zieltests 36/36, Suite 4649 gruen, build rc=0. Erhalt-Pflicht pilz-punktlicht + pilz-dezim unangetastet und gruen."
+    }
+   ],
    "created": "2026-11-30T09:52:29Z",
-   "updated": "2026-11-30T09:52:29Z"
+   "updated": "2026-11-30T09:57:09Z"
   }
  ]
 }
