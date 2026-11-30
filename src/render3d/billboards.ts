@@ -174,6 +174,49 @@ export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.
 export const BILLBOARD_TOON_STEPS = 3;
 
 // ───────────────────────────────────────────────────────────────────────────
+// Nacht-Silhouetten-Lesbarkeit (Lane m11-render3d-nachtsilhouette-lesbar, K2):
+// AD-Befund (Recheck m11-render3d-wisp-nah-ruinen K3, Fund Brunnenrand):
+// Feind-Nachtsilhouetten sind fast rein schwarz — K1-Messung (vorher.json):
+// silLuma mean je Stand 0,033–0,078 / min 0,033 gegen Hintergrund 0,15–0,28.
+// Hebel NUR im Billboard-Shader, beide Terme an rimF gekoppelt (rimF ist im
+// Laternenkreis exakt 0 → dort bytegleich, Erhalt-Pflicht Licht-Lane):
+//  - Mindest-Luma-Floor: liftet nur Körper, die nach Mond-Toon fast schwarz
+//    blieben (additiv linear bis BILLBOARD_NIGHT_FLOOR_LUMA, helle Pixel
+//    unverändert — Shape-Detail über dem Floor bleibt voll erhalten).
+//  - Nacht-Kontur-Rim: dezenter Zusatz zur Basis-Rim-Stärke 0.12 an der
+//    Alpha-Kante — trägt die Abhebung, während der Floor die Körper anhebt
+//    (Zielband: dSep ≥ 0,10 bleibt, ohne in den Hintergrund zu waschen).
+// Zielband K4 (Doku, VOR dem Fix fixiert): silLuma mean ≥ 0,12 / min ≥ 0,08,
+// dSep mean ≥ 0,10, silLuma max ≤ 0,55 (kein Neon) + Kontaktbogen-Sichtprüfung.
+// ───────────────────────────────────────────────────────────────────────────
+
+/** Mindest-Luma (linear, vor Post-1/2.2) mondlichter Feind-Körper —
+ *  0,011 linear ≈ 0,13 sRGB: deutlich über „fast rein schwarz" (0,03–0,08),
+ *  unter dem BG-Band (0,15–0,28), kein Neon. */
+export const BILLBOARD_NIGHT_FLOOR_LUMA = 0.011;
+/** Kühle Mond-Tint-Richtung des Floors (wie Basis-Tint fern). */
+export const BILLBOARD_NIGHT_FLOOR_TINT: Readonly<[number, number, number]> = [0.85, 0.95, 1.1];
+/** Zusätzliche Kontur-Stärke an der Alpha-Kante (zur Basis-Rim-Stärke 0.12). */
+export const BILLBOARD_NIGHT_RIM_STRENGTH = 0.06;
+
+/**
+ * Rein (Test K3): Nacht-Floor-Term in linear Luma — additiv ∝ rimF, 0 über
+ * dem Floor (helle Pixel bytegleich), 0 im Laternenband (rimF = 0).
+ */
+export function billboardNightFloorTerm(lumaLinear: number, rimF: number): number {
+  if (!(rimF > 0)) return 0;
+  return rimF * Math.max(0, BILLBOARD_NIGHT_FLOOR_LUMA - lumaLinear);
+}
+
+/**
+ * Rein (Test K3): Nacht-Kontur-Rim-Term (Zusatz zur Basis-Rim-Stärke; isEdge
+ * 0/1 wie im Shader).
+ */
+export function billboardNightRimTerm(rimF: number, isEdge: number): number {
+  return rimF * isEdge * BILLBOARD_NIGHT_RIM_STRENGTH;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
 // Türkis Licht-Pools auf Billboards (diese Lane, K2 — Offen-Punkt 5 der
 // tuerkis-korridor-Lane, art-director R2 Note 4): die WISP-/Pilz-Pool-
 // Uniforms des Terrain-Wraps (lights.ts WISP_GLSL/PILZ_GLSL) wirken ab jetzt
@@ -539,6 +582,9 @@ void main() {
   // warm nahe Laterne, kühl in der Ferne
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
   vec3 col = pow(c.rgb, vec3(2.2)) * lightAll * tint; // Palette → linear (Post macht 1/2.2)
+  // Nacht-Floor-Basis (diese Lane K2): Körper-Luma VOR Rim/Pools — der Floor
+  // liftet nur, was nach Mond-Toon fast schwarz blieb (siehe Term unten).
+  float lfBaseLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
 
   // Kühles Rand-Rim NUR außerhalb des Laternenkreises (K2, Nicht-Elites —
   // Elite-Rim bleibt eliteRim.ts): Alpha-Kante (4 Nachbarn), dezenter Zusatz,
@@ -551,6 +597,14 @@ void main() {
   float aD = texture2D(uAtlas, uvCell + vec2(0.0, -texel)).a;
   float isEdge = (aL < 0.5 || aR < 0.5 || aU < 0.5 || aD < 0.5) ? 1.0 : 0.0;
   col += rimF * isEdge * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
+  // Nacht-Kontur-Rim (diese Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
+  // Abhebung, während der Floor die Körper anhebt (rimF = 0 im Laternenkreis
+  // → dort bytegleich, Erhalt-Pflicht Licht-Lane).
+  col += rimF * isEdge * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_NIGHT_RIM_STRENGTH};
+  // Nacht-Mindest-Luma-Floor (diese Lane K2): liftet nur fast schwarze Körper
+  // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
+  col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
+    * vec3(${BILLBOARD_NIGHT_FLOOR_TINT.map((v) => v.toFixed(2)).join(", ")});
 
   // Türkis Licht-Pools (diese Lane K2): dieselben Pool-Uniforms wie der
   // Terrain-Pool (lights.ts WISP_GLSL/PILZ_GLSL — referenzgeteilt über
