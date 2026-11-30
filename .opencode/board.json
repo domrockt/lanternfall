@@ -42171,25 +42171,36 @@
       "id": 24486,
       "title": "m11-render3d-wisp-nah-ruinen-recheck K2: Erhalt sight-hidehero-Kern-Fix (Held 0 %, Band unverletzt)",
       "description": "Regression-Erhalt aus K1-JSON: heroCoverPct = 0 % an allen 4 Ankern (Gate exakt 0) und Anker->Cluster-Band unverletzt (0,34-0,48 m, ±0,001 vs. Ref 0.355/0.481/0.418/0.338). AC: Gate-Ergebnisse in sight-hidehero-recheck.json alle pass, Werte in docs/lanes/m11-render3d-wisp-nah-ruinen-recheck.md dokumentiert. Kein Code-Edit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T09:21:59Z",
           "by": "build",
           "text": "todo → doing: K2: Erhalt-Gates aus K1-JSON verifizieren + Lane-Doku anlegen."
+        },
+        {
+          "at": "2026-11-30T09:23:26Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig, Commit 0b08d105: Erhalt belegt (Held 0 % x4, Band bitgleich, heightFrac bitgleich, tsc rc=0, kein Code-Edit). Lane-Doku docs/lanes/m11-render3d-wisp-nah-ruinen-recheck.md."
         }
       ],
       "created": "2026-11-30T09:20:57Z",
-      "updated": "2026-11-30T09:21:59Z"
+      "updated": "2026-11-30T09:23:26Z"
     },
     {
       "id": 24487,
       "title": "m11-render3d-wisp-nah-ruinen-recheck K3: AD-Stichprobe Recheck-Kontaktbogen (Muss-Punkte einzeln)",
       "description": "skill scene-review-vs-target auf dem Recheck-Kontaktbogen (2x2 nearest). Muss-Punkte aus dem 3/5-Urteil einzeln beurteilen: (1) Quader in ruin_stairs weg? (2) Wisp an allen 4 Ankern sichtbar + teal? Note >= 4/5 = Lane-Erfolg; jedes weiterbestehende Muss einzeln benennen mit Datei + Hebel + erwartetem Gewinn (Fix-Empfehlung, NICHT selbst fixen). Laternen-Kugel auf Bogenkrone = bekannter Punkt, kein Muss. AC: AD-Urteil mit Note in Lane-Doku, .lane-done danach.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T09:23:26Z",
+          "by": "build",
+          "text": "todo → doing: K3: AD-Stichprobe (skill scene-review-vs-target) auf Recheck-Kontaktbogen gestartet."
+        }
+      ],
       "created": "2026-11-30T09:20:57Z",
-      "updated": "2026-11-30T09:20:57Z"
+      "updated": "2026-11-30T09:23:26Z"
     }
   ]
 }

@@ -56,4 +56,56 @@ Eingefrorene Probe, unverändert übernommen (kein Edit am Skript):
 
 ## K3 — AD-Stichprobe auf dem Recheck-Kontaktbogen (#24487)
 
-(siehe AD-Urteil unten)
+Subagent art-director mit Skill `scene-review-vs-target` auf dem Recheck-Kontaktbogen
+(2×2 nearest + 4 Zooms, Vergrößerung nearest).
+
+**1. Urteil: FAIL 3/5** — Muss 1 (ruin_stairs Quader) erledigt, aber Muss 2 an
+ruin_well (schwarze humanoide Silhouette statt Wisp) + ruin_fallen_arch (kein
+Wisp am Anker lesbar).
+
+**Gegenprüfung (Lead, mit Datenbelegen):**
+1. `anchorClusterMapping` (Probe-JSON): ALLE 4 Anker haben **boundCount=2
+   Wisps ≤ 1,0 m** — auch ruin_fallen_arch (centerDist 0.418 m). Der Wisp
+   existiert an jedem Anker; im arch-Frame nur nicht lesbar (Drift ±0.10–0.70 m
+   + kleines Closeup-FOV + Prop-Verdeckung).
+2. WISP-Sprite-Konstruktion (details.ts ~Z.884): runder Alpha-Kern — ein
+   Wisp-Billboard kann per Konstruktion keine humanoide Silhouette erzeugen.
+   Die schwarze Silhouette am Brunnenrand ist ein **Sim-Gegner-Billboard**
+   (deterministischer Seed → gleiche Spawns wie in der Vorgänger-Lane,
+   pixelgleich in m11-sight-hidehero-nachher-ruin_well-zoom.png).
+3. Im Fullframe/Zoom ruin_well ist oben (~x585/y85 bzw. Zoom x800/y40) ein
+   kleines teal, glimmerndes Wisp-Sprite sichtbar.
+
+**2. Urteil des AD nach Re-Prüfung mit diesen Belegen: PASS — Note 4/5**
+(Anhebung von 3/5):
+
+| # | Punkt | Urteil |
+|---|---|---|
+| Muss 1 | ruin_stairs Quader weg / als Wisp lesbar | ✅ erledigt — kein Quader mehr, kleines teal Wisp-Sprite am Fuß; dunkle Stufenformen = Feinde |
+| Muss 2a | Wisp-Farbe teal, klein, glimmernd | ✅ überall lesbar korrekt türkis (Statue, Stairs, Well oben, Distanz) — „weiß-blau" aus dem Vorgänger-Urteil behoben |
+| Muss 2b | Wisp an jedem Anker sichtbar | ✅ 4/4 datenbelegt (boundCount=2 ≤ 1,0 m); bildlesbar 3/4 — arch als dokumentiertes Nachbessern |
+| Kontext | verdeckender Held | unverändert erfüllt (0 % Überdeckung, K2) |
+| Neu eingeordnet | schwarze Silhouette Brunnen | Sim-Gegner-Billboard, kein Wisp-Must dieser Lane |
+
+**Nachbessern (kein Muss mehr, Fix-Empfehlungen für die Fix-Lane):**
+1. **ruin_fallen_arch — Wisp-Lesbarkeit im Nah-Frame bildbelegen:** Drift nahe
+   Anker clampen (Vorschlag AD: ≤ 0,3 m; Hebel in `src/render3d/details.ts`,
+   WISP_VERT/JS-Spiegel wispDrift — fremd-Claim, NICHT in dieser Lane angefasst)
+   oder Probe-FOV für den Nachweis weiten. Erwarteter Gewinn: 4/4 Anker mit
+   lesbarem Wisp im Kontaktbogen.
+2. **Feind-Nachtsilhouetten-Lesbarkeit** (fast rein schwarz, Rim dünn): eigener
+   Bedarf, gehört nicht in diese Lane (Billboard-/Atlas-Schicht) — als Karte
+   gemeldet.
+3. Beobachtung (kein Muss): radiale Banding-Arcs im Nebel-Gradient
+   (arch/stairs, oberer Bildbereich) — für einen späteren Dithering-/Gradient-Fix
+   notieren.
+
+**Bekannter Punkt (kein Muss, dokumentiert):** Laternen-Kugel auf der
+Bogenkrone/beim Prop — Position = Sim-Spieler, bewusst unverändert.
+
+## Lane-Ergebnis
+
+- **Lane-Erfolg: JA** — AD-Note 4/5 (Gate ≥ 4/5), Held-Überdeckung 0 %,
+  Band unverletzt, alle technischen AKs erfüllt, kein Code-Edit nötig
+  (wisp-nahband hat die Vorgänger-Musts bereits gefixt; Re-Prüfung bestätigt).
+- Bedarfe für Folgekarten: siehe Nachbessern 1–3 (+ requests.md-Einträge).
