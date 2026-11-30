@@ -47117,16 +47117,21 @@
       "id": 27881,
       "title": "m11-render3d-ufer-saum-maskenscan K4: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-ufer-saum-maskenscan.md (Vorher/Nachher, Messdefinition, Urteil, Belegpfade) + .lane-done (5–10 Zeilen Summary + Werte). AK: Suite+tsc grün, git status --ignored sauber, .lane-done committet, teamchat-Replies erledigt.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T22:49:01Z",
           "by": "build",
           "text": "todo → doing: Start: Abschluss-Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-30T23:15:59Z",
+          "by": "build",
+          "text": "doing → review: Commit 7e776b3e (+7e75cee6 Fremd-Artefakt aus Supervisor-WIP zurückgesetzt). Doku-Abschluss: Abnahmetabelle alle 4 Kriterien PASS, 4 offene Punkte/Übergabe. Reviewer-FAIL S1 behoben: 74 px ist NICHT die frozen Probe, sondern der verworfene Masken-Scan-Lauf der Vorgänger-Lane (frozen JSON: land.thr0.35=39 px, water=null, Runs 24/15 px) — in K3/K4 + .lane-done korrigiert. pass=Lauf-Hygiene dokumentiert. .lane-done 10 Zeilen. Commit-Gate PASS (build rc=0, 5028 Tests, Secretscan 0)."
         }
       ],
       "created": "2026-11-30T20:20:16Z",
-      "updated": "2026-11-30T22:49:01Z"
+      "updated": "2026-11-30T23:15:59Z"
     }
   ]
 }

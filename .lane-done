@@ -1,10 +1,8 @@
 Lane m11-render3d-ufer-saum-maskenscan — fertig (K1-K4, 0 src-Edits).
-Neues Probe-Skript scripts/m11-ufer-saum-maskenscan.mjs: Masken-Scan der Wasserlinie + 1-px-Saumlauf
-+ RIM-Band-Kontur, 6 Ufer (O/W/S/N/rng/mp), Seed 20261129, T 7.25, --tag. 2 Läufe bitgleich
-(JSON ohne tag/at + PNG-md5), Renderer ANGLE Intel RPL-S (iGPU), 0 JS-Fehler.
-Artefakte der frozen Probe beseitigt: rng Saum 78->0 px (tCross-Extrapolation, Band nur 0.38 < thr 0.5),
-mp Kontur 0->2 px (Masken-Scan statt Zellfenster s=+0.5), S Kantenschärfe 39 (frozen) / 74 (verworfener
-Vorgängerlauf) -> 7 px real (RIM-Band statt Dark-Threshold auf hellem Moorland).
+Neues Probe-Skript scripts/m11-ufer-saum-maskenscan.mjs: Masken-Scan der Wasserlinie + 1-px-Saumlauf + RIM-Band-Kontur,
+6 Ufer (O/W/S/N/rng/mp), Seed 20261129, T 7.25, --tag. 2 Läufe bitgleich (JSON ohne tag/at/stage + PNG-md5), iGPU ANGLE Intel RPL-S, 0 JS-Fehler.
+Artefakte beseitigt: rng Saum 78->0 px (tCross-Extrapolation, Band nur 0.38 < thr 0.5); mp Kontur 0->2 px (Masken-Scan statt Zellfenster s=+0.5);
+S Kantenschärfe 39 (frozen) / 74 (verworfener Vorgängerlauf) -> 7 px real (RIM-Band statt Dark-Threshold auf hellem Moorland).
 Saum Ist (lum >= 0.5, Korridor <= 60 px): O n/m, W 0, S 0, N 0, rng 0, mp 2 -> 5/5 im Korridor.
 Kontur Ist (1-3 px): N 2, mp 2 (2/5); S 7 px (Plateau-/Kaikante, terrain/groundtex), W/rng null.
 Urteil: kein water.ts-Hebel für den Saum belegt; S-Kontur gehört in eine terrain/groundtex-Karte.
