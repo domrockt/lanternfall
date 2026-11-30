@@ -1,0 +1,30 @@
+# lane-done m11-tests-ruinenprops-jitter (2026-11-30, Karten #25185–#25187)
+
+Anlass: APK-Build 11:01Z FAILED für e0e1180 (Merge m11-worldgen-props-placeprops-marge):
+tests/render3d-ruinen-props.test.ts K3 „Instanz-Matrizen tragen Jitter“ — 125 < 128.
+
+K1 (Commit 024fcc47): Ursache gemessen, nicht geraten — die Feldrand-Marge 1,5 m
+entfernt exakt die Band-Instanzen (RUINS 360→343/−17, MOOR 657→622/−35; danach
+0 Bandverstöße, RUINS-Randabstand 0,34 m → 1,556 m; ruin_chapel_wall-Basis
+126.727/6.965 dabei). Regression-Beweis: alter props.ts-Stand (e0e11803^1) +
+unveränderter Test = 6/6 grün; alte Grenze 128 = floor(160 × 0,8) war vor der
+Marge kalibriert. Belege: ~/games/.evidence/m11-tests-ruinenprops-jitter/probe-{pre,post}.json.
+
+K2 (Commit 13bc1b16): Weg a — Verhalten GEWOLLT, Pin neu ausgelegt: Faktor
+0,8 → 0,75 (Grenze 128 → 120, gemessen 125 = 0,781) mit Beleg-Kommentar;
+Assertion-Semantik unverändert, kein zz-rebaseline, kein Eingriff in
+src/worldgen/props.ts. Erhalt: randmarge+feldrand 15/15, Kapellenwand 128.61/9.03
+unverändert. Identisch zu #25102 (m11-tests-placeprops-baselines, 7bc65fc1,
+zum Zeitpunkt noch nicht in main — Merge bleibt konfliktfrei).
+
+K3: tsc rc=0; npm test 463/464 Dateien, 4711/4712 Tests grün; npm run build rc=0.
+Einzige Rest-Rot: tests/render3d-pilz-tris-budget.test.ts (Golden-Re-Baseline
+nach Feldrand-Marge, skipped 313→306) — fremd geclaimed, getrackt #25140/#25141,
+bewusst nicht angefasst. Belege gates.json + Log ~/tmp/m11-tests-ruinenprops-jitter/k3-gates.log.
+
+Kontrolleure: test-auditor PASS + reviewer PASS (je mit Befehl+Ausgabe-Belegen,
+Notizen auf den Board-Karten).
+
+Offen für main: Merge dieser Lane (bzw. m11-tests-placeprops-baselines) holt
+den Re-Pin in main; pilz-tris-budget Golden läuft über #25140/#25141. Erst dann
+baut der stündliche APK wieder grün.

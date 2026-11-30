@@ -112,11 +112,18 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
     // (Lane m11-render3d-ruinen-bind K2: mit 11 gebundenen Typen ist der 404-Fall
     // budget-gecappt — „Hälfte der Instanzen“ wäre nicht mehr stabil). Toleranz
     // 80 %: Float32-Matrix-Rundung + Positions-Kollisionen über TypeIds hinweg.
-    // Re-Pin 2026-11-30 (Lane m11-tests-placeprops-baselines K3): nach der
-    // placeProps-Feldrand-Marge 1,5 m (m11-worldgen-props-placeprops-marge,
-    // Merge e0e11803) ist der Fallback-Stand 160 → gemessen geprüft 125
-    // (= 0.781); Faktor 0.8 → 0.75, Assertion-Semantik unverändert
-    // (Beleg-Berechnung in docs/lanes/m11-tests-placeprops-baselines.md).
+    // Re-Pin 2026-11-30 (Lane m11-tests-ruinenprops-jitter K2; identisch zu
+    // #25102 in m11-tests-placeprops-baselines K3): die placeProps-Feldrand-Marge
+    // 1,5 m (m11-worldgen-props-placeprops-marge, Merge e0e11803) verlegt GEWOLLT
+    // alle Instanzen aus dem 1,5-m-Randband an die Feldkanten — deterministisch
+    // 17 RUINS-Instanzen (360 → 343) inkl. ruin_chapel_wall-Basis 126.727/6.965.
+    // Der Matrizen-Vertrag selbst ist UNVERÄNDERT: jede gerenderte Fallback-
+    // Matrix muss weiter Position/Rotation/Scale aus placeProps tragen. Nur der
+    // relative Boden sinkt 0.8 → 0.75, weil weniger Instanzen im Budget-Stand
+    // liegen: Fallback 160, gemessen geprüft 125 = 0.781 (K1-Probe, alte Zahl
+    // 128 = floor(160 × 0.8) war vor der Marge kalibriert; Erhalt: 0 Band-
+    // verstöße, RUINS-Randabstand min 1.556 m, Kapellenwand 128.61/9.03 —
+    // Belege ~/games/.evidence/m11-tests-ruinenprops-jitter/probe-{pre,post}.json).
     expect(geprüft).toBeGreaterThanOrEqual(Math.floor(status404.fallbackInstances * 0.75));
     expect(geprüft).toBeGreaterThan(0);
     vi.unstubAllGlobals();
