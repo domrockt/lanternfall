@@ -9,9 +9,11 @@
  * Kein zweites Licht-Modell: nur gelesen (lights.ts/billboards.ts + Probe-
  * Quelldatei als Text).
  */
-import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+// @ts-ignore
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
 // SSOT nur gelesen:
 import {
   PILZ_LIGHT_RADIUS,
@@ -23,7 +25,7 @@ import {
 } from "../src/render3d/billboards";
 
 const PROBE_SRC = readFileSync(
-  resolve(__dirname, "../scripts/m11-billboard-tint-abnahme-probe.mjs"),
+  fileURLToPath(new URL("../scripts/m11-billboard-tint-abnahme-probe.mjs", import.meta.url)),
   "utf8",
 );
 
