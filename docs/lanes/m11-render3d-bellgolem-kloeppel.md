@@ -118,4 +118,32 @@ PASS in allen 4 Ticks** — siehe K3.
 
 ## K3 — Nachher-Probe + Kontaktbögen (#26564)
 
+Probe: gleiche Ticks, `--tag=nachher` (Shots zusätzlich in git:
+`shots/abnahme/m11-bellgolem-kloeppel-{ruhe,phase-30,phase-60,phase-90}.png`).
+Belege: `~/games/.evidence/m11-render3d-bellgolem-kloeppel/kloeppel-nachher.json`
+(pass: true, gateBSuperseded: true), Mess-JSONs der Sweeps
+(`kloeppel-sweep-*.json`, `kloeppel-sweepz-*.json`, `kloeppel-fix-*.json`).
+
+**Vorher/Nachher (Luminanz-Delta Ball-Disk vs. Ring, Gate A ≥ 40 in ruhe
+UND phase-30):**
+
+| Tick | Vorher Δ | Nachher Δ | Disk-Lum nachher | Ring-Lum nachher |
+|---|---|---|---|---|
+| ruhe (0) | 11,8 | **95,9** | 181,9 | 86,0 |
+| phase-30 | 10,4 | **142,0** | 186,5 | 44,5 |
+| phase-60 | 4,9 | **143,9** | 184,5 | 40,6 |
+| phase-90 | 16,5 | **79,0** | 154,3 | 75,2 |
+
+Gate A: **PASS in allen 4 Ticks** (Vorher: FAIL in allen — Δ 4,9–16,5).
+Das Delta ist in jedem Tick ≥ 4,8× des Vorher-Werts; der Klöppel liest sich
+als glühender Kolben am Stiel unter dem Glockenmund (Kontakt-Shots). Disk
+(154–187 Lum) bleibt unter den Glocken-Highlights — die Glocke bleibt die
+helle Instanz im Shot (Erhalt). Gate B (Ring-Lum phase-30 44,5 < 60)
+bestätigt die Sweep-Falsifizierung: der Hintergrund des Balls ist in
+phase-30 der dunkle Bein-/Fels-Bereich — die Lesbarkeit kommt aus der
+Glut-Spur, nicht aus einer Silhouette gegen den Innenraum (AD entscheidet
+K4).
+
+`npm run build` + Suite: siehe Commit (einmal pro Karte, vor dem Commit).
+
 ## K4 — AD-Re-Sichtung + Abschluss (#26565)
