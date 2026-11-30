@@ -24,10 +24,11 @@
  */
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 
 const require = createRequire(import.meta.url);
 const REPO = fileURLToPath(new URL("..", import.meta.url));
@@ -74,6 +75,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.setSize(320, 180, false);
 
 const world = new WorldField(null);
+world.group.updateMatrixWorld(true); // Raycast braucht aktuelle matrixWorld (Wasser-Plane-Position)
 const terrain = world.group.children[0];
 const barrier = world.group.children[1];
 const water = world.group.children[2];
@@ -229,6 +231,126 @@ function stats(points, label) {
   };
 }
 
+/* Optional: Closeup-Diagnose am ECHTEN Entry (K4-Basis / K2-Hebelwahl).
+ * Kein Route-Interception, kein main.ts-Edit — echtes Spiel (sim=bind, GLBs aus
+ * public/v2/props über den Dev-Server), Beleg-Hooks __lf3d.sight/__lf3dProps.
+ * Messo: lookAt-Ziel (Weltposition), Closeup-Shot am K6-Anker, Türkis-Pixel
+ * im Zentrum (Pilz-Quelle sichtbar?) — Gegenprobe zu k6-pilz-anker-diag10. */
+async function closeupDiag(pw, tag) {
+  const browser2 = await pw.chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
+  const out = { rendererString: null, lookAt: null, pose: [7.222, 18.175], shots: {}, pixelStats: {}, errors: [] };
+  try {
+    const context = await browser2.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => out.errors.push(`pageerror: ${e.message}`));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/Failed to load resource/.test(m.text())) out.errors.push(`console: ${m.text()}`);
+    });
+    await page.goto(`${BASE}/src/render3d/index.html?res=host&sim=bind`, { waitUntil: "load" });
+    await page.waitForFunction(() => Boolean(window.__lf3d), null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__lf3dProps?.status?.ready === true, null, { timeout: 45000 }).catch(() => out.errors.push("props nicht ready (Timeout)"));
+
+    out.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
+    out.lookAt = await page.evaluate(() => {
+      window.__lf3d.sight.setCamera("closeup");
+      window.__lf3d.sight.setPose(7.222, 18.175);
+      const t = window.__lf3d.sight.setLookAt("moor-leuchtpilz");
+      return { setLookAtReturn: t, lookAtHook: window.__lf3d.sight.lookAt() };
+    });
+    // 90 Frames stehen lassen (Post-Kette + Puls ruhen lassen).
+    await page.evaluate(() => new Promise((res) => {
+      let n = 0;
+      const tick = () => { if (++n < 90) requestAnimationFrame(tick); else res(n); };
+      requestAnimationFrame(tick);
+    }));
+    const shotPath = join(OUT, `closeup-k6-${tag}.png`);
+    await page.screenshot({ path: shotPath });
+    out.shots.closeup = shotPath;
+    out.pixelStats.closeup = countPilzPixels(shotPath);
+    // Gegenprobe: Spiel-Kamera (game) an derselben Pose.
+    await page.evaluate(() => window.__lf3d.sight.setCamera("game"));
+    await page.evaluate(() => new Promise((res) => {
+      let n = 0;
+      const tick = () => { if (++n < 30) requestAnimationFrame(tick); else res(n); };
+      requestAnimationFrame(tick);
+    }));
+    const shotPath2 = join(OUT, `game-k6-${tag}.png`);
+    await page.screenshot({ path: shotPath2 });
+    out.shots.game = shotPath2;
+    out.pixelStats.game = countPilzPixels(shotPath2);
+  } finally {
+    await browser2.close().catch(() => {});
+  }
+  return out;
+}
+
+/** PNG-Dekodierung (reines JS, Muster boden-naht-probe). */
+function readPngBuf(d) {
+  if (d.readUInt32BE(0) !== 0x89504e47) throw new Error("kein PNG");
+  let pos = 8, w = 0, h = 0, ct = 0, idat = Buffer.alloc(0);
+  while (pos < d.length) {
+    const len = d.readUInt32BE(pos);
+    const typ = d.toString("ascii", pos + 4, pos + 8);
+    const body = d.subarray(pos + 8, pos + 8 + len);
+    if (typ === "IHDR") { w = body.readUInt32BE(0); h = body.readUInt32BE(4); ct = body[9]; }
+    else if (typ === "IDAT") idat = Buffer.concat([idat, body]);
+    else if (typ === "IEND") break;
+    pos += 12 + len;
+  }
+  const ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ct];
+  const raw = zlib.inflateSync(idat);
+  const stride = w * ch;
+  const px = Buffer.alloc(w * h * ch);
+  let prev = Buffer.alloc(stride);
+  let p = 0;
+  for (let y = 0; y < h; y++) {
+    const f = raw[p++];
+    const line = Buffer.from(raw.subarray(p, p + stride));
+    p += stride;
+    for (let i = 0; i < stride; i++) {
+      const a = i >= ch ? line[i - ch] : 0;
+      const b = prev[i];
+      const c = i >= ch ? prev[i - ch] : 0;
+      if (f === 1) line[i] = (line[i] + a) & 255;
+      else if (f === 2) line[i] = (line[i] + b) & 255;
+      else if (f === 3) line[i] = (line[i] + ((a + b) >> 1)) & 255;
+      else if (f === 4) {
+        const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+        line[i] = (line[i] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      }
+    }
+    line.copy(px, y * stride);
+    prev = line;
+  }
+  return { w, h, ch, px };
+}
+
+function countPilzPixels(pngPath) {
+  const img = readPngBuf(readFileSync(pngPath));
+  const luma = (i) => 0.2126 * img.px[i] + 0.7152 * img.px[i + 1] + 0.0722 * img.px[i + 2];
+  let turkisCenter = 0, turkisAll = 0, brightAll = 0;
+  const cx0 = Math.max(0, (img.w >> 1) - 240), cx1 = Math.min(img.w, (img.w >> 1) + 240);
+  const cy0 = Math.max(0, (img.h >> 1) - 240), cy1 = Math.min(img.h, (img.h >> 1) + 240);
+  for (let y = 0; y < img.h; y++) {
+    for (let x = 0; x < img.w; x++) {
+      const i = (y * img.w + x) * img.ch;
+      const r = img.px[i], g = img.px[i + 1], b = img.px[i + 2];
+      const isTurkis = g > 120 && b > 110 && r < 110 && b > r + 30;
+      if (isTurkis) {
+        turkisAll++;
+        if (x >= cx0 && x < cx1 && y >= cy0 && y < cy1) turkisCenter++;
+      }
+      if (luma(i) > 200) brightAll++;
+    }
+  }
+  return {
+    frame: `${img.w}x${img.h}`,
+    turkisCenter, turkisAll,
+    turkisCenterPct: +((turkisCenter / ((cx1 - cx0) * (cy1 - cy0))) * 100).toFixed(3),
+    brightAll,
+  };
+}
+
 let browser = null;
 try {
   mkdirSync(OUT, { recursive: true });
@@ -259,8 +381,19 @@ try {
   result.errors.push(String(err));
 } finally {
   if (browser) await browser.close().catch(() => {});
-  vite.kill("SIGTERM");
 }
+
+/* Closeup-Diagnose (nur mit --closeup): echtes Entry im SEPARATEN Browser. */
+if (process.argv.includes("--closeup")) {
+  try {
+    result.closeup = await closeupDiag(await loadPlaywright(), TAG);
+    if (result.closeup.errors.length) result.errors.push(...result.closeup.errors.map((e) => `closeup: ${e}`));
+  } catch (err) {
+    result.errors.push(`closeup: ${err}`);
+  }
+}
+
+vite.kill("SIGTERM");
 
 /* Auswertung (Regeln vor der Messung fixiert) ------------------------------- */
 

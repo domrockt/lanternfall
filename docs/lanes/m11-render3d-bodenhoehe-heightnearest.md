@@ -78,7 +78,49 @@ kein SwiftShader).
 
 ## K2 — Fix (#25872)
 
-(datengetrieben aus K1.)
+**Hebel (datengetrieben aus K1): Wasserlinien-Korrektur im Sampling-SSOT.**
+`heightNearest` (worldfield.ts) gibt unterhalb der sichtbaren Oberfläche jetzt die
+Wasserlinie zurück: `h < WATER_PLANE_Y (0.02) → WATER_PLANE_Y`. Die opake Wasser-Plane
+(y=0.02, jetzt über die SSOT-Konstante `WATER_PLANE_Y` positioniert — bitgleich zum
+vorher inline gesetzten Wert) verdeckt den Seegrund; das Sampling bindet damit an die
+GERENDERTE Oberfläche. Das ist dasselbe Muster, das details.ts consumer-seitig schon
+zweimal nutzt (Schilf −0.06 „Wasserlinie", Wisps/Glühwürmchen `max(0.02, …)`) — als
+SSOT-Zug means die consumer-seitigen Clamps werden no-ops (bitgleich).
+
+**Konsumenten-Audit (alle bitgleich oder ≤ 2 cm Fix-Klasse):**
+- Wisps/Glühwürmchen (details.ts `max(0.02, heightNearest)`): bitgleich (Clamp no-op).
+- Schilf (Konstante −0.06): bitgleich.
+- Nebel-Band (nebel-senken, lights.ts): samples NUR Spielerposition (nie Wasser) → bitgleich.
+- Hero/Kamera/Bosse/Truhen/Props/Detail-Sprites: placeProps/Anker-Garantie begehbar →
+  nur Ufer-Senkenzellen (h ∈ [0, 0.02)) stehen ≤ 2 cm höher — AUF der sichtbaren
+  Fläche statt darunter (gleiche Bug-Klasse, fix).
+- Kartenrand-Barriere groundContact (worldfield, eigene Datei): an Kanten-Wasser
+  wandert der Wandfuß an die Wasserlinie; der versenkte Anteil war von der opaken
+  Plane verdeckt — visuell neutral, Fuß-AO-Band wandert dort leicht.
+- buildHeightTexture (Wasser-Tiefe im Shader) und Terrain-Mesh lesen `c.heights`
+  direkt → bitgleich.
+
+**Erhalt-Nachweis:** propsGltf.ts/post.ts UNANGETASTET (git diff leer), uPilzLights-
+Kontrakt unberührt (lights.ts nicht angefasst), pilzSourceGate bitgleich.
+
+**Nachher-Messung (ein Lauf, `bodenhoehe-probe-nachher.json`, Renderer Mesa Intel
+RPL-S — gültig):**
+- Raster 16×16: **absDivMax = 0.000** (vorher 1.524) — heightNearest ≡ gerenderte
+  Oberfläche feldweit; alle 46 Wasser-Rasterpunkte exakt an der Wasserlinie.
+- K6-Anker (7.222, 18.175): div 0.0002 m (bitgleich, Land-Punkt) — < 2,5 m Tor.
+- 279 Pilz-Positionen (Basis + gebunden): max |div| 0.043 m (vorher 0.043 — bitgleich).
+- Verdict: systematischeDivergenz = false.
+
+**Closeup-Diagnose am echten Entry (K4-Vorarbeit, same run):** `setLookAt
+("moor-leuchtpilz")` + Closeup zeigt die Pilz-Quelle sichtbar — **9222 Türkis-Pixel
+im 480×480-Zentrum (4.0 %)**, Gegenprobe zu k6-pilz-anker-diag10 (0 Szene-Pixel).
+Der gebundene/budget-gewählte Leuchtpilz rendert hell und lesbar (pilzSourceGate +
+Quelle). Achtung Befund für die Doku: die Look-at-Auflösung läuft über
+`sim.playerX/playerZ` (main.ts, fremd) — `sight.setPose` ändert das Ziel NICHT; das
+K6-Anker-Exemplar (7.2221, 18.1748) ist gerendert (17 Instanzen, nearest dist 0),
+wurde vom AD-Closeup der Vorgänger-Lane aber nie angezielt (Resolver-Detour).
+
+Gates: tsc rc=0, Suite 4905/4905 (481 Dateien) grün, `npm run build` rc=0.
 
 ## K3 — Tests (#25873)
 

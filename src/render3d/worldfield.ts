@@ -112,12 +112,24 @@ function chunkAt(wx: number, wz: number): ChunkTerrain {
   return field[cy * FIELD_CHUNKS + cx];
 }
 
+/** Lane m11-render3d-bodenhoehe-heightnearest (K2): die opake Wasser-Plane
+ *  (Wasser-Mesh im Konstruktor) ist die SICHTBARE Oberfläche an Wasser — der
+ *  Seegrund darunter ist verdeckt. heightNearest bindet deshalb an die
+ *  gerenderte Oberfläche: unter der Wasserlinie wird die Wasserlinie geliefert
+ *  (K1-Beleg: einzige systematische Divergenz feldweit, bis 1.52 m; Verteilung
+ *  in docs/lanes/m11-render3d-bodenhoehe-heightnearest.md). Konsumenten-Audit:
+ *  Wisps/Glühwürmchen (details.ts max(0.02,·)) und Schilf (−0.06, Konstante)
+ *  werden bitgleich (no-op), Hero/Props/Kamera an Ufer-Senken stehen ≤ 2 cm
+ *  höher — AUF der sichtbaren Fläche statt darunter (gleiche Bug-Klasse). */
+export const WATER_PLANE_Y = 0.02;
+
 /** Nächste Rasterhöhe (1 m) an Weltposition — Kulisse für Kamera/Props/Billboards. */
 export function heightNearest(wx: number, wz: number): number {
   const c = chunkAt(wx, wz);
   const gx = Math.min(GRID - 1, Math.max(0, Math.round(wx) - c.cx * CHUNK_SIZE));
   const gy = Math.min(GRID - 1, Math.max(0, Math.round(wz) - c.cy * CHUNK_SIZE));
-  return c.heights[gy * GRID + gx];
+  const h = c.heights[gy * GRID + gx];
+  return h < WATER_PLANE_Y ? WATER_PLANE_Y : h;
 }
 
 /** Zellklasse an Weltposition (WALKABLE/ROCK/WATER/CLIFF). */
@@ -1914,7 +1926,7 @@ export class WorldField {
     const waterGeo = new THREE.PlaneGeometry(FIELD_M, FIELD_M);
     waterGeo.rotateX(-Math.PI / 2);
     const water = new THREE.Mesh(waterGeo, waterMat);
-    water.position.set(FIELD_M / 2, 0.02, FIELD_M / 2);
+    water.position.set(FIELD_M / 2, WATER_PLANE_Y, FIELD_M / 2); // K2 bodenhoehe-heightnearest: SSOT (war 0.02 inline)
     this.group.add(water);
   }
 
