@@ -38849,40 +38849,61 @@
       "id": 23158,
       "title": "m11-render3d-groundtex-chunkvariant K2: Wiring Varianten je Chunk",
       "description": "terrain.ts: makeGroundTexture je Chunk mit groundTileVariant(cx,cz,seed) + makeGroundTextureData(seed,debug,variant) (>=2 Varianten, Variante 0 bytegleich, Makro-Felder chunkuebergreifend geteilt). ERHALT: UV-Skala /4 + Biom-Tints bytegleich (Muster b5e701a7). groundtex.ts NICHT anfassen. Abnahme: npx tsc --noEmit gruen, Diff UV/Tints = 0.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T01:19:21Z",
           "by": "build",
           "text": "todo → doing: K2 Wiring implementiert (terrain.ts: Material je groundTileVariant, UV/Tints unberuehrt), Commit 5e536757 WIP. Verifikation (tsc/vitest) wartet auf feinschliff-Merge — tsc-Fehler NUR fehlende Exporte (belegt)."
+        },
+        {
+          "at": "2026-11-30T02:10:43Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig, Commit adb6a3b8: terrain.ts waehlt je Chunk groundTileVariant(cx,cz,WORLD_SEED), Material+Textur je Variante, Variante 0 ueber gepinnten 1-Arg-Aufruf (bytegleich). tsc --noEmit OK. ERHALT: UV-Zeile/BIOME_TINTS bytegleich, groundtex.ts nur 1:1 aus feinschliff uebernommen (Checkpoint 6ce9b817, diff-verifiziert). feinschliff-Merge jetzt auf main."
         }
       ],
       "created": "2026-11-30T00:49:38Z",
-      "updated": "2026-11-30T01:19:21Z"
+      "updated": "2026-11-30T02:10:43Z"
     },
     {
       "id": 23159,
       "title": "m11-render3d-groundtex-chunkvariant K3: Test-Pins",
       "description": "tests/render3d-groundtex-chunkvariant.test.ts: Varianten-Verteilung deterministisch je Seed, Variante-0-Bytegleichheit, Naht-Metrik im Band, Negativ-Check (ohne Varianten = Vorher-Wert). Abnahme: npx vitest run tests/render3d-groundtex-chunkvariant.test.ts gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T01:19:21Z",
           "by": "build",
           "text": "todo → doing: K3 Test-Pins geschrieben (tests/render3d-groundtex-chunkvariant.test.ts, 10 Tests). Lokal 5/10 gruen (Vorher-Pins), 5 warten auf feinschliff-Exporte. Commit 5e536757 WIP."
+        },
+        {
+          "at": "2026-11-30T02:10:43Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig, Commit adb6a3b8: tests/render3d-groundtex-chunkvariant.test.ts 10/10 gruen (Verteilung deterministisch, V0 bytegleich, Naht im Band, Negativ-Check Paar-Diff 0); Fremd-Suiten wiring/struktur/boden-detail 26/26 gruen."
         }
       ],
       "created": "2026-11-30T00:49:38Z",
-      "updated": "2026-11-30T01:19:21Z"
+      "updated": "2026-11-30T02:10:43Z"
     },
     {
       "id": 23160,
       "title": "m11-render3d-groundtex-chunkvariant K4: Nachher-Probe + Kontaktbogen + AD-Urteil",
       "description": "Nachher-Probe (Wiederholung messbar gesenkt vs. vorher.json, Naht <= Kontrolle), Kontaktbogen weit/nahe nach shots/abnahme/m11-groundtex-chunkvariant-*.png, art-director-Urteil 'Kachel-Wiederholung sichtbar gemindert, Naht frei' in Lane-Doku. Abnahme: nachher.json + PNGs + AD-Urteil.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T02:10:49Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Nachher-Probe gegen echten Merge-Stand + Kontaktbogen + AD-Urteil"
+        },
+        {
+          "at": "2026-11-30T02:23:55Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig, Commit 6c218fc0: nachher.json (alle Grenzen gruen, Paar-Diff 0->10.04, Naht 18.25<=32.17, Renderer Mesa Intel RPL-S), Kontaktbogen shots/abnahme weit+nahe, AD-Urteil PASS 4/5 (Wiederholung sichtbar gemindert, Naht frei, Erhalt ok). Beobachtungspunkte in Lane-Doku Offene Punkte."
+        }
+      ],
       "created": "2026-11-30T00:49:38Z",
-      "updated": "2026-11-30T00:49:38Z"
+      "updated": "2026-11-30T02:23:55Z"
     }
   ]
 }
