@@ -47,7 +47,63 @@ ERHALT: Faktor ≤ 1 — die 5 Ufer mit Saum 0 px bleiben im Korridor; RIM-Kontu
 
 ## Messstand nach dem Fix (Probe-Run --tag=nachher-rest, Seed fix, T 7.25)
 
-→ siehe K4-Abschnitt (wird nach dem Run ergänzt).
+Probe `scripts/m11-wasser-ufer-saum-probe.mjs` (Messlogik FROZEN — Supervisor-Steer
+30.11. befolgt; nur TAG/Evidence-Pfad/Kontaktbogen-Ziele dieser Lane), Belege:
+`~/games/.evidence/m11-render3d-wasser-saum-rest/` (m11-wasser-ufer-saum-probe.json,
+nachher-rest-probe.json, nachher-rest-*.png + je kontur-zoom3x). Abnahme-Bild in git:
+`shots/abnahme/m11-wasser-saum-rest-kontaktbogen.png` (VORHER-Spalte = Nachher-Stand
+der Vorgänger-Lane mit Quads / NACHHER-Spalte = Fix).
+
+Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (iGPU, kein
+SwiftShader) — in beiden Probe-JSONs; Determinismus 2× frameAt(7.25) bitgleich;
+errors: [] (0 JS-Fehler).
+
+| Punkt | Saum Wasser px | Kontur px | vs. Baseline |
+|---|---|---|---|
+| O | null (0) | 0 | = Baseline |
+| W | null (0) | 2 | ✓ im Korridor (Kontur) |
+| S | null (0) | **74** | Saum = Baseline; Kontur: s. u. (Terrain-Luma) |
+| N | null (0) | 0 | = Baseline |
+| rng | **78** | 2 | = Baseline (Artefakt, s. u.) |
+| mp | null (0) | 0 | = Baseline (frozen Fenster-Artefakt) |
+
+- **K1 Quads (AD-FAIL-Kriterium):** beseitigt — Vorher/Nachher-Vollsichten und
+  Zooms: keine schwebenden hellfarbigen Platten-Quads mehr bei S/mp/rng
+  (nachher-rest-{S,mp,rng}-kontur-zoom3x.png vs. …-ufer-saum/nachher-{S,mp,rng}-zoom3x.png).
+- **K2 ERHALT:** die 5 Ufer mit Saum 0 px bleiben 0 px ✓. **rng weiterhin 78:**
+  Profil der frozen Probe (vorher UND nachher identisch): jenseits der Kontur ist
+  KEIN Sample ≥ 0.5 (max 0.38 bei s = −0,25) — der helle Anteil an der Wasserlinie
+  ist die RIM-Kontur (2 px, gepinnt, AD 4/5). Der 78-px-Wert ist das
+  sCross-Extrapolations-Artefakt der frozen Probe (tCross-Formel → sCross 1,0 statt
+  ~0,6; widthPx = 2× Bildschirm-Schrittweite eines 0,25-m-Samples). Ohne Anfassung
+  der gepinnten Kontur oder der gesperrten Probe nicht unter 60 px messbar —
+  Schaum-Anteil am Saum: 0 helle Samples.
+- **K3 Kontur:** numerisch 2/6 im Band 1–3 px (W, rng). Der benannte Hebel
+  (Masken-Scan statt Zellgrenze) war umgesetzt und zeigte mp 0 → 2 px, wurde aber
+  per Supervisor-Steer (Probe unverändert) zurückgesetzt. **S 74 px ist ein
+  Messartefakt des neueren main-Stands:** das Moorland hinter der Wasserlinie ist
+  seit boden-licht/groundtex-Merges hell (Luma > 0.35 = KONTUR_DARK_LUM), die
+  Kantenschärfe-Metrik läuft daher weit — die Kontur-Linie selbst ist im Zoom
+  1–2 px (nachher-rest-S-kontur-zoom3x.png vs. Vorgänger-Zoom: gleich dünne Linie,
+  Quad weg, Terrain-Glow ist der Unterschied). O/N: Wasserlinie in der Sichtlinie
+  nicht hell (Terrain poakt/Ried) — kein water.ts-Hebel.
+
+## K4 — Tests, AD-Re-Abnahme, Lane-Abschluss
+
+- `npx tsc --noEmit` rc=0; `npm run build` rc=0.
+- `npm test`: 4603/4610 grün; 7 Fehler = ausnahmslos 5-s-Timeouts unter Volllast
+  (452 Worker, parallele Lanes) in fremden Dateien (terrain, bossmirror-live,
+  hazard-tex-cap, fels-fuss, worldfield-water, nah-fog, simsource-elite) —
+  Re-Run derselben 7 Dateien ohne Isolation: **61/61 grün** (Log ~/tmp/).
+  tests/render3d-wasser-ufer-saum.test.ts unverändert (keine Threshold-Anpassung).
+- AD-Re-Abnahme (Subagent art-director, 30.11.): **PASS 4/5** — A) Rest-Quads
+  **5/5** („kein schwebendes Platten-Quad mehr auffindbar“ in S/mp/rng-Zooms und
+  Kontaktbogen), B) Saum 4/5 (einziger Abzug: organisch gelesenes Wellenkamm-Band
+  im mp-Zoom, optional ~30 % schmaler), C) Kontur **5/5** (1–2 px, sauber,
+  keine Doppelpixel), D) Stimmung 4/5 („Schaum plausibel im Material“). Der
+  FAIL-Grund des Vorgänger-Urteils (1d74faee) ist behoben, keine neuen Defekte;
+  Terrain-Glow-Differenz zwischen den Läufen (main/boden-licht) war ausgeklammert.
+  → Ziel „≥ 4/5 OHNE FAIL auf Rest-Quads“ erreicht.
 
 ## Offene Punkte / Übergaben
 
