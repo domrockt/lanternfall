@@ -1,0 +1,27 @@
+Lane m11-render3d-kulisse-wand-flaeche — Abschluss (Abschlussbudget, Supervisor-Steer umgesetzt)
+
+Erledigt + committet:
+- #26227 K1 (a2afed93): Vorher-Probe. Wand Mid-Face ost 121.9 / west 121.3 sRGB vs
+  ZIELBILD 63.0 (~2x ausgewaschen, AD R2 geroell-wandfuss #25556). Boden-Rechteck
+  (8cd093) pixelgleich reproduziert (propProbe t045, game25), Welt x[63.0,66.4]
+  z[68.5,>=79.7]; Root-Cause Matschpfad-Spine (64/64 -> +z, pathscan-Beleg).
+- #26228 K2 (3ca29145): WALL_FACE_DAMP = 0.35 in src/render3d/worldfield.ts —
+  multiplikative vTint-Kompression am Wand-Innenface; crownMask (Krone) und
+  vTint<=1 (Fuss/AO) bitgleich, WALL_FACE_GRAD/Cap/Seg + terrain.ts unangetastet,
+  PROP_GEROELL_LICHT nicht erhoeht. Sweep 5 Kandidaten in EINEM Lauf (?dbg=dampX):
+  Mid-Face -> 64.8/65.3 (Zielband 45-85, Ref 63, kein Schwarz-Blob), Boden-Ref ost
+  bitgleich (44.48). Suite 485 Dateien / 4959 Tests gruen, build rc=0, tsc rc=0.
+  Renderer-String je Beleg: Mesa Intel RPL-S (kein SwiftShader).
+
+Offen (blocked, dokumentiert in docs/lanes/m11-render3d-kulisse-wand-flaeche.md):
+- #26229 Boden-Rechteck-Fix: Root-Cause + Hebel-Empfehlung (Nacht-Tonung des
+  Pfad-Kerns, matschpfad-Pins als Erhalt) — Umsetzung Folge-Lane; Diagnose
+  ?dbg=path an der Befund-Pose noch nicht gefahren.
+- #26230 Formale Abnahme: Wand-Nachher als sweep-damp035-ost/west.png belegt
+  (gleiche Posen), Abnahme-Shots in shots/abnahme/ + AD-Urteil + Rechteck-Nachher
+  fehlen (haengen an #26229).
+
+Belege: ~/games/.evidence/m11-render3d-kulisse-wand-flaeche/ (vorher.json,
+sweep.json, 16 Shots). Probe/Sweep-Skripte als Werkzeuge in
+~/tmp/m11-render3d-kulisse-wand-flaeche/. Board: #26227/#26228 review,
+#26229/#26230 blocked.
