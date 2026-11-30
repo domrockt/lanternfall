@@ -181,6 +181,72 @@ export function diffStats(a, b, w, h, tol = 16) {
   return { count, box, top };
 }
 
+// ── K2: gebundenes Sparkle-Tor ──────────────────────────────────────────────
+
+/**
+ * Grenzwerte des NEUEN Tors — ebenfalls FROZEN (vor der K2-Messung fixiert,
+ * unabhängig vom K1-Ergebnis gewählt: Materialeigenschaften des Rezepts).
+ */
+export const DETECT = Object.freeze({
+  /** Kanal-Delta, ab dem ein Pixel als "durch den Gem verändert" gilt. */
+  diffTol: 16,
+  /** Rot-Dominanz des Gem-Körpers (crimson-Kern; Toon-Tint bleibt rot-dominant). */
+  bodyRedDelta: 40,
+  /** Weißlich: alle Kanäle hell (candleWhite nach Lantern-Tint ≈ (255,255,189)). */
+  whiteMin: 150,
+  /** Entsättigt genug, um Körper/Glut auszuschließen. */
+  whiteSpread: 120,
+  /** Mindest-Abstand (Zeilen) zwischen Sparkle und oberster Körperzeile = Gap. */
+  gapRows: 2,
+});
+
+/**
+ * Das Tor: attribuiert den 1-px-Sparkle über die GEBUNDENE Differenz.
+ *
+ * 1. Diff-Maske (with vs. without, identischer Frame M1) — nur der Gem ändert
+ *    Pixel, Szenen-Weiß/Glints sind in beiden Frames gleich und fallen raus.
+ * 2. Körper = rot-dominante Diff-Pixel; bodyTop = oberste Körperzeile.
+ * 3. Sparkle = weißlicher Diff-Pixel MINDESTENS `gapRows` Zeilen über bodyTop
+ *    (genau die Rezept-Geometrie: Sparkle-Texel y=5, Körper ab y=8, 32²-Zelle).
+ *    Ohne Körper gibt es keinen Treffer (ein freies Weiß-Pixel ist kein Gem).
+ *
+ * `region` (z. B. die K1-Diff-bbox) begrenzt die Suche auf den Anker.
+ */
+export function detectSparkle(withRgba, withoutRgba, w, h, region = null, d = DETECT) {
+  const x0 = region ? Math.max(0, Math.floor(region[0])) : 0;
+  const y0 = region ? Math.max(0, Math.floor(region[1])) : 0;
+  const x1 = region ? Math.min(w - 1, Math.ceil(region[2])) : w - 1;
+  const y1 = region ? Math.min(h - 1, Math.ceil(region[3])) : h - 1;
+  const diff = [];
+  let box = null;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = (y * w + x) * 4;
+      const dr = Math.abs(withRgba[i] - withoutRgba[i]);
+      const dg = Math.abs(withRgba[i + 1] - withoutRgba[i + 1]);
+      const db = Math.abs(withRgba[i + 2] - withoutRgba[i + 2]);
+      if (Math.max(dr, dg, db) <= d.diffTol) continue;
+      diff.push({ x, y, r: withRgba[i], g: withRgba[i + 1], b: withRgba[i + 2] });
+      box = expand(box, x, y);
+    }
+  }
+  if (diff.length === 0) return { detected: false, reason: "no-diff", diffPx: 0, box: null };
+  const body = diff.filter((p) => p.r - Math.max(p.g, p.b) >= d.bodyRedDelta);
+  const bodyTop = body.length ? Math.min(...body.map((p) => p.y)) : null;
+  const white = diff.filter((p) => Math.min(p.r, p.g, p.b) >= d.whiteMin
+    && Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b) <= d.whiteSpread);
+  // Ohne Körper kein Sparkle (sonst zählt jedes Szenen-Weiß im Diff).
+  const above = bodyTop == null ? [] : white.filter((p) => p.y <= bodyTop - d.gapRows);
+  let whiteBox = null;
+  for (const p of above) whiteBox = expand(whiteBox, p.x, p.y);
+  return {
+    detected: above.length > 0,
+    reason: above.length > 0 ? "sparkle" : (bodyTop == null ? "no-body" : "no-sparkle"),
+    diffPx: diff.length, box, bodyPx: body.length, bodyTop,
+    whitePx: white.length, aboveBodyPx: above.length, sparkleBox: whiteBox,
+  };
+}
+
 // ── Browser-Harness ─────────────────────────────────────────────────────────
 
 const DIST = resolve("dist");
@@ -409,6 +475,7 @@ async function main() {
       baselineBodyPx: s.gateB.body, baselineSparklePx: s.gateB.sparkle,
       attributedSparkle: s.gateA.sparkle - s.gateB.sparkle,
       diff: diffStats(s.rgbaA, s.rgbaB, s.w, s.h),
+      newGate: detectSparkle(s.rgbaA, s.rgbaB, s.w, s.h),
     });
 
     for (let i = 0; i < LIMITS.samplesOn; i++) {
@@ -426,26 +493,62 @@ async function main() {
       result.samples.push(record(LIMITS.samplesOn + i, "off", solved, await doPair(solved, null)));
     }
 
-    // ── K1-Gate: alter Farbtor-Versuch ─────────────────────────────────────
+    // ── K2: Baseline-FP-Trials (kein Gem, Szenenbewegung am selben Anker) ──
+    // 10 Trials × 250 ms Sim-Fortschritt: die gebundene Differenz sieht dann
+    // NUR Szenen-/Kamerabewegung. Ein Treffer hier wäre ein echtes False
+    // Positive des Tors (Region = Anker-Fenster der ersten ON-Sample).
+    const onBox = result.samples.find((s) => s.kind === "on" && s.newGate?.box)?.newGate.box;
+    const region = onBox ? [onBox[0] - 12, onBox[1] - 12, onBox[2] + 12, onBox[3] + 12] : null;
+    result.baselineRegion = region;
+    result.baselineFp = [];
+    await page.evaluate(() => { window.__lf3dPickups.mesh.visible = false; window.__tor.step(0); });
+    for (let i = 0; i < 10; i++) {
+      const c1 = await page.evaluate(() => window.__tor.read());
+      await page.evaluate(() => { for (let k = 0; k < 15; k++) window.__tor.step(16); });
+      const c2 = await page.evaluate(() => window.__tor.read());
+      const r1 = Buffer.from(c1.b64, "base64");
+      const r2 = Buffer.from(c2.b64, "base64");
+      const det = detectSparkle(r1, r2, c1.w, c1.h, region);
+      result.baselineFp.push({ i, detected: det.detected, reason: det.reason, diffPx: det.diffPx });
+    }
+    await page.evaluate(() => { window.__lf3dPickups.mesh.visible = true; window.__tor.step(0); });
+
+    // ── Gates ─────────────────────────────────────────────────────────────
     const on = result.samples.filter((s) => s.kind === "on" && s.solved !== false);
     const off = result.samples.filter((s) => s.kind === "off" && s.solved !== false);
-    // "Tor-Treffer" = Sparkle-Treffer, der sich im selben Frame gegen die
-    // Baseline (Gem versteckt) attribuieren lässt (after > before).
+    // Altes Tor (K1): "Treffer" = Sparkle-Bucket wächst gegen die Baseline.
     const hits = on.filter((s) => s.attributedSparkle > 0).length;
     const fpBase = on.filter((s) => s.baselineSparklePx > 0).length;
+    const onDetected = on.filter((s) => s.newGate?.detected === true).length;
+    const offDetected = off.filter((s) => s.newGate?.detected === true).length;
+    const baselineFp = result.baselineFp.filter((t) => t.detected).length;
     result.gates = {
       wiringDefined: result.wiring?.defined === true,
       meshNamed: result.wiring?.meshName === "pickups",
       rendererValid: result.rendererValid,
       zeroJsErrors: result.errors.length === 0,
       onSamples: on.length,
+      onDetected,
+      offSamples: off.length,
+      offDetected,
+      baselineFpTrial: result.baselineFp.length,
+      baselineFp,
+      // K1-Diagnose (alter Farbtor-Versuch)
       oldGateHits: hits,
-      baselineFpSamples: fpBase,
-      offSamplesWithoutSparkle: off.filter((s) => s.sparklePx - s.baselineSparklePx <= 0).length,
+      oldGateBaselineSparkleSamples: fpBase,
     };
-    // K1 ist ein BELEG, kein Bestehen: pass = Messung vollständig + iGPU + 0 Fehler.
-    result.pass = result.gates.wiringDefined && result.gates.rendererValid
-      && result.gates.zeroJsErrors && result.gates.onSamples === LIMITS.samplesOn;
+    if (tag === "nachher") {
+      result.pass = result.gates.wiringDefined && result.gates.meshNamed
+        && result.gates.rendererValid && result.gates.zeroJsErrors
+        && onDetected >= LIMITS.minDetect
+        && baselineFp <= LIMITS.maxBaselineFp
+        && offDetected === 0
+        && on.length === LIMITS.samplesOn;
+    } else {
+      // K1 ist ein BELEG: Messung vollständig + iGPU + 0 Fehler.
+      result.pass = result.gates.wiringDefined && result.gates.rendererValid
+        && result.gates.zeroJsErrors && on.length === LIMITS.samplesOn;
+    }
 
     const out = resolve(EVIDENCE, `probe-${tag}.json`);
     // Rohpuffer nicht ins JSON (nur Kennzahlen).
@@ -453,8 +556,17 @@ async function main() {
     console.log(JSON.stringify({
       tag, pass: result.pass, gates: result.gates,
       renderer: result.rendererString, errors: result.errors,
-      on: on.map((s) => ({ phase: s.measuredPhase, body: s.bodyPx, spark: s.sparklePx, baseSpark: s.baselineSparklePx, attr: s.attributedSparkle })),
-      off: off.map((s) => ({ phase: s.measuredPhase, body: s.bodyPx, spark: s.sparklePx, baseSpark: s.baselineSparklePx, attr: s.attributedSparkle })),
+      on: on.map((s) => ({
+        phase: s.measuredPhase, attr: s.attributedSparkle,
+        diffPx: s.diff?.count, bodyTop: s.newGate?.bodyTop,
+        whiteAbove: s.newGate?.aboveBodyPx, detected: s.newGate?.detected, reason: s.newGate?.reason,
+      })),
+      off: off.map((s) => ({
+        phase: s.measuredPhase,
+        diffPx: s.diff?.count, bodyTop: s.newGate?.bodyTop,
+        whiteAbove: s.newGate?.aboveBodyPx, detected: s.newGate?.detected, reason: s.newGate?.reason,
+      })),
+      baselineFp: result.baselineFp,
       out,
     }, null, 2));
   } finally {
