@@ -18,13 +18,14 @@
   4,
   "mirror(2)"
  ],
- "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-133709-bog-rat-3408 (Konzept-zuerst, Anlauf 2 (Verzeichnis = Enemy-ID bog_rat/reaper_bat, Bind-Vertrag classId==e.id): aufrecht-bipeder Chibi, beschreibend ohne Bild — Anlauf 1 NOT_ANIMATED bzw. unlesbar, siehe Lane-Doku), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check je Typ bestanden (Profil-Augen lesbar, Belege ~/tmp/m11-assets-gegner-luecken-rezepte/heads-*.png); pin_share_pct im Protokoll. AD-Abnahme K4 steht aus.",
+ "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-152455-bog-rat-3651 (Nachbesserung w2, Lane m11-assets-gegner-nachbesserung-w2 K2 — Rezept-Hebel je AD-FAIL der Ursprungs-Lane, siehe docs/lanes/m11-assets-gegner-nachbesserung-w2.md), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check/AD-Abnahme in K3 der Lane-Doku; pin_share_pct im result.json des Jobs.",
  "worldHeightHinweis": "Heuristik (keine Hoehe in assets/recipes): Chibi-Standard 1,1 m, Kleintypen darunter — art-director-Abnahme K4 validiert Lesbarkeit/relative Groesse",
  "quelle": {
-  "doneDir": "20261130-133709-bog-rat-3408",
+  "doneDir": "20261130-152455-bog-rat-3651",
   "albedo": "bog-rat_albedo.png",
+  "sha256_16": "6eb09ba4906b70a9",
   "rezept": "assets/recipes/enemies/bog-rat.json",
-  "anlauf": 2,
-  "qaHinweis": "profile_eye_ok=None (Kreatur-Job) — Vision-Check bestanden, siehe herleitung"
+  "anlauf": "nachbesser-w2",
+  "qaHinweis": "profile_eye_ok=None (Kreatur-Job) — AD-Abnahme K3 siehe Lane-Doku"
  }
 }
