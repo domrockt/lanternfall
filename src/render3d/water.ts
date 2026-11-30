@@ -605,6 +605,15 @@ export const MUSHROOM_MIRROR_RADIUS_M = 1.2;
 export const MUSHROOM_CAP_R_M = 0.18;
 /** Streckung der Kap-Ellipse in Sicht-Richtung (Foreshortening, dimensionslos). */
 export const MUSHROOM_CAP_ELONG = 2.4;
+/**
+ * Kap-Kantenprofil (w2-K5-Nachbesserung ③, art-director: „Glow-Kante um
+ * 1 Stufe härten"): das paraboloide Kap-Gewicht wird mit smoothstep(0, LO, x)
+ * umgeformt — Plateau im Kap-Inneren (volles Gewicht), der Abfall komprimiert
+ * auf den äußeren Radiusanteil. Ellipsenform/-radius UND Kantenwert 0 am Rand
+ * bleiben exakt gleich (w2-Pin „< 0.03 an der Ellipsenkante" unangetastet),
+ * KEINE Rückkehr zum Gauß-Smear (MUSHROOM_HALO/MIX unverändert).
+ */
+export const MUSHROOM_CAP_EDGE_LO = 0.35;
 /** Schwacher Gauß-Rest-Halo (Lesbarkeit in der Distanz, R4-Lektion). */
 export const MUSHROOM_HALO = 0.02;
 /** Stummel-Breite (m, Halbweite) — schmal (art-director: Silhouette, kein Smear). */
@@ -677,8 +686,11 @@ export function mushroomMirrorAt(
   const a = MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG;
   const b = MUSHROOM_CAP_R_M;
   const cap = Math.max(0, 1 - (eu * eu) / (a * a) - (ev * ev) / (b * b));
+  // Kantenprofil härter (w2-K5-③): Plateau im Inneren, Abfall nur außen.
+  const capT = Math.max(0, Math.min(1, cap / MUSHROOM_CAP_EDGE_LO));
+  const capEdge = capT * capT * (3 - 2 * capT);
   const halo = MUSHROOM_HALO * Math.exp(-d2 / (MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M));
-  return Math.min(1, cap + halo);
+  return Math.min(1, capEdge + halo);
 }
 
 /**
@@ -807,6 +819,19 @@ export const REED_MIRROR_FLECK_M = 0.14;
 /** Fleck-Schwelle des Zell-Hashs (Anteil der Zellen mit Glint). */
 export const REED_MIRROR_FLECK_THR = 0.72;
 
+// --- Organische Horst-Form (w2-K5-Nachbesserung ②, art-director: die Spiegel-
+// Silhouette unter dem rechten Schilf-Horst liest sich als „Kasten") ---
+
+/** Taper: Halbbreite an der Spitze (relativ zur Basis-Halbbreite) — der
+ * Spiegel-Strich verjüngt sich zur gespiegelten Halm-Spitze wie ein Horst. */
+export const REED_MIRROR_TAPER_TIP = 0.45;
+/** Zellgröße des interpolierten Wellenprofils entlang des Strichs (m). */
+export const REED_MIRROR_ORGANIC_M = 0.18;
+/** Wellenprofil-Bereich (Faktor auf die Halbbreite). Zwischen den Zellen
+ * LINEAR interpoliert — kontinuierliche Kante, keine neue harte Stufe. */
+export const REED_MIRROR_ORGANIC_LO = 0.7;
+export const REED_MIRROR_ORGANIC_HI = 1.25;
+
 /**
  * Schilf-Spiegel-Strich [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
  * Shader-Term (Silhouette): 1 innerhalb des schmalen Strichs von der Horst-
@@ -823,6 +848,7 @@ export function reedMirrorSilhouetteAt(
   rz: number,
   reedHeight: number,
   reedWidth: number,
+  reedIndex = 0,
 ): number {
   const h = Math.max(reedHeight, 0.05);
   const t = camY / (camY + h);
@@ -837,7 +863,20 @@ export function reedMirrorSilhouetteAt(
   const s = L2 > 1e-9 ? Math.max(0, Math.min(1, (px * segx + pz * segz) / L2)) : 0;
   const cx = rx + segx * s;
   const cz = rz + segz * s;
-  const halfW = Math.max(reedWidth * REED_MIRROR_WIDTH_FACTOR, 0.02);
+  const halfW0 = Math.max(reedWidth * REED_MIRROR_WIDTH_FACTOR, 0.02);
+  // Organische Horst-Form (w2-K5-②, statt Kasten): Taper zur Spitze +
+  // interpoliertes Zell-Wellenprofil entlang des Strichs (pro Horst gesät).
+  const L = Math.sqrt(L2);
+  const taper = 1 + (REED_MIRROR_TAPER_TIP - 1) * s;
+  const cellF = (s * L) / REED_MIRROR_ORGANIC_M;
+  const ci = Math.floor(cellF);
+  const cf = cellF - ci;
+  const seed = reedIndex * 7.31 + 91;
+  const h0 = waterCellHash(ci, seed);
+  const h1 = waterCellHash(ci + 1, seed);
+  const wob =
+    REED_MIRROR_ORGANIC_LO + (REED_MIRROR_ORGANIC_HI - REED_MIRROR_ORGANIC_LO) * (h0 + (h1 - h0) * cf);
+  const halfW = halfW0 * taper * wob;
   const d = Math.hypot(wx - cx, wz - cz);
   return d <= halfW ? 1 : 0;
 }
@@ -860,7 +899,7 @@ export function reedMirrorFleckAt(
   reedWidth: number,
   reedIndex: number,
 ): number {
-  const sil = reedMirrorSilhouetteAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth);
+  const sil = reedMirrorSilhouetteAt(camX, camY, camZ, wx, wz, rx, rz, reedHeight, reedWidth, reedIndex);
   if (sil === 0) return 0;
   const h = Math.max(reedHeight, 0.05);
   const t = camY / (camY + h);
@@ -923,6 +962,18 @@ export const MOON_DASH_PARAMS = {
   gain: 2.5,
 } as const;
 
+/**
+ * Weichkanten-Cap der Dash-Maske (w2-K5-Nachbesserung ①, art-director:
+ * „oberste zwei Dashes an die Crispness der unteren angleichen" — Weichzeichner):
+ * dSoft wird auf dLen · MOON_DASH_SOFT_CAP gedeckelt. Ohne Cap ist die
+ * smoothstep-Rampe (2·dSoft) bei schwachen fernen Gliedern (kleines h2 → kurzes
+ * dLen) breiter als das Glied selbst — das Dash liest sich als reiner weicher
+ * Bump ohne Kern. Mit Cap hat JEDE Kette einen garantierten t=1-Plateau-Kern
+ * (≥ dLen/4), nahe Glieder bleiben unverändert (Cap greift dort kaum). Die
+ * Dash-LÄNGE (2–6 px) und die Kette (Auslasser/Versatz) bleiben unangetastet.
+ */
+export const MOON_DASH_SOFT_CAP = 0.25;
+
 /** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
 export function waterCellHash(x: number, y: number): number {
   const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
@@ -954,7 +1005,8 @@ export function moonPathDashWeightAt(
   const present = h1 < dashFill ? 1 : 0;
   const dLen = Math.max(pDist * P.lenK * (0.6 + 0.8 * h2), 0.02);
   const dOff = (h3 - 0.5) * width * P.jitter * 2;
-  const dSoft = Math.max(pDist * P.soft, 1e-4);
+  // Weichkanten-Cap (w2-K5-①): Plateau-Garantie — siehe MOON_DASH_SOFT_CAP.
+  const dSoft = Math.min(Math.max(pDist * P.soft, 1e-4), dLen * MOON_DASH_SOFT_CAP);
   const dLat = Math.abs(pLat - dOff);
   const t = clamp01((dLen * 0.5 + dSoft - dLat) / (2 * dSoft));
   return present * (t * t * (3 - 2 * t));
@@ -1371,7 +1423,7 @@ void main() {
   float dashPresent = step(dashH1, dashFill);
   float dashLen = max(pDist * uDashA.x * (0.6 + 0.8 * dashH2), 0.02);
   float dashOff = (dashH3 - 0.5) * width * uDashA.z * 2.0;
-  float dashSoft = max(pDist * uDashA.w, 0.001);
+  float dashSoft = min(max(pDist * uDashA.w, 0.001), dashLen * ${MOON_DASH_SOFT_CAP.toFixed(4)}); // w2-K5-①: Plateau-Garantie
   float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(pLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
   float dash = dashPresent * (dashT * dashT * (3.0 - 2.0 * dashT));
   // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
@@ -1472,6 +1524,10 @@ void main() {
     float capA = ${(MUSHROOM_CAP_R_M * MUSHROOM_CAP_ELONG).toFixed(4)};
     float capB = ${MUSHROOM_CAP_R_M.toFixed(4)};
     float capW = max(0.0, 1.0 - (eu * eu) / (capA * capA) - (ev * ev) / (capB * capB));
+    // Kantenprofil härter (w2-K5-③): Plateau im Inneren, Abfall nur außen.
+    // JS-Spiegel: mushroomMirrorAt (formgleich).
+    float capT = clamp(capW / ${MUSHROOM_CAP_EDGE_LO.toFixed(4)}, 0.0, 1.0);
+    capW = capT * capT * (3.0 - 2.0 * capT);
     float halo = exp(-d2 / ${(MUSHROOM_MIRROR_RADIUS_M * MUSHROOM_MIRROR_RADIUS_M).toFixed(4)}) * ${MUSHROOM_HALO.toFixed(4)};
     mushGlow += mp.w * (capW + halo);
     // Stummel: dünne Linie von R Richtung Pilz-Basis (Spiegelung des Stiels).
@@ -1518,10 +1574,23 @@ void main() {
     vec2 rD = vWorld.xz - rp.xy;
     float rS = clamp(dot(rD, rSeg) / rL2, 0.0, 1.0);
     vec2 rC = rp.xy + rSeg * rS;
-    float rHalfW = max(rp.w * ${REED_MIRROR_WIDTH_FACTOR.toFixed(2)}, 0.02);
+    // Organische Horst-Form (w2-K5-②, statt Kasten): Taper zur Spitze +
+    // interpoliertes Zell-Wellenprofil entlang des Strichs (pro Horst gesät,
+    // LINEAR interpoliert — kontinuierliche Kante, keine neue harte Stufe).
+    // JS-Spiegel: reedMirrorSilhouetteAt (formgleich).
+    float rL = sqrt(rL2);
+    float rHalfW0 = max(rp.w * ${REED_MIRROR_WIDTH_FACTOR.toFixed(2)}, 0.02);
+    float rTaper = 1.0 + (${REED_MIRROR_TAPER_TIP.toFixed(4)} - 1.0) * rS;
+    float rCellF = (rS * rL) / ${REED_MIRROR_ORGANIC_M.toFixed(4)};
+    float rCi = floor(rCellF);
+    float rCf = rCellF - rCi;
+    float rSeed = float(ri) * 7.31 + 91.0;
+    float rH0 = cellHash(vec2(rCi, rSeed));
+    float rH1 = cellHash(vec2(rCi + 1.0, rSeed));
+    float rWob = ${REED_MIRROR_ORGANIC_LO.toFixed(4)} + ${(REED_MIRROR_ORGANIC_HI - REED_MIRROR_ORGANIC_LO).toFixed(4)} * (rH0 + (rH1 - rH0) * rCf);
+    float rHalfW = rHalfW0 * rTaper * rWob;
     if (distance(vWorld.xz, rC) <= rHalfW) {
       reedSil = 1.0;
-      float rL = sqrt(rL2);
       float rAlong = (dot(rD, rSeg) / rL2) * rL;
       float rCell = floor(rAlong / ${REED_MIRROR_FLECK_M.toFixed(4)});
       // K6 Muss 2: Fleck nur nahe der Halm-Basis (klebt an, schwebt nicht).
