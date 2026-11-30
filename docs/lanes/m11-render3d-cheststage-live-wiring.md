@@ -191,10 +191,10 @@ Post-Override (je 1 Lauf, Belege `~/games/.evidence/m11-render3d-cheststage-live
   weiter 0 % > 250) — erst `?post=0` gibt 255 / 2,19 % zurück. Deckel und
   Mittel-Lift sitzen im Composite-Rest des Post-Passes (Grade/Encode/Exposure/
   Split-Tone). Der Nacht-Exposure-Faktor (`NIGHT_EXPOSURE 0,85`, post.ts/
-  daynight.ts) kappt den Weißpunkt konstruktiv bei ≈ 0,85 linear → Max ≈ 243;
-  ein 255-Kern wie in der post-freien Referenz ist im Live-Nachtframe
-  strukturell nicht erreichbar. Damit ist auch ADs Messung „Glow-Kern Max 181"
-  erklärt, ohne dass chest.ts etwas falsch macht.
+  daynight.ts) und der Grade kappen den Weißpunkt empirisch bei 243,3
+  (kein Pixel > 250 im ganzen Frame); ein 255-Kern wie in der post-freien
+  Referenz ist im Live-Nachtframe strukturell nicht erreichbar. Damit ist auch
+  ADs Messung „Glow-Kern Max 181" erklärt, ohne dass chest.ts etwas falsch macht.
 - Belege: `chest-live-attrib-dof0.json` + `m11-chest-live-attrib-dof0-*.png`
   (neu, Script `~/tmp/m11-render3d-cheststage-live-wiring/attrib-shot.mjs`),
   `chest-live-closeup*.json/png` (Bloom-0/post-0), Vergleichsbogen
