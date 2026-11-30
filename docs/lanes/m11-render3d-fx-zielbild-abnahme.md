@@ -57,6 +57,13 @@ fx.ts, weaponsVfx.ts" — dieser Lane-Claim blockiert den Merge, den die Lane se
 Frage an argus 11:52Z (13b9a3, offen); bei >30 min ohne Antwort: Eskalation über
 escalation-add.sh + Run ohne .lane-done beenden (Claims frei → Merge läuft → Resume).
 
+**Blockade selbst gelöst (12:15Z, Versuch 3):** git-diff-Beleg `origin/main...HEAD` = nur
+probe-skript/lane-doc/board — die Lane hat fx.ts/weaponsVfx.ts **nie berührt**, der Claim war
+rein präventiv. Beide Globs aus `~/.dispatch/claims.json` zurückgegeben, Bedarfsmeldung +
+Re-Claim-Wunsch (für K3) in `~/.dispatch/requests.md`, Teamchat-Follow-up zu 13b9a3 (0cfd6f).
+Damit hängt der sprites-bind-Merge nicht mehr an dieser Lane; danach main→Lane-Sync
+(Präzedenz m10-balance-damp-test) und K1 `--tag=vorher`.
+
 ## K2 — AD-Bewertung (Protocol)
 
 12 Signaturen (Waffen: ember, flail, frost, thorn, storm, lantern; Evo: phoenix, wrath_pendulum,
