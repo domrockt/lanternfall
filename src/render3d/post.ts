@@ -681,7 +681,9 @@ void main() {
 }
 `;
 
-const COMPOSITE_FRAG = /* glsl */ `
+// COMPOSITE_FRAG exportiert — Tests pinnen die Kontur-Wiederanreicherung
+// (Lane m11-render3d-post-dof-rand-kontur) an den echten Shader-Text.
+export const COMPOSITE_FRAG = /* glsl */ `
 uniform sampler2D tScene;
 uniform sampler2D tBloom;
 uniform sampler2D tDof;     // weichgezeichnete Kopie der Szene (halbe Höhe)
