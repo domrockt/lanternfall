@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 25476,
+  "next": 25851,
   "cards": [
     {
       "id": 1,
@@ -44049,10 +44049,15 @@
           "at": "2026-11-30T13:45:37Z",
           "by": "build",
           "text": "Versuch 3 (13:4xZ): Entscheidungspfad konkret — Dora hat Option (b) als Folgelane m11-wasser-reed-js-saum eingequeued (läuft: K1 1a5dbb1b, water.ts + Stufen-Test geclaimed). K2 bleibt blocked bis deren Merge; dann Lauf 5 mit UNVERÄNDERTER Probe gegen die erweiterte JS-Truth (Tor weiter 0 dev>1). Kein Verify-Zyklus auf die ausstehende Fremd-Lane (30-min-Regel). Lane endet weiter OHNE .lane-done."
+        },
+        {
+          "at": "2026-11-30T13:55:33Z",
+          "by": "build",
+          "text": "blocked → blocked: Resume 30.11. 13:53Z: Folgelane m11-wasser-reed-js-saum noch in Arbeit (K1 review, K2 doing, K3/K4 todo) — Merge steht aus. water.ts auf main unverändert seit c2623361, kein Vorab-Lauf (ergebnisidentisch zu Lauf 4). Ping an Dora (261aa0). K2 folgt mit Lauf 5 (unveränderte Probe) nach deren Merge. Bleibt blocked."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:45:37Z"
+      "updated": "2026-11-30T13:55:33Z"
     },
     {
       "id": 25474,

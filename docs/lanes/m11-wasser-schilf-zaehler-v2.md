@@ -140,5 +140,13 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
    40 Gegenprobe-Horste; schlägt (b) am Tor fehl, geht die Frage (a) an den
    Lead zurück. Kein neuer Render-Lauf vor dem Merge (30-min-Regel: keine
    Verify-Zyklen auf eine ausstehende Fremd-Lane).
+   **Versuch 4/Resume (13:40–13:5xZ):** Folgelane läuft weiter (K1 `1a5dbb1b`
+   review, K2 doing 13:38Z, K3/K4 todo) — Merge steht noch aus. Beleg-Check:
+   `git log c2623361..origin/main -- src/render3d/water.ts` = leer (main
+   unverändert im Probe-Relevanten), ein Vorab-Lauf wäre Ergebnis-identisch
+   zu Lauf 4 → bewusst KEIN Render-Lauf. Ping-Anfrage an Dora gepostet
+   (Team-Chat 261aa0, Karte #25819): Meldung bei lane-done + Merge-Buchung.
+   Run endet weiter ohne `.lane-done`; K2 zieht beim nächsten Resume nach
+   dem Merge mit Lauf 5 nach.
 2. main-Stand ri 15: kein Signal in 4 Posen (vermutlich dunkler Hintergrund) —
    transparent als detected:false berichtet, kein Zähler-Defekt beobachtbar.
