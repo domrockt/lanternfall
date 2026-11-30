@@ -390,3 +390,13 @@ wrath_pendulum 4.0, soul_beacon 4.0 größer, ember/lantern/phoenix/thorn/eterna
 **Checkback 1 (13:54Z):** Merge weiter nicht gelandet; **claims-r3 hält diesmal**
 (fx.ts NICHT wieder in meinen Globs — Hinweis auf Dora-Quellen-Fix oder geänderten
 Regen); keine Dora-Antwort auf r3 im requests.md-Sichtfenster. Checkback 2 → 14:15Z.
+
+**Fix-Runde validiert + Re-Lauf (--label=nachher2, 14:06Z):**
+- tsc rc=0; Full-Suite: 4703/4707 — die 4 FAILs (hazard-tex-cap, main-bossmirror-live,
+  simsource-elite, terrain) sind Last-Flakes FREMDER Slices (TestTimeoutError unter
+  20-Kern-Konkurrenz; isoliert 33/33 grün, Lauf flake-check.log; kein fx-Slice dabei,
+  Ziel-Tests 57/57). Gesamter grüner Nachweis: k3-npmtest-r5.log 4707/4707 rc=0.
+- Probe rc=0, ALLE Tore PASS: renderer Mesa Intel RPL-S, 0 JS-Fehler, Atlas 59/59,
+  12/12 gebunden, 300 Gegner, Sheets 30/30 echt, fxJsP95 0.1, Near-White ok, Caps ok
+  (JSON m11-fx-zielbild-ad-nachher2.json + 12 still-nachher2-*.png + Kontaktbögen).
+- Gezielte AD-Re-Abnahme storm/flail/soul_beacon läuft (Subagent).
