@@ -58,5 +58,15 @@ Farbquellen (nur gelesen, nicht geändert): `src/palette.ts` (PAL/C), `src/gfx/g
 
 ## Status
 
-- K1 Spec-Tabelle: fertig (dieser Commit).
-- K2/K3/K4: offen.
+- K1 Spec-Tabelle: fertig (Commit edaa433e).
+- K2 Forge-Bake Hälfte 1: **fertig** — 6/6 Signaturen (ember ce823ada, frost eea6eed0,
+  flail 8e95064d, storm 1f70cc2e, phoenix cc76f2b7, eternal_winter a06cdd58).
+  26 PNGs in `public/v2/fx/`, 512 px RGBA, Namensschema `<sig>-<art>-f<N>.png`
+  (Key-Sprite = f0). Varianten-Wahl je Kontaktbogen (montage.py), Befunde:
+  alle 14 Jobs brauchbar (kein Re-Bake nötig), Auswahl je bestes Key-Sprite
+  (Details in den Commit-Messages). Forge-Job-IDs 20261130-085434-fx-*.
+- K3 Forge-Bake Hälfte 2: läuft (12 Jobs 20261130-0858/09-fx-*; 2 Duplikat-Jobs
+  durch Glob-Doppelmatch beb8/4b63 ignoriert).
+- K4 art-director-Abnahme: offen.
+- Belege: `~/games/.evidence/m11-assets-waffen-fx-sprites/` (Kontaktbögen der
+  Varianten-Wahl), Abnahme-Bilder später nach `shots/abnahme/`.
