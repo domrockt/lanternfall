@@ -138,9 +138,30 @@ Struktur; er ist die Basis für den post.ts-Fix, löst aber ALLEIN das Gate nich
   mein Branch-Basis 520e3aa2 liegt vor dem Merge; beide Testdateien auf
   main 47ef4685 grün nachgeprüft. Nicht meine Karten/Baseline (Teamchat
   gameplay-dev 10:43). npm run build rc=0.
-- Meine Pins: render3d-nachtsilhouette-dof-rand 13/13 + nachtsilhouette-Bestand
-  15/15 grün (test-auditor PASS), tsc rc=0.
+- Meine Pins: render3d-nachtsilhouette-dof-rand 14/14 (inkl. Review-Fix) +
+  nachtsilhouette-Bestand 15/15 grün (test-auditor PASS), tsc rc=0.
 - Probe deterministisch bitgleich (2 Läufe), Renderer iGPU RPL-S.
+
+### AD-/Vision-Urteil (art-director, 8× nearest)
+
+- **(b) kein Glow-Überstrahlen/Neon: PASS** — Rim dezent, kein Halo.
+- **(c) Feldmitte unverändert: PASS** — pixelidentisch (0 geänderte Pixel in
+  allen Mid-Banden; Diff vorher/nachher 0,085–0,119 % der Pixel, nur
+  oberste/unterste 120 Zeilen, dort zu 77–83 % heller).
+- **(a) „Kontur am Rand lesbar": FAIL** — Rim bei 8× sichtbar (am stärksten
+  Gegner gegen Wasser), bei normaler Ansicht gewinnt er praktisch nichts gegen
+  die DOF-Unschärfe; Gegner gegen dunklen Grund bleiben Blobs. **Bestätigt
+  damit exakt die post.ts-Übergabe oben** (kein zweites Ratem, Hebel liegt
+  außerhalb dieser Lane).
+- AD-Befund zusätzlich dokumentiert: lokal kann das post.ts **Exposure-Gate**
+  (hell ×0.85) additive Rim-Gewinne im Band sogar INVERTIEREN (AD maß an einem
+  Oberkanten-Gegner nachher dunklere Kontur-Pixel als vorher) — ein weiteres
+  Argument, den Hebel in post.ts zu setzen statt am Rim zu drehen.
+- Kontaktbogen v2 (nach AD-FAIL): `shots/abnahme/m11-nachtsilhouette-dof-
+  kontaktbogen.png` mit beschrifteten Panels (Band + vorher/nachher + HUD-
+  Signatur calls/tris je Zeile); Panel-Luma vorher/nachher Oberkante
+  49.16→49.19, Unterkante 40.93→40.97 (Mittel-Ebene; rim Gewinn klein, aber
+  positiv).
 - Ehrliche Auswertung: Gate FAIL dokumentiert, KEIN Scheinerfolg behauptet;
   Übergabe oben.
 
