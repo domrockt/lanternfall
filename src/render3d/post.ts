@@ -774,6 +774,9 @@ ${ENCODE_GLSL}
   // Exposure — keine neuen Passes): Dawn-Wärme (amber) nur auf dem belichteten
   // Band; nachts uTint = (1,1,1) → Multiplikation mit 1,0 bit-exakt identisch
   // zum main-Stand (Korridore night-exposure unberührt).
+  // K2 (m11-render3d-pilz-glow-quelle): bewusst NICHT gegated — der Quell-Erhalt
+  // ist Nacht-Scope (K1-Befund); morgens (uTint ≠ 1) wird die Quelle weiterhin
+  // amber-getönt (Erhalt dawn-cycle-Korridor).
   color *= mix(vec3(1.0), uTint, expGate);
 
   // Vignette (K3, Severity "mittel" fehlte): Moor-Nacht-Abdunklung zum Bildrand,

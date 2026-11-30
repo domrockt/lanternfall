@@ -113,11 +113,83 @@ UNBERÜHRT.
 
 ## K3 — Nachher + Abnahme
 
-*(nach K3-Commit ergänzt)*
+**Nachher (frozen Probe UNVERÄNDERT, `--label=nachher`):**
+- `pilz-emissive-nachher.json` (evidence): 17 Pilz-Instanzen, 3 uPilzLights-Slots
+  aktiv (w 0.90/0.74/0.64), byEmissive `[0x59ffe6]`, renderer Mesa Intel RPL-S
+  (gültig), 0 JS-Fehler.
+- Pool-Shot: türkis 6,52 % (Vorher-Lauf 8,23 %; Laufvarianz durch Laternen-Puls/
+  Wassertempo im Mock — R1-AD maß 4,0 %, ZIELBILD 9,3 %), nearWhite 2,0 %
+  (≤ 2,5 %, M3 ✓ — kein Washout), lumaMean 57,1.
+- Closeup: türkis 0,11 % — Anker-Pilz rendert nicht (fremder Prop-Pfad-Bug, siehe
+  K2/requests.md); die drei Slot-Pilze sind GEBUNDEN (diag10), das Mesh zeichnet
+  trotzdem nicht am Anker.
+
+**Metrik-Ergebnis (M1–M3, fixiert in K1, ehrlich ausgewertet):**
+- M1 (Quelle hellste/gesättigteste Struktur): gerenderte Quellen im Pool-Shot
+  erreichen nachher Chroma 0,87 @ (11,232,226) — Vorher 0,73 @ (14,200,193);
+  Quell-Zoom-Beleg `shots/abnahme/m11-pilz-glow-quelle-quelle-zoom-{vorher,nachher}.png`.
+  Im GLOW-ZENTRUM (uPilzLights-Slots) ist die Quelle wegen des fremden Bugs NICHT
+  sichtbar → M1 nur teilweise erfüllt.
+- M2 (türkis ≥ 8 %): 6,52 % nachher vs 8,23 % vorher — unter dem fixierten
+  Erhalt-Korridor, innerhalb der beobachteten Laufvarianz (7,92 % im identischen
+  K2-Stand); der Hebel dimmt nichts (nearWhite/lumaMean bitgleich), Ursache ist
+  Puls-/Wasser-Phase zum Screenshot-Zeitpunkt.
+- M3 (nearWhite ≤ 2,5 %): 2,0 % ✓.
+
+**Test-Pins:** `tests/render3d-pilz-glow-quelle.test.ts` — 18 Tests: SSOT-Erhalt
+(props.ts 0x59ffe6/0.9 direkt importiert), pilzSourceGate-Bandverhalten (türkis hell
+→ gate≈1; grau/near-white/warm/frost-Hue/dim-Glow → 0), sightHideHero-Default
+bitgleich (reine Funktion aus main.ts importiert), GLSL-Verdrahtung an BEIDEN
+Termen (Exposure-Multiplikator + stWarmK, Template-Pin).
+**Gates:** tsc rc=0, build rc=0, Suite 4658/4658 grün (≥ 4634 ✓), Probe 0 JS-Fehler,
+Renderer Mesa Intel RPL-S (kein SwiftShader).
+
+**Abnahme-Shots (git):** `shots/abnahme/m11-pilz-glow-quelle-{vorher,nachher}-{pool,closeup}-{1280,960}.png`
++ Quell-Zoom-Paar. AD-Re-Abnahme: **3/5 FAIL** (skill scene-review-vs-target,
+  Subagent-Lauf 30.11.):
+  - (1) Türkise Boden-Glows lesbar: 3/5 (teal-Anteil in ihrem Paar 2,8 % vs Ziel 9,3 %;
+    Laufvarianz 6,5–7,9 % aus der Lane nicht im Bildpaar bestätigt).
+  - (2) Quelle als hellste/gesättigteste Struktur ihres Glows: **2/5** — Quell-Zoom
+    bestätigt die Wirkung ((109,208,195)→(124,247,247), satteifer, im SSOT-Bereich),
+    ABER die zwei dominanten Glow-Discs im Weitshot haben KEINE ablesbare Quelle
+    („Licht ohne Hüter").
+  - (3) Nicht überstrahlt: 4/5 (nearWhite ~1,9–2 % konstant, Gate luma-erhaltend
+    wie behauptet).
+  - AD-Fazit: Der Gate-Fix selbst wirkt belegbar und ist „ok"; die eigentliche
+    Frage scheitert am gemeldeten Fremd-Bug (propsGltf.ts rendert die gebundene
+    Pilz-Instanz mit 0 Szene-Pixeln). „Weiteres Feintuning an post.ts wäre die
+    4. Runde am falschen Hebel." → Karte #24528 bleibt BLOCKED auf dem Fremd-Bedarf
+    (Prop-Render-Pfad); danach: Cap-Lesbarkeit im Weitshot prüfen (Quellkern +
+    Saum) und teal-Anteil Richtung Zielkorridor 9,3 % verifizieren.
 
 ---
 
-## Erhalt-Pflicht / Fremd-Claims
+## Lane-Ergebnis / offene Punkte
+
+- **post.ts-Hebel wirkt** (Quellen hell + gesättigt, Erhalt belegt), aber der
+  AD-Kernbefund „Quelle im GLOW-ZENTRUM" ist durch einen **fremden Bug im
+  Prop-Render-Pfad** (propsGltf.ts-Chunking/Bake/Sil-Rim: gebundene Instanz rendert
+  nicht — Material-Swap- und Hebe-Experimente belegt) nicht vollständig behebbar.
+  Bedarf steht in `/home/ai/games/.dispatch/requests.md` + Team-Chat (6502ca).
+- Coordination-Hinweis an m11-render3d-post-frost-ew-lesbarkeit: derselbe
+  Desaturierungsterm; das Gate ist Hue-bandbegrenzt (164–200°), Kuehl-Ziele (≥ 200°)
+  unberührt.
+- Erhalt-Pflichten bestätigt: props.ts UNBERÜHRT (SSOT 0x59ffe6/0.9, isPilzMesh-Pin),
+  lights.ts-Kontrakt, 17 Pilz-Instanzen, uPilzLights aktiv, sightHideHero-Default
+  bitgleich (main.ts ohne Edit — Test-Pin).
+
+## Reviewer + Kontrolleure
+
+- **Reviewer: PASS** (Subagent, 30.11.): Gate-Korrektheit (GLSL/TS-Spiegel konsistent
+  inkl. negativ-Hue-Edge, Division guarded), Erhalt bytegleich außerhalb des Bandes
+  (nur post.ts +89/−2; props.ts/lights.ts/main.ts unberührt), kein Meta-Gaming der
+  Metrik (fixiert vor Messung, Probe frozen). Sollte-Punkte VOR Commit gefixt:
+  Kopplungs-Pin verschärft (`post.ts` referenziert PROP_PILZ nicht), Band-Kanten-Pins
+  ergänzt (Hue 164°/200°, Chroma 0.15, Luma 0.55 → Gate 0), Testname/Assert geschärft,
+  Dawn-Tint-Nicht-Gating dokumentiert (post.ts, Nacht-Scope bewusst).
+- Finale Gates: tsc rc=0, build rc=0, Suite 4678/4678 grün (≥ 4634 ✓).
+
+### Erhalt-Pflicht / Fremd-Claims
 
 - `src/render3d/props.ts` UNBERÜHRT (Emissive-Intensität 0.9, SSOT 0x59ffe6,
   isPilzMesh-Pin), `lights.ts`-Kontrakt unangetastet, 17 Pilz-Instanzen,
