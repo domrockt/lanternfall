@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23209,
+  "next": 23213,
   "cards": [
     {
       "id": 1,
@@ -39142,6 +39142,70 @@
       ],
       "created": "2026-11-29T23:44:06Z",
       "updated": "2026-11-30T00:18:29Z"
+    },
+    {
+      "id": 23209,
+      "title": "m11-props-pilz-dezimierung K1: Vorher-Baseline feldweite Pilz-Instanzen (dist-Probe, JSON nach .evidence)",
+      "description": "Abnahmekriterium: Probe (Muster m11-pilz-tris-budget-probe) misst Ist feldweite Pilz-GLB-Instanzen (Erwartung ~6-7 laut Re-Baseline 9015a7a2/quota-final-messreihe) und schreibt Vorher-JSON nach ~/games/.evidence/m11-props-pilz-dezimierung/. Owner: gameplay-dev. Kontrolleure: test-auditor.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:27:33Z",
+          "by": "build",
+          "text": "lane #22833, Merge 600c937a (m11-props-pilz-dezimierung, rebase auf main c4f27bb1)"
+        }
+      ],
+      "created": "2026-11-30T01:27:21Z",
+      "updated": "2026-11-30T01:27:33Z"
+    },
+    {
+      "id": 23210,
+      "title": "m11-props-pilz-dezimierung K2: GLB-Dezimierung 600 Tris (dist/v2/props/moor-leuchtpilz.glb) + Rezept tris=600 + Verifikation",
+      "description": "Abnahmekriterium: dezimierter GLB-Kandidat (gltfpack -si 0.40 -se 0.04, nahtschonend) ersetzt das Live-GLB; GLB-Accessor = Dreiecke im Lane-Doku belegt, KHR_mesh_quantization/KHR_texture_transform erhalten, GLTFLoader-Ladetest gruen; Rezept assets/recipes/props/moor-leuchtpilz.json mit ehrlichem tris-Eintrag. NICHT die -sa-Variante (UV kaputt). Owner: gameplay-dev. Kontrolleure: reviewer.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:27:33Z",
+          "by": "build",
+          "text": "lane #22834, Merge 600c937a (m11-props-pilz-dezimierung, rebase auf main c4f27bb1)"
+        }
+      ],
+      "created": "2026-11-30T01:27:21Z",
+      "updated": "2026-11-30T01:27:33Z"
+    },
+    {
+      "id": 23211,
+      "title": "m11-props-pilz-dezimierung K3: Nachher-Probe >= 12 feldweit + Vision-Gegenprobe + art-director + Abnahme-Shots",
+      "description": "Abnahmekriterium: Probe misst feldweite Pilz-Instanzen mit gemergtem Teilbudget-Hebel (selectInstancesWithinBudget 9015a7a2): >= 12 (Vorher 6-7); Vorher/Nachher-JSON in .evidence; Nah-Shots: keine UV-Zerrung/Flecken/Loecher, Silhouette identisch zur 1500-Tris-Referenz; art-director Note <= 3 in Lane-Doku; Shots shots/abnahme/m11-pilz-dezim-*.png. Owner: gameplay-dev. Kontrolleure: art-director + test-auditor.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:27:33Z",
+          "by": "build",
+          "text": "lane #22835, Merge 600c937a (m11-props-pilz-dezimierung, rebase auf main c4f27bb1)"
+        }
+      ],
+      "created": "2026-11-30T01:27:21Z",
+      "updated": "2026-11-30T01:27:33Z"
+    },
+    {
+      "id": 23212,
+      "title": "m11-props-pilz-dezimierung K4: Tests + build gruen + Reviewer PASS + Lane-Doku + .lane-done",
+      "description": "Abnahmekriterium: tests/render3d-pilz-dezim.test.ts gruen, npm run build + Tests gruen, Reviewer PASS, Lane-Doku docs/lanes/m11-props-pilz-dezimierung.md mit Tris-Belegen. Owner: gameplay-dev. Kontrolleure: reviewer + commit-gate.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-11-30T01:27:33Z",
+          "by": "build",
+          "text": "lane #22836, Merge 600c937a (m11-props-pilz-dezimierung, rebase auf main c4f27bb1)"
+        }
+      ],
+      "created": "2026-11-30T01:27:21Z",
+      "updated": "2026-11-30T01:27:33Z"
     }
   ]
 }
