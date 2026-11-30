@@ -1,0 +1,35 @@
+Lane m11-render3d-wisp-glimmer-dither — fertig (4/4 Karten done, AD PASS 4,5/5, Reviewer PASS).
+
+Zusammenfassung:
+- K1 (#25271, f03b2273): Probe scripts/m11-wisp-glimmer-probe.mjs — deterministisch,
+  2 Läufe bitgleich (partAHash 0f749881dc1d88a3, cross-run belegt), Teil A (Puls-Fenster
+  je Wisp, Mip-Profil, Halo-Scan 150×241) + Teil B (gerenderte Puls-Sequenzen auf der
+  welt-festen ground-Kamera, ?sim=bind; mock=1 rendert dunkler + Level-up-Panel).
+  Vorher: G1 Puls-Swing 0.238/0.227/0.315 PASS, G2 kernlose Blasen 0 PASS,
+  G3 Halo-Bindung FAIL-Befund (32/36150 Samples frei, worst +0.0143 m).
+- K2 (#25272, 840e754b): OP-3-FIX wispHover-Koeffizient 0.25→0.20 — Halo-Unterkante
+  inkl. Drift ±0.10 m ≤ Terrain für jede Skala (worst −0.003 m); nachher G3 PASS
+  (0 frei, worst −0.0148 m), Basis-XZ/Kanten bitgleich, Drift-Clamp unangetastet.
+  Bewegtbild-Beleg Recheck-Muss 2a: shots/abnahme/m11-wisp-glimmer-nachher-
+  {nah1,nah2,mid}.gif (12 Frames, 2.75-s-Pulsfenster, Toon-Aufflamm + gepunkteter
+  Dither-Ring, Kern gepinnt konstant). OP 2 dokumentiertes Ok: WISP_BAND_ALPHA 0.5 +
+  Hash-Stipple ERHALT, Mip-Kern 255 alle 8 Stufen, 21/21 sichtbare Kerne solide
+  (1 Gate-Treffer = Vordergrund-Verdeckung Laternenpfahl, belegt).
+- K3 (#25273, 0a506f0b + c1cd99a6): tests/render3d-wisp-glimmer.test.ts — Lane-Pins
+  (Puls-Fenster ≥ 0.2 Swing, Spiegel-Kopplung, Halo-Bindung ≤ 0.01 m inkl. Drift,
+  hover ≤ 0.25·Kante); ERHALT-Pins nicht dupliziert. Vorgänger-Suiten grün.
+- K4 (#25274, c1cd99a6): AD PASS 4,5/5 (Glimmernd 4,5 / Dither-Ring 4,5 /
+  Bodenbindung 4,5 / Rims-Lesbarkeit 4,5); Reviewer PASS, Befunde adressiert.
+
+Messwerte: Puls-Swing nachher 0.231/0.202/0.273 (Gate ≥ 0.15); Halo-Scan 0/36150
+frei (vorher 32); Kern-Luma 180–188 konstant über alle Frames; RPL-S iGPU,
+0 JS-Fehler; npm test 4722/4724 (2 Fremd-Baseline-Fails, belegt am Base-Commit
+520e3aa2 — pilz-tris-budget Golden + ruinen-props Jitter, Fix-Job
+m11-tests-ruinenprops-jitter fremd).
+
+Belege: ~/games/.evidence/m11-render3d-wisp-glimmer-dither/ (wisp-glimmer-{vorher,
+nachher}.json, ground/mid-zoom-Shots, Frame-Sequenzen, Diagnose-Crops).
+Doku: docs/lanes/m11-render3d-wisp-glimmer-dither.md.
+
+Folge-Bedarf (nicht blockierend): (1) Probe-Klassifikation „verdeckt durch Prop"
+statt kernlos; (2) Gem-Glint-Optik → pickups-Lane (teamchat 7d2c51).
