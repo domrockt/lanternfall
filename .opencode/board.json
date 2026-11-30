@@ -43998,7 +43998,7 @@
       "id": 25472,
       "title": "m11-wasser-schilf-zaehler-v2 K1: Differenzbild-Probe-Skript (2 Frames je Horst, mit/ohne)",
       "description": "NEUES Probe-Skript scripts/m11-wasser-schilf-zaehler-v2.mjs (frozen m11-wasser-schilf-stufen-probe.mjs unangetastet): je Horst 2 Frames (mit/ohne Horst-Uniform), Differenzbild isoliert das Horst-Silhouetten-Signal, Stufen-Zählung auf der Differenz (fixe kleine Schwelle statt Hintergrund-Median — Ufer-Saettigung behoben). Erhalt: T=7.25, Determinismus 2x bitgleich, iGPU-Pflicht, KEIN water.ts-Edit, dashPeakContrast-Tor 0.05 unangetastet. AE: Skript committet, erster Lauf mit Beleg-JSON in ~/games/.evidence/m11-wasser-schilf-zaehler-v2/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T12:29:38Z",
@@ -44009,55 +44009,75 @@
           "at": "2026-11-30T13:01:19Z",
           "by": "build",
           "text": "K1 fertig: scripts/m11-wasser-schilf-zaehler-v2.mjs (Differenzbild MIT/OHNE je Horst, Float-RT-Readback, Gegenprobe 3 Seeds + main-Stand, Panels/Tabelle). 4 Laeufe dokumentiert (Lauf4 = Baseline): 48/48 erkannt, deterministisch 2x bitgleich, iGPU Mesa RPL-S, 0 JS-Fehler, build rc=0. Belege ~/games/.evidence/m11-wasser-schilf-zaehler-v2/. Kein src/water.ts-Edit."
+        },
+        {
+          "at": "2026-11-30T13:01:58Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Differenzbild-Probe-Skript, 4 Laeufe, Lauf4-Baseline 48/48 erkannt, deterministisch, iGPU, 0 JS-Fehler, build rc=0. Belege ~/games/.evidence/m11-wasser-schilf-zaehler-v2/."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:01:19Z"
+      "updated": "2026-11-30T13:01:58Z"
     },
     {
       "id": 25473,
       "title": "m11-wasser-schilf-zaehler-v2 K2: Validierung gegen JS-Truth ueber alle 40 Gegenprobe-Horste",
       "description": "Gegenprobe Pixel-Differenz vs. reedMirrorSilhouetteAt ueber dieselben 3 Seeds (1234/5555/90210, Flachwasser-Band) wie die Vorgaenger-Gegenprobe: Ziel 0 Abweichungen > 1 Stufe INKLUSIVE saturated-Klasse (7/40 dev>1 beim Vorgaenger). Determinismus 2x bitgleich; rendererValid, kein SwiftShader. Max 2 Edit-Iterationen am Skript (Argus-Bremse). AE: Validierungs-JSON mit perHorst dev-Tabelle, pass:true.",
-      "column": "todo",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-11-30T13:01:19Z",
           "by": "build",
           "text": "FAIL auf dem strengen Tor (0 dev>1): 36/40 auf dem definierten Vorgaenger-Set (44/48 overall, devMax 2, saturated-Klasse 31/35 vs Vorgaenger 28/35). Verbleibende 4 dev=2-Faelle = Saum-/Sichtbarkeits-Semantik vs. binaere JS-Geometrie — Messkern-Iterationen erschoeft (3, begruendet), Bedarf in .dispatch/requests.md gemeldet. NUR noch mit Lead-Entscheidung (a/b/c) weiterbearbeitbar."
+        },
+        {
+          "at": "2026-11-30T13:01:58Z",
+          "by": "build",
+          "text": "todo → blocked: FAIL auf strengem Tor (0 dev>1): 36/40 auf definiertem Set (44/48 overall, devMax 2). 4 Rest-Faelle = Saum-/Sichtbarkeits-Semantik vs. binaere JS-Geometrie; Messkern-Iterationen erschoeft (3), Bedarf in .dispatch/requests.md. Nur noch mit Lead-Entscheidung (a/b/c) weiterbearbeitbar."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:01:19Z"
+      "updated": "2026-11-30T13:01:58Z"
     },
     {
       "id": 25474,
       "title": "m11-wasser-schilf-zaehler-v2 K3: Urteil am live-main-Stand + Lane-Doku",
       "description": "Misst der v2-Zaehler am live-main-Stand (natuerliche uReeds aus Ring-Maske, Seed 1234) dieselben Stufen wie die JS-Truth? Falls ja: dashPeakContrast-Tor (0.05, bleibt) kuenftig auf dem v2-Zaehler pruefbar. Erkenntnis + Empfehlung in docs/lanes/m11-wasser-schilf-zaehler-v2.md. AE: Doku mit Urteil + Zahlen + Belegpfaden.",
-      "column": "todo",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T13:01:19Z",
           "by": "build",
           "text": "K3 fertig (Urteil mit Vorbehalt): main-Stand 15/16 erkannt, 14/15 dev<=1, devMax 2 — v2 misst 'weitgehend, aber nicht exakt' dieselben Stufen. Empfehlung in docs/lanes/m11-wasser-schilf-zaehler-v2.md: dashPeakContrast-Tor (0.05 bleibt) auf v2 als Sichtbarkeits-Messbein pruefbar; Geometrie-Truth bleibt JS-Profil."
+        },
+        {
+          "at": "2026-11-30T13:02:33Z",
+          "by": "build",
+          "text": "todo → review: K3 fertig (Urteil mit Vorbehalt): main-Stand 15/16, 14/15 dev<=1, devMax 2. Empfehlung: dashPeakContrast-Tor auf v2 als Sichtbarkeits-Messbein pruefbar; Geometrie-Truth bleibt JS-Profil. Commit 86a34ef3."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:01:19Z"
+      "updated": "2026-11-30T13:02:33Z"
     },
     {
       "id": 25475,
       "title": "m11-wasser-schilf-zaehler-v2 K4: Abnahme-Shots (Differenzbilder + Validierungstabelle)",
       "description": "shots/abnahme/m11-schilf-zaehler-v2-*.png: Differenzbilder (amplified, mit/ohne-Horst) mindestens eines saturated-kontaminierten und eines sauberen Horsts + Validierungstabelle. AE: Shots gesehen (Vergrößern 2-4x nearest), in Lane-Doku referenziert, .lane-done.",
-      "column": "todo",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T13:01:19Z",
           "by": "build",
           "text": "K4 fertig: shots/abnahme/m11-schilf-zaehler-v2-{differenz-worst,differenz-referenz,validierung}.png gesehen — Differenzbild isoliert das Horst-Signal sichtbar (MIT/OHNE identisch bis auf das Silhouetten-Signal), Tabelle 48+16 Zeilen lesbar. Beleg-JSONs in ~/games/.evidence/m11-wasser-schilf-zaehler-v2/."
+        },
+        {
+          "at": "2026-11-30T13:01:58Z",
+          "by": "build",
+          "text": "todo → review: K4 fertig: shots/abnahme/m11-schilf-zaehler-v2-{differenz-worst,differenz-referenz,validierung}.png gesehen (Differenz isoliert Signal sichtbar, Tabelle lesbar). Commit 1947f9ad."
         }
       ],
       "created": "2026-11-30T12:29:28Z",
-      "updated": "2026-11-30T13:01:19Z"
+      "updated": "2026-11-30T13:01:58Z"
     }
   ]
 }
