@@ -153,6 +153,34 @@ function expand(box, x, y) {
   return box;
 }
 
+/**
+ * Gebundene Differenz zweier Frames mit IDENTISCHEM Hintergrund (M1): zählt
+ * Pixel, deren Kanal-Delta > tol ist, und liefert bbox + häufigste Farben.
+ * Mit eingefrorenem Frame ist das exakt der Gem-Bereich (K1-Diagnose: beweist
+ * zugleich, dass der Freeze hält — Hintergrund-Diff 0 px außerhalb).
+ */
+export function diffStats(a, b, w, h, tol = 16) {
+  let count = 0;
+  let box = null;
+  const colors = new Map();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const dr = Math.abs(a[i] - b[i]);
+      const dg = Math.abs(a[i + 1] - b[i + 1]);
+      const db = Math.abs(a[i + 2] - b[i + 2]);
+      if (Math.max(dr, dg, db) <= tol) continue;
+      count++;
+      box = expand(box, x, y);
+      const key = `${a[i]},${a[i + 1]},${a[i + 2]}`;
+      colors.set(key, (colors.get(key) ?? 0) + 1);
+    }
+  }
+  const top = [...colors.entries()].sort((p, q) => q[1] - p[1]).slice(0, 8)
+    .map(([k, n]) => ({ rgb: k.split(",").map(Number), n }));
+  return { count, box, top };
+}
+
 // ── Browser-Harness ─────────────────────────────────────────────────────────
 
 const DIST = resolve("dist");
@@ -237,20 +265,19 @@ const INIT_SCRIPT = () => {
         uTime: hk.mesh.material?.uniforms?.uTime?.value ?? null,
       };
     },
-    /** Gem-Inszenierung: genau EIN großer Standard-Gem auf Offset (Meter). */
-    anchorGem(offsetX, offsetZ) {
+    /** Gem-Inszenierung: genau EIN großer Standard-Gem auf v1-Pixel (x,y). */
+    anchorGemPx(gx, gz) {
       const hk = window.__lf3dPickups;
       if (!hk?.layer) return null;
-      const p = window.__lf3d.simSource.player();
-      const gems = hk.layer.director.gems;
+      const d = hk.layer.director;
       hk.layer.hearts.length = 0;
-      if (gems.length === 0) hk.layer.director.drop(Math.round(p.x * 32), Math.round(p.z * 32), "large", hk.layer.director.rng ?? hk.layer.rng);
-      gems.length = 1;
-      const g = gems[0];
+      if (d.gems.length === 0) d.drop(gx, gz, "large", { next: () => 0.5 });
+      d.gems.length = 1;
+      const g = d.gems[0];
       g.size = "large";
-      g.x = Math.round((p.x + offsetX) * 32);
-      g.y = Math.round((p.z + offsetZ) * 32);
-      return { x: g.x, y: g.y, player: p };
+      g.x = gx;
+      g.y = gz;
+      return { x: g.x, y: g.y };
     },
   };
 };
@@ -327,41 +354,41 @@ async function main() {
     const baseOffset = { x: -0.9, z: 0.45 };
     const heightM = 0.7975; // pickupHeightM(cell "large")
 
-    /** Sucht einen v1-Pixel-Offset, dessen Blink-Phase in `win` liegt. */
-    const solvePhase = async (offset, win, h) => {
+    // Sim ist eingefroren (nur step(0)): Spielerposition + uniform uTime sind
+    // konstant ⇒ Blink-Phase ist eine reine Funktion des ganzzahligen Gem-
+    // Pixels. Die Suche nach einem ON/OFF-Anker läuft daher in Node (0 Render-
+    // Roundtrips); pxToM = px/32 ist bit-exakt (units.ts-Vertrag).
+    const player = await page.evaluate(() => window.__lf3d.simSource.player());
+    const uTime = await page.evaluate(() => window.__lf3dPickups.mesh.material.uniforms.uTime.value);
+
+    /** Sucht GANZZAHLIGE Gem-Pixel, deren Blink-Phase in `win` liegt. */
+    const solvePhase = (win) => {
       let best = null;
+      const px0 = Math.round((player.x + baseOffset.x) * 32);
+      const pz0 = Math.round((player.z + baseOffset.z) * 32);
       for (let dx = -6; dx <= 6; dx++) {
         for (let dz = -6; dz <= 6; dz++) {
-          const ox = offset.x + dx / 32;
-          const oz = offset.z + dz / 32;
-          // erster Render mit diesem Anker ist nötig, um uTime zu kennen —
-          // uTime ist eingefroren, also können wir es EINMAL lesen.
-          const info = await page.evaluate((o) => {
-            window.__tor.anchorGem(o.x, o.z);
-            window.__tor.step(0);
-            return window.__tor.gem();
-          }, { x: ox, z: oz });
-          if (!info || info.count < 1) continue;
-          const ph = sparklePhase(info.uTime, info.x, info.z, h);
+          const gx = px0 + dx, gz = pz0 + dz;
+          const ph = sparklePhase(uTime, gx / 32, gz / 32, heightM);
+          if (ph < win[0] || ph > win[1]) continue;
           const cost = Math.abs(dx) + Math.abs(dz);
-          if (ph >= win[0] && ph <= win[1] && (!best || cost < best.cost)) {
-            best = { offset: { x: ox, z: oz }, phase: ph, cost, info };
-          }
+          if (!best || cost < best.cost) best = { gx, gz, phase: ph, cost, dx, dz };
         }
       }
       return best;
     };
 
     // ── Samples ────────────────────────────────────────────────────────────
-    const doPair = async (anchor, keepIndex) => {
-      // A: Gem sichtbar (selber ts); B: Gem versteckt (gleicher ts) — M1.
-      await page.evaluate((o) => {
-        window.__tor.anchorGem(o.x, o.z);
+    const doPair = async (anchorPx, keepIndex) => {
+      // A: Gem sichtbar; B: Gem versteckt — beide mit dt=0 (M1: Hintergrund
+      // bitgleich, nur der Gem-Bereich darf differieren).
+      const info = await page.evaluate((a) => {
+        window.__tor.anchorGemPx(a.gx, a.gz);
         window.__tor.step(0);
-      }, anchor);
-      const info = await page.evaluate(() => window.__tor.gem());
+        return window.__tor.gem();
+      }, { gx: anchorPx.gx, gz: anchorPx.gz });
       const a = await page.evaluate(() => window.__tor.read());
-      const aPng = await page.evaluate(() => window.__tor.png());
+      const aPng = keepIndex != null ? await page.evaluate(() => window.__tor.png()) : null;
       await page.evaluate(() => { window.__lf3dPickups.mesh.visible = false; window.__tor.step(0); });
       const b = await page.evaluate(() => window.__tor.read());
       await page.evaluate(() => { window.__lf3dPickups.mesh.visible = true; window.__tor.step(0); });
@@ -369,39 +396,34 @@ async function main() {
       const rgbaB = Buffer.from(b.b64, "base64");
       const gateA = colorGate(rgbaA, a.w, a.h, palette);
       const gateB = colorGate(rgbaB, b.w, b.h, palette);
-      const phase = info ? sparklePhase(info.uTime, info.x, info.z, heightM) : null;
+      const phase = info ? sparklePhase(info.uTime, info.x, info.z, info.scaleX) : null;
       if (keepIndex != null) writeFileSync(resolve(EVIDENCE, `${tag}-frame-${keepIndex}.png`), dataUrlToBuffer(aPng));
       return { info, w: a.w, h: a.h, rgbaA, rgbaB, gateA, gateB, phase };
     };
 
+    const record = (i, kind, solved, s) => ({
+      i, kind, anchorPx: { gx: solved.gx, gz: solved.gz },
+      offsetPx: { dx: solved.dx, dz: solved.dz },
+      predictedPhase: round(solved.phase), measuredPhase: s.phase == null ? null : round(s.phase),
+      gemInfo: s.info, bodyPx: s.gateA.body, sparklePx: s.gateA.sparkle,
+      baselineBodyPx: s.gateB.body, baselineSparklePx: s.gateB.sparkle,
+      attributedSparkle: s.gateA.sparkle - s.gateB.sparkle,
+      diff: diffStats(s.rgbaA, s.rgbaB, s.w, s.h),
+    });
+
     for (let i = 0; i < LIMITS.samplesOn; i++) {
-      // Phasen-Ziele gleichmäßig im ON-Fenster spreizen.
       const t = LIMITS.samplesOn === 1 ? 0 : i / (LIMITS.samplesOn - 1);
       const target = LIMITS.onWindow[0] + (LIMITS.onWindow[1] - LIMITS.onWindow[0]) * t;
-      const solved = await solvePhase(baseOffset, [target - 0.02, target + 0.02], heightM);
-      if (!solved) { result.samples.push({ i, solved: false }); continue; }
-      const s = await doPair(solved.offset, i);
-      result.samples.push({
-        i, kind: "on", anchor: solved.offset,
-        predictedPhase: round(solved.phase), measuredPhase: s.phase == null ? null : round(s.phase),
-        gemInfo: s.info, bodyPx: s.gateA.body, sparklePx: s.gateA.sparkle,
-        baselineBodyPx: s.gateB.body, baselineSparklePx: s.gateB.sparkle,
-        attributedSparkle: s.gateA.sparkle - s.gateB.sparkle,
-      });
+      const solved = solvePhase([target - 0.02, target + 0.02]);
+      if (!solved) { result.samples.push({ i, kind: "on", solved: false }); continue; }
+      result.samples.push(record(i, "on", solved, await doPair(solved, i)));
     }
     for (let i = 0; i < LIMITS.samplesOff; i++) {
       const t = LIMITS.samplesOff === 1 ? 0 : i / (LIMITS.samplesOff - 1);
       const target = LIMITS.offWindow[0] + (LIMITS.offWindow[1] - LIMITS.offWindow[0]) * t;
-      const solved = await solvePhase(baseOffset, [target - 0.02, target + 0.02], heightM);
+      const solved = solvePhase([target - 0.02, target + 0.02]);
       if (!solved) { result.samples.push({ i: LIMITS.samplesOn + i, kind: "off", solved: false }); continue; }
-      const s = await doPair(solved.offset, null);
-      result.samples.push({
-        i: LIMITS.samplesOn + i, kind: "off", anchor: solved.offset,
-        predictedPhase: round(solved.phase), measuredPhase: s.phase == null ? null : round(s.phase),
-        gemInfo: s.info, bodyPx: s.gateA.body, sparklePx: s.gateA.sparkle,
-        baselineBodyPx: s.gateB.body, baselineSparklePx: s.gateB.sparkle,
-        attributedSparkle: s.gateA.sparkle - s.gateB.sparkle,
-      });
+      result.samples.push(record(LIMITS.samplesOn + i, "off", solved, await doPair(solved, null)));
     }
 
     // ── K1-Gate: alter Farbtor-Versuch ─────────────────────────────────────
