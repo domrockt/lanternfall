@@ -63,6 +63,21 @@ import { heightNearest } from "./worldfield";
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
 
+/**
+ * K2 (schatten-budget, Fix-Empfehlung 2 der endurance-guard-Lane): Update-Takt
+ * des Mond-Schatten-Passes. Vorher: Shadow-Map in JEDEM Frame neu gerendert
+ * (Probe-Vorher: 3 Calls + 57 176 Tris = 15,7 % JEDES Frames, Minute-25-Fenster).
+ * Mit Takt 2 rendert der Schatten-Pass nur in jedem 2. Frame (needsUpdate-
+ * Fenster); die Schatten-Map ist dann max. 1 Frame alt — bei Mond-Frame-
+ * Führung am Spieler unmerklich, die Kernlicht-Optik bleibt bytegleich
+ * (autoUpdate=false ändert nur WANN die Map gerendert wird, nicht ihr Aussehen).
+ * Rein und deterministisch: gleicher Frame-Zähler ⇒ gleiche Entscheidung.
+ */
+export const MOON_SHADOW_TAKT = 2;
+export function moonShadowNeedsUpdate(frame: number, takt: number = MOON_SHADOW_TAKT): boolean {
+  return (((frame - 1) % takt) + takt) % takt === 0;
+}
+
 /** Flacher NW-Mond: flaches Moor (Normal ≈ up) → dot ≈ 0.30 → mittlere Toon-Stufe.
  *  Ersetzt die steile Mock-Richtung (-14,34,-10), die alles voll beleuchtete. */
 const MOON_DIR = new THREE.Vector3(-0.8, 0.3, -0.52).normalize();
@@ -703,6 +718,9 @@ export class LightsRig {
   /** K2-Beleg: wie viele Irrlicht-Lichter im letzten update aktiv waren. */
   wispActiveCount = 0;
 
+  /** K2 (schatten-budget): Frame-Zähler für den Schatten-Update-Takt. */
+  private moonShadowFrame = 0;
+
   constructor(scene: THREE.Scene) {
     this.sceneRef = scene;
     // Umgebungslicht: dunkle Nacht-Basis (vorher nightSlate/night @ 0.8 — zu hell);
@@ -725,6 +743,11 @@ export class LightsRig {
     // WICHTIG: Ortho-Grenzen wirken erst nach updateProjectionMatrix()
     // (LightShadow.updateMatrices tut das NICHT — sonst Default ±5 m).
     this.moon.shadow.camera.updateProjectionMatrix();
+    // K2 (schatten-budget): Shadow-Map nicht mehr JEDES Frame, sondern im
+    // MOON_SHADOW_TAKT-Raster (needsUpdate-Fenster in update()). Erste Map
+    // sofort, damit nie ein unbeschriebener Schatten-Pass läuft.
+    this.moon.shadow.autoUpdate = false;
+    this.moon.shadow.needsUpdate = true;
     scene.add(this.moon);
     scene.add(this.moonTarget);
     this.moon.target = this.moonTarget;
@@ -837,6 +860,11 @@ export class LightsRig {
 
   /** Folgt dem Spieler (Laterne exakt, Mond-Frame mitverschieben gegen Shadow-Swimming). */
   update(px: number, pz: number, t: number): void {
+    // K2 (schatten-budget): Schatten-Pass nur im MOON_SHADOW_TAKT-Raster
+    // anfordern (rein: moonShadowNeedsUpdate) — amortisiert halbiert das die
+    // Schatten-Dreiecke/Calls, max. 1 Frame alte Schatten-Map.
+    this.moonShadowFrame++;
+    if (moonShadowNeedsUpdate(this.moonShadowFrame)) this.moon.shadow.needsUpdate = true;
     this.lantern.position.set(px, LANTERN_HEIGHT, pz);
     const flicker = Math.sin(t * LANTERN_FLICKER_HZ) * LANTERN_FLICKER_AMP;
     this.lantern.intensity = LANTERN_INTENSITY * (1 + flicker); // Flacker-Frequency der Laterne
