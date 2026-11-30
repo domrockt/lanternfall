@@ -40041,37 +40041,59 @@
       "id": 23422,
       "title": "m11-render3d-boden-flatgreen K2: Moor-Nahboden-Tint Richtung ZIELBILD",
       "description": "src/render3d/worldfield.ts: Nahboden-Tint torfiger/dunkler Richtung ZIELBILD (Zuständigkeit Boden-/Moor-Palette, AD-Nebenfund flatGreenPct 12–27 %). Toon-Stufen (TERRAIN_RAMP) und Bodenlicht-Pool (LANTERN_*) unverändert. AK: flatGreenPct N/O deutlich unter Baseline-Spanne, Zielkorridor gepinnt, tsc+Tests grün, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist (Theo)",
       "notes": [
         {
           "at": "2026-11-30T03:16:06Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: Moor-Nahboden-Tint Richtung ZIELBILD (Chroma-Mix-Hebel, Farbton statt Helligkeit)."
+        },
+        {
+          "at": "2026-11-30T03:57:20Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig, Commit 5e9b2cca: MOOR_NEAR_M/FAR_M 16/44 -> 36/88 (Sweep 6 Kombis, Best penalty 0, keep 0,65 unverändert). flatGreenPct groundBand nord 86,9->7,2 %, ost 36,2->17,7 %, luma 0,188/0,146 im ZIELBILD-Band, Luma-Kanal unverändert (Struktur-Erhalt), Overview bitgleich. Tests: gezielte Pins grün; Suite 4425/4426 (1 Timeout-Flake chunkvariant, einzeln 10/10, nicht worldfield-bezogen)."
         }
       ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T03:16:06Z"
+      "updated": "2026-11-30T03:57:20Z"
     },
     {
       "id": 23423,
       "title": "m11-render3d-boden-flatgreen K3: Mist-Höhenkurve in applyMist (TOON_HEAD)",
       "description": "src/render3d/worldfield.ts, applyMist: GENAU EINE Zeile — clamp((0.5 - world.y)/0.7,...) → clamp((-0.15 - world.y)/0.55,...) + Kommentar (Restbedarf m11-render3d-nebel-senken, requests.md; Codelogik wie details.ts). Mist nur unter y=-0.15, Kuppen/Prop-Umfeld frei. AK: Senke/Kuppe-Gegenprobe (Kühlheit-Delta senke−kuppe steigt, Anchor/Prop-Umfeld entnebelt), Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist (Theo)",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T03:57:20Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Mist-Höhenkurve in applyMist (exakte Zeile aus Briefing + Kommentar)."
+        },
+        {
+          "at": "2026-11-30T04:02:10Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig, Commit 316519b9: applyMist-Höhenkurve 0.5/0.7 -> -0.15/0.55 (1:1 details.ts, 1 Zeile + Kommentar). Gegenprobe: kuppe cool −16,0->−8,9 / anchor −22,0->−15,6 (entnebelt), senke +32,2 unverändert dunstig; senke−kuppe-Delta 41,1. Build OK, Suite 4425/4426 (bekannter chunkvariant-Timeout-Flake, einzeln grün)."
+        }
+      ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T02:55:49Z"
+      "updated": "2026-11-30T04:02:10Z"
     },
     {
       "id": 23424,
       "title": "m11-render3d-boden-flatgreen K4: Tests + AD-Kontaktbogen N/O vor/nach + Doku + .lane-done",
       "description": "tests/render3d-boden-flatgreen.test.ts (Pins: flatGreenPct-Korridor + Mist-Band -0.15/0.55), AD-Kontaktbogen N/O vor/nach nach shots/abnahme/m11-boden-flatgreen-*.png (Ziel >= 4/5 Boden-Lesbarkeit), Doku docs/lanes/m11-render3d-boden-flatgreen.md, .lane-done. AK: Tests grün, Kontaktbogen >= 4/5, Doku + .lane-done committet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist (Theo)",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T04:02:10Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Test-Pins (flatGreenPct-Korridor + Mist-Band), AD-Kontaktbogen N/O vor/nach, Doku, .lane-done."
+        }
+      ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T02:55:49Z"
+      "updated": "2026-11-30T04:02:10Z"
     }
   ]
 }

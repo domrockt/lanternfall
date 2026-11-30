@@ -104,11 +104,8 @@ Nachher (sweep0 = Best, `flatgreen-sweep0.json`):
 - `MOOR_CHROMA_KEEP` 0,65 unverändert → Pins `tests/render3d-moor-nahband.test.ts` (20/20)
   und `tests/render3d-moor-palette.test.ts` grün. Nur MOOR_NEAR/FAR geändert — beide
   Tests pinnen symbolisch (moorNearWeight(MOOR_FAR_M) etc.).
-- Suite: `npm test` 4425/4426 — einziger FAIL ist ein **Timeout-Flake** in
-  `tests/render3d-groundtex-chunkvariant.test.ts` (5000 ms unter Volllast; einzeln
+- Suite: `npm test` 4425/4426 — einziger FAIL ist ein **Timeout-Flake** in  `tests/render3d-groundtex-chunkvariant.test.ts` (5000 ms unter Volllast; einzeln
   10/10 grün, importiert worldfield.ts nicht → nicht von dieser Lane verursacht).
-
-(folgt: K3, K4)
 
 ## K3 — Mist-Höhenkurve (#23423)
 
@@ -135,8 +132,38 @@ Kuppe wärmen um ~6–7 Punkte sichtbar ab. Sichtprüfung mist-senke: dunkle Sen
 blaugrauer Dunst-Wasche (Shot Evidence). Kuppen-/Anchor-Rest-Kühlheit ist Terrain
 unterhalb −0,15 im Blickfeld (legitim — dort soll Mist sein).
 
-(folgt: K4)
-
 ## K4 — Tests + AD-Kontaktbogen (#23424)
 
-(folgt)
+- **Test-Pins** `tests/render3d-boden-flatgreen.test.ts` (5/5 grün, tsc grün):
+  K2 — Rampe 36/88 (moorNearWeight: 1 bei 25 m Game-Sicht, 0 ab 88 m UND bei 100 m
+  Overview), MOOR_CHROMA_KEEP 0,65 unverändert, Shader/TS-Drift-Schutz (Rampen-Formel +
+  Chroma-Injektion). K3 — applyMist-Band `(-0.15 - world.y) / 0.55` im TERRAIN_FRAG_SRC,
+  alte Kurve 0.5/0.7 entfernt, 1:1-Parität zu details.ts.
+- **AD-Kontaktbogen N/O vor/nach**: `shots/abnahme/m11-boden-flatgreen-kontaktbogen-no-
+  vor-nach.png` (2×2, 2× nearest, Labels mit flatGreenPct/luma) + 4 Einzelbilder
+  (`m11-boden-flatgreen-{vorher,nachher}-kante-{nord,ost}.png`). Rohe Vorher/Nachher-
+  Frames: `~/games/.evidence/m11-render3d-boden-flatgreen/flatgreen-{vorher,nachher-k3}-*.png`.
+- **AD-Urteil**: (folgt)
+- Suite: 4425/4426 (bekannter Timeout-Flake `render3d-groundtex-chunkvariant`, einzeln
+  10/10 grün, importiert worldfield.ts nicht — nicht lane-verursacht, 3× reproduziert
+  unter Volllast).
+
+## Ergebnis / Messwerte (Zusammenfassung)
+
+| Metrik (groundBand, game-Sicht) | Vorher | Nachher (K2+K3) | Ziel/Korridor |
+|---|---|---|---|
+| flatGreenPct kante-nord | 86,9 % | **7,2 %** | ≤ 45 ✓ |
+| flatGreenPct kante-ost | 36,2 % | **17,7 %** | ≤ 25 ✓ |
+| lumaMean nord/ost | 0,209/0,147 | 0,188/0,146 | 0,13–0,25 (ZIELBILD-Band) ✓ |
+| Mist cool senke (y −1,35) | +32,1 | +32,2 | bleibt dunstig ✓ |
+| Mist cool kuppe (y +0,42) | −7,8 (K1) / −16,0 (K2-Stand) | −8,9 | entnebelt ✓ |
+| Mist cool anchor (y +0,3) | −11,9 (K1) / −22,0 (K2-Stand) | −15,6 | entnebelt ✓ |
+
+Offene Punkte:
+- Requests-Zusatz (#23138, kontrast-pool-Lane): Boden-Struktur im Laternen-Pool — diese
+  Lane hat absichtlich NICHTS am Bodenlicht/Post geändert; der Luma-Highpass ist durch
+  den luminanzerhaltenden Hebel unangetastet (Erhalt-Pflicht eingehalten). Die ±10–15
+  Luma-Kontrast-Spanne im Lichtkreis bleibt Aufgabe der kontrast-pool/post-lichtkreis-
+  Lanes; ihre frozen Probes können nach dem Merge gegen diesen Stand nachmessen.
+- `tests/render3d-groundtex-chunkvariant.test.ts`: Timeout unter Volllast (Flake) —
+  Bedarf als eine Zeile gemeldet, nicht von dieser Lane verursacht.
