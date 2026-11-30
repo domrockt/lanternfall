@@ -43058,25 +43058,36 @@
       "id": 24846,
       "title": "m11-render3d-lantern-glow-daempfung K2: Kleinster wirksamer Hebel in lights.ts — Glow-Dämpfung nahe hellen Additiva",
       "description": "Beitrag des additiven Lantern-Glow-Sprites (lights.ts lanternGlow, GLOW_OPACITY 0.5) nahe hellen additiven Quellen dämpfen: Luminanz-Gate über Blend-Faktoren (Screen-Blend src·(1−dst)), deterministisch, Terrain-Lichtkreis (PointLight + applyLanternReaction + worldfield Boden-Kreis) UNBERÜHRT. Zuerst EIN Hebel, dann bewerten. ERHALT: uLanternPos/uLanternParams-Kontrakt, applyLanternReaction-Pins, uPilzLights/Pilz-Glow, details.ts bitgleich, LANTERN_RADIUS 12. Abnahme: tsc rc=0, gezielte Tests grün.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T10:19:56Z",
           "by": "build",
           "text": "todo → doing: K2 gestartet: kleinster Hebel = Luminanz-Gate auf dem lanternGlow-Sprite über Custom-Blend-Faktoren (Screen-Blend src·(1−dst)) — Terrain-Lichtkreis/PointLight/applyLanternReaction unangetastet."
+        },
+        {
+          "at": "2026-11-30T10:36:48Z",
+          "by": "build",
+          "text": "doing → done: K2 done, Commit 6e8128f0 (nennt #24846). Hebel: Screen-Blend-Luminanz-Gate auf lanternGlow (src·a·(1−dst), Premultiply + Andockstellen-Guard). Reviewer PASS (Blend-Mathematik + echte THREE-Andockstelle verifiziert, ERHALT sauber), AD PASS (4/4/5/2). Ehrlicher Befund: keine Metrik-Wirkung — warme Kern-Pixel = geschützte Laterne-Ecke (dst=0); Wisp-Kerne ohne Ecke 171,90°/0% warm. Gate-Bedarf an Argus (Teamchat 341a9c)."
         }
       ],
       "created": "2026-11-30T10:17:30Z",
-      "updated": "2026-11-30T10:19:56Z"
+      "updated": "2026-11-30T10:36:48Z"
     },
     {
       "id": 24847,
       "title": "m11-render3d-lantern-glow-daempfung K3: Nachher-Probe + Test-Pins + Kontaktbogen vor/nach",
       "description": "Nachher mit derselben Probe (--label nachher, Seed fix, blickCluster A/B): Gate Kern-Warm-Verschub aus K1 gegen Vorher geprüft. Test-Pins in tests/render3d-lantern-glow-daempfung.test.ts (Screen-Blend-Faktoren, ERHALT-Kontrakte). Kontaktbogen Nah-Szene vor/nach in shots/abnahme/m11-lantern-glow-daempfung-*.png. Komplette Suite + tsc + build grün, 0 JS-Fehler. AD >= 4/5 (scene-review-vs-target).",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T10:36:48Z",
+          "by": "build",
+          "text": "todo → done: K3 done, Commit cc848fa5 (nennt #24847). 9 Test-Pins grün (gezielt + Suite 459/4666, tsc rc=0, build rc=0), Nachher-Probe 0 JS-Fehler (RPL-S), Kontaktbogen shots/abnahme/m11-lantern-glow-daempfung-kontaktbogen-nah.png. Reviewer PASS, AD PASS (Kern-Lesbarkeit 4, Laterne warm 4, ERHALT Lichtkreis 5; Gesamt-vs-ZIELBILD 2 = VOR=NACH, kein Lane-Regress, Folge-Karten benannt)."
+        }
+      ],
       "created": "2026-11-30T10:17:30Z",
-      "updated": "2026-11-30T10:17:30Z"
+      "updated": "2026-11-30T10:36:48Z"
     }
   ]
 }

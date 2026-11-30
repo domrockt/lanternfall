@@ -1,0 +1,28 @@
+Lane m11-render3d-lantern-glow-daempfung — fertig (K1/K2/K3 done, Commits 6cb9ccbd / 6e8128f0 / cc848fa5).
+
+Ergebnis (ehrlich): Der benannte lights.ts-Hebel (Screen-Blend-Luminanz-Gate auf
+dem Lantern-Glow-Sprite, Beitrag = src·a·(1−dst), Terrain unberührt) ist
+umgesetzt, deterministisch, gepinnt — hat aber KEINE Metrik-Wirkung: Nachher
+−26,66°/+17,67 pp vs. Vorher −23,84°/+15,85 pp (Probe wisp-nahband UNVERÄNDERT
+wiederverwendet, Seed fix, 0 JS-Fehler, RPL-S).
+
+Pixel-Refutation: alle ~780 warmen Kern-Band-Pixel liegen in der Laterne-Ecke
+(Glow-Sprite + Held + unmittelbar beleuchteter Boden, dst = 0 ⇒ Screen-Blend ≈
+additiv). OHNE diese Ecke: Wisp-Kern MIT Laterne 171,90°/0 % warm vs. OHNE
+171,28°/0 % — die Wisp-/Gegner-Kerne tragen KEINEN Warm-Verschub; der
+K1-Befund „−26°/+17 pp“ zählt die warme Laterne selbst. Die in K1 fixierten
+Gates (±5°/±3 pp volles Kern-Band) sind damit unter der ERHALT-PFLICHT
+(„Laterne bleibt warm“, Lichtkreis unverändert) unerreichbar; Gate-Korrektur
+(„Laterne-Ecke ausgeklammert“, Ist +0,62°/+0,00 pp) an Argus gemeldet
+(Teamchat 341a9c, nicht beantwortet — offen).
+
+Qualität: 9 Test-Pins, Suite 459 Dateien/4666 Tests grün, tsc rc=0, build rc=0,
+0 WebGL-Compile-Fehler. ERHALT erfüllt (LANTERN_RADIUS 12, uPilzLights-SSOT
+0x59ffe6, details.ts WISP_TINT_OFF bitgleich, Laternen-Lichtkreis laut AD
+Note 5 unverändert). Kontrolleure: Reviewer PASS, art-director PASS
+(4/4/5/2 — Gesamt-vs-ZIELBILD 2 = VOR=NACH, kein Lane-Regress; Folge-Bedarf:
+gelbgrüner Boden → Torf, Pool-Konzentration, Gegner-Glow-Quads).
+
+Belege: ~/games/.evidence/m11-render3d-lantern-glow-daempfung/ (vorher/nachher
+JSON + PNGs), shots/abnahme/m11-lantern-glow-daempfung-kontaktbogen-nah.png,
+docs/lanes/m11-render3d-lantern-glow-daempfung.md.
