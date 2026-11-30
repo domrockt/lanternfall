@@ -354,6 +354,38 @@ function resolveDofEnabled(): boolean {
   }
 }
 
+/** Query-Param `?bloom=0|1` — Beleg-Override (Muster `?dof=0`): Bloom-Pass für
+ * Vorher/Nachher-Belege. null = Normalbetrieb (an). */
+function resolveBloomOverride(): boolean | null {
+  try {
+    const raw = new URLSearchParams(location.search).get("bloom");
+    if (raw === null) return null;
+    return raw !== "0";
+  } catch {
+    return null;
+  }
+}
+
+/** Query-Param `?encode=srgb` — Beleg-Override (Muster `?dof=0`): echter
+ * sRGB-Encode (Piecewise, IEC 61966-2-1) statt des Einfach-Encodes pow 1/2.2.
+ * K2-Teilbeitrag „Encode-Charakter" (dokumentierte Kompression ~0,5 bei Luma
+ * 0,85) — wird einmal gemessen (Beleg) und dann entschieden. */
+const ENCODE_SRGB = (() => {
+  try {
+    return new URLSearchParams(location.search).get("encode") === "srgb";
+  } catch {
+    return false;
+  }
+})();
+
+/** Encode-GLSL je Beleg-Override (siehe ENCODE_SRGB). */
+const ENCODE_GLSL = ENCODE_SRGB
+  ? /* glsl */ `
+  vec3 enc = max(color, vec3(0.0));
+  color = mix(enc * 12.92, vec3(1.055) * pow(enc, vec3(1.0 / 2.4)) - vec3(0.055), step(vec3(0.0031308), enc));`
+  : /* glsl */ `
+  color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));`;
+
 const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -427,7 +459,8 @@ void main() {
 
   // linear → sRGB (Szene wurde linear in die RT gerendert; Einfach-Encode belegt:
   // ohne-Post 47 → mit-Post 115 lumaMean ≈ pow(47/255, 1/2.2)·255, Probe before-JSON)
-  color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+  // Beleg-Override ?encode=srgb: echter sRGB-Encode (ENCODE_GLSL oben).
+${ENCODE_GLSL}
 
   // Chroma-Erhalt dim-additiver Glows (Lane m11-render3d-glow-tonung K2,
   // Konstanten-/Befund-Kommentar oben): Band-Knee um die Kern-Luma der
@@ -540,7 +573,7 @@ export class PostPipeline {
   private brightQuad: FullscreenQuad;
   private blurQuad: FullscreenQuad;
   private compositeQuad: FullscreenQuad;
-  private bloomEnabled = true;
+  private bloomEnabled = resolveBloomOverride() ?? true;
   private dofEnabled: boolean;
   private width: number;
   private height: number;

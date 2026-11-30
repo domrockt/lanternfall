@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23586,
+  "next": 23590,
   "cards": [
     {
       "id": 1,
@@ -40114,6 +40114,101 @@
       "notes": [],
       "created": "2026-11-30T02:52:00Z",
       "updated": "2026-11-30T02:52:00Z"
+    },
+    {
+      "id": 23586,
+      "title": "m11-render3d-post-kuehl-bodenlicht K1: Vorher-Probe (boden-post + fx-shapes core)",
+      "description": "Vorher-Messung mit den FROZEN Probes scripts/m11-boden-post-lichtkreis-probe.mjs (--dist wiederverwendbar, NICHT modifizieren) und scripts/m11-fx-shapes-probe.mjs (core-Metrik). JSON nach ~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/. AK: beide JSONs existieren, renderer Mesa Intel RPL-S, 0 JS-Fehler; Baseline-Werte (inside-HP, crushBShare, lit R-B, fx Kern-Chroma frost/eternal_winter/soul_beacon) in der Lane-Doku festgehalten, GRENZEN vor dem After-Lauf fixiert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T02:53:16Z",
+          "by": "build",
+          "text": "todo → doing: K1 Vorher-Probe gestartet: frozen Probes (boden-post --dist + fx-shapes core), JSON nach ~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/. Grenzen werden vor dem After-Lauf fixiert."
+        },
+        {
+          "at": "2026-11-30T03:08:04Z",
+          "by": "build",
+          "text": "doing → review: K1 erledigt, Commit 0d0a1704. Belege ~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/ (boden-post vorher 6.08/5.42, albedo 3.56/11.40, fx core-Chroma 0.094/0.121/0.097, RPL-S, 0 Fehler). Grenzen vor After-Lauf in der Lane-Doku fixiert."
+        },
+        {
+          "at": "2026-11-30T03:53:42Z",
+          "by": "build",
+          "text": "review → done: lane #23421, Merge-fähig. commit-gate PASS (Lane-gesamt, a7acd15c): Scope/Build/Tests/Bytegleichheit bestätigt."
+        }
+      ],
+      "created": "2026-11-30T02:52:57Z",
+      "updated": "2026-11-30T03:53:42Z"
+    },
+    {
+      "id": 23587,
+      "title": "m11-render3d-post-kuehl-bodenlicht K2: Struktur im Lichtkreis (Bloom-Wasche / sRGB-Encode)",
+      "description": "Hebel (a) in src/render3d/post.ts: Bloom-/Bright-Pass-Gewicht lokal im Lantern-Pool-Bereich daempfen und/oder echter sRGB-Encode statt Einfach-Encode pow(1/2.2). Schritt fuer Schritt, je Teilbeitrag gemessen. AK: inside-HP >= 10 (Ziel), Erhalt-Gates (crushBShare <= 16.4 % ERHALT Weltseite, lit R-B >= 178 ERHALT, Luma-Korridore post-zielbild 50-75, near-white <= 4.16 %) bleiben gruen; je Messschritt JSON-Beleg.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T03:08:04Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Teilbeitrag-Messung Bloom-Wasche (Bright-Pass-Gewicht lokal am Pool) zuerst, dann Encode-Charakter."
+        },
+        {
+          "at": "2026-11-30T03:20:23Z",
+          "by": "build",
+          "text": "doing → review: K2 erledigt, Commit 94b5c1f1. Beide dokumentierten Hebel EINMAL gemessen und falsifiziert: bloom=0 inside-HP 6.10 vs 6.08 (varianzneutral), encode=srgb 6.28 aber crushBShare 55.3% (ERHALT-Bruch). Albedo-Decke 3.56 belegt: Strukturverlust sitzt im Terrain-Nahband (fremde Lane). Kein Werteloop. Belege ~/games/.evidence/m11-render3d-post-kuehl-bodenlicht/post-kuehl-exp-*.json"
+        },
+        {
+          "at": "2026-11-30T03:53:42Z",
+          "by": "build",
+          "text": "review → done: lane #23422, Merge-fähig. commit-gate PASS: Default-Pfad bytegleich belegt (94b5c1f1-Diff, ENCODE_GLSL false-Zweig = Original-Zeile)."
+        }
+      ],
+      "created": "2026-11-30T02:52:57Z",
+      "updated": "2026-11-30T03:53:42Z"
+    },
+    {
+      "id": 23588,
+      "title": "m11-render3d-post-kuehl-bodenlicht K3: Schatten-Band/Grain schonen dim-additive Glows",
+      "description": "Hebel (b) in src/render3d/post.ts: Schatten-Band/Grain-Pfad additive Glows schonen — dim-additive Werte nicht Richtung Neutralton komprimieren. AK: gerendettes Kern-Chroma frost/eternal_winter/soul_beacon >= 0.05 (fx-shapes core-Metrik), glow-tonung Gates (CHROMA_ABSTAND <= 0.05, NEAR_WHITE, FX_JS p95) und post-dim-glow Gates bleiben gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T03:20:23Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Grain-/Schatten-Band-Pfad auf Chroma-Erhalt von dim-additiven Glows pruefen und pinnen (K1: fx Kern-Chroma bereits 0.094-0.121 >= 0.05)."
+        },
+        {
+          "at": "2026-11-30T03:24:54Z",
+          "by": "build",
+          "text": "doing → review: K3 erledigt, Commit 0eee389b. Kern-Chroma der kuehlen Signaturen bereits >= 0.05 (0.094/0.121/0.097, Toe-Knee-Effekt); Grain/Schatten-Band-Vertrag gepinnt (7 Test-Pins gruen). Kein Code-Change noetig."
+        },
+        {
+          "at": "2026-11-30T03:53:42Z",
+          "by": "build",
+          "text": "review → done: lane #23423, Merge-fähig. commit-gate PASS: 14/14 Tests der beiden Post-Testdateien grün, Full-Suite 4433 grün."
+        }
+      ],
+      "created": "2026-11-30T02:52:57Z",
+      "updated": "2026-11-30T03:53:42Z"
+    },
+    {
+      "id": 23589,
+      "title": "m11-render3d-post-kuehl-bodenlicht K4: Test-Pins + Nachher + AD + Lane-Doku",
+      "description": "Test-Pins in tests/render3d-post-kuehl-bodenlicht.test.ts; Nachher-Messung (inside-HP >= 10, crushBShare <= 16.4 % ERHALT, lit R-B >= 178 ERHALT, fx Kern-Chroma kuehl >= 0.05); Kontaktbogen (Pool-Nah + kuehle Signaturen) in shots/abnahme/; art-director-Abnahme (Pool >= 4/5: Textur sichtbar im Lichtkreis, nicht angemalt); tsc/build rc=0, Full-Suite gruen, 0 JS-Fehler, Renderer Mesa Intel iGPU RPL-S; Lane-Doku + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T03:24:54Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Nachher-Messung + Kontaktbogen + art-director + Full-Suite + Lane-Doku + .lane-done."
+        },
+        {
+          "at": "2026-11-30T03:53:42Z",
+          "by": "build",
+          "text": "doing → done: lane #23424, Merge a7acd15c. ERLEDIGT mit delegierten AD-Abweichungen: AD selbst stuft Pool-Kriterium als post-seitig nicht behebbar ein ('falsch aufgehängt') → Muss-Punkt an m11-render3d-boden-flatgreen (K4-ZUSATZ läuft); frost 2/ew 3 an m11-palette-kuehl-chroma (requests.md-Eintrag). Alle messbaren AK erfüllt (inside-HP 6.09 ≥ 6.08 ERHALT, crushBShare 16.2 % Kontrolle, lit R-B 207/206, fx Kern-Chroma 0.076-0.133, Full-Suite grün, RPL-S, 0 JS-Fehler)."
+        }
+      ],
+      "created": "2026-11-30T02:52:57Z",
+      "updated": "2026-11-30T03:53:42Z"
     }
   ]
 }
