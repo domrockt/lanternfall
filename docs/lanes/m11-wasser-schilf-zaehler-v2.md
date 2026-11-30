@@ -161,5 +161,18 @@ JS-Profil nötig. Der v2-Zähler ersetzt damit die Vorgänger-Einschränkung
    ausstehenden Entscheidung). K2 bleibt blocked bis zum Merge; nach dem
    Merge: Lauf 5 mit unveränderter Probe gegen die erweiterte JS-Truth
    (Tor: 0 Abweichungen > 1 Stufe über die 40 Gegenprobe-Horste).
+   **Versuch 6 (Fortsetzungs-Job Lauf 3, 14:04–14:1xZ):** Triage ohne Änderung
+   gegenüber Versuch 5 (4 min Abstand): Fix weiterhin uncommittet
+   (`git diff main m11-wasser-reed-js-saum -- src/render3d/water.ts` = leer),
+   main unverändert (`git log c2623361..origin/main -- src/render3d/water.ts`
+   = 0), kein Merge-Commit mit „reed-js-saum“ auf origin/main. Ping 261aa0
+   offen, Dora-Antwort steht aus; Status-Post 5078db (14:01Z) gesetzt —
+   **kein weiterer Chat-Druck** (Loop-Bremse). Lauf-5-Bereitschaft verifiziert:
+   Probe ist self-contained (startet eigenen Vite-Server, SSOT-Import der
+   JS-Truth aus `/src/render3d/…` in-page) → nach dem Merge GENAU:
+   `node scripts/m11-wasser-schilf-zaehler-v2.mjs --tag=v2-lauf5`
+   (Belege nach `~/games/.evidence/m11-wasser-schilf-zaehler-v2/`, Tor wie
+   oben). Kein Render-Lauf vor dem Merge, kein Board-Churn, Run endet ohne
+   `.lane-done`.
 2. main-Stand ri 15: kein Signal in 4 Posen (vermutlich dunkler Hintergrund) —
    transparent als detected:false berichtet, kein Zähler-Defekt beobachtbar.
