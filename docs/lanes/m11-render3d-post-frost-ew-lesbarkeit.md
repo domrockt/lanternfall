@@ -57,3 +57,51 @@ Quell-Chroma 0.28 gepusht und gepinnt — der Rest ist die post.ts-Seite (hier).
 **Ziel-Korridor (VOR dem Fix festgelegt):** AD-Re-Abnahme am Spielbild frost ≥ 4/5 UND
 ew ≥ 4/5 (#24060); der Fix darf kein gepinntes Gate fälschen (#24059). Mess-Sonde für
 Fortschritt: gerendertes Kern-Chroma frost/ew am gleichen Harness.
+
+---
+
+## K2 — Fix: Kuehl-Lese-Floor in post.ts (Karte #24058)
+
+**Ursachen-Kette (K1):** die kuehlen Kerne sitzen nach den spaeteren Merges (hybrid-Encode,
+Nacht-Exposure 0.85, Grade 1.25) am Floor-Stellen bei Luma ≈ 0.41 — UNTERHALB der unteren
+Kante 0.42 des gepinnten GLOW_CHROMA_BAND: Band-Knee und Chroma-Floor der Vorgaenger-Lanes
+greifen die heutigen Kern-/Falloff-Pixel kaum noch; Split-Warm + Encode komprimieren die
+Cyan-Chroma der grossen additiven Flaeche.
+
+**Hebel (NUR src/render3d/post.ts):** ZWEITER Lift-to-Floor „Kuehl-Lese-Floor" — gleiche
+bewaehrte Mechanik wie GLOW_CHROMA_FLOOR (luma-erhaltend an der eigenen Hue-Richtung,
+selbstbegrenzend), eigenes Band **0.28–0.68** (untere Kante haelt das tiefe Schatten-Band,
+Moor-Korridor 50–75/255, aussen → crushBShare-Erhalt; obere Kante haelt Near-White/Highlights
+aussen), NEUES **Kuehl-Gate `b > r`** (smooth): nur blue-dominante Pixel werden angehoben —
+ember (Kern-Chroma 0.59), warmer Laternen-Pool (≈ 0.8) und die litWarm-Rechtecke bleiben
+bitgleich. KMAX 3.5 (wie Vorgaenger). Beleg-Override `?kuehlfloor=off|<wert>` (Muster
+`?encode=pow`). KEINE gepinnten Konstanten/Gate veraendert (GLOW_CHROMA_BAND/FLOOR, SPLIT_*,
+GRADE_*, ENCODE_* bytegleich; Doppel-Pin in tests/render3d-post-frost-ew.test.ts).
+
+**Wertwahl (kein Hand-Tuning):** fester Gitter-Sweep {0.16, 0.20, 0.24} via Probe `--sweep`,
+Pick-Regel VOR der Messung fixiert (kleinster Gwert mit frost ≥ 0.18 UND ew ≥ 0.18 UND
+soul ≥ Ist 0.1104 UND Near-White ≤ 4.16 %). GEMESSEN (Beleg
+`~/games/.evidence/m11-render3d-post-frost-ew-lesbarkeit/m11-post-frost-ew-sweep.json`,
+Mesa Intel RPL-S, 0 JS-Fehler):
+
+| Gwert | frost Kern-Chroma | ew Kern-Chroma | soul Kern-Chroma | Near-White |
+|---|---|---|---|---|
+| **0.16 (PICK)** | 0.2183 | 0.1817 | 0.1106 (= Ist) | 0 % |
+| 0.20 | 0.262 | 0.1986 | 0.1194 | 0 % |
+| 0.24 | 0.2942 | 0.2412 | 0.0812 (Kern-Selektions-Verschiebung) | 0 % |
+
+**Pick 0.16** — kleinster Gwert im Korridor; Hue bleibt im Band (frost ~201°, ew ~196°).
+
+---
+
+## K3 — Erhalt: alle gepinnten Tests unverändert grün (Karte #24059)
+
+- Vorgaenger-Testdateien direkt: render3d-glow-tonung, render3d-post-dim-glow,
+  render3d-post-encode, render3d-post-kuehl-bodenlicht, render3d-palette-kuehl,
+  render3d-post-zielbild, render3d-post-grade — **alle grün** (Fremd-Pins unberührt).
+- Eigener Pin-Test `tests/render3d-post-frost-ew.test.ts` 10/10 (Konstanten, TS-Spiegel,
+  Shader-Reihenfolge floor → kuehlLeseFloor → grain, Warm-Guard, Grau-Guard).
+- **Full-Suite: 444 Dateien / 4558 Tests — 0 Fails** (`npm test` rc=0).
+- `npx tsc --noEmit` rc=0 · `npm run build` rc=0.
+- Briefing-Pins (Kern-Chroma frost 0.2064 / ew 0.1451 / soul 0.0895) sind ≥-Gates der
+  Vorgaenger (≥ 0.05) — der Floor hebt an, senkt nicht; kein Widerspruch, kein Pin gelöst.
