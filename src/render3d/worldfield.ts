@@ -424,6 +424,24 @@ const BANK_GAIN_GLSL = FOG_BANK_GAIN.toFixed(2);
 export const WALL_CROWN_TINT_CAP = 2.7;
 const WALL_CROWN_CAP_GLSL = WALL_CROWN_TINT_CAP.toFixed(2);
 
+/** Lane m11-render3d-kulisse-wand-flaeche (K2): Auswasch-Dämpfung der Wand-
+ *  Innenfläche. Befund K1 (#26227): die Wand-Mid-Face (vTint ≈ 2–3 via
+ *  WALL_FACE_GRAD.top 5.2) rendert ost 121.9 / west 121.3 sRGB gegen ZIELBILD
+ *  63.0 (AD R2 geroell-wandfuss: „O/W-Mauerfläche wirkt ausgewaschen hell“).
+ *  Hebel: der vTint-Überschuss über 1 wird multiplikativ komprimiert — NUR
+ *  unterhalb des Kronen-Bands (crownMask → 1 gibt unverändert) und nur für
+ *  vTint > 1 (Fuß-Gradient 0.55 bleibt bitgleich). Wert per Sweep fixiert
+ *  (probe.mjs --sweep, Beleg ~/games/.evidence/m11-render3d-kulisse-wand-flaeche/
+ *  kulisse-wand-flaeche-sweep.json); Gate: Mid-Face 45–85 sRGB beide Seiten. */
+export const WALL_FACE_DAMP = 0.35;
+
+/** Sweep/Probe-Zugriff: ?dbg=damp0.35 setzt uWallFaceDamp ohne Datei-Edit
+ *  (Muster uPoolAmt-Sweep pool-wasch). Ohne damp-Angabe → WALL_FACE_DAMP. */
+export function wallFaceDampFromDbg(dbg: string | null | undefined): number {
+  const m = /damp([\d.]+)/.exec(dbg ?? "");
+  return m ? Math.max(0, Math.min(1, Number(m[1]))) : WALL_FACE_DAMP;
+}
+
 /** Licht-Rampen-Hebel für Fels-Flanken (K4): Flanken etwas heller als die
  *  Kronen-Schatten, nicht schwarz absaufen (Briefing Punkt 5). Werte werden
  *  in K4 gegen die Probe-Gates G4/G5 verbindlich justiert. */
@@ -708,6 +726,7 @@ uniform sampler2D uRockCrown; // Felskrone (fels_krone, Mooskante oben)
 uniform sampler2D uRockFoot; // Felsfuß (fels_fuss, Geröll/Kontakt unten)
 uniform sampler2D uRockWall; // K2b: Wandtextur (fels-wandtextur, triplanar)
 uniform float uRockWallMix; // K2b: 0 = nicht geladen (bitgleich K2-Stand), 1 = aktiv
+uniform float uWallFaceDamp; // m11-render3d-kulisse-wand-flaeche K2: Auswasch-Dämpfung (Default = WALL_FACE_DAMP, ?dbg=dampX für Sweep)
 uniform float uDbg; // Probe: 1 = Albedo roh, 2 = Splat-Gewichte (moss/grass/roots)
 uniform vec3 uMoorNight; // K2 Moor-Ton: PAL 28
 uniform vec3 uMoorDark; // K2 Moor-Ton: PAL 29
@@ -842,7 +861,15 @@ void main() {
     // R4-Nachbesserung: Grundhelligkeit der hohen Tint-Bereiche −15 % (AD:
     // brightPct 15.6 % → Richtung 9-12 %), G5 bleibt (west 0.39 → ~0.3).
     rock = mix(rock, vec3(rockLuma * 0.85), smoothstep(1.2, 2.6, vTint));
-    gl_FragColor = vec4(toLinear(applyToonRamp(rock * mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask), nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
+    // K2 (m11-render3d-kulisse-wand-flaeche): Auswasch-Dämpfung — der vTint-
+    // Überschuss über 1 wird multiplikativ komprimiert (WALL_FACE_DAMP). Nur
+    // UNTERHALB des Kronen-Bands (crownMask=1 → unverändert) und nur für
+    // vTint > 1 (Fuß-Gradient 0.55 bleibt bitgleich). uWallFaceDamp = 1 →
+    // bitgleich K1-Stand (Gates K1 der Lane-Doku).
+    float tintUse = mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask);
+    float tintDamped = tintUse > 1.0 ? 1.0 + (tintUse - 1.0) * uWallFaceDamp : tintUse;
+    tintUse = mix(tintDamped, tintUse, crownMask);
+    gl_FragColor = vec4(toLinear(applyToonRamp(rock * tintUse, nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
   float wet = clamp(1.0 - vWorld.y / 0.3, 0.0, 1.0) * 0.2; // Ufer-Nässe
@@ -1856,6 +1883,7 @@ export class WorldField {
           value: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType),
         },
         uRockWallMix: { value: 0 },
+        uWallFaceDamp: { value: wallFaceDampFromDbg(dbg) },
         uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)

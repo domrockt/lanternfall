@@ -114,3 +114,76 @@ Braun-Rot-Slab mit geraden Kanten = „Rechteck". Bestätigung per `?dbg=path`-M
 4. **ERHALT Suite:** npm test grün (insbesondere kulisse-kante-sued, fels-wiring(-rest),
    boden-flatgreen, geroell-wandfuss, bodenhoehe, matschpfad).
 5. Renderer-String in jedem Beleg (SwiftShader = FAIL).
+
+---
+
+## K2 — Mauerfläche: Auswasch-Dämpfung (#26228)
+
+**Hebel (worldfield.ts, Wand-Vertexfarbe-Pfad):** `WALL_FACE_DAMP` (neu, Export) +
+Uniform `uWallFaceDamp`: der vTint-Überschuss über 1 wird auf der Wand-Innenfläche
+multiplikativ komprimiert (`tintUse = 1 + (tintUse − 1) · uWallFaceDamp`). Erhalt im
+Shader garantiert:
+- crownMask = 1 (Kronen-Band fels_krone + Moos-Tint, Cap 2.7) → **bitgleich**;
+- vTint ≤ 1 (Fuß-Gradient 0.55, AO-Kontakt) → **bitgleich**;
+- `WALL_FACE_GRAD`/`WALL_CROWN_TINT_CAP`/`WALL_SEG_WIDTH`/`ROCK_LIGHT_RAMP` unangetastet
+  (Suite-Pins grün), `terrain.ts` unangetastet, `PROP_GEROELL_LICHT` (fremd) nicht erhöht.
+- Sweep-Zugriff ohne Datei-Edit: `?dbg=dampX` → `wallFaceDampFromDbg()` (Muster
+  uPoolAmt-Sweep der pool-wasch-Lane); `uWallFaceDamp = 1` → bitgleich K1-Stand.
+
+**Sweep (EIN Lauf, feste Kandidatenliste 0.6/0.45/0.35/0.25/0.18, Beleg
+`~/games/.evidence/m11-render3d-kulisse-wand-flaeche/kulisse-wand-flaeche-sweep.json`
++ Shots `sweep-damp*-ost/west.png`, Renderer Mesa Intel RPL-S, 0 JS-Fehler):**
+
+| damp | ost Mid | west Mid | ost Fuß | west Fuß | Tor (45–85 beidseitig) |
+|---|---|---|---|---|---|
+| 0.6 | 86.2 | 86.5 | 80.7 | 84.0 | FAIL (> 85) |
+| 0.45 | 73.6 | 73.6 | 69.2 | 72.8 | PASS |
+| **0.35** | **64.8** | **65.3** | 61.3 | 64.3 | **PASS — winner, Δ zur Referenz 63: 2.3** |
+| 0.25 | 58.7 | 57.5 | 54.8 | 55.9 | PASS |
+| 0.18 | 53.6 | 53.8 | 51.2 | 50.7 | PASS |
+
+**Fixiert: `WALL_FACE_DAMP = 0.35`** — Mid-Face 121.9/121.3 → 64.8/65.3 (−47 %, im
+Zielband 45–85, kein Schwarz-Blob), Boden-Referenz ost bitgleich (44.49 → 44.48).
+Transparenz-Notiz: die K1-Regionen „krone/fuss" lagen (Diagonalband der Wand im
+Bild) überwiegend auf der FACE, nicht auf dem crownMask-/Fuß-Band — die dort
+gemessenen Änderungen sind der beabsichtigte Face-Effekt; die Shader-Bänder selbst
+sind durch crownMask/vTint≤1-Pfade bitgleich (Erhalt-Gate 2 über Suite-Pins +
+Shader-Pfad belegt, nicht über die approximativen Bild-Regionen).
+
+**Erhalt-Suite:** npm test 485 Dateien / 4959 Tests grün; npm run build rc=0
+(17 Prop-GLBs); tsc rc=0. Gezielte Pins: kulisse-kante-sued, fels-wiring,
+matschpfad, geroell-wandfuss, rocktex (62 Tests) grün.
+
+---
+
+## Offene Punkte (Abschlussbudget, Supervisor-Steer 16:4xZ)
+
+- **K3 (#26229) — Boden-Rechteck: Root-Cause belegt, FIX NICHT umgesetzt.**
+  Befund reproduziert (pixelgleich, K1) und Root-Cause mit Zahlen belegt:
+  Matschpfad-Hauptspur (`src/worldgen/worldfield.ts`, Seed 1234) startet exakt am
+  Spawn (64/64) und läuft +z; `brownTone` (0.38/0.25/0.14, Mix 0.9·pw) + Abdunkelung
+  liest in der dunklen game25-Nachtszene als dunkles Braun-Rot-Slab = „Rechteck".
+  Welt-Ausdehnung des sichtbaren Stücks x ≈ [63.0, 66.4], z ≈ [68.5, ≥79.7].
+  **Hebel-Empfehlung an die Owner-Lane (worldgen/render3d Bodenpfad):** Nacht-Tonung
+  des Pfad-Kerns entkoppeln (z. B. brownTone-Mix nach moorDist/Nacht-Faktor dämpfen
+  oder Nass-Glanz-Patches im Kern verstärken, damit das Band Struktur behält) —
+  Erhalt: matschpfad-AD-Abnahme (Tages-/Laternen-Sicht) + Tests
+  `tests/worldgen-matschpfad.test.ts` (14 Pins auf PATH_MATERIAL). Bestätigungs-
+  Diagnose: `?dbg=path`-Maske an der Befund-Pose (1 Shot) — im Abschlusslauf nicht
+  mehr gefahren.
+- **K4 (#26230) — Abnahme teilweise belegt:** Wand-Nachher-Belege existieren als
+  Sweep-Shots `sweep-damp035-ost/west.png` (identische Posen wie K1, gleiche
+  Messtechnik) — formale Abnahme-Shots nach `shots/abnahme/` + AD-Urteil + Boden-
+  Rechteck-Nachher NICHT gefahren (Fix fehlt, siehe K3). Nachholbedarf in einer
+  Folge-Lane nach dem Matschpfad-Hebel.
+- Board-Finalstand: #26227 review (K1, Commit a2afed93), #26228 review (K2, dieser
+  Commit), #26229/#26230 blocked (Restpunkte oben, nicht umgesetzt).
+
+## Belege
+
+- `~/games/.evidence/m11-render3d-kulisse-wand-flaeche/`:
+  `kulisse-wand-flaeche-vorher.json` (+6 Shots), `kulisse-wand-flaeche-sweep.json`
+  (+10 Sweep-Shots), `sweep-damp035-ost/-west.png` = Wand-Nachher-Stand.
+- Probe/Sweep-Skripte (Werkzeuge): `~/tmp/m11-render3d-kulisse-wand-flaeche/`
+  (probe.mjs, sweep.mjs, pathscan.ts — kein Repo-Claim für scripts/).
+- Renderer-String in allen JSON-Belegen: Mesa Intel RPL-S (kein SwiftShader).
