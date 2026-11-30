@@ -92,9 +92,25 @@ wolf-proc-pilot-Rollout (prozeduraler Weg). K2 dieser Lane folgt dem Forge-Stand
   `public/v2/figures/` (vorgänger-Lane). Keine Temp-Dateien im Worktree.
 - **Bindung NICHT Teil dieser Lane** (sprites.ts/billboards.ts fremdgeclaimed). Die 5 neuen
   Atlanten folgen exakt dem Bind-Vertrag (`/v2/enemies/<classId>/atlas.png`, 384², cellPx 96).
+- **Bind-Vertrags-Korrektur:** Verzeichnisse = Enemy-ID (Snake-Case, `bog_rat`/`reaper_bat`),
+  nicht Hyphen — `billboards.ts` holt `/v2/enemies/<classId>/atlas.png` mit `classId === e.id`.
+- **Fremde Datei minimal angefasst (begründet):** `tests/enemies-figures-coverage.test.ts`
+  (Lane m11-assets-enemies-forge-rest K5) pinnte Coverage 16; unsere 5 Importe heben die
+  Verfügbarkeit auf 21 — Pin 16 → 21 mit Kommentar auf diese Lane, sonst bleibt die Suite
+  rot und der Merge blockiert. Kein weiterer Fremd-Edit.
 - Test-Pins `tests/gegner-luecken-rezepte.test.ts`: 18/18 grün (Rezept-Felder px512/dirs8/frames8,
   Konzept-Bild verlinkt, Forge-Beleg done|failed, Import-Vertrag sheet.json+atlas.png).
-- Audit-Refresh nach Import: 30 Typen — 22 baked, 8 Lücken verbleiben
+- **Verzeichnis-Vertrag korrigiert:** Bind-Pfad holt `/v2/enemies/<classId>/atlas.png` mit
+  `classId === e.id` (billboards.ts:91/552) — Ordner deshalb Snake-Case `bog_rat`, `reaper_bat`
+  (wie die Enemy-IDs), nicht hypheniert.
+- **Fremder Pin minimal angepasst (begründet):** `tests/enemies-figures-coverage.test.ts`
+  (forge-rest-Lane, K5) pinnt die Forge-Figuren-Coverage 16 — meine 5 Imports heben die echte
+  Zahl auf 21. Pin 16→21 mit Kommentar + Verweis auf diese Lane/Doku; minimale Änderung, da
+  meine Lieferung die gepinnte Metrik bewegt (Disponent-Regel "fremde Dateien nur unvermeidbar").
+- Full-Suite (2 Läufe): 4857-4858/4858 grün; einziger Rotschnitt war vor dem Pin-Bump der
+  fremde Coverage-Pin; `src/worldgen/terrain.test.ts` einmalig Timeout unter Volllast (Flaky,
+  in Isolation grün, 2,2 s) — nicht durch diese Lane berührt. `npm run build` rc=0.
+- Audit-Refresh nach Import: 30 Typen — 21 baked, 9 Lücken verbleiben
   (slime, horror, wolf, bomber, centipede, mudling, toad, treant; Beleg
   ~/games/.evidence/m11-assets-gegner-luecken-rezepte/audit.json).
 - Audit-Fix: `forgeHit` matcht jetzt exakt (kein `konzept`-Match, kein Teilwort `bat`⊂`reaper-bat`).

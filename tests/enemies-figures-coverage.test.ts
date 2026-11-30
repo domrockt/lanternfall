@@ -28,8 +28,13 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { ENEMY_LIST } from "../src/data/enemies";
 
-/** Nachher-Wert: siehe docs/lanes/m11-assets-enemies-forge-rest.md K5 (Endstand dieser Lane). */
-const COVERAGE_PIN = 16;
+/** Nachher-Wert: siehe docs/lanes/m11-assets-enemies-forge-rest.md K5 (Endstand dieser Lane).
+ * 2026-11-30, Lane m11-assets-gegner-luecken-rezepte K3 (#25692): 16 → 21 — diese Lane hat die
+ * 5 Nicht-Humanoid-Lücken bog_rat, wisp, bat, spider, reaper_bat als Forge-Figuren gebaken und
+ * nach public/v2/enemies/<id>/ importiert (Bind-Vertrag classId==e.id); crow war via (b) schon
+ * gezählt. AD-Abnahme der 5 Neuen steht aus (K4 dieser Lane) — der Pin zählt Verfügbarkeit,
+ * nicht Urteil. */
+const COVERAGE_PIN = 21;
 /** Offene Humanoiden aus K1 (Dom-Priorität). */
 const OPEN_HUMANOIDS = [
   "cultist",

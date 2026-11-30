@@ -69,7 +69,7 @@ const IMPORTED = ["crow", "bog_rat", "bat", "reaper_bat", "spider", "wisp"];
 describe("m11-assets-gegner-luecken-rezepte: Import (Billboard-Atlas)", () => {
   for (const id of IMPORTED) {
     it(`${id}: sheet.json + atlas.png vorhanden`, () => {
-      const dir = join(REPO, "public/v2/enemies", id.replace(/_/g, "-"));
+      const dir = join(REPO, "public/v2/enemies", id); // Bind-Vertrag: Verzeichnis = classId = e.id (Snake-Case)
       const sheet = JSON.parse(readFileSync(join(dir, "sheet.json"), "utf8"));
       expect(sheet.cellPx).toBe(96);
       expect(sheet.cols).toBe(4);

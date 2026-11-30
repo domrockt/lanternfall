@@ -88,8 +88,11 @@ function forgeHit(id) {
 
 const rows = types.map((t) => {
   const h = hyphen(t.id);
-  const baked = sheetDirs.has(h) && existsSync(join(SHEET_DIR, h, "sheet.json"));
-  const sheet = baked ? JSON.parse(readFileSync(join(SHEET_DIR, h, "sheet.json"), "utf8")) : null;
+  const baked = (sheetDirs.has(h) || sheetDirs.has(t.id)) &&
+    existsSync(join(SHEET_DIR, sheetDirs.has(t.id) ? t.id : h, "sheet.json"));
+  const sheet = baked
+    ? JSON.parse(readFileSync(join(SHEET_DIR, sheetDirs.has(t.id) ? t.id : h, "sheet.json"), "utf8"))
+    : null;
   const recipeFile = recipes.has(`${t.id}.json`) ? `${t.id}.json`
     : recipes.has(`${h}.json`) ? `${h}.json`
     : recipes.has(`${h}-prop.json`) ? `${h}-prop.json`
