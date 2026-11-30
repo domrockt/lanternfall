@@ -525,6 +525,10 @@ function placePresenceGuarantee(
   opts: InternalOptions,
 ): void {
   const recipeById = new Map(set.props.map((r) => [r.id, r]));
+  // Feldrand-Marge (K2 #24906): Garantie-Instanzen ebenfalls nie ins 1,5-m-
+  // Randband (klemmen in/über die Barrier-Wände) — Verwurf zentral in
+  // rejectFeldrandMarge würde die Garantie sonst komplett aushebeln.
+  const bandBounds = fieldBoundsM(field);
   const countByType = new Map<string, number>();
   const triByChunk = new Map<string, number>();
   const countByChunk = new Map<string, number>();
@@ -604,6 +608,7 @@ function placePresenceGuarantee(
           const dy = wy - spawnY;
           const d = Math.sqrt(dx * dx + dy * dy);
           if (d < VIGNETTE_BAND_INNER_M || d > VIGNETTE_BAND_OUTER_M) continue;
+          if (inFeldrandBand(wx, wy, bandBounds)) continue; // Feldrand-Marge (K2 #24906)
           if (!walkableAt(chunk, wx, wy)) continue;
           if (freeR > 0 && dx * dx + dy * dy < freeR * freeR) continue;
           const md = 0.55 * recipe.placement.minSpacingM;
@@ -729,7 +734,62 @@ export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, op
   placePresenceGuarantee(field, seed, set, out, internal);
   // Auch feldweit sortieren → Reihenfolge unabhängig von der Chunk-Feld-Reihenfolge.
   out.sort(comparePropInstances);
-  return out;
+  return rejectFeldrandMarge(out, field);
+}
+
+/**
+ * Feldrand-Marge (m) — Lane m11-worldgen-props-placeprops-marge (K2, #24906):
+ * placeProps-Instanzen bleiben ≥ 1,5 m von allen 4 Feldkanten entfernt, analog
+ * `PROP_FELDRAND_MARGE_M` in src/render3d/propsGltf.ts (placeInstances/Extras,
+ * Lane m11-render3d-props-feldrand-abstand). Grund: die Barrier-Wände stehen auf
+ * der Feldflucht — Instanzen im Randband klemmen in/über die Wand (Empirie:
+ * ruin_chapel_wall, Worldgen-Basis 126.727/6.965, gerendert 128.61/9.03 —
+ * Vorher-Beleg ~/games/.evidence/m11-worldgen-props-placeprops-marge/).
+ *
+ * Feldgrenzen: aus den Extremen des übergebenen Chunk-Felds abgeleitet — das
+ * Feld IST die Welt (Real-Fall: generateChunks(0, 0, 4, 4) = 128 m, identisch
+ * zu `FIELD_M` in src/render3d/worldfield.ts). KEIN Import aus render3d
+ * (Leitfaden-Regel: src/worldgen importiert nie Renderer-Module) und keine
+ * Kopie der 128 als Zahl. Bei einer künftigen Vereinheitlichung kann render3d
+ * `PROP_FELDRAND_MARGE_M` von HIER importieren (Richtung worldgen → render3d
+ * ist erlaubt); propsGltf.ts liegt außerhalb des Claims dieser Lane.
+ */
+export const PROP_FELDRAND_MARGE_M = 1.5;
+
+/** Feldgrenzen (Meter) aus den Chunk-Extremen des übergebenen Felds. */
+function fieldBoundsM(field: ChunkTerrain[]): { minX: number; minZ: number; maxX: number; maxZ: number } {
+  let minCX = Infinity, minCY = Infinity, maxCX = -Infinity, maxCY = -Infinity;
+  for (const c of field) {
+    if (c.cx < minCX) minCX = c.cx;
+    if (c.cy < minCY) minCY = c.cy;
+    if (c.cx > maxCX) maxCX = c.cx;
+    if (c.cy > maxCY) maxCY = c.cy;
+  }
+  return {
+    minX: minCX * CHUNK_SIZE,
+    minZ: minCY * CHUNK_SIZE,
+    maxX: (maxCX + 1) * CHUNK_SIZE,
+    maxZ: (maxCY + 1) * CHUNK_SIZE,
+  };
+}
+
+/** Instanz im 1,5-m-Randband (klemmt in/über eine Barrier-Wand) → verwerfen. */
+function inFeldrandBand(x: number, y: number, b: { minX: number; minZ: number; maxX: number; maxZ: number }): boolean {
+  const m = PROP_FELDRAND_MARGE_M;
+  return x < b.minX + m || y < b.minZ + m || x > b.maxX - m || y > b.maxZ - m;
+}
+
+/**
+ * Verwirft alle Instanzen im 1,5-m-Randband (K2). Deterministisch: reiner
+ * Filter in stabiler Reihenfolge — gleicher Seed ⇒ gleiche Liste; Kernband-
+ * Instanzen bleiben bitgleich (Test-Pin tests/worldgen-props-randmarge.test.ts).
+ * `placePropsForChunk` selbst filtert bewusst NICHT: ein Einzel-Chunk kennt die
+ * Feldgrenzen nicht; die Marge greift zentral in placeProps (Default- UND
+ * Legacy-Bein) sowie in der Präsenz-Garantie (Guard im Kandidaten-Loop).
+ */
+function rejectFeldrandMarge(list: PropInstance[], field: ChunkTerrain[]): PropInstance[] {
+  const b = fieldBoundsM(field);
+  return list.filter((p) => !inFeldrandBand(p.x, p.y, b));
 }
 
 /**
