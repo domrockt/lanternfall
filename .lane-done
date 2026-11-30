@@ -1,0 +1,14 @@
+Lane m11-render3d-main-attribution-hooks abgeschlossen (#23918-#23921, Commits d0d338d2, 352016eb, c88abdd1, ca969751, 1de80747, 6012d689).
+
+Fix-Empfehlungen 3+4 aus m11-v2-endurance-guard K4 in src/render3d/main.ts umgesetzt:
+- K1 Layer-Namen je Top-Level-Szenen-Kind (world/details/props/powerups/billboards/billboards-shadows/bosses/bosses-shadows/fx) — Attribution namentlich statt per scene.add-Reihenfolge. Nur Namensstrings.
+- K2 Rolling-ms-Hooks je System (Muster jsMs/post.renderMs) für billboards/details/world + HUD-Nachtrag, Lesung über __lf3d.ms.* — kein Verhalten-Change, nur Messhaken.
+
+Abnahme (Belege ~/games/.evidence/m11-render3d-main-attribution-hooks/):
+- Rest-JS im M25-Scenario (Mock 300): 0,127 ms <= 0,2 ms (vorher ohne Hooks nicht lesbar / ~0,24-0,35 ms hier, ~0,7 ms im Bind-30x-Guard).
+- Bitgleich: Pixel-Diff 0 (576 Samples, Hash 45a16b8e vor=nach, Baseline-Code b4fe30be im Temp-Worktree mit identischem Freeze/Step-Protokoll).
+- Probe scripts/m11-main-attribution-probe.mjs: je benanntem Layer draws/tris/frame-ms (A/B), Steady-State-Rest-JS-Median.
+- Suite 4529/4529, tsc rc=0, Build rc=0, 0 JS-Fehler. Tests: tests/render3d-main-attribution.test.ts 8/8.
+
+Offene Bedarfe (~/games/.dispatch/requests.md): hero.ts Namens-Hook (HeroLayer mesh/shadow privat), fullrun-guard-Konsum der Namen (Claim simsource-lane, DRAUSSEN).
+Merge-Hinweis: NaN-Lane (m11-render3d-main-probe-nan) ZUERST mergen — main.ts-Regionen getrennt, kein Konflikt erwartet; Details in docs/lanes/m11-render3d-main-attribution-hooks.md.

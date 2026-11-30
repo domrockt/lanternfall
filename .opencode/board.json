@@ -40799,41 +40799,85 @@
       "id": 23918,
       "title": "m11-render3d-main-attribution-hooks K1: Layer-Namen je Top-Level-Szenen-Kind (main.ts)",
       "description": "AC: main.ts setzt group.name/mesh.name für alle Top-Level-Szenen-Kinder (world/details/props/billboards/bosses/hero/fx/powerups) — Attribution namentlich statt per scene.add-Reihenfolge. Keine Edits in fremden Layer-Dateien (Konstruktoren dort). Render-Ausgabe bitgleich (nur Namensstrings). Kontrolle: reviewer.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T06:32:41Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (352016eb): 8 Top-Level-Kinder benannt (world/details/props/powerups/billboards+billboards-shadows/bosses+bosses-shadows/fx). Hero-Meshes privat in HeroLayer -> Bedarf in ~/games/.dispatch/requests.md. tsc rc=0, 18 gezielte Tests grün. Reviewer-Prüfung: nur Namensstrings, keine Verhaltensänderung."
+        }
+      ],
       "created": "2026-11-30T06:07:08Z",
-      "updated": "2026-11-30T06:07:08Z"
+      "updated": "2026-11-30T06:32:41Z"
     },
     {
       "id": 23919,
       "title": "m11-render3d-main-attribution-hooks K2: Rolling-ms-Hooks je System (billboards/details/worldfield)",
       "description": "AC: Rolling-ms (Muster jsMs/post.renderMs) für billboards.update, details.update, world.update in main.ts; Lesung über __lf3d. Kein Verhalten geändert, nur Messhaken. Kontrolle: reviewer.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T06:32:41Z",
+          "by": "build",
+          "text": "todo → doing: K2 startet: Rolling-ms-Hooks für billboards.update/details.update/world.update in main.ts (Muster jsMs/post.renderMs)."
+        },
+        {
+          "at": "2026-11-30T06:34:10Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig (c88abdd1): Rolling-ms für billboards/details/world.update in main.ts, Lesung über __lf3d.ms.{billboards,details,world}() -> {avg,max}. Nur Messhaken (performance.now-Brücken + EMA 0.95/0.05). tsc rc=0, sim-render-guard 10/10."
+        }
+      ],
       "created": "2026-11-30T06:07:08Z",
-      "updated": "2026-11-30T06:07:08Z"
+      "updated": "2026-11-30T06:34:10Z"
     },
     {
       "id": 23920,
       "title": "m11-render3d-main-attribution-hooks K3: Probe m11-main-attribution-probe.mjs + Baseline",
       "description": "AC: scripts/m11-main-attribution-probe.mjs misst je BENANNTEN Layer draws/tris/frame-ms (A/B mit/ohne, Muster endurance-guard K2) und Rest-JS ≤ 0,2 ms im M25-Szenario; Bitgleich-Nachweis (Pixel-Diff 0) im JSON. Belege nach ~/games/.evidence/m11-render3d-main-attribution-hooks/. Kontrolle: test-auditor.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T06:26:57Z",
+          "by": "build",
+          "text": "K3a erledigt (Supervisor-Snapshot d0d338d2 enthält Probe-Script): Baseline-Lauf gelaufen — 32 Szenen-Kinder UNBENANNT (nur Reihenfolge), jsMs 1,005 ms / postMs 0,645 / fxMs 0,011, Rest-JS ohne Hooks nicht lesbar (null), Pixel-Freeze-Stichprobe 576 Samples ok, 0 JS-Fehler. Beleg: ~/games/.evidence/m11-render3d-main-attribution-hooks/attribution-before.json. Jetzt K1 (Layer-Namen)."
+        },
+        {
+          "at": "2026-11-30T06:34:10Z",
+          "by": "build",
+          "text": "todo → doing: K3b: After-Lauf mit --compare gegen attribution-before.json (Bitgleich + Rest-JS <= 0,2 ms)."
+        },
+        {
+          "at": "2026-11-30T07:01:16Z",
+          "by": "build",
+          "text": "doing → review: K3 done (1de80747): Probe final. Abnahme: Rest-JS 0,127 ms (reads 0,127-0,154, Median) <= 0,2; Bitgleich Pixel-Diff 0 (576 Samples, Hash 45a16b8e, Baseline-Code b4fe30be im Temp-Worktree mit identischem Protokoll); 32 Szenen-Kinder, draw-tragende namentlich (world/details/powerups/props/billboards/billboards-shadows/fx); 0 JS-Fehler. Belege: ~/games/.evidence/m11-render3d-main-attribution-hooks/attribution-{before2,after}.json"
+        }
+      ],
       "created": "2026-11-30T06:07:08Z",
-      "updated": "2026-11-30T06:07:08Z"
+      "updated": "2026-11-30T07:01:16Z"
     },
     {
       "id": 23921,
       "title": "m11-render3d-main-attribution-hooks K4: Tests + Doku + .lane-done",
       "description": "AC: tests/render3d-main-attribution.test.ts (Namens-Vertrag + Hook-Kontrakte) grün; tsc rc=0; Suite ohne neue Fails; docs/lanes/m11-render3d-main-attribution-hooks.md; .lane-done. Kontrolle: commit-gate.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T07:01:16Z",
+          "by": "build",
+          "text": "todo → doing: K4: Test 8/8 grün (1de80747). Jetzt: Build+Suite einmal, Lane-Doku, .lane-done."
+        },
+        {
+          "at": "2026-11-30T07:06:42Z",
+          "by": "build",
+          "text": "doing → review: K4 done (6012d689): tests/render3d-main-attribution.test.ts 8/8 (Build-Fix @ts-ignore), Lane-Doku mit Abnahmetabelle (Rest-JS 0,127 ms <= 0,2; Bitgleich 0; Suite 4529/4529; Build rc=0). Bedarfe gemeldet: hero.ts Namens-Hook, fullrun-guard-Konsum (requests.md). Merge-Hinweis: NaN-Lane zuerst mergen (getrennte main.ts-Regionen)."
+        }
+      ],
       "created": "2026-11-30T06:07:08Z",
-      "updated": "2026-11-30T06:07:08Z"
+      "updated": "2026-11-30T07:06:42Z"
     }
   ]
 }
