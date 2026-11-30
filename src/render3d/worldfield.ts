@@ -1101,11 +1101,13 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierQuad(buf, [t0, deepY, z], [t1, deepY, z], [t1, h, z], [t0, h, z], [0, 0, -outward], tint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, role, h, groundContact(axis, at, (t0 + t1) / 2, outward));
+        const zo = z + outward * CROWN;
         const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1 + outward * CROWN, hOut, z], [t0 + outward * CROWN, hOut, z], [0, 1, 0], tint);
+        // Krone (nach außen, leicht abfallend) — extends in z (K1-Geometrie-Fix:
+        // vorher vertikales Quad in der Wandebene, extends entlang x).
+        barrierQuad(buf, [t0, h, z], [t1, h, z], [t1, hOut, zo], [t0, hOut, zo], [0, 1, 0], tint);
         barrierWeights(buf, mark2, ROCK);
         barrierRock(buf, mark2, role, h, hOut - 0.2);
-        const zo = z + outward * CROWN;
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, ROCK);
@@ -1162,10 +1164,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [t0, deepY, at], [t1, deepY, at], [t1, h, at], [t0, h, at], [0, 0, -outward], tint);
         barrierWeights(buf, mark, WOOD);
-        const mark2 = buf.pos.length / 3;
-        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1 + outward * BACKDROP_CROWN_M, hOut, at], [t0 + outward * BACKDROP_CROWN_M, hOut, at], [0, 1, 0], tint);
-        barrierWeights(buf, mark2, WOOD);
         const zo = at + outward * BACKDROP_CROWN_M;
+        const mark2 = buf.pos.length / 3;
+        // Krone extends in z (K1-Geometrie-Fix, wie wall()-axis-"z").
+        barrierQuad(buf, [t0, h, at], [t1, h, at], [t1, hOut, zo], [t0, hOut, zo], [0, 1, 0], tint);
+        barrierWeights(buf, mark2, WOOD);
         const mark3 = buf.pos.length / 3;
         barrierQuad(buf, [t0, hOut, zo], [t1, hOut, zo], [t1, deepY, zo], [t0, deepY, zo], [0, 0, outward], tint);
         barrierWeights(buf, mark3, WOOD);
