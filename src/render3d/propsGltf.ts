@@ -835,7 +835,7 @@ function startGlbLoads(recipes: string[]): Map<string, Promise<GlbAsset>> {
 
 // --- Instanz-Verdrahtung ----------------------------------------------------
 
-function placeInstances(count: number, rMin: number, rMax: number, seed: number, cx: number, cz: number): { x: number; z: number; rot: number; scale: number }[] {
+export function placeInstances(count: number, rMin: number, rMax: number, seed: number, cx: number, cz: number): { x: number; z: number; rot: number; scale: number }[] {
   const out: { x: number; z: number; rot: number; scale: number }[] = [];
   let guard = 0;
   while (out.length < count && guard < count * 400) {
