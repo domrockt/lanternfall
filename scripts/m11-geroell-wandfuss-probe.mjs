@@ -156,7 +156,8 @@ try {
       seitenJeTyp[name][side]++;
       if (p.x < 0 || p.z < 0 || p.x > FIELD_M || p.z > FIELD_M) ausserhalb++;
       // Marge gegenüber den 3 FREMDEN Kanten (eigene Wand = Wandfuß-Band).
-      const fremd = { nord: p.z, sued: FIELD_M - p.z, west: p.x, ost: FIELD_M - p.x };
+      // Kanten-Distanz: nord = FIELD_M − z, sued = z, west = x, ost = FIELD_M − x.
+      const fremd = { nord: FIELD_M - p.z, sued: p.z, west: p.x, ost: FIELD_M - p.x };
       delete fremd[side];
       if (Math.min(...Object.values(fremd)) < MARGE_M) margeFremdVerstoesse++;
       if (d < MARGE_M) margeLiteralVerstoesse++;
