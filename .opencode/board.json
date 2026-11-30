@@ -42069,17 +42069,22 @@
       "id": 24442,
       "title": "m11-render3d-lights-pilz-farb-bind K3: Lebendbeleg Probe --tag=nachher (Tint am Pilz sichtbar)",
       "description": "Abnahmekriterium: scripts/m11-billboard-tint-abnahme-probe.mjs --tag=nachher, Seed fix; Renderer-String = Mesa Intel RPL-S (kein SwiftShader); 0 JS-Fehler; aktive Pilz-Lichter > 0 (vorher w=0); Shots shots/abnahme/m11-lights-pilz-farb-*.png; Belege ~/games/.evidence/m11-render3d-lights-pilz-farb-bind/.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-30T09:11:50Z",
           "by": "build",
           "text": "todo → doing: Lebendbeleg: Probe m11-billboard-tint-abnahme-probe.mjs --tag=nachher (nur ausführen, frozen)."
+        },
+        {
+          "at": "2026-11-30T09:20:09Z",
+          "by": "build",
+          "text": "doing → done: K3 PASS: frozen Probe --label nachher (Seed 1337): pass=true, 10≥6 Billboards im Pool, Pilz-Licht w=0→0.81 (Vorher 0), A/B meanDGmR +14.84 in-band, RPL-S Renderer, 0 JS-Fehler. Shots shots/abnahme/m11-lights-pilz-farb-{near-nachher,near-vorher,pilznah}.png. Pilz-nahe Nahaufnahme ehrlich limitiert (frozen Frame 10.8m entfernt / Laternenpfahl) — dokumentiert. Commit f1debc31."
         }
       ],
       "created": "2026-11-30T09:09:57Z",
-      "updated": "2026-11-30T09:11:50Z"
+      "updated": "2026-11-30T09:20:09Z"
     },
     {
       "id": 24443,

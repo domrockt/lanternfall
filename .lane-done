@@ -1,0 +1,23 @@
+# .lane-done — m11-render3d-lights-pilz-farb-bind (2026-11-30)
+
+Alle 4 Karten done: #24440 K1 (Root-Cause, Wertepfad Datei+Zeile),
+#24441 K2 (Fix: PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE, Import — 2 Stellen in
+src/render3d/lights.ts, inhaltlich identisch zum Merge-Kandidaten
+m11-render3d-pilz-emissive-const, Merge-Konkurrenz trivial),
+#24442 K3 (Lebendbeleg: frozen Probe --label nachher, Seed 1337 — pass=true,
+10 ≥ 6 Billboards im Pool-Band, Pilz-Licht w=0 → 0.81, A/B türkis-Shift
+meanDGmR +14.84 in-band, Renderer Mesa Intel RPL-S, 0 JS-Fehler),
+#24443 K4 (tsc rc=0, build rc=0, Ziel-Pins billboard-tint/-abnahme grün).
+
+Volle Suite 4609/4610 — einziger FAIL: tests/render3d-pilz-punktlicht.test.ts:81
+(pinnt den alten Kopierwert 0x3fd0c9; Datei außerhalb meines Disponent-Bereichs,
+Area nicht angefasst — Re-Pin liegt merge-reif in m11-render3d-pilz-emissive-const,
+Commit e4544ea8, schließt den Bruch beim Merge). Meldung an argus im Team-Kanal
+(cb1323).
+
+Belege: ~/games/.evidence/m11-render3d-lights-pilz-farb-bind/
+(billboard-tint-abnahme-nachher.json, m11-lights-pilz-farb-pilznah.{json,png}).
+Abnahme-Bilder: shots/abnahme/m11-lights-pilz-farb-{near-nachher,near-vorher,pilznah}.png.
+Doku: docs/lanes/m11-render3d-lights-pilz-farb-bind.md.
+Offen nach Merge: Abnahme-Karte #24238 (billboard-tint-abnahme K2) kann auf done;
+keine Änderung außerhalb lights.ts + Lane-Doku + eigene Shots.
