@@ -1,0 +1,34 @@
+# Lane m11-render3d-geroell-wandfuss — DONE (30.11.)
+
+K3 aus fels-wiring-rest (#25145): die Übergangs-Ring-Einträge geroell-steine/-platte
+in PROP_GLB_EXTRAS (src/render3d/propsGltf.ts) sind durch die ECHTE Wandfuß-
+Platzierung ersetzt (Vertrag teamchat 3d80dc/70da0c, Lane geroell-bindung).
+
+## Ergebnis
+- placeWallFootSide/-Instances (propsGltf.ts): 4 Wandseiten (N/O/W + S-Klippe),
+  Band 0.3–1.0 m innen vor der Wandflucht, Cluster (steine 4×3, platte 3×2 je
+  Seite = 72 Instanzen, 18 je Wandseite), walkableAt-Filter, Höhe via
+  heightNearest, deterministisch über hashR guard/seed, anker-unabhängig.
+- Marge: 1,5 m unverändert gegenüber den 3 fremden Kanten (0 Verstöße); die
+  eigene Wand trägt das Wandfuß-Band (Owner-Entscheidung, Lane-Doku).
+- Kontakt-Schatten: beide Typen casten (Shadow-Split, Material-Gruppe).
+- Lichtantwort: PROP_GEROELL_LICHT (3.2/3.5/3.9) auf der geroell-only Shadow-
+  Gruppe — Steine lesbar grau-blau mit Facetten statt Schwarz-Silhouette.
+
+## Abnahme
+- AD-Urteil: PASS 4/5 (R2; nord/ost/sued je 4 — eingebettet, keine harte Kante,
+  Punktlicht-Antwort legitim). Side-by-Sides im Evidenz-Verzeichnis.
+- Probe: vorher Ring 25.6–55.7 m vom Wandfuß (Lücke) → nachher max 1.0 m,
+  18 Instanzen je Wandseite, 0 Marge-Verstöße (fremde Kanten), 0 außerhalb,
+  Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+- Tests: 10 Pins tests/render3d-geroell-wandfuss.test.ts grün; Suite 4798/4798;
+  npm run build rc=0. Fremde Pins (Shadow-Split 5→6, distanz-cull Ring→EXTRAS)
+  mit Owner-Begründung im Test angehoben.
+
+## Belege
+- Evidenz: ~/games/.evidence/m11-render3d-geroell-wandfuss/ (Probe-JSONs, Shots,
+  AD-Vergleiche). Abnahme-Shots in git: shots/abnahme/m11-geroell-wandfuss-*.png.
+- Doku: docs/lanes/m11-render3d-geroell-wandfuss.md (Karten-Protokoll K1–K5 +
+  AD-Runden). teamchat-Handover: 8560ba (an gameplay-dev, Vertrag 3d80dc/70da0c).
+- Nachbesserungen (nicht-blockierend): PROP_GEROELL_LICHT nicht weiter erhöhen
+  (Süd-Highlight nahe Clipping); O/W-Mauerfläche ausgewaschen → Wall-/Kulisse-Lane.
