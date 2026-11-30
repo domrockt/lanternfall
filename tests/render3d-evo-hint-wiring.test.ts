@@ -125,7 +125,8 @@ describe("m11-render3d-evo-hint-wiring: Verkabelungs-Pins main.ts (Muster levelu
     // Bind-Pfad: evolutionReady hängt an der Ableitung aus powerupsLayer.build.
     expect(MAIN_SOURCE).toMatch(/evolutionReady:\s*liveEvoReadyItems\(\)/);
     // Signatur-Cache (Muster UI.ts hudCache.buildSig): Neuberechnung nur bei
-    // Build-Änderung, 0 Allokation im stehenden Frame.
+    // Build-Änderung, keine Neuberechnung im stehenden Frame (die Signatur
+    // selbst kostet je Frame zwei kleine Joins — Muster UI.ts).
     expect(MAIN_SOURCE).toMatch(/let evoReadySig/);
     expect(MAIN_SOURCE).toMatch(/if\s*\(sig !== evoReadySig\)/);
     expect(MAIN_SOURCE).toMatch(

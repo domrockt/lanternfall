@@ -605,7 +605,9 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Build-SSOT (evolutionReadyList über powerupsLayer.build, Muster
   // m11-render3d-main-levelup-anschluss). Signatur-Cache wie v1 UI.ts
   // (hudCache.buildSig, src/scenes/UI.ts:1164): Neuberechnung nur bei Build-
-  // Änderung, 0 Allokation im stehenden Frame. Reset vertraglich ABGELEITET:
+  // Änderung — keine NEUBERECHNUNG im stehenden Frame (die Signatur selbst
+  // kostet wie im v1-Muster UI.ts zwei kleine Joins je Frame; die teure
+  // evolutionReadyList läuft nur bei Build-Änderung). Reset vertraglich ABGELEITET:
   // nach der Annahme (applyEvolution ersetzt die Basiswaffe) verschwindet der
   // Pfad aus evolvableList → Zeilen weg — kein erfundener Timeout, kein
   // Ghost-Zustand (Vertrag hud-core: fehlt/leer → keine Zeilen).
