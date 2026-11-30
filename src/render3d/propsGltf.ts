@@ -236,6 +236,161 @@ export function remapUvIntoTile(uv: number, rect: AtlasTileRect, atlasSizePx: nu
 }
 
 /**
+ * UV-[0,1] → Content-Region, V-Achse (rein): remapUvIntoTile mapt über
+ * `contentX`; für die V-Achse wird derselbe Wert über `contentY` gemappt.
+ * (Separater Helper statt Parameter-Flag: hält die bestehende Export-Signatur
+ * und deren Tests unverändert.)
+ */
+export function remapUvIntoTileV(uv: number, rect: AtlasTileRect, atlasSizePx: number): number {
+  return (rect.contentY + uv * rect.contentSize) / atlasSizePx;
+}
+
+// --- Statisches Backen (Lane m11-render3d-propsgltf-instancing-w2, K1) ------
+
+/**
+ * TypeId, die NICHT gebacken wird: der Leuchtpilz behält seinen Emissive-Pfad
+ * (PROP_PILZ_EMISSIVE, Effekt-Licht, Dom Punkt 4) im InstancedMesh-Pfad —
+ * Backen würde das Emissive-Material über den Atlas verbiegen.
+ */
+export const PROP_BAKE_EXCLUDED_TYPE = "moor_mushroom";
+
+/** Ein Backe-Eintrag des deterministischen Plans (K1). */
+export interface PropBakeEntry {
+  /** TypeId (binding) oder Rezeptname (extra). */
+  key: string;
+  kind: "binding" | "extra";
+  /** Shadow-Split: exakt die Extras, die heute casten (K1-Baseline: 5). */
+  shadow: boolean;
+}
+
+/**
+ * Deterministischer Backe-Plan: der Array-Index IST die Tile-Zuordnung
+ * (atlasTileRect(i)). Castende Extras ZUERST (4 Tiles in Atlas 0, 1 Tile in
+ * Atlas 1 → die castShadow-Gruppen bleiben auf 2 Atlanten beschränkt), dann
+ * die Nicht-Pilz-Bindungen sortiert, dann die nicht-castenden Extras.
+ * 16 Einträge = genau 4 Atlanten à 4 Tiles (2×2, 4096² je Atlas).
+ */
+export function propBakePlan(): PropBakeEntry[] {
+  const entries: PropBakeEntry[] = [];
+  for (const e of EXTRAS) if (e.shadow) entries.push({ key: e.name, kind: "extra", shadow: true });
+  for (const typeId of Object.keys(PROP_GLB_BINDINGS).sort()) {
+    if (typeId === PROP_BAKE_EXCLUDED_TYPE) continue;
+    entries.push({ key: typeId, kind: "binding", shadow: false });
+  }
+  for (const e of EXTRAS) if (!e.shadow) entries.push({ key: e.name, kind: "extra", shadow: false });
+  return entries;
+}
+
+/** Eine Render-Gruppe des Backes: je (Atlas, castShadow) ein Toon-Mesh. */
+export interface PropBakeGroup {
+  atlas: number;
+  shadow: boolean;
+  /** Backe-Keys in Plan-Reihenfolge. */
+  keys: string[];
+}
+
+/**
+ * Gruppiert den Plan je (atlasTileRect(i).atlas, shadow) — rein, testbar.
+ * Draw-Vertrag (K3): |Gruppen| + 1 Pilz + 1 Fallback + 1 Sil-Rim ≤ 12.
+ */
+export function propBakeGroups(entries: PropBakeEntry[] = propBakePlan()): PropBakeGroup[] {
+  const groups = new Map<string, PropBakeGroup>();
+  for (let i = 0; i < entries.length; i++) {
+    const rect = atlasTileRect(i);
+    const id = `${rect.atlas}:${entries[i].shadow ? "shadow" : "solid"}`;
+    const g = groups.get(id) ?? { atlas: rect.atlas, shadow: entries[i].shadow, keys: [] };
+    g.keys.push(entries[i].key);
+    groups.set(id, g);
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.atlas !== b.atlas ? a.atlas - b.atlas : a.shadow === b.shadow ? 0 : a.shadow ? -1 : 1,
+  );
+}
+
+/** Lineare Vertex-Color-Komponenten (rein): THREE.Color(hex) konvertiert sRGB →
+ * Linear-sRGB-Arbeitsfarbraum (ColorManagement) — exakt, was der material.color-
+ * Pfad des InstancedMesh heute intern rechnet. */
+export function propBakeColorLinear(
+  typ: import("./props").PropZielTyp | null,
+  hasMap: boolean,
+): { r: number; g: number; b: number } {
+  const c = new THREE.Color(zielMaterialColor(typ, hasMap));
+  return { r: c.r, g: c.g, b: c.b };
+}
+
+/** Backe-Quelle: normalisierte Local-Geometrie + Instanz-Matrizen + Tile. */
+export interface PropBakeSource {
+  geo: THREE.BufferGeometry;
+  matrices: THREE.Matrix4[];
+  uvRect: AtlasTileRect;
+  atlasSizePx: number;
+  /** Lineare Vertex-Color (propBakeColorLinear) — bei Sil-only-Teilen weiß. */
+  color: { r: number; g: number; b: number };
+}
+
+/**
+ * Backt alle Instanzen einer Quelle WELT-RÄUMLICH in EINE BufferGeometry
+ * (rein, Node-testbar — kein WebGL/Canvas): Position via Instanz-Matrix,
+ * Normale via Normal-Matrix (uniforme Skalierung → normalize genügt), UV in
+ * die Tile-Content-Region remappt, konstante Vertex-Color je Typ, aBaseY =
+ * Sockel-Grundlinie (Instanz-Translation-y) je Vertex — statisches Spaltbild
+ * des Instanced-Pfads (Props stehen fix, K1). Triangles bleiben exakt
+ * erhalten (nicht-indizierte Expansion ändert nur die Vertex-Zählung).
+ *
+ * Attributsatz fix: position, normal, uv, color, aBaseY — mergeGeometries
+ * über Typen/Fallback/Pilz verlangt identische Attribute; fehlende uv der
+ * Low-Poly-Fallback-Geometrien werden mit 0 angelegt (Sil-Shader ignoriert
+ * uv/color; Solid-Shader sieht Fallbacks nie — die bleiben im alten Pfad).
+ */
+export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
+  const srcGeo = src.geo;
+  if (!srcGeo.attributes.normal) srcGeo.computeVertexNormals();
+  const flat = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo;
+  const sp = flat.attributes.position as THREE.BufferAttribute;
+  const sn = flat.attributes.normal as THREE.BufferAttribute;
+  const su = flat.attributes.uv as THREE.BufferAttribute | undefined;
+  const per = sp.count;
+  const count = src.matrices.length;
+  const total = per * count;
+
+  const pos = new Float32Array(total * 3);
+  const nor = new Float32Array(total * 3);
+  const uv = new Float32Array(total * 2);
+  const col = new Float32Array(total * 3);
+  const baseY = new Float32Array(total);
+
+  const v = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  for (let k = 0; k < count; k++) {
+    const mat = src.matrices[k];
+    const off = k * per;
+    nm.getNormalMatrix(mat);
+    const base = mat.elements[13];
+    for (let i = 0; i < per; i++) {
+      const o = off + i;
+      v.fromBufferAttribute(sp, i).applyMatrix4(mat);
+      pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z;
+      v.fromBufferAttribute(sn, i).applyMatrix3(nm).normalize();
+      nor[o * 3] = v.x; nor[o * 3 + 1] = v.y; nor[o * 3 + 2] = v.z;
+      if (su) {
+        uv[o * 2] = remapUvIntoTile(su.getX(i), src.uvRect, src.atlasSizePx);
+        uv[o * 2 + 1] = remapUvIntoTileV(su.getY(i), src.uvRect, src.atlasSizePx);
+      }
+      col[o * 3] = src.color.r; col[o * 3 + 1] = src.color.g; col[o * 3 + 2] = src.color.b;
+      baseY[o] = base;
+    }
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  out.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  out.setAttribute("aBaseY", new THREE.BufferAttribute(baseY, 1));
+  return out;
+}
+
+/**
  * Deterministischer Placement-Jitter auf Bindungsebene (Lane
  * m11-render3d-ruinen-bind K5, art-director-FAIL 3.5/5): die Worldgen-Platzierung
  * kennt keinen Typ-Cross-Abstand — 3 der 6 neuen Ruinen-Props standen < 3 m
