@@ -68,7 +68,7 @@ G2 0.24 ✓, G3 colStd 0.035 ✓ (darkFrac 0.668). G4/G5/G6 offen (K2/K3-Zyklen)
 | G1 faceGradient S | −0.02 | 0.15 | 0.15 | ≥0.12 | PASS |
 | G2 lipKante S | 0.02 | 0.24 | 0.24 | ≥0.08 | PASS |
 | G3 silhouette colStd | 0.016 | 0.035 | 0.035 | ≥0.02 | PASS |
-| G4 wetBand | 0.00 | 0.01 | n. messbar | ≥0.04 | SIEHE Dead-Zone-Befund |
+| G4 wetBand | 0.00 | 0.01 | **0.267** (tief-sued Standard) | ≥0.04 | PASS (Argus 409a62: tiefe Süd-Probe-Kamera = Messstandard, Versuch 4) |
 | G5 wallGradient O/W | −0.06/−0.09 | −0.04/+0.09 | −0.04/+0.41 | je ≥0.10 | W PASS; O verdeckt (Requisit) |
 | G6 backdrop | −0.008 | 0.003 | 0.148 | ≥0.06 | PASS |
 
@@ -139,7 +139,8 @@ Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher{2..5}-probe.json
 - Fog-Bank-Geometrie ist nur über Konstanten gepinnt (reviewer Nit 2): ein
   Attribut-Pin (role-4-Vertexzahl, z-Position) wäre das Minimum, wenn
   buildBarrierGeometry testbar exportiert wird.
-- G4-Nassband + G5-ost: messseitig blockiert (Root-Causes 5/6, requests.md).
+- G4-Nassband: mit dem tiefen Süd-Standard gelöst (Argus 409a62, siehe Versuch 4).
+  G5-ost: messseitig blockiert (Root-Cause 6, Kapellenwand-Clipper — Worldgen-Owner).
 
 ### AD-Runde 2 (FAIL 1,8/5) — Auswertung mit Pixelbelegen (8a8d536d)
 
@@ -206,3 +207,33 @@ Stand-Verifikation ohne Aenderungen: `npx tsc --noEmit` rc=0; gezielte Suite
 Worktree clean. Check-back-Automatik 10:34Z: Antwort abwarten, bei Entscheidung
 K4 fertigstellen + `.lane-done`, ohne Entscheidung zweite Pruefung 20 min spaeter,
 dann Run ordentlich beenden (Lane wartet auf Lead/AD).
+
+### Versuch 4 (10:20Z, Fortsetzungs-Job) — G4-Nachher-Messung mit dem neuen Standard (Argus 409a62)
+
+Argus hat 10:12Z (Post 409a62) die Lead-Entscheidung zu G4 geliefert: **Option (a) —
+tiefe Süd-Probe-Kamera (`scripts/m11-nassband-tiefprobe.mjs`, Merge e37c7b3e, jetzt
+auf main) ist Messstandard für das G4-Nassband; Tor unverändert, Vergleiche über
+Mediane (uTime-Rauschboden ±0,032).** Damit ist Root-Cause 5 (tote Mess-Zone)
+gelöst — die Probe wurde gegen DIESEN Branch gefahren (Fix ist im Render):
+
+- **2 Läufe** (g4-lauf1/g4-lauf2), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics
+  (RPL-S), OpenGL ES 3.2)` (gültig, kein SwiftShader), jsErrors 0, Kernmesswerte
+  auf 2 Dezimalen reproduzierbar.
+- **deepGate (tief-sued) PASS**: pxInFrame 25 740 (≥ 150), matchedFrac 0,871/0,874
+  (≥ 0,5), Band-Quad 100 % im Frame.
+- **G4 wetBand via Median-Vergleich PASS**: bandDistinct |Band-Median 0,020 −
+  floorRef z=−6 0,287| = **0,267/0,266 ≥ 0,04** (Tor; Rauschboden ±0,032 deutlich
+  geschlagen). Das Nassband ist als deutlich dunklerer (nasser) Streifen am
+  Klippenfuß messbar — der K1-Fix (Nassband z∈[−3,0]) wirkt.
+- sued-game: pxInFrame 34 861 (91 % des Quads), matchedFrac 0,826/0,814;
+  overview bleibt partiell (pxInFrame 740, visZMax −4,57 — Standard ist die
+  tiefe Kamera, Overview nur informativ).
+- Belege: `~/games/.evidence/m11-render3d-kulisse-fix-sued/g4-tiefprobe/
+  g4-lauf{1,2}-probe.json` + `…-tief-sued.png` (Probe von main extrahiert nach
+  `~/tmp/m11-render3d-kulisse-fix-sued/`, unverändert gegen meinen Branch
+  ausgeführt — 0 Dateien in src/scripts/tests angefasst).
+
+**Restpunkte-Update:** G4 ist damit ERLEDIGT (war „messseitig blockiert").
+Offen bleibt nur G5-ost (Root-Cause 6, Kapellenwand-Clipper — Fix läuft in
+m11-render3d-props-feldrand-abstand / Worldgen-Owner) und die Baum-Pin-
+Entscheidung (a57c3d) für das AD-Tor.
