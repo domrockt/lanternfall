@@ -136,6 +136,73 @@ export const GLOW_CHROMA_BAND = { lo: 0.42, peakLo: 0.5, peakHi: 0.55, hi: 0.72 
 export const GLOW_CHROMA_FLOOR_TARGET = 0.18;
 export const GLOW_CHROMA_FLOOR_KMAX = 3.5;
 
+// Kuehl-Lese-Floor (K2 dieser Lane, m11-render3d-post-frost-ew-lesbarkeit).
+//
+// Befund (K1-Vorher, Probe scripts/m11-post-frost-ew-probe.mjs, JSON
+// m11-post-frost-ew-vorher.json in ~/games/.evidence/m11-render3d-post-frost-ew-lesbarkeit/,
+// Renderer Mesa Intel(R) Graphics (RPL-S)): die kuehlen Signaturen kommen mit
+// Instanz-Chroma 0.28 in die Post-Kette und rendern nur frost 0.1996 / ew 0.1598
+// (soul 0.1104, Referenz) — die AD-Lesung beider Vorgaenger-Lanes bleibt FAIL
+// (frost 3.5 / ew 3): der sichtbare Glow bzw. die grossen Scherbenflaechen lesen
+// sich grau-weiss. Ursachen-Kette: (a) die kuehlen Kerne sitzen nach den spaeteren
+// Merges (hybrid-Encode, Nacht-Exposure 0.85, Grade 1.25) am Floor-Stellen bei
+// Luma ≈ 0.41 (final 0.33 nach Grade/Exposure zurueckgerechnet) — UNTERHALB der
+// unteren Kante 0.42 des gepinnten GLOW_CHROMA_BAND (toEquals in
+// tests/render3d-glow-tonung.test.ts, NICHT angetastet): Band-Knee und Chroma-Floor
+// der Vorgaenger-Lanes greifen die heutigen Kern-/Falloff-Pixel kaum noch.
+// (b) Split-Warm-Tint (helles Band) und Encode komprimieren genau die Cyan-Chroma
+// der grossen additiven Flaeche (Isolations-Matrix m11-palette-kuehl-chroma K4).
+//
+// Form: ZWEITER Lift-to-Floor (gleiche bewaehrte Mechanik wie GLOW_CHROMA_FLOOR,
+// eigenes Band, NEUE Konstanten — keine gepinnten Werte veraendert):
+// luma-erhaltend an der eigenen Hue-Richtung, selbstbegrenzend (alles Farbigere
+// bleibt bitgleich, exaktes Grau bleibt grau). Zusätzlich ein KUEHL-Gate
+// (b > r, smooth): nur blue-dominante Pixel werden angehoben — warme Verbraucher
+// (ember Kern-Chroma 0.59, warmer Laternen-Pool ≈ 0.8, litWarm-Rechtecke) bleiben
+// unberuehrt, auch wo sie im Bandlaegen liegen. Band 0.28–0.68: untere Kante haelt
+// das tiefe Schatten-Band (Moor-Luma-Korridor 50–75/255 ≈ 0.20–0.29) aussen
+// (crushBShare-Erhalt), obere Kante haelt Near-White/Highlights (Luma ≥ ~0.65)
+// aussen. KMAX 3.5 begrenzt den Lift fuer rauschnahe Graupixel (Körnung ±1.5/255).
+// Zielwert via festem Gitter-Sweep {0.16, 0.20, 0.24} gewaehlt (Probe --sweep,
+// Regel VOR der Messung: kleinster Gwert mit Kern-Chroma frost ≥ 0.18 UND ew ≥
+// 0.18 UND Near-White ≤ 4.16 % UND soul nicht unter Ist — AD-Entscheid >= 4/5
+// bleibt das eigentliche Tor, K4). Beleg-Override ?kuehlfloor=off|<wert>
+// (Muster ?encode=pow) fuer Vorher/Nachher- und Sweep-Belege.
+
+export const KUEHL_LESE_FLOOR_TARGET = 0.2;
+export const KUEHL_LESE_BAND = { lo: 0.28, peakLo: 0.36, peakHi: 0.52, hi: 0.68 } as const;
+export const KUEHL_LESE_KMAX = 3.5;
+
+/** Beleg-Override `?kuehlfloor=off|<wert>` (Muster `?encode=pow`): Floor-Schwelle
+ * für Vorher/Nachher- und Sweep-Belege; `off` = 0 → Term bitgleich inaktiv. */
+const KUEHL_LESE_EFFECTIVE = (() => {
+  try {
+    const raw = new URLSearchParams(location.search).get("kuehlfloor");
+    if (raw === "off") return 0;
+    if (raw !== null && Number(raw) > 0) return Number(raw);
+  } catch { /* kein location (Vitest/Node) */ }
+  return KUEHL_LESE_FLOOR_TARGET;
+})();
+
+/** TS-Spiegel des Kuehl-Lese-Floors (K2 dieser Lane): Pixel im Band 0.28–0.68
+ * mit Chroma unter der Schwelle und blue-dominanter Richtung (b > r) werden
+ * luma-erhaltend an der eigenen Hue-Richtung auf die Schwelle angehoben —
+ * selbstbegrenzend, warme Pixel und exaktes Grau bleiben bitgleich. Gepinnt in
+ * tests/render3d-post-frost-ew.test.ts. */
+export function kuehlLeseFloor(color: [number, number, number]): [number, number, number] {
+  const chroma = Math.max(color[0], color[1], color[2]) - Math.min(color[0], color[1], color[2]);
+  if (chroma === 0) return [color[0], color[1], color[2]]; // exakt grau: keine Richtung → unverändert
+  const l = lumaOf(color);
+  const t = Math.min(1, Math.max(0, (l - KUEHL_LESE_BAND.lo) / (KUEHL_LESE_BAND.peakLo - KUEHL_LESE_BAND.lo)));
+  const knee = t * t * (3 - 2 * t) * (1 - (() => {
+    const u = Math.min(1, Math.max(0, (l - KUEHL_LESE_BAND.peakHi) / (KUEHL_LESE_BAND.hi - KUEHL_LESE_BAND.peakHi)));
+    return u * u * (3 - 2 * u);
+  })());
+  const cool = Math.min(1, Math.max(0, (color[2] - color[0]) / 0.04));
+  const k = Math.max(Math.min((KUEHL_LESE_EFFECTIVE * knee * cool) / Math.max(chroma, 1e-4), KUEHL_LESE_KMAX), 1);
+  return [l + (color[0] - l) * k, l + (color[1] - l) * k, l + (color[2] - l) * k];
+}
+
 function smoothstep01(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -624,6 +691,20 @@ ${ENCODE_GLSL}
     * (1.0 - smoothstep(${GLOW_CHROMA_BAND.peakHi.toFixed(2)}, ${GLOW_CHROMA_BAND.hi.toFixed(2)}, flLuma));
   float flK = min(${GLOW_CHROMA_FLOOR_TARGET.toFixed(2)} * flKnee / max(flChroma, 0.0001), ${GLOW_CHROMA_FLOOR_KMAX.toFixed(1)});
   color = vec3(flLuma) + (color - vec3(flLuma)) * max(flK, 1.0);
+
+  // Kuehl-Lese-Floor (K2 m11-render3d-post-frost-ew-lesbarkeit, Konstanten-/
+  // Befund-Kommentar oben): zweiter Lift-to-Floor im Band 0.28–0.68 — die
+  // kuehlen Kerne sitzen nach den spaeteren Merges UNTER dem gepinnten
+  // GLOW_CHROMA_BAND und wurden von dessen Floor nicht mehr erreicht. Nur
+  // blue-dominante Pixel (b > r) — warme Verbraucher bleiben bitgleich. Vor
+  // der Körnung, damit das Dither unberührt bleibt.
+  float klLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  float klKnee = smoothstep(${KUEHL_LESE_BAND.lo.toFixed(2)}, ${KUEHL_LESE_BAND.peakLo.toFixed(2)}, klLuma)
+    * (1.0 - smoothstep(${KUEHL_LESE_BAND.peakHi.toFixed(2)}, ${KUEHL_LESE_BAND.hi.toFixed(2)}, klLuma));
+  float klCool = smoothstep(0.0, 0.04, color.b - color.r);
+  float klChroma = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
+  float klK = min(${KUEHL_LESE_EFFECTIVE.toFixed(2)} * klKnee * klCool / max(klChroma, 0.0001), ${KUEHL_LESE_KMAX.toFixed(1)});
+  color = vec3(klLuma) + (color - vec3(klLuma)) * max(klK, 1.0);
 
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.

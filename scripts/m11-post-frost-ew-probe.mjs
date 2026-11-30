@@ -38,8 +38,14 @@ const BASE = `http://127.0.0.1:${PORT}`;
 
 const tagIdx = process.argv.indexOf("--tag");
 const TAG = tagIdx >= 0 ? process.argv[tagIdx + 1] : "ist";
+const sweep = process.argv.includes("--sweep");
 
 const IDS = ["frost", "eternal_winter", "soul_beacon"];
+/** Fester Sweep-Grenze (Argus-Regel: festes Gitter, kein Hand-Tuning). */
+const SWEEP_GRID = [0.16, 0.2, 0.24];
+/** Pick-Regel (VOR der Messung festgelegt): kleinster Gitterwert mit Kern-Chroma
+ *  frost >= 0.18 UND ew >= 0.18 UND Near-White <= 4.16 % UND soul >= Ist 0.1104. */
+const PICK = { frostMin: 0.18, ewMin: 0.18, nearWhiteMax: 4.16, soulKeepMin: 0.1104 };
 
 const result = {
   script: "scripts/m11-post-frost-ew-probe.mjs",
@@ -326,6 +332,45 @@ try {
   const shotsDir = join(REPO, "shots/abnahme");
   mkdirSync(shotsDir, { recursive: true });
 
+  const measureCycle = async (hr, id) => {
+    const plan = await page.evaluate((i) => window.__frostEw.planOf(i), id);
+    const inst = await page.evaluate((i) => window.__frostEw.instanceOf(i), id);
+    const { url, quads, baseline } = await page.evaluate(
+      ([i, frames]) => window.__frostEw.stillFor(i, frames),
+      [id, plan.evolution ? 6 : 1],
+    );
+    const core = await page.evaluate(
+      async ([b, w, x, z, s, h]) => window.__frostEw.coreStats(b, w, x, z, s, h),
+      [baseline, url, hr.x + 3.0, hr.z + 1.8, plan.size, plan.height],
+    );
+    return { ...core, quadCount: quads, plan, instance: inst, url };
+  };
+
+  if (sweep) {
+    result.sweep = {};
+    for (const v of SWEEP_GRID) {
+      await page.goto(`${BASE}/src/render3d/index.html?zielszene=1&kuehlfloor=${v}`, { waitUntil: "load" });
+      await page.waitForFunction(() => Boolean(window.__frostEw), null, { timeout: 60000 });
+      const hero2 = await page.evaluate(() => window.__frostEw.hero());
+      await page.evaluate(() => window.__frostEw.propsReady);
+      result.sweep[v] = {};
+      for (const id of IDS) {
+        const st = await measureCycle(hero2, id);
+        delete st.url;
+        result.sweep[v][id] = { coreChroma: st.coreChroma, coreHueDeg: st.coreHueDeg, nearWhitePct: st.nearWhitePct, effectPx: st.effectPx };
+      }
+    }
+    const ok = SWEEP_GRID.filter((v) =>
+      result.sweep[v].frost.coreChroma >= PICK.frostMin &&
+      result.sweep[v].eternal_winter.coreChroma >= PICK.ewMin &&
+      result.sweep[v].soul_beacon.coreChroma >= PICK.soulKeepMin &&
+      Math.max(result.sweep[v].frost.nearWhitePct, result.sweep[v].eternal_winter.nearWhitePct, result.sweep[v].soul_beacon.nearWhitePct) <= PICK.nearWhiteMax,
+    );
+    const pick = ok.length > 0 ? ok[0] : SWEEP_GRID[SWEEP_GRID.length - 1];
+    result.choice = { picked: pick, rationale: ok.length > 0
+      ? `kleinster Gitterwert mit frost >= ${PICK.frostMin} UND ew >= ${PICK.ewMin} UND soul >= ${PICK.soulKeepMin} UND Near-White <= ${PICK.nearWhiteMax} %`
+      : "KEIN Gitterwert erfuellt den Korridor — groesster Gwert als Ist dokumentiert, Bedarf melden" };
+  } else {
   for (const id of IDS) {
     const plan = await page.evaluate((i) => window.__frostEw.planOf(i), id);
     const inst = await page.evaluate((i) => window.__frostEw.instanceOf(i), id);
@@ -351,6 +396,7 @@ try {
     }, [stillUrl, core, 300]);
     saveDataUrl(crop, join(shotsDir, `m11-post-frost-ew-${id}-${TAG}.png`));
   }
+  }
 } catch (err) {
   result.errors.push(String(err));
 } finally {
@@ -361,10 +407,11 @@ try {
 writeFileSync(join(OUT, `m11-post-frost-ew-${TAG}.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify({
   renderer: result.rendererString, rendererValid: result.rendererValid, errors: result.errors.length,
-  effects: Object.fromEntries(Object.entries(result.effects).map(([k, v]) => [k, {
+  effects: result.effects && Object.keys(result.effects).length ? Object.fromEntries(Object.entries(result.effects).map(([k, v]) => [k, {
     coreChroma: v.coreChroma, hue: v.coreHueDeg, nearWhitePct: v.nearWhitePct,
     effectPx: v.effectPx, quads: v.quadCount,
     planChroma: v.plan.planChroma, instanceChroma: v.instance.chroma,
-  }])),
+  }])) : null,
+  sweep: result.sweep, choice: result.choice,
 }, null, 2));
 process.exit(0);
