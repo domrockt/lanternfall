@@ -47112,16 +47112,21 @@
       "id": 26901,
       "title": "m11-assets-wisp-zellbleed-import K4: Doku + .lane-done + 8-Typen-Meldung",
       "description": "docs/lanes/m11-assets-wisp-zellbleed-import.md fertig (Befund zu Zellrändern der 8 Typen aus m11-assets-gegner-8typen-import melden, dort nicht selbst editieren), .lane-done anlegen, Teamchat-Replies.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-11-30T21:42:10Z",
           "by": "build",
           "text": "todo → doing: Start: Doku + .lane-done + 8-Typen-Meldung."
+        },
+        {
+          "at": "2026-11-30T21:48:56Z",
+          "by": "build",
+          "text": "doing → done: K4 PASS (Commit d2f20899): Lane-Doku mit Abnahme-Checkliste + Inventar-Befund (21/22 Bestands-Atlanten mit Zellkanten-Kontakt; 8-Typen-Lane proc-gebunden/gegenstandslos), Meldung in /home/ai/games/.dispatch/requests.md, .lane-done gesetzt. Commit-Hinweis: K2-Dateien liegen im Supervisor-Snapshot eb2aaff9, K2-Kartencommit 7b5959b5 = Doku (Inhalt identisch)."
         }
       ],
       "created": "2026-11-30T19:02:33Z",
-      "updated": "2026-11-30T21:42:10Z"
+      "updated": "2026-11-30T21:48:56Z"
     }
   ]
 }
