@@ -42715,11 +42715,17 @@
       "id": 24788,
       "title": "m11-render3d-kulisse-nassband-tiefprobe K1: Probe-Skript m11-nassband-tiefprobe.mjs — tiefe Süd-Probe-Kamera + 3 Stände, deterministisch",
       "description": "lane #24565 — K1: Probe-Skript (tiefe Süd-Kamera, 3 Stände) + 2 Läufe + 3 Shots. Commit e665c316.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T10:00:47Z",
+          "by": "build",
+          "text": "review → done: lane #24565, Merge 74092a61 — Review-Karte der gemergten Lane geschlossen (K1-Commit e665c316, rc=0 merge-base)"
+        }
+      ],
       "created": "2026-11-30T09:59:55Z",
-      "updated": "2026-11-30T09:59:55Z"
+      "updated": "2026-11-30T10:00:47Z"
     },
     {
       "id": 24789,
