@@ -60,6 +60,33 @@ Belege: `~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/`
 | Textur-Makro p05/p50/p95 (ohne Riss) | 77 / 139 / 193 (Spread 116) |
 | Pfützen-Anteil / Schimmer-px | 16,93 % / 202 |
 
+### K2 — BLOCKED (Fremd-Claim, Architektur-Befund belegt)
+
+Der K2-Edit (Makro-Slope 0,8 → 1,2, Nass-Verdunkelung 0,45 → 0,62 in groundtex.ts)
+wurde gemessen und **zurückgerollt**: litHighpass.std exakt 7,34 → 7,34, lit-mean
+bitgleich (`groundtex-kontrast-probe-k2check.json`). Ursache, zwei unabhängige
+Befunde:
+
+1. **groundtex.ts ist im Live-Pfad tot:** WorldField baut die Boden-Kacheln aus
+   `makeGroundTiles()` (`src/worldgen/preview/textures.ts`, 128-px-Palette-Kacheln
+   uT0–uT5 + Splat-Gewichte); `groundtex.ts` speist nur `makeGroundTexture` in
+   `src/render3d/terrain.ts` (TerrainRing, im Live-Scene ungenutzt — die
+   K3-Korrektur der boden-detail-Lane wiringte am falschen Pfad).
+2. **Moor-Nahband-Kompression löscht jede Textur-Struktur < 16 m:** im
+   TERRAIN_FRAG (worldfield.ts) gilt bei `moorW = 1` (`MOOR_NEAR_M = 16`):
+   `lumaK = 1` ⇒ `albedo = vec3(lumaTgt) + (moorTarget − vec3(lumaTgt))·0,65` —
+   konstant, unabhängig vom gesampelten Texturwert. Pool-Zoom-Cam (dist 6) und
+   game-Cam (dist 14) liegen komplett < 16 m ⇒ jeder Hebel auf
+   Boden-Kachel-/groundtex-Kontrast bleibt im Pool unsichtbar. Genau die
+   Briefing-Abhängigkeit (1): „ohne ihn stirbt jede Textur-Kontrast-Erhöhung
+   im Multiply“ — der multiplikative/strukturerhaltende Hebel liegt in
+   `worldfield.ts` (geclaimed: m11-render3d-kulisse-kante-sued).
+
+Maßnahmen: Anfrage in `.dispatch/requests.md` (2026-11-30, Karte #23138),
+teamchat an argus (id 59bee0), Karte #23138 → blocked. Die ±10–15-Luma-Zielband-
+Messung bleibt als Akzeptanz definiert (vorher-Baseline gemessen) und wird mit
+dem worldfield-Fix nachgeholt — Folge-Karte.
+
 ### Akzeptanzgrenzen (VOR dem Fix festgelegt)
 
 - **K2:** pool `litHighpass.std` ≥ 10,0 (Vorher 7,34) — ±10–15 Luma Patch-Amplitude
