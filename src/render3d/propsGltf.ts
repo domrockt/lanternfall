@@ -763,9 +763,11 @@ const EXTRAS: {
   // placeWallFootSide unten. Band 0.3–1.0 m innen vor der Wandflucht
   // (Wandfuß-Abstand ≤ 1 m, Probe-Tor); Marge 1,5 m gilt weiter gegenüber den
   // 3 fremden Kanten (Owner-Entscheidung, Lane-Doku). Zielhöhen wie gehabt
-  // (0,9 m Steine-Cluster / 0,4 m Liegendplatte).
+  // (0,9 m Steine-Cluster / 0,4 m Liegendplatte). Beide Typen casten (K3):
+  // der Kontakt-Schatten am Fuß ist der Auftrag — die 0,7-m-Regel des RINGS
+  // gilt für die Wandfuß-Typen nicht.
   { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 0.3, rMax: 1.0, seed: 905, wandfuss: true, clusters: 2, perCluster: 3 },
-  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: false, rMin: 0.3, rMax: 1.0, seed: 906, wandfuss: true, clusters: 2, perCluster: 2 },
+  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: true, rMin: 0.3, rMax: 1.0, seed: 906, wandfuss: true, clusters: 2, perCluster: 2 },
 ];
 /** Extras (Proto-Singles UND Wandfuß-Geröll): Ring-Platzierung außerhalb der
  *  Worldgen-Sets via placeInstances; Einträge mit wandfuss:true laufen über die
