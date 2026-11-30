@@ -62,6 +62,14 @@ stepK 0.0085 / fillCenter 0.95 / fillFar 0.6). Verifikation mit dem formgerechte
 `pass: true` im Probe-JSON. Test-Pins: `tests/render3d-water-ufer-w2.test.ts` 10/10 grün
 (Dash-Länge 2–6 px, Auslasser/Versatz, laterale Begrenzung, Determinismus).
 
+**Supervisor-Steer (30.11.) — Einordnung:** keine Sicht-Schleife, kein Dash-Tuning in
+dieser Lane: die Pins wurden skriptbasiert aus dem Probe-Lauf gelesen und gegen before
+verglichen — Sichtbarkeits-Kontrast dashPeakContrast **0.1574 ≥ 0.154** (formgerechte
+Metrik; damit auch über dem absoluten Briefing-Tor 0.05), P95-Luma-Sprung (3×3-Median)
+**0.0308 = before-Wert** (bitgleicher Stand). Iterationen auf Dash-Parameter
+(Länge/Versatz/Intensität): **0** von max. 3. Die einmalige Shot-Sichtprüfung diente nur
+dem Kontaktbogen-Kontext (K4-Zusatz/K5), nicht dem Pin-Nachweis.
+
 ## K3 — Pilz-Kap-Silhouette: Verifikation (#23016)
 
 Kein Re-Implement: Kap-Ellipse + Stummel-Silhouette stehen seit w2 K4 (`431c96b5`),
