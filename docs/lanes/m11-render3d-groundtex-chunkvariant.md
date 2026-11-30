@@ -64,7 +64,11 @@ nach der Messung — Tempo-Regeln 27.11.).
 ## K1 — Vorher-Probe (main, ohne Varianten)
 
 - Beleg: `~/games/.evidence/m11-render3d-groundtex-chunkvariant/vorher.json`
-- Ergebnis: (wird nach Lauf eingetragen)
+- Ergebnis (2026-11-30, main HEAD 5f927e70, `variantSupport: false` = Negativ-Fall):
+  Wiederholung meanPairDiff = **0** über alle 120 Chunk-Paare (exakte Wiederholung),
+  Pearson = **1,0**, benachbarte Paare 0/0; Naht 17,05 <= Kontrolle 13,8 → Grenze
+  31,61 (ok); Neutralität 0, Kachelbarkeit ok, Determinismus 0 Differenz-Pixel.
+  Vorher-Zustand damit reproduziert und als Baseline fixiert.
 
 ## K2 — Wiring (post-Merge)
 
