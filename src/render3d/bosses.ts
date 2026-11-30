@@ -2297,3 +2297,270 @@ export function bootBellGolemPropProbe(): void {
     anchor: () => anchor,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Lane m11-render3d-moorkoenig-procanim-bind: moor_queen als Prop-GLB (OHNE
+// Rig) + prozedurale Animation — bell_golem-Muster (Dom 16:35Z zu bell_golem;
+// Präzedenz-Lane m11-render3d-bell-golem-procanim, geliefert + gemerged).
+//
+// Prop-Assets: Lane m11-assets-moorkoenig-prop-anim (Konzept bc29 v1, Forge-
+// Job 20261130-115630-moor-queen-85e3): public/v2/enemies/moor-queen/
+// model.glb (1 Mesh, 0 Skins/0 Animationen, native 2,5 m). Werkzeug-Befund
+// dieser Lane: kind:prop liefert NUR GLB + Kontaktbogen (kein Forge-Sheet);
+// der 8x8-Hover-Atlas daneben ist Fallback/Vorrat. AD-Auflage (adRestpunkt,
+// PASS 4,25/5): die türkis-Leuchtakzente des Konzepts (ZIELBILD) backen in
+// der GLB-Textur NICHT — der türkis GLOW kommt prozedural als procAkzent
+// (K2, Muster Klöppel bell_golem, Farbe SSOT 0x59ffe6).
+//
+// Wie bell_golem: kein Rig, kein Skinning, deterministisch aus dem Sim-Tick
+// (KEINE Wanduhr), allokationsfrei im Frame-Pfad (Scratch-Vertrag). Fehlt das
+// GLB, läuft die Darstellung auf den v1-Sprite-Billboard-Pfad zurück
+// (Bestandsvertrag, Fallback). Verkabelung in main.ts bleibt der main-Lane
+// (Probe-Entry statt main.ts-Edit, wie bootBellGolemPropProbe).
+// ---------------------------------------------------------------------------
+
+/** Prop-GLB der Moorkönigin (Lane m11-assets-moorkoenig-prop-anim, Job
+ *  20261130-115630-moor-queen-85e3, Konzept bc29 v1). */
+export const MOOR_QUEEN_PROP_URL = "/v2/enemies/moor-queen/model.glb";
+/** Ziel-Welthöhe = Bestandsvertrag WORLD_HEIGHT_M.moor_queen = 2,5 m
+ *  (Rezept advanced.height_m). Größen-Band Dom 12:15Z: Boss >= 15 % Bildhöhe
+ *  bei dist ~25 m (Probe misst das am Frame, K3). */
+export const MOOR_QUEEN_PROP_HEIGHT_M = WORLD_HEIGHT_M.moor_queen;
+
+/** Render-Quelle der moor_queen: Prop-GLB wenn geladen, sonst v1-Sprite-
+ *  Billboard (Bestandsvertrag, Fallback). Rein logisch (Test-Pin). */
+export function moorQueenRenderSource(glbLoaded: boolean): "prop" | "v1-sprite" {
+  return glbLoaded ? "prop" : "v1-sprite";
+}
+
+export interface MoorQueenPropAsset {
+  geo: THREE.BufferGeometry;
+  map: THREE.Texture | null;
+  /** Native Höhe des GLB (Bounding-Box y) — Normierungsbasis. */
+  sizeY: number;
+}
+
+/** Lädt das Prop-GLB der Moorkönigin. Das Laden selbst ist generisch —
+ *  exakt der bell_golem-Ladepfad (Fetch + GLTFLoader.parseAsync, alle Meshes
+ *  auf Weltposition gemerged, BasisColor-Map entpackt + sRGB-Markierung;
+ *  dort erlernt: ohne colorSpace-Markierung überstrahlt die Textur zu Weiß).
+ *  Fehler fliegen — der Aufrufer entscheidet über den Fallback
+ *  (moorQueenRenderSource). */
+export async function loadMoorQueenProp(url: string = MOOR_QUEEN_PROP_URL): Promise<MoorQueenPropAsset> {
+  return loadBellGolemProp(url);
+}
+
+/** Türkis-Leuchtakzent (adRestpunkt der Asset-Lane, SSOT 0x59ffe6 aus dem
+ *  Konzept-Rezept pin_colors / props.ts): Krone, Brust, Moos-Sockel. */
+export const MOOR_QUEEN_GLOW_COLOR = 0x59ffe6;
+
+/**
+ * Boss-Darstellung der moor_queen als Prop-GLB (ohne Rig). K1 (Bindung):
+ * Prop auf Boss-Höhe normiert, Füße am Boden, Kontaktschatten wie
+ * BellGolemPropLayer (0,55 × heightM). Struktur wie die Billboard-Bosse:
+ * Pivot am BODEN (Spawn-Intro-Rise wächst wie beim Billboard nach oben),
+ * Körper hängt an einer Mittel-Pivot-Gruppe — Schwung/Yaw kippen um die
+ * Körpermitte (schwebende Lesung), nicht um die Fußspitze. Allokationsfrei
+ * im Frame-Pfad: update() beschreibt nur vorab allokierte Objekte.
+ */
+export class MoorQueenPropLayer {
+  readonly group = new THREE.Group();
+  /** Boden-Pivot (Position + Rise-Scale). */
+  readonly pivot: THREE.Group;
+  /** Körper-Pivot auf halber Höhe (Schwung/Yaw, K2). */
+  readonly body: THREE.Group;
+  readonly shadow: THREE.Mesh;
+  readonly asset: MoorQueenPropAsset;
+  readonly mat: THREE.MeshToonMaterial;
+  private readonly scratch3 = new THREE.Vector3();
+
+  constructor(asset: MoorQueenPropAsset, scene: THREE.Scene) {
+    this.asset = asset;
+    const h = MOOR_QUEEN_PROP_HEIGHT_M;
+    const scale = h / asset.sizeY;
+
+    // Material = exaktes Muster der GLB-Prop-Bindung (propsGltf/bell_golem):
+    // Toon mit gradientMap + Night-Ambient. transparent + opacity: die Spawn-
+    // Alpha-Ramp (bossSpawnAlpha, K2) fadet das Prop ohne Material-Tausch;
+    // in der Ruhelage exakt 1 (visuell identisch zum opaken bell_golem-Pfad).
+    this.mat = new THREE.MeshToonMaterial({ map: asset.map ?? undefined, gradientMap: toonGradientMap(), transparent: true });
+    applyPropsNightAmbient(this.mat);
+    const mesh = new THREE.Mesh(asset.geo, this.mat);
+    mesh.scale.setScalar(scale);
+    // Bbox-Min auf Pivot-Niveau (robust gegen grounding des GLB): Füße bei
+    // Pivot y=0, Körper-Mitte-Pivot auf 0,55 h.
+    const minY = (asset.geo.boundingBox?.min.y ?? 0) * scale;
+    this.pivot = new THREE.Group();
+    this.body = new THREE.Group();
+    this.body.position.y = h * 0.55;
+    mesh.position.y = -minY - h * 0.55;
+    this.body.add(mesh);
+    this.pivot.add(this.body);
+
+    // Kontaktschatten (Muster BossBillboardLayer/BellGolemPropLayer:
+    // 0,55 × heightM, Textur aus sprites.ts)
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false }));
+    this.shadow.renderOrder = 1;
+
+    this.group.add(this.pivot, this.shadow);
+    scene.add(this.group);
+  }
+
+  /** Platziert + stellt den Boss für Sim-Tick `tick` an (x, z). Deterministisch:
+   *  gleicher Tick ⇒ gleiche Pose. Allokationsfrei (nur Scratch schreiben). */
+  update(x: number, z: number, tick: number): void {
+    const groundY = heightNearest(x, z);
+    this.pivot.position.set(x, groundY, z); // K2: + Hover-Lift aus der Pose
+    this.pivot.scale.setScalar(1); // K2: Spawn-Intro-Rise
+    this.body.rotation.set(0, 0, 0); // K2: Schwung/Yaw aus der Pose
+    const s = MOOR_QUEEN_PROP_HEIGHT_M * 0.55;
+    this.shadow.position.set(x, groundY + 0.03, z);
+    this.shadow.scale.set(s, 1, s);
+    this.scratch3.set(x, groundY, z);
+  }
+
+  get visible(): boolean {
+    return this.group.visible;
+  }
+  set visible(v: boolean) {
+    this.group.visible = v;
+    this.shadow.visible = v;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Probe-Entry moor_queen Prop (nur für scripts/m11-moorkoenig-procanim-probe.mjs,
+// KEIN main.ts-Edit — Verkabelung bleibt bei der main-Lane)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bindet das Prop-GLB im Probe: Welt + Licht wie bootBellGolemPropProbe.
+ * Zwei Kamera-Modi (K3):
+ * - "closeup" (Default): Frontansicht wie die Boss-Closeups — Anim-Phasen
+ *   silhouettenlesbar (art-director).
+ * - "game25": game-Kamera dist 25 (main.ts CAM_SETUP.game nur gelesen) —
+ *   hier misst der Probe die Boss-Bildhöhe gegen das Dom-Band (>= 15 %).
+ * Pose/Akzente kommen AUSSCHLIESSLICH aus dem über setPoseTick gesetzten
+ * Sim-Tick — der Probe fährt die Phasen deterministisch (keine Wanduhr).
+ * __lf3d.propReady: { source, fallback, heightM } — source "v1-sprite"
+ * signalisiert den Fallback (GLB fehlt), der Probe bricht dann mit Fehler ab.
+ */
+export function bootMoorQueenPropProbe(): void {
+  const canvas = document.createElement("canvas");
+  canvas.style.width = "1280px";
+  canvas.style.height = "720px";
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: true, // Headless-Shot: Frame-Lesbarkeit (wie main.ts ?probe=1)
+  });
+  renderer.setSize(1280, 720, false);
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(25, 1280 / 720, 0.5, 300);
+  const anchor = findWalkableAnchor();
+
+  const lights = new LightsRig(scene);
+  const world = new WorldField(null);
+  scene.add(world.group);
+
+  // game-Kamera dist 25 (main.ts CAM_SETUP.game nur gelesen — Hebel bleibt
+  // bei der Kamera-Lane; Texel-Snap wie bootBossStageProbe.gameCamera).
+  const GAME = { dist: 25, tiltDeg: 50, fov: 25, lift: 0.6 } as const;
+  let camMode: "closeup" | "game25" = "closeup";
+
+  let layer: MoorQueenPropLayer | null = null;
+  let source: "prop" | "v1-sprite" = "v1-sprite";
+  let poseTick = 0;
+  const propReady = loadMoorQueenProp()
+    .then((asset) => {
+      layer = new MoorQueenPropLayer(asset, scene);
+      source = moorQueenRenderSource(true);
+      return { source, fallback: false, heightM: MOOR_QUEEN_PROP_HEIGHT_M };
+    })
+    .catch((e) => {
+      // Fallback-Bindung (Bestandsvertrag): v1-Sprite-Billboard-Pfad, kein Crash.
+      console.warn("[probe] moor_queen Prop nicht geladen, v1-Sprite-Fallback:", e);
+      source = moorQueenRenderSource(false);
+      return { source, fallback: true, heightM: WORLD_HEIGHT_M.moor_queen };
+    });
+
+  function tick(now: number): void {
+    const t = now / 1000;
+    lights.update(anchor.x, anchor.z, t);
+    if (layer) layer.update(anchor.x, anchor.z, poseTick);
+    const h = MOOR_QUEEN_PROP_HEIGHT_M;
+    const x = anchor.x;
+    const z = anchor.z;
+    if (camMode === "closeup") {
+      camera.position.set(x + h * 1.5, heightNearest(x, z) + h * 1.25, z + h * 1.85);
+      camera.lookAt(x, heightNearest(x, z) + h * 0.5, z);
+    } else {
+      const groundY = heightNearest(x, z);
+      const tilt = (GAME.tiltDeg * Math.PI) / 180;
+      camera.position.set(x, groundY + Math.sin(tilt) * GAME.dist, z - Math.cos(tilt) * GAME.dist);
+      camera.fov = GAME.fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(x, groundY + GAME.lift, z);
+    }
+    renderer.render(scene, camera);
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+
+  /** Screen-Rect des Bosses (Canvas-Pixel) aus der Mesh-BBox — misst die
+   *  Boss-Bildhöhe gegen das Dom-Band (>= 15 % bei game25). */
+  function screenRect(): Record<string, number> | null {
+    if (!layer) return null;
+    const box = new THREE.Box3().setFromObject(layer.pivot);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      corner.project(camera);
+      const sxpx = (corner.x * 0.5 + 0.5) * 1280;
+      const sypx = (-corner.y * 0.5 + 0.5) * 720;
+      if (sxpx < x0) x0 = sxpx;
+      if (sypx < y0) y0 = sypx;
+      if (sxpx > x1) x1 = sxpx;
+      if (sypx > y1) y1 = sypx;
+    }
+    const heightPx = y1 - y0;
+    return {
+      x0, y0, x1, y1, heightPx,
+      heightFrac: heightPx / 720,
+      inFrameX: x0 >= 0 && x1 <= 1280 ? 1 : 0,
+      inFrameY: y0 >= 0 && y1 <= 720 ? 1 : 0,
+    };
+  }
+
+  (window as unknown as Record<string, unknown>).__lf3d = {
+    rendererString: (() => {
+      try {
+        const gl = renderer.getContext();
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+      } catch {
+        return "unknown";
+      }
+    })(),
+    info: renderer.info,
+    propReady,
+    setPoseTick: (t: number) => {
+      poseTick = t;
+      return poseTick;
+    },
+    setCam: (mode: string) => {
+      camMode = mode === "game25" ? "game25" : "closeup";
+      return camMode;
+    },
+    screenRect,
+    layer: () => layer,
+    anchor: () => anchor,
+  };
+}
