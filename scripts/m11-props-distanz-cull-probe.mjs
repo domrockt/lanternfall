@@ -182,9 +182,27 @@ try {
     const png = resolve(OUT, `props-distanz-cull-${TAG}-${cam}.png`);
     writeFileSync(png, Buffer.from(shot.split(",")[1], "base64"));
 
-    const info = await page.evaluate(() => {
-      const r = window.__lf3d.info.render;
-      return { calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines };
+    const info = await page.evaluate(async () => {
+      // Call-/Tri-Zählung als 5er-Stichprobe (Median) — einzelne Frames
+      // schwanken durch Post-/Shadow-Pässe und Layer-Timing.
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const samples = [];
+      for (let i = 0; i < 5; i++) {
+        await sleep(80);
+        const r = window.__lf3d.info.render;
+        samples.push({ calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines });
+      }
+      const median = (key) => {
+        const v = samples.map((s) => s[key]).sort((a, b) => a - b);
+        return v[Math.floor(v.length / 2)];
+      };
+      return {
+        samples,
+        calls: median("calls"),
+        triangles: median("triangles"),
+        points: median("points"),
+        lines: median("lines"),
+      };
     });
 
     const measured = await page.evaluate(

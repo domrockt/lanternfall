@@ -41540,34 +41540,51 @@
       "id": 24169,
       "title": "m11-render3d-props-distanz-cull K1: Vorher-Messung fixieren",
       "description": "Probe scripts/m11-props-distanz-cull-probe.mjs (Muster m11-zielszene-m25-probe.mjs, Seed fix): Calls/Tris für props.group je Distanzband (nah/mittel/fern, Spiel-Kamera), JSON nach ~/games/.evidence/m11-render3d-props-distanz-cull/. Abnahme: vorher-JSON committet (Beleg), props.group-Anteil analytisch je Band, Nahband-Instanz-Multiset dokumentiert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T08:17:00Z",
           "by": "build",
           "text": "todo → doing: Versuch 2 (Job-Neustart): K1 Probe + Vorher-Messung. Karten neu angelegt, IDs = reservierter Block."
+        },
+        {
+          "at": "2026-11-30T08:39:16Z",
+          "by": "build",
+          "text": "doing → review: K1 done (b305db67): Probe läuft auf echtem Entry (Hook __lf3d, canvas.toDataURL mit ?probe=1). Vorher-JSON: props.group 418 Inst/338978 Tris; game fern>=60m 73734 Tris (22%). Renderer RPL-S gültig, 0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-props-distanz-cull/props-distanz-cull-vorher.json"
         }
       ],
       "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T08:17:00Z"
+      "updated": "2026-11-30T08:39:16Z"
     },
     {
       "id": 24170,
       "title": "m11-render3d-props-distanz-cull K2: Distanz-Cull/Hysterese in props.ts",
       "description": "Distanz-Cull mit Hysterese für ferne Prop-Instanzen (Kompression der InstancedMesh-Counts, Schwellwerte als Konstanten). Mechanismus generisch in props.ts (kein propsGltf.ts/lights.ts/post.ts-Edit). Abnahme: Nahbereich-Instanzmenge bitgleich, kein Verhalten-Change außer Sichtbarkeit ferner Instanzen, tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T08:39:16Z",
+          "by": "build",
+          "text": "todo → doing: K2: Distanz-Cull/Hysterese in props.ts (Kompression via sortiertem Slot-Rebuild, Rim-Zwillinge über geteilte instanceMatrix erkannt, Anbindung via InstancedMesh.onBeforeRender-Prototyp-Gate — main.ts/propsGltf.ts fremd-Claim)."
+        }
+      ],
       "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T08:16:38Z"
+      "updated": "2026-11-30T08:39:16Z"
     },
     {
       "id": 24171,
       "title": "m11-render3d-props-distanz-cull K3: Unit-Pins + Erhalt-Pins",
       "description": "tests/render3d-props-distanz-cull.test.ts: Schwellwerte, Hysterese, Nah-bitgleich, Swap-Integrität. Erhalt-Pins: geroell-steine/-platte feldweit 6/4, Pilz 17 feldweit, glbTris-Einträge unverändert. Abnahme: npx vitest run tests/render3d-props-distanz-cull.test.ts grün + Vorgänger-Suiten grün.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-11-30T08:47:28Z",
+          "by": "build",
+          "text": "todo → doing: K3: Unit-Pins tests/render3d-props-distanz-cull.test.ts (Konstanten, Hysterese, Reihenfolge-Invariante, Nah-bitgleich, Twin-Sync) + Erhalt-Pins geroell 6/4, Pilz 17, glbTris."
+        }
+      ],
       "created": "2026-11-30T08:16:38Z",
-      "updated": "2026-11-30T08:16:38Z"
+      "updated": "2026-11-30T08:47:28Z"
     },
     {
       "id": 24172,
