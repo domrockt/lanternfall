@@ -1,0 +1,26 @@
+Lane m11-render3d-main-chest-reward-target — fertig (2026-11-30).
+
+Ziel erreicht: Evolution-Annahme im Live-Pfad an die Build-SSOT gebunden. main.ts
+registriert im bestehenden if(bindSource)-Block (nach levelupFanout) das
+Annahme-Ziel der Truhen-Kette: bindSource.chestRewardTarget = { getBuild: () =>
+powerupsLayer.build, setBuild: (b) => { powerupsLayer.build = b; } } — exakt das
+Muster aus dem ChestRewardTarget-Kommentar in simSource.ts (Folgebedarf
+m11-sim-evo-chest-bind, requests.md 14:40Z). simSource.ts nicht angerührt (Konsum
+kam mit merge-m11-sim-evo-chest-bind auf main).
+
+Karten (#26498-#26501, je ein Commit):
+- K1 daffe4e3 Vorher: grep main.ts chestRewardTarget = 0 Treffer; Live-Probe:
+  Öffnung läuft (debugOpenChest true), Annahme No-op über 8 s (Build unverändert).
+- K2 f459afe8 Fix: Registrierung nach simSource-Muster, tsc rc=0, sim-bind 17/17.
+- K3 6a5a99b9 Abnahme: Live-Pfad OHNE Probe-Glue — Annahme (phoenix maxLevel
+  ersetzt ember in powerupsLayer.build), HUD-Evo-Hint leert sich beim Öffnen.
+- K4 e958077e Tests: tests/render3d-main-chest-reward.test.ts 4/4 (Rohtext-Pin +
+  Consumer an Fixtures), Volle Suite 489 Dateien/4989 Tests grün, build rc=0.
+
+Belege: ~/games/.evidence/m11-render3d-main-chest-reward-target/ (Vorher-/Nachher-
+JSON, Renderer-String ANGLE Intel Mesa RPL-S = gültig, 0 JS-Fehler je Lauf),
+Shots shots/abnahme/m11-chest-reward-target-{vorher,nachher}-1280x720.png,
+Werkzeug-Skript ~/tmp/m11-render3d-main-chest-reward-target/probe.mjs.
+Fund: die Erst-Platzierung der Registrierung vor const levelupFanout brach den
+Rohtext-Slice-Pin von tests/render3d-levelup-anschluss.test.ts — durch Verlegen in
+den bestehenden Block gelöst, keine Änderung an fremden Tests.
