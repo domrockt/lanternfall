@@ -38609,7 +38609,7 @@
       "id": 22931,
       "title": "m11-ladezeit-atlasbake K2: runtime-atlas Kaltstart-Arbeit senken — Inventar-Hash-Status prüfen + Restkosten-Zerlegung, Fix mit Fehlinvalidierungs-Test",
       "description": "Pixel-Hash ist durch Inventar-Hash ersetzt (2e1ee934, Lane m11-gfx-ladezeit-bake, Rest ~1,6 s auf Gerät). Diese Karte: Restkosten von buildRuntimeAtlas zerlegen (Sammeln/Hash, Packen, drawImage, addCanvas/Upload, Frame-Registrierung) und den größten Hebel fixen (Build-Time-Bake analog bakeStaticAtlas ODER billiger Cache), Verhalten bitgleich. Fehlinvalidierung ausschließen (Test: geänderte Quelle -> neuer Atlas). Abnahme: Median buildRuntimeAtlas >= 50 % reduziert gegen K1 (host-Beleg), Bitgleich-Test grün.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-29T23:57:50Z",
@@ -38620,19 +38620,30 @@
           "at": "2026-11-30T00:09:12Z",
           "by": "build",
           "text": "Supervisor-Steer (30.11.) befolgt: keine Phaser-Dist-Analyse mehr. K2 kleiner Schritt: Inventar-Hash (Quellpfad/Instanz+Groesse+Cut-Rect, seit 2e1ee934 in atlas.ts) + Invalidierungs-Test 'geaenderte Quelle -> neuer Atlas'; gemessener Rest-Treiber bleibt addCanvas/CanvasTexture-Konstruktor (543/549 ms, Breakdown before.json) — Alternative Build-Time-Bake analog bakeStaticAtlas wird geprueft (bakeAtlas.ts, Registrierungs-Pfad vergleichen)."
+        },
+        {
+          "at": "2026-11-30T00:51:39Z",
+          "by": "build",
+          "text": "doing → review: K2 erledigt (Commit nach #22931): registerMs-Zerlegung entlarvte addCanvas/CanvasTexture-Konstruktor als Treiber (543/549 ms Host, ~1,6 s Geraet); Fix analog bakeAtlas.registerBaked (createCanvasTexture + textures.create, Late-Append via updateCanvasTexture). runtime-atlas 581,1 -> 6,2 ms Median (-98,9 %), Bitgleich: Quell- UND Atlas-Regions-Anker identisch zu before.json (494/494 Frames), Fehlinvalidierungs-Pins 4/4, Suite 4317 gruen, 0 jsErrors. Kontrolleure: test-auditor + reviewer."
         }
       ],
       "created": "2026-11-29T23:34:38Z",
-      "updated": "2026-11-30T00:09:12Z"
+      "updated": "2026-11-30T00:51:39Z"
     },
     {
       "id": 22932,
       "title": "m11-ladezeit-atlasbake K3: fx Kaltstart-Arbeit auf Build-Zeit/Cache — Ist-Stand (fx-bake.json) verifizieren + Rest senken, Invalidierungs-Pflicht wie K2",
       "description": "createFxTextures ist per Lane m11-gfx-ladezeit-bake (1a124001) bereits Build-Time-Backed (public/gen/fx-bake.json, Guard-Tests in tests/gfx-ladezeit-bake.test.ts). Diese Karte: host-seitig verifizieren, dass kein Kaltstart Frames prozedural rechnet, Invalidierungs-Pflicht (geänderte Quelle -> neuer Bake) prüfen, Restkosten (JSON-Parse/Registrierung) nur senken, wenn messbar. Abnahme: Median createFxTextures >= 50 % reduziert gegen K1 ODER dokumentierte Begründung, warum der Hebel bereits in Vor-Merge-Commit liegt (Zahlen im Doku).",
-      "column": "backlog",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T01:15:46Z",
+          "by": "build",
+          "text": "backlog → review: K3 erledigt (Commit 4fd1177e): fx-Zerlegung (register 85 %), zwei Registrierungs-Hebel verworfen (Boot-Break, belegt), Abnahme über Vor-Merge-Bake (Gerät -83 %) + Doku. Rest-Hebel (Streifen-Canvas) als offener Punkt dokumentiert."
+        }
+      ],
       "created": "2026-11-29T23:34:38Z",
-      "updated": "2026-11-29T23:34:38Z"
+      "updated": "2026-11-30T01:15:46Z"
     },
     {
       "id": 22933,
@@ -38647,10 +38658,16 @@
       "id": 22934,
       "title": "m11-ladezeit-atlasbake K5: Nachher-Probe + Doku docs/lanes/m11-ladezeit-atlasbake.md (vor/nach Stufen-Dauern, Bitgleich, Belege)",
       "description": "Probe erneut (3 Läufe) -> after.json; Stufen-Dauern vor/nach in docs/lanes/m11-ladezeit-atlasbake.md; Belege nach ~/games/.evidence/m11-ladezeit-atlasbake/. Optional Geräte-Gegenprobe via device-bridge (Spieler-Sperre respektieren) — nur ohne Blockade, host-Beleg genügt. Abnahme: Doku enthält Vorher/Nachher-Tabelle, Bitgleich-Beleg, Renderer-Pflicht bei Screenshot-Belegen (kein SwiftShader).",
-      "column": "backlog",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T01:15:46Z",
+          "by": "build",
+          "text": "backlog → review: K5 erledigt (Commit nach #22934): after.json + docs/lanes/m11-ladezeit-atlasbake.md (Vorher/Nachher, Ursachenbefund, offene Punkte fx-Streifen-Canvas + Geräte-Gegenprobe). Geräte-Gegenprobe entfällt (Abbruchbudget), host-Beleg genügt laut Briefing."
+        }
+      ],
       "created": "2026-11-29T23:34:38Z",
-      "updated": "2026-11-29T23:34:38Z"
+      "updated": "2026-11-30T01:15:46Z"
     }
   ]
 }
