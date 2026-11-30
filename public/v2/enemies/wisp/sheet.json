@@ -23,7 +23,7 @@
  "quelle": {
   "doneDir": "20261130-151029-wisp-f83d",
   "albedo": "wisp_albedo.png",
-  "sha256_16": "6bcf9153c6dea2ec",
+  "sha256_16": "5473a86dd6c65049",
   "rezept": "assets/recipes/enemies/wisp.json",
   "anlauf": "nachbesser-w2",
   "qaHinweis": "profile_eye_ok=None (Kreatur-Job) — AD-Abnahme K3 siehe Lane-Doku"
