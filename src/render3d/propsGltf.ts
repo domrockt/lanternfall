@@ -268,10 +268,11 @@ export interface PropBakeEntry {
  * (atlasTileRect(i)). Castende Extras ZUERST (4 Tiles in Atlas 0, 1 Tile in
  * Atlas 1 → die castShadow-Gruppen bleiben auf 2 Atlanten beschränkt), dann
  * die Nicht-Pilz-Bindungen sortiert, dann die nicht-castenden Extras.
- * Bindungen OHNE Instanzen (moor_geroell_* — instanzlos bis fels-wiring die
- * Wandfuß-Platzierung liefert) werden bei gesetztem `keysWithInstances`
- * übersprungen — sie verbrennen sonst Plan-Tiles und zwingen einen 5. Atlas.
- * 16 Einträge = genau 4 Atlanten à 4 Tiles (2×2, 4096² je Atlas).
+ * Bindungen ohne EIGENE Worldgen-Instanzen (moor_geroell_* — ihre Instanzen
+ * hängen am Wandfuß-Extra-Pfad, Lane m11-render3d-geroell-wandfuss) werden bei
+ * gesetztem `keysWithInstances` übersprungen — sie verbrennen sonst Plan-Tiles
+ * und zwingen einen 5. Atlas. 16 Einträge = genau 4 Atlanten à 4 Tiles (2×2,
+ * 4096² je Atlas).
  */
 export function propBakePlan(keysWithInstances?: ReadonlySet<string>): PropBakeEntry[] {
   const entries: PropBakeEntry[] = [];
@@ -740,26 +741,38 @@ export interface PropsStatus {
  * und bindingOffsetPosition (Jitter-Clamp, diese Lane K3). */
 export { PROP_FELDRAND_MARGE_M };
 
-const EXTRAS: { name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number }[] = [
+/** Lane m11-render3d-geroell-wandfuss (K2): Wandfuß-Eintrag — count ist je
+ *  WANDSEITE (4 Seiten), rMin/rMax sind das INWARD-Band zur Wandflucht
+ *  (Wandfuß-Abstand in Metern), clusters/perCluster steuern die Geröll-Häufung
+ *  (Muster worldgen buildStones: Schutt liegt in Flecken, nicht gestreut). */
+const EXTRAS: {
+  name: string; targetHeight: number; count: number; shadow: boolean; rMin: number; rMax: number; seed: number;
+  wandfuss?: boolean; clusters?: number; perCluster?: number;
+}[] = [
   { name: "moor-baum-totholz", targetHeight: 5.0, count: 14, shadow: true, rMin: 6, rMax: 40, seed: 901 },
   { name: "moor-laternenpfahl", targetHeight: 2.8, count: 10, shadow: true, rMin: 5, rMax: 30, seed: 902 },
   { name: "ruinen-obelisk", targetHeight: 3.2, count: 3, shadow: true, rMin: 8, rMax: 36, seed: 903 },
   { name: "ruinen-torbogen", targetHeight: 2.6, count: 2, shadow: true, rMin: 10, rMax: 34, seed: 904 },
-  // Lane m11-render3d-geroell-bindung (K3): ÜBERGANGS-Platzierung der 2 Geröll-
-  // Rezepte (Zielband: beide Typen feldweit sichtbar, Probe-JSON > 0 je Typ).
-  // Deterministischer Ring wie oben — bewusst OHNE Wandfuß-Bias: die echte
-  // Platzierung am Kartenrand (AO-Band, Wandkontakt) ist der fels-wiring-Job,
-  // der die Bindungen moor_geroell_steine/-platte an Worldgen-Positionen
-  // versorgt und diese Extras dann ersetzt. Zielhöhen geschätzt an moor_stone
-  // (0,9 m) bzw. flacher Liegendplatte (~0,4 m); Schattenregel > 0,7 m.
-  { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 6, rMax: 40, seed: 905 },
-  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: false, rMin: 6, rMax: 40, seed: 906 },
+  // Lane m11-render3d-geroell-wandfuss (K2, ersetzt den Übergangs-Ring der Lane
+  // m11-render3d-geroell-bindung K3): ECHTE Wandfuß-Platzierung der 2 Geröll-
+  // Rezepte entlang der Felsmauern (N/O/W) + Südklippe (worldfield wall()/
+  // Klippengeometrie, Dom 17:05Z/00:00Z „Geröll-Props + dunkler Kontakt-Schatten
+  // am Wandfuß, keine harte Kante"). Der Eintrag bleibt in dieser Liste
+  // (Rezeptname/Preload-Vertrag 17 GLBs, ladezeit-v2-Pin), die Ring-Erzeugung
+  // (placeInstances) wird per wandfuss:true ÜBERGEGANGEN — Platzierung siehe
+  // placeWallFootSide unten. Band 0.3–1.0 m innen vor der Wandflucht
+  // (Wandfuß-Abstand ≤ 1 m, Probe-Tor); Marge 1,5 m gilt weiter gegenüber den
+  // 3 fremden Kanten (Owner-Entscheidung, Lane-Doku). Zielhöhen wie gehabt
+  // (0,9 m Steine-Cluster / 0,4 m Liegendplatte).
+  { name: "geroell-steine", targetHeight: 0.9, count: 6, shadow: true, rMin: 0.3, rMax: 1.0, seed: 905, wandfuss: true, clusters: 2, perCluster: 3 },
+  { name: "geroell-platte", targetHeight: 0.4, count: 4, shadow: false, rMin: 0.3, rMax: 1.0, seed: 906, wandfuss: true, clusters: 2, perCluster: 2 },
 ];
-/** Extras (Proto-Singles UND Übergangs-Geröll, Lane m11-render3d-geroell-
- *  bindung K3): deterministische Ring-Platzierung außerhalb der Worldgen-Sets.
- *  geroell-steine/-platte sind zusätzlich als PROP_GLB_BINDINGS-Entries
- *  (moor_geroell_*) gepinnt — die Extras entfallen, sobald fels-wiring die
- *  echte Wandfuß-Platzierung liefert (Doppel-Platzierung dann vermeiden!). */
+/** Extras (Proto-Singles UND Wandfuß-Geröll): Ring-Platzierung außerhalb der
+ *  Worldgen-Sets via placeInstances; Einträge mit wandfuss:true laufen über die
+ *  Wandfuß-Platzierung (placeWallFootSide, Lane m11-render3d-geroell-wandfuss
+ *  K2). geroell-steine/-platte sind zusätzlich als PROP_GLB_BINDINGS-Entries
+ *  (moor_geroell_*) gepinnt — die Bindungen werden HIER mit Instanzen versorgt
+ *  (Instanz-Pfad = Extra-Name, Probe-Fenster status.instances[Rezept]). */
 export const PROP_GLB_EXTRAS = EXTRAS;
 
 export const PROP_BASE_URL = "/v2/props";
@@ -892,6 +905,94 @@ export function placeInstances(count: number, rMin: number, rMax: number, seed: 
     if (!walkableAt(x, z)) continue;
     out.push({ x, z, rot: hashR(guard, seed, 31) * Math.PI * 2, scale: 0.85 + hashR(guard, seed, 41) * 0.35 });
   }
+  return out;
+}
+
+// --- Wandfuß-Platzierung (Lane m11-render3d-geroell-wandfuss, K2) -----------
+
+/** Wandseiten: Felsmauern N (z=F) / O (x=F) / W (x=0) + Südklippe (z=0) —
+ *  Geometrie worldfield.ts (wall()/Klippe, NUR lesend): Innenfläche exakt an
+ *  der Kartengrenze, Wandfuß = Terrainkontakt an der Flucht. */
+export type PROP_WANDFUSS_SIDE = "nord" | "ost" | "sued" | "west";
+export const PROP_WANDFUSS_SIDES: PROP_WANDFUSS_SIDE[] = ["nord", "ost", "sued", "west"];
+
+/** Wandfuß-Band (m, INNEN vor der Wandflucht): Abstand Wandfuß ≤ 1,0 m
+ *  (Probe-Tor), Minimum 0,3 m gegen Z-Fighting mit der Wandfläche. */
+export const PROP_WANDFUSS_BAND_M = { min: 0.3, max: 1.0 } as const;
+/** Cluster-Streuung (m): Geröll liegt in Flecken (Muster worldgen buildStones),
+ *  nicht gleichmäßig gestreut — ±Streuung/2 längs der Wand bzw. zum Wand. */
+export const PROP_WANDFUSS_CLUSTER_SPREAD_M = { along: 2.4, depth: 0.7 } as const;
+
+/** Position einer Wandfuß-Stelle: t = Längskoordinate (Marge-klemmend),
+ *  d = Abstand zur Wandflucht (Band-klemmend). Rückkehr [x, z]. */
+function wandfussXZ(side: PROP_WANDFUSS_SIDE, t: number, d: number): [number, number] {
+  const tKlemm = Math.min(FIELD_M - PROP_FELDRAND_MARGE_M, Math.max(PROP_FELDRAND_MARGE_M, t));
+  const dKlemm = Math.min(PROP_WANDFUSS_BAND_M.max, Math.max(PROP_WANDFUSS_BAND_M.min, d));
+  switch (side) {
+    case "nord": return [tKlemm, FIELD_M - dKlemm];
+    case "ost": return [FIELD_M - dKlemm, tKlemm];
+    case "sued": return [tKlemm, dKlemm];
+    case "west": return [dKlemm, tKlemm];
+  }
+}
+
+/**
+ * Wandfuß-Platzierung einer Seite (K2): `clusters` Häufungen je Seite, je
+ * `perCluster` Exemplare im Band [rMin, rMax] zur Wandflucht. Deterministisch
+ * über hashR(guard/seed) — Muster placeInstances — und UNABHÄNGIG vom Anker
+ * (feldweite Kulisse, Wiederaufbau-identisch). Filter walkableAt (Wasserlachen
+ * an W/S-Kante: Cluster-Zentrum mit bis zu 40 Hash-Versuchen, je Exemplar bis
+ * zu 40 Streu-Versuche; gescheiterte Cluster entfallen — Pin ist "> 0 je
+ * Wandseite", nicht Soll-Zahl). Höhe via heightNearest (Höhen-Pfad-SSOT).
+ */
+export function placeWallFootSide(
+  side: PROP_WANDFUSS_SIDE,
+  seed: number,
+  clusters: number,
+  perCluster: number,
+  rMin: number = PROP_WANDFUSS_BAND_M.min,
+  rMax: number = PROP_WANDFUSS_BAND_M.max,
+): { x: number; z: number; rot: number; scale: number }[] {
+  const out: { x: number; z: number; rot: number; scale: number }[] = [];
+  for (let c = 0; c < clusters; c++) {
+    // Cluster-Zentrum: t längs der Wand (Marge-klemmend), d im Band.
+    let tC = 0;
+    let dC = 0;
+    let ok = false;
+    for (let g = 0; g < 40 && !ok; g++) {
+      const h = c * 100 + g;
+      tC = PROP_FELDRAND_MARGE_M + hashR(h + 1, seed, seed) * (FIELD_M - 2 * PROP_FELDRAND_MARGE_M);
+      dC = rMin + hashR(h + 2, seed, 17) * (rMax - rMin);
+      const [x, z] = wandfussXZ(side, tC, dC);
+      ok = walkableAt(x, z);
+    }
+    if (!ok) continue; // Seite komplett untauglich an dieser Stelle (Wasser)
+    for (let i = 0; i < perCluster; i++) {
+      for (let g = 0; g < 40; g++) {
+        const h = c * 100 + i * 40 + g;
+        const t = tC + (hashR(h + 3, seed, 23) - 0.5) * PROP_WANDFUSS_CLUSTER_SPREAD_M.along;
+        const d = dC + (hashR(h + 5, seed, 29) - 0.5) * PROP_WANDFUSS_CLUSTER_SPREAD_M.depth;
+        const [x, z] = wandfussXZ(side, t, d);
+        if (!walkableAt(x, z)) continue;
+        out.push({ x, z, rot: hashR(h + 7, seed, 31) * Math.PI * 2, scale: 0.85 + hashR(h + 9, seed, 41) * 0.35 });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Alle 4 Wandseiten in fester Reihenfolge (deterministisch, Seiten-Attribution
+ *  der Probe/Tests leitet die Seite aus der Position her). */
+export function placeWallFootInstances(
+  clusters: number,
+  perCluster: number,
+  seed: number,
+  rMin: number = PROP_WANDFUSS_BAND_M.min,
+  rMax: number = PROP_WANDFUSS_BAND_M.max,
+): { x: number; z: number; rot: number; scale: number }[] {
+  const out: { x: number; z: number; rot: number; scale: number }[] = [];
+  for (const side of PROP_WANDFUSS_SIDES) out.push(...placeWallFootSide(side, seed, clusters, perCluster, rMin, rMax));
   return out;
 }
 
@@ -1151,7 +1252,12 @@ export class PropFieldGltf {
       const job = inflight.get(extra.name);
       try {
         const asset = job ? await job : await loadGlb(extra.name);
-        const spots = placeInstances(extra.count, extra.rMin, extra.rMax, extra.seed, cx, cz);
+        // Lane m11-render3d-geroell-wandfuss (K2): wandfuss-Einträge laufen über
+        // die echte Wandfuß-Platzierung (placeWallFootSide je Seite), alle
+        // anderen über den deterministischen Ring.
+        const spots = extra.wandfuss
+          ? placeWallFootInstances(extra.clusters ?? 2, extra.perCluster ?? 2, extra.seed, extra.rMin, extra.rMax)
+          : placeInstances(extra.count, extra.rMin, extra.rMax, extra.seed, cx, cz);
         const geo = asset.geo.clone();
         const s = extra.targetHeight / asset.sizeY;
         geo.scale(s, s, s);
@@ -1193,7 +1299,10 @@ export class PropFieldGltf {
         this.status.glbInstances += spots.length;
         this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
         const insts = (this.status.instances[extra.name] ??= []);
-        for (const sp of spots.slice(0, 24)) insts.push({ x: sp.x, z: sp.z });
+        // Probe-Fenster: Wandfuß-Typen tragen ALLE Instanzen (bis 64 — die
+        // Wandseiten-Attribution der Probe braucht die volle Liste), Ring-
+        // Extras bleiben beim alten Fenster (24).
+        for (const sp of spots.slice(0, extra.wandfuss ? 64 : 24)) insts.push({ x: sp.x, z: sp.z });
         if (spots[0]) this.status.samples.push({ name: extra.name, x: spots[0].x, z: spots[0].z });
       } catch (e) {
         this.status.failed.push(`${extra.name}: ${String(e)}`);
@@ -1206,8 +1315,10 @@ export class PropFieldGltf {
     // alter Pfad (attach je InstancedMesh), bitgleich zum Vorher-Stand.
     let staticSil: THREE.BufferGeometry | null = null;
     if (bakeEntries.length > 0 && typeof document !== "undefined") {
-      // Plan NUR über Typen mit realen Instanzen — instanzlose Übergangs-
-      // Bindungen (moor_geroell_* bis fels-wiring) verbrennen sonst Tiles.
+      // Plan NUR über Typen mit realen Worldgen-Instanzen — die moor_geroell_*
+      // -Bindungen ziehen ihre Instanzen über den Wandfuß-Extra-Pfad
+      // (Lane m11-render3d-geroell-wandfuss) und haben keine Worldgen-
+      // Positionen; sie verbrennen sonst Tiles.
       const bakePlan = propBakePlan(new Set(chosenByType.keys()));
       const bakeRectByKey = new Map<string, AtlasTileRect>();
       bakePlan.forEach((e, i) => bakeRectByKey.set(e.key, atlasTileRect(i)));
