@@ -10,10 +10,11 @@
  *    Instanz-Positionen ⇒ gleiche Cluster-Zentren ⇒ gleiche Licht-Positionen
  *    (clusterPilzPositions rein, selectFireflyLights-Auswahl mit Index-Tiebreak).
  *  - Kleiner Radius: PILZ_LIGHT_RADIUS < FIREFLY_LIGHT_RADIUS (kein
- *    Überstrahlen der nahen Requisiten); Farbe = türkis 0x3fd0c9 (SSOT
- *    props.ts PROP_PILZ_EMISSIVE, Briefing ~#3fd0c9).
- *  - isPilzMesh: erkennt Fallback- UND GLB-Pfad (Emissive 0x3fd0c9), weist
- *    nicht-leuchtende InstancedMeshes ab.
+ *    Überstrahlen der nahen Requisiten); Farbe = PROP_PILZ_EMISSIVE (SSOT
+ *    props.ts, 0x59ffe6 — Karte #24263, Lane m11-render3d-pilz-emissive-const:
+ *    alter Briefing-Wert 0x3fd0c9 war nie die Laufzeit-Emissive).
+ *  - isPilzMesh: erkennt Fallback- UND GLB-Pfad (Emissive 0x59ffe6), weist
+ *    nicht-leuchtende InstancedMeshes UND fremde Farben (0x3fd0c9) ab.
  *  - LightsRig: genau PILZ_LIGHT_COUNT Pilz-Lichter im Rig, castShadow aus,
  *    Bindung an die dem Spieler nächsten Cluster, außerhalb der Auswahl
  *    Intensität 0 (kein Welt-Licht).
@@ -37,6 +38,7 @@ import {
   selectPilzClusters,
 } from "../src/render3d/lights";
 import { FIREFLY_LIGHT_RADIUS } from "../src/render3d/lights";
+import { PROP_PILZ_EMISSIVE } from "../src/render3d/props";
 
 beforeAll(() => {
   const ctx2d = {
@@ -53,10 +55,12 @@ beforeAll(() => {
   });
 });
 
-/** Pilz-InstancedMesh (Fallback-Pfad-Material: Toon + Emissive 0x3fd0c9). */
+/** Pilz-InstancedMesh (Fallback-Pfad-Material: Toon + Emissive 0x59ffe6 =
+ *  SSOT props.ts PROP_PILZ_EMISSIVE — genau was isPilzMesh am lebenden Objekt
+ *  findet, Vorher-Probe K1). */
 function pilzMeshAt(points: Array<[number, number, number]>): THREE.InstancedMesh {
   const geo = new THREE.BoxGeometry(0.1, 0.35, 0.1);
-  const mat = new THREE.MeshToonMaterial({ color: 0x62d6cc, emissive: PILZ_LIGHT_COLOR });
+  const mat = new THREE.MeshToonMaterial({ color: 0x62d6cc, emissive: 0x59ffe6 });
   const mesh = new THREE.InstancedMesh(geo, mat, points.length);
   const m = new THREE.Matrix4();
   points.forEach((p, i) => {
@@ -77,8 +81,9 @@ describe("m11-render3d-pilz-punktlicht K1 — Konstanten (Abnahme-Pins)", () => 
     expect(PILZ_LIGHT_RADIUS).toBe(4.0); // art-director-Korrektur nach Washout-FAIL
   });
 
-  it("türkis Lichtfarbe = PROP_PILZ_EMISSIVE-Familie (0x3fd0c9)", () => {
-    expect(PILZ_LIGHT_COLOR).toBe(0x3fd0c9);
+  it("Lichtfarbe = SSOT props.ts PROP_PILZ_EMISSIVE (0x59ffe6) — GEPINNT, nicht gelockert", () => {
+    expect(PILZ_LIGHT_COLOR).toBe(0x59ffe6);
+    expect(PILZ_LIGHT_COLOR).toBe(PROP_PILZ_EMISSIVE); // K2/#24262: Konstante ist importierter SSOT-Wert
   });
 
   it("PILZ_GLSL: 3 Licht-Slots, eigener Orig-Main, Neutral-Ausdruck", () => {
@@ -130,7 +135,7 @@ describe("m11-render3d-pilz-punktlicht K1 — clusterPilzPositions (deterministi
 });
 
 describe("m11-render3d-pilz-punktlicht K1 — isPilzMesh (Fallback + GLB-Pfad)", () => {
-  it("erkennt Pilz-Material (Emissive 0x3fd0c9), weist andere ab", () => {
+  it("erkennt Pilz-Material (Emissive 0x59ffe6), weist andere ab", () => {
     const pilz = pilzMeshAt([[0, 0, 0]]);
     expect(isPilzMesh(pilz)).toBe(true);
     const mat = pilz.material as THREE.MeshToonMaterial;
@@ -144,6 +149,24 @@ describe("m11-render3d-pilz-punktlicht K1 — isPilzMesh (Fallback + GLB-Pfad)",
 
     mat.dispose();
     dunkel.dispose();
+  });
+
+  it("isPilzMesh pinnt die LAUFZEIT-Farbe: 0x59ffe6 erkannt, fremde Farben (z. B. 0x3fd0c9) abgewiesen", () => {
+    // Positiv: exakt der Wert, den beide Runtime-Pfade setzen (props.ts SSOT).
+    const echt = pilzMeshAt([[0, 0, 0]]);
+    expect((echt.material as THREE.MeshToonMaterial).emissive.getHex()).toBe(0x59ffe6);
+    expect(isPilzMesh(echt)).toBe(true);
+    echt.dispose();
+
+    // Negativ: die alte, nie gesetzte Konstante 0x3fd0c9 ist KEIN Pilz — genau
+    // diese Diskrepanz hatte den Pilz-Tint am lebenden Objekt getötet (K1).
+    const fremd = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.1, 0.35, 0.1),
+      new THREE.MeshToonMaterial({ color: 0x62d6cc, emissive: 0x3fd0c9 }),
+      1,
+    );
+    expect(isPilzMesh(fremd)).toBe(false);
+    fremd.dispose();
   });
 });
 
