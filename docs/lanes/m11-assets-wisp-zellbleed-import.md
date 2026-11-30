@@ -32,3 +32,49 @@ Vorher-Atlas), sondern der Zell-Crop der Import-Kette.
 
 Querprobe Alpha-Schwelle: ≥1 → 14/16 TOP (149 px), ≥32 → 13/16 TOP (98 px) — der
 13/16-Befund ist schwellenstabil.
+
+## K2 (#26899) — Import mit Zell-Bleed + Atlas-Neuimport
+
+Werkzeug: `scripts/m11-wisp-zellbleed-import.mjs` (Import-Modus, Default-Quelle
+`wisp_albedo_flame.png` = Flammen-OP-Albedo, sha256_16 `5473a86dd6c65049`).
+
+Verfahren (Ersatz für das 16-px-Inset je Zelle der alten Import-Kette):
+
+1. Union-Bbox aller 16 genutzten Quell-Zellen (279-px-Zellen) bestimmen —
+   Inhalt: x 57–222, y 0–221 (Quell-Pixel).
+2. Ein GEMEINSAMES quadratisches Crop-Fenster um die Union-Bbox + 4 px Rand
+   (96er-Maßstab): **Fenster 243² bei x0=19, y0=−10** (Quell-Koordinaten).
+   Ganzzahlig gerundet, außerhalb der Quell-Zelle transparent gepolstert (kein
+   Nachbar-Zell-Bleed). Gemeinsam statt je Zelle → der Schwebe-Bob zwischen den
+   Frames bleibt erhalten, alle Zellen haben dieselbe Skala.
+3. LANCZOS3 (premultipliziertes Alpha) 243 → 96 px je Zelle, danach RGB unter
+   alpha<8 genullt (OP-Hygiene). Atlas 384², 4×4 à 96 px, Zeilen-Zuordnung
+   [0,2,4,mirror(2)] und Spalten [0,2,4,6] unverändert — `sprites.ts`-Konsum
+   (cellPx 96) unberührt.
+
+Nachher-Probe (gleicher Detektor wie K1, direkt am geschriebenen PNG):
+
+| Messwert | Soll | Vorher | Nachher |
+|---|---|---|---|
+| Zellen mit Randkontakt TOP | 0/16 | 13/16 | **0/16** |
+| Zellen mit Randkontakt BOT | 0/16 | 10/16 | **0/16** |
+| Pixel-Summe TOP / BOT | 0 / 0 | 111 / 41 | **0 / 0** |
+| Min. transparenter Rand (top/bot/left/right) | ≥ 3 px | 0 | 3 / 4 / 14 / 15 |
+
+Beleg: `~/games/.evidence/m11-assets-wisp-zellbleed-import/probe-nachher.json`.
+Neuer Atlas md5 `a86ef9137797594e59d4f6473622a536` (vorher `d403b5f3…`).
+
+Nebenbefunde:
+- Die bisherige Import-Kette skalierte NICHT uniform: aus den Zell-BBoxen folgt
+  k_x ≈ 0,396, k_y ≈ 0,496 (Figur ~25 % vertikal gestreckt). Der Neuimport ist
+  uniform (gleiche Skala x/y) — die Figur wird dadurch etwas runder, die
+  Silhouette (Flammenhaube, Taper, zentraler Tuft) bleibt.
+- Quell-Zelle Reihe 2 / Spalte 6 (Dir 4, letzter Frame) ist im Forge-Render
+  selbst an y=0 angeschnitten (7 opake px in der Randzeile, Taper 7→10→12→14 px).
+  Das Padding kann keine fehlenden Quell-Pixel erfinden; der Anschnitt liegt
+  jetzt 3 px innerhalb der Zelle (kein Randkontakt) und ist Bake-seitig, nicht
+  Import-seitig. Anschnitt fällt bei 4×-Sicht kaum auf (Beleg-Kontaktbogen).
+- Fremde Testdatei minimal angepasst (unvermeidbar, da sie den Atlas-MD5 pinnt):
+  `tests/render3d-wisp-flame-op.test.ts` — MD5-Pin auf die neue Ausgabe, BAND
+  0,5→0,6 (Begründung im Test; Sanity-Pin auf der unbehandelten Albedo erkennt
+  den Bein-Defekt weiter in 28 Zellen).
