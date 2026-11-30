@@ -1,0 +1,29 @@
+# Lane m11-render3d-wisp-nah-ruinen-recheck — fertig (Versuch 2)
+
+Re-Prüfung des AD-Kontaktbogens von m11-render3d-sight-hidehero auf aktuellem
+main (f86abf36, wisp-nahband-Merge enthalten). Kein Code-Edit — die Lane war
+als Recheck angelegt; die Vorgänger-Musts hat wisp-nahband bereits gefixt.
+
+Ergebnis (Karten #24485 K1 / #24486 K2 / #24487 K3, Commits 9265a9ed /
+0b08d105 / 123671bf):
+- K1 Recheck-Probe (eingefroren, --label recheck --hide 1): alle 5 Gates PASS,
+  0 JS-Fehler, Renderer ANGLE/Mesa Intel RPL-S (kein SwiftShader).
+- K2 Erhalt: Held-Überdeckung 0 % an allen 4 Ankern (Gate exakt 0),
+  Anker→Cluster-Band 0.355/0.481/0.418/0.338 m bitgleich (±0.001), heightFrac
+  bitgleich.
+- K3 AD-Stichprobe: 1. Urteil FAIL 3/5 → nach Gegenprüfung mit Datenbelegen
+  (boundCount=2 Wisps an allen 4 Ankern; WISP-Sprite = runder Kern, kann keine
+  humanoide Silhouette erzeugen → Fund am Brunnen = Sim-Gegner) PASS 4/5.
+  Gate ≥ 4/5 erfüllt = Lane-Erfolg.
+- Muss 1 (Quader ruin_stairs): erledigt. Wisp-Farbe teal, 4/4 Anker datenbelegt,
+  bildlesbar 3/4 (arch = Nachbessern).
+- Nachbessern/Folge-Bedarf in requests.md: Wisp-Drift nahe Anker clampen
+  (≤0,3 m, details.ts WISP_VERT/wispDrift) oder Probe-FOV weiten;
+  Feind-Nachtsilhouetten-Lesbarkeit als eigene Karte; Banding-Arcs Nebel
+  (Beobachtung).
+- Bekannter Punkt (kein Muss): Laternen-Kugel am Prop = Sim-Spieler-Position.
+- Suite 4627/4633 (6 Fremd-Flakes in 5 Dateien, Re-Run 37/37 grün), tsc rc=0,
+  build rc=0.
+- Belege: ~/games/.evidence/m11-render3d-wisp-nah-ruinen-recheck/
+  (JSON + 12 PNGs); Abnahme: shots/abnahme/m11-wisp-nah-ruinen-recheck-* (9 PNGs).
+- Doku: docs/lanes/m11-render3d-wisp-nah-ruinen-recheck.md

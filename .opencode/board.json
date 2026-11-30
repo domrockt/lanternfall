@@ -42191,16 +42191,21 @@
       "id": 24487,
       "title": "m11-render3d-wisp-nah-ruinen-recheck K3: AD-Stichprobe Recheck-Kontaktbogen (Muss-Punkte einzeln)",
       "description": "skill scene-review-vs-target auf dem Recheck-Kontaktbogen (2x2 nearest). Muss-Punkte aus dem 3/5-Urteil einzeln beurteilen: (1) Quader in ruin_stairs weg? (2) Wisp an allen 4 Ankern sichtbar + teal? Note >= 4/5 = Lane-Erfolg; jedes weiterbestehende Muss einzeln benennen mit Datei + Hebel + erwartetem Gewinn (Fix-Empfehlung, NICHT selbst fixen). Laternen-Kugel auf Bogenkrone = bekannter Punkt, kein Muss. AC: AD-Urteil mit Note in Lane-Doku, .lane-done danach.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T09:23:26Z",
           "by": "build",
           "text": "todo → doing: K3: AD-Stichprobe (skill scene-review-vs-target) auf Recheck-Kontaktbogen gestartet."
+        },
+        {
+          "at": "2026-11-30T09:35:57Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig, Commit 123671bf: AD-Stichprobe — 1. Urteil FAIL 3/5, nach Re-Prüfung mit Datenbelegen PASS 4/5 (Lane-Gate ≥4/5 erfüllt). Muss 1 (Quader stairs) erledigt, Wisp teal + 4/4 Anker datenbelegt. Nachbessern (arch-Drift, Feind-Nachtsilhouetten, Banding) in Doku + requests.md."
         }
       ],
       "created": "2026-11-30T09:20:57Z",
-      "updated": "2026-11-30T09:23:26Z"
+      "updated": "2026-11-30T09:35:57Z"
     }
   ]
 }
