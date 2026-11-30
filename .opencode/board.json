@@ -40015,27 +40015,43 @@
       "id": 23421,
       "title": "m11-render3d-boden-flatgreen K1: Vorher + Probe (flatGreenPct N/O + Nebel-Metrik Senke/Kuppe/Prop)",
       "description": "Probe scripts/m11-boden-flatgreen-probe.mjs bauen (Dev-Page ?res=host&mock=1&probe=1): flatGreenPct + Boden-Luma auf kante-nord/kante-ost, Nebel-Kühlheit an Senke/Kuppe/Anchor-Pose (heightScan via __lf3d.fieldProbe). Vorher-JSON nach ~/games/.evidence/m11-render3d-boden-flatgreen/, Baseline + Zielkorridor in Lane-Doku. AK: probe-before.json existiert, Baseline dokumentiert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist (Theo)",
       "notes": [
         {
           "at": "2026-11-30T02:55:57Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Probe-Skript (flatGreenPct N/O + Nebel-Metrik) + Vorher-Messung."
+        },
+        {
+          "at": "2026-11-30T03:16:02Z",
+          "by": "build",
+          "text": "Supervisor-Steer 30.11.: Probe nicht weiter poliert — einmal laufen lassen (2 Läufe, groundBand stabil), Werte als Vorher gepinnt, K1 committed (de5620f3)."
+        },
+        {
+          "at": "2026-11-30T03:16:02Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit de5620f3: Probe m11-boden-flatgreen-probe.mjs + Vorher-JSON/5 Shots in ~/games/.evidence/m11-render3d-boden-flatgreen/. Baseline groundBand flatGreenPct nord 86,9 % / ost 36,2 % (luma 0,209/0,147), Nebel-Baseline cool senke +32,1 / kuppe −7,8 / anchor −11,9 (Delta anchor−kuppe −4,1). Zielkorridor in Lane-Doku gepinnt."
         }
       ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T02:55:57Z"
+      "updated": "2026-11-30T03:16:02Z"
     },
     {
       "id": 23422,
       "title": "m11-render3d-boden-flatgreen K2: Moor-Nahboden-Tint Richtung ZIELBILD",
       "description": "src/render3d/worldfield.ts: Nahboden-Tint torfiger/dunkler Richtung ZIELBILD (Zuständigkeit Boden-/Moor-Palette, AD-Nebenfund flatGreenPct 12–27 %). Toon-Stufen (TERRAIN_RAMP) und Bodenlicht-Pool (LANTERN_*) unverändert. AK: flatGreenPct N/O deutlich unter Baseline-Spanne, Zielkorridor gepinnt, tsc+Tests grün, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist (Theo)",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-11-30T03:16:06Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Moor-Nahboden-Tint Richtung ZIELBILD (Chroma-Mix-Hebel, Farbton statt Helligkeit)."
+        }
+      ],
       "created": "2026-11-30T02:55:49Z",
-      "updated": "2026-11-30T02:55:49Z"
+      "updated": "2026-11-30T03:16:06Z"
     },
     {
       "id": 23423,

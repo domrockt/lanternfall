@@ -377,6 +377,14 @@ void main() {
 // (dort geht der Gesamtbeitrag ohnehin gegen 0). 1:1 in TERRAIN_FRAG injiziert.
 export const MOOR_MARSH_BAND = 0.35;
 
+/** Chroma-Anteil des Torf-Tonziels im Nahband-Mix. K2 m11-render3d-boden-flatgreen:
+ *  wirksamer Hebel der Lane ist die Moor-Rampe (MOOR_NEAR_M/FAR_M 36/88) — bei
+ *  moorW ≈ 1 im Game-View trägt das Tonziel die ganze Chroma. Der KEEP-Wert wirkt
+ *  nur im Bandrand-Auslauf; finaler Wert kommt aus dem Sweep des Probe-Skripts
+ *  (--sweep, festes Iterationslimit), Kommentar dort nach Bestwert aktualisiert.
+ *  1:1 in TERRAIN_FRAG injiziert + moorToneNearCompress (Test-Pin). */
+export const MOOR_CHROMA_KEEP = 1.0;
+
 // Lane m11-worldgen-matschpfad (K2, Grafik-Todo 1.2): Pfad-Material — dunkler
 // Torf-Schlamm, nass glänzender Anteil, weiche Übergänge (1–2 px Dither nur an
 // Kanten). Konstanten 1:1 in TERRAIN_FRAG injiziert (Test-Pins).
@@ -525,7 +533,13 @@ void main() {
     float lumaK = mix(lumaSrc / lumaTgt, 1.0, moorW);
     vec3 moorToned = clamp(moorTarget * lumaK, 0.0, 1.0);
     float lumaOut = lumaTgt * lumaK;
-    albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * 0.65, 0.0, 1.0), moorW);
+    // K2 Lane m11-render3d-boden-flatgreen: Chroma-Anteil des Tonziels 0,65 →
+    // MOOR_CHROMA_KEEP (1,0) — AD-Nebenfund „flächig-helles Grün" in N/O-Nähe:
+    // die Rest-Grün-Chroma ließ G über R lesen. Volle Torf-Chroma dreht den
+    // Farbton auf torfig (R > B), Luminanz lumaOut bleibt je Pixel erhalten
+    // (kein Helligkeits-Gate), Luma-Struktur im Laternen-Pool bleibt.
+    // 1:1-Spiegel: MOOR_CHROMA_KEEP + moorToneNearCompress (Test-Pin).
+    albedo = mix(albedo, clamp(vec3(lumaOut) + (moorToned - vec3(lumaOut)) * ${MOOR_CHROMA_KEEP.toFixed(2)}, 0.0, 1.0), moorW);
   }
   // Lane m11-worldgen-matschpfad (K2): Pfad-Material NACH dem Moor-Nahband —
   // das Nahband komprimiert die Albedo zum Torf-Tonziel (moorW = 1 im Nahkern)
@@ -674,9 +688,16 @@ export const MOOR_TONE = {
 } as const;
 
 /** Volles Moor-Ton-Gewicht bis hierher (m). Nah-Kameras: game 14 m, closeup 7,5 m. */
-export const MOOR_NEAR_M = 16;
-/** 0 Gewicht ab hier (m) — Fern-Pfad (overview) unangetastet. */
-export const MOOR_FAR_M = 44;
+export const MOOR_NEAR_M = 36;
+
+/** 0 Gewicht ab hier (m) — Lane m11-render3d-boden-flatgreen K2: 44 → 88.
+ *  Befund K1/K2: die Game-Kamera (dist 25, tilt 50°) sieht Boden ERST ab ~25 m
+ *  Kameradistanz (nächster sichtbarer Boden, Fernkante des Sichtfelds ≈ 60 m) —
+ *  bei NEAR=16 lag das komplette sichtbare Spielfeld im Auslauf (moorW 0,3–0,7),
+ *  die Torf-Kompression war im Game-View nie voll aktiv (AD-Nebenfund „flächig-hell",
+ *  groundBand flatGreenPct 86,9 %). NEAR=36 deckt das Game-Sichtfeld voll, FAR=88
+ *  lässt den Fern-Pfad/Overview (> 100 m, bitgleich — Guard-Test) unberührt. */
+export const MOOR_FAR_M = 88;
 
 /** Nah-Gewicht des Moor-Tons: 1 bis MOOR_NEAR_M, weich → 0 bis MOOR_FAR_M. */
 export function moorNearWeight(distM: number): number {
@@ -694,9 +715,8 @@ export function luma709(c: readonly [number, number, number]): number {
  * normiert (Formel 1:1 wie im TERRAIN_FRAG) und die Chroma auf MOOR_CHROMA_KEEP
  * reduziert — Farb-TON wandert in die gedämpfte Moor-Palette, die Helligkeit
  * der Quelle bleibt (Luminanz ist linear, die Grau-Mischung erhält sie exakt).
+ * Wert + Protokoll: siehe Export oben (K2 m11-render3d-boden-flatgreen).
  */
-export const MOOR_CHROMA_KEEP = 0.65;
-
 export function moorToneLumaPreserve(
   src: readonly [number, number, number],
   target: readonly [number, number, number],

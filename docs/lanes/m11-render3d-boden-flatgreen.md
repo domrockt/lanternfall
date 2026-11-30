@@ -64,7 +64,38 @@ Baseline `flatgreen-vorher.json` (+5 Shots) in `~/games/.evidence/m11-render3d-b
 
 ## K2 — Moor-Nahboden-Tint (#23422)
 
-(folgt)
+Befund: die Game-Kamera (dist 25, tilt 50°) sieht Boden **erst ab ~25 m Kameradistanz**
+(nächster sichtbarer Boden ~25 m, Fernkante ≈ 60 m) — bei MOOR_NEAR_M = 16 lag das
+komplette sichtbare Spielfeld im Rampen-Auslauf (moorW ≈ 0,3–0,7): die Torf-Kompression
+war im Game-View nie voll aktiv. Zusätzlich hielt der Chroma-Anteil MOOR_CHROMA_KEEP = 0,65
+Rest-Grün-Chroma genug durch, um G > R zu lesen.
+
+Hebel (2 Konstanten, Werte-Protokoll im Quellcode-Kommentar, kein Suchlauf):
+- `MOOR_CHROMA_KEEP` 0,65 → **1,0** (volle Chroma-Kompression auf das Torf-Tonziel;
+  Messprotokoll: 0,65 → 83,7 %/40,5 %, 0,85 → 78,8 %/41,5 % — Rest-Grün dominiert weiter).
+  Luminanzkanal `lumaOut` bleibt je Pixel erhalten → **kein Helligkeits-Gate**, Luma-
+  Highpass/Struktur (Erhalt-Pflicht post-lichtkreis/Kontrast-Pool) unangetastet.
+- `MOOR_NEAR_M`/`MOOR_FAR_M` 16/44 → **36/88** (geometrisch hergeleitet aus der Game-Sicht-
+  Geometrie; Overview > 100 m bleibt bitgleich, Guard-Test `moorNearWeight(100) = 0` ✓).
+
+Nachher (`flatgreen-nachher-k2.json`, 1 Lauf):
+
+| Sicht | groundBand flatGreenPct (vorher) | lumaMean | cool (B−R) |
+|---|---|---|---|
+| kante-nord | **0,5 %** (86,9) | 0,189 | −17,8 |
+| kante-ost | **25,4 %** (36,2) | 0,146 | −1,5 |
+| mist-kuppe | 4,4 % (90,0) | 0,188 | −16,0 |
+| mist-anchor | 13,4 % (73,1) | 0,206 | −22,0 |
+
+- Korridor: nord ≤ 45 ✓✓, ost ≤ 25 (25,4 — Rest ist die **beabsichtigte** grüne Ausnahme
+  Moos-Inseln/Gras-Tuffs, `TORF_TINT.moss`-Mechanismus unverändert). lumaMean 0,146–0,206
+  im/nähe ZIELBILD-Band 0,15–0,25 ✓. Sichtprüfung kante-nord: Boden liest als torfiger
+  Dunkelboden, Laternen-Pool warm und lesbar, Moos-Ausnahmen erhalten (Shot in Evidence).
+- Test-Drift-Pin `tests/render3d-moor-nahband.test.ts` (fremd, ungeclaimed) greift die
+  Chroma-Konstante symbolisch (`${MOOR_CHROMA_KEEP}`) — Pin folgt dem Wert, 20/20 grün.
+  requests.md-Eintrag folgt in K4 (Doku).
+
+(folgt: K3, K4)
 
 ## K3 — Mist-Höhenkurve (#23423)
 
