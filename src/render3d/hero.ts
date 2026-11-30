@@ -352,6 +352,11 @@ export class HeroBillboard {
     });
     this.mesh = new THREE.Mesh(geo, this.mat);
     this.mesh.renderOrder = HERO_RENDER_ORDER; // Muss 2: über Glow-Decal (3) + Körper (4)
+    // Lane m11-render3d-hero-layer-namen (K1): Top-Level-Szenen-Kinder tragen
+    // Namen, damit die Layer-A/B-Attribution (scripts/m11-main-attribution-
+    // probe.mjs, Fix-Empfehlung 3) jedes Kind NAMENTLICH adressieren kann —
+    // nur Naming, kein Verhaltens-/Render-Change.
+    this.mesh.name = "hero";
     scene.add(this.mesh);
 
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
@@ -368,6 +373,8 @@ export class HeroBillboard {
       }),
     );
     this.shadow.renderOrder = 1;
+    // Lane m11-render3d-hero-layer-namen (K1): s. mesh.name oben.
+    this.shadow.name = "hero-shadow";
     scene.add(this.shadow);
   }
 
